@@ -1,5 +1,5 @@
-Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23, 25-27 and 30 fixed, 24 kept, 28, 29 and 31 open
-Next: put findings 28, 29 and 31 to the user
+Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23, 25-27, 29 and 30 fixed, 24 kept, 28, 31 and 32 open
+Next: put findings 28, 31 and 32 to the user
 
 Differential testing of the compiler against g++
 ================================================
@@ -964,3 +964,6 @@ Status
     converting constructor.  Checking it found findings 28 to 31, older than today's fixes, not fixed.
   - Finding 30 fixed (2026-12-13, the user: "trace and fix finding 30"), CommonLibraries 1cf7318d9, case HCP65
     304bdb6c: the temporary k = n makes is moved from whatever n is.
+  - Finding 29 fixed (2026-12-13, the user: "trace and fix finding 29"), CommonLibraries 13d8eb9b1, case HCP65
+    b4fb35c1: noexcept of an assignment by the compiler's own operator= asks what it does.  Checking it found
+    finding 32, not fixed.

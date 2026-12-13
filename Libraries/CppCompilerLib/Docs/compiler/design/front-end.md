@@ -309,8 +309,10 @@ function, has no constructor of `K4`'s to look for ([`CCPPBinder::CopyInitialise
 to the parameter of the compiler's: `const K4&` if `o`'s conversion function returns a `K4&`, else `K4&&` bound to a
 temporary made from `o` ([`CCPPBinder::AssignedReference`], checked by [`CCPP65TypeChecker::AssignedThrough`];
 finding 27).  `k = n`, where a constructor of `K4`'s takes `n`, is `k = K4(n)`, moved from whatever `n` is
-([`CCPP65IRFrontEnd::AssignedObject`]; finding 30).  What an expression is (its type, whether it is an object, an rvalue, a place) is
-worked out once, in the type checker ([`CCPP65TypeChecker::Facts`]), and everything else asks it.
+([`CCPP65IRFrontEnd::AssignedObject`]; finding 30), and `noexcept` of either asks the same: the parts' copy or move
+assignment, the conversion, the temporary's constructor ([`CCPPExceptions::ImplicitAssignmentMayThrow`]; finding
+29).  What an expression is (its type, whether it is an object, an rvalue, a place) is worked out once, in the type
+checker ([`CCPP65TypeChecker::Facts`]), and everything else asks it.
 
 ## Declarations, and what is checked where
 

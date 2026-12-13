@@ -1,4 +1,4 @@
-Status: in progress 2026-12-13 — findings 1-23, 25-27 and 30 fixed (Since: lines give the commits), 24 kept; 28, 29 and 31 open
+Status: in progress 2026-12-13 — findings 1-23, 25-27, 29 and 30 fixed (Since: lines give the commits), 24 kept; 28, 31 and 32 open
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -995,6 +995,22 @@ four are the front end's.
    (BindOperator); k.K4::operator=(j) asks the class's parts (ClassMayThrow, CPPSM_Assign) and is right.  Cause by
    reading, not yet traced.
    From: written by hand, 2026-12-13.
+   Since: 13d8eb9b1 (2026-12-13), as you asked ("trace and fix finding 29").  Traced by reading and probes
+   (2026-12-13/f29/n1.cpp, n2.cpp, 29 forms against g++): for x = y of a class with no operator= of its own, MayThrow
+   asked BindOperator, which binds none, so nothing; a = default copy or move assignment declares none either (= does
+   what it would), so p = q was the same.  Wrong the unsafe way (n1.cpp before the fix): k = j, k = d (d derived),
+   s = t (a member's copy), x = y (an array member's), p = q (= default), and k = ch through a constructor that may
+   throw (its temporary wasn't asked).
+   k.K4::operator=(std::move(j)) asked the copy and the move, wrong the safe way.  Both now ask
+   ImplicitAssignmentMayThrow, as the IR front end assigns (AssignedObject): the parts' copy or move assignment, the
+   move for an rvalue that isn't const; finding 27's conversion of an object of another class (AssignedMayThrow, now
+   part of it); and for a list or a value a constructor takes, the temporary made, moved from and destroyed.  All 29
+   forms agree with g++ on both targets but one: p = std::move(q) for a class whose destructor (or copy constructor)
+   is declared, which has no move assignment and is copied, which this compiler moves (finding 32, at run time too).
+   Tests: case Diff29ImplicitAssignmentMayThrow (255; HCP65 b4fb35c1).  Finding 31 is as it was.
+   Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
+   272,777 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's; 26 of the 27 HCP65
+   programs build, HCP65DRGView as before.  The IDE's own checks (IDEChecks.py) weren't run.
 
 30. k = n, n an lvalue a converting constructor takes, copies from the temporary it makes instead of moving
    Program (by hand while checking finding 27's fix, 2026-12-13/f27/r8.cpp):
@@ -1024,4 +1040,16 @@ four are the front end's.
    fix, which asks the same.  Cause by reading: CCPPExceptions::ArgumentMayThrow asks ConstructionMayThrow, whose
    BindConstruction finds no constructor of K4's taking p and so says it may throw; the conversion function isn't
    asked.  Only the noexcept operator's answer is wrong, and only the safe way.
+   From: written by hand, 2026-12-13.
+
+32. A class that declares a destructor or a copy constructor is moved from by an assignment it has no move for
+   Program (by hand while checking finding 29's fix, 2026-12-13/f29/m1.cpp, m2.cpp):
+       struct K6 { uint32_t c; M m; K6() : c(1u) { } K6(const K6& o) : c(o.c) { } };
+       int main() { K6 p; K6 q; q.c = 5u; p = static_cast<K6&&>(q); L(p.c); platform_main_end(g_log, 0); }
+   K6 declares a copy constructor (m1.cpp: a destructor), so it has no implicit move assignment ([class.copy] 20) and
+   p = std::move(q) is its copy assignment, which copies M.  g++ prints checksum 00000081 (M copy assigned); this
+   compiler prints 000000A0 (M move assigned) on both targets, as the old build does; m1.cpp likewise.
+   noexcept(p = std::move(q)) is true where g++ gives false, for the same reason.  Cause by reading, not traced: the
+   IR front end's AssignMembers moves the parts of whatever is an rvalue (AssignParts' bMove), and ClassMayThrow asks
+   CPPSM_MoveAssign, neither asking whether the class has a move assignment.
    From: written by hand, 2026-12-13.
