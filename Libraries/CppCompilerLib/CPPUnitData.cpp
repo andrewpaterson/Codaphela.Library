@@ -31,7 +31,7 @@ void CCPPUnitData::Init(void)
 	maszStrings.Init();
 	mmStrings.Init();
 	miStartUps = 0;
-	mbDataBss = false;
+	mszDataKind = "data";
 }
 
 
@@ -95,7 +95,7 @@ void CCPPUnitData::AppendRoutineSection(CChars* psz, CChars* pszLabel, bool bSha
 // A routine to write once the unit's functions are (SCPPUnitRoutine).
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPUnitData::AddRoutine(CArrayCPPUnitRoutines* pasRoutines, const char* szLabel, SCPP65Type* psType, bool bShared)
+void CCPPUnitData::AddRoutine(CArrayCPPUnitRoutines* pasRoutines, const char* szLabel, SCPP65Type* psType, bool bShared, bool bThread)
 {
 	SCPPUnitRoutine*	psRoutine;
 
@@ -103,6 +103,7 @@ void CCPPUnitData::AddRoutine(CArrayCPPUnitRoutines* pasRoutines, const char* sz
 	psRoutine->szLabel.Init(szLabel);
 	psRoutine->psType = psType;
 	psRoutine->bShared = bShared;
+	psRoutine->bThread = bThread;
 }
 
 
@@ -143,10 +144,11 @@ void CCPPUnitData::AppendGlobal(CChars* psz, CChars* pszLabel)
 // in bss).
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPUnitData::BeginData(CChars* pszLabel, int iAlignment, bool bGlobal, const char* szOptions, bool bBss)
+void CCPPUnitData::BeginData(CChars* pszLabel, int iAlignment, bool bGlobal, const char* szOptions, bool bBss, bool bThread)
 {
-	AppendSection(&mszData, bBss ? "bss" : "data", pszLabel, szOptions);
-	mbDataBss = bBss;
+	//A thread_local's data is tdata, zeros and all, on a target with thread blocks (CCPPTarget::HasThreadBlocks).
+	mszDataKind = bThread ? "tdata" : (bBss ? "bss" : "data");
+	AppendSection(&mszData, mszDataKind, pszLabel, szOptions);
 	if (iAlignment > 1)
 	{
 		mszData.Append("\t\t.align ");
@@ -270,7 +272,9 @@ void CCPPUnitData::AppendStartUpEntry(const char* szTable, CChars* pszLabel, CCh
 	}
 	else
 	{
-		szOptions.Init(mbDataBss ? ", associated bss." : ", associated data.");
+		szOptions.Init(", associated ");
+		szOptions.Append(mszDataKind);
+		szOptions.Append('.');
 		szOptions.Append(pszData);
 	}
 	AppendSection(&mszData, szTable, pszLabel, szOptions.Text());
@@ -288,16 +292,19 @@ void CCPPUnitData::AppendStartUpEntry(const char* szTable, CChars* pszLabel, CCh
 //////////////////////////////////////////////////////////////////////////
 //
 // An object's exit node (iBytes: two pointers), bss kept with its data
-// (pszData): CCPP65IRFrontEnd::PushExitNode fills it in.
+// (pszData): CCPP65IRFrontEnd::PushExitNode fills it in.  A thread_local's
+// (bThread) is the thread's, in tdata.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPUnitData::AppendExitNode(CChars* pszLabel, CChars* pszData, int iBytes)
+void CCPPUnitData::AppendExitNode(CChars* pszLabel, CChars* pszData, int iBytes, bool bThread)
 {
 	CChars	szOptions;
 
-	szOptions.Init(mbDataBss ? ", associated bss." : ", associated data.");
+	szOptions.Init(", associated ");
+	szOptions.Append(mszDataKind);
+	szOptions.Append('.');
 	szOptions.Append(pszData);
-	AppendSection(&mszData, "bss", pszLabel, szOptions.Text());
+	AppendSection(&mszData, bThread ? "tdata" : "bss", pszLabel, szOptions.Text());
 	mszData.Append("\t\t.align ")->Append(CPP65_EXIT_NODE_ALIGNMENT);
 	mszData.AppendNewLine();
 	mszData.Append(pszLabel);

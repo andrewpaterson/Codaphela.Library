@@ -88,7 +88,9 @@ Each start-up then:
    kernal's exit call (`cop 0`) with it in A.
 
 It also defines [`_Exit`] and the heads of the two exit lists, `__ExitList` and
-`__ThreadExitList`, as data that starts as 0 (`data.ExitLists`).  `__RunAtExit`, `R_RunExitLists`,
+`__ThreadExitList`, as data that starts as 0 (`data.ExitLists`; on the W65C816 the thread's head is
+in `tdata`, and the start-up defines the word `__ThreadDelta` as 0: see
+[each thread's own](#each-threads-own)).  `__RunAtExit`, `R_RunExitLists`,
 [`std::terminate`] and the console's flush are weak references: a program that has none of them
 links none of them, and the start-up skips the step.
 
@@ -114,9 +116,10 @@ reads a global defined later in its unit reads its constant value if it has one,
 doesn't.  In `#!case BasicStaticBeforeDynamicInitialisation`, `int a = ReadB();` comes before
 `int b = 7;` and reads 7.  Had `b` been `int b = Make();`, `a` would have read 0.
 
-A `thread_local` variable is made at start-up as a global is, in the same order: there is one
-thread, the program's.  Its destructor is on a list of its own (see
-[the order of destruction](#the-order-of-destruction)).  A static local isn't made at start-up:
+A `thread_local` variable is made at start-up as a global is, in the same order, for the program's
+first thread.  Its destructor is on a list of its own (see
+[the order of destruction](#the-order-of-destruction)).  On the 65C64 there is one thread; on the
+W65C816 a program the kernal runs can have more, each with its own copy (below).  A static local isn't made at start-up:
 it is made the first time control passes its declaration ([stmt.dcl] p4), with a guard byte of its
 own that [Objects at Run Time](objects.md) describes.
 
@@ -222,6 +225,34 @@ A `main` that ends without a `return` returns 0 ([basic.start.main] p5), whateve
 before (`#!case TestCPPCallsMainWithoutReturn`).  Its result is then what
 [`exit`] is given ([Returning from main](#returning-from-main)): a result wider than `int`'s bits
 loses its upper bits, so `return 70000;` gives 4464 on the W65C816.
+
+### Each thread's own
+
+<!-- tests TestCPP816ThreadBlocks -->
+
+On the W65C816 ([`CCPPTarget::HasThreadBlocks`]) every `thread_local` variable is in a `tdata`
+section, and the linker puts them together, after the data and before the bss, as one block from
+`__tdata_start` to `__tdata_end`.  The block holds zeros: even a constant initialiser is made by a
+routine, so a new thread's copy needs only clearing, not a copy of the first.  A variable's routine
+is in the init table, for the first thread, and in a second table, `tinit`
+(`__tinit_start` to `__tinit_end`), which each thread the kernal starts runs before its entry
+(UserLib's [`UserThreadBegin`]).  C++ lets a `thread_local` at namespace scope be made either way
+([basic.stc.thread] p2, [basic.start.init] p4): here each thread makes all of its own as it starts.
+A block-scope `thread_local` is made the first time its thread passes the declaration, with its
+guard in the block too, so each thread has its own guard.
+
+A `thread_local` is reached at its label plus the 32-bit word `__ThreadDelta`: how far the running
+thread's copy is from the linked block, 0 for the first thread.  The compiler's own start-up and the
+coprocessors' have one thread, and define the word as 0 in their data; under the kernal it is at
+`$F000` in the program's bank 0, which the kernal writes as it switches to each of the program's
+threads ([Memory Map](../../hcp65/memory-map.md#a-processs-bank-0)).  A thread's destructors go on
+its own `__ThreadExitList` (it is in the block), which UserLib's [`KernalEndThread`] runs, last made
+first, as the thread ends.
+
+`#!case TestCPP816ThreadBlocks` makes a second copy of the block by hand: it clears an array, moves
+the word to it, runs the `tinit` table, and checks that a `thread_local` `int`, an array, an object
+with a destructor and a block-scope counter are each the copy's, that the object's destructor is on
+the copy's exit list, and that the first thread's copy is left as it was.
 
 ### Its arguments
 

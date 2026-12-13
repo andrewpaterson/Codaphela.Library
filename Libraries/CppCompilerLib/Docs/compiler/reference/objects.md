@@ -451,7 +451,9 @@ cast sees the object as that class (`#!case SpecialDynamicCastInConstructor`).
 A static local is data with a label of its own.  One whose type is a class, or a reference, or
 whose initialiser isn't a constant, is made the first time its declaration is reached, and has a
 guard: one byte, labelled `G` and the static local's number and name (`G0_v`, for the object
-`S0_v`), in zeroed data local to the unit.  A static local of a scalar type with a constant
+`S0_v`), in zeroed data local to the unit (a `thread_local` one's object and guard are in its
+thread's block on the W65C816, so each thread makes its own:
+[Start-up and Exit](startup.md#each-threads-own)).  A static local of a scalar type with a constant
 initialiser is in initialised data and has no guard and no check.  A static local of a class type
 is guarded even when its initialiser is constant (`static P p(3);` with a `constexpr` constructor):
 it is made the first time its declaration is reached, on purpose.  C++14 has such an object

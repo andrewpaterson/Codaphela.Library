@@ -836,7 +836,7 @@ bool CCPP65IRFrontEnd::GlobalRoutine(const char* szLabel, const char* szGlobal, 
 	BeginWriting(&cFunction, szLabel, IRType(IRTK_None), bLocal ? IRA_Local : 0);
 	mbRoutine = true;
 	mpcDiagnostics->BeginQuiet();
-	sPlace.sAddress = mcModule.Symbol(szGlobal);
+	sPlace.sAddress = ThreadAddress(mcModule.Symbol(szGlobal), bThread);
 	sPlace.psType = psType;
 	if (bFinalise)
 	{
@@ -872,8 +872,8 @@ void CCPP65IRFrontEnd::PushExitNode(const char* szNode, const char* szFinaliser,
 	SIRReference	sHead;
 	SIRReference	sNode;
 
-	sHead = mcModule.Symbol(bThread ? "__ThreadExitList" : "__ExitList");
-	sNode = mcModule.Symbol(szNode);
+	sHead = ThreadAddress(mcModule.Symbol(bThread ? "__ThreadExitList" : "__ExitList"), bThread);
+	sNode = ThreadAddress(mcModule.Symbol(szNode), bThread);
 	mpcFunction->Store(mpcBlock, IRType(IRTK_Pointer), mpcFunction->Load(mpcBlock, IRType(IRTK_Pointer), sHead), sNode);
 	mpcFunction->Store(mpcBlock, IRType(IRTK_Pointer), mcModule.Symbol(szFinaliser), mpcFunction->Add(mpcBlock, IRO_PtrAdd, IRType(IRTK_Pointer), sNode, Offset(mcModule.GetPointerSize(0))));
 	mpcFunction->Store(mpcBlock, IRType(IRTK_Pointer), sNode, sHead);
@@ -907,7 +907,7 @@ bool CCPP65IRFrontEnd::ExitListsRoutine(const char* szLabel)
 	mbRoutine = true;
 	for (i = 0; i < 2; i++)
 	{
-		sHead = mcModule.Symbol((i == 0) ? "__ThreadExitList" : "__ExitList");
+		sHead = ThreadAddress(mcModule.Symbol((i == 0) ? "__ThreadExitList" : "__ExitList"), i == 0);
 		pcLoop = NewBlock();
 		pcCall = NewBlock();
 		pcDone = NewBlock();
@@ -1262,6 +1262,26 @@ SIRReference CCPP65IRFrontEnd::Integer(SCPP65Type* psType, int64 lliValue)
 SIRReference CCPP65IRFrontEnd::Offset(int iBytes)
 {
 	return mpcFunction->AddInteger(IRIntegerType(mcModule.GetPointerSize(0)), iBytes);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The running thread's copy of the thread_local (bThread) at sAddress, its
+// linked address: that plus the word __ThreadDelta, on a target with
+// thread blocks (CCPPTarget::HasThreadBlocks).  sAddress itself otherwise.
+//
+//////////////////////////////////////////////////////////////////////////
+SIRReference CCPP65IRFrontEnd::ThreadAddress(SIRReference sAddress, bool bThread)
+{
+	SIRReference	sDelta;
+
+	if (!bThread || !mpcUnit->GetTarget()->HasThreadBlocks())
+	{
+		return sAddress;
+	}
+	sDelta = mpcFunction->Load(mpcBlock, IRIntegerType(mcModule.GetPointerSize(0)), mcModule.Symbol("__ThreadDelta"));
+	return mpcFunction->Add(mpcBlock, IRO_PtrAdd, IRType(IRTK_Pointer), sAddress, sDelta);
 }
 
 

@@ -202,6 +202,7 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 			if (pcVariable)
 			{
 				pcVariable->mbRestrict |= mpcUnit->IsRestrictPointer(pcInit->mpcDeclarator);
+				pcVariable->mbThreadLocal |= (pcSpecifiers->muiFlags & CPPDS_THREAD_LOCAL) != 0;
 			}
 			continue;
 		}
@@ -255,6 +256,7 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 			pcVariable->mbInternal = true;
 		}
 		pcVariable->mbRestrict |= mpcUnit->IsRestrictPointer(pcInit->mpcDeclarator);
+		pcVariable->mbThreadLocal |= (pcSpecifiers->muiFlags & CPPDS_THREAD_LOCAL) != 0;
 		if (pcVariable->mbDefined)
 		{
 			bResult &= mpcDiagnostics->Error(pcInit, "The variable is defined twice");
@@ -277,6 +279,13 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 		szLabel.Init();
 		mpcUnit->GetMangler()->AppendVariableLabel(&szLabel, pcVariable);
 		bConstantData = (pcSpecifiers->muiFlags & CPPDS_CONSTEXPR) != 0;
+		bThread = ((pcSpecifiers->muiFlags & CPPDS_THREAD_LOCAL) != 0) && mpcUnit->GetTarget()->HasThreadBlocks();
+		if (bThread)
+		{
+			//Each thread's copy starts as zeros and its initialiser is run as code, main's from the init table, a new
+			//thread's from tinit (CCPPTarget::HasThreadBlocks): there is no copy of the data to start a thread from.
+			bConstantData = false;
+		}
 		bBss = !bConstantData && IsBss(pcInitialiser, psType);
 		//A template's instance, and an inline variable (C++17's), is defined by every unit that has it, and the link keeps one.
 		bShared = pcDefining || ((pcSpecifiers->muiFlags & CPPDS_INLINE) && !pcVariable->mbInternal);
@@ -291,7 +300,7 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 			continue;
 		}
 		bResult &= eBound != CPPBT_BoundWithError;
-		mpcData->BeginData(&szLabel, VariableDataAlignment(pcVariable, psElement->IsClass()), !pcVariable->mbInternal, szOptions, bBss);
+		mpcData->BeginData(&szLabel, VariableDataAlignment(pcVariable, psElement->IsClass()), !pcVariable->mbInternal, szOptions, bBss, bThread);
 		if (mpcUnit->HasLineTable())
 		{
 			mpcUnit->GetDebugWriter()->AppendGlobal(mpcData->GetText(), pcVariable, szLabel.Text(), false);
@@ -299,7 +308,6 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 
 		//GlobalInitialiser writes the constant data.  What isn't constant is worked out by the global's own R_Initialise,
 		//and an object is destroyed by its R_Finalise: the IR front end writes them (GlobalStartUpRoutines).
-		bThread = (pcSpecifiers->muiFlags & CPPDS_THREAD_LOCAL) != 0;
 		bDestroyed = psElement->IsClass() && (psElement->pcClass->mpcDestructor != NULL);
 		mpcContext->EnterNoThis();
 		if (bConstantData && mpcUnit->GetConstants()->AppendData(pcVariable, mpcData))
@@ -316,7 +324,7 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 			mpcData->AppendSpace(psType->iBytes);
 			bResult &= GlobalStartUpRoutines(psType, pcInitialiser, &szLabel, psElement->IsClass(), bDestroyed, bThread);
 		}
-		else if (!psElement->IsClass() && !psType->IsReference())
+		else if (!bThread && !psElement->IsClass() && !psType->IsReference())
 		{
 			bInitialise = false;
 			iDataLength = mpcData->GetText()->Length();
@@ -721,7 +729,7 @@ bool CCPPGlobals::GlobalStartUpRoutines(SCPP65Type* psType, CCPPSyntax* pcInitia
 	}
 	if (bListed)
 	{
-		mpcData->AppendExitNode(&szNode, pszData, ExitNodeBytes());
+		mpcData->AppendExitNode(&szNode, pszData, ExitNodeBytes(), bThread);
 	}
 	szNode.Kill();
 	szFinaliser.Kill();
@@ -752,6 +760,11 @@ bool CCPPGlobals::StartUpRoutine(bool bFinalise, SCPP65Type* psType, CCPPSyntax*
 		if (bEntry)
 		{
 			mpcData->AppendStartUpEntry(bFinalise ? "fini" : "init", &szLabel, pszData, mpcUnit->GetOptions()->mbKeepUnusedObjects);
+			if (bThread && !bFinalise)
+			{
+				//A new thread makes its copy too (UserLib's thread start runs tinit).
+				mpcData->AppendStartUpEntry("tinit", &szLabel, pszData, mpcUnit->GetOptions()->mbKeepUnusedObjects);
+			}
 		}
 	}
 	else
@@ -837,7 +850,7 @@ bool CCPPGlobals::ExternLocal(CCPPSyntaxInitDeclarator* pcInit, CCPPSyntaxDeclSp
 	{
 		return false;
 	}
-	mpcUnit->AddVariable(mpcUnit->GetLocals(), pcInit->mpcSymbol, psType, CPPVS_Global, 0);
+	mpcUnit->AddVariable(mpcUnit->GetLocals(), pcInit->mpcSymbol, psType, CPPVS_Global, 0)->mbThreadLocal = ((pcSpecifiers->muiFlags & CPPDS_THREAD_LOCAL) != 0) || (pcGlobal && pcGlobal->mbThreadLocal);
 	return true;
 }
 
@@ -902,6 +915,7 @@ bool CCPPGlobals::StaticLocal(CCPPSyntaxInitDeclarator* pcInit, CCPPSyntaxDeclSp
 	const char*			szOptions;
 	size				uiData;
 	bool				bFirst;
+	bool				bThread;
 	size				i;
 	int					iNumber;
 
@@ -951,11 +965,19 @@ bool CCPPGlobals::StaticLocal(CCPPSyntaxInitDeclarator* pcInit, CCPPSyntaxDeclSp
 	//A function written again in the unit has its static locals again: a shared one's data is the unit's once.
 	bFirst = !pcShared || mpcUnit->Emit(&szLabel);
 	uiData = mpcData->GetText()->Length();
-	mpcData->BeginData(&szLabel, VariableDataAlignment(pcVariable, psElement->IsClass()), pcShared != NULL, szOptions, bObject || IsBss(pcInit->mpcInitializer, psType));
+	//A thread_local's copy, its guard and its exit node are the thread's (CCPPTarget::HasThreadBlocks): zeros, made
+	//the first time the thread reaches it, whatever its initialiser.
+	bThread = pcVariable->mbThreadLocal && mpcUnit->GetTarget()->HasThreadBlocks();
+	mpcData->BeginData(&szLabel, VariableDataAlignment(pcVariable, psElement->IsClass()), pcShared != NULL, szOptions, bObject || IsBss(pcInit->mpcInitializer, psType), bThread);
 	szLabel.Kill();
 	bResult = true;
 	bInitialise = false;
-	if (bObject || IsBss(pcInit->mpcInitializer, psType))
+	if (bThread)
+	{
+		mpcData->AppendSpace(psType->iBytes);
+		bInitialise = pcInit->mpcInitializer != NULL;
+	}
+	else if (bObject || IsBss(pcInit->mpcInitializer, psType))
 	{
 		mpcData->AppendSpace(psType->iBytes);
 	}
@@ -971,7 +993,7 @@ bool CCPPGlobals::StaticLocal(CCPPSyntaxInitDeclarator* pcInit, CCPPSyntaxDeclSp
 	{
 		szLabel.Init();
 		mpcUnit->GetMangler()->AppendGuardLabel(&szLabel, pcVariable);
-		mpcData->BeginData(&szLabel, 1, pcShared != NULL, szOptions, true);
+		mpcData->BeginData(&szLabel, 1, pcShared != NULL, szOptions, true, bThread);
 		mpcData->AppendSpace(1);
 		szLabel.Kill();
 	}
@@ -982,11 +1004,11 @@ bool CCPPGlobals::StaticLocal(CCPPSyntaxInitDeclarator* pcInit, CCPPSyntaxDeclSp
 		mpcUnit->GetMangler()->AppendVariableLabel(&szLabel, pcVariable);
 		if (bFirst)
 		{
-			CCPPUnitData::AddRoutine(&masExitFinalisers, szLabel.Text(), psType, pcShared != NULL);
+			CCPPUnitData::AddRoutine(&masExitFinalisers, szLabel.Text(), psType, pcShared != NULL, bThread);
 		}
 		szNode.Init();
 		mpcUnit->GetMangler()->AppendExitNodeLabel(&szNode, szLabel.Text());
-		mpcData->BeginData(&szNode, CPP65_EXIT_NODE_ALIGNMENT, pcShared != NULL, szOptions, true);
+		mpcData->BeginData(&szNode, CPP65_EXIT_NODE_ALIGNMENT, pcShared != NULL, szOptions, true, bThread);
 		mpcData->AppendSpace(ExitNodeBytes());
 		szNode.Kill();
 		szLabel.Kill();
@@ -1036,7 +1058,7 @@ bool CCPPGlobals::WriteExitRoutines(void)
 		szFinaliser.Init();
 		mpcUnit->GetMangler()->AppendStartUpLabel(&szFinaliser, true, psRoutine->szLabel.Text());
 		CCPPUnitData::AppendRoutineSection(mpcUnit->GetCode(), &szFinaliser, psRoutine->bShared);
-		if (!mpcUnit->GetIRFrontEnd()->GlobalRoutine(szFinaliser.Text(), psRoutine->szLabel.Text(), psRoutine->psType, NULL, true, NULL, NULL, false, !psRoutine->bShared))
+		if (!mpcUnit->GetIRFrontEnd()->GlobalRoutine(szFinaliser.Text(), psRoutine->szLabel.Text(), psRoutine->psType, NULL, true, NULL, NULL, psRoutine->bThread, !psRoutine->bShared))
 		{
 			mpcDiagnostics->ErrorAt(-1, "This static local's destruction uses C++ the IR front end doesn't support yet");
 		}

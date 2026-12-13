@@ -1583,6 +1583,7 @@ bool CCPP65IRFrontEnd::VariablePlace(CCPPVariable* pcVariable, SCPP65IRPlace* ps
 		{
 			mcModule.SetLocal(psPlace->sAddress.Index());
 		}
+		psPlace->sAddress = ThreadAddress(psPlace->sAddress, pcVariable->mbThreadLocal);
 	}
 	psPlace->psType = pcVariable->mpsType;
 	if (psPlace->psType->IsReference())

@@ -545,6 +545,7 @@ bool CCPP65IRFrontEnd::GuardedStaticLocal(CCPPVariable* pcVariable, CCPPSyntax* 
 	{
 		mcModule.SetLocal(sGuard.Index());
 	}
+	sGuard = ThreadAddress(sGuard, pcVariable->mbThreadLocal);
 	szLabel.Kill();
 
 	pcMake = NewBlock();

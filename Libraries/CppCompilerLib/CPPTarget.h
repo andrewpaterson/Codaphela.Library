@@ -83,6 +83,7 @@ public:
 	virtual void		AppendAsmRoutine(CChars* pszDest, const char* szText);	//After its label: an asm statement's text as lines, then a return to its caller.
 	virtual void		AppendVirtualCallThunk(CChars* pszDest, int iVtableOffset, int iEntryOffset);	//After its label: a jump to the function at iEntryOffset in the vtable whose pointer is at iVtableOffset in the object.
 	virtual bool		HasZeroedBss(void);				//Globals with no initialiser go in bss, which the start up clears.
+	virtual bool		HasThreadBlocks(void);			//Each thread has its own thread_local data: tdata, reached through the word __ThreadDelta.
 	virtual bool		NarrowsSubscripts(void);		//An index into an array of less than 64KB is scaled as 16 bits.
 	virtual bool		HasDecimalMode(void);			//__builtin_bcd_add and __builtin_bcd_subtract.
 	virtual const char*	GetCountRoutine(bool bLeading, int iBytes);		//The runtime routine that counts an integer's leading or trailing zeros, or NULL.

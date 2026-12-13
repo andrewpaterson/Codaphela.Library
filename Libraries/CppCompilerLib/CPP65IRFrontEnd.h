@@ -374,6 +374,7 @@ protected:
 	bool			Terminated(void);
 	SIRReference	Integer(SCPP65Type* psType, int64 lliValue);
 	SIRReference	Offset(int iBytes);
+	SIRReference	ThreadAddress(SIRReference sAddress, bool bThread);
 	SIRReference	AddressAt(SIRReference sAddress, int iOffset);
 	bool			Parameters(void);
 	bool			DebugParameter(CCPPVariable* pcVariable, SIRReference sAddress, bool bByAddress);

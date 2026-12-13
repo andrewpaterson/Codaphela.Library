@@ -38,6 +38,7 @@ struct SCPPUnitRoutine
 	CChars			szLabel;	//The static local's, for its R_Finalise; the destroyer's own.
 	SCPP65Type*		psType;		//What it destroys.
 	bool			bShared;	//A shared function's static local: its R_Finalise is a COMDAT.
+	bool			bThread;	//A thread_local's: it is the running thread's copy that is destroyed.
 };
 
 
@@ -62,19 +63,19 @@ protected:
 	CArrayCPPStrings	maszStrings;
 	CHashMapString<int32>	mmStrings;		//Each of maszStrings to its number, so a string is written once (no limit to a key's length).
 	int					miStartUps;		//R_Initialise and R_Finalise routines written.
-	bool				mbDataBss;		//The last BeginData was bss: the global's start up routines associate with bss.label.
+	const char*			mszDataKind;	//The last BeginData's section kind (data, bss or tdata): the global's start up routines associate with <kind>.label.
 
 public:
 	void		Init(void);
 	void		Kill(void);
 
-	void		BeginData(CChars* pszLabel, int iAlignment, bool bGlobal, const char* szOptions, bool bBss = false);
+	void		BeginData(CChars* pszLabel, int iAlignment, bool bGlobal, const char* szOptions, bool bBss = false, bool bThread = false);
 	void		AppendSpace(int iBytes);
 	void		AppendData(int iBytes, int64 lliValue);
 	void		AppendZeros(int iBytes);
 	void		AppendAddress(CChars* pszLabel, int iOffset, int iBytes);
 	void		AppendStartUpEntry(const char* szTable, CChars* pszLabel, CChars* pszData, bool bKeep = false);
-	void		AppendExitNode(CChars* pszLabel, CChars* pszData, int iBytes);
+	void		AppendExitNode(CChars* pszLabel, CChars* pszData, int iBytes, bool bThread = false);
 	int			GetStartUp(void) const;
 	void		NextStartUp(void) { miStartUps++; }
 	CChars*		GetText(void);
@@ -89,7 +90,7 @@ public:
 	static void	AppendSection(CChars* psz, const char* szKind, CChars* pszName, const char* szOptions);
 	static void	AppendGlobal(CChars* psz, CChars* pszLabel);
 	static void	AppendRoutineSection(CChars* psz, CChars* pszLabel, bool bShared);
-	static void	AddRoutine(CArrayCPPUnitRoutines* pasRoutines, const char* szLabel, SCPP65Type* psType, bool bShared);
+	static void	AddRoutine(CArrayCPPUnitRoutines* pasRoutines, const char* szLabel, SCPP65Type* psType, bool bShared, bool bThread = false);
 	static void	KillRoutines(CArrayCPPUnitRoutines* pasRoutines);
 };
 
