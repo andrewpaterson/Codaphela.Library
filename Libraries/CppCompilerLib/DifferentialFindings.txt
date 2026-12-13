@@ -1,4 +1,4 @@
-Status: in progress 2026-12-13 — findings 1-23 fixed (Since: lines give the commits), 24 kept; 25 open
+Status: in progress 2026-12-13 — findings 1-23 and 25 fixed (Since: lines give the commits), 24 kept; 26 open
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -897,3 +897,36 @@ four are the front end's.
    K4 k = K4(o) too, which before it was refused for another reason.  Cause: not yet read; very likely
    CCPPBinder::ConversionToClass, which doesn't ask whether the object can be the function's this.
    From: written by hand, 2026-12-13; no program of a run has met it yet.
+   Since: 61596a7fd (2026-12-13), as you asked ("trace and fix finding 25").  Cause, as guessed and wider:
+   CCPPOverloads::FindConversion, which every implicit conversion by a conversion function goes through, never asked
+   whether the object, its this, is const; ConversionToClass did only when a converting constructor competed.  It
+   takes bConstObject now and leaves out the functions that aren't const for a const object ([over.match.funcs] 4);
+   BindObjectConversion and ConvertsToReferred pass it on from the object's type, in the type checker, the binder,
+   the overloads' ranks and the IR front end.  Probes (2026-12-13/f25): r1 to r7 (K4 k = o, K4(o), int i = o,
+   if (o), const K1& r = o, f(o), *this in a const member) are refused, as g++ refuses them; the old build took
+   r1 and r3 to r7 (r2 it refused for finding 22).  a2, with operator K4() and operator K4() const, gives g++'s 15
+   on both targets, where the old build called the first for the const object (0B); a1, a const object converted
+   by const functions every way, gives g++'s checksum.  Tests: cases Diff25ConstObjectConvertedByConstFunction (31)
+   and six REFUSED (HCP65 d5dd2340).  The semantic pass gets two of them wrong for reasons older than the fix
+   (finding 26), listed in TestCPPConformanceChecked.h.
+   Checks (these commits' snapshot on the pulled base, Release x64): TestCppCompilerLib 12,276 run, 0 failed;
+   TestCppCompiler65Lib 272,737 run, 0 failed with the semantic pass's list (the same count as the snapshot without
+   the fix; the pull's commits changed it); TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's;
+   26 of the 27 HCP65 programs build, HCP65DRGView as before.
+
+26. The semantic pass (the IDE's checker) refuses an object initialised by another class's conversion function, and
+   takes a condition that doesn't convert
+   Programs (by hand while checking finding 25's fix, 2026-12-13/f25):
+       struct K4 { unsigned c; K4() : c(7u) { } };
+       struct K7 { K4 m; operator K4() { return m; } };
+       int main() { K7 o0; K7 o = o0; K4 k = o; return (int)k.c; }                      (s3.cpp)
+       struct K7 { int v; };
+       int main() { K7 o{3}; if (o) return 1; return 0; }                               (s5.cpp)
+   The compiler builds s3 and runs it, as g++ does; the semantic pass (CCPPSemanticPass, as ConformanceChecks runs
+   it) says "No function matches the arguments (class): it takes () [k]", for a const o and operator K4() const too
+   (s1.cpp, s4.cpp).  s5 g++ and the compiler refuse ("The object has no conversion to the type it is used as", from
+   the IR front end's ConvertObject); the semantic pass finds nothing wrong, as the type checker doesn't check a
+   condition's conversion.  Both the same on the old build (g11), so older than finding 25's fix, which brought
+   them out: Diff25ConstObjectConvertedByConstFunction (F) and Diff25ConstObjectConditionRefused (M) are on the
+   semantic pass's list in TestCPPConformanceChecked.h.  Cause: not yet read.
+   From: written by hand, 2026-12-13; no program of a run is checked by the semantic pass.

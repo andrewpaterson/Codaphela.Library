@@ -1,5 +1,5 @@
-Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23 fixed, 24 kept, 25 open
-Next: put finding 25 to the user
+Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23 and 25 fixed, 24 kept, 26 open
+Next: put finding 26 to the user
 
 Differential testing of the compiler against g++
 ================================================
@@ -953,3 +953,6 @@ Status
     481948b6: a copy assignment taking its object by value is one, called by the implicit assignment with a copy.
   - Finding 24 kept (2026-12-13, the user: "Record 24 as allowed behaviour"): a cast's temporary moved into the
     object it initialises, as C++14 allows; a row in special.md's copy elision table and a decision on the page.
+  - Finding 25 fixed (2026-12-13, the user: "trace and fix finding 25"), CommonLibraries 61596a7fd, cases HCP65
+    d5dd2340: a const object is converted only by const conversion functions.  Checking it found finding 26, the
+    semantic pass's, not fixed.

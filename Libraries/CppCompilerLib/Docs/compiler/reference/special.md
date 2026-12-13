@@ -256,6 +256,11 @@ through a `B&` to a `D` calls `D`'s (`#!case SpecialConversionFunctionVirtual`).
 function template, `template<class T> operator T()`, converts to each type asked for (`int`,
 `long`, `char`, `double`), in a cast and in `x.operator long()` ([temp.mem] p5,
 `#!case SpecialConversionFunctionTemplate`).
+The object converted is the function's `this`, so a `const` object (and `*this` in a `const` member
+function) is converted only by `const` conversion functions: `K4 k = o`, `int i = o`, `if (o)`,
+`const K1& r = o` and `f(o)` are refused for a `const` `o` whose function isn't `const`, and with
+`operator K4()` and `operator K4() const` a `const` object takes the second and another the first
+([over.match.funcs] p4; finding 25 of [differential testing](../design/differential.md#findings)).
 
 A conversion function may be `explicit`; it is then used only for direct initialisation and the
 casts ([class.conv.fct] p2), and where a value is converted to `bool` as a condition ([conv] p4):
