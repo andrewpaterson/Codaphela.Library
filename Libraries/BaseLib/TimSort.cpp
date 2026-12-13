@@ -26,17 +26,30 @@
 #include "TimSort.h"
 
 
+//The sort is compiled twice from this file: as it is, and by TimSortContext.cpp with IS_TIMSORT_R defined, for a
+//compare that is given the caller's pointer too (DataCompareContext).
+#ifdef IS_TIMSORT_R
+int timsort_r(void* base, lsize nel, lsize width, int (*compar) (const void*, const void*, void*), void* thunk);
+#else
 int timsort(void* base, lsize nel, lsize width, int (*compar) (const void*, const void*));
+#endif
 
 
 //////////////////////////////////////////////////////////////////////////
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+#ifdef IS_TIMSORT_R
+void TimSort(DataCompareContext fCompare, void* pvContext, void* pvArray, lsize uiStride, lsize uiNumElements)
+{
+	timsort_r(pvArray, uiNumElements, uiStride, fCompare, pvContext);
+}
+#else
 void TimSort(DataCompare fCompare, void* pvArray, lsize uiStride, lsize uiNumElements)
 {
 	timsort(pvArray, uiNumElements, uiStride, fCompare);
 }
+#endif
 
 /**
   * This is the minimum sized sequence that will be merged.  Shorter
@@ -114,11 +127,19 @@ void TimSort(DataCompare fCompare, void* pvArray, lsize uiStride, lsize uiNumEle
 #define CALL(x) NAME(x)
 
 
+#ifdef IS_TIMSORT_R
+typedef int (*comparator) (const void* x, const void* y, void* thunk);
+#define CMPPARAMS(compar, thunk) comparator compar, void* thunk
+#define CMPARGS(compar, thunk) (compar), (thunk)
+#define CMP(compar, thunk, x, y) (compar((x), (y), (thunk)))
+#define TIMSORT timsort_r
+#else
 typedef int (*comparator) (const void* x, const void* y);
 #define CMPPARAMS(compar, thunk) comparator compar
 #define CMPARGS(compar, thunk) (compar)
 #define CMP(compar, thunk, x, y) (compar((x), (y)))
 #define TIMSORT timsort
+#endif
 
 
 struct timsort_run
@@ -139,6 +160,9 @@ struct timsort
 	 * The comparator for this sort.
 	 */
 	comparator c;
+#ifdef IS_TIMSORT_R
+	void*	carg;
+#endif
 
 	/**
 	 * This controls when we get *into* galloping mode.  It is initialized
@@ -212,6 +236,9 @@ static int timsort_init(struct timsort* ts, void* a, lsize len,
 	ts->a = a;
 	ts->a_length = len;
 	ts->c = c;
+#ifdef IS_TIMSORT_R
+	ts->carg = carg;
+#endif
 
 	// Allocate temp storage (which may be increased later if necessary)
 	ts->tmp_length = (len < 2 * INITIAL_TMP_STORAGE_LENGTH ?

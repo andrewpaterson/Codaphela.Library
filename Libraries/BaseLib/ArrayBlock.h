@@ -165,6 +165,8 @@ public:
 	void	BubbleSort(DataCompare fCompare);
 	void	QuickSort(DataCompare fCompare);
 	void	TimSort(DataCompare fCompare);
+	void	QuickSort(DataCompareContext fCompare, void* pvContext);
+	void	TimSort(DataCompareContext fCompare, void* pvContext);
 	bool	IsSorted(DataCompare fCompare);
 
 	void	Reverse(void);

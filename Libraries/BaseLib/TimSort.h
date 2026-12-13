@@ -62,6 +62,7 @@
 
 
 void TimSort(DataCompare fCompare, void* pvArray, lsize uiStride, lsize uiNumElements);
+void TimSort(DataCompareContext fCompare, void* pvContext, void* pvArray, lsize uiStride, lsize uiNumElements);
 
 
 #endif // __TIMSORT_H__

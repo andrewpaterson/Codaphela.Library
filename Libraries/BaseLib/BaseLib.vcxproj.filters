@@ -2558,7 +2558,13 @@
     <ClCompile Include="QuickSort.cpp">
       <Filter>Source\Sort</Filter>
     </ClCompile>
+    <ClCompile Include="QuickSortContext.cpp">
+      <Filter>Source\Sort</Filter>
+    </ClCompile>
     <ClCompile Include="TimSort.cpp">
+      <Filter>Source\Sort</Filter>
+    </ClCompile>
+    <ClCompile Include="TimSortContext.cpp">
       <Filter>Source\Sort</Filter>
     </ClCompile>
     <ClCompile Include="ExternalString.cpp">

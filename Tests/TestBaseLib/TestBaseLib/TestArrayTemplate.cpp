@@ -336,6 +336,87 @@ void TestArrayTemplateTimSort(int32 iSeed, size iArraySize)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Indices ordered by the values they index in a table that is the
+// caller's (pvContext).
+//
+//////////////////////////////////////////////////////////////////////////
+int CompareTestArrayTemplateIndexed(const void* pvLeft, const void* pvRight, void* pvContext)
+{
+	int*	paiValues;
+
+	paiValues = (int*)pvContext;
+	return paiValues[*((int*)pvLeft)] - paiValues[*((int*)pvRight)];
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The sorts whose compare is given a pointer of the caller's: indices
+// sorted by a table's values, of which each is there four times.  Both
+// leave the values in order; TimSort leaves equal values' indices in the
+// order they were in (rising, here).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayTemplateContextSort(int32 iSeed, size iArraySize)
+{
+	CArrayInt	aiValues;
+	CArrayInt	aiIndices;
+	CRandom		cRandom;
+	size		i;
+	bool		bOrdered;
+	bool		bStable;
+
+	aiValues.Init();
+	for (i = 0; i < iArraySize; i++)
+	{
+		aiValues.Add((int)(i / 4));
+	}
+	cRandom.Init(iSeed);
+	aiValues.Shuffle(&cRandom);
+
+	aiIndices.Init();
+	for (i = 0; i < iArraySize; i++)
+	{
+		aiIndices.Add((int)i);
+	}
+	aiIndices.TimSort(&CompareTestArrayTemplateIndexed, aiValues.GetData());
+	bOrdered = true;
+	bStable = true;
+	for (i = 1; i < iArraySize; i++)
+	{
+		bOrdered = bOrdered && (aiValues.GetValue(aiIndices.GetValue(i - 1)) <= aiValues.GetValue(aiIndices.GetValue(i)));
+		bStable = bStable && ((aiValues.GetValue(aiIndices.GetValue(i - 1)) != aiValues.GetValue(aiIndices.GetValue(i))) || (aiIndices.GetValue(i - 1) < aiIndices.GetValue(i)));
+	}
+	AssertSize(iArraySize, aiIndices.NumElements());
+	AssertTrue(bOrdered);
+	AssertTrue(bStable);
+
+	aiIndices.Shuffle(&cRandom);
+	aiIndices.QuickSort(&CompareTestArrayTemplateIndexed, aiValues.GetData());
+	bOrdered = true;
+	for (i = 1; i < iArraySize; i++)
+	{
+		bOrdered = bOrdered && (aiValues.GetValue(aiIndices.GetValue(i - 1)) <= aiValues.GetValue(aiIndices.GetValue(i)));
+	}
+	AssertTrue(bOrdered);
+
+	//Every index is still there once: the sum is what it was.
+	aiIndices.QuickSort();
+	bOrdered = true;
+	for (i = 0; i < iArraySize; i++)
+	{
+		bOrdered = bOrdered && (aiIndices.GetValue(i) == (int)i);
+	}
+	AssertTrue(bOrdered);
+
+	cRandom.Kill();
+	aiIndices.Kill();
+	aiValues.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Past 64KB (8 byte items) on 16 bit targets: a large array.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -865,6 +946,8 @@ void TestArrayTemplate(void)
 	TestArrayTemplateTimSort(23758469, 1000);
 	TestArrayTemplateLargeTimSort(87758402, 10000);
 	TestArrayTemplateLargeTimSort(45987231, 100000);
+	TestArrayTemplateContextSort(55120937, 3);
+	TestArrayTemplateContextSort(55120937, 1000);
 	TestArrayTemplateRemove();
 	TestArrayTemplateFake();
 	TestArrayTemplateInsertBatch();

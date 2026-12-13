@@ -2075,6 +2075,10 @@ void CArrayBlockBase<SIZE>::QuickSort(DataCompare fCompare) { ::QuickSort(fCompa
 template<class SIZE>
 void CArrayBlockBase<SIZE>::TimSort(DataCompare fCompare) { ::TimSort(fCompare, mpvArray, miElementSize, miUsedElements); }
 template<class SIZE>
+void CArrayBlockBase<SIZE>::QuickSort(DataCompareContext fCompare, void* pvContext) { ::QuickSort(fCompare, pvContext, mpvArray, miElementSize, miUsedElements); }
+template<class SIZE>
+void CArrayBlockBase<SIZE>::TimSort(DataCompareContext fCompare, void* pvContext) { ::TimSort(fCompare, pvContext, mpvArray, miElementSize, miUsedElements); }
+template<class SIZE>
 void* CArrayBlockBase<SIZE>::GetData(void) const { return mpvArray; }
 template<class SIZE>
 typename SIZE::Count CArrayBlockBase<SIZE>::ChunkSize(void) { return miChunkSize; }

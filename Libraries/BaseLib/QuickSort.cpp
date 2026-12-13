@@ -1,19 +1,40 @@
 #include "PointerRemapper.h"
 #include "StringHelper.h"
 #include "BubbleSort.h"
+#include "QuickSort.h"
 
 
-void _quicksort(void* const pbase, lsize total_elems, lsize uiSize, DataCompare cmp);
+//The sort is compiled twice from this file: as it is, and by QuickSortContext.cpp with QUICK_SORT_CONTEXT defined, for
+//a compare that is given the caller's pointer too (DataCompareContext).
+#ifdef QUICK_SORT_CONTEXT
+#define QUICK_SORT_NAME			_quicksort_context
+#define QUICK_SORT_PARAMETERS	DataCompareContext cmp, void* pvContext
+#define QUICK_SORT_COMPARE(l, r)	((*cmp)((l), (r), pvContext))
+#else
+#define QUICK_SORT_NAME			_quicksort
+#define QUICK_SORT_PARAMETERS	DataCompare cmp
+#define QUICK_SORT_COMPARE(l, r)	((*cmp)((l), (r)))
+#endif
+
+
+void QUICK_SORT_NAME(void* const pbase, lsize total_elems, lsize uiSize, QUICK_SORT_PARAMETERS);
 
 
 //////////////////////////////////////////////////////////////////////////
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+#ifdef QUICK_SORT_CONTEXT
+void QuickSort(DataCompareContext fCompare, void* pvContext, void* pvArray, lsize uiStride, lsize uiNumElements)
+{
+	_quicksort_context(pvArray, uiNumElements, uiStride, fCompare, pvContext);
+}
+#else
 void QuickSort(DataCompare fCompare, void* pvArray, lsize uiStride, lsize uiNumElements)
 {
 	_quicksort(pvArray, uiNumElements, uiStride, fCompare);
 }
+#endif
 
 
 /* Discontinue quicksort algorithm when partition gets below this size.
@@ -65,7 +86,7 @@ typedef struct
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void _quicksort(void* const pbase, lsize total_elems, lsize uiSize, DataCompare cmp)
+void QUICK_SORT_NAME(void* const pbase, lsize total_elems, lsize uiSize, QUICK_SORT_PARAMETERS)
 {
 	char*		base_ptr = (char*)pbase;
 	const lsize	max_thresh = MAX_THRESH * uiSize;
@@ -89,13 +110,13 @@ void _quicksort(void* const pbase, lsize total_elems, lsize uiSize, DataCompare 
                skips a comparison for both the LEFT_PTR and RIGHT_PTR in
                the while loops. */
 			char* mid = lo + uiSize * ((hi - lo) / uiSize >> 1);
-			if ((*cmp) ((void*)mid, (void*)lo) < 0)
+			if (QUICK_SORT_COMPARE((void*)mid, (void*)lo) < 0)
 			    MemSwp(mid, lo, uiSize);
-			if ((*cmp) ((void*)hi, (void*)mid) < 0)
+			if (QUICK_SORT_COMPARE((void*)hi, (void*)mid) < 0)
 			    MemSwp(mid, hi, uiSize);
 			else
 			    goto jump_over;
-			if ((*cmp) ((void*)mid, (void*)lo) < 0)
+			if (QUICK_SORT_COMPARE((void*)mid, (void*)lo) < 0)
 			    MemSwp(mid, lo, uiSize);
 			jump_over:;
 			left_ptr = lo + uiSize;
@@ -105,9 +126,9 @@ void _quicksort(void* const pbase, lsize total_elems, lsize uiSize, DataCompare 
                that this algorithm runs much faster than others. */
 			do
 			{
-				while ((*cmp) ((void*)left_ptr, (void*)mid) < 0)
+				while (QUICK_SORT_COMPARE((void*)left_ptr, (void*)mid) < 0)
 				    left_ptr += uiSize;
-				while ((*cmp) ((void*)mid, (void*)right_ptr) < 0)
+				while (QUICK_SORT_COMPARE((void*)mid, (void*)right_ptr) < 0)
 				    right_ptr -= uiSize;
 				if (left_ptr < right_ptr)
 				{
@@ -174,7 +195,7 @@ void _quicksort(void* const pbase, lsize total_elems, lsize uiSize, DataCompare 
            array's beginning.  This is the smallest array element,
            and the operation speeds up insertion sort's inner loop. */
 		for (run_ptr = tmp_ptr + uiSize; run_ptr <= thresh; run_ptr += uiSize)
-		    if ((*cmp) ((void*)run_ptr, (void*)tmp_ptr) < 0)
+		    if (QUICK_SORT_COMPARE((void*)run_ptr, (void*)tmp_ptr) < 0)
 		        tmp_ptr = run_ptr;
 		if (tmp_ptr != base_ptr)
 		    MemSwp(tmp_ptr, base_ptr, uiSize);
@@ -183,7 +204,7 @@ void _quicksort(void* const pbase, lsize total_elems, lsize uiSize, DataCompare 
 		while ((run_ptr += uiSize) <= end_ptr)
 		{
 			tmp_ptr = run_ptr - uiSize;
-			while ((*cmp) ((void*)run_ptr, (void*)tmp_ptr) < 0)
+			while (QUICK_SORT_COMPARE((void*)run_ptr, (void*)tmp_ptr) < 0)
 			    tmp_ptr -= uiSize;
 			tmp_ptr += uiSize;
 			if (tmp_ptr != run_ptr)

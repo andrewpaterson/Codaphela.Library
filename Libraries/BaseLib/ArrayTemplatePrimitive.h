@@ -59,6 +59,7 @@ public:
 	typedef typename TEMPLATE::Count	Count;
 
 	using TEMPLATE::FindInSorted;
+	using TEMPLATE::QuickSort;
 	using TEMPLATE::Resize;
 	using TEMPLATE::SetUsedElements;
 

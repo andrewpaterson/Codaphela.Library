@@ -756,6 +756,7 @@
     <ClCompile Include="PackFileIterator.cpp" />
     <ClCompile Include="PackFilePacker.cpp" />
     <ClCompile Include="QuickSort.cpp" />
+    <ClCompile Include="QuickSortContext.cpp" />
     <ClCompile Include="RedirectPrintf.cpp" />
     <ClCompile Include="Refered.cpp" />
     <ClCompile Include="ScratchPadAllocator.cpp" />
@@ -779,6 +780,7 @@
     <ClCompile Include="TextParserConfig.cpp" />
     <ClCompile Include="TextPosition.cpp" />
     <ClCompile Include="TimSort.cpp" />
+    <ClCompile Include="TimSortContext.cpp" />
     <ClCompile Include="TrackingAllocator.cpp" />
     <ClCompile Include="TreeBlock.cpp" />
     <ClCompile Include="Chars.cpp" />
