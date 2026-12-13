@@ -1,4 +1,4 @@
-Status: in progress 2026-12-13 — findings 1-23, 25-34 and 36 fixed (Since: lines give the commits), 24 kept; 35 and 37 open
+Status: in progress 2026-12-13 — findings 1-23, 25-36 fixed (Since: lines give the commits), 24 kept; 37 and 38 open
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -1153,6 +1153,20 @@ four are the front end's.
    built-in operator (CPPBC_Builtin) not to throw, and the binder doesn't keep the built-in operator's parameter types,
    so its operands' conversions aren't asked.  Only the noexcept operator's answer is wrong, the unsafe way.
    From: written by hand, 2026-12-13.
+   Since: 5e386c092 (2026-12-13), as you asked ("trace and fix finding 36 then 35").  Traced: as read, and so for every
+   built-in operator, not only +: a unary or binary expression no operator function takes was asked nothing, and ?:
+   and the built-in [] weren't asked at all.  The operator's own types aren't needed: each operand is asked as the
+   type checker converts it.  CCPPExceptions::OperandMayThrow asks the conversion function to the type
+   CCPPBinder::ContextualType gives for what the operator takes (+, -, ~, *, the arithmetic and comparison operators,
+   op='s right, []'s array and index), ConditionMayThrow the one to bool, an explicit one too (!, && and ||, ?:'s
+   condition), a scalar's = the one to its type (ArgumentMayThrow), and ConditionalMayThrow ?:'s branches, an object
+   of another type than the result's converted to it.  Probes (2026-12-13/f35, 46 noexcept answers against g++, and
+   findings 27, 29 and 31-34's again): all agree on both targets but one, 17 of them were wrong before (the old build,
+   g11).  The one, noexcept(a[1]) by an operator[] that may throw, is finding 38, found checking it, not fixed.  Tests:
+   case Diff35BuiltinOperandConversionMayThrow (511; HCP65 163ca407).
+   Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
+   272,790 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's; 26 of the 27 HCP65
+   programs build, HCP65DRGView as before.  The IDE's own checks (IDEChecks.py) weren't run.
 
 36. A cast to a reference made by a conversion function is refused
    Program (by hand while checking finding 34's fix, 2026-12-13/f34/r1.cpp):
@@ -1193,4 +1207,14 @@ four are the front end's.
    take both, as the old build (g11) does; K4& k = v then stops in the IR front end as C++ it doesn't support yet,
    and K4&& j = r builds and runs.  Cause by reading, not traced: CCPP65TypeChecker::Initialise's reference path and
    CanBind ask BindObjectConversion for a conversion function, not what its result's value category is.
+   From: written by hand, 2026-12-13.
+
+38. An object's operator[] that may throw is taken not to throw
+   Program (by hand while checking finding 35's fix, 2026-12-13/f35/n2.cpp):
+       struct A { int operator[](int) { return 2; } };
+       int main() { A a; return noexcept(a[1]) ? 1 : 2; }
+   g++ gives 2: a[1] calls A::operator[], which may throw.  This compiler gives 1 on both targets, as the old build
+   (g11) does.  Cause by reading, not traced: CCPPExceptions::MayThrow has no case for a subscript that is an
+   operator[]'s call (IsObjectSubscript), so the function isn't asked.  Only the noexcept operator's answer is wrong,
+   the unsafe way.
    From: written by hand, 2026-12-13.

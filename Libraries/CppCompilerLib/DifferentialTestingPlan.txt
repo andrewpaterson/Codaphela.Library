@@ -1,5 +1,5 @@
-Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23, 25-34 and 36 fixed, 24 kept, 35 and 37 open
-Next: finding 35 (asked 2026-12-13), then put 37 to the user
+Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23, 25-36 fixed, 24 kept, 37 and 38 open
+Next: put findings 37 and 38 to the user
 
 Differential testing of the compiler against g++
 ================================================
@@ -981,3 +981,5 @@ Status
     findings 35 and 36, not fixed.
   - Finding 36 fixed (2026-12-13, the user: "trace and fix finding 36 then 35"), CommonLibraries 2583294da, cases
     HCP65 11cdd064: a cast to a reference is T& t(x) where x is no T.  Checking it found finding 37, not fixed.
+  - Finding 35 fixed (2026-12-13, the same request), CommonLibraries 5e386c092, case HCP65 163ca407: a built-in
+    operator asks its object operands' conversions.  Checking it found finding 38, not fixed.

@@ -149,7 +149,7 @@ finding 5's, 2,202 lines, to 14; the rest is done by hand.
 
 ## Findings
 
-<!-- tests Diff01* Diff02* Diff03* Diff05* Diff06* Diff07* Diff08* Diff09* Diff10* Diff11* Diff12* Diff13* Diff14* Diff15* Diff16* Diff17* Diff18* Diff19* Diff20* Diff21* Diff22* Diff23* Diff25* Diff26* Diff27* Diff28* Diff29* Diff30* Diff31* Diff32* Diff33* Diff34* Diff36* -->
+<!-- tests Diff01* Diff02* Diff03* Diff05* Diff06* Diff07* Diff08* Diff09* Diff10* Diff11* Diff12* Diff13* Diff14* Diff15* Diff16* Diff17* Diff18* Diff19* Diff20* Diff21* Diff22* Diff23* Diff25* Diff26* Diff27* Diff28* Diff29* Diff30* Diff31* Diff32* Diff33* Diff34* Diff35* Diff36* -->
 
 Each fixed finding becomes a conformance case in `Conformance/Clauses/Differential.txt`, its own group, run on both
 processors and checked with g++ like every other case.  Its `main` returns a small value folded from the checksum,
@@ -191,19 +191,20 @@ code refused, hangs) and I pick.
 | 32 | `p = std::move(q)` moved from a class that declares a destructor, copy constructor or copy assignment, which has no move assignment; `noexcept` of it likewise (found checking 29) | Both | Nothing asked whether the class has a move assignment, and the class couldn't say for `= default` members.  [`CCPPClass::HasMoveAssignment`] says ([class.copy] 20); [`CCPP65IRFrontEnd::AssignParts`] and [`CCPPExceptions::ClassExceptions`] copy without one. | 71df0e076 | [Front End Design](front-end.md) | `#!case Diff32NoMoveAssignmentCopied` |
 | 33 | `P p(std::move(q))` move constructed the parts of a class that declares a destructor, copy constructor or copy assignment, which has no move constructor; `noexcept` of it likewise (found checking 32) | Both | [`CCPP65IRFrontEnd::CopyParts`] moved whatever was an rvalue; [`CCPPClass::HasMoveConstructor`] says whether there is one ([class.copy] 9), and it and [`CCPPExceptions::ClassExceptions`] copy without one. | bdeca273b | [Front End Design](front-end.md) | `#!case Diff33NoMoveConstructorCopied` |
 | 34 | `noexcept(K4(o))` true when `o`'s conversion function to `K4` may throw; so `K4{o}`, every cast to a class and every cast to a value by a conversion function (found checking 31) | Both | A construction asked only its constructor and a cast nothing.  [`CCPPExceptions::ConstructionMayThrow`] gives the constructor's parameters their arguments as a call does; [`CCPPExceptions::CastMayThrow`] asks a cast's construction or conversion function. | 7b183a0d6 | [Front End Design](front-end.md) | `#!case Diff34ConstructionConversionMayThrow` |
+| 35 | `noexcept(o + 1)` true when `o`'s conversion function to `int` may throw; so for every built-in operator's object operand, `?:` and `[]` (found checking 34) | Both | A built-in operator was asked nothing.  [`CCPPExceptions::OperandMayThrow`], `ConditionMayThrow` and `ConditionalMayThrow` ask each object operand's conversion as the type checker makes it ([`CCPPBinder::ContextualType`]). | 5e386c092 | [Front End Design](front-end.md) | `#!case Diff35BuiltinOperandConversionMayThrow` |
 | 36 | `static_cast<K4&>(r)` refused when `r`'s conversion function returns `K4&`, and `(K4&)r` read `r`'s own bytes as a `K4` (found checking 34) | Both | A cast to a reference was only its operand itself ([expr.static.cast] 2, 3), not `T& t(x)` (4).  [`CCPP65TypeChecker::InitialisesReference`] says when it is; [`CCPP65TypeChecker::ReferenceCast`] and [`CCPP65IRFrontEnd::ReferenceCastPlace`] make it so. | 2583294da | [Front End Design](front-end.md) | `#!case Diff36ReferenceCastInitialises` `#!case Diff36ReferenceCastTemporaryRefused` |
 
 Findings 10 to 14 came from our generator's first 360 programs: 56 of them differed on both processors alike, each
 from one of the first four, and one was refused.  With their fixes seeds 1 to 600 found finding 15, and checking its
 fix finding 16, which the generator has written since, through conversion functions returning a class.  Its first
 600 programs with them found one more, and its first night (2026-12-12) three of the four groups it had time to
-reduce, and one of Csmith's, and checking finding 17 one more.  17 to 23, 25 to 34 and 36 are fixed (above), and 24
-is kept as C++14 allows it (Decisions, below); the rest are open, 35 found checking 34 and 37 checking 36:
+reduce, and one of Csmith's, and checking finding 17 one more.  17 to 23 and 25 to 36 are fixed (above), and 24 is
+kept as C++14 allows it (Decisions, below); the rest are open, 37 found checking 36 and 38 checking 35:
 
 | | Fault | Processors | Cause, by reading |
 |---|---|---|---|
-| 35 | `noexcept(o + 1)` true when `o`'s conversion function to `int` may throw (found checking 34) | Both | By reading: a built-in operator is taken not to throw, its operands' conversions not asked. |
 | 37 | `K4& k = v` taken when `v`'s conversion function returns a `K4`, and `K4&& j = r` when `r`'s returns a `K4&` (found checking 36) | Both | By reading: the conversion function is found without asking its result's value category. |
+| 38 | `noexcept(a[1])` true when `a`'s `operator[]` may throw (found checking 35) | Both | By reading: a subscript that is an `operator[]`'s call isn't asked. |
 
 Commits are CommonLibraries' unless marked HCP65.  Each fix was checked as every change to the compiler is: the
 compiler's tests, the 65 suites and TestLibc65 on both processors, and the HCP65 programs built.  Finding 6's
@@ -256,7 +257,7 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
 
 ## Not done
 
-- Findings 35 and 37 are open.  Of the 2026-12-12 night's 43 new groups four were reduced:
+- Findings 37 and 38 are open.  Of the 2026-12-12 night's 43 new groups four were reduced:
   later nights reduce more, as they run with our generator while its faults are open (question 34).
 - Programs too big for the W65C816 (pile c) are only counted.  Each night about 50 are refused for more than a
   bank of code in one function or data past the linker's limit.
