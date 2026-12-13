@@ -653,8 +653,8 @@ four are the front end's.
    temporary and initialises the K3 from it (K3's copy constructor, slicing).
    From: run 2026-12-12-7 (a private build of 23ed29858 and HCP65 5f84a04), set g seeds 1-600: the one difference
    among them; the night of 2026-12-12-1 too (W65C816 only).  Kept as
-   ~/CodaphelaDiff/g11/runs/2026-12-12-7/failures/g-cpp-96.  reduce.py (with the AVR check for set g, HCP65 9c8b444
-   and e932391) made 56 lines in 49 minutes.
+   ~/CodaphelaDiff/g11/runs/2026-12-12-7/failures/g-cpp-96.  reduce.py (with the AVR check for set g, HCP65 3fd51708
+   and cc1c5ada) made 56 lines in 49 minutes.
 
 18. With exceptions on, the compiler crashes copying an object whose base has a virtual base and something to
    destroy, beside a base whose copy may throw
@@ -735,7 +735,7 @@ four are the front end's.
    From: night 2026-12-12-1 (c4bf19172, HCP65 5f84a04), set g seed 1020 and 43 others, the night's largest group
    (first differing in a destructor's Mix of an object assigned so), on both targets.  The night's reduction of it
    drifted to an int16_t times 41, which the AVR shows is the width's; reduce.py with the AVR check for set g (HCP65
-   9c8b444) made 42 lines in 44 minutes.
+   3fd51708) made 42 lines in 44 minutes.
 
 21. On the 65C64, an int8_t compared with what an assignment of an int32_t to another int8_t gives, -1 >= 0, is true
    Program (C; by hand from Csmith's a-c-237903 reduction, 2026-12-13/n/h1.c):

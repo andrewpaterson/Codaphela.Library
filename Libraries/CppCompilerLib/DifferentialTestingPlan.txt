@@ -921,15 +921,15 @@ Status
     one were the width's (the AVR prints the W65C816's checksum), too big or too slow; a-c-237903 differs on the
     65C64, cured without inlining.  Set g: 34,193 agree, 324 failed (122 kept, 100 of them with a conversion
     function to a class; 89 traced, in 43 new groups), and 8 were the generator's own: a maker changing a static
-    member another operand read (fixed, HCP65 92243a4).  night.py stopped after tracing, at 01:30: findings.Rows
-    read targets of a kept program the sanitizers stopped, which has none (fixed, HCP65 55e24ff); its reducing and
+    member another operand read (fixed, HCP65 55431858).  night.py stopped after tracing, at 01:30: findings.Rows
+    read targets of a kept program the sanitizers stopped, which has none (fixed, HCP65 ef362101); its reducing and
     report were run by its own code on its snapshot and build on 2026-12-13 (night.txt says so).  Of the four groups
     reduced in 2 hours, g-cpp-20298 is finding 18 and g-cpp-10462 finding 19; g-cpp-1020's, the largest group (44
     programs), had drifted to an int16_t times 41, the width's, as reduce.py didn't check set g on the AVR (avr-g++
-    has no <utility>): it does now, with avr_std's headers (HCP65 9c8b444), and reduced again it is finding 20.
+    has no <utility>): it does now, with avr_std's headers (HCP65 3fd51708), and reduced again it is finding 20.
     g-cpp-10509 stopped at 279 lines.
   - Finding 17 reduced (2026-12-13): reduce.py at first refused set g's programs that throw, its new AVR format
-    check building without -fexceptions (fixed, HCP65 e932391); then 56 lines, by hand 11: an object initialised
+    check building without -fexceptions (fixed, HCP65 cc1c5ada); then 56 lines, by hand 11: an object initialised
     from a conversion function returning a class derived from its own, made in its place (ConvertToObject's
     msElide), very likely finding 19's cause too.  Checking it found finding 22: (K4)o refused.  The night's Csmith
     failure a-c-237903, reduced to 28 lines and by hand to one statement, is finding 21: on the 65C64, (g_13 >=
