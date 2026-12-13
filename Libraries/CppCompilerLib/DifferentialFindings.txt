@@ -1,4 +1,4 @@
-Status: in progress 2026-12-13 — findings 1-23, 25-34 fixed (Since: lines give the commits), 24 kept; 35 and 36 open
+Status: in progress 2026-12-13 — findings 1-23, 25-34 and 36 fixed (Since: lines give the commits), 24 kept; 35 and 37 open
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -1163,4 +1163,34 @@ four are the front end's.
    ([expr.static.cast] 4).  This compiler refuses it on both targets, as the old build (g11) does: "This cast can't
    make a reference to another type: reinterpret_cast does"; so static_cast<const K4&>(o) by an operator K4().
    Cause: not yet read.
+   From: written by hand, 2026-12-13.
+   Since: 2583294da (2026-12-13), as you asked ("trace and fix finding 36 then 35").  Traced: worse than it read.  The
+   type checker's ReferenceCast and the IR front end's ReferenceCastPlace knew only x itself as a T&
+   ([expr.static.cast] 2, 3), not T& t(x) ([expr.static.cast] 4): static_cast<const K4&>(5u) was refused too, and
+   (K4&)r, (const K4&)v and (const int&)f were built as reinterpret_casts, x's own bytes read as a K4 or an int,
+   wrong at run time on both targets (1 for 9, 0 for 11).  CCPP65TypeChecker::InitialisesReference says when a cast
+   is the reference T& t(x) would be (x of no type of T's, and a reference variable initialised from it); both now
+   make it so, bound to what x's conversion function returns or to a temporary made from x, and (T&)x is a
+   reinterpret_cast only where it isn't.  A T& that isn't const binds no temporary, and to what a conversion
+   function returns only as an lvalue, and a T&& to no lvalue ([dcl.init.ref] 5).  Probes (2026-12-13/f36, 17
+   against g++): static_cast and (T) to T&, const T&, T&& and const scalar&, a member set through one, passed to a
+   function, a const int& of a float, (float&) of an integer, base and derived classes, and three g++ refuses; all
+   agree on both targets, 11 failed before (the old build, g11).  static_cast<K4&&>(r) by an operator K4&() (d1.cpp)
+   is still taken, as K4&& j = r is: finding 37, found checking it, not fixed.  Tests: cases
+   Diff36ReferenceCastInitialises (255) and Diff36ReferenceCastTemporaryRefused (HCP65 11cdd064).
+   Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
+   272,783 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's; 26 of the 27 HCP65
+   programs build, HCP65DRGView as before.  The IDE's own checks (IDEChecks.py) weren't run.
+
+37. A reference bound through a conversion function to what doesn't fit it is taken
+   Program (by hand while checking finding 36's fix, 2026-12-13/f36/v1.cpp, d2.cpp):
+       struct K4 { uint32_t c; K4() noexcept : c(7u) { } };
+       struct KV { operator K4() { return K4(); } };
+       struct KR { K4 m; operator K4&() { return m; } };
+       int main() { KV v; K4& k = v; KR r; K4&& j = r; return (int)(k.c + j.c); }
+   g++ refuses both: a K4& that isn't const binds to no temporary, and a K4&& to no lvalue, the conversion function's
+   result being bound directly (CWG 1604, which g++ applies to C++14).  This compiler's type checker and semantic pass
+   take both, as the old build (g11) does; K4& k = v then stops in the IR front end as C++ it doesn't support yet,
+   and K4&& j = r builds and runs.  Cause by reading, not traced: CCPP65TypeChecker::Initialise's reference path and
+   CanBind ask BindObjectConversion for a conversion function, not what its result's value category is.
    From: written by hand, 2026-12-13.
