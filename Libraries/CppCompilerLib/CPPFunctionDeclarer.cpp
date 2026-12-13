@@ -1100,9 +1100,11 @@ bool CCPPFunctionDeclarer::CheckDefaultedOrDeleted(CCPPFunction* pcFunction, CCP
 //////////////////////////////////////////////////////////////////////////
 //
 // A class's own operator=(...) = default, which the class doesn't declare:
-// = does what it would (CCPPClasses::ClassMember).  It takes its own class,
-// as one defined outside the class must (CheckDefaultedOrDeleted): an
-// error (and false) if not.  [dcl.fct.def.default] 1
+// = does what it would (CCPPClasses::ClassMember), but the class keeps that
+// it declares a copy or a move assignment (CCPPClass::HasMoveAssignment).
+// It takes its own class, as one defined outside the class must
+// (CheckDefaultedOrDeleted): an error (and false) if not.
+// [dcl.fct.def.default] 1, [class.copy] 20
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPFunctionDeclarer::CheckDefaultedAssignment(CCPPClass* pcClass, CCPPSyntaxFunctionDefinition* pcDefinition)
@@ -1118,7 +1120,19 @@ bool CCPPFunctionDeclarer::CheckDefaultedAssignment(CCPPClass* pcClass, CCPPSynt
 	}
 	pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(0);
 	psParameter = mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
-	return (psParameter && TakesOwnClass(psParameter, pcClass)) || DefaultedError(pcDefinition);
+	if (!psParameter || !TakesOwnClass(psParameter, pcClass))
+	{
+		return DefaultedError(pcDefinition);
+	}
+	if (psParameter->IsRvalueReference())
+	{
+		pcClass->mbDefaultedMoveAssignment = true;
+	}
+	else
+	{
+		pcClass->mbDefaultedAssignment = true;
+	}
+	return true;
 }
 
 

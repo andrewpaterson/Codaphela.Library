@@ -66,6 +66,8 @@ void CCPPClass::Init(CCPPSymbol* pcSymbol, int64 lliName)
 	msNeeded.Init(this, NULL);
 	mbExternInstance = false;
 	mbPlaceholder = false;
+	mbDefaultedAssignment = false;
+	mbDefaultedMoveAssignment = false;
 	mpsLambda = NULL;
 	mpcDeleting = NULL;
 }
@@ -525,6 +527,28 @@ bool CCPPClass::NeedsDestructor(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// True if the class has a move assignment: one it declares (= default too),
+// or the compiler's, which it has only if it declares no copy constructor,
+// copy assignment, move constructor or destructor (= default counts).
+// Without one an rvalue is copy assigned.  [class.copy] 20
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClass::HasMoveAssignment(void)
+{
+	if (GetCopier(true, true, true) || mbDefaultedMoveAssignment)
+	{
+		return true;
+	}
+	if (mpsLambda || GetCopier(true, false, true) || mbDefaultedAssignment || GetCopier(false, false, true) || GetCopier(false, true, true))
+	{
+		return false;
+	}
+	return !(mpcDestructor && mpcDestructor->mpcDeclarator);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // True if the class declares a constructor that takes one of its objects, to
 // copy or to move: making an object from another is then a choice among its
 // constructors.
@@ -543,10 +567,12 @@ bool CCPPClass::HasCopyConstructor(void)
 // (operator=): the one taking the other by T& or const T&, a copy, or with
 // bMove by T&&, a move; a copy assignment may take it by value, T.  Any
 // other parameters have defaults.  NULL if it declares none.  A template's instance is never one, whatever it takes
-// (CCPPOverloads::InstanceCopies).  [class.copy] 2 and 17
+// (CCPPOverloads::InstanceCopies).  One declared = default is the compiler's
+// (mbImplicit), and found only with bDefaulted: what the class declares, not
+// what it says how to do.  [class.copy] 2 and 17
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPClass::GetCopier(bool bAssignment, bool bMove)
+CCPPFunction* CCPPClass::GetCopier(bool bAssignment, bool bMove, bool bDefaulted)
 {
 	CCPPFunction*	pcFunction;
 	SCPP65Type*		psParameter;
@@ -559,7 +585,7 @@ CCPPFunction* CCPPClass::GetCopier(bool bAssignment, bool bMove)
 		{
 			continue;
 		}
-		if (pcFunction->mbImplicit || pcFunction->mpcTemplate || (pcFunction->mapsParameters.NumElements() == 0) || (pcFunction->RequiredParameters() != 1))
+		if ((pcFunction->mbImplicit && !(bDefaulted && pcFunction->mpcDeclarator)) || pcFunction->mpcTemplate || (pcFunction->mapsParameters.NumElements() == 0) || (pcFunction->RequiredParameters() != 1))
 		{
 			continue;
 		}

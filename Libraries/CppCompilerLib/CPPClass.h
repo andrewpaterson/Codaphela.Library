@@ -183,6 +183,10 @@ public:
 													//own class frees ([expr.delete] 9, 10; [class.dtor] 13), which delete calls.
 	bool						mbPlaceholder;		//It stands for a template's type parameter, whose symbol is its: a class with
 													//nothing in it, written as the parameter's name (CCPPInstantiator::PlaceholderClass).
+	bool						mbDefaultedAssignment;		//It declares a copy assignment = default, and...
+	bool						mbDefaultedMoveAssignment;	//...a move assignment = default, which aren't among its
+															//members: = does what they would (CCPPFunctionDeclarer::
+															//CheckDefaultedAssignment).
 
 	void			Init(CCPPSymbol* pcSymbol, int64 lliName);
 	void			Kill(void);
@@ -213,7 +217,8 @@ public:
 	bool			NeedsConstructor(void);
 	bool			NeedsDestructor(void);
 	bool			HasCopyConstructor(void);
-	CCPPFunction*	GetCopier(bool bAssignment, bool bMove);
+	CCPPFunction*	GetCopier(bool bAssignment, bool bMove, bool bDefaulted = false);
+	bool			HasMoveAssignment(void);
 	CCPPFunction*	GetPartCopier(bool bAssignment, bool bMove);
 	bool			HasVirtualDestructor(void);
 	bool			IsCopyDeleted(void);

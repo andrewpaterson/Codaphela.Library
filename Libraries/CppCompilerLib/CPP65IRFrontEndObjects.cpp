@@ -2792,7 +2792,8 @@ bool CCPP65IRFrontEnd::AssignMembers(SCPP65IRPlace* psPlace, SCPP65IRValue* psSo
 // the one at sDestination, in the order they are declared.  With
 // bVirtualBases (the object as a whole is assigned) its virtual bases
 // first, once each, where each object has them; else they are left to the
-// object it is a base of.  [class.copy] 28
+// object it is a base of.  bMove moves only a class that has a move
+// assignment: one with none is copied.  [class.copy] 20, 28
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::AssignParts(CCPPClass* pcClass, SIRReference sDestination, SIRReference sSource, bool bMove, bool bVirtualBases)
@@ -2805,6 +2806,7 @@ bool CCPP65IRFrontEnd::AssignParts(CCPPClass* pcClass, SIRReference sDestination
 	int					j;
 	int					iOffset;
 
+	bMove = bMove && pcClass->HasMoveAssignment();
 	for (i = 0; bVirtualBases && (i < pcClass->macVirtualBases.NumElements()); i++)
 	{
 		psVirtual = pcClass->macVirtualBases.Get(i);
