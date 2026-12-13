@@ -1554,6 +1554,20 @@ CCPPFunction* CCPPBinder::ConversionToClass(CCPPClass* pcClass, CCPPSyntax* pcSo
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A conversion function chosen to convert an object of pcObjectClass (the
+// naming class) implicitly must be one that may be named at pcNode, as a
+// function chosen for a call: an error (and false) if not.  Its choice
+// isn't changed by it.  [class.access] 4, [class.access.base] 5
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::CheckConversionAccess(CCPPFunction* pcConversion, CCPPClass* pcObjectClass, CCPPSyntax* pcNode)
+{
+	return mcAccess.CheckFunction(pcConversion, pcObjectClass, pcNode);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The parameter of pcClass's own operator= that pcSource, an object of
 // another class (not derived from pcClass), is assigned through: const T&
 // when the object's conversion function returns an lvalue reference to a
@@ -2669,8 +2683,8 @@ void CCPPBinder::BindObjectConversion(CCPPClass* pcClass, bool bConstObject, SCP
 // new array's bound, a pointer to an object for delete's operand, a number
 // for the built-in -): its own, or for an object the type its class's one
 // fitting conversion function gives (CCPPOverloads::FindContextualConversion).
-// NULL, with why, for an object of a class with none or with more than one.
-// [conv] 5, [over.built]
+// NULL, with why, for an object of a class with none or with more than one,
+// or whose one may not be named here.  [conv] 5, [over.built], [class.access] 4
 //
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPPBinder::ContextualType(CCPPSyntax* pcExpression, ECPPContextualTypes eWanted)
@@ -2692,6 +2706,10 @@ SCPP65Type* CCPPBinder::ContextualType(CCPPSyntax* pcExpression, ECPPContextualT
 			//(Where its own operator was ambiguous, that has been said, and is why.)
 			mpcDiagnostics->Error(pcExpression, bAmbiguous ? "The object converts to more than one type here" : szNone);
 		}
+		return NULL;
+	}
+	if (!CheckConversionAccess(pcConversion, mpcTypeChecker->ObjectClass(pcExpression), pcExpression))
+	{
 		return NULL;
 	}
 	return pcConversion->mpsReturn->WithoutReference()->Unqualified();

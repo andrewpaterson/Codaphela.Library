@@ -1372,6 +1372,11 @@ bool CCPP65IRFrontEnd::SwitchStatement(CCPPSyntaxSwitchStatement* pcSwitch)
 			{
 				return mpcDiagnostics->ReportError(pcSwitch->mpcCondition, "A switch's condition is an integer or an enum, or an object with one conversion function to one");
 			}
+			if (!mpcUnit->GetBinder()->CheckConversionAccess(pcConversion, pcVariable->mpsType->pcClass, pcSwitch->mpcCondition))
+			{
+				//[class.access] 4
+				return false;
+			}
 			sValue.psType = pcVariable->mpsType;
 			sValue.sValue = sPlace.sAddress;
 			if (!ConvertObject(&sValue, pcConversion->mpsReturn->WithoutReference()->Unqualified(), false))

@@ -2595,12 +2595,22 @@ void CCPP65TypeChecker::ObjectChanged(CCPPSyntax* pcObject, CCPPFunction* pcFunc
 //////////////////////////////////////////////////////////////////////////
 //
 // A call to an object's member function (an operator or a conversion function):
-// its arguments (NULL for none), the object's place, and its result.
+// its arguments (NULL for none), the object's place, and its result.  A
+// conversion function, which the expression doesn't name, must be one that
+// may be named there (an operator's access is the binder's).
 //
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPP65TypeChecker::ObjectCall(CCPPSyntax* pcObject, CCPPFunction* pcFunction, CArraySyntax* papcArguments, CCPPSyntax* pcNode)
 {
-	if (!Call(pcFunction, papcArguments, pcNode) || !Place(pcObject))
+	SCPP65Type*	psObject;
+
+	psObject = Call(pcFunction, papcArguments, pcNode) ? Place(pcObject) : NULL;
+	psObject = psObject ? psObject->WithoutReference() : NULL;
+	if (!psObject)
+	{
+		return NULL;
+	}
+	if (pcFunction->IsConversion() && psObject->IsClass() && !mpcBinder->CheckConversionAccess(pcFunction, psObject->pcClass, pcNode))
 	{
 		return NULL;
 	}
@@ -5093,7 +5103,11 @@ bool CCPP65TypeChecker::CanBind(SCPP65Type* psReference, SCPP65Type* psPlace, CC
 	if (psPlace->IsClass() && !(psReferred->IsClass() && mpcUnit->GetClasses()->IsDerived(psPlace->pcClass, psReferred->pcClass, NULL)))
 	{
 		mpcBinder->BindObjectConversion(psPlace->pcClass, psPlace->bConst, psReference, false, pcNode, &cBound);
-		return cBound.mpcFunction || TypesError(pcNode, "A reference to ", psReferred, " doesn't bind to ", psPlace, "");
+		if (!cBound.mpcFunction)
+		{
+			return TypesError(pcNode, "A reference to ", psReferred, " doesn't bind to ", psPlace, "");
+		}
+		return mpcBinder->CheckConversionAccess(cBound.mpcFunction, psPlace->pcClass, pcNode);
 	}
 	if (!psReferred->HasQualifiersOf(psPlace))
 	{
