@@ -1,4 +1,4 @@
-Status: in progress 2026-12-13 — findings 1-23, 25-33 fixed (Since: lines give the commits), 24 kept; 34 open
+Status: in progress 2026-12-13 — findings 1-23, 25-34 fixed (Since: lines give the commits), 24 kept; 35 and 36 open
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -1130,4 +1130,37 @@ four are the front end's.
    old build (g11) does, and so for K4{o} and static_cast<K4>(o).  Cause by reading, not traced: the construction is
    asked (K4's noexcept move constructor binds the conversion's result) and the conversion function isn't.  Only the
    noexcept operator's answer is wrong, the unsafe way.
+   From: written by hand, 2026-12-13.
+   Since: 7b183a0d6 (2026-12-13), as you asked ("trace and fix finding 34").  Traced: as read for K4(o) and K4{o};
+   static_cast<K4>(o) was asked nothing (only dynamic_cast was), nor (K4)o, and no cast to a scalar by a conversion
+   function (static_cast<int>(o), (int)o, int(o)).  A cast is a direct initialisation ([expr.static.cast] 4,
+   [expr.cast] 4, [expr.type.conv] 1), so ConstructionMayThrow now gives the chosen constructor's parameters their
+   arguments as a call does (ArgumentMayThrow), and the new CCPPExceptions::CastMayThrow asks a cast's: to a class,
+   its construction; to a value, the conversion function, an explicit one too.  Probes (2026-12-13/f34/c1.cpp,
+   c2.cpp, f31/d1.cpp: 27 noexcept answers against g++; and findings 27, 29, 31-33's again): all agree on both targets
+   but o + 1 (finding 35); 14 of them were wrong before (the old build, g11).  Checking it found findings 35 and 36,
+   not fixed.  Tests: case Diff34ConstructionConversionMayThrow (127; HCP65 98ab1182).
+   Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
+   272,800 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's; 26 of the 27 HCP65
+   programs build, HCP65DRGView as before.  The IDE's own checks (IDEChecks.py) weren't run.
+
+35. A built-in operator whose operand a conversion function that may throw converts is taken not to throw
+   Program (by hand while checking finding 34's fix, 2026-12-13/f34/c1.cpp):
+       struct K7 { operator int() { return 1; } };
+       int main() { K7 o; return noexcept(o + 1) ? 1 : 2; }
+   g++ gives 2: o + 1 calls K7's conversion function, which may throw.  This compiler gives 1 on both targets, as the
+   old build (g11) does.  Cause by reading, not traced: CCPPExceptions::MayThrow takes a call the binder binds as a
+   built-in operator (CPPBC_Builtin) not to throw, and the binder doesn't keep the built-in operator's parameter types,
+   so its operands' conversions aren't asked.  Only the noexcept operator's answer is wrong, the unsafe way.
+   From: written by hand, 2026-12-13.
+
+36. A cast to a reference made by a conversion function is refused
+   Program (by hand while checking finding 34's fix, 2026-12-13/f34/r1.cpp):
+       struct K4 { uint32_t c; K4() noexcept : c(7u) { } };
+       struct KR { K4 m; operator K4&() { m.c = 9u; return m; } };
+       int main() { KR r; K4& k = static_cast<K4&>(r); platform_main_end(k.c, 0); }
+   g++ builds it, checksum 00000009: static_cast<K4&>(r) is K4& t(r), bound by the conversion function
+   ([expr.static.cast] 4).  This compiler refuses it on both targets, as the old build (g11) does: "This cast can't
+   make a reference to another type: reinterpret_cast does"; so static_cast<const K4&>(o) by an operator K4().
+   Cause: not yet read.
    From: written by hand, 2026-12-13.

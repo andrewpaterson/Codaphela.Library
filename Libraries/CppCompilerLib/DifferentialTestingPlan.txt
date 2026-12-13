@@ -1,5 +1,5 @@
-Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23, 25-33 fixed, 24 kept, 34 open
-Next: put finding 34 to the user
+Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23, 25-34 fixed, 24 kept, 35 and 36 open
+Next: put findings 35 and 36 to the user
 
 Differential testing of the compiler against g++
 ================================================
@@ -976,3 +976,6 @@ Status
     argument made by a conversion function asks that function.  Checking it found finding 34, not fixed.
   - Finding 33 fixed (2026-12-13, the same request), CommonLibraries bdeca273b, case HCP65 9be97436: a class with no
     move constructor is copied.
+  - Finding 34 fixed (2026-12-13, the user: "trace and fix finding 34"), CommonLibraries 7b183a0d6, case HCP65
+    98ab1182: a construction or a cast asks the conversion function making its argument or value.  Checking it found
+    findings 35 and 36, not fixed.
