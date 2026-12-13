@@ -49,6 +49,7 @@ test, a quoted append, a text looked for in an array of texts.
 | Text built up; numbers and padding appended | [`CChars`] (its Append functions) | BaseLib |
 | A number as hexadecimal digits, with zeros before them to a width (what `%X` and `%06x` give) | [`CChars::AppendHex`], [`CChars::AppendHexLower`] | BaseLib |
 | A block of memory's bytes as hexadecimal | [`CChars::AppendHexHiLo`], [`CChars::AppendHexLoHi`] | BaseLib |
+| One hexadecimal digit's value, or the digit of a value | [`GetCharHex`], [`GetHexChar`], not three range tests | BaseLib |
 | In an inspection's message: a function with its file and line; "and 3 other places"; which of two places comes first | [`CAnalysis::AppendPlace`], [`CAnalysis::AppendOtherPlaces`], [`CAnalysis::ComparePlaces`] | InspectionLib |
 | In a symbol's key: where the function's name starts and its `(` is; the name after the last `::` | [`CAnalysis::FindFunctionName`], [`CAnalysis::GetLocalName`] | InspectionLib |
 
@@ -80,14 +81,21 @@ test, a quoted append, a text looked for in an array of texts.
 | Sorting an array | [`CArrayBlockBase::QuickSort`] on the array; [`QuickSort`], [`TimSort`] (which keeps equal elements in order) on any memory | BaseLib |
 | A binary search | [`CArrayBlockBase::FindInSorted`] | BaseLib |
 | Whether a value is in an array, or where; added only if it isn't | [`CArrayBlockBase::Contains`], [`CArrayBlockBase::Find`], [`CArrayBlockBase::AddIfUnique`], each a scan of the array: for many, a set ([Choosing a Container](baselib/choosing.md)) | BaseLib |
-| An array used as a stack | [`CArrayBlockBase::Pop`], [`CArrayBlockBase::Tail`], not the last index worked out and removed | BaseLib |
+| An array used as a stack | [`CArrayBlockBase::Push`], [`CArrayBlockBase::Pop`], [`CArrayBlockBase::Tail`], not the last index worked out and removed | BaseLib |
 | An array of numbers made a size and filled with one value | [`CArrayTemplatePrimitiveBase::SetArrayValues`] after Resize, not a loop of Add or SetValue | BaseLib |
 | An array made a size with every byte the same (zeros, false, or -1 as 0xFF) | [`CArrayBlockBase::GrowToAtLeastNumElements`] with `bClear` and the byte, not a loop of Add | BaseLib |
 | An array of plain values emptied to be filled again, its memory kept | [`CArrayBlockBase::FakeSetUsedElements`]`(0)`, not Kill and Init | BaseLib |
+| One array's elements copied into another, or added after its end; a run of elements added | [`CArrayBlockBase::Copy`], [`CArrayBlockBase::InsertArrayAfterEnd`], [`CArrayBlockBase::InsertBlockAfterEnd`], not Add in a loop | BaseLib |
+| An array's memory moved into another array, nothing copied (the kept elements gathered, then made the member) | [`CArrayBlockBase::TakeFrom`], not Kill and a memcpy of the array object | BaseLib |
+| Where a pointer is in an array of pointers | [`CArrayTemplatePtr::Find`] | BaseLib |
 | A hash of bytes or of an integer | [`HashBytes`], [`HashMix32`], [`HashMix64`] | BaseLib |
-| Counting and finding bits | [`CountBits`], [`FindNextSetBitLarge`] ([`BaseLib/IntegerHelper.h`]) | BaseLib |
+| Counting and finding bits; the lowest set bit of a number (a power of two's shift); whether a 32 bit number is a power of two | [`CountBits`], [`FindNextSetBitLarge`], [`FindFirstSetBit`], [`IsPowerOfTwo`] ([`BaseLib/IntegerHelper.h`]) | BaseLib |
 | In the compiler's intermediate code: each use of a value in turn; a use changed; every use of one value made another; how often each temporary is used | [`CIRFunction::FirstUse`], [`CIRFunction::NextUse`], [`CIRFunction::SetUse`], [`CIRFunction::ReplaceUses`], [`CIRFunction::CountUses`], not a walk of every block's phis, instructions and jump | CppCompilerLib |
 | Copies that all happen at once (the phis' on a jump) put in an order that loses no value, a value saved where they form a ring | [`CIRBackend::ParallelCopy`] | CppCompilerLib |
+| In the intermediate code: the instruction or phi that defines a temporary, its block, its index in the block, how many uses it has | [`CIRDefinitions`] ([`CIRDefinitions::Instruction`], [`CIRDefinitions::Phi`], [`CIRDefinitions::Block`], [`CIRDefinitions::Index`], [`CIRDefinitions::NumUses`], [`CIRDefinitions::DefinedBy`]), not a table of the pass's own or a walk of the block | CppCompilerLib |
+| A block's phis when a predecessor goes, is renamed, or is joined by another; a phi's argument from one block | [`CIRBlock::RemovePhiArguments`], [`CIRBlock::RenamePhiArguments`], [`CIRBlock::CopyPhiArguments`], [`CIRBlock::FindPhiArgument`] | CppCompilerLib |
+| In an optimiser pass: one value put in place of another everywhere, all at the end of the pass | [`CIRPasses::Replace`], then [`CIRPasses::ApplyReplacements`] | CppCompilerLib |
+| An integer operation worked out as the target would (folding); a value cut or sign extended to its type; a width's least and greatest | [`IRFoldInteger`], [`IRTruncate`], [`IRSignExtend`], [`IRSignedMin`], [`IRSignedMax`], [`IRUnsignedMax`] | CppCompilerLib |
 
 ## Logging and time
 
