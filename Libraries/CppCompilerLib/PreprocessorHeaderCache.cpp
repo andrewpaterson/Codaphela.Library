@@ -56,15 +56,34 @@ void CCPPPreprocessor::SetHeaderCache(CPPHeaderCache* pcHeaderCache)
 // Where an #include finds pcOverridden, pcOverride is preprocessed in its
 // place: a file of the same name with other contents, which this
 // preprocessing alone sees (the HCP65 IDE's text of a header as it is
-// being edited, for one parse of a unit that includes it).  The header
-// cache isn't used while one is set.  The caller keeps pcOverride as long
-// as the output that points into it.
+// being edited, for one parse of a unit that includes it).  Any number
+// of headers can be: a change to several headers tried together.  The
+// header cache isn't used while one is set.  The caller keeps pcOverride
+// as long as the output that points into it.  A NULL of either adds
+// nothing.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPPreprocessor::SetFileOverride(CHeaderFile* pcOverridden, CHeaderFile* pcOverride)
+void CCPPPreprocessor::AddFileOverride(CHeaderFile* pcOverridden, CHeaderFile* pcOverride)
 {
-	mpcOverridden = pcOverridden;
-	mpcOverride = pcOverride;
+	SHeaderOverride*	psOverride;
+
+	if (pcOverridden && pcOverride)
+	{
+		psOverride = masOverrides.Add();
+		psOverride->pcOverridden = pcOverridden;
+		psOverride->pcOverride = pcOverride;
+	}
+}
+
+
+void CCPPPreprocessor::AddFileOverrides(CArrayHeaderOverrides* pasOverrides)
+{
+	size	i;
+
+	for (i = 0; pasOverrides && (i < pasOverrides->NumElements()); i++)
+	{
+		AddFileOverride(pasOverrides->Get(i)->pcOverridden, pasOverrides->Get(i)->pcOverride);
+	}
 }
 
 
@@ -78,7 +97,7 @@ void CCPPPreprocessor::SetFileOverride(CHeaderFile* pcOverridden, CHeaderFile* p
 bool CCPPPreprocessor::CanUseHeaderCache(void)
 {
 	//With a header overridden, a header replayed from the cache could hold the overridden one's tokens.
-	return mpcHeaderCache && (mpcOverride == NULL) && !mbLogIncludes && !mbReplaying && !mbError && !mcExpander.IsInCondition() && (mcExpander.GetLookAhead() == 0) &&
+	return mpcHeaderCache && (masOverrides.NumElements() == 0) && !mbLogIncludes && !mbReplaying && !mbError && !mcExpander.IsInCondition() && (mcExpander.GetLookAhead() == 0) &&
 		(mcSources.NumPushedBack() == 0) && (mcSources.NumDisabled() == 0) && (mcExpander.GetPendingFlags() == 0);
 }
 

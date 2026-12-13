@@ -82,6 +82,7 @@ void CCPPPreprocessor::Kill(void)
 		KillRecorder(masRecorders.Get(i), false);
 	}
 	masRecorders.Kill();
+	masOverrides.Kill();
 	if (mpcHeaderCache)
 	{
 		mpcHeaderCache->Count(muiHeaderHits, muiHeaderMisses, muiReplayedTokens);
@@ -739,8 +740,7 @@ void CCPPPreprocessor::Init(CConfig* pcConfig)
 	mcWarnings.Init();
 	mcIncludes.Init();
 	mpcHeaderCache = NULL;
-	mpcOverridden = NULL;
-	mpcOverride = NULL;
+	masOverrides.Init();
 	masRecorders.Init();
 	mbReplaying = false;
 	muiHeaderHits = 0;
@@ -2642,9 +2642,13 @@ bool CCPPPreprocessor::ProcessInclude(CPPDirective* pcDirective, CArrayPreproces
 		return false;
 	}
 	szName.Kill();
-	if (pcIncludeFile == mpcOverridden)
+	for (i = 0; i < masOverrides.NumElements(); i++)
 	{
-		pcIncludeFile = mpcOverride;
+		if (pcIncludeFile == masOverrides.Get(i)->pcOverridden)
+		{
+			pcIncludeFile = masOverrides.Get(i)->pcOverride;
+			break;
+		}
 	}
 
 	bOnce = mcIncludes.IsOnce(pcIncludeFile);

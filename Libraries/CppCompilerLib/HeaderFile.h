@@ -37,5 +37,17 @@ public:
 };
 
 
+//A header preprocessed from another file's text: where an #include finds pcOverridden, pcOverride is preprocessed
+//in its place (CCPPPreprocessor::AddFileOverride).
+struct SHeaderOverride
+{
+	CHeaderFile*	pcOverridden;
+	CHeaderFile*	pcOverride;
+};
+
+
+typedef CArrayTemplate<SHeaderOverride>	CArrayHeaderOverrides;
+
+
 #endif // !__HEADER_FILE_H__
 

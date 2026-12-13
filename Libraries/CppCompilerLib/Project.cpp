@@ -266,12 +266,12 @@ bool CProject::Process(char* szConfiguration, CChars* pszErrors, CChars* pszWarn
 // cleared (GetTokens()->Clear()) once it is: CreatePost first.  Units can
 // be preprocessed at the same time, on other threads (the headers they
 // share are tokenised once, locked: CCPPPreprocessor::TokeniseFile).
-// With pcOverridden, pcOverride (another file of its name, the caller's)
-// is preprocessed where it is included (CCPPPreprocessor::
-// SetFileOverride).
+// With pasOverrides, each one's pcOverride (another file of its
+// pcOverridden's name, the caller's) is preprocessed where pcOverridden
+// is included (CCPPPreprocessor::AddFileOverride).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CProject::ProcessUnit(CTranslationUnit* pcFile, char* szConfiguration, CChars* pszErrors, CChars* pszWarnings, CHeaderFile* pcOverridden, CHeaderFile* pcOverride)
+bool CProject::ProcessUnit(CTranslationUnit* pcFile, char* szConfiguration, CChars* pszErrors, CChars* pszWarnings, CArrayHeaderOverrides* pasOverrides)
 {
 	CConfig*			pcConfig;
 	bool				bResult;
@@ -290,7 +290,7 @@ bool CProject::ProcessUnit(CTranslationUnit* pcFile, char* szConfiguration, CCha
 	cPreprocessor.AddIncludeDirectory(pcFile->GetLibrary()->GetHeaderFiles());
 	cPreprocessor.LogDumping(mbDumpLogs);
 	cPreprocessor.SetHeaderCache(mpcHeaderCache);
-	cPreprocessor.SetFileOverride(pcOverridden, pcOverride);
+	cPreprocessor.AddFileOverrides(pasOverrides);
 	cPreprocessor.SetSkipFailedDirectives(mbSkipFailedDirectives);
 	cPreprocessor.SetFullPathErrors(mbFullPathErrors);
 
