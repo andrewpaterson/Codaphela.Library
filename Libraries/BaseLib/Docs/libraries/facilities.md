@@ -82,8 +82,12 @@ test, a quoted append, a text looked for in an array of texts.
 | Whether a value is in an array, or where; added only if it isn't | [`CArrayBlockBase::Contains`], [`CArrayBlockBase::Find`], [`CArrayBlockBase::AddIfUnique`], each a scan of the array: for many, a set ([Choosing a Container](baselib/choosing.md)) | BaseLib |
 | An array used as a stack | [`CArrayBlockBase::Pop`], [`CArrayBlockBase::Tail`], not the last index worked out and removed | BaseLib |
 | An array of numbers made a size and filled with one value | [`CArrayTemplatePrimitiveBase::SetArrayValues`] after Resize, not a loop of Add or SetValue | BaseLib |
+| An array made a size with every byte the same (zeros, false, or -1 as 0xFF) | [`CArrayBlockBase::GrowToAtLeastNumElements`] with `bClear` and the byte, not a loop of Add | BaseLib |
+| An array of plain values emptied to be filled again, its memory kept | [`CArrayBlockBase::FakeSetUsedElements`]`(0)`, not Kill and Init | BaseLib |
 | A hash of bytes or of an integer | [`HashBytes`], [`HashMix32`], [`HashMix64`] | BaseLib |
 | Counting and finding bits | [`CountBits`], [`FindNextSetBitLarge`] ([`BaseLib/IntegerHelper.h`]) | BaseLib |
+| In the compiler's intermediate code: each use of a value in turn; a use changed; every use of one value made another; how often each temporary is used | [`CIRFunction::FirstUse`], [`CIRFunction::NextUse`], [`CIRFunction::SetUse`], [`CIRFunction::ReplaceUses`], [`CIRFunction::CountUses`], not a walk of every block's phis, instructions and jump | CppCompilerLib |
+| Copies that all happen at once (the phis' on a jump) put in an order that loses no value, a value saved where they form a ring | [`CIRBackend::ParallelCopy`] | CppCompilerLib |
 
 ## Logging and time
 
