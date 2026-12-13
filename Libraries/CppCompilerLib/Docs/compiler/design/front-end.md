@@ -302,7 +302,10 @@ two classes neither of which is the other's base, or one only declared, is a `re
 of the class that initialises an object, is returned or is thrown) must be one that could be made: its constructor is
 asked for, accessible and not deleted ([`CCPP65TypeChecker::ElidedCopy`], from `Construct`, [`CCPPCheck::CheckReturn`]
 and [`CCPP65IRFrontEnd::ThrowExpression`]; [class.copy] 31, [except.throw] 5).  Built without exceptions, the check
-refuses `try` as the build does.  What an expression is (its type, whether it is an object, an rvalue, a place) is
+refuses `try` as the build does.  A statement's condition of a class is checked as a condition, by its conversion to
+`bool` ([`CCPP65TypeChecker::Condition`]), as the IR front end works it out; and `K4 k = o`, made by `o`'s conversion
+function, has no constructor of `K4`'s to look for ([`CCPPBinder::CopyInitialises`]; finding 26 of
+[differential testing](differential.md#findings)).  What an expression is (its type, whether it is an object, an rvalue, a place) is
 worked out once, in the type checker ([`CCPP65TypeChecker::Facts`]), and everything else asks it.
 
 ## Declarations, and what is checked where

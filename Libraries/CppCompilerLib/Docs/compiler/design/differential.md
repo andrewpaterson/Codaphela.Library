@@ -149,7 +149,7 @@ finding 5's, 2,202 lines, to 14; the rest is done by hand.
 
 ## Findings
 
-<!-- tests Diff01* Diff02* Diff03* Diff05* Diff06* Diff07* Diff08* Diff09* Diff10* Diff11* Diff12* Diff13* Diff14* Diff15* Diff16* Diff17* Diff18* Diff19* Diff20* Diff21* Diff22* Diff23* Diff25* -->
+<!-- tests Diff01* Diff02* Diff03* Diff05* Diff06* Diff07* Diff08* Diff09* Diff10* Diff11* Diff12* Diff13* Diff14* Diff15* Diff16* Diff17* Diff18* Diff19* Diff20* Diff21* Diff22* Diff23* Diff25* Diff26* -->
 
 Each fixed finding becomes a conformance case in `Conformance/Clauses/Differential.txt`, its own group, run on both
 processors and checked with g++ like every other case.  Its `main` returns a small value folded from the checksum,
@@ -182,16 +182,17 @@ code refused, hangs) and I pick.
 | 22 | `(K4)o`, `static_cast<K4>(o)`, `K4(o)` and `K4 k(o)` refused, where `o`'s class has `operator K4()` | Both | Direct-initialisation looked at `K4`'s declared constructors only; [`CCPPBinder::DirectConversionToClass`] now takes the copy or move constructor with the conversion's result, made in place as `K4 k = o` makes it. | 924de1773 | [Conversion functions](../reference/special.md#conversion-functions) | `#!case Diff22DirectFromConversion` |
 | 23 | A class's implicit copy assignment didn't call its base's `operator=(K0)`, which takes the base by value, and was refused if `K0` declared a move constructor | Both | [`CCPPClass::GetCopier`] took only `K0&` and `const K0&` as a copy assignment, where [class.copy] 17 takes `K0` too; it does now, and [`CCPP65IRFrontEnd::AssignByValue`] calls one with a copy of the part made for it. | 636a09b5f | [Copying and moving](../reference/special.md#copying-and-moving) | `#!case Diff23AssignmentTakingObjectByValue` |
 | 25 | A `const` object converted by a conversion function that isn't `const` (`K4 k = o`, `int i = o`, `if (o)`, an argument), and with both kinds the one that isn't `const` called | Both | The object, the function's `this`, wasn't looked at: [`CCPPOverloads::FindConversion`] now leaves out the functions that aren't `const` for a `const` object. | 61596a7fd | [Conversion functions](../reference/special.md#conversion-functions) | `#!case Diff25ConstObjectConvertedByConstFunction` and six refused |
+| 26 | The semantic pass (the IDE's check) refused `K4 k = o` by `o`'s `operator K4()`, and took `if (o)` for a class with no conversion to `bool` | Both | [`CCPPBinder::CopyInitialises`] looked only for a `K4` constructor taking `o`; [`CCPPCheck::CheckNode`] typed a statement's condition as a value.  The first now asks [`CCPPBinder::ConversionToClass`], the second [`CCPP65TypeChecker::Condition`]. | 6d29c672e | [Front End Design](front-end.md) | `#!case Diff26CopyInitialisedByConversionFunction` `#!case Diff26ConditionWithoutConversionRefused` |
 
 Findings 10 to 14 came from our generator's first 360 programs: 56 of them differed on both processors alike, each
 from one of the first four, and one was refused.  With their fixes seeds 1 to 600 found finding 15, and checking its
 fix finding 16, which the generator has written since, through conversion functions returning a class.  Its first
 600 programs with them found one more, and its first night (2026-12-12) three of the four groups it had time to
-reduce, and one of Csmith's, and checking finding 17 one more.  17 to 23 and 25 are fixed (above), and 24 is kept as C++14 allows it (Decisions, below); the rest are open:
+reduce, and one of Csmith's, and checking finding 17 one more.  17 to 23, 25 and 26 are fixed (above), and 24 is kept as C++14 allows it (Decisions, below); the rest are open:
 
 | | Fault | Cause, by reading |
 |---|---|---|
-| 26 | The semantic pass (the IDE's checker) refuses `K4 k = o` by `o`'s `operator K4()`, and takes `if (o)` for a class with no conversion to `bool` (found checking 25) | Both | Not yet read; both older than finding 25's fix. |
+| 27 | `k = o`, `o` of a class whose `operator K4()` makes a `K4`, refused: "The object cannot be copied to that class" (found checking 26) | Both | Not yet read; older than today's fixes. |
 
 Commits are CommonLibraries' unless marked HCP65.  Each fix was checked as every change to the compiler is: the
 compiler's tests, the 65 suites and TestLibc65 on both processors, and the HCP65 programs built.  Finding 6's
@@ -244,7 +245,7 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
 
 ## Not done
 
-- Finding 26 is open.  Of the 2026-12-12 night's 43 new groups four were reduced:
+- Finding 27 is open.  Of the 2026-12-12 night's 43 new groups four were reduced:
   later nights reduce more, as they run with our generator while its faults are open (question 34).
 - Programs too big for the W65C816 (pile c) are only counted.  Each night about 50 are refused for more than a
   bank of code in one function or data past the linker's limit.
