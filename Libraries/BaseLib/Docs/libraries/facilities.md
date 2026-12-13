@@ -80,6 +80,8 @@ test, a quoted append, a text looked for in an array of texts.
 |---|---|---|
 | Sorting an array | [`CArrayBlockBase::QuickSort`] on the array; [`QuickSort`], [`TimSort`] (which keeps equal elements in order) on any memory | BaseLib |
 | A binary search | [`CArrayBlockBase::FindInSorted`] | BaseLib |
+| A value put in its place in a sorted array; an array kept sorted as it is filled | [`CArrayBlockBase::InsertIntoSorted`], not a search for the place and InsertAt; many at once, Add each and sort once | BaseLib |
+| Elements taken out of the middle of an array, or another array's put in | [`CArrayBlockBase::RemoveRange`], [`CArrayBlockBase::InsertArrayAt`], not the array made again through a second one | BaseLib |
 | Whether a value is in an array, or where; added only if it isn't | [`CArrayBlockBase::Contains`], [`CArrayBlockBase::Find`], [`CArrayBlockBase::AddIfUnique`], each a scan of the array: for many, a set ([Choosing a Container](baselib/choosing.md)) | BaseLib |
 | An array used as a stack | [`CArrayBlockBase::Push`], [`CArrayBlockBase::Pop`], [`CArrayBlockBase::Tail`], not the last index worked out and removed | BaseLib |
 | An array of numbers made a size and filled with one value | [`CArrayTemplatePrimitiveBase::SetArrayValues`] after Resize, not a loop of Add or SetValue | BaseLib |
@@ -96,6 +98,37 @@ test, a quoted append, a text looked for in an array of texts.
 | A block's phis when a predecessor goes, is renamed, or is joined by another; a phi's argument from one block | [`CIRBlock::RemovePhiArguments`], [`CIRBlock::RenamePhiArguments`], [`CIRBlock::CopyPhiArguments`], [`CIRBlock::FindPhiArgument`] | CppCompilerLib |
 | In an optimiser pass: one value put in place of another everywhere, all at the end of the pass | [`CIRPasses::Replace`], then [`CIRPasses::ApplyReplacements`] | CppCompilerLib |
 | An integer operation worked out as the target would (folding); a value cut or sign extended to its type; a width's least and greatest | [`IRFoldInteger`], [`IRTruncate`], [`IRSignExtend`], [`IRSignedMin`], [`IRSignedMax`], [`IRUnsignedMax`] | CppCompilerLib |
+
+## In the IDE
+
+The IDE's features share helpers that are the IDE's own, in its application and not in a library.  Reading its
+long functions found these the ones most often written again beside them.
+
+| Need | Use | Library |
+|---|---|---|
+| A line and column made an offset into a file's text, and back; a syntax range's two offsets; a run of tokens' offsets | [`FindIDETextOffset`], [`FindIDELineColumn`], [`FindIDERangeOffsets`], [`CIDERefactorUnit::GetTokensOffsets`].  FindIDETextOffset walks from the text's start each time: for many places in one text go forward with a [`SIDELineCounter`], and in an editor ask it ([`CTextArea::GetLineStart`], [`CTextArea::FindLine`]) | HCP65IDE |
+| Where the line at an offset starts and ends, and where the next begins | [`FindIDELineStart`], [`FindIDELineEnd`], [`FindIDENextLine`] | HCP65IDE |
+| A line's text from a file that may not be open, its indent taken off (a row of results) | [`CIDEFileLines`] ([`CIDEFileLines::AppendLine`]), which keeps the file it read last | HCP65IDE |
+| Blanks skipped, forward or back; the comment over a place; a deletion widened to its whole lines, its comment and one of the blank lines round it | [`SkipIDEWhiteSpace`], [`SkipIDEWhiteSpaceBack`], [`SkipIDEBlanksBack`], [`SkipIDEBlanksAndReturns`], [`FindIDECommentStart`], [`ExtendIDEDeletion`] | HCP65IDE |
+| Whether a text has a word as a whole word, or starts with one (`const`, `override`); the word at an offset; where a name ends | [`ContainsIDEWord`], [`StartsWithIDEWord`], [`ContainsIDEScopedName`], [`FindIDEWordAt`], [`FindIDENameEnd`], not strstr or strncmp, which find `const` in `constant` | HCP65IDE |
+| Every place a name is written in a file, as a whole word, with comments, strings, raw strings and numbers told apart | [`FindIDECppOccurrences`]; in text that isn't C++, [`FindIDEWords`] | HCP65IDE |
+| Whether a text can be a C++ name, or is a keyword; the words of a declaration that aren't its type (`static`, `virtual`) | [`IsIDEName`], [`IsIDEIdentifier`], [`IsIDEKeyword`]; [`NumIDENotTypeWords`], [`GetIDENotTypeWord`] | HCP65IDE |
+| In a status message: "1 file" or "3 files"; a file's name and line; a path as the IDE shows it | [`AppendIDECount`], [`AppendIDEPlace`], [`CIDEPaths::AppendShown`], not `(n == 1) ? " file" : " files"` | HCP65IDE |
+| A symbol's key taken apart: its scope, its name, its parameters, its name with its scopes; whether a key is a class's | [`SplitIDESymbolKey`], [`GetIDESymbolScope`], [`GetIDESymbolName`], [`GetIDEScopedName`], [`FindIDENameInKey`], [`CIDECodeModel::IsClassKey`], not strchr and strrchr on the key | HCP65IDE |
+| A place in a file copied, moved, sorted or freed; which of two places comes first; whether a place is in a range | [`SIDELocation::Init`] from another, [`MoveIDELocation`], [`SortIDELocations`], [`KillIDELocations`], [`ComesBeforeIDEPlace`], [`SIDEFileRange::Has`], not the struct copied and its file name made again | HCP65IDE |
+| A refactoring's changes to several files: given in any order, refused if they overlap or the code stops compiling, made as one undo | [`CIDEFileEdits`] ([`CIDEFileEdits::GetEdits`], [`CIDEFileEdits::HasOverlap`], [`CIDEFileEdits::CountNewErrors`], [`CIDEFileEdits::Apply`]) and each file's [`CIDETextEdits`]; a line put before a statement, [`InsertIDELineBefore`] | HCP65IDE |
+| A file parsed for a refactoring, once however many places in it are looked at | [`CIDERefactorUnits`] ([`CIDERefactorUnits::Get`]), a member of the feature, not a [`CIDERefactorUnit`] made and parsed for each place | HCP65IDE |
+| In a parsed file: the token at a place, the node of tokens, the node round it of a kind, a node's place in the text, its tokens' text, an expression's declared type | [`CIDERefactorUnit::FindTokenAt`], [`CIDERefactorUnit::FindNodeOfTokens`], [`CIDERefactorUnit::FindNodeAt`], [`CIDERefactorUnit::FindAncestor`], [`CIDERefactorUnit::GetRange`], [`CIDERefactorUnit::GetTokensRange`], [`CIDERefactorUnit::AppendTokens`], [`CIDERefactorUnit::IsToken`], [`CIDERefactorUnit::AppendDeclaredType`] | HCP65IDE |
+| Whether an expression does something, whether code may throw, how a run of statements leaves | [`CIDEEffectFinder`], [`CIDEThrowFinder`], [`CIDEExitFinder`] | HCP65IDE |
+| The call the caret is in and which argument; a declaration as one line of text, with its parameters; the comment that documents it | [`FindIDECall`], [`ReadIDEDeclaration`], [`ReadIDEComment`], each knowing comments and strings, not brackets counted back from the caret | HCP65IDE |
+| Whether one file reaches another through its `#include`s (before one is added) | [`CIncludeGraph`] ([`CIncludeGraph::Reaches`]) | IndexLib |
+| The step before or after the caret among places in a file (next method, next problem) | [`FindIDEStepPlace`] | HCP65IDE |
+| A column counted with tabs; tabs added to reach a column | [`FindIDEVisualColumn`], [`AppendIDETabsTo`] | HCP65IDE |
+| A line of code's colours for a row that shows it | [`FindIDELineColours`] | HCP65IDE |
+| The outline's entry at a place (the function or class the caret is in) | [`CIDEOutline::FindEntryAt`] | HCP65IDE |
+| Many ranges of an editor's text changed as one edit | [`CTextArea::ReplaceRanges`], not a replace for each, last first | WindowLib |
+| Code written from a template with names put in; a class's name without its prefix; a name in upper snake case | [`CTemplateValues`] with the IDE's file templates; [`AppendTemplateWithoutPrefix`], [`AppendTemplateUpperSnakeCase`] | TemplateLib |
+| A check's scripted step: the text after its `name:`; a dialog's "check" answer printed | [`FindIDEStepArgument`], [`PrintIDEDialogCheck`] | HCP65IDE |
 
 ## Logging and time
 
