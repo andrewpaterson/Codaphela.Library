@@ -37,7 +37,9 @@ The allocators themselves (the system's, the TLSF allocator, tracking and counti
 | Whether a character can be in a C++ name | [`IsIdentifierCharacter`], [`IsIdentifierStart`] ([`CppCompilerLib/CPPNameCharacters.h`]) | CppCompilerLib |
 | The same over source text that isn't tokenised; skipping comments and strings; where a name starts | [`IsSourceNameChar`], [`FindSourceNameStart`], [`SkipSourceNonCode`], [`HasSourceWord`] ([`IndexLib/SourceText.h`]) | IndexLib |
 | Whether a word is a C++ keyword | [`IsCPPKeyword`] | CppCompilerLib |
-| Text built up; numbers, hexadecimal and padding appended | [`CChars`] (its Append functions) | BaseLib |
+| Text built up; numbers and padding appended | [`CChars`] (its Append functions) | BaseLib |
+| A number as hexadecimal digits, with zeros before them to a width (what `%X` and `%06x` give) | [`CChars::AppendHex`], [`CChars::AppendHexLower`] | BaseLib |
+| A block of memory's bytes as hexadecimal | [`CChars::AppendHexHiLo`], [`CChars::AppendHexLoHi`] | BaseLib |
 
 ## Paths and files
 

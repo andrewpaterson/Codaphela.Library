@@ -105,6 +105,8 @@ public:
 	STRING*		AppendCarriageReturn(void);
 	STRING*		AppendHexHiLo(void* pv, Count iNumBytes);
 	STRING*		AppendHexLoHi(void* pv, Count iNumBytes);
+	STRING*		AppendHex(uint64 ulliValue, Count uiMinDigits = 1);			//A number's hexadecimal digits (A to F), with zeros before them up to uiMinDigits: printf's %0nX.  No prefix.
+	STRING*		AppendHexLower(uint64 ulliValue, Count uiMinDigits = 1);	//The same with a to f: %0nx.
 	STRING*		AppendSubString(const char* szString, Count iLength);
 	STRING*		AppendSubString(STRING szString, Count iStartInclusive, Count iEndExclusive);
 	STRING*		AppendSubString(STRING* pszString, Count iStartInclusive, Count iEndExclusive);
@@ -206,6 +208,7 @@ public:
 
 protected:
 	char*		PrivateGrow(Count iNumberOfCharacters);
+	STRING*		PrivateAppendHex(uint64 ulliValue, Count uiMinDigits, char cTen);
 	Count		ReplaceWithLonger(const char* szFind, const char* szReplace, Count iFindLen, Count iDifference);
 	Count		ReplaceWithShorter(const char* szFind, const char* szReplace, Count iReplaceLen, Count iFindLen, Count iDifference);
 	Count		ReplaceWithEqualLength(const char* szFind, const char* szReplace, Count iFindLen);

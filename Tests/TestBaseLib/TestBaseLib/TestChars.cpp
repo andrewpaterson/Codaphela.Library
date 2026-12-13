@@ -536,6 +536,48 @@ void TestCharsLeftAlign(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestCharsAppendHex(void)
+{
+	CChars	sz;
+
+	sz.Init();
+	sz.AppendHex(0);
+	AssertString("0", sz.Text());
+	sz.Clear();
+	sz.AppendHex(0x1AB);
+	AssertString("1AB", sz.Text());
+	sz.Clear();
+	sz.AppendHexLower(0x1AB);
+	AssertString("1ab", sz.Text());
+	sz.Clear();
+	sz.Append('$')->AppendHex(0x1AB, 6)->Append(',');
+	AssertString("$0001AB,", sz.Text());
+	sz.Clear();
+	sz.AppendHexLower(0xC0DE, 2);
+	AssertString("c0de", sz.Text());
+	sz.Clear();
+	sz.AppendHex(0, 4);
+	AssertString("0000", sz.Text());
+	sz.Clear();
+	sz.AppendHex(7, 0);
+	AssertString("7", sz.Text());
+	sz.Clear();
+	sz.AppendHex(0xFEDCBA9876543210ULL);
+	AssertString("FEDCBA9876543210", sz.Text());
+	sz.Clear();
+	sz.AppendHexLower(0xFEDCBA9876543210ULL, 16);
+	AssertString("fedcba9876543210", sz.Text());
+	sz.Clear();
+	sz.AppendHex(0x9F, 20);
+	AssertString("0000000000000000009F", sz.Text());
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestCharsRightAlign(void)
 {
 	CChars sz1;
@@ -891,6 +933,7 @@ void TestChars(void)
 	TestCharsInsertOutOfBounds();
 	TestCharsLeftAlign();
 	TestCharsRightAlign();
+	TestCharsAppendHex();
 	TestCharsRemoveOutOfBounds();
 	TestCharsRemoveEnd();
 	TestCharsRemoveCharacter();

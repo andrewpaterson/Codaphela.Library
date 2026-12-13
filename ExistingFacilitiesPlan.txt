@@ -1,6 +1,6 @@
-Status: in progress 2026-12-13 — step 0 done by a mechanical screen (the long functions weren't all read); question 6 built; steps 1 and 2 built (the chooser page with a row for each of BaseLib's 136 container classes and the site check for it, and the facilities page); question 8 built
-Next: the long functions read with the two pages in hand (question 7; a screen by the facilities page's own patterns is done, the reading isn't), what is found added to the facilities page; then step 3, the search before writing
-Waiting on the user: question 9
+Status: in progress 2026-12-13 — step 0 done by a mechanical screen (the long functions weren't all read); question 6 built; steps 1 and 2 built (the chooser page with a row for each of BaseLib's 136 container classes and the site check for it, and the facilities page); question 8 built; question 9 built but not yet proved (TestCppCompiler65Lib and the IDE checks still to run on it)
+Next: prove question 9 (TestCppCompiler65Lib, TestCppCompilerLib, the IDE checks), have main pull the private copy's commits and run the site's checks and build there; then the long functions read with the two pages in hand (question 7; a screen by the facilities page's own patterns is done, the reading isn't), what is found added to the facilities page; then step 3, the search before writing
+Waiting on the user: nothing (paused 2026-12-13 at the user's word: "commit and pause")
 
 Code written by Claude sessions uses what already exists (plan, 2026-12-13)
 ===========================================================================
@@ -346,3 +346,17 @@ Questions from it (asked one at a time):
 9. Should CChars get an append of a number padded to a width (hexadecimal and decimal), and the 38 snprintf calls
    be changed to it?  Recommended: yes for the hexadecimal ones (about 25, all "0x%X" or "$%06X" shapes); the
    %g and %.*s ones stay.
+   Answered 2026-12-13: "Yes, add the padded append and change the hexadecimal ones".
+   Built 2026-12-13, committed at the user's "commit and pause" before it was all proved.  CChars has AppendHex
+   (digits A to F) and AppendHexLower (a to f): a uint64's hexadecimal digits with zeros before them up to a
+   least number of digits, no prefix.  Tests: TestCharsAppendHex in TestChars.cpp.  A line of the facilities page.
+   Changed, 21 calls: BuildLib 12 (BuildPlain.cpp's eleven argument numbers, HCP65Build.cpp's segment line), the
+   IDE 5 (IDEDebugView.cpp, IDEDebugger.cpp three, IDERunConfigurationsDialog.cpp), CppCompiler65Lib 4
+   (CPP65DebugValues.cpp; AppendInteger's two decimal branches call Append(int64) and Append(uint64) with it).
+   Left: IRW65C816Shifts.cpp:502, whose text goes to the backend's Line as a char buffer, not to a CChars; and the
+   ones with no hexadecimal (the dates of __DATE__ and __TIME__, %g, %.*s, and the plain decimal ones, which
+   Append(int32) already does: "dbg%d" three times, the byte counts of HCP65Build.cpp, IDEBreakpoints.cpp:401,
+   IDESettings.cpp:414, IRW65C816Backend.cpp:1805).
+   Proved so far: TestBaseLib (328,100, 0 failed), the IDE solution builds in Release x64, TestBuildLib (1,677).
+   Not yet: TestCppCompiler65Lib (CPP65DebugValues.cpp isn't built by the IDE solution's tests run so far), the
+   Reference IDE build and the IDE checks, which read the debugger's addresses and the build's arguments.

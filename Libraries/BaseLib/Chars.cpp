@@ -1052,6 +1052,63 @@ STRING* CCharsBase<STRING, TEXT>::AppendHexHiLo(void* pv, Count iNumBytes)
 //
 //////////////////////////////////////////////////////////////////////////
 template<class STRING, class TEXT>
+STRING* CCharsBase<STRING, TEXT>::AppendHex(uint64 ulliValue, Count uiMinDigits)
+{
+	return PrivateAppendHex(ulliValue, uiMinDigits, 'A');
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class STRING, class TEXT>
+STRING* CCharsBase<STRING, TEXT>::AppendHexLower(uint64 ulliValue, Count uiMinDigits)
+{
+	return PrivateAppendHex(ulliValue, uiMinDigits, 'a');
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A number's hexadecimal digits, its most significant first, with zeros
+// before them if they are fewer than uiMinDigits.  cTen is the digit of
+// ten, 'A' or 'a'.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class STRING, class TEXT>
+STRING* CCharsBase<STRING, TEXT>::PrivateAppendHex(uint64 ulliValue, Count uiMinDigits, char cTen)
+{
+	char	szDigits[17];
+	size	uiPos;
+	size	uiDigits;
+	uint8	uiNybble;
+
+	uiPos = 16;
+	szDigits[16] = '\0';
+	do
+	{
+		uiNybble = (uint8)ulliValue & 0xf;
+		uiPos--;
+		szDigits[uiPos] = (uiNybble < 10) ? (char)('0' + uiNybble) : (char)(cTen + (uiNybble - 10));
+		ulliValue >>= 4;
+	}
+	while (ulliValue != 0);
+
+	uiDigits = 16 - uiPos;
+	if ((size)uiMinDigits > uiDigits)
+	{
+		Append('0', (Count)(uiMinDigits - uiDigits));
+	}
+	return Append(&szDigits[uiPos]);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class STRING, class TEXT>
 STRING* CCharsBase<STRING, TEXT>::AppendHexLoHi(void* pv, Count iNumBytes)
 {
 	Count	i;
