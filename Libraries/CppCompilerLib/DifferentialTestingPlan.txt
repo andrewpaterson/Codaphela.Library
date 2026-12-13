@@ -1,5 +1,5 @@
-Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23, 25-37 fixed, 24 kept, 38 open
-Next: finding 38 (asked 2026-12-13)
+Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23, 25-38 fixed, 24 kept, 39 open
+Next: put finding 39 to the user
 
 Differential testing of the compiler against g++
 ================================================
@@ -985,3 +985,5 @@ Status
     operator asks its object operands' conversions.  Checking it found finding 38, not fixed.
   - Finding 37 fixed (2026-12-13, the user: "trace and fix finding 37 then 38"), CommonLibraries c7d54675b, cases
     HCP65 08f5b9d9: a reference is bound through a conversion function only to a result of its value category.
+  - Finding 38 fixed (2026-12-13, the same request), CommonLibraries c6dab412a, case HCP65 17140723: an
+    operator[]'s call asks the function and its index.  Checking it found finding 39, not fixed.
