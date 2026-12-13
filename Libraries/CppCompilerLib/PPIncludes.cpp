@@ -318,7 +318,7 @@ void CPPIncludes::Find(CExternalString* pcInclude, bool bSystemFile, bool bNext,
 				pcHeaderNameMap = *mcHeaderNames.Get(j);
 				szBase = pcHeaderNameMap->GetBaseDirectory();
 				iBaseLength = pcHeaderNameMap->GetBaseDirectoryLength();
-				if ((szPath.Length() >= iBaseLength) && IsPathPrefix(szPath.Text(), szBase, iBaseLength) && ((szPath.Length() == iBaseLength) || (szPath.GetChar(iBaseLength) == '/') || (szPath.GetChar(iBaseLength) == '\\')))
+				if ((szPath.Length() >= iBaseLength) && IsPathPrefix(szPath.Text(), szBase, iBaseLength) && ((szPath.Length() == iBaseLength) || IsPathSeparator(szPath.GetChar(iBaseLength))))
 				{
 					bCovered = true;
 					szRelative.Init();

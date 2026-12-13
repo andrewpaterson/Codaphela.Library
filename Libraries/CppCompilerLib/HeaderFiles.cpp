@@ -73,26 +73,6 @@ void CHeaderFiles::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The name after the last directory separator.
-//
-//////////////////////////////////////////////////////////////////////////
-static const char* FileNamePart(const char* szPath)
-{
-	const char*	szName;
-
-	for (szName = szPath; *szPath != '\0'; szPath++)
-	{
-		if ((*szPath == '/') || (*szPath == '\\'))
-		{
-			szName = szPath + 1;
-		}
-	}
-	return szName;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A header's name: a file with no extension (as C++'s own, <new>) or with
 // a header's (CPP_HEADER_EXTENSIONS).
 //
@@ -103,7 +83,7 @@ static bool IsHeaderName(const char* szName)
 	CFileUtil			cFileUtil;
 	size				i;
 
-	if (strchr(FileNamePart(szName), '.') == NULL)
+	if (FindPathExtension(szName) == NULL)
 	{
 		return true;
 	}

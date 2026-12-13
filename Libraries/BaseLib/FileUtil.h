@@ -109,5 +109,13 @@ private:
 int CompareFileNamesNTFS(const char* szName1, const char* szName2);
 
 
+//A path taken apart where it is, nothing copied and nothing changed.  '/' and '\' both separate, whichever the
+//platform's own is (CFileUtil's methods know the platform's only, after FixSeparators).
+bool		IsPathSeparator(char c);
+const char*	FindLastPathSeparator(const char* szPathName);	//NULL if it has none.
+const char*	FindPathFileName(const char* szPathName);		//What follows the last separator; the path itself if it has none.
+const char*	FindPathExtension(const char* szPathName);		//The last '.' of the file's name; NULL if the name has none.
+
+
 #endif // __FILE_UTIL_H__
 

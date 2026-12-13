@@ -1145,3 +1145,81 @@ int CompareFileNamesNTFS(const char* szName1, const char* szName2)
 	return c1 - c2;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether c separates a path's directories: '/' or '\', on every
+// platform.
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsPathSeparator(char c)
+{
+	return (c == '/') || (c == '\\');
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A path's last separator of either kind, NULL if it has none.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* FindLastPathSeparator(const char* szPathName)
+{
+	const char*	szSeparator;
+
+	szSeparator = NULL;
+	if (szPathName)
+	{
+		for (; *szPathName != '\0'; szPathName++)
+		{
+			if (IsPathSeparator(*szPathName))
+			{
+				szSeparator = szPathName;
+			}
+		}
+	}
+	return szSeparator;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The name of a path's file: what follows its last separator, the path
+// itself if it has none (empty if the path ends with one).
+//
+//////////////////////////////////////////////////////////////////////////
+const char* FindPathFileName(const char* szPathName)
+{
+	const char*	szSeparator;
+
+	szSeparator = FindLastPathSeparator(szPathName);
+	return szSeparator ? szSeparator + 1 : szPathName;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The extension of a path's file, from its '.': the last '.' of the
+// file's name, NULL if the name has none.  A '.' in a directory's name
+// isn't one, and a name that starts with its only '.' (.gitignore) is
+// all extension.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* FindPathExtension(const char* szPathName)
+{
+	const char*	szExtension;
+
+	szExtension = NULL;
+	if (szPathName)
+	{
+		for (szPathName = FindPathFileName(szPathName); *szPathName != '\0'; szPathName++)
+		{
+			if (*szPathName == '.')
+			{
+				szExtension = szPathName;
+			}
+		}
+	}
+	return szExtension;
+}
+

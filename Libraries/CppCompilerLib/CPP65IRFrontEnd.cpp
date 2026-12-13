@@ -20,6 +20,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #include <stdio.h>
 #include <stdint.h>
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/StringHelper.h"
 #include "AssemblerLib/AsmProfile.h"
 #include "SourceFile.h"
@@ -2722,16 +2723,7 @@ void CCPP65IRFrontEnd::InitOptimiser(CIROptimiser* pcOptimiser)
 //////////////////////////////////////////////////////////////////////////
 void CCPP65IRFrontEnd::SetUnsupported(const char* szFile, int iLine, const char* szReason)
 {
-	const char*	szName;
-
-	for (szName = szFile; *szFile != '\0'; szFile++)
-	{
-		if ((*szFile == '/') || (*szFile == '\\'))
-		{
-			szName = szFile + 1;
-		}
-	}
-	mszUnsupportedFile = szName;
+	mszUnsupportedFile = FindPathFileName(szFile);
 	miUnsupportedLine = iLine;
 	if (szReason)
 	{

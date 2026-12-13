@@ -1,6 +1,6 @@
-Status: in progress 2026-12-13 — step 0 done by a mechanical screen (the long functions weren't all read); question 6 built; steps 1 and 2 built (the chooser page with a row for each of BaseLib's 136 container classes and the site check for it, and the facilities page)
+Status: in progress 2026-12-13 — step 0 done by a mechanical screen (the long functions weren't all read); question 6 built; steps 1 and 2 built (the chooser page with a row for each of BaseLib's 136 container classes and the site check for it, and the facilities page); question 8 built
 Next: the long functions read with the two pages in hand (question 7; a screen by the facilities page's own patterns is done, the reading isn't), what is found added to the facilities page; then step 3, the search before writing
-Waiting on the user: questions 8 and 9
+Waiting on the user: question 9
 
 Code written by Claude sessions uses what already exists (plan, 2026-12-13)
 ===========================================================================
@@ -328,6 +328,21 @@ Questions from it (asked one at a time):
 8. Should BaseLib get the missing path helpers (whether a character is a path separator; the file name part and
    the extension of a path given as a const char*, with no CChars made), and the 41 places be changed to call
    them, as the word-in-a-list loops were?  Recommended: yes; it is the same case as question 6.
+   Answered 2026-12-13: "Yes, add the path helpers and change the 41".
+   Built 2026-12-13.  In BaseLib's FileUtil.h, beside CFileUtil (whose methods know the platform's separator
+   only): IsPathSeparator (either slash), FindLastPathSeparator (NULL if none), FindPathFileName (what follows
+   the last separator, the path itself if none) and FindPathExtension (the last '.' of the file's name, NULL if
+   none; a '.' in a folder's name isn't one).  Each takes a const char* and gives a place in it.  Tests:
+   TestFileUtilPathParts in TestFileUtil.cpp.  They are a line of the facilities page.
+   Changed, 40 of the 41: the 9 strrchr-for-a-slash lines (4 functions), the 19 either-slash tests, and 12 of
+   the 13 extensions.  Four local helpers went with them: InspectionLib's own
+   IsPathSeparator, IndexLib's FindSourceFileNamePart, CppCompilerLib's FileNamePart, and the IDE's
+   GetIDEFileNamePart, whose 150-odd callers call FindPathFileName now.
+   The extension is now looked for in the file's name only, where strrchr took a '.' in a folder's name when
+   the file had none (IsIDEAssemblyFile, CIDESafeDelete::FindFileBeside, CCPPCheck::IsSourceFileName,
+   CCPP65Builder's assembly units): no test or check changed its result.
+   Left: IndexLib's ReferenceResolver.cpp:529, where the text is a reference in a page being judged for the
+   shape of a file's name, not a path.
 9. Should CChars get an append of a number padded to a width (hexadecimal and decimal), and the 38 snprintf calls
    be changed to it?  Recommended: yes for the hexadecimal ones (about 25, all "0x%X" or "$%06X" shapes); the
    %g and %.*s ones stay.

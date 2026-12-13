@@ -1008,6 +1008,50 @@ void TestFileUtilRemoveDir(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestFileUtilPathParts(void)
+{
+	const char*	szPath;
+	const char*	szMixed;
+
+	AssertTrue(IsPathSeparator('/'));
+	AssertTrue(IsPathSeparator('\\'));
+	AssertFalse(IsPathSeparator(':'));
+	AssertFalse(IsPathSeparator('.'));
+	AssertFalse(IsPathSeparator('\0'));
+
+	szPath = "C:\\Work\\Lib.d/File.Name.cpp";
+	AssertString("/File.Name.cpp", FindLastPathSeparator(szPath));
+	AssertString("File.Name.cpp", FindPathFileName(szPath));
+	AssertString(".cpp", FindPathExtension(szPath));
+
+	szMixed = "Work/Lib.d\\File";
+	AssertString("\\File", FindLastPathSeparator(szMixed));
+	AssertString("File", FindPathFileName(szMixed));
+	AssertNull(FindPathExtension(szMixed));
+
+	szPath = "File.txt";
+	AssertNull(FindLastPathSeparator(szPath));
+	AssertTrue(FindPathFileName(szPath) == szPath);
+	AssertString(".txt", FindPathExtension(szPath));
+
+	AssertString("", FindPathFileName("Work/Lib.d/"));
+	AssertNull(FindPathExtension("Work/Lib.d/"));
+	AssertString(".gitignore", FindPathExtension("Work/.gitignore"));
+	AssertString(".", FindPathExtension("Work/File."));
+
+	AssertNull(FindLastPathSeparator(""));
+	AssertString("", FindPathFileName(""));
+	AssertNull(FindPathExtension(""));
+	AssertNull(FindLastPathSeparator(NULL));
+	AssertNull(FindPathFileName(NULL));
+	AssertNull(FindPathExtension(NULL));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestFileUtil(void)
 {
 	BeginTests();
@@ -1037,6 +1081,7 @@ void TestFileUtil(void)
 	TestFileUtilCopyDirFailures();
 	TestFileUtilCopyAndCompare();
 	TestFileUtilRemoveDir();
+	TestFileUtilPathParts();
 
 	MemoryKill();
 	TestStatistics();
