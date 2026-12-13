@@ -626,6 +626,15 @@ written.
   (0.6% of a compile at most), the named-instance finder's two passes over the tokens, and the IDE check's
   [`CCPPUndeclaredTypeFinder`] walk, never measured.  Not explained: `FindMemberTemplate` asked 93,730 times where it
   was 64,822 on 14 November, and 576 quiet trials failing where 20 did.
+- The look-ups' cost when the IDE checks many units (measured 2026-12-12, passed on from the IDE's
+  `RefactoringGapsPlan.txt`, D1 and question 15; nothing done about it).  The HCP65 IDE's reference build loading
+  nine solutions (2,321 files, Release x64, eight indexing threads, 340 s) spent 2,445 s of processor time under
+  VTune, and about 28% of it in four functions: [`CCPPOverloads::FindFunction`] 275 s,
+  [`CCPPOverloads::GetMemberTemplates`] 208 s, [`CCPPFunctionDeclarer::FindDeclared`] 146 s and
+  [`CCPPFunctionDeclarer::CheckOverloads`] 48 s (each its own time, not its callees').  `malloc` and `free` were
+  155 s and 116 s beside them, and [`CCPPSyntaxChildVisitor::NodesField`] 89 s.  These are the walks over every
+  function of a name that the item above calls small in one compile; over a whole workspace's units they are the
+  largest single cost of making the index.
 - Exceptions: `std::throw_with_nested` doesn't tell a `final` class or one already a [`std::nested_exception`] from the
   others, and `std::rethrow_if_nested` needs a polymorphic class; a call that only passes an exception on isn't a jump
   (stage 9d's rest), and `nothrow` isn't worked out across the whole program (9e).
