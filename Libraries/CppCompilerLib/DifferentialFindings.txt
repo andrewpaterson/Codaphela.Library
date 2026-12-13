@@ -1,4 +1,4 @@
-Status: in progress 2026-12-13 — findings 1-17 and 19 fixed (Since: lines give the commits); 18 and 20-22 open
+Status: in progress 2026-12-13 — findings 1-17 and 19 fixed (Since: lines give the commits); 18 and 20-25 open
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -783,3 +783,48 @@ four are the front end's.
    Direct-initialisation looks at K4's constructors ([dcl.init] 17.6.2): its copy constructor's const K4& binds to
    the result of operator K4() ([over.match.ctor]).  Cause not yet read.  Not from a program of the generator's,
    which writes no such cast.
+
+23. A class's implicit copy assignment doesn't call its base's operator= when that takes the base by value
+   Program (by hand while checking finding 20's fix, 2026-12-13/n/v1.cpp):
+       struct K0 { unsigned z; K0() : z(1u) { } void operator=(K0) { z = 50u; } };
+       struct K1 : K0 { unsigned f; };
+       int main() {
+         K1 a;
+         K1 b;
+         a.f = 6u;
+         b.f = 0u;
+         a = b;
+         platform_main_end(a.f * 256u + a.z, 0);
+       }
+   g++ and clang++ -m32 print checksum 00000032: K1's implicit operator= calls K0's, a copy assignment as
+   [class.copy] 17 has it (its parameter K0, K0& or const K0&).  This compiler, on both targets, before and after
+   finding 20's fix, prints 00000001: K0's isn't called.  With const K0& it prints 00000032.  Cause: not yet
+   read; very likely CCPPClass::GetCopier, which takes only T& and const T& as a copy, so K0 counts as trivially
+   assignable and is copied as bytes.
+   From: written by hand, 2026-12-13; no program of a run has met it yet.
+
+24. A class's object direct initialised from a cast to the class, K4 c((K4)t), is copied again
+   Program (by hand while checking finding 22's fix, 2026-12-13/n/y7.cpp):
+       struct K4 { uint32_t c; K4() : c(7) {} K4(const K4& o) : c(o.c + 1) { Log(2); }
+                   K4(K4&& o) : c(o.c + 3) { Log(3); } ~K4() { Log(4 + c); } };
+       uint32_t f(K4 k) { return k.c; }
+       int main() { K4 t; { K4 c((K4)t); Log(c.c); } { Log(f(static_cast<K4>(t))); }
+                    platform_main_end(g_log, 0); }
+   g++ and clang++ -m32 print checksum 03DFEA40: the cast's temporary is c (and f's parameter), as C++14 lets
+   [class.copy] 31 leave the copy out and C++17 requires.  This compiler, on both targets, prints E3893E18: it
+   makes the temporary and moves it into c, and f's parameter likewise.  C++14 allows that, so it is a difference
+   from g++ rather than a fault, but this compiler leaves the copy out for = K4(t) and a call returning a K4, and
+   the generator's programs count their constructors.  Cause: not yet read; Construct's (object) of the class
+   itself, an rvalue, calls the move constructor where = object would make it in place.
+   From: written by hand, 2026-12-13; no program of a run has met it yet.
+
+25. An object of a class initialised from a const object whose conversion function to it isn't const is taken
+   Program (by hand while checking finding 22's fix, 2026-12-13/n/x2b.cpp):
+       struct K4 { uint32_t c; K4() : c(7) {} };
+       struct K7 { K4 m; operator K4() { return m; } };
+       int main() { const K7 o{}; K4 k = o; platform_main_end(k.c, 0); }
+   g++ and clang++ refuse it: the const object can't be the non-const function's this ([over.match.copy] 1,
+   [over.match.funcs] 4).  This compiler, on both targets, takes it and prints 00000007; with finding 22's fix
+   K4 k = K4(o) too, which before it was refused for another reason.  Cause: not yet read; very likely
+   CCPPBinder::ConversionToClass, which doesn't ask whether the object can be the function's this.
+   From: written by hand, 2026-12-13; no program of a run has met it yet.
