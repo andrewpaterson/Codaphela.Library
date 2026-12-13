@@ -197,12 +197,14 @@ bool CCPP65IRFrontEnd::ConvertObject(SCPP65IRValue* psValue, SCPP65Type* psTo, b
 	CCPPBoundConversion	cBound;
 	CCPPBoundConversion	cExplicit;
 	CCPPClass*			pcClass;
+	bool				bConst;
 
 	pcClass = psValue->psType->WithoutReference()->pcClass;
-	mpcUnit->GetBinder()->BindObjectConversion(pcClass, psTo, bExplicit, NULL, &cBound);
+	bConst = psValue->psType->WithoutReference()->bConst;
+	mpcUnit->GetBinder()->BindObjectConversion(pcClass, bConst, psTo, bExplicit, NULL, &cBound);
 	if (cBound.meHow != CPPBV_Function)
 	{
-		mpcUnit->GetBinder()->BindObjectConversion(pcClass, psTo, true, NULL, &cExplicit);
+		mpcUnit->GetBinder()->BindObjectConversion(pcClass, bConst, psTo, true, NULL, &cExplicit);
 		if (mpcValue)
 		{
 			mpcDiagnostics->ReportError(mpcValue, (cExplicit.meHow == CPPBV_Function) ? "The object's conversion to the type it is used as is explicit: it needs a cast" : "The object has no conversion to the type it is used as");

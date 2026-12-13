@@ -233,7 +233,7 @@ public:
 	bool			UsingReaches(CCPPSymbol* pcSymbol, CCPPSyntax* pcUsing);
 	bool			CopyInitialises(CCPPClass* pcClass, CCPPSyntaxInitDeclarator* pcInit);
 	void			BindConversion(CCPPSyntax* pcExpression, SCPP65Type* psTo, bool bExplicit, CCPPBoundConversion* pcBound);
-	void			BindObjectConversion(CCPPClass* pcClass, SCPP65Type* psTo, bool bExplicit, CCPPSyntax* pcNode, CCPPBoundConversion* pcBound);
+	void			BindObjectConversion(CCPPClass* pcClass, bool bConstObject, SCPP65Type* psTo, bool bExplicit, CCPPSyntax* pcNode, CCPPBoundConversion* pcBound);
 
 	//What isn't a call expression's: these choose a function and remember nothing.
 	CCPPFunction*	FindAddressedFunction(CCPPSyntaxName* pcName, int64 lliName, SCPP65Type* psTarget, CCPPSyntax* pcNode, bool* pbOverloaded);
@@ -268,7 +268,7 @@ public:
 	SCPPField*				BitFieldOf(CCPPSyntax* pcExpression);
 	CCPPSyntax*				BoundInitialiser(SCPP65Type* psReference, CCPPSyntax* pcInitialiser);
 	bool					BindsToTemporary(SCPP65Type* psReference, CCPPSyntax* pcArgument);
-	bool					ConvertsToReferred(CCPPClass* pcClass, SCPP65Type* psReference);
+	bool					ConvertsToReferred(CCPPClass* pcClass, bool bConstObject, SCPP65Type* psReference);
 	bool					IsUncapturedConstant(CCPPSyntax* pcExpression);
 	bool					IsOverloadedComma(CCPPSyntaxBinaryExpression* pcBinary);
 	bool					IsOperatorOperand(CCPPSyntax* pcExpression, ECppTokens eOperator);

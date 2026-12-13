@@ -5026,7 +5026,7 @@ bool CCPP65TypeChecker::BindsCategory(SCPP65Type* psReference, CCPPSyntax* pcVal
 		return true;
 	}
 	psValue = psReference->psBase->IsClass() ? ValueTypeOf(pcValue) : NULL;
-	if (psValue && psValue->IsClass() && (psValue->pcClass != psReference->psBase->pcClass) && mpcBinder->ConvertsToReferred(psValue->pcClass, psReference))
+	if (psValue && psValue->IsClass() && (psValue->pcClass != psReference->psBase->pcClass) && mpcBinder->ConvertsToReferred(psValue->pcClass, psValue->bConst, psReference))
 	{
 		return true;
 	}
@@ -5055,7 +5055,7 @@ bool CCPP65TypeChecker::CanBind(SCPP65Type* psReference, SCPP65Type* psPlace, CC
 	}
 	if (psPlace->IsClass() && !(psReferred->IsClass() && mpcUnit->GetClasses()->IsDerived(psPlace->pcClass, psReferred->pcClass, NULL)))
 	{
-		mpcBinder->BindObjectConversion(psPlace->pcClass, psReference, false, pcNode, &cBound);
+		mpcBinder->BindObjectConversion(psPlace->pcClass, psPlace->bConst, psReference, false, pcNode, &cBound);
 		return cBound.mpcFunction || TypesError(pcNode, "A reference to ", psReferred, " doesn't bind to ", psPlace, "");
 	}
 	if (!psReferred->HasQualifiersOf(psPlace))

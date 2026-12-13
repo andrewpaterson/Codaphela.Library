@@ -1528,7 +1528,7 @@ CCPPFunction* CCPPBinder::ConversionToClass(CCPPClass* pcClass, CCPPSyntax* pcSo
 	{
 		return NULL;
 	}
-	pcFunction = mcOverloads.FindConversion(psSource->pcClass, pcClass->mpsType, false, pcNode);
+	pcFunction = mcOverloads.FindConversion(psSource->pcClass, psSource->bConst, pcClass->mpsType, false, pcNode);
 	psResult = pcFunction ? pcFunction->mpsReturn->WithoutReference() : NULL;
 	if (!psResult || !psResult->IsClass() || !mpcUnit->GetClasses()->IsDerived(psResult->pcClass, pcClass, NULL))
 	{
@@ -2588,20 +2588,21 @@ void CCPPBinder::BindConversion(CCPPSyntax* pcExpression, SCPP65Type* psTo, bool
 	pcBound->mpcClass = NULL;
 	if (psTo && !psTo->IsClass() && !psTo->IsReference() && !psTo->IsVoid() && mpcTypeChecker->IsObject(pcExpression))
 	{
-		BindObjectConversion(mpcTypeChecker->ObjectClass(pcExpression), psTo, bExplicit, pcExpression, pcBound);
+		BindObjectConversion(mpcTypeChecker->ObjectClass(pcExpression), mpcTypeChecker->ValueTypeOf(pcExpression)->bConst, psTo, bExplicit, pcExpression, pcBound);
 	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The same for an object of pcClass that is already a value.
+// The same for an object of pcClass that is already a value, const with
+// bConstObject.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPBinder::BindObjectConversion(CCPPClass* pcClass, SCPP65Type* psTo, bool bExplicit, CCPPSyntax* pcNode, CCPPBoundConversion* pcBound)
+void CCPPBinder::BindObjectConversion(CCPPClass* pcClass, bool bConstObject, SCPP65Type* psTo, bool bExplicit, CCPPSyntax* pcNode, CCPPBoundConversion* pcBound)
 {
 	pcBound->mpcClass = pcClass;
-	pcBound->mpcFunction = mcOverloads.FindConversion(pcClass, psTo, bExplicit, pcNode);
+	pcBound->mpcFunction = mcOverloads.FindConversion(pcClass, bConstObject, psTo, bExplicit, pcNode);
 	pcBound->meHow = pcBound->mpcFunction ? CPPBV_Function : CPPBV_AsItIs;
 	if (pcBound->mpcFunction && mcOverloads.mbAmbiguousConversion && pcNode)
 	{
@@ -2939,14 +2940,14 @@ bool CCPPBinder::BindsToTemporary(SCPP65Type* psReference, CCPPSyntax* pcArgumen
 		}
 		//An object of another class: the reference binds to what its operator T& or operator T&& returns, itself
 		//(ConvertedAddress); a temporary holds a T it returns, or one a converting constructor makes.  [dcl.init.ref] 5.2.1
-		return !(psValue->IsClass() && ConvertsToReferred(psValue->pcClass, psReference));
+		return !(psValue->IsClass() && ConvertsToReferred(psValue->pcClass, psValue->bConst, psReference));
 	}
 	psValue = mpcTypeChecker->ValueTypeOf(pcArgument);
 	if (psValue && psValue->IsClass() && !psReference->bRvalue)
 	{
 		//const T& binds to what the object's operator T& returns, itself; a temporary only holds what another
 		//conversion function's result converts to.  [dcl.init.ref] 5.1.2, [over.match.ref]
-		BindObjectConversion(psValue->pcClass, psReference, false, NULL, &cConversion);
+		BindObjectConversion(psValue->pcClass, psValue->bConst, psReference, false, NULL, &cConversion);
 		return !cConversion.mpcFunction || !cConversion.mpcFunction->mpsReturn->IsLvalueReference() ||
 			   !psReference->psBase->Unqualified()->Equals(cConversion.mpcFunction->mpsReturn->psBase->Unqualified()) || !psReference->psBase->HasQualifiersOf(cConversion.mpcFunction->mpsReturn->psBase);
 	}
@@ -2964,18 +2965,19 @@ bool CCPPBinder::BindsToTemporary(SCPP65Type* psReference, CCPPSyntax* pcArgumen
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether an object of pcClass converts to psReference, a reference to a
-// class, by a conversion function returning a reference to that class or to
-// one derived from it, with no const or volatile the reference lacks: the
-// reference then refers to what the function returns.
+// Whether an object of pcClass (const with bConstObject) converts to
+// psReference, a reference to a class, by a conversion function returning a
+// reference to that class or to one derived from it, with no const or
+// volatile the reference lacks: the reference then refers to what the
+// function returns.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPBinder::ConvertsToReferred(CCPPClass* pcClass, SCPP65Type* psReference)
+bool CCPPBinder::ConvertsToReferred(CCPPClass* pcClass, bool bConstObject, SCPP65Type* psReference)
 {
 	CCPPBoundConversion	cConversion;
 	SCPP65Type*			psReturn;
 
-	BindObjectConversion(pcClass, psReference, false, NULL, &cConversion);
+	BindObjectConversion(pcClass, bConstObject, psReference, false, NULL, &cConversion);
 	psReturn = cConversion.mpcFunction ? cConversion.mpcFunction->mpsReturn : NULL;
 	if (!psReturn || !psReturn->IsReference() || !psReturn->psBase->IsClass() || !psReference->psBase->HasQualifiersOf(psReturn->psBase))
 	{

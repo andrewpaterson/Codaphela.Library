@@ -1202,7 +1202,7 @@ bool CCPP65IRFrontEnd::ConvertedAddress(SCPP65IRPlace* psPlace, SCPP65Type* psRe
 	SCPP65IRValue		sResult;
 	SCPP65IRPlace		sConverted;
 
-	mpcUnit->GetBinder()->BindObjectConversion(psPlace->psType->pcClass, psReference, false, NULL, &cBound);
+	mpcUnit->GetBinder()->BindObjectConversion(psPlace->psType->pcClass, psPlace->psType->bConst, psReference, false, NULL, &cBound);
 	if ((cBound.meHow != CPPBV_Function) || !cBound.mpcFunction->mpsReturn->IsReference() || cBound.mpcFunction->mpsReturn->psBase->Equals(psPlace->psType))
 	{
 		return Unsupported(__FILE__, __LINE__);

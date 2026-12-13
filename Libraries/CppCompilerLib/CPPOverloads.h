@@ -151,7 +151,7 @@ public:
 	int						CompareArgument(CCPPFunction* pcFirst, CCPPFunction* pcSecond, size uiArgument, CCPPSyntax* pcArgument);
 	int						CompareParameters(SCPP65Type* psFirst, SCPP65Type* psSecond, CCPPSyntax* pcArgument);
 	int						CompareTemplates(CCPPCandidates* pcTaken, CArrayCPP65Types* papsParameters, size uiFirst, size uiSecond, CArraySyntax* papcArguments);
-	CCPPFunction*			FindConversion(CCPPClass* pcClass, SCPP65Type* psTo, bool bExplicit, CCPPSyntax* pcNode);
+	CCPPFunction*			FindConversion(CCPPClass* pcClass, bool bConstObject, SCPP65Type* psTo, bool bExplicit, CCPPSyntax* pcNode);
 	bool					RefersTo(SCPP65Type* psReturn, SCPP65Type* psReferred);
 	CCPPFunction*			FindContextualConversion(CCPPClass* pcClass, ECPPContextualTypes eWanted, CCPPSyntax* pcNode, bool* pbAmbiguous);
 	bool					IsConversionHidden(CCPPClass* pcClass, CCPPFunction* pcFunction);

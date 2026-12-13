@@ -256,10 +256,12 @@ CCPPFunction* CCPPOverloads::FindContextualConversion(CCPPClass* pcClass, ECPPCo
 // conversion template's instance) that converts an object of pcClass to psTo
 // best: by its result's conversion to psTo (see ConversionRank; a condition is
 // a conversion to bool).  explicit ones only when
-// bExplicit (a cast or a condition).  NULL, quietly, if none converts.
+// bExplicit (a cast or a condition).  Of a const object (bConstObject) only
+// const ones, as the object is their this.  NULL, quietly, if none converts.
+// [over.match.funcs] 4
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPOverloads::FindConversion(CCPPClass* pcClass, SCPP65Type* psTo, bool bExplicit, CCPPSyntax* pcNode)
+CCPPFunction* CCPPOverloads::FindConversion(CCPPClass* pcClass, bool bConstObject, SCPP65Type* psTo, bool bExplicit, CCPPSyntax* pcNode)
 {
 	CArrayCPPTemplates	apcTemplates;
 	CCPPFunction*		pcFunction;
@@ -283,7 +285,8 @@ CCPPFunction* CCPPOverloads::FindConversion(CCPPClass* pcClass, SCPP65Type* psTo
 	mbAmbiguousConversion = false;
 	for (pcFunction = mpcUnit->FirstFunctionOfName(CPP_CONVERSION_NAME); pcFunction; pcFunction = pcFunction->mpcNextOfName)
 	{
-		if (pcFunction->mpcTemplate || !mpcUnit->GetClasses()->IsDerived(pcClass, pcFunction->mpcClass, NULL) || IsConversionHidden(pcClass, pcFunction) || (pcFunction->mbExplicit && !bExplicit))
+		if (pcFunction->mpcTemplate || !mpcUnit->GetClasses()->IsDerived(pcClass, pcFunction->mpcClass, NULL) || IsConversionHidden(pcClass, pcFunction) || (pcFunction->mbExplicit && !bExplicit) ||
+			(bConstObject && !pcFunction->mbConstThis))
 		{
 			continue;
 		}
@@ -308,7 +311,7 @@ CCPPFunction* CCPPOverloads::FindConversion(CCPPClass* pcClass, SCPP65Type* psTo
 	for (i = 0; (iBest < CPPCR_Exact) && (i < apcTemplates.NumElements()); i++)
 	{
 		pcFunction = ConversionInstance(apcTemplates.GetPtr(i), psTo, pcNode);
-		if (!pcFunction || (pcFunction->mbExplicit && !bExplicit))
+		if (!pcFunction || (pcFunction->mbExplicit && !bExplicit) || (bConstObject && !pcFunction->mbConstThis))
 		{
 			continue;
 		}
@@ -2144,7 +2147,7 @@ int CCPPOverloads::ConversionRank(SCPP65Type* psParameter, SCPP65Type* psArgumen
 	{
 		//The conversion function's result is then converted to the parameter, which tells overloads apart.  A
 		//reference binds to a temporary of it, or to what the function refers to.  [over.match.conv], [over.match.ref]
-		pcConversion = FindConversion(psArgument->pcClass, psParameter, false, pcArgument);
+		pcConversion = FindConversion(psArgument->pcClass, psArgument->bConst, psParameter, false, pcArgument);
 		if (pcConversion && (!bReference || bTemporary || RefersTo(pcConversion->mpsReturn, psParameter)))
 		{
 			return (ConversionRank(psParameter, pcConversion->mpsReturn, NULL, false) >= CPPCR_Promotion) ? CPPCR_UserDefinedExact : CPPCR_UserDefined;
@@ -2156,7 +2159,7 @@ int CCPPOverloads::ConversionRank(SCPP65Type* psParameter, SCPP65Type* psArgumen
 		//copy takes any; a const reference any it has the qualifiers of; a reference that isn't const what a T&
 		//returned refers to; T&& what is returned as an rvalue (a T, or a T&&), not a T&'s lvalue.
 		//[over.match.copy], [over.match.ref], [dcl.init.ref] 5
-		pcConversion = FindConversion(psArgument->pcClass, psParameter->Unqualified(), false, pcArgument);
+		pcConversion = FindConversion(psArgument->pcClass, psArgument->bConst, psParameter->Unqualified(), false, pcArgument);
 		psResult = pcConversion ? pcConversion->mpsReturn->WithoutReference() : NULL;
 		if (psResult && psResult->IsClass() && mpcUnit->GetClasses()->IsDerived(psResult->pcClass, psParameter->pcClass, NULL))
 		{
