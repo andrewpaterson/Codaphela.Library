@@ -1,6 +1,6 @@
-Status: in progress 2026-12-13 — step 0 done by a mechanical screen (the long functions weren't all read); question 6 built; steps 1 and 2 built (the chooser page with a row for each of BaseLib's 136 container classes and the site check for it, and the facilities page); question 8 built; question 9 built but not yet proved (TestCppCompiler65Lib and the IDE checks still to run on it)
-Next: prove question 9 (TestCppCompiler65Lib, TestCppCompilerLib, the IDE checks), have main pull the private copy's commits and run the site's checks and build there; then the long functions read with the two pages in hand (question 7; a screen by the facilities page's own patterns is done, the reading isn't), what is found added to the facilities page; then step 3, the search before writing
-Waiting on the user: nothing (paused 2026-12-13 at the user's word: "commit and pause")
+Status: in progress 2026-12-13 — step 0 done; questions 6, 8 and 9 built; steps 1 and 2 built (the chooser page, the facilities page); the long functions all read (question 7's second half: 1,785 functions in seven libraries), what they call that was written again put on the facilities page, what they cost and get wrong listed below; question 9 proved by the tests (the IDE checks on it still running)
+Next: question 9's IDE checks read, main fast-forwarded to the private copy's commits, the site's checks and build run there; questions 10 on (from the reading) asked one at a time; then step 3, the search before writing
+Waiting on the user: question 10
 
 Code written by Claude sessions uses what already exists (plan, 2026-12-13)
 ===========================================================================
@@ -358,5 +358,119 @@ Questions from it (asked one at a time):
    Append(int32) already does: "dbg%d" three times, the byte counts of HCP65Build.cpp, IDEBreakpoints.cpp:401,
    IDESettings.cpp:414, IRW65C816Backend.cpp:1805).
    Proved so far: TestBaseLib (328,100, 0 failed), the IDE solution builds in Release x64, TestBuildLib (1,677).
-   Not yet: TestCppCompiler65Lib (CPP65DebugValues.cpp isn't built by the IDE solution's tests run so far), the
-   Reference IDE build and the IDE checks, which read the debugger's addresses and the build's arguments.
+   Then TestCppCompilerLib (12,276, 0 failed) and TestCppCompiler65Lib (272,739, 0 failed), and the Reference
+   IDE build.  Not yet: the IDE checks, which read the debugger's addresses and the build's arguments.
+
+The long functions read (question 7's second half, 2026-12-13)
+
+Every function of 40 lines or more was read with the two pages in hand: BuildLib 58, IndexLib 81, the Kernal 60,
+InspectionLib 150, CppCompiler65Lib 165, CppCompilerLib 620, the IDE 651; 1,785 in all.  What was found written
+again where a facility exists is on the facilities page, a line for each (the IDE's shared helpers have a section
+of their own there, since they are the application's and not a library's).  The rest is here, in three kinds: what
+costs more than it should, what is wrong or will break, and what is written many times with nothing to call.
+
+a. Costs more than it should.  None is measured yet; each names what to run to measure it.
+   The IDE:
+   - IDETemplateParameter.cpp:2330 (FindOwnTemplates): a CIDERefactorUnit is made and the file parsed for every
+     place the class and its members are declared, though the feature's CIDERefactorUnits parses a file once.  A
+     class template with 40 members in one header parses that header more than 40 times.  Measure: Remove
+     Template Parameter on CArrayTemplate.
+   - IDERefactorUnit.cpp:82 (CIDETextEdits::Replace): each edit is placed by a walk of the edits before it; every
+     refactoring's edits go through it.  Measure: Reformat Code on a large file.
+   - FindIDETextOffset called for each place in one text (it walks from the text's start every time): about 25
+     calls in IDETemplateParameter.cpp alone, and in IDERename.cpp:660 and :749, IDESafeDelete.cpp:1353,
+     IDESignatures.cpp.  SIDELineCounter goes forward once; IDETodo.cpp:281 is the model.
+   - strlen of an editor's whole text to get its length, 13 places.
+   - Places looked for by walking all of them: IDESignatures.cpp:1423 (each place against those seen: Change
+     Signature on a function used a great deal), IDERename.cpp:749 (files by places), IDERenameAssembly.cpp:1132
+     (files by sites by text), IDESafeDelete's Plan and FindLeftUnused (GetSymbolLocations again for each range;
+     three passes over the workspace's text for one Safe Delete), IDETemplateParameter.cpp:2605 (names by removed
+     ranges), FindTokenAt and FindTokensIn (every token walked for each place asked).
+   - Rows sorted by inserting each where it goes, with a map looked in for each compare: IDEProfiler.cpp:319 and
+     :433, IDEOutline.cpp:469 (macros by entries), IDEProfiler.cpp:496 (files by keys, each key split again),
+     IDEProblems.cpp:367 (files by messages).  IDEUsages.cpp:737 is the model: gather, sort once, walk the runs.
+   - IDEUsages.cpp:502: two texts made for every usage for its group (20,004 usages: the project and class names
+     are the same few).
+   - IDETemplateInterface.cpp:471: the template's head read again for each member-access token (ArrayTemplate.h).
+   - IDEResultsPane.cpp:1735: a result's place worked out for every node on each move of the caret.
+   - Assembly files read and scanned twice for each symbol renamed (IDERename.cpp:991, :1094, :1163).
+   - IDETodo.cpp:510: a project's items copied through a second array and back on every edit of a file.
+   - From the earlier pieces: IDEDuplicateSearch.cpp:1064, IDEFileRename.cpp:834, the include graph made again
+     in IDEIncludes (and :2051), IDEMoveNamespace.cpp:1073, IDEMarks.cpp:240, IDEMessageOutput.cpp:346,
+     IDEStructurePane.cpp:197.
+   The compiler:
+   - CPPIndexBodies.cpp:244: a function's locals kept as texts and looked up by text for every identifier token.
+   - CPPIndex.cpp:1246 (Merge: units by entries, where the class has a hash by place already), :1753 (RemoveFile,
+     run for each edited file: every place of every symbol walked, each one dropped with a shift), :2652.
+   - CPPInstantiator.cpp:2892, :693, :374, :3448 and CPPInstantiatorPacks.cpp:358, :565: an instance that exists
+     found by walking every class or instance of the unit and comparing the arguments' text.
+   - CPPOverloads.cpp:661, :1425, :2688: every template of the unit walked for each lookup (functions of a name
+     are chained; templates aren't).
+   - FindDefinitions() over the whole function after each single change: IROptimiserAddresses.cpp:240,
+     IROptimiserBlocks.cpp:906, IROptimiserCounters.cpp:525, :812, :1285, IROptimiserDivisions.cpp:415,
+     IROptimiserLoops.cpp:101; IROptimiserIdioms.cpp:598 the same with ComputeLoops.
+   - IRInterprocedural.cpp:263 and :717, IROptimiserMemory.cpp:409 and :651, IROptimiserPromotion.cpp:264,
+     PPHeaderCache.cpp:129 (AddFile's walk for every token of a header).
+
+b. Wrong, or will break when something near it changes.
+   - IRW65C816Peephole.cpp:934: text built in buffers of a fixed size.
+   - CPPConstantFolder.cpp:754 and CPPEnums.cpp:407: why a fold failed is told by comparing the message's text.
+   - IROptimiserRanges.cpp:145: "this warning was given already" by strstr over all the warnings' text (wrong
+     where one line is the end of another).
+   - Text split at commas with nothing known of brackets, strings or comments: IDEExtractClass.cpp:371,
+     IDEInlineFunction.cpp:489, IDETemplateParameter.cpp:1879 (angle brackets counted, comments and strings not).
+   - IDEExtractMethod.cpp:888: szFound[-1] read where szFound may be the text's start.
+   - IDEMoveNamespace.cpp:1801: strchr's result used without a test for NULL.
+   - IDEMoveClass.cpp:847: "if" matched as a prefix of a word.
+   - IDESignatures.cpp:566: Find("::")'s result given to Insert without a test.
+   - IDETemplateInterface.cpp:906: where the base list goes found by scanning the text for ':' '{' ';' (a comment
+     or a '::' before it miscounts; the syntax tree has the bases).
+   - IDEConvertMember.cpp:791: "const" looked for with strstr, so a name with const in it, or constexpr, is
+     taken for it (ContainsIDEWord exists).
+   - A message made by cutting letters out of another: Insert(0, "No ") then SetChar(3, 'd'); Remove(0, 2) then
+     SetChar(0, 'W').
+   - IDETemplateInterface.cpp:763: a text made on one path and freed under a condition written out twice.
+   - Structs that own memory copied by memcpy or by assignment, their texts then made again (about 9 places;
+     SIDELocation::Init from another and MoveIDELocation exist).
+
+c. Written many times with nothing to call (a facility to add, then the places changed).
+   - On the code model: where a symbol is defined, from its key (the loop over GetSymbolLocations for the
+     definition's role, about 10 places); a class's members (FindSymbolsDeclaredIn and a filter by scope, 7); a
+     file's index from its path (a walk with a compare without case, 9); a symbol's kind.
+   - On CIDERefactorUnit: the declaration a declarator belongs to and its specifiers (12 copies, three in the
+     class's own file); a template's parameter names (four versions); the first token of a type.
+   - A split at top-level commas, knowing brackets, strings and comments: 9 copies.  ReadIDEParameters in
+     IDESymbolInfo.cpp does it and is static; AppendIDEOneLine there too.  FindParenthesesName
+     (IDESignatures.cpp:1341) is a weaker FindIDECall.
+   - The compiler's label for a function read back into its parts, twice in the IDE (IDERenameAssembly.cpp:532
+     and :604, IDEProfiler.cpp:1028); the compiler writes it in one place and has no reader.
+   - Texts joined as "a, b and c": 6 places.  Texts joined with a separator.
+   - A sort that needs something besides the two elements (a map, the text): 7 hand sorts are that; another 12
+     are plain and have QuickSort or InsertIntoSorted to call (2 call C's qsort on the array's data).
+   - Parallel arrays for one record: IDEIncludes the worst, CIDESolutionPage's seven where SSolutionSettings
+     exists, IDETemplateParameter.cpp:220 (two CArrayInt, one packing a flag and a length into each int),
+     SIDEParameterRemoval's three, SIDETemplateInterface's three, CIDENewProjectDialog's four.
+   - A text area's text length; a combo box filled from a CArrayChars and one set by its text.
+   - Dialogs: the gap between rows (about 33 places), "Can't X: why." status messages, the if-chains that apply
+     a dialog's answers.
+   - Small: the plural by hand where AppendIDECount exists (8), Contains then Add where AddIfUnique exists, a
+     file's name without its extension (3), a name made unique by a number, the tab width as a number, the
+     include guard read from a header (4), the system's "open this" called from IDESolutions.cpp:1394.
+
+Questions from the reading (asked one at a time):
+10. Measure the places of (a), and fix those that show?  Recommended: yes, the IDE's first three and the
+    compiler's RemoveFile first, each measured before and after and proved by the checks; a place that doesn't
+    show in a measurement is left and struck from the list.
+11. Fix the places of (b), each with a test or a check that fails before the fix?  Recommended: yes.
+12. The code model's missing questions (definition of a key, members of a class, a file's index, a symbol's
+    kind): add them and change the places that work them out?  Recommended: yes.
+13. CIDERefactorUnit's (the declaration of a declarator, template parameter names) and the split at top-level
+    commas made one exported function: add and change the places?  Recommended: yes.
+14. One reader of the compiler's labels, in CppCompilerLib beside what writes them, the IDE's two changed to
+    it?  Recommended: yes.
+15. Parallel arrays made arrays of a struct: all of them, or IDEIncludes and CIDESolutionPage only?
+    Recommended: all; each is its own small commit.
+16. A sort with a context in BaseLib's arrays (the compare given a pointer of the caller's), the 7 hand sorts
+    that need it and the 14 that don't changed?  Recommended: yes.
+17. The small helpers of (c) (the and-join, the text length, the combo box's two, the dialog's three, the
+    rest): add and change the places?  Recommended: yes, the dialog ones last.
