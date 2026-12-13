@@ -247,6 +247,10 @@ A conversion to a class derived from the one initialised makes a temporary of th
 `K3 o = k` with `operator K4()`, `K4 : K3`, copies or moves the temporary's `K3` part to `o`
 ([dcl.init] 17.6.3), and `const K3& r = k` binds to that part of it, which lasts as long as `r`
 ([dcl.init.ref] 5.2.1.2; findings 17 and 19 of [differential testing](../design/differential.md#findings)).
+`(K4)k`, `static_cast<K4>(k)`, `K4(k)` and `K4 d(k)` take `K4`'s copy or move constructor, declared
+or the compiler's, with what `operator K4()` returns ([dcl.init] 17.6.2), unless a constructor of
+`K4`'s own takes `k`; the result is made in place, as `K4 d = k` makes it, the copy C++14 lets go
+left out (finding 22).
 Conversion functions are inherited and may be virtual ([class.conv.fct] p4, p5): `int i = b;`
 through a `B&` to a `D` calls `D`'s (`#!case SpecialConversionFunctionVirtual`).  A conversion
 function template, `template<class T> operator T()`, converts to each type asked for (`int`,

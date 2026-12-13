@@ -1,4 +1,4 @@
-Status: in progress 2026-12-13 — findings 1-20 fixed (Since: lines give the commits); 21-25 open
+Status: in progress 2026-12-13 — findings 1-20 and 22 fixed (Since: lines give the commits); 21 and 23-25 open
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -807,6 +807,21 @@ four are the front end's.
    Direct-initialisation looks at K4's constructors ([dcl.init] 17.6.2): its copy constructor's const K4& binds to
    the result of operator K4() ([over.match.ctor]).  Cause not yet read.  Not from a program of the generator's,
    which writes no such cast.
+   Since: 2f5218909 (2026-12-13), as you asked ("Find the cause, fix", question 39).  Cause: Construct takes
+   (object) as = object only for an object of the class or one derived from it, so for another class's object only
+   K4's declared constructors were tried, and its copy constructor, implicit or declared, wasn't given the
+   conversion's result.  CCPPBinder::DirectConversionToClass now says when the copy or move constructor would take
+   that result (no constructor of K4's own taking o), and Construct, and its = K4(o) path, in the type checker and
+   the IR front end do = o: the result made in place, the copy C++14 lets go left out, as g++ leaves it out (with a
+   K4 copy constructor that counts, g++ gives 8 and this compiler 9 before).  A list, K4{o}, is left as it was (an
+   aggregate refused, as g++ refuses it).  n1.cpp to n7.cpp print g++'s checksums on both targets, as do probes of
+   an explicit K4(const K7&) chosen over the conversion, a conversion returning a K5 : K4, and one returning a K4&;
+   those passing the cast's result on, K4 c((K4)q) and f(static_cast<K4>(r)) with r's operator K4&&(), differ only
+   by finding 24's move.  Checking it found findings 24 and 25.  Test: case Diff22DirectFromConversion (15; HCP65
+   5c460db4), refused by the compiler before the fix.
+   Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
+   272,757 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's; 26 of the 27 HCP65
+   programs build, HCP65DRGView as before.
 
 23. A class's implicit copy assignment doesn't call its base's operator= when that takes the base by value
    Program (by hand while checking finding 20's fix, 2026-12-13/n/v1.cpp):

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32 and 33 built; findings 1-20 fixed, 21-25 open
-Next: build questions 38 and 39's fixes (findings 21 and 22), as the user said ("Yes please", 2026-12-13)
+Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32 and 33 built; findings 1-20 and 22 fixed, 21 and 23-25 open
+Next: build question 38's fix (finding 21), as the user said ("Yes please", 2026-12-13)
 
 Differential testing of the compiler against g++
 ================================================
@@ -944,3 +944,6 @@ Status
   - Finding 18 fixed (2026-12-13, question 36: "Fix it"), CommonLibraries df66cf450, case HCP65 a093b833: a copied
     object's base parts, destroyed when a later part's copy throws, are given their VTT entries in the copied class's.
     A Differential case with try, throw or catch is now compiled with exceptions.
+  - Finding 22 fixed (2026-12-13, question 39: "Find the cause, fix"), CommonLibraries 2f5218909, case HCP65
+    5c460db4: direct-initialisation of a class from another class's object takes its copy or move constructor with
+    the conversion function's result, made in place.  Checking it found findings 24 and 25.
