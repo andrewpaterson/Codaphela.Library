@@ -275,6 +275,7 @@ protected:
 
 	SCPP65Type*		CallExpression(CCPPSyntaxCallExpression* pcCall);
 	SCPP65Type*		UncheckedCall(CArraySyntax* papcArguments);
+	SCPP65Type*		QualifiedImplicitAssignment(CCPPBoundCall* pcBound, CCPPSyntax* pcCall);
 	SCPP65Type*		CallThroughPointer(CCPPSyntaxCallExpression* pcCall, CArraySyntax* papcArguments, SCPP65Type* psFunctionType);
 	SCPP65Type*		Call(CCPPFunction* pcFunction, CArraySyntax* papcArguments, CCPPSyntax* pcNode);
 	bool			Arguments(CArrayCPP65Types* papsParameters, CArraySyntax* papcDefaults, bool bVariadic, CArraySyntax* papcArguments, CCPPSyntax* pcNode, SCPP65Type* psReturn, CCPPTemplateArguments* pcDefaultBindings = NULL);

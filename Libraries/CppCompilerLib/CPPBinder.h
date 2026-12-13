@@ -58,6 +58,8 @@ enum ECPPBoundCall
 	CPPBC_InlineMemcpy,		//memcpy of a few bytes, copied where it is called.
 	CPPBC_Unchecked,		//An intrinsic of the host's compiler that no header declares (only when checking).
 	CPPBC_Surrogate,		//object() through the pointer to a function its conversion function (mpcFunction) gives.  [over.call.object] 2
+	CPPBC_ImplicitAssignment,	//object.C::operator=(value) or C::operator=(value) (this's), of the operator= the compiler declares for C
+	//(mpcQualifier), which has none of its own: the object, as a C, assigned as that does.  No function.  [class.copy] 18
 };
 
 
@@ -211,6 +213,7 @@ public:
 	bool			HasOneBase(CCPPClass* pcClass, CCPPClass* pcBase, CCPPSyntax* pcNode);
 	bool			HasOneMember(CCPPClass* pcClass, CCPPClass* pcLookup, CCPPClass* pcDeclaring, CCPPSyntax* pcNode);
 	bool			HasOneMeaning(CCPPClass* pcClass, int64 lliName, CCPPSyntax* pcNode);
+	bool			QualifiedImplicitAssignment(CCPPBoundCall* pcBound, CCPPSyntaxName* pcName, CCPPClass* pcLookup, CCPPFunction* pcIn, CCPPSyntaxCallExpression* pcCall, CCPPSyntax* pcCallee);
 	bool			ReachesBase(CCPPClass* pcClass, CCPPClass* pcBase, CCPPSyntax* pcNode);
 	bool			ReachesDestructor(CCPPClass* pcClass, CCPPSyntax* pcNode);
 	void			CheckTypeName(CCPPSymbol* pcSymbol, CCPPSyntax* pcNode);

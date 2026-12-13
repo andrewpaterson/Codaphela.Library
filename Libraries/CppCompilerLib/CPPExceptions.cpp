@@ -935,6 +935,9 @@ bool CCPPExceptions::CallMayThrow(CCPPSyntaxCallExpression* pcCall)
 	case CPPBC_Builtin:
 	case CPPBC_InlineMemcpy:
 		return false;
+	case CPPBC_ImplicitAssignment:
+		//The class's copy or move assignment, whichever the value takes.
+		return ClassMayThrow(cBound.mpcQualifier, CPPSM_Assign) || ClassMayThrow(cBound.mpcQualifier, CPPSM_MoveAssign);
 	case CPPBC_Member:
 	case CPPBC_Function:
 		break;

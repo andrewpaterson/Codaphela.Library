@@ -710,6 +710,10 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 		pcBound->mpcQualifier = pcLookup;
 		bVirtual = false;
 	}
+	if (QualifiedImplicitAssignment(pcBound, pcName, pcLookup, pcIn, pcCall, pcCallee))
+	{
+		return;
+	}
 
 	//object.pf() calls through a field that points to a function.
 	if (pcObject && !mcNames.HasMember(pcLookup, lliName) && pcLookup->FindField(lliName, &iOffset))
@@ -2144,6 +2148,46 @@ bool CCPPBinder::HasOneBase(CCPPClass* pcClass, CCPPClass* pcBase, CCPPSyntax* p
 bool CCPPBinder::HasOneMember(CCPPClass* pcClass, CCPPClass* pcLookup, CCPPClass* pcDeclaring, CCPPSyntax* pcNode)
 {
 	return HasOneBase(pcClass, pcLookup, pcNode) && (!pcDeclaring || HasOneBase(pcLookup, pcDeclaring, pcNode));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// object.C::operator=(value) or C::operator=(value) (this's), C (pcLookup)
+// declaring no operator=: the operator= the compiler declares for C, which
+// hides any of its bases' (CPPBC_ImplicitAssignment).  An unqualified object.operator=(value) is
+// CCPPDesugarings::ImplicitAssignment's.  False for any other call.
+// [class.copy] 18, [class.member.lookup] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::QualifiedImplicitAssignment(CCPPBoundCall* pcBound, CCPPSyntaxName* pcName, CCPPClass* pcLookup, CCPPFunction* pcIn, CCPPSyntaxCallExpression* pcCall, CCPPSyntax* pcCallee)
+{
+	int64		lliName;
+	size		i;
+
+	lliName = mpcUnit->GetOperatorName(CT_Assignment, false);
+	if (!pcName->IsQualifiedByClass() || (mpcUnit->GetFunctionName(pcName->GetLast()) != lliName) || (pcBound->mpapcArguments->NumElements() != 1) ||
+		!mpcUnit->GetClasses()->CompleteClass(pcLookup, pcCall))
+	{
+		return false;
+	}
+	for (i = 0; i < pcLookup->mapcMembers.NumElements(); i++)
+	{
+		if (pcLookup->mapcMembers.GetPtr(i)->mlliName == lliName)
+		{
+			return false;
+		}
+	}
+	if (!pcBound->mpcObject && (!pcIn || !pcIn->mpcClass || !mpcUnit->GetClasses()->IsDerived(pcIn->mpcClass, pcLookup, NULL)))
+	{
+		mpcDiagnostics->Error(pcCallee, "A member function needs an object");
+		pcBound->meHow = CPPBC_Failed;
+		return true;
+	}
+	pcBound->meHow = CPPBC_ImplicitAssignment;
+	pcBound->mpcQualifier = pcLookup;
+	pcBound->mbVirtual = false;
+	return true;
 }
 
 

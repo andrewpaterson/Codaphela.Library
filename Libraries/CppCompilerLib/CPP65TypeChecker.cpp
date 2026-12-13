@@ -2125,6 +2125,8 @@ SCPP65Type* CCPP65TypeChecker::CallExpression(CCPPSyntaxCallExpression* pcCall)
 		return Builtin(pcCall, cBound.mpapcArguments, cBound.mlliName);
 	case CPPBC_Unchecked:
 		return UncheckedCall(cBound.mpapcArguments);
+	case CPPBC_ImplicitAssignment:
+		return QualifiedImplicitAssignment(&cBound, pcCall);
 	case CPPBC_Surrogate:
 		//object(): its conversion function's pointer called.  [over.call.object] 2
 		psType = CCPPOverloads::SurrogateType(cBound.mpcFunction);
@@ -2163,6 +2165,69 @@ SCPP65Type* CCPP65TypeChecker::CallExpression(CCPPSyntaxCallExpression* pcCall)
 	default:
 		return NULL;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// object.C::operator=(value), pointer->C::operator=(value) or
+// C::operator=(value) (this's) of the operator= the compiler declares for C
+// (CPPBC_ImplicitAssignment): the object, as a C, must be one that can
+// change, and the value is assigned to it as Assignment's is to an object of
+// C.  It gives the object as a C, as object = value does.  [class.copy] 18
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPP65TypeChecker::QualifiedImplicitAssignment(CCPPBoundCall* pcBound, CCPPSyntax* pcCall)
+{
+	CCPPClass*		pcClass;
+	CCPPFunction*	pcIn;
+	CCPPSyntax*		pcRight;
+	SCPP65Type*		psObject;
+	SCPP65Type*		psPlace;
+
+	pcClass = pcBound->mpcQualifier;
+	pcRight = pcBound->mpapcArguments->GetPtr(0);
+	if (pcBound->mpcObject)
+	{
+		psObject = pcBound->mbArrow ? Value(pcBound->mpcObject) : Place(pcBound->mpcObject);
+		psObject = (psObject && pcBound->mbArrow) ? (psObject->IsPointer() ? psObject->psBase : NULL) : psObject;
+	}
+	else
+	{
+		pcIn = mpcUnit->GetClosures()->OuterFunction();
+		psObject = (pcIn && pcIn->mbConstThis) ? mpcTypes->Const(pcClass->mpsType) : pcClass->mpsType;
+	}
+	if (!psObject)
+	{
+		return NULL;
+	}
+	psPlace = mpcTypes->Qualified(pcClass->mpsType, psObject->bConst, psObject->bVolatile);
+	if (!CanChange(psPlace, pcCall))
+	{
+		return NULL;
+	}
+	if (pcClass->IsAssignmentDeleted())
+	{
+		//[class.copy] 23
+		Error(pcCall, "The object cannot be assigned: its class has a const or reference member, or declares a move and no copy");
+		return NULL;
+	}
+	if (CPPSkipParentheses(pcRight)->GetKind() == CPPS_InitializerList)
+	{
+		//[expr.ass] 9
+		return TemporaryObject(psPlace->Unqualified(), pcRight, pcCall) ? psPlace : NULL;
+	}
+	if (!IsObject(pcRight) && mpcBinder->ConvertsByConstructor(pcClass, pcRight))
+	{
+		//[over.match.oper] 3, [class.conv.ctor] 1
+		return TemporaryObject(psPlace->Unqualified(), pcRight, pcCall) ? psPlace : NULL;
+	}
+	if (!IsObject(pcRight) && Value(pcRight))
+	{
+		Error(pcRight, "No constructor of the class that isn't explicit makes an object of it from the value assigned");
+		return NULL;
+	}
+	return CopyObject(pcClass, pcRight, pcCall) ? psPlace : NULL;
 }
 
 

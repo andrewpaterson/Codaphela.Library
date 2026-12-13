@@ -73,6 +73,8 @@ bool CCPP65IRFrontEnd::CallExpression(CCPPSyntaxCallExpression* pcCall, SCPP65IR
 		return InlineMemcpy(cBound.mpapcArguments, mpcUnit->GetTypeChecker()->TypeOf(pcCall), psValue);
 	case CPPBC_Builtin:
 		return Builtin(pcCall, cBound.mpapcArguments, cBound.mlliName, psValue);
+	case CPPBC_ImplicitAssignment:
+		return QualifiedImplicitAssignment(&cBound, psValue);
 	case CPPBC_Surrogate:
 		//object(): the pointer its conversion function gives, called.  [over.call.object] 2
 		if (!Call(cBound.mpcFunction, FunctionSymbol(cBound.mpcFunction), NULL, &mapcNone, &sObject, cBound.mpcObject, false, cBound.mpcFunction->mpcClass))
@@ -1013,6 +1015,50 @@ bool CCPP65IRFrontEnd::ParameterArguments(CArraySyntax* papcArguments, CArrayCPP
 		}
 		*pasArguments->Get(ui - 1) = sArgument;
 	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// object.C::operator=(value), pointer->C::operator=(value) or
+// C::operator=(value) (this's) of the operator= the compiler declares for C
+// (CPPBC_ImplicitAssignment): the object's C part assigned the value as
+// object = value assigns an object of C (Assignment), the value worked out
+// first as there.  It gives that part.  [class.copy] 18
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::QualifiedImplicitAssignment(CCPPBoundCall* pcBound, SCPP65IRValue* psValue)
+{
+	CCPPClass*		pcClass;
+	CCPPClass*		pcObjectClass;
+	CCPPSyntax*		pcRight;
+	SCPP65IRPlace	sPlace;
+	SCPP65IRValue	sRight;
+	SIRReference	sObject;
+	SIRReference	sCallee;
+	bool			bBytes;
+
+	pcClass = pcBound->mpcQualifier;
+	pcRight = pcBound->mpapcArguments->GetPtr(0);
+	pcObjectClass = pcBound->mpcObject ? pcBound->mpcClass : mpcUnit->GetClosures()->ThisClass();
+	if (!pcObjectClass || !AssignedObject(pcRight, pcClass->mpsType, &sRight))
+	{
+		return pcObjectClass ? false : Unsupported(__FILE__, __LINE__);
+	}
+	if (!ThisObject(NULL, pcBound->mpcObject, pcBound->mbArrow, pcObjectClass, false, IRNone(), &sObject, &sCallee))
+	{
+		return false;
+	}
+	sPlace.sAddress = BaseAddress(sObject, pcObjectClass, pcClass, false);
+	sPlace.psType = pcClass->mpsType;
+	bBytes = pcClass->IsTriviallyAssignable() && !pcClass->IsPolymorphic();
+	if (!(bBytes ? CopyBytes(&sPlace, &sRight) : AssignMembers(&sPlace, &sRight, pcRight)))
+	{
+		return false;
+	}
+	psValue->sValue = sPlace.sAddress;
+	psValue->psType = sPlace.psType;
 	return true;
 }
 
