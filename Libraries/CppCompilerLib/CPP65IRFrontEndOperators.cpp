@@ -445,9 +445,11 @@ uint16 CPPArithmeticOpcode(ECppTokens eOperator, bool bSigned)
 //////////////////////////////////////////////////////////////////////////
 //
 // What an object of psClass is assigned, and whether it is going (*pbMove,
-// so moved from): the right operand's object; for a list in braces a
-// temporary of the class made from the list, as x = {1, 2} is x = X{1, 2}
-// ([expr.ass] 9), or for a value a temporary a constructor makes from it;
+// so moved from): the right operand's object, going if it is an rvalue;
+// for a list in braces a temporary of the class made from the list, as
+// x = {1, 2} is x = X{1, 2} ([expr.ass] 9), or for a value a temporary a
+// constructor makes from it, as x = n is x = X(n), going whatever n is
+// ([over.match.oper] 3, [class.copy] 28);
 // for an object of another class what the parameter of the class's own
 // operator= binds to (CCPPBinder::AssignedReference): a temporary of the
 // class made from it, or what its conversion function returns.
@@ -488,6 +490,7 @@ bool CCPP65IRFrontEnd::AssignedObject(CCPPSyntax* pcRight, SCPP65Type* psClass, 
 	TemporaryMade(&sMade);
 	psValue->sValue = sTemporary.sAddress;
 	psValue->psType = psClass;
+	*pbMove = true;
 	return true;
 }
 
