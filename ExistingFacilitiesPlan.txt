@@ -1,6 +1,6 @@
-Status: not started 2026-12-13 — plan written and its claims checked against the code; nothing built
+Status: not started 2026-12-13 — plan written and its claims checked against the code; questions 1 to 4 answered; nothing built
 Next: step 0, the survey that gives the baseline and says which kinds of miss are common
-Waiting on the user: questions 1 to 4 at the end
+Waiting on the user: the word to start step 0
 
 Code written by Claude sessions uses what already exists (plan, 2026-12-13)
 ===========================================================================
@@ -59,6 +59,8 @@ The steps
    What it gives: the baseline number step 7 is measured against, real examples for the page (step 1), and which
    shapes are common enough to be worth a finding (a shape seen fewer than three times gets none).
    It is a reading job, done by a session with the index (Find Usages, the class list), not by the analyser.
+   What counts as session-written is taken from git: files added, and functions changed, by commits since
+   2026-10-01.  That is exact for new files and rough for edits inside older ones, which are marked as such.
 
 1. The chooser page.
    One page beside BaseLib's design pages, Docs/libraries/baselib/choosing.md, by need and not by class: keyed by
@@ -74,8 +76,11 @@ The steps
 
 2. A page for what isn't a container.
    Step 0's kind b, by what the facility does (memory kept from use to use, text parsing, paths and files, threads
-   and jobs, logging), each naming the class and its library.  It is short and grows with step 6.  Whether it is one
-   page for all the libraries or a section of each library's own is question 2.
+   and jobs, logging), each naming the class and its library.  It is short and grows with step 6.
+   One page for all the libraries (question 2), in CommonLibraries, by what a facility does and not by where it
+   is; an index, a line for each.  It names HCP65's and HCP65-IDE's too (IndexLib, BuildLib, the Kernal's), so it
+   doesn't stop at CommonLibraries' edge.  It has no library to own it, so the site check of step 1 has a second
+   half: a class whose header comment says it is for use by others (a marker to be chosen) must be on it.
 
 3. Search before writing.
    The miss above happened before any code existed, so this is the step that would have caught it.
@@ -99,14 +104,21 @@ The steps
       library's, from whichever repository), with member and type names made alike before candidates are chosen (a
       field is any field, a template parameter any type), so a body that does what CArrayBlock::InsertAt does is
       found whatever its names.  This is the larger piece of work and catches only near copies of an implementation;
-      it is built after a, and only if step 0 found such copies.
+      it is built after a, and only if wanted after the trial below.
+      The trial (question 4), after step 0 and held to half a day: the finder as it is, names untouched, run with
+      BaseLib's bodies among those compared, over the seven libraries.  What it finds, and what step 0 found by
+      reading that it didn't, say whether the full version is worth building.
 
 5. Findings on what was changed, answered before the commit.
    The analyser run on a change: the findings whose lines the working tree's diff against a commit touches, and no
    others (hcp65index -analyse -changed <commit>).  Three findings to answer, not thousands to ignore.
    A finding is answered by fixing it, or by the existing way of keeping a finding out (analysis.md, "Keeping a
-   finding out") with the reason.  Whether a commit is refused while one is unanswered (a git hook), or the session
-   is only told to run it, is question 1.
+   finding out") with the reason.
+   A git hook runs it on each commit and prints the findings; it doesn't refuse the commit (question 1).  Each
+   repository's CLAUDE.md says to read what the commit printed and answer each finding, in that commit or the
+   next.  The hook is in a clone's .git folder, not the repository, so there is a script that installs it in a
+   checkout (private copies too), and it runs on the solution the change is in, not the whole workspace, to keep
+   a commit's wait short.  Step 7 says whether printing was enough.
 
 6. The loop.
    A finding confirmed as right adds a row to a page; one that was wrong tightens the finding or removes it.  A miss
@@ -143,11 +155,16 @@ Questions for me
 ----------------
 
 1. Step 5: should a commit be refused while a finding on its lines is unanswered (a git hook in each repository),
-   or should sessions only be told to run the check?  Recommended: the hook, since instructions are skimmed; it
-   refuses only findings of this plan's kinds, and can be passed by keeping the finding out with a reason.
+   or should sessions only be told to run the check?  Recommended: the hook, refusing.
+   Answered 2026-12-13: "a middle road with a note in CLAUDE.md to check the log too".  The hook runs and prints
+   the findings and doesn't refuse; CLAUDE.md tells a session to read them.
 2. Step 2: one page of facilities for all the libraries, or a section on each library's own pages?  Recommended: one
-   page, since the session looking doesn't know which library to look in.
+   page.
+   Answered 2026-12-13: one page ("Option A").
 3. Step 0 reads seven libraries.  Is that the right set, or should it be fewer (to start sooner) or include
-   WindowLib and LogicimLib?  Recommended: the seven, as they are where sessions wrote most.
+   WindowLib and LogicimLib?  Recommended: the seven.
+   Answered 2026-12-13: the seven ("Option A").
 4. Step 4b (likeness to BaseLib's code) is the costly part and catches only near copies.  Build it, or leave it
    until step 0 shows such copies exist?  Recommended: leave it until then.
+   Answered 2026-12-13: "Middle road": after step 0, a short trial with the finder as it is and BaseLib's bodies
+   included, to see whether the full version is worth it.
