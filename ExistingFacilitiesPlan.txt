@@ -1,6 +1,6 @@
 Status: in progress 2026-12-13 — step 0 done by a mechanical screen (the long functions weren't all read); question 6 built; steps 1 and 2 built (the chooser page with a row for each of BaseLib's 136 container classes and the site check for it, and the facilities page)
-Next: the long functions read with the two pages in hand (question 7), what is found added to the facilities page; then step 3, the search before writing
-Waiting on the user: nothing
+Next: the long functions read with the two pages in hand (question 7; a screen by the facilities page's own patterns is done, the reading isn't), what is found added to the facilities page; then step 3, the search before writing
+Waiting on the user: questions 8 and 9
 
 Code written by Claude sessions uses what already exists (plan, 2026-12-13)
 ===========================================================================
@@ -307,3 +307,27 @@ Questions for me
    Answered 2026-12-13: "Option A and we'll (obviously) come back to B once we have the missing docs".  So the
    long functions are read after steps 1 and 2, by a reader with the two pages to read against; what is found
    goes on the facilities page.  The baseline stays the screen's, and step 7 repeats the screen.
+
+The facilities page's own screen (2026-12-13)
+
+With the facilities page written, the seven libraries' files were screened for each of its lines written by hand
+(a pattern for each, not a reading; the 1,723 long functions are still not each read).  Found:
+- Paths taken apart by hand, 41 places.  The last slash of either kind by two strrchr calls (IndexLib's
+  ProjectProperties.cpp:44 and SolutionSettings.cpp:46 are the same ten lines; DocsSite.cpp:400,
+  SolutionSettings.cpp:251); an extension by strrchr(sz, '.') in 13 places (CFileUtil::FindExtension exists); and
+  "is this character either slash" written out 19 times in five libraries, with no helper to call (InspectionLib
+  made its own, Analysis.cpp:667).
+- qsort on an array's data, 2 (IDEUsages.cpp:561 and 795), where the array has QuickSort.
+- snprintf into a char buffer that is then appended to a CChars, 38 (BuildLib 14, CppCompiler65Lib 11, the IDE 7,
+  CppCompilerLib 6).  CChars appends numbers in a base but not padded to a width, so most of these have nothing
+  to call: a gap in CChars, not a facility passed over.
+- Nothing found: files opened by hand, clocks, threads or locks from the platform, std:: containers or strings,
+  the C library's case-insensitive compares, a hash by hand.
+
+Questions from it (asked one at a time):
+8. Should BaseLib get the missing path helpers (whether a character is a path separator; the file name part and
+   the extension of a path given as a const char*, with no CChars made), and the 41 places be changed to call
+   them, as the word-in-a-list loops were?  Recommended: yes; it is the same case as question 6.
+9. Should CChars get an append of a number padded to a width (hexadecimal and decimal), and the 38 snprintf calls
+   be changed to it?  Recommended: yes for the hexadecimal ones (about 25, all "0x%X" or "$%06X" shapes); the
+   %g and %.*s ones stay.
