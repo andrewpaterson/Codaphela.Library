@@ -3933,6 +3933,7 @@ bool CCPP65TypeChecker::Construct(SCPP65Type* psType, CArraySyntax* papcArgument
 	SCPP65Type*						psSource;
 	CArraySyntax					apcArguments;
 	CCPPSyntaxConstructExpression*	pcConstruct;
+	CArraySyntax*					papcElements;
 	CCPPClass*						pcClass;
 	CCPPFunction*					pcConversion;
 	CCPPFunction*					pcConstructor;
@@ -4059,15 +4060,26 @@ bool CCPP65TypeChecker::Construct(SCPP65Type* psType, CArraySyntax* papcArgument
 			pcInitialiser = papcArguments->GetPtr(0);
 		}
 	}
+
+	//(object) of another class whose conversion function makes one, for the class's copy or move constructor, is
+	//= object.  [dcl.init] 17.6.2
+	if (!pcInitialiser && !pcList && (papcArguments->NumElements() == 1) && mpcBinder->DirectConversionToClass(pcClass, papcArguments->GetPtr(0)))
+	{
+		pcInitialiser = papcArguments->GetPtr(0);
+	}
 	if (pcInitialiser)
 	{
-		//= Class(arguments) constructs in place.
+		//= Class(arguments) constructs in place; = Class(object) of another class whose conversion function makes one,
+		//for the class's copy or move constructor, is = object.  [dcl.init] 17.6.2
 		if (pcInitialiser->GetKind() == CPPS_ConstructExpression)
 		{
 			pcConstruct = (CCPPSyntaxConstructExpression*)pcInitialiser;
 			if ((mpcDeclarators->GetTypeIdType(pcConstruct->mpcType) == psType) && pcConstruct->mpcInitializer && (pcConstruct->mpcInitializer->GetKind() == CPPS_ParenthesisedInitializer))
 			{
-				bResult = ConstructClass(pcClass, &((CCPPSyntaxParenthesisedInitializer*)pcConstruct->mpcInitializer)->macpElements, pcNode) && ElidedCopy(pcClass, pcInitialiser, pcNode);
+				papcElements = &((CCPPSyntaxParenthesisedInitializer*)pcConstruct->mpcInitializer)->macpElements;
+				pcConversion = (papcElements->NumElements() == 1) ? mpcBinder->DirectConversionToClass(pcClass, papcElements->GetPtr(0)) : NULL;
+				bResult = pcConversion ? (ObjectCall(papcElements->GetPtr(0), pcConversion, NULL, pcNode) != NULL) : ConstructClass(pcClass, papcElements, pcNode);
+				bResult = bResult && ElidedCopy(pcClass, pcInitialiser, pcNode);
 				apcArguments.Kill();
 				return bResult;
 			}

@@ -895,6 +895,7 @@ bool CCPP65IRFrontEnd::Construct(SCPP65IRPlace* psPlace, CArraySyntax* papcArgum
 	SCPP65IRValue					sZero;
 	CArraySyntax					apcArguments;
 	CCPPSyntaxConstructExpression*	pcConstruct;
+	CArraySyntax*					papcElements;
 	CCPPClass*						pcClass;
 	CCPPFunction*					pcConversion;
 	CCPPFunction*					pcConstructor;
@@ -1024,15 +1025,25 @@ bool CCPP65IRFrontEnd::Construct(SCPP65IRPlace* psPlace, CArraySyntax* papcArgum
 			return CopyConstruct(psPlace, papcArguments->GetPtr(0));
 		}
 	}
+
+	//(object) of another class whose conversion function makes one, for the class's copy or move constructor, is
+	//= object (as CCPP65TypeChecker::Construct has it).  [dcl.init] 17.6.2
+	if (!pcInitialiser && !pcList && (papcArguments->NumElements() == 1) && mpcUnit->GetBinder()->DirectConversionToClass(pcClass, papcArguments->GetPtr(0)))
+	{
+		pcInitialiser = papcArguments->GetPtr(0);
+	}
 	if (pcInitialiser)
 	{
-		//= Class(arguments) constructs in place.
+		//= Class(arguments) constructs in place; = Class(object) of another class whose conversion function makes one,
+		//for the class's copy or move constructor, is = object.  [dcl.init] 17.6.2
 		if (pcInitialiser->GetKind() == CPPS_ConstructExpression)
 		{
 			pcConstruct = (CCPPSyntaxConstructExpression*)pcInitialiser;
 			if ((mpcUnit->GetDeclarators()->GetTypeIdType(pcConstruct->mpcType) == psType) && pcConstruct->mpcInitializer && (pcConstruct->mpcInitializer->GetKind() == CPPS_ParenthesisedInitializer))
 			{
-				return ConstructClass(psPlace, pcClass, &((CCPPSyntaxParenthesisedInitializer*)pcConstruct->mpcInitializer)->macpElements);
+				papcElements = &((CCPPSyntaxParenthesisedInitializer*)pcConstruct->mpcInitializer)->macpElements;
+				pcConversion = (papcElements->NumElements() == 1) ? mpcUnit->GetBinder()->DirectConversionToClass(pcClass, papcElements->GetPtr(0)) : NULL;
+				return pcConversion ? ConvertToObject(psPlace, pcConversion, papcElements->GetPtr(0)) : ConstructClass(psPlace, pcClass, papcElements);
 			}
 		}
 		psSource = mpcUnit->GetTypeChecker()->TypeOf(pcInitialiser);

@@ -1361,6 +1361,52 @@ CCPPFunction* CCPPBinder::FindDeallocation(CCPPClass* pcClass, bool bArray, bool
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The conversion function an object of pcClass is direct initialised from
+// pcSource by, (K)o, K(o), static_cast<K>(o) or K k(o): when pcSource is an
+// object of another class whose conversion function makes one (copy
+// initialisation's, ConversionToClass), and the constructor that would take
+// its result is pcClass's copy or move constructor, declared or the
+// compiler's, not one that takes pcSource itself.  Its result is then the
+// object, as = o's is (made in place as C++17 has it, C++14 letting the copy
+// be left out).  NULL otherwise, and nothing is reported.  [dcl.init] 17.6.2,
+// [class.copy] 31
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPBinder::DirectConversionToClass(CCPPClass* pcClass, CCPPSyntax* pcSource)
+{
+	SCPP65Type*		psSource;
+	CCPPFunction*	pcConversion;
+	CCPPFunction*	pcConstructor;
+	CArraySyntax	apcArguments;
+
+	psSource = mpcTypeChecker->ValueTypeOf(pcSource);
+	psSource = psSource ? psSource->WithoutReference() : NULL;
+	if (!psSource || !psSource->IsClass() || mpcUnit->GetClasses()->IsDerived(psSource->pcClass, pcClass, NULL) ||
+		!mpcUnit->GetClasses()->CompleteClass(psSource->pcClass, pcSource))
+	{
+		return NULL;
+	}
+	mpcDiagnostics->BeginSilent();
+	pcConversion = ConversionToClass(pcClass, pcSource, pcSource);
+	pcConstructor = NULL;
+	if (pcConversion && pcClass->mbConstructors)
+	{
+		apcArguments.Init();
+		apcArguments.Add(pcSource);
+		pcConstructor = mcOverloads.FindConstructor(pcClass, &apcArguments, pcSource, false);
+		apcArguments.Kill();
+	}
+	mpcDiagnostics->EndSilent();
+	if (pcConstructor && (pcConstructor != pcClass->GetCopier(false, false)) && (pcConstructor != pcClass->GetCopier(false, true)))
+	{
+		return NULL;
+	}
+	return pcConversion;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether a constructor copies pcSource, an object of pcClass or of a class
 // derived from it, into a new one: the class's own copy or move
 // constructor, or a constructor template's instance that takes the object
