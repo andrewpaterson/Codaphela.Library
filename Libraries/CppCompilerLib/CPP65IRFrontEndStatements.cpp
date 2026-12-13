@@ -619,7 +619,7 @@ bool CCPP65IRFrontEnd::GuardedStaticLocal(CCPPVariable* pcVariable, CCPPSyntax* 
 		mpcUnit->GetMangler()->AppendStartUpLabel(&szFinaliser, true, szLabel.Text());
 		szNode.Init();
 		mpcUnit->GetMangler()->AppendExitNodeLabel(&szNode, szLabel.Text());
-		PushExitNode(szNode.Text(), szFinaliser.Text(), pcVariable->mbThreadLocal);
+		PushExitNode(szNode.Text(), szFinaliser.Text(), pcVariable->mbThreadLocal, bShared);
 		szNode.Kill();
 		szFinaliser.Kill();
 		szLabel.Kill();

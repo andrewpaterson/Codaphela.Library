@@ -30,6 +30,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #define CPP65_GUARD_ACQUIRE				"R_GuardAcquire"
 #define CPP65_GUARD_RELEASE				"R_GuardRelease"
 #define CPP65_GUARD_ABORT				"R_GuardAbort"
+#define CPP65_PUSH_EXIT_NODE			"R_PushExitNode"
 #include "BaseLib/MapLongTemplate.h"
 #include "BaseLib/HashMapPrimitiveTemplate.h"
 #include "BaseLib/ArrayUint8.h"
@@ -322,7 +323,7 @@ public:
 	bool			GlobalRoutine(const char* szLabel, const char* szGlobal, SCPP65Type* psType, CCPPSyntax* pcInitialiser, bool bFinalise, const char* szExitNode = NULL, const char* szFinaliser = NULL, bool bThread = false, bool bLocal = true);
 	bool			ExitListsRoutine(const char* szLabel);
 	bool			DynamicCastRoutine(const char* szLabel);
-	void			PushExitNode(const char* szNode, const char* szFinaliser, bool bThread);
+	void			PushExitNode(const char* szNode, const char* szFinaliser, bool bThread, bool bShared);
 	void			InlineUnit(void);
 	bool			FinishUnit(void);
 	CArrayChars*	GetNotImported(void);

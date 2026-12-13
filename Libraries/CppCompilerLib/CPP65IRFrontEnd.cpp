@@ -850,7 +850,7 @@ bool CCPP65IRFrontEnd::GlobalRoutine(const char* szLabel, const char* szGlobal, 
 		if (bResult && szExitNode)
 		{
 			//Made: it is destroyed from an exit list.
-			PushExitNode(szExitNode, szFinaliser, bThread);
+			PushExitNode(szExitNode, szFinaliser, bThread, false);
 		}
 	}
 	mpcDiagnostics->EndQuiet();
@@ -868,17 +868,35 @@ bool CCPP65IRFrontEnd::GlobalRoutine(const char* szLabel, const char* szGlobal, 
 // destroyed in the reverse of the order they were made, with the atexit
 // functions between them.  [basic.start.term] 1, 3
 //
+// bShared, a static local whose guard the program's threads share
+// (CCPPTarget::HasSharedGuard): two threads making two such objects at
+// once would both push on __ExitList, so its node goes on through the
+// runtime's R_PushExitNode, which links it in with interrupts held off, as
+// Libc65's atexit does under threads.  What is made at start up has one
+// thread, and a thread_local's list is its thread's own.
+//
 //////////////////////////////////////////////////////////////////////////
-void CCPP65IRFrontEnd::PushExitNode(const char* szNode, const char* szFinaliser, bool bThread)
+void CCPP65IRFrontEnd::PushExitNode(const char* szNode, const char* szFinaliser, bool bThread, bool bShared)
 {
 	SIRReference	sHead;
 	SIRReference	sNode;
+	SIRReference	asArguments[1];
+	SIRType			asTypes[1];
 
 	sHead = ThreadAddress(mcModule.Symbol(bThread ? "__ThreadExitList" : "__ExitList"), bThread);
 	sNode = ThreadAddress(mcModule.Symbol(szNode), bThread);
-	mpcFunction->Store(mpcBlock, IRType(IRTK_Pointer), mpcFunction->Load(mpcBlock, IRType(IRTK_Pointer), sHead), sNode);
 	mpcFunction->Store(mpcBlock, IRType(IRTK_Pointer), mcModule.Symbol(szFinaliser), mpcFunction->Add(mpcBlock, IRO_PtrAdd, IRType(IRTK_Pointer), sNode, Offset(mcModule.GetPointerSize(0))));
-	mpcFunction->Store(mpcBlock, IRType(IRTK_Pointer), sNode, sHead);
+	if (bShared)
+	{
+		asTypes[0] = IRType(IRTK_Pointer);
+		asArguments[0] = sNode;
+		CallNoThrow(CPP65_PUSH_EXIT_NODE, IRType(IRTK_None), asTypes, asArguments, 1);
+	}
+	else
+	{
+		mpcFunction->Store(mpcBlock, IRType(IRTK_Pointer), mpcFunction->Load(mpcBlock, IRType(IRTK_Pointer), sHead), sNode);
+		mpcFunction->Store(mpcBlock, IRType(IRTK_Pointer), sNode, sHead);
+	}
 	mpcUnit->GetGlobals()->UseExitLists();
 }
 
