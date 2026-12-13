@@ -549,6 +549,28 @@ bool CCPPClass::HasMoveAssignment(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// True if the class has a move constructor: one it declares (= default
+// too), or the compiler's, which it has only if it declares no copy
+// constructor, copy assignment, move assignment or destructor (= default
+// counts).  Without one an rvalue is copied.  [class.copy] 9
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClass::HasMoveConstructor(void)
+{
+	if (GetCopier(false, true, true))
+	{
+		return true;
+	}
+	if (GetCopier(false, false, true) || GetCopier(true, false, true) || mbDefaultedAssignment || GetCopier(true, true, true) || mbDefaultedMoveAssignment)
+	{
+		return false;
+	}
+	return !(mpcDestructor && mpcDestructor->mpcDeclarator);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // True if the class declares a constructor that takes one of its objects, to
 // copy or to move: making an object from another is then a choice among its
 // constructors.

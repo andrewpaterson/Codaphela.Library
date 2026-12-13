@@ -2561,8 +2561,9 @@ bool CCPP65IRFrontEnd::CopyMembers(SCPP65IRPlace* psPlace, CCPPSyntax* pcSource)
 // sVTT is IRNone), then the other bases, then the fields.  A base
 // subobject's sVTT is its entries in the VTT of the complete object it is
 // part of, which its bases that have virtual bases are given theirs from
-// (BaseVTT), each copied by its copy constructor's base version.
-// [class.copy] 15
+// (BaseVTT), each copied by its copy constructor's base version.  bMove
+// moves only a class that has a move constructor: one with none is copied.
+// [class.copy] 9, 15
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::CopyParts(CCPPClass* pcClass, SIRReference sDestination, SIRReference sSource, bool bMove, SIRReference sVTT)
@@ -2578,6 +2579,7 @@ bool CCPP65IRFrontEnd::CopyParts(CCPPClass* pcClass, SIRReference sDestination, 
 	int					iCount;
 	int					iOffset;
 
+	bMove = bMove && pcClass->HasMoveConstructor();
 	//Each part copied is a part until the object is: an exception from a later one's copy destroys it, a base given
 	//its VTT entries in pcClass's, as its copy was.  [except.ctor] 2
 	uiMark = mcCleanups.NumEntries();

@@ -595,6 +595,11 @@ void CCPPExceptions::ClassExceptions(CCPPClass* pcClass, ECPPSpecialMember eMemb
 			//A class with no move assignment is copied.  [class.copy] 20
 			eMember = CPPSM_Assign;
 		}
+		if ((eMember == CPPSM_Move) && !pcClass->HasMoveConstructor())
+		{
+			//A class with no move constructor is copied.  [class.copy] 9
+			eMember = CPPSM_Copy;
+		}
 		PartsExceptions(pcClass, eMember, pcDest);
 	}
 }
