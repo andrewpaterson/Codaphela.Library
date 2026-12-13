@@ -20,7 +20,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
-#ifdef __LIBC65__
+#if defined(__LIBC65__) && !defined(__HCP65_THREADS__)
 #include "Logger.h"
 #include "NativeThread.h"
 
@@ -112,5 +112,5 @@ int CurrentThreadId(void)
 }
 
 
-#endif // __LIBC65__
+#endif // __LIBC65__ && !__HCP65_THREADS__
 

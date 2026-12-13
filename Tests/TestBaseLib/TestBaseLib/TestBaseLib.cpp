@@ -443,7 +443,7 @@ int __cdecl main(void)
 	TestCodabase();
 #endif
 	TestLayeredConnection();
-#ifndef NO_65X	//CNativeThread and CConditionVariable have no 65 versions (one thread).
+#ifndef NO_65_THREADS	//Threads: only on the HCP65's kernal.
 	TestWriteTransaction();
 	TestReadTransaction();
 	TestTransactionConcurrency();

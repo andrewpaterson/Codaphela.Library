@@ -36,8 +36,8 @@ void TestSpinLockLockUnlock(void)
 }
 
 
-//The threads of TestSpinLockThreads are started on the hosts only: the 65C64 runs one thread.
-#ifndef __LIBC65__
+//The threads of TestSpinLockThreads are started on the hosts and the HCP65's kernal only (NO_65_THREADS).
+#ifndef NO_65_THREADS
 
 
 struct STestSpinLockShared
@@ -98,7 +98,7 @@ void TestSpinLockThreads(void)
 }
 
 
-#endif // !__LIBC65__
+#endif // !NO_65_THREADS
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -110,9 +110,9 @@ void TestSpinLock(void)
 	BeginTests();
 
 	TestSpinLockLockUnlock();
-#ifndef __LIBC65__
+#ifndef NO_65_THREADS
 	TestSpinLockThreads();
-#endif // !__LIBC65__
+#endif // !NO_65_THREADS
 
 	TestStatistics();
 }

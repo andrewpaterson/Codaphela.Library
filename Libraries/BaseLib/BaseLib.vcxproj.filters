@@ -762,6 +762,9 @@
     <ClInclude Include="Mutex.h">
       <Filter>Source\Thread</Filter>
     </ClInclude>
+    <ClInclude Include="KernalThreads_W65C816.h">
+      <Filter>Source\Thread</Filter>
+    </ClInclude>
     <ClInclude Include="SharedMutex.h">
       <Filter>Source\Thread</Filter>
     </ClInclude>
@@ -2126,6 +2129,9 @@
     <ClCompile Include="Mutex_65C64.cpp">
       <Filter>Source\Thread</Filter>
     </ClCompile>
+    <ClCompile Include="Mutex_W65C816.cpp">
+      <Filter>Source\Thread</Filter>
+    </ClCompile>
     <ClCompile Include="SharedMutex_Windows.cpp">
       <Filter>Source\Thread</Filter>
     </ClCompile>
@@ -2135,6 +2141,9 @@
     <ClCompile Include="SharedMutex_65C64.cpp">
       <Filter>Source\Thread</Filter>
     </ClCompile>
+    <ClCompile Include="SharedMutex_W65C816.cpp">
+      <Filter>Source\Thread</Filter>
+    </ClCompile>
     <ClCompile Include="ConditionVariable_Windows.cpp">
       <Filter>Source\Thread</Filter>
     </ClCompile>
@@ -2142,6 +2151,9 @@
       <Filter>Source\Thread</Filter>
     </ClCompile>
     <ClCompile Include="ConditionVariable_65C64.cpp">
+      <Filter>Source\Thread</Filter>
+    </ClCompile>
+    <ClCompile Include="ConditionVariable_W65C816.cpp">
       <Filter>Source\Thread</Filter>
     </ClCompile>
     <ClCompile Include="SharedLibrary_Windows.cpp">
@@ -2166,6 +2178,9 @@
       <Filter>Source\Thread</Filter>
     </ClCompile>
     <ClCompile Include="NativeThread_65C64.cpp">
+      <Filter>Source\Thread</Filter>
+    </ClCompile>
+    <ClCompile Include="NativeThread_W65C816.cpp">
       <Filter>Source\Thread</Filter>
     </ClCompile>
     <ClCompile Include="SafeArrayBlock.cpp">

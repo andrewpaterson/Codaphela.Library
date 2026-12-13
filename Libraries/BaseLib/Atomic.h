@@ -46,13 +46,110 @@ Microsoft Windows is Copyright Microsoft Corporation
 //one read-modify-write, so that threads setting and clearing different bits of one word don't undo each other's (an
 //object's flags: its dirty bit set by any thread, the rest by writers), whatever orders them coming from elsewhere.
 //
-//The 65C64 and the W65C816 run one thread, so there they are plain reads and writes.  That isn't safe against an
-//interrupt handler: one that runs between an Exchange's, an Add's or a CompareExchange's read and its write has what
-//it wrote lost.  Data that a handler shares with the code it interrupts uses Libc65's <atomic>, whose operations hold
-//the interrupts off.
+//A W65C816 program built with the HCP65's threads define (__HCP65_THREADS__) runs threads on the kernal, all on one
+//processor, so they are Libc65's <atomic>'s, which hold the interrupts off (and so the kernal's switches) while they
+//read and write; a 1 or 2 byte Load or Store is one instruction (HCP65's Kernal/ThreadsPlan.txt T8).
+//
+//Otherwise the 65C64 and the W65C816 run one thread, so there they are plain reads and writes.  That isn't safe
+//against an interrupt handler: one that runs between an Exchange's, an Add's or a CompareExchange's read and its write
+//has what it wrote lost.  Data that a handler shares with the code it interrupts uses Libc65's <atomic>, whose
+//operations hold the interrupts off.
 
 
-#if defined(__LIBC65__)
+#if defined(__LIBC65__) && defined(__HCP65_THREADS__)
+#include <atomic>
+
+
+inline int32 AtomicLoad(int32* pi)
+{
+	return std::__AtomicAccess<int32>::Load(pi);
+}
+
+
+inline void AtomicStore(int32* pi, int32 iValue)
+{
+	std::__AtomicAccess<int32>::Store(pi, iValue);
+}
+
+
+inline int32 AtomicExchange(int32* pi, int32 iValue)
+{
+	return std::__AtomicAccess<int32>::Exchange(pi, iValue);
+}
+
+
+inline int32 AtomicAdd(int32* pi, int32 iValue)
+{
+	return std::__AtomicAccess<int32>::Fetch(pi, iValue, 0) + iValue;
+}
+
+
+inline lsize AtomicLoadSize(lsize* pui)
+{
+	return std::__AtomicAccess<lsize>::Load(pui);
+}
+
+
+inline uint16 AtomicLoadShort(uint16* pui)
+{
+	return *(volatile uint16*)pui;
+}
+
+
+inline void AtomicStoreShort(uint16* pui, uint16 uiValue)
+{
+	*(volatile uint16*)pui = uiValue;
+}
+
+
+inline void AtomicOrShort(uint16* pui, uint16 uiValue)
+{
+	std::__AtomicAccess<uint16>::Fetch(pui, uiValue, 3);
+}
+
+
+inline void AtomicAndShort(uint16* pui, uint16 uiValue)
+{
+	std::__AtomicAccess<uint16>::Fetch(pui, uiValue, 2);
+}
+
+
+inline void AtomicStoreSize(lsize* pui, lsize uiValue)
+{
+	std::__AtomicAccess<lsize>::Store(pui, uiValue);
+}
+
+
+inline void* AtomicLoadPointer(void** ppv)
+{
+	return std::__AtomicAccess<void*>::Load(ppv);
+}
+
+
+inline void AtomicStorePointer(void** ppv, void* pv)
+{
+	std::__AtomicAccess<void*>::Store(ppv, pv);
+}
+
+
+inline void* AtomicExchangePointer(void** ppv, void* pv)
+{
+	return std::__AtomicAccess<void*>::Exchange(ppv, pv);
+}
+
+
+inline bool AtomicCompareExchangePointer(void** ppv, void** ppvExpected, void* pv)
+{
+	return std::__AtomicAccess<void*>::CompareExchange(ppv, *ppvExpected, pv);
+}
+
+
+inline void AtomicPause(void)
+{
+}
+
+
+#elif defined(__LIBC65__)
 
 
 inline int32 AtomicLoad(int32* pi)

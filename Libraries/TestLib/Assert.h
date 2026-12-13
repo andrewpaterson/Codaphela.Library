@@ -32,8 +32,15 @@ along with Codaphela TestLib.  If not, see <http://www.gnu.org/licenses/>.
 //processors), NO_816 (the W65C816) or NO_65C64 (the 65C64) and #endif, with the reason as a comment.  Defined only when
 //compiling for those processors, so native builds run every test.  The 65 suites' harness reads the guards
 //(TestBaseLib65's TestProject65.cpp), and a test program built whole for the HCP65 has the calls left out by them.
+//
+//NO_65_THREADS leaves out a test that starts threads: on both 65 processors, but for a W65C816 program built with the
+//HCP65's threads define (__HCP65_THREADS__), which runs them on the kernal (TestBaseLib on the HCP65).  The 65 suites
+//run their programs on the simulator, with no kernal, so they leave them out.
 #if defined(__W65C816__) || defined(__65C64__)
 #define NO_65X
+#ifndef __HCP65_THREADS__
+#define NO_65_THREADS
+#endif
 #endif
 #ifdef __W65C816__
 #define NO_816

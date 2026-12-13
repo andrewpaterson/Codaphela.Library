@@ -56,8 +56,8 @@ void TestRecursiveLockThreadId(void)
 }
 
 
-//The threads of TestRecursiveLockThreads are started on the hosts only: the 65C64 runs one thread.
-#ifndef __LIBC65__
+//The threads of TestRecursiveLockThreads are started on the hosts and the HCP65's kernal only (NO_65_THREADS).
+#ifndef NO_65_THREADS
 
 
 template<class LOCK>
@@ -144,7 +144,7 @@ void TestRecursiveLockThreads(void)
 }
 
 
-#endif // !__LIBC65__
+#endif // !NO_65_THREADS
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -158,10 +158,10 @@ void TestRecursiveLock(void)
 	TestRecursiveLockThreadId();
 	TestRecursiveLockDepth<CMutex>();
 	TestRecursiveLockDepth<CSpinLock>();
-#ifndef __LIBC65__
+#ifndef NO_65_THREADS
 	TestRecursiveLockThreads<CMutex>();
 	TestRecursiveLockThreads<CSpinLock>();
-#endif // !__LIBC65__
+#endif // !NO_65_THREADS
 
 	TestStatistics();
 }

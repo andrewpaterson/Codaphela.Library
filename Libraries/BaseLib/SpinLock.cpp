@@ -24,8 +24,13 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "SpinLock.h"
 
 
-//How many times a waiter looks at the lock before it starts giving up its time slice between looks.
+//How many times a waiter looks at the lock before it starts giving up its time slice between looks.  None on the
+//HCP65's kernal, which runs every thread on one processor: the holder can't let go while the waiter spins.
+#if defined(__LIBC65__) && defined(__HCP65_THREADS__)
+#define SPIN_LOCK_SPINS		0
+#else
 #define SPIN_LOCK_SPINS		2000
+#endif
 
 
 //////////////////////////////////////////////////////////////////////////
