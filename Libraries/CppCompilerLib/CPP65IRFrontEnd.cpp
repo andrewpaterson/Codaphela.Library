@@ -620,6 +620,18 @@ bool CCPP65IRFrontEnd::FinishWriting(bool bResult, const char* szLabel)
 		}
 	}
 
+	if (bResult && !mpcBackend)
+	{
+		//A target nothing is generated for (the host's, for a unit that is only checked): written and verified is all
+		//the function can be.  It isn't an error: a global's start up routine is written whether or not the unit is
+		//generated (CCPPGlobals::StartUpRoutine), and refusing it here said every global struct holding an address
+		//"uses C++ the IR front end doesn't support yet".  It is taken out of the module, as one that failed is.
+		mbUnsupported = true;
+		EndWriting();
+		mbUnsupported = false;
+		return true;
+	}
+
 	if (bResult)
 	{
 		szCode.Init();

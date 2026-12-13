@@ -727,6 +727,68 @@ void TestCppSemanticPassUndeclaredTypes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Check of szSource for the host, which nothing is generated for.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestCppSemanticPassHostCheck(const char* szSource)
+{
+	CTranslationUnit	cFile;
+	CCPPPreprocessor	cPreprocessor;
+	CCPPTokeniser		cTokeniser;
+	CCPPSyntaxTree		cTree;
+	CCPPParser			cParser;
+	CCPPSemanticPass	cPass;
+	bool				bResult;
+
+	cFile.Init("HostGlobals.cpp", NULL, false);
+	cFile.SetContents((char*)szSource);
+	cPreprocessor.Init(NULL);
+	AssertTrue(cPreprocessor.PreprocessTranslationUnit(&cFile));
+	cPreprocessor.Kill();
+	cTokeniser.Init();
+	AssertTrue(cTokeniser.Tokenise(cFile.GetTokens()));
+	cTree.Init(&cTokeniser);
+	cParser.Init(&cTokeniser, &cTree);
+	cParser.Parse();
+	cParser.Kill();
+
+	cPass.Init();
+	bResult = cPass.Check(&cTree, GetCPPHostTarget(), true);
+	cPass.Kill();
+	cTree.Kill();
+	cTokeniser.Kill();
+	cFile.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A global whose start up routine the IR front end writes is no error
+// for the host, which has no back end to generate the routine with: a
+// struct, or an array of structs, holding a string literal's or a
+// variable's address (the tables of CppTokeniser.cpp and
+// Punctuators.cpp), and one made by a call.  Each was "This global's
+// construction or destruction uses C++ the IR front end doesn't support
+// yet" (HCP65-IDE RefactoringGapsPlan.txt, question 6).  What is wrong
+// in such an initialiser is still an error.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppSemanticPassHostGlobals(void)
+{
+	AssertTrue(TestCppSemanticPassHostCheck("struct SEntry { const char* szName; int iValue; };\nstatic SEntry gsOne = { \"one\", 1 };\n"));
+	AssertTrue(TestCppSemanticPassHostCheck("struct SEntry { const char* szName; int iValue; };\nstatic SEntry gasTable[] = { { \"one\", 1 }, { \"two\", 2 } };\n"));
+	AssertTrue(TestCppSemanticPassHostCheck("struct SPtr { const int* pi; };\nstatic int giValue;\nstatic SPtr gsPtr = { &giValue };\n"));
+	AssertTrue(TestCppSemanticPassHostCheck("struct SOnly { const char* sz; };\nint Make(void);\nstatic int giMade = Make();\nstatic SOnly gsMade = { (const char*)0 + Make() };\n"));
+	AssertTrue(TestCppSemanticPassHostCheck("class CHeld { public: int mi; CHeld(int i) { mi = i; } ~CHeld() { mi = 0; } };\nstatic CHeld gcHeld(3);\n"));
+
+	AssertFalse(TestCppSemanticPassHostCheck("struct SOnly { const char* sz; };\nstatic SOnly gsBad = { giNotDeclared };\n"));
+	AssertFalse(TestCppSemanticPassHostCheck("struct SEntry { const char* szName; int iValue; };\nstatic SEntry gsWrong = { 5, \"five\" };\n"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The host's C++ checks without errors: calling conventions in
 // declarators (void* __cdecl f()), its compiler's builtins and intrinsics
 // (__builtin_va_arg(ap, T) is a T), and its 8 byte pointers and size_t.
@@ -3280,6 +3342,7 @@ void TestCppIndex(void)
 	TestCppSemanticPassUndeclaredTypes();
 	TestCppSemanticPassRecordedEnum();
 	TestCppSemanticPassHost();
+	TestCppSemanticPassHostGlobals();
 	TestCppSemanticPassEnumeratorChain();
 	TestCppSemanticPassKept();
 	TestCppSemanticPassTemplateAsItself();
