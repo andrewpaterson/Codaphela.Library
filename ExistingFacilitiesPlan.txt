@@ -1,6 +1,6 @@
 Status: in progress 2026-12-13 — step 0 done; questions 6, 8 and 9 built; steps 1 and 2 built (the chooser page, the facilities page); the long functions all read (question 7's second half: 1,785 functions in seven libraries), what they call that was written again put on the facilities page, what they cost and get wrong listed below; question 9 proved by the tests (the IDE checks on it still running)
-Next: question 9's IDE checks read, main fast-forwarded to the private copy's commits, the site's checks and build run there; questions 10 on (from the reading) asked one at a time; then step 3, the search before writing
-Waiting on the user: question 10
+Next: question 9's five failed IDE checks run again (the disk was full), main fast-forwarded to the private copy's commits, the site's checks and build run there; then questions 10 to 17 built in order, 10 first (measure, then fix what shows); then step 3, the search before writing
+Waiting on the user: nothing
 
 Code written by Claude sessions uses what already exists (plan, 2026-12-13)
 ===========================================================================
@@ -461,16 +461,26 @@ Questions from the reading (asked one at a time):
 10. Measure the places of (a), and fix those that show?  Recommended: yes, the IDE's first three and the
     compiler's RemoveFile first, each measured before and after and proved by the checks; a place that doesn't
     show in a measurement is left and struck from the list.
+    Answered 2026-12-13: "Measure all, fix what shows".
 11. Fix the places of (b), each with a test or a check that fails before the fix?  Recommended: yes.
+    Answered 2026-12-13: "Fix all, each with a test"; where one can't be made to fail, that is said and it
+    is fixed by reading.
 12. The code model's missing questions (definition of a key, members of a class, a file's index, a symbol's
     kind): add them and change the places that work them out?  Recommended: yes.
+    Answered 2026-12-13: "Add all four, change the places".
 13. CIDERefactorUnit's (the declaration of a declarator, template parameter names) and the split at top-level
     commas made one exported function: add and change the places?  Recommended: yes.
+    Answered 2026-12-13: "Add all three, change the places".
 14. One reader of the compiler's labels, in CppCompilerLib beside what writes them, the IDE's two changed to
     it?  Recommended: yes.
+    Answered 2026-12-13: "One reader in CppCompilerLib", tested by a round trip over the labels the
+    compiler's suites make.
 15. Parallel arrays made arrays of a struct: all of them, or IDEIncludes and CIDESolutionPage only?
     Recommended: all; each is its own small commit.
+    Answered 2026-12-13: "All of them".
 16. A sort with a context in BaseLib's arrays (the compare given a pointer of the caller's), the 7 hand sorts
     that need it and the 14 that don't changed?  Recommended: yes.
+    Answered 2026-12-13: "Add the sort, change all 21".
 17. The small helpers of (c) (the and-join, the text length, the combo box's two, the dialog's three, the
     rest): add and change the places?  Recommended: yes, the dialog ones last.
+    Answered 2026-12-13: "All, dialog ones last".
