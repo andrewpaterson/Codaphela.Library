@@ -35,7 +35,9 @@ void CProcess::Init(void)
 	miExitCode = 0;
 	mbRunning = false;
 	mbOwnGroup = false;
+	mbEndsWithThis = false;
 	mpvGroup = NULL;
+	mpvLifetime = NULL;
 	mbStopping = false;
 	miStopAt = 0;
 	miStopGrace = 3000;
@@ -211,6 +213,19 @@ void CProcess::WaitCapture(CChars* pszOutput, CChars* pszErrors)
 void CProcess::SetOwnGroup(bool bOwnGroup)
 {
 	mbOwnGroup = bOwnGroup;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the programs started from now on are stopped when this process
+// ends, however it ends (the class's comment): an emulator a debugger
+// started.
+//
+//////////////////////////////////////////////////////////////////////////
+void CProcess::SetEndsWithThis(bool bEndsWithThis)
+{
+	mbEndsWithThis = bEndsWithThis;
 }
 
 

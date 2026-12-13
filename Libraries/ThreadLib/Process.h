@@ -37,6 +37,11 @@ along with Codaphela ThreadLib.  If not, see <http://www.gnu.org/licenses/>.
 //program that ends by itself leaves what it started running (a compiler's shared server, mspdbsrv.exe, outlives it).
 //On Windows a program inherits ignoring Ctrl+C, so starting one with a group of its own makes this process stop
 //ignoring it (a background job's programs do) for the program to hear the request.
+//
+//Made to end with this process (SetEndsWithThis), the program is stopped when this process ends however it ends, a
+//crash or being killed too, with what it started on Windows: an emulator a debugger started, which would otherwise
+//run on with nothing attached.  A job object that stops what it holds when closed on Windows; on Linux the program
+//is sent SIGKILL when the thread that started it ends (PR_SET_PDEATHSIG), so start it from the main thread.
 class CProcess
 {
 protected:
@@ -47,7 +52,10 @@ protected:
 	int		miExitCode;
 	bool	mbRunning;
 	bool	mbOwnGroup;		//The next program started is given a group of its own (SetOwnGroup).
+	bool	mbEndsWithThis;	//The next program started is stopped when this process ends (SetEndsWithThis).
 	void*	mpvGroup;		//The running program's job object (Windows), NULL if it has no group of its own.
+	void*	mpvLifetime;	//The job object that stops the running program when this process ends (Windows), NULL if
+						//it hasn't one or its group's job does (SetEndsWithThis with SetOwnGroup).
 	bool	mbStopping;		//Terminate has asked its group to stop; Poll stops it outright from miStopAt on.
 	int64	miStopAt;		//GetDebugTickCount's milliseconds.
 	int32	miStopGrace;	//How long a group asked to stop has before it is stopped outright, in milliseconds.
@@ -65,6 +73,7 @@ public:
 	void	WaitCapture(CChars* pszOutput, CChars* pszErrors);
 
 	void	SetOwnGroup(bool bOwnGroup);
+	void	SetEndsWithThis(bool bEndsWithThis);
 	void	SetStopGrace(int32 iMilliseconds);
 	void	Terminate(void);
 

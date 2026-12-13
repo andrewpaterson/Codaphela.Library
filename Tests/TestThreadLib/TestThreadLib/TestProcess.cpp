@@ -53,7 +53,8 @@ static void TestProcessAskedToStop(int iSignal)
 //
 // "parent", "late" and "stubborn" (TestProcessGroup).  "parent marker ms"
 // starts "late marker ms" (this program again), says "started" and waits
-// to be stopped, or with "exit" after them exits at once.  "late" writes
+// to be stopped, or with "exit" after them exits at once; with "ends"
+// after them the program it starts ends with it (SetEndsWithThis).  "late" writes
 // the file marker after ms milliseconds.  "stubborn" ignores being asked
 // to stop, says "waiting" and sleeps.
 //
@@ -98,6 +99,10 @@ static int TestProcessGroupMain(int argc, char* argv[])
 	aszArguments.Add(argv[1]);
 	aszArguments.Add(argv[2]);
 	cLate.Init();
+	if ((argc >= 4) && (strcmp(argv[3], "ends") == 0))
+	{
+		cLate.SetEndsWithThis(true);
+	}
 	if (!cLate.Start(szExecutable.Text(), &aszArguments))
 	{
 		return 5;
@@ -467,7 +472,7 @@ static bool TestProcessGroupWaitFor(CProcess* pcProcess, CArrayChars* paszLines,
 // milliseconds, and waits for it to say it has started "late".
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestProcessGroupStartParent(CProcess* pcProcess, CArrayChars* paszLines, const char* szExecutable, const char* szMarker, int iLate, bool bExit)
+static void TestProcessGroupStartParent(CProcess* pcProcess, CArrayChars* paszLines, const char* szExecutable, const char* szMarker, int iLate, const char* szHow, bool bOwnGroup)
 {
 	CArrayChars		aszArguments;
 	CChars			szLate;
@@ -481,12 +486,12 @@ static void TestProcessGroupStartParent(CProcess* pcProcess, CArrayChars* paszLi
 	aszArguments.Add("parent");
 	aszArguments.Add(szMarker);
 	aszArguments.Add(szLate.Text());
-	if (bExit)
+	if (szHow)
 	{
-		aszArguments.Add("exit");
+		aszArguments.Add(szHow);
 	}
 	pcProcess->Init();
-	pcProcess->SetOwnGroup(true);
+	pcProcess->SetOwnGroup(bOwnGroup);
 	AssertTrue(pcProcess->Start(szExecutable, &aszArguments));
 	AssertTrue(TestProcessGroupWaitFor(pcProcess, paszLines, "started"));
 	aszArguments.Kill();
@@ -503,7 +508,8 @@ static void TestProcessGroupStartParent(CProcess* pcProcess, CArrayChars* paszLi
 // (it is with the group taken out).  With no grace the group is
 // stopped outright.  One that ignores being asked is stopped outright
 // once the grace time has passed.  One that ends by itself leaves what it
-// started running.
+// started running, unless it was made to end with it (SetEndsWithThis):
+// then it is stopped however the one that started it ends.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestProcessGroup(void)
@@ -532,7 +538,7 @@ void TestProcessGroup(void)
 
 	//Asked: the program says so and exits; what it started is stopped as it exits.
 	aszLines.Init();
-	TestProcessGroupStartParent(&cProcess, &aszLines, szExecutable.Text(), szMarker.Text(), 1500, false);
+	TestProcessGroupStartParent(&cProcess, &aszLines, szExecutable.Text(), szMarker.Text(), 1500, NULL, true);
 	iStart = GetDebugTickCount();
 	cProcess.Terminate();
 	cProcess.Wait(&aszLines);
@@ -547,7 +553,7 @@ void TestProcessGroup(void)
 
 	//No grace: stopped outright, not asked.
 	aszLines.Init();
-	TestProcessGroupStartParent(&cProcess, &aszLines, szExecutable.Text(), szMarker.Text(), 1500, false);
+	TestProcessGroupStartParent(&cProcess, &aszLines, szExecutable.Text(), szMarker.Text(), 1500, NULL, true);
 	cProcess.SetStopGrace(0);
 	cProcess.Terminate();
 	cProcess.Wait(&aszLines);
@@ -583,7 +589,7 @@ void TestProcessGroup(void)
 
 	//Ending by itself: what it started goes on, and writes the file.
 	aszLines.Init();
-	TestProcessGroupStartParent(&cProcess, &aszLines, szExecutable.Text(), szMarker.Text(), 500, true);
+	TestProcessGroupStartParent(&cProcess, &aszLines, szExecutable.Text(), szMarker.Text(), 500, "exit", true);
 	cProcess.Wait(&aszLines);
 	AssertInt(0, cProcess.GetExitCode());
 	cProcess.Kill();
@@ -593,6 +599,15 @@ void TestProcessGroup(void)
 	}
 	AssertTrue(cFileUtil.Exists(szMarker.Text()));
 	cFileUtil.Delete(szMarker.Text());
+	aszLines.Kill();
+
+	//Ending with the program that started it: that program killed outright, as a crash would end it, without a
+	//group to stop what it started, and what it started is stopped with it all the same; the file is never written.
+	aszLines.Init();
+	TestProcessGroupStartParent(&cProcess, &aszLines, szExecutable.Text(), szMarker.Text(), 1500, "ends", false);
+	cProcess.Kill();
+	ThreadSleep(2500);
+	AssertFalse(cFileUtil.Exists(szMarker.Text()));
 	aszLines.Kill();
 
 	szMarker.Kill();

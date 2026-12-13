@@ -103,17 +103,30 @@ static BOOL WINAPI TakeSentCtrlC(DWORD uiType)
 //
 // A job object of its own holding hProcess, started suspended so that it
 // hasn't started anything outside it yet; NULL if it can't have one.
-// Closing the job doesn't stop what is in it.
+// Closing the job doesn't stop what is in it unless bStopOnClose: then
+// it does, and as this process alone has the handle (not inherited), so
+// does this process ending, however it ends.
 //
 //////////////////////////////////////////////////////////////////////////
-static HANDLE PutInJob(HANDLE hProcess)
+static HANDLE PutInJob(HANDLE hProcess, bool bStopOnClose)
 {
-	HANDLE	hJob;
+	HANDLE								hJob;
+	JOBOBJECT_EXTENDED_LIMIT_INFORMATION	sLimits;
 
 	hJob = CreateJobObject(NULL, NULL);
 	if (!hJob)
 	{
 		return NULL;
+	}
+	if (bStopOnClose)
+	{
+		ZeroMemory(&sLimits, sizeof(sLimits));
+		sLimits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+		if (!SetInformationJobObject(hJob, JobObjectExtendedLimitInformation, &sLimits, sizeof(sLimits)))
+		{
+			CloseHandle(hJob);
+			return NULL;
+		}
 	}
 	if (!AssignProcessToJobObject(hJob, hProcess))
 	{
@@ -202,7 +215,7 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 	{
 		SetConsoleCtrlHandler(NULL, FALSE);
 	}
-	bResult = CreateProcess(NULL, szCommandLine.Text(), NULL, NULL, TRUE, CREATE_NO_WINDOW | (mbOwnGroup ? CREATE_SUSPENDED : 0), NULL, szWorkingDirectory, &sStartUpInfo, &sProcessInformation) != 0;
+	bResult = CreateProcess(NULL, szCommandLine.Text(), NULL, NULL, TRUE, CREATE_NO_WINDOW | ((mbOwnGroup || mbEndsWithThis) ? CREATE_SUSPENDED : 0), NULL, szWorkingDirectory, &sStartUpInfo, &sProcessInformation) != 0;
 	if (!bResult)
 	{
 		gcLogger.Error2(__METHOD__, "CreateProcess failed [", WindowsErrorCodeToString(GetLastError()), "] for [", szCommandLine.Text(), "].", NULL);
@@ -230,9 +243,17 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 	}
 
 	mpvGroup = NULL;
+	mpvLifetime = NULL;
 	if (mbOwnGroup)
 	{
-		mpvGroup = PutInJob(sProcessInformation.hProcess);
+		mpvGroup = PutInJob(sProcessInformation.hProcess, mbEndsWithThis);
+	}
+	else if (mbEndsWithThis)
+	{
+		mpvLifetime = PutInJob(sProcessInformation.hProcess, true);
+	}
+	if (mbOwnGroup || mbEndsWithThis)
+	{
 		ResumeThread(sProcessInformation.hThread);
 	}
 	CloseHandle(sProcessInformation.hThread);
@@ -407,6 +428,11 @@ void CProcess::CloseProcess(void)
 	{
 		CloseHandle((HANDLE)mpvGroup);
 		mpvGroup = NULL;
+	}
+	if (mpvLifetime)
+	{
+		CloseHandle((HANDLE)mpvLifetime);
+		mpvLifetime = NULL;
 	}
 }
 

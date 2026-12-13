@@ -23,6 +23,7 @@ along with Codaphela ThreadLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <fcntl.h>
 #include <signal.h>
 #include <string.h>
+#include <sys/prctl.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #include "BaseLib/Logger.h"
@@ -51,6 +52,8 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 	size			uiNumArguments;
 	size			i;
 	bool			bOwnGroup;
+	bool			bEndsWithThis;
+	pid_t			iThis;
 
 	if (pipe(aiPipe) != 0)
 	{
@@ -78,6 +81,8 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 	aszArguments[uiNumArguments + 1] = NULL;
 
 	bOwnGroup = mbOwnGroup;
+	bEndsWithThis = mbEndsWithThis;
+	iThis = getpid();
 	iProcess = fork();
 	if (iProcess == 0)
 	{
@@ -85,6 +90,15 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 		if (bOwnGroup)
 		{
 			setpgid(0, 0);
+		}
+		if (bEndsWithThis)
+		{
+			//Stopped when the thread that started it ends; if this process already has, now.
+			prctl(PR_SET_PDEATHSIG, SIGKILL);
+			if (getppid() != iThis)
+			{
+				_exit(127);
+			}
 		}
 		iNull = open("/dev/null", O_RDONLY);
 		if (iNull >= 0)
