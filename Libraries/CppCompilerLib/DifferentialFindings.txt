@@ -1,4 +1,4 @@
-Status: in progress 2026-12-13 — findings 1-23 and 25-27 fixed (Since: lines give the commits), 24 kept; 28-31 open
+Status: in progress 2026-12-13 — findings 1-23, 25-27 and 30 fixed (Since: lines give the commits), 24 kept; 28, 29 and 31 open
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -1004,6 +1004,15 @@ four are the front end's.
    This compiler prints 00001705 on both targets, M copy assigned, as the old build does.  Cause by reading: the IR
    front end's AssignedObject makes the temporary but moves from it only if n is an rvalue (IsRvalue of n).
    From: written by hand, 2026-12-13.
+   Since: 1cf7318d9 (2026-12-13), as you asked ("trace and fix finding 30").  Traced by reading, as above: the
+   temporary AssignedObject makes from n (k = K4(n)) is going whatever n is, so it says so (*pbMove), and AssignMembers
+   moves each part whose class has a move assignment from it.  Before the fix n, a const n, (n), *p = n and
+   k.K4::operator=(n) copied; k = {n} and k = 3u moved already, as n's IsRvalue said they were going.  Probes
+   (2026-12-13/f30): those seven, and a member with only a copy assignment (copied), agree with g++ on both targets,
+   and finding 27's still do.  Tests: case Diff30AssignedTemporaryMovedFrom (31; HCP65 304bdb6c).
+   Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
+   272,770 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's; 26 of the 27 HCP65
+   programs build, HCP65DRGView as before.  The IDE's own checks (IDEChecks.py) weren't run.
 
 31. An argument converted by a noexcept conversion function is taken to throw
    Program (by hand while checking finding 27's fix, 2026-12-13/f27/s8.cpp, r7b.cpp):
