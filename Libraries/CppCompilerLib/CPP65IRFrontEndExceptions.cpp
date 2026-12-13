@@ -258,6 +258,11 @@ bool CCPP65IRFrontEnd::UndoPart(SCPP65IRCleanup* psPart)
 	case CPP65IRP_Guard:
 		mpcFunction->Store(mpcBlock, IRType(IRTK_I8), mpcFunction->AddInteger(IRType(IRTK_I8), 0), psPart->sPlace.sAddress);
 		return true;
+	case CPP65IRP_SharedGuard:
+		asTypes[0] = IRType(IRTK_Pointer);
+		asArguments[0] = psPart->sPlace.sAddress;
+		CallNoThrow(CPP65_GUARD_ABORT, IRType(IRTK_None), asTypes, asArguments, 1);
+		return true;
 	case CPP65IRP_Elements:
 		return UndoElements(psPart);
 	case CPP65IRP_Deallocate:

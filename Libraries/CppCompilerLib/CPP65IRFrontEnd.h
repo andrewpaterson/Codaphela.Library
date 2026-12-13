@@ -26,6 +26,10 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #define CPP65_THROW_BAD_CAST_LABEL		"___ThrowBadCast"
 #define CPP65_THROW_BAD_TYPEID_LABEL	"___ThrowBadTypeid"
 #define CPP65_THROW_BAD_LENGTH			"___ThrowBadArrayNewLength"
+//The runtime's routines for a static local's guard that threads share (CCPPTarget::HasSharedGuard).
+#define CPP65_GUARD_ACQUIRE				"R_GuardAcquire"
+#define CPP65_GUARD_RELEASE				"R_GuardRelease"
+#define CPP65_GUARD_ABORT				"R_GuardAbort"
 #include "BaseLib/MapLongTemplate.h"
 #include "BaseLib/HashMapPrimitiveTemplate.h"
 #include "BaseLib/ArrayUint8.h"

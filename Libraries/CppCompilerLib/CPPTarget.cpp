@@ -331,6 +331,36 @@ bool CCPPTarget::HasThreadBlocks(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a static local's guard is shared by the program's threads
+// (Kernal/ThreadsPlan.txt T7): one that isn't thread_local, on a target with
+// threads.  Its guard records the thread making it, so that another thread
+// reaching it waits for the object and the same thread stops the program,
+// and is taken and given up by the runtime (R_GuardAcquire, R_GuardRelease
+// and R_GuardAbort): a byte that is 0, 1 (being made), 2 (made) or 3 (being
+// made and waited for), a byte of 0, then the maker's __ThreadDelta.
+// Off while it is being finished (ThreadsPlan.txt C2): a W65C816 test
+// program looped with it on.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPTarget::HasSharedGuard(bool bThreadLocal)
+{
+	return false && HasThreadBlocks() && !bThreadLocal;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A static local's guard's size: a byte, or HasSharedGuard's six.
+//
+//////////////////////////////////////////////////////////////////////////
+size CCPPTarget::GuardBytes(bool bThreadLocal)
+{
+	return HasSharedGuard(bThreadLocal) ? 6 : 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPTarget::AppendRuntime(CCPPRuntimeWriter* pcWriter)

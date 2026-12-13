@@ -531,8 +531,11 @@ bool CCPP65IRFrontEnd::GuardedStaticLocal(CCPPVariable* pcVariable, CCPPSyntax* 
 	CIRBlock*		pcStarted;
 	CIRBlock*		pcAgain;
 	SIRReference	sState;
+	SIRReference	asArguments[1];
+	SIRType			asTypes[1];
 	size			uiTemporaries;
 	size			uiMark;
+	bool			bShared;
 
 	if (!VariablePlace(pcVariable, &sPlace))
 	{
@@ -550,25 +553,46 @@ bool CCPP65IRFrontEnd::GuardedStaticLocal(CCPPVariable* pcVariable, CCPPSyntax* 
 
 	pcMake = NewBlock();
 	pcDone = NewBlock();
-	pcStarted = NewBlock();
-	pcAgain = NewBlock();
 	sState = mpcFunction->Load(mpcBlock, IRType(IRTK_I8), sGuard);
-	sTest = mpcFunction->Add(mpcBlock, IRO_Eq, IRType(IRTK_I8), sState, mpcFunction->AddInteger(IRType(IRTK_I8), 0));
-	mpcBlock->Branch(sTest, pcMake, pcStarted);
+	bShared = mpcUnit->GetTarget()->HasSharedGuard(pcVariable->mbThreadLocal);
+	asTypes[0] = IRType(IRTK_Pointer);
+	asArguments[0] = sGuard;
+	if (bShared)
+	{
+		//Made, or the runtime takes it (making it here), waits for another thread making it, or stops the program when
+		//this thread is making it (CCPPTarget::HasSharedGuard).
+		pcStarted = NewBlock();
+		sTest = mpcFunction->Add(mpcBlock, IRO_Eq, IRType(IRTK_I8), sState, mpcFunction->AddInteger(IRType(IRTK_I8), 2));
+		mpcBlock->Branch(sTest, pcDone, pcStarted);
+		StartBlock(pcStarted);
+		sState = CallNoThrow(CPP65_GUARD_ACQUIRE, IRType(IRTK_I8), asTypes, asArguments, 1);
+		sTest = mpcFunction->Add(mpcBlock, IRO_Eq, IRType(IRTK_I8), sState, mpcFunction->AddInteger(IRType(IRTK_I8), 0));
+		mpcBlock->Branch(sTest, pcDone, pcMake);
+	}
+	else
+	{
+		pcStarted = NewBlock();
+		pcAgain = NewBlock();
+		sTest = mpcFunction->Add(mpcBlock, IRO_Eq, IRType(IRTK_I8), sState, mpcFunction->AddInteger(IRType(IRTK_I8), 0));
+		mpcBlock->Branch(sTest, pcMake, pcStarted);
 
-	//Started: done, or being made now.
-	StartBlock(pcStarted);
-	sTest = mpcFunction->Add(mpcBlock, IRO_Eq, IRType(IRTK_I8), sState, mpcFunction->AddInteger(IRType(IRTK_I8), 1));
-	mpcBlock->Branch(sTest, pcAgain, pcDone);
-	StartBlock(pcAgain);
-	mpcUnit->UseRecursiveInit();
-	mpcFunction->Call(mpcBlock, IRType(IRTK_None), mcModule.Symbol("R_RecursiveInit"));
-	JumpTo(pcDone);
+		//Started: done, or being made now.
+		StartBlock(pcStarted);
+		sTest = mpcFunction->Add(mpcBlock, IRO_Eq, IRType(IRTK_I8), sState, mpcFunction->AddInteger(IRType(IRTK_I8), 1));
+		mpcBlock->Branch(sTest, pcAgain, pcDone);
+		StartBlock(pcAgain);
+		mpcUnit->UseRecursiveInit();
+		mpcFunction->Call(mpcBlock, IRType(IRTK_None), mcModule.Symbol("R_RecursiveInit"));
+		JumpTo(pcDone);
+	}
 
 	StartBlock(pcMake);
-	mpcFunction->Store(mpcBlock, IRType(IRTK_I8), mpcFunction->AddInteger(IRType(IRTK_I8), 1), sGuard);
+	if (!bShared)
+	{
+		mpcFunction->Store(mpcBlock, IRType(IRTK_I8), mpcFunction->AddInteger(IRType(IRTK_I8), 1), sGuard);
+	}
 	uiMark = mcCleanups.NumEntries();
-	PushAddressPart(CPP65IRP_Guard, sGuard);
+	PushAddressPart(bShared ? CPP65IRP_SharedGuard : CPP65IRP_Guard, sGuard);
 	uiTemporaries = mcCleanups.NumTemporaries();
 	if (ElementType(pcVariable->mpsType)->IsClass())
 	{
@@ -600,7 +624,14 @@ bool CCPP65IRFrontEnd::GuardedStaticLocal(CCPPVariable* pcVariable, CCPPSyntax* 
 		szFinaliser.Kill();
 		szLabel.Kill();
 	}
-	mpcFunction->Store(mpcBlock, IRType(IRTK_I8), mpcFunction->AddInteger(IRType(IRTK_I8), 2), sGuard);
+	if (bShared)
+	{
+		CallNoThrow(CPP65_GUARD_RELEASE, IRType(IRTK_None), asTypes, asArguments, 1);
+	}
+	else
+	{
+		mpcFunction->Store(mpcBlock, IRType(IRTK_I8), mpcFunction->AddInteger(IRType(IRTK_I8), 2), sGuard);
+	}
 	JumpTo(pcDone);
 	StartBlock(pcDone);
 	return true;

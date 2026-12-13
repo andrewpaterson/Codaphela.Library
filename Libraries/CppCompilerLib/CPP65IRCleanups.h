@@ -66,6 +66,8 @@ enum ECPP65IRPart
 	CPP65IRP_FreeException,	//A thrown object being made, sPlace.sAddress (the runtime's __FreeException).
 	CPP65IRP_Elements,		//new T[n]'s elements of sPlace.psType from sPlace.sAddress, as many as the count in sCount's slot.
 	CPP65IRP_Guard,			//A static local being made: its guard byte, sPlace.sAddress, goes back to 0.  [stmt.dcl] 4
+	CPP65IRP_SharedGuard,	//A static local being made that threads share: its guard, sPlace.sAddress, is given up
+	//(R_GuardAbort), waking a thread waiting for it.
 };
 
 

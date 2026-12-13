@@ -916,6 +916,7 @@ bool CCPPGlobals::StaticLocal(CCPPSyntaxInitDeclarator* pcInit, CCPPSyntaxDeclSp
 	size				uiData;
 	bool				bFirst;
 	bool				bThread;
+	size				uiGuard;
 	size				i;
 	int					iNumber;
 
@@ -993,8 +994,9 @@ bool CCPPGlobals::StaticLocal(CCPPSyntaxInitDeclarator* pcInit, CCPPSyntaxDeclSp
 	{
 		szLabel.Init();
 		mpcUnit->GetMangler()->AppendGuardLabel(&szLabel, pcVariable);
-		mpcData->BeginData(&szLabel, 1, pcShared != NULL, szOptions, true, bThread);
-		mpcData->AppendSpace(1);
+		uiGuard = mpcUnit->GetTarget()->GuardBytes(pcVariable->mbThreadLocal);
+		mpcData->BeginData(&szLabel, (uiGuard == 1) ? 1 : 2, pcShared != NULL, szOptions, true, bThread);
+		mpcData->AppendSpace((int)uiGuard);
 		szLabel.Kill();
 	}
 	if (pcVariable->mbGuarded && psElement->IsClass() && psElement->pcClass->NeedsDestructor())
