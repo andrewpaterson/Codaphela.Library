@@ -312,7 +312,10 @@ finding 27).  `k = n`, where a constructor of `K4`'s takes `n`, is `k = K4(n)`, 
 ([`CCPP65IRFrontEnd::AssignedObject`]; finding 30), and `noexcept` of either asks the same: the parts' copy or move
 assignment, the conversion, the temporary's constructor ([`CCPPExceptions::ImplicitAssignmentMayThrow`]; finding
 29).  What an expression is (its type, whether it is an object, an rvalue, a place) is worked out once, in the type
-checker ([`CCPP65TypeChecker::Facts`]), and everything else asks it.
+checker ([`CCPP65TypeChecker::Facts`]), and everything else asks it.  A conversion function used without being named
+must still be one that may be named where it is used, its object's class naming it, as a call's function must; it
+is asked where the choice is used, not where it is made, as the binder also chooses in quiet trials
+([`CCPPBinder::CheckConversionAccess`]; finding 28).
 
 ## Declarations, and what is checked where
 

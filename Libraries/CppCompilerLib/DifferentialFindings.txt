@@ -1,4 +1,4 @@
-Status: in progress 2026-12-13 — findings 1-23, 25-27, 29, 30 and 32 fixed (Since: lines give the commits), 24 kept; 28, 31 and 33 open
+Status: in progress 2026-12-13 — findings 1-23, 25-30 and 32 fixed (Since: lines give the commits), 24 kept; 31 and 33 open
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -984,6 +984,23 @@ four are the front end's.
    g++ refuses it: the conversion function is private ([class.access] 1).  This compiler builds it on both targets,
    and the semantic pass takes it; so k = o (r3.cpp), and the old build (g11) too.  Cause: not yet read.
    From: written by hand, 2026-12-13.
+   Since: fe0672edf (2026-12-13), as you asked ("trace and fix finding 32, 21 and 28").  Traced by reading and probes
+   (2026-12-13/f28, 25 against g++): no implicit use of a conversion function asked its access, in any context:
+   initialisation, assignment, an argument, a condition, switch, a reference bound, a cast, a built-in operator's
+   operand, a new[] bound; only o.operator K4(), a call by name, did (the binder's CheckAccess).  The binder checks
+   the function chosen for a call or a construction ([class.access] 4); the conversion functions it chooses are bound
+   in quiet trials and in ranking too, so the check is where the choice is used, the object's class naming it
+   ([class.access.base] 5), through CCPPBinder::CheckConversionAccess: the type checker's ObjectCall (every
+   conversion it types) and CanBind (a reference bound to what one returns), the binder's ContextualType (switch,
+   new[], delete and a built-in operator's operand), and the IR front end's ConvertObject (a statement's condition in
+   a build, which the type checker isn't asked).  The 18 refused by g++ are refused on both targets and by the
+   semantic pass, "The member is private" or "protected" (one through a private base, "can't be reached"); the 7 it
+   takes (a member, a friend, a protected one in a derived class's member, a public base's) are still taken.  Tests:
+   cases Diff28ConversionFunctionAccessible (63) and six refused, Diff28PrivateConversion*Refused (initialiser,
+   argument, condition, switch, reference) and Diff28ProtectedConversionRefused (HCP65 a02ec721).
+   Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
+   272,779 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's; 26 of the 27 HCP65
+   programs build, HCP65DRGView as before.  The IDE's own checks (IDEChecks.py) weren't run.
 
 29. noexcept(k = j) is true when K4's own operator= calls a member's that may throw
    Program (by hand while checking finding 27's fix, 2026-12-13/f27/s7.cpp):
