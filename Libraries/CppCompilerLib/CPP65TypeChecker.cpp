@@ -2413,7 +2413,11 @@ bool CCPP65TypeChecker::ParameterArguments(CArrayCPP65Types* papsParameters, CAr
 		psParameter = papsParameters->GetPtr(i - 1);
 		if (psParameter->IsReference() && mpcBinder->BindsToTemporary(psParameter, pcArgument))
 		{
-			//It is checked as an argument to a parameter of the type referred to.
+			//It is checked as an argument to a parameter of the type referred to, a T&& to no lvalue made by a conversion function.
+			if (psParameter->bRvalue && !BindsCategory(psParameter, pcArgument, pcArgument))
+			{
+				return false;
+			}
 			psParameter = psParameter->psBase->Unqualified();
 		}
 		if (psParameter->IsReference())
@@ -5125,13 +5129,19 @@ bool CCPP65TypeChecker::BitFieldError(CCPPSyntax* pcNode)
 // psReference binds to: T&& only to what has no name or is about to go,
 // to the temporary a value of another type is converted to (long&& of an
 // int, int&& of an object with operator int), or to what an object's
-// operator T&& returns.  [dcl.init.ref] 5.2
+// operator T&& returns; not to a T an object's conversion function returns
+// as an lvalue, which a temporary isn't made from (ConvertedLvalue).
+// [dcl.init.ref] 5.2 (CWG 1604)
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65TypeChecker::BindsCategory(SCPP65Type* psReference, CCPPSyntax* pcValue, CCPPSyntax* pcNode)
 {
 	SCPP65Type*	psValue;
 
+	if (psReference->bRvalue && ConvertedLvalue(psReference, pcValue))
+	{
+		return Error(pcNode, "A reference declared && cannot be bound to what the conversion function returns: it is an lvalue");
+	}
 	if (!psReference->bRvalue || IsRvalue(pcValue) || mpcBinder->BindsToTemporary(psReference, pcValue))
 	{
 		return true;
@@ -5142,6 +5152,58 @@ bool CCPP65TypeChecker::BindsCategory(SCPP65Type* psReference, CCPPSyntax* pcVal
 		return true;
 	}
 	return Error(pcNode, "A reference declared && cannot be bound to something with a name");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a reference of type psReference would be bound to a temporary
+// made from what pcValue's conversion function returns as an lvalue of a
+// type the reference's is related to: the function copy initialisation of
+// the type referred to chooses (CCPPBinder::ConversionToClass, or the
+// conversion to a scalar), whose result the reference is then bound to
+// directly, as it is, without another conversion.  [dcl.init.ref] 5.2.2
+// (CWG 1604)
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::ConvertedLvalue(SCPP65Type* psReference, CCPPSyntax* pcValue)
+{
+	CCPPBoundConversion	cConversion;
+	CCPPFunction*		pcConversion;
+	SCPP65Type*			psValue;
+	SCPP65Type*			psReferred;
+	SCPP65Type*			psResult;
+
+	if (pcValue->GetKind() == CPPS_InitializerList)
+	{
+		return false;
+	}
+	psValue = ValueTypeOf(pcValue);
+	psValue = psValue ? psValue->WithoutReference() : NULL;
+	psReferred = psReference->psBase->Unqualified();
+	if (!psValue || !psValue->IsClass() || psReferred->IsFunction() || !mpcBinder->BindsToTemporary(psReference, pcValue))
+	{
+		return false;
+	}
+	if (psReferred->IsClass())
+	{
+		if ((psValue->pcClass == psReferred->pcClass) || mpcUnit->GetClasses()->IsDerived(psValue->pcClass, psReferred->pcClass, NULL))
+		{
+			return false;
+		}
+		pcConversion = mpcBinder->ConversionToClass(psReferred->pcClass, pcValue, pcValue);
+	}
+	else
+	{
+		mpcBinder->BindConversion(pcValue, psReferred, false, &cConversion);
+		pcConversion = (cConversion.meHow == CPPBV_Function) ? cConversion.mpcFunction : NULL;
+	}
+	if (!pcConversion || !pcConversion->mpsReturn->IsLvalueReference())
+	{
+		return false;
+	}
+	psResult = pcConversion->mpsReturn->psBase->Unqualified();
+	return psResult->Equals(psReferred) || (psResult->IsClass() && psReferred->IsClass() && mpcUnit->GetClasses()->IsDerived(psResult->pcClass, psReferred->pcClass, NULL));
 }
 
 

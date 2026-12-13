@@ -331,7 +331,9 @@ CCPPFunction* CCPPOverloads::FindConversion(CCPPClass* pcClass, bool bConstObjec
 //
 // Whether what a function returning psReturn gives can bind to psTo: not
 // an lvalue (a T& returned) to an rvalue reference to the same type or a
-// base of it, which only an rvalue binds to.  [dcl.init.ref] 5.2.2
+// base of it, which only an rvalue binds to, and only an lvalue to an
+// lvalue reference that isn't const.  [dcl.init.ref] 5.1.2, 5.2.2,
+// [over.match.ref] 1.1
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPOverloads::ResultBinds(SCPP65Type* psTo, SCPP65Type* psReturn)
@@ -339,6 +341,10 @@ bool CCPPOverloads::ResultBinds(SCPP65Type* psTo, SCPP65Type* psReturn)
 	SCPP65Type*	psReferred;
 	SCPP65Type*	psResult;
 
+	if (psTo->IsLvalueReference() && (!psTo->psBase->bConst || psTo->psBase->bVolatile) && !psTo->psBase->IsFunction() && !psReturn->IsLvalueReference())
+	{
+		return false;
+	}
 	if (!psTo->IsRvalueReference() || !psReturn->IsLvalueReference())
 	{
 		return true;

@@ -301,6 +301,7 @@ protected:
 
 	SCPP65Type*		CastExpression(CCPPSyntaxTypeId* pcTypeId, CCPPSyntax* pcOperand, CCPPSyntax* pcNode);
 	bool			BindsCategory(SCPP65Type* psReference, CCPPSyntax* pcValue, CCPPSyntax* pcNode);
+	bool			ConvertedLvalue(SCPP65Type* psReference, CCPPSyntax* pcValue);
 	SCPP65Type*		ReferenceCast(SCPP65Type* psTo, CCPPSyntax* pcOperand, CCPPSyntax* pcNode);
 	SCPP65Type*		ConstructExpression(CCPPSyntaxConstructExpression* pcConstruct);
 	SCPP65Type*		SizeofExpression(CCPPSyntax* pcSizeof);
