@@ -186,11 +186,10 @@ Findings 10 to 14 came from our generator's first 360 programs: 56 of them diffe
 from one of the first four, and one was refused.  With their fixes seeds 1 to 600 found finding 15, and checking its
 fix finding 16, which the generator has written since, through conversion functions returning a class.  Its first
 600 programs with them found one more, and its first night (2026-12-12) three of the four groups it had time to
-reduce, and one of Csmith's, and checking finding 17 one more.  17 to 23 are fixed (above); the rest are open:
+reduce, and one of Csmith's, and checking finding 17 one more.  17 to 23 are fixed (above), and 24 is kept as C++14 allows it (Decisions, below); the rest are open:
 
 | | Fault | Cause, by reading |
 |---|---|---|
-| 24 | `K4 c((K4)t)` and `f(static_cast<K4>(t))` move the cast's temporary, where g++ makes it in place; C++14 allows either (found checking 22) | Both | Not yet read. |
 | 25 | `K4 k = o`, `o` a `const` object whose `operator K4()` isn't `const`, taken where g++ refuses it (found checking 22) | Both | Not yet read; very likely [`CCPPBinder::ConversionToClass`] doesn't ask whether the object can be the function's `this`. |
 
 Commits are CommonLibraries' unless marked HCP65.  Each fix was checked as every change to the compiler is: the
@@ -238,10 +237,13 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
 - The night traces our generator's failures that differ, and signs them by the trace (2026-12-12, question 29).
 - The features' chances stay as they are until a week of nights has been looked at; a run keeps the first five of
   the generator's own faults (2026-12-12, questions 30 and 31).
+- Finding 24 is kept, not fixed: `K4 c((K4)t)` and `f(static_cast<K4>(t))` move the cast's temporary where g++
+  makes it in place, which C++14 allows ([class.copy] p31), as the compiler moves a temporary in `T x(T(args))`;
+  [copy elision](../reference/special.md#copy-elision) has its row (2026-12-13).
 
 ## Not done
 
-- Findings 24 and 25 are open.  Of the 2026-12-12 night's 43 new groups four were reduced:
+- Finding 25 is open.  Of the 2026-12-12 night's 43 new groups four were reduced:
   later nights reduce more, as they run with our generator while its faults are open (question 34).
 - Programs too big for the W65C816 (pile c) are only counted.  Each night about 50 are refused for more than a
   bank of code in one function or data past the linker's limit.

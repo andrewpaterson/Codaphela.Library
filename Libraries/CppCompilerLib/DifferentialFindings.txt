@@ -1,4 +1,4 @@
-Status: in progress 2026-12-13 — findings 1-23 fixed (Since: lines give the commits); 24 and 25 open
+Status: in progress 2026-12-13 — findings 1-23 fixed (Since: lines give the commits), 24 kept; 25 open
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -883,6 +883,9 @@ four are the front end's.
    the generator's programs count their constructors.  Cause: not yet read; Construct's (object) of the class
    itself, an rvalue, calls the move constructor where = object would make it in place.
    From: written by hand, 2026-12-13; no program of a run has met it yet.
+   Kept (2026-12-13), as you said ("Record 24 as allowed behaviour"): not a fault, as C++14 lets the copy be made,
+   and the compiler's choices are those of special.md's copy elision table, which has its row (a cast's result
+   moved, or copied, as T x(T(args)) moves the temporary).  Not fixed, so it has no case.
 
 25. An object of a class initialised from a const object whose conversion function to it isn't const is taken
    Program (by hand while checking finding 22's fix, 2026-12-13/n/x2b.cpp):
