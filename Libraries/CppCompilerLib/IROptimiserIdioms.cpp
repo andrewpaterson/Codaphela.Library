@@ -19,6 +19,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "IROptimiserInternal.h"
 
 
@@ -65,16 +66,7 @@ static const SIRIdiomLibrary gasIRIdiomLibrary[IRI_NumIdioms] =
 //////////////////////////////////////////////////////////////////////////
 static bool IRIsIdiomLibrary(const char* szName)
 {
-	size	ui;
-
-	for (ui = 0; ui < IRI_NumIdioms; ui++)
-	{
-		if (strcmp(szName, gasIRIdiomLibrary[ui].szName) == 0)
-		{
-			return true;
-		}
-	}
-	return false;
+	return FindStringInTable(szName, &gasIRIdiomLibrary[0].szName, sizeof(SIRIdiomLibrary), IRI_NumIdioms) != ARRAY_ELEMENT_NOT_FOUND;
 }
 
 

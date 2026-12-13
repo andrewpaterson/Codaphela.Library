@@ -1,5 +1,5 @@
-Status: in progress 2026-12-13 — step 0 done by a mechanical screen and a reading of what it flagged (the long functions weren't all read); nothing built
-Next: the word-in-a-list helper and its 39 loops (question 6), then steps 1 and 2, the two pages; then the long functions read with the pages in hand (question 7)
+Status: in progress 2026-12-13 — step 0 done by a mechanical screen and a reading of what it flagged (the long functions weren't all read); question 6 built (BaseLib's FindStringInList and its kin, 45 loops changed to call them)
+Next: steps 1 and 2, the two pages; then the long functions read with the pages in hand (question 7)
 Waiting on the user: nothing
 
 Code written by Claude sessions uses what already exists (plan, 2026-12-13)
@@ -269,6 +269,24 @@ Questions for me
    Answered 2026-12-13: "Add the helper and change the 39".  Library by library, the compiler's with the session
    working in it told first.  A loop that doesn't fit (letters' case ignored, a prefix, a row and not an index)
    gets a second form or is left, and the record says which.
+   Built 2026-12-13.  StringHelper.h has FindStringInList (a text, or a text by its length, in a list that ends
+   with a NULL or is counted, the NULLs of a counted list passed over), FindStringInListIgnoreCase,
+   FindPrefixInList and FindSuffixInList (the first of the list the text starts or ends with) and
+   FindStringInTable (the list is a field of an array's structs: the first row's field and a row's size).  Each
+   gives the index or ARRAY_ELEMENT_NOT_FOUND.  Tests: TestFindStringInList in TestStringHelper.cpp.
+   Changed, 45 loops (the screen's 39 and six it had under other shapes): InspectionLib 12, IndexLib 3, BuildLib
+   3, the IDE 14, CppCompilerLib 9, CppCompiler65Lib 4.
+   Left as they are, each for what the helper has no form for:
+   - a word that must also end at a name's boundary: IndexLib GetMarkdownBlockTag (case ignored too) and
+     CPageExamples::IsDeclaring; the IDE's IsIDELabelStart, NormaliseIDEType, CIDELightTyper::TypeOfText and
+     CIDEIntroduceVariable::SuggestName (a capital must follow);
+   - a second condition on the row: IsCPPKeyword (only some spellings count), CIDEFileTemplates::GetVariables
+     (the tab as well as the name);
+   - a list of pairs walked two at a time: ToIDEText;
+   - the punctuators (IsPunctuatorPrefix, PunctuatorLength), which have their lengths in the table and look
+     for the longest;
+   - the Kernal's four (KernalFindDevice and the rest): two fields compared, and Kernal code is built for
+     the 816, where the helper's general loop would cost more than the compare it replaces.
 7. The long functions weren't each read, so kind b is a floor.  Read them (1,723 functions, a day or more), or go
    on with what the screen found?  Recommended: go on; the search before writing (step 3) is what addresses kind b,
    and the numbers above are enough to order the work.

@@ -542,21 +542,15 @@ int CPreprocessorExpression::PeekBinaryOperator(void)
 	//Indexed by EPPOperator.
 	static const char*	gaszOperators[] = { NULL, "*", "/", "%", "+", "-", "<<", ">>", "<", "<=", ">", ">=", "==", "!=", "&", "^", "|", "&&", "||" };
 	SPPExpressionToken*	psToken;
-	int					i;
+	size				i;
 
 	psToken = Peek();
 	if ((psToken == NULL) || (psToken->uiKind != PTK_Punctuator))
 	{
 		return PPO_None;
 	}
-	for (i = PPO_Multiply; i <= PPO_LogicalOr; i++)
-	{
-		if ((StrLen(gaszOperators[i]) == psToken->uiLength) && (memcmp(gaszOperators[i], psToken->szText, psToken->uiLength) == 0))
-		{
-			return i;
-		}
-	}
-	return PPO_None;
+	i = FindStringInList(psToken->szText, psToken->uiLength, gaszOperators, PPO_LogicalOr + 1);
+	return (i != ARRAY_ELEMENT_NOT_FOUND) ? (int)i : PPO_None;
 }
 
 

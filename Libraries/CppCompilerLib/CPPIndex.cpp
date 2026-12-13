@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/PointerFunctions.h"
 #include <string.h>
@@ -951,16 +952,10 @@ void CCPPIndex::GatherThreadMarks(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pc
 //////////////////////////////////////////////////////////////////////////
 int CCPPIndex::FindThreadMarkKind(SMacroExpansion* psExpansion)
 {
-	int		i;
+	size	i;
 
-	for (i = 0; i < CPPTM_NumMarks; i++)
-	{
-		if ((strlen(gaszCPPThreadMarks[i]) == psExpansion->uiNameLength) && (strncmp(gaszCPPThreadMarks[i], psExpansion->szName, psExpansion->uiNameLength) == 0))
-		{
-			return i;
-		}
-	}
-	return -1;
+	i = FindStringInList(psExpansion->szName, psExpansion->uiNameLength, gaszCPPThreadMarks, CPPTM_NumMarks);
+	return (i != ARRAY_ELEMENT_NOT_FOUND) ? (int)i : -1;
 }
 
 

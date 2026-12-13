@@ -20,6 +20,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "CppTokeniser.h"
 #include "CPPUnit.h"
 #include "CPPBuiltins.h"
@@ -182,14 +183,8 @@ const SCPPBuiltin* CCPPBuiltins::FindBuiltin(int64 lliName)
 		return NULL;
 	}
 	szName = BuiltinName(lliName, &iLength);
-	for (i = 0; gasCPP65Builtins[i].szName; i++)
-	{
-		if ((StrLen(gasCPP65Builtins[i].szName) == (size)iLength) && (memcmp(gasCPP65Builtins[i].szName, szName, iLength) == 0))
-		{
-			return &gasCPP65Builtins[i];
-		}
-	}
-	return NULL;
+	i = FindStringInTable(szName, (size)iLength, &gasCPP65Builtins[0].szName, sizeof(SCPPBuiltin));
+	return (i != ARRAY_ELEMENT_NOT_FOUND) ? &gasCPP65Builtins[i] : NULL;
 }
 
 

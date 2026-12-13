@@ -2181,14 +2181,8 @@ const char* CCPPPreprocessor::AlternativeOperator(const char* szName, size uiLen
 	};
 	size	i;
 
-	for (i = 0; i < sizeof(aszAlternatives) / sizeof(aszAlternatives[0]); i++)
-	{
-		if ((strlen(aszAlternatives[i][0]) == uiLength) && (memcmp(aszAlternatives[i][0], szName, uiLength) == 0))
-		{
-			return aszAlternatives[i][1];
-		}
-	}
-	return NULL;
+	i = FindStringInTable(szName, uiLength, &aszAlternatives[0][0], sizeof(aszAlternatives[0]), sizeof(aszAlternatives) / sizeof(aszAlternatives[0]));
+	return (i != ARRAY_ELEMENT_NOT_FOUND) ? aszAlternatives[i][1] : NULL;
 }
 
 
@@ -2373,14 +2367,8 @@ static int64 CppAttributeVersion(const char* szName, size uiLength)
 		szName += 2;
 		uiLength -= 4;
 	}
-	for (i = 0; i < sizeof(gasCppAttributes) / sizeof(SCppAttribute); i++)
-	{
-		if ((strlen(gasCppAttributes[i].szName) == uiLength) && (memcmp(gasCppAttributes[i].szName, szName, uiLength) == 0))
-		{
-			return gasCppAttributes[i].lliVersion;
-		}
-	}
-	return 0;
+	i = FindStringInTable(szName, uiLength, &gasCppAttributes[0].szName, sizeof(SCppAttribute), sizeof(gasCppAttributes) / sizeof(SCppAttribute));
+	return (i != ARRAY_ELEMENT_NOT_FOUND) ? gasCppAttributes[i].lliVersion : 0;
 }
 
 

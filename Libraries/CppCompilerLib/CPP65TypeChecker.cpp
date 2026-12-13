@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/Chars.h"
 #include "CppTokeniser.h"
 #include "CPPSyntaxTree.h"
@@ -6164,14 +6165,8 @@ static ECPP65TypeTrait CPP65FindTypeTrait(CChars* pszName)
 {
 	size	ui;
 
-	for (ui = 0; ui < sizeof(gasCPP65TypeTraits) / sizeof(gasCPP65TypeTraits[0]); ui++)
-	{
-		if (pszName->Equals(gasCPP65TypeTraits[ui].szName))
-		{
-			return gasCPP65TypeTraits[ui].eTrait;
-		}
-	}
-	return CPP65TT_None;
+	ui = FindStringInTable(pszName->Text(), &gasCPP65TypeTraits[0].szName, sizeof(gasCPP65TypeTraits[0]), sizeof(gasCPP65TypeTraits) / sizeof(gasCPP65TypeTraits[0]));
+	return (ui != ARRAY_ELEMENT_NOT_FOUND) ? gasCPP65TypeTraits[ui].eTrait : CPP65TT_None;
 }
 
 

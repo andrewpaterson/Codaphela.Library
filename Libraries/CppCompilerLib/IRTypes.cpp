@@ -209,16 +209,11 @@ const char* GetIRTypeName(SIRType sType)
 //////////////////////////////////////////////////////////////////////////
 EIRTypeKind FindIRTypeKind(const char* szName)
 {
-	int		i;
+	size	i;
 
-	for (i = IRTK_I1; i < IRTK_NumKinds; i++)
-	{
-		if (StringCompare(szName, gaszIRTypeNames[i]) == 0)
-		{
-			return (EIRTypeKind)i;
-		}
-	}
-	return IRTK_None;
+	//From i1 on: void is no type to be found by its name.
+	i = FindStringInList(szName, &gaszIRTypeNames[IRTK_I1], IRTK_NumKinds - IRTK_I1);
+	return (i != ARRAY_ELEMENT_NOT_FOUND) ? (EIRTypeKind)(i + IRTK_I1) : IRTK_None;
 }
 
 

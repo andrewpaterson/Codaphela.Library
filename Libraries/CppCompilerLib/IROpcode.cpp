@@ -164,16 +164,11 @@ SIROpcode* GetIROpcode(uint16 uiOpcode)
 //////////////////////////////////////////////////////////////////////////
 uint16 FindIROpcode(const char* szName)
 {
-	uint16	ui;
+	size	ui;
 
-	for (ui = 0; ui < IRO_NumGeneric; ui++)
-	{
-		if ((gasIROpcodes[ui].szName[0] != '\0') && (StringCompare(gasIROpcodes[ui].szName, szName) == 0))
-		{
-			return ui;
-		}
-	}
-	return IRO_None;
+	//An opcode with no name ("") isn't found by none.
+	ui = (szName && (szName[0] != '\0')) ? FindStringInTable(szName, &gasIROpcodes[0].szName, sizeof(gasIROpcodes[0]), IRO_NumGeneric) : ARRAY_ELEMENT_NOT_FOUND;
+	return (ui != ARRAY_ELEMENT_NOT_FOUND) ? (uint16)ui : IRO_None;
 }
 
 
