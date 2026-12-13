@@ -1,0 +1,153 @@
+Status: not started 2026-12-13 — plan written and its claims checked against the code; nothing built
+Next: step 0, the survey that gives the baseline and says which kinds of miss are common
+Waiting on the user: questions 1 to 4 at the end
+
+Code written by Claude sessions uses what already exists (plan, 2026-12-13)
+===========================================================================
+
+The intent (2026-12-13): "a plan for how to ensure that Claude session written code actually uses appropriate data
+structures (rather than re-inventing them or using a more expensive one)".  Asked next: can BaseLib's classes be
+documented on the website for Claude to use, and can the analyser detect where a BaseLib class should have been
+used.  A first plan was given in a reply and then gone through for problems; this is that plan with the changes
+agreed ("Let's go with your changes").
+
+The goal is wider than BaseLib's containers.  On the day this was written a session designed a new chunk pool for
+BaseLib before finding CCPP65UnitWorkspace, the compiler's own, which did the job (HCP65-IDE RefactoringGapsPlan.txt
+question 16).  It wasn't a container, wasn't in BaseLib, and no check of written code would have caught it, because
+nothing had been written yet.  So: a session uses an existing facility where there is one, in any library, and
+containers are the first case worked through.
+
+A session only uses what is in front of it when it writes.  So the plan acts at three points: before writing (a
+search), while writing (a page to choose from), and after writing (findings on what was changed).
+
+
+What was checked in the code before writing this
+------------------------------------------------
+
+- BaseLib has 485 headers, something over 200 of them containers or the memory under them.  Its website pages
+  (CommonLibraries/Libraries/BaseLib/Docs/libraries/baselib, six pages, 1,056 lines) are design pages: containers.md
+  names 48 classes and covers the arrays, hash maps, queue and red-black tree; the maps, indexes, index trees, linked
+  lists and sets aren't on a page.  No page answers "I need this, which class".
+- The analyser (HCP65-IDE, InspectionLib; page Docs/ide/analysis.md) has HandLoop already: a loop shaped as a
+  BaseLib helper's (SkipBlanks, ReadDecimal, StrLen), "call the helper".  It is the model for the shape findings.
+- Findings are not being worked off.  TestCppCompilerLib.analysis, last run 2026-12-12: HandLoop 5, NearDuplicate
+  113, DuplicatedCode 79.  New findings will be ignored the same way unless something makes a session answer them.
+- The analyser cannot be run on what a change touched.  It analyses every file under a root folder (-root, by
+  default the first solution's git repository) and keeps each check's count from the last run, not the findings.
+  A run on a diff's lines is new work (step 5).
+- NearDuplicate cannot find a reinvented BaseLib class as it stands, for two reasons.  Its candidates are bodies
+  that share most of their names (CNearDuplicates: a bag of names, then tokens in order), so a list written with
+  other member names is never a candidate.  And a run leaves out other repositories' files, so in HCP65-IDE's,
+  HCP65's or LogiCim's solutions BaseLib's bodies aren't compared at all (they are in CommonLibraries' own).
+  Both are new work (step 4b).
+
+
+The steps
+---------
+
+0. The survey: how bad it is, and the baseline.
+   Over the code sessions have written since 2026-10: CppCompilerLib, CppCompiler65Lib, IndexLib, InspectionLib,
+   BuildLib, the IDE's own sources, and the Kernal.  In each, every struct or class declared, and every function over
+   40 lines, is looked at for one of:
+     a. a container written by hand (a next pointer, a pointer with a count and a capacity, a search loop that
+        compares a key);
+     b. a facility that exists elsewhere written again (not a container: an allocator, a parser helper, a path or
+        string routine, a pool);
+     c. a container that costs more than the use needs (named with what the use is and what would have done).
+   Each instance is written down with its file, what exists that should have been used, and which of a, b, c it is.
+   Done when every library above has been gone through; a library's count is its instances per thousand lines.
+   What it gives: the baseline number step 7 is measured against, real examples for the page (step 1), and which
+   shapes are common enough to be worth a finding (a shape seen fewer than three times gets none).
+   It is a reading job, done by a session with the index (Find Usages, the class list), not by the analyser.
+
+1. The chooser page.
+   One page beside BaseLib's design pages, Docs/libraries/baselib/choosing.md, by need and not by class: keyed by
+   string, keyed by integer, kept in order, grown at the end only, a small fixed set, pointers or values held, on
+   the W65C816 or the host.  For each need: the class to use, what it costs (allocations for an add, bytes for an
+   element, a look-up's cost), and what not to use with the reason.  Retired classes are listed as retired.
+   It leads with what step 0 found most often.  Every class is a code reference, so the site's build fails on a
+   renamed or deleted class.
+   Against going stale where references don't help: a site check that every container class of BaseLib (a list
+   made from the headers by name: Array*, Map*, Hash*, Index*, List*, LinkedList*, Set*, Tree*, Queue*) is named on
+   the page as used, not used or retired, so a new container can't be added without a row; and each cost is given
+   with the test that measures it where there is one.
+
+2. A page for what isn't a container.
+   Step 0's kind b, by what the facility does (memory kept from use to use, text parsing, paths and files, threads
+   and jobs, logging), each naming the class and its library.  It is short and grows with step 6.  Whether it is one
+   page for all the libraries or a section of each library's own is question 2.
+
+3. Search before writing.
+   The miss above happened before any code existed, so this is the step that would have caught it.
+   a. A query for a session to run before it declares a class, a struct with a pointer in it, or an allocator:
+      hcp65index given words (pool, chunk, keep, reuse) and member shapes (holds a pointer and a count), answering
+      with the classes of every indexed solution whose name, comment or members match, each with its header comment.
+      A class's header comment is what a session reads to decide, so a class with none is listed by the query as
+      undocumented (and the commonly used ones get a comment as part of this step).
+   b. The instruction, in each repository's CLAUDE.md, a few lines: before declaring a new class or struct that
+      holds other things, or that hands out memory, run the query and read the two pages; say in the commit message
+      what was looked for when a new one is still written.
+   An instruction alone is weak (sessions skim); b is only the pointer to a, and step 5 is the enforcement.
+
+4. Findings for a facility written again.
+   a. By shape, as HandLoop is: a struct with a pointer to its own type that is walked (a list by hand); a pointer
+      with a count and a capacity grown by realloc or by a copy (an array by hand); a loop over an array that
+      compares a key and leaves at the first match, in a function called from a loop (a map by hand); a ladder of
+      string compares; any std:: container.  Only the shapes step 0 saw three times or more.  Each finding names the
+      class to use, from the chooser page.
+   b. By likeness to BaseLib's own code: CNearDuplicates given a second set of bodies to compare against (the
+      library's, from whichever repository), with member and type names made alike before candidates are chosen (a
+      field is any field, a template parameter any type), so a body that does what CArrayBlock::InsertAt does is
+      found whatever its names.  This is the larger piece of work and catches only near copies of an implementation;
+      it is built after a, and only if step 0 found such copies.
+
+5. Findings on what was changed, answered before the commit.
+   The analyser run on a change: the findings whose lines the working tree's diff against a commit touches, and no
+   others (hcp65index -analyse -changed <commit>).  Three findings to answer, not thousands to ignore.
+   A finding is answered by fixing it, or by the existing way of keeping a finding out (analysis.md, "Keeping a
+   finding out") with the reason.  Whether a commit is refused while one is unanswered (a git hook), or the session
+   is only told to run it, is question 1.
+
+6. The loop.
+   A finding confirmed as right adds a row to a page; one that was wrong tightens the finding or removes it.  A miss
+   found by hand (as the chunk pool was) adds a row and, where it has a shape, a finding.
+
+7. Whether it worked.
+   Step 0's survey run again, the same way, over the code written in the four weeks after steps 1 to 5 are in use:
+   instances per thousand lines, against the baseline.  If it hasn't fallen, the plan says so here and what was
+   learnt.
+
+
+Not a step: the container that costs too much
+---------------------------------------------
+
+A tree for twelve entries, a sorted array never read in order, a map made and freed in a loop: these are not like
+anything, and whether they matter depends on how many entries there are and how often the code runs, which reading
+the source doesn't give.  The chooser page is what helps here.  Step 0 counts them (kind c); if they turn out
+common, what to do is a question for then, with the examples in hand.  Nothing is planned for them now.
+
+
+The order, and what each step needs
+-----------------------------------
+
+0 first: 1, 2 and 4 are shaped by it.  Then 1 and 2 (pages, no code), 3 (the query, then the instruction), 5 (the
+run on a change) before 4, since findings nobody has to answer are ignored, as today's are; then 4a, and 4b if
+wanted.  6 goes on from the first finding.  7 is four weeks after 5.
+
+Tests: each finding has InspectionLib tests as the others have (a case that is found, one that is close and isn't);
+the query and the run on a change have IDE checks; the page's check is a site check.  The pages are the website's,
+kept by its build.
+
+
+Questions for me
+----------------
+
+1. Step 5: should a commit be refused while a finding on its lines is unanswered (a git hook in each repository),
+   or should sessions only be told to run the check?  Recommended: the hook, since instructions are skimmed; it
+   refuses only findings of this plan's kinds, and can be passed by keeping the finding out with a reason.
+2. Step 2: one page of facilities for all the libraries, or a section on each library's own pages?  Recommended: one
+   page, since the session looking doesn't know which library to look in.
+3. Step 0 reads seven libraries.  Is that the right set, or should it be fewer (to start sooner) or include
+   WindowLib and LogicimLib?  Recommended: the seven, as they are where sessions wrote most.
+4. Step 4b (likeness to BaseLib's code) is the costly part and catches only near copies.  Build it, or leave it
+   until step 0 shows such copies exist?  Recommended: leave it until then.
