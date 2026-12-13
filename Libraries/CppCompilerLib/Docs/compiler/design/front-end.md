@@ -305,7 +305,10 @@ and [`CCPP65IRFrontEnd::ThrowExpression`]; [class.copy] 31, [except.throw] 5).  
 refuses `try` as the build does.  A statement's condition of a class is checked as a condition, by its conversion to
 `bool` ([`CCPP65TypeChecker::Condition`]), as the IR front end works it out; and `K4 k = o`, made by `o`'s conversion
 function, has no constructor of `K4`'s to look for ([`CCPPBinder::CopyInitialises`]; finding 26 of
-[differential testing](differential.md#findings)).  What an expression is (its type, whether it is an object, an rvalue, a place) is
+[differential testing](differential.md#findings)).  `k = o`, for a class with no `operator=` of its own, binds `o`
+to the parameter of the compiler's: `const K4&` if `o`'s conversion function returns a `K4&`, else `K4&&` bound to a
+temporary made from `o` ([`CCPPBinder::AssignedReference`], checked by [`CCPP65TypeChecker::AssignedThrough`];
+finding 27).  What an expression is (its type, whether it is an object, an rvalue, a place) is
 worked out once, in the type checker ([`CCPP65TypeChecker::Facts`]), and everything else asks it.
 
 ## Declarations, and what is checked where

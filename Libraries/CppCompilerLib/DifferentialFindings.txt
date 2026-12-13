@@ -1,4 +1,4 @@
-Status: in progress 2026-12-13 — findings 1-23, 25 and 26 fixed (Since: lines give the commits), 24 kept; 27 open
+Status: in progress 2026-12-13 — findings 1-23 and 25-27 fixed (Since: lines give the commits), 24 kept; 28-31 open
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -952,5 +952,67 @@ four are the front end's.
    g++ prints checksum 00000008: K4's implicit copy (or move) assignment takes what operator K4() returns
    ([over.match.oper], [over.best.ics]).  This compiler refuses it on both targets, "The object cannot be copied to
    that class", and so does the semantic pass; the old build (g11) too, so it is older than today's fixes.  K4 k = o
-   is taken.  Cause: not yet read.
+   is taken.
    From: written by hand, 2026-12-13; no program of a run has met it yet.
+   Since: e26dadadf (2026-12-13), as you asked ("trace and fix finding 27").  Traced by reading: an assignment to an
+   object of a class with no operator= of its own (CCPP65TypeChecker::Assignment and QualifiedImplicitAssignment, the
+   IR front end's AssignedObject) took an object of the class or of one derived from it (CopyObject), or a value a
+   converting constructor takes, never an object of another class: neither its conversion function nor a K4(const
+   K7&) was tried.  CCPPBinder::AssignedReference now says which parameter of the compiler's own operator= such an
+   object binds to: const K4& when its conversion function returns a K4& (copied from), else K4&& (moved from), bound
+   to a temporary made from it or to what an operator K4&&() returns ([class.copy] 18, [dcl.init.ref] 5).  The type
+   checker checks the binding as an argument's (AssignedThrough), the IR front end binds it as one (ValueTemporary or
+   ReferredPlace) and tells AssignMembers whether to move, and the exception analysis asks the conversion as an
+   argument's (AssignedMayThrow).  Probes (2026-12-13/f27): by value, by K4&, by K4&&, to a derived K5, by a
+   converting constructor, with both a constructor and a conversion function, qualified (k.K4::operator=(o)), the
+   temporary's destruction, and a throw from the conversion, agree with g++ on both targets, but for the copy that
+   g++ elides in the conversion function and this compiler doesn't (24, Decisions); an explicit conversion, an
+   unrelated class and a non-const conversion of a const object are refused.  Tests: cases
+   Diff27AssignedByConversionFunction (63) and Diff27AssignedByExplicitConversionRefused (HCP65 8c9478db).  Checking
+   it found findings 28 to 31, all older than today's fixes, not fixed.
+   Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
+   272,733 run, 0 failed (272,739 in a second run of the same build: the count varies between runs; part by part it
+   is the same without the fix but for the Diff27 cases, which fail then); TestLibc65 0 failed on both targets; the
+   Lib65 suites as finding 18's; 26 of the 27 HCP65 programs build, HCP65DRGView as before.  The IDE's own checks
+   (IDEChecks.py) weren't run.
+
+28. A private conversion function is used from outside its class
+   Program (by hand while checking finding 27's fix, 2026-12-13/f27/s3.cpp, r3.cpp, c28.cpp):
+       struct K4 { unsigned c; K4() : c(7u) { } };
+       class K7 { operator K4() { return K4(); } };
+       int main() { K7 o; K4 k = o; return (int)k.c; }
+   g++ refuses it: the conversion function is private ([class.access] 1).  This compiler builds it on both targets,
+   and the semantic pass takes it; so k = o (r3.cpp), and the old build (g11) too.  Cause: not yet read.
+   From: written by hand, 2026-12-13.
+
+29. noexcept(k = j) is true when K4's own operator= calls a member's that may throw
+   Program (by hand while checking finding 27's fix, 2026-12-13/f27/s7.cpp):
+       struct M { ... M& operator=(const M& o); M& operator=(M&& o); ... };   (neither noexcept)
+       struct K4 { uint32_t c; M m; };
+       int main() { K4 j; K4 k; return noexcept(k = j) ? 1 : 2; }
+   g++ gives 2: K4's implicit assignment is noexcept only if its parts' are ([except.spec] 14).  This compiler gives 1
+   on both targets, as the old build does.  CCPPExceptions::MayThrow asks only a user operator= of k = j's
+   (BindOperator); k.K4::operator=(j) asks the class's parts (ClassMayThrow, CPPSM_Assign) and is right.  Cause by
+   reading, not yet traced.
+   From: written by hand, 2026-12-13.
+
+30. k = n, n an lvalue a converting constructor takes, copies from the temporary it makes instead of moving
+   Program (by hand while checking finding 27's fix, 2026-12-13/f27/r8.cpp):
+       struct K4 { uint32_t c; M m; K4() : c(7u) { } K4(uint32_t v) : c(v) { L(6u); } };
+       int main() { uint32_t n = 3u; K4 k; k = n; L(k.c); platform_main_end(g_log, 0); }
+   g++ prints checksum 00001724: k = K4(n), whose temporary is moved from ([over.match.oper] 3, [class.copy] 28).
+   This compiler prints 00001705 on both targets, M copy assigned, as the old build does.  Cause by reading: the IR
+   front end's AssignedObject makes the temporary but moves from it only if n is an rvalue (IsRvalue of n).
+   From: written by hand, 2026-12-13.
+
+31. An argument converted by a noexcept conversion function is taken to throw
+   Program (by hand while checking finding 27's fix, 2026-12-13/f27/s8.cpp, r7b.cpp):
+       struct K4 { uint32_t c; K4() : c(7u) { } };
+       struct K9 { operator K4() noexcept { return K4(); } };
+       void f(const K4&) noexcept { }
+       int main() { K9 p; return noexcept(f(p)) ? 1 : 2; }
+   g++ gives 1; this compiler gives 2 on both targets, as the old build does, and so for k = p since finding 27's
+   fix, which asks the same.  Cause by reading: CCPPExceptions::ArgumentMayThrow asks ConstructionMayThrow, whose
+   BindConstruction finds no constructor of K4's taking p and so says it may throw; the conversion function isn't
+   asked.  Only the noexcept operator's answer is wrong, and only the safe way.
+   From: written by hand, 2026-12-13.

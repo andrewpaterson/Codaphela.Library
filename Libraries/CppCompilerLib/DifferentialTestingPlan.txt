@@ -1,5 +1,5 @@
-Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23, 25 and 26 fixed, 24 kept, 27 open
-Next: put finding 27 to the user
+Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23 and 25-27 fixed, 24 kept, 28-31 open
+Next: put findings 28 to 31 to the user
 
 Differential testing of the compiler against g++
 ================================================
@@ -959,3 +959,6 @@ Status
   - Finding 26 fixed (2026-12-13, the user: "trace and fix finding 26"), CommonLibraries 6d29c672e, cases HCP65
     47e9c605: the semantic pass takes K4 k = o by a conversion function and checks a statement's condition of a class.
     Checking it found finding 27, not fixed.
+  - Finding 27 fixed (2026-12-13, the user: "trace and fix finding 27"), CommonLibraries e26dadadf, cases HCP65
+    8c9478db: an object of another class is assigned through K4's own operator=, by its conversion function or a
+    converting constructor.  Checking it found findings 28 to 31, older than today's fixes, not fixed.
