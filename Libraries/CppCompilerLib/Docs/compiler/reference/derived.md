@@ -140,7 +140,10 @@ base:
   object; one a base class writes, that names the virtual base, has that ignored as a base of
   another class `#!case VirtualBaseCopyConstructors` `#!case VirtualBaseBaseCopyConstructor`.
   Copying from a reference to a base that is in a larger object finds the virtual base where that
-  object has it `#!case VirtualBaseCopyFromSubobject`.
+  object has it `#!case VirtualBaseCopyFromSubobject`.  If a later base's copy throws, the bases
+  already copied are destroyed, each base with virtual bases by its base version given its entries
+  in the copied class's VTT, also where the implicit copy is made outside the class's constructors
+  ([except.ctor] p2; finding 18 of [differential testing](../design/differential.md#findings)).
 - A copy assignment that is made or defaulted assigns the virtual base: C++14 leaves it open whether
   that is done more than once ([class.copy] p28).  The compiler assigns it once: in
   `struct C : B, A { };`, `B` and `A` each `: virtual V`, `C`'s assignment calls `V`'s

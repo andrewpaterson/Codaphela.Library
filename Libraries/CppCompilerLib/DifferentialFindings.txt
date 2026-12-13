@@ -1,4 +1,4 @@
-Status: in progress 2026-12-13 — findings 1-17, 19 and 20 fixed (Since: lines give the commits); 18 and 21-25 open
+Status: in progress 2026-12-13 — findings 1-20 fixed (Since: lines give the commits); 21-25 open
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -689,6 +689,18 @@ four are the front end's.
    C's own the class is right; for an implicit copy made elsewhere it is the class of the object copied.
    From: night 2026-12-12-1 (c4bf19172, HCP65 5f84a04), set g seeds 20298 and two others, crashed on both targets;
    reduce.py made 32 lines (move-constructing a K7 : K4, K6 in a maker, return k; then throw;) in 43 minutes.
+   Since: df66cf450 (2026-12-13), as you asked ("Fix it", question 36), the cause as read: CopyParts gives each
+   base part it pushes the VTT entries its copy was given (SCPP65IRCleanup::sVTT, PushDestroyPart), and the
+   cleanup's base version destructor takes them (msBaseObjectVTT in CallObject), not its function's class's.  Inside
+   a class's own constructors the parts keep the old way, which is right there.  b5.cpp builds and prints 00000000
+   on both targets, and a probe whose B copy throws, copying a C, an E : C and a C from an E, destroys A, its D and V
+   in g++'s order.  Test: case Diff18CopyPartsDestroyedWithVTT (31; HCP65 a093b833), which crashed the compiler
+   before the fix; it is built with exceptions, as a Differential case with try, throw or catch now is
+   (ConformanceWithExceptions, as difftest.py builds a program of a run).
+   Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
+   272,756 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 20's (TestWindowLib65 on
+   the W65C816 stopped only TestComponentInputEventTime this time); 26 of the 27 HCP65 programs build, HCP65DRGView
+   as before.
 
 19. A const reference to a base, bound to an object of another class through a conversion function returning a
    class derived from that base, corrupts the frame
