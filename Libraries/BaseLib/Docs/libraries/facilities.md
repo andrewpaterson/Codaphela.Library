@@ -38,6 +38,7 @@ test, a quoted append, a text looked for in an array of texts.
 | Whether a `const char*` is NULL or empty | [`StrEmpty`] | BaseLib |
 | A text's lines, or its parts between a character | [`CChars::SplitLines`], [`CChars::Split`] | BaseLib |
 | A text appended in quotes | [`CChars::AppendQuoted`] | BaseLib |
+| UTF-8 read a code point at a time; a code point written as UTF-8 | [`CUTF8`]; [`CUnicode::GetUTF8Length`], [`CUnicode::AppendCodePoint`] | BaseLib |
 | Whether a text is in an array of texts, or where; added only if it isn't | [`CArrayChars::Contains`], [`CArrayChars::GetIndex`], [`CArrayChars::AddIfUnique`] | BaseLib |
 | Find as an editor does: case, whole words, a regular expression, a replacement | [`CTextSearch`], [`CRegex`] | BaseLib |
 | Names matched against what is typed (camel humps, paths) | [`CNameMatcher`] | BaseLib |
@@ -54,6 +55,7 @@ test, a quoted append, a text looked for in an array of texts.
 |---|---|---|
 | Joining, splitting and collapsing paths; a file's name or extension | [`CFileUtil`] ([`CFileUtil::AppendToPath`], [`CFileUtil::SplitPath`], [`CFileUtil::CollapsePath`], [`CFileUtil::FindExtension`]) | BaseLib |
 | A path given as a `const char*` looked into where it is, nothing copied: whether a character separates folders (either slash), the last separator, the file's name, its extension | [`IsPathSeparator`], [`FindLastPathSeparator`], [`FindPathFileName`], [`FindPathExtension`] | BaseLib |
+| A path made relative to a folder (`../` for each folder left); a relative path made whole from a folder | [`MakeRelativePath`], [`FullPathFrom`] ([`BuildLib/BuildWorkspace.h`]) | BuildLib |
 | Whether a file is there, its size, copying, deleting, making folders | [`CFileUtil`] | BaseLib |
 | The files of a folder, by extension or by name | [`CFileUtil::FindFilesWithExtension`], [`CFileUtil::FindFilesWithNameContaining`] | BaseLib |
 | Whether a file is a header, a unit, or a header's own unit | [`IsSourceHeaderFile`], [`IsSourceUnitFile`], [`IsSourceOwnHeader`] | IndexLib |
@@ -74,6 +76,8 @@ test, a quoted append, a text looked for in an array of texts.
 |---|---|---|
 | Sorting an array | [`CArrayBlockBase::QuickSort`] on the array; [`QuickSort`], [`TimSort`] (which keeps equal elements in order) on any memory | BaseLib |
 | A binary search | [`CArrayBlockBase::FindInSorted`] | BaseLib |
+| Whether a value is in an array, or where; added only if it isn't | [`CArrayBlockBase::Contains`], [`CArrayBlockBase::Find`], [`CArrayBlockBase::AddIfUnique`], each a scan of the array: for many, a set ([Choosing a Container](baselib/choosing.md)) | BaseLib |
+| An array used as a stack | [`CArrayBlockBase::Pop`], [`CArrayBlockBase::Tail`], not the last index worked out and removed | BaseLib |
 | A hash of bytes or of an integer | [`HashBytes`], [`HashMix32`], [`HashMix64`] | BaseLib |
 | Counting and finding bits | [`CountBits`], [`FindNextSetBitLarge`] ([`BaseLib/IntegerHelper.h`]) | BaseLib |
 
