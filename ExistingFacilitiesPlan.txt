@@ -1,5 +1,5 @@
-Status: in progress 2026-12-13 — step 0 done by a mechanical screen and a reading of what it flagged (the long functions weren't all read); question 6 built (BaseLib's FindStringInList and its kin, 45 loops changed to call them)
-Next: steps 1 and 2, the two pages; then the long functions read with the pages in hand (question 7)
+Status: in progress 2026-12-13 — step 0 done by a mechanical screen (the long functions weren't all read); question 6 built; steps 1 and 2 built (the chooser page with a row for each of BaseLib's 136 container classes and the site check for it, and the facilities page)
+Next: the long functions read with the two pages in hand (question 7), what is found added to the facilities page; then step 3, the search before writing
 Waiting on the user: nothing
 
 Code written by Claude sessions uses what already exists (plan, 2026-12-13)
@@ -74,6 +74,14 @@ The steps
    the page as used, not used or retired, so a new container can't be added without a row; and each cost is given
    with the test that measures it where there is one.
 
+   Built 2026-12-13: Libraries/BaseLib/Docs/libraries/baselib/choosing.md.  It leads with the survey's six
+   commonest, then tables by need (a sequence, found by a key, the W65C816), then a row for every container
+   class with one of seven verdicts (Use, Ordered only, Prefixes only, Not for new code, Part, Storage, Unused).
+   The site check is HCP65/Website/tools/check_containers.py (in web.py's checks, with its test): 136 classes, each
+   with a row.  The costs were read from the code and say what is allocated, copied and compared; none was
+   measured, and no test is cited for one.  "Unused" is by a search of CommonLibraries, HCP65, HCP65-IDE and
+   LogiCim for the class's name outside BaseLib and its tests.
+
 2. A page for what isn't a container.
    Step 0's kind b, by what the facility does (memory kept from use to use, text parsing, paths and files, threads
    and jobs, logging), each naming the class and its library.  It is short and grows with step 6.
@@ -81,6 +89,12 @@ The steps
    is; an index, a line for each.  It names HCP65's and HCP65-IDE's too (IndexLib, BuildLib, the Kernal's), so it
    doesn't stop at CommonLibraries' edge.  It has no library to own it, so the site check of step 1 has a second
    half: a class whose header comment says it is for use by others (a marker to be chosen) must be on it.
+
+   Built 2026-12-13: Libraries/BaseLib/Docs/libraries/facilities.md, in the site as Existing Facilities above
+   the libraries' own pages: memory kept from use to use, text, paths and files, threads and jobs, sorting and
+   hashing, logging and time; BaseLib's, ThreadLib's, CppCompilerLib's and IndexLib's.  It is a start made from
+   the survey and from BaseLib's headers; BuildLib's and the Kernal's have no line yet.  The second half of the
+   site check (a class marked as for others' use must be on it) is not built: the marker isn't chosen.
 
 3. Search before writing.
    The miss above happened before any code existed, so this is the step that would have caught it.

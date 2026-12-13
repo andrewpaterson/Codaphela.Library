@@ -85,6 +85,8 @@ that [`CObject`]'s destructor relies on (the reasons are in each test's `CMakeLi
 
 ## Pages
 
+- [Choosing a Container](choosing.md): which container for which need and what each costs, with a row for every
+  container class.  Read it before writing or picking one.
 - [Containers](containers.md): the array templates and their size policies; strings; hash maps and sets; and the
   queue, heap, union-find and red-black tree.
 - [Memory](memory.md): mallocators; the general and data memories; free lists and slabs; the TLSF allocator; and what

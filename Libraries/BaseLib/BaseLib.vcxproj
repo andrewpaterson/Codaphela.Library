@@ -1013,6 +1013,8 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Docs\libraries\baselib\index.md" />
+    <None Include="Docs\libraries\facilities.md" />
+    <None Include="Docs\libraries\baselib\choosing.md" />
     <None Include="Docs\libraries\baselib\containers.md" />
     <None Include="Docs\libraries\baselib\memory.md" />
     <None Include="Docs\libraries\baselib\numbers-and-lines.md" />

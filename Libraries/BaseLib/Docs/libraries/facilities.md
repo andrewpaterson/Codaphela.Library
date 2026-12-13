@@ -1,0 +1,75 @@
+# Existing Facilities
+
+This page is read before something is written that might already exist: an allocator, a pool, a buffer that is
+kept, a scan over text, a path joined by hand, a thread or a lock.  It is an index by what a facility does, a line
+for each, across the libraries of every repository; the class's own header comment says the rest.  Containers have
+their own page, [Choosing a Container](baselib/choosing.md).
+
+It is a start, made from what a survey found written twice (CommonLibraries' `ExistingFacilitiesPlan.txt`,
+2026-12-13), and it grows: a facility found written again is added here when it is found.
+
+## Memory kept from use to use
+
+| Need | Use | Library |
+|---|---|---|
+| Pieces of memory added one after another and all given back together, the chunks kept for the next round | [`CMemoryStackExtended`] ([`CMemoryStackExtended::Recycle`]); one fixed block, [`CMemoryStack`] | BaseLib |
+| The same, as scratch memory for one pass | [`CScratchPad`] | BaseLib |
+| One buffer emptied and filled over and over (a line read at a time), not allocated again each time | [`CReuseAllocator`], given to the [`CChars`] or array as its [`CMallocator`] | BaseLib |
+| Bytes that usually fit on the stack and sometimes don't | [`CStackMemory`] | BaseLib |
+| Many objects of one size, made and freed | [`CFreeList`] | BaseLib |
+| An object made by malloc, with its virtual function table set | [`NewMalloc`] ([`BaseLib/ConstructorCall.h`]) | BaseLib |
+| Allocation from many threads without waiting for one lock | [`CThreadMallocator`] | BaseLib |
+| A compiled unit's memory (its tokens, its syntax tree, its scopes) kept for the next unit, one for each thread | [`CCPP65UnitWorkspace`], taken and given back through [`CCPPUnitSchedule::TakeWorkspace`]; the index's threads use it too ([`CWorkspaceIndex::TakeUnitWorkspace`]) | CppCompilerLib |
+
+The allocators themselves (the system's, the TLSF allocator, tracking and counting) are on [Memory](baselib/memory.md).
+
+## Text
+
+| Need | Use | Library |
+|---|---|---|
+| Whether a word is one of a fixed list, or which; a list's text that starts or ends a text | [`FindStringInList`], [`FindStringInListIgnoreCase`], [`FindPrefixInList`], [`FindSuffixInList`], [`FindStringInTable`] | BaseLib |
+| Comparing text, with or without case; finding text without case | [`StringCompare`], [`StringInsensitiveCompare`], [`MemICmp`], [`StrIStr`] | BaseLib |
+| Reading a format: numbers, names, quoted strings, exact text, with comments and white space skipped | [`CTextParser`], with a [`STextParserConfig`] when C++ comments aren't the format's | BaseLib |
+| XML, JSON, YAML, CSV, properties files | The parsers on [Parsers and Markup](baselib/parsers-and-markup.md) | BaseLib |
+| A whole file as text | [`CTextFile`] | BaseLib |
+| Find as an editor does: case, whole words, a regular expression, a replacement | [`CTextSearch`], [`CRegex`] | BaseLib |
+| Names matched against what is typed (camel humps, paths) | [`CNameMatcher`] | BaseLib |
+| Whether a character can be in a C++ name | [`IsIdentifierCharacter`], [`IsIdentifierStart`] ([`CppCompilerLib/CPPNameCharacters.h`]) | CppCompilerLib |
+| The same over source text that isn't tokenised; skipping comments and strings; where a name starts | [`IsSourceNameChar`], [`FindSourceNameStart`], [`SkipSourceNonCode`], [`HasSourceWord`] ([`IndexLib/SourceText.h`]) | IndexLib |
+| Whether a word is a C++ keyword | [`IsCPPKeyword`] | CppCompilerLib |
+| Text built up; numbers, hexadecimal and padding appended | [`CChars`] (its Append functions) | BaseLib |
+
+## Paths and files
+
+| Need | Use | Library |
+|---|---|---|
+| Joining, splitting and collapsing paths; a file's name or extension | [`CFileUtil`] ([`CFileUtil::AppendToPath`], [`CFileUtil::SplitPath`], [`CFileUtil::CollapsePath`], [`CFileUtil::FindExtension`]) | BaseLib |
+| Whether a file is there, its size, copying, deleting, making folders | [`CFileUtil`] | BaseLib |
+| The files of a folder, by extension or by name | [`CFileUtil::FindFilesWithExtension`], [`CFileUtil::FindFilesWithNameContaining`] | BaseLib |
+| Whether a file is a header, a unit, or a header's own unit | [`IsSourceHeaderFile`], [`IsSourceUnitFile`], [`IsSourceOwnHeader`] | IndexLib |
+
+## Threads and jobs
+
+| Need | Use | Library |
+|---|---|---|
+| Work split into jobs that may run at once | [`CJobs`]: [`CWorkerThreadJobs`] on a pool of threads, [`CSerialJobs`] where there is one thread | BaseLib, ThreadLib |
+| A lock | [`CMutex`]; [`CSpinLock`] for a few instructions; [`CSharedMutex`] for many readers; [`CRecursiveLock`] | BaseLib |
+| Waiting for something another thread does | [`CConditionVariable`] | BaseLib |
+| A thread of its own | [`CNativeThread`]; how many to start, [`NumHardwareThreads`] | BaseLib |
+| Saying which thread a function runs on, for the analyser | `THREAD_ROLE`, `THREAD_RUNS`, `THREAD_ON` and the rest ([`BaseLib/ThreadRole.h`]) | BaseLib |
+
+## Sorting, searching and hashing
+
+| Need | Use | Library |
+|---|---|---|
+| Sorting an array | [`CArrayBlockBase::QuickSort`] on the array; [`QuickSort`], [`TimSort`] (which keeps equal elements in order) on any memory | BaseLib |
+| A binary search | [`CArrayBlockBase::FindInSorted`] | BaseLib |
+| A hash of bytes or of an integer | [`HashBytes`], [`HashMix32`], [`HashMix64`] | BaseLib |
+| Counting and finding bits | [`CountBits`], [`FindNextSetBitLarge`] ([`BaseLib/IntegerHelper.h`]) | BaseLib |
+
+## Logging and time
+
+| Need | Use | Library |
+|---|---|---|
+| Reporting an error or a message | [`gcLogger`] ([`CLogger`]) | BaseLib |
+| How long something took | [`CTimer`]; [`GetDebugMicroseconds`] | BaseLib |

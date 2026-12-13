@@ -3210,6 +3210,12 @@
     <None Include="Docs\libraries\baselib\index.md">
       <Filter>Docs\libraries\baselib</Filter>
     </None>
+    <None Include="Docs\libraries\facilities.md">
+      <Filter>Docs\libraries</Filter>
+    </None>
+    <None Include="Docs\libraries\baselib\choosing.md">
+      <Filter>Docs\libraries\baselib</Filter>
+    </None>
     <None Include="Docs\libraries\baselib\containers.md">
       <Filter>Docs\libraries\baselib</Filter>
     </None>
