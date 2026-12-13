@@ -1,6 +1,6 @@
 Status: in progress 2026-12-13 — step 0 done by a mechanical screen and a reading of what it flagged (the long functions weren't all read); nothing built
-Next: steps 1 and 2, the two pages, leading with what the survey found (once questions 5 to 7 are answered)
-Waiting on the user: questions 5 to 7 (the survey's)
+Next: the word-in-a-list helper and its 39 loops (question 6), then steps 1 and 2, the two pages; then the long functions read with the pages in hand (question 7)
+Waiting on the user: nothing
 
 Code written by Claude sessions uses what already exists (plan, 2026-12-13)
 ===========================================================================
@@ -260,9 +260,18 @@ Questions for me
 5. c1: is CMapStringInt (and CMapStringString, CMapStringTemplate) "not for new code", with CHashMapString and
    CHashSetString to be used for text keys instead?  Recommended: yes for new code.  Whether InspectionLib's 52 are
    changed now is a separate job, and the analyser's own speed would say if it is worth it.
+   Answered 2026-12-13: "Yes, not for new code".  The chooser page says so and the finding of step 4a flags a
+   new use.  InspectionLib's 52 stay until asked for; a map walked for its keys in order can't change without a
+   sort, and how many of the 52 are wasn't looked at.
 6. b1: should BaseLib get the missing helper (the index of a text in a zero-ended list of texts, with and without
    a length), and the 39 loops be changed to call it?  Recommended: yes; it is small, and without it the commonest
    finding has nothing to tell a session to use.
+   Answered 2026-12-13: "Add the helper and change the 39".  Library by library, the compiler's with the session
+   working in it told first.  A loop that doesn't fit (letters' case ignored, a prefix, a row and not an index)
+   gets a second form or is left, and the record says which.
 7. The long functions weren't each read, so kind b is a floor.  Read them (1,723 functions, a day or more), or go
    on with what the screen found?  Recommended: go on; the search before writing (step 3) is what addresses kind b,
    and the numbers above are enough to order the work.
+   Answered 2026-12-13: "Option A and we'll (obviously) come back to B once we have the missing docs".  So the
+   long functions are read after steps 1 and 2, by a reader with the two pages to read against; what is found
+   goes on the facilities page.  The baseline stays the screen's, and step 7 repeats the screen.
