@@ -825,6 +825,7 @@ void CCPPClasses::ClassUsing(CCPPClass* pcClass, CCPPSyntaxUsingDeclaration* pcU
 	}
 
 	//What it names is a member the class may name: a base's private member isn't.  [namespace.udecl] 17
+	pcDeclaring = pcBase;
 	pcSymbol = pcBase->FindMemberSymbol(lliName, CPPSK_Field, &pcDeclaring);
 	if (!pcSymbol)
 	{
@@ -843,6 +844,7 @@ void CCPPClasses::ClassUsing(CCPPClass* pcClass, CCPPSyntaxUsingDeclaration* pcU
 	}
 	psUsing = pcClass->macUsings.Add();
 	psUsing->pcBase = pcBase;
+	psUsing->pcDeclaring = pcSymbol ? pcDeclaring : pcBase;
 	psUsing->lliName = lliName;
 }
 

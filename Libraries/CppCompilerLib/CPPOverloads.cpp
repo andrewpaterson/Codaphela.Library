@@ -104,7 +104,8 @@ void CCPPOverloads::Kill(void)
 //
 // Whether pcFunction, a function named lliName, is one of pcClass's overloads: its
 // own, or a base's brought in by a using declaration and not hidden by one of its
-// own with the same parameters.
+// own with the same parameters.  The base a using-declaration names may have the
+// function from a base of its own (using Base::f; with f declared in Base's base).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPOverloads::IsOverloadOf(CCPPClass* pcClass, CCPPFunction* pcFunction, int64 lliName)
@@ -126,7 +127,7 @@ bool CCPPOverloads::IsOverloadOf(CCPPClass* pcClass, CCPPFunction* pcFunction, i
 	for (i = 0; i < pcClass->macUsings.NumElements(); i++)
 	{
 		psUsing = pcClass->macUsings.Get(i);
-		if ((psUsing->pcBase == pcFunction->mpcClass) && (psUsing->lliName == lliName))
+		if (((psUsing->pcBase == pcFunction->mpcClass) || (psUsing->pcDeclaring == pcFunction->mpcClass)) && (psUsing->lliName == lliName))
 		{
 			bUsed = true;
 			break;

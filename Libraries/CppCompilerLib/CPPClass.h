@@ -118,6 +118,7 @@ typedef CArrayTemplate<SCPPBasePath>	CArrayCPPBasePaths;
 struct SCPPUsing
 {
 	CCPPClass*	pcBase;
+	CCPPClass*	pcDeclaring;	//The class looking the name up in pcBase finds it in: pcBase, or one of its bases.  [namespace.udecl] 1
 	int64		lliName;
 };
 
