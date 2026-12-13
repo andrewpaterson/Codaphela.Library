@@ -73,6 +73,157 @@ int StringCompare(const char* ps1, const char* ps2)
 
 ////////////////////////////////////////////////////////////////////////////////////
 //
+// How szText is one of a list's texts (FindStringIn's eMatch).
+//
+////////////////////////////////////////////////////////////////////////////////////
+enum EStringListMatch
+{
+	SLM_Same,
+	SLM_SameIgnoringCase,
+	SLM_Prefix,
+	SLM_Suffix,
+};
+
+
+////////////////////////////////////////////////////////////////////////////////////
+//
+// The index of the first text of a list that szText (its first uiLength
+// characters) is, starts with or ends with, or ARRAY_ELEMENT_NOT_FOUND.
+// The texts are uiStride bytes apart from pszFirst on (a list of texts'
+// is a pointer's size; a table's is its struct's), uiCount of them with
+// the NULLs passed over, or to the first NULL (STRING_LIST_TO_NULL).
+//
+////////////////////////////////////////////////////////////////////////////////////
+static size FindStringIn(const char* szText, size uiLength, const char* const* pszFirst, size uiStride, size uiCount, EStringListMatch eMatch)
+{
+	size				i;
+	const char*			szEntry;
+	size				uiEntry;
+	bool				bFound;
+
+	if (szText == NULL)
+	{
+		return ARRAY_ELEMENT_NOT_FOUND;
+	}
+
+	for (i = 0; i < uiCount; i++)
+	{
+		szEntry = *(const char* const*)((const char*)pszFirst + (i * uiStride));
+		if (szEntry == NULL)
+		{
+			if (uiCount == STRING_LIST_TO_NULL)
+			{
+				break;
+			}
+			continue;
+		}
+
+		uiEntry = StrLen(szEntry);
+		if (eMatch == SLM_Same)
+		{
+			bFound = (uiEntry == uiLength) && (memcmp(szEntry, szText, uiLength) == 0);
+		}
+		else if (eMatch == SLM_SameIgnoringCase)
+		{
+			bFound = (uiEntry == uiLength) && (MemICmp(szEntry, szText, uiLength) == 0);
+		}
+		else if (eMatch == SLM_Prefix)
+		{
+			bFound = (uiEntry <= uiLength) && (memcmp(szEntry, szText, uiEntry) == 0);
+		}
+		else
+		{
+			bFound = (uiEntry <= uiLength) && (memcmp(szEntry, szText + (uiLength - uiEntry), uiEntry) == 0);
+		}
+		if (bFound)
+		{
+			return i;
+		}
+	}
+	return ARRAY_ELEMENT_NOT_FOUND;
+}
+
+
+////////////////////////////////////////////////////////////////////////////////////
+//
+// Which of a list's texts szText is.
+//
+////////////////////////////////////////////////////////////////////////////////////
+size FindStringInList(const char* szText, const char* const* aszList, size uiCount)
+{
+	return FindStringIn(szText, szText ? StrLen(szText) : 0, aszList, sizeof(const char*), uiCount, SLM_Same);
+}
+
+
+////////////////////////////////////////////////////////////////////////////////////
+//
+// Which of a list's texts szText's first uiLength characters are.
+//
+////////////////////////////////////////////////////////////////////////////////////
+size FindStringInList(const char* szText, size uiLength, const char* const* aszList, size uiCount)
+{
+	return FindStringIn(szText, uiLength, aszList, sizeof(const char*), uiCount, SLM_Same);
+}
+
+
+////////////////////////////////////////////////////////////////////////////////////
+//
+// Which of a list's texts szText is, whatever the case of its letters.
+//
+////////////////////////////////////////////////////////////////////////////////////
+size FindStringInListIgnoreCase(const char* szText, const char* const* aszList, size uiCount)
+{
+	return FindStringIn(szText, szText ? StrLen(szText) : 0, aszList, sizeof(const char*), uiCount, SLM_SameIgnoringCase);
+}
+
+
+////////////////////////////////////////////////////////////////////////////////////
+//
+// The first of a list's texts that szText starts with.
+//
+////////////////////////////////////////////////////////////////////////////////////
+size FindPrefixInList(const char* szText, const char* const* aszList, size uiCount)
+{
+	return FindStringIn(szText, szText ? StrLen(szText) : 0, aszList, sizeof(const char*), uiCount, SLM_Prefix);
+}
+
+
+////////////////////////////////////////////////////////////////////////////////////
+//
+// The first of a list's texts that szText ends with.
+//
+////////////////////////////////////////////////////////////////////////////////////
+size FindSuffixInList(const char* szText, const char* const* aszList, size uiCount)
+{
+	return FindStringIn(szText, szText ? StrLen(szText) : 0, aszList, sizeof(const char*), uiCount, SLM_Suffix);
+}
+
+
+////////////////////////////////////////////////////////////////////////////////////
+//
+// Which row of a table has szText as its text: pszFirst is the first row's
+// text field and uiStride a row's size.
+//
+////////////////////////////////////////////////////////////////////////////////////
+size FindStringInTable(const char* szText, const char* const* pszFirst, size uiStride, size uiCount)
+{
+	return FindStringIn(szText, szText ? StrLen(szText) : 0, pszFirst, uiStride, uiCount, SLM_Same);
+}
+
+
+////////////////////////////////////////////////////////////////////////////////////
+//
+// Which row of a table has szText's first uiLength characters as its text.
+//
+////////////////////////////////////////////////////////////////////////////////////
+size FindStringInTable(const char* szText, size uiLength, const char* const* pszFirst, size uiStride, size uiCount)
+{
+	return FindStringIn(szText, uiLength, pszFirst, uiStride, uiCount, SLM_Same);
+}
+
+
+////////////////////////////////////////////////////////////////////////////////////
+//
 //
 ////////////////////////////////////////////////////////////////////////////////////
 int StringInsensitiveCompare(const char* ps1, const char* ps2)

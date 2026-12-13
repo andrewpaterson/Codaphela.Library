@@ -25,11 +25,28 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include <string.h>
 #include "Define.h"
 #include "PrimitiveTypes.h"
+#include "ArrayElementNotFound.h"
+
+
+//A list of texts' count when it ends with a NULL and isn't counted (FindStringInList and the rest).
+#define STRING_LIST_TO_NULL	MAX_SIZE
 
 
 int			StringCompare(const char* ps1, const char* ps2);
 int			StringInsensitiveCompare(const char* ps1, const char* ps2);
 const char*	StrIStr(const char* ps1, const char* ps2);
+
+//Which of a list of texts a text is: its index, or ARRAY_ELEMENT_NOT_FOUND.  Use these, not a loop of compares, for
+//"is this word one of these" and for a name's enumerator.  The list has uiCount texts (a NULL among them is passed
+//over), or ends with a NULL.  A table is a list whose texts are a field of an array's structs: pszFirst is the first
+//struct's field and uiStride the struct's size (FindStringInTable(sz, &gasRows[0].szName, sizeof(gasRows[0]))).
+size		FindStringInList(const char* szText, const char* const* aszList, size uiCount = STRING_LIST_TO_NULL);
+size		FindStringInList(const char* szText, size uiLength, const char* const* aszList, size uiCount = STRING_LIST_TO_NULL);  //szText's first uiLength characters are the text.
+size		FindStringInListIgnoreCase(const char* szText, const char* const* aszList, size uiCount = STRING_LIST_TO_NULL);
+size		FindPrefixInList(const char* szText, const char* const* aszList, size uiCount = STRING_LIST_TO_NULL);  //The first of the list that szText starts with.
+size		FindSuffixInList(const char* szText, const char* const* aszList, size uiCount = STRING_LIST_TO_NULL);  //The first of the list that szText ends with.
+size		FindStringInTable(const char* szText, const char* const* pszFirst, size uiStride, size uiCount = STRING_LIST_TO_NULL);
+size		FindStringInTable(const char* szText, size uiLength, const char* const* pszFirst, size uiStride, size uiCount = STRING_LIST_TO_NULL);
 int			MemICmp(const void* pv1, const void* pv2, size iLength);
 int			MemICmpLarge(const void* pv1, const void* pv2, lsize iLength);
 int			MemCmp(const void* pv1, size iLen1, const void* pv2, size iLen2);

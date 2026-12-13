@@ -665,6 +665,75 @@ void TestMemICmpLarge(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Which of a list of texts a text is: a list ended by a NULL and a
+// counted one (whose NULLs are passed over), the text whole or by its
+// length, its letters' case ignored, a text the list has the start or the
+// end of, and a table of structs with a text field.
+//
+//////////////////////////////////////////////////////////////////////////
+struct STestStringRow
+{
+	int			iValue;
+	const char*	szName;
+	char		cMark;
+};
+
+
+void TestFindStringInList(void)
+{
+	const char*		aszEnded[] = { "for", "while", "do", "format", NULL };
+	const char*		aszCounted[] = { "one", NULL, "three", "four" };
+	STestStringRow	asRows[] = { { 1, "alpha", 'a' }, { 2, "beta", 'b' }, { 3, "gamma", 'g' }, { 0, NULL, 0 } };
+	const char*		aszNone[] = { NULL };
+
+	AssertSize(0, FindStringInList("for", aszEnded));
+	AssertSize(2, FindStringInList("do", aszEnded));
+	AssertSize(3, FindStringInList("format", aszEnded));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, FindStringInList("fo", aszEnded));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, FindStringInList("fork", aszEnded));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, FindStringInList("For", aszEnded));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, FindStringInList("", aszEnded));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, FindStringInList(NULL, aszEnded));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, FindStringInList("for", aszNone));
+
+	//Counted: the NULL is passed over and the texts after it are still the list's; the count is the list's end.
+	AssertSize(0, FindStringInList("one", aszCounted, 4));
+	AssertSize(2, FindStringInList("three", aszCounted, 4));
+	AssertSize(3, FindStringInList("four", aszCounted, 4));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, FindStringInList("four", aszCounted, 3));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, FindStringInList("one", aszCounted, 0));
+
+	//By length: the text needn't end where the word does.
+	AssertSize(1, FindStringInList("while (x)", 5, aszEnded));
+	AssertSize(0, FindStringInList("format", 3, aszEnded));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, FindStringInList("while (x)", 6, aszEnded));
+	AssertSize(2, FindStringInList("threescore", 5, aszCounted, 4));
+
+	AssertSize(1, FindStringInListIgnoreCase("WHILE", aszEnded));
+	AssertSize(3, FindStringInListIgnoreCase("Four", aszCounted, 4));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, FindStringInListIgnoreCase("WHILES", aszEnded));
+
+	//The first of the list the text starts with ("for", though "format" is its too), or ends with.
+	AssertSize(0, FindPrefixInList("format this", aszEnded));
+	AssertSize(2, FindPrefixInList("done", aszEnded));
+	AssertSize(0, FindPrefixInList("for", aszEnded));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, FindPrefixInList("fo", aszEnded));
+	AssertSize(2, FindSuffixInList("redo", aszEnded));
+	AssertSize(3, FindSuffixInList("reformat", aszEnded));
+	AssertSize(2, FindSuffixInList("twenty three", aszCounted, 4));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, FindSuffixInList("o", aszEnded));
+
+	AssertSize(1, FindStringInTable("beta", &asRows[0].szName, sizeof(STestStringRow)));
+	AssertSize(2, FindStringInTable("gamma", &asRows[0].szName, sizeof(STestStringRow), 3));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, FindStringInTable("gamma", &asRows[0].szName, sizeof(STestStringRow), 2));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, FindStringInTable("delta", &asRows[0].szName, sizeof(STestStringRow)));
+	AssertSize(0, FindStringInTable("alphabet", 5, &asRows[0].szName, sizeof(STestStringRow)));
+	AssertInt(2, asRows[FindStringInTable("beta", &asRows[0].szName, sizeof(STestStringRow))].iValue);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestStringHelper(void)
@@ -674,6 +743,7 @@ void TestStringHelper(void)
     TestStrCmp();
 	TestStrICmp();
 	TestStrIStr();
+	TestFindStringInList();
 	TestStrRev();
 	TestMemICmp();
 	TestIToA();
