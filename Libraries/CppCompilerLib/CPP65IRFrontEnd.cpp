@@ -75,6 +75,7 @@ void CCPP65IRFrontEnd::Init(CCPPUnit* pcUnit, bool bConstants)
 	msVTTArgument = IRNone();
 	mbBaseVersion = false;
 	mpcBaseObject = NULL;
+	msBaseObjectVTT = IRNone();
 	mpcValue = NULL;
 	mpcProfiledCaller = NULL;
 	mbProfiledCaller = false;
@@ -467,6 +468,7 @@ void CCPP65IRFrontEnd::BeginWriting(CCPPFunction* pcFunction, const char* szLabe
 	masDebugVariables.Init();
 	miVariableSlots = 0;
 	mpcBaseObject = NULL;
+	msBaseObjectVTT = IRNone();
 	msVTT = IRNone();
 	msVTTArgument = IRNone();
 	mpcFunction = mcModule.AddFunction(szLabel, sReturn, uiAttributes);

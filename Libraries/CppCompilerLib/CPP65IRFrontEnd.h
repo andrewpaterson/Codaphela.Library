@@ -256,6 +256,7 @@ protected:
 	CCPPFunction*			mpcCPPFunction;
 	bool					mbBaseVersion;		//The base version of a constructor or destructor is being written: its class's virtual bases are left alone.
 	CCPPClass*				mpcBaseObject;		//The class whose base version the next constructor or destructor call is (a base subobject's), or NULL.
+	SIRReference			msBaseObjectVTT;	//That base version's VTT entries when they aren't found in the class being written's (a copy's part), or IRNone.
 	SIRReference			msThis;				//A member function's this, IRNone in others; in a lambda's body the enclosing object's, if it captures it.
 	SIRReference			msClosure;			//A lambda's operator(): the closure it is called on, IRNone in others.
 	SIRReference			msResult;			//Where a function that returns an object makes it, IRNone in others.
@@ -439,7 +440,7 @@ protected:
 	bool			IsNullable(CCPPSyntaxNewExpression* pcNew, CCPPFunction* pcAllocation);
 	bool			PartsWanted(void);
 	bool			NeedsDestroying(SCPP65Type* psType);
-	void			PushDestroyPart(SIRReference sAddress, SCPP65Type* psType, CCPPClass* pcBaseObject, size uiAt = MAX_SIZE);
+	void			PushDestroyPart(SIRReference sAddress, SCPP65Type* psType, CCPPClass* pcBaseObject, size uiAt = MAX_SIZE, SIRReference sVTT = IRNone());
 	bool			MemberInitialised(size uiAt, size uiTemporaries, SIRReference sAddress, SCPP65Type* psType, CCPPClass* pcBaseObject);
 	void			PushAddressPart(ECPP65IRPart ePart, SIRReference sAddress);
 	void			DestructorStart(void);

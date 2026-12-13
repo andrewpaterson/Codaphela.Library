@@ -1179,9 +1179,15 @@ bool CCPP65IRFrontEnd::CallObject(CCPPFunction* pcFunction, SIRReference sObject
 	if (mpcBaseObject && (pcFunction->mpcClass == mpcBaseObject) && ((pcFunction->meKind == CPPFK_Constructor) || (pcFunction->meKind == CPPFK_Destructor)))
 	{
 		//A base subobject's: its base version, which leaves the virtual bases to the complete object's, given its VTT
-		//entries in the object's (or for a delegated constructor's base version, the same).
+		//entries in the object's (or for a delegated constructor's base version, the same).  A part of an object copied
+		//outside its class's constructors (CopyParts) was given them: its class isn't the one being written.
 		mpcBaseObject = NULL;
-		if (pcFunction->mpcClass->HasVirtualBases())
+		if (pcFunction->mpcClass->HasVirtualBases() && !msBaseObjectVTT.IsNone())
+		{
+			sSymbol = FunctionSymbol(pcFunction, true);
+			msVTTArgument = msBaseObjectVTT;
+		}
+		else if (pcFunction->mpcClass->HasVirtualBases())
 		{
 			iIndex = (pcFunction->mpcClass == mpcCPPFunction->mpcClass) ? 0 : mpcUnit->GetClassData()->VTTIndex(mpcCPPFunction->mpcClass, pcFunction->mpcClass);
 			if (iIndex < 0)

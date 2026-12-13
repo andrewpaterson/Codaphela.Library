@@ -89,6 +89,7 @@ struct SCPP65IRCleanup
 	//A part's (CPP65IRC_Part).
 	ECPP65IRPart	ePart;
 	CCPPClass*		pcBaseObject;
+	SIRReference	sVTT;			//pcBaseObject's VTT entries, if not the class being written's (VTTOf).
 	CCPPFunction*	pcFunction;
 	CCPPSyntax*		pcFor;
 	const char*		szRuntime;

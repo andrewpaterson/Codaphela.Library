@@ -247,8 +247,10 @@ bool CCPP65IRFrontEnd::UndoPart(SCPP65IRCleanup* psPart)
 	case CPP65IRP_Destroy:
 		pcBaseObject = mpcBaseObject;
 		mpcBaseObject = psPart->pcBaseObject;
+		msBaseObjectVTT = psPart->sVTT;
 		bResult = Destroy(psPart->sPlace.sAddress, psPart->sPlace.psType);
 		mpcBaseObject = pcBaseObject;
+		msBaseObjectVTT = IRNone();
 		return bResult;
 	case CPP65IRP_FreeException:
 		asTypes[0] = IRType(IRTK_Pointer);
@@ -378,11 +380,12 @@ bool CCPP65IRFrontEnd::NeedsDestroying(SCPP65Type* psType)
 //////////////////////////////////////////////////////////////////////////
 //
 // A part made, to be destroyed (pcBaseObject: a base, with the base version
-// of its destructor) if an exception comes before what it is part of is
-// made: when parts are wanted and it has a destructor.
+// of its destructor, given sVTT, its VTT entries, or if that is IRNone its
+// entries in the class being written's) if an exception comes before what
+// it is part of is made: when parts are wanted and it has a destructor.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPP65IRFrontEnd::PushDestroyPart(SIRReference sAddress, SCPP65Type* psType, CCPPClass* pcBaseObject, size uiAt)
+void CCPP65IRFrontEnd::PushDestroyPart(SIRReference sAddress, SCPP65Type* psType, CCPPClass* pcBaseObject, size uiAt, SIRReference sVTT)
 {
 	SCPP65IRCleanup	sPart;
 
@@ -395,6 +398,7 @@ void CCPP65IRFrontEnd::PushDestroyPart(SIRReference sAddress, SCPP65Type* psType
 	sPart.sPlace.sAddress = sAddress;
 	sPart.sPlace.psType = psType;
 	sPart.pcBaseObject = pcBaseObject;
+	sPart.sVTT = sVTT;
 	if (uiAt < mcCleanups.NumEntries())
 	{
 		mcCleanups.InsertPart(uiAt, &sPart);

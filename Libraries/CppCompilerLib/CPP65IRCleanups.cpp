@@ -119,6 +119,7 @@ void SCPP65IRCleanup::Clear(ECPP65IRCleanup eNewKind)
 	pcUndo = NULL;
 	ePart = CPP65IRP_Destroy;
 	pcBaseObject = NULL;
+	sVTT = IRNone();
 	pcFunction = NULL;
 	pcFor = NULL;
 	szRuntime = NULL;

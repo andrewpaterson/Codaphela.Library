@@ -2553,22 +2553,25 @@ bool CCPP65IRFrontEnd::CopyParts(CCPPClass* pcClass, SIRReference sDestination, 
 	SCPPVirtualBase*	psVirtual;
 	SCPPField*			psField;
 	SCPP65Type*			psType;
+	SIRReference		sBaseVTT;
 	size				i;
 	size				uiMark;
 	int					j;
 	int					iCount;
 	int					iOffset;
 
-	//Each part copied is a part until the object is: an exception from a later one's copy destroys it.  [except.ctor] 2
+	//Each part copied is a part until the object is: an exception from a later one's copy destroys it, a base given
+	//its VTT entries in pcClass's, as its copy was.  [except.ctor] 2
 	uiMark = mcCleanups.NumEntries();
 	for (i = 0; sVTT.IsNone() && (i < pcClass->macVirtualBases.NumElements()); i++)
 	{
 		psVirtual = pcClass->macVirtualBases.Get(i);
-		if (!CopyPart(psVirtual->pcClass, AddressAt(sDestination, psVirtual->iOffset), VirtualBaseAddress(sSource, pcClass, psVirtual->pcClass), bMove, BaseVTT(pcClass, sVTT, psVirtual->pcClass)))
+		sBaseVTT = BaseVTT(pcClass, sVTT, psVirtual->pcClass);
+		if (!CopyPart(psVirtual->pcClass, AddressAt(sDestination, psVirtual->iOffset), VirtualBaseAddress(sSource, pcClass, psVirtual->pcClass), bMove, sBaseVTT))
 		{
 			return false;
 		}
-		PushDestroyPart(AddressAt(sDestination, psVirtual->iOffset), psVirtual->pcClass->mpsType, psVirtual->pcClass);
+		PushDestroyPart(AddressAt(sDestination, psVirtual->iOffset), psVirtual->pcClass->mpsType, psVirtual->pcClass, MAX_SIZE, sBaseVTT);
 	}
 	for (i = 0; i < pcClass->macBases.NumElements(); i++)
 	{
@@ -2577,11 +2580,12 @@ bool CCPP65IRFrontEnd::CopyParts(CCPPClass* pcClass, SIRReference sDestination, 
 		{
 			continue;
 		}
-		if (!CopyPart(psBase->pcClass, AddressAt(sDestination, psBase->iOffset), AddressAt(sSource, psBase->iOffset), bMove, BaseVTT(pcClass, sVTT, psBase->pcClass)))
+		sBaseVTT = BaseVTT(pcClass, sVTT, psBase->pcClass);
+		if (!CopyPart(psBase->pcClass, AddressAt(sDestination, psBase->iOffset), AddressAt(sSource, psBase->iOffset), bMove, sBaseVTT))
 		{
 			return false;
 		}
-		PushDestroyPart(AddressAt(sDestination, psBase->iOffset), psBase->pcClass->mpsType, psBase->pcClass);
+		PushDestroyPart(AddressAt(sDestination, psBase->iOffset), psBase->pcClass->mpsType, psBase->pcClass, MAX_SIZE, sBaseVTT);
 	}
 	for (i = 0; i < pcClass->macFields.NumElements(); i++)
 	{
