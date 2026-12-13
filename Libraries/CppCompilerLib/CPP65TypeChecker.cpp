@@ -3221,10 +3221,70 @@ SCPP65Type* CCPP65TypeChecker::ResultPlace(SCPP65Type* psType, CCPPSyntax* pcNod
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a cast to a reference, static_cast<T&>(x) or (T&)x, is the
+// reference T& t(x) would be, and not x itself: x is neither of the type
+// referred to (const and volatile aside) nor an object of a class of its
+// hierarchy, and a reference variable could be initialised from it, bound
+// to what its conversion function returns or to a temporary made from it.
+// A T& that isn't const binds to no temporary and to what a conversion
+// function returns only as an lvalue, and a T&& to no lvalue.  (T&)x is a
+// static_cast where one is, and a reinterpret_cast only where not.
+// [expr.static.cast] 4, [expr.cast] 4, [dcl.init.ref] 5
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::InitialisesReference(SCPP65Type* psTo, CCPPSyntax* pcOperand, CCPPSyntax* pcCast)
+{
+	CCPPBoundConversion	cBound;
+	SCPP65Type*			psValue;
+	SCPP65Type*			psReferred;
+	SCPP65Type*			psReturn;
+	bool				bLvalueOnly;
+	bool				bResult;
+
+	if ((pcCast->GetKind() != CPPS_CastExpression) && ((pcCast->GetKind() != CPPS_NamedCastExpression) || (((CCPPSyntaxNamedCastExpression*)pcCast)->meCast != CT_static_cast)))
+	{
+		return false;
+	}
+	if (!psTo || !psTo->IsReference() || psTo->psBase->IsFunction())
+	{
+		return false;
+	}
+	psReferred = psTo->psBase->Unqualified();
+	mpcDiagnostics->BeginSilentTrial();
+	psValue = ValueTypeOf(pcOperand);
+	psValue = psValue ? psValue->WithoutReference()->Unqualified() : NULL;
+	bResult = psValue && !psValue->Equals(psReferred);
+	if (bResult && psValue->IsClass() && psReferred->IsClass())
+	{
+		bResult = !mpcUnit->GetClasses()->IsDerived(psValue->pcClass, psReferred->pcClass, NULL) && !mpcUnit->GetClasses()->IsDerived(psReferred->pcClass, psValue->pcClass, NULL);
+	}
+	bLvalueOnly = !psTo->bRvalue && !psTo->psBase->bConst;
+	if (bResult && bLvalueOnly && mpcBinder->BindsToTemporary(psTo, pcOperand))
+	{
+		bResult = false;
+	}
+	if (bResult && psValue->IsClass())
+	{
+		mpcBinder->BindObjectConversion(psValue->pcClass, psValue->bConst, psTo, false, pcCast, &cBound);
+		psReturn = cBound.mpcFunction ? cBound.mpcFunction->mpsReturn : NULL;
+		if (psReturn && (bLvalueOnly ? !(psReturn->IsReference() && !psReturn->bRvalue) : (psTo->bRvalue && psReturn->IsReference() && !psReturn->bRvalue)))
+		{
+			bResult = false;
+		}
+	}
+	bResult = bResult && Initialise(psTo, pcOperand, pcCast);
+	mpcDiagnostics->EndSilentTrial();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A cast to a reference, (T&)x or static_cast<T&&>(x): x itself as a T,
 // which is its own type (const taken away or not) or, for an object, a
-// base or a derived class of its class; any other type only by
-// reinterpret_cast, or by (T&)x.  [expr.static.cast] 2, 3
+// base or a derived class of its class; or the reference T& t(x) would be
+// (InitialisesReference); any other type only by reinterpret_cast, or by
+// (T&)x.  [expr.static.cast] 2, 3, 4
 //
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPP65TypeChecker::ReferenceCast(SCPP65Type* psTo, CCPPSyntax* pcOperand, CCPPSyntax* pcNode)
@@ -3232,6 +3292,10 @@ SCPP65Type* CCPP65TypeChecker::ReferenceCast(SCPP65Type* psTo, CCPPSyntax* pcOpe
 	SCPP65Type*	psPlace;
 	SCPP65Type*	psReferred;
 
+	if (InitialisesReference(psTo, pcOperand, pcNode))
+	{
+		return Initialise(psTo, pcOperand, pcNode) ? psTo : NULL;
+	}
 	psPlace = Place(pcOperand);
 	if (!psPlace)
 	{

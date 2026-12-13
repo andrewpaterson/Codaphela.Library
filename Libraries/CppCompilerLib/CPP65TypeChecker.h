@@ -107,6 +107,7 @@ protected:
 
 public:
 	bool			CanInitialise(SCPP65Type* psType, CCPPSyntax* pcInitialiser);
+	bool			InitialisesReference(SCPP65Type* psTo, CCPPSyntax* pcOperand, CCPPSyntax* pcCast);
 	bool			Construct(SCPP65Type* psType, CArraySyntax* papcArguments, CCPPSyntax* pcInitialiser, CCPPSyntax* pcNode);
 	const char*		NotAPlace(CCPPSyntaxName* pcName);
 	void			VisitDefault(CCPPSyntax* pcNode) override;

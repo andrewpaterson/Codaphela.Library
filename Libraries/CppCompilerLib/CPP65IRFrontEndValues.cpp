@@ -1060,7 +1060,10 @@ bool CCPP65IRFrontEnd::IsReferenceCast(CCPPSyntax* pcExpression)
 // The place a cast to a reference, static_cast<T&&>(x), refers to: x's,
 // or for an object of another class of its hierarchy that class's part
 // (dynamic_cast<T&>'s, DynamicCastPlace), or the object of a derived class
-// that x is a base of (DerivedAddress, but for reinterpret_cast).
+// that x is a base of (DerivedAddress, but for reinterpret_cast); or what
+// T& t(x) would refer to (CCPP65TypeChecker::InitialisesReference): a
+// temporary made from x, or what x's conversion function returns.
+// [expr.static.cast] 4
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::ReferenceCastPlace(CCPPSyntax* pcCast, SCPP65Type* psReference, SCPP65IRPlace* psPlace)
@@ -1072,6 +1075,16 @@ bool CCPP65IRFrontEnd::ReferenceCastPlace(CCPPSyntax* pcCast, SCPP65Type* psRefe
 	if ((pcCast->GetKind() == CPPS_NamedCastExpression) && (((CCPPSyntaxNamedCastExpression*)pcCast)->meCast == CT_dynamic_cast))
 	{
 		return DynamicCastPlace(pcCast, psReference, psPlace);
+	}
+	if (mpcUnit->GetTypeChecker()->InitialisesReference(psReference, pcOperand, pcCast))
+	{
+		if (mpcUnit->GetBinder()->BindsToTemporary(psReference, pcOperand) ? !ValueTemporary(pcOperand, psReference->psBase, &sOperand) : !ReferredPlace(pcOperand, psReference, &sOperand))
+		{
+			return false;
+		}
+		psPlace->psType = psReference->psBase;
+		psPlace->psBitField = NULL;
+		return ReferenceAddress(&sOperand, psReference, &psPlace->sAddress);
 	}
 	if (!Place(pcOperand, &sOperand))
 	{
