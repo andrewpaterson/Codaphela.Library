@@ -1370,10 +1370,15 @@ bool CCPPExceptions::MayThrow(CCPPSyntax* pcExpression)
 		bThrows = ConditionalMayThrow((CCPPSyntaxConditionalExpression*)pcExpression);
 		break;
 	case CPPS_SubscriptExpression:
-		//The built-in [] on what an object converts to: a pointer, or an integer beside one.  (An object's operator[]
-		//isn't asked here.)
+		//An object's operator[], and its index given the parameter as an argument is; or the built-in [] on what an
+		//object converts to: a pointer, or an integer beside one.  [over.sub] 1
 		pcSubscript = (CCPPSyntaxSubscriptExpression*)pcExpression;
-		if (!mpcUnit->GetTypeChecker()->IsObjectSubscript(pcSubscript))
+		if (mpcUnit->GetTypeChecker()->IsObjectSubscript(pcSubscript))
+		{
+			bThrows = !mpcBinder->BindOwnOperator(CT_OpenSquareBracket, pcSubscript->mpcArray, pcSubscript->mpcIndex, pcSubscript, &cBound, false) || !cBound.mpcFunction || !IsNoexcept(cBound.mpcFunction) ||
+					  ((cBound.mpcFunction->mapsParameters.NumElements() > 0) && ArgumentMayThrow(pcSubscript->mpcIndex, cBound.mpcFunction->mapsParameters.GetPtr(0)));
+		}
+		else
 		{
 			bThrows = OperandMayThrow(pcSubscript->mpcArray, mpcUnit->GetTypeChecker()->SubscriptOperandType(pcSubscript, false)) ||
 					  OperandMayThrow(pcSubscript->mpcIndex, mpcUnit->GetTypeChecker()->SubscriptOperandType(pcSubscript, true));
