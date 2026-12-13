@@ -1,6 +1,6 @@
-Status: not started 2026-12-13 — plan written and its claims checked against the code; questions 1 to 4 answered; nothing built
-Next: step 0, the survey that gives the baseline and says which kinds of miss are common
-Waiting on the user: the word to start step 0
+Status: in progress 2026-12-13 — step 0 done by a mechanical screen and a reading of what it flagged (the long functions weren't all read); nothing built
+Next: steps 1 and 2, the two pages, leading with what the survey found (once questions 5 to 7 are answered)
+Waiting on the user: questions 5 to 7 (the survey's)
 
 Code written by Claude sessions uses what already exists (plan, 2026-12-13)
 ===========================================================================
@@ -130,6 +130,95 @@ The steps
    learnt.
 
 
+The survey's results (step 0, 2026-12-13)
+----------------------------------------
+
+What was read.  The seven libraries are 438,547 lines in 1,132 files, all but 39 of the files added since 2026-10-01
+(the oldest path's first commit is 2026-11-03), so all of it was counted as session-written.  It holds 1,093 classes
+and structs and 11,405 functions, 1,723 of them over 40 lines.
+
+How, and what that leaves out.  Not as the step said.  Every class and struct was listed with its fields and
+screened for a pointer to its own type, a pointer with a count and a capacity, and a container's name; every
+function was screened for malloc, realloc and calloc, new[], memmove, a walk of a next pointer, a loop that compares
+and leaves, and five string compares or more.  What was flagged (37 types, about 330 functions) was read at the
+flagged lines, and each count below was then taken by a search of its own.  The 1,723 long functions were not each
+read: a reinvention with a shape the screen didn't have is not in these numbers, so they are a floor.  Kind b
+(a facility written again that isn't a container) is the kind most undercounted, for the same reason the chunk pool
+wasn't caught: nothing mechanical knows what a class is for.
+
+The instances, by pattern (a: container by hand, b: facility written again, c: costs more than needed):
+
+  a1. A linked list by hand: 6, all CppCompilerLib.  SCPPHeaderDeclaration::psNext (malloc'd, walked to its end to
+      add), CPPConditional::mpcNext, SPPCachedHeader::psNext (with an Unlink that walks), SCPP65Type::
+      psNextSameBase (a hash table's chain by hand), CCPPSymbol::mpcNext (a name's overloads, walked in about 25
+      functions), CCPPSyntaxLazyDeclaration::mpcNextMember.  The symbol's and the type's are in arenas and look
+      meant; the header declaration's and the cached header's are plain lists.
+  a2. An array by malloc(n * sizeof), freed at the function's end, where a CArrayTemplate local would do: 11.
+      CppCompilerLib 4 (CCPPVtable::AddVirtualPart, CDefineMap::Dump, CIRInterpreter::AddObject and PushFrame),
+      InspectionLib 3 (CHandLoop::Inspect, CRepeatedPattern::Inspect, CSourceLines::Init), the IDE 4
+      (CIDEDebugger::StepRanges, CIDEDiffs::ShowCompareWithBranchDialog, CIDEMoveMembers::ShowDialog, and
+      CIDEDuplicateSearch::SearchRuns, whose calloc'd bytes are a bit set: CArrayBit).
+  b1. "Is this word one of a fixed list", a loop over a table of strings written out each time: 39.
+      CppCompilerLib 7 (FindIROpcode, FindIRTypeKind, IRIsIdiomLibrary, CCPPBuiltins::FindBuiltin, IsCPPKeyword,
+      CCPPIndex::FindThreadMarkKind, CPreprocessorExpression::PeekBinaryOperator), CppCompiler65Lib 4, IndexLib 4,
+      InspectionLib 12 (IsHelperText, IsJump, IsPlumbing, IsOutput, IsBound, IsInInit, IsParameterTypeWord,
+      IsParameterQualifier and four more, each file with its own), BuildLib 3, the IDE 9.  The commonest pattern by
+      far, and there is nothing to use instead: BaseLib has no "index of this text in this list".  It is a facility
+      that is missing, written 39 times (question 6).
+  b2. A letter-or-digit test written out ((c >= 'a') && (c <= 'z') || ...): 24 lines in 20 files.  InspectionLib 12
+      in 10 files, the IDE 7 in 5, CppCompilerLib 4, BuildLib 1.  IsIdentifierCharacter (CppCompilerLib,
+      CPPNameCharacters.h) and IsSourceNameChar (IndexLib, SourceText.h) exist and both libraries can reach them.
+  b3. malloc(sizeof(T)) and a cast for one object, where NewMalloc<T>() is BaseLib's and is used 106 times in the
+      same libraries: 15.  CppCompilerLib 6, the IDE 6, BuildLib 2, the Kernal 1.
+  c1. CMapStringInt in InspectionLib: 52 declared (103 uses), and CHashMapString or CHashSetString nowhere in it.
+      The library was first committed 2026-12-07; the hash map and set are from 2026-11-23 and 24.  CMapStringInt
+      is a sorted array of node pointers (CMapBlock over CArrayBlockSorted): a node allocated for each key and the
+      array shifted on an insert.  28 of its 53 Puts store 0 or 1: it is being used as a set.  CAnalysis's own
+      comments say what they hold ("every name those units have").  This is the plan's second complaint exactly, in
+      the analyser itself.
+  c2. A CArrayChars used as a set (AddIfUnique, a search of the whole array for each add): 89 calls.  The IDE 56,
+      CppCompilerLib 22, IndexLib 6, InspectionLib 4, BuildLib 1.  Many are a handful of files or names, where it
+      is right; which are large wasn't found out, as the plan said it couldn't be by reading.
+
+Looked at and judged right: the Kernal's fixed tables searched by name (devices, drivers, modules, exports), its
+message ring and its typed-line buffer, which have no heap to use; the optimiser's small "seen" arrays with a bound
+in their names; walks up a syntax node's parents.  Not counted either way: three searches for text inside text that
+isn't ended by a zero (IR816OperandsHave and two like it), which strstr can't do.
+std:: appears only as the names the compiler itself compiles (initializer_list, nullptr_t, type_info): no session
+used a standard container.
+
+The baseline: instances of a and b for a thousand lines (c is counted in uses, above, and not here).
+
+                        lines     a     b   a+b   for 1,000 lines
+    CppCompilerLib     168,512   10    17    27        0.16
+    CppCompiler65Lib    38,256    0     4     4        0.10
+    IndexLib            15,629    0     4     4        0.26
+    InspectionLib       28,177    3    24    27        0.96
+    BuildLib            15,490    0     6     6        0.39
+    the IDE            156,452    4    22    26        0.17
+    Kernal              16,031    0     1     1        0.06
+    all                438,547   17    78    95        0.22
+
+What it says.
+- Containers by hand are rare: 17 in 438,547 lines, and none is a hash map or a tree written from nothing.  Sessions
+  do use BaseLib's arrays and maps.  The plan's first worry is the smaller one.
+- A helper written again is five times as common (78), and one pattern, the word in a fixed list, is half of that
+  and has nothing to be replaced by.
+- The costlier container is the large one, and it is one decision repeated: InspectionLib took CMapStringInt once
+  and used it 52 times.  A session copies what the file beside it does, so a first wrong choice in a new library
+  is the expensive moment.  That argues for the chooser page being read when a library is begun, and for a finding
+  that names an older class where a newer one exists, more than for shapes.
+- InspectionLib, the newest library and the one that checks the others, is the worst by six times.
+- By the rule of step 0 (a shape seen three times gets a finding): a1, a2, b1, b2 and b3 qualify; a pointer with a
+  count and a capacity grown by hand was seen once in a struct and doesn't; no std:: finding is needed.
+
+What changes in the steps.  Step 1's page leads with text keys (CHashMapString and CHashSetString, not
+CMapStringInt or a CArrayChars), then a function's own scratch array.  Step 4a's findings, in the order of their
+counts: the word in a list (once there is a helper to name), the letter test, malloc(sizeof(T)), the scratch array,
+the list by hand; and a new kind, a class the chooser page marks "not for new code" used in new code, which is the
+finding that would have caught c1.  Step 7 measures against 0.22, and against 52 and 89 for c.
+
+
 Not a step: the container that costs too much
 ---------------------------------------------
 
@@ -168,3 +257,12 @@ Questions for me
    until step 0 shows such copies exist?  Recommended: leave it until then.
    Answered 2026-12-13: "Middle road": after step 0, a short trial with the finder as it is and BaseLib's bodies
    included, to see whether the full version is worth it.
+5. c1: is CMapStringInt (and CMapStringString, CMapStringTemplate) "not for new code", with CHashMapString and
+   CHashSetString to be used for text keys instead?  Recommended: yes for new code.  Whether InspectionLib's 52 are
+   changed now is a separate job, and the analyser's own speed would say if it is worth it.
+6. b1: should BaseLib get the missing helper (the index of a text in a zero-ended list of texts, with and without
+   a length), and the 39 loops be changed to call it?  Recommended: yes; it is small, and without it the commonest
+   finding has nothing to tell a session to use.
+7. The long functions weren't each read, so kind b is a floor.  Read them (1,723 functions, a day or more), or go
+   on with what the screen found?  Recommended: go on; the search before writing (step 3) is what addresses kind b,
+   and the numbers above are enough to order the work.
