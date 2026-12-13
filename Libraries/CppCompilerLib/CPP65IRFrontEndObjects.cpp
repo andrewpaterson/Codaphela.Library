@@ -2874,11 +2874,96 @@ bool CCPP65IRFrontEnd::AssignPart(CCPPClass* pcClass, SIRReference sDestination,
 	{
 		return Unsupported(__FILE__, __LINE__);
 	}
+	if (pcOperator->mapsParameters.GetPtr(0)->IsClass())
+	{
+		return AssignByValue(pcOperator, sDestination, sSource, bMove);
+	}
 	mpcFunction->Argument(mpcBlock, IRType(IRTK_Pointer), sDestination);
 	mpcFunction->Argument(mpcBlock, IRType(IRTK_Pointer), sSource);
 	mpcFunction->Call(mpcBlock, psReturn->IsVoid() ? IRType(IRTK_None) : (psReturn->IsReference() ? IRType(IRTK_Pointer) : IRTypeOf(psReturn)), FunctionSymbol(pcOperator), -1, true);
 	TestThrown(pcOperator, FunctionSymbol(pcOperator));
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// AssignPart's call of pcOperator, a copy assignment taking its object by
+// value ([class.copy] 17): its parameter is a copy of the object at sSource
+// made for the call (moved from it, bMove, with a move constructor the
+// class declares), passed as ParameterArguments passes an object: by its
+// address, destroyed here after the call (or when it throws), or as its
+// pieces, which the called function destroys.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::AssignByValue(CCPPFunction* pcOperator, SIRReference sDestination, SIRReference sSource, bool bMove)
+{
+	CCPPClass*			pcClass;
+	SCPP65Type*			psParameter;
+	SCPP65Type*			psReturn;
+	SCPP65IRPlace		sCopy;
+	CArrayIRReferences	asPieces;
+	SIRReference		sLoaded;
+	bool				bAddress;
+	size				uiMark;
+	size				ui;
+	int					iOffset;
+	int					iPiece;
+
+	psParameter = pcOperator->mapsParameters.GetPtr(0)->Unqualified();
+	pcClass = psParameter->pcClass;
+	psReturn = pcOperator->mpsReturn;
+	if (!Temporary(psParameter, &sCopy, NULL))
+	{
+		return false;
+	}
+	if (bMove && pcClass->GetPartCopier(false, true))
+	{
+		if (!CopyPart(pcClass, sCopy.sAddress, sSource, true, IRNone()))
+		{
+			return false;
+		}
+	}
+	else if (!CopyFromAddress(&sCopy, sSource))
+	{
+		return false;
+	}
+
+	bAddress = IsPassedByAddress(psParameter);
+	uiMark = mcCleanups.NumEntries();
+	asPieces.Init();
+	if (bAddress)
+	{
+		PushDestroyPart(sCopy.sAddress, psParameter, NULL);
+	}
+	else
+	{
+		for (iOffset = 0; iOffset < psParameter->iBytes; iOffset += iPiece)
+		{
+			iPiece = PieceBytes(psParameter->iBytes - iOffset);
+			sLoaded = mpcFunction->Load(mpcBlock, IRIntegerType(iPiece), AddressAt(sCopy.sAddress, iOffset));
+			asPieces.Add(&sLoaded);
+		}
+	}
+	mpcFunction->Argument(mpcBlock, IRType(IRTK_Pointer), sDestination);
+	if (bAddress)
+	{
+		mpcFunction->Argument(mpcBlock, IRType(IRTK_Pointer), sCopy.sAddress);
+	}
+	for (ui = 0, iOffset = 0; ui < asPieces.NumElements(); ui++, iOffset += iPiece)
+	{
+		iPiece = PieceBytes(psParameter->iBytes - iOffset);
+		mpcFunction->Argument(mpcBlock, IRIntegerType(iPiece), *asPieces.Get(ui));
+	}
+	asPieces.Kill();
+	mpcFunction->Call(mpcBlock, psReturn->IsVoid() ? IRType(IRTK_None) : (psReturn->IsReference() ? IRType(IRTK_Pointer) : IRTypeOf(psReturn)), FunctionSymbol(pcOperator), -1, true);
+	TestThrown(pcOperator, FunctionSymbol(pcOperator));
+	if (!bAddress)
+	{
+		return true;
+	}
+	mcCleanups.RemovePartsFrom(uiMark);
+	return Destroy(sCopy.sAddress, psParameter);
 }
 
 

@@ -541,8 +541,8 @@ bool CCPPClass::HasCopyConstructor(void)
 // The member the class declares that makes one of its objects from another (a
 // constructor) or, with bAssignment, gives one the value of another
 // (operator=): the one taking the other by T& or const T&, a copy, or with
-// bMove by T&&, a move.  Any other parameters have defaults.  NULL if it
-// declares none.  A template's instance is never one, whatever it takes
+// bMove by T&&, a move; a copy assignment may take it by value, T.  Any
+// other parameters have defaults.  NULL if it declares none.  A template's instance is never one, whatever it takes
 // (CCPPOverloads::InstanceCopies).  [class.copy] 2 and 17
 //
 //////////////////////////////////////////////////////////////////////////
@@ -565,6 +565,10 @@ CCPPFunction* CCPPClass::GetCopier(bool bAssignment, bool bMove)
 		}
 		psParameter = pcFunction->mapsParameters.GetPtr(0);
 		if (psParameter->IsReference() && (psParameter->bRvalue == bMove) && psParameter->psBase->IsClass() && (psParameter->psBase->pcClass == this))
+		{
+			return pcFunction;
+		}
+		if (bAssignment && !bMove && psParameter->IsClass() && (psParameter->pcClass == this))
 		{
 			return pcFunction;
 		}

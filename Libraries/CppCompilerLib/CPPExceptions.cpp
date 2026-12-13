@@ -577,6 +577,11 @@ void CCPPExceptions::ClassExceptions(CCPPClass* pcClass, ECPPSpecialMember eMemb
 		break;
 	default:
 		pcFunction = pcClass->GetPartCopier(true, eMember == CPPSM_MoveAssign);
+		if (pcFunction && pcFunction->mapsParameters.GetPtr(0)->IsClass())
+		{
+			//A copy assignment taking its object by value: the copy made for its parameter too.
+			ClassExceptions(pcClass, (eMember == CPPSM_MoveAssign) ? CPPSM_Move : CPPSM_Copy, pcDest);
+		}
 		break;
 	}
 	if (pcFunction)

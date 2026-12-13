@@ -651,6 +651,7 @@ protected:
 	bool			AssignMembers(SCPP65IRPlace* psPlace, SCPP65IRValue* psSource, CCPPSyntax* pcSource);
 	bool			AssignParts(CCPPClass* pcClass, SIRReference sDestination, SIRReference sSource, bool bMove, bool bVirtualBases);
 	bool			AssignPart(CCPPClass* pcClass, SIRReference sDestination, SIRReference sSource, bool bMove, bool bVirtualBases);
+	bool			AssignByValue(CCPPFunction* pcOperator, SIRReference sDestination, SIRReference sSource, bool bMove);
 	int				BaseOffset(CCPPClass* pcDerived, CCPPClass* pcBase);
 	void			CopyPieces(SIRReference sDest, SIRReference sSource, int iBytes);
 	void			CopyCall(SIRReference sDest, SIRReference sSource, int iBytes);
