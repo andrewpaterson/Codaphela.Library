@@ -11,7 +11,7 @@ compiler.  Neither throws thousands of odd but valid expressions at the optimise
 widths, promotions, register arguments, spills and 64 bit soft arithmetic meet.  Random programs are good at that.
 
 The plan, with every question asked and its answer, is [`CppCompilerLib/DifferentialTestingPlan.txt`]; it is still
-open (findings 18 and 20 to 22, below, and the nights of our generator).  Each finding, with its programs, cause, fix and checks, is in
+open (findings 18 and 21 to 25, below, and the nights of our generator).  Each finding, with its programs, cause, fix and checks, is in
 [`CppCompilerLib/DifferentialFindings.txt`], which stays the full record while the plan is open: this page is a
 summary of both.  The tools are in `HCP65/Tests/TestCppCompiler65Lib/Differential`, whose `README.md` says how to
 run them.
@@ -149,7 +149,7 @@ finding 5's, 2,202 lines, to 14; the rest is done by hand.
 
 ## Findings
 
-<!-- tests Diff01* Diff02* Diff03* Diff05* Diff06* Diff07* Diff08* Diff09* Diff10* Diff11* Diff12* Diff13* Diff14* Diff15* Diff16* Diff17* Diff19* -->
+<!-- tests Diff01* Diff02* Diff03* Diff05* Diff06* Diff07* Diff08* Diff09* Diff10* Diff11* Diff12* Diff13* Diff14* Diff15* Diff16* Diff17* Diff19* Diff20* -->
 
 Each fixed finding becomes a conformance case in `Conformance/Clauses/Differential.txt`, its own group, run on both
 processors and checked with g++ like every other case.  Its `main` returns a small value folded from the checksum,
@@ -176,19 +176,22 @@ code refused, hangs) and I pick.
 | 16 | What a conversion function returns bound to `K&&` the wrong way round: an `operator K()` result refused, an `operator K&()` one taken, and a `K` copied from what `operator K&()` returns refused | Both | Its value category wasn't looked at; now a `K&` returned is an lvalue, binding to `K&` and `const K&`, and a `K` or `K&&` an rvalue, binding to `K&&` and `const K&` ([`CCPPOverloads::ResultBinds`]); a reference binds to what a returned reference refers to ([`CCPPBinder::ConvertsToReferred`]), and an object made from it is copied or moved by its constructor. | 23ed29858 | [Ranking within a rank](../reference/overloading.md#ranking-within-a-rank) | `#!case Diff16ConversionResultCategory` |
 | 17 | `K3 o = k`, `k` converting by `operator K4()` to a `K4` derived from `K3`, wrote past `o` | Both | [`CCPP65IRFrontEnd::ConvertToObject`] had the conversion function make the `K4` in `o`'s place, the size of a `K3`; it now makes it in a temporary of its own class and moves its `K3` part to `o`, as [dcl.init] 17.6.3 has it. | 675ab7d71 | [Conversion functions](../reference/special.md#conversion-functions) | `#!case Diff17ConvertedToBaseObject` |
 | 19 | `const K0& r = o`, `o` converting by `operator K1()` to a `K1` derived from `K0`, wrote past the temporary | Both | The temporary was made as a `K0`; [`CCPP65IRFrontEnd::ValueTemporary`] now makes it a `K1`, and the reference binds to its `K0` part ([dcl.init.ref] 5.2.1.2). | 675ab7d71 | [Conversion functions](../reference/special.md#conversion-functions) | `#!case Diff19ConvertedToBaseReference` |
+| 20 | `K1::operator=(o)`, `K1`'s copy assignment the implicit one, called a base's `operator=`, or was refused if there was none | Both | A qualified name was looked up on into the bases, past the implicit one that hides theirs; [`CCPPBinder::QualifiedImplicitAssignment`] now binds it to the compiler's, which assigns the object's `K1` part. | f47974328 | [Assignment](../reference/special.md#assignment) | `#!case Diff20QualifiedImplicitAssignment` |
 
 Findings 10 to 14 came from our generator's first 360 programs: 56 of them differed on both processors alike, each
 from one of the first four, and one was refused.  With their fixes seeds 1 to 600 found finding 15, and checking its
 fix finding 16, which the generator has written since, through conversion functions returning a class.  Its first
 600 programs with them found one more, and its first night (2026-12-12) three of the four groups it had time to
-reduce, and one of Csmith's, and checking finding 17 one more.  17 and 19 are fixed (above); the rest are open:
+reduce, and one of Csmith's, and checking finding 17 one more.  17, 19 and 20 are fixed (above); the rest are open:
 
 | | Fault | Cause, by reading |
 |---|---|---|
 | 18 | With exceptions on, the compiler crashes copying a class whose base has a virtual base and a member to destroy, beside a base whose copy constructor may throw | The implicit copy is made in the function that copies; the cleanup destroying the base already copied looks for its VTT entries in that function's class ([`CCPP65IRFrontEnd::CallObject`]), which `main` hasn't. |
-| 20 | `K1::operator=(o)`, `K1`'s copy assignment the implicit one, calls a base's `operator=`, or is refused if there is none | [`CCPPDesugarings::ImplicitAssignment`] makes such a call `object = value` only for an unqualified name; a qualified one is looked up on into the bases, past the implicit one that hides theirs. |
 | 21 | On the 65C64, `(g_13 >= (g_27 = g_3)) + g_3`, two [`int8_t`] and an [`int32_t`], takes -1 >= 0 as true | Probably: nothing in the function sets B's width before `cpy B, A` copies the sign extended `g_13` into it, so a wider B zero extends it and `cmp B, Y` sees a positive number. |
 | 22 | `(K4)o`, `static_cast<K4>(o)` and `K4(o)` refused, where `o`'s class has `operator K4()` (found checking 17) | Not yet read: direct-initialisation takes `K4`'s copy constructor, whose `const K4&` binds to the conversion's result; `K4 k = o` is taken. |
+| 23 | A class's implicit copy assignment doesn't call its base's `operator=(K0)`, which takes the base by value (found checking 20) | Both | Not yet read; very likely [`CCPPClass::GetCopier`] takes only `K0&` and `const K0&` as a copy assignment, where [class.copy] 17 takes `K0` too. |
+| 24 | `K4 c((K4)t)` and `f(static_cast<K4>(t))` move the cast's temporary, where g++ makes it in place; C++14 allows either (found checking 22) | Both | Not yet read. |
+| 25 | `K4 k = o`, `o` a `const` object whose `operator K4()` isn't `const`, taken where g++ refuses it (found checking 22) | Both | Not yet read; very likely [`CCPPBinder::ConversionToClass`] doesn't ask whether the object can be the function's `this`. |
 
 Commits are CommonLibraries' unless marked HCP65.  Each fix was checked as every change to the compiler is: the
 compiler's tests, the 65 suites and TestLibc65 on both processors, and the HCP65 programs built.  Finding 6's
@@ -238,7 +241,7 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
 
 ## Not done
 
-- Findings 18 and 20 to 22 are open.  Of the 2026-12-12 night's 43 new groups four were reduced:
+- Findings 18 and 21 to 25 are open.  Of the 2026-12-12 night's 43 new groups four were reduced:
   later nights reduce more, as they run with our generator while its faults are open (question 34).
 - Programs too big for the W65C816 (pile c) are only counted.  Each night about 50 are refused for more than a
   bank of code in one function or data past the linker's limit.

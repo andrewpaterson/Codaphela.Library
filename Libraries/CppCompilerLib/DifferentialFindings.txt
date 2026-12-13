@@ -1,4 +1,4 @@
-Status: in progress 2026-12-13 — findings 1-17 and 19 fixed (Since: lines give the commits); 18 and 20-25 open
+Status: in progress 2026-12-13 — findings 1-17, 19 and 20 fixed (Since: lines give the commits); 18 and 21-25 open
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -752,6 +752,18 @@ four are the front end's.
    (first differing in a destructor's Mix of an object assigned so), on both targets.  The night's reduction of it
    drifted to an int16_t times 41, which the AVR shows is the width's; reduce.py with the AVR check for set g (HCP65
    3fd51708) made 42 lines in 44 minutes.
+   Since: f47974328 (2026-12-13), as you asked ("Fix it", question 37): CCPPBinder::QualifiedImplicitAssignment
+   binds object.K1::operator=(v), p->K1::operator=(v) and K1::operator=(v) to the implicit operator=, K1 declaring
+   none (CPPBC_ImplicitAssignment); the type checker checks the object, as a K1, can change and types the call K1&,
+   and the IR front end assigns the object's K1 part as object = value does.  c4.cpp and r1020b.cpp print g++'s
+   checksums on both targets, c6.cpp and c9.cpp (the copy and the move refused before) build and agree, and probes
+   of a virtual class, a member with its own copy and move assignment, a value converted by a constructor, and a
+   const object (refused, as g++ refuses it) agree.  Test: case Diff20QualifiedImplicitAssignment (15; HCP65
+   7fe62588), refused by the compiler before the fix.
+   Checks (these commits' snapshot on 675ab7d71, Release x64): TestCppCompilerLib 12,276 run, 0 failed;
+   TestCppCompiler65Lib 272,755 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 17's,
+   and TestStandardLib65's new TestObjectFreeOrdering.cpp line 398 (from 8778674e7) fails on both targets with and
+   without the fix (an A/B of the same snapshot); 26 of the 27 HCP65 programs build, HCP65DRGView as before.
 
 21. On the 65C64, an int8_t compared with what an assignment of an int32_t to another int8_t gives, -1 >= 0, is true
    Program (C; by hand from Csmith's a-c-237903 reduction, 2026-12-13/n/h1.c):

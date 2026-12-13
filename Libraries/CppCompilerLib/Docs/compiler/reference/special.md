@@ -592,6 +592,10 @@ parts only and leaves the object's vtable pointers alone, so the object is still
 (`#!case AssignToBaseSubobject`), also when the base's members have assignments of their own
 (`#!case AssignMembersToBaseSubobject`).  A class with copy and move assignment calls the copy for
 an lvalue and the move for an rvalue, a returned object too (`#!case MoveAssignment`).
+`K1::operator=(o)` in a member of a class derived from `K1`, or `x.K1::operator=(o)`, with `K1`
+declaring no `operator=`, names the compiler's, which hides any of its bases' ([class.copy] p18):
+it assigns the object's `K1` part, as `static_cast<K1&>(*this) = o` does (finding 20 of
+[differential testing](../design/differential.md#findings)).
 
 ### Copy elision
 

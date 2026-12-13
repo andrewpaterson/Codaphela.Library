@@ -1,5 +1,5 @@
-Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32 and 33 built; findings 1-17 and 19 fixed, 18 and 20-22 open
-Next: build questions 36-39's fixes (findings 18 and 20-22), as the user said ("Yes please", 2026-12-13)
+Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32 and 33 built; findings 1-17, 19 and 20 fixed, 18, 21 and 22 open
+Next: build questions 36, 38 and 39's fixes (findings 18, 21 and 22), as the user said ("Yes please", 2026-12-13)
 
 Differential testing of the compiler against g++
 ================================================
@@ -938,3 +938,6 @@ Status
     c1d411f5: a conversion function's result of a class derived from the one initialised or referred to is made in
     a temporary of its own class.  The checks pass as before; HCP65DRGView's link runs past its 2 MB limit with and
     without the fix (an A/B of the same snapshot), so not this change's.
+  - Finding 20 fixed (2026-12-13, question 37: "Fix it"), CommonLibraries f47974328, case HCP65 7fe62588: a
+    qualified call of a class's implicit operator= is the compiler's, not a base's.  Checking it found that a base's
+    operator=(K0), taking the base by value, isn't called by the implicit assignment (finding 23, not fixed).
