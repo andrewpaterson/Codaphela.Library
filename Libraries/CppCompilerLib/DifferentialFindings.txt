@@ -27,7 +27,7 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    scalar; an element that is itself an array of a class reaches the last case, which takes only scalars.  Not
    checked further.
    Not listed as not supported in language.md or Cpp14CompliancePlan.txt.
-   From: step 1, 2026-12-08 (commit 3222e261c): 7 strictly valid programs, all sets but c, C and C++ (a C 46, 154,
+   From: step 1, 2026-12-08 (commit f867de163): 7 strictly valid programs, all sets but c, C and C++ (a C 46, 154,
    202 (65C64), 222; a C++ 255; b C 113, 165).  The same message is the first error of 203 of the programs gcc
    -pedantic-errors refuses for other reasons: the commonest construct missing in Csmith's programs.
    Shrunk by hand: ~/CodaphelaDiff/2026-12-08/probes/g2.c to g7.c; the programs in 2026-12-08/kept.
@@ -36,7 +36,7 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
        struct {
          signed f5;
        } g_31[][1] = {6};
-   Since: 7ab6fc187 (2026-12-08).  CCPPGlobals::GlobalDeclaration and StaticLocal choose the class's path by the
+   Since: 958151a0b (2026-12-08).  CCPPGlobals::GlobalDeclaration and StaticLocal choose the class's path by the
    innermost element (SCPP65Type::InnermostElement), as you asked: "Go with the obvious change please".  Tried
    first on 13 probes (2026-12-08/probes/f1), each returning 0 under g++: before, 10 were refused on one target or
    both, and p08.cpp (S g[2][3] of a class with a default constructor, no initialiser) built on the W65C816 and
@@ -71,7 +71,7 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    class's use reports comes first, and in b1 it isn't reported at all.
    What to do, to be ruled on: in C++, a wider bit-field taken as C++ has it (the type's bits, the rest padding) on
    the W65C816; in C, the bit-field's own error first, and the errors it causes left out.
-   From: step 1, 2026-12-08 (commit 3222e261c): 8 strictly valid programs of set a, the W65C816 only (a C 5, 63,
+   From: step 1, 2026-12-08 (commit f867de163): 8 strictly valid programs of set a, the W65C816 only (a C 5, 63,
    179, 202, 275; a C++ 107, 250, 288).  Csmith writes these only for a 32 bit int: with "integer size = 2" it
    doesn't (the plan's step 2).
    Shrunk by cvise (step 6, 2026-12-08), the W65C816's first error kept the same, from step 1's programs (made
@@ -103,7 +103,7 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    width, so the class is laid out and used before the error is reported.
    Correction, 2026-12-08 (the build of that day, every error listed, not the first only): in b1 the bit-field's
    error is said, second, after "Only variables ..." and a missing symbol (_main); it wasn't lost.
-   Since: 99d1272bb (2026-12-08), part 2 of the three ways to mend it, as you picked ("Part 2 only"): the
+   Since: 519a7c498 (2026-12-08), part 2 of the three ways to mend it, as you picked ("Part 2 only"): the
    messages.  ClassBitField still defers the error and cuts the field, but no longer fails the class's layout, so
    nothing that uses the class fails with it: the bit-field's error, said when the unit ends, is the only error.
    b1.cpp, b2.cpp, b1.c, a C 5's, a C 202's and a C++ 250's reduced programs and s1.cpp (2026-12-08/probes/f2) each
@@ -116,7 +116,7 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    Still open: part 1, C++'s wider bit-field accepted (the rest of its width padding), which needs a layout rule of
    our own (whole units of its type, the value in the first; g++'s, measured in probes/f2/lay.cpp, packs the next
    bit-field after the padding and aligns a very wide one more); C is right to refuse it.
-   Since: 09f63bd93 (2026-12-08), part 1 as you asked ("Fix it please"), with the rule above: a C++ bit-field
+   Since: 53cd4dba8 (2026-12-08), part 1 as you asked ("Fix it please"), with the rule above: a C++ bit-field
    wider than its type holds its type's bits, and the rest of its width is padding: whole units of its type, at its
    alignment, the value in the first, the next field after the last (CCPPClassLayout::PlaceBitField; a union's is
    the units' size).  C still refuses one, with the single error of part 2.  Cases: Differential.txt's
@@ -154,7 +154,7 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    2. on the W65C816, each 2 bytes copied straight from source to destination, without the direct page temporary:
       about 4 bytes of code a byte instead of 6, and about 6 cycles a byte instead of 11 (the data sheet's counts,
       not measured).
-   Since: 42d7ba4ae (2026-12-08), with HCP65 f537f9b, as you asked ("Build it."), and one change to what was picked,
+   Since: b9f07864f (2026-12-08), with HCP65 0eac1a1, as you asked ("Build it."), and one change to what was picked,
    asked first: the W65C816's memcpy changes its own code (its block moves' banks), so an interrupt handler mustn't
    call it, and a struct copy, which was plain loads and stores, would have become unsafe there; you chose a
    reentrant runtime loop ("Reentrant runtime loop").  So:
@@ -170,7 +170,7 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    Measured (TestCppCompilerLib's runner, Release x64): copies of 3, 63, 64, 65, 101 and 1,001 bytes, as locals,
    through pointers, by value, globals and members, and of 40,000 and 70,001 bytes (a bank crossed and a whole
    64 KB), all right on both targets, with no bad accesses or frame check writes.  The 20 HCP65 programs built with
-   hcp65build before and after (HEAD dc80936fc, HCP65 5838543, against them with only this change): 5 of their 21
+   hcp65build before and after (HEAD 9eb2810b5, HCP65 5838543, against them with only this change): 5 of their 21
    images differ; ModPlay 1,732 bytes smaller, OS2.SYS 18, LCDTEST.EXE 8, Boot.rom and OS.SYS the same size; 1,758
    bytes in all.  They copy few large objects: the change matters most for a large copy, refused before.
    Tests: TestCPP816ObjectCopies (the listing: a 32 byte copy's long loads and stores, a 101 byte copy's call, a
@@ -206,14 +206,14 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    from a derived class to its base: the void* argument has no rank, so no function matches, though there is only
    one.  Not checked further.
    Not listed as not supported in language.md or Cpp14CompliancePlan.txt.
-   From: the first night's run (step 9's trial), 2026-12-08-1 (commit 6ac4a3e40, HCP65 f537f9b): 4 of its 5
+   From: the first night's run (step 9's trial), 2026-12-08-1 (commit fae11200b, HCP65 0eac1a1): 4 of its 5
    refusals, 4 of the 1,776 strictly valid programs, all C: a C 10852 and 11482, b C 10567 and 11331, each refused
    on both targets ((T, void*): it takes (T, const T**); (class*, class*, void*): it takes (class*, class*, class*);
    (void*): it takes (T*); (T, void*): it takes (T, class*)).  Marked with findings.py mark, and in C by the
    pattern ^No function matches the arguments \([^)]*\bvoid\*[^)]*\): it takes \( (patterns.txt, f9650c7a0), so
    a later night counts another argument list against this finding rather than as new.
    Shrunk by cvise (night.py): a C 10852, 2,020 lines to 8 in 604 s (above); a C 11482, 2,465 lines to 14 in 290 s
-   when the time ran out, a struct's pointer passed (void *)0.  Triaged with commit 6ac4a3e40: pile d, no switch
+   when the time ran out, a struct's pointer passed (void *)0.  Triaged with commit fae11200b: pile d, no switch
    cures it.
    Opened 2026-12-08, as you asked ("open it as finding 4 in DifferentialFindings.txt."): to be shown, not fixed.
    - A number passed to an enum's parameter in C is refused the same way, found while fixing it (probe
@@ -244,7 +244,7 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    constants as i8, zero extended and compared with 0 in two blocks.  NarrowComparison (CIRRangePasses) made the
    first comparison compare the phi itself, but didn't count that use; ConvertPhi (CIRFoldingPasses), which widens a
    phi of constants only its own extension uses, then widened it to i16, leaving an i8 comparison of an i16 phi.
-   From: the first night's run (step 9's trial), 2026-12-08-1 (commit 6ac4a3e40, HCP65 f537f9b): its fifth refusal,
+   From: the first night's run (step 9's trial), 2026-12-08-1 (commit fae11200b, HCP65 0eac1a1): its fifth refusal,
    b C 10133.  Reduced by cvise by hand afterwards, 2,202 lines to 14 in 923 s.
    Since: 0e71c5691 (2026-12-08), as you asked ("Fix it please"): NarrowComparison moves each operand's use to the narrow
    value (CIRRangePasses::MoveUse), so ConvertPhi sees the phi's second use and leaves it.  The probes all build
@@ -435,7 +435,7 @@ four are the front end's.
    seeds 24, 39, 51, 55, 61, 62, 67, 70, 75, 116, 122, 132, 134, 154, 170, 174, 195, 221, 236, 240, 250, 264, 266,
    268, 278, 279, 283, 293 and 294 (29 of the 300 programs), the generator's tv0<uint32_t>(x) beside
    tv0(uint32_t); each agrees with g++ when the call is made tw0(x), a template with no function beside it.
-   Since: 3107fed4e (2026-12-12), as you asked ("Fix all five first", question 28): with template arguments named,
+   Since: 2a4457ef0 (2026-12-12), as you asked ("Fix all five first", question 28): with template arguments named,
    CCPPBinder::Resolve chooses only among the function templates of the name (GetCallTemplate with them) and
    instantiates the one chosen.  f10.cpp and m1.cpp give g++'s answers on both targets.  Test: case
    Diff10ExplicitTemplateArguments (127: f<T>(x) beside a plain function declared before and after, f<>(x), a member
@@ -462,7 +462,7 @@ four are the front end's.
    its own operator uint32_t.  Six (26, 115, 182, 222, 245, 290) couldn't be checked so, as making operator bool
    virtual meets finding 13; they have the same shape.  Run 2026-12-12-1 (commit d7c091986, the trial): seeds 38,
    53 and 55.
-   Since: 3107fed4e (2026-12-12), as you asked ("Fix all five first", question 28):
+   Since: 2a4457ef0 (2026-12-12), as you asked ("Fix all five first", question 28):
    CCPPOverloads::IsConversionHidden, asked by FindConversion, FindContextualConversion and FindSurrogate, leaves
    out a base's conversion function when a class between it and the object's has one to the same type
    ([class.conv.fct] 5).  f11.cpp, f11b.cpp, m4.cpp and m7.cpp give g++'s answers on both targets.  Test: case
@@ -485,7 +485,7 @@ four are the front end's.
    A& and const A&, and the first declared wins.  Not checked further.
    From: run 2026-12-12-2 as finding 10: set g seed 78 (ov3(K3(...)) with ov3(K0&) and ov3(const K0&)); run
    2026-12-12-1: seed 16.
-   Since: 3107fed4e (2026-12-12), as you asked ("Fix all five first", question 28): CCPPOverloads::CompareParameters
+   Since: 2a4457ef0 (2026-12-12), as you asked ("Fix all five first", question 28): CCPPOverloads::CompareParameters
    asks whether the argument is a temporary of its own class, not of the parameter's, so const T& is better for a
    derived class's too; and an rvalue binds to T&& before const T& there first ([over.ics.rank] 3.2.3), which a
    derived class's temporary had only by the old fault (seeds 215, 249, 299, 349, 373 and 501 found it, on a first
@@ -507,7 +507,7 @@ four are the front end's.
    checked further.
    From: found while separating finding 11's programs (making their explicit operator bool virtual); the generator
    writes no virtual conversion function, so no program of a run has met it yet.
-   Since: 3107fed4e (2026-12-12), as you asked ("Fix all five first", question 28): CCPPFunction::Overrides needs a
+   Since: 2a4457ef0 (2026-12-12), as you asked ("Fix all five first", question 28): CCPPFunction::Overrides needs a
    conversion function's type to be the same too ([class.conv.fct] 1, its type is part of its name).  f13.cpp gives
    g++'s answer on both targets.  Test: case Diff13ConversionOverrides (15: one that overrides and two that don't,
    called through base references).
@@ -533,7 +533,7 @@ four are the front end's.
    Construct does, but not one with virtual bases (whose bytes include them), and called ConstructClass for it,
    which finds only the constructors the class declares: an implicit copy constructor is declared only for =
    default.
-   Since: 3107fed4e (2026-12-12), as you asked ("Fix all five first", question 28): CCPP65IRFrontEnd::CopyBase
+   Since: 2a4457ef0 (2026-12-12), as you asked ("Fix all five first", question 28): CCPP65IRFrontEnd::CopyBase
    copies such a base as its implicit copy constructor's base version would, its own part's bytes and then its parts
    with copy constructors of their own (CopyParts), given its entries in the VTT of the class whose constructor is
    written; the vtable pointers are stored by that constructor after its bases.  f14.cpp and f14d to f14g give g++'s
@@ -570,7 +570,7 @@ four are the front end's.
    From: run 2026-12-12-3 (a private build of d7c091986 with findings 10-14's first fixes, HCP65 7ef6d60): set g
    seed 552, refused on both targets, the one refusal of a valid program among seeds 1-600; again in run
    2026-12-12-4, with the fixes as committed.
-   Since: 6afa07581 (2026-12-12), as you asked ("Fix it, keeping the MSVC allowance", question 32):
+   Since: 2839d5b69 (2026-12-12), as you asked ("Fix it, keeping the MSVC allowance", question 32):
    CCPPOverloads::IsConvertedTemporary says a reference to the parameter's class binds to a temporary when the
    argument isn't of that class or one derived from it, unless a conversion function returning an lvalue reference
    to it makes the reference; CompareParameters takes such an argument as the temporary of the class it already
@@ -897,7 +897,7 @@ four are the front end's.
    K4 k = K4(o) too, which before it was refused for another reason.  Cause: not yet read; very likely
    CCPPBinder::ConversionToClass, which doesn't ask whether the object can be the function's this.
    From: written by hand, 2026-12-13; no program of a run has met it yet.
-   Since: 61596a7fd (2026-12-13), as you asked ("trace and fix finding 25").  Cause, as guessed and wider:
+   Since: a2bfe11ed (2026-12-13), as you asked ("trace and fix finding 25").  Cause, as guessed and wider:
    CCPPOverloads::FindConversion, which every implicit conversion by a conversion function goes through, never asked
    whether the object, its this, is const; ConversionToClass did only when a converting constructor competed.  It
    takes bConstObject now and leaves out the functions that aren't const for a const object ([over.match.funcs] 4);
@@ -907,7 +907,7 @@ four are the front end's.
    r1 and r3 to r7 (r2 it refused for finding 22).  a2, with operator K4() and operator K4() const, gives g++'s 15
    on both targets, where the old build called the first for the const object (0B); a1, a const object converted
    by const functions every way, gives g++'s checksum.  Tests: cases Diff25ConstObjectConvertedByConstFunction (31)
-   and six REFUSED (HCP65 d5dd2340).  The semantic pass gets two of them wrong for reasons older than the fix
+   and six REFUSED (HCP65 7ccd4809).  The semantic pass gets two of them wrong for reasons older than the fix
    (finding 26), listed in TestCPPConformanceChecked.h.
    Checks (these commits' snapshot on the pulled base, Release x64): TestCppCompilerLib 12,276 run, 0 failed;
    TestCppCompiler65Lib 272,737 run, 0 failed with the semantic pass's list (the same count as the snapshot without
@@ -930,7 +930,7 @@ four are the front end's.
    them out: Diff25ConstObjectConvertedByConstFunction (F) and Diff25ConstObjectConditionRefused (M) are on the
    semantic pass's list in TestCPPConformanceChecked.h.  Cause: not yet read.
    From: written by hand, 2026-12-13; no program of a run is checked by the semantic pass.
-   Since: 6d29c672e (2026-12-13), as you asked ("trace and fix finding 26").  Traced (gdb on a private build): s3's
+   Since: 1e03ca96b (2026-12-13), as you asked ("trace and fix finding 26").  Traced (gdb on a private build): s3's
    error is CCPPBinder::CopyInitialises's, which CheckDeclared asks of every variable: it looked for a K4 constructor
    taking o to see none is explicit, found none, and said so; a build, whose IR front end asks it too, didn't report
    it, the semantic pass did.  It now asks ConversionToClass first, and an object made by a conversion function has
@@ -938,7 +938,7 @@ four are the front end's.
    asked Truth only of an enum class's; one of a class goes through CCPP65TypeChecker::Condition now (public), as the
    IR front end's condition does.  s1 to s4 pass the semantic pass and s5 is refused by it, and the semantic pass's
    list for the Differential group is empty again.  Tests: cases Diff26CopyInitialisedByConversionFunction (7) and
-   Diff26ConditionWithoutConversionRefused (HCP65 47e9c605).  Checking it found finding 27.  The IDE's own checks
+   Diff26ConditionWithoutConversionRefused (HCP65 511fa4b8).  Checking it found finding 27.  The IDE's own checks
    (IDEChecks.py) weren't run.
    Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
    272,738 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's; 26 of the 27 HCP65
@@ -954,7 +954,7 @@ four are the front end's.
    that class", and so does the semantic pass; the old build (g11) too, so it is older than today's fixes.  K4 k = o
    is taken.
    From: written by hand, 2026-12-13; no program of a run has met it yet.
-   Since: e26dadadf (2026-12-13), as you asked ("trace and fix finding 27").  Traced by reading: an assignment to an
+   Since: daaf1b988 (2026-12-13), as you asked ("trace and fix finding 27").  Traced by reading: an assignment to an
    object of a class with no operator= of its own (CCPP65TypeChecker::Assignment and QualifiedImplicitAssignment, the
    IR front end's AssignedObject) took an object of the class or of one derived from it (CopyObject), or a value a
    converting constructor takes, never an object of another class: neither its conversion function nor a K4(const
@@ -968,7 +968,7 @@ four are the front end's.
    temporary's destruction, and a throw from the conversion, agree with g++ on both targets, but for the copy that
    g++ elides in the conversion function and this compiler doesn't (24, Decisions); an explicit conversion, an
    unrelated class and a non-const conversion of a const object are refused.  Tests: cases
-   Diff27AssignedByConversionFunction (63) and Diff27AssignedByExplicitConversionRefused (HCP65 8c9478db).  Checking
+   Diff27AssignedByConversionFunction (63) and Diff27AssignedByExplicitConversionRefused (HCP65 97291cfe).  Checking
    it found findings 28 to 31, all older than today's fixes, not fixed.
    Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
    272,733 run, 0 failed (272,739 in a second run of the same build: the count varies between runs; part by part it
@@ -997,7 +997,7 @@ four are the front end's.
    semantic pass, "The member is private" or "protected" (one through a private base, "can't be reached"); the 7 it
    takes (a member, a friend, a protected one in a derived class's member, a public base's) are still taken.  Tests:
    cases Diff28ConversionFunctionAccessible (63) and six refused, Diff28PrivateConversion*Refused (initialiser,
-   argument, condition, switch, reference) and Diff28ProtectedConversionRefused (HCP65 a02ec721).
+   argument, condition, switch, reference) and Diff28ProtectedConversionRefused (HCP65 127233a8).
    Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
    272,779 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's; 26 of the 27 HCP65
    programs build, HCP65DRGView as before.  The IDE's own checks (IDEChecks.py) weren't run.
@@ -1065,7 +1065,7 @@ four are the front end's.
    and a temporary or a parameter made from it is copied or moved from a reference it returns, or destroyed after.
    Probes (2026-12-13/f31/n1.cpp, 11 noexcept answers against g++, and finding 27's and 29's again): all agree on
    both targets, 4 of n1's failed before (on g12).  Checking it found finding 34, not fixed.  Tests: case
-   Diff31ArgumentConversionMayThrow (127; HCP65 b297e8e9).
+   Diff31ArgumentConversionMayThrow (127; HCP65 7c4e9959).
    Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
    272,774 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's; 26 of the 27 HCP65
    programs build, HCP65DRGView as before.  The IDE's own checks (IDEChecks.py) weren't run.
@@ -1092,7 +1092,7 @@ four are the front end's.
    (2026-12-13/f32, 14 against g++): = default copy constructor, destructor, copy assignment (in the class and outside
    it), both = default, a virtual destructor, such a class as a member, a base and an array, a declared move
    assignment = default beside a copy constructor, nothing declared, and noexcept of four; all agree on both targets,
-   10 of them failed before.  Tests: case Diff32NoMoveAssignmentCopied (511; HCP65 7f8629b4).  Checking it found
+   10 of them failed before.  Tests: case Diff32NoMoveAssignmentCopied (511; HCP65 76f44572).  Checking it found
    finding 33, the same for a move construction, not fixed.
    Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
    272,778 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's; 26 of the 27 HCP65
@@ -1116,7 +1116,7 @@ four are the front end's.
    constructor = default beside a destructor, nothing declared, and noexcept of four; all agree on both targets, 11 of
    them failed before (the old build, g11).  A class declaring only a move assignment is refused by both, as its copy
    constructor is deleted; ours says "a member or base of it can't be copied", which isn't why (the message only).
-   Tests: case Diff33NoMoveConstructorCopied (255; HCP65 9be97436).
+   Tests: case Diff33NoMoveConstructorCopied (255; HCP65 30cb7a96).
    Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
    272,793 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's; 26 of the 27 HCP65
    programs build, HCP65DRGView as before.  The IDE's own checks (IDEChecks.py) weren't run.
@@ -1139,7 +1139,7 @@ four are the front end's.
    its construction; to a value, the conversion function, an explicit one too.  Probes (2026-12-13/f34/c1.cpp,
    c2.cpp, f31/d1.cpp: 27 noexcept answers against g++; and findings 27, 29, 31-33's again): all agree on both targets
    but o + 1 (finding 35); 14 of them were wrong before (the old build, g11).  Checking it found findings 35 and 36,
-   not fixed.  Tests: case Diff34ConstructionConversionMayThrow (127; HCP65 98ab1182).
+   not fixed.  Tests: case Diff34ConstructionConversionMayThrow (127; HCP65 c9c4e682).
    Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
    272,800 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's; 26 of the 27 HCP65
    programs build, HCP65DRGView as before.  The IDE's own checks (IDEChecks.py) weren't run.
@@ -1163,7 +1163,7 @@ four are the front end's.
    of another type than the result's converted to it.  Probes (2026-12-13/f35, 46 noexcept answers against g++, and
    findings 27, 29 and 31-34's again): all agree on both targets but one, 17 of them were wrong before (the old build,
    g11).  The one, noexcept(a[1]) by an operator[] that may throw, is finding 38, found checking it, not fixed.  Tests:
-   case Diff35BuiltinOperandConversionMayThrow (511; HCP65 163ca407).
+   case Diff35BuiltinOperandConversionMayThrow (511; HCP65 5db5e7f2).
    Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
    272,790 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's; 26 of the 27 HCP65
    programs build, HCP65DRGView as before.  The IDE's own checks (IDEChecks.py) weren't run.
@@ -1191,7 +1191,7 @@ four are the front end's.
    function, a const int& of a float, (float&) of an integer, base and derived classes, and three g++ refuses; all
    agree on both targets, 11 failed before (the old build, g11).  static_cast<K4&&>(r) by an operator K4&() (d1.cpp)
    is still taken, as K4&& j = r is: finding 37, found checking it, not fixed.  Tests: cases
-   Diff36ReferenceCastInitialises (255) and Diff36ReferenceCastTemporaryRefused (HCP65 11cdd064).
+   Diff36ReferenceCastInitialises (255) and Diff36ReferenceCastTemporaryRefused (HCP65 5dbc490e).
    Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
    272,783 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's; 26 of the 27 HCP65
    programs build, HCP65DRGView as before.  The IDE's own checks (IDEChecks.py) weren't run.

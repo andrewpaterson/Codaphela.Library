@@ -546,7 +546,7 @@ Status
   Open: question 3, asked after step 2.  Nothing is built until I say so.
 2026-12-08: I asked: "Build steps 1 and 2.  Clean up and commit as you build.  Keep a list of questions for me as
   necessary."  What building them settled, before the counts (which follow):
-  - Where: ~/CodaphelaDiff.  snap/ is a git archive of CommonLibraries at 3222e261c and of HCP65's Libraries at
+  - Where: ~/CodaphelaDiff.  snap/ is a git archive of CommonLibraries at f867de163 and of HCP65's Libraries at
     46223c5; build/TestCppCompilerLib64Release is its Release x64 build; runtime/csmith is Csmith's runtime (below);
     tools/ has step1.py, step2.py and analyse1.py; 2026-12-08/ the programs and results.  Nothing of it is in the
     repositories.
@@ -705,24 +705,24 @@ Status
     messages; a C 202's initialiser (&g_64[5].f3) builds without the bit-field (2026-12-08/probes m1.c to m3.c).
   - Kept: the reductions of step 1's programs in ~/CodaphelaDiff/step1-failures (outcome.json made from step 1's
     results), a C 46's in its run's failures folder.
-2026-12-08: finding 1 fixed as I picked it ("Go with the obvious change please"): 7ab6fc187, with its cases in
+2026-12-08: finding 1 fixed as I picked it ("Go with the obvious change please"): 958151a0b, with its cases in
   Tests/TestCppCompilerLib/Conformance/Clauses/Differential.txt; so step 8's file is begun: clauses.py reads it
-  (check and header, its own table and group: 6bafa6134).
+  (check and header, its own table and group: b428d0f14).
   DifferentialFindings.txt 1 says what was checked.  The probes found more than the finding: a default constructed
   global array of arrays of a class built on the W65C816 with its constructors never run (wrong code, silent),
   fixed by the same change.  Checks 3 to 5 of "How a change is checked" ran from a snapshot by
   ~/CodaphelaDiff/tools/verify.sh (a copy of the earlier session's, whose scratchpad paths were gone), the 65 suites
   run whole on both targets, not only compiled.
-2026-12-08: finding 2's messages mended as I picked ("Part 2 only"): 99d1272bb; DifferentialFindings.txt 2 says
+2026-12-08: finding 2's messages mended as I picked ("Part 2 only"): 519a7c498; DifferentialFindings.txt 2 says
   what was checked and what is still open (part 1, valid C++ refused).  The first try of the checks ran the
   TestCppCompilerLib suite from a folder not yet made (a background & in the wrong place) and printed the run
   before's totals; it was run again, and 283,049 is its own.
-2026-12-08: finding 2's part 1 built as asked ("Fix it please"): 09f63bd93, C++'s wider bit-field accepted with
+2026-12-08: finding 2's part 1 built as asked ("Fix it please"): 53cd4dba8, C++'s wider bit-field accepted with
   the layout rule DifferentialFindings.txt 2 gives; finding 2 is closed.  The first suite run failed 10 asserts in
   TestCPPClassLayout, whose helper fills a field by hand and left the new member unset; fixed in the same commit.
 2026-12-08: I asked: "Build steps 7 and 8.  Clean up and commit as you build.  Keep a list of questions for me as
   necessary."  Built (README.md says how to run each):
-  - Step 7: Tests/TestCppCompilerLib/Differential/triage.py and known.txt (e65b31407), with difftest.Ours taking the
+  - Step 7: Tests/TestCppCompilerLib/Differential/triage.py and known.txt (d20ad2ae9), with difftest.Ours taking the
     runner's triage switches.  Decided while building, from what the pages already say:
     . Signed narrowing isn't pile a: conversions.md says the compiler keeps the low bits as g++ does, so a difference
       there is the compiler's.
@@ -733,7 +733,7 @@ Status
     . The AVR's run is of the program as kept: cvise removes the AVR's branches from a reduced one.
     . A reduced refusal usually has no main: one refused now only for want of _main has gone ("no longer fails").
     . known.txt has no line yet: none of Csmith's refusals of valid programs is a listed item.
-  - Step 8: findings.py (list, mark, draft, case; d1d7c7eb0).  The case folds the program's printf into a 32 bit number main
+  - Step 8: findings.py (list, mark, draft, case; 29db49061).  The case folds the program's printf into a 32 bit number main
     returns 7 bits of, so a Csmith program becomes a case with no change by hand when it is C++ g++ takes.
   - Tried: the four real failures kept (2026-12-08-2/a-c-46; step1-failures a-c-5, a-c-202, a-cpp-250): findings 1
     and 2's C++ have gone with this build, and the C wide bit-fields are pile a (avr-gcc: "width of 'f1' exceeds
@@ -748,19 +748,19 @@ Status
     program that runs put in pile a by the AVR (width), 12.9 s for pile d (wrong: the references, the sanitizers,
     the AVR, and six runner calls for the switches).  A Csmith program not reduced compiles in 2 to 3 s a target
     (step 4), so its pile d should take about half a minute: not yet measured, as none has occurred.
-2026-12-08: finding 3 fixed as asked ("Build it."): 42d7ba4ae and HCP65 f537f9b; DifferentialFindings.txt 3 says what
+2026-12-08: finding 3 fixed as asked ("Build it."): b9f07864f and HCP65 0eac1a1; DifferentialFindings.txt 3 says what
   was built, the one question it raised (the W65C816's memcpy isn't reentrant: a reentrant runtime loop instead,
   as you chose) and what was checked.
 2026-12-08: I asked: "build steps 9 and 12.  Clean up and commit as you build.  Keep a list of questions for me as
   necessary.  Once done explain to me how to run the nightly."  Built:
-  - Step 12a, HCP65 7d3ed2e and 6c24d0ce4 (library.md): inttypes.h's PRI and SCN macros for each target's types,
+  - Step 12a, HCP65 39d0fd4 and 009b518a5 (library.md): inttypes.h's PRI and SCN macros for each target's types,
     imaxdiv_t, imaxabs, imaxdiv, strtoimax and strtoumax; TestLibc65StdioFormatMacros.  Found first: Libc65 has no
     scanf at all (the length modifiers I read were printf's), so the SCN macros are only the header's; and no wide
     character functions, so wcstoimax and wcstoumax are left out.
-  - Step 12b, HCP65 ed4a4fe: ldexpf, frexpf and modff (all three were missing), over the double functions, exact;
+  - Step 12b, HCP65 1f577a8: ldexpf, frexpf and modff (all three were missing), over the double functions, exact;
     TestLibc65SoftFloatMathFloatForms, bit for bit against the host's on 14 edge values by 18 exponents.  ldexp, frexp
     and modf still have no l forms (libc65.md says so).
-  - Step 12c, 2391d2b0b: __STDC__ is 1 on both targets; TestPreprocessorStdc.  Its history: the preprocessor defined
+  - Step 12c, c816597ef: __STDC__ is 1 on both targets; TestPreprocessorStdc.  Its history: the preprocessor defined
     it as the host compiler's value from 2012 until d3dc2ac9b (2026-10-21, "CPP parser can generate highlighted
     text") rewrote the predefined macros and left it "to the configuration"; no ruling of yours was found.
   - Checked, the three together: TestCppCompilerLib 283,132 run, 0 failed (Release x64); the three 65 suites and
@@ -768,7 +768,7 @@ Status
   - Step 9: Tests/TestCppCompilerLib/Differential/night.py, with difftest.py's -hours and open seed ranges, and
     findings.py's Rows (the grouping, shared).  README.md's "A night's run" says how to run it.  It starts by hand
     (question 16).
-  - The trial night, 2026-12-08 15:22 to 15:53, of 6ac4a3e40 with 15 minutes of programs and 15 of reducing: the
+  - The trial night, 2026-12-08 15:22 to 15:53, of fae11200b with 15 minutes of programs and 15 of reducing: the
     snapshot and its build 0.4 GB (the build 24 s), deleted after; seeds 10001 to 12880, 11,518 programs in 912 s
     (45,466 an hour), 1,771 agreeing on both targets and 5 refused on both, all pile d (triage 21 s for the five);
     reduced 2020 to 8 lines in 604 s, and 2465 to 14 when the budget ran out; the run folder keeps 1.1 MB.  At that
@@ -790,7 +790,7 @@ Status
     another session moved the tools), of 0329ff71b (HCP65 0f60444): seeds 12881 to 100501, 350,484 programs in 7
     hours (50,061 an hour), 55,219 run on both targets.  W65C816: 71 differ, 56 refused (54 too big), 2 unfinished;
     65C64: 5 refused, 1 unfinished.  Triage: pile a 65, c 7, d 14 (8 new groups); no fixed finding failing again.
-    Every reduction failed in seconds: nohup leaves stdin unreadable and cvise reads it (fixed, f991511 in HCP65).
+    Every reduction failed in seconds: nohup leaves stdin unreadable and cvise reads it (fixed, 21be47d in HCP65).
     Reduced the next morning, from 5437ca93c (HCP65 5b2bdcb), and shrunk by hand: findings 6 (W65C816 wrong code,
     b C 20644 and 31393), 7, 8 and 9 (refusals).  Not faults: a C 53016, b C 63343 and 75421 differ only for the
     W65C816's 16 bit int (Csmith's safe_math branches by INT_MAX: natively with a 16 bit INT_MAX they print its
@@ -798,7 +798,7 @@ Status
     20 million steps (20,129,912).  Of the night's 71 W65C816 differences, 31 print the W65C816's checksum natively
     with a 16 bit INT_MAX; triage missed them, as its 16 bit check runs on the AVR, which most of them don't build
     on.  reduce.py's test, which let two reductions drift into width-only differences: the runtime's checksum
-    printing must stay (2f1a2cd), avr-gcc -Werror=format must take the program (a66d601), and on the W65C816 a
+    printing must stay (2f1a2cd), avr-gcc -Werror=format must take the program (87a5fe5), and on the W65C816 a
     native build with a 16 bit INT_MAX must print the native checksum (8f9effa, int16_limits.h); all in HCP65.
   - Triage's 16 bit view, as you chose ("Yes, use the 16-bit INT_MAX build in triage"), 0ffba12 in HCP65: a W65C816
     "differs" whose program, built natively with int16_limits.h, prints the W65C816's checksum is pile a.  The
@@ -890,7 +890,7 @@ Status
   - Questions 28 to 31 answered 2026-12-12 (one at a time): fix findings 10 to 14 first; trace each set g failure at
     night; the features' chances kept, looked at again after a week; the first five of the generator's own faults
     kept.
-  - Findings 10 to 14 fixed in 3107fed4e, their cases in HCP65 5b3dda1 and 3bee4ef (DifferentialFindings.txt has
+  - Findings 10 to 14 fixed in 2a4457ef0, their cases in HCP65 5b3dda1 and 3bee4ef (DifferentialFindings.txt has
     each fix and the checks: every suite passed but TestWindowLib65's TestComponentInputDevices on the W65C816,
     which runs past its instruction limit with the compiler before the fixes too, made to run on the 65s in
     a0f6097b4).  A first form of finding 12's fix sent a derived class's temporary to const T& over T&&, which seeds
@@ -904,7 +904,7 @@ Status
     start when platform_main_begin is gone).  The trial night's 44 failures, traced again with a build of d7c091986
     (24 s at 6 jobs), fell into nine groups, 33 of them finding 10's (tv#(T) run, not tv#(uint32_t)) and one finding
     12's; none was counted against finding 6.
-  - Question 32 built: finding 15 fixed in 6afa07581, its case in HCP65 8708b0d.  Every suite passed but
+  - Question 32 built: finding 15 fixed in 2839d5b69, its case in HCP65 8708b0d.  Every suite passed but
     TestWindowLib65's TestComponentInputDevices on the W65C816, as before; seeds 1-600 again (run 2026-12-12-5): 595
     agree on both targets and 5 are too big for the W65C816.  The probes written to check the fix found finding 16,
     with the compiler before the fix too (question 33).
@@ -953,14 +953,14 @@ Status
     481948b6: a copy assignment taking its object by value is one, called by the implicit assignment with a copy.
   - Finding 24 kept (2026-12-13, the user: "Record 24 as allowed behaviour"): a cast's temporary moved into the
     object it initialises, as C++14 allows; a row in special.md's copy elision table and a decision on the page.
-  - Finding 25 fixed (2026-12-13, the user: "trace and fix finding 25"), CommonLibraries 61596a7fd, cases HCP65
-    d5dd2340: a const object is converted only by const conversion functions.  Checking it found finding 26, the
+  - Finding 25 fixed (2026-12-13, the user: "trace and fix finding 25"), CommonLibraries a2bfe11ed, cases HCP65
+    7ccd4809: a const object is converted only by const conversion functions.  Checking it found finding 26, the
     semantic pass's, not fixed.
-  - Finding 26 fixed (2026-12-13, the user: "trace and fix finding 26"), CommonLibraries 6d29c672e, cases HCP65
-    47e9c605: the semantic pass takes K4 k = o by a conversion function and checks a statement's condition of a class.
+  - Finding 26 fixed (2026-12-13, the user: "trace and fix finding 26"), CommonLibraries 1e03ca96b, cases HCP65
+    511fa4b8: the semantic pass takes K4 k = o by a conversion function and checks a statement's condition of a class.
     Checking it found finding 27, not fixed.
-  - Finding 27 fixed (2026-12-13, the user: "trace and fix finding 27"), CommonLibraries e26dadadf, cases HCP65
-    8c9478db: an object of another class is assigned through K4's own operator=, by its conversion function or a
+  - Finding 27 fixed (2026-12-13, the user: "trace and fix finding 27"), CommonLibraries daaf1b988, cases HCP65
+    97291cfe: an object of another class is assigned through K4's own operator=, by its conversion function or a
     converting constructor.  Checking it found findings 28 to 31, older than today's fixes, not fixed.
   - Finding 30 fixed (2026-12-13, the user: "trace and fix finding 30"), CommonLibraries 1cf7318d9, case HCP65
     304bdb6c: the temporary k = n makes is moved from whatever n is.
@@ -968,18 +968,18 @@ Status
     b4fb35c1: noexcept of an assignment by the compiler's own operator= asks what it does.  Checking it found
     finding 32, not fixed.
   - Finding 32 fixed (2026-12-13, the user: "trace and fix finding 32, 21 and 28"; 21 was fixed already),
-    CommonLibraries 71df0e076, case HCP65 7f8629b4: a class with no move assignment is copied.  Checking it found
+    CommonLibraries 71df0e076, case HCP65 76f44572: a class with no move assignment is copied.  Checking it found
     finding 33, not fixed.
-  - Finding 28 fixed (2026-12-13, the same request), CommonLibraries fe0672edf, cases HCP65 a02ec721: a conversion
+  - Finding 28 fixed (2026-12-13, the same request), CommonLibraries fe0672edf, cases HCP65 127233a8: a conversion
     function used implicitly must be one that may be named there.
-  - Finding 31 fixed (2026-12-13, the user: "31, then 33"), CommonLibraries cf471bb8c, case HCP65 b297e8e9: an
+  - Finding 31 fixed (2026-12-13, the user: "31, then 33"), CommonLibraries cf471bb8c, case HCP65 7c4e9959: an
     argument made by a conversion function asks that function.  Checking it found finding 34, not fixed.
-  - Finding 33 fixed (2026-12-13, the same request), CommonLibraries bdeca273b, case HCP65 9be97436: a class with no
+  - Finding 33 fixed (2026-12-13, the same request), CommonLibraries bdeca273b, case HCP65 30cb7a96: a class with no
     move constructor is copied.
   - Finding 34 fixed (2026-12-13, the user: "trace and fix finding 34"), CommonLibraries 7b183a0d6, case HCP65
-    98ab1182: a construction or a cast asks the conversion function making its argument or value.  Checking it found
+    c9c4e682: a construction or a cast asks the conversion function making its argument or value.  Checking it found
     findings 35 and 36, not fixed.
   - Finding 36 fixed (2026-12-13, the user: "trace and fix finding 36 then 35"), CommonLibraries 2583294da, cases
-    HCP65 11cdd064: a cast to a reference is T& t(x) where x is no T.  Checking it found finding 37, not fixed.
-  - Finding 35 fixed (2026-12-13, the same request), CommonLibraries 5e386c092, case HCP65 163ca407: a built-in
+    HCP65 5dbc490e: a cast to a reference is T& t(x) where x is no T.  Checking it found finding 37, not fixed.
+  - Finding 35 fixed (2026-12-13, the same request), CommonLibraries 5e386c092, case HCP65 5db5e7f2: a built-in
     operator asks its object operands' conversions.  Checking it found finding 38, not fixed.
