@@ -446,7 +446,7 @@ cast sees the object as that class (`#!case SpecialDynamicCastInConstructor`).
 
 ## Static local guards
 
-<!-- tests TestCPP65GeneratorStaticLocalGuard TestCPPObjectsGuardReset -->
+<!-- tests TestCPP65GeneratorStaticLocalGuard TestCPPObjectsGuardReset TestCPP816SharedGuards -->
 
 A static local is data with a label of its own.  One whose type is a class, or a reference, or
 whose initialiser isn't a constant, is made the first time its declaration is reached, and has a
@@ -475,10 +475,23 @@ the declaration:
 If the initialiser throws, the guard is set back to 0, and the next time the declaration is
 reached the object is made again (`#!case StaticLocalRetried`, `#!case TestCPPObjectsGuardReset`).
 
-Nothing makes the guard safe for threads: it is read and written as a byte, without a lock.  A
-second thread that reaches the declaration while the first is making the object stops the program
-at `R_RecursiveInit`, and two that read the guard at the same moment can both make it, where C++14
-has the second wait for the first.
+On the 65C64 nothing makes the guard safe for threads: it has one.  On the W65C816, where a program
+the kernal runs can have more ([`CCPPTarget::HasSharedGuard`]), a static local that isn't
+`thread_local` has a guard of six bytes that records which thread is making the object: the state
+byte, a byte of 0, then the maker's `__ThreadDelta` ([Start-up and Exit](startup.md#each-threads-own)),
+which is each thread's own.  The compiled code still tests for 2 itself; any other value goes to the
+runtime's `R_GuardAcquire` (Libc65's `IRW65C816Runtime-Common.asm`), which reads and writes the guard with
+interrupts held off, so no other thread runs between its look and its change:
+
+- 0: it takes the guard for this thread (1) and the object is made, then `R_GuardRelease` sets 2.
+- 2: made, by another thread since the compiled code's test.
+- Being made by this thread: the declaration reached again, as above; the program stops in
+  `R_GuardAcquire`, as it does at `R_RecursiveInit` (`#!case TestCPP816SharedGuards`).
+- Being made by another thread: the state becomes 3 and the thread sleeps on the guard (the kernal's
+  wait on an address) until the maker's `R_GuardRelease`, or `R_GuardAbort` when the initialiser
+  throws, wakes it, then looks again, as C++14 asks ([stmt.dcl] p4).
+
+A `thread_local` static local keeps the byte guard: each thread has its own.
 
 A static local of an inline function or a template's instance is one object in the whole
 program: its object and its guard are labelled for the function (`_h__Fi__S0_w` and

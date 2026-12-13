@@ -338,13 +338,11 @@ bool CCPPTarget::HasThreadBlocks(void)
 // and is taken and given up by the runtime (R_GuardAcquire, R_GuardRelease
 // and R_GuardAbort): a byte that is 0, 1 (being made), 2 (made) or 3 (being
 // made and waited for), a byte of 0, then the maker's __ThreadDelta.
-// Off while it is being finished (ThreadsPlan.txt C2): a W65C816 test
-// program looped with it on.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPTarget::HasSharedGuard(bool bThreadLocal)
 {
-	return false && HasThreadBlocks() && !bThreadLocal;
+	return HasThreadBlocks() && !bThreadLocal;
 }
 
 
