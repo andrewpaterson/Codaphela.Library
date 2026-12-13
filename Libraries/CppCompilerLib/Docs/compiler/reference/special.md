@@ -243,6 +243,10 @@ reference (`operator int&()` binds `int& r = b` to the member it returns) or a p
 (`#!case ConversionFunctions`).  A conversion to the class itself, to a base of it or to `void` is
 never used: `B c = x;` with `X : B` and `X::operator B()` copies `x`'s `B` part, as do `B d(x)`
 and `e = x`; only `x.operator B()` calls it (`#!case SpecialConversionToBaseNeverUsed`).
+A conversion to a class derived from the one initialised makes a temporary of the derived class:
+`K3 o = k` with `operator K4()`, `K4 : K3`, copies or moves the temporary's `K3` part to `o`
+([dcl.init] 17.6.3), and `const K3& r = k` binds to that part of it, which lasts as long as `r`
+([dcl.init.ref] 5.2.1.2; findings 17 and 19 of [differential testing](../design/differential.md#findings)).
 Conversion functions are inherited and may be virtual ([class.conv.fct] p4, p5): `int i = b;`
 through a `B&` to a `D` calls `D`'s (`#!case SpecialConversionFunctionVirtual`).  A conversion
 function template, `template<class T> operator T()`, converts to each type asked for (`int`,

@@ -1,4 +1,4 @@
-Status: in progress 2026-12-13 — findings 1-16 fixed (Since: lines give the commits); 17-22 open
+Status: in progress 2026-12-13 — findings 1-17 and 19 fixed (Since: lines give the commits); 18 and 20-22 open
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -655,6 +655,17 @@ four are the front end's.
    among them; the night of 2026-12-12-1 too (W65C816 only).  Kept as
    ~/CodaphelaDiff/g11/runs/2026-12-12-7/failures/g-cpp-96.  reduce.py (with the AVR check for set g, HCP65 3fd51708
    and cc1c5ada) made 56 lines in 49 minutes.
+   Since: 675ab7d71 (2026-12-13), with finding 19's, as you asked ("Fix both", question 35): ConvertToObject makes
+   the conversion's result in the place only when it is of the place's class; one of a class derived from it is made
+   in a temporary of its own class, and its part of the place's class moved there (or copied, or its bytes for a
+   class trivially copyable).  m1.cpp, r96.cpp and the program as the generator wrote it print g++'s checksums on
+   both targets, as do probes of the K4's lifetime, a virtual function of it, and a base at an offset in it.  Test:
+   case Diff17ConvertedToBaseObject (7; HCP65 c1d411f5), which the compiler before the fix fails.
+   Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,255 run, 0 failed; TestCppCompiler65Lib
+   272,715 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites pass on both targets, but for
+   TestWindowLib65 on the W65C816, where TestComponentInputDevices ran past its 4,000 million instructions as before
+   and TestComponentInputEventTime this time too (alone it passes, with and without the fix, in 128 s and 132 s);
+   26 of the 27 HCP65 programs build, and HCP65DRGView's link runs past the 2 MB limit with and without the fix.
 
 18. With exceptions on, the compiler crashes copying an object whose base has a virtual base and something to
    destroy, beside a base whose copy may throw
@@ -706,6 +717,11 @@ four are the front end's.
    past it.
    From: night 2026-12-12-1 (c4bf19172, HCP65 5f84a04), set g seed 10462, differs on both targets; reduce.py made 31
    lines in 25 minutes.
+   Since: 675ab7d71 (2026-12-13), with finding 17's, as you asked ("Fix both", question 35), the cause as guessed:
+   ValueTemporary makes the temporary of the class the conversion function returns, and a local reference or a
+   parameter binds to its part of the referred class (ReferenceAddress), the temporary lasting as long as the
+   reference.  a1.cpp and r10462.cpp print g++'s checksums on both targets.  Test: case
+   Diff19ConvertedToBaseReference (7; HCP65 c1d411f5), which the compiler before the fix fails.  Checks: finding 17's.
 
 20. A qualified call of a class's implicit copy assignment, K1::operator=(o), calls a base's operator= instead, or
    is refused
