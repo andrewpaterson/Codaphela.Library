@@ -42,12 +42,15 @@ test, a quoted append, a text looked for in an array of texts.
 | Whether a text is in an array of texts, or where; added only if it isn't | [`CArrayChars::Contains`], [`CArrayChars::GetIndex`], [`CArrayChars::AddIfUnique`] | BaseLib |
 | Find as an editor does: case, whole words, a regular expression, a replacement | [`CTextSearch`], [`CRegex`] | BaseLib |
 | Names matched against what is typed (camel humps, paths) | [`CNameMatcher`] | BaseLib |
+| Whether a character is a space or tab, white space, part of a word, a bracket | [`CTextNavigation::IsSpaceOrTab`], [`CTextNavigation::IsWhitespace`], [`CTextNavigation::IsWordChar`], [`CTextNavigation::IsOpeningBracket`], [`CTextNavigation::IsClosingBracket`] | BaseLib |
 | Whether a character can be in a C++ name | [`IsIdentifierCharacter`], [`IsIdentifierStart`] ([`CppCompilerLib/CPPNameCharacters.h`]) | CppCompilerLib |
-| The same over source text that isn't tokenised; skipping comments and strings; where a name starts | [`IsSourceNameChar`], [`FindSourceNameStart`], [`SkipSourceNonCode`], [`HasSourceWord`] ([`IndexLib/SourceText.h`]) | IndexLib |
+| The same over source text that isn't tokenised; skipping blanks, comments and strings; where a name starts; a line's `#` directive | [`IsSourceNameChar`], [`FindSourceNameStart`], [`SkipSourceBlanks`], [`SkipSourceNonCode`], [`HasSourceWord`], [`FindSourceDirective`] ([`IndexLib/SourceText.h`]) | IndexLib |
 | Whether a word is a C++ keyword | [`IsCPPKeyword`] | CppCompilerLib |
 | Text built up; numbers and padding appended | [`CChars`] (its Append functions) | BaseLib |
 | A number as hexadecimal digits, with zeros before them to a width (what `%X` and `%06x` give) | [`CChars::AppendHex`], [`CChars::AppendHexLower`] | BaseLib |
 | A block of memory's bytes as hexadecimal | [`CChars::AppendHexHiLo`], [`CChars::AppendHexLoHi`] | BaseLib |
+| In an inspection's message: a function with its file and line; "and 3 other places"; which of two places comes first | [`CAnalysis::AppendPlace`], [`CAnalysis::AppendOtherPlaces`], [`CAnalysis::ComparePlaces`] | InspectionLib |
+| In a symbol's key: where the function's name starts and its `(` is; the name after the last `::` | [`CAnalysis::FindFunctionName`], [`CAnalysis::GetLocalName`] | InspectionLib |
 
 ## Paths and files
 
@@ -78,6 +81,7 @@ test, a quoted append, a text looked for in an array of texts.
 | A binary search | [`CArrayBlockBase::FindInSorted`] | BaseLib |
 | Whether a value is in an array, or where; added only if it isn't | [`CArrayBlockBase::Contains`], [`CArrayBlockBase::Find`], [`CArrayBlockBase::AddIfUnique`], each a scan of the array: for many, a set ([Choosing a Container](baselib/choosing.md)) | BaseLib |
 | An array used as a stack | [`CArrayBlockBase::Pop`], [`CArrayBlockBase::Tail`], not the last index worked out and removed | BaseLib |
+| An array of numbers made a size and filled with one value | [`CArrayTemplatePrimitiveBase::SetArrayValues`] after Resize, not a loop of Add or SetValue | BaseLib |
 | A hash of bytes or of an integer | [`HashBytes`], [`HashMix32`], [`HashMix64`] | BaseLib |
 | Counting and finding bits | [`CountBits`], [`FindNextSetBitLarge`] ([`BaseLib/IntegerHelper.h`]) | BaseLib |
 
