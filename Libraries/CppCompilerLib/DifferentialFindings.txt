@@ -1,4 +1,4 @@
-Status: in progress 2026-12-13 — findings 1-22 fixed (Since: lines give the commits); 23-25 open
+Status: in progress 2026-12-13 — findings 1-23 fixed (Since: lines give the commits); 24 and 25 open
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -854,6 +854,20 @@ four are the front end's.
    read; very likely CCPPClass::GetCopier, which takes only T& and const T& as a copy, so K0 counts as trivially
    assignable and is copied as bytes.
    From: written by hand, 2026-12-13; no program of a run has met it yet.
+   Since: aef5f91e1 (2026-12-13), as you asked ("trace and fix finding 23").  Cause, as guessed: CCPPClass::GetCopier
+   took only K0& and const K0& as a copy assignment, so K0 was trivially assignable and copied as its bytes; and with
+   a move constructor K0 declared, K0 had no copy assignment, so the class's was deleted (refused).  GetCopier now
+   takes K0 too, and AssignPart calls such an operator through AssignByValue: its parameter a copy of the part made
+   for the call (moved from it when the assignment moves and K0 declares a move constructor), passed as an argument
+   is, by its address and destroyed after the call (and when it throws), or as its pieces, which the operator
+   destroys.  CPPExceptions adds the copy's exceptions to the assignment's.  Probes (2026-12-13/f23, p1.cpp to
+   p7.cpp: pieces, by address with a destructor, a move, a polymorphic K0, a member and an array member, a const K0
+   parameter, a throw from the operator and from the copy, a class derived twice) print g++'s checksums on both
+   targets; all seven differed or were refused before.  Test: case Diff23AssignmentTakingObjectByValue (63; HCP65
+   21e6fdaa), refused by the compiler before the fix.
+   Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
+   272,760 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's; 26 of the 27 HCP65
+   programs build, HCP65DRGView as before.
 
 24. A class's object direct initialised from a cast to the class, K4 c((K4)t), is copied again
    Program (by hand while checking finding 22's fix, 2026-12-13/n/y7.cpp):

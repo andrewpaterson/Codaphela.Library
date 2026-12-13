@@ -500,7 +500,10 @@ The copy constructor the compiler writes copies each base and member in the orde
 makes them, an array element by element, and its copy assignment assigns them in the same order;
 each class part by its own copy constructor or assignment, as if qualified, each scalar by its
 bytes ([class.copy] p15, p28, `#!case SpecialImplicitCopy`,
-`#!case SpecialImplicitCopyCallsMembers`, `#!case ImplicitCopyAndAssign`).  An array member's
+`#!case SpecialImplicitCopyCallsMembers`, `#!case ImplicitCopyAndAssign`).  A part whose copy
+assignment takes its object by value, `operator=(X)`, is given a copy of the source's part made for
+the call, moved from it by the move assignment when `X` declares a move constructor, and destroyed
+after it (finding 23 of [differential testing](../design/differential.md#findings)).  An array member's
 elements of a class are each copied by the class's copy constructor (`#!case ArrayMemberCopy`).
 A class's move constructor and move assignment do the same, moving each part that has a move
 ([class.copy] p15, p28).  A union's copy copies its bytes ([class.copy] p16, p29), but the

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32, 33 and 35-39 built; findings 1-22 fixed, 23-25 open
-Next: put findings 23-25 to the user, one question each
+Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23 fixed, 24 and 25 open
+Next: put findings 24 and 25 to the user, one question each
 
 Differential testing of the compiler against g++
 ================================================
@@ -949,3 +949,5 @@ Status
     the conversion function's result, made in place.  Checking it found findings 24 and 25.
   - Finding 21 fixed (2026-12-13, question 38: "Trace it, then fix"), HCP65 e5c03a68: a 65C64 narrow compare with
     an operand in B narrows B, not X and Y.  Questions 35-39's fixes (findings 17-22) are all built.
+  - Finding 23 fixed (2026-12-13, the user: "trace and fix finding 23"), CommonLibraries aef5f91e1, case HCP65
+    21e6fdaa: a copy assignment taking its object by value is one, called by the implicit assignment with a copy.
