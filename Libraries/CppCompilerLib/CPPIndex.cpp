@@ -3075,3 +3075,27 @@ CCPPIndexSymbol* CCPPIndex::GetSymbol(size uiIndex) { return mapcSymbols.GetPtr(
 size CCPPIndex::NumFiles(void) const { return mcFiles.NumElements(); }
 const char* CCPPIndex::GetFileName(size uiFile) { return mcFiles.GetKey(uiFile); }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The index of the file szFileName (SCPPIndexLocation's uiFile), -1 if the
+// index has none of it.  Its name as given, else one that differs from it
+// only in case (a path typed on Windows), the first of those.
+//
+//////////////////////////////////////////////////////////////////////////
+int CCPPIndex::FindFileIndex(const char* szFileName)
+{
+	int		iFile;
+	size	i;
+
+	iFile = FindCPPIndexText(&mcFiles, szFileName);
+	for (i = 0; (iFile < 0) && (i < mcFiles.NumElements()); i++)
+	{
+		if (StringInsensitiveCompare(mcFiles.GetKey(i), szFileName) == 0)
+		{
+			iFile = (int)i;
+		}
+	}
+	return iFile;
+}
+

@@ -351,6 +351,7 @@ public:
 	bool				IsSharedPlace(SCPPIndexLocation* psLocation);
 	size				NumFiles(void) const;
 	const char*			GetFileName(size uiFile);
+	int					FindFileIndex(const char* szFileName);
 	char*				Print(CChars* pszDest);
 	size				NumSuppressions(void) const;
 	SCPPIndexSuppression*	GetSuppression(size uiIndex);
