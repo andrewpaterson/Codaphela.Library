@@ -149,7 +149,7 @@ finding 5's, 2,202 lines, to 14; the rest is done by hand.
 
 ## Findings
 
-<!-- tests Diff01* Diff02* Diff03* Diff05* Diff06* Diff07* Diff08* Diff09* Diff10* Diff11* Diff12* Diff13* Diff14* Diff15* Diff16* Diff17* Diff18* Diff19* Diff20* Diff21* Diff22* Diff23* Diff25* Diff26* Diff27* Diff28* Diff29* Diff30* Diff31* Diff32* -->
+<!-- tests Diff01* Diff02* Diff03* Diff05* Diff06* Diff07* Diff08* Diff09* Diff10* Diff11* Diff12* Diff13* Diff14* Diff15* Diff16* Diff17* Diff18* Diff19* Diff20* Diff21* Diff22* Diff23* Diff25* Diff26* Diff27* Diff28* Diff29* Diff30* Diff31* Diff32* Diff33* -->
 
 Each fixed finding becomes a conformance case in `Conformance/Clauses/Differential.txt`, its own group, run on both
 processors and checked with g++ like every other case.  Its `main` returns a small value folded from the checksum,
@@ -189,17 +189,17 @@ code refused, hangs) and I pick.
 | 30 | `k = n`, `n` a variable `K4(uint32_t)` takes, copied from the temporary `K4(n)` instead of moving (found checking 27) | Both | [`CCPP65IRFrontEnd::AssignedObject`] moved from the temporary only if `n` was an rvalue; a temporary is going whatever `n` is. | 1cf7318d9 | [Front End Design](front-end.md) | `#!case Diff30AssignedTemporaryMovedFrom` |
 | 31 | `noexcept(f(p))` false when `p`'s conversion function is `noexcept`, and true for one that may throw (found checking 27) | Both | [`CCPPExceptions::ArgumentMayThrow`] asked the construction, not the conversion function copy initialisation chooses; it asks it now ([`CCPPBinder::ConversionToClass`]). | cf471bb8c | [Front End Design](front-end.md) | `#!case Diff31ArgumentConversionMayThrow` |
 | 32 | `p = std::move(q)` moved from a class that declares a destructor, copy constructor or copy assignment, which has no move assignment; `noexcept` of it likewise (found checking 29) | Both | Nothing asked whether the class has a move assignment, and the class couldn't say for `= default` members.  [`CCPPClass::HasMoveAssignment`] says ([class.copy] 20); [`CCPP65IRFrontEnd::AssignParts`] and [`CCPPExceptions::ClassExceptions`] copy without one. | 71df0e076 | [Front End Design](front-end.md) | `#!case Diff32NoMoveAssignmentCopied` |
+| 33 | `P p(std::move(q))` move constructed the parts of a class that declares a destructor, copy constructor or copy assignment, which has no move constructor; `noexcept` of it likewise (found checking 32) | Both | [`CCPP65IRFrontEnd::CopyParts`] moved whatever was an rvalue; [`CCPPClass::HasMoveConstructor`] says whether there is one ([class.copy] 9), and it and [`CCPPExceptions::ClassExceptions`] copy without one. | bdeca273b | [Front End Design](front-end.md) | `#!case Diff33NoMoveConstructorCopied` |
 
 Findings 10 to 14 came from our generator's first 360 programs: 56 of them differed on both processors alike, each
 from one of the first four, and one was refused.  With their fixes seeds 1 to 600 found finding 15, and checking its
 fix finding 16, which the generator has written since, through conversion functions returning a class.  Its first
 600 programs with them found one more, and its first night (2026-12-12) three of the four groups it had time to
-reduce, and one of Csmith's, and checking finding 17 one more.  17 to 23 and 25 to 32 are fixed (above), and 24 is
-kept as C++14 allows it (Decisions, below); the rest are open, 33 found checking 32 and 34 checking 31:
+reduce, and one of Csmith's, and checking finding 17 one more.  17 to 23 and 25 to 33 are fixed (above), and 24 is
+kept as C++14 allows it (Decisions, below); 34, found checking 31, is open:
 
 | | Fault | Processors | Cause, by reading |
 |---|---|---|---|
-| 33 | `P p(std::move(q))` move constructs the parts of a class that declares a destructor or copy constructor, which has no move constructor (found checking 32) | Both | Not yet read. |
 | 34 | `noexcept(K4(o))` true when `o`'s conversion function to `K4` may throw; so `K4{o}` and `static_cast<K4>(o)` (found checking 31) | Both | By reading: the construction is asked, not the conversion function. |
 
 Commits are CommonLibraries' unless marked HCP65.  Each fix was checked as every change to the compiler is: the
@@ -253,7 +253,7 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
 
 ## Not done
 
-- Findings 33 and 34 are open.  Of the 2026-12-12 night's 43 new groups four were reduced:
+- Finding 34 is open.  Of the 2026-12-12 night's 43 new groups four were reduced:
   later nights reduce more, as they run with our generator while its faults are open (question 34).
 - Programs too big for the W65C816 (pile c) are only counted.  Each night about 50 are refused for more than a
   bank of code in one function or data past the linker's limit.
