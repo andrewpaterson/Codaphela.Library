@@ -495,23 +495,23 @@ me.  Add tests as necessary.", 2026-12-12), to be put one at a time:
     14 were before set g's first night.  The others: run as usual, tracing grouping set g's failures and each night
     reducing a few more groups; or set g with a switch leaving such conversion functions out.  Answered 2026-12-13:
     run as usual.
-35.  Whether to fix findings 17 and 19, an object initialised (or a const reference bound) from a conversion
-    function returning a class derived from its own, made in its place and writing past it.  Recommended: fix both,
-    making the result a temporary of its own class and copying its part (or binding to it), a conformance case each,
-    the full suites, seeds 96 and 10462 again.  The others: fix 17 only; leave them open.  Answered 2026-12-13: fix
+35. Whether to fix findings 17 and 19, an object initialised (or a const reference bound) from a conversion function
+    returning a class derived from its own, made in its place and writing past it.  Recommended: fix both, making
+    the result a temporary of its own class and copying its part (or binding to it), a conformance case each, the
+    full suites, seeds 96 and 10462 again.  The others: fix 17 only; leave them open.  Answered 2026-12-13: fix
     both.
-36.  Whether to fix finding 18, with exceptions on the crash copying a class whose base has a virtual base, outside
+36. Whether to fix finding 18, with exceptions on the crash copying a class whose base has a virtual base, outside
     its constructors.  Recommended: fix it, CallObject taking a base destructor's VTT entries from the copied
     object's class; a conformance case; the full suites.  The other: leave it open.  Answered 2026-12-13: fix it.
-37.  Whether to fix finding 20, a qualified call of a class's implicit copy assignment calling a base's operator= or
+37. Whether to fix finding 20, a qualified call of a class's implicit copy assignment calling a base's operator= or
     refused.  Recommended: fix it, ImplicitAssignment taking K1::operator=(o) and a.K1::operator=(b) as
     static_cast<K1&>(object) = value; conformance cases for the wrong call and the refusals; the full suites.  The
     other: leave it open.  Answered 2026-12-13: fix it.
-38.  What to do with finding 21, on the 65C64 -1 >= 0 true after an int8_t assignment, its cause only probable (B's
+38. What to do with finding 21, on the 65C64 -1 >= 0 true after an int8_t assignment, its cause only probable (B's
     width).  Recommended: trace it, then fix it in the 65C64 back end, with a conformance case, the full suites and
     the 65C64 code of the 65 suites changing only where it should.  The others: trace it only; leave it open.
     Answered 2026-12-13: trace it, then fix.
-39.  What to do with finding 22, a cast to a class through a conversion function refused.  Recommended: find the
+39. What to do with finding 22, a cast to a class through a conversion function refused.  Recommended: find the
     cause and fix it, direct-initialisation taking the class's copy or move constructor with the conversion's result
     bound to it; conformance cases for (K4)o, static_cast, K4(o) and an aggregate K4; the full suites.  The others:
     find the cause only; leave it open.  Answered 2026-12-13: find the cause, fix.
