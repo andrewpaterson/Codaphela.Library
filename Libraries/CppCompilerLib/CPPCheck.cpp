@@ -609,7 +609,8 @@ void CCPPCheck::CheckNode(CCPPSyntax* pcNode)
 	case CPPS_WhileStatement:
 	case CPPS_DoStatement:
 	case CPPS_ForStatement:
-		//What a statement tests is a condition: an enum class's value isn't one.
+		//What a statement tests is a condition: an enum class's value isn't one, and an object is one by its conversion
+		//to bool, which may be explicit (the type checker's Condition, as the IR front end's).  [stmt.select] 4, [conv] 4
 		CheckChildren(pcNode);
 		switch (pcNode->GetKind())
 		{
@@ -622,6 +623,10 @@ void CCPPCheck::CheckNode(CCPPSyntax* pcNode)
 		if (psValue && psValue->IsScopedEnum())
 		{
 			mpcTypeChecker->Truth(psValue, pcValue);
+		}
+		else if (psValue && psValue->WithoutReference()->IsClass())
+		{
+			mpcTypeChecker->Condition(pcValue);
 		}
 		psValue = ConditionVariableType(pcValue);
 		if (psValue && psValue->IsArray())

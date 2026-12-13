@@ -148,6 +148,7 @@ public:
 	bool			KeepsNullPointer(SCPP65Type* psFrom, SCPP65Type* psTo, CCPPSyntax* pcNode, CCPPSyntax* pcValue);
 	bool			KeepsEnum(SCPP65Type* psFrom, SCPP65Type* psTo, CCPPSyntax* pcNode);
 	bool			Truth(SCPP65Type* psType, CCPPSyntax* pcNode);
+	bool			Condition(CCPPSyntax* pcExpression);
 	bool			RecordsEnumOperands(CCPPSyntax* pcNode, SCPP65Type* psLeft, SCPP65Type* psRight, uint8 uiKind);
 	bool			CanBind(SCPP65Type* psReference, SCPP65Type* psPlace, CCPPSyntax* pcNode);
 	bool			ConvertsPointer(SCPP65Type* psFrom, SCPP65Type* psTo, CCPPSyntax* pcNode, CCPPSyntax* pcValue);
@@ -271,7 +272,6 @@ protected:
 	SCPP65Type*		ConditionalPlace(CCPPSyntaxConditionalExpression* pcConditional);
 	SCPP65Type*		ObjectConditional(CCPPSyntaxConditionalExpression* pcConditional);
 	SCPP65Type*		ConditionValue(CCPPSyntax* pcExpression);
-	bool			Condition(CCPPSyntax* pcExpression);
 
 	SCPP65Type*		CallExpression(CCPPSyntaxCallExpression* pcCall);
 	SCPP65Type*		UncheckedCall(CArraySyntax* papcArguments);

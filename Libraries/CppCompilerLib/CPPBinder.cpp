@@ -2506,8 +2506,9 @@ bool CCPPBinder::HasMemberMadeByCode(CCPPClass* pcClass)
 // by the constructor that takes it: copy initialisation uses no explicit
 // constructor, and the constructor is the one conversion of the program's
 // own there is, so its parameter takes the value by none.  An error (and
-// false) if not.  Any other initialiser may.  [dcl.init] 17,
-// [over.match.copy], [over.match.list], [class.conv] 4
+// false) if not.  Any other initialiser may, and so may an object of
+// another class that its conversion function makes (ConversionToClass).
+// [dcl.init] 17, [over.match.copy], [over.match.list], [class.conv] 4
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPBinder::CopyInitialises(CCPPClass* pcClass, CCPPSyntaxInitDeclarator* pcInit)
@@ -2536,6 +2537,11 @@ bool CCPPBinder::CopyInitialises(CCPPClass* pcClass, CCPPSyntaxInitDeclarator* p
 			apcValue.Kill();
 			return true;
 		}
+	}
+	if ((papcArguments == &apcValue) && ConversionToClass(pcClass, pcInit->mpcInitializer, pcInit))
+	{
+		apcValue.Kill();
+		return true;
 	}
 	bResult = true;
 	if ((papcArguments->NumElements() > 0) && BindConstruction(pcClass, papcArguments, pcInit, &cBound, false) && (cBound.meHow == CPPBO_Constructor))
