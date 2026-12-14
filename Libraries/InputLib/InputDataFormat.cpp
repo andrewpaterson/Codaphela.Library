@@ -131,24 +131,13 @@ void CInputDataFormat::Done(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The index of the channel named szName, ARRAY_ELEMENT_NOT_FOUND if none
+// is.
 //
 //////////////////////////////////////////////////////////////////////////
 size CInputDataFormat::GetIndex(const char* szName)
 {
-	size		i;
-	CChars*		psz;
-	size		uiNumElements;
-
-	uiNumElements = mcChannelNames.NumElements();
-	for (i = 0; i < uiNumElements; i++)
-	{
-		psz = mcChannelNames.Get(i);
-		if (psz->Equals(szName))
-		{
-			return i;
-		}
-	}
-	return MAX_UINT;
+	return mcChannelNames.GetIndex(szName);
 }
 
 

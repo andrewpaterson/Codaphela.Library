@@ -276,7 +276,7 @@ bool CInputDevicesReader::ReadDataFormatChannels(CMarkupTag* pcParentTag, CTypeN
 		if (!bEmptyName)
 		{
 			iIndex = pcFormat->GetIndex(szName);
-			if (iIndex != MAX_UINT)
+			if (iIndex != ARRAY_ELEMENT_NOT_FOUND)
 			{
 				gcLogger.Error2("Data format '", pcFormat->GetCommonName(), "' does not have a name '", szName, "'", NULL);
 				return false;
@@ -1009,7 +1009,7 @@ bool CInputDevicesReader::ReadSourceValue(CMarkupTag* pcParentTag, CInputSourceD
 		pcValueTag->GetText(&szChannel);
 		iIndex = pcSourceDesc->GetDeviceDesc()->GetDataFormat()->GetIndex(szChannel.Text());
 		szChannel.Kill();
-		if (iIndex == MAX_UINT)
+		if (iIndex == ARRAY_ELEMENT_NOT_FOUND)
 		{
 			return false;
 		}
@@ -1206,7 +1206,7 @@ bool CInputDevicesReader::ReadValueChannel(CMarkupTag* pcParentTag, CInputSource
 	}
 
 	iIndex = pcSourceValue->GetDataFormat()->GetIndex(szName);
-	if (iIndex == MAX_UINT)
+	if (iIndex == ARRAY_ELEMENT_NOT_FOUND)
 	{
 		return false;
 	}
