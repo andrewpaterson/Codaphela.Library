@@ -1,6 +1,5 @@
-Status: in progress 2026-12-14 — step 0 done; steps 1 and 2 built (the chooser page, the facilities page); the long functions all read (question 7's second half: 1,785 functions in seven libraries), what they call that was written again put on the facilities page, what they cost and get wrong listed below; step 3 built (the class query, the comments, the CLAUDE.md rule); questions 6, 8-17, 19 and 20 built and 18 struck, nothing of them left (question 10 and the last of 8, 9, 12, 13 and 16 committed after the push, not pushed), the rest in main and pushed (main was pulled with a rebase and pushed on 2026-12-14, which gave the CommonLibraries and HCP65 commits named below the ids they have now); the IDE checks run on them: all pass but the W65C816 debugging checks that wait for a breakpoint in the user's program (about 23), which hang because the kernal doesn't run the program (the 65C64 ones pass; HCP65 ThreadsPlan F1, the threads session's); the site's references to code: a member is found through the class that inherits it (HCP65-IDE 2860963), so the facilities page's [CChars::...] resolve; choosing.md's eight template classes too, as a header a project lists and no unit includes is indexed (HCP65-IDE 41245f1); step 2's check built, the Facility: marker on the page's 26 classes; step 4a built (2026-12-14): the six findings by shape, WordInList, CharacterTest, MallocObject, ScratchArray, ListByHand and NotForNewCode, their true instances changed or kept out (question 21 gave BaseLib the letter helpers, and answering step 5's first findings IsStringInList), but ScratchArray's 56 (question 22); step 5 begun: hcp65index -analyse -changed <commit> built and run (6 min 7 s over HCP65IDE.sln and LogiCim.sln)
-Next: step 5's hook, once question 23 is answered (whether a commit waits for the run); question 22 (ScratchArray's 56); step 4b's half-day trial; the W65C816 debugging checks again when the kernal runs programs (two left in the 2026-12-14 run: debug-kernal-seldom, profile-driver); the IDE checks after the IsSourceNameChar rename and these changes
-Waiting on the user: questions 22 and 23
+Status: in progress 2026-12-14 — step 0 done; steps 1 and 2 built (the chooser page, the facilities page); the long functions all read (question 7's second half: 1,785 functions in seven libraries), what they call that was written again put on the facilities page, what they cost and get wrong listed below; step 3 built (the class query, the comments, the CLAUDE.md rule); questions 6, 8-17, 19 and 20 built and 18 struck, nothing of them left (question 10 and the last of 8, 9, 12, 13 and 16 committed after the push, not pushed), the rest in main and pushed (main was pulled with a rebase and pushed on 2026-12-14, which gave the CommonLibraries and HCP65 commits named below the ids they have now); the IDE checks run on them: all pass but the W65C816 debugging checks that wait for a breakpoint in the user's program (about 23), which hang because the kernal doesn't run the program (the 65C64 ones pass; HCP65 ThreadsPlan F1, the threads session's); the site's references to code: a member is found through the class that inherits it (HCP65-IDE 2860963), so the facilities page's [CChars::...] resolve; choosing.md's eight template classes too, as a header a project lists and no unit includes is indexed (HCP65-IDE 41245f1); step 2's check built, the Facility: marker on the page's 26 classes; step 4a built (2026-12-14): the six findings by shape, WordInList, CharacterTest, MallocObject, ScratchArray, ListByHand and NotForNewCode, their true instances changed or kept out (question 21 gave BaseLib the letter helpers, and answering step 5's first findings IsStringInList), ScratchArray's 56 left as question 22 decided; step 5 built: hcp65index -analyse -changed, and the post-commit hook (analysis_hook.py, question 23) running it in the background on each commit
+Next: step 6, what the hook's runs show over the next weeks (first item: DuplicatedCode's printf runs); HCP65's CLAUDE.md note once the HCP65 cleanup session commits its edit there; step 4b's half-day trial; the W65C816 debugging checks again when the kernal runs programs (two left in the 2026-12-14 run: debug-kernal-seldom, profile-driver); the IDE checks after the IsSourceNameChar rename and these changes
 
 Code written by Claude sessions uses what already exists (plan, 2026-12-13)
 ===========================================================================
@@ -184,7 +183,7 @@ The steps
    (CommonLibraries 7d0d10d2a, HCP65-IDE 2aae1175, LogiCim 8a5656a); CAnalysis's IsAnalysedBody, IsAnalysedCode,
    AddBodyFinding and AddStatementFinding took the checks' repeated prologue and AddFinding.  One finding wasn't
    mine: DuplicatedCode counts a usage text's printf lines as copies (PrintUsage, five places, before this), and a
-   change inside such a run is shown; that is DuplicatedCode's to tighten.  The hook waits on question 23.
+   change inside such a run is shown; that is DuplicatedCode's to tighten.  The hook: question 23, built.
 
 6. The loop.
    A finding confirmed as right adds a row to a page; one that was wrong tightens the finding or removes it.  A miss
@@ -711,6 +710,7 @@ Questions from the reading (asked one at a time):
     change is Init/Resize/Kill for malloc/free.  Change all 56, leave them, or drop the finding?  Recommended: leave
     them and keep the finding; step 5 shows it only on a change's lines, so new code uses a CArrayTemplate and the
     old isn't churned.
+    Answered 2026-12-14: "Leave them".  The 56 stay; the finding stays, seen by a change on its lines.
 23. Step 5's hook: a run over one solution takes about 6 minutes and 8 GB (HCP65IDE.sln with LogiCim.sln: 6 min 7 s,
     7.7 GB), however small the change, as the unused and duplicate checks need the whole solution.  A post-commit
     hook that waits stops the session committing for those minutes; several sessions committing at once would run
@@ -718,3 +718,10 @@ Questions from the reading (asked one at a time):
     waiting for it), writing the findings beside the clone (.git/analysis-<commit>.txt) and printing where, with
     CLAUDE.md saying to read and answer them before the next commit?  Recommended: yes; the alternative is a hook
     that waits, simpler and seen at once, at 6 minutes a commit.
+    Answered 2026-12-14: "Run in background".  Built 2026-12-14: analysis_hook.py (install, status, show); the hook
+    runs hcp65index -analyse -changed <commit>~1..<commit> -repository <repository> over the IDE's and LogiCim's
+    solutions, for each of CommonLibraries, HCP65, HCP65-IDE and LogiCim (two lines added to HCP65's and LogiCim's Git
+    LFS hooks), one run at a time behind a lock in ../build/Analysis with its own copy of hcp65index, a run taking
+    the other waiting commits of its repository with it.  hcp65index learned the range, -repository and white space
+    aside (HCP65-IDE 0b2f392c).  The first run, of HCP65-IDE 30aadcbd, took 317 s and found 2: DuplicatedCode's printf
+    runs again, and an old CMapStringInt that was only realigned, which is why the diff ignores white space now.
