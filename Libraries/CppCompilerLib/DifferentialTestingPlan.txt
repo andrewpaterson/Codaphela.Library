@@ -1,5 +1,5 @@
-Status: in progress 2026-12-15 — steps 0-2, 4-12 built (3 not needed); questions 1-40 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23, 25-39 fixed, 24 kept, 40-43 open
-Next: question 40's answer to build when the user says; put findings 40-43 to the user
+Status: in progress 2026-12-15 — steps 0-2, 4-12 built (3 not needed); questions 1-40 answered and 28, 29, 32, 33 and 35-40 built; findings 1-23, 25-39 fixed, 24 kept, 40-43 open
+Next: fix findings 40-43 (the user, 2026-12-15: "Fix all 40 to 43")
 
 Differential testing of the compiler against g++
 ================================================
@@ -521,7 +521,7 @@ me.  Add tests as necessary.", 2026-12-12), to be put one at a time:
     dropping is no longer met by them, TestCPP816KeepUnusedObjects covering it.  The others: a triage switch that
     reduce.py's test checks doesn't cure the failure (the default still met, more code, such failures still pile
     d); or cppgen.py using every global it defines (Csmith's not covered).  Answered 2026-12-15: 1, the runner
-    always keeps them.  Not built yet.
+    always keeps them.  Built 2026-12-15 (HCP65 0c2ddbdc).
 
 Status
 ------
