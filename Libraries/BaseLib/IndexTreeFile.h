@@ -34,6 +34,8 @@ struct SIndexTreeFileIterator
 };
 
 
+//The index tree on disk, its nodes read as they are needed and written through a CDurableFileController: the
+//Codabase's storage.
 class CIndexTreeFile : public CIndexTree
 {
 friend class CIndexTreeEvicting;

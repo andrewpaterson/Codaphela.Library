@@ -31,6 +31,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 typedef CArrayTemplatePtr<CMarkupBase>	CArrayMarkupBase;
 
 
+//Where a walk of a CMarkupTag's child tags (GetTag, then the next with the same iterator) has got to.
 struct STagIterator
 {
 	size			iIndex;
@@ -41,6 +42,8 @@ struct STagIterator
 
 class CMarkupText;
 class CMarkupNamedRef;
+//An element of a parsed markup document (CXMLFile's, through CMarkup): its name, its attributes, and the tags
+//and text inside it, found by name with GetTag and an STagIterator.
 class CMarkupTag : public CMarkupBase
 {
 protected:

@@ -29,6 +29,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 class SFloat32Vec4;
 class SFloat32Vec3;
 class SFloat4x4;
+//Two float32s, x and y: a point, a direction or a texture coordinate in 2D.
 class SFloat32Vec2 : public SVec2<float32, float64>
 {
 NAMED_CLASS(SFloat32Vec2);

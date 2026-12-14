@@ -29,6 +29,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "DurableSync.h"
 
 
+//The durable files of a directory: what is written between Begin and End reaches the files together or not at
+//all, and Recover finishes or undoes what a crash left (the Codabase's storage).
 class CDurableFileController
 {
 private:

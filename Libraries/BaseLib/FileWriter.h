@@ -29,6 +29,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define CheckWrite(pvData, iSize)	if (Write(pvData, iSize, 1) != 1) { return false; }
 
 
+//Typed writes (integers, floats, strings, CChars) over a file's Write: a base of CFileIO, so of CFileBasic.  Each
+//gives false if the write failed (CheckWrite).
 class CFileWriter
 {
 public:

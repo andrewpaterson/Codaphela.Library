@@ -26,6 +26,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "AbstractFile.h"
 
 
+//A file in memory, growing as it is written, or over a block it is given (Init with the memory): what a reader
+//parses from, through a CFileBasic.
 class CMemoryFile : public CAbstractFile
 {
 protected:

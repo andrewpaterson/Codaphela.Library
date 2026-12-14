@@ -23,6 +23,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "PrimitiveTypes.h"
 
 
+//A piece of a text held elsewhere: a pointer and a length, nothing copied or allocated.
 class CExternalString
 {
 public:

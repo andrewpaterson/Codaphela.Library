@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ArrayTemplatePrimitive.h"
 
 
+//An array of int64 (CArrayTemplatePrimitive).
 class CArrayInt64 : public CArrayTemplatePrimitive<int64>
 {
 public:

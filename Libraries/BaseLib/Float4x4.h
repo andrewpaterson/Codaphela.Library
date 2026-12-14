@@ -30,6 +30,8 @@ class SFloat32Vec2;
 class SFloat32Vec3;
 class SFloat32Vec4;
 class SQuaternion;
+//A 4x4 transform of float32s: the x, y and z axes and the position as its rows, with its inverse, its
+//determinant and the rest.
 class SFloat4x4
 {
 NAMED_CLASS(SFloat4x4);

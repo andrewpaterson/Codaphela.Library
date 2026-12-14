@@ -26,6 +26,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "FilePosition.h"
 
 
+//A file to read and write: on disk (CDiskFile), in memory (CMemoryFile) or elsewhere; used through a
+//CFileBasic.
 class CAbstractFile
 {
 public:

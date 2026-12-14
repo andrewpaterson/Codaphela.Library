@@ -27,6 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "AbstractFile.h"
 
 
+//A file on disk, by its name, as a CAbstractFile.
 class CDiskFile : public CAbstractFile
 {
 public:

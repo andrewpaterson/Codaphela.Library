@@ -29,6 +29,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 class CRandom;
 //The strings are counted with size, but together they can pass 64KB (CChars are 20 bytes on the W65C816).
 typedef CArrayLargeTemplate<CChars>	__CArrayChars;
+//A list of strings: an array of CChars, each its own allocation.  Not a set: AddIfUnique compares with every
+//string held, so gather distinct texts in a CHashSetString (Choosing a Container).
 class CArrayChars
 {
 public:

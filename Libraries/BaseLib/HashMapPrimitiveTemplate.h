@@ -47,6 +47,8 @@ public:
 template<class V>
 class CHashMapIntTemplate : public CHashMapPrimitiveTemplate<int32, V> {};
 
+//A hash map from an int64 key to a V (CHashMapPrimitiveTemplate): two numbers packed into one key (file << 32 |
+//line) make a key with no text built.
 template<class V>
 class CHashMapLongTemplate : public CHashMapPrimitiveTemplate<int64, V> {};
 

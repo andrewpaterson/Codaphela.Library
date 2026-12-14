@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ArrayTemplatePrimitive.h"
 
 
+//An array of size (CArrayTemplatePrimitive).
 class CArraySize : public CArrayTemplatePrimitive<size>
 {
 public:

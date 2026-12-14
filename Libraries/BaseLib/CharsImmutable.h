@@ -44,6 +44,8 @@ union UString
 
 
 class CChars;
+//A string that doesn't change once it is made: a short one held in the object (MAX_EMBEDDED_CHARS with its
+//end), a longer one allocated.  For names kept many times over, as a markup tag's.
 class CCharsImmutable
 {
 NAMED_CLASS(CCharsImmutable)

@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ArrayTemplatePrimitive.h"
 
 
+//An array of bytes (CArrayTemplatePrimitive); CArrayLargeUint8 past 64KB on the W65C816.
 class CArrayUint8 : public CArrayTemplatePrimitive<uint8>
 {
 public:

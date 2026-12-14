@@ -27,6 +27,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Chars.h"
 
 
+//An array of bits, a few held in the object and more allocated, with scans for the next set or clear bit: for
+//the seen-or-not of small integer keys, not an array of bool.
 class CArrayBit : public CMalloc
 {
 protected:

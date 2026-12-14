@@ -4,6 +4,7 @@
 #include "ArrayTemplate.h"
 
 
+//An array of pointers to things owned elsewhere: killing it frees the array, not what the pointers point at.
 template<class M>
 class CArrayTemplatePtr : public CArrayTemplate<M*>
 {

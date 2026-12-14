@@ -29,6 +29,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define CheckRead(pvData, iSize) 	if (Read(pvData, iSize, 1) != 1) { return false; }
 
 
+//Typed reads (integers, floats, strings, CChars) over a file's Read: a base of CFileIO, so of CFileBasic.  Each
+//gives false if the file ended or failed (CheckRead).  ReadString reads what CFileWriter::WriteString wrote.
 class CFileReader
 {
 public:

@@ -7,6 +7,7 @@
 class CExternalString;
 
 
+//A place in a text: a pointer to it, and its line and column.
 struct STextPosition
 {
 	const char*	szPos;

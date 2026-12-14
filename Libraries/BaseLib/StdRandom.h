@@ -4,6 +4,7 @@
 #include "MersenneTwister.h"
 
 
+//Random integers in a range from a seeded Mersenne twister: the same seed, the same numbers.
 class CRandom
 {
 private:

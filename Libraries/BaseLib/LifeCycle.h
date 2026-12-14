@@ -36,6 +36,8 @@ public:
 };
 
 
+//An object handed over with what to do with it at the end: whether the one given it kills it and frees it (a
+//CLife keeps it so).  A mallocator or an orderer given to an index tree comes so.
 template <class M>
 class CLifeInit
 {

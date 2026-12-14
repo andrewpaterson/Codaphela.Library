@@ -27,6 +27,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "FileIO.h"
 
 
+//An open CAbstractFile (a CDiskFile, a CMemoryFile) with CFileReader's and CFileWriter's typed reads and writes
+//on it: what a file's reader or writer is given.
 class CFileBasic : public CFileIO
 {
 protected:

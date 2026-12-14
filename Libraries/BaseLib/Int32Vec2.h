@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Vec2.h"
 
 
+//Two int32s, x and y: a point or a size in whole units (pixels, grid cells), with the arithmetic below.
 class SInt32Vec2  : public SVec2<int32, int64>
 {
 NAMED_CLASS(SInt32Vec2);

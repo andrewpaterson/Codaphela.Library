@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ArrayTemplatePrimitive.h"
 
 
+//An array of int (CArrayTemplatePrimitive): sorts and searches with no compare function of your own.
 class CArrayInt : public CArrayTemplatePrimitive<int>
 {
 public:
