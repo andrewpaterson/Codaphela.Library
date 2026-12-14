@@ -278,7 +278,7 @@ bool CInputDevicesReader::ReadDataFormatChannels(CMarkupTag* pcParentTag, CTypeN
 			iIndex = pcFormat->GetIndex(szName);
 			if (iIndex != ARRAY_ELEMENT_NOT_FOUND)
 			{
-				gcLogger.Error2("Data format '", pcFormat->GetCommonName(), "' does not have a name '", szName, "'", NULL);
+				gcLogger.Error2("Data format '", pcFormat->GetCommonName(), "' already has a channel named '", szName, "'", NULL);
 				return false;
 			}
 		}
