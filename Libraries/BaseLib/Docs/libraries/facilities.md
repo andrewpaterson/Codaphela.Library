@@ -56,7 +56,7 @@ test, a quoted append, a text looked for in an array of texts.
 | Whether a character is a letter or `_`, or a letter, a digit or `_` (ASCII only) | [`IsAsciiNameStart`], [`IsAsciiNameCharacter`] ([`BaseLib/StringHelper.h`]) | BaseLib |
 | Whether a text has a word as a whole word, or starts with one (`const`, `override`) | [`ContainsWholeWord`], [`StartsWithWholeWord`], not strstr or strncmp, which find `const` in `constant` | BaseLib |
 | Whether a character can be in a C++ name | [`IsIdentifierCharacter`], [`IsIdentifierStart`] ([`CppCompilerLib/CPPNameCharacters.h`]) | CppCompilerLib |
-| The same over source text that isn't tokenised; skipping blanks, comments and strings; where a name starts; a line's `#` directive | [`FindSourceNameStart`], [`SkipSourceBlanks`], [`SkipSourceNonCode`], [`HasSourceWord`], [`FindSourceDirective`] ([`IndexLib/SourceText.h`]) | IndexLib |
+| The same over source text that isn't tokenised; skipping blanks, comments and strings; where a name starts; a line's `#` directive | [`FindSourceNameStart`], [`SkipSourceBlanks`], [`SkipSourceNonCode`], [`FindSourceDirective`] ([`IndexLib/SourceText.h`]) | IndexLib |
 | Whether a word is a C++ keyword | [`IsCPPKeyword`] | CppCompilerLib |
 | Text built up; numbers and padding appended | [`CChars`] (its Append functions) | BaseLib |
 | A number as hexadecimal digits, with zeros before them to a width (what `%X` and `%06x` give) | [`CChars::AppendHex`], [`CChars::AppendHexLower`] | BaseLib |
