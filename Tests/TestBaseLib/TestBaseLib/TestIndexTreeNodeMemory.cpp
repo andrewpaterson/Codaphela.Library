@@ -401,6 +401,57 @@ void TestIndexTreeNodeMemoryFindNotEmpty(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// IndexTreeCopyData copies a value one byte shorter than a pointer, a
+// pointer's size (on the 65s through the atomics, at any alignment) and
+// one byte longer, from and to every alignment, touching nothing beside.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeNodeMemoryCopyData(void)
+{
+	uint8	aui8Source[16];
+	uint8	aui8Dest[16];
+	size	uiSourceOffset;
+	size	uiDestOffset;
+	size	uiSize;
+	size	i;
+	size	uiWrong;
+	uint8	ui8Expected;
+
+	for (i = 0; i < 16; i++)
+	{
+		aui8Source[i] = (uint8)(0x31 + i);
+	}
+
+	uiWrong = 0;
+	for (uiSize = sizeof(void*) - 1; uiSize <= sizeof(void*) + 1; uiSize++)
+	{
+		for (uiSourceOffset = 0; uiSourceOffset < sizeof(void*); uiSourceOffset++)
+		{
+			for (uiDestOffset = 0; uiDestOffset < sizeof(void*); uiDestOffset++)
+			{
+				memset(aui8Dest, 0xEE, 16);
+				IndexTreeCopyData(&aui8Dest[uiDestOffset], &aui8Source[uiSourceOffset], uiSize);
+				for (i = 0; i < 16; i++)
+				{
+					ui8Expected = 0xEE;
+					if ((i >= uiDestOffset) && (i < uiDestOffset + uiSize))
+					{
+						ui8Expected = aui8Source[uiSourceOffset + i - uiDestOffset];
+					}
+					if (aui8Dest[i] != ui8Expected)
+					{
+						uiWrong++;
+					}
+				}
+			}
+		}
+	}
+	AssertSize(0, uiWrong);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeNodeMemory(void)
@@ -411,6 +462,7 @@ void TestIndexTreeNodeMemory(void)
 	TestIndexTreeNodeMemoryContain();
 	TestIndexTreeNodeMemoryUncontain();
 	TestIndexTreeNodeMemoryFindNotEmpty();
+	TestIndexTreeNodeMemoryCopyData();
 
 	TestStatistics();
 }
