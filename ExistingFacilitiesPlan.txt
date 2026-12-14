@@ -1,6 +1,6 @@
-Status: in progress 2026-12-14 — step 0 done; steps 1 and 2 built (the chooser page, the facilities page); the long functions all read (question 7's second half: 1,785 functions in seven libraries), what they call that was written again put on the facilities page, what they cost and get wrong listed below; questions 6, 8, 9, 11, 12, 13, 14, 15 and 16 built and question 10 begun, all in main and pushed (main was pulled with a rebase and pushed on 2026-12-14, which gave the CommonLibraries and HCP65 commits named below the ids they have now); the IDE checks run on them: all pass but the W65C816 debugging checks that wait for a breakpoint in the user's program (about 23), which hang because the kernal doesn't run the program (the 65C64 ones pass; HCP65 ThreadsPlan F1, the threads session's); the site's references to code: a member is found through the class that inherits it (HCP65-IDE 2860963), so the facilities page's [CChars::...] resolve; choosing.md's eight template classes too, as a header a project lists and no unit includes is indexed (HCP65-IDE 41245f1); step 2's check built, the Facility: marker on the page's 26 classes
-Next: the W65C816 debugging checks again when the kernal runs programs (two left in the 2026-12-14 run: debug-kernal-seldom, profile-driver); then question 10's measuring, and question 17, with what 8, 9, 12, 13 and 16 left; then step 3, the search before writing
-Waiting on the user: nothing
+Status: in progress 2026-12-14 — step 0 done; steps 1 and 2 built (the chooser page, the facilities page); the long functions all read (question 7's second half: 1,785 functions in seven libraries), what they call that was written again put on the facilities page, what they cost and get wrong listed below; questions 6, 8, 9, 11, 12, 13, 14, 15, 16 and 17 built and question 10 begun, all in main and pushed (main was pulled with a rebase and pushed on 2026-12-14, which gave the CommonLibraries and HCP65 commits named below the ids they have now); the IDE checks run on them: all pass but the W65C816 debugging checks that wait for a breakpoint in the user's program (about 23), which hang because the kernal doesn't run the program (the 65C64 ones pass; HCP65 ThreadsPlan F1, the threads session's); the site's references to code: a member is found through the class that inherits it (HCP65-IDE 2860963), so the facilities page's [CChars::...] resolve; choosing.md's eight template classes too, as a header a project lists and no unit includes is indexed (HCP65-IDE 41245f1); step 2's check built, the Facility: marker on the page's 26 classes
+Next: the W65C816 debugging checks again when the kernal runs programs (two left in the 2026-12-14 run: debug-kernal-seldom, profile-driver); then question 10's measuring, with what 8, 9, 12, 13 and 16 left; then step 3, the search before writing
+Waiting on the user: question 18 (a name made unique by a number: a helper, or struck)
 
 Code written by Claude sessions uses what already exists (plan, 2026-12-13)
 ===========================================================================
@@ -544,3 +544,34 @@ Questions from the reading (asked one at a time):
 17. The small helpers of (c) (the and-join, the text length, the combo box's two, the dialog's three, the
     rest): add and change the places?  Recommended: yes, the dialog ones last.
     Answered 2026-12-13: "All, dialog ones last".
+    Built 2026-12-14 (CommonLibraries d3b4a5736, 427c8ca08, ec0665c09, 58fab7102, 114721ec4, e8dfd4a3d,
+    dda25178b, 91f34f528, 1226bf24e; HCP65-IDE c6a6422, 98a7998, 36fbde8, 6114168, e497f9a, 63d306d, 0c51fbd,
+    731a4e9, c3e50a7, 66e8205, 638b158, 969bcd5, feb9024), a commit for each helper and another for its
+    places: CArrayChars::Join and GetListSeparator (Safe Delete's five, Unused Enumerator, the templates' list
+    values, Extract Class, the features, Move Namespace, New File, Write Template's Interface);
+    CTextArea::GetTextLength (ten); CComboBox::AddItems and SelectText (the configurations' boxes, whose
+    SelectComboBoxItem went, the run and build configurations dialogs, the toolbar step, the solution page);
+    AppendIDECount where the plural was written out (25; its commit says 24); FindPathStemEnd (four); AddIfUnique (eleven, the
+    preprocessor's header cache and a command's contexts among them); IDE_TAB_WIDTH for the bare 4s, and
+    Write Template's Interface's loop of tabs made AppendIDETabsTo; IndexLib's FindSourceIncludeGuard and
+    SkipSourceOpening for the four guard readers; ThreadLib's OpenFileWithSystemProgram for Open with System
+    Program's ShellExecute and fork; CArrayChars::GetIndexIgnoreCase and ContainsIgnoreCase (nine, question 12's
+    two de-duplications among them).  The dialogs': CGridContainer::AddGap for the 42 places a CFillContainer
+    was made, sized and added to a grid (WindowLib's and the IDE's; Find in Files' CreateGap and Change
+    Signature's CreateButtonGap went); AppendIDECannot and CIDEContent::ShowCannot for 18 of the 69 "Can't"
+    messages (the rest put the name inside the sentence, or go on after it); ApplyIDETextEdit,
+    ApplyIDETickEdit and ApplyIDEChoiceEdit for 25 of the 51 ApplyEdits branches (the rest do more than set one
+    component).  Tests: TestCharsJoin, TestListSeparator, TestCharsFindIgnoreCase, TestFileUtilPathParts,
+    TestComboBoxItemsByText, TestTextAreaEdit, TestGridContainerAddGap, TestProcessForkOpenFile and
+    TestSourceTextIncludeGuard; the IDE checks pass but the two kernal ones (four checks failed once each
+    under -jobs 8 and pass alone: analyse-running, analyse-edit-waits, rename-while-reindexing, debug-break).
+    Left: the libraries' plurals (BuildLib's BuildOptionEdits, TemplateLib's TemplateText, InspectionLib's
+    DeadOption, UnusedResult and UnusedEnumerator), which can't reach the IDE's AppendIDECount; DockLayoutFile's
+    Contains then Add, in StandardLib's CArray, which another session is changing; LogiCim's seven gaps, in its
+    own repository; Form's CreateGap, which records its gaps as the form's parts; a name made unique by a
+    number, question 18.
+18. A name made unique by a number (IDEFileTemplates.cpp:973, IDEIntroduceVariable.cpp:1122,
+    IDENewProjectDialog.cpp:448 and two like them): a helper for it?  Recommended: no, strike it.  Each loop
+    tests something else (a template's name in its tab, a name the function already uses, a folder that can
+    be made) and writes its own form, and one stops at a limit; a helper would take the test as a callback
+    and be longer than the three-line loops it replaced.

@@ -141,7 +141,7 @@ long functions found these the ones most often written again beside them.
 | A combo box filled from an array of texts; one of its items chosen by its text | [`CComboBox::AddItems`], [`CComboBox::SelectText`], not a loop over [`CComboBox::GetItemText`] | WindowLib |
 | Many ranges of an editor's text changed as one edit | [`CTextArea::ReplaceRanges`], not a replace for each, last first | WindowLib |
 | How long an editor's text is | [`CTextArea::GetTextLength`], kept by its document, not strlen of [`CTextArea::GetText`] | WindowLib |
-| A gap between a dialog's rows or columns | [`CGridContainer::AddGap`], not a [`CFillContainer`] made, sized and added; a [`CForm`]'s rows are spaced by the theme's `TM_DialogRowGap` already | WindowLib |
+| A gap between a dialog's rows or columns | [`CGridContainer::AddGap`], not a [`CFillContainer`] made, sized and added; a [`CForm`]'s rows are spaced by the theme's [`TM_DialogRowGap`] already | WindowLib |
 | Code written from a template with names put in; a class's name without its prefix; a name in upper snake case | [`CTemplateValues`] with the IDE's file templates; [`AppendTemplateWithoutPrefix`], [`AppendTemplateUpperSnakeCase`] | TemplateLib |
 | A check's scripted step: the text after its `name:`; a dialog's "check" answer printed | [`FindIDEStepArgument`], [`PrintIDEDialogCheck`] | HCP65IDE |
 
