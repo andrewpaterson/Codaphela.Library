@@ -1,5 +1,5 @@
-Status: in progress 2026-12-14 — step 0 done; steps 1 and 2 built (the chooser page, the facilities page); the long functions all read (question 7's second half: 1,785 functions in seven libraries), what they call that was written again put on the facilities page, what they cost and get wrong listed below; questions 6, 8, 9, 12, 13 and 16 built and question 10 begun, all in main and pushed (main was pulled with a rebase and pushed on 2026-12-14, which gave the CommonLibraries and HCP65 commits named below the ids they have now); the IDE checks run on them: all pass but the W65C816 debugging checks that wait for a breakpoint in the user's program (about 23), which hang because the kernal doesn't run the program (the 65C64 ones pass; HCP65 ThreadsPlan F1, the threads session's); the site's references to code: a member is found through the class that inherits it (HCP65-IDE 2860963), so the facilities page's [CChars::...] resolve; choosing.md's eight template classes still don't, as none of the site's five solutions includes their headers; step 2's marker chosen, the check not built
-Next: choosing.md's eight template classes made to resolve (a solution the site indexes that includes their headers); step 2's check, the Facility: marker; the W65C816 debugging checks again when the kernal runs programs; then question 10's measuring, and questions 11, 14, 15 and 17, with what 8, 9, 12, 13 and 16 left; then step 3, the search before writing
+Status: in progress 2026-12-14 — step 0 done; steps 1 and 2 built (the chooser page, the facilities page); the long functions all read (question 7's second half: 1,785 functions in seven libraries), what they call that was written again put on the facilities page, what they cost and get wrong listed below; questions 6, 8, 9, 12, 13 and 16 built and question 10 begun, all in main and pushed (main was pulled with a rebase and pushed on 2026-12-14, which gave the CommonLibraries and HCP65 commits named below the ids they have now); the IDE checks run on them: all pass but the W65C816 debugging checks that wait for a breakpoint in the user's program (about 23), which hang because the kernal doesn't run the program (the 65C64 ones pass; HCP65 ThreadsPlan F1, the threads session's); the site's references to code: a member is found through the class that inherits it (HCP65-IDE 2860963), so the facilities page's [CChars::...] resolve; choosing.md's eight template classes too, as a header a project lists and no unit includes is indexed (HCP65-IDE 41245f1); step 2's check built, the Facility: marker on the page's 26 classes
+Next: the W65C816 debugging checks again when the kernal runs programs; then question 10's measuring, and questions 11, 14, 15 and 17, with what 8, 9, 12, 13 and 16 left; then step 3, the search before writing
 Waiting on the user: nothing
 
 Code written by Claude sessions uses what already exists (plan, 2026-12-13)
@@ -98,6 +98,11 @@ The steps
    Asked 2026-12-14, the marker: answered "Facility: comment line".  A line in a class's header comment,
    //Facility: <what it does>, says it is for others' use; the site check fails if a class so marked has no row
    on the facilities page naming it, and the text says the section it goes in.
+   Built 2026-12-14 (HCP65 96fb7282, CommonLibraries 41f681c6a, HCP65-IDE 89f58dc): HCP65's
+   Website/tools/check_facilities.py, in web.py's checks with its test: a class whose comment block directly
+   above it has //Facility: <section> must have a row in that section of the page, naming it; the 26 classes the
+   page's rows name first are marked (CountBits and ContainsIDEWord are functions, unmarked).  The page says how a
+   class is marked.
 
 3. Search before writing.
    The miss above happened before any code existed, so this is the step that would have caught it.
