@@ -1223,3 +1223,23 @@ const char* FindPathExtension(const char* szPathName)
 	return szExtension;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where a path's file's name ends without its extension (FindPathExtension):
+// at the extension's '.', or at the path's end if it has none.  From
+// FindPathFileName to it is the name's stem ("Main" of "src/Main.cpp").
+//
+//////////////////////////////////////////////////////////////////////////
+const char* FindPathStemEnd(const char* szPathName)
+{
+	const char*	szExtension;
+
+	if (szPathName == NULL)
+	{
+		return NULL;
+	}
+	szExtension = FindPathExtension(szPathName);
+	return szExtension ? szExtension : szPathName + strlen(szPathName);
+}
+

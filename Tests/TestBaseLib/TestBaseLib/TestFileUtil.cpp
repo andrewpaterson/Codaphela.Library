@@ -1023,11 +1023,13 @@ void TestFileUtilPathParts(void)
 	AssertString("/File.Name.cpp", FindLastPathSeparator(szPath));
 	AssertString("File.Name.cpp", FindPathFileName(szPath));
 	AssertString(".cpp", FindPathExtension(szPath));
+	AssertTrue(FindPathStemEnd(szPath) == FindPathExtension(szPath));
 
 	szMixed = "Work/Lib.d\\File";
 	AssertString("\\File", FindLastPathSeparator(szMixed));
 	AssertString("File", FindPathFileName(szMixed));
 	AssertNull(FindPathExtension(szMixed));
+	AssertTrue(FindPathStemEnd(szMixed) == szMixed + strlen(szMixed));
 
 	szPath = "File.txt";
 	AssertNull(FindLastPathSeparator(szPath));
@@ -1038,6 +1040,8 @@ void TestFileUtilPathParts(void)
 	AssertNull(FindPathExtension("Work/Lib.d/"));
 	AssertString(".gitignore", FindPathExtension("Work/.gitignore"));
 	AssertString(".", FindPathExtension("Work/File."));
+	AssertString(".gitignore", FindPathStemEnd("Work/.gitignore"));
+	AssertString("", FindPathStemEnd("Work/Lib.d/"));
 
 	AssertNull(FindLastPathSeparator(""));
 	AssertString("", FindPathFileName(""));
@@ -1045,6 +1049,7 @@ void TestFileUtilPathParts(void)
 	AssertNull(FindLastPathSeparator(NULL));
 	AssertNull(FindPathFileName(NULL));
 	AssertNull(FindPathExtension(NULL));
+	AssertNull(FindPathStemEnd(NULL));
 }
 
 

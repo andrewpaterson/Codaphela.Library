@@ -116,6 +116,7 @@ bool		IsPathSeparator(char c);
 const char*	FindLastPathSeparator(const char* szPathName);	//NULL if it has none.
 const char*	FindPathFileName(const char* szPathName);		//What follows the last separator; the path itself if it has none.
 const char*	FindPathExtension(const char* szPathName);		//The last '.' of the file's name; NULL if the name has none.
+const char*	FindPathStemEnd(const char* szPathName);		//Where the file's name ends without its extension: the extension's '.', else the path's end.
 
 
 #endif // __FILE_UTIL_H__
