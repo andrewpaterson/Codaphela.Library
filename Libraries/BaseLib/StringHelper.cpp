@@ -190,6 +190,50 @@ size FindPrefixInList(const char* szText, const char* const* aszList, size uiCou
 
 ////////////////////////////////////////////////////////////////////////////////////
 //
+// Whether szText has szWord as a whole word: no name's character just
+// before or after it ("virtual", not in "virtualScale").  An empty word
+// is never found.
+//
+////////////////////////////////////////////////////////////////////////////////////
+bool ContainsWholeWord(const char* szText, const char* szWord)
+{
+	const char*	szAt;
+	size		uiLength;
+
+	uiLength = strlen(szWord);
+	if (uiLength == 0)
+	{
+		return false;
+	}
+	for (szAt = strstr(szText, szWord); szAt != NULL; szAt = strstr(szAt + 1, szWord))
+	{
+		if (((szAt == szText) || !IsAsciiNameCharacter(szAt[-1])) && !IsAsciiNameCharacter(szAt[uiLength]))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+////////////////////////////////////////////////////////////////////////////////////
+//
+// Whether szText starts with szWord as a whole word ("operator" in
+// "operator+" and "operator int", not in "operatorTwice").  An empty word
+// is never found.
+//
+////////////////////////////////////////////////////////////////////////////////////
+bool StartsWithWholeWord(const char* szText, const char* szWord)
+{
+	size	uiLength;
+
+	uiLength = strlen(szWord);
+	return (uiLength > 0) && (strncmp(szText, szWord, uiLength) == 0) && !IsAsciiNameCharacter(szText[uiLength]);
+}
+
+
+////////////////////////////////////////////////////////////////////////////////////
+//
 // The first of a list's texts that szText ends with.
 //
 ////////////////////////////////////////////////////////////////////////////////////

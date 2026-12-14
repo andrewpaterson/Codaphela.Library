@@ -734,6 +734,32 @@ void TestFindStringInList(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A word found only where no name's character is just before or after
+// it, and at the start only when one doesn't follow it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWholeWord(void)
+{
+	AssertTrue(ContainsWholeWord("virtual void", "virtual"));
+	AssertTrue(ContainsWholeWord("int f(void) const", "const"));
+	AssertTrue(ContainsWholeWord("(CJobs*)", "CJobs"));
+	AssertTrue(ContainsWholeWord("constant const", "const"));
+	AssertFalse(ContainsWholeWord("virtualScale", "virtual"));
+	AssertFalse(ContainsWholeWord("constant _const const2", "const"));
+	AssertFalse(ContainsWholeWord("abc", ""));
+	AssertFalse(ContainsWholeWord("", "abc"));
+
+	AssertTrue(StartsWithWholeWord("operator+", "operator"));
+	AssertTrue(StartsWithWholeWord("operator int", "operator"));
+	AssertTrue(StartsWithWholeWord("static", "static"));
+	AssertFalse(StartsWithWholeWord("operatorTwice", "operator"));
+	AssertFalse(StartsWithWholeWord(" static", "static"));
+	AssertFalse(StartsWithWholeWord("static", ""));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What goes before each item of "a, b and c", and of lists of one and
 // two.
 //
@@ -762,6 +788,7 @@ void TestStringHelper(void)
 	TestStrICmp();
 	TestStrIStr();
 	TestFindStringInList();
+	TestWholeWord();
 	TestListSeparator();
 	TestStrRev();
 	TestMemICmp();

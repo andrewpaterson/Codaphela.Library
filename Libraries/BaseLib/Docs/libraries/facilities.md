@@ -54,6 +54,7 @@ test, a quoted append, a text looked for in an array of texts.
 | Names matched against what is typed (camel humps, paths) | [`CNameMatcher`] | BaseLib |
 | Whether a character is a space or tab, white space, part of a word, a bracket | [`CTextNavigation::IsSpaceOrTab`], [`CTextNavigation::IsWhitespace`], [`CTextNavigation::IsWordChar`], [`CTextNavigation::IsOpeningBracket`], [`CTextNavigation::IsClosingBracket`] | BaseLib |
 | Whether a character is a letter or `_`, or a letter, a digit or `_` (ASCII only) | [`IsAsciiNameStart`], [`IsAsciiNameCharacter`] ([`BaseLib/StringHelper.h`]) | BaseLib |
+| Whether a text has a word as a whole word, or starts with one (`const`, `override`) | [`ContainsWholeWord`], [`StartsWithWholeWord`], not strstr or strncmp, which find `const` in `constant` | BaseLib |
 | Whether a character can be in a C++ name | [`IsIdentifierCharacter`], [`IsIdentifierStart`] ([`CppCompilerLib/CPPNameCharacters.h`]) | CppCompilerLib |
 | The same over source text that isn't tokenised; skipping blanks, comments and strings; where a name starts; a line's `#` directive | [`FindSourceNameStart`], [`SkipSourceBlanks`], [`SkipSourceNonCode`], [`HasSourceWord`], [`FindSourceDirective`] ([`IndexLib/SourceText.h`]) | IndexLib |
 | Whether a word is a C++ keyword | [`IsCPPKeyword`] | CppCompilerLib |
@@ -124,7 +125,7 @@ long functions found these the ones most often written again beside them.
 | Where the line at an offset starts and ends, and where the next begins | [`FindIDELineStart`], [`FindIDELineEnd`], [`FindIDENextLine`] | HCP65IDE |
 | A line's text from a file that may not be open, its indent taken off (a row of results) | [`CIDEFileLines`] ([`CIDEFileLines::AppendLine`]), which keeps the file it read last | HCP65IDE |
 | Blanks skipped, forward or back; the comment over a place; a deletion widened to its whole lines, its comment and one of the blank lines round it | [`SkipIDEWhiteSpace`], [`SkipIDEWhiteSpaceBack`], [`SkipIDEBlanksBack`], [`SkipIDEBlanksAndReturns`], [`FindIDECommentStart`], [`ExtendIDEDeletion`] | HCP65IDE |
-| Whether a text has a word as a whole word, or starts with one (`const`, `override`); the word at an offset; where a name ends | [`ContainsIDEWord`], [`StartsWithIDEWord`], [`ContainsIDEScopedName`], [`FindIDEWordAt`], [`FindIDENameEnd`], not strstr or strncmp, which find `const` in `constant` | HCP65IDE |
+| Whether a text has a scoped name as a whole name; the word at an offset; where a name ends (whole words: [`ContainsWholeWord`] in Text) | [`ContainsIDEScopedName`], [`FindIDEWordAt`], [`FindIDENameEnd`] | HCP65IDE |
 | Every place a name is written in a file, as a whole word, with comments, strings, raw strings and numbers told apart | [`FindIDECppOccurrences`]; in text that isn't C++, [`FindIDEWords`] | HCP65IDE |
 | Whether a text can be a C++ name, or is a keyword; the words of a declaration that aren't its type (`static`, `virtual`) | [`IsIDEName`], [`IsIDEIdentifier`], [`IsIDEKeyword`]; [`NumIDENotTypeWords`], [`GetIDENotTypeWord`] | HCP65IDE |
 | In a status message: "1 file" or "3 files"; a file's name and line; a path as the IDE shows it | [`AppendIDECount`], [`AppendIDEPlace`], [`CIDEPaths::AppendShown`], not `(n == 1) ? " file" : " files"` | HCP65IDE |

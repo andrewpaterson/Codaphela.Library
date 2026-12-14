@@ -75,6 +75,13 @@ size		ReadDecimal(const char* szString, size uiPos, size uiEnd, size* puiValue);
 //and those bytes.
 inline bool	IsAsciiNameStart(char c) { return ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || (c == '_'); }
 inline bool	IsAsciiNameCharacter(char c) { return IsAsciiNameStart(c) || ((c >= '0') && (c <= '9')); }
+
+//Whether szText has szWord as a whole word, no name's character (IsAsciiNameCharacter) just before or after it
+//("virtual", not in "virtualScale"), or starts with it as one ("operator" in "operator+" and "operator int", not in
+//"operatorTwice").  An empty word is never found.  strstr and strncmp find "const" in "constant"; CTextSearch is for
+//a word found without case, or one pattern looked for again and again.
+bool		ContainsWholeWord(const char* szText, const char* szWord);
+bool		StartsWithWholeWord(const char* szText, const char* szWord);
 char*		StrCpySafe(char* szDest, const char* szSource, size iDestLength, size* piSourceLength = NULL);
 char*		StrCatSafe(char* szDest, const char* szSource, size iDestLength, size* piSourceLength = NULL);
 char*		StrCpy(char* szDest, const char* szString, const char* szLastCharInclusive);
