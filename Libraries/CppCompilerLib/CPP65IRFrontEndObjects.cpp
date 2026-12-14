@@ -1059,9 +1059,11 @@ bool CCPP65IRFrontEnd::Construct(SCPP65IRPlace* psPlace, CArraySyntax* papcArgum
 			//= c ? x : y makes the object here from whichever is worked out.
 			return ObjectConditional((CCPPSyntaxConditionalExpression*)CPPSkipParentheses(pcInitialiser), psPlace, &sMade);
 		}
-		if (psSource && psSource->IsClass() && (psSource->pcClass == pcClass) && IsObjectCall(pcInitialiser) && !(mpcUnit->GetTypeChecker()->DeclaredTypeOf(pcInitialiser)->IsReference() && pcClass->HasCopyConstructor()))
+		if (psSource && psSource->IsClass() && (psSource->pcClass == pcClass) && IsObjectCall(pcInitialiser) && !(mpcUnit->GetTypeChecker()->DeclaredTypeOf(pcInitialiser)->IsReference() && (pcClass->HasCopyConstructor() || !pcClass->IsTriviallyCopyable())))
 		{
-			//A call (or an operator's) that makes an object of the class makes it here (as C++17 requires).
+			//A call (or an operator's) that makes an object of the class makes it here (as C++17 requires).  One that
+			//returns a reference is copied from by its bytes here, the class trivially copyable; else by the class's
+			//copy or move constructor (its own, or the compiler's that isn't trivial), as any object is, below.
 			msElide = psPlace->sAddress;
 			if (!Value(pcInitialiser, &sMade))
 			{
