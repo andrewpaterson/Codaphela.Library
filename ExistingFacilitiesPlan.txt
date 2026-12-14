@@ -1,5 +1,5 @@
-Status: in progress 2026-12-14 — step 0 done; steps 1 and 2 built (the chooser page, the facilities page); the long functions all read (question 7's second half: 1,785 functions in seven libraries), what they call that was written again put on the facilities page, what they cost and get wrong listed below; questions 6, 8, 9, 10, 11, 12, 13, 14, 15, 16 and 17 built, all in main and pushed (main was pulled with a rebase and pushed on 2026-12-14, which gave the CommonLibraries and HCP65 commits named below the ids they have now); the IDE checks run on them: all pass but the W65C816 debugging checks that wait for a breakpoint in the user's program (about 23), which hang because the kernal doesn't run the program (the 65C64 ones pass; HCP65 ThreadsPlan F1, the threads session's); the site's references to code: a member is found through the class that inherits it (HCP65-IDE 2860963), so the facilities page's [CChars::...] resolve; choosing.md's eight template classes too, as a header a project lists and no unit includes is indexed (HCP65-IDE 41245f1); step 2's check built, the Facility: marker on the page's 26 classes
-Next: the W65C816 debugging checks again when the kernal runs programs (two left in the 2026-12-14 run: debug-kernal-seldom, profile-driver); then what 8, 9, 12, 13 and 16 left; then step 3, the search before writing
+Status: in progress 2026-12-14 — step 0 done; steps 1 and 2 built (the chooser page, the facilities page); the long functions all read (question 7's second half: 1,785 functions in seven libraries), what they call that was written again put on the facilities page, what they cost and get wrong listed below; questions 6, 8, 9, 10, 11, 12, 13, 14, 15, 16 and 17 built, nothing of them left (question 10 and the last of 8, 9, 12, 13 and 16 committed after the push, not pushed), the rest in main and pushed (main was pulled with a rebase and pushed on 2026-12-14, which gave the CommonLibraries and HCP65 commits named below the ids they have now); the IDE checks run on them: all pass but the W65C816 debugging checks that wait for a breakpoint in the user's program (about 23), which hang because the kernal doesn't run the program (the 65C64 ones pass; HCP65 ThreadsPlan F1, the threads session's); the site's references to code: a member is found through the class that inherits it (HCP65-IDE 2860963), so the facilities page's [CChars::...] resolve; choosing.md's eight template classes too, as a header a project lists and no unit includes is indexed (HCP65-IDE 41245f1); step 2's check built, the Facility: marker on the page's 26 classes
+Next: the W65C816 debugging checks again when the kernal runs programs (two left in the 2026-12-14 run: debug-kernal-seldom, profile-driver); then step 3, the search before writing
 Waiting on the user: questions 18 (a name made unique by a number: a helper, or struck), 19 (editor tabs made for every file a refactoring edits) and 20 (a bulk edit indexed again one file at a time)
 
 Code written by Claude sessions uses what already exists (plan, 2026-12-13)
@@ -351,6 +351,9 @@ Questions from it (asked one at a time):
    CCPP65Builder's assembly units): no test or check changed its result.
    Left: IndexLib's ReferenceResolver.cpp:529, where the text is a reference in a page being judged for the
    shape of a file's name, not a path.
+   Finished 2026-12-14 (HCP65-IDE 464a38d): CReferenceResolver::IsFileReference takes the extension with
+   FindPathExtension too; the text has no '/' by then, so only a '\' (never in a reference) reads otherwise.
+   TestIndexLib passes (610).
 9. Should CChars get an append of a number padded to a width (hexadecimal and decimal), and the 38 snprintf calls
    be changed to it?  Recommended: yes for the hexadecimal ones (about 25, all "0x%X" or "$%06X" shapes); the
    %g and %.*s ones stay.
@@ -365,6 +368,8 @@ Questions from it (asked one at a time):
    ones with no hexadecimal (the dates of __DATE__ and __TIME__, %g, %.*s, and the plain decimal ones, which
    Append(int32) already does: "dbg%d" three times, the byte counts of HCP65Build.cpp, IDEBreakpoints.cpp:401,
    IDESettings.cpp:414, IRW65C816Backend.cpp:1805).
+   Finished 2026-12-14: IRW65C816Shifts.cpp:502 is struck, as the backend takes a C string and the snprintf into
+   a 32 byte buffer on the stack is cheaper than a CChars made for each line; the plain decimal ones stay too.
    Proved so far: TestBaseLib (328,100, 0 failed), the IDE solution builds in Release x64, TestBuildLib (1,677).
    Then TestCppCompilerLib (12,276, 0 failed) and TestCppCompiler65Lib (272,739, 0 failed), and the Reference
    IDE build.  Then the IDE checks, which read the debugger's addresses and the build's arguments: all pass but
@@ -535,6 +540,8 @@ Questions from the reading (asked one at a time):
     CCPPIndex::FindFileIndex (4 walks); Inline Variable's own unit cache is CIDERefactorUnits.  Left: the to-do
     pane's walk of its own list of files (with question 10's measuring of that pane), and two de-duplications
     without case in IDECodeModel.cpp (with question 17: a CArrayChars find without case).
+    Finished 2026-12-14: the de-duplications were changed under question 17 (HCP65-IDE 66e8205); the to-do
+    pane's walk is struck by question 10's measuring (6 ms a key typed with the pane open).
 13. CIDERefactorUnit's (the declaration of a declarator, template parameter names) and the split at top-level
     commas made one exported function: add and change the places?  Recommended: yes.
     Answered 2026-12-13: "Add all three, change the places".
@@ -544,6 +551,14 @@ Questions from the reading (asked one at a time):
     their callers have text (Extract Class's and Inline Function's names, Inline Function's instance
     arguments); TestSourceText.  Still to change to the split: Convert Macro's two macro-argument splits (with
     their variadic rule), IDEFindingFixes.cpp's and IDELightTyper.cpp's.
+    Finished 2026-12-14 (HCP65-IDE 464a38d): CIDEFindingFixes::RemoveKeyParameter splits the key's parameters
+    with SplitSourceTopLevel and joins the rest with ", " (the bracket's close found by a new
+    CAnalysis::FindParametersClose, beside CountParameters, by its rules); CIDELightTyper::TypeOfText takes a
+    type's first template argument with FindSourceAngleBrackets and the split, so "T<f(a, b), c>" gives
+    "f(a, b)", where the old walk cut it at the comma in the parentheses.  Convert Macro's two are struck: a
+    macro's arguments are grouped by parentheses only ("M({a, b})" is two arguments, "M(x<y, z>w)" two, as the
+    preprocessor reads them), where the split groups brackets, braces and angle brackets too; and they keep each
+    argument's place in the file for the edit, and stop splitting at a variadic macro's last parameter.
 14. One reader of the compiler's labels, in CppCompilerLib beside what writes them, the IDE's two changed to
     it?  Recommended: yes.
     Answered 2026-12-13: "One reader in CppCompilerLib", tested by a round trip over the labels the
@@ -574,6 +589,10 @@ Questions from the reading (asked one at a time):
     (parallel arrays: to question 15), and IDEMoveMembers' ReadMembers' insertion by declaration place, found
     since.  TestBaseLibHCP65 then failed to build: the compiler took a using-declaration's functions only from
     the class it names, not that class's bases; fixed (CommonLibraries 5fcc3c286, cases in HCP65 84cdf905).
+    Finished 2026-12-14 (HCP65-IDE 464a38d): ReadMembers adds the members and TimSorts them by where they
+    are declared (CompareIDEMovedMembers; stable, as the insertion was, for "int x, y;").  FindTypePlaces was
+    sorted under question 15.  GatherMacros is struck: it splices each macro in among the outline's entries,
+    renumbering the parents after it, not a sort, and the outline it is part of took 81 ms (question 10).
 17. The small helpers of (c) (the and-join, the text length, the combo box's two, the dialog's three, the
     rest): add and change the places?  Recommended: yes, the dialog ones last.
     Answered 2026-12-13: "All, dialog ones last".
