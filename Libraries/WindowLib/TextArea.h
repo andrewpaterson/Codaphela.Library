@@ -99,6 +99,7 @@ protected:
 	Ptr<CGeometryMap>		mpSelectionMap;  //Under the text.
 	CTextAreaShapes			mcShapes;  //Draws the backgrounds and the selection into their maps.
 	bool					mbRowsChanged;  //Something drawn on the rows may have changed since the text area was drawn.
+	bool					mbLayoutPending;  //Never laid out: it is laid out when first drawn or asked its size or rows (LayOutPending).
 	CTextAreaBands			mcBands;  //What was drawn, row by row, to find what changed (PrepareArea).
 	ARGB32					msSelectionColour;
 	ARGB32					msCaretColour;
@@ -284,6 +285,7 @@ public:
 
 	SInt32Vec2			GetTextSize(void);
 	SInt32Vec2			GetRequiredSize(void);
+	bool				IsLayoutPending(void) const;
 	SInt32Vec2			GetDesiredSize(void) override;
 
 	void				Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize) override;
@@ -318,6 +320,7 @@ public:
 protected:
 	void				PrepareArea(bool bDrawn, bool bClipped, CInt32Rect* pcClip, CInt32Rect* pcArea) override;
 	void				Relayout(void);
+	void				LayOutPending(void);
 	void				UpdateText(void);
 	void				UpdateSize(void);
 	void				LaidOut(void);

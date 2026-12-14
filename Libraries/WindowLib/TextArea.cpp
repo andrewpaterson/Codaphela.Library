@@ -76,6 +76,7 @@ void CTextArea::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFontFa
 	miBackgroundWidth = 0;
 	OMallocHeld<CGeometryMap>(mpSelectionMap);
 	mbRowsChanged = false;
+	mbLayoutPending = true;
 	mcBands.Init();
 	OMallocHeld<CMaps>(mpMaps);
 	mpMaps->AddMap(mpBackgroundMap);
@@ -113,8 +114,6 @@ void CTextArea::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFontFa
 	SetTransparent(true);
 	SetCanGetFocus(true);
 	SetCursor(NC_Text);
-
-	Relayout();
 
 	mcInput.Init(this, &mcEditing, true);
 	mcInput.SetTextDragEnabled(true);
@@ -234,8 +233,17 @@ void CTextArea::SetText(const char* szText)
 	mcOccurrences.TextSet();
 	mcBackgrounds.Clear();
 	mcEditing.Reset();
-	mpLayout->TextSet();
-	LaidOut();
+	if (mbLayoutPending)
+	{
+		//Laid out when it is first drawn or asked; only the old text's spans and gaps go now.
+		mpLayout->ClearSpans();
+		mpLayout->GetGaps()->Clear();
+	}
+	else
+	{
+		mpLayout->TextSet();
+		LaidOut();
+	}
 	ClearUndo();
 
 	//What it is laid out from has changed.
@@ -257,6 +265,7 @@ void CTextArea::AppendText(const char* szText, ARGB32 sColour)
 	{
 		return;
 	}
+	LayOutPending();
 	mpLayout->Append(szText, sColour);
 	mcOccurrences.TextSet();
 	LaidOut();
@@ -535,6 +544,7 @@ void CTextArea::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 
 	SeeFamilySize();
 	mpLayout->SetWidth(mcActualBounds.GetWidth());
+	LayOutPending();
 	if (mpLayout->IsTextDirty() || mpLayout->IsWrapWidthChanged())
 	{
 		//Wrapped to a new width, or in new styles, the text can be a different size so the window must lay its
@@ -599,6 +609,7 @@ void CTextArea::PrepareArea(bool bDrawn, bool bClipped, CInt32Rect* pcClip, CInt
 		mcBands.Clear();
 		return;
 	}
+	LayOutPending();
 	if (!mbRowsChanged && !mpLayout->IsTextDirty() && !mbBackgroundsDirty && (miBackgroundWidth == GetFullWidth()) && !IsContentDirty())
 	{
 		return;
@@ -804,13 +815,16 @@ void CTextArea::SetTabWidth(int32 iTabWidth)
 	mcEditing.SetTabWidth(iTabWidth < 1 ? 1 : (size)iTabWidth);
 	mpLayout->SetTabWidth(mcEditing.GetTabWidth());
 
-	//Tabs go to tab stops, as tiles or as sprites, so the text is laid out again.
-	if (mpLayout->IsTiled())
+	//Tabs go to tab stops, as tiles or as sprites, so the text is laid out again (unless it never was).
+	if (!mbLayoutPending)
 	{
-		mpLayout->ReadText();
+		if (mpLayout->IsTiled())
+		{
+			mpLayout->ReadText();
+		}
+		mpLayout->LayoutText();
+		LaidOut();
 	}
-	mpLayout->LayoutText();
-	LaidOut();
 
 	//What it is laid out from has changed.
 	InvalidateLayout();
@@ -1633,6 +1647,7 @@ size CTextArea::ScrollPage(size uiRow, bool bDown)
 	int32				iPage;
 	size				uiPageRow;
 
+	LayOutPending();
 	psLine = mpLayout->GetLayoutLine(uiRow);
 	iTop = psLine->iTop;
 	iMiddle = psLine->iTop + psLine->iHeight / 2;
@@ -2031,6 +2046,12 @@ void CTextArea::UpdateMarks(void)
 	bool		bSelected;
 	STextBox*	psBox;
 
+	//Not laid out yet: the marks are drawn when it is (LaidOut).
+	if (mbLayoutPending)
+	{
+		return;
+	}
+
 	//The selection is drawn with the text: the rows it changed are drawn again.
 	RowsChanged();
 
@@ -2189,7 +2210,7 @@ void CTextArea::RequestOccurrences(void)
 	size	uiEnd;
 
 	GetSelection(&uiStart, &uiEnd);
-	if (HasRows() && mcOccurrences.Request(uiStart, uiEnd))
+	if (!mbLayoutPending && HasRows() && mcOccurrences.Request(uiStart, uiEnd))
 	{
 		mpWindow->Post(this, &CTextArea::FindOccurrences);
 	}
@@ -2321,6 +2342,7 @@ int32 CTextArea::GetFullWidth(void)
 {
 	int32	iTextWidth;
 
+	LayOutPending();
 	iTextWidth = mpLayout->GetTextSize().x;
 	return (mcActualBounds.GetWidth() > iTextWidth) ? mcActualBounds.GetWidth() : iTextWidth;
 }
@@ -2362,7 +2384,7 @@ bool CTextArea::IsTiledText(void) { return mpLayout->IsTiledText(); }
 // Tiles were asked for and the font and word wrap allow them.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CTextArea::IsDrawnAsTiles(void) { return mpLayout->IsTiled(); }  //Tiles were asked for and the font and word wrap allow them.
+bool CTextArea::IsDrawnAsTiles(void) { LayOutPending(); return mpLayout->IsTiled(); }  //Tiles were asked for and the font and word wrap allow them.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -2370,28 +2392,57 @@ bool CTextArea::IsDrawnAsTiles(void) { return mpLayout->IsTiled(); }  //Tiles we
 // The editing's view: the rows the layout has the text in.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CTextArea::HasRows(void) { return mpLayout->HasRows(); }
-size CTextArea::NumRows(void) { return mpLayout->NumLayoutLines(); }
-size CTextArea::FindRow(size uiPosition, bool bRowEnd) { return mpLayout->FindRow(uiPosition, bRowEnd); }
-size CTextArea::GetRowStart(size uiRow) { return mpLayout->GetRowStart(uiRow); }
-size CTextArea::GetRowEnd(size uiRow, bool* pbRowEnd) { return mpLayout->GetRowEnd(uiRow, pbRowEnd); }
-size CTextArea::FindRowAt(int32 y) { return mpLayout->FindRowAt(y); }
-size CTextArea::FindPositionInRow(size uiRow, int32 x, bool* pbRowEnd) { return mpLayout->FindPositionInRow(uiRow, x, pbRowEnd); }
-int32 CTextArea::GetPositionX(size uiPosition, bool bRowEnd) { return mpLayout->GetPositionX(uiPosition, bRowEnd); }
+bool CTextArea::HasRows(void) { LayOutPending(); return mpLayout->HasRows(); }
+size CTextArea::NumRows(void) { LayOutPending(); return mpLayout->NumLayoutLines(); }
+size CTextArea::FindRow(size uiPosition, bool bRowEnd) { LayOutPending(); return mpLayout->FindRow(uiPosition, bRowEnd); }
+size CTextArea::GetRowStart(size uiRow) { LayOutPending(); return mpLayout->GetRowStart(uiRow); }
+size CTextArea::GetRowEnd(size uiRow, bool* pbRowEnd) { LayOutPending(); return mpLayout->GetRowEnd(uiRow, pbRowEnd); }
+size CTextArea::FindRowAt(int32 y) { LayOutPending(); return mpLayout->FindRowAt(y); }
+size CTextArea::FindPositionInRow(size uiRow, int32 x, bool* pbRowEnd) { LayOutPending(); return mpLayout->FindPositionInRow(uiRow, x, pbRowEnd); }
+int32 CTextArea::GetPositionX(size uiPosition, bool bRowEnd) { LayOutPending(); return mpLayout->GetPositionX(uiPosition, bRowEnd); }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // The text is read and laid out again (as when what it is laid out from
-// changed), then the marks drawn over it again.
+// changed), then the marks drawn over it again.  Not before it was first
+// laid out (LayOutPending).
 //
 //////////////////////////////////////////////////////////////////////////
 void CTextArea::Relayout(void)
 {
+	if (mbLayoutPending)
+	{
+		return;
+	}
 	mpLayout->ReadText();
 	mpLayout->LayoutText();
 	LaidOut();
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A text area is laid out when it is first drawn or asked its size or
+// rows, not when it is made: one never shown (an editor tab a refactoring
+// opens behind the others to edit its file) costs no layout.  From then
+// on it is laid out as it changes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextArea::LayOutPending(void)
+{
+	if (!mbLayoutPending)
+	{
+		return;
+	}
+	mbLayoutPending = false;
+	mpLayout->ReadText();
+	mpLayout->LayoutText();
+	LaidOut();
+}
+
+
+bool CTextArea::IsLayoutPending(void) const { return mbLayoutPending; }  //Never laid out yet (LayOutPending).
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -2402,6 +2453,7 @@ void CTextArea::Relayout(void)
 //////////////////////////////////////////////////////////////////////////
 void CTextArea::UpdateText(void)
 {
+	LayOutPending();
 	if (mpLayout->UpdateText())
 	{
 		LaidOut();
@@ -2418,6 +2470,7 @@ void CTextArea::UpdateText(void)
 void CTextArea::UpdateSize(void)
 {
 	SeeFamilySize();
+	LayOutPending();
 	if (mpLayout->UpdateSize())
 	{
 		LaidOut();

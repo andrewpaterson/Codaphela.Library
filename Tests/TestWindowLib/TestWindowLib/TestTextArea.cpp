@@ -303,6 +303,84 @@ void TestTextAreaWordWrap(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A text area is laid out when it is first asked its size or rows, not
+// when it is made: one never shown, an editor tab a refactoring makes to
+// edit its file, costs no layout.  What is set and edited before then is
+// what it is laid out with.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextAreaLayoutPending(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>			pTestWindow;
+		Ptr<CFont>				pFont;
+		Ptr<CTextArea>			pTextArea;
+		Ptr<CTextArea>			pRows;
+		Ptr<CTickTestRefWindow>	pTick;
+		SDataTestRefWindow		cData;
+		SInt32Vec2				sSize;
+		STextRange				sRange;
+		CPointer				pNull;
+
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFont = ReadLabelFont();
+
+		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "aaa bbb\nccc");
+		AssertTrue(pTextArea->IsLayoutPending());
+
+		//A new text, an edit, a tab width and word wrap don't lay it out.
+		pTextArea->SetText("aaa\nddd\neee");
+		sRange.uiStart = 0;
+		sRange.uiEnd = 3;
+		AssertTrue(pTextArea->ReplaceRanges(&sRange, 1, "aaa bbb ccc"));
+		pTextArea->SetTabWidth(8);
+		pTextArea->SetWordWrap(true);
+		pTextArea->SetWordWrap(false);
+		AssertString("aaa bbb ccc\nddd\neee", pTextArea->GetText());
+		AssertTrue(pTextArea->IsLayoutPending());
+
+		//Asked its size, it is laid out with the text it has now.
+		sSize = pTextArea->GetTextSize();
+		AssertFalse(pTextArea->IsLayoutPending());
+		AssertInt32Vec2(TextAreaWidth(pFont, "aaa bbb ccc"), 72, &sSize);
+		AssertSize(3, pTextArea->NumRows());
+
+		//From then on an edit lays it out at once.
+		sRange.uiStart = 11;
+		sRange.uiEnd = 15;
+		AssertTrue(pTextArea->ReplaceRanges(&sRange, 1, ""));
+		AssertString("aaa bbb ccc\neee", pTextArea->GetText());
+		sSize = pTextArea->GetTextSize();
+		AssertInt32Vec2(TextAreaWidth(pFont, "aaa bbb ccc"), 48, &sSize);
+		AssertSize(2, pTextArea->NumRows());
+
+		//Asked its rows first, as an editing key does.
+		pRows = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "ab\ncd\nef");
+		AssertTrue(pRows->IsLayoutPending());
+		AssertSize(1, pRows->FindRow(4, false));
+		AssertFalse(pRows->IsLayoutPending());
+
+		ValidateLabelObjects();
+
+		pRows = NULL;
+		pTextArea = NULL;
+		pFont = NULL;
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+		pTick = NULL;
+	}
+
+	pNativeFactory = NULL;
+	AssertLabelObjectsRemoved();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A word wrapped text area in a fill container with insets takes the
 // width inside the insets and wraps its text to fit.  Its height is the
 // height of the wrapped lines, which is only known once it has been given
@@ -1723,6 +1801,7 @@ void TestTextArea(void)
 
 	TestTextAreaLayout();
 	TestTextAreaWordWrap();
+	TestTextAreaLayoutPending();
 	TestTextAreaFillContainer();
 	TestTextAreaNoWordWrapFillContainer();
 	TestTextAreaSpans();

@@ -157,6 +157,12 @@ which; its host ([`CRevealingUndoHost`]) says what is in view, shows it and undo
 tab width, width) only mark it dirty, so many changes are laid out once: [`CTextAreaLayout::ReadText`] and
 [`CTextAreaLayout::LayoutText`] do the work, when the text area is laid out, drawn or asked its size.
 
+A text area isn't laid out when it is made, only when it is first drawn or asked its size or rows
+([`CTextArea::IsLayoutPending`]); a new text, edits, a tab width or word wrap before then are what it is first laid out
+with.  The IDE makes an editor tab for every file a refactoring edits, behind the others, for its undo and its
+unsaved mark; laying each out as it was made was 88% of a Rename of 156 places in 34 files.  From the first layout on,
+it is laid out as it changes.
+
 - **Sprites.**  The text is read into a [`CText`] in the faces, sizes and colours of a [`CFontFamily`], with the
   spans over the text area's style, and laid out by SupportLib's [`CTextLayout`] into a [`CSpriteMap`] of glyph
   cels.  Underlines, overlines and strike-throughs go into a [`CGeometryMap`] over the text.
@@ -324,6 +330,10 @@ a [`CTextMarksCanvasDraw`]; its caret, like the text area's, is drawn by the win
   ([`CTextAreaLayout::FindStopStarts`], 104 KB file 7.4 to 4.6 ms at full clock).  Writing only the changed tile
   rows would save at most 0.8 of 3.3 ms, and incremental text layout isn't needed while 99% of the repositories'
   sources are under 47 KB: I chose the stop starts fix and neither of the others (2026-11-07).
+- A text area is laid out when first drawn or asked its size or rows, not when it is made (2026-12-14, the user's
+  answer to CommonLibraries' `ExistingFacilitiesPlan.txt` question 19, over editing the IDE's files without tabs): a
+  Rename of 156 places in 34 files went from 0.73-0.98 s to 0.10-0.11 s, Rename File of 105 `#include`s from
+  0.81-0.92 s to 0.34-0.69 s (Release x64, three runs each).
 - Rows are redrawn by comparing hashes of what each row draws, not by tracking edits: the IDE clears and re-adds
   every span when it recolours, and the gutter its backgrounds, so exact edit tracking would redraw everything
   anyway (2026-11-07).
