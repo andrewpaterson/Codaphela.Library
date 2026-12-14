@@ -95,8 +95,8 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
   new one is written all the same, its commit message says what was looked for and why what was found wouldn't do
   (CommonLibraries' `ExistingFacilitiesPlan.txt` step 3).
 - Each commit starts the Analyse command's run over its lines in the background (a post-commit hook, put in with
-  `python3 analysis_hook.py install`; `ExistingFacilitiesPlan.txt` step 5).  The next commit prints what the last
-  finished run found; `analysis_hook.py status` lists the runs and `show [<commit>]` prints one.  Answer a run's
+  `python3 analysis_hook.py install`; `ExistingFacilitiesPlan.txt` step 5).  The next commit prints what each run
+  finished since found; `analysis_hook.py status` lists the runs and `show [<commit>]` prints one.  Answer a run's
   findings before committing again: change the code, or keep a finding out with `//noinspection <Check>: <reason>` on
   the line above it.  `ANALYSIS_HOOK=0` skips the run (a rebase, a series of mechanical commits).
 - House style is BaseLib's and SupportLib's: heap objects with Init/Kill through `NewMalloc<T>()` and `SafeKill(p)`;

@@ -8,13 +8,13 @@
     python analysis_hook.py show [<commit>]  Print a run's findings (the latest finished one by default).
 
 The hook (post-commit) runs `analysis_hook.py commit <repository>`, which starts the run of the commit in the background
-and returns at once, saying where its findings will be, and what the last finished run of that repository found.  The
-run is `hcp65index -analyse -changed <commit>~1..<commit>` over SOLUTIONS (the IDE's and LogiCim's, which take in
-CommonLibraries' libraries and HCP65's assembler and compiler), its diff read in the committing repository: about six
-minutes and 8 GB, however small the commit, as the unused and duplicate checks need the whole solution.  So runs go one
-at a time on the machine (a lock in ../build/Analysis), and a run that gets the lock takes the other commits of its
-repository waiting for it with it, as one range: a burst of commits is one run.  The files analysed are the working
-tree's, so a line another session has since changed may be out by a few.
+and returns at once, saying where its findings will be, and what each run of that repository finished since the last
+commit found.  The run is `hcp65index -analyse -changed <commit>~1..<commit>` over SOLUTIONS (the IDE's and LogiCim's,
+which take in CommonLibraries' libraries and HCP65's assembler and compiler), its diff read in the committing
+repository: about six minutes and 8 GB, however small the commit, as the unused and duplicate checks need the whole
+solution.  So runs go one at a time on the machine (a lock in ../build/Analysis), and a run that gets the lock takes the
+other commits of its repository waiting for it with it, as one range: a burst of commits is one run.  The files analysed
+are the working tree's, so a line another session has since changed may be out by a few.
 
 Findings go to <repository>/.git/analysis/<commit>.txt (<commit>.part while running, <commit>.waiting before), the
 last KEEP of them kept.  Read them and answer them before the next commit: change the code, or keep a finding out
@@ -100,6 +100,8 @@ def summary_line(path):
     for line in path.read_text(errors='replace').splitlines():
         if line.startswith('On the changed lines:') or line.startswith('hcp65index: error') or line.startswith('Run failed'):
             return line.replace(', shown above.', '.')
+        if line.startswith('Taken with the run of '):
+            return line.split(':')[0]
     return 'no findings line (see the file)'
 
 
@@ -108,18 +110,30 @@ def finished(folder):
     return sorted(folder.glob('*.txt'), key=lambda path: path.stat().st_mtime, reverse=True)
 
 
+def report_finished(folder):
+    """Each run finished since the last commit's report, printed once (reported.list names those printed)."""
+    reported = folder / 'reported.list'
+    printed = set(reported.read_text().split()) if reported.exists() else set()
+    done = [path for path in reversed(finished(folder)) if path.stem not in printed]
+    for path in done:
+        line = summary_line(path)
+        if not line.startswith('Taken with'):
+            print('analysis_hook: the run of %s finished: %s' % (path.stem[:9], line))
+            print('    %s' % path)
+    kept = {path.stem for path in finished(folder)}
+    reported.write_text(''.join('%s\n' % stem for stem in sorted((printed & kept) | {path.stem for path in done})))
+
+
 def commit(arguments):
     repository = Path(arguments.repository)
+    folder = results_folder(repository)
+    report_finished(folder)
     if os.environ.get('ANALYSIS_HOOK') == '0':
+        print('analysis_hook: ANALYSIS_HOOK=0: no run of this commit.')
         return
     gitdir = Path(git(repository, 'rev-parse', '--absolute-git-dir'))
     if any((gitdir / name).exists() for name in ('rebase-merge', 'rebase-apply', 'MERGE_HEAD', 'CHERRY_PICK_HEAD')):
         return
-    folder = results_folder(repository)
-    done = finished(folder)
-    if done:
-        print('analysis_hook: the last finished run, %s: %s' % (done[0].stem, summary_line(done[0])))
-        print('    %s' % done[0])
     hash = git(repository, 'rev-parse', 'HEAD')
     if git(repository, 'rev-parse', '--verify', '--quiet', hash + '~1') is None:
         return  # A first commit: nothing to diff against.
