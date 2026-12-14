@@ -20,6 +20,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
+#include "ConstructorCall.h"
 #include "DataTypes.h"
 #include "Int32Vec2.h"
 #include "Int32Vec3.h"
@@ -85,7 +86,7 @@ void CTypeParser::Init(CTextParser* pcParser)
 //////////////////////////////////////////////////////////////////////////
 void CTypeParser::AllocateParser(void)
 {
-	mpcParser = (CTextParser*)malloc(sizeof(CTextParser));
+	mpcParser = NewMalloc<CTextParser>();
 	mbFreeParser = true;
 }
 

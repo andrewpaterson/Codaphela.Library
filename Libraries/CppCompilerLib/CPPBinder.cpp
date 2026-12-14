@@ -359,6 +359,7 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 	//The name may be a template's as well (declared after the function the name was first): its instance is the
 	//better match when it converts an argument better than the function does and none worse; else the function, which
 	//isn't a template's, is.  [over.match.best] 1
+	//noinspection ListByHand: a chain through a name's other declarations in one scope, from the scope's symbol: no array per name.
 	for (pcDeclaration = pcSymbol->mpcNext; pcDeclaration && (pcDeclaration->meKind != CPPSK_FunctionTemplate); pcDeclaration = pcDeclaration->mpcNext)
 	{
 	}

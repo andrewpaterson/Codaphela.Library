@@ -19,6 +19,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
+#include "BaseLib/ConstructorCall.h"
 #include "BaseLib/Logger.h"
 #include "StandardLib/Objects.h"
 #include "ModPlayer.h"
@@ -301,7 +302,7 @@ void CModPlayer::Init(Ptr<CModSong> pSong, uint32 uiSampleRate, EModInterpolatio
 	}
 	FindCels();
 	mbLoop = false;
-	mpsMix = (SModMix*)malloc(sizeof(SModMix));
+	mpsMix = NewMalloc<SModMix>();
 	mpsGainTables = (SModGainTable*)malloc((lsize)sizeof(SModGainTable) * 2 * (uiNumChannels > 0 ? uiNumChannels : 1));
 	muiStepNumerator = (uint32)(MOD_PAULA_CLOCK_PAL / 2.0 * 65536.0 / (float64)muiSampleRate + 0.5);
 	mpuiPlayedRows = (uint8*)malloc(MOD_MAX_ORDERS * MOD_ROWS_PER_PATTERN);

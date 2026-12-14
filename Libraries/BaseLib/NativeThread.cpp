@@ -1,4 +1,5 @@
 #include <stdlib.h>
+#include "ConstructorCall.h"
 #include "NativeThread.h"
 
 
@@ -31,7 +32,7 @@ SNativeThreadStart* NewNativeThreadStart(NativeThreadFunction fFunction, void* p
 {
 	SNativeThreadStart*	psStart;
 
-	psStart = (SNativeThreadStart*)malloc(sizeof(SNativeThreadStart));
+	psStart = NewMalloc<SNativeThreadStart>();
 	psStart->fFunction = fFunction;
 	psStart->pvData = pvData;
 	return psStart;

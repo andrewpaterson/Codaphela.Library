@@ -1,3 +1,4 @@
+#include "ConstructorCall.h"
 #include "PointerRemapper.h"
 #include "IndexedGeneral.h"
 #include "StackMemory.h"
@@ -151,7 +152,7 @@ bool CCodabaseVersions::SaveName(int64 iValidUntil, const char* szName, CNamedIn
 		}
 	}
 
-	psVersion = (SNameVersion*)malloc(sizeof(SNameVersion));
+	psVersion = NewMalloc<SNameVersion>();
 	psVersion->iValidUntil = iValidUntil;
 	psVersion->psNext = NULL;
 	psVersion->oi = pcStore->GetIndex(szName);

@@ -21,6 +21,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
+#include "BaseLib/ConstructorCall.h"
 #include "BaseLib/NativeThread.h"
 #include "WorkerThreadJobs.h"
 
@@ -111,7 +112,7 @@ void CWorkerThreadJobs::Run(JobFunction fJob, void* pvData)
 {
 	SWorkerThreadJob*	psJob;
 
-	psJob = (SWorkerThreadJob*)malloc(sizeof(SWorkerThreadJob));
+	psJob = NewMalloc<SWorkerThreadJob>();
 	psJob->fJob = fJob;
 	psJob->pvData = pvData;
 	psJob->pcJobs = this;

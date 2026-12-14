@@ -565,6 +565,7 @@ void CCPPParser::LoadMembers(CCPPSyntaxLazyDeclaration* pcLazy)
 {
 	CCPPSyntaxLazyDeclaration*	pcMember;
 
+	//noinspection ListByHand: syntax nodes are the tree's; an array for each class's few outside members would be one more allocation each.
 	for (pcMember = pcLazy->mpcMembers; pcMember; pcMember = pcMember->mpcNextMember)
 	{
 		if (!pcMember->mbLoaded)

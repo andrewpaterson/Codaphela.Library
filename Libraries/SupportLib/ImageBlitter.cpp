@@ -21,6 +21,7 @@ libpng is Copyright Glenn Randers-Pehrson
 zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/ConstructorCall.h"
 #include "BaseLib/TypeNames.h"
 #include "StandardLib/ChannelsAccessorCreator.h"
 #include "ImageRowBlitterFactory.h"
@@ -170,7 +171,7 @@ void CImageBlitter::EnableSizing(CImageRowBlitterFactory* pcBlitterCache)
 	//A destination's own row blitters have no sizing forms.
 	if ((mpcSizing == NULL) && (mpcDestination == NULL))
 	{
-		mpcSizing = (CSizingImageBlitterSize*)malloc(sizeof(CSizingImageBlitterSize));
+		mpcSizing = NewMalloc<CSizingImageBlitterSize>();
 		mpcSizing->Init();
 
 		iNumBlitters = macRowBlitters.NumElements();

@@ -936,7 +936,7 @@ void CCPPUnit::PushFunctionScope(void)
 {
 	SCPPFunctionScope*	psScope;
 
-	psScope = (SCPPFunctionScope*)malloc(sizeof(SCPPFunctionScope));
+	psScope = NewMalloc<SCPPFunctionScope>();
 	psScope->apcLocals.Init();
 	psScope->cFunctionPacks.Init();
 	mapsFunctionScopes.Add(psScope);

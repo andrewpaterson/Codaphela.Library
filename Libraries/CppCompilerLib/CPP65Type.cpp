@@ -749,6 +749,7 @@ SCPP65Type* CCPP65Types::Add(ECPP65TypeKind eKind, int iBytes, SCPP65Type* psBas
 
 	//The types of this kind and base, in the order they were made: the first that fits, as a search of them all.
 	psChain = mcByBase.Get(GetBaseKey(eKind, psBase));
+	//noinspection ListByHand: a chain through the types of one kind and base, hanging off mcByBase: a map of chains, no array per key.
 	for (psType = psChain ? psChain->psFirst : NULL; psType; psType = psType->psNextSameBase)
 	{
 		if ((psType->eKind == eKind) && (psType->psBase == psBase) && (psType->iCount == iCount) && (psType->iBytes == iBytes) && (psType->bRvalue == bRvalue))
@@ -1133,6 +1134,7 @@ SCPP65Type* CCPP65Types::FindEnum(CCPPSymbol* pcEnum, CCPPTemplateArguments* pcB
 {
 	SCPP65Type*	psType;
 
+	//noinspection ListByHand: a chain through one enum's types, hanging off mcEnums: a map of chains, no array per key.
 	for (psType = GetMapped(&mcEnums, pcEnum); psType; psType = psType->psNextEnum)
 	{
 		if (psType->pcEnumBindings == pcBindings)

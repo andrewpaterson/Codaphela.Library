@@ -597,6 +597,7 @@ CCPPFunction* CCPP65IRFrontEnd::PlacementDeallocation(CCPPFunction* pcAllocation
 
 	lliName = mpcUnit->GetOperatorName(CT_delete, bArray);
 	uiParameters = pcAllocation->mapsParameters.NumElements();
+	//noinspection ListByHand: a chain through the functions of one name, hanging off the unit's map of names (FirstFunctionOfName): a map of chains, no array per name.
 	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction; pcFunction = pcFunction->mpcNextOfName)
 	{
 		if ((pcFunction->mpcClass != pcAllocation->mpcClass) || (pcFunction->mapsParameters.NumElements() != uiParameters))

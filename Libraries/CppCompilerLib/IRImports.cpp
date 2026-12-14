@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/ConstructorCall.h"
 #include "IRPrinter.h"
 #include "IRParser.h"
 #include "IRInliner.h"
@@ -257,7 +258,7 @@ EIRArrival CIRImports::Arrive(size uiTurn, void* pvUnit, CArrayChars* paszNotFou
 	pcNotFound = NULL;
 	if (paszNotFound && (paszNotFound->NumElements() > 0))
 	{
-		pcNotFound = (CNameSet*)malloc(sizeof(CNameSet));
+		pcNotFound = NewMalloc<CNameSet>();
 		pcNotFound->Init();
 		for (ui = 0; ui < paszNotFound->NumElements(); ui++)
 		{

@@ -20,6 +20,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/ConstructorCall.h"
 #include "IRFunction.h"
 #include "IRInterpreter.h"
 
@@ -1076,7 +1077,7 @@ bool CIRInterpreter::PushFrame(CIRModule* pcModule, CIRFunction* pcFunction, CAr
 		return Fail("Its calls go too deep to be worked out");
 	}
 
-	psFrame = (SIRFrame*)malloc(sizeof(SIRFrame));
+	psFrame = NewMalloc<SIRFrame>();
 	psFrame->psCaller = mpsFrame;
 	psFrame->pcModule = pcModule;
 	psFrame->pcFunction = pcFunction;

@@ -1,3 +1,4 @@
+#include "ConstructorCall.h"
 #include "LockManager.h"
 
 
@@ -281,7 +282,7 @@ CLockEntry* CLockManager::GetEntry(OIndex oi, bool bCreate)
 		return NULL;
 	}
 
-	pcEntry = (CLockEntry*)malloc(sizeof(CLockEntry));
+	pcEntry = NewMalloc<CLockEntry>();
 	pcEntry->Init();
 	mcEntries.Put(oi, &pcEntry);
 	return pcEntry;

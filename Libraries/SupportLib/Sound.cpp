@@ -20,6 +20,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <math.h>
+#include "BaseLib/ConstructorCall.h"
 #include "BaseLib/TypeNames.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/LogString.h"
@@ -393,7 +394,7 @@ void CSound::ReInit(void)
 void CSound::BeginChange(void)
 {
 	mcChannels.BeginChange();
-	mpsSoundChangingDesc = (SSoundChangingDesc*)malloc(sizeof(SSoundChangingDesc));
+	mpsSoundChangingDesc = NewMalloc<SSoundChangingDesc>();
 	mpsSoundChangingDesc->uiSampleRate = muiSampleRate;
 	mpsSoundChangingDesc->uiNumFrames = mcChannels.GetSize();
 }
@@ -607,7 +608,7 @@ void CSound::Copy(Ptr<CSound> pSource)
 	muiSampleRate = pSource->muiSampleRate;
 	if (pSource->mpsSoundChangingDesc)
 	{
-		mpsSoundChangingDesc = (SSoundChangingDesc*)malloc(sizeof(SSoundChangingDesc));
+		mpsSoundChangingDesc = NewMalloc<SSoundChangingDesc>();
 		mpsSoundChangingDesc->uiSampleRate = pSource->mpsSoundChangingDesc->uiSampleRate;
 		mpsSoundChangingDesc->uiNumFrames = pSource->mpsSoundChangingDesc->uiNumFrames;
 	}
@@ -633,7 +634,7 @@ void CSound::CopyIntoInitialised(Ptr<CSound> pSource)
 	muiSampleRate = pSource->muiSampleRate;
 	if (pSource->mpsSoundChangingDesc)
 	{
-		mpsSoundChangingDesc = (SSoundChangingDesc*)malloc(sizeof(SSoundChangingDesc));
+		mpsSoundChangingDesc = NewMalloc<SSoundChangingDesc>();
 		mpsSoundChangingDesc->uiSampleRate = pSource->mpsSoundChangingDesc->uiSampleRate;
 		mpsSoundChangingDesc->uiNumFrames = pSource->mpsSoundChangingDesc->uiNumFrames;
 	}

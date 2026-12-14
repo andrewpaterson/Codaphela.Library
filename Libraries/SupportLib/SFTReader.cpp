@@ -21,6 +21,7 @@ libpng is Copyright Glenn Randers-Pehrson
 zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/ConstructorCall.h"
 #include "BaseLib/DiskFile.h"
 #include "BaseLib/FileBasic.h"
 #include "BaseLib/PrimitiveTypes.h"
@@ -278,7 +279,7 @@ Ptr<CImage> LoadSFTContainer(CFileBasic* pcFile, bool bAddDebug)
 		return NULL;
 	}
 
-	psColours = (SSFTColours*)malloc(sizeof(SSFTColours));
+	psColours = NewMalloc<SSFTColours>();
 	psColours->Init();
 	bPalette = false;
 	uiImages = 0;

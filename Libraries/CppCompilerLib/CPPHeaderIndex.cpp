@@ -20,6 +20,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/ConstructorCall.h"
 #include "CPPHeaderIndex.h"
 
 
@@ -105,7 +106,7 @@ SCPPHeaderDeclaration* CCPPHeaderIndex::New(void)
 {
 	SCPPHeaderDeclaration*	psDeclaration;
 
-	psDeclaration = (SCPPHeaderDeclaration*)malloc(sizeof(SCPPHeaderDeclaration));
+	psDeclaration = NewMalloc<SCPPHeaderDeclaration>();
 	psDeclaration->uiTokens = 0;
 	psDeclaration->uiHash = 0;
 	psDeclaration->bLazy = false;
@@ -141,6 +142,7 @@ void CCPPHeaderIndex::Publish(const char* szFile, int iLine, int iColumn, SCPPHe
 	}
 	else
 	{
+		//noinspection ListByHand: a chain through the declarations starting at one place, hanging off mcDeclarations: a map of chains, no array per place.
 		for (;;)
 		{
 			if ((psLast->uiTokens == psDeclaration->uiTokens) && (psLast->uiHash == psDeclaration->uiHash))

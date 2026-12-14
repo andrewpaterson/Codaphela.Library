@@ -23,6 +23,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <math.h>
+#include "BaseLib/ConstructorCall.h"
 #include "BaseLib/IntegerHelper.h"
 #include "BaseLib/PointerRemapper.h"
 #include "BaseLib/PointerFunctions.h"
@@ -395,7 +396,7 @@ void CImage::ReInit(uint32 uiWidth, uint32 uiHeight, EPrimitiveType eType, EChan
 void CImage::BeginChange(void)
 {
 	mcChannels.BeginChange();
-	mpsImageChangingDesc = (SImageChangingDesc*)malloc(sizeof(SImageChangingDesc));
+	mpsImageChangingDesc = NewMalloc<SImageChangingDesc>();
 	mpsImageChangingDesc->uiWidth = msSize.x;
 	mpsImageChangingDesc->uiHeight = msSize.y;
 }
@@ -694,7 +695,7 @@ void CImage::Copy(Ptr<CImage> pSource)
 	msSize.y = pSource->msSize.y;
 	if (pSource->mpsImageChangingDesc)
 	{
-		mpsImageChangingDesc = (SImageChangingDesc*)malloc(sizeof(SImageChangingDesc));
+		mpsImageChangingDesc = NewMalloc<SImageChangingDesc>();
 		mpsImageChangingDesc->uiWidth = pSource->mpsImageChangingDesc->uiWidth;
 		mpsImageChangingDesc->uiHeight = pSource->mpsImageChangingDesc->uiHeight;
 	}
@@ -739,7 +740,7 @@ void CImage::CopyIntoInitialised(Ptr<CImage> pSource)
 	msSize.y = pSource->msSize.y;
 	if (pSource->mpsImageChangingDesc)
 	{
-		mpsImageChangingDesc = (SImageChangingDesc*)malloc(sizeof(SImageChangingDesc));
+		mpsImageChangingDesc = NewMalloc<SImageChangingDesc>();
 		mpsImageChangingDesc->uiWidth = pSource->mpsImageChangingDesc->uiWidth;
 		mpsImageChangingDesc->uiHeight = pSource->mpsImageChangingDesc->uiHeight;
 	}

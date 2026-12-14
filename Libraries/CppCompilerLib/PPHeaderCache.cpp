@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/ConstructorCall.h"
 #include "BaseLib/Numbers.h"
 #include "PPHeaderCache.h"
 
@@ -316,7 +317,7 @@ SPPCachedHeader* CPPHeaderCache::New(CSourceFile* pcFile, CHeaderFiles* pcHeader
 {
 	SPPCachedHeader*	psHeader;
 
-	psHeader = (SPPCachedHeader*)malloc(sizeof(SPPCachedHeader));
+	psHeader = NewMalloc<SPPCachedHeader>();
 	psHeader->Init(pcFile, pcHeaderNameMap, uiContext);
 	return psHeader;
 }

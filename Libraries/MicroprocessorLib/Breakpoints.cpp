@@ -20,6 +20,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/ConstructorCall.h"
 #include "Breakpoints.h"
 
 
@@ -81,7 +82,7 @@ bool CBreakpoints::Add(uint32 uiAddress, bool bEnabled)
 	psBank = mapsBanks[uiAddress >> 16];
 	if (psBank == NULL)
 	{
-		psBank = (SBreakpointBank*)malloc(sizeof(SBreakpointBank));
+		psBank = NewMalloc<SBreakpointBank>();
 		memset(psBank, 0, sizeof(SBreakpointBank));
 		mapsBanks[uiAddress >> 16] = psBank;
 	}
