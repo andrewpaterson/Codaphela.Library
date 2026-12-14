@@ -1,6 +1,6 @@
-Status: in progress 2026-12-13 — step 0 done; questions 6, 8 and 9 built; steps 1 and 2 built (the chooser page, the facilities page); the long functions all read (question 7's second half: 1,785 functions in seven libraries), what they call that was written again put on the facilities page, what they cost and get wrong listed below; question 9 proved by the tests; questions 12, 13 and 16 built and question 10 begun in the private copy, proved by the library tests (the IDE checks on them, and question 9's three that still fail, to run)
-Next: all the IDE checks run on the private copy's commits, with TestHCP65Lib whole first (its name table fixed in HCP65 22efe743); main fast-forwarded to them, the site's checks and build run there; then question 10's measuring, and questions 11, 14, 15 and 17, with what 12, 13 and 16 left; then step 3, the search before writing
-Waiting on the user: nothing
+Status: in progress 2026-12-14 — step 0 done; steps 1 and 2 built (the chooser page, the facilities page); the long functions all read (question 7's second half: 1,785 functions in seven libraries), what they call that was written again put on the facilities page, what they cost and get wrong listed below; questions 6, 8, 9, 12, 13 and 16 built and question 10 begun, all in main (CommonLibraries 2c62a81e3, HCP65 d8affd68, HCP65-IDE 8cab0a2); the IDE checks run on them: all pass but the W65C816 debugging checks that wait for a breakpoint in the user's program (about 23), which hang because the kernal at HCP65 d8affd68 never runs the program (the 65C64 ones pass; HCP65 ThreadsPlan F1, the threads session's); the site's checks pass but its strict build, which fails on references the resolver can't find: facilities.md's seven [CChars::...] (members of the template base CCharsBase), choosing.md's eight template classes (not in the symbol table on Windows), and five not this plan's
+Next: the facilities page's references made to resolve (the resolver finding members through a base, or the names changed, as the user decides); the W65C816 debugging checks again when the kernal runs programs; then question 10's measuring, and questions 11, 14, 15 and 17, with what 8, 9, 12, 13 and 16 left; then step 3, the search before writing
+Waiting on the user: how the facilities page's [CChars::...] references are made to resolve
 
 Code written by Claude sessions uses what already exists (plan, 2026-12-13)
 ===========================================================================
@@ -359,7 +359,8 @@ Questions from it (asked one at a time):
    IDESettings.cpp:414, IRW65C816Backend.cpp:1805).
    Proved so far: TestBaseLib (328,100, 0 failed), the IDE solution builds in Release x64, TestBuildLib (1,677).
    Then TestCppCompilerLib (12,276, 0 failed) and TestCppCompiler65Lib (272,739, 0 failed), and the Reference
-   IDE build.  Not yet: the IDE checks, which read the debugger's addresses and the build's arguments.
+   IDE build.  Then the IDE checks, which read the debugger's addresses and the build's arguments: all pass but
+   the W65C816 debugging checks that wait for a breakpoint in the user's program, which hang on the kernal (Status).
 
 The long functions read (question 7's second half, 2026-12-13)
 
