@@ -860,6 +860,6 @@ bool CTextNavigation::IsWhitespace(char c)
 //////////////////////////////////////////////////////////////////////////
 bool CTextNavigation::IsWordChar(char c)
 {
-	return ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) || (c == '_') || ((uint8)c >= 0x80);
+	return IsAsciiNameCharacter(c) || ((uint8)c >= 0x80);
 }
 

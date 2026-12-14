@@ -21,6 +21,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __C_P_P_NAME_CHARACTERS_H__
 #define __C_P_P_NAME_CHARACTERS_H__
 #include "BaseLib/PrimitiveTypes.h"
+#include "BaseLib/StringHelper.h"
 
 
 //The characters of a C++ name (an identifier or a keyword), as in the source and in the assembly the back ends
@@ -29,7 +30,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 //InvalidCPPNameCharacter's business.  [lex.name]
 inline bool IsCPPNameStart(char c)
 {
-	return ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || (c == '_') || ((uint8)c >= 0x80);
+	return IsAsciiNameStart(c) || ((uint8)c >= 0x80);
 }
 
 
