@@ -454,10 +454,7 @@ void CCommand::SetContext(const char* szContext)
 //////////////////////////////////////////////////////////////////////////
 void CCommand::AllowContext(const char* szContext)
 {
-	if (!maszContexts.Contains((char*)szContext))
-	{
-		maszContexts.Add((char*)szContext);
-	}
+	maszContexts.AddIfUnique(szContext);
 }
 
 

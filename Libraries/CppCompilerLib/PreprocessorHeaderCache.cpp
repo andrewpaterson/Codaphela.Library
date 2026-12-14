@@ -584,10 +584,7 @@ void CCPPPreprocessor::AddChildSegment(SPPRecorder* psRecorder, SPPCachedHeader*
 	for (ui = 0; ui < psChild->apcPragmaOnced.NumElements(); ui++)
 	{
 		pcFile = *psChild->apcPragmaOnced.Get(ui);
-		if (!psRecorder->apcPragmaSeen.Contains(&pcFile))
-		{
-			psRecorder->apcPragmaSeen.Add(&pcFile);
-		}
+		psRecorder->apcPragmaSeen.AddIfUnique(&pcFile);
 		psHeader->apcPragmaOnced.Add(&pcFile);
 	}
 
@@ -737,10 +734,7 @@ void CCPPPreprocessor::NoteEvent(EPPHeaderEvent eType, CSourceFile* pcFile, CPPD
 	psRecorder->psHeader->asEvents.Add(&sEvent);
 	if (eType == PPHE_PragmaOnce)
 	{
-		if (!psRecorder->apcPragmaSeen.Contains(&pcFile))
-		{
-			psRecorder->apcPragmaSeen.Add(&pcFile);
-		}
+		psRecorder->apcPragmaSeen.AddIfUnique(&pcFile);
 		psRecorder->psHeader->apcPragmaOnced.Add(&pcFile);
 	}
 }
