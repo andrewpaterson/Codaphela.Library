@@ -1,5 +1,5 @@
-Status: in progress 2026-12-14 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23, 25-39 fixed, 24 kept, 40-43 open
-Next: put findings 40-43 to the user, and how reductions should keep from drifting onto unused globals
+Status: in progress 2026-12-15 — steps 0-2, 4-12 built (3 not needed); questions 1-40 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23, 25-39 fixed, 24 kept, 40-43 open
+Next: question 40's answer to build when the user says; put findings 40-43 to the user
 
 Differential testing of the compiler against g++
 ================================================
@@ -515,6 +515,13 @@ me.  Add tests as necessary.", 2026-12-12), to be put one at a time:
     cause and fix it, direct-initialisation taking the class's copy or move constructor with the conversion's result
     bound to it; conformance cases for (K4)o, static_cast, K4(o) and an aggregate K4; the full suites.  The others:
     find the cause only; leave it open.  Answered 2026-12-13: find the cause, fix.
+40. How a reduction keeps from drifting onto an unused global whose constructor the link drops (CppParserTodo.txt
+    question 12), as the 2026-12-14 night's g-cpp-36515 did.  Recommended: the differential runner always keeps
+    unused objects (mbKeepUnusedObjects; one line, and README.md), so nights test what C++ requires; the default
+    dropping is no longer met by them, TestCPP816KeepUnusedObjects covering it.  The others: a triage switch that
+    reduce.py's test checks doesn't cure the failure (the default still met, more code, such failures still pile
+    d); or cppgen.py using every global it defines (Csmith's not covered).  Answered 2026-12-15: 1, the runner
+    always keeps them.  Not built yet.
 
 Status
 ------
