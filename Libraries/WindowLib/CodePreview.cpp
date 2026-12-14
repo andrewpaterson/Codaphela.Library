@@ -147,7 +147,7 @@ void CCodePreview::ShowPlace(size uiStart, size uiLength)
 	size			uiEnd;
 
 	pCode = mpEditor->GetTextArea();
-	uiEnd = strlen(pCode->GetText());
+	uiEnd = pCode->GetTextLength();
 	uiStart = (uiStart < uiEnd) ? uiStart : uiEnd;
 	uiEnd = (uiLength < uiEnd - uiStart) ? uiStart + uiLength : uiEnd;
 	pCode->ClearBackgrounds();

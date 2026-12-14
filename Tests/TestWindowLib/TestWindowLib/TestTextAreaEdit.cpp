@@ -345,6 +345,7 @@ void TestTextAreaEditModification(void)
 		pTextArea->GetEditing()->DocumentEnd();
 		pTextArea->GetEditing()->Printable('d', true);
 		AssertString("abcd", pTextArea->GetText());
+		AssertSize(4, pTextArea->GetTextLength());
 		pTextArea->GetEditing()->Left();
 		pTextArea->GetEditing()->Printable('X', false);
 		AssertString("abcX", pTextArea->GetText());
@@ -359,6 +360,7 @@ void TestTextAreaEditModification(void)
 		pTextArea->GetEditing()->Printable('y', true);
 		pTextArea->GetEditing()->Tab(true);
 		AssertString("abcXY\n\ty\t", pTextArea->GetText());
+		AssertSize(9, pTextArea->GetTextLength());
 		AssertSize(9, pTextArea->GetCaretPosition());
 
 		//Tab indents the lines of a selection over more than one, and back tab removes it.

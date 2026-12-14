@@ -739,6 +739,7 @@ SInt32Vec2 CTextArea::GetTextSize(void)
 
 
 const char* CTextArea::GetText(void) const { return mcDocument.Text(); }
+size CTextArea::GetTextLength(void) const { return mcDocument.Length(); }  //Kept, not counted as strlen of GetText does.
 size CTextArea::GetChangeCount(void) const { return mcDocument.GetChangeCount(); }  //Each edit counts one more, so the text's owner can tell it changed since it last looked.
 Ptr<CFontFamily> CTextArea::GetFontFamily(void) { return mpLayout->GetFontFamily(); }
 bool CTextArea::IsWordWrap(void) { return mpLayout->IsWordWrap(); }
