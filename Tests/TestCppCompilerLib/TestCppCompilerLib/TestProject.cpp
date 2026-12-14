@@ -309,6 +309,60 @@ void TestVisualStudioProjectCase(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An item excluded for every platform is left out of every read; one
+// excluded for the host platforms only, as an HCP65 program's UserLib
+// units are, is left out of the Win32 read (a host project's tests for
+// the 65s) and kept in the HCP65C816 read (an HCP65 program's own
+// project, as hcp65build reads it); one excluded for HCP65C816 only the
+// other way round.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVisualStudioProjectPlatform(void)
+{
+	CFileUtil				cFileUtil;
+	CVisualStudioProject	cProject;
+
+	cFileUtil.RemoveDir("Output" _FS_ "VSPlatform");
+	AssertTrue(cFileUtil.TouchDir("Output" _FS_ "VSPlatform"));
+	WriteProjectFile("Output" _FS_ "VSPlatform" _FS_ "Test.vcxproj",
+		"<ItemGroup>\n"
+		"<ClCompile Include=\"Plain.cpp\" />\n"
+		"<ClCompile Include=\"Never.cpp\">\n"
+		"  <ExcludedFromBuild>true</ExcludedFromBuild>\n"
+		"</ClCompile>\n"
+		"<ClCompile Include=\"Target.asm\">\n"
+		"  <ExcludedFromBuild Condition=\"'$(Platform)'=='Win32'\">true</ExcludedFromBuild>\n"
+		"  <ExcludedFromBuild Condition=\"'$(Platform)'=='x64'\">true</ExcludedFromBuild>\n"
+		"</ClCompile>\n"
+		"<ClCompile Include=\"Host.cpp\">\n"
+		"  <ExcludedFromBuild Condition=\"'$(Platform)'=='HCP65C816'\">true</ExcludedFromBuild>\n"
+		"  <ExcludedFromBuild Condition=\"'$(Platform)'=='x64'\">false</ExcludedFromBuild>\n"
+		"</ClCompile>\n"
+		"</ItemGroup>\n");
+	WriteProjectFile("Output" _FS_ "VSPlatform" _FS_ "Plain.cpp", "int x;\n");
+	WriteProjectFile("Output" _FS_ "VSPlatform" _FS_ "Never.cpp", "int y;\n");
+	WriteProjectFile("Output" _FS_ "VSPlatform" _FS_ "Target.asm", "\n");
+	WriteProjectFile("Output" _FS_ "VSPlatform" _FS_ "Host.cpp", "int z;\n");
+
+	cProject.Init();
+	AssertTrue(cProject.Read("Output" _FS_ "VSPlatform" _FS_ "Test.vcxproj"));
+	AssertSize(2, cProject.NumSources());
+	AssertString("Plain.cpp", cProject.GetSource(0));
+	AssertString("Host.cpp", cProject.GetSource(1));
+	cProject.Kill();
+
+	cProject.Init();
+	AssertTrue(cProject.Read("Output" _FS_ "VSPlatform" _FS_ "Test.vcxproj", "HCP65C816"));
+	AssertSize(2, cProject.NumSources());
+	AssertString("Plain.cpp", cProject.GetSource(0));
+	AssertString("Target.asm", cProject.GetSource(1));
+	cProject.Kill();
+	cFileUtil.RemoveDir("Output" _FS_ "VSPlatform");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An include directory added without its sub directories finds a header
 // in one when a unit names it ("Sub/Deep.h"), as a C++ compiler's -I
 // does, and the same header for every unit.  A name that isn't there, or
@@ -430,6 +484,7 @@ void TestProject(void)
 	TestNoPostFile();
 	TestMissingIncludeDirectory();
 	TestVisualStudioProjectCase();
+	TestVisualStudioProjectPlatform();
 	TestIncludeDirectorySubDirectory();
 
 	TestStatistics();

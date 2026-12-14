@@ -48,10 +48,11 @@ void CVisualStudioProject::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Reads the project's sources, which are in the project's directory.  Returns false if the file can't be read.
+// Reads the project's sources that szPlatform builds, which are in the
+// project's directory.  Returns false if the file can't be read.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CVisualStudioProject::Read(const char* szProjectFile)
+bool CVisualStudioProject::Read(const char* szProjectFile, const char* szPlatform)
 {
 	CTextFile	cFile;
 	CFileUtil	cFileUtil;
@@ -83,7 +84,7 @@ bool CVisualStudioProject::Read(const char* szProjectFile)
 		{
 			break;
 		}
-		if (IsExcluded(szEnd, strstr(szEnd, "</ClCompile>")))
+		if (IsExcluded(szEnd, strstr(szEnd, "</ClCompile>"), szPlatform))
 		{
 			continue;
 		}
@@ -102,24 +103,28 @@ bool CVisualStudioProject::Read(const char* szProjectFile)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether the ClCompile item from szItem (after its Include) is excluded
-// from the Win32 build: an ExcludedFromBuild of true with no Condition or
-// one naming Win32, before szItemEnd (its </ClCompile>).  A self-closed
-// item has no settings.
+// from szPlatform's build: an ExcludedFromBuild of true with no Condition
+// or one naming szPlatform ('Win32'), before szItemEnd (its
+// </ClCompile>).  A self-closed item has no settings.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CVisualStudioProject::IsExcluded(const char* szItem, const char* szItemEnd)
+bool CVisualStudioProject::IsExcluded(const char* szItem, const char* szItemEnd, const char* szPlatform)
 {
 	const char*	szClose;
 	const char*	szExcluded;
 	const char*	szValue;
 	const char*	szCondition;
+	CChars		szQuoted;
+	bool		bExcluded;
 
 	szClose = strchr(szItem, '>');
 	if (!szClose || (szClose[-1] == '/'))
 	{
 		return false;
 	}
-	for (szExcluded = strstr(szClose, "<ExcludedFromBuild"); szExcluded && (!szItemEnd || (szExcluded < szItemEnd)); szExcluded = strstr(szExcluded + 1, "<ExcludedFromBuild"))
+	szQuoted.Init("'")->Append(szPlatform)->Append("'");
+	bExcluded = false;
+	for (szExcluded = strstr(szClose, "<ExcludedFromBuild"); !bExcluded && szExcluded && (!szItemEnd || (szExcluded < szItemEnd)); szExcluded = strstr(szExcluded + 1, "<ExcludedFromBuild"))
 	{
 		szValue = strchr(szExcluded, '>');
 		if (!szValue || (strncmp(szValue + 1, "true", 4) != 0))
@@ -129,15 +134,16 @@ bool CVisualStudioProject::IsExcluded(const char* szItem, const char* szItemEnd)
 		szCondition = strstr(szExcluded, "Condition=");
 		if (!szCondition || (szCondition > szValue))
 		{
-			return true;
+			bExcluded = true;
 		}
-		szCondition = strstr(szCondition, "Win32'");
-		if (szCondition && (szCondition < szValue))
+		else
 		{
-			return true;
+			szCondition = strstr(szCondition, szQuoted.Text());
+			bExcluded = szCondition && (szCondition < szValue);
 		}
 	}
-	return false;
+	szQuoted.Kill();
+	return bExcluded;
 }
 
 

@@ -227,7 +227,7 @@ variable's value is once it has left its frame slot; off, the code is the same
 
 ## Units, include directories and defines
 
-<!-- tests TestIncludeDirectorySubDirectory TestMissingIncludeDirectory TestVisualStudioProjectCase -->
+<!-- tests TestIncludeDirectorySubDirectory TestMissingIncludeDirectory TestVisualStudioProjectCase TestVisualStudioProjectPlatform -->
 
 Besides its options a build is given its units, the include directories they search and the
 defines of each project (its own, or `-D` on the plain command line).  Each unit is
@@ -248,7 +248,12 @@ compiled as before `#!case TestMissingIncludeDirectory`.
 A Visual Studio project's sources are named as the files are on the disk, whatever case the
 project writes them in, a directory at a time: `sub\unit.cpp` is `Sub/Unit.cpp`
 `#!case TestVisualStudioProjectCase`.  A source the project lists and the disk doesn't have is
-still listed, under the name the project gives it.
+still listed, under the name the project gives it.  A source with an `ExcludedFromBuild` of true,
+for every platform or under a condition naming the platform the project is read for, is left
+out.  That platform is Win32, as a host project's tests compiled for the 65s are read: their
+HCP65 units, which Win32 leaves out, stay out.  An HCP65 program's own project is read as
+HCP65C816 ([`CCPP65Builder::SetProjectPlatform`], as `hcp65build` reads it), so units left out
+only of the host builds stay in `#!case TestVisualStudioProjectPlatform`.
 
 ### Include logs and preprocessed text
 
