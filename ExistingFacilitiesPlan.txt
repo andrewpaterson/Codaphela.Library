@@ -1,5 +1,6 @@
-Status: in progress 2026-12-14 — step 0 done; steps 1 and 2 built (the chooser page, the facilities page); the long functions all read (question 7's second half: 1,785 functions in seven libraries), what they call that was written again put on the facilities page, what they cost and get wrong listed below; step 3 built (the class query, the comments, the CLAUDE.md rule); questions 6, 8-17, 19 and 20 built and 18 struck, nothing of them left (question 10 and the last of 8, 9, 12, 13 and 16 committed after the push, not pushed), the rest in main and pushed (main was pulled with a rebase and pushed on 2026-12-14, which gave the CommonLibraries and HCP65 commits named below the ids they have now); the IDE checks run on them: all pass but the W65C816 debugging checks that wait for a breakpoint in the user's program (about 23), which hang because the kernal doesn't run the program (the 65C64 ones pass; HCP65 ThreadsPlan F1, the threads session's); the site's references to code: a member is found through the class that inherits it (HCP65-IDE 2860963), so the facilities page's [CChars::...] resolve; choosing.md's eight template classes too, as a header a project lists and no unit includes is indexed (HCP65-IDE 41245f1); step 2's check built, the Facility: marker on the page's 26 classes
-Next: the W65C816 debugging checks again when the kernal runs programs (two left in the 2026-12-14 run: debug-kernal-seldom, profile-driver); then step 4, the findings for a facility written again (4a by shape; 4b's half-day trial), and step 5, the findings on what a commit changed
+Status: in progress 2026-12-14 — step 0 done; steps 1 and 2 built (the chooser page, the facilities page); the long functions all read (question 7's second half: 1,785 functions in seven libraries), what they call that was written again put on the facilities page, what they cost and get wrong listed below; step 3 built (the class query, the comments, the CLAUDE.md rule); questions 6, 8-17, 19 and 20 built and 18 struck, nothing of them left (question 10 and the last of 8, 9, 12, 13 and 16 committed after the push, not pushed), the rest in main and pushed (main was pulled with a rebase and pushed on 2026-12-14, which gave the CommonLibraries and HCP65 commits named below the ids they have now); the IDE checks run on them: all pass but the W65C816 debugging checks that wait for a breakpoint in the user's program (about 23), which hang because the kernal doesn't run the program (the 65C64 ones pass; HCP65 ThreadsPlan F1, the threads session's); the site's references to code: a member is found through the class that inherits it (HCP65-IDE 2860963), so the facilities page's [CChars::...] resolve; choosing.md's eight template classes too, as a header a project lists and no unit includes is indexed (HCP65-IDE 41245f1); step 2's check built, the Facility: marker on the page's 26 classes; step 4a built (2026-12-14): the six findings by shape, WordInList, CharacterTest, MallocObject, ScratchArray, ListByHand and NotForNewCode, their true instances changed or kept out (question 21 gave BaseLib the letter helpers, and answering step 5's first findings IsStringInList), but ScratchArray's 56 (question 22); step 5 begun: hcp65index -analyse -changed <commit> built and run (6 min 7 s over HCP65IDE.sln and LogiCim.sln)
+Next: step 5's hook, once question 23 is answered (whether a commit waits for the run); question 22 (ScratchArray's 56); step 4b's half-day trial; the W65C816 debugging checks again when the kernal runs programs (two left in the 2026-12-14 run: debug-kernal-seldom, profile-driver); the IDE checks after the IsSourceNameChar rename and these changes
+Waiting on the user: questions 22 and 23
 
 Code written by Claude sessions uses what already exists (plan, 2026-12-13)
 ===========================================================================
@@ -134,6 +135,26 @@ The steps
       compares a key and leaves at the first match, in a function called from a loop (a map by hand); a ladder of
       string compares; any std:: container.  Only the shapes step 0 saw three times or more.  Each finding names the
       class to use, from the chooser page.
+      Built 2026-12-14.  Each a check of InspectionLib, with its tests, its rows on analysis.md and its section on
+      the design page, run over HCP65IDE.sln and LogiCim.sln (Release x64):
+      - WordInList (HCP65-IDE 74923bd2): 17 found, 16 changed to FindStringInList and its kin, one kept out.
+      - CharacterTest (HCP65-IDE 5ce14b7f): question 21's helpers first (CommonLibraries e93d22ed3, HCP65 27eca41f,
+        HCP65-IDE cf7cce84, 31 places); then 9 found, 8 changed (CommonLibraries 6eb0e371a, HCP65 b1cf9564, HCP65-IDE
+        ee9d22a2), XMLIdentifier's two ifs a false one that tightened it (all terms in one condition).
+      - MallocObject: 31 found, all changed to NewMalloc<T>() (CommonLibraries abeed6e39, HCP65-IDE c8b066e5, LogiCim
+        580e249).  None of the types declares a constructor: what changed is the zeroing.
+      - ScratchArray: 58 found, InspectionLib's two (HandLoop's shapes, RepeatedPattern's calls) changed; the 56 left
+        are question 22.
+      - ListByHand: 18 found, 11 climbing a parent chain or stepping into an array, so a field must be named the next or
+        previous element (Next or Prev in it).  The 7 left are chains hanging off a map's entry and a parent named
+        mpcPrevious: kept out, each with its reason; the finding's message now offers that.
+      - NotForNewCode (with step 5, HCP65-IDE 30aadcbd): a class Choosing a Container marks "not for new code"
+        (CMapStringInt and the other sorted text maps, CSetString) used on a changed line; nothing in a run without
+        changed lines, as the page lets old code keep them.
+      What the runs taught (step 6): a name rule beat a structural one for lists (a tree's parent pointer and a list's
+      next look alike in the tokens); the survey's count (11 scratch arrays in seven libraries) said nothing of the
+      libraries it didn't read (49 more); TestSupportLib's TestVectorPathEllipseArc fails 3 exact float compares in
+      Release x64 (StrokePlan step 5a's, untouched here).
    b. By likeness to BaseLib's own code: CNearDuplicates given a second set of bodies to compare against (the
       library's, from whichever repository), with member and type names made alike before candidates are chosen (a
       field is any field, a template parameter any type), so a body that does what CArrayBlock::InsertAt does is
@@ -153,6 +174,17 @@ The steps
    next.  The hook is in a clone's .git folder, not the repository, so there is a script that installs it in a
    checkout (private copies too), and it runs on the solution the change is in, not the whole workspace, to keep
    a commit's wait short.  Step 7 says whether printing was enough.
+   Begun 2026-12-14 (HCP65-IDE 30aadcbd): CChangedLines reads git diff -U0 and the files git doesn't track,
+   CAnalysis::SetChanged makes Print show only the findings on those lines and count them, and hcp65index -analyse
+   -changed <commit> runs it.  The first run, -changed HEAD over HCP65IDE.sln and LogiCim.sln with this work
+   uncommitted, took 6 min 7 s (indexing and every check, as some need the whole solution) and gave 20 findings on
+   HCP65-IDE's changed lines; answered in the commits: a third copy of FindInnermostStatement (HelperBypassed's), the allocation checks'
+   messages built twice, a helper of mine that looked like StringCompare's to HelperBypassed, two near copies kept out
+   with a reason, and a FindStringInList test written out 22 times, which became BaseLib's IsStringInList
+   (CommonLibraries 7d0d10d2a, HCP65-IDE 2aae1175, LogiCim 8a5656a); CAnalysis's IsAnalysedBody, IsAnalysedCode,
+   AddBodyFinding and AddStatementFinding took the checks' repeated prologue and AddFinding.  One finding wasn't
+   mine: DuplicatedCode counts a usage text's printf lines as copies (PrintUsage, five places, before this), and a
+   change inside such a run is shown; that is DuplicatedCode's to tighten.  The hook waits on question 23.
 
 6. The loop.
    A finding confirmed as right adds a row to a page; one that was wrong tightens the finding or removes it.  A miss
@@ -665,3 +697,24 @@ Questions from the reading (asked one at a time):
     IDE_EDITS_ON_WORKERS files parsed side by side and merged in their order.  A Find Usages straight after the
     Move to Namespace (which indexes the edited tabs again first) 44.4-44.8 s to 7.2 s, its output the same.  The
     45 s above was this, not the waitindex step: that waits for the opening's index only.
+21. The letter test written out ((c >= 'a') && (c <= 'z') || ... || (c == '_')): about 31 places, and two helpers
+    (IndexLib's IsSourceNameChar, the compiler's IsIdentifierCharacter, which takes '$' too) neither of which every
+    library should call.  Give BaseLib IsNameStart/IsNameCharacter-style helpers, change the places to call them,
+    delete the copies, and have the finding name them?  Recommended: yes.
+    Answered 2026-12-14: "Add BaseLib helpers".  Built 2026-12-14: IsAsciiNameStart and IsAsciiNameCharacter in
+    BaseLib/StringHelper.h (CCPPParser's member IsNameStart would hide a free IsNameStart), IsSourceNameChar and six
+    copies deleted, 31 places changed (CommonLibraries e93d22ed3, HCP65 27eca41f, HCP65-IDE cf7cce84); CharacterTest
+    names them.
+22. ScratchArray finds 56 functions that malloc an array and free it at their end, where Choosing a Container says a
+    local CArrayTemplate: 49 in libraries the survey didn't read, mostly SupportLib's image resamplers, sound,
+    TrueType and mesh editors, buffers of a size known before the loop that fills them.  The code works, and the
+    change is Init/Resize/Kill for malloc/free.  Change all 56, leave them, or drop the finding?  Recommended: leave
+    them and keep the finding; step 5 shows it only on a change's lines, so new code uses a CArrayTemplate and the
+    old isn't churned.
+23. Step 5's hook: a run over one solution takes about 6 minutes and 8 GB (HCP65IDE.sln with LogiCim.sln: 6 min 7 s,
+    7.7 GB), however small the change, as the unused and duplicate checks need the whole solution.  A post-commit
+    hook that waits stops the session committing for those minutes; several sessions committing at once would run
+    several at a time.  Make the hook start the run in the background (one at a time on the machine, the next
+    waiting for it), writing the findings beside the clone (.git/analysis-<commit>.txt) and printing where, with
+    CLAUDE.md saying to read and answer them before the next commit?  Recommended: yes; the alternative is a hook
+    that waits, simpler and seen at once, at 6 minutes a commit.
