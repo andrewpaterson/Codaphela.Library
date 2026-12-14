@@ -2055,8 +2055,13 @@ int CCPPOverloads::ConversionRank(SCPP65Type* psParameter, SCPP65Type* psArgumen
 		}
 		if (bReference && psArgument->IsClass() && !psArgument->bConst && pcArgument && IsTemporary(pcArgument, psArgument->pcClass))
 		{
-			//An object made for the call binds to a const reference (T& takes it too, as MSVC lets it).
-			return psParameter->bConst ? CPPCR_RvalueToConst : CPPCR_Qualification;
+			//An object made for the call binds to a const reference (T& takes it too, as MSVC lets it, last).
+			return psParameter->bConst ? CPPCR_RvalueToConst : CPPCR_RvalueToReference;
+		}
+		if (bReference && !psParameter->bConst && psArgument->IsClass() && pcArgument && mpcUnit->GetTypeChecker()->IsRvalue(pcArgument))
+		{
+			//An xvalue (std::move(b)) to T&: MSVC's allowance too, last.  [over.ics.ref] 3
+			return CPPCR_RvalueToReference;
 		}
 		//A copy doesn't care what its source's own const is; a reference does, as does what a pointer points to.
 		return QualificationRank(psParameter, psArgument, bReference);
@@ -2144,6 +2149,12 @@ int CCPPOverloads::ConversionRank(SCPP65Type* psParameter, SCPP65Type* psArgumen
 	}
 	if (psParameter->IsClass() && psArgument->IsClass() && mpcUnit->GetClasses()->IsDerived(psArgument->pcClass, psParameter->pcClass, NULL))
 	{
+		if (bReference && !bRvalue && !psParameter->bConst && psParameter->HasQualifiersOf(psArgument) && pcArgument &&
+			(mpcUnit->GetTypeChecker()->IsRvalue(pcArgument) || IsTemporary(pcArgument, psArgument->pcClass)))
+		{
+			//A derived class's rvalue to its base's T&: MSVC's allowance, last.  [over.ics.ref] 3
+			return CPPCR_RvalueToReference;
+		}
 		return (!bReference || psParameter->HasQualifiersOf(psArgument)) ? CPPCR_Conversion : CPPCR_None;
 	}
 	if (bUserDefined && psParameter->IsClass() && HasConvertingConstructor(psParameter->pcClass, psArgument, pcArgument))

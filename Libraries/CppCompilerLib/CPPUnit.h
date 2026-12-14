@@ -83,6 +83,8 @@ class CCTUserLiteral;
 enum ECPPConversionRank
 {
 	CPPCR_None,
+	CPPCR_RvalueToReference,	//A class rvalue bound to T& that isn't const, as MSVC lets it: worse than any conversion C++
+								//allows, ellipsis too, so chosen only when nothing else takes the argument (as MSVC does).
 	CPPCR_Ellipsis,
 	CPPCR_UserDefined,		//A conversion function whose result then needs a conversion.
 	CPPCR_UserDefinedExact,	//A converting constructor, or a conversion function whose result matches (or promotes).

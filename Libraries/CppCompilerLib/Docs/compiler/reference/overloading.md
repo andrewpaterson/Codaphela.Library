@@ -623,6 +623,7 @@ conversion over a user-defined one `#!case OverRankListInitialisation`.  `f({9, 
 | User-defined, exact | A converting constructor, or a conversion function whose result matches or promotes |
 | User-defined | A conversion function whose result then needs a Conversion |
 | Ellipsis | An argument matching `...` |
+| An rvalue to a reference that isn't `const` | A class rvalue bound to `T&`, as MSVC lets it ([below](#where-the-compiler-differs)) |
 
 Two arguments of the same rank are then compared by the rules above, the pointer and reference rules
 in [`CCPPOverloads::CompareParameters`].  For standard conversions this orders sequences as C++14
@@ -923,12 +924,18 @@ on the other.
 
 ## Where the compiler differs
 
+<!-- tests TestCPPOverloadsRvalueToReference -->
+
 The compiler accepts these, which C++14 refuses:
 
-- A class prvalue bound to an lvalue reference that isn't `const`: `F(S{3})` and `F(Make())` of an
-  `F(S&)`, and `S& r = S{3};`, as MSVC takes them (tried; [over.ics.ref] p3, [dcl.init.ref] p5).
-  Where a `const S&` or `S&&` overload is beside it, that one is still chosen
-  ([Ranking within a rank](#ranking-within-a-rank)).
+- A class rvalue bound to an lvalue reference that isn't `const`: `F(S{3})`, `F(Make())` and
+  `F(std::move(s))` of an `F(S&)`, and `S& r = S{3};`, as MSVC takes them (tried; [over.ics.ref] p3,
+  [dcl.init.ref] p5).  As in MSVC it is the last resort, ranked below every conversion C++ allows
+  ([The ranks the compiler uses](#the-ranks-the-compiler-uses)): an overload beside it taking the
+  argument by value, by `const S&` or `S&&`, or by a user-defined conversion is chosen first, and
+  between two that need it the nearer base's, `F(A&)` and `F(B&)` calling `F(B&)` for a `B`
+  `#!case TestCPPOverloadsRvalueToReference` (MSVC 14.29's answers; finding 43 of
+  [differential testing](../design/differential.md#findings) found `F(A)` beside `F(B&)` losing).
 - Two user-defined conversion sequences that use different functions, told apart by their second
   conversions ([User-defined and ellipsis conversions](#user-defined-and-ellipsis-conversions)).
 - An operator function where C++14 finds it ambiguous with a built-in operator
