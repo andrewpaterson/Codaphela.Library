@@ -1,4 +1,4 @@
-Status: in progress 2026-12-14 — findings 1-23, 25-39 fixed (Since: lines give the commits), 24 kept; none open
+Status: in progress 2026-12-14 — findings 1-23, 25-39 fixed (Since: lines give the commits), 24 kept; 40-43 open
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -1266,3 +1266,75 @@ four are the front end's.
    Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
    272,787 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's; 26 of the 27 HCP65
    programs build, HCP65DRGView as before.  The IDE's own checks (IDEChecks.py) weren't run.
+
+40. A derived class's object passed to f(A) or f(const B&), B derived from A, is refused as ambiguous
+   Program (by hand from set g seed 34588's refusal, 2026-12-14/n2/a3.cpp):
+       struct A { int a; A(int v) : a(v) { } };
+       struct B : A { B(int v) : A(v) { } };
+       struct C : B { C(int v) : B(v) { } };
+       int f(A) { return 1; }
+       int f(const B&) { return 2; }
+       int main() { platform_main_end(f(C(1)), 0); }
+   g++ and clang++ -m32 print 00000002: the conversion to the nearer base, B, is the better.  This compiler refuses it
+   on both targets ("The call is ambiguous"), as the old build (g11) does, and f(const A&) with f(B), and an lvalue
+   C; f(A) with f(B), and f(const A&) with f(const B&), it gets right.  Cause by reading: CCPPOverloads::
+   CompareParameters compares a derived class's conversions to two bases when both parameters are classes, or both
+   pointers or references, and gives neither better for a class against a reference to one.  [over.ics.rank] 4.4
+   names the two forms in two bullets, not a mixed pair; [over.best.ics] 6 and [over.ics.ref] 1 give both a derived
+   to base Conversion, and g++ and clang++ compare them: I take that as the rule, as they do.
+   From: run 2026-12-14-1 (commit ecb4bf007, HCP65 fefe5b34): set g seed 34588, ov1(K5(...)) with ov1(K0), ov1(K3),
+   ov1(K1) and ov1(const K4&), K5 derived from K4 from K3 from K1 from K0.  29 of the night's programs were refused
+   with "The call is ambiguous" on both targets, the most of any refusal; not checked that all are this.
+
+41. An object copied from a reference a call returns is refused where its class's own copy constructor is the
+   compiler's and isn't trivial
+   Program (by hand from set g seed 38470's refusal, 2026-12-14/n3/b4.cpp):
+       struct S { int a; S() : a(3) { } S(const S& o) : a(o.a + 1) { } };
+       struct B { S s; int b; B() : b(4) { } };
+       B g;
+       B& R() { return g; }
+       int main() { B x = R(); platform_main_end(x.s.a + x.b, 0); }
+   g++ prints 00000008: B's implicit copy constructor copies s by S's.  This compiler refuses it on both targets ("This
+   function uses C++ the ... compiler doesn't support yet", CPP65IRFrontEndObjects.cpp line 1078), as the old build
+   does.  Cause by reading: CCPP65IRFrontEnd's construction from a call making an object of the class is taken where
+   the class declares no copy constructor (CCPPClass::HasCopyConstructor counts only those it declares); a call that
+   returns a reference is then copied by its bytes if the class is trivially copyable, and refused if not.  With A, a
+   virtual base, in place of S (b1.cpp, b3.cpp) it is right: not read why.
+   From: run 2026-12-14-1: set g seed 38470, ov1(pick4(...)) with K4& pick4(...) and ov1(K4); 3 of the night's
+   programs were refused at that line, on both targets.
+
+42. A conversion function to a class, declared by a base that isn't at the object's start, runs on the wrong object
+   Program (by hand from set g seed 42389's reduction, 2026-12-14/n4/e1.cpp):
+       struct K0 { int32_t a; int16_t b; K0(uint32_t v) : a(1), b(2) { } };
+       struct K2 { int16_t f; K0 m; K2(uint32_t v) : f(v), m(0) { } operator K0() const { return m; } };
+       struct X { int32_t z[3]; X() : z{7, 8, 9} { } };
+       struct K3 : X, K2 { K3(uint32_t v) : K2(v) { } };
+       int main() { K3 g(3); K0 k = g; platform_main_end(k.a * 16 + k.b, 0); }
+   g++ prints 00000012.  This compiler prints 00800000 on the W65C816 and 00000089 on the 65C64, as the old build
+   does: K2's operator K0 is given g's address, not its K2's.  So for const K0& r = g and F(g), F taking a K0, and
+   for K2 a virtual base (d3.cpp, d4.cpp); K2 at the object's start (d2.cpp), or the object cast to K2& first
+   (d5.cpp), is right, and a conversion to int by K2 (e4.cpp) is too.  Cause by reading: CCPP65IRFrontEnd::
+   ConvertToObject calls the conversion function with pcConversion->mpcClass as the object's class, so ThisObject's
+   BaseAddress finds nothing to move; the object's own class is wanted.
+   From: run 2026-12-14-1: set g seed 42389, const K0& o32 = g_o0 with g_o0 a K3 whose virtual base K2 has operator
+   K0(); 3 of the night's programs in its group (by the trace's signature), on both targets.
+
+43. A class rvalue bound to T& by the MSVC allowance is chosen over a candidate C++ itself allows
+   Program (by hand from set g seed 36515's reduction, 2026-12-14/n5/f1.cpp; reduced keeping unused objects):
+       struct A { int a; A(int v) : a(v) { } };
+       struct B : A { B(int v) : A(v) { } };
+       int f(A) { return 1; }
+       int f(B&) { return 2; }
+       int main() { B b(1); platform_main_end(f(std::move(b)), 0); }
+   g++ prints 00000001: an rvalue doesn't bind to B&, so f(A) is the only candidate ([over.ics.ref] 3).  MSVC 14.29
+   under Wine (/std:c++14, its allowance on) prints 00000001 too, and so for f(B(1)), f(static_cast<B&&>(b)), and
+   f(const A&) or f(B) beside f(B&); it binds the rvalue to B& only where nothing else fits (g1.cpp, g2.cpp, which
+   g++ refuses).  This compiler prints 00000002 on both targets, as the old build does, for all of them but f(B)
+   with f(B&), which it refuses as ambiguous.  overloading.md's "Where the compiler differs" takes a class prvalue to
+   S& "as MSVC takes them" and promises only that a const S& or S&& overload beside it is still chosen.  Cause by
+   reading, not traced: CCPPOverloads ranks the allowance's binding with C++'s own conversions, below const T& and
+   T&& (CompareParameters), not below every candidate that doesn't need it.  Scalars are right (g3.cpp).
+   From: run 2026-12-14-1: set g seed 36515, ov0(std::move(g_o0)) with ov0(K3) and ov0(K5&), g_o0 a K5 derived from
+   K3; 3 of the night's programs in its group, on both targets.  The night's own reduction of it drifted to an
+   unused global whose constructor the link drops (CppParserTodo.txt question 12), 11 lines; keeping unused objects
+   (a private switch) it reduced to this.

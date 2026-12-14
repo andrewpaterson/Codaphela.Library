@@ -202,7 +202,14 @@ from one of the first four, and one was refused.  With their fixes seeds 1 to 60
 fix finding 16, which the generator has written since, through conversion functions returning a class.  Its first
 600 programs with them found one more, and its first night (2026-12-12) three of the four groups it had time to
 reduce, and one of Csmith's, and checking finding 17 one more.  17 to 23 and 25 to 39 are fixed (above), and 24 is
-kept as C++14 allows it (Decisions, below).  None is open.
+kept as C++14 allows it (Decisions, below).  The night of 2026-12-14, on 39's fix, found 40 to 43, open:
+
+| | Fault | Processors | Cause, by reading |
+|---|---|---|---|
+| 40 | `f(C(1))` with `f(A)` and `f(const B&)`, `C` derived from `B` from `A`, refused as ambiguous (29 programs) | Both | [`CCPPOverloads::CompareParameters`] compares two bases only when both parameters are classes, or both references. |
+| 41 | `B x = R();`, `R` returning `B&` and `B`'s implicit copy constructor not trivial, refused | Both | The IR front end copies such a result by its bytes, and refuses a class that isn't trivially copyable. |
+| 42 | A conversion function to a class, of a base not at the object's start (or virtual), runs on the wrong object | Both | [`CCPP65IRFrontEnd::ConvertToObject`] gives the call the function's class as the object's. |
+| 43 | A class rvalue bound to `T&` (the MSVC allowance) is chosen over `f(A)` beside it; MSVC chooses `f(A)` | Both | The allowance's binding ranks with C++'s conversions, not below every candidate that doesn't need it. |
 
 Commits are CommonLibraries' unless marked HCP65.  Each fix was checked as every change to the compiler is: the
 compiler's tests, the 65 suites and TestLibc65 on both processors, and the HCP65 programs built.  Finding 6's
@@ -258,8 +265,9 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
 
 ## Not done
 
-- No finding is open.  Of the 2026-12-12 night's 43 new groups four were reduced:
-  later nights reduce more, as they run with our generator while its faults are open (question 34).
+- Findings 40 to 43 are open.  Of the 2026-12-14 night's 13 new groups, four are being reduced still; a reduction can
+  drift to an unused global whose constructor the link drops, and a Csmith program too big for the AVR to a
+  difference of `int`'s width.
 - Programs too big for the W65C816 (pile c) are only counted.  Each night about 50 are refused for more than a
   bank of code in one function or data past the linker's limit.
 - A W65C816 difference in a program too big for the AVR, which the 16 bit [`INT_MAX`] build doesn't explain, can

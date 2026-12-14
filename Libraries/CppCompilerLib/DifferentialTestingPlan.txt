@@ -1,5 +1,5 @@
-Status: in progress 2026-12-14 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23, 25-39 fixed, 24 kept, none open
-Next: a night's run on these fixes, when the user starts one; the 2026-12-12 night left 39 groups unreduced
+Status: in progress 2026-12-14 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23, 25-39 fixed, 24 kept, 40-43 open
+Next: trace the 2026-12-14 night's last four groups (reducing, unused objects kept); put findings 40-43 to the user
 
 Differential testing of the compiler against g++
 ================================================
@@ -990,3 +990,8 @@ Status
   - Finding 39 fixed (2026-12-14, the user: "trace and fix finding 39"), CommonLibraries 4c14f92b3, case HCP65
     fefe5b34: an operator function's call asks its operands as a call's arguments, and an rvalue passed by value
     asks the move.  No finding is open.
+  - The 2026-12-14 night (run 2026-12-14-1, commit ecb4bf007): 13 new groups of the compiler's failures, 3 reduced.
+    Its reduction of g-cpp-36515 drifted to an unused global whose constructor the link drops (CppParserTodo.txt
+    question 12), and of b-c-278585 to a difference of int's width the AVR couldn't check (too big for it).  Reduced
+    again privately keeping unused objects (a switch in a private build only): findings 40-43, recorded, not fixed;
+    42 explains four groups.  b-c-278585 isn't a finding: its original is too big for the AVR to tell.
