@@ -68,6 +68,7 @@ test, a quoted append, a text looked for in an array of texts.
 | Whether a file is there, its size, copying, deleting, making folders | [`CFileUtil`] | BaseLib |
 | The files of a folder, by extension or by name | [`CFileUtil::FindFilesWithExtension`], [`CFileUtil::FindFilesWithNameContaining`] | BaseLib |
 | Whether a file is a header, a unit, or a header's own unit | [`IsSourceHeaderFile`], [`IsSourceUnitFile`], [`IsSourceOwnHeader`] | IndexLib |
+| A header's include guard (its `#ifndef`, the name and the `#define` after it); where a file's code starts, past its byte order mark and opening comments | [`FindSourceIncludeGuard`], [`SkipSourceOpening`] ([`IndexLib/SourceText.h`]) | IndexLib |
 
 ## Threads and jobs
 
@@ -121,6 +122,8 @@ long functions found these the ones most often written again beside them.
 | Every place a name is written in a file, as a whole word, with comments, strings, raw strings and numbers told apart | [`FindIDECppOccurrences`]; in text that isn't C++, [`FindIDEWords`] | HCP65IDE |
 | Whether a text can be a C++ name, or is a keyword; the words of a declaration that aren't its type (`static`, `virtual`) | [`IsIDEName`], [`IsIDEIdentifier`], [`IsIDEKeyword`]; [`NumIDENotTypeWords`], [`GetIDENotTypeWord`] | HCP65IDE |
 | In a status message: "1 file" or "3 files"; a file's name and line; a path as the IDE shows it | [`AppendIDECount`], [`AppendIDEPlace`], [`CIDEPaths::AppendShown`], not `(n == 1) ? " file" : " files"` | HCP65IDE |
+| Why a refactoring didn't, "Can't inline gi: it is assigned to." | [`AppendIDECannot`]; [`CIDEContent::ShowCannot`] to show it | HCP65IDE |
+| A dialog's scripted answers (its ApplyEdits): a text field's text, a box ticked, an item chosen | [`ApplyIDETextEdit`], [`ApplyIDETickEdit`], [`ApplyIDEChoiceEdit`], not a branch of [`FindIDEStepArgument`] for each | HCP65IDE |
 | A symbol's key taken apart: its scope, its name, its parameters, its name with its scopes; whether a key is a class's | [`SplitIDESymbolKey`], [`GetIDESymbolScope`], [`GetIDESymbolName`], [`GetIDEScopedName`], [`FindIDENameInKey`], [`CIDECodeModel::IsClassKey`], not strchr and strrchr on the key | HCP65IDE |
 | A place in a file copied, moved, sorted or freed; which of two places comes first; whether a place is in a range | [`SIDELocation::Init`] from another, [`MoveIDELocation`], [`SortIDELocations`], [`KillIDELocations`], [`ComesBeforeIDEPlace`], [`SIDEFileRange::Has`], not the struct copied and its file name made again | HCP65IDE |
 | A refactoring's changes to several files: given in any order, refused if they overlap or the code stops compiling, made as one undo | [`CIDEFileEdits`] ([`CIDEFileEdits::GetEdits`], [`CIDEFileEdits::HasOverlap`], [`CIDEFileEdits::CountNewErrors`], [`CIDEFileEdits::Apply`]) and each file's [`CIDETextEdits`]; a line put before a statement, [`InsertIDELineBefore`] | HCP65IDE |
@@ -132,7 +135,7 @@ long functions found these the ones most often written again beside them.
 | The call the caret is in and which argument; a declaration as one line of text, with its parameters; the comment that documents it | [`FindIDECall`], [`ReadIDEDeclaration`], [`ReadIDEComment`], each knowing comments and strings, not brackets counted back from the caret | HCP65IDE |
 | Whether one file reaches another through its `#include`s (before one is added) | [`CIncludeGraph`] ([`CIncludeGraph::Reaches`]) | IndexLib |
 | The step before or after the caret among places in a file (next method, next problem) | [`FindIDEStepPlace`] | HCP65IDE |
-| A column counted with tabs; tabs added to reach a column | [`FindIDEVisualColumn`], [`AppendIDETabsTo`] | HCP65IDE |
+| A column counted with tabs; tabs added to reach a column | [`FindIDEVisualColumn`], [`AppendIDETabsTo`], with [`IDE_TAB_WIDTH`], not a 4 | HCP65IDE |
 | A line of code's colours for a row that shows it | [`FindIDELineColours`] | HCP65IDE |
 | The outline's entry at a place (the function or class the caret is in) | [`CIDEOutline::FindEntryAt`] | HCP65IDE |
 | A combo box filled from an array of texts; one of its items chosen by its text | [`CComboBox::AddItems`], [`CComboBox::SelectText`], not a loop over [`CComboBox::GetItemText`] | WindowLib |
