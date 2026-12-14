@@ -134,6 +134,7 @@ long functions found these the ones most often written again beside them.
 | A column counted with tabs; tabs added to reach a column | [`FindIDEVisualColumn`], [`AppendIDETabsTo`] | HCP65IDE |
 | A line of code's colours for a row that shows it | [`FindIDELineColours`] | HCP65IDE |
 | The outline's entry at a place (the function or class the caret is in) | [`CIDEOutline::FindEntryAt`] | HCP65IDE |
+| A combo box filled from an array of texts; one of its items chosen by its text | [`CComboBox::AddItems`], [`CComboBox::SelectText`], not a loop over [`CComboBox::GetItemText`] | WindowLib |
 | Many ranges of an editor's text changed as one edit | [`CTextArea::ReplaceRanges`], not a replace for each, last first | WindowLib |
 | How long an editor's text is | [`CTextArea::GetTextLength`], kept by its document, not strlen of [`CTextArea::GetText`] | WindowLib |
 | Code written from a template with names put in; a class's name without its prefix; a name in upper snake case | [`CTemplateValues`] with the IDE's file templates; [`AppendTemplateWithoutPrefix`], [`AppendTemplateUpperSnakeCase`] | TemplateLib |

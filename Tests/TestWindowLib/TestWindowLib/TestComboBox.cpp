@@ -408,6 +408,68 @@ void TestComboBoxNarrow(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Items added from an array of texts, the first chosen; an item chosen by
+// its text, with and without case, and a text no item has leaving the
+// choice as it was; none calls the selection event.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestComboBoxItemsByText(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>			pTestWindow;
+		Ptr<CComboBox>			pCombo;
+		CTestComboBoxListener	cListener;
+		CPointer				pNull;
+		CChars					szLog;
+		CArrayChars				aszTexts;
+
+		szLog.Init();
+		cListener.Init(&szLog);
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Combo Box Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pCombo = CreateTestComboBox(pTestWindow);
+		pCombo->GetSelectionEvent()->Add(&cListener, &CTestComboBoxListener::SelectionChanged);
+		pTestWindow->Layout();
+
+		pCombo->RemoveAllItems();
+		aszTexts.Init();
+		aszTexts.Add("Debug");
+		aszTexts.Add("Release");
+		aszTexts.Add("Reference");
+		pCombo->AddItems(&aszTexts);
+		aszTexts.Kill();
+		AssertSize(3, pCombo->NumItems());
+		AssertString("Release", pCombo->GetItemText(1));
+		AssertString("Debug", pCombo->GetSelectedText());
+
+		AssertTrue(pCombo->SelectText("Reference"));
+		AssertInt(2, pCombo->GetSelected());
+		AssertFalse(pCombo->SelectText("release"));
+		AssertInt(2, pCombo->GetSelected());
+		AssertTrue(pCombo->SelectText("release", false));
+		AssertString("Release", pCombo->GetSelectedText());
+		AssertFalse(pCombo->SelectText("Missing"));
+		AssertInt(1, pCombo->GetSelected());
+		AssertLog("");
+
+		AssertTrue(pCombo->GetSelectionEvent()->Remove(&cListener));
+		pCombo = NULL;
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+		szLog.Kill();
+	}
+
+	pNativeFactory = NULL;
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	AssertSize(2, gcObjects.NumMemoryIndexes());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestComboBox(void)
@@ -417,6 +479,7 @@ void TestComboBox(void)
 
 	TestComboBoxChoosing();
 	TestComboBoxDisabled();
+	TestComboBoxItemsByText();
 	TestComboBoxFrames();
 	TestComboBoxNarrow();
 

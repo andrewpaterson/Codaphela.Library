@@ -143,6 +143,22 @@ size CComboBox::AddItem(const char* szText)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each of paszTexts added as an item, in order (AddItem).
+//
+//////////////////////////////////////////////////////////////////////////
+void CComboBox::AddItems(CArrayChars* paszTexts)
+{
+	size	i;
+
+	for (i = 0; i < paszTexts->NumElements(); i++)
+	{
+		AddItem(paszTexts->GetText(i));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Leaves nothing chosen.  The selection event isn't called.  It can be
 // called from the selection event, to show other items.
 //
@@ -195,6 +211,31 @@ void CComboBox::Select(int32 iIndex)
 
 	//What it is laid out from has changed.
 	LayoutChanged();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first item whose text is szText chosen, as Select chooses it (the
+// selection event isn't called).  False, and the choice left as it was,
+// if no item's is.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CComboBox::SelectText(const char* szText, bool bCaseSensitive)
+{
+	size	i;
+	int		iCompare;
+
+	for (i = 0; i < mpMenu->NumItems(); i++)
+	{
+		iCompare = bCaseSensitive ? StringCompare(GetItemText(i), szText) : StringInsensitiveCompare(GetItemText(i), szText);
+		if (iCompare == 0)
+		{
+			Select((int32)i);
+			return true;
+		}
+	}
+	return false;
 }
 
 

@@ -20,6 +20,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __COMBO_BOX_H__
 #define __COMBO_BOX_H__
+#include "BaseLib/ArrayChars.h"
 #include "SupportLib/Font.h"
 #include "ImageBorderContainer.h"
 #include "IconComponent.h"
@@ -67,10 +68,12 @@ public:
 	bool				Load(CObjectReader* pcFile) override;
 
 	size				AddItem(const char* szText);
+	void				AddItems(CArrayChars* paszTexts);
 	void				RemoveAllItems(void);
 	size				NumItems(void);
 	const char*			GetItemText(size uiIndex);
 	void				Select(int32 iIndex);
+	bool				SelectText(const char* szText, bool bCaseSensitive = true);
 	int32				GetSelected(void) const;
 	const char*			GetSelectedText(void);
 
