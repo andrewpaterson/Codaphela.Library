@@ -60,6 +60,16 @@ typedef CArrayTemplate<SCPPConstantVariable>	CArrayCPPConstantVariables;
 typedef CArrayTemplatePtr<CCPP65IRFrontEnd>		CArrayCPPConstantFrontEnds;
 
 
+//What the reason the last constant asked for had no value is (CCPPConstants::GetReasonKind): that it is no constant, or
+//only that the front end couldn't write it as one and said nothing, which isn't yet an error where it is written.
+enum ECPPConstantReason
+{
+	CPPCR_Definite,			//What makes it none, or no reason.
+	CPPCR_RunTime,			//"It uses what has no value until the program runs".
+	CPPCR_NotWorkedOut		//"Its initialiser uses what the compiler can't work out yet".
+};
+
+
 //Works out the constant expressions the tree's folder (CCPPConstantFolder::Constant) can't: a call of a constexpr
 //function, and what such functions do (ConstexprPlan.txt).  The expression is written as the body of a function of
 //no arguments, in IR, by a front end that generates no code, and CIRInterpreter runs it; the constexpr functions it
@@ -77,7 +87,8 @@ protected:
 	CArrayCPPConstantFunctions	masFunctions;
 	CArrayCPPConstantVariables	masVariables;
 	size						muiNames;			//Names made (NewName).
-	CChars						mszReason;			//Why the last expression asked for had no value.
+	CChars						mszReason;			//Why the last expression asked for had no value...
+	ECPPConstantReason			meReason;			//...and what kind of reason it is.
 
 public:
 	void			Init(CCPPUnit* pcUnit);
@@ -86,6 +97,7 @@ public:
 	bool			Value(CCPPSyntax* pcExpression, SCPP65Type* psType, SCPPConstant* psValue);
 	bool			Value(CCPPSyntax* pcExpression, SCPP65Type* psType, int64* plliValue);
 	const char*		GetReason(void) const;
+	bool			IsReasonDefinite(void) const;
 	void			ClearReason(void);
 	void			SetReason(const char* szReason);
 

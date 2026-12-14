@@ -755,7 +755,6 @@ bool CCPPConstantFolder::CheckedConstant(CCPPSyntax* pcExpression, const char* s
 {
 	CCPP65TypeChecker*	pcTypeChecker;
 	SCPPConstant		sValue;
-	const char*			szReason;
 	CChars				szError;
 	bool				bKept;
 
@@ -785,8 +784,7 @@ bool CCPPConstantFolder::CheckedConstant(CCPPSyntax* pcExpression, const char* s
 		//(A floating point constant's value as an integer, truncated.)
 		*plliValue = sValue.psFloat ? (int64)sValue.dValue : sValue.lliValue;
 	}
-	szReason = mpcConstants->GetReason();
-	if (!*pbConstant && (szReason[0] != '\0') && (strncmp(szReason, "It uses what", 12) != 0) && (strncmp(szReason, "Its initialiser uses what", 25) != 0))
+	if (!*pbConstant && mpcConstants->IsReasonDefinite())
 	{
 		szError.Init();
 		ConstantMessage(szMessage, &szError);

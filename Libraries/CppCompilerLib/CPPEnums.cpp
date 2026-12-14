@@ -408,7 +408,6 @@ bool CCPPEnums::CheckEnumerators(CCPPSyntax* pcType)
 {
 	CCPPSyntaxEnumSpecifier*	pcSpecifier;
 	CCPPSyntaxEnumerator*		pcEnumerator;
-	const char*					szReason;
 	int64						lliValue;
 	size						uiErrors;
 	size						i;
@@ -431,8 +430,7 @@ bool CCPPEnums::CheckEnumerators(CCPPSyntax* pcType)
 		mpcDiagnostics->BeginQuiet();
 		bConstant = mpcUnit->GetFolder()->Constant(pcEnumerator->mpcValue, &lliValue);
 		mpcDiagnostics->EndQuiet();
-		szReason = mpcUnit->GetConstants()->GetReason();
-		if (!bConstant && (szReason[0] != '\0') && (strncmp(szReason, "It uses what", 12) != 0) && (strncmp(szReason, "Its initialiser uses what", 25) != 0))
+		if (!bConstant && mpcUnit->GetConstants()->IsReasonDefinite())
 		{
 			bResult &= mpcUnit->GetFolder()->ConstantError(pcEnumerator->mpcValue, "An enumerator's value must be a constant");
 		}

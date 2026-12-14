@@ -46,6 +46,7 @@ void CCPPConstants::Init(CCPPUnit* pcUnit)
 	masVariables.Init();
 	muiNames = 0;
 	mszReason.Init();
+	meReason = CPPCR_Definite;
 }
 
 
@@ -91,6 +92,19 @@ const char* CCPPConstants::GetReason(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the last constant asked for is definitely none: a reason, and
+// not only that the front end couldn't write it (which is an error, if it
+// is one, where it is used).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPConstants::IsReasonDefinite(void) const
+{
+	return !mszReason.Empty() && (meReason == CPPCR_Definite);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // No reason yet: the next expression's is its own (CCPPConstantFolder::Constant).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -100,6 +114,7 @@ void CCPPConstants::ClearReason(void)
 	{
 		mszReason.Clear();
 	}
+	meReason = CPPCR_Definite;
 }
 
 
@@ -168,7 +183,7 @@ bool CCPPConstants::Value(CCPPSyntax* pcExpression, SCPP65Type* psType, SCPPCons
 	CChars				szName;
 	bool				bResult;
 
-	mszReason.Clear();
+	ClearReason();
 	if (mpcUnit->GetContext()->IsWorking(CPPWK_ConstantValue, pcExpression))
 	{
 		mszReason.Append("It needs its own value");
@@ -193,6 +208,7 @@ bool CCPPConstants::Value(CCPPSyntax* pcExpression, SCPP65Type* psType, SCPPCons
 		if (mszReason.Empty())
 		{
 			mszReason.Append("It uses what has no value until the program runs");
+			meReason = CPPCR_RunTime;
 		}
 		return false;
 	}
@@ -248,7 +264,7 @@ bool CCPPConstants::Value(CCPPSyntax* pcExpression, SCPP65Type* psType, int64* p
 //////////////////////////////////////////////////////////////////////////
 void CCPPConstants::SetReason(const char* szReason)
 {
-	mszReason.Clear();
+	ClearReason();
 	mszReason.Append(szReason);
 }
 
@@ -276,7 +292,7 @@ bool CCPPConstants::Run(CIRModule* pcModule, CIRFunction* pcIR, SIRValue* pasArg
 	{
 		return true;
 	}
-	mszReason.Clear();
+	ClearReason();
 	mszReason.Append(mcInterpreter.GetError());
 	paszTrail = mcInterpreter.GetTrail();
 	pcLast = NULL;
@@ -693,7 +709,7 @@ uint32 CCPPConstants::Evaluate(CCPPVariable* pcVariable, const char* szName)
 			pcBindings = pcVariable->mpcClass->mpcBindings;
 		}
 	}
-	mszReason.Clear();
+	ClearReason();
 	mpcUnit->GetContext()->EnterBindings(pcBindings);
 	pcIR = pcFrontEnd->ConstantInitialiser(szInitialiser.Text(), pcVariable->mpsType, pcInitialiser);
 	mpcUnit->GetContext()->LeaveBindings();
@@ -705,6 +721,7 @@ uint32 CCPPConstants::Evaluate(CCPPVariable* pcVariable, const char* szName)
 		if (mszReason.Empty())
 		{
 			mszReason.Append("Its initialiser uses what the compiler can't work out yet");
+			meReason = CPPCR_NotWorkedOut;
 		}
 		return 0;
 	}
@@ -767,8 +784,8 @@ bool CCPPConstants::CheckObject(const char* szLabel, CCPPSyntax* pcNode)
 {
 	CChars	szMessage;
 
-	mszReason.Clear();
-	if ((ConstantObject(szLabel) != 0) || (strncmp(mszReason.Text(), "Its initialiser uses", 20) == 0))
+	ClearReason();
+	if ((ConstantObject(szLabel) != 0) || (meReason == CPPCR_NotWorkedOut))
 	{
 		return true;
 	}
@@ -1209,7 +1226,7 @@ bool CCPPConstants::AppendConstantInitialisation(CCPPVariable* pcVariable, CCPPU
 	mpcDiagnostics->EndQuiet();
 	szName.Kill();
 	szLabel.Kill();
-	mszReason.Clear();
+	ClearReason();
 	if (uiObject == 0)
 	{
 		return false;

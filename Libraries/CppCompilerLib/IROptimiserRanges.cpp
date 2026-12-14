@@ -149,6 +149,8 @@ void CIRRangePasses::ComparisonRange(SIRInstruction* psInstruction)
 	uint64		ulliConstant;
 	bool		bTrue;
 	CChars		szLine;
+	const char*	szWarnings;
+	const char*	szFound;
 
 	if (!mpcContext->mpszWarnings)
 	{
@@ -184,7 +186,13 @@ void CIRRangePasses::ComparisonRange(SIRInstruction* psInstruction)
 	szLine.Init("Comparison is always ");
 	szLine.Append(bTrue ? "true" : "false")->Append(": a ")->Append(sNarrow.IntegerBits())->Append(" bit value, zero extended, is compared with ");
 	szLine.Append((uint64)IRTruncate(psInstruction->sType, ulliConstant))->Append(".\n");
-	if (!strstr(mpcContext->mpszWarnings->Text(), szLine.Text()))
+
+	//Once: given already if a line of the warnings is this one (not one that only ends with it).
+	szWarnings = mpcContext->mpszWarnings->Text();
+	for (szFound = strstr(szWarnings, szLine.Text()); szFound && (szFound != szWarnings) && (szFound[-1] != '\n'); szFound = strstr(szFound + 1, szLine.Text()))
+	{
+	}
+	if (!szFound)
 	{
 		mpcContext->mpszWarnings->Append(szLine);
 	}
