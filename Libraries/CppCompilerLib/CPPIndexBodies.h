@@ -55,6 +55,10 @@ enum ECPPBodyToken
 #define CPP_BODY_TOKEN_KIND_MASK	7
 
 
+//Whether a token's kind (iToken & CPP_BODY_TOKEN_KIND_MASK) is a literal's: a number, a string or a character.
+inline bool	IsCPPBodyLiteral(int32 iKind) { return (iKind == CPPBT_Number) || (iKind == CPPBT_String) || (iKind == CPPBT_Character); }
+
+
 #define CPPIS_DECLARES_ONLY	0x01	//A declaration of variables none of which is initialised: "CChars sz; size i;".
 
 
@@ -119,7 +123,6 @@ public:
 	SCPPIndexBody*	AddBody(uint32 uiFile, const char* szName, int32 iLine, int32 iColumn);
 	int32			AddText(const char* szText, size uiLength);
 
-protected:
 	static int64	GetPlaceKey(uint32 uiFile, int32 iLine, int32 iColumn);
 };
 
