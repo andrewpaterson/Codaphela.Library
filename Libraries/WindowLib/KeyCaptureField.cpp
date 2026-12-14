@@ -113,17 +113,13 @@ void CKeyCaptureField::SetKeys(const char* szKeys)
 void CKeyCaptureField::KeyDownAction(SComponentInputEvent* psEvent)
 {
 	CChars				szKeys;
-	size				i;
 	bool				bControl;
 	bool				bAlt;
 	bool				bShift;
 
-	for (i = 0; i < sizeof(gaszKeyCaptureIgnored) / sizeof(gaszKeyCaptureIgnored[0]); i++)
+	if (FindStringInList(psEvent->szName, gaszKeyCaptureIgnored, sizeof(gaszKeyCaptureIgnored) / sizeof(gaszKeyCaptureIgnored[0])) != ARRAY_ELEMENT_NOT_FOUND)
 	{
-		if (StringCompare(psEvent->szName, gaszKeyCaptureIgnored[i]) == 0)
-		{
-			return;
-		}
+		return;
 	}
 	if (CComponentInput::IsMouseKeys(psEvent->szName) && !CComponentInput::IsBindableMouseKeys(psEvent->szName))
 	{

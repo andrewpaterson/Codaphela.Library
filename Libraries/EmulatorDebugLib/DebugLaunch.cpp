@@ -18,7 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
-#include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "DebugLaunch.h"
 
 
@@ -29,15 +29,17 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 //////////////////////////////////////////////////////////////////////////
 const char* DebugLaunchValue(int argc, char* argv[], const char* szArgument)
 {
-	int		i;
+	size	uiFound;
 
-	for (i = 1; i < argc; i++)
+	if (argc < 2)
 	{
-		if (strcmp(argv[i], szArgument) == 0)
-		{
-			return (i + 1 < argc) ? argv[i + 1] : "";
-		}
+		return NULL;
 	}
-	return NULL;
+	uiFound = FindStringInList(szArgument, &argv[1], (size)(argc - 1));
+	if (uiFound == ARRAY_ELEMENT_NOT_FOUND)
+	{
+		return NULL;
+	}
+	return (uiFound + 2 < (size)argc) ? argv[uiFound + 2] : "";
 }
 

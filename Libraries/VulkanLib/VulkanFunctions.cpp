@@ -199,6 +199,7 @@ static bool HasVulkanValidation(CVulkanFunctions* pcVulkan)
 	{
 		return false;
 	}
+	//noinspection WordInList: layerName is an array in the struct, not a pointer FindStringInTable could read.
 	for (i = 0; i < uiNumLayers; i++)
 	{
 		if (strcmp(asLayers[i].layerName, VULKAN_VALIDATION_LAYER) == 0)

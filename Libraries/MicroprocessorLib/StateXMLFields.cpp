@@ -62,17 +62,15 @@ bool LoadStateInt64(CMarkupTag* pcTag, const char* szName, int64 iMinimum, int64
 int LoadStateName(CMarkupTag* pcTag, const char* szName, const char** aszNames, int iNumNames)
 {
 	char*	szValue;
-	int		i;
+	size	uiName;
 
 	szValue = pcTag->GetStringAttribute(szName);
 	if (szValue != NULL)
 	{
-		for (i = 0; i < iNumNames; i++)
+		uiName = FindStringInList(szValue, aszNames, (size)iNumNames);
+		if (uiName != ARRAY_ELEMENT_NOT_FOUND)
 		{
-			if (StringCompare(szValue, aszNames[i]) == 0)
-			{
-				return i;
-			}
+			return (int)uiName;
 		}
 	}
 	gcLogger.Error2(__METHOD__, " [", pcTag->GetName(), "] has no ", szName, " or an unknown one [", (szValue != NULL) ? szValue : "", "].", NULL);

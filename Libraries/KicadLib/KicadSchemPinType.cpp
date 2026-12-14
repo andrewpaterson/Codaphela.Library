@@ -32,16 +32,14 @@ char* gaszKicadSchemLabelShapeNames[] = { "none", "input", "output", "bidirectio
 //////////////////////////////////////////////////////////////////////////
 EKicadSchemPinType ParseKicadSchemPinType(const char* szType)
 {
-	size	i;
+	size	uiType;
 
-	for (i = KSPT_Input; i <= KSPT_NoConnect; i++)
+	uiType = FindStringInList(szType, gaszKicadSchemPinTypeNames, KSPT_NoConnect + 1);  //"unknown" is KSPT_Unknown too.
+	if (uiType == ARRAY_ELEMENT_NOT_FOUND)
 	{
-		if (StringCompare(szType, gaszKicadSchemPinTypeNames[i]) == 0)
-		{
-			return (EKicadSchemPinType)i;
-		}
+		return KSPT_Unknown;
 	}
-	return KSPT_Unknown;
+	return (EKicadSchemPinType)uiType;
 }
 
 
@@ -51,16 +49,14 @@ EKicadSchemPinType ParseKicadSchemPinType(const char* szType)
 //////////////////////////////////////////////////////////////////////////
 EKicadSchemLabelShape ParseKicadSchemLabelShape(const char* szShape)
 {
-	size	i;
+	size	uiShape;
 
-	for (i = KSLS_Input; i <= KSLS_Passive; i++)
+	uiShape = FindStringInList(szShape, &gaszKicadSchemLabelShapeNames[KSLS_Input], KSLS_Passive - KSLS_Input + 1);  //"none" is KSLS_Unknown too.
+	if (uiShape == ARRAY_ELEMENT_NOT_FOUND)
 	{
-		if (StringCompare(szShape, gaszKicadSchemLabelShapeNames[i]) == 0)
-		{
-			return (EKicadSchemLabelShape)i;
-		}
+		return KSLS_Unknown;
 	}
-	return KSLS_Unknown;
+	return (EKicadSchemLabelShape)(KSLS_Input + uiShape);
 }
 
 

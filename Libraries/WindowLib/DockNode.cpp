@@ -286,19 +286,17 @@ const char* DockSideToString(EDockSide eSide)
 //////////////////////////////////////////////////////////////////////////
 EDockSide StringToDockSide(const char* szSide)
 {
-	int		i;
+	size	uiSide;
 
 	if (szSide == NULL)
 	{
 		return DS_None;
 	}
-	for (i = DS_Left; i < DS_None; i++)
+	uiSide = FindStringInList(szSide, gaszDockSides, DS_None);
+	if (uiSide == ARRAY_ELEMENT_NOT_FOUND)
 	{
-		if (StringCompare(szSide, gaszDockSides[i]) == 0)
-		{
-			return (EDockSide)i;
-		}
+		return DS_None;
 	}
-	return DS_None;
+	return (EDockSide)uiSide;
 }
 
