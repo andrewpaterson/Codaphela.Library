@@ -1317,7 +1317,11 @@ four are the front end's.
    ConvertToObject calls the conversion function with pcConversion->mpcClass as the object's class, so ThisObject's
    BaseAddress finds nothing to move; the object's own class is wanted.
    From: run 2026-12-14-1: set g seed 42389, const K0& o32 = g_o0 with g_o0 a K3 whose virtual base K2 has operator
-   K0(); 3 of the night's programs in its group (by the trace's signature), on both targets.
+   K0(); 3 of the night's programs in its group (by the trace's signature), on both targets.  Reduced privately
+   (unused objects kept), eight of the night's 13 new groups are this one: seeds 42389, 42868 (its bad stores),
+   43737, 47384, 54472, 57538, 57846 and 62923, each reduced to a base's conversion function to a class used on a
+   derived object (K0 k = o, const K0& r = o, K2&& r = o, f(o)), and each right with the object cast to the base
+   first (42868, 62923 tried).  The groups' other programs (46959, 51441, 67315) are counted by signature only.
 
 43. A class rvalue bound to T& by the MSVC allowance is chosen over a candidate C++ itself allows
    Program (by hand from set g seed 36515's reduction, 2026-12-14/n5/f1.cpp; reduced keeping unused objects):

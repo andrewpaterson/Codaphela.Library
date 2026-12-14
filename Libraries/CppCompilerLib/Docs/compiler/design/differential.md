@@ -265,9 +265,9 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
 
 ## Not done
 
-- Findings 40 to 43 are open.  Of the 2026-12-14 night's 13 new groups, four are being reduced still; a reduction can
-  drift to an unused global whose constructor the link drops, and a Csmith program too big for the AVR to a
-  difference of `int`'s width.
+- Findings 40 to 43 are open.  The 2026-12-14 night's 13 new groups are all traced: 42 is eight of them, 40, 41 and
+  43 one each, and one, a Csmith program too big for the AVR, reduced only to a difference of `int`'s width.  A
+  reduction can drift to an unused global whose constructor the link drops.
 - Programs too big for the W65C816 (pile c) are only counted.  Each night about 50 are refused for more than a
   bank of code in one function or data past the linker's limit.
 - A W65C816 difference in a program too big for the AVR, which the 16 bit [`INT_MAX`] build doesn't explain, can
