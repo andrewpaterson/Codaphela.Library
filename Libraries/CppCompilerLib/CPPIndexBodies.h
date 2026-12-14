@@ -119,6 +119,7 @@ public:
 	size			NumBodies(void) const;
 	SCPPIndexBody*	GetBody(size uiIndex);
 	const char*		GetText(int32 iToken);
+	const char*		GetTokenText(SCPPIndexBody* psBody, int32 iToken);
 	size			NumTexts(void) const;
 	SCPPIndexBody*	AddBody(uint32 uiFile, const char* szName, int32 iLine, int32 iColumn);
 	int32			AddText(const char* szText, size uiLength);

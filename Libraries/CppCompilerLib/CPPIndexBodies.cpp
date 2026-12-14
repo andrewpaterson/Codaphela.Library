@@ -647,6 +647,22 @@ const char* CCPPIndexBodies::GetText(int32 iToken)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The text of psBody's token iToken (an index in its tokens), "" for one
+// outside them.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CCPPIndexBodies::GetTokenText(SCPPIndexBody* psBody, int32 iToken)
+{
+	if ((iToken < 0) || (iToken >= (int32)psBody->maiTokens.NumElements()))
+	{
+		return "";
+	}
+	return GetText(psBody->maiTokens.GetValue((size)iToken));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 size CCPPIndexBodies::NumTexts(void) const
