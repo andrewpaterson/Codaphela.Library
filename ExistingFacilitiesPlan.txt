@@ -1,6 +1,6 @@
-Status: in progress 2026-12-14 — step 0 done; steps 1 and 2 built (the chooser page, the facilities page); the long functions all read (question 7's second half: 1,785 functions in seven libraries), what they call that was written again put on the facilities page, what they cost and get wrong listed below; questions 6, 8, 9, 12, 13 and 16 built and question 10 begun, all in main (CommonLibraries 2c62a81e3, HCP65 d8affd68, HCP65-IDE 8cab0a2); the IDE checks run on them: all pass but the W65C816 debugging checks that wait for a breakpoint in the user's program (about 23), which hang because the kernal at HCP65 d8affd68 never runs the program (the 65C64 ones pass; HCP65 ThreadsPlan F1, the threads session's); the site's checks pass but its strict build, which fails on references the resolver can't find: facilities.md's seven [CChars::...] (members of the template base CCharsBase), choosing.md's eight template classes (not in the symbol table on Windows), and five not this plan's
-Next: the facilities page's references made to resolve (the resolver finding members through a base, or the names changed, as the user decides); the W65C816 debugging checks again when the kernal runs programs; then question 10's measuring, and questions 11, 14, 15 and 17, with what 8, 9, 12, 13 and 16 left; then step 3, the search before writing
-Waiting on the user: how the facilities page's [CChars::...] references are made to resolve
+Status: in progress 2026-12-14 — step 0 done; steps 1 and 2 built (the chooser page, the facilities page); the long functions all read (question 7's second half: 1,785 functions in seven libraries), what they call that was written again put on the facilities page, what they cost and get wrong listed below; questions 6, 8, 9, 12, 13 and 16 built and question 10 begun, all in main and pushed (main was pulled with a rebase and pushed on 2026-12-14, which gave the CommonLibraries and HCP65 commits named below the ids they have now); the IDE checks run on them: all pass but the W65C816 debugging checks that wait for a breakpoint in the user's program (about 23), which hang because the kernal doesn't run the program (the 65C64 ones pass; HCP65 ThreadsPlan F1, the threads session's); the site's references to code: a member is found through the class that inherits it (HCP65-IDE 2860963), so the facilities page's [CChars::...] resolve; choosing.md's eight template classes still don't, as none of the site's five solutions includes their headers; step 2's marker chosen, the check not built
+Next: choosing.md's eight template classes made to resolve (a solution the site indexes that includes their headers); step 2's check, the Facility: marker; the W65C816 debugging checks again when the kernal runs programs; then question 10's measuring, and questions 11, 14, 15 and 17, with what 8, 9, 12, 13 and 16 left; then step 3, the search before writing
+Waiting on the user: nothing
 
 Code written by Claude sessions uses what already exists (plan, 2026-12-13)
 ===========================================================================
@@ -94,7 +94,10 @@ The steps
    the libraries' own pages: memory kept from use to use, text, paths and files, threads and jobs, sorting and
    hashing, logging and time; BaseLib's, ThreadLib's, CppCompilerLib's and IndexLib's.  It is a start made from
    the survey and from BaseLib's headers; BuildLib's and the Kernal's have no line yet.  The second half of the
-   site check (a class marked as for others' use must be on it) is not built: the marker isn't chosen.
+   site check (a class marked as for others' use must be on it) is not built.
+   Asked 2026-12-14, the marker: answered "Facility: comment line".  A line in a class's header comment,
+   //Facility: <what it does>, says it is for others' use; the site check fails if a class so marked has no row
+   on the facilities page naming it, and the text says the section it goes in.
 
 3. Search before writing.
    The miss above happened before any code existed, so this is the step that would have caught it.
@@ -472,7 +475,7 @@ Questions from the reading (asked one at a time):
 12. The code model's missing questions (definition of a key, members of a class, a file's index, a symbol's
     kind): add them and change the places that work them out?  Recommended: yes.
     Answered 2026-12-13: "Add all four, change the places".
-    Built 2026-12-13 (HCP65-IDE 32921d8, CommonLibraries e0b6e6135): CIDECodeModel::GetSymbolKind (15 places),
+    Built 2026-12-13 (HCP65-IDE 32921d8, CommonLibraries 5465175b7): CIDECodeModel::GetSymbolKind (15 places),
     a by-key CIDECodeModel::FindDefinition (5), CIDECodeModel::FindMembersOf (4; IDETemplateParameter keeps
     the class's keys whole, as it renames them all) and CWorkspaceIndex::FindProjectFileIndex with
     CCPPIndex::FindFileIndex (4 walks); Inline Variable's own unit cache is CIDERefactorUnits.  Left: the to-do
@@ -497,12 +500,12 @@ Questions from the reading (asked one at a time):
 16. A sort with a context in BaseLib's arrays (the compare given a pointer of the caller's), the 7 hand sorts
     that need it and the 14 that don't changed?  Recommended: yes.
     Answered 2026-12-13: "Add the sort, change all 21".
-    Built 2026-12-13 (CommonLibraries 9e890b9e1 and 5f863cebe, HCP65 e46331b9, HCP65-IDE 339e469 with
+    Built 2026-12-13 (CommonLibraries 2a0a86141 and 4a6caa54b, HCP65 50297889, HCP65-IDE 339e469 with
     IDECodeModel.cpp's two in 32921d8): DataCompareContext, QuickSort and TimSort taking it, 18 of the 21
     changed.  Left: IDEOutline's GatherMacros (a splice: to question 10), IDETemplateParameter's FindTypePlaces
     (parallel arrays: to question 15), and IDEMoveMembers' ReadMembers' insertion by declaration place, found
     since.  TestBaseLibHCP65 then failed to build: the compiler took a using-declaration's functions only from
-    the class it names, not that class's bases; fixed (CommonLibraries a637b9b0a, cases in HCP65 d8affd68).
+    the class it names, not that class's bases; fixed (CommonLibraries 5fcc3c286, cases in HCP65 84cdf905).
 17. The small helpers of (c) (the and-join, the text length, the combo box's two, the dialog's three, the
     rest): add and change the places?  Recommended: yes, the dialog ones last.
     Answered 2026-12-13: "All, dialog ones last".
