@@ -25,6 +25,7 @@ public:
 	void	Kill(void);
 
 	bool	Start(NativeThreadFunction fFunction, void* pvData);
+	bool	Start(NativeThreadFunction fFunction, void* pvData, size uiStackSize);
 	void	Join(void);
 	void	Detach(void);
 	bool	IsStarted(void) const;

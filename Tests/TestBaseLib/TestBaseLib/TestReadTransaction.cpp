@@ -232,6 +232,8 @@ void TestReadTransactionVersions(void)
 
 #define READ_TRANSACTION_COMMITS	200
 #define READ_TRANSACTION_READERS	3
+#define READ_TRANSACTION_WRITER_STACK	0x1800	//The HCP65's thread stacks (its Kernal/ThreadsPlan.txt Q13): a commit runs
+#define READ_TRANSACTION_READER_STACK	0x1000	//deeper than the 3KB default, and so do the readers' gets.
 
 
 struct SReadTransactionThread
@@ -345,13 +347,13 @@ void TestReadTransactionThreads(void)
 		asReaders[i].iMismatches = 0;
 		asReaders[i].iReads = 0;
 		acReaders[i].Init();
-		AssertTrue(acReaders[i].Start(ReadTransactionReader, &asReaders[i]));
+		AssertTrue(acReaders[i].Start(ReadTransactionReader, &asReaders[i], READ_TRANSACTION_READER_STACK));
 	}
 	sWriter.pcDatabase = pcDatabase;
 	sWriter.pcMutex = &cMutex;
 	sWriter.pbWriting = &bWriting;
 	cWriter.Init();
-	AssertTrue(cWriter.Start(ReadTransactionWriter, &sWriter));
+	AssertTrue(cWriter.Start(ReadTransactionWriter, &sWriter, READ_TRANSACTION_WRITER_STACK));
 
 	cWriter.Join();
 	cWriter.Kill();

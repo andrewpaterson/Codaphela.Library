@@ -50,7 +50,7 @@ void CNativeThread::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNativeThread::Start(NativeThreadFunction fFunction, void* pvData)
+bool CNativeThread::Start(NativeThreadFunction fFunction, void* pvData, size uiStackSize)
 {
 	return gcLogger.Error2(__METHOD__, " The 65C64 runs one thread.", NULL);
 }

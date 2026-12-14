@@ -75,16 +75,28 @@ void CNativeThread::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The thread's stack is uiStackSize bytes of the program's bank 0, or
+// KERNAL_THREADS_STACK_SIZE's if 0 (HCP65's Kernal/ThreadsPlan.txt Q13):
+// the kernal rounds it up to 256 bytes.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNativeThread::Start(NativeThreadFunction fFunction, void* pvData)
+bool CNativeThread::Start(NativeThreadFunction fFunction, void* pvData, size uiStackSize)
 {
 	SNativeThreadStart*	psStart;
 	uint16				uiThread;
 	uint16				uiResult;
 
+	if (uiStackSize == 0)
+	{
+		uiStackSize = KERNAL_THREADS_STACK_SIZE;
+	}
+	else if (uiStackSize > 0xFFFF)
+	{
+		return gcLogger.Error2(__METHOD__, " A stack of [", IntToString((uint32)uiStackSize), "] bytes is more than bank 0.", NULL);
+	}
+
 	psStart = NewNativeThreadStart(fFunction, pvData);
-	uiResult = KernalStartThread(NativeThreadEntry, psStart, KERNAL_THREADS_STACK_SIZE, &uiThread);
+	uiResult = KernalStartThread(NativeThreadEntry, psStart, (uint16)uiStackSize, &uiThread);
 	if (uiResult != KERNAL_THREADS_SUCCESS)
 	{
 		free(psStart);

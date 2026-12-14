@@ -57,9 +57,11 @@ void CNativeThread::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// uiStackSize is the W65C816's (NativeThread_W65C816.cpp): this
+// platform's threads keep its own default stack.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNativeThread::Start(NativeThreadFunction fFunction, void* pvData)
+bool CNativeThread::Start(NativeThreadFunction fFunction, void* pvData, size uiStackSize)
 {
 	HANDLE				hThread;
 	SNativeThreadStart*	psStart;
