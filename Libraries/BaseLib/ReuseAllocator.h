@@ -33,6 +33,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //Only one block is kept.  Should a second be wanted while the first is in use it comes from gcSystemAllocator.
 //Kill frees the kept block: kill the buffer first.
+//Facility: Memory kept from use to use
 class CReuseAllocator : public CMallocator
 {
 CONSTRUCTABLE(CReuseAllocator)

@@ -147,6 +147,7 @@ protected:
 };
 
 
+//Facility: Memory kept from use to use
 class CThreadMallocator
 {
 protected:

@@ -5,6 +5,7 @@
 #include "Numbers.h"
 
 
+//Facility: Memory kept from use to use
 template<size I = 512>
 class CStackMemory
 {

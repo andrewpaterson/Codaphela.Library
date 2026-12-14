@@ -37,6 +37,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 //other's allocations.
 //
 //A unit's arrays are killed (their memory given back) before its workspace compiles another unit.
+//Facility: Memory kept from use to use
 class CCPP65UnitWorkspace
 {
 protected:

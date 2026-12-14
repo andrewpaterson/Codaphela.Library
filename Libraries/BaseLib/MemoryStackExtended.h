@@ -33,6 +33,7 @@ typedef CArrayTemplate<CMemoryStack> CArrayMemoryStack;
 //Memory added a piece at a time in chunks, and given back all at once (Clear, Recycle or Kill) or from the end (Remove,
 //Rollback).  Recycle keeps the chunks for the Adds after (spares), so memory used again and again isn't allocated
 //again.
+//Facility: Memory kept from use to use
 class CMemoryStackExtended
 {
 protected:

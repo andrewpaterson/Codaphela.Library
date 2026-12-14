@@ -40,6 +40,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //What a find is to be replaced with (AppendReplacement, for what Find last found) is the replacement as it is, or for
 //a regular expression with its $1 for a group and its \n and \t (CRegex::AppendReplacement).
+//Facility: Text
 class CTextSearch
 {
 protected:

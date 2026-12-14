@@ -34,6 +34,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define TEXT_PARSER_POSITIONS_CHUNK	16
 
 
+//Facility: Text
 class CTextParser
 {
 public:

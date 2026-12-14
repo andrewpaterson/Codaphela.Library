@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Chars.h"
 
 
+//Facility: Text
 class CTextFile
 {
 public:

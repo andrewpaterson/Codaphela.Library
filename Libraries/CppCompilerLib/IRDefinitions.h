@@ -40,6 +40,7 @@ typedef CArrayTemplate<SIRDefinition>	CArrayIRDefinitions;
 //index, so they stay right while instructions are only changed in place; Compute again after adding or removing
 //any.  The uses are as Compute counted them: a pass that gives one value's uses to another as it goes says so
 //(SetUses, AddUses), and one that wants them as they were when it began keeps its own (CIRFunction::CountUses).
+//Facility: Sorting, searching and hashing
 class CIRDefinitions
 {
 protected:

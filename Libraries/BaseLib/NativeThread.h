@@ -13,6 +13,7 @@ typedef void (*NativeThreadFunction)(void* pvData);
 //An operating system thread.  Start runs fFunction(pvData) on a new thread.
 //A started thread must be either joined or detached.  A detached
 //CNativeThread can be freed while its thread is still running.
+//Facility: Threads and jobs
 class CNativeThread
 {
 protected:

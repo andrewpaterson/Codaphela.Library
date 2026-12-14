@@ -8,6 +8,10 @@ their own page, [Choosing a Container](baselib/choosing.md).
 It is a start, made from what a survey found written twice (CommonLibraries' `ExistingFacilitiesPlan.txt`,
 2026-12-13), and it grows: a facility found written again is added here when it is found.
 
+A class written for other code to use says so in its header, on a line of the comment above it, with the section
+of this page it belongs in: `#!cpp //Facility: Memory kept from use to use`.  The site's build fails until the class
+has its row in that section (`HCP65/Website/tools/check_facilities.py`).
+
 ## Memory kept from use to use
 
 | Need | Use | Library |

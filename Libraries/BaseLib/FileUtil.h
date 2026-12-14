@@ -35,6 +35,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #endif // SIZE_16
 
 
+//Facility: Paths and files
 class CFileUtil
 {
 public:

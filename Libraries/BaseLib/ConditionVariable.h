@@ -8,6 +8,7 @@
 #define CONDITION_VARIABLE_HANDLE_SIZE		64
 
 
+//Facility: Threads and jobs
 class CConditionVariable
 {
 protected:

@@ -46,6 +46,7 @@ struct SScratchPadParams
 };
 
 
+//Facility: Memory kept from use to use
 class CScratchPad
 {
 protected:

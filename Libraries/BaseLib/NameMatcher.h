@@ -61,6 +61,7 @@ struct SNameMatch
 //
 //The score puts exact names first, then names it is the start of, then fewer, longer runs nearer the start and in the
 //same case, then shorter names.
+//Facility: Text
 class CNameMatcher
 {
 protected:

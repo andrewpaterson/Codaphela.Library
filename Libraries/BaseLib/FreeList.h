@@ -60,6 +60,7 @@ struct SFreeListIterator
 };
 
 
+//Facility: Memory kept from use to use
 class CFreeList
 {
 protected:

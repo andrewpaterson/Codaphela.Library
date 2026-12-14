@@ -33,6 +33,7 @@ typedef void (*JobFunction)(void* pvData);
 //
 //CSerialJobs runs each job at once, on the caller's thread (as on the 65C64 and the W65C816, which run one
 //thread).  ThreadLib's CWorkerThreadJobs runs them on a pool of threads.
+//Facility: Threads and jobs
 class CJobs
 {
 public:

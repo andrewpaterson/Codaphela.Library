@@ -227,6 +227,7 @@ protected:
 
 
 //The names the strings are known by.  A large string also appends a natural one.
+//Facility: Text
 class CChars : public CCharsBase<CChars, CArrayChar>
 {
 NAMED_CLASS(CChars)
