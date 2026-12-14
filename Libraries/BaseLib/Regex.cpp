@@ -175,6 +175,7 @@ void CRegex::Init(void)
 	mauiMarks.Init();
 	mszError.Init();
 	muiErrorPosition = 0;
+	muiStackDepth = 0;
 	muiSteps = 0;
 	muiStepLimit = 0;
 	muiNumGroups = 0;
@@ -1090,14 +1091,39 @@ bool CRegex::PushFrame(uint16 uiType, uint16 uiIndex, size uiValue)
 {
 	SRegexFrame*	psFrame;
 
-	if (masStack.NumElements() >= RegexMostElements(sizeof(SRegexFrame), REGEX_MAX_STACK))
+	if (muiStackDepth >= RegexMostElements(sizeof(SRegexFrame), REGEX_MAX_STACK))
 	{
 		return false;
 	}
-	psFrame = masStack.Add();
+	psFrame = (muiStackDepth < masStack.NumElements()) ? masStack.Get(muiStackDepth) : masStack.Add();
+	if (psFrame == NULL)
+	{
+		return false;
+	}
 	psFrame->uiType = uiType;
 	psFrame->uiIndex = uiIndex;
 	psFrame->uiValue = uiValue;
+	muiStackDepth++;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The frame last pushed taken off the stack into psDest; false if the
+// stack is empty.  The array's memory is kept for the next push, as a
+// pop that emptied it freed it and the push after allocated it again
+// (ExistingFacilitiesPlan question 10: half the to-do pane's search).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRegex::PopFrame(SRegexFrame* psDest)
+{
+	if (muiStackDepth == 0)
+	{
+		return false;
+	}
+	muiStackDepth--;
+	*psDest = *masStack.Get(muiStackDepth);
 	return true;
 }
 
@@ -1132,12 +1158,12 @@ bool CRegex::Run(const char* szText, size uiLength, size uiStart, size* puiEnd)
 	{
 		mauiSaves[i] = REGEX_NO_POSITION;
 	}
-	masStack.ReInit();
+	muiStackDepth = 0;
 	muiSteps = 0;
 	bDeep = false;
 	PushFrame(RF_Thread, 0, uiStart);
 
-	while (masStack.Pop(&sFrame))
+	while (PopFrame(&sFrame))
 	{
 		if (sFrame.uiType == RF_Capture)
 		{
@@ -1158,7 +1184,7 @@ bool CRegex::Run(const char* szText, size uiLength, size uiStart, size* puiEnd)
 			if ((muiSteps > muiStepLimit) || bDeep)
 			{
 				mbGaveUp = true;
-				masStack.ReInit();
+				muiStackDepth = 0;
 				return false;
 			}
 
@@ -1248,7 +1274,7 @@ bool CRegex::Run(const char* szText, size uiLength, size uiStart, size* puiEnd)
 			default:
 				//RO_Match.
 				*puiEnd = uiPosition;
-				masStack.ReInit();
+				muiStackDepth = 0;
 				return true;
 			}
 			if (!bOK)

@@ -146,11 +146,12 @@ class CRegex
 protected:
 	CArrayRegexInstructions	masProgram;
 	CArrayRegexClasses		masClasses;
-	CArrayRegexFrames		masStack;
+	CArrayRegexFrames		masStack;		//Kept between matches, so a match doesn't allocate: muiStackDepth are in use.
 	CArrayRegexMarks		mauiMarks;
 	CChars					mszError;
 	size					muiErrorPosition;
 	size					mauiSaves[REGEX_MAX_GROUPS * 2];
+	size					muiStackDepth;
 	uint32					muiSteps;
 	uint32					muiStepLimit;
 	uint16					muiNumGroups;	//Not counting group 0.
@@ -200,6 +201,7 @@ protected:
 
 	bool		Run(const char* szText, size uiLength, size uiStart, size* puiEnd);
 	bool		PushFrame(uint16 uiType, uint16 uiIndex, size uiValue);
+	bool		PopFrame(SRegexFrame* psDest);
 	void		FillMatch(size uiStart, size uiEnd, SRegexMatch* psMatch);
 	void		SetStepLimit(size uiLength);
 };
