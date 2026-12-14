@@ -74,6 +74,7 @@ void CFastW65C816::Init(CFastW65C816ReadByte fReadByte, CFastW65C816WriteByte fW
 	mbIrq = false;
 	mbNmi = false;
 	mbNmiPending = false;
+	mbFetching = false;
 	muiNext = FAST_W65C816_NEXT_INSTRUCTION;
 
 	muiCycles = 0;
@@ -687,7 +688,7 @@ void CFastW65C816::Interrupt(uint16 uiNativeVector, uint16 uiEmulationVector, bo
 	if (bHardware)
 	{
 		//The opcode is fetched and ignored.
-		Read(((uint32)muiPBR << 16) | muiPC);
+		FetchHere();
 		muiCycles++;
 	}
 	else
@@ -797,6 +798,28 @@ FORCE_INLINE void CFastW65C816::Write(uint32 uiAddress, uint8 uiValue)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The byte at PBR:PC, a program fetch (VPA high: IsFetching), leaving PC
+// where it is.
+//
+//////////////////////////////////////////////////////////////////////////
+FORCE_INLINE uint8 CFastW65C816::FetchHere(void)
+{
+	uint8	uiValue;
+
+	muiCycles++;
+	if (mpuiProgramBank)
+	{
+		return mpuiProgramBank[muiPC];
+	}
+	mbFetching = true;
+	uiValue = ReadBus(((uint32)muiPBR << 16) | muiPC);
+	mbFetching = false;
+	return uiValue;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The byte at PBR:PC.  PC wraps within the bank.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -804,16 +827,7 @@ FORCE_INLINE uint8 CFastW65C816::Fetch(void)
 {
 	uint8	uiValue;
 
-	if (mpuiProgramBank)
-	{
-		muiCycles++;
-		uiValue = mpuiProgramBank[muiPC];
-	}
-	else
-	{
-		muiCycles++;
-		uiValue = ReadBus(((uint32)muiPBR << 16) | muiPC);
-	}
+	uiValue = FetchHere();
 	muiPC++;
 	return uiValue;
 }
@@ -2146,7 +2160,7 @@ FORCE_INLINE void CFastW65C816::Execute(void)
 	case 0x20:
 		//JSR a pushes the address of its last byte.
 		uiLow = Fetch();
-		uiHigh = Read(((uint32)muiPBR << 16) | muiPC);
+		uiHigh = FetchHere();
 		muiCycles++;
 		Push((uint8)(muiPC >> 8));
 		Push((uint8)muiPC);
@@ -2157,7 +2171,7 @@ FORCE_INLINE void CFastW65C816::Execute(void)
 		uiLow = Fetch();
 		Push16((uint8)(muiPC >> 8));
 		Push16((uint8)muiPC);
-		uiHigh = Read(((uint32)muiPBR << 16) | muiPC);
+		uiHigh = FetchHere();
 		muiCycles++;
 		uiValue = (uint16)((uiLow | (uiHigh << 8)) + muiX);
 		uiLow = Read(((uint32)muiPBR << 16) | uiValue);
@@ -2169,7 +2183,7 @@ FORCE_INLINE void CFastW65C816::Execute(void)
 		uiValue = Fetch16();
 		Push16(muiPBR);
 		muiCycles++;
-		uiBank = Read(((uint32)muiPBR << 16) | muiPC);
+		uiBank = FetchHere();
 		Push16((uint8)(muiPC >> 8));
 		Push16((uint8)muiPC);
 		SetProgramBank(uiBank);
@@ -2376,6 +2390,7 @@ uint8 CFastW65C816::GetP(void) const				{ return muiP; }
 bool CFastW65C816::IsEmulation(void) const			{ return mbE; }
 bool CFastW65C816::IsStopped(void) const			{ return mbStopped; }
 bool CFastW65C816::IsWaiting(void) const			{ return mbWaiting; }
+bool CFastW65C816::IsFetching(void) const			{ return mbFetching; }	//In a read callback: a program fetch (VPA high), not data (a bank in the hole only).
 bool CFastW65C816::IsInstructionNext(void) const	{ return !mbWaiting && (muiNext == FAST_W65C816_NEXT_INSTRUCTION); }	//Not an interrupt taken, nor a cycle of waiting.
 uint64 CFastW65C816::NumCycles(void) const			{ return muiCycles; }
 

@@ -115,6 +115,7 @@ protected:
 	bool					mbBreakpointsChanged;	//UseBreakpoints was called during Run: it chooses its loop again.
 	bool					mbAtBreakpoint;		//Step or Run returned at a breakpoint; the next executes it.
 	bool					mbMoving;			//The next instruction is the rest of a block move.
+	bool					mbFetching;			//The bus read under way is a program fetch (VPA high): IsFetching.
 	CDataWatches			mcWatches;
 	CDataWatches*			mpcWatches;			//The ones looked at: mcWatches unless UseWatches chose others.
 	SDataWatchHit			msWatchHit;
@@ -158,6 +159,7 @@ public:
 	bool		IsEmulation(void) const;
 	bool		IsStopped(void) const;
 	bool		IsWaiting(void) const;
+	bool		IsFetching(void) const;
 	bool		IsInstructionNext(void) const;
 	uint64		NumCycles(void) const;
 	void		Idle(uint64 uiCycles);
@@ -197,6 +199,7 @@ protected:
 	uint8		Read(uint32 uiAddress);
 	uint8		ReadBus(uint32 uiAddress);
 	void		Write(uint32 uiAddress, uint8 uiValue);
+	uint8		FetchHere(void);
 	uint8		Fetch(void);
 	uint16		Fetch16(void);
 	uint32		Next(uint32 uiAddress);
