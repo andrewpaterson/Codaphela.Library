@@ -987,6 +987,6 @@ Status
     HCP65 08f5b9d9: a reference is bound through a conversion function only to a result of its value category.
   - Finding 38 fixed (2026-12-13, the same request), CommonLibraries c6dab412a, case HCP65 17140723: an
     operator[]'s call asks the function and its index.  Checking it found finding 39, not fixed.
-  - Finding 39 fixed (2026-12-14, the user: "trace and fix finding 39"), CommonLibraries 0f40692e7, case HCP65
-    bd5cd928: an operator function's call asks its operands as a call's arguments, and an rvalue passed by value
+  - Finding 39 fixed (2026-12-14, the user: "trace and fix finding 39"), CommonLibraries 4c14f92b3, case HCP65
+    fefe5b34: an operator function's call asks its operands as a call's arguments, and an rvalue passed by value
     asks the move.  No finding is open.
