@@ -1,5 +1,5 @@
-Status: in progress 2026-12-14 — step 0 done; steps 1 and 2 built (the chooser page, the facilities page); the long functions all read (question 7's second half: 1,785 functions in seven libraries), what they call that was written again put on the facilities page, what they cost and get wrong listed below; step 3 built (the class query, the comments, the CLAUDE.md rule); questions 6, 8-17, 19 and 20 built and 18 struck, nothing of them left (question 10 and the last of 8, 9, 12, 13 and 16 committed after the push, not pushed), the rest in main and pushed (main was pulled with a rebase and pushed on 2026-12-14, which gave the CommonLibraries and HCP65 commits named below the ids they have now); the IDE checks run on them: all pass but the W65C816 debugging checks that wait for a breakpoint in the user's program (about 23), which hang because the kernal doesn't run the program (the 65C64 ones pass; HCP65 ThreadsPlan F1, the threads session's); the site's references to code: a member is found through the class that inherits it (HCP65-IDE 2860963), so the facilities page's [CChars::...] resolve; choosing.md's eight template classes too, as a header a project lists and no unit includes is indexed (HCP65-IDE 41245f1); step 2's check built, the Facility: marker on the page's 26 classes; step 4a built (2026-12-14): the six findings by shape, WordInList, CharacterTest, MallocObject, ScratchArray, ListByHand and NotForNewCode, their true instances changed or kept out (question 21 gave BaseLib the letter helpers, and answering step 5's first findings IsStringInList), ScratchArray's 56 left as question 22 decided; step 5 built: hcp65index -analyse -changed, and the post-commit hook (analysis_hook.py, question 23) running it in the background on each commit
-Next: step 6, what the hook's runs show over the next weeks (first item: DuplicatedCode's printf runs); HCP65's CLAUDE.md note once the HCP65 cleanup session commits its edit there; step 4b's half-day trial; the W65C816 debugging checks again when the kernal runs programs (two left in the 2026-12-14 run: debug-kernal-seldom, profile-driver); the IDE checks after the IsSourceNameChar rename and these changes
+Status: in progress 2026-12-14 — step 0 done; steps 1 and 2 built (the chooser page, the facilities page); the long functions all read (question 7's second half: 1,785 functions in seven libraries), what they call that was written again put on the facilities page, what they cost and get wrong listed below; step 3 built (the class query, the comments, the CLAUDE.md rule); questions 6, 8-17, 19 and 20 built and 18 struck, nothing of them left (question 10 and the last of 8, 9, 12, 13 and 16 committed after the push, not pushed), the rest in main and pushed (main was pulled with a rebase and pushed on 2026-12-14, which gave the CommonLibraries and HCP65 commits named below the ids they have now); the IDE checks run on them: all pass but the W65C816 debugging checks that wait for a breakpoint in the user's program (about 23), which hang because the kernal doesn't run the program (the 65C64 ones pass; HCP65 ThreadsPlan F1, the threads session's); the site's references to code: a member is found through the class that inherits it (HCP65-IDE 2860963), so the facilities page's [CChars::...] resolve; choosing.md's eight template classes too, as a header a project lists and no unit includes is indexed (HCP65-IDE 41245f1); step 2's check built, the Facility: marker on the page's 26 classes; step 4a built (2026-12-14): the six findings by shape, WordInList, CharacterTest, MallocObject, ScratchArray, ListByHand and NotForNewCode, their true instances changed or kept out (question 21 gave BaseLib the letter helpers, and answering step 5's first findings IsStringInList), ScratchArray's 56 left as question 22 decided; step 5 built: hcp65index -analyse -changed, and the post-commit hook (analysis_hook.py, question 23) running it in the background on each commit; step 4b built (2026-12-14): FacilityCopy, names as written (question 25), its first true finding answered (ContainsWholeWord moved into BaseLib, CommonLibraries c002d3ad1, HCP65-IDE e6f82219c; its hook run found IndexLib's HasSourceWord the same, gone in cc337350b), FacilityCopy itself HCP65-IDE c537acf33; the IDE checks run on all of it: 839 pass, the two left are the W65C816 ones below
+Next: answer FacilityCopy's other true findings (KillOrderReadyPop and BinaryHeapPop; IsMarkdownSpace and a public white space test; FindSolution and CRecentFiles::Find; DecodeEscape and ParseEscape); HCP65's CLAUDE.md hook note (its session's edit is committed, 42b289b6b); step 6, what the hook's runs show over the next weeks (first item: DuplicatedCode's printf runs); the W65C816 debugging checks again when the kernal runs programs (debug-kernal-seldom, profile-driver)
 
 Code written by Claude sessions uses what already exists (plan, 2026-12-13)
 ===========================================================================
@@ -162,6 +162,21 @@ The steps
       The trial (question 4), after step 0 and held to half a day: the finder as it is, names untouched, run with
       BaseLib's bodies among those compared, over the seven libraries.  What it finds, and what step 0 found by
       reading that it didn't, say whether the full version is worth building.
+      Run 2026-12-14: a whole -analyse over HCP65IDE.sln and LogiCim.sln (BaseLib's bodies are compared with everything
+      already), its NearDuplicate and DuplicatedCode findings outside BaseLib whose other place is a BaseLib file
+      (scratchpad trial4b.py).  47 in all, 10 in the seven libraries (the Kernal isn't in those solutions).  Of the 10,
+      about 4 are a facility written again: IndexLib's IsMarkdownSpace and IsReferenceSpace are BaseLib's static
+      IsRegexSpace (white space as \s has it; BaseLib has no public one), BuildLib's CBuildWorkspace::FindSolution is
+      CRecentFiles::Find's loop (a path made full, compared ignoring case), CppCompilerLib's DecodeEscape shares 12
+      statements with CYAMLParser::ParseEscape.  The others are shapes alike (a Kill freeing an array, a message built,
+      a search loop, a little-endian read from memory against one from a file).  Outside the seven the clearest:
+      StandardLib's KillOrderReadyPop is a binary heap's pop by hand where BaseLib's BinaryHeapPop is (72%).  None of
+      these was in step 0's reading, and the finder caught none of step 0's kinds (word lists, letter tests, one
+      object's malloc): those are idioms of a line or two, which 4a's findings take.  A pair is shown only as the
+      body's best match, so a BaseLib match behind a closer one elsewhere is hidden, and the message doesn't say the
+      other is BaseLib's.  Question 24.
+      Built 2026-12-14 as FacilityCopy (HCP65-IDE): the bodies of what the facilities pages name, compared with every
+      other body, names as written (question 25).
 
 5. Findings on what was changed, answered before the commit.
    The analyser run on a change: the findings whose lines the working tree's diff against a commit touches, and no
@@ -725,3 +740,21 @@ Questions from the reading (asked one at a time):
     the other waiting commits of its repository with it.  hcp65index learned the range, -repository and white space
     aside (HCP65-IDE 0b2f392c).  The first run, of HCP65-IDE 30aadcbd, took 317 s and found 2: DuplicatedCode's printf
     runs again, and an old CMapStringInt that was only realigned, which is why the diff ignores white space now.
+24. Step 4b's trial (above): the near-duplicate finder as it is finds a facility written again now and then (about 4
+    of the 10 pairs with BaseLib in the seven libraries, a hand-written heap pop outside them), none of which reading
+    found, but they are buried in 3,181 duplicate findings and shown only when BaseLib's is the body's closest match.
+    Build the full version (names made alike before comparing), a cheap one (NearDuplicate and DuplicatedCode also
+    report each body's closest BaseLib match above the threshold, saying "BaseLib's X does this: call it"), or
+    neither?  Recommended: the cheap one.  It turns the pairs the trial found into facility findings, step 5 shows
+    them on a change's lines, and it is a day, not the larger piece; the full version can follow if step 6 shows
+    copies with other names getting through.
+    Answered 2026-12-14: "Full version".  To build: 4b as written above, names made alike before comparing.
+25. Step 4b built (FacilityCopy, against the bodies of what the facilities pages name rather than all of BaseLib's:
+    over all of BaseLib it gave 594, a Kill freeing two arrays matching every other).  With fields made any field and
+    types any type it gave 494 findings over both solutions, nearly all a loop searching an array beside
+    CArrayChars::GetIndex or CIRBlock::FindPhiArgument: a facility is such a loop, and the types were what said it
+    could be called instead.  With names as written, 66, the true ones first (InspectionLib's HasThreadModelIdentifier
+    and Rename Assembly's IsIDELabelWritten were the IDE's ContainsIDEWord; KillOrderReadyPop).  Names as written,
+    full version as chosen, or alike at 95% and over?  Recommended: names as written, the facility's own file and
+    class left out (siblings like FindFirstClearBit beside FindFirstSetBit).
+    Answered 2026-12-14: "Names as written".  Built so (HCP65-IDE's FacilityCopy.cpp; the design page's FacilityCopy).
