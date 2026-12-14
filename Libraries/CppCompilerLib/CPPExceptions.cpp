@@ -947,6 +947,39 @@ bool CCPPExceptions::OperandMayThrow(CCPPSyntax* pcOperand, ECPPContextualTypes 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether an operator function's call may throw (CCPPBinder::BindOperator
+// or BindOwnOperator bound it): the function, and its operands given its
+// parameters as a call's arguments are (ArgumentMayThrow): a member's the
+// right operand, the left being its object, one that is no class's both.
+// A postfix ++'s int has no operand.  [over.match.oper] 2
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPExceptions::OperatorCallMayThrow(CCPPBoundCall* pcBound)
+{
+	CCPPSyntax*	apcOperands[2];
+	size		uiFirst;
+	size		i;
+
+	if (!pcBound->mpcFunction || !IsNoexcept(pcBound->mpcFunction))
+	{
+		return true;
+	}
+	apcOperands[0] = pcBound->mpcLeft;
+	apcOperands[1] = pcBound->mpcRight;
+	uiFirst = (pcBound->meHow == CPPBC_Member) ? 1 : 0;
+	for (i = uiFirst; i < 2; i++)
+	{
+		if (apcOperands[i] && ((i - uiFirst) < pcBound->mpcFunction->mapsParameters.NumElements()) && ArgumentMayThrow(apcOperands[i], pcBound->mpcFunction->mapsParameters.GetPtr(i - uiFirst)))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether a condition (of !, && and ||, and ?:) may throw for what it is
 // converted to: an object by its conversion function to bool, an explicit
 // one too.  [conv] 4, [expr.unary.op] 9, [expr.log.and] 1, [expr.cond] 1
@@ -1132,6 +1165,7 @@ bool CCPPExceptions::ArgumentMayThrow(CCPPSyntax* pcArgument, SCPP65Type* psPara
 	CCPPFunction*		pcConversion;
 	int					iOffset;
 	bool				bThrows;
+	bool				bMove;
 
 	psTo = (psParameter->IsReference() ? psParameter->psBase : psParameter)->Unqualified();
 	psFrom = mpcUnit->GetTypeChecker()->TypeOf(pcArgument);
@@ -1139,13 +1173,16 @@ bool CCPPExceptions::ArgumentMayThrow(CCPPSyntax* pcArgument, SCPP65Type* psPara
 	{
 		return false;
 	}
-	psFrom = (psFrom->IsReference() ? psFrom->psBase : psFrom)->Unqualified();
+	psFrom = psFrom->IsReference() ? psFrom->psBase : psFrom;
+	bMove = !psFrom->bConst && mpcUnit->GetTypeChecker()->IsRvalue(pcArgument);
+	psFrom = psFrom->Unqualified();
 	if (psTo->IsClass())
 	{
 		if (psFrom->IsClass() && ((psFrom->pcClass == psTo->pcClass) || mpcUnit->GetClasses()->IsDerived(psFrom->pcClass, psTo->pcClass, &iOffset)))
 		{
-			//The object itself for a reference; a copy of it, which the function destroys, by value.
-			return !psParameter->IsReference() && (ClassMayThrow(psTo->pcClass, CPPSM_Copy) || ClassMayThrow(psTo->pcClass, CPPSM_Destroy));
+			//The object itself for a reference; a copy of it, which the function destroys, by value: moved from an
+			//rvalue that isn't const, as ConstructionMayThrow makes one.  [class.copy] 9
+			return !psParameter->IsReference() && (ClassMayThrow(psTo->pcClass, bMove ? CPPSM_Move : CPPSM_Copy) || ClassMayThrow(psTo->pcClass, CPPSM_Destroy));
 		}
 		pcConversion = psFrom->IsClass() ? mpcBinder->ConversionToClass(psTo->pcClass, pcArgument, pcArgument) : NULL;
 		if (pcConversion)
@@ -1338,7 +1375,7 @@ bool CCPPExceptions::MayThrow(CCPPSyntax* pcExpression)
 		pcUnary = (CCPPSyntaxUnaryExpression*)pcExpression;
 		if (mpcBinder->IsOperatorOperand(pcUnary->mpcOperand, pcUnary->meOperator) && mpcBinder->BindOperator(pcUnary->meOperator, pcUnary->mpcOperand, NULL, pcUnary, &cBound, false))
 		{
-			bThrows = cBound.mpcFunction && !IsNoexcept(cBound.mpcFunction);
+			bThrows = OperatorCallMayThrow(&cBound);
 		}
 		else
 		{
@@ -1349,7 +1386,7 @@ bool CCPPExceptions::MayThrow(CCPPSyntax* pcExpression)
 		pcBinary = (CCPPSyntaxBinaryExpression*)pcExpression;
 		if ((mpcBinder->IsOperatorOperand(pcBinary->mpcLeft, pcBinary->meOperator) || mpcBinder->IsOperatorOperand(pcBinary->mpcRight, pcBinary->meOperator)) && mpcBinder->BindOperator(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, pcBinary, &cBound, false))
 		{
-			bThrows = cBound.mpcFunction && !IsNoexcept(cBound.mpcFunction);
+			bThrows = OperatorCallMayThrow(&cBound);
 		}
 		else
 		{
@@ -1375,8 +1412,7 @@ bool CCPPExceptions::MayThrow(CCPPSyntax* pcExpression)
 		pcSubscript = (CCPPSyntaxSubscriptExpression*)pcExpression;
 		if (mpcUnit->GetTypeChecker()->IsObjectSubscript(pcSubscript))
 		{
-			bThrows = !mpcBinder->BindOwnOperator(CT_OpenSquareBracket, pcSubscript->mpcArray, pcSubscript->mpcIndex, pcSubscript, &cBound, false) || !cBound.mpcFunction || !IsNoexcept(cBound.mpcFunction) ||
-					  ((cBound.mpcFunction->mapsParameters.NumElements() > 0) && ArgumentMayThrow(pcSubscript->mpcIndex, cBound.mpcFunction->mapsParameters.GetPtr(0)));
+			bThrows = !mpcBinder->BindOwnOperator(CT_OpenSquareBracket, pcSubscript->mpcArray, pcSubscript->mpcIndex, pcSubscript, &cBound, false) || OperatorCallMayThrow(&cBound);
 		}
 		else
 		{
