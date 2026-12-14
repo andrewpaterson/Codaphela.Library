@@ -16,6 +16,9 @@
 
 
 #define CONCURRENCY_DIR	"Output" _FS_ "TransactionConcurrency"
+#define CONCURRENCY_STACK		0x2000	//The HCP65's thread stacks (its Kernal/ThreadsPlan.txt Q13): a transaction's
+#define CONCURRENCY_BANK_STACK	0x1C00	//commit needs about 6KB, more than the 3KB default; the bank's six threads
+										//share bank 0 with main's stack, so 7KB each.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -101,7 +104,7 @@ void TestLockManagerRules(void)
 	sWaiter.pcLocks = &cLocks;
 	sWaiter.cStage.Init();
 	cThread.Init();
-	AssertTrue(cThread.Start(LockWaiter, &sWaiter));
+	AssertTrue(cThread.Start(LockWaiter, &sWaiter, CONCURRENCY_STACK));
 	sWaiter.cStage.WaitFor(1);
 	ThreadSleep(50);
 	AssertInt(1, sWaiter.cStage.Get());
@@ -298,7 +301,7 @@ void TestTransactionConcurrencyOlderWaits(void)
 	sData.pcDatabase = pcDatabase;
 	sData.cStage.Init();
 	cThread.Init();
-	AssertTrue(cThread.Start(OlderTransactionThread, &sData));
+	AssertTrue(cThread.Start(OlderTransactionThread, &sData, CONCURRENCY_STACK));
 	sData.cStage.WaitFor(1);
 
 	pcYounger = pcDatabase->BeginWriteTransaction();
@@ -378,7 +381,7 @@ void TestTransactionConcurrencySession(void)
 	sData.pcDatabase = pcDatabase;
 	sData.cStage.Init();
 	cThread.Init();
-	AssertTrue(cThread.Start(HoldingTransactionThread, &sData));
+	AssertTrue(cThread.Start(HoldingTransactionThread, &sData, CONCURRENCY_STACK));
 	sData.cStage.WaitFor(1);
 	AssertTrue(pcDatabase->Open());
 	AssertTrue(pcDatabase->Set(1LL, szSession, strlen(szSession) + 1));
@@ -396,7 +399,7 @@ void TestTransactionConcurrencySession(void)
 	sData.cStage.Init();
 	sData.bDied = false;
 	cThread.Init();
-	AssertTrue(cThread.Start(YoungerThanSessionThread, &sData));
+	AssertTrue(cThread.Start(YoungerThanSessionThread, &sData, CONCURRENCY_STACK));
 	cThread.Join();
 	cThread.Kill();
 	AssertFalse(sData.bResult);
@@ -564,7 +567,7 @@ void TestTransactionConcurrencyBank(void)
 		asAuditors[i].pcDatabase = pcDatabase;
 		asAuditors[i].pcTellersFinished = &cTellersFinished;
 		acAuditors[i].Init();
-		AssertTrue(acAuditors[i].Start(BankAuditor, &asAuditors[i]));
+		AssertTrue(acAuditors[i].Start(BankAuditor, &asAuditors[i], CONCURRENCY_BANK_STACK));
 	}
 	for (i = 0; i < BANK_TELLERS; i++)
 	{
@@ -572,7 +575,7 @@ void TestTransactionConcurrencyBank(void)
 		asTellers[i].pcDatabase = pcDatabase;
 		asTellers[i].iSeed = i * 7919 + 1;
 		acTellers[i].Init();
-		AssertTrue(acTellers[i].Start(BankTeller, &asTellers[i]));
+		AssertTrue(acTellers[i].Start(BankTeller, &asTellers[i], CONCURRENCY_BANK_STACK));
 	}
 
 	iCommitted = 0;
