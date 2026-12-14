@@ -1,4 +1,4 @@
-Status: in progress 2026-12-14 — findings 1-23, 25-39 fixed (Since: lines give the commits), 24 kept; 40-43 open
+Status: in progress 2026-12-15 — findings 1-23, 25-43 fixed (Since: lines give the commits), 24 kept; none open
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -1285,6 +1285,14 @@ four are the front end's.
    From: run 2026-12-14-1 (commit ecb4bf007, HCP65 fefe5b34): set g seed 34588, ov1(K5(...)) with ov1(K0), ov1(K3),
    ov1(K1) and ov1(const K4&), K5 derived from K4 from K3 from K1 from K0.  29 of the night's programs were refused
    with "The call is ambiguous" on both targets, the most of any refusal; not checked that all are this.
+   Since: d35068af1 (2026-12-15), as you asked ("Fix all 40 to 43").  Traced: as read.  CompareParameters compares a
+   class by value against a reference to a class by their bases, as it did two of either: the nearer base's is the
+   better.  MSVC 14.29 under Wine agrees with g++ and clang++ (a3 to a5).  Probes (2026-12-14/n2): a1 to a6, b2 to b4
+   and the night's p34588.cpp agree with g++ on both targets; f(A) with f(const A&) is still refused (b1), as g++
+   refuses it.  Tests: case Diff40NearerBaseByValueOrReference (15; HCP65 30322f9d).
+   Checks (40, 41 and 43's fixes together, their snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed;
+   TestCppCompiler65Lib 273,119 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's;
+   25 of the 27 HCP65 programs build, as for finding 42's.  The IDE's own checks (IDEChecks.py) weren't run.
 
 41. An object copied from a reference a call returns is refused where its class's own copy constructor is the
    compiler's and isn't trivial
@@ -1302,6 +1310,14 @@ four are the front end's.
    virtual base, in place of S (b1.cpp, b3.cpp) it is right: not read why.
    From: run 2026-12-14-1: set g seed 38470, ov1(pick4(...)) with K4& pick4(...) and ov1(K4); 3 of the night's
    programs were refused at that line, on both targets.
+   Since: 6093c186a (2026-12-15), as you asked ("Fix all 40 to 43").  Traced: as read.  A call returning a reference
+   to a class that isn't trivially copyable now takes the way any object is copied, by the class's own copy or move
+   constructor, the compiler's that isn't trivial too; a trivially copyable class's is still copied by its bytes.
+   Probes (2026-12-14/n3): b1 to b8 (b5 a B&& moved from, b7 an operator's B& result) and the night's p38470.cpp
+   agree with g++ on both targets.  Tests: case Diff41CopyFromReturnedReference (31; HCP65 f8eb6f03).
+   Checks (40, 41 and 43's fixes together, their snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed;
+   TestCppCompiler65Lib 273,119 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's;
+   25 of the 27 HCP65 programs build, as for finding 42's.  The IDE's own checks (IDEChecks.py) weren't run.
 
 42. A conversion function to a class, declared by a base that isn't at the object's start, runs on the wrong object
    Program (by hand from set g seed 42389's reduction, 2026-12-14/n4/e1.cpp):
@@ -1322,6 +1338,16 @@ four are the front end's.
    43737, 47384, 54472, 57538, 57846 and 62923, each reduced to a base's conversion function to a class used on a
    derived object (K0 k = o, const K0& r = o, K2&& r = o, f(o)), and each right with the object cast to the base
    first (42868, 62923 tried).  The groups' other programs (46959, 51441, 67315) are counted by signature only.
+   Since: de241269b (2026-12-15), as you asked ("Fix all 40 to 43").  Traced: as read, and the surrogate call object()
+   (a conversion function to a pointer to function, CPP65IRFrontEndCalls.cpp) did the same: s1.cpp and s2.cpp, K2's
+   at an offset and virtual, never ended on the old build.  The new CCPP65IRFrontEnd::ObjectClass gives Call the
+   object's own class, which ThisObject's BaseAddress moves to the function's.  Probes (2026-12-14/n4, n7, n8): c1 to
+   e4, s1, s2, i1, i2, j1 and j2 agree with g++ on both targets (c4 but for a 16 bit int's overflow on the W65C816,
+   the program's own).  Tests: case Diff42BaseConversionFunctionObject (63; HCP65 6ebc640c).
+   Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
+   273,023 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's; 25 of the 27 HCP65
+   programs build, HCP65DRGView as before and HCP65Kernal not, its image 16 KB past 0x40000 with and without the fix
+   alike (logs/ab42.txt: others' commits since finding 39's check).  The IDE's own checks (IDEChecks.py) weren't run.
 
 43. A class rvalue bound to T& by the MSVC allowance is chosen over a candidate C++ itself allows
    Program (by hand from set g seed 36515's reduction, 2026-12-14/n5/f1.cpp; reduced keeping unused objects):
@@ -1342,3 +1368,17 @@ four are the front end's.
    K3; 3 of the night's programs in its group, on both targets.  The night's own reduction of it drifted to an
    unused global whose constructor the link drops (CppParserTodo.txt question 12), 11 lines; keeping unused objects
    (a private switch) it reduced to this.
+   Since: a8bfa9f7f (2026-12-15), as you asked ("Fix all 40 to 43").  MSVC 14.29 under Wine settled what its allowance
+   does: it binds a class rvalue to T& only when nothing else takes the argument, after a user-defined conversion
+   (m2, m5) and ellipsis (m1) too; between two that need it the nearer base's (m3); with more arguments each compared
+   (m4, ambiguous).  The new rank CPPCR_RvalueToReference, just above none, is what CCPPOverloads::ConversionRank
+   gives such a binding: a temporary of the class (which was Qualification), an xvalue of it (std::move(b), which
+   was Exact) and a derived class's rvalue to its base's T& (which was Conversion).  Probes (2026-12-14/n5): f1 to
+   f6, g3, m2, m5 agree with g++ on both targets; g1, g2 and m3, which g++ refuses, give MSVC's answers, and m4 is
+   ambiguous as MSVC finds it.  m1, f(...) beside f(B&), now chooses f(...) as g++ and MSVC do, and is refused: the
+   compiler passes no object through an ellipsis; before, it called f(B&).  overloading.md says the allowance is
+   last.  Tests: case Diff43RvalueToReferenceLast (31) and TestCPPOverloadsRvalueToReference, MSVC's answers
+   (HCP65 b6a85080).
+   Checks (40, 41 and 43's fixes together, their snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed;
+   TestCppCompiler65Lib 273,119 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's;
+   25 of the 27 HCP65 programs build, as for finding 42's.  The IDE's own checks (IDEChecks.py) weren't run.

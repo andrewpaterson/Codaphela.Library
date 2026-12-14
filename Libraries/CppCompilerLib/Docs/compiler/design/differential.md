@@ -149,7 +149,7 @@ finding 5's, 2,202 lines, to 14; the rest is done by hand.
 
 ## Findings
 
-<!-- tests Diff01* Diff02* Diff03* Diff05* Diff06* Diff07* Diff08* Diff09* Diff10* Diff11* Diff12* Diff13* Diff14* Diff15* Diff16* Diff17* Diff18* Diff19* Diff20* Diff21* Diff22* Diff23* Diff25* Diff26* Diff27* Diff28* Diff29* Diff30* Diff31* Diff32* Diff33* Diff34* Diff35* Diff36* Diff37* Diff38* Diff39* -->
+<!-- tests Diff01* Diff02* Diff03* Diff05* Diff06* Diff07* Diff08* Diff09* Diff10* Diff11* Diff12* Diff13* Diff14* Diff15* Diff16* Diff17* Diff18* Diff19* Diff20* Diff21* Diff22* Diff23* Diff25* Diff26* Diff27* Diff28* Diff29* Diff30* Diff31* Diff32* Diff33* Diff34* Diff35* Diff36* Diff37* Diff38* Diff39* Diff40* Diff41* Diff42* Diff43* -->
 
 Each fixed finding becomes a conformance case in `Conformance/Clauses/Differential.txt`, its own group, run on both
 processors and checked with g++ like every other case.  Its `main` returns a small value folded from the checksum,
@@ -196,20 +196,17 @@ code refused, hangs) and I pick.
 | 37 | `K4& k = v` taken when `v`'s conversion function returns a `K4`, and `K4&& j = r` when `r`'s returns a `K4&`, by both and the semantic pass (found checking 36) | Both | The conversion function was chosen without its result's value category, and a `T&&` got a temporary copied from an lvalue it returns (C++14's wording, not CWG 1604's).  [`CCPPOverloads::ResultBinds`] takes only an lvalue for a `T&` that isn't const; [`CCPP65TypeChecker::ConvertedLvalue`] refuses the `T&&`. | c7d54675b | [Front End Design](front-end.md) | `#!case Diff37ConversionBindsReference` `#!case Diff37LvalueReferenceToValueRefused` `#!case Diff37ScalarLvalueReferenceToValueRefused` `#!case Diff37RvalueReferenceToLvalueRefused` `#!case Diff37ScalarRvalueReferenceToLvalueRefused` `#!case Diff37RvalueReferenceArgumentToLvalueRefused` |
 | 38 | `noexcept(a[1])` true when `a`'s `operator[]` may throw (found checking 35) | Both | A subscript that is an `operator[]`'s call was asked nothing; [`CCPPExceptions::MayThrow`] binds it and asks the function and its index. | c6dab412a | [Front End Design](front-end.md) | `#!case Diff38SubscriptOperatorMayThrow` |
 | 39 | `noexcept(a + o)` true when `o`'s conversion to `operator+`'s parameter may throw; so `a == o` and a free `operator*` (found checking 38) | Both | An operator function was asked, not its operands.  [`CCPPExceptions::OperatorCallMayThrow`] asks them as a call's arguments; [`CCPPExceptions::ArgumentMayThrow`] asks the move for an rvalue passed by value. | 4c14f92b3 | [Front End Design](front-end.md) | `#!case Diff39OperatorArgumentMayThrow` |
+| 40 | `f(C(1))` with `f(A)` and `f(const B&)`, `C` derived from `B` from `A`, refused as ambiguous (29 programs of the 2026-12-14 night) | Both | A class by value against a reference to one was never compared by base.  [`CCPPOverloads::CompareParameters`] prefers the nearer base's, as g++, clang++ and MSVC do. | d35068af1 | [Front End Design](front-end.md) | `#!case Diff40NearerBaseByValueOrReference` |
+| 41 | `B x = R();`, `R` returning `B&` and `B`'s implicit copy constructor not trivial, refused | Both | The result was copied only by its bytes; a class that isn't trivially copyable now takes its copy or move constructor, as any object does. | 6093c186a | [Copying and moving](../reference/special.md#copying-and-moving) | `#!case Diff41CopyFromReturnedReference` |
+| 42 | A conversion function to a class, of a base not at the object's start (or virtual), ran on the wrong object; so `object()` through one to a function pointer (eight groups of the night) | Both | The call was given the function's class as the object's.  [`CCPP65IRFrontEnd::ObjectClass`] gives the object's own, which `ThisObject` moves to the base. | de241269b | [Conversion functions](../reference/special.md#conversion-functions) | `#!case Diff42BaseConversionFunctionObject` |
+| 43 | A class rvalue bound to `T&` (the MSVC allowance) chosen over `f(A)`, `f(const A&)` or a user-defined conversion beside it | Both | The allowance's binding ranked with C++'s conversions; [`CPPCR_RvalueToReference`], below ellipsis, makes it the last resort, as MSVC 14.29 has it. | a8bfa9f7f | [Overloading](../reference/overloading.md#where-the-compiler-differs) | `#!case Diff43RvalueToReferenceLast` `#!case TestCPPOverloadsRvalueToReference` |
 
 Findings 10 to 14 came from our generator's first 360 programs: 56 of them differed on both processors alike, each
 from one of the first four, and one was refused.  With their fixes seeds 1 to 600 found finding 15, and checking its
 fix finding 16, which the generator has written since, through conversion functions returning a class.  Its first
 600 programs with them found one more, and its first night (2026-12-12) three of the four groups it had time to
-reduce, and one of Csmith's, and checking finding 17 one more.  17 to 23 and 25 to 39 are fixed (above), and 24 is
-kept as C++14 allows it (Decisions, below).  The night of 2026-12-14, on 39's fix, found 40 to 43, open:
-
-| | Fault | Processors | Cause, by reading |
-|---|---|---|---|
-| 40 | `f(C(1))` with `f(A)` and `f(const B&)`, `C` derived from `B` from `A`, refused as ambiguous (29 programs) | Both | [`CCPPOverloads::CompareParameters`] compares two bases only when both parameters are classes, or both references. |
-| 41 | `B x = R();`, `R` returning `B&` and `B`'s implicit copy constructor not trivial, refused | Both | The IR front end copies such a result by its bytes, and refuses a class that isn't trivially copyable. |
-| 42 | A conversion function to a class, of a base not at the object's start (or virtual), runs on the wrong object | Both | [`CCPP65IRFrontEnd::ConvertToObject`] gives the call the function's class as the object's. |
-| 43 | A class rvalue bound to `T&` (the MSVC allowance) is chosen over `f(A)` beside it; MSVC chooses `f(A)` | Both | The allowance's binding ranks with C++'s conversions, not below every candidate that doesn't need it. |
+reduce, and one of Csmith's, and checking finding 17 one more.  The night of 2026-12-14, on 39's fix, found 40 to 43.  17 to 23 and 25 to
+43 are fixed (above), and 24 is kept as C++14 allows it (Decisions, below).  None is open.
 
 Commits are CommonLibraries' unless marked HCP65.  Each fix was checked as every change to the compiler is: the
 compiler's tests, the 65 suites and TestLibc65 on both processors, and the HCP65 programs built.  Finding 6's
@@ -265,9 +262,10 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
 
 ## Not done
 
-- Findings 40 to 43 are open.  The 2026-12-14 night's 13 new groups are all traced: 42 is eight of them, 40, 41 and
-  43 one each, and one, a Csmith program too big for the AVR, reduced only to a difference of `int`'s width.  A
-  reduction can drift to an unused global whose constructor the link drops.
+- No finding is open.  The 2026-12-14 night's 13 new groups are all traced: 42 is eight of them, 40, 41 and 43 one
+  each, and one, a Csmith program too big for the AVR, reduced only to a difference of `int`'s width, which can't be
+  told from a fault.  Nights keep unused globals (question 40), so a reduction no longer drifts to one the link
+  drops.
 - Programs too big for the W65C816 (pile c) are only counted.  Each night about 50 are refused for more than a
   bank of code in one function or data past the linker's limit.
 - A W65C816 difference in a program too big for the AVR, which the 16 bit [`INT_MAX`] build doesn't explain, can

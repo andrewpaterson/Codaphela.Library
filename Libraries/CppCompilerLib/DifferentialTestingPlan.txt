@@ -1,5 +1,5 @@
-Status: in progress 2026-12-15 — steps 0-2, 4-12 built (3 not needed); questions 1-40 answered and 28, 29, 32, 33 and 35-40 built; findings 1-23, 25-39 fixed, 24 kept, 40-43 open
-Next: fix findings 40-43 (the user, 2026-12-15: "Fix all 40 to 43")
+Status: in progress 2026-12-15 — steps 0-2, 4-12 built (3 not needed); questions 1-40 answered and 28, 29, 32, 33 and 35-40 built; findings 1-23, 25-43 fixed, 24 kept, none open
+Next: a night's run on these fixes, when the user starts one
 
 Differential testing of the compiler against g++
 ================================================
@@ -1003,3 +1003,6 @@ Status
     again privately keeping unused objects (a switch in a private build only): findings 40-43, recorded, not fixed;
     42 explains eight groups, 40, 41 and 43 one each.  b-c-278585 isn't a finding: its original is too big for the
     AVR to tell.  All 13 groups traced 2026-12-14.
+  - Findings 40-43 fixed (2026-12-15, the user: "Fix all 40 to 43"), CommonLibraries de241269b, d35068af1, 6093c186a
+    and a8bfa9f7f, cases HCP65 6ebc640c, 30322f9d, f8eb6f03 and b6a85080; 42 checked alone, 40, 41 and 43 together.
+    The MSVC allowance (43) is now the last resort, as MSVC 14.29 has it.  No finding is open.
