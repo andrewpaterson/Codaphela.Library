@@ -1,4 +1,4 @@
-Status: in progress 2026-12-13 — findings 1-23, 25-38 fixed (Since: lines give the commits), 24 kept; 39 open
+Status: in progress 2026-12-14 — findings 1-23, 25-39 fixed (Since: lines give the commits), 24 kept; none open
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -1254,3 +1254,15 @@ four are the front end's.
    operands given its parameters, as CallMayThrow asks a call's arguments.  Only the noexcept operator's answer is
    wrong, the unsafe way.
    From: written by hand, 2026-12-13.
+   Since: 0f40692e7 (2026-12-14), as you asked ("trace and fix finding 39").  Traced: as read.  The new
+   CCPPExceptions::OperatorCallMayThrow asks an operator function's call as a call: the function, and its operands
+   given its parameters (ArgumentMayThrow), a member's the right operand, one that is no class's both; unary, binary
+   and [] calls ask it.  That made a - std::move(c), C passed by value, throw: ArgumentMayThrow asked C's copy
+   constructor for an rvalue too, as it did for a call's argument (F(std::move(c)), F(M()), wrong the safe way on the
+   old build too).  It now asks the move for an rvalue that isn't const, as ConstructionMayThrow does: a fix beyond
+   the finding, made so the operators weren't wrong where they had been right.  Probes (2026-12-13/f39 and f38/m1.cpp,
+   28 noexcept answers against g++, and findings 27, 29 and 31-38's again): all agree on both targets, 14 of them
+   were wrong before (the old build, g11).  Tests: case Diff39OperatorArgumentMayThrow (127; HCP65 bd5cd928).
+   Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
+   272,787 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's; 26 of the 27 HCP65
+   programs build, HCP65DRGView as before.  The IDE's own checks (IDEChecks.py) weren't run.

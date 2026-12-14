@@ -1,5 +1,5 @@
-Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23, 25-38 fixed, 24 kept, 39 open
-Next: put finding 39 to the user
+Status: in progress 2026-12-14 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23, 25-39 fixed, 24 kept, none open
+Next: a night's run on these fixes, when the user starts one; the 2026-12-12 night left 39 groups unreduced
 
 Differential testing of the compiler against g++
 ================================================
@@ -987,3 +987,6 @@ Status
     HCP65 08f5b9d9: a reference is bound through a conversion function only to a result of its value category.
   - Finding 38 fixed (2026-12-13, the same request), CommonLibraries c6dab412a, case HCP65 17140723: an
     operator[]'s call asks the function and its index.  Checking it found finding 39, not fixed.
+  - Finding 39 fixed (2026-12-14, the user: "trace and fix finding 39"), CommonLibraries 0f40692e7, case HCP65
+    bd5cd928: an operator function's call asks its operands as a call's arguments, and an rvalue passed by value
+    asks the move.  No finding is open.

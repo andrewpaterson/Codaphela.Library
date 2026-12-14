@@ -149,7 +149,7 @@ finding 5's, 2,202 lines, to 14; the rest is done by hand.
 
 ## Findings
 
-<!-- tests Diff01* Diff02* Diff03* Diff05* Diff06* Diff07* Diff08* Diff09* Diff10* Diff11* Diff12* Diff13* Diff14* Diff15* Diff16* Diff17* Diff18* Diff19* Diff20* Diff21* Diff22* Diff23* Diff25* Diff26* Diff27* Diff28* Diff29* Diff30* Diff31* Diff32* Diff33* Diff34* Diff35* Diff36* Diff37* Diff38* -->
+<!-- tests Diff01* Diff02* Diff03* Diff05* Diff06* Diff07* Diff08* Diff09* Diff10* Diff11* Diff12* Diff13* Diff14* Diff15* Diff16* Diff17* Diff18* Diff19* Diff20* Diff21* Diff22* Diff23* Diff25* Diff26* Diff27* Diff28* Diff29* Diff30* Diff31* Diff32* Diff33* Diff34* Diff35* Diff36* Diff37* Diff38* Diff39* -->
 
 Each fixed finding becomes a conformance case in `Conformance/Clauses/Differential.txt`, its own group, run on both
 processors and checked with g++ like every other case.  Its `main` returns a small value folded from the checksum,
@@ -195,17 +195,14 @@ code refused, hangs) and I pick.
 | 36 | `static_cast<K4&>(r)` refused when `r`'s conversion function returns `K4&`, and `(K4&)r` read `r`'s own bytes as a `K4` (found checking 34) | Both | A cast to a reference was only its operand itself ([expr.static.cast] 2, 3), not `T& t(x)` (4).  [`CCPP65TypeChecker::InitialisesReference`] says when it is; [`CCPP65TypeChecker::ReferenceCast`] and [`CCPP65IRFrontEnd::ReferenceCastPlace`] make it so. | 2583294da | [Front End Design](front-end.md) | `#!case Diff36ReferenceCastInitialises` `#!case Diff36ReferenceCastTemporaryRefused` |
 | 37 | `K4& k = v` taken when `v`'s conversion function returns a `K4`, and `K4&& j = r` when `r`'s returns a `K4&`, by both and the semantic pass (found checking 36) | Both | The conversion function was chosen without its result's value category, and a `T&&` got a temporary copied from an lvalue it returns (C++14's wording, not CWG 1604's).  [`CCPPOverloads::ResultBinds`] takes only an lvalue for a `T&` that isn't const; [`CCPP65TypeChecker::ConvertedLvalue`] refuses the `T&&`. | c7d54675b | [Front End Design](front-end.md) | `#!case Diff37ConversionBindsReference` `#!case Diff37LvalueReferenceToValueRefused` `#!case Diff37ScalarLvalueReferenceToValueRefused` `#!case Diff37RvalueReferenceToLvalueRefused` `#!case Diff37ScalarRvalueReferenceToLvalueRefused` `#!case Diff37RvalueReferenceArgumentToLvalueRefused` |
 | 38 | `noexcept(a[1])` true when `a`'s `operator[]` may throw (found checking 35) | Both | A subscript that is an `operator[]`'s call was asked nothing; [`CCPPExceptions::MayThrow`] binds it and asks the function and its index. | c6dab412a | [Front End Design](front-end.md) | `#!case Diff38SubscriptOperatorMayThrow` |
+| 39 | `noexcept(a + o)` true when `o`'s conversion to `operator+`'s parameter may throw; so `a == o` and a free `operator*` (found checking 38) | Both | An operator function was asked, not its operands.  [`CCPPExceptions::OperatorCallMayThrow`] asks them as a call's arguments; [`CCPPExceptions::ArgumentMayThrow`] asks the move for an rvalue passed by value. | 0f40692e7 | [Front End Design](front-end.md) | `#!case Diff39OperatorArgumentMayThrow` |
 
 Findings 10 to 14 came from our generator's first 360 programs: 56 of them differed on both processors alike, each
 from one of the first four, and one was refused.  With their fixes seeds 1 to 600 found finding 15, and checking its
 fix finding 16, which the generator has written since, through conversion functions returning a class.  Its first
 600 programs with them found one more, and its first night (2026-12-12) three of the four groups it had time to
-reduce, and one of Csmith's, and checking finding 17 one more.  17 to 23 and 25 to 38 are fixed (above), and 24 is
-kept as C++14 allows it (Decisions, below); 39, found checking 38, is open:
-
-| | Fault | Processors | Cause, by reading |
-|---|---|---|---|
-| 39 | `noexcept(a + o)` true when `o`'s conversion to `operator+`'s parameter may throw; so `a == o` and a free `operator*` (found checking 38) | Both | By reading: an operator function is asked, not its operands given its parameters. |
+reduce, and one of Csmith's, and checking finding 17 one more.  17 to 23 and 25 to 39 are fixed (above), and 24 is
+kept as C++14 allows it (Decisions, below).  None is open.
 
 Commits are CommonLibraries' unless marked HCP65.  Each fix was checked as every change to the compiler is: the
 compiler's tests, the 65 suites and TestLibc65 on both processors, and the HCP65 programs built.  Finding 6's
@@ -261,7 +258,7 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
 
 ## Not done
 
-- Finding 39 is open.  Of the 2026-12-12 night's 43 new groups four were reduced:
+- No finding is open.  Of the 2026-12-12 night's 43 new groups four were reduced:
   later nights reduce more, as they run with our generator while its faults are open (question 34).
 - Programs too big for the W65C816 (pile c) are only counted.  Each night about 50 are refused for more than a
   bank of code in one function or data past the linker's limit.
