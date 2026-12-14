@@ -1045,7 +1045,7 @@ TRISTATE CYAMLParser::AddScalar(const char* szName, const char* szPlain)
 	{
 		return AddNullAttribute(szName, true);
 	}
-	if (FindStringInList(szPlain, gaszYAMLNulls, sizeof(gaszYAMLNulls) / sizeof(gaszYAMLNulls[0])) != ARRAY_ELEMENT_NOT_FOUND)
+	if (IsStringInList(szPlain, gaszYAMLNulls, sizeof(gaszYAMLNulls) / sizeof(gaszYAMLNulls[0])))
 	{
 		return AddNullAttribute(szName, true);
 	}

@@ -47,6 +47,8 @@ size		FindPrefixInList(const char* szText, const char* const* aszList, size uiCo
 size		FindSuffixInList(const char* szText, const char* const* aszList, size uiCount = STRING_LIST_TO_NULL);  //The first of the list that szText ends with.
 size		FindStringInTable(const char* szText, const char* const* pszFirst, size uiStride, size uiCount = STRING_LIST_TO_NULL);
 size		FindStringInTable(const char* szText, size uiLength, const char* const* pszFirst, size uiStride, size uiCount = STRING_LIST_TO_NULL);
+inline bool	IsStringInList(const char* szText, const char* const* aszList, size uiCount = STRING_LIST_TO_NULL) { return FindStringInList(szText, aszList, uiCount) != ARRAY_ELEMENT_NOT_FOUND; }  //Whether szText is one of the list's.
+inline bool	IsStringInList(const char* szText, size uiLength, const char* const* aszList, size uiCount = STRING_LIST_TO_NULL) { return FindStringInList(szText, uiLength, aszList, uiCount) != ARRAY_ELEMENT_NOT_FOUND; }
 int			MemICmp(const void* pv1, const void* pv2, size iLength);
 int			MemICmpLarge(const void* pv1, const void* pv2, lsize iLength);
 int			MemCmp(const void* pv1, size iLen1, const void* pv2, size iLen2);

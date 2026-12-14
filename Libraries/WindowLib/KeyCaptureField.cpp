@@ -117,7 +117,7 @@ void CKeyCaptureField::KeyDownAction(SComponentInputEvent* psEvent)
 	bool				bAlt;
 	bool				bShift;
 
-	if (FindStringInList(psEvent->szName, gaszKeyCaptureIgnored, sizeof(gaszKeyCaptureIgnored) / sizeof(gaszKeyCaptureIgnored[0])) != ARRAY_ELEMENT_NOT_FOUND)
+	if (IsStringInList(psEvent->szName, gaszKeyCaptureIgnored, sizeof(gaszKeyCaptureIgnored) / sizeof(gaszKeyCaptureIgnored[0])))
 	{
 		return;
 	}

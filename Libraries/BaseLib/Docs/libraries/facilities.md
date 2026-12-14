@@ -39,7 +39,7 @@ test, a quoted append, a text looked for in an array of texts.
 
 | Need | Use | Library |
 |---|---|---|
-| Whether a word is one of a fixed list, or which; a list's text that starts or ends a text | [`FindStringInList`], [`FindStringInListIgnoreCase`], [`FindPrefixInList`], [`FindSuffixInList`], [`FindStringInTable`] | BaseLib |
+| Whether a word is one of a fixed list, or which; a list's text that starts or ends a text | [`IsStringInList`], [`FindStringInList`], [`FindStringInListIgnoreCase`], [`FindPrefixInList`], [`FindSuffixInList`], [`FindStringInTable`] | BaseLib |
 | Comparing text, with or without case; finding text without case | [`StringCompare`], [`StringInsensitiveCompare`], [`MemICmp`], [`StrIStr`] | BaseLib |
 | Reading a format: numbers, names, quoted strings, exact text, with comments and white space skipped | [`CTextParser`], with a [`STextParserConfig`] when C++ comments aren't the format's | BaseLib |
 | XML, JSON, YAML, CSV, properties files | The parsers on [Parsers and Markup](baselib/parsers-and-markup.md) | BaseLib |

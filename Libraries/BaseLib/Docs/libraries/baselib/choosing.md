@@ -14,7 +14,7 @@ first:
 
 | Written | Use | Why |
 |---|---|---|
-| A loop of string compares over a fixed list of words ("is this a keyword", "which enumerator is this name") | [`FindStringInList`], [`FindPrefixInList`], [`FindSuffixInList`], [`FindStringInTable`] ([`BaseLib/StringHelper.h`]) | One call that says what it does.  Not a container: the list is a `static const char*` array, or a field of a table's rows. |
+| A loop of string compares over a fixed list of words ("is this a keyword", "which enumerator is this name") | [`IsStringInList`] (whether), [`FindStringInList`] (which), [`FindPrefixInList`], [`FindSuffixInList`], [`FindStringInTable`] ([`BaseLib/StringHelper.h`]) | One call that says what it does.  Not a container: the list is a `static const char*` array, or a field of a table's rows. |
 | A [`CMapStringInt`] (or [`CMapStringString`], [`CMapStringTemplate`]) | [`CHashMapString`]`<V>`; [`CHashSetString`] when the value is only "seen" | The sorted map allocates each key apart and finds one by a binary search of string compares through a function pointer; the hash map hashes once and compares once. |
 | [`CArrayChars::AddIfUnique`] in a loop, to gather distinct names | [`CHashSetString`]; its entries are in the order added and each has an index | AddIfUnique compares the new text with every text held: gathering n names costs n² / 2 compares. |
 | Numbers made into text ("file:line") to be a string map's key | [`CHashMapLongTemplate`]`<V>`, the numbers packed into the key (`(file << 32) | line`) | No text is built, allocated or compared for each lookup. |
