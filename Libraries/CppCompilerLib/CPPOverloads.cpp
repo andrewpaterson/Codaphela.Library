@@ -2611,6 +2611,14 @@ int CCPPOverloads::CompareParameters(SCPP65Type* psFirst, SCPP65Type* psSecond, 
 		psFirstBase = psFirst;
 		psSecondBase = psSecond;
 	}
+	else if ((psFirst->IsClass() && psSecond->IsReference() && psSecond->psBase->IsClass()) || (psFirst->IsReference() && psFirst->psBase->IsClass() && psSecond->IsClass()))
+	{
+		//An object of a derived class to one base by value and to another by reference: both are derived to base
+		//Conversions ([over.best.ics] 6, [over.ics.ref] 1), the nearer base's the better, as g++, clang++ and MSVC
+		//take them (4.4 names the two forms in two bullets).
+		psFirstBase = psFirst->IsReference() ? psFirst->psBase : psFirst;
+		psSecondBase = psSecond->IsReference() ? psSecond->psBase : psSecond;
+	}
 	else if (psFirst->IsMemberPointer() && psSecond->IsMemberPointer() && psFirst->pcClass && psSecond->pcClass && (psFirst->pcClass != psSecond->pcClass))
 	{
 		//int A::* to int B::* is better than to int C::* where C is derived from B.
