@@ -1127,7 +1127,7 @@ bool CCPP65IRFrontEnd::ConvertToObject(SCPP65IRPlace* psPlace, CCPPFunction* pcC
 	pcClass = psPlace->psType->pcClass;
 	psReturn = pcConversion->mpsReturn;
 	msElide = (psReturn->IsClass() && (psReturn->pcClass != pcClass)) ? IRNone() : psPlace->sAddress;
-	bResult = Call(pcConversion, FunctionSymbol(pcConversion), NULL, &mapcNone, &sMade, pcSource, false, pcConversion->mpcClass, true, IRNone());
+	bResult = Call(pcConversion, FunctionSymbol(pcConversion), NULL, &mapcNone, &sMade, pcSource, false, ObjectClass(pcSource, pcConversion->mpcClass), true, IRNone());
 	msElide = IRNone();
 	if (!bResult)
 	{

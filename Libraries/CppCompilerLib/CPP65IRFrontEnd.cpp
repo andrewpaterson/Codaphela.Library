@@ -2792,6 +2792,24 @@ bool CCPP65IRFrontEnd::VerifyIR(CIRFunction* pcFunction, const char* szFile, int
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The class of pcObject, an object a member function of pcFunctionClass is
+// called on without the binder's bound call saying it: its own, so that
+// ThisObject moves it to the function's class (a base, perhaps virtual or
+// not at its start); pcFunctionClass if it isn't of a class.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPClass* CCPP65IRFrontEnd::ObjectClass(CCPPSyntax* pcObject, CCPPClass* pcFunctionClass)
+{
+	SCPP65Type*	psType;
+
+	psType = mpcUnit->GetTypeChecker()->TypeOf(pcObject);
+	psType = psType ? psType->WithoutReference() : NULL;
+	return (psType && psType->IsClass() && psType->pcClass) ? psType->pcClass : pcFunctionClass;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How far into an object of pcDerived its base psBase is; 0 if psBase isn't
 // a base of it (or either is NULL), CPP_VIRTUAL_PATH if it is through a
 // virtual base (BaseAddress finds it).

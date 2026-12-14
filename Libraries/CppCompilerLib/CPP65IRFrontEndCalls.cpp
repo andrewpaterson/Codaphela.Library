@@ -77,7 +77,7 @@ bool CCPP65IRFrontEnd::CallExpression(CCPPSyntaxCallExpression* pcCall, SCPP65IR
 		return QualifiedImplicitAssignment(&cBound, psValue);
 	case CPPBC_Surrogate:
 		//object(): the pointer its conversion function gives, called.  [over.call.object] 2
-		if (!Call(cBound.mpcFunction, FunctionSymbol(cBound.mpcFunction), NULL, &mapcNone, &sObject, cBound.mpcObject, false, cBound.mpcFunction->mpcClass))
+		if (!Call(cBound.mpcFunction, FunctionSymbol(cBound.mpcFunction), NULL, &mapcNone, &sObject, cBound.mpcObject, false, ObjectClass(cBound.mpcObject, cBound.mpcFunction->mpcClass)))
 		{
 			return false;
 		}
