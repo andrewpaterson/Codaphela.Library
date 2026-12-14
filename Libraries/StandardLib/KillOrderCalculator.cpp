@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/BinaryHeap.h"
 #include "BaseLib/Logger.h"
 #include "BaseObject.h"
 #include "Objects.h"
@@ -105,76 +106,13 @@ static int CompareKillOrderObject(const void* pv1, const void* pv2)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The objects that can go next, by where they were found, smallest first.
+// The objects that can go next are a heap (BinaryHeap.h) of where they
+// were found, smallest first.
 //
 //////////////////////////////////////////////////////////////////////////
-static void KillOrderReadyPush(CArrayTemplate<size>* pauiReady, size uiFound)
+static bool KillOrderFoundBefore(size* puiLeft, size* puiRight)
 {
-	size	uiChild;
-	size	uiParent;
-	size	uiSwap;
-
-	pauiReady->Push(&uiFound);
-	uiChild = pauiReady->NumElements() - 1;
-	while (uiChild > 0)
-	{
-		uiParent = (uiChild - 1) / 2;
-		if (*pauiReady->Get(uiParent) <= *pauiReady->Get(uiChild))
-		{
-			break;
-		}
-		uiSwap = *pauiReady->Get(uiParent);
-		*pauiReady->Get(uiParent) = *pauiReady->Get(uiChild);
-		*pauiReady->Get(uiChild) = uiSwap;
-		uiChild = uiParent;
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static size KillOrderReadyPop(CArrayTemplate<size>* pauiReady)
-{
-	size	uiFirst;
-	size	uiLast;
-	size	uiNum;
-	size	uiParent;
-	size	uiChild;
-	size	uiSwap;
-
-	uiFirst = *pauiReady->Get(0);
-	pauiReady->Pop(&uiLast);
-	uiNum = pauiReady->NumElements();
-	if (uiNum == 0)
-	{
-		return uiFirst;
-	}
-
-	*pauiReady->Get(0) = uiLast;
-	uiParent = 0;
-	for (;;)
-	{
-		uiChild = uiParent * 2 + 1;
-		if (uiChild >= uiNum)
-		{
-			break;
-		}
-		if ((uiChild + 1 < uiNum) && (*pauiReady->Get(uiChild + 1) < *pauiReady->Get(uiChild)))
-		{
-			uiChild++;
-		}
-		if (*pauiReady->Get(uiParent) <= *pauiReady->Get(uiChild))
-		{
-			break;
-		}
-		uiSwap = *pauiReady->Get(uiParent);
-		*pauiReady->Get(uiParent) = *pauiReady->Get(uiChild);
-		*pauiReady->Get(uiChild) = uiSwap;
-		uiParent = uiChild;
-	}
-	return uiFirst;
+	return *puiLeft < *puiRight;
 }
 
 
@@ -250,14 +188,14 @@ void CKillOrderCalculator::OrderNesObjects(void)
 	{
 		if (*auiNumHolders.Get(i) == 0)
 		{
-			KillOrderReadyPush(&auiReady, i);
+			BinaryHeapPush(&auiReady, &i, KillOrderFoundBefore);
 		}
 	}
 
 	apcOrdered.Init();
 	while (auiReady.NumElements() > 0)
 	{
-		uiFound = KillOrderReadyPop(&auiReady);
+		BinaryHeapPop(&auiReady, &uiFound, KillOrderFoundBefore);
 		apcOrdered.Add(mapcKilledNesObjects.GetPtr(uiFound));
 		for (uiNeed = *auiFirstNeed.Get(uiFound); uiNeed < *auiFirstNeed.Get(uiFound + 1); uiNeed++)
 		{
@@ -265,7 +203,7 @@ void CKillOrderCalculator::OrderNesObjects(void)
 			(*auiNumHolders.Get(uiHeld))--;
 			if (*auiNumHolders.Get(uiHeld) == 0)
 			{
-				KillOrderReadyPush(&auiReady, uiHeld);
+				BinaryHeapPush(&auiReady, &uiHeld, KillOrderFoundBefore);
 			}
 		}
 	}
