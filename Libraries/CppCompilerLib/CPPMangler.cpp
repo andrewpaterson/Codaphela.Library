@@ -895,3 +895,422 @@ const char* CCPPMangler::GetOperatorLabel(int64 lliName)
 	}
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The length of the name a C or N type code has at uiAt (its digits), and
+// where the name starts (*puiName); 0 if there are no digits or the name
+// runs past uiLength.
+//
+//////////////////////////////////////////////////////////////////////////
+size CCPPMangler::FindTypeCodeLength(const char* szCodes, size uiLength, size uiAt, size* puiName)
+{
+	size	uiCount;
+	size	i;
+
+	uiCount = 0;
+	for (i = uiAt; (i < uiLength) && (szCodes[i] >= '0') && (szCodes[i] <= '9'); i++)
+	{
+		uiCount = (uiCount * 10) + (size)(szCodes[i] - '0');
+	}
+	if ((i == uiAt) || (uiCount == 0) || (i + uiCount > uiLength))
+	{
+		return 0;
+	}
+	*puiName = i;
+	return uiCount;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type AppendType wrote at *puiAt passed over; false, *puiAt anywhere,
+// if it isn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPMangler::SkipTypeCode(const char* szCodes, size uiLength, size* puiAt)
+{
+	size	uiName;
+	size	uiCount;
+	char	c;
+
+	while ((*puiAt < uiLength) && ((szCodes[*puiAt] == 'V') || (szCodes[*puiAt] == 'K')))
+	{
+		(*puiAt)++;
+	}
+	if (*puiAt >= uiLength)
+	{
+		return false;
+	}
+	c = szCodes[(*puiAt)++];
+	switch (c)
+	{
+	case 'v':	case 'b':	case 'c':	case 'a':	case 'h':	case 'w':	case 's':	case 't':
+	case 'i':	case 'j':	case 'l':	case 'm':	case 'x':	case 'y':	case 'f':	case 'd':	case 'e':
+		return true;
+	case 'D':
+		if ((*puiAt < uiLength) && ((szCodes[*puiAt] == 's') || (szCodes[*puiAt] == 'i') || (szCodes[*puiAt] == 'n')))
+		{
+			(*puiAt)++;
+			return true;
+		}
+		return false;
+	case 'P':
+	case 'R':
+	case 'O':
+		return SkipTypeCode(szCodes, uiLength, puiAt);
+	case 'A':
+		while ((*puiAt < uiLength) && (szCodes[*puiAt] >= '0') && (szCodes[*puiAt] <= '9'))
+		{
+			(*puiAt)++;
+		}
+		if ((*puiAt >= uiLength) || (szCodes[*puiAt] != '_'))
+		{
+			return false;
+		}
+		(*puiAt)++;
+		return SkipTypeCode(szCodes, uiLength, puiAt);
+	case 'F':
+		//Its return type, its parameters, z if it is variadic, and E.
+		if (!SkipTypeCode(szCodes, uiLength, puiAt))
+		{
+			return false;
+		}
+		while ((*puiAt < uiLength) && (szCodes[*puiAt] != 'E'))
+		{
+			if (szCodes[*puiAt] == 'z')
+			{
+				(*puiAt)++;
+			}
+			else if (!SkipTypeCode(szCodes, uiLength, puiAt))
+			{
+				return false;
+			}
+		}
+		if (*puiAt >= uiLength)
+		{
+			return false;
+		}
+		(*puiAt)++;
+		return true;
+	case 'C':
+	case 'N':
+		uiCount = FindTypeCodeLength(szCodes, uiLength, *puiAt, &uiName);
+		if (uiCount == 0)
+		{
+			return false;
+		}
+		*puiAt = uiName + uiCount;
+		return true;
+	case 'M':
+		return SkipTypeCode(szCodes, uiLength, puiAt) && SkipTypeCode(szCodes, uiLength, puiAt);
+	default:
+		return false;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What an X, XA, XM or Y template argument names (a label, a function's
+// name, a member's name, a template's scopes and name) and its E, passed
+// over: to the first E after which the arguments go on or end (at
+// uiLength, or "__"), as a name can have an E in it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPMangler::SkipArgumentEntity(const char* szArguments, size uiLength, size* puiAt)
+{
+	size	i;
+
+	for (i = *puiAt; i < uiLength; i++)
+	{
+		if ((szArguments[i] == 'E') && ((i + 1 == uiLength) || (szArguments[i + 1] == '_')))
+		{
+			*puiAt = i + 1;
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A template instance's arguments (a class's or a function's mszArguments,
+// written after "__T") at *puiAt passed over: each "_" and a type, L and a
+// value, X, XA, XM or XN and what it names, Y and a template, or J, a
+// pack, and E.  They end at uiLength or the "__" of what follows them.
+// False if there are none or they aren't these.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPMangler::SkipTemplateArguments(const char* szArguments, size uiLength, size* puiAt)
+{
+	size	uiStart;
+	char	c;
+
+	uiStart = *puiAt;
+	while ((*puiAt + 1 < uiLength) && (szArguments[*puiAt] == '_') && (szArguments[*puiAt + 1] != '_'))
+	{
+		(*puiAt)++;
+		c = szArguments[*puiAt];
+		if (c == 'L')
+		{
+			(*puiAt)++;
+			if ((*puiAt < uiLength) && (szArguments[*puiAt] == 'n'))
+			{
+				(*puiAt)++;
+			}
+			if ((*puiAt >= uiLength) || (szArguments[*puiAt] < '0') || (szArguments[*puiAt] > '9'))
+			{
+				return false;
+			}
+			while ((*puiAt < uiLength) && (szArguments[*puiAt] >= '0') && (szArguments[*puiAt] <= '9'))
+			{
+				(*puiAt)++;
+			}
+		}
+		else if ((c == 'X') && (*puiAt + 2 < uiLength) && (szArguments[*puiAt + 1] == 'N') && (szArguments[*puiAt + 2] == 'E'))
+		{
+			*puiAt += 3;
+		}
+		else if ((c == 'X') && (*puiAt + 1 < uiLength) && (szArguments[*puiAt + 1] == 'M'))
+		{
+			*puiAt += 2;
+			if (!SkipTypeCode(szArguments, uiLength, puiAt) || !SkipArgumentEntity(szArguments, uiLength, puiAt))
+			{
+				return false;
+			}
+		}
+		else if ((c == 'X') || (c == 'Y'))
+		{
+			*puiAt += ((c == 'X') && (*puiAt + 1 < uiLength) && (szArguments[*puiAt + 1] == 'A')) ? 2 : 1;
+			if (!SkipArgumentEntity(szArguments, uiLength, puiAt))
+			{
+				return false;
+			}
+		}
+		else if (c == 'J')
+		{
+			//A pack: types, and values each L, the value and E; then E.
+			(*puiAt)++;
+			while ((*puiAt < uiLength) && (szArguments[*puiAt] != 'E'))
+			{
+				if (szArguments[*puiAt] == 'L')
+				{
+					for ((*puiAt)++; (*puiAt < uiLength) && (szArguments[*puiAt] != 'E'); (*puiAt)++)
+					{
+					}
+					(*puiAt)++;
+				}
+				else if (!SkipTypeCode(szArguments, uiLength, puiAt))
+				{
+					return false;
+				}
+			}
+			if (*puiAt >= uiLength)
+			{
+				return false;
+			}
+			(*puiAt)++;
+		}
+		else if (!SkipTypeCode(szArguments, uiLength, puiAt))
+		{
+			return false;
+		}
+	}
+	return (*puiAt > uiStart) && ((*puiAt == uiLength) || ((*puiAt + 1 < uiLength) && (szArguments[*puiAt] == '_') && (szArguments[*puiAt + 1] == '_')));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where a part of a label that starts at uiAt ends: at the next "__" (not
+// one at uiAt, so a name that starts with _, _Unnamed3, is one part), or
+// at uiLength.
+//
+//////////////////////////////////////////////////////////////////////////
+size CCPPMangler::FindLabelPartEnd(const char* szLabel, size uiLength, size uiAt)
+{
+	size	i;
+
+	for (i = uiAt + 1; i + 1 < uiLength; i++)
+	{
+		if ((szLabel[i] == '_') && (szLabel[i + 1] == '_'))
+		{
+			return i;
+		}
+	}
+	return uiLength;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the part at uiAt is a function's parameters, the label's last
+// part or the last but a __B: F and their types (z after them for ...),
+// or Fv.  *puiEnd is where they end.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPMangler::IsParametersPart(const char* szLabel, size uiLength, size uiAt, size* puiEnd, bool* pbVariadic)
+{
+	size	i;
+
+	if ((uiAt >= uiLength) || (szLabel[uiAt] != 'F'))
+	{
+		return false;
+	}
+	*pbVariadic = false;
+	i = uiAt + 1;
+	if ((i < uiLength) && (szLabel[i] == 'v') && ((i + 1 == uiLength) || ((i + 4 == uiLength) && (memcmp(&szLabel[i + 1], "__B", 3) == 0))))
+	{
+		*puiEnd = i + 1;
+		return true;
+	}
+	while ((i < uiLength) && (szLabel[i] != 'z') && !((i + 3 == uiLength) && (memcmp(&szLabel[i], "__B", 3) == 0)))
+	{
+		if (!SkipTypeCode(szLabel, uiLength, &i))
+		{
+			return false;
+		}
+	}
+	if ((i < uiLength) && (szLabel[i] == 'z'))
+	{
+		*pbVariadic = true;
+		i++;
+	}
+	if ((i == uiAt + 1) && !*pbVariadic)
+	{
+		return false;
+	}
+	*puiEnd = i;
+	return (i == uiLength) || ((i + 3 == uiLength) && (memcmp(&szLabel[i], "__B", 3) == 0));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A function's label read back into its parts (SCPPFunctionLabel), as
+// AppendFunctionLabel writes them: its scopes and its name, then from its
+// end back, __B, its parameters, __R or __O, __V, __K and its template
+// arguments, those it has.  False if it isn't a function's label.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPMangler::ReadFunctionLabel(const char* szLabel, size uiLength, SCPPFunctionLabel* psDest)
+{
+	size	auiStarts[64];
+	size	auiEnds[64];
+	size	uiParts;
+	size	uiAt;
+	size	uiEnd;
+	size	uiParametersEnd;
+	size	uiLast;
+	bool	bVariadic;
+	bool	bParameters;
+	char	c;
+
+	memset(psDest, 0, sizeof(SCPPFunctionLabel));
+	if ((uiLength < 2) || (szLabel[0] != '_'))
+	{
+		return false;
+	}
+
+	//Its parts: each to the next "__", but template arguments and parameters to where they end (their class names can
+	//have "__" in them).
+	uiParts = 0;
+	bParameters = false;
+	bVariadic = false;
+	uiParametersEnd = 0;
+	for (uiAt = 1; uiAt < uiLength; uiAt = uiEnd + 2)
+	{
+		if (uiParts == 64)
+		{
+			return false;
+		}
+		uiEnd = uiAt + 1;
+		if ((uiAt + 1 < uiLength) && (szLabel[uiAt] == 'T') && (szLabel[uiAt + 1] == '_') && SkipTemplateArguments(szLabel, uiLength, &uiEnd))
+		{
+			//Template arguments, a class's or the function's.
+		}
+		else if ((uiParts > 0) && IsParametersPart(szLabel, uiLength, uiAt, &uiEnd, &bVariadic))
+		{
+			bParameters = true;
+			uiParametersEnd = uiEnd;
+		}
+		else
+		{
+			uiEnd = FindLabelPartEnd(szLabel, uiLength, uiAt);
+		}
+		auiStarts[uiParts] = uiAt;
+		auiEnds[uiParts] = uiEnd;
+		uiParts++;
+		if (uiEnd >= uiLength)
+		{
+			break;
+		}
+	}
+
+	//From the end back.
+	uiLast = uiParts;
+	if ((uiLast > 1) && (auiEnds[uiLast - 1] - auiStarts[uiLast - 1] == 1) && (szLabel[auiStarts[uiLast - 1]] == 'B'))
+	{
+		psDest->bBaseVersion = true;
+		uiLast--;
+	}
+	if ((uiLast > 1) && bParameters && (auiEnds[uiLast - 1] == uiParametersEnd))
+	{
+		psDest->bParameters = true;
+		psDest->bVariadic = bVariadic;
+		psDest->uiParameters = auiStarts[uiLast - 1] + 1;
+		psDest->uiParametersEnd = uiParametersEnd - (bVariadic ? 1 : 0);
+		if ((psDest->uiParametersEnd == psDest->uiParameters + 1) && (szLabel[psDest->uiParameters] == 'v'))
+		{
+			psDest->uiParametersEnd = psDest->uiParameters;
+		}
+		uiLast--;
+	}
+	if ((uiLast > 1) && (auiEnds[uiLast - 1] - auiStarts[uiLast - 1] == 1))
+	{
+		c = szLabel[auiStarts[uiLast - 1]];
+		if ((c == 'R') || (c == 'O'))
+		{
+			psDest->cReference = c;
+			uiLast--;
+		}
+	}
+	if ((uiLast > 1) && (auiEnds[uiLast - 1] - auiStarts[uiLast - 1] == 1) && (szLabel[auiStarts[uiLast - 1]] == 'V'))
+	{
+		psDest->bVolatile = true;
+		uiLast--;
+	}
+	if ((uiLast > 1) && (auiEnds[uiLast - 1] - auiStarts[uiLast - 1] == 1) && (szLabel[auiStarts[uiLast - 1]] == 'K'))
+	{
+		psDest->bConst = true;
+		uiLast--;
+	}
+	if ((uiLast > 1) && (szLabel[auiStarts[uiLast - 1]] == 'T') && (szLabel[auiStarts[uiLast - 1] + 1] == '_'))
+	{
+		psDest->uiArguments = auiStarts[uiLast - 1] + 1;
+		psDest->uiArgumentsEnd = auiEnds[uiLast - 1];
+		uiLast--;
+	}
+	if (uiLast == 0)
+	{
+		return false;
+	}
+	psDest->uiName = auiStarts[uiLast - 1];
+	psDest->uiNameEnd = auiEnds[uiLast - 1];
+	if (psDest->uiArgumentsEnd == 0)
+	{
+		psDest->uiArguments = psDest->uiNameEnd;
+		psDest->uiArgumentsEnd = psDest->uiNameEnd;
+	}
+	if (!psDest->bParameters)
+	{
+		psDest->uiParameters = psDest->uiNameEnd;
+		psDest->uiParametersEnd = psDest->uiNameEnd;
+	}
+	psDest->uiScopes = 1;
+	psDest->uiScopesEnd = (uiLast > 1) ? auiEnds[uiLast - 2] : 1;
+	return true;
+}
+

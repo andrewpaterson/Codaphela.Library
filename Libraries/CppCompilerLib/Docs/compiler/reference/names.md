@@ -593,6 +593,27 @@ The runtime's labels have no `_` in front, so no C++ name can make one.  Which l
 and which are local to the object, and how a label shared by units (an inline function's, a
 template instance's, a vtable's) is merged, is in [Assembly output](output.md).
 
+## Reading a label back
+
+<!-- tests TestCPPNamesRead -->
+
+[`CCPPMangler::ReadFunctionLabel`] reads a function's label back into its parts
+([`SCPPFunctionLabel`]), each a range of the label's text: its scopes, its name, a function
+template instance's arguments, its [qualifiers of this](#the-qualifiers-of-this), its parameters
+and whether it is a [base version](#base-versions).  [`CCPPMangler::SkipTypeCode`] passes over one
+[type](#types), and [`CCPPMangler::SkipTemplateArguments`] over a template instance's arguments.
+The IDE's Rename Assembly and profiler read labels with them, so a change to the writer is a change
+to these, beside it.
+
+A part ends at the next `__`, but template arguments and parameters end where their codes do, as a
+class's name in them can have `__` in it: `_Make__T_C12NGear__CGear__FC12NGear__CGearA4_iMC4CBoxi`
+is `Make`, its argument `NGear::CGear` and its parameters.  Where the writer writes two things the
+same, the reader takes parameters over a name: `_CFoo__Fi` is a function `CFoo(int)`, not a member
+`Fi` of `CFoo`, which has the same label, and `_CBox__T_i__Fill` is a function template's
+`CBox<int>(int, long, long)`, not `CBox<int>::Fill`.  Only a last part that is `F` and type codes
+alone is read so; a caller that knows the name it looks for reads the label as ending at it.  Every label a unit the compiler's tests compile defines
+is read back and written again from its parts, which must give the label (`#!case TestCPPNamesRead`).
+
 ## What keeps labels apart
 
 A program that keeps to the reserved names ([global.names] p1: none with `__`, none starting with

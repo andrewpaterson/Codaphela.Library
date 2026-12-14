@@ -29,6 +29,30 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPClass.h"
 
 
+//A function's label (CCPPMangler::AppendFunctionLabel) read back into its parts by CCPPMangler::ReadFunctionLabel, each
+//a range of the label's text: "_", its scopes each followed by "__", its name, then what follows it, each part after
+//"__": a function template instance's arguments (T_...), K, V, R or O, its parameters (F and their types, or Fv), and
+//B for a base version.  Where the writer writes two things the same, parameters are taken over a name: _CFoo__Fi is
+//CFoo(int), not a member Fi of CFoo, and _CBox__T_i__Fill a function template's CBox<int>(int, long, long).
+struct SCPPFunctionLabel
+{
+	size	uiScopes;			//Its scopes, from here (after the "_") to uiScopesEnd (before the "__" ending the last), as
+	size	uiScopesEnd;		//written: N__CBox__T_i; uiScopes == uiScopesEnd if it has none.
+	size	uiName;				//Its name ("Fill", "opIndex", "opConvert_PKc"), to uiNameEnd.
+	size	uiNameEnd;
+	size	uiArguments;		//A function template instance's arguments, after its "__T" ("_i_C4CBox"), to uiArgumentsEnd;
+	size	uiArgumentsEnd;		//both uiNameEnd if it has none.
+	bool	bConst;				//__K.
+	bool	bVolatile;			//__V.
+	char	cReference;			//'R' for __R (&), 'O' for __O (&&), else 0.
+	bool	bParameters;		//__F: its parameters' types from uiParameters to uiParametersEnd (none for __Fv), each one
+	size	uiParameters;		//CCPPMangler::SkipTypeCode passes over.
+	size	uiParametersEnd;
+	bool	bVariadic;			//Its parameters end in z: ...
+	bool	bBaseVersion;		//__B.
+};
+
+
 //Makes the labels of a unit's functions, classes and variables: their names in the assembly, which every
 //unit that names the same thing must make the same (hand-written assembly calls them too).  What it needs of
 //the unit is its tokeniser (the identifiers), its classes (a class without a name is numbered by its place)
@@ -73,10 +97,18 @@ public:
 	void				AppendFunctionName(CChars* psz, int64 lliName);
 	void				AppendType(CChars* psz, SCPP65Type* psType);
 
+	static bool			ReadFunctionLabel(const char* szLabel, size uiLength, SCPPFunctionLabel* psDest);
+	static bool			SkipTypeCode(const char* szCodes, size uiLength, size* puiAt);
+	static bool			SkipTemplateArguments(const char* szArguments, size uiLength, size* puiAt);
+	static size			FindTypeCodeLength(const char* szCodes, size uiLength, size uiAt, size* puiName);
+
 protected:
 	bool				IsOverloaded(CCPPFunction* pcFunction);
 	CCPPFunction*		FirstOfName(int64 lliName);
 	static const char*	GetOperatorLabel(int64 lliName);
+	static size			FindLabelPartEnd(const char* szLabel, size uiLength, size uiAt);
+	static bool			IsParametersPart(const char* szLabel, size uiLength, size uiAt, size* puiEnd, bool* pbVariadic);
+	static bool			SkipArgumentEntity(const char* szArguments, size uiLength, size* puiAt);
 };
 
 
