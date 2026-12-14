@@ -800,5 +800,5 @@ Questions from the reading (asked one at a time):
     Answering the run's findings on the new code: the token-text helper five checks had each written is
     CCPPIndexBodies::GetTokenText (CommonLibraries a2616159a, HCP65-IDE 900b8ebe1).
     The 8 Windows-only units (WinGdiLib, WinInputLib, VulkanWindowLib's GDI factory) still don't parse in Debug|GCC-x64,
-    so the run says nothing about them and keeps the 1,419 names they use out of the unused checks; asked, the user
-    accepted that.
+    so the run says nothing about them and keeps the 1,419 names they use out of the unused checks; the user
+    asked whether that was fine: it is, as in every run before, and is left so.
