@@ -141,8 +141,9 @@ enum EDebugModuleEvent
 
 
 //A thread of a process (a kernal's slot): its ID (the target's own; a process's main thread's is the process's), its
-//process, what it does now, where its stack may go (its lowest and highest bytes, 0 and 0 if the target doesn't say)
-//and its registers (the target's, NumRegisters of them, as the thread would have them if it ran now).
+//process, what it does now, where its stack may go (its lowest and highest bytes, 0 and 0 if the target doesn't say),
+//where it runs next (as GetProgramAddress says it for the running one) and its registers (the target's, NumRegisters
+//of them, as the thread would have them if it ran now).
 #define DEBUG_THREAD_ANY			0xFFFFFFFF
 #define DEBUG_THREAD_REGISTERS		16			//At least NumRegisters.
 
@@ -161,7 +162,7 @@ struct SDebugThread
 	uint32	uiState;		//EDebugThreadState.
 	uint32	uiStackLowest;
 	uint32	uiStackHighest;
-	uint32	uiPadding;
+	uint32	uiAddress;
 	uint64	auiRegisters[DEBUG_THREAD_REGISTERS];
 };
 
