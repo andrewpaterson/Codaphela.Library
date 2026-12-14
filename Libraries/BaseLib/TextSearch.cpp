@@ -29,16 +29,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static bool IsTextSearchWordCharacter(char c)
-{
-	return ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) || (c == '_');
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 static char ToTextSearchUpper(char c)
 {
 	return ((c >= 'a') && (c <= 'z')) ? (char)(c - 'a' + 'A') : c;
@@ -121,11 +111,11 @@ bool CTextSearch::IsAt(const char* szText, size uiLength, size uiPosition)
 
 	if (mbWholeWords)
 	{
-		if ((uiPosition > 0) && IsTextSearchWordCharacter(szPattern[0]) && IsTextSearchWordCharacter(szText[uiPosition - 1]))
+		if ((uiPosition > 0) && IsAsciiNameCharacter(szPattern[0]) && IsAsciiNameCharacter(szText[uiPosition - 1]))
 		{
 			return false;
 		}
-		if ((uiPosition + uiPattern < uiLength) && IsTextSearchWordCharacter(szPattern[uiPattern - 1]) && IsTextSearchWordCharacter(szText[uiPosition + uiPattern]))
+		if ((uiPosition + uiPattern < uiLength) && IsAsciiNameCharacter(szPattern[uiPattern - 1]) && IsAsciiNameCharacter(szText[uiPosition + uiPattern]))
 		{
 			return false;
 		}
@@ -177,11 +167,11 @@ size CTextSearch::FindRegex(const char* szText, size uiLength, size uiFrom)
 		}
 		if (mbWholeWords)
 		{
-			if ((msFound.uiStart > 0) && IsTextSearchWordCharacter(szText[msFound.uiStart]) && IsTextSearchWordCharacter(szText[msFound.uiStart - 1]))
+			if ((msFound.uiStart > 0) && IsAsciiNameCharacter(szText[msFound.uiStart]) && IsAsciiNameCharacter(szText[msFound.uiStart - 1]))
 			{
 				continue;
 			}
-			if ((msFound.uiEnd < uiLength) && IsTextSearchWordCharacter(szText[msFound.uiEnd - 1]) && IsTextSearchWordCharacter(szText[msFound.uiEnd]))
+			if ((msFound.uiEnd < uiLength) && IsAsciiNameCharacter(szText[msFound.uiEnd - 1]) && IsAsciiNameCharacter(szText[msFound.uiEnd]))
 			{
 				continue;
 			}

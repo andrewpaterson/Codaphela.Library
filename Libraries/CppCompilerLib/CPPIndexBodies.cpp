@@ -401,7 +401,7 @@ void CCPPBodiesFinder::AppendTokens(int32 iFirst, int32 iLast, CChars* pszDest)
 	{
 		pcToken = mpcTokeniser->Get((size)i);
 		psSource = mpcTokeniser->GetSource(pcToken);
-		bWord = (psSource->uiLength > 0) && (((psSource->szText[0] >= 'A') && (psSource->szText[0] <= 'Z')) || ((psSource->szText[0] >= 'a') && (psSource->szText[0] <= 'z')) || (psSource->szText[0] == '_'));
+		bWord = (psSource->uiLength > 0) && IsAsciiNameStart(psSource->szText[0]);
 		if (bWord && bLastWord)
 		{
 			pszDest->Append(' ');

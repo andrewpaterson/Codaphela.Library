@@ -257,7 +257,7 @@ static const char*	gaszCPPContextualKeywords[] = { "final", "override" };
 //////////////////////////////////////////////////////////////////////////
 static bool IsCPPKeywordSpelling(const char* sz)
 {
-	return ((sz[0] >= 'a') && (sz[0] <= 'z')) || ((sz[0] >= 'A') && (sz[0] <= 'Z')) || (sz[0] == '_');
+	return IsAsciiNameStart(sz[0]);
 }
 
 

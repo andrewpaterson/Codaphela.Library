@@ -173,7 +173,7 @@ TRISTATE GetCPPIdentifierCharacter(CTextParser* pcTextParser, char* pc, bool bFi
 		cCurrent = pcTextParser->Current();
 		*pc = cCurrent;
 		//The first character of an identifier must be one of these...
-		if (((cCurrent >= 'a') && (cCurrent <= 'z')) || ((cCurrent >= 'A') && (cCurrent <= 'Z')) || (cCurrent == '_'))
+		if (IsAsciiNameStart(cCurrent))
 		{
 			pcTextParser->StepRight();
 			return TRITRUE;

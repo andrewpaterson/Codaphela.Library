@@ -59,16 +59,6 @@ static size RegexMostElements(size uiElementSize, uint32 uiWanted)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static bool IsRegexWord(char c)
-{
-	return ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) || (c == '_');
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 static bool IsRegexLetter(char c)
 {
 	return ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z'));
@@ -134,7 +124,7 @@ static void AddRegexClassSet(SRegexClass* psClass, char cSet, bool bNot)
 		}
 		else if (cSet == 'w')
 		{
-			bIn = IsRegexWord((char)ui);
+			bIn = IsAsciiNameCharacter((char)ui);
 		}
 		else
 		{
@@ -907,7 +897,7 @@ bool CRegex::ParseEscape(CTextParser* pcParser, bool* pbNullable)
 		*pbNullable = true;
 		return Emit(pcParser, RO_BackReference, (int16)(c - '0'), 0);
 	}
-	if (IsRegexWord(c) && (c != '_'))
+	if (IsAsciiNameCharacter(c) && (c != '_'))
 	{
 		pcParser->StepLeft();
 		return Error(pcParser, "A \\ before this letter means nothing.");
@@ -976,7 +966,7 @@ bool CRegex::ParseClassCharacter(CTextParser* pcParser, SRegexClass* psClass, ch
 	default:
 		break;
 	}
-	if (IsRegexWord(c) && (c != '_'))
+	if (IsAsciiNameCharacter(c) && (c != '_'))
 	{
 		pcParser->StepLeft();
 		return Error(pcParser, "A \\ before this letter means nothing.");
@@ -1249,8 +1239,8 @@ bool CRegex::Run(const char* szText, size uiLength, size uiStart, size* puiEnd)
 				break;
 			case RO_WordBoundary:
 			case RO_NotWordBoundary:
-				bBefore = (uiPosition > 0) && IsRegexWord(szText[uiPosition - 1]);
-				bAfter = (uiPosition < uiLength) && IsRegexWord(szText[uiPosition]);
+				bBefore = (uiPosition > 0) && IsAsciiNameCharacter(szText[uiPosition - 1]);
+				bAfter = (uiPosition < uiLength) && IsAsciiNameCharacter(szText[uiPosition]);
 				bOK = (bBefore != bAfter) == (psInstruction->uiOp == RO_WordBoundary);
 				uiPC++;
 				break;

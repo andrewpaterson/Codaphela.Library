@@ -228,7 +228,7 @@ EPreprocessorDirective CPreprocessorLexer::GetDirective(void)
 	//The directive name is the whole identifier; '#include_next' is not '#include'.
 	szName = GetPos();
 	szEnd = szName;
-	while ((szEnd <= GetEnd()) && (((*szEnd >= 'a') && (*szEnd <= 'z')) || ((*szEnd >= 'A') && (*szEnd <= 'Z')) || ((*szEnd >= '0') && (*szEnd <= '9')) || (*szEnd == '_')))
+	while ((szEnd <= GetEnd()) && IsAsciiNameCharacter(*szEnd))
 	{
 		szEnd++;
 	}

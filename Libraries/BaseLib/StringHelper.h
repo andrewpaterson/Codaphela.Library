@@ -66,6 +66,13 @@ size		SkipBlanks(const char* szString, size uiPos, size uiEnd);  //The first ind
 size		SkipBlanksBack(const char* szString, size uiPos, size uiStart);  //Back from uiPos over the spaces and tabs before it, to uiStart at most.
 const char*	ReadDecimal(const char* szString, size* puiValue);  //The decimal digits at szString as *puiValue (0 for none): past them.
 size		ReadDecimal(const char* szString, size uiPos, size uiEnd, size* puiValue);  //As ReadDecimal, from uiPos and before uiEnd.
+
+//Whether c is a letter or '_' (IsAsciiNameStart), or a letter, a digit or '_' (IsAsciiNameCharacter): where a name
+//starts and what it goes on with, in ASCII.  Use these, not the ranges written out.  CppCompilerLib's IsCPPNameStart
+//and IsCPPNameCharacter count UTF-8's bytes (0x80 and up) too; CTextNavigation::IsWordChar is IsAsciiNameCharacter
+//and those bytes.
+inline bool	IsAsciiNameStart(char c) { return ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || (c == '_'); }
+inline bool	IsAsciiNameCharacter(char c) { return IsAsciiNameStart(c) || ((c >= '0') && (c <= '9')); }
 char*		StrCpySafe(char* szDest, const char* szSource, size iDestLength, size* piSourceLength = NULL);
 char*		StrCatSafe(char* szDest, const char* szSource, size iDestLength, size* piSourceLength = NULL);
 char*		StrCpy(char* szDest, const char* szString, const char* szLastCharInclusive);

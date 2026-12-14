@@ -302,7 +302,7 @@ bool CCPPTypeWriter::StartsWithName(CChars* psz)
 		return false;
 	}
 	c = psz->GetChar(0);
-	return (c == '_') || ((c >= 'A') && (c <= 'Z')) || ((c >= 'a') && (c <= 'z'));
+	return IsAsciiNameStart(c);
 }
 
 

@@ -718,7 +718,7 @@ bool CCPPIndex::ReadSuppressedNames(const char* szComment, int32 iLength, CChars
 			i++;
 		}
 		iName = i;
-		while ((i < iLength) && (((szComment[i] >= 'A') && (szComment[i] <= 'Z')) || ((szComment[i] >= 'a') && (szComment[i] <= 'z')) || ((szComment[i] >= '0') && (szComment[i] <= '9')) || (szComment[i] == '_')))
+		while ((i < iLength) && IsAsciiNameCharacter(szComment[i]))
 		{
 			i++;
 		}
