@@ -20,7 +20,6 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
-#include "FillContainer.h"
 #include "Label.h"
 #include "RoundedBoxCanvasDraw.h"
 #include "SettingsDialog.h"
@@ -109,11 +108,10 @@ Ptr<CDialog> CSettingsDialog::GetDialog(void) const { return mpDialog; }
 //////////////////////////////////////////////////////////////////////////
 Ptr<CComponent> CSettingsDialog::CreateBody(void)
 {
-	Ptr<CWindow>			pWindow;
-	SDialogLook*			psLook;
-	Ptr<CGridContainer>		pBody;
-	Ptr<CFillContainer>		pGap;
-	SInsets					sInsets;
+	Ptr<CWindow>		pWindow;
+	SDialogLook*		psLook;
+	Ptr<CGridContainer>	pBody;
+	SInsets				sInsets;
 
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
@@ -129,9 +127,7 @@ Ptr<CComponent> CSettingsDialog::CreateBody(void)
 
 	pBody = OMalloc<CGridContainer>(pWindow);
 	pBody->AddComponent(mpPageList, 0, 0, 1, 1, 0, 1);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(SETTINGS_DIALOG_GAP, 1);
-	pBody->AddComponent(pGap, 1, 0);
+	pBody->AddGap(1, 0, SETTINGS_DIALOG_GAP, 1);
 	pBody->AddComponent(mpPageHolder, 2, 0, 1, 1, 1, 1);
 	return pBody;
 }

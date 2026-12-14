@@ -21,7 +21,9 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Logger.h"
 #include "BaseLib/ArrayBit.h"
 #include "StandardLib/ClassDefines.h"
+#include "StandardLib/Objects.h"
 #include "ContainerStyle.h"
+#include "FillContainer.h"
 #include "GridContainer.h"
 
 
@@ -337,6 +339,24 @@ bool CGridContainer::AddComponent(Ptr<CComponent> pComponent, int iColumn, int i
 	pcCell = macCells.Add();
 	pcCell->Init(iColumn < 0 ? 0 : iColumn, iRow < 0 ? 0 : iRow, iColumnSpan < 1 ? 1 : iColumnSpan, iRowSpan < 1 ? 1 : iRowSpan, iWidthWeight < 0 ? 0 : iWidthWeight, iHeightWeight < 0 ? 0 : iHeightWeight);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A gap of iWidth by iHeight in a cell: an empty CFillContainer of that
+// desired size, what is behind the grid showing through it.  It keeps a
+// column at least iWidth wide and a row at least iHeight high (1 on the
+// axis that should take nothing of its own).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CGridContainer::AddGap(int iColumn, int iRow, int iWidth, int iHeight)
+{
+	Ptr<CFillContainer>	pGap;
+
+	pGap = OMalloc<CFillContainer>(mpWindow);
+	pGap->SetDesiredSize(iWidth, iHeight);
+	return AddComponent(pGap, iColumn, iRow);
 }
 
 

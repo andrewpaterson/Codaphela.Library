@@ -253,7 +253,6 @@ public:
 protected:
 	int32			GetMetric(EThemeMetric eMetric);
 	Ptr<CComponent>	CreateBody(void);
-	Ptr<CComponent>	CreateGap(void);
 	size			AddScopePage(const char* szName, Ptr<CComponent> pContent);
 	void			ShowScopeContent(void);
 	void			AddRow(SFindInFilesItem* psItem);

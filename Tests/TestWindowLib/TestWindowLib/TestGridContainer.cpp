@@ -992,6 +992,69 @@ void TestGridContainerNestedGridHeight(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Gaps added to a grid hold its tracks apart: a column 7 wide between two
+// canvases, a row 5 high under them before a third; the gaps are fill
+// containers, one more child each.  The window's grid centres its
+// unweighted tracks, so the places are measured from the first canvas.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGridContainerAddGap(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	ObjectsInit();
+	{
+		Ptr<CWindow>			pTestWindow;
+		Ptr<CTickTestRefWindow>	pTick;
+		SDataTestRefWindow		cData;
+		CPointer				pNull;
+		Ptr<CGridContainer>		pGrid;
+		Ptr<CCanvas>			pLeft;
+		Ptr<CCanvas>			pRight;
+		Ptr<CCanvas>			pBelow;
+		SInt32Vec2				sLeft;
+		SInt32Vec2				sVec;
+
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
+		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Grid Container", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+
+		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pTestWindow->SetContainer(pGrid);
+		pLeft = CreateGridTestCanvas(pTestWindow, 30, 12);
+		pRight = CreateGridTestCanvas(pTestWindow, 40, 12);
+		pBelow = CreateGridTestCanvas(pTestWindow, 30, 6);
+		pGrid->AddComponent(pLeft, 0, 0);
+		AssertTrue(pGrid->AddGap(1, 0, 7, 1));
+		pGrid->AddComponent(pRight, 2, 0);
+		AssertTrue(pGrid->AddGap(0, 1, 1, 5));
+		pGrid->AddComponent(pBelow, 0, 2);
+		AssertSize(5, pGrid->NumComponents());
+
+		pTestWindow->Layout();
+		sLeft = pLeft->GetPosition();
+		sVec = pRight->GetPosition();
+		AssertInt32Vec2(sLeft.x + 30 + 7, sLeft.y, &sVec);
+		sVec = pBelow->GetPosition();
+		AssertInt32Vec2(sLeft.x, sLeft.y + 12 + 5, &sVec);
+
+		pLeft = NULL;
+		pRight = NULL;
+		pBelow = NULL;
+		pGrid = NULL;
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+		pTick = NULL;
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A grid with insets lays its cells out inside them and needs them as
 // well as its cells: top 2, right 3, bottom 4 and left 5.  The fixed
 // cell sits at the insets' top left and the weighted one takes the rest.
@@ -1087,6 +1150,7 @@ void TestGridContainer(void)
 	TestGridContainerActualBounds();
 	TestGridContainerRelayout();
 	TestGridContainerNestedGridHeight();
+	TestGridContainerAddGap();
 
 	TestStatistics();
 }

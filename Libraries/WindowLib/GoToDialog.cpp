@@ -165,11 +165,10 @@ bool CGoToDialog::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CComponent> CGoToDialog::CreateBody(void)
 {
-	Ptr<CWindow>			pWindow;
-	SDialogLook*			psLook;
-	Ptr<CGridContainer>		pBody;
-	Ptr<CFillContainer>		pGap;
-	SInsets					sInsets;
+	Ptr<CWindow>		pWindow;
+	SDialogLook*		psLook;
+	Ptr<CGridContainer>	pBody;
+	SInsets				sInsets;
 
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
@@ -180,18 +179,14 @@ Ptr<CComponent> CGoToDialog::CreateBody(void)
 	mpTabs->SetAlignment(CSH_Stretch, CSV_Top);
 	pBody->AddComponent(mpTabs, 0, 0, 1, 1, 1, 0);
 
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
-	pBody->AddComponent(pGap, 0, 1);
+	pBody->AddGap(0, 1, GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
 
 	OMallocHeld<CTextField>(mpField, pWindow, psLook->pcTheme, "");
 	mpField->SetColumns(10);
 	mpField->SetAlignment(CSH_Stretch, CSV_Center);
 	pBody->AddComponent(mpField, 0, 2, 1, 1, 1, 0);
 
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
-	pBody->AddComponent(pGap, 0, 3);
+	pBody->AddGap(0, 3, GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
 
 	sInsets.Init(4, 0);
 	OMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
@@ -265,15 +260,11 @@ int32 CGoToDialog::AddIcon(Ptr<CImageCel> pIcon)
 //////////////////////////////////////////////////////////////////////////
 void CGoToDialog::AddPreview(Ptr<CFont> pTitleFont, Ptr<CFontFamily> pCodeFamily)
 {
-	Ptr<CFillContainer>	pGap;
-
 	if (mpPreview.IsNotNull())
 	{
 		return;
 	}
-	pGap = OMalloc<CFillContainer>(mpDialog->GetWindow());
-	pGap->SetDesiredSize(GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
-	mpBody->AddComponent(pGap, 0, 5);
+	mpBody->AddGap(0, 5, GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
 	OMallocHeld<CCodePreview>(mpPreview, mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, pTitleFont, pCodeFamily);
 	mpPreview->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpPreview->SetDesiredSize(-1, GO_TO_DIALOG_PREVIEW);

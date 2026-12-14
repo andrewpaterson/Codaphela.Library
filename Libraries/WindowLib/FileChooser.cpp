@@ -23,7 +23,6 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "StandardLib/ObjectReader.h"
 #include "StandardLib/ObjectWriter.h"
-#include "FillContainer.h"
 #include "RoundedBoxCanvasDraw.h"
 #include "IconComponent.h"
 #include "FileChooser.h"
@@ -238,16 +237,15 @@ void CFileChooser::Free(void)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CComponent> CFileChooser::CreateBody(void)
 {
-	Ptr<CWindow>			pWindow;
-	SDialogLook*			psLook;
-	Ptr<CGridContainer>		pBody;
-	Ptr<CGridContainer>		pTop;
-	Ptr<CToolbar>			pToolbar;
-	Ptr<CFillContainer>		pGap;
-	Ptr<CLabel>				pLabel;
-	SInsets					sInsets;
-	int32					iLabelWidth;
-	int						iRow;
+	Ptr<CWindow>		pWindow;
+	SDialogLook*		psLook;
+	Ptr<CGridContainer>	pBody;
+	Ptr<CGridContainer>	pTop;
+	Ptr<CToolbar>		pToolbar;
+	Ptr<CLabel>			pLabel;
+	SInsets				sInsets;
+	int32				iLabelWidth;
+	int					iRow;
 
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
@@ -277,9 +275,7 @@ Ptr<CComponent> CFileChooser::CreateBody(void)
 	pBody->AddComponent(pTop, 0, iRow, 3, 1, 1, 0);
 	iRow++;
 
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(GetMetric(TM_FileChooserGap), GetMetric(TM_FileChooserGap));
-	pBody->AddComponent(pGap, 0, iRow);
+	pBody->AddGap(0, iRow, GetMetric(TM_FileChooserGap), GetMetric(TM_FileChooserGap));
 	iRow++;
 
 	sInsets.Init(4, 0);
@@ -293,9 +289,7 @@ Ptr<CComponent> CFileChooser::CreateBody(void)
 	pBody->AddComponent(mpScrollPane, 0, iRow, 3, 1, 1, 1);
 	iRow++;
 
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(GetMetric(TM_FileChooserGap), GetMetric(TM_FileChooserGap));
-	pBody->AddComponent(pGap, 0, iRow);
+	pBody->AddGap(0, iRow, GetMetric(TM_FileChooserGap), GetMetric(TM_FileChooserGap));
 	iRow++;
 
 	pBody->AddComponent(CreateLabel("File Name:", iLabelWidth), 0, iRow);
@@ -305,9 +299,7 @@ Ptr<CComponent> CFileChooser::CreateBody(void)
 	pBody->AddComponent(mpFileName, 1, iRow, 2, 1, 1, 0);
 	iRow++;
 
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(GetMetric(TM_FileChooserGap), GetMetric(TM_FileChooserGap) / 2);
-	pBody->AddComponent(pGap, 0, iRow);
+	pBody->AddGap(0, iRow, GetMetric(TM_FileChooserGap), GetMetric(TM_FileChooserGap) / 2);
 	iRow++;
 
 	pBody->AddComponent(CreateLabel("Files of Type:", iLabelWidth), 0, iRow);

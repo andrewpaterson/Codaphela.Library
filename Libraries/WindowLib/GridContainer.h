@@ -57,6 +57,7 @@ public:
 
 	bool		AddComponent(Ptr<CComponent> pComponent, int iColumn, int iRow, int iColumnSpan = 1, int iRowSpan = 1, int iWidthWeight = 0, int iHeightWeight = 0);
 	bool		AddComponent(Ptr<CComponent> pComponent) override;  //Fails, a component must be added with a cell.
+	bool		AddGap(int iColumn, int iRow, int iWidth, int iHeight);
 	bool		MoveComponent(Ptr<CComponent> pComponent, int iColumn, int iRow, int iColumnSpan = 1, int iRowSpan = 1, int iWidthWeight = 0, int iHeightWeight = 0);
 	bool		RemoveComponent(Ptr<CComponent> pComponent) override;
 	bool		RemoveAllComponents(void) override;

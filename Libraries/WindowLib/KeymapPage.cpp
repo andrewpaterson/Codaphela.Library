@@ -389,12 +389,11 @@ void CKeymapPage::AddRows(void)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CComponent> CKeymapPage::CreateBody(void)
 {
-	Ptr<CWindow>			pWindow;
-	SDialogLook*			psLook;
-	Ptr<CGridContainer>		pBody;
-	Ptr<CGridContainer>		pButtons;
-	Ptr<CFillContainer>		pGap;
-	SInsets					sInsets;
+	Ptr<CWindow>		pWindow;
+	SDialogLook*		psLook;
+	Ptr<CGridContainer>	pBody;
+	Ptr<CGridContainer>	pButtons;
+	SInsets				sInsets;
 
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
@@ -425,17 +424,11 @@ Ptr<CComponent> CKeymapPage::CreateBody(void)
 	pBody = OMalloc<CGridContainer>(pWindow);
 	pBody->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pBody->AddComponent(mpFilter, 0, 0, 1, 1, 1, 0);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(1, KEYMAP_GAP);
-	pBody->AddComponent(pGap, 0, 1);
+	pBody->AddGap(0, 1, 1, KEYMAP_GAP);
 	pBody->AddComponent(mpScrollPane, 0, 2, 1, 1, 1, 1);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(1, KEYMAP_GAP);
-	pBody->AddComponent(pGap, 0, 3);
+	pBody->AddGap(0, 3, 1, KEYMAP_GAP);
 	pBody->AddComponent(pButtons, 0, 4, 1, 1, 1, 0);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(1, KEYMAP_GAP);
-	pBody->AddComponent(pGap, 0, 5);
+	pBody->AddGap(0, 5, 1, KEYMAP_GAP);
 	pBody->AddComponent(mpStatus, 0, 6, 1, 1, 1, 0);
 	return pBody;
 }
@@ -448,15 +441,12 @@ Ptr<CComponent> CKeymapPage::CreateBody(void)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CButton> CKeymapPage::CreateButton(Ptr<CGridContainer> pButtons, int32 iColumn, const char* szCaption)
 {
-	Ptr<CButton>		pButton;
-	Ptr<CFillContainer>	pGap;
+	Ptr<CButton>	pButton;
 
 	pButton = OMalloc<CButton>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, szCaption);
 	pButton->SetAlignment(CSH_Left, CSV_Center);
 	pButtons->AddComponent(pButton, iColumn, 0);
-	pGap = OMalloc<CFillContainer>(mpDialog->GetWindow());
-	pGap->SetDesiredSize(KEYMAP_GAP, 1);
-	pButtons->AddComponent(pGap, iColumn + 1, 0);
+	pButtons->AddGap(iColumn + 1, 0, KEYMAP_GAP, 1);
 	return pButton;
 }
 

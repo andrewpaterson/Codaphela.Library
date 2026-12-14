@@ -21,7 +21,6 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdlib.h>
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
-#include "FillContainer.h"
 #include "GridContainer.h"
 #include "RoundedBoxCanvasDraw.h"
 #include "ChooserPopup.h"
@@ -430,11 +429,10 @@ void CChooserPopup::ItemsChanged(void)
 //////////////////////////////////////////////////////////////////////////
 void CChooserPopup::CreatePanel(void)
 {
-	Ptr<CFillContainer>		pGap;
-	Ptr<CGridContainer>		pRows;
-	SInsets					sInsets;
-	int32					iGap;
-	int						iRow;
+	Ptr<CGridContainer>	pRows;
+	SInsets				sInsets;
+	int32				iGap;
+	int					iRow;
 
 	iGap = mpsLook->pcTheme->GetMetric(TM_GoToGap);
 	OMallocHeld<CGridContainer>(mpPanel, mpWindow);
@@ -446,9 +444,7 @@ void CChooserPopup::CreatePanel(void)
 		mpTitle->SetAlignment(CSH_Left, CSV_Center);
 		mpPanel->AddComponent(mpTitle, 0, iRow, 1, 1, 1, 0);
 		iRow++;
-		pGap = OMalloc<CFillContainer>(mpWindow);
-		pGap->SetDesiredSize(iGap, iGap / 2);
-		mpPanel->AddComponent(pGap, 0, iRow);
+		mpPanel->AddGap(0, iRow, iGap, iGap / 2);
 		iRow++;
 	}
 
@@ -456,9 +452,7 @@ void CChooserPopup::CreatePanel(void)
 	{
 		mpPanel->AddComponent(mpField, 0, iRow, 1, 1, 1, 0);
 		iRow++;
-		pGap = OMalloc<CFillContainer>(mpWindow);
-		pGap->SetDesiredSize(iGap, iGap / 2);
-		mpPanel->AddComponent(pGap, 0, iRow);
+		mpPanel->AddGap(0, iRow, iGap, iGap / 2);
 		iRow++;
 	}
 
@@ -481,9 +475,7 @@ void CChooserPopup::CreatePanel(void)
 	pRows->AddComponent(mpScrollPane, 0, 0, 1, 1, 0, 1);
 	if (mpPreview.IsNotNull())
 	{
-		pGap = OMalloc<CFillContainer>(mpWindow);
-		pGap->SetDesiredSize(iGap, 1);
-		pRows->AddComponent(pGap, 1, 0);
+		pRows->AddGap(1, 0, iGap, 1);
 		mpPreview->SetDesiredSize(mpsLook->pcTheme->GetMetric(TM_ChooserPreviewWidth), -1);
 		pRows->AddComponent(mpPreview, 2, 0, 1, 1, 1, 1);
 	}
@@ -492,9 +484,7 @@ void CChooserPopup::CreatePanel(void)
 
 	if (mpButton.IsNotNull())
 	{
-		pGap = OMalloc<CFillContainer>(mpWindow);
-		pGap->SetDesiredSize(iGap, iGap / 2);
-		mpPanel->AddComponent(pGap, 0, iRow);
+		mpPanel->AddGap(0, iRow, iGap, iGap / 2);
 		iRow++;
 		mpPanel->AddComponent(mpButton, 0, iRow);
 		iRow++;

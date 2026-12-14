@@ -20,7 +20,6 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
-#include "FillContainer.h"
 #include "PromptPopup.h"
 
 
@@ -35,8 +34,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CPromptPopup::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 {
-	Ptr<CFillContainer>	pGap;
-	int32				iGap;
+	int32	iGap;
 
 	PreInit();
 	mpWindow = pWindow;
@@ -57,9 +55,7 @@ void CPromptPopup::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 
 	OMallocHeld<CGridContainer>(mpPanel, pWindow);
 	mpPanel->AddComponent(mpCaption, 0, 0);
-	pGap = OMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(iGap, 1);
-	mpPanel->AddComponent(pGap, 1, 0);
+	mpPanel->AddGap(1, 0, iGap, 1);
 	mpPanel->AddComponent(mpField, 2, 0, 1, 1, 1, 0);
 	mpPanel->AddComponent(mpProblem, 0, 1, 3, 1, 1, 0);
 	PostInit();

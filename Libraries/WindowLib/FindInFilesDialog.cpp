@@ -318,21 +318,6 @@ bool CFindInFilesDialog::Load(CObjectReader* pcFile)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CComponent> CFindInFilesDialog::CreateGap(void)
-{
-	Ptr<CFillContainer>	pGap;
-
-	pGap = OMalloc<CFillContainer>(mpDialog->GetWindow());
-	pGap->SetDesiredSize(GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
-	return pGap;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The scopes' tabs along the top (each with its page: what it searches,
 // or the directory to type), the text to find with its options, the
 // results, the selected result's file, and along the bottom how many were
@@ -369,15 +354,15 @@ Ptr<CComponent> CFindInFilesDialog::CreateBody(void)
 	mpField->SetColumns(10);
 	mpField->SetAlignment(CSH_Stretch, CSV_Center);
 	pFind->AddComponent(mpField, 0, 0, 1, 1, 1, 0);
-	pFind->AddComponent(CreateGap(), 1, 0);
+	pFind->AddGap(1, 0, GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
 	OMallocHeld<CCheckBox>(mpMatchCase, pWindow, pTheme, "Match case", false);
 	mpMatchCase->SetAlignment(CSH_Left, CSV_Center);
 	pFind->AddComponent(mpMatchCase, 2, 0);
-	pFind->AddComponent(CreateGap(), 3, 0);
+	pFind->AddGap(3, 0, GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
 	OMallocHeld<CCheckBox>(mpWholeWords, pWindow, pTheme, "Words", false);
 	mpWholeWords->SetAlignment(CSH_Left, CSV_Center);
 	pFind->AddComponent(mpWholeWords, 4, 0);
-	pFind->AddComponent(CreateGap(), 5, 0);
+	pFind->AddGap(5, 0, GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
 	OMallocHeld<CCheckBox>(mpRegex, pWindow, pTheme, "Regex", false);
 	mpRegex->SetAlignment(CSH_Left, CSV_Center);
 	pFind->AddComponent(mpRegex, 6, 0);
@@ -399,7 +384,7 @@ Ptr<CComponent> CFindInFilesDialog::CreateBody(void)
 	pOptions->AddComponent(pFind, 0, 0, 1, 1, 1, 0);
 	pOptions->AddComponent(mpMaskRow, 0, 1, 1, 1, 1, 0);
 	pBody->AddComponent(pOptions, 0, 2, 1, 1, 1, 0);
-	pBody->AddComponent(CreateGap(), 0, 3);
+	pBody->AddGap(0, 3, GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
 
 	//The results, never scrolled sideways: a row is as wide as the view and shares it between its parts.
 	sInsets.Init(4, 0);
@@ -413,13 +398,13 @@ Ptr<CComponent> CFindInFilesDialog::CreateBody(void)
 	mpScrollPane->SetContent(mpList);
 	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pBody->AddComponent(mpScrollPane, 0, 4, 1, 1, 1, 1);
-	pBody->AddComponent(CreateGap(), 0, 5);
+	pBody->AddGap(0, 5, GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
 
 	//The selected result's file, and its code.
 	OMallocHeld<CCodePreview>(mpPreview, pWindow, pTheme, psLook->pcDimFont, mpCodeFamily);
 	mpPreview->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pBody->AddComponent(mpPreview, 0, 6, 1, 1, 1, 1);
-	pBody->AddComponent(CreateGap(), 0, 7);
+	pBody->AddGap(0, 7, GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
 
 	//How many were found, Open in Find Window and, in a dialog that replaces, Replace All before it (SetReplacing).
 	OMallocHeld<CGridContainer>(mpBottom, pWindow);
@@ -526,7 +511,7 @@ size CFindInFilesDialog::AddDirectoryScope(const char* szName, const char* szDir
 	pRow = OMalloc<CGridContainer>(mpDialog->GetWindow());
 	pRow->SetAlignment(CSH_Stretch, CSV_Center);
 	pRow->AddComponent(mpDirectory, 0, 0, 1, 1, 1, 0);
-	pRow->AddComponent(CreateGap(), 1, 0);
+	pRow->AddGap(1, 0, GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
 	pRow->AddComponent(mpBrowse, 2, 0);
 	return AddScopePage(szName, pRow);
 }
@@ -607,7 +592,7 @@ void CFindInFilesDialog::SetReplacing(const char* szReplace)
 		mbReplacing = true;
 		mpMaskRow->AddPair(0, "Replace with:", mpReplace);
 		mpBottom->AddComponent(mpReplaceAll, 1, 0);
-		mpBottom->AddComponent(CreateGap(), 2, 0);
+		mpBottom->AddGap(2, 0, GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
 	}
 	mpReplace->SetText(szReplace);
 }
