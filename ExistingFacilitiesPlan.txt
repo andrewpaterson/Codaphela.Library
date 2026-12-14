@@ -1,5 +1,5 @@
-Status: in progress 2026-12-14 — step 0 done; steps 1 and 2 built (the chooser page, the facilities page); the long functions all read (question 7's second half: 1,785 functions in seven libraries), what they call that was written again put on the facilities page, what they cost and get wrong listed below; questions 6, 8, 9, 12, 13 and 16 built and question 10 begun, all in main and pushed (main was pulled with a rebase and pushed on 2026-12-14, which gave the CommonLibraries and HCP65 commits named below the ids they have now); the IDE checks run on them: all pass but the W65C816 debugging checks that wait for a breakpoint in the user's program (about 23), which hang because the kernal doesn't run the program (the 65C64 ones pass; HCP65 ThreadsPlan F1, the threads session's); the site's references to code: a member is found through the class that inherits it (HCP65-IDE 2860963), so the facilities page's [CChars::...] resolve; choosing.md's eight template classes too, as a header a project lists and no unit includes is indexed (HCP65-IDE 41245f1); step 2's check built, the Facility: marker on the page's 26 classes
-Next: the W65C816 debugging checks again when the kernal runs programs; then question 10's measuring, and questions 11, 14, 15 and 17, with what 8, 9, 12, 13 and 16 left; then step 3, the search before writing
+Status: in progress 2026-12-14 — step 0 done; steps 1 and 2 built (the chooser page, the facilities page); the long functions all read (question 7's second half: 1,785 functions in seven libraries), what they call that was written again put on the facilities page, what they cost and get wrong listed below; questions 6, 8, 9, 11, 12, 13 and 16 built and question 10 begun, all in main and pushed (main was pulled with a rebase and pushed on 2026-12-14, which gave the CommonLibraries and HCP65 commits named below the ids they have now); the IDE checks run on them: all pass but the W65C816 debugging checks that wait for a breakpoint in the user's program (about 23), which hang because the kernal doesn't run the program (the 65C64 ones pass; HCP65 ThreadsPlan F1, the threads session's); the site's references to code: a member is found through the class that inherits it (HCP65-IDE 2860963), so the facilities page's [CChars::...] resolve; choosing.md's eight template classes too, as a header a project lists and no unit includes is indexed (HCP65-IDE 41245f1); step 2's check built, the Facility: marker on the page's 26 classes
+Next: the W65C816 debugging checks again when the kernal runs programs (two left in the 2026-12-14 run: debug-kernal-seldom, profile-driver); then question 10's measuring, and questions 14, 15 and 17, with what 8, 9, 12, 13 and 16 left; then step 3, the search before writing
 Waiting on the user: nothing
 
 Code written by Claude sessions uses what already exists (plan, 2026-12-13)
@@ -477,6 +477,22 @@ Questions from the reading (asked one at a time):
 11. Fix the places of (b), each with a test or a check that fails before the fix?  Recommended: yes.
     Answered 2026-12-13: "Fix all, each with a test"; where one can't be made to fail, that is said and it
     is fixed by reading.
+    Built 2026-12-14 (HCP65-IDE 27ccd6b, CommonLibraries 33031e112, HCP65 475e170a).  With a check that failed
+    first: Extract Superclass/Interface and Write Template's Interface found a class's bases by scanning for ':'
+    and the brace (a comment after the bases, or a colon in one, put the base in the comment), now one
+    FindIDEClassHead that steps over comments and literals (extract-interface-comment-after-bases,
+    extract-interface-comment-colon); Make Member Function const took noexcept(gbNonconst) for const (strstr),
+    now ContainsIDEWord there and in Convert Member and Extract Method (qualifier-const-in-a-word); Remove
+    Template Parameter's arguments split at a comma in a comment (template-remove-comment-in-arguments).  By
+    reading, as none can be made to fail: the W65C816 peephole's buffers (guards elsewhere keep what goes in
+    them short) are pointers into the code's own lines; the constant folds' "not yet" reasons are a kind the
+    reason carries (CCPPConstants::IsReasonDefinite), not text compared; the ranges warning is matched as a
+    whole line; Extract Method's szFound[-1] at the text's start, Move Namespace's strchr, Move Class's #if
+    words (FindSourceDirective), Change Signature's Find("::"); Quick Definition's and Safe Delete's messages
+    are written whole; Write Template's Interface's derived text is made and freed once.  The struct copies:
+    of the places, two copied and made the texts again (SPageReference, now its own Init and Kill;
+    IDEQuickDocumentation's SIDELocation, now SIDELocation::Init); the rest are moves, kept.  The split at
+    top-level commas was question 13's.
 12. The code model's missing questions (definition of a key, members of a class, a file's index, a symbol's
     kind): add them and change the places that work them out?  Recommended: yes.
     Answered 2026-12-13: "Add all four, change the places".
