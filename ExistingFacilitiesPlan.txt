@@ -1,6 +1,6 @@
-Status: in progress 2026-12-14 — step 0 done; steps 1 and 2 built (the chooser page, the facilities page); the long functions all read (question 7's second half: 1,785 functions in seven libraries), what they call that was written again put on the facilities page, what they cost and get wrong listed below; questions 6, 8, 9, 11, 12, 13, 14, 15, 16 and 17 built and question 10 begun, all in main and pushed (main was pulled with a rebase and pushed on 2026-12-14, which gave the CommonLibraries and HCP65 commits named below the ids they have now); the IDE checks run on them: all pass but the W65C816 debugging checks that wait for a breakpoint in the user's program (about 23), which hang because the kernal doesn't run the program (the 65C64 ones pass; HCP65 ThreadsPlan F1, the threads session's); the site's references to code: a member is found through the class that inherits it (HCP65-IDE 2860963), so the facilities page's [CChars::...] resolve; choosing.md's eight template classes too, as a header a project lists and no unit includes is indexed (HCP65-IDE 41245f1); step 2's check built, the Facility: marker on the page's 26 classes
-Next: the W65C816 debugging checks again when the kernal runs programs (two left in the 2026-12-14 run: debug-kernal-seldom, profile-driver); then question 10's measuring, with what 8, 9, 12, 13 and 16 left; then step 3, the search before writing
-Waiting on the user: question 18 (a name made unique by a number: a helper, or struck)
+Status: in progress 2026-12-14 — step 0 done; steps 1 and 2 built (the chooser page, the facilities page); the long functions all read (question 7's second half: 1,785 functions in seven libraries), what they call that was written again put on the facilities page, what they cost and get wrong listed below; questions 6, 8, 9, 10, 11, 12, 13, 14, 15, 16 and 17 built, all in main and pushed (main was pulled with a rebase and pushed on 2026-12-14, which gave the CommonLibraries and HCP65 commits named below the ids they have now); the IDE checks run on them: all pass but the W65C816 debugging checks that wait for a breakpoint in the user's program (about 23), which hang because the kernal doesn't run the program (the 65C64 ones pass; HCP65 ThreadsPlan F1, the threads session's); the site's references to code: a member is found through the class that inherits it (HCP65-IDE 2860963), so the facilities page's [CChars::...] resolve; choosing.md's eight template classes too, as a header a project lists and no unit includes is indexed (HCP65-IDE 41245f1); step 2's check built, the Facility: marker on the page's 26 classes
+Next: the W65C816 debugging checks again when the kernal runs programs (two left in the 2026-12-14 run: debug-kernal-seldom, profile-driver); then what 8, 9, 12, 13 and 16 left; then step 3, the search before writing
+Waiting on the user: questions 18 (a name made unique by a number: a helper, or struck), 19 (editor tabs made for every file a refactoring edits) and 20 (a bulk edit indexed again one file at a time)
 
 Code written by Claude sessions uses what already exists (plan, 2026-12-13)
 ===========================================================================
@@ -472,8 +472,41 @@ Questions from the reading (asked one at a time):
     show in a measurement is left and struck from the list.
     Answered 2026-12-13: "Measure all, fix what shows".
     Begun 2026-12-13 (HCP65-IDE 8281216): FindOwnTemplates asks a CIDERefactorUnits for each file's unit, not a
-    parse per location, and HCP65_IDE_STEP_TIMES prints each edit step's time for the measuring.  Nothing
-    measured yet.
+    parse per location, and HCP65_IDE_STEP_TIMES prints each edit step's time for the measuring.
+    Measured and built 2026-12-14 (CommonLibraries 7d916d89d; HCP65-IDE 850a839, cd4abd9, fcf42ff, db5b35b,
+    aaca529).  Each feature run scripted (HCP65_IDE_STEP_TIMES, the commands' steps timed too) on a copy of
+    TestBaseLib's solution, or the kernal's for assembly, in Release x64, three runs of each side for an A/B and
+    the same output; VTune's software sampling for where the time went, each listed place by its share of its
+    feature.  A place under about 2% of a feature on real code is struck.
+    Fixed, as they showed: FindOwnTemplates (8281216): Remove Template Parameter on CArrayTemplateBase 2.17 s to
+    0.38 s.  What wasn't listed showed more than what was, and is fixed: a project item's full path asked the
+    disk for each directory on every call (CVcxProject::GetFullPath; 92% of the first Find Usages after a change
+    to the workspace, 72% of Rename File), now found when the project is read and kept over a read again: the
+    first Find Usages 346 ms to 17 ms, Rename File of Chars.h 2.93 s to 0.81 s, opening and indexing the solution
+    10.9 s to 9.3 s; CRegex freed its match stack each match and allocated it again (half of the to-do pane's
+    search): 0.39 s to 0.27 s; a build tab's messages each walked every file of the workspace to find the one
+    they name (Next Occurrence with 560 warnings: 625 ms to 5 ms); Change Signature found the new assembly
+    labels, bringing the index up to date with every changed file on the spot, though the assembly named none
+    of the old ones (Length, 154 calls: 9.8 s to 3.1 s; Convert Member had the same).
+    Struck, measured: CIDETextEdits::Replace (Reformat Code of 2,929 lines: no time; Rename of 156 places 0.7 s,
+    of it 88% editor tabs, question 19); FindIDETextOffset in Rename, Safe Delete and Change Signature (each
+    under 2%; Change Signature is the parse of each file with a call, which it needs); IDESignatures.cpp:1423;
+    IDERename.cpp:749; Safe Delete's Plan and FindLeftUnused (0.18 s asked, 0.24 s applied, for 194 usages);
+    IDETemplateParameter.cpp:2605 and FindTokenAt (2%); the outline (81 ms on Number.cpp) and the structure
+    pane (15 ms); IDEUsages.cpp:502 (421 usages in 17 ms); Write Template's Interface on CArrayTemplateBase
+    (35 ms); the results pane on a move of the caret (3.5 ms with 421 results, as without); the assembly read
+    twice by Rename (73 ms, all of it editor tabs); IDERenameAssembly.cpp:1132's labels (part of Change
+    Signature's 0.30 s); IDETodo.cpp:510 (a key typed with the pane open, 6 ms); the include graph (Optimise
+    #includes 0.17 s); IDEMoveNamespace.cpp:1073 (3% of Move to Namespace, which is the parse of every file
+    with a use: 20.6 s for CChars' 906); IDEMarks.cpp:240 (0.3 ms for 36 usages); IDEDuplicateSearch.cpp:1064
+    (under 2%: Find Duplicates is the parse of every file in its scope, 46 s for one function over the
+    solution); the compiler's: CCPPBodiesFinder 1.3% of an indexing, CCPPIndex::Merge 0.4%, RemoveFile 1% of a
+    re-index of hundreds of files, the instance searches 0.2%, CCPPOverloads' template walk (GetMemberTemplates)
+    1.6%, the header cache's NoteFiles 0.1%; the optimiser's FindDefinitions and ComputeLoops after each change
+    (0.9% and 0.6% of a ModPlay Release build) and each of the passes listed (under 0.3%), the
+    interprocedural walks and PlacePhis (under 0.05%).  Not measured: IDEProblems.cpp:367 (the solution had too
+    few problems to show anything), and IDEProfiler.cpp's three, which need a profile of a real program, and
+    the W65C816 profiling waits on the kernal running programs, as its debugging checks do.
 11. Fix the places of (b), each with a test or a check that fails before the fix?  Recommended: yes.
     Answered 2026-12-13: "Fix all, each with a test"; where one can't be made to fail, that is said and it
     is fixed by reading.
@@ -575,3 +608,16 @@ Questions from the reading (asked one at a time):
     tests something else (a template's name in its tab, a name the function already uses, a folder that can
     be made) and writes its own form, and one stops at a limit; a helper would take the test as a callback
     and be longer than the three-line loops it replaced.
+19. A refactoring opens an editor tab, not shown, for each file it edits, and each lays its whole text out glyph
+    by glyph (CIDEEditorTab::Init, CTextArea::Init's Relayout): 88% of a Rename of 156 places in 34 files
+    (0.7 s), 47% of Rename File's 105 (0.8 s), 9% of Move to Namespace.  Lay a text area out only when it is
+    first shown or measured, or edit the documents without tabs (as IntelliJ does: an edited file is a
+    document, and an editor only where one is open)?  Recommended: lay out on first show, in WindowLib's
+    CTextArea, as it is one change and every refactoring gains; the tabs stay, as undo and the unsaved marks
+    are theirs.
+20. After a refactoring that edits many files the edits thread indexes them again one after another, and checks
+    each twice (once with templates as themselves for the index, once as a build for the problems): about 45 s
+    after Move to Namespace of CChars (906 uses), where indexing the whole solution at its opening takes 8 s on
+    the worker threads.  Index a large edit's files again on the worker pool, as at opening, and the problems
+    from it?  Recommended: yes, above some number of files (say 8), the problems found as now once each file
+    is indexed; the two checks stay apart, as they check different things.
