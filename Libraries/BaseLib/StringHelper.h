@@ -79,6 +79,7 @@ size		StrPrintable(const char* szString, size iLength);
 size		StrLen(const char* szString);  //A natural length: MAX_SIZE when szString is that long or longer.  strlen is a size_t.
 size		StrLen(const char* szString, const char* szLastCharInclusive);
 bool		StrEmpty(const char* szString);
+const char*	GetListSeparator(size uiIndex, size uiCount);  //What goes before item uiIndex of uiCount in "a, b and c": nothing, ", " or " and ".
 char*		NullToEmpty(const char* szString);
 char		GetHexChar(size c4Bit);
 size		GetCharHex(char cHexChar);

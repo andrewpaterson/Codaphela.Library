@@ -534,6 +534,46 @@ void TestCharsLeftAlign(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An array's texts joined: with one separator, and with another before
+// the last ("a, b and c"); none, one and two texts.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsJoin(void)
+{
+	CArrayChars		asz;
+	CChars			sz;
+
+	asz.Init();
+	sz.Init("[");
+	asz.Join(&sz, ", ", " and ");
+	AssertString("[", sz.Text());
+
+	asz.Add("a");
+	asz.Join(&sz, ", ", " and ");
+	AssertString("[a", sz.Text());
+
+	asz.Add("b");
+	sz.Set("");
+	asz.Join(&sz, ", ", " and ");
+	AssertString("a and b", sz.Text());
+
+	asz.Add("c");
+	asz.Add("d");
+	sz.Set("");
+	asz.Join(&sz, ", ", " and ");
+	AssertString("a, b, c and d", sz.Text());
+
+	sz.Set("");
+	asz.Join(&sz, "::");
+	AssertString("a::b::c::d", sz.Text());
+
+	sz.Kill();
+	asz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCharsAppendHex(void)
@@ -933,6 +973,7 @@ void TestChars(void)
 	TestCharsInsertOutOfBounds();
 	TestCharsLeftAlign();
 	TestCharsRightAlign();
+	TestCharsJoin();
 	TestCharsAppendHex();
 	TestCharsRemoveOutOfBounds();
 	TestCharsRemoveEnd();

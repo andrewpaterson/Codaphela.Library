@@ -85,6 +85,7 @@ public:
 	void		Print(CChars* psz);
 	void		Dump(void);
 
+	void		Join(CChars* pszDest, const char* szSeparator, const char* szLastSeparator = NULL);
 protected:
 	CMallocator*	StringMallocator(void);
 	void			InitChars(CChars* pszChars, const char* szText, size uiLength);

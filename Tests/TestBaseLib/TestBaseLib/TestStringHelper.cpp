@@ -734,6 +734,24 @@ void TestFindStringInList(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What goes before each item of "a, b and c", and of lists of one and
+// two.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestListSeparator(void)
+{
+	AssertString("", GetListSeparator(0, 1));
+	AssertString("", GetListSeparator(0, 2));
+	AssertString(" and ", GetListSeparator(1, 2));
+	AssertString("", GetListSeparator(0, 3));
+	AssertString(", ", GetListSeparator(1, 3));
+	AssertString(" and ", GetListSeparator(2, 3));
+	AssertString(", ", GetListSeparator(2, 4));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestStringHelper(void)
@@ -744,6 +762,7 @@ void TestStringHelper(void)
 	TestStrICmp();
 	TestStrIStr();
 	TestFindStringInList();
+	TestListSeparator();
 	TestStrRev();
 	TestMemICmp();
 	TestIToA();

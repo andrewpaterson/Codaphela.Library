@@ -1138,6 +1138,24 @@ bool StrEmpty(const char* szString)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What goes before item uiIndex of a list of uiCount written as English
+// writes one, "a, b and c": nothing before the first, " and " before the
+// last, ", " before the others.  For a list whose items are made as they
+// are appended; CArrayChars::Join joins a whole array so.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* GetListSeparator(size uiIndex, size uiCount)
+{
+	if (uiIndex == 0)
+	{
+		return "";
+	}
+	return (uiIndex + 1 == uiCount) ? " and " : ", ";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 char* NullToEmpty(const char* szString)

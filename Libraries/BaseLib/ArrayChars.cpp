@@ -976,6 +976,30 @@ bool CArrayChars::Split(const char* szString, char cSplitter)
 		szTemp.Init(szString);
 	}
 	if (!szTemp.Empty())
+//////////////////////////////////////////////////////////////////////////
+//
+// The texts appended to pszDest with szSeparator between them, and
+// szLastSeparator, if it is given, before the last instead: Join(&sz,
+// ", ", " and ") is "a, b and c" (GetListSeparator, item by item).
+//
+//////////////////////////////////////////////////////////////////////////
+void CArrayChars::Join(CChars* pszDest, const char* szSeparator, const char* szLastSeparator)
+{
+	size	i;
+	size	uiElements;
+
+	uiElements = mcArray.NumElements();
+	for (i = 0; i < uiElements; i++)
+	{
+		if (i > 0)
+		{
+			pszDest->Append(((i + 1 == uiElements) && (szLastSeparator != NULL)) ? szLastSeparator : szSeparator);
+		}
+		pszDest->Append(mcArray.Get(i));
+	}
+}
+
+
 	{
 		szTemp.Split(this, cSplitter);
 		szTemp.Kill();
