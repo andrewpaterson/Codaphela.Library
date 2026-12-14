@@ -350,7 +350,7 @@ extern size		guiObjectsForwarders;  //Forwarding hollows in every object system 
 
 //The object system OMalloc, ORoot and the rest make and find objects in: the running thread's own (a worker's), or
 //gcObjects (ThreadSafetyPlan.txt, Level 3 as built).
-#ifdef __LIBC65__
+#if defined(__LIBC65__) && !defined(__HCP65_THREADS__)
 inline CObjects* ObjectsOwn(void) { return NULL; }
 inline CObjects* ObjectsCurrent(void) { return &gcObjects; }
 #else
@@ -363,7 +363,7 @@ inline CObjects* ObjectsCurrent(void)
 	pcOwn = gpcObjectsOwn;
 	return (pcOwn != NULL) ? pcOwn : &gcObjects;
 }
-#endif // __LIBC65__
+#endif // __LIBC65__ && !__HCP65_THREADS__
 
 void ObjectsInit(void);
 void ObjectsInit(CDataConnection* pcDataConnection, CSequenceConnection* pcSequenceConnection);

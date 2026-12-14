@@ -120,14 +120,21 @@ protected:
 // CIndexObject keeps object pointers in nodes that a load on one thread
 // rewrites in place while another reads them (ThreadSafetyPlan.txt step
 // 33).  A memcpy is a race to ThreadSanitizer, though it compiles to the
-// same one load or store.
+// same one load or store.  Libc65's atomics hold the interrupts off, so
+// on the 65s the data is whole at any alignment, and nothing there is
+// aligned: a memcpy would be four byte copies, which a switch of the
+// HCP65's threads can come between (HCP65's Kernal/ThreadsPlan.txt E2).
 //
 //////////////////////////////////////////////////////////////////////////
 inline void IndexTreeCopyData(void* pvDest, const void* pvSource, size uiSize)
 {
 	void*	pv;
 
+#ifdef __LIBC65__
+	if (uiSize == sizeof(void*))
+#else
 	if ((uiSize == sizeof(void*)) && ((((ptr)pvDest | (ptr)pvSource) & (sizeof(void*) - 1)) == 0))
+#endif // __LIBC65__
 	{
 		pv = AtomicLoadPointer((void**)pvSource);
 		AtomicStorePointer((void**)pvDest, pv);

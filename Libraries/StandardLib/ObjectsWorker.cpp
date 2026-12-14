@@ -18,7 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
-#ifndef __LIBC65__
+#if !defined(__LIBC65__) || defined(__HCP65_THREADS__)
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/LogString.h"
@@ -132,4 +132,4 @@ size ObjectsWorkerOwnKill(void)
 }
 
 
-#endif // !__LIBC65__
+#endif // !__LIBC65__ || __HCP65_THREADS__

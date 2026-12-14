@@ -245,11 +245,11 @@ char* ObjectToString(CEmbeddedObject* pcObject, bool bEmbedded);
 //////////////////////////////////////////////////////////////////////////
 inline CObjects* CEmbeddedObject::GetWorkerObjects(void)
 {
-#ifdef __LIBC65__
+#if defined(__LIBC65__) && !defined(__HCP65_THREADS__)
 	return NULL;
 #else
 	return OBJECTS_SELDOM(gbObjectsLocking) ? GetWorkerObjectsLocking() : NULL;
-#endif // __LIBC65__
+#endif // __LIBC65__ && !__HCP65_THREADS__
 }
 
 
@@ -263,12 +263,12 @@ inline CObjects* CEmbeddedObject::GetWorkerObjects(void)
 //////////////////////////////////////////////////////////////////////////
 inline void CEmbeddedObject::KeepWorkersOwnTos(CArrayEmbeddedObjectPtr* papcTos, size uiFirst)
 {
-#ifndef __LIBC65__
+#if !defined(__LIBC65__) || defined(__HCP65_THREADS__)
 	if (OBJECTS_SELDOM(gbObjectsLocking))
 	{
 		KeepWorkersOwnTosLocking(papcTos, uiFirst);
 	}
-#endif // !__LIBC65__
+#endif // !__LIBC65__ || __HCP65_THREADS__
 }
 
 

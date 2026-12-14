@@ -52,7 +52,14 @@ float64	Deg2Dot(float64 fDegrees);
 #define MB				*(1024LL*1024LL)
 #define GB				*(1024LL*1024LL*1024LL)
 
+//Below it an address is taken for one reached through NULL (a field of a NULL object, a string never set).  On the
+//W65C816 a program's threads have their stacks in its bank 0 from $0200 up (HCP65's memory-map.md, A process's bank
+//0), and only the NULL canary and the direct page are below it.
+#ifdef __W65C816__
+#define CORRUPT_MEMORY	((void*)0x200)
+#else
 #define CORRUPT_MEMORY	((void*)(16 KB))
+#endif // __W65C816__
 
 
 #endif // __NUMBERS_H__

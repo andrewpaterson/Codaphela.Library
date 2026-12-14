@@ -1,5 +1,5 @@
 //The 65C64 and the W65C816 run one thread (and their compiler is given every test's source).
-#ifndef __LIBC65__
+#if !defined(__LIBC65__) || defined(__HCP65_THREADS__)
 #include <string.h>
 #include "BaseLib/Atomic.h"
 #include "BaseLib/Codabase.h"
@@ -40,14 +40,28 @@
 //locking on, has them register, and ends with the object system checked and every object accounted for.  They are
 //run under ThreadSanitizer too (a TestStandardLib built with -DBASELIB_TSAN=ON).
 
+#ifdef __W65C816__
+#define TEST_OBJECTS_THREADS			4		//The HCP65's bank 0 holds four of TEST_OBJECTS_THREADS_STACK beside main's stack.
+#else
 #define TEST_OBJECTS_THREADS			8
+#endif // __W65C816__
+#ifdef __W65C816__
+#define TEST_OBJECTS_THREADS_STEPS		200		//The HCP65's processor, time sliced, runs a tenth of the steps in minutes.
+#define TEST_OBJECTS_THREADS_DIRTY_ROUNDS	2000
+#else
 #define TEST_OBJECTS_THREADS_STEPS		2000
+#define TEST_OBJECTS_THREADS_DIRTY_ROUNDS	200000	//TestObjectsThreadsDirtyAgainstWriter's marks against the writer.
+#endif // __W65C816__
 #define TEST_OBJECTS_THREADS_SLOTS		16
 #define TEST_OBJECTS_THREADS_LIVE		0x11FE
 #define TEST_OBJECTS_THREADS_FREED		0xDEAD
 #define TEST_OBJECTS_THREADS_DIRECTORY	"Output" _FS_ "ObjectsThreads"
 #define TEST_OBJECTS_THREADS_COUNTERS	64
 #define TEST_OBJECTS_THREADS_ASSIGNS	20
+#define TEST_OBJECTS_THREADS_STACK		0x2000	//The HCP65's thread stacks (its Kernal/ThreadsPlan.txt Q13): those of
+														//TestObjectsRunThreads free objects, 5.4KB deep at most (measured), past
+														//the 3KB default.
+#define TEST_OBJECTS_THREAD_STACK		0x2000	//And the tests' one or two threads, which load and save Codabases.
 
 
 static int32	giTestThreadNodesFreed = 0;
@@ -371,7 +385,7 @@ static int TestObjectsRunThreads(NativeThreadFunction fRun, NativeThreadFunction
 		asThreads[i].bRegistered = false;
 		asThreads[i].bUnregistered = false;
 		asThreads[i].cThread.Init();
-		asThreads[i].cThread.Start(TestObjectsThread, &asThreads[i]);
+		asThreads[i].cThread.Start(TestObjectsThread, &asThreads[i], TEST_OBJECTS_THREADS_STACK);
 	}
 
 	while ((gfTestObjectsThreadsWaiting != NULL) && (AtomicLoad(&iFinished) < TEST_OBJECTS_THREADS))
@@ -492,14 +506,14 @@ void TestObjectsThreadsRegistration(void)
 	AtomicStore(&giTestObjectsThreadsRelease, 1);
 	bRegistered = true;
 	cThread.Init();
-	cThread.Start(TestObjectsThreadsRegisteredThread, &bRegistered);
+	cThread.Start(TestObjectsThreadsRegisteredThread, &bRegistered, TEST_OBJECTS_THREAD_STACK);
 	cThread.Join();
 	cThread.Kill();
 	AssertFalse(bRegistered);
 
 	bSwitched = true;
 	cThread.Init();
-	cThread.Start(TestObjectsThreadsSwitchThread, &bSwitched);
+	cThread.Start(TestObjectsThreadsSwitchThread, &bSwitched, TEST_OBJECTS_THREAD_STACK);
 	cThread.Join();
 	cThread.Kill();
 	AssertFalse(bSwitched);
@@ -515,7 +529,7 @@ void TestObjectsThreadsRegistration(void)
 	AtomicStore(&giTestObjectsThreadsRelease, 0);
 	bRegistered = false;
 	cThread.Init();
-	cThread.Start(TestObjectsThreadsRegisteredThread, &bRegistered);
+	cThread.Start(TestObjectsThreadsRegisteredThread, &bRegistered, TEST_OBJECTS_THREAD_STACK);
 	while (ObjectsNumThreads() == 0)
 	{
 		ThreadYield();
@@ -541,7 +555,7 @@ void TestObjectsThreadsRegistration(void)
 	sHolding.bUnregistered = false;
 	sLogConfig = gcLogger.SetSilent();
 	cThread.Init();
-	cThread.Start(TestObjectsThreadsHoldingThread, &sHolding);
+	cThread.Start(TestObjectsThreadsHoldingThread, &sHolding, TEST_OBJECTS_THREAD_STACK);
 	cThread.Join();
 	cThread.Kill();
 	gcLogger.SetConfig(&sLogConfig);
@@ -782,9 +796,9 @@ void TestObjectsThreadsOwnGraphs(void)
 
 	//The threads found them dead; this thread, the home thread, freed them as it waited, and frees the last now.
 	ObjectsCollect();
-	AssertInt(TEST_OBJECTS_THREADS * TEST_OBJECTS_THREADS_STEPS * 3, giTestThreadNodesFreed);
+	AssertInt((int32)TEST_OBJECTS_THREADS * TEST_OBJECTS_THREADS_STEPS * 3, giTestThreadNodesFreed);
 	ObjectsCollect();
-	AssertInt(TEST_OBJECTS_THREADS * TEST_OBJECTS_THREADS_STEPS * 3, giTestThreadNodesFreed);
+	AssertInt((int32)TEST_OBJECTS_THREADS * TEST_OBJECTS_THREADS_STEPS * 3, giTestThreadNodesFreed);
 	TestObjectsThreadsEnd(2);
 }
 
@@ -1745,7 +1759,7 @@ void TestObjectsThreadsStoredObjects(void)
 	AtomicStore(&giTestObjectsThreadsRelease, 0);
 	StartCapturingLog(&cLog, &sLogConfig);
 	cThread.Init();
-	cThread.Start(TestObjectsThreadsHoldStored, &pStored);
+	cThread.Start(TestObjectsThreadsHoldStored, &pStored, TEST_OBJECTS_THREAD_STACK);
 	while (AtomicLoad(&giTestObjectsThreadsHolding) == 0)
 	{
 		ThreadYield();
@@ -1894,7 +1908,7 @@ void TestObjectsThreadsKeptStackFroms(void)
 	sSteps.ppOnHeap = NULL;
 	sSteps.bNullOnceKilled = false;
 	sSteps.cThread.Init();
-	sSteps.cThread.Start(TestObjectsThreadsKeeper, &sSteps);
+	sSteps.cThread.Start(TestObjectsThreadsKeeper, &sSteps, TEST_OBJECTS_THREAD_STACK);
 
 	//The thread takes a pointer to the first, which is the first's only stack from, and is kept by the thread.
 	TestObjectsStep(&sSteps, 1);
@@ -2004,7 +2018,7 @@ void TestObjectsThreadsKeptStackFromOfHollow(void)
 	sSteps.bHollow = false;
 	sSteps.bLoaded = false;
 	sSteps.cThread.Init();
-	sSteps.cThread.Start(TestObjectsThreadsLoader, &sSteps);
+	sSteps.cThread.Start(TestObjectsThreadsLoader, &sSteps, TEST_OBJECTS_THREAD_STACK);
 	sSteps.cThread.Join();
 	sSteps.cThread.Kill();
 	AssertTrue(sSteps.bRegistered);
@@ -2056,7 +2070,7 @@ static void TestObjectsThreadsComesInStart(STestObjectsSteps* psSteps)
 	psSteps->bUnregistered = false;
 	psSteps->bLoaded = false;
 	psSteps->cThread.Init();
-	psSteps->cThread.Start(TestObjectsThreadsComesIn, psSteps);
+	psSteps->cThread.Start(TestObjectsThreadsComesIn, psSteps, TEST_OBJECTS_THREAD_STACK);
 	TestObjectsStep(psSteps, 1);
 	AssertTrue(psSteps->bRegistered);
 }
@@ -2631,7 +2645,7 @@ void TestObjectsThreadsKillStoredHeld(void)
 	sSteps.iDone = 0;
 	sSteps.bLoaded = false;
 	sSteps.cThread.Init();
-	sSteps.cThread.Start(TestObjectsThreadsHolder, &sSteps);
+	sSteps.cThread.Start(TestObjectsThreadsHolder, &sSteps, TEST_OBJECTS_THREAD_STACK);
 	TestObjectsStep(&sSteps, 1);
 	AssertTrue(sSteps.bRegistered);
 	AssertTrue(sSteps.bLoaded);
@@ -2765,7 +2779,7 @@ void TestObjectsThreadsWorkerOwnGraphs(void)
 	AssertInt(0, TestObjectsRunThreads(TestObjectsThreadsWorkerGraphs, NULL, NULL, NULL, NULL));
 	gbTestObjectsThreadsWorkers = false;
 
-	AssertInt(TEST_OBJECTS_THREADS * TEST_OBJECTS_THREADS_STEPS * 3, giTestThreadNodesFreed);
+	AssertInt((int32)TEST_OBJECTS_THREADS * TEST_OBJECTS_THREADS_STEPS * 3, giTestThreadNodesFreed);
 	TestObjectsThreadsEnd(uiObjects);
 }
 
@@ -2993,7 +3007,7 @@ void TestObjectsThreadsWorkerObjectsPointAtMain(void)
 	gbTestObjectsThreadsWorkers = false;
 	ObjectsCollect();
 
-	AssertInt(TEST_OBJECTS_THREADS * TEST_OBJECTS_THREADS_STEPS * 2, giTestThreadNodesFreed);
+	AssertInt((int32)TEST_OBJECTS_THREADS * TEST_OBJECTS_THREADS_STEPS * 2, giTestThreadNodesFreed);
 	for (i = 0; i < TEST_OBJECTS_THREADS_MAIN_NODES; i++)
 	{
 		pNode = pMain->Get(i);
@@ -3071,7 +3085,7 @@ void TestObjectsThreadsWorkerObjectHoldsMain(void)
 	sSteps.iDone = 0;
 	sSteps.bLoaded = false;
 	sSteps.cThread.Init();
-	sSteps.cThread.Start(TestObjectsThreadsWorkerHolder, &sSteps);
+	sSteps.cThread.Start(TestObjectsThreadsWorkerHolder, &sSteps, TEST_OBJECTS_THREAD_STACK);
 	TestObjectsStep(&sSteps, 1);
 	AssertTrue(sSteps.bRegistered);
 
@@ -3153,7 +3167,7 @@ void TestObjectsThreadsWorkerObjectsAreItsOwn(void)
 	sSteps.iAsked = 0;
 	sSteps.iDone = 0;
 	sSteps.cThread.Init();
-	sSteps.cThread.Start(TestObjectsThreadsWorkerLends, &sSteps);
+	sSteps.cThread.Start(TestObjectsThreadsWorkerLends, &sSteps, TEST_OBJECTS_THREAD_STACK);
 	TestObjectsStep(&sSteps, 1);
 	AssertTrue(sSteps.bRegistered);
 
@@ -3768,14 +3782,14 @@ void TestObjectsThreadsDirtyAgainstWriter(void)
 	sThread.bUnregistered = false;
 	AtomicStore(&giTestObjectsFlagsWriting, 1);
 	sThread.cThread.Init();
-	sThread.cThread.Start(TestObjectsThreadsWriteStored, &sThread);
+	sThread.cThread.Start(TestObjectsThreadsWriteStored, &sThread, TEST_OBJECTS_THREAD_STACK);
 	while (AtomicLoad(&iStarted) == 0)
 	{
 		ThreadYield();
 	}
 
 	uiLost = 0;
-	for (i = 0; i < 200000; i++)
+	for (i = 0; i < TEST_OBJECTS_THREADS_DIRTY_ROUNDS; i++)
 	{
 		pcNode->SetDirty(false);
 		pcNode->SetDirty(true);
@@ -3831,7 +3845,7 @@ void TestObjectsThreadsAssignUnregistered(void)
 	uiErrors = ObjectsNumThreadErrors();
 
 	cThread.Init();
-	cThread.Start(TestObjectsThreadsUnregisteredAssigns, pcCounter);
+	cThread.Start(TestObjectsThreadsUnregisteredAssigns, pcCounter, TEST_OBJECTS_THREAD_STACK);
 	cThread.Join();
 	cThread.Kill();
 
@@ -3979,7 +3993,7 @@ static void TestObjectsLockHolderStart(STestObjectsLockHolder* psHolder, CTestTh
 	psHolder->bUnregistered = false;
 	psHolder->bTimedOut = false;
 	psHolder->cThread.Init();
-	psHolder->cThread.Start(fRun, psHolder);
+	psHolder->cThread.Start(fRun, psHolder, TEST_OBJECTS_THREAD_STACK);
 }
 
 
@@ -4388,5 +4402,5 @@ void TestObjectsThreads(void)
 }
 
 
-#endif // !__LIBC65__
+#endif // !__LIBC65__ || __HCP65_THREADS__
 

@@ -20,7 +20,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
-#ifndef __LIBC65__
+#if !defined(__LIBC65__) || defined(__HCP65_THREADS__)
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Atomic.h"
 #include "BaseLib/Chars.h"
@@ -754,5 +754,5 @@ NO_INLINE void ThreadStackFromsPrintInside(CChars* psz, bool bPointerMemory)
 }
 
 
-#endif // !__LIBC65__
+#endif // !__LIBC65__ || __HCP65_THREADS__
 

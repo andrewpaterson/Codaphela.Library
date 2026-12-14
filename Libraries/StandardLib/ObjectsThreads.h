@@ -72,9 +72,10 @@ class CEmbeddedObject;
 //pointing a pointer at an object can save the object.
 //
 //Everything else here is called with the object system's lock held, by a writer.  None of it is built for the 65C64
-//or the W65C816, which run one thread.
+//or the W65C816, which run one thread, but for a W65C816 program built with the HCP65's threads define
+//(__HCP65_THREADS__), which runs threads on the kernal.
 
-#ifdef __LIBC65__
+#if defined(__LIBC65__) && !defined(__HCP65_THREADS__)
 
 
 inline bool ObjectsThreadsRegistered(void) { return false; }
@@ -306,7 +307,7 @@ inline void ThreadStackFromsPrint(CChars* psz, bool bPointerMemory)
 }
 
 
-#endif // __LIBC65__
+#endif // __LIBC65__ && !__HCP65_THREADS__
 
 
 #endif // __OBJECTS_THREADS_H__

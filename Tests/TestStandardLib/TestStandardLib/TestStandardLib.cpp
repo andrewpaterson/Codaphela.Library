@@ -163,8 +163,10 @@ int __cdecl main(void)
 	TestObjectFree();
 	TestObjectFreeOrdering();
 	TestFreeObjects();
-#ifndef NO_65X	//Times the host's object system (how long from the environment); threads.
+#ifndef NO_65X	//Times the host's object system (how long from the environment).
 	TestObjectsSpeed();
+#endif
+#ifndef NO_65_THREADS	//Starts threads: on the 65s only on the HCP65's kernal (HCP65's TestStandardLibHCP65).
 	TestObjectsThreads();
 #endif
 	TestOrderer();

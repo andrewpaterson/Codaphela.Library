@@ -43,9 +43,9 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 CObjects	gcObjects;
 bool		gbObjects = false;
 size		guiObjectsForwarders = 0;
-#ifndef __LIBC65__
+#if !defined(__LIBC65__) || defined(__HCP65_THREADS__)
 OBJECTS_PER_THREAD CObjects*	gpcObjectsOwn = NULL;
-#endif // __LIBC65__
+#endif // !__LIBC65__ || __HCP65_THREADS__
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -57,6 +57,14 @@ machine ([Building](../../ide/building.md#running-a-test-suite-on-the-hcp65)).
 The guards leave out the same calls there.  With the whole program loaded about 4.3MB of heap is left, too little for
 TestLayeredConnection's Codabases and TestFat16's 8MB drive.
 
+TestStandardLib runs the same way, `TESTSTD.EXE` from HCP65's `Tests/TestStandardLibHCP65` and its run configuration
+TestStandardLib HCP65.  Its project defines `__HCP65_THREADS__`, which compiles StandardLib's object locking in for
+Libc65 and leaves `NO_65_THREADS` undefined, so TestObjectsThreads runs on the kernal's threads (HCP65's
+`Kernal/ThreadsPlan.txt` E2); TestBaseLibHCP65 does the same for TestBaseLib's thread tests.  On the W65C816 those
+tests start fewer threads, for fewer rounds, each with a stack of 8KB or more (`TestObjectsThreads.cpp`'s
+`__W65C816__` sizes): a thread's stack is in its program's bank 0, and one too small writes over its `thread_local`
+data before the kernal sees the canary.
+
 On the 65C64 a program may go up to 0x1C0000 ([`CCPP65Builder::SetLimit`]), under the stack, which starts at
 001F:FFFF.  The W65C816's code is bigger, and its programs may go to 0080:0000.  For the W65C816 the 65C64 assembly
 units of Libc65 are replaced by their W65C816 assembly (`XW65C816.asm` and `XW65C816_16.asm` for `X.asm`) where

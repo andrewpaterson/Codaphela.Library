@@ -648,13 +648,14 @@ size CIndexObject::RemapPointerTos(CEmbeddedObject* pcOld, CEmbeddedObject* pcNe
 		if (pcPointedTo == pcOld)
 		{
 			pcNode = sIter.pcNode;
-#ifdef _DEBUG
-			//Written whole only on a pointer's alignment (IndexTreeCopyData): a reader on another thread may be reading it.
+#if defined(_DEBUG) && !defined(__LIBC65__)
+			//Written whole only on a pointer's alignment (IndexTreeCopyData; on the 65s at any): a reader on another thread
+			//may be reading it.
 			if (((ptr)pcNode->GetDataPtr() & (sizeof(void*) - 1)) != 0)
 			{
 				gcLogger.Error2(__METHOD__, " An index object's value at [", PointerToString(pcNode->GetDataPtr()), "] isn't on a pointer's alignment and won't be written whole.", NULL);
 			}
-#endif // _DEBUG
+#endif // _DEBUG && !__LIBC65__
 			pcNode->SetData(&pcNew, sizeof(CUnknown*));
 			iCount++;
 		}

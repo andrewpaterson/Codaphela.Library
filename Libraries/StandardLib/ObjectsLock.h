@@ -41,7 +41,9 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //holds it, since a Free(), an Init() or a Save() is the user's code and comes back in.
 //
 //Nothing is locked until ObjectsLocking(true): a program with one thread pays a test of gbObjectsLocking at each way
-//in and nothing else, and on the 65C64 and the W65C816, which run one thread, the three compile to nothing.
+//in and nothing else, and on the 65C64 and the W65C816, which run one thread, the three compile to nothing.  A
+//W65C816 program built with the HCP65's threads define (__HCP65_THREADS__) runs threads on the HCP65's kernal, and
+//locks as the hosts do (HCP65's Kernal/ThreadsPlan.txt T8 and Q4: only the programs that ask for threads pay).
 //
 //A thread that isn't registered may still read objects it is handed, through plain pointers and operator ->, while
 //the thread that handed them over holds them and waits (a bake's rows shared among threads).  What it must not do is
@@ -90,7 +92,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #endif // _MSC_VER || __LIBC65__
 
 
-#ifdef __LIBC65__
+#if defined(__LIBC65__) && !defined(__HCP65_THREADS__)
 
 
 #define OBJECTS_WRITE()
@@ -147,11 +149,13 @@ public:
 
 
 //A variable each thread has its own of: a plain one (no constructor) read in a couple of instructions.
-#ifdef _MSC_VER
+#if defined(__LIBC65__)
+#define OBJECTS_PER_THREAD	thread_local
+#elif defined(_MSC_VER)
 #define OBJECTS_PER_THREAD	__declspec(thread)
 #else
 #define OBJECTS_PER_THREAD	__thread
-#endif // _MSC_VER
+#endif // __LIBC65__, _MSC_VER
 
 
 //Debug builds on the hosts remember which thread each stack pointer is on.
@@ -376,7 +380,7 @@ inline bool ObjectsLockingHere(void)
 #define OBJECTS_LOCKING()	ObjectsLockingHere()
 
 
-#endif // __LIBC65__
+#endif // __LIBC65__ && !__HCP65_THREADS__
 
 
 #endif // __OBJECTS_LOCK_H__

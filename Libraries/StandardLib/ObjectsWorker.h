@@ -20,7 +20,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __OBJECTS_WORKER_H__
 #define __OBJECTS_WORKER_H__
-#ifndef __LIBC65__
+#if !defined(__LIBC65__) || defined(__HCP65_THREADS__)
 #include "BaseLib/SequenceConnection.h"
 #include "Objects.h"
 #include "StackPointers.h"
@@ -67,5 +67,5 @@ bool	ObjectsWorkerOwnInit(void);
 size	ObjectsWorkerOwnKill(void);
 
 
-#endif // !__LIBC65__
+#endif // !__LIBC65__ || __HCP65_THREADS__
 #endif // __OBJECTS_WORKER_H__
