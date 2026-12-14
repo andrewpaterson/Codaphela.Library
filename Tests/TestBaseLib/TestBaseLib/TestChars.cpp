@@ -574,6 +574,37 @@ void TestCharsJoin(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A text found in an array whatever its case, the first from a start;
+// and what Contains and GetIndex, which mind the case, say instead.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsFindIgnoreCase(void)
+{
+	CArrayChars		asz;
+
+	asz.Init();
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, asz.GetIndexIgnoreCase("a"));
+	AssertFalse(asz.ContainsIgnoreCase("a"));
+
+	asz.Add("Main.cpp");
+	asz.Add("Util.H");
+	asz.Add("util.h");
+	AssertSize(1, asz.GetIndexIgnoreCase("UTIL.h"));
+	AssertSize(2, asz.GetIndexIgnoreCase("UTIL.h", 2));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, asz.GetIndexIgnoreCase("main.cpp", 1));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, asz.GetIndexIgnoreCase("Util.H", 3));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, asz.GetIndexIgnoreCase("Util"));
+	AssertTrue(asz.ContainsIgnoreCase("MAIN.CPP"));
+	AssertFalse(asz.Contains("MAIN.CPP"));
+	AssertFalse(asz.ContainsIgnoreCase("Main.cp"));
+	AssertSize(2, asz.GetIndex("util.h"));
+
+	asz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCharsAppendHex(void)
@@ -974,6 +1005,7 @@ void TestChars(void)
 	TestCharsLeftAlign();
 	TestCharsRightAlign();
 	TestCharsJoin();
+	TestCharsFindIgnoreCase();
 	TestCharsAppendHex();
 	TestCharsRemoveOutOfBounds();
 	TestCharsRemoveEnd();

@@ -43,7 +43,7 @@ test, a quoted append, a text looked for in an array of texts.
 | A text's lines, or its parts between a character | [`CChars::SplitLines`], [`CChars::Split`] | BaseLib |
 | A text appended in quotes | [`CChars::AppendQuoted`] | BaseLib |
 | UTF-8 read a code point at a time; a code point written as UTF-8 | [`CUTF8`]; [`CUnicode::GetUTF8Length`], [`CUnicode::AppendCodePoint`] | BaseLib |
-| Whether a text is in an array of texts, or where; added only if it isn't | [`CArrayChars::Contains`], [`CArrayChars::GetIndex`], [`CArrayChars::AddIfUnique`] | BaseLib |
+| Whether a text is in an array of texts, or where, with or without case (files' names); added only if it isn't | [`CArrayChars::Contains`], [`CArrayChars::GetIndex`], [`CArrayChars::ContainsIgnoreCase`], [`CArrayChars::GetIndexIgnoreCase`] (from a start too), [`CArrayChars::AddIfUnique`], not a loop of [`StringInsensitiveCompare`] | BaseLib |
 | An array's texts joined with a separator, or written "a, b and c"; a list's items made as they are appended, with what goes before each | [`CArrayChars::Join`] (`#!cpp Join(&sz, ", ", " and ")`); [`GetListSeparator`], not `(i + 1 == n) ? " and " : ", "` | BaseLib |
 | Find as an editor does: case, whole words, a regular expression, a replacement | [`CTextSearch`], [`CRegex`] | BaseLib |
 | Names matched against what is typed (camel humps, paths) | [`CNameMatcher`] | BaseLib |

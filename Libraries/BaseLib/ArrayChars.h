@@ -67,6 +67,7 @@ public:
 	size		GetIndex(const char* szStart, size iLen);
 	size		GetIndex(const char* szStart);
 	size		GetIndex(CChars* psz);
+	size		GetIndexIgnoreCase(const char* szText, size uiStart = 0);
 	size		GetSubStringIndex(const char* szStart);
 	size		FindInSorted(const char* szString, bool bCaseSensitive = true);
 	size		FindInSorted(CChars* szString, bool bCaseSensitive = true);
@@ -74,6 +75,7 @@ public:
 	bool		Equals(CArrayChars* pcOther);
 	bool		Contains(const char* szText);
 	bool		Contains(CChars* psz);
+	bool		ContainsIgnoreCase(const char* szText);
 	bool		ContainsSubString(const char* szText);
 	void		QuickSort(bool bCaseSensitive = true);
 	void		BubbleSort(bool bCaseSensitive = true);
@@ -83,9 +85,9 @@ public:
 	char		GetCharAt(size x, size y);
 	void		Finalise(void);
 	void		Print(CChars* psz);
+	void		Join(CChars* pszDest, const char* szSeparator, const char* szLastSeparator = NULL);
 	void		Dump(void);
 
-	void		Join(CChars* pszDest, const char* szSeparator, const char* szLastSeparator = NULL);
 protected:
 	CMallocator*	StringMallocator(void);
 	void			InitChars(CChars* pszChars, const char* szText, size uiLength);
