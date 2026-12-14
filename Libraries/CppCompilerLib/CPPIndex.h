@@ -249,6 +249,7 @@ public:
 
 	void	Add(const char* szKey, ECPPSymbolKind eKind, SPreprocessedToken* psSource, ECPPIndexRole eRole, uint16 uiFlags, ECPPUsageType eUsage = CPPUT_Other);
 	void	AddEntry(int iKey, SPreprocessedToken* psSource, ECPPIndexRole eRole, uint16 uiFlags, ECPPUsageType eUsage = CPPUT_Other);
+	void	AddDocumentationPlace(const char* szKey, ECPPSymbolKind eKind, const char* szPage, int32 iLine, int32 iColumn, int32 iLength);
 	void	SetContainer(const char* szKey, ECPPSymbolKind eKind);
 	int		AddKey(const char* szKey, ECPPSymbolKind eKind);
 };

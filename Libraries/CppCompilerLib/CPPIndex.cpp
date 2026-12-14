@@ -339,6 +339,31 @@ void CCPPIndexUnit::AddEntry(int iKey, SPreprocessedToken* psSource, ECPPIndexRo
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A reference to szKey in a page (szPage, a Markdown file, not one of the
+// unit's sources), a place of usage CPPUT_Documentation in no container:
+// HCP65-IDE's CWorkspaceIndex::AddPagePlace adds each of a page's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPIndexUnit::AddDocumentationPlace(const char* szKey, ECPPSymbolKind eKind, const char* szPage, int32 iLine, int32 iColumn, int32 iLength)
+{
+	SCPPIndexEntry*	psEntry;
+	bool			bAdded;
+
+	psEntry = masEntries.Add();
+	psEntry->uiKey = (uint32)AddKey(szKey, eKind);
+	psEntry->uiFile = (uint32)mcFiles.FindOrAddIndex(szPage, &bAdded);
+	psEntry->iLine = iLine;
+	psEntry->iColumn = iColumn;
+	psEntry->iLength = iLength;
+	psEntry->uiRole = CPPIR_Reference;
+	psEntry->uiFlags = 0;
+	psEntry->uiUsage = CPPUT_Documentation;
+	psEntry->iContainer = -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The index of szKey in the unit's keys, added if it isn't there.
 //
 //////////////////////////////////////////////////////////////////////////
