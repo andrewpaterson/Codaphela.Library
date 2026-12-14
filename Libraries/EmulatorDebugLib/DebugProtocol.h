@@ -100,13 +100,19 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 //processor's, and since version 16 each processor's are beside its address (auiProcessorSpaces,
 //auiProcessorProcesses, auiProcessorUserProcesses: an HCP65's MPU1 and MPU2 have modes and processes too; another
 //processor's is its welcome's space and no process).
-#define DEBUG_PROTOCOL_VERSION		16
+//
+//An emulator whose processes run threads (DEBUG_CAN_THREADS, version 17) gives a process's threads when asked
+//(DM_ReadThreads, answered by DM_Threads): each one's ID, state, stack room and registers, and which one runs.  They
+//are the main processor's.  Every thread of a process is stopped at any stop (one processor runs them in turns), and a
+//step, step over or step out keeps to the thread it started in: another thread running the same code doesn't end it.
+#define DEBUG_PROTOCOL_VERSION		17
 #define DEBUG_PROCESSOR_NAME_SIZE	32
 #define DEBUG_MAX_REGISTERS			16
 #define DEBUG_MAX_MEMORY			0x8000		//The most bytes a Load, WriteMemory or Memory message carries.
 #define DEBUG_MAX_LIST				0x1000		//The most breakpoints or step ranges in one message.
 #define DEBUG_MAX_MEMORY_RANGES		256			//The most ranges one ReadMemory asks for.
 #define DEBUG_MAX_DISASSEMBLY		64			//The most instructions in one DM_Disassembly.
+#define DEBUG_MAX_THREADS			64			//The most threads in one DM_Threads.
 #define DEBUG_MAX_TEXT				256
 #define DEBUG_MAX_MESSAGE			(sizeof(SDebugHeader) + sizeof(SDebugMemoryList) + DEBUG_MAX_MEMORY_RANGES * sizeof(SDebugMemoryRange) + DEBUG_MAX_MEMORY)
 #define DEBUG_NO_ADDRESS			0xFFFFFFFF
@@ -142,6 +148,7 @@ enum EDebugMessage
 	DM_Disassemble,				//SDebugDisassemble; answered by DM_Disassembly.
 	DM_Profile,					//SDebugProfileData then the bytes: a part of the program to count.
 	DM_EndProfile,				//An SDebugProfileChoice: that program's counts are sent (DM_ProfileCounts), every one's for DEBUG_PROFILE_ALL, or a DM_Error if it isn't counting.
+	DM_ReadThreads,				//SDebugThreadChoice; answered by DM_Threads (version 17).
 
 	//Emulator to debugger.
 	DM_Welcome = 64,			//SDebugWelcome then SDebugRegister[uiNumRegisters].
@@ -158,6 +165,7 @@ enum EDebugMessage
 	DM_ModulesCleared,			//Nothing: the computer reset.
 	DM_ProfileCounts,			//SDebugProfileData then the bytes: a part of what was counted.
 	DM_ProcessorProgram,		//SDebugProcessorProgram: what a processor other than the main one runs now.
+	DM_Threads,					//SDebugThreads then SDebugThread[uiCount].
 };
 
 
@@ -185,6 +193,7 @@ enum EDebugStop
 #define DEBUG_CAN_WATCH				0x0008		//It takes data breakpoints (DBK_Write, DBK_ReadWrite).
 #define DEBUG_CAN_PROFILE			0x0010		//It counts a program as it runs: DM_Profile, DM_EndProfile, DM_ProfileCounts.
 #define DEBUG_CAN_PROCESSORS		0x0020		//It has more than one processor: SDebugWelcome::asProcessors, DM_ProcessorProgram.
+#define DEBUG_CAN_THREADS			0x0040		//Its processes run threads: DM_ReadThreads, DM_Threads (version 17).
 
 
 //Before every message's struct.
@@ -415,6 +424,25 @@ struct SDebugProfileData
 	uint32	uiSpace;
 	uint32	uiProcess;
 	uint32	uiProfile;
+};
+
+
+//Whose threads DM_ReadThreads asks for: a process's ID, or DEBUG_PROCESS_ANY for every process's.
+struct SDebugThreadChoice
+{
+	uint32	uiProcess;
+	uint32	uiPadding;
+};
+
+
+//DM_Threads: uiCount threads follow (at most DEBUG_MAX_THREADS), each with uiNumRegisters registers; uiRunning is the
+//one the processor runs (DEBUG_THREAD_ANY if none of them).
+struct SDebugThreads
+{
+	uint32	uiCount;
+	uint32	uiRunning;
+	uint32	uiProcess;		//As asked.
+	uint32	uiNumRegisters;
 };
 
 

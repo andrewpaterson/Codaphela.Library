@@ -71,6 +71,10 @@ struct SDebugProcessEvent
 //GetProcessorStopUserProcess),
 //the registers kept are the last stop's or DM_Registers' processor's (GetRegistersProcessor, with its program address,
 //GetRegistersAddress), and GetProgram says what each runs, as last told.
+//
+//An emulator whose processes run threads (HasThreads, version 17) gives a process's threads when asked (ReadThreads):
+//the last DM_Threads is kept (NumThreads, GetThread, GetRunningThread, with the request it answered), and
+//NumThreadReplies goes up as each comes.
 class CDebugClient
 {
 protected:
@@ -116,6 +120,13 @@ protected:
 	size				muiNumInstructions;
 	uint32				muiDisassemblyRequest;
 	size				muiNumDisassemblies;
+
+	SDebugThread		masThreads[DEBUG_MAX_THREADS];	//The last DM_Threads'.
+	size				muiNumThreads;
+	uint32				muiThreadsRunning;
+	uint32				muiThreadsProcess;
+	uint32				muiThreadsRequest;
+	size				muiNumThreadReplies;
 
 	CArrayTemplate<SDebugProcess>		masProcesses;		//Running, as the emulator has told (DM_ProcessStarted, DM_ProcessEnded).
 	CArrayTemplate<SDebugProcessEvent>	masProcessEvents;	//Every start and end told, in order.
@@ -164,6 +175,7 @@ public:
 	uint32				Detach(void);
 	uint32				Profile(CAsmProfileProgram* pcProgram, uint32 uiSpace = DEBUG_SPACE_ANY, uint32 uiProcess = DEBUG_PROCESS_ANY, uint32 uiProfile = DEBUG_PROFILE_FIRST);
 	uint32				EndProfile(uint32 uiProfile = DEBUG_PROFILE_ALL);
+	uint32				ReadThreads(uint32 uiProcess);
 	uint32				Quit(void);
 
 	bool				Poll(int iTimeoutMilliseconds);
@@ -202,6 +214,14 @@ public:
 	const char*			GetProgram(size uiProcessor);
 	size				NumProgramChanges(void);
 	size				NumProgramChanges(size uiProcessor);
+	bool				HasThreads(void) const;
+	size				NumThreads(void) const;
+	SDebugThread*		GetThread(size uiIndex);
+	SDebugThread*		FindThread(uint32 uiThread);
+	uint32				GetRunningThread(void) const;
+	uint32				GetThreadsProcess(void) const;
+	uint32				GetThreadsRequest(void) const;
+	size				NumThreadReplies(void);
 	size				NumRegisters(void) const;
 	SDebugRegister*		GetRegister(size uiRegister);
 	uint64				GetRegisterValue(size uiRegister);
@@ -256,6 +276,7 @@ protected:
 	void				Module(void* pvData, size uiSize);
 	void				ModulesCleared(void);
 	void				Program(void* pvData, size uiSize);
+	void				Threads(uint32 uiRequest, void* pvData, size uiSize);
 	void				ProfileCounts(void* pvData, size uiSize);
 	void				Answered(uint32 uiRequest);
 	void				ForgetMemory(void);

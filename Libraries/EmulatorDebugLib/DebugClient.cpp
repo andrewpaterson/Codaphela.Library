@@ -82,6 +82,12 @@ void CDebugClient::Init(CProcessChannel* pcChannel)
 	muiDisassemblyRequest = 0;
 	muiNumDisassemblies = 0;
 
+	muiNumThreads = 0;
+	muiThreadsRunning = DEBUG_THREAD_ANY;
+	muiThreadsProcess = DEBUG_PROCESS_ANY;
+	muiThreadsRequest = 0;
+	muiNumThreadReplies = 0;
+
 	muiErrorType = 0;
 	muiErrorRequest = 0;
 	mszError.Init();
@@ -378,6 +384,20 @@ uint32 CDebugClient::SetProgramAddress(uint32 uiAddress)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+uint32 CDebugClient::ReadThreads(uint32 uiProcess)
+{
+	SDebugThreadChoice	sChoice;
+
+	sChoice.uiProcess = uiProcess;
+	sChoice.uiPadding = 0;
+	return Send(DM_ReadThreads, &sChoice, sizeof(sChoice));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 uint32 CDebugClient::ReadRegisters(uint32 uiProcessor)
 {
 	SDebugProcessorChoice	sChoice;
@@ -661,6 +681,9 @@ void CDebugClient::Handle(uint32 uiType, uint8* puiData, size uiSize)
 		break;
 	case DM_ProcessorProgram:
 		Program(pvBody, uiSize);
+		break;
+	case DM_Threads:
+		Threads(uiRequest, pvBody, uiSize);
 		break;
 	case DM_ProfileCounts:
 		ProfileCounts(pvBody, uiSize);
@@ -1053,6 +1076,33 @@ void CDebugClient::Disassembly(uint32 uiRequest, void* pvData, size uiSize)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A process's threads, as asked (ReadThreads).
+//
+//////////////////////////////////////////////////////////////////////////
+void CDebugClient::Threads(uint32 uiRequest, void* pvData, size uiSize)
+{
+	SDebugThreads*	psThreads;
+
+	if (uiSize < sizeof(SDebugThreads))
+	{
+		return;
+	}
+	psThreads = (SDebugThreads*)pvData;
+	if ((psThreads->uiCount > DEBUG_MAX_THREADS) || (uiSize < sizeof(SDebugThreads) + psThreads->uiCount * sizeof(SDebugThread)))
+	{
+		return;
+	}
+	muiNumThreads = psThreads->uiCount;
+	memcpy(masThreads, &psThreads[1], muiNumThreads * sizeof(SDebugThread));
+	muiThreadsRunning = psThreads->uiRunning;
+	muiThreadsProcess = psThreads->uiProcess;
+	muiThreadsRequest = uiRequest;
+	muiNumThreadReplies++;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An error for the request that moves the processor answers it too.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1244,6 +1294,33 @@ bool CDebugClient::CanProfile(void) const						{ return (msWelcome.uiCapabilitie
 bool CDebugClient::HasProcessors(void) const					{ return (msWelcome.uiCapabilities & DEBUG_CAN_PROCESSORS) != 0; }
 size CDebugClient::NumProcessors(void) const					{ return (msWelcome.uiNumProcessors > 0) ? msWelcome.uiNumProcessors : 1; }
 size CDebugClient::NumProgramChanges(void)						{ return muiProgramChanges; }
+bool CDebugClient::HasThreads(void) const						{ return (msWelcome.uiCapabilities & DEBUG_CAN_THREADS) != 0; }
+size CDebugClient::NumThreads(void) const						{ return muiNumThreads; }
+SDebugThread* CDebugClient::GetThread(size uiIndex)				{ return (uiIndex < muiNumThreads) ? &masThreads[uiIndex] : NULL; }
+uint32 CDebugClient::GetRunningThread(void) const				{ return muiThreadsRunning; }
+uint32 CDebugClient::GetThreadsProcess(void) const				{ return muiThreadsProcess; }
+uint32 CDebugClient::GetThreadsRequest(void) const				{ return muiThreadsRequest; }
+size CDebugClient::NumThreadReplies(void)						{ return muiNumThreadReplies; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The last DM_Threads' thread uiThread, NULL if it hadn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+SDebugThread* CDebugClient::FindThread(uint32 uiThread)
+{
+	size	i;
+
+	for (i = 0; i < muiNumThreads; i++)
+	{
+		if (masThreads[i].uiThread == uiThread)
+		{
+			return &masThreads[i];
+		}
+	}
+	return NULL;
+}
 
 
 //////////////////////////////////////////////////////////////////////////

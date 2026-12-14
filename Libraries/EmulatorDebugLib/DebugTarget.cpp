@@ -305,6 +305,17 @@ bool CDebugTarget::TakeModuleEvent(EDebugModuleEvent* peEvent, SDebugModule* psD
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Nor runs threads.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDebugTarget::HasThreads(void) const								{ return false; }
+uint32 CDebugTarget::GetCurrentThread(void) const						{ return DEBUG_THREAD_ANY; }
+size CDebugTarget::NumThreads(uint32 uiProcess)						{ return 0; }
+bool CDebugTarget::GetThread(uint32 uiProcess, size uiIndex, SDebugThread* psDest)	{ return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The breakpoint space the processor is in (DEBUG_SPACE_ANY or its index
 // plus one), the process, and the process whose memory user mode's is: a
 // bare processor has none of them.

@@ -140,6 +140,32 @@ enum EDebugModuleEvent
 };
 
 
+//A thread of a process (a kernal's slot): its ID (the target's own; a process's main thread's is the process's), its
+//process, what it does now, where its stack may go (its lowest and highest bytes, 0 and 0 if the target doesn't say)
+//and its registers (the target's, NumRegisters of them, as the thread would have them if it ran now).
+#define DEBUG_THREAD_ANY			0xFFFFFFFF
+#define DEBUG_THREAD_REGISTERS		16			//At least NumRegisters.
+
+enum EDebugThreadState
+{
+	DTS_Running,		//The processor runs it (it is in its code or the kernel's for it).
+	DTS_Ready,			//It would run, given its turn.
+	DTS_Waiting,		//It waits (a lock, a time, another thread, a device).
+	DTS_Ended,			//It has ended; its process hasn't taken its result yet.
+};
+
+struct SDebugThread
+{
+	uint32	uiThread;
+	uint32	uiProcess;
+	uint32	uiState;		//EDebugThreadState.
+	uint32	uiStackLowest;
+	uint32	uiStackHighest;
+	uint32	uiPadding;
+	uint64	auiRegisters[DEBUG_THREAD_REGISTERS];
+};
+
+
 //What one of the computer's processors other than the main one runs (a coprocessor's program): its file, empty for
 //none (it was reset or given back).
 #define DEBUG_PROCESSOR_MAIN		0
@@ -174,6 +200,10 @@ struct SDebugProcessorProgram
 //process runs.  Its processes' breakpoints go when the process ends (its ID may be given to another), and a process
 //that failed a check is told of while events are watched (TakeBreak: the process and its break call's address), before
 //it ends.  A target that loads modules (HasModules) tells of each one loaded, and of them all going, while events are watched.
+//A target whose processes run threads (HasThreads) says which runs (GetCurrentThread, also in the kernel's code for
+//it) and gives a process's threads (NumThreads and GetThread, uiProcess DEBUG_PROCESS_ANY for every process's), each
+//with its registers, so a debugger shows any thread's stack: one processor runs them in turns, so every thread of the
+//process is stopped at any stop.  Only the chosen processor's threads are given.
 //
 //A target with more than one processor (NumProcessors, a computer with coprocessors) has one chosen
 //(SelectProcessor): the registers, the program address, the stack pointer, PeekMemory and PokeMemory, the current
@@ -229,6 +259,10 @@ public:
 	virtual size				NumModules(void) const;
 	virtual bool				GetModule(size uiIndex, SDebugModule* psDest);
 	virtual bool				TakeModuleEvent(EDebugModuleEvent* peEvent, SDebugModule* psDest);
+	virtual bool				HasThreads(void) const;
+	virtual uint32				GetCurrentThread(void) const;
+	virtual size				NumThreads(uint32 uiProcess);
+	virtual bool				GetThread(uint32 uiProcess, size uiIndex, SDebugThread* psDest);
 	virtual uint32				GetCurrentSpace(void) const;
 	virtual uint32				GetCurrentProcess(void) const;
 	virtual uint32				GetUserProcess(void) const;

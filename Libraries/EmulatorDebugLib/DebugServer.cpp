@@ -49,6 +49,7 @@ void CDebugServer::Init(CProcessChannel* pcChannel, CDebugTarget* pcTarget, bool
 	mbOut = false;
 	muiDepth = 0;
 	muiStepProcess = DEBUG_PROCESS_ANY;
+	muiStepThread = DEBUG_THREAD_ANY;
 	mbLeftByCall = false;
 	muiCalls = 0;
 }
@@ -323,6 +324,10 @@ void CDebugServer::HandleBody(uint32 uiType, void* pvData, size uiSize)
 
 	case DM_Profile:
 		Profile(pvData, uiSize);
+		break;
+
+	case DM_ReadThreads:
+		SendThreads(pvData, uiSize);
 		break;
 
 	case DM_EndProfile:
@@ -1192,6 +1197,7 @@ void CDebugServer::StartStepping(bool bOver, bool bOut)
 	muiDepth = mpcTarget->GetStackPointer();
 	muiCalls = 0;
 	muiStepProcess = mpcTarget->GetCurrentProcess();
+	muiStepThread = mpcTarget->GetCurrentThread();
 	mbLeftByCall = false;
 	if (bOut)
 	{
@@ -1267,7 +1273,7 @@ bool CDebugServer::StepOutStep(bool bForce)
 //////////////////////////////////////////////////////////////////////////
 bool CDebugServer::IsStepProcess(void)
 {
-	return mpcTarget->GetCurrentProcess() == muiStepProcess;
+	return (mpcTarget->GetCurrentProcess() == muiStepProcess) && (mpcTarget->GetCurrentThread() == muiStepThread);
 }
 
 
@@ -1955,7 +1961,8 @@ void CDebugServer::SendWelcome(void)
 	psWelcome->uiAddressFormat = (uint32)mpcTarget->GetAddressFormat();
 	psWelcome->uiCapabilities = ((mpcTarget->GetDecoder() != NULL) ? DEBUG_CAN_DECODE : 0) | (mpcTarget->HasProcesses() ? DEBUG_CAN_PROCESSES : 0) |
 								 (mpcTarget->HasModules() ? DEBUG_CAN_MODULES : 0) | (mpcTarget->CanWatch() ? DEBUG_CAN_WATCH : 0) |
-								 (mpcTarget->CanProfile() ? DEBUG_CAN_PROFILE : 0) | ((mpcTarget->NumProcessors() > 1) ? DEBUG_CAN_PROCESSORS : 0);
+								 (mpcTarget->CanProfile() ? DEBUG_CAN_PROFILE : 0) | ((mpcTarget->NumProcessors() > 1) ? DEBUG_CAN_PROCESSORS : 0) |
+								 (mpcTarget->HasThreads() ? DEBUG_CAN_THREADS : 0);
 	psWelcome->uiNumRegisters = (uint32)uiNumRegisters;
 	strncpy(psWelcome->szProcessor, mpcTarget->GetProcessorName(), DEBUG_PROCESSOR_NAME_SIZE - 1);
 	psWelcome->uiNumSpaces = (uint32)mpcTarget->NumBreakpointSpaces();
@@ -2029,6 +2036,50 @@ void CDebugServer::SendRegisters(void* pvData, size uiSize)
 	psRegisters->uiNumRegisters = (uint32)AppendRegisters((uint64*)&psRegisters[1]);
 	mpcTarget->SelectProcessor(uiChosen);
 	Send(DM_Registers, muiRequest, sizeof(SDebugRegisters) + psRegisters->uiNumRegisters * sizeof(uint64));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The threads of the process DM_ReadThreads names (the main processor's),
+// each with its registers.  A target without threads has none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDebugServer::SendThreads(void* pvData, size uiSize)
+{
+	SDebugThreads*	psThreads;
+	SDebugThread*	psThread;
+	uint32			uiProcess;
+	size			uiChosen;
+	size			uiCount;
+	size			i;
+
+	if (uiSize < sizeof(SDebugThreadChoice))
+	{
+		Error(DM_ReadThreads, "Message too short.");
+		return;
+	}
+	uiProcess = ((SDebugThreadChoice*)pvData)->uiProcess;
+	uiChosen = mpcTarget->GetSelectedProcessor();
+	mpcTarget->SelectProcessor(DEBUG_PROCESSOR_MAIN);
+	psThreads = (SDebugThreads*)GetBody();
+	memset(psThreads, 0, sizeof(SDebugThreads));
+	psThreads->uiProcess = uiProcess;
+	psThreads->uiRunning = mpcTarget->GetCurrentThread();
+	psThreads->uiNumRegisters = (uint32)((mpcTarget->NumRegisters() < DEBUG_THREAD_REGISTERS) ? mpcTarget->NumRegisters() : DEBUG_THREAD_REGISTERS);
+	psThread = (SDebugThread*)&psThreads[1];
+	uiCount = mpcTarget->NumThreads(uiProcess);
+	for (i = 0; (i < uiCount) && (psThreads->uiCount < DEBUG_MAX_THREADS); i++)
+	{
+		memset(psThread, 0, sizeof(SDebugThread));
+		if (mpcTarget->GetThread(uiProcess, i, psThread))
+		{
+			psThread++;
+			psThreads->uiCount++;
+		}
+	}
+	mpcTarget->SelectProcessor(uiChosen);
+	Send(DM_Threads, muiRequest, sizeof(SDebugThreads) + psThreads->uiCount * sizeof(SDebugThread));
 }
 
 

@@ -86,6 +86,7 @@ protected:
 	uint32				muiDepth;		//The stack pointer at the step's last instruction in a range, or where a step out started.
 	size				muiCalls;		//Calls a step over or out has made that haven't returned.
 	uint32				muiStepProcess;	//The process a step or step out started in (GetCurrentProcess): only its code ends one.
+	uint32				muiStepThread;	//And its thread (GetCurrentThread): another thread running the same code doesn't.
 	bool				mbLeftByCall;	//It was left by a call counted in muiCalls (a COP into a kernel): the return into it closes it.
 
 	CDebugProfilers		mcProfilers;
@@ -141,6 +142,7 @@ protected:
 	void				StartStepping(bool bOver, bool bOut);
 	bool				StepOutStep(bool bForce);
 	bool				IsStepProcess(void);
+	void				SendThreads(void* pvData, size uiSize);
 	bool				StepAway(bool bForce);
 	void				CountCallAway(uint8 uiKind);
 	uint8				NextInstructionKind(void);
