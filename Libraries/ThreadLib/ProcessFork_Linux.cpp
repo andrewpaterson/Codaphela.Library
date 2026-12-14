@@ -108,5 +108,47 @@ bool ForkProcess(CArrayChars* paszParameters, bool bWaitForProcessToExit)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+//	xdg-open, or szProgram, found on the PATH and started in a session of
+//	its own, so it isn't ended with this program's; reaped in the
+//	background as ForkProcess's are.
+//
+//////////////////////////////////////////////////////////////////////////
+bool OpenFileWithSystemProgram(const char* szFileName, const char* szProgram)
+{
+	char*				aszArguments[3];
+	posix_spawnattr_t	sAttributes;
+	pid_t				iProcess;
+	int					iResult;
+	CNativeThread		cReaper;
+
+	if (szFileName == NULL)
+	{
+		return false;
+	}
+	if (szProgram == NULL)
+	{
+		szProgram = "xdg-open";
+	}
+	aszArguments[0] = (char*)szProgram;
+	aszArguments[1] = (char*)szFileName;
+	aszArguments[2] = NULL;
+	posix_spawnattr_init(&sAttributes);
+	posix_spawnattr_setflags(&sAttributes, POSIX_SPAWN_SETSID);
+	iResult = posix_spawnp(&iProcess, szProgram, NULL, &sAttributes, aszArguments, environ);
+	posix_spawnattr_destroy(&sAttributes);
+	if (iResult != 0)
+	{
+		return false;
+	}
+	cReaper.Init();
+	cReaper.Start(ReapProcess, (void*)(size_t)iProcess);
+	cReaper.Detach();
+	cReaper.Kill();
+	return true;
+}
+
+
 #endif // LINUX_GNU
 

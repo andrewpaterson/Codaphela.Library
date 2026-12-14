@@ -50,6 +50,21 @@ void TestProcessForkFile(char* szFileName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What can't be opened isn't: no file, or a program that isn't there.
+// The IDE's checks open a file with a stand-in program (editor.py's
+// SYSTEM_OPEN), which this test can't without a window of its own.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestProcessForkOpenFile(void)
+{
+	AssertFalse(OpenFileWithSystemProgram(NULL));
+	AssertFalse(OpenFileWithSystemProgram(NULL, "Output" _FS_ "Open.cmd"));
+	AssertFalse(OpenFileWithSystemProgram("Output" _FS_ "Missing.txt", "Output" _FS_ "No Such Program.exe"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestProcessFork(void)
@@ -60,6 +75,7 @@ void TestProcessFork(void)
 
 	//Each ForkProcess parameter is one argument even with spaces in it.
 	TestProcessForkFile("Output" _FS_ "test client process.txt");
+	TestProcessForkOpenFile();
 
 	TestStatistics();
 }

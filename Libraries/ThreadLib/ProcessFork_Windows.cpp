@@ -4,6 +4,7 @@
 #include "BaseLib/StackMemory.h"
 #include "BaseLib/WindowsHeaders.h"
 #include "BaseLib/WindowsError.h"
+#include <shellapi.h>
 #include "ProcessFork.h"
 
 
@@ -151,6 +152,43 @@ bool ForkProcess(CArrayChars* paszParameters, bool bWaitForProcessToExit)
 	CloseHandle(sProcessInformation.hThread);
 
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//	ShellExecute opens the file itself, or runs szProgram (a .cmd too) with
+//	the file as its parameter.
+//
+//////////////////////////////////////////////////////////////////////////
+bool OpenFileWithSystemProgram(const char* szFileName, const char* szProgram)
+{
+	SHELLEXECUTEINFOA	sExecute;
+	CChars				szParameter;
+	bool				bStarted;
+
+	if (szFileName == NULL)
+	{
+		return false;
+	}
+	if (szProgram == NULL)
+	{
+		return (INT_PTR)ShellExecuteA(NULL, "open", szFileName, NULL, NULL, SW_SHOWNORMAL) > 32;
+	}
+
+	//A program that isn't there is an answer, not a box asking which.
+	szParameter.Init();
+	AppendQuotedArgument(&szParameter, (char*)szFileName);
+	ZeroMemory(&sExecute, sizeof(SHELLEXECUTEINFOA));
+	sExecute.cbSize = sizeof(SHELLEXECUTEINFOA);
+	sExecute.fMask = SEE_MASK_FLAG_NO_UI | SEE_MASK_NOASYNC;
+	sExecute.lpVerb = "open";
+	sExecute.lpFile = szProgram;
+	sExecute.lpParameters = szParameter.Text();
+	sExecute.nShow = SW_SHOWNORMAL;
+	bStarted = ShellExecuteExA(&sExecute) != FALSE;
+	szParameter.Kill();
+	return bStarted;
 }
 
 
