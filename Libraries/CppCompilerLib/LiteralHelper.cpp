@@ -19,6 +19,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "CPPNameCharacters.h"
 #include "LiteralHelper.h"
 
@@ -741,6 +742,7 @@ bool DecodeEscape(const char** psz, const char* szEnd, uint32* puiValue)
 {
 	const char*	sz;
 	uint32		uiValue;
+	size		uiDigit;
 	int			iDigits;
 	int			iMaxDigits;
 	char		c;
@@ -768,23 +770,12 @@ bool DecodeEscape(const char** psz, const char* szEnd, uint32* puiValue)
 		iMaxDigits = (c == 'u') ? 4 : 8;
 		for (iDigits = 0; (sz < szEnd) && (iDigits < iMaxDigits); iDigits++)
 		{
-			c = *sz;
-			if ((c >= '0') && (c <= '9'))
-			{
-				uiValue = uiValue * 16 + (c - '0');
-			}
-			else if ((c >= 'a') && (c <= 'f'))
-			{
-				uiValue = uiValue * 16 + (c - 'a' + 10);
-			}
-			else if ((c >= 'A') && (c <= 'F'))
-			{
-				uiValue = uiValue * 16 + (c - 'A' + 10);
-			}
-			else
+			uiDigit = GetCharHex(*sz);
+			if (uiDigit == MAX_SIZE)
 			{
 				break;
 			}
+			uiValue = uiValue * 16 + (uint32)uiDigit;
 			sz++;
 		}
 		if ((iDigits == 0) || ((**psz != 'x') && (iDigits != iMaxDigits)))

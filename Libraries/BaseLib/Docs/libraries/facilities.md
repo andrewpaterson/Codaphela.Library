@@ -54,6 +54,7 @@ test, a quoted append, a text looked for in an array of texts.
 | Names matched against what is typed (camel humps, paths) | [`CNameMatcher`] | BaseLib |
 | Whether a character is a space or tab, white space, part of a word, a bracket | [`CTextNavigation::IsSpaceOrTab`], [`CTextNavigation::IsWhitespace`], [`CTextNavigation::IsWordChar`], [`CTextNavigation::IsOpeningBracket`], [`CTextNavigation::IsClosingBracket`] | BaseLib |
 | Whether a character is a letter or `_`, or a letter, a digit or `_` (ASCII only) | [`IsAsciiNameStart`], [`IsAsciiNameCharacter`] ([`BaseLib/StringHelper.h`]) | BaseLib |
+| Whether a character is white space as `isspace` and `\s` have it (`\f` and `\v` too) | [`IsAsciiSpace`], not the six tests written out | BaseLib |
 | Whether a text has a word as a whole word, or starts with one (`const`, `override`) | [`ContainsWholeWord`], [`StartsWithWholeWord`], not strstr or strncmp, which find `const` in `constant` | BaseLib |
 | Whether a character can be in a C++ name | [`IsIdentifierCharacter`], [`IsIdentifierStart`] ([`CppCompilerLib/CPPNameCharacters.h`]) | CppCompilerLib |
 | The same over source text that isn't tokenised; skipping blanks, comments and strings; where a name starts; a line's `#` directive | [`FindSourceNameStart`], [`SkipSourceBlanks`], [`SkipSourceNonCode`], [`FindSourceDirective`] ([`IndexLib/SourceText.h`]) | IndexLib |

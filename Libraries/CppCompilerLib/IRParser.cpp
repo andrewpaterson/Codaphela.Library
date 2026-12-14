@@ -540,7 +540,7 @@ bool CIRParser::ParseInteger(const char* szNumber, uint64* pulliValue)
 	ulliValue = 0;
 	for (; *szNumber; szNumber++)
 	{
-		uiDigit = GetCharHex(ToLower(*szNumber));
+		uiDigit = GetCharHex(*szNumber);
 		if (uiDigit >= ulliBase)
 		{
 			return false;
@@ -629,8 +629,8 @@ bool CIRParser::GetString(CArrayTemplate<uint8>* pacBytes)
 		}
 		if (c == '\\')
 		{
-			uiHigh = GetCharHex(ToLower(At(0)));
-			uiLow = (uiHigh < 16) ? GetCharHex(ToLower(At(1))) : 16;
+			uiHigh = GetCharHex(At(0));
+			uiLow = (uiHigh < 16) ? GetCharHex(At(1)) : 16;
 			if ((uiHigh >= 16) || (uiLow >= 16))
 			{
 				mcParser.StepLeft();

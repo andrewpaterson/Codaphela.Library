@@ -760,6 +760,36 @@ void TestWholeWord(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A hexadecimal digit's value in either case, and white space as \s has
+// it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestHexDigitAndSpace(void)
+{
+	AssertSize(0, GetCharHex('0'));
+	AssertSize(9, GetCharHex('9'));
+	AssertSize(10, GetCharHex('a'));
+	AssertSize(15, GetCharHex('f'));
+	AssertSize(10, GetCharHex('A'));
+	AssertSize(15, GetCharHex('F'));
+	AssertSize(MAX_SIZE, GetCharHex('g'));
+	AssertSize(MAX_SIZE, GetCharHex('G'));
+	AssertSize(MAX_SIZE, GetCharHex(' '));
+
+	AssertTrue(IsAsciiSpace(' '));
+	AssertTrue(IsAsciiSpace('\t'));
+	AssertTrue(IsAsciiSpace('\n'));
+	AssertTrue(IsAsciiSpace('\r'));
+	AssertTrue(IsAsciiSpace('\f'));
+	AssertTrue(IsAsciiSpace('\v'));
+	AssertFalse(IsAsciiSpace('a'));
+	AssertFalse(IsAsciiSpace('\0'));
+	AssertFalse(IsAsciiSpace((char)0xA0));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What goes before each item of "a, b and c", and of lists of one and
 // two.
 //
@@ -789,6 +819,7 @@ void TestStringHelper(void)
 	TestStrIStr();
 	TestFindStringInList();
 	TestWholeWord();
+	TestHexDigitAndSpace();
 	TestListSeparator();
 	TestStrRev();
 	TestMemICmp();

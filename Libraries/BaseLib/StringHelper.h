@@ -76,6 +76,10 @@ size		ReadDecimal(const char* szString, size uiPos, size uiEnd, size* puiValue);
 inline bool	IsAsciiNameStart(char c) { return ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || (c == '_'); }
 inline bool	IsAsciiNameCharacter(char c) { return IsAsciiNameStart(c) || ((c >= '0') && (c <= '9')); }
 
+//Whether c is white space as C's isspace and a regular expression's \s have it in ASCII: a space, a tab, a new line,
+//a carriage return, a form feed or a vertical tab.  CTextNavigation::IsWhitespace is the first four only.
+inline bool	IsAsciiSpace(char c) { return (c == ' ') || (c == '\t') || (c == '\n') || (c == '\r') || (c == '\f') || (c == '\v'); }
+
 //Whether szText has szWord as a whole word, no name's character (IsAsciiNameCharacter) just before or after it
 //("virtual", not in "virtualScale"), or starts with it as one ("operator" in "operator+" and "operator int", not in
 //"operatorTwice").  An empty word is never found.  strstr and strncmp find "const" in "constant"; CTextSearch is for
@@ -98,7 +102,7 @@ bool		StrEmpty(const char* szString);
 const char*	GetListSeparator(size uiIndex, size uiCount);  //What goes before item uiIndex of uiCount in "a, b and c": nothing, ", " or " and ".
 char*		NullToEmpty(const char* szString);
 char		GetHexChar(size c4Bit);
-size		GetCharHex(char cHexChar);
+size		GetCharHex(char cHexChar);  //A hexadecimal digit's value, either case; MAX_SIZE for a character that isn't one.
 size		NumberOfDigits(size uiNumber);
 char*		NextString(const char* szCurrent);
 

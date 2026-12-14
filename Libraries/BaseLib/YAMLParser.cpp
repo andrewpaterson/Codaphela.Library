@@ -890,7 +890,7 @@ TRISTATE CYAMLParser::ParseEscape(CChars* pszValue)
 	uint32		uiCode;
 	size		uiDigits;
 	size		i;
-	uint32		uiDigit;
+	size		uiDigit;
 
 	mcParser.StepRight();
 	c = Peek(0);
@@ -927,24 +927,12 @@ TRISTATE CYAMLParser::ParseEscape(CChars* pszValue)
 
 	for (i = 0; i < uiDigits; i++)
 	{
-		c = Peek(0);
-		if ((c >= '0') && (c <= '9'))
-		{
-			uiDigit = c - '0';
-		}
-		else if ((c >= 'a') && (c <= 'f'))
-		{
-			uiDigit = c - 'a' + 10;
-		}
-		else if ((c >= 'A') && (c <= 'F'))
-		{
-			uiDigit = c - 'A' + 10;
-		}
-		else
+		uiDigit = GetCharHex(Peek(0));
+		if (uiDigit == MAX_SIZE)
 		{
 			return Error("Expected a hexadecimal digit in an escape");
 		}
-		uiCode = (uiCode << 4) | uiDigit;
+		uiCode = (uiCode << 4) | (uint32)uiDigit;
 		mcParser.StepRight();
 	}
 

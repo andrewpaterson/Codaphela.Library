@@ -69,16 +69,6 @@ static bool IsRegexLetter(char c)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static bool IsRegexSpace(char c)
-{
-	return (c == ' ') || (c == '\t') || (c == '\n') || (c == '\r') || (c == '\f') || (c == '\v');
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 static char RegexLower(char c)
 {
 	return ((c >= 'A') && (c <= 'Z')) ? (char)(c + ('a' - 'A')) : c;
@@ -128,7 +118,7 @@ static void AddRegexClassSet(SRegexClass* psClass, char cSet, bool bNot)
 		}
 		else
 		{
-			bIn = IsRegexSpace((char)ui);
+			bIn = IsAsciiSpace((char)ui);
 		}
 		if (bIn != bNot)
 		{

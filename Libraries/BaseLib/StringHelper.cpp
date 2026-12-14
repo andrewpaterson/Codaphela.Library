@@ -1254,6 +1254,8 @@ char GetHexChar(size c4Bit)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A hexadecimal digit's value, in either case: MAX_SIZE for a character
+// that isn't one.
 //
 //////////////////////////////////////////////////////////////////////////
 size GetCharHex(char cHexChar)
@@ -1265,6 +1267,10 @@ size GetCharHex(char cHexChar)
 	else if (cHexChar >= 'a' && cHexChar <= 'f')
 	{
 		return cHexChar - 'a' + 10;
+	}
+	else if (cHexChar >= 'A' && cHexChar <= 'F')
+	{
+		return cHexChar - 'A' + 10;
 	}
 	else
 	{
