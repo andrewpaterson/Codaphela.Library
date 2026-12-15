@@ -48,7 +48,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //A W65C816 program built with the HCP65's threads define (__HCP65_THREADS__) runs threads on the kernal, all on one
 //processor, so they are Libc65's <atomic>'s, which hold the interrupts off (and so the kernal's switches) while they
-//read and write; a 1 or 2 byte Load or Store is one instruction (HCP65's Kernal/ThreadsPlan.txt T8).
+//read and write; a 1 or 2 byte Load or Store is one instruction (HCP65's Kernal/ThreadsPlan.txt T8), and a 4 byte one
+//(a pointer's, at every Ptr followed) a short routine of its own, the interrupts off between its two words (Q18).
 //
 //Otherwise the 65C64 and the W65C816 run one thread, so there they are plain reads and writes.  That isn't safe
 //against an interrupt handler: one that runs between an Exchange's, an Add's or a CompareExchange's read and its write
