@@ -120,6 +120,7 @@ public:
 	SCPPIndexBody*	GetBody(size uiIndex);
 	const char*		GetText(int32 iToken);
 	const char*		GetTokenText(SCPPIndexBody* psBody, int32 iToken);
+	bool			IsFixedToken(SCPPIndexBody* psBody, int32 iToken, const char* szText);
 	size			NumTexts(void) const;
 	SCPPIndexBody*	AddBody(uint32 uiFile, const char* szName, int32 iLine, int32 iColumn);
 	int32			AddText(const char* szText, size uiLength);

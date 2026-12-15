@@ -663,6 +663,30 @@ const char* CCPPIndexBodies::GetTokenText(SCPPIndexBody* psBody, int32 iToken)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether psBody's token iToken (which may be outside its tokens) is the
+// name, keyword or punctuation szText: a fixed token, not a local or a
+// literal written so.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPIndexBodies::IsFixedToken(SCPPIndexBody* psBody, int32 iToken, const char* szText)
+{
+	int32	iValue;
+
+	if ((iToken < 0) || (iToken >= (int32)psBody->maiTokens.NumElements()))
+	{
+		return false;
+	}
+	iValue = psBody->maiTokens.GetValue((size)iToken);
+	if ((iValue & CPP_BODY_TOKEN_KIND_MASK) != CPPBT_Fixed)
+	{
+		return false;
+	}
+	return StringCompare(GetText(iValue), szText) == 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 size CCPPIndexBodies::NumTexts(void) const
