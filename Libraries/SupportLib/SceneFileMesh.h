@@ -21,6 +21,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __SCENE_FILE_MESH_H__
 #define __SCENE_FILE_MESH_H__
 #include "BaseLib/ArrayTemplatePrimitive.h"
+#include "BaseLib/WorkProgress.h"
 #include "Material.h"
 #include "MeshEditor.h"
 #include "SceneFileReader.h"
@@ -37,8 +38,8 @@ typedef CArrayLargeTemplatePrimitive<int32>	CArraySceneFileIndex;
 //
 //If the file has smoothing groups but no normals then the mesh gets its normals from its groups, which is what they're for.  Skin weights are put
 //in the order CMeshSkinVert needs them.  papSkeletons are the file's skeletons, which its skin's bones are in, and can be NULL for a file
-//with none.
-bool	ReadSceneFileMesh(CSceneFileReader* pcReader, size uiMesh, CMeshEditor* pcEditor, CArrayMaterial* papMaterials, CArray<CSkeleton>* papSkeletons = NULL);
+//with none.  pcProgress, if not NULL, is told how far it has got.
+bool	ReadSceneFileMesh(CSceneFileReader* pcReader, size uiMesh, CMeshEditor* pcEditor, CArrayMaterial* papMaterials, CArray<CSkeleton>* papSkeletons = NULL, CWorkProgress* pcProgress = NULL);
 
 //Writes an editor's mesh.  A polygon of the editor's is written as one, unless one polygon couldn't say what its faces do, as with a seam across
 //it, when its faces are.  It starts at its lowest numbered corner.  paiMaterials has the index in the file of each of the mesh's materials,

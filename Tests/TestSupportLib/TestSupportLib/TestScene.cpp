@@ -288,6 +288,31 @@ void TestSceneRead(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A read tells how far it has got in its share of what it is a part of:
+// all of it once it is done, and what it reads is the same.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSceneReadProgress(void)
+{
+	Ptr<CScene>		pScene;
+	CWorkProgress	cWhole;
+	CWorkProgress	cPart;
+	uint16			uiDone;
+
+	cWhole.Init(&uiDone);
+	cPart.Init(&cWhole, 1000, 5000);
+	pScene = OMalloc<CScene>();
+	AssertTrue(pScene->ReadFile(SCENE_SAMPLE, &cPart));
+	AssertInt(5000, uiDone);
+	TestSceneReadMesh(pScene);
+	TestSceneReadMaterials(pScene);
+	TestSceneReadConnections(pScene);
+	TestSceneReadParticles(pScene);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What's written is what was read, by reading it back.  A polygon starts
 // at its lowest corner now, and what the sample left out has its default.
 //
@@ -1032,6 +1057,7 @@ void TestScene(void)
 	cFileUtil.MakeDir(SCENE_OUTPUT_DIR);
 
 	TestSceneRead();
+	TestSceneReadProgress();
 	TestSceneWrite();
 	TestSceneImages();
 	TestSceneSmoothGroups();

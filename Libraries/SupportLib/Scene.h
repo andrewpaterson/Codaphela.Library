@@ -20,6 +20,7 @@ along with Codaphela SceneLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __SCENE_H__
 #define __SCENE_H__
+#include "BaseLib/WorkProgress.h"
 #include "StandardLib/Array.h"
 #include "StandardLib/Object.h"
 #include "Camera.h"
@@ -77,7 +78,7 @@ public:
 	void	Free(void) override;
 	void	Class(void) override;
 
-	bool	ReadFile(const char* szFilename);
+	bool	ReadFile(const char* szFilename, CWorkProgress* pcProgress = NULL);
 	bool	WriteFile(const char* szFilename);
 
 	void	UpdateConnections(void);

@@ -289,6 +289,7 @@
     <ClInclude Include="TrueMallocator.h" />
     <ClInclude Include="ThreadMallocator.h" />
     <ClInclude Include="Atomic.h" />
+    <ClInclude Include="WorkProgress.h" />
     <ClInclude Include="SpinLock.h" />
     <ClInclude Include="RecursiveLock.h" />
     <ClInclude Include="SystemMemory.h" />
@@ -724,6 +725,7 @@
     <ClCompile Include="MapBlock.cpp" />
     <ClCompile Include="HashBlock.cpp" />
     <ClCompile Include="UnionFind.cpp" />
+    <ClCompile Include="WorkProgress.cpp" />
     <ClCompile Include="IndexBlock.cpp" />
     <ClCompile Include="MapIndexAccess.cpp" />
     <ClCompile Include="MapHelper.cpp" />

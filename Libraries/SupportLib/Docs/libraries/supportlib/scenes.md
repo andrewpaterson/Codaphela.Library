@@ -145,7 +145,9 @@ so its format was whatever those classes were at the time.
 [`CSceneFileWriter`] and [`CSceneFileReader`] are calls, not a model in memory (begin a mesh, write its positions,
 its faces, end it), over [`CChunkFile`], and use only BaseLib.  [`SupportLib/SceneFileGeneral.h`] describes the
 format; [`CScene::ReadFile`] and [`CScene::WriteFile`] fill and write a scene, and [`SupportLib/SceneFileMesh.h`] a
-mesh in an editor.  The extension is .DRG; the chunk file's user ID says it is a scene file and a required chunk holds
+mesh in an editor.  A read can be followed from another thread: given a [`CWorkProgress`], [`CScene::ReadFile`] tells
+it how far it has got, each list in the file its share of what a skinned, walking figure's read takes on the HCP65
+(a scene without one of them goes past its share at once).  The extension is .DRG; the chunk file's user ID says it is a scene file and a required chunk holds
 its version (2 since skeletons; a reader refuses a version it doesn't know, including 1).
 
 The rules that keep it from going the way of the old files:

@@ -27,7 +27,7 @@ The project's filter tree ([`BaseLib/BaseLib.vcxproj.filters`]) groups the files
 | Text | [`CTextParser`] and its configurations; the XML, JSON and YAML parsers and the markup tree they make; Unicode encodings; a plain text editor.  See [Parsers and Markup](parsers-and-markup.md). |
 | Math | Integer, float, character and fixed point helpers; arbitrary precision numbers ([`CNumber`]); random numbers; a calculator. |
 | Errors and logging | [`CLogger`], error handling, debug output. |
-| Platform | Threads, mutexes, condition variables, jobs, sockets, timers. |
+| Platform | Threads, mutexes, condition variables, jobs, how far some work has got ([`CWorkProgress`]), sockets, timers. |
 | Function calling | The function callers made from generated `*_Call.inl` files. |
 
 ## Stopping on an error

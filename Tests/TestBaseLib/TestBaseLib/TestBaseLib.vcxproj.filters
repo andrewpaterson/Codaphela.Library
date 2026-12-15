@@ -567,6 +567,9 @@
     <ClCompile Include="TestUnionFind.cpp">
       <Filter>Source\Data\Map\Map</Filter>
     </ClCompile>
+    <ClCompile Include="TestWorkProgress.cpp">
+      <Filter>Source\Thread</Filter>
+    </ClCompile>
     <ClCompile Include="TestBinaryHeap.cpp">
       <Filter>Source\Data\Map\Map</Filter>
     </ClCompile>

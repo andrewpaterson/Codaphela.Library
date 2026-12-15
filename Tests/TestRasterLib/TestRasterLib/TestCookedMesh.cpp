@@ -90,11 +90,15 @@ void TestCookedMeshVerticesAndSubmeshes(void)
 	SCookedSubmesh*		psSubmesh;
 	int32				aiCorners[6] = { 0, 1, 2, 3, 1, 4 };
 	uint32				auiIndices[9] = { 0, 1, 2,  4, 5, 2,  0, 2, 3 };
+	CWorkProgress		cProgress;
+	uint16				uiDone;
 	size				i;
 
 	pEditor = TestCookedSquare();
 	pCooked = OMalloc<CCookedMesh>();
-	pCooked->Cook(&pEditor->mpMesh);
+	cProgress.Init(&uiDone);
+	pCooked->Cook(&pEditor->mpMesh, true, &cProgress);
+	AssertInt(WORK_PROGRESS_WHOLE, uiDone);
 
 	AssertSize(6, pCooked->NumVertices());
 	AssertSize(3, pCooked->NumTriangles());

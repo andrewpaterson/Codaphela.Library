@@ -25,6 +25,7 @@ along with Codaphela RenderLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Float32Vec2.h"
 #include "BaseLib/Float32Vec4.h"
 #include "BaseLib/GeometricTypes.h"
+#include "BaseLib/WorkProgress.h"
 #include "StandardLib/Object.h"
 #include "SupportLib/ColourARGB32.h"
 #include "SupportLib/Material.h"
@@ -121,7 +122,7 @@ public:
 	void	Free(void) override;
 	void	Class(void) override;
 
-	void	Cook(CMesh* pcMesh, bool bTangents = true);
+	void	Cook(CMesh* pcMesh, bool bTangents = true, CWorkProgress* pcProgress = NULL);
 
 	size	NumVertices(void) const;
 	size	NumTriangles(void) const;
@@ -131,7 +132,7 @@ public:
 	bool	HasTangents(void) const;
 
 protected:
-	void	CookVertices(CMesh* pcMesh, bool bTangents, CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes);
+	void	CookVertices(CMesh* pcMesh, bool bTangents, CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes, CWorkProgress* pcProgress);
 	void	CookIndices(CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes);
 	void	CookTangents(void);
 	void	CookBounds(void);

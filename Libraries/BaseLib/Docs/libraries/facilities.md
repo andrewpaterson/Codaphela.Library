@@ -87,6 +87,7 @@ test, a quoted append, a text looked for in an array of texts.
 | Waiting for something another thread does | [`CConditionVariable`] | BaseLib |
 | A thread of its own | [`CNativeThread`]; how many to start, [`NumHardwareThreads`] | BaseLib |
 | Another program run: its output read as it comes, or waited for; this program started again; a file opened in the program the system has for it | [`CProcess`]; [`ForkProcess`]; [`OpenFileWithSystemProgram`], not ShellExecute or a fork and exec of its own ([`ThreadLib/ProcessFork.h`]) | ThreadLib |
+| How far some work has got, told by its thread and shown by another; parts of work each telling their share | [`CWorkProgress`]; [`CScene::ReadFile`] takes one | BaseLib |
 | Saying which thread a function runs on, for the analyser | `THREAD_ROLE`, `THREAD_RUNS`, `THREAD_ON` and the rest ([`BaseLib/ThreadRole.h`]) | BaseLib |
 
 ## Sorting, searching and hashing

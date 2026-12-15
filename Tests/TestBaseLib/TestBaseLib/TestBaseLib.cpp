@@ -29,6 +29,7 @@ void TestSet(void);
 void TestHashMap(void);
 void TestQueue(void);
 void TestUnionFind(void);
+void TestWorkProgress(void);
 void TestBinaryHeap(void);
 void TestArrayGrowFails(void);
 void TestIndexBlock(void);
@@ -292,6 +293,7 @@ int __cdecl main(void)
 	TestHashMap();
 	TestQueue();
 	TestUnionFind();
+	TestWorkProgress();
 	TestBinaryHeap();
 	TestArrayGrowFails();
 	TestMapAccess();

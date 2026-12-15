@@ -28,6 +28,14 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SceneFileMesh.h"
 
 
+//How much of reading a mesh (ReadSceneFileMesh) is done as each part of it is, of WORK_PROGRESS_WHOLE, for a skinned
+//one with a UV layer; the skin is the rest.
+#define SCENE_MESH_CORNERS	400
+#define SCENE_MESH_FACES	8900
+#define SCENE_MESH_NORMALS	9200
+#define SCENE_MESH_UVS		9600
+
+
 typedef CArrayLargeTemplatePrimitive<float32>	CArraySceneFileFloat;
 typedef CArrayLargeTemplatePrimitive<uint32>	CArraySceneFileUint;
 
@@ -65,7 +73,7 @@ struct SSceneFilePolygons
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static bool ReadSceneFileFaces(CSceneFileReader* pcReader, CMeshEditor* pcEditor, SSceneFileFaces* psFaces)
+static bool ReadSceneFileFaces(CSceneFileReader* pcReader, CMeshEditor* pcEditor, SSceneFileFaces* psFaces, CWorkProgress* pcProgress)
 {
 	CArraySceneFileIndex		aiSizes;
 	CArraySceneFileIndex		aiPositions;
@@ -94,6 +102,10 @@ static bool ReadSceneFileFaces(CSceneFileReader* pcReader, CMeshEditor* pcEditor
 	uiCorner = 0;
 	for (i = 0; i < uiNumPolygons; i++)
 	{
+		if ((i & 0xF) == 0)
+		{
+			pcProgress->Step(i, uiNumPolygons);
+		}
 		iSize = aiSizes.GetValue(i);
 		paiPolygon = aiPositions.GetData() + uiCorner;
 
@@ -138,7 +150,7 @@ static bool ReadSceneFileFaces(CSceneFileReader* pcReader, CMeshEditor* pcEditor
 // the file.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool ReadSceneFileNormals(CSceneFileReader* pcReader, CMesh* pcMesh, SSceneFileFaces* psFaces)
+static bool ReadSceneFileNormals(CSceneFileReader* pcReader, CMesh* pcMesh, SSceneFileFaces* psFaces, CWorkProgress* pcProgress)
 {
 	CArraySceneFileFloat	afNormals;
 	CArraySceneFileIndex	aiCorners;
@@ -173,6 +185,10 @@ static bool ReadSceneFileNormals(CSceneFileReader* pcReader, CMesh* pcMesh, SSce
 	iNumFlat = pcMesh->NumFaces();
 	for (i = 0; i < (size)pcMesh->NumFaces(); i++)
 	{
+		if ((i & 0xF) == 0)
+		{
+			pcProgress->Step(i, (size)pcMesh->NumFaces());
+		}
 		psFace = pcMesh->mcNormals.mcFaces.Get(i);
 		for (k = 0; k < NUM_FACE_CORNERS; k++)
 		{
@@ -194,7 +210,7 @@ static bool ReadSceneFileNormals(CSceneFileReader* pcReader, CMesh* pcMesh, SSce
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static bool ReadSceneFileUVLayer(CSceneFileReader* pcReader, CMeshUVLayer* pcLayer, CMesh* pcMesh, SSceneFileFaces* psFaces)
+static bool ReadSceneFileUVLayer(CSceneFileReader* pcReader, CMeshUVLayer* pcLayer, CMesh* pcMesh, SSceneFileFaces* psFaces, CWorkProgress* pcProgress)
 {
 	CArraySceneFileFloat	afUVs;
 	CArraySceneFileIndex	aiCorners;
@@ -224,6 +240,10 @@ static bool ReadSceneFileUVLayer(CSceneFileReader* pcReader, CMeshUVLayer* pcLay
 
 	for (i = 0; (i < (size)pcMesh->NumFaces()) && (aiCorners.NumElements() > 0); i++)
 	{
+		if ((i & 0xF) == 0)
+		{
+			pcProgress->Step(i, (size)pcMesh->NumFaces());
+		}
 		psFace = pcLayer->mcFaces.Get(i);
 		for (k = 0; k < NUM_FACE_CORNERS; k++)
 		{
@@ -368,7 +388,7 @@ static bool ReadSceneFileSkinBones(CSceneFileReader* pcReader, CMesh* pcMesh, CA
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static bool ReadSceneFileSkin(CSceneFileReader* pcReader, CMesh* pcMesh, CArray<CSkeleton>* papSkeletons)
+static bool ReadSceneFileSkin(CSceneFileReader* pcReader, CMesh* pcMesh, CArray<CSkeleton>* papSkeletons, CWorkProgress* pcProgress)
 {
 	CArraySceneFileIndex	aiCounts;
 	CArraySceneFileIndex	aiMatrices;
@@ -403,6 +423,10 @@ static bool ReadSceneFileSkin(CSceneFileReader* pcReader, CMesh* pcMesh, CArray<
 	uiWeight = 0;
 	for (i = 0; i < aiCounts.NumElements(); i++)
 	{
+		if ((i & 0xF) == 0)
+		{
+			pcProgress->Step(i, aiCounts.NumElements());
+		}
 		pcVert = pcMesh->mcSkin.mcSkinVerts.Get(i);
 		for (j = 0; j < aiCounts.GetValue(i); j++)
 		{
@@ -458,12 +482,14 @@ static bool ReadSceneFileSmoothGroups(CSceneFileReader* pcReader, CMesh* pcMesh,
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool ReadSceneFileMesh(CSceneFileReader* pcReader, size uiMesh, CMeshEditor* pcEditor, CArrayMaterial* papMaterials, CArray<CSkeleton>* papSkeletons)
+bool ReadSceneFileMesh(CSceneFileReader* pcReader, size uiMesh, CMeshEditor* pcEditor, CArrayMaterial* papMaterials, CArray<CSkeleton>* papSkeletons, CWorkProgress* pcProgress)
 {
 	SSceneFileFaces			sFaces;
 	CArraySceneFileFloat	afPositions;
 	CMesh*					pcMesh;
 	CMeshUVLayer*			pcLayer;
+	CWorkProgress			cPart;
+	CWorkProgress			cLayers;
 	size					i;
 	size					uiNumLayers;
 
@@ -496,24 +522,30 @@ bool ReadSceneFileMesh(CSceneFileReader* pcReader, size uiMesh, CMeshEditor* pcE
 
 	sFaces.aiCorners.Init();
 	sFaces.aiPolygons.Init();
-	ReturnOnFalse(ReadSceneFileFaces(pcReader, pcEditor, &sFaces));
-	ReturnOnFalse(ReadSceneFileNormals(pcReader, pcMesh, &sFaces));
+	cPart.Init(pcProgress, SCENE_MESH_CORNERS, SCENE_MESH_FACES);
+	ReturnOnFalse(ReadSceneFileFaces(pcReader, pcEditor, &sFaces, &cPart));
+	cPart.Init(pcProgress, SCENE_MESH_FACES, SCENE_MESH_NORMALS);
+	ReturnOnFalse(ReadSceneFileNormals(pcReader, pcMesh, &sFaces, &cPart));
+	cLayers.Init(pcProgress, SCENE_MESH_NORMALS, SCENE_MESH_UVS);
 	for (i = 0; i < uiNumLayers; i++)
 	{
 		pcLayer = pcMesh->mcUVs.mcLayers.Get(i);
 		ReturnOnFalse(pcReader->BeginUVLayer(i));
-		ReturnOnFalse(ReadSceneFileUVLayer(pcReader, pcLayer, pcMesh, &sFaces));
+		cPart.Init(&cLayers, (uint16)((uint32)WORK_PROGRESS_WHOLE * i / uiNumLayers), (uint16)((uint32)WORK_PROGRESS_WHOLE * (i + 1) / uiNumLayers));
+		ReturnOnFalse(ReadSceneFileUVLayer(pcReader, pcLayer, pcMesh, &sFaces, &cPart));
 		ReturnOnFalse(pcReader->End());
 	}
 	ReturnOnFalse(ReadSceneFileColours(pcReader, pcMesh, &sFaces));
 	ReturnOnFalse(ReadSceneFileMaterials(pcReader, pcMesh, &sFaces, papMaterials));
-	ReturnOnFalse(ReadSceneFileSkin(pcReader, pcMesh, papSkeletons));
+	cPart.Init(pcProgress, SCENE_MESH_UVS, WORK_PROGRESS_WHOLE);
+	ReturnOnFalse(ReadSceneFileSkin(pcReader, pcMesh, papSkeletons, &cPart));
 	if (pcReader->NumSmoothGroups() > 0)
 	{
 		ReturnOnFalse(ReadSceneFileSmoothGroups(pcReader, pcMesh, &sFaces));
 	}
 	sFaces.aiPolygons.Kill();
 	sFaces.aiCorners.Kill();
+	cPart.Step(1, 1);
 
 	return pcReader->End();
 }

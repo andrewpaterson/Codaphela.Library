@@ -771,6 +771,9 @@
     <ClInclude Include="ConditionVariable.h">
       <Filter>Source\Thread</Filter>
     </ClInclude>
+    <ClInclude Include="WorkProgress.h">
+      <Filter>Source\Thread</Filter>
+    </ClInclude>
     <ClInclude Include="SharedLibrary.h">
       <Filter>Source\Thread</Filter>
     </ClInclude>
@@ -2145,6 +2148,9 @@
       <Filter>Source\Thread</Filter>
     </ClCompile>
     <ClCompile Include="ConditionVariable_Windows.cpp">
+      <Filter>Source\Thread</Filter>
+    </ClCompile>
+    <ClCompile Include="WorkProgress.cpp">
       <Filter>Source\Thread</Filter>
     </ClCompile>
     <ClCompile Include="ConditionVariable_Linux.cpp">

@@ -29,6 +29,14 @@ along with Codaphela SceneLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Scene.h"
 
 
+//How much of reading a scene file (CSceneFileLoad::Read) is done as each of its lists is, of WORK_PROGRESS_WHOLE.
+#define SCENE_READ_SKELETONS	1600
+#define SCENE_READ_CONNECTIONS	3350
+#define SCENE_READ_IMAGES		3750
+#define SCENE_READ_MESHES		7350
+#define SCENE_READ_ANIMATIONS	9600
+
+
 #define SCENE_IMAGE_RGBA	"RGBA"
 #define SCENE_IMAGE_RGB		"RGB"
 #define SCENE_IMAGE_ALPHA	"A"
@@ -76,6 +84,18 @@ static const char* GetSceneFileImageChannels(CImage* pcImage)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// Where in a list's progress its uiDone'th of uiTotal begins, each the
+// same share.
+//
+//////////////////////////////////////////////////////////////////////////
+static uint16 SceneFileShare(size uiDone, size uiTotal)
+{
+	return (uint16)((uint32)WORK_PROGRESS_WHOLE * uiDone / uiTotal);
+}
+
+
 //A file's lists, as a scene's objects hold them.  This holds Ptrs, so it's an object.
 class CSceneFileLoad : public CObject
 {
@@ -94,18 +114,18 @@ public:
 	void	Free(void) override;
 	void	Class(void) override;
 
-	bool	Read(CScene* pcScene);
+	bool	Read(CScene* pcScene, CWorkProgress* pcProgress);
 
 protected:
-	bool				ReadSkeletons(void);
-	bool				ReadConnections(void);
-	bool				ReadImages(void);
+	bool				ReadSkeletons(CWorkProgress* pcProgress);
+	bool				ReadConnections(CWorkProgress* pcProgress);
+	bool				ReadImages(CWorkProgress* pcProgress);
 	bool				ReadMaterials(void);
-	bool				ReadMeshes(void);
+	bool				ReadMeshes(CWorkProgress* pcProgress);
 	bool				ReadLights(CScene* pcScene);
 	bool				ReadCameras(CScene* pcScene);
-	bool				ReadAnimations(CScene* pcScene);
-	bool				ReadInstances(CScene* pcScene);
+	bool				ReadAnimations(CScene* pcScene, CWorkProgress* pcProgress);
+	bool				ReadInstances(CScene* pcScene, CWorkProgress* pcProgress);
 	bool				ReadInstanceMesh(CInstance* pcInstance);
 	bool				ReadParticles(CScene* pcScene);
 	Ptr<CConnection>	GetAttached(void);
@@ -295,7 +315,7 @@ Ptr<CBone> CSceneFileLoad::GetBone(Ptr<CSkeleton> pSkeleton, int32 iBone, const 
 // A bone's parent comes before it, so it's already made.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSceneFileLoad::ReadSkeletons(void)
+bool CSceneFileLoad::ReadSkeletons(CWorkProgress* pcProgress)
 {
 	Ptr<CSkeleton>	pSkeleton;
 	Ptr<CBone>		pParent;
@@ -304,14 +324,17 @@ bool CSceneFileLoad::ReadSkeletons(void)
 	size			i;
 	size			j;
 	int32			iParent;
+	CWorkProgress	cSkeleton;
 
 	for (i = 0; i < mcReader.NumSkeletons(); i++)
 	{
+		cSkeleton.Init(pcProgress, SceneFileShare(i, mcReader.NumSkeletons()), SceneFileShare(i + 1, mcReader.NumSkeletons()));
 		pSkeleton = OMalloc<CSkeleton>();
 		ReturnOnFalse(mcReader.BeginSkeleton(i));
 		ReturnOnFalse(mcReader.ReadName(&pSkeleton->mszName));
 		for (j = 0; j < mcReader.NumBones(); j++)
 		{
+			cSkeleton.Step(j, mcReader.NumBones());
 			ReturnOnFalse(mcReader.BeginBone(j));
 			szName.Init();
 			mcReader.ReadName(&szName);
@@ -346,7 +369,7 @@ bool CSceneFileLoad::ReadSkeletons(void)
 // What's missing from a file keeps its default, as it does below.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSceneFileLoad::ReadConnections(void)
+bool CSceneFileLoad::ReadConnections(CWorkProgress* pcProgress)
 {
 	Ptr<CConnection>	pConnection;
 	size				uiNum;
@@ -362,6 +385,7 @@ bool CSceneFileLoad::ReadConnections(void)
 	}
 	for (i = 0; i < uiNum; i++)
 	{
+		pcProgress->Step(i, uiNum);
 		pConnection = mapConnections.Get(i);
 		ReturnOnFalse(mcReader.BeginConnection(i));
 		ReturnOnFalse(mcReader.ReadName(&pConnection->mszName));
@@ -388,7 +412,7 @@ bool CSceneFileLoad::ReadConnections(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSceneFileLoad::ReadImages(void)
+bool CSceneFileLoad::ReadImages(CWorkProgress* pcProgress)
 {
 	Ptr<CImage>	pImage;
 	CChars		szName;
@@ -399,6 +423,7 @@ bool CSceneFileLoad::ReadImages(void)
 
 	for (i = 0; i < mcReader.NumImages(); i++)
 	{
+		pcProgress->Step(i, mcReader.NumImages());
 		ReturnOnFalse(mcReader.BeginImage(i));
 		szName.Init();
 		szChannels.Init();
@@ -505,15 +530,17 @@ bool CSceneFileLoad::ReadMaterials(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSceneFileLoad::ReadMeshes(void)
+bool CSceneFileLoad::ReadMeshes(CWorkProgress* pcProgress)
 {
 	Ptr<CMeshEditor>	pEditor;
+	CWorkProgress		cMesh;
 	size				i;
 
 	for (i = 0; i < mcReader.NumMeshes(); i++)
 	{
+		cMesh.Init(pcProgress, SceneFileShare(i, mcReader.NumMeshes()), SceneFileShare(i + 1, mcReader.NumMeshes()));
 		pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
-		ReturnOnFalse(ReadSceneFileMesh(&mcReader, i, &pEditor, &mapMaterials, &mapSkeletons));
+		ReturnOnFalse(ReadSceneFileMesh(&mcReader, i, &pEditor, &mapMaterials, &mapSkeletons, &cMesh));
 		mapEditors.Add(pEditor);
 	}
 	return true;
@@ -605,18 +632,20 @@ bool CSceneFileLoad::ReadCameras(CScene* pcScene)
 // move connections.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSceneFileLoad::ReadAnimations(CScene* pcScene)
+bool CSceneFileLoad::ReadAnimations(CScene* pcScene, CWorkProgress* pcProgress)
 {
 	Ptr<CSceneAnimation>		pAnimation;
 	Ptr<CConnectionAnimation>	pTrack;
 	CArrayLargeTemplatePrimitive<float32>	afTimes;
 	CArrayLargeTemplatePrimitive<float32>	af4x4s;
+	CWorkProgress				cAnimation;
 	size						i;
 	size						j;
 	size						k;
 
 	for (i = 0; i < mcReader.NumAnimations(); i++)
 	{
+		cAnimation.Init(pcProgress, SceneFileShare(i, mcReader.NumAnimations()), SceneFileShare(i + 1, mcReader.NumAnimations()));
 		pAnimation = OMalloc<CSceneAnimation>();
 		ReturnOnFalse(mcReader.BeginAnimation(i));
 		ReturnOnFalse(mcReader.ReadName(&pAnimation->mszName));
@@ -627,6 +656,7 @@ bool CSceneFileLoad::ReadAnimations(CScene* pcScene)
 		}
 		for (j = 0; j < mcReader.NumTracks(); j++)
 		{
+			cAnimation.Step(j, mcReader.NumTracks());
 			pTrack = OMalloc<CConnectionAnimation>();
 			ReturnOnFalse(mcReader.BeginTrack(j));
 			if (pAnimation->IsSkeletal())
@@ -727,7 +757,7 @@ bool CSceneFileLoad::ReadInstanceMesh(CInstance* pcInstance)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSceneFileLoad::ReadInstances(CScene* pcScene)
+bool CSceneFileLoad::ReadInstances(CScene* pcScene, CWorkProgress* pcProgress)
 {
 	Ptr<CInstance>			pInstance;
 	CArraySceneFileIndex	aiConnections;
@@ -736,6 +766,7 @@ bool CSceneFileLoad::ReadInstances(CScene* pcScene)
 
 	for (i = 0; i < mcReader.NumInstances(); i++)
 	{
+		pcProgress->Step(i, mcReader.NumInstances());
 		pInstance = OMalloc<CInstance>();
 		ReturnOnFalse(mcReader.BeginInstance(i));
 		ReturnOnFalse(mcReader.ReadName(&pInstance->mszName));
@@ -819,22 +850,34 @@ bool CSceneFileLoad::ReadParticles(CScene* pcScene)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each list's share of the progress is what it takes of a skinned, walking
+// figure's read (SCENE_READ_*): a scene with no animation, say, goes past
+// its share at once.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSceneFileLoad::Read(CScene* pcScene)
+bool CSceneFileLoad::Read(CScene* pcScene, CWorkProgress* pcProgress)
 {
+	CWorkProgress	cPart;
+
 	ReturnOnFalse(mcReader.Open());
 	pcScene->mfTexelsPerUnit = mcReader.GetTexelDensity();
-	ReturnOnFalse(ReadSkeletons());
-	ReturnOnFalse(ReadConnections());
-	ReturnOnFalse(ReadImages());
+	cPart.Init(pcProgress, 0, SCENE_READ_SKELETONS);
+	ReturnOnFalse(ReadSkeletons(&cPart));
+	cPart.Init(pcProgress, SCENE_READ_SKELETONS, SCENE_READ_CONNECTIONS);
+	ReturnOnFalse(ReadConnections(&cPart));
+	cPart.Init(pcProgress, SCENE_READ_CONNECTIONS, SCENE_READ_IMAGES);
+	ReturnOnFalse(ReadImages(&cPart));
 	ReturnOnFalse(ReadMaterials());
-	ReturnOnFalse(ReadMeshes());
+	cPart.Init(pcProgress, SCENE_READ_IMAGES, SCENE_READ_MESHES);
+	ReturnOnFalse(ReadMeshes(&cPart));
 	ReturnOnFalse(ReadLights(pcScene));
 	ReturnOnFalse(ReadCameras(pcScene));
-	ReturnOnFalse(ReadAnimations(pcScene));
-	ReturnOnFalse(ReadInstances(pcScene));
+	cPart.Init(pcProgress, SCENE_READ_MESHES, SCENE_READ_ANIMATIONS);
+	ReturnOnFalse(ReadAnimations(pcScene, &cPart));
+	cPart.Init(pcProgress, SCENE_READ_ANIMATIONS, WORK_PROGRESS_WHOLE);
+	ReturnOnFalse(ReadInstances(pcScene, &cPart));
 	ReturnOnFalse(ReadParticles(pcScene));
+	cPart.Step(1, 1);
 	return !mcReader.Failed();
 }
 
@@ -1457,12 +1500,12 @@ void CScene::Class(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CScene::ReadFile(const char* szFilename)
+bool CScene::ReadFile(const char* szFilename, CWorkProgress* pcProgress)
 {
 	Ptr<CSceneFileLoad>	pLoad;
 
 	pLoad = OMalloc<CSceneFileLoad>(szFilename);
-	return pLoad->Read(this);
+	return pLoad->Read(this, pcProgress);
 }
 
 

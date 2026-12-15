@@ -25,6 +25,9 @@ along with Codaphela RenderLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "CookedMesh.h"
 
 
+#define COOKED_MESH_VERTICES	9000	//How much of Cook is done once the vertices are made, of WORK_PROGRESS_WHOLE.
+
+
 //VRML's default material, for a face with no colour and no material.
 #define COOKED_DEFAULT_COLOUR	0xFFCCCCCC
 
@@ -567,7 +570,7 @@ static size FindCookedSubmesh(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedFaceK
 // them), the faces a vertex is on all have their UVs the same way round.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCookedMesh::CookVertices(CMesh* pcMesh, bool bTangents, CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes)
+void CCookedMesh::CookVertices(CMesh* pcMesh, bool bTangents, CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes, CWorkProgress* pcProgress)
 {
 	SCookedCorner					asCorners[3];
 	SCookedCorner*					psCorner;
@@ -598,6 +601,10 @@ void CCookedMesh::CookVertices(CMesh* pcMesh, bool bTangents, CArrayCookedInt* p
 	aiCornerFirst.SetArrayValues(-1);
 	for (i = 0; i < pcMesh->NumFaces(); i++)
 	{
+		if ((i & 0xF) == 0)
+		{
+			pcProgress->Step((size)i, (size)pcMesh->NumFaces());
+		}
 		GetCookedFaceKind(pcMesh, i, &sKind);
 		paiFaceSubmeshes->Add((int32)FindCookedSubmesh(this, pcMesh, &sKind, bTangents));
 		for (k = 0; k < 3; k++)
@@ -780,13 +787,16 @@ void CCookedMesh::CookBounds(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Replaces what it had.  With bTangents false it makes no tangents, as if
-// no material had a bump image in tangent space.
+// no material had a bump image in tangent space.  pcProgress, if not NULL,
+// is told how far it has got: making the vertices is nearly all of it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCookedMesh::Cook(CMesh* pcMesh, bool bTangents)
+void CCookedMesh::Cook(CMesh* pcMesh, bool bTangents, CWorkProgress* pcProgress)
 {
 	CArrayCookedInt	aiFaceVertices;
 	CArrayCookedInt	aiFaceSubmeshes;
+	CWorkProgress	cVertices;
+	CWorkProgress	cRest;
 
 	masPositions.ReInit();
 	masNormals.ReInit();
@@ -803,10 +813,13 @@ void CCookedMesh::Cook(CMesh* pcMesh, bool bTangents)
 
 	aiFaceVertices.Init();
 	aiFaceSubmeshes.Init();
-	CookVertices(pcMesh, bTangents, &aiFaceVertices, &aiFaceSubmeshes);
+	cVertices.Init(pcProgress, 0, COOKED_MESH_VERTICES);
+	CookVertices(pcMesh, bTangents, &aiFaceVertices, &aiFaceSubmeshes, &cVertices);
+	cRest.Init(pcProgress, COOKED_MESH_VERTICES, WORK_PROGRESS_WHOLE);
 	CookIndices(&aiFaceVertices, &aiFaceSubmeshes);
 	CookTangents();
 	CookBounds();
+	cRest.Step(1, 1);
 	aiFaceSubmeshes.Kill();
 	aiFaceVertices.Kill();
 }
