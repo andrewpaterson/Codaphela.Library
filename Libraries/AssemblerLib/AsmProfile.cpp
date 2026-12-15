@@ -498,7 +498,7 @@ void CAsmProfile::WriteTree(CChars* psz, uint32 uiNode, uint32 uiDepth)
 bool CAsmProfile::Read(const char* szFilename)
 {
 	CTextFile				cFile;
-	const char*				szLine;
+	char*					szLine;
 	char					szLabel[512];
 	unsigned long long		ulliDirectPage;
 	unsigned long long		ulliCalls;
@@ -511,7 +511,7 @@ bool CAsmProfile::Read(const char* szFilename)
 	unsigned int			uiLine;
 	int						iRecursive;
 	int						iFile;
-	const char*				szEnd;
+	char*					szNext;
 	CChars					szFile;
 	CChars					szFunction;
 	SAsmFunctionProfile*	psProfile;
@@ -535,8 +535,16 @@ bool CAsmProfile::Read(const char* szFilename)
 	auiPath.Init();
 	uiNode = ASM_TREE_ROOT;
 	auiPath.Add(&uiNode);
-	for (szLine = cFile.Text(); szLine && *szLine; szLine = strchr(szLine, '\n'), szLine = szLine ? szLine + 1 : NULL)
+	for (szLine = cFile.Text(); szLine && *szLine; szLine = szNext)
 	{
+		//Each line ended where it ends before it is scanned: sscanf finds the length of all it is given
+		//(MSVC's and glibc's both), and given the rest of the file each line read a 13 MB profile in minutes.
+		szNext = strchr(szLine, '\n');
+		if (szNext)
+		{
+			*szNext = '\0';
+			szNext++;
+		}
 		if (sscanf(szLine, "cycles %llu", &ulliCycles) == 1)
 		{
 			mulliCycles += ulliCycles;
@@ -560,9 +568,7 @@ bool CAsmProfile::Read(const char* szFilename)
 		}
 		else if ((sscanf(szLine, "line %u %llu %llu %llu %llu %n", &uiLine, &ulliEntries, &ulliInstructions, &ulliCycles, &ulliRuntimeCycles, &iFile) == 5) && !szFunction.Empty())
 		{
-			szEnd = strchr(szLine, '\n');
-			szFile.Init();
-			szFile.Append(szLine + iFile, szEnd ? (size)(szEnd - (szLine + iFile)) : strlen(szLine + iFile));
+			szFile.Init(szLine + iFile);
 			psLine = PutLine(szFunction.Text(), szFile.Text(), uiLine);
 			psLine->ulliEntries += ulliEntries;
 			psLine->ulliInstructions += ulliInstructions;
@@ -594,9 +600,7 @@ bool CAsmProfile::Read(const char* szFilename)
 		}
 		else if (sscanf(szLine, "callsite %u %llu %llu %511s %n", &uiLine, &ulliCalls, &ulliCycles, szLabel, &iFile) == 4)
 		{
-			szEnd = strchr(szLine, '\n');
-			szFile.Init();
-			szFile.Append(szLine + iFile, szEnd ? (size)(szEnd - (szLine + iFile)) : strlen(szLine + iFile));
+			szFile.Init(szLine + iFile);
 			LineKey(&szKey, szLabel, szFile.Text(), uiLine);
 			psCallSite = mcCallSites.Get(szKey.Text());
 			if (!psCallSite)

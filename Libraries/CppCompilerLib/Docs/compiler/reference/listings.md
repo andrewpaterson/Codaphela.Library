@@ -443,7 +443,10 @@ label is of other code: it replaces what was held, lines too; with the same hash
 An older profile's line, `<label> <direct page> <calls> <recursive>`, is still read, as a function
 with no lines.  `#!case TestCPPListingProfileFile` reads a file of each record, writes it back, and
 reads a function again with another hash and with the same one.  A `total` adds to the `function`
-before it; a `tree` node is added to the node of the same path.  A function of other code forgets
+before it; a `tree` node is added to the node of the same path.  Each line is ended before it is scanned: `sscanf`
+finds the length of all it is given, and given the rest of the file a 13 MB profile (TestBaseLib's on the W65C816:
+3,404 functions, 78,245 lines) took three to five minutes to read; the recorder copies each line of the map it reads
+for the same reason ([`CAsm65ProfileRecorder::Init`], 5% of a profiled run before; 2026-12-15).  A function of other code forgets
 its nodes in the tree, and the nodes under them, as it does its lines: the tree is made again for
 it from the runs that follow.
 
