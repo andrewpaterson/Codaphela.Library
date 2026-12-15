@@ -80,7 +80,7 @@ public:
 	bool			AddComponent(Ptr<CComponent> pComponent) override;  //Fails: the components are given with SetComponents.
 	void			SetRequiredSize(void) override;
 	void			Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize) override;
-	bool			IsChildDrawn(Ptr<CComponent> pChild) override;
+	bool			IsChildDrawn(CComponent* pcChild) override;
 
 protected:
 	int32			WorkOutFirstSize(int32 iAlong);

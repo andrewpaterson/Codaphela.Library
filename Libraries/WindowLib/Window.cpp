@@ -2052,6 +2052,7 @@ void CWindow::GetColourFormat(CColourFormatHelper* pcDest)
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CCanvas>			CWindow::GetCanvas(void) const { return mpCanvas; }
+CCanvas*				CWindow::GetPaintCanvas(void) { return &mpCanvas; }
 CNativeWindow*			CWindow::GetNativeWindow(void) const { return mpcNativeWindow; }
 Ptr<CFocus>				CWindow::GetFocus(void) { return &mcFocus; }
 Ptr<CSoundMixer>		CWindow::GetSoundMixer(void) const { return mpSoundMixer; }

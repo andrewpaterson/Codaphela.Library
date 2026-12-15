@@ -639,7 +639,7 @@ void TestTreeStruckNodes(void)
 		AssertInt(pLabel->GetActualSize().x, pStrike->GetActualSize().x);
 		AssertInt(1, pStrike->GetActualSize().y);
 		AssertInt(pLabel->GetPosition().y + iAscent - iAscent / 3, pStrike->GetPosition().y);
-		AssertTrue(pRow->IsChildDrawn(pStrike));
+		AssertTrue(pRow->IsChildDrawn(&pStrike));
 		cLine.Init(pStrike->GetPosition().x, pStrike->GetPosition().y, pStrike->GetPosition().x + pStrike->GetActualSize().x, pStrike->GetPosition().y + 1);
 		AssertTrue(cLine.GetWidth() > 0);
 		AssertInt(0, CountPixelsNot(pTestWindow, &cLine, sRed));
@@ -653,7 +653,7 @@ void TestTreeStruckNodes(void)
 		pTestWindow->Paint();
 		AssertFalse(pRow->IsStruck());
 		AssertTrue(pRow->GetStrike(1).IsNull());
-		AssertFalse(pRow->IsChildDrawn(pStrike));
+		AssertFalse(pRow->IsChildDrawn(&pStrike));
 		AssertTrue(CountPixelsNot(pTestWindow, &cLine, sRed) > 0);
 
 		pStrike = NULL;

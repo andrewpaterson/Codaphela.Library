@@ -163,7 +163,7 @@ public:
 	CComponentEvent<CListContainer>*	GetActivationEvent(void);
 
 	void			Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize) override;
-	bool			IsChildDrawn(Ptr<CComponent> pChild) override;
+	bool			IsChildDrawn(CComponent* pcChild) override;
 	bool			WantsEnter(void) override;
 	bool			WantsEscape(void) override;
 	void			SetWantsEscape(bool bWantsEscape);

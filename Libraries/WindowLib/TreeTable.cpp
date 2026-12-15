@@ -438,9 +438,9 @@ void CTreeTable::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 // The field while a cell is edited; a column's sash only between columns.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CTreeTable::IsChildDrawn(Ptr<CComponent> pChild)
+bool CTreeTable::IsChildDrawn(CComponent* pcChild)
 {
-	if (pChild == mpField)
+	if (pcChild == &mpField)
 	{
 		return miEditNode != TREE_NO_NODE;
 	}

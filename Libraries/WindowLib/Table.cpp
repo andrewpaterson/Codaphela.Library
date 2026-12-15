@@ -1449,17 +1449,17 @@ void CTable::LayoutOverlays(void)
 // cell, and the line only while a cell is selected.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CTable::IsChildDrawn(Ptr<CComponent> pChild)
+bool CTable::IsChildDrawn(CComponent* pcChild)
 {
-	if (&pChild == &mpField)
+	if (pcChild == &mpField)
 	{
 		return IsEditing() && (GetColumnKind(miEditColumn) == TCK_Text);
 	}
-	if (&pChild == &mpCombo)
+	if (pcChild == &mpCombo)
 	{
 		return IsEditing() && (GetColumnKind(miEditColumn) == TCK_Choice);
 	}
-	if (&pChild == &mpCellMark)
+	if (pcChild == &mpCellMark)
 	{
 		return GetSelectedColumn() >= 0;
 	}

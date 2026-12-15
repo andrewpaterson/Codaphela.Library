@@ -146,14 +146,14 @@ bool CCanvas::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CCanvas::Draw(void)
 {
-	Ptr<CCanvas>			pWindowCanvas;
+	CCanvas*				pcWindowCanvas;
 	ARGB32					sColour;
 	CInt32Rect				cArea;
 	CInt32Rect				cClip;
 
 	//The window's own canvas draws its background into itself.
-	pWindowCanvas = mpWindow->GetCanvas();
-	if (&pWindowCanvas == this)
+	pcWindowCanvas = mpWindow->GetPaintCanvas();
+	if (pcWindowCanvas == this)
 	{
 		if (HasNativeChanged())
 		{
@@ -174,16 +174,16 @@ bool CCanvas::Draw(void)
 	{
 		return CComponent::Draw();
 	}
-	if (pWindowCanvas->GetPaintClip(&cClip) && !mcDrawnArea.Intersect(&cClip))
+	if (pcWindowCanvas->GetPaintClip(&cClip) && !mcDrawnArea.Intersect(&cClip))
 	{
 		return CComponent::Draw();
 	}
 
 	//A canvas of one opaque colour fills the part of the window it shows in: it needs no native canvas to fill and copy.
-	if (IsSolidInWindow(pWindowCanvas, &sColour))
+	if (IsSolidInWindow(pcWindowCanvas, &sColour))
 	{
 		cArea.Init(mcDrawnArea.GetLeft(), mcDrawnArea.GetTop(), mcDrawnArea.GetRight() - 1, mcDrawnArea.GetBottom() - 1);
-		pWindowCanvas->DrawBox(&cArea, true, sColour);
+		pcWindowCanvas->DrawBox(&cArea, true, sColour);
 		mbContentDirty = false;
 		return CComponent::Draw();
 	}
@@ -211,7 +211,7 @@ bool CCanvas::Draw(void)
 	}
 
 	//The canvas is copied onto the window before its children so that they are drawn over it.
-	pWindowCanvas->DrawCanvas(mcDrawnArea.GetLeft(), mcDrawnArea.GetTop(), this);
+	pcWindowCanvas->DrawCanvas(mcDrawnArea.GetLeft(), mcDrawnArea.GetTop(), this);
 	return CComponent::Draw();
 }
 
@@ -246,7 +246,7 @@ void CCanvas::PrepareArea(bool bDrawn, bool bClipped, CInt32Rect* pcClip, CInt32
 	pcArea->Init(mcActualBounds.GetLeft() + msNativeOrigin.x, mcActualBounds.GetTop() + msNativeOrigin.y,
 				 mcActualBounds.GetLeft() + msNativeOrigin.x + msNativeSize.x, mcActualBounds.GetTop() + msNativeOrigin.y + msNativeSize.y);
 
-	if (IsSolidInWindow(mpWindow->GetCanvas(), &sColour))
+	if (IsSolidInWindow(mpWindow->GetPaintCanvas(), &sColour))
 	{
 		DestroyNativeCanvas();
 		return;
@@ -506,18 +506,18 @@ void CCanvas::CopyCanvas(Ptr<CCanvas> pSourceCanvas)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether the canvas is drawn as one opaque colour, psColour, straight
-// into pWindowCanvas.  Not the window's own canvas, nor a canvas in
+// into pcWindowCanvas.  Not the window's own canvas, nor a canvas in
 // another format than the window's, which can't be drawn onto it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCanvas::IsSolidInWindow(Ptr<CCanvas> pWindowCanvas, ARGB32* psColour)
+bool CCanvas::IsSolidInWindow(CCanvas* pcWindowCanvas, ARGB32* psColour)
 {
-	if (mbTransparent || mpCanvasDraw.IsNull() || (&pWindowCanvas == this) || pWindowCanvas.IsNull())
+	if (mbTransparent || mpCanvasDraw.IsNull() || (pcWindowCanvas == this) || (pcWindowCanvas == NULL))
 	{
 		return false;
 	}
-	if ((GetColourFormat() != pWindowCanvas->GetColourFormat()) || (GetColourOrder() != pWindowCanvas->GetColourOrder()) ||
-		(GetColourBits() != pWindowCanvas->GetColourBits()) || (GetAlphaBits() != pWindowCanvas->GetAlphaBits()))
+	if ((GetColourFormat() != pcWindowCanvas->GetColourFormat()) || (GetColourOrder() != pcWindowCanvas->GetColourOrder()) ||
+		(GetColourBits() != pcWindowCanvas->GetColourBits()) || (GetAlphaBits() != pcWindowCanvas->GetAlphaBits()))
 	{
 		return false;
 	}

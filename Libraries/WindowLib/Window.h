@@ -246,6 +246,7 @@ public:
 	const char*				GetWindowTitle(void) const;
 	void					SetWindowTitle(const char* szTitle);
 	Ptr<CCanvas>			GetCanvas(void) const;
+	CCanvas*				GetPaintCanvas(void);  //The same, for what paints: the window holds it.
 	Ptr<CFocus>				GetFocus(void);
 	Ptr<CSoundMixer>		GetSoundMixer(void) const;
 	Ptr<CClipboard>			GetClipboard(void) const;

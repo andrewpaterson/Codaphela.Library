@@ -689,13 +689,13 @@ void CListContainer::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 // mark a row.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CListContainer::IsChildDrawn(Ptr<CComponent> pChild)
+bool CListContainer::IsChildDrawn(CComponent* pcChild)
 {
-	if (pChild == mpSelectedHighlight)
+	if (pcChild == &mpSelectedHighlight)
 	{
 		return mbMultiSelect ? (NumSelected() > 0) : (miSelected >= 0);
 	}
-	if (pChild == mpHoverHighlight)
+	if (pcChild == &mpHoverHighlight)
 	{
 		return IsHoverShown();
 	}

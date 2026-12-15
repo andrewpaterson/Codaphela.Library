@@ -101,7 +101,7 @@ public:
 
 	void							SetRequiredSize(void) override;
 	void							Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize) override;
-	bool							IsChildDrawn(Ptr<CComponent> pChild) override;
+	bool							IsChildDrawn(CComponent* pcChild) override;
 
 protected:
 	void							SashMoved(CSash* pcSash, int32 iDelta);

@@ -262,7 +262,7 @@ void TestTreeTableEditing(void)
 		AssertInt(cCell.GetLeft(), cField.GetLeft());
 		AssertInt(cCell.GetTop(), cField.GetTop());
 		AssertInt(cCell.GetRight(), cField.GetRight());
-		AssertTrue(pTable->IsChildDrawn(pTable->GetEditField()));
+		AssertTrue(pTable->IsChildDrawn(&pTable->GetEditField()));
 
 		//TREE_TABLE_PICTURE=file saves the window, to look at: miSide's value changed (red), iCount's being edited.
 		if (getenv("TREE_TABLE_PICTURE") != NULL)
@@ -287,7 +287,7 @@ void TestTreeTableEditing(void)
 		sz.Kill();
 		AssertString("42", pTable->GetCellText(sNodes.iCount, 1));
 		AssertTrue(pFocus->GetFocussedComponent() == pTable->GetTree());
-		AssertFalse(pTable->IsChildDrawn(pTable->GetEditField()));
+		AssertFalse(pTable->IsChildDrawn(&pTable->GetEditField()));
 
 		//An owner that keeps the cell as it was (a write the target refused).
 		pTestWindow->InputCommand(CIC_Enter, true);

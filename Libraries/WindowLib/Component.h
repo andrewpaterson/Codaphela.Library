@@ -76,7 +76,7 @@ public:
 	virtual	bool				Draw(void);
 			bool				DrawChildren(void);
 	virtual	bool				IsDrawn(void) const;
-	virtual	bool				IsChildDrawn(Ptr<CComponent> pChild);
+	virtual	bool				IsChildDrawn(CComponent* pcChild);
 			void				PrepareDraw(bool bDrawn, bool bClipped, CInt32Rect* pcClip);
 			void				GetDrawnArea(CInt32Rect* pcDest);
 			void				ForgetDrawn(void);

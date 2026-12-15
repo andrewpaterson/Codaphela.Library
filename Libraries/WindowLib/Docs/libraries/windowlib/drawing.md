@@ -15,6 +15,9 @@ that changes how a component looks has to say so; [`CWindow::SetVerifyRedraw`] c
    component will draw this paint ([`CComponent::PrepareArea`]: a canvas's visible part, a popup's background).
    Where a component drew last time and will draw now are both damaged if they differ: it moved, resized, appeared
    or went.  Containers draw nothing themselves, so their drawn area is empty.
+   This walk and the drawing one visit every component however little is drawn, so they use plain pointers
+   ([`CWindow::GetPaintCanvas`], [`CComponent::IsChildDrawn`]): what holds each component still does, and on the HCP65
+   a `Ptr` made and let go for each was most of what a small paint cost.
 3. **Decide** ([`CWindow::CanPaintPartially`]): the whole window is drawn when partial redraw is off, on the first
    show or a resize, or when the window's background isn't one solid colour ([`CClearCanvasDraw`]), since nothing
    else would clear a damaged part before what is over it is drawn again.

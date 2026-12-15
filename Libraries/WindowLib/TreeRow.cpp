@@ -465,32 +465,32 @@ bool CTreeRow::IsDrawn(void) const
 // labels that are its.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CTreeRow::IsChildDrawn(Ptr<CComponent> pChild)
+bool CTreeRow::IsChildDrawn(CComponent* pcChild)
 {
 	size	i;
 
-	if (pChild == mpChevron)
+	if (pcChild == &mpChevron)
 	{
 		return mbChevron;
 	}
-	if (pChild == mpIcon)
+	if (pcChild == &mpIcon)
 	{
 		return mbIcon;
 	}
 	for (i = 0; i < muiNumLabels; i++)
 	{
-		if (pChild == maLabels.Get(i))
+		if (pcChild == &maLabels.Get(i))
 		{
 			return true;
 		}
-		if (mbStruck && (i < maStrikes.NumElements()) && (pChild == maStrikes.Get(i)))
+		if (mbStruck && (i < maStrikes.NumElements()) && (pcChild == &maStrikes.Get(i)))
 		{
 			return true;
 		}
 	}
 	for (i = 0; (i < maCells.NumElements()) && (i < maiCellLefts.NumElements()); i++)
 	{
-		if (pChild == maCells.Get(i))
+		if (pcChild == &maCells.Get(i))
 		{
 			return true;
 		}

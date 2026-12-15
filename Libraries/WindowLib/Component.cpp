@@ -285,18 +285,20 @@ bool CComponent::Draw(void)
 //////////////////////////////////////////////////////////////////////////
 bool CComponent::DrawChildren(void)
 {
-	size					i;
-	Ptr<CComponent>			pComponent;
-	bool					bResult;
-	size					uiSize;
+	size			i;
+	CComponent*		pcComponent;
+	bool			bResult;
+	size			uiSize;
 
+	//Every paint walks every component: a Ptr made for each, which the array holds anyway, was most of what a small
+	//paint cost on the HCP65.
 	uiSize = maChildren.NumElements();
 	for (i = 0; i < uiSize; i++)
 	{
-		pComponent = maChildren.Get(i);
-		if (IsChildDrawn(pComponent) && pComponent->IsDrawn())
+		pcComponent = &maChildren.Get(i);
+		if (IsChildDrawn(pcComponent) && pcComponent->IsDrawn())
 		{
-			bResult = pComponent->Draw();
+			bResult = pcComponent->Draw();
 			if (!bResult)
 			{
 				return false;
@@ -321,11 +323,11 @@ bool CComponent::IsDrawn(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether pChild, one of the component's children, is drawn.  A list's
+// Whether pcChild, one of the component's children, is drawn.  A list's
 // highlight isn't while nothing is highlighted.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CComponent::IsChildDrawn(Ptr<CComponent> pChild)
+bool CComponent::IsChildDrawn(CComponent* pcChild)
 {
 	return true;
 }
@@ -347,7 +349,7 @@ void CComponent::PrepareDraw(bool bDrawn, bool bClipped, CInt32Rect* pcClip)
 	bool				bChildClipped;
 	size				i;
 	size				uiSize;
-	Ptr<CComponent>		pComponent;
+	CComponent*			pcComponent;
 
 	bDrawn = bDrawn && IsDrawn();
 	PrepareArea(bDrawn, bClipped, pcClip, &cArea);
@@ -378,8 +380,8 @@ void CComponent::PrepareDraw(bool bDrawn, bool bClipped, CInt32Rect* pcClip)
 	uiSize = maChildren.NumElements();
 	for (i = 0; i < uiSize; i++)
 	{
-		pComponent = maChildren.Get(i);
-		pComponent->PrepareDraw(bDrawn && IsChildDrawn(pComponent), bChildClipped, &cChildClip);
+		pcComponent = &maChildren.Get(i);
+		pcComponent->PrepareDraw(bDrawn && IsChildDrawn(pcComponent), bChildClipped, &cChildClip);
 	}
 }
 

@@ -217,7 +217,7 @@ public:
 
 	void			SetRequiredSize(void) override;
 	void			Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize) override;
-	bool			IsChildDrawn(Ptr<CComponent> pChild) override;
+	bool			IsChildDrawn(CComponent* pcChild) override;
 
 	//The list's and the editors', not an owner's.
 	void			ListPressed(int x, int y);

@@ -82,7 +82,7 @@ public:
 	void				SetCanvasDraw(Ptr<CCanvasDraw> pDraw);
 	bool				HasNativeChanged(void) const;
 	bool				HasArea(void) const;
-	bool				IsSolidInWindow(Ptr<CCanvas> pWindowCanvas, ARGB32* psColour);
+	bool				IsSolidInWindow(CCanvas* pcWindowCanvas, ARGB32* psColour);
 	void				UpdateNativeArea(void);
 	void				UpdateNativeArea(bool bClipped, CInt32Rect* pcClip);
 	bool				IsContentDirty(void) const;

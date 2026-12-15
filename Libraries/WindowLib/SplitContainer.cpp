@@ -322,9 +322,9 @@ void CSplitContainer::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 // A hidden second, and the sash with it, aren't drawn.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSplitContainer::IsChildDrawn(Ptr<CComponent> pChild)
+bool CSplitContainer::IsChildDrawn(CComponent* pcChild)
 {
-	return mbSecondShown || ((pChild != mpSecond) && (pChild != mpSash));
+	return mbSecondShown || ((pcChild != &mpSecond) && (pcChild != &mpSash));
 }
 
 

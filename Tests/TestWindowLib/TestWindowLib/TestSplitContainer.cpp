@@ -122,16 +122,16 @@ void TestSplitContainerShares(void)
 
 		//The second hidden: the first has all the room, the sash and the second none, and they aren't drawn.
 		AssertTrue(pSplit->IsSecondShown());
-		AssertTrue(pSplit->IsChildDrawn(pSecond));
+		AssertTrue(pSplit->IsChildDrawn(&pSecond));
 		pSplit->SetSecondShown(false);
 		pWindow->Layout();
 		AssertFalse(pSplit->IsSecondShown());
 		AssertInt(300, pFirst->GetActualSize().x);
 		AssertInt(0, pSecond->GetActualSize().x);
 		AssertInt(0, pSplit->GetSash()->GetActualSize().x);
-		AssertTrue(pSplit->IsChildDrawn(pFirst));
-		AssertFalse(pSplit->IsChildDrawn(pSecond));
-		AssertFalse(pSplit->IsChildDrawn(pSplit->GetSash()));
+		AssertTrue(pSplit->IsChildDrawn(&pFirst));
+		AssertFalse(pSplit->IsChildDrawn(&pSecond));
+		AssertFalse(pSplit->IsChildDrawn(&pSplit->GetSash()));
 		pSplit->SashMoved(-50);
 		AssertInt(3, cListener.miChanges);
 
