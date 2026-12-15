@@ -215,7 +215,7 @@ void TestIndexUnknownLoad(void)
 	AssertSize(0, gcUnknowns.NumElements());
 
 	cFileUtil.RemoveDir("Output" _FS_ "IndexUnknown");
-	cFileUtil.MakeDir("Output" _FS_ "IndexUnknown");
+	cFileUtil.TouchDir("Output" _FS_ "IndexUnknown");
 
 	cIndex.Init();
 
@@ -419,7 +419,7 @@ void TestIndexUnknownLoadNull(void)
 	AssertSize(0, gcUnknowns.NumElements());
 
 	cFileUtil.RemoveDir("Output" _FS_ "IndexUnknownNull");
-	cFileUtil.MakeDir("Output" _FS_ "IndexUnknownNull");
+	cFileUtil.TouchDir("Output" _FS_ "IndexUnknownNull");
 
 	cIndex.Init();
 

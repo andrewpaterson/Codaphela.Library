@@ -224,7 +224,7 @@ void TestMapStringUnknownLoad(void)
 	AssertSize(0, gcUnknowns.NumElements());
 
 	cFileUtil.RemoveDir("Output" _FS_ "MapStringUnknown");
-	cFileUtil.MakeDir("Output" _FS_ "MapStringUnknown");
+	cFileUtil.TouchDir("Output" _FS_ "MapStringUnknown");
 
 	cMap.Init();
 
@@ -312,7 +312,7 @@ void TestMapStringUnknownLoadNull(void)
 	AssertSize(0, gcUnknowns.NumElements());
 
 	cFileUtil.RemoveDir("Output" _FS_ "MapStringUnknownNull");
-	cFileUtil.MakeDir("Output" _FS_ "MapStringUnknownNull");
+	cFileUtil.TouchDir("Output" _FS_ "MapStringUnknownNull");
 
 	cMap.Init();
 
