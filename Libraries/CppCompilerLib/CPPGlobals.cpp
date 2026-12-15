@@ -291,7 +291,7 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 		bShared = pcDefining || ((pcSpecifiers->muiFlags & CPPDS_INLINE) && !pcVariable->mbInternal);
 		szOptions = bShared ? ", comdat" : (mpcUnit->GetAttributes()->HasUsedAttribute(pcInit->mpcDeclarator) ? ", keep" : NULL);
 		szBound.Init();
-		eBound = psType->IsReference() ? BoundTemporary(psType, pcInitialiser, &szLabel, !pcVariable->mbInternal, szOptions, &szBound, &iBound) : CPPBT_None;
+		eBound = psType->IsReference() ? BoundTemporary(psType, pcInitialiser, &szLabel, !pcVariable->mbInternal, szOptions, &szBound, &iBound, bThread) : CPPBT_None;
 		if (eBound == CPPBT_Error)
 		{
 			bResult = false;
@@ -349,6 +349,12 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 			//An object made by a constexpr constructor from constants, or a reference bound to an object of static
 			//storage: initialised before anything runs, as data, though not constexpr.  [basic.start.init] 2
 			bResult &= GlobalStartUpRoutines(psType, pcInitialiser, &szLabel, false, bDestroyed, false);
+		}
+		else if (bThread)
+		{
+			//tdata is zeros with no bytes in the object, as bss is (HCP65's Assembler65Lib, Asm65Object.h).
+			mpcData->AppendSpace(psType->iBytes);
+			bResult &= GlobalStartUpRoutines(psType, pcInitialiser, &szLabel, true, bDestroyed, bThread);
 		}
 		else
 		{
@@ -648,8 +654,13 @@ void CCPPGlobals::CompleteDeclaredArrays(CCPPVariable* pcDefined)
 // bound it, whose start-up routines may have said an error; or nothing,
 // after an error.  [class.temporary] 6
 //
+// Not for a thread_local in a thread's block (bThread): each thread's copy
+// starts as zeros (CCPPTarget::HasThreadBlocks), so the reference would be
+// null in every thread but the first, and it needs a temporary of each
+// thread's own.  That is an error, until it is built (ThreadsPlan Q19).
+//
 //////////////////////////////////////////////////////////////////////////
-ECPPBoundTemporary CCPPGlobals::BoundTemporary(SCPP65Type* psReference, CCPPSyntax* pcInitialiser, CChars* pszLabel, bool bGlobal, const char* szOptions, CChars* pszBound, int* piOffset)
+ECPPBoundTemporary CCPPGlobals::BoundTemporary(SCPP65Type* psReference, CCPPSyntax* pcInitialiser, CChars* pszLabel, bool bGlobal, const char* szOptions, CChars* pszBound, int* piOffset, bool bThread)
 {
 	SCPP65Type*	psType;
 	CCPPSyntax*	pcValue;
@@ -676,6 +687,11 @@ ECPPBoundTemporary CCPPGlobals::BoundTemporary(SCPP65Type* psReference, CCPPSynt
 		}
 	}
 
+	if (bThread)
+	{
+		mpcDiagnostics->Error(pcInitialiser, "A thread_local reference bound to a temporary is not supported by the compiler yet");
+		return CPPBT_Error;
+	}
 	bClass = psType->IsClass();
 	if (bClass && !mpcUnit->GetClasses()->CompleteObjectClass(psType->pcClass, pcInitialiser))
 	{

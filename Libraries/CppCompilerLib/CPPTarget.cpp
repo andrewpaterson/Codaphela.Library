@@ -286,7 +286,7 @@ void CCPPTarget::AppendStartUp(CChars* pszDest, bool bExceptions)
 // (CCPP65IRFrontEnd::PushExitNode, Libc65's atexit), 0 while empty.  Data,
 // not bss, so they are 0 whether the start up clears bss or not; the
 // thread's in tdata, which is each thread's own on a target with thread
-// blocks (HasThreadBlocks).
+// blocks (HasThreadBlocks), zeros cleared with bss.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPTarget::AppendExitLists(CChars* pszDest)
@@ -309,15 +309,17 @@ void CCPPTarget::AppendExitLists(CChars* pszDest)
 	pszDest->Append("\t\t.align 4\n");
 	pszDest->Append("\t\t.global __ThreadExitList\n");
 	pszDest->Append("__ThreadExitList:\n");
-	pszDest->Append("\t\t.long 0\n");
+	pszDest->Append("\t\t.space 4\n");
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether each thread has its own thread_local data (Kernal/ThreadsPlan.txt
-// T6): it is all in tdata sections, as zeros, with every initialiser run
-// as code (from the init table for main, from tinit for a new thread),
+// T6): it is all in tdata sections, as zeros (.space, no bytes in the
+// image: what clears bss clears tdata, which follows it), with every
+// initialiser run as code (from the init table for main, from tinit for a
+// new thread),
 // and reached at its label plus the word __ThreadDelta, which is how far
 // the running thread's copy is from the linked one (0 for main).  Not on
 // a target with one thread, where a thread_local is a global.

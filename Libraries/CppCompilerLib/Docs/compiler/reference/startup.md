@@ -231,9 +231,11 @@ loses its upper bits, so `return 70000;` gives 4464 on the W65C816.
 <!-- tests TestCPP816ThreadBlocks -->
 
 On the W65C816 ([`CCPPTarget::HasThreadBlocks`]) every `thread_local` variable is in a `tdata`
-section, and the linker puts them together, after the data and before the bss, as one block from
+section, and the linker puts them together, after the bss and last, as one block from
 `__tdata_start` to `__tdata_end`.  The block holds zeros: even a constant initialiser is made by a
-routine, so a new thread's copy needs only clearing, not a copy of the first.  A variable's routine
+routine, so a new thread's copy needs only clearing, not a copy of the first, and the block has no
+bytes in the program's file: the start-up clears it with the bss, from `__bss_start` to
+`__tdata_end`.  A variable's routine
 is in the init table, for the first thread, and in a second table, `tinit`
 (`__tinit_start` to `__tinit_end`), which each thread the kernal starts runs before its entry
 (UserLib's [`UserThreadBegin`]).  C++ lets a `thread_local` at namespace scope be made either way
