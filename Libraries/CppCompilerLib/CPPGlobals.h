@@ -90,7 +90,8 @@ protected:
 	bool					SameVariableType(SCPP65Type* psFirst, SCPP65Type* psSecond);
 	bool					CheckRedeclaredType(SCPP65Type* psDeclared, SCPP65Type* psType, CCPPSyntax* pcNode);
 	void					CompleteDeclaredArrays(CCPPVariable* pcDefined);
-	ECPPBoundTemporary		BoundTemporary(SCPP65Type* psReference, CCPPSyntax* pcInitialiser, CChars* pszLabel, bool bGlobal, const char* szOptions, CChars* pszBound, int* piOffset, bool bThread);
+	SCPP65Type*				TemporaryType(SCPP65Type* psReference, CCPPSyntax* pcInitialiser);
+	ECPPBoundTemporary		BoundTemporary(SCPP65Type* psReference, CCPPSyntax* pcInitialiser, CChars* pszLabel, bool bGlobal, const char* szOptions, CChars* pszBound, int* piOffset);
 	bool					GlobalStartUpRoutines(SCPP65Type* psType, CCPPSyntax* pcInitialiser, CChars* pszData, bool bConstruct, bool bDestroy, bool bThread);
 	bool					StartUpRoutine(bool bFinalise, SCPP65Type* psType, CCPPSyntax* pcInitialiser, CChars* pszData, CChars* pszNode, CChars* pszFinaliser, bool bEntry, bool bThread);
 	bool					IsBss(CCPPSyntax* pcInitialiser, SCPP65Type* psType);

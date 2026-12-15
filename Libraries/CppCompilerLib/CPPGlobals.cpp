@@ -291,7 +291,17 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 		bShared = pcDefining || ((pcSpecifiers->muiFlags & CPPDS_INLINE) && !pcVariable->mbInternal);
 		szOptions = bShared ? ", comdat" : (mpcUnit->GetAttributes()->HasUsedAttribute(pcInit->mpcDeclarator) ? ", keep" : NULL);
 		szBound.Init();
-		eBound = psType->IsReference() ? BoundTemporary(psType, pcInitialiser, &szLabel, !pcVariable->mbInternal, szOptions, &szBound, &iBound, bThread) : CPPBT_None;
+		if (bThread && psType->IsReference() && TemporaryType(psType, pcInitialiser))
+		{
+			//Each thread's copy starts as zeros, so the reference would be null in every thread but the first: it needs
+			//a temporary of each thread's own, made by a tinit routine, which isn't built (Kernal/ThreadsPlan.txt Q19).
+			mpcDiagnostics->Error(pcInitialiser, "A thread_local reference bound to a temporary is not supported by the compiler yet");
+			eBound = CPPBT_Error;
+		}
+		else
+		{
+			eBound = psType->IsReference() ? BoundTemporary(psType, pcInitialiser, &szLabel, !pcVariable->mbInternal, szOptions, &szBound, &iBound) : CPPBT_None;
+		}
 		if (eBound == CPPBT_Error)
 		{
 			bResult = false;
@@ -645,6 +655,41 @@ void CCPPGlobals::CompleteDeclaredArrays(CCPPVariable* pcDefined)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The type of the temporary that pcInitialiser binds the reference
+// psReference to (const long& r = 7, BindsToTemporary; const S& r = make()
+// and const S& r = D(), the object made, which may be of a class derived
+// from S), or NULL if it binds to no temporary.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPPGlobals::TemporaryType(SCPP65Type* psReference, CCPPSyntax* pcInitialiser)
+{
+	SCPP65Type*	psType;
+	CCPPSyntax*	pcValue;
+
+	pcValue = pcInitialiser;
+	if (pcValue && (pcValue->GetKind() == CPPS_ParenthesisedInitializer) && (mpcUnit->GetInstantiator()->ListElements(pcValue)->NumElements() == 1))
+	{
+		pcValue = mpcUnit->GetInstantiator()->ListElements(pcValue)->GetPtr(0);
+	}
+	if (!pcValue || (pcValue->GetKind() == CPPS_InitializerList))
+	{
+		return NULL;
+	}
+	if (mpcUnit->GetBinder()->BindsToTemporary(psReference, pcValue))
+	{
+		return psReference->psBase->Unqualified();
+	}
+	psType = mpcUnit->GetTypeChecker()->TypeOf(pcValue);
+	if (!psReference->psBase->IsClass() || !psType || !psType->IsClass() || mpcUnit->GetTypeChecker()->IsObjectLvalue(pcValue))
+	{
+		return NULL;
+	}
+	return psType;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A global reference (pszLabel's) that pcInitialiser binds to a temporary
 // (const long& r = 7, BindsToTemporary): the temporary is a global of its
 // own, pszBound (pszLabel and __Bound), made from the initialiser and
@@ -654,43 +699,17 @@ void CCPPGlobals::CompleteDeclaredArrays(CCPPVariable* pcDefined)
 // bound it, whose start-up routines may have said an error; or nothing,
 // after an error.  [class.temporary] 6
 //
-// Not for a thread_local in a thread's block (bThread): each thread's copy
-// starts as zeros (CCPPTarget::HasThreadBlocks), so the reference would be
-// null in every thread but the first, and it needs a temporary of each
-// thread's own.  That is an error, until it is built (ThreadsPlan Q19).
-//
 //////////////////////////////////////////////////////////////////////////
-ECPPBoundTemporary CCPPGlobals::BoundTemporary(SCPP65Type* psReference, CCPPSyntax* pcInitialiser, CChars* pszLabel, bool bGlobal, const char* szOptions, CChars* pszBound, int* piOffset, bool bThread)
+ECPPBoundTemporary CCPPGlobals::BoundTemporary(SCPP65Type* psReference, CCPPSyntax* pcInitialiser, CChars* pszLabel, bool bGlobal, const char* szOptions, CChars* pszBound, int* piOffset)
 {
 	SCPP65Type*	psType;
-	CCPPSyntax*	pcValue;
 	bool		bClass;
 	bool		bRoutines;
 
-	pcValue = pcInitialiser;
-	if (pcValue && (pcValue->GetKind() == CPPS_ParenthesisedInitializer) && (mpcUnit->GetInstantiator()->ListElements(pcValue)->NumElements() == 1))
-	{
-		pcValue = mpcUnit->GetInstantiator()->ListElements(pcValue)->GetPtr(0);
-	}
-	if (!pcValue || (pcValue->GetKind() == CPPS_InitializerList))
+	psType = TemporaryType(psReference, pcInitialiser);
+	if (!psType)
 	{
 		return CPPBT_None;
-	}
-	psType = psReference->psBase->Unqualified();
-	if (!mpcUnit->GetBinder()->BindsToTemporary(psReference, pcValue))
-	{
-		//const S& r = make() and const S& r = D(): the object made for the reference, which may be of a class derived from S.
-		psType = mpcUnit->GetTypeChecker()->TypeOf(pcValue);
-		if (!psReference->psBase->IsClass() || !psType || !psType->IsClass() || mpcUnit->GetTypeChecker()->IsObjectLvalue(pcValue))
-		{
-			return CPPBT_None;
-		}
-	}
-
-	if (bThread)
-	{
-		mpcDiagnostics->Error(pcInitialiser, "A thread_local reference bound to a temporary is not supported by the compiler yet");
-		return CPPBT_Error;
 	}
 	bClass = psType->IsClass();
 	if (bClass && !mpcUnit->GetClasses()->CompleteObjectClass(psType->pcClass, pcInitialiser))
