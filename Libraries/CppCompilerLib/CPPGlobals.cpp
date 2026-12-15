@@ -293,8 +293,9 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 		szBound.Init();
 		if (bThread && psType->IsReference() && TemporaryType(psType, pcInitialiser))
 		{
-			//Each thread's copy starts as zeros, so the reference would be null in every thread but the first: it needs
-			//a temporary of each thread's own, made by a tinit routine, which isn't built (Kernal/ThreadsPlan.txt Q19).
+			//Not technically complete (C++ allows it, [class.temporary] p6): each thread's copy starts as zeros, so the
+			//reference would be null in every thread but the first.  It needs a temporary of each thread's own, made by
+			//a tinit routine, which isn't built: the user's choice (HCP65's Kernal/ThreadsPlan.txt Q19, (b)).
 			mpcDiagnostics->Error(pcInitialiser, "A thread_local reference bound to a temporary is not supported by the compiler yet");
 			eBound = CPPBT_Error;
 		}

@@ -551,7 +551,7 @@ An object's storage lasts for one of four durations ([basic.stc] p1):
 | Duration | What has it | The storage |
 |---|---|---|
 | Static | globals, namespace members, static data members, static locals | the program's data, for the whole run |
-| Thread | `thread_local` variables | the program's data: there is one thread |
+| Thread | `thread_local` variables | each thread's own copy on the W65C816 ([Start-up and Exit](startup.md#each-threads-own)); the program's data on the 65C64, which has one thread |
 | Automatic | locals and parameters not `static`, `thread_local` or `extern` | the function's frame, from the block's entry to its exit |
 | Dynamic | objects made by `new` | what the allocation function gives, until it is deallocated |
 
@@ -565,11 +565,14 @@ A variable with static storage lives for the whole run, and is made as [Start an
 termination](#start-and-termination) says; a static local is made the first time control passes its
 declaration ([stmt.dcl] p4, [Objects at Run Time](objects.md#static-local-guards)).
 
-A `thread_local` variable has thread storage ([basic.stc.thread] p1).  Neither processor runs
-threads, so the program's one thread is the only one: a `thread_local` global is made at start-up
-as a global is, a `static thread_local` local the first time its declaration is passed, and each
-keeps its value from call to call (`#!case ThreadLocal`).  Its destructor runs at exit, before the
-other objects' ([the order of destruction](startup.md#the-order-of-destruction)).
+A `thread_local` variable has thread storage ([basic.stc.thread] p1): a `thread_local` global is
+made as its thread starts, a `static thread_local` local the first time its thread passes its
+declaration, and each keeps its value from call to call (`#!case ThreadLocal`).  On the W65C816
+each thread the kernal starts has its own copy of them all
+([Start-up and Exit](startup.md#each-threads-own)); on the 65C64, which runs one thread, a
+`thread_local` variable is a global with one copy.  The first thread's destructors run at exit,
+before the other objects' ([the order of destruction](startup.md#the-order-of-destruction)), and
+another thread's as it ends.
 
 ### Automatic
 
@@ -964,5 +967,7 @@ The compiler differs from C++14 in this clause in these places, each said in its
 - Some forms of `main` are accepted that C++14 refuses, and `main` is given no arguments
   ([Start-up and Exit](startup.md#the-forms-refused-and-accepted)).
 
-What isn't supported: more than one thread (a `thread_local` variable is a global with one copy);
-the pointer safety functions, which Libc65 doesn't have; and extended alignments in dynamic storage.
+What isn't supported: more than one thread on the 65C64 (a `thread_local` variable is a global with
+one copy); on the W65C816, a `thread_local` reference bound to a temporary, which is refused, so
+thread storage is not complete there ([Start-up and Exit](startup.md#each-threads-own)); the
+pointer safety functions, which Libc65 doesn't have; and extended alignments in dynamic storage.

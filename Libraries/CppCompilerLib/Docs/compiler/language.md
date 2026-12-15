@@ -153,7 +153,7 @@ refused as not supported, naming the place in the compiler that stopped it
 | Handlers of arrays and functions | `catch (int a[3])` is refused ([Exception Handling](reference/exceptions.md#not-supported)). |
 | The preprocessor past C++14 | `__VA_OPT__`, `$` in names, `_Pragma` that does anything ([Lexical Conventions](reference/lexical.md#what-isnt-supported)). |
 | The C++ standard library | Libc65 has the C library and every freestanding header, `<cstdlib>`, `<initializer_list>`, `<type_traits>` and `<atomic>` among them, and `<utility>`'s `std::move`, `std::forward`, `std::declval` and `std::swap`; not `<csetjmp>`, strings, containers, algorithms or streams ([Language Support Library](reference/library.md#what-isnt-supported)). |
-| Threads | One thread: a `thread_local` variable is a global ([Basic Concepts](reference/basic.md#where-the-compiler-differs)). |
+| Threads | On the 65C64 one thread: a `thread_local` variable is a global ([Basic Concepts](reference/basic.md#where-the-compiler-differs)).  On the W65C816, where each thread has its own, a `thread_local` reference bound to a temporary is refused ([Start-up and Exit](reference/startup.md#each-threads-own)). |
 
 Each reference page also says, under "Where the compiler differs", what the compiler accepts that
 C++14 refuses and the reverse.  Where a program is refused (a class in a header is checked by the
