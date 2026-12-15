@@ -804,8 +804,10 @@ Questions from the reading (asked one at a time):
     asked whether that was fine: it is, as in every run before, and is left so.
 29. Question 10's IDEProfiler.cpp places, measured on a real W65C816 program (2026-12-15, asked for by the user).
     ModPlay couldn't be the program: its run configuration's card (TestHCP65Lib's BootCard.img) starts \boottest.exe,
-    not ModPlay, and ModPlay's Debug build fails ("A segment at 0x40000 is outside the image's regions"; Release
-    builds).  TestBaseLib on the W65C816 was: TestBaseLib65 with TEST_PROJECT65_PROFILE (188 programs, 23.5 billion
+    not ModPlay.  (The Debug build that failed then, "A segment at 0x40000 is outside the image's regions", was the
+    kernal's, not ModPlay's: LogString's 16 KB thread_local scratch pad was zeros in the image and ran past its last
+    region; HCP65 2c09d1b55, ThreadsPlan Q17, gave tdata no bytes the same morning, and both build in Debug now.)
+    TestBaseLib on the W65C816 was: TestBaseLib65 with TEST_PROJECT65_PROFILE (188 programs, 23.5 billion
     cycles; 13 MB, 3,404 functions, 78,245 lines in 572 files), shown in the IDE through a private copy of
     TestBaseLibHCP65's solution, the way the IDE checks copy it.  Show Profile took 188 to 297 s.  What was listed
     wasn't what showed, again:
