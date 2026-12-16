@@ -1,6 +1,6 @@
-Status: in progress 2026-12-16 — steps 0-2, 4-12 built (3 not needed); questions 1-41 answered (42 open); 28, 29, 32, 33 and 35-40 built; findings 1-23, 25-44 fixed, 24 kept, none open
-Next: a night's run on finding 44's fix, when the user starts one; step 13 when the user says to build it; step 14 when question 42 is answered
-Waiting on the user: question 42; the go-ahead for step 13
+Status: in progress 2026-12-16 — steps 0-2, 4-12 built (3 not needed); questions 1-42 answered; 28, 29, 32, 33 and 35-40 built; findings 1-23, 25-44 fixed, 24 kept, none open
+Next: a night's run on finding 44's fix, when the user starts one; steps 13 and 14 when the user says to build them
+Waiting on the user: the go-ahead for steps 13 and 14
 
 Differential testing of the compiler against g++
 ================================================
@@ -576,7 +576,7 @@ me.  Add tests as necessary.", 2026-12-12), to be put one at a time:
     HCP65: a program then has the 448 KB to itself and Libc65, as on the HCP65, and the night's 172 programs too
     big may fit (not measured: step 14 b counts them).  The others: the same for every W65C816 program the suites
     simulate (more of them change, their sizes and cycle counts with them); or leave it, the biggest programs
-    only counted.
+    only counted.  Answered 2026-12-16: 1, the differential runner only ("1."); not built.
 
 Status
 ------
@@ -1072,3 +1072,5 @@ Status
   program) planned, as asked ("Plan fixes for Slow compiles can't be reduced in a night and Programs too big for the
   W65C816"); questions 41 and 42 open.
 2026-12-16: question 41 answered: a compile over 60 s is a failure, "slow" (step 13); question 42 open.
+2026-12-16: question 42 answered: the differential runner alone links the maths tables outside a W65C816 program
+  (step 14).
