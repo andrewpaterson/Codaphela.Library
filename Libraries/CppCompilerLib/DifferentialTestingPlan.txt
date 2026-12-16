@@ -1,6 +1,6 @@
-Status: in progress 2026-12-16 — steps 0-2, 4-14 built (3 not needed); questions 1-42 answered, 43 open; 28, 29, 32, 33 and 35-40 built; findings 1-23, 25-44 fixed, 24 kept, none open
-Next: a night's run on finding 44's fix and steps 13 and 14, when the user starts one; question 43
-Waiting on the user: question 43
+Status: in progress 2026-12-16 — steps 0-2, 4-14 built (3 not needed); questions 1-43 answered; 28, 29, 32, 33 and 35-40 built; findings 1-23, 25-44 fixed, 24 kept, none open
+Next: question 43's change to step 13 when the user says to build it; a night's run on finding 44's fix and steps 13 and 14, when the user starts one
+Waiting on the user: the go-ahead for question 43's change
 
 Differential testing of the compiler against g++
 ================================================
@@ -599,6 +599,7 @@ me.  Add tests as necessary.", 2026-12-12), to be put one at a time:
     five times the slowest 0.1% of two nights' compiles, and a reduction starts from a program over 60 s.  The
     others: stop the runner just past 60 s, the test unchanged (about 1.5 times as many steps); or leave it, a slow
     compile's reduction finished by hand as finding 44's was.
+    Answered 2026-12-16: 1, the reducer's test asks whether the compile is still going after 20 s ("1."); not built.
 
 Status
 ------
@@ -1099,3 +1100,5 @@ Status
 2026-12-16: steps 13 and 14 built, as asked ("Build steps 13 and 14."): HCP65 5e3f90f0, 6e84bb92, 7403707c and
   30d7b1a8.  Step 14 b: the 12-15 night's 172 programs too big for the W65C816 all fit and agree.  Step 13 e
   short: g-cpp-98328's reduction reached 303 lines in its hour, not 30; question 43 open.
+2026-12-16: question 43 answered: a slow compile's reduction tests whether the compile is still going after 20 s,
+  the runner stopped then; a night still reports one only over 60 s.  Not built.
