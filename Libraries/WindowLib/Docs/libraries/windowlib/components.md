@@ -44,7 +44,8 @@ down, each container placed before it is filled, didn't help: 418M.
 A [`CLabel`] is one line of text in one font.  It is a [`CCanvas`], not a bare component, because the text is drawn
 by a [`CMapsCanvasDraw`], which draws onto a canvas.  Its required size is the laid out text's width by the font's
 line height; a desired size set on an axis wins on that axis ([`CLabel::GetDesiredSize`]).  Line feeds in the text
-are dropped.
+are dropped.  New text ([`CLabel::SetText`]) asks for a paint, and a layout only if the label's size changed or it
+shortens; the text it has already does nothing.
 
 The text is always drawn at the label's top left.  A label has no alignment of its own: put it in a
 [`CFillContainer`] to centre it or right align it, as every other component is placed.

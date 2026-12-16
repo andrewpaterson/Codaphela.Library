@@ -374,9 +374,16 @@ void TestLabelSetTextLayout(void)
 	pTestWindow->Layout();
 	AssertFalse(pTestWindow->IsLayoutDirty());
 
+	//Painted again, and only then: the window paints nothing that hasn't asked.
+	pTestWindow->Paint();
+	AssertFalse(pTestWindow->IsPaintRequested());
 	pFixed->SetText("1.7 frames");
 	AssertFalse(pTestWindow->IsLayoutDirty());
+	AssertTrue(pTestWindow->IsPaintRequested());
 	AssertString("1.7 frames", pFixed->GetText());
+	pTestWindow->Paint();
+	pFixed->SetText("1.7 frames");
+	AssertFalse(pTestWindow->IsPaintRequested());
 
 	pSized->SetText("Sized by a longer text");
 	AssertTrue(pTestWindow->IsLayoutDirty());

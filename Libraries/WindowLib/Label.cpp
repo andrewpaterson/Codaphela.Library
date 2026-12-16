@@ -117,6 +117,7 @@ bool CLabel::Load(CObjectReader* pcFile)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The text it has already changes nothing.
 //
 //////////////////////////////////////////////////////////////////////////
 void CLabel::SetText(const char* szText)
@@ -124,6 +125,10 @@ void CLabel::SetText(const char* szText)
 	SInt32Vec2	sBefore;
 	SInt32Vec2	sAfter;
 
+	if (mszText.Equals(szText))
+	{
+		return;
+	}
 	sBefore = GetDesiredSize();
 	mszText.Kill();
 	mszText.Init(szText);
@@ -139,7 +144,7 @@ void CLabel::SetText(const char* szText)
 	}
 	else
 	{
-		ContentChanged();
+		Invalidate();
 	}
 }
 
