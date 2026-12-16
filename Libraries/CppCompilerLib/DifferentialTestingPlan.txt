@@ -1,5 +1,6 @@
-Status: in progress 2026-12-16 — steps 0-2, 4-12 built (3 not needed); questions 1-40 answered and 28, 29, 32, 33 and 35-40 built; findings 1-23, 25-44 fixed, 24 kept, none open
-Next: a night's run on finding 44's fix, when the user starts one
+Status: in progress 2026-12-16 — steps 0-2, 4-12 built (3 not needed); questions 1-40 answered, 41-42 open and 28, 29, 32, 33 and 35-40 built; findings 1-23, 25-44 fixed, 24 kept, none open
+Next: a night's run on finding 44's fix, when the user starts one; steps 13 and 14 when questions 41 and 42 are answered
+Waiting on the user: questions 41 and 42
 
 Differential testing of the compiler against g++
 ================================================
@@ -309,6 +310,46 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
        after.
 
 
+13. Slow compiles found and reduced (question 41; planned 2026-12-16, not built).  Finding 44's compile took three
+    times as long for each level of nesting, and the nights saw it only when a runner passed its 600 s.  The
+    2026-12-14 and 12-15 nights compiled 117,706 programs: 99.9% in 3.9 s or less on the W65C816 (2.4 s on the
+    65C64).  4 took over 30 s on the W65C816: g-cpp-70713 (367 s; reported as the 65C64's timeout), 100818 (355 s)
+    and 52769 (106 s), which agreed and weren't reported, and a-342227 (37 s, 6,382 lines, refused as too big).
+    The three of set g were 44's: on its fix they compile in 1.6 to 1.9 s.  None took 40 to 100 s.  A runner
+    process spends at most 3.3 s beyond its compiles (12-14) and 0.6 s (12-15), so a slow process is a slow
+    compile.  The night's reduction and triage wait up to 600 s a try: g-cpp-98328's reduction (reduce.json) spent
+    4,202 s on 6 of cvise's passes, each waiting its 600 s, and kept all 732 lines; by hand with 30 s a try it
+    reached 27 lines (2026-12-16/n1/r27.cpp).  Each part has its tests (test_cppgen.py's way, or a check by hand
+    where none can be written: saying which), README.md and differential.md:
+    a. A target whose compile takes over 60 s (difftest.py's SLOW_COMPILE) is a failure, "slow", even when the
+       program agrees: kept, counted and reported as a timeout is.  In the two nights it would have caught the
+       three of finding 44 and nothing else.
+    b. The runner says which part a process was in when it is stopped: a line on stderr, flushed, as each target's
+       compile and run begins (TestCPPConformance.cpp's differential runner); difftest.Outcome gives "timeout
+       compiling" or "timeout running".
+    c. reduce.py reduces a slow compile, or a timeout while compiling, with the test "the compile still takes over
+       60 s": the runner stopped at 90 s, and cvise's --timeout 120, not 600.  A timeout while running keeps 600 s.
+    d. triage.py tries its switches on such a failure with the same 90 s limit, not 600 s a try.
+    e. Checked by hand: g-cpp-98328 and 2026-12-16/n1/q14.cpp on the build before 44's fix (its source, built
+       privately) reduce to 30 lines or fewer within a night's hour, and the 12-15 night's 100818 is found.
+14. Room on the W65C816 for the bigger programs (question 42; planned 2026-12-16, not built).  A W65C816 program in
+    the simulator links Garth Wilson's maths tables into itself (CPP65Builder's AddRuntime, Libc65/MathTbls):
+    MathMult, 128 KB, and MathInvert's upper half, 128 KB, 256 KB of the 448 KB between CPP65_PROGRAM_ADDRESS
+    (0x10000) and the heap (CPP65_HEAP_ADDRESS, 0x80000).  On the HCP65 a program doesn't carry them: the kernal
+    maps them into every process at 0xFB0000 and 0xFD0000 (UserLib's UserMathTables.asm).  So the 2026-12-15 night
+    refused 172 programs as ending past 0x80000 (set g: 137 for rodata, 13 for init; Csmith's: 22 for rodata): a
+    set g program the W65C816 took (seed 100818) is 0x10000 to 0x70C08, of which 26 KB its own code and 256 KB
+    the tables (its map, 2026-12-16).  The 65C64 has no tables, and refused one, a-342227 (6,382 lines).
+    a. The differential runner links the W65C816's tables outside the program, at fixed addresses in the
+       simulator's 2 MB (ASM65_MEMORY_LOW_SIZE), above the heap's end (0x100000) and clear of the stack's top
+       (CPP65_STACK_TOP, 0x1FFFFF), and loads them there before the program runs, as the kernal does on the HCP65:
+       a unit like UserMathTables.asm that names their addresses.  Where exactly is read from the stack's deepest
+       use in the suites first.
+    b. Checked: the 12-15 night's refusals for 0x80000 built again with it; how many now fit and agree (not
+       measured yet: how many fit is this count).
+    c. A function bigger than a bank ("Code is bigger than a bank", 4 of Csmith's that night) is the W65C816's own
+       limit (a function's code is in one bank) and stays counted as too big.
+
 Questions for me
 ----------------
 
@@ -522,6 +563,19 @@ me.  Add tests as necessary.", 2026-12-12), to be put one at a time:
     reduce.py's test checks doesn't cure the failure (the default still met, more code, such failures still pile
     d); or cppgen.py using every global it defines (Csmith's not covered).  Answered 2026-12-15: 1, the runner
     always keeps them.  Built 2026-12-15 (HCP65 0c2ddbdc).
+
+41. Whether a slow compile is a failure, and how slow (step 13).  Recommended: over 60 s on either target is one,
+    "slow", even when the program agrees, and a slow compile, or a timeout while compiling, is reduced and triaged
+    90 s a try, not 600.  In two nights' 117,706 programs that catches finding 44's three (106 to 367 s) and
+    nothing else; 99.9% compile in 3.9 s.  The others: 30 s, which would also report a-342227, a 6,382 line Csmith
+    program taking 37 s; or only a timeout (600 s) is a failure, as now, the reduction's tries shortened alone
+    (44's kind is then still met only past 600 s).
+42. Where the W65C816's maths tables go in a differential program (step 14).  Recommended: outside the program, at
+    fixed addresses above the heap in the simulator's memory, loaded by the runner as the kernal loads them on the
+    HCP65: a program then has the 448 KB to itself and Libc65, as on the HCP65, and the night's 172 programs too
+    big may fit (not measured: step 14 b counts them).  The others: the same for every W65C816 program the suites
+    simulate (more of them change, their sizes and cycle counts with them); or leave it, the biggest programs
+    only counted.
 
 Status
 ------
@@ -1013,3 +1067,6 @@ Status
     refusals all too big.  The compiler's one failure, g-cpp-98328, a compile that didn't end: finding 44, fixed
     (2026-12-16, the user: "Trace and fix this compile hang as finding 44"), CommonLibraries 7fc219b37, HCP65
     4f46d4c5.  Its reduction kept 732 lines: each try waited 600 s (differential.md's "Not done").
+2026-12-16: steps 13 (slow compiles found and reduced) and 14 (the W65C816's maths tables outside a differential
+  program) planned, as asked ("Plan fixes for Slow compiles can't be reduced in a night and Programs too big for the
+  W65C816"); questions 41 and 42 open.
