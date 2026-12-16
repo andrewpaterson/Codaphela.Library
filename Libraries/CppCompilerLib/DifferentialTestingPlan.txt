@@ -1012,4 +1012,4 @@ Status
     seen again; the 65C64 agrees on every valid one; the W65C816's 36 differences all pile a (int's width), its 176
     refusals all too big.  The compiler's one failure, g-cpp-98328, a compile that didn't end: finding 44, fixed
     (2026-12-16, the user: "Trace and fix this compile hang as finding 44"), CommonLibraries 7fc219b37, HCP65
-    50133a11.  Its reduction kept 732 lines: each try waited 600 s (differential.md's "Not done").
+    4f46d4c5.  Its reduction kept 732 lines: each try waited 600 s (differential.md's "Not done").

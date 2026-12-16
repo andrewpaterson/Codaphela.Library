@@ -1406,9 +1406,9 @@ four are the front end's.
    Every check is still made once, and a warning is reported once for its token whichever made it, so none is
    lost.  q14.cpp now compiles in 1.5 s, 20 deep too, and the night's program in 1.8 s (agreeing on both targets).
    Tests: TestCPP816NestedConstantChecks (the folder's questions 16 deep 5.4 times 8 deep's; before, it didn't end
-   in 15 minutes; the warnings deepest in given once) and case Diff44NestedConstantChecks (3; HCP65 50133a11).
+   in 15 minutes; the warnings deepest in given once) and case Diff44NestedConstantChecks (3; HCP65 4f46d4c5).
    Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,290 run, 0 failed; TestCppCompiler65Lib
    273,112 run, 0 failed; TestLibc65 0 failed on both targets; TestBaseLib65, TestSupportLib65 and TestWindowLib65
    as finding 18's; all 27 HCP65 programs build.  TestStandardLib65 ran none of its tests on either target:
-   TestProject65's list of them refused the layout b312238c3 gave TestStandardLib.  With HCP65 ba8b2f83's harness
+   TestProject65's list of them refused the layout b312238c3 gave TestStandardLib.  With HCP65 fd200b05's harness
    and this snapshot it passes, 0 failed on both.  The IDE's own checks (IDEChecks.py) weren't run.
