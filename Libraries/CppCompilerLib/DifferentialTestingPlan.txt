@@ -331,15 +331,15 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
     d. triage.py tries its switches on such a failure with the same 90 s limit, not 600 s a try.
     e. Checked by hand: g-cpp-98328 and 2026-12-16/n1/q14.cpp on the build before 44's fix (its source, built
        privately) reduce to 30 lines or fewer within a night's hour, and the 12-15 night's 100818 is found.
-    Built 2026-12-16: a and b HCP65 5e3f90f0 (TestOutcome in test_cppgen.py), c and d 7403707c and 30d7b1a8.
+    Built 2026-12-16: a and b HCP65 5e3f90f0 (TestOutcome in test_cppgen.py), c and d 7403707c and a4d96544.
     Checked by hand (2026-12-16/s13), on the build before 44's fix with the runner's lines (built privately):
     100818 is found, slow on both targets (238 s and 339 s; 2.0 and 0.9 s on 44's fix, agreeing).  g-cpp-98328
     (W65C816 timeout compiling, 65C64 not run) reduced from 732 lines to 303 in its hour (cvise's log reached 265),
     where the night's 600 s tries kept all 732: short of 30 lines, as each step kept takes the whole 90 s, a still
     slow compile running until the runner is stopped, so about 40 steps an hour (question 43).  q14.cpp wasn't
     run, 98328 having shown that.  Triaged, both targets are pile d, no switch curing them; the 65C64, not run,
-    went to pile a at first (run as a program, the reduced one not building natively), mended in 30d7b1a8.
-    With question 43's 20 s test (HCP65 38f7efa0), g-cpp-98328 reduced from 732 lines to 28 in its hour, the nested
+    went to pile a at first (run as a program, the reduced one not building natively), mended in a4d96544.
+    With question 43's 20 s test (HCP65 2d2bcd27), g-cpp-98328 reduced from 732 lines to 28 in its hour, the nested
     conversions and comparisons round a constexpr call that finding 44 is (2026-12-16/s43): e is met.
 14. Room on the W65C816 for the bigger programs (question 42; planned and built 2026-12-16).  A W65C816 program in
     the simulator links Garth Wilson's maths tables into itself (CPP65Builder's AddRuntime, Libc65/MathTbls):
@@ -601,7 +601,7 @@ me.  Add tests as necessary.", 2026-12-12), to be put one at a time:
     others: stop the runner just past 60 s, the test unchanged (about 1.5 times as many steps); or leave it, a slow
     compile's reduction finished by hand as finding 44's was.
     Answered 2026-12-16: 1, the reducer's test asks whether the compile is still going after 20 s ("1.").  Built
-    2026-12-16 (HCP65 38f7efa0).
+    2026-12-16 (HCP65 2d2bcd27).
 
 Status
 ------
@@ -1100,9 +1100,9 @@ Status
 2026-12-16: question 42 answered: the differential runner alone links the maths tables outside a W65C816 program
   (step 14).
 2026-12-16: steps 13 and 14 built, as asked ("Build steps 13 and 14."): HCP65 5e3f90f0, 6e84bb92, 7403707c and
-  30d7b1a8.  Step 14 b: the 12-15 night's 172 programs too big for the W65C816 all fit and agree.  Step 13 e
+  a4d96544.  Step 14 b: the 12-15 night's 172 programs too big for the W65C816 all fit and agree.  Step 13 e
   short: g-cpp-98328's reduction reached 303 lines in its hour, not 30; question 43 open.
 2026-12-16: question 43 answered: a slow compile's reduction tests whether the compile is still going after 20 s,
   the runner stopped then; a night still reports one only over 60 s.  Not built.
-2026-12-16: question 43 built, as asked ("build it and run the check"), HCP65 38f7efa0: g-cpp-98328 reduces from 732
+2026-12-16: question 43 built, as asked ("build it and run the check"), HCP65 2d2bcd27: g-cpp-98328 reduces from 732
   lines to 28 in its hour on the build before finding 44's fix.  Nothing waits on the user.
