@@ -1,6 +1,5 @@
-Status: in progress 2026-12-16 — steps 0-2, 4-14 built (3 not needed); questions 1-43 answered; 28, 29, 32, 33 and 35-40 built; findings 1-23, 25-44 fixed, 24 kept, none open
-Next: question 43's change to step 13 when the user says to build it; a night's run on finding 44's fix and steps 13 and 14, when the user starts one
-Waiting on the user: the go-ahead for question 43's change
+Status: in progress 2026-12-16 — steps 0-2, 4-14 built (3 not needed); questions 1-43 answered; 28, 29, 32, 33, 35-40 and 43 built; findings 1-23, 25-44 fixed, 24 kept, none open
+Next: a night's run on finding 44's fix and steps 13 and 14, when the user starts one
 
 Differential testing of the compiler against g++
 ================================================
@@ -310,7 +309,7 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
        after.
 
 
-13. Slow compiles found and reduced (question 41; planned and built 2026-12-16, e short: question 43).  Finding 44's
+13. Slow compiles found and reduced (questions 41 and 43; planned and built 2026-12-16).  Finding 44's
     compile took three times as long for each level of nesting, and the nights saw it only when a runner passed its
     600 s.  The 2026-12-14 and 12-15 nights compiled 117,706 programs: 99.9% in 3.9 s or less on the W65C816 (2.4 s on
     the 65C64).  4 took over 30 s on the W65C816: g-cpp-70713 (367 s; reported as the 65C64's timeout), 100818 (355 s)
@@ -340,6 +339,8 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
     slow compile running until the runner is stopped, so about 40 steps an hour (question 43).  q14.cpp wasn't
     run, 98328 having shown that.  Triaged, both targets are pile d, no switch curing them; the 65C64, not run,
     went to pile a at first (run as a program, the reduced one not building natively), mended in 30d7b1a8.
+    With question 43's 20 s test (HCP65 38f7efa0), g-cpp-98328 reduced from 732 lines to 28 in its hour, the nested
+    conversions and comparisons round a constexpr call that finding 44 is (2026-12-16/s43): e is met.
 14. Room on the W65C816 for the bigger programs (question 42; planned and built 2026-12-16).  A W65C816 program in
     the simulator links Garth Wilson's maths tables into itself (CPP65Builder's AddRuntime, Libc65/MathTbls):
     MathMult, 128 KB, and MathInvert's upper half, 128 KB, 256 KB of the 448 KB between CPP65_PROGRAM_ADDRESS
@@ -599,7 +600,8 @@ me.  Add tests as necessary.", 2026-12-12), to be put one at a time:
     five times the slowest 0.1% of two nights' compiles, and a reduction starts from a program over 60 s.  The
     others: stop the runner just past 60 s, the test unchanged (about 1.5 times as many steps); or leave it, a slow
     compile's reduction finished by hand as finding 44's was.
-    Answered 2026-12-16: 1, the reducer's test asks whether the compile is still going after 20 s ("1."); not built.
+    Answered 2026-12-16: 1, the reducer's test asks whether the compile is still going after 20 s ("1.").  Built
+    2026-12-16 (HCP65 38f7efa0).
 
 Status
 ------
@@ -1102,3 +1104,5 @@ Status
   short: g-cpp-98328's reduction reached 303 lines in its hour, not 30; question 43 open.
 2026-12-16: question 43 answered: a slow compile's reduction tests whether the compile is still going after 20 s,
   the runner stopped then; a night still reports one only over 60 s.  Not built.
+2026-12-16: question 43 built, as asked ("build it and run the check"), HCP65 38f7efa0: g-cpp-98328 reduces from 732
+  lines to 28 in its hour on the build before finding 44's fix.  Nothing waits on the user.

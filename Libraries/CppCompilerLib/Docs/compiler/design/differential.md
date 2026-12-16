@@ -144,10 +144,11 @@ defined programs (reading an uninitialised variable is the usual one), so for wr
 - still print another checksum on the processor that failed.
 
 A refusal keeps the same first error, and gcc or g++ `-pedantic-errors` must still accept the program.  A slow
-compile (over 60 s) needs only that, and that the compile is still slow: whether the program runs, or keeps its
-`main`, doesn't matter.  Its tries stop the runner after 90 s instead of the 600 s a night's process has, as a slow
-compile can't be reduced at 600 s a try.  Reduction stops after an hour.  Finding 1's program, 1,837 lines with
-Csmith's runtime put in, came down to 3 in 291 s; finding 5's, 2,202 lines, to 14; the rest is done by hand.
+compile (over 60 s) needs only that, and that the compile is still going after 20 s: whether the program runs, or
+keeps its `main`, doesn't matter.  Each step kept waits the whole limit, so the night's 600 s a try kept all of
+g-cpp-98328's 732 lines in an hour, 90 s took it to 303, and 20 s to 28.  Reduction stops after an hour.
+Finding 1's program, 1,837 lines with Csmith's runtime put in, came down to 3 in 291 s; finding 5's, 2,202 lines, to
+14; the rest is done by hand.
 
 ## Findings
 
@@ -265,6 +266,8 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
   which a night saw only past 600 s (2026-12-16, question 41).
 - The W65C816's maths tables are loaded outside a differential program, as on the HCP65, by the runner alone; the
   suites' programs still link them in (2026-12-16, question 42).
+- A slow compile's reduction keeps a program whose compile is still going after 20 s, a third of the 60 s that
+  makes it a failure, so a step takes 20 s (2026-12-16, question 43).
 - A reference is bound through a conversion function as CWG 1604 says, the defect report g++ applies to C++14:
   `K4&& j = r` by an `operator K4&()` is refused, where C++14's printed wording made a temporary copied from it
   (2026-12-13, chosen fixing finding 37, not asked).
@@ -275,9 +278,6 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
   each, and one, a Csmith program too big for the AVR, reduced only to a difference of `int`'s width, which can't be
   told from a fault.  Nights keep unused globals (question 40), so a reduction no longer drifts to one the link
   drops.  The 2026-12-15 night's one fault of the compiler was 44, a compile that didn't end.
-- A slow compile's reduction doesn't get far in its hour: on the build before 44's fix, g-cpp-98328 came down
-  from 732 lines to 303, as each step kept waits the whole 90 s (question 43).  44's was finished by hand, with a
-  30 s limit, to 27 lines.
 - A function with more than a W65C816 bank of code (4 of Csmith's programs on 2026-12-15) is still only counted.
   The 172 refused that night as ending past the limit all fit and agree with the tables outside the program.
 - A W65C816 difference in a program too big for the AVR, which the 16 bit [`INT_MAX`] build doesn't explain, can
