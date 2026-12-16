@@ -150,6 +150,7 @@ static bool ReadSceneFileFaces(CSceneFileReader* pcReader, CMeshEditor* pcEditor
 // the file.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: a scene file's normals, UVs and colours are three element types in three places of the mesh: one function would be handed every line that differs.
 static bool ReadSceneFileNormals(CSceneFileReader* pcReader, CMesh* pcMesh, SSceneFileFaces* psFaces, CWorkProgress* pcProgress)
 {
 	CArraySceneFileFloat	afNormals;
@@ -210,6 +211,7 @@ static bool ReadSceneFileNormals(CSceneFileReader* pcReader, CMesh* pcMesh, SSce
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: a scene file's normals, UVs and colours are three element types in three places of the mesh: one function would be handed every line that differs.
 static bool ReadSceneFileUVLayer(CSceneFileReader* pcReader, CMeshUVLayer* pcLayer, CMesh* pcMesh, SSceneFileFaces* psFaces, CWorkProgress* pcProgress)
 {
 	CArraySceneFileFloat	afUVs;
