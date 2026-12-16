@@ -609,7 +609,7 @@ on the W65C816 ([Data Layout](data.md#alignment)).
 ## Atomics: `<atomic>`
 
 <!-- tests AtomicsOperations AtomicsCopyRefused AtomicsFloatFetchAddRefused
-TestLibc65FreestandingAtomicInterrupts -->
+TestLibc65FreestandingAtomicInterrupts TestLibc65FreestandingAtomicWords -->
 
 C++14's atomics are for threads: an operation on an atomic object is one that no other thread
 sees half done, and memory orders say what other memory a thread sees with it ([atomics.general]
@@ -654,9 +654,20 @@ takes one argument, a pointer to a block of four pointers: the object, the expec
 value to store or apply, and where the value before goes; compare and exchange returns 1 if it
 stored.
 
+On the W65C816 a load or a store of 4 bytes, a pointer's or a `long`'s, has routines of its own,
+`__AtomicLoad32Word` and `__AtomicStore32Word` (`atomicW65C816.asm`): the object's address comes in
+A and X, and the interrupts are held off only between its two words.  A program built with the
+HCP65's threads loads one at every StandardLib `Ptr` it follows, and these take a few tens of
+cycles where the general routine, with its block of arguments, takes hundreds.  The 65C64 reads and writes 32 bits in one
+instruction, so has none.
+
 `#!case TestLibc65FreestandingAtomicInterrupts` adds to a `long long`, a `long`, a `short` and a
 `signed char` in a loop while an interrupt handler written in assembly adds to the same objects,
 raised as often as the program lets it in: not one add of either is lost on either processor.
+`#!case TestLibc65FreestandingAtomicWords`, on the W65C816, stores values with two equal halves
+in an `atomic<long>` while a handler adds up the halves it finds there, and loads another that the
+handler adds 1 to each half of: the handler's two sums are equal and no load sees the halves
+differ, where a plain `long` the handler adds to the same way is seen torn.
 
 Every memory order acts as `memory_order_seq_cst`: there is one processor, and a call of a
 function the compiler can't see into is as far as it moves a memory access, so
