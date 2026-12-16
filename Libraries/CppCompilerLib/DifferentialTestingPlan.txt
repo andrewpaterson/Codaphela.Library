@@ -1,6 +1,6 @@
-Status: in progress 2026-12-16 — steps 0-2, 4-12 built (3 not needed); questions 1-40 answered, 41-42 open and 28, 29, 32, 33 and 35-40 built; findings 1-23, 25-44 fixed, 24 kept, none open
-Next: a night's run on finding 44's fix, when the user starts one; steps 13 and 14 when questions 41 and 42 are answered
-Waiting on the user: questions 41 and 42
+Status: in progress 2026-12-16 — steps 0-2, 4-12 built (3 not needed); questions 1-41 answered (42 open); 28, 29, 32, 33 and 35-40 built; findings 1-23, 25-44 fixed, 24 kept, none open
+Next: a night's run on finding 44's fix, when the user starts one; step 13 when the user says to build it; step 14 when question 42 is answered
+Waiting on the user: question 42; the go-ahead for step 13
 
 Differential testing of the compiler against g++
 ================================================
@@ -569,7 +569,8 @@ me.  Add tests as necessary.", 2026-12-12), to be put one at a time:
     90 s a try, not 600.  In two nights' 117,706 programs that catches finding 44's three (106 to 367 s) and
     nothing else; 99.9% compile in 3.9 s.  The others: 30 s, which would also report a-342227, a 6,382 line Csmith
     program taking 37 s; or only a timeout (600 s) is a failure, as now, the reduction's tries shortened alone
-    (44's kind is then still met only past 600 s).
+    (44's kind is then still met only past 600 s).  Answered 2026-12-16: 1, 60 s ("Your recommendation, you have
+    more context"); not built.
 42. Where the W65C816's maths tables go in a differential program (step 14).  Recommended: outside the program, at
     fixed addresses above the heap in the simulator's memory, loaded by the runner as the kernal loads them on the
     HCP65: a program then has the 448 KB to itself and Libc65, as on the HCP65, and the night's 172 programs too
@@ -1070,3 +1071,4 @@ Status
 2026-12-16: steps 13 (slow compiles found and reduced) and 14 (the W65C816's maths tables outside a differential
   program) planned, as asked ("Plan fixes for Slow compiles can't be reduced in a night and Programs too big for the
   W65C816"); questions 41 and 42 open.
+2026-12-16: question 41 answered: a compile over 60 s is a failure, "slow" (step 13); question 42 open.
