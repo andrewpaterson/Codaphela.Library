@@ -172,6 +172,7 @@ public:
 	bool						IsLayoutDirty(void) const;
 	void						AddDamage(CInt32Rect* pcArea);
 	void						RequestPaint(void);
+	bool						IsPaintRequested(void) const;
 	CDamageArea*				GetPaintedDamage(void);
 	static void					SetDefaultRedraw(bool bPartialRedraw, bool bVerifyRedraw);
 	static size					GetTotalRedrawMismatches(void);

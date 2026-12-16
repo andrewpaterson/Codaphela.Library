@@ -337,8 +337,10 @@ void CFocus::SetFocus(Ptr<CComponent> pComponent)
 // dispatches the events it means.  Returns true if the window needn't be
 // laid out again after it: a key typing a character
 // (CComponentInput::IsTyping), an event taken by actions that keep the
-// layout, or a key's release nothing took (an application's command's
-// release too).  A click that moved the focus lays it out.
+// layout, or one nothing took that isn't a mouse's: what changes as it
+// passes a key on says so itself.  A mouse's press that nothing took may
+// have selected something on its way (a list's row for a context menu);
+// its release didn't.  A click that moved the focus lays it out.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CFocus::Input(SWindowInputEvent* psWindowEvent, CComponentInput* pcComponentInput)
@@ -377,6 +379,10 @@ bool CFocus::Input(SWindowInputEvent* psWindowEvent, CComponentInput* pcComponen
 	if (psTaken)
 	{
 		return psTaken->bLayoutKept;
+	}
+	if (!pcComponentInput->IsMouseEvent(psWindowEvent))
+	{
+		return true;
 	}
 	if ((uiNumEvents == 2) && (asEvents[1].eCommand == CIC_CommandReleased))
 	{

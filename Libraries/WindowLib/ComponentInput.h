@@ -187,6 +187,7 @@ public:
 	bool		GetEvictionDelay(uint32* puiMilliseconds);
 	size		Translate(SWindowInputEvent* psWindowEvent, SComponentInputEvent* asDest, const char* szContext = NULL);
 	bool		IsTyping(SWindowInputEvent* psWindowEvent, SComponentInputEvent* asEvents, size uiNumEvents);
+	bool		IsMouseEvent(SWindowInputEvent* psWindowEvent);
 	void		ReleaseAll(void);
 	void		SetLocks(bool bCapsLock, bool bNumLock);
 	void		SetWindow(CWindow* pcWindow);

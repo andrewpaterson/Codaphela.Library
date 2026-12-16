@@ -2110,6 +2110,21 @@ bool CComponentInput::IsTyping(SWindowInputEvent* psWindowEvent, SComponentInput
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether psWindowEvent is from a mouse added here: its movement, its
+// wheel or a button, or a chord one of them ended.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CComponentInput::IsMouseEvent(SWindowInputEvent* psWindowEvent)
+{
+	CComponentInputDevice*	pcDevice;
+
+	pcDevice = GetDevice(psWindowEvent->pcDevice);
+	return (pcDevice != NULL) && pcDevice->IsMouse();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A pressed source is, in order: a lock or insert (which outside an
 // editor goes on to be its command, Include, too), a numpad key standing
 // in for another source, then nothing if control or alt is held (it would

@@ -63,11 +63,12 @@ except:
   again if its size changed;
 - input taken by actions that keep the layout ([`CInputAction::SetKeepsLayout`]): the text editing commands, so
   moving the caret doesn't lay the window out;
-- a key's release that nothing took.
+- a key nothing took, pressed or let go: no action ran, or those that did passed it on, and one that changes something
+  as it does so invalidates it itself.  Before this (2026-12-16) a press laid out, which the HCP65 spent 0.7 s on.
 
-A focus change still lays out.  Pointer moves and the mouse's raw movement ([`WIET_Delta`]) only request a paint; a
-component that changes as the pointer moves invalidates itself.  Shift's press is held back and sent with the next
-key, so the first capital after Shift still lays out once.
+A mouse's press that nothing took does lay out, as what it passed on its way may have selected something (a list's row
+for a context menu); its release doesn't.  A focus change still lays out.  Pointer moves and the mouse's raw movement
+([`WIET_Delta`]) only request a paint; a component that changes as the pointer moves invalidates itself.
 
 Debug builds lay the window out at every paint anyway and log each component that moved without its layout being
 invalidated ("moved from ... but the layout wasn't invalidated").  Tests that count layouts turn this off

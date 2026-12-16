@@ -122,7 +122,8 @@ scroll itself while it shows more than fits, and passes them to the editor other
 
 An action that keeps its component's layout, or lays it out again itself, says so
 ([`CInputAction::SetKeepsLayout`]); when every action that took an event keeps the layout, the window only paints.
-A key that types a character also keeps it.  Anything else lays the window out again before the next paint.
+A key that types a character also keeps it, as does a key nothing takes.  Anything else lays the window out again before
+the next paint ([which input does](drawing.md#which-input-lays-the-window-out)).
 
 ## Focus
 

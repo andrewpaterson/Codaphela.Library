@@ -924,6 +924,9 @@ void CWindow::RequestPaint(void)
 }
 
 
+bool CWindow::IsPaintRequested(void) const { return mbRedraw; }
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // What had changed when the window was last painted: what components
@@ -1314,7 +1317,7 @@ void CWindow::LayoutAgain(void)
 //Input can change anything, so the window is painted again after it.  Keys, buttons and the wheel can change what
 //the window looks like, so it is laid out again too, but not for a key typing a character (that only changes text,
 //and what shows it lays itself out again if its size changed, as a text area does), for input taken by actions that
-//keep the layout (CInputAction::SetKeepsLayout, the text editing commands), or for a key's release nothing took.  The
+//keep the layout (CInputAction::SetKeepsLayout, the text editing commands), or for a key or a release nothing took.  The
 //pointer moving, and the mouse's movement (CWindow::Input's WIET_Delta), only change what it is over; a component that
 //changes as the mouse moves, or moves things as it is dragged, invalidates itself or its layout.
 //A tool tip waits for the pointer to rest; input takes it away.

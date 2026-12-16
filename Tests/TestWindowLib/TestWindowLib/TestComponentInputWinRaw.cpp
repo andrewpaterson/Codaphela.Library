@@ -55,6 +55,8 @@ struct STestRawKeyboard
 #define TEST_RI_MOUSE_BUTTON_2_UP	0x0008
 #define TEST_RI_MOUSE_BUTTON_3_DOWN	0x0010
 #define TEST_RI_MOUSE_BUTTON_3_UP	0x0020
+#define TEST_RI_MOUSE_BUTTON_4_DOWN	0x0040
+#define TEST_RI_MOUSE_BUTTON_4_UP	0x0080
 #define TEST_RI_MOUSE_WHEEL			0x0400
 
 
@@ -163,6 +165,7 @@ public:
 #define VK_TEST_UP			38
 #define VK_TEST_INSERT		45
 #define VK_TEST_NUMPAD8		104
+#define VK_TEST_F5			116
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -399,11 +402,11 @@ void TestComponentInputWinRawTypingLayout(void)
 		cRaw.Release(VK_TEST_END, true);
 		AssertFalse(pTestWindow->IsLayoutDirty());
 
-		//Shift's press is held back while it could start a chord, and given with the next key: it lays out (it isn't a
-		//character), the capitals typed while it is held don't.
+		//Shift's press is held back while it could start a chord, and given with the next key: nothing takes it, and
+		//neither it nor the capitals typed while it is held lay out.
 		cRaw.Press(VK_TEST_SHIFT, false, MAKE_LEFT_SHIFT);
 		cRaw.Tap('A');
-		AssertTrue(pTestWindow->IsLayoutDirty());
+		AssertFalse(pTestWindow->IsLayoutDirty());
 		pTestWindow->Paint();
 		cRaw.Tap('B');
 		AssertFalse(pTestWindow->IsLayoutDirty());
@@ -418,6 +421,22 @@ void TestComponentInputWinRawTypingLayout(void)
 		cRaw.Release('C');
 		cRaw.Release(VK_TEST_CONTROL);
 		AssertLog("A:Copy;");
+
+		//A key nothing takes is painted after, not laid out, pressed or let go.  A mouse's button nothing takes lays out
+		//when pressed, as what it passed on its way may have selected something.
+		pTestWindow->Paint();
+		cRaw.Press(VK_TEST_F5);
+		AssertFalse(pTestWindow->IsLayoutDirty());
+		AssertTrue(pTestWindow->IsPaintRequested());
+		cRaw.Release(VK_TEST_F5);
+		AssertFalse(pTestWindow->IsLayoutDirty());
+		pTestWindow->Paint();
+		cRaw.Mouse(TEST_RI_MOUSE_BUTTON_4_DOWN);
+		AssertTrue(pTestWindow->IsLayoutDirty());
+		pTestWindow->Paint();
+		cRaw.Mouse(TEST_RI_MOUSE_BUTTON_4_UP);
+		AssertFalse(pTestWindow->IsLayoutDirty());
+		AssertLog("");
 
 		pTestWindow->SetComponentInput(NULL);
 		cComponentInput.Kill();
