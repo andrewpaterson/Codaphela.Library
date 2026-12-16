@@ -149,7 +149,7 @@ finding 5's, 2,202 lines, to 14; the rest is done by hand.
 
 ## Findings
 
-<!-- tests Diff01* Diff02* Diff03* Diff05* Diff06* Diff07* Diff08* Diff09* Diff10* Diff11* Diff12* Diff13* Diff14* Diff15* Diff16* Diff17* Diff18* Diff19* Diff20* Diff21* Diff22* Diff23* Diff25* Diff26* Diff27* Diff28* Diff29* Diff30* Diff31* Diff32* Diff33* Diff34* Diff35* Diff36* Diff37* Diff38* Diff39* Diff40* Diff41* Diff42* Diff43* -->
+<!-- tests Diff01* Diff02* Diff03* Diff05* Diff06* Diff07* Diff08* Diff09* Diff10* Diff11* Diff12* Diff13* Diff14* Diff15* Diff16* Diff17* Diff18* Diff19* Diff20* Diff21* Diff22* Diff23* Diff25* Diff26* Diff27* Diff28* Diff29* Diff30* Diff31* Diff32* Diff33* Diff34* Diff35* Diff36* Diff37* Diff38* Diff39* Diff40* Diff41* Diff42* Diff43* Diff44* -->
 
 Each fixed finding becomes a conformance case in `Conformance/Clauses/Differential.txt`, its own group, run on both
 processors and checked with g++ like every other case.  Its `main` returns a small value folded from the checksum,
@@ -200,13 +200,15 @@ code refused, hangs) and I pick.
 | 41 | `B x = R();`, `R` returning `B&` and `B`'s implicit copy constructor not trivial, refused | Both | The result was copied only by its bytes; a class that isn't trivially copyable now takes its copy or move constructor, as any object does. | 6093c186a | [Copying and moving](../reference/special.md#copying-and-moving) | `#!case Diff41CopyFromReturnedReference` |
 | 42 | A conversion function to a class, of a base not at the object's start (or virtual), ran on the wrong object; so `object()` through one to a function pointer (eight groups of the night) | Both | The call was given the function's class as the object's.  [`CCPP65IRFrontEnd::ObjectClass`] gives the object's own, which `ThisObject` moves to the base. | de241269b | [Conversion functions](../reference/special.md#conversion-functions) | `#!case Diff42BaseConversionFunctionObject` |
 | 43 | A class rvalue bound to `T&` (the MSVC allowance) chosen over `f(A)`, `f(const A&)` or a user-defined conversion beside it | Both | The allowance's binding ranked with C++'s conversions; [`CPPCR_RvalueToReference`], below ellipsis, makes it the last resort, as MSVC 14.29 has it. | a8bfa9f7f | [Overloading](../reference/overloading.md#where-the-compiler-differs) | `#!case Diff43RvalueToReferenceLast` `#!case TestCPPOverloadsRvalueToReference` |
+| 44 | `constexpr` calls on comparisons with a variable, nested deep, took three times as long to compile for each level: two minutes 14 deep; the 2026-12-15 night's one fault, a program that didn't compile in 600 s | Both | A conversion's and a comparison's warning checks asked for their operand's value, which writing it as code checked again, each level's again.  [`CCPPWarnings::BeginCheck`] makes each check once while the outermost lasts. | 7fc219b37 | [Checks of constants nested deep](../reference/diagnostics.md#checks-of-constants-nested-deep) | `#!case Diff44NestedConstantChecks` `#!case TestCPP816NestedConstantChecks` |
 
 Findings 10 to 14 came from our generator's first 360 programs: 56 of them differed on both processors alike, each
 from one of the first four, and one was refused.  With their fixes seeds 1 to 600 found finding 15, and checking its
 fix finding 16, which the generator has written since, through conversion functions returning a class.  Its first
 600 programs with them found one more, and its first night (2026-12-12) three of the four groups it had time to
-reduce, and one of Csmith's, and checking finding 17 one more.  The night of 2026-12-14, on 39's fix, found 40 to 43.  17 to 23 and 25 to
-43 are fixed (above), and 24 is kept as C++14 allows it (Decisions, below).  None is open.
+reduce, and one of Csmith's, and checking finding 17 one more.  The night of 2026-12-14, on 39's fix, found 40
+to 43, and that of 2026-12-15, on theirs, 44.  17 to 23 and 25 to 44 are fixed (above), and 24 is kept as C++14
+allows it (Decisions, below).  None is open.
 
 Commits are CommonLibraries' unless marked HCP65.  Each fix was checked as every change to the compiler is: the
 compiler's tests, the 65 suites and TestLibc65 on both processors, and the HCP65 programs built.  Finding 6's
@@ -265,7 +267,9 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
 - No finding is open.  The 2026-12-14 night's 13 new groups are all traced: 42 is eight of them, 40, 41 and 43 one
   each, and one, a Csmith program too big for the AVR, reduced only to a difference of `int`'s width, which can't be
   told from a fault.  Nights keep unused globals (question 40), so a reduction no longer drifts to one the link
-  drops.
+  drops.  The 2026-12-15 night's one fault of the compiler was 44, a compile that didn't end.
+- A timeout is reduced and triaged with the night's 600 s limit on each try, so a compile that doesn't end can't be
+  reduced in the hour a reduction has (44's made 7 tries); it was reduced by hand with a 30 s limit.
 - Programs too big for the W65C816 (pile c) are only counted.  Each night about 50 are refused for more than a
   bank of code in one function or data past the linker's limit.
 - A W65C816 difference in a program too big for the AVR, which the 16 bit [`INT_MAX`] build doesn't explain, can

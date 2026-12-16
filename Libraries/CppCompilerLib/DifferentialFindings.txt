@@ -1,4 +1,4 @@
-Status: in progress 2026-12-15 — findings 1-23, 25-43 fixed (Since: lines give the commits), 24 kept; none open
+Status: in progress 2026-12-16 — findings 1-23, 25-44 fixed (Since: lines give the commits), 24 kept; none open
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -1382,3 +1382,33 @@ four are the front end's.
    Checks (40, 41 and 43's fixes together, their snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed;
    TestCppCompiler65Lib 273,119 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's;
    25 of the 27 HCP65 programs build, as for finding 42's.  The IDE's own checks (IDEChecks.py) weren't run.
+
+44. Constexpr calls on comparisons, nested deep, take the compiler three times as long for each level
+   Program (cvise on the night's program with a 30 s limit, 27 lines, then by hand, 2026-12-16/n1/q14.cpp):
+       static constexpr uint32_t cf1(uint32_t x) { return (uint32_t)(x * (uint32_t)0xB0E9EAEBu + 1u); }
+       static uint32_t Use(uint32_t x) { return x + 1u; }
+       int main(void) { volatile uint32_t v = 5u; uint32_t p = v;
+           platform_main_end(Use(cf1((uint32_t)(p < cf1((uint32_t)(p < ... 0u ...))))), 0); }
+       (cf1((uint32_t)(p < X)) 14 deep)
+   g++ prints 00000002 at once.  This compiler gives the same, but compiling it for the W65C816 took 129 s, 14.4 s
+   12 deep, 2.9 s 10 deep and 1.4 s 6 deep or less (q2.cpp to q14.cpp, the old build): about three times as long
+   for each level.  The night's program, constexpr calls 11 deep in one statement, didn't compile in 600 s on either
+   target.  Cause, traced: CCPPWarnings::ConversionOverflow (a call's argument) and ComparisonRange each ask the
+   folder whether their operand is a constant, which writes it as code with a second IR front end
+   (CCPPConstants::Value) and runs it.  Writing it makes the same checks of what it holds, each writing its own
+   operand again, and ComparisonRange asks for up to three of its sides.  A local variable is let through as the
+   code is written, so a side that isn't constant is found so only at the end, and a failed answer isn't kept.
+   From: run 2026-12-15-1: set g seed 98328, a timeout on both targets; the night's only failure of the compiler.
+   Its triage and reduction waited 600 s on each try, so the reduction made 7 in its hour and kept all 732 lines.
+   Since: 7fc219b37 (2026-12-16), as you asked ("Trace and fix this compile hang as finding 44").  CCPPWarnings::
+   BeginCheck and EndCheck keep the checks made while the outermost one lasts: one met again, the same expression
+   converted to the same type or the same comparison, isn't made again; when the outermost ends they are forgotten.
+   Every check is still made once, and a warning is reported once for its token whichever made it, so none is
+   lost.  q14.cpp now compiles in 1.5 s, 20 deep too, and the night's program in 1.8 s (agreeing on both targets).
+   Tests: TestCPP816NestedConstantChecks (the folder's questions 16 deep 5.4 times 8 deep's; before, it didn't end
+   in 15 minutes; the warnings deepest in given once) and case Diff44NestedConstantChecks (3; HCP65 50133a11).
+   Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,290 run, 0 failed; TestCppCompiler65Lib
+   273,112 run, 0 failed; TestLibc65 0 failed on both targets; TestBaseLib65, TestSupportLib65 and TestWindowLib65
+   as finding 18's; all 27 HCP65 programs build.  TestStandardLib65 ran none of its tests on either target:
+   TestProject65's list of them refuses the #if b312238c3 put in TestStandardLib's main (others' commit).  The IDE's
+   own checks (IDEChecks.py) weren't run.
