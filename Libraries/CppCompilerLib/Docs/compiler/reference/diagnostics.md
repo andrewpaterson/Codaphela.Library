@@ -356,6 +356,18 @@ It is off, as code written for a 32 bit `int` has many that are right, and a pro
 `WarnNarrowing` setting turns it on for its own code ([`CCPPCompileOptions::mbWarnNarrowing`]).  A cast, a widening, a change of sign alone and a constant
 (which has its own warning) aren't warned of.
 
+### Checks of constants nested deep
+
+<!-- tests TestCPP816NestedConstantChecks -->
+
+A conversion's check and a comparison's work out whether their operand is a constant by writing it
+as code and running it ([`CCPPConstants`]), and writing it makes the checks of what the operand
+holds again.  Each check is made once while the outermost one lasts
+([`CCPPWarnings::BeginCheck`]), so `constexpr` calls on comparisons with a variable nested 16
+deep compile in a moment, and a warning deepest in is still given once
+`#!case TestCPP816NestedConstantChecks`.  Before, each level more took three times as long: 14
+deep took two minutes, finding 44 of [differential testing](../design/differential.md).
+
 ### Loop counters
 
 <!-- tests TestCPP816LoopCounterWarnings -->

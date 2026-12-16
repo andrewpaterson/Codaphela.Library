@@ -47,6 +47,8 @@ void CCPPWarnings::Init(CCPPUnit* pcUnit)
 	mpcContext = pcUnit->GetContext();
 	mpcTypes = pcUnit->GetTypes();
 	mpcFolder = pcUnit->GetFolder();
+	masChecks.Init();
+	muiChecking = 0;
 }
 
 
@@ -56,6 +58,7 @@ void CCPPWarnings::Init(CCPPUnit* pcUnit)
 //////////////////////////////////////////////////////////////////////////
 void CCPPWarnings::Kill(void)
 {
+	masChecks.Kill();
 	mpcFolder = NULL;
 	mpcTypes = NULL;
 	mpcContext = NULL;
@@ -94,7 +97,12 @@ void CCPPWarnings::ConversionOverflow(CCPPSyntax* pcExpression, SCPP65Type* psTo
 	}
 
 	//Most expressions aren't constant; looking must not leave an error.
+	if (!BeginCheck(pcExpression, psTo))
+	{
+		return;
+	}
 	bConstant = mpcFolder->QuietConstant(pcExpression, &lliValue);
+	EndCheck();
 	if (!bConstant)
 	{
 		WideningArithmetic(pcExpression, psFrom, psTo);
@@ -443,6 +451,50 @@ CCPPSymbol* CCPPWarnings::LoopCounterSymbol(CCPPSyntax* pcExpression)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// True if pcExpression's check (converted to psTo, NULL for a comparison)
+// is to be made: false if it has been while the outermost check lasts.  A
+// check works its operand's value out by writing it as code
+// (CCPPConstants::Value), which checks what the operand holds, and each of
+// those checks works its own out again: constexpr calls on comparisons
+// nested 14 deep took two minutes, three times as long for each more
+// (DifferentialFindings.txt finding 44).  Each is made once while the
+// outermost lasts, and its warning, reported once for its token, is the
+// same.  EndCheck ends it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPWarnings::BeginCheck(CCPPSyntax* pcExpression, SCPP65Type* psTo)
+{
+	SCPPWarningCheck	sCheck;
+
+	sCheck.pcExpression = pcExpression;
+	sCheck.psTo = psTo;
+	if (masChecks.AddIfUnique(&sCheck) != ARRAY_ELEMENT_NOT_FOUND)
+	{
+		return false;
+	}
+	muiChecking++;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Ends BeginCheck's check: when the outermost ends, what was checked is
+// forgotten, and checked again where it is met again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPWarnings::EndCheck(void)
+{
+	muiChecking--;
+	if (muiChecking == 0)
+	{
+		masChecks.ReInit();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Warns if one side of an integer comparison is a constant outside the range
 // of the other side's type, so the comparison is always true or always false:
 // a 16 bit size compared with 0xFFFFFFFF (a 32 bit "not found").  The constant
@@ -479,6 +531,10 @@ void CCPPWarnings::ComparisonRange(CCPPSyntaxBinaryExpression* pcBinary)
 	}
 
 	//Most comparisons have no constant side; looking must not leave an error.
+	if (!BeginCheck(pcBinary, NULL))
+	{
+		return;
+	}
 	mpcDiagnostics->BeginTrial();
 	pcConstant = pcBinary->mpcRight;
 	psVariable = psLeft;
@@ -494,6 +550,7 @@ void CCPPWarnings::ComparisonRange(CCPPSyntaxBinaryExpression* pcBinary)
 		bConstant = false;
 	}
 	mpcDiagnostics->EndTrial();
+	EndCheck();
 	if (!bConstant)
 	{
 		return;
