@@ -1,6 +1,6 @@
-Status: in progress 2026-12-16 — steps 0-2, 4-12 built (3 not needed); questions 1-42 answered; 28, 29, 32, 33 and 35-40 built; findings 1-23, 25-44 fixed, 24 kept, none open
-Next: a night's run on finding 44's fix, when the user starts one; steps 13 and 14 when the user says to build them
-Waiting on the user: the go-ahead for steps 13 and 14
+Status: in progress 2026-12-16 — steps 0-2, 4-14 built (3 not needed); questions 1-42 answered, 43 open; 28, 29, 32, 33 and 35-40 built; findings 1-23, 25-44 fixed, 24 kept, none open
+Next: a night's run on finding 44's fix and steps 13 and 14, when the user starts one; question 43
+Waiting on the user: question 43
 
 Differential testing of the compiler against g++
 ================================================
@@ -310,17 +310,17 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
        after.
 
 
-13. Slow compiles found and reduced (question 41; planned 2026-12-16, not built).  Finding 44's compile took three
-    times as long for each level of nesting, and the nights saw it only when a runner passed its 600 s.  The
-    2026-12-14 and 12-15 nights compiled 117,706 programs: 99.9% in 3.9 s or less on the W65C816 (2.4 s on the
-    65C64).  4 took over 30 s on the W65C816: g-cpp-70713 (367 s; reported as the 65C64's timeout), 100818 (355 s)
-    and 52769 (106 s), which agreed and weren't reported, and a-342227 (37 s, 6,382 lines, refused as too big).
-    The three of set g were 44's: on its fix they compile in 1.6 to 1.9 s.  None took 40 to 100 s.  A runner
-    process spends at most 3.3 s beyond its compiles (12-14) and 0.6 s (12-15), so a slow process is a slow
-    compile.  The night's reduction and triage wait up to 600 s a try: g-cpp-98328's reduction (reduce.json) spent
-    4,202 s on 6 of cvise's passes, each waiting its 600 s, and kept all 732 lines; by hand with 30 s a try it
-    reached 27 lines (2026-12-16/n1/r27.cpp).  Each part has its tests (test_cppgen.py's way, or a check by hand
-    where none can be written: saying which), README.md and differential.md:
+13. Slow compiles found and reduced (question 41; planned and built 2026-12-16, e short: question 43).  Finding 44's
+    compile took three times as long for each level of nesting, and the nights saw it only when a runner passed its
+    600 s.  The 2026-12-14 and 12-15 nights compiled 117,706 programs: 99.9% in 3.9 s or less on the W65C816 (2.4 s on
+    the 65C64).  4 took over 30 s on the W65C816: g-cpp-70713 (367 s; reported as the 65C64's timeout), 100818 (355 s)
+    and 52769 (106 s), which agreed and weren't reported, and a-342227 (37 s, 6,382 lines, refused as too big).  The
+    three of set g were 44's: on its fix they compile in 1.6 to 1.9 s.  None took 40 to 100 s.  A runner process spends
+    at most 3.3 s beyond its compiles (12-14) and 0.6 s (12-15), so a slow process is a slow compile.  The night's
+    reduction and triage wait up to 600 s a try: g-cpp-98328's reduction (reduce.json) spent 4,202 s on 6 of cvise's
+    passes, each waiting its 600 s, and kept all 732 lines; by hand with 30 s a try it reached 27 lines
+    (2026-12-16/n1/r27.cpp).  Each part has its tests (test_cppgen.py's way, or a check by hand where none can be
+    written: saying which), README.md and differential.md:
     a. A target whose compile takes over 60 s (difftest.py's SLOW_COMPILE) is a failure, "slow", even when the
        program agrees: kept, counted and reported as a timeout is.  In the two nights it would have caught the
        three of finding 44 and nothing else.
@@ -332,7 +332,15 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
     d. triage.py tries its switches on such a failure with the same 90 s limit, not 600 s a try.
     e. Checked by hand: g-cpp-98328 and 2026-12-16/n1/q14.cpp on the build before 44's fix (its source, built
        privately) reduce to 30 lines or fewer within a night's hour, and the 12-15 night's 100818 is found.
-14. Room on the W65C816 for the bigger programs (question 42; planned 2026-12-16, not built).  A W65C816 program in
+    Built 2026-12-16: a and b HCP65 5e3f90f0 (TestOutcome in test_cppgen.py), c and d 7403707c and 30d7b1a8.
+    Checked by hand (2026-12-16/s13), on the build before 44's fix with the runner's lines (built privately):
+    100818 is found, slow on both targets (238 s and 339 s; 2.0 and 0.9 s on 44's fix, agreeing).  g-cpp-98328
+    (W65C816 timeout compiling, 65C64 not run) reduced from 732 lines to 303 in its hour (cvise's log reached 265),
+    where the night's 600 s tries kept all 732: short of 30 lines, as each step kept takes the whole 90 s, a still
+    slow compile running until the runner is stopped, so about 40 steps an hour (question 43).  q14.cpp wasn't
+    run, 98328 having shown that.  Triaged, both targets are pile d, no switch curing them; the 65C64, not run,
+    went to pile a at first (run as a program, the reduced one not building natively), mended in 30d7b1a8.
+14. Room on the W65C816 for the bigger programs (question 42; planned and built 2026-12-16).  A W65C816 program in
     the simulator links Garth Wilson's maths tables into itself (CPP65Builder's AddRuntime, Libc65/MathTbls):
     MathMult, 128 KB, and MathInvert's upper half, 128 KB, 256 KB of the 448 KB between CPP65_PROGRAM_ADDRESS
     (0x10000) and the heap (CPP65_HEAP_ADDRESS, 0x80000).  On the HCP65 a program doesn't carry them: the kernal
@@ -349,6 +357,13 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
        measured yet: how many fit is this count).
     c. A function bigger than a bank ("Code is bigger than a bank", 4 of Csmith's that night) is the W65C816's own
        limit (a function's code is in one bank) and stays counted as too big.
+    Built 2026-12-16, HCP65 6e84bb92: Libc65/MathTbls/MathTablesLoaded.asm gives MathMult 0x100000 and
+    MathInvertHigh 0x120000, banks 0x10 to 0x13 above the heap; the W65C816's stack is in bank 0, below 0xEFFF
+    (CCPPTargetW65C816::GetStackTop: CPP65_STACK_TOP is the 65C64's), so nothing else uses them.  The runner reads
+    MULT.HEX and INVERT.HEX's upper half into memory there (DifferentialLoadTable), refusing the program if it
+    can't.  b: all 172 of the 12-15 night's refusals for 0x80000 now fit and agree, 150 of set g and 22 of
+    Csmith's, 131,519 to 369,365 bytes (2026-12-16/s14/refit.json).  A probe multiplying bytes, words and floats
+    and dividing floats prints the same checksum in the same steps as with the tables linked in.
 
 Questions for me
 ----------------
@@ -577,6 +592,13 @@ me.  Add tests as necessary.", 2026-12-12), to be put one at a time:
     big may fit (not measured: step 14 b counts them).  The others: the same for every W65C816 program the suites
     simulate (more of them change, their sizes and cycle counts with them); or leave it, the biggest programs
     only counted.  Answered 2026-12-16: 1, the differential runner only ("1."); not built.
+
+43. How a slow compile's reduction gets further in its hour (step 13 e).  Recommended: the reducer's test asks
+    whether the compile is still going after 20 s, the runner stopped then, while a night still reports a compile
+    only over 60 s: a step kept then takes about 20 s, not 90, so about four times as many in the hour.  20 s is
+    five times the slowest 0.1% of two nights' compiles, and a reduction starts from a program over 60 s.  The
+    others: stop the runner just past 60 s, the test unchanged (about 1.5 times as many steps); or leave it, a slow
+    compile's reduction finished by hand as finding 44's was.
 
 Status
 ------
@@ -1074,3 +1096,6 @@ Status
 2026-12-16: question 41 answered: a compile over 60 s is a failure, "slow" (step 13); question 42 open.
 2026-12-16: question 42 answered: the differential runner alone links the maths tables outside a W65C816 program
   (step 14).
+2026-12-16: steps 13 and 14 built, as asked ("Build steps 13 and 14."): HCP65 5e3f90f0, 6e84bb92, 7403707c and
+  30d7b1a8.  Step 14 b: the 12-15 night's 172 programs too big for the W65C816 all fit and agree.  Step 13 e
+  short: g-cpp-98328's reduction reached 303 lines in its hour, not 30; question 43 open.

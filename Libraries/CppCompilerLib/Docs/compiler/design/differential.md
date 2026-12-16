@@ -93,7 +93,7 @@ statement, its numbers and its names' numbers left out.  44 programs of one tria
 |---|---|---|
 | a | The program's: undefined or implementation-defined behaviour Csmith let through | The host compilers or the sanitizers disagree, or the program depends on the width of `int` or on signed narrowing. |
 | b | gcc's | gcc `-O0` and `-O2`, or gcc and clang, disagree on a defined program. |
-| c | Nobody's: the program doesn't fit | It needs more memory, stack or code than a processor has: more than a W65C816 bank of code in one function, or data past the linker's 512 KB limit. |
+| c | Nobody's: the program doesn't fit | It needs more memory, stack or code than a processor has: more than a W65C816 bank of code in one function, or code and data past the 448 KB below Libc65's heap.  The W65C816's maths tables, 256 KB, aren't counted: the runner loads them outside the program, as the HCP65's kernal does (`Libc65/MathTbls/MathTablesLoaded.asm`). |
 | d | This compiler's | None of the above.  Triage then rebuilds the program with passes switched off (the optimiser, inlining, tail calls, stack arguments) to say which part of the compiler it is in. |
 
 A failure like one already recorded as a finding (the same processor, outcome, pile and first error, or the same
@@ -143,9 +143,11 @@ defined programs (reading an uninitialised variable is the usual one), so for wr
   program's, and the AVR's build is at `-Os`, as at `-O0` a program of a few hundred lines overflows its stack;
 - still print another checksum on the processor that failed.
 
-A refusal keeps the same first error, and gcc or g++ `-pedantic-errors` must still accept the program.  Reduction
-stops after an hour.  Finding 1's program, 1,837 lines with Csmith's runtime put in, came down to 3 in 291 s;
-finding 5's, 2,202 lines, to 14; the rest is done by hand.
+A refusal keeps the same first error, and gcc or g++ `-pedantic-errors` must still accept the program.  A slow
+compile (over 60 s) needs only that, and that the compile is still slow: whether the program runs, or keeps its
+`main`, doesn't matter.  Its tries stop the runner after 90 s instead of the 600 s a night's process has, as a slow
+compile can't be reduced at 600 s a try.  Reduction stops after an hour.  Finding 1's program, 1,837 lines with
+Csmith's runtime put in, came down to 3 in 291 s; finding 5's, 2,202 lines, to 14; the rest is done by hand.
 
 ## Findings
 
@@ -258,6 +260,11 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
 - Finding 24 is kept, not fixed: `K4 c((K4)t)` and `f(static_cast<K4>(t))` move the cast's temporary where g++
   makes it in place, which C++14 allows ([class.copy] p31), as the compiler moves a temporary in `T x(T(args))`;
   [copy elision](../reference/special.md#copy-elision) has its row (2026-12-13).
+- A compile over 60 s is a failure, "slow", even when the program agrees, and a slow compile is reduced and
+  triaged 90 s a try.  Two nights' 117,706 compiles took 3.9 s or less but for finding 44's three, 106 to 367 s,
+  which a night saw only past 600 s (2026-12-16, question 41).
+- The W65C816's maths tables are loaded outside a differential program, as on the HCP65, by the runner alone; the
+  suites' programs still link them in (2026-12-16, question 42).
 - A reference is bound through a conversion function as CWG 1604 says, the defect report g++ applies to C++14:
   `K4&& j = r` by an `operator K4&()` is refused, where C++14's printed wording made a temporary copied from it
   (2026-12-13, chosen fixing finding 37, not asked).
@@ -268,9 +275,10 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
   each, and one, a Csmith program too big for the AVR, reduced only to a difference of `int`'s width, which can't be
   told from a fault.  Nights keep unused globals (question 40), so a reduction no longer drifts to one the link
   drops.  The 2026-12-15 night's one fault of the compiler was 44, a compile that didn't end.
-- A timeout is reduced and triaged with the night's 600 s limit on each try, so a compile that doesn't end can't be
-  reduced in the hour a reduction has (44's made 7 tries); it was reduced by hand with a 30 s limit.
-- Programs too big for the W65C816 (pile c) are only counted.  Each night about 50 are refused for more than a
-  bank of code in one function or data past the linker's limit.
+- A slow compile's reduction doesn't get far in its hour: on the build before 44's fix, g-cpp-98328 came down
+  from 732 lines to 303, as each step kept waits the whole 90 s (question 43).  44's was finished by hand, with a
+  30 s limit, to 27 lines.
+- A function with more than a W65C816 bank of code (4 of Csmith's programs on 2026-12-15) is still only counted.
+  The 172 refused that night as ending past the limit all fit and agree with the tables outside the program.
 - A W65C816 difference in a program too big for the AVR, which the 16 bit [`INT_MAX`] build doesn't explain, can
   still be the width's: the reducer keeps the AVR check off until the program fits.
