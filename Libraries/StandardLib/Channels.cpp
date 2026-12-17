@@ -205,7 +205,7 @@ bool CChannels::Load(CObjectReader* pcFile)
 	ReturnOnFalse(pcFile->ReadSize(&miBitStride));
 	ReturnOnFalse(pcFile->ReadBool(&mbOnlyBasicTypes));
 	ReturnOnFalse(mabData.Read(pcFile));
-	mpuiDataCache = mabData.GetData();
+	mpuiDataCache = (uint8*)mabData.GetData();
 	return true;
 }
 
@@ -533,16 +533,16 @@ bool CChannels::EndChange(void)
 		if (mpuiUserData != mpsChangingDesc->pvUserData)
 		{
 			//Switch between using mabData and mpuiUserData.
-			if ((mpuiUserData == NULL) && (mpsChangingDesc->pvUserData != NULL))
+			if (!IsUserAllocated() && (mpsChangingDesc->pvUserData != NULL))
 			{
 				FreeData();
 			}
-			else if ((mpuiUserData != NULL) && (mpsChangingDesc->pvUserData == NULL))
+			else if (IsUserAllocated() && (mpsChangingDesc->pvUserData == NULL))
 			{
 				//Fresh data of the channels' own: the user's data stays the user's, and isn't copied.
 				AllocateData();
 			}
-			mpuiUserData = (char*)mpsChangingDesc->pvUserData;
+			mpuiUserData = (uint8*)mpsChangingDesc->pvUserData;
 		}
 
 		if (!IsUserAllocated())
@@ -633,7 +633,7 @@ bool CChannels::EndChange(void)
 	}
 	else
 	{
-		mpuiDataCache = mabData.GetData();
+		mpuiDataCache = (uint8*)mabData.GetData();
 	}
 	return bResult;
 }
@@ -878,8 +878,8 @@ void CChannels::SetData(void* pvMem)
 	}
 	else if (IsUserAllocated())
 	{
-		mpuiUserData = (char*)pvMem;
-		mpuiDataCache = (char*)pvMem;
+		mpuiUserData = (uint8*)pvMem;
+		mpuiDataCache = (uint8*)pvMem;
 	}
 }
 
@@ -953,7 +953,7 @@ char* CChannels::GetData(void) const
 		return NULL;
 	}
 
-	return mpuiDataCache;
+	return (char*)mpuiDataCache;
 }
 
 
@@ -1314,7 +1314,7 @@ void CChannels::CopyIntoInitialised(CChannels* pcSource)
 	}
 	else
 	{
-		mpuiDataCache = mabData.GetData();
+		mpuiDataCache = (uint8*)mabData.GetData();
 	}
 
 	if (pcSource->IsChanging())
