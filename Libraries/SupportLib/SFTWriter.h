@@ -30,11 +30,11 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 
 bool SaveSFT(Ptr<CImage> pImage, char* szPathName, bool bForceTransparent = false, lsize uiMergeGap = 0);
-bool SaveSFTCelArray(Ptr<CArrayImageCel> pacImageCels, char* szFilename);
+bool SaveSFTCelArray(Ptr<CArrayImageCel> pImageCels, char* szFilename);
 
 bool SaveSFTOpaque(Ptr<CImage> pImage, CFileBasic* pcFile, lsize uiImageLeftOffset, lsize uiImageTopOffset, uint16 uiCelWidth, uint16 uiCelHeight);
 bool SaveSFTTransparent(Ptr<CImage> pImage, CFileBasic* pcFile, lsize uiImageLeftOffset, lsize uiImageTopOffset, uint16 uiCelWidth, uint16 uiCelHeight, lsize uiMergeGap = 0);
-bool SaveSFTContainer(Ptr<CArrayImageCel> pacImageCels, CFileBasic* pcFile);
+bool SaveSFTContainer(Ptr<CArrayImageCel> pImageCels, CFileBasic* pcFile);
 
 //A transparent image's record from its pixels and which of them are drawn (pabOpaque), each a row after another.
 bool SaveSFTTransparentPixels(CFileBasic* pcFile, uint16 uiWidth, uint16 uiHeight, const uint8* puiPixels, const bool* pabOpaque, lsize uiMergeGap = 0);

@@ -55,16 +55,16 @@ public:
 	Ptr<CTileGridSource>	GetSource(char* szSourceName);
 	void					SetEdgeSource(CTileCelSource* pcSource);
 
-	bool					AddTileBrush(Ptr<CArrayImageCel> pCels, size iCelIndex, int iCelType, char* szPatternName, size iWeight = 1, int mapOffsetX = 0, int mapOffsetY = 0);
+	bool					AddTileBrush(Ptr<CArrayImageCel> pCels, size iCelIndex, int iCelType, char* szPatternName, size iWeight = 1, int iOffsetX = 0, int iOffsetY = 0);
 
-	bool					AddCelType(char szPatternChar, int iCelType);
-	bool					AddCelType(char szPatternChar, int iCelType1, int iCelType2);
-	bool					AddNegativeCelType(char szPatternChar, int iCelType);
-	bool					AddNegativeCelType(char szPatternChar, int iCelType1, int iCelType2);
+	bool					AddCelType(char cPatternChar, int iCelType);
+	bool					AddCelType(char cPatternChar, int iCelType1, int iCelType2);
+	bool					AddNegativeCelType(char cPatternChar, int iCelType);
+	bool					AddNegativeCelType(char cPatternChar, int iCelType1, int iCelType2);
 
-	CTileCelType*			GetPatternCelType(char szPatternChar);
+	CTileCelType*			GetPatternCelType(char cPatternChar);
 
-	CTileCelColourSource*	AddColourSource(uint8 iRed, uint8 iGreen, uint8 iBlue);
+	CTileCelColourSource*	AddColourSource(uint8 uiRed, uint8 uiGreen, uint8 uiBlue);
 	CTileCelCharSource*		AddCharSource(char c);
 
 	SSizeVec2				GetMapSize(void);

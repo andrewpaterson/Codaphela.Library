@@ -138,7 +138,7 @@ void CVulkanFrame::Free(void)
 // matrix turns what it's on.
 //
 //////////////////////////////////////////////////////////////////////////
-static void VulkanNormalRows(float32 aafRows[3][4], SFloat4x4* psWorld)
+static void VulkanNormalRows(float32 fRows[3][4], SFloat4x4* psWorld)
 {
 	SFloat4x4	sInverse;
 	float32*	pfInverse;
@@ -151,9 +151,9 @@ static void VulkanNormalRows(float32 aafRows[3][4], SFloat4x4* psWorld)
 	{
 		for (k = 0; k < 3; k++)
 		{
-			aafRows[i][k] = pfInverse[k * 4 + i];
+			fRows[i][k] = pfInverse[k * 4 + i];
 		}
-		aafRows[i][3] = 0.0f;
+		fRows[i][3] = 0.0f;
 	}
 }
 

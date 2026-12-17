@@ -113,9 +113,9 @@ void CInputChordDescs::CopyChordDescs(CInputChordDescs* pcSource, CInputDeviceCo
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CInputChordDescs::StartChordDescsIteration(SSetIterator* psIter, CInputChordDesc** pcChordDesc)
+bool CInputChordDescs::StartChordDescsIteration(SSetIterator* psIter, CInputChordDesc** ppcChordDesc)
 {
-	return mlcChordDescs.StartIteration(psIter, pcChordDesc);
+	return mlcChordDescs.StartIteration(psIter, ppcChordDesc);
 }
 
 
@@ -123,9 +123,9 @@ bool CInputChordDescs::StartChordDescsIteration(SSetIterator* psIter, CInputChor
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CInputChordDescs::IterateChordDescs(SSetIterator* psIter, CInputChordDesc** pcChordDesc)
+bool CInputChordDescs::IterateChordDescs(SSetIterator* psIter, CInputChordDesc** ppcChordDesc)
 {
-	return mlcChordDescs.Iterate(psIter, pcChordDesc);
+	return mlcChordDescs.Iterate(psIter, ppcChordDesc);
 }
 
 

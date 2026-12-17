@@ -134,9 +134,9 @@ void	ObjectsThreadsAdd(void);
 size	ObjectsThreadsRemove(void);
 size	ObjectsThreadsNum(void);
 
-bool	ThreadStackFromAddInside(CEmbeddedObject* pcObject, CPointer* pcPointer);
-bool	ThreadStackFromRemoveInside(CEmbeddedObject* pcObject, CPointer* pcPointer);
-bool	ThreadStackFromRemoveAnywhereInside(CEmbeddedObject* pcObject, CPointer* pcPointer);
+bool	ThreadStackFromAddInside(CEmbeddedObject* pcObject, CPointer* ppPointer);
+bool	ThreadStackFromRemoveInside(CEmbeddedObject* pcObject, CPointer* ppPointer);
+bool	ThreadStackFromRemoveAnywhereInside(CEmbeddedObject* pcObject, CPointer* ppPointer);
 bool	ThreadStackFromsHasInside(CEmbeddedObject* pcObject);
 size	ThreadStackFromsNumInside(CEmbeddedObject* pcObject);
 size	ThreadStackFromsClearInside(CEmbeddedObject* pcObject);
@@ -221,25 +221,25 @@ inline bool ObjectsThreadsKeeping(void)
 }
 
 
-//pcPointer has been pointed at pcObject.  True if the running thread keeps the from itself: it is a registered
+//ppPointer has been pointed at pcObject.  True if the running thread keeps the from itself: it is a registered
 //thread and pcObject is attached to the root.
-inline bool ThreadStackFromAdd(CEmbeddedObject* pcObject, CPointer* pcPointer)
+inline bool ThreadStackFromAdd(CEmbeddedObject* pcObject, CPointer* ppPointer)
 {
-	return ObjectsThreadsRegistered() && ThreadStackFromAddInside(pcObject, pcPointer);
+	return ObjectsThreadsRegistered() && ThreadStackFromAddInside(pcObject, ppPointer);
 }
 
 
-//pcPointer no longer points at pcObject.  True if the running thread was keeping the from, which it no longer is.
-inline bool ThreadStackFromRemove(CEmbeddedObject* pcObject, CPointer* pcPointer)
+//ppPointer no longer points at pcObject.  True if the running thread was keeping the from, which it no longer is.
+inline bool ThreadStackFromRemove(CEmbeddedObject* pcObject, CPointer* ppPointer)
 {
-	return ObjectsThreadsRegistered() && ThreadStackFromRemoveInside(pcObject, pcPointer);
+	return ObjectsThreadsRegistered() && ThreadStackFromRemoveInside(pcObject, ppPointer);
 }
 
 
 //The same, of every thread: for a pointer let go of by a thread that didn't take it.
-inline bool ThreadStackFromRemoveAnywhere(CEmbeddedObject* pcObject, CPointer* pcPointer)
+inline bool ThreadStackFromRemoveAnywhere(CEmbeddedObject* pcObject, CPointer* ppPointer)
 {
-	return ObjectsThreadsKeeping() && ThreadStackFromRemoveAnywhereInside(pcObject, pcPointer);
+	return ObjectsThreadsKeeping() && ThreadStackFromRemoveAnywhereInside(pcObject, ppPointer);
 }
 
 

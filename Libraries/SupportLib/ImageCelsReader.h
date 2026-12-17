@@ -31,9 +31,9 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 Ptr<CArrayImageCel> CelsReader(char* szPathName);
 
 //Parsing shared with other text descriptors written in the same style.
-ETristate GetImageCelsIdentifierAndString(CTextParser* pcTextParser, char* szIdentifier, CChars* szDest);
+ETristate GetImageCelsIdentifierAndString(CTextParser* pcTextParser, char* szIdentifier, CChars* pszDest);
 ETristate GetImageCelsIdentifierAndIntegers(CTextParser* pcTextParser, char* szIdentifier, int32* aiValues, size uiCount);
-ETristate GetImageCelsPath(CTextParser* pcTextParser, char* szIdentifier, CChars* szPathName);
+ETristate GetImageCelsPath(CTextParser* pcTextParser, char* szIdentifier, CChars* pszPathName);
 
 
 #endif // __IMAGE_CELS_READER_H__

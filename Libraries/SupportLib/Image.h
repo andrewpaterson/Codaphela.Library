@@ -127,7 +127,7 @@ public:
 	size					GetPixelBitStride(void) const;
 	SSizeVec2				GetDimension(void) const;
 
-	bool					IsSameFormat(Ptr<CImage> psOther);
+	bool					IsSameFormat(Ptr<CImage> pOther);
 	bool					IsValid(int x, int y);
 	CChannel*				GetChannel(size iChannel);
 	CChannel*				GetChannelAtIndex(size iIndex);

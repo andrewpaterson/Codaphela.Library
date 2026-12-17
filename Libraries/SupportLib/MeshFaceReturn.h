@@ -35,7 +35,7 @@ public:
 	void	PackEmpty(void);
 	void	Pack(int32 iFirstFace, int iCorner1, int iCorner2, int iCorner3, int iNewEdges);
 	void	Pack(int32 iFirstFace, int iCorner1, int iCorner2, int iCorner3, int iCorner4, int iCorner5, int iCorner6, int iNewEdges);
-	void	Pack2(CMFRet r2);
+	void	Pack2(CMFRet c2);
 	void	Repack(int iCorner1, int iCorner2, int iCorner3);
 	void	Repack(int iCorner1, int iCorner2, int iCorner3, int iCorner4, int iCorner5, int iCorner6);
 	void	PackOverflow(void);

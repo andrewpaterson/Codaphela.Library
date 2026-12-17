@@ -32,13 +32,13 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void AppendFontInteger(CLargeChars* szText, size uiDepth, char* szIdentifier, int32 iValue)
+void AppendFontInteger(CLargeChars* pszText, size uiDepth, char* szIdentifier, int32 iValue)
 {
-	szText->Append('\t', (lsize)uiDepth);
-	szText->Append(szIdentifier);
-	szText->Append("\t");
-	szText->Append(iValue);
-	szText->Append(";\n");
+	pszText->Append('\t', (lsize)uiDepth);
+	pszText->Append(szIdentifier);
+	pszText->Append("\t");
+	pszText->Append(iValue);
+	pszText->Append(";\n");
 }
 
 

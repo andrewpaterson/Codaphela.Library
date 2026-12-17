@@ -293,9 +293,9 @@ int16 CEvdevGamepad::Stick(uint16 uiCode, int32 iValue)
 // way up (32767), the middle staying 0.
 //
 //////////////////////////////////////////////////////////////////////////
-int16 CEvdevGamepad::Flip(int16 sValue)
+int16 CEvdevGamepad::Flip(int16 iValue)
 {
-	return (sValue == -32768) ? 32767 : (int16)-sValue;
+	return (iValue == -32768) ? 32767 : (int16)-iValue;
 }
 
 

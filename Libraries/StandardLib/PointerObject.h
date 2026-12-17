@@ -74,8 +74,8 @@ public:
 	bool				operator ! ();
 	bool				operator == (const CPointer& pPointer);
 	bool				operator != (const CPointer& pPointer);
-	bool				operator == (void* pcPointer);
-	bool				operator != (void* pcPointer);
+	bool				operator == (void* pvPointer);
+	bool				operator != (void* pvPointer);
 
 	void				SetEmbedding(CObject* pcEmbedding);
 
@@ -156,7 +156,7 @@ inline CEmbeddedObject* CPointer::LoadObject(void) const
 }
 
 
-void LogPointerDebug(CPointer* pvThis, const char* szMethod);
+void LogPointerDebug(CPointer* ppThis, const char* szMethod);
 
 
 #endif // __POINTER_OBJECT_H__

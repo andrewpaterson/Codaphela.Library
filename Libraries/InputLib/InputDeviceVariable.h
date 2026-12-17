@@ -39,7 +39,7 @@ protected:
 public:
 	void						Init(CInputDeviceVariableDesc*	pcDesc);
 	void						Kill(void);
-	void						SetValue(CInputDeviceVariableValue* mpcValue);
+	void						SetValue(CInputDeviceVariableValue* pcValue);
 	CInputDeviceVariableValue*	AddValue(CInputDeviceVariableValueDesc* pcVariableDesc);
 	CInputDeviceVariableValue*	GetCurrent(void) const;
 	void						SetCurrent(CInputDeviceVariableValue* pcCurrent);

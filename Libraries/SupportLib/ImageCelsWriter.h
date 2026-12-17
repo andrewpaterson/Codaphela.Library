@@ -28,11 +28,11 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 //Writes a text descriptor of the cels.  All the cels must share one source image.
 //szImagePathName is where that image is on disk, relative to the working directory.  The image itself is not written.
-bool CelsWriter(Ptr<CArrayImageCel> paCels, char* szImagePathName, char* szPathName);
+bool CelsWriter(Ptr<CArrayImageCel> pCels, char* szImagePathName, char* szPathName);
 
 //Writing shared with other text descriptors written in the same style.
-void AppendImageCelsIntegers(CLargeChars* szText, char* szIdentifier, int32* aiValues, size uiCount);
-void AppendImageCelsPath(CLargeChars* szText, char* szIdentifier, char* szPathName);
+void AppendImageCelsIntegers(CLargeChars* pszText, char* szIdentifier, int32* aiValues, size uiCount);
+void AppendImageCelsPath(CLargeChars* pszText, char* szIdentifier, char* szPathName);
 
 
 #endif // __IMAGE_CELS_WRITER_H__

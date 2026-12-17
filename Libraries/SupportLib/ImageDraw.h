@@ -28,7 +28,7 @@ protected:
 	CVectorRasteriser		mcRasteriser;
 
 public:
-	void	Init(CImage* ppImage);  //A (*) pointer instead of Ptr pointer because CImageDraw is not an object.  Note that the Image should be added into FreeObjects to ensure it's not evicted whilst this pointer is in use.
+	void	Init(CImage* pcImage);  //A (*) pointer instead of Ptr pointer because CImageDraw is not an object.  Note that the Image should be added into FreeObjects to ensure it's not evicted whilst this pointer is in use.
 	void	Kill(void);
 
 	void	SetColour(CImageColour* pcColour);
@@ -40,7 +40,7 @@ public:
 	void	DrawBox(int iLeft, int iTop, int iRight, int iBottom, bool bFilled);
 	void	DrawBox(bool bFilled);
 
-	void	DrawLine(int x0, int y0, int x1, int y1);
+	void	DrawLine(int iX0, int iY0, int iX1, int iY1);
 
 	bool	DrawSemicircle(int x, int y, int iDiameter, int iStartAngle, int iEndAngle, bool bFilled);  //Angles in degrees, 0 right and 90 up, anticlockwise from start to end.
 
@@ -51,7 +51,7 @@ public:
 	bool	DrawCircle(float64 x, float64 y, float64 fRadius);
 	bool	DrawSector(float64 x, float64 y, float64 fRadius, float64 fStartAngle, float64 fEndAngle);
 	bool	DrawRing(float64 x, float64 y, float64 fOuterRadius, float64 fInnerRadius, float64 fStartAngle, float64 fEndAngle);
-	bool	DrawStroke(float64 x0, float64 y0, float64 x1, float64 y1, float64 fWidth);
+	bool	DrawStroke(float64 fX0, float64 fY0, float64 fX1, float64 fY1, float64 fWidth);
 	bool	DrawPolyline(SFloat64Vec2* asPoints, size uiNumPoints, bool bClosed, float64 fWidth, EVectorCap eCap, EVectorJoin eJoin);
 	bool	DrawPolygon(SFloat64Vec2* asPoints, size uiNumPoints);
 	bool	DrawRectangle(float64 fLeft, float64 fTop, float64 fRight, float64 fBottom);

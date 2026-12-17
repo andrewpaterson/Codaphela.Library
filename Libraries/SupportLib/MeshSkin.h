@@ -37,7 +37,7 @@ struct SSkinWeight
 };
 
 
-int CompareSkinWeight(const void* arg1, const void* arg2);
+int CompareSkinWeight(const void* pv1, const void* pv2);
 
 
 typedef CArrayTemplateEmbedded<SSkinWeight, 4>	CArrayVertWeight;

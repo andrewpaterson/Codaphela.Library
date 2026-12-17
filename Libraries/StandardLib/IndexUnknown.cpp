@@ -83,13 +83,13 @@ void CIndexUnknown::ReInit(void)
 //                                                                      //
 //                                                                      //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexUnknown::Put(uint8* pvKey, size iKeySize, CUnknown* pcValue)
+bool CIndexUnknown::Put(uint8* puiKey, size iKeySize, CUnknown* pcValue)
 {
 	void*		pvData;
 	CUnknown*	pcOldValue;
 	size		uiDataSize;
 
-	if (mcIndex.Get(pvKey, iKeySize, &pcOldValue, &uiDataSize, sizeof(CUnknown*)))
+	if (mcIndex.Get(puiKey, iKeySize, &pcOldValue, &uiDataSize, sizeof(CUnknown*)))
 	{
 		if (!IsOverwriteExisting())
 		{
@@ -103,7 +103,7 @@ bool CIndexUnknown::Put(uint8* pvKey, size iKeySize, CUnknown* pcValue)
 		}
 	}
 
-	pvData = mcIndex.Put(pvKey, iKeySize, &pcValue, sizeof(CUnknown*));
+	pvData = mcIndex.Put(puiKey, iKeySize, &pcValue, sizeof(CUnknown*));
 	return pvData != NULL;
 }
 
@@ -122,11 +122,11 @@ bool CIndexUnknown::Put(const char* szKey, CUnknown* pcValue)
 //                                                                      //
 //                                                                      //
 //////////////////////////////////////////////////////////////////////////
-CUnknown** CIndexUnknown::PutNode(uint8* pvKey, size iKeySize)
+CUnknown** CIndexUnknown::PutNode(uint8* puiKey, size iKeySize)
 {
 	void* pvData;
 
-	pvData = mcIndex.Put(pvKey, iKeySize, NULL, sizeof(CUnknown*));
+	pvData = mcIndex.Put(puiKey, iKeySize, NULL, sizeof(CUnknown*));
 	return (CUnknown**)pvData;
 }
 
@@ -135,13 +135,13 @@ CUnknown** CIndexUnknown::PutNode(uint8* pvKey, size iKeySize)
 //                                                                      //
 //                                                                      //
 //////////////////////////////////////////////////////////////////////////
-CUnknown* CIndexUnknown::Get(uint8* pvKey, size iKeySize)
+CUnknown* CIndexUnknown::Get(uint8* puiKey, size iKeySize)
 {
 	size		uiDataSize;
 	CUnknown*	pcUnknown;
 	bool		bFound;
 
-	bFound = mcIndex.Get(pvKey, iKeySize, &pcUnknown, &uiDataSize, sizeof(CUnknown*));
+	bFound = mcIndex.Get(puiKey, iKeySize, &pcUnknown, &uiDataSize, sizeof(CUnknown*));
 	if (bFound)
 	{
 		return pcUnknown;
@@ -180,9 +180,9 @@ bool CIndexUnknown::Remove(const char* szKey)
 //                                                                      //
 //                                                                      //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexUnknown::Remove(uint8* pvKey, size iKeySize)
+bool CIndexUnknown::Remove(uint8* puiKey, size iKeySize)
 {
-	return mcIndex.Remove(pvKey, iKeySize);
+	return mcIndex.Remove(puiKey, iKeySize);
 }
 
 
@@ -190,7 +190,7 @@ bool CIndexUnknown::Remove(uint8* pvKey, size iKeySize)
 //                                                                      //
 //                                                                      //
 //////////////////////////////////////////////////////////////////////////
-size CIndexUnknown::Remove(CUnknown* pvData)
+size CIndexUnknown::Remove(CUnknown* pcData)
 {
 	SIndexTreeMemoryIterator	sIter;
 	CUnknown*					pcUnknown;
@@ -214,7 +214,7 @@ size CIndexUnknown::Remove(CUnknown* pvData)
 	{
 		//Iterate must be called before the node is removed.  The next key is needed as well as the next value.
 		bExists = Iterate(&sIter, puiKeyNext, &uiKeySizeNext, MAX_KEY_SIZE, &pcUnknownNext);
-		if (pcUnknown == pvData)
+		if (pcUnknown == pcData)
 		{
 			bResult = Remove(puiKey, uiKeySize);
 			if (!bResult)
@@ -363,9 +363,9 @@ bool CIndexUnknown::IsNotEmpty(void) const
 //                                                                      //
 //                                                                      //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexUnknown::StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, CUnknown** ppvData)
+bool CIndexUnknown::StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, CUnknown** ppcData)
 {
-	return mcIndex.StartIteration(psIterator, pvKey, piKeySize, iMaxKeySize, ppvData, NULL, sizeof(CUnknown*));
+	return mcIndex.StartIteration(psIterator, puiKey, piKeySize, iMaxKeySize, ppcData, NULL, sizeof(CUnknown*));
 }
 
 
@@ -373,22 +373,22 @@ bool CIndexUnknown::StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* 
 //                                                                      //
 //                                                                      //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexUnknown::Iterate(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, CUnknown** ppvData)
+bool CIndexUnknown::Iterate(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, CUnknown** ppcData)
 {
-	return mcIndex.Iterate(psIterator, pvKey, piKeySize, iMaxKeySize, ppvData, NULL, sizeof(CUnknown*));
+	return mcIndex.Iterate(psIterator, puiKey, piKeySize, iMaxKeySize, ppcData, NULL, sizeof(CUnknown*));
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // The value an unsafe iteration step found (if bExists; NULL if not) into
-// *ppvData, when ppvData isn't NULL.
+// *ppcData, when ppcData isn't NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool IndexUnknownValue(bool bExists, CUnknown** ppcValue, CUnknown** ppvData)
+static bool IndexUnknownValue(bool bExists, CUnknown** ppcValue, CUnknown** ppcData)
 {
 	//Read whole: a load on another thread may be rewriting it (IndexTreeCopyData).
-	SafeAssign(ppvData, bExists ? (CUnknown*)AtomicLoadPointer((void**)ppcValue) : NULL);
+	SafeAssign(ppcData, bExists ? (CUnknown*)AtomicLoadPointer((void**)ppcValue) : NULL);
 	return bExists;
 }
 
@@ -397,13 +397,13 @@ static bool IndexUnknownValue(bool bExists, CUnknown** ppcValue, CUnknown** ppvD
 //                                                                      //
 //                                                                      //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexUnknown::StartIteration(SIndexTreeMemoryUnsafeIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, CUnknown** ppvData)
+bool CIndexUnknown::StartIteration(SIndexTreeMemoryUnsafeIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, CUnknown** ppcData)
 {
 	CUnknown**	ppcValue;
 	bool		bExists;
 
-	bExists = mcIndex.StartIteration(psIterator, pvKey, piKeySize, iMaxKeySize, (void**)&ppcValue, NULL);
-	return IndexUnknownValue(bExists, ppcValue, ppvData);
+	bExists = mcIndex.StartIteration(psIterator, puiKey, piKeySize, iMaxKeySize, (void**)&ppcValue, NULL);
+	return IndexUnknownValue(bExists, ppcValue, ppcData);
 }
 
 
@@ -411,13 +411,13 @@ bool CIndexUnknown::StartIteration(SIndexTreeMemoryUnsafeIterator* psIterator, u
 //                                                                      //
 //                                                                      //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexUnknown::Iterate(SIndexTreeMemoryUnsafeIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, CUnknown** ppvData)
+bool CIndexUnknown::Iterate(SIndexTreeMemoryUnsafeIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, CUnknown** ppcData)
 {
 	CUnknown**	ppcValue;
 	bool		bExists;
 
-	bExists = mcIndex.Iterate(psIterator, pvKey, piKeySize, iMaxKeySize, (void**)&ppcValue, NULL);
-	return IndexUnknownValue(bExists, ppcValue, ppvData);
+	bExists = mcIndex.Iterate(psIterator, puiKey, piKeySize, iMaxKeySize, (void**)&ppcValue, NULL);
+	return IndexUnknownValue(bExists, ppcValue, ppcData);
 }
 
 
@@ -425,13 +425,13 @@ bool CIndexUnknown::Iterate(SIndexTreeMemoryUnsafeIterator* psIterator, uint8* p
 //                                                                      //
 //                                                                      //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexUnknown::StartIteration(SIndexTreeMemoryUnsafeIterator* psIterator, CUnknown** ppvData)
+bool CIndexUnknown::StartIteration(SIndexTreeMemoryUnsafeIterator* psIterator, CUnknown** ppcData)
 {
 	CUnknown**	ppcValue;
 	bool		bExists;
 
 	bExists = mcIndex.StartIteration(psIterator, (void**)&ppcValue, NULL);
-	return IndexUnknownValue(bExists, ppcValue, ppvData);
+	return IndexUnknownValue(bExists, ppcValue, ppcData);
 }
 
 
@@ -439,13 +439,13 @@ bool CIndexUnknown::StartIteration(SIndexTreeMemoryUnsafeIterator* psIterator, C
 //                                                                      //
 //                                                                      //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexUnknown::Iterate(SIndexTreeMemoryUnsafeIterator* psIterator, CUnknown** ppvData)
+bool CIndexUnknown::Iterate(SIndexTreeMemoryUnsafeIterator* psIterator, CUnknown** ppcData)
 {
 	CUnknown**	ppcValue;
 	bool		bExists;
 
 	bExists = mcIndex.Iterate(psIterator, (void**)&ppcValue, NULL);
-	return IndexUnknownValue(bExists, ppcValue, ppvData);
+	return IndexUnknownValue(bExists, ppcValue, ppcData);
 }
 
 

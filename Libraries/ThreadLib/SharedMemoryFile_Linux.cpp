@@ -30,9 +30,9 @@ static_assert(sizeof(SLinuxSharedMemoryFile) <= SHARED_MEMORY_FILE_HANDLE_SIZE, 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static SLinuxSharedMemoryFile& LinuxFile(uint8* paMapFile)
+static SLinuxSharedMemoryFile& LinuxFile(uint8* puiMapFile)
 {
-	return *(SLinuxSharedMemoryFile*)paMapFile;
+	return *(SLinuxSharedMemoryFile*)puiMapFile;
 }
 
 

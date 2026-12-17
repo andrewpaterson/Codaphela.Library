@@ -659,11 +659,11 @@ bool CIRInterpreter::Integer(CIRModule* pcModule, CIRFunction* pcFunction, SIRIn
 // A floating point instruction, worked out with the host's float and
 // double.  A float's NaN is widened by its bits (sign, quiet bit and
 // payload), as the host's conversion would quieten a signalling one.  The
-// value is written to *pdValue, not returned: a 32-bit x86 build returns a
+// value is written to *pfValue, not returned: a 32-bit x86 build returns a
 // double in the x87, whose load quietens a signalling NaN.
 //
 //////////////////////////////////////////////////////////////////////////
-void IRInterpreterFloat(SIRType sType, uint64 ulliBits, double* pdValue)
+void IRInterpreterFloat(SIRType sType, uint64 ulliBits, double* pfValue)
 {
 	float	fValue;
 	uint32	uiBits;
@@ -675,14 +675,14 @@ void IRInterpreterFloat(SIRType sType, uint64 ulliBits, double* pdValue)
 		if (((uiBits & 0x7F800000) == 0x7F800000) && ((uiBits & 0x007FFFFF) != 0))
 		{
 			ulliWide = ((uint64)(uiBits & 0x80000000) << 32) | 0x7FF0000000000000ULL | ((uint64)(uiBits & 0x007FFFFF) << 29);
-			memcpy(pdValue, &ulliWide, sizeof(double));
+			memcpy(pfValue, &ulliWide, sizeof(double));
 			return;
 		}
 		memcpy(&fValue, &uiBits, sizeof(fValue));
-		*pdValue = fValue;
+		*pfValue = fValue;
 		return;
 	}
-	memcpy(pdValue, &ulliBits, sizeof(double));
+	memcpy(pfValue, &ulliBits, sizeof(double));
 }
 
 

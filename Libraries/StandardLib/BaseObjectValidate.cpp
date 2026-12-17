@@ -26,9 +26,9 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CBaseObject::ValidateFlagNotSet(uint16 iFlag, const char* szFlag)
+void CBaseObject::ValidateFlagNotSet(uint16 uiFlag, const char* szFlag)
 {
-	if (GetFlags() & iFlag)
+	if (GetFlags() & uiFlag)
 	{
 		gcLogger.Error2(__METHOD__, " Object {", ObjectToString(this), "} should not have flag [", szFlag, "] set.", NULL);
 	}
@@ -39,9 +39,9 @@ void CBaseObject::ValidateFlagNotSet(uint16 iFlag, const char* szFlag)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CBaseObject::ValidateFlagSet(uint16 iFlag, const char* szFlag)
+void CBaseObject::ValidateFlagSet(uint16 uiFlag, const char* szFlag)
 {
-	if (!(GetFlags() & iFlag))
+	if (!(GetFlags() & uiFlag))
 	{
 		gcLogger.Error2(__METHOD__, " Object {", ObjectToString(this), "} should have flag [", szFlag, "] set (but it is not).", NULL);
 	}

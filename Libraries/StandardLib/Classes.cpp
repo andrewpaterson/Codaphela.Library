@@ -187,9 +187,9 @@ CClass* CClasses::GetValid(EPrimitiveType eType)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CClass* CClasses::Get(uint32 iType)
+CClass* CClasses::Get(uint32 uiType)
 {
-	return Get((EPrimitiveType)iType);
+	return Get((EPrimitiveType)uiType);
 }
 
 

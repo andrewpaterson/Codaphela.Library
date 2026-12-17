@@ -1223,9 +1223,9 @@ CW65Instruction* CW65C816InstructionFactory::CreateLDA(uint16 uiCode, CW65Instru
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CW65Instruction* CW65C816InstructionFactory::CreateLDY(uint16 uiCode, CW65InstructionCycles* immediateCycles)
+CW65Instruction* CW65C816InstructionFactory::CreateLDY(uint16 uiCode, CW65InstructionCycles* pcCycles)
 {
-	INSTRUCTION(uiCode, immediateCycles, "LDY",
+	INSTRUCTION(uiCode, pcCycles, "LDY",
 	    "Load Index Y with Memory");
 }
 
@@ -1409,9 +1409,9 @@ CW65Instruction* CW65C816InstructionFactory::CreateTCS(uint16 uiCode, CW65Instru
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CW65Instruction* CW65C816InstructionFactory::CreateINC_A(uint16 uiCode, CW65InstructionCycles* busCycles)
+CW65Instruction* CW65C816InstructionFactory::CreateINC_A(uint16 uiCode, CW65InstructionCycles* pcCycles)
 {
-	INSTRUCTION(uiCode, busCycles, "INC",
+	INSTRUCTION(uiCode, pcCycles, "INC",
 	    "Increment accumulator; update NZ");
 }
 
@@ -1475,9 +1475,9 @@ CW65Instruction* CW65C816InstructionFactory::CreateSLA(uint16 uiCode, CW65Instru
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CW65Instruction* CW65C816InstructionFactory::CreateASL(uint16 uiCode, CW65InstructionCycles* directRMWCycles)
+CW65Instruction* CW65C816InstructionFactory::CreateASL(uint16 uiCode, CW65InstructionCycles* pcRMWCycles)
 {
-	INSTRUCTION(uiCode, directRMWCycles, "ASL", "Shift memory left 1 bit; result in memory and update NZC");
+	INSTRUCTION(uiCode, pcRMWCycles, "ASL", "Shift memory left 1 bit; result in memory and update NZC");
 }
 
 
@@ -1517,9 +1517,9 @@ CW65Instruction* CW65C816InstructionFactory::CreateCOP(uint16 uiCode, CW65Instru
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CW65Instruction* CW65C816InstructionFactory::CreateORA(uint16 uiCode, CW65InstructionCycles* directIndexedIndirectWithXCycles)
+CW65Instruction* CW65C816InstructionFactory::CreateORA(uint16 uiCode, CW65InstructionCycles* pcIndexedIndirectWithXCycles)
 {
-	INSTRUCTION(uiCode, directIndexedIndirectWithXCycles,
+	INSTRUCTION(uiCode, pcIndexedIndirectWithXCycles,
 	    "ORA", "'OR' memory with A; result in A and update NZ");
 }
 

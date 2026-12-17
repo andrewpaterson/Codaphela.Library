@@ -96,8 +96,8 @@ public:
 	size					NumGlyphs(void);
 	size					NumGeneratedGlyphs(void);
 
-	bool					StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize);
-	bool					Iterate(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize);
+	bool					StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize);
+	bool					Iterate(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize);
 
 protected:
 	void					RecolourGlyph(SGlyphDescription* psDescription);

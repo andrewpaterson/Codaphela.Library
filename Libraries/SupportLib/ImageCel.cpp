@@ -333,11 +333,11 @@ void CImageCel::Dump(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CImageCel::IsColumnTransparent(CPixelOpacityBase* pcOpacity, int32 x, int32 y1, int32 y2)
+bool CImageCel::IsColumnTransparent(CPixelOpacityBase* pcOpacity, int32 x, int32 iY1, int32 iY2)
 {
 	uint32		y;
 
-	for (y = (uint32)y1; y < (uint32)y2; y++)
+	for (y = (uint32)iY1; y < (uint32)iY2; y++)
 	{
 		if (!pcOpacity->IsTransparent(x, (int32)y))
 		{
@@ -352,11 +352,11 @@ bool CImageCel::IsColumnTransparent(CPixelOpacityBase* pcOpacity, int32 x, int32
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CImageCel::IsRowTransparent(CPixelOpacityBase* pcOpacity, int32 y, int32 x1, int32 x2)
+bool CImageCel::IsRowTransparent(CPixelOpacityBase* pcOpacity, int32 y, int32 iX1, int32 iX2)
 {
 	uint32		x;
 
-	for (x = (uint32)x1; x < (uint32)x2; x++)
+	for (x = (uint32)iX1; x < (uint32)iX2; x++)
 	{
 		if (!pcOpacity->IsTransparent((int32)x, y))
 		{

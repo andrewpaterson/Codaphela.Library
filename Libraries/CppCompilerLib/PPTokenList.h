@@ -33,7 +33,7 @@ public:
 	void		Init(void);
 	void		Kill(void);
 	char*		Print(CChars* psz, bool bShowFileAndLine = false);
-	void		Add(CPPToken* ppcToken);
+	void		Add(CPPToken* pcToken);
 	size		NumTokens(void) const;
 	CPPToken*	Get(size iTokenIndex);
 	void		Dump(void);

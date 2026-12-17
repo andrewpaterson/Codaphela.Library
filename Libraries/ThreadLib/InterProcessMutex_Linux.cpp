@@ -68,9 +68,9 @@ static_assert(sizeof(SLinuxInterProcessMutex) <= INTER_PROCESS_MUTEX_HANDLE_SIZE
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static SLinuxInterProcessMutex& LinuxMutex(uint8* paMutex)
+static SLinuxInterProcessMutex& LinuxMutex(uint8* puiMutex)
 {
-	return *(SLinuxInterProcessMutex*)paMutex;
+	return *(SLinuxInterProcessMutex*)puiMutex;
 }
 
 

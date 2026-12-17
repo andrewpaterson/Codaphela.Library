@@ -58,7 +58,7 @@ protected:
 
 public:
 	void				Init(void);
-	void				Init(CPointer* pcPointer);
+	void				Init(CPointer* ppPointer);
 	void				Init(CCollection* pcCollection);
 	void				Kill(void);
 
@@ -68,7 +68,7 @@ public:
 	CStackPointer*		FindLast(void);
 	CStackPointer*		GetNext(void) const;
 
-	CStackPointer*		Remove(CPointer* pcPointer, CFreeList* pcFreeList, bool* pbRemoved);
+	CStackPointer*		Remove(CPointer* ppPointer, CFreeList* pcFreeList, bool* pbRemoved);
 	CStackPointer*		Remove(CCollection* pcCollection, CFreeList* pcFreeList, bool* pbRemoved);
 	void				RemoveAll(CFreeList* pcFreeList);
 	void				ClearPointer(void);

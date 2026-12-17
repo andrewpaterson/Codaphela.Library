@@ -32,8 +32,8 @@ public:
 	float32				mfLength;
 	SFloat32Vec3		msEnd;		//msEnd of line
 
-	void	Set(SFloat32Vec3* sStart, SFloat32Vec3* sEnd);
-	void	Set(float32 x1, float32 y1, float32 z1, float32 x2, float32 y2, float32 z2);
+	void	Set(SFloat32Vec3* psStart, SFloat32Vec3* psEnd);
+	void	Set(float32 fX1, float32 fY1, float32 fZ1, float32 fX2, float32 fY2, float32 fZ2);
 	void	Set(void);
 	void	Copy(CLineSegment* pcSource);
 

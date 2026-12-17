@@ -124,7 +124,7 @@ public:
 
 	void				Clear(void);
 	void				AddRectangle(int32 iLeft, int32 iTop, int32 iWidth, int32 iHeight, ARGB32 sColour);
-	void				AddLine(float64 x0, float64 y0, float64 x1, float64 y1, float64 fThickness, ARGB32 sColour, EGeometryLineCap eCap = GLC_Square);
+	void				AddLine(float64 fX0, float64 fY0, float64 fX1, float64 fY1, float64 fThickness, ARGB32 sColour, EGeometryLineCap eCap = GLC_Square);
 	void				AddCircle(float64 x, float64 y, float64 fRadius, float64 fThickness, ARGB32 sColour);
 	void				AddFilledCircle(float64 x, float64 y, float64 fRadius, ARGB32 sColour);
 	void				AddPolygon(SFloat64Vec2* asPoints, size uiNumPoints, ARGB32 sColour);

@@ -182,14 +182,14 @@ static bool MapStringUnknownEntry(bool bExists, char* szKey, CUnknown** ppcValue
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CMapStringUnknown::StartIteration(SMapIterator* psIterator, char** ppcKey, CUnknown** ppcData)
+bool CMapStringUnknown::StartIteration(SMapIterator* psIterator, char** pszKey, CUnknown** ppcData)
 {
 	char*		szKey;
 	CUnknown**	ppcValue;
 	bool		bExists;
 
 	bExists = mcMap.StartIteration(psIterator, (void**)&szKey, NULL, (void**)&ppcValue, NULL);
-	return MapStringUnknownEntry(bExists, szKey, ppcValue, ppcKey, ppcData);
+	return MapStringUnknownEntry(bExists, szKey, ppcValue, pszKey, ppcData);
 }
 
 
@@ -197,14 +197,14 @@ bool CMapStringUnknown::StartIteration(SMapIterator* psIterator, char** ppcKey, 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CMapStringUnknown::Iterate(SMapIterator* psIterator, char** ppcKey, CUnknown** ppcData)
+bool CMapStringUnknown::Iterate(SMapIterator* psIterator, char** pszKey, CUnknown** ppcData)
 {
 	char*		szKey;
 	CUnknown**	ppcValue;
 	bool		bExists;
 
 	bExists = mcMap.Iterate(psIterator, (void**)&szKey, NULL, (void**)&ppcValue, NULL);
-	return MapStringUnknownEntry(bExists, szKey, ppcValue, ppcKey, ppcData);
+	return MapStringUnknownEntry(bExists, szKey, ppcValue, pszKey, ppcData);
 }
 
 

@@ -92,7 +92,7 @@ protected:
 
 	//By platform.
 	bool	StartProcess(const char* szExecutable, CArrayChars* paszArguments, const char* szWorkingDirectory, bool bCapture);
-	size	ReadPipe(void* pvPipe, char* pcBuffer, size uiMaxLength);
+	size	ReadPipe(void* pvPipe, char* szBuffer, size uiMaxLength);
 	void	ClosePipe(void* pvPipe);
 	bool	HasExited(int* piExitCode);
 	void	TerminateProcess(void);

@@ -30,7 +30,7 @@ protected:
 	void*					mpvRawInputContext;
 
 public:
-	void			Init(CMallocator* pcMallocator, HINSTANCE hInstance, HINSTANCE hPrevInstance, int nCmdShow, const char* szWindowClass);
+	void			Init(CMallocator* pcMallocator, HINSTANCE hInstance, HINSTANCE hPrevInstance, int iCmdShow, const char* szWindowClass);
 	void			Class(void) override;
 	void			Free(void) override;
 

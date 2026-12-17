@@ -106,7 +106,7 @@ public:
 protected:
 	void							SashMoved(CSash* pcSash, int32 iDelta);
 	void							Activated(void);
-	void							FieldEnded(CCellField* pcField, int32 eEnd);
+	void							FieldEnded(CCellField* pcField, int32 iEnd);
 	void							Scrolled(CScrollPane* pcScroll, SInt32Vec2 sPosition);
 	void							LayoutField(void);
 	int32							FindPointerColumn(void);

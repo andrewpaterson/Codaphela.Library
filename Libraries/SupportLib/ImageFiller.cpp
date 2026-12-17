@@ -66,13 +66,13 @@ void CImageFiller::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CImageFiller::Fill(int x, int y, CFillRectangle* pcDestSubImage, uint16 iMask)
+bool CImageFiller::Fill(int x, int y, CFillRectangle* pcDestSubImage, uint16 uiMask)
 {
 	SImageFill	sImageFill;
 
 	mpcDestSubImage = pcDestSubImage;
-	mpcDestSubImage->Init(iMask, x, y, x, y);
-	miMask = iMask;
+	mpcDestSubImage->Init(uiMask, x, y, x, y);
+	miMask = uiMask;
 
 	if (!Push(x, y, FILL_NONE))
 	{

@@ -62,7 +62,7 @@ protected:
 	void	PrintJump(CIRFunction* pcFunction, SIRJump* psJump);
 	void	PrintOperand(CIRFunction* pcFunction, uint8 uiKind, SIRReference sReference);
 	void	PrintTyped(CIRFunction* pcFunction, SIRType sType, SIRReference sReference);
-	void	PrintString(uint8* pucBytes, size uiLength);
+	void	PrintString(uint8* puiBytes, size uiLength);
 	void	NumberTemporary(CIRFunction* pcFunction, SIRReference sTemporary, uint32* puiNext);
 };
 

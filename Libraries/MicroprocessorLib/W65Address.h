@@ -32,7 +32,7 @@ public:
 };
 
 
-bool AreOffsetsOnDifferentPages(uint16 iOffsetFirst, uint16 iOffsetSecond);
+bool AreOffsetsOnDifferentPages(uint16 uiOffsetFirst, uint16 uiOffsetSecond);
 
 
 #endif // __ADDRESS_H__

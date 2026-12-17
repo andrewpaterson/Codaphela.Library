@@ -408,9 +408,9 @@ size CFont::NumGeneratedGlyphs(void)
 // not.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CFont::StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize)
+bool CFont::StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize)
 {
-	return mpDescription->StartIteration(psIterator, pvKey, piKeySize, iMaxKeySize);
+	return mpDescription->StartIteration(psIterator, puiKey, piKeySize, iMaxKeySize);
 }
 
 
@@ -418,9 +418,9 @@ bool CFont::StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, s
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CFont::Iterate(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize)
+bool CFont::Iterate(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize)
 {
-	return mpDescription->Iterate(psIterator, pvKey, piKeySize, iMaxKeySize);
+	return mpDescription->Iterate(psIterator, puiKey, piKeySize, iMaxKeySize);
 }
 
 

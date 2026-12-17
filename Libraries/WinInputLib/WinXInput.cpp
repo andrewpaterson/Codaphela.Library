@@ -28,12 +28,12 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CXInputDetail::Init(unsigned char	ucType, unsigned char ucSubType, unsigned short	usFlags)
+void CXInputDetail::Init(unsigned char	ucType, unsigned char ucSubType, unsigned short	uiFlags)
 {
 	CNativeDetail::Init();
 	this->ucType = ucType;
 	this->ucSubType = ucSubType;
-	this->usFlags = usFlags;
+	this->usFlags = uiFlags;
 
 	szID.Init();
 	AppendDescription(&szID);

@@ -1065,9 +1065,9 @@ bool CImage::IsValid(int x, int y)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CImage::IsSameFormat(Ptr<CImage> psOther)
+bool CImage::IsSameFormat(Ptr<CImage> pOther)
 {
-	return mcChannels.IsSameFormat(&psOther->mcChannels);
+	return mcChannels.IsSameFormat(&pOther->mcChannels);
 }
 
 

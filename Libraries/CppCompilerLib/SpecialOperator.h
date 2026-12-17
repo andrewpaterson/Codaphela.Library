@@ -43,7 +43,7 @@ public:
 	EPreprocessorSpecialOperator	meType;
 	int64							mlliID;
 
-	void							Init(char* pcName, EPreprocessorSpecialOperator eType, int64 lliID);
+	void							Init(char* szName, EPreprocessorSpecialOperator eType, int64 lliID);
 	void							Kill(void);
 	bool							Equals(CSpecialOperator* pcOther);
 	const char*						GetName(void) const;

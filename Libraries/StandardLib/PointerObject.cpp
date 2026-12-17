@@ -41,7 +41,7 @@ static CEmbeddedObject* const	gpcPointerNoObject = NULL;
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void LogPointerDebug(CPointer* pvThis, const char* szMethod)
+void LogPointerDebug(CPointer* ppThis, const char* szMethod)
 {
 	CBaseObject*	pcPointedTo;
 	CObject*		pcEmbedding;
@@ -51,7 +51,7 @@ void LogPointerDebug(CPointer* pvThis, const char* szMethod)
 
 	if (gbLogPointer)
 	{
-		pcEmbedding = pvThis->Embedding();
+		pcEmbedding = ppThis->Embedding();
 		sz.Init();
 		sz.Append(szMethod);
 		uiOriginalLength = sz.Length();
@@ -68,7 +68,7 @@ void LogPointerDebug(CPointer* pvThis, const char* szMethod)
 			sz.SetChar(60, '.');
 			sz.SetChar(61, '.');
 		}
-		sz.AppendPointer(pvThis);
+		sz.AppendPointer(ppThis);
 		sz.Append(' ');
 		if (pcEmbedding != NULL)
 		{
@@ -77,7 +77,7 @@ void LogPointerDebug(CPointer* pvThis, const char* szMethod)
 			sz.Append("}.");
 		}
 		sz.Append("Object {");
-		pcPointedTo = pvThis->BaseObject();
+		pcPointedTo = ppThis->BaseObject();
 		if (pcPointedTo)
 		{
 			pcPointedTo->PrintState(&sz);
@@ -110,13 +110,13 @@ CPointer::CPointer()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CPointer::CPointer(CPointer& cPointer)
+CPointer::CPointer(CPointer& pPointer)
 {
 	//Constructor only called if a Pointer is declared on the Stack.
 	mpcEmbedding = NULL;
 	mpcObject = NULL;
 
-	PointToFromOutside(&cPointer.mpcObject);
+	PointToFromOutside(&pPointer.mpcObject);
 
 	LOG_POINTER_DEBUG();
 }
@@ -126,13 +126,13 @@ CPointer::CPointer(CPointer& cPointer)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CPointer::CPointer(const CPointer& cPointer)
+CPointer::CPointer(const CPointer& pPointer)
 {
 	//Constructor only called if a Pointer is declared on the Stack.
 	mpcEmbedding = NULL;
 	mpcObject = NULL;
 
-	PointToFromOutside(&cPointer.mpcObject);
+	PointToFromOutside(&pPointer.mpcObject);
 
 	LOG_POINTER_DEBUG();
 }
@@ -271,9 +271,9 @@ bool CPointer::operator != (const CPointer& pPointer)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPointer::operator == (void* pcPointer)
+bool CPointer::operator == (void* pvPointer)
 {
-	return LoadObject() == pcPointer;
+	return LoadObject() == pvPointer;
 }
 
 
@@ -281,9 +281,9 @@ bool CPointer::operator == (void* pcPointer)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPointer::operator != (void* pcPointer)
+bool CPointer::operator != (void* pvPointer)
 {
-	return LoadObject() != pcPointer;
+	return LoadObject() != pvPointer;
 }
 
 

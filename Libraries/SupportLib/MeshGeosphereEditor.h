@@ -59,7 +59,7 @@ public:
 
 protected:
 	void	IcosahedronCorners(SFloat32Vec3* asCorners);
-	int		EdgeCorner(int aaiEdges[GEOSPHERE_ICOSAHEDRON_EDGES][2], int iFrom, int iTo, int iStep);
+	int		EdgeCorner(int iEdges[GEOSPHERE_ICOSAHEDRON_EDGES][2], int iFrom, int iTo, int iStep);
 	void	AddCorner(CMeshEditor* pcMeshEditor, SFloat32Vec3* asDirections, int iCorner, SFloat32Vec3* psDirection);
 	void	AddOutwardFace(CMeshEditor* pcMeshEditor, SFloat32Vec3* asDirections, int iStartPosition, int iCorner1, int iCorner2, int iCorner3);
 };

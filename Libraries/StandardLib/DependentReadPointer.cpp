@@ -25,12 +25,12 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CDependentReadPointer::Init(CEmbeddedObject** ppcPointedFrom, CBaseObject* pcContaining, OIndex oiPointedTo, uint16 iNumEmbedded, uint16 iEmbeddedIndex)
+void CDependentReadPointer::Init(CEmbeddedObject** ppcPointedFrom, CBaseObject* pcContaining, OIndex oiPointedTo, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex)
 {
 	mppcPointedFrom = ppcPointedFrom;
 	mpcContaining = pcContaining;
 	moiPointedTo = oiPointedTo;
-	miNumEmbedded = iNumEmbedded;
-	miEmbeddedIndex = iEmbeddedIndex;
+	miNumEmbedded = uiNumEmbedded;
+	miEmbeddedIndex = uiEmbeddedIndex;
 }
 

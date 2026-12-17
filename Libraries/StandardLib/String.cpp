@@ -205,9 +205,9 @@ Ptr<CString> CString::AppendBool(bool bValue, Ptr<CString> pTrue, Ptr<CString> p
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CString::AppendFlag(uint32 msFlags, uint32 uiFlag, Ptr<CString> pFlagName, bool bAppendComma)
+bool CString::AppendFlag(uint32 uiFlags, uint32 uiFlag, Ptr<CString> pFlagName, bool bAppendComma)
 {
-	return AppendFlag(msFlags, uiFlag, pFlagName->Text(), bAppendComma);
+	return AppendFlag(uiFlags, uiFlag, pFlagName->Text(), bAppendComma);
 }
 
 

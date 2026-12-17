@@ -159,11 +159,11 @@ bool CObjectWriter::WritePointer(CPointer& pObject)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CObjectWriter::WritePointer(CPointer* pObject)
+bool CObjectWriter::WritePointer(CPointer* ppObject)
 {
 	CEmbeddedObject* pcEmbeddedObject;
 
-	pcEmbeddedObject = pObject->Object();
+	pcEmbeddedObject = ppObject->Object();
 	return WriteDependent(pcEmbeddedObject);
 }
 

@@ -87,7 +87,7 @@ public:
 	size						NumStoredTiles(void) const;
 	size						NumCels(void);
 
-	bool						SetTiles(size x, size y, Ptr<CArrayImageCel> paCels, size uiIndices ...);
+	bool						SetTiles(size x, size y, Ptr<CArrayImageCel> pCels, size uiIndices ...);
 	void						ClearRow(size y);
 	void						Clear(void);
 	void						SetMapSize(SSizeVec2 sMapSize);
@@ -101,7 +101,7 @@ public:
 	Ptr<CImage>					CreateViewportImage(void);
 	Ptr<CImageCelBlitterCache>	CreateBlitterCache(void);
 
-	bool						EnsureBlitters(int32 x, int32 y, int32 xStop, int32 yStop);
+	bool						EnsureBlitters(int32 x, int32 y, int32 iXStop, int32 iYStop);
 	bool						CreateCelBlitters(void) override;
 	bool						HasCelBlitters(void) override;
 	bool						UsesCelBlitters(void) override;

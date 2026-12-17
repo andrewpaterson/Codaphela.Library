@@ -30,22 +30,22 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void AppendImageCelsIntegers(CLargeChars* szText, char* szIdentifier, int32* aiValues, size uiCount)
+void AppendImageCelsIntegers(CLargeChars* pszText, char* szIdentifier, int32* aiValues, size uiCount)
 {
 	size	i;
 
-	szText->Append("\t\t");
-	szText->Append(szIdentifier);
-	szText->Append("\t{");
+	pszText->Append("\t\t");
+	pszText->Append(szIdentifier);
+	pszText->Append("\t{");
 	for (i = 0; i < uiCount; i++)
 	{
 		if (i != 0)
 		{
-			szText->Append(", ");
+			pszText->Append(", ");
 		}
-		szText->Append(aiValues[i]);
+		pszText->Append(aiValues[i]);
 	}
-	szText->Append("};\n");
+	pszText->Append("};\n");
 }
 
 
@@ -54,7 +54,7 @@ void AppendImageCelsIntegers(CLargeChars* szText, char* szIdentifier, int32* aiV
 // Writes a block with the FileName and Directory of szPathName.
 //
 //////////////////////////////////////////////////////////////////////////
-void AppendImageCelsPath(CLargeChars* szText, char* szIdentifier, char* szPathName)
+void AppendImageCelsPath(CLargeChars* pszText, char* szIdentifier, char* szPathName)
 {
 	CChars		szFileName;
 	CChars		szDirectory;
@@ -67,13 +67,13 @@ void AppendImageCelsPath(CLargeChars* szText, char* szIdentifier, char* szPathNa
 	//Always write '/' so the file is the same on every platform.  The reader fixes the separators.
 	szDirectory.Replace('\\', '/');
 
-	szText->Append("\t");
-	szText->Append(szIdentifier);
-	szText->Append("\n\t{\n\t\tFileName\t\"");
-	szText->Append(szFileName);
-	szText->Append("\";\n\t\tDirectory\t\"");
-	szText->Append(szDirectory);
-	szText->Append("\";\n\t}\n");
+	pszText->Append("\t");
+	pszText->Append(szIdentifier);
+	pszText->Append("\n\t{\n\t\tFileName\t\"");
+	pszText->Append(szFileName);
+	pszText->Append("\";\n\t\tDirectory\t\"");
+	pszText->Append(szDirectory);
+	pszText->Append("\";\n\t}\n");
 
 	szFileName.Kill();
 	szDirectory.Kill();
@@ -84,7 +84,7 @@ void AppendImageCelsPath(CLargeChars* szText, char* szIdentifier, char* szPathNa
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CelsWriter(Ptr<CArrayImageCel> paCels, char* szImagePathName, char* szPathName)
+bool CelsWriter(Ptr<CArrayImageCel> pCels, char* szImagePathName, char* szPathName)
 {
 	CTextFile		cTextFile;
 	CLargeChars*	szText;
@@ -96,10 +96,10 @@ bool CelsWriter(Ptr<CArrayImageCel> paCels, char* szImagePathName, char* szPathN
 	int32			aiValues[4];
 	bool			bResult;
 
-	uiNumCels = paCels->NumElements();
+	uiNumCels = pCels->NumElements();
 	for (i = 0; i < uiNumCels; i++)
 	{
-		pCel = paCels->Get(i);
+		pCel = pCels->Get(i);
 		if (i == 0)
 		{
 			pImage = pCel->GetSourceImage();
@@ -118,7 +118,7 @@ bool CelsWriter(Ptr<CArrayImageCel> paCels, char* szImagePathName, char* szPathN
 
 	for (i = 0; i < uiNumCels; i++)
 	{
-		pCel = paCels->Get(i);
+		pCel = pCels->Get(i);
 		pcSubImage = pCel->GetSubImage();
 
 		szText->Append("\tCel\n\t{\n\t\tIndex\t");

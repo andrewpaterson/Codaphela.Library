@@ -46,7 +46,7 @@ public:
 	bool			Save(CObjectWriter* pcFile) override;
 
 	void			AddCel(Ptr<CImageCel> pCel);
-	void			AddCels(Ptr<CArrayImageCel> paCels);
+	void			AddCels(Ptr<CArrayImageCel> pCels);
 
 	int				NumCels(void);
 

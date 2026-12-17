@@ -28,11 +28,11 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CDefine::Init(CExternalString* pcName, int64 uiID, CDefineMap* pcDefineMap)
+void CDefine::Init(CExternalString* pcName, int64 iID, CDefineMap* pcDefineMap)
 {
 	maszArguments.Init();
 	miFlags = ((pcDefineMap == NULL) ? 0 : DEFINE_FLAGS_IN_MAP);
-	mlliID = uiID;
+	mlliID = iID;
 	mpcDefineMap = pcDefineMap;
 	mszName.Init(pcName);
 	mpcFile = NULL;

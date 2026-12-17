@@ -39,10 +39,10 @@ void CLineSegment::Set(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CLineSegment::Set(SFloat32Vec3* sStart, SFloat32Vec3* sEnd)
+void CLineSegment::Set(SFloat32Vec3* psStart, SFloat32Vec3* psEnd)
 {
-	msStart = (*sStart);
-	msEnd = (*sEnd);
+	msStart = (*psStart);
+	msEnd = (*psEnd);
 	Float32Vec3Subtract(&msDirection, &msEnd, &msStart);
 	mfLength = msDirection.Magnitude();
 	msDirection /= mfLength;
@@ -53,10 +53,10 @@ void CLineSegment::Set(SFloat32Vec3* sStart, SFloat32Vec3* sEnd)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CLineSegment::Set(float32 x1, float32 y1, float32 z1, float32 x2, float32 y2, float32 z2)
+void CLineSegment::Set(float32 fX1, float32 fY1, float32 fZ1, float32 fX2, float32 fY2, float32 fZ2)
 {
-	msStart.Init(x1, y1, z1);
-	msEnd.Init(x2, y2, z2);
+	msStart.Init(fX1, fY1, fZ1);
+	msEnd.Init(fX2, fY2, fZ2);
 	Float32Vec3Subtract(&msDirection, &msEnd, &msStart);
 	mfLength = msDirection.Magnitude();
 	msDirection /= mfLength;

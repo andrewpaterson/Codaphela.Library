@@ -46,17 +46,17 @@ public:
 	bool		Load(CFileReader* pcFileReader) override;
 
 	template<class M>
-	M*			Put(uint8* pvKey, size iKeySize);  //Note this allocates M and returns a pointer to it.  Not a pointer to the pointer in the map.
-	bool		Put(uint8* pvKey, size iKeySize, CUnknown* pcValue);
+	M*			Put(uint8* puiKey, size iKeySize);  //Note this allocates M and returns a pointer to it.  Not a pointer to the pointer in the map.
+	bool		Put(uint8* puiKey, size iKeySize, CUnknown* pcValue);
 	template<class M>
 	M*			Put(const char* szKey);
 	bool		Put(const char* szKey, CUnknown* pcValue);
-	CUnknown**	PutNode(uint8* pvKey, size iKeySize);
+	CUnknown**	PutNode(uint8* puiKey, size iKeySize);
 	CUnknown*	Get(const char* szKey);
-	CUnknown*	Get(uint8* pvKey, size iKeySize);
+	CUnknown*	Get(uint8* puiKey, size iKeySize);
 	bool		Remove(const char* szKey);
-	bool		Remove(uint8* pvKey, size iKeySize);
-	size		Remove(CUnknown* pvData);
+	bool		Remove(uint8* puiKey, size iKeySize);
+	size		Remove(CUnknown* pcData);
 
 	size		NumElements(void) const;
 	size		NonNullElements(void);
@@ -65,12 +65,12 @@ public:
 	bool		IsEmpty(void) const;
 	bool		IsNotEmpty(void) const;
 
-	bool		StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, CUnknown** ppvData);
-	bool		Iterate(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, CUnknown** ppvData);
-	bool		StartIteration(SIndexTreeMemoryUnsafeIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, CUnknown** ppvData);
-	bool		Iterate(SIndexTreeMemoryUnsafeIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, CUnknown** ppvData);
-	bool		StartIteration(SIndexTreeMemoryUnsafeIterator* psIterator, CUnknown** ppvData);
-	bool		Iterate(SIndexTreeMemoryUnsafeIterator* psIterator, CUnknown** ppvData);
+	bool		StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, CUnknown** ppcData);
+	bool		Iterate(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, CUnknown** ppcData);
+	bool		StartIteration(SIndexTreeMemoryUnsafeIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, CUnknown** ppcData);
+	bool		Iterate(SIndexTreeMemoryUnsafeIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, CUnknown** ppcData);
+	bool		StartIteration(SIndexTreeMemoryUnsafeIterator* psIterator, CUnknown** ppcData);
+	bool		Iterate(SIndexTreeMemoryUnsafeIterator* psIterator, CUnknown** ppcData);
 
 	bool		WriteIndexUnknownHeader(CFileWriter* pcFileWriter);
 	size		ReadIndexUnknownHeader(CFileReader* pcFileReader);
@@ -89,7 +89,7 @@ protected:
 //                                                                      //
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-M* CIndexUnknown::Put(uint8* pvKey, size iKeySize)
+M* CIndexUnknown::Put(uint8* puiKey, size iKeySize)
 {
 	M*	pv;
 
@@ -98,7 +98,7 @@ M* CIndexUnknown::Put(uint8* pvKey, size iKeySize)
 		return NULL;
 	}
 	pv = gcUnknowns.Add<M>();
-	return gcUnknowns.KeptOrFreed(pv, Put(pvKey, iKeySize, pv));
+	return gcUnknowns.KeptOrFreed(pv, Put(puiKey, iKeySize, pv));
 }
 
 

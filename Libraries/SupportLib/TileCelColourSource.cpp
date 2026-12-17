@@ -6,9 +6,9 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CTileCelColourSource::Init(uint8 iRed, uint8 iGreen, uint8 iBlue)
+void CTileCelColourSource::Init(uint8 uiRed, uint8 uiGreen, uint8 uiBlue)
 {
-	muiARGB = Set32BitColour(iRed, iGreen, iBlue);
+	muiARGB = Set32BitColour(uiRed, uiGreen, uiBlue);
 }
 
 

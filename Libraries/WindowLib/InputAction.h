@@ -50,12 +50,12 @@ enum EInputActionFilter
 //
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-void InputActionCallPointer(void* pvObject, uint8* pucFunction, void* pvArgument, void* pvValue)
+void InputActionCallPointer(void* pvObject, uint8* puiFunction, void* pvArgument, void* pvValue)
 {
 	void(M::*fFunction)(int x, int y);
 	SComponentInputEvent*	psEvent;
 
-	memcpy(&fFunction, pucFunction, sizeof(fFunction));
+	memcpy(&fFunction, puiFunction, sizeof(fFunction));
 	psEvent = (SComponentInputEvent*)pvArgument;
 	(((M*)pvObject)->*fFunction)(psEvent->x, psEvent->y);
 }

@@ -39,8 +39,8 @@ protected:
 	Ptr<CVulkanCanvasPainter>	mpPainter;
 
 public:
-	void						Init(CMallocator* pcMallocator, HINSTANCE hInstance, HINSTANCE hPrevInstance, int nCmdShow, const char* szWindowClass);
-	void						Init(CMallocator* pcMallocator, HINSTANCE hInstance, HINSTANCE hPrevInstance, int nCmdShow, const char* szWindowClass, Ptr<CVulkanDevice> pDevice);
+	void						Init(CMallocator* pcMallocator, HINSTANCE hInstance, HINSTANCE hPrevInstance, int iCmdShow, const char* szWindowClass);
+	void						Init(CMallocator* pcMallocator, HINSTANCE hInstance, HINSTANCE hPrevInstance, int iCmdShow, const char* szWindowClass, Ptr<CVulkanDevice> pDevice);
 	void						Class(void) override;
 
 	bool						IsReady(void);
@@ -63,7 +63,7 @@ protected:
 	bool				mbThroughGDI;
 
 public:
-	void	Init(CWindow* pcWindow, CVulkanWinGDIWindowFactory* pcWindowFactory, HINSTANCE hInstance, HINSTANCE hPrevInstance, int nCmdShow, const char* szWindowClass);
+	void	Init(CWindow* pcWindow, CVulkanWinGDIWindowFactory* pcWindowFactory, HINSTANCE hInstance, HINSTANCE hPrevInstance, int iCmdShow, const char* szWindowClass);
 	void	Kill(void) override;
 
 	void	Present(CNativeCanvas* pcNativeCanvas, int32 iWidth, int32 iHeight) override;
@@ -77,7 +77,7 @@ protected:
 
 
 //A program's windows: on Vulkan (CVulkanWinGDIWindowFactory) if bVulkan and there's a device that can present, otherwise GDI's.
-Ptr<CWinGDIWindowFactory>	CreateVulkanOrGDIWindowFactory(bool bVulkan, CMallocator* pcMallocator, HINSTANCE hInstance, HINSTANCE hPrevInstance, int nCmdShow, const char* szWindowClass);
+Ptr<CWinGDIWindowFactory>	CreateVulkanOrGDIWindowFactory(bool bVulkan, CMallocator* pcMallocator, HINSTANCE hInstance, HINSTANCE hPrevInstance, int iCmdShow, const char* szWindowClass);
 
 
 #endif // __VULKAN_WIN_GDI_WINDOW_FACTORY_H__

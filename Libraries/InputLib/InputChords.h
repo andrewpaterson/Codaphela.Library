@@ -103,8 +103,8 @@ public:
 	CInputChord*			FindMatchingChord(CInputChord* pcChord);
 	void					RemoveChord(CInputChord* pcChord);
 
-	bool					StartChordsIteration(SSetIterator* psIter, CInputChord** ppChord);
-	bool					IterateChords(SSetIterator* psIter, CInputChord** ppChord);
+	bool					StartChordsIteration(SSetIterator* psIter, CInputChord** ppcChord);
+	bool					IterateChords(SSetIterator* psIter, CInputChord** ppcChord);
 
 	void					BeginUpdate(uint32 uiTime);
 	void					EndUpdate(void);

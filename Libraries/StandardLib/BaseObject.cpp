@@ -2125,14 +2125,14 @@ void CBaseObject::Nes(CPointerField* pcField)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CPointerField* CBaseObject::Pointer(CPointer* pcPointer, const char* szFieldName)
+CPointerField* CBaseObject::Pointer(CPointer* ppPointer, const char* szFieldName)
 {
 	if (mpcClass == NULL)
 	{
 		FailHasClassField(__METHOD__);
 		return NULL;
 	}
-	return mpcClass->Pointer(this, pcPointer, szFieldName);
+	return mpcClass->Pointer(this, ppPointer, szFieldName);
 }
 
 

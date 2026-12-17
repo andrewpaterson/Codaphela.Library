@@ -389,9 +389,9 @@ bool CFontDescription::IsWhitespace(uint16 c)
 // The keys of every character in the font.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CFontDescription::StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize)
+bool CFontDescription::StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize)
 {
-	return macGlyphs.StartIteration(psIterator, pvKey, piKeySize, iMaxKeySize, NULL);
+	return macGlyphs.StartIteration(psIterator, puiKey, piKeySize, iMaxKeySize, NULL);
 }
 
 
@@ -399,9 +399,9 @@ bool CFontDescription::StartIteration(SIndexTreeMemoryIterator* psIterator, uint
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CFontDescription::Iterate(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize)
+bool CFontDescription::Iterate(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize)
 {
-	return macGlyphs.Iterate(psIterator, pvKey, piKeySize, iMaxKeySize, NULL);
+	return macGlyphs.Iterate(psIterator, puiKey, piKeySize, iMaxKeySize, NULL);
 }
 
 

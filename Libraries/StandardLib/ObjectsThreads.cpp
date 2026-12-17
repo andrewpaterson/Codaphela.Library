@@ -357,7 +357,7 @@ bool ObjectsThreadsAllInSinceMark(void)
 // worker's own objects keep their froms themselves: the tables are for main objects attached to the main root.
 //
 //////////////////////////////////////////////////////////////////////////
-NO_INLINE bool ThreadStackFromAddInside(CEmbeddedObject* pcObject, CPointer* pcPointer)
+NO_INLINE bool ThreadStackFromAddInside(CEmbeddedObject* pcObject, CPointer* ppPointer)
 {
 	SObjectsThread*		psThread;
 	SThreadStackFrom*	psFrom;
@@ -369,7 +369,7 @@ NO_INLINE bool ThreadStackFromAddInside(CEmbeddedObject* pcObject, CPointer* pcP
 	}
 
 	psFrom = psThread->asStackFroms.Add();
-	psFrom->pcPointer = pcPointer;
+	psFrom->pcPointer = ppPointer;
 	psFrom->pcObject = pcObject;
 	if (!psThread->bKeeping)
 	{
@@ -407,12 +407,12 @@ static SObjectsThread* ObjectsThreadKeeping(size uiThread)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Takes pcPointer's from of pcObject out of the thread's, if it is one of them: the last looked at first.  What was
+// Takes ppPointer's from of pcObject out of the thread's, if it is one of them: the last looked at first.  What was
 // last takes its place.  Matched on both: a pointer pointed from one object at another has a from of each for a while
 // (PointToInside adds the new before it takes off the old), and it is the old one that goes.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool ObjectsThreadRemoveStackFrom(SObjectsThread* psThread, CEmbeddedObject* pcObject, CPointer* pcPointer)
+static bool ObjectsThreadRemoveStackFrom(SObjectsThread* psThread, CEmbeddedObject* pcObject, CPointer* ppPointer)
 {
 	SThreadStackFrom*	pasFroms;
 	size				i;
@@ -422,7 +422,7 @@ static bool ObjectsThreadRemoveStackFrom(SObjectsThread* psThread, CEmbeddedObje
 	while (i > 0)
 	{
 		i--;
-		if ((pasFroms[i].pcPointer == pcPointer) && (pasFroms[i].pcObject == pcObject))
+		if ((pasFroms[i].pcPointer == ppPointer) && (pasFroms[i].pcObject == pcObject))
 		{
 			psThread->asStackFroms.RemoveAt(i, false);
 			return true;
@@ -440,7 +440,7 @@ static bool ObjectsThreadRemoveStackFrom(SObjectsThread* psThread, CEmbeddedObje
 // froms themselves (ThreadStackFromAddInside) and are the worker's alone: it asks about them without the lock.
 //
 //////////////////////////////////////////////////////////////////////////
-NO_INLINE bool ThreadStackFromRemoveInside(CEmbeddedObject* pcObject, CPointer* pcPointer)
+NO_INLINE bool ThreadStackFromRemoveInside(CEmbeddedObject* pcObject, CPointer* ppPointer)
 {
 	SObjectsThread*		psThread;
 
@@ -450,7 +450,7 @@ NO_INLINE bool ThreadStackFromRemoveInside(CEmbeddedObject* pcObject, CPointer* 
 	}
 
 	psThread = gpsObjectsThread;
-	return (psThread != NULL) && ObjectsThreadRemoveStackFrom(psThread, pcObject, pcPointer);
+	return (psThread != NULL) && ObjectsThreadRemoveStackFrom(psThread, pcObject, ppPointer);
 }
 
 
@@ -458,7 +458,7 @@ NO_INLINE bool ThreadStackFromRemoveInside(CEmbeddedObject* pcObject, CPointer* 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-NO_INLINE bool ThreadStackFromRemoveAnywhereInside(CEmbeddedObject* pcObject, CPointer* pcPointer)
+NO_INLINE bool ThreadStackFromRemoveAnywhereInside(CEmbeddedObject* pcObject, CPointer* ppPointer)
 {
 	SObjectsThread*		psThread;
 	size				i;
@@ -471,7 +471,7 @@ NO_INLINE bool ThreadStackFromRemoveAnywhereInside(CEmbeddedObject* pcObject, CP
 	for (i = 0; i < gapsObjectsThreads.NumElements(); i++)
 	{
 		psThread = ObjectsThreadKeeping(i);
-		if ((psThread != NULL) && ObjectsThreadRemoveStackFrom(psThread, pcObject, pcPointer))
+		if ((psThread != NULL) && ObjectsThreadRemoveStackFrom(psThread, pcObject, ppPointer))
 		{
 			return true;
 		}

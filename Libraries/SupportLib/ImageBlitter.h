@@ -96,7 +96,7 @@ protected:
 	bool			CreateImageRowBlittersByOpacity(CBaseImageRowBlitter* pcTranslucent, CBaseImageRowBlitter* pcOpaque, CImageRowBlitterFactory* pcBlitterFactory, bool bAllowSizing);
 	bool			CreateImageRowBlitterRGBByteAlphaByteUseCacheFunc(CImageBlitterFormat* pcFormat, CImageRowBlitterFactory* pcBlitterCache, CreateImageRowBlitterFunc fCreateRGBByteAlphaByteTranslucent, CreateImageRowBlitterFunc fCreateByteAlignedOpaque, bool bAllowSizing);
 
-	void			AddBlitter(CBaseImageRowBlitter* pcBlitter, CImageRowBlitterFactory* pcBlitterFactory, size xStart, size xEnd, size yOffset, bool bAllowSizing);
+	void			AddBlitter(CBaseImageRowBlitter* pcBlitter, CImageRowBlitterFactory* pcBlitterFactory, size uiXStart, size uiXEnd, size uiYOffset, bool bAllowSizing);
 };
 
 

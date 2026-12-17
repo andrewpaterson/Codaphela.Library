@@ -3257,12 +3257,12 @@ bool CCPPIndex::AnyBaseFrom(CCPPIndexSymbol* pcClass, FCPPIndexClassTest fTest, 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether pcClass is pcSymbol, AnyBase's test for IsDerivedFrom.
+// Whether pcClass is pvSymbol, AnyBase's test for IsDerivedFrom.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool IsCPPIndexSameSymbol(CCPPIndexSymbol* pcClass, const void* pcSymbol)
+static bool IsCPPIndexSameSymbol(CCPPIndexSymbol* pcClass, const void* pvSymbol)
 {
-	return pcClass == pcSymbol;
+	return pcClass == pvSymbol;
 }
 
 

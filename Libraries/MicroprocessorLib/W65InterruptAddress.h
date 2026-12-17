@@ -10,7 +10,7 @@ private:
 	CW65InterruptVector*   mpcInterruptVector;
 
 public:
-	void	Init(CW65InterruptVector* pcinterruptVector);
+	void	Init(CW65InterruptVector* pcVector);
 	void	Kill(void) override;
 
 	int32	GetOffset(CW65CCore* pcCPU) override;

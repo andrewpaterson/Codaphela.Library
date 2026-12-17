@@ -160,7 +160,7 @@ void CMeshGeosphereEditor::IcosahedronCorners(SFloat32Vec3* asCorners)
 // the icosahedron's own.
 //
 //////////////////////////////////////////////////////////////////////////
-int CMeshGeosphereEditor::EdgeCorner(int aaiEdges[GEOSPHERE_ICOSAHEDRON_EDGES][2], int iFrom, int iTo, int iStep)
+int CMeshGeosphereEditor::EdgeCorner(int iEdges[GEOSPHERE_ICOSAHEDRON_EDGES][2], int iFrom, int iTo, int iStep)
 {
 	int		e;
 	int		iFirst;
@@ -168,11 +168,11 @@ int CMeshGeosphereEditor::EdgeCorner(int aaiEdges[GEOSPHERE_ICOSAHEDRON_EDGES][2
 	for (e = 0; e < GEOSPHERE_ICOSAHEDRON_EDGES; e++)
 	{
 		iFirst = GEOSPHERE_ICOSAHEDRON_CORNERS + (e * (miSegments - 1));
-		if ((aaiEdges[e][0] == iFrom) && (aaiEdges[e][1] == iTo))
+		if ((iEdges[e][0] == iFrom) && (iEdges[e][1] == iTo))
 		{
 			return iFirst + (iStep - 1);
 		}
-		else if ((aaiEdges[e][0] == iTo) && (aaiEdges[e][1] == iFrom))
+		else if ((iEdges[e][0] == iTo) && (iEdges[e][1] == iFrom))
 		{
 			return iFirst + (miSegments - iStep - 1);
 		}

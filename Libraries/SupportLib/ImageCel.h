@@ -61,8 +61,8 @@ public:
 	//Remove these from CImageCel, create a new class CDividerCel and put them there.
 	virtual	void			CropTransparentBorders(void);
 			void			CropTransparentBorders(CPixelOpacityBase* pcPixelOpacity);
-			bool			IsColumnTransparent(CPixelOpacityBase* pcOpacity, int32 x, int32 y1, int32 y2); //X/Y in Source space
-			bool			IsRowTransparent(CPixelOpacityBase* pcOpacity, int32 y, int32 x1, int32 x2);  //X/Y in Source space
+			bool			IsColumnTransparent(CPixelOpacityBase* pcOpacity, int32 x, int32 iY1, int32 iY2); //X/Y in Source space
+			bool			IsRowTransparent(CPixelOpacityBase* pcOpacity, int32 y, int32 iX1, int32 iX2);  //X/Y in Source space
 
 	virtual	void			GetAllChannels(CArrayChannel* pasChannels);
 	virtual	bool			MustFixDrawOpacity(void);

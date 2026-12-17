@@ -28,9 +28,9 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MEMBER_CALL_FUNCTION_SIZE	32
 
 
-//Calls the member function kept in pucFunction on pvObject, giving it what it needs of pvArgument and of the value
+//Calls the member function kept in puiFunction on pvObject, giving it what it needs of pvArgument and of the value
 //pvValue points to.
-typedef void (*MemberCallThunk)(void* pvObject, uint8* pucFunction, void* pvArgument, void* pvValue);
+typedef void (*MemberCallThunk)(void* pvObject, uint8* puiFunction, void* pvArgument, void* pvValue);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -39,11 +39,11 @@ typedef void (*MemberCallThunk)(void* pvObject, uint8* pucFunction, void* pvArgu
 //
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-void MemberCallPlain(void* pvObject, uint8* pucFunction, void* pvArgument, void* pvValue)
+void MemberCallPlain(void* pvObject, uint8* puiFunction, void* pvArgument, void* pvValue)
 {
 	void(M::*fFunction)(void);
 
-	memcpy(&fFunction, pucFunction, sizeof(fFunction));
+	memcpy(&fFunction, puiFunction, sizeof(fFunction));
 	(((M*)pvObject)->*fFunction)();
 }
 
@@ -55,11 +55,11 @@ void MemberCallPlain(void* pvObject, uint8* pucFunction, void* pvArgument, void*
 //
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-void MemberCallAsk(void* pvObject, uint8* pucFunction, void* pvArgument, void* pvValue)
+void MemberCallAsk(void* pvObject, uint8* puiFunction, void* pvArgument, void* pvValue)
 {
 	bool(M::*fFunction)(void);
 
-	memcpy(&fFunction, pucFunction, sizeof(fFunction));
+	memcpy(&fFunction, puiFunction, sizeof(fFunction));
 	bool	bAnswer;
 
 	//Called without a place for the answer (Call rather than Ask), it's dropped.
@@ -77,11 +77,11 @@ void MemberCallAsk(void* pvObject, uint8* pucFunction, void* pvArgument, void* p
 //
 //////////////////////////////////////////////////////////////////////////
 template<class M, class A>
-void MemberCallWith(void* pvObject, uint8* pucFunction, void* pvArgument, void* pvValue)
+void MemberCallWith(void* pvObject, uint8* puiFunction, void* pvArgument, void* pvValue)
 {
 	void(M::*fFunction)(A*);
 
-	memcpy(&fFunction, pucFunction, sizeof(fFunction));
+	memcpy(&fFunction, puiFunction, sizeof(fFunction));
 	(((M*)pvObject)->*fFunction)((A*)pvArgument);
 }
 
@@ -93,11 +93,11 @@ void MemberCallWith(void* pvObject, uint8* pucFunction, void* pvArgument, void* 
 //
 //////////////////////////////////////////////////////////////////////////
 template<class M, class A, class V>
-void MemberCallWithValue(void* pvObject, uint8* pucFunction, void* pvArgument, void* pvValue)
+void MemberCallWithValue(void* pvObject, uint8* puiFunction, void* pvArgument, void* pvValue)
 {
 	void(M::*fFunction)(A*, V);
 
-	memcpy(&fFunction, pucFunction, sizeof(fFunction));
+	memcpy(&fFunction, puiFunction, sizeof(fFunction));
 	(((M*)pvObject)->*fFunction)((A*)pvArgument, *(V*)pvValue);
 }
 

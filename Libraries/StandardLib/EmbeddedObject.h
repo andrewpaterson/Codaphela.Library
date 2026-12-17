@@ -101,7 +101,7 @@ public:
 								CEmbeddedObject();
 								~CEmbeddedObject();
 
-	static	int					CompareIndex(const void* ppvObject1, const void* ppvObject2);
+	static	int					CompareIndex(const void* pvObject1, const void* pvObject2);
 
 			void				Kill(void) override;
 	virtual void				KillInternal(bool bHeapFromChanged, bool bValidateNotEmbedded);
@@ -116,7 +116,7 @@ public:
 	virtual bool				Save(CObjectWriter* pcFile) =0;
 	virtual bool				Load(CObjectReader* pcFile) =0;
 	virtual bool				IsHollow(void) const =0;
-	virtual size				RemapPointerTos(CEmbeddedObject* pcOld, CEmbeddedObject* mpcObject);
+	virtual size				RemapPointerTos(CEmbeddedObject* pcOld, CEmbeddedObject* pcObject);
 	virtual bool				SetDistToRoot(int iDistToRoot) =0;
 	virtual int					GetDistToRoot(void) =0;
 	virtual OIndex				GetIndex(void) const;
@@ -161,15 +161,15 @@ public:
 			void				GetHeapFromPointers(CArrayHeapFromPointer* pacPointers);
 	virtual void				GetPointerFieldsTo(CEmbeddedObject* pcTo, CArrayHeapFromPointer* pacPointers);
 
-			bool				AddStackFrom(CPointer* pcPointer, bool bValidate);
+			bool				AddStackFrom(CPointer* ppPointer, bool bValidate);
 			bool				AddStackFrom(CCollection* pcCollection, bool bValidate);
 			bool				AddStackPointersForRemap(CStackPointer* pcStackPointer);
 			bool				HasStackFroms(void);
 			bool				UnlinkHeapFrom(CBaseObject* pcFrom);  //These only unlink; they never free.  See CObjects::FromRemoved.
 			bool				HasOwnHeapFromCloserThan(int iDistToRoot);
 			bool				IsBeingFreed(void);
-			bool				UnlinkStackFrom(CPointer* pcPointer);
-			bool				UnlinkStackFromOfThreads(CPointer* pcPointer);
+			bool				UnlinkStackFrom(CPointer* ppPointer);
+			bool				UnlinkStackFromOfThreads(CPointer* ppPointer);
 			bool				IsAttachedToRoot(void);
 			bool				IsThreadsOwn(void);
 			CObjects*			GetWorkerObjects(void);
@@ -178,10 +178,10 @@ public:
 			void				KeepWorkersOwnTos(CArrayEmbeddedObjectPtr* papcTos, size uiFirst);
 			void				KeepWorkersOwnTosLocking(CArrayEmbeddedObjectPtr* papcTos, size uiFirst);
 			void				ValidateWorkersOwn(CBaseObject* pcFromObject);
-			void				AddStackFromReading(CPointer* pcPointer);
-			bool				UnlinkStackFromReading(CPointer* pcPointer);
+			void				AddStackFromReading(CPointer* ppPointer);
+			bool				UnlinkStackFromReading(CPointer* ppPointer);
 			bool				UnlinkStackFrom(CCollection* pcCollection);
-			EFreeResult			RemoveStackFromTryFree(CPointer* pcPointer);
+			EFreeResult			RemoveStackFromTryFree(CPointer* ppPointer);
 	virtual size				NumStackFroms(void);
 			CStackPointer*		GetFirstStackFrom(void) const;
 
@@ -203,7 +203,7 @@ public:
 			bool				FailNotExpectedToBeEmbedded(const char* szMethod);
 			bool				FailExpectedToBeEmbedded(const char* szMethod);
 			bool				TestRemoveHeapFrom(CBaseObject* pcFromObject);
-			bool				TestRemoveStackFrom(CPointer* pcPointer);
+			bool				TestRemoveStackFrom(CPointer* ppPointer);
 
 			void				PrintHeapFroms(CChars* psz);
 			void				DumpHeapFroms(void);

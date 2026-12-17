@@ -689,12 +689,12 @@ public:
 	CArrayOIndex*		mpaoiHolders;
 	CDataConnection*	mpcDataConnection;
 
-	bool AddDependent(CObjectIdentifier* pcHeader, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingPtrToBeUpdated, uint16 iNumEmbedded, uint16 iEmbeddedIndex) override
+	bool AddDependent(CObjectIdentifier* pcHeader, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingPtrToBeUpdated, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex) override
 	{
 		return true;
 	}
 
-	bool AddReverseDependent(CObjectIdentifier* pcHeader, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingHeapFrom, uint16 iNumEmbedded, uint16 iEmbeddedIndex) override
+	bool AddReverseDependent(CObjectIdentifier* pcHeader, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingHeapFrom, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex) override
 	{
 		OIndex	oi;
 
@@ -3059,9 +3059,9 @@ bool CObjects::ReplaceBaseObject(CBaseObject* pcExisting, CBaseObject* pcObject)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CObjects::TestRemoveMemoryIdentifiers(CBaseObject* pvObject)
+bool CObjects::TestRemoveMemoryIdentifiers(CBaseObject* pcObject)
 {
-	return mcMemory.RemoveIdentifiers(pvObject);
+	return mcMemory.RemoveIdentifiers(pcObject);
 }
 
 

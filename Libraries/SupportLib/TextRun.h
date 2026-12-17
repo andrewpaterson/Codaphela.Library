@@ -43,7 +43,7 @@ protected:
 	ARGB32					msDecorationColour;
 
 public:
-	void			Init(CFont* mpcFont, CText* pcText);
+	void			Init(CFont* pcFont, CText* pcText);
 	void			Kill(void);
 
 	bool			Load(CObjectReader* pcFile);

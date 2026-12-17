@@ -33,11 +33,11 @@ public:
 	void			Init(void);
 	void			Kill(void);
 
-	CStackPointer*	Add(CPointer* pcPointer);
+	CStackPointer*	Add(CPointer* ppPointer);
 	CStackPointer*	Add(CCollection* pcCollection);
 
 	void			RemoveAll(CStackPointer* pcFirst);
-	CStackPointer*	Remove(CStackPointer* pcFirst, CPointer* pcPointer, bool* pbRemoved);
+	CStackPointer*	Remove(CStackPointer* pcFirst, CPointer* ppPointer, bool* pbRemoved);
 	CStackPointer*	Remove(CStackPointer* pcFirst, CCollection* pcCollection, bool* pbRemoved);
 	void			ClearAllPointers(void);
 

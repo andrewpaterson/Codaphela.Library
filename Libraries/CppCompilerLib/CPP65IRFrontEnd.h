@@ -516,7 +516,7 @@ protected:
 	bool			MemberPointerPlace(CCPPSyntaxBinaryExpression* pcBinary, SCPP65IRPlace* psPlace);
 	bool			ImplicitArgument(CCPPSyntaxImplicitArgument* pcArgument, SCPP65IRValue* psValue);
 	bool			LiteralCall(CCPPSyntax* pcLiteral, SCPP65IRValue* psValue);
-	void			StringData(char* pcBytes, size uiLength, SCPP65IRValue* psValue);
+	void			StringData(char* szBytes, size uiLength, SCPP65IRValue* psValue);
 	bool			Place(CCPPSyntax* pcExpression, SCPP65IRPlace* psPlace);
 	bool			IsReferenceCast(CCPPSyntax* pcExpression);
 	bool			ReferenceCastPlace(CCPPSyntax* pcCast, SCPP65Type* psReference, SCPP65IRPlace* psPlace);

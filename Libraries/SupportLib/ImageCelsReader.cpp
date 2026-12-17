@@ -32,7 +32,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate GetImageCelsQuotedString(CTextParser* pcTextParser, CChars* szDest)
+ETristate GetImageCelsQuotedString(CTextParser* pcTextParser, CChars* pszDest)
 {
 	const char*		szStart;
 	const char*		szEnd;
@@ -43,7 +43,7 @@ ETristate GetImageCelsQuotedString(CTextParser* pcTextParser, CChars* szDest)
 	szEnd = pcTextParser->mszParserPos;
 	pcTextParser->StepRight();
 
-	szDest->AppendSubString(szStart, szEnd);
+	pszDest->AppendSubString(szStart, szEnd);
 	return TRITRUE;
 }
 
@@ -52,10 +52,10 @@ ETristate GetImageCelsQuotedString(CTextParser* pcTextParser, CChars* szDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate GetImageCelsIdentifierAndString(CTextParser* pcTextParser, char* szIdentifier, CChars* szDest)
+ETristate GetImageCelsIdentifierAndString(CTextParser* pcTextParser, char* szIdentifier, CChars* pszDest)
 {
 	ReturnOnErrorAndFalse(pcTextParser->GetExactIdentifier(szIdentifier));
-	ReturnOnErrorAndFalse(GetImageCelsQuotedString(pcTextParser, szDest));
+	ReturnOnErrorAndFalse(GetImageCelsQuotedString(pcTextParser, pszDest));
 	pcTextParser->GetExactCharacter(';');
 	return TRITRUE;
 }
@@ -90,7 +90,7 @@ ETristate GetImageCelsIdentifierAndIntegers(CTextParser* pcTextParser, char* szI
 // Reads a block with a FileName and a Directory into one path.
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate GetImageCelsPath(CTextParser* pcTextParser, char* szIdentifier, CChars* szPathName)
+ETristate GetImageCelsPath(CTextParser* pcTextParser, char* szIdentifier, CChars* pszPathName)
 {
 	CChars		szFileName;
 	CChars		szDirectory;
@@ -114,10 +114,10 @@ ETristate GetImageCelsPath(CTextParser* pcTextParser, char* szIdentifier, CChars
 
 	if (tResult == TRITRUE)
 	{
-		szPathName->Append(szDirectory);
-		cFileUtil.AppendToPath(szPathName, szFileName.Text());
-		cFileUtil.FixSeparators(szPathName);
-		cFileUtil.CollapsePath(szPathName);
+		pszPathName->Append(szDirectory);
+		cFileUtil.AppendToPath(pszPathName, szFileName.Text());
+		cFileUtil.FixSeparators(pszPathName);
+		cFileUtil.CollapsePath(pszPathName);
 	}
 	szFileName.Kill();
 	szDirectory.Kill();
@@ -131,7 +131,7 @@ ETristate GetImageCelsPath(CTextParser* pcTextParser, char* szIdentifier, CChars
 // counted in and out of the objects for every cel.
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate GetImageCelsCel(CTextParser* pcTextParser, Ptr<CImage>& pImage, Ptr<CArrayImageCel>& paCels)
+ETristate GetImageCelsCel(CTextParser* pcTextParser, Ptr<CImage>& pImage, Ptr<CArrayImageCel>& pCels)
 {
 	int64			iIndex;
 	CChars			szName;
@@ -150,7 +150,7 @@ ETristate GetImageCelsCel(CTextParser* pcTextParser, Ptr<CImage>& pImage, Ptr<CA
 	if (tResult == TRITRUE)
 	{
 		pcTextParser->GetExactCharacter(';');
-		if ((iIndex < 0) || ((size)iIndex != paCels->NumElements()))
+		if ((iIndex < 0) || ((size)iIndex != pCels->NumElements()))
 		{
 			return TRIERROR;
 		}
@@ -201,7 +201,7 @@ ETristate GetImageCelsCel(CTextParser* pcTextParser, Ptr<CImage>& pImage, Ptr<CA
 
 	//The alignment is stored as it is, not as SUB_IMAGE_ALIGNMENT flags.
 	pCel->GetSubImage()->msAlignment.Init(aiAlign[0], aiAlign[1]);
-	paCels->Add(pCel);
+	pCels->Add(pCel);
 	return TRITRUE;
 }
 

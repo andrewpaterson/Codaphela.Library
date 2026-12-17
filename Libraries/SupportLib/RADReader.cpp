@@ -99,7 +99,7 @@ bool AddChannelsFromText(CTextParser* pcTextParser, Ptr<CImage> pImport)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool SetFromText(CTextParser* pcTextParser, Ptr<CImage> pImport, CChars* szRawFileName)
+bool SetFromText(CTextParser* pcTextParser, Ptr<CImage> pImport, CChars* pszRawFileName)
 {
 	int64		iWidth;
 	int64		iHeight;
@@ -131,10 +131,10 @@ bool SetFromText(CTextParser* pcTextParser, Ptr<CImage> pImport, CChars* szRawFi
 	pcTextParser->GetExactCharacter(';');
 	sz.Init();
 	sz.AppendSubString(szFileNameStart, szFileNameEnd);
-	cFileUtil.AppendToPath(szRawFileName, sz.Text());
+	cFileUtil.AppendToPath(pszRawFileName, sz.Text());
 	sz.Kill();
-	cFileUtil.FixSeparators(szRawFileName);
-	cFileUtil.CollapsePath(szRawFileName);
+	cFileUtil.FixSeparators(pszRawFileName);
+	cFileUtil.CollapsePath(pszRawFileName);
 
 	ReturnOnErrorAndFalse(pcTextParser->GetExactCharacter('}'));
 	pcTextParser->GetExactCharacter(';');

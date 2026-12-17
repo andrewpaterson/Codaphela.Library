@@ -71,7 +71,7 @@ public:
 
 	void	AddValue(SIRType sType, uint64 ulliBits);
 	void	AddSymbol(SIRType sType, uint32 uiSymbol, int64 lliOffset);
-	void	AddBytes(const uint8* pucBytes, size uiLength);
+	void	AddBytes(const uint8* puiBytes, size uiLength);
 	void	AddZero(size uiBytes);
 	size	Size(CIRModule* pcModule);
 

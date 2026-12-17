@@ -236,7 +236,7 @@ void CWinRawInput::ResetDeviceDetails(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CRawInputDeviceDetail* CWinRawInput::AddRawDeviceDetails(void* pDevice, char* szDeviceName, void* psRidInfo)
+CRawInputDeviceDetail* CWinRawInput::AddRawDeviceDetails(void* pvDevice, char* szDeviceName, void* pvRidInfo)
 {
 	HKEY				hKey;
 	DWORD				dwLength;
@@ -252,8 +252,8 @@ CRawInputDeviceDetail* CWinRawInput::AddRawDeviceDetails(void* pDevice, char* sz
 	URawID				uRawID;
 	HANDLE				hDevice;
 
-	pRawInputDeviceList = (RAWINPUTDEVICELIST*)pDevice;
-	pRidDeviceInfo = (RID_DEVICE_INFO*)psRidInfo;
+	pRawInputDeviceList = (RAWINPUTDEVICELIST*)pvDevice;
+	pRidDeviceInfo = (RID_DEVICE_INFO*)pvRidInfo;
 	dwLength = 1000;
 	szGuid.Init(szDeviceName);
 	iEnd = szGuid.FindFromEnd('#');
@@ -322,7 +322,7 @@ CRawInputDeviceDetail* CWinRawInput::AddRawDeviceDetails(void* pDevice, char* sz
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CWinRawInput::UpdateJoystickDetails(void* pDevice, CRawInputDeviceDetail* psRIDeviceDetail, char* szDeviceName)
+void CWinRawInput::UpdateJoystickDetails(void* pvDevice, CRawInputDeviceDetail* psRIDeviceDetail, char* szDeviceName)
 {
 	LONG				lRet;
 	LONG				lEnumRet;
@@ -341,7 +341,7 @@ void CWinRawInput::UpdateJoystickDetails(void* pDevice, CRawInputDeviceDetail* p
 
 	dwLength = 100;
 	j = 0;
-	pRawInputDeviceList = (RAWINPUTDEVICELIST*)pDevice;
+	pRawInputDeviceList = (RAWINPUTDEVICELIST*)pvDevice;
 	szKeyName.Init(szDeviceName);
 	iStart = szKeyName.Find(0, '#');
 	szKeyName.RemoveFromStart(iStart + 1);
@@ -393,7 +393,7 @@ void CWinRawInput::UpdateJoystickDetails(void* pDevice, CRawInputDeviceDetail* p
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CWinRawInput::AddDeviceDetails(void* pDevice)
+void CWinRawInput::AddDeviceDetails(void* pvDevice)
 {
 	UINT				uiReturn;
 	uint32				uiLength;
@@ -403,7 +403,7 @@ void CWinRawInput::AddDeviceDetails(void* pDevice)
 	CRawInputDeviceDetail*	psRIDeviceDetail;
 	RAWINPUTDEVICELIST*	pRawInputDeviceList;
 
-	pRawInputDeviceList = (RAWINPUTDEVICELIST*)pDevice;
+	pRawInputDeviceList = (RAWINPUTDEVICELIST*)pvDevice;
 
 	//Length is returned in uiLength.
 	uiReturn = GetRawInputDeviceInfo(pRawInputDeviceList->hDevice, RIDI_DEVICENAME, NULL, &uiLength);
@@ -417,12 +417,12 @@ void CWinRawInput::AddDeviceDetails(void* pDevice)
 
 	if ((pRawInputDeviceList->dwType == RIM_TYPEKEYBOARD) || (pRawInputDeviceList->dwType == RIM_TYPEMOUSE))
 	{
-		AddRawDeviceDetails(pDevice, szDeviceName, &sRidInfo);
+		AddRawDeviceDetails(pvDevice, szDeviceName, &sRidInfo);
 	}
 	else
 	{
-		psRIDeviceDetail = AddRawDeviceDetails(pDevice, szDeviceName, &sRidInfo);
-		UpdateJoystickDetails(pDevice, psRIDeviceDetail, szDeviceName);
+		psRIDeviceDetail = AddRawDeviceDetails(pvDevice, szDeviceName, &sRidInfo);
+		UpdateJoystickDetails(pvDevice, psRIDeviceDetail, szDeviceName);
 	}
 }
 

@@ -35,7 +35,7 @@ public:
 };
 
 
-int CompareDependentWriteObject(const void* ps1, const void* ps2);
+int CompareDependentWriteObject(const void* pv1, const void* pv2);
 
 
 typedef CArrayTemplate<CDependentWriteObject>	CArrayDependentWriteObject;

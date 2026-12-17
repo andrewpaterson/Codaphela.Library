@@ -252,7 +252,7 @@ bool CCPPBuiltins::IsInlineMemcpy(int64 lliName, CArraySyntax* papcArguments)
 // x86's negative default NaN).  False for any other call.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPBuiltins::FloatBuiltinValue(int64 lliName, size uiArguments, double* pdValue, bool* pbFloat)
+bool CCPPBuiltins::FloatBuiltinValue(int64 lliName, size uiArguments, double* pfValue, bool* pbFloat)
 {
 	char*				szName;
 	int					iLength;
@@ -279,11 +279,11 @@ bool CCPPBuiltins::FloatBuiltinValue(int64 lliName, size uiArguments, double* pd
 	if ((eKind == FBK_SignallingNaN) || (eKind == FBK_QuietNaN))
 	{
 		ulliBits = (eKind == FBK_SignallingNaN) ? 0x7FF4000000000000ULL : 0x7FF8000000000000ULL;
-		memcpy(pdValue, &ulliBits, sizeof(double));
+		memcpy(pfValue, &ulliBits, sizeof(double));
 	}
 	else
 	{
-		*pdValue = (double)INFINITY;
+		*pfValue = (double)INFINITY;
 	}
 	return true;
 }

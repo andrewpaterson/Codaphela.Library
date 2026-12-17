@@ -208,7 +208,7 @@ CBaseObject* CInternalObjectDeserialiser::GetFromMemory(CObjectIdentifier* pcIde
 // The object already in memory (perhaps hollow), or else a hollow for it.
 //
 //////////////////////////////////////////////////////////////////////////
-CBaseObject* CInternalObjectDeserialiser::GetFromMemoryOrAllocateHollow(CObjectIdentifier* pcIdentifier, uint16 iNumEmbedded)
+CBaseObject* CInternalObjectDeserialiser::GetFromMemoryOrAllocateHollow(CObjectIdentifier* pcIdentifier, uint16 uiNumEmbedded)
 {
 	CBaseObject*	pcObject;
 
@@ -217,7 +217,7 @@ CBaseObject* CInternalObjectDeserialiser::GetFromMemoryOrAllocateHollow(CObjectI
 	{
 		return pcObject;
 	}
-	return mpcObjects->AllocateInternalHollow(pcIdentifier->IsNamed() ? pcIdentifier->GetName() : "", pcIdentifier->moi, iNumEmbedded);
+	return mpcObjects->AllocateInternalHollow(pcIdentifier->IsNamed() ? pcIdentifier->GetName() : "", pcIdentifier->moi, uiNumEmbedded);
 }
 
 
@@ -225,16 +225,16 @@ CBaseObject* CInternalObjectDeserialiser::GetFromMemoryOrAllocateHollow(CObjectI
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CInternalObjectDeserialiser::AddDependent(CObjectIdentifier* pcObjectIdentifier, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingPtrToBeUpdated, uint16 iNumEmbedded, uint16 iEmbeddedIndex)
+bool CInternalObjectDeserialiser::AddDependent(CObjectIdentifier* pcObjectIdentifier, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingPtrToBeUpdated, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex)
 {
 	CBaseObject*	pcObject;
 
-	pcObject = GetFromMemoryOrAllocateHollow(pcObjectIdentifier, iNumEmbedded);
+	pcObject = GetFromMemoryOrAllocateHollow(pcObjectIdentifier, uiNumEmbedded);
 	if (pcObject == NULL)
 	{
 		return false;
 	}
-	return PointTo(pcObject, iEmbeddedIndex, ppcPtrToBeUpdated, pcObjectContainingPtrToBeUpdated);
+	return PointTo(pcObject, uiEmbeddedIndex, ppcPtrToBeUpdated, pcObjectContainingPtrToBeUpdated);
 }
 
 
@@ -242,11 +242,11 @@ bool CInternalObjectDeserialiser::AddDependent(CObjectIdentifier* pcObjectIdenti
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CInternalObjectDeserialiser::AddReverseDependent(CObjectIdentifier* pcObjectIdentifier, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingHeapFrom, uint16 iNumEmbedded, uint16 iEmbeddedIndex)
+bool CInternalObjectDeserialiser::AddReverseDependent(CObjectIdentifier* pcObjectIdentifier, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingHeapFrom, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex)
 {
 	CBaseObject*	pcObject;
 
-	pcObject = GetFromMemoryOrAllocateHollow(pcObjectIdentifier, iNumEmbedded);
+	pcObject = GetFromMemoryOrAllocateHollow(pcObjectIdentifier, uiNumEmbedded);
 	if (pcObject == NULL)
 	{
 		return false;

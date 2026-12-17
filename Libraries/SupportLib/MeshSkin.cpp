@@ -33,13 +33,13 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int CompareSkinWeight(const void* arg1, const void* arg2)
+int CompareSkinWeight(const void* pv1, const void* pv2)
 {
 	SSkinWeight*	ps1;
 	SSkinWeight*	ps2;
 
-	ps1 = (SSkinWeight*)arg1;
-	ps2 = (SSkinWeight*)arg2;
+	ps1 = (SSkinWeight*)pv1;
+	ps2 = (SSkinWeight*)pv2;
 
 	if (ps1->fWeight < ps2->fWeight)
 	{

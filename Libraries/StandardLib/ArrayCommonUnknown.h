@@ -136,10 +136,10 @@ public:
 			size				UnsafeNumElements(void);
 			size				UnsafeNonNullElements(void);
 
-			bool				ReadArrayHeader(CFileReader* pcFile, uint16* piFlags, size* piNumElements);
+			bool				ReadArrayHeader(CFileReader* pcFile, uint16* puiFlags, size* piNumElements);
 			bool				WriteArrayHeader(CFileWriter* pcFile);
-			void				PostLoad(uint16 iFlags);
-			void				PostLoadPointers(uint16 iFlags);
+			void				PostLoad(uint16 uiFlags);
+			void				PostLoadPointers(uint16 uiFlags);
 
 			void				SetChunkSize(size iChunkSize);
 			void				GrowTo(size iNumElements);

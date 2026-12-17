@@ -50,7 +50,7 @@ protected:
 	bool			mbBodyParted;	//...and the macro names touching its literals parted from them (CCPPPreprocessor::GetBody).
 
 public:
-	void			Init(CExternalString* pcName, int64 uiID, CDefineMap* pcDefineMap);
+	void			Init(CExternalString* pcName, int64 iID, CDefineMap* pcDefineMap);
 	void			Kill(void);
 	void			AddArgument(CExternalString* pcName);
 	void			SetVariadic(void);

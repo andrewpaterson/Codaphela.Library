@@ -25,9 +25,9 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSpecialOperator::Init(char* pcName, EPreprocessorSpecialOperator eType, int64 lliID)
+void CSpecialOperator::Init(char* szName, EPreprocessorSpecialOperator eType, int64 lliID)
 {
-	mszName.Init(pcName);
+	mszName.Init(szName);
 	meType = eType;
 	mlliID = lliID;
 }

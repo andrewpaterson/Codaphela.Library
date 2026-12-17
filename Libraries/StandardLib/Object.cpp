@@ -703,7 +703,7 @@ CEmbeddedObject* CObject::GetEmbeddedObject(size iIndex)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CObject::GetFieldPointerToIndex(CPointer* pcFieldPointer)
+size CObject::GetFieldPointerToIndex(CPointer* ppFieldPointer)
 {
 	size			uiIndex;
 	size			i;
@@ -725,7 +725,7 @@ size CObject::GetFieldPointerToIndex(CPointer* pcFieldPointer)
 			uiNumPointers = pcObject->NumPointerFields();
 			for (j = 0; j < uiNumPointers; j++)
 			{
-				if (pcObject->GetPointerField(j) == pcFieldPointer)
+				if (pcObject->GetPointerField(j) == ppFieldPointer)
 				{
 					return uiIndex;
 				}

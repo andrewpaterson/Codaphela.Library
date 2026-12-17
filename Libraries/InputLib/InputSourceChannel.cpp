@@ -27,11 +27,11 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CInputSouceChannel::Init(CInputSourceValue* pcSourceValue, int iChannel, EInputSourceChannelComparator eCompare, const char* pTest)
+void CInputSouceChannel::Init(CInputSourceValue* pcSourceValue, int iChannel, EInputSourceChannelComparator eCompare, const char* szTest)
 {
 	mpcSourceValue = pcSourceValue;
 	miChannel = iChannel;
-	memcpy(mTest, pTest, 8);
+	memcpy(mTest, szTest, 8);
 	meCompare = eCompare;
 }
 

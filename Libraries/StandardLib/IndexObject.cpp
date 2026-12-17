@@ -40,7 +40,7 @@ struct SIndexMemberKey
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static SIndexMemberKey* NewIndexMemberKey(uint8* pvKey, size uiKeySize)
+static SIndexMemberKey* NewIndexMemberKey(uint8* puiKey, size uiKeySize)
 {
 	SIndexMemberKey*	psKey;
 
@@ -51,7 +51,7 @@ static SIndexMemberKey* NewIndexMemberKey(uint8* pvKey, size uiKeySize)
 		return NULL;
 	}
 	psKey->uiKeySize = uiKeySize;
-	memcpy(psKey->auiKey, pvKey, uiKeySize);
+	memcpy(psKey->auiKey, puiKey, uiKeySize);
 	return psKey;
 }
 
@@ -60,9 +60,9 @@ static SIndexMemberKey* NewIndexMemberKey(uint8* pvKey, size uiKeySize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static bool IsIndexMemberKey(SIndexMemberKey* psKey, uint8* pvKey, size uiKeySize)
+static bool IsIndexMemberKey(SIndexMemberKey* psKey, uint8* puiKey, size uiKeySize)
 {
-	return (psKey->uiKeySize == uiKeySize) && (memcmp(psKey->auiKey, pvKey, uiKeySize) == 0);
+	return (psKey->uiKeySize == uiKeySize) && (memcmp(psKey->auiKey, puiKey, uiKeySize) == 0);
 }
 
 
@@ -128,7 +128,7 @@ bool CIndexObject::Put(const char* szKey, const CPointer& pObject)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexObject::Put(uint8* pvKey, size iKeySize, const CPointer& pObject)
+bool CIndexObject::Put(uint8* puiKey, size iKeySize, const CPointer& pObject)
 {
 	OBJECTS_WRITE();
 
@@ -136,14 +136,14 @@ bool CIndexObject::Put(uint8* pvKey, size iKeySize, const CPointer& pObject)
 	CEmbeddedObject*	pvObject;
 
 	pvObject = pObject.Object();
-	pcPointedTo = (CBaseObject*)mcIndex.Get(pvKey, iKeySize);
-	if (!mcIndex.Put(pvKey, iKeySize, pvObject))
+	pcPointedTo = (CBaseObject*)mcIndex.Get(puiKey, iKeySize);
+	if (!mcIndex.Put(puiKey, iKeySize, pvObject))
 	{
 		return false;
 	}
 
-	RemoveMemberKey(pcPointedTo, pvKey, iKeySize);
-	AddMemberKey(pvObject, pvKey, iKeySize);
+	RemoveMemberKey(pcPointedTo, puiKey, iKeySize);
+	AddMemberKey(pvObject, puiKey, iKeySize);
 	return ReplaceObjectFrom(pvObject, pcPointedTo);
 }
 
@@ -165,19 +165,19 @@ bool CIndexObject::Remove(const char* szKey)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexObject::Remove(uint8* pvKey, size iKeySize)
+bool CIndexObject::Remove(uint8* puiKey, size iKeySize)
 {
 	OBJECTS_WRITE();
 
 	CBaseObject*	pcPointedTo;
 
-	pcPointedTo = (CBaseObject*)mcIndex.Get(pvKey, iKeySize);
-	if (!mcIndex.Remove(pvKey, iKeySize))
+	pcPointedTo = (CBaseObject*)mcIndex.Get(puiKey, iKeySize);
+	if (!mcIndex.Remove(puiKey, iKeySize))
 	{
 		return false;
 	}
 
-	RemoveMemberKey(pcPointedTo, pvKey, iKeySize);
+	RemoveMemberKey(pcPointedTo, puiKey, iKeySize);
 	return RemoveObjectTryFree(pcPointedTo, true);
 }
 
@@ -229,12 +229,12 @@ CPointer CIndexObject::Get(const char* szKey)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CPointer CIndexObject::Get(uint8* pvKey, size iKeySize)
+CPointer CIndexObject::Get(uint8* puiKey, size iKeySize)
 {
 	CBaseObject*	pcObject;
 	CPointer		pObject;
 
-	pcObject = (CBaseObject*)mcIndex.Get(pvKey, iKeySize);
+	pcObject = (CBaseObject*)mcIndex.Get(puiKey, iKeySize);
 	if (pcObject)
 	{
 		pObject.AssignObject(pcObject);
@@ -247,14 +247,14 @@ CPointer CIndexObject::Get(uint8* pvKey, size iKeySize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CPointer CIndexObject::StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, bool* bExists)
+CPointer CIndexObject::StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, bool* pbExists)
 {
 	CBaseObject*	pcObject;
 	CPointer		pObject;
 	bool			bResult;
 
-	bResult = mcIndex.StartIteration(psIterator, pvKey, piKeySize, iMaxKeySize, (CUnknown**)&pcObject);
-	SafeAssign(bExists, bResult);
+	bResult = mcIndex.StartIteration(psIterator, puiKey, piKeySize, iMaxKeySize, (CUnknown**)&pcObject);
+	SafeAssign(pbExists, bResult);
 	if (bResult)
 	{
 		pObject.AssignObject(pcObject);
@@ -267,14 +267,14 @@ CPointer CIndexObject::StartIteration(SIndexTreeMemoryIterator* psIterator, uint
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CPointer CIndexObject::Iterate(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, bool* bExists)
+CPointer CIndexObject::Iterate(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, bool* pbExists)
 {
 	CBaseObject*	pcObject;
 	CPointer		pObject;
 	bool			bResult;
 
-	bResult = mcIndex.Iterate(psIterator, pvKey, piKeySize, iMaxKeySize, (CUnknown**)&pcObject);
-	SafeAssign(bExists, bResult);
+	bResult = mcIndex.Iterate(psIterator, puiKey, piKeySize, iMaxKeySize, (CUnknown**)&pcObject);
+	SafeAssign(pbExists, bResult);
 	if (bResult)
 	{
 		pObject.AssignObject(pcObject);
@@ -761,13 +761,13 @@ bool CIndexObject::IsMemberAt(CEmbeddedObject* pcMember, ptr uiLocation)
 // keys are kept: they aren't until the index is big).
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexObject::AddMemberKey(CEmbeddedObject* pcMember, uint8* pvKey, size uiKeySize)
+void CIndexObject::AddMemberKey(CEmbeddedObject* pcMember, uint8* puiKey, size uiKeySize)
 {
 	SIndexMemberKey*	psKey;
 
 	if ((mpcMemberLocations != NULL) && (pcMember != NULL))
 	{
-		psKey = NewIndexMemberKey(pvKey, uiKeySize);
+		psKey = NewIndexMemberKey(puiKey, uiKeySize);
 		if (psKey != NULL)
 		{
 			mpcMemberLocations->Add(pcMember, (ptr)psKey);
@@ -781,7 +781,7 @@ void CIndexObject::AddMemberKey(CEmbeddedObject* pcMember, uint8* pvKey, size ui
 // Forgets that pcMember is under the key.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexObject::RemoveMemberKey(CEmbeddedObject* pcMember, uint8* pvKey, size uiKeySize)
+void CIndexObject::RemoveMemberKey(CEmbeddedObject* pcMember, uint8* puiKey, size uiKeySize)
 {
 	SPointerLocationsIterator	sIter;
 	ptr							uiLocation;
@@ -797,7 +797,7 @@ void CIndexObject::RemoveMemberKey(CEmbeddedObject* pcMember, uint8* pvKey, size
 	while (bExists)
 	{
 		psKey = (SIndexMemberKey*)uiLocation;
-		if (IsIndexMemberKey(psKey, pvKey, uiKeySize))
+		if (IsIndexMemberKey(psKey, puiKey, uiKeySize))
 		{
 			mpcMemberLocations->Remove(pcMember, uiLocation);
 			gcSystemAllocator.Free(psKey);

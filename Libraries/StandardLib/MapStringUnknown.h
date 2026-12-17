@@ -47,8 +47,8 @@ public:
 	size		GetSortedSize(void) const override;
 	size		GetHoldingSize(void) override;
 
-	bool		StartIteration(SMapIterator* psIterator, char** ppvKey, CUnknown** ppvData);
-	bool		Iterate(SMapIterator* psIterator, char** ppvKey, CUnknown** ppvData);
+	bool		StartIteration(SMapIterator* psIterator, char** pszKey, CUnknown** ppcData);
+	bool		Iterate(SMapIterator* psIterator, char** pszKey, CUnknown** ppcData);
 
 	void		Pack(void);
 

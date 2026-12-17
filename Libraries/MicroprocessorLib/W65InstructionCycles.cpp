@@ -94,11 +94,11 @@ EAddressingMode CW65InstructionCycles::GetAddressingMode(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CW65BusCycle* CW65InstructionCycles::GetBusCycle(int16 miIndex)
+CW65BusCycle* CW65InstructionCycles::GetBusCycle(int16 iIndex)
 {
-	if ((miIndex >= 0) && (miIndex < (int16)mapcCycles.NumElements()))
+	if ((iIndex >= 0) && (iIndex < (int16)mapcCycles.NumElements()))
 	{
-		return mapcCycles.GetPtr(miIndex);
+		return mapcCycles.GetPtr(iIndex);
 	}
 	return NULL;
 }

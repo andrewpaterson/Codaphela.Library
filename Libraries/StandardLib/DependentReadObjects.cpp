@@ -26,18 +26,18 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 //
 // Points a pointer that was read (*ppcPtrToBeUpdated, in pcContaining) at
-// pcObject's embedded object iEmbeddedIndex: the object itself for 0, or
+// pcObject's embedded object uiEmbeddedIndex: the object itself for 0, or
 // if it's hollow one of its embedded hollows.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CDependentReadObjects::PointTo(CBaseObject* pcObject, uint16 iEmbeddedIndex, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcContaining)
+bool CDependentReadObjects::PointTo(CBaseObject* pcObject, uint16 uiEmbeddedIndex, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcContaining)
 {
 	CEmbeddedObject*	pcEmbeddedObject;
 
-	pcEmbeddedObject = pcObject->GetEmbeddedObject(iEmbeddedIndex);
+	pcEmbeddedObject = pcObject->GetEmbeddedObject(uiEmbeddedIndex);
 	if (pcEmbeddedObject == NULL)
 	{
-		return gcLogger.Error2(__METHOD__, " Object {", ObjectToString(pcObject), "} has no embedded object [", IntToString(iEmbeddedIndex), "].", NULL);
+		return gcLogger.Error2(__METHOD__, " Object {", ObjectToString(pcObject), "} has no embedded object [", IntToString(uiEmbeddedIndex), "].", NULL);
 	}
 
 	*ppcPtrToBeUpdated = pcEmbeddedObject;

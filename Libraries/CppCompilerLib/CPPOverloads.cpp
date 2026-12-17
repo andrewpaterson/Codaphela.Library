@@ -845,7 +845,7 @@ CCPPFunction* CCPPOverloads::ChooseFunction(CCPPCandidates* pcCandidates, CArray
 // name; NULL without an error if there are none.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPOverloads::FindFunction(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKind, CArraySyntax* papcArguments, bool bBases, CCPPSyntax* pcNode, ECPPCalledObject eObject, CCPPOverloadScopes* papcNamespaces, CCPPFunction* pcInstance)
+CCPPFunction* CCPPOverloads::FindFunction(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKind, CArraySyntax* papcArguments, bool bBases, CCPPSyntax* pcNode, ECPPCalledObject eObject, CCPPOverloadScopes* pcNamespaces, CCPPFunction* pcInstance)
 {
 	CCPPCandidates		cCandidates;
 	CCPPFunction*		pcFunction;
@@ -908,7 +908,7 @@ CCPPFunction* CCPPOverloads::FindFunction(CCPPClass* pcClass, int64 lliName, ECP
 	bQualifiedObject = false;
 	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction; pcFunction = pcFunction->mpcNextOfName)
 	{
-		if ((pcFunction->meKind != eKind) || pcFunction->mpcTemplate || !IsOverloadOf(pcClass, pcFunction, lliName) || (papcNamespaces && !papcNamespaces->Takes(pcFunction->mpcNamespace, DeclarationToken(pcFunction))))
+		if ((pcFunction->meKind != eKind) || pcFunction->mpcTemplate || !IsOverloadOf(pcClass, pcFunction, lliName) || (pcNamespaces && !pcNamespaces->Takes(pcFunction->mpcNamespace, DeclarationToken(pcFunction))))
 		{
 			continue;
 		}
@@ -1046,13 +1046,13 @@ int CCPPOverloads::DeclarationToken(CCPPFunction* pcFunction)
 // The namespaces as functions have them: NULL for the global one.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPOverloads::NormaliseNamespaces(CCPPOverloadScopes* papcNamespaces)
+void CCPPOverloads::NormaliseNamespaces(CCPPOverloadScopes* pcNamespaces)
 {
 	size	i;
 
-	for (i = 0; i < papcNamespaces->NumElements(); i++)
+	for (i = 0; i < pcNamespaces->NumElements(); i++)
 	{
-		papcNamespaces->SetPtr(i, papcNamespaces->GetPtr(i)->GetNamespace());
+		pcNamespaces->SetPtr(i, pcNamespaces->GetPtr(i)->GetNamespace());
 	}
 }
 
@@ -1063,15 +1063,15 @@ void CCPPOverloads::NormaliseNamespaces(CCPPOverloadScopes* papcNamespaces)
 // (CCPPScope::GatherOverloadScopes).
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPOverloads::GetOverloadNamespaces(CCPPSyntaxName* pcName, int64 lliName, CCPPOverloadScopes* papcNamespaces)
+void CCPPOverloads::GetOverloadNamespaces(CCPPSyntaxName* pcName, int64 lliName, CCPPOverloadScopes* pcNamespaces)
 {
 	if (pcName->mpcLookup)
 	{
-		pcName->mpcLookup->GatherOverloadScopes(lliName, pcName->mbGlobal || (pcName->GetQualifier() != NULL), papcNamespaces);
+		pcName->mpcLookup->GatherOverloadScopes(lliName, pcName->mbGlobal || (pcName->GetQualifier() != NULL), pcNamespaces);
 	}
-	if ((papcNamespaces->NumElements() == 0) && pcName->mpcSymbol)
+	if ((pcNamespaces->NumElements() == 0) && pcName->mpcSymbol)
 	{
-		papcNamespaces->Add(pcName->mpcSymbol->mpcScope->GetEnclosingNamespace());
+		pcNamespaces->Add(pcName->mpcSymbol->mpcScope->GetEnclosingNamespace());
 	}
 }
 
@@ -1082,25 +1082,25 @@ void CCPPOverloads::GetOverloadNamespaces(CCPPSyntaxName* pcName, int64 lliName,
 // and the inline namespaces directly in it.  [basic.lookup.argdep] 2
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPOverloads::AddNamespaceOf(CCPPScope* pcScope, CCPPOverloadScopes* papcNamespaces)
+void CCPPOverloads::AddNamespaceOf(CCPPScope* pcScope, CCPPOverloadScopes* pcNamespaces)
 {
 	CCPPScope*	pcNamespace;
 	CCPPScope*	pcInline;
 	size		i;
 
 	pcNamespace = pcScope->GetEnclosingNamespace();
-	papcNamespaces->Add(pcNamespace);
+	pcNamespaces->Add(pcNamespace);
 	for (i = 0; i < pcNamespace->mapcUsings.NumElements(); i++)
 	{
 		pcInline = pcNamespace->mapcUsings.GetPtr(i);
 		if (pcInline->IsInlineNamespace() && (pcInline->mpcParent == pcNamespace))
 		{
-			papcNamespaces->Add(pcInline);
+			pcNamespaces->Add(pcInline);
 		}
 	}
 	for (; pcNamespace->IsInlineNamespace(); pcNamespace = pcNamespace->mpcParent)
 	{
-		papcNamespaces->Add(pcNamespace->mpcParent);
+		pcNamespaces->Add(pcNamespace->mpcParent);
 	}
 }
 
@@ -1112,7 +1112,7 @@ void CCPPOverloads::AddNamespaceOf(CCPPScope* pcScope, CCPPOverloadScopes* papcN
 // or function type is made from.  [basic.lookup.argdep] 2
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPOverloads::AddAssociatedNamespaces(SCPP65Type* psType, CCPPOverloadScopes* papcNamespaces, int iDepth)
+void CCPPOverloads::AddAssociatedNamespaces(SCPP65Type* psType, CCPPOverloadScopes* pcNamespaces, int iDepth)
 {
 	CCPPClass*		pcClass;
 	SCPPBinding*	psBinding;
@@ -1129,42 +1129,42 @@ void CCPPOverloads::AddAssociatedNamespaces(SCPP65Type* psType, CCPPOverloadScop
 		pcClass = psType->pcClass;
 		if (pcClass->mpcSymbol)
 		{
-			AddNamespaceOf(pcClass->mpcSymbol->mpcScope, papcNamespaces);
+			AddNamespaceOf(pcClass->mpcSymbol->mpcScope, pcNamespaces);
 		}
 		for (i = 0; i < pcClass->macBases.NumElements(); i++)
 		{
-			AddAssociatedNamespaces(pcClass->macBases.Get(i)->pcClass->mpsType, papcNamespaces, iDepth + 1);
+			AddAssociatedNamespaces(pcClass->macBases.Get(i)->pcClass->mpsType, pcNamespaces, iDepth + 1);
 		}
 		for (i = 0; pcClass->mpcBindings && (i < pcClass->mpcBindings->macBindings.NumElements()); i++)
 		{
 			psBinding = pcClass->mpcBindings->macBindings.Get(i);
-			AddAssociatedNamespaces(psBinding->psType, papcNamespaces, iDepth + 1);
+			AddAssociatedNamespaces(psBinding->psType, pcNamespaces, iDepth + 1);
 			for (j = 0; psBinding->papsPack && (j < psBinding->papsPack->NumElements()); j++)
 			{
-				AddAssociatedNamespaces(psBinding->papsPack->GetPtr(j), papcNamespaces, iDepth + 1);
+				AddAssociatedNamespaces(psBinding->papsPack->GetPtr(j), pcNamespaces, iDepth + 1);
 			}
 		}
 		break;
 	case CPP65TK_Function:
-		AddAssociatedNamespaces(psType->psBase, papcNamespaces, iDepth + 1);
+		AddAssociatedNamespaces(psType->psBase, pcNamespaces, iDepth + 1);
 		for (i = 0; psType->papsParameters && (i < psType->papsParameters->NumElements()); i++)
 		{
-			AddAssociatedNamespaces(psType->papsParameters->GetPtr(i), papcNamespaces, iDepth + 1);
+			AddAssociatedNamespaces(psType->papsParameters->GetPtr(i), pcNamespaces, iDepth + 1);
 		}
 		break;
 	case CPP65TK_MemberPointer:
-		AddAssociatedNamespaces(psType->pcClass->mpsType, papcNamespaces, iDepth + 1);
-		AddAssociatedNamespaces(psType->psBase, papcNamespaces, iDepth + 1);
+		AddAssociatedNamespaces(psType->pcClass->mpsType, pcNamespaces, iDepth + 1);
+		AddAssociatedNamespaces(psType->psBase, pcNamespaces, iDepth + 1);
 		break;
 	case CPP65TK_Pointer:
 	case CPP65TK_Reference:
 	case CPP65TK_Array:
-		AddAssociatedNamespaces(psType->psBase, papcNamespaces, iDepth + 1);
+		AddAssociatedNamespaces(psType->psBase, pcNamespaces, iDepth + 1);
 		break;
 	default:
 		if (psType->pcEnum)
 		{
-			AddNamespaceOf(psType->pcEnum->mpcScope, papcNamespaces);
+			AddNamespaceOf(psType->pcEnum->mpcScope, pcNamespaces);
 		}
 		break;
 	}
@@ -1177,7 +1177,7 @@ void CCPPOverloads::AddAssociatedNamespaces(SCPP65Type* psType, CCPPOverloadScop
 // for the name of a function those of its overloads' types.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPOverloads::AddArgumentNamespaces(CArraySyntax* papcArguments, CCPPOverloadScopes* papcNamespaces)
+void CCPPOverloads::AddArgumentNamespaces(CArraySyntax* papcArguments, CCPPOverloadScopes* pcNamespaces)
 {
 	CCPPSyntaxIdExpression*	pcFunctionName;
 	size					i;
@@ -1187,11 +1187,11 @@ void CCPPOverloads::AddArgumentNamespaces(CArraySyntax* papcArguments, CCPPOverl
 		pcFunctionName = mpcUnit->GetBinder()->FunctionNameOf(papcArguments->GetPtr(i));
 		if (pcFunctionName)
 		{
-			AddOverloadSetNamespaces(pcFunctionName->mpcName, papcNamespaces);
+			AddOverloadSetNamespaces(pcFunctionName->mpcName, pcNamespaces);
 		}
 		else
 		{
-			AddAssociatedNamespaces(mpcUnit->GetTypeChecker()->TypeOf(papcArguments->GetPtr(i)), papcNamespaces, 0);
+			AddAssociatedNamespaces(mpcUnit->GetTypeChecker()->TypeOf(papcArguments->GetPtr(i)), pcNamespaces, 0);
 		}
 	}
 }
@@ -1203,7 +1203,7 @@ void CCPPOverloads::AddArgumentNamespaces(CArraySyntax* papcArguments, CCPPOverl
 // overloads' parameter and return types are.  [basic.lookup.argdep] 2
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPOverloads::AddOverloadSetNamespaces(CCPPSyntaxName* pcName, CCPPOverloadScopes* papcNamespaces)
+void CCPPOverloads::AddOverloadSetNamespaces(CCPPSyntaxName* pcName, CCPPOverloadScopes* pcNamespaces)
 {
 	CCPPOverloadScopes	apcOverloads;
 	CCPPFunction*		pcFunction;
@@ -1220,10 +1220,10 @@ void CCPPOverloads::AddOverloadSetNamespaces(CCPPSyntaxName* pcName, CCPPOverloa
 		{
 			continue;
 		}
-		AddAssociatedNamespaces(pcFunction->mpsReturn, papcNamespaces, 1);
+		AddAssociatedNamespaces(pcFunction->mpsReturn, pcNamespaces, 1);
 		for (i = 0; i < pcFunction->mapsParameters.NumElements(); i++)
 		{
-			AddAssociatedNamespaces(pcFunction->mapsParameters.GetPtr(i), papcNamespaces, 1);
+			AddAssociatedNamespaces(pcFunction->mapsParameters.GetPtr(i), pcNamespaces, 1);
 		}
 	}
 	apcOverloads.Kill();
@@ -1241,17 +1241,17 @@ void CCPPOverloads::AddOverloadSetNamespaces(CCPPSyntaxName* pcName, CCPPOverloa
 // wherever.  [basic.lookup.argdep] 3, [temp.nondep] 1, [temp.dep.candidate] 1
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPOverloads::GetCallNamespaces(CCPPSyntaxName* pcName, int64 lliName, CArraySyntax* papcArguments, CCPPOverloadScopes* papcNamespaces)
+void CCPPOverloads::GetCallNamespaces(CCPPSyntaxName* pcName, int64 lliName, CArraySyntax* papcArguments, CCPPOverloadScopes* pcNamespaces)
 {
-	GetOverloadNamespaces(pcName, lliName, papcNamespaces);
+	GetOverloadNamespaces(pcName, lliName, pcNamespaces);
 	if (mpcUnit->GetContext()->GetBindings() && (pcName->mpcTree == mpcUnit->GetTree()) && (pcName->miFirstToken >= 0) &&
 		!(pcName->mpcSymbol && pcName->mpcSymbol->mpcScope && ((pcName->mpcSymbol->mpcScope->meKind == CPPSC_Block) || (pcName->mpcSymbol->mpcScope->meKind == CPPSC_Function))))
 	{
-		papcNamespaces->LimitTo(pcName->miFirstToken);
+		pcNamespaces->LimitTo(pcName->miFirstToken);
 	}
 	if (UsesArgumentLookup(pcName))
 	{
-		AddArgumentNamespaces(papcArguments, papcNamespaces);
+		AddArgumentNamespaces(papcArguments, pcNamespaces);
 	}
 }
 
@@ -1426,13 +1426,13 @@ CCPPFunction* CCPPOverloads::FindAddressedFunction(CCPPSyntaxName* pcName, int64
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The instance of a function template of the name (in papcNamespaces, if
+// The instance of a function template of the name (in pcNamespaces, if
 // given) whose arguments psTarget's function type deduces, the most
 // specialised template's of those that make one; *pbAmbiguous if two are
 // as specialised.  NULL if none does.  [over.over] 2, 4
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPOverloads::AddressedInstance(CCPPSyntaxName* pcName, int64 lliName, SCPP65Type* psTarget, CCPPOverloadScopes* papcNamespaces, CCPPSyntax* pcNode, bool* pbAmbiguous)
+CCPPFunction* CCPPOverloads::AddressedInstance(CCPPSyntaxName* pcName, int64 lliName, SCPP65Type* psTarget, CCPPOverloadScopes* pcNamespaces, CCPPSyntax* pcNode, bool* pbAmbiguous)
 {
 	CArrayCPPTemplates		apcTemplates;
 	CCPPTemplate*			pcTemplate;
@@ -1450,7 +1450,7 @@ CCPPFunction* CCPPOverloads::AddressedInstance(CCPPSyntaxName* pcName, int64 lli
 			continue;
 		}
 		pcTemplateName = pcTemplate->FunctionDeclarator() ? pcTemplate->FunctionDeclarator()->GetName() : NULL;
-		if (!pcTemplateName || (mpcUnit->GetFunctionName(pcTemplateName->GetLast()) != lliName) || (papcNamespaces && !papcNamespaces->Takes(pcTemplate->mpcNamespace, -1)))
+		if (!pcTemplateName || (mpcUnit->GetFunctionName(pcTemplateName->GetLast()) != lliName) || (pcNamespaces && !pcNamespaces->Takes(pcTemplate->mpcNamespace, -1)))
 		{
 			continue;
 		}

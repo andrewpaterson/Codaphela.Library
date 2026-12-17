@@ -79,7 +79,7 @@ public:
 
 	void					Complete(void);
 
-	CPointerField*			Pointer(CBaseObject* pcThis, CPointer* pcPointer, const char* szFieldName);
+	CPointerField*			Pointer(CBaseObject* pcThis, CPointer* ppPointer, const char* szFieldName);
 	CWeakPointerField*		WeakPointer(CBaseObject* pcThis, CWeakPointer* pcPointer, const char* szFieldName);
 	CPrimitiveField*		Primitive(CBaseObject* pcThis, CPrimitiveObject* pcPrimitive, void* pvPrimitive, const char* szFieldName);
 	CEmbeddedObjectField*	Embedded(CBaseObject* pcThis, CBaseObject* pcObject, const char* szFieldName);

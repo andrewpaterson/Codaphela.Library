@@ -33,7 +33,7 @@ protected:
 	size		muiValueOffset;
 
 public:
-	void				Init(CClass* pcFieldClass, ptrdiff_t iOffset, ptrdiff_t iValueOffset, CClass* pcContainingClass, SDataIO* pcIO, const char* szName);
+	void				Init(CClass* pcFieldClass, ptrdiff_t iOffset, ptrdiff_t iValueOffset, CClass* pcContainingClass, SDataIO* psIO, const char* szName);
 	void				Kill(void) override;
 
 	bool				IsPrimitive(void) const override;

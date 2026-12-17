@@ -90,7 +90,7 @@ public:
 	SCPP65Type*				BuiltinOperandType(const SCPPBuiltin* psBuiltin);
 	char*					BuiltinName(int64 lliName, int* piLength);
 	bool					IsInlineMemcpy(int64 lliName, CArraySyntax* papcArguments);
-	bool					FloatBuiltinValue(int64 lliName, size uiArguments, double* pdValue, bool* pbFloat);
+	bool					FloatBuiltinValue(int64 lliName, size uiArguments, double* pfValue, bool* pbFloat);
 };
 
 

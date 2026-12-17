@@ -708,7 +708,7 @@ bool CImageBlitter::Load(CObjectReader* pcFile)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CImageBlitter::AddBlitter(CBaseImageRowBlitter* pcImageRowBlitter, CImageRowBlitterFactory* pcBlitterFactory, size xStart, size xEnd, size yOffset, bool bAllowSizing)
+void CImageBlitter::AddBlitter(CBaseImageRowBlitter* pcImageRowBlitter, CImageRowBlitterFactory* pcBlitterFactory, size uiXStart, size uiXEnd, size uiYOffset, bool bAllowSizing)
 {
 	COffsetImageRowBlitter*			pcOffsetImageRowBlitter;
 	CBaseImageRowSizingBlitter*		pcImageRowSizingBlitter;
@@ -723,7 +723,7 @@ void CImageBlitter::AddBlitter(CBaseImageRowBlitter* pcImageRowBlitter, CImageRo
 	}
 
 	pcOffsetImageRowBlitter = macRowBlitters.Add();
-	pcOffsetImageRowBlitter->Init(pcImageRowBlitter, pcImageRowSizingBlitter, xStart, xEnd, yOffset);
+	pcOffsetImageRowBlitter->Init(pcImageRowBlitter, pcImageRowSizingBlitter, uiXStart, uiXEnd, uiYOffset);
 }
 
 

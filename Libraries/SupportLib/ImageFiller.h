@@ -63,7 +63,7 @@ public:
 	void	Init(void* pvBorderColour, CImageAccessor* pcSource, CImage* pcDestImage);
 	void	Kill(void);
 
-	bool	Fill(int x, int y, CFillRectangle* pcDestSubImage, uint16 iMask);
+	bool	Fill(int x, int y, CFillRectangle* pcDestSubImage, uint16 uiMask);
 	bool	Push(int x, int y, size iRemove);
 };
 

@@ -249,12 +249,12 @@ CField* CClass::GetField(const char* szFieldName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CPointerField* CClass::Pointer(CBaseObject* pcThis, CPointer* pcPointer, const char* szFieldName)
+CPointerField* CClass::Pointer(CBaseObject* pcThis, CPointer* ppPointer, const char* szFieldName)
 {
 	CPointerField*	pcPointerField;
 	ptrdiff_t		iOffset;
 
-	if (!FieldOffset(pcThis, pcPointer, szFieldName, &iOffset))
+	if (!FieldOffset(pcThis, ppPointer, szFieldName, &iOffset))
 	{
 		return NULL;
 	}

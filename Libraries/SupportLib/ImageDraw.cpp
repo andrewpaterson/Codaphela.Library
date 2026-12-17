@@ -171,7 +171,7 @@ void CImageDraw::DrawBox(bool bFilled)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CImageDraw::DrawLine(int x0, int y0, int x1, int y1)
+void CImageDraw::DrawLine(int iX0, int iY0, int iX1, int iY1)
 {
 	int	dx;
 	int	dy;
@@ -179,17 +179,17 @@ void CImageDraw::DrawLine(int x0, int y0, int x1, int y1)
 	int	sy;
 	int	err;
 
-	dx = IntAbs(x1 - x0);
-	dy = IntAbs(y1 - y0);
-	sx = (x0 < x1) ? 1 : -1;
-	sy = (y0 < y1) ? 1 : -1;
+	dx = IntAbs(iX1 - iX0);
+	dy = IntAbs(iY1 - iY0);
+	sx = (iX0 < iX1) ? 1 : -1;
+	sy = (iY0 < iY1) ? 1 : -1;
 	err = dx - dy;
 
 	while (true)
 	{
-		mpcAccessor->SafeSet(x0, y0, &msColour);
+		mpcAccessor->SafeSet(iX0, iY0, &msColour);
 
-		if ((x0 == x1) && (y0 == y1))
+		if ((iX0 == iX1) && (iY0 == iY1))
 		{
 			break;
 		}
@@ -198,12 +198,12 @@ void CImageDraw::DrawLine(int x0, int y0, int x1, int y1)
 		if (e2 > -dy)
 		{
 			err -= dy;
-			x0 += sx;
+			iX0 += sx;
 		}
 		if (e2 < dx)
 		{
 			err += dx;
-			y0 += sy;
+			iY0 += sy;
 		}
 	}
 }
@@ -384,10 +384,10 @@ bool CImageDraw::DrawRing(float64 x, float64 y, float64 fOuterRadius, float64 fI
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A line fWidth wide from x0, y0 to x1, y1 with round ends.
+// A line fWidth wide from fX0, fY0 to fX1, fY1 with round ends.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CImageDraw::DrawStroke(float64 x0, float64 y0, float64 x1, float64 y1, float64 fWidth)
+bool CImageDraw::DrawStroke(float64 fX0, float64 fY0, float64 fX1, float64 fY1, float64 fWidth)
 {
 	CVectorPath		cPath;
 	SFloat64Vec2	sStart;
@@ -395,8 +395,8 @@ bool CImageDraw::DrawStroke(float64 x0, float64 y0, float64 x1, float64 y1, floa
 	bool			bResult;
 
 	cPath.Init();
-	sStart.Init(x0, y0);
-	sEnd.Init(x1, y1);
+	sStart.Init(fX0, fY0);
+	sEnd.Init(fX1, fY1);
 	AddVectorStroke(&cPath, &sStart, &sEnd, fWidth / 2);
 	bResult = DrawPath(&cPath);
 	cPath.Kill();

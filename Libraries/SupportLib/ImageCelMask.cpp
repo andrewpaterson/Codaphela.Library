@@ -39,13 +39,13 @@ void CImageCelMask::Init(Ptr<CImage> pSourceImage, Ptr<CImage> pMaskImage, CFill
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CImageCelMask::Init(Ptr<CImage> pSourceImage, Ptr<CImage> pMaskImage, uint16 iMask, bool bFilled, int iLeft, int iTop, int iRight, int iBottom)
+void CImageCelMask::Init(Ptr<CImage> pSourceImage, Ptr<CImage> pMaskImage, uint16 uiMask, bool bFilled, int iLeft, int iTop, int iRight, int iBottom)
 {
 	PreInit();
 
 	CImageCel::Init(pSourceImage, iLeft, iTop, iRight, iBottom);
 	mpMaskImage = pMaskImage;
-	miMask = iMask;
+	miMask = uiMask;
 	mbFilled = bFilled;
 
 	PostInit();

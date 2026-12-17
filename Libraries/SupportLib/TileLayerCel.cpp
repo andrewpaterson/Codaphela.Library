@@ -558,7 +558,7 @@ size CTileLayerCel::NumCels(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CTileLayerCel::SetTiles(size x, size y, Ptr<CArrayImageCel> paCels, size uiIndices ...)
+bool CTileLayerCel::SetTiles(size x, size y, Ptr<CArrayImageCel> pCels, size uiIndices ...)
 {
 	va_list			vaMarker;
 	size			uiIndex;
@@ -567,7 +567,7 @@ bool CTileLayerCel::SetTiles(size x, size y, Ptr<CArrayImageCel> paCels, size ui
 	Ptr<CImageCel>	pCel;
 	bool			bResult;
 
-	uiNumCels = paCels->NumElements();
+	uiNumCels = pCels->NumElements();
 	uiMaxX = msMapSize.x;
 	bResult = true;
 
@@ -575,7 +575,7 @@ bool CTileLayerCel::SetTiles(size x, size y, Ptr<CArrayImageCel> paCels, size ui
 	uiIndex = uiIndices;
 	while ((uiIndex < uiNumCels) && (x < uiMaxX))
 	{
-		pCel = paCels->Get(uiIndex);
+		pCel = pCels->Get(uiIndex);
 		bResult &= pCel.IsNotNull();
 		bResult &= SetTile(x, y, pCel);
 		x++;
@@ -988,11 +988,11 @@ Ptr<CImageCelBlitterCache> CTileLayerCel::CreateBlitterCache(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Makes the blitters of the cels the tiles in xStart..xStop,
-// yStart..yStop show, where they haven't one.
+// Makes the blitters of the cels the tiles in iXStart..iXStop,
+// iYStart..iYStop show, where they haven't one.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CTileLayerCel::EnsureBlitters(int32 xStart, int32 yStart, int32 xStop, int32 yStop)
+bool CTileLayerCel::EnsureBlitters(int32 iXStart, int32 iYStart, int32 iXStop, int32 iYStop)
 {
 	int32			x, y;
 	int32			xRowStart;
@@ -1000,19 +1000,19 @@ bool CTileLayerCel::EnsureBlitters(int32 xStart, int32 yStart, int32 xStop, int3
 	STileLayerRow*	psRow;
 	uint32			uiTile;
 
-	if (yStart < 0)
+	if (iYStart < 0)
 	{
-		yStart = 0;
+		iYStart = 0;
 	}
-	if (yStop > (int32)msMapSize.y)
+	if (iYStop > (int32)msMapSize.y)
 	{
-		yStop = (int32)msMapSize.y;
+		iYStop = (int32)msMapSize.y;
 	}
-	for (y = yStart; y < yStop; y++)
+	for (y = iYStart; y < iYStop; y++)
 	{
 		psRow = masRows.Get((size)y);
-		xRowStart = (xStart > (int32)psRow->uiStart) ? xStart : (int32)psRow->uiStart;
-		xRowStop = (xStop < (int32)psRow->uiEnd) ? xStop : (int32)psRow->uiEnd;
+		xRowStart = (iXStart > (int32)psRow->uiStart) ? iXStart : (int32)psRow->uiStart;
+		xRowStop = (iXStop < (int32)psRow->uiEnd) ? iXStop : (int32)psRow->uiEnd;
 		for (x = xRowStart; x < xRowStop; x++)
 		{
 			uiTile = *mauiTiles.Get(RunIndex(psRow, (size)x));

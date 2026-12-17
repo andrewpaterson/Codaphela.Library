@@ -32,8 +32,8 @@ class Ptr : public CPointer
 public:
 			Ptr() : CPointer() {};
 			Ptr(CEmbeddedObject* pcObject) : CPointer(pcObject) {};
-			Ptr(CPointer& cPointer) : CPointer(cPointer) {};
-			Ptr(const CPointer& cPointer) : CPointer(cPointer) {};
+			Ptr(CPointer& pPointer) : CPointer(pPointer) {};
+			Ptr(const CPointer& pPointer) : CPointer(pPointer) {};
 			Ptr(Ptr& cPointer) : CPointer(cPointer) {};
 			Ptr(const Ptr& cPointer) : CPointer(cPointer) {};
 

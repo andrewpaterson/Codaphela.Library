@@ -532,9 +532,9 @@ int32 CTreeTable::FindPointerColumn(void)
 // else does.
 //
 //////////////////////////////////////////////////////////////////////////
-void CTreeTable::FieldEnded(CCellField* pcField, int32 eEnd)
+void CTreeTable::FieldEnded(CCellField* pcField, int32 iEnd)
 {
-	EndEdit(eEnd != CFE_Cancel);
+	EndEdit(iEnd != CFE_Cancel);
 }
 
 

@@ -1105,11 +1105,11 @@ void CW65CCore::ResetPulled(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CW65CCore::IsReseting(STraceValue clockValue)
+bool CW65CCore::IsReseting(STraceValue sValue)
 {
 	return (msState.uiResetCount > 0) &&
 		   ((msState.uiResetCount <= 3) ||
-		    ((msState.uiResetCount == 4) && (!clockValue.IsLow())));
+		    ((msState.uiResetCount == 4) && (!sValue.IsLow())));
 }
 
 

@@ -91,9 +91,9 @@ void CImageCelGroup::AddCel(Ptr<CImageCel> pCel)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CImageCelGroup::AddCels(Ptr<CArrayImageCel> paCels)
+void CImageCelGroup::AddCels(Ptr<CArrayImageCel> pCels)
 {
-	maImageCels.AddAll(paCels);
+	maImageCels.AddAll(pCels);
 }
 
 

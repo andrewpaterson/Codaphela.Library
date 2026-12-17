@@ -44,7 +44,7 @@ protected:
 	WINDOWPLACEMENT	msWindowedPlacement;  //and where it was.
 
 public:
-	void	Init(CWindow* pcWindow, CNativeWindowFactory* pcWindowFactory, HINSTANCE hInstance, HINSTANCE hPrevInstance, int nCmdShow, const char* szWindowClass);
+	void	Init(CWindow* pcWindow, CNativeWindowFactory* pcWindowFactory, HINSTANCE hInstance, HINSTANCE hPrevInstance, int iCmdShow, const char* szWindowClass);
 	void	Kill(void);
 
 	using	CNativeWindow::Present;

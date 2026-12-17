@@ -49,7 +49,7 @@ protected:
 	CInputVirtualDevice*		mpcVariableVirtual;
 
 public:
-	void						Init(CInputDeviceDesc* pcDesc, int iDeviceID, EInputDevice iDescriptionID, CInputActions* pcInputActions);
+	void						Init(CInputDeviceDesc* pcDesc, int iDeviceID, EInputDevice eDescriptionID, CInputActions* pcInputActions);
 	void						Kill(void);
 	CInputDevices*				GetInputDevices(void) const;
 	void						GenerateRestState(void);

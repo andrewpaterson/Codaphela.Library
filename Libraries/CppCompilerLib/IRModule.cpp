@@ -109,7 +109,7 @@ void CIRGlobal::AddSymbol(SIRType sType, uint32 uiSymbol, int64 lliOffset)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIRGlobal::AddBytes(const uint8* pucBytes, size uiLength)
+void CIRGlobal::AddBytes(const uint8* puiBytes, size uiLength)
 {
 	SIRDataItem*	psItem;
 
@@ -122,7 +122,7 @@ void CIRGlobal::AddBytes(const uint8* pucBytes, size uiLength)
 	psItem->uiLength = uiLength;
 	if (uiLength > 0)
 	{
-		macBytes.InsertBlockAfterEnd((uint8*)pucBytes, uiLength);
+		macBytes.InsertBlockAfterEnd((uint8*)puiBytes, uiLength);
 	}
 }
 

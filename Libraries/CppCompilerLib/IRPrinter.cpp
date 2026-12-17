@@ -398,7 +398,7 @@ void CIRPrinter::PrintTyped(CIRFunction* pcFunction, SIRType sType, SIRReference
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIRPrinter::PrintString(uint8* pucBytes, size uiLength)
+void CIRPrinter::PrintString(uint8* puiBytes, size uiLength)
 {
 	size	ui;
 	uint8	uc;
@@ -406,7 +406,7 @@ void CIRPrinter::PrintString(uint8* pucBytes, size uiLength)
 	mpszDest->Append('"');
 	for (ui = 0; ui < uiLength; ui++)
 	{
-		uc = pucBytes[ui];
+		uc = puiBytes[ui];
 		if ((uc >= ' ') && (uc <= '~') && (uc != '"') && (uc != '\\'))
 		{
 			mpszDest->Append((char)uc);

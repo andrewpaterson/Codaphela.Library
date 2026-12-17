@@ -29,13 +29,13 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CInputDevice::Init(CInputDeviceDesc* pcDesc, int iDeviceID, EInputDevice iDescriptionID, CInputActions* pcInputActions)
+void CInputDevice::Init(CInputDeviceDesc* pcDesc, int iDeviceID, EInputDevice eDescriptionID, CInputActions* pcInputActions)
 {
 	mszFriendlyName.Init(pcDesc->GetFriendlyName());
 	mpcDesc = pcDesc;
 	mcState.Init();
 	miDeviceID = iDeviceID;
-	meDescriptionID = iDescriptionID;
+	meDescriptionID = eDescriptionID;
 	mbResting = true;
 	mcInputValues.Init();
 	mcVariables.Init();

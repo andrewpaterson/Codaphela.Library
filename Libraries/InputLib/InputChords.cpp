@@ -759,9 +759,9 @@ void CInputChords::RemoveChord(CInputChord* pcChord)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CInputChords::StartChordsIteration(SSetIterator* psIter, CInputChord** ppChord)
+bool CInputChords::StartChordsIteration(SSetIterator* psIter, CInputChord** ppcChord)
 {
-	return mlcChords.StartIteration(psIter, ppChord);
+	return mlcChords.StartIteration(psIter, ppcChord);
 }
 
 
@@ -769,9 +769,9 @@ bool CInputChords::StartChordsIteration(SSetIterator* psIter, CInputChord** ppCh
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CInputChords::IterateChords(SSetIterator* psIter, CInputChord** ppChord)
+bool CInputChords::IterateChords(SSetIterator* psIter, CInputChord** ppcChord)
 {
-	return mlcChords.Iterate(psIter, ppChord);
+	return mlcChords.Iterate(psIter, ppcChord);
 }
 
 

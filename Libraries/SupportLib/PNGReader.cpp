@@ -154,7 +154,7 @@ bool PNGReadHeader(CFileBasic* pcFile, SPNGInfo* psInfo)
 // and RGB images isn't used.
 //
 //////////////////////////////////////////////////////////////////////////
-bool PNGReadChunks(CFileBasic* pcFile, uint8* pvFile, lsize uiFileSize, SPNGInfo* psInfo, CArrayLargeUint8* pacCompressed)
+bool PNGReadChunks(CFileBasic* pcFile, uint8* puiFile, lsize uiFileSize, SPNGInfo* psInfo, CArrayLargeUint8* pacCompressed)
 {
 	uint8	auiSignature[PNG_SIGNATURE_SIZE];
 	uint32	uiLength;
@@ -185,7 +185,7 @@ bool PNGReadChunks(CFileBasic* pcFile, uint8* pvFile, lsize uiFileSize, SPNGInfo
 		{
 			return false;
 		}
-		if (!pcFile->Seek(uiDataPosition + uiLength) || !pcFile->ReadBigEndianInt32(&uiCRC) || (uiCRC != PNGChunkCRC(auiType, &pvFile[uiDataPosition], uiLength)))
+		if (!pcFile->Seek(uiDataPosition + uiLength) || !pcFile->ReadBigEndianInt32(&uiCRC) || (uiCRC != PNGChunkCRC(auiType, &puiFile[uiDataPosition], uiLength)))
 		{
 			return false;
 		}
@@ -246,7 +246,7 @@ bool PNGReadChunks(CFileBasic* pcFile, uint8* pvFile, lsize uiFileSize, SPNGInfo
 		{
 			if (uiLength > 0)
 			{
-				pacCompressed->Add(&pvFile[uiDataPosition], uiLength);
+				pacCompressed->Add(&puiFile[uiDataPosition], uiLength);
 			}
 			bData = true;
 		}

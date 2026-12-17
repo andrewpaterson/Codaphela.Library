@@ -163,7 +163,7 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 // is, or pvPipe is NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-size CProcess::ReadPipe(void* pvPipe, char* pcBuffer, size uiMaxLength)
+size CProcess::ReadPipe(void* pvPipe, char* szBuffer, size uiMaxLength)
 {
 	ssize_t	iRead;
 
@@ -171,7 +171,7 @@ size CProcess::ReadPipe(void* pvPipe, char* pcBuffer, size uiMaxLength)
 	{
 		return 0;
 	}
-	iRead = read((int)(size_t)pvPipe - 1, pcBuffer, uiMaxLength);
+	iRead = read((int)(size_t)pvPipe - 1, szBuffer, uiMaxLength);
 	if (iRead <= 0)
 	{
 		return 0;

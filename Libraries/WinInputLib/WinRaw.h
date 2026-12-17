@@ -156,9 +156,9 @@ public:
 	void					Init(CWinInput* pcWinInput);
 	void					Kill(void);
 	void					ResetDeviceDetails(void);
-	void					AddDeviceDetails(void* pDevice);
-	CRawInputDeviceDetail*	AddRawDeviceDetails(void* pDevice, char* szDeviceName, void* psRidInfo);
-	void					UpdateJoystickDetails(void* pDevice, CRawInputDeviceDetail* psRIDeviceDetail, char* szDeviceName);
+	void					AddDeviceDetails(void* pvDevice);
+	CRawInputDeviceDetail*	AddRawDeviceDetails(void* pvDevice, char* szDeviceName, void* pvRidInfo);
+	void					UpdateJoystickDetails(void* pvDevice, CRawInputDeviceDetail* psRIDeviceDetail, char* szDeviceName);
 	void					DumpDetails(void);
 	CRawInputDeviceDetail*	GetDetailForName(char* szName);
 	CRawInputDeviceDetail*	GetDetailForHandle(ERawDeviceType eType, HANDLE hDevice);
@@ -169,7 +169,7 @@ public:
 };
 
 
-void WinRawInputEvent(CWinRawInput* pcWinRaw, void* pRawInput);
+void WinRawInputEvent(CWinRawInput* pcWinRaw, void* pvRawInput);
 int64 WinRawInputTick(void);
 void WinRawInputCallback(void* pvWinRaw, void* pvRawInput);
 

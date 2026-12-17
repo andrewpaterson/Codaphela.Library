@@ -16,7 +16,7 @@ public:
 	void	Kill(void);
 
 	EAddressingMode	GetAddressingMode(void) const;
-	CW65BusCycle*	GetBusCycle(int16 miIndex);
+	CW65BusCycle*	GetBusCycle(int16 iIndex);
 	size			Size(void) const;
 
 protected:

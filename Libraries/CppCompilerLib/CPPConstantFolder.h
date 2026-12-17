@@ -54,7 +54,7 @@ struct SCPPConstant
 	int64		lliValue;	//An integer's value.
 	double		dValue;		//A floating point number's, as its type keeps it.
 
-	void		AsDouble(double* pdValue) const;  //Not returned: a 32-bit x86 build's x87 would quieten a signalling NaN.
+	void		AsDouble(double* pfValue) const;  //Not returned: a 32-bit x86 build's x87 would quieten a signalling NaN.
 	void		SetFloat(SCPP65Type* psType, double d);
 	void		SetFloatOf(SCPP65Type* psType, const SCPPConstant* psFrom);
 	void		SetInteger(int64 lli);
@@ -83,7 +83,7 @@ public:
 
 	bool					Evaluate(CCPPSyntax* pcExpression, SCPPConstant* psValue);
 	bool					Constant(CCPPSyntax* pcExpression, int64* plliValue);
-	bool					FloatConstant(CCPPSyntax* pcExpression, double* pdValue);
+	bool					FloatConstant(CCPPSyntax* pcExpression, double* pfValue);
 	ECPPFold				Fold(CCPPSyntax* pcExpression, SCPPConstant* psValue);
 	bool					BinaryFloat(ECppTokens eOperator, SCPPConstant* psLeft, SCPPConstant* psRight, SCPPConstant* psValue);
 	bool					CastConstant(CCPPSyntaxTypeId* pcType, CCPPSyntax* pcOperand, SCPPConstant* psValue);
@@ -108,9 +108,9 @@ public:
 	bool					IsSignedOverflow(ECppTokens eOperator, int iBits, int64 lliLeft, int64 lliRight, int64 lliResult);
 	void					ConstantOverflow(CCPPSyntax* pcExpression, int64 lliValue, bool bUnsignedWraps);
 	bool					TokenConstant(CCPPToken* pcToken, int64* plliValue);
-	bool					TokenFloat(CCPPToken* pcToken, double* pdValue, SCPP65Type** ppsType);
-	bool					FloatBuiltin(CCPPSyntax* pcExpression, double* pdValue, SCPP65Type** ppsType);
-	int64					FloatBits(SCPP65Type* psType, double dValue);
+	bool					TokenFloat(CCPPToken* pcToken, double* pfValue, SCPP65Type** ppsType);
+	bool					FloatBuiltin(CCPPSyntax* pcExpression, double* pfValue, SCPP65Type** ppsType);
+	int64					FloatBits(SCPP65Type* psType, double fValue);
 
 	bool					VariableTemplateValue(CCPPSyntaxIdExpression* pcId, int64* plliValue);
 	bool					QuietConstant(CCPPSyntax* pcExpression, int64* plliValue);

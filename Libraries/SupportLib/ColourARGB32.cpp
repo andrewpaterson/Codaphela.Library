@@ -84,10 +84,10 @@ uint8 Clamp8BitColour(uint32 uiColour)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ARGB32 Set8BitAlphaColour(uint32 iAlpha)
+ARGB32 Set8BitAlphaColour(uint32 uiAlpha)
 {
-	iAlpha = Clamp8BitColour(iAlpha);
-	return iAlpha << RGBA32_ALPHA_SHIFT;
+	uiAlpha = Clamp8BitColour(uiAlpha);
+	return uiAlpha << RGBA32_ALPHA_SHIFT;
 }
 
 
@@ -95,10 +95,10 @@ ARGB32 Set8BitAlphaColour(uint32 iAlpha)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ARGB32 Set8BitBlueColour(uint32 iBlue)
+ARGB32 Set8BitBlueColour(uint32 uiBlue)
 {
-	iBlue = Clamp8BitColour(iBlue);
-	return iBlue << RGBA32_BLUE_SHIFT;
+	uiBlue = Clamp8BitColour(uiBlue);
+	return uiBlue << RGBA32_BLUE_SHIFT;
 }
 
 
@@ -106,10 +106,10 @@ ARGB32 Set8BitBlueColour(uint32 iBlue)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ARGB32 Set8BitGreenColour(uint32 iGreen)
+ARGB32 Set8BitGreenColour(uint32 uiGreen)
 {
-	iGreen = Clamp8BitColour(iGreen);
-	return iGreen << RGBA32_GREEN_SHIFT;
+	uiGreen = Clamp8BitColour(uiGreen);
+	return uiGreen << RGBA32_GREEN_SHIFT;
 }
 
 
@@ -117,10 +117,10 @@ ARGB32 Set8BitGreenColour(uint32 iGreen)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ARGB32 Set8BitRedColour(uint32 iRed)
+ARGB32 Set8BitRedColour(uint32 uiRed)
 {
-	iRed = Clamp8BitColour(iRed);
-	return iRed << RGBA32_RED_SHIFT;
+	uiRed = Clamp8BitColour(uiRed);
+	return uiRed << RGBA32_RED_SHIFT;
 }
 
 
@@ -128,9 +128,9 @@ ARGB32 Set8BitRedColour(uint32 iRed)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ARGB32 Set8BitAlphaColour(uint8 iAlpha)
+ARGB32 Set8BitAlphaColour(uint8 uiAlpha)
 {
-	return (ARGB32)iAlpha << RGBA32_ALPHA_SHIFT;
+	return (ARGB32)uiAlpha << RGBA32_ALPHA_SHIFT;
 }
 
 
@@ -138,9 +138,9 @@ ARGB32 Set8BitAlphaColour(uint8 iAlpha)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ARGB32 Set8BitBlueColour(uint8 iBlue)
+ARGB32 Set8BitBlueColour(uint8 uiBlue)
 {
-	return (ARGB32)iBlue << RGBA32_BLUE_SHIFT;
+	return (ARGB32)uiBlue << RGBA32_BLUE_SHIFT;
 }
 
 
@@ -148,9 +148,9 @@ ARGB32 Set8BitBlueColour(uint8 iBlue)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ARGB32 Set8BitGreenColour(uint8 iGreen)
+ARGB32 Set8BitGreenColour(uint8 uiGreen)
 {
-	return (ARGB32)iGreen << RGBA32_GREEN_SHIFT;
+	return (ARGB32)uiGreen << RGBA32_GREEN_SHIFT;
 }
 
 
@@ -158,9 +158,9 @@ ARGB32 Set8BitGreenColour(uint8 iGreen)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ARGB32 Set8BitRedColour(uint8 iRed)
+ARGB32 Set8BitRedColour(uint8 uiRed)
 {
-	return (ARGB32)iRed << RGBA32_RED_SHIFT;
+	return (ARGB32)uiRed << RGBA32_RED_SHIFT;
 }
 
 
@@ -541,9 +541,9 @@ uint8 GetM8BitRedColour(ARGB32 uiColour)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ARGB32 SetM8BitAlphaColour(uint8 iAlpha)
+ARGB32 SetM8BitAlphaColour(uint8 uiAlpha)
 {
-	return (ARGB32)iAlpha << M_RGBA32_ALPHA_SHIFT;
+	return (ARGB32)uiAlpha << M_RGBA32_ALPHA_SHIFT;
 }
 
 
@@ -551,9 +551,9 @@ ARGB32 SetM8BitAlphaColour(uint8 iAlpha)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ARGB32 SetM8BitBlueColour(uint8 iBlue)
+ARGB32 SetM8BitBlueColour(uint8 uiBlue)
 {
-	return (ARGB32)iBlue << M_RGBA32_BLUE_SHIFT;
+	return (ARGB32)uiBlue << M_RGBA32_BLUE_SHIFT;
 }
 
 
@@ -561,9 +561,9 @@ ARGB32 SetM8BitBlueColour(uint8 iBlue)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ARGB32 SetM8BitGreenColour(uint8 iGreen)
+ARGB32 SetM8BitGreenColour(uint8 uiGreen)
 {
-	return (ARGB32)iGreen << M_RGBA32_GREEN_SHIFT;
+	return (ARGB32)uiGreen << M_RGBA32_GREEN_SHIFT;
 }
 
 
@@ -571,9 +571,9 @@ ARGB32 SetM8BitGreenColour(uint8 iGreen)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ARGB32 SetM8BitRedColour(uint8 iRed)
+ARGB32 SetM8BitRedColour(uint8 uiRed)
 {
-	return (ARGB32)iRed << M_RGBA32_RED_SHIFT;
+	return (ARGB32)uiRed << M_RGBA32_RED_SHIFT;
 }
 
 

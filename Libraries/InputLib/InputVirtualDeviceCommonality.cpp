@@ -60,13 +60,13 @@ void CInputVirtualDeviceCommonality::Clear(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int CompareInputVirtualDevice(const void* arg1, const void* arg2)
+int CompareInputVirtualDevice(const void* pv1, const void* pv2)
 {
 	CInputVirtualDevice*	pcVirtual1;
 	CInputVirtualDevice*	pcVirtual2;
 
-	pcVirtual1 = (CInputVirtualDevice*)(*((void**)arg1));
-	pcVirtual2 = (CInputVirtualDevice*)(*((void**)arg2));
+	pcVirtual1 = (CInputVirtualDevice*)(*((void**)pv1));
+	pcVirtual2 = (CInputVirtualDevice*)(*((void**)pv2));
 
 	return pcVirtual1->GetName()->Compare(pcVirtual2->GetName()->Text());
 }

@@ -36,9 +36,9 @@ along with Codaphela VulkanWindowLib.  If not, see <http://www.gnu.org/licenses/
 // On a device of its own.
 //
 //////////////////////////////////////////////////////////////////////////
-void CVulkanWinGDIWindowFactory::Init(CMallocator* pcMallocator, HINSTANCE hInstance, HINSTANCE hPrevInstance, int nCmdShow, const char* szWindowClass)
+void CVulkanWinGDIWindowFactory::Init(CMallocator* pcMallocator, HINSTANCE hInstance, HINSTANCE hPrevInstance, int iCmdShow, const char* szWindowClass)
 {
-	Init(pcMallocator, hInstance, hPrevInstance, nCmdShow, szWindowClass, OMalloc<CVulkanDevice>());
+	Init(pcMallocator, hInstance, hPrevInstance, iCmdShow, szWindowClass, OMalloc<CVulkanDevice>());
 }
 
 
@@ -47,11 +47,11 @@ void CVulkanWinGDIWindowFactory::Init(CMallocator* pcMallocator, HINSTANCE hInst
 // On pDevice, which a scene's renderer may share.
 //
 //////////////////////////////////////////////////////////////////////////
-void CVulkanWinGDIWindowFactory::Init(CMallocator* pcMallocator, HINSTANCE hInstance, HINSTANCE hPrevInstance, int nCmdShow, const char* szWindowClass, Ptr<CVulkanDevice> pDevice)
+void CVulkanWinGDIWindowFactory::Init(CMallocator* pcMallocator, HINSTANCE hInstance, HINSTANCE hPrevInstance, int iCmdShow, const char* szWindowClass, Ptr<CVulkanDevice> pDevice)
 {
 	PreInit();
 
-	CWinGDIWindowFactory::Init(pcMallocator, hInstance, hPrevInstance, nCmdShow, szWindowClass);
+	CWinGDIWindowFactory::Init(pcMallocator, hInstance, hPrevInstance, iCmdShow, szWindowClass);
 	mpPainter = OMalloc<CVulkanCanvasPainter>(pDevice);
 
 	PostInit();
@@ -144,9 +144,9 @@ CNativeCanvas* CVulkanWinGDIWindowFactory::CreateNativeCanvas(CCanvas* pcCanvas)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CVulkanWinGDIWindow::Init(CWindow* pcWindow, CVulkanWinGDIWindowFactory* pcWindowFactory, HINSTANCE hInstance, HINSTANCE hPrevInstance, int nCmdShow, const char* szWindowClass)
+void CVulkanWinGDIWindow::Init(CWindow* pcWindow, CVulkanWinGDIWindowFactory* pcWindowFactory, HINSTANCE hInstance, HINSTANCE hPrevInstance, int iCmdShow, const char* szWindowClass)
 {
-	CWinGDIWindow::Init(pcWindow, pcWindowFactory, hInstance, hPrevInstance, nCmdShow, szWindowClass);
+	CWinGDIWindow::Init(pcWindow, pcWindowFactory, hInstance, hPrevInstance, iCmdShow, szWindowClass);
 	mcSwapchain.Init(pcWindowFactory->GetPainter());
 	mbThroughGDI = false;
 }

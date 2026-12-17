@@ -56,14 +56,14 @@ void CStackPointers::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CStackPointer* CStackPointers::Add(CPointer* pcPointer)
+CStackPointer* CStackPointers::Add(CPointer* ppPointer)
 {
 	CStackPointer*	pcStackPointer;
 
 	pcStackPointer = (CStackPointer*)mcFreeList.Add();
 	if (pcStackPointer)
 	{
-		pcStackPointer->Init(pcPointer);
+		pcStackPointer->Init(ppPointer);
 	}
 	return pcStackPointer;
 }
@@ -188,9 +188,9 @@ void CStackPointers::RemoveAll(CStackPointer* pcFirst)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CStackPointer* CStackPointers::Remove(CStackPointer* pcFirst, CPointer* pcPointer, bool* pbRemoved)
+CStackPointer* CStackPointers::Remove(CStackPointer* pcFirst, CPointer* ppPointer, bool* pbRemoved)
 {
-	return pcFirst->Remove(pcPointer, &mcFreeList, pbRemoved);
+	return pcFirst->Remove(ppPointer, &mcFreeList, pbRemoved);
 }
 
 

@@ -232,8 +232,8 @@ public:
 	virtual void					Dump(void);
 			void					DumpFlags(void);
 
-			void					ValidateFlagSet(uint16 iFlag, const char* szFlag);
-			void					ValidateFlagNotSet(uint16 iFlag, const char* szFlag);
+			void					ValidateFlagSet(uint16 uiFlag, const char* szFlag);
+			void					ValidateFlagNotSet(uint16 uiFlag, const char* szFlag);
 			void					ValidateFlags(void);
 			void					ValidateDistToRoot(void);
 			void					ValidateKnownHeldFromStack(void);
@@ -299,7 +299,7 @@ protected:
 
 			void					Nes(CPointerField* pcField);
 
-			CPointerField*			Pointer(CPointer* pcPointer, const char* szFieldName);
+			CPointerField*			Pointer(CPointer* ppPointer, const char* szFieldName);
 			CWeakPointerField*		WeakPointer(CWeakPointer* pcPointer, const char* szFieldName);
 			CEmbeddedObjectField*	Embedded(CBaseObject* pcObject, const char* szFieldName);
 

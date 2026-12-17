@@ -41,7 +41,7 @@ public:
 	bool			WriteHeapFroms(CBaseObject* pcThis);
 
 	bool			WritePointer(CPointer& pObject);
-	bool			WritePointer(CPointer* pObject);
+	bool			WritePointer(CPointer* ppObject);
 	bool			WriteDependent(CEmbeddedObject* pcBaseObject);
 
 protected:

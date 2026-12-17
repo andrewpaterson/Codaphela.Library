@@ -131,12 +131,12 @@ void CGeometryMap::AddRectangle(int32 iLeft, int32 iTop, int32 iWidth, int32 iHe
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A line fThickness pixels thick centred on the points from x0, y0 to
-// x1, y1.  A line with no thickness isn't kept, nor is a butt capped line
+// A line fThickness pixels thick centred on the points from fX0, fY0 to
+// fX1, fY1.  A line with no thickness isn't kept, nor is a butt capped line
 // with no length.  A square or round capped line with no length is a dot.
 //
 //////////////////////////////////////////////////////////////////////////
-void CGeometryMap::AddLine(float64 x0, float64 y0, float64 x1, float64 y1, float64 fThickness, ARGB32 sColour, EGeometryLineCap eCap)
+void CGeometryMap::AddLine(float64 fX0, float64 fY0, float64 fX1, float64 fY1, float64 fThickness, ARGB32 sColour, EGeometryLineCap eCap)
 {
 	SGeometryCommand*	psCommand;
 	float64				fExtent;
@@ -145,7 +145,7 @@ void CGeometryMap::AddLine(float64 x0, float64 y0, float64 x1, float64 y1, float
 	{
 		return;
 	}
-	if ((eCap == GLC_Butt) && (x0 == x1) && (y0 == y1))
+	if ((eCap == GLC_Butt) && (fX0 == fX1) && (fY0 == fY1))
 	{
 		return;
 	}
@@ -158,11 +158,11 @@ void CGeometryMap::AddLine(float64 x0, float64 y0, float64 x1, float64 y1, float
 	}
 
 	psCommand = AddShape(GC_Line,
-						 ((x0 < x1) ? x0 : x1) - fExtent, ((y0 < y1) ? y0 : y1) - fExtent,
-						 ((x0 > x1) ? x0 : x1) + fExtent, ((y0 > y1) ? y0 : y1) + fExtent,
+						 ((fX0 < fX1) ? fX0 : fX1) - fExtent, ((fY0 < fY1) ? fY0 : fY1) - fExtent,
+						 ((fX0 > fX1) ? fX0 : fX1) + fExtent, ((fY0 > fY1) ? fY0 : fY1) + fExtent,
 						 sColour);
-	psCommand->sStart.Init(x0, y0);
-	psCommand->sEnd.Init(x1, y1);
+	psCommand->sStart.Init(fX0, fY0);
+	psCommand->sEnd.Init(fX1, fY1);
 	psCommand->fThickness = fThickness;
 	psCommand->eCap = eCap;
 }

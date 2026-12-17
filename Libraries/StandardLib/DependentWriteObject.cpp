@@ -37,13 +37,13 @@ void CDependentWriteObject::Init(CBaseObject* pcObject, bool bWritten)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int CompareDependentWriteObject(const void* ps1, const void* ps2)
+int CompareDependentWriteObject(const void* pv1, const void* pv2)
 {
 	CDependentWriteObject*	psObj1;
 	CDependentWriteObject*	psObj2;
 
-	psObj1 = (CDependentWriteObject*)ps1;
-	psObj2 = (CDependentWriteObject*)ps2;
+	psObj1 = (CDependentWriteObject*)pv1;
+	psObj2 = (CDependentWriteObject*)pv2;
 	return ComparePtr(psObj1->mpcObject, psObj2->mpcObject);
 }
 

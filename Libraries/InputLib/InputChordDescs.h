@@ -40,8 +40,8 @@ public:
 	CInputChordDesc*	AddChordDesc(const char* szActionName);
 	void				GetInputSourceDescs(CArrayIntAndPointer* apcDest, CInputDeviceDesc* pcDeviceDesc);
 	void				CopyChordDescs(CInputChordDescs* pcSource, CInputDeviceCopyContext* pcContext);
-	bool				StartChordDescsIteration(SSetIterator* psIter, CInputChordDesc** pcChordDesc);
-	bool				IterateChordDescs(SSetIterator* psIter, CInputChordDesc** pcChordDesc);
+	bool				StartChordDescsIteration(SSetIterator* psIter, CInputChordDesc** ppcChordDesc);
+	bool				IterateChordDescs(SSetIterator* psIter, CInputChordDesc** ppcChordDesc);
 
 private:
 	void				CopyChordDesc(CInputChordDesc* pcDest, CInputChordCriteriaDesc* pcSource, CInputDeviceCopyContext* pcContext);

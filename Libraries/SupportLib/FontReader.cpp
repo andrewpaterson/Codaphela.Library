@@ -61,7 +61,7 @@ ETristate GetFontInt16(CTextParser* pcTextParser, char* szIdentifier, int16* piV
 // of the objects for every glyph.
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate GetFontGlyph(CTextParser* pcTextParser, Ptr<CFontDescription>& pDescription, Ptr<CArrayImageCel>& paCels)
+ETristate GetFontGlyph(CTextParser* pcTextParser, Ptr<CFontDescription>& pDescription, Ptr<CArrayImageCel>& pCels)
 {
 	int64			iCodePoint;
 	int64			iLength;
@@ -110,12 +110,12 @@ ETristate GetFontGlyph(CTextParser* pcTextParser, Ptr<CFontDescription>& pDescri
 		return TRIERROR;
 	}
 	uiCodePoint = (uint32)iCodePoint;
-	if ((iCelIndex < 0) || ((size)iCelIndex >= paCels->NumElements()))
+	if ((iCelIndex < 0) || ((size)iCelIndex >= pCels->NumElements()))
 	{
 		return TRIERROR;
 	}
 
-	pDescription->PutGlyph(uiCodePoint, uiLength, paCels->Get((size)iCelIndex)->GetSubImage(), iStep);
+	pDescription->PutGlyph(uiCodePoint, uiLength, pCels->Get((size)iCelIndex)->GetSubImage(), iStep);
 	return TRITRUE;
 }
 
@@ -124,7 +124,7 @@ ETristate GetFontGlyph(CTextParser* pcTextParser, Ptr<CFontDescription>& pDescri
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate GetFontGlyphs(CTextParser* pcTextParser, Ptr<CFontDescription>& pDescription, Ptr<CArrayImageCel>& paCels)
+ETristate GetFontGlyphs(CTextParser* pcTextParser, Ptr<CFontDescription>& pDescription, Ptr<CArrayImageCel>& pCels)
 {
 	ETristate	tResult;
 
@@ -132,7 +132,7 @@ ETristate GetFontGlyphs(CTextParser* pcTextParser, Ptr<CFontDescription>& pDescr
 	ReturnOnErrorAndFalse(pcTextParser->GetExactCharacter('{'));
 	for (;;)
 	{
-		tResult = GetFontGlyph(pcTextParser, pDescription, paCels);
+		tResult = GetFontGlyph(pcTextParser, pDescription, pCels);
 		if (tResult != TRITRUE)
 		{
 			break;

@@ -8,7 +8,7 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CWinGDIWindowFactory::Init(CMallocator* pcMallocator, HINSTANCE hInstance, HINSTANCE hPrevInstance, int nCmdShow, const char* szWindowClass)
+void CWinGDIWindowFactory::Init(CMallocator* pcMallocator, HINSTANCE hInstance, HINSTANCE hPrevInstance, int iCmdShow, const char* szWindowClass)
 {
 	PreInit();
 
@@ -17,7 +17,7 @@ void CWinGDIWindowFactory::Init(CMallocator* pcMallocator, HINSTANCE hInstance, 
 	mszWindowClass.Init(szWindowClass);
 	mhInstance = hInstance;
 	mhPrevInstance = NULL;
-	miCmdShow = nCmdShow;
+	miCmdShow = iCmdShow;
 	memset(&mhWnd, 0, sizeof(HWND));
 	mfRawInput = NULL;
 	mpvRawInputContext = NULL;

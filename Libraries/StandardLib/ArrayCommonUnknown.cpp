@@ -154,7 +154,7 @@ bool CArrayCommonUnknown::WriteArrayHeader(CFileWriter* pcFile)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CArrayCommonUnknown::ReadArrayHeader(CFileReader* pcFile, uint16* piFlags, size* piNumElements)
+bool CArrayCommonUnknown::ReadArrayHeader(CFileReader* pcFile, uint16* puiFlags, size* piNumElements)
 {
 	bool	bTypeKnown;
 	size	iChunkSize;
@@ -163,16 +163,16 @@ bool CArrayCommonUnknown::ReadArrayHeader(CFileReader* pcFile, uint16* piFlags, 
 	ReturnOnFalse(pcFile->ReadSize(piNumElements));
 	ReturnOnFalse(pcFile->ReadSize(&iNonNullElements));
 	ReturnOnFalse(pcFile->ReadSize(&iChunkSize));
-	ReturnOnFalse(pcFile->ReadInt16(piFlags));
+	ReturnOnFalse(pcFile->ReadInt16(puiFlags));
 	if (iNonNullElements > *piNumElements)
 	{
 		gcLogger.Error2(__METHOD__, " The array has [", SizeToString(iNonNullElements), "] elements that aren't NULL but only [", SizeToString(*piNumElements), "] elements.", NULL);
 		return false;
 	}
 
-	bTypeKnown = FixBool(*piFlags & ARRAY_COMMON_TYPE_KNOWN);
+	bTypeKnown = FixBool(*puiFlags & ARRAY_COMMON_TYPE_KNOWN);
 
-	//The other flags are set from *piFlags once the elements are read (PostLoad or PostLoadPointers).
+	//The other flags are set from *puiFlags once the elements are read (PostLoad or PostLoadPointers).
 	Init(bTypeKnown ? ARRAY_COMMON_TYPE_KNOWN : 0);
 	mcArray.SetAllocateSize(iChunkSize);
 	miNonNullElements = iNonNullElements;
@@ -251,9 +251,9 @@ bool CArrayCommonUnknown::ReadElements(CFileReader* pcFile, size iNumElements)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CArrayCommonUnknown::PostLoad(uint16 iFlags)
+void CArrayCommonUnknown::PostLoad(uint16 uiFlags)
 {
-	muiFlags = iFlags;
+	muiFlags = uiFlags;
 	mbSlotsMoved = false;
 
 	//If the array was saved sorted it must be sorted after it is loaded.
@@ -274,9 +274,9 @@ void CArrayCommonUnknown::PostLoad(uint16 iFlags)
 // aren't those saved, until it is sorted again.
 //
 //////////////////////////////////////////////////////////////////////////
-void CArrayCommonUnknown::PostLoadPointers(uint16 iFlags)
+void CArrayCommonUnknown::PostLoadPointers(uint16 uiFlags)
 {
-	muiFlags = (iFlags & ARRAY_COMMON_SORT_BY_INDEX) ? iFlags : (iFlags & ~ARRAY_COMMON_IS_PTR_SORTED);
+	muiFlags = (uiFlags & ARRAY_COMMON_SORT_BY_INDEX) ? uiFlags : (uiFlags & ~ARRAY_COMMON_IS_PTR_SORTED);
 	mbSlotsMoved = false;
 }
 

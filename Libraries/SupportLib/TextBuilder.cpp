@@ -39,13 +39,13 @@ void CTextBuilder::Kill(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CTextBuilder::Push(uint32 cCodePoint32)
+bool CTextBuilder::Push(uint32 uiCodePoint32)
 {
 	size	uiUTF16Length;
 	uint32	uiUTF16Char;
 	bool	bResult;
 
-	uiUTF16Char = mpcUTF->GetUTF16ElementUint32(cCodePoint32);
+	uiUTF16Char = mpcUTF->GetUTF16ElementUint32(uiCodePoint32);
 	uiUTF16Length = mpcUTF->GetUTF16Length(uiUTF16Char);
 
 	if (mpcUTF->IsError((uint32)uiUTF16Length))

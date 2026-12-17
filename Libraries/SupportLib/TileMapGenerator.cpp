@@ -339,7 +339,7 @@ bool CTileMapGenerator::AddPattern(char* szTileGridSource, int iCelType, char* s
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CTileMapGenerator::AddTileBrush(Ptr<CArrayImageCel> pCels, size iCelIndex, int iCelType, char* szPatternName, size iWeight, int mapOffsetX, int mapOffsetY)
+bool CTileMapGenerator::AddTileBrush(Ptr<CArrayImageCel> pCels, size iCelIndex, int iCelType, char* szPatternName, size iWeight, int iOffsetX, int iOffsetY)
 {
 	CTileMapPattern*	pcPattern;
 	CSubImage*			pcSubImage;
@@ -467,17 +467,17 @@ void CTileMapGenerator::SetEdgeSource(CTileCelSource* pcSource)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CTileMapGenerator::AddCelType(char szPatternChar, int iCelType)
+bool CTileMapGenerator::AddCelType(char cPatternChar, int iCelType)
 {
 	CTileCelType*	pcTileCelType;
 
-	pcTileCelType = GetPatternCelType(szPatternChar);
+	pcTileCelType = GetPatternCelType(cPatternChar);
 	if (pcTileCelType == NULL)
 	{
 		pcTileCelType = macTileCelTypes.Add();
 		if (pcTileCelType)
 		{
-			pcTileCelType->Init(szPatternChar, iCelType);
+			pcTileCelType->Init(cPatternChar, iCelType);
 			return true;
 		}
 		else
@@ -504,12 +504,12 @@ bool CTileMapGenerator::AddCelType(char szPatternChar, int iCelType)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CTileMapGenerator::AddCelType(char szPatternChar, int iCelType1, int iCelType2)
+bool CTileMapGenerator::AddCelType(char cPatternChar, int iCelType1, int iCelType2)
 {
 	bool bResult;
 
-	bResult = AddCelType(szPatternChar, iCelType1);
-	bResult &= AddCelType(szPatternChar, iCelType2);
+	bResult = AddCelType(cPatternChar, iCelType1);
+	bResult &= AddCelType(cPatternChar, iCelType2);
 	return bResult;
 }
 
@@ -518,17 +518,17 @@ bool CTileMapGenerator::AddCelType(char szPatternChar, int iCelType1, int iCelTy
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CTileMapGenerator::AddNegativeCelType(char szPatternChar, int iCelType)
+bool CTileMapGenerator::AddNegativeCelType(char cPatternChar, int iCelType)
 {
 	CTileCelType* pcTileCelType;
 
-	pcTileCelType = GetPatternCelType(szPatternChar);
+	pcTileCelType = GetPatternCelType(cPatternChar);
 	if (pcTileCelType == NULL)
 	{
 		pcTileCelType = macTileCelTypes.Add();
 		if (pcTileCelType)
 		{
-			pcTileCelType->Init(szPatternChar, true);
+			pcTileCelType->Init(cPatternChar, true);
 			pcTileCelType->AddCelType(iCelType);
 			return true;
 		}
@@ -556,12 +556,12 @@ bool CTileMapGenerator::AddNegativeCelType(char szPatternChar, int iCelType)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CTileMapGenerator::AddNegativeCelType(char szPatternChar, int iCelType1, int iCelType2)
+bool CTileMapGenerator::AddNegativeCelType(char cPatternChar, int iCelType1, int iCelType2)
 {
 	bool bResult;
 
-	bResult = AddNegativeCelType(szPatternChar, iCelType1);
-	bResult &= AddNegativeCelType(szPatternChar, iCelType2);
+	bResult = AddNegativeCelType(cPatternChar, iCelType1);
+	bResult &= AddNegativeCelType(cPatternChar, iCelType2);
 	return bResult;
 }
 
@@ -570,7 +570,7 @@ bool CTileMapGenerator::AddNegativeCelType(char szPatternChar, int iCelType1, in
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CTileCelType* CTileMapGenerator::GetPatternCelType(char szPatternChar)
+CTileCelType* CTileMapGenerator::GetPatternCelType(char cPatternChar)
 {
 	size				i;
 	size				iNumElements;
@@ -580,7 +580,7 @@ CTileCelType* CTileMapGenerator::GetPatternCelType(char szPatternChar)
 	for (i = 0; i < iNumElements; i++)
 	{
 		pcTileCelType = macTileCelTypes.Get(i);
-		if (pcTileCelType->IsPattern(szPatternChar))
+		if (pcTileCelType->IsPattern(cPatternChar))
 		{
 			return pcTileCelType;
 		}
@@ -594,7 +594,7 @@ CTileCelType* CTileMapGenerator::GetPatternCelType(char szPatternChar)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CTileCelColourSource* CTileMapGenerator::AddColourSource(uint8 iRed, uint8 iGreen, uint8 iBlue)
+CTileCelColourSource* CTileMapGenerator::AddColourSource(uint8 uiRed, uint8 uiGreen, uint8 uiBlue)
 {
 	CTileCelColourSource*	pcSource;
 
@@ -602,7 +602,7 @@ CTileCelColourSource* CTileMapGenerator::AddColourSource(uint8 iRed, uint8 iGree
 	New(pcSource);
 	if (pcSource)
 	{
-		pcSource->Init(iRed, iGreen, iBlue);
+		pcSource->Init(uiRed, uiGreen, uiBlue);
 	}
 
 	return pcSource;

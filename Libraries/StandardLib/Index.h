@@ -33,16 +33,16 @@ public:
 	void			Init(EIndexKeyReverse eKeyReverse = IKR_No);
 
 	bool			Put(const char* szKey, Ptr<M>& pObject);
-	bool			Put(uint8* pvKey, size iKeySize, Ptr<M>& pObject);
+	bool			Put(uint8* puiKey, size iKeySize, Ptr<M>& pObject);
 
 	bool			Remove(const char* szKey);
-	bool			Remove(uint8* pvKey, size iKeySize);
+	bool			Remove(uint8* puiKey, size iKeySize);
 
 	Ptr<M>			Get(const char* szKey);
-	Ptr<M>			Get(uint8* pvKey, size iKeySize);
+	Ptr<M>			Get(uint8* puiKey, size iKeySize);
 
-	Ptr<M>			StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, bool* bExists = NULL);
-	Ptr<M>			Iterate(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, bool* bExists = NULL);
+	Ptr<M>			StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, bool* pbExists = NULL);
+	Ptr<M>			Iterate(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, bool* pbExists = NULL);
 
 	Ptr<M>			StartIterationPointer(SIndexTreeMemoryIterator* psIterator);
 	Ptr<M>			IteratePointer(SIndexTreeMemoryIterator* psIterator);
@@ -76,9 +76,9 @@ bool CIndex<M>::Put(const char* szKey, Ptr<M>& pObject)
 //
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-bool CIndex<M>::Put(uint8* pvKey, size iKeySize, Ptr<M>& pObject)
+bool CIndex<M>::Put(uint8* puiKey, size iKeySize, Ptr<M>& pObject)
 {
-	return CIndexObject::Put(pvKey, iKeySize, pObject);
+	return CIndexObject::Put(puiKey, iKeySize, pObject);
 }
 
 
@@ -98,9 +98,9 @@ bool CIndex<M>::Remove(const char* szKey)
 //
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-bool CIndex<M>::Remove(uint8* pvKey, size iKeySize)
+bool CIndex<M>::Remove(uint8* puiKey, size iKeySize)
 {
-	return CIndexObject::Remove(pvKey, iKeySize);
+	return CIndexObject::Remove(puiKey, iKeySize);
 }
 
 
@@ -120,9 +120,9 @@ Ptr<M> CIndex<M>::Get(const char* szKey)
 //
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-Ptr<M> CIndex<M>::Get(uint8* pvKey, size iKeySize)
+Ptr<M> CIndex<M>::Get(uint8* puiKey, size iKeySize)
 {
-	return CIndexObject::Get(pvKey, iKeySize);
+	return CIndexObject::Get(puiKey, iKeySize);
 }
 
 
@@ -131,9 +131,9 @@ Ptr<M> CIndex<M>::Get(uint8* pvKey, size iKeySize)
 //
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-Ptr<M> CIndex<M>::StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, bool* bExists)
+Ptr<M> CIndex<M>::StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, bool* pbExists)
 {
-	return CIndexObject::StartIteration(psIterator, pvKey, piKeySize, iMaxKeySize, bExists);
+	return CIndexObject::StartIteration(psIterator, puiKey, piKeySize, iMaxKeySize, pbExists);
 }
 
 
@@ -142,9 +142,9 @@ Ptr<M> CIndex<M>::StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* pv
 //
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-Ptr<M> CIndex<M>::Iterate(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, bool* bExists)
+Ptr<M> CIndex<M>::Iterate(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, bool* pbExists)
 {
-	return CIndexObject::Iterate(psIterator, pvKey, piKeySize, iMaxKeySize, bExists);
+	return CIndexObject::Iterate(psIterator, puiKey, piKeySize, iMaxKeySize, pbExists);
 }
 
 

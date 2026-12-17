@@ -55,7 +55,7 @@ public:
 
 	CClass*				Get(const char* szClassName);
 	CClass*				Get(EPrimitiveType eType);
-	CClass*				Get(uint32 iType);
+	CClass*				Get(uint32 uiType);
 
 	CClass*				GetValid(EPrimitiveType eType);
 

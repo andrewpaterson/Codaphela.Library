@@ -135,7 +135,7 @@ bool CCPPConstantFolder::Constant(CCPPSyntax* pcExpression, int64* plliValue)
 // constant, or is an integer one.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPConstantFolder::FloatConstant(CCPPSyntax* pcExpression, double* pdValue)
+bool CCPPConstantFolder::FloatConstant(CCPPSyntax* pcExpression, double* pfValue)
 {
 	SCPPConstant	sValue;
 
@@ -145,7 +145,7 @@ bool CCPPConstantFolder::FloatConstant(CCPPSyntax* pcExpression, double* pdValue
 		return false;
 	}
 	mpcUnit->GetStatistics()->Count(CPPCC_FloatConstantsFolded);
-	*pdValue = sValue.dValue;
+	*pfValue = sValue.dValue;
 	return true;
 }
 
@@ -1260,7 +1260,7 @@ bool CCPPConstantFolder::TokenConstant(CCPPToken* pcToken, int64* plliValue)
 // double).  False for any other token.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPConstantFolder::TokenFloat(CCPPToken* pcToken, double* pdValue, SCPP65Type** ppsType)
+bool CCPPConstantFolder::TokenFloat(CCPPToken* pcToken, double* pfValue, SCPP65Type** ppsType)
 {
 	if (!pcToken->IsNumber())
 	{
@@ -1269,15 +1269,15 @@ bool CCPPConstantFolder::TokenFloat(CCPPToken* pcToken, double* pdValue, SCPP65T
 	switch (((CCTNumber*)pcToken)->meType)
 	{
 	case CTNT_Float:
-		*pdValue = ((CCTFloat*)pcToken)->mfValue;
+		*pfValue = ((CCTFloat*)pcToken)->mfValue;
 		*ppsType = mpcTypes->Float(4);
 		return true;
 	case CTNT_Double:
-		*pdValue = ((CCTDouble*)pcToken)->mfValue;
+		*pfValue = ((CCTDouble*)pcToken)->mfValue;
 		*ppsType = mpcTypes->Float(8);
 		return true;
 	case CTNT_LongDouble:
-		*pdValue = (double)((CCTLongDouble*)pcToken)->mfValue;
+		*pfValue = (double)((CCTLongDouble*)pcToken)->mfValue;
 		*ppsType = mpcTypes->LongDouble();
 		return true;
 	default:
@@ -1292,7 +1292,7 @@ bool CCPPConstantFolder::TokenFloat(CCPPToken* pcToken, double* pdValue, SCPP65T
 // (CCPPBuiltins::FloatBuiltinValue): its value and type.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPConstantFolder::FloatBuiltin(CCPPSyntax* pcExpression, double* pdValue, SCPP65Type** ppsType)
+bool CCPPConstantFolder::FloatBuiltin(CCPPSyntax* pcExpression, double* pfValue, SCPP65Type** ppsType)
 {
 	CCPPSyntaxCallExpression*	pcCall;
 	CCPPSyntax*					pcCallee;
@@ -1312,7 +1312,7 @@ bool CCPPConstantFolder::FloatBuiltin(CCPPSyntax* pcExpression, double* pdValue,
 		return false;
 	}
 	lliName = mpcUnit->GetFunctionName(pcName->GetLast());
-	if (!mpcUnit->GetBuiltins()->FloatBuiltinValue(lliName, pcCall->macpArguments.NumElements(), pdValue, &bFloat))
+	if (!mpcUnit->GetBuiltins()->FloatBuiltinValue(lliName, pcCall->macpArguments.NumElements(), pfValue, &bFloat))
 	{
 		return false;
 	}
@@ -1354,14 +1354,14 @@ int64 CCPPConstantFolder::FloatBits(SCPP65Type* psType, double dValue)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A constant's value as a floating point number, written to *pdValue: a
+// A constant's value as a floating point number, written to *pfValue: a
 // double returned in a 32-bit x86 build comes back in the x87, whose load
 // quietens a signalling NaN (numeric_limits' signaling_NaN).
 //
 //////////////////////////////////////////////////////////////////////////
-void SCPPConstant::AsDouble(double* pdValue) const
+void SCPPConstant::AsDouble(double* pfValue) const
 {
-	*pdValue = psFloat ? dValue : (double)lliValue;
+	*pfValue = psFloat ? dValue : (double)lliValue;
 }
 
 

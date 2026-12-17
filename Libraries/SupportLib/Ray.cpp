@@ -50,10 +50,10 @@ void CRay::SetFromPositions(SFloat32Vec3* s, SFloat32Vec3* e)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CRay::SetFromDirection(SFloat32Vec3* sStartOfRay, SFloat32Vec3* sDirection)
+void CRay::SetFromDirection(SFloat32Vec3* psStartOfRay, SFloat32Vec3* psDirection)
 {
-	msStart = (*sStartOfRay);
-	msDirection = (*sDirection);
+	msStart = (*psStartOfRay);
+	msDirection = (*psDirection);
 	Float32Vec3Normalise((SFloat32Vec3*)&msDirection, (SFloat32Vec3*)&msDirection);
 }
 

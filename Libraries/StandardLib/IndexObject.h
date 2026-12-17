@@ -40,7 +40,7 @@ public:
 	void				Free(void) override;
 
 	bool				Put(const char* szKey, const CPointer& pObject);
-	bool				Put(uint8* pvKey, size iKeySize, const CPointer& pObject);
+	bool				Put(uint8* puiKey, size iKeySize, const CPointer& pObject);
 
 	size				NumElements(void) override;
 	size				NonNullElements(void) override;
@@ -52,21 +52,21 @@ public:
 	bool				ClearPointerTos(bool bFree) override;
 
 	bool				Remove(const char* szKey);
-	bool				Remove(uint8* pvKey, size iKeySize);
+	bool				Remove(uint8* puiKey, size iKeySize);
 
 	CPointer			Get(const char* szKey);
-	CPointer			Get(uint8* pvKey, size iKeySize);
+	CPointer			Get(uint8* puiKey, size iKeySize);
 	template<class M>
 	Ptr<M>				Get(const char* szKey);
 	template<class M>
-	Ptr<M>				Get(uint8* pvKey, size iKeySize);
+	Ptr<M>				Get(uint8* puiKey, size iKeySize);
 
-	CPointer			StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, bool* bExists = NULL);
-	CPointer			Iterate(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, bool* bExists = NULL);
+	CPointer			StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, bool* pbExists = NULL);
+	CPointer			Iterate(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, bool* pbExists = NULL);
 	template<class M>
-	Ptr<M>				StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, bool* bExists = NULL);
+	Ptr<M>				StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, bool* pbExists = NULL);
 	template<class M>
-	Ptr<M>				Iterate(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, bool* bExists = NULL);
+	Ptr<M>				Iterate(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, bool* pbExists = NULL);
 
 	CPointer			StartIterationPointer(SIndexTreeMemoryIterator* psIterator);
 	CPointer			IteratePointer(SIndexTreeMemoryIterator* psIterator);
@@ -92,9 +92,9 @@ protected:
 	bool				IsMemberAt(CEmbeddedObject* pcMember, ptr uiLocation) override;
 	void				RemoveMemberAt(ptr uiLocation) override;
 	void				ReplaceMemberAt(ptr uiLocation, CEmbeddedObject* pcMember) override;
-	void				AddMemberKey(CEmbeddedObject* pcMember, uint8* pvKey, size uiKeySize);
+	void				AddMemberKey(CEmbeddedObject* pcMember, uint8* puiKey, size uiKeySize);
 	CPointer			SkipNulls(SIndexTreeMemoryIterator* psIterator, bool bExists, CBaseObject* pcObject);
-	void				RemoveMemberKey(CEmbeddedObject* pcMember, uint8* pvKey, size uiKeySize);
+	void				RemoveMemberKey(CEmbeddedObject* pcMember, uint8* puiKey, size uiKeySize);
 
 };
 
@@ -115,9 +115,9 @@ Ptr<M> CIndexObject::Get(const char* szKey)
 //
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-Ptr<M> CIndexObject::Get(uint8* pvKey, size iKeySize)
+Ptr<M> CIndexObject::Get(uint8* puiKey, size iKeySize)
 {
-	return Get(pvKey, iKeySize);
+	return Get(puiKey, iKeySize);
 }
 
 
@@ -126,9 +126,9 @@ Ptr<M> CIndexObject::Get(uint8* pvKey, size iKeySize)
 //
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-Ptr<M> CIndexObject::StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, bool* bExists)
+Ptr<M> CIndexObject::StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, bool* pbExists)
 {
-	return StartIteration(psIterator, pvKey, piKeySize, iMaxKeySize, bExists);
+	return StartIteration(psIterator, puiKey, piKeySize, iMaxKeySize, pbExists);
 }
 
 
@@ -137,9 +137,9 @@ Ptr<M> CIndexObject::StartIteration(SIndexTreeMemoryIterator* psIterator, uint8*
 //
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-Ptr<M> CIndexObject::Iterate(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, bool* bExists)
+Ptr<M> CIndexObject::Iterate(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, bool* pbExists)
 {
-	return Iterate(psIterator, pvKey, piKeySize, iMaxKeySize, bExists);
+	return Iterate(psIterator, puiKey, piKeySize, iMaxKeySize, pbExists);
 }
 
 

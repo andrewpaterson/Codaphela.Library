@@ -40,10 +40,10 @@ void CStackPointer::Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CStackPointer::Init(CPointer* pcPointer)
+void CStackPointer::Init(CPointer* ppPointer)
 {
 	msPointer.eType = SPT_Pointer;
-	msPointer.u.pcPointer = pcPointer;
+	msPointer.u.pcPointer = ppPointer;
 	mpcNext = NULL;
 #ifdef OBJECTS_THREAD_CHECKS
 	msPointer.iThread = CurrentThreadId();
@@ -153,9 +153,9 @@ CStackPointer* CStackPointer::GetNext(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CStackPointer* CStackPointer::Remove(CPointer* pcPointer, CFreeList* pcFreeList, bool* pbRemoved)
+CStackPointer* CStackPointer::Remove(CPointer* ppPointer, CFreeList* pcFreeList, bool* pbRemoved)
 {
-	return Remove(SPT_Pointer, pcPointer, pcFreeList, pbRemoved);
+	return Remove(SPT_Pointer, ppPointer, pcFreeList, pbRemoved);
 }
 
 

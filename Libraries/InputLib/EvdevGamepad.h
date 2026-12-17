@@ -111,7 +111,7 @@ protected:
 	void				Axis(uint16 uiCode, int32 iValue);
 	void				SetButton(uint16 uiBit, bool bDown);
 	int16				Stick(uint16 uiCode, int32 iValue);
-	int16				Flip(int16 sValue);
+	int16				Flip(int16 iValue);
 	uint8				Trigger(uint16 uiCode, int32 iValue);
 };
 

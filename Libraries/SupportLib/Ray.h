@@ -32,7 +32,7 @@ public:
 
 	void	Init(SFloat32Vec3* psStart, SFloat32Vec3* psDirection);
 	void	SetFromPositions(SFloat32Vec3* s, SFloat32Vec3* e);
-	void	SetFromDirection(SFloat32Vec3* sStartOfRay, SFloat32Vec3* sDirection);
+	void	SetFromDirection(SFloat32Vec3* psStartOfRay, SFloat32Vec3* psDirection);
 	void	SetFromDirection(float32 xs, float32 ys, float32 zs, float32 xd, float32 yd, float32 zd);
 	void	Copy(CRay* pcSource);
 };

@@ -41,7 +41,7 @@ public:
 
 	CChars			szID;
 
-	void	Init(unsigned char	ucType, unsigned char ucSubType, unsigned short	usFlags);
+	void	Init(unsigned char	ucType, unsigned char ucSubType, unsigned short	uiFlags);
 	void	Kill(void);
 	void	AppendDescription(CChars* sz);
 	void	Disconnect(void);

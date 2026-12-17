@@ -15,7 +15,7 @@ protected:
 	ARGB32	muiARGB;
 
 public:
-	void	Init(uint8 iRed, uint8 iGreen, uint8 iBlue);
+	void	Init(uint8 uiRed, uint8 uiGreen, uint8 uiBlue);
 	void	Kill(void) override;
 	void	Print(CChars* psz) override;
 

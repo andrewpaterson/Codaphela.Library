@@ -49,7 +49,7 @@ public:
 	void		Init(CUnicodeReader* pcUTF, CText* pcText, CFont* pcFont);
 	void		Kill(void);
 
-	bool		Push(uint32 cCodePoint32);
+	bool		Push(uint32 uiCodePoint32);
 	bool		Push(uint8* puiCodePoint, size uiCodePointsLength);
 	bool		PushNewLine(void);
 	bool		SetFont(CFont* pcFont, int16 iBaselineShift = 0, uint8 uiDecorations = 0, ARGB32 sDecorationColour = 0);

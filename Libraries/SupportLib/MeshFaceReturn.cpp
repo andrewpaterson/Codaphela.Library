@@ -89,12 +89,12 @@ void CMFRet::Pack(int32 iFirstFace, int iCorner1, int iCorner2, int iCorner3, in
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CMFRet::Pack2(CMFRet r2)
+void CMFRet::Pack2(CMFRet c2)
 {
 	manCorners[1] |= 2 << 4;
 	manCorners[1] &= 0xef;
-	manCorners[2] = r2.manCorners[0];
-	manCorners[3] = ((manCorners[3] & 0xf0) + (r2.manCorners[3] & 0xf0)) | (r2.manCorners[1] & 0xf);
+	manCorners[2] = c2.manCorners[0];
+	manCorners[3] = ((manCorners[3] & 0xf0) + (c2.manCorners[3] & 0xf0)) | (c2.manCorners[1] & 0xf);
 }
 
 

@@ -556,7 +556,7 @@ void CImageCombiner::CountFileNames(CMapStringInt* pmFileNameCounts)
 //////////////////////////////////////////////////////////////////////////
 //The name is the file name relative to the working directory without its extension, eg: "Input/StarControl/Earthling Cruiser/frame0000".
 //If more than one cel came from the same file then each is suffixed with its frame, eg: "Input/Sprites/Walk/Frame0".
-void CImageCombiner::MakeCelName(CChars* szName, size iSourceIndex, CMapStringInt* pmFileNameCounts, CMapStringInt* pmFileNameIndices)
+void CImageCombiner::MakeCelName(CChars* pszName, size iSourceIndex, CMapStringInt* pmFileNameCounts, CMapStringInt* pmFileNameIndices)
 {
 	char*		szFileName;
 	int32		iFrame;
@@ -569,9 +569,9 @@ void CImageCombiner::MakeCelName(CChars* szName, size iSourceIndex, CMapStringIn
 		return;
 	}
 
-	szName->Append(szFileName);
-	cFileUtil.FullPath(szName);
-	cFileUtil.RemoveExtension(szName);
+	pszName->Append(szFileName);
+	cFileUtil.FullPath(pszName);
+	cFileUtil.RemoveExtension(pszName);
 
 	//Files found by searching a directory have full paths.  Files under the working directory are named relative to it.
 	szWorkingDirectory.Init();
@@ -581,21 +581,21 @@ void CImageCombiner::MakeCelName(CChars* szName, size iSourceIndex, CMapStringIn
 	{
 		szWorkingDirectory.Append(FILE_SEPARATOR[0]);
 	}
-	if (szName->StartsWith(szWorkingDirectory.Text()))
+	if (pszName->StartsWith(szWorkingDirectory.Text()))
 	{
-		szName->RemoveFromStart(szWorkingDirectory.Length());
+		pszName->RemoveFromStart(szWorkingDirectory.Length());
 	}
 	szWorkingDirectory.Kill();
 
 	//Always use '/' so cel names are the same on every platform.
-	szName->Replace('\\', '/');
+	pszName->Replace('\\', '/');
 
 	if (pmFileNameCounts->Get(szFileName, 0) > 1)
 	{
 		iFrame = pmFileNameIndices->Get(szFileName, 0);
 		pmFileNameIndices->Put(szFileName, iFrame + 1);
-		szName->Append("/Frame");
-		szName->Append(iFrame);
+		pszName->Append("/Frame");
+		pszName->Append(iFrame);
 	}
 }
 

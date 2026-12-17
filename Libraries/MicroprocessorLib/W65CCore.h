@@ -247,7 +247,7 @@ public:
 			void				RestoreAbortValues(void);
 			void				ResetPulled(void);
 			void				IncrementReset(void);
-			bool				IsReseting(STraceValue clockValue);
+			bool				IsReseting(STraceValue sValue);
 			void				ClearReset(void);
 
 			uint8				GetProcessorRegisterValue(void) const;

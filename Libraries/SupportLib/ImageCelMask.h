@@ -38,7 +38,7 @@ protected:
 
 public:
 	void	Init(Ptr<CImage> pSourceImage, Ptr<CImage> pMaskImage, CFillRectangle* pcRect);
-	void	Init(Ptr<CImage> pSourceImage, Ptr<CImage> pMaskImage, uint16 iMask, bool bFilled, int iLeft, int iTop, int iRight, int iBottom);
+	void	Init(Ptr<CImage> pSourceImage, Ptr<CImage> pMaskImage, uint16 uiMask, bool bFilled, int iLeft, int iTop, int iRight, int iBottom);
 	void	Class(void) override;
 	void	Free(void) override;
 

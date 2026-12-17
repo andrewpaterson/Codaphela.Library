@@ -6,7 +6,7 @@
 class CW65ReadAbsoluteAddressHigh : public CW65DataOperation
 {
 public:
-	void	Init(NotMemoryLock bNotMemoryLock, bool bnotVectorPull);
+	void	Init(NotMemoryLock bNotMemoryLock, bool bVectorPull);
 
 	void	Execute(CW65CCore* pcCPU) override;
 	bool	IsInitialSide(void) const override;

@@ -208,7 +208,7 @@ public:
 						CBaseObject*			Dehollow(CHollowObject* pcHollow);
 
 						bool					ReplaceBaseObject(CBaseObject* pcExisting, CBaseObject* pcObject);
-						bool					TestRemoveMemoryIdentifiers(CBaseObject* pvObject);
+						bool					TestRemoveMemoryIdentifiers(CBaseObject* pcObject);
 
 						uint32					StartWalk(void);
 						void					TestSetWalkStamp(uint32 uiWalkStamp);

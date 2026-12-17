@@ -36,9 +36,9 @@ size CTextUTF16Multi::CharByteLength(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CTextUTF16Multi::Copy(void* pviData)
+void CTextUTF16Multi::Copy(void* pvData)
 {
-	memcpy(GetChar(), pviData, muiNumChars);
+	memcpy(GetChar(), pvData, muiNumChars);
 }
 
 

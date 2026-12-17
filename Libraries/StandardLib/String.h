@@ -70,7 +70,7 @@ public:
 	Ptr<CString>	Append(char c) { msz.Append(c); D(); return this; }
 	Ptr<CString>	Append(char c, size iNumber) { msz.Append(c, iNumber); D(); return this; }
 	Ptr<CString>	Append(int32 i) { msz.Append(i); D(); return this; }
-	Ptr<CString>	Append(int32 i, uint16 iBase) { msz.Append(i, iBase); D(); return this; }
+	Ptr<CString>	Append(int32 i, uint16 uiBase) { msz.Append(i, uiBase); D(); return this; }
 	Ptr<CString>	Append(uint32 ui) { msz.Append(ui); D(); return this; }
 #ifdef __W65C816__
 	//An int is 16 bits on the W65C816: ints match these exactly (the 32 bit ones would all need a conversion, so none
@@ -105,8 +105,8 @@ public:
 	Ptr<CString>	AppendData(const char* szData, size iDataLength, size iMaxLength) { msz.AppendData(szData, iDataLength, iMaxLength); D(); return this; }
 	Ptr<CString>	AppendData2(const char* szData, size iDataLength) { msz.AppendData2(szData, iDataLength); D(); return this; }
 	Ptr<CString>	AppendPointer(void* pv) { msz.AppendPointer(pv); D(); return this; }
-	bool			AppendFlag(uint32 msFlags, uint32 uiFlag, const char* szFlagName, bool bAppendComma = false) { return DirtyIf(msz.AppendFlag(msFlags, uiFlag, szFlagName, bAppendComma)); }
-	bool			AppendFlag(uint32 msFlags, uint32 uiFlag, Ptr<CString> pFlagName, bool bAppendComma = false);
+	bool			AppendFlag(uint32 uiFlags, uint32 uiFlag, const char* szFlagName, bool bAppendComma = false) { return DirtyIf(msz.AppendFlag(uiFlags, uiFlag, szFlagName, bAppendComma)); }
+	bool			AppendFlag(uint32 uiFlags, uint32 uiFlag, Ptr<CString> pFlagName, bool bAppendComma = false);
 	Ptr<CString>	LeftAlign(CChars sz, char cPadCharacter, size iWidth) { msz.LeftAlign(sz, cPadCharacter, iWidth); D(); return this; }
 	Ptr<CString>	LeftAlign(const char* sz, char cPadCharacter, size iWidth) { msz.LeftAlign(sz, cPadCharacter, iWidth); D(); return this; }
 	Ptr<CString>	LeftAlign(Ptr<CString> pString, char cPadCharacter, size iWidth);
@@ -180,10 +180,10 @@ public:
 	bool			IsWhitespace(size iPos, bool bIncludeNewLines) { return msz.IsWhitespace(iPos, bIncludeNewLines); }
 	bool			IsWhitespace(void) { return msz.IsWhitespace(); }
 	void			SetLength(size iLength) { msz.SetLength(iLength); D(); }
-	int				Compare(CChars* szOther) { return msz.Compare(szOther); }
+	int				Compare(CChars* pszOther) { return msz.Compare(pszOther); }
 	int				Compare(const char* szOther) { return msz.Compare(szOther); }
 	int				Compare(Ptr<CString> pOther) { return Compare(pOther->Text()); }
-	int				CompareIgnoreCase(CChars* szOther) { return msz.CompareIgnoreCase(szOther); }
+	int				CompareIgnoreCase(CChars* pszOther) { return msz.CompareIgnoreCase(pszOther); }
 	int				CompareIgnoreCase(const char* szOther) { return msz.CompareIgnoreCase(szOther); }
 	int				CompareIgnoreCase(Ptr<CString> pOther) { return CompareIgnoreCase(pOther->Text()); }
 	size			Replace(char cFind, char cReplace) { return DirtyIf(msz.Replace(cFind, cReplace)); }

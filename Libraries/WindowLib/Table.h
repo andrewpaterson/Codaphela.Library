@@ -226,7 +226,7 @@ public:
 	void			Typed(char cPrintable);
 	void			EditNext(int32 iBy);
 	void			ComboChosen(CComboBox* pcCombo);
-	void			FieldEnded(CCellField* pcField, int32 eEnd);
+	void			FieldEnded(CCellField* pcField, int32 iEnd);
 	void			Scrolled(CScrollPane* pcScroll, SInt32Vec2 sPosition);
 
 protected:

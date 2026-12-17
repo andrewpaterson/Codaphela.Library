@@ -979,7 +979,7 @@ bool CCPP65IRFrontEnd::MemberPointerPlace(CCPPSyntaxBinaryExpression* pcBinary, 
 // same string: each is written once (CCPPUnitData).
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPP65IRFrontEnd::StringData(char* pcBytes, size uiLength, SCPP65IRValue* psValue)
+void CCPP65IRFrontEnd::StringData(char* szBytes, size uiLength, SCPP65IRValue* psValue)
 {
 	CChars		szLabel;
 	CChars		szText;
@@ -994,7 +994,7 @@ void CCPP65IRFrontEnd::StringData(char* pcBytes, size uiLength, SCPP65IRValue* p
 		szLabel.Init();
 		mpcUnit->GetConstants()->NewName("__string", &szLabel);
 		pcGlobal = mcModule.AddGlobal(szLabel.Text(), 1, IRA_Local | IRA_Constant);
-		pcGlobal->AddBytes((const uint8*)pcBytes, uiLength);
+		pcGlobal->AddBytes((const uint8*)szBytes, uiLength);
 		pcGlobal->AddZero(1);
 		psValue->sValue = mcModule.Symbol(szLabel.Text());
 		psValue->psType = mpcTypes->Pointer(&mpcTypes->msChar);
@@ -1003,7 +1003,7 @@ void CCPP65IRFrontEnd::StringData(char* pcBytes, size uiLength, SCPP65IRValue* p
 	}
 
 	szText.Init();
-	CCPPUnitData::StringText(pcBytes, uiLength, &szText);
+	CCPPUnitData::StringText(szBytes, uiLength, &szText);
 	iString = mpcUnit->GetData()->FindString(&szText);
 	if (iString < 0)
 	{
@@ -1018,7 +1018,7 @@ void CCPP65IRFrontEnd::StringData(char* pcBytes, size uiLength, SCPP65IRValue* p
 			mmFunctionStrings.Put(szText.Text(), &iString);
 			if (uiLength > 0)
 			{
-				mauiStringBytes.InsertBlockAfterEnd((uint8*)pcBytes, uiLength);
+				mauiStringBytes.InsertBlockAfterEnd((uint8*)szBytes, uiLength);
 			}
 			mauiStringLengths.Add(&uiLength);
 		}

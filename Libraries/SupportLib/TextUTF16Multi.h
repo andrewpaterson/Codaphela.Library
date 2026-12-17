@@ -32,7 +32,7 @@ public:
 	void	Init(size uiByteSize);
 	uint8*	GetChar(void) const;
 	size	CharByteLength(void);
-	void	Copy(void* pviData);
+	void	Copy(void* pvData);
 
 	size	ByteSize(void) const;
 

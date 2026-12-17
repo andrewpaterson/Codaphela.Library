@@ -99,7 +99,7 @@ private:
 	void				Draw(CArrayPackedRectangle* pacPackedRects);
 	bool				CreateDestCels(CArrayPackedRectangle* pacPackedRects);
 	void				CountFileNames(CMapStringInt* pmFileNameCounts);
-	void				MakeCelName(CChars* szName, size iSourceIndex, CMapStringInt* pmFileNameCounts, CMapStringInt* pmFileNameIndices);
+	void				MakeCelName(CChars* pszName, size iSourceIndex, CMapStringInt* pmFileNameCounts, CMapStringInt* pmFileNameIndices);
 	CPackedRectangle*	GetPackedRectangle(CArrayPackedRectangle* pacPackedRects, Ptr<CImageCel> pSourceCel);
 };
 

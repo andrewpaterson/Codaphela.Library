@@ -812,9 +812,9 @@ void CTable::Rebuild(void)
 // selected cell moves as the key that ended it says.
 //
 //////////////////////////////////////////////////////////////////////////
-void CTable::FieldEnded(CCellField* pcField, int32 eEnd)
+void CTable::FieldEnded(CCellField* pcField, int32 iEnd)
 {
-	switch (eEnd)
+	switch (iEnd)
 	{
 	case CFE_Cancel:
 		EndEdit(false);
@@ -827,9 +827,9 @@ void CTable::FieldEnded(CCellField* pcField, int32 eEnd)
 		break;
 	default:
 		EndEdit(true);
-		if ((eEnd == CFE_Up) || (eEnd == CFE_Down))
+		if ((iEnd == CFE_Up) || (iEnd == CFE_Down))
 		{
-			SelectCell(GetSelectedRow() + ((eEnd == CFE_Up) ? -1 : 1), GetSelectedColumn());
+			SelectCell(GetSelectedRow() + ((iEnd == CFE_Up) ? -1 : 1), GetSelectedColumn());
 		}
 		break;
 	}

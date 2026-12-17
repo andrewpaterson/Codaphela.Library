@@ -7,10 +7,10 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool AreOffsetsOnDifferentPages(uint16 iOffsetFirst, uint16 iOffsetSecond)
+bool AreOffsetsOnDifferentPages(uint16 uiOffsetFirst, uint16 uiOffsetSecond)
 {
-	uint16	pageOfFirst = iOffsetFirst / PAGE_SIZE_BYTES;
-	uint16	pageOfSecond = iOffsetSecond / PAGE_SIZE_BYTES;
+	uint16	pageOfFirst = uiOffsetFirst / PAGE_SIZE_BYTES;
+	uint16	pageOfSecond = uiOffsetSecond / PAGE_SIZE_BYTES;
 	return pageOfFirst != pageOfSecond;
 }
 
@@ -90,11 +90,11 @@ uint8 CW65Address::GetOffsetHigh(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CW65Address* CW65Address::Offset(int16 uiOffset)
+CW65Address* CW65Address::Offset(int16 iOffset)
 {
-	if (uiOffset != 0)
+	if (iOffset != 0)
 	{
-		muiOffset = muiOffset + uiOffset;
+		muiOffset = muiOffset + iOffset;
 	}
 	return this;
 }

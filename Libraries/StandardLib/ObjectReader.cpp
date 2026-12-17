@@ -287,10 +287,10 @@ bool CObjectReader::ReadPointerHeader(CPointerHeader* pcHeader)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CObjectReader::ReadPointer(CPointer* pObject)
+bool CObjectReader::ReadPointer(CPointer* ppObject)
 {
-	pObject->UnsafeClearObject();
-	return ReadDependent(pObject->ObjectPtr(), (CBaseObject*)pObject->Embedding());
+	ppObject->UnsafeClearObject();
+	return ReadDependent(ppObject->ObjectPtr(), (CBaseObject*)ppObject->Embedding());
 }
 
 

@@ -67,8 +67,8 @@ public:
 
 	bool		Remove(CUnknown* pcKey);
 
-	bool		StartIteration(SMapIterator* psIterator, CUnknown** ppvKey, CUnknown** ppvValue);
-	bool		Iterate(SMapIterator* psIterator, CUnknown** ppvKey, CUnknown** ppvValue);
+	bool		StartIteration(SMapIterator* psIterator, CUnknown** ppcKey, CUnknown** ppcValue);
+	bool		Iterate(SMapIterator* psIterator, CUnknown** ppcKey, CUnknown** ppcValue);
 
 	void		Pack(void);
 	void		Print(CChars* psz) override;

@@ -60,14 +60,14 @@ if (q) \
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CWinGDIWindow::Init(CWindow* pcWindow, CNativeWindowFactory * pcWindowFactory, HINSTANCE hInstance, HINSTANCE hPrevInstance, int nCmdShow, const char* szWindowClass)
+void CWinGDIWindow::Init(CWindow* pcWindow, CNativeWindowFactory * pcWindowFactory, HINSTANCE hInstance, HINSTANCE hPrevInstance, int iCmdShow, const char* szWindowClass)
 {
 	CNativeWindow::Init(pcWindow, pcWindowFactory);
 
 	mszWindowClass.Init(szWindowClass);
 	mhInstance = hInstance;
 	mhPrevInstance = NULL;
-	miCmdShow = nCmdShow;
+	miCmdShow = iCmdShow;
 	mhWnd = NULL;
 	mhLastDC = NULL;
 	mbTrackingLeave = false;

@@ -78,7 +78,7 @@ public:
 	void				GetPointerTos(CArrayEmbeddedObjectPtr* papcTos) override;
 	void				BaseGetPointerTos(CArrayEmbeddedObjectPtr* papcTos) override;
 
-	size				GetFieldPointerToIndex(CPointer* pcFieldPointer);
+	size				GetFieldPointerToIndex(CPointer* ppFieldPointer);
 	size				GetNumFieldPointerTos(void);
 	CPointer*			GetFieldPointerTo(size iIndex);
 

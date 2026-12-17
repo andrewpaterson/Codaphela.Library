@@ -43,7 +43,7 @@ public:
 	bool			ReadHeapFroms(CBaseObject* pcThis);
 	bool			ReadStoredHeapFroms(CBaseObject* pcThis);
 
-	bool			ReadPointer(CPointer* pObject);
+	bool			ReadPointer(CPointer* ppObject);
 	bool			ReadIdentifier(CObjectIdentifier* pcPointerHeader);
 	bool			ReadPointerHeader(CPointerHeader* pcHeader);
 	bool			ReadObjectHeader(CObjectHeader* pcObjectHeader);

@@ -103,7 +103,7 @@ void CEmbeddedObject::Allocate(CObjects* pcObjects)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CEmbeddedObject::RemapPointerTos(CEmbeddedObject* pcOld, CEmbeddedObject* mpcObject)
+size CEmbeddedObject::RemapPointerTos(CEmbeddedObject* pcOld, CEmbeddedObject* pcObject)
 {
 	return 0;
 }
@@ -178,7 +178,7 @@ CBaseObject* CEmbeddedObject::GetEmbeddingContainer(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The order of a set's members and a map's keys (ppvObject1 and 2 point to
+// The order of a set's members and a map's keys (pvObject1 and 2 point to
 // pointers to objects): by index, which a hollow shares with the object
 // loaded for it, so the two are the same as far as order goes and loading
 // moves nothing.  An embedded object goes by its container's index, then
@@ -187,7 +187,7 @@ CBaseObject* CEmbeddedObject::GetEmbeddingContainer(void)
 // address.  NULL is first.
 //
 //////////////////////////////////////////////////////////////////////////
-int CEmbeddedObject::CompareIndex(const void* ppvObject1, const void* ppvObject2)
+int CEmbeddedObject::CompareIndex(const void* pvObject1, const void* pvObject2)
 {
 	CEmbeddedObject*	pc1;
 	CEmbeddedObject*	pc2;
@@ -196,8 +196,8 @@ int CEmbeddedObject::CompareIndex(const void* ppvObject1, const void* ppvObject2
 
 	//Read whole: a load may be rewriting a set's element.  Nearly always two objects, not embedded, with indexes of
 	//their own: no call.
-	pc1 = (CEmbeddedObject*)AtomicLoadPointer((void**)ppvObject1);
-	pc2 = (CEmbeddedObject*)AtomicLoadPointer((void**)ppvObject2);
+	pc1 = (CEmbeddedObject*)AtomicLoadPointer((void**)pvObject1);
+	pc2 = (CEmbeddedObject*)AtomicLoadPointer((void**)pvObject2);
 	if ((pc1 != NULL) && (pc2 != NULL) && (pc1->mpcEmbedded == NULL) && (pc2->mpcEmbedded == NULL))
 	{
 		oi1 = ((CBaseObject*)pc1)->moi;
@@ -957,7 +957,7 @@ bool CEmbeddedObject::ContainsFrom(CEmbeddedObject* pcBaseObject)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CEmbeddedObject::AddStackFrom(CPointer* pcPointer, bool bValidate)
+bool CEmbeddedObject::AddStackFrom(CPointer* ppPointer, bool bValidate)
 {
 	OBJECTS_INSIDE();
 
@@ -966,11 +966,11 @@ bool CEmbeddedObject::AddStackFrom(CPointer* pcPointer, bool bValidate)
 #endif // _DEBUG
 
 	//A registered thread keeps its own stack froms of objects attached to the root (ObjectsThreads.h).
-	if (ThreadStackFromAdd(this, pcPointer))
+	if (ThreadStackFromAdd(this, ppPointer))
 	{
 		return true;
 	}
-	return StackFromLinked(LinkStackFrom(GetStackPointers()->Add(pcPointer)), bValidate);
+	return StackFromLinked(LinkStackFrom(GetStackPointers()->Add(ppPointer)), bValidate);
 }
 
 
@@ -1040,13 +1040,13 @@ bool CEmbeddedObject::LinkStackFrom(CStackPointer* pcStackPointer)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-EFreeResult CEmbeddedObject::RemoveStackFromTryFree(CPointer* pcPointer)
+EFreeResult CEmbeddedObject::RemoveStackFromTryFree(CPointer* ppPointer)
 {
 	OBJECTS_INSIDE();
 
 	bool	bRemoved;
 
-	bRemoved = UnlinkStackFrom(pcPointer);
+	bRemoved = UnlinkStackFrom(ppPointer);
 	if (!bRemoved)
 	{
 		gcLogger.Error2(__METHOD__, " Could not remove Pointer Stack-From from Object {", ObjectToString(this), "}.", NULL);
@@ -1081,15 +1081,15 @@ static bool UnlinkStackFromList(CStackPointers* pcStackPointers, CStackPointer**
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CEmbeddedObject::UnlinkStackFrom(CPointer* pcPointer)
+bool CEmbeddedObject::UnlinkStackFrom(CPointer* ppPointer)
 {
 	OBJECTS_INSIDE();
 
 	if (ObjectsThreadsRegistered())
 	{
-		return UnlinkStackFromOfThreads(pcPointer);
+		return UnlinkStackFromOfThreads(ppPointer);
 	}
-	return UnlinkStackFromList(GetStackPointers(), &mpcStackFroms, pcPointer);
+	return UnlinkStackFromList(GetStackPointers(), &mpcStackFroms, ppPointer);
 }
 
 
@@ -1100,9 +1100,9 @@ bool CEmbeddedObject::UnlinkStackFrom(CPointer* pcPointer)
 // thread UnlinkStackFrom is as short as it was.
 //
 //////////////////////////////////////////////////////////////////////////
-NO_INLINE bool CEmbeddedObject::UnlinkStackFromOfThreads(CPointer* pcPointer)
+NO_INLINE bool CEmbeddedObject::UnlinkStackFromOfThreads(CPointer* ppPointer)
 {
-	return ThreadStackFromRemove(this, pcPointer) || UnlinkStackFromList(GetStackPointers(), &mpcStackFroms, pcPointer) || ThreadStackFromRemoveAnywhere(this, pcPointer);
+	return ThreadStackFromRemove(this, ppPointer) || UnlinkStackFromList(GetStackPointers(), &mpcStackFroms, ppPointer) || ThreadStackFromRemoveAnywhere(this, ppPointer);
 }
 
 
@@ -1137,7 +1137,7 @@ bool CEmbeddedObject::IsAttachedToRoot(void)
 // thread's goes on this, where only it and writers look, and a worker's of its own object on this, where only it does.
 //
 //////////////////////////////////////////////////////////////////////////
-void CEmbeddedObject::AddStackFromReading(CPointer* pcPointer)
+void CEmbeddedObject::AddStackFromReading(CPointer* ppPointer)
 {
 	OBJECTS_INSIDE();
 
@@ -1145,9 +1145,9 @@ void CEmbeddedObject::AddStackFromReading(CPointer* pcPointer)
 	ValidateWorkersOwn(NULL);
 #endif // _DEBUG
 
-	if (ObjectsReaderIsHome() || !ThreadStackFromAdd(this, pcPointer))
+	if (ObjectsReaderIsHome() || !ThreadStackFromAdd(this, ppPointer))
 	{
-		LinkStackFrom(GetStackPointers()->Add(pcPointer));
+		LinkStackFrom(GetStackPointers()->Add(ppPointer));
 	}
 }
 
@@ -1159,15 +1159,15 @@ void CEmbeddedObject::AddStackFromReading(CPointer* pcPointer)
 // A writer finds those.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CEmbeddedObject::UnlinkStackFromReading(CPointer* pcPointer)
+bool CEmbeddedObject::UnlinkStackFromReading(CPointer* ppPointer)
 {
 	OBJECTS_INSIDE();
 
 	if (ObjectsReaderIsHome() || IsThreadsOwn())
 	{
-		return UnlinkStackFromList(GetStackPointers(), &mpcStackFroms, pcPointer);
+		return UnlinkStackFromList(GetStackPointers(), &mpcStackFroms, ppPointer);
 	}
-	return ThreadStackFromRemove(this, pcPointer);
+	return ThreadStackFromRemove(this, ppPointer);
 }
 
 
@@ -1429,9 +1429,9 @@ bool CEmbeddedObject::TestRemoveHeapFrom(CBaseObject* pcFromObject)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CEmbeddedObject::TestRemoveStackFrom(CPointer* pcPointer)
+bool CEmbeddedObject::TestRemoveStackFrom(CPointer* ppPointer)
 {
-	return UnlinkStackFrom(pcPointer);
+	return UnlinkStackFrom(ppPointer);
 }
 
 
