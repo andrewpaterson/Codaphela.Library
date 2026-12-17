@@ -186,10 +186,10 @@ void CObjects::Init(CUnknowns* pcUnknownsAllocatingFrom, CStackPointers* pcStack
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A worker thread's own object system (ThreadSafetyPlan.txt, Level 3 as
-// built): no database, its indexes from the main object system's
-// sequence, and the worker its home.  Its unknowns allocate from what the
-// main one's do (CUnknowns::InitSharing), and it validates as main does.
+// A worker thread's own object system: no database, its indexes from the
+// main object system's sequence, and the worker its home.  Its unknowns
+// allocate from what the main one's do (CUnknowns::InitSharing), and it
+// validates as main does.
 //
 //////////////////////////////////////////////////////////////////////////
 void CObjects::InitWorker(CObjects* pcMain, CUnknowns* pcUnknowns, CStackPointers* pcStackPointers, CSequenceConnection* pcSequenceConnection)
@@ -297,9 +297,9 @@ EFreeResult CObjects::FromRemoved(CEmbeddedObject* pcTo, bool bHeapFrom)
 //////////////////////////////////////////////////////////////////////////
 //
 // A calculator for working out what a removal detaches, started (its
-// arrays empty, their memory kept from the last calculation at its
-// depth: FromRemoved's scratch arrays, HCP65's HCP65CleanupPlan1.txt step
-// 2a).  The Frees its removal runs can start another, deeper one.  Each is
+// arrays empty, their memory kept from the last calculation at its depth:
+// FromRemoved's scratch arrays).
+// The Frees its removal runs can start another, deeper one.  Each is
 // stopped once what it found has been removed.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -333,7 +333,7 @@ size CObjects::NumDistCalculators(void) const
 //////////////////////////////////////////////////////////////////////////
 //
 // Counting the heap pointers removed inside objects not attached to the
-// root (RootedBuildPlan.txt in WindowLib, its question 4): objects are
+// root: objects are
 // meant to be attached, so one held only from the stack while it changes
 // is an anomaly; tests turn this on and expect none.  Turning it on
 // starts the counts again; they last through Init and Kill, so a suite
@@ -1562,10 +1562,9 @@ bool CObjects::IsWorker(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a hollow loaded now forwards (ThreadSafetyPlan.txt, Forwarding
-// hollows): another thread may have read a pointer to it in operator->
-// and not yet asked it for its object.  With no other thread registered
-// it is freed at once, as on one thread.
+// Whether a hollow loaded now forwards: another thread may have read a
+// pointer to it in operator-> and not yet asked it for its object.  With
+// no other thread registered it is freed at once, as on one thread.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CObjects::MustForward(void)

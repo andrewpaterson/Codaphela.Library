@@ -25,7 +25,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WeakFroms.h"
 
 
-//A pointer to an object that doesn't keep it (WeakReferencesPlan.txt).  It's a weak from of its object, not a heap from,
+//A pointer to an object that doesn't keep it.  It's a weak from of its object, not a heap from,
 //so no distance walk sees it: the object is freed when nothing strong reaches it, and then this is NULL (before any Free()
 //of the objects freed with it runs).  Only a CObject field, declared in Class() by W_Pointer, so that when its holder is
 //freed it comes off its object's weak froms.  It isn't saved: it loads as NULL.

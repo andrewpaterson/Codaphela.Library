@@ -25,7 +25,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WeakFroms.h"
 
 
-//Objects held weakly (WeakReferencesPlan.txt): an entry doesn't keep its object, and is NULL once the object is freed.
+//Objects held weakly: an entry doesn't keep its object, and is NULL once the object is freed.
 //Embedded in its holder by M_Embedded, which Inits it.  An entry is never taken out while objects are being freed (a free
 //only NULLs it), so nothing iterating sees the array change size then; Remove and Compact take entries out, moving the last
 //into the gap, so the order isn't kept.  Get is a Ptr, which holds the object while it's used.  Nothing is saved: it loads

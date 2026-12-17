@@ -26,7 +26,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StackPointers.h"
 
 
-//A worker thread's object system (ThreadSafetyPlan.txt, Level 3 as built).  A thread that makes objects in parallel
+//A worker thread's object system.  A thread that makes objects in parallel
 //with others calls ObjectsWorkerInit in place of ObjectsThreadInit: OMalloc, ONMalloc and ORoot on it then make and
 //find objects in an object system of its own, whose ways in take no lock.  It is the worker's alone: the worker is its
 //home thread (Free() runs there) and nothing outside it may point into it.  It has no database; its objects take their

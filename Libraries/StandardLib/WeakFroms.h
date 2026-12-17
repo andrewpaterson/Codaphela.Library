@@ -28,7 +28,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 class CEmbeddedObject;
 
 
-//What holds weak references (WeakReferencesPlan.txt): told to let go of the one at uiSlot when its object is freed, and to
+//What holds weak references: told to let go of the one at uiSlot when its object is freed, and to
 //point it at another when its object is replaced (by a hollow when it's evicted, by the loaded object when that's loaded).
 //A weak pointer has one slot (0), a weak collection one for each entry.
 class CWeakHolder

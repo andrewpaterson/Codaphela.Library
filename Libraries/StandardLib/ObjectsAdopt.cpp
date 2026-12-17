@@ -26,7 +26,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StackPointer.h"
 
 
-//A worker's objects adopted by the main object system (ThreadSafetyPlan.txt, Level 3 as built, step 25d).  The graph
+//A worker's objects adopted by the main object system.  The graph
 //is the object and every object of the worker's it reaches; it is moved, not copied, under the main lock, by the
 //worker (it is the worker's object system that it leaves).
 

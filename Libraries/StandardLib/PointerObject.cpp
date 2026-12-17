@@ -568,7 +568,7 @@ bool CPointer::PointToReading(CEmbeddedObject* const* ppcObject)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether this field, of a worker's object, was or is now pointed at a
-// main object (ThreadSafetyPlan.txt, Level 3).  Never with the locking
+// main object.  Never with the locking
 // off.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -899,8 +899,7 @@ CObject* CPointer::Embedding(void)
 // hollow that can't be loaded (the pointer is left pointing to it, to try
 // again).  Nothing is written: a load points every pointer to the hollow
 // at the object, this one too.  The pointer is read whole, as a load on
-// another thread may be rewriting it (ThreadSafetyPlan.txt, Forwarding
-// hollows).
+// another thread may be rewriting it.
 //
 //////////////////////////////////////////////////////////////////////////
 CEmbeddedObject* CPointer::Dereference(void)

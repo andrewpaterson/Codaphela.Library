@@ -44,8 +44,8 @@ typedef CArrayLargeTemplate<SDistToRootClearCandidate>	CArrayDistToRootClearCand
 //flags.
 //
 //An object system keeps its calculators (CDistCalculators) and starts one for each calculation (Start): its arrays
-//are emptied, not freed, so a removal doesn't allocate them again (FromRemoved's scratch arrays, HCP65's
-//HCP65CleanupPlan1.txt step 2a).  Stop gives back any that grew past DIST_CALCULATOR_KEPT_ELEMENTS.
+//are emptied, not freed, so a removal doesn't allocate them again (FromRemoved's scratch arrays).  Stop
+//gives back any that grew past DIST_CALCULATOR_KEPT_ELEMENTS.
 class CDistCalculator
 {
 private:

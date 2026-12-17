@@ -1228,10 +1228,9 @@ CObjects* CEmbeddedObject::GetWorkerObjectsLocking(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A worker's objects are its own until it adopts them (ThreadSafetyPlan.txt,
-// Level 3): no object of another object system points at one (pcFromObject
-// is about to), and no other thread holds one (pcFromObject NULL: the
-// running thread is about to).
+// A worker's objects are its own until it adopts them: no object of another
+// object system points at one (pcFromObject is about to), and no other
+// thread holds one (pcFromObject NULL: the running thread is about to).
 //
 //////////////////////////////////////////////////////////////////////////
 void CEmbeddedObject::ValidateWorkersOwn(CBaseObject* pcFromObject)

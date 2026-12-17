@@ -402,7 +402,7 @@ void CBaseObject::KillInternal(bool bHeapFromChanged, bool bFailNotEmbedded)
 	}
 	else
 	{
-		//No Free() reaches this through a weak reference (WeakReferencesPlan.txt).
+		//No Free() reaches this through a weak reference.
 		GetObjectsOrDefault()->ClearWeakFroms(this);
 
 		if (IsNesPointedTo())

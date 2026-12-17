@@ -239,7 +239,7 @@ char* ObjectToString(CEmbeddedObject* pcObject, bool bEmbedded);
 //////////////////////////////////////////////////////////////////////////
 //
 // The worker's object system this is in, whose objects may point at main
-// objects (ThreadSafetyPlan.txt, Level 3); NULL if it isn't in one, which
+// objects; NULL if it isn't in one, which
 // with the locking off (one thread) is all that is asked.
 //
 //////////////////////////////////////////////////////////////////////////

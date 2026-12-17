@@ -32,8 +32,7 @@ class CPointer;
 class CEmbeddedObject;
 
 
-//The stack froms of the threads that have registered to use objects (ObjectsThreadInit; ThreadSafetyPlan.txt, level
-//2).
+//The stack froms of the threads that have registered to use objects (ObjectsThreadInit).
 //
 //A stack pointer to an object is a from of the object: it holds it.  The home thread's are kept on the objects, a
 //list each, as they are when there is one thread.  A registered thread's are kept by the thread, in a table of its

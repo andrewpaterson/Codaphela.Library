@@ -24,7 +24,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/PrimitiveTypes.h"
 
 
-//The object system's lock (ThreadSafetyPlan.txt).  The object system keeps things about objects that any Ptr changes:
+//The object system's lock.  The object system keeps things about objects that any Ptr changes:
 //what points at each, how far each is from the root, which are being freed.  When more than one thread uses objects
 //those are changed by one thread at a time, each way into the object system taking this lock for as long as it is
 //in.  It is one lock for the process.
@@ -37,13 +37,13 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //A pointer's own ways in (its constructors, its destructor, its assignments) do their own locking, OBJECTS_LOCKING()
 //saying whether there is any to do: with the locking on they first try to do what they do as a reader, without the
 //lock (level 2; ObjectsThreads.h says what a reader is and when it can).
-//ThreadSafetyPlan.txt's audit lists which each public method is.  The lock may be taken again by the thread that
-//holds it, since a Free(), an Init() or a Save() is the user's code and comes back in.
+//The lock may be taken again by the thread that holds it, since a Free(), an Init() or a Save() is the user's
+//code and comes back in.
 //
 //Nothing is locked until ObjectsLocking(true): a program with one thread pays a test of gbObjectsLocking at each way
 //in and nothing else, and on the 65C64 and the W65C816, which run one thread, the three compile to nothing.  A
 //W65C816 program built with the HCP65's threads define (__HCP65_THREADS__) runs threads on the HCP65's kernal, and
-//locks as the hosts do (HCP65's Kernal/ThreadsPlan.txt T8 and Q4: only the programs that ask for threads pay).
+//locks as the hosts do (only the programs that ask for threads pay).
 //
 //A thread that isn't registered may still read objects it is handed, through plain pointers and operator ->, while
 //the thread that handed them over holds them and waits (a bake's rows shared among threads).  What it must not do is
@@ -227,7 +227,7 @@ class CEmbeddedObject;
 
 
 //What a guard holds: nothing (the locking is off), the lock, or a way into the running thread's own object system (a
-//worker's), which takes no lock (ThreadSafetyPlan.txt, Level 3 as built).
+//worker's), which takes no lock.
 #define OBJECTS_HELD_NOTHING	0
 #define OBJECTS_HELD_LOCK		1
 #define OBJECTS_HELD_OWN		2

@@ -187,12 +187,11 @@ void CCollection::AddObjectFrom(CEmbeddedObject* pcObject, bool bValidate)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pcObject, a main object, was put in this, a worker's collection
-// (ThreadSafetyPlan.txt, Level 3): it is held as a collection on the
-// worker's stack holds an object, under the main lock.  A hollow is loaded
-// now, which points this at what it is loaded as: a load later would
-// change this collection under the main lock while the worker uses it
-// without.
+// pcObject, a main object, was put in this, a worker's collection: it is
+// held as a collection on the worker's stack holds an object, under the
+// main lock.  A hollow is loaded now, which points this at what it is
+// loaded as: a load later would change this collection under the main lock
+// while the worker uses it without.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCollection::AddAcrossFrom(CEmbeddedObject* pcObject)

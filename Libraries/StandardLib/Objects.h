@@ -52,7 +52,7 @@ Ptr<SpecificClass> OMalloc(Args&& ... args);
 template <class SpecificClass, typename ... Args>
 Ptr<SpecificClass> ONMalloc(const char* szObjectName, Args&& ... args);
 
-//Held before its Init runs, so what Init makes is made attached (WindowLib's RootedBuildPlan.txt): pHolder is a Ptr
+//Held before its Init runs, so what Init makes is made attached: pHolder is a Ptr
 //field of an attached object; OMallocHeldIn adds it to pcHolder, an attached object collection (a CArray); and
 //OMallocHeldByRoot adds it to the root.  OMallocHeldIn isn't an overload of OMallocHeld: the 65 compiler chose the
 //CPointer& form for a pointer.
@@ -78,7 +78,7 @@ class CFreeObjects;
 
 
 //A hollow loaded while another thread may have read a pointer to it and not yet asked it for its object, and what it
-//was loaded as (ThreadSafetyPlan.txt, Forwarding hollows).
+//was loaded as.
 //A from of an object a worker adopts (CObjects::Adopt) that is taken off while the object moves, and put back as a stack
 //from once it is main's: a stack pointer or collection of the worker's, or a field or collection of a worker's object
 //outside the graph (which then holds a main object, IsAcross).
@@ -127,7 +127,7 @@ protected:
 
 	bool					mbValidateConsistency;
 	CObjectRemovalContext	mcRemovalContext;
-	CWeakFroms				mcWeakFroms;  //Every weakly held object's weak references (WeakReferencesPlan.txt).
+	CWeakFroms				mcWeakFroms;  //Every weakly held object's weak references.
 	CArrayBaseObjectPtr		mapcWaitingToBeFreed;  //Objects other threads found dead, for the home thread to free (Collect).
 	CArrayForwardingHollow	masForwarders;  //Hollows loaded while other threads were registered, until none can still ask one (FreeForwarders).
 	size					muiForwardersMarked;  //The first of masForwarders, forwarding when the threads' ways in were last marked.
@@ -349,7 +349,7 @@ extern size		guiObjectsForwarders;  //Forwarding hollows in every object system 
 
 
 //The object system OMalloc, ORoot and the rest make and find objects in: the running thread's own (a worker's), or
-//gcObjects (ThreadSafetyPlan.txt, Level 3 as built).
+//gcObjects.
 #if defined(__LIBC65__) && !defined(__HCP65_THREADS__)
 inline CObjects* ObjectsOwn(void) { return NULL; }
 inline CObjects* ObjectsCurrent(void) { return &gcObjects; }
@@ -369,7 +369,7 @@ void ObjectsInit(void);
 void ObjectsInit(CDataConnection* pcDataConnection, CSequenceConnection* pcSequenceConnection);
 void ObjectsInit(CUnknowns* pcUnknowns, CDataConnection* pcDataConnection, CSequenceConnection* pcSequenceConnection);
 void ObjectsKill(bool bValidate = true);
-bool ObjectsAdopt(CPointer& pTop);  //A worker's: pTop and every object of its it reaches become the main object system's (ThreadSafetyPlan.txt, Level 3).
+bool ObjectsAdopt(CPointer& pTop);  //A worker's: pTop and every object of its it reaches become the main object system's.
 bool ObjectsValidate(void);
 bool ObjectsFlush(void);
 void ObjectsCollect(void);  //The home thread's, from its tick: frees the objects other threads found dead.

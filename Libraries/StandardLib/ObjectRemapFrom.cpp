@@ -142,7 +142,7 @@ size CObjectRemapFrom::RemapEmbedded(CEmbeddedObject* pcNew, CEmbeddedObject* pc
 	}
 	iCount += ThreadStackFromsRemap(pcOld, pcNew);
 
-	//Weak references follow the object, as its pointers do (WeakReferencesPlan.txt).
+	//Weak references follow the object, as its pointers do.
 	pcOld->GetObjectsOrDefault()->MoveWeakFroms(pcOld, pcNew);
 
 	pcOld->PostRemapFroms();
