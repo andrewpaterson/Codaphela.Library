@@ -40,7 +40,7 @@ struct SMeshUVStretch
 };
 
 
-//What an unwrap is judged by (UnwrapPlan.txt, step 1), of UV layer iLayer.  A face anticlockwise seen from outside is to be
+//What an unwrap is judged by, of UV layer iLayer.  A face anticlockwise seen from outside is to be
 //anticlockwise in its UVs, with u to the right and v up; one that isn't, or has no area in UV, is turned over.
 
 //Faces with no UVs, or with any of their corners' UVs missing.

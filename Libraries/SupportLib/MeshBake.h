@@ -43,7 +43,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 //How a bake makes a texel of a texture.
 //
-//Height (TexturePlan.txt, Height): where the texture's height rises across a texel the surface is tilted, as if it were
+//Height: where the texture's height rises across a texel the surface is tilted, as if it were
 //raised that far (Blinn's bump mapping).  The slope is found from the texel's own samples (so there are at least two each
 //way when it's wanted), never from its neighbours in the image, so it's right across seams.  fRelief shades the colour by
 //it: by how much more or less of the light at sLight the tilted surface faces than the smooth one does, times fRelief,
@@ -124,7 +124,7 @@ public:
 void	MeshBakeTints(CArrayLargeUint32* pauiDest, CMesh* pcMesh);
 
 
-//A texture iWidth by iHeight texels of pcTexture on pcMesh's faces, through UV layer iLayer (UnwrapPlan.txt, Bake).  Each
+//A texture iWidth by iHeight texels of pcTexture on pcMesh's faces, through UV layer iLayer.  Each
 //texel whose centre is inside a face's UV triangle is the texture's colour at the point and normal its barycentric position
 //gives (the corners' normals if the mesh has them, the face's if not), averaged over the face's texel width; then every texel
 //no face covers takes the colour of the nearest one that is, so filtering at a seam or a gutter finds the chart's colour, not
@@ -145,9 +145,9 @@ Ptr<CImage> BakeMeshTexture(CMesh* pcMesh, int iLayer, CSolidTexture* pcTexture,
 //face's own material's diffuse colour tints its texels, so the texture is all its colour.  mpImage is the last level 0 baked.
 //
 //Level 0 is one sample a texel.  A texture's noise averages itself over a texel, but an edge a ramp or a mask makes of it
-//doesn't, and coarse levels of such a texture are wrong (a marble's veins fade and the whole lightens, TexturePlan.txt,
-//Filtering).  So each level after has twice the samples each way, up to miSamples: with 4, about two and a half times the
-//work of one sample everywhere, for coarse levels 4 to 10 times nearer the truth.
+//doesn't, and coarse levels of such a texture are wrong (a marble's veins fade and the whole lightens).  So each level
+//after has twice the samples each way, up to miSamples: with 4, about two and a half times the work of one sample
+//everywhere, for coarse levels 4 to 10 times nearer the truth.
 //
 //The texture's height shades its colour (mfRelief, lit from msLight; SMeshBakeSettings says how), which takes two samples
 //each way at level 0 too; with no relief, or a texture with no height, the colour is the texture's own.  With mbNormals the

@@ -26,9 +26,9 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //A texture on the GPU (its image at every mip level and the descriptor set the shaders sample it by), made by a renderer for a
-//material image (CVulkanRenderer::GetTexture).  The render meshes drawn with it hold it; the renderer only finds it, weakly
-//(WeakReferencesPlan.txt), so when the last of those meshes goes it's freed and its image and set given back.  It holds its
-//renderer (Nes), whose device must outlive it.  It isn't saved.
+//material image (CVulkanRenderer::GetTexture).  The render meshes drawn with it hold it; the renderer only finds it, weakly,
+//so when the last of those meshes goes it's freed and its image and set given back.  It holds its renderer (Nes), whose device
+//must outlive it.  It isn't saved.
 class CVulkanTexture : public CObject
 {
 CONSTRUCTABLE(CVulkanTexture);

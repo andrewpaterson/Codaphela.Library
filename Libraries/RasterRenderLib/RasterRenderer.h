@@ -32,7 +32,7 @@ class CMaterialImage;
 //meshes are drawn together at their true sizes (see SRasterInstance).
 //
 //GetTexture is the texture an image is drawn with, made the first time it's asked for and shared by every mesh after that.
-//The meshes hold their textures; the renderer only finds them, weakly (WeakReferencesPlan.txt), so a texture is freed when the
+//The meshes hold their textures; the renderer only finds them, weakly, so a texture is freed when the
 //last mesh drawn with it goes.
 class CRasterRenderer : public CRenderer
 {

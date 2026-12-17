@@ -32,7 +32,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #define SOLID_SAMPLE_CHANNELS	8
 
 
-//What a solid texture gives at a point (ProceduralLib/TexturePlan.txt).  Floats, not clamped, so a chain of operators neither
+//What a solid texture gives at a point.  Floats, not clamped, so a chain of operators neither
 //bands nor loses what goes out of range on the way.  Operators that treat every channel alike take it as its numbers in a row
 //(Channels).
 //
@@ -58,10 +58,10 @@ struct SSolidSample
 };
 
 
-//A sample at every point in space (a solid texture, Peachey and Perlin 1985), which a bake reads at a surface's points
-//(UnwrapPlan.txt, Bake).  Its scale is in world units, so how a surface looks doesn't depend on how it's unwrapped or how many
-//texels it has.  fWidth is how wide, in world units, the texel being baked is: a texture whose detail is finer than that gives
-//its average over it rather than one point's sample, so a coarse mip level is the finer levels' blur, not their noise.
+//A sample at every point in space (a solid texture, Peachey and Perlin 1985), which a bake reads at a surface's points.  Its
+//scale is in world units, so how a surface looks doesn't depend on how it's unwrapped or how many texels it has.  fWidth is
+//how wide, in world units, the texel being baked is: a texture whose detail is finer than that gives its average over it
+//rather than one point's sample, so a coarse mip level is the finer levels' blur, not their noise.
 //
 //Its placement is where it sits in the world: its origin, its axes (units at right angles, right handed) and how many world
 //units one of its own is.  A point's sample is the texture's own (TextureSample) at ((point - origin) . axis) / scale for each

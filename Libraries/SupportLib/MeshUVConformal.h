@@ -29,7 +29,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 class SFloat32Vec3;
 
 
-//A chart laid flat by Least Squares Conformal Maps (Levy, Petitjean, Ray and Maillot 2002; UnwrapPlan.txt, Flatten): the UVs
+//A chart laid flat by Least Squares Conformal Maps (Levy, Petitjean, Ray and Maillot 2002): the UVs
 //for which each triangle is as near as it can be to a turned and scaled copy of itself, so angles are kept.  The two UVs
 //furthest apart stay where they are (pinned), as LSCM needs two.  Then the chart is scaled about 0, 0 so its area is its area
 //in 3D at fTexelsPerUnit.

@@ -50,7 +50,7 @@ enum EMeshUnwrapFlatten
 };
 
 
-//Gives a mesh UV layer 0 (UnwrapPlan.txt): its faces cut into charts (meCharts), each laid flat (meFlatten), turned to its
+//Gives a mesh UV layer 0: its faces cut into charts (meCharts), each laid flat (meFlatten), turned to its
 //smallest bounding rectangle, and the charts packed into a layout of texels at mfTexelsPerUnit texels to a unit of the mesh,
 //its sides whole pages; the layer keeps the layout's size (miLayoutWidth and miLayoutHeight) as its texture's.  The UVs are
 //each corner's place in the layout, 0 to 1 across it; a face anticlockwise seen from outside is anticlockwise in UV, u to the

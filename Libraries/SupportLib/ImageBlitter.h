@@ -45,7 +45,7 @@ DESTRUCTABLE(CImageBlitter);
 protected:
 	CArrayOffsetImageRowBlitter		macRowBlitters;
 
-	Weak<CImageCel>					mwSourceCel;		//Weak (WeakReferencesPlan.txt): whoever draws with this blitter keeps the cel, and once it's freed this is NULL.
+	Weak<CImageCel>					mwSourceCel;		//Weak: whoever draws with this blitter keeps the cel, and once it's freed this is NULL.
 	Ptr<CImage>						mpDestImage;
 
 	CImageBlitterFormat				mcFormat;

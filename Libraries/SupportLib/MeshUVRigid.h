@@ -33,7 +33,7 @@ class SFloat32Vec3;
 #define MESH_UV_RIGID_ROUNDS	10
 
 
-//A chart laid flat as rigidly as possible (ARAP: Liu, Zhang, Xu, Gotsman and Gortler 2008; UnwrapPlan.txt, step 8): each
+//A chart laid flat as rigidly as possible (ARAP: Liu, Zhang, Xu, Gotsman and Gortler 2008): each
 //triangle as near as it can be to a turned copy of itself at fTexelsPerUnit, so its area is kept as well as its angles and the
 //texel density is even across the chart, where LSCM keeps only angles.  From pasUVs (LSCM's), each round finds every triangle's
 //nearest turn of itself (the local step), then the UVs nearest all those turned triangles (the global step: a least squares

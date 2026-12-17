@@ -30,7 +30,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "ImageRowBlitterFactory.h"
 
 
-//The blitters that draw onto one destination image, one for each cel.  A blitter holds its cel weakly (WeakReferencesPlan.txt),
+//The blitters that draw onto one destination image, one for each cel.  A blitter holds its cel weakly,
 //so neither it nor the cache keeps the cel alive: once the cel is freed its blitter's cel is NULL, and the blitter is taken out
 //the next time the cache is used (never while something is being freed).
 //

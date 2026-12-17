@@ -96,7 +96,7 @@ typedef CHashMapPrimitiveTemplate<CEmbeddedObject*, size>	CMapVulkanTextureSlots
 //are uploaded through.  A canvas is drawn into between BeginRendering and EndRendering on it, which the painter does as
 //the canvas drawn on changes; an image is moved between the layouts its uses need with a barrier, outside rendering.
 //Submit sends what's recorded to the device without waiting for it (CVulkanSubmitter: a few command buffers in turn, Vulkan.txt
-//Q15); EndFrame does too.  A texture holds its image weakly (WeakReferencesPlan.txt): once the image is freed the texture is
+//Q15); EndFrame does too.  A texture holds its image weakly: once the image is freed the texture is
 //put by as a spare, which a new image of the same size takes, so a drawer making a new image each paint costs an upload, not
 //a new image on the device; spares and the textures of images not drawn for a while are destroyed.  A window's EndFrame
 //copies its canvas into the swapchain's image as well.  Only ReadBack waits, for the pixels.  What a submit still being drawn

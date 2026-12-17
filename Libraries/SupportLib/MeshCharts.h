@@ -31,7 +31,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #define MESH_CHARTS_ANGLE		(1.0471976f)
 
 
-//A mesh's faces cut into charts, pieces each laid flat across its own normal (UnwrapPlan.txt, Charts): which chart each face is
+//A mesh's faces cut into charts, pieces each laid flat across its own normal: which chart each face is
 //in, each chart's faces, and each chart's normal, a unit.
 //
 //MakeBox: each face goes to whichever of the six axis directions its normal is nearest, and faces of one direction joined by

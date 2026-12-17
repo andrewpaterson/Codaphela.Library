@@ -112,7 +112,7 @@ public:
 };
 
 
-//A scene's virtual texture (UnwrapPlan.txt, VirtualTexturePlan.txt; unwrapping.md): one texture over every
+//A scene's virtual texture (unwrapping.md): one texture over every
 //mesh's layout, each mesh's texels its own, cut into pages of which only those wanted need be baked, stored or in memory.
 //
 //Add gives it a mesh, unwrapped (its UV layer 0 a layout, CMeshUnwrap), with the solid texture it's baked from, or a mesh
@@ -134,7 +134,7 @@ public:
 //job, and Collect, called from the thread the objects are on, gives back the pages done as objects (stored with mbStore, as
 //GetPage's are); GetStoredPage reads a stored page without baking.  A job reads the meshes and textures through plain
 //pointers gathered on the calling thread (SVirtualBakeMesh), so nothing a job does touches a Ptr or the object database,
-//which isn't safe off its own thread yet (StandardLib/ThreadSafetyPlan.txt).  A mesh changed (SetMesh, Changed, Add) stops
+//which isn't safe off its own thread yet.  A mesh changed (SetMesh, Changed, Add) stops
 //the bakes under way and waits for them first (StopBaking), so nothing a job reads is freed while it reads it; the pages
 //they were baking are dropped, to be asked for again.
 //Design page: Docs/libraries/supportlib/unwrapping.md

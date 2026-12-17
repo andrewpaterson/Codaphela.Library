@@ -29,11 +29,11 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SHAPE_GRADIENT_STEP		(1e-4f)
 
 
-//A solid that says how far a point is from its surface (ShapePlan.txt).  Distance is negative inside, positive outside, and
+//A solid that says how far a point is from its surface.  Distance is negative inside, positive outside, and
 //exactly zero is outside: Contains is Distance < 0.  Distance may be a bound, never more than the true distance (IsExact says
 //which).  Gradient points away from the surface and needn't be a unit; a shape that can give it exactly overrides it, as
 //central differences across a crease average its faces.  Bounds may be as large as a float32 goes (a half space).  AddMesh adds
-//the mesh its own mesh editor makes of it, with the same values (ShapePlan.txt, section 5), for a primitive that has one.
+//the mesh its own mesh editor makes of it, with the same values, for a primitive that has one.
 class CMeshEditor;
 //Design page: Docs/libraries/supportlib/shapes.md
 class CShape : public CObject
