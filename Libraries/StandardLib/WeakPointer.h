@@ -60,6 +60,7 @@ private:
 };
 
 
+//noinspection NamingConvention: the object system's weak pointer is named as the pointer it stands for (Weak<CFoo>), as Ptr is.
 template<class M = CEmbeddedObject>
 class Weak : public CWeakPointer
 {

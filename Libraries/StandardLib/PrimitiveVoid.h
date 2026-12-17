@@ -24,6 +24,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Primitive.h"
 
 
+//noinspection NamingConvention: the object system's primitive objects are named after the type they hold (PT_void).
 class Void : public CPrimitiveObject
 {
 NAMED_CLASS(Void);

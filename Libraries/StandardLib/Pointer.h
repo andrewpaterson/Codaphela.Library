@@ -25,6 +25,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CObject;
+//noinspection NamingConvention: the object system's strong pointer is named as the pointer it stands for (Ptr<CFoo>), as Weak is.
 template<class M = CEmbeddedObject>
 class Ptr : public CPointer
 {
