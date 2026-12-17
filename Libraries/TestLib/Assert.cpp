@@ -37,6 +37,7 @@ along with Codaphela TestLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //////////////////////////////////////////////////////////////////////////
 template<class T>
+//noinspection DataClump: an assert's prefix, line and file, as every TestLib macro passes them; a struct would change them all.
 static bool FailedValues(T tExpected, T tActual, void (*ToString)(T, char*, size), const char* szPrefix, size iLine, const char* szFile)
 {
 	char	szExpected[32];
@@ -576,11 +577,7 @@ bool PrivateAssertByte(int8 iExpected, uint8 uiActual, char* szPrefix, size iLin
 //////////////////////////////////////////////////////////////////////////
 bool PrivateAssertByte(int8 iExpected, int8 iActual, char* szPrefix, size iLine, char* szFile)
 {
-	if (iExpected == iActual)
-	{
-		return Pass();
-	}
-	return FailedValues<int32>(iExpected, iActual, ToIntString, szPrefix, iLine, szFile);
+	return PrivateAssertInt((int32)iExpected, (int32)iActual, szPrefix, iLine, szFile);
 }
 
 
@@ -644,11 +641,7 @@ bool PrivateAssertShort(int16 iExpected, uint16 uiActual, char* szPrefix, size i
 //////////////////////////////////////////////////////////////////////////
 bool PrivateAssertShort(int16 iExpected, int16 iActual, char* szPrefix, size iLine, const char* szFile)
 {
-	if (iExpected == iActual)
-	{
-		return Pass();
-	}
-	return FailedValues<int32>(iExpected, iActual, ToIntString, szPrefix, iLine, szFile);
+	return PrivateAssertInt((int32)iExpected, (int32)iActual, szPrefix, iLine, szFile);
 }
 
 
