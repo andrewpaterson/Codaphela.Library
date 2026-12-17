@@ -19,7 +19,7 @@ void CMemoryBlock::Init(CMallocator* pcMalloc)
 {
 	CMalloc::Init(pcMalloc);
 	mpvMem = NULL;
-	mtSize = 0;
+	muiSize = 0;
 }
 
 
@@ -31,7 +31,7 @@ void CMemoryBlock::Kill(void)
 {
 	Free(mpvMem);
 	mpvMem = NULL;
-	mtSize = 0;
+	muiSize = 0;
 	CMalloc::Kill();
 }
 
@@ -63,11 +63,11 @@ void* CMemoryBlock::Allocate(size uiSize)
 
 	if (mpvMem != NULL)
 	{
-		mtSize = uiSize;
+		muiSize = uiSize;
 	}
 	else
 	{
-		mtSize = 0;
+		muiSize = 0;
 	}
 
 	return mpvMem;
@@ -80,7 +80,7 @@ void* CMemoryBlock::Allocate(size uiSize)
 //////////////////////////////////////////////////////////////////////////
 size CMemoryBlock::GetSize(void) const
 {
-	return mtSize;
+	return muiSize;
 }
 
 

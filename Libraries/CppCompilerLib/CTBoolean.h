@@ -27,7 +27,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 class CCTBoolean : public CCPPToken
 {
 public:
-	bool	mcBool;
+	bool	mbBool;
 
 	CPP_TOKEN_CONSTRUCT(CCTBoolean);
 	void	Init(void);

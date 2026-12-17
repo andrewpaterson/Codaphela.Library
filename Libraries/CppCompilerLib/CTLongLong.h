@@ -27,7 +27,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 class CCTLongLong : public CCTNumber
 {
 public:
-	uint64					mcValue;
+	uint64					muiValue;
 	bool					mbSigned;
 
 	CPP_TOKEN_CONSTRUCT(CCTLongLong);

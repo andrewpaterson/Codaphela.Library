@@ -28,7 +28,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 void CCTInt::Init(void)
 {
 	meType = CTNT_Int;
-	mcValue = 0;
+	muiValue = 0;
 	mbSigned = false;
 	mbLong = false;
 	mbDecimal = true;
@@ -43,7 +43,7 @@ void CCTInt::Init(void)
 void CCTInt::Init(unsigned int i)
 {
 	meType = CTNT_Int;
-	mcValue = i;
+	muiValue = i;
 	mbSigned = false;
 	mbLong = false;
 	mbDecimal = true;

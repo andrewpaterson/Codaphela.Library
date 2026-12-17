@@ -31,9 +31,9 @@ protected:
 	CIndexTreeDataOrderer*			mpcDataOrderer;
 
 	EIndexKeyReverse				meReverseKey;
-	size							mtSizeofNode;
-	size							mtSizeofNodePtr;
-	size							mtSizeofDataNode;
+	size							muiSizeofNode;
+	size							muiSizeofNodePtr;
+	size							muiSizeofDataNode;
 	size							miMaxDataSize;
 	size							miMaxKeySize;
 

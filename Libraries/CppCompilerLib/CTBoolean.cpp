@@ -27,7 +27,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 //////////////////////////////////////////////////////////////////////////
 void CCTBoolean::Init(void)
 {
-	mcBool = false;
+	mbBool = false;
 }
 
 
@@ -37,7 +37,7 @@ void CCTBoolean::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CCTBoolean::Init(bool bBool)
 {
-	mcBool = bBool;
+	mbBool = bBool;
 }
 
 

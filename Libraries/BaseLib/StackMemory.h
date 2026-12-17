@@ -13,7 +13,7 @@ private:
 	union
 	{
 		uint8	macOnStack[I];
-		uint8*	mpvOffStack;
+		uint8*	mpuiOffStack;
 	} u;
 	uint16	muiSize;
 
@@ -33,7 +33,7 @@ public:
 template<size I>
 void* CStackMemory<I>::Init(void)
 {
-	u.mpvOffStack = NULL;
+	u.mpuiOffStack = NULL;
 	muiSize = (uint16)I;
 	return u.macOnStack;
 }
@@ -49,13 +49,13 @@ void* CStackMemory<I>::Init(lsize iSize)
 	if (iSize > I)
 	{
 		muiSize = I + 1;
-		u.mpvOffStack = (uint8*)malloc(iSize);
-		return u.mpvOffStack;
+		u.mpuiOffStack = (uint8*)malloc(iSize);
+		return u.mpuiOffStack;
 	}
 	else
 	{
 		muiSize = (uint16)iSize;
-		u.mpvOffStack = NULL;
+		u.mpuiOffStack = NULL;
 		return u.macOnStack;
 	}
 }
@@ -70,7 +70,7 @@ void CStackMemory<I>::Kill(void)
 {
 	if (muiSize == I + 1)
 	{
-		SafeFree(u.mpvOffStack);
+		SafeFree(u.mpuiOffStack);
 	}
 	muiSize = 0;
 }
@@ -96,7 +96,7 @@ void* CStackMemory<I>::GetStackData(void)
 {
 	if (muiSize == I + 1)
 	{
-		return u.mpvOffStack;
+		return u.mpuiOffStack;
 	}
 	else
 	{

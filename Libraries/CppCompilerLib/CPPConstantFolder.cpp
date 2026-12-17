@@ -1219,17 +1219,17 @@ bool CCPPConstantFolder::TokenConstant(CCPPToken* pcToken, int64* plliValue)
 		switch (((CCTNumber*)pcToken)->meType)
 		{
 		case CTNT_Int:
-			*plliValue = ((CCTInt*)pcToken)->mcValue;
+			*plliValue = ((CCTInt*)pcToken)->muiValue;
 			if (((CCTInt*)pcToken)->IsSigned())
 			{
-				*plliValue = (int32)((CCTInt*)pcToken)->mcValue;
+				*plliValue = (int32)((CCTInt*)pcToken)->muiValue;
 			}
 			return true;
 		case CTNT_Short:
-			*plliValue = ((CCTShort*)pcToken)->mcValue;
+			*plliValue = ((CCTShort*)pcToken)->muiValue;
 			return true;
 		case CTNT_LongLong:
-			*plliValue = (int64)((CCTLongLong*)pcToken)->mcValue;
+			*plliValue = (int64)((CCTLongLong*)pcToken)->muiValue;
 			return true;
 		default:
 			return false;
@@ -1242,7 +1242,7 @@ bool CCPPConstantFolder::TokenConstant(CCPPToken* pcToken, int64* plliValue)
 	}
 	if (pcToken->IsBool())
 	{
-		*plliValue = ((CCTBoolean*)pcToken)->mcBool ? 1 : 0;
+		*plliValue = ((CCTBoolean*)pcToken)->mbBool ? 1 : 0;
 		return true;
 	}
 	if (pcToken->IsUserLiteral())
@@ -1269,15 +1269,15 @@ bool CCPPConstantFolder::TokenFloat(CCPPToken* pcToken, double* pdValue, SCPP65T
 	switch (((CCTNumber*)pcToken)->meType)
 	{
 	case CTNT_Float:
-		*pdValue = ((CCTFloat*)pcToken)->mcValue;
+		*pdValue = ((CCTFloat*)pcToken)->mfValue;
 		*ppsType = mpcTypes->Float(4);
 		return true;
 	case CTNT_Double:
-		*pdValue = ((CCTDouble*)pcToken)->mcValue;
+		*pdValue = ((CCTDouble*)pcToken)->mfValue;
 		*ppsType = mpcTypes->Float(8);
 		return true;
 	case CTNT_LongDouble:
-		*pdValue = (double)((CCTLongDouble*)pcToken)->mcValue;
+		*pdValue = (double)((CCTLongDouble*)pcToken)->mfValue;
 		*ppsType = mpcTypes->LongDouble();
 		return true;
 	default:

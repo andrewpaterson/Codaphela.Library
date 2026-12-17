@@ -50,7 +50,7 @@ public:
 	typedef typename SIZE::Count	Count;
 
 protected:
-	uint8*					mpvEntries;		//The entries, muiEntrySize bytes each, in the order added.
+	uint8*					mpuiEntries;		//The entries, muiEntrySize bytes each, in the order added.
 	Count					muiNumEntries;
 	Count					muiAllocatedEntries;
 	Count					muiEntrySize;

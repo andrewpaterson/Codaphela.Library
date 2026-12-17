@@ -28,7 +28,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 void CCTLongLong::Init(void)
 {
 	meType = CTNT_LongLong;
-	mcValue = 0;
+	muiValue = 0;
 	mbSigned = true;
 }
 
@@ -40,7 +40,7 @@ void CCTLongLong::Init(void)
 void CCTLongLong::Init(uint64 ulli)
 {
 	meType = CTNT_LongLong;
-	mcValue = ulli;
+	muiValue = ulli;
 	mbSigned = true;
 }
 

@@ -28,7 +28,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 void CCTLongDouble::Init(void)
 {
 	meType = CTNT_LongDouble;
-	mcValue = 0;
+	mfValue = 0;
 }
 
 
@@ -39,7 +39,7 @@ void CCTLongDouble::Init(void)
 void CCTLongDouble::Init(long double ld)
 {
 	meType = CTNT_LongDouble;
-	mcValue = ld;
+	mfValue = ld;
 }
 
 

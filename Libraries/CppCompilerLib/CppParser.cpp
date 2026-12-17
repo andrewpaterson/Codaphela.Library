@@ -483,7 +483,7 @@ bool CCPPParser::SkipPragma(void)
 			}
 			else if (pcToken->IsNumber() && (((CCTNumber*)pcToken)->meType == CTNT_Int))
 			{
-				iPack = (int)((CCTInt*)pcToken)->mcValue;
+				iPack = (int)((CCTInt*)pcToken)->muiValue;
 			}
 		}
 		if (bPop)

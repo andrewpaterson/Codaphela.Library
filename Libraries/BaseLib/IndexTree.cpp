@@ -15,9 +15,9 @@ bool CIndexTree::Init(CLifeInit<CMallocator> cMalloc, EIndexKeyReverse eKeyRever
 	cMalloc.ConfigureLife(&mcMallocLife, &mpcMalloc);
 
 	meReverseKey = eKeyReverse;
-	mtSizeofNode = tSizeofNode;
-	mtSizeofDataNode = tSizeofDataNode;
-	mtSizeofNodePtr = tSizeofNodePtr;
+	muiSizeofNode = tSizeofNode;
+	muiSizeofDataNode = tSizeofDataNode;
+	muiSizeofNodePtr = tSizeofNodePtr;
 	bResult = true;
 	if (iMaxKeySize > MAX_KEY_SIZE)
 	{
@@ -56,9 +56,9 @@ void CIndexTree::_Init(void)
 	mpcDataOrderer = NULL;
 
 	meReverseKey = IKR_Unknown;
-	mtSizeofNode = 0;
-	mtSizeofNodePtr = 0;
-	mtSizeofDataNode = 0;
+	muiSizeofNode = 0;
+	muiSizeofNodePtr = 0;
+	muiSizeofDataNode = 0;
 	miMaxDataSize = 0;
 	miMaxKeySize = 0;
 }
@@ -77,9 +77,9 @@ void CIndexTree::Kill(void)
 	mpcDataOrderer = NULL;
 
 	meReverseKey = IKR_Unknown;
-	mtSizeofNode = 0;
-	mtSizeofNodePtr = 0;
-	mtSizeofDataNode = 0;
+	muiSizeofNode = 0;
+	muiSizeofNodePtr = 0;
+	muiSizeofDataNode = 0;
 	miMaxDataSize = 0;
 	miMaxKeySize = 0;
 }
@@ -121,7 +121,7 @@ void* CIndexTree::Realloc(void* pv, lsize uiSize)
 //////////////////////////////////////////////////////////////////////////
 size CIndexTree::SizeofNode(void) const
 {
-	return mtSizeofNode;
+	return muiSizeofNode;
 }
 
 
@@ -131,7 +131,7 @@ size CIndexTree::SizeofNode(void) const
 //////////////////////////////////////////////////////////////////////////
 size CIndexTree::SizeofDataNode(void)
 {
-	return mtSizeofDataNode;
+	return muiSizeofDataNode;
 }
 
 
@@ -141,7 +141,7 @@ size CIndexTree::SizeofDataNode(void)
 //////////////////////////////////////////////////////////////////////////
 size CIndexTree::SizeofNodePtr(void) const
 {
-	return mtSizeofNodePtr;
+	return muiSizeofNodePtr;
 }
 
 
@@ -353,7 +353,7 @@ bool CIndexTree::LoopKey(size* pi, size iKeySize)
 //////////////////////////////////////////////////////////////////////////
 CIndexTreeNode* CIndexTree::GetNodeForDataNode(CIndexTreeDataNode* pcDataNode)
 {
-	return (CIndexTreeNode*)RemapSinglePointer(pcDataNode, -(ptrdiff_t)mtSizeofNode);
+	return (CIndexTreeNode*)RemapSinglePointer(pcDataNode, -(ptrdiff_t)muiSizeofNode);
 }
 
 
@@ -363,7 +363,7 @@ CIndexTreeNode* CIndexTree::GetNodeForDataNode(CIndexTreeDataNode* pcDataNode)
 //////////////////////////////////////////////////////////////////////////
 CIndexTreeNode* CIndexTree::GetNodeForData(void* pvData)
 {
-	return (CIndexTreeNode*)RemapSinglePointer(pvData, -(ptrdiff_t)mtSizeofDataNode);
+	return (CIndexTreeNode*)RemapSinglePointer(pvData, -(ptrdiff_t)muiSizeofDataNode);
 }
 
 
@@ -373,7 +373,7 @@ CIndexTreeNode* CIndexTree::GetNodeForData(void* pvData)
 //////////////////////////////////////////////////////////////////////////
 void* CIndexTree::GetDataForDataNode(CIndexTreeDataNode* pcDataNode)
 {
-	return RemapSinglePointer(pcDataNode, (mtSizeofDataNode - mtSizeofNode));
+	return RemapSinglePointer(pcDataNode, (muiSizeofDataNode - muiSizeofNode));
 }
 
 
@@ -383,7 +383,7 @@ void* CIndexTree::GetDataForDataNode(CIndexTreeDataNode* pcDataNode)
 //////////////////////////////////////////////////////////////////////////
 void* CIndexTree::GetDataForNode(CIndexTreeNode* pcNode)
 {
-	return RemapSinglePointer(pcNode, mtSizeofDataNode);
+	return RemapSinglePointer(pcNode, muiSizeofDataNode);
 }
 
 

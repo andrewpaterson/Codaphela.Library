@@ -7007,7 +7007,7 @@ SCPP65Type* CCPP65TypeChecker::IntegerLiteralType(CCTInt* pcInt)
 	uint64	ulliIntMax;
 
 	//An L literal is long (unsigned long if it's unsigned), whatever int is.
-	ulliValue = (uint32)pcInt->mcValue;
+	ulliValue = (uint32)pcInt->muiValue;
 	ulliIntMax = (uint64)mpcTypes->msInt.Most();
 	if (pcInt->IsSigned())
 	{

@@ -27,7 +27,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 class CCTLongDouble : public CCTNumber
 {
 public:
-	long double mcValue;
+	long double mfValue;
 
 	CPP_TOKEN_CONSTRUCT(CCTLongDouble);
 	void	Init(void);

@@ -28,7 +28,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 void CCTShort::Init(void)
 {
 	meType = CTNT_Short;
-	mcValue = 0;
+	muiValue = 0;
 	mbSigned = true;
 	mbChar16 = false;
 }
@@ -41,7 +41,7 @@ void CCTShort::Init(void)
 void CCTShort::Init(unsigned short int s)
 {
 	meType = CTNT_Short;
-	mcValue = s;
+	muiValue = s;
 	mbSigned = true;
 	mbChar16 = false;
 }

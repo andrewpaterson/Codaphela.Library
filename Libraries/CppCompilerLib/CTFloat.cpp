@@ -28,7 +28,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 void CCTFloat::Init(void)
 {
 	meType = CTNT_Float;
-	mcValue = 0;
+	mfValue = 0;
 }
 
 
@@ -39,7 +39,7 @@ void CCTFloat::Init(void)
 void CCTFloat::Init(float f)
 {
 	meType = CTNT_Float;
-	mcValue = f;
+	mfValue = f;
 }
 
 //////////////////////////////////////////////////////////////////////////

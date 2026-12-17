@@ -58,7 +58,7 @@ static void AssertInteger(CCPPToken* pcToken, unsigned int uiValue, bool bSigned
 	AssertTrue(pcToken->IsNumber());
 	pcInt = (CCTInt*)pcToken;
 	AssertInt(CTNT_Int, pcInt->meType);
-	AssertInt(uiValue, pcInt->mcValue);
+	AssertInt(uiValue, pcInt->muiValue);
 	AssertBool(bSigned, pcInt->mbSigned);
 	AssertBool(bLong, pcInt->mbLong);
 }
@@ -75,7 +75,7 @@ static void AssertLongLong(CCPPToken* pcToken, uint64 ulliValue, bool bSigned)
 	AssertTrue(pcToken->IsNumber());
 	pcLongLong = (CCTLongLong*)pcToken;
 	AssertInt(CTNT_LongLong, pcLongLong->meType);
-	AssertLongLongIntHex(ulliValue, pcLongLong->mcValue);
+	AssertLongLongIntHex(ulliValue, pcLongLong->muiValue);
 	AssertBool(bSigned, pcLongLong->mbSigned);
 }
 
@@ -389,11 +389,11 @@ void TestCppTokeniserFloatingAndCharacters(void)
 	AssertTrue(TokeniseText(&cFile, &cTokeniser, "1.5f 2.0 3e2 .25L 0x1p-2 'a' '\\n' '\\x41' '\\101' L'b' 'AB' true false \"x\" L\"wide\" u8\"utf\""));
 	AssertSize(16, cTokeniser.NumTokens());
 
-	AssertFloat(1.5f, ((CCTFloat*)cTokeniser.Get(0))->mcValue, 3);
-	AssertDouble(2.0, ((CCTDouble*)cTokeniser.Get(1))->mcValue, 3);
-	AssertDouble(300.0, ((CCTDouble*)cTokeniser.Get(2))->mcValue, 3);
-	AssertLongDouble(0.25L, ((CCTLongDouble*)cTokeniser.Get(3))->mcValue, 3);
-	AssertDouble(0.25, ((CCTDouble*)cTokeniser.Get(4))->mcValue, 3);
+	AssertFloat(1.5f, ((CCTFloat*)cTokeniser.Get(0))->mfValue, 3);
+	AssertDouble(2.0, ((CCTDouble*)cTokeniser.Get(1))->mfValue, 3);
+	AssertDouble(300.0, ((CCTDouble*)cTokeniser.Get(2))->mfValue, 3);
+	AssertLongDouble(0.25L, ((CCTLongDouble*)cTokeniser.Get(3))->mfValue, 3);
+	AssertDouble(0.25, ((CCTDouble*)cTokeniser.Get(4))->mfValue, 3);
 
 	AssertTrue(cTokeniser.Get(5)->IsChar());
 	AssertChar('a', ((CCTChar*)cTokeniser.Get(5))->mcChar);
@@ -402,12 +402,12 @@ void TestCppTokeniserFloatingAndCharacters(void)
 	AssertChar('A', ((CCTChar*)cTokeniser.Get(8))->mcChar);
 
 	//wchar_t is 16 bits on Windows.  A multi-character literal is an int.
-	AssertInt('b', ((CCTShort*)cTokeniser.Get(9))->mcValue);
+	AssertInt('b', ((CCTShort*)cTokeniser.Get(9))->muiValue);
 	AssertInteger(cTokeniser.Get(10), ('A' << 8) | 'B', true, false);
 
 	AssertTrue(cTokeniser.Get(11)->IsBool());
-	AssertTrue(((CCTBoolean*)cTokeniser.Get(11))->mcBool);
-	AssertFalse(((CCTBoolean*)cTokeniser.Get(12))->mcBool);
+	AssertTrue(((CCTBoolean*)cTokeniser.Get(11))->mbBool);
+	AssertFalse(((CCTBoolean*)cTokeniser.Get(12))->mbBool);
 
 	pcString = (CCTString*)cTokeniser.Get(13);
 	AssertTrue(pcString->IsString());
@@ -452,11 +452,11 @@ static void AssertCharacterLiteral(const char* szText, uint32 uiValue, const cha
 		}
 		else if (((CCTNumber*)pcToken)->meType == CTNT_Short)
 		{
-			AssertIntHex(uiValue, (uint32)(uint16)((CCTShort*)pcToken)->mcValue);
+			AssertIntHex(uiValue, (uint32)(uint16)((CCTShort*)pcToken)->muiValue);
 		}
 		else
 		{
-			AssertIntHex(uiValue, (uint32)((CCTInt*)pcToken)->mcValue);
+			AssertIntHex(uiValue, (uint32)((CCTInt*)pcToken)->muiValue);
 		}
 	}
 	else
@@ -674,12 +674,12 @@ void TestCppTokeniserUserLiterals(void)
 	AssertLongLong(AssertUserLiteral(&cTokeniser, 0, "_km"), 10, false);
 	AssertLongLong(AssertUserLiteral(&cTokeniser, 1, "_h"), 0x1F, false);
 	AssertLongLong(AssertUserLiteral(&cTokeniser, 2, "uu"), 1000, false);
-	AssertLongDouble(1.5L, ((CCTLongDouble*)AssertUserLiteral(&cTokeniser, 3, "_m"))->mcValue, 3);
-	AssertLongDouble(1000.0L, ((CCTLongDouble*)AssertUserLiteral(&cTokeniser, 4, "f_x"))->mcValue, 3);
+	AssertLongDouble(1.5L, ((CCTLongDouble*)AssertUserLiteral(&cTokeniser, 3, "_m"))->mfValue, 3);
+	AssertLongDouble(1000.0L, ((CCTLongDouble*)AssertUserLiteral(&cTokeniser, 4, "f_x"))->mfValue, 3);
 	pcLiteral = AssertUserLiteral(&cTokeniser, 5, "_c");
 	AssertTrue(pcLiteral->IsChar());
 	AssertChar('a', ((CCTChar*)pcLiteral)->mcChar);
-	AssertInt(0xE9, ((CCTShort*)AssertUserLiteral(&cTokeniser, 6, "_c"))->mcValue);
+	AssertInt(0xE9, ((CCTShort*)AssertUserLiteral(&cTokeniser, 6, "_c"))->muiValue);
 	AssertTrue(cTokeniser.Get(6)->IsUserLiteral() && !cTokeniser.Get(6)->IsUserString());
 
 	//The string is the literal without its suffix, to its closing quote.
@@ -696,7 +696,7 @@ void TestCppTokeniserUserLiterals(void)
 
 	//The language's suffixes, and an identifier after a space, are not.
 	AssertFalse(cTokeniser.Get(10)->IsUserLiteral());
-	AssertFloat(1.5f, ((CCTFloat*)cTokeniser.Get(10))->mcValue, 3);
+	AssertFloat(1.5f, ((CCTFloat*)cTokeniser.Get(10))->mfValue, 3);
 	AssertInteger(cTokeniser.Get(11), 10, false, false);
 	AssertTrue(cTokeniser.Get(12)->IsString());
 	AssertTrue(cTokeniser.Get(13)->IsIdentifier());

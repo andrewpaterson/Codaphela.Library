@@ -7,7 +7,7 @@ class CMemoryBlock : public CMalloc
 {
 protected:
 	void*			mpvMem;
-	size			mtSize;
+	size			muiSize;
 
 public:
 	void	Init(void);

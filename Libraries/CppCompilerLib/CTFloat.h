@@ -27,7 +27,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 class CCTFloat : public CCTNumber
 {
 public:
-	float mcValue;
+	float mfValue;
 
 	CPP_TOKEN_CONSTRUCT(CCTFloat);
 	void	Init(void);

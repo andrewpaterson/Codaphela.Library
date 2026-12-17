@@ -14,8 +14,8 @@ class CCountingAllocator : public CMallocator
 {
 protected:
 	CMallocator*	mpcAlloc;
-	lsize			mtUserSize;
-	lsize			mtSystemSize;
+	lsize			muiUserSize;
+	lsize			muiSystemSize;
 
 public:
 	void			Init(CMallocator* pcAlloc);

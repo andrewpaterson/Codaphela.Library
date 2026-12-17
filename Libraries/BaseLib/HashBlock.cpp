@@ -35,7 +35,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 template<class SIZE>
 void CHashBlockBase<SIZE>::_Init(void)
 {
-	mpvEntries = NULL;
+	mpuiEntries = NULL;
 	muiNumEntries = 0;
 	muiAllocatedEntries = 0;
 	muiEntrySize = 0;
@@ -72,7 +72,7 @@ template<class SIZE>
 void CHashBlockBase<SIZE>::Init(CMallocator* pcMalloc, Count uiEntrySize, Count uiKeyOffset, Count uiKeySize, Count uiValueOffset, Count uiValueSize, HashEquals fEquals)
 {
 	CMalloc::Init(pcMalloc);
-	mpvEntries = NULL;
+	mpuiEntries = NULL;
 	muiNumEntries = 0;
 	muiAllocatedEntries = 0;
 	muiEntrySize = uiEntrySize;
@@ -132,7 +132,7 @@ void CHashBlockBase<SIZE>::ReInit(void)
 template<class SIZE>
 uint8* CHashBlockBase<SIZE>::Entry(Count uiIndex)
 {
-	return &mpvEntries[uiIndex * muiEntrySize];
+	return &mpuiEntries[uiIndex * muiEntrySize];
 }
 
 
@@ -180,12 +180,12 @@ bool CHashBlockBase<SIZE>::GrowEntries(Count uiNumEntries)
 		return false;
 	}
 
-	if (mpvEntries != NULL)
+	if (mpuiEntries != NULL)
 	{
-		SIZE::Copy(pvEntries, mpvEntries, muiNumEntries * muiEntrySize);
-		Free(mpvEntries);
+		SIZE::Copy(pvEntries, mpuiEntries, muiNumEntries * muiEntrySize);
+		Free(mpuiEntries);
 	}
-	mpvEntries = pvEntries;
+	mpuiEntries = pvEntries;
 	muiAllocatedEntries = uiAllocate;
 	return true;
 }
@@ -198,10 +198,10 @@ bool CHashBlockBase<SIZE>::GrowEntries(Count uiNumEntries)
 template<class SIZE>
 void CHashBlockBase<SIZE>::FreeEntries(void)
 {
-	if (mpvEntries != NULL)
+	if (mpuiEntries != NULL)
 	{
-		Free(mpvEntries);
-		mpvEntries = NULL;
+		Free(mpuiEntries);
+		mpuiEntries = NULL;
 	}
 	muiNumEntries = 0;
 	muiAllocatedEntries = 0;

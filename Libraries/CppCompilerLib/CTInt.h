@@ -27,7 +27,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 class CCTInt : public CCTNumber
 {
 public:
-	unsigned int	mcValue;
+	unsigned int	muiValue;
 	bool			mbSigned;
 	bool			mbLong;		//long or unsigned long (32 bits on Windows) rather than int.
 	bool			mbDecimal;	//Written in decimal (a hex or octal literal may be unsigned without a u).
