@@ -65,6 +65,7 @@ static int TestProcessGroupMain(int argc, char* argv[])
 	CArrayChars		aszArguments;
 	CChars			szExecutable;
 	CFileUtil		cFileUtil;
+	bool			bStarted;
 
 	if (strcmp(argv[0], "late") == 0)
 	{
@@ -103,7 +104,10 @@ static int TestProcessGroupMain(int argc, char* argv[])
 	{
 		cLate.SetEndsWithThis(true);
 	}
-	if (!cLate.Start(szExecutable.Text(), &aszArguments))
+	bStarted = cLate.Start(szExecutable.Text(), &aszArguments);
+	aszArguments.Kill();
+	szExecutable.Kill();
+	if (!bStarted)
 	{
 		return 5;
 	}
