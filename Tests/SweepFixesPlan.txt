@@ -1,4 +1,4 @@
-Status: in progress 2026-12-17 — steps 2-5, 7, 8 and 10 built; step 1 built but for TestHCP65Lib's ASan run, still going
+Status: in progress 2026-12-17 — steps 2-5, 7, 8 and 10 built; step 1 but for TestHCP65Lib's ASan run, still going
 Next: step 6 (where the 32-bit address space goes), step 9's full run, step 11's measurement
 
 Fixing what the Linux sweep of 2026-12-16 found (planned 2026-12-17, the user: "plan and list out the failures in the
