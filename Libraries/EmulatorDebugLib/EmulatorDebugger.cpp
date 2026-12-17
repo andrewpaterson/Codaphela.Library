@@ -21,6 +21,7 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/Socket.h"
 #include "EmulatorDebugger.h"
@@ -77,7 +78,7 @@ bool CEmulatorDebugger::ParseArguments(int argc, char* argv[])
 
 	for (i = 1; i < argc; i++)
 	{
-		if (strcmp(argv[i], DEBUG_ARGUMENT_SHARED_MEMORY) == 0)
+		if (StringCompare(argv[i], DEBUG_ARGUMENT_SHARED_MEMORY) == 0)
 		{
 			if ((i + 1 >= argc) || (meTransport != EDT_None))
 			{
@@ -89,7 +90,7 @@ bool CEmulatorDebugger::ParseArguments(int argc, char* argv[])
 			mszName.Kill();
 			mszName.Init(argv[i]);
 		}
-		else if (strcmp(argv[i], DEBUG_ARGUMENT_NETWORK) == 0)
+		else if (StringCompare(argv[i], DEBUG_ARGUMENT_NETWORK) == 0)
 		{
 			if ((i + 1 >= argc) || (meTransport != EDT_None))
 			{
@@ -100,11 +101,11 @@ bool CEmulatorDebugger::ParseArguments(int argc, char* argv[])
 			meTransport = EDT_Network;
 			miPort = atoi(argv[i]);
 		}
-		else if (strcmp(argv[i], DEBUG_ARGUMENT_EXIT_ON_DETACH) == 0)
+		else if (StringCompare(argv[i], DEBUG_ARGUMENT_EXIT_ON_DETACH) == 0)
 		{
 			mbExitOnDetach = true;
 		}
-		else if (strcmp(argv[i], DEBUG_ARGUMENT_WAIT) == 0)
+		else if (StringCompare(argv[i], DEBUG_ARGUMENT_WAIT) == 0)
 		{
 			mbWait = true;
 		}

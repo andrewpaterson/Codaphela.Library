@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/SystemAllocator.h"
 #include "BaseLib/ArrayVoidPtr.h"
 #include "BaseLib/MemoryAllocator.h"
@@ -485,7 +486,7 @@ void CUnknowns::DumpAllocationDetail(CUnknown* pcUnknown)
 		sz.Append(psAlloc->uiAllocCount);
 		sz.AppendNewLine();
 		sz.Append("Node: ");
-		if (strcmp(mpcMalloc->ShortName(), "CMemoryAllocator") == 0)
+		if (StringCompare(mpcMalloc->ShortName(), "CMemoryAllocator") == 0)
 		{
 			sz.AppendPointer(((CMemoryAllocator*)mpcMalloc)->GetMemory()->GetNode(pcUnknown));
 		}
@@ -534,7 +535,7 @@ void CUnknowns::Dump(void)
 	sz.DumpKill();
 
 	uiCount = 0;
-	if (strcmp(mpcMalloc->ShortName(), "CMemoryAllocator") == 0)
+	if (StringCompare(mpcMalloc->ShortName(), "CMemoryAllocator") == 0)
 	{
 		pcAlloc = (CMemoryAllocator*)mpcMalloc;
 		pcMemory = pcAlloc->GetMemory();

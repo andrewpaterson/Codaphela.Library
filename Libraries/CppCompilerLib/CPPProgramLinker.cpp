@@ -598,7 +598,7 @@ bool CCPPProgramLinker::CheckTested(void)
 		bMissing = false;
 		for (uiMissing = 0; !bCompiled && !bMissing && (uiMissing < mpcLinker->NumMissing()); uiMissing++)
 		{
-			bMissing = strcmp(mpcLinker->GetMissing(uiMissing), szName) == 0;
+			bMissing = StringCompare(mpcLinker->GetMissing(uiMissing), szName) == 0;
 		}
 		if (!bCompiled && !bMissing)
 		{

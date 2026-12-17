@@ -19,6 +19,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/Font.h"
@@ -959,7 +960,7 @@ bool CTable::BeginEdit(const char* szText)
 		{
 			if (maiChoiceColumns.GetValue(i) == iColumn)
 			{
-				if (strcmp(maszChoices.GetText(i), GetCellText(iRow, iColumn)) == 0)
+				if (StringCompare(maszChoices.GetText(i), GetCellText(iRow, iColumn)) == 0)
 				{
 					iChosen = (int32)mpCombo->NumItems();
 				}
@@ -1008,7 +1009,7 @@ bool CTable::EndEdit(bool bKeep)
 		mpCombo->Close();
 	}
 	bFocussed |= mpField->IsFocussed() || mpCombo->IsFocussed();
-	if (bKeep && (GetColumnKind(iColumn) == TCK_Text) && (strcmp(mpField->GetText(), GetCellText(iRow, iColumn)) != 0))
+	if (bKeep && (GetColumnKind(iColumn) == TCK_Text) && (StringCompare(mpField->GetText(), GetCellText(iRow, iColumn)) != 0))
 	{
 		SetCellText(iRow, iColumn, mpField->GetText());
 		Changed(iRow, iColumn);
@@ -1042,7 +1043,7 @@ void CTable::ComboChosen(CComboBox* pcCombo)
 	miChoiceColumn = -1;
 	if ((iRow >= 0) && (iRow < NumRows()) && (iColumn >= 0) && (pcCombo->GetSelected() >= 0))
 	{
-		if (strcmp(pcCombo->GetSelectedText(), GetCellText(iRow, iColumn)) != 0)
+		if (StringCompare(pcCombo->GetSelectedText(), GetCellText(iRow, iColumn)) != 0)
 		{
 			SetCellText(iRow, iColumn, pcCombo->GetSelectedText());
 			Changed(iRow, iColumn);

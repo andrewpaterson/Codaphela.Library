@@ -19,6 +19,7 @@ along with Codaphela EmulatorLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/MarkupTag.h"
 #include "BaseLib/XMLFile.h"
@@ -186,7 +187,7 @@ bool CSNESKeys::Load(const char* szFilename)
 	{
 		pcRoot = cFile.mcMarkup.mpcDoc->GetRootTag();
 	}
-	bResult = pcRoot && (strcmp(pcRoot->GetName(), SNES_KEYS_XML_TAG) == 0);
+	bResult = pcRoot && (StringCompare(pcRoot->GetName(), SNES_KEYS_XML_TAG) == 0);
 	if (bResult)
 	{
 		for (i = 0; i < SNES_CONTROLLERS; i++)
@@ -454,7 +455,7 @@ size CSNESKeys::SetMapping(const char* szName, const char* const* aszKeys)
 	size	uiMapping;
 	int		i;
 
-	if (!szName || (szName[0] == '\0') || (strcmp(szName, SNES_KEYS_NONE_NAME) == 0))
+	if (!szName || (szName[0] == '\0') || (StringCompare(szName, SNES_KEYS_NONE_NAME) == 0))
 	{
 		return SNES_KEYS_NONE;
 	}
@@ -504,7 +505,7 @@ int CSNESKeys::FindButton(const char* szName)
 	}
 	for (i = 0; i < SNES_KEYS_BUTTONS; i++)
 	{
-		if (strcmp(gaszSNESButtons[i], szName) == 0)
+		if (StringCompare(gaszSNESButtons[i], szName) == 0)
 		{
 			return i;
 		}

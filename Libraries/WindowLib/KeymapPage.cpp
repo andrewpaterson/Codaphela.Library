@@ -939,15 +939,15 @@ void CKeymapPage::ApplyEdits(const char* szEdits)
 				mpcWatcher->ShowCaptureWhenDrawn(this);
 			}
 		}
-		else if ((strcmp(sz, "remove") == 0) && (iRow >= 0))
+		else if ((StringCompare(sz, "remove") == 0) && (iRow >= 0))
 		{
 			RemoveKeys((size)iRow);
 		}
-		else if ((strcmp(sz, "reset") == 0) && (iRow >= 0))
+		else if ((StringCompare(sz, "reset") == 0) && (iRow >= 0))
 		{
 			ResetKeys((size)iRow);
 		}
-		else if (strcmp(sz, "resetall") == 0)
+		else if (StringCompare(sz, "resetall") == 0)
 		{
 			ResetAllKeys();
 		}
@@ -956,7 +956,7 @@ void CKeymapPage::ApplyEdits(const char* szEdits)
 			mpFilter->SetText(szArgument);
 			ShowList();
 		}
-		else if (strcmp(sz, "show") == 0)
+		else if (StringCompare(sz, "show") == 0)
 		{
 			for (j = 0; j < maiListRows.NumElements(); j++)
 			{

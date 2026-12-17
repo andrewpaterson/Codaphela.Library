@@ -22,6 +22,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "StringHelper.h"
 #include "Validation.h"
 
 
@@ -37,11 +38,11 @@ EBreakSwitch ParseBreakSwitch(const char* szValue)
 {
 	if (szValue != NULL)
 	{
-		if (strcmp(szValue, "0") == 0)
+		if (StringCompare(szValue, "0") == 0)
 		{
 			return BSW_Off;
 		}
-		if (strcmp(szValue, "1") == 0)
+		if (StringCompare(szValue, "1") == 0)
 		{
 			return BSW_On;
 		}

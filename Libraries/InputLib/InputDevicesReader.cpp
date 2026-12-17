@@ -20,6 +20,7 @@ along with Codaphela InputLib.  If not, see <http://www.gnu.org/licenses/>.
 Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/TypeParser.h"
 #include "BaseLib/MarkupTextParser.h"
 #include "BaseLib/XMLFile.h"
@@ -371,7 +372,7 @@ CInputDataFormat* CInputDevicesReader::ReadDefinedDataFormat(CMarkupTag* pcParen
 		return NULL;
 	}
 
-	if (strcmp(szType, "Named") == 0)
+	if (StringCompare(szType, "Named") == 0)
 	{
 		szName.Init();
 		pcParentTag->GetText(&szName);
@@ -385,7 +386,7 @@ CInputDataFormat* CInputDevicesReader::ReadDefinedDataFormat(CMarkupTag* pcParen
 		szName.Kill();
 		return NULL;
 	}
-	else if (strcmp(szType, "Defined") == 0)
+	else if (StringCompare(szType, "Defined") == 0)
 	{
 		pcFormat = mpcInputDevices->mcDataFormats.Add();
 		bResult = ReadDataFormatChannels(pcParentTag, pcTypeNames, pcFormat);
@@ -423,7 +424,7 @@ bool CInputDevicesReader::ReadDevices(CMarkupTag* pcParentTag, CTypeNames* pcTyp
 		bPhysical = true;
 		if (szPhyscical)
 		{
-			if (strcmp(szPhyscical, "False") == 0)
+			if (StringCompare(szPhyscical, "False") == 0)
 			{
 				bPhysical = false;
 			}
@@ -436,7 +437,7 @@ bool CInputDevicesReader::ReadDevices(CMarkupTag* pcParentTag, CTypeNames* pcTyp
 			return false;
 		}
 
-		if (strcmp(szType, "Compound") == 0)
+		if (StringCompare(szType, "Compound") == 0)
 		{
 			bResult = ReadDevices(pcTag, pcTypeNames);
 			if (!bResult)
@@ -446,13 +447,13 @@ bool CInputDevicesReader::ReadDevices(CMarkupTag* pcParentTag, CTypeNames* pcTyp
 		}
 		else
 		{
-			if (strcmp(szType, "WinRaw") == 0)
+			if (StringCompare(szType, "WinRaw") == 0)
 			{
 			}
-			else if (strcmp(szType, "DirectInput") == 0)
+			else if (StringCompare(szType, "DirectInput") == 0)
 			{
 			}
-			else if (strcmp(szType, "XInput") == 0)
+			else if (StringCompare(szType, "XInput") == 0)
 			{
 			}
 			else
@@ -701,7 +702,7 @@ bool CInputDevicesReader::ReadSources(CMarkupTag* pcParentTag, CInputDeviceDesc*
 		return false;
 	}
 
-	if (strcmp(szAttribute, "Defined") == 0)
+	if (StringCompare(szAttribute, "Defined") == 0)
 	{
 		pcFormatTag = pcParentTag->GetTag("Format");
 		if (!pcFormatTag)
@@ -745,7 +746,7 @@ bool CInputDevicesReader::ReadSources(CMarkupTag* pcParentTag, CInputDeviceDesc*
 		}
 		return true;
 	}
-	else if (strcmp(szAttribute, "Named") == 0)
+	else if (StringCompare(szAttribute, "Named") == 0)
 	{
 		szNamedID.Init();
 		pcParentTag->GetText(&szNamedID);
@@ -820,11 +821,11 @@ bool CInputDevicesReader::ReadSource(CMarkupTag* pcParentTag, CInputDeviceDesc* 
 		return false;
 	}
 
-	if (strcmp(szAttribute, "State") == 0)
+	if (StringCompare(szAttribute, "State") == 0)
 	{
 		eType = ISET_State;
 	}
-	else if (strcmp(szAttribute, "Delta") == 0)
+	else if (StringCompare(szAttribute, "Delta") == 0)
 	{
 		eType = ISET_Delta;
 	}
@@ -861,7 +862,7 @@ bool CInputDevicesReader::ReadSource(CMarkupTag* pcParentTag, CInputDeviceDesc* 
 			return false;
 		}
 
-		if (strcmp(szType, "Numeric") == 0)
+		if (StringCompare(szType, "Numeric") == 0)
 		{
 			bResult = CMarkupTextParser::ReadFloat(pcRestTag, &fValue);
 			if (!bResult)
@@ -877,7 +878,7 @@ bool CInputDevicesReader::ReadSource(CMarkupTag* pcParentTag, CInputDeviceDesc* 
 				return false;
 			}
 		}
-		else if (strcmp(szType, "None") == 0)
+		else if (StringCompare(szType, "None") == 0)
 		{
 			bHasRestValue = false;
 		}
@@ -890,11 +891,11 @@ bool CInputDevicesReader::ReadSource(CMarkupTag* pcParentTag, CInputDeviceDesc* 
 		szEmit = pcRestTag->GetStringAttribute("Emit");
 		if (szEmit)
 		{
-			if (strcmp(szEmit, "True") == 0)
+			if (StringCompare(szEmit, "True") == 0)
 			{
 				bEmitRestEvent = true;
 			}
-			else if (strcmp(szEmit, "False") == 0)
+			else if (StringCompare(szEmit, "False") == 0)
 			{
 				bEmitRestEvent = false;
 			}
@@ -1003,7 +1004,7 @@ bool CInputDevicesReader::ReadSourceValue(CMarkupTag* pcParentTag, CInputSourceD
 		return false;
 	}
 
-	if (strcmp(szType, "Channel") == 0)
+	if (StringCompare(szType, "Channel") == 0)
 	{
 		szChannel.Init();
 		pcValueTag->GetText(&szChannel);
@@ -1015,7 +1016,7 @@ bool CInputDevicesReader::ReadSourceValue(CMarkupTag* pcParentTag, CInputSourceD
 		}
 		pcSourceValue = pcSourceDesc->AddValue(iIndex);
 	}
-	else if (strcmp(szType, "Numeric") == 0)
+	else if (StringCompare(szType, "Numeric") == 0)
 	{
 		bResult = CMarkupTextParser::ReadFloat(pcValueTag, &fValue);
 		if (!bResult)
@@ -1320,7 +1321,7 @@ bool CInputDevicesReader::ReadVariables1(CMarkupTag* pcParentTag, CInputDeviceDe
 		return false;
 	}
 
-	if (strcmp(szAttribute, "Defined") == 0)
+	if (StringCompare(szAttribute, "Defined") == 0)
 	{
 		pcTag = pcParentTag->GetTag("Variable", &sIter);
 		while (pcTag)
@@ -1363,7 +1364,7 @@ bool CInputDevicesReader::ReadVariables1(CMarkupTag* pcParentTag, CInputDeviceDe
 		}
 		return true;
 	}
-	else if (strcmp(szAttribute, "Named") == 0)
+	else if (StringCompare(szAttribute, "Named") == 0)
 	{
 		szNamedID.Init();
 		pcParentTag->GetText(&szNamedID);
@@ -1413,7 +1414,7 @@ bool CInputDevicesReader::ReadVariables2(CMarkupTag* pcParentTag, CInputDeviceDe
 	CInputDeviceCopyContext		cCopyContext;
 
 	szAttribute = pcParentTag->GetStringAttribute("Type");
-	if (strcmp(szAttribute, "Defined") == 0)
+	if (StringCompare(szAttribute, "Defined") == 0)
 	{
 		pcTag = pcParentTag->GetTag("Variable", &sIter);
 		while (pcTag)
@@ -1436,7 +1437,7 @@ bool CInputDevicesReader::ReadVariables2(CMarkupTag* pcParentTag, CInputDeviceDe
 		}
 		return true;
 	}
-	else if (strcmp(szAttribute, "Named") == 0)
+	else if (StringCompare(szAttribute, "Named") == 0)
 	{
 		szNamedID.Init();
 		pcParentTag->GetText(&szNamedID);
@@ -1483,7 +1484,7 @@ bool CInputDevicesReader::ReadVariableValue1(CMarkupTag* pcValueTag, CInputDevic
 	szInitial = pcValueTag->GetStringAttribute("Initial");
 	if (szInitial)
 	{
-		if (strcmp("True", szInitial) == 0)
+		if (StringCompare("True", szInitial) == 0)
 		{
 			(*piInitialValue)++;
 			if ((*piInitialValue) > 1)
@@ -1492,7 +1493,7 @@ bool CInputDevicesReader::ReadVariableValue1(CMarkupTag* pcValueTag, CInputDevic
 				return false;
 			}
 		}
-		else if (strcmp("False", szInitial) == 0)
+		else if (StringCompare("False", szInitial) == 0)
 		{
 		}
 		else
@@ -1527,7 +1528,7 @@ bool CInputDevicesReader::ReadVariableValue2(CMarkupTag* pcValueTag, CInputDevic
 	szInitial = pcValueTag->GetStringAttribute("Initial");
 	if (szInitial)
 	{
-		if (strcmp("True", szInitial) == 0)
+		if (StringCompare("True", szInitial) == 0)
 		{
 			pcVariableValueDesc->SetInitial(true);
 		}

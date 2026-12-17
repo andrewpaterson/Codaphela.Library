@@ -1066,7 +1066,7 @@ bool CNamedIndexedData::ValidateNameToOidToName(void)
 
 		pcHeader = (CNamedIndexedHeader*)pvData;
 		szNameFromData = pcHeader->GetName();
-		iResult = strcmp(szName, szNameFromData);
+		iResult = StringCompare(szName, szNameFromData);
 		if (iResult != 0)
 		{
 			cStackMemory.Kill();

@@ -19,6 +19,7 @@ along with Codaphela EmulatorLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "StandardLib/ClassDefines.h"
 #include "WindowLib/ComponentInput.h"
 #include "SNESKeyField.h"
@@ -71,12 +72,12 @@ bool CSNESKeyField::Load(CObjectReader* pcFile) { return false; }
 //////////////////////////////////////////////////////////////////////////
 void CSNESKeyField::KeyDownAction(SComponentInputEvent* psEvent)
 {
-	if (!psEvent->szName || (strcmp(psEvent->szName, "Escape") == 0))
+	if (!psEvent->szName || (StringCompare(psEvent->szName, "Escape") == 0))
 	{
 		psEvent->bPass = true;
 		return;
 	}
-	if (strcmp(psEvent->szName, "Backspace") == 0)
+	if (StringCompare(psEvent->szName, "Backspace") == 0)
 	{
 		SetText("");
 		return;

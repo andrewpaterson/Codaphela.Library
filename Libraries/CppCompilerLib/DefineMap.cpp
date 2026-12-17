@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/Numbers.h"
 #include "DefineMap.h"
 #include "BaseLib/FNVHash.h"
@@ -201,7 +202,7 @@ void CDefineMap::Dump(void)
 	{
 		//Insertion sort: dumping is for debugging.
 		pcDefine = *mcDefinesByName.GetValue(i);
-		for (j = uiNum; (j > 0) && (strcmp(apcDefines[j - 1]->GetName(), pcDefine->GetName()) > 0); j--)
+		for (j = uiNum; (j > 0) && (StringCompare(apcDefines[j - 1]->GetName(), pcDefine->GetName()) > 0); j--)
 		{
 			apcDefines[j] = apcDefines[j - 1];
 		}

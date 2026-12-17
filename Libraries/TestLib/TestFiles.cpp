@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
+#include "BaseLib/StringHelper.h"
 #include "AssertStatistics.h"
 #include "TestFiles.h"
 
@@ -111,7 +112,7 @@ const char* TestPartLabel(void)
 		return "";
 	}
 	uiLength = strlen(szLog);
-	if ((uiLength >= 7) && (strcmp(szLog + uiLength - 7, "Log.txt") == 0))
+	if ((uiLength >= 7) && (StringCompare(szLog + uiLength - 7, "Log.txt") == 0))
 	{
 		uiLength -= 7;
 	}
@@ -229,7 +230,7 @@ int TestFilesArguments(int argc, char** argv, const char* szProgram, const STest
 	gszTestFilesOnly = NULL;
 	for (i = 1; i < argc; i++)
 	{
-		if (strcmp(argv[i], "-list") == 0)
+		if (StringCompare(argv[i], "-list") == 0)
 		{
 			for (ui = 0; ui < uiFiles; ui++)
 			{
@@ -237,11 +238,11 @@ int TestFilesArguments(int argc, char** argv, const char* szProgram, const STest
 			}
 			return 0;
 		}
-		else if ((strcmp(argv[i], "-only") == 0) && (i + 1 < argc))
+		else if ((StringCompare(argv[i], "-only") == 0) && (i + 1 < argc))
 		{
 			gszTestFilesOnly = argv[++i];
 		}
-		else if ((strcmp(argv[i], "-calls") == 0) && (i + 1 < argc))
+		else if ((StringCompare(argv[i], "-calls") == 0) && (i + 1 < argc))
 		{
 			if (!TestPartCalls(argv[++i]))
 			{
@@ -249,11 +250,11 @@ int TestFilesArguments(int argc, char** argv, const char* szProgram, const STest
 				return 2;
 			}
 		}
-		else if ((strcmp(argv[i], "-rest") == 0) && (i + 1 < argc))
+		else if ((StringCompare(argv[i], "-rest") == 0) && (i + 1 < argc))
 		{
 			guiTestPartRest = (size)atoi(argv[++i]);
 		}
-		else if ((strcmp(argv[i], "-part") == 0) && (i + 1 < argc))
+		else if ((StringCompare(argv[i], "-part") == 0) && (i + 1 < argc))
 		{
 			i++;
 			if (!TestPartOf(argv[i]))

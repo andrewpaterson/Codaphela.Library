@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/StringHelper.h"
 #include "CTIdentifier.h"
 #include "CTUserLiteral.h"
 #include "CppParser.h"
@@ -1253,7 +1254,7 @@ bool CCPPParser::IsTypeTraitName(void)
 	{
 		return false;
 	}
-	if ((strncmp(szName, "__is_", 5) == 0) || (strncmp(szName, "__has_", 6) == 0) || (strcmp(szName, "__underlying_type") == 0) || (strcmp(szName, "__builtin_va_arg") == 0) || (strcmp(szName, "__builtin_offsetof") == 0) || (strcmp(szName, "__builtin_types_compatible_p") == 0))
+	if ((strncmp(szName, "__is_", 5) == 0) || (strncmp(szName, "__has_", 6) == 0) || (StringCompare(szName, "__underlying_type") == 0) || (StringCompare(szName, "__builtin_va_arg") == 0) || (StringCompare(szName, "__builtin_offsetof") == 0) || (StringCompare(szName, "__builtin_types_compatible_p") == 0))
 	{
 		return mpcScope->Find(GetIdentifier()) == NULL;
 	}

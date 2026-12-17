@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/FileUtil.h"
 #include "SourceFile.h"
 #include "CPPSyntaxTree.h"
@@ -515,7 +516,7 @@ bool CCPPCheck::IsSourceFileName(const char* szName)
 	const char*	szDot;
 
 	szDot = FindPathExtension(szName);
-	return szDot && ((strcmp(szDot, ".cpp") == 0) || (strcmp(szDot, ".c") == 0) || (strcmp(szDot, ".cc") == 0) || (strcmp(szDot, ".cxx") == 0));
+	return szDot && ((StringCompare(szDot, ".cpp") == 0) || (StringCompare(szDot, ".c") == 0) || (StringCompare(szDot, ".cc") == 0) || (StringCompare(szDot, ".cxx") == 0));
 }
 
 

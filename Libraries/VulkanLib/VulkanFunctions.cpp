@@ -19,6 +19,7 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/Logger.h"
 #include "VulkanFunctions.h"
 
@@ -202,7 +203,7 @@ static bool HasVulkanValidation(CVulkanFunctions* pcVulkan)
 	//noinspection WordInList: layerName is an array in the struct, not a pointer FindStringInTable could read.
 	for (i = 0; i < uiNumLayers; i++)
 	{
-		if (strcmp(asLayers[i].layerName, VULKAN_VALIDATION_LAYER) == 0)
+		if (StringCompare(asLayers[i].layerName, VULKAN_VALIDATION_LAYER) == 0)
 		{
 			return true;
 		}
@@ -332,8 +333,8 @@ bool CVulkanInstance::Create(void)
 	{
 		for (i = 0; i < uiNumAvailable; i++)
 		{
-			bSurface |= (strcmp(asAvailable[i].extensionName, VULKAN_SURFACE_EXTENSION) == 0);
-			bPlatformSurface |= (strcmp(asAvailable[i].extensionName, VULKAN_PLATFORM_SURFACE_EXTENSION) == 0);
+			bSurface |= (StringCompare(asAvailable[i].extensionName, VULKAN_SURFACE_EXTENSION) == 0);
+			bPlatformSurface |= (StringCompare(asAvailable[i].extensionName, VULKAN_PLATFORM_SURFACE_EXTENSION) == 0);
 		}
 	}
 	uiNumExtensions = 0;

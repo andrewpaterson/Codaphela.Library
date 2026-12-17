@@ -1,6 +1,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <ctype.h>
+#include "StringHelper.h"
 #include "MemCompare.h"
 #include "FatTime.h"
 #include "FatFilenameHelper.h"
@@ -3394,7 +3395,7 @@ EFatCode CFatVolume::RemoveDirectory(const char* szDirectory) noexcept
 		{
 			break;
 		}
-		if ((strcmp(szName, ".") != 0) && (strcmp(szName, "..") != 0))
+		if ((StringCompare(szName, ".") != 0) && (StringCompare(szName, "..") != 0))
 		{
 			bEmpty = false;
 			break;

@@ -22,6 +22,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <errno.h>
+#include "StringHelper.h"
 #include "DataTypes.h"
 #include "MarkupTag.h"
 #include "MarkupText.h"
@@ -133,7 +134,7 @@ bool CMarkupTag::GetAttribute(const char* szAttribute, void** ppvData, uint* pui
 		bExists = mcAttributes.Get(i, &pvData, &uiType, &szName);
 		if (bExists && szName)
 		{
-			if (strcmp(szAttribute, szName) == 0)
+			if (StringCompare(szAttribute, szName) == 0)
 			{
 				SafeAssign(puiType, uiType);
 				SafeAssign(ppvData, pvData);
@@ -253,12 +254,12 @@ bool CMarkupTag::GetBoolAttribute(const char* szAttribute, bool* pbValue)
 	{
 		return false;
 	}
-	if (strcmp(szValue, "true") == 0)
+	if (StringCompare(szValue, "true") == 0)
 	{
 		*pbValue = true;
 		return true;
 	}
-	if (strcmp(szValue, "false") == 0)
+	if (StringCompare(szValue, "false") == 0)
 	{
 		*pbValue = false;
 		return true;

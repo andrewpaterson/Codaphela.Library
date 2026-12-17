@@ -435,7 +435,7 @@ void AppendWithoutEllipsis(CChars* pszDest, const char* szText)
 	size	uiLength;
 
 	uiLength = strlen(szText);
-	if ((uiLength >= 3) && (strcmp(&szText[uiLength - 3], "...") == 0))
+	if ((uiLength >= 3) && (StringCompare(&szText[uiLength - 3], "...") == 0))
 	{
 		uiLength -= 3;
 	}

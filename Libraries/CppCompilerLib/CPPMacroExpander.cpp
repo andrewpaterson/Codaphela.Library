@@ -872,7 +872,7 @@ void CPPMacroExpander::ExpandSpecial(CDefine* pcDefine, SPreprocessedToken* psTo
 	szName = pcDefine->GetName();
 	sz.Init();
 	eKind = PTK_Number;
-	if (strcmp(szName, "__LINE__") == 0)
+	if (StringCompare(szName, "__LINE__") == 0)
 	{
 		//The line of the outermost macro name written in the source, or of __LINE__ itself, as g++ does.
 		iLine = psToken->iLine;
@@ -889,20 +889,20 @@ void CPPMacroExpander::ExpandSpecial(CDefine* pcDefine, SPreprocessedToken* psTo
 		}
 		sz.Append(iLine + 1 + (psSource ? psSource->iLineOffset : 0));
 	}
-	else if (strcmp(szName, "__COUNTER__") == 0)
+	else if (StringCompare(szName, "__COUNTER__") == 0)
 	{
 		//A header that counts, or tells the time, is preprocessed every time.
 		mpcPreprocessor->InvalidateRecordings();
 		sz.Append(miCounter);
 		miCounter++;
 	}
-	else if ((strcmp(szName, "__FILE__") == 0) && mpcSources->GetCurrentFileSource() && !mpcSources->GetCurrentFileSource()->szLineFile.Empty())
+	else if ((StringCompare(szName, "__FILE__") == 0) && mpcSources->GetCurrentFileSource() && !mpcSources->GetCurrentFileSource()->szLineFile.Empty())
 	{
 		//The name given by #line, as it was written.
 		eKind = PTK_String;
 		sz.Append(mpcSources->GetCurrentFileSource()->szLineFile);
 	}
-	else if (strcmp(szName, "__FILE__") == 0)
+	else if (StringCompare(szName, "__FILE__") == 0)
 	{
 		eKind = PTK_String;
 		szFileName = mpcSources->GetCurrentFile() ? mpcSources->GetCurrentFile()->FullName() : gszEmptyString;
@@ -917,7 +917,7 @@ void CPPMacroExpander::ExpandSpecial(CDefine* pcDefine, SPreprocessedToken* psTo
 		}
 		sz.Append('"');
 	}
-	else if ((strcmp(szName, "__DATE__") == 0) || (strcmp(szName, "__TIME__") == 0) || (strcmp(szName, "__TIMESTAMP__") == 0))
+	else if ((StringCompare(szName, "__DATE__") == 0) || (StringCompare(szName, "__TIME__") == 0) || (StringCompare(szName, "__TIMESTAMP__") == 0))
 	{
 		mpcPreprocessor->InvalidateRecordings();
 		eKind = PTK_String;
@@ -929,11 +929,11 @@ void CPPMacroExpander::ExpandSpecial(CDefine* pcDefine, SPreprocessedToken* psTo
 		localtime_r(&tNow, &sTime);
 #endif
 		psTime = &sTime;
-		if (strcmp(szName, "__DATE__") == 0)
+		if (StringCompare(szName, "__DATE__") == 0)
 		{
 			snprintf(szTime, 64, "\"%s %2d %d\"", aszMonths[psTime->tm_mon], psTime->tm_mday, psTime->tm_year + 1900);
 		}
-		else if (strcmp(szName, "__TIME__") == 0)
+		else if (StringCompare(szName, "__TIME__") == 0)
 		{
 			snprintf(szTime, 64, "\"%02d:%02d:%02d\"", psTime->tm_hour, psTime->tm_min, psTime->tm_sec);
 		}

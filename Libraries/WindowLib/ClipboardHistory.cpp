@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/StringHelper.h"
 #include "StandardLib/ClassDefines.h"
 #include "ClipboardHistory.h"
 
@@ -200,7 +201,7 @@ bool CClipboardHistory::Find(const char* szText, size* puiIndex)
 
 	for (i = 0; i < maszEntries.NumElements(); i++)
 	{
-		if (strcmp(GetText(i), szText) == 0)
+		if (StringCompare(GetText(i), szText) == 0)
 		{
 			*puiIndex = i;
 			return true;
@@ -210,7 +211,7 @@ bool CClipboardHistory::Find(const char* szText, size* puiIndex)
 }
 
 
-bool CClipboardHistory::IsNewest(const char* szText) { return (NumEntries() > 0) && (strcmp(GetText(0), szText) == 0); }
+bool CClipboardHistory::IsNewest(const char* szText) { return (NumEntries() > 0) && (StringCompare(GetText(0), szText) == 0); }
 
 
 //////////////////////////////////////////////////////////////////////////

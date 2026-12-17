@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/StringHelper.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "Window.h"
@@ -300,7 +301,7 @@ bool CTreeTable::EndEdit(bool bKeep)
 	mbEnding = true;
 	iNode = miEditNode;
 	iColumn = miEditColumn;
-	bChanged = bKeep && (strcmp(mpField->GetText(), GetCellText(iNode, iColumn)) != 0);
+	bChanged = bKeep && (StringCompare(mpField->GetText(), GetCellText(iNode, iColumn)) != 0);
 	miEditNode = TREE_NO_NODE;
 	miEditColumn = -1;
 	if (mpField->IsFocussed())

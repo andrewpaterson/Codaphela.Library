@@ -19,6 +19,7 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/Logger.h"
 #include "StandardLib/ClassDefines.h"
 #include "VulkanDevice.h"
@@ -211,7 +212,7 @@ bool CVulkanDevice::CreateDevice(void)
 		{
 			for (i = 0; i < uiNumExtensions; i++)
 			{
-				mbSwapchain |= (strcmp(asExtensions[i].extensionName, VULKAN_SWAPCHAIN_EXTENSION) == 0);
+				mbSwapchain |= (StringCompare(asExtensions[i].extensionName, VULKAN_SWAPCHAIN_EXTENSION) == 0);
 			}
 		}
 	}

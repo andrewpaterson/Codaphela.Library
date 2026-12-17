@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "BaseLib/TypeNames.h"
 #include "PrimitiveObject.h"
@@ -233,7 +234,7 @@ CField* CClass::GetField(const char* szFieldName)
 	pcField = (CField*)macFields.GetHead();
 	while (pcField)
 	{
-		if (strcmp(pcField->GetName(), szFieldName) == 0)
+		if (StringCompare(pcField->GetName(), szFieldName) == 0)
 		{
 			return pcField;
 		}

@@ -19,6 +19,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
 #include "BaseLib/FileUtil.h"
 #include "VisualStudioProject.h"
@@ -175,7 +176,7 @@ void CVisualStudioProject::MatchCase(CChars* pszSource)
 	{
 		szPart = aszParts.GetText(i);
 		szName.Init(szPart);
-		if ((strcmp(szPart, ".") != 0) && (strcmp(szPart, "..") != 0))
+		if ((StringCompare(szPart, ".") != 0) && (StringCompare(szPart, "..") != 0))
 		{
 			aszEntries.Init();
 			cFileUtil.FindAllDirectories(szDirectory.Text(), &aszEntries, true);

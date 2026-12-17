@@ -501,7 +501,7 @@ EFatCode RecurseFindFatDirectories(CFatVolume* pcVolume, const char* szPath, CAr
 
 		if (FixBool(psFatDirectoryEntry->uiAttributes & FAT_ATTR_DIRECTORY))
 		{
-			if (!((strcmp((char*)psFatDirectoryEntry->szName, ".") == 0) || (strcmp((char*)psFatDirectoryEntry->szName, "..") == 0)))
+			if (!((StringCompare((char*)psFatDirectoryEntry->szName, ".") == 0) || (StringCompare((char*)psFatDirectoryEntry->szName, "..") == 0)))
 			{
 				eResult = RecurseFindFatDirectories(pcVolume, szNewPath, paszDirectories);
 				if (eResult != FAT_SUCCESS)
@@ -559,7 +559,7 @@ EFatCode RecurseFindFatFilenames(CFatVolume* pcVolume, const char* szPath, CArra
 		{
 			if ((iDepth < iMaxDepth) || (iMaxDepth == -1))
 			{
-				if (!((strcmp((char*)psFatDirectoryEntry->szName, ".") == 0) || (strcmp((char*)psFatDirectoryEntry->szName, "..") == 0)))
+				if (!((StringCompare((char*)psFatDirectoryEntry->szName, ".") == 0) || (StringCompare((char*)psFatDirectoryEntry->szName, "..") == 0)))
 				{
 					eResult = RecurseFindFatFilenames(pcVolume, szNewPath, paszFiles, iDepth + 1, iMaxDepth);
 					if (eResult != FAT_SUCCESS)

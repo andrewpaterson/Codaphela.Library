@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/StringHelper.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "Window.h"
@@ -241,7 +242,7 @@ void CTreeRow::SetLabelIn(CArray<CLabel>* paLabels, size uiIndex, Ptr<CFont> pFo
 		{
 			pLabel->SetFontAndText(pFont, szText);
 		}
-		else if (strcmp(pLabel->GetText(), szText) != 0)
+		else if (StringCompare(pLabel->GetText(), szText) != 0)
 		{
 			pLabel->SetText(szText);
 		}
