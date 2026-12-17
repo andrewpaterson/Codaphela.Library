@@ -1981,7 +1981,7 @@ bool CIndexTreeMemory::RecurseValidateLimits(CIndexTreeRecursor* pcCursor)
 				if (pcLast == NULL)
 				{
 					pcCursor->GenerateBad();
-					gcLogger.Error2(__METHOD__, " Node [", pcCursor->GetBadNode(), "] for key [", pcCursor->GetBadKey(), "] last child [", SizeToString(iFirst), "] was NULL.", NULL);
+					gcLogger.Error2(__METHOD__, " Node [", pcCursor->GetBadNode(), "] for key [", pcCursor->GetBadKey(), "] last child [", SizeToString(iLast), "] was NULL.", NULL);
 					return false;
 				}
 			}

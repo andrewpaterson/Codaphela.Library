@@ -2666,7 +2666,7 @@ bool CIndexTreeFile::RecurseValidateLimits(CIndexTreeRecursor* pcCursor, bool bR
 				if (pcLast == NULL)
 				{
 					pcCursor->GenerateBad();
-					return gcLogger.Error2(__METHOD__, " Node [", pcCursor->GetBadNode(), "] for key [", pcCursor->GetBadKey(), "] last child [", SizeToString(uiFirstIndex), "] was not a file or memory node.", NULL);
+					return gcLogger.Error2(__METHOD__, " Node [", pcCursor->GetBadNode(), "] for key [", pcCursor->GetBadKey(), "] last child [", SizeToString(uiLastIndex), "] was not a file or memory node.", NULL);
 				}
 			}
 
