@@ -690,26 +690,26 @@ void IRInterpreterFloat(SIRType sType, uint64 ulliBits, double* pfValue)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static uint64 IRInterpreterFloatBits(SIRType sType, double dValue)
+static uint64 IRInterpreterFloatBits(SIRType sType, double fValue)
 {
-	float	fValue;
+	float	fSingle;
 	uint64	ulliBits;
 	uint32	uiBits;
 
 	if (sType.Is(IRTK_F32))
 	{
-		if (dValue != dValue)
+		if (fValue != fValue)
 		{
 			//A NaN narrowed by its bits, as IRInterpreterFloat widens it.
-			memcpy(&ulliBits, &dValue, sizeof(ulliBits));
+			memcpy(&ulliBits, &fValue, sizeof(ulliBits));
 			uiBits = (uint32)((ulliBits & 0x000FFFFFFFFFFFFFULL) >> 29);
 			return (uint32)((ulliBits >> 32) & 0x80000000) | 0x7F800000 | (uiBits ? uiBits : 1);
 		}
-		fValue = (float)dValue;
-		memcpy(&uiBits, &fValue, sizeof(uiBits));
+		fSingle = (float)fValue;
+		memcpy(&uiBits, &fSingle, sizeof(uiBits));
 		return uiBits;
 	}
-	memcpy(&ulliBits, &dValue, sizeof(ulliBits));
+	memcpy(&ulliBits, &fValue, sizeof(ulliBits));
 	return ulliBits;
 }
 

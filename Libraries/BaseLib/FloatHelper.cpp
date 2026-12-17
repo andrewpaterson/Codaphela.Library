@@ -666,13 +666,13 @@ float128 ConvertDecimalFixedPointToLongDouble(uint64 ulliWholeNumber, uint64 ull
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-float32 det3x3(float32 a1, float32 a2, float32 a3, float32 b1, float32 b2, float32 b3, float32 f1, float32 f2, float32 f3)
+float32 det3x3(float32 fA1, float32 fA2, float32 fA3, float32 fB1, float32 fB2, float32 fB3, float32 fC1, float32 fC2, float32 fC3)
 {
 	float32 ans;
 
-	ans = a1 * det2x2(b2, b3, f2, f3)
-		- b1 * det2x2(a2, a3, f2, f3)
-		+ f1 * det2x2(a2, a3, b2, b3);
+	ans = fA1 * det2x2(fB2, fB3, fC2, fC3)
+		- fB1 * det2x2(fA2, fA3, fC2, fC3)
+		+ fC1 * det2x2(fA2, fA3, fB2, fB3);
 	return ans;
 }
 
@@ -694,13 +694,13 @@ float32 det2x2(float32 a, float32 b, float32 c, float32 d)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-float64 det3x3(float64 a1, float64 a2, float64 a3, float64 b1, float64 b2, float64 b3, float64 f1, float64 f2, float64 f3)
+float64 det3x3(float64 fA1, float64 fA2, float64 fA3, float64 fB1, float64 fB2, float64 fB3, float64 fC1, float64 fC2, float64 fC3)
 {
 	float64 ans;
 
-	ans = a1 * det2x2(b2, b3, f2, f3)
-		- b1 * det2x2(a2, a3, f2, f3)
-		+ f1 * det2x2(a2, a3, b2, b3);
+	ans = fA1 * det2x2(fB2, fB3, fC2, fC3)
+		- fB1 * det2x2(fA2, fA3, fC2, fC3)
+		+ fC1 * det2x2(fA2, fA3, fB2, fB3);
 	return ans;
 }
 

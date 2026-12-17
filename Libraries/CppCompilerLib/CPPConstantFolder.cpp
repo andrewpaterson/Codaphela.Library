@@ -1328,26 +1328,26 @@ bool CCPPConstantFolder::FloatBuiltin(CCPPSyntax* pcExpression, double* pfValue,
 // payload, as the host's conversion would quieten a signalling one.
 //
 //////////////////////////////////////////////////////////////////////////
-int64 CCPPConstantFolder::FloatBits(SCPP65Type* psType, double dValue)
+int64 CCPPConstantFolder::FloatBits(SCPP65Type* psType, double fValue)
 {
-	float	fValue;
+	float	fSingle;
 	uint32	uiBits;
 	uint64	ulliBits;
 
 	if (psType->iBytes == 4)
 	{
-		if (dValue != dValue)
+		if (fValue != fValue)
 		{
-			memcpy(&ulliBits, &dValue, sizeof(uint64));
+			memcpy(&ulliBits, &fValue, sizeof(uint64));
 			uiBits = (uint32)((ulliBits & 0x000FFFFFFFFFFFFFULL) >> 29);
 			uiBits = (uint32)((ulliBits >> 32) & 0x80000000) | 0x7F800000 | (uiBits ? uiBits : 1);
 			return (int64)(int32)uiBits;
 		}
-		fValue = (float)dValue;
-		memcpy(&uiBits, &fValue, sizeof(uint32));
+		fSingle = (float)fValue;
+		memcpy(&uiBits, &fSingle, sizeof(uint32));
 		return (int64)(int32)uiBits;
 	}
-	memcpy(&ulliBits, &dValue, sizeof(uint64));
+	memcpy(&ulliBits, &fValue, sizeof(uint64));
 	return (int64)ulliBits;
 }
 

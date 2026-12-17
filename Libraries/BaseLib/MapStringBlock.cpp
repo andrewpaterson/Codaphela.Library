@@ -237,26 +237,26 @@ bool CMapStringBlock::Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFr
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-char* CMapStringBlock::GetKeyForData(void* psData)
+char* CMapStringBlock::GetKeyForData(void* pvData)
 {
 	SMapIterator	sIter;
-	void*			pvData;
+	void*			pvEntry;
 	void*			pvKey;
 	bool			bResult;
 
-	if (psData == NULL)
+	if (pvData == NULL)
 	{
 		return NULL;
 	}
 
-	bResult = StartIteration(&sIter, &pvKey, NULL, &pvData, NULL);
+	bResult = StartIteration(&sIter, &pvKey, NULL, &pvEntry, NULL);
 	while (bResult)
 	{
-		if (pvData == psData)
+		if (pvEntry == pvData)
 		{
 			return (char*)pvKey;
 		}
-		bResult = Iterate(&sIter, &pvKey, NULL, &pvData, NULL);
+		bResult = Iterate(&sIter, &pvKey, NULL, &pvEntry, NULL);
 	}
 	return NULL;
 }
