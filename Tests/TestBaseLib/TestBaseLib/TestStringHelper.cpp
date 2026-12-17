@@ -755,6 +755,12 @@ void TestWholeWord(void)
 	AssertFalse(StartsWithWholeWord("operatorTwice", "operator"));
 	AssertFalse(StartsWithWholeWord(" static", "static"));
 	AssertFalse(StartsWithWholeWord("static", ""));
+
+	AssertTrue(StringStartsWith("+++ b/A.cpp", "+++ b/"));
+	AssertTrue(StringStartsWith("operatorTwice", "operator"));
+	AssertTrue(StringStartsWith("abc", ""));
+	AssertFalse(StringStartsWith("+++ /dev/null", "+++ b/"));
+	AssertFalse(StringStartsWith("ab", "abc"));
 }
 
 

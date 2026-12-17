@@ -86,6 +86,10 @@ inline bool	IsAsciiSpace(char c) { return (c == ' ') || (c == '\t') || (c == '\n
 //a word found without case, or one pattern looked for again and again.
 bool		ContainsWholeWord(const char* szText, const char* szWord);
 bool		StartsWithWholeWord(const char* szText, const char* szWord);
+
+//Whether szText starts with szStart, any text after it (a line's keyword: "+++ b/", "# branch.oid ").
+bool		StringStartsWith(const char* szText, const char* szStart);
+
 char*		StrCpySafe(char* szDest, const char* szSource, size iDestLength, size* piSourceLength = NULL);
 char*		StrCatSafe(char* szDest, const char* szSource, size iDestLength, size* piSourceLength = NULL);
 char*		StrCpy(char* szDest, const char* szString, const char* szLastCharInclusive);
