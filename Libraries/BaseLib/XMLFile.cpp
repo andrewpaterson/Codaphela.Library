@@ -85,7 +85,7 @@ bool CXMLFile::Read(const char* szFilename, CMarkupDoc* pcDoc, CChars* pszDirect
 	CXMLParser	cXMLParser;
 	CTextFile	cTextFile;
 	bool		bResult;
-	TRISTATE	tResult;
+	ETristate	tResult;
 	CFileUtil	cFileUtil;
 	CChars		szPath;
 

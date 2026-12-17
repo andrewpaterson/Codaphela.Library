@@ -183,7 +183,7 @@ bool InterpretGerberText(char* szText, CTestGerberListener* pcListener)
 {
 	CGerberCommands		cCommands;
 	CGerberInterpreter	cInterpreter;
-	TRISTATE			tResult;
+	ETristate			tResult;
 	bool				bResult;
 
 	cCommands.Init();

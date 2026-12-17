@@ -37,7 +37,7 @@ public:
 	uint16	muiData3;
 	uint8	maubData4[8];
 
-	TRISTATE	Init(char8* sz);
+	ETristate	Init(char8* sz);
 	void		Init(uint32 uiData1, uint16 uiData2, uint16 uiData3, uint8* paubData4);
 	void		Clear(void);
 	bool		Get32Format(CTextParser* pcParser, uint64 uiValue);

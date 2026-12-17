@@ -347,7 +347,7 @@ void TestCalculatorExternalParser(void)
 	CCalcObject*		pcObject;
 	CChars				sz;
 	CTextParser			cTextParser;
-	TRISTATE			tResult;
+	ETristate			tResult;
 	CCalculatorSymbols	cSymbols;
 
 	cSymbols.Init(false);
@@ -414,7 +414,7 @@ void TestCalculatorMinimalParser()
 	CCalcObject*		pcObject;
 	CChars				sz;
 	CTextParser			cTextParser;
-	TRISTATE			tResult;
+	ETristate			tResult;
 	CCalculatorSymbols* pcSymbols;
 	CCalculatorSymbols	cSymbols;
 

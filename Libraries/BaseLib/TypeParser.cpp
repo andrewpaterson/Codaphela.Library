@@ -110,12 +110,12 @@ void CTypeParser::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::GetSmallIntegerValue(int64* plliValue, int64 lliMax, int64 lliMin)
+ETristate CTypeParser::GetSmallIntegerValue(int64* plliValue, int64 lliMax, int64 lliMin)
 {
 	uint64		ulliValue;
 	int64		lliValue;
 	int16		iSign;
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	tResult = mpcParser->GetInteger(&ulliValue, &iSign);
 	if (tResult == TRITRUE)
@@ -147,9 +147,9 @@ TRISTATE CTypeParser::GetSmallIntegerValue(int64* plliValue, int64 lliMax, int64
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::ParseInt(int32* pDest)
+ETristate CTypeParser::ParseInt(int32* pDest)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	int64		lliValue;
 
 	tResult = GetSmallIntegerValue(&lliValue, MAX_INT32, (int32)MIN_INT32);
@@ -165,9 +165,9 @@ TRISTATE CTypeParser::ParseInt(int32* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::ParseChar(char* pDest)
+ETristate CTypeParser::ParseChar(char* pDest)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	int64		lliValue;
 
 	tResult = GetSmallIntegerValue(&lliValue, MAX_INT8, (int8)MIN_INT8);
@@ -183,9 +183,9 @@ TRISTATE CTypeParser::ParseChar(char* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::ParseShort(int16* pDest)
+ETristate CTypeParser::ParseShort(int16* pDest)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	int64		lliValue;
 
 	tResult = GetSmallIntegerValue(&lliValue, MAX_INT16, (int16)MIN_INT16);
@@ -201,9 +201,9 @@ TRISTATE CTypeParser::ParseShort(int16* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::ParseFloat(float* pDest)
+ETristate CTypeParser::ParseFloat(float* pDest)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	double		ldValue;
 
 	tResult = mpcParser->GetFloat(&ldValue);
@@ -219,9 +219,9 @@ TRISTATE CTypeParser::ParseFloat(float* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::ParseDouble(double* pDest)
+ETristate CTypeParser::ParseDouble(double* pDest)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	double		ldValue;
 
 	tResult = mpcParser->GetFloat(&ldValue);
@@ -237,9 +237,9 @@ TRISTATE CTypeParser::ParseDouble(double* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::ParseUInt(uint32* pDest)
+ETristate CTypeParser::ParseUInt(uint32* pDest)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	int64		lliValue;
 
 	tResult = GetSmallIntegerValue(&lliValue, MAX_UINT32, MIN_UINT32);
@@ -255,9 +255,9 @@ TRISTATE CTypeParser::ParseUInt(uint32* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::ParseUShort(uint16* pDest)
+ETristate CTypeParser::ParseUShort(uint16* pDest)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	int64		lliValue;
 
 	tResult = GetSmallIntegerValue(&lliValue, MAX_UINT16, MIN_UINT16);
@@ -273,9 +273,9 @@ TRISTATE CTypeParser::ParseUShort(uint16* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::ParseUChar(uint8* pDest)
+ETristate CTypeParser::ParseUChar(uint8* pDest)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	int64		lliValue;
 
 	tResult = GetSmallIntegerValue(&lliValue, MAX_UINT8, MIN_UINT8);
@@ -291,7 +291,7 @@ TRISTATE CTypeParser::ParseUChar(uint8* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::ParseLong(int64* pDest)
+ETristate CTypeParser::ParseLong(int64* pDest)
 {
 	return GetSmallIntegerValue(pDest, MAX_INT64, MIN_INT64);
 }
@@ -301,10 +301,10 @@ TRISTATE CTypeParser::ParseLong(int64* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::ParseULong(uint64* pDest)
+ETristate CTypeParser::ParseULong(uint64* pDest)
 {
 	int16		iSign;
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	tResult = mpcParser->GetInteger(pDest, &iSign);
 	if (tResult == TRITRUE)
@@ -323,9 +323,9 @@ TRISTATE CTypeParser::ParseULong(uint64* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::GetCharAndFloat(char c, float* pf)
+ETristate CTypeParser::GetCharAndFloat(char c, float* pf)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	if (c)
 	{
@@ -350,9 +350,9 @@ TRISTATE CTypeParser::GetCharAndFloat(char c, float* pf)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::GetCharAndInt(char c, int32* pi)
+ETristate CTypeParser::GetCharAndInt(char c, int32* pi)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	if (c)
 	{
@@ -378,9 +378,9 @@ TRISTATE CTypeParser::GetCharAndInt(char c, int32* pi)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::GetCharAndInt(char c, int16* pi)
+ETristate CTypeParser::GetCharAndInt(char c, int16* pi)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	int32		i;
 
 	tResult = GetCharAndInt(c, &i);
@@ -397,9 +397,9 @@ TRISTATE CTypeParser::GetCharAndInt(char c, int16* pi)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::ParseFloat2(SFloat32Vec2* pDest, char cOpen, char cSplit, char cClose)
+ETristate CTypeParser::ParseFloat2(SFloat32Vec2* pDest, char cOpen, char cSplit, char cClose)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	mpcParser->PushPosition();
 	tResult = GetCharAndFloat(cOpen, &pDest->x);
@@ -432,9 +432,9 @@ TRISTATE CTypeParser::ParseFloat2(SFloat32Vec2* pDest, char cOpen, char cSplit, 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::ParseFloat3(SFloat32Vec3* pDest, char cOpen, char cSplit, char cClose)
+ETristate CTypeParser::ParseFloat3(SFloat32Vec3* pDest, char cOpen, char cSplit, char cClose)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	mpcParser->PushPosition();
 	tResult = GetCharAndFloat(cOpen, &pDest->x);
@@ -473,9 +473,9 @@ TRISTATE CTypeParser::ParseFloat3(SFloat32Vec3* pDest, char cOpen, char cSplit, 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::ParseFloat4(SFloat32Vec4* pDest, char cOpen, char cSplit, char cClose)
+ETristate CTypeParser::ParseFloat4(SFloat32Vec4* pDest, char cOpen, char cSplit, char cClose)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	mpcParser->PushPosition();
 	tResult = GetCharAndFloat(cOpen, &pDest->x);
@@ -519,9 +519,9 @@ TRISTATE CTypeParser::ParseFloat4(SFloat32Vec4* pDest, char cOpen, char cSplit, 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::ParseInt2(SInt32Vec2* pDest, char cOpen, char cSplit, char cClose)
+ETristate CTypeParser::ParseInt2(SInt32Vec2* pDest, char cOpen, char cSplit, char cClose)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	mpcParser->PushPosition();
 	tResult = GetCharAndInt(cOpen, &pDest->x);
@@ -554,9 +554,9 @@ TRISTATE CTypeParser::ParseInt2(SInt32Vec2* pDest, char cOpen, char cSplit, char
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::ParseInt3(SInt32Vec3* pDest, char cOpen, char cSplit, char cClose)
+ETristate CTypeParser::ParseInt3(SInt32Vec3* pDest, char cOpen, char cSplit, char cClose)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	mpcParser->PushPosition();
 	tResult = GetCharAndInt(cOpen, &pDest->x);
@@ -595,9 +595,9 @@ TRISTATE CTypeParser::ParseInt3(SInt32Vec3* pDest, char cOpen, char cSplit, char
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::ParseInt4(SInt32Vec4* pDest, char cOpen, char cSplit, char cClose)
+ETristate CTypeParser::ParseInt4(SInt32Vec4* pDest, char cOpen, char cSplit, char cClose)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	mpcParser->PushPosition();
 	tResult = GetCharAndInt(cOpen, &pDest->x);
@@ -642,9 +642,9 @@ TRISTATE CTypeParser::ParseInt4(SInt32Vec4* pDest, char cOpen, char cSplit, char
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::ParseBool(bool* pDest)
+ETristate CTypeParser::ParseBool(bool* pDest)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	tResult = mpcParser->GetExactCaseInsensitiveCharacterSequence("0");
 	if (tResult == TRITRUE)
@@ -685,10 +685,10 @@ TRISTATE CTypeParser::ParseBool(bool* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::ParseString(CChars* pDest)
+ETristate CTypeParser::ParseString(CChars* pDest)
 {
 	size		iLen;
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	mpcParser->PushPosition();
 	tResult = mpcParser->GetString(NULL, &iLen);
@@ -709,10 +709,10 @@ TRISTATE CTypeParser::ParseString(CChars* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::ParseString(CCharsImmutable* pDest)
+ETristate CTypeParser::ParseString(CCharsImmutable* pDest)
 {
 	size		iLen;
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	mpcParser->PushPosition();
 	tResult = mpcParser->GetString(NULL, &iLen);
@@ -733,7 +733,7 @@ TRISTATE CTypeParser::ParseString(CCharsImmutable* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::ParseNumber(CNumber* pDest)
+ETristate CTypeParser::ParseNumber(CNumber* pDest)
 {
 	return TRIERROR;
 }
@@ -743,7 +743,7 @@ TRISTATE CTypeParser::ParseNumber(CNumber* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::ParseDate(CDate* pDest)
+ETristate CTypeParser::ParseDate(CDate* pDest)
 {
 	return TRIERROR;
 }
@@ -753,7 +753,7 @@ TRISTATE CTypeParser::ParseDate(CDate* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTypeParser::Parse(EPrimitiveType eType, void* pvDest, size iDestLength, char cOpen, char cSplit, char cClose)
+ETristate CTypeParser::Parse(EPrimitiveType eType, void* pvDest, size iDestLength, char cOpen, char cSplit, char cClose)
 {
 	switch (eType)
 	{

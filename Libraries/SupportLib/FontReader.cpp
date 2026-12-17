@@ -28,7 +28,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE GetFontInteger(CTextParser* pcTextParser, char* szIdentifier, int64* piValue)
+ETristate GetFontInteger(CTextParser* pcTextParser, char* szIdentifier, int64* piValue)
 {
 	ReturnOnErrorAndFalse(pcTextParser->GetHFExactIdentifierAndInteger(szIdentifier, piValue));
 	pcTextParser->GetExactCharacter(';');
@@ -40,7 +40,7 @@ TRISTATE GetFontInteger(CTextParser* pcTextParser, char* szIdentifier, int64* pi
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE GetFontInt16(CTextParser* pcTextParser, char* szIdentifier, int16* piValue)
+ETristate GetFontInt16(CTextParser* pcTextParser, char* szIdentifier, int16* piValue)
 {
 	int64	iValue;
 
@@ -61,7 +61,7 @@ TRISTATE GetFontInt16(CTextParser* pcTextParser, char* szIdentifier, int16* piVa
 // of the objects for every glyph.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE GetFontGlyph(CTextParser* pcTextParser, Ptr<CFontDescription>& pDescription, Ptr<CArrayImageCel>& paCels)
+ETristate GetFontGlyph(CTextParser* pcTextParser, Ptr<CFontDescription>& pDescription, Ptr<CArrayImageCel>& paCels)
 {
 	int64			iCodePoint;
 	int64			iLength;
@@ -69,7 +69,7 @@ TRISTATE GetFontGlyph(CTextParser* pcTextParser, Ptr<CFontDescription>& pDescrip
 	int16			iStep;
 	uint32			uiCodePoint;
 	size			uiLength;
-	TRISTATE		tResult;
+	ETristate		tResult;
 
 	ReturnOnErrorAndFalse(pcTextParser->GetExactIdentifier("Glyph"));
 
@@ -124,9 +124,9 @@ TRISTATE GetFontGlyph(CTextParser* pcTextParser, Ptr<CFontDescription>& pDescrip
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE GetFontGlyphs(CTextParser* pcTextParser, Ptr<CFontDescription>& pDescription, Ptr<CArrayImageCel>& paCels)
+ETristate GetFontGlyphs(CTextParser* pcTextParser, Ptr<CFontDescription>& pDescription, Ptr<CArrayImageCel>& paCels)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	ReturnOnErrorAndFalse(pcTextParser->GetExactIdentifier("Glyphs"));
 	ReturnOnErrorAndFalse(pcTextParser->GetExactCharacter('{'));
@@ -200,7 +200,7 @@ Ptr<CFont> FontReader(char* szPathName, uint8 uiRed, uint8 uiGreen, uint8 uiBlue
 	int16				iSpaceWidth;
 	int16				iAscent;
 	int16				iDescent;
-	TRISTATE			tResult;
+	ETristate			tResult;
 	Ptr<CArrayImageCel>	paCels;
 	Ptr<CImage>			pImage;
 	Ptr<CFontDescription>	pDescription;

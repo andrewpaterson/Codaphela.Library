@@ -4,18 +4,18 @@
 #include "GerberIdentifier.h"
 
 
-TRISTATE GetGerberIdentifierCharacter(CTextParser* pcTextParser, char* pc, bool bFirst);
+ETristate GetGerberIdentifierCharacter(CTextParser* pcTextParser, char* pc, bool bFirst);
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 //
 /////////////////////////////////////////////////////////////////////////
-TRISTATE ParseGerberExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier)
+ETristate ParseGerberExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier)
 {
 	char		cCurrent;
 	size		iPos;
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	iPos = 0;
 	pcTextParser->PushPosition();
@@ -77,12 +77,12 @@ TRISTATE ParseGerberExactIdentifier(CTextParser* pcTextParser, const char* szIde
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseGerberIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength)
+ETristate ParseGerberIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength)
 {
 	char		c;
 	bool		bFirst;
 	size		iPos;
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	bFirst = true;
 	iPos = 0;
@@ -165,7 +165,7 @@ TRISTATE ParseGerberIdentifier(CTextParser* pcTextParser, char* szIdentifier, si
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseGerberMacroVariable(CTextParser* pcTextParser, char* szIdentifier, size* piLength)
+ETristate ParseGerberMacroVariable(CTextParser* pcTextParser, char* szIdentifier, size* piLength)
 {
 	char		cCurrent;
 	size		iPos;
@@ -234,7 +234,7 @@ TRISTATE ParseGerberMacroVariable(CTextParser* pcTextParser, char* szIdentifier,
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseGerberExactIdentifierUnset(CTextParser* pcTextParser, const char* szIdentifier)
+ETristate ParseGerberExactIdentifierUnset(CTextParser* pcTextParser, const char* szIdentifier)
 {
 	gcLogger.Error2(__METHOD__, " Gerber Identifier Parser not set.", NULL);
 	return TRIERROR;
@@ -245,7 +245,7 @@ TRISTATE ParseGerberExactIdentifierUnset(CTextParser* pcTextParser, const char* 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseGerberdentifierUnset(CTextParser* pcTextParser, char* szIdentifier, size* piLength)
+ETristate ParseGerberdentifierUnset(CTextParser* pcTextParser, char* szIdentifier, size* piLength)
 {
 	gcLogger.Error2(__METHOD__, " Gerber Identifier Parser not set.", NULL);
 	return TRIERROR;
@@ -256,7 +256,7 @@ TRISTATE ParseGerberdentifierUnset(CTextParser* pcTextParser, char* szIdentifier
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE GetGerberIdentifierCharacter(CTextParser* pcTextParser, char* pc, bool bFirst)
+ETristate GetGerberIdentifierCharacter(CTextParser* pcTextParser, char* pc, bool bFirst)
 {
 	char	cCurrent;
 

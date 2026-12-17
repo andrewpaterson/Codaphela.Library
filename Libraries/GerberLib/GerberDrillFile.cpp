@@ -38,7 +38,7 @@ bool CGerberDrillFile::Load(char* szPathName)
 	CTextFile		cFile;
 	CExcellonParser	cParser;
 	CFileUtil		cFileUtil;
-	TRISTATE		tResult;
+	ETristate		tResult;
 
 	cFileUtil.GetFileName(&mszFileName, szPathName);
 

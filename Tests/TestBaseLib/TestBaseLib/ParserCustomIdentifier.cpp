@@ -4,18 +4,18 @@
 #include "ParserCustomIdentifier.h"
 
 
-TRISTATE GetCustomIdentifierCharacter(CTextParser* pcTextParser, char* pc, bool bFirst);
+ETristate GetCustomIdentifierCharacter(CTextParser* pcTextParser, char* pc, bool bFirst);
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 //
 /////////////////////////////////////////////////////////////////////////
-TRISTATE ParseCustomExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier)
+ETristate ParseCustomExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier)
 {
 	char		cCurrent;
 	size		iPos;
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	iPos = 0;
 	pcTextParser->PushPosition();
@@ -77,12 +77,12 @@ TRISTATE ParseCustomExactIdentifier(CTextParser* pcTextParser, const char* szIde
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseCustomIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength)
+ETristate ParseCustomIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength)
 {
 	char		c;
 	bool		bFirst;
 	size		iPos;
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	bFirst = true;
 	iPos = 0;
@@ -165,7 +165,7 @@ TRISTATE ParseCustomIdentifier(CTextParser* pcTextParser, char* szIdentifier, si
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE GetCustomIdentifierCharacter(CTextParser* pcTextParser, char* pc, bool bFirst)
+ETristate GetCustomIdentifierCharacter(CTextParser* pcTextParser, char* pc, bool bFirst)
 {
 	char	cCurrent;
 

@@ -8,10 +8,10 @@
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseString(char* sz, void* szDest, size* piLength, uint16* piWidth)
+ETristate ParseString(char* sz, void* szDest, size* piLength, uint16* piWidth)
 {
 	CTextParser		cParser;
-	TRISTATE		tResult;
+	ETristate		tResult;
 
 	cParser.Init(sz);
 	tResult = cParser.GetStringLiteral(szDest, 4 KB, true, piLength, piWidth, false);
@@ -25,7 +25,7 @@ TRISTATE ParseString(char* sz, void* szDest, size* piLength, uint16* piWidth)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void AssertZtring(TRISTATE tResult, char* szActual, char* szExpected, size iLengthActual, size iLengthExpected, int iWidthActual, int iWidthExpected)
+void AssertZtring(ETristate tResult, char* szActual, char* szExpected, size iLengthActual, size iLengthExpected, int iWidthActual, int iWidthExpected)
 {
 	AssertTristate(TRITRUE, tResult);
 	AssertString(szExpected, szActual);
@@ -49,7 +49,7 @@ void TestJavaParserGetStringSizeofChar16(void)
 //////////////////////////////////////////////////////////////////////////
 void TestJavaParserGetStringSimple(void)
 {
-	TRISTATE		tResult;
+	ETristate		tResult;
 	uint16			iWidth;
 	size			iLength;
 	char			sz[4 KB];
@@ -80,7 +80,7 @@ void TestJavaParserGetStringSimple(void)
 //////////////////////////////////////////////////////////////////////////
 void TestJavaParserGetStringEscaped(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	uint16		iWidth;
 	size		iLength;
 	char		sz[4 KB];

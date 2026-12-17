@@ -63,7 +63,7 @@ bool CMTLReader::Read(void)
 	CArrayChars		cLines;
 	//	CChars*				pszLine;
 	//	int					i;
-	//	TRISTATE			tResult;
+	//	ETristate			tResult;
 
 	cTextFile.Init();
 	if (!cTextFile.Read(mszFileName.Text()))

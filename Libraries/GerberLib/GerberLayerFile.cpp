@@ -39,7 +39,7 @@ bool CGerberLayerFile::Load(char* szPathName)
 	CTextFile		cFile;
 	CGerberParser	cParser;
 	CFileUtil		cFileUtil;
-	TRISTATE		tResult;
+	ETristate		tResult;
 
 	cFileUtil.GetFileName(&mszFileName, szPathName);
 

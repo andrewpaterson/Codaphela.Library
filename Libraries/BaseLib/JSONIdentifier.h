@@ -4,8 +4,8 @@
 #include "TextParserConfig.h"
 
 
-TRISTATE ParseJSONExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier);
-TRISTATE ParseJSONIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength);
+ETristate ParseJSONExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier);
+ETristate ParseJSONIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength);
 
 
 #endif // __JSON_IDENTIFIER_H__

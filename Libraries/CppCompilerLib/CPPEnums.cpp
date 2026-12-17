@@ -56,7 +56,7 @@ void CCPPEnums::Kill(void)
 // underlying type is the one given ("enum E : uint8"), int for a scoped enum,
 // or else [dcl.enum] the first of int, unsigned int, long, unsigned long and
 // long long that holds all its enumerators: TRIERROR = 0xffffffff makes
-// TRISTATE an unsigned long on the W65C816, where int is 16 bits.
+// ETristate an unsigned long on the W65C816, where int is 16 bits.
 // pcSpecifier can be NULL or a forward declaration.  An enum in a template is
 // each instance's own, worked out with the instance's bindings (InstanceOf).
 //

@@ -7,7 +7,7 @@
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void AssertInteger(TRISTATE tResult, uint64 ulliActualValue, uint64 ulliExpectedValue, int iActualBase, int iExpectedBase, int iActualSuffix, int bExpectediSuffix, int iActualNumDigits, int iExpectedNumDigits)
+void AssertInteger(ETristate tResult, uint64 ulliActualValue, uint64 ulliExpectedValue, int iActualBase, int iExpectedBase, int iActualSuffix, int bExpectediSuffix, int iActualNumDigits, int iExpectedNumDigits)
 {
 	AssertTristate(TRITRUE, tResult);
 	AssertInt(iExpectedBase, iActualBase);
@@ -21,10 +21,10 @@ void AssertInteger(TRISTATE tResult, uint64 ulliActualValue, uint64 ulliExpected
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseInteger(char* sz, uint64 * pulli, uint16* piBase, uint16* piSuffix, uint16* piNumDigits)
+ETristate ParseInteger(char* sz, uint64 * pulli, uint16* piBase, uint16* piSuffix, uint16* piNumDigits)
 {
 	CTextParser		cParser;
-	TRISTATE		tResult;
+	ETristate		tResult;
 
 	cParser.Init(sz);
 	tResult = cParser.GetIntegerLiteral(pulli, INTEGER_PREFIX_ALL, piBase, INTEGER_SUFFIX_CPP, piSuffix, NUMBER_SEPARATOR_APOSTROPHE, piNumDigits, false);
@@ -40,7 +40,7 @@ TRISTATE ParseInteger(char* sz, uint64 * pulli, uint16* piBase, uint16* piSuffix
 //////////////////////////////////////////////////////////////////////////
 void TestJavaParserGetIntegerSuffixes(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	uint64		ulliValue;
 	uint16		iBase;
 	uint16		iNumDigits;
@@ -176,7 +176,7 @@ void TestJavaParserGetIntegerSuffixes(void)
 //////////////////////////////////////////////////////////////////////////
 void TestJavaParserGetIntegerHexadecimalPrefixes(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	uint64		ulliValue;
 	uint16		iBase;
 	uint16		iNumDigits;
@@ -252,7 +252,7 @@ void TestJavaParserGetIntegerHexadecimalPrefixes(void)
 //////////////////////////////////////////////////////////////////////////
 void TestJavaParserGetIntegerBinaryPrefixes(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	uint64		ulliValue;
 	uint16		iBase;
 	uint16		iNumDigits;
@@ -304,7 +304,7 @@ void TestJavaParserGetIntegerBinaryPrefixes(void)
 //////////////////////////////////////////////////////////////////////////
 void TestJavaParserGetIntegerOctallPrefixes(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	uint64		ulliValue;
 	uint16		iBase;
 	uint16		iNumDigits;
@@ -380,7 +380,7 @@ void TestJavaParserGetIntegerOctallPrefixes(void)
 //////////////////////////////////////////////////////////////////////////
 void TestJavaParserGetIntegerSeparators(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	uint64		ulliValue;
 	uint16		iBase;
 	uint16		iNumDigits;

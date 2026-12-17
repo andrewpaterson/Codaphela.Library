@@ -62,7 +62,7 @@ bool AddChannelsFromText(CTextParser* pcTextParser, Ptr<CImage> pImport)
 {
 	size				uiType;
 	size				uiChannel;
-	TRISTATE			tResult;
+	ETristate			tResult;
 
 	if (!pcTextParser->GetExactCharacter('{'))
 	{

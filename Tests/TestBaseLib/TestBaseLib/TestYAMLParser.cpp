@@ -12,10 +12,10 @@
 // Parses szYAML and prints the markup it made into psz (Init'ed here).
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseAndPrintYAML(const char* szYAML, CMarkup* pcMarkup, CChars* psz)
+ETristate ParseAndPrintYAML(const char* szYAML, CMarkup* pcMarkup, CChars* psz)
 {
 	CYAMLParser		cYAMLParser;
-	TRISTATE		tResult;
+	ETristate		tResult;
 
 	pcMarkup->Init();
 	cYAMLParser.Init(szYAML, "InMemory", pcMarkup, &gcLogger);
@@ -40,7 +40,7 @@ void AssertYAMLError(const char* szYAML, const char* szMessage)
 	CLogger			cLogger;
 	CMemoryFile		cMemory;
 	SLogConfig		sLogConfig;
-	TRISTATE		tResult;
+	ETristate		tResult;
 	char			szZero[1] = { 0 };
 	const char*		szLog;
 

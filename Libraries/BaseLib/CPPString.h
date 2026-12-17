@@ -4,7 +4,7 @@
 #include "TextParserConfig.h"
 
 
-TRISTATE ParseCPPString(CTextParser* pcTextParser, char* szString, size* piLength);
+ETristate ParseCPPString(CTextParser* pcTextParser, char* szString, size* piLength);
 
 
 #endif // __CPP_STRING_H__

@@ -38,14 +38,14 @@ public:
 	bool		Init(char* szText, lsize iTextLen, char* szFileName, CKicadSchemExpressions* pcExpressions);
 	void		Kill(void);
 
-	TRISTATE	Parse(void);
+	ETristate	Parse(void);
 
 protected:
-	TRISTATE	ParseList(CKicadSchemExpression** ppcList);
-	TRISTATE	ParseString(CKicadSchemExpression** ppcString);
-	TRISTATE	ParseSymbol(CKicadSchemExpression** ppcSymbol);
+	ETristate	ParseList(CKicadSchemExpression** ppcList);
+	ETristate	ParseString(CKicadSchemExpression** ppcString);
+	ETristate	ParseSymbol(CKicadSchemExpression** ppcSymbol);
 
-	TRISTATE	Error(char* szError);
+	ETristate	Error(char* szError);
 };
 
 

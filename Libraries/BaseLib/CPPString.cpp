@@ -7,12 +7,12 @@
 //
 //
 /////////////////////////////////////////////////////////////////////////
-TRISTATE ParseCPPString(CTextParser* pcTextParser, char* szString, size* piLength)
+ETristate ParseCPPString(CTextParser* pcTextParser, char* szString, size* piLength)
 {
 	size		iPos;
 	char		cCurrent;
-	TRISTATE	tReturn;
-	TRISTATE	tResult;
+	ETristate	tReturn;
+	ETristate	tResult;
 	char		cEscape;
 
 	if (!pcTextParser->IsOutside())

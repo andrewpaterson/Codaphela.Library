@@ -3,18 +3,18 @@
 #include "CPPIdentifier.h"
 
 
-TRISTATE GetCPPIdentifierCharacter(CTextParser* pcTextParser, char* pc, bool bFirst);
+ETristate GetCPPIdentifierCharacter(CTextParser* pcTextParser, char* pc, bool bFirst);
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 //
 /////////////////////////////////////////////////////////////////////////
-TRISTATE ParseCPPExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier)
+ETristate ParseCPPExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier)
 {
 	char		cCurrent;
 	size		iPos;
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	iPos = 0;
 	pcTextParser->PushPosition();
@@ -76,12 +76,12 @@ TRISTATE ParseCPPExactIdentifier(CTextParser* pcTextParser, const char* szIdenti
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseCPPIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength)
+ETristate ParseCPPIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength)
 {
 	char		c;
 	bool		bFirst;
 	size		iPos;
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	bFirst = true;
 	iPos = 0;
@@ -164,7 +164,7 @@ TRISTATE ParseCPPIdentifier(CTextParser* pcTextParser, char* szIdentifier, size*
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE GetCPPIdentifierCharacter(CTextParser* pcTextParser, char* pc, bool bFirst)
+ETristate GetCPPIdentifierCharacter(CTextParser* pcTextParser, char* pc, bool bFirst)
 {
 	char	cCurrent;
 

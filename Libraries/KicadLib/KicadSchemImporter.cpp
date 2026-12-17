@@ -49,9 +49,9 @@ void CKicadSchemImporter::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CKicadSchemImporter::Import(CKicadSchemExpression* pcRoot)
+ETristate CKicadSchemImporter::Import(CKicadSchemExpression* pcRoot)
 {
-	TRISTATE				tResult;
+	ETristate				tResult;
 	size					i;
 	size					uiNumChildren;
 	CKicadSchemExpression*	pcChild;
@@ -140,7 +140,7 @@ TRISTATE CKicadSchemImporter::Import(CKicadSchemExpression* pcRoot)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CKicadSchemImporter::ImportHeader(CKicadSchemExpression* pcRoot)
+ETristate CKicadSchemImporter::ImportHeader(CKicadSchemExpression* pcRoot)
 {
 	int32					iVersion;
 	CKicadSchemExpression*	pcTitleBlock;
@@ -168,9 +168,9 @@ TRISTATE CKicadSchemImporter::ImportHeader(CKicadSchemExpression* pcRoot)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CKicadSchemImporter::ImportLibSymbols(CKicadSchemExpression* pcLibSymbols)
+ETristate CKicadSchemImporter::ImportLibSymbols(CKicadSchemExpression* pcLibSymbols)
 {
-	TRISTATE				tResult;
+	ETristate				tResult;
 	size					i;
 	size					uiNumChildren;
 	CKicadSchemExpression*	pcChild;
@@ -193,9 +193,9 @@ TRISTATE CKicadSchemImporter::ImportLibSymbols(CKicadSchemExpression* pcLibSymbo
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CKicadSchemImporter::ImportLibSymbol(CKicadSchemExpression* pcExpression)
+ETristate CKicadSchemImporter::ImportLibSymbol(CKicadSchemExpression* pcExpression)
 {
-	TRISTATE				tResult;
+	ETristate				tResult;
 	const char*				szName;
 	CKicadSchemLibSymbol*	pcLibSymbol;
 	CKicadSchemExpression*	pcChild;
@@ -253,9 +253,9 @@ TRISTATE CKicadSchemImporter::ImportLibSymbol(CKicadSchemExpression* pcExpressio
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CKicadSchemImporter::ImportLibSubSymbol(CKicadSchemExpression* pcExpression, CKicadSchemLibSymbol* pcLibSymbol)
+ETristate CKicadSchemImporter::ImportLibSubSymbol(CKicadSchemExpression* pcExpression, CKicadSchemLibSymbol* pcLibSymbol)
 {
-	TRISTATE				tResult;
+	ETristate				tResult;
 	const char*				szName;
 	int32					iUnit;
 	int32					iBodyStyle;
@@ -287,7 +287,7 @@ TRISTATE CKicadSchemImporter::ImportLibSubSymbol(CKicadSchemExpression* pcExpres
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CKicadSchemImporter::ImportLibPin(CKicadSchemExpression* pcExpression, CKicadSchemLibSymbol* pcLibSymbol, int32 iUnit, int32 iBodyStyle)
+ETristate CKicadSchemImporter::ImportLibPin(CKicadSchemExpression* pcExpression, CKicadSchemLibSymbol* pcLibSymbol, int32 iUnit, int32 iBodyStyle)
 {
 	const char*				szType;
 	const char*				szGraphicStyle;
@@ -333,9 +333,9 @@ TRISTATE CKicadSchemImporter::ImportLibPin(CKicadSchemExpression* pcExpression, 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CKicadSchemImporter::ImportSymbol(CKicadSchemExpression* pcExpression)
+ETristate CKicadSchemImporter::ImportSymbol(CKicadSchemExpression* pcExpression)
 {
-	TRISTATE				tResult;
+	ETristate				tResult;
 	const char*				szLibId;
 	const char*				szMirror;
 	CKicadSchemSymbol*		pcSymbol;
@@ -420,7 +420,7 @@ TRISTATE CKicadSchemImporter::ImportSymbol(CKicadSchemExpression* pcExpression)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CKicadSchemImporter::ImportSymbolInstances(CKicadSchemExpression* pcInstances, CKicadSchemSymbol* pcSymbol)
+ETristate CKicadSchemImporter::ImportSymbolInstances(CKicadSchemExpression* pcInstances, CKicadSchemSymbol* pcSymbol)
 {
 	size					i;
 	size					j;
@@ -471,7 +471,7 @@ TRISTATE CKicadSchemImporter::ImportSymbolInstances(CKicadSchemExpression* pcIns
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CKicadSchemImporter::ImportOldSymbolInstances(CKicadSchemExpression* pcSymbolInstances)
+ETristate CKicadSchemImporter::ImportOldSymbolInstances(CKicadSchemExpression* pcSymbolInstances)
 {
 	size					i;
 	CKicadSchemExpression*	pcPath;
@@ -521,7 +521,7 @@ TRISTATE CKicadSchemImporter::ImportOldSymbolInstances(CKicadSchemExpression* pc
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CKicadSchemImporter::ImportProperties(CKicadSchemExpression* pcExpression, CKicadSchemProperties* pcProperties)
+ETristate CKicadSchemImporter::ImportProperties(CKicadSchemExpression* pcExpression, CKicadSchemProperties* pcProperties)
 {
 	size					i;
 	size					uiNumChildren;
@@ -574,7 +574,7 @@ TRISTATE CKicadSchemImporter::ImportProperties(CKicadSchemExpression* pcExpressi
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CKicadSchemImporter::ImportWire(CKicadSchemExpression* pcExpression, bool bBus)
+ETristate CKicadSchemImporter::ImportWire(CKicadSchemExpression* pcExpression, bool bBus)
 {
 	CKicadSchemExpression*	pcPoints;
 	SFloat64Vec2			sStart;
@@ -598,7 +598,7 @@ TRISTATE CKicadSchemImporter::ImportWire(CKicadSchemExpression* pcExpression, bo
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CKicadSchemImporter::ImportJunction(CKicadSchemExpression* pcExpression)
+ETristate CKicadSchemImporter::ImportJunction(CKicadSchemExpression* pcExpression)
 {
 	SFloat64Vec2		sPosition;
 	float64				fAngle;
@@ -622,7 +622,7 @@ TRISTATE CKicadSchemImporter::ImportJunction(CKicadSchemExpression* pcExpression
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CKicadSchemImporter::ImportNoConnect(CKicadSchemExpression* pcExpression)
+ETristate CKicadSchemImporter::ImportNoConnect(CKicadSchemExpression* pcExpression)
 {
 	SFloat64Vec2		sPosition;
 	float64				fAngle;
@@ -641,7 +641,7 @@ TRISTATE CKicadSchemImporter::ImportNoConnect(CKicadSchemExpression* pcExpressio
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CKicadSchemImporter::ImportBusEntry(CKicadSchemExpression* pcExpression)
+ETristate CKicadSchemImporter::ImportBusEntry(CKicadSchemExpression* pcExpression)
 {
 	SFloat64Vec2			sPosition;
 	SFloat64Vec2			sSize;
@@ -663,7 +663,7 @@ TRISTATE CKicadSchemImporter::ImportBusEntry(CKicadSchemExpression* pcExpression
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CKicadSchemImporter::ImportLabel(CKicadSchemExpression* pcExpression, EKicadSchemLabelType eType)
+ETristate CKicadSchemImporter::ImportLabel(CKicadSchemExpression* pcExpression, EKicadSchemLabelType eType)
 {
 	const char*			szText;
 	const char*			szShape;
@@ -699,9 +699,9 @@ TRISTATE CKicadSchemImporter::ImportLabel(CKicadSchemExpression* pcExpression, E
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CKicadSchemImporter::ImportSheet(CKicadSchemExpression* pcExpression)
+ETristate CKicadSchemImporter::ImportSheet(CKicadSchemExpression* pcExpression)
 {
-	TRISTATE				tResult;
+	ETristate				tResult;
 	SFloat64Vec2			sPosition;
 	SFloat64Vec2			sSize;
 	float64					fAngle;
@@ -848,7 +848,7 @@ bool CKicadSchemImporter::GetUnitAndBodyStyle(const char* szSubSymbolName, int32
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CKicadSchemImporter::Error(CKicadSchemExpression* pcExpression, char* szError)
+ETristate CKicadSchemImporter::Error(CKicadSchemExpression* pcExpression, char* szError)
 {
 	CChars			sz;
 	SLogConfig		sLogConfig;

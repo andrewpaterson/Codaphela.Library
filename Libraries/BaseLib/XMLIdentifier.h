@@ -4,8 +4,8 @@
 #include "TextParserConfig.h"
 
 
-TRISTATE ParseXMLExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier);
-TRISTATE ParseXMLIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength);
+ETristate ParseXMLExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier);
+ETristate ParseXMLIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength);
 
 
 #endif // __XML_IDENTIFIER_H__

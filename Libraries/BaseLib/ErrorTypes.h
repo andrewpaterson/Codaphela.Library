@@ -30,7 +30,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #endif
 
 
-enum TRISTATE
+enum ETristate
 {
 	TRITRUE	= true,
 	TRIFALSE = false,
@@ -41,7 +41,7 @@ enum TRISTATE
 
 
 //Bad global right here.  Dunno how to get rid of it though.
-extern TRISTATE	gTriState;
+extern ETristate	gTriState;
 #define TTV(line) gTriState
 
 
@@ -64,11 +64,11 @@ extern TRISTATE	gTriState;
 #define BreakOnTrue(p)					if (p == TRITRUE) { break; }
 #define ContinueOnTrue(p)				if (p == TRITRUE) { continue; }
 #define ContinueOnTrueReturnOnError(p)	TTV(__LINE__) = p; if ((TTV(__LINE__) == TRITRUE)) { continue; } else if ((TTV(__LINE__) == TRIERROR)) { return TRIERROR; }
-TRISTATE Negate(TRISTATE tristate);
-TRISTATE Fix(TRISTATE tristate);
-bool NotTrue(TRISTATE tristate);
+ETristate Negate(ETristate tristate);
+ETristate Fix(ETristate tristate);
+bool NotTrue(ETristate tristate);
 
-//Not specifically TRISTATE related but errors nonetheless.
+//Not specifically ETristate related but errors nonetheless.
 #define ReturnZeroOnZero(p)				if (p == 0)  { return 0; }
 #define ReturnMinusOneOnMinusOne(p)		if (p == -1)  { return -1; }
 

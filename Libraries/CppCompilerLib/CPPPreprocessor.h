@@ -180,7 +180,7 @@ protected:
 	bool				ProcessMessage(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens, bool bWarning);
 	bool				ProcessHashPragma(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens);
 	bool				ProcessHashUnknown(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens);
-	TRISTATE			EvaluateCondition(CPPDirective* pcDirective);
+	ETristate			EvaluateCondition(CPPDirective* pcDirective);
 	static const char*	AlternativeOperator(const char* szName, size uiLength);
 	bool				CheckReplacementList(CDefine* pcDefine, SPreprocessorPosition* psPos);
 	bool				ReplaceConditionOperators(CArrayPreprocessedTokens* pacSource, CArrayPreprocessedTokens* pacDest);

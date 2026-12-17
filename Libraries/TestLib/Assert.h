@@ -50,7 +50,7 @@ along with Codaphela TestLib.  If not, see <http://www.gnu.org/licenses/>.
 #endif
 
 
-bool PrivateAssertTristate(TRISTATE tExpected, TRISTATE tActual, char* szPrefix, size iLine, const char* szFile);
+bool PrivateAssertTristate(ETristate tExpected, ETristate tActual, char* szPrefix, size iLine, const char* szFile);
 bool PrivateAssertBool(bool bExpected, bool bActual, char* szPrefix, size iLine, const char* szFile);
 bool PrivateAssertChar(char cExpected, char cActual, char* szPrefix, size iLine, const char* szFile);
 bool PrivateAssertInt(int32 iExpected, int32 iActual, const char* szPrefix, size iLine, const char* szFile);

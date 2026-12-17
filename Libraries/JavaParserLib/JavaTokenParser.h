@@ -46,7 +46,7 @@ public:
 	void					Init(CLogger* pcLogger, CJavaTokenDefinitions* pcDefinitions, CJavaTokenMemory* pcTokens, char* szFilename, char* szText, int iTextLen);
 	void					Kill(void);
 
-	TRISTATE				Parse(void);
+	ETristate				Parse(void);
 	bool					Parse(bool bFailOnError);
 
 	CJavaToken*				GetFirstToken(void);
@@ -71,19 +71,19 @@ protected:
 	bool			IsMethodDeclaration(CJavaToken* pcStartToken, CJavaToken* pcEndToken);
 	bool			IsAnnotation(CJavaToken* pcStartToken, CJavaToken* pcEndToken);
 
-	TRISTATE		ParseKeyword(CJavaToken** ppcCurrent);
-	TRISTATE		ParseAmbiguous(CJavaToken** ppcCurrent);
-	TRISTATE		ParseOperator(CJavaToken** ppcCurrent);
-	TRISTATE		ParseSeparator(CJavaToken** ppcCurrent);
-	TRISTATE		ParseScope(CJavaToken** ppcCurrent);
-	TRISTATE		ParseBoolean(CJavaToken** ppcCurrent);
-	TRISTATE		ParseIdentifier(CJavaToken** ppcCurrent);
-	TRISTATE		ParseFloat(CJavaToken** ppcCurrent);
-	TRISTATE		ParseInteger(CJavaToken** ppcCurrent);
-	TRISTATE		ParseCharacter(CJavaToken** ppcCurrent);
-	TRISTATE		ParseString(CJavaToken** ppcCurrent);
-	TRISTATE		ParseNull(CJavaToken** ppcCurrent);
-	TRISTATE		ParseAnnotation(CJavaToken** ppcCurrent);
+	ETristate		ParseKeyword(CJavaToken** ppcCurrent);
+	ETristate		ParseAmbiguous(CJavaToken** ppcCurrent);
+	ETristate		ParseOperator(CJavaToken** ppcCurrent);
+	ETristate		ParseSeparator(CJavaToken** ppcCurrent);
+	ETristate		ParseScope(CJavaToken** ppcCurrent);
+	ETristate		ParseBoolean(CJavaToken** ppcCurrent);
+	ETristate		ParseIdentifier(CJavaToken** ppcCurrent);
+	ETristate		ParseFloat(CJavaToken** ppcCurrent);
+	ETristate		ParseInteger(CJavaToken** ppcCurrent);
+	ETristate		ParseCharacter(CJavaToken** ppcCurrent);
+	ETristate		ParseString(CJavaToken** ppcCurrent);
+	ETristate		ParseNull(CJavaToken** ppcCurrent);
+	ETristate		ParseAnnotation(CJavaToken** ppcCurrent);
 };
 
 

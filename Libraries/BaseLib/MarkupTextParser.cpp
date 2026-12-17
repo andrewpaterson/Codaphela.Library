@@ -52,7 +52,7 @@ bool CMarkupTextParser::ReadFloat(CMarkupTag* pcFloatTag, float* pcFloat, bool b
 	CChars			szFloat;
 	CTextParser		cTextParser;
 	double			fValue;
-	TRISTATE		tResult;
+	ETristate		tResult;
 
 	szFloat.Init();
 	pcFloatTag->GetText(&szFloat);
@@ -82,7 +82,7 @@ bool CMarkupTextParser::ReadInteger(CMarkupTag* pcIntTag, int64* pcInt, bool bLo
 {
 	CChars					szInt;
 	CTextParser				cTextParser;
-	TRISTATE				tResult;
+	ETristate				tResult;
 
 	szInt.Init();
 	pcIntTag->GetText(&szInt);
@@ -112,7 +112,7 @@ bool CMarkupTextParser::ReadBool(CMarkupTag* pcIntTag, bool* pcBool, bool bLogEr
 {
 	CChars					szBool;
 	CTextParser				cTextParser;
-	TRISTATE				tResult;
+	ETristate				tResult;
 
 	szBool.Init();
 	pcIntTag->GetText(&szBool);

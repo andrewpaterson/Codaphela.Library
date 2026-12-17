@@ -4,14 +4,14 @@
 #include "GerberString.h"
 
 
-TRISTATE ParseGerberString(CTextParser* pcTextParser, char* szString, size* piLength, char* szEndCharacters);
+ETristate ParseGerberString(CTextParser* pcTextParser, char* szString, size* piLength, char* szEndCharacters);
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseGerberCommentString(CTextParser* pcTextParser, char* szString, size* piLength)
+ETristate ParseGerberCommentString(CTextParser* pcTextParser, char* szString, size* piLength)
 {
 	return ParseGerberString(pcTextParser, szString, piLength, "*");
 }
@@ -21,7 +21,7 @@ TRISTATE ParseGerberCommentString(CTextParser* pcTextParser, char* szString, siz
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseGerberFieldString(CTextParser* pcTextParser, char* szString, size* piLength)
+ETristate ParseGerberFieldString(CTextParser* pcTextParser, char* szString, size* piLength)
 {
 	return ParseGerberString(pcTextParser, szString, piLength, "*,");
 }
@@ -31,7 +31,7 @@ TRISTATE ParseGerberFieldString(CTextParser* pcTextParser, char* szString, size*
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseGerberStringUnset(CTextParser* pcTextParser, char* szString, size* piLength)
+ETristate ParseGerberStringUnset(CTextParser* pcTextParser, char* szString, size* piLength)
 {
 	gcLogger.Error2(__METHOD__, " Gerber String Parser not set.", NULL);
 	return TRIERROR;
@@ -42,11 +42,11 @@ TRISTATE ParseGerberStringUnset(CTextParser* pcTextParser, char* szString, size*
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseGerberString(CTextParser* pcTextParser, char* szString, size* piLength, char* szEndCharacters)
+ETristate ParseGerberString(CTextParser* pcTextParser, char* szString, size* piLength, char* szEndCharacters)
 {
 	size		iPos;
 	char		cCurrent;
-	TRISTATE	tResult;
+	ETristate	tResult;
 	char		szEscape[4];
 	size		uiEscapeLength;
 	size		i;
@@ -138,9 +138,9 @@ TRISTATE ParseGerberString(CTextParser* pcTextParser, char* szString, size* piLe
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseGerberEscapeCharacter(CTextParser* pcTextParser, char* szUTF8, size* puiLength)
+ETristate ParseGerberEscapeCharacter(CTextParser* pcTextParser, char* szUTF8, size* puiLength)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	uint64		ulli;
 	uint16		uiNumDigits;
 	uint16		uiMaxDigits;

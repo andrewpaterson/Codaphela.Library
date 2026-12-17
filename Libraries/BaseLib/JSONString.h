@@ -4,7 +4,7 @@
 #include "TextParserConfig.h"
 
 
-TRISTATE ParseJSONString(CTextParser* pcTextParser, char* szString, size* piLength);
+ETristate ParseJSONString(CTextParser* pcTextParser, char* szString, size* piLength);
 
 
 #endif // __JSON_STRING_H__

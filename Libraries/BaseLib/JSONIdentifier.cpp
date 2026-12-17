@@ -7,7 +7,7 @@
 // JSON identifiers are parsed as C++ identifiers are.
 //
 /////////////////////////////////////////////////////////////////////////
-TRISTATE ParseJSONExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier)
+ETristate ParseJSONExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier)
 {
 	return ParseCPPExactIdentifier(pcTextParser, szIdentifier);
 }
@@ -17,7 +17,7 @@ TRISTATE ParseJSONExactIdentifier(CTextParser* pcTextParser, const char* szIdent
 //
 //
 /////////////////////////////////////////////////////////////////////////
-TRISTATE ParseJSONIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength)
+ETristate ParseJSONIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength)
 {
 	return ParseCPPIdentifier(pcTextParser, szIdentifier, piLength);
 }

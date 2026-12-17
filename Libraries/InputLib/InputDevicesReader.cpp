@@ -248,7 +248,7 @@ bool CInputDevicesReader::ReadDataFormatChannels(CMarkupTag* pcParentTag, CTypeN
 	CTextParser			cTextParser;
 	int64				lliCount;
 	uint16				uiCount;
-	TRISTATE			tResult;
+	ETristate			tResult;
 	size				i;
 	CChars				szArrayName;
 	STagIterator		sIter;
@@ -1198,7 +1198,7 @@ bool CInputDevicesReader::ReadValueChannel(CMarkupTag* pcParentTag, CInputSource
 	CTypeParser						cTypeParser;
 	CChannel*						pcExternalChannel;
 	char							vTest[8];
-	TRISTATE						tResult;
+	ETristate						tResult;
 
 	szName = pcParentTag->GetStringAttribute("Name");
 	if ((!szName || (strlen(szName) == 0)))

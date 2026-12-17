@@ -4,8 +4,8 @@
 #include "BaseLib/TextParserConfig.h"
 
 
-TRISTATE ParseCustomExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier);
-TRISTATE ParseCustomIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength);
+ETristate ParseCustomExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier);
+ETristate ParseCustomIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength);
 
 
 #endif // __PARSER_CUSTOM_IDENTIFIER_H__

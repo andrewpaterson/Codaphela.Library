@@ -37,31 +37,31 @@ public:
 	void		Init(CKicadSchemFile* pcFile, char* szFileName);
 	void		Kill(void);
 
-	TRISTATE	Import(CKicadSchemExpression* pcRoot);
+	ETristate	Import(CKicadSchemExpression* pcRoot);
 
 protected:
-	TRISTATE	ImportHeader(CKicadSchemExpression* pcRoot);
-	TRISTATE	ImportLibSymbols(CKicadSchemExpression* pcLibSymbols);
-	TRISTATE	ImportLibSymbol(CKicadSchemExpression* pcExpression);
-	TRISTATE	ImportLibSubSymbol(CKicadSchemExpression* pcExpression, CKicadSchemLibSymbol* pcLibSymbol);
-	TRISTATE	ImportLibPin(CKicadSchemExpression* pcExpression, CKicadSchemLibSymbol* pcLibSymbol, int32 iUnit, int32 iBodyStyle);
-	TRISTATE	ImportSymbol(CKicadSchemExpression* pcExpression);
-	TRISTATE	ImportSymbolInstances(CKicadSchemExpression* pcInstances, CKicadSchemSymbol* pcSymbol);
-	TRISTATE	ImportOldSymbolInstances(CKicadSchemExpression* pcSymbolInstances);
-	TRISTATE	ImportProperties(CKicadSchemExpression* pcExpression, CKicadSchemProperties* pcProperties);
-	TRISTATE	ImportWire(CKicadSchemExpression* pcExpression, bool bBus);
-	TRISTATE	ImportJunction(CKicadSchemExpression* pcExpression);
-	TRISTATE	ImportNoConnect(CKicadSchemExpression* pcExpression);
-	TRISTATE	ImportBusEntry(CKicadSchemExpression* pcExpression);
-	TRISTATE	ImportLabel(CKicadSchemExpression* pcExpression, EKicadSchemLabelType eType);
-	TRISTATE	ImportSheet(CKicadSchemExpression* pcExpression);
+	ETristate	ImportHeader(CKicadSchemExpression* pcRoot);
+	ETristate	ImportLibSymbols(CKicadSchemExpression* pcLibSymbols);
+	ETristate	ImportLibSymbol(CKicadSchemExpression* pcExpression);
+	ETristate	ImportLibSubSymbol(CKicadSchemExpression* pcExpression, CKicadSchemLibSymbol* pcLibSymbol);
+	ETristate	ImportLibPin(CKicadSchemExpression* pcExpression, CKicadSchemLibSymbol* pcLibSymbol, int32 iUnit, int32 iBodyStyle);
+	ETristate	ImportSymbol(CKicadSchemExpression* pcExpression);
+	ETristate	ImportSymbolInstances(CKicadSchemExpression* pcInstances, CKicadSchemSymbol* pcSymbol);
+	ETristate	ImportOldSymbolInstances(CKicadSchemExpression* pcSymbolInstances);
+	ETristate	ImportProperties(CKicadSchemExpression* pcExpression, CKicadSchemProperties* pcProperties);
+	ETristate	ImportWire(CKicadSchemExpression* pcExpression, bool bBus);
+	ETristate	ImportJunction(CKicadSchemExpression* pcExpression);
+	ETristate	ImportNoConnect(CKicadSchemExpression* pcExpression);
+	ETristate	ImportBusEntry(CKicadSchemExpression* pcExpression);
+	ETristate	ImportLabel(CKicadSchemExpression* pcExpression, EKicadSchemLabelType eType);
+	ETristate	ImportSheet(CKicadSchemExpression* pcExpression);
 
 	bool		GetAt(CKicadSchemExpression* pcExpression, SFloat64Vec2* psPosition, float64* pfAngle);
 	bool		GetXY(CKicadSchemExpression* pcExpression, SFloat64Vec2* psPoint);
 	bool		IsHidden(CKicadSchemExpression* pcExpression);
 	bool		GetUnitAndBodyStyle(const char* szSubSymbolName, int32* piUnit, int32* piBodyStyle);
 
-	TRISTATE	Error(CKicadSchemExpression* pcExpression, char* szError);
+	ETristate	Error(CKicadSchemExpression* pcExpression, char* szError);
 };
 
 

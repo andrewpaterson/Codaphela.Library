@@ -3,18 +3,18 @@
 #include "XMLIdentifier.h"
 
 
-TRISTATE GetXMLIdentifierCharacter(CTextParser* pcTextParser, char* pc, bool bFirst);
+ETristate GetXMLIdentifierCharacter(CTextParser* pcTextParser, char* pc, bool bFirst);
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 //
 /////////////////////////////////////////////////////////////////////////
-TRISTATE ParseXMLExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier)
+ETristate ParseXMLExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier)
 {
 	char		cCurrent;
 	size		iPos;
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	iPos = 0;
 	pcTextParser->PushPosition();
@@ -76,12 +76,12 @@ TRISTATE ParseXMLExactIdentifier(CTextParser* pcTextParser, const char* szIdenti
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseXMLIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength)
+ETristate ParseXMLIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength)
 {
 	char		c;
 	bool		bFirst;
 	size		iPos;
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	bFirst = true;
 	iPos = 0;
@@ -164,7 +164,7 @@ TRISTATE ParseXMLIdentifier(CTextParser* pcTextParser, char* szIdentifier, size*
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE GetXMLIdentifierCharacter(CTextParser* pcTextParser, char* pc, bool bFirst)
+ETristate GetXMLIdentifierCharacter(CTextParser* pcTextParser, char* pc, bool bFirst)
 {
 	char	cCurrent;
 	bool	bValid;

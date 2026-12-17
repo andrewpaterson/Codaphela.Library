@@ -48,59 +48,59 @@ public:
 	bool		Init(char* szText, lsize iTextLen, char* szFileName, CGerberCommands* pcCommands);
 	void		Kill(void);
 
-	TRISTATE	Parse(void);
+	ETristate	Parse(void);
 
 protected:
-	TRISTATE	ParseCommandG04(void);
-	TRISTATE	ParseCommandMO(void);
-	TRISTATE	ParseCommandFS(void);
-	TRISTATE	ParseCommandAD(void);
-	TRISTATE	ParseCommandAM(void);
-	TRISTATE	ParseCommandDnn(void);
-	TRISTATE	ParseCommandG74(void);
-	TRISTATE	ParseCommandG75(void);
-	TRISTATE	ParseCommandG01(void);
-	TRISTATE	ParseCommandG02(void);
-	TRISTATE	ParseCommandG03(void);
-	TRISTATE	ParseCommandOperation(void);
-	TRISTATE	ParseCommandLP(void);
-	TRISTATE	ParseCommandLM(void);
-	TRISTATE	ParseCommandLR(void);
-	TRISTATE	ParseCommandLS(void);
-	TRISTATE	ParseRegionStatement(void);
-	TRISTATE	ParseABStatement(void);
-	TRISTATE	ParseSRStatement(void);
-	TRISTATE	ParseBlockStatement(void);
-	TRISTATE	ParseBlockBody(const char* szClose, char* szNotClosedError);
-	TRISTATE	ParseRegionContours(void);
-	TRISTATE	ParseCommandTF(void);
-	TRISTATE	ParseCommandTA(void);
-	TRISTATE	ParseCommandTO(void);
-	TRISTATE	ParseCommandTD(void);
-	TRISTATE	ParseCommandM02(void);
+	ETristate	ParseCommandG04(void);
+	ETristate	ParseCommandMO(void);
+	ETristate	ParseCommandFS(void);
+	ETristate	ParseCommandAD(void);
+	ETristate	ParseCommandAM(void);
+	ETristate	ParseCommandDnn(void);
+	ETristate	ParseCommandG74(void);
+	ETristate	ParseCommandG75(void);
+	ETristate	ParseCommandG01(void);
+	ETristate	ParseCommandG02(void);
+	ETristate	ParseCommandG03(void);
+	ETristate	ParseCommandOperation(void);
+	ETristate	ParseCommandLP(void);
+	ETristate	ParseCommandLM(void);
+	ETristate	ParseCommandLR(void);
+	ETristate	ParseCommandLS(void);
+	ETristate	ParseRegionStatement(void);
+	ETristate	ParseABStatement(void);
+	ETristate	ParseSRStatement(void);
+	ETristate	ParseBlockStatement(void);
+	ETristate	ParseBlockBody(const char* szClose, char* szNotClosedError);
+	ETristate	ParseRegionContours(void);
+	ETristate	ParseCommandTF(void);
+	ETristate	ParseCommandTA(void);
+	ETristate	ParseCommandTO(void);
+	ETristate	ParseCommandTD(void);
+	ETristate	ParseCommandM02(void);
 
-	TRISTATE	ParseExpression(CGerberExpression* pcGerberExpression);
-	TRISTATE	ParseAttributeArguments(CGerberCommandAttribute* pcCommandAttribute);
-	TRISTATE	ParseCoordinate(char cAxis, uint16 uiWholes, uint16 uiDecimals, CNumber* pcCoordinate);
+	ETristate	ParseExpression(CGerberExpression* pcGerberExpression);
+	ETristate	ParseAttributeArguments(CGerberCommandAttribute* pcCommandAttribute);
+	ETristate	ParseCoordinate(char cAxis, uint16 uiWholes, uint16 uiDecimals, CNumber* pcCoordinate);
 
-	TRISTATE	ParseApertureMacroPrimitive(CGerberCommandApertureMacro* pcApertureMacro);
-	TRISTATE	ParseApertureMacroVariableDefinition(CGerberCommandApertureMacro* pcApertureMacro);
-	TRISTATE	ParseApertureMacroComment(CGerberCommandApertureMacro* pcApertureMacro);
-	TRISTATE	ParseApertureMacroCircle(CGerberCommandApertureMacro* pcApertureMacro);
-	TRISTATE	ParseApertureMacroVectorLine(CGerberCommandApertureMacro* pcApertureMacro);
-	TRISTATE	ParseApertureMacroCenterLine(CGerberCommandApertureMacro* pcApertureMacro);
-	TRISTATE	ParseApertureMacroOutline(CGerberCommandApertureMacro* pcApertureMacro);
-	TRISTATE	ParseApertureMacroPolygon(CGerberCommandApertureMacro* pcApertureMacro);
-	TRISTATE	ParseApertureMacroThermal(CGerberCommandApertureMacro* pcApertureMacro);
+	ETristate	ParseApertureMacroPrimitive(CGerberCommandApertureMacro* pcApertureMacro);
+	ETristate	ParseApertureMacroVariableDefinition(CGerberCommandApertureMacro* pcApertureMacro);
+	ETristate	ParseApertureMacroComment(CGerberCommandApertureMacro* pcApertureMacro);
+	ETristate	ParseApertureMacroCircle(CGerberCommandApertureMacro* pcApertureMacro);
+	ETristate	ParseApertureMacroVectorLine(CGerberCommandApertureMacro* pcApertureMacro);
+	ETristate	ParseApertureMacroCenterLine(CGerberCommandApertureMacro* pcApertureMacro);
+	ETristate	ParseApertureMacroOutline(CGerberCommandApertureMacro* pcApertureMacro);
+	ETristate	ParseApertureMacroPolygon(CGerberCommandApertureMacro* pcApertureMacro);
+	ETristate	ParseApertureMacroThermal(CGerberCommandApertureMacro* pcApertureMacro);
 
-	TRISTATE	Error(char* szError);
+	ETristate	Error(char* szError);
 
-	TRISTATE	GetCommentString(char* szString, size* piLength);
-	TRISTATE	GetFieldString(char* szString, size* piLength);
+	ETristate	GetCommentString(char* szString, size* piLength);
+	ETristate	GetFieldString(char* szString, size* piLength);
 
-	TRISTATE	GetNameString(char* szString, size* piLength);
-	TRISTATE	GetStandardNameString(char* szString, size* piLength);
-	TRISTATE	GetUserNameString(char* szString, size* piLength);
+	ETristate	GetNameString(char* szString, size* piLength);
+	ETristate	GetStandardNameString(char* szString, size* piLength);
+	ETristate	GetUserNameString(char* szString, size* piLength);
 };
 
 

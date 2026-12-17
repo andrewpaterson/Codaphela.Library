@@ -4,12 +4,12 @@
 #include "BaseLib/TextParserConfig.h"
 
 
-TRISTATE ParseGerberExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier);
-TRISTATE ParseGerberExactIdentifierUnset(CTextParser* pcTextParser, const char* szIdentifier);
+ETristate ParseGerberExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier);
+ETristate ParseGerberExactIdentifierUnset(CTextParser* pcTextParser, const char* szIdentifier);
 
-TRISTATE ParseGerberIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength);
-TRISTATE ParseGerberMacroVariable(CTextParser* pcTextParser, char* szIdentifier, size* piLength);
-TRISTATE ParseGerberdentifierUnset(CTextParser* pcTextParser, char* szIdentifier, size* piLength);
+ETristate ParseGerberIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength);
+ETristate ParseGerberMacroVariable(CTextParser* pcTextParser, char* szIdentifier, size* piLength);
+ETristate ParseGerberdentifierUnset(CTextParser* pcTextParser, char* szIdentifier, size* piLength);
 
 
 #endif // __GERBER_IDENTIFIER_H__

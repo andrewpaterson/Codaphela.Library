@@ -24,14 +24,14 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 //Stupid preprocessor.
-TRISTATE	gTriState;
+ETristate	gTriState;
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE Negate(TRISTATE tristate)
+ETristate Negate(ETristate tristate)
 {
 	if (tristate == TRITRUE)
 	{
@@ -49,7 +49,7 @@ TRISTATE Negate(TRISTATE tristate)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE Fix(TRISTATE tristate)
+ETristate Fix(ETristate tristate)
 {
 	if ((tristate == TRITRUE) || (tristate == TRIFALSE))
 	{
@@ -63,7 +63,7 @@ TRISTATE Fix(TRISTATE tristate)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool NotTrue(TRISTATE tristate)
+bool NotTrue(ETristate tristate)
 {
 	tristate = Fix(tristate);
 	return tristate != TRITRUE;

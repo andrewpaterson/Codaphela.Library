@@ -10,7 +10,7 @@
 void TestTextParserGetIdentifier(void)
 {
 	char		c;
-	TRISTATE	tResult;
+	ETristate	tResult;
 	char		szTemp[1024];
 	CTextParser cTextParser;
 	char		szText[] = "\
@@ -68,7 +68,7 @@ c\n\
 void TestTextParserGetIntegerLiteral(void)
 {
 
-	TRISTATE	tResult;
+	ETristate	tResult;
 	CTextParser cTextParser;
 	uint64		ulliValue;
 	uint16		iBase;
@@ -235,7 +235,7 @@ void TestTextParserGetIntegerLiteral(void)
 //////////////////////////////////////////////////////////////////////////
 void TestTextParserGetFloatLiteral(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	CTextParser cTextParser;
 	float128		ldValue;
 	uint16		iBase;
@@ -289,10 +289,10 @@ void TestTextParserGetFloatLiteral(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE TextParserGetFloatWithExponent(char* szText, float64* pf)
+ETristate TextParserGetFloatWithExponent(char* szText, float64* pf)
 {
 	CTextParser cTextParser;
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	cTextParser.Init(szText);
 	tResult = cTextParser.GetFloatWithExponent(pf);
@@ -367,10 +367,10 @@ void TestTextParserGetFloatWithExponent(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE TextParserGetFloat(char* szText, float64* pf)
+ETristate TextParserGetFloat(char* szText, float64* pf)
 {
 	CTextParser cTextParser;
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	cTextParser.Init(szText);
 	tResult = cTextParser.GetFloat(pf);
@@ -388,7 +388,7 @@ void TestTextParserGetFloat(void)
 	float64		f;
 	float32		f32;
 	CTextParser cTextParser;
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	AssertTritrue(TextParserGetFloat("1.5", &f));
 	AssertDouble(1.5, f, 10);
@@ -483,7 +483,7 @@ void TestTextParserGetFloat(void)
 //////////////////////////////////////////////////////////////////////////
 void TestTextParserGetIdentifierWithWhitespace()
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	char		szTemp[1024];
 	CTextParser cTextParser;
 	char		szText[] = "Hello/* Not * */ World // bleugh\n  Another/*//*/";
@@ -511,7 +511,7 @@ void TestTextParserGetIdentifierWithWhitespace()
 //////////////////////////////////////////////////////////////////////////
 void TestTextParserGetString()
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	char		szTemp[1024];
 	CTextParser cTextParser;
 	char		szText[] = "\"Hello /* Hey */\"/* */\"Wor\nld\"\n\"Hi\"";

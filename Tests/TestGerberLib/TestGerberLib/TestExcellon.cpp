@@ -61,10 +61,10 @@ public:
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseExcellonText(char* szText, CExcellonCommands* pcCommands)
+ETristate ParseExcellonText(char* szText, CExcellonCommands* pcCommands)
 {
 	CExcellonParser	cParser;
-	TRISTATE		tResult;
+	ETristate		tResult;
 
 	cParser.Init(szText, strlen(szText), "none.drl", pcCommands);
 	tResult = cParser.Parse();
@@ -77,12 +77,12 @@ TRISTATE ParseExcellonText(char* szText, CExcellonCommands* pcCommands)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseExcellonFile(char* szName, CExcellonCommands* pcCommands)
+ETristate ParseExcellonFile(char* szName, CExcellonCommands* pcCommands)
 {
 	CTextFile		cFile;
 	CExcellonParser	cParser;
 	CChars			szFileName;
-	TRISTATE		tResult;
+	ETristate		tResult;
 
 	szFileName.Init("Input" _FS_ "KiCad" _FS_);
 	szFileName.Append(szName);
@@ -113,7 +113,7 @@ TRISTATE ParseExcellonFile(char* szName, CExcellonCommands* pcCommands)
 void AssertExcellonParseError(char* szText, char* szExpectedError)
 {
 	CExcellonCommands	cCommands;
-	TRISTATE			tResult;
+	ETristate			tResult;
 	CLogToMemory		cMemoryLog;
 	char				szLogText[1000];
 
@@ -165,7 +165,7 @@ void AssertExcellonInterpretError(char* szText, char* szExpectedError)
 void TestExcellonParser(void)
 {
 	CExcellonCommands			cCommands;
-	TRISTATE					tResult;
+	ETristate					tResult;
 	CExcellonCommandAttribute*	pcAttribute;
 	CExcellonCommandToolDefine*	pcToolDefine;
 	CExcellonCommandCoordinate*		pcHit;

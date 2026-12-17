@@ -12,7 +12,7 @@ void TestSkipWhitespaceWithCStyleComments(void)
 	CTextParser		cParser;
 	char			szIdentifier[1 KB];
 	size			iLength;
-	TRISTATE		/* / * Hello */ tResult;
+	ETristate		/* / * Hello */ tResult;
 
 	cParser.Init("  /* /* Hello */  X");
 	cParser.SkipWhitespace();
@@ -32,7 +32,7 @@ void TestSkipWhitespaceWithCppStyleComments(void)
 	CTextParser		cParser;
 	char			szIdentifier[1 KB];
 	size			iLength;
-	TRISTATE		tResult;  //
+	ETristate		tResult;  //
 
 	cParser.Init("  //\n  //\n  X");
 	cParser.SkipWhitespace();

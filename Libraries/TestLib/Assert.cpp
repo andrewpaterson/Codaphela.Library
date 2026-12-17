@@ -236,7 +236,7 @@ bool PrivateAssertStringStartsWith(const char* szExpected, const char* szActual,
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool PrivateAssertTristate(TRISTATE tExpected, TRISTATE tActual, char* szPrefix, size iLine, const char* szFile)
+bool PrivateAssertTristate(ETristate tExpected, ETristate tActual, char* szPrefix, size iLine, const char* szFile)
 {
 	char	szExpected[32];
 	char	szActual[32];

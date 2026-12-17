@@ -126,7 +126,7 @@ bool IsMultiLine(const char* szExpected, const char* szActual)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void ToTristateString(TRISTATE t, char* szString, size iStringLength)
+void ToTristateString(ETristate t, char* szString, size iStringLength)
 {
 	if (t == TRITRUE)
 	{

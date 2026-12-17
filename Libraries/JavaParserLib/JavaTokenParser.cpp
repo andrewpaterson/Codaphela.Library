@@ -84,7 +84,7 @@ void CJavaTokenParser::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CJavaTokenParser::Parse(void)
+ETristate CJavaTokenParser::Parse(void)
 {
 	CJavaToken*			pcCurrent;
 	CJavaToken*			pcPrevious;
@@ -142,7 +142,7 @@ TRISTATE CJavaTokenParser::Parse(void)
 //////////////////////////////////////////////////////////////////////////
 bool CJavaTokenParser::Parse(bool bFailOnError)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	tResult = Parse();
 	if (tResult == TRITRUE)
@@ -831,12 +831,12 @@ bool CJavaTokenParser::PrintSpace(CJavaToken* pcLeft, CJavaToken* pcRight)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CJavaTokenParser::ParseKeyword(CJavaToken** ppcCurrent)
+ETristate CJavaTokenParser::ParseKeyword(CJavaToken** ppcCurrent)
 {
 	EJavaTokenKeyword				eKeyword;
 	size							uiID;
 	CJavaTokenKeywordDefinition*	pcKeyword;
-	TRISTATE						tResult;
+	ETristate						tResult;
 	STextPosition					sPos;
 
 	mcParser.GetPosition(&sPos);
@@ -863,9 +863,9 @@ TRISTATE CJavaTokenParser::ParseKeyword(CJavaToken** ppcCurrent)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CJavaTokenParser::ParseAmbiguous(CJavaToken** ppcCurrent)
+ETristate CJavaTokenParser::ParseAmbiguous(CJavaToken** ppcCurrent)
 {
-	TRISTATE							tResult;
+	ETristate							tResult;
 	ECJavaTokenAmbiguous				eAmbiguous;
 	size								uiID;
 	CCJavaTokenAmbiguousDefinition*		pcAmbiguous;
@@ -895,9 +895,9 @@ TRISTATE CJavaTokenParser::ParseAmbiguous(CJavaToken** ppcCurrent)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CJavaTokenParser::ParseOperator(CJavaToken** ppcCurrent)
+ETristate CJavaTokenParser::ParseOperator(CJavaToken** ppcCurrent)
 {
-	TRISTATE						tResult;
+	ETristate						tResult;
 	EJavaTokenOperator				eOperator;
 	size							uiID;
 	CJavaTokenOperatorDefinition*	pcOperator;
@@ -927,9 +927,9 @@ TRISTATE CJavaTokenParser::ParseOperator(CJavaToken** ppcCurrent)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CJavaTokenParser::ParseSeparator(CJavaToken** ppcCurrent)
+ETristate CJavaTokenParser::ParseSeparator(CJavaToken** ppcCurrent)
 {
-	TRISTATE						tResult;
+	ETristate						tResult;
 	EJavaTokenSeparator				eSeparator;
 	size							uiID;
 	CJavaTokenSeparatorDefinition*	pcSeparator;
@@ -959,9 +959,9 @@ TRISTATE CJavaTokenParser::ParseSeparator(CJavaToken** ppcCurrent)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CJavaTokenParser::ParseScope(CJavaToken** ppcCurrent)
+ETristate CJavaTokenParser::ParseScope(CJavaToken** ppcCurrent)
 {
-	TRISTATE					tResult;
+	ETristate					tResult;
 	EJavaTokenScope				eScope;
 	size						uiID;
 	CJavaTokenScopeDefinition*	pcScope;
@@ -991,9 +991,9 @@ TRISTATE CJavaTokenParser::ParseScope(CJavaToken** ppcCurrent)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CJavaTokenParser::ParseBoolean(CJavaToken** ppcCurrent)
+ETristate CJavaTokenParser::ParseBoolean(CJavaToken** ppcCurrent)
 {
-	TRISTATE		tResult;
+	ETristate		tResult;
 	STextPosition	sPos;
 
 	mcParser.GetPosition(&sPos);
@@ -1029,9 +1029,9 @@ TRISTATE CJavaTokenParser::ParseBoolean(CJavaToken** ppcCurrent)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CJavaTokenParser::ParseIdentifier(CJavaToken** ppcCurrent)
+ETristate CJavaTokenParser::ParseIdentifier(CJavaToken** ppcCurrent)
 {
-	TRISTATE		tResult;
+	ETristate		tResult;
 	char			szText[4 KB];
 	size			iLength;
 	STextPosition	sPos;
@@ -1058,9 +1058,9 @@ TRISTATE CJavaTokenParser::ParseIdentifier(CJavaToken** ppcCurrent)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CJavaTokenParser::ParseAnnotation(CJavaToken** ppcCurrent)
+ETristate CJavaTokenParser::ParseAnnotation(CJavaToken** ppcCurrent)
 {
-	TRISTATE		tResult;
+	ETristate		tResult;
 	char			szText[4 KB];
 	size			iLength;
 	STextPosition	sPos;
@@ -1101,12 +1101,12 @@ TRISTATE CJavaTokenParser::ParseAnnotation(CJavaToken** ppcCurrent)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CJavaTokenParser::ParseInteger(CJavaToken** ppcCurrent)
+ETristate CJavaTokenParser::ParseInteger(CJavaToken** ppcCurrent)
 {
 	uint64			ulli;
 	uint16			iBase;
 	uint16			iNumDigits;
-	TRISTATE		tResult;
+	ETristate		tResult;
 	uint16			iSuffix;
 	STextPosition	sPos;
 
@@ -1144,14 +1144,14 @@ TRISTATE CJavaTokenParser::ParseInteger(CJavaToken** ppcCurrent)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CJavaTokenParser::ParseFloat(CJavaToken** ppcCurrent)
+ETristate CJavaTokenParser::ParseFloat(CJavaToken** ppcCurrent)
 {
 	float128		ldf;
 	uint16			iBase;
 	uint16			iNumWholeDigits;
 	uint16			iNumDecinalDigits;
 	uint16			iNumExponentDigits;
-	TRISTATE		tResult;
+	ETristate		tResult;
 	uint16			iSuffix;
 	uint16			iExponent;
 	STextPosition	sPos;
@@ -1190,9 +1190,9 @@ TRISTATE CJavaTokenParser::ParseFloat(CJavaToken** ppcCurrent)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CJavaTokenParser::ParseCharacter(CJavaToken** ppcCurrent)
+ETristate CJavaTokenParser::ParseCharacter(CJavaToken** ppcCurrent)
 {
-	TRISTATE		tResult;
+	ETristate		tResult;
 	uint16			iWidth;
 	uint16			c;
 	STextPosition	sPos;
@@ -1231,9 +1231,9 @@ TRISTATE CJavaTokenParser::ParseCharacter(CJavaToken** ppcCurrent)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CJavaTokenParser::ParseString(CJavaToken** ppcCurrent)
+ETristate CJavaTokenParser::ParseString(CJavaToken** ppcCurrent)
 {
-	TRISTATE		tResult;
+	ETristate		tResult;
 	uint16			iWidth;
 	char			sz[4 KB];
 	size			iLength;
@@ -1273,9 +1273,9 @@ TRISTATE CJavaTokenParser::ParseString(CJavaToken** ppcCurrent)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CJavaTokenParser::ParseNull(CJavaToken** ppcCurrent)
+ETristate CJavaTokenParser::ParseNull(CJavaToken** ppcCurrent)
 {
-	TRISTATE		tResult;
+	ETristate		tResult;
 	STextPosition	sPos;
 
 	mcParser.GetPosition(&sPos);

@@ -88,10 +88,10 @@ int64 SPPValue::Signed(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CPreprocessorExpression::Evaluate(CArrayPPExpressionTokens* pasTokens, size uiTextLength, CChars* pszError)
+ETristate CPreprocessorExpression::Evaluate(CArrayPPExpressionTokens* pasTokens, size uiTextLength, CChars* pszError)
 {
 	CPreprocessorExpression		cExpression;
-	TRISTATE					tResult;
+	ETristate					tResult;
 
 	cExpression.Init(pasTokens, uiTextLength, pszError);
 	tResult = cExpression.Evaluate();
@@ -130,7 +130,7 @@ void CPreprocessorExpression::Kill(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CPreprocessorExpression::Evaluate(void)
+ETristate CPreprocessorExpression::Evaluate(void)
 {
 	SPPValue	sValue;
 

@@ -66,7 +66,7 @@ bool CYAMLFile::Read(const char* szFilename, const char* szDirectory, CLogger* p
 	CYAMLParser	cYAMLParser;
 	CTextFile	cTextFile;
 	bool		bResult;
-	TRISTATE	tResult;
+	ETristate	tResult;
 	CFileUtil	cFileUtil;
 	CChars		szPath;
 

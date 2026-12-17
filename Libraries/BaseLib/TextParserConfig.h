@@ -8,9 +8,9 @@ class CTextParser;
 
 
 typedef void(*TextParserSkipWhitespace)(CTextParser*);
-typedef TRISTATE(*TextParserParseString)(CTextParser*, char*, size*);
-typedef TRISTATE (*TextParserParseExactIdentifier)(CTextParser*, const char*);
-typedef TRISTATE (*TextParserParseIdentifier)(CTextParser*, char*, size*);
+typedef ETristate(*TextParserParseString)(CTextParser*, char*, size*);
+typedef ETristate (*TextParserParseExactIdentifier)(CTextParser*, const char*);
+typedef ETristate (*TextParserParseIdentifier)(CTextParser*, char*, size*);
 
 
 struct STextParserConfig

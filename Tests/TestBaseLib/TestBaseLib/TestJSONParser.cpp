@@ -10,7 +10,7 @@
 //////////////////////////////////////////////////////////////////////////
 void TestJSONParserRead1(void)
 {
-	TRISTATE		tResult;
+	ETristate		tResult;
 	CMarkup			cMarkup;
 	CJSONParser		cJSONParser;
 	CChars			sz;
@@ -72,7 +72,7 @@ void TestJSONParserRead1(void)
 //////////////////////////////////////////////////////////////////////////
 void TestJSONParserRead2(void)
 {
-	TRISTATE		tResult;
+	ETristate		tResult;
 	CMarkup			cMarkup;
 	CJSONParser		cJSONParser;
 	CChars			sz;
@@ -136,7 +136,7 @@ void TestJSONParserRead2(void)
 //////////////////////////////////////////////////////////////////////////
 void TestJSONParserReadAttributes(void)
 {
-	TRISTATE		tResult;
+	ETristate		tResult;
 	CMarkup			cMarkup;
 	CJSONParser		cJSONParser;
 	CChars			sz;
@@ -200,7 +200,7 @@ void TestJSONParserReadAttributes(void)
 //////////////////////////////////////////////////////////////////////////
 void TestJSONParserReadLiterals(void)
 {
-	TRISTATE		tResult;
+	ETristate		tResult;
 	CMarkup			cMarkup;
 	CJSONParser		cJSONParser;
 	CChars			sz;
@@ -261,7 +261,7 @@ void TestJSONParserNullAttribute(void)
 //////////////////////////////////////////////////////////////////////////
 void TestJSONParser65816SampleTest(void)
 {
-	TRISTATE		tResult;
+	ETristate		tResult;
 	CMarkup			cMarkup;
 	CJSONParser		cJSONParser;
 	CChars			sz;

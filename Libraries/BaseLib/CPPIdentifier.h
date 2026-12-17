@@ -4,8 +4,8 @@
 #include "TextParserConfig.h"
 
 
-TRISTATE ParseCPPExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier);
-TRISTATE ParseCPPIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength);
+ETristate ParseCPPExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier);
+ETristate ParseCPPIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength);
 
 
 #endif // __CPP_STRING_H__

@@ -52,9 +52,9 @@ void CBaseParser::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CBaseParser::GetString(SBaseParserString* psString, bool bSkipWhitespace)
+ETristate CBaseParser::GetString(SBaseParserString* psString, bool bSkipWhitespace)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	size		iLength;
 
 	mcParser.PushPosition();
@@ -92,7 +92,7 @@ TRISTATE CBaseParser::GetString(SBaseParserString* psString, bool bSkipWhitespac
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CBaseParser::Error(const char* szError)
+ETristate CBaseParser::Error(const char* szError)
 {
 	CChars			sz;
 	SLogConfig		sLogConfig;
@@ -120,7 +120,7 @@ TRISTATE CBaseParser::Error(const char* szError)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CBaseParser::AddStringAttribute(const char* szElementName, const char* szString, bool bAllowDuplicates)
+ETristate CBaseParser::AddStringAttribute(const char* szElementName, const char* szString, bool bAllowDuplicates)
 {
 	bool	bNoName;
 	bool	bResult;
@@ -144,7 +144,7 @@ TRISTATE CBaseParser::AddStringAttribute(const char* szElementName, const char* 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CBaseParser::AddNumberAttribute(const char* szElementName, CNumber* pcNumber, bool bAllowDuplicates)
+ETristate CBaseParser::AddNumberAttribute(const char* szElementName, CNumber* pcNumber, bool bAllowDuplicates)
 {
 	bool	bNoName;
 	bool	bResult;
@@ -168,7 +168,7 @@ TRISTATE CBaseParser::AddNumberAttribute(const char* szElementName, CNumber* pcN
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CBaseParser::AddNullAttribute(const char* szElementName, bool bAllowDuplicates)
+ETristate CBaseParser::AddNullAttribute(const char* szElementName, bool bAllowDuplicates)
 {
 	bool	bNoName;
 	bool	bResult;
@@ -192,7 +192,7 @@ TRISTATE CBaseParser::AddNullAttribute(const char* szElementName, bool bAllowDup
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CBaseParser::AddBooleanAttribute(const char* szElementName, bool bValue, bool bAllowDuplicates)
+ETristate CBaseParser::AddBooleanAttribute(const char* szElementName, bool bValue, bool bAllowDuplicates)
 {
 	bool	bNoName;
 	bool	bResult;

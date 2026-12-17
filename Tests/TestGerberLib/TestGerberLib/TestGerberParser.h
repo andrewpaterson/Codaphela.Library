@@ -6,9 +6,9 @@
 class CGerberCommands;
 
 
-TRISTATE	ParseGerberText(char* szText, CGerberCommands* pcCommands);
-TRISTATE	ParseGerberFile(char* szName, CGerberCommands* pcCommands);
-TRISTATE	ParseGerberFile(char* szDirectory, char* szName, CGerberCommands* pcCommands);
+ETristate	ParseGerberText(char* szText, CGerberCommands* pcCommands);
+ETristate	ParseGerberFile(char* szName, CGerberCommands* pcCommands);
+ETristate	ParseGerberFile(char* szDirectory, char* szName, CGerberCommands* pcCommands);
 
 
 #endif // __TEST_GERBER_PARSER_H__

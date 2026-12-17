@@ -32,7 +32,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE GetImageCelsQuotedString(CTextParser* pcTextParser, CChars* szDest)
+ETristate GetImageCelsQuotedString(CTextParser* pcTextParser, CChars* szDest)
 {
 	const char*		szStart;
 	const char*		szEnd;
@@ -52,7 +52,7 @@ TRISTATE GetImageCelsQuotedString(CTextParser* pcTextParser, CChars* szDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE GetImageCelsIdentifierAndString(CTextParser* pcTextParser, char* szIdentifier, CChars* szDest)
+ETristate GetImageCelsIdentifierAndString(CTextParser* pcTextParser, char* szIdentifier, CChars* szDest)
 {
 	ReturnOnErrorAndFalse(pcTextParser->GetExactIdentifier(szIdentifier));
 	ReturnOnErrorAndFalse(GetImageCelsQuotedString(pcTextParser, szDest));
@@ -65,7 +65,7 @@ TRISTATE GetImageCelsIdentifierAndString(CTextParser* pcTextParser, char* szIden
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE GetImageCelsIdentifierAndIntegers(CTextParser* pcTextParser, char* szIdentifier, int32* aiValues, size uiCount)
+ETristate GetImageCelsIdentifierAndIntegers(CTextParser* pcTextParser, char* szIdentifier, int32* aiValues, size uiCount)
 {
 	size	i;
 
@@ -90,12 +90,12 @@ TRISTATE GetImageCelsIdentifierAndIntegers(CTextParser* pcTextParser, char* szId
 // Reads a block with a FileName and a Directory into one path.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE GetImageCelsPath(CTextParser* pcTextParser, char* szIdentifier, CChars* szPathName)
+ETristate GetImageCelsPath(CTextParser* pcTextParser, char* szIdentifier, CChars* szPathName)
 {
 	CChars		szFileName;
 	CChars		szDirectory;
 	CFileUtil	cFileUtil;
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	ReturnOnErrorAndFalse(pcTextParser->GetExactIdentifier(szIdentifier));
 	ReturnOnErrorAndFalse(pcTextParser->GetExactCharacter('{'));
@@ -131,14 +131,14 @@ TRISTATE GetImageCelsPath(CTextParser* pcTextParser, char* szIdentifier, CChars*
 // counted in and out of the objects for every cel.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE GetImageCelsCel(CTextParser* pcTextParser, Ptr<CImage>& pImage, Ptr<CArrayImageCel>& paCels)
+ETristate GetImageCelsCel(CTextParser* pcTextParser, Ptr<CImage>& pImage, Ptr<CArrayImageCel>& paCels)
 {
 	int64			iIndex;
 	CChars			szName;
 	int32			aiRect[4];
 	int32			aiOffset[4];
 	int32			aiAlign[2];
-	TRISTATE		tResult;
+	ETristate		tResult;
 	Ptr<CImageCel>	pCel;
 
 	ReturnOnErrorAndFalse(pcTextParser->GetExactIdentifier("Cel"));
@@ -215,7 +215,7 @@ Ptr<CArrayImageCel> CelsReader(char* szPathName)
 	CTextParser			cTextParser;
 	CTextFile			cTextFile;
 	CChars				szImagePathName;
-	TRISTATE			tResult;
+	ETristate			tResult;
 	Ptr<CImage>			pImage;
 	Ptr<CArrayImageCel>	paCels;
 

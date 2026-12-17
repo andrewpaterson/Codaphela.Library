@@ -28,7 +28,7 @@ class SFloat32Vec3;
 
 
 bool IsMultiLine(const char* szExpected, const char* szActual);
-void ToTristateString(TRISTATE t, char* szString, size iStringLength);
+void ToTristateString(ETristate t, char* szString, size iStringLength);
 void ToBoolString(bool b, char* szString, size iStringLength);
 void ToCharString(uint8 c, char* szString, size iStringLength);
 void ToCharString(char c, char* szString, size iStringLength);

@@ -79,7 +79,7 @@ CCalcObject* CCalculatorParser::Parse(CTextParser* pcParser, bool bErrorOnBadExp
 	CCalcExpression*			pcExpression;
 	CChars						sz;
 	CCalcVariable*				pcIdentifier;
-	TRISTATE					tAssignment;
+	ETristate					tAssignment;
 	CCalculatorOperator*		pcAssignment;
 	CCalcVariableDefinition*	pcVariableDefinition;
 
@@ -254,7 +254,7 @@ CCalcExpression* CCalculatorParser::Operand(void)
 //////////////////////////////////////////////////////////////////////////
 CCalcVariable* CCalculatorParser::Identifier(void)
 {
-	TRISTATE				tResult;
+	ETristate				tResult;
 	size					iLength;
 	char*					sz;
 	CCalcVariable*			pcIdentifier;
@@ -288,7 +288,7 @@ CCalcVariable* CCalculatorParser::Identifier(void)
 //////////////////////////////////////////////////////////////////////////
 CCalcConstExpression* CCalculatorParser::Value(void)
 {
-	TRISTATE				tResult;
+	ETristate				tResult;
 	CNumber					cNumber;
 	uint64					ulli;
 	CCalcConstExpression*	pcConst;
@@ -327,7 +327,7 @@ CCalcConstExpression* CCalculatorParser::Value(void)
 //////////////////////////////////////////////////////////////////////////
 CCalcOperator* CCalculatorParser::Operator(void)
 {
-	TRISTATE					tResult;
+	ETristate					tResult;
 	size						i;
 	const char*					szSimpleOp;
 	ECalcOperator				eOp;
@@ -376,7 +376,7 @@ CCalcOperator* CCalculatorParser::Operator(void)
 //////////////////////////////////////////////////////////////////////////
 CCalcParentheses* CCalculatorParser::Parentheses(void)
 {
-	TRISTATE			tResult;
+	ETristate			tResult;
 	CCalcParentheses*	pcParentheses;
 	CCalcExpression*	pcExpression;
 

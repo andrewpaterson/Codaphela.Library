@@ -61,9 +61,9 @@ void CKicadSchemParser::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CKicadSchemParser::Parse(void)
+ETristate CKicadSchemParser::Parse(void)
 {
-	TRISTATE				tResult;
+	ETristate				tResult;
 	CKicadSchemExpression*	pcRoot;
 
 	mcParser.SkipUTF8BOM();
@@ -93,9 +93,9 @@ TRISTATE CKicadSchemParser::Parse(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CKicadSchemParser::ParseList(CKicadSchemExpression** ppcList)
+ETristate CKicadSchemParser::ParseList(CKicadSchemExpression** ppcList)
 {
-	TRISTATE				tResult;
+	ETristate				tResult;
 	CKicadSchemExpression*	pcList;
 	CKicadSchemExpression*	pcChild;
 	const char*				szStart;
@@ -172,7 +172,7 @@ TRISTATE CKicadSchemParser::ParseList(CKicadSchemExpression** ppcList)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CKicadSchemParser::ParseString(CKicadSchemExpression** ppcString)
+ETristate CKicadSchemParser::ParseString(CKicadSchemExpression** ppcString)
 {
 	CKicadSchemExpression*	pcString;
 	char					c;
@@ -227,7 +227,7 @@ TRISTATE CKicadSchemParser::ParseString(CKicadSchemExpression** ppcString)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CKicadSchemParser::ParseSymbol(CKicadSchemExpression** ppcSymbol)
+ETristate CKicadSchemParser::ParseSymbol(CKicadSchemExpression** ppcSymbol)
 {
 	const char*	szStart;
 	size		uiLine;
@@ -248,7 +248,7 @@ TRISTATE CKicadSchemParser::ParseSymbol(CKicadSchemExpression** ppcSymbol)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CKicadSchemParser::Error(char* szError)
+ETristate CKicadSchemParser::Error(char* szError)
 {
 	CChars			sz;
 	SLogConfig		sLogConfig;

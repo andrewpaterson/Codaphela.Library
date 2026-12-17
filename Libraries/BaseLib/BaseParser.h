@@ -20,13 +20,13 @@ public:
 	void		Kill(void);
 
 protected:
-	TRISTATE	Error(const char* szError);
-	TRISTATE	GetString(SBaseParserString* psString, bool bSkipWhitespace);
+	ETristate	Error(const char* szError);
+	ETristate	GetString(SBaseParserString* psString, bool bSkipWhitespace);
 
-	TRISTATE	AddStringAttribute(const char* szElementName, const char* szString, bool bAllowDuplicates);
-	TRISTATE	AddNumberAttribute(const char* szElementName, CNumber* pcNumber, bool bAllowDuplicates);
-	TRISTATE	AddBooleanAttribute(const char* szElementName, bool bValue, bool bAllowDuplicates);
-	TRISTATE	AddNullAttribute(const char* szElementName, bool bAllowDuplicates);
+	ETristate	AddStringAttribute(const char* szElementName, const char* szString, bool bAllowDuplicates);
+	ETristate	AddNumberAttribute(const char* szElementName, CNumber* pcNumber, bool bAllowDuplicates);
+	ETristate	AddBooleanAttribute(const char* szElementName, bool bValue, bool bAllowDuplicates);
+	ETristate	AddNullAttribute(const char* szElementName, bool bAllowDuplicates);
 };
 
 

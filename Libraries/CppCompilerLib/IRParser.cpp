@@ -78,7 +78,7 @@ static void IRSkipWhitespace(CTextParser* pcParser)
 // takes the name from the text).
 //
 //////////////////////////////////////////////////////////////////////////
-static TRISTATE IRParseIdentifier(CTextParser* pcParser, char* szIdentifier, size* piLength)
+static ETristate IRParseIdentifier(CTextParser* pcParser, char* szIdentifier, size* piLength)
 {
 	size	uiLength;
 
@@ -107,7 +107,7 @@ static TRISTATE IRParseIdentifier(CTextParser* pcParser, char* szIdentifier, siz
 // after it.
 //
 //////////////////////////////////////////////////////////////////////////
-static TRISTATE IRParseExactIdentifier(CTextParser* pcParser, const char* szIdentifier)
+static ETristate IRParseExactIdentifier(CTextParser* pcParser, const char* szIdentifier)
 {
 	size	ui;
 

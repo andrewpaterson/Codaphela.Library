@@ -122,9 +122,9 @@ bool CXMLParser::IsAllowedTextChar(uint8 cChar)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::Parse(void)
+ETristate CXMLParser::Parse(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	tResult = mcParser.SkipUTF8BOM();
 	ReturnOnError(tResult);
@@ -156,7 +156,7 @@ TRISTATE CXMLParser::Parse(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::FailOnErrorReturnOnFalse(TRISTATE tResult, char* szExpected)
+ETristate CXMLParser::FailOnErrorReturnOnFalse(ETristate tResult, char* szExpected)
 {
 	CChars	szError;
 
@@ -180,7 +180,7 @@ TRISTATE CXMLParser::FailOnErrorReturnOnFalse(TRISTATE tResult, char* szExpected
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::FailAlways(TRISTATE tResult, const char* szExpected)
+ETristate CXMLParser::FailAlways(ETristate tResult, const char* szExpected)
 {
 	CChars	szError;
 
@@ -206,9 +206,9 @@ TRISTATE CXMLParser::FailAlways(TRISTATE tResult, const char* szExpected)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::ParseVersion(void)
+ETristate CXMLParser::ParseVersion(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	double		pfVersion;
 	char		acQuote[2];
 
@@ -260,9 +260,9 @@ TRISTATE CXMLParser::ParseVersion(void)
 // The prolog's encoding.  Without one the document is UTF-8, as XML says.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::ParseEncoding(void)
+ETristate CXMLParser::ParseEncoding(void)
 {
-	TRISTATE		tResult;
+	ETristate		tResult;
 	CChars			szEncoding;
 	ECharEncoding	eEncoding;
 
@@ -301,9 +301,9 @@ TRISTATE CXMLParser::ParseEncoding(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::ParseStandalone(void)
+ETristate CXMLParser::ParseStandalone(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	CChars		szStandalone;
 
 	tResult = mcParser.GetExactIdentifier("standalone");
@@ -347,9 +347,9 @@ TRISTATE CXMLParser::ParseStandalone(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::ParseProlog(void)
+ETristate CXMLParser::ParseProlog(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	mcParser.PushPosition();
 	tResult = mcParser.GetExactCharacterSequence("<?xml");
@@ -395,9 +395,9 @@ TRISTATE CXMLParser::ParseProlog(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::ParseIdentifier(CChars* pszIdentifier)
+ETristate CXMLParser::ParseIdentifier(CChars* pszIdentifier)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	char*		psz;
 	size		uiIdentifierLength;
 	size		uiStringLength;
@@ -423,9 +423,9 @@ TRISTATE CXMLParser::ParseIdentifier(CChars* pszIdentifier)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::ParseValue(CChars* pszValue)
+ETristate CXMLParser::ParseValue(CChars* pszValue)
 {
-	TRISTATE		tResult;
+	ETristate		tResult;
 	const char*		szStart;
 
 	tResult = mcParser.GetExactCharacter('=', false);
@@ -557,11 +557,11 @@ void CXMLParser::AppendDecodedValue(CChars* pszValue, const char* szStart, const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::ParseStartTagOrEmptyTag(bool* pbStart, CChars* pszIdentifier)
+ETristate CXMLParser::ParseStartTagOrEmptyTag(bool* pbStart, CChars* pszIdentifier)
 {
-	TRISTATE	tResult;
-	TRISTATE	tEmpty;
-	TRISTATE	tClosing;
+	ETristate	tResult;
+	ETristate	tEmpty;
+	ETristate	tClosing;
 	lsize		iLine;
 	lsize		iColumn;
 
@@ -637,9 +637,9 @@ TRISTATE CXMLParser::ParseStartTagOrEmptyTag(bool* pbStart, CChars* pszIdentifie
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::ParseEndTag(char* szIdentifier)
+ETristate CXMLParser::ParseEndTag(char* szIdentifier)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	CChars		szEndName;
 
 	mcParser.PushPosition();
@@ -686,9 +686,9 @@ TRISTATE CXMLParser::ParseEndTag(char* szIdentifier)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::ParseContent(void)
+ETristate CXMLParser::ParseContent(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	for (;;)
 	{
@@ -741,9 +741,9 @@ TRISTATE CXMLParser::ParseContent(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::ParseNamedReference(void)
+ETristate CXMLParser::ParseNamedReference(void)
 {
-	TRISTATE			tResult;
+	ETristate			tResult;
 	CChars				szIdentifier;
 	CMarkupNamedRef*	pcNamedRef;
 
@@ -781,9 +781,9 @@ TRISTATE CXMLParser::ParseNamedReference(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::ParseText(void)
+ETristate CXMLParser::ParseText(void)
 {
-	TRISTATE		tResult;
+	ETristate		tResult;
 	CChars			szText;
 	CMarkupText*	pcMarkupText;
 
@@ -809,9 +809,9 @@ TRISTATE CXMLParser::ParseText(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::ParseComment(bool bKeep)
+ETristate CXMLParser::ParseComment(bool bKeep)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	const char*	szText;
 
 	mcParser.PushPosition();
@@ -845,9 +845,9 @@ TRISTATE CXMLParser::ParseComment(bool bKeep)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::ParseComments(bool bKeep)
+ETristate CXMLParser::ParseComments(bool bKeep)
 {
-	TRISTATE tResult;
+	ETristate tResult;
 
 	for (;;)
 	{
@@ -868,10 +868,10 @@ TRISTATE CXMLParser::ParseComments(bool bKeep)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::ParseElement(void)
+ETristate CXMLParser::ParseElement(void)
 {
 	bool		bStart;
-	TRISTATE	tResult;
+	ETristate	tResult;
 	CChars		szIdentifier;
 
 	mcParser.PushPosition();
@@ -923,11 +923,11 @@ TRISTATE CXMLParser::ParseElement(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::ParseAttribute(void)
+ETristate CXMLParser::ParseAttribute(void)
 {
 	CChars		szIdentifier;
 	CChars		szValue;
-	TRISTATE	tResult;
+	ETristate	tResult;
 	bool		bResult;
 
 	szIdentifier.Init();
@@ -970,10 +970,10 @@ TRISTATE CXMLParser::ParseAttribute(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::ParseText(CChars* pszText)
+ETristate CXMLParser::ParseText(CChars* pszText)
 {
 	char		c;
-	TRISTATE	tResult;
+	ETristate	tResult;
 	size		i;
 
 	for (i = 0;; i++)
@@ -1031,9 +1031,9 @@ TRISTATE CXMLParser::ParseText(CChars* pszText)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::ParseTextReplacement(CChars* pszText)
+ETristate CXMLParser::ParseTextReplacement(CChars* pszText)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	tResult = mcParser.GetExactCaseInsensitiveCharacterSequence("amp");
 	if (tResult == TRITRUE)
@@ -1105,9 +1105,9 @@ TRISTATE CXMLParser::ParseTextReplacement(CChars* pszText)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::ParseDocType(void)
+ETristate CXMLParser::ParseDocType(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	CChars		szRootName;
 
 	tResult = mcParser.GetExactCaseInsensitiveCharacterSequence("<!DOCTYPE");
@@ -1186,9 +1186,9 @@ TRISTATE CXMLParser::ParseDocType(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::ParseEntities(void)
+ETristate CXMLParser::ParseEntities(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	for (;;)
 	{
@@ -1210,9 +1210,9 @@ TRISTATE CXMLParser::ParseEntities(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::ParseEntity(void)
+ETristate CXMLParser::ParseEntity(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	CChars		szEntityName;
 	bool		bSystem;
 	size		iLength;
@@ -1296,10 +1296,10 @@ TRISTATE CXMLParser::ParseEntity(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::ParseExternalEntity(char* szName, char* szContent)
+ETristate CXMLParser::ParseExternalEntity(char* szName, char* szContent)
 {
 	CTextParser		cParser;
-	TRISTATE		tResult;
+	ETristate		tResult;
 	EXMLEntityType	eType;
 	CXMLEntity*		pcEntity;
 
@@ -1330,7 +1330,7 @@ TRISTATE CXMLParser::ParseExternalEntity(char* szName, char* szContent)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CXMLParser::ParseInternalEntity(char* szName, char* szContent)
+ETristate CXMLParser::ParseInternalEntity(char* szName, char* szContent)
 {
 	CXMLEntity*		pcEntity;
 

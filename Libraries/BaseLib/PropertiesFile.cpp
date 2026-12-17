@@ -78,7 +78,7 @@ bool CPropertiesFile::Read(void)
 	size			iLen;
 	CChars			szValue;
 	CChars			szProperty;
-	TRISTATE		tResult;
+	ETristate		tResult;
 	const char*		szStartOfValue;
 
 	cFile.Init();

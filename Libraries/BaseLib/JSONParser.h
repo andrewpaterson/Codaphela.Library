@@ -40,16 +40,16 @@ public:
 	void		Init(const char* szText, const char* szFileName, CMarkupDoc* pcDoc, CLogger* pcLogger);
 	void		Kill(void);
 
-	TRISTATE	Parse(void);
+	ETristate	Parse(void);
 
-	TRISTATE	ParseElement(SBaseParserString* psElement);
-	TRISTATE	ParseValue(SBaseParserString* psElement);
-	TRISTATE	ParseObject(SBaseParserString* psElement);
-	TRISTATE	ParseArray(SBaseParserString* psElement);
-	TRISTATE	ParseLiteral(const char* szElementName);
-	TRISTATE	ParseString(const char* szElementName);
-	TRISTATE	ParseNumber(const char* szElementName);
-	TRISTATE	ParseMember(void);
+	ETristate	ParseElement(SBaseParserString* psElement);
+	ETristate	ParseValue(SBaseParserString* psElement);
+	ETristate	ParseObject(SBaseParserString* psElement);
+	ETristate	ParseArray(SBaseParserString* psElement);
+	ETristate	ParseLiteral(const char* szElementName);
+	ETristate	ParseString(const char* szElementName);
+	ETristate	ParseNumber(const char* szElementName);
+	ETristate	ParseMember(void);
 };
 
 

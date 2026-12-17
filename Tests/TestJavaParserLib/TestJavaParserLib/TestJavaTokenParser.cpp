@@ -60,7 +60,7 @@ void TestJavaTokenParserStartAndEndWithComment(void)
 	CJavaTokenMemory		cTokenMemory;
 	CJavaTokenDefinitions	cTokenDefinitions;
 	CJavaToken*				pcToken;
-	TRISTATE				tResult;
+	ETristate				tResult;
 	CLogger					cLogger;
 
 	cLogger.Init(NULL);
@@ -112,7 +112,7 @@ void TestJavaTokenParserComplexGeneric(void)
 	CJavaTokenDefinitions	cTokenDefinitions;
 	CJavaTokenParser		cTokenParser;	
 	CJavaTokenMemory		cTokenMemory;
-	TRISTATE				tResult;
+	ETristate				tResult;
 	CChars					sz;
 	CLogger					cLogger;
 

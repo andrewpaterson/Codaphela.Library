@@ -89,9 +89,9 @@ void CJSONParser::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CJSONParser::Parse(void)
+ETristate CJSONParser::Parse(void)
 {
-	TRISTATE			tResult;
+	ETristate			tResult;
 	SBaseParserString	sString;
 
 	tResult = mcParser.SkipUTF8BOM();
@@ -116,9 +116,9 @@ TRISTATE CJSONParser::Parse(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CJSONParser::ParseElement(SBaseParserString* psElement)
+ETristate CJSONParser::ParseElement(SBaseParserString* psElement)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	mcParser.PushPosition();
 	mcParser.SkipWhitespace();
@@ -142,9 +142,9 @@ TRISTATE CJSONParser::ParseElement(SBaseParserString* psElement)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CJSONParser::ParseValue(SBaseParserString* psElement)
+ETristate CJSONParser::ParseValue(SBaseParserString* psElement)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	tResult = ParseObject(psElement);
 	ReturnOnError(tResult);
@@ -188,9 +188,9 @@ TRISTATE CJSONParser::ParseValue(SBaseParserString* psElement)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CJSONParser::ParseObject(SBaseParserString* psElement)
+ETristate CJSONParser::ParseObject(SBaseParserString* psElement)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	bool		bFirst;
 	bool		bLast;
 
@@ -261,9 +261,9 @@ TRISTATE CJSONParser::ParseObject(SBaseParserString* psElement)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CJSONParser::ParseArray(SBaseParserString* psElement)
+ETristate CJSONParser::ParseArray(SBaseParserString* psElement)
 {
-	TRISTATE			tResult;
+	ETristate			tResult;
 	bool				bFirst;
 	bool				bLast;
 	SBaseParserString	sString;
@@ -337,9 +337,9 @@ TRISTATE CJSONParser::ParseArray(SBaseParserString* psElement)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CJSONParser::ParseMember(void)
+ETristate CJSONParser::ParseMember(void)
 {
-	TRISTATE			tResult;
+	ETristate			tResult;
 	SBaseParserString	sString;
 
 	tResult = GetString(&sString, true);
@@ -382,9 +382,9 @@ TRISTATE CJSONParser::ParseMember(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CJSONParser::ParseLiteral(const char* szElementName)
+ETristate CJSONParser::ParseLiteral(const char* szElementName)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	//true, false and null are bare (RFC 8259 3), and each is a whole name: "trueish" isn't true.
 	tResult = mcParser.GetExactIdentifier("true");
@@ -416,9 +416,9 @@ TRISTATE CJSONParser::ParseLiteral(const char* szElementName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CJSONParser::ParseString(const char* szElementName)
+ETristate CJSONParser::ParseString(const char* szElementName)
 {
-	TRISTATE			tResult;
+	ETristate			tResult;
 	SBaseParserString	sString;
 
 	tResult = GetString(&sString, true);
@@ -441,9 +441,9 @@ TRISTATE CJSONParser::ParseString(const char* szElementName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CJSONParser::ParseNumber(const char* szElementName)
+ETristate CJSONParser::ParseNumber(const char* szElementName)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	CNumber		cNumber;
 
 	tResult = mcParser.GetNumber(&cNumber);

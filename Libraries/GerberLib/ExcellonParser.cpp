@@ -39,9 +39,9 @@ void CExcellonParser::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CExcellonParser::Parse(void)
+ETristate CExcellonParser::Parse(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	while (NextLine())
 	{
@@ -110,7 +110,7 @@ bool CExcellonParser::NextLine(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CExcellonParser::ParseLine(void)
+ETristate CExcellonParser::ParseLine(void)
 {
 	if (mszLine[0] == ';')
 	{
@@ -148,7 +148,7 @@ TRISTATE CExcellonParser::ParseLine(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CExcellonParser::ParseComment(void)
+ETristate CExcellonParser::ParseComment(void)
 {
 	size						uiStart;
 	size						uiEnd;
@@ -202,7 +202,7 @@ TRISTATE CExcellonParser::ParseComment(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CExcellonParser::ParseHeaderLine(void)
+ETristate CExcellonParser::ParseHeaderLine(void)
 {
 	if (LineIs("%") || LineIs("M95"))
 	{
@@ -247,7 +247,7 @@ TRISTATE CExcellonParser::ParseHeaderLine(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CExcellonParser::ParseBodyLine(void)
+ETristate CExcellonParser::ParseBodyLine(void)
 {
 	if (LineIs("G90"))
 	{
@@ -307,7 +307,7 @@ TRISTATE CExcellonParser::ParseBodyLine(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CExcellonParser::ParseToolDefine(void)
+ETristate CExcellonParser::ParseToolDefine(void)
 {
 	size		uiPosition;
 	uint32		uiTool;
@@ -347,7 +347,7 @@ TRISTATE CExcellonParser::ParseToolDefine(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CExcellonParser::ParseToolSelect(void)
+ETristate CExcellonParser::ParseToolSelect(void)
 {
 	size		uiPosition;
 	uint32		uiTool;
@@ -371,7 +371,7 @@ TRISTATE CExcellonParser::ParseToolSelect(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CExcellonParser::ParseCoordinates(size* puiPosition, CNumber* pcX, bool* pbX, CNumber* pcY, bool* pbY)
+ETristate CExcellonParser::ParseCoordinates(size* puiPosition, CNumber* pcX, bool* pbX, CNumber* pcY, bool* pbY)
 {
 	*pbX = false;
 	*pbY = false;
@@ -401,7 +401,7 @@ TRISTATE CExcellonParser::ParseCoordinates(size* puiPosition, CNumber* pcX, bool
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CExcellonParser::ParseCoordinate(EExcellonCommandEnum eType, size uiPosition)
+ETristate CExcellonParser::ParseCoordinate(EExcellonCommandEnum eType, size uiPosition)
 {
 	CNumber						cX;
 	CNumber						cY;
@@ -413,7 +413,7 @@ TRISTATE CExcellonParser::ParseCoordinate(EExcellonCommandEnum eType, size uiPos
 	bool						bEndY;
 	CExcellonCommandCoordinate*	pcCoordinate;
 	CExcellonCommandSlot*		pcSlot;
-	TRISTATE					tResult;
+	ETristate					tResult;
 
 	tResult = ParseCoordinates(&uiPosition, &cX, &bX, &cY, &bY);
 	if (tResult != TRITRUE)
@@ -596,7 +596,7 @@ bool CExcellonParser::GetNumber(size* puiPosition, CNumber* pcNumber, bool bNeed
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CExcellonParser::Error(const char* szError)
+ETristate CExcellonParser::Error(const char* szError)
 {
 	CChars	sz;
 

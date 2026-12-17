@@ -8,10 +8,10 @@
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseCharacter(char* sz, uint16* pc, uint16* piWidth)
+ETristate ParseCharacter(char* sz, uint16* pc, uint16* piWidth)
 {
 	CTextParser		cParser;
-	TRISTATE		tResult;
+	ETristate		tResult;
 
 	cParser.Init(sz);
 	tResult = cParser.GetCharacterLiteral(pc, true, piWidth, false);
@@ -25,7 +25,7 @@ TRISTATE ParseCharacter(char* sz, uint16* pc, uint16* piWidth)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void AssertCharacter(TRISTATE tResult, uint16 cActual, uint16 cExpected, uint16 iWidthActual, uint16 iWidthExpected)
+void AssertCharacter(ETristate tResult, uint16 cActual, uint16 cExpected, uint16 iWidthActual, uint16 iWidthExpected)
 {
 	AssertTristate(TRITRUE, tResult);
 	AssertShort(cExpected, cActual);
@@ -39,7 +39,7 @@ void AssertCharacter(TRISTATE tResult, uint16 cActual, uint16 cExpected, uint16 
 //////////////////////////////////////////////////////////////////////////
 void TestJavaParserGetCharacterSimple(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	uint16		c;
 	uint16		iWidth;
 
@@ -68,7 +68,7 @@ void TestJavaParserGetCharacterSimple(void)
 //////////////////////////////////////////////////////////////////////////
 void TestJavaParserGetCharacterEscapeCode(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	uint16		c;
 	uint16		iWidth;
 
@@ -118,7 +118,7 @@ void TestJavaParserGetCharacterEscapeCode(void)
 //////////////////////////////////////////////////////////////////////////
 void TestJavaParserGetCharacterEscapeOctal(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	uint16		c;
 	uint16		iWidth;
 
@@ -156,7 +156,7 @@ void TestJavaParserGetCharacterEscapeOctal(void)
 //////////////////////////////////////////////////////////////////////////
 void TestJavaParserGetCharacterEscapeHexadecimal(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	uint16		c;
 	uint16		iWidth;
 
@@ -200,7 +200,7 @@ void TestJavaParserGetCharacterEscapeHexadecimal(void)
 //////////////////////////////////////////////////////////////////////////
 void TestJavaParserGetCharacterEscapeUnicode(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	uint16		c;
 	uint16		iWidth;
 

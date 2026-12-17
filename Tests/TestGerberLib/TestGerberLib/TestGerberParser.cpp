@@ -19,7 +19,7 @@ void TestGerberParserCommandEndOfFile(void)
 	CChars					szGerberFile;
 	CGerberParser			cParser;
 	CGerberCommands			cCommands;
-	TRISTATE				tResult;
+	ETristate				tResult;
 	size					uiNumCommands;
 	CGerberCommand*			pcCommand;
 
@@ -52,7 +52,7 @@ void TestGerberParserCommandComment(void)
 	CChars					szGerberFile;
 	CGerberParser			cParser;
 	CGerberCommands			cCommands;
-	TRISTATE				tResult;
+	ETristate				tResult;
 	size					uiNumCommands;
 	CGerberCommand*			pcCommand;
 	CGerberCommandComment*	pcComment;
@@ -103,7 +103,7 @@ void TestGerberParserCommandFormatSpecifier(void)
 	CChars							szGerberFile;
 	CGerberParser					cParser;
 	CGerberCommands					cCommands;
-	TRISTATE						tResult;
+	ETristate						tResult;
 	size							uiNumCommands;
 	CGerberCommand*					pcCommand;
 	CGerberCommandFormatSpecifier*	pcFormatSpecifier;
@@ -154,7 +154,7 @@ void TestGerberParserCommandMeasurementMode(void)
 	CChars							szGerberFile;
 	CGerberParser					cParser;
 	CGerberCommands					cCommands;
-	TRISTATE						tResult;
+	ETristate						tResult;
 	size							uiNumCommands;
 	CGerberCommand*					pcCommand;
 	CGerberCommandMeasurementMode*	pcMeasurementMode;
@@ -243,7 +243,7 @@ void TestGerberParserCommandPlotMode(void)
 	CChars							szGerberFile;
 	CGerberParser					cParser;
 	CGerberCommands					cCommands;
-	TRISTATE						tResult;
+	ETristate						tResult;
 	size							uiNumCommands;
 	CGerberCommand*					pcCommand;
 	CGerberCommandPlotMode*			pcPlotMode;
@@ -299,7 +299,7 @@ void TestGerberParserCommandLoadPolarity(void)
 	CChars							szGerberFile;
 	CGerberParser					cParser;
 	CGerberCommands					cCommands;
-	TRISTATE						tResult;
+	ETristate						tResult;
 	size							uiNumCommands;
 	CGerberCommand*					pcCommand;
 	CGerberCommandLoadPolarity*		pcPolarity;
@@ -345,7 +345,7 @@ void TestGerberParserCommandLoadMirroring(void)
 	CChars							szGerberFile;
 	CGerberParser					cParser;
 	CGerberCommands					cCommands;
-	TRISTATE						tResult;
+	ETristate						tResult;
 	size							uiNumCommands;
 	CGerberCommand*					pcCommand;
 	CGerberCommandLoadMirroring*	pcMirroring;
@@ -401,7 +401,7 @@ void TestGerberParserCommandLoadRotation(void)
 	CChars							szGerberFile;
 	CGerberParser					cParser;
 	CGerberCommands					cCommands;
-	TRISTATE						tResult;
+	ETristate						tResult;
 	size							uiNumCommands;
 	CGerberCommand*					pcCommand;
 	CGerberCommandLoadRotation*		pcRotation;
@@ -445,7 +445,7 @@ void TestGerberParserCommandLoadScaling(void)
 	CChars							szGerberFile;
 	CGerberParser					cParser;
 	CGerberCommands					cCommands;
-	TRISTATE						tResult;
+	ETristate						tResult;
 	size							uiNumCommands;
 	CGerberCommand*					pcCommand;
 	CGerberCommandLoadScaling*		pcScaling;
@@ -489,7 +489,7 @@ void TestGerberParserCommandFileAttribute(void)
 	CChars							szGerberFile;
 	CGerberParser					cParser;
 	CGerberCommands					cCommands;
-	TRISTATE						tResult;
+	ETristate						tResult;
 	size							uiNumCommands;
 	CGerberCommand*					pcCommand;
 	CGerberCommandFileAttribute*	pcAttribute;
@@ -566,7 +566,7 @@ void TestGerberParserCommandApertureAttribute(void)
 	CChars								szGerberFile;
 	CGerberParser						cParser;
 	CGerberCommands						cCommands;
-	TRISTATE							tResult;
+	ETristate							tResult;
 	size								uiNumCommands;
 	CGerberCommand*						pcCommand;
 	CGerberCommandApertureAttribute*	pcAttribute;
@@ -612,7 +612,7 @@ void TestGerberParserCommandObjectAttribute(void)
 	CChars								szGerberFile;
 	CGerberParser						cParser;
 	CGerberCommands						cCommands;
-	TRISTATE							tResult;
+	ETristate							tResult;
 	size								uiNumCommands;
 	CGerberCommand*						pcCommand;
 	CGerberCommandObjectAttribute*		pcAttribute;
@@ -658,7 +658,7 @@ void TestGerberParserCommandDeleteAttribute(void)
 	CChars								szGerberFile;
 	CGerberParser						cParser;
 	CGerberCommands						cCommands;
-	TRISTATE							tResult;
+	ETristate							tResult;
 	size								uiNumCommands;
 	CGerberCommand*						pcCommand;
 	CGerberCommandDeleteAttribute*		pcAttribute;
@@ -704,7 +704,7 @@ void TestGerberParserCommandApertureDefine(void)
 	CChars							szGerberFile;
 	CGerberParser					cParser;
 	CGerberCommands					cCommands;
-	TRISTATE						tResult;
+	ETristate						tResult;
 	size							uiNumCommands;
 	CGerberCommand*					pcCommand;
 	CGerberCommandApertureDefine*	pcAperture;
@@ -811,7 +811,7 @@ void TestGerberParserCommandSetAperture(void)
 	CChars						szGerberFile;
 	CGerberParser				cParser;
 	CGerberCommands				cCommands;
-	TRISTATE					tResult;
+	ETristate					tResult;
 	size						uiNumCommands;
 	CGerberCommand*				pcCommand;
 	CGerberCommandSetAperture*	pcSetAperture;
@@ -855,7 +855,7 @@ void TestGerberParserCommandOperation(void)
 	CChars						szGerberFile;
 	CGerberParser				cParser;
 	CGerberCommands				cCommands;
-	TRISTATE					tResult;
+	ETristate					tResult;
 	size						uiNumCommands;
 	CGerberCommand*				pcCommand;
 	CGerberCommandOperation*	pcOperation;
@@ -991,10 +991,10 @@ void TestGerberParserCommandOperation(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseGerberText(char* szText, CGerberCommands* pcCommands)
+ETristate ParseGerberText(char* szText, CGerberCommands* pcCommands)
 {
 	CGerberParser	cParser;
-	TRISTATE		tResult;
+	ETristate		tResult;
 
 	cParser.Init(szText, strlen(szText), "none.txt", pcCommands);
 	tResult = cParser.Parse();
@@ -1007,7 +1007,7 @@ TRISTATE ParseGerberText(char* szText, CGerberCommands* pcCommands)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseGerberFile(char* szName, CGerberCommands* pcCommands)
+ETristate ParseGerberFile(char* szName, CGerberCommands* pcCommands)
 {
 	return ParseGerberFile("Ucamco", szName, pcCommands);
 }
@@ -1017,12 +1017,12 @@ TRISTATE ParseGerberFile(char* szName, CGerberCommands* pcCommands)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseGerberFile(char* szDirectory, char* szName, CGerberCommands* pcCommands)
+ETristate ParseGerberFile(char* szDirectory, char* szName, CGerberCommands* pcCommands)
 {
 	CTextFile		cFile;
 	CGerberParser	cParser;
 	CChars			szFileName;
-	TRISTATE		tResult;
+	ETristate		tResult;
 
 	szFileName.Init("Input" _FS_);
 	szFileName.Append(szDirectory);
@@ -1057,7 +1057,7 @@ TRISTATE ParseGerberFile(char* szDirectory, char* szName, CGerberCommands* pcCom
 void AssertGerberError(char* szText, char* szExpectedError)
 {
 	CGerberCommands		cCommands;
-	TRISTATE			tResult;
+	ETristate			tResult;
 	CLogToMemory		cMemoryLog;
 	char				szLogText[1000];
 
@@ -1078,7 +1078,7 @@ void AssertGerberError(char* szText, char* szExpectedError)
 void TestGerberParserCommandQuadrantMode(void)
 {
 	CGerberCommands				cCommands;
-	TRISTATE					tResult;
+	ETristate					tResult;
 	CGerberCommandQuadrantMode*	pcQuadrantMode;
 
 	cCommands.Init();
@@ -1111,7 +1111,7 @@ void TestGerberParserCommandQuadrantMode(void)
 void TestGerberParserRegion(void)
 {
 	CGerberCommands			cCommands;
-	TRISTATE				tResult;
+	ETristate				tResult;
 	CGerberCommandRegion*	pcRegion;
 	CGerberCommands*		pcContour;
 
@@ -1173,7 +1173,7 @@ void TestGerberParserRegion(void)
 void TestGerberParserApertureBlock(void)
 {
 	CGerberCommands					cCommands;
-	TRISTATE						tResult;
+	ETristate						tResult;
 	CGerberCommandApertureBlock*	pcBlock;
 	CGerberCommands*				pcBlockCommands;
 
@@ -1248,7 +1248,7 @@ void TestGerberParserApertureBlock(void)
 void TestGerberParserStepAndRepeat(void)
 {
 	CGerberCommands					cCommands;
-	TRISTATE						tResult;
+	ETristate						tResult;
 	CGerberCommandStepAndRepeat*	pcStepAndRepeat;
 	CGerberCommands*				pcRepeated;
 
@@ -1305,7 +1305,7 @@ void TestGerberParserStepAndRepeat(void)
 void TestGerberParserVariableDefinitionMacro(void)
 {
 	CGerberCommands								cCommands;
-	TRISTATE									tResult;
+	ETristate									tResult;
 	CGerberCommandApertureMacro*				pcMacro;
 	CGerberApertureMacroVariableDefinition*		pcVariable;
 
@@ -1410,7 +1410,7 @@ void TestGerberParserCarriageReturns(void)
 void TestGerberParserUcamcoExamples(void)
 {
 	CGerberCommands					cCommands;
-	TRISTATE						tResult;
+	ETristate						tResult;
 	CGerberCommands*				pcInner;
 	CGerberCommandApertureBlock*	pcBlock;
 	CGerberCommandStepAndRepeat*	pcStepAndRepeat;
@@ -1602,7 +1602,7 @@ void TestGerberParserCircleMacro(void)
 	CChars							szGerberFile;
 	CGerberParser					cParser;
 	CGerberCommands					cCommands;
-	TRISTATE						tResult;
+	ETristate						tResult;
 	size							uiNumCommands;
 	CGerberCommand*					pcCommand;
 	CGerberCommandApertureMacro*	pcApetureMacro;
@@ -1671,7 +1671,7 @@ void TestGerberParserVectorLineMacro(void)
 	CChars								szGerberFile;
 	CGerberParser						cParser;
 	CGerberCommands						cCommands;
-	TRISTATE							tResult;
+	ETristate							tResult;
 	size								uiNumCommands;
 	CGerberCommand*						pcCommand;
 	CGerberCommandApertureMacro*		pcApetureMacro;
@@ -1741,7 +1741,7 @@ void TestGerberParserCenterLineMacro(void)
 	CChars								szGerberFile;
 	CGerberParser						cParser;
 	CGerberCommands						cCommands;
-	TRISTATE							tResult;
+	ETristate							tResult;
 	size								uiNumCommands;
 	CGerberCommand*						pcCommand;
 	CGerberCommandApertureMacro*		pcApetureMacro;
@@ -1809,7 +1809,7 @@ void TestGerberParserOutlineMacro(void)
 	CChars								szGerberFile;
 	CGerberParser						cParser;
 	CGerberCommands						cCommands;
-	TRISTATE							tResult;
+	ETristate							tResult;
 	size								uiNumCommands;
 	CGerberCommand*						pcCommand;
 	CGerberCommandApertureMacro*		pcApetureMacro;
@@ -1911,7 +1911,7 @@ void TestGerberParserCommentMacro(void)
 	CChars								szGerberFile;
 	CGerberParser						cParser;
 	CGerberCommands						cCommands;
-	TRISTATE							tResult;
+	ETristate							tResult;
 	size								uiNumCommands;
 	CGerberCommand*						pcCommand;
 	CGerberCommandApertureMacro*		pcApetureMacro;
@@ -1993,7 +1993,7 @@ void TestGerberParserPolygonMacro(void)
 	CChars							szGerberFile;
 	CGerberParser					cParser;
 	CGerberCommands					cCommands;
-	TRISTATE						tResult;
+	ETristate						tResult;
 	size							uiNumCommands;
 	CGerberCommand*					pcCommand;
 	CGerberCommandApertureMacro*	pcApetureMacro;
@@ -2066,7 +2066,7 @@ void TestGerberParserThermalMacro(void)
 	CChars							szGerberFile;
 	CGerberParser					cParser;
 	CGerberCommands					cCommands;
-	TRISTATE						tResult;
+	ETristate						tResult;
 	size							uiNumCommands;
 	CGerberCommand*					pcCommand;
 	CGerberCommandApertureMacro*	pcApetureMacro;
@@ -2139,7 +2139,7 @@ void TestGerberParserExample1(void)
 	CChars				szGerberFile;
 	CGerberParser		cParser;
 	CGerberCommands		cCommands;
-	TRISTATE			tResult;
+	ETristate			tResult;
 
 	szGerberFile.Init(
 		"%FSLAX26Y26*%\n"
@@ -2178,7 +2178,7 @@ void TestGerberParserPartialKiCadReal(void)
 	CChars				szGerberFile;
 	CGerberParser		cParser;
 	CGerberCommands		cCommands;
-	TRISTATE			tResult;
+	ETristate			tResult;
 
 	szGerberFile.Init(
 		"G04 Gerber Test File*\n"

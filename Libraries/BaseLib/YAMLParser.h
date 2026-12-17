@@ -55,33 +55,33 @@ public:
 	void		Init(const char* szText, const char* szFileName, CMarkupDoc* pcDoc, CLogger* pcLogger);
 	void		Kill(void);
 
-	TRISTATE	Parse(void);
+	ETristate	Parse(void);
 
 protected:
-	TRISTATE	ParseRoot(void);
-	TRISTATE	ParseBlockNode(const char* szName, lsize uiParentIndent, bool bSameIndentSequence);
-	TRISTATE	ParseBlockMapping(const char* szName, lsize uiIndent);
-	TRISTATE	ParseBlockSequence(const char* szName, lsize uiIndent);
-	TRISTATE	ParseInlineValue(const char* szName);
-	TRISTATE	ParseTagged(const char* szName);
-	TRISTATE	ParseFlowSequence(const char* szName);
-	TRISTATE	ParseFlowMapping(const char* szName);
-	TRISTATE	ParseFlowNode(const char* szName);
-	TRISTATE	ParseBlockKey(CChars* pszKey);
-	TRISTATE	ParseFlowKey(CChars* pszKey);
-	TRISTATE	ParseQuoted(CChars* pszValue);
-	TRISTATE	ParseDoubleQuoted(CChars* pszValue);
-	TRISTATE	ParseSingleQuoted(CChars* pszValue);
-	TRISTATE	ParseEscape(CChars* pszValue);
-	TRISTATE	ParsePlain(CChars* pszValue, bool bFlow);
-	TRISTATE	AddScalar(const char* szName, const char* szPlain);
-	TRISTATE	AddTag(const char* szName);
+	ETristate	ParseRoot(void);
+	ETristate	ParseBlockNode(const char* szName, lsize uiParentIndent, bool bSameIndentSequence);
+	ETristate	ParseBlockMapping(const char* szName, lsize uiIndent);
+	ETristate	ParseBlockSequence(const char* szName, lsize uiIndent);
+	ETristate	ParseInlineValue(const char* szName);
+	ETristate	ParseTagged(const char* szName);
+	ETristate	ParseFlowSequence(const char* szName);
+	ETristate	ParseFlowMapping(const char* szName);
+	ETristate	ParseFlowNode(const char* szName);
+	ETristate	ParseBlockKey(CChars* pszKey);
+	ETristate	ParseFlowKey(CChars* pszKey);
+	ETristate	ParseQuoted(CChars* pszValue);
+	ETristate	ParseDoubleQuoted(CChars* pszValue);
+	ETristate	ParseSingleQuoted(CChars* pszValue);
+	ETristate	ParseEscape(CChars* pszValue);
+	ETristate	ParsePlain(CChars* pszValue, bool bFlow);
+	ETristate	AddScalar(const char* szName, const char* szPlain);
+	ETristate	AddTag(const char* szName);
 	void		EndTag(void);
-	TRISTATE	CheckKey(const char* szKey);
-	TRISTATE	CheckIndicator(void);
-	TRISTATE	SkipToContent(void);
-	TRISTATE	EndLine(void);
-	TRISTATE	SkipFlowWhitespace(void);
+	ETristate	CheckKey(const char* szKey);
+	ETristate	CheckIndicator(void);
+	ETristate	SkipToContent(void);
+	ETristate	EndLine(void);
+	ETristate	SkipFlowWhitespace(void);
 
 	bool		IsLineEnd(void);
 	bool		IsSequenceEntry(void);

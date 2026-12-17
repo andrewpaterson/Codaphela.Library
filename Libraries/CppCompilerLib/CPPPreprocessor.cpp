@@ -2026,7 +2026,7 @@ bool CCPPPreprocessor::ProcessConditional(CPPDirective* pcDirective)
 	CPreprocessedTokenCursor	cCursor;
 	CExternalString				cIdentifier;
 	SPreprocessedToken			sToken;
-	TRISTATE					tResult;
+	ETristate					tResult;
 	bool						bDefined;
 	bool						bExtra;
 	SPPSource*					psSource;
@@ -2190,7 +2190,7 @@ const char* CCPPPreprocessor::AlternativeOperator(const char* szName, size uiLen
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CCPPPreprocessor::EvaluateCondition(CPPDirective* pcDirective)
+ETristate CCPPPreprocessor::EvaluateCondition(CPPDirective* pcDirective)
 {
 	CArrayPreprocessedTokens	acRaw;
 	CArrayPreprocessedTokens	acReplaced;
@@ -2202,7 +2202,7 @@ TRISTATE CCPPPreprocessor::EvaluateCondition(CPPDirective* pcDirective)
 	CChars						sz;
 	CChars						szCalculatorError;
 	CChars						szError;
-	TRISTATE					tResult;
+	ETristate					tResult;
 	size						i;
 	size						uiColumn;
 	SPreprocessorPosition		sPos;

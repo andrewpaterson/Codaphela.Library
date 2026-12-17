@@ -366,7 +366,7 @@ static bool GetNumber(SCSVRowImmutable* psCSVRow, SCSVRowImmutable* psHeader, co
 {
 	CChars		sz;
 	CTextParser	cParser;
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	GetCell(psCSVRow, FindColumn(psHeader, szName), &sz);
 	if (sz.Empty())

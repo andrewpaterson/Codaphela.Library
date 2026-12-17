@@ -12,7 +12,7 @@
 void TestXMLParserReadSingleTag(void)
 {
 	CChars			sz;
-	TRISTATE		tResult;
+	ETristate		tResult;
 	CMarkup			cMarkup;
 	uint			uiType;
 	char*			szName;
@@ -63,7 +63,7 @@ void TestXMLParserReadSingleTag(void)
 //////////////////////////////////////////////////////////////////////////
 void TestXMLParserRead(void)
 {
-	TRISTATE		tResult;
+	ETristate		tResult;
 	CMarkup			cMarkup;
 	uint			uiType;
 	CXMLParser		cXMLParser;
@@ -340,7 +340,7 @@ void TestXMLParserErrors(void)
 void TestXMLParserLogisimFile(void)
 {
 	CXMLParser		cXMLParser;
-	TRISTATE		tResult;
+	ETristate		tResult;
 	CMarkup			cMarkup;
 	CLogger			cLogger;
 	CMemoryFile		cMemory;
@@ -372,9 +372,9 @@ void TestXMLParserLogisimFile(void)
 // projects: <ClCompile Include="Main.cpp" />.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseXMLParserText(char* szXML)
+ETristate ParseXMLParserText(char* szXML)
 {
-	TRISTATE		tResult;
+	ETristate		tResult;
 	CMarkup			cMarkup;
 	CXMLParser		cXMLParser;
 
@@ -393,7 +393,7 @@ TRISTATE ParseXMLParserText(char* szXML)
 //////////////////////////////////////////////////////////////////////////
 void TestXMLParserSpaceBeforeTagEnd(void)
 {
-	TRISTATE		tResult;
+	ETristate		tResult;
 	CMarkup			cMarkup;
 	CXMLParser		cXMLParser;
 	CMarkupTag*		pcTag;

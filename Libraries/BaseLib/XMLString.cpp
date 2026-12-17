@@ -22,9 +22,9 @@ bool XMLParserIsAllowedTextChar(uint8 cChar)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE XMLParserParseTextReplacement(CTextParser* pcTextParser, CChars* pszText)
+ETristate XMLParserParseTextReplacement(CTextParser* pcTextParser, CChars* pszText)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	tResult = pcTextParser->GetExactCaseInsensitiveCharacterSequence("amp");
 	if (tResult == TRITRUE)
@@ -96,7 +96,7 @@ TRISTATE XMLParserParseTextReplacement(CTextParser* pcTextParser, CChars* pszTex
 //
 //
 /////////////////////////////////////////////////////////////////////////
-TRISTATE ParseXMLStringSuccess(CChars* psz, char* szString, size* piLength)
+ETristate ParseXMLStringSuccess(CChars* psz, char* szString, size* piLength)
 {
 	if (piLength)
 	{
@@ -116,10 +116,10 @@ TRISTATE ParseXMLStringSuccess(CChars* psz, char* szString, size* piLength)
 //
 //
 /////////////////////////////////////////////////////////////////////////
-TRISTATE ParseXMLTextString(CTextParser* pcTextParser, char* szString, size* piLength)
+ETristate ParseXMLTextString(CTextParser* pcTextParser, char* szString, size* piLength)
 {
 	char		c;
-	TRISTATE	tResult;
+	ETristate	tResult;
 	size		i;
 	CChars		sz;
 
@@ -182,12 +182,12 @@ TRISTATE ParseXMLTextString(CTextParser* pcTextParser, char* szString, size* piL
 //
 //
 /////////////////////////////////////////////////////////////////////////
-TRISTATE ParseXMLValueString(CTextParser* pcTextParser, char* szString, size* piLength)
+ETristate ParseXMLValueString(CTextParser* pcTextParser, char* szString, size* piLength)
 {
 	size		iPos;
 	char		cCurrent;
-	TRISTATE	tSingle;
-	TRISTATE	tDouble;
+	ETristate	tSingle;
+	ETristate	tDouble;
 
 	if (!pcTextParser->IsOutside())
 	{
@@ -253,7 +253,7 @@ TRISTATE ParseXMLValueString(CTextParser* pcTextParser, char* szString, size* pi
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseXMLStringUnset(CTextParser* pcTextParser, char* szString, size* piLength)
+ETristate ParseXMLStringUnset(CTextParser* pcTextParser, char* szString, size* piLength)
 {
 	gcLogger.Error2(__METHOD__, " XML String Parser not set.", NULL);
 	return TRIERROR;

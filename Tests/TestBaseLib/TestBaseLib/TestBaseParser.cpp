@@ -17,7 +17,7 @@
 class CTestBaseParser : public CBaseParser
 {
 public:
-	TRISTATE	MakeError(const char* szError) { return Error(szError); }
+	ETristate	MakeError(const char* szError) { return Error(szError); }
 	CLogger*	GetLogger(void) { return mpcLogger; }
 };
 

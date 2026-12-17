@@ -354,7 +354,7 @@ void CTextParser::SkipNewLine(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetExactCharacter(char c, bool bSkipWhitespace)
+ETristate CTextParser::GetExactCharacter(char c, bool bSkipWhitespace)
 {
 	if (bSkipWhitespace)
 	{
@@ -382,7 +382,7 @@ TRISTATE CTextParser::GetExactCharacter(char c, bool bSkipWhitespace)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetExactCaseInsensitiveCharacter(char c, bool bSkipWhitespace)
+ETristate CTextParser::GetExactCaseInsensitiveCharacter(char c, bool bSkipWhitespace)
 {
 	char	c1;
 	char	c2;
@@ -415,11 +415,11 @@ TRISTATE CTextParser::GetExactCaseInsensitiveCharacter(char c, bool bSkipWhitesp
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetEnumeratedCharacter(char* szCharacters, char* c, bool bSkipWhitespace)
+ETristate CTextParser::GetEnumeratedCharacter(char* szCharacters, char* c, bool bSkipWhitespace)
 {
 	size		iNumCharacters;
 	char		cCurrent;
-	TRISTATE	tResult;
+	ETristate	tResult;
 	size		i;
 
 	if (bSkipWhitespace)
@@ -450,7 +450,7 @@ TRISTATE CTextParser::GetEnumeratedCharacter(char* szCharacters, char* c, bool b
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetCharacter(char* pc)
+ETristate CTextParser::GetCharacter(char* pc)
 {
 	if (!mbOutsideText)
 	{
@@ -470,7 +470,7 @@ TRISTATE CTextParser::GetCharacter(char* pc)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetExactCharacterSequence(const char* szSequence, bool bSkipWhitespace)
+ETristate CTextParser::GetExactCharacterSequence(const char* szSequence, bool bSkipWhitespace)
 {
 	char	cCurrent;
 	size	iPos;
@@ -527,7 +527,7 @@ TRISTATE CTextParser::GetExactCharacterSequence(const char* szSequence, bool bSk
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetLongestIdentifier(const char* const* aszNames, size uiNumNames, size* puiIndex, bool bSkipWhitespace)
+ETristate CTextParser::GetLongestIdentifier(const char* const* aszNames, size uiNumNames, size* puiIndex, bool bSkipWhitespace)
 {
 	return GetLongest(aszNames, uiNumNames, puiIndex, bSkipWhitespace, true);
 }
@@ -537,7 +537,7 @@ TRISTATE CTextParser::GetLongestIdentifier(const char* const* aszNames, size uiN
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetLongestCharacterSequence(const char* const* aszNames, size uiNumNames, size* puiIndex, bool bSkipWhitespace)
+ETristate CTextParser::GetLongestCharacterSequence(const char* const* aszNames, size uiNumNames, size* puiIndex, bool bSkipWhitespace)
 {
 	return GetLongest(aszNames, uiNumNames, puiIndex, bSkipWhitespace, false);
 }
@@ -547,10 +547,10 @@ TRISTATE CTextParser::GetLongestCharacterSequence(const char* const* aszNames, s
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetLongest(const char* const* aszNames, size uiNumNames, size* puiIndex, bool bSkipWhitespace, bool bIdentifier)
+ETristate CTextParser::GetLongest(const char* const* aszNames, size uiNumNames, size* puiIndex, bool bSkipWhitespace, bool bIdentifier)
 {
 	size			i;
-	TRISTATE		tReturn;
+	ETristate		tReturn;
 	size			uiLongestLength;
 	size			uiLength;
 	bool			bFound;
@@ -612,7 +612,7 @@ TRISTATE CTextParser::GetLongest(const char* const* aszNames, size uiNumNames, s
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetExactCaseInsensitiveCharacterSequence(const char* szSequence, bool bSkipWhitespace)
+ETristate CTextParser::GetExactCaseInsensitiveCharacterSequence(const char* szSequence, bool bSkipWhitespace)
 {
 	size	iPos;
 	char	c1;
@@ -673,9 +673,9 @@ TRISTATE CTextParser::GetExactCaseInsensitiveCharacterSequence(const char* szSeq
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetDebugCharacterSequence(char* szSequence)
+ETristate CTextParser::GetDebugCharacterSequence(char* szSequence)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	PushPosition();
 	tResult = GetExactCharacterSequence(szSequence);
@@ -692,7 +692,7 @@ TRISTATE CTextParser::GetDebugCharacterSequence(char* szSequence)
 // empty text included, is TRIFALSE rather than an error.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::SkipUTF8BOM(void)
+ETristate CTextParser::SkipUTF8BOM(void)
 {
 	if (mbOutsideText || (mszParserPos != mszStartOfText) || (RemainingLength() < 3))
 	{
@@ -713,9 +713,9 @@ TRISTATE CTextParser::SkipUTF8BOM(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetExactIdentifier(const char* szIdentifier, bool bSkipWhitespace)
+ETristate CTextParser::GetExactIdentifier(const char* szIdentifier, bool bSkipWhitespace)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	PushPosition();
 
@@ -742,9 +742,9 @@ TRISTATE CTextParser::GetExactIdentifier(const char* szIdentifier, bool bSkipWhi
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetIdentifier(char* szIdentifier, size* piLength, bool bSkipWhitespace)
+ETristate CTextParser::GetIdentifier(char* szIdentifier, size* piLength, bool bSkipWhitespace)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	PushPosition();
 
@@ -771,9 +771,9 @@ TRISTATE CTextParser::GetIdentifier(char* szIdentifier, size* piLength, bool bSk
 //
 //
 /////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetString(char* szString, size* piLength, bool bSkipWhitespace)
+ETristate CTextParser::GetString(char* szString, size* piLength, bool bSkipWhitespace)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	PushPosition();
 
@@ -800,7 +800,7 @@ TRISTATE CTextParser::GetString(char* szString, size* piLength, bool bSkipWhites
 //
 //
 /////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetEscapeCode(char* c)
+ETristate CTextParser::GetEscapeCode(char* c)
 {
 	char	cReturn;
 
@@ -832,7 +832,7 @@ TRISTATE CTextParser::GetEscapeCode(char* c)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetDigit(uint16* pi, uint16 uiBase)
+ETristate CTextParser::GetDigit(uint16* pi, uint16 uiBase)
 {
 	char	cCurrent;
 	uint16	iDigit;
@@ -938,7 +938,7 @@ bool CTextParser::IsDigit(char cCurrent, uint16 uiBase)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetIntegerSuffix(uint16* piSuffix, uint16 iAllowedSuffix)
+ETristate CTextParser::GetIntegerSuffix(uint16* piSuffix, uint16 iAllowedSuffix)
 {
 	char	cCurrent;
 	bool	bU;
@@ -1114,7 +1114,7 @@ TRISTATE CTextParser::GetIntegerSuffix(uint16* piSuffix, uint16 iAllowedSuffix)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetFloatSuffix(uint16* piSuffix, uint16 iAllowedSuffix)
+ETristate CTextParser::GetFloatSuffix(uint16* piSuffix, uint16 iAllowedSuffix)
 {
 	char	cCurrent;
 
@@ -1165,7 +1165,7 @@ TRISTATE CTextParser::GetFloatSuffix(uint16* piSuffix, uint16 iAllowedSuffix)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetSign(int16* pi)
+ETristate CTextParser::GetSign(int16* pi)
 {
 	char	cCurrent;
 
@@ -1198,9 +1198,9 @@ TRISTATE CTextParser::GetSign(int16* pi)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetInteger(uint64* pulli, int16* piSign, uint16* puiNumDigits, bool bSkipWhitespace)
+ETristate CTextParser::GetInteger(uint64* pulli, int16* piSign, uint16* puiNumDigits, bool bSkipWhitespace)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	PushPosition();
 
@@ -1239,10 +1239,10 @@ TRISTATE CTextParser::GetInteger(uint64* pulli, int16* piSign, uint16* puiNumDig
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetInteger(int64* pi, uint16* puiNumDigits, bool bSkipWhitespace)
+ETristate CTextParser::GetInteger(int64* pi, uint16* puiNumDigits, bool bSkipWhitespace)
 {
 	uint64		ulliTemp;
-	TRISTATE	tReturn;
+	ETristate	tReturn;
 	int16		iSign;
 
 	tReturn = GetInteger(&ulliTemp, &iSign, puiNumDigits, bSkipWhitespace);
@@ -1255,10 +1255,10 @@ TRISTATE CTextParser::GetInteger(int64* pi, uint16* puiNumDigits, bool bSkipWhit
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetInteger(uint32* pui, int16* piSign, uint16* puiNumDigits, bool bSkipWhitespace)
+ETristate CTextParser::GetInteger(uint32* pui, int16* piSign, uint16* puiNumDigits, bool bSkipWhitespace)
 {
 	uint64		ulliTemp;
-	TRISTATE	tReturn;
+	ETristate	tReturn;
 	int16		iSign;
 
 	tReturn = GetInteger(&ulliTemp, &iSign, puiNumDigits, bSkipWhitespace);
@@ -1271,10 +1271,10 @@ TRISTATE CTextParser::GetInteger(uint32* pui, int16* piSign, uint16* puiNumDigit
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetInteger(int32* pi, uint16* puiNumDigits, bool bSkipWhitespace)
+ETristate CTextParser::GetInteger(int32* pi, uint16* puiNumDigits, bool bSkipWhitespace)
 {
 	uint64		ulliTemp;
-	TRISTATE	tReturn;
+	ETristate	tReturn;
 	int16		iSign;
 
 	tReturn = GetInteger(&ulliTemp, &iSign, puiNumDigits, bSkipWhitespace);
@@ -1287,13 +1287,13 @@ TRISTATE CTextParser::GetInteger(int32* pi, uint16* puiNumDigits, bool bSkipWhit
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetIntegerLiteral(uint64* pulli, uint16 iAllowedPrefix, uint16* piBase, uint16 iAllowedSuffix, uint16* piSuffix, uint16 uiAllowedSeparator, uint16* puiNumDigits, bool bSkipWhitespace)
+ETristate CTextParser::GetIntegerLiteral(uint64* pulli, uint16 iAllowedPrefix, uint16* piBase, uint16 iAllowedSuffix, uint16* piSuffix, uint16 uiAllowedSeparator, uint16* puiNumDigits, bool bSkipWhitespace)
 {
 	char		cCurrent;
 	char		cNext;
 	bool		bFirstZero;
 	uint16		uiBase;
-	TRISTATE	tResult;
+	ETristate	tResult;
 	uint16		iSuffix;
 	bool		bSeparator;
 
@@ -1412,13 +1412,13 @@ TRISTATE CTextParser::GetIntegerLiteral(uint64* pulli, uint16 iAllowedPrefix, ui
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetFloatLiteral(float128* pldf, uint16 iAllowedPrefix, uint16* piBase, uint16 iAllowedSuffix, uint16* piSuffix, uint16 iAllowedExponent, uint16* piExponent, uint16 uiAllowedSeparator, uint16* piNumWholeDigits, uint16* piNumDecinalDigits, uint16* piNumExponentDigits, bool bSkipWhitespace)
+ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 iAllowedPrefix, uint16* piBase, uint16 iAllowedSuffix, uint16* piSuffix, uint16 iAllowedExponent, uint16* piExponent, uint16 uiAllowedSeparator, uint16* piNumWholeDigits, uint16* piNumDecinalDigits, uint16* piNumExponentDigits, bool bSkipWhitespace)
 {
 	char		cCurrent;
 	char		cNext;
 	bool		bFirstZero;
 	uint16		uiBase;
-	TRISTATE	tResult;
+	ETristate	tResult;
 	uint16		iSuffix;
 	uint16		iExponent;
 	uint64		ulliWholeNumber;
@@ -1659,7 +1659,7 @@ float128	CTextParser::MakeLongDouble(uint16 uiBase, uint64 ulliWholeNumber, uint
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetSingleInteger(char cCurrent, uint64* pulli, uint16* piBase, uint16* puiNumDigits)
+ETristate CTextParser::GetSingleInteger(char cCurrent, uint64* pulli, uint16* piBase, uint16* puiNumDigits)
 {
 	if (cCurrent >= '0' && cCurrent <= '9')
 	{
@@ -1681,12 +1681,12 @@ TRISTATE CTextParser::GetSingleInteger(char cCurrent, uint64* pulli, uint16* piB
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetDigits(uint64* pulli, int16* piSign, uint16* puiNumDigits, bool bSkipWhitespace, bool bTestSign, uint16 uiBase, uint16 uiAllowedSeparator)
+ETristate CTextParser::GetDigits(uint64* pulli, int16* piSign, uint16* puiNumDigits, bool bSkipWhitespace, bool bTestSign, uint16 uiBase, uint16 uiAllowedSeparator)
 {
 	uint64		ulliValue;
 	int16		iSign;
 	uint16		iTemp;
-	TRISTATE	tReturn;
+	ETristate	tReturn;
 	bool		bFirstDigit;
 	uint16		uiNumDigits;
 
@@ -1791,7 +1791,7 @@ TRISTATE CTextParser::GetDigits(uint64* pulli, int16* piSign, uint16* puiNumDigi
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetIntegerSeparator(uint16 uiAllowedSeparator)
+ETristate CTextParser::GetIntegerSeparator(uint16 uiAllowedSeparator)
 {
 	char	cCurrent;
 
@@ -1840,9 +1840,9 @@ TRISTATE CTextParser::GetIntegerSeparator(uint16 uiAllowedSeparator)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetHexadecimal(uint64* pulli, uint16* puiNumDigits, bool bSkipWhitespace)
+ETristate CTextParser::GetHexadecimal(uint64* pulli, uint16* puiNumDigits, bool bSkipWhitespace)
 {
-	TRISTATE	tReturn;
+	ETristate	tReturn;
 
 	PushPosition();
 
@@ -1882,11 +1882,11 @@ TRISTATE CTextParser::GetHexadecimal(uint64* pulli, uint16* puiNumDigits, bool b
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetHexadecimalPart(uint64* pulli, uint16* puiNumDigits, uint16 iMaxDigits)
+ETristate CTextParser::GetHexadecimalPart(uint64* pulli, uint16* puiNumDigits, uint16 iMaxDigits)
 {
 	uint64		iNum;
 	uint16		iTemp;
-	TRISTATE	tReturn;
+	ETristate	tReturn;
 	uint16		uiNumDigits;
 
 	*pulli = 0;
@@ -1944,11 +1944,11 @@ TRISTATE CTextParser::GetHexadecimalPart(uint64* pulli, uint16* puiNumDigits, ui
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetOctal(uint64* pulli, uint16* puiNumDigits, bool bSkipWhitespace)
+ETristate CTextParser::GetOctal(uint64* pulli, uint16* puiNumDigits, bool bSkipWhitespace)
 {
 	uint64		iNum;
 	uint16		iTemp;
-	TRISTATE	tReturn;
+	ETristate	tReturn;
 	uint16		uiNumDigits;
 
 	PushPosition();
@@ -2019,10 +2019,10 @@ TRISTATE CTextParser::GetOctal(uint64* pulli, uint16* puiNumDigits, bool bSkipWh
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetFloat(float* pf, bool bSkipWhitespace)
+ETristate CTextParser::GetFloat(float* pf, bool bSkipWhitespace)
 {
 	double		d;
-	TRISTATE	t;
+	ETristate	t;
 
 	t = GetFloat(&d, bSkipWhitespace);
 	if (t == TRITRUE)
@@ -2037,11 +2037,11 @@ TRISTATE CTextParser::GetFloat(float* pf, bool bSkipWhitespace)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetFloat(double* pf, bool bSkipWhitespace)
+ETristate CTextParser::GetFloat(double* pf, bool bSkipWhitespace)
 {
 	uint64		ulliLeft;
 	uint64		ulliRight;
-	TRISTATE	tReturn;
+	ETristate	tReturn;
 	uint16		iNumDecimals;
 	double		fLeft;
 	double		fRight;
@@ -2172,10 +2172,10 @@ TRISTATE CTextParser::GetFloat(double* pf, bool bSkipWhitespace)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetFloatWithExponent(float* pf, bool bSkipWhitespace)
+ETristate CTextParser::GetFloatWithExponent(float* pf, bool bSkipWhitespace)
 {
 	double		d;
-	TRISTATE	t;
+	ETristate	t;
 
 	t = GetFloatWithExponent(&d, bSkipWhitespace);
 	if (t == TRITRUE)
@@ -2192,9 +2192,9 @@ TRISTATE CTextParser::GetFloatWithExponent(float* pf, bool bSkipWhitespace)
 // by digits is an error, as a decimal point that is not followed by digits is in GetFloat.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetFloatWithExponent(double* pf, bool bSkipWhitespace)
+ETristate CTextParser::GetFloatWithExponent(double* pf, bool bSkipWhitespace)
 {
-	TRISTATE	tReturn;
+	ETristate	tReturn;
 	uint64		ulliExponent;
 	int16		iSign;
 
@@ -2233,7 +2233,7 @@ TRISTATE CTextParser::GetFloatWithExponent(double* pf, bool bSkipWhitespace)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetNumber(CNumber* pcNumber, bool bSkipWhitespace)
+ETristate CTextParser::GetNumber(CNumber* pcNumber, bool bSkipWhitespace)
 {
 	return GetNumber(pcNumber, DEFAULT_WHOLE_NUMBERS, DEFAULT_DECIMALS, bSkipWhitespace);
 }
@@ -2243,13 +2243,13 @@ TRISTATE CTextParser::GetNumber(CNumber* pcNumber, bool bSkipWhitespace)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetNumber(CNumber* pcNumber, int16 cMaxWholeNumbers, int16 cMaxDecimals, bool bSkipWhitespace)
+ETristate CTextParser::GetNumber(CNumber* pcNumber, int16 cMaxWholeNumbers, int16 cMaxDecimals, bool bSkipWhitespace)
 {
 	//This should be a part of the STextParserConfig.
 
 	const char*	szStart;
 	double		fIgnored;
-	TRISTATE	tResult;
+	ETristate	tResult;
 	int16		iLength;
 	CNumber*	pcResult;
 
@@ -2307,10 +2307,10 @@ void CTextParser::LoadState(SParseState* psParserState)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::FindExactIdentifier(char* szIdentifier)
+ETristate CTextParser::FindExactIdentifier(char* szIdentifier)
 {
 	const char*		szPosition;
-	TRISTATE		result;
+	ETristate		result;
 
 	PushPosition();
 	SkipWhitespace();
@@ -2344,10 +2344,10 @@ TRISTATE CTextParser::FindExactIdentifier(char* szIdentifier)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::FindExactCharacterSequence(const char* szSequence)
+ETristate CTextParser::FindExactCharacterSequence(const char* szSequence)
 {
 	const char*		szPosition;
-	TRISTATE		result;
+	ETristate		result;
 
 	PushPosition();
 	for (;;)
@@ -2395,7 +2395,7 @@ void CTextParser::Restart(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::FindStartOfLine(void)
+ETristate CTextParser::FindStartOfLine(void)
 {
 	char	cCurrent;
 
@@ -2441,7 +2441,7 @@ TRISTATE CTextParser::FindStartOfLine(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::FindEndOfLine(void)
+ETristate CTextParser::FindEndOfLine(void)
 {
 	char	cCurrent;
 
@@ -2487,7 +2487,7 @@ TRISTATE CTextParser::FindEndOfLine(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::FindWhitespace(void)
+ETristate CTextParser::FindWhitespace(void)
 {
 	char	cCurrent;
 	bool	bStartOfComment;
@@ -2531,9 +2531,9 @@ TRISTATE CTextParser::FindWhitespace(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetHFExactIdentifierAndInteger(char* szIdentifier, int64* piInt)
+ETristate CTextParser::GetHFExactIdentifierAndInteger(char* szIdentifier, int64* piInt)
 {
-	TRISTATE	tReturn;
+	ETristate	tReturn;
 
 	PushPosition();
 
@@ -2559,9 +2559,9 @@ TRISTATE CTextParser::GetHFExactIdentifierAndInteger(char* szIdentifier, int64* 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetHFExactIdentifierAndString(char* szIdentifier, char* szString)
+ETristate CTextParser::GetHFExactIdentifierAndString(char* szIdentifier, char* szString)
 {
-	TRISTATE	tReturn;
+	ETristate	tReturn;
 
 	PushPosition();
 
@@ -2587,10 +2587,10 @@ TRISTATE CTextParser::GetHFExactIdentifierAndString(char* szIdentifier, char* sz
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetHFOpeningQuote(char* pcDestQuoteType)
+ETristate CTextParser::GetHFOpeningQuote(char* pcDestQuoteType)
 {
-	TRISTATE	tSingle;
-	TRISTATE	tDouble;
+	ETristate	tSingle;
+	ETristate	tDouble;
 
 	tDouble = TRIFALSE;
 	tSingle = GetExactCharacter('\'');
@@ -2614,9 +2614,9 @@ TRISTATE CTextParser::GetHFOpeningQuote(char* pcDestQuoteType)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetHFClosingQuote(char cQuoteType)
+ETristate CTextParser::GetHFClosingQuote(char cQuoteType)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	tResult = GetExactCharacter(cQuoteType);
 	ReturnErrorOnErrorAndFalse(tResult);
@@ -2628,7 +2628,7 @@ TRISTATE CTextParser::GetHFClosingQuote(char cQuoteType)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::ReadLine(CTextParser* pcLine)
+ETristate CTextParser::ReadLine(CTextParser* pcLine)
 {
 	const char*	szStart;
 	const char*	szEnd;
@@ -3060,10 +3060,10 @@ void CTextParser::Dump(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseInteger(int64* pi, char* szText)
+ETristate ParseInteger(int64* pi, char* szText)
 {
 	CTextParser	cTextParser;
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	cTextParser.Init(szText);
 	tResult = cTextParser.GetInteger(pi);
@@ -3077,10 +3077,10 @@ TRISTATE ParseInteger(int64* pi, char* szText)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseFloat(double* pf, char* szText)
+ETristate ParseFloat(double* pf, char* szText)
 {
 	CTextParser		cTextParser;
-	TRISTATE		tResult;
+	ETristate		tResult;
 	double			f;
 	int64			iExponent;
 	uint16			iTemp;
@@ -3125,9 +3125,9 @@ TRISTATE ParseFloat(double* pf, char* szText)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16* piCharacterWidth, bool bSkipWhitespace)
+ETristate CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16* piCharacterWidth, bool bSkipWhitespace)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	uint16		iWidth;
 	uint16		ui;
 
@@ -3191,9 +3191,9 @@ TRISTATE CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16* 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16* piCharacterWidth)
+ETristate CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16* piCharacterWidth)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	char		c;
 	char		cEscape;
 	uint16		iWidth;
@@ -3334,9 +3334,9 @@ TRISTATE CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16* 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CTextParser::GetStringLiteral(void* szDest, size uiDestByteLength, bool bAllowUTF16, size* piCharacterCount, uint16* piCharacterWidth, bool bSkipWhitespace)
+ETristate CTextParser::GetStringLiteral(void* szDest, size uiDestByteLength, bool bAllowUTF16, size* piCharacterCount, uint16* piCharacterWidth, bool bSkipWhitespace)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	uint16		iWidth;
 	uint16		ui;
 	size		iPosition;
@@ -3488,7 +3488,7 @@ uint16 CTextParser::ChangeWidth(uint16 iWidth, uint16 iOldWidth, void* szDest, s
 void CTextParser::GetLineLocationMarkerString(CChars* pszDest)
 {
 	STextPosition		sState;
-	TRISTATE			tResult;
+	ETristate			tResult;
 	const char*			szStartOfLine;
 	const char*			szEndOfLine;
 	CChars				szMarker;

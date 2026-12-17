@@ -64,11 +64,11 @@ protected:
 	bool		mbError;
 
 public:
-	static TRISTATE	Evaluate(CArrayPPExpressionTokens* pasTokens, size uiTextLength, CChars* pszError);
+	static ETristate	Evaluate(CArrayPPExpressionTokens* pasTokens, size uiTextLength, CChars* pszError);
 
 	void		Init(CArrayPPExpressionTokens* pasTokens, size uiTextLength, CChars* pszError);
 	void		Kill(void);
-	TRISTATE	Evaluate(void);
+	ETristate	Evaluate(void);
 
 protected:
 	SPPValue	Conditional(bool bEvaluate);

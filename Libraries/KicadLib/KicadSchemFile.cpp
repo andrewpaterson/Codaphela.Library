@@ -159,7 +159,7 @@ bool CKicadSchemFile::Import(char* szText, lsize iTextLen, char* szFileName)
 	CKicadSchemExpressions	cExpressions;
 	CKicadSchemImporter		cImporter;
 	CFileUtil				cFileUtil;
-	TRISTATE				tResult;
+	ETristate				tResult;
 
 	//The text must not contain carriage returns (see CTextFile::PassifyNewlines).
 	mszFileName.Clear();

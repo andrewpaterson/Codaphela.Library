@@ -90,56 +90,56 @@ public:
 	lsize			UsedLength(void);
 	lsize			SearchLength(void);
 
-	TRISTATE		GetExactCharacter(char c, bool bSkipWhitespace = true);
-	TRISTATE		GetExactCaseInsensitiveCharacter(char c, bool bSkipWhitespace = true);
-	TRISTATE		GetEnumeratedCharacter(char* szCharacters, char* c, bool bSkipWhitespace = true);
-	TRISTATE		GetCharacter(char* pc);
-	TRISTATE		GetEscapeCode(char* c);
+	ETristate		GetExactCharacter(char c, bool bSkipWhitespace = true);
+	ETristate		GetExactCaseInsensitiveCharacter(char c, bool bSkipWhitespace = true);
+	ETristate		GetEnumeratedCharacter(char* szCharacters, char* c, bool bSkipWhitespace = true);
+	ETristate		GetCharacter(char* pc);
+	ETristate		GetEscapeCode(char* c);
 
-	TRISTATE		GetExactIdentifier(const char* szIdentifier, bool bSkipWhitespace = true);
-	TRISTATE		GetIdentifier(char* szIdentifier, size* piLength = NULL, bool bSkipWhitespace = true);
-	TRISTATE		GetString(char* szString, size* piLength = NULL, bool bSkipWhitespace = true);
-	TRISTATE		GetExactCharacterSequence(const char* szSequence, bool bSkipWhitespace = true);
-	TRISTATE		GetLongestIdentifier(const char* const* aszNames, size uiNumNames, size* puiIndex, bool bSkipWhitespace = true);
-	TRISTATE		GetLongestCharacterSequence(const char* const* aszNames, size uiNumNames, size* puiIndex, bool bSkipWhitespace = true);
-	TRISTATE		GetExactCaseInsensitiveCharacterSequence(const char* szSequence, bool bSkipWhitespace = true);
+	ETristate		GetExactIdentifier(const char* szIdentifier, bool bSkipWhitespace = true);
+	ETristate		GetIdentifier(char* szIdentifier, size* piLength = NULL, bool bSkipWhitespace = true);
+	ETristate		GetString(char* szString, size* piLength = NULL, bool bSkipWhitespace = true);
+	ETristate		GetExactCharacterSequence(const char* szSequence, bool bSkipWhitespace = true);
+	ETristate		GetLongestIdentifier(const char* const* aszNames, size uiNumNames, size* puiIndex, bool bSkipWhitespace = true);
+	ETristate		GetLongestCharacterSequence(const char* const* aszNames, size uiNumNames, size* puiIndex, bool bSkipWhitespace = true);
+	ETristate		GetExactCaseInsensitiveCharacterSequence(const char* szSequence, bool bSkipWhitespace = true);
 
-	TRISTATE		GetDigit(uint16* pi, uint16 uiBase = 10);
-	TRISTATE		GetSign(int16* pi);
-	TRISTATE		GetDigits(uint64* pulli, int16* piSign, uint16* puiNumDigits, bool bSkipWhitespace = true, bool bTestSign = true, uint16 uiBase = 10, uint16 uiAllowedSeparator = NUMBER_SEPARATOR_NONE);
-	TRISTATE		GetInteger(uint64* pulli, int16* piSign, uint16* puiNumDigits = NULL, bool bSkipWhitespace = true);
-	TRISTATE		GetInteger(int64* pi, uint16* puiNumDigits = NULL, bool bSkipWhitespace = true);
-	TRISTATE		GetInteger(uint32* pui, int16* piSign, uint16* puiNumDigits = NULL, bool bSkipWhitespace = true);
-	TRISTATE		GetInteger(int32* pi, uint16* puiNumDigits = NULL, bool bSkipWhitespace = true);
-	TRISTATE		GetHexadecimal(uint64* pulli, uint16* puiNumDigits = NULL, bool bSkipWhitespace = true);
-	TRISTATE		GetHexadecimalPart(uint64* pulli, uint16* puiNumDigits, uint16 iMaxDigits = 16);
-	TRISTATE		GetOctal(uint64* pulli, uint16* puiNumDigits = NULL, bool bSkipWhitespace = true);
-	TRISTATE		GetFloat(float* pf, bool bSkipWhitespace = true);
-	TRISTATE		GetFloat(double* pf, bool bSkipWhitespace = true);
-	TRISTATE		GetFloatWithExponent(float* pf, bool bSkipWhitespace = true);
-	TRISTATE		GetFloatWithExponent(double* pf, bool bSkipWhitespace = true);
-	TRISTATE		GetNumber(CNumber* pcNumber, bool bSkipWhitespace = true);
-	TRISTATE		GetNumber(CNumber* pcNumber, int16 cMaxWholeNumbers, int16 cMaxDecimals, bool bSkipWhitespace = true);
-	TRISTATE		GetIntegerLiteral(uint64* pulli, uint16 iAllowedPrefix, uint16* piBase, uint16 iAllowedSuffix, uint16* piSuffix, uint16 uiAllowedSeparator, uint16* puiNumDigits, bool bSkipWhitespace);
-	TRISTATE		GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16* piCharacterWidth, bool bSkipWhitespace);
-	TRISTATE		GetStringLiteral(void* szDest, size uiDestByteLength, bool bAllowUTF16, size* piCharacterCount, uint16* piCharacterWidth, bool bSkipWhitespace);
-	TRISTATE		GetFloatLiteral(float128* pldf, uint16 iAllowedPrefix, uint16* piBase, uint16 iAllowedSuffix, uint16* piSuffix, uint16 iAllowedExponent, uint16* piExponent, uint16 uiAllowedSeparator, uint16* piNumWholeDigits, uint16* piNumDecimalDigits, uint16* piNumExponentDigits, bool bSkipWhitespace);
+	ETristate		GetDigit(uint16* pi, uint16 uiBase = 10);
+	ETristate		GetSign(int16* pi);
+	ETristate		GetDigits(uint64* pulli, int16* piSign, uint16* puiNumDigits, bool bSkipWhitespace = true, bool bTestSign = true, uint16 uiBase = 10, uint16 uiAllowedSeparator = NUMBER_SEPARATOR_NONE);
+	ETristate		GetInteger(uint64* pulli, int16* piSign, uint16* puiNumDigits = NULL, bool bSkipWhitespace = true);
+	ETristate		GetInteger(int64* pi, uint16* puiNumDigits = NULL, bool bSkipWhitespace = true);
+	ETristate		GetInteger(uint32* pui, int16* piSign, uint16* puiNumDigits = NULL, bool bSkipWhitespace = true);
+	ETristate		GetInteger(int32* pi, uint16* puiNumDigits = NULL, bool bSkipWhitespace = true);
+	ETristate		GetHexadecimal(uint64* pulli, uint16* puiNumDigits = NULL, bool bSkipWhitespace = true);
+	ETristate		GetHexadecimalPart(uint64* pulli, uint16* puiNumDigits, uint16 iMaxDigits = 16);
+	ETristate		GetOctal(uint64* pulli, uint16* puiNumDigits = NULL, bool bSkipWhitespace = true);
+	ETristate		GetFloat(float* pf, bool bSkipWhitespace = true);
+	ETristate		GetFloat(double* pf, bool bSkipWhitespace = true);
+	ETristate		GetFloatWithExponent(float* pf, bool bSkipWhitespace = true);
+	ETristate		GetFloatWithExponent(double* pf, bool bSkipWhitespace = true);
+	ETristate		GetNumber(CNumber* pcNumber, bool bSkipWhitespace = true);
+	ETristate		GetNumber(CNumber* pcNumber, int16 cMaxWholeNumbers, int16 cMaxDecimals, bool bSkipWhitespace = true);
+	ETristate		GetIntegerLiteral(uint64* pulli, uint16 iAllowedPrefix, uint16* piBase, uint16 iAllowedSuffix, uint16* piSuffix, uint16 uiAllowedSeparator, uint16* puiNumDigits, bool bSkipWhitespace);
+	ETristate		GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16* piCharacterWidth, bool bSkipWhitespace);
+	ETristate		GetStringLiteral(void* szDest, size uiDestByteLength, bool bAllowUTF16, size* piCharacterCount, uint16* piCharacterWidth, bool bSkipWhitespace);
+	ETristate		GetFloatLiteral(float128* pldf, uint16 iAllowedPrefix, uint16* piBase, uint16 iAllowedSuffix, uint16* piSuffix, uint16 iAllowedExponent, uint16* piExponent, uint16 uiAllowedSeparator, uint16* piNumWholeDigits, uint16* piNumDecimalDigits, uint16* piNumExponentDigits, bool bSkipWhitespace);
 
 	//Non linear functions.
-	TRISTATE		FindExactIdentifier(char* szIdentifier);
-	TRISTATE		FindExactCharacterSequence(const char* szSequence);
-	TRISTATE		FindStartOfLine(void);
-	TRISTATE		FindEndOfLine(void);
-	TRISTATE		FindWhitespace(void);
+	ETristate		FindExactIdentifier(char* szIdentifier);
+	ETristate		FindExactCharacterSequence(const char* szSequence);
+	ETristate		FindStartOfLine(void);
+	ETristate		FindEndOfLine(void);
+	ETristate		FindWhitespace(void);
 
 	//Helper Functions.
-	TRISTATE		GetHFExactIdentifierAndInteger(char* szIdentifier, int64* piInt);
-	TRISTATE		GetHFExactIdentifierAndString(char* szIdentifier, char* szString);
-	TRISTATE		GetHFOpeningQuote(char* pcDestQuoteType);
-	TRISTATE		GetHFClosingQuote(char cQuoteType);
-	TRISTATE		ReadLine(CTextParser* pcLine);
-	TRISTATE		GetDebugCharacterSequence(char* szSequence);
-	TRISTATE		SkipUTF8BOM(void);
+	ETristate		GetHFExactIdentifierAndInteger(char* szIdentifier, int64* piInt);
+	ETristate		GetHFExactIdentifierAndString(char* szIdentifier, char* szString);
+	ETristate		GetHFOpeningQuote(char* pcDestQuoteType);
+	ETristate		GetHFClosingQuote(char cQuoteType);
+	ETristate		ReadLine(CTextParser* pcLine);
+	ETristate		GetDebugCharacterSequence(char* szSequence);
+	ETristate		SkipUTF8BOM(void);
 
 	void			SetErrorEndOfFile(void);
 	void			SetErrorSyntaxError(void);
@@ -165,21 +165,21 @@ public:
 	void			GetLineLocationMarkerString(CChars* pszDest);
 
 protected:
-	TRISTATE	GetLongest(const char* const* aszNames, size uiNumNames, size* puiIndex, bool bSkipWhitespace, bool bIdentifier);
-	TRISTATE	GetSingleInteger(char cCurrent, uint64* pulli, uint16* piBase, uint16* puiNumDigits);
+	ETristate	GetLongest(const char* const* aszNames, size uiNumNames, size* puiIndex, bool bSkipWhitespace, bool bIdentifier);
+	ETristate	GetSingleInteger(char cCurrent, uint64* pulli, uint16* piBase, uint16* puiNumDigits);
 	uint16		GetDigit(char cCurrent, uint16 uiBase);
 	bool		IsDigit(char cCurrent, uint16 uiBase);
-	TRISTATE	GetIntegerSuffix(uint16* piSuffix, uint16 iAllowedSuffix);
-	TRISTATE	GetIntegerSeparator(uint16 uiAllowedSeparator);
-	TRISTATE	GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16* piCharacterWidth);
+	ETristate	GetIntegerSuffix(uint16* piSuffix, uint16 iAllowedSuffix);
+	ETristate	GetIntegerSeparator(uint16 uiAllowedSeparator);
+	ETristate	GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16* piCharacterWidth);
 	uint16		ChangeWidth(uint16 iWidth, uint16 iOldWidth, void* szDest, size uiDestByteLength, size iLength);
-	TRISTATE	GetFloatSuffix(uint16* piSuffix, uint16 iAllowedSuffix);
+	ETristate	GetFloatSuffix(uint16* piSuffix, uint16 iAllowedSuffix);
 	float128	MakeLongDouble(uint16 uiBase, uint64 ulliWholeNumber, uint64 ulliDecimalNumber, uint16 iNumDecimalDigits, int64 lliExponentNumber);
 };
 
 
-TRISTATE ParseInteger(int64* pi, char* szText);
-TRISTATE ParseFloat(double* pf, char* szText);
+ETristate ParseInteger(int64* pi, char* szText);
+ETristate ParseFloat(double* pf, char* szText);
 
 
 #endif // __TEXT_PARSER_H__

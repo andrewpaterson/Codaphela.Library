@@ -97,9 +97,9 @@ void CYAMLParser::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::Parse(void)
+ETristate CYAMLParser::Parse(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	//The BOM isn't in a column: indentation is counted from after it.
 	tResult = mcParser.SkipUTF8BOM();
@@ -121,9 +121,9 @@ TRISTATE CYAMLParser::Parse(void)
 // scalar root is an unnamed attribute of a root tag named "".
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::ParseRoot(void)
+ETristate CYAMLParser::ParseRoot(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	lsize		uiIndent;
 	char		c;
 
@@ -225,9 +225,9 @@ TRISTATE CYAMLParser::ParseRoot(void)
 // on the next line, or else null.  Returns at the next line's content.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::ParseBlockNode(const char* szName, lsize uiParentIndent, bool bSameIndentSequence)
+ETristate CYAMLParser::ParseBlockNode(const char* szName, lsize uiParentIndent, bool bSameIndentSequence)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	lsize		uiIndent;
 
 	tResult = EndLine();
@@ -281,9 +281,9 @@ TRISTATE CYAMLParser::ParseBlockNode(const char* szName, lsize uiParentIndent, b
 // Starts at the first key; returns at the next line's content.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::ParseBlockMapping(const char* szName, lsize uiIndent)
+ETristate CYAMLParser::ParseBlockMapping(const char* szName, lsize uiIndent)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	CChars		szKey;
 
 	AddTag(szName);
@@ -347,9 +347,9 @@ TRISTATE CYAMLParser::ParseBlockMapping(const char* szName, lsize uiIndent)
 // Starts at the first '-'; returns at the next line's content.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::ParseBlockSequence(const char* szName, lsize uiIndent)
+ETristate CYAMLParser::ParseBlockSequence(const char* szName, lsize uiIndent)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	lsize		uiEntryIndent;
 
 	AddTag(szName);
@@ -412,9 +412,9 @@ TRISTATE CYAMLParser::ParseBlockSequence(const char* szName, lsize uiIndent)
 // scalar, or a flow collection.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::ParseInlineValue(const char* szName)
+ETristate CYAMLParser::ParseInlineValue(const char* szName)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	CChars		sz;
 	char		c;
 
@@ -463,9 +463,9 @@ TRISTATE CYAMLParser::ParseInlineValue(const char* szName)
 // "!!str 12".
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::ParseTagged(const char* szName)
+ETristate CYAMLParser::ParseTagged(const char* szName)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	CChars		szTag;
 	CChars		szValue;
 	char		c;
@@ -526,9 +526,9 @@ TRISTATE CYAMLParser::ParseTagged(const char* szName)
 // [ value, value, ... ], over several lines if need be.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::ParseFlowSequence(const char* szName)
+ETristate CYAMLParser::ParseFlowSequence(const char* szName)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	char		c;
 
 	AddTag(szName);
@@ -574,9 +574,9 @@ TRISTATE CYAMLParser::ParseFlowSequence(const char* szName)
 // without a value is null.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::ParseFlowMapping(const char* szName)
+ETristate CYAMLParser::ParseFlowMapping(const char* szName)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	CChars		szKey;
 	char		c;
 
@@ -644,9 +644,9 @@ TRISTATE CYAMLParser::ParseFlowMapping(const char* szName)
 // A value inside [ ] or { }.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::ParseFlowNode(const char* szName)
+ETristate CYAMLParser::ParseFlowNode(const char* szName)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	CChars		sz;
 	char		c;
 
@@ -702,9 +702,9 @@ TRISTATE CYAMLParser::ParseFlowNode(const char* szName)
 // A block mapping's key and its ':'.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::ParseBlockKey(CChars* pszKey)
+ETristate CYAMLParser::ParseBlockKey(CChars* pszKey)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	char		c;
 
 	c = Peek(0);
@@ -754,9 +754,9 @@ TRISTATE CYAMLParser::ParseBlockKey(CChars* pszKey)
 // A flow mapping's key and its ':'.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::ParseFlowKey(CChars* pszKey)
+ETristate CYAMLParser::ParseFlowKey(CChars* pszKey)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	char		c;
 
 	c = Peek(0);
@@ -790,7 +790,7 @@ TRISTATE CYAMLParser::ParseFlowKey(CChars* pszKey)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::ParseQuoted(CChars* pszValue)
+ETristate CYAMLParser::ParseQuoted(CChars* pszValue)
 {
 	if (Peek(0) == '"')
 	{
@@ -805,9 +805,9 @@ TRISTATE CYAMLParser::ParseQuoted(CChars* pszValue)
 // "..." with \ escapes, on one line.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::ParseDoubleQuoted(CChars* pszValue)
+ETristate CYAMLParser::ParseDoubleQuoted(CChars* pszValue)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	char		c;
 
 	mcParser.StepRight();
@@ -842,7 +842,7 @@ TRISTATE CYAMLParser::ParseDoubleQuoted(CChars* pszValue)
 // '...' where '' is a ', on one line.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::ParseSingleQuoted(CChars* pszValue)
+ETristate CYAMLParser::ParseSingleQuoted(CChars* pszValue)
 {
 	char	c;
 
@@ -882,7 +882,7 @@ TRISTATE CYAMLParser::ParseSingleQuoted(CChars* pszValue)
 // points are appended as UTF-8.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::ParseEscape(CChars* pszValue)
+ETristate CYAMLParser::ParseEscape(CChars* pszValue)
 {
 	char		c;
 	uint32		uiCode;
@@ -975,7 +975,7 @@ TRISTATE CYAMLParser::ParseEscape(CChars* pszValue)
 // flow collection a , [ ] { } or ': '.  Trailing spaces are dropped.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::ParsePlain(CChars* pszValue, bool bFlow)
+ETristate CYAMLParser::ParsePlain(CChars* pszValue, bool bFlow)
 {
 	char	c;
 	char	cNext;
@@ -1022,7 +1022,7 @@ TRISTATE CYAMLParser::ParsePlain(CChars* pszValue, bool bFlow)
 // number or else a string.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::AddScalar(const char* szName, const char* szPlain)
+ETristate CYAMLParser::AddScalar(const char* szName, const char* szPlain)
 {
 	size		i;
 	CNumber		cNumber;
@@ -1063,7 +1063,7 @@ TRISTATE CYAMLParser::AddScalar(const char* szName, const char* szPlain)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::AddTag(const char* szName)
+ETristate CYAMLParser::AddTag(const char* szName)
 {
 	mpcCurrent = mpcDoc->AppendTag(mpcCurrent, szName, mcParser.Line(), mcParser.Column());
 	return TRITRUE;
@@ -1086,10 +1086,10 @@ void CYAMLParser::EndTag(void)
 // mapping may have the name already.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::CheckKey(const char* szKey)
+ETristate CYAMLParser::CheckKey(const char* szKey)
 {
 	CChars		sz;
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	if (mpcCurrent->GetAttribute(szKey, NULL, NULL) || (mpcCurrent->GetTag(szKey) != NULL))
 	{
@@ -1109,7 +1109,7 @@ TRISTATE CYAMLParser::CheckKey(const char* szKey)
 // The characters that can't start a supported value.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::CheckIndicator(void)
+ETristate CYAMLParser::CheckIndicator(void)
 {
 	char	c;
 
@@ -1152,7 +1152,7 @@ TRISTATE CYAMLParser::CheckIndicator(void)
 // line with content, or the end.  Tabs can't indent.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::SkipToContent(void)
+ETristate CYAMLParser::SkipToContent(void)
 {
 	bool	bTab;
 	char	c;
@@ -1211,7 +1211,7 @@ TRISTATE CYAMLParser::SkipToContent(void)
 // After a value: white space, an optional comment and the line's end.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::EndLine(void)
+ETristate CYAMLParser::EndLine(void)
 {
 	char	c;
 
@@ -1248,7 +1248,7 @@ TRISTATE CYAMLParser::EndLine(void)
 // Inside [ ] and { }: spaces, tabs, line ends and comments.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CYAMLParser::SkipFlowWhitespace(void)
+ETristate CYAMLParser::SkipFlowWhitespace(void)
 {
 	bool	bAfterSpace;
 	char	c;

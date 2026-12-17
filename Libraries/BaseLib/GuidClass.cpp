@@ -40,12 +40,12 @@ void CGuidClass::Init(uint32 uiData1, uint16 uiData2, uint16 uiData3, uint8* pau
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGuidClass::Init(char8* sz)
+ETristate CGuidClass::Init(char8* sz)
 {
 	CTextParser	cParser;
-	TRISTATE	tOpenCurly;
-	TRISTATE	tOpenRound;
-	TRISTATE	tResult;
+	ETristate	tOpenCurly;
+	ETristate	tOpenRound;
+	ETristate	tResult;
 	uint64		uiValue;
 	uint16		iLength;
 	bool		bResult;
@@ -145,14 +145,14 @@ void CGuidClass::Clear(void)
 //////////////////////////////////////////////////////////////////////////
 bool CGuidClass::Get0xFormat(CTextParser* pcParser, uint32 uiValue1)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	uint64		uiValue2;
 	uint64		uiValue3;
 	uint64		uiSmallRight;
 	uint16		iLength;
 	uint16		i;
-	TRISTATE	tOpenCurly;
-	TRISTATE	tOpenRound;
+	ETristate	tOpenCurly;
+	ETristate	tOpenRound;
 
 	tResult = pcParser->GetExactCharacter(',');
 	if (tResult != TRITRUE)
@@ -240,7 +240,7 @@ bool CGuidClass::Get0xFormat(CTextParser* pcParser, uint32 uiValue1)
 bool CGuidClass::Get32Format(CTextParser* pcParser, uint64 uiLeft)
 {
 	uint64		uiRight;
-	TRISTATE	tResult;
+	ETristate	tResult;
 	uint16		iLength;
 
 	tResult = pcParser->GetHexadecimalPart(&uiRight, &iLength);
@@ -272,7 +272,7 @@ bool CGuidClass::Get32Format(CTextParser* pcParser, uint64 uiLeft)
 //////////////////////////////////////////////////////////////////////////
 bool CGuidClass::Get8_4_4_4_12Format(CTextParser* pcParser, uint32 uiValue1)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	uint64		uiValue2;
 	uint64		uiValue3;
 	uint64		uiRight1;

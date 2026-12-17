@@ -7,7 +7,7 @@
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void AssertFloating(TRISTATE tResult, long double ldfActualValue, long double ldfExpectedValue, int iBaseActual, int iBaseExpected, int iExponentActual, int iExponentExpected, int iSuffixActual, int iSuffixExpected, int iNumWholeDigitsActual, int iNumWholeDigitsExpected, int iNumDecimalDigitsActual, int iNumDecimalDigitsExpected, int iNumExponentDigitsActual, int iNumExponentDigitsExpected)
+void AssertFloating(ETristate tResult, long double ldfActualValue, long double ldfExpectedValue, int iBaseActual, int iBaseExpected, int iExponentActual, int iExponentExpected, int iSuffixActual, int iSuffixExpected, int iNumWholeDigitsActual, int iNumWholeDigitsExpected, int iNumDecimalDigitsActual, int iNumDecimalDigitsExpected, int iNumExponentDigitsActual, int iNumExponentDigitsExpected)
 {
 	AssertTristate(TRITRUE, tResult);
 	AssertInt(iBaseExpected, iBaseActual);
@@ -24,10 +24,10 @@ void AssertFloating(TRISTATE tResult, long double ldfActualValue, long double ld
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-TRISTATE ParseFloat(char* sz, long double* pldf, uint16* piBase, uint16* piExponent, uint16* piSuffix, uint16* piNumWholeDigits, uint16* piNumDecimalDigits, uint16* piNumExponentDigits)
+ETristate ParseFloat(char* sz, long double* pldf, uint16* piBase, uint16* piExponent, uint16* piSuffix, uint16* piNumWholeDigits, uint16* piNumDecimalDigits, uint16* piNumExponentDigits)
 {
 	CTextParser		cParser;
-	TRISTATE		tResult;
+	ETristate		tResult;
 
 	cParser.Init(sz);
 	tResult = cParser.GetFloatLiteral(pldf, FLOAT_PREFIX_ALL, piBase, FLOAT_SUFFIX_CPP, piSuffix, FLOAT_EXPONENT_ALL, piExponent, NUMBER_SEPARATOR_APOSTROPHE, piNumWholeDigits, piNumDecimalDigits, piNumExponentDigits, false);
@@ -43,7 +43,7 @@ TRISTATE ParseFloat(char* sz, long double* pldf, uint16* piBase, uint16* piExpon
 //////////////////////////////////////////////////////////////////////////
 void TestJavaParserGetFloatSuffixes(void)
 {
-	TRISTATE		tResult;
+	ETristate		tResult;
 	long double		ldf;
 	uint16			iBase;
 	uint16			iNumWholeDigits;

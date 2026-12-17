@@ -29,25 +29,25 @@ public:
 	void		Init(char* szText, lsize uiTextLength, char* szFileName, CExcellonCommands* pcCommands);
 	void		Kill(void);
 
-	TRISTATE	Parse(void);
+	ETristate	Parse(void);
 
 protected:
 	bool		NextLine(void);
-	TRISTATE	ParseLine(void);
-	TRISTATE	ParseComment(void);
-	TRISTATE	ParseHeaderLine(void);
-	TRISTATE	ParseBodyLine(void);
-	TRISTATE	ParseToolDefine(void);
-	TRISTATE	ParseToolSelect(void);
-	TRISTATE	ParseCoordinate(EExcellonCommandEnum eType, size uiPosition);
-	TRISTATE	ParseCoordinates(size* puiPosition, CNumber* pcX, bool* pbX, CNumber* pcY, bool* pbY);
+	ETristate	ParseLine(void);
+	ETristate	ParseComment(void);
+	ETristate	ParseHeaderLine(void);
+	ETristate	ParseBodyLine(void);
+	ETristate	ParseToolDefine(void);
+	ETristate	ParseToolSelect(void);
+	ETristate	ParseCoordinate(EExcellonCommandEnum eType, size uiPosition);
+	ETristate	ParseCoordinates(size* puiPosition, CNumber* pcX, bool* pbX, CNumber* pcY, bool* pbY);
 
 	bool		LineIs(const char* szText);
 	bool		LineStartsWith(const char* szText);
 	bool		GetUnsigned(size* puiPosition, uint32* puiValue);
 	bool		GetNumber(size* puiPosition, CNumber* pcNumber, bool bNeedPoint);
 
-	TRISTATE	Error(const char* szError);
+	ETristate	Error(const char* szError);
 };
 
 

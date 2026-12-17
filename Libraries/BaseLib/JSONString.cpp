@@ -7,7 +7,7 @@
 // A JSON string is parsed as a C++ string is.
 //
 /////////////////////////////////////////////////////////////////////////
-TRISTATE ParseJSONString(CTextParser* pcTextParser, char* szString, size* piLength)
+ETristate ParseJSONString(CTextParser* pcTextParser, char* szString, size* piLength)
 {
 	return ParseCPPString(pcTextParser, szString, piLength);
 }

@@ -96,7 +96,7 @@ void CGerberParser::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::Error(char* szError)
+ETristate CGerberParser::Error(char* szError)
 {
 	CChars			sz;
 	SLogConfig		sLogConfig;
@@ -124,9 +124,9 @@ TRISTATE CGerberParser::Error(char* szError)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::GetCommentString(char* szString, size* piLength)
+ETristate CGerberParser::GetCommentString(char* szString, size* piLength)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	mcParser.SetStringParser(ParseGerberCommentString);
 	tResult = mcParser.GetString(szString, piLength, mbSkipWhitespace);
@@ -139,9 +139,9 @@ TRISTATE CGerberParser::GetCommentString(char* szString, size* piLength)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::GetFieldString(char* szString, size* piLength)
+ETristate CGerberParser::GetFieldString(char* szString, size* piLength)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	mcParser.SetStringParser(ParseGerberFieldString);
 	tResult = mcParser.GetString(szString, piLength, mbSkipWhitespace);
@@ -154,9 +154,9 @@ TRISTATE CGerberParser::GetFieldString(char* szString, size* piLength)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::GetNameString(char* szString, size* piLength)
+ETristate CGerberParser::GetNameString(char* szString, size* piLength)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	mcParser.SetIdentifierParser(ParseGerberIdentifier);
 	tResult = mcParser.GetIdentifier(szString, piLength, mbSkipWhitespace);
@@ -169,9 +169,9 @@ TRISTATE CGerberParser::GetNameString(char* szString, size* piLength)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::GetStandardNameString(char* szString, size* piLength)
+ETristate CGerberParser::GetStandardNameString(char* szString, size* piLength)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	mcParser.SetIdentifierParser(ParseGerberIdentifier);
 	tResult = mcParser.GetIdentifier(szString, piLength, mbSkipWhitespace);
@@ -184,9 +184,9 @@ TRISTATE CGerberParser::GetStandardNameString(char* szString, size* piLength)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::GetUserNameString(char* szString, size* piLength)
+ETristate CGerberParser::GetUserNameString(char* szString, size* piLength)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	mcParser.SetIdentifierParser(ParseGerberIdentifier);
 	tResult = mcParser.GetIdentifier(szString, piLength, mbSkipWhitespace);
@@ -199,9 +199,9 @@ TRISTATE CGerberParser::GetUserNameString(char* szString, size* piLength)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseCommandG04()
+ETristate CGerberParser::ParseCommandG04()
 {
-	TRISTATE				tResult;
+	ETristate				tResult;
 	size					iLength;
 	CGerberCommandComment*	pcComment;
 
@@ -224,9 +224,9 @@ TRISTATE CGerberParser::ParseCommandG04()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseCommandMO()
+ETristate CGerberParser::ParseCommandMO()
 {
-	TRISTATE				tResult;
+	ETristate				tResult;
 	EGerberMeasurementMode	eMode;
 
 	tResult = mcParser.GetExactCharacterSequence("%MO", mbSkipWhitespace);
@@ -287,9 +287,9 @@ TRISTATE CGerberParser::ParseCommandMO()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseCommandFS()
+ETristate CGerberParser::ParseCommandFS()
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	uint16		uiXWholes;
 	uint16		uiXDecimals;
 	uint16		uiYWholes;
@@ -341,9 +341,9 @@ TRISTATE CGerberParser::ParseCommandFS()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseCommandAD()
+ETristate CGerberParser::ParseCommandAD()
 {
-	TRISTATE						tResult;
+	ETristate						tResult;
 	uint64							ulliDCode;
 	size							uiLength;
 	CNumber							cNumber;
@@ -401,10 +401,10 @@ TRISTATE CGerberParser::ParseCommandAD()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseCommandAM()
+ETristate CGerberParser::ParseCommandAM()
 {
 	CGerberCommandApertureMacro*	pcApertureMacro;
-	TRISTATE						tResult;
+	ETristate						tResult;
 	size							uiLength;
 
 	tResult = mcParser.GetExactCharacterSequence("%AM", mbSkipWhitespace);
@@ -441,10 +441,10 @@ TRISTATE CGerberParser::ParseCommandAM()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseApertureMacroPrimitive(CGerberCommandApertureMacro* pcApertureMacro)
+ETristate CGerberParser::ParseApertureMacroPrimitive(CGerberCommandApertureMacro* pcApertureMacro)
 {
 	uint64							ulli;
-	TRISTATE						tResult;
+	ETristate						tResult;
 	EGerberApertureMacroPrimitive	uiPrimitiveType;
 
 	tResult = mcParser.GetDigits(&ulli, NULL, NULL, mbSkipWhitespace, false, 10, NUMBER_SEPARATOR_NONE);
@@ -504,9 +504,9 @@ TRISTATE CGerberParser::ParseApertureMacroPrimitive(CGerberCommandApertureMacro*
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseApertureMacroComment(CGerberCommandApertureMacro* pcApertureMacro)
+ETristate CGerberParser::ParseApertureMacroComment(CGerberCommandApertureMacro* pcApertureMacro)
 {
-	TRISTATE						tResult;
+	ETristate						tResult;
 	size							uiLength;
 	CGerberApertureMacroComment*	pcComment;
 
@@ -526,7 +526,7 @@ TRISTATE CGerberParser::ParseApertureMacroComment(CGerberCommandApertureMacro* p
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseExpression(CGerberExpression* pcGerberExpression)
+ETristate CGerberParser::ParseExpression(CGerberExpression* pcGerberExpression)
 {
 
 	CCalculatorParser		cParser;
@@ -563,9 +563,9 @@ TRISTATE CGerberParser::ParseExpression(CGerberExpression* pcGerberExpression)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseApertureMacroCircle(CGerberCommandApertureMacro* pcApertureMacro)
+ETristate CGerberParser::ParseApertureMacroCircle(CGerberCommandApertureMacro* pcApertureMacro)
 {
-	TRISTATE						tResult;
+	ETristate						tResult;
 	CGerberApertureMacroCircle*		pcCircle;
 
 	pcCircle = pcApertureMacro->AddCircle(&mcSymbols, mbSkipWhitespace);
@@ -606,9 +606,9 @@ TRISTATE CGerberParser::ParseApertureMacroCircle(CGerberCommandApertureMacro* pc
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseApertureMacroVectorLine(CGerberCommandApertureMacro* pcApertureMacro)
+ETristate CGerberParser::ParseApertureMacroVectorLine(CGerberCommandApertureMacro* pcApertureMacro)
 {
-	TRISTATE							tResult;
+	ETristate							tResult;
 	CGerberApertureMacroVectorLine*		pcVectorLine;
 
 	pcVectorLine = pcApertureMacro->AddVectorLine(&mcSymbols, mbSkipWhitespace);
@@ -656,9 +656,9 @@ TRISTATE CGerberParser::ParseApertureMacroVectorLine(CGerberCommandApertureMacro
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseApertureMacroCenterLine(CGerberCommandApertureMacro* pcApertureMacro)
+ETristate CGerberParser::ParseApertureMacroCenterLine(CGerberCommandApertureMacro* pcApertureMacro)
 {
-	TRISTATE							tResult;
+	ETristate							tResult;
 	CGerberApertureMacroCenterLine*		pcCenterLine;
 
 	pcCenterLine = pcApertureMacro->AddCenterLine(&mcSymbols, mbSkipWhitespace);
@@ -701,9 +701,9 @@ TRISTATE CGerberParser::ParseApertureMacroCenterLine(CGerberCommandApertureMacro
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseApertureMacroOutline(CGerberCommandApertureMacro* pcApertureMacro)
+ETristate CGerberParser::ParseApertureMacroOutline(CGerberCommandApertureMacro* pcApertureMacro)
 {
-	TRISTATE						tResult;
+	ETristate						tResult;
 	CGerberApertureMacroOutline*	pcOutline;
 	uint64							ulliVerticies;
 	size							uiSize;
@@ -752,9 +752,9 @@ TRISTATE CGerberParser::ParseApertureMacroOutline(CGerberCommandApertureMacro* p
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseApertureMacroPolygon(CGerberCommandApertureMacro* pcApertureMacro)
+ETristate CGerberParser::ParseApertureMacroPolygon(CGerberCommandApertureMacro* pcApertureMacro)
 {
-	TRISTATE						tResult;
+	ETristate						tResult;
 	CGerberApertureMacroPolygon*	pcPolygon;
 
 	pcPolygon = pcApertureMacro->AddPolygon(&mcSymbols, mbSkipWhitespace);
@@ -797,9 +797,9 @@ TRISTATE CGerberParser::ParseApertureMacroPolygon(CGerberCommandApertureMacro* p
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseApertureMacroThermal(CGerberCommandApertureMacro* pcApertureMacro)
+ETristate CGerberParser::ParseApertureMacroThermal(CGerberCommandApertureMacro* pcApertureMacro)
 {
-	TRISTATE						tResult;
+	ETristate						tResult;
 	CGerberApertureMacroThermal*	pcThermal;
 
 	pcThermal = pcApertureMacro->AddThermal(&mcSymbols, mbSkipWhitespace);
@@ -843,9 +843,9 @@ TRISTATE CGerberParser::ParseApertureMacroThermal(CGerberCommandApertureMacro* p
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseApertureMacroVariableDefinition(CGerberCommandApertureMacro* pcApertureMacro)
+ETristate CGerberParser::ParseApertureMacroVariableDefinition(CGerberCommandApertureMacro* pcApertureMacro)
 {
-	TRISTATE									tResult;
+	ETristate									tResult;
 	uint64										ulliVariable;
 	CGerberApertureMacroVariableDefinition*		pcVariableDefinition;
 
@@ -877,9 +877,9 @@ TRISTATE CGerberParser::ParseApertureMacroVariableDefinition(CGerberCommandApert
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseCommandDnn()
+ETristate CGerberParser::ParseCommandDnn()
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	uint64		ulliDCode;
 
 	mcParser.PushPosition();
@@ -924,9 +924,9 @@ TRISTATE CGerberParser::ParseCommandDnn()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseCommandG74()
+ETristate CGerberParser::ParseCommandG74()
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	tResult = mcParser.GetExactCharacterSequence("G74*", mbSkipWhitespace);
 	ReturnOnFalseOrSyntaxErrorOnError(tResult);
@@ -940,9 +940,9 @@ TRISTATE CGerberParser::ParseCommandG74()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseCommandG75()
+ETristate CGerberParser::ParseCommandG75()
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	tResult = mcParser.GetExactCharacterSequence("G75*", mbSkipWhitespace);
 	ReturnOnFalseOrSyntaxErrorOnError(tResult);
@@ -957,9 +957,9 @@ TRISTATE CGerberParser::ParseCommandG75()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseCommandG01()
+ETristate CGerberParser::ParseCommandG01()
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	tResult = mcParser.GetExactCharacterSequence("G01*", mbSkipWhitespace);
 	ReturnOnFalseOrSyntaxErrorOnError(tResult);
@@ -974,9 +974,9 @@ TRISTATE CGerberParser::ParseCommandG01()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseCommandG02()
+ETristate CGerberParser::ParseCommandG02()
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	tResult = mcParser.GetExactCharacterSequence("G02*", mbSkipWhitespace);
 	ReturnOnFalseOrSyntaxErrorOnError(tResult);
@@ -991,9 +991,9 @@ TRISTATE CGerberParser::ParseCommandG02()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseCommandG03()
+ETristate CGerberParser::ParseCommandG03()
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	tResult = mcParser.GetExactCharacterSequence("G03*", mbSkipWhitespace);
 	ReturnOnFalseOrSyntaxErrorOnError(tResult);
@@ -1008,9 +1008,9 @@ TRISTATE CGerberParser::ParseCommandG03()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseCoordinate(char cAxis, uint16 uiWholes, uint16 uiDecimals, CNumber* pcCoordinate)
+ETristate CGerberParser::ParseCoordinate(char cAxis, uint16 uiWholes, uint16 uiDecimals, CNumber* pcCoordinate)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	uint64		ulliValue;
 	int16		iSign;
 	uint16		uiNumDigits;
@@ -1067,9 +1067,9 @@ TRISTATE CGerberParser::ParseCoordinate(char cAxis, uint16 uiWholes, uint16 uiDe
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseCommandOperation()
+ETristate CGerberParser::ParseCommandOperation()
 {
-	TRISTATE					tResult;
+	ETristate					tResult;
 	CNumber						cX;
 	CNumber						cY;
 	CNumber						cI;
@@ -1169,9 +1169,9 @@ TRISTATE CGerberParser::ParseCommandOperation()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseCommandLP()
+ETristate CGerberParser::ParseCommandLP()
 {
-	TRISTATE			tResult;
+	ETristate			tResult;
 	EGerberPolarity		ePolarity;
 
 	tResult = mcParser.GetExactCharacterSequence("%LP", mbSkipWhitespace);
@@ -1232,9 +1232,9 @@ TRISTATE CGerberParser::ParseCommandLP()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseCommandLM()
+ETristate CGerberParser::ParseCommandLM()
 {
-	TRISTATE			tResult;
+	ETristate			tResult;
 	EGerberMirroring	eMirroring;
 
 	tResult = mcParser.GetExactCharacterSequence("%LM", mbSkipWhitespace);
@@ -1290,9 +1290,9 @@ TRISTATE CGerberParser::ParseCommandLM()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseCommandLR()
+ETristate CGerberParser::ParseCommandLR()
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	CNumber		cNumber;
 
 	tResult = mcParser.GetExactCharacterSequence("%LR", mbSkipWhitespace);
@@ -1314,9 +1314,9 @@ TRISTATE CGerberParser::ParseCommandLR()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseCommandLS()
+ETristate CGerberParser::ParseCommandLS()
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 	CNumber		cNumber;
 
 	tResult = mcParser.GetExactCharacterSequence("%LS", mbSkipWhitespace);
@@ -1338,9 +1338,9 @@ TRISTATE CGerberParser::ParseCommandLS()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseRegionStatement()
+ETristate CGerberParser::ParseRegionStatement()
 {
-	TRISTATE				tResult;
+	ETristate				tResult;
 	CGerberCommandRegion*	pcRegion;
 	CGerberCommands*		pcParentCommands;
 
@@ -1365,9 +1365,9 @@ TRISTATE CGerberParser::ParseRegionStatement()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseRegionContours(void)
+ETristate CGerberParser::ParseRegionContours(void)
 {
-	TRISTATE			tResult;
+	ETristate			tResult;
 	size				i;
 	size				uiNumCommands;
 	CGerberCommand*		pcCommand;
@@ -1427,9 +1427,9 @@ TRISTATE CGerberParser::ParseRegionContours(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseABStatement()
+ETristate CGerberParser::ParseABStatement()
 {
-	TRISTATE						tResult;
+	ETristate						tResult;
 	uint64							ulliDCode;
 	CGerberCommandApertureBlock*	pcBlock;
 	CGerberCommands*				pcParentCommands;
@@ -1464,9 +1464,9 @@ TRISTATE CGerberParser::ParseABStatement()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseSRStatement()
+ETristate CGerberParser::ParseSRStatement()
 {
-	TRISTATE						tResult;
+	ETristate						tResult;
 	uint64							ulliXRepeats;
 	uint64							ulliYRepeats;
 	CNumber							cXStep;
@@ -1522,9 +1522,9 @@ TRISTATE CGerberParser::ParseSRStatement()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseBlockBody(const char* szClose, char* szNotClosedError)
+ETristate CGerberParser::ParseBlockBody(const char* szClose, char* szNotClosedError)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	for (;;)
 	{
@@ -1552,9 +1552,9 @@ TRISTATE CGerberParser::ParseBlockBody(const char* szClose, char* szNotClosedErr
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseBlockStatement(void)
+ETristate CGerberParser::ParseBlockStatement(void)
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	//Everything allowed inside an AB or SR statement.  MO, FS, SR and M02 are not.
 	tResult = ParseCommandG04();
@@ -1623,9 +1623,9 @@ TRISTATE CGerberParser::ParseBlockStatement(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseAttributeArguments(CGerberCommandAttribute* pcCommandAttribute)
+ETristate CGerberParser::ParseAttributeArguments(CGerberCommandAttribute* pcCommandAttribute)
 {
-	TRISTATE						tResult;
+	ETristate						tResult;
 	size							iLength;
 	char*							szValue;
 
@@ -1666,9 +1666,9 @@ TRISTATE CGerberParser::ParseAttributeArguments(CGerberCommandAttribute* pcComma
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseCommandTF()
+ETristate CGerberParser::ParseCommandTF()
 {
-	TRISTATE						tResult;
+	ETristate						tResult;
 	size							iLength;
 	CGerberCommandFileAttribute*	pcFileAttribute;
 
@@ -1691,9 +1691,9 @@ TRISTATE CGerberParser::ParseCommandTF()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseCommandTA()
+ETristate CGerberParser::ParseCommandTA()
 {
-	TRISTATE							tResult;
+	ETristate							tResult;
 	size								iLength;
 	CGerberCommandApertureAttribute*	pcApertureAttribute;
 
@@ -1716,9 +1716,9 @@ TRISTATE CGerberParser::ParseCommandTA()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseCommandTO()
+ETristate CGerberParser::ParseCommandTO()
 {
-	TRISTATE						tResult;
+	ETristate						tResult;
 	size							iLength;
 	CGerberCommandObjectAttribute*	pcObjectAttribute;
 
@@ -1741,9 +1741,9 @@ TRISTATE CGerberParser::ParseCommandTO()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseCommandTD()
+ETristate CGerberParser::ParseCommandTD()
 {
-	TRISTATE						tResult;
+	ETristate						tResult;
 	size							iLength;
 	CGerberCommandDeleteAttribute*	pcDeleteAttribute;
 
@@ -1777,9 +1777,9 @@ TRISTATE CGerberParser::ParseCommandTD()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::ParseCommandM02()
+ETristate CGerberParser::ParseCommandM02()
 {
-	TRISTATE	tResult;
+	ETristate	tResult;
 
 	tResult = mcParser.GetExactCharacterSequence("M02", mbSkipWhitespace);
 	ReturnOnFalseOrSyntaxErrorOnError(tResult);
@@ -1797,9 +1797,9 @@ TRISTATE CGerberParser::ParseCommandM02()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CGerberParser::Parse(void)
+ETristate CGerberParser::Parse(void)
 {
-	TRISTATE tResult;
+	ETristate tResult;
 
 	for (;;)
 	{
