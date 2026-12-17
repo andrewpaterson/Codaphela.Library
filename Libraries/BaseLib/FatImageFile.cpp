@@ -2,7 +2,6 @@
 #include <string.h>
 #include "DiskFile.h"
 #include "FileUtil.h"
-#include "MemoryDrive.h"
 #include "FatVolume.h"
 #include "FatFile.h"
 #include "ArrayChars.h"
@@ -15,7 +14,6 @@
 //////////////////////////////////////////////////////////////////////////
 void CFatImage::Init(void)
 {
-	muiSize = 0;
 	mbOpen = false;
 }
 
@@ -32,45 +30,29 @@ void CFatImage::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Reads the image file szImage into memory and mounts its volume.  False
-// if it can't be read or has no FAT volume.
+// Opens the image file szImage and mounts its volume.  False if it can't
+// be read or has no FAT volume.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CFatImage::Open(const char* szImage)
 {
-	CDiskFile	cImage;
-	filePos		iSize;
-	bool		bResult;
+	bool	bResult;
 
 	Close();
-	cImage.Init(szImage);
-	if (!cImage.Open(EFM_Read))
-	{
-		cImage.Kill();
-		return false;
-	}
-	iSize = cImage.Size();
-	bResult = (iSize > 0) && mcDrive.Init((uint64)iSize, 512);
+	bResult = mcDrive.Init(szImage);
 	if (bResult)
 	{
-		muiSize = (uint64)iSize;
-		bResult = cImage.Read(mcDrive.GetMemory(), (lsize)iSize, 1) == 1;
-		if (bResult)
-		{
-			bResult = mcVolume.Mount(&mcDrive) == FAT_SUCCESS;
-			if (!bResult)
-			{
-				//Unmount frees the sector cache Mount made, even after a mount that failed.
-				mcVolume.Unmount();
-			}
-		}
+		bResult = mcVolume.Mount(&mcDrive) == FAT_SUCCESS;
 		if (!bResult)
 		{
-			mcDrive.Kill();
+			//Unmount frees the sector cache Mount made, even after a mount that failed.
+			mcVolume.Unmount();
 		}
 	}
-	cImage.Close();
-	cImage.Kill();
+	if (!bResult)
+	{
+		mcDrive.Kill();
+	}
 	mbOpen = bResult;
 	return bResult;
 }
@@ -236,29 +218,23 @@ bool CFatImage::PutDiskFolder(const char* szName, const char* szFolder)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The image as it is now written to the file szImage, replacing it.  The
-// volume is unmounted first, which writes FAT32's free cluster count and
-// every changed sector, and mounted again after for more Puts.
+// The image as it is now written to the file szImage: the one it came
+// from has the sectors changed written into it, another is made a copy
+// with them (CImageFileDrive::Save).  The volume is unmounted first, which
+// writes FAT32's free cluster count and every changed sector, and mounted
+// again after for more Puts.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CFatImage::Save(const char* szImage)
 {
-	CDiskFile	cImage;
-	bool		bResult;
+	bool	bResult;
 
 	if (!mbOpen)
 	{
 		return false;
 	}
 	bResult = mcVolume.Unmount() == FAT_SUCCESS;
-	if (bResult)
-	{
-		cImage.Init(szImage);
-		bResult = cImage.Open(EFM_Write_Replace);
-		bResult = bResult && (cImage.Write(mcDrive.GetMemory(), (lsize)muiSize, 1) == 1);
-		bResult &= cImage.Close();
-		cImage.Kill();
-	}
+	bResult = bResult && mcDrive.Save(szImage);
 	if (mcVolume.Mount(&mcDrive) != FAT_SUCCESS)
 	{
 		mcVolume.Unmount();
@@ -329,73 +305,19 @@ bool FatPutDiskFileOnImage(const char* szImage, const char* szName, const char* 
 
 
 
-#define FAT_IMAGE_SECTOR_SIZE	512
-
-
-//A disk image file as a drive that can only be read, a sector at a time from the file.
-class CFatImageDrive : public CFileDrive
-{
-protected:
-	CDiskFile*	mpcImage;
-
-public:
-	void	Init(CDiskFile* pcImage, uint64 uiSize)
-	{
-		CFileDrive::Init(FAT_IMAGE_SECTOR_SIZE);
-		mpcImage = pcImage;
-		muiMaxSector = uiSize / FAT_IMAGE_SECTOR_SIZE;
-	}
-
-	void	Kill(void) override
-	{
-		mpcImage = NULL;
-	}
-
-	bool	Read(uint64 uiSector, void* pvData) override
-	{
-		return Read(uiSector, 1, pvData);
-	}
-
-	bool	Read(uint64 uiSector, uint32 uiNumSectors, void* pvData) override
-	{
-		if (uiSector + uiNumSectors > muiMaxSector)
-		{
-			return false;
-		}
-		return mpcImage->Seek((filePos)(uiSector * FAT_IMAGE_SECTOR_SIZE), EFSO_SET) && (mpcImage->Read(pvData, (lsize)uiNumSectors * FAT_IMAGE_SECTOR_SIZE, 1) == 1);
-	}
-
-	bool	Write(uint64 uiSector, void* pvData) override						{ return false; }
-	bool	Write(uint64 uiSector, uint32 uiNumSectors, void* pvData) override	{ return false; }
-	bool	Erase(uint64 uiStartSector, uint64 uiStopSectorInclusive) override	{ return false; }
-};
-
-
 //A disk image file's FAT volume mounted to be read, for the FatGet...FromImage functions.
 class CFatImageVolume
 {
 public:
-	CDiskFile		mcImage;
-	CFatImageDrive	mcDrive;
+	CImageFileDrive	mcDrive;		//Only read: nothing is saved.
 	CFatVolume		mcVolume;
-	bool			mbOpen;
 	bool			mbMountTried;
 
 	//Opens szImage and mounts its volume: false if the image can't be read or has no FAT volume.  Kill it either way.
 	bool Init(const char* szImage)
 	{
-		filePos	iSize;
-
 		mbMountTried = false;
-		mcImage.Init(szImage);
-		mbOpen = mcImage.Open(EFM_Read);
-		if (!mbOpen)
-		{
-			return false;
-		}
-		iSize = mcImage.Size();
-		mcDrive.Init(&mcImage, (iSize > 0) ? (uint64)iSize : 0);
-		if (iSize <= 0)
+		if (!mcDrive.Init(szImage))
 		{
 			return false;
 		}
@@ -409,12 +331,7 @@ public:
 		{
 			mcVolume.Unmount();		//After a Mount that failed too: it frees what Mount made.
 		}
-		if (mbOpen)
-		{
-			mcDrive.Kill();
-			mcImage.Close();
-		}
-		mcImage.Kill();
+		mcDrive.Kill();
 	}
 };
 

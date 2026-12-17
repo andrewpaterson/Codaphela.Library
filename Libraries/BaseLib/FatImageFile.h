@@ -1,21 +1,21 @@
 #ifndef __FAT_IMAGE_FILE_H__
 #define __FAT_IMAGE_FILE_H__
 #include "PrimitiveTypes.h"
-#include "MemoryDrive.h"
+#include "ImageFileDrive.h"
 #include "FatVolume.h"
 
 
-//A disk image file (an SD card's) changed in memory: Open reads it whole and mounts its FAT volume, the Puts write files
-//and folders on the volume, and Save writes the image to a file, the one it came from or another (a card a run starts
-//from, copied to the card it runs on); Close drops it.  For many files at once: the image is read and written once,
-//not once a file.  Paths on the volume are FAT's (\Games\modplay.exe); the folders a file is in are made if they
+//A disk image file (an SD card's) changed in memory: Open mounts its FAT volume, the Puts write files and folders on
+//the volume, and Save writes the image to a file, the one it came from or another (a card a run starts from, copied to
+//the card it runs on); Close drops what wasn't saved.  The image is never held whole: its sectors are read from the
+//file, and only those written are kept, until Save (CImageFileDrive).  For many files at once: the image is opened
+//and saved once, not once a file.  Paths on the volume are FAT's (\Games\modplay.exe); the folders a file is in are made if they
 //aren't there.
 class CFatImage
 {
 protected:
-	CMemoryDrive	mcDrive;
+	CImageFileDrive	mcDrive;
 	CFatVolume		mcVolume;
-	uint64			muiSize;
 	bool			mbOpen;
 
 public:
@@ -37,7 +37,7 @@ protected:
 
 //Writes uiSize bytes as szName (a FAT path, \boot.exe or \Games\modplay.exe) on the FAT volume in the disk image file
 //szImage (an SD card's, as an emulator uses it), replacing the file if it is there; the folders it is in are made if
-//they aren't.  The image is read whole, changed and written back.
+//they aren't.  Only the sectors it changes are written back.
 bool FatPutFileOnImage(const char* szImage, const char* szName, void* pvData, size uiSize);
 
 //The same with the bytes of the file szFile (a program built on this computer, a song).
