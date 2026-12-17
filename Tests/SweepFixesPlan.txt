@@ -1,5 +1,6 @@
-Status: in progress 2026-12-17 — steps 2-5, 7, 8 and 10 built; step 1 but for TestHCP65Lib's ASan run, still going
-Next: step 6 (where the 32-bit address space goes), step 9's full run, step 11's measurement
+Status: in progress 2026-12-17 — steps 2-5 and 7-11 built; step 1 but for TestHCP65Lib's ASan run, still going
+Next: TestHCP65Lib's ASan run read when it ends
+Waiting on the user: questions 1 and 2 (step 6 waits on question 2)
 
 Fixing what the Linux sweep of 2026-12-16 found (planned 2026-12-17, the user: "plan and list out the failures in the
 order they should be fixed", then "Save the plan.")
@@ -71,6 +72,10 @@ Each step is its own commit, and is checked by running the configurations that f
    on 2026-11-20, so something since made it worse.
    a. Find why CFileCopier fails in a 32-bit build (a 32-bit size or offset, or memory), from a private 32Debug build.
    b. Fix it; the 32-bit runs again, and the 6 of 2026-11-20 read again if they are still there.
+   Found 2026-12-17: not the copier (it reads 1 MB at a time).  Each failure is a 512 MB mmap refused (ENOMEM), from
+   CFatImage::Open, which reads the whole image into memory, and from the emulated card (HCP65SDCard.cpp:275, ReadAll).
+   At the first failure the 32-bit process holds 1.7 GB of its 4 GB, in 1,402 mappings (thread stacks, malloc arenas'
+   1 MB heaps), and its largest gap is 345 MB.  The Clock group alone passes.  Waiting on the user: question 2.
 
 7. TestWindowLib65: TestComponentInputDevices doesn't finish                                W65C816 (2 failed)
    Known since 2026-12-11 (a0f6097b4): TestComponentInputEventTime stops at 4,000M instructions, so the suite's assert
@@ -96,6 +101,8 @@ Each step is its own commit, and is checked by running the configurations that f
 9. TestHCP65Lib: the shell's date -zone +120                                                     64Release (1 failed)
    TestHCP65Kernal.cpp:2442; 64Debug passes.  It may hang on timing or on the day it runs.
    a. TEST_HCP65_KERNAL_ONLY=Clock in 64Release a few times; fix it if it fails again.
+   Done 2026-12-17: Clock alone three times and the whole suite once, 64Release: 0 failed.  Not seen again; nothing
+   changed.
 
 10. TestThreadLib: a process group's child exits with 1                                             64Asan
    TestProcess.cpp:594; the other four configurations pass.  Possibly timing under ASan.
@@ -109,3 +116,21 @@ Each step is its own commit, and is checked by running the configurations that f
    A 32-bit ASan build fills its address space in TestObjectFreeOrdering (CObject::BaseGetPointerTos growing an array).
    Probably the configuration's limit, not a bug.
    a. Its peak memory measured; then ASan's options set for it, or the configuration taken out of the sweep.
+   Built 2026-12-17: without ASan it peaks at 20 MB; with ASan's default 256 MB quarantine at 2.1 GB, out of memory;
+   with quarantine_size_mb=16 at 351 MB, 0 failed, no ASan error.  sweep.py gives 32-bit ASan runs that, and
+   CLAUDE.md's leak recipe says so (8334ce670).  The Size16 build without ASan, run for the first time, found
+   TestObjectsThreadsDirtyAgainstWriter counting 200,000 rounds in a 16-bit size, spinning for ever: an int32 now
+   (3b25bec92); 0 failed.
+
+
+Questions for the user
+----------------------
+1. The 65C64 got out of TestComponentInputEventTime's empty wait whose condition never changes; the W65C816 stayed in
+   it.  C++ lets a compiler drop an empty loop with no side effects (forward progress), so both are right, but the
+   back ends differ (likely, not checked in their code).  Leave it (recommended), or make them agree?
+2. Step 6: a 32-bit TestHCP65Lib can't hold the 512 MB card in one piece once its threads and arenas have broken up
+   the address space.  (a) The emulated card and CFatImage read and write the image file by sectors, not whole in
+   memory: the real fix, and cards of any size, but the most work and the SD board's speed to measure.  (b) The tests
+   use a smaller blank card (64 MB, say): least work, faster runs (each run copies the card 47 times), but the kernal
+   tests then use no full-size card, and what the kernal needs of a card's size would need checking.  (c) The kernal
+   tests are left out of 32-bit builds.  Recommended: (b) now, (a) when the emulator needs larger cards.
