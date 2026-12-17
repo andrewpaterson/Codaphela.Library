@@ -47,7 +47,6 @@ void CJSONParser::Init(const char* szText, const char* szFileName, CMarkupDoc* p
 
 	mpcDoc = pcDoc;
 	miDepth = 0;
-	mpcLogger = pcLogger;
 }
 
 
@@ -71,7 +70,6 @@ void CJSONParser::Init(char* szText, lsize iTextLen, const char* szFileName, CMa
 
 	mpcDoc = pcDoc;
 	miDepth = 0;
-	mpcLogger = pcLogger;
 }
 
 

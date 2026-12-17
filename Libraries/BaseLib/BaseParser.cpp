@@ -15,6 +15,7 @@ void CBaseParser::Init(const char* szText, lsize iTextLen, const char* szFileNam
 
 	mcParser.Init(szText, iTextLen, &sConfig);
 	mszFilename.Init(szFileName);
+	mpcLogger = pcLogger;
 	mpcCurrent = NULL;
 }
 
@@ -30,7 +31,6 @@ void CBaseParser::Init(const char* szText, const char* szFileName, CLogger* pcLo
 	uiLength = strlen32(szText);
 
 	Init(szText, uiLength, szFileName, pcLogger, pfSkipWhitespace, pfParseString, pfParseExactIdentifier, pfParseIdentifier);
-	mpcCurrent = NULL;
 }
 
 

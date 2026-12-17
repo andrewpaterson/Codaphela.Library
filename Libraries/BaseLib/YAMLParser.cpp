@@ -55,7 +55,6 @@ void CYAMLParser::Init(const char* szText, const char* szFileName, CMarkupDoc* p
 
 	mpcDoc = pcDoc;
 	mpcCurrent = NULL;
-	mpcLogger = pcLogger;
 }
 
 
@@ -79,7 +78,6 @@ void CYAMLParser::Init(char* szText, lsize iTextLen, const char* szFileName, CMa
 
 	mpcDoc = pcDoc;
 	mpcCurrent = NULL;
-	mpcLogger = pcLogger;
 }
 
 

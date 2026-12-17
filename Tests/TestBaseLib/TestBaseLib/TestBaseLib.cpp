@@ -167,6 +167,7 @@ void TestFixedPoint(void);
 void TestPropertiesFile(void);
 void TestJSONParser(void);
 void TestYAMLParser(void);
+void TestBaseParser(void);
 void TestXMLParser(void);
 void TestXMLFile(void);
 void TestXMLWriter(void);
@@ -405,6 +406,7 @@ int __cdecl main(void)
 	NumberInit();
 
 	TestPropertiesFile();
+	TestBaseParser();
 	TestJSONParser();
 	TestYAMLParser();
 	TestXMLParser();

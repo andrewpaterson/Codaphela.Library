@@ -47,7 +47,6 @@ void CXMLParser::Init(const char* szText, const char* szFileName, CMarkupDoc* pc
 
 	mpcDoc = pcDoc;
 	miDepth = 0;
-	mpcLogger = pcLogger;
 
 	mcProlog.Init();
 	macEntities.Init();
@@ -74,7 +73,6 @@ void CXMLParser::Init(char* szText, lsize iTextLen, const char* szFileName, CMar
 
 	mpcDoc = pcDoc;
 	miDepth = 0;
-	mpcLogger = pcLogger;
 
 	mcProlog.Init();
 	macEntities.Init();
