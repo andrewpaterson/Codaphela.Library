@@ -49,9 +49,9 @@ bool CTextParser::Init(const char* szText)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CTextParser::Init(CChars* szText)
+bool CTextParser::Init(CChars* pszText)
 {
-	return Init(szText->Text(), szText->Length());
+	return Init(pszText->Text(), pszText->Length());
 }
 
 
@@ -938,7 +938,7 @@ bool CTextParser::IsDigit(char cCurrent, uint16 uiBase)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTextParser::GetIntegerSuffix(uint16* piSuffix, uint16 iAllowedSuffix)
+ETristate CTextParser::GetIntegerSuffix(uint16* puiSuffix, uint16 uiAllowedSuffix)
 {
 	char	cCurrent;
 	bool	bU;
@@ -952,7 +952,7 @@ ETristate CTextParser::GetIntegerSuffix(uint16* piSuffix, uint16 iAllowedSuffix)
 		PushPosition();
 
 		cCurrent = mszParserPos[0];
-		if ((iAllowedSuffix & INTEGER_SUFFIX_ULL) || (iAllowedSuffix & INTEGER_SUFFIX_UL) || (iAllowedSuffix & INTEGER_SUFFIX_U))
+		if ((uiAllowedSuffix & INTEGER_SUFFIX_ULL) || (uiAllowedSuffix & INTEGER_SUFFIX_UL) || (uiAllowedSuffix & INTEGER_SUFFIX_U))
 		{
 			if ((cCurrent == 'u') || (cCurrent == 'U'))
 			{
@@ -961,7 +961,7 @@ ETristate CTextParser::GetIntegerSuffix(uint16* piSuffix, uint16 iAllowedSuffix)
 
 				if (mbOutsideText)
 				{
-					*piSuffix = INTEGER_SUFFIX_U;
+					*puiSuffix = INTEGER_SUFFIX_U;
 					PassPosition();
 					return TRITRUE;
 				}
@@ -977,7 +977,7 @@ ETristate CTextParser::GetIntegerSuffix(uint16* piSuffix, uint16 iAllowedSuffix)
 		}
 
 		cCurrent = mszParserPos[0];
-		if ((iAllowedSuffix & INTEGER_SUFFIX_ULL) || (iAllowedSuffix & INTEGER_SUFFIX_UL) || (iAllowedSuffix & INTEGER_SUFFIX_LL) || (iAllowedSuffix & INTEGER_SUFFIX_L))
+		if ((uiAllowedSuffix & INTEGER_SUFFIX_ULL) || (uiAllowedSuffix & INTEGER_SUFFIX_UL) || (uiAllowedSuffix & INTEGER_SUFFIX_LL) || (uiAllowedSuffix & INTEGER_SUFFIX_L))
 		{
 			if ((cCurrent == 'l') || (cCurrent == 'L'))
 			{
@@ -988,11 +988,11 @@ ETristate CTextParser::GetIntegerSuffix(uint16* piSuffix, uint16 iAllowedSuffix)
 				{
 					if (bU)
 					{
-						*piSuffix = INTEGER_SUFFIX_UL;
+						*puiSuffix = INTEGER_SUFFIX_UL;
 					}
 					else
 					{
-						*piSuffix = INTEGER_SUFFIX_L;
+						*puiSuffix = INTEGER_SUFFIX_L;
 					}
 					PassPosition();
 					return TRITRUE;
@@ -1002,15 +1002,15 @@ ETristate CTextParser::GetIntegerSuffix(uint16* piSuffix, uint16 iAllowedSuffix)
 			{
 				if (bU && bL)
 				{
-					*piSuffix = INTEGER_SUFFIX_UL;
+					*puiSuffix = INTEGER_SUFFIX_UL;
 				}
 				else if (bL && !bU)
 				{
-					*piSuffix = INTEGER_SUFFIX_L;
+					*puiSuffix = INTEGER_SUFFIX_L;
 				}
 				else if (!bL && !bU)
 				{
-					*piSuffix = INTEGER_SUFFIX_NONE;
+					*puiSuffix = INTEGER_SUFFIX_NONE;
 				}
 				PassPosition();
 				return TRITRUE;
@@ -1018,7 +1018,7 @@ ETristate CTextParser::GetIntegerSuffix(uint16* piSuffix, uint16 iAllowedSuffix)
 		}
 
 		cCurrent = mszParserPos[0];
-		if ((iAllowedSuffix & INTEGER_SUFFIX_ULL) || (iAllowedSuffix & INTEGER_SUFFIX_LL))
+		if ((uiAllowedSuffix & INTEGER_SUFFIX_ULL) || (uiAllowedSuffix & INTEGER_SUFFIX_LL))
 		{
 			if ((cCurrent == 'l') || (cCurrent == 'L'))
 			{
@@ -1028,11 +1028,11 @@ ETristate CTextParser::GetIntegerSuffix(uint16* piSuffix, uint16 iAllowedSuffix)
 				{
 					if (bU && bL)
 					{
-						*piSuffix = INTEGER_SUFFIX_ULL;
+						*puiSuffix = INTEGER_SUFFIX_ULL;
 					}
 					else if (!bU && bL)
 					{
-						*piSuffix = INTEGER_SUFFIX_LL;
+						*puiSuffix = INTEGER_SUFFIX_LL;
 					}
 					else
 					{
@@ -1046,11 +1046,11 @@ ETristate CTextParser::GetIntegerSuffix(uint16* piSuffix, uint16 iAllowedSuffix)
 				{
 					if (bU && bL)
 					{
-						*piSuffix = INTEGER_SUFFIX_ULL;
+						*puiSuffix = INTEGER_SUFFIX_ULL;
 					}
 					else if (!bU && bL)
 					{
-						*piSuffix = INTEGER_SUFFIX_LL;
+						*puiSuffix = INTEGER_SUFFIX_LL;
 					}
 					else
 					{
@@ -1065,11 +1065,11 @@ ETristate CTextParser::GetIntegerSuffix(uint16* piSuffix, uint16 iAllowedSuffix)
 			{
 				if (bU && bL)
 				{
-					*piSuffix = INTEGER_SUFFIX_UL;
+					*puiSuffix = INTEGER_SUFFIX_UL;
 				}
 				else if (!bU && bL)
 				{
-					*piSuffix = INTEGER_SUFFIX_L;
+					*puiSuffix = INTEGER_SUFFIX_L;
 				}
 				else
 				{
@@ -1084,11 +1084,11 @@ ETristate CTextParser::GetIntegerSuffix(uint16* piSuffix, uint16 iAllowedSuffix)
 		{
 			if (bU && bL)
 			{
-				*piSuffix = INTEGER_SUFFIX_UL;
+				*puiSuffix = INTEGER_SUFFIX_UL;
 			}
 			else if (!bU && bL)
 			{
-				*piSuffix = INTEGER_SUFFIX_L;
+				*puiSuffix = INTEGER_SUFFIX_L;
 			}
 			else
 			{
@@ -1114,7 +1114,7 @@ ETristate CTextParser::GetIntegerSuffix(uint16* piSuffix, uint16 iAllowedSuffix)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTextParser::GetFloatSuffix(uint16* piSuffix, uint16 iAllowedSuffix)
+ETristate CTextParser::GetFloatSuffix(uint16* puiSuffix, uint16 uiAllowedSuffix)
 {
 	char	cCurrent;
 
@@ -1123,29 +1123,29 @@ ETristate CTextParser::GetFloatSuffix(uint16* piSuffix, uint16 iAllowedSuffix)
 		PushPosition();
 
 		cCurrent = mszParserPos[0];
-		if ((iAllowedSuffix & FLOAT_SUFFIX_F) && ((cCurrent == 'f') || (cCurrent == 'F')))
+		if ((uiAllowedSuffix & FLOAT_SUFFIX_F) && ((cCurrent == 'f') || (cCurrent == 'F')))
 		{
 			StepRight();
 
-			*piSuffix = FLOAT_SUFFIX_F;
+			*puiSuffix = FLOAT_SUFFIX_F;
 			PassPosition();
 			return TRITRUE;
 		}
 
-		if ((iAllowedSuffix & FLOAT_SUFFIX_D) && ((cCurrent == 'd') || (cCurrent == 'D')))
+		if ((uiAllowedSuffix & FLOAT_SUFFIX_D) && ((cCurrent == 'd') || (cCurrent == 'D')))
 		{
 			StepRight();
 
-			*piSuffix = FLOAT_SUFFIX_D;
+			*puiSuffix = FLOAT_SUFFIX_D;
 			PassPosition();
 			return TRITRUE;
 		}
 
-		if ((iAllowedSuffix & FLOAT_SUFFIX_L) && ((cCurrent == 'l') || (cCurrent == 'L')))
+		if ((uiAllowedSuffix & FLOAT_SUFFIX_L) && ((cCurrent == 'l') || (cCurrent == 'L')))
 		{
 			StepRight();
 
-			*piSuffix = FLOAT_SUFFIX_D;
+			*puiSuffix = FLOAT_SUFFIX_D;
 			PassPosition();
 			return TRITRUE;
 		}
@@ -1287,7 +1287,7 @@ ETristate CTextParser::GetInteger(int32* pi, uint16* puiNumDigits, bool bSkipWhi
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTextParser::GetIntegerLiteral(uint64* pulli, uint16 iAllowedPrefix, uint16* piBase, uint16 iAllowedSuffix, uint16* piSuffix, uint16 uiAllowedSeparator, uint16* puiNumDigits, bool bSkipWhitespace)
+ETristate CTextParser::GetIntegerLiteral(uint64* pulli, uint16 uiAllowedPrefix, uint16* puiBase, uint16 uiAllowedSuffix, uint16* puiSuffix, uint16 uiAllowedSeparator, uint16* puiNumDigits, bool bSkipWhitespace)
 {
 	char		cCurrent;
 	char		cNext;
@@ -1314,8 +1314,8 @@ ETristate CTextParser::GetIntegerLiteral(uint64* pulli, uint16 iAllowedPrefix, u
 
 		if (mbOutsideText)
 		{
-			SafeAssign(piSuffix, INTEGER_SUFFIX_NONE);
-			return GetSingleInteger(cCurrent, pulli, piBase, puiNumDigits);
+			SafeAssign(puiSuffix, INTEGER_SUFFIX_NONE);
+			return GetSingleInteger(cCurrent, pulli, puiBase, puiNumDigits);
 		}
 		else
 		{
@@ -1325,11 +1325,11 @@ ETristate CTextParser::GetIntegerLiteral(uint64* pulli, uint16 iAllowedPrefix, u
 
 			if (bFirstZero)
 			{
-				if ((cNext == 'x' || cNext == 'X') && (iAllowedPrefix & NUMBER_PREFIX_HEXADECIMAL))
+				if ((cNext == 'x' || cNext == 'X') && (uiAllowedPrefix & NUMBER_PREFIX_HEXADECIMAL))
 				{
 					uiBase = 16;
 				}
-				else if ((cNext == 'b' || cNext == 'B') && (iAllowedPrefix & NUMBER_PREFIX_BINARY))
+				else if ((cNext == 'b' || cNext == 'B') && (uiAllowedPrefix & NUMBER_PREFIX_BINARY))
 				{
 					uiBase = 2;
 				}
@@ -1341,11 +1341,11 @@ ETristate CTextParser::GetIntegerLiteral(uint64* pulli, uint16 iAllowedPrefix, u
 			if (!IsDigit(cNext, uiBase) && uiBase == 10 && !bSeparator)
 			{
 				iSuffix = INTEGER_SUFFIX_NONE;
-				tResult = GetIntegerSuffix(&iSuffix, iAllowedSuffix);
+				tResult = GetIntegerSuffix(&iSuffix, uiAllowedSuffix);
 				if (tResult == TRITRUE || tResult == TRIFALSE)
 				{
-					SafeAssign(piSuffix, iSuffix);
-					return GetSingleInteger(cCurrent, pulli, piBase, puiNumDigits);
+					SafeAssign(puiSuffix, iSuffix);
+					return GetSingleInteger(cCurrent, pulli, puiBase, puiNumDigits);
 				}
 				else
 				{
@@ -1379,7 +1379,7 @@ ETristate CTextParser::GetIntegerLiteral(uint64* pulli, uint16 iAllowedPrefix, u
 				iSuffix = INTEGER_SUFFIX_NONE;
 				if (!mbOutsideText)
 				{
-					tResult = GetIntegerSuffix(&iSuffix, iAllowedSuffix);
+					tResult = GetIntegerSuffix(&iSuffix, uiAllowedSuffix);
 					if (tResult == TRIERROR)
 					{
 						PassPosition();
@@ -1388,8 +1388,8 @@ ETristate CTextParser::GetIntegerLiteral(uint64* pulli, uint16 iAllowedPrefix, u
 				}
 
 				PassPosition();
-				SafeAssign(piSuffix, iSuffix);
-				SafeAssign(piBase, uiBase);
+				SafeAssign(puiSuffix, iSuffix);
+				SafeAssign(puiBase, uiBase);
 				return TRITRUE;
 			}
 			else
@@ -1412,7 +1412,7 @@ ETristate CTextParser::GetIntegerLiteral(uint64* pulli, uint16 iAllowedPrefix, u
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 iAllowedPrefix, uint16* piBase, uint16 iAllowedSuffix, uint16* piSuffix, uint16 iAllowedExponent, uint16* piExponent, uint16 uiAllowedSeparator, uint16* piNumWholeDigits, uint16* piNumDecinalDigits, uint16* piNumExponentDigits, bool bSkipWhitespace)
+ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 uiAllowedPrefix, uint16* puiBase, uint16 uiAllowedSuffix, uint16* puiSuffix, uint16 uiAllowedExponent, uint16* puiExponent, uint16 uiAllowedSeparator, uint16* puiNumWholeDigits, uint16* puiNumDecinalDigits, uint16* puiNumExponentDigits, bool bSkipWhitespace)
 {
 	char		cCurrent;
 	char		cNext;
@@ -1458,7 +1458,7 @@ ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 iAllowedPrefix, ui
 
 			if (bFirstZero)
 			{
-				if ((cNext == 'x' || cNext == 'X') && (iAllowedPrefix & NUMBER_PREFIX_HEXADECIMAL))
+				if ((cNext == 'x' || cNext == 'X') && (uiAllowedPrefix & NUMBER_PREFIX_HEXADECIMAL))
 				{
 					uiBase = 16;
 					StepRight();
@@ -1490,12 +1490,12 @@ ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 iAllowedPrefix, ui
 						iSuffix = FLOAT_SUFFIX_NONE;
 						ldf = MakeLongDouble(uiBase, ulliWholeNumber, ulliDecimalNumber, iNumDecimalDigits, lliExponentNumber);
 						SafeAssign(pldf, ldf);
-						SafeAssign(piExponent, iExponent);
-						SafeAssign(piNumWholeDigits, iNumWholeDigits);
-						SafeAssign(piNumDecinalDigits, iNumDecimalDigits);
-						SafeAssign(piNumExponentDigits, iNumExponentDigits);
-						SafeAssign(piSuffix, iSuffix);
-						SafeAssign(piBase, uiBase);
+						SafeAssign(puiExponent, iExponent);
+						SafeAssign(puiNumWholeDigits, iNumWholeDigits);
+						SafeAssign(puiNumDecinalDigits, iNumDecimalDigits);
+						SafeAssign(puiNumExponentDigits, iNumExponentDigits);
+						SafeAssign(puiSuffix, iSuffix);
+						SafeAssign(puiBase, uiBase);
 						return TRITRUE;
 					}
 
@@ -1574,7 +1574,7 @@ ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 iAllowedPrefix, ui
 					iSuffix = FLOAT_SUFFIX_NONE;
 					if (!mbOutsideText)
 					{
-						tResult = GetFloatSuffix(&iSuffix, iAllowedSuffix);
+						tResult = GetFloatSuffix(&iSuffix, uiAllowedSuffix);
 						if (tResult == TRIERROR)
 						{
 							PassPosition();
@@ -1585,12 +1585,12 @@ ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 iAllowedPrefix, ui
 					PassPosition();
 					ldf = MakeLongDouble(uiBase, ulliWholeNumber, ulliDecimalNumber, iNumDecimalDigits, lliExponentNumber);
 					SafeAssign(pldf, ldf);
-					SafeAssign(piExponent, iExponent);
-					SafeAssign(piNumWholeDigits, iNumWholeDigits);
-					SafeAssign(piNumDecinalDigits, iNumDecimalDigits);
-					SafeAssign(piNumExponentDigits, iNumExponentDigits);
-					SafeAssign(piSuffix, iSuffix);
-					SafeAssign(piBase, uiBase);
+					SafeAssign(puiExponent, iExponent);
+					SafeAssign(puiNumWholeDigits, iNumWholeDigits);
+					SafeAssign(puiNumDecinalDigits, iNumDecimalDigits);
+					SafeAssign(puiNumExponentDigits, iNumExponentDigits);
+					SafeAssign(puiSuffix, iSuffix);
+					SafeAssign(puiBase, uiBase);
 					return TRITRUE;
 				}
 				else
@@ -1620,7 +1620,7 @@ ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 iAllowedPrefix, ui
 //
 //
 //////////////////////////////////////////////////////////////////////////
-float128	CTextParser::MakeLongDouble(uint16 uiBase, uint64 ulliWholeNumber, uint64 ulliDecimalNumber, uint16 iNumDecimalDigits, int64 lliExponentNumber)
+float128	CTextParser::MakeLongDouble(uint16 uiBase, uint64 ulliWholeNumber, uint64 ulliDecimalNumber, uint16 uiNumDecimalDigits, int64 lliExponentNumber)
 {
 	float128		ldf;
 	float128		ldfPow;
@@ -1628,12 +1628,12 @@ float128	CTextParser::MakeLongDouble(uint16 uiBase, uint64 ulliWholeNumber, uint
 
 	if (uiBase == 10)
 	{
-		return ConvertDecimalFixedPointToLongDouble(ulliWholeNumber, ulliDecimalNumber, iNumDecimalDigits, lliExponentNumber);
+		return ConvertDecimalFixedPointToLongDouble(ulliWholeNumber, ulliDecimalNumber, uiNumDecimalDigits, lliExponentNumber);
 	}
 	else if (uiBase == 16)
 	{
 		ldf = (float128)ulliWholeNumber;
-		ldfPow = 1.l / powl(16, iNumDecimalDigits);
+		ldfPow = 1.l / powl(16, uiNumDecimalDigits);
 		ldf += ulliDecimalNumber * ldfPow;
 		if (lliExponentNumber > 0)
 		{
@@ -1659,13 +1659,13 @@ float128	CTextParser::MakeLongDouble(uint16 uiBase, uint64 ulliWholeNumber, uint
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTextParser::GetSingleInteger(char cCurrent, uint64* pulli, uint16* piBase, uint16* puiNumDigits)
+ETristate CTextParser::GetSingleInteger(char cCurrent, uint64* pulli, uint16* puiBase, uint16* puiNumDigits)
 {
 	if (cCurrent >= '0' && cCurrent <= '9')
 	{
 		PassPosition();
 		SafeAssign(pulli, cCurrent - '0');
-		SafeAssign(piBase, 10);
+		SafeAssign(puiBase, 10);
 		SafeAssign(puiNumDigits, 1);
 		return TRITRUE;
 	}
@@ -1882,7 +1882,7 @@ ETristate CTextParser::GetHexadecimal(uint64* pulli, uint16* puiNumDigits, bool 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTextParser::GetHexadecimalPart(uint64* pulli, uint16* puiNumDigits, uint16 iMaxDigits)
+ETristate CTextParser::GetHexadecimalPart(uint64* pulli, uint16* puiNumDigits, uint16 uiMaxDigits)
 {
 	uint64		iNum;
 	uint16		iTemp;
@@ -1904,7 +1904,7 @@ ETristate CTextParser::GetHexadecimalPart(uint64* pulli, uint16* puiNumDigits, u
 					uiNumDigits++;
 					iNum *= 16;
 					iNum += iTemp;
-					if (uiNumDigits == iMaxDigits)
+					if (uiNumDigits == uiMaxDigits)
 					{
 						*pulli = iNum;
 						SafeAssign(puiNumDigits, uiNumDigits);
@@ -2243,7 +2243,7 @@ ETristate CTextParser::GetNumber(CNumber* pcNumber, bool bSkipWhitespace)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTextParser::GetNumber(CNumber* pcNumber, int16 cMaxWholeNumbers, int16 cMaxDecimals, bool bSkipWhitespace)
+ETristate CTextParser::GetNumber(CNumber* pcNumber, int16 iMaxWholeNumbers, int16 iMaxDecimals, bool bSkipWhitespace)
 {
 	//This should be a part of the STextParserConfig.
 
@@ -2260,7 +2260,7 @@ ETristate CTextParser::GetNumber(CNumber* pcNumber, int16 cMaxWholeNumbers, int1
 	if (tResult == TRITRUE)
 	{
 		iLength = (int16)(mszParserPos - szStart);
-		pcResult = pcNumber->Init(szStart, cMaxWholeNumbers, cMaxDecimals, iLength);
+		pcResult = pcNumber->Init(szStart, iMaxWholeNumbers, iMaxDecimals, iLength);
 		if (pcResult->IsNAN())
 		{
 			PopPosition();
@@ -2587,7 +2587,7 @@ ETristate CTextParser::GetHFExactIdentifierAndString(char* szIdentifier, char* s
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTextParser::GetHFOpeningQuote(char* pcDestQuoteType)
+ETristate CTextParser::GetHFOpeningQuote(char* szDestQuoteType)
 {
 	ETristate	tSingle;
 	ETristate	tDouble;
@@ -2599,12 +2599,12 @@ ETristate CTextParser::GetHFOpeningQuote(char* pcDestQuoteType)
 	{
 		tDouble = GetExactCharacter('"');
 		ReturnErrorOnErrorAndFalse(tDouble);
-		*pcDestQuoteType = '"';
+		*szDestQuoteType = '"';
 		return TRITRUE;
 	}
 	else
 	{
-		*pcDestQuoteType = '\'';
+		*szDestQuoteType = '\'';
 		return TRITRUE;
 	}
 }
@@ -3125,7 +3125,7 @@ ETristate ParseFloat(double* pf, char* szText)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16* piCharacterWidth, bool bSkipWhitespace)
+ETristate CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16* puiCharacterWidth, bool bSkipWhitespace)
 {
 	ETristate	tResult;
 	uint16		iWidth;
@@ -3148,7 +3148,7 @@ ETristate CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16*
 			if (tResult == TRITRUE)
 			{
 				PassPosition();
-				SafeAssign(piCharacterWidth, iWidth);
+				SafeAssign(puiCharacterWidth, iWidth);
 				SafeAssign(pc, ui);
 				return TRITRUE;
 			}
@@ -3191,7 +3191,7 @@ ETristate CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16*
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16* piCharacterWidth)
+ETristate CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16* puiCharacterWidth)
 {
 	ETristate	tResult;
 	char		c;
@@ -3304,7 +3304,7 @@ ETristate CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16*
 					return TRIERROR;
 				}
 
-				*piCharacterWidth = iWidth;
+				*puiCharacterWidth = iWidth;
 				*pc = ui;
 				return tResult;
 			}
@@ -3319,7 +3319,7 @@ ETristate CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16*
 			iWidth = 1;
 		}
 
-		*piCharacterWidth = iWidth;
+		*puiCharacterWidth = iWidth;
 		*pc = ui;
 		return tResult;
 	}
@@ -3334,7 +3334,7 @@ ETristate CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16*
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTextParser::GetStringLiteral(void* szDest, size uiDestByteLength, bool bAllowUTF16, size* piCharacterCount, uint16* piCharacterWidth, bool bSkipWhitespace)
+ETristate CTextParser::GetStringLiteral(void* pvDest, size uiDestByteLength, bool bAllowUTF16, size* piCharacterCount, uint16* puiCharacterWidth, bool bSkipWhitespace)
 {
 	ETristate	tResult;
 	uint16		iWidth;
@@ -3361,15 +3361,15 @@ ETristate CTextParser::GetStringLiteral(void* szDest, size uiDestByteLength, boo
 			{
 				if ((iOldWidth == 1) || (iOldWidth == 0))
 				{
-					((char*)(szDest))[iPosition] = '\0';
+					((char*)(pvDest))[iPosition] = '\0';
 					iOldWidth = 1;
 				}
 				else if (iOldWidth == 2)
 				{
-					((uint16*)(szDest))[iPosition] = 0;
+					((uint16*)(pvDest))[iPosition] = 0;
 				}
 				SafeAssign(piCharacterCount, iPosition);
-				SafeAssign(piCharacterWidth, iOldWidth);
+				SafeAssign(puiCharacterWidth, iOldWidth);
 
 				PassPosition();
 				return TRITRUE;
@@ -3383,15 +3383,15 @@ ETristate CTextParser::GetStringLiteral(void* szDest, size uiDestByteLength, boo
 			tResult = GetCharacterLiteral(&ui, bAllowUTF16, &iWidth);
 			if (tResult == TRITRUE)
 			{
-				iOldWidth = ChangeWidth(iWidth, iOldWidth, szDest, uiDestByteLength, iPosition);
+				iOldWidth = ChangeWidth(iWidth, iOldWidth, pvDest, uiDestByteLength, iPosition);
 
 				if (iOldWidth == 1)
 				{
-					((char*)(szDest))[iPosition] = (char)ui;
+					((char*)(pvDest))[iPosition] = (char)ui;
 				}
 				else if (iOldWidth == 2)
 				{
-					((uint16*)(szDest))[iPosition] = ui;
+					((uint16*)(pvDest))[iPosition] = ui;
 				}
 				else if (iOldWidth == 0xffff)
 				{
@@ -3430,23 +3430,23 @@ ETristate CTextParser::GetStringLiteral(void* szDest, size uiDestByteLength, boo
 //
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CTextParser::ChangeWidth(uint16 iWidth, uint16 iOldWidth, void* szDest, size uiDestByteLength, size iLength)
+uint16 CTextParser::ChangeWidth(uint16 uiWidth, uint16 uiOldWidth, void* pvDest, size uiDestByteLength, size iLength)
 {
 	size	i;
 	size	iByte;
 	char	c;
 
-	if (iWidth == iOldWidth)
+	if (uiWidth == uiOldWidth)
 	{
-		return iWidth;
+		return uiWidth;
 	}
 
 	if (iLength == 0)
 	{
-		return iWidth;
+		return uiWidth;
 	}
 
-	if ((iOldWidth == 1) && (iWidth == 2))
+	if ((uiOldWidth == 1) && (uiWidth == 2))
 	{
 		if ((iLength * 2) > uiDestByteLength)
 		{
@@ -3460,22 +3460,22 @@ uint16 CTextParser::ChangeWidth(uint16 iWidth, uint16 iOldWidth, void* szDest, s
 			{
 				i--;
 				iByte = i * 2;
-				c = ((char*)szDest)[i];
-				((char*)szDest)[iByte + 1] = '\0';
-				((char*)szDest)[iByte] = c;
+				c = ((char*)pvDest)[i];
+				((char*)pvDest)[iByte + 1] = '\0';
+				((char*)pvDest)[iByte] = c;
 			}
 			while (i != 0);
 		}
 
-		return iWidth;
+		return uiWidth;
 	}
-	else if ((iOldWidth == 2) && (iWidth == 1))
+	else if ((uiOldWidth == 2) && (uiWidth == 1))
 	{
-		return iOldWidth;
+		return uiOldWidth;
 	}
 	else
 	{
-		gcLogger.Error2(__METHOD__, " Cannot convert string with character width [", IntToString(iOldWidth), "] to new character width [", IntToString(iWidth), "].", NULL);
+		gcLogger.Error2(__METHOD__, " Cannot convert string with character width [", IntToString(uiOldWidth), "] to new character width [", IntToString(uiWidth), "].", NULL);
 		return 0xffff;
 	}
 }

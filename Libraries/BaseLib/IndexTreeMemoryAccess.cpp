@@ -70,11 +70,11 @@ bool CIndexTreeMemoryAccess::ValidateIndex(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeMemoryAccess::Put(uint8* pvKey, size iKeySize, const void* pvData, size iDataSize)
+bool CIndexTreeMemoryAccess::Put(uint8* puiKey, size iKeySize, const void* pvData, size iDataSize)
 {
 	void* pvResult;
 
-	pvResult = mpcTree->Put(pvKey, iKeySize, pvData, iDataSize);
+	pvResult = mpcTree->Put(puiKey, iKeySize, pvData, iDataSize);
 	return pvResult != NULL;
 }
 
@@ -83,11 +83,11 @@ bool CIndexTreeMemoryAccess::Put(uint8* pvKey, size iKeySize, const void* pvData
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeMemoryAccess::Get(uint8* pvKey, size iKeySize, void* pvData, size* piDataSize, size uiMaxDataSize)
+bool CIndexTreeMemoryAccess::Get(uint8* puiKey, size iKeySize, void* pvData, size* piDataSize, size uiMaxDataSize)
 {
 	bool	bResult;
 
-	bResult = mpcTree->Get(pvKey, iKeySize, pvData, piDataSize, uiMaxDataSize);
+	bResult = mpcTree->Get(puiKey, iKeySize, pvData, piDataSize, uiMaxDataSize);
 	return bResult;
 }
 
@@ -96,9 +96,9 @@ bool CIndexTreeMemoryAccess::Get(uint8* pvKey, size iKeySize, void* pvData, size
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeMemoryAccess::Remove(uint8* pvKey, size iKeySize)
+bool CIndexTreeMemoryAccess::Remove(uint8* puiKey, size iKeySize)
 {
-	return mpcTree->Remove(pvKey, iKeySize);
+	return mpcTree->Remove(puiKey, iKeySize);
 }
 
 
@@ -106,9 +106,9 @@ bool CIndexTreeMemoryAccess::Remove(uint8* pvKey, size iKeySize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeMemoryAccess::Has(uint8* pvKey, size iKeySize)
+bool CIndexTreeMemoryAccess::Has(uint8* puiKey, size iKeySize)
 {
-	return mpcTree->HasKey(pvKey, iKeySize);
+	return mpcTree->HasKey(puiKey, iKeySize);
 }
 
 
@@ -116,9 +116,9 @@ bool CIndexTreeMemoryAccess::Has(uint8* pvKey, size iKeySize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CIndexTreeMemoryAccess::DataSize(uint8* pvKey, size iKeySize)
+size CIndexTreeMemoryAccess::DataSize(uint8* puiKey, size iKeySize)
 {
-	return mpcTree->GetDataSize(pvKey, iKeySize);
+	return mpcTree->GetDataSize(puiKey, iKeySize);
 }
 
 
@@ -126,9 +126,9 @@ size CIndexTreeMemoryAccess::DataSize(uint8* pvKey, size iKeySize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeMemoryAccess::Flush(uint8* pvKey, size iKeySize)
+bool CIndexTreeMemoryAccess::Flush(uint8* puiKey, size iKeySize)
 {
-	if (Has(pvKey, iKeySize))
+	if (Has(puiKey, iKeySize))
 	{
 		return true;
 	}
@@ -140,7 +140,7 @@ bool CIndexTreeMemoryAccess::Flush(uint8* pvKey, size iKeySize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeMemoryAccess::Evict(uint8* pvKey, size iKeySize)
+bool CIndexTreeMemoryAccess::Evict(uint8* puiKey, size iKeySize)
 {
 	return false;
 }

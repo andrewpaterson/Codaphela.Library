@@ -48,8 +48,8 @@ struct SAlignedFreeListDesc : SFreeListDesc
 	uint8	iAlignment;
 	int8	iOffset;
 
-	void	Init(size iStride, uint16 iAlignment, int16 iOffset);
-	void	Init(CFreeList* pcFreeList, int iStride, uint16 iAlignment, int16 iOffset);
+	void	Init(size iStride, uint16 uiAlignment, int16 iOffset);
+	void	Init(CFreeList* pcFreeList, int iStride, uint16 uiAlignment, int16 iOffset);
 };
 
 
@@ -82,8 +82,8 @@ typedef CArrayTemplate<SFreeListDesc>	CArrayFreeListDesc;
 typedef CArrayTemplate<SAlignedFreeListDesc>	CArrayFreeListAlignedDesc;
 typedef CArrayTemplatePtr<CFreeList>				CArrayFreeListPtrs;
 
-int CompareAlignedFreeListDesc(const void* arg1, const void* arg2);
-int CompareFreeListDesc(const void* arg1, const void* arg2);
+int CompareAlignedFreeListDesc(const void* pv1, const void* pv2);
+int CompareFreeListDesc(const void* pv1, const void* pv2);
 
 
 #endif // __MEMORY_HEADER_H__

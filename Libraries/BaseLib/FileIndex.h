@@ -13,13 +13,13 @@ public:
 
 public:
 	void			Init(void);
-	void			Init(uint32 iFile, filePos ulliFilePos);
+	void			Init(uint32 uiFile, filePos ulliFilePos);
 	void			Kill(void);
 
 	bool			HasFile(void) const;
-	void			SetIndex(uint32 iFile, filePos ulliFilePos);
+	void			SetIndex(uint32 uiFile, filePos ulliFilePos);
 
-	CFileDataIndex	ToFileDataIndex(uint32 muiDataSize);
+	CFileDataIndex	ToFileDataIndex(uint32 uiDataSize);
 };
 
 
@@ -32,16 +32,16 @@ public:
 
 public:
 	void			Init(void);
-	void			Init(uint32 iFile, uint32 uiIndex);
+	void			Init(uint32 uiFile, uint32 uiIndex);
 	void			Kill(void);
 
 	bool			HasFile(void) const;
-	void			SetIndex(uint32 iFile, uint32 uiIndex);
+	void			SetIndex(uint32 uiFile, uint32 uiIndex);
 	void			SetIndex(CFileDataIndex* pcSource);
 
 	bool			Equals(CFileDataIndex* pcOther);
 
-	CFilePosIndex	ToFilePosIndex(lsize muiDataSize);
+	CFilePosIndex	ToFilePosIndex(lsize uiDataSize);
 };
 
 

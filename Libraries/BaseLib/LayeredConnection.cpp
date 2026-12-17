@@ -227,9 +227,9 @@ bool CLayeredConnection::Add(OIndex oi, const char* szName, void* pvData, lsize 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLayeredConnection::Add(OIndex oi, CChars* szName, void* pvData, lsize uiDataSize)
+bool CLayeredConnection::Add(OIndex oi, CChars* pszName, void* pvData, lsize uiDataSize)
 {
-	return Add(oi, szName->Text(), pvData, uiDataSize);
+	return Add(oi, pszName->Text(), pvData, uiDataSize);
 }
 
 
@@ -313,9 +313,9 @@ bool CLayeredConnection::Set(const char* szName, void* pvData, lsize uiDataSize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLayeredConnection::Set(CChars* szName, void* pvData)
+bool CLayeredConnection::Set(CChars* pszName, void* pvData)
 {
-	return Set(szName->Text(), pvData);
+	return Set(pszName->Text(), pvData);
 }
 
 
@@ -323,9 +323,9 @@ bool CLayeredConnection::Set(CChars* szName, void* pvData)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLayeredConnection::Set(CChars* szName, void* pvData, lsize uiDataSize)
+bool CLayeredConnection::Set(CChars* pszName, void* pvData, lsize uiDataSize)
 {
-	return Set(szName->Text(), pvData, uiDataSize);
+	return Set(pszName->Text(), pvData, uiDataSize);
 }
 
 
@@ -380,9 +380,9 @@ bool CLayeredConnection::Put(OIndex oi, const char* szName, void* pvData, lsize 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLayeredConnection::Put(OIndex oi, CChars* szName, void* pvData, lsize uiDataSize)
+bool CLayeredConnection::Put(OIndex oi, CChars* pszName, void* pvData, lsize uiDataSize)
 {
-	return Put(oi, szName->Text(), pvData, uiDataSize);
+	return Put(oi, pszName->Text(), pvData, uiDataSize);
 }
 
 
@@ -458,9 +458,9 @@ bool CLayeredConnection::Get(const char* szName, lsize* puiDataSize, void* pvDat
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLayeredConnection::Get(CChars* szName, void* pvData)
+bool CLayeredConnection::Get(CChars* pszName, void* pvData)
 {
-	return Get(szName->Text(), pvData);
+	return Get(pszName->Text(), pvData);
 }
 
 
@@ -468,9 +468,9 @@ bool CLayeredConnection::Get(CChars* szName, void* pvData)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLayeredConnection::Get(CChars* szName, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize)
+bool CLayeredConnection::Get(CChars* pszName, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize)
 {
-	return Get(szName->Text(), puiDataSize, pvData, uiMaxDataSize);
+	return Get(pszName->Text(), puiDataSize, pvData, uiMaxDataSize);
 }
 
 
@@ -478,7 +478,7 @@ bool CLayeredConnection::Get(CChars* szName, lsize* puiDataSize, void* pvData, l
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLayeredConnection::GetName(OIndex oi, CChars* szName)
+bool CLayeredConnection::GetName(OIndex oi, CChars* pszName)
 {
 	size	uiLayer;
 
@@ -487,7 +487,7 @@ bool CLayeredConnection::GetName(OIndex oi, CChars* szName)
 	{
 		return false;
 	}
-	return mapcLayers.GetPtr(uiLayer)->GetName(oi, szName);
+	return mapcLayers.GetPtr(uiLayer)->GetName(oi, pszName);
 }
 
 
@@ -543,9 +543,9 @@ OIndex CLayeredConnection::GetIndex(const char* szName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-OIndex CLayeredConnection::GetIndex(CChars* szName)
+OIndex CLayeredConnection::GetIndex(CChars* pszName)
 {
-	return GetIndex(szName->Text());
+	return GetIndex(pszName->Text());
 }
 
 
@@ -573,9 +573,9 @@ bool CLayeredConnection::Contains(const char* szName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLayeredConnection::Contains(CChars* szName)
+bool CLayeredConnection::Contains(CChars* pszName)
 {
-	return Contains(szName->Text());
+	return Contains(pszName->Text());
 }
 
 
@@ -630,9 +630,9 @@ bool CLayeredConnection::Remove(const char* szName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLayeredConnection::Remove(CChars* szName)
+bool CLayeredConnection::Remove(CChars* pszName)
 {
-	return Remove(szName->Text());
+	return Remove(pszName->Text());
 }
 
 

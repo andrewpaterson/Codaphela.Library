@@ -38,24 +38,24 @@ protected:
 	CNamedIndexesConfig*		mpcConfig;
 
 public:
-	void	Init(CDurableFileController* pcController, CLifeInit<CNamedIndexesConfig> pcConfig);
+	void	Init(CDurableFileController* pcController, CLifeInit<CNamedIndexesConfig> cConfig);
 	void	Kill(void);
 
 	bool	Add(const char* szName, OIndex oi);
-	bool	Add(CChars* szName, OIndex oi);
+	bool	Add(CChars* pszName, OIndex oi);
 	bool	Add(const char* szName, size iNameLength, OIndex oi);
 
 	bool	Set(const char* szName, OIndex oi);
-	bool	Set(CChars* szName, OIndex oi);
+	bool	Set(CChars* pszName, OIndex oi);
 
 	bool	Put(const char* szName, OIndex oi);
-	bool	Put(CChars* szName, OIndex oi);
+	bool	Put(CChars* pszName, OIndex oi);
 
 	OIndex	Get(const char* szName);
-	OIndex	Get(CChars* szName);
+	OIndex	Get(CChars* pszName);
 
 	bool	Remove(const char* szName);
-	bool	Remove(CChars* szName);
+	bool	Remove(CChars* pszName);
 
 	int64	NumElements(void);
 	int64	NumElementsCached(void);

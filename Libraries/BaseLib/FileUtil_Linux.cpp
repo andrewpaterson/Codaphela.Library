@@ -40,13 +40,13 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFileUtil::CurrentDirectory(CChars* szDest)
+void CFileUtil::CurrentDirectory(CChars* pszDest)
 {
 	char	szTemp[MAX_PATH];
 
 	if (getcwd(szTemp, MAX_PATH) != NULL)
 	{
-		szDest->Append(szTemp);
+		pszDest->Append(szTemp);
 	}
 }
 
@@ -56,7 +56,7 @@ void CFileUtil::CurrentDirectory(CChars* szDest)
 // The user's home folder.  False, and nothing appended, if it isn't known.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CFileUtil::HomeDirectory(CChars* szDest)
+bool CFileUtil::HomeDirectory(CChars* pszDest)
 {
 	const char*	szHome;
 
@@ -65,7 +65,7 @@ bool CFileUtil::HomeDirectory(CChars* szDest)
 	{
 		return false;
 	}
-	szDest->Append(szHome);
+	pszDest->Append(szHome);
 	return true;
 }
 
@@ -87,7 +87,7 @@ void CFileUtil::FindRootDirectories(CArrayChars* paszRoots)
 // there's no such folder.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CFileUtil::DesktopDirectory(CChars* szDest)
+bool CFileUtil::DesktopDirectory(CChars* pszDest)
 {
 	CChars	szDesktop;
 	bool	bExists;
@@ -100,7 +100,7 @@ bool CFileUtil::DesktopDirectory(CChars* szDest)
 		bExists = IsDirectory(szDesktop.Text());
 		if (bExists)
 		{
-			szDest->Append(szDesktop);
+			pszDest->Append(szDesktop);
 		}
 	}
 	szDesktop.Kill();
@@ -433,15 +433,15 @@ char CFileUtil::GetDriveLetter(const char*szPathName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void FreeDirEnts(struct dirent** apDirEnts, size iNumDirEnts)
+void FreeDirEnts(struct dirent** ppsDirEnts, size iNumDirEnts)
 {
 	size	i;
 
 	for (i = 0; i < iNumDirEnts; i++)
 	{
-		free(apDirEnts[i]);
+		free(ppsDirEnts[i]);
 	}
-	free(apDirEnts);
+	free(ppsDirEnts);
 }
 
 
@@ -449,10 +449,10 @@ void FreeDirEnts(struct dirent** apDirEnts, size iNumDirEnts)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int CompareDirEntsNTFS(const struct dirent** ppDirEnt1, const struct dirent** ppDirEnt2)
+int CompareDirEntsNTFS(const struct dirent** ppsDirEnt1, const struct dirent** ppsDirEnt2)
 {
 	//Match the order NTFS returns directory entries in.
-	return CompareFileNamesNTFS((*ppDirEnt1)->d_name, (*ppDirEnt2)->d_name);
+	return CompareFileNamesNTFS((*ppsDirEnt1)->d_name, (*ppsDirEnt2)->d_name);
 }
 
 

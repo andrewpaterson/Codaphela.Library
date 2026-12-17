@@ -40,7 +40,7 @@ public:
 	void*			Get(const char* szKey, size* puiDataSize);
 
 	void*			Put(const char* szKey, size uiDataSize);
-	bool			Put(const char* szKey, const void* psData, size uiDataSize);
+	bool			Put(const char* szKey, const void* pvData, size uiDataSize);
 
 	bool			Remove(const char* szKey);
 
@@ -52,7 +52,7 @@ public:
 	bool			Read(CFileReader* pcFileReader);
 	bool			Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFree* pcDataFree);
 
-	char*			GetKeyForData(void* psData);
+	char*			GetKeyForData(void* pvData);
 
 	bool			IsCaseSensitive(void) const;
 	void			SetCaseSensitive(bool bCaseSensitive);

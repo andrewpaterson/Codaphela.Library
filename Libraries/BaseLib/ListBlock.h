@@ -14,8 +14,8 @@ protected:
 
 public:
 	void	Init(size iElementSize);
-	void	Init(size iElementSize, uint16 iAlignment);
-	void	Init(size iElementSize, uint16 iAlignment, int16 iOffset);
+	void	Init(size iElementSize, uint16 uiAlignment);
+	void	Init(size iElementSize, uint16 uiAlignment, int16 iOffset);
 	void	Kill(void);
 
 	size	NumElements(void) const;

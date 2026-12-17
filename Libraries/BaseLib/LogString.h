@@ -42,29 +42,29 @@ size IncrementLogToStringCount(void);
 char* CharToString(char c);
 char* CharToString(uint8 c);
 char* CharToString(char16 c);
-char* ByteToString(int8 i, uint16 iBase = 10);
-char* ByteToString(uint8 i, uint16 iBase = 10);
-char* ShortToString(int16 i, uint16 iBase = 10);
-char* ShortToString(uint16 i, uint16 iBase = 10);
-char* IntToString(int32 i, uint16 iBase = 10);
-char* IntToString(uint32 i, uint16 iBase = 10);
+char* ByteToString(int8 i, uint16 uiBase = 10);
+char* ByteToString(uint8 i, uint16 uiBase = 10);
+char* ShortToString(int16 i, uint16 uiBase = 10);
+char* ShortToString(uint16 i, uint16 uiBase = 10);
+char* IntToString(int32 i, uint16 uiBase = 10);
+char* IntToString(uint32 i, uint16 uiBase = 10);
 #ifdef __W65C816__
 //An int is 16 bits on the W65C816: ints match these exactly (the 32 bit ones would all need a conversion, so none
 //would be chosen).
 char* IntToString(int16 i, uint16 iBase = 10);
 char* IntToString(uint16 i, uint16 iBase = 10);
 #endif // __W65C816__
-char* LongToString(int64 lli, uint16 iBase = 10);
-char* LongToString(uint64 ulli, uint16 iBase = 10);
-char* FloatToString(float f, uint16 iDecimals = -1);
-char* DoubleToString(double d, uint16 iDecimals = -1);
-char* SizeToString(size i, uint16 iBase = 10);
-char* SIntToString(int i, uint16 iBase = 10);
-char* SIntToString(uint i, uint16 iBase = 10);
+char* LongToString(int64 lli, uint16 uiBase = 10);
+char* LongToString(uint64 ulli, uint16 uiBase = 10);
+char* FloatToString(float f, uint16 uiDecimals = -1);
+char* DoubleToString(double d, uint16 uiDecimals = -1);
+char* SizeToString(size i, uint16 uiBase = 10);
+char* SIntToString(int i, uint16 uiBase = 10);
+char* SIntToString(uint i, uint16 uiBase = 10);
 char* PointerToString(void* pv);
 char* MethodToString(const char* szFile, size iLine, const char* szFunction);
-char* IntToFlags(uint32 iInt);
-char* ShortToFlags(uint16 siShort);
+char* IntToFlags(uint32 uiInt);
+char* ShortToFlags(uint16 uiShort);
 char* StringToString(const char* sz);
 const char* StringToString(const char* szStart, const char* szLastCharInclusive);
 char* BoolToString(bool b);

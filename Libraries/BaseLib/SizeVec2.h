@@ -42,12 +42,12 @@ public:
 typedef CArrayTemplate<SSizeVec2>		CArraySizeVec2;
 
 
-SSizeVec2* 	SizeVec2Add(SSizeVec2* pOut, const SSizeVec2* pV1, const SSizeVec2* pV2);
-SSizeVec2* 	SizeVec2Subtract(SSizeVec2* pOut, const SSizeVec2* pV1, const SSizeVec2* pV2);
-SSizeVec2* 	SizeVec2Minimize(SSizeVec2* pOut, const SSizeVec2* pV1, const SSizeVec2* pV2);
-SSizeVec2* 	SizeVec2Maximize(SSizeVec2* pOut, const SSizeVec2* pV1, const SSizeVec2* pV2);
-SSizeVec2* 	SizeVec2Scale(SSizeVec2* pOut, const SSizeVec2* pV, float32 s);
-SSizeVec2* 	SizeVec2Lerp(SSizeVec2* pOut, const SSizeVec2* pV1, const SSizeVec2* pV2, float32 s);
+SSizeVec2* 	SizeVec2Add(SSizeVec2* psOut, const SSizeVec2* psV1, const SSizeVec2* psV2);
+SSizeVec2* 	SizeVec2Subtract(SSizeVec2* psOut, const SSizeVec2* psV1, const SSizeVec2* psV2);
+SSizeVec2* 	SizeVec2Minimize(SSizeVec2* psOut, const SSizeVec2* psV1, const SSizeVec2* psV2);
+SSizeVec2* 	SizeVec2Maximize(SSizeVec2* psOut, const SSizeVec2* psV1, const SSizeVec2* psV2);
+SSizeVec2* 	SizeVec2Scale(SSizeVec2* psOut, const SSizeVec2* psV, float32 s);
+SSizeVec2* 	SizeVec2Lerp(SSizeVec2* psOut, const SSizeVec2* psV1, const SSizeVec2* psV2, float32 s);
 void		SizeVec2MinMax(SSizeVec2* psMin, SSizeVec2* psMax, SSizeVec2* asIn, size iInStride, size iNumPoints);
 void		SizeVec2Swap(SSizeVec2* ps1, SSizeVec2* ps2);
 void 		SizeVec2InterpolatePosition(SSizeVec2* psVecDest, const SSizeVec2* psVec1, const SSizeVec2* psVec2, float32 fWeight);

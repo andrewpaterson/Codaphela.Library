@@ -10,12 +10,12 @@ struct SSNode
 	size			iDataSize;
 	DataCompare		fCompare;
 
-	int	Compare(const void* arg1, const void* arg2);
+	int	Compare(const void* pv1, const void* pv2);
 };
 
 
-int CompareSNode(const void* arg1, const void* arg2);
-int CompareSNodeData(const void* arg1, const void* arg2);
+int CompareSNode(const void* pv1, const void* pv2);
+int CompareSNodeData(const void* pv1, const void* pv2);
 
 
 #endif // __SET_NODE_H__

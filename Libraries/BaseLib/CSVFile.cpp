@@ -73,7 +73,7 @@ void CCSVFile::Close(void)
 //
 //
 ////////////////////////////////////////////////////////////////////////
-bool CCSVFile::ReadLine(CChars* szString)
+bool CCSVFile::ReadLine(CChars* pszString)
 {
 	char	sBuffer[CSV_FILE_LINE_BUFFER_LENGTH + 1];
 	size	iLength;
@@ -88,7 +88,7 @@ bool CCSVFile::ReadLine(CChars* szString)
 			return bDoneAnything;
 		}
 		sBuffer[iLength] = 0;
-		szString->Append(sBuffer);
+		pszString->Append(sBuffer);
 		if (iLength < CSV_FILE_LINE_BUFFER_LENGTH)
 		{
 			return true;
@@ -151,22 +151,22 @@ bool CCSVFile::ReadLine(char* szBuffer, size iMaxLength)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-size CCSVFile::ReadLine(char* sBuffer)
+size CCSVFile::ReadLine(char* szBuffer)
 {
 	lsize		iNewLinePosition;
 	size		iBytesRead;
 	filePos		iPosition;
 
 	iPosition = mcFile.GetFilePos();
-	iBytesRead = mcFile.Read(sBuffer, 1, CSV_FILE_LINE_BUFFER_LENGTH);
+	iBytesRead = mcFile.Read(szBuffer, 1, CSV_FILE_LINE_BUFFER_LENGTH);
 	if (iBytesRead == 0)
 	{
 		return 0;
 	}
-	iNewLinePosition = FindFirstByte((uint8*)sBuffer, '\n', CSV_FILE_LINE_BUFFER_LENGTH);
+	iNewLinePosition = FindFirstByte((uint8*)szBuffer, '\n', CSV_FILE_LINE_BUFFER_LENGTH);
 	if (iNewLinePosition != ARRAY_LARGE_ELEMENT_NOT_FOUND)
 	{
-		if (sBuffer[iNewLinePosition - 1] == '\r')
+		if (szBuffer[iNewLinePosition - 1] == '\r')
 		{
 			mcFile.Seek(iPosition + iNewLinePosition + 1, EFSO_SET);
 			iNewLinePosition--;

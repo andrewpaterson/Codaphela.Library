@@ -12,8 +12,8 @@ protected:
 
 public:
 	void	Init(void);
-	void	Init(uint16 iAlignment);
-	void	Init(uint16 iAlignment, int16 iOffset);
+	void	Init(uint16 uiAlignment);
+	void	Init(uint16 uiAlignment, int16 iOffset);
 	void	Kill(void);
 
 	M*		Add(void);
@@ -55,9 +55,9 @@ void CListTemplate<M>::Init(void)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-void CListTemplate<M>::Init(uint16 iAlignment)
+void CListTemplate<M>::Init(uint16 uiAlignment)
 {
-	CListBlock::Init(sizeof(M), iAlignment);
+	CListBlock::Init(sizeof(M), uiAlignment);
 }
 
 
@@ -66,9 +66,9 @@ void CListTemplate<M>::Init(uint16 iAlignment)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-void CListTemplate<M>::Init(uint16 iAlignment, int16 iOffset)
+void CListTemplate<M>::Init(uint16 uiAlignment, int16 iOffset)
 {
-	CListBlock::Init(sizeof(M), iAlignment, iOffset);
+	CListBlock::Init(sizeof(M), uiAlignment, iOffset);
 }
 
 

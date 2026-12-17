@@ -42,14 +42,14 @@ public:
 typedef CArrayTemplate<SInt32Vec3>		CArrayInt32Vec3;
 
 
-int32 			Int32Vec3Dot(const SInt32Vec3* pV1, const SInt32Vec3* pV2);
-SInt32Vec3*		Int32Vec3Cross(SInt32Vec3* pOut, const SInt32Vec3* pV1, const SInt32Vec3* pV2);
-SInt32Vec3* 	Int32Vec3Add(SInt32Vec3* pOut, const SInt32Vec3* pV1, const SInt32Vec3* pV2);
-SInt32Vec3* 	Int32Vec3Subtract(SInt32Vec3* pOut, const SInt32Vec3* pV1, const SInt32Vec3* pV2);
-SInt32Vec3* 	Int32Vec3Minimize(SInt32Vec3* pOut, const SInt32Vec3* pV1, const SInt32Vec3* pV2);
-SInt32Vec3* 	Int32Vec3Maximize(SInt32Vec3* pOut, const SInt32Vec3* pV1, const SInt32Vec3* pV2);
-SInt32Vec3*		Int32Vec3Scale(SInt32Vec3* pOut, const SInt32Vec3* pV, float32 s);
-SInt32Vec3* 	Int32Vec3Lerp(SInt32Vec3* pOut, const SInt32Vec3* pV1, const SInt32Vec3* pV2, float32 s);
+int32 			Int32Vec3Dot(const SInt32Vec3* psV1, const SInt32Vec3* psV2);
+SInt32Vec3*		Int32Vec3Cross(SInt32Vec3* psOut, const SInt32Vec3* psV1, const SInt32Vec3* psV2);
+SInt32Vec3* 	Int32Vec3Add(SInt32Vec3* psOut, const SInt32Vec3* psV1, const SInt32Vec3* psV2);
+SInt32Vec3* 	Int32Vec3Subtract(SInt32Vec3* psOut, const SInt32Vec3* psV1, const SInt32Vec3* psV2);
+SInt32Vec3* 	Int32Vec3Minimize(SInt32Vec3* psOut, const SInt32Vec3* psV1, const SInt32Vec3* psV2);
+SInt32Vec3* 	Int32Vec3Maximize(SInt32Vec3* psOut, const SInt32Vec3* psV1, const SInt32Vec3* psV2);
+SInt32Vec3*		Int32Vec3Scale(SInt32Vec3* psOut, const SInt32Vec3* psV, float32 s);
+SInt32Vec3* 	Int32Vec3Lerp(SInt32Vec3* psOut, const SInt32Vec3* psV1, const SInt32Vec3* psV2, float32 s);
 void			Int32Vec3MinMax(SInt32Vec3* psMin, SInt32Vec3* psMax, SInt32Vec3* asIn, int iInStride, size iNumPoints);
 void			Int32Vec3Swap(SInt32Vec3* ps1, SInt32Vec3* ps2);
 void 			Int32Vec3InterpolatePosition(SInt32Vec3* psVecDest, const SInt32Vec3* psVec1, const SInt32Vec3* psVec3, float32 fWeight);

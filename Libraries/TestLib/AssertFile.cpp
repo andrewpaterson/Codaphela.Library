@@ -108,7 +108,7 @@ bool PrivateAssertFile(CChars szExpectedFilename, CChars szActualFilename, const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool PrivateAssertFileMemory(const char* szExpectedFilename, void* pcMemory, lsize iLength, const char* szPrefix, size iLine, const char* szFile)
+bool PrivateAssertFileMemory(const char* szExpectedFilename, void* pvMemory, lsize iLength, const char* szPrefix, size iLine, const char* szFile)
 {
 	CFileCompare	cCompare;
 	bool			bResult;
@@ -122,7 +122,7 @@ bool PrivateAssertFileMemory(const char* szExpectedFilename, void* pcMemory, lsi
 
 	szExpected.Init();
 	szActual.Init();
-	bResult = cCompare.Compare(szExpectedFilename, pcMemory, iLength, &szExpected, &szActual);
+	bResult = cCompare.Compare(szExpectedFilename, pvMemory, iLength, &szExpected, &szActual);
 
 	if (!bResult)
 	{

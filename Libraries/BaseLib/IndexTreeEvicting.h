@@ -34,14 +34,14 @@ public:
 	void					Kill(void);
 	void					Discard(void);
 
-	bool					Get(uint8* pvKey, size iKeySize, void* pvData, size* piDataSize, size uiMaxDataSize);
-	bool					Put(uint8* pvKey, size iKeySize, const void* pvData, size iDataSize);
-	bool					Remove(uint8* pvKey, size iKeySize);
-	bool					HasKey(uint8* pvKey, size iKeySize);
-	size					GetDataSize(uint8* pvKey, size iKeySize);
+	bool					Get(uint8* puiKey, size iKeySize, void* pvData, size* piDataSize, size uiMaxDataSize);
+	bool					Put(uint8* puiKey, size iKeySize, const void* pvData, size iDataSize);
+	bool					Remove(uint8* puiKey, size iKeySize);
+	bool					HasKey(uint8* puiKey, size iKeySize);
+	size					GetDataSize(uint8* puiKey, size iKeySize);
 
-	bool					Evict(uint8* pvKey, size iKeySize);
-	bool					Flush(uint8* pvKey, size iKeySize);
+	bool					Evict(uint8* puiKey, size iKeySize);
+	bool					Flush(uint8* puiKey, size iKeySize);
 
 	bool					Flush(void);
 
@@ -56,8 +56,8 @@ public:
 
 	int64					NumElements(void);
 
-	bool					StartIteration(SIndexTreeFileIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, void* pvData, size* piDataSize, size iMaxDataSize);
-	bool					Iterate(SIndexTreeFileIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, void* pvData, size* piDataSize, size iMaxDataSize);
+	bool					StartIteration(SIndexTreeFileIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void* pvData, size* piDataSize, size iMaxDataSize);
+	bool					Iterate(SIndexTreeFileIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void* pvData, size* piDataSize, size iMaxDataSize);
 
 	void					Print(CChars* pszDest, bool bShowFlags, bool bShowSize);
 	void					Dump(void);
@@ -71,22 +71,22 @@ protected:
 	lsize					NumMemoryElements(void);
 	lsize					NumMemoryElements(size iSize);
 
-	void					DebugKey(CChars* pszDest, uint8* pvKey, size iKeySize, bool bSkipRoot, bool bShowFlags, bool bShowSize, bool bKeyAlreadyReversed);
+	void					DebugKey(CChars* pszDest, uint8* puiKey, size iKeySize, bool bSkipRoot, bool bShowFlags, bool bShowSize, bool bKeyAlreadyReversed);
 
 	bool					EvictNodeWithObject(CIndexTreeNodeFile* pcNode);
 	CIndexTreeNodeFile*		GetRoot(void) const;
-	CIndexTreeNodeFile*		GetMemoryNode(uint8* pvKey, size iKeySize);
+	CIndexTreeNodeFile*		GetMemoryNode(uint8* puiKey, size iKeySize);
 	bool					EvictNode(CIndexTreeNodeFile* pcNode);
-	size					GetNodeKey(CIndexTreeNodeFile* pcNode, uint8* pvDestKey, size iDestKeySize);
+	size					GetNodeKey(CIndexTreeNodeFile* pcNode, uint8* puiDestKey, size iDestKeySize);
 	size					GetNodeKeySize(CIndexTreeNodeFile* pcNode);
 
 	lsize					GetSystemMemorySize(void);
 	lsize					GetUserMemorySize(void);
 	size					GetRootFlags(void) const;
 
-	size					PotentiallyEvict(uint8* pvKey, size iKeySize);
-	bool					GetWithoutEviction(uint8* pvKey, size iKeySize, void* pvObject, size* piDataSize, size uiMaxDataSize);
-	bool					PutWithoutEviction(uint8* pvKey, size iKeySize, void* pvObject, size iDataSize);
+	size					PotentiallyEvict(uint8* puiKey, size iKeySize);
+	bool					GetWithoutEviction(uint8* puiKey, size iKeySize, void* pvObject, size* piDataSize, size uiMaxDataSize);
+	bool					PutWithoutEviction(uint8* puiKey, size iKeySize, void* pvObject, size iDataSize);
 };
 
 

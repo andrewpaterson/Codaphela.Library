@@ -76,9 +76,9 @@ void STextPosition::Clear(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CTextPositionPrinter::Init(CExternalString* pcText, STextPosition* pcTextPosition, const char* szFilename)
+void CTextPositionPrinter::Init(CExternalString* pcText, STextPosition* psTextPosition, const char* szFilename)
 {
-	Init(pcText->msz, pcText->miLen, pcTextPosition, szFilename);
+	Init(pcText->msz, pcText->miLen, psTextPosition, szFilename);
 }
 
 
@@ -86,9 +86,9 @@ void CTextPositionPrinter::Init(CExternalString* pcText, STextPosition* pcTextPo
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CTextPositionPrinter::Init(const char* szText, lsize iTextLength, STextPosition* pcTextPosition, const char* szFilename)
+void CTextPositionPrinter::Init(const char* szText, lsize iTextLength, STextPosition* psTextPosition, const char* szFilename)
 {
-	mcTextPosition = *pcTextPosition;
+	mcTextPosition = *psTextPosition;
 	mszText = szText;
 	miTextLength = iTextLength;
 	mszFilename = szFilename;

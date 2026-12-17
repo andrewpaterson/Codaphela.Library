@@ -205,9 +205,9 @@ void SFloat32Vec3::Print(CChars* psx, int iWholeNumbers, int iDecimals)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-float32 Float32Vec3Dot(const SFloat32Vec3* pV1, const SFloat32Vec3* pV2)
+float32 Float32Vec3Dot(const SFloat32Vec3* psV1, const SFloat32Vec3* psV2)
 {
-	return pV1->x*  pV2->x + pV1->y*  pV2->y + pV1->z*  pV2->z;
+	return psV1->x*  psV2->x + psV1->y*  psV2->y + psV1->z*  psV2->z;
 }
 
 
@@ -215,16 +215,16 @@ float32 Float32Vec3Dot(const SFloat32Vec3* pV1, const SFloat32Vec3* pV2)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SFloat32Vec3* Float32Vec3Cross(SFloat32Vec3* pOut, const SFloat32Vec3* pV1, const SFloat32Vec3* pV2)
+SFloat32Vec3* Float32Vec3Cross(SFloat32Vec3* psOut, const SFloat32Vec3* psV1, const SFloat32Vec3* psV2)
 {
 	SFloat32Vec3 v;
 
-	v.x = pV1->y * pV2->z - pV1->z * pV2->y;
-	v.y = pV1->z * pV2->x - pV1->x * pV2->z;
-	v.z = pV1->x * pV2->y - pV1->y * pV2->x;
+	v.x = psV1->y * psV2->z - psV1->z * psV2->y;
+	v.y = psV1->z * psV2->x - psV1->x * psV2->z;
+	v.z = psV1->x * psV2->y - psV1->y * psV2->x;
 
-	*pOut = v;
-	return pOut;
+	*psOut = v;
+	return psOut;
 }
 
 
@@ -232,12 +232,12 @@ SFloat32Vec3* Float32Vec3Cross(SFloat32Vec3* pOut, const SFloat32Vec3* pV1, cons
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SFloat32Vec3* Float32Vec3Add(SFloat32Vec3* pOut, const SFloat32Vec3* pV1, const SFloat32Vec3* pV2)
+SFloat32Vec3* Float32Vec3Add(SFloat32Vec3* psOut, const SFloat32Vec3* psV1, const SFloat32Vec3* psV2)
 {
-	pOut->x = pV1->x + pV2->x;
-	pOut->y = pV1->y + pV2->y;
-	pOut->z = pV1->z + pV2->z;
-	return pOut;
+	psOut->x = psV1->x + psV2->x;
+	psOut->y = psV1->y + psV2->y;
+	psOut->z = psV1->z + psV2->z;
+	return psOut;
 }
 
 
@@ -245,12 +245,12 @@ SFloat32Vec3* Float32Vec3Add(SFloat32Vec3* pOut, const SFloat32Vec3* pV1, const 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SFloat32Vec3* Float32Vec3Subtract(SFloat32Vec3* pOut, const SFloat32Vec3* pV1, const SFloat32Vec3* pV2)
+SFloat32Vec3* Float32Vec3Subtract(SFloat32Vec3* psOut, const SFloat32Vec3* psV1, const SFloat32Vec3* psV2)
 {
-	pOut->x = pV1->x - pV2->x;
-	pOut->y = pV1->y - pV2->y;
-	pOut->z = pV1->z - pV2->z;
-	return pOut;
+	psOut->x = psV1->x - psV2->x;
+	psOut->y = psV1->y - psV2->y;
+	psOut->z = psV1->z - psV2->z;
+	return psOut;
 }
 
 
@@ -258,12 +258,12 @@ SFloat32Vec3* Float32Vec3Subtract(SFloat32Vec3* pOut, const SFloat32Vec3* pV1, c
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SFloat32Vec3* Float32Vec3Minimize(SFloat32Vec3* pOut, const SFloat32Vec3* pV1, const SFloat32Vec3* pV2)
+SFloat32Vec3* Float32Vec3Minimize(SFloat32Vec3* psOut, const SFloat32Vec3* psV1, const SFloat32Vec3* psV2)
 {
-	pOut->x = pV1->x < pV2->x ? pV1->x : pV2->x;
-	pOut->y = pV1->y < pV2->y ? pV1->y : pV2->y;
-	pOut->z = pV1->z < pV2->z ? pV1->z : pV2->z;
-	return pOut;
+	psOut->x = psV1->x < psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y < psV2->y ? psV1->y : psV2->y;
+	psOut->z = psV1->z < psV2->z ? psV1->z : psV2->z;
+	return psOut;
 }
 
 
@@ -271,12 +271,12 @@ SFloat32Vec3* Float32Vec3Minimize(SFloat32Vec3* pOut, const SFloat32Vec3* pV1, c
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SFloat32Vec3* Float32Vec3Maximize(SFloat32Vec3* pOut, const SFloat32Vec3* pV1, const SFloat32Vec3* pV2)
+SFloat32Vec3* Float32Vec3Maximize(SFloat32Vec3* psOut, const SFloat32Vec3* psV1, const SFloat32Vec3* psV2)
 {
-	pOut->x = pV1->x > pV2->x ? pV1->x : pV2->x;
-	pOut->y = pV1->y > pV2->y ? pV1->y : pV2->y;
-	pOut->z = pV1->z > pV2->z ? pV1->z : pV2->z;
-	return pOut;
+	psOut->x = psV1->x > psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y > psV2->y ? psV1->y : psV2->y;
+	psOut->z = psV1->z > psV2->z ? psV1->z : psV2->z;
+	return psOut;
 }
 
 
@@ -284,12 +284,12 @@ SFloat32Vec3* Float32Vec3Maximize(SFloat32Vec3* pOut, const SFloat32Vec3* pV1, c
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SFloat32Vec3* Float32Vec3Scale(SFloat32Vec3 *pOut, const SFloat32Vec3 *pV, float32 s)
+SFloat32Vec3* Float32Vec3Scale(SFloat32Vec3 *psOut, const SFloat32Vec3 *psV, float32 s)
 {
-	pOut->x = pV->x * s;
-	pOut->y = pV->y * s;
-	pOut->z = pV->z * s;
-	return pOut;
+	psOut->x = psV->x * s;
+	psOut->y = psV->y * s;
+	psOut->z = psV->z * s;
+	return psOut;
 }
 
 
@@ -297,12 +297,12 @@ SFloat32Vec3* Float32Vec3Scale(SFloat32Vec3 *pOut, const SFloat32Vec3 *pV, float
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SFloat32Vec3* Float32Vec3Lerp(SFloat32Vec3 *pOut, const SFloat32Vec3 *pV1, const SFloat32Vec3 *pV2, float32 s)
+SFloat32Vec3* Float32Vec3Lerp(SFloat32Vec3 *psOut, const SFloat32Vec3 *psV1, const SFloat32Vec3 *psV2, float32 s)
 {
-	pOut->x = pV1->x + s * (pV2->x - pV1->x);
-	pOut->y = pV1->y + s * (pV2->y - pV1->y);
-	pOut->z = pV1->z + s * (pV2->z - pV1->z);
-	return pOut;
+	psOut->x = psV1->x + s * (psV2->x - psV1->x);
+	psOut->y = psV1->y + s * (psV2->y - psV1->y);
+	psOut->z = psV1->z + s * (psV2->z - psV1->z);
+	return psOut;
 }
 
 
@@ -310,12 +310,12 @@ SFloat32Vec3* Float32Vec3Lerp(SFloat32Vec3 *pOut, const SFloat32Vec3 *pV1, const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SFloat32Vec3* Float32Vec3TransformCoord(SFloat32Vec3 *pOut, SFloat32Vec3* pV, SFloat4x4* psMat)
+SFloat32Vec3* Float32Vec3TransformCoord(SFloat32Vec3 *psOut, SFloat32Vec3* psV, SFloat4x4* psMat)
 {
-	pOut->x = pV->x * psMat->x.x + pV->y * psMat->y.x + pV->z * psMat->z.x + 1.0f * psMat->pos.x;
-	pOut->y = pV->x * psMat->x.y + pV->y * psMat->y.y + pV->z * psMat->z.y + 1.0f * psMat->pos.y;
-	pOut->z = pV->x * psMat->x.z + pV->y * psMat->y.z + pV->z * psMat->z.z + 1.0f * psMat->pos.z;
-	return pOut;
+	psOut->x = psV->x * psMat->x.x + psV->y * psMat->y.x + psV->z * psMat->z.x + 1.0f * psMat->pos.x;
+	psOut->y = psV->x * psMat->x.y + psV->y * psMat->y.y + psV->z * psMat->z.y + 1.0f * psMat->pos.y;
+	psOut->z = psV->x * psMat->x.z + psV->y * psMat->y.z + psV->z * psMat->z.z + 1.0f * psMat->pos.z;
+	return psOut;
 }
 
 
@@ -323,12 +323,12 @@ SFloat32Vec3* Float32Vec3TransformCoord(SFloat32Vec3 *pOut, SFloat32Vec3* pV, SF
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SFloat32Vec3* Float32Vec3TransformNormal(SFloat32Vec3 *pOut, SFloat32Vec3* pV, SFloat4x4* psMat)
+SFloat32Vec3* Float32Vec3TransformNormal(SFloat32Vec3 *psOut, SFloat32Vec3* psV, SFloat4x4* psMat)
 {
-	pOut->x = pV->x * psMat->x.x + pV->y * psMat->y.x + pV->z * psMat->z.x;
-	pOut->y = pV->x * psMat->x.y + pV->y * psMat->y.y + pV->z * psMat->z.y;
-	pOut->z = pV->x * psMat->x.z + pV->y * psMat->y.z + pV->z * psMat->z.z;
-	return pOut;
+	psOut->x = psV->x * psMat->x.x + psV->y * psMat->y.x + psV->z * psMat->z.x;
+	psOut->y = psV->x * psMat->x.y + psV->y * psMat->y.y + psV->z * psMat->z.y;
+	psOut->z = psV->x * psMat->x.z + psV->y * psMat->y.z + psV->z * psMat->z.z;
+	return psOut;
 }
 
 
@@ -437,14 +437,14 @@ void Float32Vec3MinMax(SFloat32Vec3* psMin, SFloat32Vec3* psMax, SFloat32Vec3* a
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void Float32Vec3Normalise(SFloat32Vec3 *pOut, SFloat32Vec3 *pV)
+void Float32Vec3Normalise(SFloat32Vec3 *psOut, SFloat32Vec3 *psV)
 {
 	float32 fInvLen;
 
-	fInvLen = 1.0f / pV->Magnitude();
-	pOut->x = pV->x * fInvLen;
-	pOut->y = pV->y * fInvLen;
-	pOut->z = pV->z * fInvLen;
+	fInvLen = 1.0f / psV->Magnitude();
+	psOut->x = psV->x * fInvLen;
+	psOut->y = psV->y * fInvLen;
+	psOut->z = psV->z * fInvLen;
 }
 
 

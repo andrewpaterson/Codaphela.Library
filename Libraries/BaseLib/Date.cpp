@@ -27,11 +27,11 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CDate::Init(int16 sYear, int8 cMonth, int8 cDay)
+void CDate::Init(int16 iYear, int8 iMonth, int8 iDay)
 {
-	msYear = sYear;
-	mcMonth = cMonth;
-	mcDay = cDay;
+	msYear = iYear;
+	mcMonth = iMonth;
+	mcDay = iDay;
 }
 
 

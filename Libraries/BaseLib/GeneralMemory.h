@@ -49,16 +49,16 @@ private:
 
 public:
 	void					Init(void);
-	void					Init(uint16 iDefaultAlignment, bool bDefaultFreeListParams = true);
+	void					Init(uint16 uiDefaultAlignment, bool bDefaultFreeListParams = true);
 	void					Kill(void);
 	void					Compact(void);
 	void*					Add(lsize iSize);
-	void*					Add(lsize iSize, uint16 iAlignment, int16 iOffset = 0);
+	void*					Add(lsize iSize, uint16 uiAlignment, int16 iOffset = 0);
 	bool					Remove(void* pv);
 	size					RemoveMultiple(CArrayVoidPtr* pav);
 	lsize					GetSize(void* pv);
 	SFNode*					GetNode(void* pv);
-	CFreeList*				GetFreeList(size iElementSize, uint16 iAlignment, int16 iOffset);
+	CFreeList*				GetFreeList(size iElementSize, uint16 uiAlignment, int16 iOffset);
 	CFreeList*				GetFreeList(size iElementSize);
 	void*					Grow(void* pvInitial, lsize iSize);
 	void					SetDebugName(void* pv, char (*pszDebug)[4]);
@@ -83,11 +83,11 @@ protected:
 	size					RemoveElements(CArrayVoidPtr* pav, size i, SFNode* psNode, CFreeList* pcList);
 
 private:
-	CFreeList*				GetOrAddFreeList(size iElementSize, uint16 iAlignment, int16 iOffset);
+	CFreeList*				GetOrAddFreeList(size iElementSize, uint16 uiAlignment, int16 iOffset);
 	void*					AllocateInFreeList(CFreeList* pcFreeList, size uiElementSize);
 	bool					DeallocateInFreeList(CFreeList* pcFreeList, SGeneralMemoryAllocation* psAlloc);
 	void					FreeFreeList(CFreeList* pcFreeList);
-	void*					AllocateInLargeList(lsize uiSize, uint16 iAlignment, int16 iOffset);
+	void*					AllocateInLargeList(lsize uiSize, uint16 uiAlignment, int16 iOffset);
 	bool					DeallocateInLargeList(SGeneralMemoryAllocation* psAlloc);
 	void					CopyAllocation(void* pvDest, void* pvSource, lsize uiDestSize, lsize uiSourceSize);
 };

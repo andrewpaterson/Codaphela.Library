@@ -766,7 +766,7 @@ size CArrayChars::FindInSorted(const char* szString, bool bCaseSensitive)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-size CArrayChars::FindInSorted(CChars* szString, bool bCaseSensitive)
+size CArrayChars::FindInSorted(CChars* pszString, bool bCaseSensitive)
 {
 	DataCompare		fCompare;
 	lsize			iIndex;
@@ -780,7 +780,7 @@ size CArrayChars::FindInSorted(CChars* szString, bool bCaseSensitive)
 	{
 		fCompare = CompareCharsIgnoreCase;
 	}
-	bResult = mcArray.FindInSorted(szString, fCompare, &iIndex);
+	bResult = mcArray.FindInSorted(pszString, fCompare, &iIndex);
 	if (!bResult)
 	{
 		return ARRAY_ELEMENT_NOT_FOUND;

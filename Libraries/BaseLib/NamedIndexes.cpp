@@ -84,11 +84,11 @@ bool CNamedIndexes::Add(const char* szName, OIndex oi)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNamedIndexes::Add(CChars* szName, OIndex oi)
+bool CNamedIndexes::Add(CChars* pszName, OIndex oi)
 {
-	if (szName != NULL)
+	if (pszName != NULL)
 	{
-		return Add(szName->Text(), szName->Length(), oi);
+		return Add(pszName->Text(), pszName->Length(), oi);
 	}
 	else
 	{
@@ -156,18 +156,18 @@ bool CNamedIndexes::Set(const char* szName, OIndex oi)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNamedIndexes::Set(CChars* szName, OIndex oi)
+bool CNamedIndexes::Set(CChars* pszName, OIndex oi)
 {
 	bool	bExists;
 
-	if ((szName != NULL) && (!szName->Empty()))
+	if ((pszName != NULL) && (!pszName->Empty()))
 	{
-		bExists = mcIndexTree.HasKey((uint8*)szName->Text(), szName->Length());
+		bExists = mcIndexTree.HasKey((uint8*)pszName->Text(), pszName->Length());
 		if (!bExists)
 		{
-			return gcLogger.Error2(__METHOD__, " Cannot Set Name [", szName->Text(), "] and index [", IndexToString(oi), "].  The Name does not exist.", NULL);
+			return gcLogger.Error2(__METHOD__, " Cannot Set Name [", pszName->Text(), "] and index [", IndexToString(oi), "].  The Name does not exist.", NULL);
 		}
-		return mcIndexTree.Put((uint8*)szName->Text(), szName->Length(), &oi, sizeof(OIndex));
+		return mcIndexTree.Put((uint8*)pszName->Text(), pszName->Length(), &oi, sizeof(OIndex));
 	}
 	else
 	{
@@ -200,11 +200,11 @@ bool CNamedIndexes::Put(const char* szName, OIndex oi)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNamedIndexes::Put(CChars* szName, OIndex oi)
+bool CNamedIndexes::Put(CChars* pszName, OIndex oi)
 {
-	if ((szName != NULL) && (!szName->Empty()))
+	if ((pszName != NULL) && (!pszName->Empty()))
 	{
-		return mcIndexTree.Put((uint8*)szName->Text(), szName->Length(), &oi, sizeof(OIndex));
+		return mcIndexTree.Put((uint8*)pszName->Text(), pszName->Length(), &oi, sizeof(OIndex));
 	}
 	else
 	{
@@ -241,14 +241,14 @@ OIndex CNamedIndexes::Get(const char* szName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-OIndex CNamedIndexes::Get(CChars* szName)
+OIndex CNamedIndexes::Get(CChars* pszName)
 {
 	OIndex	iResult;
 	bool	bExists;
 
-	if ((szName != NULL) && !szName->Empty())
+	if ((pszName != NULL) && !pszName->Empty())
 	{
-		bExists = mcIndexTree.Get((uint8*)szName->Text(), szName->Length(), &iResult, NULL, sizeof(OIndex));
+		bExists = mcIndexTree.Get((uint8*)pszName->Text(), pszName->Length(), &iResult, NULL, sizeof(OIndex));
 		if (bExists)
 		{
 			return iResult;
@@ -279,9 +279,9 @@ bool CNamedIndexes::Remove(const char* szName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNamedIndexes::Remove(CChars* szName)
+bool CNamedIndexes::Remove(CChars* pszName)
 {
-	return mcIndexTree.Remove((uint8*)szName->Text(), szName->Length());
+	return mcIndexTree.Remove((uint8*)pszName->Text(), pszName->Length());
 }
 
 

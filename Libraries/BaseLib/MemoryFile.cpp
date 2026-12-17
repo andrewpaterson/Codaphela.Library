@@ -190,14 +190,14 @@ lsize CMemoryFile::Read(void* pvBuffer, lsize iSize, lsize iCount)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CMemoryFile::Seek(filePos iOffset, EFileSeekOrigin iSeekOrigin)
+bool CMemoryFile::Seek(filePos iOffset, EFileSeekOrigin eSeekOrigin)
 {
 	lsize		uiNumElements;
 	filePos		iTemp;
 
 	uiNumElements = mcArray.NumElements();
 
-	if (iSeekOrigin == EFSO_SET)
+	if (eSeekOrigin == EFSO_SET)
 	{
 		if (iOffset < 0)
 		{
@@ -212,7 +212,7 @@ bool CMemoryFile::Seek(filePos iOffset, EFileSeekOrigin iSeekOrigin)
 			miPos = (lsize)iOffset;
 		}
 	}
-	else if (iSeekOrigin == EFSO_END)
+	else if (eSeekOrigin == EFSO_END)
 	{
 		if (iOffset < 0)
 		{
@@ -230,7 +230,7 @@ bool CMemoryFile::Seek(filePos iOffset, EFileSeekOrigin iSeekOrigin)
 			miPos = uiNumElements;
 		}
 	}
-	else if (iSeekOrigin == EFSO_CURRENT)
+	else if (eSeekOrigin == EFSO_CURRENT)
 	{
 		iTemp = miPos + iOffset;
 		if (iTemp < 0)

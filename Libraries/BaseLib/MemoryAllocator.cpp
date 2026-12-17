@@ -17,9 +17,9 @@ void CMemoryAllocator::Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CMemoryAllocator::Init(int uiDefaultAlignment, bool bDefaultFreeListParams)
+void CMemoryAllocator::Init(int iDefaultAlignment, bool bDefaultFreeListParams)
 {
-	mcMemory.Init(uiDefaultAlignment, bDefaultFreeListParams);
+	mcMemory.Init(iDefaultAlignment, bDefaultFreeListParams);
 }
 
 
@@ -193,8 +193,8 @@ CLifeInit<CMallocator> CMemoryAllocator::Create(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CLifeInit<CMallocator> CMemoryAllocator::Create(int uiDefaultAlignment, bool bDefaultFreeListParams)
+CLifeInit<CMallocator> CMemoryAllocator::Create(int iDefaultAlignment, bool bDefaultFreeListParams)
 {
-	return LifeAlloc<CMemoryAllocator, CMallocator>(uiDefaultAlignment, bDefaultFreeListParams);
+	return LifeAlloc<CMemoryAllocator, CMallocator>(iDefaultAlignment, bDefaultFreeListParams);
 }
 

@@ -81,9 +81,9 @@ public:
 	STRING*		Append(char cPadCharacter);
 	STRING*		Append(char cPadCharacter, Count iNumber);
 	STRING*		Append(int32 i);
-	STRING*		Append(int32 i, uint16 iBase);
+	STRING*		Append(int32 i, uint16 uiBase);
 	STRING*		Append(uint32 ui);
-	STRING*		Append(uint32 ui, uint16 iBase);
+	STRING*		Append(uint32 ui, uint16 uiBase);
 #ifdef __W65C816__
 	//An int is 16 bits on the W65C816: ints match these exactly (the 32 bit ones would all need a conversion, so none
 	//would be chosen).
@@ -118,7 +118,7 @@ public:
 	STRING*		AppendData(const char* szData, Count iDataLength, Count iMaxLength);
 	bool		AppendData2(const char* szData, Count iDataLength);
 	STRING*		AppendPointer(void* pv);
-	bool		AppendFlag(uint32 msFlags, uint32 uiFlag, const char* szFlagName, bool bAppendComma = false);
+	bool		AppendFlag(uint32 uiFlags, uint32 uiFlag, const char* szFlagName, bool bAppendComma = false);
 	void		Insert(Count iPos, char c);
 	void		Insert(Count iPos, char c, Count uiCount);
 	void		Insert(Count iPos, const char* szString);
@@ -250,8 +250,8 @@ extern template class CCharsBase<CChars, CArrayChar>;
 extern template class CCharsBase<CLargeChars, CArrayLargeChar>;
 
 
-int CompareChars(const void* arg1, const void* arg2);
-int CompareCharsIgnoreCase(const void* arg1, const void* arg2);
+int CompareChars(const void* pv1, const void* pv2);
+int CompareCharsIgnoreCase(const void* pv1, const void* pv2);
 
 
 #endif // __CHARS_H__

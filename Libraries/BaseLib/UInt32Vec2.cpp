@@ -29,22 +29,22 @@ Microsoft Windows is Copyright Microsoft Corporation
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void SUInt32Vec2::Print(CChars* psx, uint32 iWholeNumbers)
+void SUInt32Vec2::Print(CChars* psx, uint32 uiWholeNumbers)
 {
 	CChars			szzz;
 	uint32			iWidth;
 
-	if (iWholeNumbers == MAX_UINT32)
+	if (uiWholeNumbers == MAX_UINT32)
 	{
-		iWholeNumbers = WholeNumbers();
-		iWholeNumbers++;
-		if (iWholeNumbers < 2)
+		uiWholeNumbers = WholeNumbers();
+		uiWholeNumbers++;
+		if (uiWholeNumbers < 2)
 		{
-			iWholeNumbers = 2;
+			uiWholeNumbers = 2;
 		}
 	}
 
-	iWidth = iWholeNumbers + 1;
+	iWidth = uiWholeNumbers + 1;
 
 	psx->Append('[');
 	szzz.Init();
@@ -81,9 +81,9 @@ uint32 SUInt32Vec2::WholeNumbers(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-uint32 UInt32Vec2LengthSq(const SUInt32Vec2 *pV)
+uint32 UInt32Vec2LengthSq(const SUInt32Vec2 *psV)
 {
-	return pV->x * pV->x + pV->y * pV->y;
+	return psV->x * psV->x + psV->y * psV->y;
 }
 
 
@@ -91,11 +91,11 @@ uint32 UInt32Vec2LengthSq(const SUInt32Vec2 *pV)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SUInt32Vec2* UInt32Vec2Add(SUInt32Vec2 *pOut, const SUInt32Vec2* pV1, const SUInt32Vec2* pV2)
+SUInt32Vec2* UInt32Vec2Add(SUInt32Vec2 *psOut, const SUInt32Vec2* psV1, const SUInt32Vec2* psV2)
 {
-	pOut->x = pV1->x + pV2->x;
-	pOut->y = pV1->y + pV2->y;
-	return pOut;
+	psOut->x = psV1->x + psV2->x;
+	psOut->y = psV1->y + psV2->y;
+	return psOut;
 }
 
 
@@ -103,11 +103,11 @@ SUInt32Vec2* UInt32Vec2Add(SUInt32Vec2 *pOut, const SUInt32Vec2* pV1, const SUIn
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SUInt32Vec2* UInt32Vec2Subtract(SUInt32Vec2 *pOut, const SUInt32Vec2* pV1, const SUInt32Vec2* pV2)
+SUInt32Vec2* UInt32Vec2Subtract(SUInt32Vec2 *psOut, const SUInt32Vec2* psV1, const SUInt32Vec2* psV2)
 {
-	pOut->x = pV1->x - pV2->x;
-	pOut->y = pV1->y - pV2->y;
-	return pOut;
+	psOut->x = psV1->x - psV2->x;
+	psOut->y = psV1->y - psV2->y;
+	return psOut;
 }
 
 
@@ -115,11 +115,11 @@ SUInt32Vec2* UInt32Vec2Subtract(SUInt32Vec2 *pOut, const SUInt32Vec2* pV1, const
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SUInt32Vec2* UInt32Vec2Minimize(SUInt32Vec2 *pOut, const SUInt32Vec2* pV1, const SUInt32Vec2* pV2)
+SUInt32Vec2* UInt32Vec2Minimize(SUInt32Vec2 *psOut, const SUInt32Vec2* psV1, const SUInt32Vec2* psV2)
 {
-	pOut->x = pV1->x < pV2->x ? pV1->x : pV2->x;
-	pOut->y = pV1->y < pV2->y ? pV1->y : pV2->y;
-	return pOut;
+	psOut->x = psV1->x < psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y < psV2->y ? psV1->y : psV2->y;
+	return psOut;
 }
 
 
@@ -127,11 +127,11 @@ SUInt32Vec2* UInt32Vec2Minimize(SUInt32Vec2 *pOut, const SUInt32Vec2* pV1, const
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SUInt32Vec2* UInt32Vec2Maximize(SUInt32Vec2 *pOut, const SUInt32Vec2* pV1, const SUInt32Vec2* pV2)
+SUInt32Vec2* UInt32Vec2Maximize(SUInt32Vec2 *psOut, const SUInt32Vec2* psV1, const SUInt32Vec2* psV2)
 {
-	pOut->x = pV1->x > pV2->x ? pV1->x : pV2->x;
-	pOut->y = pV1->y > pV2->y ? pV1->y : pV2->y;
-	return pOut;
+	psOut->x = psV1->x > psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y > psV2->y ? psV1->y : psV2->y;
+	return psOut;
 }
 
 
@@ -139,11 +139,11 @@ SUInt32Vec2* UInt32Vec2Maximize(SUInt32Vec2 *pOut, const SUInt32Vec2* pV1, const
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SUInt32Vec2* UInt32Vec2Scale(SUInt32Vec2 *pOut, const SUInt32Vec2 *pV, float32 s)
+SUInt32Vec2* UInt32Vec2Scale(SUInt32Vec2 *psOut, const SUInt32Vec2 *psV, float32 s)
 {
-	pOut->x = (uint32)(pV->x * s);
-	pOut->y = (uint32)(pV->y * s);
-	return pOut;
+	psOut->x = (uint32)(psV->x * s);
+	psOut->y = (uint32)(psV->y * s);
+	return psOut;
 }
 
 
@@ -151,11 +151,11 @@ SUInt32Vec2* UInt32Vec2Scale(SUInt32Vec2 *pOut, const SUInt32Vec2 *pV, float32 s
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SUInt32Vec2* UInt32Vec2Lerp(SUInt32Vec2 *pOut, const SUInt32Vec2* pV1, const SUInt32Vec2* pV2, float32 s)
+SUInt32Vec2* UInt32Vec2Lerp(SUInt32Vec2 *psOut, const SUInt32Vec2* psV1, const SUInt32Vec2* psV2, float32 s)
 {
-	pOut->x = pV1->x + (uint32)(s * (pV2->x - pV1->x));
-	pOut->y = pV1->y + (uint32)(s * (pV2->y - pV1->y));
-	return pOut;
+	psOut->x = psV1->x + (uint32)(s * (psV2->x - psV1->x));
+	psOut->y = psV1->y + (uint32)(s * (psV2->y - psV1->y));
+	return psOut;
 }
 
 
@@ -177,20 +177,20 @@ void UInt32Vec2Swap(SUInt32Vec2* ps1, SUInt32Vec2* ps2)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void UInt32Vec2MinMax(SUInt32Vec2* psMin, SUInt32Vec2* psMax, SUInt32Vec2* asIn, uint32 iInStride, uint32 iNumPoints)
+void UInt32Vec2MinMax(SUInt32Vec2* psMin, SUInt32Vec2* psMax, SUInt32Vec2* asIn, uint32 uiInStride, uint32 uiNumPoints)
 {
 	uint32			i;
 	SUInt32Vec2*	psIn;
 
-	if (iNumPoints > 0)
+	if (uiNumPoints > 0)
 	{
 		psIn = asIn;
 		*psMin = *psIn;
 		*psMax = *psIn;
 
-		for (i = 1; i < iNumPoints; i++)
+		for (i = 1; i < uiNumPoints; i++)
 		{
-			psIn = (SUInt32Vec2*)RemapSinglePointer(asIn, i * iInStride);
+			psIn = (SUInt32Vec2*)RemapSinglePointer(asIn, i * uiInStride);
 
 			if (psIn->x < psMin->x)
 			{

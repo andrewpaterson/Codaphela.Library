@@ -6,11 +6,11 @@
 //                                                                      //
 //                                                                      //
 //////////////////////////////////////////////////////////////////////////
-void* CIndexPtr::GetPtr(uint8* pvKey, size iKeySize)
+void* CIndexPtr::GetPtr(uint8* puiKey, size iKeySize)
 {
 	void**	ppvValue;
 
-	ppvValue = CIndexTemplate<void*>::Get(pvKey, iKeySize);
+	ppvValue = CIndexTemplate<void*>::Get(puiKey, iKeySize);
 	if (ppvValue)
 	{
 		return *ppvValue;
@@ -23,11 +23,11 @@ void* CIndexPtr::GetPtr(uint8* pvKey, size iKeySize)
 //                                                                      //
 //                                                                      //
 //////////////////////////////////////////////////////////////////////////
-void** CIndexPtr::Put(uint8* pvKey, size iKeySize)
+void** CIndexPtr::Put(uint8* puiKey, size iKeySize)
 {
 	void** ppvValue;
 
-	ppvValue = CIndexTemplate<void*>::Put(pvKey, iKeySize);
+	ppvValue = CIndexTemplate<void*>::Put(puiKey, iKeySize);
 	return ppvValue;
 }
 
@@ -36,9 +36,9 @@ void** CIndexPtr::Put(uint8* pvKey, size iKeySize)
 //                                                                      //
 //                                                                      //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexPtr::Put(uint8* pvKey, size iKeySize, void* pvData)
+bool CIndexPtr::Put(uint8* puiKey, size iKeySize, void* pvData)
 {
-	return CIndexTemplate<void*>::Put(pvKey, iKeySize, &pvData);
+	return CIndexTemplate<void*>::Put(puiKey, iKeySize, &pvData);
 }
 
 

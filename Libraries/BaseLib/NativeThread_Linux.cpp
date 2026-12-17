@@ -18,9 +18,9 @@ static_assert(sizeof(pthread_t) <= NATIVE_THREAD_HANDLE_SIZE, "NATIVE_THREAD_HAN
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static pthread_t& ThreadHandle(uint8* paThread)
+static pthread_t& ThreadHandle(uint8* puiThread)
 {
-	return *(pthread_t*)paThread;
+	return *(pthread_t*)puiThread;
 }
 
 

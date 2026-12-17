@@ -264,9 +264,9 @@ float32 InterpolateFloat(float32 f1, float32 f2, float32 fPos)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void InterpolateFloat(float32* fDest, float32 f1, float32 f2, float32 fPos)
+void InterpolateFloat(float32* pfDest, float32 f1, float32 f2, float32 fPos)
 {
-	*fDest = InterpolateFloat(f1, f2, fPos);
+	*pfDest = InterpolateFloat(f1, f2, fPos);
 }
 
 
@@ -544,9 +544,9 @@ float64 InterpolateDouble(float64 f1, float64 f2, float64 fPos)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void InterpolateDouble(float64* fDest, float64 f1, float64 f2, float64 fPos)
+void InterpolateDouble(float64* pfDest, float64 f1, float64 f2, float64 fPos)
 {
-	*fDest = InterpolateDouble(f1, f2, fPos);
+	*pfDest = InterpolateDouble(f1, f2, fPos);
 }
 
 
@@ -591,13 +591,13 @@ size FloatWholeNumbers(float64 f)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void SwapFloat(float32* f1, float32* f2)
+void SwapFloat(float32* pf1, float32* pf2)
 {
 	float32 temp;
 
-	temp = *f2;
-	*f2 = *f1;
-	*f1 = temp;
+	temp = *pf2;
+	*pf2 = *pf1;
+	*pf1 = temp;
 }
 
 
@@ -639,14 +639,14 @@ bool IsNotANumber(float32* pf)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-float128 ConvertDecimalFixedPointToLongDouble(uint64 ulliWholeNumber, uint64 ulliDecimalNumber, uint16 iNumDecimalDigits, int64 lliExponentNumber)
+float128 ConvertDecimalFixedPointToLongDouble(uint64 ulliWholeNumber, uint64 ulliDecimalNumber, uint16 uiNumDecimalDigits, int64 lliExponentNumber)
 {
 	float128		ldf;
 	float128		ldfPow;
 	float128		ldfExp;
 
 	ldf = (float128)ulliWholeNumber;
-	ldfPow = 1.l / powl(10, iNumDecimalDigits);
+	ldfPow = 1.l / powl(10, uiNumDecimalDigits);
 	ldf += ulliDecimalNumber * ldfPow;
 	if (lliExponentNumber > 0)
 	{
@@ -666,13 +666,13 @@ float128 ConvertDecimalFixedPointToLongDouble(uint64 ulliWholeNumber, uint64 ull
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-float32 det3x3(float32 a1, float32 a2, float32 a3, float32 b1, float32 b2, float32 b3, float32 c1, float32 c2, float32 c3)
+float32 det3x3(float32 a1, float32 a2, float32 a3, float32 b1, float32 b2, float32 b3, float32 f1, float32 f2, float32 f3)
 {
 	float32 ans;
 
-	ans = a1 * det2x2(b2, b3, c2, c3)
-		- b1 * det2x2(a2, a3, c2, c3)
-		+ c1 * det2x2(a2, a3, b2, b3);
+	ans = a1 * det2x2(b2, b3, f2, f3)
+		- b1 * det2x2(a2, a3, f2, f3)
+		+ f1 * det2x2(a2, a3, b2, b3);
 	return ans;
 }
 
@@ -694,13 +694,13 @@ float32 det2x2(float32 a, float32 b, float32 c, float32 d)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-float64 det3x3(float64 a1, float64 a2, float64 a3, float64 b1, float64 b2, float64 b3, float64 c1, float64 c2, float64 c3)
+float64 det3x3(float64 a1, float64 a2, float64 a3, float64 b1, float64 b2, float64 b3, float64 f1, float64 f2, float64 f3)
 {
 	float64 ans;
 
-	ans = a1 * det2x2(b2, b3, c2, c3)
-		- b1 * det2x2(a2, a3, c2, c3)
-		+ c1 * det2x2(a2, a3, b2, b3);
+	ans = a1 * det2x2(b2, b3, f2, f3)
+		- b1 * det2x2(a2, a3, f2, f3)
+		+ f1 * det2x2(a2, a3, b2, b3);
 	return ans;
 }
 

@@ -64,9 +64,9 @@ void CIndexTreeNodeFile::Init(CIndexTree* pcIndexTree, CIndexTreeNodeFile* pcPar
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexTreeNodeFile::SetFileIndex(uint32 iFile, uint32 uiIndex)
+void CIndexTreeNodeFile::SetFileIndex(uint32 uiFile, uint32 uiIndex)
 {
-	mcFileIndex.Init(iFile, uiIndex);
+	mcFileIndex.Init(uiFile, uiIndex);
 }
 
 

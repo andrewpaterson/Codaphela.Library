@@ -81,9 +81,9 @@ size SSizeVec2::WholeNumbers(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-size SizeVec2LengthSq(const SSizeVec2 *pV)
+size SizeVec2LengthSq(const SSizeVec2 *psV)
 {
-	return pV->x * pV->x + pV->y * pV->y;
+	return psV->x * psV->x + psV->y * psV->y;
 }
 
 
@@ -91,11 +91,11 @@ size SizeVec2LengthSq(const SSizeVec2 *pV)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SSizeVec2* SizeVec2Add(SSizeVec2 *pOut, const SSizeVec2* pV1, const SSizeVec2* pV2)
+SSizeVec2* SizeVec2Add(SSizeVec2 *psOut, const SSizeVec2* psV1, const SSizeVec2* psV2)
 {
-	pOut->x = pV1->x + pV2->x;
-	pOut->y = pV1->y + pV2->y;
-	return pOut;
+	psOut->x = psV1->x + psV2->x;
+	psOut->y = psV1->y + psV2->y;
+	return psOut;
 }
 
 
@@ -103,11 +103,11 @@ SSizeVec2* SizeVec2Add(SSizeVec2 *pOut, const SSizeVec2* pV1, const SSizeVec2* p
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SSizeVec2* SizeVec2Subtract(SSizeVec2 *pOut, const SSizeVec2* pV1, const SSizeVec2* pV2)
+SSizeVec2* SizeVec2Subtract(SSizeVec2 *psOut, const SSizeVec2* psV1, const SSizeVec2* psV2)
 {
-	pOut->x = pV1->x - pV2->x;
-	pOut->y = pV1->y - pV2->y;
-	return pOut;
+	psOut->x = psV1->x - psV2->x;
+	psOut->y = psV1->y - psV2->y;
+	return psOut;
 }
 
 
@@ -115,11 +115,11 @@ SSizeVec2* SizeVec2Subtract(SSizeVec2 *pOut, const SSizeVec2* pV1, const SSizeVe
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SSizeVec2* SizeVec2Minimize(SSizeVec2 *pOut, const SSizeVec2* pV1, const SSizeVec2* pV2)
+SSizeVec2* SizeVec2Minimize(SSizeVec2 *psOut, const SSizeVec2* psV1, const SSizeVec2* psV2)
 {
-	pOut->x = pV1->x < pV2->x ? pV1->x : pV2->x;
-	pOut->y = pV1->y < pV2->y ? pV1->y : pV2->y;
-	return pOut;
+	psOut->x = psV1->x < psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y < psV2->y ? psV1->y : psV2->y;
+	return psOut;
 }
 
 
@@ -127,11 +127,11 @@ SSizeVec2* SizeVec2Minimize(SSizeVec2 *pOut, const SSizeVec2* pV1, const SSizeVe
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SSizeVec2* SizeVec2Maximize(SSizeVec2 *pOut, const SSizeVec2* pV1, const SSizeVec2* pV2)
+SSizeVec2* SizeVec2Maximize(SSizeVec2 *psOut, const SSizeVec2* psV1, const SSizeVec2* psV2)
 {
-	pOut->x = pV1->x > pV2->x ? pV1->x : pV2->x;
-	pOut->y = pV1->y > pV2->y ? pV1->y : pV2->y;
-	return pOut;
+	psOut->x = psV1->x > psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y > psV2->y ? psV1->y : psV2->y;
+	return psOut;
 }
 
 
@@ -139,11 +139,11 @@ SSizeVec2* SizeVec2Maximize(SSizeVec2 *pOut, const SSizeVec2* pV1, const SSizeVe
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SSizeVec2* SizeVec2Scale(SSizeVec2 *pOut, const SSizeVec2 *pV, float32 s)
+SSizeVec2* SizeVec2Scale(SSizeVec2 *psOut, const SSizeVec2 *psV, float32 s)
 {
-	pOut->x = (size)(pV->x * s);
-	pOut->y = (size)(pV->y * s);
-	return pOut;
+	psOut->x = (size)(psV->x * s);
+	psOut->y = (size)(psV->y * s);
+	return psOut;
 }
 
 
@@ -151,11 +151,11 @@ SSizeVec2* SizeVec2Scale(SSizeVec2 *pOut, const SSizeVec2 *pV, float32 s)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SSizeVec2* SizeVec2Lerp(SSizeVec2 *pOut, const SSizeVec2* pV1, const SSizeVec2* pV2, float32 s)
+SSizeVec2* SizeVec2Lerp(SSizeVec2 *psOut, const SSizeVec2* psV1, const SSizeVec2* psV2, float32 s)
 {
-	pOut->x = pV1->x + (size)(s * (pV2->x - pV1->x));
-	pOut->y = pV1->y + (size)(s * (pV2->y - pV1->y));
-	return pOut;
+	psOut->x = psV1->x + (size)(s * (psV2->x - psV1->x));
+	psOut->y = psV1->y + (size)(s * (psV2->y - psV1->y));
+	return psOut;
 }
 
 

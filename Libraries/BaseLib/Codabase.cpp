@@ -1072,14 +1072,14 @@ bool CCodabase::Add(OIndex oi, const char* szName, void* pvData, lsize uiDataSiz
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCodabase::Add(OIndex oi, CChars* szName, void* pvData, lsize uiDataSize)
+bool CCodabase::Add(OIndex oi, CChars* pszName, void* pvData, lsize uiDataSize)
 {
 	bool	bResult;
 
 	mcSessionMutex.Lock();
 	if (mpcSession != NULL)
 	{
-		bResult = mpcSession->Add(oi, szName, pvData, uiDataSize);
+		bResult = mpcSession->Add(oi, pszName, pvData, uiDataSize);
 	}
 	else
 	{
@@ -1182,14 +1182,14 @@ bool CCodabase::Set(const char* szName, void* pvData, lsize uiDataSize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCodabase::Set(CChars* szName, void* pvData)
+bool CCodabase::Set(CChars* pszName, void* pvData)
 {
 	bool	bResult;
 
 	mcSessionMutex.Lock();
 	if (mpcSession != NULL)
 	{
-		bResult = mpcSession->Set(szName, pvData);
+		bResult = mpcSession->Set(pszName, pvData);
 	}
 	else
 	{
@@ -1204,14 +1204,14 @@ bool CCodabase::Set(CChars* szName, void* pvData)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCodabase::Set(CChars* szName, void* pvData, lsize uiDataSize)
+bool CCodabase::Set(CChars* pszName, void* pvData, lsize uiDataSize)
 {
 	bool	bResult;
 
 	mcSessionMutex.Lock();
 	if (mpcSession != NULL)
 	{
-		bResult = mpcSession->Set(szName, pvData, uiDataSize);
+		bResult = mpcSession->Set(pszName, pvData, uiDataSize);
 	}
 	else
 	{
@@ -1270,14 +1270,14 @@ bool CCodabase::Put(OIndex oi, const char* szName, void* pvData, lsize uiDataSiz
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCodabase::Put(OIndex oi, CChars* szName, void* pvData, lsize uiDataSize)
+bool CCodabase::Put(OIndex oi, CChars* pszName, void* pvData, lsize uiDataSize)
 {
 	bool	bResult;
 
 	mcSessionMutex.Lock();
 	if (mpcSession != NULL)
 	{
-		bResult = mpcSession->Put(oi, szName, pvData, uiDataSize);
+		bResult = mpcSession->Put(oi, pszName, pvData, uiDataSize);
 	}
 	else
 	{
@@ -1392,7 +1392,7 @@ bool CCodabase::Get(const char* szName, lsize* puiDataSize, void* pvData, lsize 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCodabase::Get(CChars* szName, void* pvData)
+bool CCodabase::Get(CChars* pszName, void* pvData)
 {
 	bool	bResult;
 
@@ -1400,12 +1400,12 @@ bool CCodabase::Get(CChars* szName, void* pvData)
 	mcSessionMutex.Lock();
 	if (mpcSession != NULL)
 	{
-		bResult = mpcSession->Get(szName, pvData);
+		bResult = mpcSession->Get(pszName, pvData);
 	}
 	else
 	{
 		mcMutex.Lock();
-		bResult = mcNamedIndexedData.Get(szName, pvData);
+		bResult = mcNamedIndexedData.Get(pszName, pvData);
 		mcMutex.Unlock();
 	}
 	mcSessionMutex.Unlock();
@@ -1417,7 +1417,7 @@ bool CCodabase::Get(CChars* szName, void* pvData)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCodabase::Get(CChars* szName, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize)
+bool CCodabase::Get(CChars* pszName, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize)
 {
 	bool	bResult;
 
@@ -1425,12 +1425,12 @@ bool CCodabase::Get(CChars* szName, lsize* puiDataSize, void* pvData, lsize uiMa
 	mcSessionMutex.Lock();
 	if (mpcSession != NULL)
 	{
-		bResult = mpcSession->Get(szName, puiDataSize, pvData, uiMaxDataSize);
+		bResult = mpcSession->Get(pszName, puiDataSize, pvData, uiMaxDataSize);
 	}
 	else
 	{
 		mcMutex.Lock();
-		bResult = mcNamedIndexedData.Get(szName, puiDataSize, pvData, uiMaxDataSize);
+		bResult = mcNamedIndexedData.Get(pszName, puiDataSize, pvData, uiMaxDataSize);
 		mcMutex.Unlock();
 	}
 	mcSessionMutex.Unlock();
@@ -1442,7 +1442,7 @@ bool CCodabase::Get(CChars* szName, lsize* puiDataSize, void* pvData, lsize uiMa
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCodabase::GetName(OIndex oi, CChars* szName)
+bool CCodabase::GetName(OIndex oi, CChars* pszName)
 {
 	bool	bResult;
 
@@ -1450,12 +1450,12 @@ bool CCodabase::GetName(OIndex oi, CChars* szName)
 	mcSessionMutex.Lock();
 	if (mpcSession != NULL)
 	{
-		bResult = mpcSession->GetName(oi, szName);
+		bResult = mpcSession->GetName(oi, pszName);
 	}
 	else
 	{
 		mcMutex.Lock();
-		bResult = mcNamedIndexedData.GetName(oi, szName);
+		bResult = mcNamedIndexedData.GetName(oi, pszName);
 		mcMutex.Unlock();
 	}
 	mcSessionMutex.Unlock();
@@ -1517,7 +1517,7 @@ OIndex CCodabase::GetIndex(const char* szName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-OIndex CCodabase::GetIndex(CChars* szName)
+OIndex CCodabase::GetIndex(CChars* pszName)
 {
 	OIndex	oiResult;
 
@@ -1525,12 +1525,12 @@ OIndex CCodabase::GetIndex(CChars* szName)
 	mcSessionMutex.Lock();
 	if (mpcSession != NULL)
 	{
-		oiResult = mpcSession->GetIndex(szName);
+		oiResult = mpcSession->GetIndex(pszName);
 	}
 	else
 	{
 		mcMutex.Lock();
-		oiResult = mcNamedIndexedData.GetIndex(szName);
+		oiResult = mcNamedIndexedData.GetIndex(pszName);
 		mcMutex.Unlock();
 	}
 	mcSessionMutex.Unlock();
@@ -1592,7 +1592,7 @@ bool CCodabase::Contains(const char* szName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCodabase::Contains(CChars* szName)
+bool CCodabase::Contains(CChars* pszName)
 {
 	bool	bResult;
 
@@ -1600,12 +1600,12 @@ bool CCodabase::Contains(CChars* szName)
 	mcSessionMutex.Lock();
 	if (mpcSession != NULL)
 	{
-		bResult = mpcSession->Contains(szName);
+		bResult = mpcSession->Contains(pszName);
 	}
 	else
 	{
 		mcMutex.Lock();
-		bResult = mcNamedIndexedData.Contains(szName);
+		bResult = mcNamedIndexedData.Contains(pszName);
 		mcMutex.Unlock();
 	}
 	mcSessionMutex.Unlock();
@@ -1661,14 +1661,14 @@ bool CCodabase::Remove(const char* szName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCodabase::Remove(CChars* szName)
+bool CCodabase::Remove(CChars* pszName)
 {
 	bool	bResult;
 
 	mcSessionMutex.Lock();
 	if (mpcSession != NULL)
 	{
-		bResult = mpcSession->Remove(szName);
+		bResult = mpcSession->Remove(pszName);
 	}
 	else
 	{

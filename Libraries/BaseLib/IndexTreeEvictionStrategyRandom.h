@@ -13,7 +13,7 @@ protected:
 public:
 	void		Init(void);
 	void		Init(size iMaxAttempts);
-	void		Init(size iMaxAttempts, uint32 iSeed);
+	void		Init(size iMaxAttempts, uint32 uiSeed);
 	void		Kill(void) override;
 
 	bool		Run(CIndexTreeNodeFile* pcDontEvict) override;

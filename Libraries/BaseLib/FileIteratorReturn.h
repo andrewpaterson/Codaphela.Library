@@ -25,7 +25,7 @@ protected:
 
 public:
 	void						Init(void);
-	void						Init(EFileIteratorReturnType eType, CBaseFileNode* pcNode, uint32 iFileRank);
+	void						Init(EFileIteratorReturnType eType, CBaseFileNode* pcNode, uint32 uiFileRank);
 	void						Kill(void);
 
 	void						InsertInName(size iIndex, const char* szText);

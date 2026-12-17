@@ -10,9 +10,9 @@ static_assert(sizeof(pthread_rwlock_t) <= SHARED_MUTEX_HANDLE_SIZE, "SHARED_MUTE
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static pthread_rwlock_t& NativeSharedMutex(uint8* paMutex)
+static pthread_rwlock_t& NativeSharedMutex(uint8* puiMutex)
 {
-	return *(pthread_rwlock_t*)paMutex;
+	return *(pthread_rwlock_t*)puiMutex;
 }
 
 

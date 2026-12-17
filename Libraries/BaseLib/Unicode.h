@@ -88,7 +88,7 @@ public:
 };
 
 
-EUnicodeEncoding GetUnicodeEncoding(void* puiData, size uiDataLength);
+EUnicodeEncoding GetUnicodeEncoding(void* pvData, size uiDataLength);
 
 
 #endif // __UNICODE_H__

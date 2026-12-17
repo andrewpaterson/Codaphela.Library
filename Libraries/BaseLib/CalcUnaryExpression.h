@@ -36,7 +36,7 @@ public:
 	void		Init(CCalculatorError* pcError) override;
 	void		Kill(void) override;
 	CNumber		Evaluate(void) override;
-	void		Set(CCalcExpression* mpcExpression, CCalcOperator* mpcOp);
+	void		Set(CCalcExpression* pcExpression, CCalcOperator* pcOp);
 	bool		IsUnaryExpression(void) const override;
 	void		Print(CChars* psz) override;
 };

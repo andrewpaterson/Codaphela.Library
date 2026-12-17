@@ -69,23 +69,23 @@ public:
 	void					Discard(void);
 	void					ReInit(void) override;
 
-	bool					Get(uint8* pvKey, size iKeySize, void* pvObject, size* piDataSize, size uiMaxDataSize);
-	bool					Put(uint8* pvKey, size iKeySize, const void* pvObject, size iDataSize);
-	bool					Remove(uint8* pvKey, size iKeySize) override;
-	bool					HasKey(uint8* pvKey, size iKeySize) override;
-	size					GetDataSize(uint8* pvKey, size iKeySize);
+	bool					Get(uint8* puiKey, size iKeySize, void* pvObject, size* piDataSize, size uiMaxDataSize);
+	bool					Put(uint8* puiKey, size iKeySize, const void* pvObject, size iDataSize);
+	bool					Remove(uint8* puiKey, size iKeySize) override;
+	bool					HasKey(uint8* puiKey, size iKeySize) override;
+	size					GetDataSize(uint8* puiKey, size iKeySize);
 
 	bool					Flush(void);
 
-	bool					StartIteration(SIndexTreeFileIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, void* pvData, size* piDataSize, size iMaxDataSize);
-	bool					Iterate(SIndexTreeFileIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, void* pvData, size* piDataSize, size iMaxDataSize);
-	bool					StartUnsafeIteration(SIndexTreeFileUnsafeIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, void** ppvData, size* piDataSize);
-	bool					UnsafeIterate(SIndexTreeFileUnsafeIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, void** pvData, size* piDataSize);
+	bool					StartIteration(SIndexTreeFileIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void* pvData, size* piDataSize, size iMaxDataSize);
+	bool					Iterate(SIndexTreeFileIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void* pvData, size* piDataSize, size iMaxDataSize);
+	bool					StartUnsafeIteration(SIndexTreeFileUnsafeIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void** ppvData, size* piDataSize);
+	bool					UnsafeIterate(SIndexTreeFileUnsafeIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void** ppvData, size* piDataSize);
 	bool					StartUnsafeIteration(SIndexTreeFileUnsafeIterator* psIterator, void** ppvData, size* piDataSize);
 	bool					UnsafeIterate(SIndexTreeFileUnsafeIterator* psIterator, void** ppvData, size* piDataSize);
 
-	bool					Evict(uint8* pvKey, size iKeySize);
-	bool					Flush(uint8* pvKey, size iKeySize);
+	bool					Evict(uint8* puiKey, size iKeySize);
+	bool					Flush(uint8* puiKey, size iKeySize);
 
 	void					SetDiagnosticCallback(CIndexTreeFileDiagnosticCallback* pcCallback);
 
@@ -110,11 +110,11 @@ protected:
 	CIndexTreeNodeFile*		ParentPut(CIndexTreeNodeFile* pcParent, size uiIndexInParent, uint8 uiDataSize);
 
 	CIndexTreeNodeFile*		GetRoot(void) const;
-	CIndexTreeNodeFile*		GetNode(uint8* pvKey, size iKeySize);
-	CIndexTreeNodeFile*		GetMemoryNode(uint8* pvKey, size iKeySize);
+	CIndexTreeNodeFile*		GetNode(uint8* puiKey, size iKeySize);
+	CIndexTreeNodeFile*		GetMemoryNode(uint8* puiKey, size iKeySize);
 	CIndexTreeNodeFile*		GetNodeForData(void* pvData);
 	size					GetNodeKeySize(CIndexTreeNode* pcNode) override;
-	size					GetNodeKey(CIndexTreeNode* pcNode, uint8* pvDestKey, size iDestKeySize) override;
+	size					GetNodeKey(CIndexTreeNode* pcNode, uint8* puiDestKey, size iDestKeySize) override;
 	size					GetNodeDataSize(CIndexTreeNode* pcNode) override;
 	size					GetNodeData(CIndexTreeNode* pcNode, void* pvDestData, size iDestDataSize) override;
 
@@ -123,7 +123,7 @@ protected:
 	size						GetNodeKeysSize(CArrayVoidPtr* apvNodes);
 
 	bool					ValidateIndexTree(bool bReadNodes);
-	bool					ValidateKey(uint8* pvKey, size iKeySize);
+	bool					ValidateKey(uint8* puiKey, size iKeySize);
 	bool					ValidateKey(char* pszKey);
 
 	lsize					ByteSize(void);
@@ -138,7 +138,7 @@ protected:
 	lsize					NumMemoryElements(void);
 	lsize					NumMemoryElements(size iSize);
 
-	void					DebugKey(CChars* pszDest, uint8* pvKey, size iKeySize, bool bSkipRoot, bool bShowFlags, bool bShowSize, bool bKeyAlreadyReversed);
+	void					DebugKey(CChars* pszDest, uint8* puiKey, size iKeySize, bool bSkipRoot, bool bShowFlags, bool bShowSize, bool bKeyAlreadyReversed);
 	void					PrintChildren(CChars* pszDest, bool bShowFlags, bool bShowSize);
 
 	bool					InitRoot(const char* szSubDirectory);
@@ -167,7 +167,7 @@ protected:
 
 	CIndexTreeNodeFile*		AllocateChildNode(CIndexTreeNodeFile* pcParent, size uiIndexInParent);
 	CIndexTreeNodeFile*		SetNodeData(CIndexTreeNodeFile* pcCurrent, const void* pvObject, size uiDataSize);
-	CIndexTreeNodeFile*		AllocateKey(uint8* pvKey, size iKeySize);
+	CIndexTreeNodeFile*		AllocateKey(uint8* puiKey, size iKeySize);
 	bool					HasData(CIndexTreeNodeFile* pcNode);
 	void					RemapNodePointers(CIndexTreeNodeFile* pcOldNode, CIndexTreeNodeFile* pcNode);
 
@@ -223,9 +223,9 @@ protected:
 	bool					WriteRootFileIndex(CFileDataIndex* pcRootIndex);
 
 	CIndexTreeNodeFile*		DebugNode(CChars* pszDest, CIndexTreeNodeFile* pcParent, size uiIndexInParent, bool bShowFlags, bool bShowSize);
-	void					DebugNode(CChars* pszDest, uint32 iFile, uint32 uiIndex, size uIndexFromParent, bool bShowFlags, bool bShowSize);
-	void					DebugNodeChildren(CChars* pszDest, CIndexTreeNodeFile* pcCurrent, size uIndexFromParent, bool bShowFlags, bool bShowSize);
-	void					ReadDebugNode(SIndexTreeDebugNode* psDebugNode, uint32 iFile, uint32 uiIndex);
+	void					DebugNode(CChars* pszDest, uint32 uiFile, uint32 uiIndex, size uiIndexFromParent, bool bShowFlags, bool bShowSize);
+	void					DebugNodeChildren(CChars* pszDest, CIndexTreeNodeFile* pcCurrent, size uiIndexFromParent, bool bShowFlags, bool bShowSize);
+	void					ReadDebugNode(SIndexTreeDebugNode* psDebugNode, uint32 uiFile, uint32 uiIndex);
 	void					PrintChildFileIndexes(CIndexTreeNodeFile* pcCurrent, CChars* psz);
 	void					PrintNodeFileIndexes(CIndexTreeNodeFile* pcCurrent, CChars* psz);
 

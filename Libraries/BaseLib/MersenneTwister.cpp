@@ -29,12 +29,12 @@ void CMersenneTwister::Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CMersenneTwister::Init(uint32 iSeed)
+void CMersenneTwister::Init(uint32 uiSeed)
 {
 	uint32	i;
 	uint32	uiPrevious;
 
-	mauiState[0] = iSeed;
+	mauiState[0] = uiSeed;
 	for (i = 1; i < MERSENNE_TWISTER_STATE_SIZE; i++)
 	{
 		uiPrevious = mauiState[i - 1];

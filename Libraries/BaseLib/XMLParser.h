@@ -69,9 +69,9 @@ public:
 	ETristate	ParseEntities(void);
 	ETristate	ParseExternalEntity(char* szName, char* szContent);
 	ETristate	ParseInternalEntity(char* szName, char* szContent);
-	bool		IsAllowedTextChar(uint8 cChar);
-	ETristate	FailOnErrorReturnOnFalse(ETristate tResult, char* szExpected);
-	ETristate	FailAlways(ETristate tResult, const char* szExpected);
+	bool		IsAllowedTextChar(uint8 uiChar);
+	ETristate	FailOnErrorReturnOnFalse(ETristate eResult, char* szExpected);
+	ETristate	FailAlways(ETristate eResult, const char* szExpected);
 };
 
 

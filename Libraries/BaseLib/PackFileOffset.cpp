@@ -28,11 +28,11 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPackFileOffset::Init(const char* szPackFileOffset, const char* szPackFileDirectory, uint32 iFileRank)
+bool CPackFileOffset::Init(const char* szPackFileOffset, const char* szPackFileDirectory, uint32 uiFileRank)
 {
 	CDiskFile*		pcDiskFile;
 
-	miFileRank = iFileRank;
+	miFileRank = uiFileRank;
 	mszOffset.Init(szPackFileOffset);
 	pcDiskFile = DiskFile(szPackFileDirectory);
 	return mcPackFiles.Init(pcDiskFile, PFM_Read);

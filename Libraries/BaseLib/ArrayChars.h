@@ -72,7 +72,7 @@ public:
 	size		GetIndexIgnoreCase(const char* szText, size uiStart = 0);
 	size		GetSubStringIndex(const char* szStart);
 	size		FindInSorted(const char* szString, bool bCaseSensitive = true);
-	size		FindInSorted(CChars* szString, bool bCaseSensitive = true);
+	size		FindInSorted(CChars* pszString, bool bCaseSensitive = true);
 	void		Copy(CArrayChars* pcSource);
 	bool		Equals(CArrayChars* pcOther);
 	bool		Contains(const char* szText);

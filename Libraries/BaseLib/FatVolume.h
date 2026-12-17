@@ -165,7 +165,7 @@ protected:
 
 	EFatCode				GenerateUniqueShortNameWithSuffix(SFatRawDirectoryEntry* psParentDirectory, uint8* szShortName) noexcept;
 	void					InitialiseNewEntry(SFatDirectoryEntry* psNewEntry, const char* szName, uint8 uiAttributes, uint32 uiEntryCluster) noexcept;
-	void					InitialiseParentEntry(SFatRawDirectoryEntry* psParentEntry, const char* szName, char uiChecksum, int iLFNEntriesNeeded, int iLFNEntriesFound) noexcept;
+	void					InitialiseParentEntry(SFatRawDirectoryEntry* psParentEntry, const char* szName, char cChecksum, int iLFNEntriesNeeded, int iLFNEntriesFound) noexcept;
 	void					SetQueryLongFilenamePart(SFatQueryState* psQuery) noexcept;
 	EFatCode				FindNextRawDirectoryEntry(SFatQueryState* psQuery) noexcept;
 	EFatCode				EndQuery(SFatQueryState* psQuery) noexcept;

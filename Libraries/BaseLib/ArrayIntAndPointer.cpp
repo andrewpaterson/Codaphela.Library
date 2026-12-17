@@ -63,15 +63,15 @@ void CArrayIntAndPointer::AddIfUnique(void* pvData, uint uiType)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CArrayIntAndPointer::Get(size uiIndex, void** pvData, uint* uiType)
+bool CArrayIntAndPointer::Get(size uiIndex, void** ppvData, uint* puiType)
 {
 	SIntAndPointer*	psPtr;
 
 	psPtr = CArrayTemplate<SIntAndPointer>::SafeGet(uiIndex);
 	if (psPtr)
 	{
-		*pvData = psPtr->pvData;
-		*uiType = psPtr->uiType;
+		*ppvData = psPtr->pvData;
+		*puiType = psPtr->uiType;
 		return true;
 	}
 	else

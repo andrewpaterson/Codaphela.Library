@@ -112,11 +112,11 @@ lsize CPackFile::Read(void* pvBuffer, lsize iSize, lsize iCount)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPackFile::Seek(filePos iOffset, EFileSeekOrigin iSeekOrigin)
+bool CPackFile::Seek(filePos iOffset, EFileSeekOrigin eSeekOrigin)
 {
 	if (meMode != EFM_Unknown)
 	{
-		return mpcPackFiles->Seek(mpsPackFileNode, iOffset, iSeekOrigin);
+		return mpcPackFiles->Seek(mpsPackFileNode, iOffset, eSeekOrigin);
 	}
 	return false;
 }

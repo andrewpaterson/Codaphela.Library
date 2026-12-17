@@ -85,9 +85,9 @@ int SInt64Vec4::WholeNumbers(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int64 Int64Vec4Dot(const SInt64Vec4* pV1, const SInt64Vec4* pV2)
+int64 Int64Vec4Dot(const SInt64Vec4* psV1, const SInt64Vec4* psV2)
 {
-	return pV1->x * pV2->x + pV1->y * pV2->y + pV1->z * pV2->z + pV1->w * pV2->w;
+	return psV1->x * psV2->x + psV1->y * psV2->y + psV1->z * psV2->z + psV1->w * psV2->w;
 }
 
 
@@ -95,13 +95,13 @@ int64 Int64Vec4Dot(const SInt64Vec4* pV1, const SInt64Vec4* pV2)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SInt64Vec4* Int64Vec4Add(SInt64Vec4* pOut, const SInt64Vec4* pV1, const SInt64Vec4* pV2)
+SInt64Vec4* Int64Vec4Add(SInt64Vec4* psOut, const SInt64Vec4* psV1, const SInt64Vec4* psV2)
 {
-	pOut->x = pV1->x + pV2->x;
-	pOut->y = pV1->y + pV2->y;
-	pOut->z = pV1->z + pV2->z;
-	pOut->w = pV1->w + pV2->w;
-	return pOut;
+	psOut->x = psV1->x + psV2->x;
+	psOut->y = psV1->y + psV2->y;
+	psOut->z = psV1->z + psV2->z;
+	psOut->w = psV1->w + psV2->w;
+	return psOut;
 }
 
 
@@ -109,13 +109,13 @@ SInt64Vec4* Int64Vec4Add(SInt64Vec4* pOut, const SInt64Vec4* pV1, const SInt64Ve
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SInt64Vec4* Int64Vec4Subtract(SInt64Vec4* pOut, const SInt64Vec4* pV1, const SInt64Vec4* pV2)
+SInt64Vec4* Int64Vec4Subtract(SInt64Vec4* psOut, const SInt64Vec4* psV1, const SInt64Vec4* psV2)
 {
-	pOut->x = pV1->x - pV2->x;
-	pOut->y = pV1->y - pV2->y;
-	pOut->z = pV1->z - pV2->z;
-	pOut->w = pV1->w - pV2->w;
-	return pOut;
+	psOut->x = psV1->x - psV2->x;
+	psOut->y = psV1->y - psV2->y;
+	psOut->z = psV1->z - psV2->z;
+	psOut->w = psV1->w - psV2->w;
+	return psOut;
 }
 
 
@@ -123,13 +123,13 @@ SInt64Vec4* Int64Vec4Subtract(SInt64Vec4* pOut, const SInt64Vec4* pV1, const SIn
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SInt64Vec4* Int64Vec4Minimize(SInt64Vec4* pOut, const SInt64Vec4* pV1, const SInt64Vec4* pV2)
+SInt64Vec4* Int64Vec4Minimize(SInt64Vec4* psOut, const SInt64Vec4* psV1, const SInt64Vec4* psV2)
 {
-	pOut->x = pV1->x < pV2->x ? pV1->x : pV2->x;
-	pOut->y = pV1->y < pV2->y ? pV1->y : pV2->y;
-	pOut->z = pV1->z < pV2->z ? pV1->z : pV2->z;
-	pOut->w = pV1->w < pV2->w ? pV1->w : pV2->w;
-	return pOut;
+	psOut->x = psV1->x < psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y < psV2->y ? psV1->y : psV2->y;
+	psOut->z = psV1->z < psV2->z ? psV1->z : psV2->z;
+	psOut->w = psV1->w < psV2->w ? psV1->w : psV2->w;
+	return psOut;
 }
 
 
@@ -137,13 +137,13 @@ SInt64Vec4* Int64Vec4Minimize(SInt64Vec4* pOut, const SInt64Vec4* pV1, const SIn
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SInt64Vec4* Int64Vec4Maximize(SInt64Vec4* pOut, const SInt64Vec4* pV1, const SInt64Vec4* pV2)
+SInt64Vec4* Int64Vec4Maximize(SInt64Vec4* psOut, const SInt64Vec4* psV1, const SInt64Vec4* psV2)
 {
-	pOut->x = pV1->x > pV2->x ? pV1->x : pV2->x;
-	pOut->y = pV1->y > pV2->y ? pV1->y : pV2->y;
-	pOut->z = pV1->z > pV2->z ? pV1->z : pV2->z;
-	pOut->w = pV1->w > pV2->w ? pV1->w : pV2->w;
-	return pOut;
+	psOut->x = psV1->x > psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y > psV2->y ? psV1->y : psV2->y;
+	psOut->z = psV1->z > psV2->z ? psV1->z : psV2->z;
+	psOut->w = psV1->w > psV2->w ? psV1->w : psV2->w;
+	return psOut;
 }
 
 
@@ -151,13 +151,13 @@ SInt64Vec4* Int64Vec4Maximize(SInt64Vec4* pOut, const SInt64Vec4* pV1, const SIn
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SInt64Vec4* Int64Vec4Scale(SInt64Vec4 *pOut, const SInt64Vec4 *pV, float32 s)
+SInt64Vec4* Int64Vec4Scale(SInt64Vec4 *psOut, const SInt64Vec4 *psV, float32 s)
 {
-	pOut->x = (int64)(pV->x * s);
-	pOut->y = (int64)(pV->y * s);
-	pOut->z = (int64)(pV->z * s);
-	pOut->w = (int64)(pV->w * s);
-	return pOut;
+	psOut->x = (int64)(psV->x * s);
+	psOut->y = (int64)(psV->y * s);
+	psOut->z = (int64)(psV->z * s);
+	psOut->w = (int64)(psV->w * s);
+	return psOut;
 }
 
 
@@ -165,13 +165,13 @@ SInt64Vec4* Int64Vec4Scale(SInt64Vec4 *pOut, const SInt64Vec4 *pV, float32 s)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SInt64Vec4* Int64Vec4Lerp(SInt64Vec4 *pOut, const SInt64Vec4 *pV1, const SInt64Vec4 *pV2, float32 s)
+SInt64Vec4* Int64Vec4Lerp(SInt64Vec4 *psOut, const SInt64Vec4 *psV1, const SInt64Vec4 *psV2, float32 s)
 {
-	pOut->x = (int64)(pV1->x + s * (pV2->x - pV1->x));
-	pOut->y = (int64)(pV1->y + s * (pV2->y - pV1->y));
-	pOut->z = (int64)(pV1->z + s * (pV2->z - pV1->z));
-	pOut->w = (int64)(pV1->w + s * (pV2->w - pV1->w));
-	return pOut;
+	psOut->x = (int64)(psV1->x + s * (psV2->x - psV1->x));
+	psOut->y = (int64)(psV1->y + s * (psV2->y - psV1->y));
+	psOut->z = (int64)(psV1->z + s * (psV2->z - psV1->z));
+	psOut->w = (int64)(psV1->w + s * (psV2->w - psV1->w));
+	return psOut;
 }
 
 

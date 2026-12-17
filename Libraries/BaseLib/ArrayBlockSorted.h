@@ -80,7 +80,7 @@ protected:
 	void			ClearHoldingArrays(void);
 	void			MergeHoldingArrays(CArrayBlock* paMergedArray);
 	void			SortMerge(CArrayBlock* paMergedArray);
-	void			InsertHoldingIntoSorted(size* paiInsertionIndices, size oldLength, CArrayBlock* paSourceArray);
+	void			InsertHoldingIntoSorted(size* paiInsertionIndices, size uiLength, CArrayBlock* paSourceArray);
 	size*			CalculateInsertionIndices(CArrayBlock* paMergedHoldingArrays);
 	void*			FindInHoldingArrays(void* pv);
 	void*			FindInSortedArray(void* pv);

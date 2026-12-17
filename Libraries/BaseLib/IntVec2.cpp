@@ -81,9 +81,9 @@ int SIntVec2::WholeNumbers(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int IntVec2LengthSq(const SIntVec2 *pV)
+int IntVec2LengthSq(const SIntVec2 *psV)
 {
-	return pV->x * pV->x + pV->y * pV->y;
+	return psV->x * psV->x + psV->y * psV->y;
 }
 
 
@@ -91,9 +91,9 @@ int IntVec2LengthSq(const SIntVec2 *pV)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int IntVec2Dot(const SIntVec2* pV1, const SIntVec2* pV2)
+int IntVec2Dot(const SIntVec2* psV1, const SIntVec2* psV2)
 {
-	return pV1->x * pV2->x + pV1->y * pV2->y;
+	return psV1->x * psV2->x + psV1->y * psV2->y;
 }
 
 
@@ -101,9 +101,9 @@ int IntVec2Dot(const SIntVec2* pV1, const SIntVec2* pV2)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int IntVec2Cross(const SIntVec2* pV1, const SIntVec2* pV2)
+int IntVec2Cross(const SIntVec2* psV1, const SIntVec2* psV2)
 {
-	return pV1->x * pV2->y - pV1->y * pV2->x;
+	return psV1->x * psV2->y - psV1->y * psV2->x;
 }
 
 
@@ -111,11 +111,11 @@ int IntVec2Cross(const SIntVec2* pV1, const SIntVec2* pV2)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SIntVec2* IntVec2Add(SIntVec2 *pOut, const SIntVec2* pV1, const SIntVec2* pV2)
+SIntVec2* IntVec2Add(SIntVec2 *psOut, const SIntVec2* psV1, const SIntVec2* psV2)
 {
-	pOut->x = pV1->x + pV2->x;
-	pOut->y = pV1->y + pV2->y;
-	return pOut;
+	psOut->x = psV1->x + psV2->x;
+	psOut->y = psV1->y + psV2->y;
+	return psOut;
 }
 
 
@@ -123,11 +123,11 @@ SIntVec2* IntVec2Add(SIntVec2 *pOut, const SIntVec2* pV1, const SIntVec2* pV2)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SIntVec2* IntVec2Subtract(SIntVec2 *pOut, const SIntVec2* pV1, const SIntVec2* pV2)
+SIntVec2* IntVec2Subtract(SIntVec2 *psOut, const SIntVec2* psV1, const SIntVec2* psV2)
 {
-	pOut->x = pV1->x - pV2->x;
-	pOut->y = pV1->y - pV2->y;
-	return pOut;
+	psOut->x = psV1->x - psV2->x;
+	psOut->y = psV1->y - psV2->y;
+	return psOut;
 }
 
 
@@ -135,11 +135,11 @@ SIntVec2* IntVec2Subtract(SIntVec2 *pOut, const SIntVec2* pV1, const SIntVec2* p
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SIntVec2* IntVec2Minimize(SIntVec2 *pOut, const SIntVec2* pV1, const SIntVec2* pV2)
+SIntVec2* IntVec2Minimize(SIntVec2 *psOut, const SIntVec2* psV1, const SIntVec2* psV2)
 {
-	pOut->x = pV1->x < pV2->x ? pV1->x : pV2->x;
-	pOut->y = pV1->y < pV2->y ? pV1->y : pV2->y;
-	return pOut;
+	psOut->x = psV1->x < psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y < psV2->y ? psV1->y : psV2->y;
+	return psOut;
 }
 
 
@@ -147,11 +147,11 @@ SIntVec2* IntVec2Minimize(SIntVec2 *pOut, const SIntVec2* pV1, const SIntVec2* p
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SIntVec2* IntVec2Maximize(SIntVec2 *pOut, const SIntVec2* pV1, const SIntVec2* pV2)
+SIntVec2* IntVec2Maximize(SIntVec2 *psOut, const SIntVec2* psV1, const SIntVec2* psV2)
 {
-	pOut->x = pV1->x > pV2->x ? pV1->x : pV2->x;
-	pOut->y = pV1->y > pV2->y ? pV1->y : pV2->y;
-	return pOut;
+	psOut->x = psV1->x > psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y > psV2->y ? psV1->y : psV2->y;
+	return psOut;
 }
 
 
@@ -159,11 +159,11 @@ SIntVec2* IntVec2Maximize(SIntVec2 *pOut, const SIntVec2* pV1, const SIntVec2* p
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SIntVec2* IntVec2Scale(SIntVec2 *pOut, const SIntVec2 *pV, float32 s)
+SIntVec2* IntVec2Scale(SIntVec2 *psOut, const SIntVec2 *psV, float32 s)
 {
-	pOut->x = (int)(pV->x * s);
-	pOut->y = (int)(pV->y * s);
-	return pOut;
+	psOut->x = (int)(psV->x * s);
+	psOut->y = (int)(psV->y * s);
+	return psOut;
 }
 
 
@@ -171,11 +171,11 @@ SIntVec2* IntVec2Scale(SIntVec2 *pOut, const SIntVec2 *pV, float32 s)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SIntVec2* IntVec2Lerp(SIntVec2 *pOut, const SIntVec2* pV1, const SIntVec2* pV2, float32 s)
+SIntVec2* IntVec2Lerp(SIntVec2 *psOut, const SIntVec2* psV1, const SIntVec2* psV2, float32 s)
 {
-	pOut->x = pV1->x + (int)(s * (pV2->x - pV1->x));
-	pOut->y = pV1->y + (int)(s * (pV2->y - pV1->y));
-	return pOut;
+	psOut->x = psV1->x + (int)(s * (psV2->x - psV1->x));
+	psOut->y = psV1->y + (int)(s * (psV2->y - psV1->y));
+	return psOut;
 }
 
 

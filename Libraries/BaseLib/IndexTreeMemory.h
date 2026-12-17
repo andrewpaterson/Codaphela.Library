@@ -72,24 +72,24 @@ public:
 	void					Kill(void) override;
 	void					ReInit(void) override;
 
-	bool					Get(uint8* pvKey, size iKeySize, void* pvDestData, size* puiDataSize, size uiMaxDataSize);
-	bool					GetLongestPartial(uint8* pvKey, size iKeySize, void* pvDestData, size* puiDataSize, size uiMaxDataSize);
-	void*					Put(uint8* pvKey, size iKeySize, const void* pvData, size iDataSize);
-	bool					Remove(uint8* pvKey, size iKeySize) override;
-	bool					HasKey(uint8* pvKey, size iKeySize) override;
-	size					GetDataSize(uint8* pvKey, size iKeySize);
+	bool					Get(uint8* puiKey, size iKeySize, void* pvDestData, size* puiDataSize, size uiMaxDataSize);
+	bool					GetLongestPartial(uint8* puiKey, size iKeySize, void* pvDestData, size* puiDataSize, size uiMaxDataSize);
+	void*					Put(uint8* puiKey, size iKeySize, const void* pvData, size iDataSize);
+	bool					Remove(uint8* puiKey, size iKeySize) override;
+	bool					HasKey(uint8* puiKey, size iKeySize) override;
+	size					GetDataSize(uint8* puiKey, size iKeySize);
 
 	void					FindAll(CArrayVoidPtr* papvElements);
-	size					GetKey(void* pvData, uint8* pvDestKey, size iDestKeySize);
+	size					GetKey(void* pvData, uint8* puiDestKey, size iDestKeySize);
 
 	size					NumElements(void) const;
 	void					SetDataFreeCallback(CDataFree* pcDataFree);  //For testing
 	void					SetDataIOCallback(CDataIO* pcDataIO, CIndexTreeDataSize* pcDataSize);  //For testing
 
-	bool					StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, void* pvData, size* puiDataSize, size uiMaxDataSize);
-	bool					Iterate(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, void* pvData, size* puiDataSize, size uiMaxDataSize);
-	bool					StartIteration(SIndexTreeMemoryUnsafeIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, void** ppvData, size* puiDataSize);
-	bool					Iterate(SIndexTreeMemoryUnsafeIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, void** ppvData, size* puiDataSize);
+	bool					StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void* pvData, size* puiDataSize, size uiMaxDataSize);
+	bool					Iterate(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void* pvData, size* puiDataSize, size uiMaxDataSize);
+	bool					StartIteration(SIndexTreeMemoryUnsafeIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void** ppvData, size* puiDataSize);
+	bool					Iterate(SIndexTreeMemoryUnsafeIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void** ppvData, size* puiDataSize);
 	bool					StartIteration(SIndexTreeMemoryUnsafeIterator* psIterator, void** ppvData, size* puiDataSize);
 	bool					Iterate(SIndexTreeMemoryUnsafeIterator* psIterator, void** ppvData, size* puiDataSize);
 
@@ -122,11 +122,11 @@ public:
 	void					Dump(void) override;
 
 protected:
-	CIndexTreeNodeMemory*	GetNode(uint8* pvKey, size iKeySize);
-	CIndexTreeNodeMemory*	GetNodeFromLongestPartialKey(uint8* pvKey, size iKeySize);
+	CIndexTreeNodeMemory*	GetNode(uint8* puiKey, size iKeySize);
+	CIndexTreeNodeMemory*	GetNodeFromLongestPartialKey(uint8* puiKey, size iKeySize);
 	CIndexTreeNodeMemory*	GetNodeForData(void* pvData);
 	size					GetNodeKeySize(CIndexTreeNode* pcNode) override;
-	size					GetNodeKey(CIndexTreeNode* pcNode, uint8* pvDestKey, size iDestKeySize) override;
+	size					GetNodeKey(CIndexTreeNode* pcNode, uint8* puiDestKey, size iDestKeySize) override;
 	size					GetNodeDataSize(CIndexTreeNode* pcNode) override;
 	size					GetNodeData(CIndexTreeNode* pcNode, void* pvDestData, size iDestDataSize) override;
 	bool					GetNodeData(CIndexTreeNodeMemory* pcNode, size& uiDataSize, size* puiDataSize, void* pvDestData, size uiMaxDataSize);
@@ -140,9 +140,9 @@ protected:
 	CIndexTreeNodeMemory*	ReallocateNodeForIndex(CIndexTreeNodeMemory* pcNode, size uiIndex);
 	CIndexTreeNodeMemory*	ReallocateNodeForLargerData(CIndexTreeNodeMemory* pcNode, const void* pvData, size uiDataSize);
 	CIndexTreeNodeMemory*	ReallocateNodeForSmallerData(CIndexTreeNodeMemory* pcNode, const void* pvData, size uiDataSize);
-	CIndexTreeNodeMemory*	ReallocateNodeForRemove(CIndexTreeNodeMemory* pcNode, size tNewNodeSize);
+	CIndexTreeNodeMemory*	ReallocateNodeForRemove(CIndexTreeNodeMemory* pcNode, size uiNewNodeSize);
 
-	CIndexTreeNodeMemory*	GetOrAllocateKey(uint8* pvKey, size iKeySize);
+	CIndexTreeNodeMemory*	GetOrAllocateKey(uint8* puiKey, size iKeySize);
 	CIndexTreeNodeMemory*	SetNodeData(CIndexTreeNodeMemory* pcCurrent, const void* pvData, size uiDataSize);
 
 	void					RemapNodePointers(CIndexTreeNodeMemory* pcOldNode, CIndexTreeNodeMemory* pcNode);
@@ -170,9 +170,9 @@ protected:
 	size					RecurseSize(void);
 
 	void					PrintChildren(CChars* pszDest, bool bShowFlags, bool bShowSize);
-	void					DebugNodeChildren(CChars* pszDest, CIndexTreeNodeMemory* pcCurrent, size uIndexFromParent, bool bShowFlags, bool bShowSize);
+	void					DebugNodeChildren(CChars* pszDest, CIndexTreeNodeMemory* pcCurrent, size uiIndexFromParent, bool bShowFlags, bool bShowSize);
 	void					RecursePrintNodes(CChars* pszDest, CIndexTreeRecursor* pcCursor, bool bShowFlags, bool bShowSize);
-	void					DebugKey(CChars* pszDest, uint8* pvKey, size iKeySize, bool bSkipRoot, bool bShowFlags, bool bShowSize, bool bKeyAlreadyReversed);
+	void					DebugKey(CChars* pszDest, uint8* puiKey, size iKeySize, bool bSkipRoot, bool bShowFlags, bool bShowSize, bool bKeyAlreadyReversed);
 	CIndexTreeNodeMemory*	DebugNode(CChars* pszDest, CIndexTreeNodeMemory* pcParent, size uiIndexInParent, bool bShowFlags, bool bShowSize);
 
 	size					AdjustDataSize(void* pvValue, size iValueSize) override;

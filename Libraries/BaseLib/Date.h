@@ -41,7 +41,7 @@ public:
 	int8	mcDay;
 
 	void	Init(void);  //Sets date to today.
-	void	Init(int16 sYear, int8 cMonth, int8 cDay);
+	void	Init(int16 iYear, int8 iMonth, int8 iDay);
 	void	Today(void);
 	void	Tomorrow(void);
 	void	Yesterday(void);

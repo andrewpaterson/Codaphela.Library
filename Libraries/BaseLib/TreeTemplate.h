@@ -85,7 +85,7 @@ public:
 	void	InsertDetachedOnPath(size* auiPos, size uiLevel, M* psData, size* aiOldPos, size uiOldLevel, M* psOldData);
 	M*		InsertOnPath(size* auiPos, size uiLevel, size* aiOldPos, size uiOldLevel, M* psOldData);
 	M*		InsertOnPath(size* auiPos, size uiLevel);
-	M*		InsertOnPath(size* psPos, size uiLevel, M* psData);
+	M*		InsertOnPath(size* puiPos, size uiLevel, M* psData);
 
 	//Traversal functions.
 	M*		StartTraversal(void);
@@ -136,7 +136,7 @@ public:
 	bool	ReadTreeObject(CFileReader* pcFileReader, size* puiNumElements);
 
 protected:
-	void	RecursiveFreeNodes(STNode* pNode);
+	void	RecursiveFreeNodes(STNode* psNode);
 	void	RecursiveAddNodeForCreate(CTreeTemplate<M>* pcTreeSource, M* pvData1Source, M* pvData2Dest);
 	STNode*	PrivateFindLeftChild(STNode* psNodeHeader);
 
@@ -503,11 +503,11 @@ M* CTreeTemplate<M>::InsertOnPath(size* auiPos, size uiLevel)
 
 
 template<class M>
-M* CTreeTemplate<M>::InsertOnPath(size* psPos, size uiLevel, M* psData)
+M* CTreeTemplate<M>::InsertOnPath(size* puiPos, size uiLevel, M* psData)
 {
 	M*	psNode;
 
-	psNode = InsertOnPath(psPos, uiLevel);
+	psNode = InsertOnPath(puiPos, uiLevel);
 	memcpy(psNode, psData, sizeof(M));
 	return psNode;
 }

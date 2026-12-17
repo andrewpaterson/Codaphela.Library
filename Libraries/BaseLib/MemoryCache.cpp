@@ -227,9 +227,9 @@ void* CMemoryCache::StartIteration(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void* CMemoryCache::Iterate(void* psCurrent)
+void* CMemoryCache::Iterate(void* pvCurrent)
 {
-	return mcMemoryList.Iterate(psCurrent);
+	return mcMemoryList.Iterate(pvCurrent);
 }
 
 
@@ -257,9 +257,9 @@ void* CMemoryCache::GetLast(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void* CMemoryCache::GetNext(void* psCurrent)
+void* CMemoryCache::GetNext(void* pvCurrent)
 {
-	return mcMemoryList.GetNext(psCurrent);
+	return mcMemoryList.GetNext(pvCurrent);
 }
 
 
@@ -267,9 +267,9 @@ void* CMemoryCache::GetNext(void* psCurrent)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void* CMemoryCache::GetPrev(void* psCurrent)
+void* CMemoryCache::GetPrev(void* pvCurrent)
 {
-	return mcMemoryList.GetPrev(psCurrent);
+	return mcMemoryList.GetPrev(pvCurrent);
 }
 
 

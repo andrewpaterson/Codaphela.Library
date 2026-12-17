@@ -45,8 +45,8 @@ int ComparePtr(const void* pvArg1, const void* pvArg2)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int ComparePtrPtr(const void* ppvArg1, const void* ppvArg2)
+int ComparePtrPtr(const void* pvArg1, const void* pvArg2)
 {
-	return ComparePtr(*((void**)ppvArg1), *((void**)ppvArg2));
+	return ComparePtr(*((void**)pvArg1), *((void**)pvArg2));
 }
 

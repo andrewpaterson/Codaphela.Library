@@ -57,7 +57,7 @@ public:
 	void				Kill(void) override;
 	bool				IsEmpty(void) const;
 	bool				GetAttribute(const char* szAttribute, void** ppvData, uint* puiType = NULL);
-	void*				GetAttribute(size uiIndex, uint* puiType, char** szName = NULL);
+	void*				GetAttribute(size uiIndex, uint* puiType, char** pszName = NULL);
 	char*				GetStringAttribute(const char* szAttribute);
 	bool				GetInt32Attribute(const char* szAttribute, int32* piValue);
 	bool				GetInt64Attribute(const char* szAttribute, int64* piValue);

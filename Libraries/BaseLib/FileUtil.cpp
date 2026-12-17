@@ -100,33 +100,33 @@ bool CFileUtil::RemoveDirs(const char* szPathName, ...)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFileUtil::FullPath(CChars* szPathName)
+void CFileUtil::FullPath(CChars* pszPathName)
 {
 	CChars	szTemp;
 
-	if (!szPathName->Empty())
+	if (!pszPathName->Empty())
 	{
-		if (IsAbsolutePath(szPathName->Text()))
+		if (IsAbsolutePath(pszPathName->Text()))
 		{
-			CollapsePath(szPathName);
+			CollapsePath(pszPathName);
 		}
 		else
 		{
 			szTemp.Init();
 			CurrentDirectory(&szTemp);
 			szTemp.Append(FILE_SEPARATOR);
-			szTemp.Append(szPathName);
-			szPathName->Set(szTemp);
+			szTemp.Append(pszPathName);
+			pszPathName->Set(szTemp);
 			szTemp.Kill();
-			FixSeparators(szPathName);
-			CollapsePath(szPathName);
-			RemoveLastSeparator(szPathName);
+			FixSeparators(pszPathName);
+			CollapsePath(pszPathName);
+			RemoveLastSeparator(pszPathName);
 		}
 	}
 	else
 	{
-		CurrentDirectory(szPathName);
-		RemoveLastSeparator(szPathName);
+		CurrentDirectory(pszPathName);
+		RemoveLastSeparator(pszPathName);
 	}
 }
 
@@ -396,17 +396,17 @@ bool CFileUtil::Copy(const char* szSource, const char* szDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFileUtil::FixSeparators(CChars* szPathName)
+void CFileUtil::FixSeparators(CChars* pszPathName)
 {
 	//You really need to make this function less retarded.
-	szPathName->Replace(OTHER_OS_FILE_SEPARATOR[0],  FILE_SEPARATOR[0]);
+	pszPathName->Replace(OTHER_OS_FILE_SEPARATOR[0],  FILE_SEPARATOR[0]);
 }
 
 //////////////////////////////////////////////////////////////////////////
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFileUtil::SplitPath(const char* szPathName, CChars* szDestFilename, CChars* szDestDirectory)
+void CFileUtil::SplitPath(const char* szPathName, CChars* pszDestFilename, CChars* pszDestDirectory)
 {
 	size	iIndex;
 	CChars	szTemp;
@@ -421,17 +421,17 @@ void CFileUtil::SplitPath(const char* szPathName, CChars* szDestFilename, CChars
 		{
 			if (iIndex > 1)
 			{
-				szDestDirectory->Append(szTemp.Text(), iIndex);
-				szDestFilename->AppendSubString(szTemp.Text(), iIndex + 1, szTemp.Length());
+				pszDestDirectory->Append(szTemp.Text(), iIndex);
+				pszDestFilename->AppendSubString(szTemp.Text(), iIndex + 1, szTemp.Length());
 			}
 			else
 			{
-				szDestFilename->AppendSubString(szTemp.Text(), iIndex + 1, szTemp.Length());
+				pszDestFilename->AppendSubString(szTemp.Text(), iIndex + 1, szTemp.Length());
 			}
 		}
 		else
 		{
-			szDestFilename->Append(szTemp.Text());
+			pszDestFilename->Append(szTemp.Text());
 		}
 		szTemp.Kill();
 	}
@@ -475,7 +475,7 @@ void CFileUtil::SplitPath(const char* szPathName, CArrayChars* paszComponents)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFileUtil::GetFileName(CChars* szDest, const char* szPathName)
+void CFileUtil::GetFileName(CChars* pszDest, const char* szPathName)
 {
 	size	iIndex;
 	size	iLength;
@@ -489,11 +489,11 @@ void CFileUtil::GetFileName(CChars* szDest, const char* szPathName)
 	iIndex = FindLastSeparator(szPathName);
 	if (iIndex != ARRAY_ELEMENT_NOT_FOUND)
 	{
-		szDest->AppendSubString(&szPathName[iIndex + 1], &szPathName[iLength]);
+		pszDest->AppendSubString(&szPathName[iIndex + 1], &szPathName[iLength]);
 	}
 	else
 	{
-		szDest->Append(szPathName);
+		pszDest->Append(szPathName);
 	}
 }
 
@@ -506,7 +506,7 @@ void CFileUtil::GetFileName(CChars* szDest, const char* szPathName)
 // drive.
 //
 //////////////////////////////////////////////////////////////////////////
-void CFileUtil::CollapsePath(CChars* szPathName)
+void CFileUtil::CollapsePath(CChars* pszPathName)
 {
 	CChars			szTemp;
 	CArrayChars		szNodes;
@@ -520,21 +520,21 @@ void CFileUtil::CollapsePath(CChars* szPathName)
 	bool			bNetwork;
 	char			cDriveLetter;
 
-	if (szPathName->Empty())
+	if (pszPathName->Empty())
 	{
 		return;
 	}
 
-	bNetwork = (FILE_SEPARATOR[0] == '\\') && (szPathName->Text()[0] == '\\') && (szPathName->Text()[1] == '\\');
-	cDriveLetter = GetDriveLetter(szPathName->Text());
+	bNetwork = (FILE_SEPARATOR[0] == '\\') && (pszPathName->Text()[0] == '\\') && (pszPathName->Text()[1] == '\\');
+	cDriveLetter = GetDriveLetter(pszPathName->Text());
 
 	if (cDriveLetter != '\0')
 	{
-		szTemp.Init(szPathName->Text(), 2);
+		szTemp.Init(pszPathName->Text(), 2);
 	}
 	else
 	{
-		szTemp.Init(szPathName->Text());
+		szTemp.Init(pszPathName->Text());
 	}
 
 	szNodes.Init();
@@ -605,7 +605,7 @@ void CFileUtil::CollapsePath(CChars* szPathName)
 		}
 	}
 
-	szPathName->Set(szTemp.Text());
+	pszPathName->Set(szTemp.Text());
 	szTemp.Kill();
 
 	cStack.Kill();
@@ -617,11 +617,11 @@ void CFileUtil::CollapsePath(CChars* szPathName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFileUtil::RemoveLastSeparator(CChars* szPathName)
+void CFileUtil::RemoveLastSeparator(CChars* pszPathName)
 {
-	if (szPathName->EndsWith(FILE_SEPARATOR))
+	if (pszPathName->EndsWith(FILE_SEPARATOR))
 	{
-		szPathName->RemoveFromEnd(1);
+		pszPathName->RemoveFromEnd(1);
 	}
 }
 
@@ -630,19 +630,19 @@ void CFileUtil::RemoveLastSeparator(CChars* szPathName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFileUtil::AppendToPath(CChars* szPathName, const char* szItem)
+void CFileUtil::AppendToPath(CChars* pszPathName, const char* szItem)
 {
 	if (StrEmpty(szItem))
 	{
 		return;
 	}
 
-	if ((!szPathName->Empty()) && (!szPathName->EndsWith(FILE_SEPARATOR)))
+	if ((!pszPathName->Empty()) && (!pszPathName->EndsWith(FILE_SEPARATOR)))
 	{
-		szPathName->Append(FILE_SEPARATOR);
+		pszPathName->Append(FILE_SEPARATOR);
 	}
 
-	szPathName->Append(szItem);
+	pszPathName->Append(szItem);
 }
 
 
@@ -650,7 +650,7 @@ void CFileUtil::AppendToPath(CChars* szPathName, const char* szItem)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFileUtil::PrependToPath(CChars* szPathName, const char* szItem)
+void CFileUtil::PrependToPath(CChars* pszPathName, const char* szItem)
 {
 	CChars			szTemp;
 	bool			bLeadingSeparator;
@@ -661,15 +661,15 @@ void CFileUtil::PrependToPath(CChars* szPathName, const char* szItem)
 		return;
 	}
 
-	cDriveLetter = GetDriveLetter(szPathName->Text());
+	cDriveLetter = GetDriveLetter(pszPathName->Text());
 
 	if (cDriveLetter != '\0')
 	{
-		szTemp.Init(szPathName->Text(), 2);
+		szTemp.Init(pszPathName->Text(), 2);
 	}
 	else
 	{
-		szTemp.Init(szPathName->Text());
+		szTemp.Init(pszPathName->Text());
 	}
 
 	bLeadingSeparator = false;
@@ -679,21 +679,21 @@ void CFileUtil::PrependToPath(CChars* szPathName, const char* szItem)
 		bLeadingSeparator = true;
 	}
 
-	szPathName->Clear();
+	pszPathName->Clear();
 	if (cDriveLetter != '\0')
 	{
-		szPathName->Append(cDriveLetter);
-		szPathName->Append(':');
+		pszPathName->Append(cDriveLetter);
+		pszPathName->Append(':');
 	}
 
 	if (bLeadingSeparator)
 	{
-		szPathName->Append(FILE_SEPARATOR);
+		pszPathName->Append(FILE_SEPARATOR);
 	}
 
-	szPathName->Append(szItem);
-	szPathName->Append(FILE_SEPARATOR);
-	szPathName->Append(&szTemp);
+	pszPathName->Append(szItem);
+	pszPathName->Append(FILE_SEPARATOR);
+	pszPathName->Append(&szTemp);
 
 	szTemp.Kill();
 }
@@ -703,33 +703,33 @@ void CFileUtil::PrependToPath(CChars* szPathName, const char* szItem)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFileUtil::RemoveLastFromPath(CChars* szPathName)
+void CFileUtil::RemoveLastFromPath(CChars* pszPathName)
 {
 	size	iLastIndex;
 	size	iFirstIndex;
 
-	iLastIndex = FindLastSeparator(szPathName->Text());
-	if (IsAbsolutePath(szPathName->Text()))
+	iLastIndex = FindLastSeparator(pszPathName->Text());
+	if (IsAbsolutePath(pszPathName->Text()))
 	{
-		iFirstIndex = FindFirstSeparator(szPathName->Text());
+		iFirstIndex = FindFirstSeparator(pszPathName->Text());
 		if (iFirstIndex != iLastIndex)
 		{
-			szPathName->RemoveEnd(iLastIndex);
+			pszPathName->RemoveEnd(iLastIndex);
 		}
 		else
 		{
-			szPathName->RemoveEnd(iLastIndex + 1);
+			pszPathName->RemoveEnd(iLastIndex + 1);
 		}
 	}
 	else
 	{
 		if (iLastIndex != ARRAY_ELEMENT_NOT_FOUND)
 		{
-			szPathName->RemoveEnd(iLastIndex);
+			pszPathName->RemoveEnd(iLastIndex);
 		}
 		else
 		{
-			szPathName->Clear();
+			pszPathName->Clear();
 		}
 	}
 }
@@ -739,14 +739,14 @@ void CFileUtil::RemoveLastFromPath(CChars* szPathName)
 //
 //
 ////////////////////////////////////////////////////////////////////////////////////
-void CFileUtil::RemoveExtension(CChars* szPathName)
+void CFileUtil::RemoveExtension(CChars* pszPathName)
 {
 	size	iIndex;
 
-	iIndex = FindExtension(szPathName->Text());
+	iIndex = FindExtension(pszPathName->Text());
 	if (iIndex != ARRAY_ELEMENT_NOT_FOUND)
 	{
-		szPathName->RemoveEnd(iIndex);
+		pszPathName->RemoveEnd(iIndex);
 	}
 }
 
@@ -756,27 +756,27 @@ void CFileUtil::RemoveExtension(CChars* szPathName)
 //
 //
 ////////////////////////////////////////////////////////////////////////////////////
-void CFileUtil::RemovePath(CChars* szPathName)
+void CFileUtil::RemovePath(CChars* pszPathName)
 {
 	size	iIndex;
 
-	if (szPathName == NULL)
+	if (pszPathName == NULL)
 	{
 		return;
 	}
 
-	if (szPathName->Empty())
+	if (pszPathName->Empty())
 	{
 		return;
 	}
 
-	iIndex = FindLastSeparator(szPathName->Text());
+	iIndex = FindLastSeparator(pszPathName->Text());
 	if (iIndex == ARRAY_ELEMENT_NOT_FOUND)
 	{
 		return;
 	}
 
-	szPathName->RemoveFromStart(iIndex + 1);
+	pszPathName->RemoveFromStart(iIndex + 1);
 }
 
 

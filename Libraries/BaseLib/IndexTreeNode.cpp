@@ -7,7 +7,7 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexTreeNode::Init(CIndexTree* pcIndexTree, CIndexTreeNode* pcParent, size uiFirstIndex, size uiLastIndex, size uiDataSize, uint8 iClearValue, size uiIndexInParent)
+void CIndexTreeNode::Init(CIndexTree* pcIndexTree, CIndexTreeNode* pcParent, size uiFirstIndex, size uiLastIndex, size uiDataSize, uint8 uiClearValue, size uiIndexInParent)
 {
 	size	uiSize;
 
@@ -25,7 +25,7 @@ void CIndexTreeNode::Init(CIndexTree* pcIndexTree, CIndexTreeNode* pcParent, siz
 		GetNodeData()->Init(uiDataSize);
 	}
 	uiSize = (uiLastIndex - uiFirstIndex + 1) * SizeofNodePtr();
-	memset(GetNodesMemory(), (int)iClearValue, uiSize);
+	memset(GetNodesMemory(), (int)uiClearValue, uiSize);
 }
 
 
@@ -267,23 +267,23 @@ size CIndexTreeNode::CalculateRequiredNodeSizeForCurrent(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexTreeNode::Contain(size uiIndex, uint8 iClearValue)
+void CIndexTreeNode::Contain(size uiIndex, uint8 uiClearValue)
 {
 	//Contain assumes that the memory this node resides in has already been sized large enough.
 	if (!HasNodes())
 	{
 		SetNodesEmpty(false);
-		ClearOnlyNode(uiIndex, iClearValue);
+		ClearOnlyNode(uiIndex, uiClearValue);
 		return;
 	}
 
 	if (uiIndex < muiFirstIndex)
 	{
-		MoveNodesRight(uiIndex, iClearValue);
+		MoveNodesRight(uiIndex, uiClearValue);
 	}
 	else if (uiIndex > muiLastIndex)
 	{
-		ClearLastNodes(uiIndex, iClearValue);
+		ClearLastNodes(uiIndex, uiClearValue);
 	}
 }
 
@@ -292,7 +292,7 @@ void CIndexTreeNode::Contain(size uiIndex, uint8 iClearValue)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexTreeNode::ClearOnlyNode(size uiIndex, uint8 iClearValue)
+void CIndexTreeNode::ClearOnlyNode(size uiIndex, uint8 uiClearValue)
 {
 	size	uiSize;
 	void*	pvNodes;
@@ -301,7 +301,7 @@ void CIndexTreeNode::ClearOnlyNode(size uiIndex, uint8 iClearValue)
 	muiFirstIndex = (uint8)uiIndex;
 	muiLastIndex = (uint8)uiIndex;
 	uiSize = SizeofNodePtr();
-	memset(pvNodes, (int)iClearValue, uiSize);
+	memset(pvNodes, (int)uiClearValue, uiSize);
 }
 
 
@@ -330,7 +330,7 @@ void CIndexTreeNode::MoveNodesLeft(size uiNextFirstIndex)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexTreeNode::MoveNodesRight(size uiNewFirstIndex, uint8 iClearValue)
+void CIndexTreeNode::MoveNodesRight(size uiNewFirstIndex, uint8 uiClearValue)
 {
 	size		uiSize;
 	void*		pvNodes;
@@ -343,7 +343,7 @@ void CIndexTreeNode::MoveNodesRight(size uiNewFirstIndex, uint8 iClearValue)
 	uiSize = (muiFirstIndex - uiNewFirstIndex) * SizeofNodePtr();
 	pvDest = (CIndexTreeNode**)RemapSinglePointer(pvNodes, uiSize);
 	memmove(pvDest, pvNodes, (size)(uiOldNumIndexes * SizeofNodePtr()));
-	memset(pvNodes, (int)iClearValue, uiSize);
+	memset(pvNodes, (int)uiClearValue, uiSize);
 	muiFirstIndex = (uint8)uiNewFirstIndex;
 }
 
@@ -352,7 +352,7 @@ void CIndexTreeNode::MoveNodesRight(size uiNewFirstIndex, uint8 iClearValue)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexTreeNode::ClearLastNodes(size uiNewLastIndex, uint8 iClearValue)
+void CIndexTreeNode::ClearLastNodes(size uiNewLastIndex, uint8 uiClearValue)
 {
 	size		uiOldNumIndexes;
 	void*		pvDest;
@@ -364,7 +364,7 @@ void CIndexTreeNode::ClearLastNodes(size uiNewLastIndex, uint8 iClearValue)
 
 	uiSize = (uiNewLastIndex - muiLastIndex) * SizeofNodePtr();
 	pvDest = (CIndexTreeNode**)RemapSinglePointer(pvNodes, (size)(uiOldNumIndexes * SizeofNodePtr()));
-	memset(pvDest, (int)iClearValue, uiSize);
+	memset(pvDest, (int)uiClearValue, uiSize);
 	muiLastIndex = (uint8)uiNewLastIndex;
 }
 
@@ -491,10 +491,10 @@ bool CIndexTreeNode::IsMagic(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeNode::HasFlags(size sFlags)
+bool CIndexTreeNode::HasFlags(size uiFlags)
 {
 	//True if any flag matches (including all flags matching).
-	return (msFlags & sFlags) != 0;
+	return (msFlags & uiFlags) != 0;
 }
 
 
@@ -502,9 +502,9 @@ bool CIndexTreeNode::HasFlags(size sFlags)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexTreeNode::ClearFlags(size sFlags)
+void CIndexTreeNode::ClearFlags(size uiFlags)
 {
-	SetFlagByte(&msFlags, (uint8)sFlags, false);
+	SetFlagByte(&msFlags, (uint8)uiFlags, false);
 }
 
 

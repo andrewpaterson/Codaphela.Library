@@ -49,7 +49,7 @@ void CFatFile::Init(CFatVolume* pcVolume) noexcept
 //
 //
 //////////////////////////////////////////////////////////////////////////
-EFatCode FindBackslash(const char* szFilename, const char** ppcFilenameScanner)
+EFatCode FindBackslash(const char* szFilename, const char** pszFilenameScanner)
 {
 	size		iPathLength;
 	const char*	pcFilenameScanner;
@@ -77,7 +77,7 @@ EFatCode FindBackslash(const char* szFilename, const char** ppcFilenameScanner)
 		pcFilenameScanner--;
 	}
 
-	*ppcFilenameScanner = pcFilenameScanner;
+	*pszFilenameScanner = pcFilenameScanner;
 	return FAT_SUCCESS;
 }
 
@@ -514,7 +514,7 @@ EFatCode CFatFile::PotentiallyAllocateClusters(uint32 uiLength) noexcept
 //
 //
 //////////////////////////////////////////////////////////////////////////
-FAT_WRITE_ENTRY EFatCode CFatFile::Write(uint8* pvSource, lsize uiLength) noexcept
+FAT_WRITE_ENTRY EFatCode CFatFile::Write(uint8* puiSource, lsize uiLength) noexcept
 {
 	EFatCode	eResult;
 
@@ -534,7 +534,7 @@ FAT_WRITE_ENTRY EFatCode CFatFile::Write(uint8* pvSource, lsize uiLength) noexce
 	eResult = PotentiallyAllocateClusters((uint32)uiLength);
 	RETURN_ON_FAT_FAILURE(eResult);
 
-	eResult = WriteIntoExistingClusters((uint32)uiLength, pvSource);
+	eResult = WriteIntoExistingClusters((uint32)uiLength, puiSource);
 	return eResult;
 }
 

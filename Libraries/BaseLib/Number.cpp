@@ -94,11 +94,11 @@ void CNumber::PrivateInit(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CNumber::PrivateInit(size cWholeNumbers, size cMaxDecimals)
+void CNumber::PrivateInit(size uiWholeNumbers, size uiMaxDecimals)
 {
-	memset(this, 0, NUMBER_SIZE(cWholeNumbers, cMaxDecimals));
-	mcMaxWholeNumbers = (int16)cWholeNumbers;
-	mcMaxDecimals = (int16)cMaxDecimals;
+	memset(this, 0, NUMBER_SIZE(uiWholeNumbers, uiMaxDecimals));
+	mcMaxWholeNumbers = (int16)uiWholeNumbers;
+	mcMaxDecimals = (int16)uiMaxDecimals;
 }
 
 
@@ -106,9 +106,9 @@ void CNumber::PrivateInit(size cWholeNumbers, size cMaxDecimals)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CNumber* CNumber::Init(int16 cMaxWholeNumbers, int16 cMaxDecimals)
+CNumber* CNumber::Init(int16 iMaxWholeNumbers, int16 iMaxDecimals)
 {
-	PrivateInit(cMaxWholeNumbers, cMaxDecimals);
+	PrivateInit(iMaxWholeNumbers, iMaxDecimals);
 	SetFirstNonZerotDigit(1);
 	SetLastNonZeroDigit(1);
 	SetSign(1);
@@ -134,12 +134,12 @@ CNumber* CNumber::Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CNumber* CNumber::Init(int32 iNumber, int16 cMaxWholeNumbers, int16 cMaxDecimals)
+CNumber* CNumber::Init(int32 iNumber, int16 iMaxWholeNumbers, int16 iMaxDecimals)
 {
 	int32		iRemainder;
 	int16		iCount;
 
-	PrivateInit(cMaxWholeNumbers, cMaxDecimals);
+	PrivateInit(iMaxWholeNumbers, iMaxDecimals);
 	SetLastNonZeroDigit(1);
 	if (iNumber < 0)
 	{
@@ -211,7 +211,7 @@ CNumber* CNumber::Init(int16 iNumber, int16 cMaxWholeNumbers, int16 cMaxDecimals
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CNumber* CNumber::Init(float32 ff, int16 cMaxWholeNumbers, int16 cMaxDecimals)
+CNumber* CNumber::Init(float32 ff, int16 iMaxWholeNumbers, int16 iMaxDecimals)
 {
 	int32		i;
 	int32		e;
@@ -220,7 +220,7 @@ CNumber* CNumber::Init(float32 ff, int16 cMaxWholeNumbers, int16 cMaxDecimals)
 	uint32		iCount;
 	int32		iBitMask;
 
-	PrivateInit(cMaxWholeNumbers, cMaxDecimals);
+	PrivateInit(iMaxWholeNumbers, iMaxDecimals);
 
 	i = *((int32*)((void*)&ff));
 	s = (i & 0x80000000) >> 31;
@@ -286,19 +286,19 @@ CNumber* CNumber::Init(float32 ff)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CNumber* CNumber::BinaryOne(int16 iBinaryExponent, int16 cMaxWholeNumbers, int16 cMaxDecimals)
+CNumber* CNumber::BinaryOne(int16 iBinaryExponent, int16 iMaxWholeNumbers, int16 iMaxDecimals)
 {
 	int32	iNumber;
 
 	if ((iBinaryExponent < 32) && (iBinaryExponent >= 0))
 	{
 		iNumber = (int32)1 << iBinaryExponent;
-		Init(iNumber, cMaxWholeNumbers, cMaxDecimals);
+		Init(iNumber, iMaxWholeNumbers, iMaxDecimals);
 	}
 	else if ((iBinaryExponent < 0) && (iBinaryExponent > -32))
 	{
 		iNumber = (int32)1 << (-iBinaryExponent);
-		Init(iNumber, cMaxWholeNumbers, cMaxDecimals);
+		Init(iNumber, iMaxWholeNumbers, iMaxDecimals);
 		Inverse();
 	}
 	else if (iBinaryExponent >= 32)
@@ -318,7 +318,7 @@ CNumber* CNumber::BinaryOne(int16 iBinaryExponent, int16 cMaxWholeNumbers, int16
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CNumber* CNumber::Init(const char* szNumber, int16 cMaxWholeNumbers, int16 cMaxDecimals, size iLen)
+CNumber* CNumber::Init(const char* szNumber, int16 iMaxWholeNumbers, int16 iMaxDecimals, size iLen)
 {
 	CStackMemory<64>	cStack;
 	char*	cDigits;
@@ -330,7 +330,7 @@ CNumber* CNumber::Init(const char* szNumber, int16 cMaxWholeNumbers, int16 cMaxD
 	bool	bAnyDigits;
 	int16	iNonZero;
 
-	PrivateInit(cMaxWholeNumbers, cMaxDecimals);
+	PrivateInit(iMaxWholeNumbers, iMaxDecimals);
 
 	if (iLen == 0)
 	{
@@ -459,16 +459,16 @@ CNumber* CNumber::Init(const char* szNumber, size iLen)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CNumber* CNumber::Init(CNumber* pcNumber, int16 cMaxWholeNumbers, int16 cMaxDecimals)
+CNumber* CNumber::Init(CNumber* pcNumber, int16 iMaxWholeNumbers, int16 iMaxDecimals)
 {
-	if ((cMaxWholeNumbers == pcNumber->mcMaxWholeNumbers) && (cMaxDecimals == pcNumber->mcMaxDecimals))
+	if ((iMaxWholeNumbers == pcNumber->mcMaxWholeNumbers) && (iMaxDecimals == pcNumber->mcMaxDecimals))
 	{
-		memcpy(this, pcNumber, NUMBER_SIZE(cMaxWholeNumbers, cMaxDecimals));
+		memcpy(this, pcNumber, NUMBER_SIZE(iMaxWholeNumbers, iMaxDecimals));
 		return this;
 	}
 	else
 	{
-		PrivateCopy(pcNumber, cMaxWholeNumbers, cMaxDecimals);
+		PrivateCopy(pcNumber, iMaxWholeNumbers, iMaxDecimals);
 		return this;
 	}
 }
@@ -497,9 +497,9 @@ CNumber* CNumber::Init(CNumber* pcNumber)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CNumber* CNumber::Zero(int16 cMaxWholeNumbers, int16 cMaxDecimals)
+CNumber* CNumber::Zero(int16 iMaxWholeNumbers, int16 iMaxDecimals)
 {
-	return Init(cMaxWholeNumbers, cMaxDecimals);
+	return Init(iMaxWholeNumbers, iMaxDecimals);
 }
 
 
@@ -517,9 +517,9 @@ CNumber* CNumber::Zero(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CNumber* CNumber::One(int16 cMaxWholeNumbers, int16 cMaxDecimals, bool bPositive)
+CNumber* CNumber::One(int16 iMaxWholeNumbers, int16 iMaxDecimals, bool bPositive)
 {
-	PrivateInit(cMaxWholeNumbers, cMaxDecimals);
+	PrivateInit(iMaxWholeNumbers, iMaxDecimals);
 	SetFirstNonZerotDigit(1);
 	SetLastNonZeroDigit(1);
 	SetDigitUnsafe(1, 1);
@@ -547,9 +547,9 @@ CNumber* CNumber::One(bool bPositive)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CNumber* CNumber::Two(int16 cMaxWholeNumbers, int16 cMaxDecimals, bool bPositive)
+CNumber* CNumber::Two(int16 iMaxWholeNumbers, int16 iMaxDecimals, bool bPositive)
 {
-	PrivateInit(cMaxWholeNumbers, cMaxDecimals);
+	PrivateInit(iMaxWholeNumbers, iMaxDecimals);
 	SetFirstNonZerotDigit(1);
 	SetLastNonZeroDigit(1);
 	SetDigitUnsafe(1, 2);
@@ -577,9 +577,9 @@ CNumber* CNumber::Two(bool bPositive)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CNumber* CNumber::Half(int16 cMaxWholeNumbers, int16 cMaxDecimals, bool bPositive)
+CNumber* CNumber::Half(int16 iMaxWholeNumbers, int16 iMaxDecimals, bool bPositive)
 {
-	PrivateInit(cMaxWholeNumbers, cMaxDecimals);
+	PrivateInit(iMaxWholeNumbers, iMaxDecimals);
 	SetFirstNonZerotDigit(1);
 	SetLastNonZeroDigit(1);
 	SetDigitUnsafe(1, 2);
@@ -607,9 +607,9 @@ CNumber* CNumber::Half(bool bPositive)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CNumber* CNumber::Pi(int16 cMaxWholeNumbers, int16 cMaxDecimals, bool bPositive)
+CNumber* CNumber::Pi(int16 iMaxWholeNumbers, int16 iMaxDecimals, bool bPositive)
 {
-	gcNumberControl.Pi(this, cMaxWholeNumbers, cMaxDecimals, bPositive);
+	gcNumberControl.Pi(this, iMaxWholeNumbers, iMaxDecimals, bPositive);
 	return this;
 }
 
@@ -629,9 +629,9 @@ CNumber* CNumber::Pi(bool bPositive)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CNumber* CNumber::E(int16 cMaxWholeNumbers, int16 cMaxDecimals, bool bPositive)
+CNumber* CNumber::E(int16 iMaxWholeNumbers, int16 iMaxDecimals, bool bPositive)
 {
-	gcNumberControl.E(this, cMaxWholeNumbers, cMaxDecimals, bPositive);
+	gcNumberControl.E(this, iMaxWholeNumbers, iMaxDecimals, bPositive);
 	return this;
 }
 
@@ -651,9 +651,9 @@ CNumber* CNumber::E(bool bPositive)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CNumber* CNumber::Copy(CNumber* pcNumber, int16 cMaxWholeNumbers, int16 cMaxDecimals)
+CNumber* CNumber::Copy(CNumber* pcNumber, int16 iMaxWholeNumbers, int16 iMaxDecimals)
 {
-	return Init(pcNumber, cMaxWholeNumbers, cMaxDecimals);
+	return Init(pcNumber, iMaxWholeNumbers, iMaxDecimals);
 }
 
 
@@ -711,9 +711,9 @@ CNumber* CNumber::Overflow(int16 iSign)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CNumber* CNumber::Digit(char cValue, int16 cMaxWholeNumbers, int16 cMaxDecimals)
+CNumber* CNumber::Digit(char cValue, int16 iMaxWholeNumbers, int16 iMaxDecimals)
 {
-	Zero(cMaxWholeNumbers, cMaxDecimals);
+	Zero(iMaxWholeNumbers, iMaxDecimals);
 	if ((cValue >= 0) && (cValue <= 9))
 	{
 		SetDigitUnsafe(1, cValue);
@@ -759,9 +759,9 @@ CNumber* CNumber::Digit(char cValue)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CNumber* CNumber::Digit(int16 iDigit, char cValue, int16 cMaxWholeNumbers, int16 cMaxDecimals)
+CNumber* CNumber::Digit(int16 iDigit, char cValue, int16 iMaxWholeNumbers, int16 iMaxDecimals)
 {
-	Zero(cMaxWholeNumbers, cMaxDecimals);
+	Zero(iMaxWholeNumbers, iMaxDecimals);
 	if ((cValue >= 0) && (cValue <= 9))
 	{
 		SetDigit(iDigit, cValue);
@@ -2738,7 +2738,7 @@ bool CNumber::PrivateOverflow(CNumber* pcNumber)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CNumber::PrivateIntegerFactorial(int16 iN, int16 cMaxWholeNumbers, int16 cMaxDecimals)
+void CNumber::PrivateIntegerFactorial(int16 iN, int16 iMaxWholeNumbers, int16 iMaxDecimals)
 {
 	CNumber*	pcI;
 	uint16		i;
@@ -2749,7 +2749,7 @@ void CNumber::PrivateIntegerFactorial(int16 iN, int16 cMaxWholeNumbers, int16 cM
 		return;
 	}
 
-	One(cMaxWholeNumbers, cMaxDecimals);
+	One(iMaxWholeNumbers, iMaxDecimals);
 	if (iN == 1)
 	{
 		return;
@@ -2830,7 +2830,7 @@ void CNumber::PrivateIntegerRoot(CNumber* pcRoot)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CNumber::PrivateCopy(CNumber* pcNumber, int16 cMaxWholeNumbers, int16 cMaxDecimals)
+void CNumber::PrivateCopy(CNumber* pcNumber, int16 iMaxWholeNumbers, int16 iMaxDecimals)
 {
 	int16	iThisPosition;
 	int16	iOtherPosition;
@@ -2840,8 +2840,8 @@ void CNumber::PrivateCopy(CNumber* pcNumber, int16 cMaxWholeNumbers, int16 cMaxD
 	size	iLength;
 
 	//This function assumes that pcNumber is a different size to this.
-	mcMaxWholeNumbers = cMaxWholeNumbers;
-	mcMaxDecimals = cMaxDecimals;
+	mcMaxWholeNumbers = iMaxWholeNumbers;
+	mcMaxDecimals = iMaxDecimals;
 	mcFlags = 0;
 	memset(mauiDigits, 0, (size_t)NumWords() * sizeof(uint16));
 	if (pcNumber->IsError())
@@ -2862,7 +2862,7 @@ void CNumber::PrivateCopy(CNumber* pcNumber, int16 cMaxWholeNumbers, int16 cMaxD
 	if (iOtherFirst < -(mcMaxDecimals))
 	{
 		//Every digit is smaller than this number can hold.
-		Init(cMaxWholeNumbers, cMaxDecimals);
+		Init(iMaxWholeNumbers, iMaxDecimals);
 		SetFlag(NUMBER_FLAGS_UNDERFLOW);
 		return;
 	}

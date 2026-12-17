@@ -38,21 +38,21 @@ class CTreeBlock : public __CTreeBlock
 public:
 	void	Kill(void);
 
-	size		GetNodeSize(void* psData);
+	size		GetNodeSize(void* pvData);
 
 	void*	InsertRoot(size uiDataSize);
-	void*	InsertOnRightOfChildren(void* psParent, size uiDataSize);
-	void*	InsertOnLeftOfChildren(void* psParent, size uiDataSize);
+	void*	InsertOnRightOfChildren(void* pvParent, size uiDataSize);
+	void*	InsertOnLeftOfChildren(void* pvParent, size uiDataSize);
 	void*	InsertOnPath(size* auiPos, size uiLevel, size uiDataSize);
-	void*	InsertOnPath(size* auiPos, size uiLevel, size uiDataSize, size* auiOldPos, size uiOldLevel, void* psOldNode);
-	void*	InsertAtChildNum(void* psParent, size iChildNum, size uiDataSize);
-	void*	InsertOnUp(void* psPos, size uiDataSize);
-	void*	InsertOnAcross(void* psPos, size uiDataSize);
+	void*	InsertOnPath(size* auiPos, size uiLevel, size uiDataSize, size* auiOldPos, size uiOldLevel, void* pvOldNode);
+	void*	InsertAtChildNum(void* pvParent, size iChildNum, size uiDataSize);
+	void*	InsertOnUp(void* pvPos, size uiDataSize);
+	void*	InsertOnAcross(void* pvPos, size uiDataSize);
 
-	void	Detach(void* psNodeData);
-	bool	RemoveLeaf(void* psNodeData);
-	size	RemoveBranch(void* psNodeData);
-	void	Remove(void* psNodeData);
+	void	Detach(void* pvNodeData);
+	bool	RemoveLeaf(void* pvNodeData);
+	size	RemoveBranch(void* pvNodeData);
+	void	Remove(void* pvNodeData);
 
 	lsize	ByteSize(void);
 
@@ -60,7 +60,7 @@ public:
 	bool	ReadTreeUnknown(CFileReader* pcFileReader);
 
 protected:
-	void	FreeDetached(void* psNodeData);
+	void	FreeDetached(void* pvNodeData);
 	void*	AllocateDetached(size uiDataSize);
 	void	RecursiveFreeNodes(STNode *psNode);
 };

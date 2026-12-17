@@ -58,24 +58,24 @@ typedef CArrayTemplate<SFloat32Vec3>		CArrayFloat32Vec3;
 typedef CArrayLargeTemplate<SFloat32Vec3>	CArrayLargeFloat32Vec3;  //Can pass 64KB with a 16 bit size (a mesh's positions and normals).
 
 
-float32 		Float32Vec3Dot(const SFloat32Vec3* pV1, const SFloat32Vec3* pV2);
-SFloat32Vec3* 	Float32Vec3Cross(SFloat32Vec3* pOut, const SFloat32Vec3* pV1, const SFloat32Vec3* pV2);
-SFloat32Vec3* 	Float32Vec3Add(SFloat32Vec3* pOut, const SFloat32Vec3* pV1, const SFloat32Vec3* pV2);
-SFloat32Vec3* 	Float32Vec3Subtract(SFloat32Vec3* pOut, const SFloat32Vec3* pV1, const SFloat32Vec3* pV2);
-SFloat32Vec3* 	Float32Vec3Minimize(SFloat32Vec3* pOut, const SFloat32Vec3* pV1, const SFloat32Vec3* pV2);
-SFloat32Vec3* 	Float32Vec3Maximize(SFloat32Vec3* pOut, const SFloat32Vec3* pV1, const SFloat32Vec3* pV2);
-SFloat32Vec3* 	Float32Vec3Scale(SFloat32Vec3* pOut, const SFloat32Vec3* pV, float32 s);
-SFloat32Vec3* 	Float32Vec3Lerp(SFloat32Vec3* pOut, const SFloat32Vec3* pV1, const SFloat32Vec3* pV2, float32 s);
-SFloat32Vec3*	Float32Vec3TransformCoord(SFloat32Vec3* pOut, SFloat32Vec3* pV, SFloat4x4* psMat);
+float32 		Float32Vec3Dot(const SFloat32Vec3* psV1, const SFloat32Vec3* psV2);
+SFloat32Vec3* 	Float32Vec3Cross(SFloat32Vec3* psOut, const SFloat32Vec3* psV1, const SFloat32Vec3* psV2);
+SFloat32Vec3* 	Float32Vec3Add(SFloat32Vec3* psOut, const SFloat32Vec3* psV1, const SFloat32Vec3* psV2);
+SFloat32Vec3* 	Float32Vec3Subtract(SFloat32Vec3* psOut, const SFloat32Vec3* psV1, const SFloat32Vec3* psV2);
+SFloat32Vec3* 	Float32Vec3Minimize(SFloat32Vec3* psOut, const SFloat32Vec3* psV1, const SFloat32Vec3* psV2);
+SFloat32Vec3* 	Float32Vec3Maximize(SFloat32Vec3* psOut, const SFloat32Vec3* psV1, const SFloat32Vec3* psV2);
+SFloat32Vec3* 	Float32Vec3Scale(SFloat32Vec3* psOut, const SFloat32Vec3* psV, float32 s);
+SFloat32Vec3* 	Float32Vec3Lerp(SFloat32Vec3* psOut, const SFloat32Vec3* psV1, const SFloat32Vec3* psV2, float32 s);
+SFloat32Vec3*	Float32Vec3TransformCoord(SFloat32Vec3* psOut, SFloat32Vec3* psV, SFloat4x4* psMat);
 void			Float32Vec3TransformCoords(SFloat32Vec3* asOut, int iOutStride, SFloat32Vec3* asIn, int iInStride, SFloat4x4* psMat, size iNumPoints);
-SFloat32Vec3*	Float32Vec3TransformNormal(SFloat32Vec3* pOut, SFloat32Vec3* pV, SFloat4x4* psMat);
+SFloat32Vec3*	Float32Vec3TransformNormal(SFloat32Vec3* psOut, SFloat32Vec3* psV, SFloat4x4* psMat);
 void			Float32Vec3TransformNormals(SFloat32Vec3* asOut, int iOutStride, SFloat32Vec3* asIn, int iInStride, SFloat4x4* psMat, size iNumPoints);
 void			Float32Vec3MinMax(SFloat32Vec3* psMin, SFloat32Vec3* psMax, SFloat32Vec3* asIn, int iInStride, size iNumPoints);
 void			Float32Vec3Swap(SFloat32Vec3* ps1, SFloat32Vec3* ps2);
 void 			Float32Vec3InterpolatePosition(SFloat32Vec3* psVecDest, const SFloat32Vec3* psVec1, const SFloat32Vec3* psVec2, float32 fWeight);
 void 			Float32Vec3InterpolateNormal(SFloat32Vec3* psVecDest, const SFloat32Vec3* psVec1, const SFloat32Vec3* psVec2, float32 fWeight);
 void 			Float32Vec3RotateAboutNormalisedAxis(SFloat32Vec3* psVecDest, SFloat32Vec3 p, float32 fTheta, SFloat32Vec3 r);
-void 			Float32Vec3Normalise(SFloat32Vec3* pOut, SFloat32Vec3* pV);
+void 			Float32Vec3Normalise(SFloat32Vec3* psOut, SFloat32Vec3* psV);
 
 
 #endif // __FLOAT32_VEC3_H__

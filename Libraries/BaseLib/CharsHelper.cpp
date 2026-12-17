@@ -59,7 +59,7 @@ void CCharsHelper::GenerateRandomNumbersCharList(size iNum)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CCharsHelper::GenerateBitStream(uint8* ucBytes, size iByteCount)
+void CCharsHelper::GenerateBitStream(uint8* puiBytes, size iByteCount)
 {
 	bool	b;
 	CChars	sz;
@@ -71,7 +71,7 @@ void CCharsHelper::GenerateBitStream(uint8* ucBytes, size iByteCount)
 	{
 		for (j = 0; j < 8; j++)
 		{
-			b = GetBit(j, &ucBytes[i]);
+			b = GetBit(j, &puiBytes[i]);
 			if (b)
 			{
 				sz.Insert(0, "1");

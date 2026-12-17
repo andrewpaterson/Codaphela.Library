@@ -122,12 +122,12 @@ void* CLinkedListBlock::InsertBeforeHead(lsize uiDataSize)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void* CLinkedListBlock::InsertBeforeNode(lsize uiDataSize, void* psPos)
+void* CLinkedListBlock::InsertBeforeNode(lsize uiDataSize, void* pvPos)
 {
 	SLLBlockNode*	psNode;
 	SLLBlockNode*	psNodePos;
 
-	psNodePos = DataGetNode(psPos);
+	psNodePos = DataGetNode(pvPos);
 	psNode = AllocateDetached(uiDataSize);
 	return CBaseLinkedListBlock::InsertDetachedBeforeNode(psNode, psNodePos);
 }
@@ -137,12 +137,12 @@ void* CLinkedListBlock::InsertBeforeNode(lsize uiDataSize, void* psPos)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void* CLinkedListBlock::InsertAfterNode(lsize uiDataSize, void* psPos)
+void* CLinkedListBlock::InsertAfterNode(lsize uiDataSize, void* pvPos)
 {
 	SLLBlockNode*	psNode;
 	SLLBlockNode*	psNodePos;
 
-	psNodePos = DataGetNode(psPos);
+	psNodePos = DataGetNode(pvPos);
 	psNode = AllocateDetached(uiDataSize);
 	return CBaseLinkedListBlock::InsertDetachedAfterNode(psNode, psNodePos);
 }

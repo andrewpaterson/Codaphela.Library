@@ -206,7 +206,7 @@ bool CIndexedFiles::WriteIndexedFileDescriptors(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexedFiles::DataFilename(char* szFile1, char* szFile2, lsize uiDataSize, uint32 iFileNum)
+bool CIndexedFiles::DataFilename(char* szFile1, char* szFile2, lsize uiDataSize, uint32 uiFileNum)
 {
 	CChars		szFilename;
 	CChars		szRewriteName;
@@ -216,7 +216,7 @@ bool CIndexedFiles::DataFilename(char* szFile1, char* szFile2, lsize uiDataSize,
 	sz.Init();
 	sz.Append(uiDataSize);
 	sz.Append("_");
-	sz.Append(iFileNum);
+	sz.Append(uiFileNum);
 	sz.Append(".");
 	sz.Append(mszDataExtension);
 
@@ -310,7 +310,7 @@ CIndexedFile* CIndexedFiles::GetOrCreateFile(lsize uiDataSize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CIndexedFile* CIndexedFiles::GetFile(lsize uiDataSize, uint32 iFileNum)
+CIndexedFile* CIndexedFiles::GetFile(lsize uiDataSize, uint32 uiFileNum)
 {
 	size			i;
 	CIndexedFile*	pcIndexedFile;
@@ -322,7 +322,7 @@ CIndexedFile* CIndexedFiles::GetFile(lsize uiDataSize, uint32 iFileNum)
 		pcIndexedFile = mcFiles.Get(i);
 		if (pcIndexedFile->GetDataSize() == uiDataSize)
 		{
-			if (pcIndexedFile->GetFileNumber() == iFileNum)
+			if (pcIndexedFile->GetFileNumber() == uiFileNum)
 			{
 				return pcIndexedFile;
 			}

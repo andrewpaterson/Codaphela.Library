@@ -70,8 +70,8 @@ public:
 
 	void*		InsertAfterTail(lsize uiDataSize);
 	void*		InsertBeforeHead(lsize uiDataSize);
-	void*		InsertBeforeNode(lsize uiDataSize, void* psPos);
-	void*		InsertAfterNode(lsize uiDataSize, void* psPos);
+	void*		InsertBeforeNode(lsize uiDataSize, void* pvPos);
+	void*		InsertAfterNode(lsize uiDataSize, void* pvPos);
 
 	void*		GetHead(void);
 	void*		GetTail(void);
@@ -106,7 +106,7 @@ public:
 protected:
 	SLLNode*	AllocateDetached(lsize uiDataSize);
 
-	void		Swap(void* psData1, void* psData2);
+	void		Swap(void* pvData1, void* pvData2);
 	void*		NodeGetData(SLLNode* psNode);
 	SLLNode*	DataGetNode(void* pvData);
 };

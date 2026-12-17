@@ -52,7 +52,7 @@ private:
 	SSparseNode*		mpsRoot;
 
 public:
-	void			Init(uint16 iElementSize);
+	void			Init(uint16 uiElementSize);
 	void			Kill(void);
 	M*				Set(size iElementPos, M* pvData);
 	SSparseNode*	Search(size iElementPos);
@@ -106,10 +106,10 @@ inline SSparseNode** SSparseNode::GetParentPointer(void) const
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-void __CArraySparseTemplate<M>::Init(uint16 iElementSize)
+void __CArraySparseTemplate<M>::Init(uint16 uiElementSize)
 {
-	mcNodes.Init(sizeof(SSparseNode) + iElementSize);
-	miElementSize = iElementSize;
+	mcNodes.Init(sizeof(SSparseNode) + uiElementSize);
+	miElementSize = uiElementSize;
 	mpsRoot = NULL;
 }
 

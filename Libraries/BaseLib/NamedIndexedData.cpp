@@ -82,11 +82,11 @@ bool CNamedIndexedData::Add(OIndex oi, const char* szName, void* pvData, lsize u
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNamedIndexedData::Add(OIndex oi, CChars* szName, void* pvData, lsize uiDataSize)
+bool CNamedIndexedData::Add(OIndex oi, CChars* pszName, void* pvData, lsize uiDataSize)
 {
-	if (szName != NULL)
+	if (pszName != NULL)
 	{
-		return Add(oi, szName->Text(), (int)szName->Length(), pvData, uiDataSize);
+		return Add(oi, pszName->Text(), (int)pszName->Length(), pvData, uiDataSize);
 	}
 	else
 	{
@@ -175,14 +175,14 @@ bool CNamedIndexedData::Set(OIndex oi, void* pvData, lsize uiDataSize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNamedIndexedData::Set(CChars* szName, void* pvData)
+bool CNamedIndexedData::Set(CChars* pszName, void* pvData)
 {
 	OIndex		oi;
 
-	if ((szName != NULL) && !szName->Empty())
+	if ((pszName != NULL) && !pszName->Empty())
 	{
-		oi = mcNames.Get(szName);
-		return Set(oi, szName->Text(), (int)szName->Length(), pvData, 0);
+		oi = mcNames.Get(pszName);
+		return Set(oi, pszName->Text(), (int)pszName->Length(), pvData, 0);
 	}
 	else
 	{
@@ -195,14 +195,14 @@ bool CNamedIndexedData::Set(CChars* szName, void* pvData)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNamedIndexedData::Set(CChars* szName, void* pvData, lsize uiDataSize)
+bool CNamedIndexedData::Set(CChars* pszName, void* pvData, lsize uiDataSize)
 {
 	OIndex		oi;
 
-	if ((szName != NULL) && !szName->Empty())
+	if ((pszName != NULL) && !pszName->Empty())
 	{
-		oi = mcNames.Get(szName);
-		return Set(oi, szName->Text(), (int)szName->Length(), pvData, uiDataSize);
+		oi = mcNames.Get(pszName);
+		return Set(oi, pszName->Text(), (int)pszName->Length(), pvData, uiDataSize);
 	}
 	else
 	{
@@ -338,11 +338,11 @@ bool CNamedIndexedData::Put(OIndex oi, void* pvData, lsize uiDataSize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNamedIndexedData::Put(OIndex oi, CChars* szName, void* pvData, lsize uiDataSize)
+bool CNamedIndexedData::Put(OIndex oi, CChars* pszName, void* pvData, lsize uiDataSize)
 {
-	if (szName != NULL)
+	if (pszName != NULL)
 	{
-		return Put(oi, szName->Text(), (int)szName->Length(), pvData, uiDataSize);
+		return Put(oi, pszName->Text(), (int)pszName->Length(), pvData, uiDataSize);
 	}
 	else
 	{
@@ -516,12 +516,12 @@ bool CNamedIndexedData::Get(const char* szName, lsize* puiDataSize, void* pvData
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNamedIndexedData::Get(CChars* szName, void* pvData)
+bool CNamedIndexedData::Get(CChars* pszName, void* pvData)
 {
 	OIndex	oi;
 	bool	bResult;
 
-	oi = mcNames.Get(szName);
+	oi = mcNames.Get(pszName);
 	if (oi != INVALID_O_INDEX)
 	{
 		bResult = Get(oi, NULL, pvData, 0);
@@ -535,12 +535,12 @@ bool CNamedIndexedData::Get(CChars* szName, void* pvData)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNamedIndexedData::Get(CChars* szName, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize)
+bool CNamedIndexedData::Get(CChars* pszName, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize)
 {
 	OIndex		oi;
 	bool		bResult;
 
-	oi = mcNames.Get(szName);
+	oi = mcNames.Get(pszName);
 	if (oi != INVALID_O_INDEX)
 	{
 		bResult = Get(oi, puiDataSize, pvData, uiMaxDataSize);
@@ -601,7 +601,7 @@ bool CNamedIndexedData::Get(OIndex oi, lsize* puiDataSize, void* pvData, lsize u
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNamedIndexedData::GetName(OIndex oi, CChars* szName)
+bool CNamedIndexedData::GetName(OIndex oi, CChars* pszName)
 {
 	CStackMemory<2 KB>		cStack;
 	lsize					uiDataSize;
@@ -612,7 +612,7 @@ bool CNamedIndexedData::GetName(OIndex oi, CChars* szName)
 	bResult = mcData.Get(oi, &uiDataSize, pcHeader, cStack.GetStackSize());
 	if (bResult)
 	{
-		szName->Append(pcHeader->GetName(), pcHeader->GetNameLength());
+		pszName->Append(pcHeader->GetName(), pcHeader->GetNameLength());
 		cStack.Kill();
 		return true;
 	}
@@ -685,11 +685,11 @@ OIndex CNamedIndexedData::GetIndex(const char* szName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-OIndex CNamedIndexedData::GetIndex(CChars* szName)
+OIndex CNamedIndexedData::GetIndex(CChars* pszName)
 {
 	OIndex	oi;
 
-	oi = mcNames.Get(szName);
+	oi = mcNames.Get(pszName);
 	return oi;
 }
 
@@ -726,11 +726,11 @@ bool CNamedIndexedData::Contains(const char* szName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNamedIndexedData::Contains(CChars* szName)
+bool CNamedIndexedData::Contains(CChars* pszName)
 {
 	OIndex	oi;
 
-	oi = mcNames.Get(szName);
+	oi = mcNames.Get(pszName);
 	if (oi != INVALID_O_INDEX)
 	{
 		//You might need to get the descriptor and make sure its not NULL.
@@ -744,14 +744,14 @@ bool CNamedIndexedData::Contains(CChars* szName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNamedIndexedData::Remove(CChars* szName)
+bool CNamedIndexedData::Remove(CChars* pszName)
 {
 	OIndex oi;
 
-	oi = mcNames.Get(szName);
+	oi = mcNames.Get(pszName);
 	if (IsValidIndex(oi))
 	{
-		if (!mcNames.Remove(szName))
+		if (!mcNames.Remove(pszName))
 		{
 			return false;
 		}

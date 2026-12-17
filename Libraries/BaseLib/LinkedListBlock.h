@@ -48,11 +48,11 @@ public:
 	void			InsertDetachedAfterTail(void* pvData);
 	void*			InsertAfterTail(lsize uiDataSize);
 	void*			InsertBeforeHead(lsize uiDataSize);
-	void*			InsertBeforeNode(lsize uiDataSize, void* psPos);
-	void*			InsertAfterNode(lsize uiDataSize, void* psPos);
+	void*			InsertBeforeNode(lsize uiDataSize, void* pvPos);
+	void*			InsertAfterNode(lsize uiDataSize, void* pvPos);
 
 protected:
-	lsize			GetNodeSize(void* psData);
+	lsize			GetNodeSize(void* pvData);
 	lsize			GetDataSize(void* pvData);
 	SLLBlockNode*	AllocateDetached(lsize uiDataSize);
 	SLLBlockNode*	DataGetNode(void *pvData);

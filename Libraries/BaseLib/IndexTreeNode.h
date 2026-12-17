@@ -48,7 +48,7 @@ protected:
 	uint8				msFlags;
 
 public:
-	void				Init(CIndexTree* pcIndexTree, CIndexTreeNode* pcParent, size uiFirstIndex, size uiLastIndex, size uiDataSize, uint8 iClearValue, size uiIndexInParent);
+	void				Init(CIndexTree* pcIndexTree, CIndexTreeNode* pcParent, size uiFirstIndex, size uiLastIndex, size uiDataSize, uint8 uiClearValue, size uiIndexInParent);
 	void				Init(CIndexTree* pcIndexTree, CIndexTreeNode* pcParent, size uiIndexInParent);
 
 	void				SetData(const void* pvObject, size uiSize);
@@ -78,8 +78,8 @@ public:
 	bool				IsPathDeleted(void) const;
 	bool				IsMagic(void) const;
 
-	bool				HasFlags(size sFlags);
-	void				ClearFlags(size sFlags);
+	bool				HasFlags(size uiFlags);
+	void				ClearFlags(size uiFlags);
 	size				GetFirstIndex(void) const;
 	size				GetLastIndex(void) const;
 	bool				HasNodes(void) const;
@@ -91,11 +91,11 @@ public:
 	void				SetDirtyPath(bool bDirty);
 	void				SetDeletedPath(bool bDirty);
 
-	void				Contain(size uiIndex, uint8 iClearValue);
-	void				ClearOnlyNode(size uiIndex, uint8 iClearValue);
+	void				Contain(size uiIndex, uint8 uiClearValue);
+	void				ClearOnlyNode(size uiIndex, uint8 uiClearValue);
 	void				MoveNodesLeft(size uiNextFirstIndex);
-	void				MoveNodesRight(size uiNewFirstIndex, uint8 iClearValue);
-	void				ClearLastNodes(size uiNewLastIndex, uint8 iClearValue);
+	void				MoveNodesRight(size uiNewFirstIndex, uint8 uiClearValue);
+	void				ClearLastNodes(size uiNewLastIndex, uint8 uiClearValue);
 
 	size				SizeofNodeAndData(void);  //Rename to SizeofNode.
 	size				SizeofNode(void);  //Remove this.

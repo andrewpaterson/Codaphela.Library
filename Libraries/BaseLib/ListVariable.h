@@ -49,7 +49,7 @@ public:
 	void	Kill(void);
 	void*	Add(lsize iElementSize);
 	void*	Add(void* pvElement, lsize iElementSize);
-	bool	Get(size iIndex, void** pvData);
+	bool	Get(size iIndex, void** ppvData);
 	void*	Get(size iIndex);
 	void*	Get(size iIndex, lsize* puiElementSize);
 	void	Set(size iIndex, void* pvData, lsize iElementSize);

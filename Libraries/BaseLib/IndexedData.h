@@ -87,8 +87,8 @@ public:
 
 	bool			TestGetDescriptor(OIndex oi, CIndexedDataDescriptor* pcDescriptor);
 
-	OIndex			StartIteration(SIndexTreeFileIterator* psIterator, void* ppvData, lsize* piDataSize, lsize iMaxDataSize);
-	OIndex			Iterate(SIndexTreeFileIterator* psIterator, void* ppvData, lsize* piDataSize, lsize iMaxDataSize);
+	OIndex			StartIteration(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize);
+	OIndex			Iterate(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize);
 
 protected:
 	bool			GetDescriptor(OIndex oi, CIndexedDataDescriptor* pcDescriptor, bool bNoEviction = false) override;

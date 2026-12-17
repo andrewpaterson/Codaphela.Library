@@ -49,13 +49,13 @@ public:
 
 	CIndexedCacheResult			Allocate(OIndex oi, lsize uiDataSize);
 	void						Clear(void);
-	void						Invalidate(void* pcCache);
+	void						Invalidate(void* pvCache);
 	void						SetDirty(void* pvCache);
 	void*						GetCache(SIndexedCacheDescriptor* psDescriptor);
 
 	SIndexedCacheDescriptor*	GetDescriptor(void* pvData);
 	void*						StartIteration(void);
-	void*						Iterate(void* psCurrent);
+	void*						Iterate(void* pvCurrent);
 	lsize						NumCached(void);
 	lsize						NumCached(lsize iSize);
 

@@ -31,7 +31,7 @@ class CArrayIntAndPointer : public CArrayTemplate<SIntAndPointer>
 public:
 	void	Add(void* pvData, uint uiType);
 	void	AddIfUnique(void* pvData, uint uiType);
-	bool	Get(size iElementPos, void** pvData, uint* uiType);
+	bool	Get(size iElementPos, void** ppvData, uint* puiType);
 	void*	GetPtr(size iElementPos);
 	void*	SafeGetPtr(size iElementPos);
 	uint	GetType(size iElementPos);

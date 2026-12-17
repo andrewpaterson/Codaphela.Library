@@ -85,12 +85,12 @@ char* BoolToString(bool b)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* ByteToString(int8 i, uint16 iBase)
+char* ByteToString(int8 i, uint16 uiBase)
 {
 	size	uiCount;
 
 	uiCount = IncrementLogToStringCount();
-	ByteToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, i, iBase);
+	ByteToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, i, uiBase);
 	return gaszLogToStringScratchPad[uiCount];
 }
 
@@ -99,12 +99,12 @@ char* ByteToString(int8 i, uint16 iBase)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* ByteToString(uint8 ui, uint16 iBase)
+char* ByteToString(uint8 ui, uint16 uiBase)
 {
 	size	uiCount;
 
 	uiCount = IncrementLogToStringCount();
-	ByteToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, ui, iBase);
+	ByteToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, ui, uiBase);
 	return gaszLogToStringScratchPad[uiCount];
 }
 
@@ -113,12 +113,12 @@ char* ByteToString(uint8 ui, uint16 iBase)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* ShortToString(int16 i, uint16 iBase)
+char* ShortToString(int16 i, uint16 uiBase)
 {
 	size	uiCount;
 
 	uiCount = IncrementLogToStringCount();
-	ShortToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, i, iBase);
+	ShortToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, i, uiBase);
 	return gaszLogToStringScratchPad[uiCount];
 }
 
@@ -127,12 +127,12 @@ char* ShortToString(int16 i, uint16 iBase)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* ShortToString(uint16 ui, uint16 iBase)
+char* ShortToString(uint16 ui, uint16 uiBase)
 {
 	size	uiCount;
 
 	uiCount = IncrementLogToStringCount();
-	ShortToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, ui, iBase);
+	ShortToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, ui, uiBase);
 	return gaszLogToStringScratchPad[uiCount];
 }
 
@@ -141,12 +141,12 @@ char* ShortToString(uint16 ui, uint16 iBase)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* IntToString(int32 i, uint16 iBase)
+char* IntToString(int32 i, uint16 uiBase)
 {
 	size	uiCount;
 
 	uiCount = IncrementLogToStringCount();
-	IntToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, i, iBase);
+	IntToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, i, uiBase);
 	return gaszLogToStringScratchPad[uiCount];
 }
 
@@ -155,12 +155,12 @@ char* IntToString(int32 i, uint16 iBase)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* IntToString(uint32 ui, uint16 iBase)
+char* IntToString(uint32 ui, uint16 uiBase)
 {
 	size	uiCount;
 
 	uiCount = IncrementLogToStringCount();
-	IntToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, ui, iBase);
+	IntToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, ui, uiBase);
 	return gaszLogToStringScratchPad[uiCount];
 }
 
@@ -191,12 +191,12 @@ char* IntToString(uint16 ui, uint16 iBase)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* LongToString(int64 lli, uint16 iBase)
+char* LongToString(int64 lli, uint16 uiBase)
 {
 	size	uiCount;
 
 	uiCount = IncrementLogToStringCount();
-	LongToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, lli, iBase);
+	LongToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, lli, uiBase);
 	return gaszLogToStringScratchPad[uiCount];
 }
 
@@ -205,12 +205,12 @@ char* LongToString(int64 lli, uint16 iBase)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* LongToString(uint64 ulli, uint16 iBase)
+char* LongToString(uint64 ulli, uint16 uiBase)
 {
 	size	uiCount;
 
 	uiCount = IncrementLogToStringCount();
-	LongToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, ulli, iBase);
+	LongToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, ulli, uiBase);
 	return gaszLogToStringScratchPad[uiCount];
 }
 
@@ -219,12 +219,12 @@ char* LongToString(uint64 ulli, uint16 iBase)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* FloatToString(float f, uint16 iDecimals)
+char* FloatToString(float f, uint16 uiDecimals)
 {
 	size	uiCount;
 
 	uiCount = IncrementLogToStringCount();
-	return FloatToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, f, iDecimals);
+	return FloatToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, f, uiDecimals);
 }
 
 
@@ -232,12 +232,12 @@ char* FloatToString(float f, uint16 iDecimals)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* DoubleToString(double d, uint16 iDecimals)
+char* DoubleToString(double d, uint16 uiDecimals)
 {
 	size	uiCount;
 
 	uiCount = IncrementLogToStringCount();
-	return DoubleToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, d, iDecimals);
+	return DoubleToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, d, uiDecimals);
 }
 
 
@@ -245,29 +245,14 @@ char* DoubleToString(double d, uint16 iDecimals)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* IntToFlags(uint32 iInt)
-{
-	char*	sz;
-	size	uiCount;
-
-	uiCount = IncrementLogToStringCount();
-	sz = gaszLogToStringScratchPad[uiCount];
-	return FlagsToString(sz, LOG_TO_STRING_MAX_LENGTH, iInt);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-char* ShortToFlags(uint16 iShort)
+char* IntToFlags(uint32 uiInt)
 {
 	char*	sz;
 	size	uiCount;
 
 	uiCount = IncrementLogToStringCount();
 	sz = gaszLogToStringScratchPad[uiCount];
-	return FlagsToString(sz, LOG_TO_STRING_MAX_LENGTH, iShort);
+	return FlagsToString(sz, LOG_TO_STRING_MAX_LENGTH, uiInt);
 }
 
 
@@ -275,19 +260,34 @@ char* ShortToFlags(uint16 iShort)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* SizeToString(size i, uint16 iBase)
+char* ShortToFlags(uint16 uiShort)
+{
+	char*	sz;
+	size	uiCount;
+
+	uiCount = IncrementLogToStringCount();
+	sz = gaszLogToStringScratchPad[uiCount];
+	return FlagsToString(sz, LOG_TO_STRING_MAX_LENGTH, uiShort);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+char* SizeToString(size i, uint16 uiBase)
 {
 	if (sizeof(size) == sizeof(uint16))
 	{
-		return ShortToString((uint16)i, iBase);
+		return ShortToString((uint16)i, uiBase);
 	}
 	else if (sizeof(size) == sizeof(uint32))
 	{
-		return IntToString((uint32)i, iBase);
+		return IntToString((uint32)i, uiBase);
 	}
 	else if (sizeof(size) == sizeof(uint64))
 	{
-		return LongToString((uint64)i, iBase);
+		return LongToString((uint64)i, uiBase);
 	}
 	else
 	{
@@ -300,19 +300,19 @@ char* SizeToString(size i, uint16 iBase)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* SIntToString(int i, uint16 iBase)
+char* SIntToString(int i, uint16 uiBase)
 {
 	if (sizeof(size) == sizeof(int16))
 	{
-		return ShortToString((int16)i, iBase);
+		return ShortToString((int16)i, uiBase);
 	}
 	else if (sizeof(size) == sizeof(int32))
 	{
-		return IntToString((int32)i, iBase);
+		return IntToString((int32)i, uiBase);
 	}
 	else if (sizeof(size) == sizeof(int64))
 	{
-		return LongToString((int64)i, iBase);
+		return LongToString((int64)i, uiBase);
 	}
 	else
 	{
@@ -325,19 +325,19 @@ char* SIntToString(int i, uint16 iBase)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* SIntToString(uint i, uint16 iBase)
+char* SIntToString(uint i, uint16 uiBase)
 {
 	if (sizeof(size) == sizeof(uint16))
 	{
-		return ShortToString((uint16)i, iBase);
+		return ShortToString((uint16)i, uiBase);
 	}
 	else if (sizeof(size) == sizeof(uint32))
 	{
-		return IntToString((uint32)i, iBase);
+		return IntToString((uint32)i, uiBase);
 	}
 	else if (sizeof(size) == sizeof(uint64))
 	{
-		return LongToString((uint64)i, iBase);
+		return LongToString((uint64)i, uiBase);
 	}
 	else
 	{

@@ -57,12 +57,12 @@ void CIndexTreeDataOrderer::New(CIndexTreeDataNode* psNode)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeDataOrderer::StartIteration(SDataOrderIterator* psIter, uint8* pvDestKey, size* piKeySize, size iDestKeySize, void* pvDestData, size* piDataSize, size iDestDataSize)
+bool CIndexTreeDataOrderer::StartIteration(SDataOrderIterator* psIter, uint8* puiDestKey, size* piKeySize, size iDestKeySize, void* pvDestData, size* piDataSize, size iDestDataSize)
 {
 	SLLNode*			psNode;
 
 	psNode = mcDataOrder.GetHead();
-	return IterateNode(psNode, psIter, pvDestKey, piKeySize, iDestKeySize, pvDestData, piDataSize, iDestDataSize);
+	return IterateNode(psNode, psIter, puiDestKey, piKeySize, iDestKeySize, pvDestData, piDataSize, iDestDataSize);
 }
 
 
@@ -70,7 +70,7 @@ bool CIndexTreeDataOrderer::StartIteration(SDataOrderIterator* psIter, uint8* pv
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeDataOrderer::Iterate(SDataOrderIterator* psIter, uint8* pvDestKey, size* piKeySize, size iDestKeySize, void* pvDestData, size* piDataSize, size iDestDataSize)
+bool CIndexTreeDataOrderer::Iterate(SDataOrderIterator* psIter, uint8* puiDestKey, size* piKeySize, size iDestKeySize, void* pvDestData, size* piDataSize, size iDestDataSize)
 {
 	SLLNode*	psNode;
 
@@ -78,7 +78,7 @@ bool CIndexTreeDataOrderer::Iterate(SDataOrderIterator* psIter, uint8* pvDestKey
 	{
 
 		psNode = mcDataOrder.GetNext(psIter->pcNode->GetListNode());
-		return IterateNode(psNode, psIter, pvDestKey, piKeySize, iDestKeySize, pvDestData, piDataSize, iDestDataSize);
+		return IterateNode(psNode, psIter, puiDestKey, piKeySize, iDestKeySize, pvDestData, piDataSize, iDestDataSize);
 	}
 	else
 	{
@@ -92,7 +92,7 @@ bool CIndexTreeDataOrderer::Iterate(SDataOrderIterator* psIter, uint8* pvDestKey
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeDataOrderer::IterateNode(SLLNode* psNode, SDataOrderIterator* psIter, uint8* pvDestKey, size* piKeySize, size iDestKeySize, void* pvDestData, size* piDataSize, size iDestDataSize)
+bool CIndexTreeDataOrderer::IterateNode(SLLNode* psNode, SDataOrderIterator* psIter, uint8* puiDestKey, size* piKeySize, size iDestKeySize, void* pvDestData, size* piDataSize, size iDestDataSize)
 {
 	CIndexTreeDataNode*	pcDataNode;
 	CIndexTreeNode*		pcNode;
@@ -105,7 +105,7 @@ bool CIndexTreeDataOrderer::IterateNode(SLLNode* psNode, SDataOrderIterator* psI
 		psIter->pcNode = pcDataNode;
 		pcNode = mpcIndexTree->GetNodeForDataNode(pcDataNode);
 
-		iKeySize = mpcIndexTree->GetNodeKey(pcNode, pvDestKey, iDestKeySize);
+		iKeySize = mpcIndexTree->GetNodeKey(pcNode, puiDestKey, iDestKeySize);
 		SafeAssign(piKeySize, iKeySize);
 
 		iDataSize = mpcIndexTree->GetNodeData(pcNode, pvDestData, iDestDataSize);

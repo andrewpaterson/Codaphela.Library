@@ -192,13 +192,13 @@ lsize CMD5HashFile::Write(const void* pvBuffer, lsize iSize, lsize iCount)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CMD5HashFile::Seek(filePos iOffset, EFileSeekOrigin iSeekOrigin)
+bool CMD5HashFile::Seek(filePos iOffset, EFileSeekOrigin eSeekOrigin)
 {
 	if (mbResetMD5OnSeek)
 	{
 		StartHashing();
 	}
-	return mpcFile->Seek(iOffset, iSeekOrigin);
+	return mpcFile->Seek(iOffset, eSeekOrigin);
 }
 
 

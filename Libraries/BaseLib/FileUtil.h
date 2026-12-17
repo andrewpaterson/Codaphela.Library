@@ -62,23 +62,23 @@ public:
 
 	//Path name methods
 	bool	IsAbsolutePath(const char* szPathName);
-	void	FullPath(CChars* szPathName);
+	void	FullPath(CChars* pszPathName);
 	char	GetDriveLetter(const char* szPathName);
-	void	CollapsePath(CChars* szPathName);
-	void	CurrentDirectory(CChars* szDest);
-	bool	HomeDirectory(CChars* szDest);
-	bool	DesktopDirectory(CChars* szDest);
+	void	CollapsePath(CChars* pszPathName);
+	void	CurrentDirectory(CChars* pszDest);
+	bool	HomeDirectory(CChars* pszDest);
+	bool	DesktopDirectory(CChars* pszDest);
 	void	FindRootDirectories(CArrayChars* paszRoots);
-	void	SplitPath(const char* szPathName, CChars* szDestFilename, CChars* szDestDirectory);
+	void	SplitPath(const char* szPathName, CChars* pszDestFilename, CChars* pszDestDirectory);
 	void	SplitPath(const char* szPathName, CArrayChars* paszComponents);
-	void	GetFileName(CChars* szDest, const char* szPathName);
+	void	GetFileName(CChars* pszDest, const char* szPathName);
 
-	void	RemoveExtension(CChars* szPathName);
+	void	RemoveExtension(CChars* pszPathName);
 	size	FindExtension(const char* szPathName);
-	void	AppendToPath(CChars* szPathName, const char* szItem);
-	void	PrependToPath(CChars* szPathName, const char* szItem);
-	void	RemoveLastFromPath(CChars* szPathName);
-	void	RemovePath(CChars* szPathName);
+	void	AppendToPath(CChars* pszPathName, const char* szItem);
+	void	PrependToPath(CChars* pszPathName, const char* szItem);
+	void	RemoveLastFromPath(CChars* pszPathName);
+	void	RemovePath(CChars* pszPathName);
 	bool	IsExtension(const char* szFilename, const char* szExtension, bool bIgnoreCase = false);
 	bool	IsRootDirectory(const char* szPathName);
 
@@ -90,7 +90,7 @@ public:
 
 	//Miscellaneous methods.  I'm not sure what class this belongs in.
 	void	MakeNameFromDirectory(CChars* pszName, CChars* pszFilename, CChars* pszDirectory);
-	void	FixSeparators(CChars* szPathName);
+	void	FixSeparators(CChars* pszPathName);
 
 private:
 	bool	RecurseRemoveDir(const char* szPathName);
@@ -103,7 +103,7 @@ private:
 
 	size	FindFirstSeparator(const char* szString);
 	size	FindLastSeparator(const char* szPathName);
-	void	RemoveLastSeparator(CChars* szPathName);
+	void	RemoveLastSeparator(CChars* pszPathName);
 };
 
 

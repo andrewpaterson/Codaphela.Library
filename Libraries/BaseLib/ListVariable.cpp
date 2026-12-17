@@ -60,12 +60,12 @@ void CListVariable::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CListVariable::Get(size iIndex, void** pvData)
+bool CListVariable::Get(size iIndex, void** ppvData)
 {
 	SPointerAndSize*	ps;
 
 	ps = mcArray.SafeGet(iIndex);
-	*pvData = ps->pvData;
+	*ppvData = ps->pvData;
 	return ps != NULL;
 }
 

@@ -18,13 +18,13 @@ void CFileIteratorReturn::Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFileIteratorReturn::Init(EFileIteratorReturnType eType, CBaseFileNode* pcNode, uint32 iFileRank)
+void CFileIteratorReturn::Init(EFileIteratorReturnType eType, CBaseFileNode* pcNode, uint32 uiFileRank)
 {
 	meType = eType;
 	mszFullName.Init();
 	pcNode->GetFullName(&mszFullName);
 	mpsNode = pcNode;
-	miFileRank = iFileRank;
+	miFileRank = uiFileRank;
 }
 
 

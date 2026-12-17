@@ -6,11 +6,11 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CCalculatorOperator::Init(const char* szSymbol, ECalcOperator eOperator, uint16 iPrecedence)
+void CCalculatorOperator::Init(const char* szSymbol, ECalcOperator eOperator, uint16 uiPrecedence)
 {
 	mszSymbol.Init(szSymbol);
 	meOperator = eOperator;
-	miPrecedence = iPrecedence;
+	miPrecedence = uiPrecedence;
 }
 
 
@@ -92,12 +92,12 @@ void CArrayCalculatorOperators::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CCalculatorOperator* CArrayCalculatorOperators::Add(const char* szSymbol, ECalcOperator eOperator, uint16 iPrecedence)
+CCalculatorOperator* CArrayCalculatorOperators::Add(const char* szSymbol, ECalcOperator eOperator, uint16 uiPrecedence)
 {
 	CCalculatorOperator* pcOperator;
 
 	pcOperator = __CArrayCalculatorOperators::Add();
-	pcOperator->Init(szSymbol, eOperator, iPrecedence);
+	pcOperator->Init(szSymbol, eOperator, uiPrecedence);
 	return pcOperator;
 }
 

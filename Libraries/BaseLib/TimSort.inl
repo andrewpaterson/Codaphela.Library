@@ -30,10 +30,10 @@ static lsize NAME(gallopLeft) (void* key, void* base, lsize len,
 static lsize NAME(gallopRight) (void* key, void* base, lsize len,
 	lsize hint, CMPPARAMS(compare, carg),
 	lsize width);
-static int NAME(mergeLo) (struct STimSort* ts, void* base1, lsize len1,
-	void* base2, lsize len2, lsize width);
-static int NAME(mergeHi) (struct STimSort* ts, void* base1, lsize len1,
-	void* base2, lsize len2, lsize width);
+static int NAME(mergeLo) (struct STimSort* ts, void* pv1, lsize ui1,
+	void* pv2, lsize ui2, lsize width);
+static int NAME(mergeHi) (struct STimSort* ts, void* pv1, lsize ui1,
+	void* pv2, lsize ui2, lsize width);
 
 static int NAME(timsort) (void* a, lsize nel, lsize width, CMPPARAMS(c, carg))
 {
@@ -518,11 +518,11 @@ static lsize NAME(gallopRight) (void* key, void* base, lsize len,
  *        (must be aBase + aLen)
  * @param len2  length of second run to be merged (must be > 0)
  */
-static int NAME(mergeLo) (struct STimSort* ts, void* base1, lsize len1,
-	void* base2, lsize len2, lsize width) {
+static int NAME(mergeLo) (struct STimSort* ts, void* pv1, lsize ui1,
+	void* pv2, lsize ui2, lsize width) {
 
 	// Copy first run into temp array
-	void* tmp = ensureCapacity(ts, len1, width);
+	void* tmp = ensureCapacity(ts, ui1, width);
 	char* cursor1;
 	char* cursor2;
 	char* dest;
@@ -535,12 +535,12 @@ static int NAME(mergeLo) (struct STimSort* ts, void* base1, lsize len1,
 	if (!tmp)
 		return FAILURE;
 
-	// System.arraycopy(a, base1, tmp, 0, len1);
-	memcpy(tmp, base1, LEN(len1)); // POP: can't overlap
+	// System.arraycopy(a, pv1, tmp, 0, ui1);
+	memcpy(tmp, pv1, LEN(ui1)); // POP: can't overlap
 
 	cursor1 = (char*)tmp;		// Indexes into tmp array
-	cursor2 = (char*)base2;	// Indexes int a
-	dest = (char*)base1;		// Indexes int a
+	cursor2 = (char*)pv2;	// Indexes int a
+	dest = (char*)pv1;		// Indexes int a
 
 	// Move first element of second run and deal with degenerate cases
 	// a[dest++] = a[cursor2++];
@@ -548,15 +548,15 @@ static int NAME(mergeLo) (struct STimSort* ts, void* base1, lsize len1,
 	dest = INCPTR(dest);
 	cursor2 = INCPTR(cursor2);
 
-	if (--len2 == 0) {
-		memcpy(dest, cursor1, LEN(len1)); // POP: can't overlap
+	if (--ui2 == 0) {
+		memcpy(dest, cursor1, LEN(ui1)); // POP: can't overlap
 		return SUCCESS;
 	}
-	if (len1 == 1) {
-		memmove(dest, cursor2, LEN(len2)); // POP: overlaps
+	if (ui1 == 1) {
+		memmove(dest, cursor2, LEN(ui2)); // POP: overlaps
 
-		// a[dest + len2] = tmp[cursor1]; // Last elt of run 1 to end of merge
-		ASSIGN(ELEM(dest, len2), cursor1);
+		// a[dest + ui2] = tmp[cursor1]; // Last elt of run 1 to end of merge
+		ASSIGN(ELEM(dest, ui2), cursor1);
 		return SUCCESS;
 	}
 
@@ -581,7 +581,7 @@ static int NAME(mergeLo) (struct STimSort* ts, void* base1, lsize len1,
 				cursor2 = INCPTR(cursor2);
 				count2++;
 				count1 = 0;
-				if (--len2 == 0)
+				if (--ui2 == 0)
 					goto outer;
 				if (count2 >= minGallop)
 					break;
@@ -592,7 +592,7 @@ static int NAME(mergeLo) (struct STimSort* ts, void* base1, lsize len1,
 				cursor1 = INCPTR(cursor1);
 				count1++;
 				count2 = 0;
-				if (--len1 == 1)
+				if (--ui1 == 1)
 					goto outer;
 				if (count1 >= minGallop)
 					break;
@@ -607,37 +607,37 @@ static int NAME(mergeLo) (struct STimSort* ts, void* base1, lsize len1,
 		 */
 		do {
 			count1 =
-				CALL(gallopRight) (cursor2, cursor1, len1, 0,
+				CALL(gallopRight) (cursor2, cursor1, ui1, 0,
 					CMPARGS(compare, carg), width);
 			if (count1 != 0) {
 				memcpy(dest, cursor1, LEN(count1)); // POP: can't overlap
 				dest = ELEM(dest, count1);
 				cursor1 = ELEM(cursor1, count1);
-				len1 -= count1;
-				if (len1 <= 1)	// len1 == 1 || len1 == 0
+				ui1 -= count1;
+				if (ui1 <= 1)	// ui1 == 1 || ui1 == 0
 					goto outer;
 			}
 			ASSIGN(dest, cursor2);
 			dest = INCPTR(dest);
 			cursor2 = INCPTR(cursor2);
-			if (--len2 == 0)
+			if (--ui2 == 0)
 				goto outer;
 
 			count2 =
-				CALL(gallopLeft) (cursor1, cursor2, len2, 0,
+				CALL(gallopLeft) (cursor1, cursor2, ui2, 0,
 					CMPARGS(compare, carg), width);
 			if (count2 != 0) {
 				memmove(dest, cursor2, LEN(count2)); // POP: might overlap
 				dest = ELEM(dest, count2);
 				cursor2 = ELEM(cursor2, count2);
-				len2 -= count2;
-				if (len2 == 0)
+				ui2 -= count2;
+				if (ui2 == 0)
 					goto outer;
 			}
 			ASSIGN(dest, cursor1);
 			dest = INCPTR(dest);
 			cursor1 = INCPTR(cursor1);
-			if (--len1 == 1)
+			if (--ui1 == 1)
 				goto outer;
 			if (minGallop > 0)
 				minGallop--;
@@ -649,17 +649,17 @@ static int NAME(mergeLo) (struct STimSort* ts, void* base1, lsize len1,
 outer:
 	ts->minGallop = minGallop < 1 ? 1 : minGallop;	// Write back to field
 
-	if (len1 == 1) {
-		memmove(dest, cursor2, LEN(len2));	//  POP: might overlap
-		ASSIGN(ELEM(dest, len2), cursor1);	//  Last elt of run 1 to end of merge
+	if (ui1 == 1) {
+		memmove(dest, cursor2, LEN(ui2));	//  POP: might overlap
+		ASSIGN(ELEM(dest, ui2), cursor1);	//  Last elt of run 1 to end of merge
 
 	}
-	else if (len1 == 0) {
+	else if (ui1 == 0) {
 		errno = EINVAL;	// Comparison method violates its general contract
 		return FAILURE;
 	}
 	else {
-		memcpy(dest, cursor1, LEN(len1)); // POP: can't overlap
+		memcpy(dest, cursor1, LEN(ui1)); // POP: can't overlap
 	}
 	return SUCCESS;
 }
@@ -675,11 +675,11 @@ outer:
  *        (must be aBase + aLen)
  * @param len2  length of second run to be merged (must be > 0)
  */
-static int NAME(mergeHi) (struct STimSort* ts, void* base1, lsize len1,
-	void* base2, lsize len2, lsize width) {
+static int NAME(mergeHi) (struct STimSort* ts, void* pv1, lsize ui1,
+	void* pv2, lsize ui2, lsize width) {
 
 	// Copy second run into temp array
-	void* tmp = ensureCapacity(ts, len2, width);
+	void* tmp = ensureCapacity(ts, ui2, width);
 	char* cursor1;	// Indexes into a
 	char* cursor2;	// Indexes into tmp array
 	char* dest;	// Indexes into a
@@ -692,25 +692,25 @@ static int NAME(mergeHi) (struct STimSort* ts, void* base1, lsize len1,
 	if (!tmp)
 		return FAILURE;
 
-	memcpy(tmp, base2, LEN(len2)); // POP: can't overlap
+	memcpy(tmp, pv2, LEN(ui2)); // POP: can't overlap
 
-	cursor1 = ELEM(base1, len1 - 1);// Indexes into a
-	cursor2 = ELEM(tmp, len2 - 1);	// Indexes into tmp array
-	dest = ELEM(base2, len2 - 1);	// Indexes into a
+	cursor1 = ELEM(pv1, ui1 - 1);// Indexes into a
+	cursor2 = ELEM(tmp, ui2 - 1);	// Indexes into tmp array
+	dest = ELEM(pv2, ui2 - 1);	// Indexes into a
 
 	// Move last element of first run and deal with degenerate cases
 	// a[dest--] = a[cursor1--];
 	ASSIGN(dest, cursor1);
 	dest = DECPTR(dest);
 	cursor1 = DECPTR(cursor1);
-	if (--len1 == 0) {
-		memcpy(ELEM(dest, -((ptrdiff_t)((len2 - 1)))), tmp, LEN(len2)); // POP: can't overlap
+	if (--ui1 == 0) {
+		memcpy(ELEM(dest, -((ptrdiff_t)((ui2 - 1)))), tmp, LEN(ui2)); // POP: can't overlap
 		return SUCCESS;
 	}
-	if (len2 == 1) {
-		dest = ELEM(dest, -((ptrdiff_t)len1));
-		cursor1 = ELEM(cursor1, -((ptrdiff_t)len1));
-		memmove(ELEM(dest, 1), ELEM(cursor1, 1), LEN(len1)); // POP: overlaps
+	if (ui2 == 1) {
+		dest = ELEM(dest, -((ptrdiff_t)ui1));
+		cursor1 = ELEM(cursor1, -((ptrdiff_t)ui1));
+		memmove(ELEM(dest, 1), ELEM(cursor1, 1), LEN(ui1)); // POP: overlaps
 		// a[dest] = tmp[cursor2];
 		ASSIGN(dest, cursor2);
 		return SUCCESS;
@@ -737,7 +737,7 @@ static int NAME(mergeHi) (struct STimSort* ts, void* base1, lsize len1,
 				cursor1 = DECPTR(cursor1);
 				count1++;
 				count2 = 0;
-				if (--len1 == 0)
+				if (--ui1 == 0)
 					goto outer;
 			}
 			else {
@@ -746,7 +746,7 @@ static int NAME(mergeHi) (struct STimSort* ts, void* base1, lsize len1,
 				cursor2 = DECPTR(cursor2);
 				count2++;
 				count1 = 0;
-				if (--len2 == 1)
+				if (--ui2 == 1)
 					goto outer;
 			}
 		} 
@@ -759,41 +759,41 @@ static int NAME(mergeHi) (struct STimSort* ts, void* base1, lsize len1,
 		 */
 		do {
 			count1 =
-				len1 - CALL(gallopRight) (cursor2, base1,
-					len1, len1 - 1,
+				ui1 - CALL(gallopRight) (cursor2, pv1,
+					ui1, ui1 - 1,
 					CMPARGS(compare, carg),
 					width);
 			if (count1 != 0) {
 				dest = ELEM(dest, -count1);
 				cursor1 = ELEM(cursor1, -count1);
-				len1 -= count1;
+				ui1 -= count1;
 				memmove(INCPTR(dest), INCPTR(cursor1),
 					LEN(count1)); // POP: might overlap
-				if (len1 == 0)
+				if (ui1 == 0)
 					goto outer;
 			}
 			ASSIGN(dest, cursor2);
 			dest = DECPTR(dest);
 			cursor2 = DECPTR(cursor2);
-			if (--len2 == 1)
+			if (--ui2 == 1)
 				goto outer;
 
 			count2 =
-				len2 - CALL(gallopLeft) (cursor1, tmp, len2,
-					len2 - 1, CMPARGS(compare, carg),
+				ui2 - CALL(gallopLeft) (cursor1, tmp, ui2,
+					ui2 - 1, CMPARGS(compare, carg),
 					width);
 			if (count2 != 0) {
 				dest = ELEM(dest, -count2);
 				cursor2 = ELEM(cursor2, -count2);
-				len2 -= count2;
+				ui2 -= count2;
 				memcpy(INCPTR(dest), INCPTR(cursor2), LEN(count2)); // POP: can't overlap
-				if (len2 <= 1)	// len2 == 1 || len2 == 0
+				if (ui2 <= 1)	// ui2 == 1 || ui2 == 0
 					goto outer;
 			}
 			ASSIGN(dest, cursor1);
 			dest = DECPTR(dest);
 			cursor1 = DECPTR(cursor1);
-			if (--len1 == 0)
+			if (--ui1 == 0)
 				goto outer;
 			if (minGallop > 0)
 				minGallop--;
@@ -805,22 +805,22 @@ static int NAME(mergeHi) (struct STimSort* ts, void* base1, lsize len1,
 outer:
 	ts->minGallop = minGallop < 1 ? 1 : minGallop;	// Write back to field
 
-	if (len2 == 1) 
+	if (ui2 == 1) 
 	{
-		dest = ELEM(dest, -((ptrdiff_t)len1));
-		cursor1 = ELEM(cursor1, -((ptrdiff_t)len1));
-		memmove(INCPTR(dest), INCPTR(cursor1), LEN(len1)); // POP: might overlap
+		dest = ELEM(dest, -((ptrdiff_t)ui1));
+		cursor1 = ELEM(cursor1, -((ptrdiff_t)ui1));
+		memmove(INCPTR(dest), INCPTR(cursor1), LEN(ui1)); // POP: might overlap
 		// a[dest] = tmp[cursor2];  // Move first elt of run2 to front of merge
 		ASSIGN(dest, cursor2);
 	}
-	else if (len2 == 0) 
+	else if (ui2 == 0) 
 	{
 		errno = EINVAL;	// Comparison method violates its general contract
 		return FAILURE;
 	}
 	else 
 	{
-		memcpy(ELEM(dest, -((ptrdiff_t)(len2 - 1))), tmp, LEN(len2)); // POP: can't overlap
+		memcpy(ELEM(dest, -((ptrdiff_t)(ui2 - 1))), tmp, LEN(ui2)); // POP: can't overlap
 	}
 
 	return SUCCESS;

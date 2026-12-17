@@ -85,9 +85,9 @@ int SInt16Vec4::WholeNumbers(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int16 Int16Vec4Dot(const SInt16Vec4* pV1, const SInt16Vec4* pV2)
+int16 Int16Vec4Dot(const SInt16Vec4* psV1, const SInt16Vec4* psV2)
 {
-	return pV1->x * pV2->x + pV1->y * pV2->y + pV1->z * pV2->z + pV1->w * pV2->w;
+	return psV1->x * psV2->x + psV1->y * psV2->y + psV1->z * psV2->z + psV1->w * psV2->w;
 }
 
 
@@ -95,13 +95,13 @@ int16 Int16Vec4Dot(const SInt16Vec4* pV1, const SInt16Vec4* pV2)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SInt16Vec4* Int16Vec4Add(SInt16Vec4* pOut, const SInt16Vec4* pV1, const SInt16Vec4* pV2)
+SInt16Vec4* Int16Vec4Add(SInt16Vec4* psOut, const SInt16Vec4* psV1, const SInt16Vec4* psV2)
 {
-	pOut->x = pV1->x + pV2->x;
-	pOut->y = pV1->y + pV2->y;
-	pOut->z = pV1->z + pV2->z;
-	pOut->w = pV1->w + pV2->w;
-	return pOut;
+	psOut->x = psV1->x + psV2->x;
+	psOut->y = psV1->y + psV2->y;
+	psOut->z = psV1->z + psV2->z;
+	psOut->w = psV1->w + psV2->w;
+	return psOut;
 }
 
 
@@ -109,13 +109,13 @@ SInt16Vec4* Int16Vec4Add(SInt16Vec4* pOut, const SInt16Vec4* pV1, const SInt16Ve
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SInt16Vec4* Int16Vec4Subtract(SInt16Vec4* pOut, const SInt16Vec4* pV1, const SInt16Vec4* pV2)
+SInt16Vec4* Int16Vec4Subtract(SInt16Vec4* psOut, const SInt16Vec4* psV1, const SInt16Vec4* psV2)
 {
-	pOut->x = pV1->x - pV2->x;
-	pOut->y = pV1->y - pV2->y;
-	pOut->z = pV1->z - pV2->z;
-	pOut->w = pV1->w - pV2->w;
-	return pOut;
+	psOut->x = psV1->x - psV2->x;
+	psOut->y = psV1->y - psV2->y;
+	psOut->z = psV1->z - psV2->z;
+	psOut->w = psV1->w - psV2->w;
+	return psOut;
 }
 
 
@@ -123,13 +123,13 @@ SInt16Vec4* Int16Vec4Subtract(SInt16Vec4* pOut, const SInt16Vec4* pV1, const SIn
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SInt16Vec4* Int16Vec4Minimize(SInt16Vec4* pOut, const SInt16Vec4* pV1, const SInt16Vec4* pV2)
+SInt16Vec4* Int16Vec4Minimize(SInt16Vec4* psOut, const SInt16Vec4* psV1, const SInt16Vec4* psV2)
 {
-	pOut->x = pV1->x < pV2->x ? pV1->x : pV2->x;
-	pOut->y = pV1->y < pV2->y ? pV1->y : pV2->y;
-	pOut->z = pV1->z < pV2->z ? pV1->z : pV2->z;
-	pOut->w = pV1->w < pV2->w ? pV1->w : pV2->w;
-	return pOut;
+	psOut->x = psV1->x < psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y < psV2->y ? psV1->y : psV2->y;
+	psOut->z = psV1->z < psV2->z ? psV1->z : psV2->z;
+	psOut->w = psV1->w < psV2->w ? psV1->w : psV2->w;
+	return psOut;
 }
 
 
@@ -137,13 +137,13 @@ SInt16Vec4* Int16Vec4Minimize(SInt16Vec4* pOut, const SInt16Vec4* pV1, const SIn
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SInt16Vec4* Int16Vec4Maximize(SInt16Vec4* pOut, const SInt16Vec4* pV1, const SInt16Vec4* pV2)
+SInt16Vec4* Int16Vec4Maximize(SInt16Vec4* psOut, const SInt16Vec4* psV1, const SInt16Vec4* psV2)
 {
-	pOut->x = pV1->x > pV2->x ? pV1->x : pV2->x;
-	pOut->y = pV1->y > pV2->y ? pV1->y : pV2->y;
-	pOut->z = pV1->z > pV2->z ? pV1->z : pV2->z;
-	pOut->w = pV1->w > pV2->w ? pV1->w : pV2->w;
-	return pOut;
+	psOut->x = psV1->x > psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y > psV2->y ? psV1->y : psV2->y;
+	psOut->z = psV1->z > psV2->z ? psV1->z : psV2->z;
+	psOut->w = psV1->w > psV2->w ? psV1->w : psV2->w;
+	return psOut;
 }
 
 
@@ -151,13 +151,13 @@ SInt16Vec4* Int16Vec4Maximize(SInt16Vec4* pOut, const SInt16Vec4* pV1, const SIn
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SInt16Vec4* Int16Vec4Scale(SInt16Vec4 *pOut, const SInt16Vec4 *pV, float32 s)
+SInt16Vec4* Int16Vec4Scale(SInt16Vec4 *psOut, const SInt16Vec4 *psV, float32 s)
 {
-	pOut->x = (int16)(pV->x * s);
-	pOut->y = (int16)(pV->y * s);
-	pOut->z = (int16)(pV->z * s);
-	pOut->w = (int16)(pV->w * s);
-	return pOut;
+	psOut->x = (int16)(psV->x * s);
+	psOut->y = (int16)(psV->y * s);
+	psOut->z = (int16)(psV->z * s);
+	psOut->w = (int16)(psV->w * s);
+	return psOut;
 }
 
 
@@ -165,13 +165,13 @@ SInt16Vec4* Int16Vec4Scale(SInt16Vec4 *pOut, const SInt16Vec4 *pV, float32 s)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SInt16Vec4* Int16Vec4Lerp(SInt16Vec4 *pOut, const SInt16Vec4 *pV1, const SInt16Vec4 *pV2, float32 s)
+SInt16Vec4* Int16Vec4Lerp(SInt16Vec4 *psOut, const SInt16Vec4 *psV1, const SInt16Vec4 *psV2, float32 s)
 {
-	pOut->x = (int16)(pV1->x + s * (pV2->x - pV1->x));
-	pOut->y = (int16)(pV1->y + s * (pV2->y - pV1->y));
-	pOut->z = (int16)(pV1->z + s * (pV2->z - pV1->z));
-	pOut->w = (int16)(pV1->w + s * (pV2->w - pV1->w));
-	return pOut;
+	psOut->x = (int16)(psV1->x + s * (psV2->x - psV1->x));
+	psOut->y = (int16)(psV1->y + s * (psV2->y - psV1->y));
+	psOut->z = (int16)(psV1->z + s * (psV2->z - psV1->z));
+	psOut->w = (int16)(psV1->w + s * (psV2->w - psV1->w));
+	return psOut;
 }
 
 

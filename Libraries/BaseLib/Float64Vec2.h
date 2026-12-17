@@ -52,17 +52,17 @@ public:
 typedef CArrayTemplate<SFloat64Vec2>		CArrayFloat64Vec2;
 
 
-float64 		Float64Vec2Dot(const SFloat64Vec2* pV1, const SFloat64Vec2* pV2);
-float64			Float64Vec2Cross(const SFloat64Vec2* pV1, const SFloat64Vec2* pV2);
-SFloat64Vec2* 	Float64Vec2Add(SFloat64Vec2* pOut, const SFloat64Vec2* pV1, const SFloat64Vec2* pV2);
-SFloat64Vec2* 	Float64Vec2Subtract(SFloat64Vec2* pOut, const SFloat64Vec2* pV1, const SFloat64Vec2* pV2);
-SFloat64Vec2* 	Float64Vec2Minimize(SFloat64Vec2* pOut, const SFloat64Vec2* pV1, const SFloat64Vec2* pV2);
-SFloat64Vec2* 	Float64Vec2Maximize(SFloat64Vec2* pOut, const SFloat64Vec2* pV1, const SFloat64Vec2* pV2);
-SFloat64Vec2* 	Float64Vec2Scale(SFloat64Vec2* pOut, const SFloat64Vec2* pV, float64 s);
-SFloat64Vec2* 	Float64Vec2Lerp(SFloat64Vec2* pOut, const SFloat64Vec2* pV1, const SFloat64Vec2* pV2, float64 s);
-SFloat64Vec2*	Float64Vec2TransformCoord(SFloat64Vec2* pOut, SFloat64Vec2* pV, SFloat4x4* psMat);
+float64 		Float64Vec2Dot(const SFloat64Vec2* psV1, const SFloat64Vec2* psV2);
+float64			Float64Vec2Cross(const SFloat64Vec2* psV1, const SFloat64Vec2* psV2);
+SFloat64Vec2* 	Float64Vec2Add(SFloat64Vec2* psOut, const SFloat64Vec2* psV1, const SFloat64Vec2* psV2);
+SFloat64Vec2* 	Float64Vec2Subtract(SFloat64Vec2* psOut, const SFloat64Vec2* psV1, const SFloat64Vec2* psV2);
+SFloat64Vec2* 	Float64Vec2Minimize(SFloat64Vec2* psOut, const SFloat64Vec2* psV1, const SFloat64Vec2* psV2);
+SFloat64Vec2* 	Float64Vec2Maximize(SFloat64Vec2* psOut, const SFloat64Vec2* psV1, const SFloat64Vec2* psV2);
+SFloat64Vec2* 	Float64Vec2Scale(SFloat64Vec2* psOut, const SFloat64Vec2* psV, float64 s);
+SFloat64Vec2* 	Float64Vec2Lerp(SFloat64Vec2* psOut, const SFloat64Vec2* psV1, const SFloat64Vec2* psV2, float64 s);
+SFloat64Vec2*	Float64Vec2TransformCoord(SFloat64Vec2* psOut, SFloat64Vec2* psV, SFloat4x4* psMat);
 void			Float64Vec2TransformCoords(SFloat64Vec2* asOut, int iOutStride, SFloat64Vec2* asIn, int iInStride, SFloat4x4* psMat, size iNumPoints);
-SFloat64Vec2*	Float64Vec2TransformNormal(SFloat64Vec2* pOut, SFloat64Vec2* pV, SFloat4x4* psMat);
+SFloat64Vec2*	Float64Vec2TransformNormal(SFloat64Vec2* psOut, SFloat64Vec2* psV, SFloat4x4* psMat);
 void			Float64Vec2TransformNormals(SFloat64Vec2* asOut, int iOutStride, SFloat64Vec2* asIn, int iInStride, SFloat4x4* psMat, size iNumPoints);
 void			Float64Vec2MinMax(SFloat64Vec2* psMin, SFloat64Vec2* psMax, SFloat64Vec2* asIn, int iInStride, size iNumPoints);
 void			Float64Vec2Swap(SFloat64Vec2* ps1, SFloat64Vec2* ps2);
@@ -70,7 +70,7 @@ float64			Float64Vec2ArcSweep(SFloat64Vec2* psStart, SFloat64Vec2* psEnd, SFloat
 void 			Float64Vec2InterpolatePosition(SFloat64Vec2* psVecDest, const SFloat64Vec2* psVec1, const SFloat64Vec2* psVec2, float64 fWeight);
 void 			Float64Vec2InterpolateNormal(SFloat64Vec2* psVecDest, const SFloat64Vec2* psVec1, const SFloat64Vec2* psVec2, float64 fWeight);
 void 			Float64Vec2RotateAboutNormalisedAxis(SFloat64Vec3* psVecDest, SFloat64Vec3 p, float64 fTheta, SFloat64Vec2 r);
-void 			Float64Vec2Normalise(SFloat64Vec2* pOut, SFloat64Vec2* pV);
+void 			Float64Vec2Normalise(SFloat64Vec2* psOut, SFloat64Vec2* psV);
 
 
 #endif // __FLOAT64_VEC2_H__

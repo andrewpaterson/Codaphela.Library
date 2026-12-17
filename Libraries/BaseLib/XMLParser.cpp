@@ -108,9 +108,9 @@ void CXMLParser::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CXMLParser::IsAllowedTextChar(uint8 cChar)
+bool CXMLParser::IsAllowedTextChar(uint8 uiChar)
 {
-	if ((cChar == '&') || (cChar == '>') || (cChar == '<'))
+	if ((uiChar == '&') || (uiChar == '>') || (uiChar == '<'))
 	{
 		return false;
 	}
@@ -156,11 +156,11 @@ ETristate CXMLParser::Parse(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CXMLParser::FailOnErrorReturnOnFalse(ETristate tResult, char* szExpected)
+ETristate CXMLParser::FailOnErrorReturnOnFalse(ETristate eResult, char* szExpected)
 {
 	CChars	szError;
 
-	if (tResult == TRIERROR)
+	if (eResult == TRIERROR)
 	{
 		szError.Init("Expected [");
 		szError.Append(szExpected);
@@ -172,7 +172,7 @@ ETristate CXMLParser::FailOnErrorReturnOnFalse(ETristate tResult, char* szExpect
 		mpcLogger->Warning(szError.Text());
 		szError.Kill();
 	}
-	return tResult;
+	return eResult;
 }
 
 
@@ -180,14 +180,14 @@ ETristate CXMLParser::FailOnErrorReturnOnFalse(ETristate tResult, char* szExpect
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CXMLParser::FailAlways(ETristate tResult, const char* szExpected)
+ETristate CXMLParser::FailAlways(ETristate eResult, const char* szExpected)
 {
 	CChars	szError;
 
 	szError.Init("Expected [");
 	szError.Append(szExpected);
 	szError.Append("].");
-	if (tResult == TRIERROR)
+	if (eResult == TRIERROR)
 	{
 		szError.Append("  Got ");
 		mcParser.AppendError(&szError);

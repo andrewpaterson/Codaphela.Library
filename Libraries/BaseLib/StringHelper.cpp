@@ -39,29 +39,29 @@ char	gszEmptyString[4] = { '\0', '\0', '\0', '\0' };
 //
 //
 ////////////////////////////////////////////////////////////////////////////////////
-int StringCompare(const char* ps1, const char* ps2)
+int StringCompare(const char* sz1, const char* sz2)
 {
 	int	s1;
 	int	s2;
 
-	if ((ps1 == NULL) && (ps2 == NULL))
+	if ((sz1 == NULL) && (sz2 == NULL))
 	{
 		return 0;
 	}
 
-	if (ps1 == NULL)
+	if (sz1 == NULL)
 	{
 		return -1;
 	}
-	if (ps2 == NULL)
+	if (sz2 == NULL)
 	{
 		return 1;
 	}
 
 	do
 	{
-		s1 = *ps1++;
-		s2 = *ps2++;
+		s1 = *sz1++;
+		s2 = *sz2++;
 		if (s1 == 0)
 			break;
 	}
@@ -281,29 +281,29 @@ size FindStringInTable(const char* szText, size uiLength, const char* const* psz
 //
 //
 ////////////////////////////////////////////////////////////////////////////////////
-int StringInsensitiveCompare(const char* ps1, const char* ps2)
+int StringInsensitiveCompare(const char* sz1, const char* sz2)
 {
 	int	s1;
 	int	s2;
 
-	if ((ps1 == NULL) && (ps2 == NULL))
+	if ((sz1 == NULL) && (sz2 == NULL))
 	{
 		return 0;
 	}
 
-	if (ps1 == NULL)
+	if (sz1 == NULL)
 	{
 		return -1;
 	}
-	if (ps2 == NULL)
+	if (sz2 == NULL)
 	{
 		return 1;
 	}
 
 	do
 	{
-		s1 = *ps1++;
-		s2 = *ps2++;
+		s1 = *sz1++;
+		s2 = *sz2++;
 		if (s1 == 0)
 			break;
 		s1 = ToLower(s1);
@@ -453,12 +453,12 @@ void MemSwp(const void* pv1, const void* pv2, lsize uiLength) noexcept
 //
 //////////////////////////////////////////////////////////////////////////
 template<class U>
-static char* UnsignedToString(char* szDest, size iDestLength, U uiValue, bool bNegative, uint16 iBase)
+static char* UnsignedToString(char* szDest, size iDestLength, U uiValue, bool bNegative, uint16 uiBase)
 {
 	char	szDigits[sizeof(U) * 8 + 2];  //Base 2's digits, a sign and the end.
 	size	iPos;
 
-	if ((iBase < 2) || (iBase > 16))
+	if ((uiBase < 2) || (uiBase > 16))
 	{
 		return StrCpySafe(szDest, "", iDestLength);
 	}
@@ -468,8 +468,8 @@ static char* UnsignedToString(char* szDest, size iDestLength, U uiValue, bool bN
 	do
 	{
 		iPos--;
-		szDigits[iPos] = gszDigits[uiValue % iBase];
-		uiValue /= iBase;
+		szDigits[iPos] = gszDigits[uiValue % uiBase];
+		uiValue /= uiBase;
 	}
 	while (uiValue != 0);
 	if (bNegative)
@@ -485,9 +485,9 @@ static char* UnsignedToString(char* szDest, size iDestLength, U uiValue, bool bN
 //
 //
 ////////////////////////////////////////////////////////////////////////////////////
-char* ByteToString(char* szDest, size iDestLength, int8 iValue, uint16 iBase)
+char* ByteToString(char* szDest, size iDestLength, int8 iValue, uint16 uiBase)
 {
-	return ShortToString(szDest, iDestLength, (int16)iValue, iBase);
+	return ShortToString(szDest, iDestLength, (int16)iValue, uiBase);
 }
 
 
@@ -495,9 +495,9 @@ char* ByteToString(char* szDest, size iDestLength, int8 iValue, uint16 iBase)
 //
 //
 ////////////////////////////////////////////////////////////////////////////////////
-char* ByteToString(char* szDest, size iDestLength, uint8 iValue, uint16 iBase)
+char* ByteToString(char* szDest, size iDestLength, uint8 uiValue, uint16 uiBase)
 {
-	return ShortToString(szDest, iDestLength, (uint16)iValue, iBase);
+	return ShortToString(szDest, iDestLength, (uint16)uiValue, uiBase);
 }
 
 
@@ -505,13 +505,13 @@ char* ByteToString(char* szDest, size iDestLength, uint8 iValue, uint16 iBase)
 //
 //
 ////////////////////////////////////////////////////////////////////////////////////
-char* ShortToString(char* szDest, size iDestLength, int16 iValue, uint16 iBase)
+char* ShortToString(char* szDest, size iDestLength, int16 iValue, uint16 uiBase)
 {
-	if (iBase != 10)
+	if (uiBase != 10)
 	{
-		return ShortToString(szDest, iDestLength, (uint16)iValue, iBase);
+		return ShortToString(szDest, iDestLength, (uint16)iValue, uiBase);
 	}
-	return UnsignedToString(szDest, iDestLength, (iValue < 0) ? (uint16)(0 - (uint16)iValue) : (uint16)iValue, iValue < 0, iBase);
+	return UnsignedToString(szDest, iDestLength, (iValue < 0) ? (uint16)(0 - (uint16)iValue) : (uint16)iValue, iValue < 0, uiBase);
 }
 
 
@@ -519,9 +519,9 @@ char* ShortToString(char* szDest, size iDestLength, int16 iValue, uint16 iBase)
 //
 //
 ////////////////////////////////////////////////////////////////////////////////////
-char* ShortToString(char* szDest, size iDestLength, uint16 iValue, uint16 iBase)
+char* ShortToString(char* szDest, size iDestLength, uint16 uiValue, uint16 uiBase)
 {
-	return UnsignedToString(szDest, iDestLength, iValue, false, iBase);
+	return UnsignedToString(szDest, iDestLength, uiValue, false, uiBase);
 }
 
 
@@ -529,13 +529,13 @@ char* ShortToString(char* szDest, size iDestLength, uint16 iValue, uint16 iBase)
 //
 //
 ////////////////////////////////////////////////////////////////////////////////////
-char* IntToString(char* szDest, size iDestLength, int32 iValue, uint16 iBase)
+char* IntToString(char* szDest, size iDestLength, int32 iValue, uint16 uiBase)
 {
-	if (iBase != 10)
+	if (uiBase != 10)
 	{
-		return IntToString(szDest, iDestLength, (uint32)iValue, iBase);
+		return IntToString(szDest, iDestLength, (uint32)iValue, uiBase);
 	}
-	return UnsignedToString(szDest, iDestLength, (iValue < 0) ? (uint32)0 - (uint32)iValue : (uint32)iValue, iValue < 0, iBase);
+	return UnsignedToString(szDest, iDestLength, (iValue < 0) ? (uint32)0 - (uint32)iValue : (uint32)iValue, iValue < 0, uiBase);
 }
 
 
@@ -543,9 +543,9 @@ char* IntToString(char* szDest, size iDestLength, int32 iValue, uint16 iBase)
 //
 //
 ////////////////////////////////////////////////////////////////////////////////////
-char* IntToString(char* szDest, size iDestLength, uint32 iValue, uint16 iBase)
+char* IntToString(char* szDest, size iDestLength, uint32 uiValue, uint16 uiBase)
 {
-	return UnsignedToString(szDest, iDestLength, iValue, false, iBase);
+	return UnsignedToString(szDest, iDestLength, uiValue, false, uiBase);
 }
 
 
@@ -575,19 +575,19 @@ char* IntToString(char* szDest, size iDestLength, uint16 iValue, uint16 iBase)
 //
 //
 ////////////////////////////////////////////////////////////////////////////////////
-char* SizeToString(char* szDest, size iDestLength, size iValue, uint16 iBase)
+char* SizeToString(char* szDest, size iDestLength, size iValue, uint16 uiBase)
 {
 	if (sizeof(size) == 2)
 	{
-		return ShortToString(szDest, iDestLength, (uint16)iValue, iBase);
+		return ShortToString(szDest, iDestLength, (uint16)iValue, uiBase);
 	}
 	else if (sizeof(size) == 4)
 	{
-		return IntToString(szDest, iDestLength, (uint32)iValue, iBase);
+		return IntToString(szDest, iDestLength, (uint32)iValue, uiBase);
 	}
 	else if (sizeof(size) == 8)
 	{
-		return LongToString(szDest, iDestLength, (uint64)iValue, iBase);
+		return LongToString(szDest, iDestLength, (uint64)iValue, uiBase);
 	}
 	return NULL;
 }
@@ -597,9 +597,9 @@ char* SizeToString(char* szDest, size iDestLength, size iValue, uint16 iBase)
 //
 //
 ////////////////////////////////////////////////////////////////////////////////////
-char* LongToString(char* szDest, size iDestLength, uint64 ulliValue, uint16 iBase)
+char* LongToString(char* szDest, size iDestLength, uint64 ulliValue, uint16 uiBase)
 {
-	return UnsignedToString(szDest, iDestLength, ulliValue, false, iBase);
+	return UnsignedToString(szDest, iDestLength, ulliValue, false, uiBase);
 }
 
 
@@ -607,13 +607,13 @@ char* LongToString(char* szDest, size iDestLength, uint64 ulliValue, uint16 iBas
 //
 //
 ////////////////////////////////////////////////////////////////////////////////////
-char* LongToString(char* szDest, size iDestLength, int64 lliValue, uint16 iBase)
+char* LongToString(char* szDest, size iDestLength, int64 lliValue, uint16 uiBase)
 {
-	if (iBase != 10)
+	if (uiBase != 10)
 	{
-		return LongToString(szDest, iDestLength, (uint64)lliValue, iBase);
+		return LongToString(szDest, iDestLength, (uint64)lliValue, uiBase);
 	}
-	return UnsignedToString(szDest, iDestLength, (lliValue < 0) ? (uint64)0 - (uint64)lliValue : (uint64)lliValue, lliValue < 0, iBase);
+	return UnsignedToString(szDest, iDestLength, (lliValue < 0) ? (uint64)0 - (uint64)lliValue : (uint64)lliValue, lliValue < 0, uiBase);
 }
 
 
@@ -692,20 +692,20 @@ char* StrRev(char* szString)
 //
 //
 ////////////////////////////////////////////////////////////////////////////////////
-const char* StrIStr(const char* ps1, const char* ps2)
+const char* StrIStr(const char* sz1, const char* sz2)
 {
 	lsize	iS1Len;
 	lsize	iS2Len;
 	lsize	iSearchCount;
 	lsize	i;
 
-	if ((ps1 == NULL) || (ps2 == NULL))
+	if ((sz1 == NULL) || (sz2 == NULL))
 	{
 		return NULL;
 	}
 
-	iS1Len = strlen32(ps1);
-	iS2Len = strlen32(ps2);
+	iS1Len = strlen32(sz1);
+	iS2Len = strlen32(sz2);
 
 	if ((iS1Len == 0) || (iS2Len == 0))
 	{
@@ -722,9 +722,9 @@ const char* StrIStr(const char* ps1, const char* ps2)
 
 	for (i = 0; i <= iSearchCount; i++)
 	{
-		if (MemICmpLarge(ps2, &ps1[i], iS2Len) == 0)
+		if (MemICmpLarge(sz2, &sz1[i], iS2Len) == 0)
 		{
-			return &ps1[i];
+			return &sz1[i];
 		}
 	}
 	return NULL;
@@ -1246,15 +1246,15 @@ char* StrCpy(char* szDest, const char* szString, const char* szLastCharInclusive
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char GetHexChar(size c4Bit)
+char GetHexChar(size ui4Bit)
 {
-	if (c4Bit < 10)
+	if (ui4Bit < 10)
 	{
-		return '0' + (char)c4Bit;
+		return '0' + (char)ui4Bit;
 	}
-	else if (c4Bit < 16)
+	else if (ui4Bit < 16)
 	{
-		return 'a' + (char)c4Bit - 10;
+		return 'a' + (char)ui4Bit - 10;
 	}
 	else
 	{
@@ -1298,7 +1298,7 @@ size GetCharHex(char cHexChar)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* FlagsToString(char* szDest, size iDestLength, uint8* pvMem, size iByteCount)
+char* FlagsToString(char* szDest, size iDestLength, uint8* puiMem, size iByteCount)
 {
 	size	iIndex;
 	uint8	iBit;
@@ -1319,7 +1319,7 @@ char* FlagsToString(char* szDest, size iDestLength, uint8* pvMem, size iByteCoun
 	iBitMask = 0x80;
 	for (i = 0; i < iDestLength; i++)
 	{
-		iBit = iBitMask & pvMem[iByte];
+		iBit = iBitMask & puiMem[iByte];
 		if (iBit)
 		{
 			szDest[iIndex] = '1';
@@ -1395,9 +1395,9 @@ char* FlagsToString(char* szDest, size iDestLength, int8 iFlags)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* FlagsToString(char* szDest, size iDestLength, uint32 iFlags)
+char* FlagsToString(char* szDest, size iDestLength, uint32 uiFlags)
 {
-	return FlagsToString(szDest, iDestLength, (uint8*)&iFlags, 4);
+	return FlagsToString(szDest, iDestLength, (uint8*)&uiFlags, 4);
 }
 
 
@@ -1405,9 +1405,9 @@ char* FlagsToString(char* szDest, size iDestLength, uint32 iFlags)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* FlagsToString(char* szDest, size iDestLength, uint16 iFlags)
+char* FlagsToString(char* szDest, size iDestLength, uint16 uiFlags)
 {
-	return FlagsToString(szDest, iDestLength, (uint8*)&iFlags, 2);
+	return FlagsToString(szDest, iDestLength, (uint8*)&uiFlags, 2);
 }
 
 
@@ -1415,9 +1415,9 @@ char* FlagsToString(char* szDest, size iDestLength, uint16 iFlags)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* FlagsToString(char* szDest, size iDestLength, uint8 iFlags)
+char* FlagsToString(char* szDest, size iDestLength, uint8 uiFlags)
 {
-	return FlagsToString(szDest, iDestLength, (uint8*)&iFlags, 1);
+	return FlagsToString(szDest, iDestLength, (uint8*)&uiFlags, 1);
 }
 
 

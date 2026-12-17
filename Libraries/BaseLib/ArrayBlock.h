@@ -141,9 +141,9 @@ public:
 	void*	InsertArrayBeforeStart(CArrayBlockBase<SIZE>* pcOtherArray);
 	void*	InsertAt(Count iIndex);
 	void*	InsertAt(void* pvData, Count iIndex);
-	void*	InsertBlockAfterEnd(void* paElements, Count iLength);
-	void*	InsertBlockAt(void* paElements, Count iIndex, Count iLength);
-	void*	InsertBlockBeforeStart(void* paElements, Count iLength);
+	void*	InsertBlockAfterEnd(void* pvElements, Count iLength);
+	void*	InsertBlockAt(void* pvElements, Count iIndex, Count iLength);
+	void*	InsertBlockBeforeStart(void* pvElements, Count iLength);
 	Count	InsertIntoSorted(DataCompare fCompare, void* pvData, bool bOverwriteExisting);
 	void*	InsertNumAt(Count iNumElements, Count iIndex);
 	void	InsertBatch(Count iFirstIndex, Count iNumInBatch, Count iNumBatches, Count iStrideToNextBatch);
@@ -158,7 +158,7 @@ public:
 
 	Count	AddNum(Count iNumElements);
 	Count	RemoveNum(Count iNumElements);
-	void*	GrowToAtLeastNumElements(Count iNumElements, bool bClear = false, uint8  iClear = 0);
+	void*	GrowToAtLeastNumElements(Count iNumElements, bool bClear = false, uint8  uiClear = 0);
 	Count	Resize(Count iNumElements);
 
 	void	Sort(DataCompare fCompare);
@@ -218,7 +218,7 @@ public:
 protected:
 	bool	BinarySearch(void* pvData, Count iLeft, Count iRight, DataCompare fCompare, Count* piIndex);
 	void*	CopyArrayInto(CArrayBlockBase<SIZE>* pcOtherArray, Count iIndex);
-	void*	CopyBlockInto(void* paElements, Count iLength, Count iIndex);
+	void*	CopyBlockInto(void* pvElements, Count iLength, Count iIndex);
 	void	PrivateRemoveAt(Count iIndex, bool bPreserveOrder, Count iDataSize);
 	void	PrivateRemoveRange(Count iStartIndex, Count iEndIndexExclusive, bool bPreserveOrder, Count iDataSize);
 	Count	RemoveAtNoDeallocate(Count iIndex, bool bPreserveOrder, Count iDataSize);

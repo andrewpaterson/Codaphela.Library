@@ -41,7 +41,7 @@ struct SAlignedDataDesc
 	uint8	iAlignment;
 	int8	iOffset;
 
-	void	Init(lsize uiSize, uint8 iAlignment, int8 iOffset);
+	void	Init(lsize uiSize, uint8 uiAlignment, int8 iOffset);
 	bool	Write(CFileWriter* pcFileWriter);
 	bool	Read(CFileReader* pcFileReader);
 };
@@ -62,23 +62,23 @@ public:
 	void				Init(CMallocator* pcMalloc);
 	void				Kill(void);
 
-	void*				InsertAfterTail(lsize uiSize, uint16 iAlignment, int16 iOffset);
-	void*				InsertBeforeHead(lsize uiSize, uint16 iAlignment, int16 iOffset);
-	void*				InsertBeforeNode(void* psPos, lsize uiSize, uint16 iAlignment, int16 iOffset);
-	void*				InsertAfterNode(void* psPos, lsize uiSize, uint16 iAlignment, int16 iOffset);
-	void*				Add(lsize uiSize, uint16 iAlignment);
+	void*				InsertAfterTail(lsize uiSize, uint16 uiAlignment, int16 iOffset);
+	void*				InsertBeforeHead(lsize uiSize, uint16 uiAlignment, int16 iOffset);
+	void*				InsertBeforeNode(void* pvPos, lsize uiSize, uint16 uiAlignment, int16 iOffset);
+	void*				InsertAfterNode(void* pvPos, lsize uiSize, uint16 uiAlignment, int16 iOffset);
+	void*				Add(lsize uiSize, uint16 uiAlignment);
 
-	SLLAlignedNode*		AllocateDetached(lsize uiSize, uint16 iAlignment, int16 iOffset);
+	SLLAlignedNode*		AllocateDetached(lsize uiSize, uint16 uiAlignment, int16 iOffset);
 	void				Remove(void* pvData);
 	bool				SafeRemove(void* pvData);
-	void				FreeDetached(void* psNodeData);
+	void				FreeDetached(void* pvNodeData);
 	void				FreeNode(SLLAlignedNode* psNode);
 	void*				Grow(void* pvData, lsize uiNewSize);
 
 	bool				Write(CFileWriter* pcFileWriter);
 	bool				Read(CFileReader* pcFileReader);
 
-	SLLAlignedNode*		CalculateActualStart(void* pvMem, uint16 iAlignment, int16 iOffset);
+	SLLAlignedNode*		CalculateActualStart(void* pvMem, uint16 uiAlignment, int16 iOffset);
 	SLLAlignedNode*		GetNode(void* pvMem);
 
 	lsize				ByteSize(void);

@@ -207,8 +207,8 @@ static int timsort_init(struct STimSort* ts, void* a, lsize len,
 	lsize width);
 static void timsort_deinit(struct STimSort* ts);
 static lsize minRunLength(lsize n);
-static void pushRun(struct STimSort* ts, void* runBase, lsize runLen);
-static void* ensureCapacity(struct STimSort* ts, lsize minCapacity,
+static void pushRun(struct STimSort* ts, void* pvBase, lsize uiLen);
+static void* ensureCapacity(struct STimSort* ts, lsize uiCapacity,
 	lsize width);
 
 /**
@@ -408,12 +408,12 @@ static lsize minRunLength(lsize n)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static void pushRun(struct STimSort* ts, void* runBase, lsize runLen)
+static void pushRun(struct STimSort* ts, void* pvBase, lsize uiLen)
 {
 	assert(ts->stackSize < ts->stackLen);
 
-	ts->run[ts->stackSize].base = runBase;
-	ts->run[ts->stackSize].len = runLen;
+	ts->run[ts->stackSize].base = pvBase;
+	ts->run[ts->stackSize].len = uiLen;
 	ts->stackSize++;
 }
 
@@ -431,13 +431,13 @@ static void pushRun(struct STimSort* ts, void* runBase, lsize runLen)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static void* ensureCapacity(struct STimSort* ts, lsize minCapacity,
+static void* ensureCapacity(struct STimSort* ts, lsize uiCapacity,
 	lsize width)
 {
-	if (ts->tmp_length < minCapacity)
+	if (ts->tmp_length < uiCapacity)
 	{
-		// Compute smallest power of 2 > minCapacity
-		lsize newSize = minCapacity;
+		// Compute smallest power of 2 > uiCapacity
+		lsize newSize = uiCapacity;
 		newSize |= newSize >> 1;
 		newSize |= newSize >> 2;
 		newSize |= newSize >> 4;
@@ -451,7 +451,7 @@ static void* ensureCapacity(struct STimSort* ts, lsize minCapacity,
 		newSize = MIN(newSize, ts->a_length >> 1);
 		if (newSize == 0)
 		{	// (overflow) Not bloody likely!
-			newSize = minCapacity;
+			newSize = uiCapacity;
 		}
 
 		free(ts->tmp);

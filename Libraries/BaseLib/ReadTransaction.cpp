@@ -94,9 +94,9 @@ bool CReadTransaction::Get(const char* szName, lsize* puiDataSize, void* pvData,
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CReadTransaction::Get(CChars* szName, void* pvData)
+bool CReadTransaction::Get(CChars* pszName, void* pvData)
 {
-	return Get(szName ? szName->Text() : NULL, pvData);
+	return Get(pszName ? pszName->Text() : NULL, pvData);
 }
 
 
@@ -104,9 +104,9 @@ bool CReadTransaction::Get(CChars* szName, void* pvData)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CReadTransaction::Get(CChars* szName, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize)
+bool CReadTransaction::Get(CChars* pszName, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize)
 {
-	return Get(szName ? szName->Text() : NULL, puiDataSize, pvData, uiMaxDataSize);
+	return Get(pszName ? pszName->Text() : NULL, puiDataSize, pvData, uiMaxDataSize);
 }
 
 
@@ -114,9 +114,9 @@ bool CReadTransaction::Get(CChars* szName, lsize* puiDataSize, void* pvData, lsi
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CReadTransaction::GetName(OIndex oi, CChars* szName)
+bool CReadTransaction::GetName(OIndex oi, CChars* pszName)
 {
-	return mpcCodabase->SnapshotGetName(miSnapshot, oi, szName);
+	return mpcCodabase->SnapshotGetName(miSnapshot, oi, pszName);
 }
 
 
@@ -150,9 +150,9 @@ OIndex CReadTransaction::GetIndex(const char* szName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-OIndex CReadTransaction::GetIndex(CChars* szName)
+OIndex CReadTransaction::GetIndex(CChars* pszName)
 {
-	return GetIndex(szName ? szName->Text() : NULL);
+	return GetIndex(pszName ? pszName->Text() : NULL);
 }
 
 
@@ -180,9 +180,9 @@ bool CReadTransaction::Contains(const char* szName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CReadTransaction::Contains(CChars* szName)
+bool CReadTransaction::Contains(CChars* pszName)
 {
-	return GetIndex(szName) != INVALID_O_INDEX;
+	return GetIndex(pszName) != INVALID_O_INDEX;
 }
 
 

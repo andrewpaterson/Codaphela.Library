@@ -207,9 +207,9 @@ bool CChunkFileFileSystem::WriteOpen(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CChunkFileFileSystem::WriteOpen(uint32 iUserID)
+bool CChunkFileFileSystem::WriteOpen(uint32 uiUserID)
 {
-	return mpcChunkFile->WriteOpen(iUserID);
+	return mpcChunkFile->WriteOpen(uiUserID);
 }
 
 

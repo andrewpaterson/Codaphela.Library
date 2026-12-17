@@ -79,13 +79,13 @@ protected:
 	bool					EndWrite(void);
 	bool					Close(CPackFile* pcPackFile);
 	lsize					Read(CPackFileNode* psPackFile, void* pvBuffer, lsize iSize, lsize iCount);
-	bool					Seek(CPackFileNode* psPackFile, filePos iOffset, EFileSeekOrigin iSeekOrigin);
+	bool					Seek(CPackFileNode* psPackFile, filePos iOffset, EFileSeekOrigin eSeekOrigin);
 	lsize					Write(CPackFileNode* psPackFile, const void* pvBuffer, lsize iSize, lsize iCount);
 	filePos					Tell(CPackFileNode* psPackFile);
 	bool					Flush(void);
 	CFileNodePackFileNode*	AddFile(const char* szFullName);
 	lsize					PrivateRead(CPackFileNode* psPackFile, void* pvBuffer, lsize iSize, lsize iCount);
-	bool					PrivateSeek(CPackFileNode* psPackFile, filePos iOffset, EFileSeekOrigin iSeekOrigin);
+	bool					PrivateSeek(CPackFileNode* psPackFile, filePos iOffset, EFileSeekOrigin eSeekOrigin);
 	bool					ChangeReadFiles(CPackFileNode* psPackFile);
 	const char*				ClassName(void);
 	bool					WriteHeader(void);

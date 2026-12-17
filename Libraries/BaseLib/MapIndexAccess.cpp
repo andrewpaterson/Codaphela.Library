@@ -70,9 +70,9 @@ void CMapIndexAccess::Dump(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CMapIndexAccess::Put(uint8* pvKey, size iKeySize, const void* pvData, size iDataSize)
+bool CMapIndexAccess::Put(uint8* puiKey, size iKeySize, const void* pvData, size iDataSize)
 {
-	return mpcMap->Put(pvKey, iKeySize, pvData, iDataSize);
+	return mpcMap->Put(puiKey, iKeySize, pvData, iDataSize);
 }
 
 
@@ -80,13 +80,13 @@ bool CMapIndexAccess::Put(uint8* pvKey, size iKeySize, const void* pvData, size 
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CMapIndexAccess::Get(uint8* pvKey, size iKeySize, void* pvDestData, size* piDataSize, size uiMaxDataSize)
+bool CMapIndexAccess::Get(uint8* puiKey, size iKeySize, void* pvDestData, size* piDataSize, size uiMaxDataSize)
 {
 	void*	pvData;
 	bool	bResult;
 	size	uiDataSize;
 
-	bResult = mpcMap->Get(pvKey, iKeySize, &pvData, &uiDataSize);
+	bResult = mpcMap->Get(puiKey, iKeySize, &pvData, &uiDataSize);
 	if (bResult)
 	{
 		SafeAssign(piDataSize, uiDataSize);
@@ -100,9 +100,9 @@ bool CMapIndexAccess::Get(uint8* pvKey, size iKeySize, void* pvDestData, size* p
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-size CMapIndexAccess::DataSize(uint8* pvKey, size iKeySize)
+size CMapIndexAccess::DataSize(uint8* puiKey, size iKeySize)
 {
-	return mpcMap->DataSize(pvKey, iKeySize);
+	return mpcMap->DataSize(puiKey, iKeySize);
 }
 
 
@@ -110,9 +110,9 @@ size CMapIndexAccess::DataSize(uint8* pvKey, size iKeySize)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CMapIndexAccess::Remove(uint8* pvKey, size iKeySize)
+bool CMapIndexAccess::Remove(uint8* puiKey, size iKeySize)
 {
-	return mpcMap->Remove(pvKey, iKeySize);
+	return mpcMap->Remove(puiKey, iKeySize);
 }
 
 
@@ -120,9 +120,9 @@ bool CMapIndexAccess::Remove(uint8* pvKey, size iKeySize)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CMapIndexAccess::Has(uint8* pvKey, size iKeySize)
+bool CMapIndexAccess::Has(uint8* puiKey, size iKeySize)
 {
-	return mpcMap->HasKey(pvKey, iKeySize);
+	return mpcMap->HasKey(puiKey, iKeySize);
 }
 
 
@@ -130,9 +130,9 @@ bool CMapIndexAccess::Has(uint8* pvKey, size iKeySize)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CMapIndexAccess::Flush(uint8* pvKey, size iKeySize)
+bool CMapIndexAccess::Flush(uint8* puiKey, size iKeySize)
 {
-	if (Has(pvKey, iKeySize))
+	if (Has(puiKey, iKeySize))
 	{
 		return true;
 	}
@@ -144,7 +144,7 @@ bool CMapIndexAccess::Flush(uint8* pvKey, size iKeySize)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CMapIndexAccess::Evict(uint8* pvKey, size iKeySize)
+bool CMapIndexAccess::Evict(uint8* puiKey, size iKeySize)
 {
 	return false;
 }

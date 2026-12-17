@@ -44,11 +44,11 @@ public:
 			bool	PutStringInt(const char* pszKey, int32 iData);
 			bool	PutStringLong(const char* pszKey, int64 lliData);
 			bool	PutStringString(const char* pszKey, const char* pszData);
-			bool	PutKeyData(uint8* pvKey, size iKeySize, void* pvData, size iDataSize);
-			bool	PutKeyShort(uint8* pvKey, size iKeySize, int16 iData);
-			bool	PutKeyInt(uint8* pvKey, size iKeySize, int32 iData);
-			bool	PutKeyLong(uint8* pvKey, size iKeySize, int64 iData);
-			bool	PutKeyString(uint8* pvKey, size iKeySize, const char* pszData);
+			bool	PutKeyData(uint8* puiKey, size iKeySize, void* pvData, size iDataSize);
+			bool	PutKeyShort(uint8* puiKey, size iKeySize, int16 iData);
+			bool	PutKeyInt(uint8* puiKey, size iKeySize, int32 iData);
+			bool	PutKeyLong(uint8* puiKey, size iKeySize, int64 iData);
+			bool	PutKeyString(uint8* puiKey, size iKeySize, const char* pszData);
 
 			char*	GetLongString(int64 lliKey, char* pszDest, size uiMaxDataSize = 0);
 			int16	GetLongShort(int64 lliKey, int16 iNullValue = -1);
@@ -74,62 +74,62 @@ public:
 			bool	GetStringData(const char* pszKey, void* pvData, size* piDataSize = NULL, size uiMaxDataSize = 0);
 			char*	GetStringString(const char* pszKey, char* pszDest, size uiMaxDataSize = 0);
 			CChars	GetStringString(const char* pszKey, size uiMaxDataSize = 0);
-			char	GetStringChar(const char* pszKey, char iNullValue = -1);
+			char	GetStringChar(const char* pszKey, char cNullValue = -1);
 			int16	GetStringShort(char* pszKey, int16 iNullValue = -1);
 			int32	GetStringInt(const char* pszKey, int32 iNullValue = -1);
 			int64	GetStringLong(const char* pszKey, int64 iNullValue = -1LL);
 			void*	GetStringPtr(const char* pszKey);
-			char*	GetKeyString(uint8* pvKey, size iKeySize, char* pszDest, size uiMaxDataSize = 0);
-			bool	GetKeyData(uint8* pvKey, size iKeySize, void* pvData, size* piDataSize, size uiMaxDataSize = 0);
-			int16	GetKeyShort(uint8* pvKey, size iKeySize, int16 iNullValue = -1);
-			int32	GetKeyInt(uint8* pvKey, size iKeySize, int32 iNullValue = -1);
-			int64	GetKeyLong(uint8* pvKey, size iKeySize, int64 iNullValue = -1);
+			char*	GetKeyString(uint8* puiKey, size iKeySize, char* pszDest, size uiMaxDataSize = 0);
+			bool	GetKeyData(uint8* puiKey, size iKeySize, void* pvData, size* piDataSize, size uiMaxDataSize = 0);
+			int16	GetKeyShort(uint8* puiKey, size iKeySize, int16 iNullValue = -1);
+			int32	GetKeyInt(uint8* puiKey, size iKeySize, int32 iNullValue = -1);
+			int64	GetKeyLong(uint8* puiKey, size iKeySize, int64 iNullValue = -1);
 
 			bool	HasShort(int16 iKey);
 			bool	HasInt(int32 iKey);
 			bool	HasLong(int64 lliKey);
 			bool	HasString(const char* pszKey);
-			bool	HasKey(uint8* pvKey, size iKeySize);
+			bool	HasKey(uint8* puiKey, size iKeySize);
 
-			bool	DeleteShort(int16 lliKey);
-			bool	DeleteInt(int32 lliKey);
+			bool	DeleteShort(int16 iKey);
+			bool	DeleteInt(int32 iKey);
 			bool	DeleteLong(int64 lliKey);
 			bool	DeleteString(const char* pszKey);
-			bool	DeleteKey(uint8* pvKey, size iKeySize);
+			bool	DeleteKey(uint8* puiKey, size iKeySize);
 
-			size	DataSizeLong(int16 lliKey);
-			size	DataSizeLong(int32 lliKey);
+			size	DataSizeLong(int16 iKey);
+			size	DataSizeLong(int32 iKey);
 			size	DataSizeLong(int64 lliKey);
 			size	DataSizeString(char* pszKey);
-			size	DataSizeKey(uint8* pvKey, size iKeySize);
+			size	DataSizeKey(uint8* puiKey, size iKeySize);
 
-			bool	FlushLong(int16 lliKey);
-			bool	FlushLong(int32 lliKey);
+			bool	FlushLong(int16 iKey);
+			bool	FlushLong(int32 iKey);
 			bool	FlushLong(int64 lliKey);
 			bool	FlushString(const char* pszKey);
-			bool	FlushKey(uint8* pvKey, size iKeySize);
+			bool	FlushKey(uint8* puiKey, size iKeySize);
 
 			bool	EvictShort(int16 iKey);
 			bool	EvictInt(int32 iKey);
 			bool	EvictLong(int64 lliKey);
 			bool	EvictString(const char* pszKey);
-			bool	EvictKey(uint8* pvKey, size iKeySize);
+			bool	EvictKey(uint8* puiKey, size iKeySize);
 
 public:
 	virtual	CIndexTreeIterator*	CreateIterator(void) =0;
 	virtual	void				FreeIterator(CIndexTreeIterator* pcIter) =0;
 
 protected:
-			char*	GetString(uint8* pvKey, size iKeySize, char* pszDest, size uiMaxDataSize);
+			char*	GetString(uint8* puiKey, size iKeySize, char* pszDest, size uiMaxDataSize);
 
 protected:
-	virtual bool	Put(uint8* pvKey, size iKeySize, const void* pvData, size iDataSize) =0;
-	virtual bool	Get(uint8* pvKey, size iKeySize, void* pvData, size* piDataSize, size uiMaxDataSize) =0;
-	virtual size	DataSize(uint8* pvKey, size iKeySize) =0;
-	virtual bool	Remove(uint8* pvKey, size iKeySize) =0;
-	virtual bool	Has(uint8* pvKey, size iKeySize) =0;
-	virtual bool	Flush(uint8* pvKey, size iKeySize) =0;
-	virtual bool	Evict(uint8* pvKey, size iKeySize) =0;
+	virtual bool	Put(uint8* puiKey, size iKeySize, const void* pvData, size iDataSize) =0;
+	virtual bool	Get(uint8* puiKey, size iKeySize, void* pvData, size* piDataSize, size uiMaxDataSize) =0;
+	virtual size	DataSize(uint8* puiKey, size iKeySize) =0;
+	virtual bool	Remove(uint8* puiKey, size iKeySize) =0;
+	virtual bool	Has(uint8* puiKey, size iKeySize) =0;
+	virtual bool	Flush(uint8* puiKey, size iKeySize) =0;
+	virtual bool	Evict(uint8* puiKey, size iKeySize) =0;
 };
 
 

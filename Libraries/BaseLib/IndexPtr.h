@@ -6,10 +6,10 @@
 class CIndexPtr : public CIndexTemplate<void*>
 {
 public:
-	void*	GetPtr(uint8* pvKey, size iKeySize);
+	void*	GetPtr(uint8* puiKey, size iKeySize);
 
-	void**	Put(uint8* pvKey, size iKeySize);
-	bool	Put(uint8* pvKey, size iKeySize, void* pvData);
+	void**	Put(uint8* puiKey, size iKeySize);
+	bool	Put(uint8* puiKey, size iKeySize, void* pvData);
 
 	bool	StartIteration(SIndexTreeMemoryUnsafeIterator* psIterator, void* pvDestKey, size* puiKeySize, size uiMaxKeySize, void** ppvData);
 	bool	Iterate(SIndexTreeMemoryUnsafeIterator* psIterator, void* pvDestKey, size* puiKeySize, size uiMaxKeySize, void** ppvData);

@@ -256,14 +256,14 @@ CIndexTreeNodeMemory* CIndexTreeMemory::GetRoot(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CIndexTreeNodeMemory* CIndexTreeMemory::GetNode(uint8* pvKey, size iKeySize)
+CIndexTreeNodeMemory* CIndexTreeMemory::GetNode(uint8* puiKey, size iKeySize)
 {
 	CIndexTreeNodeMemory*	pcCurrent;
 	size					i;
 	size					c;
 	bool					bExecute;
 
-	if ((iKeySize == 0) || (pvKey == NULL))
+	if ((iKeySize == 0) || (puiKey == NULL))
 	{
 		return NULL;
 	}
@@ -272,7 +272,7 @@ CIndexTreeNodeMemory* CIndexTreeMemory::GetNode(uint8* pvKey, size iKeySize)
 	bExecute = StartKey(&i, iKeySize);
 	while (bExecute)
 	{
-		c = ((uint8*)pvKey)[i];
+		c = ((uint8*)puiKey)[i];
 
 		pcCurrent = pcCurrent->Get(c);
 		if (pcCurrent == NULL)
@@ -289,7 +289,7 @@ CIndexTreeNodeMemory* CIndexTreeMemory::GetNode(uint8* pvKey, size iKeySize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CIndexTreeNodeMemory* CIndexTreeMemory::GetNodeFromLongestPartialKey(uint8* pvKey, size iKeySize)
+CIndexTreeNodeMemory* CIndexTreeMemory::GetNodeFromLongestPartialKey(uint8* puiKey, size iKeySize)
 {
 	CIndexTreeNodeMemory*	pcCurrent;
 	size					i;
@@ -297,7 +297,7 @@ CIndexTreeNodeMemory* CIndexTreeMemory::GetNodeFromLongestPartialKey(uint8* pvKe
 	bool					bExecute;
 	CIndexTreeNodeMemory*	pcFound;
 
-	if ((iKeySize == 0) || (pvKey == NULL))
+	if ((iKeySize == 0) || (puiKey == NULL))
 	{
 		return NULL;
 	}
@@ -307,7 +307,7 @@ CIndexTreeNodeMemory* CIndexTreeMemory::GetNodeFromLongestPartialKey(uint8* pvKe
 	bExecute = StartKey(&i, iKeySize);
 	while (bExecute)
 	{
-		c = ((uint8*)pvKey)[i];
+		c = ((uint8*)puiKey)[i];
 
 		pcCurrent = pcCurrent->Get(c);
 		if (pcCurrent == NULL)
@@ -328,12 +328,12 @@ CIndexTreeNodeMemory* CIndexTreeMemory::GetNodeFromLongestPartialKey(uint8* pvKe
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeMemory::Get(uint8* pvKey, size iKeySize, void* pvDestData, size* puiDataSize, size uiMaxDataSize)
+bool CIndexTreeMemory::Get(uint8* puiKey, size iKeySize, void* pvDestData, size* puiDataSize, size uiMaxDataSize)
 {
 	CIndexTreeNodeMemory*	pcNode;
 	size					uiDataSize;
 
-	pcNode = GetNode(pvKey, iKeySize);
+	pcNode = GetNode(puiKey, iKeySize);
 	return GetNodeData(pcNode, uiDataSize, puiDataSize, pvDestData, uiMaxDataSize);
 }
 
@@ -342,12 +342,12 @@ bool CIndexTreeMemory::Get(uint8* pvKey, size iKeySize, void* pvDestData, size* 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeMemory::GetLongestPartial(uint8* pvKey, size iKeySize, void* pvDestData, size* puiDataSize, size uiMaxDataSize)
+bool CIndexTreeMemory::GetLongestPartial(uint8* puiKey, size iKeySize, void* pvDestData, size* puiDataSize, size uiMaxDataSize)
 {
 	CIndexTreeNodeMemory*	pcNode;
 	size					uiDataSize;
 
-	pcNode = GetNodeFromLongestPartialKey(pvKey, iKeySize);
+	pcNode = GetNodeFromLongestPartialKey(puiKey, iKeySize);
 	return GetNodeData(pcNode, uiDataSize, puiDataSize, pvDestData, uiMaxDataSize);
 }
 
@@ -391,7 +391,7 @@ bool CIndexTreeMemory::GetNodeData(CIndexTreeNodeMemory* pcNode, size& uiDataSiz
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void* CIndexTreeMemory::Put(uint8* pvKey, size iKeySize, const void* pvData, size iDataSize)
+void* CIndexTreeMemory::Put(uint8* puiKey, size iKeySize, const void* pvData, size iDataSize)
 {
 	CIndexTreeNodeMemory*	pcCurrent;
 	size					uiDataSize;
@@ -401,7 +401,7 @@ void* CIndexTreeMemory::Put(uint8* pvKey, size iKeySize, const void* pvData, siz
 
 	uiDataSize = iDataSize;
 
-	pcCurrent = GetOrAllocateKey(pvKey, iKeySize);
+	pcCurrent = GetOrAllocateKey(puiKey, iKeySize);
 	if (pcCurrent == NULL)
 	{
 		return NULL;
@@ -441,7 +441,7 @@ void* CIndexTreeMemory::Put(uint8* pvKey, size iKeySize, const void* pvData, siz
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CIndexTreeNodeMemory* CIndexTreeMemory::GetOrAllocateKey(uint8* pvKey, size iKeySize)
+CIndexTreeNodeMemory* CIndexTreeMemory::GetOrAllocateKey(uint8* puiKey, size iKeySize)
 {
 	CIndexTreeNodeMemory*	pcCurrent;
 	size					c;
@@ -457,7 +457,7 @@ CIndexTreeNodeMemory* CIndexTreeMemory::GetOrAllocateKey(uint8* pvKey, size iKey
 	bExecute = StartKey(&i, iKeySize);
 	while (bExecute)
 	{
-		c = ((uint8*)pvKey)[i];
+		c = ((uint8*)puiKey)[i];
 		pcCurrent = SetOldWithCurrent(pcCurrent, c);
 		bExecute = LoopKey(&i, iKeySize);
 	}
@@ -587,12 +587,12 @@ CIndexTreeNodeMemory* CIndexTreeMemory::ReallocateNodeForSmallerData(CIndexTreeN
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CIndexTreeNodeMemory* CIndexTreeMemory::ReallocateNodeForRemove(CIndexTreeNodeMemory* pcNode, size tNewNodeSize)
+CIndexTreeNodeMemory* CIndexTreeMemory::ReallocateNodeForRemove(CIndexTreeNodeMemory* pcNode, size uiNewNodeSize)
 {
 	CIndexTreeNodeMemory* pcOldNode;
 
 	pcOldNode = pcNode;
-	pcNode = (CIndexTreeNodeMemory*)Realloc(pcNode, tNewNodeSize);
+	pcNode = (CIndexTreeNodeMemory*)Realloc(pcNode, uiNewNodeSize);
 	if (pcNode)
 	{
 		RemapNodePointers(pcOldNode, pcNode);
@@ -659,14 +659,14 @@ CIndexTreeNodeMemory* CIndexTreeMemory::SetOldWithCurrent(CIndexTreeNodeMemory* 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeMemory::Remove(uint8* pvKey, size iKeySize)
+bool CIndexTreeMemory::Remove(uint8* puiKey, size iKeySize)
 {
 	size					c;
 	CIndexTreeNodeMemory*	pcCurrent;
 	size					i;
 	bool					bExecute;
 
-	if ((iKeySize == 0) || (pvKey == NULL))
+	if ((iKeySize == 0) || (puiKey == NULL))
 	{
 		return false;
 	}
@@ -675,7 +675,7 @@ bool CIndexTreeMemory::Remove(uint8* pvKey, size iKeySize)
 	bExecute = StartKey(&i, iKeySize);
 	while (bExecute)
 	{
-		c = ((uint8*)pvKey)[i];
+		c = ((uint8*)puiKey)[i];
 		pcCurrent = pcCurrent->Get(c);
 		if (pcCurrent == NULL)
 		{
@@ -1112,7 +1112,7 @@ void CIndexTreeMemory::SetDataIOCallback(CDataIO* pcDataIO, CIndexTreeDataSize* 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CIndexTreeMemory::GetKey(void* pvData, uint8* pvDestKey, size iDestKeySize)
+size CIndexTreeMemory::GetKey(void* pvData, uint8* puiDestKey, size iDestKeySize)
 {
 	CIndexTreeNodeMemory*	pcNode;
 
@@ -1125,7 +1125,7 @@ size CIndexTreeMemory::GetKey(void* pvData, uint8* pvDestKey, size iDestKeySize)
 
 	GetReorderData(pcNode);
 
-	return GetNodeKey(pcNode, pvDestKey, iDestKeySize);
+	return GetNodeKey(pcNode, puiDestKey, iDestKeySize);
 }
 
 
@@ -1151,7 +1151,7 @@ size CIndexTreeMemory::GetNodeKeySize(CIndexTreeNode* pcNode)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CIndexTreeMemory::GetNodeKey(CIndexTreeNode* pcNode, uint8* pvDestKey, size iDestKeySize)
+size CIndexTreeMemory::GetNodeKey(CIndexTreeNode* pcNode, uint8* puiDestKey, size iDestKeySize)
 {
 	size	iKeySize;
 	size	iLength;
@@ -1167,7 +1167,7 @@ size CIndexTreeMemory::GetNodeKey(CIndexTreeNode* pcNode, uint8* pvDestKey, size
 	{
 		if (iKeySize < iDestKeySize)
 		{
-			pvDestKey[iKeySize] = (uint8)pcNode->GetIndexInParent();
+			puiDestKey[iKeySize] = (uint8)pcNode->GetIndexInParent();
 			iLength++;
 		}
 		iKeySize++;
@@ -1177,7 +1177,7 @@ size CIndexTreeMemory::GetNodeKey(CIndexTreeNode* pcNode, uint8* pvDestKey, size
 	if (meReverseKey == IKR_No)
 	{
 		//The key is already reversed by revese node traversal.
-		ReverseBytes(pvDestKey, iLength);
+		ReverseBytes(puiDestKey, iLength);
 	}
 	else if (meReverseKey == IKR_Unknown)
 	{
@@ -1187,7 +1187,7 @@ size CIndexTreeMemory::GetNodeKey(CIndexTreeNode* pcNode, uint8* pvDestKey, size
 
 	if (iKeySize < iDestKeySize)
 	{
-		pvDestKey[iKeySize] = 0;
+		puiDestKey[iKeySize] = 0;
 	}
 
 	return iKeySize;
@@ -1242,7 +1242,7 @@ size CIndexTreeMemory::GetNodeData(CIndexTreeNode* pcNode, void* pvDestData, siz
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeMemory::StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, void* pvData, size* piDataSize, size iMaxDataSize)
+bool CIndexTreeMemory::StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void* pvData, size* piDataSize, size iMaxDataSize)
 {
 	SIndexTreeMemoryUnsafeIterator	sIter;
 	size							iDataSize;
@@ -1262,7 +1262,7 @@ bool CIndexTreeMemory::StartIteration(SIndexTreeMemoryIterator* psIterator, uint
 	if (bResult)
 	{
 		SetIteratorKey(psIterator, sIter.pcNode);
-		CopyData((uint8*)pvKey, psIterator->acKey.GetData(), psIterator->iKeyLength, iMaxKeySize);
+		CopyData((uint8*)puiKey, psIterator->acKey.GetData(), psIterator->iKeyLength, iMaxKeySize);
 		SafeAssign(piKeySize, psIterator->iKeyLength);
 		if (piDataSize)
 		{
@@ -1287,7 +1287,7 @@ bool CIndexTreeMemory::StartIteration(SIndexTreeMemoryIterator* psIterator, uint
 // False at the end, which frees the iterator's key.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeMemory::Iterate(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, void* pvData, size* piDataSize, size iMaxDataSize)
+bool CIndexTreeMemory::Iterate(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void* pvData, size* piDataSize, size iMaxDataSize)
 {
 	SIndexTreeMemoryUnsafeIterator	sIter;
 	size							iDataSize;
@@ -1312,7 +1312,7 @@ bool CIndexTreeMemory::Iterate(SIndexTreeMemoryIterator* psIterator, uint8* pvKe
 	if (bResult)
 	{
 		SetIteratorKey(psIterator, sIter.pcNode);
-		CopyData((uint8*)pvKey, psIterator->acKey.GetData(), psIterator->iKeyLength, iMaxKeySize);
+		CopyData((uint8*)puiKey, psIterator->acKey.GetData(), psIterator->iKeyLength, iMaxKeySize);
 		SafeAssign(piKeySize, psIterator->iKeyLength);
 		if (piDataSize)
 		{
@@ -1387,7 +1387,7 @@ bool SIndexTreeMemoryIterator::IsLive(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeMemory::StartIteration(SIndexTreeMemoryUnsafeIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, void** ppvData, size* piDataSize)
+bool CIndexTreeMemory::StartIteration(SIndexTreeMemoryUnsafeIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void** ppvData, size* piDataSize)
 {
 	if (mpcRoot == NULL)
 	{
@@ -1397,7 +1397,7 @@ bool CIndexTreeMemory::StartIteration(SIndexTreeMemoryUnsafeIterator* psIterator
 	psIterator->pcNode = mpcRoot;
 	psIterator->iIndex = mpcRoot->GetFirstIndex();
 
-	return Iterate(psIterator, pvKey, piKeySize, iMaxKeySize, ppvData, piDataSize);
+	return Iterate(psIterator, puiKey, piKeySize, iMaxKeySize, ppvData, piDataSize);
 }
 
 
@@ -1405,7 +1405,7 @@ bool CIndexTreeMemory::StartIteration(SIndexTreeMemoryUnsafeIterator* psIterator
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeMemory::Iterate(SIndexTreeMemoryUnsafeIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, void** pvData, size* piDataSize)
+bool CIndexTreeMemory::Iterate(SIndexTreeMemoryUnsafeIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void** ppvData, size* piDataSize)
 {
 	void*	pvDataTemp;
 	size	iKeySize;
@@ -1413,17 +1413,17 @@ bool CIndexTreeMemory::Iterate(SIndexTreeMemoryUnsafeIterator* psIterator, uint8
 	if (StepNext(psIterator))
 	{
 		pvDataTemp = psIterator->pcNode->GetDataPtr();
-		if (pvData)
+		if (ppvData)
 		{
-			*pvData = pvDataTemp;
+			*ppvData = pvDataTemp;
 		}
 		if (piDataSize)
 		{
 			*piDataSize = psIterator->pcNode->GetDataSize();
 		}
-		if (pvKey)
+		if (puiKey)
 		{
-			iKeySize = GetNodeKey(psIterator->pcNode, pvKey, iMaxKeySize);
+			iKeySize = GetNodeKey(psIterator->pcNode, puiKey, iMaxKeySize);
 			if (piKeySize)
 			{
 				*piKeySize = iKeySize;
@@ -1617,34 +1617,34 @@ void CIndexTreeMemory::PrintChildren(CChars* pszDest, bool bShowFlags, bool bSho
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void AppendIndexTreeMemoryNodeDescrition(CChars* psz, CIndexTreeNodeMemory* pcCurrent, size uIndexFromParent)
+void AppendIndexTreeMemoryNodeDescrition(CChars* psz, CIndexTreeNodeMemory* pcCurrent, size uiIndexFromParent)
 {
 	char	szArrow[] = " -> ";
 	bool	bHasChildren;
 	bool	bHasObject;
 
-	if (uIndexFromParent == MAX_SIZE)
+	if (uiIndexFromParent == MAX_SIZE)
 	{
 		psz->Append("  root -> ");
 	}
 	else
 	{
-		if ((uIndexFromParent >= 32) && (uIndexFromParent <= 126))
+		if ((uiIndexFromParent >= 32) && (uiIndexFromParent <= 126))
 		{
 			psz->Append("  ");
-			psz->Append((char)uIndexFromParent);
+			psz->Append((char)uiIndexFromParent);
 		}
 		else
 		{
-			if (uIndexFromParent < 10)
+			if (uiIndexFromParent < 10)
 			{
 				psz->Append("  ");
 			}
-			else if (uIndexFromParent < 100)
+			else if (uiIndexFromParent < 100)
 			{
 				psz->Append(" ");
 			}
-			psz->Append(uIndexFromParent);
+			psz->Append(uiIndexFromParent);
 		}
 
 		bHasObject = pcCurrent->HasData();
@@ -1670,14 +1670,14 @@ void AppendIndexTreeMemoryNodeDescrition(CChars* psz, CIndexTreeNodeMemory* pcCu
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexTreeMemory::DebugNodeChildren(CChars* pszDest, CIndexTreeNodeMemory* pcCurrent, size uIndexFromParent, bool bShowFlags, bool bShowSize)
+void CIndexTreeMemory::DebugNodeChildren(CChars* pszDest, CIndexTreeNodeMemory* pcCurrent, size uiIndexFromParent, bool bShowFlags, bool bShowSize)
 {
 	CChars	szMemory;
 	CChars	sz;
 	CChars	szFlags;
 
 	szMemory.Init();
-	AppendIndexTreeMemoryNodeDescrition(&szMemory, pcCurrent, uIndexFromParent);
+	AppendIndexTreeMemoryNodeDescrition(&szMemory, pcCurrent, uiIndexFromParent);
 
 	szFlags.Init();
 	if (bShowFlags)
@@ -1764,7 +1764,7 @@ void CIndexTreeMemory::RecursePrintNodes(CChars* pszDest, CIndexTreeRecursor* pc
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexTreeMemory::DebugKey(CChars* pszDest, uint8* pvKey, size iKeySize, bool bSkipRoot, bool bShowFlags, bool bShowSize, bool bKeyAlreadyReversed)
+void CIndexTreeMemory::DebugKey(CChars* pszDest, uint8* puiKey, size iKeySize, bool bSkipRoot, bool bShowFlags, bool bShowSize, bool bKeyAlreadyReversed)
 {
 	CIndexTreeNodeMemory*	pcCurrent;
 	size					c;
@@ -1790,7 +1790,7 @@ void CIndexTreeMemory::DebugKey(CChars* pszDest, uint8* pvKey, size iKeySize, bo
 
 	while (bExecute)
 	{
-		c = ((uint8*)pvKey)[i];
+		c = ((uint8*)puiKey)[i];
 		if (pcCurrent != NULL)
 		{
 			pcCurrent = DebugNode(pszDest, pcCurrent, c, bShowFlags, bShowSize);
@@ -2170,11 +2170,11 @@ bool CIndexTreeMemory::RecurseValidateNodeTree(CIndexTreeRecursor* pcCursor)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeMemory::HasKey(uint8* pvKey, size iKeySize)
+bool CIndexTreeMemory::HasKey(uint8* puiKey, size iKeySize)
 {
 	CIndexTreeNodeMemory* pcNode;
 
-	pcNode = GetNode(pvKey, iKeySize);
+	pcNode = GetNode(puiKey, iKeySize);
 	if (pcNode == NULL)
 	{
 		return false;
@@ -2197,11 +2197,11 @@ bool CIndexTreeMemory::HasKey(uint8* pvKey, size iKeySize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CIndexTreeMemory::GetDataSize(uint8* pvKey, size iKeySize)
+size CIndexTreeMemory::GetDataSize(uint8* puiKey, size iKeySize)
 {
 	CIndexTreeNodeMemory* pcNode;
 
-	pcNode = GetNode(pvKey, iKeySize);
+	pcNode = GetNode(puiKey, iKeySize);
 	if (pcNode == NULL)
 	{
 		return 0;

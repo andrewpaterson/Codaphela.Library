@@ -22,14 +22,14 @@ public:
 	void				FreeIterator(CIndexTreeIterator* pcIter) override ;
 
 protected:
-	bool	Put(uint8* pvKey, size iKeySize, const void* pvData, size iDataSize) override;
-	bool	Get(uint8* pvKey, size iKeySize, void* pvData, size* piDataSize, size uiMaxDataSize) override;
-	size	DataSize(uint8* pvKey, size iKeySize) override;
-	bool	Remove(uint8* pvKey, size iKeySize) override;
-	bool	Has(uint8* pvKey, size iKeySize) override;
+	bool	Put(uint8* puiKey, size iKeySize, const void* pvData, size iDataSize) override;
+	bool	Get(uint8* puiKey, size iKeySize, void* pvData, size* piDataSize, size uiMaxDataSize) override;
+	size	DataSize(uint8* puiKey, size iKeySize) override;
+	bool	Remove(uint8* puiKey, size iKeySize) override;
+	bool	Has(uint8* puiKey, size iKeySize) override;
 
-	bool	Flush(uint8* pvKey, size iKeySize) override;
-	bool	Evict(uint8* pvKey, size iKeySize) override;
+	bool	Flush(uint8* puiKey, size iKeySize) override;
+	bool	Evict(uint8* puiKey, size iKeySize) override;
 };
 
 

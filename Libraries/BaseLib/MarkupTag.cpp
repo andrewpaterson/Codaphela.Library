@@ -160,11 +160,11 @@ size CMarkupTag::GetNumAttributes(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void* CMarkupTag::GetAttribute(size uiIndex, uint* puiType, char** szName)
+void* CMarkupTag::GetAttribute(size uiIndex, uint* puiType, char** pszName)
 {
 	void*	pvData;
 
-	mcAttributes.Get(uiIndex, &pvData, puiType, szName);
+	mcAttributes.Get(uiIndex, &pvData, puiType, pszName);
 	return pvData;
 }
 

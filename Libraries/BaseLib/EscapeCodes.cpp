@@ -157,64 +157,64 @@ char* GetEscapeString(char cCurrent, char* szDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* GetEscapeString(uint8 cCurrent, char* szDest)
+char* GetEscapeString(uint8 uiCurrent, char* szDest)
 {
-	if (cCurrent == '\\')
+	if (uiCurrent == '\\')
 	{
 		StrEscapeChar('\\', szDest);
 	}
-	else if (cCurrent == '\n')
+	else if (uiCurrent == '\n')
 	{
 		StrEscapeChar('n', szDest);
 	}
-	else if (cCurrent == '\"')
+	else if (uiCurrent == '\"')
 	{
 		StrEscapeChar('\"', szDest);
 	}
-	else if (cCurrent == '\'')
+	else if (uiCurrent == '\'')
 	{
 		StrEscapeChar('\'', szDest);
 	}
-	else if (cCurrent == '\?')
+	else if (uiCurrent == '\?')
 	{
 		StrEscapeChar('?', szDest);
 	}
-	else if (cCurrent == '\0')
+	else if (uiCurrent == '\0')
 	{
 		StrEscapeChar('0', szDest);
 	}
-	else if (cCurrent == '\a')
+	else if (uiCurrent == '\a')
 	{
 		StrEscapeChar('a', szDest);
 	}
-	else if (cCurrent == '\b')
+	else if (uiCurrent == '\b')
 	{
 		StrEscapeChar('b', szDest);
 	}
-	else if (cCurrent == '\f')
+	else if (uiCurrent == '\f')
 	{
 		StrEscapeChar('f', szDest);
 	}
-	else if (cCurrent == '\r')
+	else if (uiCurrent == '\r')
 	{
 		StrEscapeChar('r', szDest);
 	}
-	else if (cCurrent == '\t')
+	else if (uiCurrent == '\t')
 	{
 		StrEscapeChar('t', szDest);
 	}
-	else if (cCurrent == '\v')
+	else if (uiCurrent == '\v')
 	{
 		StrEscapeChar('v', szDest);
 	}
-	else if (((cCurrent >= 32) && (cCurrent <= 126)) || (cCurrent == 128) || ((cCurrent >= 130) && (cCurrent <= 254)))
+	else if (((uiCurrent >= 32) && (uiCurrent <= 126)) || (uiCurrent == 128) || ((uiCurrent >= 130) && (uiCurrent <= 254)))
 	{
-		szDest[0] = cCurrent;
+		szDest[0] = uiCurrent;
 		szDest[1] = '\0';
 	}
 	else
 	{
-		StrEscapeHex(cCurrent, szDest);
+		StrEscapeHex(uiCurrent, szDest);
 	}
 
 	return szDest;

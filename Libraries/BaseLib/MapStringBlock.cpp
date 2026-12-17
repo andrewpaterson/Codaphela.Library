@@ -110,7 +110,7 @@ void* CMapStringBlock::Put(const char* szKey, size uiDataSize)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CMapStringBlock::Put(const char* szKey, const void* psData, size uiDataSize)
+bool CMapStringBlock::Put(const char* szKey, const void* pvData, size uiDataSize)
 {
 	size	iStrLen;
 
@@ -120,7 +120,7 @@ bool CMapStringBlock::Put(const char* szKey, const void* psData, size uiDataSize
 	}
 
 	iStrLen = StrLen(szKey) + 1;
-	return CMapBlock::Put(szKey, iStrLen, psData, uiDataSize);
+	return CMapBlock::Put(szKey, iStrLen, pvData, uiDataSize);
 }
 //////////////////////////////////////////////////////////////////////////
 //																		//

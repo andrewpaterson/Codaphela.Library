@@ -72,7 +72,7 @@ public:
 			void*	GetIntPtr(int32 iKey);
 			void*	GetStringData(const char* pszKey, size* piDataSize = NULL);
 			char*	GetStringString(const char* pszKey);
-			char	GetStringChar(const char* pszKey, char iNullValue = -1);
+			char	GetStringChar(const char* pszKey, char cNullValue = -1);
 			int16	GetStringShort(char* pszKey, int16 iNullValue = -1);
 			int32	GetStringInt(const char* pszKey, int32 iNullValue = -1);
 			int64	GetStringLong(const char* pszKey, int64 iNullValue = -1LL);
@@ -95,8 +95,8 @@ public:
 			bool	DeleteString(const char* pszKey);
 			bool	DeleteKey(void* pvKey, size iKeySize);
 
-			size	DataSizeInt(int16 lliKey);
-			size	DataSizeShort(int32 lliKey);
+			size	DataSizeInt(int16 iKey);
+			size	DataSizeShort(int32 iKey);
 			size	DataSizeLong(int64 lliKey);
 			size	DataSizeString(char* pszKey);
 			size	DataSizeKey(void* pvKey, size iKeySize);

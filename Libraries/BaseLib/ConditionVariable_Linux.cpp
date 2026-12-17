@@ -6,16 +6,16 @@
 static_assert(sizeof(pthread_cond_t) <= CONDITION_VARIABLE_HANDLE_SIZE, "CONDITION_VARIABLE_HANDLE_SIZE is too small for a pthread_cond_t.");
 
 
-pthread_mutex_t&	NativeMutex(uint8* paMutex);
+pthread_mutex_t&	NativeMutex(uint8* puiMutex);
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static pthread_cond_t& NativeCondition(uint8* paCondition)
+static pthread_cond_t& NativeCondition(uint8* puiCondition)
 {
-	return *(pthread_cond_t*)paCondition;
+	return *(pthread_cond_t*)puiCondition;
 }
 
 

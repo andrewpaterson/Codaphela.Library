@@ -31,8 +31,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define SafeKill(p) if (p) { p->Kill(); free(p); p = NULL; }
 
 
-int ComparePtr(const void* arg1, const void* arg2);
-int ComparePtrPtr(const void* arg1, const void* arg2);
+int ComparePtr(const void* pv1, const void* pv2);
+int ComparePtrPtr(const void* pv1, const void* pv2);
 
 
 #endif // __POINTER_FUNCTIONS_H__

@@ -10,9 +10,9 @@ static_assert(sizeof(pthread_mutex_t) <= MUTEX_HANDLE_SIZE, "MUTEX_HANDLE_SIZE i
 //
 //
 //////////////////////////////////////////////////////////////////////////
-pthread_mutex_t& NativeMutex(uint8* paMutex)
+pthread_mutex_t& NativeMutex(uint8* puiMutex)
 {
-	return *(pthread_mutex_t*)paMutex;
+	return *(pthread_mutex_t*)puiMutex;
 }
 
 

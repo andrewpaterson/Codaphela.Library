@@ -47,12 +47,12 @@ void CIndexBlock::Kill(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CIndexBlock::Get(uint8* pvKey, size iKeySize, void** ppvData, size* piDataSize)
+bool CIndexBlock::Get(uint8* puiKey, size iKeySize, void** ppvData, size* piDataSize)
 {
 	SIndexBlockNode		sNode;
 	bool				bResult;
 
-	bResult = mcIndex.Get(pvKey, iKeySize, &sNode, NULL, sizeof(SIndexBlockNode));
+	bResult = mcIndex.Get(puiKey, iKeySize, &sNode, NULL, sizeof(SIndexBlockNode));
 	if (bResult)
 	{
 		SafeAssign(ppvData, sNode.pvData);
@@ -70,12 +70,12 @@ bool CIndexBlock::Get(uint8* pvKey, size iKeySize, void** ppvData, size* piDataS
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void* CIndexBlock::Get(uint8* pvKey, size iKeySize)
+void* CIndexBlock::Get(uint8* puiKey, size iKeySize)
 {
 	SIndexBlockNode		sNode;
 	bool				bResult;
 
-	bResult = mcIndex.Get(pvKey, iKeySize, &sNode, NULL, sizeof(SIndexBlockNode));
+	bResult = mcIndex.Get(puiKey, iKeySize, &sNode, NULL, sizeof(SIndexBlockNode));
 	if (bResult)
 	{
 		return sNode.pvData;
@@ -91,12 +91,12 @@ void* CIndexBlock::Get(uint8* pvKey, size iKeySize)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CIndexBlock::GetLongestPartial(uint8* pvKey, size iKeySize, void** ppvData, size* piDataSize)
+bool CIndexBlock::GetLongestPartial(uint8* puiKey, size iKeySize, void** ppvData, size* piDataSize)
 {
 	SIndexBlockNode		sNode;
 	bool				bResult;
 
-	bResult = mcIndex.GetLongestPartial(pvKey, iKeySize, &sNode, NULL, sizeof(SIndexBlockNode));
+	bResult = mcIndex.GetLongestPartial(puiKey, iKeySize, &sNode, NULL, sizeof(SIndexBlockNode));
 	if (bResult)
 	{
 		SafeAssign(ppvData, sNode.pvData);
@@ -114,12 +114,12 @@ bool CIndexBlock::GetLongestPartial(uint8* pvKey, size iKeySize, void** ppvData,
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void* CIndexBlock::GetLongestPartial(uint8* pvKey, size iKeySize)
+void* CIndexBlock::GetLongestPartial(uint8* puiKey, size iKeySize)
 {
 	SIndexBlockNode		sNode;
 	bool				bResult;
 
-	bResult = mcIndex.GetLongestPartial(pvKey, iKeySize, &sNode, NULL, sizeof(SIndexBlockNode));
+	bResult = mcIndex.GetLongestPartial(puiKey, iKeySize, &sNode, NULL, sizeof(SIndexBlockNode));
 	if (bResult)
 	{
 		return sNode.pvData;
@@ -135,7 +135,7 @@ void* CIndexBlock::GetLongestPartial(uint8* pvKey, size iKeySize)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void* CIndexBlock::Put(uint8* pvKey, size iKeySize, size iDataSize)
+void* CIndexBlock::Put(uint8* puiKey, size iKeySize, size iDataSize)
 {
 	SIndexBlockNode		sNode;
 	void*				pvData;
@@ -143,7 +143,7 @@ void* CIndexBlock::Put(uint8* pvKey, size iKeySize, size iDataSize)
 	pvData = Malloc(iDataSize);
 	sNode.iDataSize = iDataSize;
 	sNode.pvData = pvData;
-	mcIndex.Put(pvKey, iKeySize, &sNode, sizeof(sNode));
+	mcIndex.Put(puiKey, iKeySize, &sNode, sizeof(sNode));
 	return pvData;
 }
 
@@ -152,11 +152,11 @@ void* CIndexBlock::Put(uint8* pvKey, size iKeySize, size iDataSize)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CIndexBlock::Put(uint8* pvKey, size iKeySize, const void* pvData, size iDataSize)
+bool CIndexBlock::Put(uint8* puiKey, size iKeySize, const void* pvData, size iDataSize)
 {
 	void*	pv;
 
-	pv = Put(pvKey, iKeySize, iDataSize);
+	pv = Put(puiKey, iKeySize, iDataSize);
 	if (pv)
 	{
 		memcpy(pv, pvData, iDataSize);
@@ -173,15 +173,15 @@ bool CIndexBlock::Put(uint8* pvKey, size iKeySize, const void* pvData, size iDat
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CIndexBlock::Remove(uint8* pvKey, size iKeySize)
+bool CIndexBlock::Remove(uint8* puiKey, size iKeySize)
 {
 	SIndexBlockNode		sNode;
 	bool				bExists;
 
-	bExists = mcIndex.Get(pvKey, iKeySize, &sNode, NULL, sizeof(SIndexBlockNode));
+	bExists = mcIndex.Get(puiKey, iKeySize, &sNode, NULL, sizeof(SIndexBlockNode));
 	if (bExists)
 	{
-		return mcIndex.Remove(pvKey, iKeySize);
+		return mcIndex.Remove(puiKey, iKeySize);
 	}
 	else
 	{
@@ -214,11 +214,11 @@ void CIndexBlock::SetDataFreeCallback(CDataFree* pcDataFree)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-size CIndexBlock::DataSize(uint8* pvKey, size iKeySize)
+size CIndexBlock::DataSize(uint8* puiKey, size iKeySize)
 {
 	size	iDataSize;
 
-	if (Get(pvKey, iKeySize, NULL, &iDataSize))
+	if (Get(puiKey, iKeySize, NULL, &iDataSize))
 	{
 		return iDataSize;
 	}
@@ -230,9 +230,9 @@ size CIndexBlock::DataSize(uint8* pvKey, size iKeySize)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CIndexBlock::HasKey(uint8* pvKey, size iKeySize)
+bool CIndexBlock::HasKey(uint8* puiKey, size iKeySize)
 {
-	return mcIndex.HasKey(pvKey, iKeySize);
+	return mcIndex.HasKey(puiKey, iKeySize);
 }
 
 
@@ -279,12 +279,12 @@ bool CIndexBlock::Iterate(SIndexTreeMemoryUnsafeIterator* psIterator, void** ppv
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CIndexBlock::StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, void** ppvData, size* puiDataSize, size uiMaxDataSize)
+bool CIndexBlock::StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void** ppvData, size* puiDataSize, size uiMaxDataSize)
 {
 	bool				bResult;
 	SIndexBlockNode		sNode;
 
-	bResult = mcIndex.StartIteration(psIterator, (uint8*)pvKey, piKeySize, iMaxKeySize, (void*)&sNode, NULL, sizeof(SIndexBlockNode));
+	bResult = mcIndex.StartIteration(psIterator, (uint8*)puiKey, piKeySize, iMaxKeySize, (void*)&sNode, NULL, sizeof(SIndexBlockNode));
 	if (bResult)
 	{
 		if (sNode.pvData)
@@ -301,12 +301,12 @@ bool CIndexBlock::StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* pv
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CIndexBlock::Iterate(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, void** ppvData, size* puiDataSize, size uiMaxDataSize)
+bool CIndexBlock::Iterate(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void** ppvData, size* puiDataSize, size uiMaxDataSize)
 {
 	bool				bResult;
 	SIndexBlockNode		sNode;
 
-	bResult = mcIndex.Iterate(psIterator, (uint8*)pvKey, piKeySize, iMaxKeySize, (void*)&sNode, NULL, sizeof(SIndexBlockNode));
+	bResult = mcIndex.Iterate(psIterator, (uint8*)puiKey, piKeySize, iMaxKeySize, (void*)&sNode, NULL, sizeof(SIndexBlockNode));
 	if (bResult)
 	{
 		if (sNode.pvData)

@@ -31,7 +31,7 @@ template<class PRIMITIVE>
 class CArrayCharBase : public PRIMITIVE
 {
 public:
-	void	AddList(char iStop, ...);
+	void	AddList(char cStop, ...);
 };
 
 

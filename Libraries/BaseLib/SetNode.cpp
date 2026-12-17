@@ -7,9 +7,9 @@
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int SSNode::Compare(const void* arg1, const void* arg2)
+int SSNode::Compare(const void* pv1, const void* pv2)
 {
-	return fCompare(arg1, arg2);
+	return fCompare(pv1, pv2);
 }
 
 
@@ -17,7 +17,7 @@ int SSNode::Compare(const void* arg1, const void* arg2)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int CompareSNode(const void* arg1, const void* arg2)
+int CompareSNode(const void* pv1, const void* pv2)
 {
 	SSNode*		pNode1;
 	SSNode*		pNode2;
@@ -25,8 +25,8 @@ int CompareSNode(const void* arg1, const void* arg2)
 	void*		pvData2;
 	int			iResult;
 
-	pNode1 = *((SSNode**)arg1);
-	pNode2 = *((SSNode**)arg2);
+	pNode1 = *((SSNode**)pv1);
+	pNode2 = *((SSNode**)pv2);
 	pvData1 = HeaderGetData<SSNode, void>(pNode1);
 	pvData2 = HeaderGetData<SSNode, void>(pNode2);
 
@@ -39,7 +39,7 @@ int CompareSNode(const void* arg1, const void* arg2)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int CompareSNodeData(const void* arg1, const void* arg2)
+int CompareSNodeData(const void* pv1, const void* pv2)
 {
 	SSNode*		pNode1;
 	SSNode*		pNode2;
@@ -47,8 +47,8 @@ int CompareSNodeData(const void* arg1, const void* arg2)
 	void*		pvData2;
 	int			iResult;
 
-	pNode1 = *((SSNode**)arg1);
-	pNode2 = *((SSNode**)arg2);
+	pNode1 = *((SSNode**)pv1);
+	pNode2 = *((SSNode**)pv2);
 	pvData1 = HeaderGetData<SSNode, void>(pNode1);
 	pvData2 = HeaderGetData<SSNode, void>(pNode2);
 

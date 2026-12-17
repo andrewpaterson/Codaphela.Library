@@ -83,9 +83,9 @@ bool CIndexTreeFileAccess::ValidateIndex(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeFileAccess::Put(uint8* pvKey, size iKeySize, const void* pvData, size iDataSize)
+bool CIndexTreeFileAccess::Put(uint8* puiKey, size iKeySize, const void* pvData, size iDataSize)
 {
-	return mpcTree->Put(pvKey, iKeySize, pvData, iDataSize);
+	return mpcTree->Put(puiKey, iKeySize, pvData, iDataSize);
 }
 
 
@@ -93,12 +93,12 @@ bool CIndexTreeFileAccess::Put(uint8* pvKey, size iKeySize, const void* pvData, 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeFileAccess::Get(uint8* pvKey, size iKeySize, void* pvData, size* piDataSize, size uiMaxDataSize)
+bool CIndexTreeFileAccess::Get(uint8* puiKey, size iKeySize, void* pvData, size* piDataSize, size uiMaxDataSize)
 {
 	size	iDataSize;
 	bool	bResult;
 
-	bResult = mpcTree->Get(pvKey, iKeySize, pvData, &iDataSize, uiMaxDataSize);
+	bResult = mpcTree->Get(puiKey, iKeySize, pvData, &iDataSize, uiMaxDataSize);
 
 	SafeAssign(piDataSize, iDataSize);
 	return bResult;
@@ -109,9 +109,9 @@ bool CIndexTreeFileAccess::Get(uint8* pvKey, size iKeySize, void* pvData, size* 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeFileAccess::Remove(uint8* pvKey, size iKeySize)
+bool CIndexTreeFileAccess::Remove(uint8* puiKey, size iKeySize)
 {
-	return mpcTree->Remove(pvKey, iKeySize);
+	return mpcTree->Remove(puiKey, iKeySize);
 }
 
 
@@ -119,9 +119,9 @@ bool CIndexTreeFileAccess::Remove(uint8* pvKey, size iKeySize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CIndexTreeFileAccess::DataSize(uint8* pvKey, size iKeySize)
+size CIndexTreeFileAccess::DataSize(uint8* puiKey, size iKeySize)
 {
-	return mpcTree->GetDataSize(pvKey, iKeySize);
+	return mpcTree->GetDataSize(puiKey, iKeySize);
 }
 
 
@@ -129,9 +129,9 @@ size CIndexTreeFileAccess::DataSize(uint8* pvKey, size iKeySize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeFileAccess::Has(uint8* pvKey, size iKeySize)
+bool CIndexTreeFileAccess::Has(uint8* puiKey, size iKeySize)
 {
-	return mpcTree->HasKey(pvKey, iKeySize);
+	return mpcTree->HasKey(puiKey, iKeySize);
 }
 
 
@@ -139,9 +139,9 @@ bool CIndexTreeFileAccess::Has(uint8* pvKey, size iKeySize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeFileAccess::Flush(uint8* pvKey, size iKeySize)
+bool CIndexTreeFileAccess::Flush(uint8* puiKey, size iKeySize)
 {
-	return mpcTree->Flush(pvKey, iKeySize);
+	return mpcTree->Flush(puiKey, iKeySize);
 }
 
 
@@ -149,9 +149,9 @@ bool CIndexTreeFileAccess::Flush(uint8* pvKey, size iKeySize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeFileAccess::Evict(uint8* pvKey, size iKeySize)
+bool CIndexTreeFileAccess::Evict(uint8* puiKey, size iKeySize)
 {
-	return mpcTree->Evict(pvKey, iKeySize);
+	return mpcTree->Evict(puiKey, iKeySize);
 }
 
 

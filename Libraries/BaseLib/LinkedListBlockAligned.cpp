@@ -83,11 +83,11 @@ void CLinkedListBlockAligned::FreeNode(SLLAlignedNode* psNode)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void* CLinkedListBlockAligned::InsertAfterTail(lsize uiSize, uint16 iAlignment, int16 iOffset)
+void* CLinkedListBlockAligned::InsertAfterTail(lsize uiSize, uint16 uiAlignment, int16 iOffset)
 {
 	SLLAlignedNode*	psNode;
 
-	psNode = AllocateDetached(uiSize, iAlignment, iOffset);
+	psNode = AllocateDetached(uiSize, uiAlignment, iOffset);
 	return CBaseLinkedListBlock::InsertDetachedAfterTail(&psNode->sNode);
 }
 
@@ -96,11 +96,11 @@ void* CLinkedListBlockAligned::InsertAfterTail(lsize uiSize, uint16 iAlignment, 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void* CLinkedListBlockAligned::InsertBeforeHead(lsize uiSize, uint16 iAlignment, int16 iOffset)
+void* CLinkedListBlockAligned::InsertBeforeHead(lsize uiSize, uint16 uiAlignment, int16 iOffset)
 {
 	SLLAlignedNode* psNode;
 
-	psNode = AllocateDetached(uiSize, iAlignment, iOffset);
+	psNode = AllocateDetached(uiSize, uiAlignment, iOffset);
 	return CBaseLinkedListBlock::InsertDetachedBeforeHead(&psNode->sNode);
 }
 
@@ -109,13 +109,13 @@ void* CLinkedListBlockAligned::InsertBeforeHead(lsize uiSize, uint16 iAlignment,
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void* CLinkedListBlockAligned::InsertBeforeNode(void* psPos, lsize uiSize, uint16 iAlignment, int16 iOffset)
+void* CLinkedListBlockAligned::InsertBeforeNode(void* pvPos, lsize uiSize, uint16 uiAlignment, int16 iOffset)
 {
 	SLLAlignedNode*	psNode;
 	SLLAlignedNode*	psNodePos;
 
-	psNode = AllocateDetached(uiSize, iAlignment, iOffset);
-	psNodePos = DataGetHeader<SLLAlignedNode, void>(psPos);
+	psNode = AllocateDetached(uiSize, uiAlignment, iOffset);
+	psNodePos = DataGetHeader<SLLAlignedNode, void>(pvPos);
 	return CBaseLinkedListBlock::InsertDetachedBeforeNode(&psNode->sNode, &psNodePos->sNode);
 }
 
@@ -124,13 +124,13 @@ void* CLinkedListBlockAligned::InsertBeforeNode(void* psPos, lsize uiSize, uint1
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void* CLinkedListBlockAligned::InsertAfterNode(void* psPos, lsize uiSize, uint16 iAlignment, int16 iOffset)
+void* CLinkedListBlockAligned::InsertAfterNode(void* pvPos, lsize uiSize, uint16 uiAlignment, int16 iOffset)
 {
 	SLLAlignedNode*	psNode;
 	SLLAlignedNode*	psNodePos;
 
-	psNode = AllocateDetached(uiSize, iAlignment, iOffset);
-	psNodePos = DataGetHeader<SLLAlignedNode, void>(psPos);
+	psNode = AllocateDetached(uiSize, uiAlignment, iOffset);
+	psNodePos = DataGetHeader<SLLAlignedNode, void>(pvPos);
 	return CBaseLinkedListBlock::InsertDetachedAfterNode(&psNode->sNode, &psNodePos->sNode);
 }
 
@@ -139,7 +139,7 @@ void* CLinkedListBlockAligned::InsertAfterNode(void* psPos, lsize uiSize, uint16
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SLLAlignedNode* CLinkedListBlockAligned::AllocateDetached(lsize uiSize, uint16 iAlignment, int16 iOffset)
+SLLAlignedNode* CLinkedListBlockAligned::AllocateDetached(lsize uiSize, uint16 uiAlignment, int16 iOffset)
 {
 	void*				pvMem;
 	lsize				iTotalSize;
@@ -150,19 +150,19 @@ SLLAlignedNode* CLinkedListBlockAligned::AllocateDetached(lsize uiSize, uint16 i
 	{
 		return NULL;
 	}
-	if (iAlignment > 255)
+	if (uiAlignment > 255)
 	{
 		return NULL;
 	}
 
-	iCaclulatedOffset = ::CalculateOffset((int16)(iOffset - (int16)sizeof(SLLAlignedNode)), iAlignment);
-	iTotalSize = uiSize + sizeof(SLLAlignedNode) + iAlignment - 1;
+	iCaclulatedOffset = ::CalculateOffset((int16)(iOffset - (int16)sizeof(SLLAlignedNode)), uiAlignment);
+	iTotalSize = uiSize + sizeof(SLLAlignedNode) + uiAlignment - 1;
 
 	pvMem = Malloc(iTotalSize);
 	if (pvMem != NULL)
 	{
-		psNode = CalculateActualStart(pvMem, iAlignment, iCaclulatedOffset);
-		psNode->sAligned.iAlignment = (uint8)iAlignment;
+		psNode = CalculateActualStart(pvMem, uiAlignment, iCaclulatedOffset);
+		psNode->sAligned.iAlignment = (uint8)uiAlignment;
 		psNode->sAligned.iOffset = (int8)iOffset;
 		psNode->sAligned.uiSize = uiSize;
 		psNode->sAligned.pvAlloc = pvMem;
@@ -182,9 +182,9 @@ SLLAlignedNode* CLinkedListBlockAligned::AllocateDetached(lsize uiSize, uint16 i
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void* CLinkedListBlockAligned::Add(lsize uiSize, uint16 iAlignment)
+void* CLinkedListBlockAligned::Add(lsize uiSize, uint16 uiAlignment)
 {
-	return InsertAfterTail(uiSize, iAlignment, 0);
+	return InsertAfterTail(uiSize, uiAlignment, 0);
 }
 
 
@@ -227,7 +227,7 @@ lsize CLinkedListBlockAligned::GetNodeSize(void* pvMem)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SLLAlignedNode* CLinkedListBlockAligned::CalculateActualStart(void* pvMem, uint16 iAlignment, int16 iOffset)
+SLLAlignedNode* CLinkedListBlockAligned::CalculateActualStart(void* pvMem, uint16 uiAlignment, int16 iOffset)
 {
 	ptr		iStart;
 	size	iByteDiff;
@@ -235,14 +235,14 @@ SLLAlignedNode* CLinkedListBlockAligned::CalculateActualStart(void* pvMem, uint1
 
 	iStart = (ptr)pvMem;
 
-	iByteDiff = iStart % iAlignment;
+	iByteDiff = iStart % uiAlignment;
 	if (iByteDiff == 0)
 	{
 		return (SLLAlignedNode*)(iStart + iOffset);
 	}
 	else
 	{
-		iActualOffset = ((iAlignment - iByteDiff) + iOffset) % iAlignment;
+		iActualOffset = ((uiAlignment - iByteDiff) + iOffset) % uiAlignment;
 		return (SLLAlignedNode*)(iStart + iActualOffset);
 	}
 }
@@ -513,10 +513,10 @@ bool CLinkedListBlockAligned::ReadData(CFileReader* pcFileReader, size iNumEleme
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void SAlignedDataDesc::Init(lsize uiSize, uint8 iAlignment, int8 iOffset)
+void SAlignedDataDesc::Init(lsize uiSize, uint8 uiAlignment, int8 iOffset)
 {
 	this->uiSize = uiSize;
-	this->iAlignment = iAlignment;
+	this->iAlignment = uiAlignment;
 	this->iOffset = iOffset;
 }
 

@@ -39,38 +39,38 @@ public:
 
 	bool	Add(OIndex oi, void* pvData, lsize uiDataSize) override;
 	bool	Add(OIndex oi, const char* szName, void* pvData, lsize uiDataSize) override;
-	bool	Add(OIndex oi, CChars* szName, void* pvData, lsize uiDataSize) override;
+	bool	Add(OIndex oi, CChars* pszName, void* pvData, lsize uiDataSize) override;
 
 	bool	Set(OIndex oi, void* pvData) override;
 	bool	Set(OIndex oi, void* pvData, lsize uiDataSize) override;
 	bool	Set(const char* szName, void* pvData) override;
 	bool	Set(const char* szName, void* pvData, lsize uiDataSize) override;
-	bool	Set(CChars* szName, void* pvData) override;
-	bool	Set(CChars* szName, void* pvData, lsize uiDataSize) override;
+	bool	Set(CChars* pszName, void* pvData) override;
+	bool	Set(CChars* pszName, void* pvData, lsize uiDataSize) override;
 
 	bool	Put(OIndex oi, void* pvData, lsize uiDataSize) override;
 	bool	Put(OIndex oi, const char* szName, void* pvData, lsize uiDataSize) override;
-	bool	Put(OIndex oi, CChars* szName, void* pvData, lsize uiDataSize) override;
+	bool	Put(OIndex oi, CChars* pszName, void* pvData, lsize uiDataSize) override;
 
 	bool	Get(OIndex oi, void* pvData) override;
 	bool	Get(OIndex oi, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize) override;
 	bool	Get(const char* szName, void* pvData) override;
 	bool	Get(const char* szName, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize) override;
-	bool	Get(CChars* szName, void* pvData) override;
-	bool	Get(CChars* szName, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize) override;
+	bool	Get(CChars* pszName, void* pvData) override;
+	bool	Get(CChars* pszName, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize) override;
 
-	bool	GetName(OIndex oi, CChars* szName) override;
+	bool	GetName(OIndex oi, CChars* pszName) override;
 	bool	GetName(OIndex oi, char* szName, size* puiNameLength, size uiMaxNameLength) override;
 	OIndex	GetIndex(const char* szName) override;
-	OIndex	GetIndex(CChars* szName) override;
+	OIndex	GetIndex(CChars* pszName) override;
 
 	bool	Contains(OIndex oi) override;
 	bool	Contains(const char* szName) override;
-	bool	Contains(CChars* szName) override;
+	bool	Contains(CChars* pszName) override;
 
 	bool	Remove(OIndex oi) override;
 	bool	Remove(const char* szName) override;
-	bool	Remove(CChars* szName) override;
+	bool	Remove(CChars* pszName) override;
 
 	bool	Flush(void) override;
 	bool	Flush(bool bClearCache) override;

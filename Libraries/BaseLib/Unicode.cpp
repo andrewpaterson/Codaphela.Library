@@ -326,7 +326,7 @@ uint16 CUnicode::GetZWJCodePoint(void) const { return muiZWJ; }
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-EUnicodeEncoding GetUnicodeEncoding(void* puiData, size uiDataLength)
+EUnicodeEncoding GetUnicodeEncoding(void* pvData, size uiDataLength)
 {
 	uint32	uiData32;
 	uint16	uiData16;
@@ -337,7 +337,7 @@ EUnicodeEncoding GetUnicodeEncoding(void* puiData, size uiDataLength)
 	}
 	else if (uiDataLength == 2)
 	{
-		uiData16 = *((uint16*)puiData);
+		uiData16 = *((uint16*)pvData);
 
 		if ((uiData16 & UTF16_BOM_MASK) == UTF16_LITTLE_ENDIAN_BOM)
 		{
@@ -354,7 +354,7 @@ EUnicodeEncoding GetUnicodeEncoding(void* puiData, size uiDataLength)
 	}
 	else
 	{
-		uiData32 = *((uint32*)puiData);
+		uiData32 = *((uint32*)pvData);
 
 		if ((uiData32 & UTF8_BOM_MASK) == UTF8_BOM)
 		{

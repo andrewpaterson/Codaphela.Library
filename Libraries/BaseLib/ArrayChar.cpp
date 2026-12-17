@@ -6,14 +6,14 @@
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class PRIMITIVE>
-void CArrayCharBase<PRIMITIVE>::AddList(char iStop, ...)
+void CArrayCharBase<PRIMITIVE>::AddList(char cStop, ...)
 {
 	va_list		vaMarker;
 	char		iValue;
 
-	va_start(vaMarker, iStop);
+	va_start(vaMarker, cStop);
 	iValue = (char)va_arg(vaMarker, int);  //char is promoted to int when passed through ...
-	while (iValue != iStop)
+	while (iValue != cStop)
 	{
 		this->Add((char)iValue);
 		iValue = (char)va_arg(vaMarker, int);  //char is promoted to int when passed through ...

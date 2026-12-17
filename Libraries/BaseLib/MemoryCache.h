@@ -45,12 +45,12 @@ public:
 	lsize	GetSize(void* pvData);
 
 	void*	StartIteration(void);
-	void*	Iterate(void* psCurrent);
+	void*	Iterate(void* pvCurrent);
 
 	void*	GetFirst(void);
 	void*	GetLast(void);
-	void*	GetNext(void* psCurrent);
-	void*	GetPrev(void* psCurrent);
+	void*	GetNext(void* pvCurrent);
+	void*	GetPrev(void* pvCurrent);
 
 	void	Clear(bool bZeroMemory = false);
 	void	Deallocate(void* pvCache);

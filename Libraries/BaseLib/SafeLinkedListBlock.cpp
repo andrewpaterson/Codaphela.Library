@@ -77,12 +77,12 @@ void* CSafeLinkedListBlock::InsertBeforeHead(lsize uiDataSize)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void* CSafeLinkedListBlock::InsertBeforeNode(lsize uiDataSize, void* psPos)
+void* CSafeLinkedListBlock::InsertBeforeNode(lsize uiDataSize, void* pvPos)
 {
 	void* pv;
 
 	mcMutex.Lock();
-	pv = mcList.InsertBeforeNode(uiDataSize, psPos);
+	pv = mcList.InsertBeforeNode(uiDataSize, pvPos);
 	mcMutex.Unlock();
 
 	return pv;
@@ -93,12 +93,12 @@ void* CSafeLinkedListBlock::InsertBeforeNode(lsize uiDataSize, void* psPos)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void* CSafeLinkedListBlock::InsertAfterNode(lsize uiDataSize, void* psPos)
+void* CSafeLinkedListBlock::InsertAfterNode(lsize uiDataSize, void* pvPos)
 {
 	void* pv;
 
 	mcMutex.Lock();
-	pv = mcList.InsertAfterNode(uiDataSize, psPos);
+	pv = mcList.InsertAfterNode(uiDataSize, pvPos);
 	mcMutex.Unlock();
 
 	return pv;

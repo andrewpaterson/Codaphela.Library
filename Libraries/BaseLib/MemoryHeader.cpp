@@ -28,10 +28,10 @@ void SFreeListDesc::Init(CFreeList* pcFreeList, int iStride)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void SAlignedFreeListDesc::Init(size iStride, uint16 iAlignment, int16 iOffset)
+void SAlignedFreeListDesc::Init(size iStride, uint16 uiAlignment, int16 iOffset)
 {
 	this->iStride = iStride;
-	this->iAlignment = (uint8)iAlignment;
+	this->iAlignment = (uint8)uiAlignment;
 	this->iOffset = (int8)iOffset;
 	this->pcFreeList = NULL;
 }
@@ -41,10 +41,10 @@ void SAlignedFreeListDesc::Init(size iStride, uint16 iAlignment, int16 iOffset)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void SAlignedFreeListDesc::Init(CFreeList* pcFreeList, int iStride, uint16 iAlignment, int16 iOffset)
+void SAlignedFreeListDesc::Init(CFreeList* pcFreeList, int iStride, uint16 uiAlignment, int16 iOffset)
 {
 	this->iStride = iStride;
-	this->iAlignment = (uint8)iAlignment;
+	this->iAlignment = (uint8)uiAlignment;
 	this->iOffset = (int8)iOffset;
 	this->pcFreeList = pcFreeList;
 }
@@ -54,13 +54,13 @@ void SAlignedFreeListDesc::Init(CFreeList* pcFreeList, int iStride, uint16 iAlig
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int CompareAlignedFreeListDesc(const void* arg1, const void* arg2)
+int CompareAlignedFreeListDesc(const void* pv1, const void* pv2)
 {
 	SAlignedFreeListDesc*	ps1;
 	SAlignedFreeListDesc*	ps2;
 
-	ps1 = (SAlignedFreeListDesc*)arg1;
-	ps2 = (SAlignedFreeListDesc*)arg2;
+	ps1 = (SAlignedFreeListDesc*)pv1;
+	ps2 = (SAlignedFreeListDesc*)pv2;
 
 	if ((ps1->iStride) < (ps2->iStride))
 	{
@@ -96,13 +96,13 @@ int CompareAlignedFreeListDesc(const void* arg1, const void* arg2)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int CompareFreeListDesc(const void* arg1, const void* arg2)
+int CompareFreeListDesc(const void* pv1, const void* pv2)
 {
 	SFreeListDesc*	ps1;
 	SFreeListDesc*	ps2;
 
-	ps1 = (SFreeListDesc*)arg1;
-	ps2 = (SFreeListDesc*)arg2;
+	ps1 = (SFreeListDesc*)pv1;
+	ps2 = (SFreeListDesc*)pv2;
 
 	if ((ps1->iStride) < (ps2->iStride))
 	{

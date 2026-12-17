@@ -24,20 +24,20 @@ public:
 	void	Init(CIndexTreeConfig* pcConfig);
 	void	Kill(void);
 
-	bool	Get(uint8* pvKey, size iKeySize, void** ppvData, size* piDataSize);
-	void*	Get(uint8* pvKey, size iKeySize);
+	bool	Get(uint8* puiKey, size iKeySize, void** ppvData, size* piDataSize);
+	void*	Get(uint8* puiKey, size iKeySize);
 
-	bool	GetLongestPartial(uint8* pvKey, size iKeySize, void** ppvData, size* piDataSize);
-	void*	GetLongestPartial(uint8* pvKey, size iKeySize);
+	bool	GetLongestPartial(uint8* puiKey, size iKeySize, void** ppvData, size* piDataSize);
+	void*	GetLongestPartial(uint8* puiKey, size iKeySize);
 
-	void*	Put(uint8* pvKey, size iKeySize, size iDataSize);
-	bool	Put(uint8* pvKey, size iKeySize, const void* pvData, size iDataSize);
+	void*	Put(uint8* puiKey, size iKeySize, size iDataSize);
+	bool	Put(uint8* puiKey, size iKeySize, const void* pvData, size iDataSize);
 
-	bool	Remove(uint8* pvKey, size iKeySize);
+	bool	Remove(uint8* puiKey, size iKeySize);
 
-	size	DataSize(uint8* pvKey, size iKeySize);
+	size	DataSize(uint8* puiKey, size iKeySize);
 
-	bool	HasKey(uint8* pvKey, size iKeySize);
+	bool	HasKey(uint8* puiKey, size iKeySize);
 
 	size	NumElements(void) const;
 	void	SetDataFreeCallback(CDataFree* pcDataFree);
@@ -45,8 +45,8 @@ public:
 
 	bool	StartIteration(SIndexTreeMemoryUnsafeIterator* psIterator, void** ppvData, size* puiDataSize, void* pvDestKey, size* puiKeySize, size uiMaxKeySize);
 	bool	Iterate(SIndexTreeMemoryUnsafeIterator* psIterator, void** ppvData, size* puiDataSize, void* pvDestKey, size* puiKeySize, size uiMaxKeySize);
-	bool	StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, void** ppvData, size* puiDataSize, size uiMaxDataSize);
-	bool	Iterate(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, void** ppvData, size* puiDataSize, size uiMaxDataSize);
+	bool	StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void** ppvData, size* puiDataSize, size uiMaxDataSize);
+	bool	Iterate(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void** ppvData, size* puiDataSize, size uiMaxDataSize);
 
 	bool	Write(CFileWriter* pcFileWriter);
 	bool	Read(CFileReader* pcFileReader);

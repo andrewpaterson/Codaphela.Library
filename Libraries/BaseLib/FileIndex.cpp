@@ -19,9 +19,9 @@ void CFilePosIndex::Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFilePosIndex::Init(uint32 iFile, filePos ulliFilePos)
+void CFilePosIndex::Init(uint32 uiFile, filePos ulliFilePos)
 {
-	miFile = iFile;
+	miFile = uiFile;
 	mulliFilePos = ulliFilePos;
 }
 
@@ -50,9 +50,9 @@ bool CFilePosIndex::HasFile(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFilePosIndex::SetIndex(uint32 iFile, filePos ulliFilePos)
+void CFilePosIndex::SetIndex(uint32 uiFile, filePos ulliFilePos)
 {
-	miFile = iFile;
+	miFile = uiFile;
 	mulliFilePos = ulliFilePos;
 }
 
@@ -61,7 +61,7 @@ void CFilePosIndex::SetIndex(uint32 iFile, filePos ulliFilePos)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CFileDataIndex CFilePosIndex::ToFileDataIndex(uint32 muiDataSize)
+CFileDataIndex CFilePosIndex::ToFileDataIndex(uint32 uiDataSize)
 {
 	filePos			iIndex;
 	filePos			iRemainder;
@@ -69,8 +69,8 @@ CFileDataIndex CFilePosIndex::ToFileDataIndex(uint32 muiDataSize)
 
 	if (HasFile())
 	{
-		iIndex = mulliFilePos / muiDataSize;
-		iRemainder = mulliFilePos % muiDataSize;
+		iIndex = mulliFilePos / uiDataSize;
+		iRemainder = mulliFilePos % uiDataSize;
 		if (iRemainder == 0)
 		{
 			cFileDataIndex.Init(miFile, (uint32)iIndex);
@@ -78,7 +78,7 @@ CFileDataIndex CFilePosIndex::ToFileDataIndex(uint32 muiDataSize)
 		}
 		else
 		{
-			gcLogger.Error2(__METHOD__, " Cannot convert a FilePosIndex [", IntToString(miFile), ", ", LongToString(mulliFilePos), "] to a FileDataIndex.  It is not a multiple of Data Size [", IntToString(muiDataSize), "].", NULL);
+			gcLogger.Error2(__METHOD__, " Cannot convert a FilePosIndex [", IntToString(miFile), ", ", LongToString(mulliFilePos), "] to a FileDataIndex.  It is not a multiple of Data Size [", IntToString(uiDataSize), "].", NULL);
 			cFileDataIndex.Init();
 			return cFileDataIndex;
 		}
@@ -106,9 +106,9 @@ void CFileDataIndex::Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFileDataIndex::Init(uint32 iFile, uint32 uiIndex)
+void CFileDataIndex::Init(uint32 uiFile, uint32 uiIndex)
 {
-	miFile = iFile;
+	miFile = uiFile;
 	muiIndex = uiIndex;
 }
 
@@ -138,9 +138,9 @@ bool CFileDataIndex::HasFile(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFileDataIndex::SetIndex(uint32 iFile, uint32 uiIndex)
+void CFileDataIndex::SetIndex(uint32 uiFile, uint32 uiIndex)
 {
-	miFile = iFile;
+	miFile = uiFile;
 	muiIndex = uiIndex;
 }
 
@@ -170,13 +170,13 @@ bool CFileDataIndex::Equals(CFileDataIndex* pcOther)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CFilePosIndex CFileDataIndex::ToFilePosIndex(lsize muiDataSize)
+CFilePosIndex CFileDataIndex::ToFilePosIndex(lsize uiDataSize)
 {
 	CFilePosIndex	cPosIndex;
 
 	if (HasFile())
 	{
-		cPosIndex.Init(miFile, ((filePos)muiIndex) * muiDataSize);
+		cPosIndex.Init(miFile, ((filePos)muiIndex) * uiDataSize);
 		return cPosIndex;
 	}
 	else

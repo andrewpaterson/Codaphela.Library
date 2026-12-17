@@ -108,17 +108,17 @@ size GetLogBase2(uint32 i)
 //////////////////////////////////////////////////////////////////////////
 //
 //  Returns the byte at position ipos in a DWORD.  Useful for colours.
-//	eg:  iInt = 0x00abcdef, iPos = 1 returns 0x000000cd.
-//	eg:  iInt = 0x00abcdef, iPos = 2 returns 0x000000ab.
+//	eg:  uiInt = 0x00abcdef, iPos = 1 returns 0x000000cd.
+//	eg:  uiInt = 0x00abcdef, iPos = 2 returns 0x000000ab.
 //
 //////////////////////////////////////////////////////////////////////////
-uint8 GetByte(uint32 iInt, uint16 uiPos)
+uint8 GetByte(uint32 uiInt, uint16 uiPos)
 {
 	//This can be optimised
 
 	uiPos <<= 3;
-	iInt >>= uiPos;
-	return iInt;
+	uiInt >>= uiPos;
+	return uiInt;
 }
 
 
@@ -127,15 +127,15 @@ uint8 GetByte(uint32 iInt, uint16 uiPos)
 //	Same as above but sets the byte.
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 SetByte(uint8 c, uint16 iPos)
+uint32 SetByte(uint8 c, uint16 uiPos)
 {
 	//This can be optimised
 
 	uint32 uiC;
 
 	uiC = c;
-	iPos <<= 8;
-	uiC <<= iPos;
+	uiPos <<= 8;
+	uiC <<= uiPos;
 	return uiC;
 }
 
@@ -1077,10 +1077,80 @@ lsize FindNextClearBitLarge(void* pvArray, lsize iArraySize, lsize iStartBit)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void SetFlagInt(uint32* piDest, uint32 iFlag, bool iFlagValue)
+void SetFlagInt(uint32* puiDest, uint32 uiFlag, bool bFlagValue)
 {
 	//If the value is true then or it with dest.
-	if (iFlagValue)
+	if (bFlagValue)
+	{
+		*puiDest |= uiFlag;
+	}
+	//If the value is false then negate and and it with dest.
+	else
+	{
+		*puiDest &= (~uiFlag);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SetFlagShort(uint16* puiDest, uint16 uiFlag, bool bFlagValue)
+{
+	if (bFlagValue)
+	{
+		*puiDest |= uiFlag;
+	}
+	else
+	{
+		*puiDest &= (~uiFlag);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SetFlagByte(uint8* puiDest, uint8 uiFlag, bool bFlagValue)
+{
+	if (bFlagValue)
+	{
+		*puiDest |= uiFlag;
+	}
+	else
+	{
+		*puiDest &= (~uiFlag);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SetFlagLong(uint64* puiDest, uint64 uiFlag, bool bFlagValue)
+{
+	if (bFlagValue)
+	{
+		*puiDest |= uiFlag;
+	}
+	else
+	{
+		*puiDest &= (~uiFlag);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SetFlagInt(int32* piDest, int32 iFlag, bool bFlagValue)
+{
+	//If the value is true then or it with dest.
+	if (bFlagValue)
 	{
 		*piDest |= iFlag;
 	}
@@ -1096,43 +1166,9 @@ void SetFlagInt(uint32* piDest, uint32 iFlag, bool iFlagValue)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void SetFlagShort(uint16* psiDest, uint16 iFlag, bool iFlagValue)
+void SetFlagShort(int16* piDest, int16 iFlag, bool bFlagValue)
 {
-	if (iFlagValue)
-	{
-		*psiDest |= iFlag;
-	}
-	else
-	{
-		*psiDest &= (~iFlag);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void SetFlagByte(uint8* psiDest, uint8 iFlag, bool iFlagValue)
-{
-	if (iFlagValue)
-	{
-		*psiDest |= iFlag;
-	}
-	else
-	{
-		*psiDest &= (~iFlag);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void SetFlagLong(uint64* piDest, uint64 iFlag, bool iFlagValue)
-{
-	if (iFlagValue)
+	if (bFlagValue)
 	{
 		*piDest |= iFlag;
 	}
@@ -1147,62 +1183,9 @@ void SetFlagLong(uint64* piDest, uint64 iFlag, bool iFlagValue)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void SetFlagInt(int32* piDest, int32 iFlag, bool iFlagValue)
+void SetFlagByte(int8* piDest, int8 iFlag, bool bFlagValue)
 {
-	//If the value is true then or it with dest.
-	if (iFlagValue)
-	{
-		*piDest |= iFlag;
-	}
-	//If the value is false then negate and and it with dest.
-	else
-	{
-		*piDest &= (~iFlag);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void SetFlagShort(int16* psiDest, int16 iFlag, bool iFlagValue)
-{
-	if (iFlagValue)
-	{
-		*psiDest |= iFlag;
-	}
-	else
-	{
-		*psiDest &= (~iFlag);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void SetFlagByte(int8* psiDest, int8 iFlag, bool iFlagValue)
-{
-	if (iFlagValue)
-	{
-		*psiDest |= iFlag;
-	}
-	else
-	{
-		*psiDest &= (~iFlag);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void SetFlagLong(int64* piDest, int64 iFlag, bool iFlagValue)
-{
-	if (iFlagValue)
+	if (bFlagValue)
 	{
 		*piDest |= iFlag;
 	}
@@ -1217,9 +1200,26 @@ void SetFlagLong(int64* piDest, int64 iFlag, bool iFlagValue)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void SetFlagSize(size* piDest, size iFlag, bool iFlagValue)
+void SetFlagLong(int64* piDest, int64 iFlag, bool bFlagValue)
 {
-	if (iFlagValue)
+	if (bFlagValue)
+	{
+		*piDest |= iFlag;
+	}
+	else
+	{
+		*piDest &= (~iFlag);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SetFlagSize(size* piDest, size iFlag, bool bFlagValue)
+{
+	if (bFlagValue)
 	{
 		*piDest |= iFlag;
 	}
@@ -1248,13 +1248,13 @@ void SwapInt16(int16* pi1, int16* pi2)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void SwapUint16(uint16* pi1, uint16* pi2)
+void SwapUint16(uint16* pui1, uint16* pui2)
 {
 	uint16 i3;
 
-	i3 = *pi1;
-	*pi1 = *pi2;
-	*pi2 = i3;
+	i3 = *pui1;
+	*pui1 = *pui2;
+	*pui2 = i3;
 }
 
 
@@ -1276,13 +1276,13 @@ void SwapInt32(int32* pi1, int32* pi2)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void SwapUint32(uint32* pi1, uint32* pi2)
+void SwapUint32(uint32* pui1, uint32* pui2)
 {
 	uint32 i3;
 
-	i3 = *pi1;
-	*pi1 = *pi2;
-	*pi2 = i3;
+	i3 = *pui1;
+	*pui1 = *pui2;
+	*pui2 = i3;
 }
 
 
@@ -1304,13 +1304,13 @@ void SwapInt(int* pi1, int* pi2)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void SwapInt(uint* pi1, uint* pi2)
+void SwapInt(uint* pui1, uint* pui2)
 {
 	uint i3;
 
-	i3 = *pi1;
-	*pi1 = *pi2;
-	*pi2 = i3;
+	i3 = *pui1;
+	*pui1 = *pui2;
+	*pui2 = i3;
 }
 
 
@@ -1318,13 +1318,13 @@ void SwapInt(uint* pi1, uint* pi2)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void SwapByte(uint8* pc1, uint8* pc2)
+void SwapByte(uint8* pui1, uint8* pui2)
 {
 	char c3;
 
-	c3 = *pc1;
-	*pc1 = *pc2;
-	*pc2 = c3;
+	c3 = *pui1;
+	*pui1 = *pui2;
+	*pui2 = c3;
 }
 
 
@@ -1397,13 +1397,13 @@ size FindFirstInt(int32* piIntArray, int32 iSearch, size iMaxLength)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-lsize FindFirstByte(uint8* pcCharArray, uint8 uiSearch, lsize iMaxLength)
+lsize FindFirstByte(uint8* puiCharArray, uint8 uiSearch, lsize iMaxLength)
 {
 	lsize	i;
 
 	for (i = 0; i < iMaxLength; i++)
 	{
-		if (pcCharArray[i] == uiSearch)
+		if (puiCharArray[i] == uiSearch)
 		{
 			return i;
 		}
@@ -1450,13 +1450,13 @@ int32 IntAbs(int32 i)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int CompareByte(const void* arg1, const void* arg2)
+int CompareByte(const void* pv1, const void* pv2)
 {
-	if ((*((int8*)arg1)) < (*((int8*)arg2)))
+	if ((*((int8*)pv1)) < (*((int8*)pv2)))
 	{
 		return -1;
 	}
-	if ((*((int8*)arg1)) > (*((int8*)arg2)))
+	if ((*((int8*)pv1)) > (*((int8*)pv2)))
 	{
 		return 1;
 	}
@@ -1468,13 +1468,13 @@ int CompareByte(const void* arg1, const void* arg2)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int CompareByteReverse(const void* arg1, const void* arg2)
+int CompareByteReverse(const void* pv1, const void* pv2)
 {
-	if ((*((int16*)arg1)) < (*((int16*)arg2)))
+	if ((*((int16*)pv1)) < (*((int16*)pv2)))
 	{
 		return 1;
 	}
-	if ((*((int16*)arg1)) > (*((int16*)arg2)))
+	if ((*((int16*)pv1)) > (*((int16*)pv2)))
 	{
 		return -1;
 	}
@@ -1486,13 +1486,13 @@ int CompareByteReverse(const void* arg1, const void* arg2)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int CompareShort(const void* arg1, const void* arg2)
+int CompareShort(const void* pv1, const void* pv2)
 {
-	if ((*((int16*)arg1)) < (*((int16*)arg2)))
+	if ((*((int16*)pv1)) < (*((int16*)pv2)))
 	{
 		return -1;
 	}
-	if ((*((int16*)arg1)) > (*((int16*)arg2)))
+	if ((*((int16*)pv1)) > (*((int16*)pv2)))
 	{
 		return 1;
 	}
@@ -1504,13 +1504,13 @@ int CompareShort(const void* arg1, const void* arg2)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int CompareShortReverse(const void* arg1, const void* arg2)
+int CompareShortReverse(const void* pv1, const void* pv2)
 {
-	if ((*((int16*)arg1)) < (*((int16*)arg2)))
+	if ((*((int16*)pv1)) < (*((int16*)pv2)))
 	{
 		return 1;
 	}
-	if ((*((int16*)arg1)) > (*((int16*)arg2)))
+	if ((*((int16*)pv1)) > (*((int16*)pv2)))
 	{
 		return -1;
 	}
@@ -1522,13 +1522,13 @@ int CompareShortReverse(const void* arg1, const void* arg2)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int CompareInt(const void* arg1, const void* arg2)
+int CompareInt(const void* pv1, const void* pv2)
 {
-	if ((*((int*)arg1)) < (*((int*)arg2)))
+	if ((*((int*)pv1)) < (*((int*)pv2)))
 	{
 		return -1;
 	}
-	if ((*((int*)arg1)) > (*((int*)arg2)))
+	if ((*((int*)pv1)) > (*((int*)pv2)))
 	{
 		return 1;
 	}
@@ -1541,13 +1541,13 @@ int CompareInt(const void* arg1, const void* arg2)
 // size keys: not the same width as an int everywhere.					//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int CompareSize(const void* arg1, const void* arg2)
+int CompareSize(const void* pv1, const void* pv2)
 {
-	if ((*((size*)arg1)) < (*((size*)arg2)))
+	if ((*((size*)pv1)) < (*((size*)pv2)))
 	{
 		return -1;
 	}
-	if ((*((size*)arg1)) > (*((size*)arg2)))
+	if ((*((size*)pv1)) > (*((size*)pv2)))
 	{
 		return 1;
 	}
@@ -1559,13 +1559,13 @@ int CompareSize(const void* arg1, const void* arg2)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int CompareIntReverse(const void* arg1, const void* arg2)
+int CompareIntReverse(const void* pv1, const void* pv2)
 {
-	if ((*((int*)arg1)) < (*((int*)arg2)))
+	if ((*((int*)pv1)) < (*((int*)pv2)))
 	{
 		return 1;
 	}
-	if ((*((int*)arg1)) > (*((int*)arg2)))
+	if ((*((int*)pv1)) > (*((int*)pv2)))
 	{
 		return -1;
 	}
@@ -1577,13 +1577,13 @@ int CompareIntReverse(const void* arg1, const void* arg2)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int CompareLong(const void* arg1, const void* arg2)
+int CompareLong(const void* pv1, const void* pv2)
 {
-	if ((*((int64*)arg1)) < (*((int64*)arg2)))
+	if ((*((int64*)pv1)) < (*((int64*)pv2)))
 	{
 		return -1;
 	}
-	if ((*((int64*)arg1)) > (*((int64*)arg2)))
+	if ((*((int64*)pv1)) > (*((int64*)pv2)))
 	{
 		return 1;
 	}
@@ -1595,13 +1595,13 @@ int CompareLong(const void* arg1, const void* arg2)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int CompareLongReverse(const void* arg1, const void* arg2)
+int CompareLongReverse(const void* pv1, const void* pv2)
 {
-	if ((*((int64*)arg1)) < (*((int64*)arg2)))
+	if ((*((int64*)pv1)) < (*((int64*)pv2)))
 	{
 		return 1;
 	}
-	if ((*((int64*)arg1)) > (*((int64*)arg2)))
+	if ((*((int64*)pv1)) > (*((int64*)pv2)))
 	{
 		return -1;
 	}
@@ -1817,19 +1817,19 @@ void ReverseBytes(void* pv, size iSize)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-size CalculateStride(size iElementSize, uint16 iAlignment)
+size CalculateStride(size iElementSize, uint16 uiAlignment)
 {
 	int32		iByteDiff;
 	int32		iStride;
 
-	iByteDiff = (int)(iElementSize % iAlignment);
+	iByteDiff = (int)(iElementSize % uiAlignment);
 	if (iByteDiff == 0)
 	{
 		return iElementSize;
 	}
 	else
 	{
-		iByteDiff = iAlignment - iByteDiff;
+		iByteDiff = uiAlignment - iByteDiff;
 		iStride = iByteDiff + (int)iElementSize;
 		return iStride;
 	}
@@ -1840,9 +1840,9 @@ size CalculateStride(size iElementSize, uint16 iAlignment)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-uint8 CalculateOffset(int16 iOffset, uint16 iAlignment)
+uint8 CalculateOffset(int16 iOffset, uint16 uiAlignment)
 {
-	if ((iOffset == -8) && ((iAlignment == 4) || (iAlignment == 8)))
+	if ((iOffset == -8) && ((uiAlignment == 4) || (uiAlignment == 8)))
 	{
 		return 0;
 	}
@@ -1850,11 +1850,11 @@ uint8 CalculateOffset(int16 iOffset, uint16 iAlignment)
 	//Signed (where an int is 16 bits a uint16 would make the remainder unsigned).
 	if (iOffset < 0)
 	{
-		return (uint8)(((int32)iAlignment + ((int32)iOffset % (int32)iAlignment)) % (int32)iAlignment);
+		return (uint8)(((int32)uiAlignment + ((int32)iOffset % (int32)uiAlignment)) % (int32)uiAlignment);
 	}
 	else
 	{
-		return (uint8)((int32)iOffset % (int32)iAlignment);
+		return (uint8)((int32)iOffset % (int32)uiAlignment);
 	}
 }
 
@@ -1863,9 +1863,9 @@ uint8 CalculateOffset(int16 iOffset, uint16 iAlignment)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 GetPowerOf2SizeDown(uint32 iInt)
+uint32 GetPowerOf2SizeDown(uint32 uiInt)
 {
-	return TruncateLowBits(iInt);
+	return TruncateLowBits(uiInt);
 }
 
 
@@ -1873,9 +1873,9 @@ uint32 GetPowerOf2SizeDown(uint32 iInt)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 GetPowerOf2SizeUp(uint32 iInt)
+uint32 GetPowerOf2SizeUp(uint32 uiInt)
 {
-	return GetBestHighBit(iInt);
+	return GetBestHighBit(uiInt);
 }
 
 
@@ -1883,9 +1883,9 @@ uint32 GetPowerOf2SizeUp(uint32 iInt)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 GetPowerOf2SizeAuto(uint32 iInt)
+uint32 GetPowerOf2SizeAuto(uint32 uiInt)
 {
-	return TruncateLowBits((uint32)(iInt * 1.5f));
+	return TruncateLowBits((uint32)(uiInt * 1.5f));
 }
 
 
@@ -1893,17 +1893,17 @@ uint32 GetPowerOf2SizeAuto(uint32 iInt)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int32 LargestInt(int32* pInts, uint32 iCount)
+int32 LargestInt(int32* piInts, uint32 uiCount)
 {
 	int32	iLargest;
 	uint32	i;
 
-	iLargest = pInts[0];
-	for (i = 1; i < iCount; i++)
+	iLargest = piInts[0];
+	for (i = 1; i < uiCount; i++)
 	{
-		if (pInts[i] > iLargest)
+		if (piInts[i] > iLargest)
 		{
-			iLargest = pInts[i];
+			iLargest = piInts[i];
 		}
 	}
 	return iLargest;

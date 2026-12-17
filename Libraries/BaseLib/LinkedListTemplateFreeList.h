@@ -38,7 +38,7 @@ public:
 	void	Kill(void);
 
 protected:
-	void*	Malloc(size_t tSize);
+	void*	Malloc(size_t uiSize);
 	void	Free(void* pv);
 };
 
@@ -48,9 +48,9 @@ protected:
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template <class M>
-void* CLinkedListTemplateFreeList<M>::Malloc(size_t tSize)
+void* CLinkedListTemplateFreeList<M>::Malloc(size_t uiSize)
 {
-	if (tSize == mcFreeList.GetElementSize())
+	if (uiSize == mcFreeList.GetElementSize())
 	{
 		return mcFreeList.Add();
 	}

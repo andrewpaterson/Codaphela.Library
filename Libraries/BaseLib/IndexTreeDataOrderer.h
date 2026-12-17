@@ -35,15 +35,15 @@ public:
 			void				SetIndexTree(CIndexTree* pcIndexTree);
 
 			//This is not safe.  The tree could change under the SDataOrderIterator.
-			bool				StartIteration(SDataOrderIterator* psIter, uint8* pvDestKey, size* piKeySize, size iDestKeySize, void* pvDestData, size* piDataSize, size iDestDataSize);
-			bool				Iterate(SDataOrderIterator* psIter, uint8* pvDestKey, size* piKeySize, size iDestKeySize, void* pvDestData, size* piDataSize, size iDestDataSize);
+			bool				StartIteration(SDataOrderIterator* psIter, uint8* puiDestKey, size* piKeySize, size iDestKeySize, void* pvDestData, size* piDataSize, size iDestDataSize);
+			bool				Iterate(SDataOrderIterator* psIter, uint8* puiDestKey, size* piKeySize, size iDestKeySize, void* pvDestData, size* piDataSize, size iDestDataSize);
 
 			CIndexTreeNode*		GetFirstTreeNode(void) const;
 			CIndexTreeNode*		GetLastTreeNode(void) const;
 			void				RemapNode(CIndexTreeDataNode* psOldNode, CIndexTreeDataNode* psNewNode);
 
 protected:
-			bool				IterateNode(SLLNode* psNode, SDataOrderIterator* psIter, uint8* pvDestKey, size* piKeySize, size iDestKeySize, void* pvDestData, size* piDataSize, size iDestDataSize);
+			bool				IterateNode(SLLNode* psNode, SDataOrderIterator* psIter, uint8* puiDestKey, size* piKeySize, size iDestKeySize, void* pvDestData, size* piDataSize, size iDestDataSize);
 };
 
 

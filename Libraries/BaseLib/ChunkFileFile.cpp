@@ -106,11 +106,11 @@ lsize CChunkFileFile::Read(void* pvBuffer, lsize iSize, lsize iCount)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CChunkFileFile::Seek(filePos iOffset, EFileSeekOrigin iSeekOrigin)
+bool CChunkFileFile::Seek(filePos iOffset, EFileSeekOrigin eSeekOrigin)
 {
 	if (mbReadMode)
 	{
-		if (iSeekOrigin == EFSO_SET)
+		if (eSeekOrigin == EFSO_SET)
 		{
 			if (iOffset < 0)
 			{

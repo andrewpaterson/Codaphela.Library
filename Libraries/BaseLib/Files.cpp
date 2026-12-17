@@ -139,14 +139,14 @@ bool CFiles::AddPackFiles(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int ComparePackFileOffset(const void* arg1, const void* arg2)
+int ComparePackFileOffset(const void* pv1, const void* pv2)
 {
 	CPackFileOffset*	pcOffset1;
 	CPackFileOffset*	pcOffset2;
 	int					iResult;
 
-	pcOffset1 = (CPackFileOffset*)arg1;
-	pcOffset2 = (CPackFileOffset*)arg2;
+	pcOffset1 = (CPackFileOffset*)pv1;
+	pcOffset2 = (CPackFileOffset*)pv2;
 
 	iResult = (int)pcOffset2->mszOffset.Length() - (int)pcOffset1->mszOffset.Length();
 	if (iResult != 0)

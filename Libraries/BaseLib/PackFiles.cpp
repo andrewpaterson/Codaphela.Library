@@ -197,19 +197,19 @@ lsize CPackFiles::Read(CPackFileNode* psPackFile, void* pvBuffer, lsize iSize, l
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPackFiles::PrivateSeek(CPackFileNode* psPackFile, filePos iOffset, EFileSeekOrigin iSeekOrigin)
+bool CPackFiles::PrivateSeek(CPackFileNode* psPackFile, filePos iOffset, EFileSeekOrigin eSeekOrigin)
 {
 	filePos		iAbsoluteOffset;
 
-	if (iSeekOrigin == EFSO_SET)
+	if (eSeekOrigin == EFSO_SET)
 	{
 		iAbsoluteOffset = psPackFile->FilePos() + iOffset;
 	}
-	else if (iSeekOrigin == SEEK_CUR)
+	else if (eSeekOrigin == SEEK_CUR)
 	{
 		iAbsoluteOffset = miPosition + iOffset;
 	}
-	else if (iSeekOrigin == SEEK_END)
+	else if (eSeekOrigin == SEEK_END)
 	{
 		iAbsoluteOffset = psPackFile->FilePos() + psPackFile->Size() - iOffset;
 	}
@@ -237,14 +237,14 @@ bool CPackFiles::PrivateSeek(CPackFileNode* psPackFile, filePos iOffset, EFileSe
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPackFiles::Seek(CPackFileNode* psPackFile, filePos iOffset, EFileSeekOrigin iSeekOrigin)
+bool CPackFiles::Seek(CPackFileNode* psPackFile, filePos iOffset, EFileSeekOrigin eSeekOrigin)
 {
 	//Can only seek in read mode.
 	if (meMode == PFM_Read)
 	{
 		if (mpsLastAccessed == psPackFile)
 		{
-			return PrivateSeek(psPackFile, iOffset, iSeekOrigin);
+			return PrivateSeek(psPackFile, iOffset, eSeekOrigin);
 		}
 		else
 		{
@@ -252,7 +252,7 @@ bool CPackFiles::Seek(CPackFileNode* psPackFile, filePos iOffset, EFileSeekOrigi
 			{
 				return false;
 			}
-			return PrivateSeek(psPackFile, iOffset, iSeekOrigin);
+			return PrivateSeek(psPackFile, iOffset, eSeekOrigin);
 		}
 	}
 	else

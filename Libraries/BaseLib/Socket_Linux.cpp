@@ -43,9 +43,9 @@ static_assert(sizeof(int) <= SOCKET_HANDLE_SIZE, "SOCKET_HANDLE_SIZE is too smal
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int& SocketHandle(uint8* paSocket)
+int& SocketHandle(uint8* puiSocket)
 {
-	return *(int*)paSocket;
+	return *(int*)puiSocket;
 }
 
 

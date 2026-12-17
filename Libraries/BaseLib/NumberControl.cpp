@@ -105,9 +105,9 @@ void CNumberControl::Pi(CNumber* pcDest, bool bPositive)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CNumberControl::Pi(CNumber* pcDest, int16 cMaxWholeNumbers, int16 cMaxDecimals, bool bPositive)
+void CNumberControl::Pi(CNumber* pcDest, int16 iMaxWholeNumbers, int16 iMaxDecimals, bool bPositive)
 {
-	pcDest->Copy(&mc_pi_lots.c, cMaxWholeNumbers, cMaxDecimals);
+	pcDest->Copy(&mc_pi_lots.c, iMaxWholeNumbers, iMaxDecimals);
 	if (!bPositive)
 	{
 		pcDest->SetPositive(bPositive);
@@ -133,9 +133,9 @@ void CNumberControl::E(CNumber* pcDest, bool bPositive)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CNumberControl::E(CNumber* pcDest, int16 cMaxWholeNumbers, int16 cMaxDecimals, bool bPositive)
+void CNumberControl::E(CNumber* pcDest, int16 iMaxWholeNumbers, int16 iMaxDecimals, bool bPositive)
 {
-	pcDest->Copy(&mc_e_lots.c, cMaxWholeNumbers, cMaxDecimals);
+	pcDest->Copy(&mc_e_lots.c, iMaxWholeNumbers, iMaxDecimals);
 	if (!bPositive)
 	{
 		pcDest->SetPositive(bPositive);
@@ -157,9 +157,9 @@ CNumber* CNumberControl::Add(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CNumber* CNumberControl::Add(int16 cMaxWholeNumbers, int16 cMaxDecimals)
+CNumber* CNumberControl::Add(int16 iMaxWholeNumbers, int16 iMaxDecimals)
 {
-	return (CNumber*)mcScratchPad.Add(NUMBER_SIZE(cMaxWholeNumbers, cMaxDecimals));
+	return (CNumber*)mcScratchPad.Add(NUMBER_SIZE(iMaxWholeNumbers, iMaxDecimals));
 }
 
 

@@ -91,15 +91,15 @@ lsize CFatAbstractFile::Read(void* pvBuffer, lsize iSize, lsize iCount)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CFatAbstractFile::Seek(filePos iOffset, EFileSeekOrigin iSeekOrigin)
+bool CFatAbstractFile::Seek(filePos iOffset, EFileSeekOrigin eSeekOrigin)
 {
 	filePos	iPosition;
 
-	if (iSeekOrigin == EFSO_CURRENT)
+	if (eSeekOrigin == EFSO_CURRENT)
 	{
 		iPosition = Tell() + iOffset;
 	}
-	else if (iSeekOrigin == EFSO_END)
+	else if (eSeekOrigin == EFSO_END)
 	{
 		iPosition = Size() + iOffset;
 	}

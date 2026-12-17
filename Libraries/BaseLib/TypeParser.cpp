@@ -62,10 +62,10 @@ bool CTypeParser::Init(const char* szText)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CTypeParser::Init(CChars* szText)
+bool CTypeParser::Init(CChars* pszText)
 {
 	AllocateParser();
-	return mpcParser->Init(szText);
+	return mpcParser->Init(pszText);
 }
 
 
@@ -147,7 +147,7 @@ ETristate CTypeParser::GetSmallIntegerValue(int64* plliValue, int64 lliMax, int6
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTypeParser::ParseInt(int32* pDest)
+ETristate CTypeParser::ParseInt(int32* piDest)
 {
 	ETristate	tResult;
 	int64		lliValue;
@@ -155,7 +155,7 @@ ETristate CTypeParser::ParseInt(int32* pDest)
 	tResult = GetSmallIntegerValue(&lliValue, MAX_INT32, (int32)MIN_INT32);
 	if (tResult == TRITRUE)
 	{
-		*pDest = (int32)lliValue;
+		*piDest = (int32)lliValue;
 	}
 	return tResult;
 }
@@ -165,7 +165,7 @@ ETristate CTypeParser::ParseInt(int32* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTypeParser::ParseChar(char* pDest)
+ETristate CTypeParser::ParseChar(char* szDest)
 {
 	ETristate	tResult;
 	int64		lliValue;
@@ -173,7 +173,7 @@ ETristate CTypeParser::ParseChar(char* pDest)
 	tResult = GetSmallIntegerValue(&lliValue, MAX_INT8, (int8)MIN_INT8);
 	if (tResult == TRITRUE)
 	{
-		*pDest = (char)lliValue;
+		*szDest = (char)lliValue;
 	}
 	return tResult;
 }
@@ -183,7 +183,7 @@ ETristate CTypeParser::ParseChar(char* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTypeParser::ParseShort(int16* pDest)
+ETristate CTypeParser::ParseShort(int16* piDest)
 {
 	ETristate	tResult;
 	int64		lliValue;
@@ -191,7 +191,7 @@ ETristate CTypeParser::ParseShort(int16* pDest)
 	tResult = GetSmallIntegerValue(&lliValue, MAX_INT16, (int16)MIN_INT16);
 	if (tResult == TRITRUE)
 	{
-		*pDest = (int16)lliValue;
+		*piDest = (int16)lliValue;
 	}
 	return tResult;
 }
@@ -201,7 +201,7 @@ ETristate CTypeParser::ParseShort(int16* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTypeParser::ParseFloat(float* pDest)
+ETristate CTypeParser::ParseFloat(float* pfDest)
 {
 	ETristate	tResult;
 	double		ldValue;
@@ -209,7 +209,7 @@ ETristate CTypeParser::ParseFloat(float* pDest)
 	tResult = mpcParser->GetFloat(&ldValue);
 	if (tResult == TRITRUE)
 	{
-		*pDest = (float)ldValue;
+		*pfDest = (float)ldValue;
 	}
 	return tResult;
 }
@@ -219,7 +219,7 @@ ETristate CTypeParser::ParseFloat(float* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTypeParser::ParseDouble(double* pDest)
+ETristate CTypeParser::ParseDouble(double* pfDest)
 {
 	ETristate	tResult;
 	double		ldValue;
@@ -227,7 +227,7 @@ ETristate CTypeParser::ParseDouble(double* pDest)
 	tResult = mpcParser->GetFloat(&ldValue);
 	if (tResult == TRITRUE)
 	{
-		*pDest = (double)ldValue;
+		*pfDest = (double)ldValue;
 	}
 	return tResult;
 }
@@ -237,7 +237,7 @@ ETristate CTypeParser::ParseDouble(double* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTypeParser::ParseUInt(uint32* pDest)
+ETristate CTypeParser::ParseUInt(uint32* puiDest)
 {
 	ETristate	tResult;
 	int64		lliValue;
@@ -245,7 +245,7 @@ ETristate CTypeParser::ParseUInt(uint32* pDest)
 	tResult = GetSmallIntegerValue(&lliValue, MAX_UINT32, MIN_UINT32);
 	if (tResult == TRITRUE)
 	{
-		*pDest = (uint32)lliValue;
+		*puiDest = (uint32)lliValue;
 	}
 	return tResult;
 }
@@ -255,7 +255,7 @@ ETristate CTypeParser::ParseUInt(uint32* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTypeParser::ParseUShort(uint16* pDest)
+ETristate CTypeParser::ParseUShort(uint16* puiDest)
 {
 	ETristate	tResult;
 	int64		lliValue;
@@ -263,7 +263,7 @@ ETristate CTypeParser::ParseUShort(uint16* pDest)
 	tResult = GetSmallIntegerValue(&lliValue, MAX_UINT16, MIN_UINT16);
 	if (tResult == TRITRUE)
 	{
-		*pDest = (uint16)lliValue;
+		*puiDest = (uint16)lliValue;
 	}
 	return tResult;
 }
@@ -273,7 +273,7 @@ ETristate CTypeParser::ParseUShort(uint16* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTypeParser::ParseUChar(uint8* pDest)
+ETristate CTypeParser::ParseUChar(uint8* puiDest)
 {
 	ETristate	tResult;
 	int64		lliValue;
@@ -281,7 +281,7 @@ ETristate CTypeParser::ParseUChar(uint8* pDest)
 	tResult = GetSmallIntegerValue(&lliValue, MAX_UINT8, MIN_UINT8);
 	if (tResult == TRITRUE)
 	{
-		*pDest = (uint8)lliValue;
+		*puiDest = (uint8)lliValue;
 	}
 	return tResult;
 }
@@ -291,9 +291,9 @@ ETristate CTypeParser::ParseUChar(uint8* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTypeParser::ParseLong(int64* pDest)
+ETristate CTypeParser::ParseLong(int64* piDest)
 {
-	return GetSmallIntegerValue(pDest, MAX_INT64, MIN_INT64);
+	return GetSmallIntegerValue(piDest, MAX_INT64, MIN_INT64);
 }
 
 
@@ -301,12 +301,12 @@ ETristate CTypeParser::ParseLong(int64* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTypeParser::ParseULong(uint64* pDest)
+ETristate CTypeParser::ParseULong(uint64* puiDest)
 {
 	int16		iSign;
 	ETristate	tResult;
 
-	tResult = mpcParser->GetInteger(pDest, &iSign);
+	tResult = mpcParser->GetInteger(puiDest, &iSign);
 	if (tResult == TRITRUE)
 	{
 		if (iSign != 1)
@@ -397,18 +397,18 @@ ETristate CTypeParser::GetCharAndInt(char c, int16* pi)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTypeParser::ParseFloat2(SFloat32Vec2* pDest, char cOpen, char cSplit, char cClose)
+ETristate CTypeParser::ParseFloat2(SFloat32Vec2* psDest, char cOpen, char cSplit, char cClose)
 {
 	ETristate	tResult;
 
 	mpcParser->PushPosition();
-	tResult = GetCharAndFloat(cOpen, &pDest->x);
+	tResult = GetCharAndFloat(cOpen, &psDest->x);
 	if (!tResult)
 	{
 		return tResult;
 	}
 
-	tResult = GetCharAndFloat(cSplit, &pDest->y);
+	tResult = GetCharAndFloat(cSplit, &psDest->y);
 	if (!tResult)
 	{
 		return tResult;
@@ -432,24 +432,24 @@ ETristate CTypeParser::ParseFloat2(SFloat32Vec2* pDest, char cOpen, char cSplit,
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTypeParser::ParseFloat3(SFloat32Vec3* pDest, char cOpen, char cSplit, char cClose)
+ETristate CTypeParser::ParseFloat3(SFloat32Vec3* psDest, char cOpen, char cSplit, char cClose)
 {
 	ETristate	tResult;
 
 	mpcParser->PushPosition();
-	tResult = GetCharAndFloat(cOpen, &pDest->x);
+	tResult = GetCharAndFloat(cOpen, &psDest->x);
 	if (!tResult)
 	{
 		return tResult;
 	}
 
-	tResult = GetCharAndFloat(cSplit, &pDest->y);
+	tResult = GetCharAndFloat(cSplit, &psDest->y);
 	if (!tResult)
 	{
 		return tResult;
 	}
 
-	tResult = GetCharAndFloat(cSplit, &pDest->z);
+	tResult = GetCharAndFloat(cSplit, &psDest->z);
 	if (!tResult)
 	{
 		return tResult;
@@ -473,30 +473,30 @@ ETristate CTypeParser::ParseFloat3(SFloat32Vec3* pDest, char cOpen, char cSplit,
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTypeParser::ParseFloat4(SFloat32Vec4* pDest, char cOpen, char cSplit, char cClose)
+ETristate CTypeParser::ParseFloat4(SFloat32Vec4* psDest, char cOpen, char cSplit, char cClose)
 {
 	ETristate	tResult;
 
 	mpcParser->PushPosition();
-	tResult = GetCharAndFloat(cOpen, &pDest->x);
+	tResult = GetCharAndFloat(cOpen, &psDest->x);
 	if (!tResult)
 	{
 		return tResult;
 	}
 
-	tResult = GetCharAndFloat(cSplit, &pDest->y);
+	tResult = GetCharAndFloat(cSplit, &psDest->y);
 	if (!tResult)
 	{
 		return tResult;
 	}
 
-	tResult = GetCharAndFloat(cSplit, &pDest->z);
+	tResult = GetCharAndFloat(cSplit, &psDest->z);
 	if (!tResult)
 	{
 		return tResult;
 	}
 
-	tResult = GetCharAndFloat(cSplit, &pDest->w);
+	tResult = GetCharAndFloat(cSplit, &psDest->w);
 	if (!tResult)
 	{
 		return tResult;
@@ -519,18 +519,18 @@ ETristate CTypeParser::ParseFloat4(SFloat32Vec4* pDest, char cOpen, char cSplit,
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTypeParser::ParseInt2(SInt32Vec2* pDest, char cOpen, char cSplit, char cClose)
+ETristate CTypeParser::ParseInt2(SInt32Vec2* psDest, char cOpen, char cSplit, char cClose)
 {
 	ETristate	tResult;
 
 	mpcParser->PushPosition();
-	tResult = GetCharAndInt(cOpen, &pDest->x);
+	tResult = GetCharAndInt(cOpen, &psDest->x);
 	if (!tResult)
 	{
 		return tResult;
 	}
 
-	tResult = GetCharAndInt(cSplit, &pDest->y);
+	tResult = GetCharAndInt(cSplit, &psDest->y);
 	if (!tResult)
 	{
 		return tResult;
@@ -554,24 +554,24 @@ ETristate CTypeParser::ParseInt2(SInt32Vec2* pDest, char cOpen, char cSplit, cha
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTypeParser::ParseInt3(SInt32Vec3* pDest, char cOpen, char cSplit, char cClose)
+ETristate CTypeParser::ParseInt3(SInt32Vec3* psDest, char cOpen, char cSplit, char cClose)
 {
 	ETristate	tResult;
 
 	mpcParser->PushPosition();
-	tResult = GetCharAndInt(cOpen, &pDest->x);
+	tResult = GetCharAndInt(cOpen, &psDest->x);
 	if (!tResult)
 	{
 		return tResult;
 	}
 
-	tResult = GetCharAndInt(cSplit, &pDest->y);
+	tResult = GetCharAndInt(cSplit, &psDest->y);
 	if (!tResult)
 	{
 		return tResult;
 	}
 
-	tResult = GetCharAndInt(cSplit, &pDest->z);
+	tResult = GetCharAndInt(cSplit, &psDest->z);
 	if (!tResult)
 	{
 		return tResult;
@@ -595,30 +595,30 @@ ETristate CTypeParser::ParseInt3(SInt32Vec3* pDest, char cOpen, char cSplit, cha
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTypeParser::ParseInt4(SInt32Vec4* pDest, char cOpen, char cSplit, char cClose)
+ETristate CTypeParser::ParseInt4(SInt32Vec4* psDest, char cOpen, char cSplit, char cClose)
 {
 	ETristate	tResult;
 
 	mpcParser->PushPosition();
-	tResult = GetCharAndInt(cOpen, &pDest->x);
+	tResult = GetCharAndInt(cOpen, &psDest->x);
 	if (!tResult)
 	{
 		return tResult;
 	}
 
-	tResult = GetCharAndInt(cSplit, &pDest->y);
+	tResult = GetCharAndInt(cSplit, &psDest->y);
 	if (!tResult)
 	{
 		return tResult;
 	}
 
-	tResult = GetCharAndInt(cSplit, &pDest->z);
+	tResult = GetCharAndInt(cSplit, &psDest->z);
 	if (!tResult)
 	{
 		return tResult;
 	}
 
-	tResult = GetCharAndInt(cSplit, &pDest->w);
+	tResult = GetCharAndInt(cSplit, &psDest->w);
 	if (!tResult)
 	{
 		return tResult;
@@ -642,14 +642,14 @@ ETristate CTypeParser::ParseInt4(SInt32Vec4* pDest, char cOpen, char cSplit, cha
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTypeParser::ParseBool(bool* pDest)
+ETristate CTypeParser::ParseBool(bool* pbDest)
 {
 	ETristate	tResult;
 
 	tResult = mpcParser->GetExactCaseInsensitiveCharacterSequence("0");
 	if (tResult == TRITRUE)
 	{
-		*pDest = false;
+		*pbDest = false;
 		return TRITRUE;
 	}
 	ReturnOnError(tResult);
@@ -657,7 +657,7 @@ ETristate CTypeParser::ParseBool(bool* pDest)
 	tResult = mpcParser->GetExactCaseInsensitiveCharacterSequence("1");
 	if (tResult == TRITRUE)
 	{
-		*pDest = true;
+		*pbDest = true;
 		return TRITRUE;
 	}
 	ReturnOnError(tResult);
@@ -665,7 +665,7 @@ ETristate CTypeParser::ParseBool(bool* pDest)
 	tResult = mpcParser->GetExactCaseInsensitiveCharacterSequence("true");
 	if (tResult == TRITRUE)
 	{
-		*pDest = false;
+		*pbDest = false;
 		return TRITRUE;
 	}
 	ReturnOnError(tResult);
@@ -673,7 +673,7 @@ ETristate CTypeParser::ParseBool(bool* pDest)
 	tResult = mpcParser->GetExactCaseInsensitiveCharacterSequence("false");
 	if (tResult == TRITRUE)
 	{
-		*pDest = true;
+		*pbDest = true;
 		return TRITRUE;
 	}
 	ReturnOnError(tResult);
@@ -685,7 +685,7 @@ ETristate CTypeParser::ParseBool(bool* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTypeParser::ParseString(CChars* pDest)
+ETristate CTypeParser::ParseString(CChars* pszDest)
 {
 	size		iLen;
 	ETristate	tResult;
@@ -699,8 +699,8 @@ ETristate CTypeParser::ParseString(CChars* pDest)
 		return tResult;
 	}
 
-	pDest->InitLength(iLen);
-	mpcParser->GetString(pDest->Text(), NULL);
+	pszDest->InitLength(iLen);
+	mpcParser->GetString(pszDest->Text(), NULL);
 	return TRITRUE;
 }
 
@@ -709,7 +709,7 @@ ETristate CTypeParser::ParseString(CChars* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTypeParser::ParseString(CCharsImmutable* pDest)
+ETristate CTypeParser::ParseString(CCharsImmutable* pszDest)
 {
 	size		iLen;
 	ETristate	tResult;
@@ -723,8 +723,8 @@ ETristate CTypeParser::ParseString(CCharsImmutable* pDest)
 		return tResult;
 	}
 
-	pDest->InitLength(iLen);
-	mpcParser->GetString(pDest->Text(), NULL);
+	pszDest->InitLength(iLen);
+	mpcParser->GetString(pszDest->Text(), NULL);
 	return TRITRUE;
 }
 
@@ -733,7 +733,7 @@ ETristate CTypeParser::ParseString(CCharsImmutable* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTypeParser::ParseNumber(CNumber* pDest)
+ETristate CTypeParser::ParseNumber(CNumber* pcDest)
 {
 	return TRIERROR;
 }
@@ -743,7 +743,7 @@ ETristate CTypeParser::ParseNumber(CNumber* pDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTypeParser::ParseDate(CDate* pDest)
+ETristate CTypeParser::ParseDate(CDate* pcDest)
 {
 	return TRIERROR;
 }

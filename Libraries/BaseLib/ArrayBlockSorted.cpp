@@ -294,7 +294,7 @@ void CArrayBlockSorted::SortMerge(CArrayBlock* paMergedArray)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CArrayBlockSorted::InsertHoldingIntoSorted(size* paiInsertionIndices, size oldLength, CArrayBlock* paSourceArray)
+void CArrayBlockSorted::InsertHoldingIntoSorted(size* paiInsertionIndices, size uiLength, CArrayBlock* paSourceArray)
 {
 	void*	pvSortedArrayElementData;
 
@@ -312,7 +312,7 @@ void CArrayBlockSorted::InsertHoldingIntoSorted(size* paiInsertionIndices, size 
 	sortedIndex = 0;
 	destIndex = 0;
 	startIndex = paSourceArray->NumElements() - 1;
-	nextSortedIndex = oldLength;
+	nextSortedIndex = uiLength;
 
 	for (;;)
 	{

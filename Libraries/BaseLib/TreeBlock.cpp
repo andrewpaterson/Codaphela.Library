@@ -56,12 +56,12 @@ void* CTreeBlock::InsertOnPath(size* auiPos, size uiLevel, size uiDataSize)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void* CTreeBlock::InsertOnPath(size* auiPos, size uiLevel, size uiDataSize, size* auiOldPos, size uiOldLevel, void* psOldNode)
+void* CTreeBlock::InsertOnPath(size* auiPos, size uiLevel, size uiDataSize, size* auiOldPos, size uiOldLevel, void* pvOldNode)
 {
 	void*		psNode;
 
 	psNode = AllocateDetached(uiDataSize);
-	__CTreeBlock::InsertDetachedOnPath(auiPos, uiLevel, psNode, auiOldPos, uiOldLevel, psOldNode);
+	__CTreeBlock::InsertDetachedOnPath(auiPos, uiLevel, psNode, auiOldPos, uiOldLevel, pvOldNode);
 	return psNode;
 }
 
@@ -70,13 +70,13 @@ void* CTreeBlock::InsertOnPath(size* auiPos, size uiLevel, size uiDataSize, size
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void* CTreeBlock::InsertOnRightOfChildren(void* psParent, size uiDataSize)
+void* CTreeBlock::InsertOnRightOfChildren(void* pvParent, size uiDataSize)
 {
 	void*		psNode;
 
 	//Allocate memory for the user data and the attached tree data
 	psNode = AllocateDetached(uiDataSize);
-	__CTreeBlock::InsertDetachedOnRightOfChildren(psParent, psNode);
+	__CTreeBlock::InsertDetachedOnRightOfChildren(pvParent, psNode);
 	return psNode;
 }
 
@@ -85,12 +85,12 @@ void* CTreeBlock::InsertOnRightOfChildren(void* psParent, size uiDataSize)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void* CTreeBlock::InsertOnLeftOfChildren(void* psParent, size uiDataSize)
+void* CTreeBlock::InsertOnLeftOfChildren(void* pvParent, size uiDataSize)
 {
 	void* psNode;
 
 	psNode = AllocateDetached(uiDataSize);
-	__CTreeBlock::InsertDetachedOnLeftOfChildren(psParent, psNode);
+	__CTreeBlock::InsertDetachedOnLeftOfChildren(pvParent, psNode);
 	return psNode;
 }
 
@@ -99,12 +99,12 @@ void* CTreeBlock::InsertOnLeftOfChildren(void* psParent, size uiDataSize)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void* CTreeBlock::InsertAtChildNum(void* psParent, size iChildNum, size uiDataSize)
+void* CTreeBlock::InsertAtChildNum(void* pvParent, size iChildNum, size uiDataSize)
 {
 	void*	psNode;
 
 	psNode = AllocateDetached(uiDataSize);
-	__CTreeBlock::InsertDetachedAtChildNum(psParent, iChildNum, psNode);
+	__CTreeBlock::InsertDetachedAtChildNum(pvParent, iChildNum, psNode);
 	return psNode;
 }
 
@@ -113,12 +113,12 @@ void* CTreeBlock::InsertAtChildNum(void* psParent, size iChildNum, size uiDataSi
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void* CTreeBlock::InsertOnUp(void* psPos, size uiDataSize)
+void* CTreeBlock::InsertOnUp(void* pvPos, size uiDataSize)
 {
 	void*	psNode;
 
 	psNode = AllocateDetached(uiDataSize);
-	__CTreeBlock::InsertDetachedOnUp(psPos, psNode);
+	__CTreeBlock::InsertDetachedOnUp(pvPos, psNode);
 	return psNode;
 }
 
@@ -127,12 +127,12 @@ void* CTreeBlock::InsertOnUp(void* psPos, size uiDataSize)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void* CTreeBlock::InsertOnAcross(void* psPos, size uiDataSize)
+void* CTreeBlock::InsertOnAcross(void* pvPos, size uiDataSize)
 {
 	void*	psNode;
 
 	psNode = AllocateDetached(uiDataSize);
-	__CTreeBlock::InsertDetachedOnAcross(psPos, psNode);
+	__CTreeBlock::InsertDetachedOnAcross(pvPos, psNode);
 	return psNode;
 }
 
@@ -190,11 +190,11 @@ void* CTreeBlock::AllocateDetached(size uiDataSize)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CTreeBlock::FreeDetached(void* psNodeData)
+void CTreeBlock::FreeDetached(void* pvNodeData)
 {
 	STUNode*	psNodeHeader;
 
-	psNodeHeader = DataGetHeader<STUNode, void>(psNodeData);
+	psNodeHeader = DataGetHeader<STUNode, void>(pvNodeData);
 	if (psNodeHeader)
 	{
 		__CTreeBlock::Free(psNodeHeader);
@@ -239,11 +239,11 @@ size	CTreeBlock::GetNodeSize(void* pvData)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CTreeBlock::Detach(void* psNodeData)
+void CTreeBlock::Detach(void* pvNodeData)
 {
 	STUNode*		psNodeHeader;
 
-	psNodeHeader = DataGetHeader<STUNode, void>(psNodeData);
+	psNodeHeader = DataGetHeader<STUNode, void>(pvNodeData);
 	__CTreeBlock::Detach(&psNodeHeader->sTNode);
 }
 
@@ -252,17 +252,17 @@ void CTreeBlock::Detach(void* psNodeData)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CTreeBlock::RemoveLeaf(void* psNodeData)
+bool CTreeBlock::RemoveLeaf(void* pvNodeData)
 {
 	STUNode*		psNodeHeader;
 
-	psNodeHeader = DataGetHeader<STUNode, void>(psNodeData);
-	if ((psNodeData == NULL) || (psNodeHeader->sTNode.psUp))
+	psNodeHeader = DataGetHeader<STUNode, void>(pvNodeData);
+	if ((pvNodeData == NULL) || (psNodeHeader->sTNode.psUp))
 	{
 		//This wasn't a leaf so we can't detach it.
 		return false;
 	}
-	Detach(psNodeData);
+	Detach(pvNodeData);
 	__CTreeBlock::Free(psNodeHeader);
 	return true;
 }
@@ -272,15 +272,15 @@ bool CTreeBlock::RemoveLeaf(void* psNodeData)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-size CTreeBlock::RemoveBranch(void* psNodeData)
+size CTreeBlock::RemoveBranch(void* pvNodeData)
 {
 	CTreeBlock			cTree;
 	size				iNum;
 
-	if (!RemoveLeaf(psNodeData))
+	if (!RemoveLeaf(pvNodeData))
 	{
 		//Whilst __CTreeBlock::DetachTree reassigns the root it is not a problem that this is and STUNode and not an STNode.
-		__CTreeBlock::DetachTree(&cTree, psNodeData);
+		__CTreeBlock::DetachTree(&cTree, pvNodeData);
 		iNum = cTree.NumElements();
 		cTree.Kill();
 
@@ -295,12 +295,12 @@ size CTreeBlock::RemoveBranch(void* psNodeData)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CTreeBlock::Remove(void* psNodeData)
+void CTreeBlock::Remove(void* pvNodeData)
 {
 	STUNode*		psNodeHeader;
 
-	psNodeHeader = DataGetHeader<STUNode, void>(psNodeData);
-	Detach(psNodeData);
+	psNodeHeader = DataGetHeader<STUNode, void>(pvNodeData);
+	Detach(pvNodeData);
 	__CTreeBlock::Free(psNodeHeader);
 }
 

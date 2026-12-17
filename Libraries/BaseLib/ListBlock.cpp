@@ -15,9 +15,9 @@ void CListBlock::Init(size iElementSize)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CListBlock::Init(size iElementSize, uint16 iAlignment)
+void CListBlock::Init(size iElementSize, uint16 uiAlignment)
 {
-	Init(iElementSize, iAlignment, 0);
+	Init(iElementSize, uiAlignment, 0);
 }
 
 
@@ -25,9 +25,9 @@ void CListBlock::Init(size iElementSize, uint16 iAlignment)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CListBlock::Init(size iElementSize, uint16 iAlignment, int16 iOffset)
+void CListBlock::Init(size iElementSize, uint16 uiAlignment, int16 iOffset)
 {
-	mcFreeList.Init(iElementSize, iAlignment, iOffset);
+	mcFreeList.Init(iElementSize, uiAlignment, iOffset);
 	mapIndices.Init();
 }
 

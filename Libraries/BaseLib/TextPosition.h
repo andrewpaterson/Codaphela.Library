@@ -31,8 +31,8 @@ protected:
 	const char*			mszFilename;
 
 public:
-	void	Init(CExternalString* pcText, STextPosition* pcTextPosition, const char* szFilename = NULL);
-	void	Init(const char* szText, lsize iTextLength, STextPosition* pcTextPosition, const char* szFilename = NULL);
+	void	Init(CExternalString* pcText, STextPosition* psTextPosition, const char* szFilename = NULL);
+	void	Init(const char* szText, lsize iTextLength, STextPosition* psTextPosition, const char* szFilename = NULL);
 	void	Kill(void);
 
 	void	PrintPosition(CChars* pszDest);

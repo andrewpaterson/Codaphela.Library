@@ -72,7 +72,7 @@ protected:
 };
 
 
-int ComparePackFileOffset(const void* arg1, const void* arg2);
+int ComparePackFileOffset(const void* pv1, const void* pv2);
 
 
 #endif // __FILES_H__

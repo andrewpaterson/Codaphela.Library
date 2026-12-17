@@ -60,9 +60,9 @@ lsize CDebugOutputFile::Read(void* pvBuffer, lsize iSize, lsize iCount)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CDebugOutputFile::Seek(filePos iOffset, EFileSeekOrigin iSeekOrigin)
+bool CDebugOutputFile::Seek(filePos iOffset, EFileSeekOrigin eSeekOrigin)
 {
-	if (iSeekOrigin == EFSO_END)
+	if (eSeekOrigin == EFSO_END)
 	{
 		if (iOffset == 0)
 		{

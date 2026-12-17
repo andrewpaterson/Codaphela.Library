@@ -28,8 +28,8 @@ public:
 
 	void	Add(void* pvData);
 	size	AddGetIndex(void* pvData);
-	size	AddIfUnique(void* pData);
-	size	AddIfUniqueKey(void* pData, size iKeyOffset, size iKeySize);
+	size	AddIfUnique(void* pvData);
+	size	AddIfUniqueKey(void* pvData, size iKeyOffset, size iKeySize);
 
 	void	Copy(CArrayBlock* pcTemplateArray);
 	void	Copy(CSafeArrayBlock* pcTemplateArray);
@@ -53,9 +53,9 @@ public:
 	void	QuickSort(int(*fCompare)(const void*, const void*));
 	void	Reverse(void);
 
-	bool	Contains(void* pData);
-	size	Find(void* pData);
-	bool	FindInSorted(void* pData, int(*fCompare)(const void*, const void*), size* piIndex);
+	bool	Contains(void* pvData);
+	size	Find(void* pvData);
+	bool	FindInSorted(void* pvData, int(*fCompare)(const void*, const void*), size* piIndex);
 
 	void	RemoveAt(size iIndex, bool bPreserveOrder = true);
 	void	RemoveRange(size iStartIndex, size iEndIndexExclusive, bool bPreserveOrder = true);

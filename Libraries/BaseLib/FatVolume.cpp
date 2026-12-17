@@ -2429,13 +2429,13 @@ void CFatVolume::GenerateDirectoryEntryNameParts(uint8* aui, uint16 uiLFNIndex, 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFatVolume::InitialiseParentEntry(SFatRawDirectoryEntry* psParentEntry, const char* szName, char uiChecksum, int iLFNEntriesNeeded, int iLFNEntriesFound) noexcept
+void CFatVolume::InitialiseParentEntry(SFatRawDirectoryEntry* psParentEntry, const char* szName, char cChecksum, int iLFNEntriesNeeded, int iLFNEntriesFound) noexcept
 {
 	uint16	uiLFNIndex;
 	uint16	uiNameLength;
 
 	// set the required fields for this entry
-	psParentEntry->uEntry.sFatRawLongFileName.uiChecksum = uiChecksum;
+	psParentEntry->uEntry.sFatRawLongFileName.uiChecksum = cChecksum;
 	psParentEntry->uEntry.sFatRawCommon.uiAttributes = FAT_ATTR_LONG_NAME;
 	psParentEntry->uEntry.sFatRawLongFileName.uiFirstCluster = 0;
 	psParentEntry->uEntry.sFatRawLongFileName.uiType = 0;

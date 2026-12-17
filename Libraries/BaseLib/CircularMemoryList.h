@@ -39,12 +39,12 @@ public:
 	bool						IsEmpty(void) const;
 
 	void*						StartIteration(void);
-	void*						Iterate(void* psCurrent);
+	void*						Iterate(void* pvCurrent);
 
 	void*						GetFirst(void);
 	void*						GetLast(void);
-	void*						GetNext(void* psCurrent);
-	void*						GetPrev(void* psCurrent);
+	void*						GetNext(void* pvCurrent);
+	void*						GetPrev(void* pvCurrent);
 
 	lsize						GetDescriptorSize(void) const;
 

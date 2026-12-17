@@ -47,7 +47,7 @@ CMarkupTag* CMarkupTextParser::GetTag(CMarkupTag* pcParentTag, char* szTagName, 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CMarkupTextParser::ReadFloat(CMarkupTag* pcFloatTag, float* pcFloat, bool bLogErrors)
+bool CMarkupTextParser::ReadFloat(CMarkupTag* pcFloatTag, float* pfFloat, bool bLogErrors)
 {
 	CChars			szFloat;
 	CTextParser		cTextParser;
@@ -68,7 +68,7 @@ bool CMarkupTextParser::ReadFloat(CMarkupTag* pcFloatTag, float* pcFloat, bool b
 		szFloat.Kill();
 		return false;
 	}
-	*pcFloat = (float)fValue;
+	*pfFloat = (float)fValue;
 	szFloat.Kill();
 	return true;
 }
@@ -78,7 +78,7 @@ bool CMarkupTextParser::ReadFloat(CMarkupTag* pcFloatTag, float* pcFloat, bool b
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CMarkupTextParser::ReadInteger(CMarkupTag* pcIntTag, int64* pcInt, bool bLogErrors)
+bool CMarkupTextParser::ReadInteger(CMarkupTag* pcIntTag, int64* piInt, bool bLogErrors)
 {
 	CChars					szInt;
 	CTextParser				cTextParser;
@@ -87,7 +87,7 @@ bool CMarkupTextParser::ReadInteger(CMarkupTag* pcIntTag, int64* pcInt, bool bLo
 	szInt.Init();
 	pcIntTag->GetText(&szInt);
 	cTextParser.Init(&szInt);
-	tResult = cTextParser.GetInteger(pcInt);
+	tResult = cTextParser.GetInteger(piInt);
 	cTextParser.Kill();
 	if (tResult != TRITRUE)
 	{
@@ -108,7 +108,7 @@ bool CMarkupTextParser::ReadInteger(CMarkupTag* pcIntTag, int64* pcInt, bool bLo
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CMarkupTextParser::ReadBool(CMarkupTag* pcIntTag, bool* pcBool, bool bLogErrors)
+bool CMarkupTextParser::ReadBool(CMarkupTag* pcIntTag, bool* pbBool, bool bLogErrors)
 {
 	CChars					szBool;
 	CTextParser				cTextParser;
@@ -120,7 +120,7 @@ bool CMarkupTextParser::ReadBool(CMarkupTag* pcIntTag, bool* pcBool, bool bLogEr
 	tResult = cTextParser.GetExactCaseInsensitiveCharacterSequence("true");
 	if (tResult == TRITRUE)
 	{
-		*pcBool = true;
+		*pbBool = true;
 	}
 	else if (tResult == TRIERROR)
 	{
@@ -136,7 +136,7 @@ bool CMarkupTextParser::ReadBool(CMarkupTag* pcIntTag, bool* pcBool, bool bLogEr
 		tResult = cTextParser.GetExactCaseInsensitiveCharacterSequence("false");
 		if (tResult == TRITRUE)
 		{
-			*pcBool = false;
+			*pbBool = false;
 		}
 		else
 		{

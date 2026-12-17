@@ -43,7 +43,7 @@ public:
 	SMNode*				GetNode(SMapIterator* psIterator);
 
 	void*				Put(const void* pvKey, size iKeySize, size iDataSize);
-	bool				Put(const void* psKey, size iKeySize, const void* pvData, size iDataSize);
+	bool				Put(const void* pvKey, size iKeySize, const void* pvData, size iDataSize);
 
 	bool				Remove(const void* pvKey, size iKeySize);
 

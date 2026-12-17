@@ -42,14 +42,14 @@ public:
 typedef CArrayTemplate<SInt64Vec2>		CArrayInt64Vec2;
 
 
-int64 			Int64Vec2Dot(const SInt64Vec2* pV1, const SInt64Vec2* pV2);
-int64			Int64Vec2Cross(const SInt64Vec2* pV1, const SInt64Vec2* pV2);
-SInt64Vec2* 	Int64Vec2Add(SInt64Vec2* pOut, const SInt64Vec2* pV1, const SInt64Vec2* pV2);
-SInt64Vec2* 	Int64Vec2Subtract(SInt64Vec2* pOut, const SInt64Vec2* pV1, const SInt64Vec2* pV2);
-SInt64Vec2* 	Int64Vec2Minimize(SInt64Vec2* pOut, const SInt64Vec2* pV1, const SInt64Vec2* pV2);
-SInt64Vec2* 	Int64Vec2Maximize(SInt64Vec2* pOut, const SInt64Vec2* pV1, const SInt64Vec2* pV2);
-SInt64Vec2* 	Int64Vec2Scale(SInt64Vec2* pOut, const SInt64Vec2* pV, float32 s);
-SInt64Vec2* 	Int64Vec2Lerp(SInt64Vec2* pOut, const SInt64Vec2* pV1, const SInt64Vec2* pV2, float32 s);
+int64 			Int64Vec2Dot(const SInt64Vec2* psV1, const SInt64Vec2* psV2);
+int64			Int64Vec2Cross(const SInt64Vec2* psV1, const SInt64Vec2* psV2);
+SInt64Vec2* 	Int64Vec2Add(SInt64Vec2* psOut, const SInt64Vec2* psV1, const SInt64Vec2* psV2);
+SInt64Vec2* 	Int64Vec2Subtract(SInt64Vec2* psOut, const SInt64Vec2* psV1, const SInt64Vec2* psV2);
+SInt64Vec2* 	Int64Vec2Minimize(SInt64Vec2* psOut, const SInt64Vec2* psV1, const SInt64Vec2* psV2);
+SInt64Vec2* 	Int64Vec2Maximize(SInt64Vec2* psOut, const SInt64Vec2* psV1, const SInt64Vec2* psV2);
+SInt64Vec2* 	Int64Vec2Scale(SInt64Vec2* psOut, const SInt64Vec2* psV, float32 s);
+SInt64Vec2* 	Int64Vec2Lerp(SInt64Vec2* psOut, const SInt64Vec2* psV1, const SInt64Vec2* psV2, float32 s);
 void			Int64Vec2MinMax(SInt64Vec2* psMin, SInt64Vec2* psMax, SInt64Vec2* asIn, int iInStride, size iNumPoints);
 void			Int64Vec2Swap(SInt64Vec2* ps1, SInt64Vec2* ps2);
 void 			Int64Vec2InterpolatePosition(SInt64Vec2* psVecDest, const SInt64Vec2* psVec1, const SInt64Vec2* psVec2, float32 fWeight);

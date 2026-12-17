@@ -81,9 +81,9 @@ int SInt64Vec2::WholeNumbers(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int64 Int64Vec2LengthSq(const SInt64Vec2 *pV)
+int64 Int64Vec2LengthSq(const SInt64Vec2 *psV)
 {
-	return pV->x * pV->x + pV->y * pV->y;
+	return psV->x * psV->x + psV->y * psV->y;
 }
 
 
@@ -91,9 +91,9 @@ int64 Int64Vec2LengthSq(const SInt64Vec2 *pV)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int64 Int64Vec2Dot(const SInt64Vec2* pV1, const SInt64Vec2* pV2)
+int64 Int64Vec2Dot(const SInt64Vec2* psV1, const SInt64Vec2* psV2)
 {
-	return pV1->x * pV2->x + pV1->y * pV2->y;
+	return psV1->x * psV2->x + psV1->y * psV2->y;
 }
 
 
@@ -101,9 +101,9 @@ int64 Int64Vec2Dot(const SInt64Vec2* pV1, const SInt64Vec2* pV2)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int64 Int64Vec2Cross(const SInt64Vec2* pV1, const SInt64Vec2* pV2)
+int64 Int64Vec2Cross(const SInt64Vec2* psV1, const SInt64Vec2* psV2)
 {
-	return pV1->x * pV2->y - pV1->y * pV2->x;
+	return psV1->x * psV2->y - psV1->y * psV2->x;
 }
 
 
@@ -111,11 +111,11 @@ int64 Int64Vec2Cross(const SInt64Vec2* pV1, const SInt64Vec2* pV2)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SInt64Vec2* Int64Vec2Add(SInt64Vec2 *pOut, const SInt64Vec2* pV1, const SInt64Vec2* pV2)
+SInt64Vec2* Int64Vec2Add(SInt64Vec2 *psOut, const SInt64Vec2* psV1, const SInt64Vec2* psV2)
 {
-	pOut->x = pV1->x + pV2->x;
-	pOut->y = pV1->y + pV2->y;
-	return pOut;
+	psOut->x = psV1->x + psV2->x;
+	psOut->y = psV1->y + psV2->y;
+	return psOut;
 }
 
 
@@ -123,11 +123,11 @@ SInt64Vec2* Int64Vec2Add(SInt64Vec2 *pOut, const SInt64Vec2* pV1, const SInt64Ve
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SInt64Vec2* Int64Vec2Subtract(SInt64Vec2 *pOut, const SInt64Vec2* pV1, const SInt64Vec2* pV2)
+SInt64Vec2* Int64Vec2Subtract(SInt64Vec2 *psOut, const SInt64Vec2* psV1, const SInt64Vec2* psV2)
 {
-	pOut->x = pV1->x - pV2->x;
-	pOut->y = pV1->y - pV2->y;
-	return pOut;
+	psOut->x = psV1->x - psV2->x;
+	psOut->y = psV1->y - psV2->y;
+	return psOut;
 }
 
 
@@ -135,11 +135,11 @@ SInt64Vec2* Int64Vec2Subtract(SInt64Vec2 *pOut, const SInt64Vec2* pV1, const SIn
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SInt64Vec2* Int64Vec2Minimize(SInt64Vec2 *pOut, const SInt64Vec2* pV1, const SInt64Vec2* pV2)
+SInt64Vec2* Int64Vec2Minimize(SInt64Vec2 *psOut, const SInt64Vec2* psV1, const SInt64Vec2* psV2)
 {
-	pOut->x = pV1->x < pV2->x ? pV1->x : pV2->x;
-	pOut->y = pV1->y < pV2->y ? pV1->y : pV2->y;
-	return pOut;
+	psOut->x = psV1->x < psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y < psV2->y ? psV1->y : psV2->y;
+	return psOut;
 }
 
 
@@ -147,11 +147,11 @@ SInt64Vec2* Int64Vec2Minimize(SInt64Vec2 *pOut, const SInt64Vec2* pV1, const SIn
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SInt64Vec2* Int64Vec2Maximize(SInt64Vec2 *pOut, const SInt64Vec2* pV1, const SInt64Vec2* pV2)
+SInt64Vec2* Int64Vec2Maximize(SInt64Vec2 *psOut, const SInt64Vec2* psV1, const SInt64Vec2* psV2)
 {
-	pOut->x = pV1->x > pV2->x ? pV1->x : pV2->x;
-	pOut->y = pV1->y > pV2->y ? pV1->y : pV2->y;
-	return pOut;
+	psOut->x = psV1->x > psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y > psV2->y ? psV1->y : psV2->y;
+	return psOut;
 }
 
 
@@ -159,11 +159,11 @@ SInt64Vec2* Int64Vec2Maximize(SInt64Vec2 *pOut, const SInt64Vec2* pV1, const SIn
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SInt64Vec2* Int64Vec2Scale(SInt64Vec2 *pOut, const SInt64Vec2 *pV, float32 s)
+SInt64Vec2* Int64Vec2Scale(SInt64Vec2 *psOut, const SInt64Vec2 *psV, float32 s)
 {
-	pOut->x = (int64)(pV->x * s);
-	pOut->y = (int64)(pV->y * s);
-	return pOut;
+	psOut->x = (int64)(psV->x * s);
+	psOut->y = (int64)(psV->y * s);
+	return psOut;
 }
 
 
@@ -171,11 +171,11 @@ SInt64Vec2* Int64Vec2Scale(SInt64Vec2 *pOut, const SInt64Vec2 *pV, float32 s)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SInt64Vec2* Int64Vec2Lerp(SInt64Vec2 *pOut, const SInt64Vec2* pV1, const SInt64Vec2* pV2, float32 s)
+SInt64Vec2* Int64Vec2Lerp(SInt64Vec2 *psOut, const SInt64Vec2* psV1, const SInt64Vec2* psV2, float32 s)
 {
-	pOut->x = pV1->x + (int64)(s * (pV2->x - pV1->x));
-	pOut->y = pV1->y + (int64)(s * (pV2->y - pV1->y));
-	return pOut;
+	psOut->x = psV1->x + (int64)(s * (psV2->x - psV1->x));
+	psOut->y = psV1->y + (int64)(s * (psV2->y - psV1->y));
+	return psOut;
 }
 
 

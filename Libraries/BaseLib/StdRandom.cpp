@@ -16,9 +16,9 @@ void CRandom::Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CRandom::Init(uint32 iSeed)
+void CRandom::Init(uint32 uiSeed)
 {
-	mcRNG.Init(iSeed);
+	mcRNG.Init(uiSeed);
 }
 
 

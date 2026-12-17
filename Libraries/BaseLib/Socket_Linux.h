@@ -29,7 +29,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 //A socket's descriptor in its handle's bytes (CSocket's maSocket).  Defined in Socket_Linux.cpp.
-int&	SocketHandle(uint8* paSocket);
+int&	SocketHandle(uint8* puiSocket);
 
 
 #endif // __SOCKET_LINUX_H__

@@ -43,7 +43,7 @@ public:
 	void	Open(CAbstractFile* pcFile);
 	void	Close(void);
 
-	bool	ReadLine(CChars* szString);
+	bool	ReadLine(CChars* pszString);
 	bool	ReadLine(char* szString, size iMaxLength);
 
 protected:

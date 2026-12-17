@@ -99,14 +99,14 @@ void CIndexTreeEvicting::Discard(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeEvicting::Get(uint8* pvKey, size iKeySize, void* pvData, size* piDataSize, size uiMaxDataSize)
+bool CIndexTreeEvicting::Get(uint8* puiKey, size iKeySize, void* pvData, size* piDataSize, size uiMaxDataSize)
 {
 	bool	bFound;
 
-	bFound = mcIndexTree.Get(pvKey, iKeySize, pvData, piDataSize, uiMaxDataSize);
+	bFound = mcIndexTree.Get(puiKey, iKeySize, pvData, piDataSize, uiMaxDataSize);
 	if (bFound)
 	{
-		PotentiallyEvict(pvKey, iKeySize);
+		PotentiallyEvict(puiKey, iKeySize);
 	}
 	return bFound;
 }
@@ -116,11 +116,11 @@ bool CIndexTreeEvicting::Get(uint8* pvKey, size iKeySize, void* pvData, size* pi
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeEvicting::GetWithoutEviction(uint8* pvKey, size iKeySize, void* pvData, size* piDataSize, size uiMaxDataSize)
+bool CIndexTreeEvicting::GetWithoutEviction(uint8* puiKey, size iKeySize, void* pvData, size* piDataSize, size uiMaxDataSize)
 {
 	bool	bResult;
 
-	bResult = mcIndexTree.Get(pvKey, iKeySize, pvData, piDataSize, uiMaxDataSize);
+	bResult = mcIndexTree.Get(puiKey, iKeySize, pvData, piDataSize, uiMaxDataSize);
 	return bResult;
 }
 
@@ -129,12 +129,12 @@ bool CIndexTreeEvicting::GetWithoutEviction(uint8* pvKey, size iKeySize, void* p
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeEvicting::Put(uint8* pvKey, size iKeySize, const void* pvData, size iDataSize)
+bool CIndexTreeEvicting::Put(uint8* puiKey, size iKeySize, const void* pvData, size iDataSize)
 {
 	bool	bResult;
 
-	bResult = mcIndexTree.Put(pvKey, iKeySize, pvData, iDataSize);
-	PotentiallyEvict(pvKey, iKeySize);
+	bResult = mcIndexTree.Put(puiKey, iKeySize, pvData, iDataSize);
+	PotentiallyEvict(puiKey, iKeySize);
 	return bResult;
 }
 
@@ -143,11 +143,11 @@ bool CIndexTreeEvicting::Put(uint8* pvKey, size iKeySize, const void* pvData, si
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeEvicting::PutWithoutEviction(uint8* pvKey, size iKeySize, void* pvData, size iDataSize)
+bool CIndexTreeEvicting::PutWithoutEviction(uint8* puiKey, size iKeySize, void* pvData, size iDataSize)
 {
 	bool	bResult;
 
-	bResult = mcIndexTree.Put(pvKey, iKeySize, pvData, iDataSize);
+	bResult = mcIndexTree.Put(puiKey, iKeySize, pvData, iDataSize);
 	return bResult;
 }
 
@@ -156,14 +156,14 @@ bool CIndexTreeEvicting::PutWithoutEviction(uint8* pvKey, size iKeySize, void* p
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeEvicting::Remove(uint8* pvKey, size iKeySize)
+bool CIndexTreeEvicting::Remove(uint8* puiKey, size iKeySize)
 {
 	bool	bFound;
 
-	bFound = mcIndexTree.Remove(pvKey, iKeySize);
+	bFound = mcIndexTree.Remove(puiKey, iKeySize);
 	if (bFound)
 	{
-		PotentiallyEvict(pvKey, iKeySize);
+		PotentiallyEvict(puiKey, iKeySize);
 	}
 	return bFound;
 }
@@ -173,14 +173,14 @@ bool CIndexTreeEvicting::Remove(uint8* pvKey, size iKeySize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeEvicting::HasKey(uint8* pvKey, size iKeySize)
+bool CIndexTreeEvicting::HasKey(uint8* puiKey, size iKeySize)
 {
 	bool	bFound;
 
-	bFound = mcIndexTree.HasKey(pvKey, iKeySize);
+	bFound = mcIndexTree.HasKey(puiKey, iKeySize);
 	if (bFound)
 	{
-		PotentiallyEvict(pvKey, iKeySize);
+		PotentiallyEvict(puiKey, iKeySize);
 	}
 	return bFound;
 }
@@ -190,12 +190,12 @@ bool CIndexTreeEvicting::HasKey(uint8* pvKey, size iKeySize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CIndexTreeEvicting::GetDataSize(uint8* pvKey, size iKeySize)
+size CIndexTreeEvicting::GetDataSize(uint8* puiKey, size iKeySize)
 {
 	size	uiSize;
 
-	uiSize = mcIndexTree.GetDataSize(pvKey, iKeySize);
-	PotentiallyEvict(pvKey, iKeySize);
+	uiSize = mcIndexTree.GetDataSize(puiKey, iKeySize);
+	PotentiallyEvict(puiKey, iKeySize);
 	return uiSize;
 }
 
@@ -204,7 +204,7 @@ size CIndexTreeEvicting::GetDataSize(uint8* pvKey, size iKeySize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CIndexTreeEvicting::PotentiallyEvict(uint8* pvKey, size iKeySize)
+size CIndexTreeEvicting::PotentiallyEvict(uint8* puiKey, size iKeySize)
 {
 	lsize					uiLastSize;
 	lsize					uiSize;
@@ -215,7 +215,7 @@ size CIndexTreeEvicting::PotentiallyEvict(uint8* pvKey, size iKeySize)
 	bool					bFlushedDeleted;
 
 	uiLastSize = 0;
-	pcDontEvict = mcIndexTree.GetMemoryNode(pvKey, iKeySize);
+	pcDontEvict = mcIndexTree.GetMemoryNode(puiKey, iKeySize);
 	iEvicted = 0;
 	bFlushedDeleted = false;
 
@@ -237,14 +237,14 @@ size CIndexTreeEvicting::PotentiallyEvict(uint8* pvKey, size iKeySize)
 				//evicts keys that have data: write the removals and try again.  The touched key's node may be gone.
 				bFlushedDeleted = true;
 				mcIndexTree.FlushDeleted();
-				pcDontEvict = mcIndexTree.GetMemoryNode(pvKey, iKeySize);
+				pcDontEvict = mcIndexTree.GetMemoryNode(puiKey, iKeySize);
 				uiLastSize = 0;
 				continue;
 			}
 			if (!bResult)
 			{
 				sz.Init();
-				sz.AppendData2((const char*)pvKey, iKeySize);
+				sz.AppendData2((const char*)puiKey, iKeySize);
 				gcLogger.Error2(__METHOD__, " Could not evict anything while touching key [", sz.Text(), "].  Tree size [", LongToString((uint64)uiSize), "] could not be reduced below cache size [", LongToString((uint64)muiCutoff), "].", NULL);
 				sz.Kill();
 				return iEvicted;
@@ -263,7 +263,7 @@ size CIndexTreeEvicting::PotentiallyEvict(uint8* pvKey, size iKeySize)
 		else
 		{
 			sz.Init();
-			sz.AppendData2((const char*)pvKey, iKeySize);
+			sz.AppendData2((const char*)puiKey, iKeySize);
 			gcLogger.Error2(__METHOD__, " Could not anything while touching evict key [", sz.Text(), "].  Tree size [", LongToString((uint64)uiSize), "] could not be reduced below cache size [", LongToString((uint64)muiCutoff), "].", NULL);
 			sz.Kill();
 			return 0;
@@ -276,11 +276,11 @@ size CIndexTreeEvicting::PotentiallyEvict(uint8* pvKey, size iKeySize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeEvicting::Evict(uint8* pvKey, size iKeySize)
+bool CIndexTreeEvicting::Evict(uint8* puiKey, size iKeySize)
 {
 	CIndexTreeNodeFile* pcNode;
 
-	pcNode = mcIndexTree.GetMemoryNode(pvKey, iKeySize);
+	pcNode = mcIndexTree.GetMemoryNode(puiKey, iKeySize);
 	if (pcNode)
 	{
 		return EvictNode(pcNode);
@@ -339,9 +339,9 @@ bool CIndexTreeEvicting::EvictNodeWithObject(CIndexTreeNodeFile* pcNode)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeEvicting::Flush(uint8* pvKey, size iKeySize)
+bool CIndexTreeEvicting::Flush(uint8* puiKey, size iKeySize)
 {
-	return mcIndexTree.Flush(pvKey, iKeySize);
+	return mcIndexTree.Flush(puiKey, iKeySize);
 }
 
 
@@ -510,9 +510,9 @@ lsize CIndexTreeEvicting::NumMemoryElements(size iSize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexTreeEvicting::DebugKey(CChars* pszDest, uint8* pvKey, size iKeySize, bool bSkipRoot, bool bShowFlags, bool bShowSize, bool bKeyAlreadyReversed)
+void CIndexTreeEvicting::DebugKey(CChars* pszDest, uint8* puiKey, size iKeySize, bool bSkipRoot, bool bShowFlags, bool bShowSize, bool bKeyAlreadyReversed)
 {
-	return mcIndexTree.DebugKey(pszDest, pvKey, iKeySize, bSkipRoot, bShowFlags, bShowSize, bKeyAlreadyReversed);
+	return mcIndexTree.DebugKey(pszDest, puiKey, iKeySize, bSkipRoot, bShowFlags, bShowSize, bKeyAlreadyReversed);
 }
 
 
@@ -572,9 +572,9 @@ CIndexTreeNodeFile* CIndexTreeEvicting::GetRoot(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CIndexTreeNodeFile* CIndexTreeEvicting::GetMemoryNode(uint8* pvKey, size iKeySize)
+CIndexTreeNodeFile* CIndexTreeEvicting::GetMemoryNode(uint8* puiKey, size iKeySize)
 {
-	return mcIndexTree.GetMemoryNode(pvKey, iKeySize);
+	return mcIndexTree.GetMemoryNode(puiKey, iKeySize);
 }
 
 
@@ -610,9 +610,9 @@ bool CIndexTreeEvicting::EvictNode(CIndexTreeNodeFile* pcNode)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CIndexTreeEvicting::GetNodeKey(CIndexTreeNodeFile* pcNode, uint8* pvDestKey, size iDestKeySize)
+size CIndexTreeEvicting::GetNodeKey(CIndexTreeNodeFile* pcNode, uint8* puiDestKey, size iDestKeySize)
 {
-	return mcIndexTree.GetNodeKey(pcNode, pvDestKey, iDestKeySize);
+	return mcIndexTree.GetNodeKey(pcNode, puiDestKey, iDestKeySize);
 }
 
 
@@ -660,11 +660,11 @@ size CIndexTreeEvicting::GetRootFlags(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeEvicting::StartIteration(SIndexTreeFileIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, void* pvData, size* piDataSize, size iMaxDataSize)
+bool CIndexTreeEvicting::StartIteration(SIndexTreeFileIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void* pvData, size* piDataSize, size iMaxDataSize)
 {
 	bool	bResult;
 
-	bResult = mcIndexTree.StartIteration(psIterator, pvKey, piKeySize, iMaxKeySize, pvData, piDataSize, iMaxDataSize);
+	bResult = mcIndexTree.StartIteration(psIterator, puiKey, piKeySize, iMaxKeySize, pvData, piDataSize, iMaxDataSize);
 	if (bResult)
 	{
 		PotentiallyEvict(psIterator->acKey.GetData(), psIterator->iKeyLength);
@@ -681,12 +681,12 @@ bool CIndexTreeEvicting::StartIteration(SIndexTreeFileIterator* psIterator, uint
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeEvicting::Iterate(SIndexTreeFileIterator* psIterator, uint8* pvKey, size* piKeySize, size iMaxKeySize, void* pvData, size* piDataSize, size iMaxDataSize)
+bool CIndexTreeEvicting::Iterate(SIndexTreeFileIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void* pvData, size* piDataSize, size iMaxDataSize)
 {
 
 	bool	bResult;
 
-	bResult = mcIndexTree.Iterate(psIterator, pvKey, piKeySize, iMaxKeySize, pvData, piDataSize, iMaxDataSize);
+	bResult = mcIndexTree.Iterate(psIterator, puiKey, piKeySize, iMaxKeySize, pvData, piDataSize, iMaxDataSize);
 	if (bResult)
 	{
 		PotentiallyEvict(psIterator->acKey.GetData(), psIterator->iKeyLength);

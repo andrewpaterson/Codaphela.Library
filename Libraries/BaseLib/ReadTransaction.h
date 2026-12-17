@@ -28,17 +28,17 @@ public:
 	bool	Get(OIndex oi, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize) override;
 	bool	Get(const char* szName, void* pvData) override;
 	bool	Get(const char* szName, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize) override;
-	bool	Get(CChars* szName, void* pvData) override;
-	bool	Get(CChars* szName, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize) override;
+	bool	Get(CChars* pszName, void* pvData) override;
+	bool	Get(CChars* pszName, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize) override;
 
-	bool	GetName(OIndex oi, CChars* szName) override;
+	bool	GetName(OIndex oi, CChars* pszName) override;
 	bool	GetName(OIndex oi, char* szName, size* puiNameLength, size uiMaxNameLength) override;
 	OIndex	GetIndex(const char* szName) override;
-	OIndex	GetIndex(CChars* szName) override;
+	OIndex	GetIndex(CChars* pszName) override;
 
 	bool	Contains(OIndex oi) override;
 	bool	Contains(const char* szName) override;
-	bool	Contains(CChars* szName) override;
+	bool	Contains(CChars* pszName) override;
 
 	OIndex	StartIndexIteration(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize) override;
 	OIndex	IndexIterate(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize) override;

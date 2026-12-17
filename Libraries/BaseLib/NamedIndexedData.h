@@ -38,39 +38,39 @@ public:
 
 	bool			Add(OIndex oi, void* pvData, lsize uiDataSize);
 	bool			Add(OIndex oi, const char* szName, void* pvData, lsize uiDataSize);
-	bool			Add(OIndex oi, CChars* szName, void* pvData, lsize uiDataSize);
+	bool			Add(OIndex oi, CChars* pszName, void* pvData, lsize uiDataSize);
 
 	bool			Set(OIndex oi, void* pvData);
 	bool			Set(OIndex oi, void* pvData, lsize uiDataSize);
 	bool			Set(const char* szName, void* pvData);
 	bool			Set(const char* szName, void* pvData, lsize uiDataSize);
-	bool			Set(CChars* szName, void* pvData);
-	bool			Set(CChars* szName, void* pvData, lsize uiDataSize);
+	bool			Set(CChars* pszName, void* pvData);
+	bool			Set(CChars* pszName, void* pvData, lsize uiDataSize);
 
 	bool			Put(OIndex oi, void* pvData, lsize uiDataSize);
 	bool			Put(OIndex oi, const char* szName, void* pvData, lsize uiDataSize);
-	bool			Put(OIndex oi, CChars* szName, void* pvData, lsize uiDataSize);
+	bool			Put(OIndex oi, CChars* pszName, void* pvData, lsize uiDataSize);
 
 	bool			Get(OIndex oi, void* pvData);
 	bool			Get(OIndex oi, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize);
 	bool			GetWithName(OIndex oi, CChars* pszName, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize);
 	bool			Get(const char* szName, void* pvData);
 	bool			Get(const char* szName, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize);
-	bool			Get(CChars* szName, void* pvData);
-	bool			Get(CChars* szName, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize);
+	bool			Get(CChars* pszName, void* pvData);
+	bool			Get(CChars* pszName, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize);
 
-	bool			GetName(OIndex oi, CChars* szName);
+	bool			GetName(OIndex oi, CChars* pszName);
 	bool			GetName(OIndex oi, char* szName, size* puiNameLength, size uiMaxNameLength);
 	OIndex			GetIndex(const char* szName);
-	OIndex			GetIndex(CChars* szName);
+	OIndex			GetIndex(CChars* pszName);
 
 	bool			Contains(OIndex oi);
 	bool			Contains(const char* szName);
-	bool			Contains(CChars* szName);
+	bool			Contains(CChars* pszName);
 
 	bool			Remove(OIndex oi);
 	bool			Remove(const char* szName);
-	bool			Remove(CChars* szName);
+	bool			Remove(CChars* pszName);
 	lsize			Size(OIndex oi);
 
 	bool			Flush(void);

@@ -35,7 +35,7 @@ protected:
 	uint16			miPrecedence;
 
 public:
-	void	Init(const char* szSymbol, ECalcOperator eOperator, uint16 iPrecedence);
+	void	Init(const char* szSymbol, ECalcOperator eOperator, uint16 uiPrecedence);
 	void	Init(void);
 	void	Kill(void);
 
@@ -53,7 +53,7 @@ class CArrayCalculatorOperators : public __CArrayCalculatorOperators
 public:
 	void					Kill(void);
 
-	CCalculatorOperator*	Add(const char* szSymbol, ECalcOperator eOperator, uint16 iPrecedence);
+	CCalculatorOperator*	Add(const char* szSymbol, ECalcOperator eOperator, uint16 uiPrecedence);
 	void					Add(void);
 };
 

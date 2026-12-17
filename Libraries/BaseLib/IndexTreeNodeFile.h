@@ -21,7 +21,7 @@ public:
 
 	size					InitFromBuffer(void* pvBuffer, size iMaxBufferSize, CIndexTreeFileDataCallback* pcCallback);
 
-	void					SetFileIndex(uint32 iFile, uint32 uiIndex);
+	void					SetFileIndex(uint32 uiFile, uint32 uiIndex);
 	CFileDataIndex*			GetFileIndex(void);
 
 	CIndexTreeChildNode*	Get(size uiIndex);

@@ -46,7 +46,7 @@ public:
 
 	bool		Init(const char* szText, lsize iTextLen);
 	bool		Init(const char* szText);
-	bool		Init(CChars* szText);
+	bool		Init(CChars* pszText);
 	void		AllocateParser(void);
 	void		Init(CTextParser* pcParser);
 	void		Kill(void);
@@ -60,28 +60,28 @@ public:
 	ETristate	GetCharAndInt(char c, int16* pi);
 #endif // __W65C816__
 
-	ETristate	ParseInt(int32* pDest);
-	ETristate	ParseChar(char* pDest);
-	ETristate	ParseShort(int16* pDest);
-	ETristate	ParseFloat(float* pDest);
-	ETristate	ParseDouble(double* pDest);
-	ETristate	ParseUInt(uint32* pDest);
-	ETristate	ParseUShort(uint16* pDest);
-	ETristate	ParseUChar(uint8* pDest);
-	ETristate	ParseLong(int64* pDest);
-	ETristate	ParseULong(uint64* pDest);
-	ETristate	ParseFloat2(SFloat32Vec2* pDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
-	ETristate	ParseFloat3(SFloat32Vec3* pDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
-	ETristate	ParseFloat4(SFloat32Vec4* pDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
-	ETristate	ParseInt2(SInt32Vec2* pDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
-	ETristate	ParseInt3(SInt32Vec3* pDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
-	ETristate	ParseInt4(SInt32Vec4* pDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
-	ETristate	ParseBool(bool* pDest);
+	ETristate	ParseInt(int32* piDest);
+	ETristate	ParseChar(char* szDest);
+	ETristate	ParseShort(int16* piDest);
+	ETristate	ParseFloat(float* pfDest);
+	ETristate	ParseDouble(double* pfDest);
+	ETristate	ParseUInt(uint32* puiDest);
+	ETristate	ParseUShort(uint16* puiDest);
+	ETristate	ParseUChar(uint8* puiDest);
+	ETristate	ParseLong(int64* piDest);
+	ETristate	ParseULong(uint64* puiDest);
+	ETristate	ParseFloat2(SFloat32Vec2* psDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
+	ETristate	ParseFloat3(SFloat32Vec3* psDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
+	ETristate	ParseFloat4(SFloat32Vec4* psDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
+	ETristate	ParseInt2(SInt32Vec2* psDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
+	ETristate	ParseInt3(SInt32Vec3* psDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
+	ETristate	ParseInt4(SInt32Vec4* psDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
+	ETristate	ParseBool(bool* pbDest);
 
-	ETristate	ParseString(CChars* pDest);
-	ETristate	ParseString(CCharsImmutable* pDest);
-	ETristate	ParseNumber(CNumber* pDest);
-	ETristate	ParseDate(CDate* pDest);
+	ETristate	ParseString(CChars* pszDest);
+	ETristate	ParseString(CCharsImmutable* pszDest);
+	ETristate	ParseNumber(CNumber* pcDest);
+	ETristate	ParseDate(CDate* pcDest);
 
 	ETristate	Parse(EPrimitiveType eType, void* pvDest, size iDestLength, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
 };

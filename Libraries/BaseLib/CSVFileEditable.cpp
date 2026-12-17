@@ -179,9 +179,9 @@ bool CCSVFileEditable::ReadLine(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCSVFileEditable::ReadLine(CChars* szString)
+bool CCSVFileEditable::ReadLine(CChars* pszString)
 {
-	return CCSVFile::ReadLine(szString);
+	return CCSVFile::ReadLine(pszString);
 }
 
 

@@ -32,9 +32,9 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define STRING_LIST_TO_NULL	MAX_SIZE
 
 
-int			StringCompare(const char* ps1, const char* ps2);
-int			StringInsensitiveCompare(const char* ps1, const char* ps2);
-const char*	StrIStr(const char* ps1, const char* ps2);
+int			StringCompare(const char* sz1, const char* sz2);
+int			StringInsensitiveCompare(const char* sz1, const char* sz2);
+const char*	StrIStr(const char* sz1, const char* sz2);
 
 //Which of a list of texts a text is: its index, or ARRAY_ELEMENT_NOT_FOUND.  Use these, not a loop of compares, for
 //"is this word one of these" and for a name's enumerator.  The list has uiCount texts (a NULL among them is passed
@@ -105,32 +105,32 @@ size		StrLen(const char* szString, const char* szLastCharInclusive);
 bool		StrEmpty(const char* szString);
 const char*	GetListSeparator(size uiIndex, size uiCount);  //What goes before item uiIndex of uiCount in "a, b and c": nothing, ", " or " and ".
 char*		NullToEmpty(const char* szString);
-char		GetHexChar(size c4Bit);
+char		GetHexChar(size ui4Bit);
 size		GetCharHex(char cHexChar);  //A hexadecimal digit's value, either case; MAX_SIZE for a character that isn't one.
 size		NumberOfDigits(size uiNumber);
 char*		NextString(const char* szCurrent);
 
-char*		ByteToString(char* szDest, size iDestLength, int8 iValue, uint16 iBase = 10);
-char*		ByteToString(char* szDest, size iDestLength, uint8 iValue, uint16 iBase = 10);
-char*		ShortToString(char* szDest, size iDestLength, int16 iValue, uint16 iBase = 10);
-char*		ShortToString(char* szDest, size iDestLength, uint16 iValue, uint16 iBase = 10);
-char*		IntToString(char* szDest, size iDestLength, int32 iValue, uint16 iBase = 10);
-char*		IntToString(char* szDest, size iDestLength, uint32 iValue, uint16 iBase = 10);
+char*		ByteToString(char* szDest, size iDestLength, int8 iValue, uint16 uiBase = 10);
+char*		ByteToString(char* szDest, size iDestLength, uint8 uiValue, uint16 uiBase = 10);
+char*		ShortToString(char* szDest, size iDestLength, int16 iValue, uint16 uiBase = 10);
+char*		ShortToString(char* szDest, size iDestLength, uint16 uiValue, uint16 uiBase = 10);
+char*		IntToString(char* szDest, size iDestLength, int32 iValue, uint16 uiBase = 10);
+char*		IntToString(char* szDest, size iDestLength, uint32 uiValue, uint16 uiBase = 10);
 #ifdef __W65C816__
 //An int is 16 bits on the W65C816: ints match these exactly (the 32 bit ones would all need a conversion, so none
 //would be chosen).
 char*		IntToString(char* szDest, size iDestLength, int16 iValue, uint16 iBase = 10);
 char*		IntToString(char* szDest, size iDestLength, uint16 iValue, uint16 iBase = 10);
 #endif // __W65C816__
-char*		SizeToString(char* szDest, size iDestLength, size iValue, uint16 iBase = 10);
-char*		LongToString(char* szDest, size iDestLength, int64 lliValue, uint16 iBase = 10);
-char*		LongToString(char* szDest, size iDestLength, uint64 ulliValue, uint16 iBase = 10);
+char*		SizeToString(char* szDest, size iDestLength, size iValue, uint16 uiBase = 10);
+char*		LongToString(char* szDest, size iDestLength, int64 lliValue, uint16 uiBase = 10);
+char*		LongToString(char* szDest, size iDestLength, uint64 ulliValue, uint16 uiBase = 10);
 char*		FlagsToString(char* szDest, size iDestLength, int8 iFlags);
-char*		FlagsToString(char* szDest, size iDestLength, uint8 iFlags);
+char*		FlagsToString(char* szDest, size iDestLength, uint8 uiFlags);
 char*		FlagsToString(char* szDest, size iDestLength, int16 iFlags);
-char*		FlagsToString(char* szDest, size iDestLength, uint16 iFlags);
+char*		FlagsToString(char* szDest, size iDestLength, uint16 uiFlags);
 char*		FlagsToString(char* szDest, size iDestLength, int32 iFlags);
-char*		FlagsToString(char* szDest, size iDestLength, uint32 iFlags);
+char*		FlagsToString(char* szDest, size iDestLength, uint32 uiFlags);
 char*		CharToString(char* szDest, size iDestLength, char c);
 char*		CharToString(char* szDest, size iDestLength, uint8 c);
 char*		CharToString(char* szDest, size iDestLength, char16 c);

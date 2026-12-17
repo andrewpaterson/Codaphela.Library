@@ -40,7 +40,7 @@ float32 	NormaliseFloat(float32 fSize, float32 fPos);  //returns 1 .. -1
 float32 	NormaliseFloat(float32 fMax, float32 fMin, float32 fPos);  //returns 1 .. 0
 //f1 when fPos is 0, f2 when it's 1.
 float32		InterpolateFloat(float32 f1, float32 f2, float32 fPos);
-void		InterpolateFloat(float32* fDest, float32 f1, float32 f2, float32 fPos);
+void		InterpolateFloat(float32* pfDest, float32 f1, float32 f2, float32 fPos);
 float32		Float32ToleranceForDecimals(int32 iDecimals);
 size		FloatWholeNumbers(float32 f);
 bool		FloatEqual(float64 f1, float64 f2);
@@ -56,20 +56,20 @@ float64 	NormaliseDouble(float64 fSize, float64 fPos);  //returns 1 .. -1
 float64 	NormaliseDouble(float64 fMax, float64 fMin, float64 fPos);  //returns 1 .. 0
 //f1 when fPos is 0, f2 when it's 1.
 float64		InterpolateDouble(float64 f1, float64 f2, float64 fPos);
-void		InterpolateDouble(float64* fDest, float64 f1, float64 f2, float64 fPos);
+void		InterpolateDouble(float64* pfDest, float64 f1, float64 f2, float64 fPos);
 float64		Float64ToleranceForDecimals(int32 iDecimals);
 size		FloatWholeNumbers(float64 f);
 bool		LongDoubleEqual(float128 f1, float128 f2);
 bool		LongDoubleEqual(float128 f1, float128 f2, float128 fTolerance);
-void		SwapFloat(float32* f1, float32* f2);
+void		SwapFloat(float32* pf1, float32* pf2);
 float32		Float32NotANumber(void);
 float64		Float64NotANumber(void);
 bool		IsNotANumber(float32* pf);
-float128	ConvertDecimalFixedPointToLongDouble(uint64 ulliWholeNumber, uint64 ulliDecimalNumber, uint16 iNumDecimalDigits, int64 lliExponentNumber);
+float128	ConvertDecimalFixedPointToLongDouble(uint64 ulliWholeNumber, uint64 ulliDecimalNumber, uint16 uiNumDecimalDigits, int64 lliExponentNumber);
 float32		det2x2(float32 a, float32 b, float32 c, float32 d);
-float32		det3x3(float32 a1, float32 a2, float32 a3, float32 b1, float32 b2, float32 b3, float32 c1, float32 c2, float32 c3);
+float32		det3x3(float32 a1, float32 a2, float32 a3, float32 b1, float32 b2, float32 b3, float32 f1, float32 f2, float32 f3);
 float64		det2x2(float64 a, float64 b, float64 c, float64 d);
-float64		det3x3(float64 a1, float64 a2, float64 a3, float64 b1, float64 b2, float64 b3, float64 c1, float64 c2, float64 c3);
+float64		det3x3(float64 a1, float64 a2, float64 a3, float64 b1, float64 b2, float64 b3, float64 f1, float64 f2, float64 f3);
 float32		SquareRoot(float32 f);
 float64		SquareRoot(float64 f);
 float128	SquareRoot(float128 f);

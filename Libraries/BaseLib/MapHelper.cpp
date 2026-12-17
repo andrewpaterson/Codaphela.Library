@@ -28,19 +28,19 @@ lsize MinDataSize(lsize uiDataSize, lsize uiMaxDataSize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CopyString(char* pvDest, char* pvSource, size iSourceLength, size iMaxDestLength)
+bool CopyString(char* szDest, char* szSource, size iSourceLength, size iMaxDestLength)
 {
-	if (pvDest)
+	if (szDest)
 	{
-		memcpy(pvDest, pvSource, MinDataSize(iSourceLength, iMaxDestLength));
+		memcpy(szDest, szSource, MinDataSize(iSourceLength, iMaxDestLength));
 		if ((iSourceLength < iMaxDestLength) || (iMaxDestLength == 0))
 		{
-			pvDest[iSourceLength] = '\0';
+			szDest[iSourceLength] = '\0';
 			return true;
 		}
 		else
 		{
-			pvDest[iMaxDestLength - 1] = '\0';
+			szDest[iMaxDestLength - 1] = '\0';
 			return false;
 		}
 	}

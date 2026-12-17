@@ -34,12 +34,12 @@ public:
 
 	void*	Get(void* pvKey);
 
-	bool	Put(void* pvKey, void* psData);
+	bool	Put(void* pvKey, void* pvData);
 
 	bool	Remove(void* pvKey);
 
-	bool	StartIteration(SMapIterator* psIterator, void** ppcKey, void** ppcValue);
-	bool	Iterate(SMapIterator* psIterator, void** ppcKey, void** ppcValue);
+	bool	StartIteration(SMapIterator* psIterator, void** ppvKey, void** ppvValue);
+	bool	Iterate(SMapIterator* psIterator, void** ppvKey, void** ppvValue);
 };
 
 

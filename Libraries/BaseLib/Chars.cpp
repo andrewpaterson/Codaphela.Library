@@ -48,13 +48,13 @@ Microsoft Windows is Copyright Microsoft Corporation
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int CompareChars(const void* arg1, const void* arg2)
+int CompareChars(const void* pv1, const void* pv2)
 {
 	CChars*	szString1;
 	CChars*	szString2;
 
-	szString1 = (CChars*)arg1;
-	szString2 = (CChars*)arg2;
+	szString1 = (CChars*)pv1;
+	szString2 = (CChars*)pv2;
 
 	return szString1->Compare(szString2);
 }
@@ -64,13 +64,13 @@ int CompareChars(const void* arg1, const void* arg2)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int CompareCharsIgnoreCase(const void* arg1, const void* arg2)
+int CompareCharsIgnoreCase(const void* pv1, const void* pv2)
 {
 	CChars*	szString1;
 	CChars*	szString2;
 
-	szString1 = (CChars*)arg1;
-	szString2 = (CChars*)arg2;
+	szString1 = (CChars*)pv1;
+	szString2 = (CChars*)pv2;
 
 	return szString1->CompareIgnoreCase(szString2);
 }
@@ -803,11 +803,11 @@ STRING* CCharsBase<STRING, TEXT>::Append(int32 i)
 //
 //////////////////////////////////////////////////////////////////////////
 template<class STRING, class TEXT>
-STRING* CCharsBase<STRING, TEXT>::Append(int32 i, uint16 iBase)
+STRING* CCharsBase<STRING, TEXT>::Append(int32 i, uint16 uiBase)
 {
 	char szString[32];
 
-	IntToString(szString, 32, i, iBase);
+	IntToString(szString, 32, i, uiBase);
 	return Append(szString);
 }
 
@@ -859,11 +859,11 @@ STRING* CCharsBase<STRING, TEXT>::Append(uint32 ui)
 //
 //////////////////////////////////////////////////////////////////////////
 template<class STRING, class TEXT>
-STRING* CCharsBase<STRING, TEXT>::Append(uint32 ui, uint16 iBase)
+STRING* CCharsBase<STRING, TEXT>::Append(uint32 ui, uint16 uiBase)
 {
 	char szString[32];
 
-	IntToString(szString, 32, ui, iBase);
+	IntToString(szString, 32, ui, uiBase);
 	return Append(szString);
 }
 
@@ -3105,9 +3105,9 @@ STRING* CCharsBase<STRING, TEXT>::AppendPointer(void* pv)
 //
 //////////////////////////////////////////////////////////////////////////
 template<class STRING, class TEXT>
-bool CCharsBase<STRING, TEXT>::AppendFlag(uint32 msFlags, uint32 uiFlag, const char* szFlagName, bool bAppendComma)
+bool CCharsBase<STRING, TEXT>::AppendFlag(uint32 uiFlags, uint32 uiFlag, const char* szFlagName, bool bAppendComma)
 {
-	if (msFlags & uiFlag)
+	if (uiFlags & uiFlag)
 	{
 		if (bAppendComma)
 		{

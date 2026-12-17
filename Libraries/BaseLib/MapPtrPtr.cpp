@@ -78,9 +78,9 @@ void* CMapPtrPtr::Get(void* pvKey)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CMapPtrPtr::Put(void* pvKey, void* psData)
+bool CMapPtrPtr::Put(void* pvKey, void* pvData)
 {
-	return CMapTemplateTemplate<void*, void*>::Put(&pvKey, &psData);
+	return CMapTemplateTemplate<void*, void*>::Put(&pvKey, &pvData);
 }
 
 
@@ -100,7 +100,7 @@ bool CMapPtrPtr::Remove(void* pvKey)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CMapPtrPtr::StartIteration(SMapIterator* psIterator, void** ppcKey, void** ppcValue)
+bool CMapPtrPtr::StartIteration(SMapIterator* psIterator, void** ppvKey, void** ppvValue)
 {
 	void**		ppcK;
 	void**		ppcV;
@@ -109,8 +109,8 @@ bool CMapPtrPtr::StartIteration(SMapIterator* psIterator, void** ppcKey, void** 
 	bResult = CMapBlock::StartIteration(psIterator, (void**)&ppcK, NULL, (void**)&ppcV, NULL);
 	if (bResult)
 	{
-		*ppcKey = AtomicLoadPointer(ppcK);
-		*ppcValue = AtomicLoadPointer(ppcV);
+		*ppvKey = AtomicLoadPointer(ppcK);
+		*ppvValue = AtomicLoadPointer(ppcV);
 	}
 	return bResult;
 }
@@ -120,7 +120,7 @@ bool CMapPtrPtr::StartIteration(SMapIterator* psIterator, void** ppcKey, void** 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CMapPtrPtr::Iterate(SMapIterator* psIterator, void** ppcKey, void** ppcValue)
+bool CMapPtrPtr::Iterate(SMapIterator* psIterator, void** ppvKey, void** ppvValue)
 {
 	void**		ppcK;
 	void**		ppcV;
@@ -129,8 +129,8 @@ bool CMapPtrPtr::Iterate(SMapIterator* psIterator, void** ppcKey, void** ppcValu
 	bResult = CMapBlock::Iterate(psIterator, (void**)&ppcK, NULL, (void**)&ppcV, NULL);
 	if (bResult)
 	{
-		*ppcKey = AtomicLoadPointer(ppcK);
-		*ppcValue = AtomicLoadPointer(ppcV);
+		*ppvKey = AtomicLoadPointer(ppcK);
+		*ppvValue = AtomicLoadPointer(ppcV);
 	}
 	return bResult;
 }

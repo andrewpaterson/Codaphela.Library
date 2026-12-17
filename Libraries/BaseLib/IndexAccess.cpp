@@ -238,9 +238,9 @@ bool CIndexAccess::PutStringString(const char* pszKey, const char* pszData)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexAccess::PutKeyData(uint8* pvKey, size iKeySize, void* pvData, size iDataSize)
+bool CIndexAccess::PutKeyData(uint8* puiKey, size iKeySize, void* pvData, size iDataSize)
 {
-	return Put((uint8*)pvKey, iKeySize, pvData, iDataSize);
+	return Put((uint8*)puiKey, iKeySize, pvData, iDataSize);
 }
 
 
@@ -248,9 +248,9 @@ bool CIndexAccess::PutKeyData(uint8* pvKey, size iKeySize, void* pvData, size iD
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexAccess::PutKeyShort(uint8* pvKey, size iKeySize, int16 iData)
+bool CIndexAccess::PutKeyShort(uint8* puiKey, size iKeySize, int16 iData)
 {
-	return Put((uint8*)pvKey, iKeySize, &iData, sizeof(int16));
+	return Put((uint8*)puiKey, iKeySize, &iData, sizeof(int16));
 }
 
 
@@ -258,9 +258,9 @@ bool CIndexAccess::PutKeyShort(uint8* pvKey, size iKeySize, int16 iData)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexAccess::PutKeyInt(uint8* pvKey, size iKeySize, int32 iData)
+bool CIndexAccess::PutKeyInt(uint8* puiKey, size iKeySize, int32 iData)
 {
-	return Put((uint8*)pvKey, iKeySize, &iData, sizeof(int32));
+	return Put((uint8*)puiKey, iKeySize, &iData, sizeof(int32));
 }
 
 
@@ -268,9 +268,9 @@ bool CIndexAccess::PutKeyInt(uint8* pvKey, size iKeySize, int32 iData)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexAccess::PutKeyLong(uint8* pvKey, size iKeySize, int64 iData)
+bool CIndexAccess::PutKeyLong(uint8* puiKey, size iKeySize, int64 iData)
 {
-	return Put((uint8*)pvKey, iKeySize, &iData, sizeof(int64));
+	return Put((uint8*)puiKey, iKeySize, &iData, sizeof(int64));
 }
 
 
@@ -278,9 +278,9 @@ bool CIndexAccess::PutKeyLong(uint8* pvKey, size iKeySize, int64 iData)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexAccess::PutKeyString(uint8* pvKey, size iKeySize, const char* pszData)
+bool CIndexAccess::PutKeyString(uint8* puiKey, size iKeySize, const char* pszData)
 {
-	return Put((uint8*)pvKey, iKeySize, pszData, StrDataSize(pszData));
+	return Put((uint8*)puiKey, iKeySize, pszData, StrDataSize(pszData));
 }
 
 
@@ -599,9 +599,9 @@ void* CIndexAccess::GetStringPtr(const char* pszKey)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexAccess::GetKeyData(uint8* pvKey, size iKeySize, void* pvData, size* piDataSize, size uiMaxDataSize)
+bool CIndexAccess::GetKeyData(uint8* puiKey, size iKeySize, void* pvData, size* piDataSize, size uiMaxDataSize)
 {
-	return Get(pvKey, iKeySize, pvData, piDataSize, uiMaxDataSize);
+	return Get(puiKey, iKeySize, pvData, piDataSize, uiMaxDataSize);
 }
 
 
@@ -609,12 +609,12 @@ bool CIndexAccess::GetKeyData(uint8* pvKey, size iKeySize, void* pvData, size* p
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CIndexAccess::GetKeyInt(uint8* pvKey, size iKeySize, int32 iNullValue)
+int32 CIndexAccess::GetKeyInt(uint8* puiKey, size iKeySize, int32 iNullValue)
 {
 	int32	i;
 	bool	bResult;
 
-	bResult = Get(pvKey, iKeySize, &i, NULL, sizeof(int32));
+	bResult = Get(puiKey, iKeySize, &i, NULL, sizeof(int32));
 	if (bResult)
 	{
 		return i;
@@ -630,11 +630,11 @@ int32 CIndexAccess::GetKeyInt(uint8* pvKey, size iKeySize, int32 iNullValue)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* CIndexAccess::GetString(uint8* pvKey, size iKeySize, char* pszDest, size uiMaxDataSize)
+char* CIndexAccess::GetString(uint8* puiKey, size iKeySize, char* pszDest, size uiMaxDataSize)
 {
 	bool	bResult;
 
-	bResult = Get(pvKey, iKeySize, pszDest, NULL, uiMaxDataSize);
+	bResult = Get(puiKey, iKeySize, pszDest, NULL, uiMaxDataSize);
 	if (!bResult)
 	{
 		if (pszDest)
@@ -654,9 +654,9 @@ char* CIndexAccess::GetString(uint8* pvKey, size iKeySize, char* pszDest, size u
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* CIndexAccess::GetKeyString(uint8* pvKey, size iKeySize, char* pszDest, size uiMaxDataSize)
+char* CIndexAccess::GetKeyString(uint8* puiKey, size iKeySize, char* pszDest, size uiMaxDataSize)
 {
-	return GetString(pvKey, iKeySize, pszDest, uiMaxDataSize);
+	return GetString(puiKey, iKeySize, pszDest, uiMaxDataSize);
 }
 
 
@@ -729,7 +729,7 @@ int32 CIndexAccess::GetStringInt(const char* pszKey, int32 iNullValue)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char CIndexAccess::GetStringChar(const char* pszKey, char iNullValue)
+char CIndexAccess::GetStringChar(const char* pszKey, char cNullValue)
 {
 	bool	bResult;
 	char	c;
@@ -742,7 +742,7 @@ char CIndexAccess::GetStringChar(const char* pszKey, char iNullValue)
 	}
 	else
 	{
-		return iNullValue;
+		return cNullValue;
 	}
 }
 
@@ -803,9 +803,9 @@ bool CIndexAccess::HasInt(int32 iKey)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexAccess::HasKey(uint8* pvKey, size iKeySize)
+bool CIndexAccess::HasKey(uint8* puiKey, size iKeySize)
 {
-	return Has(pvKey, iKeySize);
+	return Has(puiKey, iKeySize);
 }
 
 
@@ -833,9 +833,9 @@ bool CIndexAccess::DeleteString(const char* pszKey)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexAccess::DeleteKey(uint8* pvKey, size iKeySize)
+bool CIndexAccess::DeleteKey(uint8* puiKey, size iKeySize)
 {
-	return Remove(pvKey, iKeySize);
+	return Remove(puiKey, iKeySize);
 }
 
 
@@ -863,9 +863,9 @@ bool CIndexAccess::FlushString(const char* pszKey)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexAccess::FlushKey(uint8* pvKey, size iKeySize)
+bool CIndexAccess::FlushKey(uint8* puiKey, size iKeySize)
 {
-	return Flush(pvKey, iKeySize);
+	return Flush(puiKey, iKeySize);
 }
 
 
@@ -903,9 +903,9 @@ bool CIndexAccess::EvictString(const char* pszKey)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexAccess::EvictKey(uint8* pvKey, size iKeySize)
+bool CIndexAccess::EvictKey(uint8* puiKey, size iKeySize)
 {
-	return Evict(pvKey, iKeySize);
+	return Evict(puiKey, iKeySize);
 }
 
 
@@ -933,8 +933,8 @@ size CIndexAccess::DataSizeString(char* pszKey)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CIndexAccess::DataSizeKey(uint8* pvKey, size iKeySize)
+size CIndexAccess::DataSizeKey(uint8* puiKey, size iKeySize)
 {
-	return DataSize((uint8*)pvKey, iKeySize);
+	return DataSize((uint8*)puiKey, iKeySize);
 }
 

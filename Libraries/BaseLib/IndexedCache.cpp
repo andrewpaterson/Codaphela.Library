@@ -184,9 +184,9 @@ void* CIndexedCache::StartIteration(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void* CIndexedCache::Iterate(void* psCurrent)
+void* CIndexedCache::Iterate(void* pvCurrent)
 {
-	return mcCache.Iterate(psCurrent);
+	return mcCache.Iterate(pvCurrent);
 }
 
 

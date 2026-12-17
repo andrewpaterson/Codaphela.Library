@@ -7,17 +7,17 @@ template<class D>
 class CIndexTemplate : public CIndexBlock
 {
 public:
-	bool	Get(uint8* pvKey, size iKeySize, D** ppvData);
-	D*		Get(uint8* pvKey, size iKeySize);
+	bool	Get(uint8* puiKey, size iKeySize, D** ppvData);
+	D*		Get(uint8* puiKey, size iKeySize);
 
-	D*		Put(uint8* pvKey, size iKeySize);
-	bool	Put(uint8* pvKey, size iKeySize, void* pvData);
+	D*		Put(uint8* puiKey, size iKeySize);
+	bool	Put(uint8* puiKey, size iKeySize, void* pvData);
 
-	bool	Remove(uint8* pvKey, size iKeySize);
+	bool	Remove(uint8* puiKey, size iKeySize);
 
-	size	DataSize(uint8* pvKey, size iKeySize);
+	size	DataSize(uint8* puiKey, size iKeySize);
 
-	bool	HasKey(uint8* pvKey, size iKeySize);
+	bool	HasKey(uint8* puiKey, size iKeySize);
 
 	bool	StartIteration(SIndexTreeMemoryUnsafeIterator* psIterator, void* pvDestKey, size* puiKeySize, size uiMaxKeySize, D** ppvData);
 	bool	Iterate(SIndexTreeMemoryUnsafeIterator* psIterator, void* pvDestKey, size* puiKeySize, size uiMaxKeySize, D** ppvData);
@@ -31,11 +31,11 @@ public:
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class D>
-bool CIndexTemplate<D>::Get(uint8* pvKey, size iKeySize, D** ppvData)
+bool CIndexTemplate<D>::Get(uint8* puiKey, size iKeySize, D** ppvData)
 {
 	size iDataSize;
 
-	return CIndexBlock::Get(pvKey, iKeySize, ppvData, &iDataSize);
+	return CIndexBlock::Get(puiKey, iKeySize, ppvData, &iDataSize);
 }
 
 
@@ -44,9 +44,9 @@ bool CIndexTemplate<D>::Get(uint8* pvKey, size iKeySize, D** ppvData)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class D>
-D* CIndexTemplate<D>::Get(uint8* pvKey, size iKeySize)
+D* CIndexTemplate<D>::Get(uint8* puiKey, size iKeySize)
 {
-	return (D*)CIndexBlock::Get(pvKey, iKeySize);
+	return (D*)CIndexBlock::Get(puiKey, iKeySize);
 }
 
 
@@ -55,9 +55,9 @@ D* CIndexTemplate<D>::Get(uint8* pvKey, size iKeySize)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class D>
-D* CIndexTemplate<D>::Put(uint8* pvKey, size iKeySize)
+D* CIndexTemplate<D>::Put(uint8* puiKey, size iKeySize)
 {
-	return (D*)CIndexBlock::Put(pvKey, iKeySize, sizeof(D));
+	return (D*)CIndexBlock::Put(puiKey, iKeySize, sizeof(D));
 }
 
 
@@ -66,9 +66,9 @@ D* CIndexTemplate<D>::Put(uint8* pvKey, size iKeySize)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class D>
-bool CIndexTemplate<D>::Put(uint8* pvKey, size iKeySize, void* pvData)
+bool CIndexTemplate<D>::Put(uint8* puiKey, size iKeySize, void* pvData)
 {
-	return CIndexBlock::Put(pvKey, iKeySize, pvData, sizeof(D));
+	return CIndexBlock::Put(puiKey, iKeySize, pvData, sizeof(D));
 }
 
 
@@ -77,9 +77,9 @@ bool CIndexTemplate<D>::Put(uint8* pvKey, size iKeySize, void* pvData)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class D>
-bool CIndexTemplate<D>::Remove(uint8* pvKey, size iKeySize)
+bool CIndexTemplate<D>::Remove(uint8* puiKey, size iKeySize)
 {
-	return CIndexBlock::Remove(pvKey, iKeySize);
+	return CIndexBlock::Remove(puiKey, iKeySize);
 }
 
 
@@ -88,9 +88,9 @@ bool CIndexTemplate<D>::Remove(uint8* pvKey, size iKeySize)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class D>
-size CIndexTemplate<D>::DataSize(uint8* pvKey, size iKeySize)
+size CIndexTemplate<D>::DataSize(uint8* puiKey, size iKeySize)
 {
-	return CIndexBlock::DataSize(pvKey, iKeySize);
+	return CIndexBlock::DataSize(puiKey, iKeySize);
 }
 
 
@@ -99,9 +99,9 @@ size CIndexTemplate<D>::DataSize(uint8* pvKey, size iKeySize)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class D>
-bool CIndexTemplate<D>::HasKey(uint8* pvKey, size iKeySize)
+bool CIndexTemplate<D>::HasKey(uint8* puiKey, size iKeySize)
 {
-	return CIndexBlock::HasKey(pvKey, iKeySize);
+	return CIndexBlock::HasKey(puiKey, iKeySize);
 }
 
 

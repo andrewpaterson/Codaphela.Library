@@ -46,10 +46,10 @@ public:
 
 	bool			ReadIndexedFileDescriptors(void);
 	bool			WriteIndexedFileDescriptors(void);
-	bool			DataFilename(char* szFile1, char* szFile2, lsize iDataSize, uint32 iFileNum);
+	bool			DataFilename(char* szFile1, char* szFile2, lsize iDataSize, uint32 uiFileNum);
 
 	CIndexedFile*	GetOrCreateFile(lsize uiDataSize);
-	CIndexedFile*	GetFile(lsize uiDataSize, uint32 iFileNum);
+	CIndexedFile*	GetFile(lsize uiDataSize, uint32 uiFileNum);
 	CIndexedFile*	GetFile(uint32 uiFileIndex);
 	uint32			GetUniqueFileNumber(lsize iDataSize);
 	void			GetFiles(CArrayIndexedFilePtr* pac);

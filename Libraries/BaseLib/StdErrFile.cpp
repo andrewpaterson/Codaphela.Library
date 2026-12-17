@@ -63,9 +63,9 @@ lsize CStdErrFile::Read(void* pvBuffer, lsize iSize, lsize iCount)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CStdErrFile::Seek(filePos iOffset, EFileSeekOrigin iSeekOrigin)
+bool CStdErrFile::Seek(filePos iOffset, EFileSeekOrigin eSeekOrigin)
 {
-	if (iSeekOrigin == EFSO_END)
+	if (eSeekOrigin == EFSO_END)
 	{
 		if (iOffset == 0)
 		{

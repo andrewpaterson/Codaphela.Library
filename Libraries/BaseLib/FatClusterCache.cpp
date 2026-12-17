@@ -73,7 +73,7 @@ uint16 CFatClusterCache::LastSectorBefore(uint16 uiEnd) noexcept
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CFatClusterCache::Read(uint8* pvDestination, uint32 uiCluster, uint32 uiClusterFirstSector, uint16 uiOffset, uint32* puiLength, uint16 uiMaximumOffset) noexcept
+bool CFatClusterCache::Read(uint8* puiDestination, uint32 uiCluster, uint32 uiClusterFirstSector, uint16 uiOffset, uint32* puiLength, uint16 uiMaximumOffset) noexcept
 {
 	bool	bResult;
 	uint32	uiLength;
@@ -159,7 +159,7 @@ bool CFatClusterCache::Read(uint8* pvDestination, uint32 uiCluster, uint32 uiClu
 		}
 	}
 
-	memcpy(pvDestination, &msCluster.pvCache[uiOffset], uiLength);
+	memcpy(puiDestination, &msCluster.pvCache[uiOffset], uiLength);
 
 	return true;
 }
@@ -169,7 +169,7 @@ bool CFatClusterCache::Read(uint8* pvDestination, uint32 uiCluster, uint32 uiClu
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CFatClusterCache::Write(uint8* pvSource, uint32 uiCluster, uint32 uiClusterFirstSector, uint16 uiOffset, uint32* puiLength, uint16 uiPreviousMaximumOffset) noexcept
+bool CFatClusterCache::Write(uint8* puiSource, uint32 uiCluster, uint32 uiClusterFirstSector, uint16 uiOffset, uint32* puiLength, uint16 uiPreviousMaximumOffset) noexcept
 {
 	bool	bResult;
 	uint32	uiLength;
@@ -241,7 +241,7 @@ bool CFatClusterCache::Write(uint8* pvSource, uint32 uiCluster, uint32 uiCluster
 	}
 
 	uiIndex = 0;
-	memcpy(&msCluster.pvCache[uiOffset], &pvSource[uiIndex], uiSectorLength);
+	memcpy(&msCluster.pvCache[uiOffset], &puiSource[uiIndex], uiSectorLength);
 	SetCachedSector(uiFirstSectorIndex, true);
 	SetDirtySector(uiFirstSectorIndex, true);
 
@@ -252,7 +252,7 @@ bool CFatClusterCache::Write(uint8* pvSource, uint32 uiCluster, uint32 uiCluster
 	uiSectorLength = muiSectorSize;
 	for (i = uiFirstSectorIndex + 1; i < uiLastSectorIndexInclusive; i++)
 	{
-		memcpy(&msCluster.pvCache[uiOffset], &pvSource[uiIndex], uiSectorLength);
+		memcpy(&msCluster.pvCache[uiOffset], &puiSource[uiIndex], uiSectorLength);
 		SetCachedSector(i, true);
 		SetDirtySector(i, true);
 
@@ -276,7 +276,7 @@ bool CFatClusterCache::Write(uint8* pvSource, uint32 uiCluster, uint32 uiCluster
 		}
 
 		uiSectorLength = uiLength;
-		memcpy(&msCluster.pvCache[uiOffset], &pvSource[uiIndex], uiSectorLength);
+		memcpy(&msCluster.pvCache[uiOffset], &puiSource[uiIndex], uiSectorLength);
 		SetCachedSector(uiLastSectorIndexInclusive, true);
 		SetDirtySector(uiLastSectorIndexInclusive, true);
 
@@ -447,11 +447,11 @@ uint8* CFatClusterCache::GetCache(void) const noexcept
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CFatClusterCache::IsSectorDirty(uint16 iSectorIndex) noexcept
+bool CFatClusterCache::IsSectorDirty(uint16 uiSectorIndex) noexcept
 {
-	if (iSectorIndex < muiSectorsPerCluster)
+	if (uiSectorIndex < muiSectorsPerCluster)
 	{
-		return GetBit(iSectorIndex, msCluster.pbDirtySectors);
+		return GetBit(uiSectorIndex, msCluster.pbDirtySectors);
 	}
 	else
 	{
@@ -464,11 +464,11 @@ bool CFatClusterCache::IsSectorDirty(uint16 iSectorIndex) noexcept
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CFatClusterCache::IsSectorCached(uint16 iSectorIndex) noexcept
+bool CFatClusterCache::IsSectorCached(uint16 uiSectorIndex) noexcept
 {
-	if (iSectorIndex < muiSectorsPerCluster)
+	if (uiSectorIndex < muiSectorsPerCluster)
 	{
-		return GetBit(iSectorIndex, msCluster.pbCachedSectors);
+		return GetBit(uiSectorIndex, msCluster.pbCachedSectors);
 	}
 	else
 	{

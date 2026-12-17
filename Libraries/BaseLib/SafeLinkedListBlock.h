@@ -18,8 +18,8 @@ public:
 
 	void*		InsertAfterTail(lsize uiDataSize);
 	void*		InsertBeforeHead(lsize uiDataSize);
-	void*		InsertBeforeNode(lsize uiDataSize, void* psPos);
-	void*		InsertAfterNode(lsize uiDataSize, void* psPos);
+	void*		InsertBeforeNode(lsize uiDataSize, void* pvPos);
+	void*		InsertAfterNode(lsize uiDataSize, void* pvPos);
 	void*		Add(lsize uiDataSize);
 
 	lsize		ByteSize(void);

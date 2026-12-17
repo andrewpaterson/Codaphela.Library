@@ -53,10 +53,10 @@ public:
 	void	SetSize(size iNumColumns, size iNumRows);
 
 	uint	Get(size x, size y);
-	void	Set(size x, size y, uint iValue);
-	uint	SafeGet(size x, size y, uint iNullValue);
-	void	SafeSet(size x, size y, uint iValue);
-	void	Fill(size iX1, size iY1, size iX2, size iY2, uint iValue);
+	void	Set(size x, size y, uint uiValue);
+	uint	SafeGet(size x, size y, uint uiNullValue);
+	void	SafeSet(size x, size y, uint uiValue);
+	void	Fill(size iX1, size iY1, size iX2, size iY2, uint uiValue);
 	void	CountFill(size iX1, size iY1, size iX2, size iY2);
 };
 

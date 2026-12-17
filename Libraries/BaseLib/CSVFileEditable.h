@@ -54,7 +54,7 @@ public:
 	void				Kill(void);
 
 	bool				ReadLine(void);
-	bool				ReadLine(CChars* szString);
+	bool				ReadLine(CChars* pszString);
 	bool				ReadLine(filePos iFileOffset, SCSVRowEditable* psCSVRow);
 	void				ReadAllLines(void);
 	void				Dump(void);

@@ -37,15 +37,15 @@ public:
 	void	Init(CFileDrive* pcDrive, uint16 uiClusterSize, uint16 uiSectorSize, uint8* puiCache = NULL) noexcept;
 	void	Kill(void) noexcept;
 
-	bool	Read(uint8* pvDestination, uint32 uiCluster, uint32 uiClusterFirstSector, uint16 uiOffset, uint32* puiLength, uint16 uiMaximumOffset) noexcept;
-	bool	Write(uint8* pvSource, uint32 uiCluster, uint32 uiClusterFirstSector, uint16 uiOffset, uint32* puiLength, uint16 uiPreviousMaximumOffset) noexcept;
+	bool	Read(uint8* puiDestination, uint32 uiCluster, uint32 uiClusterFirstSector, uint16 uiOffset, uint32* puiLength, uint16 uiMaximumOffset) noexcept;
+	bool	Write(uint8* puiSource, uint32 uiCluster, uint32 uiClusterFirstSector, uint16 uiOffset, uint32* puiLength, uint16 uiPreviousMaximumOffset) noexcept;
 	bool	Flush(void) noexcept;
 
 	void	Clear(void) noexcept;
 	uint8*	GetCache(void) const noexcept;
 
-	bool	IsSectorDirty(uint16 iSectorIndex) noexcept;
-	bool	IsSectorCached(uint16 iSectorIndex) noexcept;
+	bool	IsSectorDirty(uint16 uiSectorIndex) noexcept;
+	bool	IsSectorCached(uint16 uiSectorIndex) noexcept;
 
 	uint16	GetSectorsPerCluster(void) const noexcept;
 

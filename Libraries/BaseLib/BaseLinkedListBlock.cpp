@@ -175,10 +175,10 @@ void CBaseLinkedListBlock::RemoveTail(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CBaseLinkedListBlock::Remove(void* psNodeData)
+void CBaseLinkedListBlock::Remove(void* pvNodeData)
 {
-	Detach(psNodeData);
-	FreeDetached(psNodeData);
+	Detach(pvNodeData);
+	FreeDetached(pvNodeData);
 }
 
 
@@ -281,12 +281,12 @@ void* CBaseLinkedListBlock::InsertBeforeHead(lsize uiDataSize)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void* CBaseLinkedListBlock::InsertBeforeNode(lsize uiDataSize, void* psPos)
+void* CBaseLinkedListBlock::InsertBeforeNode(lsize uiDataSize, void* pvPos)
 {
 	SLLNode*	psNode;
 	SLLNode*	psNodePos;
 
-	psNodePos = DataGetNode(psPos);
+	psNodePos = DataGetNode(pvPos);
 	psNode = AllocateDetached(uiDataSize);
 	return InsertDetachedBeforeNode(psNode, psNodePos);
 }
@@ -296,12 +296,12 @@ void* CBaseLinkedListBlock::InsertBeforeNode(lsize uiDataSize, void* psPos)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void* CBaseLinkedListBlock::InsertAfterNode(lsize uiDataSize, void* psPos)
+void* CBaseLinkedListBlock::InsertAfterNode(lsize uiDataSize, void* pvPos)
 {
 	SLLNode*	psNode;
 	SLLNode*	psNodePos;
 
-	psNodePos = DataGetNode(psPos);
+	psNodePos = DataGetNode(pvPos);
 	psNode = AllocateDetached(uiDataSize);
 	return InsertDetachedAfterNode(psNode, psNodePos);
 }
@@ -321,11 +321,11 @@ void CBaseLinkedListBlock::Detach(SLLNode* psNodeHeader)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CBaseLinkedListBlock::Detach(void* psNodeData)
+void CBaseLinkedListBlock::Detach(void* pvNodeData)
 {
 	SLLNode* psNode;
 
-	psNode = DataGetNode(psNodeData);
+	psNode = DataGetNode(pvNodeData);
 	mcList.Remove(psNode);
 }
 
@@ -349,11 +349,11 @@ SLLNode* CBaseLinkedListBlock::AllocateDetached(lsize uiDataSize)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CBaseLinkedListBlock::FreeDetached(void* psNodeData)
+void CBaseLinkedListBlock::FreeDetached(void* pvNodeData)
 {
 	SLLNode* psNodeHeader;
 
-	psNodeHeader = DataGetNode(psNodeData);
+	psNodeHeader = DataGetNode(pvNodeData);
 	if (psNodeHeader)
 	{
 		Free(psNodeHeader);
@@ -365,13 +365,13 @@ void CBaseLinkedListBlock::FreeDetached(void* psNodeData)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CBaseLinkedListBlock::Swap(void* psData1, void* psData2)
+void CBaseLinkedListBlock::Swap(void* pvData1, void* pvData2)
 {
 	SLLNode*	psNode1;
 	SLLNode*	psNode2;
 
-	psNode1 = DataGetNode(psData1);
-	psNode2 = DataGetNode(psData2);
+	psNode1 = DataGetNode(pvData1);
+	psNode2 = DataGetNode(pvData2);
 
 	mcList.Swap(psNode1, psNode2);
 }

@@ -6,9 +6,9 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexTreeIterator::Init(uint32 iType)
+void CIndexTreeIterator::Init(uint32 uiType)
 {
-	miType = iType;
+	miType = uiType;
 	mbStarted = false;
 	macKey.Init();
 	Clear();
@@ -88,11 +88,11 @@ void CIndexTreeIterator::Clear(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexTreeIterator::SetKey(uint8* pvKey, size uiKeySize)
+void CIndexTreeIterator::SetKey(uint8* puiKey, size uiKeySize)
 {
 	//Ended by a zero: GetKey is often used as a string.
 	macKey.Resize(uiKeySize + 1);
-	memcpy(macKey.GetData(), pvKey, uiKeySize);
+	memcpy(macKey.GetData(), puiKey, uiKeySize);
 	macKey.GetData()[uiKeySize] = 0;
 }
 

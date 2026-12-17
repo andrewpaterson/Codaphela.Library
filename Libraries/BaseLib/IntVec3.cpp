@@ -67,9 +67,9 @@ int SIntVec3::WholeNumbers(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int Int32Vec3Dot(const SIntVec3* pV1, const SIntVec3* pV2)
+int Int32Vec3Dot(const SIntVec3* psV1, const SIntVec3* psV2)
 {
-	return pV1->x * pV2->x + pV1->y * pV2->y + pV1->z * pV2->z;
+	return psV1->x * psV2->x + psV1->y * psV2->y + psV1->z * psV2->z;
 }
 
 
@@ -77,16 +77,16 @@ int Int32Vec3Dot(const SIntVec3* pV1, const SIntVec3* pV2)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SIntVec3* Int32Vec3Cross(SIntVec3* pOut, const SIntVec3* pV1, const SIntVec3* pV2)
+SIntVec3* Int32Vec3Cross(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec3* psV2)
 {
 	SIntVec3 v;
 
-	v.x = pV1->y * pV2->z - pV1->z * pV2->y;
-	v.y = pV1->z * pV2->x - pV1->x * pV2->z;
-	v.z = pV1->x * pV2->y - pV1->y * pV2->x;
+	v.x = psV1->y * psV2->z - psV1->z * psV2->y;
+	v.y = psV1->z * psV2->x - psV1->x * psV2->z;
+	v.z = psV1->x * psV2->y - psV1->y * psV2->x;
 
-	*pOut = v;
-	return pOut;
+	*psOut = v;
+	return psOut;
 }
 
 
@@ -94,12 +94,12 @@ SIntVec3* Int32Vec3Cross(SIntVec3* pOut, const SIntVec3* pV1, const SIntVec3* pV
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SIntVec3* Int32Vec3Add(SIntVec3* pOut, const SIntVec3* pV1, const SIntVec3* pV2)
+SIntVec3* Int32Vec3Add(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec3* psV2)
 {
-	pOut->x = pV1->x + pV2->x;
-	pOut->y = pV1->y + pV2->y;
-	pOut->z = pV1->z + pV2->z;
-	return pOut;
+	psOut->x = psV1->x + psV2->x;
+	psOut->y = psV1->y + psV2->y;
+	psOut->z = psV1->z + psV2->z;
+	return psOut;
 }
 
 
@@ -107,12 +107,12 @@ SIntVec3* Int32Vec3Add(SIntVec3* pOut, const SIntVec3* pV1, const SIntVec3* pV2)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SIntVec3* Int32Vec3Subtract(SIntVec3* pOut, const SIntVec3* pV1, const SIntVec3* pV2)
+SIntVec3* Int32Vec3Subtract(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec3* psV2)
 {
-	pOut->x = pV1->x - pV2->x;
-	pOut->y = pV1->y - pV2->y;
-	pOut->z = pV1->z - pV2->z;
-	return pOut;
+	psOut->x = psV1->x - psV2->x;
+	psOut->y = psV1->y - psV2->y;
+	psOut->z = psV1->z - psV2->z;
+	return psOut;
 }
 
 
@@ -120,12 +120,12 @@ SIntVec3* Int32Vec3Subtract(SIntVec3* pOut, const SIntVec3* pV1, const SIntVec3*
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SIntVec3* Int32Vec3Minimize(SIntVec3* pOut, const SIntVec3* pV1, const SIntVec3* pV2)
+SIntVec3* Int32Vec3Minimize(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec3* psV2)
 {
-	pOut->x = pV1->x < pV2->x ? pV1->x : pV2->x;
-	pOut->y = pV1->y < pV2->y ? pV1->y : pV2->y;
-	pOut->z = pV1->z < pV2->z ? pV1->z : pV2->z;
-	return pOut;
+	psOut->x = psV1->x < psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y < psV2->y ? psV1->y : psV2->y;
+	psOut->z = psV1->z < psV2->z ? psV1->z : psV2->z;
+	return psOut;
 }
 
 
@@ -133,12 +133,12 @@ SIntVec3* Int32Vec3Minimize(SIntVec3* pOut, const SIntVec3* pV1, const SIntVec3*
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SIntVec3* Int32Vec3Maximize(SIntVec3* pOut, const SIntVec3* pV1, const SIntVec3* pV2)
+SIntVec3* Int32Vec3Maximize(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec3* psV2)
 {
-	pOut->x = pV1->x > pV2->x ? pV1->x : pV2->x;
-	pOut->y = pV1->y > pV2->y ? pV1->y : pV2->y;
-	pOut->z = pV1->z > pV2->z ? pV1->z : pV2->z;
-	return pOut;
+	psOut->x = psV1->x > psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y > psV2->y ? psV1->y : psV2->y;
+	psOut->z = psV1->z > psV2->z ? psV1->z : psV2->z;
+	return psOut;
 }
 
 
@@ -146,12 +146,12 @@ SIntVec3* Int32Vec3Maximize(SIntVec3* pOut, const SIntVec3* pV1, const SIntVec3*
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SIntVec3* Int32Vec3Scale(SIntVec3 *pOut, const SIntVec3 *pV, float32 s)
+SIntVec3* Int32Vec3Scale(SIntVec3 *psOut, const SIntVec3 *psV, float32 s)
 {
-	pOut->x = (int)(pV->x * s);
-	pOut->y = (int)(pV->y * s);
-	pOut->z = (int)(pV->z * s);
-	return pOut;
+	psOut->x = (int)(psV->x * s);
+	psOut->y = (int)(psV->y * s);
+	psOut->z = (int)(psV->z * s);
+	return psOut;
 }
 
 
@@ -159,12 +159,12 @@ SIntVec3* Int32Vec3Scale(SIntVec3 *pOut, const SIntVec3 *pV, float32 s)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SIntVec3* Int32Vec3Lerp(SIntVec3 *pOut, const SIntVec3 *pV1, const SIntVec3 *pV2, float32 s)
+SIntVec3* Int32Vec3Lerp(SIntVec3 *psOut, const SIntVec3 *psV1, const SIntVec3 *psV2, float32 s)
 {
-	pOut->x = (int)(pV1->x + s * (pV2->x - pV1->x));
-	pOut->y = (int)(pV1->y + s * (pV2->y - pV1->y));
-	pOut->z = (int)(pV1->z + s * (pV2->z - pV1->z));
-	return pOut;
+	psOut->x = (int)(psV1->x + s * (psV2->x - psV1->x));
+	psOut->y = (int)(psV1->y + s * (psV2->y - psV1->y));
+	psOut->z = (int)(psV1->z + s * (psV2->z - psV1->z));
+	return psOut;
 }
 
 

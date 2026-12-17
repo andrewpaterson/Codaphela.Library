@@ -22,7 +22,7 @@ public:
 
 	void	Init(CFileDataIndex cFile);
 	void	Init(CFileDataIndex* pcFile);
-	void	Init(uint32 iFile, uint32 uiIndex);
+	void	Init(uint32 uiFile, uint32 uiIndex);
 	void	Init(CIndexTreeNodeFile* pcMemory);
 	void	Clear(void);
 

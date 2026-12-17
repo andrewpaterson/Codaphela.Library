@@ -156,15 +156,15 @@ mdContext. All fields are set to zero.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void MD5Init (SMD5Context* mdContext)
+void MD5Init (SMD5Context* psContext)
 {
-	mdContext->i[0] = mdContext->i[1] = (uint32)0;
+	psContext->i[0] = psContext->i[1] = (uint32)0;
 
 	/* Load magic initialization constants. */
-	mdContext->buf[0] = (uint32)0x67452301;
-	mdContext->buf[1] = (uint32)0xefcdab89;
-	mdContext->buf[2] = (uint32)0x98badcfe;
-	mdContext->buf[3] = (uint32)0x10325476;
+	psContext->buf[0] = (uint32)0x67452301;
+	psContext->buf[1] = (uint32)0xefcdab89;
+	psContext->buf[2] = (uint32)0x98badcfe;
+	psContext->buf[3] = (uint32)0x10325476;
 }
 
 /*
@@ -178,7 +178,7 @@ in the message whose digest is being computed.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void MD5Update(SMD5Context *mdContext, uint8 *inBuf, uint32 inLen)
+void MD5Update(SMD5Context *psContext, uint8 *puiBuf, uint32 uiLen)
 {
 	uint32	in[16];
 	int32	mdi;
@@ -186,28 +186,28 @@ void MD5Update(SMD5Context *mdContext, uint8 *inBuf, uint32 inLen)
 	uint32	ii;
 
 	/* compute number of bytes mod 64 */
-	mdi = (int)((mdContext->i[0] >> 3) & 0x3F);
+	mdi = (int)((psContext->i[0] >> 3) & 0x3F);
 
 	/* update number of bits */
-	if ((mdContext->i[0] + ((uint32)inLen << 3)) < mdContext->i[0])
-		mdContext->i[1]++;
+	if ((psContext->i[0] + ((uint32)uiLen << 3)) < psContext->i[0])
+		psContext->i[1]++;
 
-	mdContext->i[0] += ((uint32)inLen << 3);
-	mdContext->i[1] += ((uint32)inLen >> 29);
-	while (inLen--)
+	psContext->i[0] += ((uint32)uiLen << 3);
+	psContext->i[1] += ((uint32)uiLen >> 29);
+	while (uiLen--)
 	{
 		/* add new character to buffer, increment mdi */
-		mdContext->in[mdi++] = *inBuf++;
+		psContext->in[mdi++] = *puiBuf++;
 
 		/* transform if necessary */
 		if (mdi == 0x40)
 		{
 			for (i = 0, ii = 0; i < 16; i++, ii += 4)
-				in[i] = (((uint32)mdContext->in[ii + 3]) << 24) |
-				(((uint32)mdContext->in[ii + 2]) << 16) |
-				(((uint32)mdContext->in[ii + 1]) << 8) |
-				((uint32)mdContext->in[ii]);
-			MD5Transform(mdContext->buf, in);
+				in[i] = (((uint32)psContext->in[ii + 3]) << 24) |
+				(((uint32)psContext->in[ii + 2]) << 16) |
+				(((uint32)psContext->in[ii + 1]) << 8) |
+				((uint32)psContext->in[ii]);
+			MD5Transform(psContext->buf, in);
 			mdi = 0;
 		}
 	}
@@ -223,7 +223,7 @@ ends with the desired message digest in mdContext->digest[0...15].
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void MD5Final(SMD5Context *mdContext)
+void MD5Final(SMD5Context *psContext)
 {
 	uint32	in[16];
 	int		mdi;
@@ -231,37 +231,37 @@ void MD5Final(SMD5Context *mdContext)
 	uint32	padLen;
 
 	/* save number of bits */
-	in[14] = mdContext->i[0];
-	in[15] = mdContext->i[1];
+	in[14] = psContext->i[0];
+	in[15] = psContext->i[1];
 
 	/* compute number of bytes mod 64 */
-	mdi = (int)((mdContext->i[0] >> 3) & 0x3F);
+	mdi = (int)((psContext->i[0] >> 3) & 0x3F);
 
 	/* pad out to 56 mod 64 */
 	padLen = (mdi < 56) ? (56 - mdi) : (120 - mdi);
-	MD5Update (mdContext, PADDING, padLen);
+	MD5Update (psContext, PADDING, padLen);
 
 	/* append length in bits and transform */
 	for (i = 0, ii = 0; i < 14; i++, ii += 4)
 	{
-		in[i] = (((uint32)mdContext->in[ii + 3]) << 24) |
-		(((uint32)mdContext->in[ii + 2]) << 16) |
-		(((uint32)mdContext->in[ii + 1]) << 8) |
-		((uint32)mdContext->in[ii]);
+		in[i] = (((uint32)psContext->in[ii + 3]) << 24) |
+		(((uint32)psContext->in[ii + 2]) << 16) |
+		(((uint32)psContext->in[ii + 1]) << 8) |
+		((uint32)psContext->in[ii]);
 	}
 
-	MD5Transform (mdContext->buf, in);
+	MD5Transform (psContext->buf, in);
 
 	/* store buffer in digest */
 	for (i = 0, ii = 0; i < 4; i++, ii += 4)
 	{
-		mdContext->digest[ii] = (uint8)(mdContext->buf[i] & 0xFF);
-		mdContext->digest[ii + 1] =
-			(uint8)((mdContext->buf[i] >> 8) & 0xFF);
-		mdContext->digest[ii + 2] =
-			(uint8)((mdContext->buf[i] >> 16) & 0xFF);
-		mdContext->digest[ii + 3] =
-			(uint8)((mdContext->buf[i] >> 24) & 0xFF);
+		psContext->digest[ii] = (uint8)(psContext->buf[i] & 0xFF);
+		psContext->digest[ii + 1] =
+			(uint8)((psContext->buf[i] >> 8) & 0xFF);
+		psContext->digest[ii + 2] =
+			(uint8)((psContext->buf[i] >> 16) & 0xFF);
+		psContext->digest[ii + 3] =
+			(uint8)((psContext->buf[i] >> 24) & 0xFF);
 	}
 }
 

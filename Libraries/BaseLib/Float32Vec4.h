@@ -56,24 +56,24 @@ public:
 typedef CArrayTemplate<SFloat32Vec4>		CArrayFloat32Vec4;
 
 
-float32 		Float32Vec4Dot(const SFloat32Vec4* pV1, const SFloat32Vec4* pV2);
-//SFloat32Vec4* Float32Vec4Cross(SFloat32Vec4* pOut, const SFloat32Vec4* pV1, const SFloat32Vec4* pV2);
-SFloat32Vec4* 	Float32Vec4Add(SFloat32Vec4* pOut, const SFloat32Vec4* pV1, const SFloat32Vec4* pV2);
-SFloat32Vec4* 	Float32Vec4Subtract(SFloat32Vec4* pOut, const SFloat32Vec4* pV1, const SFloat32Vec4* pV2);
-SFloat32Vec4* 	Float32Vec4Minimize(SFloat32Vec4* pOut, const SFloat32Vec4* pV1, const SFloat32Vec4* pV2);
-SFloat32Vec4* 	Float32Vec4Maximize(SFloat32Vec4* pOut, const SFloat32Vec4* pV1, const SFloat32Vec4* pV2);
-SFloat32Vec4* 	Float32Vec4Scale(SFloat32Vec4* pOut, const SFloat32Vec4* pV, float32 s);
-SFloat32Vec4* 	Float32Vec4Lerp(SFloat32Vec4* pOut, const SFloat32Vec4* pV1, const SFloat32Vec4* pV2, float32 s);
+float32 		Float32Vec4Dot(const SFloat32Vec4* psV1, const SFloat32Vec4* psV2);
+//SFloat32Vec4* Float32Vec4Cross(SFloat32Vec4* psOut, const SFloat32Vec4* psV1, const SFloat32Vec4* psV2);
+SFloat32Vec4* 	Float32Vec4Add(SFloat32Vec4* psOut, const SFloat32Vec4* psV1, const SFloat32Vec4* psV2);
+SFloat32Vec4* 	Float32Vec4Subtract(SFloat32Vec4* psOut, const SFloat32Vec4* psV1, const SFloat32Vec4* psV2);
+SFloat32Vec4* 	Float32Vec4Minimize(SFloat32Vec4* psOut, const SFloat32Vec4* psV1, const SFloat32Vec4* psV2);
+SFloat32Vec4* 	Float32Vec4Maximize(SFloat32Vec4* psOut, const SFloat32Vec4* psV1, const SFloat32Vec4* psV2);
+SFloat32Vec4* 	Float32Vec4Scale(SFloat32Vec4* psOut, const SFloat32Vec4* psV, float32 s);
+SFloat32Vec4* 	Float32Vec4Lerp(SFloat32Vec4* psOut, const SFloat32Vec4* psV1, const SFloat32Vec4* psV2, float32 s);
 SFloat32Vec4*   Float32Vec4TransformCoord(SFloat32Vec4* psOut, SFloat32Vec4* psV, SFloat4x4* psMat);
 void			Float32Vec4TransformCoords(SFloat32Vec4* asOut, int iOutStride, SFloat32Vec4* asIn, int iInStride, SFloat4x4* psMat, size iNumPoints);
-SFloat32Vec4*	Float32Vec4TransformNormal(SFloat32Vec4* pOut, SFloat32Vec4* pV, SFloat4x4* psMat);
+SFloat32Vec4*	Float32Vec4TransformNormal(SFloat32Vec4* psOut, SFloat32Vec4* psV, SFloat4x4* psMat);
 void			Float32Vec4TransformNormals(SFloat32Vec4* asOut, int iOutStride, SFloat32Vec4* asIn, int iInStride, SFloat4x4* psMat, size iNumPoints);
 void			Float32Vec4MinMax(SFloat32Vec4* psMin, SFloat32Vec4* psMax, SFloat32Vec4* asIn, int iInStride, size iNumPoints);
 void			Float32Vec4Swap(SFloat32Vec4* ps1, SFloat32Vec4* ps2);
 void 			Float32Vec4InterpolatePosition(SFloat32Vec4* psVecDest, const SFloat32Vec4* psVec1, const SFloat32Vec4* psVec2, float32 fWeight);
 void 			Float32Vec4InterpolateNormal(SFloat32Vec4* psVecDest, const SFloat32Vec4* psVec1, const SFloat32Vec4* psVec2, float32 fWeight);
 //void 			Float32Vec4RotateAboutNormalisedAxis(SFloat32Vec4* psVecDest, SFloat32Vec4 p, float32 fTheta, SFloat32Vec4 r);
-void 			Float32Vec4Normalise(SFloat32Vec4* pOut, SFloat32Vec4* pV);
+void 			Float32Vec4Normalise(SFloat32Vec4* psOut, SFloat32Vec4* psV);
 
 
 #endif // __FLOAT32_VEC4_H__

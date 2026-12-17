@@ -14,7 +14,7 @@ protected:
 	size			miDataSize;
 
 public:
-			void	Init(uint32 iType);
+			void	Init(uint32 uiType);
 	virtual void	Kill(void);
 
 			size	GetDataSize(void) const;
@@ -26,7 +26,7 @@ public:
 
 protected:
 			void	Clear(void);
-			void	SetKey(uint8* pvKey, size uiKeySize);
+			void	SetKey(uint8* puiKey, size uiKeySize);
 };
 
 

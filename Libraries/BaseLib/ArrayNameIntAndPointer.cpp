@@ -44,7 +44,7 @@ void CArrayNameIntAndPointer::Add(void* pvData, uint uiType, char* szName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CArrayNameIntAndPointer::Get(size uiIndex, void** ppvData, uint* uiType, char** pszName)
+bool CArrayNameIntAndPointer::Get(size uiIndex, void** ppvData, uint* puiType, char** pszName)
 {
 	SNameIntAndPointer*	psPtr;
 
@@ -52,7 +52,7 @@ bool CArrayNameIntAndPointer::Get(size uiIndex, void** ppvData, uint* uiType, ch
 	if (psPtr)
 	{
 		SafeAssign(ppvData, psPtr->pvData);
-		SafeAssign(uiType, psPtr->uiType);
+		SafeAssign(puiType, psPtr->uiType);
 		SafeAssign(pszName, psPtr->szName);
 		return true;
 	}

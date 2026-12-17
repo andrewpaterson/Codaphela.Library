@@ -41,11 +41,11 @@ void CGeneralMemory::Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CGeneralMemory::Init(uint16 iDefaultAlignment, bool bDefaultFreeListParams)
+void CGeneralMemory::Init(uint16 uiDefaultAlignment, bool bDefaultFreeListParams)
 {
 	mcFreeLists.Init();
 	mcLargeList.Init();
-	miDefaultAlignment = (uint8)iDefaultAlignment;
+	miDefaultAlignment = (uint8)uiDefaultAlignment;
 	mcOrder.Init();
 	mcDefaultFreeLists.Init();
 	muiAllocCount = 0;
@@ -327,7 +327,7 @@ size CGeneralMemory::RemoveElements(CArrayVoidPtr* pav, size i, SFNode* psNode, 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void* CGeneralMemory::Add(lsize uiSize, uint16 iAlignment, int16 iOffset)
+void* CGeneralMemory::Add(lsize uiSize, uint16 uiAlignment, int16 iOffset)
 {
 	CFreeList*	pcFreeList;
 	void*		pv;
@@ -353,14 +353,14 @@ void* CGeneralMemory::Add(lsize uiSize, uint16 iAlignment, int16 iOffset)
 
 	if (uiSize <= mcFreeListParams.GetMaxFreeListElementSize())
 	{
-		pcFreeList = GetOrAddFreeList(uiSize, iAlignment, iOffset);
+		pcFreeList = GetOrAddFreeList(uiSize, uiAlignment, iOffset);
 		pv = AllocateInFreeList(pcFreeList, uiSize);
 		muiAllocCount++;
 		return pv;
 	}
 	else
 	{
-		pv = AllocateInLargeList(uiSize, iAlignment, iOffset);
+		pv = AllocateInLargeList(uiSize, uiAlignment, iOffset);
 		muiAllocCount++;
 		return pv;
 	}
@@ -515,11 +515,11 @@ void CGeneralMemory::FreeFreeList(CFreeList* pcFreeList)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void* CGeneralMemory::AllocateInLargeList(lsize uiSize, uint16 iAlignment, int16 iOffset)
+void* CGeneralMemory::AllocateInLargeList(lsize uiSize, uint16 uiAlignment, int16 iOffset)
 {
 	SGeneralMemoryAllocation*	psMemoryAllocation;
 
-	psMemoryAllocation = (SGeneralMemoryAllocation*)mcLargeList.InsertAfterTail(uiSize + sizeof(SGeneralMemoryAllocation), iAlignment, iOffset);
+	psMemoryAllocation = (SGeneralMemoryAllocation*)mcLargeList.InsertAfterTail(uiSize + sizeof(SGeneralMemoryAllocation), uiAlignment, iOffset);
 	psMemoryAllocation->uiSize = uiSize;
 	psMemoryAllocation->uiAllocCount = muiAllocCount;
 	psMemoryAllocation->szDebug[0] = psMemoryAllocation->szDebug[1] = psMemoryAllocation->szDebug[2] = psMemoryAllocation->szDebug[3] = -1;
@@ -550,7 +550,7 @@ bool CGeneralMemory::DeallocateInLargeList(SGeneralMemoryAllocation* psAlloc)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CFreeList* CGeneralMemory::GetFreeList(size iElementSize, uint16 iAlignment, int16 iOffset)
+CFreeList* CGeneralMemory::GetFreeList(size iElementSize, uint16 uiAlignment, int16 iOffset)
 {
 	SAlignedFreeListDesc	sDesc;
 	bool					bResult;
@@ -560,9 +560,9 @@ CFreeList* CGeneralMemory::GetFreeList(size iElementSize, uint16 iAlignment, int
 	size					iStride;
 
 	psParams = mcFreeListParams.GetFreeListParamsForSize(iElementSize);
-	iStride = CalculateStride(psParams->iMaxElementSize, iAlignment);
+	iStride = CalculateStride(psParams->iMaxElementSize, uiAlignment);
 
-	sDesc.Init(iStride, iAlignment, iOffset);
+	sDesc.Init(iStride, uiAlignment, iOffset);
 	bResult = mcOrder.FindInSorted(&sDesc, CompareAlignedFreeListDesc, &iIndex);
 	if (bResult)
 	{
@@ -587,7 +587,7 @@ CFreeList* CGeneralMemory::GetFreeList(size iElementSize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CFreeList* CGeneralMemory::GetOrAddFreeList(size iElementSize, uint16 iAlignment, int16 iOffset)
+CFreeList* CGeneralMemory::GetOrAddFreeList(size iElementSize, uint16 uiAlignment, int16 iOffset)
 {
 	SAlignedFreeListDesc	sDesc;
 	bool					bResult;
@@ -600,7 +600,7 @@ CFreeList* CGeneralMemory::GetOrAddFreeList(size iElementSize, uint16 iAlignment
 	CFreeList**				ppcDefault;
 
 	ppcDefault = NULL;
-	if ((iAlignment == miDefaultAlignment) && (iOffset == 0))
+	if ((uiAlignment == miDefaultAlignment) && (iOffset == 0))
 	{
 		uiParamsIndex = mcFreeListParams.GetFreeListParamsIndexForSize(iElementSize);
 		if (uiParamsIndex >= mcDefaultFreeLists.NumElements())
@@ -618,15 +618,15 @@ CFreeList* CGeneralMemory::GetOrAddFreeList(size iElementSize, uint16 iAlignment
 	{
 		return NULL;
 	}
-	if (iAlignment > 255)
+	if (uiAlignment > 255)
 	{
 		return NULL;
 	}
 
 	psParams = mcFreeListParams.GetFreeListParamsForSize(iElementSize);
-	iStride = CalculateStride(psParams->iMaxElementSize, iAlignment);
+	iStride = CalculateStride(psParams->iMaxElementSize, uiAlignment);
 
-	sDesc.Init(iStride, iAlignment, iOffset);
+	sDesc.Init(iStride, uiAlignment, iOffset);
 	bResult = mcOrder.FindInSorted(&sDesc, CompareAlignedFreeListDesc, &iIndex);
 	if (bResult)
 	{
@@ -636,7 +636,7 @@ CFreeList* CGeneralMemory::GetOrAddFreeList(size iElementSize, uint16 iAlignment
 	else
 	{
 		pcList = mcFreeLists.InsertAfterTail();
-		pcList->Init(psParams->iMaxListSize, (uint8)iAlignment, 0, true);
+		pcList->Init(psParams->iMaxListSize, (uint8)uiAlignment, 0, true);
 		sDesc.pcFreeList = pcList;
 		mcOrder.InsertAt(&sDesc, iIndex);
 	}

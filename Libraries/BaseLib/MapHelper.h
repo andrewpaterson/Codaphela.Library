@@ -14,7 +14,7 @@
 
 
 lsize	MinDataSize(lsize uiDataSize, lsize uiMaxDataSize);
-bool	CopyString(char* pvDest, char* pvSource, size iSourceLength, size iMaxDestLength);
+bool	CopyString(char* szDest, char* szSource, size iSourceLength, size iMaxDestLength);
 void	CopyData(void* pvDest, void* pvSource, size iSourceLength, size iMaxDestLength);
 
 size	StrDataSize(const char* pszData);

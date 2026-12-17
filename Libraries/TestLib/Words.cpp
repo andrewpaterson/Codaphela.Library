@@ -1504,7 +1504,7 @@ void GetCommonWords(CArrayChars* pasz)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void PrintRandomWords(CChars* psz, CRandom* pcRandom, bool bIncludeArchaic, uint32 iWordCount)
+void PrintRandomWords(CChars* psz, CRandom* pcRandom, bool bIncludeArchaic, uint32 uiWordCount)
 {
 	size	iMaxWords;
 	uint32	i;
@@ -1520,7 +1520,7 @@ void PrintRandomWords(CChars* psz, CRandom* pcRandom, bool bIncludeArchaic, uint
 	}
 
 	bFirst = true;
-	for (i = 0; i < iWordCount; i++)
+	for (i = 0; i < uiWordCount; i++)
 	{
 		if (!bFirst)
 		{

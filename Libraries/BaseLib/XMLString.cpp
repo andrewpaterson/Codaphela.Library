@@ -8,9 +8,9 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool XMLParserIsAllowedTextChar(uint8 cChar)
+bool XMLParserIsAllowedTextChar(uint8 uiChar)
 {
-	if ((cChar == '&') || (cChar == '>') || (cChar == '<'))
+	if ((uiChar == '&') || (uiChar == '>') || (uiChar == '<'))
 	{
 		return false;
 	}

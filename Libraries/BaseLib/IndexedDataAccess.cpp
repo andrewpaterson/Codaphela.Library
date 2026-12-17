@@ -72,13 +72,13 @@ bool CIndexedDataAccess::ValidateIndex(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexedDataAccess::Put(uint8* pvKey, size iKeySize, const void* pvData, size iDataSize)
+bool CIndexedDataAccess::Put(uint8* puiKey, size iKeySize, const void* pvData, size iDataSize)
 {
 	OIndex	oi;
 
 	if (iKeySize == sizeof(OIndex))
 	{
-		oi = *((OIndex*)pvKey);
+		oi = *((OIndex*)puiKey);
 		return mpcIndexData->Put(oi, pvData, iDataSize);
 	}
 	else
@@ -92,7 +92,7 @@ bool CIndexedDataAccess::Put(uint8* pvKey, size iKeySize, const void* pvData, si
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexedDataAccess::Get(uint8* pvKey, size iKeySize, void* pvData, size* piDataSize, size uiMaxDataSize)
+bool CIndexedDataAccess::Get(uint8* puiKey, size iKeySize, void* pvData, size* piDataSize, size uiMaxDataSize)
 {
 	OIndex	oi;
 	lsize	uiDataSize;
@@ -100,7 +100,7 @@ bool CIndexedDataAccess::Get(uint8* pvKey, size iKeySize, void* pvData, size* pi
 
 	if (iKeySize == sizeof(OIndex))
 	{
-		oi = *((OIndex*)pvKey);
+		oi = *((OIndex*)puiKey);
 		bResult = mpcIndexData->Get(oi, &uiDataSize, pvData, uiMaxDataSize);
 		if (bResult && (uiDataSize > MAX_SIZE))
 		{
@@ -121,14 +121,14 @@ bool CIndexedDataAccess::Get(uint8* pvKey, size iKeySize, void* pvData, size* pi
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CIndexedDataAccess::DataSize(uint8* pvKey, size iKeySize)
+size CIndexedDataAccess::DataSize(uint8* puiKey, size iKeySize)
 {
 	OIndex			oi;
 	lsize			uiDataSize;
 
 	if (iKeySize == sizeof(OIndex))
 	{
-		oi = *((OIndex*)pvKey);
+		oi = *((OIndex*)puiKey);
 		if (mpcIndexData->Get(oi, &uiDataSize, NULL, 0) && (uiDataSize <= MAX_SIZE))
 		{
 			return (size)uiDataSize;
@@ -149,13 +149,13 @@ size CIndexedDataAccess::DataSize(uint8* pvKey, size iKeySize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexedDataAccess::Remove(uint8* pvKey, size iKeySize)
+bool CIndexedDataAccess::Remove(uint8* puiKey, size iKeySize)
 {
 	OIndex	oi;
 
 	if (iKeySize == sizeof(OIndex))
 	{
-		oi = *((OIndex*)pvKey);
+		oi = *((OIndex*)puiKey);
 		return mpcIndexData->Remove(oi);
 	}
 	else
@@ -169,13 +169,13 @@ bool CIndexedDataAccess::Remove(uint8* pvKey, size iKeySize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexedDataAccess::Has(uint8* pvKey, size iKeySize)
+bool CIndexedDataAccess::Has(uint8* puiKey, size iKeySize)
 {
 	OIndex	oi;
 
 	if (iKeySize == sizeof(OIndex))
 	{
-		oi = *((OIndex*)pvKey);
+		oi = *((OIndex*)puiKey);
 		return mpcIndexData->Contains(oi);
 	}
 	else
@@ -189,13 +189,13 @@ bool CIndexedDataAccess::Has(uint8* pvKey, size iKeySize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexedDataAccess::Flush(uint8* pvKey, size iKeySize)
+bool CIndexedDataAccess::Flush(uint8* puiKey, size iKeySize)
 {
 	OIndex	oi;
 
 	if (iKeySize == sizeof(OIndex))
 	{
-		oi = *((OIndex*)pvKey);
+		oi = *((OIndex*)puiKey);
 		return mpcIndexData->FlushKey(oi);
 	}
 	else
@@ -209,13 +209,13 @@ bool CIndexedDataAccess::Flush(uint8* pvKey, size iKeySize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexedDataAccess::Evict(uint8* pvKey, size iKeySize)
+bool CIndexedDataAccess::Evict(uint8* puiKey, size iKeySize)
 {
 	OIndex	oi;
 
 	if (iKeySize == sizeof(OIndex))
 	{
-		oi = *((OIndex*)pvKey);
+		oi = *((OIndex*)puiKey);
 		return mpcIndexData->EvictKey(oi);
 	}
 	else

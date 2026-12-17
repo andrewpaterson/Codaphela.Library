@@ -17,7 +17,7 @@
 #endif
 
 
-void QUICK_SORT_NAME(void* const pbase, lsize total_elems, lsize uiSize, QUICK_SORT_PARAMETERS);
+void QUICK_SORT_NAME(void* const pbase, lsize ui_elems, lsize uiSize, QUICK_SORT_PARAMETERS);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -86,17 +86,17 @@ typedef struct
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void QUICK_SORT_NAME(void* const pbase, lsize total_elems, lsize uiSize, QUICK_SORT_PARAMETERS)
+void QUICK_SORT_NAME(void* const pbase, lsize ui_elems, lsize uiSize, QUICK_SORT_PARAMETERS)
 {
 	char*		base_ptr = (char*)pbase;
 	const lsize	max_thresh = MAX_THRESH * uiSize;
-	if (total_elems == 0)
+	if (ui_elems == 0)
         /* Avoid lossage with uint32 arithmetic below.  */
 	    return;
-	if (total_elems > MAX_THRESH)
+	if (ui_elems > MAX_THRESH)
 	{
 		char*		lo = base_ptr;
-		char*		hi = &lo[uiSize * (total_elems - 1)];
+		char*		hi = &lo[uiSize * (ui_elems - 1)];
 		stack_node	stack[STACK_SIZE];
 		stack_node*	top = stack;
 		PUSH(NULL, NULL);
@@ -187,7 +187,7 @@ void QUICK_SORT_NAME(void* const pbase, lsize total_elems, lsize uiSize, QUICK_S
        the array (*not* one beyond it!). */
 #define min(x, y) ((x) < (y) ? (x) : (y))
 	{
-		char* const	end_ptr = &base_ptr[uiSize * (total_elems - 1)];
+		char* const	end_ptr = &base_ptr[uiSize * (ui_elems - 1)];
 		char*	tmp_ptr = base_ptr;
 		char*	thresh = min(end_ptr, base_ptr + max_thresh);
 		char*	run_ptr;

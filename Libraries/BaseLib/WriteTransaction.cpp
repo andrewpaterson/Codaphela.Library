@@ -223,9 +223,9 @@ bool CWriteTransaction::Add(OIndex oi, const char* szName, void* pvData, lsize u
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CWriteTransaction::Add(OIndex oi, CChars* szName, void* pvData, lsize uiDataSize)
+bool CWriteTransaction::Add(OIndex oi, CChars* pszName, void* pvData, lsize uiDataSize)
 {
-	return Add(oi, szName ? szName->Text() : NULL, pvData, uiDataSize);
+	return Add(oi, pszName ? pszName->Text() : NULL, pvData, uiDataSize);
 }
 
 
@@ -295,9 +295,9 @@ bool CWriteTransaction::Set(const char* szName, void* pvData, lsize uiDataSize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CWriteTransaction::Set(CChars* szName, void* pvData)
+bool CWriteTransaction::Set(CChars* pszName, void* pvData)
 {
-	return Set(szName ? szName->Text() : NULL, pvData, 0);
+	return Set(pszName ? pszName->Text() : NULL, pvData, 0);
 }
 
 
@@ -305,9 +305,9 @@ bool CWriteTransaction::Set(CChars* szName, void* pvData)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CWriteTransaction::Set(CChars* szName, void* pvData, lsize uiDataSize)
+bool CWriteTransaction::Set(CChars* pszName, void* pvData, lsize uiDataSize)
 {
-	return Set(szName ? szName->Text() : NULL, pvData, uiDataSize);
+	return Set(pszName ? pszName->Text() : NULL, pvData, uiDataSize);
 }
 
 
@@ -393,9 +393,9 @@ bool CWriteTransaction::Put(OIndex oi, const char* szName, void* pvData, lsize u
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CWriteTransaction::Put(OIndex oi, CChars* szName, void* pvData, lsize uiDataSize)
+bool CWriteTransaction::Put(OIndex oi, CChars* pszName, void* pvData, lsize uiDataSize)
 {
-	return Put(oi, szName ? szName->Text() : NULL, pvData, uiDataSize);
+	return Put(oi, pszName ? pszName->Text() : NULL, pvData, uiDataSize);
 }
 
 
@@ -493,9 +493,9 @@ bool CWriteTransaction::Get(const char* szName, lsize* puiDataSize, void* pvData
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CWriteTransaction::Get(CChars* szName, void* pvData)
+bool CWriteTransaction::Get(CChars* pszName, void* pvData)
 {
-	return Get(szName ? szName->Text() : NULL, pvData);
+	return Get(pszName ? pszName->Text() : NULL, pvData);
 }
 
 
@@ -503,9 +503,9 @@ bool CWriteTransaction::Get(CChars* szName, void* pvData)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CWriteTransaction::Get(CChars* szName, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize)
+bool CWriteTransaction::Get(CChars* pszName, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize)
 {
-	return Get(szName ? szName->Text() : NULL, puiDataSize, pvData, uiMaxDataSize);
+	return Get(pszName ? pszName->Text() : NULL, puiDataSize, pvData, uiMaxDataSize);
 }
 
 
@@ -513,7 +513,7 @@ bool CWriteTransaction::Get(CChars* szName, lsize* puiDataSize, void* pvData, ls
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CWriteTransaction::GetName(OIndex oi, CChars* szName)
+bool CWriteTransaction::GetName(OIndex oi, CChars* pszName)
 {
 	if (!CheckActive() || !LockOrDie(oi, LM_Shared))
 	{
@@ -523,7 +523,7 @@ bool CWriteTransaction::GetName(OIndex oi, CChars* szName)
 	{
 		return false;
 	}
-	return GetCurrentName(oi, szName);
+	return GetCurrentName(oi, pszName);
 }
 
 
@@ -561,9 +561,9 @@ OIndex CWriteTransaction::GetIndex(const char* szName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-OIndex CWriteTransaction::GetIndex(CChars* szName)
+OIndex CWriteTransaction::GetIndex(CChars* pszName)
 {
-	return GetIndex(szName ? szName->Text() : NULL);
+	return GetIndex(pszName ? pszName->Text() : NULL);
 }
 
 
@@ -595,9 +595,9 @@ bool CWriteTransaction::Contains(const char* szName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CWriteTransaction::Contains(CChars* szName)
+bool CWriteTransaction::Contains(CChars* pszName)
 {
-	return GetIndex(szName) != INVALID_O_INDEX;
+	return GetIndex(pszName) != INVALID_O_INDEX;
 }
 
 
@@ -635,9 +635,9 @@ bool CWriteTransaction::Remove(const char* szName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CWriteTransaction::Remove(CChars* szName)
+bool CWriteTransaction::Remove(CChars* pszName)
 {
-	return Remove(szName ? szName->Text() : NULL);
+	return Remove(pszName ? pszName->Text() : NULL);
 }
 
 

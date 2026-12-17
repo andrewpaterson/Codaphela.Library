@@ -24,7 +24,7 @@ struct SMemoryFreeListParams
 
 typedef CArrayTemplate<SMemoryFreeListParams>		CArrayFreeListParams;
 typedef CArrayTemplate<uint16>						CArrayFreeListParamIndices;
-int CompareFreeListParam(const void* arg1, const void* arg2);
+int CompareFreeListParam(const void* pv1, const void* pv2);
 
 
 class CMemoryFreeListParams

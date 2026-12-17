@@ -85,9 +85,9 @@ int SIntVec4::WholeNumbers(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int IntVec4Dot(const SIntVec4* pV1, const SIntVec4* pV2)
+int IntVec4Dot(const SIntVec4* psV1, const SIntVec4* psV2)
 {
-	return pV1->x * pV2->x + pV1->y * pV2->y + pV1->z * pV2->z + pV1->w * pV2->w;
+	return psV1->x * psV2->x + psV1->y * psV2->y + psV1->z * psV2->z + psV1->w * psV2->w;
 }
 
 
@@ -95,13 +95,13 @@ int IntVec4Dot(const SIntVec4* pV1, const SIntVec4* pV2)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SIntVec4* IntVec4Add(SIntVec4* pOut, const SIntVec4* pV1, const SIntVec4* pV2)
+SIntVec4* IntVec4Add(SIntVec4* psOut, const SIntVec4* psV1, const SIntVec4* psV2)
 {
-	pOut->x = pV1->x + pV2->x;
-	pOut->y = pV1->y + pV2->y;
-	pOut->z = pV1->z + pV2->z;
-	pOut->w = pV1->w + pV2->w;
-	return pOut;
+	psOut->x = psV1->x + psV2->x;
+	psOut->y = psV1->y + psV2->y;
+	psOut->z = psV1->z + psV2->z;
+	psOut->w = psV1->w + psV2->w;
+	return psOut;
 }
 
 
@@ -109,13 +109,13 @@ SIntVec4* IntVec4Add(SIntVec4* pOut, const SIntVec4* pV1, const SIntVec4* pV2)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SIntVec4* IntVec4Subtract(SIntVec4* pOut, const SIntVec4* pV1, const SIntVec4* pV2)
+SIntVec4* IntVec4Subtract(SIntVec4* psOut, const SIntVec4* psV1, const SIntVec4* psV2)
 {
-	pOut->x = pV1->x - pV2->x;
-	pOut->y = pV1->y - pV2->y;
-	pOut->z = pV1->z - pV2->z;
-	pOut->w = pV1->w - pV2->w;
-	return pOut;
+	psOut->x = psV1->x - psV2->x;
+	psOut->y = psV1->y - psV2->y;
+	psOut->z = psV1->z - psV2->z;
+	psOut->w = psV1->w - psV2->w;
+	return psOut;
 }
 
 
@@ -123,13 +123,13 @@ SIntVec4* IntVec4Subtract(SIntVec4* pOut, const SIntVec4* pV1, const SIntVec4* p
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SIntVec4* IntVec4Minimize(SIntVec4* pOut, const SIntVec4* pV1, const SIntVec4* pV2)
+SIntVec4* IntVec4Minimize(SIntVec4* psOut, const SIntVec4* psV1, const SIntVec4* psV2)
 {
-	pOut->x = pV1->x < pV2->x ? pV1->x : pV2->x;
-	pOut->y = pV1->y < pV2->y ? pV1->y : pV2->y;
-	pOut->z = pV1->z < pV2->z ? pV1->z : pV2->z;
-	pOut->w = pV1->w < pV2->w ? pV1->w : pV2->w;
-	return pOut;
+	psOut->x = psV1->x < psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y < psV2->y ? psV1->y : psV2->y;
+	psOut->z = psV1->z < psV2->z ? psV1->z : psV2->z;
+	psOut->w = psV1->w < psV2->w ? psV1->w : psV2->w;
+	return psOut;
 }
 
 
@@ -137,13 +137,13 @@ SIntVec4* IntVec4Minimize(SIntVec4* pOut, const SIntVec4* pV1, const SIntVec4* p
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SIntVec4* IntVec4Maximize(SIntVec4* pOut, const SIntVec4* pV1, const SIntVec4* pV2)
+SIntVec4* IntVec4Maximize(SIntVec4* psOut, const SIntVec4* psV1, const SIntVec4* psV2)
 {
-	pOut->x = pV1->x > pV2->x ? pV1->x : pV2->x;
-	pOut->y = pV1->y > pV2->y ? pV1->y : pV2->y;
-	pOut->z = pV1->z > pV2->z ? pV1->z : pV2->z;
-	pOut->w = pV1->w > pV2->w ? pV1->w : pV2->w;
-	return pOut;
+	psOut->x = psV1->x > psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y > psV2->y ? psV1->y : psV2->y;
+	psOut->z = psV1->z > psV2->z ? psV1->z : psV2->z;
+	psOut->w = psV1->w > psV2->w ? psV1->w : psV2->w;
+	return psOut;
 }
 
 
@@ -151,13 +151,13 @@ SIntVec4* IntVec4Maximize(SIntVec4* pOut, const SIntVec4* pV1, const SIntVec4* p
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SIntVec4* IntVec4Scale(SIntVec4 *pOut, const SIntVec4 *pV, float32 s)
+SIntVec4* IntVec4Scale(SIntVec4 *psOut, const SIntVec4 *psV, float32 s)
 {
-	pOut->x = (int)(pV->x * s);
-	pOut->y = (int)(pV->y * s);
-	pOut->z = (int)(pV->z * s);
-	pOut->w = (int)(pV->w * s);
-	return pOut;
+	psOut->x = (int)(psV->x * s);
+	psOut->y = (int)(psV->y * s);
+	psOut->z = (int)(psV->z * s);
+	psOut->w = (int)(psV->w * s);
+	return psOut;
 }
 
 
@@ -165,13 +165,13 @@ SIntVec4* IntVec4Scale(SIntVec4 *pOut, const SIntVec4 *pV, float32 s)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SIntVec4* IntVec4Lerp(SIntVec4 *pOut, const SIntVec4 *pV1, const SIntVec4 *pV2, float32 s)
+SIntVec4* IntVec4Lerp(SIntVec4 *psOut, const SIntVec4 *psV1, const SIntVec4 *psV2, float32 s)
 {
-	pOut->x = (int)(pV1->x + s * (pV2->x - pV1->x));
-	pOut->y = (int)(pV1->y + s * (pV2->y - pV1->y));
-	pOut->z = (int)(pV1->z + s * (pV2->z - pV1->z));
-	pOut->w = (int)(pV1->w + s * (pV2->w - pV1->w));
-	return pOut;
+	psOut->x = (int)(psV1->x + s * (psV2->x - psV1->x));
+	psOut->y = (int)(psV1->y + s * (psV2->y - psV1->y));
+	psOut->z = (int)(psV1->z + s * (psV2->z - psV1->z));
+	psOut->w = (int)(psV1->w + s * (psV2->w - psV1->w));
+	return psOut;
 }
 
 

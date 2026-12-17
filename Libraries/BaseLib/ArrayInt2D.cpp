@@ -269,9 +269,9 @@ uint CArrayInt2D::Get(size x, size y)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CArrayInt2D::Set(size x, size y, uint iValue)
+void CArrayInt2D::Set(size x, size y, uint uiValue)
 {
-	mcArray.SetValue(x + y * miWidth, iValue);
+	mcArray.SetValue(x + y * miWidth, uiValue);
 }
 
 
@@ -279,13 +279,13 @@ void CArrayInt2D::Set(size x, size y, uint iValue)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-uint CArrayInt2D::SafeGet(size x, size y, uint iNullValue)
+uint CArrayInt2D::SafeGet(size x, size y, uint uiNullValue)
 {
 	if ((x < miWidth) && (y < miHeight))
 	{
 		return mcArray.GetValue(x + y * miWidth);
 	}
-	return iNullValue;
+	return uiNullValue;
 }
 
 
@@ -293,11 +293,11 @@ uint CArrayInt2D::SafeGet(size x, size y, uint iNullValue)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CArrayInt2D::SafeSet(size x, size y, uint iValue)
+void CArrayInt2D::SafeSet(size x, size y, uint uiValue)
 {
 	if ((x < miWidth) && (y < miHeight))
 	{
-		return mcArray.SetValue(x + y*miWidth, iValue);
+		return mcArray.SetValue(x + y*miWidth, uiValue);
 	}
 }
 
@@ -306,7 +306,7 @@ void CArrayInt2D::SafeSet(size x, size y, uint iValue)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CArrayInt2D::Fill(size iX1, size iY1, size iX2, size iY2, uint iValue)
+void CArrayInt2D::Fill(size iX1, size iY1, size iX2, size iY2, uint uiValue)
 {
 	size	x;
 	size	y;
@@ -315,7 +315,7 @@ void CArrayInt2D::Fill(size iX1, size iY1, size iX2, size iY2, uint iValue)
 	{
 		for (x = iX1; x < iX2; x++)
 		{
-			mcArray.SetValue(x + y*miWidth, iValue);
+			mcArray.SetValue(x + y*miWidth, uiValue);
 		}
 	}
 }

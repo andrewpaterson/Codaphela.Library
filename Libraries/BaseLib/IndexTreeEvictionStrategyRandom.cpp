@@ -26,10 +26,10 @@ void CIndexTreeEvictionStrategyRandom::Init(size iMaxAttempts)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexTreeEvictionStrategyRandom::Init(size iMaxAttempts, uint32 iSeed)
+void CIndexTreeEvictionStrategyRandom::Init(size iMaxAttempts, uint32 uiSeed)
 {
 	CIndexTreeEvictionStrategy::Init();
-	mcRandom.Init(iSeed);
+	mcRandom.Init(uiSeed);
 	miMaxAttempts = iMaxAttempts;
 }
 

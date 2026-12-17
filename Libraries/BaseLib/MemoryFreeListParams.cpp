@@ -54,13 +54,13 @@ bool SMemoryFreeListParams::Read(CFileReader* pcFileReader)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int CompareFreeListParam(const void* arg1, const void* arg2)
+int CompareFreeListParam(const void* pv1, const void* pv2)
 {
 	size					uiElementSize;
 	SMemoryFreeListParams*	psParams;
 
-	uiElementSize = *((size*)arg1);
-	psParams = (SMemoryFreeListParams*)arg2;
+	uiElementSize = *((size*)pv1);
+	psParams = (SMemoryFreeListParams*)pv2;
 
 	if (uiElementSize < psParams->iMinElementSize)
 	{

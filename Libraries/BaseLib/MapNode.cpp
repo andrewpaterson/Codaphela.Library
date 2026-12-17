@@ -7,9 +7,9 @@
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int SMNode::KeyCompare(const void* arg1, const void* arg2)
+int SMNode::KeyCompare(const void* pv1, const void* pv2)
 {
-	return fKeyCompare(arg1, arg2);
+	return fKeyCompare(pv1, pv2);
 }
 
 
@@ -17,7 +17,7 @@ int SMNode::KeyCompare(const void* arg1, const void* arg2)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int CompareMNode(const void* arg1, const void* arg2)
+int CompareMNode(const void* pv1, const void* pv2)
 {
 	SMNode*		pNode1;
 	SMNode*		pNode2;
@@ -25,8 +25,8 @@ int CompareMNode(const void* arg1, const void* arg2)
 	void*		pvKey2;
 	int			iResult;
 
-	pNode1 = *((SMNode**)arg1);
-	pNode2 = *((SMNode**)arg2);
+	pNode1 = *((SMNode**)pv1);
+	pNode2 = *((SMNode**)pv2);
 
 	pvKey1 = HeaderGetData<SMNode, void>(pNode1);
 	pvKey2 = HeaderGetData<SMNode, void>(pNode2);
@@ -40,7 +40,7 @@ int CompareMNode(const void* arg1, const void* arg2)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int CompareMNodeKey(const void* arg1, const void* arg2)
+int CompareMNodeKey(const void* pv1, const void* pv2)
 {
 	SMNode*		pNode1;
 	SMNode*		pNode2;
@@ -48,8 +48,8 @@ int CompareMNodeKey(const void* arg1, const void* arg2)
 	void*		pvKey2;
 	int			iResult;
 
-	pNode1 = *((SMNode**)arg1);
-	pNode2 = *((SMNode**)arg2);
+	pNode1 = *((SMNode**)pv1);
+	pNode2 = *((SMNode**)pv2);
 	pvKey1 = HeaderGetData<SMNode, void>(pNode1);
 	pvKey2 = HeaderGetData<SMNode, void>(pNode2);
 

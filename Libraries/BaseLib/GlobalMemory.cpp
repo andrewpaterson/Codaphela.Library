@@ -32,14 +32,14 @@ void MemoryInit(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void MemoryInit(uint16 iDefaultAlignment, bool bDefaultFreeListParams)
+void MemoryInit(uint16 uiDefaultAlignment, bool bDefaultFreeListParams)
 {
 	if (gbMemory)
 	{
 		gcLogger.Error("Global Memory has already been initialised.");
 	}
 
-	gcMemory.Init(iDefaultAlignment, bDefaultFreeListParams);
+	gcMemory.Init(uiDefaultAlignment, bDefaultFreeListParams);
 	gbMemory = true;
 
 	gcMallocators.Init();

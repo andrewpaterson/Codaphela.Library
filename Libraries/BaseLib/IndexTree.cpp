@@ -8,16 +8,16 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTree::Init(CLifeInit<CMallocator> cMalloc, EIndexKeyReverse eKeyReverse, size tSizeofNode, size tSizeofDataNode, size tSizeofNodePtr, size iMaxDataSize, size iMaxKeySize, CLifeInit<CIndexTreeDataOrderer> cDataOrderer)
+bool CIndexTree::Init(CLifeInit<CMallocator> cMalloc, EIndexKeyReverse eKeyReverse, size uiSizeofNode, size uiSizeofDataNode, size uiSizeofNodePtr, size iMaxDataSize, size iMaxKeySize, CLifeInit<CIndexTreeDataOrderer> cDataOrderer)
 {
 	bool bResult;
 
 	cMalloc.ConfigureLife(&mcMallocLife, &mpcMalloc);
 
 	meReverseKey = eKeyReverse;
-	muiSizeofNode = tSizeofNode;
-	muiSizeofDataNode = tSizeofDataNode;
-	muiSizeofNodePtr = tSizeofNodePtr;
+	muiSizeofNode = uiSizeofNode;
+	muiSizeofDataNode = uiSizeofDataNode;
+	muiSizeofNodePtr = uiSizeofNodePtr;
 	bResult = true;
 	if (iMaxKeySize > MAX_KEY_SIZE)
 	{

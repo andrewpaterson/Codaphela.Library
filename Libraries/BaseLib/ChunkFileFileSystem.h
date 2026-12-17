@@ -30,7 +30,7 @@ public:
 	void		Kill(void);
 
 	bool		WriteOpen(void);
-	bool		WriteOpen(uint32 iUserID);
+	bool		WriteOpen(uint32 uiUserID);
 	bool		WriteChunkBegin(const char* szChunkName);
 	bool		WriteChunkEnd(void);
 	bool		WriteClose(void);

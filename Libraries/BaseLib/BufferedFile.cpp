@@ -274,12 +274,12 @@ lsize CBufferedFile::Write(const void* pvSource, lsize iSize, lsize iCount)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CBufferedFile::Seek(filePos iOffset, EFileSeekOrigin iSeekOrigin)
+bool CBufferedFile::Seek(filePos iOffset, EFileSeekOrigin eSeekOrigin)
 {
 	bool	bResult;
 
 	WriteUnwritten();
-	bResult = mpcFile->Seek(iOffset, iSeekOrigin);
+	bResult = mpcFile->Seek(iOffset, eSeekOrigin);
 	meLastOp = BLO_Seek;
 	mulliCurrentPos = mpcFile->Tell();
 	mulliFilePos = mulliCurrentPos;

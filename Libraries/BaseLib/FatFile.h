@@ -33,7 +33,7 @@ public:
 	EFatCode	Open(const char* szFilename, uint8 uiAccessFlags) noexcept;
 	EFatCode	Open(SFatDirectoryEntry* psEntry, uint8 uiAccessFlags) noexcept;
 	EFatCode	Close(void) noexcept;
-	EFatCode	Write(uint8* pvSource, lsize uiLength) noexcept;
+	EFatCode	Write(uint8* puiSource, lsize uiLength) noexcept;
 	EFatCode	Read(uint8* puiDestination, lsize length, lsize* puiBytesRead) noexcept;
 	EFatCode	Seek(uint32 uiOffset, EFatSeek eMode) noexcept;
 	EFatCode	Flush(void) noexcept;

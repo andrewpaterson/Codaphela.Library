@@ -1078,7 +1078,7 @@ typename SIZE::Count CArrayBlockBase<SIZE>::Resize(Count iNumElements)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class SIZE>
-void* CArrayBlockBase<SIZE>::GrowToAtLeastNumElements(Count iNumElements, bool bClear, uint8 iClear)
+void* CArrayBlockBase<SIZE>::GrowToAtLeastNumElements(Count iNumElements, bool bClear, uint8 uiClear)
 {
 	Count	iOldUsedElements;
 	void*	pvStart;
@@ -1100,7 +1100,7 @@ void* CArrayBlockBase<SIZE>::GrowToAtLeastNumElements(Count iNumElements, bool b
 			if (iOldUsedElements < iNumElements)
 			{
 				pvStart = Get(iOldUsedElements);
-				SIZE::Set(pvStart, iClear, (Count)((iNumElements - iOldUsedElements) * miElementSize));
+				SIZE::Set(pvStart, uiClear, (Count)((iNumElements - iOldUsedElements) * miElementSize));
 			}
 		}
 		return Get(iNumElements - 1);
@@ -1333,12 +1333,12 @@ void* CArrayBlockBase<SIZE>::CopyArrayInto(CArrayBlockBase<SIZE>* pcOtherArray, 
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class SIZE>
-void* CArrayBlockBase<SIZE>::CopyBlockInto(void* paElements, Count iLength, Count iIndex)
+void* CArrayBlockBase<SIZE>::CopyBlockInto(void* pvElements, Count iLength, Count iIndex)
 {
 	void*	pv;
 
 	pv = Get(iIndex);
-	SIZE::Copy(pv, paElements, miElementSize * iLength);
+	SIZE::Copy(pv, pvElements, miElementSize * iLength);
 	return pv;
 }
 
@@ -1425,7 +1425,7 @@ void* CArrayBlockBase<SIZE>::InsertNumAt(Count iNumElements, Count iIndex)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class SIZE>
-void* CArrayBlockBase<SIZE>::InsertBlockAfterEnd(void* paElements, Count iLength)
+void* CArrayBlockBase<SIZE>::InsertBlockAfterEnd(void* pvElements, Count iLength)
 {
 	Count	iArrayIndex;
 
@@ -1434,7 +1434,7 @@ void* CArrayBlockBase<SIZE>::InsertBlockAfterEnd(void* paElements, Count iLength
 	{
 		return NULL;
 	}
-	return CopyBlockInto(paElements, iLength, iArrayIndex);
+	return CopyBlockInto(pvElements, iLength, iArrayIndex);
 }
 
 
@@ -1443,13 +1443,13 @@ void* CArrayBlockBase<SIZE>::InsertBlockAfterEnd(void* paElements, Count iLength
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class SIZE>
-void* CArrayBlockBase<SIZE>::InsertBlockBeforeStart(void* paElements, Count iLength)
+void* CArrayBlockBase<SIZE>::InsertBlockBeforeStart(void* pvElements, Count iLength)
 {
 	if ((iLength != 0) && (InsertNumAt(iLength, 0) == NULL))
 	{
 		return NULL;
 	}
-	return CopyBlockInto(paElements, iLength, 0);
+	return CopyBlockInto(pvElements, iLength, 0);
 }
 
 
@@ -1458,13 +1458,13 @@ void* CArrayBlockBase<SIZE>::InsertBlockBeforeStart(void* paElements, Count iLen
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class SIZE>
-void* CArrayBlockBase<SIZE>::InsertBlockAt(void* paElements, Count iLength, Count iIndex)
+void* CArrayBlockBase<SIZE>::InsertBlockAt(void* pvElements, Count iLength, Count iIndex)
 {
 	if ((iLength != 0) && (InsertNumAt(iLength, iIndex) == NULL))
 	{
 		return NULL;
 	}
-	return CopyBlockInto(paElements, iLength, iIndex);
+	return CopyBlockInto(pvElements, iLength, iIndex);
 }
 
 

@@ -45,7 +45,7 @@ public:
 
 	SLLNode*	Get(size iNum);
 	size		IndexOf(SLLNode* psExistingNode);
-	bool		IsInList(SLLNode* pcNode);
+	bool		IsInList(SLLNode* psNode);
 
 	void		BubbleSort(DataCompare fCompare, size iOffset);
 	void		Swap(SLLNode* psNode1, SLLNode* psNode2);

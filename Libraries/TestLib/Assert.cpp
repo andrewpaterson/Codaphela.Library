@@ -99,21 +99,21 @@ bool PrivateAssertString(const char* szExpected, const char* szActual, bool bTes
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* GetNextLine(uint32* piIndex, CArrayChars* pac)
+char* GetNextLine(uint32* puiIndex, CArrayChars* pac)
 {
 	CChars*	pc;
 
 	for (;;)
 	{
-		if (*piIndex >= pac->NumElements())
+		if (*puiIndex >= pac->NumElements())
 		{
 			return NULL;
 		}
 		else
 		{
-			pc = pac->Get(*piIndex);
+			pc = pac->Get(*puiIndex);
 			pc->StripWhitespace();
-			(*piIndex)++;
+			(*puiIndex)++;
 			if (!pc->Empty())
 			{
 				return pc->Text();
@@ -236,15 +236,15 @@ bool PrivateAssertStringStartsWith(const char* szExpected, const char* szActual,
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool PrivateAssertTristate(ETristate tExpected, ETristate tActual, char* szPrefix, size iLine, const char* szFile)
+bool PrivateAssertTristate(ETristate eExpected, ETristate eActual, char* szPrefix, size iLine, const char* szFile)
 {
 	char	szExpected[32];
 	char	szActual[32];
 
-	if (tExpected != tActual)
+	if (eExpected != eActual)
 	{
-		ToTristateString(tExpected, szExpected, 32);
-		ToTristateString(tActual, szActual, 32);
+		ToTristateString(eExpected, szExpected, 32);
+		ToTristateString(eActual, szActual, 32);
 		return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
 	}
 	else
@@ -302,9 +302,9 @@ bool PrivateAssertChar(char cExpected, char cActual, char* szPrefix, size iLine,
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool PrivateAssertInt(int32 iExpected, uint32 iActual, const char* szPrefix, size iLine, const char* szFile)
+bool PrivateAssertInt(int32 iExpected, uint32 uiActual, const char* szPrefix, size iLine, const char* szFile)
 {
-	return PrivateAssertInt(iExpected, (int32)iActual, szPrefix, iLine, szFile);
+	return PrivateAssertInt(iExpected, (int32)uiActual, szPrefix, iLine, szFile);
 }
 
 
@@ -312,9 +312,9 @@ bool PrivateAssertInt(int32 iExpected, uint32 iActual, const char* szPrefix, siz
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool PrivateAssertInt(uint32 iExpected, uint32 iActual, const char* szPrefix, size iLine, const char* szFile)
+bool PrivateAssertInt(uint32 uiExpected, uint32 uiActual, const char* szPrefix, size iLine, const char* szFile)
 {
-	return PrivateAssertInt((int32)iExpected, (int32)iActual, szPrefix, iLine, szFile);
+	return PrivateAssertInt((int32)uiExpected, (int32)uiActual, szPrefix, iLine, szFile);
 }
 
 
@@ -407,9 +407,9 @@ bool PrivateAssertLSize(lsize iExpected, lsize iActual, char* szPrefix, size iLi
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool PrivateAssertIntHex(int32 iExpected, uint32 iActual, char* szPrefix, size iLine, const char* szFile)
+bool PrivateAssertIntHex(int32 iExpected, uint32 uiActual, char* szPrefix, size iLine, const char* szFile)
 {
-	return PrivateAssertIntHex(iExpected, (int32)iActual, szPrefix, iLine, szFile);
+	return PrivateAssertIntHex(iExpected, (int32)uiActual, szPrefix, iLine, szFile);
 }
 
 
@@ -417,9 +417,9 @@ bool PrivateAssertIntHex(int32 iExpected, uint32 iActual, char* szPrefix, size i
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool PrivateAssertIntHex(uint32 iExpected, uint32 iActual, char* szPrefix, size iLine, const char* szFile)
+bool PrivateAssertIntHex(uint32 uiExpected, uint32 uiActual, char* szPrefix, size iLine, const char* szFile)
 {
-	return PrivateAssertIntHex((int32)iExpected, (int32)iActual, szPrefix, iLine, szFile);
+	return PrivateAssertIntHex((int32)uiExpected, (int32)uiActual, szPrefix, iLine, szFile);
 }
 
 
@@ -553,9 +553,9 @@ bool PrivateAssertIntHex(int16 iExpected, uint32 iActual, char* szPrefix, size i
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool PrivateAssertByte(uint8 iExpected, uint8 iActual, char* szPrefix, size iLine, char* szFile)
+bool PrivateAssertByte(uint8 uiExpected, uint8 uiActual, char* szPrefix, size iLine, char* szFile)
 {
-	return PrivateAssertByte((int8)iExpected, (int8)iActual, szPrefix, iLine, szFile);
+	return PrivateAssertByte((int8)uiExpected, (int8)uiActual, szPrefix, iLine, szFile);
 }
 
 
@@ -563,9 +563,9 @@ bool PrivateAssertByte(uint8 iExpected, uint8 iActual, char* szPrefix, size iLin
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool PrivateAssertByte(int8 iExpected, uint8 iActual, char* szPrefix, size iLine, char* szFile)
+bool PrivateAssertByte(int8 iExpected, uint8 uiActual, char* szPrefix, size iLine, char* szFile)
 {
-	return PrivateAssertByte(iExpected, (int8)iActual, szPrefix, iLine, szFile);
+	return PrivateAssertByte(iExpected, (int8)uiActual, szPrefix, iLine, szFile);
 }
 
 
@@ -595,9 +595,9 @@ bool PrivateAssertByte(int8 iExpected, int8 iActual, char* szPrefix, size iLine,
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool PrivateAssertByteHex(int8 iExpected, uint8 iActual, char* szPrefix, size iLine, char* szFile)
+bool PrivateAssertByteHex(int8 iExpected, uint8 uiActual, char* szPrefix, size iLine, char* szFile)
 {
-	return PrivateAssertByteHex(iExpected, (int8)iActual, szPrefix, iLine, szFile);
+	return PrivateAssertByteHex(iExpected, (int8)uiActual, szPrefix, iLine, szFile);
 }
 
 
@@ -605,9 +605,9 @@ bool PrivateAssertByteHex(int8 iExpected, uint8 iActual, char* szPrefix, size iL
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool PrivateAssertByteHex(uint8 iExpected, uint8 iActual, char* szPrefix, size iLine, char* szFile)
+bool PrivateAssertByteHex(uint8 uiExpected, uint8 uiActual, char* szPrefix, size iLine, char* szFile)
 {
-	return PrivateAssertByteHex((int8)iExpected, (int8)iActual, szPrefix, iLine, szFile);
+	return PrivateAssertByteHex((int8)uiExpected, (int8)uiActual, szPrefix, iLine, szFile);
 }
 
 
@@ -637,9 +637,9 @@ bool PrivateAssertByteHex(int8 iExpected, int8 iActual, char* szPrefix, size iLi
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool PrivateAssertShort(uint16 iExpected, uint16 iActual, char* szPrefix, size iLine, const char* szFile)
+bool PrivateAssertShort(uint16 uiExpected, uint16 uiActual, char* szPrefix, size iLine, const char* szFile)
 {
-	return PrivateAssertShort((int16)iExpected, (int16)iActual, szPrefix, iLine, szFile);
+	return PrivateAssertShort((int16)uiExpected, (int16)uiActual, szPrefix, iLine, szFile);
 }
 
 
@@ -647,9 +647,9 @@ bool PrivateAssertShort(uint16 iExpected, uint16 iActual, char* szPrefix, size i
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool PrivateAssertShort(int16 iExpected, uint16 iActual, char* szPrefix, size iLine, const char* szFile)
+bool PrivateAssertShort(int16 iExpected, uint16 uiActual, char* szPrefix, size iLine, const char* szFile)
 {
-	return PrivateAssertShort(iExpected, (int16)iActual, szPrefix, iLine, szFile);
+	return PrivateAssertShort(iExpected, (int16)uiActual, szPrefix, iLine, szFile);
 }
 
 
@@ -679,9 +679,9 @@ bool PrivateAssertShort(int16 iExpected, int16 iActual, char* szPrefix, size iLi
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool PrivateAssertShortHex(int16 iExpected, uint16 iActual, char* szPrefix, size iLine, const char* szFile)
+bool PrivateAssertShortHex(int16 iExpected, uint16 uiActual, char* szPrefix, size iLine, const char* szFile)
 {
-	return PrivateAssertShortHex(iExpected, (int16)iActual, szPrefix, iLine, szFile);
+	return PrivateAssertShortHex(iExpected, (int16)uiActual, szPrefix, iLine, szFile);
 }
 
 
@@ -689,9 +689,9 @@ bool PrivateAssertShortHex(int16 iExpected, uint16 iActual, char* szPrefix, size
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool PrivateAssertShortHex(uint16 iExpected, uint16 iActual, char* szPrefix, size iLine, const char* szFile)
+bool PrivateAssertShortHex(uint16 uiExpected, uint16 uiActual, char* szPrefix, size iLine, const char* szFile)
 {
-	return PrivateAssertShortHex((int16)iExpected, (int16)iActual, szPrefix, iLine, szFile);
+	return PrivateAssertShortHex((int16)uiExpected, (int16)uiActual, szPrefix, iLine, szFile);
 }
 
 
@@ -874,7 +874,7 @@ bool PrivateAssertLongDouble(float128 fExpected, float128 fActual, int iDecimals
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool PrivateAssertFloat3(SFloat32Vec3 fExpected, SFloat32Vec3* pfActual, int iDecimals, char* szPrefix, size iLine, char* szFile)
+bool PrivateAssertFloat3(SFloat32Vec3 sExpected, SFloat32Vec3* psActual, int iDecimals, char* szPrefix, size iLine, char* szFile)
 {
 	char	szExpected[96];
 	char	szActual[96];
@@ -883,10 +883,10 @@ bool PrivateAssertFloat3(SFloat32Vec3 fExpected, SFloat32Vec3* pfActual, int iDe
 	int		iOther;
 
 	fTolerance = Float32ToleranceForDecimals(iDecimals);
-	if (!fExpected.CloselyEqual(pfActual, fTolerance))
+	if (!sExpected.CloselyEqual(psActual, fTolerance))
 	{
-		iWholeNumbers = fExpected.WholeNumbers();
-		iOther = pfActual->WholeNumbers();
+		iWholeNumbers = sExpected.WholeNumbers();
+		iOther = psActual->WholeNumbers();
 		if (iOther > iWholeNumbers)
 		{
 			iWholeNumbers = iOther;
@@ -897,8 +897,8 @@ bool PrivateAssertFloat3(SFloat32Vec3 fExpected, SFloat32Vec3* pfActual, int iDe
 			iWholeNumbers = 2;
 		}
 
-		ToFloat3String(&fExpected, szExpected, iWholeNumbers, iDecimals);
-		ToFloat3String(pfActual, szActual, iWholeNumbers, iDecimals);
+		ToFloat3String(&sExpected, szExpected, iWholeNumbers, iDecimals);
+		ToFloat3String(psActual, szActual, iWholeNumbers, iDecimals);
 		return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
 	}
 	else
@@ -1142,25 +1142,25 @@ bool PrivateAssertNotPointer(const void* pvExpected, const void* pvActual, char*
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool PrivateAssertMD5(uint8* pucExpected, uint8* pucActual, char* szPrefix, size iLine, const char* szFile)
+bool PrivateAssertMD5(uint8* puiExpected, uint8* puiActual, char* szPrefix, size iLine, const char* szFile)
 {
 	char	szExpected[33];
 	char	szActual[33];
 
-	if ((pucActual == NULL) && (pucExpected == NULL))
+	if ((puiActual == NULL) && (puiExpected == NULL))
 	{
 		return Pass();
 	}
-	else if (pucActual == NULL)
+	else if (puiActual == NULL)
 	{
-		ToMD5String(pucExpected, szExpected, 33);
+		ToMD5String(puiExpected, szExpected, 33);
 		return Failed((const char*)szExpected, "** NULL **", szPrefix, iLine, szFile, false);
 	}
 
-	if (memcmp(pucExpected, pucActual, 16) != 0)
+	if (memcmp(puiExpected, puiActual, 16) != 0)
 	{
-		ToMD5String(pucExpected, szExpected, 33);
-		ToMD5String(pucActual, szActual, 33);
+		ToMD5String(puiExpected, szExpected, 33);
+		ToMD5String(puiActual, szActual, 33);
 		return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
 	}
 	else

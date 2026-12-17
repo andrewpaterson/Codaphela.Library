@@ -53,7 +53,7 @@ public:
 
 	bool			Init(const char* szText, lsize iTextLen);
 	bool			Init(const char* szText);
-	bool			Init(CChars* szText);
+	bool			Init(CChars* pszText);
 	bool			Init(void);
 	bool			Init(const char* szText, STextParserConfig* psConfig);
 	bool			Init(const char* szText, lsize iTextLen, STextParserConfig* psConfig);
@@ -112,18 +112,18 @@ public:
 	ETristate		GetInteger(uint32* pui, int16* piSign, uint16* puiNumDigits = NULL, bool bSkipWhitespace = true);
 	ETristate		GetInteger(int32* pi, uint16* puiNumDigits = NULL, bool bSkipWhitespace = true);
 	ETristate		GetHexadecimal(uint64* pulli, uint16* puiNumDigits = NULL, bool bSkipWhitespace = true);
-	ETristate		GetHexadecimalPart(uint64* pulli, uint16* puiNumDigits, uint16 iMaxDigits = 16);
+	ETristate		GetHexadecimalPart(uint64* pulli, uint16* puiNumDigits, uint16 uiMaxDigits = 16);
 	ETristate		GetOctal(uint64* pulli, uint16* puiNumDigits = NULL, bool bSkipWhitespace = true);
 	ETristate		GetFloat(float* pf, bool bSkipWhitespace = true);
 	ETristate		GetFloat(double* pf, bool bSkipWhitespace = true);
 	ETristate		GetFloatWithExponent(float* pf, bool bSkipWhitespace = true);
 	ETristate		GetFloatWithExponent(double* pf, bool bSkipWhitespace = true);
 	ETristate		GetNumber(CNumber* pcNumber, bool bSkipWhitespace = true);
-	ETristate		GetNumber(CNumber* pcNumber, int16 cMaxWholeNumbers, int16 cMaxDecimals, bool bSkipWhitespace = true);
-	ETristate		GetIntegerLiteral(uint64* pulli, uint16 iAllowedPrefix, uint16* piBase, uint16 iAllowedSuffix, uint16* piSuffix, uint16 uiAllowedSeparator, uint16* puiNumDigits, bool bSkipWhitespace);
-	ETristate		GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16* piCharacterWidth, bool bSkipWhitespace);
-	ETristate		GetStringLiteral(void* szDest, size uiDestByteLength, bool bAllowUTF16, size* piCharacterCount, uint16* piCharacterWidth, bool bSkipWhitespace);
-	ETristate		GetFloatLiteral(float128* pldf, uint16 iAllowedPrefix, uint16* piBase, uint16 iAllowedSuffix, uint16* piSuffix, uint16 iAllowedExponent, uint16* piExponent, uint16 uiAllowedSeparator, uint16* piNumWholeDigits, uint16* piNumDecimalDigits, uint16* piNumExponentDigits, bool bSkipWhitespace);
+	ETristate		GetNumber(CNumber* pcNumber, int16 iMaxWholeNumbers, int16 iMaxDecimals, bool bSkipWhitespace = true);
+	ETristate		GetIntegerLiteral(uint64* pulli, uint16 uiAllowedPrefix, uint16* puiBase, uint16 uiAllowedSuffix, uint16* puiSuffix, uint16 uiAllowedSeparator, uint16* puiNumDigits, bool bSkipWhitespace);
+	ETristate		GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16* puiCharacterWidth, bool bSkipWhitespace);
+	ETristate		GetStringLiteral(void* pvDest, size uiDestByteLength, bool bAllowUTF16, size* piCharacterCount, uint16* puiCharacterWidth, bool bSkipWhitespace);
+	ETristate		GetFloatLiteral(float128* pldf, uint16 uiAllowedPrefix, uint16* puiBase, uint16 uiAllowedSuffix, uint16* puiSuffix, uint16 uiAllowedExponent, uint16* puiExponent, uint16 uiAllowedSeparator, uint16* puiNumWholeDigits, uint16* puiNumDecimalDigits, uint16* puiNumExponentDigits, bool bSkipWhitespace);
 
 	//Non linear functions.
 	ETristate		FindExactIdentifier(char* szIdentifier);
@@ -135,7 +135,7 @@ public:
 	//Helper Functions.
 	ETristate		GetHFExactIdentifierAndInteger(char* szIdentifier, int64* piInt);
 	ETristate		GetHFExactIdentifierAndString(char* szIdentifier, char* szString);
-	ETristate		GetHFOpeningQuote(char* pcDestQuoteType);
+	ETristate		GetHFOpeningQuote(char* szDestQuoteType);
 	ETristate		GetHFClosingQuote(char cQuoteType);
 	ETristate		ReadLine(CTextParser* pcLine);
 	ETristate		GetDebugCharacterSequence(char* szSequence);
@@ -166,15 +166,15 @@ public:
 
 protected:
 	ETristate	GetLongest(const char* const* aszNames, size uiNumNames, size* puiIndex, bool bSkipWhitespace, bool bIdentifier);
-	ETristate	GetSingleInteger(char cCurrent, uint64* pulli, uint16* piBase, uint16* puiNumDigits);
+	ETristate	GetSingleInteger(char cCurrent, uint64* pulli, uint16* puiBase, uint16* puiNumDigits);
 	uint16		GetDigit(char cCurrent, uint16 uiBase);
 	bool		IsDigit(char cCurrent, uint16 uiBase);
-	ETristate	GetIntegerSuffix(uint16* piSuffix, uint16 iAllowedSuffix);
+	ETristate	GetIntegerSuffix(uint16* puiSuffix, uint16 uiAllowedSuffix);
 	ETristate	GetIntegerSeparator(uint16 uiAllowedSeparator);
-	ETristate	GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16* piCharacterWidth);
-	uint16		ChangeWidth(uint16 iWidth, uint16 iOldWidth, void* szDest, size uiDestByteLength, size iLength);
-	ETristate	GetFloatSuffix(uint16* piSuffix, uint16 iAllowedSuffix);
-	float128	MakeLongDouble(uint16 uiBase, uint64 ulliWholeNumber, uint64 ulliDecimalNumber, uint16 iNumDecimalDigits, int64 lliExponentNumber);
+	ETristate	GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16* puiCharacterWidth);
+	uint16		ChangeWidth(uint16 uiWidth, uint16 uiOldWidth, void* pvDest, size uiDestByteLength, size iLength);
+	ETristate	GetFloatSuffix(uint16* puiSuffix, uint16 uiAllowedSuffix);
+	float128	MakeLongDouble(uint16 uiBase, uint64 ulliWholeNumber, uint64 ulliDecimalNumber, uint16 uiNumDecimalDigits, int64 lliExponentNumber);
 };
 
 

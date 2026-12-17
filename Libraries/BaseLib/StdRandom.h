@@ -12,7 +12,7 @@ private:
 
 public:
 	void	Init(void);
-	void	Init(uint32 iSeed);
+	void	Init(uint32 uiSeed);
 	void	Kill(void);
 
 	int32	Next(int32 iMin, int32 iMaxInclusive);

@@ -50,15 +50,15 @@ along with Codaphela TestLib.  If not, see <http://www.gnu.org/licenses/>.
 #endif
 
 
-bool PrivateAssertTristate(ETristate tExpected, ETristate tActual, char* szPrefix, size iLine, const char* szFile);
+bool PrivateAssertTristate(ETristate eExpected, ETristate eActual, char* szPrefix, size iLine, const char* szFile);
 bool PrivateAssertBool(bool bExpected, bool bActual, char* szPrefix, size iLine, const char* szFile);
 bool PrivateAssertChar(char cExpected, char cActual, char* szPrefix, size iLine, const char* szFile);
 bool PrivateAssertInt(int32 iExpected, int32 iActual, const char* szPrefix, size iLine, const char* szFile);
-bool PrivateAssertInt(int32 iExpected, uint32 iActual, const char* szPrefix, size iLine, const char* szFile);
-bool PrivateAssertInt(uint32 iExpected, uint32 iActual, const char* szPrefix, size iLine, const char* szFile);
+bool PrivateAssertInt(int32 iExpected, uint32 uiActual, const char* szPrefix, size iLine, const char* szFile);
+bool PrivateAssertInt(uint32 uiExpected, uint32 uiActual, const char* szPrefix, size iLine, const char* szFile);
 bool PrivateAssertIntHex(int32 iExpected, int32 iActual, char* szPrefix, size iLine, const char* szFile);
-bool PrivateAssertIntHex(int32 iExpected, uint32 iActual, char* szPrefix, size iLine, const char* szFile);
-bool PrivateAssertIntHex(uint32 iExpected, uint32 iActual, char* szPrefix, size iLine, const char* szFile);
+bool PrivateAssertIntHex(int32 iExpected, uint32 uiActual, char* szPrefix, size iLine, const char* szFile);
+bool PrivateAssertIntHex(uint32 uiExpected, uint32 uiActual, char* szPrefix, size iLine, const char* szFile);
 #ifdef __W65C816__
 //An int is 16 bits on the W65C816: AssertInt and AssertIntHex of ints match these exactly (the 32 bit ones would all
 //need a conversion, so none would be chosen).  An int expected of a 32 bit value, AssertInt(102, *piInt32), has its
@@ -75,22 +75,22 @@ bool PrivateAssertIntHex(int16 iExpected, int32 iActual, char* szPrefix, size iL
 bool PrivateAssertIntHex(int16 iExpected, uint32 iActual, char* szPrefix, size iLine, const char* szFile);
 #endif // __W65C816__
 bool PrivateAssertByte(int8 iExpected, int8 iActual, char* szPrefix, size iLine, char* szFile);
-bool PrivateAssertByte(int8 iExpected, uint8 iActual, char* szPrefix, size iLine, char* szFile);
-bool PrivateAssertByte(uint8 iExpected, uint8 iActual, char* szPrefix, size iLine, char* szFile);
+bool PrivateAssertByte(int8 iExpected, uint8 uiActual, char* szPrefix, size iLine, char* szFile);
+bool PrivateAssertByte(uint8 uiExpected, uint8 uiActual, char* szPrefix, size iLine, char* szFile);
 bool PrivateAssertByteHex(int8 iExpected, int8 iActual, char* szPrefix, size iLine, char* szFile);
-bool PrivateAssertByteHex(int8 iExpected, uint8 iActual, char* szPrefix, size iLine, char* szFile);
-bool PrivateAssertByteHex(uint8 iExpected, uint8 iActual, char* szPrefix, size iLine, char* szFile);
+bool PrivateAssertByteHex(int8 iExpected, uint8 uiActual, char* szPrefix, size iLine, char* szFile);
+bool PrivateAssertByteHex(uint8 uiExpected, uint8 uiActual, char* szPrefix, size iLine, char* szFile);
 bool PrivateAssertShort(int16 iExpected, int16 iActual, char* szPrefix, size iLine, const char* szFile);
-bool PrivateAssertShort(int16 iExpected, uint16 iActual, char* szPrefix, size iLine, const char* szFile);
-bool PrivateAssertShort(uint16 iExpected, uint16 iActual, char* szPrefix, size iLine, const char* szFile);
+bool PrivateAssertShort(int16 iExpected, uint16 uiActual, char* szPrefix, size iLine, const char* szFile);
+bool PrivateAssertShort(uint16 uiExpected, uint16 uiActual, char* szPrefix, size iLine, const char* szFile);
 bool PrivateAssertShortHex(int16 iExpected, int16 iActual, char* szPrefix, size iLine, const char* szFile);
-bool PrivateAssertShortHex(int16 iExpected, uint16 iActual, char* szPrefix, size iLine, const char* szFile);
-bool PrivateAssertShortHex(uint16 iExpected, uint16 iActual, char* szPrefix, size iLine, const char* szFile);
+bool PrivateAssertShortHex(int16 iExpected, uint16 uiActual, char* szPrefix, size iLine, const char* szFile);
+bool PrivateAssertShortHex(uint16 uiExpected, uint16 uiActual, char* szPrefix, size iLine, const char* szFile);
 bool PrivateAssertLongLongInt(int64 iExpected, int64 iActual, char* szPrefix, size iLine, const char* szFile);
 bool PrivateAssertLongLongIntHex(int64 iExpected, int64 iActual, char* szPrefix, size iLine, const char* szFile);
 bool PrivateAssertFloat(float32 fExpected, float32 fActual, int iDecimals, char* szPrefix, size iLine, const char* szFile);
 bool PrivateAssertFloat(float32 fExpected, float32 fActual, char* szPrefix, size iLine, char* szFile);
-bool PrivateAssertFloat3(SFloat32Vec3 fExpected, SFloat32Vec3* pfActual, int iDecimals, char* szPrefix, size iLine, char* szFile);
+bool PrivateAssertFloat3(SFloat32Vec3 sExpected, SFloat32Vec3* psActual, int iDecimals, char* szPrefix, size iLine, char* szFile);
 bool PrivateAssertDouble(float64 fExpected, float64 fActual, int iDecimals, char* szPrefix, size iLine, const char* szFile);
 bool PrivateAssertLongDouble(float128 fExpected, float128 fActual, int iDecimals, char* szPrefix, size iLine, char* szFile);
 bool PrivateAssertSize(size iExpected, size iActual, char* szPrefix, size iLine, const char* szFile);
@@ -108,7 +108,7 @@ bool PrivateAssertPointer(const void* pvExpected, const void* pvActual, char* sz
 bool PrivateAssertNotPointer(const void* pvExpected, const void* pvActual, char* szPrefix, size iLine, const char* szFile);
 bool PrivateAssertNotNull(const void* pvActual, char* szPrefix, size iLine, const char* szFile);
 bool PrivateAssertNull(const void* pvActual, char* szPrefix, size iLine, const char* szFile);
-bool PrivateAssertMD5(uint8* pucExpected, uint8* pucActual, char* szPrefix, size iLine, const char* szFile);
+bool PrivateAssertMD5(uint8* puiExpected, uint8* puiActual, char* szPrefix, size iLine, const char* szFile);
 bool PrivateAssertStringStartsWith(const char* szExpected, const char* szActual, bool bTestCase, char* szPrefix, size iLine, const char* szFile);
 
 

@@ -1012,12 +1012,12 @@ void* CCircularMemoryList::StartIteration(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void* CCircularMemoryList::Iterate(void* psCurrent)
+void* CCircularMemoryList::Iterate(void* pvCurrent)
 {
 	SMemoryCacheDescriptor*	psDesc;
 	void*					pvData;
 
-	psDesc = GetDescriptorNoRemap(psCurrent);
+	psDesc = GetDescriptorNoRemap(pvCurrent);
 	psDesc = IterateDescriptor(psDesc);
 	pvData = GetData(psDesc);
 	return pvData;
@@ -1058,12 +1058,12 @@ void* CCircularMemoryList::GetLast(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void* CCircularMemoryList::GetNext(void* psCurrent)
+void* CCircularMemoryList::GetNext(void* pvCurrent)
 {
 	SMemoryCacheDescriptor*	psDesc;
 	void*					pvData;
 
-	psDesc = GetDescriptorNoRemap(psCurrent);
+	psDesc = GetDescriptorNoRemap(pvCurrent);
 	psDesc = GetNextDescriptor(psDesc);
 	pvData = GetData(psDesc);
 	return pvData;
@@ -1074,12 +1074,12 @@ void* CCircularMemoryList::GetNext(void* psCurrent)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void* CCircularMemoryList::GetPrev(void* psCurrent)
+void* CCircularMemoryList::GetPrev(void* pvCurrent)
 {
 	SMemoryCacheDescriptor*	psDesc;
 	void*					pvData;
 
-	psDesc = GetDescriptorNoRemap(psCurrent);
+	psDesc = GetDescriptorNoRemap(pvCurrent);
 	psDesc = GetPrevDescriptor(psDesc);
 	pvData = GetData(psDesc);
 	return pvData;

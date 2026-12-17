@@ -39,12 +39,12 @@ protected:
 
 public:
 			void					_Init(void);
-			bool					Init(CLifeInit<CMallocator> cMalloc, EIndexKeyReverse eKeyReverse, size tSizeofNode, size tSizeofDataNode, size tSizeofNodePtr, size iMaxDataSize, size	iMaxKeySize, CLifeInit<CIndexTreeDataOrderer> cDataOrderer);
+			bool					Init(CLifeInit<CMallocator> cMalloc, EIndexKeyReverse eKeyReverse, size uiSizeofNode, size uiSizeofDataNode, size uiSizeofNodePtr, size iMaxDataSize, size	iMaxKeySize, CLifeInit<CIndexTreeDataOrderer> cDataOrderer);
 	virtual void					Kill(void);
 	virtual void					ReInit(void) =0;
 
-	virtual bool					Remove(uint8* pvKey, size iKeySize) =0;
-	virtual bool					HasKey(uint8* pvKey, size iKeySize) =0;
+	virtual bool					Remove(uint8* puiKey, size iKeySize) =0;
+	virtual bool					HasKey(uint8* puiKey, size iKeySize) =0;
 
 			size					SizeofNode(void) const;
 			size					SizeofDataNode(void);
@@ -83,7 +83,7 @@ protected:
 			void*					GetDataForDataNode(CIndexTreeDataNode* pcDataNode);
 			void*					GetDataForNode(CIndexTreeNode* pcNode);
 
-	virtual	size					GetNodeKey(CIndexTreeNode* pcNode, uint8* pvDestKey, size iDestKeySize) =0;
+	virtual	size					GetNodeKey(CIndexTreeNode* pcNode, uint8* puiDestKey, size iDestKeySize) =0;
 	virtual	size					GetNodeKeySize(CIndexTreeNode* pcNode) =0;
 	virtual	size					GetNodeDataSize(CIndexTreeNode* pcNode) =0;
 	virtual	size					GetNodeData(CIndexTreeNode* pcNode, void* pvDestData, size iDestDataSize) =0;

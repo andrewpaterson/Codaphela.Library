@@ -11,12 +11,12 @@ struct SMNode
 	size			iValueSize;
 	DataCompare		fKeyCompare;
 
-	int	KeyCompare(const void* arg1, const void* arg2);
+	int	KeyCompare(const void* pv1, const void* pv2);
 };
 
 
-int CompareMNode(const void* arg1, const void* arg2);
-int CompareMNodeKey(const void* arg1, const void* arg2);
+int CompareMNode(const void* pv1, const void* pv2);
+int CompareMNodeKey(const void* pv1, const void* pv2);
 
 
 #endif // __MAP_NODE_H__

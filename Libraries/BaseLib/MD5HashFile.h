@@ -51,7 +51,7 @@ public:
 	bool		Open(EFileMode eFileMode) override;
 	bool		Close(void) override;
 	lsize		Read(void* pvBuffer, lsize iSize, lsize iCount) override;
-	bool		Seek(filePos iOffset, EFileSeekOrigin iSeekOrigin) override;
+	bool		Seek(filePos iOffset, EFileSeekOrigin eSeekOrigin) override;
 	lsize		Write(const void* pvBuffer, lsize iSize, lsize iCount) override;
 	filePos		Tell(void) override;
 	bool		IsOpen(void) override;

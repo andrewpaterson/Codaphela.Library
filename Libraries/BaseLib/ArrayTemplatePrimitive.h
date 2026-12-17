@@ -31,13 +31,13 @@ Microsoft Windows is Copyright Microsoft Corporation
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-int ComparePrimitive(const void* arg1, const void* arg2)
+int ComparePrimitive(const void* pv1, const void* pv2)
 {
-	if ((*((M*)arg1)) < (*((M*)arg2)))
+	if ((*((M*)pv1)) < (*((M*)pv2)))
 	{
 		return -1;
 	}
-	if ((*((M*)arg1)) > (*((M*)arg2)))
+	if ((*((M*)pv1)) > (*((M*)pv2)))
 	{
 		return 1;
 	}

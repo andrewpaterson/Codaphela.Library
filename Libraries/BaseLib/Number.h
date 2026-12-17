@@ -96,28 +96,28 @@ public:
 	//All Initialisation functions must be prefixed with Init.
 	//Then things like Zero, One, E etc... and operate on an existing number.
 
-	//Initialisation(cMaxWholeNumbers, cMaxDecimals)
-	CNumber*	Init(int16 cMaxWholeNumbers, int16 cMaxDecimals);
-	CNumber*	Init(int32 iNumber, int16 cMaxWholeNumbers, int16 cMaxDecimals);
+	//Initialisation(iMaxWholeNumbers, iMaxDecimals)
+	CNumber*	Init(int16 iMaxWholeNumbers, int16 iMaxDecimals);
+	CNumber*	Init(int32 iNumber, int16 iMaxWholeNumbers, int16 iMaxDecimals);
 #ifdef __W65C816__
 	//An int is 16 bits on the W65C816: ints match these exactly (the 32 bit ones would all need a conversion, so none
 	//would be chosen).
 	CNumber*	Init(int16 iNumber);
 	CNumber*	Init(int16 iNumber, int16 cMaxWholeNumbers, int16 cMaxDecimals);
 #endif // __W65C816__
-	CNumber*	Init(float32 ff, int16 cMaxWholeNumbers, int16 cMaxDecimals);
-	CNumber*	Init(const char* szNumber, int16 cMaxWholeNumbers, int16 cMaxDecimals, size iLen = 0);
-	CNumber*	Init(CNumber* pcNumber, int16 cMaxWholeNumbers, int16 cMaxDecimals);
-	CNumber*	Zero(int16 cMaxWholeNumbers, int16 cMaxDecimals);
-	CNumber*	One(int16 cMaxWholeNumbers, int16 cMaxDecimals, bool bPositive = true);
-	CNumber*	Two(int16 cMaxWholeNumbers, int16 cMaxDecimals, bool bPositive = true);
-	CNumber*	Half(int16 cMaxWholeNumbers, int16 cMaxDecimals, bool bPositive = true);
-	CNumber*	Pi(int16 cMaxWholeNumbers, int16 cMaxDecimals, bool bPositive = true);
-	CNumber*	E(int16 cMaxWholeNumbers, int16 cMaxDecimals, bool bPositive = true);
-	CNumber*	BinaryOne(int16 iBinaryExponent, int16 cMaxWholeNumbers, int16 cMaxDecimals);
-	CNumber*	Digit(char cValue, int16 cMaxWholeNumbers, int16 cMaxDecimals);
-	CNumber*	Digit(int16 iDigit, char cValue, int16 cMaxWholeNumbers, int16 cMaxDecimals);
-	CNumber*	Copy(CNumber* pcNumber, int16 cMaxWholeNumbers, int16 cMaxDecimals);
+	CNumber*	Init(float32 ff, int16 iMaxWholeNumbers, int16 iMaxDecimals);
+	CNumber*	Init(const char* szNumber, int16 iMaxWholeNumbers, int16 iMaxDecimals, size iLen = 0);
+	CNumber*	Init(CNumber* pcNumber, int16 iMaxWholeNumbers, int16 iMaxDecimals);
+	CNumber*	Zero(int16 iMaxWholeNumbers, int16 iMaxDecimals);
+	CNumber*	One(int16 iMaxWholeNumbers, int16 iMaxDecimals, bool bPositive = true);
+	CNumber*	Two(int16 iMaxWholeNumbers, int16 iMaxDecimals, bool bPositive = true);
+	CNumber*	Half(int16 iMaxWholeNumbers, int16 iMaxDecimals, bool bPositive = true);
+	CNumber*	Pi(int16 iMaxWholeNumbers, int16 iMaxDecimals, bool bPositive = true);
+	CNumber*	E(int16 iMaxWholeNumbers, int16 iMaxDecimals, bool bPositive = true);
+	CNumber*	BinaryOne(int16 iBinaryExponent, int16 iMaxWholeNumbers, int16 iMaxDecimals);
+	CNumber*	Digit(char cValue, int16 iMaxWholeNumbers, int16 iMaxDecimals);
+	CNumber*	Digit(int16 iDigit, char cValue, int16 iMaxWholeNumbers, int16 iMaxDecimals);
+	CNumber*	Copy(CNumber* pcNumber, int16 iMaxWholeNumbers, int16 iMaxDecimals);
 
 	//Initialisation Errors
 	CNumber*	NotANumber(void);
@@ -202,15 +202,15 @@ public:
 	void		PrivateIntegerRoot(CNumber* pcRoot);
 	void		PrivateIntegerExponent(CNumber* pcExponent);  //The number returned is not this.
 	void		PrivateIntegerExponent(int16 iExponent);
-	void		PrivateIntegerFactorial(int16 iN, int16 cMaxWholeNumbers, int16 cMaxDecimals);
+	void		PrivateIntegerFactorial(int16 iN, int16 iMaxWholeNumbers, int16 iMaxDecimals);
 	CNumber*	PrivateSine(void);
 	CNumber*	PrivateCosine(void);
 	void		PrivateTrigonometricSeries(bool bCosine);
 	void		PrivateArcTangent(void);
 	int16		PrivateCompareToOne(void);
 	void		PrivateInit(void);
-	void		PrivateInit(size cWholeNumbers, size cMaxDecimals);
-	void		PrivateCopy(CNumber* pcNumber, int16 cMaxWholeNumbers, int16 cMaxDecimals);
+	void		PrivateInit(size uiWholeNumbers, size uiMaxDecimals);
+	void		PrivateCopy(CNumber* pcNumber, int16 iMaxWholeNumbers, int16 iMaxDecimals);
 	bool		PrivateEquals(CNumber* pcNumber, int16 iDecimals);
 
 	//Mathematical
