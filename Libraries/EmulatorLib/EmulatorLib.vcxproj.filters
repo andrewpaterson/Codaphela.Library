@@ -1,0 +1,60 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source">
+      <UniqueIdentifier>{6d0f3b52-8a1c-4e7d-b94f-20c5a7e1d683}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="EmulatorFont.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="EmulatorRunner.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="EmulatorScreenDraw.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="SNESControllerDraw.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="SNESKeyField.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="SNESKeys.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="SNESMappingDialog.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="EmulatorFont.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="EmulatorRunner.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="EmulatorScreen.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="EmulatorScreenDraw.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="SNESControllerDraw.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="SNESControllers.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="SNESKeyField.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="SNESKeys.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="SNESMappingDialog.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

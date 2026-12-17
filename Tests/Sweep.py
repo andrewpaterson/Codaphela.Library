@@ -116,7 +116,7 @@ def Items():
 	aItems = []
 	for szTest in ["TestBaseLib", "TestStandardLib", "TestSupportLib", "TestMicroprocessorLib", "TestInputLib", "TestThreadLib",
 				   "TestWindowLib", "TestGerberLib", "TestJavaParserLib", "TestCppCompilerLib", "TestVulkanLib", "TestSceneViewLib",
-				   "TestVulkanWindowLib"]:
+				   "TestVulkanWindowLib", "TestEmulatorLib"]:
 		aszArgs = ["--test", "param1", "--param:2"] if szTest == "TestThreadLib" else []
 		aItems.append((os.path.join(ROOT, "CommonLibraries", "Tests", szTest, szTest + ".sln"), [Suite("CommonLibraries", szTest, aszArgs)], None))
 	return aItems

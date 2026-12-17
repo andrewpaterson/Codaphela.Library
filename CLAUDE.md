@@ -10,7 +10,8 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
   (containers, text, files, parsers) is the base; StandardLib adds objects and persistence (Codabase),
   SupportLib images, fonts, sound and geometry, WindowLib the windowing toolkit, CppCompilerLib the C++
   compiler for the HCP65's processors (its 65 back ends are HCP65's CppCompiler65Lib), AssemblerLib the
-  toolchain's interfaces, MicroprocessorLib the processor simulators.
+  toolchain's interfaces, MicroprocessorLib the processor simulators, EmulatorLib what a computer's emulator is made of
+  (its thread, its screen, its game controllers).
 - `Tests/Test<Lib>`: each library's test program, a `CMakeLists.txt` beside its `.sln`.  The tests that need HCP65's
   libraries are HCP65's (`../HCP65/Tests`): `TestBaseLib65`, `TestStandardLib65`, `TestSupportLib65` and
   `TestWindowLib65` run TestBaseLib's, TestStandardLib's, TestSupportLib's and TestWindowLib's tests compiled for the
