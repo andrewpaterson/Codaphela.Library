@@ -464,10 +464,12 @@ void TestSceneViewMax(void)
 		sNow = pDraw->GetView();
 		AssertFloat3(sFitted.sTarget, &sNow.sTarget, 4);
 
-		//Taken out of the set as the view goes.
+		//Taken out of the set as the view goes: the window holds what its grid let go of until its pass ends (it is
+		//built attached, RootedBuildPlan.txt), so the pass is ended here.
 		pDraw = NULL;
 		pGrid->RemoveComponent(pView);
 		pView = NULL;
+		pWindow->ReleaseUnplaced();
 		ObjectsFlush();
 		AssertSize(0, pWindow->GetCommands()->NumCommands());
 		pGrid = NULL;
