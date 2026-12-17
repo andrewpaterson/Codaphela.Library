@@ -1052,6 +1052,9 @@ bool CWinGDIWindow::ShowCursor(void)
 
 	switch (meCursor)
 	{
+	case NC_Hidden:
+		::SetCursor(NULL);
+		return true;
 	case NC_SizeWestEast:
 		szCursor = IDC_SIZEWE;
 		break;

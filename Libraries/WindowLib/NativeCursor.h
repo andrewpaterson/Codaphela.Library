@@ -33,6 +33,7 @@ enum ENativeCursor
 	NC_Move,
 	NC_Text,				//An I-beam: over text that can be selected.
 	NC_Hand,				//A pointing hand: over a link, something a press goes from.
+	NC_Hidden,				//No pointer: over something that shows one of its own, an emulated computer's screen.
 	NC_NumCursors,
 };
 

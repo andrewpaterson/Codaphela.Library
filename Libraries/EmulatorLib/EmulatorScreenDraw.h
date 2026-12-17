@@ -60,11 +60,13 @@ public:
 	void	SetBackground(ARGB32 sBackground);
 	void	SetScreen(CEmulatorScreen* pcScreen);
 	bool	PicturePoint(SInt32Vec2 sCanvasSize, int x, int y, int* piX, int* piY);
+	bool	InPicture(SInt32Vec2 sCanvasSize, int x, int y);
 	bool	Update(void);
 
 protected:
 	void	Scale(SInt32Vec2 sSize);
 	uint32	FitScale(SInt32Vec2 sSize);
+	int		PicturePlace(SInt32Vec2 sCanvasSize, int* piLeft, int* piTop);
 };
 
 

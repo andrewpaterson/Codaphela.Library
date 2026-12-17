@@ -3069,6 +3069,14 @@ void TestTextAreaEditPointerShape(void)
 		pTextArea->SetCursor(NC_Text);
 		AssertInt(NC_Text, pTestWindow->GetNativeWindow()->GetCursor());
 
+		//None at all over a component that shows a pointer of its own, and the next component's again off it.
+		pTextArea->SetCursor(NC_Hidden);
+		AssertInt(NC_Hidden, pTestWindow->GetNativeWindow()->GetCursor());
+		sPosition = pLabel->GetPosition();
+		pTestWindow->PointerMoved(sPosition.x + 4, sPosition.y + 4);
+		AssertInt(NC_Arrow, pTestWindow->GetNativeWindow()->GetCursor());
+		pTextArea->SetCursor(NC_Text);
+
 		//Made selectable, or not, while the pointer is over it: the shape follows.
 		sPosition = pNote->GetPosition();
 		pTestWindow->PointerMoved(sPosition.x + 4, sPosition.y + 4);

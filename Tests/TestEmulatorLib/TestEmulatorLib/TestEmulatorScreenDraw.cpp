@@ -167,6 +167,7 @@ void TestEmulatorScreenDrawFrames(void)
 		AssertFalse(pDraw->Update());
 		AssertScreenShown(pWindow, &cScreen, 1);
 		AssertFalse(pDraw->PicturePoint(sSize, 7, 4, &iX, &iY));
+		AssertFalse(pDraw->InPicture(sSize, 7, 4));
 
 		cScreen.mbSignal = true;
 		AssertTrue(pDraw->Update());
@@ -183,6 +184,14 @@ void TestEmulatorScreenDrawFrames(void)
 		AssertTrue(pDraw->PicturePoint(sSize, 100, -100, &iX, &iY));
 		AssertInt(1, iX);
 		AssertInt(0, iY);
+
+		//It is 12 by 6 of the window's pixels, with the background around it.
+		AssertTrue(pDraw->InPicture(sSize, 1, 1));
+		AssertTrue(pDraw->InPicture(sSize, 12, 6));
+		AssertFalse(pDraw->InPicture(sSize, 0, 1));
+		AssertFalse(pDraw->InPicture(sSize, 1, 0));
+		AssertFalse(pDraw->InPicture(sSize, 13, 6));
+		AssertFalse(pDraw->InPicture(sSize, 12, 7));
 
 		cScreen.Set(4, 2, 0x405060);
 		AssertTrue(pDraw->Update());

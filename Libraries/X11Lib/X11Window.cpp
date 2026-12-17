@@ -1360,12 +1360,33 @@ bool CX11Window::GetScreenArea(CInt32Rect* pcDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The cursor font's shapes, made the first time each is shown.
+// A cursor of one pixel, which its mask leaves out.
+//
+//////////////////////////////////////////////////////////////////////////
+static X11ID CreateHiddenCursor(Display* psDisplay, X11ID ulWindow)
+{
+	static char	acClear[1] = { 0 };
+	XColor		sBlack;
+	Pixmap		ulClear;
+	X11ID		ulCursor;
+
+	memset(&sBlack, 0, sizeof(sBlack));
+	ulClear = XCreateBitmapFromData(psDisplay, ulWindow, acClear, 1, 1);
+	ulCursor = XCreatePixmapCursor(psDisplay, ulClear, ulClear, &sBlack, &sBlack, 0, 0);
+	XFreePixmap(psDisplay, ulClear);
+	return ulCursor;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The cursor font's shapes, made the first time each is shown.  It has no
+// empty one for NC_Hidden, which is a cursor of one clear pixel.
 //
 //////////////////////////////////////////////////////////////////////////
 void CX11Window::SetCursor(ENativeCursor eCursor)
 {
-	static unsigned int	auiShapes[NC_NumCursors] = { XC_left_ptr, XC_sb_h_double_arrow, XC_sb_v_double_arrow, XC_bottom_right_corner, XC_bottom_left_corner, XC_fleur, XC_xterm, XC_hand2 };
+	static unsigned int	auiShapes[NC_NumCursors] = { XC_left_ptr, XC_sb_h_double_arrow, XC_sb_v_double_arrow, XC_bottom_right_corner, XC_bottom_left_corner, XC_fleur, XC_xterm, XC_hand2, 0 };
 	CX11WindowFactory*	pcFactory;
 	Display*			psDisplay;
 
@@ -1382,7 +1403,7 @@ void CX11Window::SetCursor(ENativeCursor eCursor)
 	psDisplay = pcFactory->GetDisplay();
 	if (maulCursors[eCursor] == 0)
 	{
-		maulCursors[eCursor] = XCreateFontCursor(psDisplay, auiShapes[eCursor]);
+		maulCursors[eCursor] = (eCursor == NC_Hidden) ? CreateHiddenCursor(psDisplay, mulWindow) : XCreateFontCursor(psDisplay, auiShapes[eCursor]);
 	}
 	XDefineCursor(psDisplay, mulWindow, maulCursors[eCursor]);
 	XFlush(psDisplay);

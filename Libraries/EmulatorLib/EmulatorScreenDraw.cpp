@@ -279,6 +279,45 @@ bool CEmulatorScreenDraw::Update(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where the picture's top left is in a canvas of sCanvasSize, as Draw puts
+// it, and how many of the canvas's pixels one of its is.  Only while there
+// is a picture.
+//
+//////////////////////////////////////////////////////////////////////////
+int CEmulatorScreenDraw::PicturePlace(SInt32Vec2 sCanvasSize, int* piLeft, int* piTop)
+{
+	int	iScale;
+
+	iScale = (int)FitScale(sCanvasSize);
+	*piLeft = (sCanvasSize.x - (int)mpImage->GetWidth() * iScale) / 2;
+	*piTop = (sCanvasSize.y - (int)mpImage->GetHeight() * iScale) / 2;
+	return iScale;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether (x, y) of a canvas of sCanvasSize is on the picture, not the
+// background around it.  False while there is no picture.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CEmulatorScreenDraw::InPicture(SInt32Vec2 sCanvasSize, int x, int y)
+{
+	int	iScale;
+	int	iLeft;
+	int	iTop;
+
+	if (!mbSignal || mpImage.IsNull() || !mpcScreen)
+	{
+		return false;
+	}
+	iScale = PicturePlace(sCanvasSize, &iLeft, &iTop);
+	return (x >= iLeft) && (x < iLeft + (int)mpImage->GetWidth() * iScale) && (y >= iTop) && (y < iTop + (int)mpImage->GetHeight() * iScale);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The pixel of the computer's picture that is at (x, y) of a canvas of
 // sCanvasSize, as Draw puts the picture in it; the nearest pixel of the
 // picture if (x, y) is outside it.  A pixel is the program's: where the
@@ -291,6 +330,8 @@ bool CEmulatorScreenDraw::PicturePoint(SInt32Vec2 sCanvasSize, int x, int y, int
 	int	iWidth;
 	int	iHeight;
 	int	iScale;
+	int	iLeft;
+	int	iTop;
 	int	iRepeat;
 
 	if (!mbSignal || mpImage.IsNull() || !mpcScreen)
@@ -299,9 +340,9 @@ bool CEmulatorScreenDraw::PicturePoint(SInt32Vec2 sCanvasSize, int x, int y, int
 	}
 	iWidth = mpImage->GetWidth();
 	iHeight = mpImage->GetHeight();
-	iScale = (int)FitScale(sCanvasSize);
-	x -= (sCanvasSize.x - iWidth * iScale) / 2;
-	y -= (sCanvasSize.y - iHeight * iScale) / 2;
+	iScale = PicturePlace(sCanvasSize, &iLeft, &iTop);
+	x -= iLeft;
+	y -= iTop;
 	x = (x < 0) ? 0 : x / iScale;
 	y = (y < 0) ? 0 : y / iScale;
 	x = (x >= iWidth) ? iWidth - 1 : x;

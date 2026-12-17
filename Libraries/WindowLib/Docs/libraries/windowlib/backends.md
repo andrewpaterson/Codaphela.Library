@@ -46,7 +46,7 @@ A [`CWindow`] uses its native window like this:
   floating over a window is owned but not modal, and has no frame ([`CNativeWindow::SetTool`]); WindowLib draws it.
   A shown dialog is resized by [`CNativeWindow::ResizeDialog`], which keeps its centre and keeps it on the screen,
   through [`CNativeWindow::SetScreenRectangle`].
-- It also sets the pointer's shape ([`CNativeWindow::SetCursor`], [`ENativeCursor`]), moves and raises the window,
+- It also sets the pointer's shape ([`CNativeWindow::SetCursor`], [`ENativeCursor`]; [`NC_Hidden`] is none), moves and raises the window,
   asks for it to be made active ([`CNativeWindow::RequestActivate`]), and says where it and the screen are.
 
 Each canvas is memory WindowLib owns, 32 bits a pixel laid out B, G, R, X: the layout of a 32 bit Windows DIB, and
