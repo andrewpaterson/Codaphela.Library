@@ -3762,8 +3762,8 @@ void TestObjectsThreadsDirtyAgainstWriter(void)
 	CTestThreadNode*		pcNode;
 	int32					iStarted;
 	size					uiObjects;
-	size					uiLost;
-	size					i;
+	int32					iLost;
+	int32					i;  //Not a size: its 200,000 rounds are past a 16-bit size's (BASELIB_SIZE16), which never got there.
 
 	TestObjectsThreadsBegin();
 	{
@@ -3788,13 +3788,13 @@ void TestObjectsThreadsDirtyAgainstWriter(void)
 		ThreadYield();
 	}
 
-	uiLost = 0;
+	iLost = 0;
 	for (i = 0; i < TEST_OBJECTS_THREADS_DIRTY_ROUNDS; i++)
 	{
 		pcNode->SetDirty(false);
 		pcNode->SetDirty(true);
 		ObjectsLock();
-		uiLost += pcNode->IsDirty() ? 0 : 1;
+		iLost += pcNode->IsDirty() ? 0 : 1;
 		ObjectsUnlock();
 	}
 	AtomicStore(&giTestObjectsFlagsWriting, 0);
@@ -3803,7 +3803,7 @@ void TestObjectsThreadsDirtyAgainstWriter(void)
 
 	AssertTrue(sThread.bRegistered);
 	AssertTrue(sThread.bUnregistered);
-	AssertSize(0, uiLost);
+	AssertInt(0, iLost);
 	TestObjectsThreadsEnd(uiObjects);
 }
 
