@@ -82,7 +82,7 @@ public:
 	void	Generate(CMeshEditor* pcMeshEditor, CShape* pcShape, int iFaceName = 0);
 
 	int		NumLeaves(void);
-	int		FindLeaf(int x2, int y2, int z2);  //The leaf holding the point at these halves of the smallest cell, or -1 outside.
+	int		FindLeaf(int iX2, int iY2, int iZ2);  //The leaf holding the point at these halves of the smallest cell, or -1 outside.
 	void	GetPosition(SFloat32Vec3* psDest, int x, int y, int z);
 
 protected:

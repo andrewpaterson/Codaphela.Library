@@ -702,7 +702,7 @@ int CIsosurfaceOctree::NumLeaves(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int CIsosurfaceOctree::FindLeaf(int x2, int y2, int z2)
+int CIsosurfaceOctree::FindLeaf(int iX2, int iY2, int iZ2)
 {
 	SIsosurfaceNode*	psNode;
 	int					iNode;
@@ -712,7 +712,7 @@ int CIsosurfaceOctree::FindLeaf(int x2, int y2, int z2)
 
 	psNode = masNodes.Get(0);
 	iRoot2 = 2 * psNode->iSize;
-	if ((x2 < 0) || (y2 < 0) || (z2 < 0) || (x2 >= iRoot2) || (y2 >= iRoot2) || (z2 >= iRoot2))
+	if ((iX2 < 0) || (iY2 < 0) || (iZ2 < 0) || (iX2 >= iRoot2) || (iY2 >= iRoot2) || (iZ2 >= iRoot2))
 	{
 		return -1;
 	}
@@ -722,15 +722,15 @@ int CIsosurfaceOctree::FindLeaf(int x2, int y2, int z2)
 	{
 		iHalf = psNode->iSize / 2;
 		iChild = 0;
-		if (x2 >= (2 * (psNode->aiCorner[0] + iHalf)))
+		if (iX2 >= (2 * (psNode->aiCorner[0] + iHalf)))
 		{
 			iChild |= 1;
 		}
-		if (y2 >= (2 * (psNode->aiCorner[1] + iHalf)))
+		if (iY2 >= (2 * (psNode->aiCorner[1] + iHalf)))
 		{
 			iChild |= 2;
 		}
-		if (z2 >= (2 * (psNode->aiCorner[2] + iHalf)))
+		if (iZ2 >= (2 * (psNode->aiCorner[2] + iHalf)))
 		{
 			iChild |= 4;
 		}
