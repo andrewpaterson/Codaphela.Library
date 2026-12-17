@@ -325,7 +325,14 @@ bool CCPPConstantFolder::FoldTree(CCPPSyntax* pcExpression, SCPPConstant* psValu
 			{
 				return false;
 			}
-			psValue->SetFloat(psType, (papcElements->NumElements() == 1) ? sLeft.AsDouble() : 0.0);
+			if (papcElements->NumElements() == 1)
+			{
+				psValue->SetFloatOf(psType, &sLeft);
+			}
+			else
+			{
+				psValue->SetFloat(psType, 0.0);
+			}
 			return true;
 		}
 		if (!psType || !(psType->IsInteger() || psType->IsPointer()) || !papcElements || (papcElements->NumElements() > 1))
@@ -409,8 +416,8 @@ bool CCPPConstantFolder::BinaryFloat(ECppTokens eOperator, SCPPConstant* psLeft,
 	double	dLeft;
 	double	dRight;
 
-	dLeft = psLeft->AsDouble();
-	dRight = psRight->AsDouble();
+	psLeft->AsDouble(&dLeft);
+	psRight->AsDouble(&dRight);
 	switch (eOperator)
 	{
 	case CT_Add:		psValue->SetFloat(mpcTypes->FloatArithmetic(psLeft->psFloat, psRight->psFloat), dLeft + dRight);	return true;
@@ -451,7 +458,7 @@ bool CCPPConstantFolder::CastConstant(CCPPSyntaxTypeId* pcType, CCPPSyntax* pcOp
 	}
 	if (psType->IsFloat())
 	{
-		psValue->SetFloat(psType, sOperand.AsDouble());
+		psValue->SetFloatOf(psType, &sOperand);
 		return true;
 	}
 	if (!(psType->IsInteger() || psType->IsPointer()) || (sOperand.psFloat && !psType->IsInteger()))
@@ -515,7 +522,7 @@ bool CCPPConstantFolder::ConstexprFloat(CCPPSyntaxIdExpression* pcId, SCPPConsta
 	{
 		return false;
 	}
-	psValue->SetFloat(pcVariable->mpsType->Unqualified(), sInitialiser.AsDouble());
+	psValue->SetFloatOf(pcVariable->mpsType->Unqualified(), &sInitialiser);
 	return true;
 }
 
@@ -1347,12 +1354,28 @@ int64 CCPPConstantFolder::FloatBits(SCPP65Type* psType, double dValue)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A constant's value as a floating point number.
+// A constant's value as a floating point number, written to *pdValue: a
+// double returned in a 32-bit x86 build comes back in the x87, whose load
+// quietens a signalling NaN (numeric_limits' signaling_NaN).
 //
 //////////////////////////////////////////////////////////////////////////
-double SCPPConstant::AsDouble(void) const
+void SCPPConstant::AsDouble(double* pdValue) const
 {
-	return psFloat ? dValue : (double)lliValue;
+	*pdValue = psFloat ? dValue : (double)lliValue;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Makes the constant a floating point one of psType with psFrom's value.
+//
+//////////////////////////////////////////////////////////////////////////
+void SCPPConstant::SetFloatOf(SCPP65Type* psType, const SCPPConstant* psFrom)
+{
+	double	d;
+
+	psFrom->AsDouble(&d);
+	SetFloat(psType, d);
 }
 
 

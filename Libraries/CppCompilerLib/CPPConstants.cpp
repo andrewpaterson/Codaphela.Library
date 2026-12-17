@@ -180,6 +180,7 @@ bool CCPPConstants::Value(CCPPSyntax* pcExpression, SCPP65Type* psType, SCPPCons
 	CCPP65IRFrontEnd*	pcFrontEnd;
 	CIRFunction*		pcIR;
 	SIRValue			sResult;
+	double				dValue;
 	CChars				szName;
 	bool				bResult;
 
@@ -227,7 +228,8 @@ bool CCPPConstants::Value(CCPPSyntax* pcExpression, SCPP65Type* psType, SCPPCons
 	}
 	if (psType->IsFloat())
 	{
-		psValue->SetFloat(psType, IRInterpreterFloat(IRType((psType->iBytes == 8) ? IRTK_F64 : IRTK_F32), sResult.ulliBits));
+		IRInterpreterFloat(IRType((psType->iBytes == 8) ? IRTK_F64 : IRTK_F32), sResult.ulliBits, &dValue);
+		psValue->SetFloat(psType, dValue);
 	}
 	else
 	{

@@ -658,13 +658,14 @@ bool CIRInterpreter::Integer(CIRModule* pcModule, CIRFunction* pcFunction, SIRIn
 //
 // A floating point instruction, worked out with the host's float and
 // double.  A float's NaN is widened by its bits (sign, quiet bit and
-// payload), as the host's conversion would quieten a signalling one.
+// payload), as the host's conversion would quieten a signalling one.  The
+// value is written to *pdValue, not returned: a 32-bit x86 build returns a
+// double in the x87, whose load quietens a signalling NaN.
 //
 //////////////////////////////////////////////////////////////////////////
-double IRInterpreterFloat(SIRType sType, uint64 ulliBits)
+void IRInterpreterFloat(SIRType sType, uint64 ulliBits, double* pdValue)
 {
 	float	fValue;
-	double	dValue;
 	uint32	uiBits;
 	uint64	ulliWide;
 
@@ -674,14 +675,14 @@ double IRInterpreterFloat(SIRType sType, uint64 ulliBits)
 		if (((uiBits & 0x7F800000) == 0x7F800000) && ((uiBits & 0x007FFFFF) != 0))
 		{
 			ulliWide = ((uint64)(uiBits & 0x80000000) << 32) | 0x7FF0000000000000ULL | ((uint64)(uiBits & 0x007FFFFF) << 29);
-			memcpy(&dValue, &ulliWide, sizeof(dValue));
-			return dValue;
+			memcpy(pdValue, &ulliWide, sizeof(double));
+			return;
 		}
 		memcpy(&fValue, &uiBits, sizeof(fValue));
-		return fValue;
+		*pdValue = fValue;
+		return;
 	}
-	memcpy(&dValue, &ulliBits, sizeof(dValue));
-	return dValue;
+	memcpy(pdValue, &ulliBits, sizeof(double));
 }
 
 
@@ -732,8 +733,12 @@ bool CIRInterpreter::Float(CIRFunction* pcFunction, SIRInstruction* psInstructio
 	{
 		return Fail("It uses a pointer as a number");
 	}
-	a = sFrom.IsFloat() ? IRInterpreterFloat(sFrom, psLeft->ulliBits) : 0.0;
-	b = IRInterpreterFloat(sType, psRight->ulliBits);
+	a = 0.0;
+	if (sFrom.IsFloat())
+	{
+		IRInterpreterFloat(sFrom, psLeft->ulliBits, &a);
+	}
+	IRInterpreterFloat(sType, psRight->ulliBits, &b);
 	switch (psInstruction->uiOpcode)
 	{
 	case IRO_FAdd:	psResult->Set(IRInterpreterFloatBits(sType, sType.Is(IRTK_F32) ? (double)((float)a + (float)b) : a + b));	break;

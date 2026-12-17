@@ -54,8 +54,9 @@ struct SCPPConstant
 	int64		lliValue;	//An integer's value.
 	double		dValue;		//A floating point number's, as its type keeps it.
 
-	double		AsDouble(void) const;
+	void		AsDouble(double* pdValue) const;  //Not returned: a 32-bit x86 build's x87 would quieten a signalling NaN.
 	void		SetFloat(SCPP65Type* psType, double d);
+	void		SetFloatOf(SCPP65Type* psType, const SCPPConstant* psFrom);
 	void		SetInteger(int64 lli);
 };
 

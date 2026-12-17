@@ -49,8 +49,8 @@ struct SIRValue
 };
 
 
-//A float's value from its bits, as an SIRValue holds them (an IRTK_F32's or an IRTK_F64's).
-double	IRInterpreterFloat(SIRType sType, uint64 ulliBits);
+//A float's value from its bits, as an SIRValue holds them (an IRTK_F32's or an IRTK_F64's), into *pdValue.
+void	IRInterpreterFloat(SIRType sType, uint64 ulliBits, double* pdValue);
 
 
 enum EIRObjectKind
