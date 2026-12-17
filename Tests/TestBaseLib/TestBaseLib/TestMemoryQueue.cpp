@@ -1,4 +1,5 @@
 #include "BaseLib/MemoryQueue.h"
+#include "BaseLib/StdRandom.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertStatistics.h"
 
@@ -294,6 +295,285 @@ void TestMemoryQueueRemap(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Element iElement of a test's queue: its size and the character filling it.
+//
+//////////////////////////////////////////////////////////////////////////
+size TestMemoryQueueElementSize(int iElement)
+{
+	return (size)(2 + ((size)iElement * 37) % 40);
+}
+char TestMemoryQueueElementChar(int iElement)
+{
+	return (char)('A' + iElement % 26);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Pops the head, which should be element iElement as PushElement filled it.
+// Checked byte by byte, not with an assert a byte: the 65 suites run this.
+//
+//////////////////////////////////////////////////////////////////////////
+bool TestMemoryQueuePopElement(CMemoryQueue* pcQueue, int iElement)
+{
+	char*	szData;
+	size	uiSize;
+	char	c;
+	size	i;
+	bool	bGood;
+
+	szData = (char*)pcQueue->Peek(NULL);
+	if (szData == NULL)
+	{
+		return false;
+	}
+	uiSize = TestMemoryQueueElementSize(iElement);
+	c = TestMemoryQueueElementChar(iElement);
+	bGood = (pcQueue->GetSize(szData) == uiSize) && (szData[uiSize - 1] == '\0');
+	for (i = 0; bGood && (i < uiSize - 1); i++)
+	{
+		bGood = (szData[i] == c);
+	}
+	pcQueue->Drop(szData);
+	return bGood;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// FindOverlapping beside a walk of every element, as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestMemoryQueue : public CMemoryQueue
+{
+public:
+	bool Overlapping(lsize uiOffset, lsize uiNewSize)
+	{
+		return FindOverlapping((SMemoryCacheDescriptor*)((uint8*)mpvCache + uiOffset), uiNewSize);
+	}
+
+	bool OverlappingWalked(lsize uiOffset, lsize uiNewSize)
+	{
+		SMemoryCacheDescriptor*	psNew;
+		SMemoryCacheDescriptor*	psNext;
+
+		if (IsEmpty())
+		{
+			return false;
+		}
+		psNew = (SMemoryCacheDescriptor*)((uint8*)mpvCache + uiOffset);
+		psNext = GetFirstDescriptor();
+		do
+		{
+			if (Overlaps(psNew, uiNewSize, psNext))
+			{
+				return true;
+			}
+			psNext = GetNextDescriptor(psNext);
+		}
+		while (!IsFirst(psNext));
+		return false;
+	}
+
+	bool IsWrapped(void)
+	{
+		return !IsEmpty() && (GetLastDescriptor() < GetFirstDescriptor());
+	}
+
+	//Where Push may put an element: anywhere when the elements don't wrap, else below the head.
+	lsize LastPushOffset(void)
+	{
+		if (IsWrapped())
+		{
+			return (lsize)((uint8*)GetFirstDescriptor() - (uint8*)mpvCache);
+		}
+		return GetCacheSize();
+	}
+
+	//The probes whose answers differ.
+	size CompareOverlapping(void)
+	{
+		lsize	uiOffset;
+		lsize	uiLast;
+		lsize	uiNewSize;
+		size	uiDiffer;
+
+		uiDiffer = 0;
+		uiLast = LastPushOffset();
+		for (uiOffset = 0; uiOffset <= uiLast; uiOffset += 12)
+		{
+			for (uiNewSize = GetDescriptorSize() + 1; uiOffset + uiNewSize <= GetCacheSize(); uiNewSize += 20)
+			{
+				if (Overlapping(uiOffset, uiNewSize) != OverlappingWalked(uiOffset, uiNewSize))
+				{
+					uiDiffer++;
+				}
+			}
+		}
+		return uiDiffer;
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Random pushes and pops, with the cache grown now and then (Remap in the
+// same memory, as CSharedMemoryQueue grows it): after every fourth one, the
+// places Push could put an element (a sample of them, as the 65 suites run
+// this too) overlap as walking every element says, and the elements come out
+// as they went in.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryQueueOverlapping(void)
+{
+	CTestMemoryQueue	cQueue;
+	void*				pvQueue;
+	CRandom				cRandom;
+	int					iStep;
+	int					iFirst;
+	int					iNext;
+	size				uiCacheSize;
+	size				uiDiffer;
+	int					iWrapped;
+	int					iFull;
+	size				uiSize;
+	int					iBad;
+
+	uiCacheSize = 6 * (sizeof(SMemoryCacheDescriptor) + 24);
+	pvQueue = malloc(4 KB);
+	cQueue.Init(pvQueue, uiCacheSize + sizeof(SCircularMemoryList));
+	cRandom.Init(41);
+
+	iFirst = 0;
+	iNext = 0;
+	uiDiffer = 0;
+	iWrapped = 0;
+	iFull = 0;
+	iBad = 0;
+	for (iStep = 0; iStep < 400; iStep++)
+	{
+		if ((iStep % 100 == 99) && (uiCacheSize + 64 + sizeof(SCircularMemoryList) <= 4 KB))
+		{
+			uiCacheSize += 64;
+			cQueue.Remap(pvQueue, uiCacheSize + sizeof(SCircularMemoryList));
+		}
+		else if ((iFirst == iNext) || (cRandom.Next(0, 9) < 6))
+		{
+			uiSize = TestMemoryQueueElementSize(iNext);
+			if (PushElement(&cQueue, uiSize, TestMemoryQueueElementChar(iNext)))
+			{
+				iNext++;
+			}
+			else
+			{
+				iFull++;
+			}
+		}
+		else
+		{
+			if (!TestMemoryQueuePopElement(&cQueue, iFirst))
+			{
+				iBad++;
+			}
+			iFirst++;
+		}
+
+		if (!cQueue.ValidateCache() || (cQueue.NumElements() != (lsize)(iNext - iFirst)))
+		{
+			iBad++;
+		}
+		if (cQueue.IsWrapped())
+		{
+			iWrapped++;
+		}
+		if (iStep % 4 == 0)
+		{
+			uiDiffer += cQueue.CompareOverlapping();
+		}
+	}
+	AssertInt(0, iBad);
+	AssertSize(0, uiDiffer);
+	AssertTrue(iWrapped > 20);
+	AssertTrue(iFull > 20);
+
+	cRandom.Kill();
+	cQueue.Kill();
+	free(pvQueue);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A backlog of four hundred elements: pushed three for each popped, the cache
+// grown when one won't fit (as CSharedMemoryQueue does), then all popped.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryQueueBacklog(void)
+{
+	CMemoryQueue	cQueue;
+	void*			pvQueue;
+	size			uiCacheSize;
+	int				iFirst;
+	int				iNext;
+	int				iGrows;
+	size			uiSize;
+	int				iBad;
+
+	uiCacheSize = 512;
+	pvQueue = malloc(24 KB);
+	cQueue.Init(pvQueue, uiCacheSize + sizeof(SCircularMemoryList));
+
+	iFirst = 0;
+	iGrows = 0;
+	iBad = 0;
+	for (iNext = 0; iNext < 600;)
+	{
+		uiSize = TestMemoryQueueElementSize(iNext);
+		if (PushElement(&cQueue, uiSize, TestMemoryQueueElementChar(iNext)))
+		{
+			iNext++;
+			if (iNext % 3 == 0)
+			{
+				if (!TestMemoryQueuePopElement(&cQueue, iFirst))
+				{
+					iBad++;
+				}
+				iFirst++;
+			}
+		}
+		else
+		{
+			uiCacheSize += 512;
+			if (uiCacheSize + sizeof(SCircularMemoryList) > 24 KB)
+			{
+				break;
+			}
+			cQueue.Remap(pvQueue, uiCacheSize + sizeof(SCircularMemoryList));
+			iGrows++;
+		}
+	}
+	AssertInt(600, iNext);
+	AssertTrue(cQueue.ValidateCache());
+	AssertLSize(400, cQueue.NumElements());
+	AssertTrue(iGrows > 10);
+
+	for (; iFirst < iNext; iFirst++)
+	{
+		if (!TestMemoryQueuePopElement(&cQueue, iFirst))
+		{
+			iBad++;
+		}
+	}
+	AssertInt(0, iBad);
+	AssertTrue(cQueue.IsEmpty());
+
+	cQueue.Kill();
+	free(pvQueue);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMemoryQueue(void)
@@ -303,6 +583,8 @@ void TestMemoryQueue(void)
 	TestMemoryQueuePush();
 	TestMemoryQueuePeek();
 	TestMemoryQueueRemap();
+	TestMemoryQueueOverlapping();
+	TestMemoryQueueBacklog();
 
 	TestStatistics();
 }

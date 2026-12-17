@@ -24,25 +24,45 @@ void CMemoryQueue::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether uiNewSize bytes at pvCacheBasedNew overlap an element.  An
+// element is only ever added after the tail, or at the cache's start when
+// there is no room after it, and only taken from the head, so every element
+// lies from the head to the tail's end: one span, or two when the tail is
+// below the head (the head to the cache's end, and the cache's start to the
+// tail's end).  The ends are enough; walking every element made each Push
+// cost the queue's length, so a backlog grew a producer's time with its
+// square (17,000 elements queued took 45,000 pushes from 30 ms to 10 s,
+// under ASan).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CMemoryQueue::FindOverlapping(SMemoryCacheDescriptor* pvCacheBasedNew, lsize uiNewSize)
 {
-	SMemoryCacheDescriptor* psNext;
+	SMemoryCacheDescriptor*	psHead;
+	SMemoryCacheDescriptor*	psTail;
+	ptr						uiNewStart;
+	ptr						uiNewEnd;		//Exclusive.
+	ptr						uiHead;
+	ptr						uiTailEnd;		//Exclusive.
 
-	psNext = GetFirstDescriptor();
-	for (;;)
+	if (IsEmpty())
 	{
-		if (Overlaps(pvCacheBasedNew, uiNewSize, psNext))
-		{
-			return true;
-		}
+		return false;
+	}
 
-		psNext = GetNextDescriptor(psNext);
-		if (IsFirst(psNext))
-		{
-			return false;
-		}
+	psHead = GetFirstDescriptor();
+	psTail = GetLastDescriptor();
+	uiNewStart = (ptr)pvCacheBasedNew;
+	uiNewEnd = uiNewStart + uiNewSize;
+	uiHead = (ptr)psHead;
+	uiTailEnd = (ptr)psTail + miDescriptorSize + psTail->GetSize();
+	if (uiHead <= (ptr)psTail)
+	{
+		return (uiNewStart < uiTailEnd) && (uiNewEnd > uiHead);
+	}
+	else
+	{
+		//Push puts the new element after the tail or at the cache's start, both below the head.
+		return (uiNewEnd > uiHead) || ((uiNewStart < uiTailEnd) && (uiNewEnd > (ptr)mpvCache));
 	}
 }
 
