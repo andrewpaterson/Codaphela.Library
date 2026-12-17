@@ -21,24 +21,24 @@ static lsize NAME(countRunAndMakeAscending) (void* a, lsize hi,
 	CMPPARAMS(compare, carg),
 	lsize width);
 static void NAME(reverseRange) (void* a, lsize hi, lsize width);
-static int NAME(mergeCollapse) (struct timsort* ts, lsize width);
-static int NAME(mergeForceCollapse) (struct timsort* ts, lsize width);
-static int NAME(mergeAt) (struct timsort* ts, lsize i, lsize width);
+static int NAME(mergeCollapse) (struct STimSort* ts, lsize width);
+static int NAME(mergeForceCollapse) (struct STimSort* ts, lsize width);
+static int NAME(mergeAt) (struct STimSort* ts, lsize i, lsize width);
 static lsize NAME(gallopLeft) (void* key, void* base, lsize len,
 	lsize hint, CMPPARAMS(compare, carg),
 	lsize width);
 static lsize NAME(gallopRight) (void* key, void* base, lsize len,
 	lsize hint, CMPPARAMS(compare, carg),
 	lsize width);
-static int NAME(mergeLo) (struct timsort* ts, void* base1, lsize len1,
+static int NAME(mergeLo) (struct STimSort* ts, void* base1, lsize len1,
 	void* base2, lsize len2, lsize width);
-static int NAME(mergeHi) (struct timsort* ts, void* base1, lsize len1,
+static int NAME(mergeHi) (struct STimSort* ts, void* base1, lsize len1,
 	void* base2, lsize len2, lsize width);
 
 static int NAME(timsort) (void* a, lsize nel, lsize width, CMPPARAMS(c, carg))
 {
 	int err = SUCCESS;
-	struct timsort ts;
+	struct STimSort ts;
 	lsize minRun;
 
 	if (nel < 2 || !width)
@@ -262,12 +262,12 @@ static void NAME(reverseRange) (void* a, lsize hi, lsize width) {
  * https://bugs.openjdk.java.net/browse/JDK-8072909 (suggestion 2)
  *
  */
-static int NAME(mergeCollapse) (struct timsort* ts, lsize width) {
+static int NAME(mergeCollapse) (struct STimSort* ts, lsize width) {
 	int err = SUCCESS;
 
 	while (ts->stackSize > 1) {
 		lsize n = ts->stackSize - 2;
-		struct timsort_run* run = ts->run;
+		struct STimSortRun* run = ts->run;
 
 		if ((n > 0 && run[n - 1].len <= run[n].len + run[n + 1].len)
 			|| (n > 1 && run[n - 2].len <= run[n].len + run[n - 1].len)) {
@@ -288,7 +288,7 @@ static int NAME(mergeCollapse) (struct timsort* ts, lsize width) {
  * Merges all runs on the stack until only one remains.  This method is
  * called once, to complete the sort.
  */
-static int NAME(mergeForceCollapse) (struct timsort* ts, lsize width) {
+static int NAME(mergeForceCollapse) (struct STimSort* ts, lsize width) {
 	int err = SUCCESS;
 
 	while (ts->stackSize > 1) {
@@ -309,7 +309,7 @@ static int NAME(mergeForceCollapse) (struct timsort* ts, lsize width) {
  *
  * @param i stack index of the first of the two runs to merge
  */
-static int NAME(mergeAt) (struct timsort* ts, lsize i, lsize width) {
+static int NAME(mergeAt) (struct STimSort* ts, lsize i, lsize width) {
 	void* base1 = ts->run[i].base;
 	lsize len1 = ts->run[i].len;
 	void* base2 = ts->run[i + 1].base;
@@ -518,7 +518,7 @@ static lsize NAME(gallopRight) (void* key, void* base, lsize len,
  *        (must be aBase + aLen)
  * @param len2  length of second run to be merged (must be > 0)
  */
-static int NAME(mergeLo) (struct timsort* ts, void* base1, lsize len1,
+static int NAME(mergeLo) (struct STimSort* ts, void* base1, lsize len1,
 	void* base2, lsize len2, lsize width) {
 
 	// Copy first run into temp array
@@ -675,7 +675,7 @@ outer:
  *        (must be aBase + aLen)
  * @param len2  length of second run to be merged (must be > 0)
  */
-static int NAME(mergeHi) (struct timsort* ts, void* base1, lsize len1,
+static int NAME(mergeHi) (struct STimSort* ts, void* base1, lsize len1,
 	void* base2, lsize len2, lsize width) {
 
 	// Copy second run into temp array

@@ -142,13 +142,17 @@ typedef int (*comparator) (const void* x, const void* y);
 #endif
 
 
-struct timsort_run
+//The structs are in an anonymous namespace: this file is compiled twice (TimSortContext.cpp), the second time with a
+//field more, and two definitions of one name in a program break the one definition rule.
+namespace
+{
+struct STimSortRun
 {
 	void*	base;
 	lsize	len;
 };
 
-struct timsort
+struct STimSort
 {
 	/**
 	 * The array being sorted.
@@ -169,6 +173,7 @@ struct timsort
 	 * to MIN_GALLOP.  The mergeLo and mergeHi methods nudge it higher for
 	 * random data, and lower for highly structured data.
 	 */
+	//noinspection MemberPrefix: the port keeps the original's names; this is min gallop, not an m and a prefix.
 	lsize minGallop;
 
 	/**
@@ -190,19 +195,20 @@ struct timsort
 	lsize	stackSize;	// Number of pending runs on stack
 	lsize	stackLen;	// maximum stack size
 #ifdef MALLOC_STACK
-	struct timsort_run* run;
+	struct STimSortRun* run;
 #else
-	struct timsort_run run[MAX_STACK];
+	struct STimSortRun run[MAX_STACK];
 #endif
 };
+}
 
-static int timsort_init(struct timsort* ts, void* a, lsize len,
+static int timsort_init(struct STimSort* ts, void* a, lsize len,
 	CMPPARAMS(c, carg),
 	lsize width);
-static void timsort_deinit(struct timsort* ts);
+static void timsort_deinit(struct STimSort* ts);
 static lsize minRunLength(lsize n);
-static void pushRun(struct timsort* ts, void* runBase, lsize runLen);
-static void* ensureCapacity(struct timsort* ts, lsize minCapacity,
+static void pushRun(struct STimSort* ts, void* runBase, lsize runLen);
+static void* ensureCapacity(struct STimSort* ts, lsize minCapacity,
 	lsize width);
 
 /**
@@ -219,7 +225,7 @@ static void* ensureCapacity(struct timsort* ts, lsize minCapacity,
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static int timsort_init(struct timsort* ts, void* a, lsize len,
+static int timsort_init(struct STimSort* ts, void* a, lsize len,
 	CMPPARAMS(c, carg),
 	lsize width)
 {
@@ -348,7 +354,7 @@ static int timsort_init(struct timsort* ts, void* a, lsize len,
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static void timsort_deinit(struct timsort* ts)
+static void timsort_deinit(struct STimSort* ts)
 {
 	free(ts->tmp);
 #ifdef MALLOC_STACK
@@ -402,7 +408,7 @@ static lsize minRunLength(lsize n)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static void pushRun(struct timsort* ts, void* runBase, lsize runLen)
+static void pushRun(struct STimSort* ts, void* runBase, lsize runLen)
 {
 	assert(ts->stackSize < ts->stackLen);
 
@@ -425,7 +431,7 @@ static void pushRun(struct timsort* ts, void* runBase, lsize runLen)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static void* ensureCapacity(struct timsort* ts, lsize minCapacity,
+static void* ensureCapacity(struct STimSort* ts, lsize minCapacity,
 	lsize width)
 {
 	if (ts->tmp_length < minCapacity)
