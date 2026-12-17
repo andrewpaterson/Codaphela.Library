@@ -3215,6 +3215,70 @@ char* CCPPIndex::Print(CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether fTest is true of pcClass, given pvWith, or of a class it
+// derives from at any depth (maiBases), CPP_INDEX_MOST_BASE_DEPTH up.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPIndex::AnyBase(CCPPIndexSymbol* pcClass, FCPPIndexClassTest fTest, const void* pvWith)
+{
+	return AnyBaseFrom(pcClass, fTest, pvWith, 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// AnyBase, iDepth classes up already.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPIndex::AnyBaseFrom(CCPPIndexSymbol* pcClass, FCPPIndexClassTest fTest, const void* pvWith, int iDepth)
+{
+	size	i;
+	int		iBase;
+
+	if (fTest(pcClass, pvWith))
+	{
+		return true;
+	}
+	if (iDepth >= CPP_INDEX_MOST_BASE_DEPTH)
+	{
+		return false;
+	}
+	for (i = 0; i < pcClass->maiBases.NumElements(); i++)
+	{
+		iBase = pcClass->maiBases.GetValue(i);
+		if ((iBase >= 0) && AnyBaseFrom(GetSymbol((size)iBase), fTest, pvWith, iDepth + 1))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcClass is pcSymbol, AnyBase's test for IsDerivedFrom.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsCPPIndexSameSymbol(CCPPIndexSymbol* pcClass, const void* pcSymbol)
+{
+	return pcClass == pcSymbol;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcClass is pcBase or derives from it at any depth.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPIndex::IsDerivedFrom(CCPPIndexSymbol* pcClass, CCPPIndexSymbol* pcBase)
+{
+	return AnyBaseFrom(pcClass, IsCPPIndexSameSymbol, pcBase, 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPIndexSymbol* CCPPIndex::FindSymbol(const char* szKey)

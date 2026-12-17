@@ -314,6 +314,13 @@ typedef CArrayTemplatePtr<CCPPIndexSymbol>	CArrayIndexSymbols;
 //What every translation unit added to it declares and uses, by symbol (CCPPSymbolKey): for Go to Definition, Find All
 //References and the refactorings built on them.  A header seen by many units is only indexed once.
 //Design page: HCP65-IDE's HCP65IDE/HCP65IDE/Docs/ide/design/code-model.md
+
+//What CCPPIndex::AnyBase asks of a class and of each class it derives from.
+typedef bool (*FCPPIndexClassTest)(CCPPIndexSymbol* pcClass, const void* pvWith);
+
+//How many classes up CCPPIndex::AnyBase follows the base links (a cycle a broken parse made would go round).
+#define CPP_INDEX_MOST_BASE_DEPTH	32
+
 class CCPPIndex
 {
 friend class CCPPIndexNameChildren;
@@ -351,6 +358,8 @@ public:
 	int					FindSymbolIndex(const char* szKey);
 	CCPPIndexSymbol*	FindSymbolAt(const char* szFileName, int iLine, int iColumn);
 	bool				FindOverrides(CCPPIndexSymbol* pcFunction, CArrayInt* paiDest);
+	bool				AnyBase(CCPPIndexSymbol* pcClass, FCPPIndexClassTest fTest, const void* pvWith);
+	bool				IsDerivedFrom(CCPPIndexSymbol* pcClass, CCPPIndexSymbol* pcBase);
 	size				FindFamily(CCPPIndexSymbol* pcSymbol, CArrayInt* paiDest, SCPPIndexLocation* psWhere = NULL);
 	bool				IsSharedPlace(SCPPIndexLocation* psLocation);
 	size				NumFiles(void) const;
@@ -364,6 +373,7 @@ public:
 	CCPPIndexBodies*	GetBodies(void);
 
 protected:
+	bool				AnyBaseFrom(CCPPIndexSymbol* pcClass, FCPPIndexClassTest fTest, const void* pvWith, int iDepth);
 	static void			GatherMacros(CCPPTokeniser* pcTokeniser, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed);
 	static void			GatherSuppressions(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed);
 	static void			GatherSuppression(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CSourceFile* pcFile, const char* szNames, int32 iEnd, CCPPIndexUnit* pcDest);

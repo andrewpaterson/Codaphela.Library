@@ -1741,6 +1741,7 @@ class COther\n\
 public:\n\
 	virtual void	Run(int i);\n\
 };\n");
+
 	IndexText(&cIndex, "Leaf.cpp", "\
 class CBase\n\
 {\n\
@@ -1818,6 +1819,59 @@ public:\n\
 	AssertSize(3, CountCppIndexOverrides(&cIndex, "CFinal::IsThing() const"));
 	cIndex.Kill();
 }
+
+//////////////////////////////////////////////////////////////////////////
+//
+// AnyBase asks its test of a class and each class above it, however far
+// up and down whichever line of bases; IsDerivedFrom is true of the class
+// itself and its bases, not of a class beside or below it.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsCppIndexKeyTest(CCPPIndexSymbol* pcClass, const void* szKey)
+{
+	return pcClass->mszKey.Equals((const char*)szKey);
+}
+
+
+void TestCppIndexAnyBase(void)
+{
+	CCPPIndex			cIndex;
+	CCPPIndexSymbol*	pcLeaf;
+	CCPPIndexSymbol*	pcRoot;
+	CCPPIndexSymbol*	pcMixin;
+	CCPPIndexSymbol*	pcOther;
+
+	cIndex.Init();
+	IndexText(&cIndex, "Bases.cpp", "\
+class CRoot {};\n\
+class CMixin {};\n\
+class CMiddle : public CRoot {};\n\
+class CLeaf : public CMiddle, public CMixin {};\n\
+class COther {};\n");
+	pcLeaf = cIndex.FindSymbol("CLeaf");
+	pcRoot = cIndex.FindSymbol("CRoot");
+	pcMixin = cIndex.FindSymbol("CMixin");
+	pcOther = cIndex.FindSymbol("COther");
+	AssertNotNull(pcLeaf);
+	AssertNotNull(pcRoot);
+	AssertNotNull(pcMixin);
+	AssertNotNull(pcOther);
+	if (pcLeaf && pcRoot && pcMixin && pcOther)
+	{
+		AssertTrue(cIndex.AnyBase(pcLeaf, IsCppIndexKeyTest, "CRoot"));
+		AssertTrue(cIndex.AnyBase(pcLeaf, IsCppIndexKeyTest, "CMixin"));
+		AssertTrue(cIndex.AnyBase(pcLeaf, IsCppIndexKeyTest, "CLeaf"));
+		AssertFalse(cIndex.AnyBase(pcLeaf, IsCppIndexKeyTest, "COther"));
+		AssertFalse(cIndex.AnyBase(pcRoot, IsCppIndexKeyTest, "CLeaf"));
+		AssertTrue(cIndex.IsDerivedFrom(pcLeaf, pcRoot));
+		AssertTrue(cIndex.IsDerivedFrom(pcLeaf, pcMixin));
+		AssertTrue(cIndex.IsDerivedFrom(pcRoot, pcRoot));
+		AssertFalse(cIndex.IsDerivedFrom(pcRoot, pcLeaf));
+		AssertFalse(cIndex.IsDerivedFrom(pcLeaf, pcOther));
+	}
+	cIndex.Kill();
+}
+
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -3364,6 +3418,7 @@ void TestCppIndex(void)
 	TestCppIndexTypedefFlag();
 	TestCppIndexSemanticPassWarnings();
 	TestCppIndexOverrides();
+	TestCppIndexAnyBase();
 	TestCppIndexRemoveFile();
 	TestCppIndexRemoveFileHierarchy();
 	TestCppIndexVariableTemplateSpecialisation();
