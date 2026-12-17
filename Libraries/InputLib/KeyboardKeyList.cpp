@@ -145,8 +145,8 @@ void CKeyboardKeyList::Init(void)
 	maszKeys.Add("Numpad Enter");
 	maszKeys.Add("Fuck");
 
-	miCurrent = -1;
-	Next();
+	miCurrent = 0;
+	StartKey();
 }
 
 
@@ -156,6 +156,7 @@ void CKeyboardKeyList::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CKeyboardKeyList::Kill(void)
 {
+	masKeys.Kill();
 	maszKeys.Kill();
 }
 
@@ -176,15 +177,26 @@ char* CKeyboardKeyList::GetCurrent(void)
 //////////////////////////////////////////////////////////////////////////
 void CKeyboardKeyList::Next(void)
 {
+	if (miCurrent + 1 < maszKeys.NumElements())
+	{
+		miCurrent++;
+		StartKey();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The key miCurrent names is next to be pressed: an empty SWinKey for it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKeyboardKeyList::StartKey(void)
+{
 	SWinKey*	psWinKey;
 
-	if (miCurrent < maszKeys.NumElements())
-	{
-		mbFirst = true;
-		miCurrent++;
-		psWinKey = masKeys.Add();
-		memset(psWinKey, 0, sizeof(SWinKey));
-	}
+	mbFirst = true;
+	psWinKey = masKeys.Add();
+	memset(psWinKey, 0, sizeof(SWinKey));
 }
 
 

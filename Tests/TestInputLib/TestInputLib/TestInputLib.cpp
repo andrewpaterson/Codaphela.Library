@@ -4,6 +4,7 @@
 
 void TestInputChords(void);
 void TestInputClock(void);
+void TestKeyboardKeyList(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -16,6 +17,7 @@ int __cdecl main(int argc, char* argv[])
 
 	TestInputChords();
 	TestInputClock();
+	TestKeyboardKeyList();
 
 	return TestTotalStatistics();
 }

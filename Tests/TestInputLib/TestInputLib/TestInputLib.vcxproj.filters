@@ -16,6 +16,9 @@
     <ClCompile Include="TestInputClock.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestKeyboardKeyList.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestInputLib.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

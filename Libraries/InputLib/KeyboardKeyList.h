@@ -50,6 +50,7 @@ public:
 	void	Pressed(uint32 uiVKey, uint32 uiPressedFlags);
 	void	Released(uint32 uiVKey, uint32 uiPressedFlags);
 	void	Next(void);
+	void	StartKey(void);
 	void	ToString(CChars* psz);
 	void	Dump(void);
 };
