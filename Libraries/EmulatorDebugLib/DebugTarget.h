@@ -91,7 +91,8 @@ class CDebugProfilers;
 
 
 //Knows a processor's instructions: the one place a debugger learns them from.  It lives with whatever knows the
-//processor (an assembler, the emulator) so EmulatorDebugLib has no instruction tables of its own.
+//processor (an assembler, the emulator, or here with MicroprocessorLib's instructions) so EmulatorDebugLib has no
+//instruction tables of its own.
 class CDebugDecoder
 {
 public:

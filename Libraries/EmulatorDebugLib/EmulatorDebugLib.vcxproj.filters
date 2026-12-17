@@ -21,6 +21,9 @@
     <ClCompile Include="Fast65C64DebugDecoder.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="W65C816DebugDecoder.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="EmulatorDebugger.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -63,6 +66,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="Fast65C64DebugDecoder.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="W65C816DebugDecoder.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="DebugProtocol.h">

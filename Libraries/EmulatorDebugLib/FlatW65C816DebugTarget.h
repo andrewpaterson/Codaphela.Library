@@ -28,8 +28,8 @@ class CDebugProfiler;
 
 
 //A CFastW65C816 with nothing but memory: a flat block at 00:0000, uiMemorySize bytes.  Reads past it are $FF and
-//writes are ignored.  Run's budget is instructions.  It has no decoder unless it is given one (SetDecoder): the
-//W65C816's instructions are known where its assembler is.
+//writes are ignored.  Run's budget is instructions.  It has no decoder unless it is given one (SetDecoder):
+//CW65C816DebugDecoder, or one that writes as an assembler does.
 class CFlatW65C816DebugTarget : public CDebugTarget
 {
 protected:

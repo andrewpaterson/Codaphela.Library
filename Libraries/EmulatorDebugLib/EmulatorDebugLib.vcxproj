@@ -75,6 +75,7 @@
     <ClCompile Include="DebugFormat.cpp" />
     <ClCompile Include="DebugProtocol.cpp" />
     <ClCompile Include="Fast65C64DebugDecoder.cpp" />
+    <ClCompile Include="W65C816DebugDecoder.cpp" />
     <ClCompile Include="EmulatorDebugger.cpp" />
     <ClCompile Include="DebugServer.cpp" />
     <ClCompile Include="DebugTarget.cpp" />
@@ -91,6 +92,7 @@
     <ClInclude Include="DebugLaunch.h" />
     <ClInclude Include="DebugProfiler.h" />
     <ClInclude Include="Fast65C64DebugDecoder.h" />
+    <ClInclude Include="W65C816DebugDecoder.h" />
     <ClInclude Include="DebugProtocol.h" />
     <ClInclude Include="EmulatorDebugger.h" />
     <ClInclude Include="DebugServer.h" />
