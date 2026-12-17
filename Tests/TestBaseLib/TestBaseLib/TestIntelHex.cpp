@@ -1,5 +1,8 @@
+#include <string.h>
 #include "BaseLib/IntelHex.h"
 #include "BaseLib/Chars.h"
+#include "BaseLib/FileUtil.h"
+#include "BaseLib/TextFile.h"
 #include "TestLib/Assert.h"
 
 
@@ -226,6 +229,53 @@ void TestIntelHexLargeSegment(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Records start at multiples of 32, an address record goes before the first
+// of a bank, and 32 bytes of fill are left out.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIntelHexWrite(void)
+{
+	CIntelHex	cHex;
+	CTextFile	cFile;
+	CFileUtil	cFileUtil;
+	uint8		auiBytes[0x60];
+	uint8		auiRead[0x60];
+
+	memset(auiBytes, 0xFF, sizeof(auiBytes));
+	auiBytes[0x00] = 0x01;
+	auiBytes[0x01] = 0x02;
+	auiBytes[0x50] = 0xAB;
+	cFileUtil.TouchDir("Output");
+	AssertTrue(CIntelHex::WriteFile("Output" _FS_ "Written.hex", 0x1FFFC, auiBytes, 0x54, 0xFF));
+	cFile.Init();
+	AssertTrue(cFile.Read("Output" _FS_ "Written.hex"));
+	AssertString(":020000040001F9\n"
+				 ":04FFFC000102FFFF00\n"
+				 ":020000040002F8\n"
+				 ":10004000FFFFFFFFFFFFFFFFFFFFFFFFABFFFFFF14\n"
+				 ":00000001FF\n", cFile.Text());
+	cFile.Kill();
+
+	//Read again it is the same bytes.
+	cHex.Init();
+	AssertTrue(cHex.Read("Output" _FS_ "Written.hex"));
+	AssertIntHex(0x1FFFC, cHex.GetLowAddress());
+	cHex.Fill(0x1FFFC, 0x54, 0xFF, auiRead);
+	AssertMemory(auiBytes, auiRead, 0x54);
+	cHex.Kill();
+
+	//Nothing but fill is only the end record, and a file that can't be written is said.
+	AssertTrue(CIntelHex::WriteFile("Output" _FS_ "Written.hex", 0, &auiBytes[0x02], 0x20, 0xFF));
+	cHex.Init();
+	AssertTrue(cHex.Read("Output" _FS_ "Written.hex"));
+	AssertTrue(cHex.IsEmpty());
+	cHex.Kill();
+	AssertFalse(CIntelHex::WriteFile("Output" _FS_ "Missing" _FS_ "Written.hex", 0, auiBytes, 4, 0xFF));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIntelHex(void)
@@ -236,6 +286,7 @@ void TestIntelHex(void)
 	TestIntelHexErrors();
 	TestIntelHexRead();
 	TestIntelHexLargeSegment();
+	TestIntelHexWrite();
 
 	TestStatistics();
 }

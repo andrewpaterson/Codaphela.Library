@@ -31,6 +31,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define INTEL_HEX_LINEAR_ADDRESS	0x04
 #define INTEL_HEX_LINEAR_START		0x05
 
+#define INTEL_HEX_WRITTEN_BYTES		32		//The most in a record WriteFile writes, which starts at a multiple of it.
+
 
 //////////////////////////////////////////////////////////////////////////
 //
@@ -503,4 +505,82 @@ void CIntelHex::Fill(uint32 uiAddress, uint32 uiLength, uint8 uiFill, uint8* pui
 			memcpy(&puiDest[ulliStart - uiAddress], psSegment->cBytes.Get((lsize)(ulliStart - psSegment->uiAddress)), (lsize)(ulliSegmentEnd - ulliStart));
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A record of uiLength bytes, at the low 16 bits of uiAddress.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIntelHex::AppendRecord(CLargeChars* pszDest, uint8 uiType, uint32 uiAddress, const uint8* puiBytes, uint32 uiLength)
+{
+	uint8	uiSum;
+	uint32	i;
+
+	pszDest->Append(':');
+	pszDest->AppendHex(uiLength, 2);
+	pszDest->AppendHex(uiAddress & 0xFFFF, 4);
+	pszDest->AppendHex(uiType, 2);
+	uiSum = (uint8)(uiLength + (uiAddress >> 8) + uiAddress + uiType);
+	for (i = 0; i < uiLength; i++)
+	{
+		pszDest->AppendHex(puiBytes[i], 2);
+		uiSum = (uint8)(uiSum + puiBytes[i]);
+	}
+	pszDest->AppendHex((uint8)(0 - uiSum), 2);
+	pszDest->Append('\n');
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The uiLength bytes at puiBytes as a file of them from uiAddress.  Where
+// they are all uiFill (an erased ROM's 0xFF) they are left out, a record's
+// worth at a time.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIntelHex::WriteFile(const char* szFilename, uint32 uiAddress, const uint8* puiBytes, uint32 uiLength, uint8 uiFill)
+{
+	CLargeChars	szText;
+	CTextFile	cFile;
+	uint8		auiBank[2];
+	uint32		uiBank;
+	uint32		uiCount;
+	uint32		uiDone;
+	uint32		i;
+	bool		bResult;
+
+	szText.Init();
+	uiBank = 0;
+	for (uiDone = 0; uiDone < uiLength; uiDone += uiCount)
+	{
+		uiCount = INTEL_HEX_WRITTEN_BYTES - (uiAddress + uiDone) % INTEL_HEX_WRITTEN_BYTES;
+		if (uiCount > uiLength - uiDone)
+		{
+			uiCount = uiLength - uiDone;
+		}
+		for (i = 0; (i < uiCount) && (puiBytes[uiDone + i] == uiFill); i++)
+		{
+		}
+		if (i == uiCount)
+		{
+			continue;
+		}
+		if ((uiAddress + uiDone) >> 16 != uiBank)
+		{
+			uiBank = (uiAddress + uiDone) >> 16;
+			auiBank[0] = (uint8)(uiBank >> 8);
+			auiBank[1] = (uint8)uiBank;
+			AppendRecord(&szText, INTEL_HEX_LINEAR_ADDRESS, 0, auiBank, 2);
+		}
+		AppendRecord(&szText, INTEL_HEX_DATA, uiAddress + uiDone, &puiBytes[uiDone], uiCount);
+	}
+	AppendRecord(&szText, INTEL_HEX_END, 0, NULL, 0);
+
+	cFile.Init(szText.Text());
+	bResult = cFile.Write(szFilename);
+	cFile.Kill();
+	szText.Kill();
+	return bResult;
 }

@@ -42,6 +42,8 @@ typedef CArrayTemplate<SIntelHexSegment>	CArrayIntelHexSegments;
 //address (02) and extended linear address (04).  Start addresses (03 and 05) are ignored.
 //The segments are in address order, joined where they touch; a byte given twice, a bad
 //checksum, bad hex or a missing end record is an error.
+//
+//WriteFile writes one, of a memory's contents, for a ROM programmer or an emulator.
 class CIntelHex
 {
 protected:
@@ -64,12 +66,16 @@ public:
 	bool				Get(uint32 uiAddress, uint8* puiByte);
 	void				Fill(uint32 uiAddress, uint32 uiLength, uint8 uiFill, uint8* puiDest);
 
+	static bool			WriteFile(const char* szFilename, uint32 uiAddress, const uint8* puiBytes, uint32 uiLength, uint8 uiFill);
+
 protected:
 	void				Clear(void);
 	bool				ParseRecord(const char* szLine, size uiLength, uint32 uiLine, uint32* puiBase, bool* pbEnd);
 	void				Write(uint32 uiAddress, uint8* puiBytes, size uiLength);
 	bool				Join(void);
 	bool				Error(uint32 uiLine, const char* szMessage);
+
+	static void			AppendRecord(CLargeChars* pszDest, uint8 uiType, uint32 uiAddress, const uint8* puiBytes, uint32 uiLength);
 };
 
 
