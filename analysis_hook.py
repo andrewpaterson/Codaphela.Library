@@ -9,12 +9,13 @@
 
 The hook (post-commit) runs `analysis_hook.py commit <repository>`, which starts the run of the commit in the background
 and returns at once, saying where its findings will be, and what each run of that repository finished since the last
-commit found.  The run is `hcp65index -analyse -changed <commit>~1..<commit>` over SOLUTIONS (the IDE's and LogiCim's,
-which take in CommonLibraries' libraries and HCP65's assembler and compiler), its diff read in the committing
-repository: about six minutes and 8 GB, however small the commit, as the unused and duplicate checks need the whole
-solution.  So runs go one at a time on the machine (a lock in ../build/Analysis), and a run that gets the lock takes the
-other commits of its repository waiting for it with it, as one range: a burst of commits is one run.  The files analysed
-are the working tree's, so a line another session has since changed may be out by a few.
+commit found.  The run is `hcp65index -analyse -changed <commit>~1..<commit>` over the repository's SOLUTIONS, its diff
+read in the committing repository.  For most they are the IDE's and LogiCim's, which take in CommonLibraries' libraries
+and HCP65's assembler and compiler: about six minutes and 8 GB, however small the commit, as the unused and duplicate
+checks need the whole solution.  SFT's are its own, the emulator's and its programs': about a minute and a half.  So
+runs go one at a time on the machine (a lock in ../build/Analysis), and a run that gets the lock takes the other commits
+of its repository waiting for it with it, as one range: a burst of commits is one run.  The files analysed are the
+working tree's, so a line another session has since changed may be out by a few.
 
 Findings go to <repository>/.git/analysis/<commit>.txt (<commit>.part while running, <commit>.waiting before), the
 last KEEP of them kept.  Read them and answer them before the next commit: change the code, or keep a finding out
@@ -32,8 +33,15 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent  # The folder the repositories are checked out in.
-REPOSITORIES = ('CommonLibraries', 'HCP65', 'HCP65-IDE', 'LogiCim')
-SOLUTIONS = ('HCP65-IDE/HCP65IDE/HCP65IDE.sln', 'LogiCim/LogiCim/LogiCim.sln')
+SHARED_SOLUTIONS = ('HCP65-IDE/HCP65IDE/HCP65IDE.sln', 'LogiCim/LogiCim/LogiCim.sln')
+SOLUTIONS = {  # Those each repository's commits are analysed in.
+    'CommonLibraries': SHARED_SOLUTIONS,
+    'HCP65': SHARED_SOLUTIONS,
+    'HCP65-IDE': SHARED_SOLUTIONS,
+    'LogiCim': SHARED_SOLUTIONS,
+    'SFT': ('SFT/SFT-Emulator/SFTEmulator.sln', 'SFT/Sprites/SFTSprites.sln'),
+}
+REPOSITORIES = [name for name in SOLUTIONS if (ROOT / name / '.git').exists()]
 WORK = ROOT / 'build' / 'Analysis'  # The lock and the private copy of hcp65index.
 KEEP = 20
 MARK = '# Written by CommonLibraries/analysis_hook.py.'
@@ -144,7 +152,7 @@ def commit(arguments):
     else:
         options['start_new_session'] = True
     subprocess.Popen([sys.executable, str(Path(__file__).resolve()), 'run', str(repository), hash], **options)
-    print('analysis_hook: the Analyse run of %s starts in the background (about 6 minutes, after any run before it);' % hash[:9])
+    print('analysis_hook: the Analyse run of %s starts in the background, after any run before it;' % hash[:9])
     print('    its findings: %s' % (folder / (hash + '.txt')))
 
 
@@ -194,7 +202,7 @@ def run(arguments):
         program = WORK / hcp65index().name
         shutil.copy2(hcp65index(), program)  # A copy, so that hcp65index can be built while it runs.
         command = [str(program), '-analyse', '-root', str(ROOT), '-repository', str(repository),
-                   '-changed', '%s~1..%s' % (first, last)] + [str(ROOT / solution) for solution in SOLUTIONS]
+                   '-changed', '%s~1..%s' % (first, last)] + [str(ROOT / solution) for solution in SOLUTIONS[repository.name]]
         start = time.time()
         with open(part, 'w') as output:
             output.write('Commits: %s\n' % ', '.join('%s %s' % (hash[:9], git(repository, 'show', '-s', '--format=%s', hash)) for hash in waiting))
