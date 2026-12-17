@@ -1024,42 +1024,21 @@ ETristate CTextParser::GetIntegerSuffix(uint16* puiSuffix, uint16 uiAllowedSuffi
 			{
 				StepRight();
 
-				if (mbOutsideText)
+				if (bU && bL)
 				{
-					if (bU && bL)
-					{
-						*puiSuffix = INTEGER_SUFFIX_ULL;
-					}
-					else if (!bU && bL)
-					{
-						*puiSuffix = INTEGER_SUFFIX_LL;
-					}
-					else
-					{
-						PopPosition();
-						return TRIFALSE;
-					}
-					PassPosition();
-					return TRITRUE;
+					*puiSuffix = INTEGER_SUFFIX_ULL;
+				}
+				else if (!bU && bL)
+				{
+					*puiSuffix = INTEGER_SUFFIX_LL;
 				}
 				else
 				{
-					if (bU && bL)
-					{
-						*puiSuffix = INTEGER_SUFFIX_ULL;
-					}
-					else if (!bU && bL)
-					{
-						*puiSuffix = INTEGER_SUFFIX_LL;
-					}
-					else
-					{
-						PopPosition();
-						return TRIFALSE;
-					}
-					PassPosition();
-					return TRITRUE;
+					PopPosition();
+					return TRIFALSE;
 				}
+				PassPosition();
+				return TRITRUE;
 			}
 			else
 			{

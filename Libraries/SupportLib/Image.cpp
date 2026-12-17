@@ -1281,11 +1281,11 @@ EColourOrder CImage::GetColourOrder(void)
 	{
 		return CCO_BGR;
 	}
-	else if ((iBlueRed == -1) && (iGreenBlue == -1) && (iRedGreen == 2))
+	else if ((iRedGreen == -2) && (iGreenBlue == 1) && (iBlueRed == 1))
 	{
 		return CCO_RBG;
 	}
-	else if ((iBlueRed == -1) && (iGreenBlue == -1) && (iRedGreen == 2))
+	else if ((iRedGreen == 1) && (iGreenBlue == -2) && (iBlueRed == 1))
 	{
 		return CCO_GRB;
 	}

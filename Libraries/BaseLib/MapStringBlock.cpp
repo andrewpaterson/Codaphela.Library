@@ -237,6 +237,7 @@ bool CMapStringBlock::Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFr
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: GetWithValue compares a value, this an entry's address; only the iteration is shared.
 char* CMapStringBlock::GetKeyForData(void* pvData)
 {
 	SMapIterator	sIter;

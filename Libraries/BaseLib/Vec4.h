@@ -135,7 +135,7 @@ SVec4<M, N>::SVec4(const SVec3<M, N>& v, M w)
 	x = v.x;
 	y = v.y;
 	z = v.z;
-	w = w;
+	this->w = w;
 }
 
 

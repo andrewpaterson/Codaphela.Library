@@ -865,6 +865,41 @@ void TestImagePrintManyChannels(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The order of an image's red, green and blue channels, each of the six.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestImageColourOrder(EChannel eFirst, EChannel eSecond, EChannel eThird, EColourOrder eExpected)
+{
+	CImage	cImage;
+
+	cImage.Init(2, 2, PT_uint8, eFirst, eSecond, eThird, CHANNEL_STOP);
+	AssertInt(eExpected, cImage.GetColourOrder());
+	cImage.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestImageColourOrders(void)
+{
+	ObjectsInit();
+
+	TestImageColourOrder(IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CCO_RGB);
+	TestImageColourOrder(IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, CCO_RBG);
+	TestImageColourOrder(IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_BLUE, CCO_GRB);
+	TestImageColourOrder(IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_RED, CCO_GBR);
+	TestImageColourOrder(IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, CCO_BRG);
+	TestImageColourOrder(IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, CCO_BGR);
+
+	ObjectsFlush();
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestImage(void)
@@ -883,6 +918,7 @@ void TestImage(void)
 	TestImageSizeLimits();
 	TestImageBlackWhiteUserData();
 	TestImagePrintManyChannels();
+	TestImageColourOrders();
 
 	DataIOKill();
 

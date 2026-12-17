@@ -72,7 +72,7 @@ size FindPrintFParameters(const char* szUnformatted, char** paszParameters)
 		c = szUnformatted[i];
 		if (c == '\0')
 		{
-			if (bInSpecifier || bInSpecifier)
+			if (bInSpecifier || bInUnformatted)
 			{
 				iParameterLength++;
 			}

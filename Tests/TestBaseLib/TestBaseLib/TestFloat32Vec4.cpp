@@ -1,3 +1,4 @@
+#include "BaseLib/Float32Vec3.h"
 #include "BaseLib/Float32Vec4.h"
 #include "TestLib/Assert.h"
 
@@ -55,6 +56,25 @@ void TestFloat32Vec4Magnitude(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A vector made from a three part one and a w: the w is the one given.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFloat32Vec4FromVec3(void)
+{
+	SFloat32Vec3	sXYZ;
+
+	sXYZ.Init(1, 2, 3);
+	SFloat32Vec4	sf(sXYZ, 4.0f);
+
+	AssertFloat(1, sf.x, 13);
+	AssertFloat(2, sf.y, 13);
+	AssertFloat(3, sf.z, 13);
+	AssertFloat(4, sf.w, 13);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFloat32Vec4(void)
@@ -65,6 +85,7 @@ void TestFloat32Vec4(void)
 	TestFloat32Vec4Add();
 	TestFloat32Vec4Print();
 	TestFloat32Vec4Magnitude();
+	TestFloat32Vec4FromVec3();
 
 	NumberKill();
 	TestStatistics();
