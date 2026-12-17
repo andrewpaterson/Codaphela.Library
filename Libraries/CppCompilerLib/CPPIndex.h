@@ -158,6 +158,8 @@ struct SCPPIndexEntry
 	uint8			uiRole;
 	uint8			uiUsage;	//ECPPUsageType.
 	int32			iContainer;	//Index of the key of the class or function it is in, -1 if neither.
+	bool			bKeptIndexed;	//Gathered even in a file another unit indexed (CCPPIndexedFiles): a name the semantic pass
+								//resolved or a macro's body's.  CCPPIndex::Merge keeps it where it skips the file.
 };
 
 
@@ -248,6 +250,7 @@ public:
 
 	void	Add(const char* szKey, ECPPSymbolKind eKind, SPreprocessedToken* psSource, ECPPIndexRole eRole, uint16 uiFlags, ECPPUsageType eUsage = CPPUT_Other);
 	void	AddEntry(int iKey, SPreprocessedToken* psSource, ECPPIndexRole eRole, uint16 uiFlags, ECPPUsageType eUsage = CPPUT_Other);
+	void	KeepIndexed(size uiFirst);
 	void	AddDocumentationPlace(const char* szKey, ECPPSymbolKind eKind, const char* szPage, int32 iLine, int32 iColumn, int32 iLength);
 	void	SetContainer(const char* szKey, ECPPSymbolKind eKind);
 	int		AddKey(const char* szKey, ECPPSymbolKind eKind);
@@ -339,6 +342,7 @@ public:
 	void				AddUnit(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPSemanticPass* pcPass = NULL);
 	static void			Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPIndexUnit* pcDest, CCPPSemanticPass* pcPass = NULL, CCPPIndexedFiles* pcIndexed = NULL);
 	void				Merge(CCPPIndexUnit* pcUnit);
+	void				Merge(CCPPIndexUnit* pcUnit, CArrayInt* paiSkipped);
 	void				RemoveFile(const char* szFileName);
 
 	size				NumSymbols(void) const;
@@ -395,6 +399,8 @@ protected:
 	static void			AddClosure(CArrayIndexSymbols* papcSymbols, int iSymbol, bool bBases, CArrayInt* paiDest);
 	static bool			GetContainerKey(CCPPSymbolKey* pcKeys, CCPPSyntaxTree* pcTree, CCPPSyntax* pcContainer, CChars* pszDest, ECPPSymbolKind* peKind);
 	int					GetSymbolIndex(const char* szKey, ECPPSymbolKind eKind);
+	void				AddKeptSymbols(CCPPIndexUnit* pcUnit, CArrayInt* paiSkipped, CArrayInt* paiSymbols);
+	void				AddKeptSymbol(CCPPIndexUnit* pcUnit, CArrayInt* paiSymbols, size uiKey);
 	uint32				GetFileIndex(const char* szFileName);
 	void				AddLocation(int iSymbol, SCPPIndexLocation* psLocation);
 };

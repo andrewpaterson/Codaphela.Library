@@ -480,10 +480,13 @@ void CCPPIndexBodies::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree,
 // A unit's bodies, their files' indices mapped by paiFiles (unit's to
 // the index's) and their texts made this one's.  A body already here (two
 // units that include a header without a CCPPIndexedFiles both gather
-// it) is kept once.
+// it) is kept once.  One in a file paiSkipped says (nonzero) is left out,
+// and then only the texts the bodies kept have are made this one's, as
+// they first have them, whichever of its files the unit gathered
+// (CCPPIndex::Merge).
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPIndexBodies::Merge(CCPPIndexBodies* pcUnit, CArrayInt* paiFiles)
+void CCPPIndexBodies::Merge(CCPPIndexBodies* pcUnit, CArrayInt* paiFiles, CArrayInt* paiSkipped)
 {
 	CArrayInt		aiTexts;
 	size			i;
@@ -492,6 +495,7 @@ void CCPPIndexBodies::Merge(CCPPIndexBodies* pcUnit, CArrayInt* paiFiles)
 	SCPPIndexBody*	psBody;
 	uint32			uiFile;
 	int32			iToken;
+	size			uiText;
 
 	if (pcUnit->masBodies.NumElements() == 0)
 	{
@@ -500,16 +504,34 @@ void CCPPIndexBodies::Merge(CCPPIndexBodies* pcUnit, CArrayInt* paiFiles)
 	aiTexts.Init();
 	for (i = 0; i < pcUnit->mcTexts.NumElements(); i++)
 	{
-		aiTexts.Add((int)mcTexts.FindOrAddIndex(pcUnit->mcTexts.GetKey(i)));
+		aiTexts.Add((paiSkipped != NULL) ? -1 : (int)mcTexts.FindOrAddIndex(pcUnit->mcTexts.GetKey(i)));
+	}
+	if (paiSkipped != NULL)
+	{
+		for (i = 0; i < pcUnit->masBodies.NumElements(); i++)
+		{
+			psUnitBody = pcUnit->masBodies.Get(i);
+			if (IsMergeKept(psUnitBody, paiFiles, paiSkipped))
+			{
+				for (j = 0; j < psUnitBody->maiTokens.NumElements(); j++)
+				{
+					uiText = (size)(psUnitBody->maiTokens.GetValue(j) >> CPP_BODY_TOKEN_KIND_BITS);
+					if (aiTexts.GetValue(uiText) < 0)
+					{
+						aiTexts.SetValue(uiText, (int)mcTexts.FindOrAddIndex(pcUnit->mcTexts.GetKey(uiText)));
+					}
+				}
+			}
+		}
 	}
 	for (i = 0; i < pcUnit->masBodies.NumElements(); i++)
 	{
 		psUnitBody = pcUnit->masBodies.Get(i);
-		uiFile = (uint32)paiFiles->GetValue(psUnitBody->uiFile);
-		if (mcPlaces.Get(GetPlaceKey(uiFile, psUnitBody->iLine, psUnitBody->iColumn)))
+		if (!IsMergeKept(psUnitBody, paiFiles, paiSkipped))
 		{
 			continue;
 		}
+		uiFile = (uint32)paiFiles->GetValue(psUnitBody->uiFile);
 		psBody = AddBody(uiFile, psUnitBody->szName.Text(), psUnitBody->iLine, psUnitBody->iColumn);
 		psBody->maiTokens.GrowToAtLeastNumElements(psUnitBody->maiTokens.NumElements(), false);
 		for (j = 0; j < psUnitBody->maiTokens.NumElements(); j++)
@@ -520,6 +542,25 @@ void CCPPIndexBodies::Merge(CCPPIndexBodies* pcUnit, CArrayInt* paiFiles)
 		psBody->masStatements.Copy(&psUnitBody->masStatements);
 	}
 	aiTexts.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether Merge adds a unit's body: not one already here, nor one in a
+// file paiSkipped (NULL for none) says another unit gave.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPIndexBodies::IsMergeKept(SCPPIndexBody* psUnitBody, CArrayInt* paiFiles, CArrayInt* paiSkipped)
+{
+	uint32	uiFile;
+
+	if ((paiSkipped != NULL) && (paiSkipped->GetValue(psUnitBody->uiFile) != 0))
+	{
+		return false;
+	}
+	uiFile = (uint32)paiFiles->GetValue(psUnitBody->uiFile);
+	return mcPlaces.Get(GetPlaceKey(uiFile, psUnitBody->iLine, psUnitBody->iColumn)) == NULL;
 }
 
 

@@ -113,7 +113,8 @@ public:
 	void			Kill(void);
 
 	static void		Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed);
-	void			Merge(CCPPIndexBodies* pcUnit, CArrayInt* paiFiles);
+	void			Merge(CCPPIndexBodies* pcUnit, CArrayInt* paiFiles, CArrayInt* paiSkipped = NULL);
+	bool			IsMergeKept(SCPPIndexBody* psUnitBody, CArrayInt* paiFiles, CArrayInt* paiSkipped);
 	void			RemoveFile(uint32 uiFile);
 
 	size			NumBodies(void) const;

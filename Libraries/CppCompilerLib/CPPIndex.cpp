@@ -334,6 +334,24 @@ void CCPPIndexUnit::AddEntry(int iKey, SPreprocessedToken* psSource, ECPPIndexRo
 	psEntry->uiFlags = uiFlags;
 	psEntry->uiUsage = (uint8)eUsage;
 	psEntry->iContainer = miContainer;
+	psEntry->bKeptIndexed = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The entries from uiFirst on marked as gathered even in a file another
+// unit indexed (bKeptIndexed).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPIndexUnit::KeepIndexed(size uiFirst)
+{
+	size	i;
+
+	for (i = uiFirst; i < masEntries.NumElements(); i++)
+	{
+		masEntries.Get(i)->bKeptIndexed = true;
+	}
 }
 
 
@@ -359,6 +377,7 @@ void CCPPIndexUnit::AddDocumentationPlace(const char* szKey, ECPPSymbolKind eKin
 	psEntry->uiFlags = 0;
 	psEntry->uiUsage = CPPUT_Documentation;
 	psEntry->iContainer = -1;
+	psEntry->bKeptIndexed = false;
 }
 
 
@@ -475,6 +494,7 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 	CArrayIndexTokens		asTokens;
 	size					i;
 	size					uiNumTokens;
+	size					uiEntries;
 	CCPPToken*				pcToken;
 	SPreprocessedToken*		psSource;
 	SCPPTokenSymbol*		psSymbol;
@@ -595,6 +615,7 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 			}
 		}
 
+		uiEntries = pcDest->masEntries.NumElements();
 		if (psResolved && asTokens.Get(i)->bTemplate && IsResolvedAsBound(psSymbol, psResolved, pcPass))
 		{
 			//In a template's body, a name its definition found that every instance resolved the same: the body's own
@@ -628,6 +649,10 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 				uiFlags |= CPPIF_PRIVATE;
 			}
 			GatherToken(&cKeys, psSymbol, asTokens.Get(i), psSource, uiFlags, pcDest);
+		}
+		if (psResolved || bBody)
+		{
+			pcDest->KeepIndexed(uiEntries);
 		}
 	}
 	pcDest->SetContainer(NULL, CPPSK_Class);
@@ -1255,6 +1280,10 @@ void CCPPIndex::GatherMacros(CCPPTokeniser* pcTokeniser, CCPPIndexUnit* pcDest, 
 			break;
 		}
 		pcDest->AddEntry(iKey, &sName, eRole, psPlace->bPasted ? CPPIF_MACRO : 0, eUsage);
+		if (psPlace->bBody)
+		{
+			pcDest->KeepIndexed(pcDest->masEntries.NumElements() - 1);
+		}
 	}
 	szKey.Kill();
 	cSeen.Kill();
@@ -1270,11 +1299,31 @@ void CCPPIndex::GatherMacros(CCPPTokeniser* pcTokeniser, CCPPIndexUnit* pcDest, 
 //////////////////////////////////////////////////////////////////////////
 void CCPPIndex::Merge(CCPPIndexUnit* pcUnit)
 {
+	Merge(pcUnit, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A gathered unit's names added to the index, but what it gathered in a
+// file paiSkipped says (by the unit's index of it, nonzero) another unit
+// gave the index: as if this unit had been gathered with a
+// CCPPIndexedFiles saying so (its places but those kept even so,
+// bKeptIndexed, its suppressions, marks and bodies; the bases and
+// virtuals are gathered in every file).  With paiSkipped only the
+// symbols what is kept names are made (AddKeptSymbols), so the index is
+// the same whichever units gathered a header as well (units indexed on
+// threads, merged in order: CWorkspaceIndex::MergeJobs).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPIndex::Merge(CCPPIndexUnit* pcUnit, CArrayInt* paiSkipped)
+{
 	CArrayInt			aiSymbols;
 	CArrayInt			aiFiles;
 	size				i;
 	SCPPIndexEntry*		psEntry;
 	SCPPIndexLocation	sLocation;
+	int					iSymbol;
 	int					iClass;
 	int					iBase;
 	size				j;
@@ -1285,9 +1334,16 @@ void CCPPIndex::Merge(CCPPIndexUnit* pcUnit)
 	SCPPIndexThreadMark*	psUnitMark;
 
 	aiSymbols.Init();
-	for (i = 0; i < pcUnit->mcKeys.NumElements(); i++)
+	if (paiSkipped == NULL)
 	{
-		aiSymbols.Add(GetSymbolIndex(pcUnit->mcKeys.GetKey(i), (ECPPSymbolKind)pcUnit->maiKinds.GetValue(i)));
+		for (i = 0; i < pcUnit->mcKeys.NumElements(); i++)
+		{
+			aiSymbols.Add(GetSymbolIndex(pcUnit->mcKeys.GetKey(i), (ECPPSymbolKind)pcUnit->maiKinds.GetValue(i)));
+		}
+	}
+	else
+	{
+		AddKeptSymbols(pcUnit, paiSkipped, &aiSymbols);
 	}
 	aiFiles.Init();
 	for (i = 0; i < pcUnit->mcFiles.NumElements(); i++)
@@ -1298,6 +1354,11 @@ void CCPPIndex::Merge(CCPPIndexUnit* pcUnit)
 	for (i = 0; i < pcUnit->masEntries.NumElements(); i++)
 	{
 		psEntry = pcUnit->masEntries.Get(i);
+		if ((paiSkipped != NULL) && (paiSkipped->GetValue(psEntry->uiFile) != 0) && !psEntry->bKeptIndexed)
+		{
+			continue;
+		}
+		iSymbol = aiSymbols.GetValue(psEntry->uiKey);
 		sLocation.uiFile = (uint32)aiFiles.GetValue(psEntry->uiFile);
 		sLocation.iLine = psEntry->iLine;
 		sLocation.iColumn = psEntry->iColumn;
@@ -1306,7 +1367,7 @@ void CCPPIndex::Merge(CCPPIndexUnit* pcUnit)
 		sLocation.uiFlags = psEntry->uiFlags;
 		sLocation.uiUsage = psEntry->uiUsage;
 		sLocation.iContainer = (psEntry->iContainer >= 0) ? aiSymbols.GetValue((size)psEntry->iContainer) : -1;
-		AddLocation(aiSymbols.GetValue(psEntry->uiKey), &sLocation);
+		AddLocation(iSymbol, &sLocation);
 	}
 
 	//The classes' bases and the virtual functions, for the overrides of a function (FindOverrides).
@@ -1325,6 +1386,10 @@ void CCPPIndex::Merge(CCPPIndexUnit* pcUnit)
 	for (i = 0; i < pcUnit->masSuppressions.NumElements(); i++)
 	{
 		psUnitSuppression = pcUnit->masSuppressions.Get(i);
+		if ((paiSkipped != NULL) && (paiSkipped->GetValue(psUnitSuppression->uiFile) != 0))
+		{
+			continue;
+		}
 		uiFile = (uint32)aiFiles.GetValue(psUnitSuppression->uiFile);
 		for (j = 0; j < masSuppressions.NumElements(); j++)
 		{
@@ -1347,6 +1412,10 @@ void CCPPIndex::Merge(CCPPIndexUnit* pcUnit)
 	for (i = 0; i < pcUnit->masThreadMarks.NumElements(); i++)
 	{
 		psUnitMark = pcUnit->masThreadMarks.Get(i);
+		if ((paiSkipped != NULL) && (paiSkipped->GetValue(psUnitMark->uiFile) != 0))
+		{
+			continue;
+		}
 		uiFile = (uint32)aiFiles.GetValue(psUnitMark->uiFile);
 		for (j = 0; j < masThreadMarks.NumElements(); j++)
 		{
@@ -1365,9 +1434,83 @@ void CCPPIndex::Merge(CCPPIndexUnit* pcUnit)
 			psMark->szThread.Init(psUnitMark->szThread.Text());
 		}
 	}
-	mcBodies.Merge(&pcUnit->mcBodies, &aiFiles);
+	mcBodies.Merge(&pcUnit->mcBodies, &aiFiles, paiSkipped);
 	aiFiles.Kill();
 	aiSymbols.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The index's symbol for each of the unit's keys a place, link, virtual
+// or mark Merge keeps names (-1 for the others) in paiSymbols, made in
+// the order a unit gathers them, whichever of its files are kept: the
+// classes' bases and virtuals first (gathered in every file, before the
+// names), in the keys' order, then each key as the first place kept
+// names it (its container first), then the marks'.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPIndex::AddKeptSymbols(CCPPIndexUnit* pcUnit, CArrayInt* paiSkipped, CArrayInt* paiSymbols)
+{
+	size					i;
+	SCPPIndexEntry*			psEntry;
+	SCPPIndexThreadMark*	psMark;
+
+	for (i = 0; i < pcUnit->mcKeys.NumElements(); i++)
+	{
+		paiSymbols->Add(-1);
+	}
+	for (i = 0; i + 2 < pcUnit->maiBaseLinks.NumElements(); i += 3)
+	{
+		paiSymbols->SetValue((size)pcUnit->maiBaseLinks.GetValue(i), 0);
+		paiSymbols->SetValue((size)pcUnit->maiBaseLinks.GetValue(i + 1), 0);
+	}
+	for (i = 0; i + 1 < pcUnit->maiVirtuals.NumElements(); i += 2)
+	{
+		paiSymbols->SetValue((size)pcUnit->maiVirtuals.GetValue(i), 0);
+	}
+	for (i = 0; i < pcUnit->mcKeys.NumElements(); i++)
+	{
+		if (paiSymbols->GetValue(i) == 0)
+		{
+			paiSymbols->SetValue(i, GetSymbolIndex(pcUnit->mcKeys.GetKey(i), (ECPPSymbolKind)pcUnit->maiKinds.GetValue(i)));
+		}
+	}
+	for (i = 0; i < pcUnit->masEntries.NumElements(); i++)
+	{
+		psEntry = pcUnit->masEntries.Get(i);
+		if ((paiSkipped->GetValue(psEntry->uiFile) == 0) || psEntry->bKeptIndexed)
+		{
+			if (psEntry->iContainer >= 0)
+			{
+				AddKeptSymbol(pcUnit, paiSymbols, (size)psEntry->iContainer);
+			}
+			AddKeptSymbol(pcUnit, paiSymbols, psEntry->uiKey);
+		}
+	}
+	for (i = 0; i < pcUnit->masThreadMarks.NumElements(); i++)
+	{
+		psMark = pcUnit->masThreadMarks.Get(i);
+		if ((paiSkipped->GetValue(psMark->uiFile) == 0) && (psMark->iSymbol >= 0))
+		{
+			AddKeptSymbol(pcUnit, paiSymbols, (size)psMark->iSymbol);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The index's symbol for the unit's key uiKey in paiSymbols, made if it
+// hasn't one yet (AddKeptSymbols).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPIndex::AddKeptSymbol(CCPPIndexUnit* pcUnit, CArrayInt* paiSymbols, size uiKey)
+{
+	if (paiSymbols->GetValue(uiKey) < 0)
+	{
+		paiSymbols->SetValue(uiKey, GetSymbolIndex(pcUnit->mcKeys.GetKey(uiKey), (ECPPSymbolKind)pcUnit->maiKinds.GetValue(uiKey)));
+	}
 }
 
 
