@@ -55,6 +55,7 @@ void KillActionCriteria(UInputChordCriteria* puCriteria)
 // array of UInputChordCriteria), then the array.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: kill each then the array, as CLinePositionCache::KillRows does its rows; each element here is a union killed by its kind.
 static void KillActionCriterias(CArrayBlock* pausCriteria)
 {
 	size	i;
