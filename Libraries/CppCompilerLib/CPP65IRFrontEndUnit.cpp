@@ -292,7 +292,7 @@ bool CCPP65IRFrontEnd::FinishUnit(void)
 
 	for (ui = 0; ui < masWritten.NumElements(); ui++)
 	{
-		masWritten.Get(ui)->szLabel.Kill();
+		KillWritten(masWritten.Get(ui));
 	}
 	masWritten.ReInit();
 	return true;

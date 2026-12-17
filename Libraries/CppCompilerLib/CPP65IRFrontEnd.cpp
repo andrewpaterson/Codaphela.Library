@@ -139,7 +139,6 @@ void CCPP65IRFrontEnd::SetStatistics(CCPPCompileStatistics* pcStatistics)
 void CCPP65IRFrontEnd::Kill(void)
 {
 	size				ui;
-	size				uj;
 	SCPP65IRWritten*	psWritten;
 
 	mmFunctionStrings.Kill();
@@ -154,15 +153,7 @@ void CCPP65IRFrontEnd::Kill(void)
 	for (ui = 0; ui < masWritten.NumElements(); ui++)
 	{
 		psWritten = masWritten.Get(ui);
-		psWritten->szLabel.Kill();
-		psWritten->szName.Kill();
-		for (uj = 0; uj < psWritten->asVariables.NumElements(); uj++)
-		{
-			psWritten->asVariables.Get(uj)->szName.Kill();
-		}
-		psWritten->asVariables.Kill();
-		psWritten->szStatics.Kill();
-		FreeWritten(psWritten);
+		KillWritten(psWritten);
 
 		//Code not given to the unit's assembly (a unit generated again, or one that failed) leaves the store.
 		if (!mbCodeGiven)
@@ -1642,6 +1633,28 @@ bool CCPP65IRFrontEnd::GenerateCode(CIRFunction* pcFunction, const char* szLabel
 	mpcBackend->Kill();
 	cErrors.Kill();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A written function is done with: its strings, its variables and what the
+// back end kept about it.  FinishUnit's ReInit and Kill both come here.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPP65IRFrontEnd::KillWritten(SCPP65IRWritten* psWritten)
+{
+	size	ui;
+
+	psWritten->szLabel.Kill();
+	psWritten->szName.Kill();
+	for (ui = 0; ui < psWritten->asVariables.NumElements(); ui++)
+	{
+		psWritten->asVariables.Get(ui)->szName.Kill();
+	}
+	psWritten->asVariables.Kill();
+	psWritten->szStatics.Kill();
+	FreeWritten(psWritten);
 }
 
 

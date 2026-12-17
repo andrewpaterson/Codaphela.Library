@@ -360,6 +360,7 @@ protected:
 	void			EndWriting(void);
 	void			OptimiserWarnings(CChars* pszWarnings);
 	bool			GenerateCode(CIRFunction* pcFunction, const char* szLabel, CChars* pszCode, CIRWrittenFunction** ppcWritten);
+	void			KillWritten(SCPP65IRWritten* psWritten);
 	void			FreeWritten(SCPP65IRWritten* psWritten);
 	bool			Unsupported(const char* szFile, int iLine);
 	bool			BitFieldAddress(const char* szFile, int iLine);
