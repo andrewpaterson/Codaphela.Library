@@ -26,8 +26,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 #define __METHOD__ MethodToString(__FILE__, __LINE__, __ENGINE_PRETTY_FUNCTION__)
-//Each thread has its own scratch pad (16KB).  A W65C816 program's threads have theirs in its bank 0, beside their stacks
-//(HCP65's Kernal/ThreadsPlan.txt T6), where 16KB each leaves room for two: there it is 2KB.
+//Each thread has its own scratch pad (16KB).  A W65C816 program's threads have theirs in its bank 0, beside their
+//stacks, where 16KB each leaves room for two: there it is 2KB.
 #if defined(__LIBC65__) && defined(__HCP65_THREADS__)
 #define LOG_TO_STRING_SCRATCH_PAD_SIZE	8
 #define LOG_TO_STRING_MAX_LENGTH		256

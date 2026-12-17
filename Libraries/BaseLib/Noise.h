@@ -23,7 +23,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Float32Vec3.h"
 
 
-//Noise for procedural textures and shapes (ProceduralLib/TexturePlan.txt, Noise): functions of a point in space and a seed,
+//Noise for procedural textures and shapes: functions of a point in space and a seed,
 //the same on every machine, with nothing to set up.  A unit of space is one lattice cube: features are about a unit across.
 //
 //Each takes the width of what is looking (a texel, in the noise's units) where it matters, and gives its average over that

@@ -25,7 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "SharedMutex.h"
 
 
-//The HCP65's kernal's threads (HCP65's Kernal/ThreadsPlan.txt T8): the shared mutex's counts in maMutex, read and
+//The HCP65's kernal's threads: the shared mutex's counts in maMutex, read and
 //changed under its own lock word, and a word its waiters sleep on, which every release that may let one in changes.
 //A thread waiting to hold it alone stops later shared holds being taken, as Windows' and Linux's do.
 struct SSharedMutexW65C816

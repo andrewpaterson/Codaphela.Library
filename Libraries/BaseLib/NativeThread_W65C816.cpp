@@ -27,7 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "NativeThread.h"
 
 
-//The HCP65's kernal's threads (HCP65's Kernal/ThreadsPlan.txt T8): maThread holds the kernal's ID of the thread.
+//The HCP65's kernal's threads: maThread holds the kernal's ID of the thread.
 #define ThreadID(maThread)	(*(uint16*)(maThread))
 
 
@@ -76,7 +76,7 @@ void CNativeThread::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The thread's stack is uiStackSize bytes of the program's bank 0, or
-// KERNAL_THREADS_STACK_SIZE's if 0 (HCP65's Kernal/ThreadsPlan.txt Q13):
+// KERNAL_THREADS_STACK_SIZE's if 0:
 // the kernal rounds it up to 256 bytes.
 //
 //////////////////////////////////////////////////////////////////////////

@@ -302,7 +302,7 @@ bool CFreeList::RemoveExisiting(SFNode* psNode, void* pvData)
 	iNodeStart = (ptr)(psNode) + iBitArraySize + sizeof(SFNode) + psNode->iOffset;
 	iDataPos = (ptr)pvData;
 	//In 32 bits: a chunk is at most a slab or 256 strides of 16 bits, and a 64-bit divide takes several times as long
-	//(a stack Ptr's drop divides here, ThreadSafetyPlan.txt).
+	//(a stack Ptr's drop divides here).
 	iPos = (size)((uint32)(iDataPos - iNodeStart) / (uint32)muiStride);
 
 	//Remove the element from the chunk.

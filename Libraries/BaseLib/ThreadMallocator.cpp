@@ -224,8 +224,7 @@ void CThreadMallocatorArena::FreeToChunk(void* pv)
 //
 // Its thread is ending: what other threads freed into it is taken back, the front lists are emptied into it, and
 // every chunk with nothing allocated goes back to the operating system but the one kept, which goes too if
-// bGiveBackChunk.  What other threads free into it afterwards waits for the thread that takes it next
-// (ThreadSafetyPlan.txt questions 5 and 9).
+// bGiveBackChunk.  What other threads free into it afterwards waits for the thread that takes it next.
 //
 //////////////////////////////////////////////////////////////////////////
 void CThreadMallocatorArena::Empty(bool bGiveBackChunk)
@@ -476,7 +475,7 @@ void CThreadMallocator::ReleaseArena(CThreadMallocatorArena* pcArena)
 //
 // Every arena no thread has that other threads have freed into since its thread ended is taken, emptied as an ending
 // thread's is, and given back: else what a thread handed on is freed into its arena after it has gone, and its
-// chunks stay until a thread takes that arena, which may be never (ThreadSafetyPlan.txt question 9).  One pass over
+// chunks stay until a thread takes that arena, which may be never.  One pass over
 // the arenas, each taken as TakeArena takes one, so an arena that is freed into again while it is emptied waits for
 // the next thread to end.  Arenas are never taken off the list, and an arena's next never changes once it is on it.
 //

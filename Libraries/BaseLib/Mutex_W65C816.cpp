@@ -25,7 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Mutex.h"
 
 
-//The HCP65's kernal's threads (HCP65's Kernal/ThreadsPlan.txt T8): the mutex is a lock word at the start of maMutex,
+//The HCP65's kernal's threads: the mutex is a lock word at the start of maMutex,
 //taken with an atomic exchange, a thread that finds it held sleeping on it in the kernal (KernalThreads_W65C816.h).
 #define MutexWord(maMutex)	((volatile uint16*)(maMutex))
 

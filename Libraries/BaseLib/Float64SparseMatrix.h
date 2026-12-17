@@ -28,8 +28,8 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 //A matrix most of whose numbers are zero, held as the others (its entries): each one's row, column and value, added in any
 //order.  Two entries at one place add.  Multiplying by it or its transpose looks at each entry once.
 //
-//It's for linear least squares problems too big to solve directly (SupportLib's UnwrapPlan.txt: LSCM's unknowns are a
-//chart's UVs).  Float64 throughout, as a big system's sums lose float32's precision.
+//It's for linear least squares problems too big to solve directly (LSCM's unknowns are a chart's UVs).  Float64
+//throughout, as a big system's sums lose float32's precision.
 class CFloat64SparseMatrix
 {
 public:

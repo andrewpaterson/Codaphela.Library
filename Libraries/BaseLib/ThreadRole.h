@@ -25,8 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 //Which thread code runs on and which threads it waits for, for the Analyse command's ThreadRole check (HCP65-IDE's
-//InspectionLib; CommonLibraries' ThreadSafetyPlan.txt step 26).  The check reads the marks from the index; they
-//change nothing a compiler makes.
+//InspectionLib).  The check reads the marks from the index; they change nothing a compiler makes.
 //
 //A thread's name is declared once, at namespace scope, in a header of the program's:
 //
@@ -41,7 +40,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 //  THREAD_RUNS(Edits);       a function handing a job (a function pointer argument) on to the thread.
 //  THREAD_WAITS(Runner);     a function waiting for the thread by other means (a condition variable).
 //  THREAD_RESUMES(Runner);   a function letting a thread it waited for go on (the end of a pause): LockConsistency
-//                            takes the thread as quiet between the wait and this (ThreadSafetyPlan.txt step 27).
+//                            takes the thread as quiet between the wait and this.
 //  THREAD_ON(Window);        a function that runs on the thread: an assertion, reported if the check works out
 //                            otherwise.  One name a mark; a function on several threads has a mark for each.
 //

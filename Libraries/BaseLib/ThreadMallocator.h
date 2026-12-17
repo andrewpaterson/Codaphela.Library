@@ -50,8 +50,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 //threads freed into it, empties its front lists and gives every chunk with nothing allocated back to the operating
 //system, and does the same to every arena whose thread has ended that other threads have freed into since.  That
 //keeps no memory for threads that are gone, and costs a thread that starts later the fresh chunks it maps and writes
-//to; a program that starts and ends threads often may keep the empty chunk, or leave the arena as it
-//is (StandardLib/ThreadSafetyPlan.txt question 9).
+//to; a program that starts and ends threads often may keep the empty chunk, or leave the arena as it is.
 //
 //Memory from malloc is not this allocator's and must go back to free (and this allocator's must come back here):
 //Free reports a pointer it didn't allocate, when it can tell.

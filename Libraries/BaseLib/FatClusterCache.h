@@ -33,7 +33,7 @@ protected:
 
 public:
 	//puiCache is the cluster's buffer (uiClusterSize bytes the caller keeps until Kill), or NULL to malloc it: the
-	//HCP65 kernal gives its open files buffers in main memory (HCP65-IDE's TestBaseLibOnHCP65Plan.txt T4).
+	//HCP65 kernal gives its open files buffers in main memory.
 	void	Init(CFileDrive* pcDrive, uint16 uiClusterSize, uint16 uiSectorSize, uint8* puiCache = NULL) noexcept;
 	void	Kill(void) noexcept;
 

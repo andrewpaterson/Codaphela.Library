@@ -25,7 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ConditionVariable.h"
 
 
-//The HCP65's kernal's threads (HCP65's Kernal/ThreadsPlan.txt T8): the condition variable is a word at the start of
+//The HCP65's kernal's threads: the condition variable is a word at the start of
 //maCondition that every wake adds one to.  A waiter reads it before it unlocks the mutex and sleeps while it still
 //holds that, so a wake that comes between the unlock and the sleep has changed it and the sleep returns at once.
 #define ConditionWord(maCondition)	((volatile uint16*)(maCondition))
