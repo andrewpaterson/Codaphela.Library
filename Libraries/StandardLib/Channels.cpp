@@ -43,10 +43,10 @@ void CChannels::PrivateInit(void)
 	miBitStride = 0;
 	mbOnlyBasicTypes = true;
 	mabData.Init();
-	mpvUserData = NULL;
+	mpuiUserData = NULL;
 
 	mpsChangingDesc = NULL;
-	mpvDataCache = NULL;
+	mpuiDataCache = NULL;
 	mpmicChannelDebugs = NULL;
 }
 
@@ -154,9 +154,9 @@ void CChannels::Class(void)
 	//Save and Load write the sizes and channels (WriteSize keeps 32 and 64 bit files the same); the pointers load as NULL.
 	U_Unknown(CArrayChannelOffset, masChannelOffsets);
 	U_Unknown(CArrayLargeChar, mabData);
-	U_Pointer(mpvUserData);
+	U_Pointer(mpuiUserData);
 	U_Pointer(mpsChangingDesc);
-	U_Pointer(mpvDataCache);
+	U_Pointer(mpuiDataCache);
 	U_Pointer(mpmicChannelDebugs);
 }
 
@@ -172,8 +172,8 @@ void CChannels::Free(void)
 	miSize = 0;
 	miByteStride = 0;
 	miBitStride = 0;
-	mpvUserData = NULL;
-	mpvDataCache = NULL;
+	mpuiUserData = NULL;
+	mpuiDataCache = NULL;
 
 	FreeChangingDesc();
 	SafeKill(mpmicChannelDebugs);
@@ -205,7 +205,7 @@ bool CChannels::Load(CObjectReader* pcFile)
 	ReturnOnFalse(pcFile->ReadSize(&miBitStride));
 	ReturnOnFalse(pcFile->ReadBool(&mbOnlyBasicTypes));
 	ReturnOnFalse(mabData.Read(pcFile));
-	mpvDataCache = mabData.GetData();
+	mpuiDataCache = mabData.GetData();
 	return true;
 }
 
@@ -247,7 +247,7 @@ void CChannels::BeginChange(void)
 	}
 	mpsChangingDesc->Init();
 	mpsChangingDesc->iSize = miSize;
-	mpsChangingDesc->pvUserData = mpvUserData;
+	mpsChangingDesc->pvUserData = mpuiUserData;
 }
 
 
@@ -530,19 +530,19 @@ bool CChannels::EndChange(void)
 	bResult = true;
 	if (IsChanging())
 	{
-		if (mpvUserData != mpsChangingDesc->pvUserData)
+		if (mpuiUserData != mpsChangingDesc->pvUserData)
 		{
-			//Switch between using mabData and mpvUserData.
-			if ((mpvUserData == NULL) && (mpsChangingDesc->pvUserData != NULL))
+			//Switch between using mabData and mpuiUserData.
+			if ((mpuiUserData == NULL) && (mpsChangingDesc->pvUserData != NULL))
 			{
 				FreeData();
 			}
-			else if ((mpvUserData != NULL) && (mpsChangingDesc->pvUserData == NULL))
+			else if ((mpuiUserData != NULL) && (mpsChangingDesc->pvUserData == NULL))
 			{
 				//Fresh data of the channels' own: the user's data stays the user's, and isn't copied.
 				AllocateData();
 			}
-			mpvUserData = (char*)mpsChangingDesc->pvUserData;
+			mpuiUserData = (char*)mpsChangingDesc->pvUserData;
 		}
 
 		if (!IsUserAllocated())
@@ -597,7 +597,7 @@ bool CChannels::EndChange(void)
 		}
 		else  //Using user allocated memory.
 		{
-			//This assumes the mpvUserData is *already* in the form being specified.
+			//This assumes the mpuiUserData is *already* in the form being specified.
 			uiRemoved = mpsChangingDesc->asRemovedChannels.NumElements();
 			for (i = 0; i < uiRemoved; i++)
 			{
@@ -629,11 +629,11 @@ bool CChannels::EndChange(void)
 
 	if (IsUserAllocated())
 	{
-		mpvDataCache = mpvUserData;
+		mpuiDataCache = mpuiUserData;
 	}
 	else
 	{
-		mpvDataCache = mabData.GetData();
+		mpuiDataCache = mabData.GetData();
 	}
 	return bResult;
 }
@@ -878,8 +878,8 @@ void CChannels::SetData(void* pvMem)
 	}
 	else if (IsUserAllocated())
 	{
-		mpvUserData = (char*)pvMem;
-		mpvDataCache = (char*)pvMem;
+		mpuiUserData = (char*)pvMem;
+		mpuiDataCache = (char*)pvMem;
 	}
 }
 
@@ -936,7 +936,7 @@ void CChannels::FreeData(void)
 	if (!IsUserAllocated())
 	{
 		mabData.Kill();
-		mpvDataCache = NULL;
+		mpuiDataCache = NULL;
 	}
 }
 
@@ -953,7 +953,7 @@ char* CChannels::GetData(void) const
 		return NULL;
 	}
 
-	return mpvDataCache;
+	return mpuiDataCache;
 }
 
 
@@ -978,7 +978,7 @@ void CChannels::AllocateData(void)
 //////////////////////////////////////////////////////////////////////////
 bool CChannels::IsUserAllocated(void) const
 {
-	return (mpvUserData != NULL);
+	return (mpuiUserData != NULL);
 }
 
 
@@ -1020,7 +1020,7 @@ void CChannels::GetNative(lsize iPos, CChannel* pcChannel, void* pvDest)
 	uiByteSize = pcChannel->miByteSize < sizeof(uint64) ? pcChannel->miByteSize : sizeof(uint64);
 	if (pcChannel->Is8BitAligned() && (miByteStride != 0))
 	{
-		memcpy(pvDest, &mpvDataCache[iPos * miByteStride + pcChannel->miByteOffset], uiByteSize);
+		memcpy(pvDest, &mpuiDataCache[iPos * miByteStride + pcChannel->miByteOffset], uiByteSize);
 	}
 	else
 	{
@@ -1029,10 +1029,10 @@ void CChannels::GetNative(lsize iPos, CChannel* pcChannel, void* pvDest)
 		uiNumBits = pcChannel->miBitSize < 64 ? pcChannel->miBitSize : 64;
 		if (pcChannel->bReverse && (pcChannel->miByteSize == CHANNEL_NON_ALIGNED_BYTES))
 		{
-			CopyBitsReverseHiLo(pvDest, 0, mpvDataCache, uiBitPos, uiNumBits, true);
+			CopyBitsReverseHiLo(pvDest, 0, mpuiDataCache, uiBitPos, uiNumBits, true);
 			return;
 		}
-		CopyBits(pvDest, 0, mpvDataCache, uiBitPos, uiNumBits, true);
+		CopyBits(pvDest, 0, mpuiDataCache, uiBitPos, uiNumBits, true);
 	}
 
 	if (pcChannel->bReverse)
@@ -1065,7 +1065,7 @@ void CChannels::SetNative(lsize iPos, CChannel* pcChannel, void* pvSource)
 
 	if (pcChannel->Is8BitAligned() && (miByteStride != 0))
 	{
-		memcpy(&mpvDataCache[iPos * miByteStride + pcChannel->miByteOffset], pvSource, uiByteSize);
+		memcpy(&mpuiDataCache[iPos * miByteStride + pcChannel->miByteOffset], pvSource, uiByteSize);
 		return;
 	}
 
@@ -1073,11 +1073,11 @@ void CChannels::SetNative(lsize iPos, CChannel* pcChannel, void* pvSource)
 	uiNumBits = pcChannel->miBitSize < 64 ? pcChannel->miBitSize : 64;
 	if (pcChannel->bReverse && (pcChannel->miByteSize == CHANNEL_NON_ALIGNED_BYTES))
 	{
-		CopyBitsReverseHiLo(mpvDataCache, uiBitPos, pvSource, 0, uiNumBits, false);
+		CopyBitsReverseHiLo(mpuiDataCache, uiBitPos, pvSource, 0, uiNumBits, false);
 	}
 	else
 	{
-		CopyBits(mpvDataCache, uiBitPos, pvSource, 0, uiNumBits, false);
+		CopyBits(mpuiDataCache, uiBitPos, pvSource, 0, uiNumBits, false);
 	}
 }
 
@@ -1246,7 +1246,7 @@ void CChannels::Black(void)
 		if (IsUserAllocated())
 		{
 			//mabData is empty when the data belongs to the user.
-			memset(mpvUserData, 0, GetByteSize());
+			memset(mpuiUserData, 0, GetByteSize());
 		}
 		else
 		{
@@ -1267,7 +1267,7 @@ void CChannels::White(void)
 		if (IsUserAllocated())
 		{
 			//mabData is empty when the data belongs to the user.
-			memset(mpvUserData, 0xff, GetByteSize());
+			memset(mpuiUserData, 0xff, GetByteSize());
 		}
 		else
 		{
@@ -1306,15 +1306,15 @@ void CChannels::CopyIntoInitialised(CChannels* pcSource)
 	miBitStride = pcSource->miBitStride;
 	mbOnlyBasicTypes = pcSource->mbOnlyBasicTypes;
 	mabData.Copy(&pcSource->mabData);
-	mpvUserData = pcSource->mpvUserData;
+	mpuiUserData = pcSource->mpuiUserData;
 
 	if (IsUserAllocated())
 	{
-		mpvDataCache = mpvUserData;
+		mpuiDataCache = mpuiUserData;
 	}
 	else
 	{
-		mpvDataCache = mabData.GetData();
+		mpuiDataCache = mabData.GetData();
 	}
 
 	if (pcSource->IsChanging())

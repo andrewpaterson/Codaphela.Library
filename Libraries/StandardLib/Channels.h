@@ -43,10 +43,10 @@ protected:
 	bool						mbOnlyBasicTypes;	//Channels are only chars, shorts, ints, longs and floats.  Nothing bit'ty.
 
 	CArrayLargeChar				mabData;
-	char*						mpvUserData;
+	char*						mpuiUserData;
 
 	SChannelsChangingDesc*		mpsChangingDesc;
-	char*						mpvDataCache;		//A pointer to either mabData.pvArray or mpvUserData
+	char*						mpuiDataCache;		//A pointer to either mabData.pvArray or mpuiUserData
 
 	CMapIntChannelDescriptor*	mpmicChannelDebugs;
 
