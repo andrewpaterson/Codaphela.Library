@@ -2,9 +2,7 @@
 #define __LIFE_CYCLE_H__
 #include "IntegerHelper.h"
 #include "ConstructorCall.h"
-
-
-class CKillable;
+#include "Killable.h"
 
 
 #define LIFE_CYCLE_FLAG_KILL 0x01
@@ -212,16 +210,16 @@ bool CLifeInit<M>::MustFree(void)
 template <class M>
 void CLife<M>::Kill(void)
 {
-	CKillable*	mpcKillable;
+	CKillable*	pcKillable;
 
 	if (mppcLifeCycleObject)
 	{
-		mpcKillable = *mppcLifeCycleObject;
-		if (mpcKillable)
+		pcKillable = *mppcLifeCycleObject;
+		if (pcKillable)
 		{
 			if (MustKill())
 			{
-				mpcKillable->Kill();
+				pcKillable->Kill();
 				mcFlags = (mcFlags & LIFE_CYCLE_FLAG_MASK) | LIFE_CYCLE_KILLED;
 			}
 			if (MustFree())
