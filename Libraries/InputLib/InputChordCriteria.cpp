@@ -51,6 +51,56 @@ void KillActionCriteria(UInputChordCriteria* puCriteria)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Kills each criteria in pausCriteria (a group's or an ordered criteria's
+// array of UInputChordCriteria), then the array.
+//
+//////////////////////////////////////////////////////////////////////////
+static void KillActionCriterias(CArrayBlock* pausCriteria)
+{
+	size	i;
+	size	uiNumElements;
+
+	uiNumElements = pausCriteria->NumElements();
+	for (i = 0; i < uiNumElements; i++)
+	{
+		KillActionCriteria((UInputChordCriteria*)pausCriteria->Get(i));
+	}
+	pausCriteria->Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A criteria that pcEvaluator is active, added to pausCriteria.
+//
+//////////////////////////////////////////////////////////////////////////
+static CActiveInputChordCriteria* AddActiveCriteria(CArrayBlock* pausCriteria, CInputSourceEvaluator* pcEvaluator)
+{
+	UInputChordCriteria*	puCriteria;
+
+	puCriteria = (UInputChordCriteria*)pausCriteria->Add();
+	puCriteria->cActive.Init(pcEvaluator);
+	return &puCriteria->cActive;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A criteria that pcEvaluator is inactive, added to pausCriteria.
+//
+//////////////////////////////////////////////////////////////////////////
+static CInactiveInputChordCriteria* AddInactiveCriteria(CArrayBlock* pausCriteria, CInputSourceEvaluator* pcEvaluator)
+{
+	UInputChordCriteria*	puCriteria;
+
+	puCriteria = (UInputChordCriteria*)pausCriteria->Add();
+	puCriteria->cInactive.Init(pcEvaluator);
+	return &puCriteria->cInactive;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void ToStringActionCriteria(UInputChordCriteria* puCriteria, CChars* psz)
@@ -217,17 +267,7 @@ void CGroupInputChordCriteria::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CGroupInputChordCriteria::Kill(void)
 {
-	size					i;
-	UInputChordCriteria*	puCriteria;
-	size					uiSize;
-
-	uiSize = Size();
-	for (i = 0; i < uiSize; i++)
-	{
-		puCriteria = (UInputChordCriteria*)mausBasicActionCriteria.Get(i);
-		KillActionCriteria(puCriteria);
-	}
-	mausBasicActionCriteria.Kill();
+	KillActionCriterias(&mausBasicActionCriteria);
 	eAction = BAA_Unknown;
 }
 
@@ -325,11 +365,7 @@ void CGroupInputChordCriteria::ToString(CChars* psz)
 //////////////////////////////////////////////////////////////////////////
 CActiveInputChordCriteria* CGroupInputChordCriteria::AddActiveAction(CInputSourceEvaluator* pcAction)
 {
-	UInputChordCriteria*	puCriteria;
-
-	puCriteria = (UInputChordCriteria*)mausBasicActionCriteria.Add();
-	puCriteria->cActive.Init(pcAction);
-	return &puCriteria->cActive;
+	return AddActiveCriteria(&mausBasicActionCriteria, pcAction);
 }
 
 
@@ -339,11 +375,7 @@ CActiveInputChordCriteria* CGroupInputChordCriteria::AddActiveAction(CInputSourc
 //////////////////////////////////////////////////////////////////////////
 CInactiveInputChordCriteria* CGroupInputChordCriteria::AddInactiveAction(CInputSourceEvaluator* pcAction)
 {
-	UInputChordCriteria*	puCriteria;
-
-	puCriteria = (UInputChordCriteria*)mausBasicActionCriteria.Add();
-	puCriteria->cInactive.Init(pcAction);
-	return &puCriteria->cInactive;
+	return AddInactiveCriteria(&mausBasicActionCriteria, pcAction);
 }
 
 
@@ -364,7 +396,8 @@ void COrderedInputChordCriteria::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void COrderedInputChordCriteria::Kill(void)
 {
-	((CGroupInputChordCriteria*)this)->Kill();
+	KillActionCriterias(&mausBasicActionCriteria);
+	eAction = BAA_Unknown;
 }
 
 
@@ -465,7 +498,7 @@ void COrderedInputChordCriteria::ToString(CChars* psz)
 //////////////////////////////////////////////////////////////////////////
 CActiveInputChordCriteria* COrderedInputChordCriteria::AddActiveAction(CInputSourceEvaluator* pcAction)
 {
-	return ((CGroupInputChordCriteria*)this)->AddActiveAction(pcAction);
+	return AddActiveCriteria(&mausBasicActionCriteria, pcAction);
 }
 
 
@@ -475,7 +508,7 @@ CActiveInputChordCriteria* COrderedInputChordCriteria::AddActiveAction(CInputSou
 //////////////////////////////////////////////////////////////////////////
 CInactiveInputChordCriteria* COrderedInputChordCriteria::AddInactiveAction(CInputSourceEvaluator* pcAction)
 {
-	return ((CGroupInputChordCriteria*)this)->AddInactiveAction(pcAction);
+	return AddInactiveCriteria(&mausBasicActionCriteria, pcAction);
 }
 
 
@@ -514,6 +547,13 @@ COrderedInputChordCriteria* COrderedInputChordCriteria::AddOrderedAction(void)
 //////////////////////////////////////////////////////////////////////////
 void COrderedInputChordCriteria::RemoveLastAction(void)
 {
-	mausBasicActionCriteria.RemoveTail();
+	UInputChordCriteria*	puCriteria;
+
+	puCriteria = (UInputChordCriteria*)mausBasicActionCriteria.Tail();
+	if (puCriteria != NULL)
+	{
+		KillActionCriteria(puCriteria);
+		mausBasicActionCriteria.RemoveTail();
+	}
 }
 
