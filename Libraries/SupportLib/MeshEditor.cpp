@@ -624,7 +624,7 @@ void CMeshEditor::RemoveCorner(int iCorner)
 void CMeshEditor::RemovedFaces(CArrayInt* paiOldEdges, CArrayLargeInt* paiNewFace, int iRemovedCorner)
 {
 	CMeshConnectivity*	pcConn;
-	CCornerEdgesMap*	pcMap;
+	SCornerEdgesMap*	pcMap;
 	CArrayLargeChar		acOldVisibility;
 	CArrayBit			abOld;
 	lsize				uiOldEdges;

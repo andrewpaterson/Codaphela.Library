@@ -35,7 +35,7 @@ typedef CArrayLargeTemplate<CMeshFace>		CArrayFace;
 
 
 //This is an intermediate struct for generating connectivity.
-struct CCornerEdgesMap
+struct SCornerEdgesMap
 {
 	//int	iSmallCornerIndex;  //Implied by position in array.
 	CArrayEmbeddedInt		maiLargerCornerIndex;
@@ -45,7 +45,7 @@ struct CCornerEdgesMap
 	void	Kill(void);
 };
 
-typedef	CArrayLargeTemplate<CCornerEdgesMap>	CArrayCornerEdgesMap;
+typedef	CArrayLargeTemplate<SCornerEdgesMap>	CArrayCornerEdgesMap;
 
 
 //Positions belongs in here, not separate.
@@ -91,7 +91,7 @@ public:
 	CMeshCorner*	GetCorner(int iElementNum);
 	CMeshEdge*		GetEdge(int iElementNum);
 	CMeshFace*		GetFace(int iElementNum);
-	CCornerEdgesMap*	GetCornerEdgesMap(int iElementNum);
+	SCornerEdgesMap*	GetCornerEdgesMap(int iElementNum);
 	SAdjFaces		GetAdjacentFaces(int iFaceNum);
 
 	int				GenerateConnectivity(void);  //Returns how many edges were new.

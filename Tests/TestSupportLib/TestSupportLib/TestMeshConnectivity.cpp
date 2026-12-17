@@ -31,7 +31,7 @@ void TestMeshEdgeConnectivity(void)
 	CMeshEditor				cMeshEditor;
 	CMeshConnectivity*		pcConn;
 	size					i;
-	CCornerEdgesMap*		pcCornerEdgesMap;
+	SCornerEdgesMap*		pcCornerEdgesMap;
 
 	cMesh.Init();
 	cMeshEditor.Init(&cMesh);

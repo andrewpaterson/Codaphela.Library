@@ -32,7 +32,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CCornerEdgesMap::Init(void)
+void SCornerEdgesMap::Init(void)
 {
 	maiLargerCornerIndex.Init();
 	maiEdgeIndex.Init();
@@ -43,7 +43,7 @@ void CCornerEdgesMap::Init(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CCornerEdgesMap::Kill(void)
+void SCornerEdgesMap::Kill(void)
 {
 	maiLargerCornerIndex.Kill();
 	maiEdgeIndex.Kill();
@@ -214,7 +214,7 @@ void CMeshConnectivity::KillCorners(void)
 void CMeshConnectivity::KillCornerEdgesMap(void)
 {
 	lsize				i;
-	CCornerEdgesMap*	pcCornerEdgeMap;
+	SCornerEdgesMap*	pcCornerEdgeMap;
 	lsize				uiNumElements;
 
 	uiNumElements = mcCornerEdgesMap.NumElements();
@@ -386,7 +386,7 @@ int* CMeshConnectivity::GetFaceCorners(int iElementNum)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CCornerEdgesMap* CMeshConnectivity::GetCornerEdgesMap(int iElementNum)
+SCornerEdgesMap* CMeshConnectivity::GetCornerEdgesMap(int iElementNum)
 {
 	GenerateConnectivity();
 	return mcCornerEdgesMap.SafeGet(iElementNum);
@@ -516,7 +516,7 @@ bool CMeshConnectivity::IsGenerated(void) const
 void CMeshConnectivity::GenerateCorners(void)
 {
 	CMeshCorner*		pcCorner;
-	CCornerEdgesMap*	pcCornerEdgesMap;
+	SCornerEdgesMap*	pcCornerEdgesMap;
 
 	while (mcCorners.NumElements() < muiNumCorners)
 	{
@@ -573,7 +573,7 @@ int CMeshConnectivity::GenerateEdgeConnectivity(CMeshFace* pcFace, int iFaceNum,
 	int					iEdgeIndex;
 	CMeshCorner*		pcCornerSmall;
 	CMeshCorner*		pcCornerLarger;
-	CCornerEdgesMap*	pcCornerEdgesMap;
+	SCornerEdgesMap*	pcCornerEdgesMap;
 	int					iAddedEdges;
 
 	iCornerSmall = pcFace->maiCorner[iC1];
