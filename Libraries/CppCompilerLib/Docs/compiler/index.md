@@ -62,6 +62,7 @@ The two processors are very different targets:
 
 ## Pages
 
+- [Quick Start](quick-start.md): build the Program template, run it on the emulator and read what the compiler wrote.
 - [Building Programs](building.md): `hcp65build`, its build configurations and what it writes.
 - [Supported C++](language.md): the language, the types on each processor, the extensions and what isn't supported.
 - [Inside the Compiler](inside.md): the stages from source text to assembly.
