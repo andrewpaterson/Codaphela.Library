@@ -58,8 +58,9 @@ public:
 
 	const char*		GetFilename(void) const;
 
-	//Generally you shouldn't use these.  Use WriteData instead.
+	//Generally you shouldn't use this.  Use CFileWriter::WriteData instead.
 	lsize		Write(const void* pvSource, lsize iSize, lsize iCount) override;
+	//Generally you shouldn't use this.  Use CFileReader::ReadData instead.
 	lsize		Read(void* pvDest, lsize iSize, lsize iCount) override;
 };
 

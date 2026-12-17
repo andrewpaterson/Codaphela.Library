@@ -144,8 +144,8 @@ bool CInputChordReader::ReadActive(CMarkupTag* pcTag, CInputChordDesc* pcChordDe
 	CInputSourceDesc*			pcSource;
 	CInputCategoryGeneric*		pcGeneric;
 
-	szGeneric = pcTag->GetAttribute("Generic");
-	szFriendly = pcTag->GetAttribute("Friendly");
+	szGeneric = pcTag->GetStringAttribute("Generic");
+	szFriendly = pcTag->GetStringAttribute("Friendly");
 
 	if (!szGeneric && !szFriendly)
 	{

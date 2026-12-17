@@ -255,9 +255,9 @@ bool CInputDevicesReader::ReadDataFormatChannels(CMarkupTag* pcParentTag, CTypeN
 	pcTag = pcParentTag->GetTag("Channel", &sIter);
 	while (pcTag)
 	{
-		szType = pcTag->GetAttribute("Type");
-		szName = pcTag->GetAttribute("Name");
-		szCount = pcTag->GetAttribute("Count");
+		szType = pcTag->GetStringAttribute("Type");
+		szName = pcTag->GetStringAttribute("Name");
+		szCount = pcTag->GetStringAttribute("Count");
 
 		if (!szType || (strlen(szType) == 0))
 		{
@@ -331,7 +331,7 @@ bool CInputDevicesReader::ReadNamedDataFormat(CMarkupTag* pcParentTag, CTypeName
 	bool				bEmptyName;
 	CInputDataFormat*	pcFormat;
 
-	szName = pcParentTag->GetAttribute("Name");
+	szName = pcParentTag->GetStringAttribute("Name");
 	bEmptyName = (!szName || (strlen(szName) == 0));
 	if (bEmptyName)
 	{
@@ -363,7 +363,7 @@ CInputDataFormat* CInputDevicesReader::ReadDefinedDataFormat(CMarkupTag* pcParen
 	CInputDataFormat*	pcFormat;
 	bool				bResult;
 
-	szType = pcParentTag->GetAttribute("Type");
+	szType = pcParentTag->GetStringAttribute("Type");
 	bEmptyType = (!szType || (strlen(szType) == 0));
 	if (bEmptyType)
 	{
@@ -419,7 +419,7 @@ bool CInputDevicesReader::ReadDevices(CMarkupTag* pcParentTag, CTypeNames* pcTyp
 	pcTag = pcParentTag->GetTag("Device", &sIter);
 	while (pcTag)
 	{
-		szPhyscical = pcTag->GetAttribute("Physical");
+		szPhyscical = pcTag->GetStringAttribute("Physical");
 		bPhysical = true;
 		if (szPhyscical)
 		{
@@ -429,7 +429,7 @@ bool CInputDevicesReader::ReadDevices(CMarkupTag* pcParentTag, CTypeNames* pcTyp
 			}
 		}
 
-		szType = pcTag->GetAttribute("Type");
+		szType = pcTag->GetStringAttribute("Type");
 		if (!szType || (strlen(szType) == 0))
 		{
 			gcLogger.Error2("'", pcTag->GetName(), "' tag attribute 'Type' is empty", NULL);
@@ -645,7 +645,7 @@ bool CInputDevicesReader::ReadChanges(CMarkupTag* pcParentTag, CInputDeviceDesc*
 	pcTag = pcParentTag->GetTag("Rename", &sIter);
 	while (pcTag)
 	{
-		szExisting = pcTag->GetAttribute("Source");
+		szExisting = pcTag->GetStringAttribute("Source");
 		if (!szExisting || (strlen(szExisting) == 0))
 		{
 			gcLogger.Error2("'", pcTag->GetName(), "' tag attribute 'Source' is empty", NULL);
@@ -694,7 +694,7 @@ bool CInputDevicesReader::ReadSources(CMarkupTag* pcParentTag, CInputDeviceDesc*
 	CInputDeviceCopyContext		cCopyContext;
 	CChars						szDump;
 
-	szAttribute = pcParentTag->GetAttribute("Type");
+	szAttribute = pcParentTag->GetStringAttribute("Type");
 	if (!szAttribute || (strlen(szAttribute) == 0))
 	{
 		gcLogger.Error2("'", pcParentTag->GetName(), "' tag attribute 'Type' is empty", NULL);
@@ -813,7 +813,7 @@ bool CInputDevicesReader::ReadSource(CMarkupTag* pcParentTag, CInputDeviceDesc* 
 	CInputCategoryGeneric*	pcGeneric;
 	CChars					szDump;
 
-	szAttribute = pcParentTag->GetAttribute("Type");
+	szAttribute = pcParentTag->GetStringAttribute("Type");
 	if (!szAttribute || (strlen(szAttribute) == 0))
 	{
 		gcLogger.Error2("'", pcParentTag->GetName(), "' tag attribute 'Type' is empty", NULL);
@@ -854,7 +854,7 @@ bool CInputDevicesReader::ReadSource(CMarkupTag* pcParentTag, CInputDeviceDesc* 
 	pcRestTag = pcParentTag->GetTag("Rest");
 	if (pcRestTag)
 	{
-		szType = pcRestTag->GetAttribute("Type");
+		szType = pcRestTag->GetStringAttribute("Type");
 		if (!szType || (strlen(szType) == 0))
 		{
 			szFriendly.Kill();
@@ -887,7 +887,7 @@ bool CInputDevicesReader::ReadSource(CMarkupTag* pcParentTag, CInputDeviceDesc* 
 			return false;
 		}
 
-		szEmit = pcRestTag->GetAttribute("Emit");
+		szEmit = pcRestTag->GetStringAttribute("Emit");
 		if (szEmit)
 		{
 			if (strcmp(szEmit, "True") == 0)
@@ -997,7 +997,7 @@ bool CInputDevicesReader::ReadSourceValue(CMarkupTag* pcParentTag, CInputSourceD
 		return false;
 	}
 
-	szType = pcValueTag->GetAttribute("Type");
+	szType = pcValueTag->GetStringAttribute("Type");
 	if (!szType || (strlen(szType) == 0))
 	{
 		return false;
@@ -1199,7 +1199,7 @@ bool CInputDevicesReader::ReadValueChannel(CMarkupTag* pcParentTag, CInputSource
 	char							vTest[8];
 	TRISTATE						tResult;
 
-	szName = pcParentTag->GetAttribute("Name");
+	szName = pcParentTag->GetStringAttribute("Name");
 	if ((!szName || (strlen(szName) == 0)))
 	{
 		return false;
@@ -1313,7 +1313,7 @@ bool CInputDevicesReader::ReadVariables1(CMarkupTag* pcParentTag, CInputDeviceDe
 	char*						szAttribute;
 	int							iInitialValue;
 
-	szAttribute = pcParentTag->GetAttribute("Type");
+	szAttribute = pcParentTag->GetStringAttribute("Type");
 	if (!szAttribute || (strlen(szAttribute) == 0))
 	{
 		gcLogger.Error2("'", pcParentTag->GetName(), "' tag attribute 'Type' is empty", NULL);
@@ -1325,7 +1325,7 @@ bool CInputDevicesReader::ReadVariables1(CMarkupTag* pcParentTag, CInputDeviceDe
 		pcTag = pcParentTag->GetTag("Variable", &sIter);
 		while (pcTag)
 		{
-			szName = pcTag->GetAttribute("Name");
+			szName = pcTag->GetStringAttribute("Name");
 			if (!szName || (strlen(szName) == 0))
 			{
 				gcLogger.Error2("'", pcTag->GetName(), "' variable tag attribute 'Name' is empty", NULL);
@@ -1412,13 +1412,13 @@ bool CInputDevicesReader::ReadVariables2(CMarkupTag* pcParentTag, CInputDeviceDe
 	CInputDeviceDesc*			pcSourceDesc;
 	CInputDeviceCopyContext		cCopyContext;
 
-	szAttribute = pcParentTag->GetAttribute("Type");
+	szAttribute = pcParentTag->GetStringAttribute("Type");
 	if (strcmp(szAttribute, "Defined") == 0)
 	{
 		pcTag = pcParentTag->GetTag("Variable", &sIter);
 		while (pcTag)
 		{
-			szName = pcTag->GetAttribute("Name");
+			szName = pcTag->GetStringAttribute("Name");
 			pcVariable = pcDeviceDesc->GetVariable(szName);
 			pcValueTag = pcTag->GetTag("Value", &sValueIter);
 
@@ -1473,14 +1473,14 @@ bool CInputDevicesReader::ReadVariableValue1(CMarkupTag* pcValueTag, CInputDevic
 	char*						szValueName;
 	char*						szInitial;
 
-	szValueName = pcValueTag->GetAttribute("Name");
+	szValueName = pcValueTag->GetStringAttribute("Name");
 	if ((szValueName == NULL) || (strlen(szValueName) == 0))
 	{
 		gcLogger.Error("'Value' tag attribute 'Name' is empty");
 		return false;
 	}
 
-	szInitial = pcValueTag->GetAttribute("Initial");
+	szInitial = pcValueTag->GetStringAttribute("Initial");
 	if (szInitial)
 	{
 		if (strcmp("True", szInitial) == 0)
@@ -1521,10 +1521,10 @@ bool CInputDevicesReader::ReadVariableValue2(CMarkupTag* pcValueTag, CInputDevic
 	CInputDeviceVariableValueDesc*	pcVariableValueDesc;
 	char*							szInitial;
 
-	szValueName = pcValueTag->GetAttribute("Name");
+	szValueName = pcValueTag->GetStringAttribute("Name");
 	pcVariableValueDesc = pcVariable->GetValue(szValueName);
 
-	szInitial = pcValueTag->GetAttribute("Initial");
+	szInitial = pcValueTag->GetStringAttribute("Initial");
 	if (szInitial)
 	{
 		if (strcmp("True", szInitial) == 0)
@@ -1573,14 +1573,14 @@ bool CInputDevicesReader::ReadVariableValueVariable(CMarkupTag* pcTag, CInputDev
 	CInputDeviceVariableDesc*		pcConditionVariableDesc;
 	CInputDeviceVariableValueDesc*	pcConditionValueDesc;
 
-	szName = pcTag->GetAttribute("Name");
+	szName = pcTag->GetStringAttribute("Name");
 	if ((szName == NULL) || (strlen(szName) == 0))
 	{
 		gcLogger.Error("'Variable' tag attribute 'Name' is empty");
 		return false;
 	}
 
-	szEquals = pcTag->GetAttribute("Equals");
+	szEquals = pcTag->GetStringAttribute("Equals");
 	if ((szEquals == NULL) || (strlen(szEquals) == 0))
 	{
 		gcLogger.Error("'Variable' tag attribute 'Equals' is empty");
