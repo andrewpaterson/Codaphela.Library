@@ -95,6 +95,9 @@
     <None Include="Log.txt" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="..\..\SweepFixesPlan.txt">
+      <Filter>Plans</Filter>
+    </None>
     <None Include="..\..\TestSpeedPlan.txt">
       <Filter>Plans</Filter>
     </None>
