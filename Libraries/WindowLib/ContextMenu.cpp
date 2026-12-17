@@ -47,8 +47,7 @@ void CContextMenu::Init(Ptr<CComponent> pComponent, Ptr<CMenuContainer> pMenu, b
 //////////////////////////////////////////////////////////////////////////
 //
 // With a new empty menu in pTheme, for GetMenu's caller to add items to.
-// The menu is made held by this, so it and its items are built attached
-// (RootedBuildPlan.txt).
+// The menu is made held by this, so it and its items are built attached.
 //
 //////////////////////////////////////////////////////////////////////////
 void CContextMenu::Init(Ptr<CComponent> pComponent, Ptr<CWindowTheme> pTheme, bool bText)

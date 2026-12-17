@@ -34,10 +34,10 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #define TREE_TABLE_LEAST_WIDTH	24		//The least a column is dragged to.
 
 
-//A tree whose rows have columns, as Visual Studio's Locals and Watch windows are (Name | Value | Type, DebuggerPlan.txt
-//D1): a CTreeContainer's nodes and rows (only the rows in view have components) under captions, the first column the
-//nodes' names, each other a cell of each node's.  The sash between two captions is dragged to make the column left of
-//it wider or narrower; the last column takes what is left of the table's width.
+//A tree whose rows have columns, as Visual Studio's Locals and Watch windows are (Name | Value | Type): a
+//CTreeContainer's nodes and rows (only the rows in view have components) under captions, the first column the nodes'
+//names, each other a cell of each node's.  The sash between two captions is dragged to make the column left of it wider
+//or narrower; the last column takes what is left of the table's width.
 //
 //A column can be editable, the names' too (a Watch window's expressions).  Enter or a double click on a node edits the
 //editable cell under the pointer, or its first editable cell, in a field over it (the chevron and left and right open

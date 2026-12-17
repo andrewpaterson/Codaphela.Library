@@ -198,7 +198,7 @@ void CBarContainer::AppendLine(int32 iSpace, int32 iLength, ARGB32 sColour)
 //
 // The end goes after the last component: taking the space left over
 // until there is a stretch, then only the end gap.  Moved there, not
-// taken out and added again (RootedBuildPlan.txt step 5).
+// taken out and added again.
 //
 //////////////////////////////////////////////////////////////////////////
 void CBarContainer::PlaceEnd(void)

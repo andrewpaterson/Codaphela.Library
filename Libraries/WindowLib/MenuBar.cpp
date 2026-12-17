@@ -131,7 +131,7 @@ Ptr<CMenuBarItem> CMenuBar::AddMenu(const char* szText, Ptr<CMenuContainer> pMen
 //
 // A new empty menu after the others, in the bar's theme, to add items
 // to.  It is made held by its item, so it and what is added to it are
-// built attached (RootedBuildPlan.txt): a menu made first and given to
+// built attached: a menu made first and given to
 // AddMenu is held by its window until then, and letting go of it works
 // out again the distances of all in it.
 //

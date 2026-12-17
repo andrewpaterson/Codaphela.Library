@@ -450,7 +450,7 @@ void CDockGroup::SetActive(bool bActive)
 // tools, shared by their tabs.  A document's has Float, Dock, Close and
 // Close Multiple, with Close All, Close Others, Close Unmodified and Close
 // to the Left and Right, as IntelliJ's tabs; a tool's the rest.  pMenu
-// is new and empty, made held in its field (RootedBuildPlan.txt).
+// is new and empty, made held in its field.
 //
 //////////////////////////////////////////////////////////////////////////
 void CDockGroup::FillMenu(Ptr<CMenuContainer> pMenu, bool bDocuments)

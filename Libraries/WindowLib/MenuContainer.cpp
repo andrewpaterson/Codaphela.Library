@@ -155,8 +155,7 @@ Ptr<CMenuItem> CMenuContainer::AddItem(const char* szText, Ptr<CImageCel> pIcon,
 //
 // An item that opens a new empty sub menu, in this menu's theme and
 // style, returned to add items to; the item is the last (GetItem).  The
-// sub menu is made held by its item, so it and its items are built
-// attached (RootedBuildPlan.txt).
+// sub menu is made held by its item, so it and its items are built attached.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CMenuContainer> CMenuContainer::AddSubMenu(const char* szText, Ptr<CImageCel> pIcon)

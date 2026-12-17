@@ -401,8 +401,8 @@ void CWindow::RunPass(bool bContinuous)
 //
 // A component made for this window (CComponent::Init) is held by it until
 // a parent takes it (Placed), so whatever builds it, in a local before
-// adding it, builds it attached to the root when the window is
-// (RootedBuildPlan.txt).  NULL windows hold nothing.
+// adding it, builds it attached to the root when the window is.  NULL
+// windows hold nothing.
 //
 //////////////////////////////////////////////////////////////////////////
 void CWindow::HoldUnplaced(CComponent* pcComponent)
@@ -421,7 +421,7 @@ void CWindow::HoldUnplaced(CComponent* pcComponent)
 // and it stays this near the root.  Held only by its components, its
 // nearest way to the root would be whichever of them is nearest, and
 // each move of that one would work out again the distances of all in it
-// (its fonts and glyphs, a thousand objects), RootedBuildPlan.txt Q5.
+// (its fonts and glyphs, a thousand objects).
 //
 //////////////////////////////////////////////////////////////////////////
 void CWindow::HoldTheme(Ptr<CWindowTheme> pTheme)

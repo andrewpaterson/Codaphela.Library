@@ -49,7 +49,7 @@ void CComponent::Init(Ptr<CWindow> pWindow)
 	mpContextMenu = NULL;
 	meCursor = NC_Arrow;
 	mszToolTip.Init();
-	//Held by its window until placed (RootedBuildPlan.txt), but not the window itself, a component of its own, nor one
+	//Held by its window until placed, but not the window itself, a component of its own, nor one
 	//already attached by what holds it (OMallocHeld): letting go of it later would work out again the distances of all
 	//it points to, the theme's among them, that it was nearer to.
 	if (pWindow.IsNotNull() && ((CComponent*)&pWindow != this) && !IsAttachedToRoot())
@@ -519,7 +519,7 @@ bool CComponent::RemoveAllComponents(void)
 // A child being removed: nothing in it stays hovered, focussed or
 // dragging, and it has no parent.  Its window holds it until the end of
 // the pass, as it holds a component not yet placed, so one moved to
-// another parent stays attached on the way (RootedBuildPlan.txt).  Not
+// another parent stays attached on the way.  Not
 // while either is being freed.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1062,7 +1062,7 @@ void CComponent::SetContextMenu(Ptr<CMenuContainer> pMenu)
 //
 // A new empty context menu in pTheme, as SetContextMenu's, returned to
 // add items to.  It is made held by the context menu, so it and its items
-// are built attached (RootedBuildPlan.txt).
+// are built attached.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CMenuContainer> CComponent::CreateContextMenu(Ptr<CWindowTheme> pTheme)
