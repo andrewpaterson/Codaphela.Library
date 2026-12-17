@@ -1,5 +1,5 @@
-Status: not started 2026-12-17 — planned from the Linux sweep of 2026-12-16; nothing fixed yet
-Next: step 1, the sweep's ASan runs with BASELIB_BREAK=0, and the five runs it hides run again
+Status: in progress 2026-12-17 — steps 2-5, 7, 8 and 10 built; step 1 built but for TestHCP65Lib's ASan run, still going
+Next: step 6 (where the 32-bit address space goes), step 9's full run, step 11's measurement
 
 Fixing what the Linux sweep of 2026-12-16 found (planned 2026-12-17, the user: "plan and list out the failures in the
 order they should be fixed", then "Save the plan.")
@@ -25,6 +25,9 @@ Each step is its own commit, and is checked by running the configurations that f
    hasn't finished in either sweep.
    a. sweep.py (not in a repository): BASELIB_BREAK=0 in an ASan run's environment.
    b. Those five runs again (about 2.5 hours, most of it TestHCP65Lib); what they find is added to this plan.
+   Built 2026-12-17: sweep.py gives every run BASELIB_BREAK=0 and takes --only; ~/CodaphelaSweep/2026-12-17-asan ran the
+   five from HEAD 87197ddd4.  TestIndexLib 646 passed, 0 failed, no ASan error; TestSceneViewLib and TestBaseLib only
+   their failures above; TestThreadLib two (step 10); TestHCP65Lib's still running.
 
 2. TestTemplateLib: a heap-buffer overflow                                                                  64Asan
    CCodeFormatter::IsLabelWord (HCP65-IDE Libraries/TemplateLib/CodeFormatter.cpp:750), called from Indent (line 955),
@@ -32,6 +35,9 @@ Each step is its own commit, and is checked by running the configurations that f
    It reads memory it doesn't own in every build of the IDE's Reformat Code; only ASan sees it.
    a. Bound iToken by the token count as well as by 0; look at IsLabel and the other token lookups beside it.
    b. A test at TestCodeFormatter.cpp's line 246 case, the label word last in the file.
+   Built 2026-12-17 (HCP65-IDE babdbd99): the bound in IsLabelWord, where Indent called it with the token after a
+   comment last in the file.  TestCodeFormatterLines' "//a \\\t" case is that test already; the ASan build: 375 run, 0
+   failed, no ASan error.  The other lookups beside it are bounded, or their callers bound them.
 
 3. TestSceneViewLib: 20 commands left where 0 are expected                                     all five configurations
    TestSceneView.cpp:472: after the view is taken out of its grid and the objects flushed, the window still holds 20
@@ -39,6 +45,9 @@ Each step is its own commit, and is checked by running the configurations that f
    step 7b: "a window with a 3D scene is one submit a frame"), the likeliest, not checked.
    a. Bisect CommonLibraries from 2026-12-06 in a private build.
    b. Fix the code (or the test, if the commands are now meant to stay), with the reason in the commit.
+   Built 2026-12-17 (e5aaf7251): bisected to 699970808 (2026-12-12, RootedBuildPlan steps 2-4), after which the window
+   holds a component its grid let go of until its pass ends, as designed; the test now ends the pass
+   (ReleaseUnplaced) before its check.  64Debug: 0 failed.
 
 4. The compiler leaks                                                           TestBuildLib, TestLibc65 64Asan
    Both suites passed ASan on 2026-11-20.  TestBuildLib leaks 2.19 MB in 31,527 blocks, most from
@@ -46,11 +55,15 @@ Each step is its own commit, and is checked by running the configurations that f
    239 KB in 12,194, from CCPPTypeWriter::AppendFunction's strings among others (383 leak reports).
    a. Read each report's allocation sites, grouped; free them where their owners are killed.
    b. Both ASan builds again, no leak; TestCppCompilerLib and TestCppCompiler65Lib as the check runs them.
+   Built 2026-12-17 (3904954eb): every report was the IR front end's written functions, whose name, described
+   variables and statics FinishUnit didn't kill before its ReInit (KillWritten now, which Kill uses too).  No leak in
+   either ASan run; TestCppCompilerLib 12,290 and TestCppCompiler65Lib 273,118 run, 0 failed.
 
 5. TestBaseLib: SIntToString's test checks an int's width, not a size's                 Size16, Size16Asan
    TestLogString.cpp:32-34 (88ea4e2b9, 2026-12-08) expects 100000, -100000 and 3000000000 when sizeof(int) >= 4, but
    SIntToString prints at a size's width: 16 bits under BASELIB_SIZE16, so -31072, 31072 and 24064.
    a. The test's condition on sizeof(size).  A test fix only.
+   Built 2026-12-17 (2d5ea8872).  Size16: 0 failed.
 
 6. TestHCP65Lib: the blank card can't be copied in 32 bits                              32Debug, 32Release (88 failed)
    TestHCP65Kernal.cpp:895: CFileUtil::Copy of HCP65Emulator/Input/SDCard.img (512 MB) fails 47 times, and every
@@ -64,6 +77,10 @@ Each step is its own commit, and is checked by running the configurations that f
    count comes in under its minimum (TestProject65.cpp:1311).  The 65C64 passes; perhaps a W65C816 code generation bug.
    a. Where it loops, in the simulator; then a smaller program that does the same.
    b. Fix it, in the compiler (with a test there) or in the test.
+   Built 2026-12-17 (f3b56c5dd, test-suites.md 84144aefd): the test, not the compiler.  TestComponentInputEventTime
+   waited 60 ms by GetDebugTickCount, which is 0 on both 65s; the W65C816 looped for ever, and the 65C64 got out,
+   likely because its optimiser drops an empty loop with no side effects (question 1).  The wait is left out on the
+   65s, as its check was on 2026-12-11.  TestWindowLib65 on the W65C816: 478 passed, 0 failed.
 
 8. TestLibc65: the freestanding limits.cpp gives 31231, not 32767                                   32Debug
    TestLibc65Freestanding.cpp:307.  The bits missing are 512 and 1024, limits.cpp's lines 90-91: float's and double's
@@ -71,6 +88,10 @@ Each step is its own commit, and is checked by running the configurations that f
    32-bit host build.
    a. Confirm which comparison fails.
    b. Read the value where it is kept, as FloatBitsAt already does for one of them.  A test fix only.
+   Built 2026-12-17 (58a65a1ca): not the test but the compiler.  limits.cpp is compiled by our compiler for the 65C64;
+   its 32-bit Debug build quietened signaling_NaN() as it folded it, as a double returned on 32-bit x86 comes back in
+   the x87 (the builds' SSE maths keep copies and arguments).  SCPPConstant::AsDouble and IRInterpreterFloat now write
+   through a pointer.  TestLibc65 32Debug 0 failed; both compiler suites 0 failed.
 
 9. TestHCP65Lib: the shell's date -zone +120                                                     64Release (1 failed)
    TestHCP65Kernal.cpp:2442; 64Debug passes.  It may hang on timing or on the day it runs.
@@ -79,6 +100,10 @@ Each step is its own commit, and is checked by running the configurations that f
 10. TestThreadLib: a process group's child exits with 1                                             64Asan
    TestProcess.cpp:594; the other four configurations pass.  Possibly timing under ASan.
    a. Again after step 1; looked into only if it fails again.
+   Built 2026-12-17 (1bbc00a1a): it failed every time.  The "exit" group parent returned leaking its arguments and
+   path, and LeakSanitizer made its exit code 1; it kills them now.  Two ASan runs since: 0 failed.  The step 1
+   rerun also had TestSharedMemoryQueue.cpp:343 time out once (its 10 s wait, under the sweep's load); not in the
+   two runs since, left as it is.
 
 11. TestStandardLib: ASan runs out of memory                                                       Size16Asan
    A 32-bit ASan build fills its address space in TestObjectFreeOrdering (CObject::BaseGetPointerTos growing an array).
