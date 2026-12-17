@@ -26,6 +26,7 @@ from pathlib import Path
 
 # Directories beside CommonLibraries, which this file is in, and what each repository is called where it's cloned from.
 REPOS = {
+    "Andre65": "Andre65",
     "CommonLibraries": "Codaphela.Library",
     "HCP65": "HCP65",
     "HCP65-IDE": "HCP65-IDE",
@@ -33,6 +34,7 @@ REPOS = {
     "IntoOblivionX": "IntoOblivionX",
     "LogiCim": "Codaphela.LogiCim",
     "Pico": "Pico",
+    "SFT": "SFT",
     "StarControlRedux": "StarControlRedux",
     "WindowInputTester": "WindowInputTester",
 }
@@ -78,10 +80,21 @@ def git_captured(repo, *args):
     return result.returncode == 0, result.stdout
 
 
+def repos_with_remotes():
+    """The repositories with somewhere to pull from and push to: a new one hasn't until it's put on GitHub."""
+    repos = []
+    for repo in existing_repos():
+        if git_captured(repo, "remote")[1].strip():
+            repos.append(repo)
+        else:
+            print(f"{repo} has no remote, skipped.", file=sys.stderr)
+    return repos
+
+
 def for_each_repo_concurrently(*args):
-    """Runs the same git command in every repository at once, showing each one's output as a block as it completes.
-    Returns True if all succeeded."""
-    repos = existing_repos()
+    """Runs the same git command in every repository with a remote at once, showing each one's output as a block as it
+    completes.  Returns True if all succeeded."""
+    repos = repos_with_remotes()
     failed = []
     with ThreadPoolExecutor(max_workers=len(repos) or 1) as executor:
         futures = {executor.submit(git_captured, repo, *args): repo for repo in repos}
