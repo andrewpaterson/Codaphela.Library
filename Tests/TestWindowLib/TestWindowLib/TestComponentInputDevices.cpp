@@ -773,9 +773,11 @@ void TestComponentInputEventTime(void)
 		//An update, then 60 ms with none, as during a long paint; the press came 50 ms before the next.
 		cDevices.mpcComponentInput->Update();
 		iStart = GetDebugTickCount();
+#ifndef NO_65X	//The 65s have no clock, so 60 ms never pass: the W65C816 waited for ever.
 		while (GetDebugTickCount() < iStart + 60)
 		{
 		}
+#endif
 		iPress = GetDebugTickCount() - 50;
 		cDevices.GetMouse()->GetInputValues()->SetTick(iPress);
 		cDevices.PressButton("Button 1");
