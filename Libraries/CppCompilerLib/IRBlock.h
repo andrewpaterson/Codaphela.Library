@@ -31,13 +31,13 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 //token + 1 (CCPP65IRFrontEnd::SourceComments makes it a comment, or takes it out).
 #define IR_SOURCE_MARKER	"\t\t;@"
 
-//A back end's line where a variable's place changes (DebuggerFPlan.txt F1, CIRDebugPlaces): the marker, the
+//A back end's line where a variable's place changes: the marker, the
 //variable's debug slot, a space and its place as a .drange says it ("register, X", "frame, 5", "address, 128") or
 //"none" (CCPP65IRFrontEnd::DebugRanges makes them labels and ranges, or takes them out).
 #define IR_PLACE_MARKER		"\t\t;#"
 
-//A label a back end writes only for a debugger (where a variable's place starts or ends, DebuggerFPlan.txt F1): never
-//jumped to, and taken out when the code is compared without debug information (CCPP65Builder::SetCheckDebugCode).
+//A label a back end writes only for a debugger (where a variable's place starts or ends): never jumped to, and taken
+//out when the code is compared without debug information (CCPP65Builder::SetCheckDebugCode).
 #define IR_DEBUG_LABEL		"__dbg"
 
 //An instruction's operands; those its opcode doesn't take are IRNone.
@@ -102,7 +102,7 @@ struct SIRJump
 };
 
 
-//A debug value marker (DebuggerFPlan.txt F1): from before the block's instruction uiBefore (its jump when uiBefore is
+//A debug value marker: from before the block's instruction uiBefore (its jump when uiBefore is
 //the number of instructions) the variable of debug slot uiSlot (dbg<n>) is sValue, or isn't known (IRNone, or a value
 //no longer defined).  Markers are kept beside a block's instructions, not among them, so no pass counts or uses them
 //and the code is the same with them as without; the block's instruction edits (InsertInstruction, RemoveInstruction,

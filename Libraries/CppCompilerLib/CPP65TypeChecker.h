@@ -58,8 +58,7 @@ enum ECPPValueCategory
 
 //What is known of an expression (CCPP65TypeChecker::Facts), worked out once for the bindings and the function it is
 //worked out in, each part when it is first asked for: its type, the type it is declared to give, and what was said
-//working them out; and the type of its place where it is evaluated.  SemanticLayerPlan.txt stage 15e: its category
-//joins them.
+//working them out; and the type of its place where it is evaluated.  Its category joins them.
 struct SCPPExpressionFacts
 {
 	CCPPTemplateArguments*	pcBindings;

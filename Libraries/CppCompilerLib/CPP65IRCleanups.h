@@ -55,7 +55,7 @@ enum ECPP65IRCleanup
 };
 
 
-//What an exception undoes that a normal way out doesn't (ExceptionsPlan.txt stage 7: what is half made).
+//What an exception undoes that a normal way out doesn't (what is half made).
 enum ECPP65IRPart
 {
 	CPP65IRP_Destroy,		//A part made so far (a base, a member, an element, a delegated constructor's object): sPlace, with
@@ -76,7 +76,7 @@ enum ECPP65IRPart
 
 //One thing to undo.  A temporary made in an operand that may not be worked out (of &&, || or ?:) is conditional: its
 //place and an i8 flag (sMade: 1 once it is made) are in the entry block, and it is destroyed only if the flag says it
-//was made.  pcUndo is for exceptions (ExceptionsPlan.txt stage 6): the block that undoes this entry and goes on to the
+//was made.  pcUndo is for exceptions: the block that undoes this entry and goes on to the
 //one below's, made when it is first asked for.
 struct SCPP65IRCleanup
 {
@@ -105,11 +105,11 @@ struct SCPP65IRCleanup
 typedef CArrayTemplate<SCPP65IRCleanup>	CArrayCPP65IRCleanups;
 
 
-//The cleanup stack of the function being written (ExceptionsPlan.txt "The front end"): what has been made and must be
-//destroyed, in the order it was registered, the oldest first.  It is one stack so that an exception, which leaves from
-//the middle of anything, can undo what was made in the reverse of the order it was made.  The normal ways out don't cut
-//it at one height: a scope's end destroys its locals, a full expression's end its temporaries, and a local is registered
-//while its initialiser's temporaries are still to be destroyed (they are under it).  So each kind is counted by itself:
+//The cleanup stack of the function being written: what has been made and must be destroyed, in the order it was
+//registered, the oldest first.  It is one stack so that an exception, which leaves from the middle of anything, can
+//undo what was made in the reverse of the order it was made.  The normal ways out don't cut it at one height: a scope's
+//end destroys its locals, a full expression's end its temporaries, and a local is registered while its initialiser's
+//temporaries are still to be destroyed (they are under it).  So each kind is counted by itself:
 //a mark is how many locals, or how many temporaries, there were, and what is above a mark is the entries of that kind
 //registered since.  CCPP65IRFrontEnd writes the destructors; this only keeps what there is to destroy.
 class CCPP65IRCleanups

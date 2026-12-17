@@ -460,7 +460,7 @@ void CCPPIndex::AddUnit(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPP
 // pcDest.  It touches no index so units can be gathered on several
 // threads at once.  A name a macro's body gives an expansion is a
 // reference at the body's token in the #define (CPPIF_MACRO_BODY), of
-// what the expansion resolved it to (IncludesPlan.txt C2); what a body
+// what the expansion resolved it to; what a body
 // declares is declared where the macro was used instead: a class named
 // by a macro, class ARRAY_BLOCK (as BaseLib's arrays were), there
 // (CPPIF_MACRO).  With a semantic pass (NULL
@@ -598,7 +598,7 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 		if (psResolved && asTokens.Get(i)->bTemplate && IsResolvedAsBound(psSymbol, psResolved, pcPass))
 		{
 			//In a template's body, a name its definition found that every instance resolved the same: the body's own
-			//reference, not an instance's (IncludesPlan.txt C3).
+			//reference, not an instance's.
 			GatherResolved(&cKeys, psResolved, psSource, (uint16)(uiFlags | (asTokens.Get(i)->bWriteRead ? CPPIF_WRITE_READ : 0)), (ECPPUsageType)asTokens.Get(i)->uiUsage, pcDest);
 		}
 		else if (psResolved)

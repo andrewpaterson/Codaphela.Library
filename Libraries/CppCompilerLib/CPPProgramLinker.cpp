@@ -564,7 +564,7 @@ void CCPPProgramLinker::ResetLinker(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Exceptions (ExceptionsPlan.txt): a function that throws returns with a
+// Exceptions: a function that throws returns with a
 // flag set, and compiled C++ returns with it clear when it doesn't.  An
 // assembly routine leaves it as it falls, so C++ that tests a call of one
 // would take what it finds for an exception.  Every function the compiled

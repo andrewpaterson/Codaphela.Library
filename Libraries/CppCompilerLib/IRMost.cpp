@@ -368,7 +368,7 @@ bool CIRMostRules::NotLessAt(CIRBlock* pcBlock, SIRReference sLeft, SIRReference
 // constant and a trunc's (ArithmeticRange); a sext's is the narrower
 // value's (anywhere, not narrowed by the branches) or the narrower type's.
 // IRRR_Unknown for anything else, or when an operand's range isn't known.
-// (The rules were CIRRanges' own until OptimiserFollowUpPlan.txt stage 6.)
+// (The rules were once CIRRanges' own.)
 //
 //////////////////////////////////////////////////////////////////////////
 EIRRangeRule CIRMostRules::InstructionRange(CIRFunction* pcFunction, SIRInstruction* psInstruction, CIRBlock* pcBlock, SIRValueRange* psRange)

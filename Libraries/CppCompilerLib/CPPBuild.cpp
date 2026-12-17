@@ -555,8 +555,7 @@ void CCPPBuild::SetStatistics(CCPPCompileStatistics* pcStatistics)
 //
 // For tests: each Generate with a line table also compiles the source
 // without debug value markers (CCPPCompileOptions::mbDebugMarkers), and it
-// is an error if the code differs: they must change no code
-// (DebuggerFPlan.txt F1).
+// is an error if the code differs: they must change no code.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPBuild::SetCheckDebugCode(bool bCheck)

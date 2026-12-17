@@ -61,7 +61,7 @@ struct SAsmStackRegisters
 //(S before its own call, bFrame once a walk has found it).  psFunction is NULL for code the debug records don't
 //describe: the walk stops there.  bInnermost for the first call of a walk.
 //
-//A walk with inlines (DebuggerFPlan.txt F2-4) has a row for each inlined call the code is in, innermost first, before
+//A walk with inlines has a row for each inlined call the code is in, innermost first, before
 //its function's: iInline is the row's inline (an index among psFunction's, -1 for the function itself), and iCalled
 //the inline just inside it (-1 for the innermost row of its call), whose call is the row's line.
 //Design page: Docs/compiler/design/assemblerlib.md

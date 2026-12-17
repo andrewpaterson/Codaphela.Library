@@ -22,7 +22,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "IRModule.h"
 
 
-//Which calls are the last thing their function does (TailCallPlan.txt step 1), for the optimiser's
+//Which calls are the last thing their function does, for the optimiser's
 //EliminateTailRecursion (a call of the function itself becomes a jump back to its start) and for the back ends (a call
 //of another function becomes a jump to it once the frame is gone: CIR65Backend::RunTailCalls,
 //CIRW65C816Backend::TailCalls).  A call is in tail position when nothing is done after it but return what it

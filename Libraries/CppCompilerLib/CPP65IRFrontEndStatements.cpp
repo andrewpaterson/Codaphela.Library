@@ -112,7 +112,7 @@ bool CCPP65IRFrontEnd::StatementOf(CCPPSyntax* pcStatement)
 		//[[fallthrough]], [[likely]] and the like change nothing.
 		return StatementOf(((CCPPSyntaxAttributedStatement*)pcStatement)->mpcStatement);
 	case CPPS_TryStatement:
-		//In a program built without exceptions it is an error (ExceptionsPlan.txt).
+		//In a program built without exceptions it is an error.
 		if (!mpcUnit->GetOptions()->mbExceptions)
 		{
 			mpcDiagnostics->ReportError(pcStatement, CPP_EXCEPTIONS_OFF_TRY);

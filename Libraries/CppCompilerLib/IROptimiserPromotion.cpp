@@ -522,7 +522,7 @@ void CIRPromotionPasses::FillSuccessorPhis(CIRBlock* pcBlock)
 //
 // The promoted slots, argaddrs and their loads and stores go.  A slot a
 // debugger is told of (dbg<n>) leaves debug value markers where its value
-// is set (DebuggerFPlan.txt F1): at each of its phis, its stores (their
+// is set: at each of its phis, its stores (their
 // values) and its argaddr (its parameter's value).
 //
 //////////////////////////////////////////////////////////////////////////

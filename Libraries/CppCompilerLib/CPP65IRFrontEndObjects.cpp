@@ -1530,9 +1530,9 @@ bool CCPP65IRFrontEnd::CallWithValue(CCPPFunction* pcFunction, CArraySyntax* pap
 // made and the pointer is null: the bytes cut to a size_t would be given
 // less memory than is then used ([expr.new] 7).  With exceptions on that
 // is where std::bad_array_new_length is thrown (the user, 2026-11-19:
-// null, and "It should throw if exceptions are enabled"; ExceptionsPlan.txt
-// stage 8).  An allocation function that may give NULL (IsNullable)
-// makes nothing, and the result is NULL.  [expr.new] 13
+// null, and "It should throw if exceptions are enabled").  An allocation
+// function that may give NULL (IsNullable) makes nothing, and the result is
+// NULL.  [expr.new] 13
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psType, SCPP65IRValue* psValue)

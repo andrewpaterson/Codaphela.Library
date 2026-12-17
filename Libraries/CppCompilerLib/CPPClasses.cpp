@@ -1267,7 +1267,7 @@ bool CCPPClasses::HasVirtSpecifier(CCPPSyntaxFunctionSuffix* pcSuffix, int64 lli
 // A header's class is not: it is checked in the unit that first needs it
 // whole.  Every unit parses each class its headers so much as name, and
 // laying all of those out in every unit was half the time of the
-// declarations (DeclarationsSpeedPlan.txt).  Nor is any class when the unit
+// declarations.  Nor is any class when the unit
 // was compiled before, which found what there is to find
 // (SetCompiledBefore).
 // [class.virtual] 4, 5, [class] 3

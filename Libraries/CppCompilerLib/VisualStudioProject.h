@@ -27,7 +27,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 //The C++ sources of a Visual Studio project (its <ClCompile Include="..."/> entries) that one platform's
 //configurations build: one ExcludedFromBuild for that platform (or for every platform) is left out.  Win32 unless Read
 //is told otherwise: a host project's tests compiled for the 65s leave out the HCP65 platform's own units, which Win32
-//leaves out (TestBaseLib's UserLib start up: HCP65-IDE's TestBaseLibOnHCP65Plan.txt T1).  An HCP65 program's own
+//leaves out (TestBaseLib's UserLib start up).  An HCP65 program's own
 //project is read as HCP65C816, as hcp65build reads it, so its UserLib units, left out of the host builds, stay in
 //(HCP65's TestStandardLibHCP65 built by TestHCP65Lib).  Their names are the files' on disk: Visual Studio's need not
 //match their case.

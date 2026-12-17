@@ -2162,8 +2162,7 @@ bool CCPP65IRFrontEnd::Debuggable(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether a debugger is told of the function's variables (.dvariable):
-// when the unit has a line table, Debug or Release (Debugger65C64Plan.txt
-// A3).
+// when the unit has a line table, Debug or Release.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::DescribesVariables(void)
@@ -2191,7 +2190,7 @@ SIRReference CCPP65IRFrontEnd::VariableSlot(uint32 uiSize, uint32 uiAlign)
 // iSlot), which the back end says where it put (CIRBackend::
 // VariableSlotName) while it is still the variable's alone.  Optimised
 // code's this has no slot: its iSlot is the next, and a debug value marker
-// at the function's start says it is msThis (DebuggerFPlan.txt F1).  Named
+// at the function's start says it is msThis.  Named
 // after the function's fingerprint is taken, so the IR a profile matches
 // is the same with a line table and without.
 //
@@ -2357,9 +2356,8 @@ void CCPP65IRFrontEnd::CopyVariables(SCPP65IRWritten* psCopy, SCPP65IRWritten* p
 //////////////////////////////////////////////////////////////////////////
 //
 // .dvariable for each of the written function's variables (RecordVariables)
-// and for those of the calls inlined into it (DebuggerFPlan.txt F2-2: the
-// callee's variables, of the inline), then its static locals and its
-// inlines' (DebuggerFixesPlan.txt G6).
+// and for those of the calls inlined into it (the callee's variables, of
+// the inline), then its static locals and its inlines'.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPP65IRFrontEnd::DescribeVariables(CChars* pszCode, SCPP65IRWritten* psWritten, CArrayChars* paszRanges)

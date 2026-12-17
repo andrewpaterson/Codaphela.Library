@@ -844,8 +844,7 @@ bool CIRLoopPasses::SinkLoads(void)
 // (see MayAlias).  Loads moved may be done when the loop wouldn't have done
 // them, which the 65C64 doesn't mind.  What moves is marked with the
 // loop's own line, the source of the jump into the loop (its for or
-// while), so a debugger's breakpoint on the line it came from stops only
-// in the loop (HCP65-IDE's NewProjectPlan.txt Q13).
+// while), so a debugger's breakpoint on the line it came from stops only in the loop.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIRLoopPasses::HoistInvariants(void)

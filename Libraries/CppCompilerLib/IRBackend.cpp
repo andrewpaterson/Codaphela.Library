@@ -69,12 +69,11 @@ void CIRBackend::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Before a function is written: whether it may end in tail calls
-// (TailCallPlan.txt steps 3 and 4), allowed (CCPPCompileOptions::
-// mbTailCalls, never for a debugger, and bAllowed: the back end's own
-// switch, the W65C816's mbW65C816TailCalls) and with no address in its frame
-// seen outside it (CIRTailCalls::FrameEscapes: a callee could reach the
-// frame, which a tail call takes away first), and none noted yet.
+// Before a function is written: whether it may end in tail calls, allowed
+// (CCPPCompileOptions::mbTailCalls, never for a debugger, and bAllowed: the
+// back end's own switch, the W65C816's mbW65C816TailCalls) and with no
+// address in its frame seen outside it (CIRTailCalls::FrameEscapes: a callee
+// could reach the frame, which a tail call takes away first), and none noted yet.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIRBackend::BeginTailCalls(CIRFunction* pcFunction, bool bAllowed)

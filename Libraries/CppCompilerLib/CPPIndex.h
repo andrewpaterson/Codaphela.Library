@@ -66,7 +66,7 @@ enum ECPPUsageType
 	CPPUT_Parameter,			//In a parameter's declaration.
 	CPPUT_Function,				//In a function's declaration or definition: its return type, or its class in C::F.
 	CPPUT_Alias,				//In a typedef, an alias or a using declaration.
-	CPPUT_Documentation,		//Named by a reference in a documentation page, [`CShape::Init`] (HCP65/Website/DocsPlan.txt E3).
+	CPPUT_Documentation,		//Named by a reference in a documentation page, [`CShape::Init`].
 	CPPUT_MacroUse,				//A macro expanded, or named in another macro's replacement list.
 	CPPUT_MacroTest,			//A macro tested by #ifdef, #ifndef or defined().
 	CPPUT_MacroUndef,			//A macro #undef'd.
@@ -85,12 +85,12 @@ enum ECPPUsageType
 #define CPPIF_INSTANCE		0x08	//A name in a template's declaration that the type checker resolved, which it does in the
 //template's instances: mp->Init() in CHolder<M> is CFoo::Init in CHolder<CFoo>, and a
 //reference of whatever else it is in another instance (CCPPIndex::FindFamily).
-#define CPPIF_MACRO_BODY	0x80	//A name a macro's body gives its expansions, at the body's token in the #define (IncludesPlan.txt
-//C2): what the expansion resolved it to.  Where expansions resolve it differently, each symbol has the place and
+#define CPPIF_MACRO_BODY	0x80	//A name a macro's body gives its expansions, at the body's token in the #define:
+//what the expansion resolved it to.  Where expansions resolve it differently, each symbol has the place and
 //they are a family (CCPPIndex::FindFamily), as a template's names are.
 #define CPPIF_TYPEDEF		0x100	//A typedef's or an alias's declaration: the index makes a typedef and a class of the same key
 //one symbol, of the kind of the unit it read first, so a file that declares the name so is told by this
-//(IncludesPlan.txt H12: TestMap.cpp's typedef CMapIntInt isn't a reason to #include MapIntInt.h).
+//(TestMap.cpp's typedef CMapIntInt isn't a reason to #include MapIntInt.h).
 
 
 //Where a symbol is named in a file.
@@ -182,8 +182,7 @@ typedef CArrayTemplate<SCPPIndexSuppression>	CArrayIndexSuppressions;
 void KillIndexSuppressions(CArrayIndexSuppressions* pasSuppressions);
 
 
-//The marks of BaseLib's ThreadRole.h, for HCP65-IDE's InspectionLib's ThreadRole check (CommonLibraries'
-//ThreadSafetyPlan.txt step 26).
+//The marks of BaseLib's ThreadRole.h, for HCP65-IDE's InspectionLib's ThreadRole check.
 enum ECPPThreadMark
 {
 	CPPTM_Role,		//THREAD_ROLE: a thread object.

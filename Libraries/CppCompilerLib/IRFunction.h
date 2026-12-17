@@ -128,7 +128,7 @@ struct SIRUse
 };
 
 
-//A call inlined into a function (DebuggerFPlan.txt F2): the function inlined (a symbol of the module) and the call's
+//A call inlined into a function: the function inlined (a symbol of the module) and the call's
 //location in the function (an instruction's uiSource: a source token + 1, or an inline location).
 struct SIRInline
 {
@@ -150,7 +150,7 @@ struct SIRInlineLocation
 #define IR_INLINE_LOCATION	0x80000000
 
 
-//A variable of a function inlined into this one (DebuggerFPlan.txt F2-2): the inline, the variable's debug slot in
+//A variable of a function inlined into this one: the inline, the variable's debug slot in
 //the callee (its dbg<n>), and its debug slot here.
 struct SIRInlineVariable
 {

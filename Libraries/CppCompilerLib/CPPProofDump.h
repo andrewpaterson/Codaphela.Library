@@ -27,13 +27,13 @@ class CPreprocessedTokens;
 class CCPPSyntaxTree;
 
 
-//What a unit's preprocessor and parser made, as text, to prove that a change to them changed nothing
-//(ConsolidationPlan.txt step 10-0).  The tokens: each preprocessed token with its kind, flags, parameter, place
-//and expansion, then the macro expansions, the skipped regions, the directive lines and the #lines.  The tree: a
-//node to a line, indented by its depth, with its kind, its tokens and each of its fields in order (VisitFields):
-//values as bytes, tokens, links by the kind and first token of the node they reach, symbols and scopes by kind
-//and name.  Nothing written is a pointer, so two runs over the same source write the same text.  WriteUnit writes
-//a unit's two counts and two hashes to <unit>.dump in a folder, and both texts too when bFull.
+//What a unit's preprocessor and parser made, as text, to prove that a change to them changed nothing.  The
+//tokens: each preprocessed token with its kind, flags, parameter, place and expansion, then the macro expansions,
+//the skipped regions, the directive lines and the #lines.  The tree: a node to a line, indented by its depth,
+//with its kind, its tokens and each of its fields in order (VisitFields): values as bytes, tokens, links by the
+//kind and first token of the node they reach, symbols and scopes by kind and name.  Nothing written is a pointer,
+//so two runs over the same source write the same text.  WriteUnit writes a unit's two counts and two hashes to
+//<unit>.dump in a folder, and both texts too when bFull.
 class CCPPProofDump
 {
 public:

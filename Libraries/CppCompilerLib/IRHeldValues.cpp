@@ -22,10 +22,10 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "IRHeldValues.h"
 
 
-//The pass over what registers hold that the 65C64's and the W65C816's text passes share (ConsolidationPlan.txt
-//step 11b): forward over the blocks of a function's code until it settles, each block starting with what every block
-//that goes to it ends with, then the lines that load a register with what it holds already.  What a line does to
-//what registers hold, and which loads may go, are the back end's (CIRHeldCode).
+//The pass over what registers hold that the 65C64's and the W65C816's text passes share: forward over the blocks of
+//a function's code until it settles, each block starting with what every block that goes to it ends with, then the
+//lines that load a register with what it holds already.  What a line does to what registers hold, and which loads
+//may go, are the back end's (CIRHeldCode).
 
 
 //////////////////////////////////////////////////////////////////////////

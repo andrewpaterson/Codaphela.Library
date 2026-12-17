@@ -23,7 +23,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPP65IRFrontEnd.h"
 
 
-//The IR front end's exceptions (ExceptionsPlan.txt): the test after a call that may throw, where an exception goes from
+//The IR front end's exceptions: the test after a call that may throw, where an exception goes from
 //any place in a function (the cleanup stack's entries undone, newest first, then the handlers of the try it is in or
 //the function's own way out), throw, and try with its handlers.  Libc65's exception.cpp is the runtime: where the
 //thrown object lives and which handler takes it.  None of it is written for a program built without exceptions.

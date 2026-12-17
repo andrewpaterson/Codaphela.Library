@@ -55,7 +55,7 @@ typedef CArrayTemplate<SCPPSecondaryVtable>	CArrayCPPSecondaryVtables;
 //its name (type_info::name, written as the program would write the type) and a word whose low byte is its kind
 //(ECPP65TypeInfoKind), then for a class an entry per subobject, its class's type info, its offset and its flags, and a
 //zero; for a pointer its pointee's type info; for a pointer to a member the member's type's type info and the class's.
-//What a handler's match needs beyond that (Libc65's exception.cpp reads it; ExceptionsPlan.txt stage 4): a pointer's
+//What a handler's match needs beyond that (Libc65's exception.cpp reads it): a pointer's
 //and a member pointer's kind word says whether what is pointed to is const or volatile, and a class's entries say how
 //to find a subobject of an object that may itself be a base of a bigger one, which the offsets alone (they are an
 //object's that is complete) don't when a virtual base is on the way.

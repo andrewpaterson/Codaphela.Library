@@ -315,14 +315,13 @@ void CCPPTarget::AppendExitLists(CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether each thread has its own thread_local data (Kernal/ThreadsPlan.txt
-// T6): it is all in tdata sections, as zeros (.space, no bytes in the
-// image: what clears bss clears tdata, which follows it), with every
-// initialiser run as code (from the init table for main, from tinit for a
-// new thread),
-// and reached at its label plus the word __ThreadDelta, which is how far
-// the running thread's copy is from the linked one (0 for main).  Not on
-// a target with one thread, where a thread_local is a global.
+// Whether each thread has its own thread_local data: it is all in tdata
+// sections, as zeros (.space, no bytes in the image: what clears bss clears
+// tdata, which follows it), with every initialiser run as code (from the
+// init table for main, from tinit for a new thread), and reached at its
+// label plus the word __ThreadDelta, which is how far the running thread's
+// copy is from the linked one (0 for main).  Not on a target with one
+// thread, where a thread_local is a global.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPTarget::HasThreadBlocks(void)
@@ -333,13 +332,13 @@ bool CCPPTarget::HasThreadBlocks(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a static local's guard is shared by the program's threads
-// (Kernal/ThreadsPlan.txt T7): one that isn't thread_local, on a target with
-// threads.  Its guard records the thread making it, so that another thread
-// reaching it waits for the object and the same thread stops the program,
-// and is taken and given up by the runtime (R_GuardAcquire, R_GuardRelease
-// and R_GuardAbort): a byte that is 0, 1 (being made), 2 (made) or 3 (being
-// made and waited for), a byte of 0, then the maker's __ThreadDelta.
+// Whether a static local's guard is shared by the program's threads: one
+// that isn't thread_local, on a target with threads.  Its guard records the
+// thread making it, so that another thread reaching it waits for the object
+// and the same thread stops the program, and is taken and given up by the
+// runtime (R_GuardAcquire, R_GuardRelease and R_GuardAbort): a byte that is
+// 0, 1 (being made), 2 (made) or 3 (being made and waited for), a byte of 0,
+// then the maker's __ThreadDelta.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPTarget::HasSharedGuard(bool bThreadLocal)
@@ -543,9 +542,8 @@ void CCPPTarget::PrepareForThreads(void)
 // may differ preferring speed or size, pcOptions).  Preferring size, loops
 // aren't rotated (the test copied before the loop) or unswitched (the loop
 // copied for each way of a branch): the user's choice, 2026-11-30, measured
-// 0.4% to 1% smaller for at most 1.8% more cycles (ConsolidationPlan.txt
-// step 11a).  Without tail calls (mbTailCalls), or for a debugger, tail
-// recursion stays recursion.
+// 0.4% to 1% smaller for at most 1.8% more cycles.  Without tail calls
+// (mbTailCalls), or for a debugger, tail recursion stays recursion.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPTarget::BuildPipeline(CIRPipeline* pcPipeline, CCPPCompileOptions* pcOptions)

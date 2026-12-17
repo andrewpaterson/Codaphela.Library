@@ -801,7 +801,7 @@ bool CCPPFunctionDeclarer::IsWeak(CCPPFunction* pcFunction)
 //
 // Whether the function is never inlined: __attribute__((noinline)) on any
 // of its declarations or its definition, as GCC and Clang take it (the
-// HCP65's kernal says it in a header, Kernal/SeldomCodePlan.txt C3).
+// HCP65's kernal says it in a header).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPFunctionDeclarer::IsNoInline(CCPPFunction* pcFunction)

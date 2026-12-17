@@ -35,7 +35,7 @@ along with Codaphela AssemblerLib.  If not, see <http://www.gnu.org/licenses/>.
 #define ASM_DEBUG_ABSOLUTE		0xFFFFFFFE		//A place's section once linked: its offset is its address.
 #define ASM_DEBUG_FRAME			0xFF			//A function's variables are from its frame address (SAsmDebugFunction::uiBase).
 //How a function's frame address (S as its caller had it just before the call: the return address is just below it) is
-//found while its body runs (DebuggerPlan.txt's frame model).  Its saved registers are at places from it.  Before its
+//found while its body runs.  Its saved registers are at places from it.  Before its
 //body (the prologue), and after its epilogue starts, a stack walker follows its instructions instead.
 enum EAsmDebugFrame
 {
@@ -152,7 +152,7 @@ struct SAsmDebugSaved
 
 
 //A parameter or local of a function, in scope from uiFirstLine to uiLastLine of its function's file; or, iInline not
-//-1, of a function inlined into it (one of its inlines: DebuggerFPlan.txt F2-2), in that one's file.
+//-1, of a function inlined into it (one of its inlines), in that one's file.
 struct SAsmDebugVariable
 {
 	CChars	szName;
@@ -170,7 +170,7 @@ struct SAsmDebugVariable
 };
 
 
-//A call inlined into a function (DebuggerFPlan.txt F2): the function inlined (as C++ names it), the inline it is
+//A call inlined into a function: the function inlined (as C++ names it), the inline it is
 //in (iParent, an index among its function's inlines; -1 for none), the file and line of the call (in the parent's
 //code, or the function's), and the code addresses that are its (SAsmDebugSpan, from uiFirstSpan).
 struct SAsmDebugInline

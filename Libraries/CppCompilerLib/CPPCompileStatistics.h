@@ -90,7 +90,7 @@ enum ECPPCompileCount
 	CPPCC_PlaceOf,					//CCPP65TypeChecker::PlaceOf calls...
 	CPPCC_PlaceWorkedOut,			//...that ran the type checker's Place (CCPP65TypeChecker::PlaceFact).
 	CPPCC_IsRvalue,					//CCPP65TypeChecker::IsRvalue, IsObject, MakesObject and IsObjectLvalue calls: what an expression is,
-	CPPCC_IsObject,					//asked again each time (SemanticLayerPlan.txt, question 4).
+	CPPCC_IsObject,					//asked again each time.
 	CPPCC_MakesObject,
 	CPPCC_IsObjectLvalue,
 	CPPCC_NumCounts

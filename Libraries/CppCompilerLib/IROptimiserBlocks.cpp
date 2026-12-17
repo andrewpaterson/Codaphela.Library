@@ -1050,11 +1050,11 @@ struct SIRSelfTailCall
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A function that calls itself as the last thing it does (CIRTailCalls::
-// IsSelfTailCall) goes back to its start instead (TailCallPlan.txt step
-// 2): a new entry goes to the old one, which gets a phi for each parameter
-// (the parameter from the new entry, the call's argument from each block
-// that called), the parameters' uses become the phis', and each such block
+// A function that calls itself as the last thing it does
+// (CIRTailCalls::IsSelfTailCall) goes back to its start instead: a new
+// entry goes to the old one, which gets a phi for each parameter (the
+// parameter from the new entry, the call's argument from each block that
+// called), the parameters' uses become the phis', and each such block
 // jumps back rather than calling.  Then the function isn't recursive: it
 // may be inlined, and run with no more stack the more it repeats.  Only
 // when its parameters are values (no argaddr is left, so nothing reads
