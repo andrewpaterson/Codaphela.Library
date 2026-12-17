@@ -1,6 +1,5 @@
-Status: in progress 2026-12-17 — steps 2-5 and 7-11 built; step 1 but for TestHCP65Lib's ASan run, still going
-Next: TestHCP65Lib's ASan run read when it ends
-Waiting on the user: questions 1 and 2 (step 6 waits on question 2)
+Status: in progress 2026-12-17 — steps 1-11 built or done; only question 1 is left
+Waiting on the user: question 1 (leave the 65C64's dropped empty loop, or make the back ends agree)
 
 Fixing what the Linux sweep of 2026-12-16 found (planned 2026-12-17, the user: "plan and list out the failures in the
 order they should be fixed", then "Save the plan.")
@@ -29,6 +28,9 @@ Each step is its own commit, and is checked by running the configurations that f
    Built 2026-12-17: sweep.py gives every run BASELIB_BREAK=0 and takes --only; ~/CodaphelaSweep/2026-12-17-asan ran the
    five from HEAD 87197ddd4.  TestIndexLib 646 passed, 0 failed, no ASan error; TestSceneViewLib and TestBaseLib only
    their failures above; TestThreadLib two (step 10); TestHCP65Lib's still running.
+   Done 2026-12-17: TestHCP65Lib's ran its 3 hours' limit with no ASan error and no failed check: every file before
+   the kernal tests, then the kernal tests one at a time as far as Large.  Run in one process, its kernal tests take
+   longer than 3 hours under ASan: a sweep runs it in parts (RunParallel.py), or with a longer limit.
 
 2. TestTemplateLib: a heap-buffer overflow                                                                  64Asan
    CCodeFormatter::IsLabelWord (HCP65-IDE Libraries/TemplateLib/CodeFormatter.cpp:750), called from Indent (line 955),
@@ -76,6 +78,17 @@ Each step is its own commit, and is checked by running the configurations that f
    CFatImage::Open, which reads the whole image into memory, and from the emulated card (HCP65SDCard.cpp:275, ReadAll).
    At the first failure the 32-bit process holds 1.7 GB of its 4 GB, in 1,402 mappings (thread stacks, malloc arenas'
    1 MB heaps), and its largest gap is 345 MB.  The Clock group alone passes.  Waiting on the user: question 2.
+   Built 2026-12-17, the user's answer (a): CImageFileDrive (CommonLibraries 54e267e1d) reads an image file a sector at
+   a time and keeps only the sectors written, until saved; CFatImage, the FatGet...FromImage readers and the emulated
+   SD card (HCP65 f90414ea) use it, so nothing holds a whole card.  The 32-bit run then got past the cards and crashed
+   in the compiler: its programs built on 24 threads took it to 3.0 GB with no 5 MB gap left.  A 32-bit build now
+   compiles them on 4 threads at most (HCP65 80ce0fba): the whole 32-bit Release run ends, peak 1.68 GB, 47 minutes,
+   62,133 run.  Its 10 failures are all TestHCP65KernalWindow.cpp (lines 311-853, the window programs exit 3), and
+   HEAD without these changes fails the same 10 in 64 bits: not this step's (another session is changing the Window
+   tests and the kernal's screen).  64-bit Release in parts: the same 10 and no others.  The card's speed, 64-bit
+   Release by the clock on a shared machine, two runs each: Files 56 and 59 s at HEAD, 70 and 60 s with it; Boot 180
+   and 582 s at HEAD, 113 and 128 s with it.  Too noisy to say more than that it isn't slower.
+   Tests: TestImageFileDrive (TestBaseLib), TestHCP65SDCardImages (TestHCP65Machine.cpp).
 
 7. TestWindowLib65: TestComponentInputDevices doesn't finish                                W65C816 (2 failed)
    Known since 2026-12-11 (a0f6097b4): TestComponentInputEventTime stops at 4,000M instructions, so the suite's assert
@@ -134,3 +147,4 @@ Questions for the user
    use a smaller blank card (64 MB, say): least work, faster runs (each run copies the card 47 times), but the kernal
    tests then use no full-size card, and what the kernal needs of a card's size would need checking.  (c) The kernal
    tests are left out of 32-bit builds.  Recommended: (b) now, (a) when the emulator needs larger cards.
+   Answered 2026-12-17: (a).  Built (step 6).
