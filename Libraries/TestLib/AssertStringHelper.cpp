@@ -11,26 +11,63 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A failure's first line: "Failed: <file> line <line>".
+//
+//////////////////////////////////////////////////////////////////////////
+static void InitFailedLine(CChars* pszError, size iLine, const char* szFile)
+{
+	char	szLine[1024];
+
+	SizeToString(szLine, 1024, iLine, 10);
+	pszError->Init("Failed: ");
+	pszError->Append(szFile);
+	pszError->Append(" line ");
+	pszError->Append(szLine);
+	pszError->AppendNewLine();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One of a failure's values, after its prefix and its label ("Expected: "
+// or "Actual:   "), between ---> and <--- on lines of its own when
+// bNewLine.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AppendFailedValue(CChars* pszError, const char* szPrefix, const char* szLabel, const char* szValue, bool bNewLine)
+{
+	if (!StrEmpty(szPrefix))
+	{
+		pszError->Append(szPrefix);
+		pszError->Append(" ");
+	}
+	pszError->Append(szLabel);
+	if (bNewLine)
+	{
+		pszError->Append("--->");
+		pszError->AppendNewLine();
+	}
+	pszError->Append(szValue);
+	if (bNewLine)
+	{
+		pszError->Append("<---");
+	}
+	pszError->AppendNewLine();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool Failed(size iLine, const char* szFile)
 {
-	char	szLine[1024];
 	CChars	szError;
 
 	Failed();
-
-	SizeToString(szLine, 1024, iLine, 10);
-	szError.Init("Failed: ");
-	szError.Append(szFile);
-	szError.Append(" line ");
-	szError.Append(szLine);
-	szError.AppendNewLine();
-
+	InitFailedLine(&szError, iLine, szFile);
 	gcLogger.Add(szError.Text());
-
 	szError.Kill();
-
 	return false;
 }
 
@@ -41,59 +78,15 @@ bool Failed(size iLine, const char* szFile)
 //////////////////////////////////////////////////////////////////////////
 bool Failed(const char* szExpected, const char* szActual, const char* szPrefix, size iLine, const char* szFile, bool bNewLine)
 {
-	char	szLine[1024];
 	CChars	szError;
 
 	Failed();
-
-	SizeToString(szLine, 1024, iLine, 10);
-	szError.Init("Failed: ");
-	szError.Append(szFile);
-	szError.Append(" line ");
-	szError.Append(szLine);
+	InitFailedLine(&szError, iLine, szFile);
+	AppendFailedValue(&szError, szPrefix, "Expected: ", szExpected, bNewLine);
+	AppendFailedValue(&szError, szPrefix, "Actual:   ", szActual, bNewLine);
 	szError.AppendNewLine();
-
-	if (!StrEmpty(szPrefix))
-	{
-		szError.Append(szPrefix);
-		szError.Append(" ");
-	}
-	szError.Append("Expected: ");
-	if (bNewLine)
-	{
-		szError.Append("--->");
-		szError.AppendNewLine();
-	}
-	szError.Append(szExpected);
-	if (bNewLine)
-	{
-		szError.Append("<---");
-	}
-	szError.AppendNewLine();
-
-	if (!StrEmpty(szPrefix))
-	{
-		szError.Append(szPrefix);
-		szError.Append(" ");
-	}
-	szError.Append("Actual:   ");
-	if (bNewLine)
-	{
-		szError.Append("--->");
-		szError.AppendNewLine();
-	}
-	szError.Append(szActual);
-	if (bNewLine)
-	{
-		szError.Append("<---");
-	}
-	szError.AppendNewLine();
-	szError.AppendNewLine();
-
 	gcLogger.Add(szError.Text());
-
 	szError.Kill();
-
 	return false;
 }
 

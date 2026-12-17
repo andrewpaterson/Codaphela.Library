@@ -31,6 +31,82 @@ along with Codaphela TestLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An assert of two values failed: each written as text by ToString, the
+// type's To...String, then Failed.  A typed assert compares its values and
+// calls this only when they differ, so a pass writes nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class T>
+static bool FailedValues(T tExpected, T tActual, void (*ToString)(T, char*, size), const char* szPrefix, size iLine, const char* szFile)
+{
+	char	szExpected[32];
+	char	szActual[32];
+
+	ToString(tExpected, szExpected, 32);
+	ToString(tActual, szActual, 32);
+	return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A size as text, in the width a size has.
+//
+//////////////////////////////////////////////////////////////////////////
+static void ToSizeString(size uiSize, char* szString, size uiStringLength)
+{
+	if (sizeof(size) == 2)
+	{
+		ToShortString((uint16)uiSize, szString, uiStringLength);
+	}
+	else if (sizeof(size) == 4)
+	{
+		ToIntString((uint32)uiSize, szString, uiStringLength);
+	}
+	else
+	{
+		ToLongString((uint64)uiSize, szString, uiStringLength);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A long size as text.
+//
+//////////////////////////////////////////////////////////////////////////
+static void ToLSizeString(lsize uiSize, char* szString, size uiStringLength)
+{
+	ToLongString((uint64)uiSize, szString, uiStringLength);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A 64 bit int as text, with C's LL after it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void ToLongLongString(int64 iValue, char* szString, size uiStringLength)
+{
+	ToLongString(iValue, szString, uiStringLength);
+	strcat(szString, "LL");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A 64 bit int as hexadecimal text, with C's LL after it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void ToLongLongHexString(int64 iValue, char* szString, size uiStringLength)
+{
+	ToLongHexString(iValue, szString, uiStringLength);
+	strcat(szString, "LL");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool PrivateAssertString(const char* szExpected, const uint8* szActual, bool bTestCase, char* szPrefix, size iLine, const char* szFile)
@@ -238,19 +314,11 @@ bool PrivateAssertStringStartsWith(const char* szExpected, const char* szActual,
 //////////////////////////////////////////////////////////////////////////
 bool PrivateAssertTristate(ETristate eExpected, ETristate eActual, char* szPrefix, size iLine, const char* szFile)
 {
-	char	szExpected[32];
-	char	szActual[32];
-
-	if (eExpected != eActual)
-	{
-		ToTristateString(eExpected, szExpected, 32);
-		ToTristateString(eActual, szActual, 32);
-		return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
-	}
-	else
+	if (eExpected == eActual)
 	{
 		return Pass();
 	}
+	return FailedValues<ETristate>(eExpected, eActual, ToTristateString, szPrefix, iLine, szFile);
 }
 
 
@@ -260,19 +328,11 @@ bool PrivateAssertTristate(ETristate eExpected, ETristate eActual, char* szPrefi
 //////////////////////////////////////////////////////////////////////////
 bool PrivateAssertBool(bool bExpected, bool bActual, char* szPrefix, size iLine, const char* szFile)
 {
-	char	szExpected[32];
-	char	szActual[32];
-
-	if (!((((bExpected == 0) && (bActual == 0))) || (((bExpected != 0) && (bActual != 0)))))
-	{
-		ToBoolString(bExpected, szExpected, 32);
-		ToBoolString(bActual, szActual, 32);
-		return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
-	}
-	else
+	if (((bExpected == 0) && (bActual == 0)) || ((bExpected != 0) && (bActual != 0)))
 	{
 		return Pass();
 	}
+	return FailedValues<bool>(bExpected, bActual, ToBoolString, szPrefix, iLine, szFile);
 }
 
 
@@ -282,19 +342,11 @@ bool PrivateAssertBool(bool bExpected, bool bActual, char* szPrefix, size iLine,
 //////////////////////////////////////////////////////////////////////////
 bool PrivateAssertChar(char cExpected, char cActual, char* szPrefix, size iLine, const char* szFile)
 {
-	char	szExpected[5];
-	char	szActual[5];
-
-	if (cExpected != cActual)
-	{
-		ToCharString(cExpected, szExpected, 5);
-		ToCharString(cActual, szActual, 5);
-		return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
-	}
-	else
+	if (cExpected == cActual)
 	{
 		return Pass();
 	}
+	return FailedValues<char>(cExpected, cActual, ToCharString, szPrefix, iLine, szFile);
 }
 
 
@@ -324,19 +376,11 @@ bool PrivateAssertInt(uint32 uiExpected, uint32 uiActual, const char* szPrefix, 
 //////////////////////////////////////////////////////////////////////////
 bool PrivateAssertInt(int32 iExpected, int32 iActual, const char* szPrefix, size iLine, const char* szFile)
 {
-	char	szExpected[32];
-	char	szActual[32];
-
-	if (iExpected != iActual)
-	{
-		ToIntString(iExpected, szExpected, 32);
-		ToIntString(iActual, szActual, 32);
-		return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
-	}
-	else
+	if (iExpected == iActual)
 	{
 		return Pass();
 	}
+	return FailedValues<int32>(iExpected, iActual, ToIntString, szPrefix, iLine, szFile);
 }
 
 
@@ -346,38 +390,11 @@ bool PrivateAssertInt(int32 iExpected, int32 iActual, const char* szPrefix, size
 //////////////////////////////////////////////////////////////////////////
 bool PrivateAssertSize(size iExpected, size iActual, char* szPrefix, size iLine, const char* szFile)
 {
-	char	szExpected[32];
-	char	szActual[32];
-
-	if (iExpected != iActual)
-	{
-		if (sizeof(size) == 2)
-		{
-			ToShortString((uint16)iExpected, szExpected, 32);
-			ToShortString((uint16)iActual, szActual, 32);
-			return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
-		}
-		else if (sizeof(size) == 4)
-		{
-			ToIntString((uint32)iExpected, szExpected, 32);
-			ToIntString((uint32)iActual, szActual, 32);
-			return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
-		}
-		else if (sizeof(size) == 8)
-		{
-			ToLongString((uint64)iExpected, szExpected, 32);
-			ToLongString((uint64)iActual, szActual, 32);
-			return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
-		}
-		else
-		{
-			return Failed("Valid size", "Invalid size", szPrefix, iLine, szFile, false);
-		}
-	}
-	else
+	if (iExpected == iActual)
 	{
 		return Pass();
 	}
+	return FailedValues<size>(iExpected, iActual, ToSizeString, szPrefix, iLine, szFile);
 }
 
 
@@ -387,19 +404,11 @@ bool PrivateAssertSize(size iExpected, size iActual, char* szPrefix, size iLine,
 //////////////////////////////////////////////////////////////////////////
 bool PrivateAssertLSize(lsize iExpected, lsize iActual, char* szPrefix, size iLine, const char* szFile)
 {
-	char	szExpected[32];
-	char	szActual[32];
-
-	if (iExpected != iActual)
-	{
-		ToLongString((uint64)iExpected, szExpected, 32);
-		ToLongString((uint64)iActual, szActual, 32);
-		return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
-	}
-	else
+	if (iExpected == iActual)
 	{
 		return Pass();
 	}
+	return FailedValues<lsize>(iExpected, iActual, ToLSizeString, szPrefix, iLine, szFile);
 }
 
 
@@ -429,19 +438,11 @@ bool PrivateAssertIntHex(uint32 uiExpected, uint32 uiActual, char* szPrefix, siz
 //////////////////////////////////////////////////////////////////////////
 bool PrivateAssertIntHex(int32 iExpected, int32 iActual, char* szPrefix, size iLine, const char* szFile)
 {
-	char	szExpected[32];
-	char	szActual[32];
-
-	if (iExpected != iActual)
-	{
-		ToIntHexString(iExpected, szExpected, 32);
-		ToIntHexString(iActual, szActual, 32);
-		return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
-	}
-	else
+	if (iExpected == iActual)
 	{
 		return Pass();
 	}
+	return FailedValues<int32>(iExpected, iActual, ToIntHexString, szPrefix, iLine, szFile);
 }
 
 
@@ -575,19 +576,11 @@ bool PrivateAssertByte(int8 iExpected, uint8 uiActual, char* szPrefix, size iLin
 //////////////////////////////////////////////////////////////////////////
 bool PrivateAssertByte(int8 iExpected, int8 iActual, char* szPrefix, size iLine, char* szFile)
 {
-	char	szExpected[32];
-	char	szActual[32];
-
-	if (iExpected != iActual)
-	{
-		ToIntString(iExpected, szExpected, 32);
-		ToIntString(iActual, szActual, 32);
-		return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
-	}
-	else
+	if (iExpected == iActual)
 	{
 		return Pass();
 	}
+	return FailedValues<int32>(iExpected, iActual, ToIntString, szPrefix, iLine, szFile);
 }
 
 
@@ -617,19 +610,11 @@ bool PrivateAssertByteHex(uint8 uiExpected, uint8 uiActual, char* szPrefix, size
 //////////////////////////////////////////////////////////////////////////
 bool PrivateAssertByteHex(int8 iExpected, int8 iActual, char* szPrefix, size iLine, char* szFile)
 {
-	char	szExpected[32];
-	char	szActual[32];
-
-	if (iExpected != iActual)
-	{
-		ToByteHexString(iExpected, szExpected, 32);
-		ToByteHexString(iActual, szActual, 32);
-		return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
-	}
-	else
+	if (iExpected == iActual)
 	{
 		return Pass();
 	}
+	return FailedValues<int8>(iExpected, iActual, ToByteHexString, szPrefix, iLine, szFile);
 }
 
 
@@ -659,19 +644,11 @@ bool PrivateAssertShort(int16 iExpected, uint16 uiActual, char* szPrefix, size i
 //////////////////////////////////////////////////////////////////////////
 bool PrivateAssertShort(int16 iExpected, int16 iActual, char* szPrefix, size iLine, const char* szFile)
 {
-	char	szExpected[32];
-	char	szActual[32];
-
-	if (iExpected != iActual)
-	{
-		ToIntString(iExpected, szExpected, 32);
-		ToIntString(iActual, szActual, 32);
-		return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
-	}
-	else
+	if (iExpected == iActual)
 	{
 		return Pass();
 	}
+	return FailedValues<int32>(iExpected, iActual, ToIntString, szPrefix, iLine, szFile);
 }
 
 
@@ -701,19 +678,11 @@ bool PrivateAssertShortHex(uint16 uiExpected, uint16 uiActual, char* szPrefix, s
 //////////////////////////////////////////////////////////////////////////
 bool PrivateAssertShortHex(int16 iExpected, int16 iActual, char* szPrefix, size iLine, const char* szFile)
 {
-	char	szExpected[32];
-	char	szActual[32];
-
-	if (iExpected != iActual)
-	{
-		ToShortHexString(iExpected, szExpected, 32);
-		ToShortHexString(iActual, szActual, 32);
-		return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
-	}
-	else
+	if (iExpected == iActual)
 	{
 		return Pass();
 	}
+	return FailedValues<int16>(iExpected, iActual, ToShortHexString, szPrefix, iLine, szFile);
 }
 
 
@@ -723,21 +692,11 @@ bool PrivateAssertShortHex(int16 iExpected, int16 iActual, char* szPrefix, size 
 //////////////////////////////////////////////////////////////////////////
 bool PrivateAssertLongLongInt(int64 iExpected, int64 iActual, char* szPrefix, size iLine, const char* szFile)
 {
-	char	szExpected[32];
-	char	szActual[32];
-
-	if (iExpected != iActual)
-	{
-		ToLongString(iExpected, szExpected, 32);
-		ToLongString(iActual, szActual, 32);
-		strcat(szExpected, "LL");
-		strcat(szActual, "LL");
-		return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
-	}
-	else
+	if (iExpected == iActual)
 	{
 		return Pass();
 	}
+	return FailedValues<int64>(iExpected, iActual, ToLongLongString, szPrefix, iLine, szFile);
 }
 
 
@@ -747,19 +706,11 @@ bool PrivateAssertLongLongInt(int64 iExpected, int64 iActual, char* szPrefix, si
 //////////////////////////////////////////////////////////////////////////
 bool PrivateAssertLongLongIntHex(int64 iExpected, int64 iActual, char* szPrefix, size iLine, const char* szFile)
 {
-	char	szExpected[32];
-	char	szActual[32];
-
-	if (iExpected != iActual)
-	{
-		ToLongHexString(iExpected, szExpected, 32);
-		ToLongHexString(iActual, szActual, 32);
-		return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
-	}
-	else
+	if (iExpected == iActual)
 	{
 		return Pass();
 	}
+	return FailedValues<int64>(iExpected, iActual, ToLongHexString, szPrefix, iLine, szFile);
 }
 
 
@@ -769,21 +720,11 @@ bool PrivateAssertLongLongIntHex(int64 iExpected, int64 iActual, char* szPrefix,
 //////////////////////////////////////////////////////////////////////////
 bool PrivateAssertLongHex(int64 iExpected, int64 iActual, char* szPrefix, size iLine, char* szFile)
 {
-	char	szExpected[32];
-	char	szActual[32];
-
-	if (iExpected != iActual)
-	{
-		ToLongHexString(iExpected, szExpected, 32);
-		ToLongHexString(iActual, szActual, 32);
-		strcat(szExpected, "LL");
-		strcat(szActual, "LL");
-		return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
-	}
-	else
+	if (iExpected == iActual)
 	{
 		return Pass();
 	}
+	return FailedValues<int64>(iExpected, iActual, ToLongLongHexString, szPrefix, iLine, szFile);
 }
 
 
@@ -1100,19 +1041,11 @@ bool PrivateAssertNumber(const char* szExpected, CNumber* pcActual, char* szPref
 //////////////////////////////////////////////////////////////////////////
 bool PrivateAssertPointer(const void* pvExpected, const void* pvActual, char* szPrefix, size iLine, const char* szFile)
 {
-	char	szExpected[32];
-	char	szActual[32];
-
-	if (pvExpected != pvActual)
-	{
-		ToPointerString(pvExpected, szExpected, 32);
-		ToPointerString(pvActual, szActual, 32);
-		return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
-	}
-	else
+	if (pvExpected == pvActual)
 	{
 		return Pass();
 	}
+	return FailedValues<const void*>(pvExpected, pvActual, ToPointerString, szPrefix, iLine, szFile);
 }
 
 

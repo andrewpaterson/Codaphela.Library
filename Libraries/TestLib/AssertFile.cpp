@@ -60,6 +60,23 @@ static bool PrivateAssertExpectedFileExists(const char* szExpectedFilename, cons
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file compare's result: passed, or failed with the differences
+// CFileCompare wrote, which are then killed.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool ReportCompare(bool bSame, CChars* pszExpected, CChars* pszActual, const char* szPrefix, size iLine, const char* szFile)
+{
+	bool	bResult;
+
+	bResult = bSame ? Pass() : Failed((const char*)pszExpected->Text(), (const char*)pszActual->Text(), szPrefix, iLine, szFile, false);
+	pszActual->Kill();
+	pszExpected->Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool PrivateAssertFile(const char* szExpectedFilename, const char* szActualFilename, const char* szPrefix, size iLine, const char* szFile)
@@ -77,20 +94,7 @@ bool PrivateAssertFile(const char* szExpectedFilename, const char* szActualFilen
 	szExpected.Init();
 	szActual.Init();
 	bResult = cCompare.Compare(szExpectedFilename, szActualFilename, &szExpected, &szActual);
-
-	if (!bResult)
-	{
-		bResult = Failed((const char*)szExpected.Text(), (const char*)szActual.Text(), szPrefix, iLine, szFile, false);
-		szActual.Kill();
-		szExpected.Kill();
-		return bResult;
-	}
-	else
-	{
-		szActual.Kill();
-		szExpected.Kill();
-		return Pass();
-	}
+	return ReportCompare(bResult, &szExpected, &szActual, szPrefix, iLine, szFile);
 }
 
 
@@ -123,20 +127,7 @@ bool PrivateAssertFileMemory(const char* szExpectedFilename, void* pvMemory, lsi
 	szExpected.Init();
 	szActual.Init();
 	bResult = cCompare.Compare(szExpectedFilename, pvMemory, iLength, &szExpected, &szActual);
-
-	if (!bResult)
-	{
-		Failed((const char*)szExpected.Text(), (const char*)szActual.Text(), szPrefix, iLine, szFile, false);
-		szActual.Kill();
-		szExpected.Kill();
-		return false;
-	}
-	else
-	{
-		szActual.Kill();
-		szExpected.Kill();
-		return Pass();
-	}
+	return ReportCompare(bResult, &szExpected, &szActual, szPrefix, iLine, szFile);
 }
 
 
