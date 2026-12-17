@@ -1,5 +1,4 @@
-Status: in progress 2026-12-17 — steps 1-11 built or done; only question 1 is left
-Waiting on the user: question 1 (leave the 65C64's dropped empty loop, or make the back ends agree)
+Status: finished 2026-12-17 — steps 1-11 built or done, both questions closed; kept as the record commits cite
 
 Fixing what the Linux sweep of 2026-12-16 found (planned 2026-12-17, the user: "plan and list out the failures in the
 order they should be fixed", then "Save the plan.")
@@ -99,6 +98,12 @@ Each step is its own commit, and is checked by running the configurations that f
    waited 60 ms by GetDebugTickCount, which is 0 on both 65s; the W65C816 looped for ever, and the 65C64 got out,
    likely because its optimiser drops an empty loop with no side effects (question 1).  The wait is left out on the
    65s, as its check was on 2026-12-11.  TestWindowLib65 on the W65C816: 478 passed, 0 failed.
+   Found 2026-12-17, from both processors' listings of the old loop: not the back ends but Libc65.  __TimeKernalTicks
+   (time.cpp) makes its kernal call only for the W65C816; for the 65C64 it is return 0.  The 65C64's build inlined
+   GetDebugTickCount and it from their units, so the loop's condition was constants and the loop had no effect left,
+   and the shared IR optimiser deleted it (most likely DeleteDeadLoops, by the code after it being kept; not traced
+   pass by pass): lines 775-779 have no code, and iPress is the constant -50.  The W65C816's calls GetDebugTickCount
+   each time round (L1899), a call that isn't deleted, and it returns 0 for ever with no kernal.  Both are right.
 
 8. TestLibc65: the freestanding limits.cpp gives 31231, not 32767                                   32Debug
    TestLibc65Freestanding.cpp:307.  The bits missing are 512 and 1024, limits.cpp's lines 90-91: float's and double's
@@ -141,6 +146,8 @@ Questions for the user
 1. The 65C64 got out of TestComponentInputEventTime's empty wait whose condition never changes; the W65C816 stayed in
    it.  C++ lets a compiler drop an empty loop with no side effects (forward progress), so both are right, but the
    back ends differ (likely, not checked in their code).  Leave it (recommended), or make them agree?
+   Closed 2026-12-17 (the user: "close question 1"): the back ends don't differ; the 65C64's timer is the constant 0
+   (step 7's last note), so there is nothing to make agree.
 2. Step 6: a 32-bit TestHCP65Lib can't hold the 512 MB card in one piece once its threads and arenas have broken up
    the address space.  (a) The emulated card and CFatImage read and write the image file by sectors, not whole in
    memory: the real fix, and cards of any size, but the most work and the SD board's speed to measure.  (b) The tests
