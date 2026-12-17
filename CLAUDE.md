@@ -145,7 +145,8 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
   run that has no debugger); with it the failure is counted and the run goes on to its totals.  gdb is for a crash.
   A sweep's builds take about 9 GB each: check free space first (`df -h`) and delete them after.
 - Leaks: a `BASELIB_ASAN` build, run from the test's folder with
-  `ASAN_OPTIONS=detect_leaks=1:replace_intrin=0:detect_stack_use_after_return=0`.
+  `ASAN_OPTIONS=detect_leaks=1:replace_intrin=0:detect_stack_use_after_return=0`; a 32-bit one (Size16) adds
+  `:quarantine_size_mb=16`, else the default quarantine fills its address space (TestStandardLib's reached 2.1 GB).
 - W65C816 size bugs: try the mechanical catchers before bisecting on the simulator: the `BASELIB_SIZE16` host build
   (`-Wconversion`; `(size)a * b` casts and explicit `(size)` hide from it, so grep for them), the W65C816 warnings a
   `65` suite prints as it compiles (`sort -u` of its "Warning" lines), the front end's widening and loop-counter
