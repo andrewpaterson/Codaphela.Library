@@ -167,7 +167,9 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
 - A sweep: build from `git archive HEAD` snapshots in private folders, and copy the run folder back from the snapshot
   before each configuration.  Classify a run by its last `Total Failed: N`, and one under gdb by
   `[Inferior 1 ... exited normally|with code NN]`; a crash is `received signal` (also `Thread N ... received signal`).
-  No LSan pass unless asked.
+  No LSan pass unless asked.  TestHCP65Lib's ASan run goes in parts, `RunParallel.py` with `-jobs 4`: as one process its
+  kernal tests take more than 3 hours.  Its parts' output, ASan's reports among it, is in `Output/<part>Out.txt` and the
+  totals in `Log.txt`, all of which the run is classified from.
 
 ## Working in these repositories
 
