@@ -12,7 +12,7 @@ and returns at once, saying where its findings will be, and what each run of tha
 commit found.  The run is `hcp65index -analyse -changed <commit>~1..<commit>` over the repository's SOLUTIONS, its diff
 read in the committing repository.  For most they are the IDE's and LogiCim's, which take in CommonLibraries' libraries
 and HCP65's assembler and compiler: about six minutes and 8 GB, however small the commit, as the unused and duplicate
-checks need the whole solution.  SFT's are its own, the emulator's and its programs': about a minute and a half.  So
+checks need the whole solution.  SFT65's are its own, the emulator's and its programs': about a minute and a half.  So
 runs go one at a time on the machine (a lock in ../build/Analysis), and a run that gets the lock takes the other commits
 of its repository waiting for it with it, as one range: a burst of commits is one run.  The files analysed are the
 working tree's, so a line another session has since changed may be out by a few.
@@ -39,7 +39,7 @@ SOLUTIONS = {  # Those each repository's commits are analysed in.
     'HCP65': SHARED_SOLUTIONS,
     'HCP65-IDE': SHARED_SOLUTIONS,
     'LogiCim': SHARED_SOLUTIONS,
-    'SFT': ('SFT/SFT-Emulator/SFTEmulator.sln', 'SFT/Sprites/SFTSprites.sln'),
+    'SFT65': ('SFT65/SFT-Emulator/SFTEmulator.sln', 'SFT65/Sprites/SFTSprites.sln'),
 }
 REPOSITORIES = [name for name in SOLUTIONS if (ROOT / name / '.git').exists()]
 WORK = ROOT / 'build' / 'Analysis'  # The lock and the private copy of hcp65index.

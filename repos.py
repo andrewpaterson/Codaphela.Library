@@ -34,7 +34,7 @@ REPOS = {
     "IntoOblivionX": "IntoOblivionX",
     "LogiCim": "Codaphela.LogiCim",
     "Pico": "Pico",
-    "SFT": "SFT65",
+    "SFT65": "SFT65",
     "StarControlRedux": "StarControlRedux",
     "WindowInputTester": "WindowInputTester",
 }
