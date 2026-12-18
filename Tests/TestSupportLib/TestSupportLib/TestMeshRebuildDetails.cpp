@@ -2,6 +2,7 @@
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/Mesh.h"
+#include "SupportLib/MeshMergeNormals.h"
 #include "SupportLib/MeshModifier.h"
 #include "SupportLib/MeshModifierStack.h"
 #include "SupportLib/Skeleton.h"
@@ -319,6 +320,88 @@ void TestMeshBuildFromFacesTurned(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a rebuilt square's faces kept their UVs, colours and materials,
+// and its corners their weights, as the corner at each place had.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestMeshRebuildAssertSquareDetails(CMesh* pcSource, CMesh* pcOutput, int* paiOrder)
+{
+	CMeshUVLayer*	pcLayer;
+	SFloat32Vec3*	psPosition;
+	int*			piCorners;
+	int				iFace;
+	int				k;
+	int				iSource;
+	int				iWas;
+
+	AssertTrue(pcOutput->mcUVs.InUse());
+	AssertTrue(pcOutput->mcSkin.InUse());
+	AssertTrue(pcOutput->mcMaterials.InUse());
+	AssertSize(2, pcOutput->mcMaterials.mapMaterials.NumElements());
+	AssertSize(2, pcOutput->mcSkin.mapBones.NumElements());
+	AssertInt(pcSource->NumFaces(), pcOutput->NumFaces());
+	pcLayer = pcOutput->mcUVs.mcLayers.Get(0);
+	for (iFace = 0; iFace < pcOutput->NumFaces(); iFace++)
+	{
+		piCorners = pcOutput->GetFaceCorners(iFace);
+		for (k = 0; k < NUM_FACE_CORNERS; k++)
+		{
+			iWas = (paiOrder != NULL) ? paiOrder[iFace * NUM_FACE_CORNERS + k] : k;
+			iSource = pcSource->GetFaceCorners(iFace)[iWas];
+			psPosition = pcOutput->GetPosition(piCorners[k]);
+			AssertFloat(pcSource->GetPosition(iSource)->x, psPosition->x, 5);
+			AssertFloat(pcSource->GetPosition(iSource)->y, psPosition->y, 5);
+			AssertFloat((float32)(iFace * 10 + iWas), pcLayer->mcUVs.Get(pcLayer->mcFaces.Get(iFace)->aiUVs[k])->x, 5);
+			AssertInt((iWas == 0) ? 1 : 0, pcOutput->mcColours.mcFaces.Get(iFace)->aiCornerColours[k]);
+			AssertDouble(0.0, pcOutput->mcSkin.mcSkinVerts.Get(piCorners[k])->WeightChange(pcSource->mcSkin.mcSkinVerts.Get(iSource)), 6);
+		}
+		AssertInt(iFace, pcOutput->mcMaterials.mcFaces.GetValue(iFace));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Merging the square's normals, the two faces' normals at the corners they
+// share become one, and every other detail is kept.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshMergeNormalsKeepsDetails(void)
+{
+	CMeshModifierStack	cStack;
+	Ptr<CSkeleton>		pSkeleton;
+	Ptr<CMesh>			pSource;
+	Ptr<CMesh>			pOutput;
+	SFloat4x4			sMatrix;
+	SMeshNormalFace*	psFirst;
+	SMeshNormalFace*	psSecond;
+
+	Float4x4Identity(&sMatrix);
+	pSkeleton = OMalloc<CSkeleton>();
+	pSkeleton->AddBone("Root", NULL, &sMatrix);
+	pSkeleton->AddBone("Arm", pSkeleton->mapBones.Get(0), &sMatrix);
+	pSource = TestMeshRebuildSquare(pSkeleton, OMalloc<CMaterial>(), OMalloc<CMaterial>());
+
+	cStack.Init(pSource);
+	cStack.AddModifier<CMeshMergeNormals>((float32)(80.0 / MESH_MODIFIER_DEGREES));
+	pOutput = cStack.GetOutput();
+	AssertFalse(pOutput == pSource);
+	TestMeshRebuildAssertSquareDetails(&pSource, &pOutput, NULL);
+
+	//Face 0 is corners 0, 1, 2 and face 1 is 0, 2, 3: they share 0 and 2.
+	psFirst = pOutput->mcNormals.mcFaces.Get(0);
+	psSecond = pOutput->mcNormals.mcFaces.Get(1);
+	AssertInt(psFirst->aiCornerNormals[0], psSecond->aiCornerNormals[0]);
+	AssertInt(psFirst->aiCornerNormals[2], psSecond->aiCornerNormals[1]);
+	AssertTrue(psFirst->aiCornerNormals[1] != psSecond->aiCornerNormals[2]);
+	AssertLSize(2 + 4, pOutput->mcNormals.mcNormals.NumElements());
+
+	cStack.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshRebuildDetails(void)
@@ -331,6 +414,7 @@ void TestMeshRebuildDetails(void)
 	TestMeshSkinVertWeightChange();
 	TestMeshSkinVertMix();
 	TestMeshBuildFromFacesTurned();
+	TestMeshMergeNormalsKeepsDetails();
 
 	ObjectsKill(false);
 	DataIOKill();

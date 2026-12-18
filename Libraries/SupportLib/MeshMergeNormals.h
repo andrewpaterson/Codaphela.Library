@@ -30,7 +30,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //them.  An angle of none merges only those exactly the same.  CAD exports give each face its own normals, so a corner can
 //have many the same, and each costs a vertex to draw: merging those halves a board's vertices, and a larger angle adds little
 //to that.  Nothing moves, and normals further apart stay apart, so a sharp edge stays sharp.  A face with no normal of its
-//own at a corner keeps its flat normal.
+//own at a corner keeps its flat normal.  A mesh's UVs, skin and materials are kept (BuildFromFaces).
 class CMeshMergeNormals : public CMeshModifier
 {
 CONSTRUCTABLE(CMeshMergeNormals);

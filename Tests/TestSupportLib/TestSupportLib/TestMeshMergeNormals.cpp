@@ -1,6 +1,5 @@
 #include <math.h>
 #include "BaseLib/GlobalDataTypesIO.h"
-#include "BaseLib/Logger.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/Mesh.h"
 #include "SupportLib/MeshMergeNormals.h"
@@ -216,7 +215,7 @@ void TestMeshMergeNormalsSameOnly(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // With nothing to merge the mesh itself comes back, and that's so of a merged
-// one, one with no normals and one with what a new mesh wouldn't keep.
+// one and one with no normals.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshMergeNormalsNothingToDo(void)
@@ -224,7 +223,6 @@ void TestMeshMergeNormalsNothingToDo(void)
 	CMeshModifierStack	cStack;
 	Ptr<CMesh>			pSource;
 	Ptr<CMesh>			pOutput;
-	SLogConfig			sLogConfig;
 
 	pSource = TestMeshMergeNormalsFan(2);
 	TestMeshMergeNormalsSetFace(&pSource, 0, 0);
@@ -248,15 +246,6 @@ void TestMeshMergeNormalsNothingToDo(void)
 	pSource->AddCorner(0, 10, 0);
 	pSource->AddFace(0, 1, 2);
 	AssertTrue(TestMeshMergeNormalsOutput(&cStack, pSource, 10) == pSource);
-	cStack.Kill();
-
-	pSource = TestMeshMergeNormalsFan(2);
-	TestMeshMergeNormalsSetFace(&pSource, 0, 0);
-	TestMeshMergeNormalsSetFace(&pSource, 1, 4);
-	pSource->mcSkin.mbInUse = true;
-	sLogConfig = gcLogger.SetSilent();
-	AssertTrue(TestMeshMergeNormalsOutput(&cStack, pSource, 10) == pSource);
-	gcLogger.SetConfig(&sLogConfig);
 	cStack.Kill();
 }
 

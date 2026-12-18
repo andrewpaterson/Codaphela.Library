@@ -195,77 +195,53 @@ static bool MeshMergeNormalsMergeCorner(SMeshMergeNormals* ps, int iCorner)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A new mesh the same as pcMesh but for its normals.  Its flat normals come
-// first, so the merged normals are numbered after its faces.
+// What BuildFromFaces makes the new mesh of: its own corners and faces,
+// each face corner's normal the merged one it's in (-1 for one with no
+// normal of its own, which keeps its flat one).
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CMesh> MeshMergeNormalsBuild(SMeshMergeNormals* ps)
+static void MeshMergeNormalsRebuild(SMeshMergeNormals* ps, CArrayInt* paiFaceCorners, CArrayLargeFloat32Vec3* pasNormals, CArrayMeshFaceNormal* pasNormalFaces)
 {
-	Ptr<CMesh>			pOutput;
 	CMesh*				pcMesh;
 	SMeshNormalFace*	psNormalFace;
 	SMeshMergedNormal*	psMerged;
+	SFloat32Vec3*		psNormal;
 	int*				piCorners;
-	int*				piColours;
 	float64				fLength;
 	int					iNumFaces;
 	int					iFace;
-	int					iMerged;
-	int					i;
 	int					k;
 	size				u;
 
 	pcMesh = ps->pcMesh;
-	pOutput = OMalloc<CMesh>();
-	pOutput->mcNormals.mbInUse = true;
-	pOutput->mcColours.mbInUse = pcMesh->mcColours.InUse();
-	for (u = 0; u < pcMesh->mcColours.mcColours.NumElements(); u++)
-	{
-		pOutput->mcColours.mcColours.Add(pcMesh->mcColours.mcColours.GetValue(u));
-	}
-	for (i = 0; i < pcMesh->NumCorners(); i++)
-	{
-		pOutput->AddCorner(pcMesh->GetPosition(i));
-	}
-
 	iNumFaces = pcMesh->NumFaces();
+	pasNormalFaces->Resize(iNumFaces);
 	for (iFace = 0; iFace < iNumFaces; iFace++)
 	{
 		piCorners = pcMesh->GetFaceCorners(iFace);
-		pOutput->AddFace(piCorners[0], piCorners[1], piCorners[2]);
-		pOutput->SetFaceName(iFace, pcMesh->GetFaceName(iFace));
-
-		psNormalFace = pOutput->mcNormals.mcFaces.Get(iFace);
+		psNormalFace = pasNormalFaces->Get(iFace);
+		psNormalFace->iFaceNormal = -1;
 		for (k = 0; k < NUM_FACE_CORNERS; k++)
 		{
-			iMerged = ps->aiFaceCornerMerged.GetValue(iFace * NUM_FACE_CORNERS + k);
-			psNormalFace->aiCornerNormals[k] = (iMerged >= 0) ? iNumFaces + iMerged : -1;
-		}
-
-		if (pcMesh->mcColours.InUse())
-		{
-			piColours = pcMesh->mcColours.mcFaces.Get(iFace)->aiCornerColours;
-			for (k = 0; k < NUM_FACE_CORNERS; k++)
-			{
-				pOutput->mcColours.mcFaces.Get(iFace)->aiCornerColours[k] = piColours[k];
-			}
+			paiFaceCorners->Add(piCorners[k]);
+			psNormalFace->aiCornerNormals[k] = ps->aiFaceCornerMerged.GetValue(iFace * NUM_FACE_CORNERS + k);
 		}
 	}
 
 	for (u = 0; u < ps->asMerged.NumElements(); u++)
 	{
 		psMerged = ps->asMerged.Get(u);
+		psNormal = pasNormals->Add();
 		fLength = sqrt(psMerged->fSumX * psMerged->fSumX + psMerged->fSumY * psMerged->fSumY + psMerged->fSumZ * psMerged->fSumZ);
 		if (fLength > 0.0)
 		{
-			pOutput->AddNormal((float32)(psMerged->fSumX / fLength), (float32)(psMerged->fSumY / fLength), (float32)(psMerged->fSumZ / fLength));
+			psNormal->Init((float32)(psMerged->fSumX / fLength), (float32)(psMerged->fSumY / fLength), (float32)(psMerged->fSumZ / fLength));
 		}
 		else
 		{
-			pOutput->AddNormal(0.0f, 0.0f, 0.0f);
+			psNormal->Init(0.0f, 0.0f, 0.0f);
 		}
 	}
-	return pOutput;
 }
 
 
@@ -300,13 +276,17 @@ void CMeshMergeNormals::Class(void)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CMesh> CMeshMergeNormals::Modify(Ptr<CMesh> pMesh)
 {
-	SMeshMergeNormals	sMerge;
-	Ptr<CMesh>			pOutput;
-	int					i;
-	int					iNumCorners;
-	bool				bChanged;
+	SMeshMergeNormals		sMerge;
+	SMeshRebuild			sRebuild;
+	CArrayInt				aiFaceCorners;
+	CArrayLargeFloat32Vec3	asNormals;
+	CArrayMeshFaceNormal	asNormalFaces;
+	Ptr<CMesh>				pOutput;
+	int						i;
+	int						iNumCorners;
+	bool					bChanged;
 
-	if ((pMesh->NumFaces() == 0) || !pMesh->mcNormals.InUse() || (mfMaxAngle < 0.0f) || !CanRebuild(&pMesh))
+	if ((pMesh->NumFaces() == 0) || !pMesh->mcNormals.InUse() || (mfMaxAngle < 0.0f) || !CanRebuild(&pMesh, MESH_DETAIL_UVCOORDS | MESH_DETAIL_MATERIALS | MESH_DETAIL_SKIN))
 	{
 		return pMesh;
 	}
@@ -329,7 +309,17 @@ Ptr<CMesh> CMeshMergeNormals::Modify(Ptr<CMesh> pMesh)
 	pOutput = pMesh;
 	if (bChanged)
 	{
-		pOutput = MeshMergeNormalsBuild(&sMerge);
+		aiFaceCorners.Init();
+		asNormals.Init();
+		asNormalFaces.Init();
+		MeshMergeNormalsRebuild(&sMerge, &aiFaceCorners, &asNormals, &asNormalFaces);
+		sRebuild.Init(pMesh->GetPosition(0), pMesh->NumCorners(), aiFaceCorners.GetData());
+		sRebuild.pasNormals = &asNormals;
+		sRebuild.pasNormalFaces = &asNormalFaces;
+		pOutput = BuildFromFaces(&pMesh, &sRebuild);
+		asNormalFaces.Kill();
+		asNormals.Kill();
+		aiFaceCorners.Kill();
 	}
 
 	sMerge.aiFaceCornerMerged.Kill();
