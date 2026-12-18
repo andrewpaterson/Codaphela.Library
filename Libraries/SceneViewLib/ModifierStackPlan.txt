@@ -1,5 +1,4 @@
-Status: in progress 2026-12-18 — steps 1 to 11 built (the panel on WindowInputTester's scene page, its on/off boxes in the list's rows, every modifier keeping UVs, skin and materials, written up in SupportLib's scenes.md, tested in TestSceneViewLib)
-Next: step 12, TestSupportLib65 on both processors
+Status: finished 2026-12-18 — all 12 steps built (the panel on WindowInputTester's scene page, its on/off boxes in the list's rows, every modifier keeping UVs, skin and materials, written up in SupportLib's scenes.md decisions 27 to 29, tested in TestSceneViewLib and TestSupportLib, and on the 65C64 and the W65C816)
 
 A modifier stack panel beside a scene view - plan
 =================================================
@@ -94,6 +93,8 @@ Steps
     pass 64-bit Release; on Goober weld, corner merge (1534 to 1315 faces at 4%), merge normals and fix reversed keep
     it skinned and textured.
 12. HCP65's TestSupportLib65, Release, on the 65C64 and the W65C816, from private copies, after steps 9 to 11 (Q4).
+    Done 2026-12-18 from git archive snapshots of CommonLibraries and HCP65, 64-bit Release: the 65C64 ran 85 programs
+    (51205 asserts) and the W65C816 81 (42323), TestMeshRebuildDetails among them; 0 failed on both.
 
 
 Questions for the user
@@ -117,3 +118,6 @@ Q4  The 65 suites weren't run: SupportLib's new MeshModifierList.cpp and the par
 
 Answered 2026-12-18: Q1 "Add TestSceneViewLib" (step 9: the suite was there, its tests added); Q2 "Teach them to keep them" (step 11); Q3 "Box in the
 row" (step 10); Q4 "Run both processors" (step 12).
+
+Finished 2026-12-18 and kept as the record SupportLib's scenes.md cites for how the panel was built; not added to.  Its
+open items (picking the mesh, edge collapse to a number of faces, saving what the panel made) are scenes.md's Not done.
