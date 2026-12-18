@@ -32,10 +32,10 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //a flat area has a best position as readily as a curved one.
 //
 //fMaxError isn't a limit on how far a surface moves, as the middle of a large new face can be further from what was there
-//than its corners are.  Only connected corners join, so parts that don't touch stay apart and a closed part keeps at least
-//four faces.  Corners that are only near each other aren't connected: use CMeshWeldCorners first on what's exported from
-//CAD.  A face keeps its colour, name and material.  An edge between faces of different colours or materials stays where it
-//is, as an open edge does.
+//than its corners are.  Only connected corners join, so parts that don't touch stay apart; a closed part keeps at least
+//four faces, and an open one, such as a flap, at least one.  Corners that are only near each other aren't connected:
+//use CMeshWeldCorners first on what's exported from CAD.  A face keeps its colour, name and material.  An edge between
+//faces of different colours or materials stays where it is, as an open edge does.
 //
 //UVs and corner normals belong to face corners.  Where the faces either side of an edge have a different UV in any
 //layer, or a different normal, at either end, the edge is a seam: it stays where it is, and they keep theirs.  They're

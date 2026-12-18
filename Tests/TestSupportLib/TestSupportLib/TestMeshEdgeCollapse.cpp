@@ -1946,6 +1946,75 @@ void TestMeshEdgeCollapseKeepsNormalsFacing(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A flap of two triangles, a part of its own, made both sides as Goober's
+// sleeves have them (a front and a back of other corners, wound the other
+// way), and a lone triangle, all much smaller than the maximum error.  Each
+// part keeps a face, facing as it did, rather than collapsing to nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshEdgeCollapseKeepsFlap(void)
+{
+	CMeshModifierStack	cStack;
+	Ptr<CMesh>			pSource;
+	Ptr<CMesh>			pOutput;
+	SFloat64Vec3		asCorners[NUM_FACE_CORNERS];
+	SFloat64Vec3		sB;
+	SFloat64Vec3		sC;
+	SFloat64Vec3		sNormal;
+	int*				piCorners;
+	int					iUp;
+	int					iDown;
+	int					iFace;
+	int					i;
+	int					k;
+
+	pSource = TestMeshEdgeCollapseNewMesh();
+	for (i = 0; i < 2; i++)
+	{
+		pSource->AddCorner(0.0f, 0.0f, 0.0f);
+		pSource->AddCorner(1.0f, 0.0f, 0.0f);
+		pSource->AddCorner(1.0f, 1.0f, 0.0f);
+		pSource->AddCorner(0.0f, 1.0f, 0.0f);
+	}
+	TestMeshEdgeCollapseAddFace(&pSource, 0, 1, 2, TEST_MESH_EDGE_COLLAPSE_GREY);
+	TestMeshEdgeCollapseAddFace(&pSource, 0, 2, 3, TEST_MESH_EDGE_COLLAPSE_GREY);
+	TestMeshEdgeCollapseAddFace(&pSource, 4, 6, 5, TEST_MESH_EDGE_COLLAPSE_GREY);
+	TestMeshEdgeCollapseAddFace(&pSource, 4, 7, 6, TEST_MESH_EDGE_COLLAPSE_GREY);
+	pOutput = TestMeshEdgeCollapseOutput(&cStack, pSource, 10.0f);
+
+	AssertInt(2, pOutput->NumFaces());
+	iUp = 0;
+	iDown = 0;
+	for (iFace = 0; iFace < pOutput->NumFaces(); iFace++)
+	{
+		piCorners = pOutput->GetFaceCorners(iFace);
+		for (k = 0; k < NUM_FACE_CORNERS; k++)
+		{
+			TestMeshEdgeCollapseCorner(&pOutput, piCorners[k], &asCorners[k]);
+		}
+		Float64Vec3Subtract(&sB, &asCorners[1], &asCorners[0]);
+		Float64Vec3Subtract(&sC, &asCorners[2], &asCorners[0]);
+		Float64Vec3Cross(&sNormal, &sB, &sC);
+		iUp += (sNormal.z > 0.0) ? 1 : 0;
+		iDown += (sNormal.z < 0.0) ? 1 : 0;
+	}
+	AssertInt(1, iUp);
+	AssertInt(1, iDown);
+	cStack.Kill();
+
+	pSource = TestMeshEdgeCollapseNewMesh();
+	pSource->AddCorner(0.0f, 0.0f, 0.0f);
+	pSource->AddCorner(1.0f, 0.0f, 0.0f);
+	pSource->AddCorner(0.0f, 1.0f, 0.0f);
+	TestMeshEdgeCollapseAddFace(&pSource, 0, 1, 2, TEST_MESH_EDGE_COLLAPSE_GREY);
+	pOutput = TestMeshEdgeCollapseOutput(&cStack, pSource, 10.0f);
+	AssertInt(1, pOutput->NumFaces());
+	cStack.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A skinned tube with UVs and smooth normals simplifies to the same mesh every
 // time: its corners, faces, UVs, normals and weights.
 //
@@ -2449,6 +2518,7 @@ void TestMeshEdgeCollapse(void)
 	TestMeshEdgeCollapseMixesWeights();
 	TestMeshEdgeCollapseKeepsJoint();
 	TestMeshEdgeCollapseStops();
+	TestMeshEdgeCollapseKeepsFlap();
 	TestMeshEdgeCollapseKeepsDetails();
 	TestMeshEdgeCollapseAgain();
 	TestMeshEdgeCollapseNothingToDo();

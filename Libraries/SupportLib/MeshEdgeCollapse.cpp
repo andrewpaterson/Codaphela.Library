@@ -1029,7 +1029,8 @@ static bool MeshEdgeCollapseFacesKeepFacing(SMeshEdgeCollapse* ps, int iVertex, 
 // only corners both are next to must be those across the edge's own faces, or
 // the surface would pinch there.  A face at one end that is across from the other
 // would become a repeat of another, which is also what stops a closed part
-// collapsing to nothing.
+// collapsing to nothing.  The joined corner must keep a face, so that an open
+// part, a flap of two triangles, keeps one rather than going.
 //
 //////////////////////////////////////////////////////////////////////////
 static bool MeshEdgeCollapseKeepsTopology(SMeshEdgeCollapse* ps, int iVertex1, int iVertex2)
@@ -1042,18 +1043,22 @@ static bool MeshEdgeCollapseKeepsTopology(SMeshEdgeCollapse* ps, int iVertex1, i
 	int							iNumEdgeFaces;
 	int							iNumShared;
 	int							iNumOthersNear;
+	int							iNumFaces1;
+	int							iNumOtherFaces2;
 	int							i;
 
 	ps->iMark += 2;
 	iNearVertex1 = ps->iMark;
 	iCountedBoth = ps->iMark + 1;
 
+	iNumFaces1 = 0;
 	iFaceCorner = ps->asVertices.Get(iVertex1)->iFirstFaceCorner;
 	while (iFaceCorner >= 0)
 	{
 		psFace = ps->asFaces.Get(iFaceCorner / NUM_FACE_CORNERS);
 		if (psFace->aiVertex[0] >= 0)
 		{
+			iNumFaces1++;
 			for (i = 0; i < NUM_FACE_CORNERS; i++)
 			{
 				ps->asVertices.Get(psFace->aiVertex[i])->iMark = iNearVertex1;
@@ -1063,6 +1068,7 @@ static bool MeshEdgeCollapseKeepsTopology(SMeshEdgeCollapse* ps, int iVertex1, i
 	}
 
 	iNumEdgeFaces = 0;
+	iNumOtherFaces2 = 0;
 	iNumShared = 0;
 	iFaceCorner = ps->asVertices.Get(iVertex2)->iFirstFaceCorner;
 	while (iFaceCorner >= 0)
@@ -1097,8 +1103,16 @@ static bool MeshEdgeCollapseKeepsTopology(SMeshEdgeCollapse* ps, int iVertex1, i
 			{
 				return false;
 			}
+			else
+			{
+				iNumOtherFaces2++;
+			}
 		}
 		iFaceCorner = psFace->aiNextFaceCorner[iFaceCorner % NUM_FACE_CORNERS];
+	}
+	if ((iNumOtherFaces2 == 0) && (iNumFaces1 == iNumEdgeFaces))
+	{
+		return false;
 	}
 	return iNumShared == iNumEdgeFaces;
 }

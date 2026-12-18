@@ -131,10 +131,12 @@ joint keeps the corners that make it bend.  Nor is one that would leave a corner
 when it didn't before, as the face would be lit from behind: a corner that stays keeps its normal while the faces
 round it turn.  Goober's sleeve ends fold tightly; at a tenth of his size, 45 of their front corners' normals faced away
 from their faces without the check, against 20 before simplifying, and 14 do with it, which keeps 940 of his 1,534 faces
-in the modifier panel rather than 840.  With its UV and normal weights above 0, two corners with no seam join where
-their shape, UVs and normals together cost least, and get the UVs and normal that cost least there (Hoppe's attribute
-quadric); its maximum error still limits the shape alone.  How it was built, step by step, with its measurements, is its
-plan's record, [`SupportLib/EdgeCollapseAttributesPlan.txt`].  UVs and normals are compared exactly: values that differ
+in the modifier panel rather than 840.  A part keeps a face: a closed one at least four, and an open one at least one,
+so the 30 flaps of two triangles on Goober's sleeves, each side a part of its own, aren't simplified away (988 faces at
+10% rather than 940).  With its UV and normal weights above 0, two corners with no seam join where their shape, UVs and
+normals together cost least, and get the UVs and normal that cost least there (Hoppe's attribute quadric); its maximum
+error still limits the shape alone.  How it was built, step by step, with its measurements, is its plan's record,
+[`SupportLib/EdgeCollapseAttributesPlan.txt`].  UVs and normals are compared exactly: values that differ
 only by rounding are a seam, so [`CMeshQuantise`] goes before it.  It puts UVs, positions and corner normals on grids,
 each value to the nearest multiple of two to the power of its own exponent (BaseLib's [`RoundFloat`], as the OBJ writer
 rounds), or leaves that kind as it is ([`MESH_QUANTISE_NONE`]), and keeps every detail; with [`CMeshWeldCorners`] after
