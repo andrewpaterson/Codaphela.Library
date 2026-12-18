@@ -146,11 +146,43 @@ static void MeshWeldSortFaceCorners(CMesh* pcMesh, CArrayMeshWeldFaceCorner* pas
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The corners and the corner of each face.  Returns whether that's any
-// different from pcMesh: if not, each corner was already one welded corner.
+// Of the welded corners from iRunStart on, all in one place and of one
+// colour, the one a corner there becomes: the first with its weights (the
+// first of all when there's no skin), -1 if none has them.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool MeshWeldNumberCorners(CMesh* pcMesh, CArrayMeshWeldFaceCorner* pasFaceCorners, CArrayFloat32Vec3* pasCorners, CArrayInt* paiFaceCorners)
+static int MeshWeldFindInRun(CMesh* pcMesh, CArrayInt* paiWeldedSources, int iRunStart, int iSourceCorner)
+{
+	CMeshSkinVert*	pcSkinVert;
+	int				iWeldedSource;
+	int				i;
+
+	if (!pcMesh->mcSkin.InUse())
+	{
+		return iRunStart;
+	}
+	pcSkinVert = pcMesh->mcSkin.mcSkinVerts.Get(iSourceCorner);
+	for (i = iRunStart; i < (int)paiWeldedSources->NumElements(); i++)
+	{
+		iWeldedSource = paiWeldedSources->GetValue(i);
+		if ((iWeldedSource == iSourceCorner) || (pcSkinVert->WeightChange(pcMesh->mcSkin.mcSkinVerts.Get(iWeldedSource)) == 0.0))
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The corners, the corner of each face and the first corner each welded
+// corner was (whose weights it has).  Corners in one place with different
+// weights stay apart.  Returns whether that's any different from pcMesh:
+// if not, each corner was already one welded corner.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool MeshWeldNumberCorners(CMesh* pcMesh, CArrayMeshWeldFaceCorner* pasFaceCorners, CArrayFloat32Vec3* pasCorners, CArrayInt* paiFaceCorners, CArrayInt* paiWeldedSources)
 {
 	SMeshWeldFaceCorner*	psFaceCorner;
 	SMeshWeldFaceCorner*	psLast;
@@ -158,7 +190,7 @@ static bool MeshWeldNumberCorners(CMesh* pcMesh, CArrayMeshWeldFaceCorner* pasFa
 	CArrayInt				aiWeldedOfCorner;
 	int*					piWelded;
 	int						iSourceCorner;
-	int						iWeldedSource;
+	int						iRunStart;
 	int						iWelded;
 	size					u;
 	size					uiNumElements;
@@ -171,23 +203,32 @@ static bool MeshWeldNumberCorners(CMesh* pcMesh, CArrayMeshWeldFaceCorner* pasFa
 	uiNumElements = pasFaceCorners->NumElements();
 	paiFaceCorners->Resize(uiNumElements);
 	psLast = NULL;
-	iWelded = -1;
-	iWeldedSource = -1;
+	iRunStart = 0;
 	bChanged = false;
 	for (u = 0; u < uiNumElements; u++)
 	{
 		psFaceCorner = pasFaceCorners->Get(u);
 		iSourceCorner = pcMesh->GetFaceCorners(psFaceCorner->iFaceCorner / NUM_FACE_CORNERS)[psFaceCorner->iFaceCorner % NUM_FACE_CORNERS];
+		iWelded = -1;
 		if ((psLast == NULL) || (MeshWeldCompare(psLast, psFaceCorner) != 0))
 		{
+			iRunStart = (int)pasCorners->NumElements();
+		}
+		else
+		{
+			iWelded = MeshWeldFindInRun(pcMesh, paiWeldedSources, iRunStart, iSourceCorner);
+		}
+
+		if (iWelded < 0)
+		{
 			iWelded = (int)pasCorners->NumElements();
-			iWeldedSource = iSourceCorner;
+			paiWeldedSources->Add(iSourceCorner);
 			psCorner = pasCorners->Add();
 			psCorner->x = psFaceCorner->fX;
 			psCorner->y = psFaceCorner->fY;
 			psCorner->z = psFaceCorner->fZ;
 		}
-		else if (iWeldedSource != iSourceCorner)
+		else if (paiWeldedSources->GetValue(iWelded) != iSourceCorner)
 		{
 			bChanged = true;  //Two corners became one.
 		}
@@ -237,6 +278,48 @@ static bool MeshWeldRemoveDegenerate(CArrayInt* paiFaceCorners)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each welded corner's weights: those of the first corner it was, which
+// every corner it was has.
+//
+//////////////////////////////////////////////////////////////////////////
+static void MeshWeldSkinVerts(CMesh* pcMesh, CArrayInt* paiWeldedSources, CArrayMeshSkinVert* pacSkinVerts)
+{
+	CMeshSkinVert*	pcFrom;
+	CMeshSkinVert*	pcTo;
+	size			u;
+	size			i;
+
+	for (u = 0; u < paiWeldedSources->NumElements(); u++)
+	{
+		pcFrom = pcMesh->mcSkin.mcSkinVerts.Get(paiWeldedSources->GetValue(u));
+		pcTo = pacSkinVerts->Add();
+		pcTo->Init();
+		for (i = 0; i < pcFrom->mcWeights.NumElements(); i++)
+		{
+			pcTo->mcWeights.Add(pcFrom->mcWeights.Get(i));
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void MeshWeldKillSkinVerts(CArrayMeshSkinVert* pacSkinVerts)
+{
+	size	u;
+
+	for (u = 0; u < pacSkinVerts->NumElements(); u++)
+	{
+		pacSkinVerts->Get(u)->Kill();
+	}
+	pacSkinVerts->Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CMeshWeldCorners::Init(void)
@@ -265,10 +348,13 @@ Ptr<CMesh> CMeshWeldCorners::Modify(Ptr<CMesh> pMesh)
 	CArrayMeshWeldFaceCorner	asFaceCorners;
 	CArrayFloat32Vec3			asCorners;
 	CArrayInt					aiFaceCorners;
+	CArrayInt					aiWeldedSources;
+	CArrayMeshSkinVert			acSkinVerts;
+	SMeshRebuild				sRebuild;
 	Ptr<CMesh>					pOutput;
 	bool						bChanged;
 
-	if ((pMesh->NumFaces() == 0) || !CanRebuild(&pMesh))
+	if ((pMesh->NumFaces() == 0) || !CanRebuild(&pMesh, MESH_DETAIL_UVCOORDS | MESH_DETAIL_MATERIALS | MESH_DETAIL_SKIN))
 	{
 		return pMesh;
 	}
@@ -276,17 +362,27 @@ Ptr<CMesh> CMeshWeldCorners::Modify(Ptr<CMesh> pMesh)
 	asFaceCorners.Init();
 	asCorners.Init();
 	aiFaceCorners.Init();
+	aiWeldedSources.Init();
 
 	MeshWeldSortFaceCorners(&pMesh, &asFaceCorners);
-	bChanged = MeshWeldNumberCorners(&pMesh, &asFaceCorners, &asCorners, &aiFaceCorners);
+	bChanged = MeshWeldNumberCorners(&pMesh, &asFaceCorners, &asCorners, &aiFaceCorners, &aiWeldedSources);
 	bChanged |= MeshWeldRemoveDegenerate(&aiFaceCorners);
 
 	pOutput = pMesh;
 	if (bChanged)
 	{
-		pOutput = BuildFromFaces(&pMesh, asCorners.GetData(), (int)asCorners.NumElements(), aiFaceCorners.GetData());
+		sRebuild.Init(asCorners.GetData(), (int)asCorners.NumElements(), aiFaceCorners.GetData());
+		acSkinVerts.Init();
+		if (pMesh->mcSkin.InUse())
+		{
+			MeshWeldSkinVerts(&pMesh, &aiWeldedSources, &acSkinVerts);
+			sRebuild.pacSkinVerts = &acSkinVerts;
+		}
+		pOutput = BuildFromFaces(&pMesh, &sRebuild);
+		MeshWeldKillSkinVerts(&acSkinVerts);
 	}
 
+	aiWeldedSources.Kill();
 	aiFaceCorners.Kill();
 	asCorners.Kill();
 	asFaceCorners.Kill();

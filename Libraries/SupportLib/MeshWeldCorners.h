@@ -28,8 +28,9 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 //Makes face corners in exactly the same place and of the same colour one corner, so that faces exported from CAD as
 //separate triangles touch.  Nothing moves and each face keeps its own normals, so a sharp edge stays sharp.  A corner
-//used by faces of different colours becomes one for each colour, as they are different surfaces.  A face left with no
-//area because its corners became one goes.
+//used by faces of different colours becomes one for each colour, as they are different surfaces, and corners with
+//different skin weights stay apart, as a joint's do.  A face left with no area because its corners became one goes.  A
+//mesh's UVs, skin and materials are kept (BuildFromFaces).
 class CMeshWeldCorners : public CMeshModifier
 {
 CONSTRUCTABLE(CMeshWeldCorners);

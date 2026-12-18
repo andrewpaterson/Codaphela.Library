@@ -1,5 +1,4 @@
 #include "BaseLib/GlobalDataTypesIO.h"
-#include "BaseLib/Logger.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/Mesh.h"
 #include "SupportLib/MeshModifierStack.h"
@@ -194,7 +193,7 @@ void TestMeshWeldCornersRemovesDegenerate(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // With nothing to weld the mesh itself comes back, and that's so of a welded
-// one, an empty one and one with what a new mesh wouldn't keep.
+// one and an empty one.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshWeldCornersNothingToDo(void)
@@ -202,7 +201,6 @@ void TestMeshWeldCornersNothingToDo(void)
 	CMeshModifierStack	cStack;
 	Ptr<CMesh>			pSource;
 	Ptr<CMesh>			pOutput;
-	SLogConfig			sLogConfig;
 
 	pSource = TestMeshWeldNewMesh();
 	pSource->AddCorner(0, 0, 0);
@@ -223,18 +221,6 @@ void TestMeshWeldCornersNothingToDo(void)
 
 	pSource = TestMeshWeldNewMesh();
 	AssertTrue(TestMeshWeldOutput(&cStack, pSource) == pSource);
-	cStack.Kill();
-
-	pSource = TestMeshWeldNewMesh();
-	pSource->AddCorner(0, 0, 0);
-	pSource->AddCorner(10, 0, 0);
-	pSource->AddCorner(10, 10, 0);
-	pSource->AddCorner(10, 10, 0);
-	TestMeshWeldAddFace(&pSource, 0, 1, 2, TEST_MESH_WELD_GREY, -1);
-	pSource->mcMaterials.mbInUse = true;
-	sLogConfig = gcLogger.SetSilent();
-	AssertTrue(TestMeshWeldOutput(&cStack, pSource) == pSource);
-	gcLogger.SetConfig(&sLogConfig);
 	cStack.Kill();
 }
 
