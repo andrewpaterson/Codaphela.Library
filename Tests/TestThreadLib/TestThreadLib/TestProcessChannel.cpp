@@ -5,10 +5,12 @@
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/Socket.h"
 #include "BaseLib/ListenSocket.h"
+#include "BaseLib/LogToMemory.h"
 #include "ThreadLib/AtomicInt.h"
 #include "BaseLib/Mutex.h"
 #include "ThreadLib/NetworkConnection.h"
 #include "ThreadLib/SharedMemoryChannel.h"
+#include "ThreadLib/InterProcessName.h"
 #include "ThreadLib/ProcessFork.h"
 #include "ThreadLib/WorkerThreadPool.h"
 #include "TestLib/Assert.h"
@@ -726,6 +728,64 @@ void TestChannelExists(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A channel found while its creator is still making it (its state there,
+// its signals and queues not yet) isn't connected to, and the failed
+// Connect says nothing: the connector tries again (HCP65-IDE's debugger,
+// which once logged that the creator's second signal couldn't be opened).
+// Once the creator's state is open, Connect succeeds.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestChannelConnectWhileMade(void)
+{
+	CSharedMemoryChannel		cCreator;
+	CSharedMemoryChannel		cConnector;
+	CSharedMemory				cState;
+	SSharedMemoryChannelState*	psState;
+	CLogToMemory				cLog;
+	CChars						szState;
+	char						szName[TEST_THREAD_LIB_NAME_SIZE];
+	char						szLog[4096];
+	bool						bConnected;
+
+	TestThreadLibName(szName, "TestChannelConnectWhileMade");
+	cCreator.Init();
+	AssertTrue(cCreator.Create(szName));
+
+	InterProcessName(&szState, INTER_PROCESS_CHANNEL_PREFIX, szName);
+	cState.Init(szState.Text());
+	szState.Kill();
+	psState = (SSharedMemoryChannelState*)cState.Open();
+	AssertNotNull(psState);
+	if (psState == NULL)
+	{
+		cState.Kill();
+		cCreator.Kill();
+		return;
+	}
+	AssertInt(SHARED_MEMORY_CHANNEL_OPEN, psState->aiState[SHARED_MEMORY_CHANNEL_CREATOR].Get());
+
+	psState->aiState[SHARED_MEMORY_CHANNEL_CREATOR].Set(SHARED_MEMORY_CHANNEL_WAITING);
+	cConnector.Init();
+	cLog.Start(false);
+	bConnected = cConnector.Connect(szName);
+	cLog.Stop(szLog, sizeof(szLog));
+	AssertFalse(bConnected);
+	AssertString("", szLog);
+	AssertInt(SHARED_MEMORY_CHANNEL_WAITING, psState->aiState[SHARED_MEMORY_CHANNEL_CONNECTOR].Get());
+
+	psState->aiState[SHARED_MEMORY_CHANNEL_CREATOR].Set(SHARED_MEMORY_CHANNEL_OPEN);
+	AssertTrue(cConnector.Connect(szName));
+	AssertInt(SHARED_MEMORY_CHANNEL_OPEN, psState->aiState[SHARED_MEMORY_CHANNEL_CONNECTOR].Get());
+
+	cConnector.Kill();
+	cState.Close();
+	cState.Kill();
+	cCreator.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestProcessChannel(ETestTransport eTransport)
@@ -751,6 +811,7 @@ void TestProcessChannel(void)
 	TestProcessChannel(TT_Network);
 	TestProcessChannel(TT_SharedMemory);
 	TestChannelExists();
+	TestChannelConnectWhileMade();
 
 	SocketsKill();
 	TestStatistics();

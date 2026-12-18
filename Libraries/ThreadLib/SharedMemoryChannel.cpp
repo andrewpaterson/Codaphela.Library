@@ -15,8 +15,6 @@
 //The process that Created the channel sends on "name:A" and receives on
 //"name:B".  The process that Connected does the opposite.  Each element in a
 //queue is an SProcessChannelHeader followed by the data.
-#define SHARED_MEMORY_CHANNEL_CREATOR		0
-#define SHARED_MEMORY_CHANNEL_CONNECTOR		1
 
 //While waiting, Receive spins this many times (about a tenth of a
 //millisecond), so a reply that comes quickly is seen at once, and then sleeps
@@ -177,7 +175,8 @@ bool CSharedMemoryChannel::Create(char* szName)
 	memset(mpsState->asSignal, 0, sizeof(mpsState->asSignal));
 	mpsState->aiCanWake[SHARED_MEMORY_CHANNEL_CONNECTOR].Set(0);
 	mpsState->aiCanWake[SHARED_MEMORY_CHANNEL_CREATOR].Set(1);
-	mpsState->aiState[SHARED_MEMORY_CHANNEL_CREATOR].Set(SHARED_MEMORY_CHANNEL_OPEN);
+	//Waiting until its signals and queues are made, so a process that finds the state before then doesn't connect.
+	mpsState->aiState[SHARED_MEMORY_CHANNEL_CREATOR].Set(SHARED_MEMORY_CHANNEL_WAITING);
 	mpsState->aiState[SHARED_MEMORY_CHANNEL_CONNECTOR].Set(SHARED_MEMORY_CHANNEL_WAITING);
 	if (!InitSignals(szName, true))
 	{
@@ -202,6 +201,7 @@ bool CSharedMemoryChannel::Create(char* szName)
 		return false;
 	}
 	mbOpen = true;
+	mpsState->aiState[SHARED_MEMORY_CHANNEL_CREATOR].Set(SHARED_MEMORY_CHANNEL_OPEN);
 	return true;
 }
 
@@ -223,6 +223,14 @@ bool CSharedMemoryChannel::Connect(char* szName)
 	if (mpsState == NULL)
 	{
 		mcState.Kill();
+		return false;
+	}
+	if (mpsState->aiState[SHARED_MEMORY_CHANNEL_CREATOR].Get() != SHARED_MEMORY_CHANNEL_OPEN)
+	{
+		//Still being made (or closed): its signals and queues may not be there, so it fails without saying so.
+		mcState.Close();
+		mcState.Kill();
+		mpsState = NULL;
 		return false;
 	}
 	if (!InitSignals(szName, false))

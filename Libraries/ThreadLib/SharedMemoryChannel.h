@@ -11,13 +11,19 @@
 #define SHARED_MEMORY_CHANNEL_OPEN		1
 #define SHARED_MEMORY_CHANNEL_CLOSED	2
 
+//The sides, the indices of SSharedMemoryChannelState's arrays.
+#define SHARED_MEMORY_CHANNEL_CREATOR		0
+#define SHARED_MEMORY_CHANNEL_CONNECTOR		1
+
 
 //In shared memory; index 0 is the process that Created the channel and index
 //1 the process that Connected to it.  Other languages read and write it so the
 //layout must not change:
 //
 //	offset 0, int32[2]:		aiState, SHARED_MEMORY_CHANNEL_WAITING, _OPEN or
-//							_CLOSED.
+//							_CLOSED.  The creator's is _WAITING until its
+//							signals and queues are made: Connect fails, saying
+//							nothing, until it is _OPEN.
 //	offset 8, int32[2]:		aiCanWake, 1 if that process Wakes the other's
 //							signal after every Send and on Close.  A process
 //							only sleeps on its signal while the other can wake
