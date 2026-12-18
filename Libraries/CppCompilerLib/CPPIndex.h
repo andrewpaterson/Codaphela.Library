@@ -407,6 +407,8 @@ public:
 	SCPPIndexFinding*	GetFinding(size uiIndex);
 	CCPPIndexBodies*	GetBodies(void);
 
+	static bool			GetMacroUse(CCPPTokeniser* pcTokeniser, SPreprocessedToken* psSource, SPreprocessedToken* psDest);
+
 protected:
 	bool				AnyBaseFrom(CCPPIndexSymbol* pcClass, FCPPIndexClassTest fTest, const void* pvWith, int iDepth);
 	static void			GatherMacros(CCPPTokeniser* pcTokeniser, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed);
@@ -421,7 +423,6 @@ protected:
 	void				MergeFindings(CCPPIndexUnit* pcUnit, CArrayInt* paiFiles, CArrayInt* paiSkipped);
 	static bool			ReadSuppressedNames(const char* szComment, int32 iLength, CChars* pszDest);
 	static void			GatherToken(CCPPSymbolKey* pcKeys, SCPPTokenSymbol* psSymbol, SCPPIndexToken* psToken, SPreprocessedToken* psSource, uint16 uiFlags, CCPPIndexUnit* pcDest);
-	static bool			GetMacroUse(CCPPTokeniser* pcTokeniser, SPreprocessedToken* psSource, SPreprocessedToken* psDest);
 	static bool			IsResolvedAsBound(SCPPTokenSymbol* psSymbol, SCPPResolvedName* psResolved, CCPPSemanticPass* pcPass);
 	static void			GatherResolved(CCPPSymbolKey* pcKeys, SCPPResolvedName* psResolved, SPreprocessedToken* psSource, uint16 uiFlags, ECPPUsageType eUsage, CCPPIndexUnit* pcDest);
 	static int			GetUnitKey(CCPPSymbolKey* pcKeys, CCPPSymbol* pcSymbol, CCPPSyntaxDeclarator* pcDeclarator, CCPPIndexUnit* pcDest);
