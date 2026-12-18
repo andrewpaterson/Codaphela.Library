@@ -2,6 +2,7 @@
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/Mesh.h"
+#include "SupportLib/MeshFixReversed.h"
 #include "SupportLib/MeshMergeNormals.h"
 #include "SupportLib/MeshModifier.h"
 #include "SupportLib/MeshModifierStack.h"
@@ -173,12 +174,12 @@ void TestMeshSkinVertMix(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Two faces sharing an edge, each corner's normal its own, the faces of
-// two colours; a UV layer, each face corner's own UV; two materials, a
+// Two faces sharing an edge, each corner's normal its own and up, the
+// second wound the other way if bSecondReversed, the faces of two colours; a UV layer, each face corner's own UV; two materials, a
 // face each; and a skin of two bones, each corner on one.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CMesh> TestMeshRebuildSquare(Ptr<CSkeleton> pSkeleton, Ptr<CMaterial> pFirst, Ptr<CMaterial> pSecond)
+static Ptr<CMesh> TestMeshRebuildSquare(Ptr<CSkeleton> pSkeleton, Ptr<CMaterial> pFirst, Ptr<CMaterial> pSecond, bool bSecondReversed = false)
 {
 	Ptr<CMesh>			pMesh;
 	SMeshNormalFace*	psNormalFace;
@@ -198,7 +199,14 @@ static Ptr<CMesh> TestMeshRebuildSquare(Ptr<CSkeleton> pSkeleton, Ptr<CMaterial>
 	pMesh->AddCorner(1, 1, 0);
 	pMesh->AddCorner(0, 1, 0);
 	pMesh->AddFace(0, 1, 2);
-	pMesh->AddFace(0, 2, 3);
+	if (bSecondReversed)
+	{
+		pMesh->AddFace(0, 3, 2);
+	}
+	else
+	{
+		pMesh->AddFace(0, 2, 3);
+	}
 
 	for (iFace = 0; iFace < 2; iFace++)
 	{
@@ -402,6 +410,47 @@ void TestMeshMergeNormalsKeepsDetails(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The square's second face wound against its normals is turned round with
+// its UVs, corner normals and colours, and every other detail is kept.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshFixReversedKeepsDetails(void)
+{
+	CMeshModifierStack		cStack;
+	Ptr<CSkeleton>			pSkeleton;
+	Ptr<CMesh>				pSource;
+	Ptr<CMesh>				pOutput;
+	Ptr<CMeshFixReversed>	pFix;
+	SFloat4x4				sMatrix;
+	SFloat32Vec3*			psNormal;
+	int						aiOrder[2 * NUM_FACE_CORNERS] = { 0, 1, 2, 0, 2, 1 };
+	int						k;
+
+	Float4x4Identity(&sMatrix);
+	pSkeleton = OMalloc<CSkeleton>();
+	pSkeleton->AddBone("Root", NULL, &sMatrix);
+	pSkeleton->AddBone("Arm", pSkeleton->mapBones.Get(0), &sMatrix);
+	pSource = TestMeshRebuildSquare(pSkeleton, OMalloc<CMaterial>(), OMalloc<CMaterial>(), true);
+
+	cStack.Init(pSource);
+	pFix = cStack.AddModifier<CMeshFixReversed>();
+	pOutput = cStack.GetOutput();
+	AssertFalse(pOutput == pSource);
+	AssertSize(1, pFix->NumFixed());
+	TestMeshRebuildAssertSquareDetails(&pSource, &pOutput, aiOrder);
+	for (k = 0; k < NUM_FACE_CORNERS; k++)
+	{
+		psNormal = pOutput->mcNormals.mcNormals.Get(pOutput->mcNormals.mcFaces.Get(1)->aiCornerNormals[k]);
+		AssertFloat(0.1f * (float32)(NUM_FACE_CORNERS + aiOrder[NUM_FACE_CORNERS + k]), psNormal->y, 5);
+	}
+	AssertFloat(1.0f, pOutput->mcNormals.mcNormals.Get(pOutput->mcNormals.mcFaces.Get(1)->iFaceNormal)->z, 5);
+
+	cStack.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshRebuildDetails(void)
@@ -415,6 +464,7 @@ void TestMeshRebuildDetails(void)
 	TestMeshSkinVertMix();
 	TestMeshBuildFromFacesTurned();
 	TestMeshMergeNormalsKeepsDetails();
+	TestMeshFixReversedKeepsDetails();
 
 	ObjectsKill(false);
 	DataIOKill();

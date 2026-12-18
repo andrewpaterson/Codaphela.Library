@@ -21,6 +21,7 @@ libpng is Copyright Glenn Randers-Pehrson
 zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/ArrayInt.h"
 #include "StandardLib/Objects.h"
 #include "MeshFixReversed.h"
 
@@ -57,7 +58,7 @@ void CMeshFixReversed::Class(void)
 Ptr<CMesh> CMeshFixReversed::Modify(Ptr<CMesh> pMesh)
 {
 	muiNumFixed = 0;
-	if (!pMesh->mcNormals.InUse() || !HasReversed(&pMesh) || !CanRebuild(&pMesh))
+	if (!pMesh->mcNormals.InUse() || !HasReversed(&pMesh) || !CanRebuild(&pMesh, MESH_DETAIL_UVCOORDS | MESH_DETAIL_MATERIALS | MESH_DETAIL_SKIN))
 	{
 		return pMesh;
 	}
@@ -165,78 +166,49 @@ bool CMeshFixReversed::HasReversed(CMesh* pcMesh)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A new mesh the same as pcMesh but for its reversed faces.  Its faces make
-// the same flat normals, so its corner normals have the same indices.
+// A new mesh the same as pcMesh but for its reversed faces, turned round
+// with their UVs, corner normals and colours (BuildFromFaces).
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CMesh> CMeshFixReversed::Fix(CMesh* pcMesh)
 {
-	Ptr<CMesh>			pOutput;
-	SMeshNormalFace*	psNormalFace;
-	SMeshNormalFace*	psOutputNormalFace;
-	SFloat32Vec3*		psNormal;
-	int*				piCorners;
-	int*				piColours;
-	int					iNumFaces;
-	int					iNumNormals;
-	int					iNumCorners;
-	int					i;
-	int					iSecond;
-	int					iThird;
-	bool				bColours;
+	SMeshRebuild	sRebuild;
+	CArrayInt		aiFaceCorners;
+	CArrayInt		aiFaceOrder;
+	Ptr<CMesh>		pOutput;
+	int*			piCorners;
+	int				iNumFaces;
+	int				iFace;
+	int				iSecond;
+	int				iThird;
 
-	bColours = pcMesh->mcColours.InUse();
-
-	pOutput = OMalloc<CMesh>();
-	pOutput->mcNormals.mbInUse = true;
-	pOutput->mcColours.mbInUse = bColours;
-	for (i = 0; i < (int)pcMesh->mcColours.mcColours.NumElements(); i++)
-	{
-		pOutput->mcColours.mcColours.Add(pcMesh->mcColours.mcColours.GetValue(i));
-	}
-
-	iNumCorners = pcMesh->NumCorners();
-	for (i = 0; i < iNumCorners; i++)
-	{
-		pOutput->AddCorner(pcMesh->GetPosition(i));
-	}
-
+	aiFaceCorners.Init();
+	aiFaceOrder.Init();
 	iNumFaces = pcMesh->NumFaces();
-	for (i = 0; i < iNumFaces; i++)
+	for (iFace = 0; iFace < iNumFaces; iFace++)
 	{
 		iSecond = 1;
 		iThird = 2;
-		if (IsReversed(pcMesh, i))
+		if (IsReversed(pcMesh, iFace))
 		{
 			iSecond = 2;
 			iThird = 1;
 			muiNumFixed++;
 		}
 
-		piCorners = pcMesh->GetFaceCorners(i);
-		pOutput->AddFace(piCorners[0], piCorners[iSecond], piCorners[iThird]);
-		pOutput->SetFaceName(i, pcMesh->GetFaceName(i));
-
-		psNormalFace = pcMesh->mcNormals.mcFaces.Get(i);
-		psOutputNormalFace = pOutput->mcNormals.mcFaces.Get(i);
-		psOutputNormalFace->aiCornerNormals[0] = psNormalFace->aiCornerNormals[0];
-		psOutputNormalFace->aiCornerNormals[1] = psNormalFace->aiCornerNormals[iSecond];
-		psOutputNormalFace->aiCornerNormals[2] = psNormalFace->aiCornerNormals[iThird];
-
-		if (bColours)
-		{
-			piColours = pcMesh->mcColours.mcFaces.Get(i)->aiCornerColours;
-			pOutput->mcColours.mcFaces.Get(i)->aiCornerColours[0] = piColours[0];
-			pOutput->mcColours.mcFaces.Get(i)->aiCornerColours[1] = piColours[iSecond];
-			pOutput->mcColours.mcFaces.Get(i)->aiCornerColours[2] = piColours[iThird];
-		}
+		piCorners = pcMesh->GetFaceCorners(iFace);
+		aiFaceCorners.Add(piCorners[0]);
+		aiFaceCorners.Add(piCorners[iSecond]);
+		aiFaceCorners.Add(piCorners[iThird]);
+		aiFaceOrder.Add(0);
+		aiFaceOrder.Add(iSecond);
+		aiFaceOrder.Add(iThird);
 	}
 
-	iNumNormals = (int)pcMesh->mcNormals.mcNormals.NumElements();
-	for (i = iNumFaces; i < iNumNormals; i++)
-	{
-		psNormal = pcMesh->mcNormals.mcNormals.Get(i);
-		pOutput->AddNormal(psNormal->x, psNormal->y, psNormal->z);
-	}
+	sRebuild.Init(pcMesh->GetPosition(0), pcMesh->NumCorners(), aiFaceCorners.GetData());
+	sRebuild.paiFaceOrder = aiFaceOrder.GetData();
+	pOutput = BuildFromFaces(pcMesh, &sRebuild);
+	aiFaceOrder.Kill();
+	aiFaceCorners.Kill();
 	return pOutput;
 }

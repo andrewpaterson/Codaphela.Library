@@ -1,5 +1,5 @@
-Status: in progress 2026-12-18 — steps 1 and 2 built (CMeshSkinVert::WeightChange and Mix; SMeshRebuild::paiFaceOrder; merge normals keeps everything)
-Next: step 3, fix reversed through BuildFromFaces
+Status: in progress 2026-12-18 — steps 1 to 3 built (CMeshSkinVert::WeightChange and Mix; SMeshRebuild::paiFaceOrder; merge normals and fix reversed keep everything)
+Next: step 4, weld corners keeping a skin
 
 Weld corners, corner merge, fix reversed and merge normals keeping UVs, skin and materials - plan
 =================================================================================================

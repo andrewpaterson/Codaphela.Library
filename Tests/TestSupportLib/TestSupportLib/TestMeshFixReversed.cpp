@@ -1,5 +1,4 @@
 #include "BaseLib/GlobalDataTypesIO.h"
-#include "BaseLib/Logger.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/Mesh.h"
 #include "SupportLib/MeshFixReversed.h"
@@ -129,7 +128,7 @@ void TestMeshFixReversedTurnsFaces(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // With nothing reversed the mesh itself comes back, and that's so of a fixed
-// one, one with no normals and one with what a new mesh wouldn't keep.
+// one and one with no normals.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshFixReversedNothingToDo(void)
@@ -138,7 +137,6 @@ void TestMeshFixReversedNothingToDo(void)
 	Ptr<CMesh>				pMesh;
 	Ptr<CMesh>				pOutput;
 	Ptr<CMeshFixReversed>	pFix;
-	SLogConfig				sLogConfig;
 
 	pMesh = TestMeshFixReversedMesh();
 	cStack.Init(pMesh);
@@ -159,15 +157,6 @@ void TestMeshFixReversedNothingToDo(void)
 	cStack.Init(pMesh);
 	pFix = cStack.AddModifier<CMeshFixReversed>();
 	AssertTrue(cStack.GetOutput() == pMesh);
-	cStack.Kill();
-
-	pMesh = TestMeshFixReversedMesh();
-	pMesh->mcMaterials.mbInUse = true;
-	cStack.Init(pMesh);
-	pFix = cStack.AddModifier<CMeshFixReversed>();
-	sLogConfig = gcLogger.SetSilent();
-	AssertTrue(cStack.GetOutput() == pMesh);
-	gcLogger.SetConfig(&sLogConfig);
 	cStack.Kill();
 }
 

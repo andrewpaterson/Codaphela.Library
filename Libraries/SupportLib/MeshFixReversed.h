@@ -27,7 +27,8 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 
 //Turns round the faces that wind against their own corner normals, which back face culling would leave as holes.
-//A face whose corners have no normals of their own can't be reversed: its flat normal comes from how it winds.
+//A face whose corners have no normals of their own can't be reversed: its flat normal comes from how it winds.  A turned
+//face's UVs, corner normals and colours are turned with it, and a mesh's skin and materials are kept (BuildFromFaces).
 class CMeshFixReversed : public CMeshModifier
 {
 CONSTRUCTABLE(CMeshFixReversed);
