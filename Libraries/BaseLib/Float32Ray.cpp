@@ -24,25 +24,6 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A vector's part along axis 0, 1 or 2.
-//
-//////////////////////////////////////////////////////////////////////////
-static float32 Float32RayAxis(SFloat32Vec3* ps, int iAxis)
-{
-	if (iAxis == 0)
-	{
-		return ps->x;
-	}
-	else if (iAxis == 1)
-	{
-		return ps->y;
-	}
-	return ps->z;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The ray runs along iAxisZ, the axis it moves most along, and iAxisX and
 // iAxisY are swapped when it runs down that axis, so the triangle's
 // winding in the sheared plane is the same whichever way the ray points.
@@ -73,7 +54,7 @@ bool SFloat32Ray::Init(SFloat32Vec3* psOrigin, SFloat32Vec3* psDirection)
 	iAxisX = (iAxisZ + 1) % 3;
 	iAxisY = (iAxisX + 1) % 3;
 
-	fAlong = Float32RayAxis(psDirection, iAxisZ);
+	fAlong = Float32Vec3Axis(psDirection, iAxisZ);
 	if (fAlong == 0.0f)
 	{
 		fShearX = 0.0f;
@@ -87,8 +68,8 @@ bool SFloat32Ray::Init(SFloat32Vec3* psOrigin, SFloat32Vec3* psDirection)
 		iAxisX = iAxisY;
 		iAxisY = iSwap;
 	}
-	fShearX = Float32RayAxis(psDirection, iAxisX) / fAlong;
-	fShearY = Float32RayAxis(psDirection, iAxisY) / fAlong;
+	fShearX = Float32Vec3Axis(psDirection, iAxisX) / fAlong;
+	fShearY = Float32Vec3Axis(psDirection, iAxisY) / fAlong;
 	fShearZ = 1.0f / fAlong;
 	return true;
 }
@@ -132,12 +113,12 @@ bool SFloat32Ray::MeetTriangle(SFloat32Vec3* psA, SFloat32Vec3* psB, SFloat32Vec
 	Float32Vec3Subtract(&sA, psA, &sOrigin);
 	Float32Vec3Subtract(&sB, psB, &sOrigin);
 	Float32Vec3Subtract(&sC, psC, &sOrigin);
-	fAx = Float32RayAxis(&sA, iAxisX) - (fShearX * Float32RayAxis(&sA, iAxisZ));
-	fAy = Float32RayAxis(&sA, iAxisY) - (fShearY * Float32RayAxis(&sA, iAxisZ));
-	fBx = Float32RayAxis(&sB, iAxisX) - (fShearX * Float32RayAxis(&sB, iAxisZ));
-	fBy = Float32RayAxis(&sB, iAxisY) - (fShearY * Float32RayAxis(&sB, iAxisZ));
-	fCx = Float32RayAxis(&sC, iAxisX) - (fShearX * Float32RayAxis(&sC, iAxisZ));
-	fCy = Float32RayAxis(&sC, iAxisY) - (fShearY * Float32RayAxis(&sC, iAxisZ));
+	fAx = Float32Vec3Axis(&sA, iAxisX) - (fShearX * Float32Vec3Axis(&sA, iAxisZ));
+	fAy = Float32Vec3Axis(&sA, iAxisY) - (fShearY * Float32Vec3Axis(&sA, iAxisZ));
+	fBx = Float32Vec3Axis(&sB, iAxisX) - (fShearX * Float32Vec3Axis(&sB, iAxisZ));
+	fBy = Float32Vec3Axis(&sB, iAxisY) - (fShearY * Float32Vec3Axis(&sB, iAxisZ));
+	fCx = Float32Vec3Axis(&sC, iAxisX) - (fShearX * Float32Vec3Axis(&sC, iAxisZ));
+	fCy = Float32Vec3Axis(&sC, iAxisY) - (fShearY * Float32Vec3Axis(&sC, iAxisZ));
 
 	fU = ((float64)fCx * (float64)fBy) - ((float64)fCy * (float64)fBx);
 	fV = ((float64)fAx * (float64)fCy) - ((float64)fAy * (float64)fCx);
@@ -157,7 +138,7 @@ bool SFloat32Ray::MeetTriangle(SFloat32Vec3* psA, SFloat32Vec3* psB, SFloat32Vec
 		return false;
 	}
 
-	fT = (float64)fShearZ * ((fU * Float32RayAxis(&sA, iAxisZ)) + (fV * Float32RayAxis(&sB, iAxisZ)) + (fW * Float32RayAxis(&sC, iAxisZ)));
+	fT = (float64)fShearZ * ((fU * Float32Vec3Axis(&sA, iAxisZ)) + (fV * Float32Vec3Axis(&sB, iAxisZ)) + (fW * Float32Vec3Axis(&sC, iAxisZ)));
 	if (fDeterminant > 0.0)
 	{
 		if ((fT < 0.0) || (fT > fFar * fDeterminant))

@@ -55,22 +55,27 @@ typedef CArrayLargeTemplate<SFloat32Bounds>		CArrayMeshFaceTreeBounds;
 typedef CArrayLargeTemplate<SFloat32Vec3>		CArrayMeshFaceTreeCentres;
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static float32 MeshFaceTreeAxis(SFloat32Vec3* ps, int iAxis)
+//What building a tree works from: each face's box and its centre, by face, and the tree's face list as it is ordered; and the
+//node being split, its faces' box and their centres'.
+struct SMeshFaceTreeBuild
 {
-	if (iAxis == 0)
-	{
-		return ps->x;
-	}
-	else if (iAxis == 1)
-	{
-		return ps->y;
-	}
-	return ps->z;
-}
+	CArrayMeshFaceTreeBounds	asFaceBounds;
+	CArrayMeshFaceTreeCentres	asCentres;
+	int*						piFaces;
+	SMeshFaceTreeWork			sWork;
+	SFloat32Bounds				sNodeBounds;
+	SFloat32Bounds				sCentreBounds;
+};
+
+
+//Where a node's faces split best: along iAxis, those whose centres are in a bin before iSplit to the left, costing fCost.  An
+//iAxis of -1 is no split that puts faces on both sides.
+struct SMeshFaceTreeSplit
+{
+	int		iAxis;
+	int		iSplit;
+	float32	fCost;
+};
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -213,171 +218,228 @@ static int MeshFaceTreeBin(float32 fCentre, float32 fMinimum, float32 fScale)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each face's box and centre, and the face list in the faces' order.
+//
+//////////////////////////////////////////////////////////////////////////
+static void MeshFaceTreeStartBuild(SMeshFaceTreeBuild* psBuild, CArrayLargeInt* paiFaces, CMesh* pcMesh, SFloat32Vec3* pasCorners)
+{
+	SFloat32Bounds*	psFaceBounds;
+	int				iNumFaces;
+	int				iFace;
+
+	iNumFaces = pcMesh->NumFaces();
+	psBuild->asFaceBounds.Init();
+	psBuild->asCentres.Init();
+	psBuild->asFaceBounds.Resize(iNumFaces);
+	psBuild->asCentres.Resize(iNumFaces);
+	paiFaces->Resize(iNumFaces);
+	for (iFace = 0; iFace < iNumFaces; iFace++)
+	{
+		psFaceBounds = psBuild->asFaceBounds.Get(iFace);
+		MeshFaceTreeFaceBounds(psFaceBounds, pcMesh, pasCorners, iFace);
+		psFaceBounds->GetCenter(psBuild->asCentres.Get(iFace));
+		paiFaces->SetValue(iFace, iFace);
+	}
+	psBuild->piFaces = paiFaces->GetData();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The box of the node's faces and the box of their centres.
+//
+//////////////////////////////////////////////////////////////////////////
+static void MeshFaceTreeNodeBounds(SMeshFaceTreeBuild* psBuild)
+{
+	int	i;
+
+	psBuild->sNodeBounds.Init();
+	psBuild->sCentreBounds.Init();
+	for (i = psBuild->sWork.iFirst; i < psBuild->sWork.iFirst + psBuild->sWork.iCount; i++)
+	{
+		psBuild->sNodeBounds.Add(psBuild->asFaceBounds.Get(psBuild->piFaces[i]));
+		psBuild->sCentreBounds.Add(psBuild->asCentres.Get(psBuild->piFaces[i]));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bin along iAxis that a node's face's centre is in, its centres'
+// box cut into MESH_FACE_TREE_BINS.  fScale is the bins over the box's
+// length.
+//
+//////////////////////////////////////////////////////////////////////////
+static int MeshFaceTreeFaceBin(SMeshFaceTreeBuild* psBuild, int iFace, int iAxis, float32 fScale)
+{
+	return MeshFaceTreeBin(Float32Vec3Axis(psBuild->asCentres.Get(iFace), iAxis), Float32Vec3Axis(&psBuild->sCentreBounds.sMinimum, iAxis), fScale);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The cheapest split of the node's faces along any axis, their centres
+// binned along each.  None for a node with no area, or whose centres are
+// all in one place.
+//
+//////////////////////////////////////////////////////////////////////////
+static void MeshFaceTreeChooseSplit(SMeshFaceTreeBuild* psBuild, SMeshFaceTreeSplit* psSplit)
+{
+	SMeshFaceTreeBin	asBins[MESH_FACE_TREE_BINS];
+	float32				fNodeArea;
+	float32				fExtent;
+	float32				fScale;
+	float32				fCost;
+	int					iAxis;
+	int					iSplit;
+	int					iFace;
+	int					i;
+
+	psSplit->iAxis = -1;
+	psSplit->iSplit = -1;
+	psSplit->fCost = 0.0f;
+	fNodeArea = MeshFaceTreeArea(&psBuild->sNodeBounds);
+	for (iAxis = 0; (iAxis < 3) && (fNodeArea > 0.0f); iAxis++)
+	{
+		fExtent = Float32Vec3Axis(&psBuild->sCentreBounds.sMaximum, iAxis) - Float32Vec3Axis(&psBuild->sCentreBounds.sMinimum, iAxis);
+		if (fExtent <= 0.0f)
+		{
+			continue;
+		}
+		fScale = (float32)MESH_FACE_TREE_BINS / fExtent;
+		for (i = 0; i < MESH_FACE_TREE_BINS; i++)
+		{
+			asBins[i].sBounds.Init();
+			asBins[i].iCount = 0;
+		}
+		for (i = psBuild->sWork.iFirst; i < psBuild->sWork.iFirst + psBuild->sWork.iCount; i++)
+		{
+			iFace = psBuild->piFaces[i];
+			iSplit = MeshFaceTreeFaceBin(psBuild, iFace, iAxis, fScale);
+			asBins[iSplit].sBounds.Add(psBuild->asFaceBounds.Get(iFace));
+			asBins[iSplit].iCount++;
+		}
+		iSplit = MeshFaceTreeBestSplit(asBins, fNodeArea, &fCost);
+		if ((iSplit >= 0) && ((psSplit->iAxis < 0) || (fCost < psSplit->fCost)))
+		{
+			psSplit->iAxis = iAxis;
+			psSplit->iSplit = iSplit;
+			psSplit->fCost = fCost;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Orders the node's faces with those left of the split first, and returns
+// where the right ones start; halves the list for no split.
+//
+//////////////////////////////////////////////////////////////////////////
+static int MeshFaceTreePartition(SMeshFaceTreeBuild* psBuild, SMeshFaceTreeSplit* psSplit)
+{
+	float32	fScale;
+	int		iMiddle;
+	int		iSwap;
+	int		i;
+	int*	piFaces;
+
+	if (psSplit->iAxis < 0)
+	{
+		return psBuild->sWork.iFirst + (psBuild->sWork.iCount / 2);
+	}
+
+	piFaces = psBuild->piFaces;
+	fScale = (float32)MESH_FACE_TREE_BINS / (Float32Vec3Axis(&psBuild->sCentreBounds.sMaximum, psSplit->iAxis) - Float32Vec3Axis(&psBuild->sCentreBounds.sMinimum, psSplit->iAxis));
+	iMiddle = psBuild->sWork.iFirst;
+	for (i = psBuild->sWork.iFirst; i < psBuild->sWork.iFirst + psBuild->sWork.iCount; i++)
+	{
+		if (MeshFaceTreeFaceBin(psBuild, piFaces[i], psSplit->iAxis, fScale) < psSplit->iSplit)
+		{
+			iSwap = piFaces[i];
+			piFaces[i] = piFaces[iMiddle];
+			piFaces[iMiddle] = iSwap;
+			iMiddle++;
+		}
+	}
+	return iMiddle;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // From the root down: a node's faces become a leaf when there are few
 // enough and no split costs less than testing them all; otherwise they
 // split where it costs least, or in two halves of the list when their
-// centres are all in one place.
+// centres are all in one place.  The two children are added to the work
+// left last, so the left is split next.
 //
 //////////////////////////////////////////////////////////////////////////
 void CMeshFaceTree::Build(CMesh* pcMesh, SFloat32Vec3* pasPositions)
 {
-	CArrayMeshFaceTreeWork		asWork;
-	CArrayMeshFaceTreeBounds	asFaceBounds;
-	CArrayMeshFaceTreeCentres	asCentres;
-	SMeshFaceTreeBin			asBins[MESH_FACE_TREE_BINS];
-	SMeshFaceTreeWork			sWork;
-	SMeshFaceTreeWork*			psChild;
-	SMeshFaceTreeNode*			psNode;
-	SFloat32Bounds				sNodeBounds;
-	SFloat32Bounds				sCentreBounds;
-	SFloat32Bounds*				psFaceBounds;
-	SFloat32Vec3*				psCentre;
-	SFloat32Vec3*				pasCorners;
-	float32						fNodeArea;
-	float32						fCost;
-	float32						fBestCost;
-	float32						fMinimum;
-	float32						fExtent;
-	float32						fScale;
-	int							iNumFaces;
-	int							iFace;
-	int							i;
-	int							iAxis;
-	int							iBestAxis;
-	int							iBestSplit;
-	int							iSplit;
-	int							iMiddle;
-	int							iSwap;
-	int							iLeftNode;
-	int*						piFaces;
+	CArrayMeshFaceTreeWork	asWork;
+	SMeshFaceTreeBuild		sBuild;
+	SMeshFaceTreeSplit		sSplit;
+	SMeshFaceTreeWork*		psChild;
+	SMeshFaceTreeNode*		psNode;
+	int						iMiddle;
+	int						iLeftNode;
 
 	masNodes.ReInit();
 	maiFaces.ReInit();
 	mfBuiltArea = 0.0f;
-	iNumFaces = pcMesh->NumFaces();
-	if (iNumFaces == 0)
+	if (pcMesh->NumFaces() == 0)
 	{
 		return;
 	}
-	pasCorners = MeshFaceTreePositions(pcMesh, pasPositions);
-
-	asFaceBounds.Init();
-	asCentres.Init();
-	asFaceBounds.Resize(iNumFaces);
-	asCentres.Resize(iNumFaces);
-	maiFaces.Resize(iNumFaces);
-	for (iFace = 0; iFace < iNumFaces; iFace++)
-	{
-		psFaceBounds = asFaceBounds.Get(iFace);
-		MeshFaceTreeFaceBounds(psFaceBounds, pcMesh, pasCorners, iFace);
-		psFaceBounds->GetCenter(asCentres.Get(iFace));
-		maiFaces.SetValue(iFace, iFace);
-	}
-	piFaces = maiFaces.GetData();
+	MeshFaceTreeStartBuild(&sBuild, &maiFaces, pcMesh, MeshFaceTreePositions(pcMesh, pasPositions));
 
 	asWork.Init();
 	masNodes.Add();
-	sWork.iNode = 0;
-	sWork.iFirst = 0;
-	sWork.iCount = iNumFaces;
-	asWork.Add(&sWork);
+	psChild = asWork.Add();
+	psChild->iNode = 0;
+	psChild->iFirst = 0;
+	psChild->iCount = pcMesh->NumFaces();
 	while (asWork.NumElements() > 0)
 	{
-		asWork.Pop(&sWork);
-
-		sNodeBounds.Init();
-		sCentreBounds.Init();
-		for (i = sWork.iFirst; i < sWork.iFirst + sWork.iCount; i++)
-		{
-			sNodeBounds.Add(asFaceBounds.Get(piFaces[i]));
-			sCentreBounds.Add(asCentres.Get(piFaces[i]));
-		}
-		psNode = masNodes.Get(sWork.iNode);
-		psNode->sBounds = sNodeBounds;
-		psNode->iFirst = sWork.iFirst;
-		psNode->iCount = sWork.iCount;
-		if (sWork.iCount == 1)
+		asWork.Pop(&sBuild.sWork);
+		MeshFaceTreeNodeBounds(&sBuild);
+		psNode = masNodes.Get(sBuild.sWork.iNode);
+		psNode->sBounds = sBuild.sNodeBounds;
+		psNode->iFirst = sBuild.sWork.iFirst;
+		psNode->iCount = sBuild.sWork.iCount;
+		if (sBuild.sWork.iCount == 1)
 		{
 			continue;
 		}
 
-		fNodeArea = MeshFaceTreeArea(&sNodeBounds);
-		iBestAxis = -1;
-		iBestSplit = -1;
-		fBestCost = 0.0f;
-		for (iAxis = 0; (iAxis < 3) && (fNodeArea > 0.0f); iAxis++)
-		{
-			fMinimum = MeshFaceTreeAxis(&sCentreBounds.sMinimum, iAxis);
-			fExtent = MeshFaceTreeAxis(&sCentreBounds.sMaximum, iAxis) - fMinimum;
-			if (fExtent <= 0.0f)
-			{
-				continue;
-			}
-			fScale = (float32)MESH_FACE_TREE_BINS / fExtent;
-			for (i = 0; i < MESH_FACE_TREE_BINS; i++)
-			{
-				asBins[i].sBounds.Init();
-				asBins[i].iCount = 0;
-			}
-			for (i = sWork.iFirst; i < sWork.iFirst + sWork.iCount; i++)
-			{
-				psCentre = asCentres.Get(piFaces[i]);
-				iSplit = MeshFaceTreeBin(MeshFaceTreeAxis(psCentre, iAxis), fMinimum, fScale);
-				asBins[iSplit].sBounds.Add(asFaceBounds.Get(piFaces[i]));
-				asBins[iSplit].iCount++;
-			}
-			iSplit = MeshFaceTreeBestSplit(asBins, fNodeArea, &fCost);
-			if ((iSplit >= 0) && ((iBestAxis < 0) || (fCost < fBestCost)))
-			{
-				iBestAxis = iAxis;
-				iBestSplit = iSplit;
-				fBestCost = fCost;
-			}
-		}
-
-		if ((sWork.iCount <= MESH_FACE_TREE_LEAF_FACES) && ((iBestAxis < 0) || (fBestCost >= (float32)sWork.iCount)))
+		MeshFaceTreeChooseSplit(&sBuild, &sSplit);
+		if ((sBuild.sWork.iCount <= MESH_FACE_TREE_LEAF_FACES) && ((sSplit.iAxis < 0) || (sSplit.fCost >= (float32)sBuild.sWork.iCount)))
 		{
 			continue;
 		}
-
-		iMiddle = sWork.iFirst + (sWork.iCount / 2);
-		if (iBestAxis >= 0)
-		{
-			fMinimum = MeshFaceTreeAxis(&sCentreBounds.sMinimum, iBestAxis);
-			fScale = (float32)MESH_FACE_TREE_BINS / (MeshFaceTreeAxis(&sCentreBounds.sMaximum, iBestAxis) - fMinimum);
-			iMiddle = sWork.iFirst;
-			for (i = sWork.iFirst; i < sWork.iFirst + sWork.iCount; i++)
-			{
-				if (MeshFaceTreeBin(MeshFaceTreeAxis(asCentres.Get(piFaces[i]), iBestAxis), fMinimum, fScale) < iBestSplit)
-				{
-					iSwap = piFaces[i];
-					piFaces[i] = piFaces[iMiddle];
-					piFaces[iMiddle] = iSwap;
-					iMiddle++;
-				}
-			}
-		}
+		iMiddle = MeshFaceTreePartition(&sBuild, &sSplit);
 
 		iLeftNode = (int)masNodes.NumElements();
 		masNodes.Add();
 		masNodes.Add();
-		psNode = masNodes.Get(sWork.iNode);
+		psNode = masNodes.Get(sBuild.sWork.iNode);
 		psNode->iFirst = iLeftNode;
 		psNode->iCount = 0;
 
 		psChild = asWork.Add();
 		psChild->iNode = iLeftNode + 1;
 		psChild->iFirst = iMiddle;
-		psChild->iCount = sWork.iFirst + sWork.iCount - iMiddle;
+		psChild->iCount = sBuild.sWork.iFirst + sBuild.sWork.iCount - iMiddle;
 		psChild = asWork.Add();
 		psChild->iNode = iLeftNode;
-		psChild->iFirst = sWork.iFirst;
-		psChild->iCount = iMiddle - sWork.iFirst;
+		psChild->iFirst = sBuild.sWork.iFirst;
+		psChild->iCount = iMiddle - sBuild.sWork.iFirst;
 	}
 
 	asWork.Kill();
-	asCentres.Kill();
-	asFaceBounds.Kill();
+	sBuild.asCentres.Kill();
+	sBuild.asFaceBounds.Kill();
 	mfBuiltArea = SummedArea();
 }
 
@@ -397,7 +459,7 @@ float32 CMeshFaceTree::Refit(CMesh* pcMesh, SFloat32Vec3* pasPositions)
 	int					iNode;
 	int					i;
 
-	if (masNodes.NumElements() == 0)
+	if (IsEmpty())
 	{
 		return 0.0f;
 	}
@@ -429,7 +491,22 @@ float32 CMeshFaceTree::Refit(CMesh* pcMesh, SFloat32Vec3* pasPositions)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CMeshFaceTree::Pick(SFloat32Ray* psRay, CMesh* pcMesh, SFloat32Vec3* pasPositions, float32 fFar, bool bBackFaces, bool bMirrored, SMeshFaceTreeHit* psHit, SMeshFaceTreeCounts* psCounts)
+bool CMeshFaceTree::RefitOrRebuild(CMesh* pcMesh, SFloat32Vec3* pasPositions)
+{
+	if (Refit(pcMesh, pasPositions) <= mfBuiltArea * MESH_FACE_TREE_REBUILD)
+	{
+		return false;
+	}
+	Build(pcMesh, pasPositions);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMeshFaceTree::Pick(SMeshFaceTreeQuery* psQuery, CMesh* pcMesh, SFloat32Vec3* pasPositions, SMeshFaceTreeHit* psHit, SMeshFaceTreeCounts* psCounts)
 {
 	CArrayMeshFaceTreeVisit	asVisits;
 	SMeshFaceTreeVisit		sVisit;
@@ -437,6 +514,7 @@ bool CMeshFaceTree::Pick(SFloat32Ray* psRay, CMesh* pcMesh, SFloat32Vec3* pasPos
 	SMeshFaceTreeVisit		sFurther;
 	SMeshFaceTreeNode*		psNode;
 	SFloat32RayHit			sHit;
+	SFloat32Ray*			psRay;
 	SFloat32Vec3*			pasCorners;
 	int*					piFaces;
 	int*					piCorners;
@@ -450,13 +528,14 @@ bool CMeshFaceTree::Pick(SFloat32Ray* psRay, CMesh* pcMesh, SFloat32Vec3* pasPos
 	int						i;
 	int						iFace;
 
-	if ((masNodes.NumElements() == 0) || !psRay->MeetBounds(&masNodes.Get(0)->sBounds, fFar, &fNear))
+	psRay = psQuery->psRay;
+	if (IsEmpty() || !psRay->MeetBounds(&masNodes.Get(0)->sBounds, psQuery->fFar, &fNear))
 	{
 		return false;
 	}
 	pasCorners = MeshFaceTreePositions(pcMesh, pasPositions);
 	piFaces = maiFaces.GetData();
-	fBest = fFar;
+	fBest = psQuery->fFar;
 	bFound = false;
 
 	asVisits.Init();
@@ -486,16 +565,16 @@ bool CMeshFaceTree::Pick(SFloat32Ray* psRay, CMesh* pcMesh, SFloat32Vec3* pasPos
 				{
 					psCounts->uiFaces++;
 				}
-				if (bMirrored)
+				if (psQuery->bMirrored)
 				{
-					bMet = psRay->MeetTriangle(&pasCorners[piCorners[0]], &pasCorners[piCorners[2]], &pasCorners[piCorners[1]], fBest, bBackFaces, &sHit);
+					bMet = psRay->MeetTriangle(&pasCorners[piCorners[0]], &pasCorners[piCorners[2]], &pasCorners[piCorners[1]], fBest, psQuery->bBackFaces, &sHit);
 					fSwap = sHit.fU;
 					sHit.fU = sHit.fV;
 					sHit.fV = fSwap;
 				}
 				else
 				{
-					bMet = psRay->MeetTriangle(&pasCorners[piCorners[0]], &pasCorners[piCorners[1]], &pasCorners[piCorners[2]], fBest, bBackFaces, &sHit);
+					bMet = psRay->MeetTriangle(&pasCorners[piCorners[0]], &pasCorners[piCorners[1]], &pasCorners[piCorners[2]], fBest, psQuery->bBackFaces, &sHit);
 				}
 				if (bMet && (!bFound || (sHit.fDistance < fBest)))
 				{
@@ -593,7 +672,7 @@ float32 CMeshFaceTree::SummedArea(void)
 //////////////////////////////////////////////////////////////////////////
 void CMeshFaceTree::GetBounds(SFloat32Bounds* psDest)
 {
-	if (masNodes.NumElements() == 0)
+	if (IsEmpty())
 	{
 		psDest->Init();
 		return;

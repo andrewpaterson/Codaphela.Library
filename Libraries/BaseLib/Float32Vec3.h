@@ -76,6 +76,7 @@ void 			Float32Vec3InterpolatePosition(SFloat32Vec3* psVecDest, const SFloat32Ve
 void 			Float32Vec3InterpolateNormal(SFloat32Vec3* psVecDest, const SFloat32Vec3* psVec1, const SFloat32Vec3* psVec2, float32 fWeight);
 void 			Float32Vec3RotateAboutNormalisedAxis(SFloat32Vec3* psVecDest, SFloat32Vec3 p, float32 fTheta, SFloat32Vec3 r);
 void 			Float32Vec3Normalise(SFloat32Vec3* psOut, SFloat32Vec3* psV);
+float32			Float32Vec3Axis(const SFloat32Vec3* psV, int iAxis);
 
 
 #endif // __FLOAT32_VEC3_H__

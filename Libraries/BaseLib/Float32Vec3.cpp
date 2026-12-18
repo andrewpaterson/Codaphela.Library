@@ -509,3 +509,22 @@ void Float32Vec3RotateAboutNormalisedAxis(SFloat32Vec3* psVecDest, SFloat32Vec3 
 	psVecDest->z += (fCosTheta + fInvCosTheta * r.z * r.z) * p.z;
 }
 
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The vector along one axis: x for 0, y for 1, z for 2.
+//
+//////////////////////////////////////////////////////////////////////////
+float32 Float32Vec3Axis(const SFloat32Vec3* psV, int iAxis)
+{
+	if (iAxis == 0)
+	{
+		return psV->x;
+	}
+	else if (iAxis == 1)
+	{
+		return psV->y;
+	}
+	return psV->z;
+}

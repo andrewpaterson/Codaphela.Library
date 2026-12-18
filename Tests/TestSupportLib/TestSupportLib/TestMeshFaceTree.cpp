@@ -2,6 +2,7 @@
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "BaseLib/StdRandom.h"
 #include "StandardLib/Objects.h"
+#include "SupportLib/AnimationPlayer.h"
 #include "SupportLib/MeshFaceTree.h"
 #include "SupportLib/Scene.h"
 #include "TestLib/Assert.h"
@@ -28,6 +29,20 @@ struct STestMeshFaceTreeRun
 static float32 TestMeshFaceTreeNumber(CRandom* pcRandom, float32 fMin, float32 fMax)
 {
 	return fMin + ((fMax - fMin) * (float32)pcRandom->Next(0, 1000000) / 1000000.0f);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static SMeshFaceTreeQuery* TestMeshFaceTreeQuery(SMeshFaceTreeQuery* psQuery, SFloat32Ray* psRay, float32 fFar, bool bBackFaces, bool bMirrored)
+{
+	psQuery->psRay = psRay;
+	psQuery->fFar = fFar;
+	psQuery->bBackFaces = bBackFaces;
+	psQuery->bMirrored = bMirrored;
+	return psQuery;
 }
 
 
@@ -95,6 +110,7 @@ static void TestMeshFaceTreeRays(STestMeshFaceTreeRun* psRun, CMeshFaceTree* pcT
 	SMeshFaceTreeHit	sTree;
 	SMeshFaceTreeHit	sEvery;
 	SMeshFaceTreeCounts	sCounts;
+	SMeshFaceTreeQuery	sQuery;
 	float32				fRadius;
 	bool				bTree;
 	bool				bEvery;
@@ -126,7 +142,7 @@ static void TestMeshFaceTreeRays(STestMeshFaceTreeRun* psRun, CMeshFaceTree* pcT
 
 		sCounts.uiNodes = 0;
 		sCounts.uiFaces = 0;
-		bTree = pcTree->Pick(&sRay, pcMesh, pasPositions, 10.0f, bBackFaces, bMirrored, &sTree, &sCounts);
+		bTree = pcTree->Pick(TestMeshFaceTreeQuery(&sQuery, &sRay, 10.0f, bBackFaces, bMirrored), pcMesh, pasPositions, &sTree, &sCounts);
 		bEvery = TestMeshFaceTreeEveryFace(&sRay, pcMesh, pasPositions, 10.0f, bBackFaces, bMirrored, &sEvery);
 		psRun->iRays++;
 		psRun->uiNodes += sCounts.uiNodes;
@@ -249,6 +265,100 @@ void TestMeshFaceTreeGoober(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Goober walking: a tree built in the bind pose and only refitted, and one
+// refitted or rebuilt, each find what testing every posed face does at
+// ten frames of the walk.  The refitted boxes grow, but not past the
+// rebuild's limit.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshFaceTreeWalk(void)
+{
+	Ptr<CScene>					pScene;
+	Ptr<CInstance>				pInstance;
+	Ptr<CInstanceMesh>			pInstanceMesh;
+	Ptr<CSceneAnimation>		pAnimation;
+	Ptr<CConnectionAnimation>	pTrack;
+	Ptr<CAnimationPlayer>		pPlayer;
+	CMesh*						pcMesh;
+	CMeshFaceTree				cRefitted;
+	CMeshFaceTree				cFollowing;
+	CArrayFloat32Vec3			asPositions;
+	STestMeshFaceTreeRun		sRun;
+	size						i;
+	int							iWrong;
+	int							iHits;
+	int							iRebuilds;
+	float32						fGrown;
+	float32						fMostGrown;
+	float32						fMoved;
+
+	pScene = OMalloc<CScene>();
+	AssertTrue(pScene->ReadFile(TEST_MESH_FACE_TREE_GOOBER));
+	pInstance = pScene->mapInstances.Get(0);
+	pInstanceMesh = pInstance->mapMeshes.Get(0);
+	pcMesh = &pInstanceMesh->mpEditor->mpMesh;
+	pAnimation = pScene->mapAnimations.Get(0);
+	pTrack = pAnimation->mapTracks.Get(0);
+
+	cRefitted.Init();
+	cFollowing.Init();
+	cRefitted.Build(pcMesh, NULL);
+	cFollowing.Build(pcMesh, NULL);
+	asPositions.Init();
+	pPlayer = OMalloc<CAnimationPlayer>(pAnimation, pInstance, true);
+	iWrong = 0;
+	iHits = 0;
+	iRebuilds = 0;
+	fMostGrown = 0.0f;
+	fMoved = 0.0f;
+	for (i = 0; i < pTrack->NumKeys(); i += 8)
+	{
+		pPlayer->SetTime(pTrack->GetKey(i)->fTime);
+		pPlayer->Apply();
+		pScene->UpdateConnections();
+		AssertTrue(pInstanceMesh->Pose(&asPositions));
+		AssertSize((size)pcMesh->NumCorners(), asPositions.NumElements());
+		fMoved = (fMoved > fabsf(asPositions.Get(0)->x - pcMesh->GetPosition(0)->x)) ? fMoved : fabsf(asPositions.Get(0)->x - pcMesh->GetPosition(0)->x);
+
+		fGrown = cRefitted.Refit(pcMesh, asPositions.GetData()) / cRefitted.BuiltArea();
+		fMostGrown = (fGrown > fMostGrown) ? fGrown : fMostGrown;
+		if (cFollowing.RefitOrRebuild(pcMesh, asPositions.GetData()))
+		{
+			iRebuilds++;
+		}
+
+		TestMeshFaceTreeRays(&sRun, &cRefitted, pcMesh, asPositions.GetData(), 300, false, false, 40 + (uint32)i);
+		iWrong += sRun.iWrong;
+		iHits += sRun.iHits;
+		TestMeshFaceTreeRays(&sRun, &cFollowing, pcMesh, asPositions.GetData(), 300, false, false, 140 + (uint32)i);
+		iWrong += sRun.iWrong;
+		iHits += sRun.iHits;
+	}
+	AssertInt(0, iWrong);
+	AssertTrue(iHits > 1000);
+	AssertTrue(fMoved > 0.01f);
+	AssertTrue(fMostGrown > 1.0f);
+	AssertTrue(fMostGrown < MESH_FACE_TREE_REBUILD);
+	AssertInt(0, iRebuilds);
+
+	for (i = 0; i < asPositions.NumElements(); i++)
+	{
+		*asPositions.Get(i) = *asPositions.Get(i) * 3.0f;
+	}
+	AssertTrue(cFollowing.RefitOrRebuild(pcMesh, asPositions.GetData()));
+	AssertFloat(cFollowing.BuiltArea(), cFollowing.SummedArea(), 2);
+	AssertFalse(cFollowing.RefitOrRebuild(pcMesh, asPositions.GetData()));
+	TestMeshFaceTreeRays(&sRun, &cFollowing, pcMesh, asPositions.GetData(), 300, false, false, 99);
+	AssertInt(0, sRun.iWrong);
+
+	asPositions.Kill();
+	cFollowing.Kill();
+	cRefitted.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Slivers: still found right, and a ray tests far fewer faces than there
 // are.
 //
@@ -285,6 +395,7 @@ void TestMeshFaceTreeSmall(void)
 	SFloat32Vec3			sOrigin;
 	SFloat32Vec3			sDirection;
 	SMeshFaceTreeHit		sHit;
+	SMeshFaceTreeQuery		sQuery;
 	STestMeshFaceTreeRun	sRun;
 	int						i;
 
@@ -295,7 +406,7 @@ void TestMeshFaceTreeSmall(void)
 	sOrigin.Init(0.2f, 0.2f, 5);
 	sDirection.Init(0, 0, -1);
 	sRay.Init(&sOrigin, &sDirection);
-	AssertFalse(cTree.Pick(&sRay, &pMesh, NULL, 100, false, false, &sHit, NULL));
+	AssertFalse(cTree.Pick(TestMeshFaceTreeQuery(&sQuery, &sRay, 100, false, false), &pMesh, NULL, &sHit, NULL));
 
 	pMesh->AddCorner(0, 0, 0);
 	pMesh->AddCorner(1, 0, 0);
@@ -303,12 +414,12 @@ void TestMeshFaceTreeSmall(void)
 	pMesh->AddFace(0, 1, 2);
 	cTree.Build(&pMesh, NULL);
 	AssertSize(1, cTree.NumNodes());
-	AssertTrue(cTree.Pick(&sRay, &pMesh, NULL, 100, false, false, &sHit, NULL));
+	AssertTrue(cTree.Pick(TestMeshFaceTreeQuery(&sQuery, &sRay, 100, false, false), &pMesh, NULL, &sHit, NULL));
 	AssertInt(0, sHit.iFace);
 	AssertFloat(5.0f, sHit.sHit.fDistance, 4);
-	AssertFalse(cTree.Pick(&sRay, &pMesh, NULL, 4.9f, false, false, &sHit, NULL));
-	AssertFalse(cTree.Pick(&sRay, &pMesh, NULL, 100, false, true, &sHit, NULL));
-	AssertTrue(cTree.Pick(&sRay, &pMesh, NULL, 100, true, true, &sHit, NULL));
+	AssertFalse(cTree.Pick(TestMeshFaceTreeQuery(&sQuery, &sRay, 4.9f, false, false), &pMesh, NULL, &sHit, NULL));
+	AssertFalse(cTree.Pick(TestMeshFaceTreeQuery(&sQuery, &sRay, 100, false, true), &pMesh, NULL, &sHit, NULL));
+	AssertTrue(cTree.Pick(TestMeshFaceTreeQuery(&sQuery, &sRay, 100, true, true), &pMesh, NULL, &sHit, NULL));
 	AssertFloat(0.2f, sHit.sHit.fU, 4);
 	AssertFloat(0.2f, sHit.sHit.fV, 4);
 
@@ -338,6 +449,7 @@ void TestMeshFaceTree(void)
 	TestMeshFaceTreeSmall();
 	TestMeshFaceTreeSliverMesh();
 	TestMeshFaceTreeGoober();
+	TestMeshFaceTreeWalk();
 
 	ObjectsKill(false);
 	DataIOKill();

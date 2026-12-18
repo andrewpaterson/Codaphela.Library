@@ -30,6 +30,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 #define MESH_FACE_TREE_LEAF_FACES	4	//The most faces a leaf holds.
 #define MESH_FACE_TREE_BINS			12	//The places a node's split is chosen among, along each axis.
+#define MESH_FACE_TREE_REBUILD		2.0f	//How many times its built summed area a refitted tree's boxes may grow before it's rebuilt.
 
 
 //A node of the tree: a leaf holds iCount faces from iFirst in the tree's face list; another holds none, and its two children
@@ -42,10 +43,23 @@ struct SMeshFaceTreeNode
 };
 
 
+//What a pick asks: the face psRay meets first, nearer than fFar; front faces only unless bBackFaces; and, when bMirrored, each
+//face tested turned round (its second and third corners swapped), as a mirrored instance's faces are seen.
+struct SMeshFaceTreeQuery
+{
+	SFloat32Ray*	psRay;
+	float32			fFar;
+	bool			bBackFaces;
+	bool			bMirrored;
+};
+
+
 //The face a ray met first: which, and where on it (its fU and fV are of the face's second and third corners).
 struct SMeshFaceTreeHit
 {
+	//noinspection UnusedField: CScenePick reads it (MeshPickingPlan.txt step 4), and TestMeshFaceTree, which the analysed solutions don't build.
 	SFloat32RayHit	sHit;
+	//noinspection UnusedField: CScenePick reads it (MeshPickingPlan.txt step 4), and TestMeshFaceTree, which the analysed solutions don't build.
 	int				iFace;
 };
 
@@ -53,7 +67,9 @@ struct SMeshFaceTreeHit
 //How much a pick looked at, to measure the tree by.
 struct SMeshFaceTreeCounts
 {
+	//noinspection UnusedField: TestMeshFaceTree measures the tree by it, which the analysed solutions don't build.
 	size	uiNodes;
+	//noinspection UnusedField: TestMeshFaceTree measures the tree by it, which the analysed solutions don't build.
 	size	uiFaces;
 };
 
@@ -69,11 +85,12 @@ typedef CArrayLargeTemplate<SMeshFaceTreeNode>	CArrayMeshFaceTreeNode;
 //
 //Refit makes the boxes hold the faces at other positions, the same faces under the same nodes, from the leaves up: exact, as a
 //skinned mesh's posed faces need, but a tree refitted far from where it was built has boxes larger than a new one's.
-//BuiltArea and SummedArea say how far: the boxes' summed surface area as built and as they are.
+//BuiltArea and SummedArea say how far: the boxes' summed surface area as built and as they are.  RefitOrRebuild refits, and
+//rebuilds when the boxes have grown past MESH_FACE_TREE_REBUILD times their built summed area, true when it rebuilt: a
+//skinned mesh's tree follows its pose with it.
 //
-//Pick finds the face the ray meets first, nearer than fFar: front faces only unless bBackFaces, and, when bMirrored, each face
-//tested turned round (its second and third corners swapped), as a mirrored instance's faces are seen.  It visits the nearer
-//child first and skips a node further than the best face so far.
+//Pick finds the face a query's ray meets first.  It visits the nearer child first and skips a node further than the best face
+//so far.  psCounts, when given, adds up the nodes and faces it looked at.
 //Design page: Docs/libraries/supportlib/scenes.md
 class CMeshFaceTree
 {
@@ -88,10 +105,13 @@ public:
 
 	void	Build(CMesh* pcMesh, SFloat32Vec3* pasPositions);
 	float32	Refit(CMesh* pcMesh, SFloat32Vec3* pasPositions);
-	bool	Pick(SFloat32Ray* psRay, CMesh* pcMesh, SFloat32Vec3* pasPositions, float32 fFar, bool bBackFaces, bool bMirrored, SMeshFaceTreeHit* psHit, SMeshFaceTreeCounts* psCounts);
+	//noinspection UnusedLibraryFunction: CScenePick calls it (MeshPickingPlan.txt step 4), and TestMeshFaceTree, which the analysed solutions don't build.
+	bool	RefitOrRebuild(CMesh* pcMesh, SFloat32Vec3* pasPositions);
+	bool	Pick(SMeshFaceTreeQuery* psQuery, CMesh* pcMesh, SFloat32Vec3* pasPositions, SMeshFaceTreeHit* psHit, SMeshFaceTreeCounts* psCounts);
 
 	bool	IsEmpty(void);
 	size	NumNodes(void);
+	//noinspection UnusedLibraryFunction: TestMeshFaceTree measures the refit by it, which the analysed solutions don't build.
 	float32	BuiltArea(void);
 	float32	SummedArea(void);
 	void	GetBounds(SFloat32Bounds* psDest);

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-18 — steps 0 to 2 done (SFloat32Ray; CMeshFaceTree's build and closest hit)
-Next: step 3, refitting and rebuilding a skinned mesh's tree
+Status: in progress 2026-12-18 — steps 0 to 3 done (SFloat32Ray; CMeshFaceTree: build, closest hit, refit and rebuild)
+Next: step 4, the bones' boxes and CScenePick
 
 Picking a mesh in a scene view - plan
 =====================================
@@ -79,6 +79,10 @@ Steps
     faces; about 7500 instructions a pick against 775000 testing every face (callgrind, 3000 rays less none, Release
     x64).  The slivers (a disc of 720 meeting at its centre and 300 strips 0.05 wide): 28 nodes and 15.6 faces a ray.
 3.  Refitting and rebuilding a skinned mesh's tree, against every face tested over posed frames of Goober's walk.
+    Done 2026-12-18: CMeshFaceTree::RefitOrRebuild; TestMeshFaceTreeWalk, 0 wrong at 10 frames of the walk for a tree
+    only refitted and one refitted or rebuilt.  The walk grows the refitted boxes to 1.27 times their built summed area
+    at most, never past MESH_FACE_TREE_REBUILD (2): a ray visits 20 to 25 nodes and tests 3.2 to 4.8 faces against 15
+    to 19 and 2.6 to 4.0 in a tree built for the frame (Release x64).
 4.  The bones' boxes and CScenePick over instances: rigid, mirrored and skinned ones tested.
 5.  The canvas's ray, a click picking in WindowInputTester and the panel following it; TestSceneViewLib, and Goober on
     Xephyr.
