@@ -792,6 +792,247 @@ void TestMeshEditorModifiersAreObjects(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A modifier inserted, removed or moved changes where it is in the stack
+// and so the output, each a change; an index out of the stack does
+// nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshModifierStackInsertRemoveMove(void)
+{
+	CMeshModifierStack			cStack;
+	Ptr<CMeshTestMoveModifier>	pDouble;
+	Ptr<CMeshTestMoveModifier>	pAddOne;
+	Ptr<CMeshTestMoveModifier>	pAddTen;
+	size						uiChanges;
+
+	cStack.Init(TestMeshOneCorner(3));
+	pDouble = cStack.AddModifier<CMeshTestMoveModifier>(2.0f, 0.0f);
+	pAddOne = cStack.AddModifier<CMeshTestMoveModifier>(1.0f, 1.0f);
+	AssertFloat(7, cStack.GetOutput()->GetPosition(0)->x, 3);
+
+	pAddTen = OMalloc<CMeshTestMoveModifier>(1.0f, 10.0f);
+	uiChanges = cStack.NumChanges();
+	AssertTrue(cStack.InsertModifier(0, pAddTen));
+	AssertSize(uiChanges + 1, cStack.NumChanges());
+	AssertInt(3, cStack.NumModifiers());
+	AssertInt(0, cStack.IndexOf(pAddTen));
+	AssertInt(1, cStack.IndexOf(pDouble));
+	AssertTrue(cStack.IsEnabled(0));
+	AssertFloat(27, cStack.GetOutput()->GetPosition(0)->x, 3);
+
+	AssertTrue(cStack.RemoveModifier(1));
+	AssertInt(-1, cStack.IndexOf(pDouble));
+	AssertFloat(14, cStack.GetOutput()->GetPosition(0)->x, 3);
+
+	AssertTrue(cStack.InsertModifier(2, pDouble));
+	AssertInt(2, cStack.IndexOf(pDouble));
+	AssertFloat(28, cStack.GetOutput()->GetPosition(0)->x, 3);
+	AssertTrue(cStack.MoveModifier(2, 0));
+	AssertInt(0, cStack.IndexOf(pDouble));
+	AssertInt(1, cStack.IndexOf(pAddTen));
+	AssertInt(2, cStack.IndexOf(pAddOne));
+	AssertFloat(17, cStack.GetOutput()->GetPosition(0)->x, 3);
+	AssertTrue(cStack.MoveModifier(0, 1));
+	AssertInt(0, cStack.IndexOf(pAddTen));
+	AssertInt(1, cStack.IndexOf(pDouble));
+	AssertFloat(27, cStack.GetOutput()->GetPosition(0)->x, 3);
+
+	uiChanges = cStack.NumChanges();
+	AssertFalse(cStack.InsertModifier(4, pAddTen));
+	AssertFalse(cStack.InsertModifier(-1, pAddTen));
+	AssertFalse(cStack.RemoveModifier(3));
+	AssertFalse(cStack.MoveModifier(0, 3));
+	AssertFalse(cStack.MoveModifier(-1, 0));
+	AssertTrue(cStack.MoveModifier(1, 1));
+	AssertSize(uiChanges, cStack.NumChanges());
+	AssertInt(3, cStack.NumModifiers());
+
+	pDouble = NULL;
+	pAddOne = NULL;
+	pAddTen = NULL;
+	cStack.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A modifier that's off is passed over: the output is the one the stack
+// would make without it.  Its flag moves with it, and a modifier in two
+// stacks is on or off in each as it's set there.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshModifierStackEnabled(void)
+{
+	CMeshModifierStack			cStack;
+	CMeshModifierStack			cOther;
+	Ptr<CMeshTestMoveModifier>	pDouble;
+	Ptr<CMeshTestMoveModifier>	pAddOne;
+	size						uiChanges;
+
+	cStack.Init(TestMeshOneCorner(3));
+	pDouble = cStack.AddModifier<CMeshTestMoveModifier>(2.0f, 0.0f);
+	pAddOne = cStack.AddModifier<CMeshTestMoveModifier>(1.0f, 1.0f);
+	AssertFloat(7, cStack.GetOutput()->GetPosition(0)->x, 3);
+
+	uiChanges = cStack.NumChanges();
+	cStack.SetEnabled(0, false);
+	AssertFalse(cStack.IsEnabled(0));
+	AssertTrue(cStack.IsEnabled(1));
+	AssertSize(uiChanges + 1, cStack.NumChanges());
+	AssertFloat(4, cStack.GetOutput()->GetPosition(0)->x, 3);
+	cStack.SetEnabled(0, false);
+	AssertSize(uiChanges + 1, cStack.NumChanges());
+
+	AssertTrue(cStack.MoveModifier(0, 1));
+	AssertTrue(cStack.IsEnabled(0));
+	AssertFalse(cStack.IsEnabled(1));
+	AssertFloat(4, cStack.GetOutput()->GetPosition(0)->x, 3);
+
+	cStack.SetEnabled(1, true);
+	AssertFloat(8, cStack.GetOutput()->GetPosition(0)->x, 3);
+	cStack.SetEnabled(0, false);
+	cStack.SetEnabled(1, false);
+	AssertTrue(cStack.GetOutput() == cStack.GetSource());
+	AssertFalse(cStack.IsEnabled(2));
+
+	cOther.Init(TestMeshOneCorner(5));
+	cOther.AddModifier(pDouble);
+	AssertTrue(cOther.IsEnabled(0));
+	AssertFloat(10, cOther.GetOutput()->GetPosition(0)->x, 3);
+	pDouble->mfScale = 3;
+	cOther.Touch();
+	cStack.SetEnabled(1, true);
+	AssertFloat(15, cOther.GetOutput()->GetPosition(0)->x, 3);
+	AssertFloat(9, cStack.GetOutput()->GetPosition(0)->x, 3);
+
+	pDouble = NULL;
+	pAddOne = NULL;
+	cOther.Kill();
+	cStack.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// SetShown makes the output of the first so many modifiers only, and of
+// them all with MESH_MODIFIER_STACK_ALL; Flatten makes what's shown the
+// source and shows everything again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshModifierStackShown(void)
+{
+	CMeshModifierStack	cStack;
+	size				uiChanges;
+
+	cStack.Init(TestMeshOneCorner(3));
+	cStack.AddModifier<CMeshTestMoveModifier>(2.0f, 0.0f);
+	cStack.AddModifier<CMeshTestMoveModifier>(1.0f, 1.0f);
+	cStack.AddModifier<CMeshTestMoveModifier>(1.0f, 10.0f);
+	AssertInt(MESH_MODIFIER_STACK_ALL, cStack.GetShown());
+	AssertFloat(17, cStack.GetOutput()->GetPosition(0)->x, 3);
+
+	uiChanges = cStack.NumChanges();
+	cStack.SetShown(0);
+	AssertSize(uiChanges + 1, cStack.NumChanges());
+	AssertTrue(cStack.GetOutput() == cStack.GetSource());
+	cStack.SetShown(2);
+	AssertFloat(7, cStack.GetOutput()->GetPosition(0)->x, 3);
+	cStack.SetEnabled(0, false);
+	AssertFloat(4, cStack.GetOutput()->GetPosition(0)->x, 3);
+	cStack.SetEnabled(0, true);
+	cStack.SetShown(2);
+	AssertSize(uiChanges + 4, cStack.NumChanges());
+	cStack.SetShown(9);
+	AssertFloat(17, cStack.GetOutput()->GetPosition(0)->x, 3);
+	cStack.SetShown(-5);
+	AssertInt(MESH_MODIFIER_STACK_ALL, cStack.GetShown());
+
+	cStack.SetShown(1);
+	cStack.Flatten();
+	AssertInt(0, cStack.NumModifiers());
+	AssertInt(MESH_MODIFIER_STACK_ALL, cStack.GetShown());
+	AssertFloat(6, cStack.GetOutput()->GetPosition(0)->x, 3);
+
+	cStack.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An editor saved and read back has its modifiers' flags and its shown
+// count.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshEditorSaveLoadFlags(void)
+{
+	char		szDirectory[] = "Output" _FS_ "TestMeshEditorFlags";
+	CFileUtil	cFileUtil;
+
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
+	AssertTrue(cFileUtil.TouchDir(szDirectory));
+
+	ObjectsInit();
+	{
+		CExternalObjectSerialiser	cSerialiser;
+		CChunkFileObjectWriter		cWriter;
+		Ptr<CMeshEditor>			pEditor;
+
+		pEditor = gcObjects.Malloc<CMeshEditor>("Flags");
+		pEditor->Init(OMalloc<CMesh>());
+		pEditor->AddCorner(3, 0, 0);
+		pEditor->AddModifier<CMeshTestMoveModifier>(2.0f, 0.0f);
+		pEditor->AddModifier<CMeshTestMoveModifier>(1.0f, 1.0f);
+		pEditor->AddModifier<CMeshTestMoveModifier>(1.0f, 10.0f);
+		pEditor->mcModifiers.SetEnabled(1, false);
+		pEditor->mcModifiers.SetShown(2);
+		AssertFloat(6, pEditor->GetOutput()->GetPosition(0)->x, 3);
+
+		cWriter.Init(szDirectory, "", "Flags");
+		cSerialiser.Init(&cWriter);
+		AssertTrue(cSerialiser.Write(&pEditor));
+		cSerialiser.Kill();
+		cWriter.Kill();
+	}
+	ObjectsDiscard();
+	ObjectsKill();
+
+	ObjectsInit();
+	{
+		CExternalObjectDeserialiser		cDeserialiser;
+		CChunkFileSystemObjectReader	cReader;
+		Ptr<CMeshEditor>				pEditor;
+
+		gcObjects.AddConstructor<CMeshEditor>();
+		gcObjects.AddConstructor<CMesh>();
+		gcObjects.AddConstructor<CMeshTestMoveModifier>();
+		cReader.Init(szDirectory, "Flags");
+		cDeserialiser.Init(&cReader, false, &gcObjects);
+		pEditor = cDeserialiser.Read("Flags");
+		cDeserialiser.Kill();
+		cReader.Kill();
+
+		AssertNotNull(&pEditor);
+		if (pEditor.IsNotNull())
+		{
+			AssertInt(3, pEditor->mcModifiers.NumModifiers());
+			AssertTrue(pEditor->mcModifiers.IsEnabled(0));
+			AssertFalse(pEditor->mcModifiers.IsEnabled(1));
+			AssertTrue(pEditor->mcModifiers.IsEnabled(2));
+			AssertInt(2, pEditor->mcModifiers.GetShown());
+			pEditor->ClearOutput();
+			AssertFloat(6, pEditor->GetOutput()->GetPosition(0)->x, 3);
+		}
+		pEditor = NULL;
+	}
+	ObjectsDiscard();
+	ObjectsKill();
+
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A modifier with no settings to show has no parameters: none to get, and
 // setting one does nothing.
 //
@@ -1021,6 +1262,15 @@ void TestMeshModifierStack(void)
 	TestMeshModifierParametersKinds();
 	ObjectsFlush();
 	TestMeshModifierParametersQuantise();
+	ObjectsFlush();
+	TestMeshModifierStackInsertRemoveMove();
+	ObjectsFlush();
+	TestMeshModifierStackEnabled();
+	ObjectsFlush();
+	TestMeshModifierStackShown();
+	ObjectsKill(false);
+	TestMeshEditorSaveLoadFlags();
+	ObjectsInit();
 
 	ObjectsKill(false);
 	DataIOKill();

@@ -34,6 +34,8 @@ void CMeshModifierStack::Init(Ptr<CMesh> pSource)
 	PreInit();
 
 	maModifiers.Init();
+	maiEnabled.Init();
+	miShown = MESH_MODIFIER_STACK_ALL;
 	mpSource = pSource;
 	mpOutput = NULL;
 	muiChanges = 0;
@@ -48,6 +50,7 @@ void CMeshModifierStack::Init(Ptr<CMesh> pSource)
 //////////////////////////////////////////////////////////////////////////
 void CMeshModifierStack::Free(void)
 {
+	maiEnabled.Kill();
 }
 
 
@@ -58,6 +61,8 @@ void CMeshModifierStack::Free(void)
 void CMeshModifierStack::Class(void)
 {
 	M_Embedded(maModifiers);
+	U_Unknown(CArrayInt, maiEnabled);
+	U_Int32(miShown);
 	M_Pointer(mpSource);
 	M_Pointer(mpOutput);
 	U_Size(muiChanges);
@@ -66,14 +71,15 @@ void CMeshModifierStack::Class(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Everything Class() declares is loaded by the object system: the
+// The rest of what Class() declares is loaded by the object system: the
 // modifiers with their settings, the source, the output if it was made
 // (so a loaded editor draws without running its stack) and the changes.
+// The modifiers' flags are read here.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CMeshModifierStack::Load(CObjectReader* pcFile)
 {
-	return true;
+	return maiEnabled.Read(pcFile);
 }
 
 
@@ -85,7 +91,7 @@ bool CMeshModifierStack::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CMeshModifierStack::Save(CObjectWriter* pcFile)
 {
-	return true;
+	return maiEnabled.Write(pcFile);
 }
 
 
@@ -96,6 +102,8 @@ bool CMeshModifierStack::Save(CObjectWriter* pcFile)
 void CMeshModifierStack::ReInit(void)
 {
 	maModifiers.RemoveAll();
+	maiEnabled.RemoveAll();
+	miShown = MESH_MODIFIER_STACK_ALL;
 	Changed();
 }
 
@@ -107,7 +115,165 @@ void CMeshModifierStack::ReInit(void)
 void CMeshModifierStack::AddModifier(Ptr<CMeshModifier> pModifier)
 {
 	maModifiers.Add(pModifier);
+	maiEnabled.Add(1);
 	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pModifier goes before the modifier at iIndex, or after the last if
+// iIndex is the number of modifiers.  It is on.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMeshModifierStack::InsertModifier(int iIndex, Ptr<CMeshModifier> pModifier)
+{
+	if ((iIndex < 0) || (iIndex > NumModifiers()) || pModifier.IsNull())
+	{
+		return false;
+	}
+
+	maModifiers.Insert(iIndex, pModifier);
+	maiEnabled.InsertAt(1, iIndex);
+	Changed();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The modifier is freed if the stack was all that held it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMeshModifierStack::RemoveModifier(int iIndex)
+{
+	if ((iIndex < 0) || (iIndex >= NumModifiers()))
+	{
+		return false;
+	}
+
+	maModifiers.RemoveAt(iIndex);
+	maiEnabled.RemoveAt(iIndex);
+	Changed();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The modifier at iFrom ends up at iTo, the ones between moving up or down
+// one, with its flag.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMeshModifierStack::MoveModifier(int iFrom, int iTo)
+{
+	Ptr<CMeshModifier>	pModifier;
+	int					iEnabled;
+	int					iNumModifiers;
+
+	iNumModifiers = NumModifiers();
+	if ((iFrom < 0) || (iFrom >= iNumModifiers) || (iTo < 0) || (iTo >= iNumModifiers))
+	{
+		return false;
+	}
+	if (iFrom == iTo)
+	{
+		return true;
+	}
+
+	pModifier = maModifiers.Get(iFrom);
+	iEnabled = maiEnabled.GetValue(iFrom);
+	maModifiers.RemoveAt(iFrom);
+	maiEnabled.RemoveAt(iFrom);
+	maModifiers.Insert(iTo, pModifier);
+	maiEnabled.InsertAt(iEnabled, iTo);
+	Changed();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A change only if it changes the flag.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshModifierStack::SetEnabled(int iIndex, bool bEnabled)
+{
+	if ((iIndex < 0) || (iIndex >= NumModifiers()) || (IsEnabled(iIndex) == bEnabled))
+	{
+		return;
+	}
+
+	maiEnabled.SetValue(iIndex, bEnabled ? 1 : 0);
+	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMeshModifierStack::IsEnabled(int iIndex)
+{
+	if ((iIndex < 0) || (iIndex >= NumModifiers()))
+	{
+		return false;
+	}
+	return maiEnabled.GetValue(iIndex) != 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int CMeshModifierStack::IndexOf(Ptr<CMeshModifier> pModifier)
+{
+	int		i;
+	int		iNumModifiers;
+
+	iNumModifiers = NumModifiers();
+	for (i = 0; i < iNumModifiers; i++)
+	{
+		if (&maModifiers.Get(i) == &pModifier)
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The output is made of the first iNumShown modifiers (those of them that
+// are on), or of them all with MESH_MODIFIER_STACK_ALL.  A change only if
+// it changes the count.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshModifierStack::SetShown(int iNumShown)
+{
+	if (iNumShown < 0)
+	{
+		iNumShown = MESH_MODIFIER_STACK_ALL;
+	}
+	if (iNumShown == miShown)
+	{
+		return;
+	}
+
+	miShown = iNumShown;
+	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int CMeshModifierStack::GetShown(void) const
+{
+	return miShown;
 }
 
 
@@ -141,10 +307,17 @@ Ptr<CMesh> CMeshModifierStack::GetOutput(void)
 
 		pMesh = mpSource;
 		uiNumElements = maModifiers.NumElements();
+		if ((miShown != MESH_MODIFIER_STACK_ALL) && ((size)miShown < uiNumElements))
+		{
+			uiNumElements = (size)miShown;
+		}
 		for (i = 0; i < uiNumElements; i++)
 		{
-			pModifier = maModifiers.Get(i);
-			pMesh = pModifier->Modify(pMesh);
+			if (maiEnabled.GetValue(i) != 0)
+			{
+				pModifier = maModifiers.Get(i);
+				pMesh = pModifier->Modify(pMesh);
+			}
 		}
 		mpOutput = pMesh;
 	}

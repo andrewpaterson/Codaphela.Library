@@ -1,5 +1,5 @@
-Status: in progress 2026-12-18 — step 1 built (modifier parameters)
-Next: step 2, the stack's insert, remove, move, on/off and shown
+Status: in progress 2026-12-18 — steps 1 and 2 built (modifier parameters; the stack's insert, remove, move, on/off and shown)
+Next: step 3, the list of modifiers the panel can add
 
 A modifier stack panel beside a scene view - plan
 =================================================

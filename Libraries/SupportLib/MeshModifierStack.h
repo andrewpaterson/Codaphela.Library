@@ -23,10 +23,14 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #ifndef __MESH_MODIFIER_STACK_H__
 #define __MESH_MODIFIER_STACK_H__
+#include "BaseLib/ArrayInt.h"
 #include "BaseLib/StringHelper.h"
 #include "StandardLib/Array.h"
 #include "StandardLib/Objects.h"
 #include "MeshModifier.h"
+
+
+#define MESH_MODIFIER_STACK_ALL		-1		//SetShown's count for every modifier.
 
 
 //The stack holds a source mesh and GetOutput runs it up through the modifiers: Source | Modifier 0 | Modifier 1 | etc...
@@ -39,6 +43,13 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //SetOutput gives it an output made elsewhere, as its modifiers would make it of its source: on another thread, from
 //copies of them, so that the thread which draws needn't wait for it (HCP65-Sculpt's CSculptBaker).  It counts as a
 //change, and is kept as GetOutput's until the next one or ClearOutput, after which GetOutput makes its own.
+//
+//A modifier can be inserted anywhere, removed and moved, and turned off and on (SetEnabled): one that is off stays in the
+//stack and is passed over.  The flags are the stack's, one for each modifier, so a modifier in several stacks (an
+//instanced one) is on or off in each as it's set there.  SetShown makes the output of the first so many modifiers only, as
+//3ds Max's "Show end result" off does, for whoever draws it; MESH_MODIFIER_STACK_ALL, the default, makes it of them all.
+//The count is kept as it is when modifiers are inserted, removed or moved: whoever set it sets it again.  Each of these is
+//a change, and the flags and the count are saved with the stack.  Flatten makes the output shown the new source.
 class CMeshEditor;
 class CMeshModifierStack : public CObject
 {
@@ -46,6 +57,8 @@ CONSTRUCTABLE(CMeshModifierStack);
 DESTRUCTABLE(CMeshModifierStack);
 protected:
 	CArray<CMeshModifier>	maModifiers;  //Mesh | Modifier 0 | Modifier 1 | etc...
+	CArrayInt				maiEnabled;  //1 for each modifier that's on, 0 for one that's off, at the same index.
+	int32					miShown;  //How many modifiers the output is made of, MESH_MODIFIER_STACK_ALL for all.
 	Ptr<CMesh>				mpSource;
 	Ptr<CMesh>				mpOutput;
 	size					muiChanges;
@@ -61,6 +74,14 @@ public:
 	void	ReInit(void);
 
 	void	AddModifier(Ptr<CMeshModifier> pModifier);
+	bool	InsertModifier(int iIndex, Ptr<CMeshModifier> pModifier);  //Before the modifier at iIndex, or at the end.
+	bool	RemoveModifier(int iIndex);
+	bool	MoveModifier(int iFrom, int iTo);  //iTo is where it ends up.
+	void	SetEnabled(int iIndex, bool bEnabled);
+	bool	IsEnabled(int iIndex);
+	int		IndexOf(Ptr<CMeshModifier> pModifier);  //-1 if it isn't in the stack.
+	void	SetShown(int iNumShown);
+	int		GetShown(void) const;
 	template<class M, typename ... Args>
 	Ptr<M>	AddModifier(Args&& ... args);  //Made with OMalloc, whose arguments are its Init's.
 	template<class M>
