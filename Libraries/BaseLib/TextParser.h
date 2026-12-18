@@ -135,7 +135,7 @@ public:
 	//Helper Functions.
 	ETristate		GetHFExactIdentifierAndInteger(char* szIdentifier, int64* piInt);
 	ETristate		GetHFExactIdentifierAndString(char* szIdentifier, char* szString);
-	ETristate		GetHFOpeningQuote(char* szDestQuoteType);
+	ETristate		GetHFOpeningQuote(char* pcDestQuoteType);
 	ETristate		GetHFClosingQuote(char cQuoteType);
 	ETristate		ReadLine(CTextParser* pcLine);
 	ETristate		GetDebugCharacterSequence(char* szSequence);

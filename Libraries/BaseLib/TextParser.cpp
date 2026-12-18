@@ -2566,7 +2566,7 @@ ETristate CTextParser::GetHFExactIdentifierAndString(char* szIdentifier, char* s
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTextParser::GetHFOpeningQuote(char* szDestQuoteType)
+ETristate CTextParser::GetHFOpeningQuote(char* pcDestQuoteType)
 {
 	ETristate	tSingle;
 	ETristate	tDouble;
@@ -2578,12 +2578,12 @@ ETristate CTextParser::GetHFOpeningQuote(char* szDestQuoteType)
 	{
 		tDouble = GetExactCharacter('"');
 		ReturnErrorOnErrorAndFalse(tDouble);
-		*szDestQuoteType = '"';
+		*pcDestQuoteType = '"';
 		return TRITRUE;
 	}
 	else
 	{
-		*szDestQuoteType = '\'';
+		*pcDestQuoteType = '\'';
 		return TRITRUE;
 	}
 }
