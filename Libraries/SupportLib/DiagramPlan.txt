@@ -34,6 +34,27 @@ Rulings (the user, 2026-12-18)
   The CSpriteMap example goes on SupportLib's images.md, under the maps table, and into TestSupportLib (F4).
   CRichFlowchart becomes a viewer of C's model, for flowcharts and class diagrams alike (F3).
   A class diagram's member names are checked against the code; their types and parameters are not (F6).
+  Diagrams written in pages are strict Mermaid: what a page writes means what real Mermaid (GitHub's) draws, so
+  GitHub, the IDE and the site agree.  The IDE's own diagrams (HCP65-IDE's ClassExplorerPlan.txt) are built as C's
+  model straight from the code model and have no text form; no extended dialect is wanted.
+
+
+Design constraints (2026-12-18)
+-------------------------------
+  Choices that are hard to change once code, pages and tests depend on them, settled before building:
+  1. C's model is designed for the class explorer from the start, though the site uses little of it: each box
+     carries the symbol it stands for, levels of detail are data (not text already cut down), folded group boxes
+     ("+12 more"), hit testing, and a layout that can start from a previous one.
+  2. One importance function, shared by F5 and the explorer: F5 calls it, with the placeholder measure until the
+     explorer's step 0 chooses the real one.
+  3. The model holds styles by meaning (box, minor box, folded group, line, label kinds), never colours; the SVG
+     writer maps them to Material's CSS variables, the IDE to its CWindowTheme.
+  4. Tests check properties (nothing overlaps or crosses, labels fit their boxes, sources beside what they feed),
+     as TestGraphLayoutCompiler does; one expected .svg guards the writer's format, so layout changes don't
+     rewrite every expected file.
+  5. The model's unit is fine enough to zoom: 64 units an em, not 16, chosen before any coordinates are tested.
+  6. A class is named by the index's symbol key (templates, nested classes and the same name in two repositories
+     told apart), in the model, F5, F6 and the explorer's history.
 
 
 A. Fonts (HCP65-IDE, HCP65/Website)
@@ -94,10 +115,11 @@ E. The site (HCP65/Website)
 
 F. Class diagrams (when a page needs one)
 -----------------------------------------
-  F1: IndexLib reads a classDiagram's core set: classes with members and visibility (+ - # ~), inheritance,
-      realisation, composition, aggregation, association, dependency, labels on lines, <<interface>> and
-      <<abstract>>.  Not generics, notes, namespaces or cardinality.  Member lines are taken as written, so
-      Ptr<CImage> needs no ~T~.
+  F1: IndexLib reads a classDiagram's core set, as strict Mermaid: classes with members and visibility (+ - # ~),
+      inheritance, realisation, composition, aggregation, association, dependency, labels on lines, <<interface>>
+      and <<abstract>>.  A member means what Mermaid makes of it: a generic type is written Ptr~CImage~ (Mermaid
+      can't write one with a comma), a trailing * makes it abstract and a trailing $ static.  Not notes,
+      namespaces or cardinality.  Anything else is an error.
   F2: Drawn with C's model: compartments for name, fields and methods in JetBrains Mono, class names bold, abstract
       ones italic, each relation's arrowhead; laid out top to bottom with GR_FromSinks.
   F3: The IDE's preview draws them too: CRichFlowchart paints C's model (boxes, lines and text with CImageDraw and
@@ -111,7 +133,7 @@ F. Class diagrams (when a page needs one)
       grows; that is accepted.
   F6: Each member line's name (mpViewport, AddSprite) must be a field or method of its class in the index, or the
       build fails as a reference naming nothing does.  Types and parameters stay free text, so a long signature
-      can be shortened.
+      can be shortened, and a type strict Mermaid can't write (CHashMapTemplate<CImageCel*, size>) simplified.
 
   The example: CSpriteMap, picked at random from SupportLib's moderately used classes (named in 10 to 21 files of
   the five repositories' code; it is in 13).  Named in more files than it: CLabel 108, CCircuitPainter 43, CMaps 19,
@@ -128,11 +150,11 @@ F. Class diagrams (when a page needs one)
             #CArraySprite masSprites
             #CArrayImageCel maCels
             #CArrayImageBlitter maBlitters
-            #Ptr<CImageCelBlitterCache> mpCache
-            #Ptr<CImage> mpViewport
-            +AddSprite(Ptr<CImageCel> pCel, int32 x, int32 y) bool
+            #Ptr~CImageCelBlitterCache~ mpCache
+            #Ptr~CImage~ mpViewport
+            +AddSprite(Ptr~CImageCel~ pCel, int32 x, int32 y) bool
             +BlitClipped(CInt32Rect* pcViewportRect, CInt32Rect* pcClip, bool bEnsureBlitters) bool
-            +WriteToImage() Ptr<CImage>
+            +WriteToImage() Ptr~CImage~
         }
         CLabel *-- CSpriteMap : mpSpriteMap
         CTextAreaLayout *-- CSpriteMap : mpSpriteMap
