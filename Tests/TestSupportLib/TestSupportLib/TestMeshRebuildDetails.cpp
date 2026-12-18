@@ -2,6 +2,7 @@
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/Mesh.h"
+#include "SupportLib/MeshCornerMerge.h"
 #include "SupportLib/MeshFixReversed.h"
 #include "SupportLib/MeshMergeNormals.h"
 #include "SupportLib/MeshWeldCorners.h"
@@ -553,6 +554,113 @@ void TestMeshWeldCornersKeepsDetails(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Merging two corners of different weights in one cell, the corner they
+// become has their weights mixed equally, as its position is their average;
+// the other corners keep theirs, and the faces their UVs and materials.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshCornerMergeKeepsDetails(void)
+{
+	CMeshModifierStack	cStack;
+	Ptr<CSkeleton>		pSkeleton;
+	Ptr<CMesh>			pSource;
+	Ptr<CMesh>			pOutput;
+	SFloat4x4			sMatrix;
+	CMeshSkinVert*		pcVert;
+	CMeshSkinVert*		pcMerged;
+	CMeshUVLayer*		pcLayer;
+	SFloat32Vec3*		psPosition;
+	int*				piFirst;
+	int*				piSecond;
+	int					i;
+	int					iFace;
+	int					k;
+
+	Float4x4Identity(&sMatrix);
+	pSkeleton = OMalloc<CSkeleton>();
+	pSkeleton->AddBone("Root", NULL, &sMatrix);
+	pSkeleton->AddBone("Arm", pSkeleton->mapBones.Get(0), &sMatrix);
+
+	pSource = OMalloc<CMesh>();
+	pSource->AddCorner(0, 0, 0);
+	pSource->AddCorner(10, 0, 0);
+	pSource->AddCorner(10, 10, 0);
+	pSource->AddCorner(0, 10, 0);
+	pSource->AddCorner(1, 1, 0);
+	pSource->AddFace(0, 1, 2);
+	pSource->AddFace(4, 2, 3);
+
+	pSource->mcUVs.mbInUse = true;
+	pSource->mcUVs.AddLayer(pSource->GetConnectivity());
+	pcLayer = pSource->mcUVs.mcLayers.Get(0);
+	for (iFace = 0; iFace < 2; iFace++)
+	{
+		for (k = 0; k < NUM_FACE_CORNERS; k++)
+		{
+			pcLayer->mcFaces.Get(iFace)->aiUVs[k] = (int)pcLayer->mcUVs.NumElements();
+			pSource->AddUV((float32)(iFace * 10 + k), 0.5f, 0);
+		}
+	}
+	pSource->mcMaterials.mbInUse = true;
+	pSource->mcMaterials.mapMaterials.Add(OMalloc<CMaterial>());
+	pSource->mcMaterials.mapMaterials.Add(OMalloc<CMaterial>());
+	pSource->mcMaterials.mcFaces.SetValue(0, 0);
+	pSource->mcMaterials.mcFaces.SetValue(1, 1);
+
+	pSource->mcSkin.mbInUse = true;
+	for (i = 0; i < 2; i++)
+	{
+		pSource->mcSkin.mapBones.Add(pSkeleton->mapBones.Get(i));
+		pSource->mcSkin.mcInverseSkinMatricies.Add(&sMatrix);
+	}
+	for (i = 0; i < pSource->NumCorners(); i++)
+	{
+		pcVert = pSource->mcSkin.mcSkinVerts.Add();
+		pcVert->Init();
+		TestMeshRebuildSetWeights(pcVert, 0, 1.0f);
+	}
+	TestMeshRebuildSetWeights(pSource->mcSkin.mcSkinVerts.Get(4), 1, 1.0f);
+
+	cStack.Init(pSource);
+	cStack.AddModifier<CMeshCornerMerge>(5.0f);
+	pOutput = cStack.GetOutput();
+	AssertFalse(pOutput == pSource);
+	AssertInt(4, pOutput->NumCorners());
+	AssertInt(2, pOutput->NumFaces());
+	piFirst = pOutput->GetFaceCorners(0);
+	piSecond = pOutput->GetFaceCorners(1);
+	AssertInt(piFirst[0], piSecond[0]);
+	psPosition = pOutput->GetPosition(piFirst[0]);
+	AssertFloat(0.5f, psPosition->x, 5);
+	AssertFloat(0.5f, psPosition->y, 5);
+
+	AssertTrue(pOutput->mcSkin.InUse());
+	AssertSize(4, pOutput->mcSkin.mcSkinVerts.NumElements());
+	pcMerged = pOutput->mcSkin.mcSkinVerts.Get(piFirst[0]);
+	AssertSize(2, pcMerged->mcWeights.NumElements());
+	AssertFloat(0.5f, pcMerged->mcWeights.Get(0)->fWeight, 5);
+	AssertFloat(0.5f, pcMerged->mcWeights.Get(1)->fWeight, 5);
+	for (k = 1; k < NUM_FACE_CORNERS; k++)
+	{
+		AssertDouble(0.0, pOutput->mcSkin.mcSkinVerts.Get(piSecond[k])->WeightChange(pSource->mcSkin.mcSkinVerts.Get(0)), 6);
+	}
+
+	AssertTrue(pOutput->mcMaterials.InUse());
+	pcLayer = pOutput->mcUVs.mcLayers.Get(0);
+	for (iFace = 0; iFace < 2; iFace++)
+	{
+		for (k = 0; k < NUM_FACE_CORNERS; k++)
+		{
+			AssertFloat((float32)(iFace * 10 + k), pcLayer->mcUVs.Get(pcLayer->mcFaces.Get(iFace)->aiUVs[k])->x, 5);
+		}
+		AssertInt(iFace, pOutput->mcMaterials.mcFaces.GetValue(iFace));
+	}
+	cStack.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshRebuildDetails(void)
@@ -568,6 +676,7 @@ void TestMeshRebuildDetails(void)
 	TestMeshMergeNormalsKeepsDetails();
 	TestMeshFixReversedKeepsDetails();
 	TestMeshWeldCornersKeepsDetails();
+	TestMeshCornerMergeKeepsDetails();
 
 	ObjectsKill(false);
 	DataIOKill();

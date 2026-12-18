@@ -29,7 +29,8 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //Merges everything of a colour closer than a cell, for a mesh that is always drawn so small that a cell is about a
 //pixel.  Each corner is the average of those in its cell and each merged normal the average of those in its cell that
 //are close, so a sharp edge stays sharp and a curve is only faceted a little.  Two layers of different colours a hair
-//apart, as a board's copper and solder mask are, stay that hair apart.
+//apart, as a board's copper and solder mask are, stay that hair apart.  A corner's skin weights are those of its cell's
+//corners mixed equally; a face's UVs and material are its own (BuildFromFaces), so a texture slides by less than a cell.
 class CMeshCornerMerge : public CMeshModifier
 {
 CONSTRUCTABLE(CMeshCornerMerge);

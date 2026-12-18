@@ -1,5 +1,4 @@
 #include "BaseLib/GlobalDataTypesIO.h"
-#include "BaseLib/Logger.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/Mesh.h"
 #include "SupportLib/MeshModifierStack.h"
@@ -326,14 +325,13 @@ void TestMeshCornerMergeAgain(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// With no faces, or what a new mesh wouldn't keep, the mesh itself comes back.
+// With no faces, or no cell size, the mesh itself comes back.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshCornerMergeLeavesMesh(void)
 {
 	CMeshModifierStack	cStack;
 	Ptr<CMesh>			pSource;
-	SLogConfig			sLogConfig;
 
 	pSource = TestMeshCornerMergeNewMesh();
 	AssertTrue(TestMeshCornerMergeOutput(&cStack, pSource, 100) == pSource);
@@ -344,10 +342,7 @@ void TestMeshCornerMergeLeavesMesh(void)
 	pSource->AddCorner(100, 0, 0);
 	pSource->AddCorner(0, 100, 0);
 	TestMeshCornerMergeAddFace(&pSource, 0, 1, 2, TEST_MESH_CORNER_MERGE_COLOUR_GREY);
-	pSource->mcSkin.mbInUse = true;
-	sLogConfig = gcLogger.SetSilent();
-	AssertTrue(TestMeshCornerMergeOutput(&cStack, pSource, 100) == pSource);
-	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(TestMeshCornerMergeOutput(&cStack, pSource, 0) == pSource);
 	cStack.Kill();
 }
 

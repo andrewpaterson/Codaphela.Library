@@ -23,7 +23,9 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include "BaseLib/ArrayInt.h"
+#include "BaseLib/ArrayFloat64.h"
 #include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/ArrayTemplatePtr.h"
 #include "BaseLib/HashMapTemplate.h"
 #include "BaseLib/Numbers.h"
 #include "StandardLib/Objects.h"
@@ -54,7 +56,6 @@ struct SMeshCornerMergeCell
 	float64	fY;
 	float64	fZ;
 	int		iCount;
-	int		iOutputCorner;
 };
 
 
@@ -63,7 +64,6 @@ struct SMeshCornerMergeNormal
 	float64	fX;
 	float64	fY;
 	float64	fZ;
-	int		iOutputNormal;
 };
 
 
@@ -102,6 +102,12 @@ struct SMeshCornerMerge
 	CArrayInt					aiFaceNormals;	//The merged normal of each corner of each face.
 	CArrayInt					aiKeptFaces;	//Whether each face stays.
 	int							iNumKept;
+
+	CArrayFloat32Vec3			asRebuildCorners;	//What BuildFromFaces makes the new mesh of (SMeshRebuild).
+	CArrayInt					aiRebuildFaceCorners;
+	CArrayLargeFloat32Vec3		asRebuildNormals;
+	CArrayMeshFaceNormal		asRebuildNormalFaces;
+	CArrayMeshSkinVert			acRebuildSkinVerts;
 };
 
 
@@ -149,6 +155,11 @@ static void MeshCornerMergeInit(SMeshCornerMerge* ps, CMesh* pcMesh, float32 fCe
 	ps->aiFaceNormals.Init();
 	ps->aiKeptFaces.Init();
 	ps->iNumKept = 0;
+	ps->asRebuildCorners.Init();
+	ps->aiRebuildFaceCorners.Init();
+	ps->asRebuildNormals.Init();
+	ps->asRebuildNormalFaces.Init();
+	ps->acRebuildSkinVerts.Init();
 
 	iNumCorners = pcMesh->NumCorners();
 	ps->aiCornerCells.Resize(iNumCorners);
@@ -185,6 +196,17 @@ static void MeshCornerMergeInit(SMeshCornerMerge* ps, CMesh* pcMesh, float32 fCe
 //////////////////////////////////////////////////////////////////////////
 static void MeshCornerMergeKill(SMeshCornerMerge* ps)
 {
+	size	u;
+
+	for (u = 0; u < ps->acRebuildSkinVerts.NumElements(); u++)
+	{
+		ps->acRebuildSkinVerts.Get(u)->Kill();
+	}
+	ps->acRebuildSkinVerts.Kill();
+	ps->asRebuildNormalFaces.Kill();
+	ps->asRebuildNormals.Kill();
+	ps->aiRebuildFaceCorners.Kill();
+	ps->asRebuildCorners.Kill();
 	ps->aiKeptFaces.Kill();
 	ps->aiFaceNormals.Kill();
 	ps->aiCornerCells.Kill();
@@ -260,7 +282,6 @@ static int MeshCornerMergeCornerCell(SMeshCornerMerge* ps, int iCorner, int iFac
 		psCell->fY = 0.0;
 		psCell->fZ = 0.0;
 		psCell->iCount = 0;
-		psCell->iOutputCorner = -1;
 	}
 
 	psCell = ps->asCells.Get(iCell);
@@ -328,7 +349,6 @@ static int MeshCornerMergeCornerNormal(SMeshCornerMerge* ps, int iCell, int iFac
 		psMerged->fX = 0.0;
 		psMerged->fY = 0.0;
 		psMerged->fZ = 0.0;
-		psMerged->iOutputNormal = -1;
 	}
 
 	psMerged = ps->asNormals.Get(iMerged);
@@ -517,107 +537,144 @@ static void MeshCornerMergeChooseFaces(SMeshCornerMerge* ps)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A new mesh of the faces that stay, and only the corners and normals they
-// use.  Flat normals come first, so the corner normals are numbered after
-// the faces that stay.
+// Each cell's weights: its corners' mixed equally, as its position is their
+// average.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CMesh> MeshCornerMergeBuild(SMeshCornerMerge* ps)
+static void MeshCornerMergeSkinVerts(SMeshCornerMerge* ps, CArrayMeshSkinVert* pacSkinVerts)
 {
-	Ptr<CMesh>				pOutput;
+	CArrayInt							aiFirstCorner;	//Of each cell, a list of its corners through aiNextCorner, -1 at its end.
+	CArrayInt							aiNextCorner;
+	CArrayTemplatePtr<CMeshSkinVert>	apcVerts;
+	CArrayLargeFloat64					afShares;
+	CMeshSkinVert*						pcVert;
+	int*								piFirst;
+	int									iNumCorners;
+	int									iNumCells;
+	int									iCorner;
+	int									iCell;
+
+	iNumCorners = ps->pcMesh->NumCorners();
+	iNumCells = (int)ps->asCells.NumElements();
+	aiFirstCorner.Init();
+	aiFirstCorner.Resize(iNumCells);
+	aiFirstCorner.SetArrayValues(-1);
+	aiNextCorner.Init();
+	aiNextCorner.Resize(iNumCorners);
+	for (iCorner = iNumCorners - 1; iCorner >= 0; iCorner--)
+	{
+		iCell = ps->aiCornerCells.GetValue(iCorner);
+		if (iCell >= 0)
+		{
+			piFirst = aiFirstCorner.Get(iCell);
+			aiNextCorner.SetValue(iCorner, *piFirst);
+			*piFirst = iCorner;
+		}
+	}
+
+	apcVerts.Init();
+	afShares.Init();
+	for (iCell = 0; iCell < iNumCells; iCell++)
+	{
+		apcVerts.ReInit();
+		afShares.ReInit();
+		for (iCorner = aiFirstCorner.GetValue(iCell); iCorner >= 0; iCorner = aiNextCorner.GetValue(iCorner))
+		{
+			apcVerts.Add(ps->pcMesh->mcSkin.mcSkinVerts.Get(iCorner));
+			afShares.Add(1.0);
+		}
+		pcVert = pacSkinVerts->Add();
+		pcVert->Init();
+		pcVert->Mix(apcVerts.GetData(), afShares.GetData(), (int)apcVerts.NumElements());
+	}
+
+	afShares.Kill();
+	apcVerts.Kill();
+	aiNextCorner.Kill();
+	aiFirstCorner.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What BuildFromFaces makes the new mesh of: a corner for each cell, the
+// faces that stay of them (BuildFromFaces keeps only the corners and
+// normals they use), each face corner's normal its merged one, and each
+// cell's weights.  A face's UVs, colours and material are its own.  The
+// arrays psRebuild points into are ps's.
+//
+//////////////////////////////////////////////////////////////////////////
+static void MeshCornerMergeRebuild(SMeshCornerMerge* ps, SMeshRebuild* psRebuild)
+{
 	CMesh*					pcMesh;
-	SMeshCornerMergeCell*	psCell;
-	SMeshCornerMergeNormal*	psNormal;
+	SFloat32Vec3*			psCorner;
+	SMeshCornerMergeNormal*	psMerged;
 	SMeshNormalFace*		psNormalFace;
-	CArrayInt				aiOutputNormals;
 	float64					fX;
 	float64					fY;
 	float64					fZ;
 	float64					fLength;
 	int*					piCorners;
-	int*					piColours;
-	int						aiCorners[NUM_FACE_CORNERS];
 	int						iNumFaces;
-	int						iOutputFace;
 	int						iFace;
 	int						i;
-	int						iMerged;
 	size					u;
 
 	pcMesh = ps->pcMesh;
-	pOutput = OMalloc<CMesh>();
-	pOutput->mcNormals.mbInUse = ps->bNormals;
-	pOutput->mcColours.mbInUse = ps->bColours;
-	for (u = 0; u < pcMesh->mcColours.mcColours.NumElements(); u++)
+	for (u = 0; u < ps->asCells.NumElements(); u++)
 	{
-		pOutput->mcColours.mcColours.Add(pcMesh->mcColours.mcColours.GetValue(u));
+		MeshCornerMergeCellPosition(ps->asCells.Get(u), &fX, &fY, &fZ);
+		psCorner = ps->asRebuildCorners.Add();
+		psCorner->x = (float32)fX;
+		psCorner->y = (float32)fY;
+		psCorner->z = (float32)fZ;
 	}
 
-	aiOutputNormals.Init();
 	iNumFaces = pcMesh->NumFaces();
-	iOutputFace = 0;
 	for (iFace = 0; iFace < iNumFaces; iFace++)
 	{
-		if (ps->aiKeptFaces.GetValue(iFace) != 0)
+		piCorners = pcMesh->GetFaceCorners(iFace);
+		for (i = 0; i < NUM_FACE_CORNERS; i++)
 		{
-			piCorners = pcMesh->GetFaceCorners(iFace);
+			ps->aiRebuildFaceCorners.Add((ps->aiKeptFaces.GetValue(iFace) != 0) ? ps->aiCornerCells.GetValue(piCorners[i]) : -1);
+		}
+	}
+	psRebuild->Init(ps->asRebuildCorners.GetData(), (int)ps->asRebuildCorners.NumElements(), ps->aiRebuildFaceCorners.GetData());
+
+	if (ps->bNormals)
+	{
+		for (u = 0; u < ps->asNormals.NumElements(); u++)
+		{
+			psMerged = ps->asNormals.Get(u);
+			fLength = sqrt(psMerged->fX * psMerged->fX + psMerged->fY * psMerged->fY + psMerged->fZ * psMerged->fZ);
+			if (fLength > 0.0)
+			{
+				ps->asRebuildNormals.Add()->Init((float32)(psMerged->fX / fLength), (float32)(psMerged->fY / fLength), (float32)(psMerged->fZ / fLength));
+			}
+			else
+			{
+				ps->asRebuildNormals.Add()->Init(0.0f, 0.0f, 0.0f);
+			}
+		}
+		ps->asRebuildNormalFaces.Resize(iNumFaces);
+		for (iFace = 0; iFace < iNumFaces; iFace++)
+		{
+			psNormalFace = ps->asRebuildNormalFaces.Get(iFace);
+			psNormalFace->iFaceNormal = -1;
 			for (i = 0; i < NUM_FACE_CORNERS; i++)
 			{
-				psCell = ps->asCells.Get(ps->aiCornerCells.GetValue(piCorners[i]));
-				if (psCell->iOutputCorner < 0)
-				{
-					MeshCornerMergeCellPosition(psCell, &fX, &fY, &fZ);
-					psCell->iOutputCorner = pOutput->NumCorners();
-					pOutput->AddCorner((float32)fX, (float32)fY, (float32)fZ);
-				}
-				aiCorners[i] = psCell->iOutputCorner;
+				psNormalFace->aiCornerNormals[i] = ps->aiFaceNormals.GetValue(iFace * NUM_FACE_CORNERS + i);
 			}
-			pOutput->AddFace(aiCorners[0], aiCorners[1], aiCorners[2]);
-			pOutput->SetFaceName(iOutputFace, pcMesh->GetFaceName(iFace));
-
-			if (ps->bNormals)
-			{
-				psNormalFace = pOutput->mcNormals.mcFaces.Get(iOutputFace);
-				for (i = 0; i < NUM_FACE_CORNERS; i++)
-				{
-					iMerged = ps->aiFaceNormals.GetValue(iFace * NUM_FACE_CORNERS + i);
-					psNormal = ps->asNormals.Get(iMerged);
-					if (psNormal->iOutputNormal < 0)
-					{
-						psNormal->iOutputNormal = ps->iNumKept + (int)aiOutputNormals.NumElements();
-						aiOutputNormals.Add(iMerged);
-					}
-					psNormalFace->aiCornerNormals[i] = psNormal->iOutputNormal;
-				}
-			}
-
-			if (ps->bColours)
-			{
-				piColours = pcMesh->mcColours.mcFaces.Get(iFace)->aiCornerColours;
-				for (i = 0; i < NUM_FACE_CORNERS; i++)
-				{
-					pOutput->mcColours.mcFaces.Get(iOutputFace)->aiCornerColours[i] = piColours[i];
-				}
-			}
-			iOutputFace++;
 		}
+		psRebuild->pasNormals = &ps->asRebuildNormals;
+		psRebuild->pasNormalFaces = &ps->asRebuildNormalFaces;
 	}
 
-	for (u = 0; u < aiOutputNormals.NumElements(); u++)
+	if (pcMesh->mcSkin.InUse())
 	{
-		psNormal = ps->asNormals.Get(aiOutputNormals.GetValue(u));
-		fLength = sqrt(psNormal->fX * psNormal->fX + psNormal->fY * psNormal->fY + psNormal->fZ * psNormal->fZ);
-		if (fLength > 0.0)
-		{
-			pOutput->AddNormal((float32)(psNormal->fX / fLength), (float32)(psNormal->fY / fLength), (float32)(psNormal->fZ / fLength));
-		}
-		else
-		{
-			pOutput->AddNormal(0.0f, 0.0f, 0.0f);
-		}
+		MeshCornerMergeSkinVerts(ps, &ps->acRebuildSkinVerts);
+		psRebuild->pacSkinVerts = &ps->acRebuildSkinVerts;
 	}
-	aiOutputNormals.Kill();
-	return pOutput;
 }
 
 
@@ -653,9 +710,10 @@ void CMeshCornerMerge::Class(void)
 Ptr<CMesh> CMeshCornerMerge::Modify(Ptr<CMesh> pMesh)
 {
 	SMeshCornerMerge	sMerge;
+	SMeshRebuild		sRebuild;
 	Ptr<CMesh>			pOutput;
 
-	if ((pMesh->NumFaces() == 0) || (mfCellSize <= 0.0f) || !CanRebuild(&pMesh))
+	if ((pMesh->NumFaces() == 0) || (mfCellSize <= 0.0f) || !CanRebuild(&pMesh, MESH_DETAIL_UVCOORDS | MESH_DETAIL_MATERIALS | MESH_DETAIL_SKIN))
 	{
 		return pMesh;
 	}
@@ -663,7 +721,8 @@ Ptr<CMesh> CMeshCornerMerge::Modify(Ptr<CMesh> pMesh)
 	MeshCornerMergeInit(&sMerge, &pMesh, mfCellSize);
 	MeshCornerMergeMerge(&sMerge);
 	MeshCornerMergeChooseFaces(&sMerge);
-	pOutput = MeshCornerMergeBuild(&sMerge);
+	MeshCornerMergeRebuild(&sMerge, &sRebuild);
+	pOutput = BuildFromFaces(&pMesh, &sRebuild);
 	MeshCornerMergeKill(&sMerge);
 	return pOutput;
 }
