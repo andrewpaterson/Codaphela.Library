@@ -1,0 +1,85 @@
+Status: in progress 2026-12-18 — the plan written; step 0 done (no tree over a mesh's faces exists)
+Next: step 1, SFloat32Ray and its triangle and box tests
+
+Picking a mesh in a scene view - plan
+=====================================
+
+Written 2026-12-18.  The user's intent: pick the mesh the modifier stack panel acts on by clicking it in the view
+(SceneViewLib's ModifierStackPlan.txt D5), on Goober first.  The user once had an oct-sphere hierarchy, each triangle in
+a leaf sphere: it worked well, but a sliver's sphere is as wide as the sliver is long, and a hierarchy made in the bind
+pose was wrong once skinned triangles moved out of their spheres.
+
+
+The user's decisions (2026-12-18)
+---------------------------------
+
+D1  A pick is a ray query on the CPU ("CPU it is"), not an ID buffer drawn by the renderers: the tree also serves
+    collision and CMeshShape's closest face.
+D2  A pick selects an instance mesh, one editor, and the modifier stack panel shows its stack ("Instance mesh").
+D3  The picked mesh is shown in the status line and the panel only, with no highlight in the renderers ("Status and
+    panel").
+D4  Front faces only, so a pick is of what is drawn ("No, front only").  A face's front is the side its plane's normal,
+    (B - A) x (C - A), is on, the side CMesh's flat normal is on and the renderers light; a mirrored instance's
+    faces are turned for the test.
+D5  No picking in the HCP65's DRGView now ("Not now"); the tree is SupportLib's, so it is still compiled and tested on
+    the 65C64 and the W65C816.
+
+
+The design
+----------
+
+- Two levels: the scene's shown instances, each instance mesh with a box in the world, then a tree over the mesh's faces,
+  only for a mesh whose box the ray reaches.
+- The tree is a bounding volume hierarchy of boxes along the axes (SFloat32Bounds), built from the top, each split where
+  its surface area cost is least among binned places (SAH), with up to 4 faces in a leaf.  Area cost keeps a sliver's
+  box thin across it and keeps slivers out of compact faces' boxes.
+- A long sliver across the axes, as CAD boards have, still has a large box.  If step 2's board measures it costly,
+  step 6 splits boxes in space (SBVH, Stich et al. 2009), a face listed on both sides.
+- A skinned mesh's tree is built once, in the bind pose, and its boxes are refitted from the posed positions from the
+  leaves up, which is exact; CInstanceMesh::Pose poses only a mesh a pick reaches.  Refitted boxes grown past twice the
+  built ones' summed area make it rebuilt.
+- A skinned instance's box in the world comes from a box for each bone, in the bone's space, of the corners weighted to
+  it: posed by the bone, their union holds the posed mesh, as linear blend skinning mixes a corner's bones' positions.
+  A ray that misses it never poses the mesh.
+- A rigid mesh is never refitted: the ray is taken into the mesh's space by its world matrix's inverse.
+- A ray meets a triangle by the watertight test (Woop, Benthin and Wald 2013), so a ray down an edge two faces share
+  hits one of them, never neither; a ray meets a box by the slab test.
+- A pick gives the closest hit: the instance, the instance mesh, its editor, the face, the distance, the barycentric
+  coordinates and the point.
+
+
+Where
+-----
+
+- BaseLib: SFloat32Ray beside the value geometry (SFloat32Triangle, SFloat32Bounds), with its triangle and box tests:
+  shapes.md's Not done "Ray tests ... with picking".
+- SupportLib: CMeshFaceTree, arrays of its own made from a CMesh, rebuilt when the editor's structure changes and
+  refitted when its shape does.  CMeshShape's closest face is to use it.
+- SupportLib: CScenePick, the two levels over a CScene's shown instances.
+- SceneViewLib: a ray from a pixel of the canvas, beside STurntable::ScreenToPlane; a click in the view picks, and the
+  panel acts on the picked mesh's editor, or on every mesh with none picked.
+
+
+Steps
+-----
+
+0.  Look for a tree or box hierarchy that exists (the facilities pages, hcp65index -classes).
+    Done 2026-12-18: hcp65index -classes over TestSupportLib.sln for bounds, tree, bounding, volume, hierarchy, bvh,
+    ray, octree, spatial and pick found none; a grep of every repository found only ProceduralLib's IsosurfaceOctree, a
+    regular subdivision of space for dual contouring, not a hierarchy over faces.
+1.  SFloat32Ray, a ray against a triangle (watertight, front faces or both) and against a box.  TestBaseLib: shared
+    edges and corners, rays along a face, parallel rays, misses, the far end.
+2.  CMeshFaceTree's build and closest hit.  TestSupportLib against every face tested over thousands of random rays, on
+    Goober and on a board with slivers; measured by nodes and faces visited a ray, and callgrind, Release x64.
+3.  Refitting and rebuilding a skinned mesh's tree, against every face tested over posed frames of Goober's walk.
+4.  The bones' boxes and CScenePick over instances: rigid, mirrored and skinned ones tested.
+5.  The canvas's ray, a click picking in WindowInputTester and the panel following it; TestSceneViewLib, and Goober on
+    Xephyr.
+6.  Spatial splits for slivers, only if step 2's board calls for them.
+7.  scenes.md and shapes.md: what was built and its decisions; TestSupportLib65 on both processors.
+
+
+Questions for the user
+----------------------
+
+(Kept as they come up while building, asked when the build stops.)
