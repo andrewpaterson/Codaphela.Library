@@ -1,5 +1,5 @@
-Status: in progress 2026-12-18 — steps 1 to 10 built (the panel on WindowInputTester's scene page, its on/off boxes in the list's rows, written up in SupportLib's scenes.md, tested in TestSceneViewLib)
-Next: step 11, being built from SupportLib's RebuildKeepsDetailsPlan.txt
+Status: in progress 2026-12-18 — steps 1 to 11 built (the panel on WindowInputTester's scene page, its on/off boxes in the list's rows, every modifier keeping UVs, skin and materials, written up in SupportLib's scenes.md, tested in TestSceneViewLib)
+Next: step 12, TestSupportLib65 on both processors
 
 A modifier stack panel beside a scene view - plan
 =================================================
@@ -88,6 +88,11 @@ Steps
 11. Weld corners, corner merge, fix reversed and merge normals keep UVs, skin and materials, as edge collapse does
     through SMeshRebuild, rather than refusing such meshes (Q2).  A plan of its own (SupportLib), each modifier a step
     with its tests; then CanRebuild's refusal and scenes.md's Not done line go.
+    Done 2026-12-18 from RebuildKeepsDetailsPlan.txt, deleted when finished (scenes.md decision 29): CMeshSkinVert's
+    WeightChange, Mix and Copy; SMeshRebuild::paiFaceOrder; ProceduralLib's CMeshShapeNormals too, as CanRebuild went.
+    TestMeshRebuildDetails (TestSupportLib); TestSupportLib, TestProceduralLib, TestSceneViewLib and TestSculptLib
+    pass 64-bit Release; on Goober weld, corner merge (1534 to 1315 faces at 4%), merge normals and fix reversed keep
+    it skinned and textured.
 12. HCP65's TestSupportLib65, Release, on the 65C64 and the W65C816, from private copies, after steps 9 to 11 (Q4).
 
 

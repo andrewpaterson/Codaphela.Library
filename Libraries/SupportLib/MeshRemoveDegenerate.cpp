@@ -73,9 +73,8 @@ Ptr<CMesh> CMeshRemoveDegenerate::Modify(Ptr<CMesh> pMesh)
 			muiNumRemoved++;
 		}
 	}
-	if ((muiNumRemoved == 0) || !CanRebuild(&pMesh, MESH_DETAIL_UVCOORDS | MESH_DETAIL_MATERIALS | MESH_DETAIL_SKIN))
+	if (muiNumRemoved == 0)
 	{
-		muiNumRemoved = 0;
 		return pMesh;
 	}
 

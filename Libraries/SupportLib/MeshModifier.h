@@ -39,7 +39,7 @@ struct SMeshRebuild
 	CArrayMeshSkinVert*		pacSkinVerts;  //One for each of pasCorners.
 	CArrayMeshUVLayer*		pacUVLayers;  //Each layer's UVs and, for each old face, its corners' UVs.
 	CArrayLargeFloat32Vec3*	pasNormals;  //What pasNormalFaces' corner normals are indices in.
-	CArrayMeshFaceNormal*	pasNormalFaces;  //For each old face, its corner normals; -1 for its flat one.
+	CArrayMeshFaceNormal*	pasNormalFaces;  //For each old face, its corner normals; -1 for its flat one.  Given, the new mesh has normals though the old hadn't.
 	int*					paiFaceOrder;  //NUM_FACE_CORNERS for each old face: the old face's corner each of paiFaceCorners' is, its details read through it.  NULL for 0, 1, 2.
 
 	void	Init(SFloat32Vec3* pasCorners, int iNumCorners, int* paiFaceCorners);
@@ -119,9 +119,7 @@ protected:
 	virtual float64							ReadParameter(int32 iIndex);
 	virtual void							WriteParameter(int32 iIndex, float64 fValue);
 
-	//For a Modify that builds a mesh of other faces.  iKeeps is the MESH_DETAIL_ flags of what it keeps: positions, normals
-	//and colours always, and UVs, materials and skin when it says so.
-	bool			CanRebuild(CMesh* pcMesh, int iKeeps = 0);
+	//For a Modify that builds a mesh of other faces.
 	Ptr<CMesh>		CopyWithNormals(CMesh* pcMesh);
 	Ptr<CMesh>		BuildFromFaces(CMesh* pcMesh, SFloat32Vec3* pasCorners, int iNumCorners, int* paiFaceCorners);
 	Ptr<CMesh>		BuildFromFaces(CMesh* pcMesh, SMeshRebuild* psRebuild);

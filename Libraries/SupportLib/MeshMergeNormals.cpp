@@ -286,7 +286,7 @@ Ptr<CMesh> CMeshMergeNormals::Modify(Ptr<CMesh> pMesh)
 	int						iNumCorners;
 	bool					bChanged;
 
-	if ((pMesh->NumFaces() == 0) || !pMesh->mcNormals.InUse() || (mfMaxAngle < 0.0f) || !CanRebuild(&pMesh, MESH_DETAIL_UVCOORDS | MESH_DETAIL_MATERIALS | MESH_DETAIL_SKIN))
+	if ((pMesh->NumFaces() == 0) || !pMesh->mcNormals.InUse() || (mfMaxAngle < 0.0f))
 	{
 		return pMesh;
 	}

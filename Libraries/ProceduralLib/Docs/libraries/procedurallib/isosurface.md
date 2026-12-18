@@ -140,7 +140,7 @@ It makes faces only. CMeshShapeNormals, a [`CMeshModifier`] after it, gives norm
 faces' sides (the gradient a tenth of the way toward each face's middle) agree within 45 degrees, every face shares
 the gradient at the corner; at a crease each face corner has its own side's, so creases stay sharp and a cylinder is
 round right up to its rim. A face corner whose normal would be more than 45 degrees from its face keeps its flat
-normal. A mesh with UVs, skin or materials is left as it was ([`CMeshModifier::CanRebuild`]).
+normal. A face keeps its UVs, skin and materials ([`CMeshModifier::BuildFromFaces`]).
 
 [`CMeshFlatFaces`] then [`CMeshMergeNormals`] were used first. Merging at 30 degrees split corners wherever coarse
 faces fanned through more (4 of 5300 corners on five spheres smoothly joined), which showed as creases; I found

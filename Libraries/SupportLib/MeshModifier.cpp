@@ -22,7 +22,6 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
-#include "BaseLib/Logger.h"
 #include "StandardLib/Objects.h"
 #include "MeshModifier.h"
 
@@ -202,25 +201,6 @@ void CMeshModifier::WriteParameter(int32 iIndex, float64 fValue)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A mesh with more than the modifier keeps is left as it is, rather than
-// losing the rest.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CMeshModifier::CanRebuild(CMesh* pcMesh, int iKeeps)
-{
-	if ((pcMesh->mcUVs.InUse() && !(iKeeps & MESH_DETAIL_UVCOORDS)) ||
-		(pcMesh->mcSkin.InUse() && !(iKeeps & MESH_DETAIL_SKIN)) ||
-		(pcMesh->mcMaterials.InUse() && !(iKeeps & MESH_DETAIL_MATERIALS)))
-	{
-		gcLogger.Warning2(__METHOD__, " Can't keep a mesh's UVs, skin or materials.  It is left as it is.", NULL);
-		return false;
-	}
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CMesh> CMeshModifier::CopyWithNormals(CMesh* pcMesh)
@@ -350,7 +330,7 @@ Ptr<CMesh> CMeshModifier::BuildFromFaces(CMesh* pcMesh, SMeshRebuild* psRebuild)
 	size						uiLayer;
 	lsize						u;
 
-	bNormals = pcMesh->mcNormals.InUse();
+	bNormals = pcMesh->mcNormals.InUse() || (psRebuild->pasNormalFaces != NULL);
 	bColours = pcMesh->mcColours.InUse();
 	bUVs = pcMesh->mcUVs.InUse();
 	bSkin = pcMesh->mcSkin.InUse();

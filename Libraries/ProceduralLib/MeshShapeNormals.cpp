@@ -66,6 +66,10 @@ void CMeshShapeNormals::Class(void)
 Ptr<CMesh> CMeshShapeNormals::Modify(Ptr<CMesh> pMesh)
 {
 	Ptr<CMesh>					pOutput;
+	SMeshRebuild				sRebuild;
+	CArrayInt					aiFaceCorners;
+	CArrayLargeFloat32Vec3		asNormals;  //What asNormalFaces' corner normals are indices in.
+	CArrayMeshFaceNormal		asNormalFaces;
 	CArrayLargeInt				aiCornerNormals;  //Each corner's shared normal: -1 not added yet, -2 none (the gradient has no direction).
 	CArrayLargeInt				aiCreased;  //Each corner: 0 no face seen, 1 smooth so far, 2 creased.
 	CArrayLargeFloat32Vec3		asFirstInside;  //Each corner's first face's own side's gradient.
@@ -79,7 +83,6 @@ Ptr<CMesh> CMeshShapeNormals::Modify(Ptr<CMesh> pMesh)
 	SFloat32Vec3				sNormal;
 	SFloat32Vec3*				psInside;
 	int*						piCorners;
-	int*						piColours;
 	int							iNumFaces;
 	int							iNumNormals;
 	int							iFace;
@@ -88,40 +91,25 @@ Ptr<CMesh> CMeshShapeNormals::Modify(Ptr<CMesh> pMesh)
 	int							k;
 	float32						fMinCosine;
 	float32						fLength;
-	size						u;
 
-	if (mpShape.IsNull() || (pMesh->NumFaces() == 0) || !CanRebuild(&pMesh))
+	if (mpShape.IsNull() || (pMesh->NumFaces() == 0))
 	{
 		return pMesh;
 	}
 
-	pOutput = OMalloc<CMesh>();
-	pOutput->mcNormals.mbInUse = true;
-	pOutput->mcColours.mbInUse = pMesh->mcColours.InUse();
-	for (u = 0; u < pMesh->mcColours.mcColours.NumElements(); u++)
-	{
-		pOutput->mcColours.mcColours.Add(pMesh->mcColours.mcColours.GetValue(u));
-	}
-	for (iCorner = 0; iCorner < pMesh->NumCorners(); iCorner++)
-	{
-		pOutput->AddCorner(pMesh->GetPosition(iCorner));
-	}
-
 	iNumFaces = pMesh->NumFaces();
+	aiFaceCorners.Init();
 	for (iFace = 0; iFace < iNumFaces; iFace++)
 	{
 		piCorners = pMesh->GetFaceCorners(iFace);
-		pOutput->AddFace(piCorners[0], piCorners[1], piCorners[2]);
-		pOutput->SetFaceName(iFace, pMesh->GetFaceName(iFace));
-		if (pMesh->mcColours.InUse())
+		for (k = 0; k < NUM_FACE_CORNERS; k++)
 		{
-			piColours = pMesh->mcColours.mcFaces.Get(iFace)->aiCornerColours;
-			for (k = 0; k < NUM_FACE_CORNERS; k++)
-			{
-				pOutput->mcColours.mcFaces.Get(iFace)->aiCornerColours[k] = piColours[k];
-			}
+			aiFaceCorners.Add(piCorners[k]);
 		}
 	}
+	asNormals.Init();
+	asNormalFaces.Init();
+	asNormalFaces.Resize((lsize)iNumFaces);
 
 	fMinCosine = cosf(mfCreaseAngle);
 	aiCornerNormals.Init();
@@ -167,11 +155,12 @@ Ptr<CMesh> CMeshShapeNormals::Modify(Ptr<CMesh> pMesh)
 		}
 	}
 
-	iNumNormals = iNumFaces;
+	iNumNormals = 0;
 	for (iFace = 0; iFace < iNumFaces; iFace++)
 	{
 		piCorners = pMesh->GetFaceCorners(iFace);
-		psNormalFace = pOutput->mcNormals.mcFaces.Get(iFace);
+		psNormalFace = asNormalFaces.Get((lsize)iFace);
+		psNormalFace->iFaceNormal = -1;
 		sSide1 = *pMesh->GetPosition(piCorners[1]) - *pMesh->GetPosition(piCorners[0]);
 		sSide2 = *pMesh->GetPosition(piCorners[2]) - *pMesh->GetPosition(piCorners[0]);
 		Float32Vec3Cross(&sFaceNormal, &sSide1, &sSide2);
@@ -201,14 +190,14 @@ Ptr<CMesh> CMeshShapeNormals::Modify(Ptr<CMesh> pMesh)
 					if (fLength > 0.0f)
 					{
 						sNormal /= fLength;
-						pOutput->AddNormal(sNormal.x, sNormal.y, sNormal.z);
+						asNormals.Add(&sNormal);
 						iNormal = iNumNormals;
 						iNumNormals++;
 					}
 					aiCornerNormals.SetValue((lsize)iCorner, iNormal);
 					fLength = 1.0f;
 				}
-				if ((iNormal >= 0) && (Float32Vec3Dot(pOutput->mcNormals.mcNormals.Get((lsize)iNormal), &sFaceNormal) >= fMinCosine))
+				if ((iNormal >= 0) && (Float32Vec3Dot(asNormals.Get((lsize)iNormal), &sFaceNormal) >= fMinCosine))
 				{
 					psNormalFace->aiCornerNormals[k] = iNormal;
 					continue;
@@ -218,7 +207,7 @@ Ptr<CMesh> CMeshShapeNormals::Modify(Ptr<CMesh> pMesh)
 			psInside = asInside.Get((lsize)((iFace * NUM_FACE_CORNERS) + k));
 			if (Float32Vec3Dot(psInside, &sFaceNormal) >= fMinCosine)
 			{
-				pOutput->AddNormal(psInside->x, psInside->y, psInside->z);
+				asNormals.Add(psInside);
 				psNormalFace->aiCornerNormals[k] = iNumNormals;
 				iNumNormals++;
 			}
@@ -229,6 +218,14 @@ Ptr<CMesh> CMeshShapeNormals::Modify(Ptr<CMesh> pMesh)
 	asFirstInside.Kill();
 	aiCreased.Kill();
 	aiCornerNormals.Kill();
+
+	sRebuild.Init(pMesh->GetPosition(0), pMesh->NumCorners(), aiFaceCorners.GetData());
+	sRebuild.pasNormals = &asNormals;
+	sRebuild.pasNormalFaces = &asNormalFaces;
+	pOutput = BuildFromFaces(&pMesh, &sRebuild);
+	asNormalFaces.Kill();
+	asNormals.Kill();
+	aiFaceCorners.Kill();
 	return pOutput;
 }
 

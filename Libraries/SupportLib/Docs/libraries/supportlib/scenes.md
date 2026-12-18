@@ -114,10 +114,15 @@ stack ([`CMeshModifierStack::Save`]).  The mesh's details are embedded objects, 
 given, so it comes out at its own size after a scale.  How large a thing is in the world is its instance's
 connection's.
 
-Modifiers that build a mesh of other faces (weld, corner merge, fix reversed, merge normals) keep only positions,
-normals and colours: [`CMeshModifier::CanRebuild`] refuses a mesh with UVs, skin or materials, and the modifier then
-returns it as it was.  Edge collapse ([`CMeshEdgeCollapse`]) and [`CMeshRemoveDegenerate`] keep them all, giving
-[`CMeshModifier::BuildFromFaces`] what they change in an [`SMeshRebuild`].  To edge collapse, an edge between faces of
+Modifiers that build a mesh of other faces keep everything a mesh has, giving [`CMeshModifier::BuildFromFaces`] what
+they change in an [`SMeshRebuild`]: new corners and the corners of each old face, and new normals or skin weights where
+they make them.  A face's UVs, colours and material are its own, read through the order its corners are in.  Weld
+([`CMeshWeldCorners`]) keeps corners in one place with different skin weights apart, as a joint's must, and a welded
+corner has the weights of the corners it was, which are the same.  Corner merge ([`CMeshCornerMerge`]) gives a cell's
+corner its corners' weights mixed equally ([`CMeshSkinVert::Mix`]), as its position is their average; as a face keeps
+its UVs, a texture slides by less than a cell, which is about a pixel.  Fix reversed ([`CMeshFixReversed`]) turns a
+face's UVs, corner normals and colours with its corners.  Merge normals ([`CMeshMergeNormals`]) changes only normals,
+and so does ProceduralLib's shape normals.  To edge collapse ([`CMeshEdgeCollapse`]), an edge between faces of
 different colours or materials, or whose UVs or corner normals differ at either end, is a seam, which stays where it
 is.  A corner joined to another at a new place gets the UVs, normal and skin weights of the face it lands on, mixed as
 the face mixes them; a corner on a seam joins only along it, where the corner it joins is; and a join that would turn a
@@ -573,6 +578,10 @@ x64), so a change is made again on the window's thread.  How it was built is [`S
 28. A distance is shown as a percentage of the scene's size, edge collapse's error over 0% to 10% of its radius
     (2026-12-18).  There is no target number of faces for edge collapse now, and what the panel changes is viewed,
     not saved as a DRG.
+29. Modifiers that rebuild faces keep a mesh's UVs, skin and materials rather than refusing such a mesh (2026-12-18:
+    "Teach them to keep them"), as every mesh in a DRG has them.  Corners with different weights aren't welded; corner
+    merge mixes a cell's weights equally.  The plan that built it, RebuildKeepsDetailsPlan.txt, ended with the commit
+    that deleted it.
 
 ## Not done
 
@@ -593,8 +602,6 @@ x64), so a change is made again on the window's thread.  How it was built is [`S
 - Threads: cooking on [`CJobs`] with draws skipping what isn't ready.  Giving a cooked mesh or render mesh made
   elsewhere is built ([`CRenderScene::SetCooked`]); that reading a [`CMesh`] off the main thread is safe in general
   isn't established.
-- Modifiers that rebuild faces lose UVs, skin and materials, so they refuse such meshes rather than keep them.  Every
-  mesh in a DRG has them, so in [`CModifierStackPanel`] weld, corner merge, fix reversed and merge normals do nothing.
 - The modifier stack panel: picking the mesh it acts on, edge collapse to a number of faces, and saving what it made
   (decisions 27 and 28).
 - Both renderers draw the diffuse texture and the bump image.  Shine, gloss and glow images are read by neither.

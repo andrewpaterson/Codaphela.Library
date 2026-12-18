@@ -2938,7 +2938,7 @@ Ptr<CMesh> CMeshEdgeCollapse::Modify(Ptr<CMesh> pMesh)
 	Ptr<CMesh>				pOutput;
 	lsize					u;
 
-	if ((pMesh->NumFaces() == 0) || (mfMaxError <= 0.0f) || !CanRebuild(&pMesh, MESH_DETAIL_UVCOORDS | MESH_DETAIL_MATERIALS | MESH_DETAIL_SKIN))
+	if ((pMesh->NumFaces() == 0) || (mfMaxError <= 0.0f))
 	{
 		return pMesh;
 	}

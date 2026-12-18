@@ -33,8 +33,8 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //middle) are within mfCreaseAngle of each other, every face shares the shape's gradient at the corner.  At a crease (a box's edge
 //or corner, a cylinder's rim, where the gradient at the corner is only one side's, or a blend) each face corner has its own
 //side's, so creases stay sharp and a cylinder's side is round right up to its rim.  A face corner whose normal would be further
-//than mfCreaseAngle from its face keeps its flat normal.  Faces are kept as they are; a mesh
-//with UVs, skin or materials is left as it was (CanRebuild).  CMeshMergeNormals at an angle split a corner wherever coarse faces
+//than mfCreaseAngle from its face keeps its flat normal.  Faces are kept as they are, with
+//their UVs, skin and materials (BuildFromFaces).  CMeshMergeNormals at an angle split a corner wherever coarse faces
 //around it fanned through more than the angle.
 class CMeshShapeNormals : public CMeshModifier
 {

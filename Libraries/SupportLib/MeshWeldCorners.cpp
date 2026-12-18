@@ -332,7 +332,7 @@ Ptr<CMesh> CMeshWeldCorners::Modify(Ptr<CMesh> pMesh)
 	Ptr<CMesh>					pOutput;
 	bool						bChanged;
 
-	if ((pMesh->NumFaces() == 0) || !CanRebuild(&pMesh, MESH_DETAIL_UVCOORDS | MESH_DETAIL_MATERIALS | MESH_DETAIL_SKIN))
+	if (pMesh->NumFaces() == 0)
 	{
 		return pMesh;
 	}

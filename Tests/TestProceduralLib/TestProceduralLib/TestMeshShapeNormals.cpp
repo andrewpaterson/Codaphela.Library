@@ -311,6 +311,62 @@ void TestMeshShapeNormalsUnwrapped(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// After an unwrap the normals come from the shape just the same, and every
+// face keeps its UVs.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshShapeNormalsKeepsUVs(void)
+{
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CShape>			pShape;
+	Ptr<CMesh>			pUnwrapped;
+	Ptr<CMesh>			pMesh;
+	SFloat32Vec3		sCentre;
+	CMeshUVLayer*		pcBefore;
+	CMeshUVLayer*		pcAfter;
+	SFloat32Vec2*		psBefore;
+	SFloat32Vec2*		psAfter;
+	int					iFace;
+	int					k;
+	int					iDifferent;
+
+	sCentre.Init(0, 0, 0);
+	pShape = OMalloc<CSphere>(&sCentre, 1.0f);
+	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor->AddModifier<CMeshShapeEditor>(pShape, 0.1f, 0.8f);
+	pEditor->AddModifier<CMeshUnwrap>(64.0f, MUC_Box, MUF_Projected);
+	pUnwrapped = pEditor->GetOutput();
+	AssertTrue(pUnwrapped->mcUVs.InUse());
+
+	pEditor->AddModifier<CMeshShapeNormals>(pShape);
+	pMesh = pEditor->GetOutput();
+	AssertFalse(pMesh == pUnwrapped);
+	AssertTrue(pMesh->mcNormals.InUse());
+	AssertTrue(pMesh->mcUVs.InUse());
+	AssertInt(0, TestMeshShapeNormalsSplit(&pMesh));
+	AssertInt(pUnwrapped->NumFaces(), pMesh->NumFaces());
+
+	pcBefore = pUnwrapped->mcUVs.mcLayers.Get(0);
+	pcAfter = pMesh->mcUVs.mcLayers.Get(0);
+	iDifferent = 0;
+	for (iFace = 0; iFace < pMesh->NumFaces(); iFace++)
+	{
+		for (k = 0; k < NUM_FACE_CORNERS; k++)
+		{
+			psBefore = pcBefore->mcUVs.Get(pcBefore->mcFaces.Get(iFace)->aiUVs[k]);
+			psAfter = pcAfter->mcUVs.Get(pcAfter->mcFaces.Get(iFace)->aiUVs[k]);
+			if ((psBefore->x != psAfter->x) || (psBefore->y != psAfter->y))
+			{
+				iDifferent++;
+			}
+		}
+	}
+	AssertInt(0, iDifferent);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshShapeNormals(void)
@@ -324,6 +380,8 @@ void TestMeshShapeNormals(void)
 	TestMeshShapeNormalsCreases();
 	ObjectsFlush();
 	TestMeshShapeNormalsUnwrapped();
+	ObjectsFlush();
+	TestMeshShapeNormalsKeepsUVs();
 	ObjectsDiscard();
 	ObjectsKill(false);
 	DataIOKill();

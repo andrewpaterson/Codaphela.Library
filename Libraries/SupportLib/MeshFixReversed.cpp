@@ -58,7 +58,7 @@ void CMeshFixReversed::Class(void)
 Ptr<CMesh> CMeshFixReversed::Modify(Ptr<CMesh> pMesh)
 {
 	muiNumFixed = 0;
-	if (!pMesh->mcNormals.InUse() || !HasReversed(&pMesh) || !CanRebuild(&pMesh, MESH_DETAIL_UVCOORDS | MESH_DETAIL_MATERIALS | MESH_DETAIL_SKIN))
+	if (!pMesh->mcNormals.InUse() || !HasReversed(&pMesh))
 	{
 		return pMesh;
 	}

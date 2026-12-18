@@ -707,7 +707,7 @@ Ptr<CMesh> CMeshCornerMerge::Modify(Ptr<CMesh> pMesh)
 	SMeshRebuild		sRebuild;
 	Ptr<CMesh>			pOutput;
 
-	if ((pMesh->NumFaces() == 0) || (mfCellSize <= 0.0f) || !CanRebuild(&pMesh, MESH_DETAIL_UVCOORDS | MESH_DETAIL_MATERIALS | MESH_DETAIL_SKIN))
+	if ((pMesh->NumFaces() == 0) || (mfCellSize <= 0.0f))
 	{
 		return pMesh;
 	}
