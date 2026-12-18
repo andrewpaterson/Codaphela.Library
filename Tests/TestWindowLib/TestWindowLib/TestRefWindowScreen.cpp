@@ -256,6 +256,46 @@ void TestRefWindowScreenHash(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A hash that can't be written (Linux's /dev/full fails every write)
+// stops the hashing, so the screen isn't watching once the window has
+// shown something.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRefWindowScreenHashFails(void)
+{
+#ifdef LINUX_GNU
+	Ptr<CWinRefWindowFactory>	pFactory;
+	CInt32Rect					cScreen;
+	SLogConfig					sLogConfig;
+
+	ObjectsInit();
+	pFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 48, (char*)NULL);
+	cScreen.Init(0, 0, 80, 60);
+	pFactory->SetScreenArea(&cScreen);
+	AssertTrue(pFactory->SetHashPresents("/dev/full", WRHA_Presented));
+	AssertTrue(pFactory->GetScreen()->IsWatching());
+	{
+		SScreenWindow	sWindow;
+
+		sWindow.Init("Hashed", &pFactory, Set32BitColour(0, 0, 1.0f), 1);
+		sLogConfig = gcLogger.SetSilent();
+		AssertTrue(sWindow.pWindow->Show());
+		gcLogger.SetConfig(&sLogConfig);
+		AssertFalse(pFactory->GetScreen()->IsWatching());
+		sWindow.pBox->Invalidate();
+		sWindow.pWindow->Paint();
+		sWindow.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	pFactory = NULL;
+	ObjectsFlush();
+	ObjectsKill();
+#endif
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The screen's pixel at x, y is the window's at its place in it.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -538,6 +578,7 @@ void TestRefWindowScreen(void)
 
 	TestRefWindowScreenCheck();
 	TestRefWindowScreenHash();
+	TestRefWindowScreenHashFails();
 	TestRefWindowScreenStacking();
 	TestRefWindowScreenWait();
 	TestRefWindowScreenFrameInterval();

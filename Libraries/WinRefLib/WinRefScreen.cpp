@@ -320,8 +320,12 @@ void CWinRefScreen::WriteHash(CWinRefWindow* pcWindow, CDamageArea* pcDamage)
 	sz.Append("] ");
 	sz.AppendHexHiLo(&ulliHash, sizeof(ulliHash));
 	sz.AppendNewLine();
-	mcHashFile.WriteData(sz.Text(), sz.Length());
-	mcHashFile.Flush();
+	if (!mcHashFile.WriteData(sz.Text(), sz.Length()) || !mcHashFile.Flush())
+	{
+		//Once a line is lost the log is no good for comparing, so it stops rather than failing every present.
+		gcLogger.Error2(__METHOD__, " Cannot write a present's hash; no more are written.", NULL);
+		CloseHash();
+	}
 	sz.Kill();
 }
 
