@@ -298,6 +298,9 @@
     <ClInclude Include="GraphLayout.h" />
     <ClInclude Include="SVGWriter.h" />
     <ClInclude Include="Diagram.h" />
+    <ClInclude Include="DiagramFonts.h" />
+    <ClInclude Include="DiagramLayout.h" />
+    <ClInclude Include="DiagramSVG.h" />
     <ClInclude Include="HalfSpace.h" />
     <ClInclude Include="Sphere.h" />
     <ClInclude Include="RevolvedShape.h" />
@@ -589,6 +592,9 @@
     <ClCompile Include="GraphLayout.cpp" />
     <ClCompile Include="SVGWriter.cpp" />
     <ClCompile Include="Diagram.cpp" />
+    <ClCompile Include="DiagramFonts.cpp" />
+    <ClCompile Include="DiagramLayout.cpp" />
+    <ClCompile Include="DiagramSVG.cpp" />
     <ClCompile Include="HalfSpace.cpp" />
     <ClCompile Include="Sphere.cpp" />
     <ClCompile Include="RevolvedShape.cpp" />

@@ -28,6 +28,19 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #define DIAGRAM_UNITS_PER_EM		64		//A diagram's units: 64 to an em, fine enough to zoom.
 #define DIAGRAM_HIT_DISTANCE		16		//How near a line a point hits it, in units (a quarter em).
 
+//A diagram's sizes, in its units; WindowLib's CRichFlowchart draws with them too (16 pixels an em).
+#define DIAGRAM_PADDING_X			40		//Between a box's side and its text.
+#define DIAGRAM_PADDING_Y			24		//Between a box's top or bottom and its text.
+#define DIAGRAM_LAYER_GAP			144		//Between layers, where the lines run.
+#define DIAGRAM_NODE_GAP			72		//Between a layer's boxes.
+#define DIAGRAM_RADIUS				16		//A box's corners.
+#define DIAGRAM_LINE				6		//A line's width, and a box's border's.
+#define DIAGRAM_ARROW_LENGTH		32		//An arrowhead's length.
+#define DIAGRAM_ARROW_HALF			16		//Half an arrowhead's width.
+#define DIAGRAM_SEPARATOR			16		//The space a rule between a class's sections takes.
+#define DIAGRAM_DASH				24		//A dashed line's dashes, and the gaps between them.
+#define DIAGRAM_MARGIN				8		//Round a diagram, so its edges' strokes aren't cut.
+
 
 //A text line's font: the website's and the IDE's text font (Inter) or code font (JetBrains Mono NL), each regular or
 //bold.
@@ -121,6 +134,7 @@ struct SDiagramBox
 	CArrayDiagramTexts	asTexts;
 	uint8				uiStyle;		//EDiagramBoxStyle.
 	int32				iDetail;		//Its lines of this detail or less are shown.
+	//noinspection UnusedField: TestDiagram reads it, which the analysed solutions don't build; the IDE's class explorer is to.
 	int32				iFolded;		//A folded group's boxes; 0 for any other box.
 	float32				fImportance;	//What chooses its detail when space runs out: higher keeps more.
 	SInt32Vec2			sPosition;		//Its top left.
@@ -167,9 +181,13 @@ enum EDiagramHitKind
 
 struct SDiagramHit
 {
+	//noinspection UnusedField: TestDiagram reads it, which the analysed solutions don't build; the IDE's class explorer is to.
 	EDiagramHitKind	eKind;
+	//noinspection UnusedField: TestDiagram reads it, which the analysed solutions don't build; the IDE's class explorer is to.
 	size			uiBox;		//DHK_Box and DHK_Text.
+	//noinspection UnusedField: TestDiagram reads it, which the analysed solutions don't build; the IDE's class explorer is to.
 	size			uiText;		//DHK_Text: the line, by its place in the box's texts.
+	//noinspection UnusedField: TestDiagram reads it, which the analysed solutions don't build; the IDE's class explorer is to.
 	size			uiLine;		//DHK_Line.
 };
 
@@ -194,6 +212,7 @@ public:
 	size			AddBox(const char* szSymbol, EDiagramBoxStyle eStyle);
 	SDiagramText*	AddText(size uiBox, const char* szText, EDiagramFont eFont, EDiagramTextKind eKind, int32 iDetail = 0, const char* szSymbol = NULL);
 	size			AddLine(size uiFrom, size uiTo, EDiagramLineStyle eStyle, EDiagramArrow eHead, EDiagramArrow eTail = DA_None, const char* szLabel = NULL);
+	//noinspection UnusedLibraryFunction: TestDiagram calls it, which the analysed solutions don't build; the IDE's class explorer is to.
 	size			AddFolded(int32 iBoxes, const char* szText);
 
 	size			NumBoxes(void) const;
@@ -204,7 +223,9 @@ public:
 	size			NumShown(size uiBox);
 	SDiagramText*	GetShown(size uiBox, size uiShown);
 
+	//noinspection UnusedLibraryFunction: TestDiagram calls it, which the analysed solutions don't build; the IDE's class explorer is to.
 	bool			HitTest(SInt32Vec2* psPoint, SDiagramHit* psHit);
+	//noinspection UnusedLibraryFunction: TestDiagram calls it, which the analysed solutions don't build; the IDE's class explorer is to.
 	size			KeepPlaces(CDiagram* pcBefore);
 	void			GetBounds(SInt32Vec2* psMinimum, SInt32Vec2* psMaximum);
 };

@@ -303,6 +303,7 @@ size CSVGWriter::AppendPartData(CChars* pszDest, CVectorPath* pcPath, size uiFir
 				AppendNumber(pszDest, sOpposite.y);
 				pszDest->Append(' ');
 			}
+			//noinspection RepeatedExpression: it is the named function; its arguments are this loop's.
 			fSweep = Float64Vec2ArcSweep(&sCurrent, &psSegment->sPoint, &psSegment->sCenter, psSegment->bClockwise);
 			pszDest->Append('A');
 			AppendNumber(pszDest, fRadius);
@@ -375,6 +376,7 @@ void CSVGWriter::AppendEm(CChars* pszDest, int32 iUnits, uint32 uiUnitsPerEm)
 // it.  No scheme (javascript:), no query, no spaces, no escapes.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection FacilityCopy: IsIDEIdentifier is HCP65-IDE's and allows other characters; only the loop's shape is the same.
 bool CSVGWriter::IsSafeHref(const char* szHref)
 {
 	const char*	pc;

@@ -57,7 +57,9 @@ public:
 	void		End(void);
 	void		BeginGroup(const char* szClass);
 	void		EndGroup(void);
+	//noinspection UnusedLibraryFunction: TestSVGWriter calls it, which the analysed solutions don't build; class pages' diagrams link their boxes with it.
 	bool		BeginLink(const char* szHref);
+	//noinspection UnusedLibraryFunction: TestSVGWriter calls it, which the analysed solutions don't build; class pages' diagrams link their boxes with it.
 	void		EndLink(void);
 	void		Path(CVectorPath* pcPath, const char* szClass);
 	void		Text(int32 iX, int32 iY, const char* szText, const char* szClass, ESVGAnchor eAnchor);

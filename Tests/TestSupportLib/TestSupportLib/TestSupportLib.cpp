@@ -67,6 +67,7 @@ void TestConvexHull(void);
 void TestGraphLayout(void);
 void TestSVGWriter(void);
 void TestDiagram(void);
+void TestDiagramLayout(void);
 void TestMeshUVMeasures(void);
 void TestBitmapPacker(void);
 void TestMeshUVConformal(void);
@@ -202,6 +203,7 @@ int __cdecl main(void)
 	TestGraphLayout();
 	TestSVGWriter();
 	TestDiagram();
+	TestDiagramLayout();
 	TestMeshUVMeasures();
 	TestBitmapPacker();
 	TestMeshUVConformal();

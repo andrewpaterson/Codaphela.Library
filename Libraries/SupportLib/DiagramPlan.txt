@@ -1,5 +1,5 @@
-Status: in progress 2026-12-18 — stages 1 to 5 being built (the user: "Build 1 to 5"); A1, A2, B and C1 built
-Next: stage 4, C2 to C4
+Status: in progress 2026-12-18 — stages 1 to 5 being built (the user: "Build 1 to 5"); A1, A2, B and C built
+Next: stage 5, D and E
 Waiting on the user: the questions at the end
 
 The website's diagrams drawn by our own code (plan, 2026-12-18)
@@ -134,6 +134,18 @@ C. Diagram model and flowcharts (SupportLib)
       HCP65-IDE's ClassExplorerPlan.txt builds on this.
   C4: TestSupportLib: the compiler page's flowchart (TestGraphLayoutCompiler's graph) checked by its properties: no
       boxes overlap, no lines cross, every label fits its box (constraint 4).
+  Built 2026-12-18: C2 is CDiagramFonts (DiagramFonts.h): Inter at 400 and 700, JetBrains Mono NL Regular and Bold,
+  advance widths only.  C3 is CDiagramLayout (DiagramLayout.h) and WriteDiagramSVG (DiagramSVG.h); the sizes are
+  Diagram.h's DIAGRAM_PADDING_X and the rest, which CRichFlowchart's own now derive from (the same pixels).  The
+  budget is SDiagramBudget: the direction wanted, turned if it doesn't fit and may turn, else the narrower; top to
+  bottom a too wide layer wraps into rows and every line is routed again through the channels between rows; then the
+  least important boxes drop to their names.  Uses lines are dashed as paths (a dash an outline of its own), so the
+  SVG needs no stroke styles.  C4 is TestDiagramLayout: the compiler's chart turns top to bottom in the site's 42em,
+  fits, nothing overlaps, no line crosses another or a box, every line of text fits; 240em wide it stays left to
+  right; twelve derived classes wrap into four rows under their base; detail drops least important first; dashes,
+  diamonds and the CSS classes.  Rendered with librsvg (Python's gi) to look at: legible.  Not done: a wrapped fan's
+  lines share the channels between rows (a shared trunk would be cleaner), and lines out of one box all leave from
+  its bottom centre.
 
 D. hcp65index -diagrams (HCP65-IDE)
 -----------------------------------
@@ -228,3 +240,6 @@ Questions for the user (from building stages 1 to 5, 2026-12-18)
      each measure's best 8 of ring 2; mark the ones you'd want to see.
   4. Stage 2's 0e: the measure and ring 2's budget.  Recommended: Adamic-Adar, ring 2 not reached through the hubs,
      5 to 8 boxes (ClassExplorerPlan.txt 0c has the numbers).
+  5. Not run for B and C: HCP65's TestBaseLib65 and TestSupportLib65 (CXMLWriter changed; the new SupportLib files
+     compile on the 65s only if those suites build them).  TestBaseLib, TestSupportLib (Release x64) and
+     TestWindowLib (Debug x64) pass.  Run the 65 suites now, or with the next sweep?

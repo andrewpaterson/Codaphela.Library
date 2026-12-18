@@ -184,6 +184,9 @@
     <ClCompile Include="TestDiagram.cpp">
       <Filter>Source Files\Mesh</Filter>
     </ClCompile>
+    <ClCompile Include="TestDiagramLayout.cpp">
+      <Filter>Source Files\Mesh</Filter>
+    </ClCompile>
     <ClCompile Include="TestMeshUVCoords.cpp">
       <Filter>Source Files\Mesh</Filter>
     </ClCompile>

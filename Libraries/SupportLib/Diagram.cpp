@@ -282,6 +282,7 @@ size CDiagram::FindBox(const char* szSymbol)
 // How many of the box's lines its detail shows.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: a count and the n'th of what it counts, as NumElements and Get are.
 size CDiagram::NumShown(size uiBox)
 {
 	SDiagramBox*	psBox;
@@ -307,6 +308,7 @@ size CDiagram::NumShown(size uiBox)
 // fewer.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: a count and the n'th of what it counts, as NumElements and Get are.
 SDiagramText* CDiagram::GetShown(size uiBox, size uiShown)
 {
 	SDiagramBox*	psBox;

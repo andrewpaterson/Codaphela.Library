@@ -26,17 +26,20 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/ImageDraw.h"
 #include "SupportLib/VectorShapes.h"
 #include "TextArea.h"
+#include "SupportLib/Diagram.h"
 #include "RichFlowchart.h"
 
 
-#define RICH_FLOWCHART_PADDING_X	10		//Between a box's side and its label.
-#define RICH_FLOWCHART_PADDING_Y	6		//Between a box's top or bottom and its label.
-#define RICH_FLOWCHART_LAYER_GAP	36		//Between layers, where the lines run.
-#define RICH_FLOWCHART_NODE_GAP		18		//Between a layer's boxes.
-#define RICH_FLOWCHART_RADIUS		4.0		//A box's corners.
-#define RICH_FLOWCHART_LINE			1.5		//A line's width.
-#define RICH_FLOWCHART_ARROW_LENGTH	8.0
-#define RICH_FLOWCHART_ARROW_HALF	4.0		//Half the arrowhead's width.
+//SupportLib's diagram sizes (Diagram.h, 1/64 em) at 16 pixels an em: a page's diagram and the preview's agree.
+#define RICH_FLOWCHART_PIXELS(u)	((u) * 16 / DIAGRAM_UNITS_PER_EM)
+#define RICH_FLOWCHART_PADDING_X	RICH_FLOWCHART_PIXELS(DIAGRAM_PADDING_X)
+#define RICH_FLOWCHART_PADDING_Y	RICH_FLOWCHART_PIXELS(DIAGRAM_PADDING_Y)
+#define RICH_FLOWCHART_LAYER_GAP	RICH_FLOWCHART_PIXELS(DIAGRAM_LAYER_GAP)
+#define RICH_FLOWCHART_NODE_GAP		RICH_FLOWCHART_PIXELS(DIAGRAM_NODE_GAP)
+#define RICH_FLOWCHART_RADIUS		RICH_FLOWCHART_PIXELS((float64)DIAGRAM_RADIUS)
+#define RICH_FLOWCHART_LINE			RICH_FLOWCHART_PIXELS((float64)DIAGRAM_LINE)
+#define RICH_FLOWCHART_ARROW_LENGTH	RICH_FLOWCHART_PIXELS((float64)DIAGRAM_ARROW_LENGTH)
+#define RICH_FLOWCHART_ARROW_HALF	RICH_FLOWCHART_PIXELS((float64)DIAGRAM_ARROW_HALF)
 
 
 //////////////////////////////////////////////////////////////////////////

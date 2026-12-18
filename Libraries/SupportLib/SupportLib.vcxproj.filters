@@ -633,6 +633,15 @@
     <ClInclude Include="Diagram.h">
       <Filter>Source\Graph</Filter>
     </ClInclude>
+    <ClInclude Include="DiagramFonts.h">
+      <Filter>Source\Graph</Filter>
+    </ClInclude>
+    <ClInclude Include="DiagramLayout.h">
+      <Filter>Source\Graph</Filter>
+    </ClInclude>
+    <ClInclude Include="DiagramSVG.h">
+      <Filter>Source\Graph</Filter>
+    </ClInclude>
     <ClInclude Include="HalfSpace.h">
       <Filter>Source\Shape</Filter>
     </ClInclude>
@@ -1512,6 +1521,15 @@
       <Filter>Source\Graph</Filter>
     </ClCompile>
     <ClCompile Include="Diagram.cpp">
+      <Filter>Source\Graph</Filter>
+    </ClCompile>
+    <ClCompile Include="DiagramFonts.cpp">
+      <Filter>Source\Graph</Filter>
+    </ClCompile>
+    <ClCompile Include="DiagramLayout.cpp">
+      <Filter>Source\Graph</Filter>
+    </ClCompile>
+    <ClCompile Include="DiagramSVG.cpp">
       <Filter>Source\Graph</Filter>
     </ClCompile>
     <ClCompile Include="HalfSpace.cpp">

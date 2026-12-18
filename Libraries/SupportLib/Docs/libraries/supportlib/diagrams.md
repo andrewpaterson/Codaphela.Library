@@ -47,15 +47,55 @@ into a page's HTML.
   ([`CXMLWriter::InlineText`]): SVG keeps the blanks round text.
 - **CSS classes, not colours.**  Every element takes the class it is given; the site's stylesheet colours them.
 
+## Measuring
+
+[`CDiagramFonts`] measures text with the fonts the site serves and the IDE draws with: Inter at weights 400 and 700,
+JetBrains Mono NL Regular and Bold ([`CDiagramFonts::LoadFolder`]).  A line's width is the sum of its glyphs' advance
+widths at one em, with no kerning or ligatures: the site's stylesheet turns those off, so the browser draws what was
+measured.  [`CDiagramFonts::Measure`] stacks each box's shown lines and sizes the box: its widest line and
+[`DIAGRAM_PADDING_X`] each side.  The sizes ([`DIAGRAM_PADDING_X`], [`DIAGRAM_LAYER_GAP`], [`DIAGRAM_RADIUS`] and the
+rest) are [`CRichFlowchart`]'s too: its pixels are derived from them.
+
+## Laying out to a space budget
+
+[`CDiagramLayout`] places a diagram with [`CGraphLayout`] in the space it has ([`SDiagramBudget`]): a width, a height
+that is limited or free, a direction and whether it may turn.  The website is a column about 42 em wide
+([`DIAGRAM_SITE_WIDTH`]) that scrolls down; the IDE's places differ.
+
+- **The direction is chosen by shape.**  The direction wanted is tried first; if it doesn't fit and may turn, the
+  one across ([`CDiagramLayout::GetTurned`]); if neither fits, the narrower.  The compiler's chain is left to right
+  in a wide place, top to bottom on the site.
+- **A layer too wide wraps.**  Top to bottom, a layer wider than the budget is split into rows in its order, each
+  centred, a layer gap apart; layers that fit stay as the layout spaced them, centred if they stood out.  Every line
+  is then routed again: down from its upper box's bottom, across in the channel above each row it passes to the gap
+  in that row nearest its end, and down into its lower box's top.
+- **Detail drops before anything shrinks.**  While it still doesn't fit, the least important box showing more than
+  its name drops to its name and it is laid out again.  Only when nothing is left to drop does it stay too big: the
+  website shrinks it to the column and enlarges it on a click.
+
+Not done yet: a wrapped fan's lines share the channels between rows (a shared trunk would be cleaner), and every
+line out of a box leaves from the middle of its side.
+
+## Drawing
+
+[`WriteDiagramSVG`] writes a laid out diagram with [`CSVGWriter`], everything as filled paths made by
+[`SupportLib/VectorShapes.h`]: lines first, boxes over them.  A box is its border (a rounded
+rectangle) with its inside over it, a rule for each separator and its shown lines of text, baselines at the font's
+ascent.  A line stops short of a filled arrowhead, and a used class's line is dashed as separate pieces, so the SVG
+needs no stroke styles.  Every element's class names its kind (`diagram-box-centre`, `diagram-uses`,
+`diagram-member`, `diagram-code`, `diagram-bold`); the site's stylesheet colours them.
+
 ## Not built yet
 
-Measuring a box's lines with the fonts the site serves, laying a diagram out with [`CGraphLayout`] to a space budget,
-drawing it as paths, `hcp65index -diagrams` writing the pages' diagrams and the site putting them in place of
-Mermaid's are built next (SupportLib's `DiagramPlan.txt`, C2 to E).
+`hcp65index -diagrams` writing the pages' diagrams and the site putting them in place of Mermaid's are built next
+(SupportLib's `DiagramPlan.txt`, D and E).
 
 ## Tests
 
 [`TestSupportLib/TestDiagram.cpp`] checks the boxes' detail, folded groups, hit testing, the bounds and keeping
 places.  [`TestSupportLib/TestSVGWriter.cpp`] checks the numbers, the links refused, the arcs' flags, and compares one
 file with `Input/SVG/Writer-expected.svg`, the only expected file: it guards the writer's format, while layouts are
-checked by their properties.
+checked by their properties.  [`TestSupportLib/TestDiagramLayout.cpp`] does that: the compiler's flowchart in the
+site's column and in a wide place, twelve derived classes wrapped, detail dropped least important first, and the
+lines' dashes and arrowheads; no boxes overlap, no line passes through a box, the compiler's lines don't cross, and
+every shown line of text fits its box.
