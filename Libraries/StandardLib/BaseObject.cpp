@@ -460,8 +460,8 @@ bool CBaseObject::NeedsSaving(void)
 // Saves the object if it NeedsSaving.  True if it is clean afterwards;
 // false if it couldn't be saved, or is dirty with nowhere to be saved.
 // Its fields lock, if it has one, is taken before the object system's
-// lock, the order its threads take them in (ThreadSafetyPlan step 38):
-// the caller's Ptr keeps it alive while neither is held.
+// lock, the order its threads take them in: the caller's Ptr keeps it
+// alive while neither is held.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CBaseObject::Flush(void)
@@ -747,7 +747,7 @@ void CBaseObject::SetFlag(uint16 uiFlag, bool bFlagValue)
 //////////////////////////////////////////////////////////////////////////
 //
 // Each change is one read-modify-write: any thread may set the dirty bit (SetDirty) while a writer changes another
-// bit of the same word, and a read, a change and a store would undo the one or the other (ThreadSafetyPlan step 37).
+// bit of the same word, and a read, a change and a store would undo the one or the other.
 //
 //////////////////////////////////////////////////////////////////////////
 void CBaseObject::SetFlagWhole(uint16* puiFlags, uint16 uiFlag, bool bFlagValue)
@@ -984,7 +984,7 @@ bool CBaseObject::TestedForSanity(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Every assignment that changes a primitive field calls SetDirty(true), and it never waits for the object system's
-// lock (ThreadSafetyPlan steps 31 and 37): already dirty, as it is after the first, it returns; otherwise the bit is
+// lock: already dirty, as it is after the first, it returns; otherwise the bit is
 // set by an atomic OR, which a writer's changes to the flags (SetFlagWhole's, each an OR or an AND too) can't undo.
 // So it isn't a way into the object system, and any thread may do it: a thread holding a lock its class's Save takes
 // can't be kept waiting by a flush that waits for that lock.  SetDirty(false) is a save's, and a writer; a save

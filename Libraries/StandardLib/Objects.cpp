@@ -507,7 +507,7 @@ void CObjects::SetDestructionCallback(ObjectCallback fCallback)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Saves every dirty object (ThreadSafetyPlan step 38).  Its dirty objects
+// Saves every dirty object.  Its dirty objects
 // are gathered with the object system's lock held once; then each, held
 // by a Ptr, is saved on its own (CBaseObject::Flush), taking its fields
 // lock, if it has one, before the object system's lock: so a thread
@@ -978,7 +978,7 @@ bool CObjects::Destroy(CArrayOIndex* paoiDestroyed)
 		}
 	}
 
-	//The objects changed are left dirty for the next flush (ThreadSafetyPlan step 38): saving them here, with the
+	//The objects changed are left dirty for the next flush: saving them here, with the
 	//object system's lock held, would wait for their fields locks, which other threads may hold.  They are freed if
 	//nothing reaches them any more (the objects only the destroyed ones held), and saved as they are freed.
 	for (i = 0; i < aoiChanged.NumElements(); i++)

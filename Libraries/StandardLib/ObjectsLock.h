@@ -76,7 +76,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //its fields: an object whose fields other threads write has a CObjectsFieldsLock of its own, which its class returns
 //from FieldsLock (every save holds it round the whole save) and its threads take round what they write to its fields;
 //or the program flushes between jobs.  Flush takes an object's fields lock before the object system's lock, the order
-//its threads take them in, so a thread holding one may use objects (ThreadSafetyPlan step 38).  The saves that stay
+//its threads take them in, so a thread holding one may use objects.  The saves that stay
 //inside the object system's lock (as an object is freed, an eviction, write-through) take it after: as an object is
 //freed no other thread holds it, and an eviction is refused while one holds any Ptr.  A Debug build says so when such
 //a save finds the lock held by another thread.
@@ -199,13 +199,13 @@ size	ObjectsNumThreadErrors(void);		//How many times a thread has been told it u
 //finding an object's CObjectsFieldsLock held by another thread (a Debug build).
 
 
-//An object's lock over its fields, for an object whose fields other threads write while a flush may save it
-//(ThreadSafetyPlan steps 37 and 38): a field of the object, which its class returns from FieldsLock.  Every save of
-//the object holds it while it reads the fields and calls Save (CObjectWriter::Write); its threads take it round what
-//they write.  Flush takes it before the object system's lock, so a thread holding it may come into the object system;
-//a save inside the object system's lock (an object freed, an eviction, write-through) takes it after, and a Debug
-//build says so (counted by ObjectsNumThreadErrors) when another thread holds it then: that thread, coming in, would
-//wait for the save, and the save for it.
+//An object's lock over its fields, for an object whose fields other threads write while a flush may save it: a field of
+//the object, which its class returns from FieldsLock.  Every save of the object holds it while it reads the fields and
+//calls Save (CObjectWriter::Write); its threads take it round what they write.  Flush takes it before the object
+//system's lock, so a thread holding it may come into the object system; a save inside the object system's lock (an
+//object freed, an eviction, write-through) takes it after, and a Debug build says so (counted by
+//ObjectsNumThreadErrors) when another thread holds it then: that thread, coming in, would wait for the save, and the
+//save for it.
 //It spins, and is recursive: all zeros is unlocked, so an object copied from its class's prototype (OMalloc, a load)
 //has a lock ready without an Init, and a thread holding it may flush the object.  Hold it for an assignment or two.
 class CObjectsFieldsLock

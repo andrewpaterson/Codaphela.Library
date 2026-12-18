@@ -286,8 +286,8 @@ static size CountCPPKeywords(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The tokeniser's words, then the contextual ones (CleanupPlan3 A13: the
-// IDE's four lists of them disagreed).
+// The tokeniser's words, then the contextual ones (before, the IDE's four
+// lists of them disagreed).
 //
 //////////////////////////////////////////////////////////////////////////
 size NumCPPKeywords(void)
