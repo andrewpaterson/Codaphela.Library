@@ -74,12 +74,16 @@ public:
 	void	ReInit(void);
 
 	void	AddModifier(Ptr<CMeshModifier> pModifier);
+	//noinspection UnusedLibraryFunction: used by SceneViewLib's CModifierStackPanel, which the analysed solutions don't build.
 	bool	InsertModifier(int iIndex, Ptr<CMeshModifier> pModifier);  //Before the modifier at iIndex, or at the end.
+	//noinspection UnusedLibraryFunction: used by SceneViewLib's CModifierStackPanel, which the analysed solutions don't build.
 	bool	RemoveModifier(int iIndex);
+	//noinspection UnusedLibraryFunction: used by SceneViewLib's CModifierStackPanel, which the analysed solutions don't build.
 	bool	MoveModifier(int iFrom, int iTo);  //iTo is where it ends up.
 	void	SetEnabled(int iIndex, bool bEnabled);
 	bool	IsEnabled(int iIndex);
 	int		IndexOf(Ptr<CMeshModifier> pModifier);  //-1 if it isn't in the stack.
+	//noinspection UnusedLibraryFunction: used by SceneViewLib's CModifierStackPanel, which the analysed solutions don't build.
 	void	SetShown(int iNumShown);
 	int		GetShown(void) const;
 	template<class M, typename ... Args>

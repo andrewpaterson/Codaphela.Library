@@ -126,6 +126,7 @@ void CMeshModifierStack::AddModifier(Ptr<CMeshModifier> pModifier)
 // iIndex is the number of modifiers.  It is on.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: inserting and removing a modifier are each two lines, the modifier and its flag: one function handed what differs would be longer than both.
 bool CMeshModifierStack::InsertModifier(int iIndex, Ptr<CMeshModifier> pModifier)
 {
 	if ((iIndex < 0) || (iIndex > NumModifiers()) || pModifier.IsNull())
@@ -145,6 +146,7 @@ bool CMeshModifierStack::InsertModifier(int iIndex, Ptr<CMeshModifier> pModifier
 // The modifier is freed if the stack was all that held it.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: inserting and removing a modifier are each two lines, the modifier and its flag: one function handed what differs would be longer than both.
 bool CMeshModifierStack::RemoveModifier(int iIndex)
 {
 	if ((iIndex < 0) || (iIndex >= NumModifiers()))

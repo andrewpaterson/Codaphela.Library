@@ -127,17 +127,13 @@ Ptr<CMeshModifier> MakeListedMeshModifier(int32 iIndex, float64 fSize)
 const char* GetMeshModifierName(CMeshModifier* pcModifier)
 {
 	const char*	szClassName;
-	int32		i;
-	int32		iNumModifiers;
+	size		uiIndex;
 
 	szClassName = pcModifier->ClassName();
-	iNumModifiers = NumListedMeshModifiers();
-	for (i = 0; i < iNumModifiers; i++)
+	uiIndex = FindStringInTable(szClassName, &gasMeshModifierList[0].szClassName, sizeof(gasMeshModifierList[0]), NumListedMeshModifiers());
+	if (uiIndex == ARRAY_ELEMENT_NOT_FOUND)
 	{
-		if (StringCompare(gasMeshModifierList[i].szClassName, szClassName) == 0)
-		{
-			return gasMeshModifierList[i].szName;
-		}
+		return szClassName;
 	}
-	return szClassName;
+	return gasMeshModifierList[uiIndex].szName;
 }

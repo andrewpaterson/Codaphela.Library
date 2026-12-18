@@ -45,7 +45,9 @@ struct SMeshModifierListItem
 //isn't in it.
 int32							NumListedMeshModifiers(void);
 const SMeshModifierListItem*	GetListedMeshModifier(int32 iIndex);  //NULL past the last.
+//noinspection UnusedLibraryFunction: used by SceneViewLib's CModifierStackPanel, which the analysed solutions don't build.
 Ptr<CMeshModifier>				MakeListedMeshModifier(int32 iIndex, float64 fSize);
+//noinspection UnusedLibraryFunction: used by SceneViewLib's CModifierStackPanel, which the analysed solutions don't build.
 const char*						GetMeshModifierName(CMeshModifier* pcModifier);
 
 

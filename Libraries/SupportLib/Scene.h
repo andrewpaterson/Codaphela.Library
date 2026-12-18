@@ -87,6 +87,7 @@ public:
 	Ptr<CInstance>	AddInstance(Ptr<CMeshEditor> pEditor, SFloat4x4* psWorld);
 	void			RemoveInstance(Ptr<CInstance> pInstance);
 	size			NumSpares(Ptr<CMeshEditor> pEditor);
+	//noinspection UnusedLibraryFunction: used by SceneViewLib's CModifierStackPanel, which the analysed solutions don't build.
 	void			GetMeshEditors(CArray<CMeshEditor>* papDest);
 
 protected:
