@@ -1,5 +1,5 @@
-Status: in progress 2026-12-18 — stages 1 to 5 being built (the user: "Build 1 to 5"); A1 and A2 built
-Next: stage 2, ClassExplorerPlan.txt's measurements
+Status: in progress 2026-12-18 — stages 1 to 5 being built (the user: "Build 1 to 5"); A1, A2, B and C1 built
+Next: stage 4, C2 to C4
 Waiting on the user: the questions at the end
 
 The website's diagrams drawn by our own code (plan, 2026-12-18)
@@ -106,11 +106,19 @@ B. SVG writer (SupportLib)
       each box to its class's page, DocsPlan.txt J3), never taken from page text.  Colours are CSS classes the site
       styles with Material's variables, so dark mode works.  The SVG has a viewBox and its size in em.
   B3: TestSupportLib compares its output with one expected .svg, which guards the writer's format (constraint 4).
+  Built 2026-12-18: B1 found BaseLib's CXMLWriter (escapes, indents), which got Init(false) without the XML
+  declaration and InlineText (SVG keeps the blanks round a <text>'s text); nothing wrote SVG.  CSVGWriter
+  (SVGWriter.h): each drawing part of a CVectorPath a <path>, arcs as SVG arcs; links only to site paths
+  (IsSafeHref); the size in em, font-size one em, role="img" and a <title>.  TestSVGWriter, with
+  Input/SVG/Writer-expected.svg.  The design page is Docs/libraries/supportlib/diagrams.md.
 
 C. Diagram model and flowcharts (SupportLib)
 --------------------------------------------
   C1: A diagram model (working name CDiagram) that knows nothing of Mermaid: boxes of text lines, each line with its
       font; lines between boxes, each with its arrowhead (none, open, filled triangle, diamond) and a label.
+      Built 2026-12-18: CDiagram (Diagram.h), to constraints 1, 3, 5 and 6: boxes keyed by symbol, text lines with
+      the least detail each is shown at, folded groups, styles by kind, arrowheads filled and hollow (UML's), hit
+      testing (a text line, a box, a line), KeepPlaces from the diagram before, units of 1/64 em.  TestDiagram.
   C2: Each text line measured with CTrueTypeFont's advance widths at a nominal 1em, 64 units (constraint 5), opsz at its
       default; boxes the widest line plus padding.
   C3: Placed by CGraphLayout; boxes, lines and arrowheads made as vector paths (VectorShapes.h), written by B.
@@ -216,3 +224,7 @@ Questions for the user (from building stages 1 to 5, 2026-12-18)
      JetBrains Mono NL.  Anything that wraps badly is mine to fix.
   2. A1: the OFL texts are the licence as HCP65/Fonts/Terminus-OFL.txt has it, under each font's copyright line from
      its name table, not the upstream projects' LICENSE files (none is on this machine).  Fine, or fetch theirs?
+  3. Stage 2's 0d: the hand check, HCP65-IDE's reports/Class explorer measurements/handcheck.md: for 12 classes,
+     each measure's best 8 of ring 2; mark the ones you'd want to see.
+  4. Stage 2's 0e: the measure and ring 2's budget.  Recommended: Adamic-Adar, ring 2 not reached through the hubs,
+     5 to 8 boxes (ClassExplorerPlan.txt 0c has the numbers).

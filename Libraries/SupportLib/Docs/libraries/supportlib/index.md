@@ -20,6 +20,7 @@ coverage, TrueType outlines, blends and the module mixer.
 | [Scenes](scenes.md) | [`CScene`]: instances, skeletons, cameras, lights and scene files |
 | [Unwrapping](unwrapping.md) | laying meshes flat for textures ([`CMeshUnwrap`]) |
 | [Graph Layout](graph-layout.md) | arranging a directed graph in layers, as flowcharts and node graphs are drawn ([`CGraphLayout`]) |
+| [Diagrams](diagrams.md) | boxes of text joined by lines, for the website's pages and the IDE ([`CDiagram`]), written as SVG ([`CSVGWriter`]) |
 
 ## Its parts
 
@@ -39,6 +40,7 @@ coverage, TrueType outlines, blends and the module mixer.
 | Scenes | [`CScene`], [`CInstance`], [`CSkeleton`], [`CCamera`], [`CLight`], [`CMaterial`] | what a renderer draws ([Scenes](scenes.md)) |
 | Rectangles | [`CRectangle`], [`CInt32Rect`], [`CRectangleBestPacker`] | pixel and real rectangles, packing them ([Images and Drawing](images.md#rectangles)) |
 | Graphs | [`CGraphLayout`] | positions for a graph's nodes and lines for its edges ([Graph Layout](graph-layout.md)) |
+| Diagrams | [`CDiagram`], [`CSVGWriter`] | a diagram's boxes and lines, and its SVG ([Diagrams](diagrams.md)) |
 
 The tests are TestSupportLib ([`TestSupportLib/TestSupportLib.cpp`]); after a StandardLib change, run it with
 TestStandardLib and TestWindowLib.

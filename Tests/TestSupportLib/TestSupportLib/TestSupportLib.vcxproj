@@ -157,6 +157,8 @@
     <ClCompile Include="TestShapeCombination.cpp" />
     <ClCompile Include="TestConvexHull.cpp" />
     <ClCompile Include="TestGraphLayout.cpp" />
+    <ClCompile Include="TestSVGWriter.cpp" />
+    <ClCompile Include="TestDiagram.cpp" />
     <ClCompile Include="TestMeshUVCoords.cpp" />
     <ClCompile Include="TestNormalGeneration.cpp" />
     <ClCompile Include="TestTileMapGenerator.cpp" />

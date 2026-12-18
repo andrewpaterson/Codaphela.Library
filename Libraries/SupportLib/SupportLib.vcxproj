@@ -296,6 +296,8 @@
     <ClInclude Include="Box.h" />
     <ClInclude Include="ConvexHull.h" />
     <ClInclude Include="GraphLayout.h" />
+    <ClInclude Include="SVGWriter.h" />
+    <ClInclude Include="Diagram.h" />
     <ClInclude Include="HalfSpace.h" />
     <ClInclude Include="Sphere.h" />
     <ClInclude Include="RevolvedShape.h" />
@@ -585,6 +587,8 @@
     <ClCompile Include="Box.cpp" />
     <ClCompile Include="ConvexHull.cpp" />
     <ClCompile Include="GraphLayout.cpp" />
+    <ClCompile Include="SVGWriter.cpp" />
+    <ClCompile Include="Diagram.cpp" />
     <ClCompile Include="HalfSpace.cpp" />
     <ClCompile Include="Sphere.cpp" />
     <ClCompile Include="RevolvedShape.cpp" />
@@ -668,6 +672,7 @@
     <None Include="Docs\libraries\supportlib\scenes.md" />
     <None Include="Docs\libraries\supportlib\unwrapping.md" />
     <None Include="Docs\libraries\supportlib\graph-layout.md" />
+    <None Include="Docs\libraries\supportlib\diagrams.md" />
   </ItemGroup>
   <ItemGroup>
     <None Include="DiagramPlan.txt" />

@@ -627,6 +627,12 @@
     <ClInclude Include="GraphLayout.h">
       <Filter>Source\Graph</Filter>
     </ClInclude>
+    <ClInclude Include="SVGWriter.h">
+      <Filter>Source\Graph</Filter>
+    </ClInclude>
+    <ClInclude Include="Diagram.h">
+      <Filter>Source\Graph</Filter>
+    </ClInclude>
     <ClInclude Include="HalfSpace.h">
       <Filter>Source\Shape</Filter>
     </ClInclude>
@@ -1502,6 +1508,12 @@
     <ClCompile Include="GraphLayout.cpp">
       <Filter>Source\Graph</Filter>
     </ClCompile>
+    <ClCompile Include="SVGWriter.cpp">
+      <Filter>Source\Graph</Filter>
+    </ClCompile>
+    <ClCompile Include="Diagram.cpp">
+      <Filter>Source\Graph</Filter>
+    </ClCompile>
     <ClCompile Include="HalfSpace.cpp">
       <Filter>Source\Shape</Filter>
     </ClCompile>
@@ -2039,6 +2051,9 @@
       <Filter>Docs\libraries\supportlib</Filter>
     </None>
     <None Include="Docs\libraries\supportlib\graph-layout.md">
+      <Filter>Docs\libraries\supportlib</Filter>
+    </None>
+    <None Include="Docs\libraries\supportlib\diagrams.md">
       <Filter>Docs\libraries\supportlib</Filter>
     </None>
   </ItemGroup>
