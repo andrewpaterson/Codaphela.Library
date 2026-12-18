@@ -3171,7 +3171,7 @@ GetEntryNextFound:
 		jsr QueryCache
 		jsr ValidateCache
 		bcc GetEntryNextValid
-		jmp Leave
+		jmp GetEntryDone			; The query's sectors unlocked on the way out.
 GetEntryNextValid:
 		jsr QueryEntry
 		ldy RAW_szShortName
@@ -3233,7 +3233,7 @@ GetEntryFound:
 		jsr QueryCache
 		jsr ValidateCache
 		bcc GetEntryValid
-		jmp Leave
+		jmp GetEntryDone
 GetEntryValid:
 		jsr QueryEntry
 		lda [D + GE_ENTRY]

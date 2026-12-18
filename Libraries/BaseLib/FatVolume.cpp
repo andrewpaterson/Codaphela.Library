@@ -3063,7 +3063,10 @@ EFatCode CFatVolume::GetFileEntry(const char* szPath, SFatDirectoryEntry* psEntr
 			}
 
 			eResult = ValidateFatCache(sQuery.sBuffer);
-			RETURN_ON_FAT_FAILURE(eResult);
+			if (eResult != FAT_SUCCESS)
+			{
+				break;
+			}
 
 			if (IsLastDirectoryEntry(sQuery.psCurrentEntryRaw))
 			{
@@ -3093,7 +3096,9 @@ EFatCode CFatVolume::GetFileEntry(const char* szPath, SFatDirectoryEntry* psEntr
 	if (eResult == FAT_SUCCESS)
 	{
 		eResult = ValidateFatCache(sQuery.sBuffer);
-		RETURN_ON_FAT_FAILURE(eResult);
+	}
+	if (eResult == FAT_SUCCESS)
+	{
 
 		ConvertFATShortInternalNameInto8Dot3Format(psEntry->szName, (uint8*)sQuery.psCurrentEntryRaw->uEntry.sFatRawCommon.szShortName);
 

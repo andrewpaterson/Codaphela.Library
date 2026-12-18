@@ -570,6 +570,66 @@ void TestFat16RootDirectoryEnd(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// GetFileEntry leaves no sector of the cache locked on any way out: a
+// file found in the root and in a directory, one not found in either, a
+// name too long, and a path through a file.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFat16GetFileEntryUnlocks(void)
+{
+	CMemoryDrive			cDrive;
+	bool					bDrive;
+	CFatVolume				cVolume;
+	CFatFile				cFile;
+	SFatDirectoryEntry		sEntry;
+	uint8					auiZeros[16];
+	uint16					uiLocked;
+
+	bDrive = cDrive.Init((uint64)TEST_FAT16_SECTORS * 512, 512);
+	AssertTrue(bDrive);
+	if (!bDrive)
+	{
+		return;
+	}
+	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Sixteen", TEST_FAT16_SECTORS_PER_CLUSTER, &cDrive));
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory("\\Dir"));
+	memset(auiZeros, 0, sizeof(auiZeros));
+	cFile.Init(&cVolume);
+	AssertInt(FAT_SUCCESS, cFile.Open("\\Dir\\IN.DAT", FAT_FILE_ACCESS_CREATE | FAT_FILE_ACCESS_WRITE));
+	AssertInt(FAT_SUCCESS, cFile.Write(auiZeros, sizeof(auiZeros)));
+	AssertInt(FAT_SUCCESS, cFile.Close());
+	uiLocked = cVolume.GetSectorCache()->GetLockedCachedSectors();
+
+	AssertInt(FAT_SUCCESS, cVolume.GetFileEntry("\\Dir", &sEntry));
+	AssertTrue(FixBool(sEntry.uiAttributes & FAT_ATTR_DIRECTORY));
+	AssertInt(uiLocked, cVolume.GetSectorCache()->GetLockedCachedSectors());
+
+	AssertInt(FAT_SUCCESS, cVolume.GetFileEntry("\\Dir\\IN.DAT", &sEntry));
+	AssertString("IN.DAT", sEntry.szName);
+	AssertInt(uiLocked, cVolume.GetSectorCache()->GetLockedCachedSectors());
+
+	AssertInt(FAT_SUCCESS, cVolume.GetFileEntry("\\NONE.DAT", &sEntry));
+	AssertString("", sEntry.szName);
+	AssertInt(uiLocked, cVolume.GetSectorCache()->GetLockedCachedSectors());
+
+	AssertInt(FAT_SUCCESS, cVolume.GetFileEntry("\\Dir\\NONE.DAT", &sEntry));
+	AssertString("", sEntry.szName);
+	AssertInt(uiLocked, cVolume.GetSectorCache()->GetLockedCachedSectors());
+
+	cVolume.GetFileEntry("\\Dir\\IN.DAT\\X", &sEntry);
+	AssertInt(uiLocked, cVolume.GetSectorCache()->GetLockedCachedSectors());
+
+	cVolume.GetFileEntry("\\ThisNameIsFarTooLongForAnyFatEntryOrLongNameThatTheVolumeKeepsAtAllEverAndSoItFailsFirst\\X", &sEntry);
+	AssertInt(uiLocked, cVolume.GetSectorCache()->GetLockedCachedSectors());
+
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	cDrive.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFat16(void)
@@ -582,6 +642,7 @@ void TestFat16(void)
 	TestFat16DotNames();
 	TestFat16FindNotADirectory();
 	TestFat16RootDirectoryEnd();
+	TestFat16GetFileEntryUnlocks();
 
 	TestStatistics();
 }
