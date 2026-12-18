@@ -291,6 +291,36 @@ void TestFileIOStringTruncated(void)
 }
 
 
+//A writer whose first write fails and whose others are kept.
+class CTestFileIOFirstWriteFails : public CFileWriter
+{
+public:
+	lsize	muiWrites;
+
+	lsize	Write(const void* pvSource, lsize iSize, lsize iCount) override
+	{
+		muiWrites++;
+		return (muiWrites == 1) ? 0 : iCount;
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A string whose length can't be written isn't written, though its
+// characters could be.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFileIOStringLengthFails(void)
+{
+	CTestFileIOFirstWriteFails	cWriter;
+
+	cWriter.muiWrites = 0;
+	AssertFalse(cWriter.WriteString("Lost"));
+	AssertTrue(cWriter.WriteString("Kept"));
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -688,6 +718,7 @@ void TestFileIO(void)
 	TestFileIOArray();
 	TestFileIOString();
 	TestFileIOStringTruncated();
+	TestFileIOStringLengthFails();
 	TestFileIOTree();
 	TestFileIOLinkList();
 	TestFileIOLinkedListBlockAligned();

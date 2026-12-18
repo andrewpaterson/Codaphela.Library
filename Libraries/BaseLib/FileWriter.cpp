@@ -46,7 +46,10 @@ bool CFileWriter::WriteString(const char* szString)
 	lsize	iStrLen;
 
 	iStrLen = strlen32(szString)+1;
-	WriteSize(iStrLen);
+	if (!WriteSize(iStrLen))
+	{
+		return false;
+	}
 	CheckWrite(szString, iStrLen);
 	return true;
 }
