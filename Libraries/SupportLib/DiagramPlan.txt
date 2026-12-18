@@ -1,5 +1,6 @@
-Status: not started 2026-12-18 — planned with the user; nothing built
-Next: A1 to A3, the switch to Inter, on its own (stage 1 of the order across the three plans)
+Status: in progress 2026-12-18 — stages 1 to 5 being built (the user: "Build 1 to 5"); A1 and A2 built
+Next: stage 2, ClassExplorerPlan.txt's measurements
+Waiting on the user: the questions at the end
 
 The website's diagrams drawn by our own code (plan, 2026-12-18)
 ================================================================
@@ -91,6 +92,11 @@ A. Fonts (HCP65-IDE, HCP65/Website)
       and JetBrains Mono as the code font.
   A3: Committed on its own.  The table-heavy pages are looked over in Inter, the generated Opcode Encoding table
       first, and fixed where they wrap.
+  Built 2026-12-18: A1 (HCP65-IDE 810cf28e0: the three weights and Inter-OFL.txt, JetBrainsMono-OFL.txt in
+  Resources, README rows); A2 (HCP65 82c46bf17: mkdocs.yml's extra.assets, a list of files the site serves that
+  aren't pages, staged by tools/gather_sources.py at fonts/ and tested by tools/test_site_sources.py; theme.font:
+  false; extra.css's @font-face rules and --md-text-font, --md-code-font).  The strict build passes.  A3's look
+  over is the user's (question 1): no browser here.
 
 B. SVG writer (SupportLib)
 --------------------------
@@ -201,3 +207,12 @@ F. Class diagrams (when a page needs one)
 
   It tests a four-deep inheritance chain with a sibling, owners (*--), a borrower (o--), plain links (-->) and a
   dependency (..>) in one layout; 17 boxes, one of them tall; labels on lines; JetBrains Mono's columns and bold.
+
+
+Questions for the user (from building stages 1 to 5, 2026-12-18)
+------------------------------------------------------------------
+  1. A3: look over the site in Inter (no browser here to do it): the table-heavy pages first, the generated Opcode
+     Encoding table (65c64/opcode-encoding), the instruction tables, devices and registers, and the code blocks in
+     JetBrains Mono NL.  Anything that wraps badly is mine to fix.
+  2. A1: the OFL texts are the licence as HCP65/Fonts/Terminus-OFL.txt has it, under each font's copyright line from
+     its name table, not the upstream projects' LICENSE files (none is on this machine).  Fine, or fetch theirs?
