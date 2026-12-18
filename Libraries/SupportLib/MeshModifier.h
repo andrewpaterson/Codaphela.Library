@@ -72,7 +72,8 @@ enum EMeshModifierParameterUnits
 //One of a modifier's settings, described for a panel to show and change (CMeshModifier::GetParameter): its name, its kind,
 //what it measures, the range it is shown over and its default.  A distance's range and default are shares of a size (the
 //scene's, a mesh's), as a distance that suits one mesh is far too small or too large for another: 0.01 is a hundredth of
-//it.  The range is what to show, not a limit: a value typed outside it is kept.
+//it.  The range is a panel's limit: CModifierStackPanel's number fields keep what's typed within it, so it's to cover
+//every useful value.  The modifier takes any value set in code (SetParameterValue).
 //noinspection UnusedField: read by SceneViewLib's CModifierStackPanel, which the analysed solutions don't build.
 struct SMeshModifierParameter
 {
