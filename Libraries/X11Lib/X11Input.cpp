@@ -453,6 +453,11 @@ void CX11Input::Key(unsigned int uiKeyCode, bool bPressed)
 		if (psTranslation->usEventCode == uiEventCode)
 		{
 			psEvent = masEvents.Add();
+			if (psEvent == NULL)
+			{
+				gcLogger.Error2(__METHOD__, " Cannot add a key event: it is lost.", NULL);
+				return;
+			}
 			memset(psEvent, 0, sizeof(SX11InputEvent));
 			psEvent->bKeyboard = true;
 			psEvent->iTick = miEventTick;

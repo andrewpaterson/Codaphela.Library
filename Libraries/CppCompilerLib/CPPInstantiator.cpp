@@ -19,6 +19,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 ** ------------------------------------------------------------------------ **/
 #include <ctype.h>
+#include "BaseLib/Logger.h"
 #include "CPPUnit.h"
 #include "CPPSyntaxCopier.h"
 #include "CPPSymbolKey.h"
@@ -4013,6 +4014,11 @@ void CCPPInstantiator::AddOutsideDefinition(ECPPOutsideDefinition eKind, CCPPSyn
 	SCPPOutsideDefinition*	psDefinition;
 
 	psDefinition = masOutsideDefinitions.Add();
+	if (psDefinition == NULL)
+	{
+		gcLogger.Error2(__METHOD__, " Cannot keep a template's definition outside its class.", NULL);
+		return;
+	}
 	memset(psDefinition, 0, sizeof(SCPPOutsideDefinition));
 	psDefinition->eKind = eKind;
 	psDefinition->pcDeclaration = pcDeclaration;

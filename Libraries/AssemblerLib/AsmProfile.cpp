@@ -22,6 +22,7 @@ along with Codaphela AssemblerLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdlib.h>
 #include <string.h>
 #include "BaseLib/TextFile.h"
+#include "BaseLib/Logger.h"
 #include "AsmProfile.h"
 
 
@@ -43,6 +44,11 @@ void CAsmProfile::Init(void)
 	maszTreeLabels.Init();
 	mcTreeLabels.Init();
 	psRoot = masTree.Add();
+	if (psRoot == NULL)
+	{
+		gcLogger.Error2(__METHOD__, " Cannot add the call tree's root.", NULL);
+		return;
+	}
 	memset(psRoot, 0, sizeof(SAsmCallTreeNode));
 	psRoot->uiLabel = ASM_TREE_NO_LABEL;
 	psRoot->iParent = -1;
@@ -436,6 +442,12 @@ uint32 CAsmProfile::TreeChild(uint32 uiParent, uint32 uiLabel)
 	}
 	uiNode = (uint32)masTree.NumElements();
 	psNode = masTree.Add();
+	if (psNode == NULL)
+	{
+		//Its counts go to the parent rather than nowhere.
+		gcLogger.Error2(__METHOD__, " Cannot add a node to the call tree.", NULL);
+		return uiParent;
+	}
 	memset(psNode, 0, sizeof(SAsmCallTreeNode));
 	psNode->uiLabel = uiLabel;
 	psNode->iParent = (int32)uiParent;

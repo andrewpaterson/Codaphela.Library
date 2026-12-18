@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela AssemblerLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/Logger.h"
 #include <stdlib.h>
 #include <string.h>
 #include "AsmProfileCounter.h"
@@ -219,6 +220,11 @@ void CAsmProfileCounts::Init(size uiFunctions, size uiLines)
 	masCallers.Init();
 	masNodes.Init();
 	psRoot = masNodes.Add();
+	if (psRoot == NULL)
+	{
+		gcLogger.Error2(__METHOD__, " Cannot add the call tree's root.", NULL);
+		return;
+	}
 	memset(psRoot, 0, sizeof(SAsmProfileNode));
 	psRoot->uiFunction = ASM_PROFILE_NO_FUNCTION;
 	psRoot->iParent = -1;

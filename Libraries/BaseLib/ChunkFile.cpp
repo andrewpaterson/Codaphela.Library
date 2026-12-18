@@ -347,6 +347,10 @@ bool CChunkFile::WriteChunkEnd(chunkName iChunkName)
 		if (psParent)
 		{
 			psIndexParent = psParent->cChunkIndex.mcChunkIndices.Add();
+			if (psIndexParent == NULL)
+			{
+				return false;
+			}
 			psIndexParent->Init(psElement->iChunkHeaderPos + sizeof(CChunkHeader), iChunkName, psElement->sHeader.miChunkSize);
 		}
 

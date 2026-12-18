@@ -333,7 +333,7 @@ Ptr<CRenderSceneMesh> CRenderScene::FindMesh(Ptr<CMeshEditor> pEditor)
 	for (i = 0; i < mapMeshes.NumElements(); i++)
 	{
 		pSceneMesh = mapMeshes.Get(i);
-		if (pSceneMesh->mpEditor == pEditor)
+		if (pSceneMesh.IsNotNull() && (pSceneMesh->mpEditor == pEditor))
 		{
 			return pSceneMesh;
 		}

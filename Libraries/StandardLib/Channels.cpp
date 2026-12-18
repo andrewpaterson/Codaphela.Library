@@ -618,6 +618,11 @@ bool CChannels::EndChange(void)
 			{
 				psAddedChannel = mpsChangingDesc->asAddedChannels.Get(i);
 				pcChannel = masChannelOffsets.Add();
+				if (pcChannel == NULL)
+				{
+					bResult = false;
+					break;
+				}
 				pcChannel->Init(psAddedChannel->iChannel, psAddedChannel->eType, psAddedChannel->bReverse);
 			}
 			miSize = mpsChangingDesc->iSize;

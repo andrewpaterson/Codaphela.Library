@@ -6,6 +6,25 @@
 #include "TestLib/Assert.h"
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// A call added to pcCalls; none if it can't be added (the test's counts
+// then fail).
+//
+//////////////////////////////////////////////////////////////////////////
+template<class O, class F>
+static void AddCall(CMemberCalls* pcCalls, O* pcObject, F fFunction)
+{
+	SMemberCall*	psCall;
+
+	psCall = pcCalls->Add();
+	if (psCall)
+	{
+		psCall->Init(pcObject, fFunction);
+	}
+}
+
+
 class CTestMemberCallsTarget
 {
 public:
@@ -57,7 +76,7 @@ public:
 	void AddsPlain(void)
 	{
 		mszCalled.Append("AddsPlain ");
-		mpcCalls->Add()->Init(this, &CTestMemberCallsTarget::Plain);
+		AddCall(mpcCalls, this, &CTestMemberCallsTarget::Plain);
 	}
 
 	void CallsAgain(void)
@@ -123,9 +142,9 @@ void TestMemberCallShapes(void)
 	sz.Init("Bob");
 	iValue = 7;
 
-	cCalls.Add()->Init(&cTarget, &CTestMemberCallsTarget::Plain);
-	cCalls.Add()->Init(&cTarget, &CTestMemberCallsTarget::With);
-	cCalls.Add()->Init(&cTarget, &CTestMemberCallsTarget::WithValue);
+	AddCall(&cCalls, &cTarget, &CTestMemberCallsTarget::Plain);
+	AddCall(&cCalls, &cTarget, &CTestMemberCallsTarget::With);
+	AddCall(&cCalls, &cTarget, &CTestMemberCallsTarget::WithValue);
 	AssertSize(3, cCalls.NumCalls());
 
 	cCalls.Call(&sz, &iValue);
@@ -175,9 +194,9 @@ void TestMemberCallsRemove(void)
 	cFirst.Init(&cCalls);
 	cSecond.Init(&cCalls);
 
-	cCalls.Add()->Init(&cFirst, &CTestMemberCallsTarget::Plain);
-	cCalls.Add()->Init(&cSecond, &CTestMemberCallsTarget::Plain);
-	cCalls.Add()->Init(&cFirst, &CTestMemberCallsTarget::Plain);
+	AddCall(&cCalls, &cFirst, &CTestMemberCallsTarget::Plain);
+	AddCall(&cCalls, &cSecond, &CTestMemberCallsTarget::Plain);
+	AddCall(&cCalls, &cFirst, &CTestMemberCallsTarget::Plain);
 
 	AssertTrue(cCalls.Remove(&cFirst));
 	AssertSize(1, cCalls.NumCalls());
@@ -209,9 +228,9 @@ void TestMemberCallsChangedWhileCalled(void)
 	cRemover.Init(&cCalls);
 	cAfter.Init(&cCalls);
 
-	cCalls.Add()->Init(&cRemover, &CTestMemberCallsTarget::RemovesItself);
-	cCalls.Add()->Init(&cRemover, &CTestMemberCallsTarget::Plain);
-	cCalls.Add()->Init(&cAfter, &CTestMemberCallsTarget::Plain);
+	AddCall(&cCalls, &cRemover, &CTestMemberCallsTarget::RemovesItself);
+	AddCall(&cCalls, &cRemover, &CTestMemberCallsTarget::Plain);
+	AddCall(&cCalls, &cAfter, &CTestMemberCallsTarget::Plain);
 
 	cCalls.Call(NULL, NULL);
 	AssertString("RemovesItself ", cRemover.mszCalled.Text());
@@ -249,7 +268,7 @@ void TestMemberCallsAddedAndRemovedWhileCalled(void)
 
 	for (i = 0; i < 20; i++)
 	{
-		cCalls.Add()->Init(&cAdder, &CTestMemberCallsTarget::AddsPlain);
+		AddCall(&cCalls, &cAdder, &CTestMemberCallsTarget::AddsPlain);
 	}
 	cCalls.Call(NULL, NULL);
 	AssertSize(40, cCalls.NumCalls());
@@ -260,10 +279,10 @@ void TestMemberCallsAddedAndRemovedWhileCalled(void)
 
 	//Again calls the calls from inside, and the remover takes the removed out there: the outer call doesn't call it.
 	cRemover.mpvOther = &cRemoved;
-	cCalls.Add()->Init(&cAgain, &CTestMemberCallsTarget::CallsAgain);
-	cCalls.Add()->Init(&cRemover, &CTestMemberCallsTarget::RemovesOther);
-	cCalls.Add()->Init(&cRemoved, &CTestMemberCallsTarget::Plain);
-	cCalls.Add()->Init(&cRemoved, &CTestMemberCallsTarget::Plain);
+	AddCall(&cCalls, &cAgain, &CTestMemberCallsTarget::CallsAgain);
+	AddCall(&cCalls, &cRemover, &CTestMemberCallsTarget::RemovesOther);
+	AddCall(&cCalls, &cRemoved, &CTestMemberCallsTarget::Plain);
+	AddCall(&cCalls, &cRemoved, &CTestMemberCallsTarget::Plain);
 	cCalls.Call(NULL, NULL);
 	AssertString("CallsAgain CallsAgain ", cAgain.mszCalled.Text());
 	AssertString("RemovesOther RemovesOther ", cRemover.mszCalled.Text());
@@ -298,15 +317,15 @@ void TestMemberCallsDerived(void)
 	cCalls.Init();
 	cDerived.Init(&cCalls);
 
-	cCalls.Add()->Init(&cDerived, &CTestMemberCallsTarget::Plain);
-	cCalls.Add()->Init(&cDerived, &CTestMemberCallsDerived::Derived);
+	AddCall(&cCalls, &cDerived, &CTestMemberCallsTarget::Plain);
+	AddCall(&cCalls, &cDerived, &CTestMemberCallsDerived::Derived);
 	cCalls.Call(NULL, NULL);
 	AssertString("Plain Derived ", cDerived.mszCalled.Text());
 
 	AssertTrue(cCalls.Remove(&cDerived));
 	AssertSize(0, cCalls.NumCalls());
 
-	cCalls.Add()->Init(&cDerived, &CTestMemberCallsTarget::Plain);
+	AddCall(&cCalls, &cDerived, &CTestMemberCallsTarget::Plain);
 	AssertTrue(cCalls.Remove((CTestMemberCallsTarget*)&cDerived));
 	AssertSize(0, cCalls.NumCalls());
 

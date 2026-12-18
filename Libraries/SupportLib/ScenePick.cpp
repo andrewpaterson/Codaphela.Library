@@ -354,7 +354,7 @@ Ptr<CScenePickMesh> CScenePick::FindOrAddMesh(Ptr<CInstanceMesh> pInstanceMesh)
 	for (i = 0; i < mapMeshes.NumElements(); i++)
 	{
 		pPickMesh = mapMeshes.Get(i);
-		if (pPickMesh->mpInstanceMesh == pInstanceMesh)
+		if (pPickMesh.IsNotNull() && (pPickMesh->mpInstanceMesh == pInstanceMesh))
 		{
 			return pPickMesh;
 		}
