@@ -74,7 +74,6 @@ void CModifierStackPanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	OMallocHeld<CScrollPane>(mpListPane, pWindow, pTheme);
 	mpListPane->SetContent(mpList);
 	mpListPane->SetAlignment(CSH_Stretch, CSV_Stretch);
-	mpListPane->SetDesiredSize(-1, MODIFIER_STACK_PANEL_LIST_HEIGHT);
 
 	OMallocHeld<CButton>(mpRemove, pWindow, pTheme, "Remove");
 	mpRemove->GetClickEvent()->Add(this, &CModifierStackPanel::RemoveClicked);
@@ -796,6 +795,32 @@ void CModifierStackPanel::FillList(void)
 	mpList->Select((miSelected >= 0) ? NumModifiers() - 1 - miSelected : NumModifiers());
 	mpList->GetSelectionEvent()->Add(this, &CModifierStackPanel::ListSelected);
 	mpList->InvalidateLayout();
+	SizeListPane();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The list's pane shows its rows and MODIFIER_STACK_PANEL_SPARE_ROWS more,
+// but no more than MODIFIER_STACK_PANEL_MAX_ROWS: a longer stack scrolls.
+// A row is the list's height over its rows, which are never none: the
+// Mesh row is always there.
+//
+//////////////////////////////////////////////////////////////////////////
+void CModifierStackPanel::SizeListPane(void)
+{
+	int32	iNumRows;
+	int32	iHeight;
+	int32	iShown;
+
+	iNumRows = mpList->NumRows();
+	iHeight = mpList->GetDesiredSize().y;
+	iShown = iNumRows + MODIFIER_STACK_PANEL_SPARE_ROWS;
+	if (iShown > MODIFIER_STACK_PANEL_MAX_ROWS)
+	{
+		iShown = MODIFIER_STACK_PANEL_MAX_ROWS;
+	}
+	mpListPane->SetDesiredSize(-1, (iHeight * iShown) / iNumRows);
 }
 
 

@@ -36,7 +36,8 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define MODIFIER_STACK_PANEL_WIDTH			280		//Pixels across, the rollout's fields included.
-#define MODIFIER_STACK_PANEL_LIST_HEIGHT	150		//The stack list's, before it scrolls.
+#define MODIFIER_STACK_PANEL_SPARE_ROWS		3		//Empty rows below the stack list's last, for modifiers to come.
+#define MODIFIER_STACK_PANEL_MAX_ROWS		10		//The stack list's rows shown, spare ones included, before it scrolls.
 #define MODIFIER_STACK_PANEL_BUTTON_SPACER	12		//Pixels between Remove and Up, more than between Up and Down, so that Remove stands apart.
 
 
@@ -118,6 +119,7 @@ public:
 
 protected:
 	void									FillList(void);
+	void									SizeListPane(void);
 	void									FillRollout(void);
 	void									FillMeshRollout(void);
 	void									AddParameterField(Ptr<CMeshModifier> pModifier, int32 iParameter);
