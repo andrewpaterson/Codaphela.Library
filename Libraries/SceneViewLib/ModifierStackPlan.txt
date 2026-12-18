@@ -1,5 +1,5 @@
-Status: in progress 2026-12-18 — steps 1 to 8 built (the panel on WindowInputTester's scene page, written up in SupportLib's scenes.md); open only for the questions, which may add steps
-Waiting on the user: Q1 to Q4
+Status: in progress 2026-12-18 — steps 1 to 8 built (the panel on WindowInputTester's scene page, written up in SupportLib's scenes.md); the answers to Q1 to Q4 added steps 9 to 12, not started
+Next: step 9, TestSceneViewLib, when the user says to build
 
 A modifier stack panel beside a scene view - plan
 =================================================
@@ -75,6 +75,17 @@ Steps
 8.  The design pages: SupportLib's scenes.md for the parameters and the stack's new parts; the panel where SceneViewLib
     is written up.
 
+9.  TestSceneViewLib (Q1): a test suite of SceneViewLib's, as TestWindowLib is WindowLib's, its CMakeLists.txt beside
+    its .sln, driving CModifierStackPanel's AddModifier, Select, RemoveSelected, MoveSelected, SetSelectedEnabled,
+    SetShowEndResult and SetParameter on editors of small meshes and checking their stacks, without showing a window.
+10. CListContainer passes a click on a control in a row to the control, a click elsewhere in the row selecting it (Q3);
+    the on/off box goes in each modifier's row of the panel's list, as 3ds Max's light bulb, and out of the rollout.
+    Tested in TestWindowLib; the lists that have no controls in their rows (the file chooser's) work as they did.
+11. Weld corners, corner merge, fix reversed and merge normals keep UVs, skin and materials, as edge collapse does
+    through SMeshRebuild, rather than refusing such meshes (Q2).  A plan of its own (SupportLib), each modifier a step
+    with its tests; then CanRebuild's refusal and scenes.md's Not done line go.
+12. HCP65's TestSupportLib65, Release, on the 65C64 and the W65C816, from private copies, after steps 9 to 11 (Q4).
+
 
 Questions for the user
 ----------------------
@@ -94,3 +105,6 @@ Q3  A modifier is turned on and off with the "On" box in its rollout, not with a
     CListContainer pass a click to a control in its row, so the box can go in the row?
 Q4  The 65 suites weren't run: SupportLib's new MeshModifierList.cpp and the parameter tables haven't been compiled for
     the 65C64 and the W65C816 (HCP65's TestSupportLib65).  Should they be (Release, both processors, a long run)?
+
+Answered 2026-12-18: Q1 "Add TestSceneViewLib" (step 9); Q2 "Teach them to keep them" (step 11); Q3 "Box in the
+row" (step 10); Q4 "Run both processors" (step 12).
