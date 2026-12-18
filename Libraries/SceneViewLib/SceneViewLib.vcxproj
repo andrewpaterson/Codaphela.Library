@@ -22,11 +22,13 @@
     <ClCompile Include="Turntable.cpp" />
     <ClCompile Include="SceneCanvasDraw.cpp" />
     <ClCompile Include="SceneView.cpp" />
+    <ClCompile Include="ModifierStackPanel.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Turntable.h" />
     <ClInclude Include="SceneCanvasDraw.h" />
     <ClInclude Include="SceneView.h" />
+    <ClInclude Include="ModifierStackPanel.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="ModifierStackPlan.txt" />

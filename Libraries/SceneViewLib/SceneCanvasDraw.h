@@ -68,7 +68,7 @@ typedef CArrayTemplate<STurntable>	CArrayTurntable;
 //The status label, which the page holds, says what's drawn and how (not which keys do what: those are whoever holds
 //it's to say); it's set outside the paint.
 //
-//SetScene draws a scene made rather than read; SceneChanged says it changed, and ScreenToPlane is where a point on the canvas is
+//SetScene draws a scene made rather than read; SceneChanged says it changed (its name NULL to keep the name), and ScreenToPlane is where a point on the canvas is
 //on the plane of the screen through what the view turns about.
 class CSceneCanvasDraw : public CCanvasDraw
 {

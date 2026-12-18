@@ -18,6 +18,9 @@
     <ClCompile Include="SceneView.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="ModifierStackPanel.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Turntable.h">
@@ -27,6 +30,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="SceneView.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="ModifierStackPanel.h">
       <Filter>Source</Filter>
     </ClInclude>
   </ItemGroup>

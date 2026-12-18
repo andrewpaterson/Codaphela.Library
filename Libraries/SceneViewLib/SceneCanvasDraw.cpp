@@ -335,13 +335,17 @@ CVulkanTarget* CSceneCanvasDraw::FindVulkanTarget(Ptr<CCanvas> pCanvas)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What the status calls the scene, and that it changed: its meshes'
-// editors' counters say what to make again, and the canvas is drawn again.
+// What the status calls the scene (NULL keeps the name it has), and that
+// it changed: its meshes' editors' counters say what to make again, and
+// the canvas is drawn again.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSceneCanvasDraw::SceneChanged(const char* szName)
 {
-	mszName.Set(szName);
+	if (szName != NULL)
+	{
+		mszName.Set(szName);
+	}
 	mbSceneChanged = true;
 	mbBoundsStale = true;
 	SetStatus();

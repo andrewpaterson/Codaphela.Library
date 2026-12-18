@@ -1,5 +1,6 @@
-Status: in progress 2026-12-18 — steps 1 to 4 built (modifier parameters; the stack's insert, remove, move, on/off and shown; the list of modifiers to add; a scene's mesh editors)
-Next: step 5, CModifierStackPanel in SceneViewLib
+Status: in progress 2026-12-18 — steps 1 to 7 built (modifier parameters; the stack's insert, remove, move, on/off and shown; the list of modifiers to add; a scene's mesh editors; CModifierStackPanel; on WindowInputTester's scene page; checked with the full Goober)
+Next: step 8, the design pages
+Waiting on the user: Q1 to Q4
 
 A modifier stack panel beside a scene view - plan
 =================================================
@@ -69,6 +70,9 @@ Steps
 7.  Checked on Xvfb with the full Goober (CommonLibraries' Tests/TestSupportLib's Input/Scene/Goober.DRG, 6,134 faces; HCP65's
     DRGView GOOBER.DRG is already reduced): edge collapse added, values changed, a second modifier, moved, turned off,
     show end result.  The collapse timed; a background thread (as CSculptBaker) if a rebuild is too slow.
+    Done 2026-12-18 on Xephyr :5, driven through XTest, Release x64: every control did what it says, and closing the
+    scene's tab freed the panel.  Edge collapse at its default (1% of the radius) takes Goober from 6,134 faces to 3,768
+    in 8 ms, at 3.9% to 2,000 in 12 ms (the whole stack made again, the panel's own timing): no thread is needed.
 8.  The design pages: SupportLib's scenes.md for the parameters and the stack's new parts; the panel where SceneViewLib
     is written up.
 
@@ -77,3 +81,17 @@ Questions for the user
 ----------------------
 
 (Kept as they come up while building, asked when the build stops.)
+
+Q1  SceneViewLib has no test suite: CSceneCanvasDraw::GetScene and CModifierStackPanel are checked only by building
+    WindowInputTester and using it on Xvfb (step 7).  Should SceneViewLib get a TestSceneViewLib, as WindowLib has
+    TestWindowLib, so the panel's adding, removing, moving and turning off are tested without a window shown?
+
+Q2  Weld corners, corner merge, fix reversed and merge normals do nothing to Goober: they refuse a mesh with UVs, a
+    skin or materials (their CanRebuild), and every mesh in a DRG has them.  Edge collapse keeps all three.  Should they
+    be taught to keep them (each a piece of work of its own), or be left out of the list when a mesh has them, or stay
+    as they are?
+Q3  A modifier is turned on and off with the "On" box in its rollout, not with a box in its row of the list as 3ds Max's
+    light bulb: a CListContainer row takes the click as a whole, so a check box in it can't be clicked.  Should
+    CListContainer pass a click to a control in its row, so the box can go in the row?
+Q4  The 65 suites weren't run: SupportLib's new MeshModifierList.cpp and the parameter tables haven't been compiled for
+    the 65C64 and the W65C816 (HCP65's TestSupportLib65).  Should they be (Release, both processors, a long run)?

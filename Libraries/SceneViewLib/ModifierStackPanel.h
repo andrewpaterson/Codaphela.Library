@@ -1,0 +1,124 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela SceneViewLib
+
+Codaphela SceneViewLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela SceneViewLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __MODIFIER_STACK_PANEL_H__
+#define __MODIFIER_STACK_PANEL_H__
+#include "BaseLib/ArrayInt.h"
+#include "StandardLib/Array.h"
+#include "SupportLib/MeshEditor.h"
+#include "WindowLib/Button.h"
+#include "WindowLib/CheckBox.h"
+#include "WindowLib/ComboBox.h"
+#include "WindowLib/ComponentEvent.h"
+#include "WindowLib/Form.h"
+#include "WindowLib/GridContainer.h"
+#include "WindowLib/Label.h"
+#include "WindowLib/ListContainer.h"
+#include "WindowLib/NumberField.h"
+#include "WindowLib/ScrollPane.h"
+
+
+#define MODIFIER_STACK_PANEL_WIDTH			280		//Pixels across, the rollout's fields included.
+#define MODIFIER_STACK_PANEL_LIST_HEIGHT	150		//The stack list's, before it scrolls.
+
+
+//A modifier stack as 3ds Max shows one, beside a view: the modifiers its editors share, a list to add one from and the
+//selected one's parameters in a rollout under them.  From the top: the "Modifier list" combo box, which adds the modifier
+//chosen above the selected one (above the mesh when the mesh is selected); the stack, the last modifier at the top and
+//"Mesh", the editors' own meshes, at the bottom; Remove, Up and Down for the selected modifier; "Show end result", which
+//off shows each editor's output only up to the selected modifier (CMeshModifierStack::SetShown); then the rollout: the
+//selected modifier's on/off box and its parameters (CMeshModifier::GetParameter), or the meshes' faces, corners, UV layers
+//and skins when the mesh is selected; and at the foot the faces before and after the stacks, and how long they took.
+//
+//It acts on every editor it's given (SetEditors), each modifier one object in all of their stacks (an instanced modifier),
+//so a change is the same change to each; what it adds it puts above the selected modifier in each stack, so editors that
+//had none keep its order.  A distance is shown as a percentage of the size it's given (the scene's radius), an angle in
+//degrees.  After each change the stacks are touched and the changed event is called, for whoever draws them; the counts
+//at the foot are made after the event that changed them, posted to the window, so changes that come together (a number
+//field dragged) make the outputs once.  Picking a mesh will give it the one editor picked.
+//Design page: Docs/libraries/supportlib/scenes.md
+class CModifierStackPanel : public CGridContainer
+{
+CONSTRUCTABLE(CModifierStackPanel);
+DESTRUCTABLE(CModifierStackPanel);
+protected:
+	SDialogLook*							mpsLook;  //Not held.
+	Ptr<CComboBox>							mpAdd;
+	Ptr<CListContainer>						mpList;
+	Ptr<CScrollPane>						mpListPane;
+	Ptr<CButton>							mpRemove;
+	Ptr<CButton>							mpUp;
+	Ptr<CButton>							mpDown;
+	Ptr<CCheckBox>							mpEndResult;
+	Ptr<CForm>								mpRollout;
+	Ptr<CLabel>								mpCounts;
+	CArray<CMeshEditor>						mapEditors;
+	CArray<CMeshModifier>					mapModifiers;  //The panel's, in their stacks' order: the first is at the bottom of the list.
+	CArray<CComponent>						maFields;  //The rollout's parameter fields,
+	CArrayInt								maiFieldParameters;  //and the parameter each is, at the same index.
+	Ptr<CCheckBox>							mpEnabled;  //The selected modifier's on/off box, NULL while the mesh is selected.
+	float64									mfSize;  //What a distance is a share of.
+	int32									miSelected;  //The selected modifier's index in mapModifiers, -1 for the mesh.
+	bool									mbCountsPosted;
+	CComponentEvent<CModifierStackPanel>	mcChanged;
+
+public:
+	void									Init(Ptr<CWindow> pWindow, SDialogLook* psLook);
+	void									Class(void) override;
+	void									Free(void) override;
+
+	void									SetEditors(CArray<CMeshEditor>* papEditors, float64 fSize);
+	int32									NumModifiers(void);
+	Ptr<CMeshModifier>						GetModifier(int32 iIndex);
+	int32									GetSelected(void) const;
+	bool									AddModifier(int32 iListed);
+	void									Select(int32 iModifier);
+	bool									RemoveSelected(void);
+	bool									MoveSelected(bool bUp);
+	void									SetSelectedEnabled(bool bEnabled);
+	void									SetShowEndResult(bool bEndResult);
+	void									SetParameter(int32 iParameter, float64 fValue);
+	CComponentEvent<CModifierStackPanel>*	GetChangeEvent(void);
+	void									UpdateCounts(void);
+
+	void									AddChosen(CComboBox* pcAdd);
+	void									ListSelected(CListContainer* pcList);
+	void									RemoveClicked(CButton* pcButton);
+	void									UpClicked(CButton* pcButton);
+	void									DownClicked(CButton* pcButton);
+	void									EndResultChanged(CCheckBox* pcBox);
+	void									EnabledChanged(CCheckBox* pcBox);
+	void									NumberChanged(CNumberField* pcField);
+	void									BoxChanged(CCheckBox* pcBox);
+	void									ChoiceChanged(CComboBox* pcChoice);
+
+protected:
+	void									FillList(void);
+	void									FillRollout(void);
+	void									FillMeshRollout(void);
+	void									AddParameterField(Ptr<CMeshModifier> pModifier, int32 iParameter);
+	int32									FindField(CComponent* pcField);
+	float64									ShownScale(const SMeshModifierParameter* psParameter);
+	void									ApplyShown(void);
+	void									Changed(void);
+};
+
+
+#endif // __MODIFIER_STACK_PANEL_H__
