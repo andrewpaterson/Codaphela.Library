@@ -19,7 +19,6 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
-#include <stdlib.h>
 #include "VectorShapes.h"
 #include "DiagramSVG.h"
 
@@ -181,24 +180,27 @@ static void AddDiagramDashes(CVectorPath* pcPath, SFloat64Vec2* asPoints, size u
 //////////////////////////////////////////////////////////////////////////
 static void WriteDiagramLine(CSVGWriter* pcWriter, SDiagramLine* psLine, SInt32Vec2 sOffset)
 {
-	CVectorPath		cPath;
-	SFloat64Vec2*	asPoints;
-	SFloat64Vec2	sHead;
-	SFloat64Vec2	sTail;
-	size			uiPoints;
-	size			i;
-	float64			fLength;
-	float64			fHeadX;
-	float64			fHeadY;
-	float64			fTailX;
-	float64			fTailY;
+	CVectorPath			cPath;
+	CArrayFloat64Vec2	acPoints;
+	SFloat64Vec2*		asPoints;
+	SFloat64Vec2		sHead;
+	SFloat64Vec2		sTail;
+	size				uiPoints;
+	size				i;
+	float64				fLength;
+	float64				fHeadX;
+	float64				fHeadY;
+	float64				fTailX;
+	float64				fTailY;
 
 	uiPoints = psLine->asPoints.NumElements();
 	if (uiPoints < 2)
 	{
 		return;
 	}
-	asPoints = (SFloat64Vec2*)malloc((lsize)sizeof(SFloat64Vec2) * uiPoints);
+	acPoints.Init();
+	acPoints.Resize(uiPoints);
+	asPoints = acPoints.GetData();
 	for (i = 0; i < uiPoints; i++)
 	{
 		asPoints[i].Init(psLine->asPoints.Get(i)->x + sOffset.x, psLine->asPoints.Get(i)->y + sOffset.y);
@@ -241,7 +243,7 @@ static void WriteDiagramLine(CSVGWriter* pcWriter, SDiagramLine* psLine, SInt32V
 					   psLine->szLabel.Text(), "diagram-line-label", SA_Middle);
 	}
 	pcWriter->EndGroup();
-	free(asPoints);
+	acPoints.Kill();
 }
 
 

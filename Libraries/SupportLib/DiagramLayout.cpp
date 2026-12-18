@@ -231,7 +231,7 @@ SInt32Vec2 CDiagramLayout::LayOut(EGraphDirection eDirection, int32 iWidth)
 		}
 		if (cLayout.GetLayoutSize().x > iWidth)
 		{
-			Wrap(&cLayout, iWidth);
+			Wrap(iWidth);
 		}
 	}
 	cLayout.Kill();
@@ -250,7 +250,7 @@ SInt32Vec2 CDiagramLayout::LayOut(EGraphDirection eDirection, int32 iWidth)
 // again (the layout's bends were for its layers).
 //
 //////////////////////////////////////////////////////////////////////////
-void CDiagramLayout::Wrap(CGraphLayout* pcLayout, int32 iWidth)
+void CDiagramLayout::Wrap(int32 iWidth)
 {
 	CArrayDiagramRows	asRows;
 	SDiagramRow*		psLayer;
@@ -276,7 +276,7 @@ void CDiagramLayout::Wrap(CGraphLayout* pcLayout, int32 iWidth)
 		iRight = 0;
 		for (j = 0; j < psLayer->aiBoxes.NumElements(); j++)
 		{
-			psBox = mpcDiagram->GetBox(psLayer->aiBoxes.GetValue(j));
+			psBox = GetRowBox(psLayer, j);
 			iLeft = ((j == 0) || (psBox->sPosition.x < iLeft)) ? psBox->sPosition.x : iLeft;
 			iRight = ((j == 0) || (psBox->sPosition.x + psBox->sSize.x > iRight)) ? psBox->sPosition.x + psBox->sSize.x : iRight;
 		}
@@ -291,7 +291,7 @@ void CDiagramLayout::Wrap(CGraphLayout* pcLayout, int32 iWidth)
 			iHeight = psLayer->iBottom - psLayer->iTop;
 			for (j = 0; j < psRow->aiBoxes.NumElements(); j++)
 			{
-				psBox = mpcDiagram->GetBox(psRow->aiBoxes.GetValue(j));
+				psBox = GetRowBox(psRow, j);
 				psBox->sPosition.x += iShift;
 				psBox->sPosition.y += iY - psLayer->iTop;
 			}
@@ -309,7 +309,7 @@ void CDiagramLayout::Wrap(CGraphLayout* pcLayout, int32 iWidth)
 			iHeight = 0;
 			for (j = uiStart; j < psLayer->aiBoxes.NumElements(); j++)
 			{
-				psBox = mpcDiagram->GetBox(psLayer->aiBoxes.GetValue(j));
+				psBox = GetRowBox(psLayer, j);
 				if ((j > uiStart) && (iRowWidth + DIAGRAM_NODE_GAP + psBox->sSize.x > iWidth))
 				{
 					break;
@@ -325,7 +325,7 @@ void CDiagramLayout::Wrap(CGraphLayout* pcLayout, int32 iWidth)
 			iX = (iX < 0) ? 0 : iX;
 			for (; uiStart < j; uiStart++)
 			{
-				psBox = mpcDiagram->GetBox(psLayer->aiBoxes.GetValue(uiStart));
+				psBox = GetRowBox(psLayer, uiStart);
 				psBox->sPosition = SInt32Vec2(iX, iY + (iHeight - psBox->sSize.y) / 2);
 				iX += psBox->sSize.x + DIAGRAM_NODE_GAP;
 				psRow->aiBoxes.Add(psLayer->aiBoxes.GetValue(uiStart));
@@ -447,6 +447,17 @@ void CDiagramLayout::Route(size uiLine)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A row's uiIndex'th box, left to right.
+//
+//////////////////////////////////////////////////////////////////////////
+SDiagramBox* CDiagramLayout::GetRowBox(SDiagramRow* psRow, size uiIndex)
+{
+	return mpcDiagram->GetBox(psRow->aiBoxes.GetValue(uiIndex));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The row a box is in, the last row if none holds it.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -481,15 +492,15 @@ int32 CDiagramLayout::FindGap(SDiagramRow* psRow, int32 iX)
 	int32			iDistance;
 	int32			iBestDistance;
 
-	psBox = mpcDiagram->GetBox(psRow->aiBoxes.GetValue(0));
+	psBox = GetRowBox(psRow, 0);
 	iBest = psBox->sPosition.x - DIAGRAM_NODE_GAP / 2;
 	iBestDistance = (iBest > iX) ? iBest - iX : iX - iBest;
 	for (i = 0; i < psRow->aiBoxes.NumElements(); i++)
 	{
-		psBox = mpcDiagram->GetBox(psRow->aiBoxes.GetValue(i));
+		psBox = GetRowBox(psRow, i);
 		if (i + 1 < psRow->aiBoxes.NumElements())
 		{
-			psNext = mpcDiagram->GetBox(psRow->aiBoxes.GetValue(i + 1));
+			psNext = GetRowBox(psRow, i + 1);
 			iGap = (psBox->sPosition.x + psBox->sSize.x + psNext->sPosition.x) / 2;
 		}
 		else

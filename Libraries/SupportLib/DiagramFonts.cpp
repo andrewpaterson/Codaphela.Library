@@ -133,9 +133,8 @@ int32 CDiagramFonts::MeasureWidth(EDiagramFont eFont, const char* szText)
 	int				iAdvance;
 	int				iUnitsPerEm;
 
-	pcFont = &macFonts[eFont];
-	iUnitsPerEm = pcFont->GetUnitsPerEm();
-	if (!mabLoaded[eFont] || (iUnitsPerEm <= 0))
+	pcFont = GetLoaded(eFont, &iUnitsPerEm);
+	if (pcFont == NULL)
 	{
 		return 0;
 	}
@@ -155,7 +154,7 @@ int32 CDiagramFonts::MeasureWidth(EDiagramFont eFont, const char* szText)
 		}
 	}
 	cReader.Kill();
-	return (int32)((iTotal * DIAGRAM_UNITS_PER_EM + iUnitsPerEm - 1) / iUnitsPerEm);
+	return ToUnits(iTotal, iUnitsPerEm);
 }
 
 
@@ -170,13 +169,12 @@ int32 CDiagramFonts::GetAscent(EDiagramFont eFont)
 	CTrueTypeFont*	pcFont;
 	int				iUnitsPerEm;
 
-	pcFont = &macFonts[eFont];
-	iUnitsPerEm = pcFont->GetUnitsPerEm();
-	if (!mabLoaded[eFont] || (iUnitsPerEm <= 0))
+	pcFont = GetLoaded(eFont, &iUnitsPerEm);
+	if (pcFont == NULL)
 	{
 		return DIAGRAM_UNITS_PER_EM;
 	}
-	return (pcFont->GetAscender() * DIAGRAM_UNITS_PER_EM + iUnitsPerEm - 1) / iUnitsPerEm;
+	return ToUnits(pcFont->GetAscender(), iUnitsPerEm);
 }
 
 
@@ -193,15 +191,41 @@ int32 CDiagramFonts::GetLineHeight(EDiagramFont eFont)
 	int				iUnitsPerEm;
 	int				iDescender;
 
-	pcFont = &macFonts[eFont];
-	iUnitsPerEm = pcFont->GetUnitsPerEm();
-	if (!mabLoaded[eFont] || (iUnitsPerEm <= 0))
+	pcFont = GetLoaded(eFont, &iUnitsPerEm);
+	if (pcFont == NULL)
 	{
 		return DIAGRAM_UNITS_PER_EM * 5 / 4;
 	}
 	iDescender = pcFont->GetDescender();
 	iDescender = (iDescender < 0) ? -iDescender : iDescender;
-	return ((pcFont->GetAscender() + iDescender) * DIAGRAM_UNITS_PER_EM + iUnitsPerEm - 1) / iUnitsPerEm;
+	return ToUnits(pcFont->GetAscender() + iDescender, iUnitsPerEm);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A font that is loaded, and its units per em; NULL if it isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+CTrueTypeFont* CDiagramFonts::GetLoaded(EDiagramFont eFont, int* piUnitsPerEm)
+{
+	*piUnitsPerEm = macFonts[eFont].GetUnitsPerEm();
+	if (!mabLoaded[eFont] || (*piUnitsPerEm <= 0))
+	{
+		return NULL;
+	}
+	return &macFonts[eFont];
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A length in a font's units as diagram units at one em, rounded up.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CDiagramFonts::ToUnits(int64 iFontUnits, int iUnitsPerEm)
+{
+	return (int32)((iFontUnits * DIAGRAM_UNITS_PER_EM + iUnitsPerEm - 1) / iUnitsPerEm);
 }
 
 

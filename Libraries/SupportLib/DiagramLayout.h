@@ -75,7 +75,9 @@ public:
 
 	bool			Layout(CDiagram* pcDiagram, CDiagramFonts* pcFonts, SDiagramBudget* psBudget);
 	EGraphDirection	GetDirection(void) const;
+	//noinspection UnusedLibraryFunction: TestDiagramLayout checks a layout by it, which the analysed solutions don't build.
 	size			NumWrapped(void) const;
+	//noinspection UnusedLibraryFunction: TestDiagramLayout checks a layout by it, which the analysed solutions don't build.
 	size			NumDropped(void) const;
 	SInt32Vec2		GetSize(void) const;
 
@@ -86,8 +88,9 @@ protected:
 	bool			Fits(SInt32Vec2 sSize, SDiagramBudget* psBudget);
 	bool			DropDetail(void);
 	void			KillRows(void);
-	void			Wrap(CGraphLayout* pcLayout, int32 iWidth);
+	void			Wrap(int32 iWidth);
 	void			Route(size uiLine);
+	SDiagramBox*	GetRowBox(SDiagramRow* psRow, size uiIndex);
 	size			FindRow(size uiBox);
 	int32			FindGap(SDiagramRow* psRow, int32 iX);
 	void			Normalise(void);

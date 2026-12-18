@@ -48,6 +48,10 @@ public:
 	int32	GetLineHeight(EDiagramFont eFont);
 	void	Measure(CDiagram* pcDiagram);
 	void	MeasureBox(CDiagram* pcDiagram, size uiBox);
+
+protected:
+	CTrueTypeFont*	GetLoaded(EDiagramFont eFont, int* piUnitsPerEm);
+	static int32	ToUnits(int64 iFontUnits, int iUnitsPerEm);
 };
 
 
