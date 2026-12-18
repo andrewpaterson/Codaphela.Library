@@ -63,6 +63,15 @@ C. Diagram model and flowcharts (SupportLib)
       the widest line plus padding.
   C3: Placed by CGraphLayout; boxes, lines and arrowheads made as vector paths (VectorShapes.h), written by B.
       CRichFlowchart's box and arrow sizes reused, not copied.
+      The layout takes a space budget, not just a direction: a target width, and a height that is limited or free.
+      The website is a column about 40 to 45em wide that scrolls down; the IDE's places differ (an editor tab is
+      wide, the preview beside the editor about square, a bottom tool window wide and short).  With it:
+      - the direction chosen by shape for flowcharts (the compiler's chain left to right in a wide place, top to
+        bottom on the site); inheritance stays vertical, bases above;
+      - a layer too wide for the budget wraps into rows (a class with twelve derived classes), new work in
+        CGraphLayout or in the model around it;
+      - when space runs out, less important boxes drop to their names before anything shrinks.
+      HCP65-IDE's ClassExplorerPlan.txt builds on this.
   C4: TestSupportLib: the compiler page's flowchart (TestGraphLayoutCompiler's graph) against an expected .svg.
 
 D. hcp65index -diagrams (HCP65-IDE)
