@@ -19,7 +19,6 @@ along with Codaphela MeshLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ConstructorCall.h"
-#include "BaseLib/UTF16.h"
 #include "TextUTF16Long.h"
 #include "TextUTF16Short.h"
 #include "TextUTF16Multi.h"
@@ -92,18 +91,6 @@ bool CText::Load(CObjectReader* pcFile)
 bool CText::Save(CObjectWriter* pcFile)
 {
 	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CText::AddUTF16(Ptr<CFont> pFont, uint16* szText, size uiLength)
-{
-	CUTF16	cUTF16;
-
-	cUTF16.Init(szText, uiLength);
 }
 
 

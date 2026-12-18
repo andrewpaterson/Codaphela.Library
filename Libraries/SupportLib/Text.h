@@ -46,8 +46,6 @@ public:
 	bool				Load(CObjectReader* pcFile) override;
 	bool				Save(CObjectWriter* pcFile) override;
 
-	void				AddUTF16(Ptr<CFont> pFont, uint16* szText, size uiLength);
-
 	CMallocator*		GetMalloc(void) const;
 
 	CTextRun*			AllocateRun(CFont* pcFont);
