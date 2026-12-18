@@ -1,5 +1,6 @@
 #include "BaseLib/DiskFile.h"
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/NaiveFile.h"
 #include "BaseLib/TextFile.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertFile.h"
@@ -263,6 +264,37 @@ void TestDiskFileWrite(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A whole file written from memory and read back; with no name it isn't
+// written (and makes no file to free).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDiskFileNaiveWrite(void)
+{
+	CNaiveFile	cWrite;
+	CNaiveFile	cRead;
+	CFileUtil	cFileUtil;
+	char		szData[] = "Naive";
+
+	cFileUtil.TouchDir("Output");
+	cFileUtil.Delete("Output" _FS_ "Naive.txt");
+
+	cWrite.Init(szData, 5);
+	AssertFalse(cWrite.Write(NULL));
+	AssertTrue(cWrite.Write("Output" _FS_ "Naive.txt"));
+	cWrite.Kill();
+
+	cRead.Init();
+	AssertTrue(cRead.Read("Output" _FS_ "Naive.txt"));
+	AssertLong(5, cRead.Size());
+	AssertInt(0, cRead.Compare(szData, 5));
+	cRead.Kill();
+
+	cFileUtil.Delete("Output" _FS_ "Naive.txt");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDiskFile(void)
@@ -272,6 +304,7 @@ void TestDiskFile(void)
 	TestDiskFileWrite();
 	TestDiskFileComplex();
 	TestDiskFileTruncate();
+	TestDiskFileNaiveWrite();
 
 	TestStatistics();
 }

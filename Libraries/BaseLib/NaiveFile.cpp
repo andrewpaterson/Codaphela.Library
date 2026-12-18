@@ -150,23 +150,27 @@ bool CNaiveFile::Read(CAbstractFile* pcAbstractFile)
 bool CNaiveFile::Write(const char* szFilename)
 {
 	CFileBasic	cFile;
+	bool		bResult;
 
-	cFile.Init(DiskFile(szFilename));
-
-	if (szFilename)
+	if (szFilename == NULL)
 	{
-		mszFilename.Kill();
-		mszFilename.Init(szFilename);
-		if (cFile.Open(EFM_Write_Replace))
-		{
-			cFile.WriteData(mpvMem, (int)miSize);
-			cFile.Close();
-			cFile.Kill();
-			return true;
-		}
-		cFile.Kill();
+		return false;
 	}
-	return false;
+
+	mszFilename.Kill();
+	mszFilename.Init(szFilename);
+	cFile.Init(DiskFile(szFilename));
+	bResult = cFile.Open(EFM_Write_Replace);
+	if (bResult)
+	{
+		bResult = cFile.WriteData(mpvMem, (lsize)miSize);
+		if (!cFile.Close())
+		{
+			bResult = false;
+		}
+	}
+	cFile.Kill();
+	return bResult;
 }
 
 
