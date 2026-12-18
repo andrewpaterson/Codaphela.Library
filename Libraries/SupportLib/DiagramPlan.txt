@@ -1,5 +1,5 @@
 Status: not started 2026-12-18 — planned with the user; nothing built
-Next: A1 to A3, the switch to Inter, on its own
+Next: A1 to A3, the switch to Inter, on its own (stage 1 of the order across the three plans)
 
 The website's diagrams drawn by our own code (plan, 2026-12-18)
 ================================================================
@@ -58,6 +58,27 @@ Design constraints (2026-12-18)
   5. The model's unit is fine enough to zoom: 64 units an em, not 16, chosen before any coordinates are tested.
   6. A class is named by the index's symbol key (templates, nested classes and the same name in two repositories
      told apart), in the model, F5, F6 and the explorer's history.
+
+
+Order across the three plans (agreed 2026-12-18)
+------------------------------------------------
+  This plan, HCP65-IDE's ClassExplorerPlan.txt and HCP65/Website/DocsPlan.txt J, built in this order; each stage
+  ends with something usable, and (user) marks where the user decides.
+   1. Fonts: A1 to A3, on their own.  (user) the table-heavy pages looked over in Inter.
+   2. Measurements: ClassExplorerPlan.txt 0a to 0e, beside stage 1.  (user) the measure and ring 2's budget.
+   3. The SVG writer and the model: B and C1, made to the design constraints from the start.
+   4. Flowcharts: C2 to C4, measured, laid out to the space budget, tested by their properties.
+   5. On the site: D and E, the glightbox wrapping tried in the live preview first; mermaid.js goes.  (user) the
+      two flowcharts against today's.
+   6. The IDE's preview: F3, CRichFlowchart a viewer of the model.
+   7. The shared IndexLib parts: ClassExplorerPlan.txt steps 0 and 2 (the importance function for classes and
+      methods, with stage 2's measure; the rings, budgets and folding), used by the site and the explorer.
+   8. Class diagrams in pages: F1, F2, F4, F5, F6.
+   9. Class pages, the pilot: DocsPlan.txt J1 to J4 and J7 (SupportLib's maps).  (user) the format on real pages.
+  10. Documentation-aware refactorings: DocsPlan.txt J5, before the bulk of the write-up.
+  11. The write-up: DocsPlan.txt J6, library by library.  (user) each library before it is committed.
+  12. The explorer: ClassExplorerPlan.txt steps 1, 3, 4 and 5, beside stage 11 any time after stage 7; step 5
+      after using it.
 
 
 A. Fonts (HCP65-IDE, HCP65/Website)
