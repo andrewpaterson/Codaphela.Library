@@ -1626,6 +1626,33 @@ static int MeshEdgeCollapseSideFace(SMeshEdgeCollapse* ps, int iGo, int iKeep, i
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The next face at a corner, from *piFaceCorner on, that joining the corner
+// to iOther changes: one still there that doesn't have iOther in it.  Gives
+// its index and the corner's place in it, and moves *piFaceCorner past it.
+// NULL past the last.
+//
+//////////////////////////////////////////////////////////////////////////
+static SMeshEdgeCollapseFace* MeshEdgeCollapseNextChangedFace(SMeshEdgeCollapse* ps, int* piFaceCorner, int iOther, int* piFace, int* piCorner)
+{
+	SMeshEdgeCollapseFace*	psFace;
+
+	while (*piFaceCorner >= 0)
+	{
+		*piFace = *piFaceCorner / NUM_FACE_CORNERS;
+		*piCorner = *piFaceCorner % NUM_FACE_CORNERS;
+		psFace = ps->asFaces.Get(*piFace);
+		*piFaceCorner = psFace->aiNextFaceCorner[*piCorner];
+		if ((psFace->aiVertex[0] >= 0) && (MeshEdgeCollapseCornerOf(psFace, iOther) < 0))
+		{
+			return psFace;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Twice the signed area of a UV triangle.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1674,16 +1701,8 @@ static bool MeshEdgeCollapseUVsKeepFacing(SMeshEdgeCollapse* ps, int iKeep, int 
 		iVertex = (iEnd == 0) ? iGo : iKeep;
 		iOther = (iEnd == 0) ? iKeep : iGo;
 		iFaceCorner = ps->asVertices.Get(iVertex)->iFirstFaceCorner;
-		while (iFaceCorner >= 0)
+		for (psFace = MeshEdgeCollapseNextChangedFace(ps, &iFaceCorner, iOther, &iFace, &iCorner); psFace != NULL; psFace = MeshEdgeCollapseNextChangedFace(ps, &iFaceCorner, iOther, &iFace, &iCorner))
 		{
-			iFace = iFaceCorner / NUM_FACE_CORNERS;
-			iCorner = iFaceCorner % NUM_FACE_CORNERS;
-			psFace = ps->asFaces.Get(iFace);
-			iFaceCorner = psFace->aiNextFaceCorner[iCorner];
-			if ((psFace->aiVertex[0] < 0) || (MeshEdgeCollapseCornerOf(psFace, iOther) >= 0))
-			{
-				continue;
-			}
 
 			iSide = bNewPlace ? -1 : MeshEdgeCollapseSideFace(ps, iGo, iKeep, iFace);
 			for (uiLayer = 0; uiLayer < ps->acUVLayers.NumElements(); uiLayer++)
@@ -1774,16 +1793,8 @@ static bool MeshEdgeCollapseNormalsKeepFacing(SMeshEdgeCollapse* ps, int iKeep, 
 		iVertex = (iEnd == 0) ? iGo : iKeep;
 		iOther = (iEnd == 0) ? iKeep : iGo;
 		iFaceCorner = ps->asVertices.Get(iVertex)->iFirstFaceCorner;
-		while (iFaceCorner >= 0)
+		for (psFace = MeshEdgeCollapseNextChangedFace(ps, &iFaceCorner, iOther, &iFace, &iCorner); psFace != NULL; psFace = MeshEdgeCollapseNextChangedFace(ps, &iFaceCorner, iOther, &iFace, &iCorner))
 		{
-			iFace = iFaceCorner / NUM_FACE_CORNERS;
-			iCorner = iFaceCorner % NUM_FACE_CORNERS;
-			psFace = ps->asFaces.Get(iFace);
-			iFaceCorner = psFace->aiNextFaceCorner[iCorner];
-			if ((psFace->aiVertex[0] < 0) || (MeshEdgeCollapseCornerOf(psFace, iOther) >= 0))
-			{
-				continue;
-			}
 
 			MeshEdgeCollapseFaceNormal(ps, psFace, -1, NULL, &sOld);
 			MeshEdgeCollapseFaceNormal(ps, psFace, iVertex, psPoint, &sNew);
@@ -1926,16 +1937,8 @@ static void MeshEdgeCollapseJoinDetails(SMeshEdgeCollapse* ps, int iKeep, int iG
 	}
 
 	iFaceCorner = ps->asVertices.Get(iGo)->iFirstFaceCorner;
-	while (iFaceCorner >= 0)
+	for (psFace = MeshEdgeCollapseNextChangedFace(ps, &iFaceCorner, iKeep, &iFace, &iCorner); psFace != NULL; psFace = MeshEdgeCollapseNextChangedFace(ps, &iFaceCorner, iKeep, &iFace, &iCorner))
 	{
-		iFace = iFaceCorner / NUM_FACE_CORNERS;
-		iCorner = iFaceCorner % NUM_FACE_CORNERS;
-		psFace = ps->asFaces.Get(iFace);
-		iFaceCorner = psFace->aiNextFaceCorner[iCorner];
-		if ((psFace->aiVertex[0] < 0) || (MeshEdgeCollapseCornerOf(psFace, iKeep) >= 0))
-		{
-			continue;
-		}
 		iSide = MeshEdgeCollapseSideFace(ps, iGo, iKeep, iFace);
 		if (iSide < 0)
 		{
