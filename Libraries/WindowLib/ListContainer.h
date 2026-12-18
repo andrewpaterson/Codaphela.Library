@@ -41,7 +41,8 @@ class CScrollPane;
 //parts of every row line up (a menu's captions and shortcuts say).  A disabled row, like a separator, can't be selected.
 //
 //The list is hit as a whole, like a button, so it has the pointer over it and takes focus, not the components in its
-//rows.  The selected row is drawn over the selected highlight and the row under the pointer, unless it is selected or
+//rows.  A list whose rows hold controls (SetControlsInRows), as a modifier stack's on/off boxes, gives a press on a
+//control that can take focus to the control, and anywhere else in its row selects the row as before.  The selected row is drawn over the selected highlight and the row under the pointer, unless it is selected or
 //disabled, over the hover highlight.  Each highlight covers its row across the whole width of the list.
 //
 //Pressing a row selects it and releasing over the selected row activates it.  Up, down, home, end, page up and page
@@ -104,6 +105,7 @@ protected:
 	Ptr<CFillContainer>				mpFindNote;  //Shows it: the scroll pane's note while a row is being found.
 	Ptr<CClearCanvasDraw>			mpFindBorder;
 	Ptr<CLabel>						mpFindLabel;
+	bool							mbControlsInRows;  //A control in a row is hit, not the list (SetControlsInRows).
 
 public:
 	void			Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme);
@@ -153,6 +155,8 @@ public:
 	void			SetDoubleClickActivates(bool bDoubleClickActivates);
 	bool			IsDoubleClickActivates(void) const;
 	void			SetPageRows(int32 iPageRows);
+	void			SetControlsInRows(bool bControlsInRows);
+	bool			IsControlsInRows(void) const;
 	void			SetWrapAround(bool bWrapAround);
 	void			SetHighlightColours(ARGB32 sSelected, ARGB32 sHover);
 	void			SetHighlightDraws(Ptr<CCanvasDraw> pSelected, Ptr<CCanvasDraw> pHover);
@@ -163,6 +167,7 @@ public:
 	CComponentEvent<CListContainer>*	GetActivationEvent(void);
 
 	void			Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize) override;
+	Ptr<CComponent>	FindComponentAt(int x, int y) override;
 	bool			IsChildDrawn(CComponent* pcChild) override;
 	bool			WantsEnter(void) override;
 	bool			WantsEscape(void) override;

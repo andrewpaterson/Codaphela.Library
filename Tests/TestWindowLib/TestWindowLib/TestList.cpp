@@ -4,7 +4,9 @@
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "WindowLib/Window.h"
+#include "WindowLib/CheckBox.h"
 #include "WindowLib/ClearCanvasDraw.h"
+#include "WindowLib/JewelTheme.h"
 #include "WindowLib/ListContainer.h"
 #include "WindowLib/Label.h"
 #include "WindowLib/ScrollPane.h"
@@ -15,6 +17,7 @@
 #include "TestWindow.h"
 #include "TestLabel.h"
 #include "TestScrollPane.h"
+#include "TestMenu.h"
 
 
 #define AssertLog(e)	AssertString(e, szLog.Text()); szLog.Clear()
@@ -910,6 +913,95 @@ void TestListTypeToFind(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Three rows, each a check box with no caption then a 40x10 canvas.  The
+// list is hit as a whole until it has controls in its rows: then a press
+// on a box ticks the box and leaves the selection, and a press elsewhere
+// in a row selects the row.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestListControlsInRows(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>				pTestWindow;
+		Ptr<CListContainer>			pList;
+		Ptr<CWindowTheme>			pTheme;
+		CTestListListener			cListener;
+		CPointer					pNull;
+		CChars						szLog;
+		int32						i;
+		int32						iRow;
+		Ptr<CCanvas>				apItems[3];
+		Ptr<CCheckBox>				apBox[3];
+
+		szLog.Init();
+		cListener.Init(&szLog);
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 100, 100, (char*)NULL);
+		pTestWindow = OMallocHeldByRoot<CWindow>("List Controls Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
+		pList = OMalloc<CListContainer>(pTestWindow, pTheme);
+		pList->GetSelectionEvent()->Add(&cListener, &CTestListListener::SelectionChanged);
+		pTestWindow->SetContainer(pList);
+		for (i = 0; i < 3; i++)
+		{
+			iRow = pList->AddRow();
+			apBox[i] = OMalloc<CCheckBox>(pTestWindow, pTheme, "");
+			apItems[i] = CreateListItem(pTestWindow, 40, 10, Set32BitColour((uint8)0x10, (uint8)0x20, (uint8)0x30));
+			AssertTrue(pList->AddToRow(iRow, apBox[i], 0));
+			AssertTrue(pList->AddToRow(iRow, apItems[i], 1, 1, 1));
+		}
+		pTestWindow->Layout();
+
+		AssertFalse(pList->IsControlsInRows());
+		AssertTrue(pTestWindow->FindComponentAt(ComponentCentre(apBox[1]).x, ComponentCentre(apBox[1]).y) == pList);
+
+		pList->SetControlsInRows(true);
+		AssertTrue(pList->IsControlsInRows());
+		AssertTrue(pTestWindow->FindComponentAt(ComponentCentre(apBox[1]).x, ComponentCentre(apBox[1]).y) == apBox[1]);
+		AssertTrue(pTestWindow->FindComponentAt(ComponentCentre(apItems[1]).x, ComponentCentre(apItems[1]).y) == pList);
+
+		//A press on a box ticks it, and the list's selection stays.
+		MoveTo(pTestWindow, ComponentCentre(apBox[1]));
+		pTestWindow->InputCommand(CIC_ActivateComponent, true);
+		pTestWindow->InputCommand(CIC_ExecuteComponent, true);
+		AssertTrue(apBox[1]->IsTicked());
+		AssertFalse(apBox[0]->IsTicked());
+		AssertLog("");
+		AssertInt(-1, pList->GetSelected());
+
+		//A press beside it selects its row.
+		MoveTo(pTestWindow, ComponentCentre(apItems[2]));
+		pTestWindow->InputCommand(CIC_ActivateComponent, true);
+		pTestWindow->InputCommand(CIC_ExecuteComponent, true);
+		AssertLog("Selected:2;");
+		AssertFalse(apBox[2]->IsTicked());
+
+		//Off again, the box is the list's.
+		pList->SetControlsInRows(false);
+		MoveTo(pTestWindow, ComponentCentre(apBox[0]));
+		pTestWindow->InputCommand(CIC_ActivateComponent, true);
+		pTestWindow->InputCommand(CIC_ExecuteComponent, true);
+		AssertLog("Selected:0;");
+		AssertFalse(apBox[0]->IsTicked());
+
+		szLog.Kill();
+		for (i = 0; i < 3; i++)
+		{
+			apBox[i] = NULL;
+			apItems[i] = NULL;
+		}
+		pList = NULL;
+		pTheme = NULL;
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+	}
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestList(void)
@@ -922,6 +1014,7 @@ void TestList(void)
 	TestListKeysScroll();
 	TestListMultiSelect();
 	TestListTypeToFind();
+	TestListControlsInRows();
 
 	ObjectsFlush();
 	ObjectsKill();

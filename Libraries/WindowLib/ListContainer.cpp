@@ -62,6 +62,7 @@ void CListContainer::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mbFindActions = false;
 	mbFindMatched = false;
 	mszFind.Init();
+	mbControlsInRows = false;
 	SetCanGetFocus(true);
 
 	OMallocHeld<CClearCanvasDraw>(mpSelectedDraw, pTheme->GetColour(TC_ListSelected));
@@ -118,6 +119,7 @@ void CListContainer::Class(void)
 	M_Pointer(mpSelectedBands);
 	M_Pointer(mpTheme);
 	U_Bool(mbTypeToFind);
+	U_Bool(mbControlsInRows);
 	U_Bool(mbFindActions);
 	U_Bool(mbFindMatched);
 	U_String(mszFind);
@@ -680,6 +682,40 @@ void CListContainer::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 {
 	CGridContainer::Layout(sPosition, sAreaSize);
 	UpdateHighlights();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The list, as it is hit as a whole; or with controls in its rows, the
+// innermost component under the point that can take focus, if there's
+// one between it and the list.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CComponent> CListContainer::FindComponentAt(int x, int y)
+{
+	Ptr<CComponent>	pFound;
+	Ptr<CComponent>	pComponent;
+	size			i;
+
+	pFound = CGridContainer::FindComponentAt(x, y);
+	if (!mbControlsInRows || (&pFound != this))
+	{
+		return pFound;
+	}
+
+	for (i = maChildren.NumElements(); i > 0; i--)
+	{
+		pComponent = maChildren.Get(i - 1)->FindComponentAt(x, y);
+		for (; pComponent.IsNotNull() && (&pComponent != this); pComponent = pComponent->GetParent())
+		{
+			if (pComponent->CanGetFocus())
+			{
+				return pComponent;
+			}
+		}
+	}
+	return pFound;
 }
 
 
@@ -1639,6 +1675,8 @@ bool CListContainer::IsSelectOnHover(void) const { return mbSelectOnHover; }
 void CListContainer::SetDoubleClickActivates(bool bDoubleClickActivates) { mbDoubleClickActivates = bDoubleClickActivates; msDoubleClick.Forget(); }
 bool CListContainer::IsDoubleClickActivates(void) const { return mbDoubleClickActivates; }
 void CListContainer::SetPageRows(int32 iPageRows) { miPageRows = iPageRows < 1 ? 1 : iPageRows; LayoutChanged(); }  //A page when no scroll pane shows the list.
+void CListContainer::SetControlsInRows(bool bControlsInRows) { mbControlsInRows = bControlsInRows; }
+bool CListContainer::IsControlsInRows(void) const { return mbControlsInRows; }
 void CListContainer::SetWrapAround(bool bWrapAround) { mbWrapAround = bWrapAround; }  //Up from the first row goes to the last, and down from the last to the first.
 Ptr<CCanvas> CListContainer::GetSelectedHighlight(void) const { return mpSelectedHighlight; }
 Ptr<CCanvas> CListContainer::GetHoverHighlight(void) const { return mpHoverHighlight; }

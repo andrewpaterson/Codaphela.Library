@@ -176,7 +176,8 @@ container bounds of every clipping container it is in, and a container's bounds 
 [`CComponent::FindComponentAt`] finds the component under a point the same way it is drawn: children drawn later are
 searched first, a point outside a clipping container's bounds (but inside its actual bounds) finds the container
 itself, and a component hit as a whole ([`CComponent::SetHitAsWhole`], as a button or a list is) is found rather
-than its parts.
+than its parts.  A list with controls in its rows ([`CListContainer::SetControlsInRows`]) finds a control under the
+point that can take focus, and itself anywhere else ([`CListContainer::FindComponentAt`]).
 
 ## Scroll panes
 
@@ -236,7 +237,10 @@ are made of.  [`CListContainer::AddRow`] adds an empty row, [`CListContainer::Ad
 columns (with a width weight, never a height weight), and [`CListContainer::AddItem`] adds a row holding one
 component in column 0 with a width weight of 1, so it takes the list's whole width.  Because the rows share the
 grid's columns, the parts of every row line up: a menu's captions and its shortcuts.  A disabled row, a separator
-say, can't be selected.
+say, can't be selected.  A list is hit as a whole, so a press anywhere on a row selects it; a list whose rows hold
+controls, as a modifier stack's on/off boxes ([`CModifierStackPanel`]), says so with
+[`CListContainer::SetControlsInRows`]: a press on a control that can take focus is the control's, and doesn't select
+its row.  It is off by default, so a menu's items and a file chooser's rows are hit as before.
 
 For layout:
 
