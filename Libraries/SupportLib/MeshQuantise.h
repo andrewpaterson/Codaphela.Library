@@ -66,6 +66,12 @@ public:
 	int32		GetUVExponent(void) const;
 	int32		GetPositionExponent(void) const;
 	int32		GetNormalExponent(void) const;
+
+protected:
+	const SMeshModifierParameter*	GetParameters(int32* piNumParameters) override;
+	float64							ReadParameter(int32 iIndex) override;
+	void							WriteParameter(int32 iIndex, float64 fValue) override;
+	int32*							QuantiseExponentFor(int32 iParameter);
 };
 
 

@@ -28,6 +28,25 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "BaseLib/ErrorHandler.h"
 
 
+//The names of ESmoothGenerationStyle, for CMeshSmoothGroups's first parameter.
+static const char* const gaszMeshSmoothGroupsStyles[] =
+{
+	"Kept",
+	"Face names",
+	"Angles",
+};
+
+
+//CMeshSmoothGroups's parameters, in the order its ReadParameter and WriteParameter take them.  The group a mesh with none
+//is put in is its bit's number from 1, 0 for none.
+static const SMeshModifierParameter gasMeshSmoothGroupsParameters[] =
+{
+	{ "Groups from",		MMPK_Choice,	MMPU_None,		0.0,	2.0,	0.0,	gaszMeshSmoothGroupsStyles,	3 },
+	{ "Sharp angle",		MMPK_Float,		MMPU_Degrees,	0.0,	180.0,	22.5,	NULL,						0 },
+	{ "Group for none",		MMPK_Whole,		MMPU_None,		0.0,	32.0,	1.0,	NULL,						0 },
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -566,3 +585,63 @@ void CMeshSmoothGroups::GenerateNormals(CMesh* pcMesh)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const SMeshModifierParameter* CMeshSmoothGroups::GetParameters(int32* piNumParameters)
+{
+	*piNumParameters = (int32)(sizeof(gasMeshSmoothGroupsParameters) / sizeof(gasMeshSmoothGroupsParameters[0]));
+	return gasMeshSmoothGroupsParameters;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+float64 CMeshSmoothGroups::ReadParameter(int32 iIndex)
+{
+	int32	iBit;
+
+	switch (iIndex)
+	{
+	case 0:
+		return meGenerationStyle;
+	case 1:
+		return mfSharpAngle;
+	default:
+		for (iBit = 0; iBit < 32; iBit++)
+		{
+			if ((muiAddGroup & (1u << iBit)) != 0)
+			{
+				return iBit + 1;
+			}
+		}
+		return 0;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshSmoothGroups::WriteParameter(int32 iIndex, float64 fValue)
+{
+	int32	iGroup;
+
+	switch (iIndex)
+	{
+	case 0:
+		meGenerationStyle = (ESmoothGenerationStyle)(int32)fValue;
+		break;
+	case 1:
+		mfSharpAngle = (float32)fValue;
+		break;
+	default:
+		iGroup = (int32)fValue;
+		muiAddGroup = ((iGroup >= 1) && (iGroup <= 32)) ? (1u << (iGroup - 1)) : 0;
+		break;
+	}
+}

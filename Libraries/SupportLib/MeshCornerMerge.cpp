@@ -30,6 +30,13 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "MeshCornerMerge.h"
 
 
+//CMeshCornerMerge's parameter: a cell half a percent of the size.
+static const SMeshModifierParameter gasMeshCornerMergeParameters[] =
+{
+	{ "Cell size",	MMPK_Float,	MMPU_Distance,	0.0,	0.05,	0.005,	NULL,	0 },
+};
+
+
 //A normal's axes are each split into this many divisions, and normals in the same ones merge.
 #define MESH_CORNER_MERGE_NORMAL_DIVISIONS	5
 
@@ -659,4 +666,35 @@ Ptr<CMesh> CMeshCornerMerge::Modify(Ptr<CMesh> pMesh)
 	pOutput = MeshCornerMergeBuild(&sMerge);
 	MeshCornerMergeKill(&sMerge);
 	return pOutput;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const SMeshModifierParameter* CMeshCornerMerge::GetParameters(int32* piNumParameters)
+{
+	*piNumParameters = (int32)(sizeof(gasMeshCornerMergeParameters) / sizeof(gasMeshCornerMergeParameters[0]));
+	return gasMeshCornerMergeParameters;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+float64 CMeshCornerMerge::ReadParameter(int32 iIndex)
+{
+	return mfCellSize;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshCornerMerge::WriteParameter(int32 iIndex, float64 fValue)
+{
+	mfCellSize = (float32)fValue;
 }

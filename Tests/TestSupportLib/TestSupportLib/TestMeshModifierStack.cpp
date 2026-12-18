@@ -792,6 +792,194 @@ void TestMeshEditorModifiersAreObjects(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A modifier with no settings to show has no parameters: none to get, and
+// setting one does nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshModifierParametersNone(void)
+{
+	Ptr<CMeshWeldCorners>	pWeld;
+
+	pWeld = OMalloc<CMeshWeldCorners>();
+	AssertInt(0, pWeld->NumParameters());
+	AssertNull(pWeld->GetParameter(0));
+	AssertNull(pWeld->GetParameter(-1));
+	pWeld->SetParameterValue(0, 3);
+	AssertDouble(0, pWeld->GetParameterValue(0), 6);
+	pWeld = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Edge collapse's four parameters are its four settings, its error a
+// distance whose default is a share of the size it's given; set through
+// them and touched, the stack's output is made again with the new error.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshModifierParametersEdgeCollapse(void)
+{
+	Ptr<CMeshEditor>		pEditor;
+	Ptr<CMeshEdgeCollapse>	pCollapse;
+	SFloat32Vec3			sAxis;
+	SFloat32Vec3			sCentre;
+	int						iAllFaces;
+	int						iFewerFaces;
+
+	pCollapse = OMalloc<CMeshEdgeCollapse>(0.0f, 0.0f, 0.0f, 0.0f);
+	AssertInt(4, pCollapse->NumParameters());
+	AssertString("Max error", pCollapse->GetParameter(0)->szName);
+	AssertInt(MMPU_Distance, pCollapse->GetParameter(0)->eUnits);
+	AssertString("Normal weight", pCollapse->GetParameter(3)->szName);
+	AssertNull(pCollapse->GetParameter(4));
+
+	pCollapse->SetParameterDefaults(2.0);
+	AssertFloat(0.02f, pCollapse->GetMaxError(), 6);
+	AssertFloat(1.0f, pCollapse->GetMaxWeightChange(), 6);
+	AssertFloat(0.3f, pCollapse->GetUVWeight(), 6);
+	AssertFloat(1.0f, pCollapse->GetNormalWeight(), 6);
+
+	pCollapse->SetParameterValue(1, 0.5);
+	pCollapse->SetParameterValue(2, 0.75);
+	pCollapse->SetParameterValue(3, 2.5);
+	AssertFloat(0.5f, pCollapse->GetMaxWeightChange(), 6);
+	AssertFloat(0.75f, pCollapse->GetUVWeight(), 6);
+	AssertFloat(2.5f, pCollapse->GetNormalWeight(), 6);
+	AssertDouble(2.5, pCollapse->GetParameterValue(3), 6);
+
+	sAxis.Init(0, 0, 1);
+	sCentre.Init(0, 0, 0);
+	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor->AddModifier<CMeshSphereEditor>(&sAxis, &sCentre, 1.0f, 16, 8);
+	pCollapse = pEditor->AddModifier<CMeshEdgeCollapse>(0.0f, 1.0f, 0.0f, 0.0f);
+	iAllFaces = pEditor->GetOutput()->NumFaces();
+	AssertTrue(iAllFaces > 100);
+
+	pCollapse->SetParameterValue(0, 0.2);
+	pEditor->mcModifiers.Touch();
+	iFewerFaces = pEditor->GetOutput()->NumFaces();
+	AssertTrue(iFewerFaces < iAllFaces / 2);
+	AssertTrue(iFewerFaces >= 4);
+	AssertDouble(0.2, pCollapse->GetParameterValue(0), 6);
+
+	pCollapse = NULL;
+	pEditor = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A whole number, a bool and a choice are rounded, and a bool and a choice
+// kept to what they can be.  An angle is in degrees through its parameter
+// whatever the modifier keeps.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshModifierParametersKinds(void)
+{
+	Ptr<CMeshSmoothGroups>	pSmoothing;
+	Ptr<CMeshMergeNormals>	pMerge;
+	Ptr<CMeshUnwrap>		pUnwrap;
+	Ptr<CMeshCornerMerge>	pCornerMerge;
+
+	pSmoothing = OMalloc<CMeshSmoothGroups>(4);
+	AssertInt(3, pSmoothing->NumParameters());
+	AssertInt(MMPK_Choice, pSmoothing->GetParameter(0)->eKind);
+	AssertInt(3, pSmoothing->GetParameter(0)->iNumChoices);
+	AssertString("Angles", pSmoothing->GetParameter(0)->paszChoices[2]);
+	AssertDouble(3, pSmoothing->GetParameterValue(2), 6);
+	pSmoothing->SetParameterValue(0, 7);
+	AssertInt(SGS_Angle, pSmoothing->meGenerationStyle);
+	pSmoothing->SetParameterValue(0, -1);
+	AssertInt(SGS_None, pSmoothing->meGenerationStyle);
+	pSmoothing->SetParameterValue(0, 0.6);
+	AssertInt(SGS_Name, pSmoothing->meGenerationStyle);
+	pSmoothing->SetParameterValue(1, 40);
+	AssertFloat(40.0f, pSmoothing->mfSharpAngle, 4);
+	pSmoothing->SetParameterValue(2, 2.4);
+	AssertInt(2, (int)pSmoothing->muiAddGroup);
+	AssertDouble(2, pSmoothing->GetParameterValue(2), 6);
+	pSmoothing->SetParameterValue(2, 0);
+	AssertInt(0, (int)pSmoothing->muiAddGroup);
+	AssertDouble(0, pSmoothing->GetParameterValue(2), 6);
+	pSmoothing = NULL;
+
+	pMerge = OMalloc<CMeshMergeNormals>(N_PI / 2.0f);
+	AssertInt(MMPU_Degrees, pMerge->GetParameter(0)->eUnits);
+	AssertDouble(90, pMerge->GetParameterValue(0), 3);
+	pMerge->SetParameterValue(0, 30);
+	AssertDouble(30, pMerge->GetParameterValue(0), 3);
+	pMerge = NULL;
+
+	pUnwrap = OMalloc<CMeshUnwrap>(16.0f);
+	AssertInt(5, pUnwrap->NumParameters());
+	AssertDouble(16, pUnwrap->GetParameterValue(0), 6);
+	AssertDouble(MUC_Grown, pUnwrap->GetParameterValue(1), 6);
+	AssertDouble(60, pUnwrap->GetParameterValue(3), 3);
+	pUnwrap->SetParameterValue(2, 1.2);
+	AssertInt(MUF_Conformal, pUnwrap->meFlatten);
+	pUnwrap->SetParameterValue(3, 45);
+	AssertFloat(N_PI / 4.0f, pUnwrap->mfChartAngle, 4);
+	pUnwrap->SetParameterValue(4, 0.2);
+	AssertFalse(pUnwrap->mbOnPages);
+	AssertDouble(0, pUnwrap->GetParameterValue(4), 6);
+	pUnwrap->SetParameterDefaults(1.0);
+	AssertDouble(128, pUnwrap->GetParameterValue(0), 6);
+	AssertInt(MUF_Rigid, pUnwrap->meFlatten);
+	AssertTrue(pUnwrap->mbOnPages);
+	pUnwrap = NULL;
+
+	pCornerMerge = OMalloc<CMeshCornerMerge>(1.0f);
+	AssertInt(MMPU_Distance, pCornerMerge->GetParameter(0)->eUnits);
+	pCornerMerge->SetParameterDefaults(10.0);
+	AssertDouble(0.05, pCornerMerge->GetParameterValue(0), 6);
+	pCornerMerge = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Quantise has a bool and an exponent for each kind of value: off is
+// MESH_QUANTISE_NONE, its exponent showing its default and not kept;
+// turned on it starts from that default.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshModifierParametersQuantise(void)
+{
+	Ptr<CMeshQuantise>	pQuantise;
+
+	pQuantise = OMalloc<CMeshQuantise>(-10, -14, MESH_QUANTISE_NONE);
+	AssertInt(6, pQuantise->NumParameters());
+	AssertDouble(1, pQuantise->GetParameterValue(0), 6);
+	AssertDouble(-10, pQuantise->GetParameterValue(1), 6);
+	AssertDouble(1, pQuantise->GetParameterValue(2), 6);
+	AssertDouble(-14, pQuantise->GetParameterValue(3), 6);
+	AssertDouble(0, pQuantise->GetParameterValue(4), 6);
+	AssertDouble(-16, pQuantise->GetParameterValue(5), 6);
+
+	pQuantise->SetParameterValue(5, -8);
+	AssertInt(MESH_QUANTISE_NONE, pQuantise->GetNormalExponent());
+	pQuantise->SetParameterValue(4, 1);
+	AssertInt(-16, pQuantise->GetNormalExponent());
+	pQuantise->SetParameterValue(5, -8.4);
+	AssertInt(-8, pQuantise->GetNormalExponent());
+	pQuantise->SetParameterValue(4, 1);
+	AssertInt(-8, pQuantise->GetNormalExponent());
+
+	pQuantise->SetParameterValue(2, 0);
+	AssertInt(MESH_QUANTISE_NONE, pQuantise->GetPositionExponent());
+	pQuantise->SetParameterValue(1, -1000);
+	AssertInt(MESH_QUANTISE_MIN_EXPONENT, pQuantise->GetUVExponent());
+
+	pQuantise->SetParameterDefaults(1.0);
+	AssertInt(-12, pQuantise->GetUVExponent());
+	AssertInt(MESH_QUANTISE_NONE, pQuantise->GetPositionExponent());
+	AssertInt(MESH_QUANTISE_NONE, pQuantise->GetNormalExponent());
+	pQuantise = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshModifierStack(void)
@@ -825,6 +1013,14 @@ void TestMeshModifierStack(void)
 	TestMeshEditorSaveLoad();
 	ObjectsInit();
 	TestMeshEditorModifiersAreObjects();
+	ObjectsFlush();
+	TestMeshModifierParametersNone();
+	ObjectsFlush();
+	TestMeshModifierParametersEdgeCollapse();
+	ObjectsFlush();
+	TestMeshModifierParametersKinds();
+	ObjectsFlush();
+	TestMeshModifierParametersQuantise();
 
 	ObjectsKill(false);
 	DataIOKill();

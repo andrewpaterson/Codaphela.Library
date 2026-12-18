@@ -28,6 +28,13 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "MeshMergeNormals.h"
 
 
+//CMeshMergeNormals's parameter, in degrees though it keeps radians: none merges only the normals that are the same.
+static const SMeshModifierParameter gasMeshMergeNormalsParameters[] =
+{
+	{ "Max angle",	MMPK_Float,	MMPU_Degrees,	0.0,	90.0,	0.0,	NULL,	0 },
+};
+
+
 //So that normals exactly the same are still the same after rounding, with a maximum angle of none.
 #define MESH_MERGE_NORMALS_ROUNDING	0.000000001
 
@@ -330,4 +337,35 @@ Ptr<CMesh> CMeshMergeNormals::Modify(Ptr<CMesh> pMesh)
 	sMerge.aiNextFaceCorner.Kill();
 	sMerge.aiFirstFaceCorner.Kill();
 	return pOutput;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const SMeshModifierParameter* CMeshMergeNormals::GetParameters(int32* piNumParameters)
+{
+	*piNumParameters = (int32)(sizeof(gasMeshMergeNormalsParameters) / sizeof(gasMeshMergeNormalsParameters[0]));
+	return gasMeshMergeNormalsParameters;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+float64 CMeshMergeNormals::ReadParameter(int32 iIndex)
+{
+	return mfMaxAngle * MESH_MODIFIER_DEGREES;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshMergeNormals::WriteParameter(int32 iIndex, float64 fValue)
+{
+	mfMaxAngle = (float32)(fValue / MESH_MODIFIER_DEGREES);
 }

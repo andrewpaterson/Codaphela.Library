@@ -29,7 +29,34 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "MeshUVConformal.h"
 #include "MeshUVRigid.h"
 #include "BitmapPacker.h"
+#include "SceneFileGeneral.h"
 #include "MeshUnwrap.h"
+
+
+//The names of EMeshUnwrapCharts and EMeshUnwrapFlatten, for CMeshUnwrap's parameters.
+static const char* const gaszMeshUnwrapCharts[] =
+{
+	"Box",
+	"Grown",
+};
+static const char* const gaszMeshUnwrapFlatten[] =
+{
+	"Projected",
+	"Conformal",
+	"Rigid",
+};
+
+
+//CMeshUnwrap's parameters, in the order its ReadParameter and WriteParameter take them: a scene's texel density, and the
+//header's defaults.  The chart angle is in degrees though it keeps radians.
+static const SMeshModifierParameter gasMeshUnwrapParameters[] =
+{
+	{ "Texels per unit",	MMPK_Float,		MMPU_TexelsPerUnit,	1.0,	1024.0,	SCENE_TEXEL_DENSITY,	NULL,					0 },
+	{ "Charts",				MMPK_Choice,	MMPU_None,			0.0,	1.0,	MUC_Grown,				gaszMeshUnwrapCharts,	2 },
+	{ "Flatten",			MMPK_Choice,	MMPU_None,			0.0,	2.0,	MUF_Rigid,				gaszMeshUnwrapFlatten,	3 },
+	{ "Chart angle",		MMPK_Float,		MMPU_Degrees,		1.0,	90.0,	60.0,					NULL,					0 },
+	{ "On pages",			MMPK_Bool,		MMPU_None,			0.0,	1.0,	1.0,					NULL,					0 },
+};
 
 
 //How many times charts that fold or overlap themselves laid flat are grown again, at half the angle each time.  A chart of
@@ -1105,3 +1132,62 @@ Ptr<CMesh> CMeshUnwrap::Modify(Ptr<CMesh> pMesh)
 	return pOutput;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const SMeshModifierParameter* CMeshUnwrap::GetParameters(int32* piNumParameters)
+{
+	*piNumParameters = (int32)(sizeof(gasMeshUnwrapParameters) / sizeof(gasMeshUnwrapParameters[0]));
+	return gasMeshUnwrapParameters;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+float64 CMeshUnwrap::ReadParameter(int32 iIndex)
+{
+	switch (iIndex)
+	{
+	case 0:
+		return mfTexelsPerUnit;
+	case 1:
+		return meCharts;
+	case 2:
+		return meFlatten;
+	case 3:
+		return mfChartAngle * MESH_MODIFIER_DEGREES;
+	default:
+		return mbOnPages ? 1 : 0;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshUnwrap::WriteParameter(int32 iIndex, float64 fValue)
+{
+	switch (iIndex)
+	{
+	case 0:
+		mfTexelsPerUnit = (float32)fValue;
+		break;
+	case 1:
+		meCharts = (EMeshUnwrapCharts)(int32)fValue;
+		break;
+	case 2:
+		meFlatten = (EMeshUnwrapFlatten)(int32)fValue;
+		break;
+	case 3:
+		mfChartAngle = (float32)(fValue / MESH_MODIFIER_DEGREES);
+		break;
+	default:
+		mbOnPages = fValue != 0;
+		break;
+	}
+}

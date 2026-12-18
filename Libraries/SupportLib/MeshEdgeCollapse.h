@@ -82,6 +82,11 @@ public:
 	float32		GetMaxWeightChange(void) const;
 	float32		GetUVWeight(void) const;
 	float32		GetNormalWeight(void) const;
+
+protected:
+	const SMeshModifierParameter*	GetParameters(int32* piNumParameters) override;
+	float64							ReadParameter(int32 iIndex) override;
+	void							WriteParameter(int32 iIndex, float64 fValue) override;
 };
 
 

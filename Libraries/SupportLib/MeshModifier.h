@@ -45,21 +45,76 @@ struct SMeshRebuild
 };
 
 
+#define MESH_MODIFIER_DEGREES	(180.0 / 3.14159265358979323846)	//Radians to degrees, for a parameter that is an angle a modifier keeps in radians.
+
+
+//What kind of value a modifier's parameter is (SMeshModifierParameter).  Every kind's value is a float64.
+enum EMeshModifierParameterKind
+{
+	MMPK_Float,
+	MMPK_Whole,
+	MMPK_Bool,		//0 or 1.
+	MMPK_Choice,	//An index in its paszChoices.
+};
+
+
+//What a parameter's value measures, for whoever shows it.
+enum EMeshModifierParameterUnits
+{
+	MMPU_None,
+	MMPU_Distance,			//In the mesh's own units: its range and default are shares of a size (SMeshModifierParameter).
+	MMPU_Degrees,
+	MMPU_TexelsPerUnit,		//Texels to a unit of the mesh.
+};
+
+
+//One of a modifier's settings, described for a panel to show and change (CMeshModifier::GetParameter): its name, its kind,
+//what it measures, the range it is shown over and its default.  A distance's range and default are shares of a size (the
+//scene's, a mesh's), as a distance that suits one mesh is far too small or too large for another: 0.01 is a hundredth of
+//it.  The range is what to show, not a limit: a value typed outside it is kept.
+struct SMeshModifierParameter
+{
+	const char*					szName;
+	EMeshModifierParameterKind	eKind;
+	EMeshModifierParameterUnits	eUnits;
+	float64						fMinimum;
+	float64						fMaximum;
+	float64						fDefault;
+	const char* const*			paszChoices;  //For MMPK_Choice, NULL otherwise.
+	int32						iNumChoices;
+};
+
+
 //A modifier leaves the mesh it is given as it was and returns the result (see CMeshModifierStack::GetOutput).
+//
+//Its parameters are its settings described for a panel (SMeshModifierParameter), each set and read as a float64 whatever
+//its kind, an angle in degrees whatever the modifier keeps.  A modifier with settings to show gives its table of them
+//(GetParameters) and reads and writes each (ReadParameter, WriteParameter); one without has none.  SetParameterValue
+//rounds a whole number, a bool and a choice, and keeps a bool and a choice to what they can be, so a modifier is only
+//ever given values its kind allows; the stack is touched by whoever sets them (CMeshModifierStack::Touch).
 class CMeshEditor;
 class CMeshModifier : public CObject
 {
 CONSTRUCTABLE(CMeshModifier);
 DESTRUCTABLE(CMeshModifier);
 public:
-	void				Init(void);
-	void				Class(void) override;
-	void				Free(void) override;
+	void							Init(void);
+	void							Class(void) override;
+	void							Free(void) override;
 
-	virtual Ptr<CMesh>	Modify(Ptr<CMesh> pMesh) = 0;  //Returns pMesh itself if there is nothing to change.
+	virtual Ptr<CMesh>				Modify(Ptr<CMesh> pMesh) = 0;  //Returns pMesh itself if there is nothing to change.
 
+	int32							NumParameters(void);
+	const SMeshModifierParameter*	GetParameter(int32 iIndex);  //NULL past the last.
+	float64							GetParameterValue(int32 iIndex);
+	void							SetParameterValue(int32 iIndex, float64 fValue);
+	void							SetParameterDefaults(float64 fSize);  //A distance's default is a share of fSize.
 
 protected:
+	virtual const SMeshModifierParameter*	GetParameters(int32* piNumParameters);  //None unless overridden.
+	virtual float64							ReadParameter(int32 iIndex);
+	virtual void							WriteParameter(int32 iIndex, float64 fValue);
+
 	//For a Modify that builds a mesh of other faces.  iKeeps is the MESH_DETAIL_ flags of what it keeps: positions, normals
 	//and colours always, and UVs, materials and skin when it says so.
 	bool			CanRebuild(CMesh* pcMesh, int iKeeps = 0);

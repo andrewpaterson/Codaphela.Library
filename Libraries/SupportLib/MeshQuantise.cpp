@@ -27,6 +27,20 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "MeshQuantise.h"
 
 
+//CMeshQuantise's parameters, a bool and an exponent for each kind of value, in the order its ReadParameter and
+//WriteParameter take them.  A kind left as it is (MESH_QUANTISE_NONE) shows its exponent's default, and an exponent set
+//while its kind is left as it is isn't kept.  UVs to a quarter of a texel on a 1024 texture, positions and normals as OBJ.
+static const SMeshModifierParameter gasMeshQuantiseParameters[] =
+{
+	{ "Round UVs",					MMPK_Bool,	MMPU_None,	0.0,	1.0,	1.0,	NULL,	0 },
+	{ "UV step exponent",			MMPK_Whole,	MMPU_None,	-24.0,	0.0,	-12.0,	NULL,	0 },
+	{ "Round positions",			MMPK_Bool,	MMPU_None,	0.0,	1.0,	0.0,	NULL,	0 },
+	{ "Position step exponent",		MMPK_Whole,	MMPU_None,	-24.0,	8.0,	-16.0,	NULL,	0 },
+	{ "Round normals",				MMPK_Bool,	MMPU_None,	0.0,	1.0,	0.0,	NULL,	0 },
+	{ "Normal step exponent",		MMPK_Whole,	MMPU_None,	-24.0,	0.0,	-16.0,	NULL,	0 },
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // An exponent RoundFloat can take, or MESH_QUANTISE_NONE.
@@ -170,4 +184,93 @@ int32 CMeshQuantise::GetPositionExponent(void) const
 int32 CMeshQuantise::GetNormalExponent(void) const
 {
 	return miNormalExponent;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const SMeshModifierParameter* CMeshQuantise::GetParameters(int32* piNumParameters)
+{
+	*piNumParameters = (int32)(sizeof(gasMeshQuantiseParameters) / sizeof(gasMeshQuantiseParameters[0]));
+	return gasMeshQuantiseParameters;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+float64 CMeshQuantise::ReadParameter(int32 iIndex)
+{
+	int32*	piExponent;
+
+	piExponent = QuantiseExponentFor(iIndex);
+	if ((iIndex % 2) == 0)
+	{
+		return (*piExponent != MESH_QUANTISE_NONE) ? 1 : 0;
+	}
+	if (*piExponent == MESH_QUANTISE_NONE)
+	{
+		return gasMeshQuantiseParameters[iIndex].fDefault;
+	}
+	return *piExponent;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshQuantise::WriteParameter(int32 iIndex, float64 fValue)
+{
+	int32*	piExponent;
+	int32	iExponent;
+
+	piExponent = QuantiseExponentFor(iIndex);
+	if ((iIndex % 2) == 0)
+	{
+		if (fValue == 0)
+		{
+			*piExponent = MESH_QUANTISE_NONE;
+		}
+		else if (*piExponent == MESH_QUANTISE_NONE)
+		{
+			*piExponent = (int32)gasMeshQuantiseParameters[iIndex + 1].fDefault;
+		}
+	}
+	else if (*piExponent != MESH_QUANTISE_NONE)
+	{
+		iExponent = (int32)fValue;
+		if (iExponent < MESH_QUANTISE_MIN_EXPONENT)
+		{
+			iExponent = MESH_QUANTISE_MIN_EXPONENT;
+		}
+		else if (iExponent > MESH_QUANTISE_MAX_EXPONENT)
+		{
+			iExponent = MESH_QUANTISE_MAX_EXPONENT;
+		}
+		*piExponent = iExponent;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The exponent of the kind of value a parameter is about: its bool's
+// and its exponent's.
+//
+//////////////////////////////////////////////////////////////////////////
+int32* CMeshQuantise::QuantiseExponentFor(int32 iParameter)
+{
+	switch (iParameter / 2)
+	{
+	case 0:
+		return &miUVExponent;
+	case 1:
+		return &miPositionExponent;
+	default:
+		return &miNormalExponent;
+	}
 }

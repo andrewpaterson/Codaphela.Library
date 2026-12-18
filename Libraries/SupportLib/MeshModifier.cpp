@@ -21,6 +21,7 @@ libpng is Copyright Glenn Randers-Pehrson
 zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
+#include <math.h>
 #include "BaseLib/Logger.h"
 #include "StandardLib/Objects.h"
 #include "MeshModifier.h"
@@ -54,6 +55,147 @@ void CMeshModifier::Class(void)
 //
 //////////////////////////////////////////////////////////////////////////
 void CMeshModifier::Free(void)
+{
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CMeshModifier::NumParameters(void)
+{
+	int32	iNumParameters;
+
+	GetParameters(&iNumParameters);
+	return iNumParameters;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const SMeshModifierParameter* CMeshModifier::GetParameter(int32 iIndex)
+{
+	const SMeshModifierParameter*	pasParameters;
+	int32							iNumParameters;
+
+	pasParameters = GetParameters(&iNumParameters);
+	if ((iIndex < 0) || (iIndex >= iNumParameters))
+	{
+		return NULL;
+	}
+	return &pasParameters[iIndex];
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// 0 for a parameter it hasn't.
+//
+//////////////////////////////////////////////////////////////////////////
+float64 CMeshModifier::GetParameterValue(int32 iIndex)
+{
+	if (GetParameter(iIndex) == NULL)
+	{
+		return 0;
+	}
+	return ReadParameter(iIndex);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A whole number, a bool and a choice are rounded to the nearest whole,
+// and a bool and a choice kept to what they can be.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshModifier::SetParameterValue(int32 iIndex, float64 fValue)
+{
+	const SMeshModifierParameter*	psParameter;
+
+	psParameter = GetParameter(iIndex);
+	if (psParameter == NULL)
+	{
+		return;
+	}
+
+	if (psParameter->eKind != MMPK_Float)
+	{
+		fValue = floor(fValue + 0.5);
+	}
+	if (psParameter->eKind == MMPK_Bool)
+	{
+		fValue = (fValue != 0) ? 1 : 0;
+	}
+	else if (psParameter->eKind == MMPK_Choice)
+	{
+		if (fValue < 0)
+		{
+			fValue = 0;
+		}
+		else if (fValue > psParameter->iNumChoices - 1)
+		{
+			fValue = psParameter->iNumChoices - 1;
+		}
+	}
+	WriteParameter(iIndex, fValue);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every parameter set to its default, a distance's a share of fSize.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshModifier::SetParameterDefaults(float64 fSize)
+{
+	const SMeshModifierParameter*	psParameter;
+	int32							i;
+	int32							iNumParameters;
+	float64							fValue;
+
+	iNumParameters = NumParameters();
+	for (i = 0; i < iNumParameters; i++)
+	{
+		psParameter = GetParameter(i);
+		fValue = psParameter->fDefault;
+		if (psParameter->eUnits == MMPU_Distance)
+		{
+			fValue *= fSize;
+		}
+		SetParameterValue(i, fValue);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const SMeshModifierParameter* CMeshModifier::GetParameters(int32* piNumParameters)
+{
+	*piNumParameters = 0;
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+float64 CMeshModifier::ReadParameter(int32 iIndex)
+{
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshModifier::WriteParameter(int32 iIndex, float64 fValue)
 {
 }
 

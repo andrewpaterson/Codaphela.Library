@@ -30,6 +30,17 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "MeshEdgeCollapse.h"
 
 
+//CMeshEdgeCollapse's parameters, in the order its ReadParameter and WriteParameter take them: the error 1% of the size,
+//and the weights where the header says to start.
+static const SMeshModifierParameter gasMeshEdgeCollapseParameters[] =
+{
+	{ "Max error",			MMPK_Float,	MMPU_Distance,	0.0,	0.1,	0.01,	NULL,	0 },
+	{ "Max weight change",	MMPK_Float,	MMPU_None,		0.0,	2.0,	1.0,	NULL,	0 },
+	{ "UV weight",			MMPK_Float,	MMPU_None,		0.0,	2.0,	0.3,	NULL,	0 },
+	{ "Normal weight",		MMPK_Float,	MMPU_None,		0.0,	4.0,	1.0,	NULL,	0 },
+};
+
+
 //The same mesh must simplify to the same mesh in every build.  Which edge goes next depends on the last bits of what's worked
 //out here, which /fp:fast lets an optimised build change.
 #ifdef _MSC_VER
@@ -3209,3 +3220,57 @@ float32 CMeshEdgeCollapse::GetNormalWeight(void) const
 	return mfNormalWeight;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const SMeshModifierParameter* CMeshEdgeCollapse::GetParameters(int32* piNumParameters)
+{
+	*piNumParameters = (int32)(sizeof(gasMeshEdgeCollapseParameters) / sizeof(gasMeshEdgeCollapseParameters[0]));
+	return gasMeshEdgeCollapseParameters;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+float64 CMeshEdgeCollapse::ReadParameter(int32 iIndex)
+{
+	switch (iIndex)
+	{
+	case 0:
+		return mfMaxError;
+	case 1:
+		return mfMaxWeightChange;
+	case 2:
+		return mfUVWeight;
+	default:
+		return mfNormalWeight;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshEdgeCollapse::WriteParameter(int32 iIndex, float64 fValue)
+{
+	switch (iIndex)
+	{
+	case 0:
+		mfMaxError = (float32)fValue;
+		break;
+	case 1:
+		mfMaxWeightChange = (float32)fValue;
+		break;
+	case 2:
+		mfUVWeight = (float32)fValue;
+		break;
+	default:
+		mfNormalWeight = (float32)fValue;
+		break;
+	}
+}

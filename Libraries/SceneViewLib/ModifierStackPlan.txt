@@ -1,5 +1,5 @@
-Status: in progress 2026-12-18 — planned with the user; nothing built yet
-Next: step 1, modifier parameters in SupportLib
+Status: in progress 2026-12-18 — step 1 built (modifier parameters)
+Next: step 2, the stack's insert, remove, move, on/off and shown
 
 A modifier stack panel beside a scene view - plan
 =================================================
@@ -32,11 +32,15 @@ D9  The panel's code is in SceneViewLib, not in WindowInputTester, so Sculpt can
 My choices (mechanics, for the user to read)
 --------------------------------------------
 
-M1  A modifier's on/off is the modifier's own (CMeshModifier::mbEnabled), not its stack's: an instanced modifier is on or
-    off in every stack it's in, as 3ds Max's is.  The stack's SetEnabled sets it and counts a change.
+M1  A modifier's on/off is its stack's, one flag for each modifier kept in step with them, not a field of the modifier:
+    most modifiers' Init don't call CMeshModifier::Init and nothing else would set a modifier's flag before it's first
+    used.  The panel sets it in every stack an instanced modifier is in, so it's on or off in all of them, as 3ds Max's
+    is.
 M2  A parameter's value goes through one float64 whatever its kind: a whole number, a bool (0 or 1) or a choice's index.
     An angle is in degrees through the parameters whatever the modifier keeps (merge normals and unwrap keep radians); a
-    distance is in the mesh's units, which the panel shows as a share of the scene's size (D2).
+    distance is in the mesh's units, which the panel shows as a share of the scene's size (D2), and its range and default
+    are shares of a size.  A range is what to show, not a limit.  Quantise's three kinds of value are a bool and an
+    exponent each; an exponent set while its kind is off isn't kept, as off is MESH_QUANTISE_NONE in the one field.
 M3  "Show end result" off is the stack's: it makes its output of the modifiers up to the selected one
     (CMeshModifierStack::SetShown), so whatever asks for the output, the renderer included, gets that.
 M4  The list is hit as a whole (CListContainer), so a check box in a row can't be clicked: the on/off box is at the top of
