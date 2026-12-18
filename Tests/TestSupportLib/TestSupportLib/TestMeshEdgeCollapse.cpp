@@ -1833,6 +1833,119 @@ void TestMeshEdgeCollapseKeepsNormals(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The dot product of a face corner's normal with its face's normal, not made a
+// unit long: below 0 when the corner's normal faces away from the face.
+//
+//////////////////////////////////////////////////////////////////////////
+static float64 TestMeshEdgeCollapseFacing(CMesh* pcMesh, int iFace, int iCorner)
+{
+	SFloat64Vec3	asCorners[NUM_FACE_CORNERS];
+	SFloat64Vec3	sB;
+	SFloat64Vec3	sC;
+	SFloat64Vec3	sFaceNormal;
+	SFloat32Vec3*	psNormal;
+	int*			piCorners;
+	int				k;
+
+	piCorners = pcMesh->GetFaceCorners(iFace);
+	for (k = 0; k < NUM_FACE_CORNERS; k++)
+	{
+		TestMeshEdgeCollapseCorner(pcMesh, piCorners[k], &asCorners[k]);
+	}
+	Float64Vec3Subtract(&sB, &asCorners[1], &asCorners[0]);
+	Float64Vec3Subtract(&sC, &asCorners[2], &asCorners[0]);
+	Float64Vec3Cross(&sFaceNormal, &sB, &sC);
+	psNormal = TestMeshEdgeCollapseNormal(pcMesh, iFace, iCorner);
+	return sFaceNormal.x * psNormal->x + sFaceNormal.y * psNormal->y + sFaceNormal.z * psNormal->z;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A grid with a wave along x, 11 degrees steep at most, whose corner normals
+// lean further out than the waves do where they are, 85 degrees for the faces
+// above a corner and 84 for those below, so that each faces its faces, but
+// only just, and each row is a seam: corners join only along it, across the
+// waves, where the corner they join is, keeping its normal.  Flattening the
+// waves would turn the faces on their slopes so that their corners' normals
+// face away from them, lit from behind (Goober's sleeve ends went black so),
+// and joins that would aren't made; others are.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshEdgeCollapseKeepsNormalsFacing(void)
+{
+	CMeshModifierStack	cStack;
+	Ptr<CMesh>			pSource;
+	Ptr<CMesh>			pOutput;
+	SMeshNormalFace*	psNormalFace;
+	SFloat32Vec3*		psPosition;
+	float64				fSlope;
+	float64				fAngle;
+	float64				fLean;
+	int					iFirstNormal;
+	int					iFace;
+	int					iAway;
+	int					iAbove;
+	int*				piCorners;
+	int					i;
+	int					j;
+	int					k;
+
+	pSource = TestMeshEdgeCollapseNewMesh();
+	TestMeshEdgeCollapseAddGrid(&pSource, 8, 10, 0, TEST_MESH_EDGE_COLLAPSE_GREY, TEST_MESH_EDGE_COLLAPSE_GREY, 8);
+	iFirstNormal = (int)pSource->mcNormals.mcNormals.NumElements();
+	for (i = 0; i < pSource->NumCorners(); i++)
+	{
+		psPosition = pSource->GetPosition(i);
+		psPosition->z = (float32)(2.5 * sin(psPosition->x * N_PI / 40.0));
+		fSlope = 2.5 * N_PI / 40.0 * cos(psPosition->x * N_PI / 40.0);
+		for (j = 0; j < 2; j++)
+		{
+			fLean = (j == 0) ? 85.0 : 84.0;
+			fAngle = atan(-fSlope) + ((fSlope <= 0.0) ? fLean : -fLean) * N_PI / 180.0;
+			pSource->AddNormal((float32)sin(fAngle), 0.0f, (float32)cos(fAngle));
+		}
+	}
+	for (iFace = 0; iFace < pSource->NumFaces(); iFace++)
+	{
+		psNormalFace = pSource->mcNormals.mcFaces.Get(iFace);
+		piCorners = pSource->GetFaceCorners(iFace);
+		for (k = 0; k < NUM_FACE_CORNERS; k++)
+		{
+			iAbove = 0;
+			for (j = 0; j < NUM_FACE_CORNERS; j++)
+			{
+				if (pSource->GetPosition(piCorners[j])->y > pSource->GetPosition(piCorners[k])->y)
+				{
+					iAbove = 1;
+				}
+			}
+			psNormalFace->aiCornerNormals[k] = iFirstNormal + piCorners[k] * 2 + ((iAbove != 0) ? 0 : 1);
+			AssertTrue(TestMeshEdgeCollapseFacing(&pSource, iFace, k) > 0.0);
+		}
+	}
+
+	pOutput = TestMeshEdgeCollapseOutput(&cStack, pSource, 3.0f);
+
+	AssertTrue(pOutput->NumFaces() < pSource->NumFaces() * 3 / 4);  //80 of 128; 62, 67 corners' normals facing away, without the check.
+	iAway = 0;
+	for (iFace = 0; iFace < pOutput->NumFaces(); iFace++)
+	{
+		for (k = 0; k < NUM_FACE_CORNERS; k++)
+		{
+			if (TestMeshEdgeCollapseFacing(&pOutput, iFace, k) < 0.0)
+			{
+				iAway++;
+			}
+		}
+	}
+	AssertInt(0, iAway);
+	cStack.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A skinned tube with UVs and smooth normals simplifies to the same mesh every
 // time: its corners, faces, UVs, normals and weights.
 //
@@ -2367,6 +2480,7 @@ void TestMeshEdgeCollapseDetails(void)
 	TestMeshEdgeCollapseKeepsUVCharts();
 	TestMeshEdgeCollapseKeepsUVsFacing();
 	TestMeshEdgeCollapseKeepsNormals();
+	TestMeshEdgeCollapseKeepsNormalsFacing();
 	TestMeshEdgeCollapseAgainWithDetails();
 
 	ObjectsKill(false);

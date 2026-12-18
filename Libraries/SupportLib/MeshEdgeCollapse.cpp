@@ -1737,6 +1737,108 @@ static bool MeshEdgeCollapseUVsKeepFacing(SMeshEdgeCollapse* ps, int iKeep, int 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether every face a join changes, but those on the edge, keeps each of its
+// corner normals on its front, so that it isn't lit from behind: a corner's
+// normal facing away from the face afterwards must have faced away before.
+// The corner that moves gets the normal MeshEdgeCollapseJoinDetails gives it:
+// at a new place the new normal, otherwise iKeep's on its side of any seam.
+// A flat normal follows its face, so faces nothing else.  At a new place the
+// faces at both ends change; otherwise only iGo's.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool MeshEdgeCollapseNormalsKeepFacing(SMeshEdgeCollapse* ps, int iKeep, int iGo, bool bNewPlace, SFloat64Vec3* psPoint)
+{
+	SMeshEdgeCollapseFace*	psFace;
+	SMeshNormalFace*		psNormalFace;
+	SFloat32Vec3*			psNormal;
+	SFloat64Vec3			sOld;
+	SFloat64Vec3			sNew;
+	int						iFaceCorner;
+	int						iFace;
+	int						iCorner;
+	int						iSide;
+	int						iIndex;
+	int						iNewIndex;
+	int						iEnd;
+	int						iVertex;
+	int						iOther;
+	int						k;
+
+	if (!ps->bNormals)
+	{
+		return true;
+	}
+
+	for (iEnd = 0; iEnd < (bNewPlace ? 2 : 1); iEnd++)
+	{
+		iVertex = (iEnd == 0) ? iGo : iKeep;
+		iOther = (iEnd == 0) ? iKeep : iGo;
+		iFaceCorner = ps->asVertices.Get(iVertex)->iFirstFaceCorner;
+		while (iFaceCorner >= 0)
+		{
+			iFace = iFaceCorner / NUM_FACE_CORNERS;
+			iCorner = iFaceCorner % NUM_FACE_CORNERS;
+			psFace = ps->asFaces.Get(iFace);
+			iFaceCorner = psFace->aiNextFaceCorner[iCorner];
+			if ((psFace->aiVertex[0] < 0) || (MeshEdgeCollapseCornerOf(psFace, iOther) >= 0))
+			{
+				continue;
+			}
+
+			MeshEdgeCollapseFaceNormal(ps, psFace, -1, NULL, &sOld);
+			MeshEdgeCollapseFaceNormal(ps, psFace, iVertex, psPoint, &sNew);
+			psNormalFace = ps->asNormalFaces.Get(iFace);
+			for (k = 0; k < NUM_FACE_CORNERS; k++)
+			{
+				iIndex = psNormalFace->aiCornerNormals[k];
+				iNewIndex = iIndex;
+				psNormal = NULL;
+				if (k == iCorner)
+				{
+					if (bNewPlace)
+					{
+						iNewIndex = -1;
+						if (ps->bNewNormal)
+						{
+							psNormal = &ps->sNewNormal;
+						}
+					}
+					else
+					{
+						iSide = MeshEdgeCollapseSideFace(ps, iGo, iKeep, iFace);
+						if (iSide >= 0)
+						{
+							iNewIndex = ps->asNormalFaces.Get(iSide)->aiCornerNormals[MeshEdgeCollapseCornerOf(ps->asFaces.Get(iSide), iKeep)];
+						}
+					}
+				}
+				if ((psNormal == NULL) && (iNewIndex >= 0))
+				{
+					psNormal = ps->asNormals.Get(iNewIndex);
+				}
+				if ((psNormal == NULL) || (sNew.x * psNormal->x + sNew.y * psNormal->y + sNew.z * psNormal->z >= 0.0))
+				{
+					continue;
+				}
+
+				if (iIndex >= 0)
+				{
+					psNormal = ps->asNormals.Get(iIndex);
+					if (sOld.x * psNormal->x + sOld.y * psNormal->y + sOld.z * psNormal->z < 0.0)
+					{
+						continue;
+					}
+				}
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Gives the faces that stay at a join their UVs and normals at the joined
 // corner, before iGo's faces move to iKeep.  At a new place every face at
 // either end gets the new ones, added as new values, as an imported mesh can
@@ -2065,7 +2167,7 @@ static void MeshEdgeCollapseTryCandidate(SMeshEdgeCollapse* ps, SMeshEdgeCollaps
 				}
 				MeshEdgeCollapseNewDetails(ps, iVertex1, iVertex2, psPlace, &sPoint, pafQuadric);
 			}
-			if (!MeshEdgeCollapseUVsKeepFacing(ps, iKeep, iGo, bNewPlace))
+			if (!MeshEdgeCollapseUVsKeepFacing(ps, iKeep, iGo, bNewPlace) || !MeshEdgeCollapseNormalsKeepFacing(ps, iKeep, iGo, bNewPlace, &sPoint))
 			{
 				continue;
 			}

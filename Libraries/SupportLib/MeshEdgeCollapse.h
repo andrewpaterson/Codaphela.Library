@@ -44,7 +44,8 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //and its faces get the UVs and normal there, mixed from the face it's on, the normal a unit long.  A corner on a seam
 //joins only along it, and a corner with none only into one across no seam, where the corner it joins is, its faces
 //taking that corner's UVs and normal on their side.  A corner where seams meet or end stays.  A join that would turn a
-//UV triangle over isn't made.
+//UV triangle over isn't made, nor one that would leave a corner's normal facing away from its face when it didn't
+//before, as the face would be lit from behind.
 //
 //fUVWeight and fNormalWeight let UVs and normals choose where two corners with no seam join, and what they get there
 //(Hoppe 1999): each such corner's quadric also holds, for its faces, how far a UV or normal is from what the face makes of

@@ -127,7 +127,11 @@ different colours or materials, or whose UVs or corner normals differ at either 
 is.  A corner joined to another at a new place gets the UVs, normal and skin weights of the face it lands on, mixed as
 the face mixes them; a corner on a seam joins only along it, where the corner it joins is; and a join that would turn a
 UV triangle over, or change the weights where either corner was by more than the modifier's limit, isn't made, so a
-joint keeps the corners that make it bend.  With its UV and normal weights above 0, two corners with no seam join where
+joint keeps the corners that make it bend.  Nor is one that would leave a corner's normal facing away from its face
+when it didn't before, as the face would be lit from behind: a corner that stays keeps its normal while the faces
+round it turn.  Goober's sleeve ends fold tightly; at a tenth of his size, 45 of their front corners' normals faced away
+from their faces without the check, against 20 before simplifying, and 14 do with it, which keeps 940 of his 1,534 faces
+in the modifier panel rather than 840.  With its UV and normal weights above 0, two corners with no seam join where
 their shape, UVs and normals together cost least, and get the UVs and normal that cost least there (Hoppe's attribute
 quadric); its maximum error still limits the shape alone.  How it was built, step by step, with its measurements, is its
 plan's record, [`SupportLib/EdgeCollapseAttributesPlan.txt`].  UVs and normals are compared exactly: values that differ
