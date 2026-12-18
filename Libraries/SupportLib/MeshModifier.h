@@ -72,6 +72,7 @@ enum EMeshModifierParameterUnits
 //what it measures, the range it is shown over and its default.  A distance's range and default are shares of a size (the
 //scene's, a mesh's), as a distance that suits one mesh is far too small or too large for another: 0.01 is a hundredth of
 //it.  The range is what to show, not a limit: a value typed outside it is kept.
+//noinspection UnusedField: read by SceneViewLib's CModifierStackPanel (SceneViewLib/ModifierStackPlan.txt step 5), which the analysed solutions don't build.
 struct SMeshModifierParameter
 {
 	const char*					szName;
@@ -106,8 +107,10 @@ public:
 
 	int32							NumParameters(void);
 	const SMeshModifierParameter*	GetParameter(int32 iIndex);  //NULL past the last.
+	//noinspection UnusedLibraryFunction: called by SceneViewLib's CModifierStackPanel, which the analysed solutions don't build.
 	float64							GetParameterValue(int32 iIndex);
 	void							SetParameterValue(int32 iIndex, float64 fValue);
+	//noinspection UnusedLibraryFunction: called by SceneViewLib's CModifierStackPanel, which the analysed solutions don't build.
 	void							SetParameterDefaults(float64 fSize);  //A distance's default is a share of fSize.
 
 protected:
