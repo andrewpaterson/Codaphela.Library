@@ -30,7 +30,9 @@ Microsoft Windows is Copyright Microsoft Corporation
 //attributes are added until its first child or End, which closes it (as <Name/> when it has no children).  Text in
 //attributes and between elements is escaped.  Floats are written with enough digits to read back exactly.  Comment
 //writes <!--szText--> where the next element would go, before the root element too; szText isn't escaped, and can't
-//hold "--".
+//hold "--".  Init(false) leaves the XML declaration out (an SVG put into an HTML page).  InlineText writes an
+//element's only text on its start tag's line, <text x="4">Label</text>, where a reader keeps the blanks round text
+//(SVG's <text> does).
 class CXMLWriter
 {
 protected:
@@ -38,10 +40,12 @@ protected:
 	CArrayChars		maszOpen;
 	bool			mbStartOpen;		//The last element's start tag still takes attributes.
 	bool			mbHasChildren;		//The innermost element has children (elements, text or comments).
+	bool			mbInline;			//The innermost element's text was written by InlineText: End closes it on its line.
 	CChars			mszIndent;			//What indents each level.
 
 public:
 	void		Init(void);
+	void		Init(bool bDeclaration);
 	void		Kill(void);
 
 	void		SetIndent(const char* szIndent);
@@ -56,6 +60,7 @@ public:
 	void		Attribute(const char* szName, float32 fValue);
 	void		Attribute(const char* szName, float64 fValue);
 	void		Text(const char* szText);
+	void		InlineText(const char* szText);
 	void		Comment(const char* szText);
 
 	bool		IsComplete(void) const;

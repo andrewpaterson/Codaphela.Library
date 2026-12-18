@@ -36,6 +36,11 @@ and adding string, number ([`CNumber`]), boolean and null attributes to it.  [`C
 | JSON | [`CJSONParser`] | none | none |
 | YAML | [`CYAMLParser`] | [`CYAMLFile`] | none |
 
+[`CXMLWriter`] escapes text and attribute values as it writes them, and indents each level.  `Init(false)` leaves the
+XML declaration out, for an SVG put into an HTML page, and [`CXMLWriter::InlineText`] writes an element's only text on
+its start tag's line, `<text x="4">Label</text>`: SVG keeps the blanks round a `<text>`'s text, which
+[`CXMLWriter::Text`]'s own line would add.
+
 JSON and YAML have the same data, so they make the same tree:
 
 - A mapping is a tag: its scalar values are attributes named by their keys, its mappings and sequences child tags

@@ -32,10 +32,23 @@ Microsoft Windows is Copyright Microsoft Corporation
 //////////////////////////////////////////////////////////////////////////
 void CXMLWriter::Init(void)
 {
-	mszText.Init("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+	Init(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Starts with the XML declaration if bDeclaration, else with the first
+// element or comment.
+//
+//////////////////////////////////////////////////////////////////////////
+void CXMLWriter::Init(bool bDeclaration)
+{
+	mszText.Init(bDeclaration ? "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" : "");
 	maszOpen.Init();
 	mbStartOpen = false;
 	mbHasChildren = false;
+	mbInline = false;
 	mszIndent.Init("  ");
 }
 
@@ -130,6 +143,14 @@ void CXMLWriter::End(void)
 		mszText.Append("/>\n");
 		mbStartOpen = false;
 		maszOpen.RemoveTail();
+	}
+	else if (mbInline)
+	{
+		mszText.Append("</");
+		mszText.Append(maszOpen.Tail()->Text());
+		mszText.Append(">\n");
+		maszOpen.RemoveTail();
+		mbInline = false;
 	}
 	else
 	{
@@ -237,6 +258,26 @@ void CXMLWriter::Text(const char* szText)
 	Indent(maszOpen.NumElements());
 	AppendEscaped(szText, false);
 	mszText.Append('\n');
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The open element's only text, escaped, on its start tag's line with
+// nothing round it: End closes the element after it.  Called once, before
+// the element has children.
+//
+//////////////////////////////////////////////////////////////////////////
+void CXMLWriter::InlineText(const char* szText)
+{
+	if (!mbStartOpen)
+	{
+		return;
+	}
+	mszText.Append('>');
+	mbStartOpen = false;
+	AppendEscaped(szText, false);
+	mbInline = true;
 }
 
 

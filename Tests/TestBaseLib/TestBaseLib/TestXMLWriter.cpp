@@ -218,6 +218,44 @@ void TestXMLWriterCommentsAndIndent(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// With no declaration the text starts at the root element; InlineText
+// keeps an element's text on its line, escaped, and the next element
+// starts on a line of its own.  InlineText after a child does nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestXMLWriterInlineText(void)
+{
+	CXMLWriter	cWriter;
+	char		szExpected[] = "<svg>\n\
+  <text x=\"4\"> A &lt;b&gt; &amp; \"c\" </text>\n\
+  <g>\n\
+    <path/>\n\
+  </g>\n\
+  <text/>\n\
+</svg>\n";
+
+	cWriter.Init(false);
+	cWriter.Begin("svg");
+	cWriter.Begin("text");
+	cWriter.Attribute("x", "4");
+	cWriter.InlineText(" A <b> & \"c\" ");
+	cWriter.End();
+	cWriter.Begin("g");
+	cWriter.Begin("path");
+	cWriter.End();
+	cWriter.InlineText("ignored");
+	cWriter.End();
+	cWriter.Begin("text");
+	cWriter.End();
+	cWriter.End();
+	AssertTrue(cWriter.IsComplete());
+	AssertString(szExpected, cWriter.GetText());
+	cWriter.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestXMLWriter(void)
@@ -229,6 +267,7 @@ void TestXMLWriter(void)
 	TestXMLWriterReadBack();
 	TestXMLWriterReadAttributeEntities();
 	TestXMLWriterCommentsAndIndent();
+	TestXMLWriterInlineText();
 
 	DataMemoryKill();
 	TestStatistics();
