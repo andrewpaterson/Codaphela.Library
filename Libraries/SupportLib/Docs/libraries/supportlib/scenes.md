@@ -132,6 +132,24 @@ rounds), or leaves that kind as it is ([`MESH_QUANTISE_NONE`]), and keeps every 
 it, corners that were only near each other join.  A value near the middle of a step can still land either side of it, so
 the step is to be much larger than the noise.  Modifiers that only change normals, and shapes, keep everything.
 
+A stack is changed as 3ds Max's is.  [`CMeshModifierStack::InsertModifier`], [`CMeshModifierStack::RemoveModifier`] and
+[`CMeshModifierStack::MoveModifier`] put a modifier where it goes; [`CMeshModifierStack::SetEnabled`] turns one off, so
+the output passes it over; and [`CMeshModifierStack::SetShown`] makes the output of only the first so many, as "Show end
+result" off does ([`MESH_MODIFIER_STACK_ALL`], every one, by default).  The on/off flags are the stack's, one for each
+modifier, not the modifier's: one modifier can be in many stacks (an instanced modifier), on in one and off in another.
+The flags and the count shown are saved with the stack.  Each of these is a change, as a modifier's own settings are
+after [`CMeshModifierStack::Touch`].
+
+A modifier describes its settings for a panel to show ([`CMeshModifier::NumParameters`], [`CMeshModifier::GetParameter`]):
+an [`SMeshModifierParameter`] each, its name, its kind (a float, a whole number, a bool or a choice of names), what it
+measures (a distance, an angle, texels per unit) and the range it is shown over, written by hand for each modifier.
+[`CMeshModifier::GetParameterValue`] and [`CMeshModifier::SetParameterValue`] read and write one as a number, an angle in
+degrees whatever the modifier keeps.  A distance's range and default are shares of a size, as a distance that suits one
+mesh is far too small for another: [`CMeshModifier::SetParameterDefaults`] is given the size (a scene's radius).  Edge
+collapse, corner merge, merge normals, quantise, smooth groups and unwrap describe theirs; the others have none.
+[`SupportLib/MeshModifierList.h`] lists the modifiers a panel can add, by name: those that change the mesh they're
+given, not the source modifiers or [`CMeshBake`].
+
 Pose (skinning) is per instance and never changes the shared [`CMesh`].  [`CInstanceMesh::Pose`] poses the editor's
 output in floats, positions only, for what needs a posed mesh in main memory (physics), with or without a renderer;
 [`CInstanceMesh::GetPalette`] gives the matrices a renderer poses with.
@@ -460,6 +478,16 @@ while walking the status says the walking keys, Escape first as the end of the l
 says where it is and [`CSceneCanvasDraw::SetView`] puts it back, a change kept for undoing as any other.  HCP65-Sculpt
 uses it.
 
+[`CModifierStackPanel`] (SceneViewLib) is a modifier stack beside a view, as 3ds Max's: a "Modifier list" combo box
+that adds the modifier chosen above the selected one, the stack with the last modifier at the top and "Mesh" at the
+bottom, Remove, Up, Down and "Show end result", and a rollout of the selected modifier's on/off box and settings, a
+number field, a check box or a combo box each, a distance as a percentage of the scene's radius (decision 28).  The
+mesh's rollout is its faces, corners, UV layers and skins.  It acts on every editor it's given
+([`CScene::GetMeshEditors`] gives a scene's), each modifier one object in all their stacks; after a change it calls its
+change event, for [`CSceneCanvasDraw::SceneChanged`], and posts the faces before and after and how long the stacks took.
+On WindowInputTester's scene page, Goober's 6,134 faces are 3,768 after edge collapse at its default in 8 ms (Release
+x64), so a change is made again on the window's thread.  How it was built is [`SceneViewLib/ModifierStackPlan.txt`].
+
 ## Test scenes
 
 - The emulator's board scene ([`CBoardSceneDraw`]) proves the rigid path and the parent chain: a mainboard instance
@@ -537,6 +565,14 @@ uses it.
     below green up.  A map made green up (Blender, OpenGL) needs its green inverted; a material's switch for it
     waits until there's one.
 
+27. A modifier stack panel goes on the right of the view, in SceneViewLib, a program only placing it
+    (2026-12-18).  Its modifiers are each one object shared by every editor it acts on, an instanced modifier, and it
+    acts on every mesh of the scene until meshes are picked, which is a plan of its own.  The modifiers it lists change
+    the mesh they're given; the source modifiers aren't in it.  Each modifier's settings are described by hand.
+28. A distance is shown as a percentage of the scene's size, edge collapse's error over 0% to 10% of its radius
+    (2026-12-18).  There is no target number of faces for edge collapse now, and what the panel changes is viewed,
+    not saved as a DRG.
+
 ## Not done
 
 - In-place updates of a mesh with no modifiers (plan step 10), if dragging plain meshes is slow.  Any modifier makes
@@ -556,7 +592,11 @@ uses it.
 - Threads: cooking on [`CJobs`] with draws skipping what isn't ready.  Giving a cooked mesh or render mesh made
   elsewhere is built ([`CRenderScene::SetCooked`]); that reading a [`CMesh`] off the main thread is safe in general
   isn't established.
-- Modifiers that rebuild faces lose UVs, skin and materials, so they refuse such meshes rather than keep them.
+- Modifiers that rebuild faces lose UVs, skin and materials, so they refuse such meshes rather than keep them.  Every
+  mesh in a DRG has them, so in [`CModifierStackPanel`] weld, corner merge, fix reversed and merge normals do nothing.
+- The modifier stack panel: picking the mesh it acts on, edge collapse to a number of faces, and saving what it made
+  (decisions 27 and 28).  A modifier is turned off with a box in its rollout, not in its row of the list as 3ds Max's
+  light bulb: a [`CListContainer`] row takes a click as a whole.
 - Both renderers draw the diffuse texture and the bump image.  Shine, gloss and glow images are read by neither.
 - The rasteriser turns a skinned triangle's bumps by its corners' rotations averaged; Vulkan turns each pixel's by the
   rotations across it.  On a bending triangle the two differ a little.
