@@ -1000,6 +1000,12 @@ bool CNamedIndexedData::ValidateOidToNameToOid(void)
 			uiMaxDataSize = uiDataSize;
 
 			bResult = mcData.Get(oi, &uiDataSize, pvData, uiMaxDataSize);
+			if (!bResult)
+			{
+				cStackMemory.Kill();
+				sIter.Kill();
+				return gcLogger.Error2(__METHOD__, " NamedIndexedData corrupt.  Iterated index [0x", LongToString(oi, 16), "] but it doesn not exist.", NULL);
+			}
 		}
 
 		pcHeader = (CNamedIndexedHeader*)pvData;
@@ -1062,6 +1068,12 @@ bool CNamedIndexedData::ValidateNameToOidToName(void)
 			uiMaxDataSize = uiDataSize;
 
 			bResult = mcData.Get(oi, &uiDataSize, pvData, uiMaxDataSize);
+			if (!bResult)
+			{
+				cStackMemory.Kill();
+				sIter.Kill();
+				return gcLogger.Error2(__METHOD__, " NamedIndexedData corrupt.  Iterated oid [0x", LongToString(oi, 16), "] but it doesn not exist.", NULL);
+			}
 		}
 
 		pcHeader = (CNamedIndexedHeader*)pvData;

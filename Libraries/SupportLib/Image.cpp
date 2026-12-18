@@ -1582,8 +1582,6 @@ void CImage::Print(CChars* psz)
 		for (i = 0; i < uiNumElements; i++)
 		{
 			uiChannel = aiChannels.GetValue(i);
-			pcChannel = GetChannel(uiChannel);
-
 			szChannelName = GetChannelShortName(uiChannel);
 			psz->Append(szChannelName);
 			psz->Append(" ");

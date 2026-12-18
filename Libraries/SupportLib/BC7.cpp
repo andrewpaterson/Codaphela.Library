@@ -2704,6 +2704,7 @@ void CBC7Encoder::EncodeAlphaBlock(uint8* puiBlock, SBC7Colour* psTexels, SBC7Se
 
 		if (uiMode7TrialError < uiBestError)
 		{
+			//noinspection DeadStore: the best error so far, kept as each mode before keeps it, for a mode tried after this one.
 			uiBestError = uiMode7TrialError;
 			uiBestMode = 7;
 			sResults7.uiMode = 7;
@@ -2861,6 +2862,7 @@ void CBC7Encoder::EncodeOpaqueBlock(uint8* puiBlock, SBC7Colour* psTexels, SBC7S
 		uiMode1TrialError = BC7RoundError(uiTrialError);
 		if (uiMode1TrialError < uiBestError)
 		{
+			//noinspection DeadStore: the best error so far, kept as each mode before keeps it, for a mode tried after this one.
 			uiBestError = uiMode1TrialError;
 			sResults.uiMode = 1;
 			sResults.uiPartition = uiTrialPartition;

@@ -371,7 +371,6 @@ bool CIndexTreeMemory::GetNodeData(CIndexTreeNodeMemory* pcNode, size& uiDataSiz
 
 		uiDataSize = pcNode->GetDataSize();
 		SafeAssign(puiDataSize, uiDataSize);
-		pvData = pcNode->GetDataPtr();
 		if (pvDestData)
 		{
 			pvData = pcNode->GetDataPtr();

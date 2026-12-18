@@ -2859,7 +2859,6 @@ EFatCode CFatVolume::WriteFATEntry(SFatDirectoryEntry* psNewEntry, const char* s
 
 				READ_SECTOR(sBuffer, uiSector);
 
-				puiLastEntryAddress = ((uintptr_t)sBuffer.Get() + GetSectorSize()) - 0x20;
 				psParentEntry = (SFatRawDirectoryEntry*)sBuffer.Get();
 			}
 		}

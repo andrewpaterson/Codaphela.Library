@@ -2060,10 +2060,6 @@ int16 SquareRoot(int16 i)
 		return i;
 	}
 
-	iLeft = 0;
-	iRight = i;
-	iAns = 0;
-
 	while (iLeft <= iRight)
 	{
 		iMid = iLeft + (iRight - iLeft) / 2;
@@ -2102,10 +2098,6 @@ int32 SquareRoot(int32 i)
 		return i;
 	}
 
-	iLeft = 0;
-	iRight = i;
-	iAns = 0;
-
 	while (iLeft <= iRight)
 	{
 		iMid = iLeft + (iRight - iLeft) / 2;
@@ -2143,10 +2135,6 @@ int64 SquareRoot(int64 i)
 	{
 		return i;
 	}
-
-	iLeft = 0;
-	iRight = i;
-	iAns = 0;
 
 	while (iLeft <= iRight)
 	{

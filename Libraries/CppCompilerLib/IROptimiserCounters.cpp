@@ -1406,6 +1406,7 @@ bool CIRCounterPasses::ReduceStrength(void)
 					bChanged = true;
 
 					//AddPhi may have moved the head's phis.
+					//noinspection DeadStore: kept pointing at its phi, not at freed memory, for a read added to this loop later.
 					psPhi = pcHead->masPhis.Get(uiPhi);
 					FindDefinitions();
 				}

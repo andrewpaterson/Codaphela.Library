@@ -309,7 +309,7 @@ CCalcConstExpression* CCalculatorParser::Value(void)
 		tResult = mpcParser->GetExactCharacter('L', false);
 		if (tResult == false)
 		{
-			tResult = mpcParser->GetExactCharacter('l', false);
+			mpcParser->GetExactCharacter('l', false);
 		}
 		pcConst = NewMalloc<CCalcConstExpression>();
 		pcConst->Init(mpcCalculator->GetErrors());

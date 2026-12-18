@@ -618,12 +618,10 @@ template<class M>
 size CTreeTemplate<M>::GetNumChildren(M *psParent)
 {
 	size	iNumChildren;
-	STNode*	psTemp;
 	STNode*	psPos;
 
 	psPos = DataGetHeader<STNode, M>(psParent);
 	iNumChildren = 0;
-	psTemp = psPos;
 	if (psPos->psUp != NULL)
 	{
 		iNumChildren++;

@@ -1441,7 +1441,6 @@ ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 uiAllowedPrefix, u
 				{
 					uiBase = 16;
 					StepRight();
-					cNext = mszParserPos[0];
 				}
 			}
 
@@ -2390,7 +2389,6 @@ ETristate CTextParser::FindStartOfLine(void)
 
 	for (;;)
 	{
-		cCurrent = mszParserPos[0];
 		StepLeft();
 
 		//If we have no more text then the start of the line is the start of the text.
@@ -2437,9 +2435,6 @@ ETristate CTextParser::FindEndOfLine(void)
 	cCurrent = 0;
 	for (;;)
 	{
-		cCurrent = mszParserPos[0];
-
-
 		//If we have no more text then ... blah, blah, blah
 		if (mbOutsideText)
 		{

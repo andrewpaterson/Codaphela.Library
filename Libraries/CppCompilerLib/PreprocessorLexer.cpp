@@ -1257,7 +1257,6 @@ void CPreprocessorLexer::SkipCPPStyleComment(void)
 		return;
 	}
 
-	cCurrent = mszParserPos[0];
 	iCharNum = 0;
 	while (!mbEndOfFile)
 	{

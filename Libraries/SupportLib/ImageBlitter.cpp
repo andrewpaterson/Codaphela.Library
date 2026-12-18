@@ -600,7 +600,6 @@ bool CImageBlitter::CreateImageRowBlittersByOpacity(CBaseImageRowBlitter* pcTran
 	SourceCel()->GetImageSourceBounds(&cRect);
 	uiBottom = cRect.GetBottom();
 	xEnd = cRect.GetRight();
-	xStart = cRect.GetLeft();
 	uiLastType = 0;
 	for (y = cRect.GetTop(); y < uiBottom; y++)
 	{
@@ -646,7 +645,6 @@ bool CImageBlitter::CreateImageRowBlittersByOpacity(CBaseImageRowBlitter* pcTran
 			{
 				AddBlitter(pcOpaque, pcBlitterFactory, xStart, x, y, bAllowSizing);
 			}
-			xStart = x;
 		}
 	}
 

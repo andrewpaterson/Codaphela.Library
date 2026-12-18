@@ -401,7 +401,6 @@ bool CCPPClasses::LayoutClass(CCPPClass* pcClass)
 	CCPPSyntaxBaseSpecifier*		pcBaseSpecifier;
 	CCPPSyntaxNameComponent*		pcComponent;
 	CCPPTemplate*					pcMember;
-	CCPPFunction*					pcFunction;
 	size							i;
 	size							j;
 	int								iClassAlign;
@@ -499,7 +498,7 @@ bool CCPPClasses::LayoutClass(CCPPClass* pcClass)
 	//A class that needs one but declares none gets a constructor written for it when it is called.
 	if (!pcClass->mbConstructors && pcClass->NeedsConstructor())
 	{
-		pcFunction = mpcUnit->GetFunctionDeclarer()->AddImplicit(pcClass, pcClass->mlliName, CPPFK_Constructor, &mpcTypes->msVoid, true);
+		mpcUnit->GetFunctionDeclarer()->AddImplicit(pcClass, pcClass->mlliName, CPPFK_Constructor, &mpcTypes->msVoid, true);
 	}
 	mpcContext->LeaveBindings();
 	return bResult;
@@ -922,7 +921,7 @@ void CCPPClasses::InheritConstructors(CCPPClass* pcClass)
 
 	if (bAdded && !pcClass->mbConstructors)
 	{
-		pcFunction = mpcUnit->GetFunctionDeclarer()->AddImplicit(pcClass, pcClass->mlliName, CPPFK_Constructor, &mpcTypes->msVoid, true);
+		mpcUnit->GetFunctionDeclarer()->AddImplicit(pcClass, pcClass->mlliName, CPPFK_Constructor, &mpcTypes->msVoid, true);
 		pcClass->mbConstructors = true;
 	}
 }

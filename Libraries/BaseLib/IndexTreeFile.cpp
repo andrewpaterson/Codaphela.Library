@@ -278,6 +278,10 @@ bool CIndexTreeFile::InitRoot(const char* szSubDirectory)
 	{
 		mpcRoot = AllocateRoot();
 		bResult = Write(mpcRoot);
+		if (!bResult)
+		{
+			return false;
+		}
 		bResult = WriteRootFileIndex(mpcRoot->GetFileIndex());
 		return bResult;
 	}

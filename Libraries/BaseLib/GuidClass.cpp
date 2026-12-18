@@ -83,6 +83,12 @@ ETristate CGuidClass::Init(char8* sz)
 			if (iLength == 16)
 			{
 				bResult = Get32Format(&cParser, uiValue);
+				if (!bResult)
+				{
+					Clear();
+					cParser.Kill();
+					return TRIERROR;
+				}
 			}
 			else if (iLength == 8)
 			{
