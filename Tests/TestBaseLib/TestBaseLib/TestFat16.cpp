@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include "BaseLib/MemoryDrive.h"
 #include "BaseLib/Fat32.h"
+#include "BaseLib/FatDebug.h"
 #include "TestLib/Assert.h"
 
 
@@ -628,6 +629,81 @@ void TestFat16GetFileEntryUnlocks(void)
 }
 
 
+//A memory drive whose reads fail while mbFailReads is set.
+class CTestFat16FailingDrive : public CMemoryDrive
+{
+public:
+	bool	mbFailReads;
+
+	bool	Read(uint64 uiSector, void* pvData) override
+	{
+		return !mbFailReads && CMemoryDrive::Read(uiSector, pvData);
+	}
+
+	bool	Read(uint64 uiSector, uint32 uiNumSectors, void* pvData) override
+	{
+		return !mbFailReads && CMemoryDrive::Read(uiSector, uiNumSectors, pvData);
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The FAT's debug printing: clusters printed, appended to the string it
+// is given, every sector's kept; a FAT sector that can't be read fails
+// it (and frees what it made on the way).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFat16PrintClusters(void)
+{
+	CTestFat16FailingDrive	cDrive;
+	bool					bDrive;
+	CFatVolume				cVolume;
+	CChars					sz;
+	uint32					uiClusters;
+	char*					szHeader;
+
+	cDrive.mbFailReads = false;
+	bDrive = cDrive.Init((uint64)TEST_FAT16_SECTORS * 512, 512);
+	AssertTrue(bDrive);
+	if (!bDrive)
+	{
+		return;
+	}
+	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Sixteen", TEST_FAT16_SECTORS_PER_CLUSTER, &cDrive));
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	uiClusters = cVolume.GetNumClusters();
+
+	sz.Init("Before");
+	AssertInt(FAT_SUCCESS, PrintFATClusters(&sz, &cVolume, 0, 8));
+	AssertTrue(sz.StartsWith("Before"));
+	AssertTrue(sz.Length() > 6);
+	sz.Kill();
+
+	sz.Init("Before");
+	AssertInt(FAT_SUCCESS, PrintInterestingFATClusters(&sz, &cVolume));
+	AssertTrue(sz.StartsWith("Before"));
+	sz.Kill();
+
+	//Each sector printed is kept: a sector's header for each.
+	sz.Init();
+	AssertInt(FAT_SUCCESS, PrintFATClusters(&sz, &cVolume, 0, 512));
+	szHeader = strstr(sz.Text(), "Sector (");
+	AssertNotNull(szHeader);
+	AssertNotNull(strstr(szHeader + 1, "Sector ("));
+	sz.Kill();
+
+	cDrive.mbFailReads = true;
+	sz.Init();
+	AssertFalse(FAT_SUCCESS == PrintFATClusters(&sz, &cVolume, uiClusters - 4, uiClusters));
+	sz.Kill();
+	cDrive.mbFailReads = false;
+
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	cDrive.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -643,6 +719,7 @@ void TestFat16(void)
 	TestFat16FindNotADirectory();
 	TestFat16RootDirectoryEnd();
 	TestFat16GetFileEntryUnlocks();
+	TestFat16PrintClusters();
 
 	TestStatistics();
 }

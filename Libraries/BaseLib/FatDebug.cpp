@@ -105,7 +105,11 @@ EFatCode PrintFATClusters(CChars* psz, CFatVolume* pcVolume, uint32 uiStartClust
 		pcVolume->CalculateFATIndexAndOffset(&uiOffsetInSector, uiClusterIndex, &uiSector);
 
 		eResult = pcVolume->ReadFatEntry(uiOffsetInSector, uiClusterIndex, uiSector, &uiEntry);
-		RETURN_ON_FAT_FAILURE(eResult);
+		if (eResult != FAT_SUCCESS)
+		{
+			szNumber.Kill();
+			return eResult;
+		}
 
 		if (bFirst || (uiPreviousSector != uiSector))
 		{
@@ -115,19 +119,17 @@ EFatCode PrintFATClusters(CChars* psz, CFatVolume* pcVolume, uint32 uiStartClust
 			{
 				psz->RemoveFromEnd(2);
 			}
-			if (!psz->EndsWith('\n'))
+			if (!psz->Empty() && !psz->EndsWith('\n'))
 			{
 				psz->AppendNewLine();
 			}
 
-			psz->Clear();
 			psz->Append("-------------------------------------------------------------------- Sector (");
 			psz->Append(uiSector);
 			psz->Append(") --------------------------------------------------------------------");
 			psz->AppendNewLine();
 			uiPreviousSector = uiSector;
 			uiRow = 0;
-
 		}
 
 		szNumber.Append((int32)uiClusterIndex, (uint16)16);
@@ -177,9 +179,7 @@ EFatCode PrintFATClusters(CChars* psz, CFatVolume* pcVolume, uint32 uiStartClust
 EFatCode PrintInterestingFATClusters(CChars* psz, CFatVolume* pcVolume)
 {
 	EFatCode	eResult;
-	CChars		szNumber;
 	fatEntry	uiClusterIndex;
-	CChars		szSector;
 	bool		bAllEntriesSame;
 	uint32		uiOffsetInSector;
 	uint32		uiSector;
@@ -187,9 +187,6 @@ EFatCode PrintInterestingFATClusters(CChars* psz, CFatVolume* pcVolume)
 	uint32		uiFirstCluster;
 	bool		bFirst;
 
-	psz->Init();
-	szNumber.Init();
-	szSector.Init();
 	uiPreviousSector = 0;
 	uiFirstCluster = 0;
 	bFirst = true;
@@ -220,8 +217,6 @@ EFatCode PrintInterestingFATClusters(CChars* psz, CFatVolume* pcVolume)
 		}
 	}
 
-	szSector.Kill();
-	szNumber.Kill();
 	return FAT_SUCCESS;
 }
 

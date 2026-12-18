@@ -966,6 +966,15 @@ void TestFat32GreatWrite(void)
 	sz.Init();
 	PrintInterestingFATClusters(&sz, &cVolume);
 	AssertString("\
+-------------------------------------------------------------------- Sector (598) --------------------------------------------------------------------\n\
+    0 -> FFF8,     1 ->  EOC,     2 ->  EOC,     3 ->  EOC,     4 ->  EOC,     5 ->  EOC,     6 ->  EOC,     7 ->  EOC,     8 ->  EOC,     9 ->  EOC,     a ->  EOC,     b ->  EOC,     c ->  EOC,     d ->  EOC,     e ->  EOC,     f ->  EOC\n\
+   10 ->  EOC,    11 ->  EOC,    12 ->  EOC,    13 ->  EOC,    14 ->  EOC,    15 ->  EOC,    16 ->  EOC,    17 ->  EOC,    18 ->  EOC,    19 ->  EOC,    1a ->  EOC,    1b ->  EOC,    1c ->  EOC,    1d ->  EOC,    1e ->  EOC,    1f ->  EOC\n\
+   20 ->  EOC,    21 ->  EOC,    22 ->  EOC,    23 ->  EOC,    24 ->  EOC,    25 ->  EOC,    26 ->  EOC,    27 ->  EOC,    28 ->  EOC,    29 ->  EOC,    2a ->  EOC,    2b ->  EOC,    2c ->  EOC,    2d ->  EOC,    2e ->  EOC,    2f ->  EOC\n\
+   30 ->  EOC,    31 ->  EOC,    32 ->  EOC,    33 ->  EOC,    34 ->  EOC,    35 ->  EOC,    36 ->  EOC,    37 ->  EOC,    38 ->  EOC,    39 ->  EOC,    3a ->  EOC,    3b ->  EOC,    3c ->  EOC,    3d ->  EOC,    3e ->  EOC,    3f ->  EOC\n\
+   40 ->  EOC,    41 ->  EOC,    42 ->  EOC,    43 ->  EOC,    44 ->  EOC,    45 ->  EOC,    46 ->  EOC,    47 ->  EOC,    48 ->  EOC,    49 ->  EOC,    4a ->  EOC,    4b ->  EOC,    4c ->  EOC,    4d ->  EOC,    4e ->  EOC,    4f ->  EOC\n\
+   50 ->  EOC,    51 ->  EOC,    52 ->  EOC,    53 ->  EOC,    54 ->  EOC,    55 ->  EOC,    56 ->  EOC,    57 ->  EOC,    58 ->  EOC,    59 ->  EOC,    5a ->  EOC,    5b ->  EOC,    5c ->  EOC,    5d ->  EOC,    5e ->  EOC,    5f ->  EOC\n\
+   60 ->  EOC,    61 ->  EOC,    62 ->  EOC,    63 ->  EOC,    64 ->  EOC,    65 ->  EOC,    66 ->  EOC,    67 ->  EOC,    68 ->  EOC,    69 ->  EOC,    6a ->  EOC,    6b ->  EOC,    6c ->  EOC,    6d ->  EOC,    6e ->  EOC,    6f ->  EOC\n\
+   70 ->  EOC,    71 ->  EOC,    72 ->  EOC,    73 ->  EOC,    74 ->  EOC,    75 ->  EOC,    76 ->  EOC,    77 ->  EOC,    78 ->  EOC,    79 ->  EOC,    7a ->  EOC,    7b ->  EOC,    7c ->  EOC,    7d ->  EOC,    7e ->  EOC,    7f ->  EOC\n\
 -------------------------------------------------------------------- Sector (602) --------------------------------------------------------------------\n\
   200 ->  EOC,   201 ->  EOC,   202 ->  EOC,   203 ->  EOC,   204 ->  EOC,   205 ->  EOC,   206 ->  EOC,   207 ->  EOC,   208 ->  EOC,   209 ->  EOC,   20a ->  EOC,   20b ->  EOC,   20c ->  EOC,   20d ->  EOC,   20e ->  EOC,   20f ->  EOC\n\
   210 ->  EOC,   211 ->  EOC,   212 ->  EOC,   213 ->  EOC,   214 ->  EOC,   215 ->  EOC,   216 ->  EOC,   217 ->  EOC,   218 ->  EOC,   219 ->  EOC,   21a ->  EOC,   21b ->  EOC,   21c ->  EOC,   21d ->  EOC,   21e ->  EOC,   21f ->  EOC\n\
