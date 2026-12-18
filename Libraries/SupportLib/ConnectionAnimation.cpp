@@ -122,6 +122,23 @@ float32 CConnectionAnimation::GetDuration(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Every key's time times fScale, which is more than 0 so they stay in
+// order: 2.5 plays the track 2.5 times slower.
+//
+//////////////////////////////////////////////////////////////////////////
+void CConnectionAnimation::ScaleTime(float32 fScale)
+{
+	size	i;
+
+	for (i = 0; i < masKeys.NumElements(); i++)
+	{
+		masKeys.Get(i)->fTime *= fScale;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // False, and psDest left as it was, with no keys.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -296,6 +313,23 @@ float32 CSceneAnimation::GetDuration(void)
 		fDuration = (fTrack > fDuration) ? fTrack : fDuration;
 	}
 	return fDuration;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every track's keys' times times fScale, which is more than 0: 2.5 plays
+// it 2.5 times slower.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneAnimation::ScaleTime(float32 fScale)
+{
+	size	i;
+
+	for (i = 0; i < mapTracks.NumElements(); i++)
+	{
+		mapTracks.Get(i)->ScaleTime(fScale);
+	}
 }
 
 

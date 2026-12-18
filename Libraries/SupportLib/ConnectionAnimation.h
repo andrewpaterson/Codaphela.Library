@@ -66,6 +66,7 @@ public:
 	size			NumKeys(void) const;
 	SConnectionKey*	GetKey(size uiIndex);
 	float32			GetDuration(void);
+	void			ScaleTime(float32 fScale);
 
 	bool			GetMatrix(SFloat4x4* psDest, float32 fTime);
 	void			Apply(float32 fTime);
@@ -94,6 +95,7 @@ public:
 	void	Class(void) override;
 
 	float32	GetDuration(void);
+	void	ScaleTime(float32 fScale);
 	bool	IsSkeletal(void) const;
 	void	Apply(float32 fTime);
 };

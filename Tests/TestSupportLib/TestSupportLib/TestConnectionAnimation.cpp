@@ -220,6 +220,54 @@ void TestConnectionAnimationPlayer(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Scaling an animation's time scales every key's time in each of its
+// tracks, so it lasts that many times as long and is where it was at each
+// time that many times later: 2.5 plays it 2.5 times slower.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestConnectionAnimationScaleTime(void)
+{
+	Ptr<CConnection>			pConnection;
+	Ptr<CSceneAnimation>		pAnimation;
+	Ptr<CConnectionAnimation>	pTrack;
+	Ptr<CConnectionAnimation>	pOther;
+	SFloat4x4					sKey;
+	SFloat4x4					sMatrix;
+
+	pConnection = OMalloc<CConnection>();
+	pAnimation = OMalloc<CSceneAnimation>();
+	pTrack = OMalloc<CConnectionAnimation>();
+	pTrack->mpConnection = pConnection;
+	sKey = TestAnimationMatrix(0.0f, 0.0f, 1.0f);
+	pTrack->AddKey(&sKey, 0.0f);
+	sKey = TestAnimationMatrix(TEST_ANIMATION_PI / 2.0f, 4.0f, 1.0f);
+	pTrack->AddKey(&sKey, 1.0f);
+	pAnimation->mapTracks.Add(pTrack);
+	pOther = OMalloc<CConnectionAnimation>();
+	sKey = TestAnimationMatrix(0.0f, 0.0f, 1.0f);
+	pOther->AddKey(&sKey, 3.0f);
+	pAnimation->mapTracks.Add(pOther);
+
+	pAnimation->ScaleTime(2.5f);
+	AssertFloat(7.5f, pAnimation->GetDuration(), 3);
+	AssertSize(2, pTrack->NumKeys());
+	AssertFloat(0.0f, pTrack->GetKey(0)->fTime, 3);
+	AssertFloat(2.5f, pTrack->GetKey(1)->fTime, 3);
+	AssertFloat(7.5f, pOther->GetKey(0)->fTime, 3);
+
+	//Halfway from no turn to a quarter turn, at 1.25 seconds rather than 0.5.
+	AssertTrue(pTrack->GetMatrix(&sMatrix, 1.25f));
+	AssertTestAnimationMatrix(TEST_ANIMATION_PI / 4.0f, 2.0f, 1.0f, &sMatrix);
+
+	//And a track alone.
+	pTrack->ScaleTime(0.5f);
+	AssertFloat(1.25f, pTrack->GetDuration(), 3);
+	AssertFloat(7.5f, pOther->GetDuration(), 3);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestConnectionAnimation(void)
@@ -234,6 +282,8 @@ void TestConnectionAnimation(void)
 	TestConnectionAnimationApply();
 	ObjectsFlush();
 	TestConnectionAnimationPlayer();
+	ObjectsFlush();
+	TestConnectionAnimationScaleTime();
 
 	ObjectsKill(false);
 	DataIOKill();

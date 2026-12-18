@@ -78,7 +78,8 @@ A [`CSceneAnimation`] is one of two kinds, never mixed:
 
 A fixed connection in a shared clip would move the first instance's connection whichever instance played it; that is
 why they aren't mixed.  [`CAnimationPlayer::Apply`] sets local matrices, and [`CScene::UpdateConnections`] then the
-world ones.
+world ones.  A player's speed ([`CAnimationPlayer::SetSpeed`]) plays an animation faster or slower; to change the
+animation itself, [`CSceneAnimation::ScaleTime`] multiplies every key's time, so 2.5 makes it last 2.5 times as long.
 
 ### Mesh editors
 
