@@ -1,6 +1,5 @@
 Status: not started 2026-12-18 — planned with the user; nothing built
 Next: A1 to A3, the switch to Inter, on its own
-Waiting on the user: F6, whether a class diagram's members are checked against the code
 
 The website's diagrams drawn by our own code (plan, 2026-12-18)
 ================================================================
@@ -34,6 +33,7 @@ Rulings (the user, 2026-12-18)
   Importance in a class diagram is ranked automatically (F5), not marked up by the page.
   The CSpriteMap example goes on SupportLib's images.md, under the maps table, and into TestSupportLib (F4).
   CRichFlowchart becomes a viewer of C's model, for flowcharts and class diagrams alike (F3).
+  A class diagram's member names are checked against the code; their types and parameters are not (F6).
 
 
 A. Fonts (HCP65-IDE, HCP65/Website)
@@ -100,9 +100,9 @@ F. Class diagrams (when a page needs one)
       symbol table does), and a box used less than the diagram's subject is drawn lighter.  A box naming no class
       in the index is an error, as a reference naming nothing is.  A diagram's look can change as code elsewhere
       grows; that is accepted.
-  F6 (open): members are drawn as written and nothing checks them, so a renamed field leaves the diagram stale
-      without failing the build.  Checking them against the index's fields and methods is possible, at the cost
-      of members written exactly as the code declares them.
+  F6: Each member line's name (mpViewport, AddSprite) must be a field or method of its class in the index, or the
+      build fails as a reference naming nothing does.  Types and parameters stay free text, so a long signature
+      can be shortened.
 
   The example: CSpriteMap, picked at random from SupportLib's moderately used classes (named in 10 to 21 files of
   the five repositories' code; it is in 13).  Named in more files than it: CLabel 108, CCircuitPainter 43, CMaps 19,
