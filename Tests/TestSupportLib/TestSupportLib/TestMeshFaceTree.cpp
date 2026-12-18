@@ -9,6 +9,11 @@
 
 
 #define TEST_MESH_FACE_TREE_GOOBER	"Input" _FS_ "Scene" _FS_ "Goober.DRG"
+#ifdef NO_65X
+#define TEST_MESH_FACE_TREE_SHARE		50	//The 65s simulate floats: a fiftieth of the rays keeps the slivers under the 4G instructions a 65 suite gives a test.
+#else
+#define TEST_MESH_FACE_TREE_SHARE		1
+#endif
 
 
 //What a run of rays found, against every face tested.
@@ -102,6 +107,7 @@ static void TestMeshFaceTreeRays(STestMeshFaceTreeRun* psRun, CMeshFaceTree* pcT
 	bool				bEvery;
 	int					i;
 
+	iRays = (iRays + TEST_MESH_FACE_TREE_SHARE - 1) / TEST_MESH_FACE_TREE_SHARE;
 	psRun->iRays = 0;
 	psRun->iHits = 0;
 	psRun->iWrong = 0;
@@ -237,7 +243,7 @@ void TestMeshFaceTreeGoober(void)
 
 	TestMeshFaceTreeRays(&sRun, &cTree, pcMesh, pcMesh->GetPosition(0), 3000, false, 11);
 	AssertInt(0, sRun.iWrong);
-	AssertTrue(sRun.iHits > 500);
+	AssertTrue(sRun.iHits * 4 > sRun.iRays);  //1679 of 2998.
 	AssertTrue(sRun.uiFaces < (size)sRun.iRays * 6);  //2.85 faces a ray, 16 nodes, 64-bit Release 2026-12-18.
 
 	TestMeshFaceTreeRays(&sRun, &cTree, pcMesh, pcMesh->GetPosition(0), 1000, true, 12);
@@ -270,6 +276,7 @@ void TestMeshFaceTreeWalk(void)
 	size						i;
 	int							iWrong;
 	int							iHits;
+	int							iRays;
 	int							iRebuilds;
 	float32						fGrown;
 	float32						fMostGrown;
@@ -291,6 +298,7 @@ void TestMeshFaceTreeWalk(void)
 	pPlayer = OMalloc<CAnimationPlayer>(pAnimation, pInstance, true);
 	iWrong = 0;
 	iHits = 0;
+	iRays = 0;
 	iRebuilds = 0;
 	fMostGrown = 0.0f;
 	fMoved = 0.0f;
@@ -313,12 +321,14 @@ void TestMeshFaceTreeWalk(void)
 		TestMeshFaceTreeRays(&sRun, &cRefitted, pcMesh, asPositions.GetData(), 300, false, 40 + (uint32)i);
 		iWrong += sRun.iWrong;
 		iHits += sRun.iHits;
+		iRays += sRun.iRays;
 		TestMeshFaceTreeRays(&sRun, &cFollowing, pcMesh, asPositions.GetData(), 300, false, 140 + (uint32)i);
 		iWrong += sRun.iWrong;
 		iHits += sRun.iHits;
+		iRays += sRun.iRays;
 	}
 	AssertInt(0, iWrong);
-	AssertTrue(iHits > 1000);
+	AssertTrue(iHits * 4 > iRays);
 	AssertTrue(fMoved > 0.01f);
 	AssertTrue(fMostGrown > 1.0f);
 	AssertTrue(fMostGrown < MESH_FACE_TREE_REBUILD);
@@ -358,7 +368,7 @@ void TestMeshFaceTreeSliverMesh(void)
 	cTree.Build(&pMesh, NULL);
 	TestMeshFaceTreeRays(&sRun, &cTree, &pMesh, pMesh->GetPosition(0), 3000, true, 21);
 	AssertInt(0, sRun.iWrong);
-	AssertTrue(sRun.iHits > 200);
+	AssertTrue(sRun.iHits * 20 > sRun.iRays);  //297 of 2999.
 	AssertTrue(sRun.uiFaces < (size)sRun.iRays * 30);  //15.6 faces a ray, 28 nodes: the disc's 720 slivers meet at its centre.
 	cTree.Kill();
 }
@@ -437,8 +447,10 @@ void TestMeshFaceTree(void)
 
 	TestMeshFaceTreeSmall();
 	TestMeshFaceTreeSliverMesh();
+#ifndef NO_65X	//Over the 4G instructions a 65 suite gives it, even at a fiftieth of the rays: Goober's trees are built and his faces tested one by one in simulated floats.
 	TestMeshFaceTreeGoober();
 	TestMeshFaceTreeWalk();
+#endif
 
 	ObjectsKill(false);
 	DataIOKill();

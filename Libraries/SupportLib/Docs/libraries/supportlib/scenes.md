@@ -494,6 +494,36 @@ change event, for [`CSceneCanvasDraw::SceneChanged`], and posts the faces before
 On WindowInputTester's scene page, Goober's 6,134 faces are 3,768 after edge collapse at its default in 8 ms (Release
 x64), so a change is made again on the window's thread.  How it was built is [`SceneViewLib/ModifierStackPlan.txt`].
 
+### Picking
+
+A click in the view picks the instance mesh drawn under it (decision 30): [`CSceneCanvasDraw::PickAt`] takes the ray
+from the eye through the pixel ([`STurntable::ScreenRay`]) to a [`CScenePick`] made for the scene, keeps what it
+picked and names its editor in the status.  On WindowInputTester's scene page the modifier stack panel then acts on
+that editor alone, and on every mesh of the scene again after a click on nothing.
+
+The pick is two levels, on the CPU.  Each shown instance mesh has a box in the world; only one the ray reaches has its
+faces looked at, through a [`CMeshFaceTree`]: a bounding volume hierarchy of boxes along the axes over the faces of
+the editor's output, built from the top, each node split where its surface area cost is least among 12 places along
+each axis (binned SAH), up to 4 faces in a leaf.  Area cost keeps a sliver's box thin across it and slivers out of
+compact faces' boxes, which an older hierarchy of spheres, a triangle in each leaf, didn't; on Goober a ray visits 16
+nodes and tests 2.85 of 6,134 faces, about 7,500 instructions against 775,000 testing them all (callgrind, Release
+x64).  A disc of 720 slivers meeting at its centre and 300 strips 0.05 wide cost 15.6 faces a ray, most where the
+slivers meet, which no split of boxes in space parts, so boxes aren't split in space (SBVH).
+
+A rigid mesh's tree is in its own space and the ray is taken into it by the inverse of its connection's world matrix
+(scaled to about one first, as [`SFloat4x4::Inverse`] refuses a determinant under 1e-5): the distance along the ray is
+the same, and the faces keep the winding they were made with, so a mirrored mesh's front is its outside, as the
+renderers draw it.  A skinned mesh's tree is built in the bind pose and refitted to its pose from the leaves up
+([`CMeshFaceTree::RefitOrRebuild`]), which is exact; it's rebuilt once its boxes have grown past twice their built
+area ([`MESH_FACE_TREE_REBUILD`]), which Goober's walk never comes near (1.27 times at most).  It's posed only when
+the ray meets its box in the world, the union of a box for each skin matrix, of the corners weighted to it, moved by
+its palette matrix ([`SFloat32Bounds::AddTransformed`]): a posed corner is a weighted average of its matrices' moves
+of it, so the union holds the posed mesh.  A skinned mesh a matrix mirrors isn't drawn, so isn't picked.  Trees are
+kept from pick to pick for each instance mesh, rebuilt or refitted when the editor's counters say its output changed.
+
+A ray meets a triangle by the watertight test of Woop, Benthin and Wald (2013), its edge functions in float64, so a
+ray down an edge two faces share meets one of them, never neither ([`SFloat32Ray`], shapes.md's value geometry).
+
 ## Test scenes
 
 - The emulator's board scene ([`CBoardSceneDraw`]) proves the rigid path and the parent chain: a mainboard instance
@@ -582,6 +612,12 @@ x64), so a change is made again on the window's thread.  How it was built is [`S
     "Teach them to keep them"), as every mesh in a DRG has them.  Corners with different weights aren't welded; corner
     merge mixes a cell's weights equally.  The plan that built it, RebuildKeepsDetailsPlan.txt, ended with the commit
     that deleted it.
+30. A pick is a ray on the CPU (2026-12-18: "CPU it is"), not an ID buffer the renderers draw, so its tree also serves
+    collision and closest faces.  It picks an instance mesh, one editor, whose stack the modifier panel shows
+    ("Instance mesh"); what's picked is named in the status and shown by the panel, with no highlight in the renderers
+    ("Status and panel"); only front faces are picked, as only they're drawn ("No, front only"); and the HCP65's
+    DRGView doesn't pick now ("Not now"), though the tree is SupportLib's, so it's tested on the 65C64 and the W65C816.
+    The plan that built it, MeshPickingPlan.txt, ended with the commit that deleted it.
 
 ## Not done
 
@@ -602,8 +638,10 @@ x64), so a change is made again on the window's thread.  How it was built is [`S
 - Threads: cooking on [`CJobs`] with draws skipping what isn't ready.  Giving a cooked mesh or render mesh made
   elsewhere is built ([`CRenderScene::SetCooked`]); that reading a [`CMesh`] off the main thread is safe in general
   isn't established.
-- The modifier stack panel: picking the mesh it acts on, edge collapse to a number of faces, and saving what it made
-  (decisions 27 and 28).
+- The modifier stack panel: edge collapse to a number of faces, and saving what it made (decisions 27 and 28).
+- Picking (decision 30): no highlight of what's picked in the renderers, and none in DRGView, not now.  A pick asks
+  each editor for its output, so one whose output a renderer let go applies its modifiers again: a click is rare
+  enough for that now.
 - Both renderers draw the diffuse texture and the bump image.  Shine, gloss and glow images are read by neither.
 - The rasteriser turns a skinned triangle's bumps by its corners' rotations averaged; Vulkan turns each pixel's by the
   rotations across it.  On a bending triangle the two differ a little.

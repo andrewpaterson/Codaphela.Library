@@ -208,6 +208,6 @@ W65C816 in their `65` suites.
   These, and `CMeshShape`, are to be tested against the 2009 bugs that have no new code yet: the box's best fit, the
   leaves, the mesh's hull and its bounding box.
 - Segments and the like in the value geometry.  Rays are built ([`SFloat32Ray`]), for picking
-  ([`SupportLib/MeshPickingPlan.txt`]).
+  ([Scenes](scenes.md#picking)).
 - [`CCookedMesh`]'s msMin and msMax, and RasterLib's integer bounds, could become [`SFloat32Bounds`].
 - [`CCapsule`] and [`CHalfSpace`] have no mesh editor, so they are meshed only through the isosurface.
