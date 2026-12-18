@@ -745,6 +745,19 @@ int32 CGraphLayout::MainSize(SGraphLayoutNode* psNode)
 }
 
 
+void CGraphLayout::SetMainSize(SGraphLayoutNode* psNode, int32 iSize)
+{
+	if ((meDirection == GD_LeftToRight) || (meDirection == GD_RightToLeft))
+	{
+		psNode->iWidth = iSize;
+	}
+	else
+	{
+		psNode->iHeight = iSize;
+	}
+}
+
+
 int32 CGraphLayout::CrossSize(SGraphLayoutNode* psNode)
 {
 	return ((meDirection == GD_LeftToRight) || (meDirection == GD_RightToLeft)) ? psNode->iHeight : psNode->iWidth;
@@ -754,7 +767,8 @@ int32 CGraphLayout::CrossSize(SGraphLayoutNode* psNode)
 //////////////////////////////////////////////////////////////////////////
 //
 // Each layer is as thick as its thickest node, the layer gap after it;
-// each node centred in its layer.
+// each node centred in its layer, and a dummy as thick as its layer, so
+// that an edge crosses a layer straight and bends only between layers.
 //
 //////////////////////////////////////////////////////////////////////////
 void CGraphLayout::PlaceMain(void)
@@ -782,6 +796,10 @@ void CGraphLayout::PlaceMain(void)
 		for (j = 0; j < paiLayer->NumElements(); j++)
 		{
 			psNode = masNodes.Get(paiLayer->GetValue(j));
+			if (psNode->bDummy)
+			{
+				SetMainSize(psNode, iThickness);
+			}
 			psNode->iMain = iStart + (iThickness - MainSize(psNode)) / 2;
 		}
 		iStart += iThickness + miLayerGap;
@@ -995,15 +1013,17 @@ void CGraphLayout::Turn(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Each edge's line: from the middle of its first node's side facing the
-// next layer, through its dummies, to the middle of its last node's side
-// facing the layer before; a reversed edge's points the other way round,
-// so every line goes from the edge's from node to its to node.
+// next layer, through its dummies (across each one's layer, a point on
+// either side of it), to the middle of its last node's side facing the
+// layer before; a reversed edge's points the other way round, so every
+// line goes from the edge's from node to its to node.
 //
 //////////////////////////////////////////////////////////////////////////
 void CGraphLayout::MakePoints(void)
 {
 	size				i;
 	size				j;
+	size				k;
 	int32				iMain;
 	int32				iCross;
 	int32				iTotal;
@@ -1012,38 +1032,43 @@ void CGraphLayout::MakePoints(void)
 	SInt32Vec2			sPoint;
 	SInt32Vec2			sSwap;
 	size				uiPoints;
+	size				uiSides;
 
 	iTotal = ((meDirection == GD_LeftToRight) || (meDirection == GD_RightToLeft)) ? msSize.x : msSize.y;
 	for (i = 0; i < masEdges.NumElements(); i++)
 	{
 		psEdge = masEdges.Get(i);
-		uiPoints = psEdge->aiChain.NumElements();
-		for (j = 0; j < uiPoints; j++)
+		for (j = 0; j < psEdge->aiChain.NumElements(); j++)
 		{
 			psNode = masNodes.Get(psEdge->aiChain.GetValue(j));
-			iMain = psNode->iMain;
-			if (j == 0)
+			uiSides = psNode->bDummy ? 2 : 1;
+			for (k = 0; k < uiSides; k++)
 			{
-				iMain += MainSize(psNode);
+				iMain = psNode->iMain;
+				if ((j == 0) || (k == 1))
+				{
+					iMain += MainSize(psNode);
+				}
+				iCross = psNode->iCross + CrossSize(psNode) / 2;
+				switch (meDirection)
+				{
+				case GD_LeftToRight:
+					sPoint.Init(iMain, iCross);
+					break;
+				case GD_RightToLeft:
+					sPoint.Init(iTotal - iMain, iCross);
+					break;
+				case GD_TopToBottom:
+					sPoint.Init(iCross, iMain);
+					break;
+				case GD_BottomToTop:
+					sPoint.Init(iCross, iTotal - iMain);
+					break;
+				}
+				psEdge->asPoints.Add(&sPoint);
 			}
-			iCross = psNode->iCross + CrossSize(psNode) / 2;
-			switch (meDirection)
-			{
-			case GD_LeftToRight:
-				sPoint.Init(iMain, iCross);
-				break;
-			case GD_RightToLeft:
-				sPoint.Init(iTotal - iMain, iCross);
-				break;
-			case GD_TopToBottom:
-				sPoint.Init(iCross, iMain);
-				break;
-			case GD_BottomToTop:
-				sPoint.Init(iCross, iTotal - iMain);
-				break;
-			}
-			psEdge->asPoints.Add(&sPoint);
 		}
+		uiPoints = psEdge->asPoints.NumElements();
 		if (psEdge->bReversed)
 		{
 			for (j = 0; j < uiPoints / 2; j++)

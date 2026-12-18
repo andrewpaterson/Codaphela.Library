@@ -142,6 +142,7 @@ protected:
 	void				Turn(void);
 	void				MakePoints(void);
 	int32				MainSize(SGraphLayoutNode* psNode);
+	void				SetMainSize(SGraphLayoutNode* psNode, int32 iSize);
 	int32				CrossSize(SGraphLayoutNode* psNode);
 	void				GetOrders(CArrayInt* paiOrders);
 	void				SetOrders(CArrayInt* paiOrders);

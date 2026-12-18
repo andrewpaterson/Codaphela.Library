@@ -257,6 +257,60 @@ void TestDiagramLayoutCompiler(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// SupportLib's vector drawing flowchart (supportlib/images.md): lines
+// that skip a layer cross it straight, between its boxes, so no line
+// passes through a box; nothing overlaps and every label fits.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDiagramLayoutLongLines(void)
+{
+	static const char*	aaszNodes[][2] = { { "draw", "CImageDraw<br>strokes, polylines, circles,<br>rings, polygons, paths" },
+										   { "shapes", "VectorShapes.h<br>the stroke builder, arc strokes,<br>rings, sectors, rectangles" },
+										   { "geometry", "CGeometryMap<br>lines, polylines,<br>circles, polygons" },
+										   { "gerber", "GerberLib<br>apertures and regions" }, { "path", "CVectorPath<br>lines, arcs, cubics" },
+										   { "vector", "CVectorRasteriser<br>places the path in pixels,<br>flattens arcs" },
+										   { "coverage", "CCoverageRasteriser<br>lines and quadratics<br>to integer coverage" },
+										   { "truetype", "CTrueTypeRasteriser<br>glyph outlines" } };
+	static const int	aiEdges[][2] = { { 0, 1 }, { 2, 1 }, { 3, 1 }, { 1, 4 }, { 0, 4 }, { 2, 4 }, { 3, 4 }, { 4, 5 }, { 5, 6 }, { 7, 6 } };
+	CDiagram			cDiagram;
+	CDiagramFonts		cFonts;
+	CDiagramLayout		cLayout;
+	SDiagramBudget		sBudget;
+	SDiagramLine*		psLine;
+	size				i;
+
+	cFonts.Init();
+	AssertTrue(cFonts.LoadFolder(TEST_DIAGRAM_FONTS));
+	cDiagram.Init();
+	for (i = 0; i < sizeof(aaszNodes) / sizeof(aaszNodes[0]); i++)
+	{
+		AddDiagramFlowBox(&cDiagram, aaszNodes[i][0], aaszNodes[i][1]);
+	}
+	for (i = 0; i < sizeof(aiEdges) / sizeof(aiEdges[0]); i++)
+	{
+		cDiagram.AddLine(aiEdges[i][0], aiEdges[i][1], DLS_Flow, DA_Triangle);
+	}
+	sBudget.iWidth = DIAGRAM_SITE_WIDTH;
+	sBudget.iHeight = 0;
+	sBudget.eDirection = GD_TopToBottom;
+	sBudget.bTurn = true;
+	cLayout.Init();
+	AssertTrue(cLayout.Layout(&cDiagram, &cFonts, &sBudget));
+	AssertInt(GD_TopToBottom, cLayout.GetDirection());
+	AssertDiagramProperties(&cDiagram, false);
+
+	//CImageDraw to CVectorPath skips VectorShapes.h's layer: four points, the middle two straight down.
+	psLine = cDiagram.GetLine(4);
+	AssertSize(4, psLine->asPoints.NumElements());
+	AssertInt(psLine->asPoints.Get(1)->x, psLine->asPoints.Get(2)->x);
+	cLayout.Kill();
+	cDiagram.Kill();
+	cFonts.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A base with twelve derived classes in a narrow place: the derived wrap
 // into rows under the base, which stays above; it fits, nothing overlaps
 // and no line passes through a box.
@@ -477,6 +531,7 @@ void TestDiagramLayout(void)
 	BeginTests();
 
 	TestDiagramLayoutCompiler();
+	TestDiagramLayoutLongLines();
 	TestDiagramLayoutWrap();
 	TestDiagramLayoutDetail();
 	TestDiagramLayoutLines();

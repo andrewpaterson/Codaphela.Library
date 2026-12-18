@@ -17,8 +17,8 @@ between a layer's nodes, and [`CGraphLayout::SetRanking`] how the layers are cou
   [`CGraphLayout::GetLayoutSize`] the size of the whole;
 - [`CGraphLayout::GetLayer`] and [`CGraphLayout::GetOrder`] are its layer and where it is in it;
 - an edge's line is [`CGraphLayout::NumEdgePoints`] points ([`CGraphLayout::GetEdgePoint`]): from the middle of its
-  from node's side facing the next layer, through a point in each layer it passes, to the middle of its to node's
-  side facing it.  A line always goes from the edge's from node to its to node, so the arrowhead is drawn at its
+  from node's side facing the next layer, straight across each layer it passes (a point either side of the layer), to
+  the middle of its to node's side facing it: it bends only between layers, so it never cuts a corner of a node.  A line always goes from the edge's from node to its to node, so the arrowhead is drawn at its
   last point.  An edge from a node to itself has no points.
 
 A layout can be done again after its settings change; adding a node or an edge clears what was worked out.
@@ -33,8 +33,10 @@ The layout is the usual layered (Sugiyama) one, kept simple, for graphs of tens 
    on to the layer just before the nearest node it feeds, so a side input sits beside what it feeds instead of in
    the first layer with a long edge from it.  With [`GR_FromSinks`] the sinks are all in the last layer and a
    node's layer counts back by its longest path to one, as a node graph with one output wants.
-3. **Dummies.**  An edge crossing layers gets a dummy node, of no size, in each layer it passes; its line bends
-   there.
+3. **Dummies.**  An edge crossing layers gets a dummy node, no wider than a point, in each layer it passes, half a
+   node gap from its neighbours.  A dummy is as thick as its layer, so the line crosses the layer straight and bends
+   in the gaps either side; bent at the layer's middle it cut the corners of the nodes beside it (SupportLib's vector
+   drawing flowchart did, 2026-12-18).
 4. **Order.**  Sweeps down and up the layers sort each layer's nodes by the mean order of what they link to in the
    layer before (the barycentre heuristic, a stable sort); the order with the fewest crossings is kept
    ([`CGraphLayout::CountCrossings`]).  Four sweeps by default ([`CGraphLayout::SetSweeps`]).

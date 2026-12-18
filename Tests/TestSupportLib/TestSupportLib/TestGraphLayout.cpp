@@ -207,10 +207,13 @@ void TestGraphLayoutCycle(void)
 	AssertInt(2, cLayout.GetLayer(2));
 	AssertSize(0, cLayout.NumEdgePoints(3));
 
-	//The reversed edge passes the middle layer by a point of its own, from the last node's left to the first's right.
-	AssertSize(3, cLayout.NumEdgePoints(2));
+	//The reversed edge crosses the middle layer straight, a point either side of it, from the last node's left to the
+	//first's right.
+	AssertSize(4, cLayout.NumEdgePoints(2));
+	AssertInt(cLayout.GetEdgePoint(2, 1).y, cLayout.GetEdgePoint(2, 2).y);
+	AssertInt(50, cLayout.GetEdgePoint(2, 1).x - cLayout.GetEdgePoint(2, 2).x);
 	sFirst = cLayout.GetEdgePoint(2, 0);
-	sLast = cLayout.GetEdgePoint(2, 2);
+	sLast = cLayout.GetEdgePoint(2, 3);
 	AssertInt(cLayout.GetPosition(2).x, sFirst.x);
 	AssertInt(cLayout.GetPosition(0).x + 50, sLast.x);
 	AssertGraphLayoutApart(&cLayout, 10);
@@ -257,7 +260,7 @@ void TestGraphLayoutRanking(void)
 	AssertInt(2, cLayout.GetLayer(4));
 	AssertInt(2, cLayout.GetLayer(5));
 	AssertSize(2, cLayout.NumEdgePoints(1));
-	AssertSize(3, cLayout.NumEdgePoints(3));
+	AssertSize(4, cLayout.NumEdgePoints(3));
 	cLayout.Kill();
 }
 
