@@ -42,10 +42,11 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 //A modifier stack as 3ds Max shows one, beside a view: the modifiers its editors share, a list to add one from and the
 //selected one's parameters in a rollout under them.  From the top: the "Modifier list" combo box, which adds the modifier
 //chosen above the selected one (above the mesh when the mesh is selected); the stack, the last modifier at the top and
-//"Mesh", the editors' own meshes, at the bottom; Remove, Up and Down for the selected modifier; "Show end result", which
-//off shows each editor's output only up to the selected modifier (CMeshModifierStack::SetShown); then the rollout: the
-//selected modifier's on/off box and its parameters (CMeshModifier::GetParameter), or the meshes' faces, corners, UV layers
-//and skins when the mesh is selected; and at the foot the faces before and after the stacks, and how long they took.
+//"Mesh", the editors' own meshes, at the bottom, each modifier's row with its on/off box (as 3ds Max's light bulb: a
+//click on it doesn't select the row, CListContainer::SetControlsInRows); Remove, Up and Down for the selected modifier;
+//"Show end result", which off shows each editor's output only up to the selected modifier
+//(CMeshModifierStack::SetShown); then the rollout: the selected modifier's parameters (CMeshModifier::GetParameter), or
+//the meshes' faces, corners, UV layers and skins when the mesh is selected; and at the foot the faces before and after the stacks, and how long they took.
 //
 //It acts on every editor it's given (SetEditors), each modifier one object in all of their stacks (an instanced modifier),
 //so a change is the same change to each; what it adds it puts above the selected modifier in each stack, so editors that
@@ -73,7 +74,8 @@ protected:
 	CArray<CMeshModifier>					mapModifiers;  //The panel's, in their stacks' order: the first is at the bottom of the list.
 	CArray<CComponent>						maFields;  //The rollout's parameter fields,
 	CArrayInt								maiFieldParameters;  //and the parameter each is, at the same index.
-	Ptr<CCheckBox>							mpEnabled;  //The selected modifier's on/off box, NULL while the mesh is selected.
+	CArray<CCheckBox>						mapEnabled;  //Each modifier's on/off box, in its row of the list, in mapModifiers' order,
+	CArray<CLabel>							mapNames;  //and its name beside it.
 	float64									mfSize;  //What a distance is a share of.
 	int32									miSelected;  //The selected modifier's index in mapModifiers, -1 for the mesh.
 	bool									mbCountsPosted;
@@ -92,13 +94,15 @@ public:
 	void									Select(int32 iModifier);
 	bool									RemoveSelected(void);
 	bool									MoveSelected(bool bUp);
-	void									SetSelectedEnabled(bool bEnabled);
+	void									SetModifierEnabled(int32 iModifier, bool bEnabled);
+	bool									IsModifierEnabled(int32 iModifier);
 	void									SetShowEndResult(bool bEndResult);
 	void									SetParameter(int32 iParameter, float64 fValue);
 	CComponentEvent<CModifierStackPanel>*	GetChangeEvent(void);
 	void									UpdateCounts(void);
 	Ptr<CComponent>							GetParameterField(int32 iParameter);  //The rollout's field for the selected modifier's parameter, NULL if none.
 	const char*								GetCounts(void);  //The line at the foot.
+	Ptr<CCheckBox>							GetEnabledBox(int32 iModifier);  //The on/off box in its row, NULL if none.
 
 	void									AddChosen(CComboBox* pcAdd);
 	void									ListSelected(CListContainer* pcList);
@@ -120,6 +124,7 @@ protected:
 	float64									ShownScale(const SMeshModifierParameter* psParameter);
 	void									ApplyShown(void);
 	void									Changed(void);
+	void									ShowEnabled(int32 iModifier);
 };
 
 

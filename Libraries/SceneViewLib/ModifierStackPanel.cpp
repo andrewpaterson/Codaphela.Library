@@ -48,7 +48,8 @@ void CModifierStackPanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	mapModifiers.Init();
 	maFields.Init();
 	maiFieldParameters.Init();
-	mpEnabled = NULL;
+	mapEnabled.Init();
+	mapNames.Init();
 	mfSize = 1;
 	miSelected = -1;
 	mbCountsPosted = false;
@@ -69,6 +70,7 @@ void CModifierStackPanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 
 	OMallocHeld<CListContainer>(mpList, pWindow, pTheme);
 	mpList->SetAlignment(CSH_Stretch, CSV_Top);
+	mpList->SetControlsInRows(true);
 	OMallocHeld<CScrollPane>(mpListPane, pWindow, pTheme);
 	mpListPane->SetContent(mpList);
 	mpListPane->SetAlignment(CSH_Stretch, CSV_Stretch);
@@ -136,7 +138,8 @@ void CModifierStackPanel::Class(void)
 	M_Embedded(mapModifiers);
 	M_Embedded(maFields);
 	U_Unknown(CArrayInt, maiFieldParameters);
-	M_Pointer(mpEnabled);
+	M_Embedded(mapEnabled);
+	M_Embedded(mapNames);
 	U_Float64(mfSize);
 	U_Int32(miSelected);
 	U_Bool(mbCountsPosted);
@@ -397,16 +400,17 @@ bool CModifierStackPanel::MoveSelected(bool bUp)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The selected modifier on or off in every stack.
+// A modifier on or off in every stack, its row's box ticked to say so and
+// its name dimmed when it's off.
 //
 //////////////////////////////////////////////////////////////////////////
-void CModifierStackPanel::SetSelectedEnabled(bool bEnabled)
+void CModifierStackPanel::SetModifierEnabled(int32 iModifier, bool bEnabled)
 {
 	Ptr<CMeshModifier>	pModifier;
 	Ptr<CMeshEditor>	pEditor;
 	size				i;
 
-	pModifier = GetModifier(miSelected);
+	pModifier = GetModifier(iModifier);
 	if (pModifier.IsNull())
 	{
 		return;
@@ -417,12 +421,31 @@ void CModifierStackPanel::SetSelectedEnabled(bool bEnabled)
 		pEditor = mapEditors.Get(i);
 		pEditor->mcModifiers.SetEnabled(pEditor->mcModifiers.IndexOf(pModifier), bEnabled);
 	}
-	if (mpEnabled.IsNotNull())
-	{
-		mpEnabled->SetTicked(bEnabled);
-	}
-	FillList();
+	ShowEnabled(iModifier);
 	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As the first editor's stack says, which the others' match.  True for a
+// modifier that isn't in it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CModifierStackPanel::IsModifierEnabled(int32 iModifier)
+{
+	Ptr<CMeshModifier>	pModifier;
+	Ptr<CMeshEditor>	pEditor;
+	int					iIndex;
+
+	pModifier = GetModifier(iModifier);
+	if (pModifier.IsNull() || (mapEditors.NumElements() == 0))
+	{
+		return true;
+	}
+	pEditor = mapEditors.Get(0);
+	iIndex = pEditor->mcModifiers.IndexOf(pModifier);
+	return (iIndex < 0) || pEditor->mcModifiers.IsEnabled(iIndex);
 }
 
 
@@ -560,6 +583,20 @@ const char* CModifierStackPanel::GetCounts(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CCheckBox> CModifierStackPanel::GetEnabledBox(int32 iModifier)
+{
+	if ((iModifier < 0) || ((size)iModifier >= mapEnabled.NumElements()))
+	{
+		return NULL;
+	}
+	return mapEnabled.Get(iModifier);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The first item is the list's title, "Modifier list": choosing another
 // adds that modifier and shows the title again.
 //
@@ -639,11 +676,21 @@ void CModifierStackPanel::EndResultChanged(CCheckBox* pcBox)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A row's box, which turns its modifier on or off without selecting it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::EnabledChanged(CCheckBox* pcBox)
 {
-	SetSelectedEnabled(pcBox->IsTicked());
+	size	i;
+
+	for (i = 0; i < mapEnabled.NumElements(); i++)
+	{
+		if (&mapEnabled.Get(i) == pcBox)
+		{
+			SetModifierEnabled((int32)i, pcBox->IsTicked());
+			return;
+		}
+	}
 }
 
 
@@ -701,53 +748,43 @@ void CModifierStackPanel::ChoiceChanged(CComboBox* pcChoice)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A row for each modifier, top first, its name dim and marked if it's
-// off, then the mesh's; the selected one's row selected.  The list's own
-// selecting isn't heard.
+// A row for each modifier, top first, its on/off box then its name, then
+// the mesh's; the selected one's row selected.  The list's own selecting
+// isn't heard.
 //
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::FillList(void)
 {
-	Ptr<CMeshModifier>	pModifier;
-	Ptr<CMeshEditor>	pEditor;
-	Ptr<CLabel>			pLabel;
-	CChars				szName;
-	int32				i;
-	bool				bEnabled;
-	int					iIndex;
+	Ptr<CCheckBox>	pBox;
+	Ptr<CLabel>		pLabel;
+	int32			i;
+	int32			iRow;
 
 	mpList->GetSelectionEvent()->Remove(this);
 	mpList->RemoveAllComponents();
+	mapEnabled.RemoveAll();
+	mapNames.RemoveAll();
 	for (i = NumModifiers() - 1; i >= 0; i--)
 	{
-		pModifier = mapModifiers.Get(i);
-		bEnabled = true;
-		if (mapEditors.NumElements() > 0)
-		{
-			pEditor = mapEditors.Get(0);
-			iIndex = pEditor->mcModifiers.IndexOf(pModifier);
-			bEnabled = (iIndex < 0) || pEditor->mcModifiers.IsEnabled(iIndex);
-		}
-		szName.Init(GetMeshModifierName(&pModifier));
-		if (!bEnabled)
-		{
-			szName.Append(" (off)");
-		}
-		if (bEnabled)
-		{
-			pLabel = OMalloc<CLabel>(mpWindow, mpsLook->pcTheme->GetFont(), szName.Text());
-		}
-		else
-		{
-			pLabel = OMalloc<CLabel>(mpWindow, mpsLook->pcDimFont, szName.Text());
-		}
-		szName.Kill();
+		iRow = mpList->AddRow();
+		pBox = OMalloc<CCheckBox>(mpWindow, mpsLook->pcTheme, "", true);
+		pBox->SetAlignment(CSH_Left, CSV_Center);
+		pBox->GetChangeEvent()->Add(this, &CModifierStackPanel::EnabledChanged);
+		pLabel = OMalloc<CLabel>(mpWindow, mpsLook->pcTheme->GetFont(), "");
 		pLabel->SetAlignment(CSH_Left, CSV_Center);
-		mpList->AddItem(pLabel);
+		mpList->AddToRow(iRow, pBox, 0);
+		mpList->AddToRow(iRow, pLabel, 1, 1, 1);
+		mapEnabled.Insert(0, pBox);
+		mapNames.Insert(0, pLabel);
 	}
+	for (i = 0; i < NumModifiers(); i++)
+	{
+		ShowEnabled(i);
+	}
+	iRow = mpList->AddRow();
 	pLabel = OMalloc<CLabel>(mpWindow, mpsLook->pcTheme->GetFont(), "Mesh");
 	pLabel->SetAlignment(CSH_Left, CSV_Center);
-	mpList->AddItem(pLabel);
+	mpList->AddToRow(iRow, pLabel, 1, 1, 1);
 
 	mpList->Select((miSelected >= 0) ? NumModifiers() - 1 - miSelected : NumModifiers());
 	mpList->GetSelectionEvent()->Add(this, &CModifierStackPanel::ListSelected);
@@ -757,23 +794,52 @@ void CModifierStackPanel::FillList(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The selected modifier's on/off box and parameters, or the meshes'
-// counts.
+// A modifier's row as it is: its box ticked if it's on, its name dim and
+// marked if it's off.
+//
+//////////////////////////////////////////////////////////////////////////
+void CModifierStackPanel::ShowEnabled(int32 iModifier)
+{
+	Ptr<CMeshModifier>	pModifier;
+	CChars				szName;
+	bool				bEnabled;
+
+	pModifier = GetModifier(iModifier);
+	if (pModifier.IsNull() || ((size)iModifier >= mapEnabled.NumElements()))
+	{
+		return;
+	}
+
+	bEnabled = IsModifierEnabled(iModifier);
+	mapEnabled.Get(iModifier)->SetTicked(bEnabled);
+	szName.Init(GetMeshModifierName(&pModifier));
+	if (bEnabled)
+	{
+		mapNames.Get(iModifier)->SetFontAndText(mpsLook->pcTheme->GetFont(), szName.Text());
+	}
+	else
+	{
+		szName.Append(" (off)");
+		mapNames.Get(iModifier)->SetFontAndText(mpsLook->pcDimFont, szName.Text());
+	}
+	szName.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The selected modifier's parameters, or the meshes' counts.
 //
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::FillRollout(void)
 {
 	Ptr<CMeshModifier>	pModifier;
-	Ptr<CMeshEditor>	pEditor;
 	int32				i;
 	int32				iNumParameters;
-	int					iIndex;
-	bool				bEnabled;
 
 	mpRollout->RemoveAllRows();
 	maFields.RemoveAll();
 	maiFieldParameters.RemoveAll();
-	mpEnabled = NULL;
 
 	pModifier = GetModifier(miSelected);
 	if (pModifier.IsNull())
@@ -783,19 +849,6 @@ void CModifierStackPanel::FillRollout(void)
 	else
 	{
 		mpRollout->AddDivider(GetMeshModifierName(&pModifier));
-
-		bEnabled = true;
-		if (mapEditors.NumElements() > 0)
-		{
-			pEditor = mapEditors.Get(0);
-			iIndex = pEditor->mcModifiers.IndexOf(pModifier);
-			bEnabled = (iIndex < 0) || pEditor->mcModifiers.IsEnabled(iIndex);
-		}
-		mpEnabled = OMalloc<CCheckBox>(mpWindow, mpsLook->pcTheme, "On", bEnabled);
-		mpEnabled->SetAlignment(CSH_Left, CSV_Center);
-		mpEnabled->GetChangeEvent()->Add(this, &CModifierStackPanel::EnabledChanged);
-		mpRollout->AddRow(NULL, mpEnabled);
-
 		iNumParameters = pModifier->NumParameters();
 		for (i = 0; i < iNumParameters; i++)
 		{

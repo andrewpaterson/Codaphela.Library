@@ -155,7 +155,9 @@ public:
 	void			SetDoubleClickActivates(bool bDoubleClickActivates);
 	bool			IsDoubleClickActivates(void) const;
 	void			SetPageRows(int32 iPageRows);
+	//noinspection UnusedLibraryFunction: used by SceneViewLib's CModifierStackPanel, which the analysed solutions don't build.
 	void			SetControlsInRows(bool bControlsInRows);
+	//noinspection UnusedLibraryFunction: TestWindowLib's TestList asks it, which the analysed solutions don't build.
 	bool			IsControlsInRows(void) const;
 	void			SetWrapAround(bool bWrapAround);
 	void			SetHighlightColours(ARGB32 sSelected, ARGB32 sHover);

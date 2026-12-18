@@ -1,5 +1,5 @@
-Status: in progress 2026-12-18 — steps 1 to 9 built (the panel on WindowInputTester's scene page, written up in SupportLib's scenes.md, tested in TestSceneViewLib)
-Next: step 10, a click in a list row reaching its control, the on/off box in the panel's rows
+Status: in progress 2026-12-18 — steps 1 to 10 built (the panel on WindowInputTester's scene page, its on/off boxes in the list's rows, written up in SupportLib's scenes.md, tested in TestSceneViewLib)
+Next: step 11, a plan of its own for weld corners, corner merge, fix reversed and merge normals keeping UVs, skin and materials
 
 A modifier stack panel beside a scene view - plan
 =================================================
@@ -82,6 +82,9 @@ Steps
 10. CListContainer passes a click on a control in a row to the control, a click elsewhere in the row selecting it (Q3);
     the on/off box goes in each modifier's row of the panel's list, as 3ds Max's light bulb, and out of the rollout.
     Tested in TestWindowLib; the lists that have no controls in their rows (the file chooser's) work as they did.
+    Done 2026-12-18: CListContainer::SetControlsInRows (off by default); the panel's SetModifierEnabled, IsModifierEnabled
+    and GetEnabledBox; TestList's TestListControlsInRows and TestModifierStackPanelRowBoxes (a click through the window).
+    Checked in WindowInputTester on Xephyr: a click on Edge collapse's box turns it off and leaves Quantise selected.
 11. Weld corners, corner merge, fix reversed and merge normals keep UVs, skin and materials, as edge collapse does
     through SMeshRebuild, rather than refusing such meshes (Q2).  A plan of its own (SupportLib), each modifier a step
     with its tests; then CanRebuild's refusal and scenes.md's Not done line go.

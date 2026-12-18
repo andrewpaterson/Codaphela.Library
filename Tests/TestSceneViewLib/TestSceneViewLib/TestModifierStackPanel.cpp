@@ -8,6 +8,7 @@
 #include "SupportLib/TrueTypeFontFactory.h"
 #include "WindowLib/CheckBox.h"
 #include "WindowLib/ComboBox.h"
+#include "WindowLib/ComponentInput.h"
 #include "WindowLib/GridContainer.h"
 #include "WindowLib/JewelTheme.h"
 #include "WindowLib/NumberField.h"
@@ -266,12 +267,16 @@ void TestModifierStackPanelEnabledShown(void)
 		uiCollapsed = cWindow.Editor(1)->GetOutput()->NumFaces();
 		AssertTrue(uiCollapsed < uiFaces);
 
-		cWindow.pPanel->SetSelectedEnabled(false);
+		cWindow.pPanel->SetModifierEnabled(1, false);
+		AssertFalse(cWindow.pPanel->IsModifierEnabled(1));
+		AssertTrue(cWindow.pPanel->IsModifierEnabled(0));
+		AssertFalse(cWindow.pPanel->GetEnabledBox(1)->IsTicked());
 		AssertFalse(cWindow.Editor(0)->mcModifiers.IsEnabled(1));
 		AssertFalse(cWindow.Editor(1)->mcModifiers.IsEnabled(1));
 		AssertTrue(cWindow.Editor(1)->mcModifiers.IsEnabled(0));
 		AssertSize(uiFaces, cWindow.Editor(1)->GetOutput()->NumFaces());
-		cWindow.pPanel->SetSelectedEnabled(true);
+		cWindow.pPanel->SetModifierEnabled(1, true);
+		AssertTrue(cWindow.pPanel->GetEnabledBox(1)->IsTicked());
 		AssertTrue(cWindow.Editor(1)->mcModifiers.IsEnabled(1));
 		AssertSize(uiCollapsed, cWindow.Editor(1)->GetOutput()->NumFaces());
 
@@ -288,6 +293,74 @@ void TestModifierStackPanelEnabledShown(void)
 		AssertInt(MESH_MODIFIER_STACK_ALL, cWindow.Editor(1)->mcModifiers.GetShown());
 		AssertSize(uiCollapsed, cWindow.Editor(1)->GetOutput()->NumFaces());
 
+		cWindow.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each modifier's row has its on/off box, the mesh's none.  A click on a
+// box turns its modifier off in every stack and leaves the selection; a
+// click beside it selects the row.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestModifierStackPanelRowBoxes(void)
+{
+	ObjectsInit();
+	{
+		CTestModifierStackPanelWindow	cWindow;
+		Ptr<CCheckBox>					pBox;
+		SInt32Vec2						sAt;
+
+		cWindow.Init(1);
+		AssertTrue(cWindow.pPanel->GetEnabledBox(0).IsNull());
+		AssertTrue(cWindow.pPanel->AddModifier(TestModifierStackPanelListed("Flat faces")));
+		AssertTrue(cWindow.pPanel->AddModifier(TestModifierStackPanelListed("Smooth faces")));
+		AssertTrue(cWindow.pPanel->GetEnabledBox(0)->IsTicked());
+		AssertTrue(cWindow.pPanel->GetEnabledBox(1)->IsTicked());
+		AssertTrue(cWindow.pPanel->GetEnabledBox(2).IsNull());
+		AssertTrue(cWindow.pPanel->GetEnabledBox(-1).IsNull());
+		AssertInt(1, cWindow.pPanel->GetSelected());
+
+		//Flat faces, modifier 0, is the row under Smooth faces; a click a quarter of the way into its box.
+		cWindow.pWindow->Layout();
+		pBox = cWindow.pPanel->GetEnabledBox(0);
+		sAt = pBox->GetPosition();
+		sAt.x += pBox->GetActualSize().x / 4;
+		sAt.y += pBox->GetActualSize().y / 2;
+		AssertTrue(cWindow.pWindow->FindComponentAt(sAt.x, sAt.y) == pBox);
+		cWindow.pWindow->PointerMoved(sAt.x, sAt.y);
+		cWindow.pWindow->InputCommand(CIC_ActivateComponent, true);
+		cWindow.pWindow->InputCommand(CIC_ExecuteComponent, true);
+		AssertFalse(pBox->IsTicked());
+		AssertFalse(cWindow.pPanel->IsModifierEnabled(0));
+		AssertFalse(cWindow.Editor(0)->mcModifiers.IsEnabled(0));
+		AssertFalse(cWindow.Editor(1)->mcModifiers.IsEnabled(0));
+		AssertTrue(cWindow.Editor(1)->mcModifiers.IsEnabled(1));
+		AssertInt(1, cWindow.pPanel->GetSelected());
+
+		//Beside the box, the row is selected.
+		sAt.x = pBox->GetPosition().x + pBox->GetActualSize().x + 40;
+		cWindow.pWindow->PointerMoved(sAt.x, sAt.y);
+		cWindow.pWindow->InputCommand(CIC_ActivateComponent, true);
+		cWindow.pWindow->InputCommand(CIC_ExecuteComponent, true);
+		AssertInt(0, cWindow.pPanel->GetSelected());
+		AssertFalse(cWindow.pPanel->IsModifierEnabled(0));
+
+		//The box's own toggle turns it back on; a list rebuilt keeps it.
+		cWindow.pPanel->GetEnabledBox(0)->Toggle();
+		AssertTrue(cWindow.pPanel->IsModifierEnabled(0));
+		cWindow.pPanel->SetModifierEnabled(1, false);
+		AssertTrue(cWindow.pPanel->MoveSelected(true));
+		AssertFalse(cWindow.pPanel->GetEnabledBox(0)->IsTicked());
+		AssertTrue(cWindow.pPanel->GetEnabledBox(1)->IsTicked());
+		AssertFalse(cWindow.pPanel->IsModifierEnabled(0));
+
+		pBox = NULL;
 		cWindow.Kill();
 	}
 	AssertTrue(ORoot()->RemoveAll());
@@ -423,6 +496,7 @@ void TestModifierStackPanel(void)
 
 	TestModifierStackPanelAddRemoveMove();
 	TestModifierStackPanelEnabledShown();
+	TestModifierStackPanelRowBoxes();
 	TestModifierStackPanelParameters();
 	TestModifierStackPanelSetEditors();
 

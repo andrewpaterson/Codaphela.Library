@@ -480,8 +480,9 @@ uses it.
 
 [`CModifierStackPanel`] (SceneViewLib) is a modifier stack beside a view, as 3ds Max's: a "Modifier list" combo box
 that adds the modifier chosen above the selected one, the stack with the last modifier at the top and "Mesh" at the
-bottom, Remove, Up, Down and "Show end result", and a rollout of the selected modifier's on/off box and settings, a
-number field, a check box or a combo box each, a distance as a percentage of the scene's radius (decision 28).  The
+bottom, each modifier's row with its on/off box (3ds Max's light bulb: a click on it doesn't select the row,
+[`CListContainer::SetControlsInRows`]), Remove, Up, Down and "Show end result", and a rollout of the selected
+modifier's settings, a number field, a check box or a combo box each, a distance as a percentage of the scene's radius (decision 28).  The
 mesh's rollout is its faces, corners, UV layers and skins.  It acts on every editor it's given
 ([`CScene::GetMeshEditors`] gives a scene's), each modifier one object in all their stacks; after a change it calls its
 change event, for [`CSceneCanvasDraw::SceneChanged`], and posts the faces before and after and how long the stacks took.
@@ -595,8 +596,7 @@ x64), so a change is made again on the window's thread.  How it was built is [`S
 - Modifiers that rebuild faces lose UVs, skin and materials, so they refuse such meshes rather than keep them.  Every
   mesh in a DRG has them, so in [`CModifierStackPanel`] weld, corner merge, fix reversed and merge normals do nothing.
 - The modifier stack panel: picking the mesh it acts on, edge collapse to a number of faces, and saving what it made
-  (decisions 27 and 28).  A modifier is turned off with a box in its rollout, not in its row of the list as 3ds Max's
-  light bulb: a [`CListContainer`] row takes a click as a whole.
+  (decisions 27 and 28).
 - Both renderers draw the diffuse texture and the bump image.  Shine, gloss and glow images are read by neither.
 - The rasteriser turns a skinned triangle's bumps by its corners' rotations averaged; Vulkan turns each pixel's by the
   rotations across it.  On a bending triangle the two differ a little.
