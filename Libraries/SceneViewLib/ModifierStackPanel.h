@@ -97,6 +97,8 @@ public:
 	void									SetParameter(int32 iParameter, float64 fValue);
 	CComponentEvent<CModifierStackPanel>*	GetChangeEvent(void);
 	void									UpdateCounts(void);
+	Ptr<CComponent>							GetParameterField(int32 iParameter);  //The rollout's field for the selected modifier's parameter, NULL if none.
+	const char*								GetCounts(void);  //The line at the foot.
 
 	void									AddChosen(CComboBox* pcAdd);
 	void									ListSelected(CListContainer* pcList);

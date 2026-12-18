@@ -11,6 +11,7 @@
 
 void TestTurntable(void);
 void TestSceneView(void);
+void TestModifierStackPanel(void);
 
 
 int __cdecl main(void)
@@ -27,6 +28,7 @@ int __cdecl main(void)
 
 	TestTurntable();
 	TestSceneView();
+	TestModifierStackPanel();
 
 	DataIOKill();
 	MemoryKill();

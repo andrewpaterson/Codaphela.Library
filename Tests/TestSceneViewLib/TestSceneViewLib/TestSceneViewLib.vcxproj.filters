@@ -9,6 +9,9 @@
     <ClCompile Include="TestSceneViewLib.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestModifierStackPanel.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestTurntable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

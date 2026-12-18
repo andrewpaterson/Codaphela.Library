@@ -238,7 +238,7 @@ int32 CModifierStackPanel::GetSelected(void) const
 //
 // The modifier listed at iListed (MeshModifierList.h), made with its
 // defaults and put above the selected one in every editor's stack, then
-// selected.  False if there's no such modifier.
+// selected.  False if there's no such modifier or no editor.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CModifierStackPanel::AddModifier(int32 iListed)
@@ -250,6 +250,10 @@ bool CModifierStackPanel::AddModifier(int32 iListed)
 	size				i;
 	int					iIndex;
 
+	if (mapEditors.NumElements() == 0)
+	{
+		return false;
+	}
 	pModifier = MakeListedMeshModifier(iListed, mfSize);
 	if (pModifier.IsNull())
 	{
@@ -520,6 +524,37 @@ void CModifierStackPanel::UpdateCounts(void)
 	szCounts.Append(" ms");
 	mpCounts->SetText(szCounts.Text());
 	szCounts.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A number field, a check box or a combo box, as the parameter's kind
+// says.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CComponent> CModifierStackPanel::GetParameterField(int32 iParameter)
+{
+	size	i;
+
+	for (i = 0; i < maFields.NumElements(); i++)
+	{
+		if (maiFieldParameters.GetValue(i) == iParameter)
+		{
+			return maFields.Get(i);
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CModifierStackPanel::GetCounts(void)
+{
+	return mpCounts->GetText();
 }
 
 
