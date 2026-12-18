@@ -87,6 +87,7 @@ public:
 	Ptr<CInstance>	AddInstance(Ptr<CMeshEditor> pEditor, SFloat4x4* psWorld);
 	void			RemoveInstance(Ptr<CInstance> pInstance);
 	size			NumSpares(Ptr<CMeshEditor> pEditor);
+	void			GetMeshEditors(CArray<CMeshEditor>* papDest);
 
 protected:
 	Ptr<CSceneSpares>	FindSpares(Ptr<CMeshEditor> pEditor);

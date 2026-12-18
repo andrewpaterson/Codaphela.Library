@@ -1,5 +1,5 @@
-Status: in progress 2026-12-18 — steps 1 to 3 built (modifier parameters; the stack's insert, remove, move, on/off and shown; the list of modifiers to add)
-Next: step 4, a scene's mesh editors and the draw's scene
+Status: in progress 2026-12-18 — steps 1 to 4 built (modifier parameters; the stack's insert, remove, move, on/off and shown; the list of modifiers to add; a scene's mesh editors)
+Next: step 5, CModifierStackPanel in SceneViewLib
 
 A modifier stack panel beside a scene view - plan
 =================================================

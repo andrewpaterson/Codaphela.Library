@@ -133,6 +133,7 @@ public:
 	void				SetCooked(Ptr<CMeshEditor> pEditor, Ptr<CCookedMesh> pCooked);
 	bool				ScreenToPlane(int32 x, int32 y, SFloat32Vec3* psDest);
 	Ptr<CImage>			GetImage(void) const;
+	Ptr<CScene>			GetScene(void) const;
 	Ptr<CVulkanDevice>	GetVulkanDevice(void);
 	bool				Draw(Ptr<CCanvas> pCanvas) override;
 	void				NextFrame(void);

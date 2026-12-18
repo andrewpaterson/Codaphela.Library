@@ -1041,6 +1041,61 @@ void TestSceneInstancesComeAndGo(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A scene's mesh editors, each once however many instances it has, in
+// their instances' order, a hidden instance's too; one already in the list
+// isn't added again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSceneMeshEditors(void)
+{
+	Ptr<CScene>					pScene;
+	Ptr<CMeshEditor>			pBolt;
+	Ptr<CMeshEditor>			pRock;
+	Ptr<CMeshEditor>			pGear;
+	Ptr<CInstance>				pGearInstance;
+	Ptr<CArray<CMeshEditor>>	pEditors;
+	SFloat4x4					sWorld;
+
+	pScene = OMalloc<CScene>();
+	pBolt = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pRock = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pGear = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditors = OMalloc<CArray<CMeshEditor>>();
+
+	pScene->GetMeshEditors(&pEditors);
+	AssertSize(0, pEditors->NumElements());
+
+	Float4x4Identity(&sWorld);
+	pScene->AddInstance(pBolt, &sWorld);
+	pScene->AddInstance(pRock, &sWorld);
+	pScene->AddInstance(pBolt, &sWorld);
+	pGearInstance = pScene->AddInstance(pGear, &sWorld);
+	pScene->RemoveInstance(pGearInstance);
+
+	pScene->GetMeshEditors(&pEditors);
+	AssertSize(3, pEditors->NumElements());
+	AssertTrue(&pEditors->Get(0) == &pBolt);
+	AssertTrue(&pEditors->Get(1) == &pRock);
+	AssertTrue(&pEditors->Get(2) == &pGear);
+
+	pEditors->RemoveAll();
+	pEditors->Add(pRock);
+	pScene->GetMeshEditors(&pEditors);
+	AssertSize(3, pEditors->NumElements());
+	AssertTrue(&pEditors->Get(0) == &pRock);
+	AssertTrue(&pEditors->Get(1) == &pBolt);
+
+	pGearInstance = NULL;
+	pEditors = NULL;
+	pGear = NULL;
+	pRock = NULL;
+	pBolt = NULL;
+	pScene = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestScene(void)
@@ -1068,6 +1123,7 @@ void TestScene(void)
 	TestSceneTexelDensity();
 	TestSceneBumpSpace();
 	TestSceneInstancesComeAndGo();
+	TestSceneMeshEditors();
 
 	sLogConfig = gcLogger.SetSilent();
 	TestSceneFailures();

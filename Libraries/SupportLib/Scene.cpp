@@ -1721,6 +1721,43 @@ size CScene::NumSpares(Ptr<CMeshEditor> pEditor)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Every mesh editor in the scene once, added to papDest unless it's there
+// already: its instances' meshes' in their order, then those only spares
+// have (RemoveInstance).
+//
+//////////////////////////////////////////////////////////////////////////
+void CScene::GetMeshEditors(CArray<CMeshEditor>* papDest)
+{
+	Ptr<CInstance>		pInstance;
+	Ptr<CMeshEditor>	pEditor;
+	size				i;
+	size				j;
+
+	for (i = 0; i < mapInstances.NumElements(); i++)
+	{
+		pInstance = mapInstances.Get(i);
+		for (j = 0; j < pInstance->mapMeshes.NumElements(); j++)
+		{
+			pEditor = pInstance->mapMeshes.Get(j)->mpEditor;
+			if (pEditor.IsNotNull() && !papDest->Contains(pEditor))
+			{
+				papDest->Add(pEditor);
+			}
+		}
+	}
+	for (i = 0; i < mapSpares.NumElements(); i++)
+	{
+		pEditor = mapSpares.Get(i)->mpEditor;
+		if (pEditor.IsNotNull() && !papDest->Contains(pEditor))
+		{
+			papDest->Add(pEditor);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSceneSpares> CScene::FindSpares(Ptr<CMeshEditor> pEditor)
