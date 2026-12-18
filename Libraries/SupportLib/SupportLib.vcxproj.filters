@@ -270,6 +270,9 @@
     <ClInclude Include="SceneShrink.h">
       <Filter>Source\Scene</Filter>
     </ClInclude>
+    <ClInclude Include="ScenePick.h">
+      <Filter>Source\Scene</Filter>
+    </ClInclude>
     <ClInclude Include="SceneParticles.h">
       <Filter>Source\Scene</Filter>
     </ClInclude>
@@ -1155,6 +1158,9 @@
       <Filter>Source\Scene</Filter>
     </ClCompile>
     <ClCompile Include="SceneShrink.cpp">
+      <Filter>Source\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="ScenePick.cpp">
       <Filter>Source\Scene</Filter>
     </ClCompile>
     <ClCompile Include="SceneParticles.cpp">

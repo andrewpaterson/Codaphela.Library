@@ -43,23 +43,19 @@ struct SMeshFaceTreeNode
 };
 
 
-//What a pick asks: the face psRay meets first, nearer than fFar; front faces only unless bBackFaces; and, when bMirrored, each
-//face tested turned round (its second and third corners swapped), as a mirrored instance's faces are seen.
+//What a pick asks: the face psRay meets first, nearer than fFar; front faces only unless bBackFaces.
 struct SMeshFaceTreeQuery
 {
 	SFloat32Ray*	psRay;
 	float32			fFar;
 	bool			bBackFaces;
-	bool			bMirrored;
 };
 
 
 //The face a ray met first: which, and where on it (its fU and fV are of the face's second and third corners).
 struct SMeshFaceTreeHit
 {
-	//noinspection UnusedField: CScenePick reads it (MeshPickingPlan.txt step 4), and TestMeshFaceTree, which the analysed solutions don't build.
 	SFloat32RayHit	sHit;
-	//noinspection UnusedField: CScenePick reads it (MeshPickingPlan.txt step 4), and TestMeshFaceTree, which the analysed solutions don't build.
 	int				iFace;
 };
 
@@ -105,7 +101,6 @@ public:
 
 	void	Build(CMesh* pcMesh, SFloat32Vec3* pasPositions);
 	float32	Refit(CMesh* pcMesh, SFloat32Vec3* pasPositions);
-	//noinspection UnusedLibraryFunction: CScenePick calls it (MeshPickingPlan.txt step 4), and TestMeshFaceTree, which the analysed solutions don't build.
 	bool	RefitOrRebuild(CMesh* pcMesh, SFloat32Vec3* pasPositions);
 	bool	Pick(SMeshFaceTreeQuery* psQuery, CMesh* pcMesh, SFloat32Vec3* pasPositions, SMeshFaceTreeHit* psHit, SMeshFaceTreeCounts* psCounts);
 

@@ -519,10 +519,8 @@ bool CMeshFaceTree::Pick(SMeshFaceTreeQuery* psQuery, CMesh* pcMesh, SFloat32Vec
 	int*					piFaces;
 	int*					piCorners;
 	float32					fBest;
-	float32					fSwap;
 	float32					fNear;
 	bool					bFound;
-	bool					bMet;
 	bool					bNearer;
 	bool					bFurther;
 	int						i;
@@ -565,18 +563,7 @@ bool CMeshFaceTree::Pick(SMeshFaceTreeQuery* psQuery, CMesh* pcMesh, SFloat32Vec
 				{
 					psCounts->uiFaces++;
 				}
-				if (psQuery->bMirrored)
-				{
-					bMet = psRay->MeetTriangle(&pasCorners[piCorners[0]], &pasCorners[piCorners[2]], &pasCorners[piCorners[1]], fBest, psQuery->bBackFaces, &sHit);
-					fSwap = sHit.fU;
-					sHit.fU = sHit.fV;
-					sHit.fV = fSwap;
-				}
-				else
-				{
-					bMet = psRay->MeetTriangle(&pasCorners[piCorners[0]], &pasCorners[piCorners[1]], &pasCorners[piCorners[2]], fBest, psQuery->bBackFaces, &sHit);
-				}
-				if (bMet && (!bFound || (sHit.fDistance < fBest)))
+				if (psRay->MeetTriangle(&pasCorners[piCorners[0]], &pasCorners[piCorners[1]], &pasCorners[piCorners[2]], fBest, psQuery->bBackFaces, &sHit) && (!bFound || (sHit.fDistance < fBest)))
 				{
 					fBest = sHit.fDistance;
 					psHit->sHit = sHit;

@@ -103,6 +103,9 @@
     <ClCompile Include="TestMeshFaceTree.cpp">
       <Filter>Source Files\Mesh</Filter>
     </ClCompile>
+    <ClCompile Include="TestScenePick.cpp">
+      <Filter>Source Files\Mesh</Filter>
+    </ClCompile>
     <ClCompile Include="TestMeshRebuildDetails.cpp">
       <Filter>Source Files\Mesh</Filter>
     </ClCompile>

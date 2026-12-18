@@ -1,5 +1,5 @@
-Status: in progress 2026-12-18 — steps 0 to 3 done (SFloat32Ray; CMeshFaceTree: build, closest hit, refit and rebuild)
-Next: step 4, the bones' boxes and CScenePick
+Status: in progress 2026-12-18 — steps 0 to 4 done (SFloat32Ray; CMeshFaceTree; CScenePick over a scene's instances)
+Next: step 5, the canvas's ray and a click picking in WindowInputTester
 
 Picking a mesh in a scene view - plan
 =====================================
@@ -20,7 +20,9 @@ D3  The picked mesh is shown in the status line and the panel only, with no high
     panel").
 D4  Front faces only, so a pick is of what is drawn ("No, front only").  A face's front is the side its plane's normal,
     (B - A) x (C - A), is on, the side CMesh's flat normal is on and the renderers light; a mirrored instance's
-    faces are turned for the test.
+    faces are turned for the test.  (As built, step 4: nothing is turned.  A rigid mesh is tested in its own space,
+    where its faces keep the winding they were made with, which is what the renderers' turning gives back; a skinned
+    mesh a matrix mirrors isn't drawn, so isn't picked.)
 D5  No picking in the HCP65's DRGView now ("Not now"); the tree is SupportLib's, so it is still compiled and tested on
     the 65C64 and the W65C816.
 
@@ -84,6 +86,12 @@ Steps
     at most, never past MESH_FACE_TREE_REBUILD (2): a ray visits 20 to 25 nodes and tests 3.2 to 4.8 faces against 15
     to 19 and 2.6 to 4.0 in a tree built for the frame (Release x64).
 4.  The bones' boxes and CScenePick over instances: rigid, mirrored and skinned ones tested.
+    Done 2026-12-18: SupportLib's CScenePick and CScenePickMesh, BaseLib's SFloat32Bounds::AddTransformed;
+    TestScenePick, 35 asserts: squares nearest, hidden, mirrored, past the far end and scaled to a hundredth (the
+    world matrix is scaled to about one before it's inverted: SFloat4x4::Inverse refuses a determinant under 1e-5);
+    Goober at 10 frames of its walk, 0 wrong of 2000 rays against every posed face, and none picked by rays leaving
+    its box.  A pick asks each editor for its output, so an editor whose output a renderer let go applies its
+    modifiers again; a click is rare enough for that now.
 5.  The canvas's ray, a click picking in WindowInputTester and the panel following it; TestSceneViewLib, and Goober on
     Xephyr.
 6.  Spatial splits for slivers, only if step 2's board calls for them.

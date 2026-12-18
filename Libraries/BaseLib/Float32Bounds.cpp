@@ -100,6 +100,30 @@ void SFloat32Bounds::Add(SFloat32Bounds* psBounds)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An empty one adds nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void SFloat32Bounds::AddTransformed(SFloat32Bounds* psBounds, SFloat4x4* psMatrix)
+{
+	SFloat32Vec3	sCorner;
+	SFloat32Vec3	sMoved;
+	int				i;
+
+	if (psBounds->IsEmpty())
+	{
+		return;
+	}
+	for (i = 0; i < 8; i++)
+	{
+		sCorner.Init((i & 1) ? psBounds->sMaximum.x : psBounds->sMinimum.x, (i & 2) ? psBounds->sMaximum.y : psBounds->sMinimum.y, (i & 4) ? psBounds->sMaximum.z : psBounds->sMinimum.z);
+		Float32Vec3TransformCoord(&sMoved, &sCorner, psMatrix);
+		Add(&sMoved);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void SFloat32Bounds::GetCenter(SFloat32Vec3* psDest)

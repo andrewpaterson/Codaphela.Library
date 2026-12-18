@@ -80,6 +80,7 @@ void TestMeshCornerMerge(void);
 void TestMeshRemoveDegenerate(void);
 void TestMeshRebuildDetails(void);
 void TestMeshFaceTree(void);
+void TestScenePick(void);
 void TestMeshWeldCorners(void);
 void TestMeshEdgeCollapse(void);
 void TestMeshEdgeCollapseDetails(void);
@@ -215,6 +216,7 @@ int __cdecl main(void)
 	TestMeshRemoveDegenerate();
 	TestMeshRebuildDetails();
 	TestMeshFaceTree();
+	TestScenePick();
 	TestMeshWeldCorners();
 	TestMeshEdgeCollapse();
 	TestMeshEdgeCollapseDetails();

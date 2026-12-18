@@ -27,7 +27,8 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //A box along the axes.  Empty, it has its minimum above its maximum, so the first point added is all of it.  Distance is negative
-//inside, positive outside and exactly zero is outside, as a CShape's is.
+//inside, positive outside and exactly zero is outside, as a CShape's is.  AddTransformed adds the box around where a matrix moves
+//another box's eight corners, which holds every point of it moved.
 class SFloat32Bounds
 {
 public:
@@ -41,6 +42,7 @@ public:
 	bool	IsEmpty(void) const;
 	void	Add(SFloat32Vec3* psPosition);
 	void	Add(SFloat32Bounds* psBounds);
+	void	AddTransformed(SFloat32Bounds* psBounds, SFloat4x4* psMatrix);
 
 	void	GetCenter(SFloat32Vec3* psDest);
 	void	GetSize(SFloat32Vec3* psDest);

@@ -132,6 +132,7 @@
     <ClInclude Include="PNGWriter.h" />
     <ClInclude Include="Scene.h" />
     <ClInclude Include="SceneShrink.h" />
+    <ClInclude Include="ScenePick.h" />
     <ClInclude Include="SceneParticles.h" />
     <ClInclude Include="SceneFileGeneral.h" />
     <ClInclude Include="SceneFileMesh.h" />
@@ -412,6 +413,7 @@
     <ClCompile Include="PNGWriter.cpp" />
     <ClCompile Include="Scene.cpp" />
     <ClCompile Include="SceneShrink.cpp" />
+    <ClCompile Include="ScenePick.cpp" />
     <ClCompile Include="SceneParticles.cpp" />
     <ClCompile Include="SceneFileGeneral.cpp" />
     <ClCompile Include="SceneFileMesh.cpp" />

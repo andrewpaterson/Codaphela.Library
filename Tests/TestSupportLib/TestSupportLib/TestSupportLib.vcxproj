@@ -132,6 +132,7 @@
     <ClCompile Include="TestMeshMergeNormals.cpp" />
     <ClCompile Include="TestMeshEdgeCollapse.cpp" />
     <ClCompile Include="TestMeshFaceTree.cpp" />
+    <ClCompile Include="TestScenePick.cpp" />
     <ClCompile Include="TestMeshRebuildDetails.cpp" />
     <ClCompile Include="TestMeshRemoveDegenerate.cpp" />
     <ClCompile Include="TestMeshQuantise.cpp" />
