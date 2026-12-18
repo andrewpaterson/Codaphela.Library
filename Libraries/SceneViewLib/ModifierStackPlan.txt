@@ -1,0 +1,75 @@
+Status: in progress 2026-12-18 — planned with the user; nothing built yet
+Next: step 1, modifier parameters in SupportLib
+
+A modifier stack panel beside a scene view - plan
+=================================================
+
+Written 2026-12-18.  The user's intent: put CMeshEdgeCollapse (mesh reduction) on a scene's meshes in WindowInputTester's
+scene tab, Goober first, with its settings set from the UI; then, going further, a modifier stack panel as 3ds Max has one:
+the stack listed, a modifier added from a list, and the selected modifier's settings shown in a rollout on the right.  The
+panel moves to HCP65-Sculpt later, but not yet.
+
+
+The user's decisions (2026-12-18)
+---------------------------------
+
+D1  The panel goes on the right of the view ("Right of the view").
+D2  A distance is shown as a share of the scene's size ("% of scene size"): 0 to 10% of its radius for the collapse's
+    error.
+D3  No target faces mode for now ("Not now"): ShrinkMeshToFaces flattens the editor's stack, so it would need a search
+    that doesn't.
+D4  View only: no Save As DRG ("View only").  DRGShrink writes reduced files.
+D5  The mesh is chosen by picking it in the view, which is a plan of its own.  Until then the panel acts on every mesh in
+    the scene ("Every mesh for now"); picking narrows it to the picked one through the panel's SetEditors.
+D6  A modifier's parameters are described by hand, each with a label, kind, range, default and units ("Hand-written"),
+    not read by reflection from its U_ fields.
+D7  Every mesh's stack shares one modifier object, an instanced modifier as in 3ds Max ("One shared").
+D8  The list leaves out the source modifiers (box, sphere and the others) for now ("Not now").
+D9  The panel's code is in SceneViewLib, not in WindowInputTester, so Sculpt can link it later ("SceneViewLib"); the
+    tester only places it beside the view.
+
+
+My choices (mechanics, for the user to read)
+--------------------------------------------
+
+M1  A modifier's on/off is the modifier's own (CMeshModifier::mbEnabled), not its stack's: an instanced modifier is on or
+    off in every stack it's in, as 3ds Max's is.  The stack's SetEnabled sets it and counts a change.
+M2  A parameter's value goes through one float64 whatever its kind: a whole number, a bool (0 or 1) or a choice's index.
+    An angle is in degrees through the parameters whatever the modifier keeps (merge normals and unwrap keep radians); a
+    distance is in the mesh's units, which the panel shows as a share of the scene's size (D2).
+M3  "Show end result" off is the stack's: it makes its output of the modifiers up to the selected one
+    (CMeshModifierStack::SetShown), so whatever asks for the output, the renderer included, gets that.
+M4  The list is hit as a whole (CListContainer), so a check box in a row can't be clicked: the on/off box is at the top of
+    the rollout, and a row of a modifier that's off says so.
+M5  A change in a number field touches the stacks and the view at once; the collapse runs when the view next paints,
+    so changes between paints are one rebuild.  On a background thread only if a rebuild is too slow (step 7).
+
+
+Steps
+-----
+
+1.  SupportLib: CMeshModifier's parameters (D6, M2): NumParameters, GetParameter (an SMeshModifierParameter: label,
+    kind, units, range, default and a kind of choice's names), GetParameterValue and SetParameterValue, 0 parameters by
+    default.  Described for edge collapse, corner merge, merge normals, quantise, smooth groups and unwrap.  Tests.
+2.  SupportLib: the stack's InsertModifier, RemoveModifier, MoveModifier, SetEnabled and IsEnabled (M1), and SetShown
+    (M3).  A disabled modifier is skipped; saved and loaded with its flag.  Tests.
+3.  SupportLib: the list of modifiers the panel can add, with their labels, each made with its parameters' defaults (a
+    distance's default a share of a size it's given).  Source modifiers aren't in it (D8).  Tests.
+4.  SupportLib and SceneViewLib: a scene's distinct mesh editors (CScene::GetMeshEditors) and the draw's scene
+    (CSceneCanvasDraw::GetScene).  Tests.
+5.  SceneViewLib: CModifierStackPanel: the "Modifier list" combo box, the stack list top first with "Mesh" at the bottom,
+    remove, up, down and "Show end result", and the rollout of the selected modifier (a CForm of its parameters, D2's
+    distances, the on/off box) or of the mesh (faces, corners, UV layers, skinned).  One modifier shared by every editor
+    it's given (D5, D7).
+6.  WindowInputTester: the scene page places the panel on the right of the view (D1).
+7.  Checked on Xvfb with the full Goober (CommonLibraries' Tests/TestSupportLib's Input/Scene/Goober.DRG, 6,134 faces; HCP65's
+    DRGView GOOBER.DRG is already reduced): edge collapse added, values changed, a second modifier, moved, turned off,
+    show end result.  The collapse timed; a background thread (as CSculptBaker) if a rebuild is too slow.
+8.  The design pages: SupportLib's scenes.md for the parameters and the stack's new parts; the panel where SceneViewLib
+    is written up.
+
+
+Questions for the user
+----------------------
+
+(Kept as they come up while building, asked when the build stops.)

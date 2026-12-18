@@ -28,6 +28,9 @@
     <ClInclude Include="SceneCanvasDraw.h" />
     <ClInclude Include="SceneView.h" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="ModifierStackPlan.txt" />
+  </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{2F25A079-28EB-45D5-8FA2-D9B37574CF14}</ProjectGuid>
     <RootNamespace>SceneViewLib</RootNamespace>
