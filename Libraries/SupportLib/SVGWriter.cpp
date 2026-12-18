@@ -73,7 +73,6 @@ void CSVGWriter::Begin(int32 iWidth, int32 iHeight, const char* szClass, const c
 	mszScratch.Clear();
 	AppendEm(&mszScratch, iHeight, muiUnitsPerEm);
 	mcXML.Attribute("height", mszScratch.Text());
-	mcXML.Attribute("font-size", (int32)muiUnitsPerEm);
 	if (szClass)
 	{
 		mcXML.Attribute("class", szClass);
@@ -85,6 +84,10 @@ void CSVGWriter::Begin(int32 iWidth, int32 iHeight, const char* szClass, const c
 		mcXML.InlineText(szTitle);
 		mcXML.End();
 	}
+
+	//One em in the view box's units, on a group: on the <svg> it would make the size's em its own, not the page's.
+	mcXML.Begin("g");
+	mcXML.Attribute("font-size", (int32)muiUnitsPerEm);
 }
 
 
@@ -94,6 +97,7 @@ void CSVGWriter::Begin(int32 iWidth, int32 iHeight, const char* szClass, const c
 //////////////////////////////////////////////////////////////////////////
 void CSVGWriter::End(void)
 {
+	mcXML.End();
 	mcXML.End();
 }
 

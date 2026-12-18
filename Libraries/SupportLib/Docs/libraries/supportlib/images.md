@@ -157,6 +157,7 @@ One vector path and one coverage rasteriser draw every 2D shape: GerberLib's ape
 
 ```mermaid
 flowchart TB
+    accTitle: How shapes become pixels: the shape builders, CVectorPath and the rasterisers
     draw["CImageDraw<br>strokes, polylines, circles,<br>rings, polygons, paths"] --> shapes["VectorShapes.h<br>the stroke builder, arc strokes,<br>rings, sectors, rectangles"]
     geometry["CGeometryMap<br>lines, polylines,<br>circles, polygons"] --> shapes
     gerber["GerberLib<br>apertures and regions"] --> shapes

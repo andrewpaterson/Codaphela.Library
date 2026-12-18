@@ -7,6 +7,7 @@ runtime the compiled code calls.
 
 ```mermaid
 flowchart LR
+    accTitle: The compiler's stages, from C++ sources to a program
     src["C++ sources<br>.cpp .h"] --> pp["Preprocessor"]
     pp --> parse["Parser<br>syntax tree"]
     parse --> gen["Generator<br>classes, templates,<br>overloads, types"]

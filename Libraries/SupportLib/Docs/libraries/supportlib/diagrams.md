@@ -36,7 +36,9 @@ the model already, though the site uses little of it.
 into a page's HTML.
 
 - **Size in em.**  The view box is the diagram's units; the width and height are em, and the font size one em, so a
-  diagram scales with the page's text and its labels stay the size they were measured at.
+  diagram scales with the page's text and its labels stay the size they were measured at.  The font size is on a
+  group inside the `<svg>`, not on it: there it made the size's em its own 64, and the site's first build drew the
+  compiler's flowchart at twice the page's text, shrunk to the column.
 - **Paths as they are.**  Each part of a path that draws is a `<path>` of its own, filled by the non-zero rule as the
   path's parts are; arcs stay arcs (SVG's `A`, a full circle as two halves).  A part that erases (exposure off) is
   left out: diagrams don't use them.
@@ -85,10 +87,16 @@ ascent.  A line stops short of a filled arrowhead, and a used class's line is da
 needs no stroke styles.  Every element's class names its kind (`diagram-box-centre`, `diagram-uses`,
 `diagram-member`, `diagram-code`, `diagram-bold`); the site's stylesheet colours them.
 
-## Not built yet
+## On the website
 
-`hcp65index -diagrams` writing the pages' diagrams and the site putting them in place of Mermaid's are built next
-(SupportLib's `DiagramPlan.txt`, D and E).
+Each ```` ```mermaid ```` flowchart in a page is drawn by this code when the site is built, not by mermaid.js in the
+reader's browser.  `hcp65index -diagrams` (HCP65-IDE's [`CPageDiagrams`]) reads the pages' flowcharts with
+[`CMermaidFlowchart`], makes each a [`CDiagram`], lays it out to the column ([`DIAGRAM_SITE_WIDTH`], its direction
+turned if it doesn't fit) and writes it as an SVG named by a hash of the block's text.  The site's
+`tools/diagrams.py` formats each mermaid fence as the SVG with that hash, inline, inside a link GLightbox enlarges it
+from; its stylesheet colours the classes with Material's colours and pins the text (no kerning, ligatures or optical
+sizing) to what was measured.  A block's `accTitle:` line is the SVG's title, read by screen readers; without one the
+heading above it is.  A mermaid block that isn't a flowchart of nodes and `-->` edges fails the build.
 
 ## Tests
 

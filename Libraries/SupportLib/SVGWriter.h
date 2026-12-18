@@ -37,7 +37,7 @@ enum ESVGAnchor
 //Design page: Docs/libraries/supportlib/diagrams.md
 //Writes an SVG of vector paths and text, to be put into a web page (no XML declaration): what a diagram is drawn as
 //on the website.  Its coordinates are the caller's units, y down, with uiUnitsPerEm of them to an em: the SVG's size
-//is given in em, so it scales with the page's text, and its font size is one em.  Each part of a CVectorPath that
+//is given in em, so it scales with the page's text, and its font size (on a group inside it) is one em.  Each part of a CVectorPath that
 //draws is a <path> of its own (an erasing part, exposure off, is left out); its arcs stay arcs.  Text is escaped,
 //control characters written as spaces.  Nothing is active: no scripts, styles or foreign objects, and the only links
 //are site paths (IsSafeHref), which the caller makes from symbol keys, never from a page's text.  Colours and fonts
