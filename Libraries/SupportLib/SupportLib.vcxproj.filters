@@ -654,6 +654,9 @@
     <ClInclude Include="MeshModifierStack.h">
       <Filter>Source\Mesh\Modifier\Detail</Filter>
     </ClInclude>
+    <ClInclude Include="MeshModifierList.h">
+      <Filter>Source\Mesh\Modifier\Detail</Filter>
+    </ClInclude>
     <ClInclude Include="MeshFlatFaces.h">
       <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
     </ClInclude>
@@ -1518,6 +1521,9 @@
       <Filter>Source\Mesh\Modifier\Detail</Filter>
     </ClCompile>
     <ClCompile Include="MeshModifierStack.cpp">
+      <Filter>Source\Mesh\Modifier\Detail</Filter>
+    </ClCompile>
+    <ClCompile Include="MeshModifierList.cpp">
       <Filter>Source\Mesh\Modifier\Detail</Filter>
     </ClCompile>
     <ClCompile Include="MeshFlatFaces.cpp">

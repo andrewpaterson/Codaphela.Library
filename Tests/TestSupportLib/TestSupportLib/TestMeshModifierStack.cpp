@@ -20,6 +20,7 @@
 #include "SupportLib/MeshFlatFaces.h"
 #include "SupportLib/MeshGeosphereEditor.h"
 #include "SupportLib/MeshMergeNormals.h"
+#include "SupportLib/MeshModifierList.h"
 #include "SupportLib/MeshPlaneEditor.h"
 #include "SupportLib/MeshQuantise.h"
 #include "SupportLib/MeshRemoveDegenerate.h"
@@ -1221,6 +1222,66 @@ void TestMeshModifierParametersQuantise(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The list a panel adds modifiers from: in its names' order, each made of
+// its class with its parameters at their defaults, a distance's a share of
+// the size given; a modifier's name is its name in the list, or its
+// class's.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshModifierList(void)
+{
+	const SMeshModifierListItem*	psItem;
+	const SMeshModifierListItem*	psLast;
+	Ptr<CMeshModifier>				pModifier;
+	Ptr<CMeshEdgeCollapse>			pCollapse;
+	Ptr<CMeshTestSameModifier>		pSame;
+	int32							i;
+	int32							iNumListed;
+	int32							iCollapse;
+
+	iNumListed = NumListedMeshModifiers();
+	AssertInt(11, iNumListed);
+	AssertNull(GetListedMeshModifier(iNumListed));
+	AssertNull(GetListedMeshModifier(-1));
+	AssertNull(&MakeListedMeshModifier(iNumListed, 1.0));
+
+	psLast = NULL;
+	iCollapse = -1;
+	for (i = 0; i < iNumListed; i++)
+	{
+		psItem = GetListedMeshModifier(i);
+		if (psLast != NULL)
+		{
+			AssertTrue(StringCompare(psLast->szName, psItem->szName) < 0);
+		}
+		pModifier = MakeListedMeshModifier(i, 1.0);
+		AssertNotNull(&pModifier);
+		AssertString(psItem->szClassName, pModifier->ClassName());
+		AssertString(psItem->szName, GetMeshModifierName(&pModifier));
+		if (StringCompare(psItem->szClassName, "CMeshEdgeCollapse") == 0)
+		{
+			iCollapse = i;
+		}
+		psLast = psItem;
+	}
+	AssertString("Edge collapse", GetListedMeshModifier(iCollapse)->szName);
+
+	pCollapse = MakeListedMeshModifier(iCollapse, 2.0);
+	AssertFloat(0.02f, pCollapse->GetMaxError(), 6);
+	AssertFloat(1.0f, pCollapse->GetMaxWeightChange(), 6);
+	AssertFloat(0.3f, pCollapse->GetUVWeight(), 6);
+
+	pSame = OMalloc<CMeshTestSameModifier>();
+	AssertString("CMeshTestSameModifier", GetMeshModifierName(&pSame));
+
+	pModifier = NULL;
+	pCollapse = NULL;
+	pSame = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshModifierStack(void)
@@ -1268,6 +1329,8 @@ void TestMeshModifierStack(void)
 	TestMeshModifierStackEnabled();
 	ObjectsFlush();
 	TestMeshModifierStackShown();
+	ObjectsFlush();
+	TestMeshModifierList();
 	ObjectsKill(false);
 	TestMeshEditorSaveLoadFlags();
 	ObjectsInit();

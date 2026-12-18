@@ -305,6 +305,7 @@
     <ClInclude Include="MeshSelections.h" />
     <ClInclude Include="MeshModifier.h" />
     <ClInclude Include="MeshModifierStack.h" />
+    <ClInclude Include="MeshModifierList.h" />
     <ClInclude Include="MeshFlatFaces.h" />
     <ClInclude Include="MeshFixReversed.h" />
     <ClInclude Include="MeshCornerMerge.h" />
@@ -591,6 +592,7 @@
     <ClCompile Include="MeshSelections.cpp" />
     <ClCompile Include="MeshModifier.cpp" />
     <ClCompile Include="MeshModifierStack.cpp" />
+    <ClCompile Include="MeshModifierList.cpp" />
     <ClCompile Include="MeshFlatFaces.cpp" />
     <ClCompile Include="MeshFixReversed.cpp" />
     <ClCompile Include="MeshCornerMerge.cpp" />

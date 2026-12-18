@@ -1,0 +1,143 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela SupportLib
+
+Codaphela SupportLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela SupportLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
+
+libpng is Copyright Glenn Randers-Pehrson
+zlib is Copyright Jean-loup Gailly and Mark Adler
+
+** ------------------------------------------------------------------------ **/
+#include "BaseLib/StringHelper.h"
+#include "StandardLib/Objects.h"
+#include "MeshCornerMerge.h"
+#include "MeshEdgeCollapse.h"
+#include "MeshFixReversed.h"
+#include "MeshFlatFaces.h"
+#include "MeshMergeNormals.h"
+#include "MeshQuantise.h"
+#include "MeshRemoveDegenerate.h"
+#include "MeshSmoothFaces.h"
+#include "MeshSmoothGroups.h"
+#include "MeshUnwrap.h"
+#include "MeshWeldCorners.h"
+#include "SceneFileGeneral.h"
+#include "MeshModifierList.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each modifier made with any settings: MakeListedMeshModifier sets its
+// parameters to their defaults.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CMeshModifier> MakeMeshCornerMerge(void) { return OMalloc<CMeshCornerMerge>(0.0f); }
+static Ptr<CMeshModifier> MakeMeshEdgeCollapse(void) { return OMalloc<CMeshEdgeCollapse>(0.0f, 0.0f, 0.0f, 0.0f); }
+static Ptr<CMeshModifier> MakeMeshFixReversed(void) { return OMalloc<CMeshFixReversed>(); }
+static Ptr<CMeshModifier> MakeMeshFlatFaces(void) { return OMalloc<CMeshFlatFaces>(); }
+static Ptr<CMeshModifier> MakeMeshMergeNormals(void) { return OMalloc<CMeshMergeNormals>(0.0f); }
+static Ptr<CMeshModifier> MakeMeshQuantise(void) { return OMalloc<CMeshQuantise>((int32)MESH_QUANTISE_NONE, (int32)MESH_QUANTISE_NONE, (int32)MESH_QUANTISE_NONE); }
+static Ptr<CMeshModifier> MakeMeshRemoveDegenerate(void) { return OMalloc<CMeshRemoveDegenerate>(); }
+static Ptr<CMeshModifier> MakeMeshSmoothFaces(void) { return OMalloc<CMeshSmoothFaces>(); }
+static Ptr<CMeshModifier> MakeMeshSmoothGroups(void) { return OMalloc<CMeshSmoothGroups>(1u); }
+static Ptr<CMeshModifier> MakeMeshUnwrap(void) { return OMalloc<CMeshUnwrap>(SCENE_TEXEL_DENSITY); }
+static Ptr<CMeshModifier> MakeMeshWeldCorners(void) { return OMalloc<CMeshWeldCorners>(); }
+
+
+//The list, in its names' order.
+static const SMeshModifierListItem gasMeshModifierList[] =
+{
+	{ "Corner merge",		"CMeshCornerMerge",			MakeMeshCornerMerge },
+	{ "Edge collapse",		"CMeshEdgeCollapse",		MakeMeshEdgeCollapse },
+	{ "Fix reversed",		"CMeshFixReversed",			MakeMeshFixReversed },
+	{ "Flat faces",			"CMeshFlatFaces",			MakeMeshFlatFaces },
+	{ "Merge normals",		"CMeshMergeNormals",		MakeMeshMergeNormals },
+	{ "Quantise",			"CMeshQuantise",			MakeMeshQuantise },
+	{ "Remove degenerate",	"CMeshRemoveDegenerate",	MakeMeshRemoveDegenerate },
+	{ "Smooth faces",		"CMeshSmoothFaces",			MakeMeshSmoothFaces },
+	{ "Smooth groups",		"CMeshSmoothGroups",		MakeMeshSmoothGroups },
+	{ "Unwrap",				"CMeshUnwrap",				MakeMeshUnwrap },
+	{ "Weld corners",		"CMeshWeldCorners",			MakeMeshWeldCorners },
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int32 NumListedMeshModifiers(void)
+{
+	return (int32)(sizeof(gasMeshModifierList) / sizeof(gasMeshModifierList[0]));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const SMeshModifierListItem* GetListedMeshModifier(int32 iIndex)
+{
+	if ((iIndex < 0) || (iIndex >= NumListedMeshModifiers()))
+	{
+		return NULL;
+	}
+	return &gasMeshModifierList[iIndex];
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// NULL past the last.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMeshModifier> MakeListedMeshModifier(int32 iIndex, float64 fSize)
+{
+	const SMeshModifierListItem*	psItem;
+	Ptr<CMeshModifier>				pModifier;
+
+	psItem = GetListedMeshModifier(iIndex);
+	if (psItem == NULL)
+	{
+		return NULL;
+	}
+
+	pModifier = psItem->fMake();
+	pModifier->SetParameterDefaults(fSize);
+	return pModifier;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* GetMeshModifierName(CMeshModifier* pcModifier)
+{
+	const char*	szClassName;
+	int32		i;
+	int32		iNumModifiers;
+
+	szClassName = pcModifier->ClassName();
+	iNumModifiers = NumListedMeshModifiers();
+	for (i = 0; i < iNumModifiers; i++)
+	{
+		if (StringCompare(gasMeshModifierList[i].szClassName, szClassName) == 0)
+		{
+			return gasMeshModifierList[i].szName;
+		}
+	}
+	return szClassName;
+}
