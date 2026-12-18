@@ -1,5 +1,6 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
+#include "BaseLib/MemoryFile.h"
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/GlobalMemory.h"
 #include "TestLib/Assert.h"
@@ -65,6 +66,45 @@ void TestTextFileWriteShorter(void)
 }
 
 
+//A file in memory whose reads give nothing.
+class CTestTextFileUnreadable : public CMemoryFile
+{
+public:
+	lsize	Read(void* pvBuffer, lsize iSize, lsize iCount) override
+	{
+		return 0;
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file that opens but can't be read fails the read, and leaves no text;
+// an empty file reads.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextFileReadFails(void)
+{
+	CTestTextFileUnreadable	cFile;
+	CTextFile				cText;
+	char					szData[] = "Never read";
+
+	cFile.Init(szData, 10);
+	cText.Init();
+	AssertFalse(cText.Read(&cFile));
+	AssertInt(0, (int)cText.Length());
+	cText.Kill();
+	cFile.Kill();
+
+	cFile.Init(szData, 0);
+	cText.Init();
+	AssertTrue(cText.Read(&cFile));
+	AssertInt(0, (int)cText.Length());
+	cText.Kill();
+	cFile.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -77,6 +117,7 @@ void TestTextFile(void)
 
 	TestTextFileWriteAndRead();
 	TestTextFileWriteShorter();
+	TestTextFileReadFails();
 
 	TestStatistics();
 	MemoryKill();

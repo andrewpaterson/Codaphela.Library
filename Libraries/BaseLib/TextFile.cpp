@@ -95,6 +95,7 @@ bool CTextFile::Read(CAbstractFile* pcAbstractFile)
 {
 	CFileBasic	mcFile;
 	filePos		iSize;
+	bool		bResult;
 
 	mcFile.Init(pcAbstractFile);
 	if (mcFile.Open(EFM_Read))
@@ -102,10 +103,18 @@ bool CTextFile::Read(CAbstractFile* pcAbstractFile)
 		iSize = mcFile.Size();
 
 		mcText.SetLength((lsize)iSize);
-		mcFile.ReadData(mcText.Text(), (lsize)iSize);
+		bResult = true;
+		if (iSize != 0)
+		{
+			bResult = mcFile.ReadData(mcText.Text(), (lsize)iSize);
+		}
 		mcFile.Close();
 		mcFile.Kill();
-		return true;
+		if (!bResult)
+		{
+			mcText.Clear();
+		}
+		return bResult;
 	}
 	mcFile.Kill();
 	return false;
