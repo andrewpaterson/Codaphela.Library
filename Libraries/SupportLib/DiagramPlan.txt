@@ -1,6 +1,6 @@
 Status: not started 2026-12-18 — planned with the user; nothing built
 Next: A1 to A3, the switch to Inter, on its own
-Waiting on the user: F's open questions (how to show importance; where the CSpriteMap example lives)
+Waiting on the user: F6, whether a class diagram's members are checked against the code
 
 The website's diagrams drawn by our own code (plan, 2026-12-18)
 ================================================================
@@ -31,6 +31,9 @@ Rulings (the user, 2026-12-18)
   the SVG stays inline and keeps dark mode.
   Class diagrams read the core set (F1), nothing more; anything else is a build error.
   A (the switch to Inter) goes out on its own first, and the table-heavy pages are checked in it.
+  Importance in a class diagram is ranked automatically (F5), not marked up by the page.
+  The CSpriteMap example goes on SupportLib's images.md, under the maps table, and into TestSupportLib (F4).
+  CRichFlowchart becomes a viewer of C's model, for flowcharts and class diagrams alike (F3).
 
 
 A. Fonts (HCP65-IDE, HCP65/Website)
@@ -88,11 +91,18 @@ F. Class diagrams (when a page needs one)
       Ptr<CImage> needs no ~T~.
   F2: Drawn with C's model: compartments for name, fields and methods in JetBrains Mono, class names bold, abstract
       ones italic, each relation's arrowhead; laid out top to bottom with GR_FromSinks.
-  F3: The IDE's preview draws them too.
-  F4: The first one is CSpriteMap (below).
-  Open: how to show importance (the core set has no styles: name-only boxes for all but the subject, or one more
-  feature, a :::minor class drawn lighter); where the example lives (SupportLib's images.md beside the maps table,
-  or only as TestSupportLib's expected output).
+  F3: The IDE's preview draws them too: CRichFlowchart paints C's model (boxes, lines and text with CImageDraw and
+      SupportLib's fonts) for flowcharts and class diagrams alike, and its label widgets go.  The preview and the
+      site then match box for box.
+  F4: The first one is CSpriteMap (below), on SupportLib's images.md under the maps table, and its expected .svg in
+      TestSupportLib.
+  F5: Importance ranked automatically: hcp65index counts each box's class's uses in the code (as the site's
+      symbol table does), and a box used less than the diagram's subject is drawn lighter.  A box naming no class
+      in the index is an error, as a reference naming nothing is.  A diagram's look can change as code elsewhere
+      grows; that is accepted.
+  F6 (open): members are drawn as written and nothing checks them, so a renamed field leaves the diagram stale
+      without failing the build.  Checking them against the index's fields and methods is possible, at the cost
+      of members written exactly as the code declares them.
 
   The example: CSpriteMap, picked at random from SupportLib's moderately used classes (named in 10 to 21 files of
   the five repositories' code; it is in 13).  Named in more files than it: CLabel 108, CCircuitPainter 43, CMaps 19,
@@ -130,6 +140,3 @@ F. Class diagrams (when a page needs one)
 
   It tests a four-deep inheritance chain with a sibling, owners (*--), a borrower (o--), plain links (-->) and a
   dependency (..>) in one layout; 15 boxes, one of them tall; labels on lines; JetBrains Mono's columns and bold.
-
-Open beyond F: whether C's model later feeds CRichFlowchart too, so the IDE's preview and the site size boxes in one
-place (decided when C is built).
