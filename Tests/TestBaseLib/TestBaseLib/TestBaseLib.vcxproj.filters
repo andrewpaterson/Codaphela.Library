@@ -300,6 +300,9 @@
     <ClCompile Include="TestLine.cpp">
       <Filter>Source\Data\Geometric\Vec2</Filter>
     </ClCompile>
+    <ClCompile Include="TestAssert.cpp">
+      <Filter>Source\Data\String</Filter>
+    </ClCompile>
     <ClCompile Include="TestStringHelper.cpp">
       <Filter>Source\Data\String</Filter>
     </ClCompile>

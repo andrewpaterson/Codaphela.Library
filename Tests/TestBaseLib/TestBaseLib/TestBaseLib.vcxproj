@@ -206,6 +206,7 @@
     <ClCompile Include="TestTextSearch.cpp" />
     <ClCompile Include="TestLine.cpp" />
     <ClCompile Include="TestStackMemory.cpp" />
+    <ClCompile Include="TestAssert.cpp" />
     <ClCompile Include="TestStringHelper.cpp" />
     <ClCompile Include="TestDate.cpp" />
     <ClCompile Include="TestMapInt.cpp" />

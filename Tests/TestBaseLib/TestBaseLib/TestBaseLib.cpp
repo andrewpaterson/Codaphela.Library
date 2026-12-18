@@ -6,6 +6,7 @@
 void TestPrimitiveTypes(void);
 void TestFloatHelper(void);
 void TestTypeConverter(void);
+void TestAssert(void);
 void TestArrayBlock(void);
 void TestSafeArrayBlock(void);
 void TestArraySizer(void);
@@ -230,6 +231,7 @@ int __cdecl main(void)
 	InitTotalStatistics();
 	InitAllocatorDebug(1 MB);
 
+	TestAssert();
 	TestPrimitiveTypes();
 	TestIntegerHelper();
 	TestFloatHelper();

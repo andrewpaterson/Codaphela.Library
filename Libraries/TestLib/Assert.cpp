@@ -230,6 +230,7 @@ bool PrivateAssertStringApproximate(const char* szExpected, const char* szActual
 
 	iExpected = 0;
 	iActual = 0;
+	bResult = true;
 	for (; ;)
 	{
 		szActualLine = GetNextLine(&iActual, &acActual);
