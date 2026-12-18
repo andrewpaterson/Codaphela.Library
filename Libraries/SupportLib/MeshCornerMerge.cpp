@@ -196,13 +196,7 @@ static void MeshCornerMergeInit(SMeshCornerMerge* ps, CMesh* pcMesh, float32 fCe
 //////////////////////////////////////////////////////////////////////////
 static void MeshCornerMergeKill(SMeshCornerMerge* ps)
 {
-	size	u;
-
-	for (u = 0; u < ps->acRebuildSkinVerts.NumElements(); u++)
-	{
-		ps->acRebuildSkinVerts.Get(u)->Kill();
-	}
-	ps->acRebuildSkinVerts.Kill();
+	KillMeshSkinVerts(&ps->acRebuildSkinVerts);
 	ps->asRebuildNormalFaces.Kill();
 	ps->asRebuildNormals.Kill();
 	ps->aiRebuildFaceCorners.Kill();

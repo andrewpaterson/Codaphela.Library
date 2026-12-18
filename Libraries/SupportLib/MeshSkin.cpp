@@ -130,6 +130,23 @@ void CMeshSkinVert::SortSkinWeights(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Its weights become pcFrom's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshSkinVert::Copy(CMeshSkinVert* pcFrom)
+{
+	size	i;
+
+	mcWeights.ReInit();
+	for (i = 0; i < pcFrom->mcWeights.NumElements(); i++)
+	{
+		mcWeights.Add(pcFrom->mcWeights.Get(i));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How far apart two verts' weights are: the sum, over every matrix either
 // uses, of the difference between its two weights.  0 when they're the
 // same.
@@ -286,17 +303,26 @@ void CMeshSkin::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CMeshSkin::KillSkinVerts(void)
 {
-	CMeshSkinVert*	psSkinVert;
-	lsize			i;
-	lsize			uiNumElements;
+	KillMeshSkinVerts(&mcSkinVerts);
+}
 
-	uiNumElements = mcSkinVerts.NumElements();
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Kills each vert and the array: one a modifier makes for SMeshRebuild.
+//
+//////////////////////////////////////////////////////////////////////////
+void KillMeshSkinVerts(CArrayMeshSkinVert* pacSkinVerts)
+{
+	lsize	i;
+	lsize	uiNumElements;
+
+	uiNumElements = pacSkinVerts->NumElements();
 	for (i = 0; i < uiNumElements; i++)
 	{
-		psSkinVert = mcSkinVerts.Get(i);
-		psSkinVert->Kill();
+		pacSkinVerts->Get(i)->Kill();
 	}
-	mcSkinVerts.Kill();
+	pacSkinVerts->Kill();
 }
 
 

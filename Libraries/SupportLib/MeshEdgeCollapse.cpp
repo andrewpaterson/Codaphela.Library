@@ -1316,22 +1316,6 @@ static void MeshEdgeCollapseFindPlace(SMeshEdgeCollapse* ps, int iVertex1, int i
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-static void MeshEdgeCollapseCopyWeights(CMeshSkinVert* pcTo, CMeshSkinVert* pcFrom)
-{
-	size	i;
-
-	pcTo->mcWeights.ReInit();
-	for (i = 0; i < pcFrom->mcWeights.NumElements(); i++)
-	{
-		pcTo->mcWeights.Add(pcFrom->mcWeights.Get(i));
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // How much the weights at psWhere, which were pcWas, change when the faces at
 // an edge's ends are made again with its ends joined at psPoint with pcJoined's
 // weights: the weights there of the nearest of those faces.  The edge's own
@@ -1467,7 +1451,7 @@ static bool MeshEdgeCollapseSkinKeeps(SMeshEdgeCollapse* ps, int iVertex1, int i
 	}
 	else
 	{
-		MeshEdgeCollapseCopyWeights(pcWeights, ps->acSkinVerts.Get(iKeep));
+		pcWeights->Copy(ps->acSkinVerts.Get(iKeep));
 	}
 
 	return (MeshEdgeCollapseWeightChangeAt(ps, iVertex1, iVertex2, psPoint, pcWeights, &ps->asVertices.Get(iVertex1)->sPosition, ps->acSkinVerts.Get(iVertex1)) <= ps->fMaxWeightChange) &&
@@ -1896,7 +1880,7 @@ static void MeshEdgeCollapseJoin(SMeshEdgeCollapse* ps, int iVertex1, int iVerte
 
 	if (pcWeights != NULL)
 	{
-		MeshEdgeCollapseCopyWeights(ps->acSkinVerts.Get(iVertex1), pcWeights);
+		ps->acSkinVerts.Get(iVertex1)->Copy(pcWeights);
 	}
 
 	psVertex1 = ps->asVertices.Get(iVertex1);
@@ -2242,10 +2226,7 @@ static void MeshEdgeCollapseLoad(SMeshEdgeCollapse* ps)
 			pcFrom = ps->pcMesh->mcSkin.mcSkinVerts.Get(i);
 			pcTo = ps->acSkinVerts.Add();
 			pcTo->Init();
-			for (u = 0; u < pcFrom->mcWeights.NumElements(); u++)
-			{
-				pcTo->mcWeights.Add(pcFrom->mcWeights.Get(u));
-			}
+			pcTo->Copy(pcFrom);
 		}
 	}
 
@@ -3027,11 +3008,7 @@ Ptr<CMesh> CMeshEdgeCollapse::Modify(Ptr<CMesh> pMesh)
 		asCorners.Kill();
 	}
 
-	for (u = 0; u < sCollapse.acSkinVerts.NumElements(); u++)
-	{
-		sCollapse.acSkinVerts.Get(u)->Kill();
-	}
-	sCollapse.acSkinVerts.Kill();
+	KillMeshSkinVerts(&sCollapse.acSkinVerts);
 	for (u = 0; u < sCollapse.acUVLayers.NumElements(); u++)
 	{
 		sCollapse.acUVLayers.Get(u)->Kill();

@@ -270,22 +270,6 @@ static const int gaiMeshModifierInOrder[NUM_FACE_CORNERS] = { 0, 1, 2 };
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The weights of pcFrom, which a new corner's empty vert is given.
-//
-//////////////////////////////////////////////////////////////////////////
-static void MeshModifierCopySkinVert(CMeshSkinVert* pcTo, CMeshSkinVert* pcFrom)
-{
-	size	i;
-
-	for (i = 0; i < pcFrom->mcWeights.NumElements(); i++)
-	{
-		pcTo->mcWeights.Add(pcFrom->mcWeights.Get(i));
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The skin's matrices and bones, and the materials in their order, as a face
 // names its material by its slot.
 //
@@ -436,7 +420,7 @@ Ptr<CMesh> CMeshModifier::BuildFromFaces(CMesh* pcMesh, SMeshRebuild* psRebuild)
 					pOutput->AddCorner(&psRebuild->pasCorners[piFaceCorners[i]]);
 					if (bSkin)
 					{
-						MeshModifierCopySkinVert(pOutput->mcSkin.mcSkinVerts.Get(*piOutputCorner), pacSkinVerts->Get(piFaceCorners[i]));
+						pOutput->mcSkin.mcSkinVerts.Get(*piOutputCorner)->Copy(pacSkinVerts->Get(piFaceCorners[i]));
 					}
 				}
 				aiCorners[i] = *piOutputCorner;

@@ -284,37 +284,15 @@ static bool MeshWeldRemoveDegenerate(CArrayInt* paiFaceCorners)
 //////////////////////////////////////////////////////////////////////////
 static void MeshWeldSkinVerts(CMesh* pcMesh, CArrayInt* paiWeldedSources, CArrayMeshSkinVert* pacSkinVerts)
 {
-	CMeshSkinVert*	pcFrom;
 	CMeshSkinVert*	pcTo;
 	size			u;
-	size			i;
 
 	for (u = 0; u < paiWeldedSources->NumElements(); u++)
 	{
-		pcFrom = pcMesh->mcSkin.mcSkinVerts.Get(paiWeldedSources->GetValue(u));
 		pcTo = pacSkinVerts->Add();
 		pcTo->Init();
-		for (i = 0; i < pcFrom->mcWeights.NumElements(); i++)
-		{
-			pcTo->mcWeights.Add(pcFrom->mcWeights.Get(i));
-		}
+		pcTo->Copy(pcMesh->mcSkin.mcSkinVerts.Get(paiWeldedSources->GetValue(u)));
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static void MeshWeldKillSkinVerts(CArrayMeshSkinVert* pacSkinVerts)
-{
-	size	u;
-
-	for (u = 0; u < pacSkinVerts->NumElements(); u++)
-	{
-		pacSkinVerts->Get(u)->Kill();
-	}
-	pacSkinVerts->Kill();
 }
 
 
@@ -379,7 +357,7 @@ Ptr<CMesh> CMeshWeldCorners::Modify(Ptr<CMesh> pMesh)
 			sRebuild.pacSkinVerts = &acSkinVerts;
 		}
 		pOutput = BuildFromFaces(&pMesh, &sRebuild);
-		MeshWeldKillSkinVerts(&acSkinVerts);
+		KillMeshSkinVerts(&acSkinVerts);
 	}
 
 	aiWeldedSources.Kill();

@@ -431,7 +431,6 @@ void CMesh::CopySkinFrom(CMesh* pcSource)
 	CMeshSkinVert*	pcFrom;
 	CMeshSkinVert*	pcTo;
 	size			i;
-	size			j;
 
 	if (!pcSource->mcSkin.InUse())
 	{
@@ -452,10 +451,7 @@ void CMesh::CopySkinFrom(CMesh* pcSource)
 			pcTo = mcSkin.mcSkinVerts.Add();
 		}
 		pcTo->Init();
-		for (j = 0; j < pcFrom->mcWeights.NumElements(); j++)
-		{
-			pcTo->mcWeights.Add(pcFrom->mcWeights.Get(j));
-		}
+		pcTo->Copy(pcFrom);
 	}
 
 	while (mcSkin.mcSkinVerts.NumElements() < (size)NumCorners())
