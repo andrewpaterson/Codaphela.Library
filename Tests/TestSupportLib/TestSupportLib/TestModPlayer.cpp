@@ -6,6 +6,8 @@
 #include "SupportLib/ModPlayer.h"
 #include "BaseLib/FileBasic.h"
 #include "BaseLib/DiskFile.h"
+#include "BaseLib/MemoryFile.h"
+#include "BaseLib/NaiveFile.h"
 #include "SupportLib/WAVWriter.h"
 #include "TestLib/AssertFile.h"
 #include "TestLib/Assert.h"
@@ -77,6 +79,63 @@ void TestModReader(void)
 
 	pcSong = NULL;
 	pcCel = NULL;
+}
+
+
+//A module in memory whose reads fail from muiFailFrom on.
+class CTestModFailingFile : public CMemoryFile
+{
+public:
+	filePos		muiFailFrom;
+
+	lsize	Read(void* pvBuffer, lsize iSize, lsize iCount) override
+	{
+		if (Tell() >= muiFailFrom)
+		{
+			return 0;
+		}
+		return CMemoryFile::Read(pvBuffer, iSize, iCount);
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A module cut short in its samples loads, the rest of them silent, cut
+// in its last sample or before it; one whose sample data can't be read
+// doesn't.  Effects.mod's last 544 bytes are its two samples (32 and
+// 512 frames).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestModReaderSamplesCut(void)
+{
+	CNaiveFile				cMod;
+	Ptr<CModSong>			pSong;
+	CTestModFailingFile		cFailing;
+	CFileBasic				cFile;
+	lsize					uiSize;
+
+	cMod.Init();
+	AssertTrue(cMod.Read("Input" _FS_ "MOD" _FS_ "Effects.mod"));
+	uiSize = (lsize)cMod.Size();
+
+	pSong = LoadMOD(cMod.Get(), uiSize - 100);
+	AssertTrue(pSong.IsNotNull());
+	pSong = LoadMOD(cMod.Get(), uiSize - 512);
+	AssertTrue(pSong.IsNotNull());
+
+	cFailing.Init(cMod.Get(), uiSize);
+	cFailing.muiFailFrom = uiSize - 544;
+	cFile.Init(&cFailing);
+	AssertTrue(cFile.Open(EFM_Read));
+	pSong = MODRead(&cFile, uiSize);
+	AssertTrue(pSong.IsNull());
+	cFile.Close();
+	cFile.Kill();
+	cFailing.Kill();
+
+	pSong = NULL;
+	cMod.Kill();
 }
 
 
@@ -633,6 +692,7 @@ void TestModPlayer(void)
 	ObjectsInit();
 
 	TestModReader();
+	TestModReaderSamplesCut();
 	TestModPlayerPeriods();
 	TestModPlayerBasic();
 	TestModPlayerEffects();

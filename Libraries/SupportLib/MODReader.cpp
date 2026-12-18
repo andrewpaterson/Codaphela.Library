@@ -170,6 +170,7 @@ bool MODReadSamples(CFileBasic* pcFile, lsize uiFileSize, Ptr<CModSong> pSong, S
 	lsize					uiTotalFrames;
 	lsize					uiBankFrame;
 	lsize					uiAvailable;
+	lsize					uiRead;
 	lsize					uiCelFrames;
 	lsize					uiLoop;
 	Ptr<CSound>				pBank;
@@ -202,8 +203,13 @@ bool MODReadSamples(CFileBasic* pcFile, lsize uiFileSize, Ptr<CModSong> pSong, S
 		psSample->iFineTune = (int8)((psHeader->uiFineTune & 0x08) ? (int)psHeader->uiFineTune - 16 : (int)psHeader->uiFineTune);
 		psSample->uiVolume = psHeader->uiVolume;
 
+		//A file cut short has as much of its samples as it holds, the rest silent; a read that fails fails the module.
 		uiAvailable = (lsize)(uiFileSize - pcFile->Tell());
-		pcFile->ReadData(&puiBank[uiBankFrame], uiAvailable < psHeader->uiLength ? uiAvailable : psHeader->uiLength);
+		uiRead = (uiAvailable < psHeader->uiLength) ? uiAvailable : psHeader->uiLength;
+		if ((uiRead > 0) && !pcFile->ReadData(&puiBank[uiBankFrame], uiRead))
+		{
+			return false;
+		}
 
 		if (psHeader->uiLength > 0)
 		{

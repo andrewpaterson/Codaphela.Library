@@ -23,11 +23,15 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ModSong.h"
 
 
+class CFileBasic;
+
+
 //Reads ProTracker style modules: 31 sample modules with an "M.K." (or "M!K!", "M&K!", "N.T.", "FLT4", "4CHN", "6CHN", "8CHN",
 //"CD81", "OKTA", "xCHN", "xxCH" or "TDZx") signature and 15 sample Soundtracker modules with none.  FLT8 (which splits patterns
 //in two) isn't read.  Sample data cut off by the end of the file is silence.
 Ptr<CModSong> LoadMOD(char* szFilename);
 Ptr<CModSong> LoadMOD(void* pvFile, lsize uiFileSize);
+Ptr<CModSong> MODRead(CFileBasic* pcFile, lsize uiFileSize);	//From an open file of uiFileSize bytes; NULL if it isn't a module or can't be read.
 
 
 #endif // __MOD_READER_H__
