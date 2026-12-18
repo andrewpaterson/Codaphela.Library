@@ -7,6 +7,7 @@
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "BaseLib/LeakDetector.h"
+#include "BaseLib/StringHelper.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/ImageChannel.h"
 #include "SupportLib/Instance.h"
@@ -18,7 +19,7 @@
 #include "SupportLib/SceneShrink.h"
 
 
-//DRGShrink [--size <pixels>] [--triangles <count>] [--weights <change>] <in.DRG> <out.DRG>
+//DRGShrink [--size <pixels>] [--triangles <count>] [--weights <change>] [--time <scale>] <in.DRG> <out.DRG>
 //
 //Reads a DRG scene file (CScene::ReadFile), makes it smaller and writes it (CScene::WriteFile).  Each image of its
 //meshes' materials that is more than --size pixels across or down is resampled by a box filter (IR_Box, the average of
@@ -29,9 +30,11 @@
 //may change where a join is made (1 if it isn't given): the smaller it is, the more a joint keeps the corners that make
 //it bend, and the more the shape must give instead (Goober at a quarter of its faces: 0.25 can't get there, 0.5 bends
 //its face out of shape, 1 and 2 keep it).  A size or count of 0, or one not given, leaves the images or the meshes as
-//they are.  The shrinking is SupportLib's (SceneShrink.h).
-#define DRG_SHRINK_USAGE			"DRGShrink [--size <pixels>] [--triangles <count>] [--weights <change>] <in.DRG> <out.DRG>\n"
+//they are.  The shrinking is SupportLib's (SceneShrink.h).  --time multiplies every animation's keys' times
+//(CSceneAnimation::ScaleTime): 2.5 plays them 2.5 times slower; 1, or not given, leaves them as they are.
+#define DRG_SHRINK_USAGE			"DRGShrink [--size <pixels>] [--triangles <count>] [--weights <change>] [--time <scale>] <in.DRG> <out.DRG>\n"
 #define DRG_SHRINK_WEIGHTS			1.0f
+#define DRG_SHRINK_TIME				1.0f
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -159,10 +162,11 @@ static bool DRGShrinkScene(Ptr<CScene> pScene, int iSize, int iTriangles, float3
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static bool Shrink(char* szInput, char* szOutput, int iSize, int iTriangles, float32 fWeights)
+static bool Shrink(char* szInput, char* szOutput, int iSize, int iTriangles, float32 fWeights, float32 fTime)
 {
 	Ptr<CScene>	pScene;
 	bool		bResult;
+	size		i;
 
 	pScene = OMalloc<CScene>();
 	ORoot()->Add(pScene);
@@ -177,6 +181,15 @@ static bool Shrink(char* szInput, char* szOutput, int iSize, int iTriangles, flo
 		if (!DRGShrinkScene(pScene, iSize, iTriangles, fWeights))
 		{
 			printf("A mesh can't be reduced to its share of %d faces: it is reduced as far as it goes.\n", iTriangles);
+		}
+		if (fTime != 1.0f)
+		{
+			for (i = 0; i < pScene->mapAnimations.NumElements(); i++)
+			{
+				printf("  %s: %g seconds to ", pScene->mapAnimations.Get(i)->mszName.Text(), (double)pScene->mapAnimations.Get(i)->GetDuration());
+				pScene->mapAnimations.Get(i)->ScaleTime(fTime);
+				printf("%g\n", (double)pScene->mapAnimations.Get(i)->GetDuration());
+			}
 		}
 		bResult = pScene->WriteFile(szOutput);
 		if (!bResult)
@@ -201,31 +214,37 @@ int __cdecl main(int argc, char* argv[])
 	int		iSize;
 	int		iTriangles;
 	float32	fWeights;
+	float32	fTime;
 	bool	bResult;
 
 	iSize = 0;
 	iTriangles = 0;
 	fWeights = DRG_SHRINK_WEIGHTS;
+	fTime = DRG_SHRINK_TIME;
 	for (i = 1; i < argc - 1; i += 2)
 	{
-		if (strcmp(argv[i], "--size") == 0)
+		if (StringCompare(argv[i], "--size") == 0)
 		{
 			iSize = atoi(argv[i + 1]);
 		}
-		else if (strcmp(argv[i], "--triangles") == 0)
+		else if (StringCompare(argv[i], "--triangles") == 0)
 		{
 			iTriangles = atoi(argv[i + 1]);
 		}
-		else if (strcmp(argv[i], "--weights") == 0)
+		else if (StringCompare(argv[i], "--weights") == 0)
 		{
 			fWeights = (float32)atof(argv[i + 1]);
+		}
+		else if (StringCompare(argv[i], "--time") == 0)
+		{
+			fTime = (float32)atof(argv[i + 1]);
 		}
 		else
 		{
 			break;
 		}
 	}
-	if ((argc - i != 2) || (iSize < 0) || (iTriangles < 0) || (fWeights < 0.0f))
+	if ((argc - i != 2) || (iSize < 0) || (iTriangles < 0) || (fWeights < 0.0f) || (fTime <= 0.0f))
 	{
 		printf(DRG_SHRINK_USAGE);
 		return 1;
@@ -239,7 +258,7 @@ int __cdecl main(int argc, char* argv[])
 	ObjectsInit();
 	ImageChannelDescriptorInit();
 
-	bResult = Shrink(argv[i], argv[i + 1], iSize, iTriangles, fWeights);
+	bResult = Shrink(argv[i], argv[i + 1], iSize, iTriangles, fWeights, fTime);
 
 	ImageChannelDescriptorKill();
 	ObjectsFlush();

@@ -200,13 +200,14 @@ connection's -z with y up, lights shine along -z, and a field of view is horizon
 back, a file stays the same byte for byte.
 
 A scene file is made smaller by the `DRGShrink` tool (`Tools/DRGShrink`): `DRGShrink [--size <pixels>] [--triangles
-<count>] [--weights <change>] <in.DRG> <out.DRG>`.  It shrinks each image of the meshes' materials to `--size` on its
+<count>] [--weights <change>] [--time <scale>] <in.DRG> <out.DRG>`.  It shrinks each image of the meshes' materials to `--size` on its
 longer side with the box filter ([`ResampleBox`]), making its mip levels again if it had them, and reduces each mesh
 by edge collapse to its share of `--triangles`.  The collapse takes an error, not a count, so the tool searches for
 the smallest error that gets there: doubled from a hundred-thousandth of the mesh's size until the count is reached,
 then the bracket halved twenty times.  `--weights` is the collapse's skin weight limit, 1 unless given: Goober at a
-quarter of its faces can't get there at 0.25 and bends its face out of shape at 0.5.  The same input gives the same
-file byte for byte.  Goober (34.4 MB, 6,134 faces, two 2048 and one 1024 square images) at 256 pixels and 1,534 faces
+quarter of its faces can't get there at 0.25 and bends its face out of shape at 0.5.  `--time` scales every
+animation's keys' times ([`CSceneAnimation::ScaleTime`]): 2.5 plays them 2.5 times slower.  The same input gives the
+same file byte for byte.  Goober (34.4 MB, 6,134 faces, two 2048 and one 1024 square images) at 256 pixels and 1,534 faces
 is 1.34 MB, in about a second.
 
 OBJ is kept for plain meshes ([`SaveOBJ`] and the OBJ reader: positions, normals and one UV layer).  It carries no
