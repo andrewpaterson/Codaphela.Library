@@ -1382,8 +1382,8 @@ bool CInputDevicesReader::ReadVariables1(CMarkupTag* pcParentTag, CInputDeviceDe
 		}
 		else
 		{
-			szNamedID.Kill();
 			gcLogger.Error2("'", pcParentTag->GetName(), "' tag attribute 'Named' did not contain a valid device ID [", szNamedID.Text(), "] while parsing [", pcDeviceDesc->GetID(), "]", NULL);
+			szNamedID.Kill();
 			return false;
 		}
 	}

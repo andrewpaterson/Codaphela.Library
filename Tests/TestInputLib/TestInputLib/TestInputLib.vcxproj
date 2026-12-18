@@ -78,6 +78,7 @@
     <ClCompile Include="TestInputChords.cpp" />
     <ClCompile Include="TestInputChordCriteria.cpp" />
     <ClCompile Include="TestInputClock.cpp" />
+    <ClCompile Include="TestInputDevicesReader.cpp" />
     <ClCompile Include="TestKeyboardKeyList.cpp" />
     <ClCompile Include="TestInputLib.cpp" />
   </ItemGroup>
