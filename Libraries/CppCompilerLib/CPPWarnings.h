@@ -64,6 +64,10 @@ public:
 	void					Init(CCPPUnit* pcUnit);
 	void					Kill(void);
 
+	bool					IsChecked(void);
+	static bool				IsWidthWarning(const char* szMessage);
+	static const char*		WithoutPrefix(const char* szMessage);
+
 	void					ConversionOverflow(CCPPSyntax* pcExpression, SCPP65Type* psTo);
 	void					WideningArithmetic(CCPPSyntax* pcExpression, SCPP65Type* psFrom, SCPP65Type* psTo);
 	void					ShiftCount(CCPPSyntaxBinaryExpression* pcBinary, int iBits);

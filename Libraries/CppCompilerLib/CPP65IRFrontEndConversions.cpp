@@ -68,12 +68,6 @@ bool CCPP65IRFrontEnd::CastExpression(CCPPSyntax* pcCast, CCPPSyntaxTypeId* pcTy
 		return true;
 	}
 
-	//(int32)((ui + 1) * 7) still multiplies in ui's width.
-	if (psTo->IsInteger() && psValue->psType && psValue->psType->IsInteger())
-	{
-		mpcUnit->GetWarner()->WideningArithmetic(pcOperand, psValue->psType, psTo);
-	}
-
 	//A base's pointer cast to a derived class's (but by reinterpret_cast) points at the derived object.
 	if (!IsReinterpretCast(pcCast) && psTo->IsPointer() && psValue->psType && psValue->psType->IsPointer() && psTo->psBase->IsClass() && psValue->psType->psBase->IsClass() &&
 		(psTo->psBase->pcClass != psValue->psType->psBase->pcClass) && mpcUnit->GetClasses()->IsDerived(psTo->psBase->pcClass, psValue->psType->psBase->pcClass, NULL))

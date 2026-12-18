@@ -603,6 +603,7 @@ void CCPPCheck::CheckNode(CCPPSyntax* pcNode)
 			else
 			{
 				mpcTypeChecker->ImplicitConvert(psValue, psReturn, pcValue, pcValue);
+				WarnInitialiser(psReturn, pcValue);
 			}
 		}
 		return;
@@ -628,6 +629,10 @@ void CCPPCheck::CheckNode(CCPPSyntax* pcNode)
 		else if (psValue && psValue->WithoutReference()->IsClass())
 		{
 			mpcTypeChecker->Condition(pcValue);
+		}
+		if ((pcNode->GetKind() == CPPS_ForStatement) && mpcUnit->GetWarner()->IsChecked())
+		{
+			mpcUnit->GetWarner()->LoopCounterWidth((CCPPSyntaxForStatement*)pcNode);
 		}
 		psValue = ConditionVariableType(pcValue);
 		if (psValue && psValue->IsArray())
@@ -1475,6 +1480,7 @@ void CCPPCheck::CheckLocal(CCPPSyntaxInitDeclarator* pcInit)
 	mpcUnit->GetClasses()->AlignasAlignment(&pcInit->mpcDeclarator->macpAttributes);
 	if (pcVariable && mpcTypeChecker->CheckDeclared(pcVariable->mpsType, pcInit, pcInit->mpcInitializer))
 	{
+		WarnInitialiser(pcVariable->mpsType, pcInit->mpcInitializer);
 		if ((pcVariable->meStorage == CPPVS_Local) && pcDeclaration && (pcDeclaration->GetKind() == CPPS_SimpleDeclaration) && pcDeclaration->mpcSpecifiers && (pcDeclaration->mpcSpecifiers->muiFlags & CPPDS_CONSTEXPR))
 		{
 			//Its value is worked out as the IR front end works it out (the interpreter), so what isn't a constant is
@@ -1488,6 +1494,39 @@ void CCPPCheck::CheckLocal(CCPPSyntaxInitDeclarator* pcInit)
 		mpcDiagnostics->BeginQuiet();
 		CheckNode(pcInit->mpcInitializer);
 		mpcDiagnostics->EndQuiet();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The 16 bit warnings (CCPPWarnings) for a 65 target's initialiser of a
+// psType, as the IR front end gives them: = value or (value) to a number.
+// A list's are left (a constant that doesn't fit in braces is an error),
+// and a reference's and a class's: they are no conversion of a number.  A
+// return's value is one too (CheckNode).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPCheck::WarnInitialiser(SCPP65Type* psType, CCPPSyntax* pcInitialiser)
+{
+	CArraySyntax*	papcElements;
+
+	if (!psType || !pcInitialiser || psType->IsReference() || !mpcUnit->GetWarner()->IsChecked())
+	{
+		return;
+	}
+	if (pcInitialiser->GetKind() == CPPS_ParenthesisedInitializer)
+	{
+		papcElements = &((CCPPSyntaxParenthesisedInitializer*)pcInitialiser)->macpElements;
+		if (papcElements->NumElements() != 1)
+		{
+			return;
+		}
+		pcInitialiser = papcElements->GetPtr(0);
+	}
+	if (psType->IsInteger() && (pcInitialiser->GetKind() != CPPS_InitializerList))
+	{
+		mpcUnit->GetWarner()->ConversionOverflow(pcInitialiser, psType);
 	}
 }
 

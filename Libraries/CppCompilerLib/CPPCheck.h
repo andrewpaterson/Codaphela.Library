@@ -107,6 +107,7 @@ public:
 	void					CheckLambdas(CCPPSyntax* pcNode);
 	void					CheckLambda(CCPPSyntaxLambdaExpression* pcLambda);
 	void					CheckLocal(CCPPSyntaxInitDeclarator* pcInit);
+	void					WarnInitialiser(SCPP65Type* psType, CCPPSyntax* pcInitialiser);
 	bool					IsCheckedExpression(CCPPSyntax* pcNode);
 	void					Resolved(CCPPSyntaxName* pcName, CCPPSymbol* pcSymbol);
 	void					Resolved(CCPPSyntaxName* pcName, CCPPFunction* pcFunction);

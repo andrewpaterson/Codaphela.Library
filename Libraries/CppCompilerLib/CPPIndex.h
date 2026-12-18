@@ -223,6 +223,23 @@ void		KillIndexThreadMarks(CArrayIndexThreadMarks* pasMarks);
 const char*	GetCPPThreadMarkName(ECPPThreadMark eKind);
 
 
+//What a check of a unit found at a place (0 based) as the unit was gathered (CCPPIndexUnit::AddFinding): HCP65-IDE's
+//InspectionLib's checks of a unit's syntax tree and of what its check said, which the index keeps for them (the index
+//keeps no tree), each named by its check.
+struct SCPPIndexFinding
+{
+	uint32	uiFile;
+	int32	iLine;
+	int32	iColumn;
+	CChars	szCheck;
+	CChars	szMessage;
+};
+
+
+typedef CArrayTemplate<SCPPIndexFinding>	CArrayIndexFindings;
+void		KillIndexFindings(CArrayIndexFindings* pasFindings);
+
+
 //What one translation unit declares and uses, gathered without touching an index (so units can be gathered on
 //several threads at once) and then merged into one (CCPPIndex::Merge).
 class CCPPIndexUnit
@@ -237,6 +254,7 @@ public:
 	CArrayInt			maiVirtuals;	//Pairs: the key of a member function declared virtual, override or final, and the file.
 	CArrayIndexSuppressions	masSuppressions;	//The //noinspection comments, their files in mcFiles.
 	CArrayIndexThreadMarks	masThreadMarks;		//The ThreadRole.h marks, their files in mcFiles.
+	CArrayIndexFindings		masFindings;		//What checks of the unit found, their files in mcFiles.
 	CCPPIndexBodies		mcBodies;		//The function bodies, their files in mcFiles.
 	CHashMapLongTemplate<int32>	mcCachedKeys;	//A symbol's (or a function declarator's) key, by its address: -1 if it has none.
 	CSourceFile*		mpcLastFile;	//The file the last name added was in,
@@ -247,6 +265,7 @@ public:
 	void	AddBase(const char* szClass, ECPPSymbolKind eClassKind, const char* szBase, ECPPSymbolKind eBaseKind, CSourceFile* pcFile);
 	void	AddVirtual(const char* szFunction, ECPPSymbolKind eKind, CSourceFile* pcFile);
 	int		AddFile(CSourceFile* pcFile);
+	void	AddFinding(CSourceFile* pcFile, int32 iLine, int32 iColumn, const char* szCheck, const char* szMessage);
 
 	void	Add(const char* szKey, ECPPSymbolKind eKind, SPreprocessedToken* psSource, ECPPIndexRole eRole, uint16 uiFlags, ECPPUsageType eUsage = CPPUT_Other);
 	void	AddEntry(int iKey, SPreprocessedToken* psSource, ECPPIndexRole eRole, uint16 uiFlags, ECPPUsageType eUsage = CPPUT_Other);
@@ -263,6 +282,17 @@ class CCPPIndexedFiles
 {
 public:
 	virtual bool	IsIndexed(CSourceFile* pcFile) =0;
+};
+
+
+//Checks of a unit made as it is gathered, while its syntax tree and its check are there (the index keeps neither):
+//HCP65-IDE's InspectionLib's (CUnitInspections), which this library doesn't know.  Each adds what it finds with
+//CCPPIndexUnit::AddFinding, but in the files pcIndexed says are indexed already.  Called on the gathering threads, so
+//it keeps nothing between units.
+class CCPPIndexUnitChecks
+{
+public:
+	virtual void	CheckUnit(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPSemanticPass* pcPass, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed) =0;
 };
 
 
@@ -339,6 +369,7 @@ protected:
 	CArrayIndexVirtuals		masVirtuals;	//maiDerived and mbVirtual are made from these.
 	CArrayIndexSuppressions	masSuppressions;	//The files' //noinspection comments (GatherSuppressions).
 	CArrayIndexThreadMarks	masThreadMarks;		//The files' ThreadRole.h marks (GatherThreadMarks).
+	CArrayIndexFindings		masFindings;		//What checks of the units found in the files (CCPPIndexUnit::AddFinding).
 	CCPPIndexBodies			mcBodies;		//The files' function bodies (CCPPIndexBodies::Gather).
 	CHashMapLongTemplate<int32>	mcHierarchyKeys;	//Each link's and virtual's key (GetHierarchyKey): each is kept once.
 
@@ -346,8 +377,8 @@ public:
 	void				Init(void);
 	void				Kill(void);
 
-	void				AddUnit(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPSemanticPass* pcPass = NULL);
-	static void			Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPIndexUnit* pcDest, CCPPSemanticPass* pcPass = NULL, CCPPIndexedFiles* pcIndexed = NULL);
+	void				AddUnit(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPSemanticPass* pcPass = NULL, CCPPIndexUnitChecks* pcChecks = NULL);
+	static void			Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPIndexUnit* pcDest, CCPPSemanticPass* pcPass = NULL, CCPPIndexedFiles* pcIndexed = NULL, CCPPIndexUnitChecks* pcChecks = NULL);
 	void				Merge(CCPPIndexUnit* pcUnit);
 	void				Merge(CCPPIndexUnit* pcUnit, CArrayInt* paiSkipped);
 	void				RemoveFile(const char* szFileName);
@@ -370,6 +401,8 @@ public:
 	SCPPIndexSuppression*	GetSuppression(size uiIndex);
 	size				NumThreadMarks(void) const;
 	SCPPIndexThreadMark*	GetThreadMark(size uiIndex);
+	size				NumFindings(void) const;
+	SCPPIndexFinding*	GetFinding(size uiIndex);
 	CCPPIndexBodies*	GetBodies(void);
 
 protected:
@@ -383,6 +416,7 @@ protected:
 	static void			GatherThreadMark(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CArrayIndexTokens* pasTokens, size uiFirstEntry, size uiFirst, size uiEnd, ECPPThreadMark eKind, SMacroExpansion* psExpansion, CCPPIndexUnit* pcDest);
 	static int			FindThreadMarkKind(SMacroExpansion* psExpansion);
 	static int32		FindMarkedKey(CArrayIndexTokens* pasTokens, size uiFirstEntry, int32 iFirst, SCPPIndexThreadMark* psMark, CCPPIndexUnit* pcDest);
+	void				MergeFindings(CCPPIndexUnit* pcUnit, CArrayInt* paiFiles, CArrayInt* paiSkipped);
 	static bool			ReadSuppressedNames(const char* szComment, int32 iLength, CChars* pszDest);
 	static void			GatherToken(CCPPSymbolKey* pcKeys, SCPPTokenSymbol* psSymbol, SCPPIndexToken* psToken, SPreprocessedToken* psSource, uint16 uiFlags, CCPPIndexUnit* pcDest);
 	static bool			GetMacroUse(CCPPTokeniser* pcTokeniser, SPreprocessedToken* psSource, SPreprocessedToken* psDest);

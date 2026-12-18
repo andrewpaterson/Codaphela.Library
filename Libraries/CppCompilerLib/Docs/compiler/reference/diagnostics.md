@@ -380,6 +380,20 @@ doesn't fit it, so a 16 bit `i` against a 32 bit count goes round for ever once 
 counter, a constant bound, a bound converted to the counter's width, and a compared variable the
 loop doesn't step aren't warned of.  On the 65C64 a 32 bit counter against a `long long` bound is.
 
+### In the IDE and the Analyse command
+
+<!-- tests TestCPP816CheckedWarnings -->
+
+The warnings above, of constants that don't fit, widened arithmetic and shifts, comparisons and loop
+counters, are given by a check of the file as written (the semantic pass, which the IDE runs as you
+type and the Analyse command runs) as a build gives them, once each `#!case TestCPP816CheckedWarnings`:
+an argument's, an assignment's, a shift's and a cast's from the type checker
+([`CCPP65TypeChecker`]), which a build runs too, and an initialiser's, a return's and a loop's from
+the check's walk of the function ([`CCPPCheck::WarnInitialiser`]), as the IR front end gives them in
+a build.  Only for a 65 target ([`CCPPWarnings::IsChecked`]): the host's `int` is 32 bits, and its
+code is checked as G++ would.  A narrow multiply's warning needs the optimiser's value ranges, so
+only a build gives it.
+
 ### Missing override
 
 <!-- tests TestCPP816OverrideWarnings -->

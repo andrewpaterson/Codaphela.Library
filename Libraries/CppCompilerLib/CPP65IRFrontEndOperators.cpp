@@ -306,10 +306,6 @@ bool CCPP65IRFrontEnd::BinaryExpression(CCPPSyntaxBinaryExpression* pcBinary, SC
 		{
 			return false;
 		}
-		if (((pcBinary->meOperator == CT_LeftShift) || (pcBinary->meOperator == CT_RightShift)) && sLeft.psType->IsInteger())
-		{
-			mpcUnit->GetWarner()->ShiftCount(pcBinary, mpcTypes->Promote(sLeft.psType)->iBytes * 8);
-		}
 		return Operate(pcBinary->meOperator, &sLeft, &sRight, psValue);
 	}
 }
@@ -389,7 +385,6 @@ bool CCPP65IRFrontEnd::Assignment(CCPPSyntaxBinaryExpression* pcBinary, SCPP65IR
 	}
 	if (pcBinary->meOperator == CT_Assignment)
 	{
-		mpcUnit->GetWarner()->ConversionOverflow(pcBinary->mpcRight, sPlace.psType);
 		if (!ConvertImplicit(&sRight, sPlace.psType, pcBinary->mpcRight))
 		{
 			return false;

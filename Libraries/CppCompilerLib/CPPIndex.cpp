@@ -175,6 +175,7 @@ void CCPPIndex::Init(void)
 	masVirtuals.Init();
 	masSuppressions.Init();
 	masThreadMarks.Init();
+	masFindings.Init();
 	mcBodies.Init();
 	mcHierarchyKeys.Init();
 }
@@ -191,6 +192,7 @@ void CCPPIndex::Kill(void)
 
 	mcHierarchyKeys.Kill();
 	mcBodies.Kill();
+	KillIndexFindings(&masFindings);
 	KillIndexThreadMarks(&masThreadMarks);
 	KillIndexSuppressions(&masSuppressions);
 	masVirtuals.Kill();
@@ -240,6 +242,23 @@ void KillIndexThreadMarks(CArrayIndexThreadMarks* pasMarks)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void KillIndexFindings(CArrayIndexFindings* pasFindings)
+{
+	size	i;
+
+	for (i = 0; i < pasFindings->NumElements(); i++)
+	{
+		pasFindings->Get(i)->szMessage.Kill();
+		pasFindings->Get(i)->szCheck.Kill();
+	}
+	pasFindings->Kill();
+}
+
+
 //The macros of BaseLib's ThreadRole.h, by ECPPThreadMark, and the prefix THREAD_NAME puts on a thread's name.
 static const char*	gaszCPPThreadMarks[CPPTM_NumMarks] = { "THREAD_ROLE", "THREAD_RUNS", "THREAD_WAITS", "THREAD_ON", "THREAD_RESUMES" };
 #define CPP_THREAD_NAME_PREFIX			"SThreadName_"
@@ -275,6 +294,7 @@ void CCPPIndexUnit::Init(void)
 	maiVirtuals.Init();
 	masSuppressions.Init();
 	masThreadMarks.Init();
+	masFindings.Init();
 	mcBodies.Init();
 	mcCachedKeys.Init();
 	mpcLastFile = NULL;
@@ -290,6 +310,7 @@ void CCPPIndexUnit::Kill(void)
 {
 	mcCachedKeys.Kill();
 	mcBodies.Kill();
+	KillIndexFindings(&masFindings);
 	KillIndexThreadMarks(&masThreadMarks);
 	KillIndexSuppressions(&masSuppressions);
 	maiVirtuals.Kill();
@@ -458,16 +479,35 @@ int CCPPIndexUnit::AddFile(CSourceFile* pcFile)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What the check szCheck found at a place of pcFile (0 based), kept for it
+// (SCPPIndexFinding).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPIndexUnit::AddFinding(CSourceFile* pcFile, int32 iLine, int32 iColumn, const char* szCheck, const char* szMessage)
+{
+	SCPPIndexFinding*	psFinding;
+
+	psFinding = masFindings.Add();
+	psFinding->uiFile = (uint32)AddFile(pcFile);
+	psFinding->iLine = iLine;
+	psFinding->iColumn = iColumn;
+	psFinding->szCheck.Init(szCheck);
+	psFinding->szMessage.Init(szMessage);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Every name a parsed translation unit's files declare or use, gathered
 // and merged.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPIndex::AddUnit(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPSemanticPass* pcPass)
+void CCPPIndex::AddUnit(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPSemanticPass* pcPass, CCPPIndexUnitChecks* pcChecks)
 {
 	CCPPIndexUnit	cUnit;
 
 	cUnit.Init();
-	Gather(pcTokeniser, pcTree, &cUnit, pcPass);
+	Gather(pcTokeniser, pcTree, &cUnit, pcPass, NULL, pcChecks);
 	Merge(&cUnit);
 	cUnit.Kill();
 }
@@ -486,9 +526,11 @@ void CCPPIndex::AddUnit(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPP
 // for none) the names it resolved are what it says: the members o.Init()
 // and p->miCount name, and the overloads calls call - each of them, for a
 // name in a template's body that its instances resolve differently.
+// pcChecks (NULL for none) check the unit too, and their findings are put
+// in pcDest (CCPPIndexUnitChecks).
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPIndexUnit* pcDest, CCPPSemanticPass* pcPass, CCPPIndexedFiles* pcIndexed)
+void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPIndexUnit* pcDest, CCPPSemanticPass* pcPass, CCPPIndexedFiles* pcIndexed, CCPPIndexUnitChecks* pcChecks)
 {
 	CCPPSymbolKey			cKeys;
 	CArrayIndexTokens		asTokens;
@@ -659,6 +701,10 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 
 	//After the names, as a mark is of the symbol its declaration declares.
 	GatherThreadMarks(pcTokeniser, pcTree, &asTokens, uiFirstEntry, pcDest, pcIndexed);
+	if (pcChecks)
+	{
+		pcChecks->CheckUnit(pcTokeniser, pcTree, pcPass, pcDest, pcIndexed);
+	}
 	szContainer.Kill();
 	cKeys.Kill();
 	asTokens.Kill();
@@ -1167,6 +1213,26 @@ SCPPIndexSuppression* CCPPIndex::GetSuppression(size uiIndex)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+size CCPPIndex::NumFindings(void) const
+{
+	return masFindings.NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPIndexFinding* CCPPIndex::GetFinding(size uiIndex)
+{
+	return masFindings.Get(uiIndex);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 size CCPPIndex::NumThreadMarks(void) const
 {
 	return masThreadMarks.NumElements();
@@ -1434,9 +1500,53 @@ void CCPPIndex::Merge(CCPPIndexUnit* pcUnit, CArrayInt* paiSkipped)
 			psMark->szThread.Init(psUnitMark->szThread.Text());
 		}
 	}
+	MergeFindings(pcUnit, &aiFiles, paiSkipped);
 	mcBodies.Merge(&pcUnit->mcBodies, &aiFiles, paiSkipped);
 	aiFiles.Kill();
 	aiSymbols.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What pcUnit's checks found, each once (a header's is found in each unit
+// that includes it), their files paiFiles' indexes; none in a file
+// paiSkipped skips.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPIndex::MergeFindings(CCPPIndexUnit* pcUnit, CArrayInt* paiFiles, CArrayInt* paiSkipped)
+{
+	SCPPIndexFinding*	psFinding;
+	SCPPIndexFinding*	psUnitFinding;
+	uint32				uiFile;
+	size				i;
+	size				j;
+
+	for (i = 0; i < pcUnit->masFindings.NumElements(); i++)
+	{
+		psUnitFinding = pcUnit->masFindings.Get(i);
+		if ((paiSkipped != NULL) && (paiSkipped->GetValue(psUnitFinding->uiFile) != 0))
+		{
+			continue;
+		}
+		uiFile = (uint32)paiFiles->GetValue(psUnitFinding->uiFile);
+		for (j = 0; j < masFindings.NumElements(); j++)
+		{
+			psFinding = masFindings.Get(j);
+			if ((psFinding->uiFile == uiFile) && (psFinding->iLine == psUnitFinding->iLine) && (psFinding->iColumn == psUnitFinding->iColumn) && psFinding->szCheck.Equals(psUnitFinding->szCheck))
+			{
+				break;
+			}
+		}
+		if (j == masFindings.NumElements())
+		{
+			psFinding = masFindings.Add();
+			*psFinding = *psUnitFinding;
+			psFinding->uiFile = uiFile;
+			psFinding->szCheck.Init(psUnitFinding->szCheck.Text());
+			psFinding->szMessage.Init(psUnitFinding->szMessage.Text());
+		}
+	}
 }
 
 
@@ -1985,6 +2095,15 @@ void CCPPIndex::RemoveFile(const char* szFileName)
 		{
 			masThreadMarks.Get(i - 1)->szThread.Kill();
 			masThreadMarks.RemoveAt(i - 1, true);
+		}
+	}
+	for (i = masFindings.NumElements(); i > 0; i--)
+	{
+		if (masFindings.Get(i - 1)->uiFile == (uint32)iFile)
+		{
+			masFindings.Get(i - 1)->szMessage.Kill();
+			masFindings.Get(i - 1)->szCheck.Kill();
+			masFindings.RemoveAt(i - 1, true);
 		}
 	}
 	mcBodies.RemoveFile((uint32)iFile);

@@ -1451,6 +1451,10 @@ SCPP65Type* CCPP65TypeChecker::BinaryExpression(CCPPSyntaxBinaryExpression* pcBi
 		{
 			return NULL;
 		}
+		if (((pcBinary->meOperator == CT_LeftShift) || (pcBinary->meOperator == CT_RightShift)) && psLeft->IsInteger() && mpcUnit->GetWarner()->IsChecked())
+		{
+			mpcUnit->GetWarner()->ShiftCount(pcBinary, mpcTypes->Promote(psLeft)->iBytes * 8);
+		}
 		return Operate(pcBinary->meOperator, psLeft, psRight, pcBinary);
 	}
 }
@@ -1536,6 +1540,10 @@ SCPP65Type* CCPP65TypeChecker::Assignment(CCPPSyntaxBinaryExpression* pcBinary)
 
 	if (pcBinary->meOperator == CT_Assignment)
 	{
+		if (mpcUnit->GetWarner()->IsChecked())
+		{
+			mpcUnit->GetWarner()->ConversionOverflow(pcBinary->mpcRight, psPlace);
+		}
 		psRight = ValueFor(pcBinary->mpcRight, psPlace, false);
 		return ImplicitConvert(psRight, psPlace, pcBinary->mpcRight, pcBinary->mpcRight) ? psPlace : NULL;
 	}
@@ -2442,6 +2450,10 @@ bool CCPP65TypeChecker::ParameterArguments(CArrayCPP65Types* papsParameters, CAr
 			continue;
 		}
 
+		if (mpcUnit->GetWarner()->IsChecked())
+		{
+			mpcUnit->GetWarner()->ConversionOverflow(pcArgument, psParameter);
+		}
 		psType = ValueFor(pcArgument, psParameter, false);
 		if (psType && psType->IsInteger() && (psParameter->eKind == CPP65TK_Integer) && (psParameter->iBytes < 4) && psType->IsSupported())
 		{
@@ -3366,6 +3378,11 @@ SCPP65Type* CCPP65TypeChecker::CastExpression(CCPPSyntaxTypeId* pcTypeId, CCPPSy
 	if (psTo->IsVoid())
 	{
 		return psTo;
+	}
+	if (psTo->IsInteger() && psFrom->IsInteger() && mpcUnit->GetWarner()->IsChecked())
+	{
+		//(int32)((ui + 1) * 7) still multiplies in ui's width.
+		mpcUnit->GetWarner()->WideningArithmetic(pcOperand, psFrom, psTo);
 	}
 	if (psTo->IsArray() || psTo->IsFunction())
 	{

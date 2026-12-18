@@ -19,6 +19,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "CTInt.h"
 #include "CTShort.h"
 #include "CTLongLong.h"
@@ -33,6 +34,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPTypeWriter.h"
 #include "LiteralHelper.h"
 #include "CPPUnit.h"
+#include "CPPTargetHost.h"
 #include "CPPWarnings.h"
 
 
@@ -64,6 +66,72 @@ void CCPPWarnings::Kill(void)
 	mpcContext = NULL;
 	mpcDiagnostics = NULL;
 	mpcUnit = NULL;
+}
+
+
+//How each of this class's warnings starts (the one each function below gives), after "Warning: ".
+static const char*	gaszCPPWidthWarnings[] =
+{
+	"Integer conversion overflow",
+	"Integer conversion narrows",
+	"Integer arithmetic widened",
+	"Shift count",
+	"Loop counter narrower",
+	"Comparison is always",
+	NULL
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szMessage, a warning as the diagnostics keep it ("Warning: "
+// first or not), is one of this class's: an integer's width, as the
+// index keeps them for HCP65-IDE's IntegerWidth check.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPWarnings::IsWidthWarning(const char* szMessage)
+{
+	size	i;
+
+	szMessage = WithoutPrefix(szMessage);
+	for (i = 0; gaszCPPWidthWarnings[i] != NULL; i++)
+	{
+		if (StringStartsWith(szMessage, gaszCPPWidthWarnings[i]))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szMessage from after the "Warning: " the diagnostics put first (after
+// its place, "file (line, column): ", as CCPPErrors keeps it), or all of
+// it if it has none.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CCPPWarnings::WithoutPrefix(const char* szMessage)
+{
+	const char*	szWarning;
+
+	szWarning = strstr(szMessage, "Warning: ");
+	return szWarning ? szWarning + 9 : szMessage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a check of the unit (CCPPCheck and the type checker, which the
+// IDE and the Analyse command run) gives the 16 bit warnings: only for a
+// 65 target, as a build does (the IR front end runs for no other).  The
+// host's int is 32 bits, so its code is left as g++ would leave it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPWarnings::IsChecked(void)
+{
+	return mpcUnit->GetTarget() != GetCPPHostTarget();
 }
 
 
