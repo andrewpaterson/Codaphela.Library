@@ -1,5 +1,5 @@
-Status: in progress 2026-12-18 — the plan written; step 0 done (no tree over a mesh's faces exists)
-Next: step 1, SFloat32Ray and its triangle and box tests
+Status: in progress 2026-12-18 — steps 0 and 1 done (no tree over a mesh's faces existed; SFloat32Ray built)
+Next: step 2, CMeshFaceTree's build and closest hit
 
 Picking a mesh in a scene view - plan
 =====================================
@@ -69,6 +69,9 @@ Steps
     regular subdivision of space for dual contouring, not a hierarchy over faces.
 1.  SFloat32Ray, a ray against a triangle (watertight, front faces or both) and against a box.  TestBaseLib: shared
     edges and corners, rays along a face, parallel rays, misses, the far end.
+    Done 2026-12-18: BaseLib's SFloat32Ray (MeetTriangle, MeetBounds, GetPoint) and TestFloat32Ray, 44 asserts, passing
+    64-bit Release and Debug.  The edge functions are float64: in float32, Release's fused multiply-subtract made 124 of
+    10000 rays aimed down a shared edge miss both faces.
 2.  CMeshFaceTree's build and closest hit.  TestSupportLib against every face tested over thousands of random rays, on
     Goober and on a board with slivers; measured by nodes and faces visited a ray, and callgrind, Release x64.
 3.  Refitting and rebuilding a skinned mesh's tree, against every face tested over posed frames of Goober's walk.
@@ -76,7 +79,7 @@ Steps
 5.  The canvas's ray, a click picking in WindowInputTester and the panel following it; TestSceneViewLib, and Goober on
     Xephyr.
 6.  Spatial splits for slivers, only if step 2's board calls for them.
-7.  scenes.md and shapes.md: what was built and its decisions; TestSupportLib65 on both processors.
+7.  scenes.md and shapes.md: what was built and its decisions; TestBaseLib65 and TestSupportLib65 on both processors.
 
 
 Questions for the user

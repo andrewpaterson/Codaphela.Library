@@ -37,10 +37,14 @@ other arrays, and aren't [`CObject`]s, so they go in arrays, free lists and a re
 | [`SFloat32Box`] | a centre, three unit axes (longest first) and half lengths | an oriented box: exact Distance, Contains, Volume, GetCorner |
 | [`SFloat32Bounds`] | a minimum and a maximum | an axis aligned box: empty, Add, centre, size, exact Distance, Contains |
 | [`SFloat32Triangle`] | three corners | Normal, Plane, Area, Center, ClosestPoint, unsigned Distance |
+| [`SFloat32Ray`] | an origin and a direction, and its shear | MeetTriangle (watertight, front faces or both), MeetBounds (the slab test), GetPoint |
 
 They keep the shapes' rules: Distance is negative inside, positive outside, and exactly zero is outside (Contains is
 Distance < 0).  A triangle has no inside, so its distance is unsigned.  [`CArrayFloat32Plane`] is an array of planes.
-Only what something needs is written: ray tests, segments and the like wait for a user.
+Only what something needs is written: segments and the like wait for a user.  A ray meets a triangle by the watertight
+test (Woop, Benthin and Wald 2013), its edge functions in float64, where float32 products are exact: in float32 a fused
+multiply and subtract rounds one product and not the other, so an edge two faces share stops giving each the other's
+negated and a ray down it can miss both (1 ray in 80 aimed at a shared edge did, Release x64).
 
 The sphere fitted to points is centred on their average and reaches the furthest; the 2009 "best fit" (the two
 points furthest apart) didn't always hold them all.
@@ -203,6 +207,7 @@ W65C816 in their `65` suites.
 - Bounding fits: a minimal sphere, and an oriented box fitted to the hull.  When collision or culling needs them.
   These, and `CMeshShape`, are to be tested against the 2009 bugs that have no new code yet: the box's best fit, the
   leaves, the mesh's hull and its bounding box.
-- Ray tests, segments and the like in the value geometry, with picking.
+- Segments and the like in the value geometry.  Rays are built ([`SFloat32Ray`]), for picking
+  ([`SupportLib/MeshPickingPlan.txt`]).
 - [`CCookedMesh`]'s msMin and msMax, and RasterLib's integer bounds, could become [`SFloat32Bounds`].
 - [`CCapsule`] and [`CHalfSpace`] have no mesh editor, so they are meshed only through the isosurface.

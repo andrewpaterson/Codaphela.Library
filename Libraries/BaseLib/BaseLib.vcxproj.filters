@@ -1803,6 +1803,9 @@
     <ClInclude Include="Float32Plane.h">
       <Filter>Source\Data\Geometric</Filter>
     </ClInclude>
+    <ClInclude Include="Float32Ray.h">
+      <Filter>Source\Data\Geometric</Filter>
+    </ClInclude>
     <ClInclude Include="Float32Sphere.h">
       <Filter>Source\Data\Geometric</Filter>
     </ClInclude>
@@ -3102,6 +3105,9 @@
       <Filter>Source\Data\Geometric</Filter>
     </ClCompile>
     <ClCompile Include="Float32Sphere.cpp">
+      <Filter>Source\Data\Geometric</Filter>
+    </ClCompile>
+    <ClCompile Include="Float32Ray.cpp">
       <Filter>Source\Data\Geometric</Filter>
     </ClCompile>
     <ClCompile Include="Float32Triangle.cpp">

@@ -107,6 +107,7 @@
     <ClCompile Include="TestFloat32Box.cpp" />
     <ClCompile Include="TestFloat32Plane.cpp" />
     <ClCompile Include="TestFloat32Sphere.cpp" />
+    <ClCompile Include="TestFloat32Ray.cpp" />
     <ClCompile Include="TestFloat32Triangle.cpp" />
     <ClCompile Include="TestFloat32Vec3.cpp" />
     <ClCompile Include="TestFloat32Vec4.cpp" />

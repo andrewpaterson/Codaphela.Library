@@ -852,6 +852,9 @@
     <ClCompile Include="TestFloat32Sphere.cpp">
       <Filter>Source\Data\Geometric</Filter>
     </ClCompile>
+    <ClCompile Include="TestFloat32Ray.cpp">
+      <Filter>Source\Data\Geometric</Filter>
+    </ClCompile>
     <ClCompile Include="TestFloat32Triangle.cpp">
       <Filter>Source\Data\Geometric</Filter>
     </ClCompile>

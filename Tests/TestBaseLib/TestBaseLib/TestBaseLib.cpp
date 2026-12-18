@@ -81,6 +81,7 @@ void TestFloat32Symmetric3x3(void);
 void TestFloat64SparseMatrix(void);
 void TestNoise(void);
 void TestFloat32Triangle(void);
+void TestFloat32Ray(void);
 void TestFloat64Vec3(void);
 void TestIntVec4(void);
 void TestInt16Vec4(void);
@@ -275,6 +276,7 @@ int __cdecl main(void)
 	TestFloat64SparseMatrix();
 	TestNoise();
 	TestFloat32Triangle();
+	TestFloat32Ray();
 	TestIntVec4();
 	TestInt16Vec4();
 	TestInt32Vec4();
