@@ -53,7 +53,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 //had none keep its order.  A distance is shown as a percentage of the size it's given (the scene's radius), an angle in
 //degrees.  After each change the stacks are touched and the changed event is called, for whoever draws them; the counts
 //at the foot are made after the event that changed them, posted to the window, so changes that come together (a number
-//field dragged) make the outputs once.  Picking a mesh will give it the one editor picked.
+//field dragged) make the outputs once.  A page that picks a mesh gives it the one editor picked (CSceneCanvasDraw::PickAt).
 //Design page: Docs/libraries/supportlib/scenes.md
 class CModifierStackPanel : public CGridContainer
 {

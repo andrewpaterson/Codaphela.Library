@@ -221,6 +221,43 @@ void TestTurntableScreenToPlane(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The ray through a pixel starts at the eye and is on the plane of the
+// screen fDistance along.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTurntableScreenRay(void)
+{
+	STurntable		sView;
+	SFloat4x4		sWorld;
+	SFloat32Ray		sRay;
+	SFloat32Vec3	sPlane;
+	SFloat32Vec3	sPoint;
+
+	sView.Init();
+	sView.sTarget.Init(2, 0, -3);
+	sView.fDistance = 8.0f;
+	sView.Orbit(130, -60);
+	sView.World(&sWorld);
+
+	AssertTrue(sView.ScreenRay(17, 80, 200, 100, &sRay));
+	AssertFloat3(TurntableRow(&sWorld.pos), &sRay.sOrigin, 4);
+	AssertTrue(sView.ScreenToPlane(17, 80, 200, 100, &sPlane));
+	sRay.GetPoint(&sPoint, sView.fDistance);
+	AssertFloat3(sPlane, &sPoint, 4);
+
+	AssertTrue(sView.ScreenRay(99, 49, 200, 100, &sRay));
+	sRay.GetPoint(&sPoint, sView.fDistance);
+	sPoint = sPoint - sView.sTarget;
+	AssertTrue(sPoint.Magnitude() < 0.1f);
+
+	AssertFalse(sView.ScreenRay(0, 0, 0, 100, &sRay));
+	sView.fFOV = 0;
+	AssertFalse(sView.ScreenRay(0, 0, 200, 100, &sRay));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Fitted, the view looks the way it did at the centre from as far as
 // Frame would; zoomed about a pixel, what was under it still is, and the
 // distance is divided by the factor.
@@ -363,6 +400,7 @@ void TestTurntable(void)
 	TestTurntableOrbit();
 	TestTurntablePanAndZoom();
 	TestTurntableScreenToPlane();
+	TestTurntableScreenRay();
 	TestTurntableFitAndZoomAbout();
 	TestTurntableLookAndWalk();
 

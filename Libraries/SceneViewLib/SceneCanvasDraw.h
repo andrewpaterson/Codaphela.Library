@@ -30,6 +30,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/Camera.h"
 #include "SupportLib/Image.h"
 #include "SupportLib/Scene.h"
+#include "SupportLib/ScenePick.h"
 #include "VulkanLib/VulkanFrame.h"
 #include "VulkanLib/VulkanRenderFactory.h"
 #include "WindowLib/CanvasDraw.h"
@@ -69,7 +70,8 @@ typedef CArrayTemplate<STurntable>	CArrayTurntable;
 //it's to say); it's set outside the paint.
 //
 //SetScene draws a scene made rather than read; SceneChanged says it changed (its name NULL to keep the name), and ScreenToPlane is where a point on the canvas is
-//on the plane of the screen through what the view turns about.
+//on the plane of the screen through what the view turns about.  ScreenRay is the ray through a point of the canvas, and PickAt
+//picks the instance mesh drawn there (CScenePick), or none, which the status names until the next pick or scene.
 class CSceneCanvasDraw : public CCanvasDraw
 {
 CONSTRUCTABLE(CSceneCanvasDraw);
@@ -84,6 +86,8 @@ protected:
 	CChars						mszName;  //The file's name, for the status.
 	CArray<CAnimationPlayer>	mapPlayers;
 	Ptr<CCamera>				mpCamera;
+	Ptr<CScenePick>				mpPick;  //Made for the scene at its first pick.
+	Ptr<CInstanceMesh>			mpPicked;  //What the last pick picked, NULL for nothing.
 
 	CVulkanRenderFactory		mcVulkanFactory;
 	Ptr<CVulkanDevice>			mpVulkanDevice;  //The window's (SetVulkanDevice), which the first renderer is made on; NULL for one of its own.
@@ -132,6 +136,8 @@ public:
 	void				SceneChanged(const char* szName);
 	void				SetCooked(Ptr<CMeshEditor> pEditor, Ptr<CCookedMesh> pCooked);
 	bool				ScreenToPlane(int32 x, int32 y, SFloat32Vec3* psDest);
+	bool				ScreenRay(int32 x, int32 y, SFloat32Ray* psDest);
+	Ptr<CInstanceMesh>	PickAt(int32 x, int32 y);
 	Ptr<CImage>			GetImage(void) const;
 	Ptr<CScene>			GetScene(void) const;
 	Ptr<CVulkanDevice>	GetVulkanDevice(void);

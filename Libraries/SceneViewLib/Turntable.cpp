@@ -301,21 +301,19 @@ void STurntable::World(SFloat4x4* psWorld)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Where the ray through the middle of the pixel x, y of a view iWidth by
-// iHeight meets the plane through the target facing the view: the plane
-// of the screen.  The focal length is as the renderers have it, half the
+// The eye, and the way from it through the middle of the pixel x, y of a
+// view iWidth by iHeight, one along it as far as one along the way the
+// view looks.  The focal length is as the renderers have it, half the
 // width over the tangent of half the field of view.  False for a view
 // with no size or no field of view.
 //
 //////////////////////////////////////////////////////////////////////////
-bool STurntable::ScreenToPlane(int32 x, int32 y, int32 iWidth, int32 iHeight, SFloat32Vec3* psDest)
+bool STurntable::ScreenEye(int32 x, int32 y, int32 iWidth, int32 iHeight, SFloat32Vec3* psEye, SFloat32Vec3* psDirection)
 {
 	SFloat4x4		sWorld;
 	SFloat32Vec3	sRight;
 	SFloat32Vec3	sUp;
 	SFloat32Vec3	sBack;
-	SFloat32Vec3	sEye;
-	SFloat32Vec3	sRay;
 	float32			fFocal;
 
 	if ((iWidth <= 0) || (iHeight <= 0) || (fFOV <= 0.0f))
@@ -327,12 +325,45 @@ bool STurntable::ScreenToPlane(int32 x, int32 y, int32 iWidth, int32 iHeight, SF
 	sRight.Init(sWorld.x.x, sWorld.x.y, sWorld.x.z);
 	sUp.Init(sWorld.y.x, sWorld.y.y, sWorld.y.z);
 	sBack.Init(sWorld.z.x, sWorld.z.y, sWorld.z.z);
-	sEye.Init(sWorld.pos.x, sWorld.pos.y, sWorld.pos.z);
+	psEye->Init(sWorld.pos.x, sWorld.pos.y, sWorld.pos.z);
 
-	//The ray goes fFocal along -z, and the plane is fDistance along -z from the eye.
+	//The pixel is fFocal along -z from the eye, in pixels.
 	fFocal = ((float32)iWidth * 0.5f) / tanf(fFOV * 0.5f);
-	sRay = (sRight * ((float32)x + 0.5f - ((float32)iWidth * 0.5f))) + (sUp * (((float32)iHeight * 0.5f) - (float32)y - 0.5f)) - (sBack * fFocal);
-	*psDest = sEye + (sRay * (fDistance / fFocal));
+	*psDirection = (sRight * ((float32)x + 0.5f - ((float32)iWidth * 0.5f))) + (sUp * (((float32)iHeight * 0.5f) - (float32)y - 0.5f)) - (sBack * fFocal);
+	*psDirection = *psDirection / fFocal;
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where the ray through the middle of the pixel meets the plane through
+// the target facing the view: the plane of the screen, fDistance along.
+//
+//////////////////////////////////////////////////////////////////////////
+bool STurntable::ScreenToPlane(int32 x, int32 y, int32 iWidth, int32 iHeight, SFloat32Vec3* psDest)
+{
+	SFloat32Vec3	sEye;
+	SFloat32Vec3	sDirection;
+
+	if (!ScreenEye(x, y, iWidth, iHeight, &sEye, &sDirection))
+	{
+		return false;
+	}
+	*psDest = sEye + (sDirection * fDistance);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool STurntable::ScreenRay(int32 x, int32 y, int32 iWidth, int32 iHeight, SFloat32Ray* psDest)
+{
+	SFloat32Vec3	sEye;
+	SFloat32Vec3	sDirection;
+
+	return ScreenEye(x, y, iWidth, iHeight, &sEye, &sDirection) && psDest->Init(&sEye, &sDirection);
 }
 

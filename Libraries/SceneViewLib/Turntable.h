@@ -20,6 +20,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __TURNTABLE_H__
 #define __TURNTABLE_H__
+#include "BaseLib/Float32Ray.h"
 #include "BaseLib/Float32Vec3.h"
 #include "BaseLib/Float4x4.h"
 
@@ -31,7 +32,8 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //A view that turns about a point by its yaw and pitch, so up (y) stays up but for its roll: where it looks at, from which
 //way and how far, how it's rolled, and how wide it sees.  It knows nothing of what draws it: World is the camera's matrix, and the pixels it's told of are
-//the view's.
+//the view's.  ScreenRay is the ray from the eye through the middle of a pixel, a distance along it as far along the way the
+//view looks, so fDistance along it is on the plane ScreenToPlane gives.
 struct STurntable
 {
 	SFloat32Vec3	sTarget;  //What the view turns about.
@@ -57,6 +59,10 @@ struct STurntable
 
 	void	World(SFloat4x4* psWorld);
 	bool	ScreenToPlane(int32 x, int32 y, int32 iWidth, int32 iHeight, SFloat32Vec3* psDest);
+	bool	ScreenRay(int32 x, int32 y, int32 iWidth, int32 iHeight, SFloat32Ray* psDest);
+
+protected:
+	bool	ScreenEye(int32 x, int32 y, int32 iWidth, int32 iHeight, SFloat32Vec3* psEye, SFloat32Vec3* psDirection);
 };
 
 

@@ -57,6 +57,8 @@ void CSceneCanvasDraw::Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus)
 	mapPlayers.Init();
 	mpCamera = OMalloc<CCamera>();
 	mpCamera->mpConnection = OMalloc<CConnection>();
+	mpPick = NULL;
+	mpPicked = NULL;
 
 	mcVulkanFactory.Init();
 	mpVulkanDevice = NULL;
@@ -108,6 +110,8 @@ void CSceneCanvasDraw::Class(void)
 	U_String(mszName);
 	M_Embedded(mapPlayers);
 	M_Pointer(mpCamera);
+	M_Pointer(mpPick);
+	M_Pointer(mpPicked);
 	U_Unknown(CVulkanRenderFactory, mcVulkanFactory);
 	Nes(M_Pointer(mpVulkanDevice));  //The device is freed after the renderers made on it.
 	M_Pointer(mpVulkanRenderer);
@@ -256,6 +260,8 @@ void CSceneCanvasDraw::SetScene(Ptr<CScene> pScene, const char* szName)
 {
 	mpScene = pScene;
 	mszName.Set(szName);
+	mpPick = NULL;
+	mpPicked = NULL;
 
 	MakePlayers();
 	Advance(0);
@@ -386,6 +392,47 @@ void CSceneCanvasDraw::SetCooked(Ptr<CMeshEditor> pEditor, Ptr<CCookedMesh> pCoo
 bool CSceneCanvasDraw::ScreenToPlane(int32 x, int32 y, SFloat32Vec3* psDest)
 {
 	return msView.ScreenToPlane(x, y, msSize.x, msSize.y, psDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The ray from the eye through the middle of the canvas's pixel x, y.
+// False before the canvas has been drawn.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSceneCanvasDraw::ScreenRay(int32 x, int32 y, SFloat32Ray* psDest)
+{
+	return msView.ScreenRay(x, y, msSize.x, msSize.y, psDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The instance mesh drawn at the canvas's pixel x, y, as the scene is
+// posed now, kept for the status; NULL for none, or before the canvas has
+// been drawn.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CInstanceMesh> CSceneCanvasDraw::PickAt(int32 x, int32 y)
+{
+	SFloat32Ray		sRay;
+	SScenePickHit	sHit;
+
+	mpPicked = NULL;
+	if (mpScene.IsNotNull() && ScreenRay(x, y, &sRay))
+	{
+		if (mpPick.IsNull())
+		{
+			mpPick = OMalloc<CScenePick>(mpScene);
+		}
+		if (mpPick->Pick(&sRay, FLOAT32_BOUNDS_LARGEST, &sHit))
+		{
+			mpPicked = sHit.pcInstanceMesh;
+		}
+	}
+	SetStatus();
+	return mpPicked;
 }
 
 
@@ -1025,6 +1072,18 @@ void CSceneCanvasDraw::SetStatus(void)
 		else
 		{
 			szStatus.Append(", the whole scene");
+		}
+	}
+	if (mpPicked.IsNotNull())
+	{
+		szStatus.Append(", picked ");
+		if (mpPicked->mpEditor->mszName.Empty())
+		{
+			szStatus.Append("a mesh");
+		}
+		else
+		{
+			szStatus.Append(mpPicked->mpEditor->mszName);
 		}
 	}
 	szStatus.Append(".");

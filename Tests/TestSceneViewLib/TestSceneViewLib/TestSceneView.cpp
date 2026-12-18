@@ -216,6 +216,10 @@ void TestSceneViewDrawnAndDriven(void)
 		AssertTrue(pDraw->ScreenToPlane(TEST_SCENE_VIEW_WIDTH / 2, TEST_SCENE_VIEW_HEIGHT / 2, &sPoint));
 		AssertFloat3(SFloat32Vec3(3, 0, 0), &sPoint, 1);
 
+		//The box is picked in the middle, and nothing in the corner.
+		AssertTrue(&pDraw->PickAt(TEST_SCENE_VIEW_WIDTH / 2, TEST_SCENE_VIEW_HEIGHT / 2) == &pDraw->GetScene()->mapInstances.Get(0)->mapMeshes.Get(0));
+		AssertTrue(pDraw->PickAt(0, 0).IsNull());
+
 		//Closer, the corner of the view is nearer the middle; Home puts it back.
 		AssertTrue(pDraw->ScreenToPlane(0, 0, &sCorner));
 		sEvent = TestSceneViewEvent(80, 60, -1);
