@@ -530,6 +530,7 @@ void CCPPIndex::AddUnit(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPP
 // in pcDest (CCPPIndexUnitChecks).
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection LongFunction, CoChange: one pass over a unit, a step for each record the index keeps, changed with the records' merging and printing as each record is added; its split is its own change, not step 11's line.
 void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPIndexUnit* pcDest, CCPPSemanticPass* pcPass, CCPPIndexedFiles* pcIndexed, CCPPIndexUnitChecks* pcChecks)
 {
 	CCPPSymbolKey			cKeys;

@@ -265,6 +265,7 @@ public:
 	void	AddBase(const char* szClass, ECPPSymbolKind eClassKind, const char* szBase, ECPPSymbolKind eBaseKind, CSourceFile* pcFile);
 	void	AddVirtual(const char* szFunction, ECPPSymbolKind eKind, CSourceFile* pcFile);
 	int		AddFile(CSourceFile* pcFile);
+	//noinspection DataClump: a finding is its place and its text, given as the checks have them (CCPPErrors's place and message); a struct would be made only to be taken apart.
 	void	AddFinding(CSourceFile* pcFile, int32 iLine, int32 iColumn, const char* szCheck, const char* szMessage);
 
 	void	Add(const char* szKey, ECPPSymbolKind eKind, SPreprocessedToken* psSource, ECPPIndexRole eRole, uint16 uiFlags, ECPPUsageType eUsage = CPPUT_Other);
@@ -378,6 +379,7 @@ public:
 	void				Kill(void);
 
 	void				AddUnit(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPSemanticPass* pcPass = NULL, CCPPIndexUnitChecks* pcChecks = NULL);
+	//noinspection DataClump: a unit's tokens, its tree and the files indexed are what each of its passes is given, as the parser gives them, not a record of their own.
 	static void			Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPIndexUnit* pcDest, CCPPSemanticPass* pcPass = NULL, CCPPIndexedFiles* pcIndexed = NULL, CCPPIndexUnitChecks* pcChecks = NULL);
 	void				Merge(CCPPIndexUnit* pcUnit);
 	void				Merge(CCPPIndexUnit* pcUnit, CArrayInt* paiSkipped);
