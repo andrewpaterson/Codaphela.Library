@@ -1,0 +1,45 @@
+Status: in progress 2026-12-18 — the plan written
+Next: step 1, the skin's weight helpers shared and BuildFromFaces turning a face's corners
+
+Weld corners, corner merge, fix reversed and merge normals keeping UVs, skin and materials - plan
+=================================================================================================
+
+SceneViewLib's ModifierStackPlan.txt step 11, from the user's answer to its Q2 (2026-12-18, "Teach them to keep them").
+These four build a mesh of other faces and refuse one with UVs, a skin or materials (CMeshModifier::CanRebuild), so they
+do nothing to a DRG's meshes, which all have them.  Edge collapse and remove degenerate keep them already, through
+BuildFromFaces and an SMeshRebuild (EdgeCollapseAttributesPlan.txt).
+
+
+What each needs
+---------------
+
+BuildFromFaces carries a face's UVs, corner normals, colours and material over by the old face's index, and a corner's skin
+by its index in the corners it's given.  So:
+
+- Merge normals keeps every corner and face and changes only the corner normals: an SMeshRebuild of the mesh's own corners
+  and the merged normals.  Its skin is the mesh's own.
+- Fix reversed keeps every corner and turns some faces round.  A turned face's corners are in another order, and its UVs,
+  normals and colours must be turned with them: SMeshRebuild gains each new face corner's old one (paiFaceOrder, NULL for
+  as they were), which BuildFromFaces reads a face's details through.
+- Weld corners makes corners in one place one.  Corners in one place with different weights are kept apart, as a seam
+  (as corners of different colours already are, and as edge collapse keeps a joint's corners): a welded corner has the
+  weights of every corner it was, which are the same.
+- Corner merge makes a cell's corners one, at their average, its normals the average of the close ones.  Its weights are
+  the average of its corners' too, mixed as edge collapse mixes a face's (they add up to one).  A face's UVs are its own,
+  so a texture slides as far as a corner moves, less than a cell: a mesh drawn about a pixel to a cell.
+
+Edge collapse's MeshEdgeCollapseWeightChange and MeshEdgeCollapseMixWeights become CMeshSkinVert's, for weld and corner
+merge too.  When all four keep everything, every CanRebuild call says it keeps everything, so CanRebuild goes.
+
+
+Steps
+-----
+
+1.  CMeshSkinVert::WeightChange and CMeshSkinVert::Mix (any number of verts), moved from edge collapse, which calls them;
+    SMeshRebuild's paiFaceOrder.  Tests of both.
+2.  Merge normals through BuildFromFaces.  Tested on a mesh with UVs, a skin and materials.
+3.  Fix reversed through BuildFromFaces, turning a face's details with it.  Tested so.
+4.  Weld corners keeps a skin, corners with different weights apart.  Tested so.
+5.  Corner merge through BuildFromFaces, a cell's weights mixed.  Tested so.
+6.  CanRebuild goes; SupportLib's scenes.md says they keep everything, its Not done line goes; checked on Goober in
+    WindowInputTester.

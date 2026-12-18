@@ -667,6 +667,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="EdgeCollapseAttributesPlan.txt" />
+    <None Include="RebuildKeepsDetailsPlan.txt" />
     <None Include="ScenePlan.txt" />
     <None Include="ShapePlan.txt" />
     <None Include="SupportLibPlan.txt" />

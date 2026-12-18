@@ -1,5 +1,5 @@
 Status: in progress 2026-12-18 — steps 1 to 10 built (the panel on WindowInputTester's scene page, its on/off boxes in the list's rows, written up in SupportLib's scenes.md, tested in TestSceneViewLib)
-Next: step 11, a plan of its own for weld corners, corner merge, fix reversed and merge normals keeping UVs, skin and materials
+Next: step 11, being built from SupportLib's RebuildKeepsDetailsPlan.txt
 
 A modifier stack panel beside a scene view - plan
 =================================================
