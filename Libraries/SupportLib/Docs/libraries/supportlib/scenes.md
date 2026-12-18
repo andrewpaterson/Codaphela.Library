@@ -611,9 +611,10 @@ ray down an edge two faces share meets one of them, never neither ([`SFloat32Ray
     (2026-12-18).  Its modifiers are each one object shared by every editor it acts on, an instanced modifier, and it
     acts on every mesh of the scene until meshes are picked, which is a plan of its own.  The modifiers it lists change
     the mesh they're given; the source modifiers aren't in it.  Each modifier's settings are described by hand.
-28. A distance is shown as a percentage of the scene's size, edge collapse's error over 0% to 10% of its radius
-    (2026-12-18).  There is no target number of faces for edge collapse now, and what the panel changes is viewed,
-    not saved as a DRG.
+28. A distance is shown as a percentage of the scene's size, edge collapse's error over 0% to 50% of its radius
+    (2026-12-18; 10% at first, widened the same day: "Extend edge collapse's Max error slider from 10% to 50%", as
+    Goober goes from 960 faces at 10% to 760 at 50% and hardly further).  There is no target number of faces for edge
+    collapse now, and what the panel changes is viewed, not saved as a DRG.
 29. Modifiers that rebuild faces keep a mesh's UVs, skin and materials rather than refusing such a mesh (2026-12-18:
     "Teach them to keep them"), as every mesh in a DRG has them.  Corners with different weights aren't welded; corner
     merge mixes a cell's weights equally.  The plan that built it, RebuildKeepsDetailsPlan.txt, ended with the commit

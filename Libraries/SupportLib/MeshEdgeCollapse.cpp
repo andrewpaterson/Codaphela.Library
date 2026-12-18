@@ -34,7 +34,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //and the weights where the header says to start.
 static const SMeshModifierParameter gasMeshEdgeCollapseParameters[] =
 {
-	{ "Max error",			MMPK_Float,	MMPU_Distance,	0.0,	0.1,	0.01,	NULL,	0 },
+	{ "Max error",			MMPK_Float,	MMPU_Distance,	0.0,	0.5,	0.01,	NULL,	0 },
 	{ "Max weight change",	MMPK_Float,	MMPU_None,		0.0,	2.0,	1.0,	NULL,	0 },
 	{ "UV weight",			MMPK_Float,	MMPU_None,		0.0,	2.0,	0.3,	NULL,	0 },
 	{ "Normal weight",		MMPK_Float,	MMPU_None,		0.0,	4.0,	1.0,	NULL,	0 },
