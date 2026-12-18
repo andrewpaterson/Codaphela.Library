@@ -278,6 +278,7 @@
     <ClInclude Include="MeshCorner.h" />
     <ClInclude Include="MeshEdge.h" />
     <ClInclude Include="MeshFace.h" />
+    <ClInclude Include="MeshFaceTree.h" />
     <ClInclude Include="MeshEdgeVisibility.h" />
     <ClInclude Include="MeshEditor.h" />
     <ClInclude Include="MeshEditorWrapper.h" />
@@ -565,6 +566,7 @@
     <ClCompile Include="MeshCorner.cpp" />
     <ClCompile Include="MeshEdge.cpp" />
     <ClCompile Include="MeshFace.cpp" />
+    <ClCompile Include="MeshFaceTree.cpp" />
     <ClCompile Include="MeshEdgeVisibility.cpp" />
     <ClCompile Include="MeshEditor.cpp" />
     <ClCompile Include="MeshEditorWrapper.cpp" />

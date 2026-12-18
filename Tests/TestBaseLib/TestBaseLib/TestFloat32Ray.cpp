@@ -1,5 +1,6 @@
 #include <math.h>
 #include "BaseLib/Float32Ray.h"
+#include "BaseLib/Float32Triangle.h"
 #include "BaseLib/StdRandom.h"
 #include "TestLib/Assert.h"
 
@@ -41,7 +42,7 @@ void TestFloat32RayTriangleFront(void)
 	sOrigin.Init(0.2f, 0.3f, 10);
 	sDirection.Init(0, 0, -1);
 	AssertTrue(sRay.Init(&sOrigin, &sDirection));
-	AssertTrue(sRay.MeetTriangle(&sTriangle, 100, false, &sHit));
+	AssertTrue(sRay.MeetTriangle(&sTriangle.asPositions[0], &sTriangle.asPositions[1], &sTriangle.asPositions[2], 100, false, &sHit));
 	AssertFloat(10.0f, sHit.fDistance, 4);
 	AssertFloat(0.2f, sHit.fU, 4);
 	AssertFloat(0.3f, sHit.fV, 4);
@@ -51,16 +52,16 @@ void TestFloat32RayTriangleFront(void)
 	AssertFloat(0.0f, sPoint.z, 4);
 
 	//Too far, and behind it.
-	AssertFalse(sRay.MeetTriangle(&sTriangle, 9.9f, false, &sHit));
+	AssertFalse(sRay.MeetTriangle(&sTriangle.asPositions[0], &sTriangle.asPositions[1], &sTriangle.asPositions[2], 9.9f, false, &sHit));
 	sOrigin.Init(0.2f, 0.3f, -10);
 	sRay.Init(&sOrigin, &sDirection);
-	AssertFalse(sRay.MeetTriangle(&sTriangle, 100, true, &sHit));
+	AssertFalse(sRay.MeetTriangle(&sTriangle.asPositions[0], &sTriangle.asPositions[1], &sTriangle.asPositions[2], 100, true, &sHit));
 
 	//Its back.
 	sDirection.Init(0, 0, 1);
 	sRay.Init(&sOrigin, &sDirection);
-	AssertFalse(sRay.MeetTriangle(&sTriangle, 100, false, &sHit));
-	AssertTrue(sRay.MeetTriangle(&sTriangle, 100, true, &sHit));
+	AssertFalse(sRay.MeetTriangle(&sTriangle.asPositions[0], &sTriangle.asPositions[1], &sTriangle.asPositions[2], 100, false, &sHit));
+	AssertTrue(sRay.MeetTriangle(&sTriangle.asPositions[0], &sTriangle.asPositions[1], &sTriangle.asPositions[2], 100, true, &sHit));
 	AssertFloat(10.0f, sHit.fDistance, 4);
 	AssertFloat(0.2f, sHit.fU, 4);
 	AssertFloat(0.3f, sHit.fV, 4);
@@ -69,12 +70,12 @@ void TestFloat32RayTriangleFront(void)
 	sOrigin.Init(0.2f, 0.3f, 10);
 	sDirection.Init(0, 0, -4);
 	sRay.Init(&sOrigin, &sDirection);
-	AssertTrue(sRay.MeetTriangle(&sTriangle, 100, false, &sHit));
+	AssertTrue(sRay.MeetTriangle(&sTriangle.asPositions[0], &sTriangle.asPositions[1], &sTriangle.asPositions[2], 100, false, &sHit));
 	AssertFloat(2.5f, sHit.fDistance, 4);
 	sOrigin.Init(-9.8f, 0.3f, 10);
 	sDirection.Init(1, 0, -1);
 	sRay.Init(&sOrigin, &sDirection);
-	AssertTrue(sRay.MeetTriangle(&sTriangle, 100, false, &sHit));
+	AssertTrue(sRay.MeetTriangle(&sTriangle.asPositions[0], &sTriangle.asPositions[1], &sTriangle.asPositions[2], 100, false, &sHit));
 	AssertFloat(10.0f, sHit.fDistance, 4);
 	AssertFloat(0.2f, sHit.fU, 4);
 
@@ -82,14 +83,14 @@ void TestFloat32RayTriangleFront(void)
 	sOrigin.Init(0.8f, 0.8f, 10);
 	sDirection.Init(0, 0, -1);
 	sRay.Init(&sOrigin, &sDirection);
-	AssertFalse(sRay.MeetTriangle(&sTriangle, 100, true, &sHit));
+	AssertFalse(sRay.MeetTriangle(&sTriangle.asPositions[0], &sTriangle.asPositions[1], &sTriangle.asPositions[2], 100, true, &sHit));
 	sOrigin.Init(-1, 0.2f, 0);
 	sDirection.Init(1, 0, 0);
 	sRay.Init(&sOrigin, &sDirection);
-	AssertFalse(sRay.MeetTriangle(&sTriangle, 100, true, &sHit));
+	AssertFalse(sRay.MeetTriangle(&sTriangle.asPositions[0], &sTriangle.asPositions[1], &sTriangle.asPositions[2], 100, true, &sHit));
 	sDirection.Init(0, 0, 0);
 	AssertFalse(sRay.Init(&sOrigin, &sDirection));
-	AssertFalse(sRay.MeetTriangle(&sTriangle, 100, true, &sHit));
+	AssertFalse(sRay.MeetTriangle(&sTriangle.asPositions[0], &sTriangle.asPositions[1], &sTriangle.asPositions[2], 100, true, &sHit));
 }
 
 
@@ -153,7 +154,7 @@ void TestFloat32RayTriangleRandom(void)
 		if (Float32Vec3Dot(&sDirection, &sPlane.sNormal) < 0.0f)
 		{
 			iFront++;
-			if (!sRay.MeetTriangle(&sTriangle, 2.0f, false, &sHit))
+			if (!sRay.MeetTriangle(&sTriangle.asPositions[0], &sTriangle.asPositions[1], &sTriangle.asPositions[2], 2.0f, false, &sHit))
 			{
 				iWrong++;
 				continue;
@@ -162,7 +163,7 @@ void TestFloat32RayTriangleRandom(void)
 		else
 		{
 			iBack++;
-			if (sRay.MeetTriangle(&sTriangle, 2.0f, false, &sHit) || !sRay.MeetTriangle(&sTriangle, 2.0f, true, &sHit))
+			if (sRay.MeetTriangle(&sTriangle.asPositions[0], &sTriangle.asPositions[1], &sTriangle.asPositions[2], 2.0f, false, &sHit) || !sRay.MeetTriangle(&sTriangle.asPositions[0], &sTriangle.asPositions[1], &sTriangle.asPositions[2], 2.0f, true, &sHit))
 			{
 				iWrong++;
 				continue;

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-18 — steps 0 and 1 done (no tree over a mesh's faces existed; SFloat32Ray built)
-Next: step 2, CMeshFaceTree's build and closest hit
+Status: in progress 2026-12-18 — steps 0 to 2 done (SFloat32Ray; CMeshFaceTree's build and closest hit)
+Next: step 3, refitting and rebuilding a skinned mesh's tree
 
 Picking a mesh in a scene view - plan
 =====================================
@@ -74,6 +74,10 @@ Steps
     10000 rays aimed down a shared edge miss both faces.
 2.  CMeshFaceTree's build and closest hit.  TestSupportLib against every face tested over thousands of random rays, on
     Goober and on a board with slivers; measured by nodes and faces visited a ray, and callgrind, Release x64.
+    Done 2026-12-18: SupportLib's CMeshFaceTree and TestMeshFaceTree, 27 asserts, 0 wrong of 9200 rays against every
+    face tested (front, both sides, mirrored).  Goober, 6134 faces, 6469 nodes: a ray visits 16 nodes and tests 2.85
+    faces; about 7500 instructions a pick against 775000 testing every face (callgrind, 3000 rays less none, Release
+    x64).  The slivers (a disc of 720 meeting at its centre and 300 strips 0.05 wide): 28 nodes and 15.6 faces a ray.
 3.  Refitting and rebuilding a skinned mesh's tree, against every face tested over posed frames of Goober's walk.
 4.  The bones' boxes and CScenePick over instances: rigid, mirrored and skinned ones tested.
 5.  The canvas's ray, a click picking in WindowInputTester and the panel following it; TestSceneViewLib, and Goober on

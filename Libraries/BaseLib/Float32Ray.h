@@ -20,7 +20,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
-#include "Float32Triangle.h"
+#include "Float32Bounds.h"
 
 
 #define FLOAT32_RAY_ROUNDING	(1.0000004f)	//1 + 2 gamma(3), what a box's far side is pushed out by (Ize 2013): three float32 roundings either way.
@@ -60,7 +60,6 @@ public:
 	bool	Init(SFloat32Vec3* psOrigin, SFloat32Vec3* psDirection);  //False for a direction of no length.
 
 	bool	MeetTriangle(SFloat32Vec3* psA, SFloat32Vec3* psB, SFloat32Vec3* psC, float32 fFar, bool bBackFaces, SFloat32RayHit* psHit);
-	bool	MeetTriangle(SFloat32Triangle* psTriangle, float32 fFar, bool bBackFaces, SFloat32RayHit* psHit);
 	bool	MeetBounds(SFloat32Bounds* psBounds, float32 fFar, float32* pfNear);
 	void	GetPoint(SFloat32Vec3* psDest, float32 fDistance);
 };

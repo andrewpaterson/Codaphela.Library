@@ -183,16 +183,6 @@ bool SFloat32Ray::MeetTriangle(SFloat32Vec3* psA, SFloat32Vec3* psB, SFloat32Vec
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-bool SFloat32Ray::MeetTriangle(SFloat32Triangle* psTriangle, float32 fFar, bool bBackFaces, SFloat32RayHit* psHit)
-{
-	return MeetTriangle(&psTriangle->asPositions[0], &psTriangle->asPositions[1], &psTriangle->asPositions[2], fFar, bBackFaces, psHit);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Narrows *pfNear to *pfFar to where the ray is between one axis's two
 // sides.  A ray not moving along the axis is between them all along, or
 // never, which is false.

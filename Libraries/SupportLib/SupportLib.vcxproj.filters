@@ -573,6 +573,9 @@
     <ClInclude Include="MeshFace.h">
       <Filter>Source\Mesh\Detail\Connectivity</Filter>
     </ClInclude>
+    <ClInclude Include="MeshFaceTree.h">
+      <Filter>Source\Mesh</Filter>
+    </ClInclude>
     <ClInclude Include="MeshEdgeVisibility.h">
       <Filter>Source\Mesh\Modifier</Filter>
     </ClInclude>
@@ -1441,6 +1444,9 @@
     </ClCompile>
     <ClCompile Include="MeshFace.cpp">
       <Filter>Source\Mesh\Detail\Connectivity</Filter>
+    </ClCompile>
+    <ClCompile Include="MeshFaceTree.cpp">
+      <Filter>Source\Mesh</Filter>
     </ClCompile>
     <ClCompile Include="MeshEdgeVisibility.cpp">
       <Filter>Source\Mesh\Modifier</Filter>
