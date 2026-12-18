@@ -48,13 +48,14 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 //click on it doesn't select the row, CListContainer::SetControlsInRows); Remove, Up and Down for the selected modifier;
 //"Show end result", which off shows each editor's output only up to the selected modifier
 //(CMeshModifierStack::SetShown); then the rollout: the selected modifier's parameters (CMeshModifier::GetParameter), or
-//the meshes' faces, corners, UV layers and skins when the mesh is selected; and at the foot the faces before and after the stacks, and how long they took.
+//the meshes' faces, corners, UV layers and skins when the mesh is selected; and under it the faces before and after the
+//stacks, and how long they took.  They're packed at the top, the height they don't need left empty under them.
 //
 //It acts on every editor it's given (SetEditors), each modifier one object in all of their stacks (an instanced modifier),
 //so a change is the same change to each; what it adds it puts above the selected modifier in each stack, so editors that
 //had none keep its order.  A distance is shown as a percentage of the size it's given (the scene's radius), an angle in
 //degrees.  After each change the stacks are touched and the changed event is called, for whoever draws them; the counts
-//at the foot are made after the event that changed them, posted to the window, so changes that come together (a number
+//are made after the event that changed them, posted to the window, so changes that come together (a number
 //field dragged) make the outputs once.  A page that picks a mesh gives it the one editor picked (CSceneCanvasDraw::PickAt).
 //Design page: Docs/libraries/supportlib/scenes.md
 class CModifierStackPanel : public CGridContainer
@@ -103,7 +104,7 @@ public:
 	CComponentEvent<CModifierStackPanel>*	GetChangeEvent(void);
 	void									UpdateCounts(void);
 	Ptr<CComponent>							GetParameterField(int32 iParameter);  //The rollout's field for the selected modifier's parameter, NULL if none.
-	const char*								GetCounts(void);  //The line at the foot.
+	const char*								GetCounts(void);  //The counts line, under the rollout.
 	Ptr<CCheckBox>							GetEnabledBox(int32 iModifier);  //The on/off box in its row, NULL if none.
 
 	void									AddChosen(CComboBox* pcAdd);

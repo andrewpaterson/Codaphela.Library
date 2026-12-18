@@ -23,6 +23,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/MeshModifierList.h"
+#include "WindowLib/FillContainer.h"
 #include "WindowLib/Window.h"
 #include "ModifierStackPanel.h"
 
@@ -34,6 +35,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 void CModifierStackPanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 {
 	Ptr<CGridContainer>	pButtons;
+	Ptr<CFillContainer>	pSpare;
 	Ptr<CWindowTheme>	pTheme;
 	int32				iGap;
 	int32				i;
@@ -112,8 +114,14 @@ void CModifierStackPanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	AddGap(0, 5, 1, iGap);
 	AddComponent(mpEndResult, 0, 6, 1, 1, 1, 0);
 	AddGap(0, 7, 1, iGap);
-	AddComponent(mpRollout, 0, 8, 1, 1, 1, 1);
-	AddComponent(mpCounts, 0, 9, 1, 1, 1, 0);
+	AddComponent(mpRollout, 0, 8, 1, 1, 1, 0);
+	AddGap(0, 9, 1, iGap);
+	AddComponent(mpCounts, 0, 10, 1, 1, 1, 0);
+
+	//Takes the height the parts above don't need, so they're packed at the top.
+	pSpare = OMalloc<CFillContainer>(pWindow);
+	pSpare->SetDesiredSize(0, 0);
+	AddComponent(pSpare, 0, 11, 1, 1, 0, 1);
 
 	FillList();
 	FillRollout();
