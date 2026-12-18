@@ -1,0 +1,135 @@
+Status: not started 2026-12-18 — planned with the user; nothing built
+Next: A1 to A3, the switch to Inter, on its own
+Waiting on the user: F's open questions (how to show importance; where the CSpriteMap example lives)
+
+The website's diagrams drawn by our own code (plan, 2026-12-18)
+================================================================
+
+Each ```mermaid block on the website becomes an SVG at build time, drawn by IndexLib and SupportLib, not by mermaid.js
+in the reader's browser.  A diagram that can't be read fails the strict build, pages need no JavaScript, and the IDE's
+preview and the site share one parser and one layout.  The work spans three repositories: SupportLib (the drawing),
+HCP65-IDE (the parsers, hcp65index) and HCP65/Website (the fonts and the hook).
+
+What exists: IndexLib's CMermaidFlowchart (flowcharts as the pages write them), SupportLib's CGraphLayout (layered
+layout; TestGraphLayoutCompiler lays out the compiler page's flowchart), CVectorPath and VectorShapes.h (shapes),
+CTrueTypeFont (advance widths, variable axes), WindowLib's CRichFlowchart (the IDE preview's flowcharts).  Nothing
+writes SVG.
+
+
+Rulings (the user, 2026-12-18)
+------------------------------
+  Inter for the site's prose and flowchart labels; JetBrains Mono for UML-like diagrams and code.  The fonts are the
+  IDE's own, so labels are measured with the font the browser draws.
+  The fonts are served as the TTFs, not converted to woff2.
+  JetBrains Mono's Bold, Italic and BoldItalic go into HCP65-IDE's Resources; the site takes every font from there.
+  Labels are measured at a nominal size and the SVG is sized in em, so it scales with the page's text (16, 17.6 and
+  19.2 px, and zoom).
+  Labels need to be legible, not identical to the browser's: the diagrams' CSS pins font-optical-sizing: none,
+  font-kerning: none and font-variant-ligatures: none; labels are centred with padding; nothing compares measured
+  widths with the browser's.
+  A diagram wider than the column shrinks to fit it and opens full size on a click (GLightbox's inline content), so
+  the SVG stays inline and keeps dark mode.
+  Class diagrams read the core set (F1), nothing more; anything else is a build error.
+  A (the switch to Inter) goes out on its own first, and the table-heavy pages are checked in it.
+
+
+A. Fonts (HCP65-IDE, HCP65/Website)
+-----------------------------------
+  A1: JetBrains Mono NL 2.304 Bold, Italic and BoldItalic copied into HCP65-IDE/HCP65IDE/HCP65IDE/Resources from
+      TestSupportLib's Input/Fonts (the same release as the IDE's Regular), with Inter-OFL.txt and
+      JetBrainsMono-OFL.txt beside them; each a row of Resources/README.md (third-party, version, OFL 1.1).
+  A2: The site serves those TTFs: copied into the site by its build (not by mapping Resources in extra.sources,
+      which would make its README a page), theme.font: false, @font-face rules in extra.css, Inter as the text font
+      and JetBrains Mono as the code font.
+  A3: Committed on its own.  The table-heavy pages are looked over in Inter, the generated Opcode Encoding table
+      first, and fixed where they wrap.
+
+B. SVG writer (SupportLib)
+--------------------------
+  B1: Look for a class that exists first (hcp65index -classes); the commit says what was found.
+  B2: A CVectorPath written as <path d>, lines and arcs as they are; text as <text>, every character escaped;
+      nothing active (no <foreignObject>, no scripts, no links from page text).  Colours are CSS classes the site
+      styles with Material's variables, so dark mode works.  The SVG has a viewBox and its size in em.
+  B3: TestSupportLib compares its output with expected .svg files.
+
+C. Diagram model and flowcharts (SupportLib)
+--------------------------------------------
+  C1: A diagram model (working name CDiagram) that knows nothing of Mermaid: boxes of text lines, each line with its
+      font; lines between boxes, each with its arrowhead (none, open, filled triangle, diamond) and a label.
+  C2: Each text line measured with CTrueTypeFont's advance widths at a nominal 16 units, opsz at its default; boxes
+      the widest line plus padding.
+  C3: Placed by CGraphLayout; boxes, lines and arrowheads made as vector paths (VectorShapes.h), written by B.
+      CRichFlowchart's box and arrow sizes reused, not copied.
+  C4: TestSupportLib: the compiler page's flowchart (TestGraphLayoutCompiler's graph) against an expected .svg.
+
+D. hcp65index -diagrams (HCP65-IDE)
+-----------------------------------
+  D1: hcp65index -diagrams <folder> -pages <pages>: each page's mermaid fences read by CMermaidFlowchart, turned
+      into C's model and written as one SVG each, only when it changes.
+  D2: A block it can't read (subgraphs, styles, other kinds of diagram) is "<file>:<line>:1: error: ...".
+
+E. The site (HCP65/Website)
+---------------------------
+  E1: tools/diagrams.py replaces superfences' fence_code_format for mermaid fences: one hcp65index call a build,
+      then each fence becomes its SVG, so Markdown never sees the SVG.  An error fails the strict build.
+  E2: extra.css: the diagrams' colours from Material's variables, the font pins (rulings); each SVG has role="img"
+      and a <title> naming what it shows.
+  E3: Wide diagrams: max-width: 100%, each wrapped in <a class="glightbox" data-type="inline" href="#diagram-N">
+      (the mkdocs-glightbox plugin wraps only <img>).  Tried first: that the plugin's script picks these anchors up,
+      and whether GLightbox moves the element out of the page while it is open.
+  E4: mermaid.js is no longer loaded.  The two flowcharts (compiler/index.md, supportlib/images.md) are looked over
+      against today's.
+
+F. Class diagrams (when a page needs one)
+-----------------------------------------
+  F1: IndexLib reads a classDiagram's core set: classes with members and visibility (+ - # ~), inheritance,
+      realisation, composition, aggregation, association, dependency, labels on lines, <<interface>> and
+      <<abstract>>.  Not generics, notes, namespaces or cardinality.  Member lines are taken as written, so
+      Ptr<CImage> needs no ~T~.
+  F2: Drawn with C's model: compartments for name, fields and methods in JetBrains Mono, class names bold, abstract
+      ones italic, each relation's arrowhead; laid out top to bottom with GR_FromSinks.
+  F3: The IDE's preview draws them too.
+  F4: The first one is CSpriteMap (below).
+  Open: how to show importance (the core set has no styles: name-only boxes for all but the subject, or one more
+  feature, a :::minor class drawn lighter); where the example lives (SupportLib's images.md beside the maps table,
+  or only as TestSupportLib's expected output).
+
+  The example: CSpriteMap, picked at random from SupportLib's moderately used classes (named in 10 to 21 files of
+  the five repositories' code; it is in 13).  Named in more files than it: CLabel 108, CCircuitPainter 43, CMaps 19,
+  CImage 221, CImageCel 203, CObject 195.  Fewer: CTextAreaLayout 10, CCircuitCanvasDraw 9, CMapFontDraw 8, CBlockMap
+  and CBaseMap 9, SSprite 2.
+
+    classDiagram
+        direction TB
+        CObject <|-- CBaseMap
+        CBaseMap <|-- CBlockMap
+        CBlockMap <|-- CSpriteMap
+        CBlockMap <|-- CTileMap
+        class CSpriteMap {
+            #CArraySprite masSprites
+            #CArrayImageCel maCels
+            #CArrayImageBlitter maBlitters
+            #Ptr<CImageCelBlitterCache> mpCache
+            #Ptr<CImage> mpViewport
+            +AddSprite(Ptr<CImageCel> pCel, int32 x, int32 y) bool
+            +BlitClipped(CInt32Rect* pcViewportRect, CInt32Rect* pcClip, bool bEnsureBlitters) bool
+            +WriteToImage() Ptr<CImage>
+        }
+        CLabel *-- CSpriteMap : mpSpriteMap
+        CTextAreaLayout *-- CSpriteMap : mpSpriteMap
+        CCircuitCanvasDraw *-- CSpriteMap : mpSprites
+        CCircuitPainter o-- CSpriteMap : mpcSprites
+        CMapFontDraw --> CSpriteMap : mpMap
+        CMaps o-- CBaseMap : AddMap
+        CSpriteMap *-- SSprite : masSprites
+        CSpriteMap o-- CImageCel : maCels
+        CSpriteMap *-- CImageBlitter : maBlitters
+        CSpriteMap --> CImageCelBlitterCache : mpCache
+        CSpriteMap --> CImage : mpViewport
+        CSpriteMap ..> CInt32Rect
+
+  It tests a four-deep inheritance chain with a sibling, owners (*--), a borrower (o--), plain links (-->) and a
+  dependency (..>) in one layout; 15 boxes, one of them tall; labels on lines; JetBrains Mono's columns and bold.
+
+Open beyond F: whether C's model later feeds CRichFlowchart too, so the IDE's preview and the site size boxes in one
+place (decided when C is built).

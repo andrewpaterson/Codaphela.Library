@@ -2043,6 +2043,9 @@
     </None>
   </ItemGroup>
   <ItemGroup>
+    <None Include="DiagramPlan.txt">
+      <Filter>Plans</Filter>
+    </None>
     <None Include="EdgeCollapseAttributesPlan.txt">
       <Filter>Plans</Filter>
     </None>
