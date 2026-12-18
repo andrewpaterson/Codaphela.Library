@@ -19,7 +19,7 @@ struct SResizableSharedMemoryFile : SSharedMemoryDescriptor
 	int								iNumSharedMemoryFiles;
 	int								iValidSharedMemoryIndex;
 	CAtomicInt						miClients;
-	SSharedMemoryFileName			macMemoryFiles[1]; //...
+	SSharedMemoryFileName			masMemoryFiles[1]; //...
 };
 
 

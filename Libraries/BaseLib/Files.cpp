@@ -358,7 +358,7 @@ CFileIteratorReturn* CFiles::IterateInPackFiles(CFileIterator* pcIter, CFileNode
 {
 	if (pcPackFileNode)
 	{
-		return pcIter->SetCurrent(FIRT_PackFiles, pcPackFileNode, pcPackFiles->miFileRank, pcPackFiles->mszOffset.Text());
+		return pcIter->SetCurrent(FIRT_PackFiles, pcPackFileNode, pcPackFiles->muiFileRank, pcPackFiles->mszOffset.Text());
 	}
 	else
 	{
@@ -381,10 +381,10 @@ CFileIteratorReturn* CFiles::IterateInPackFiles(CFileIterator* pcIter)
 	if (pcIter->mbMoveOn)
 	{
 		pcIter->mbMoveOn = false;
-		pcIter->miPackFileIndex++;
-		if (pcIter->miPackFileIndex < mcPackFilesArray.NumElements())
+		pcIter->muiPackFileIndex++;
+		if (pcIter->muiPackFileIndex < mcPackFilesArray.NumElements())
 		{
-			pcPackFiles = mcPackFilesArray.Get(pcIter->miPackFileIndex);
+			pcPackFiles = mcPackFilesArray.Get(pcIter->muiPackFileIndex);
 			pcPackFiles->mcPackFiles.FixParents();
 			pcPackFileNode = pcPackFiles->mcPackFiles.StartIteration(&pcIter->mcPackFileIterator);
 			return IterateInPackFiles(pcIter, pcPackFileNode, pcPackFiles);
@@ -398,7 +398,7 @@ CFileIteratorReturn* CFiles::IterateInPackFiles(CFileIterator* pcIter)
 	}
 	else
 	{
-		pcPackFiles = mcPackFilesArray.Get(pcIter->miPackFileIndex);
+		pcPackFiles = mcPackFilesArray.Get(pcIter->muiPackFileIndex);
 		pcPackFileNode = pcPackFiles->mcPackFiles.Iterate(&pcIter->mcPackFileIterator);
 		return IterateInPackFiles(pcIter, pcPackFileNode, pcPackFiles);
 	}

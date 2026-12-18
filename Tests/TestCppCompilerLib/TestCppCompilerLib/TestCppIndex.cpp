@@ -259,15 +259,15 @@ void TestCppIndexConstructorDefinitions(void)
 class CTank\n\
 {\n\
 public:\n\
-	int	miSize;\n\
+	int	msSize;\n\
 	CTank(void);\n\
 	CTank(int iSize);\n\
 	void Init(void);\n\
 };\n\
-CTank::CTank(void) : miSize(0)\n\
+CTank::CTank(void) : msSize(0)\n\
 {\n\
 }\n\
-CTank::CTank(int iCapacity) : miSize(iCapacity)\n\
+CTank::CTank(int iCapacity) : msSize(iCapacity)\n\
 {\n\
 }\n\
 void CTank::Init(void)\n\
@@ -1239,10 +1239,10 @@ void TestCppIndexPrivateMember(void)
 	IndexText(&cIndex, "P.cpp", "\
 class CBox\n\
 {\n\
-	int		miSize;\n\
+	int		msSize;\n\
 	void	Grow(void);\n\
 public:\n\
-	int		Size(void) { return miSize; }\n\
+	int		Size(void) { return msSize; }\n\
 	friend void Swap(CBox* pc);\n\
 protected:\n\
 	int		miKept;\n\
@@ -1251,7 +1251,7 @@ private:\n\
 	void	Shrink(void) { int i; i = 0; }\n\
 };\n\
 struct SBox { int i; };\n\
-void CBox::Grow(void) { miSize++; }\n");
+void CBox::Grow(void) { msSize++; }\n");
 
 	sz.Init();
 	cIndex.Print(&sz);
@@ -1260,7 +1260,7 @@ CBox\n\
   P.cpp:1:7 definition\n\
   P.cpp:7:19 reference\n\
   P.cpp:15:6 reference\n\
-CBox::miSize\n\
+CBox::msSize\n\
   P.cpp:3:7 declaration private\n\
   P.cpp:6:27 reference\n\
   P.cpp:15:25 reference\n\

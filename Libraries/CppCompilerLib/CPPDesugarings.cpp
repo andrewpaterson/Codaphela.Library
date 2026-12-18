@@ -455,7 +455,7 @@ SCPPLiteralCall* CCPPDesugarings::GetLiteralCall(CCPPSyntax* pcLiteral)
 		else
 		{
 			pcArgument = LiteralArgument(pcLiteral, mpcTypes->LongDouble(), papcArguments);
-			pcArgument->mdValue = mpcFolder->TokenFloat(pcUser->mpcLiteral, &dValue, &psFloat) ? dValue : 0;
+			pcArgument->mfValue = mpcFolder->TokenFloat(pcUser->mpcLiteral, &dValue, &psFloat) ? dValue : 0;
 		}
 		pcArgument->mbConstant = true;
 		sCall.pcFunction = mpcBinder->FindLiteralOperator(lliName, NULL, papcArguments, pcLiteral);

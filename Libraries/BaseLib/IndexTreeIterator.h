@@ -8,7 +8,7 @@ class CIndexTreeIterator
 protected:
 	CArrayTemplateEmbedded<uint8, INDEX_TREE_ITERATOR_KEY_SIZE>	macKey;
 	char			macData[MAX_DATA_SIZE];
-	uint32			miType;
+	uint32			muiType;
 	bool			mbStarted;
 	size			miKeySize;
 	size			miDataSize;

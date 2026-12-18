@@ -282,13 +282,13 @@ bool CObjectWriter::WriteObjectHeader(CObjectHeader* pcHeader)
 //////////////////////////////////////////////////////////////////////////
 bool CObjectWriter::WriteIdentifier(CObjectIdentifier* pcObjectIdentifier)
 {
-	ReturnOnFalse(WriteInt32(pcObjectIdentifier->meType));
+	ReturnOnFalse(WriteInt32(pcObjectIdentifier->miType));
 
-	if (pcObjectIdentifier->meType != OBJECT_POINTER_NULL)
+	if (pcObjectIdentifier->miType != OBJECT_POINTER_NULL)
 	{
 		ReturnOnFalse(WriteInt64(pcObjectIdentifier->moi));
 
-		if (pcObjectIdentifier->meType == OBJECT_POINTER_NAMED)
+		if (pcObjectIdentifier->miType == OBJECT_POINTER_NAMED)
 		{
 			ReturnOnFalse(WriteString(pcObjectIdentifier->mszObjectName.Text()));
 		}

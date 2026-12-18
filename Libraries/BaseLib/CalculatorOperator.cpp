@@ -10,7 +10,7 @@ void CCalculatorOperator::Init(const char* szSymbol, ECalcOperator eOperator, ui
 {
 	mszSymbol.Init(szSymbol);
 	meOperator = eOperator;
-	miPrecedence = uiPrecedence;
+	muiPrecedence = uiPrecedence;
 }
 
 
@@ -22,7 +22,7 @@ void CCalculatorOperator::Init(void)
 {
 	mszSymbol.Init();
 	meOperator = CO_Invalid;
-	miPrecedence = MAX_UINT16;
+	muiPrecedence = MAX_UINT16;
 }
 
 
@@ -63,7 +63,7 @@ ECalcOperator CCalculatorOperator::GetOperator(void) const
 //////////////////////////////////////////////////////////////////////////
 uint16 CCalculatorOperator::GetPrecedence(void) const
 {
-	return miPrecedence;
+	return muiPrecedence;
 }
 
 

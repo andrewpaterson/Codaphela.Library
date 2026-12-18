@@ -45,7 +45,7 @@ protected:
 	uint8				muiLastIndex;  // Inclusive (because 255 is a legitimate last index and 256 can't be represented)
 
 	uint8				muiIndexInParent;
-	uint8				msFlags;
+	uint8				muiFlags;
 
 public:
 	void				Init(CIndexTree* pcIndexTree, CIndexTreeNode* pcParent, size uiFirstIndex, size uiLastIndex, size uiDataSize, uint8 uiClearValue, size uiIndexInParent);

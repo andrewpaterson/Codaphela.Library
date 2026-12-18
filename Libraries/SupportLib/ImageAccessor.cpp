@@ -38,11 +38,11 @@ void CImageAccessor::Init(CImage* pcImage, CChannelsAccessor* pcAccessor, bool b
 	mpcImage = pcImage;
 	if (mpcImage)
 	{
-		miWidth = pcImage->GetImageWidth();
+		muiWidth = pcImage->GetImageWidth();
 	}
 	else
 	{
-		miWidth = -1;
+		muiWidth = -1;
 	}
 	mpcAccessor = pcAccessor;
 	mbKillChannelAccessor = bKillChannelAccessor;
@@ -71,7 +71,7 @@ void CImageAccessor::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void* CImageAccessor::Get(int32 x, int32 y)
 {
-	return mpcAccessor->Get(x + y * miWidth);
+	return mpcAccessor->Get(x + y * muiWidth);
 }
 
 
@@ -81,7 +81,7 @@ void* CImageAccessor::Get(int32 x, int32 y)
 //////////////////////////////////////////////////////////////////////////
 void CImageAccessor::Set(int32 x, int32 y, void* pvSource)
 {
-	mpcAccessor->Set(x + y * miWidth, pvSource);
+	mpcAccessor->Set(x + y * muiWidth, pvSource);
 }
 
 
@@ -140,7 +140,7 @@ void CImageAccessor::Get(int32 x, int32 y, void* pvDest)
 //////////////////////////////////////////////////////////////////////////
 bool CImageAccessor::IsValid(int32 x, int32 y)
 {
-	if ((x >= 0) && (y >= 0) && (x < (int32)miWidth) && (y < (int32)mpcImage->GetImageHeight()))
+	if ((x >= 0) && (y >= 0) && (x < (int32)muiWidth) && (y < (int32)mpcImage->GetImageHeight()))
 	{
 		return true;
 	}
@@ -259,5 +259,5 @@ size CImageAccessor::GetByteSize(void) const
 
 CChannelsAccessor* CImageAccessor::GetAccessor(void) const { return mpcAccessor; }
 CImage* CImageAccessor::GetImage(void) const { return mpcImage; }
-uint32 CImageAccessor::GetWidth(void) const { return miWidth; }
+uint32 CImageAccessor::GetWidth(void) const { return muiWidth; }
 

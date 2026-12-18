@@ -21,7 +21,7 @@ protected:
 	EFileIteratorReturnType		meType;
 	CChars						mszFullName;
 	CBaseFileNode*				mpsNode;
-	uint32						miFileRank;
+	uint32						muiFileRank;
 
 public:
 	void						Init(void);

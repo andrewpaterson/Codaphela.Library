@@ -12,7 +12,7 @@ void CMemoryCacheAllocation::Init(uint32 uiSize)
 	muiSize = uiSize;
 
 	mpsDescriptor = NULL;
-	miCachedSize = 0;
+	muiCachedSize = 0;
 }
 
 

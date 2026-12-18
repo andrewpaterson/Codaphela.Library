@@ -36,9 +36,9 @@ struct SSerialisedName
 class CSerialisedObject
 {
 protected:
-	uint32				miLength;  //Four bytes in 32 and 64 bit builds; this class maps onto the written file data.
+	uint32				muiLength;  //Four bytes in 32 and 64 bit builds; this class maps onto the written file data.
 	int32				miMagic;
-	int32				meType;  //See ObjectFileGeneral.h
+	int32				miType;  //See ObjectFileGeneral.h
 
 	OIndex				moi;
 

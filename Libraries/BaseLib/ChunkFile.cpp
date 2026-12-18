@@ -196,7 +196,7 @@ bool CChunkFile::ReadOpen(void)
 
 	ReturnOnFalse(CFileBasic::Open(EFM_Read));
 	ReturnOnFalse(CFileBasic::Read(&msHeader, sizeof(SChunkFileHeader), 1));
-	if (msHeader.miMagic != CHUNK_HEADER_MAGIC)
+	if (msHeader.muiMagic != CHUNK_HEADER_MAGIC)
 	{
 		return false;
 	}
@@ -415,7 +415,7 @@ bool CChunkFile::__PrivateReadChunkBegin(void)
 
 	psElement->cChunkIndex.ReadInit();
 
-	if (psElement->sHeader.miMagic != CHUNK_HEADER_MAGIC)
+	if (psElement->sHeader.muiMagic != CHUNK_HEADER_MAGIC)
 	{
 		return false;
 	}

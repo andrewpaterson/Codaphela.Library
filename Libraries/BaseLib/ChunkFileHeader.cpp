@@ -12,7 +12,7 @@ void SChunkFileHeader::WriteInit(chunkName iUserID)
 	miUserID = iUserID;
 	miChunkNamesPos = -1;
 	memset(macMD5Hash, 0, 16);
-	miMagic = CHUNK_HEADER_MAGIC;
+	muiMagic = CHUNK_HEADER_MAGIC;
 }
 
 
@@ -27,5 +27,5 @@ void CChunkHeader::WriteInit(void)
 	miChunkSize = 0;
 	miName = -1;
 	memset(macMD5Hash, 0, 16);
-	miMagic = CHUNK_HEADER_MAGIC;
+	muiMagic = CHUNK_HEADER_MAGIC;
 }

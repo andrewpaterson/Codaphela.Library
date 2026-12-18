@@ -112,7 +112,7 @@ bool CMemoryCache::PreAllocate(CMemoryCacheAllocation* pcPreAllocationResult)
 		psCacheBasedDescriptor = mcMemoryList.GetCache();
 	}
 
-	pcPreAllocationResult->miCachedSize = (uint32)iCachedSize;
+	pcPreAllocationResult->muiCachedSize = (uint32)iCachedSize;
 	pcPreAllocationResult->mpsDescriptor = psCacheBasedDescriptor;  //psCacheBasedDescriptor will look like garbage until it is initialised in PostAllocate.
 
 	return true;
@@ -131,7 +131,7 @@ void* CMemoryCache::PostAllocate(CMemoryCacheAllocation* pcPreAllocated)
 
 	mcMemoryList.ValidateEnds();
 
-	if (pcPreAllocated->miCachedSize > mcMemoryList.GetCacheSize())
+	if (pcPreAllocated->muiCachedSize > mcMemoryList.GetCacheSize())
 	{
 		return NULL;
 	}

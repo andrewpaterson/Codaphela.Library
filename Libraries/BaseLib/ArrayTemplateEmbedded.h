@@ -43,7 +43,7 @@ class CArrayTemplateEmbedded : protected CPostMalloc<M>
 protected:
 	using CPostMalloc<M>::PostMalloc;
 
-	uint8		miUsedElements;
+	uint8		muiUsedElements;
 	uint8		muiFlags;
 
 	union
@@ -135,7 +135,7 @@ public:
 template<class M, int8 I>
 void CArrayTemplateEmbedded<M, I>::Init(void)
 {
-	miUsedElements = 0;
+	muiUsedElements = 0;
 	muiFlags = ARRAY_EMBEDDED_FLAG_EMBEDDED;
 }
 
@@ -151,7 +151,7 @@ void CArrayTemplateEmbedded<M, I>::Kill(void)
 	{
 		mcArray.Kill();
 	}
-	miUsedElements = ARRAY_EMBEDDED_SIZE_UNUSED;
+	muiUsedElements = ARRAY_EMBEDDED_SIZE_UNUSED;
 	muiFlags = 0;
 }
 
@@ -205,11 +205,11 @@ void CArrayTemplateEmbedded<M, I>::BecomeArray(size iUsedElements)
 {
 	M	am[I];  //Problem because slow and potentially calls constructors.
 
-	memcpy(am, mam, (size)(miUsedElements * sizeof(M)));
+	memcpy(am, mam, (size)(muiUsedElements * sizeof(M)));
 	mcArray.Init();
 	mcArray.AddNum(iUsedElements);
-	memcpy(mcArray.GetData(), am, (size)(miUsedElements * sizeof(M)));
-	miUsedElements = ARRAY_EMBEDDED_SIZE_UNUSED;
+	memcpy(mcArray.GetData(), am, (size)(muiUsedElements * sizeof(M)));
+	muiUsedElements = ARRAY_EMBEDDED_SIZE_UNUSED;
 
 	SetFlagByte(&muiFlags, ARRAY_EMBEDDED_FLAG_ARRAY, true);
 	SetFlagByte(&muiFlags, ARRAY_EMBEDDED_FLAG_EMBEDDED, false);
@@ -229,7 +229,7 @@ void CArrayTemplateEmbedded<M, I>::BecomeEmbedded(size iUsedElements)
 	mcArray.Kill();
 
 	memcpy(mam, am, (size)(iUsedElements * sizeof(M)));
-	miUsedElements = (uint8)iUsedElements;
+	muiUsedElements = (uint8)iUsedElements;
 
 	SetFlagByte(&muiFlags, ARRAY_EMBEDDED_FLAG_EMBEDDED, true);
 	SetFlagByte(&muiFlags, ARRAY_EMBEDDED_FLAG_ARRAY, false);
@@ -247,15 +247,15 @@ M* CArrayTemplateEmbedded<M, I>::Add(void)
 
 	if (IsEmbedded())
 	{
-		if (miUsedElements + 1 > I)
+		if (muiUsedElements + 1 > I)
 		{
-			BecomeArray(miUsedElements + 1);
+			BecomeArray(muiUsedElements + 1);
 			pv = mcArray.Tail();
 		}
 		else
 		{
-			miUsedElements++;
-			pv = &mam[miUsedElements - 1];
+			muiUsedElements++;
+			pv = &mam[muiUsedElements - 1];
 		}
 	}
 	else
@@ -304,7 +304,7 @@ size CArrayTemplateEmbedded<M, I>::ByteSize(void) const
 {
 	if (IsEmbedded())
 	{
-		(size)miUsedElements * sizeof(M);
+		(size)muiUsedElements * sizeof(M);
 	}
 	else
 	{
@@ -333,7 +333,7 @@ M* CArrayTemplateEmbedded<M, I>::Get(size iIndex)
 {
 	if (IsEmbedded())
 	{
-		if (iIndex < miUsedElements)
+		if (iIndex < muiUsedElements)
 		{
 			return &mam[iIndex];
 		}
@@ -385,7 +385,7 @@ void CArrayTemplateEmbedded<M, I>::Set(size iIndex, M* pvData)
 template<class M, int8 I>
 void CArrayTemplateEmbedded<M, I>::SafeSet(size iIndex, M* pvData)
 {
-	if (iIndex < miUsedElements)
+	if (iIndex < muiUsedElements)
 	{
 		Set(iIndex, pvData);
 	}
@@ -434,7 +434,7 @@ size CArrayTemplateEmbedded<M, I>::Find(M* pvData)
 
 	if (IsEmbedded())
 	{
-		uiNumElements = miUsedElements;
+		uiNumElements = muiUsedElements;
 		for (i = 0; i < uiNumElements; i++)
 		{
 			pIndex = &mam[i];
@@ -464,7 +464,7 @@ size CArrayTemplateEmbedded<M, I>::AddNum(size iNumElements)
 
 	if (IsEmbedded())
 	{
-		iOldUsedElements = miUsedElements;
+		iOldUsedElements = muiUsedElements;
 		if ((size)iOldUsedElements + iNumElements > I)
 		{
 			BecomeArray((size)iOldUsedElements + iNumElements);
@@ -472,7 +472,7 @@ size CArrayTemplateEmbedded<M, I>::AddNum(size iNumElements)
 		}
 		else
 		{
-			miUsedElements += (uint8)iNumElements;
+			muiUsedElements += (uint8)iNumElements;
 			return iOldUsedElements;
 		}
 	}
@@ -492,7 +492,7 @@ size CArrayTemplateEmbedded<M, I>::Resize(size iNumElements)
 {
 	size	iOldUsedElements;
 
-	iOldUsedElements = miUsedElements;
+	iOldUsedElements = muiUsedElements;
 	if (IsEmbedded())
 	{
 		if (iNumElements > I)
@@ -502,7 +502,7 @@ size CArrayTemplateEmbedded<M, I>::Resize(size iNumElements)
 		}
 		else
 		{
-			miUsedElements = (uint8)iNumElements;
+			muiUsedElements = (uint8)iNumElements;
 			return iOldUsedElements;
 		}
 	}
@@ -535,13 +535,13 @@ M* CArrayTemplateEmbedded<M, I>::InsertAt(size iIndex)
 
 	if (IsEmbedded())
 	{
-		iOldUsedElements = miUsedElements;
+		iOldUsedElements = muiUsedElements;
 		if (iIndex > iOldUsedElements)
 		{
 			return NULL;
 		}
 
-		if (miUsedElements + 1 > I)
+		if (muiUsedElements + 1 > I)
 		{
 			BecomeArray(iOldUsedElements + 1);
 
@@ -552,7 +552,7 @@ M* CArrayTemplateEmbedded<M, I>::InsertAt(size iIndex)
 		}
 		else
 		{
-			miUsedElements++;
+			muiUsedElements++;
 			pSource = &mam[iIndex];
 			pDest = RemapSinglePointer(pSource, sizeof(M));
 			memmove(pDest, pSource, (size)(sizeof(M) * (iOldUsedElements - iIndex)));
@@ -616,7 +616,7 @@ size CArrayTemplateEmbedded<M, I>::NumElements(void) const
 {
 	if (IsEmbedded())
 	{
-		return miUsedElements;
+		return muiUsedElements;
 	}
 	else if (IsArray())
 	{
@@ -669,9 +669,9 @@ void CArrayTemplateEmbedded<M, I>::RemoveAt(size iIndex, bool bPreserveOrder)
 		{
 			pvSource = RemapSinglePointer(pvDest, sizeof(M));
 
-			miUsedElements--;
+			muiUsedElements--;
 
-			iMove = (size)miUsedElements - iIndex;
+			iMove = (size)muiUsedElements - iIndex;
 			if (iMove > 0)
 			{
 				memmove(pvDest, pvSource, (size)(sizeof(M) * iMove));
@@ -734,7 +734,7 @@ bool CArrayTemplateEmbedded<M, I>::TestInternalConsistency(void)
 		{
 			return false;
 		}
-		return miUsedElements <= I;
+		return muiUsedElements <= I;
 	}
 	else if (IsArray())
 	{
@@ -743,7 +743,7 @@ bool CArrayTemplateEmbedded<M, I>::TestInternalConsistency(void)
 			return false;
 		}
 
-		if (miUsedElements != ARRAY_EMBEDDED_SIZE_UNUSED)
+		if (muiUsedElements != ARRAY_EMBEDDED_SIZE_UNUSED)
 		{
 			return false;
 		}
@@ -770,9 +770,9 @@ void CArrayTemplateEmbedded<M, I>::Zero(void)
 {
 	if (IsEmbedded())
 	{
-		if (miUsedElements != 0)
+		if (muiUsedElements != 0)
 		{
-			memset(mam, 0, miUsedElements * sizeof(M));
+			memset(mam, 0, muiUsedElements * sizeof(M));
 		}
 	}
 	else
@@ -1007,7 +1007,7 @@ M* CArrayTemplateEmbedded<M, I>::Tail(void)
 {
 	if (IsEmbedded())
 	{
-		return (miUsedElements != 0) ? &mam[miUsedElements - 1] : NULL;
+		return (muiUsedElements != 0) ? &mam[muiUsedElements - 1] : NULL;
 	}
 	return mcArray.Tail();
 }

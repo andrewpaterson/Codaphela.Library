@@ -35,7 +35,7 @@ public:
 	uint32	muiData1;
 	uint16	muiData2;
 	uint16	muiData3;
-	uint8	maubData4[8];
+	uint8	mauiData4[8];
 
 	ETristate	Init(char8* sz);
 	void		Init(uint32 uiData1, uint16 uiData2, uint16 uiData3, uint8* puiData4);

@@ -251,10 +251,10 @@ bool CIndexTreeFile::InitRoot(const char* szSubDirectory)
 		mpcRoot = AllocateRoot(cRootDataIndex);
 		iFileSize = mpcRoot->CalculateFileSize(mpcDataCallback);
 
-		pcRootIndexFile = mcIndexFiles.GetFile(cRootDataIndex.miFile);
+		pcRootIndexFile = mcIndexFiles.GetFile(cRootDataIndex.muiFile);
 		if (pcRootIndexFile == NULL)
 		{
-			return gcLogger.Error2(__METHOD__, " Could not get root node indexed file [", IntToString(cRootDataIndex.miFile), "]", NULL);
+			return gcLogger.Error2(__METHOD__, " Could not get root node indexed file [", IntToString(cRootDataIndex.muiFile), "]", NULL);
 		}
 
 		if ((size)iFileSize != pcRootIndexFile->GetDataSize())
@@ -3149,7 +3149,7 @@ bool CIndexTreeFile::Write(CIndexTreeNodeFile* pcNode)
 	pcIndex = pcNode->GetFileIndex();
 	if (pcIndex->HasFile())
 	{
-		pcOldIndexFile = mcIndexFiles.GetFile(pcIndex->miFile);
+		pcOldIndexFile = mcIndexFiles.GetFile(pcIndex->muiFile);
 	}
 	else
 	{
@@ -3517,7 +3517,7 @@ bool CIndexTreeFile::Read(CIndexTreeChildNode* pcChildNode, CIndexTreeNodeFile* 
 	uint32					iFile;
 	uint32					uiIndex;
 
-	iFile = pcChildNode->u.mcFile.miFile;
+	iFile = pcChildNode->u.mcFile.muiFile;
 	uiIndex = pcChildNode->u.mcFile.muiIndex;
 
 	pcFile = mcIndexFiles.GetFile(iFile);
@@ -3759,7 +3759,7 @@ CIndexTreeNodeFile* CIndexTreeFile::DebugNode(CChars* pszDest, CIndexTreeNodeFil
 			}
 			else
 			{
-				DebugNode(pszDest, pcChild->u.mcFile.miFile, pcChild->u.mcFile.muiIndex, uiIndexInParent, bShowFlags, bShowSize);
+				DebugNode(pszDest, pcChild->u.mcFile.muiFile, pcChild->u.mcFile.muiIndex, uiIndexInParent, bShowFlags, bShowSize);
 				return NULL;
 			}
 		}
@@ -3982,7 +3982,7 @@ void CIndexTreeFile::PrintChildFileIndexes(CIndexTreeNodeFile* pcCurrent, CChars
 					pcMemoryChild = pcChild->u.mpcMemory;
 					if (pcMemoryChild->GetFileIndex()->HasFile())
 					{
-						psz->Append(pcMemoryChild->GetFileIndex()->miFile);
+						psz->Append(pcMemoryChild->GetFileIndex()->muiFile);
 						psz->Append(":");
 						psz->Append(pcMemoryChild->GetFileIndex()->muiIndex);
 					}
@@ -3993,7 +3993,7 @@ void CIndexTreeFile::PrintChildFileIndexes(CIndexTreeNodeFile* pcCurrent, CChars
 				}
 				else
 				{
-					psz->Append(pcChild->u.mcFile.miFile);
+					psz->Append(pcChild->u.mcFile.muiFile);
 					psz->Append(":");
 					psz->Append(pcChild->u.mcFile.muiIndex);
 				}
@@ -4025,7 +4025,7 @@ void CIndexTreeFile::PrintNodeFileIndexes(CIndexTreeNodeFile* pcCurrent, CChars*
 	int						iPos;
 	uint32					ulliFilePos;
 
-	iFile = pcCurrent->GetFileIndex()->miFile;
+	iFile = pcCurrent->GetFileIndex()->muiFile;
 
 	pcFile = mcIndexFiles.GetFile(iFile);
 	iDataSize = (int)pcFile->GetDataSize();

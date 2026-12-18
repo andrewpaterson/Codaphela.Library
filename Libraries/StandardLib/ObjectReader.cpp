@@ -216,20 +216,20 @@ bool CObjectReader::ReadHeapFroms(CBaseObject* pcThis)
 bool CObjectReader::ReadIdentifier(CObjectIdentifier* pcObjectIdentifier)
 {
 	pcObjectIdentifier->Init();
-	ReturnOnFalse(ReadInt32(&pcObjectIdentifier->meType));
+	ReturnOnFalse(ReadInt32(&pcObjectIdentifier->miType));
 
-	if (pcObjectIdentifier->meType == OBJECT_POINTER_NULL)
+	if (pcObjectIdentifier->miType == OBJECT_POINTER_NULL)
 	{
 		return true;
 	}
-	if ((pcObjectIdentifier->meType != OBJECT_POINTER_ID) && (pcObjectIdentifier->meType != OBJECT_POINTER_NAMED))
+	if ((pcObjectIdentifier->miType != OBJECT_POINTER_ID) && (pcObjectIdentifier->miType != OBJECT_POINTER_NAMED))
 	{
 		return false;
 	}
 
 	//An index, then (named) the name.
 	ReturnOnFalse(ReadInt64(&pcObjectIdentifier->moi));
-	if (pcObjectIdentifier->meType == OBJECT_POINTER_NAMED)
+	if (pcObjectIdentifier->miType == OBJECT_POINTER_NAMED)
 	{
 		ReturnOnFalse(pcObjectIdentifier->mszObjectName.ReadChars(this));
 	}
@@ -272,13 +272,13 @@ bool CObjectReader::ReadPointerHeader(CPointerHeader* pcHeader)
 
 	pcHeader->Init();
 	ReturnOnFalse(ReadIdentifier(pcHeader));
-	if (pcHeader->meType == OBJECT_POINTER_NULL)
+	if (pcHeader->miType == OBJECT_POINTER_NULL)
 	{
 		return true;
 	}
 
-	bResult = ReadInt16(&pcHeader->miNumEmbedded);
-	bResult &= ReadInt16(&pcHeader->miEmbeddedIndex);
+	bResult = ReadInt16(&pcHeader->muiNumEmbedded);
+	bResult &= ReadInt16(&pcHeader->muiEmbeddedIndex);
 	return bResult;
 }
 
@@ -308,9 +308,9 @@ bool CObjectReader::ReadDependent(CEmbeddedObject** ppcObjectPtr, CBaseObject* p
 
 	*ppcObjectPtr = NULL;
 	bResult = ReadPointerHeader(&cHeader);
-	if (bResult && (cHeader.meType != OBJECT_POINTER_NULL))
+	if (bResult && (cHeader.miType != OBJECT_POINTER_NULL))
 	{
-		bResult = mpcDependents->AddDependent(&cHeader, ppcObjectPtr, pcContaining, cHeader.miNumEmbedded, cHeader.miEmbeddedIndex);
+		bResult = mpcDependents->AddDependent(&cHeader, ppcObjectPtr, pcContaining, cHeader.muiNumEmbedded, cHeader.muiEmbeddedIndex);
 	}
 	cHeader.Kill();
 	return bResult;
@@ -329,9 +329,9 @@ bool CObjectReader::ReadReverseDependent(CEmbeddedObject** ppcObjectPtr, CBaseOb
 
 	SafeAssign(ppcObjectPtr, NULL);
 	bResult = ReadPointerHeader(&cHeader);
-	if (bResult && (cHeader.meType != OBJECT_POINTER_NULL))
+	if (bResult && (cHeader.miType != OBJECT_POINTER_NULL))
 	{
-		bResult = mpcDependents->AddReverseDependent(&cHeader, ppcObjectPtr, pcContaining, cHeader.miNumEmbedded, cHeader.miEmbeddedIndex);
+		bResult = mpcDependents->AddReverseDependent(&cHeader, ppcObjectPtr, pcContaining, cHeader.muiNumEmbedded, cHeader.muiEmbeddedIndex);
 	}
 	cHeader.Kill();
 	return bResult;

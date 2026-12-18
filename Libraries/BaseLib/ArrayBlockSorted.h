@@ -23,7 +23,7 @@ protected:
 	CArrayBlock			maSortedArray;
 	CArrayArrayBlock	maaHoldingArrays;
 	DataCompare			mfCompare;
-	size*				mapiInsertionIndices;
+	size*				mpuiInsertionIndices;
 
 	size				miElementSize;
 	size				miHoldingBufferSize;

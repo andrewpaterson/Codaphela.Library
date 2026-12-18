@@ -29,7 +29,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 class CObjectIdentifier
 {
 public:
-	int32	meType;  //See ObjectFileGeneral.h
+	int32	miType;  //See ObjectFileGeneral.h
 	CChars	mszObjectName;
 	OIndex	moi;
 
@@ -63,8 +63,8 @@ public:
 class CPointerHeader : public CObjectIdentifier
 {
 public:
-	uint16	miNumEmbedded;
-	uint16	miEmbeddedIndex;
+	uint16	muiNumEmbedded;
+	uint16	muiEmbeddedIndex;
 
 	void	Init(void);
 	void	Kill(void);

@@ -35,7 +35,7 @@ void CImageAccessorByte::Init(CImage* pcImage, CChannelsAccessorContiguous* pcAc
 
 	miOffset = pcAccessor->miByteOffset;
 	miPixelStride = mpcImage->GetChannelsToRead()->GetByteStride();
-	miImageStride = miPixelStride * miWidth;
+	miImageStride = miPixelStride * muiWidth;
 	SyncDataCache();
 }
 
@@ -56,7 +56,7 @@ void CImageAccessorByte::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void* CImageAccessorByte::Get(int32 x, int32 y)
 {
-	return &mpucImageData[x * miPixelStride + miOffset + y * miImageStride];
+	return &mpuiImageData[x * miPixelStride + miOffset + y * miImageStride];
 }
 
 
@@ -66,7 +66,7 @@ void* CImageAccessorByte::Get(int32 x, int32 y)
 //////////////////////////////////////////////////////////////////////////
 void CImageAccessorByte::Set(int32 x, int32 y, void* pvSource)
 {
-	mpucImageData[x * miPixelStride + miOffset + y * miImageStride] = *(uint8*)pvSource;
+	mpuiImageData[x * miPixelStride + miOffset + y * miImageStride] = *(uint8*)pvSource;
 }
 
 
@@ -76,6 +76,6 @@ void CImageAccessorByte::Set(int32 x, int32 y, void* pvSource)
 //////////////////////////////////////////////////////////////////////////
 void CImageAccessorByte::SyncDataCache(void)
 {
-	mpucImageData = (uint8*)mpcImage->GetChannelsToRead()->GetData();
+	mpuiImageData = (uint8*)mpcImage->GetChannelsToRead()->GetData();
 }
 

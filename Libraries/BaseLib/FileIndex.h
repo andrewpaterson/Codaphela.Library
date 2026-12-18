@@ -9,7 +9,7 @@ class CFilePosIndex
 {
 public:
 	filePos			mulliFilePos;
-	uint32			miFile;
+	uint32			muiFile;
 
 public:
 	void			Init(void);
@@ -28,7 +28,7 @@ class CFileDataIndex
 {
 public:
 	uint32	muiIndex;
-	uint32	miFile;
+	uint32	muiFile;
 
 public:
 	void			Init(void);

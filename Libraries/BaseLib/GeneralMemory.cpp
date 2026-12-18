@@ -45,7 +45,7 @@ void CGeneralMemory::Init(uint16 uiDefaultAlignment, bool bDefaultFreeListParams
 {
 	mcFreeLists.Init();
 	mcLargeList.Init();
-	miDefaultAlignment = (uint8)uiDefaultAlignment;
+	muiDefaultAlignment = (uint8)uiDefaultAlignment;
 	mcOrder.Init();
 	mcDefaultFreeLists.Init();
 	muiAllocCount = 0;
@@ -109,7 +109,7 @@ void CGeneralMemory::Compact(void)
 //////////////////////////////////////////////////////////////////////////
 void* CGeneralMemory::Add(lsize iSize)
 {
-	return Add(iSize, miDefaultAlignment);
+	return Add(iSize, muiDefaultAlignment);
 }
 
 
@@ -579,7 +579,7 @@ CFreeList* CGeneralMemory::GetFreeList(size iElementSize, uint16 uiAlignment, in
 //////////////////////////////////////////////////////////////////////////
 CFreeList* CGeneralMemory::GetFreeList(size iElementSize)
 {
-	return GetFreeList(iElementSize, miDefaultAlignment, 0);
+	return GetFreeList(iElementSize, muiDefaultAlignment, 0);
 }
 
 
@@ -600,7 +600,7 @@ CFreeList* CGeneralMemory::GetOrAddFreeList(size iElementSize, uint16 uiAlignmen
 	CFreeList**				ppcDefault;
 
 	ppcDefault = NULL;
-	if ((uiAlignment == miDefaultAlignment) && (iOffset == 0))
+	if ((uiAlignment == muiDefaultAlignment) && (iOffset == 0))
 	{
 		uiParamsIndex = mcFreeListParams.GetFreeListParamsIndexForSize(iElementSize);
 		if (uiParamsIndex >= mcDefaultFreeLists.NumElements())
@@ -892,6 +892,6 @@ uint64 CGeneralMemory::GetTotalAllocations(void)
 CFreeList* CGeneralMemory::TestGetFreeListsHead(void) { return mcFreeLists.GetHead(); }
 void* CGeneralMemory::TestGetLargeListsHead(void) { return mcLargeList.GetHead(); }
 CMemoryFreeListParams* CGeneralMemory::GetFreeListParams(void) { return &mcFreeListParams; }
-size CGeneralMemory::GetDefaultAlignment(void) const { return miDefaultAlignment; }
+size CGeneralMemory::GetDefaultAlignment(void) const { return muiDefaultAlignment; }
 size CGeneralMemory::NumFreeLists(void) { return mcFreeLists.NumElements(); }
 

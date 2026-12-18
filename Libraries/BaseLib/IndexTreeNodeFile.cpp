@@ -12,7 +12,7 @@
 void CIndexTreeNodeFile::Init(CIndexTree* pcIndexTree, CIndexTreeNodeFile* pcParent, size uiFirstIndex, size uiLastIndex, CFileDataIndex cFileIndex, size uiIndexInParent)
 {
 	CIndexTreeNode::Init(pcIndexTree, pcParent, uiFirstIndex, uiLastIndex, 0, INDEX_TREE_FILE_NODE_UNALLOCATED_BYTE, uiIndexInParent);
-	mcFileIndex.Init(cFileIndex.miFile, cFileIndex.muiIndex);
+	mcFileIndex.Init(cFileIndex.muiFile, cFileIndex.muiIndex);
 }
 
 
@@ -45,7 +45,7 @@ void CIndexTreeNodeFile::Init(CIndexTree* pcIndexTree, CIndexTreeNodeFile* pcPar
 void CIndexTreeNodeFile::Init(CIndexTree* pcIndexTree, CIndexTreeNodeFile* pcParent, CFileDataIndex cFileIndex, size uiIndexInParent)
 {
 	CIndexTreeNode::Init(pcIndexTree, pcParent, uiIndexInParent);
-	mcFileIndex.Init(cFileIndex.miFile, cFileIndex.muiIndex);
+	mcFileIndex.Init(cFileIndex.muiFile, cFileIndex.muiIndex);
 }
 
 
@@ -520,7 +520,7 @@ size CIndexTreeNodeFile::WriteToBuffer(void* pvBuffer, size uiBufferSize, CIndex
 	pucMemory[uiPos] = muiFirstIndex;  uiPos += sizeof(uint8);
 	pucMemory[uiPos] = muiLastIndex;  uiPos += sizeof(uint8);
 	pucMemory[uiPos] = muiIndexInParent;  uiPos += sizeof(uint8);
-	pucMemory[uiPos] = msFlags & INDEX_TREE_NODE_TRANSIENT_FLAGS_MASK;  uiPos += sizeof(uint8);
+	pucMemory[uiPos] = muiFlags & INDEX_TREE_NODE_TRANSIENT_FLAGS_MASK;  uiPos += sizeof(uint8);
 
 	pvSourceData = GetDataPtr();
 	if (pvSourceData != NULL)
@@ -548,7 +548,7 @@ size CIndexTreeNodeFile::WriteToBuffer(void* pvBuffer, size uiBufferSize, CIndex
 		{
 			pcChildIndex = &cEmptyIndex;
 		}
-		*((uint32*)&pucMemory[uiPos]) = pcChildIndex->miFile;  uiPos += sizeof(uint32);
+		*((uint32*)&pucMemory[uiPos]) = pcChildIndex->muiFile;  uiPos += sizeof(uint32);
 		*((uint32*)&pucMemory[uiPos]) = pcChildIndex->muiIndex;  uiPos += sizeof(uint32);
 	}
 
@@ -594,7 +594,7 @@ size CIndexTreeNodeFile::InitFromBuffer(void* pvBuffer, size uiMaxBufferSize, CI
 	uiFirstIndex = pucMemory[uiPos];  uiPos++;
 	uiLastIndex = pucMemory[uiPos];  uiPos++;
 	uiIndexInParent = pucMemory[uiPos];  uiPos++;
-	msFlags = pucMemory[uiPos];  uiPos++;
+	muiFlags = pucMemory[uiPos];  uiPos++;
 
 	if ((uiFirstIndex != muiFirstIndex) || (uiLastIndex != muiLastIndex) || (muiIndexInParent != uiIndexInParent))
 	{

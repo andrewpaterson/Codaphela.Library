@@ -29,9 +29,9 @@ Microsoft Windows is Copyright Microsoft Corporation
 //////////////////////////////////////////////////////////////////////////
 void CDate::Init(int16 iYear, int8 iMonth, int8 iDay)
 {
-	msYear = iYear;
-	mcMonth = iMonth;
-	mcDay = iDay;
+	miYear = iYear;
+	miMonth = iMonth;
+	miDay = iDay;
 }
 
 
@@ -43,9 +43,9 @@ bool CDate::Save(CFileWriter* pcFileWriter)
 {
 	bool	bResult;
 
-	bResult = pcFileWriter->WriteInt16(msYear);
-	bResult &= pcFileWriter->WriteInt8(mcMonth);
-	bResult &= pcFileWriter->WriteInt8(mcDay);
+	bResult = pcFileWriter->WriteInt16(miYear);
+	bResult &= pcFileWriter->WriteInt8(miMonth);
+	bResult &= pcFileWriter->WriteInt8(miDay);
 	return bResult;
 }
 
@@ -58,9 +58,9 @@ bool CDate::Load(CFileReader* pcFileReader)
 {
 	bool	bResult;
 
-	bResult = pcFileReader->ReadInt16(&msYear);
-	bResult &= pcFileReader->ReadInt8(&mcMonth);
-	bResult &= pcFileReader->ReadInt8(&mcDay);
+	bResult = pcFileReader->ReadInt16(&miYear);
+	bResult &= pcFileReader->ReadInt8(&miMonth);
+	bResult &= pcFileReader->ReadInt8(&miDay);
 	return bResult;
 }
 

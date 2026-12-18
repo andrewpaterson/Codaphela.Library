@@ -45,7 +45,7 @@ void CImageCelMask::Init(Ptr<CImage> pSourceImage, Ptr<CImage> pMaskImage, uint1
 
 	CImageCel::Init(pSourceImage, iLeft, iTop, iRight, iBottom);
 	mpMaskImage = pMaskImage;
-	miMask = uiMask;
+	muiMask = uiMask;
 	mbFilled = bFilled;
 
 	PostInit();
@@ -61,7 +61,7 @@ void CImageCelMask::Class(void)
 	CImageCel::Class();
 
 	M_Pointer(mpMaskImage);
-	U_UInt16(miMask);
+	U_UInt16(muiMask);
 	U_Bool(mbFilled);
 }
 
@@ -104,7 +104,7 @@ void CImageCelMask::CropTransparentBorders(void)
 {
 	CPixelOpacityMask cOpacity;
 
-	cOpacity.Init(&mpSourceImage, &mpMaskImage, miMask);
+	cOpacity.Init(&mpSourceImage, &mpMaskImage, muiMask);
 	CImageCel::CropTransparentBorders(&cOpacity);
 	cOpacity.Kill();
 }
@@ -164,7 +164,7 @@ void CImageCelMask::FixDrawOpacity(CImageAccessor* pcDestOpacity, int32 iDestTop
 {
 	CPixelOpacityMask	cOpacity;
 
-	cOpacity.Init(&mpSourceImage, &mpMaskImage, miMask);
+	cOpacity.Init(&mpSourceImage, &mpMaskImage, muiMask);
 	CImageCel::FixDrawOpacity(&cOpacity, pcDestOpacity, iDestLeft, iDestTop);
 	cOpacity.Kill();
 }
@@ -174,4 +174,4 @@ void CImageCelMask::FixDrawOpacity(CImageAccessor* pcDestOpacity, int32 iDestTop
 //
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CImageCelMask::GetMask(void) const {return miMask;}
+uint16 CImageCelMask::GetMask(void) const {return muiMask;}

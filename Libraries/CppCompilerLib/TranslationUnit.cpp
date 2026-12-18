@@ -56,12 +56,12 @@ void CTranslationUnit::Init(char* szFullName, CLibrary* pcLibrary, bool bLogIncl
 
 	if (bLogIncludes)
 	{
-		mpcLogs = NewMalloc<STULog>();
-		mpcLogs->Init(bLogIncludes);
+		mpsLogs = NewMalloc<STULog>();
+		mpsLogs->Init(bLogIncludes);
 	}
 	else
 	{
-		mpcLogs = NULL;
+		mpsLogs = NULL;
 	}
 }
 
@@ -74,7 +74,7 @@ void CTranslationUnit::Kill(void)
 {
 	mcTokens.Kill();
 
-	SafeKill(mpcLogs);
+	SafeKill(mpsLogs);
 
 	CSourceFile::Kill();
 }
@@ -106,9 +106,9 @@ bool CTranslationUnit::IsHeader(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CTranslationUnit::LogIncludes(void)
 {
-	if (mpcLogs)
+	if (mpsLogs)
 	{
-		if (mpcLogs->bLogIncludes)
+		if (mpsLogs->bLogIncludes)
 		{
 			return true;
 		}
@@ -133,7 +133,7 @@ bool CTranslationUnit::IsSystemFile(void) const
 //////////////////////////////////////////////////////////////////////////
 STULog* CTranslationUnit::GetLogs(void) const
 {
-	return mpcLogs;
+	return mpsLogs;
 }
 
 

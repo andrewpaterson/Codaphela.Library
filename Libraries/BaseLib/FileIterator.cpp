@@ -7,7 +7,7 @@
 //////////////////////////////////////////////////////////////////////////
 void CFileIterator::Init(void)
 {
-	miPackFileIndex = -1;
+	muiPackFileIndex = -1;
 	mbMoveOn = true;
 	mbFileSystem = false;
 

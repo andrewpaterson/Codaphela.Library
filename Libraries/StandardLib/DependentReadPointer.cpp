@@ -30,7 +30,7 @@ void CDependentReadPointer::Init(CEmbeddedObject** ppcPointedFrom, CBaseObject* 
 	mppcPointedFrom = ppcPointedFrom;
 	mpcContaining = pcContaining;
 	moiPointedTo = oiPointedTo;
-	miNumEmbedded = uiNumEmbedded;
-	miEmbeddedIndex = uiEmbeddedIndex;
+	muiNumEmbedded = uiNumEmbedded;
+	muiEmbeddedIndex = uiEmbeddedIndex;
 }
 

@@ -25,7 +25,7 @@ class CChars;
 class CTextPositionPrinter
 {
 protected:
-	STextPosition		mcTextPosition;
+	STextPosition		msTextPosition;
 	const char*			mszText;
 	lsize				miTextLength;
 	const char*			mszFilename;

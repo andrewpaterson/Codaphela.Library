@@ -15,7 +15,7 @@ void CIndexTreeNode::Init(CIndexTree* pcIndexTree, CIndexTreeNode* pcParent, siz
 	mpcIndexTree = pcIndexTree;
 	muiFirstIndex = (uint8)uiFirstIndex;
 	muiLastIndex = (uint8)uiLastIndex;
-	msFlags = 0;
+	muiFlags = 0;
 	muiIndexInParent = (uint8)uiIndexInParent;
 	mpcParent = pcParent;
 
@@ -40,7 +40,7 @@ void CIndexTreeNode::Init(CIndexTree* pcIndexTree, CIndexTreeNode* pcParent, siz
 	mpcParent = pcParent;
 	muiFirstIndex = 0;
 	muiLastIndex = 0;
-	msFlags = 0;
+	muiFlags = 0;
 	muiIndexInParent = (uint8)uiIndexInParent;
 	SetNodesEmpty(true);
 }
@@ -184,7 +184,7 @@ size CIndexTreeNode::GetIndexInParent(void) const
 //////////////////////////////////////////////////////////////////////////
 size CIndexTreeNode::GetFlags(void) const
 {
-	return msFlags;
+	return muiFlags;
 }
 
 
@@ -194,7 +194,7 @@ size CIndexTreeNode::GetFlags(void) const
 //////////////////////////////////////////////////////////////////////////
 size CIndexTreeNode::GetTransientFlags(void) const
 {
-	return msFlags & INDEX_TREE_NODE_TRANSIENT_FLAGS;
+	return muiFlags & INDEX_TREE_NODE_TRANSIENT_FLAGS;
 }
 
 
@@ -443,7 +443,7 @@ bool CIndexTreeNode::IsEmpty(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CIndexTreeNode::IsDirty(void) const
 {
-	return FixBool(msFlags & INDEX_TREE_NODE_FLAG_DIRTY_NODE);
+	return FixBool(muiFlags & INDEX_TREE_NODE_FLAG_DIRTY_NODE);
 }
 
 
@@ -453,7 +453,7 @@ bool CIndexTreeNode::IsDirty(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CIndexTreeNode::IsPathDirty(void) const
 {
-	return FixBool(msFlags & INDEX_TREE_NODE_FLAG_DIRTY_PATH);
+	return FixBool(muiFlags & INDEX_TREE_NODE_FLAG_DIRTY_PATH);
 }
 
 
@@ -463,7 +463,7 @@ bool CIndexTreeNode::IsPathDirty(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CIndexTreeNode::IsDeleted(void) const
 {
-	return FixBool(msFlags & INDEX_TREE_NODE_FLAG_DELETED_NODE);
+	return FixBool(muiFlags & INDEX_TREE_NODE_FLAG_DELETED_NODE);
 }
 
 
@@ -473,7 +473,7 @@ bool CIndexTreeNode::IsDeleted(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CIndexTreeNode::IsPathDeleted(void) const
 {
-	return FixBool(msFlags & INDEX_TREE_NODE_FLAG_DELETED_PATH);
+	return FixBool(muiFlags & INDEX_TREE_NODE_FLAG_DELETED_PATH);
 }
 
 
@@ -494,7 +494,7 @@ bool CIndexTreeNode::IsMagic(void) const
 bool CIndexTreeNode::HasFlags(size uiFlags)
 {
 	//True if any flag matches (including all flags matching).
-	return (msFlags & uiFlags) != 0;
+	return (muiFlags & uiFlags) != 0;
 }
 
 
@@ -504,7 +504,7 @@ bool CIndexTreeNode::HasFlags(size uiFlags)
 //////////////////////////////////////////////////////////////////////////
 void CIndexTreeNode::ClearFlags(size uiFlags)
 {
-	SetFlagByte(&msFlags, (uint8)uiFlags, false);
+	SetFlagByte(&muiFlags, (uint8)uiFlags, false);
 }
 
 
@@ -534,7 +534,7 @@ size CIndexTreeNode::GetLastIndex(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CIndexTreeNode::HasNodes(void) const
 {
-	return !FixBool(msFlags & INDEX_TREE_NODE_FLAG_NODES_EMPTY);
+	return !FixBool(muiFlags & INDEX_TREE_NODE_FLAG_NODES_EMPTY);
 }
 
 
@@ -544,7 +544,7 @@ bool CIndexTreeNode::HasNodes(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CIndexTreeNode::HasData(void) const
 {
-	return FixBool(msFlags & INDEX_TREE_NODE_FLAG_DATA);
+	return FixBool(muiFlags & INDEX_TREE_NODE_FLAG_DATA);
 }
 
 
@@ -554,7 +554,7 @@ bool CIndexTreeNode::HasData(void) const
 //////////////////////////////////////////////////////////////////////////
 void CIndexTreeNode::SetData(bool bHasData)
 {
-	return SetFlagByte(&msFlags, INDEX_TREE_NODE_FLAG_DATA, bHasData);
+	return SetFlagByte(&muiFlags, INDEX_TREE_NODE_FLAG_DATA, bHasData);
 }
 
 
@@ -596,7 +596,7 @@ bool CIndexTreeNode::ContainsIndex(size uiIndex)
 //////////////////////////////////////////////////////////////////////////
 void CIndexTreeNode::SetDirtyNode(bool bDirty)
 {
-	SetFlagByte(&msFlags, INDEX_TREE_NODE_FLAG_DIRTY_NODE, bDirty);
+	SetFlagByte(&muiFlags, INDEX_TREE_NODE_FLAG_DIRTY_NODE, bDirty);
 }
 
 
@@ -606,7 +606,7 @@ void CIndexTreeNode::SetDirtyNode(bool bDirty)
 //////////////////////////////////////////////////////////////////////////
 void CIndexTreeNode::SetDeletedNode(bool bDeleted)
 {
-	SetFlagByte(&msFlags, INDEX_TREE_NODE_FLAG_DELETED_NODE, bDeleted);
+	SetFlagByte(&muiFlags, INDEX_TREE_NODE_FLAG_DELETED_NODE, bDeleted);
 }
 
 
@@ -616,7 +616,7 @@ void CIndexTreeNode::SetDeletedNode(bool bDeleted)
 //////////////////////////////////////////////////////////////////////////
 void CIndexTreeNode::SetDirtyPath(bool bDirty)
 {
-	SetFlagByte(&msFlags, INDEX_TREE_NODE_FLAG_DIRTY_PATH, bDirty);
+	SetFlagByte(&muiFlags, INDEX_TREE_NODE_FLAG_DIRTY_PATH, bDirty);
 }
 
 
@@ -626,7 +626,7 @@ void CIndexTreeNode::SetDirtyPath(bool bDirty)
 //////////////////////////////////////////////////////////////////////////
 void CIndexTreeNode::SetDeletedPath(bool bDeleted)
 {
-	SetFlagByte(&msFlags, INDEX_TREE_NODE_FLAG_DELETED_PATH, bDeleted);
+	SetFlagByte(&muiFlags, INDEX_TREE_NODE_FLAG_DELETED_PATH, bDeleted);
 }
 
 
@@ -771,12 +771,12 @@ char* CIndexTreeNode::GetFlagsString(CChars* psz)
 {
 	bool	bAppendComma;
 
-	bAppendComma = psz->AppendFlag(msFlags, INDEX_TREE_NODE_FLAG_DIRTY_NODE, "DIRTY_NODE");
-	bAppendComma |= psz->AppendFlag(msFlags, INDEX_TREE_NODE_FLAG_DIRTY_PATH, "DIRTY_PATH", bAppendComma);
-	bAppendComma |= psz->AppendFlag(msFlags, INDEX_TREE_NODE_FLAG_DELETED_NODE, "DELETED_NODE", bAppendComma);
-	bAppendComma |= psz->AppendFlag(msFlags, INDEX_TREE_NODE_FLAG_DELETED_PATH, "DELETED_PATH", bAppendComma);
-	bAppendComma |= psz->AppendFlag(msFlags, INDEX_TREE_NODE_FLAG_DATA, "HAS_DATA", bAppendComma);
-	bAppendComma |= psz->AppendFlag(msFlags, INDEX_TREE_NODE_FLAG_NODES_EMPTY, "NODES_EMPTY", bAppendComma);
+	bAppendComma = psz->AppendFlag(muiFlags, INDEX_TREE_NODE_FLAG_DIRTY_NODE, "DIRTY_NODE");
+	bAppendComma |= psz->AppendFlag(muiFlags, INDEX_TREE_NODE_FLAG_DIRTY_PATH, "DIRTY_PATH", bAppendComma);
+	bAppendComma |= psz->AppendFlag(muiFlags, INDEX_TREE_NODE_FLAG_DELETED_NODE, "DELETED_NODE", bAppendComma);
+	bAppendComma |= psz->AppendFlag(muiFlags, INDEX_TREE_NODE_FLAG_DELETED_PATH, "DELETED_PATH", bAppendComma);
+	bAppendComma |= psz->AppendFlag(muiFlags, INDEX_TREE_NODE_FLAG_DATA, "HAS_DATA", bAppendComma);
+	bAppendComma |= psz->AppendFlag(muiFlags, INDEX_TREE_NODE_FLAG_NODES_EMPTY, "NODES_EMPTY", bAppendComma);
 	return psz->Text();
 }
 

@@ -36,9 +36,9 @@ class CDate
 {
 NAMED_CLASS(CDate)
 public:
-	int16	msYear;
-	int8	mcMonth;
-	int8	mcDay;
+	int16	miYear;
+	int8	miMonth;
+	int8	miDay;
 
 	void	Init(void);  //Sets date to today.
 	void	Init(int16 iYear, int8 iMonth, int8 iDay);

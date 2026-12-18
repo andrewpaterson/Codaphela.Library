@@ -7,7 +7,7 @@
 class CFileIterator
 {
 public:
-	uint32					miPackFileIndex;
+	uint32					muiPackFileIndex;
 	CPackFileIterator		mcPackFileIterator;
 	CFileSystemIterator		mcFileSystemIterator;
 	bool					mbMoveOn;

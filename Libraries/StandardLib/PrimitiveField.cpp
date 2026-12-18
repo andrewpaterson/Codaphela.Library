@@ -33,7 +33,7 @@ void CPrimitiveField::Init(CClass* pcFieldClass, ptrdiff_t iObjectOffset, ptrdif
 	//CClass only makes fields inside the object (the offsets aren't negative).
 	CField::Init(pcFieldClass, iObjectOffset, pcContainingClass, szName);
 	muiValueOffset = iValueOffset;
-	mpcIO = psIO;
+	mpsIO = psIO;
 }
 
 
@@ -107,6 +107,6 @@ size CPrimitiveField::GetNameOffset(void) const
 //////////////////////////////////////////////////////////////////////////
 SDataIO* CPrimitiveField::GetDataIO(void) const
 {
-	return mpcIO;
+	return mpsIO;
 }
 

@@ -31,7 +31,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 void CDefine::Init(CExternalString* pcName, int64 iID, CDefineMap* pcDefineMap)
 {
 	maszArguments.Init();
-	miFlags = ((pcDefineMap == NULL) ? 0 : DEFINE_FLAGS_IN_MAP);
+	muiFlags = ((pcDefineMap == NULL) ? 0 : DEFINE_FLAGS_IN_MAP);
 	mlliID = iID;
 	mpcDefineMap = pcDefineMap;
 	mszName.Init(pcName);
@@ -53,7 +53,7 @@ void CDefine::Kill(void)
 	macBody.Kill();
 	mszName.Kill();
 	maszArguments.Kill();
-	miFlags = DEFINE_FLAGS_KILLED;
+	muiFlags = DEFINE_FLAGS_KILLED;
 }
 
 
@@ -148,7 +148,7 @@ uint64 CDefine::ContentHash(void)
 	}
 
 	sz.Init();
-	sz.Append((int)(miFlags & (DEFINE_FLAGS_BRACKETED | DEFINE_FLAGS_SPECIAL | DEFINE_FLAGS_VARIADIC)));
+	sz.Append((int)(muiFlags & (DEFINE_FLAGS_BRACKETED | DEFINE_FLAGS_SPECIAL | DEFINE_FLAGS_VARIADIC)));
 	for (i = 0; i < maszArguments.NumElements(); i++)
 	{
 		sz.Append(',');
@@ -200,7 +200,7 @@ CArrayPreprocessedTokens* CDefine::GetBody(void)
 //////////////////////////////////////////////////////////////////////////
 void CDefine::SetVariadic(void)
 {
-	SetFlagInt(&miFlags, DEFINE_FLAGS_VARIADIC, true);
+	SetFlagInt(&muiFlags, DEFINE_FLAGS_VARIADIC, true);
 }
 
 
@@ -244,7 +244,7 @@ void CDefine::AppendBody(CChars* psz)
 //////////////////////////////////////////////////////////////////////////
 bool CDefine::IsBracketed(void) const
 {
-	return FixBool(miFlags & DEFINE_FLAGS_BRACKETED);
+	return FixBool(muiFlags & DEFINE_FLAGS_BRACKETED);
 }
 
 
@@ -254,7 +254,7 @@ bool CDefine::IsBracketed(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CDefine::IsVariadic(void) const
 {
-	return FixBool(miFlags & DEFINE_FLAGS_VARIADIC);
+	return FixBool(muiFlags & DEFINE_FLAGS_VARIADIC);
 }
 
 
@@ -264,7 +264,7 @@ bool CDefine::IsVariadic(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CDefine::IsSpecial(void) const
 {
-	return FixBool(miFlags & DEFINE_FLAGS_SPECIAL);
+	return FixBool(muiFlags & DEFINE_FLAGS_SPECIAL);
 }
 
 
@@ -274,7 +274,7 @@ bool CDefine::IsSpecial(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CDefine::IsInMap(void) const
 {
-	return FixBool(miFlags & DEFINE_FLAGS_IN_MAP);
+	return FixBool(muiFlags & DEFINE_FLAGS_IN_MAP);
 }
 
 
@@ -284,7 +284,7 @@ bool CDefine::IsInMap(void) const
 //////////////////////////////////////////////////////////////////////////
 void CDefine::SetSpecial(bool b)
 {
-	SetFlagInt(&miFlags, DEFINE_FLAGS_SPECIAL, b);
+	SetFlagInt(&muiFlags, DEFINE_FLAGS_SPECIAL, b);
 }
 
 
@@ -294,7 +294,7 @@ void CDefine::SetSpecial(bool b)
 //////////////////////////////////////////////////////////////////////////
 void CDefine::SetBracketed(bool b)
 {
-	SetFlagInt(&miFlags, DEFINE_FLAGS_BRACKETED, b);
+	SetFlagInt(&muiFlags, DEFINE_FLAGS_BRACKETED, b);
 }
 
 

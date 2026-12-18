@@ -1988,7 +1988,7 @@ void TestIndexTreeFileRead(void)
 
 	AssertTrue(cAccess.Flush());
 	pcHell = cIndexTree.GetNode("Hell", 4);
-	iOldFile = pcHell->GetFileIndex()->miFile;
+	iOldFile = pcHell->GetFileIndex()->muiFile;
 	pcFile = cIndexTree.GetFile(iOldFile);
 	AssertNotNull(pcFile);
 	AssertLSize(22, pcFile->GetDataSize());
@@ -2005,7 +2005,7 @@ void TestIndexTreeFileRead(void)
 	AssertTrue(cController.Begin());
 	AssertTrue(cAccess.PutStringString("Hell", "Fuzz"));
 	pcHell = cIndexTree.GetNode("Hell", 4);
-	iNewFile = pcHell->GetFileIndex()->miFile;
+	iNewFile = pcHell->GetFileIndex()->muiFile;
 	AssertTrue(iOldFile != iNewFile);
 	pcFile = cIndexTree.GetFile(iNewFile);
 	AssertNotNull(pcFile);
@@ -2028,7 +2028,7 @@ void TestIndexTreeFileRead(void)
 	AssertNotNull(cAccess.GetStringString("Hell", sz));
 	AssertString("Fuzz", sz);
 	pcHell = cIndexTree.GetNode("Hell", 4);
-	iNewFile = pcHell->GetFileIndex()->miFile;
+	iNewFile = pcHell->GetFileIndex()->muiFile;
 	AssertTrue(iOldFile == iNewFile);
 	AssertTrue(cController.End());
 	cIndexTree.Kill();

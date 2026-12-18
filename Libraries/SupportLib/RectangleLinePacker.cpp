@@ -34,7 +34,7 @@ void CRectangleLinePacker::Init(bool bLeftToRight, bool bPow2, int32 iOutsideEdg
 	miInnerEdgeWidth = iInnerEdgeWidth;
 	macRectangles.Init();
 	mbLeftToRight = bLeftToRight;
-	miSize.Init(-1, -1);
+	msSize.Init(-1, -1);
 	mbPow2 = bPow2;
 }
 
@@ -59,25 +59,25 @@ void CRectangleLinePacker::Pack(void)
 	if (macRectangles.NumElements() == 0)
 	{
 		//Nothing to pack, the same as the other packers.
-		miSize.Zero();
+		msSize.Zero();
 		return;
 	}
 
 	if (mbLeftToRight)
 	{
-		miSize.y = GetHighestRect() + miOutsideEdgeWidth*2;
-		miSize.x = PackLeftToRight();
+		msSize.y = GetHighestRect() + miOutsideEdgeWidth*2;
+		msSize.x = PackLeftToRight();
 	}
 	else
 	{
-		miSize.x = GetWidestRect() + miOutsideEdgeWidth*2;
-		miSize.y = PackTopToBottom();
+		msSize.x = GetWidestRect() + miOutsideEdgeWidth*2;
+		msSize.y = PackTopToBottom();
 	}
 
 	if (mbPow2)
 	{
-		miSize.x = GetPowerOf2SizeUp(miSize.x);
-		miSize.y = GetPowerOf2SizeUp(miSize.y);
+		msSize.x = GetPowerOf2SizeUp(msSize.x);
+		msSize.y = GetPowerOf2SizeUp(msSize.y);
 	}
 }
 
@@ -140,7 +140,7 @@ void CRectangleLinePacker::GetPackedRectangles(CArrayPackedRectangle* pacPackedR
 //////////////////////////////////////////////////////////////////////////
 SInt32Vec2 CRectangleLinePacker::GetPackedImageSize(void)
 {
-	return miSize;
+	return msSize;
 }
 
 
@@ -262,5 +262,5 @@ CArrayPackedRectangle* CRectangleLinePacker::GetRectangles(void) {return &macRec
 int32 CRectangleLinePacker::GetOutsideEdgeWidth(void) const {return miOutsideEdgeWidth;}
 int32 CRectangleLinePacker::GetInnerEdgeWidth(void) const {return miInnerEdgeWidth;}
 bool CRectangleLinePacker::IsLeftToRight(void) const {return mbLeftToRight;}
-SInt32Vec2 CRectangleLinePacker::GetSize(void) const {return miSize;}
+SInt32Vec2 CRectangleLinePacker::GetSize(void) const {return msSize;}
 bool CRectangleLinePacker::IsPow2(void) const {return mbPow2;}

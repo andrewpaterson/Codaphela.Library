@@ -33,7 +33,7 @@ class CImageCelMask : public CImageCel
 CONSTRUCTABLE(CImageCelMask);
 protected:
 	Ptr<CImage>		mpMaskImage;  //Which pixels in the sub image belong to this cel using the mask value.
-	uint16			miMask;
+	uint16			muiMask;
 	bool			mbFilled;
 
 public:

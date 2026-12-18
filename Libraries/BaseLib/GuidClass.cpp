@@ -32,7 +32,7 @@ void CGuidClass::Init(uint32 uiData1, uint16 uiData2, uint16 uiData3, uint8* pui
 	muiData1 = uiData1;
 	muiData2 = uiData2;
 	muiData3 = uiData3;
-	memcpy(maubData4, puiData4, 8);
+	memcpy(mauiData4, puiData4, 8);
 }
 
 
@@ -216,7 +216,7 @@ bool CGuidClass::Get0xFormat(CTextParser* pcParser, uint32 uiValue1)
 				return false;
 			}
 		}
-		maubData4[i] = (uint8)uiSmallRight;
+		mauiData4[i] = (uint8)uiSmallRight;
 	}
 
 	if (tOpenCurly == TRITRUE)
@@ -257,14 +257,14 @@ bool CGuidClass::Get32Format(CTextParser* pcParser, uint64 uiLeft)
 			muiData1 = (uint32)(uiLeft >> 32);
 			muiData2 = (uint16)((uiLeft & 0x00000000ffff0000LL) >> 16);
 			muiData3 = (uint16)(uiLeft & 0x000000000000ffffLL);
-			maubData4[0] = ((uint8*)&uiRight)[7];
-			maubData4[1] = ((uint8*)&uiRight)[6];
-			maubData4[2] = ((uint8*)&uiRight)[5];
-			maubData4[3] = ((uint8*)&uiRight)[4];
-			maubData4[4] = ((uint8*)&uiRight)[3];
-			maubData4[5] = ((uint8*)&uiRight)[2];
-			maubData4[6] = ((uint8*)&uiRight)[1];
-			maubData4[7] = ((uint8*)&uiRight)[0];
+			mauiData4[0] = ((uint8*)&uiRight)[7];
+			mauiData4[1] = ((uint8*)&uiRight)[6];
+			mauiData4[2] = ((uint8*)&uiRight)[5];
+			mauiData4[3] = ((uint8*)&uiRight)[4];
+			mauiData4[4] = ((uint8*)&uiRight)[3];
+			mauiData4[5] = ((uint8*)&uiRight)[2];
+			mauiData4[6] = ((uint8*)&uiRight)[1];
+			mauiData4[7] = ((uint8*)&uiRight)[0];
 			return true;
 		}
 	}
@@ -329,14 +329,14 @@ bool CGuidClass::Get8_4_4_4_12Format(CTextParser* pcParser, uint32 uiValue1)
 	muiData1 = uiValue1;
 	muiData2 = (uint16)uiValue2;
 	muiData3 = (uint16)uiValue3;
-	maubData4[0] = ((uint8*)&uiRight1)[1];
-	maubData4[1] = ((uint8*)&uiRight1)[0];
-	maubData4[2] = ((uint8*)&uiRight2)[5];
-	maubData4[3] = ((uint8*)&uiRight2)[4];
-	maubData4[4] = ((uint8*)&uiRight2)[3];
-	maubData4[5] = ((uint8*)&uiRight2)[2];
-	maubData4[6] = ((uint8*)&uiRight2)[1];
-	maubData4[7] = ((uint8*)&uiRight2)[0];
+	mauiData4[0] = ((uint8*)&uiRight1)[1];
+	mauiData4[1] = ((uint8*)&uiRight1)[0];
+	mauiData4[2] = ((uint8*)&uiRight2)[5];
+	mauiData4[3] = ((uint8*)&uiRight2)[4];
+	mauiData4[4] = ((uint8*)&uiRight2)[3];
+	mauiData4[5] = ((uint8*)&uiRight2)[2];
+	mauiData4[6] = ((uint8*)&uiRight2)[1];
+	mauiData4[7] = ((uint8*)&uiRight2)[0];
 	return true;
 }
 
@@ -354,7 +354,7 @@ void CGuidClass::Append(CChars* psz)
 	psz->Append('-');
 	psz->AppendHexHiLo(&muiData3, 2);
 	psz->Append('-');
-	psz->AppendHexHiLo(maubData4, 8);
+	psz->AppendHexHiLo(mauiData4, 8);
 	psz->Append('}');
 }
 

@@ -85,8 +85,8 @@ static uint16 NumberCombineNibbles(uint16 uiHigh, uint16 uiLow, int16 iNibbles)
 void CNumber::PrivateInit(void)
 {
 	memset(this, 0, NUMBER_SIZE(DEFAULT_WHOLE_NUMBERS, DEFAULT_DECIMALS));
-	mcMaxWholeNumbers = DEFAULT_WHOLE_NUMBERS;
-	mcMaxDecimals = DEFAULT_DECIMALS;
+	miMaxWholeNumbers = DEFAULT_WHOLE_NUMBERS;
+	miMaxDecimals = DEFAULT_DECIMALS;
 }
 
 
@@ -97,8 +97,8 @@ void CNumber::PrivateInit(void)
 void CNumber::PrivateInit(size uiWholeNumbers, size uiMaxDecimals)
 {
 	memset(this, 0, NUMBER_SIZE(uiWholeNumbers, uiMaxDecimals));
-	mcMaxWholeNumbers = (int16)uiWholeNumbers;
-	mcMaxDecimals = (int16)uiMaxDecimals;
+	miMaxWholeNumbers = (int16)uiWholeNumbers;
+	miMaxDecimals = (int16)uiMaxDecimals;
 }
 
 
@@ -156,7 +156,7 @@ CNumber* CNumber::Init(int32 iNumber, int16 iMaxWholeNumbers, int16 iMaxDecimals
 	{
 		iRemainder = iNumber % 10;
 		iNumber = iNumber / 10;
-		if (iCount >= mcMaxWholeNumbers)
+		if (iCount >= miMaxWholeNumbers)
 		{
 			return Overflow(GetSign());
 		}
@@ -259,7 +259,7 @@ CNumber* CNumber::Init(float32 ff, int16 iMaxWholeNumbers, int16 iMaxDecimals)
 	}
 	else if (e == 0)  //V=(-1)**S * 2 ** (-126) * (0.F) These are "unnormalized" values.
 	{
-		//This only becomes import if #mcMaxDecimals > 37.
+		//This only becomes import if #miMaxDecimals > 37.
 		SetFirstNonZerotDigit(1);
 		SetLastNonZeroDigit(1);
 		SetFlag(NUMBER_FLAGS_UNDERFLOW);
@@ -400,7 +400,7 @@ CNumber* CNumber::Init(const char* szNumber, int16 iMaxWholeNumbers, int16 iMaxD
 	if (iNonZero == -1)
 	{
 		cStack.Kill();
-		Zero(mcMaxWholeNumbers, mcMaxDecimals);
+		Zero(miMaxWholeNumbers, miMaxDecimals);
 		return this;
 	}
 
@@ -409,16 +409,16 @@ CNumber* CNumber::Init(const char* szNumber, int16 iMaxWholeNumbers, int16 iMaxD
 		iDecimalPoint = iPos;
 	}
 
-	if (iDecimalPoint - iNonZero > mcMaxWholeNumbers)
+	if (iDecimalPoint - iNonZero > miMaxWholeNumbers)
 	{
 		cStack.Kill();
 		return Overflow(iSign);
 	}
 
-	if (iPos - iDecimalPoint > mcMaxDecimals)
+	if (iPos - iDecimalPoint > miMaxDecimals)
 	{
 		//Only digits that aren't 0 are lost.
-		for (i = (size)(iDecimalPoint + mcMaxDecimals); i < (size)iPos; i++)
+		for (i = (size)(iDecimalPoint + miMaxDecimals); i < (size)iPos; i++)
 		{
 			if (cDigits[i] != 0)
 			{
@@ -426,10 +426,10 @@ CNumber* CNumber::Init(const char* szNumber, int16 iMaxWholeNumbers, int16 iMaxD
 				break;
 			}
 		}
-		iPos = iPos - (iPos - iDecimalPoint - mcMaxDecimals);
+		iPos = iPos - (iPos - iDecimalPoint - miMaxDecimals);
 	}
 
-	for (i = (size)((iDecimalPoint > mcMaxWholeNumbers) ? (iDecimalPoint - mcMaxWholeNumbers) : 0); i < (size)iPos; i++)
+	for (i = (size)((iDecimalPoint > miMaxWholeNumbers) ? (iDecimalPoint - miMaxWholeNumbers) : 0); i < (size)iPos; i++)
 	{
 		//cDigits[0] is the digit iDecimalPoint (the digits after the point skip 0); leading zeros past the biggest
 		//whole number are left out.
@@ -461,7 +461,7 @@ CNumber* CNumber::Init(const char* szNumber, size iLen)
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::Init(CNumber* pcNumber, int16 iMaxWholeNumbers, int16 iMaxDecimals)
 {
-	if ((iMaxWholeNumbers == pcNumber->mcMaxWholeNumbers) && (iMaxDecimals == pcNumber->mcMaxDecimals))
+	if ((iMaxWholeNumbers == pcNumber->miMaxWholeNumbers) && (iMaxDecimals == pcNumber->miMaxDecimals))
 	{
 		memcpy(this, pcNumber, NUMBER_SIZE(iMaxWholeNumbers, iMaxDecimals));
 		return this;
@@ -480,7 +480,7 @@ CNumber* CNumber::Init(CNumber* pcNumber, int16 iMaxWholeNumbers, int16 iMaxDeci
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::Init(CNumber* pcNumber)
 {
-	if ((DEFAULT_WHOLE_NUMBERS == pcNumber->mcMaxWholeNumbers) && (DEFAULT_DECIMALS == pcNumber->mcMaxDecimals))
+	if ((DEFAULT_WHOLE_NUMBERS == pcNumber->miMaxWholeNumbers) && (DEFAULT_DECIMALS == pcNumber->miMaxDecimals))
 	{
 		memcpy(this, pcNumber, NUMBER_SIZE(DEFAULT_WHOLE_NUMBERS, DEFAULT_DECIMALS));
 		return this;
@@ -673,8 +673,8 @@ CNumber* CNumber::Copy(CNumber* pcNumber)
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::NotANumber(void)
 {
-	mcFirstDigit = 0;
-	mcLastDigit = 0;
+	miFirstDigit = 0;
+	miLastDigit = 0;
 	SetFlag(NUMBER_FLAGS_NAN);
 	return this;
 }
@@ -686,8 +686,8 @@ CNumber* CNumber::NotANumber(void)
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::DivisionByZero(void)
 {
-	mcFirstDigit = 0;
-	mcLastDigit = 0;
+	miFirstDigit = 0;
+	miLastDigit = 0;
 	SetFlag(NUMBER_FLAGS_DIVISION_BY_ZERO);
 	return this;
 }
@@ -699,8 +699,8 @@ CNumber* CNumber::DivisionByZero(void)
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::Overflow(int16 iSign)
 {
-	mcFirstDigit = 0;
-	mcLastDigit = 0;
+	miFirstDigit = 0;
+	miLastDigit = 0;
 	SetSign(iSign);
 	SetFlag(NUMBER_FLAGS_OVERFLOW);
 	return this;
@@ -811,9 +811,9 @@ void CNumber::AddBinaryOne(int16 iBinaryExponent)
 {
 	CNumber*	pcNumber;
 
-	pcNumber = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+	pcNumber = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
 
-	pcNumber->BinaryOne(iBinaryExponent, mcMaxWholeNumbers, mcMaxDecimals);
+	pcNumber->BinaryOne(iBinaryExponent, miMaxWholeNumbers, miMaxDecimals);
 	Add(pcNumber);
 	gcNumberControl.Remove();
 }
@@ -825,7 +825,7 @@ void CNumber::AddBinaryOne(int16 iBinaryExponent)
 //////////////////////////////////////////////////////////////////////////
 void CNumber::SetFirstNonZerotDigit(int16 iDigit)
 {
-	mcFirstDigit = iDigit;
+	miFirstDigit = iDigit;
 }
 
 
@@ -835,7 +835,7 @@ void CNumber::SetFirstNonZerotDigit(int16 iDigit)
 //////////////////////////////////////////////////////////////////////////
 void CNumber::SetLastNonZeroDigit(int16 iDigit)
 {
-	mcLastDigit = iDigit;
+	miLastDigit = iDigit;
 }
 
 
@@ -845,7 +845,7 @@ void CNumber::SetLastNonZeroDigit(int16 iDigit)
 //////////////////////////////////////////////////////////////////////////
 int16 CNumber::GetFirstNonZeroDigit(void)
 {
-	return mcFirstDigit;
+	return miFirstDigit;
 }
 
 
@@ -855,7 +855,7 @@ int16 CNumber::GetFirstNonZeroDigit(void)
 //////////////////////////////////////////////////////////////////////////
 int16 CNumber::GetLastNonZeroDigit(void)
 {
-	return mcLastDigit;
+	return miLastDigit;
 }
 
 
@@ -989,7 +989,7 @@ bool CNumber::IsEven(void)
 //////////////////////////////////////////////////////////////////////////
 bool CNumber::IsDivisionByZero(void) const
 {
-	return mcFlags & NUMBER_FLAGS_DIVISION_BY_ZERO;
+	return miFlags & NUMBER_FLAGS_DIVISION_BY_ZERO;
 }
 
 
@@ -1021,7 +1021,7 @@ bool CNumber::IsError(void) const
 //////////////////////////////////////////////////////////////////////////
 void CNumber::SetFlag(int16 iFlag)
 {
-	mcFlags |= iFlag;
+	miFlags |= iFlag;
 }
 
 
@@ -1031,7 +1031,7 @@ void CNumber::SetFlag(int16 iFlag)
 //////////////////////////////////////////////////////////////////////////
 void CNumber::ClearFlag(int16 iFlag)
 {
-	mcFlags &= ~iFlag;
+	miFlags &= ~iFlag;
 }
 
 
@@ -1061,7 +1061,7 @@ int16 CNumber::GetDecimals(void)
 //////////////////////////////////////////////////////////////////////////
 int16 CNumber::GetMaxWholeNumbers(void) const
 {
-	return mcMaxWholeNumbers;
+	return miMaxWholeNumbers;
 }
 
 
@@ -1071,7 +1071,7 @@ int16 CNumber::GetMaxWholeNumbers(void) const
 //////////////////////////////////////////////////////////////////////////
 int16 CNumber::GetMaxDecimals(void) const
 {
-	return mcMaxDecimals;
+	return miMaxDecimals;
 }
 
 
@@ -1142,13 +1142,13 @@ int16 CNumber::PrivateFindNonZero(bool bDown)
 
 	iFirst = GetFirstNonZeroDigit();
 	iLast = GetLastNonZeroDigit();
-	if (iFirst > mcMaxWholeNumbers)
+	if (iFirst > miMaxWholeNumbers)
 	{
-		iFirst = mcMaxWholeNumbers;
+		iFirst = miMaxWholeNumbers;
 	}
-	if (iLast < -mcMaxDecimals)
+	if (iLast < -miMaxDecimals)
 	{
-		iLast = -mcMaxDecimals;
+		iLast = -miMaxDecimals;
 	}
 	if (iFirst < iLast)
 	{
@@ -1203,7 +1203,7 @@ int16 CNumber::PrivateFindNonZero(bool bDown)
 //////////////////////////////////////////////////////////////////////////
 int16 CNumber::PositionDigit(int16 iPosition)
 {
-	iPosition = (int16)(iPosition - NUMBER_WORD_DIGITS(mcMaxDecimals));
+	iPosition = (int16)(iPosition - NUMBER_WORD_DIGITS(miMaxDecimals));
 	return (int16)((iPosition >= 0) ? (iPosition + 1) : iPosition);
 }
 
@@ -1310,8 +1310,8 @@ void CNumber::RoundSignificant(int16 iSignificantDigits)
 		cBeyondDigit = GetDigitUnsafe(iBeyondLast);
 		if (cBeyondDigit >= 5)
 		{
-			pcRound = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-			pcRound->Digit(iNewLast, 1 * GetSign(), mcMaxWholeNumbers, mcMaxDecimals);
+			pcRound = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+			pcRound->Digit(iNewLast, 1 * GetSign(), miMaxWholeNumbers, miMaxDecimals);
 			Add(pcRound);
 			gcNumberControl.Remove();
 		}
@@ -1376,16 +1376,16 @@ void CNumber::PrivateZeroEnds(void)
 	int16	iLast;
 
 	iFirst = OffsetDigit(GetFirstNonZeroDigit(), 1);
-	if (iFirst <= mcMaxWholeNumbers)
+	if (iFirst <= miMaxWholeNumbers)
 	{
-		PrivateZeroPositions(DigitPosition(mcMaxWholeNumbers), DigitPosition(iFirst));
+		PrivateZeroPositions(DigitPosition(miMaxWholeNumbers), DigitPosition(iFirst));
 	}
 
 	iLast = GetLastNonZeroDigit();
-	if (iLast > -mcMaxDecimals)
+	if (iLast > -miMaxDecimals)
 	{
 		iLast = OffsetDigit(iLast, -1);
-		PrivateZeroDigits(iLast, -mcMaxDecimals);
+		PrivateZeroDigits(iLast, -miMaxDecimals);
 	}
 }
 
@@ -1427,8 +1427,8 @@ CNumber* CNumber::Ceiling(void)
 	CNumber*	pcTemp;
 	CNumber*	pcOne;
 
-	pcTemp = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	pcTemp->Init(this, mcMaxWholeNumbers, mcMaxDecimals);
+	pcTemp = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	pcTemp->Init(this, miMaxWholeNumbers, miMaxDecimals);
 
 	pcTemp->Fractional();
 
@@ -1436,7 +1436,7 @@ CNumber* CNumber::Ceiling(void)
 
 	if (!pcTemp->IsZero())
 	{
-		pcOne = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+		pcOne = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
 		pcOne->One();
 		Add(pcOne);
 		gcNumberControl.Remove();
@@ -1496,23 +1496,23 @@ CNumber* CNumber::Shift(int16 iOffset)
 	iOldLast = GetLastNonZeroDigit();
 
 	iFirst = OffsetDigit(iOldFirst, iOffset);
-	if (iFirst > mcMaxWholeNumbers)
+	if (iFirst > miMaxWholeNumbers)
 	{
 		return Overflow(GetSign());
 	}
-	if (iFirst < -mcMaxDecimals)
+	if (iFirst < -miMaxDecimals)
 	{
 		//Every digit is shifted past the smallest decimal.
-		Init(mcMaxWholeNumbers, mcMaxDecimals);
+		Init(miMaxWholeNumbers, miMaxDecimals);
 		SetFlag(NUMBER_FLAGS_UNDERFLOW);
 		return this;
 	}
 
 	iLast = OffsetDigit(iOldLast, iOffset);
-	if (iLast < -mcMaxDecimals)
+	if (iLast < -miMaxDecimals)
 	{
 		SetFlag(NUMBER_FLAGS_UNDERFLOW);
-		iLast = -mcMaxDecimals;
+		iLast = -miMaxDecimals;
 	}
 	PrivateShiftNibbles(iOffset, iOldFirst, iOldLast);
 	SetFirstNonZerotDigit(iFirst);
@@ -1566,8 +1566,8 @@ bool CNumber::IsClean(void)
 	CNumber*	pcTest;
 	bool		bResult;
 
-	pcTest = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	pcTest->Init(this, mcMaxWholeNumbers, mcMaxDecimals);
+	pcTest = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	pcTest->Init(this, miMaxWholeNumbers, miMaxDecimals);
 	pcTest->Clean();
 	bResult = Equals(pcTest);
 	gcNumberControl.Remove();
@@ -1617,7 +1617,7 @@ size CNumber::GetDigitsBetween(void)
 //////////////////////////////////////////////////////////////////////////
 bool CNumber::IsNAN(void) const
 {
-	return mcFlags & NUMBER_FLAGS_NAN;
+	return miFlags & NUMBER_FLAGS_NAN;
 }
 
 
@@ -1627,7 +1627,7 @@ bool CNumber::IsNAN(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CNumber::IsUnderflow(void) const
 {
-	return mcFlags & NUMBER_FLAGS_UNDERFLOW;
+	return miFlags & NUMBER_FLAGS_UNDERFLOW;
 }
 
 
@@ -1637,7 +1637,7 @@ bool CNumber::IsUnderflow(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CNumber::IsOverflow(void) const
 {
-	return mcFlags & NUMBER_FLAGS_OVERFLOW;
+	return miFlags & NUMBER_FLAGS_OVERFLOW;
 }
 
 
@@ -1647,7 +1647,7 @@ bool CNumber::IsOverflow(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CNumber::IsNegative(void) const
 {
-	return FixBool(mcFlags & NUMBER_FLAGS_NEGATIVE);
+	return FixBool(miFlags & NUMBER_FLAGS_NEGATIVE);
 }
 
 
@@ -1724,7 +1724,7 @@ bool CNumber::PrivateEquals(CNumber* pcNumber, int16 iDecimals)
 //////////////////////////////////////////////////////////////////////////
 bool CNumber::Equals(CNumber* pcNumber)
 {
-	return PrivateEquals(pcNumber, mcMaxDecimals);
+	return PrivateEquals(pcNumber, miMaxDecimals);
 }
 
 
@@ -2028,10 +2028,10 @@ CNumber* CNumber::Add(CNumber* pcNumber)
 		}
 		else
 		{
-			pcTemp = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-			pcTemp->Init(pcNumber, mcMaxWholeNumbers, mcMaxDecimals);
+			pcTemp = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+			pcTemp->Init(pcNumber, miMaxWholeNumbers, miMaxDecimals);
 			pcTemp->PrivateSubtract(this);
-			Copy(pcTemp, mcMaxWholeNumbers, mcMaxDecimals);
+			Copy(pcTemp, miMaxWholeNumbers, miMaxDecimals);
 			gcNumberControl.Remove();
 			SetSign(-1);
 		}
@@ -2045,10 +2045,10 @@ CNumber* CNumber::Add(CNumber* pcNumber)
 		}
 		else
 		{
-			pcTemp = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-			pcTemp->Init(pcNumber, mcMaxWholeNumbers, mcMaxDecimals);
+			pcTemp = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+			pcTemp->Init(pcNumber, miMaxWholeNumbers, miMaxDecimals);
 			pcTemp->PrivateSubtract(this);
-			Copy(pcTemp, mcMaxWholeNumbers, mcMaxDecimals);
+			Copy(pcTemp, miMaxWholeNumbers, miMaxDecimals);
 			gcNumberControl.Remove();
 		}
 	}
@@ -2087,10 +2087,10 @@ CNumber* CNumber::Subtract(CNumber* pcNumber)
 		}
 		else
 		{
-			pcTemp = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-			pcTemp->Init(pcNumber, mcMaxWholeNumbers, mcMaxDecimals);
+			pcTemp = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+			pcTemp->Init(pcNumber, miMaxWholeNumbers, miMaxDecimals);
 			pcTemp->PrivateSubtract(this);
-			Copy(pcTemp, mcMaxWholeNumbers, mcMaxDecimals);
+			Copy(pcTemp, miMaxWholeNumbers, miMaxDecimals);
 			gcNumberControl.Remove();
 			SetSign(1);
 		}
@@ -2103,10 +2103,10 @@ CNumber* CNumber::Subtract(CNumber* pcNumber)
 		}
 		else
 		{
-			pcTemp = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-			pcTemp->Init(pcNumber, mcMaxWholeNumbers, mcMaxDecimals);
+			pcTemp = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+			pcTemp->Init(pcNumber, miMaxWholeNumbers, miMaxDecimals);
 			pcTemp->PrivateSubtract(this);
-			Copy(pcTemp, mcMaxWholeNumbers, mcMaxDecimals);
+			Copy(pcTemp, miMaxWholeNumbers, miMaxDecimals);
 			SetSign(-1);
 			gcNumberControl.Remove();
 		}
@@ -2161,7 +2161,7 @@ void CNumber::PrivateAdd(CNumber* pcNumber)
 	{
 		iFirst = iOtherFirstDigit;
 	}
-	if (iFirst > mcMaxWholeNumbers)
+	if (iFirst > miMaxWholeNumbers)
 	{
 		Overflow(GetSign());
 		return;
@@ -2174,7 +2174,7 @@ void CNumber::PrivateAdd(CNumber* pcNumber)
 		return;
 	}
 
-	if (iFirst < mcMaxWholeNumbers)
+	if (iFirst < miMaxWholeNumbers)
 	{
 		iFirst = OffsetDigit(iFirst, 1);
 	}
@@ -2206,7 +2206,7 @@ uint16 CNumber::PrivateAddWords(CNumber* pcNumber, int16 iFirst, int16 iLast, bo
 
 	iLow = (int16)(DigitPosition(iLast) >> 2);
 	iHigh = (int16)(DigitPosition(iFirst) >> 2);
-	iDelta = (int16)((NUMBER_WORD_DIGITS(mcMaxDecimals) - NUMBER_WORD_DIGITS(pcNumber->mcMaxDecimals)) >> 2);
+	iDelta = (int16)((NUMBER_WORD_DIGITS(miMaxDecimals) - NUMBER_WORD_DIGITS(pcNumber->miMaxDecimals)) >> 2);
 
 	//The words pcNumber has.
 	if (iLow < iDelta)
@@ -2304,10 +2304,10 @@ int16 CNumber::PrivateLowestLast(CNumber* pcNumber)
 	int16	iLast;
 
 	iLast = pcNumber->GetLastNonZeroDigit();
-	if (iLast < -mcMaxDecimals)
+	if (iLast < -miMaxDecimals)
 	{
 		SetFlag(NUMBER_FLAGS_UNDERFLOW);
-		iLast = -mcMaxDecimals;
+		iLast = -miMaxDecimals;
 	}
 	if (iLast < GetLastNonZeroDigit())
 	{
@@ -2327,7 +2327,7 @@ bool CNumber::PrivateAboveMaximum(void)
 {
 	int16	i;
 
-	for (i = (int16)(DigitPosition(mcMaxWholeNumbers) + 1); i < NumWords() * 4; i++)
+	for (i = (int16)(DigitPosition(miMaxWholeNumbers) + 1); i < NumWords() * 4; i++)
 	{
 		if (GetNibble(i) != 0)
 		{
@@ -2365,7 +2365,7 @@ CNumber* CNumber::Multiply(CNumber* pcMultiplicand)
 
 	if ((pcMultiplicand->IsZero()) || (IsZero()))
 	{
-		return Zero(mcMaxWholeNumbers, mcMaxDecimals);
+		return Zero(miMaxWholeNumbers, miMaxDecimals);
 	}
 
 	iThisLastDigit = GetLastNonZeroDigit();
@@ -2374,19 +2374,19 @@ CNumber* CNumber::Multiply(CNumber* pcMultiplicand)
 	iMultiplicandLastDigit = pcMultiplicand->GetLastNonZeroDigit();
 	iMultiplicandFirstDigit = pcMultiplicand->GetFirstNonZeroDigit();
 
-	iDecimals = mcMaxDecimals + 3;
+	iDecimals = miMaxDecimals + 3;
 
 	//The result has three more decimals than this.  The multiples of this (by 1 to 9, each a word longer than this
 	//to take the carries) are made one from the one before as the multiplicand's digits need them.
 	iThisWords = NumWords();
-	pcResult = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+	pcResult = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
 	if (!pcResult)
 	{
 		return NULL;
 	}
-	pcPlaced = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+	pcPlaced = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
 	pcMultiples = gcNumberControl.Add((int16)(9 * 4 * (iThisWords + 1)), 0);
-	pcResult->Init(mcMaxWholeNumbers, iDecimals);
+	pcResult->Init(miMaxWholeNumbers, iDecimals);
 	memset(pcMultiples->mauiDigits, 0, (size_t)(iThisWords + 1) * sizeof(uint16));
 	memcpy(pcMultiples->mauiDigits, mauiDigits, (size_t)iThisWords * sizeof(uint16));
 	cMost = 1;
@@ -2406,7 +2406,7 @@ CNumber* CNumber::Multiply(CNumber* pcMultiplicand)
 
 		//The line is this times the digit, moved up by the digit's power of ten.  Its first digit past the biggest
 		//whole number overflows; when its last is past the result's smallest decimal the digits beyond are lost.
-		if (OffsetDigit(iThisFirstDigit, iOtherDigit) > mcMaxWholeNumbers)
+		if (OffsetDigit(iThisFirstDigit, iOtherDigit) > miMaxWholeNumbers)
 		{
 			gcNumberControl.Remove(3);
 			return Overflow(GetSign() * pcMultiplicand->GetSign());
@@ -2424,7 +2424,7 @@ CNumber* CNumber::Multiply(CNumber* pcMultiplicand)
 		}
 
 		//A nibble of this at position p is at p + iShift in the result.
-		iShift = (int16)(NUMBER_WORD_DIGITS(iDecimals) - NUMBER_WORD_DIGITS(mcMaxDecimals) + iOtherDigit);
+		iShift = (int16)(NUMBER_WORD_DIGITS(iDecimals) - NUMBER_WORD_DIGITS(miMaxDecimals) + iOtherDigit);
 		pauiMultiple = &pcMultiples->mauiDigits[(cOtherDigit - 1) * (iThisWords + 1)];
 		if (!pcResult->PrivateAddPlaced(pauiMultiple, iThisWords + 1, iShift, pcPlaced->mauiDigits))
 		{
@@ -2433,11 +2433,11 @@ CNumber* CNumber::Multiply(CNumber* pcMultiplicand)
 		}
 	}
 
-	pcResult->SetFirstNonZerotDigit(mcMaxWholeNumbers);
+	pcResult->SetFirstNonZerotDigit(miMaxWholeNumbers);
 	pcResult->SetLastNonZeroDigit(-iDecimals);
 	pcResult->SetSign(GetSign() * pcMultiplicand->GetSign());
 	pcResult->PrivateFindEnds();
-	Init(pcResult, mcMaxWholeNumbers, mcMaxDecimals);
+	Init(pcResult, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove(3);
 	return this;
 }
@@ -2546,20 +2546,20 @@ CNumber* CNumber::Divide(CNumber* pcDivisorIn)
 	if (PrivateError(pcDivisorIn)) return this;
 	if (pcDivisorIn->IsZero()) return DivisionByZero();
 
-	iDecimals = mcMaxDecimals + 3;
+	iDecimals = miMaxDecimals + 3;
 
-	pcDivisor = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcPartialDividend = gcNumberControl.Add(mcMaxWholeNumbers + 1, iDecimals);
-	pcQuotient = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+	pcDivisor = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcPartialDividend = gcNumberControl.Add(miMaxWholeNumbers + 1, iDecimals);
+	pcQuotient = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
 
-	pcDivisor->Init(pcDivisorIn, mcMaxWholeNumbers, iDecimals);
+	pcDivisor->Init(pcDivisorIn, miMaxWholeNumbers, iDecimals);
 	pcDivisor->Absolute();
 	iLastDivisorDigit = pcDivisor->GetLastNonZeroDigit();
 
 	iDividendDigit = GetFirstNonZeroDigit();
 	iLastDigit = GetLastNonZeroDigit();
 	cThisDigit = GetDigitUnsafe(iDividendDigit);
-	pcPartialDividend->Digit(iLastDivisorDigit, cThisDigit, mcMaxWholeNumbers + 1, iDecimals);
+	pcPartialDividend->Digit(iLastDivisorDigit, cThisDigit, miMaxWholeNumbers + 1, iDecimals);
 
 	if (iLastDivisorDigit > 0)
 	{
@@ -2568,12 +2568,12 @@ CNumber* CNumber::Divide(CNumber* pcDivisorIn)
 	iQuotientDigit = OffsetDigit(iDividendDigit, -iLastDivisorDigit);
 	iLastDivisorDigit = pcDivisor->GetLastNonZeroDigit();
 
-	pcQuotient->Init(mcMaxWholeNumbers, iDecimals);
+	pcQuotient->Init(miMaxWholeNumbers, iDecimals);
 	for (;;)
 	{
 		cPartialQuotient = pcPartialDividend->PrivateDivide(pcDivisor, &bExact);
 
-		if (!((iQuotientDigit > mcMaxWholeNumbers) && (cPartialQuotient == 0)))
+		if (!((iQuotientDigit > miMaxWholeNumbers) && (cPartialQuotient == 0)))
 		{
 			pcQuotient->SetDigit(iQuotientDigit, cPartialQuotient);
 			if (pcQuotient->IsOverflow())
@@ -2599,7 +2599,7 @@ CNumber* CNumber::Divide(CNumber* pcDivisorIn)
 			{
 				break;
 			}
-			pcPartialDividend->Digit(iLastDivisorDigit, cThisDigit, mcMaxWholeNumbers + 1, iDecimals);
+			pcPartialDividend->Digit(iLastDivisorDigit, cThisDigit, miMaxWholeNumbers + 1, iDecimals);
 		}
 		else
 		{
@@ -2610,7 +2610,7 @@ CNumber* CNumber::Divide(CNumber* pcDivisorIn)
 
 	pcQuotient->SetSign(GetSign() * pcDivisorIn->GetSign());
 	pcQuotient->Clean();
-	Init(pcQuotient, mcMaxWholeNumbers, mcMaxDecimals);
+	Init(pcQuotient, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove(3);
 	return this;
 }
@@ -2755,8 +2755,8 @@ void CNumber::PrivateIntegerFactorial(int16 iN, int16 iMaxWholeNumbers, int16 iM
 		return;
 	}
 
-	pcI = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	pcI->One(mcMaxWholeNumbers, mcMaxDecimals);
+	pcI = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	pcI->One(miMaxWholeNumbers, miMaxDecimals);
 	for (i = 1; i <= (uint16)iN; i++)
 	{
 		Multiply(pcI);
@@ -2788,38 +2788,38 @@ void CNumber::PrivateIntegerRoot(CNumber* pcRoot)
 	int32		iDecimals;
 	CNumber*	pcThis;
 
-	iDecimals = mcMaxDecimals + 3;
+	iDecimals = miMaxDecimals + 3;
 
-	pcX_k = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcX_k1 = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcOne = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcOneOverRoot = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcRootMinusOne = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcX_kTimesRootMinusOne = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcX_kToPowerRootMinusOne = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcBaseOver = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcThis = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+	pcX_k = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcX_k1 = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcOne = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcOneOverRoot = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcRootMinusOne = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcX_kTimesRootMinusOne = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcX_kToPowerRootMinusOne = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcBaseOver = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcThis = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
 
-	pcThis->Init(this, mcMaxWholeNumbers, iDecimals);
-	pcOne->One(mcMaxWholeNumbers, iDecimals);
-	pcX_k->One(mcMaxWholeNumbers, iDecimals);
+	pcThis->Init(this, miMaxWholeNumbers, iDecimals);
+	pcOne->One(miMaxWholeNumbers, iDecimals);
+	pcX_k->One(miMaxWholeNumbers, iDecimals);
 
-	pcRootMinusOne->Init(pcRoot, mcMaxWholeNumbers, iDecimals)->Decrement();
-	pcOneOverRoot->Init(pcRoot, mcMaxWholeNumbers, iDecimals)->Inverse();
+	pcRootMinusOne->Init(pcRoot, miMaxWholeNumbers, iDecimals)->Decrement();
+	pcOneOverRoot->Init(pcRoot, miMaxWholeNumbers, iDecimals)->Inverse();
 
 	for (iIterations = 0; ; iIterations++)
 	{
-		pcX_kTimesRootMinusOne->Init(pcX_k, mcMaxWholeNumbers, iDecimals)->Multiply(pcRootMinusOne);
-		pcX_kToPowerRootMinusOne->Init(pcX_k, mcMaxWholeNumbers, iDecimals)->PrivateIntegerExponent(pcRootMinusOne);
-		pcBaseOver->Init(pcThis, mcMaxWholeNumbers, iDecimals)->Divide(pcX_kToPowerRootMinusOne);
-		pcX_k1->Init(pcBaseOver, mcMaxWholeNumbers, iDecimals)->Add(pcX_kTimesRootMinusOne);
+		pcX_kTimesRootMinusOne->Init(pcX_k, miMaxWholeNumbers, iDecimals)->Multiply(pcRootMinusOne);
+		pcX_kToPowerRootMinusOne->Init(pcX_k, miMaxWholeNumbers, iDecimals)->PrivateIntegerExponent(pcRootMinusOne);
+		pcBaseOver->Init(pcThis, miMaxWholeNumbers, iDecimals)->Divide(pcX_kToPowerRootMinusOne);
+		pcX_k1->Init(pcBaseOver, miMaxWholeNumbers, iDecimals)->Add(pcX_kTimesRootMinusOne);
 		pcX_k1->Multiply(pcOneOverRoot);
-		if (pcX_k1->PrivateEquals(pcX_k, mcMaxDecimals))
+		if (pcX_k1->PrivateEquals(pcX_k, miMaxDecimals))
 		{
-			Init(pcX_k1, mcMaxWholeNumbers, mcMaxDecimals);
+			Init(pcX_k1, miMaxWholeNumbers, miMaxDecimals);
 			break;
 		}
-		pcX_k->Init(pcX_k1, mcMaxWholeNumbers, iDecimals);
+		pcX_k->Init(pcX_k1, miMaxWholeNumbers, iDecimals);
 	}
 
 	gcNumberControl.Remove(9);
@@ -2840,26 +2840,26 @@ void CNumber::PrivateCopy(CNumber* pcNumber, int16 iMaxWholeNumbers, int16 iMaxD
 	size	iLength;
 
 	//This function assumes that pcNumber is a different size to this.
-	mcMaxWholeNumbers = iMaxWholeNumbers;
-	mcMaxDecimals = iMaxDecimals;
-	mcFlags = 0;
+	miMaxWholeNumbers = iMaxWholeNumbers;
+	miMaxDecimals = iMaxDecimals;
+	miFlags = 0;
 	memset(mauiDigits, 0, (size_t)NumWords() * sizeof(uint16));
 	if (pcNumber->IsError())
 	{
-		mcFlags = pcNumber->mcFlags;
+		miFlags = pcNumber->miFlags;
 		return;
 	}
 
 	iOtherFirst = pcNumber->GetFirstNonZeroDigit();
 	iOtherLast = pcNumber->GetLastNonZeroDigit();
 
-	if (iOtherFirst > mcMaxWholeNumbers)
+	if (iOtherFirst > miMaxWholeNumbers)
 	{
 		Overflow(pcNumber->GetSign());
 		return;
 	}
 
-	if (iOtherFirst < -(mcMaxDecimals))
+	if (iOtherFirst < -(miMaxDecimals))
 	{
 		//Every digit is smaller than this number can hold.
 		Init(iMaxWholeNumbers, iMaxDecimals);
@@ -2867,9 +2867,9 @@ void CNumber::PrivateCopy(CNumber* pcNumber, int16 iMaxWholeNumbers, int16 iMaxD
 		return;
 	}
 
-	if (iOtherLast < -(mcMaxDecimals))
+	if (iOtherLast < -(miMaxDecimals))
 	{
-		iOtherLast = -(mcMaxDecimals);
+		iOtherLast = -(miMaxDecimals);
 		SetFlag(NUMBER_FLAGS_UNDERFLOW);
 	}
 
@@ -2905,7 +2905,7 @@ void CNumber::PrivateIntegerExponent(int16 iExponent)
 
 	if (iExponent == 0)
 	{
-		One(mcMaxWholeNumbers, mcMaxDecimals);
+		One(miMaxWholeNumbers, miMaxDecimals);
 		return;
 	}
 	else if (iExponent == 1)
@@ -2924,13 +2924,13 @@ void CNumber::PrivateIntegerExponent(int16 iExponent)
 	}
 	else if (iExponent > 0)
 	{
-		iDecimals = mcMaxDecimals + 3;
+		iDecimals = miMaxDecimals + 3;
 
-		pcResult = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-		pcBase = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+		pcResult = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+		pcBase = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
 
-		pcResult->One(mcMaxWholeNumbers, iDecimals);
-		pcBase->Init(this, mcMaxWholeNumbers, iDecimals);
+		pcResult->One(miMaxWholeNumbers, iDecimals);
+		pcBase->Init(this, miMaxWholeNumbers, iDecimals);
 		for (;;)
 		{
 			if (iExponent & 1)
@@ -2944,7 +2944,7 @@ void CNumber::PrivateIntegerExponent(int16 iExponent)
 			}
 			pcBase->Squared();
 		}
-		Init(pcResult, mcMaxWholeNumbers, mcMaxDecimals);
+		Init(pcResult, miMaxWholeNumbers, miMaxDecimals);
 		gcNumberControl.Remove(1 + 1);
 	}
 	else if (iExponent == -1)
@@ -2962,13 +2962,13 @@ void CNumber::PrivateIntegerExponent(int16 iExponent)
 	else if (iExponent < 0)
 	{
 		iExponent = -iExponent;
-		iDecimals = mcMaxDecimals + 3;
+		iDecimals = miMaxDecimals + 3;
 
-		pcResult = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-		pcBase = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+		pcResult = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+		pcBase = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
 
-		pcResult->One(mcMaxWholeNumbers, iDecimals);
-		pcBase->Init(this, mcMaxWholeNumbers, iDecimals);
+		pcResult->One(miMaxWholeNumbers, iDecimals);
+		pcBase->Init(this, miMaxWholeNumbers, iDecimals);
 		for (;;)
 		{
 			if (iExponent & 1)
@@ -2982,7 +2982,7 @@ void CNumber::PrivateIntegerExponent(int16 iExponent)
 			}
 			pcBase->Squared();
 		}
-		Init(pcResult, mcMaxWholeNumbers, mcMaxDecimals);
+		Init(pcResult, miMaxWholeNumbers, miMaxDecimals);
 		gcNumberControl.Remove(1 + 1);
 		Inverse();
 	}
@@ -3007,13 +3007,13 @@ void CNumber::PrivateIntegerExponent(CNumber* pcExponentIn)
 	}
 	else
 	{
-		pcResult = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-		pcExponent = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-		pcTwo = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+		pcResult = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+		pcExponent = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+		pcTwo = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
 
-		pcExponent->Init(pcExponentIn, mcMaxWholeNumbers, mcMaxDecimals);
-		pcResult->One(mcMaxWholeNumbers, mcMaxDecimals);
-		pcTwo->Init(2, mcMaxWholeNumbers, mcMaxDecimals);
+		pcExponent->Init(pcExponentIn, miMaxWholeNumbers, miMaxDecimals);
+		pcResult->One(miMaxWholeNumbers, miMaxDecimals);
+		pcTwo->Init(2, miMaxWholeNumbers, miMaxDecimals);
 		while (!pcExponent->IsZero())
 		{
 			if (pcExponent->IsOdd())
@@ -3024,7 +3024,7 @@ void CNumber::PrivateIntegerExponent(CNumber* pcExponentIn)
 			Squared();
 			pcExponent->Divide(pcTwo);
 		}
-		Init(pcResult, mcMaxWholeNumbers, mcMaxDecimals);
+		Init(pcResult, miMaxWholeNumbers, miMaxDecimals);
 		gcNumberControl.Remove(3);
 	}
 }
@@ -3048,9 +3048,9 @@ CNumber* CNumber::Inverse(void)
 {
 	CNumber*	pcOne;
 
-	pcOne = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	pcOne->One(mcMaxWholeNumbers, mcMaxDecimals)->Divide(this);
-	Copy(pcOne, mcMaxWholeNumbers, mcMaxDecimals);
+	pcOne = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	pcOne->One(miMaxWholeNumbers, miMaxDecimals)->Divide(this);
+	Copy(pcOne, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove();
 	return this;
 }
@@ -3117,8 +3117,8 @@ CNumber* CNumber::Decrement(void)
 {
 	CNumber*	pcOne;
 
-	pcOne = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	Subtract(pcOne->One(mcMaxWholeNumbers, mcMaxDecimals));
+	pcOne = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	Subtract(pcOne->One(miMaxWholeNumbers, miMaxDecimals));
 	gcNumberControl.Remove();
 	return this;
 }
@@ -3132,14 +3132,14 @@ CNumber* CNumber::LogicalNot(void)
 {
 	CNumber*	pcZero;
 
-	pcZero = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+	pcZero = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
 	if (Equals(pcZero->Zero()))
 	{
 		One();
 	}
 	else
 	{
-		Zero(mcMaxWholeNumbers, mcMaxDecimals);
+		Zero(miMaxWholeNumbers, miMaxDecimals);
 	}
 	gcNumberControl.Remove();
 	return this;
@@ -3156,12 +3156,12 @@ CNumber* CNumber::LogicalOr(CNumber* pcRight)
 	bool		bLeftZero;
 	bool		bRightZero;
 
-	pcZero = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+	pcZero = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
 	bLeftZero = Equals(pcZero->Zero());
 	bRightZero = pcRight->Equals(pcZero);
 	if (bLeftZero && bRightZero)
 	{
-		Zero(mcMaxWholeNumbers, mcMaxDecimals);
+		Zero(miMaxWholeNumbers, miMaxDecimals);
 	}
 	else
 	{
@@ -3182,12 +3182,12 @@ CNumber* CNumber::LogicalAnd(CNumber* pcRight)
 	bool		bLeftZero;
 	bool		bRightZero;
 
-	pcZero = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+	pcZero = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
 	bLeftZero = Equals(pcZero->Zero());
 	bRightZero = pcRight->Equals(pcZero);
 	if (bLeftZero || bRightZero)
 	{
-		Zero(mcMaxWholeNumbers, mcMaxDecimals);
+		Zero(miMaxWholeNumbers, miMaxDecimals);
 	}
 	else
 	{
@@ -3206,8 +3206,8 @@ CNumber* CNumber::Increment(void)
 {
 	CNumber*	pcOne;
 
-	pcOne = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	Add(pcOne->One(mcMaxWholeNumbers, mcMaxDecimals));
+	pcOne = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	Add(pcOne->One(miMaxWholeNumbers, miMaxDecimals));
 	gcNumberControl.Remove();
 	return this;
 }
@@ -3229,17 +3229,17 @@ CNumber* CNumber::Power(CNumber* pcExponentIn)
 		return this;
 	}
 
-	iDecimals = (int32)mcMaxDecimals*2;
-	pcResult = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcExponent = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcExponent->Copy(pcExponentIn, mcMaxWholeNumbers, iDecimals);
+	iDecimals = (int32)miMaxDecimals*2;
+	pcResult = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcExponent = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcExponent->Copy(pcExponentIn, miMaxWholeNumbers, iDecimals);
 
-	pcResult->Init(this, mcMaxWholeNumbers, iDecimals);
+	pcResult->Init(this, miMaxWholeNumbers, iDecimals);
 	pcResult->NaturalLogarithm();
 	pcResult->Multiply(pcExponent);
 	pcResult->Exponential();
 
-	Init(pcResult, mcMaxWholeNumbers, mcMaxDecimals);
+	Init(pcResult, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove(1 + 1);
 	return this;
 }
@@ -3261,17 +3261,17 @@ CNumber* CNumber::Root(CNumber* pcRootIn)
 		return this;
 	}
 
-	iDecimals = (int32)mcMaxDecimals*2;
-	pcResult = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcRoot = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+	iDecimals = (int32)miMaxDecimals*2;
+	pcResult = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcRoot = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
 
-	pcResult->Init(this, mcMaxWholeNumbers, iDecimals);
-	pcRoot->Init(pcRootIn, mcMaxWholeNumbers, iDecimals);
+	pcResult->Init(this, miMaxWholeNumbers, iDecimals);
+	pcRoot->Init(pcRootIn, miMaxWholeNumbers, iDecimals);
 	pcResult->NaturalLogarithm();
 	pcResult->Divide(pcRoot);
 	pcResult->Exponential();
 
-	Init(pcResult, mcMaxWholeNumbers, mcMaxDecimals);
+	Init(pcResult, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove(1 + 1);
 	return this;
 }
@@ -3285,12 +3285,12 @@ CNumber* CNumber::Antilog(CNumber* pcBase)
 {
 	CNumber*	pcResult;
 
-	pcResult = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+	pcResult = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
 
-	pcResult->Init(pcBase, mcMaxWholeNumbers, mcMaxDecimals);
+	pcResult->Init(pcBase, miMaxWholeNumbers, miMaxDecimals);
 	pcResult->Power(this);
 
-	Init(pcResult, mcMaxWholeNumbers, mcMaxDecimals);
+	Init(pcResult, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove();
 	return this;
 }
@@ -3309,25 +3309,25 @@ CNumber* CNumber::ArithmeticGeometricMean(CNumber* pcOther)
 	int32		iDecimals;
 	CNumber*	pcTwo;
 
-	iDecimals = mcMaxDecimals;
-	pcAn = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcGn = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcAn_1 = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcGn_1 = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcTwo = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+	iDecimals = miMaxDecimals;
+	pcAn = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcGn = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcAn_1 = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcGn_1 = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcTwo = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
 
-	pcTwo->Init(2, mcMaxWholeNumbers, iDecimals);
+	pcTwo->Init(2, miMaxWholeNumbers, iDecimals);
 
-	pcAn->Init(this, mcMaxWholeNumbers, iDecimals);
-	pcGn->Init(pcOther, mcMaxWholeNumbers, iDecimals);
+	pcAn->Init(this, miMaxWholeNumbers, iDecimals);
+	pcGn->Init(pcOther, miMaxWholeNumbers, iDecimals);
 
 	for (;;)
 	{
-		pcAn_1->Init(pcAn, mcMaxWholeNumbers, mcMaxDecimals);
+		pcAn_1->Init(pcAn, miMaxWholeNumbers, miMaxDecimals);
 		pcAn_1->Add(pcGn);
 		pcAn_1->Divide(pcTwo);
 
-		pcGn_1->Init(pcAn, mcMaxWholeNumbers, mcMaxDecimals);
+		pcGn_1->Init(pcAn, miMaxWholeNumbers, miMaxDecimals);
 		pcGn_1->Multiply(pcGn);
 		pcGn_1->SquareRoot();
 
@@ -3336,11 +3336,11 @@ CNumber* CNumber::ArithmeticGeometricMean(CNumber* pcOther)
 			break;
 		}
 
-		pcAn->Init(pcAn_1, mcMaxWholeNumbers, iDecimals);
-		pcGn->Init(pcGn_1, mcMaxWholeNumbers, iDecimals);
+		pcAn->Init(pcAn_1, miMaxWholeNumbers, iDecimals);
+		pcGn->Init(pcGn_1, miMaxWholeNumbers, iDecimals);
 	}
 
-	this->Copy(pcAn_1, mcMaxWholeNumbers, mcMaxDecimals);
+	this->Copy(pcAn_1, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove(5);
 	return this;
 }
@@ -3363,42 +3363,42 @@ CNumber* CNumber::Exponential(void)  //e^this
 	CNumber*	pcResult;
 	int32		iDecimals;
 
-	//e^integral can have up to mcMaxWholeNumbers digits before the point so mcMaxDecimals decimal places
+	//e^integral can have up to miMaxWholeNumbers digits before the point so miMaxDecimals decimal places
 	//are not enough precision for the last decimal place of the result to be correct.
-	iDecimals = mcMaxDecimals + mcMaxWholeNumbers + 3;
-	pcFractional = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcIntegral = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcOne = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcResult = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+	iDecimals = miMaxDecimals + miMaxWholeNumbers + 3;
+	pcFractional = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcIntegral = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcOne = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcResult = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
 
-	pcResult->Init(this, mcMaxWholeNumbers, iDecimals);
-	pcIntegral->Init(this, mcMaxWholeNumbers, iDecimals);
-	pcFractional->Init(this, mcMaxWholeNumbers, iDecimals);
+	pcResult->Init(this, miMaxWholeNumbers, iDecimals);
+	pcIntegral->Init(this, miMaxWholeNumbers, iDecimals);
+	pcFractional->Init(this, miMaxWholeNumbers, iDecimals);
 	pcFractional->Fractional();
 	pcIntegral->Integer();
-	pcOne->One(mcMaxWholeNumbers, iDecimals);
+	pcOne->One(miMaxWholeNumbers, iDecimals);
 
 	if (IsZero())
 	{
 		gcNumberControl.Remove(4);
-		return One(mcMaxWholeNumbers, mcMaxDecimals);
+		return One(miMaxWholeNumbers, miMaxDecimals);
 	}
 
-	pcPart = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcNumber = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcE = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+	pcPart = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcNumber = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcE = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
 
-	pcResult->One(mcMaxWholeNumbers, iDecimals);
+	pcResult->One(miMaxWholeNumbers, iDecimals);
 	for (i = (uint32)iDecimals; i > 0; i--)
 	{
-		pcPart->Init(pcFractional, mcMaxWholeNumbers, iDecimals);
-		pcNumber->Init((int32)i, mcMaxWholeNumbers, iDecimals);
+		pcPart->Init(pcFractional, miMaxWholeNumbers, iDecimals);
+		pcNumber->Init((int32)i, miMaxWholeNumbers, iDecimals);
 		pcPart->Divide(pcNumber);
 		pcResult->Multiply(pcPart);
 		pcResult->Increment();
 	}
 
-	pcE->E(mcMaxWholeNumbers, iDecimals);
+	pcE->E(miMaxWholeNumbers, iDecimals);
 	if (!pcIntegral->IsNegative())
 	{
 		pcE->PrivateIntegerExponent(pcIntegral);
@@ -3409,7 +3409,7 @@ CNumber* CNumber::Exponential(void)  //e^this
 		pcE->Inverse();
 	}
 	pcResult->Multiply(pcE);
-	Init(pcResult, mcMaxWholeNumbers, mcMaxDecimals);
+	Init(pcResult, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove(7);
 	return this;
 }
@@ -3443,17 +3443,17 @@ CNumber* CNumber::Logarithm(CNumber* pcBase)
 		return NotANumber();
 	}
 
-	iDecimals = mcMaxDecimals;
+	iDecimals = miMaxDecimals;
 
-	pcOne = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcOne->One(mcMaxWholeNumbers, iDecimals);
-	pcResult = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcResult->Copy(this, mcMaxWholeNumbers, iDecimals);
+	pcOne = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcOne->One(miMaxWholeNumbers, iDecimals);
+	pcResult = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcResult->Copy(this, miMaxWholeNumbers, iDecimals);
 
 	if (pcResult->Equals(pcOne))
 	{
 		gcNumberControl.Remove(1 + 1);
-		return Zero(mcMaxWholeNumbers, mcMaxDecimals);
+		return Zero(miMaxWholeNumbers, miMaxDecimals);
 	}
 
 	iSign = 1;
@@ -3470,8 +3470,8 @@ CNumber* CNumber::Logarithm(CNumber* pcBase)
 		return NotANumber();
 	}
 
-	pcInverseBase = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcInverseBase->Init(pcBase, mcMaxWholeNumbers, iDecimals);
+	pcInverseBase = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcInverseBase->Init(pcBase, miMaxWholeNumbers, iDecimals);
 	pcInverseBase->Inverse();
 
 	while (pcResult->LessThan(pcOne))
@@ -3486,13 +3486,13 @@ CNumber* CNumber::Logarithm(CNumber* pcBase)
 		pcResult->Multiply(pcInverseBase);
 	}
 
-	pcPointFive = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcPartial = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcDecimal = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+	pcPointFive = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcPartial = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcDecimal = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
 
-	pcPointFive->Init("0.5", mcMaxWholeNumbers, iDecimals);
-	pcPartial->Init(pcPointFive, mcMaxWholeNumbers, iDecimals);
-	pcDecimal->Zero(mcMaxWholeNumbers, iDecimals);
+	pcPointFive->Init("0.5", miMaxWholeNumbers, iDecimals);
+	pcPartial->Init(pcPointFive, miMaxWholeNumbers, iDecimals);
+	pcDecimal->Zero(miMaxWholeNumbers, iDecimals);
 	pcResult->Squared();
 
 	for (i = 0;; i++)
@@ -3503,16 +3503,16 @@ CNumber* CNumber::Logarithm(CNumber* pcBase)
 			pcResult->Divide(pcBase);
 		}
 		pcPartial->Multiply(pcPointFive);
-		if (pcPartial->IsZero() || (pcPartial->GetFirstNonZeroDigit() <= -mcMaxDecimals))
+		if (pcPartial->IsZero() || (pcPartial->GetFirstNonZeroDigit() <= -miMaxDecimals))
 		{
 			break;
 		}
 		pcResult->Squared();
 	}
-	pcResult->Init(iInteger, mcMaxWholeNumbers, iDecimals);
+	pcResult->Init(iInteger, miMaxWholeNumbers, iDecimals);
 	pcResult->Add(pcDecimal);
 	pcResult->SetSign(iSign);
-	Copy(pcResult, mcMaxWholeNumbers, mcMaxDecimals);
+	Copy(pcResult, miMaxWholeNumbers, miMaxDecimals);
 
 	gcNumberControl.Remove(6);
 	return this;
@@ -3530,7 +3530,7 @@ CNumber* CNumber::NaturalLogarithm(void)
 	CNumber*	pcResult;
 
 	//3 seems to be the minimum
-	iDecimals = mcMaxDecimals + 3;
+	iDecimals = miMaxDecimals + 3;
 
 	//There is nothing scientific behind these ifs.
 	if (iDecimals > 50)
@@ -3541,13 +3541,13 @@ CNumber* CNumber::NaturalLogarithm(void)
 			iDecimals++;
 		}
 	}
-	pcE = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcResult = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+	pcE = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcResult = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
 
-	pcE->E(mcMaxWholeNumbers, iDecimals);
-	pcResult->Copy(this, mcMaxWholeNumbers, iDecimals);
+	pcE->E(miMaxWholeNumbers, iDecimals);
+	pcResult->Copy(this, miMaxWholeNumbers, iDecimals);
 	pcResult->Logarithm(pcE);
-	Copy(pcResult, mcMaxWholeNumbers, mcMaxDecimals);
+	Copy(pcResult, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove(1 + 1);
 	return this;
 }
@@ -3561,8 +3561,8 @@ CNumber* CNumber::CommonLogarithm(void)
 {
 	CNumber*	pcTen;
 
-	pcTen = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	Logarithm(pcTen->Init(10, mcMaxWholeNumbers, mcMaxDecimals));
+	pcTen = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	Logarithm(pcTen->Init(10, miMaxWholeNumbers, miMaxDecimals));
 	gcNumberControl.Remove();
 	return this;
 }
@@ -3576,8 +3576,8 @@ CNumber* CNumber::BinaryLogarithm(void)
 {
 	CNumber*	pcTwo;
 
-	pcTwo = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	Logarithm(pcTwo->Init(2, mcMaxWholeNumbers, mcMaxDecimals));
+	pcTwo = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	Logarithm(pcTwo->Init(2, miMaxWholeNumbers, miMaxDecimals));
 	gcNumberControl.Remove();
 	return this;
 }
@@ -3591,8 +3591,8 @@ CNumber* CNumber::SquareRoot(void)
 {
 	CNumber*	pcTwo;
 
-	pcTwo = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	PrivateIntegerRoot(pcTwo->Init(2, mcMaxWholeNumbers, mcMaxDecimals));
+	pcTwo = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	PrivateIntegerRoot(pcTwo->Init(2, miMaxWholeNumbers, miMaxDecimals));
 	gcNumberControl.Remove();
 	return this;
 }
@@ -3606,8 +3606,8 @@ CNumber* CNumber::CubeRoot(void)
 {
 	CNumber*	pcThree;
 
-	pcThree = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	PrivateIntegerRoot(pcThree->Init(3, mcMaxWholeNumbers, mcMaxDecimals));
+	pcThree = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	PrivateIntegerRoot(pcThree->Init(3, miMaxWholeNumbers, miMaxDecimals));
 	gcNumberControl.Remove();
 	return this;
 }
@@ -3621,8 +3621,8 @@ CNumber* CNumber::Squared(void)
 {
 	CNumber*	pcTemp;
 
-	pcTemp = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	Multiply(pcTemp->Init(this, mcMaxWholeNumbers, mcMaxDecimals));
+	pcTemp = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	Multiply(pcTemp->Init(this, miMaxWholeNumbers, miMaxDecimals));
 	gcNumberControl.Remove();
 	return this;
 }
@@ -3636,8 +3636,8 @@ CNumber* CNumber::Cubed(void)
 {
 	CNumber*	pcTemp;
 
-	pcTemp = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	Multiply(pcTemp->Init(this, mcMaxWholeNumbers, mcMaxDecimals));
+	pcTemp = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	Multiply(pcTemp->Init(this, miMaxWholeNumbers, miMaxDecimals));
 	Multiply(pcTemp);
 	gcNumberControl.Remove();
 	return this;
@@ -3660,11 +3660,11 @@ CNumber* CNumber::Sine(void)
 	{
 		return this;
 	}
-	iDecimals = mcMaxDecimals + mcMaxWholeNumbers + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
-	pcX = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcX->Init(this, mcMaxWholeNumbers, iDecimals);
+	iDecimals = miMaxDecimals + miMaxWholeNumbers + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
+	pcX = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcX->Init(this, miMaxWholeNumbers, iDecimals);
 	pcX->PrivateSine();
-	Init(pcX, mcMaxWholeNumbers, mcMaxDecimals);
+	Init(pcX, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove();
 	return this;
 }
@@ -3684,11 +3684,11 @@ CNumber* CNumber::Cosine(void)
 	{
 		return this;
 	}
-	iDecimals = mcMaxDecimals + mcMaxWholeNumbers + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
-	pcX = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcX->Init(this, mcMaxWholeNumbers, iDecimals);
+	iDecimals = miMaxDecimals + miMaxWholeNumbers + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
+	pcX = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcX->Init(this, miMaxWholeNumbers, iDecimals);
 	pcX->PrivateCosine();
-	Init(pcX, mcMaxWholeNumbers, mcMaxDecimals);
+	Init(pcX, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove();
 	return this;
 }
@@ -3710,13 +3710,13 @@ CNumber* CNumber::Tangent(void)
 	{
 		return this;
 	}
-	iDecimals = mcMaxDecimals + mcMaxWholeNumbers + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
-	pcSine = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcCosine = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcSine->Init(this, mcMaxWholeNumbers, iDecimals)->PrivateSine();
-	pcCosine->Init(this, mcMaxWholeNumbers, iDecimals)->PrivateCosine();
+	iDecimals = miMaxDecimals + miMaxWholeNumbers + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
+	pcSine = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcCosine = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcSine->Init(this, miMaxWholeNumbers, iDecimals)->PrivateSine();
+	pcCosine->Init(this, miMaxWholeNumbers, iDecimals)->PrivateCosine();
 	pcSine->Divide(pcCosine);
-	Init(pcSine, mcMaxWholeNumbers, mcMaxDecimals);
+	Init(pcSine, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove(2);
 	return this;
 }
@@ -3769,29 +3769,29 @@ void CNumber::PrivateTrigonometricSeries(bool bCosine)
 	int32		iFirst;
 	bool		bNegate;
 
-	pcPi = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	pcHalfPi = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	pcTurn = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	pcXSquared = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	pcTerm = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	pcSum = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	pcDivisor = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+	pcPi = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	pcHalfPi = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	pcTurn = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	pcXSquared = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	pcTerm = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	pcSum = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	pcDivisor = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
 
-	pcPi->Pi(mcMaxWholeNumbers, mcMaxDecimals);
-	pcDivisor->Two(mcMaxWholeNumbers, mcMaxDecimals);
-	pcHalfPi->Init(pcPi, mcMaxWholeNumbers, mcMaxDecimals)->Divide(pcDivisor);
-	pcTurn->Init(pcPi, mcMaxWholeNumbers, mcMaxDecimals)->Multiply(pcDivisor);
+	pcPi->Pi(miMaxWholeNumbers, miMaxDecimals);
+	pcDivisor->Two(miMaxWholeNumbers, miMaxDecimals);
+	pcHalfPi->Init(pcPi, miMaxWholeNumbers, miMaxDecimals)->Divide(pcDivisor);
+	pcTurn->Init(pcPi, miMaxWholeNumbers, miMaxDecimals)->Multiply(pcDivisor);
 
-	pcTerm->Init(this, mcMaxWholeNumbers, mcMaxDecimals)->Divide(pcTurn)->Integer()->Multiply(pcTurn);
+	pcTerm->Init(this, miMaxWholeNumbers, miMaxDecimals)->Divide(pcTurn)->Integer()->Multiply(pcTurn);
 	Subtract(pcTerm);
-	pcTerm->Init(this, mcMaxWholeNumbers, mcMaxDecimals)->Absolute();
+	pcTerm->Init(this, miMaxWholeNumbers, miMaxDecimals)->Absolute();
 	if (pcTerm->GreaterThan(pcPi))
 	{
 		pcTurn->SetPositive(!IsNegative());
 		Subtract(pcTurn);
 	}
 	bNegate = false;
-	pcTerm->Init(this, mcMaxWholeNumbers, mcMaxDecimals)->Absolute();
+	pcTerm->Init(this, miMaxWholeNumbers, miMaxDecimals)->Absolute();
 	if (pcTerm->GreaterThan(pcHalfPi))
 	{
 		pcPi->SetPositive(!IsNegative());
@@ -3799,22 +3799,22 @@ void CNumber::PrivateTrigonometricSeries(bool bCosine)
 		bNegate = bCosine;
 	}
 
-	pcXSquared->Init(this, mcMaxWholeNumbers, mcMaxDecimals)->Squared()->Negate();
+	pcXSquared->Init(this, miMaxWholeNumbers, miMaxDecimals)->Squared()->Negate();
 	if (bCosine)
 	{
-		pcTerm->One(mcMaxWholeNumbers, mcMaxDecimals);
+		pcTerm->One(miMaxWholeNumbers, miMaxDecimals);
 		iFirst = 1;
 	}
 	else
 	{
-		pcTerm->Init(this, mcMaxWholeNumbers, mcMaxDecimals);
+		pcTerm->Init(this, miMaxWholeNumbers, miMaxDecimals);
 		iFirst = 2;
 	}
-	pcSum->Init(pcTerm, mcMaxWholeNumbers, mcMaxDecimals);
-	for (i = 0; i <= mcMaxDecimals; i++)
+	pcSum->Init(pcTerm, miMaxWholeNumbers, miMaxDecimals);
+	for (i = 0; i <= miMaxDecimals; i++)
 	{
 		pcTerm->Multiply(pcXSquared);
-		pcTerm->Divide(pcDivisor->Init((2 * i + iFirst) * (2 * i + iFirst + 1), mcMaxWholeNumbers, mcMaxDecimals));
+		pcTerm->Divide(pcDivisor->Init((2 * i + iFirst) * (2 * i + iFirst + 1), miMaxWholeNumbers, miMaxDecimals));
 		if (pcTerm->IsZero())
 		{
 			break;
@@ -3825,7 +3825,7 @@ void CNumber::PrivateTrigonometricSeries(bool bCosine)
 	{
 		pcSum->Negate();
 	}
-	Init(pcSum, mcMaxWholeNumbers, mcMaxDecimals);
+	Init(pcSum, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove(7);
 }
 
@@ -3847,11 +3847,11 @@ CNumber* CNumber::ArcSine(void)
 	{
 		return this;
 	}
-	iDecimals = mcMaxDecimals + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
-	pcX = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcRoot = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcX->Init(this, mcMaxWholeNumbers, iDecimals);
-	pcRoot->Init(this, mcMaxWholeNumbers, iDecimals)->Absolute();
+	iDecimals = miMaxDecimals + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
+	pcX = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcRoot = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcX->Init(this, miMaxWholeNumbers, iDecimals);
+	pcRoot->Init(this, miMaxWholeNumbers, iDecimals)->Absolute();
 	iCompare = pcRoot->PrivateCompareToOne();
 	if (iCompare > 0)
 	{
@@ -3860,17 +3860,17 @@ CNumber* CNumber::ArcSine(void)
 	}
 	if (iCompare == 0)
 	{
-		pcX->Pi(mcMaxWholeNumbers, iDecimals, !IsNegative());
-		pcRoot->Two(mcMaxWholeNumbers, iDecimals);
+		pcX->Pi(miMaxWholeNumbers, iDecimals, !IsNegative());
+		pcRoot->Two(miMaxWholeNumbers, iDecimals);
 		pcX->Divide(pcRoot);
 	}
 	else
 	{
-		pcRoot->Init(this, mcMaxWholeNumbers, iDecimals)->Squared()->Negate()->Increment()->SquareRoot();
+		pcRoot->Init(this, miMaxWholeNumbers, iDecimals)->Squared()->Negate()->Increment()->SquareRoot();
 		pcX->Divide(pcRoot);
 		pcX->PrivateArcTangent();
 	}
-	Init(pcX, mcMaxWholeNumbers, mcMaxDecimals);
+	Init(pcX, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove(2);
 	return this;
 }
@@ -3893,19 +3893,19 @@ CNumber* CNumber::ArcCosine(void)
 	{
 		return this;
 	}
-	iDecimals = mcMaxDecimals + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
-	pcArcSine = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcResult = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcTwo = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcArcSine->Init(this, mcMaxWholeNumbers, iDecimals)->ArcSine();
+	iDecimals = miMaxDecimals + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
+	pcArcSine = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcResult = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcTwo = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcArcSine->Init(this, miMaxWholeNumbers, iDecimals)->ArcSine();
 	if (pcArcSine->IsError())
 	{
 		gcNumberControl.Remove(3);
 		return NotANumber();
 	}
-	pcResult->Pi(mcMaxWholeNumbers, iDecimals)->Divide(pcTwo->Two(mcMaxWholeNumbers, iDecimals));
+	pcResult->Pi(miMaxWholeNumbers, iDecimals)->Divide(pcTwo->Two(miMaxWholeNumbers, iDecimals));
 	pcResult->Subtract(pcArcSine);
-	Init(pcResult, mcMaxWholeNumbers, mcMaxDecimals);
+	Init(pcResult, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove(3);
 	return this;
 }
@@ -3924,10 +3924,10 @@ CNumber* CNumber::ArcTangent(void)
 	{
 		return this;
 	}
-	pcX = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals + NUMBER_TRIGONOMETRY_GUARD_DECIMALS);
-	pcX->Init(this, mcMaxWholeNumbers, mcMaxDecimals + NUMBER_TRIGONOMETRY_GUARD_DECIMALS);
+	pcX = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals + NUMBER_TRIGONOMETRY_GUARD_DECIMALS);
+	pcX->Init(this, miMaxWholeNumbers, miMaxDecimals + NUMBER_TRIGONOMETRY_GUARD_DECIMALS);
 	pcX->PrivateArcTangent();
-	Init(pcX, mcMaxWholeNumbers, mcMaxDecimals);
+	Init(pcX, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove();
 	return this;
 }
@@ -3958,15 +3958,15 @@ void CNumber::PrivateArcTangent(void)
 	{
 		return;
 	}
-	pcX = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	pcXSquared = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	pcPower = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	pcTerm = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	pcSum = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	pcDivisor = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+	pcX = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	pcXSquared = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	pcPower = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	pcTerm = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	pcSum = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	pcDivisor = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
 
 	bNegative = IsNegative();
-	pcX->Init(this, mcMaxWholeNumbers, mcMaxDecimals)->Absolute();
+	pcX->Init(this, miMaxWholeNumbers, miMaxDecimals)->Absolute();
 	bInverted = pcX->PrivateCompareToOne() > 0;
 	if (bInverted)
 	{
@@ -3974,37 +3974,37 @@ void CNumber::PrivateArcTangent(void)
 	}
 	for (iHalvings = 0; iHalvings < 3; iHalvings++)
 	{
-		pcDivisor->Init(pcX, mcMaxWholeNumbers, mcMaxDecimals)->Squared()->Increment()->SquareRoot()->Increment();
+		pcDivisor->Init(pcX, miMaxWholeNumbers, miMaxDecimals)->Squared()->Increment()->SquareRoot()->Increment();
 		pcX->Divide(pcDivisor);
 	}
 
-	pcXSquared->Init(pcX, mcMaxWholeNumbers, mcMaxDecimals)->Squared();
-	pcPower->Init(pcX, mcMaxWholeNumbers, mcMaxDecimals);
-	pcSum->Init(pcX, mcMaxWholeNumbers, mcMaxDecimals);
-	for (i = 1; i <= mcMaxDecimals; i++)
+	pcXSquared->Init(pcX, miMaxWholeNumbers, miMaxDecimals)->Squared();
+	pcPower->Init(pcX, miMaxWholeNumbers, miMaxDecimals);
+	pcSum->Init(pcX, miMaxWholeNumbers, miMaxDecimals);
+	for (i = 1; i <= miMaxDecimals; i++)
 	{
 		pcPower->Multiply(pcXSquared)->Negate();
-		pcTerm->Init(pcPower, mcMaxWholeNumbers, mcMaxDecimals);
-		pcTerm->Divide(pcDivisor->Init(2 * i + 1, mcMaxWholeNumbers, mcMaxDecimals));
+		pcTerm->Init(pcPower, miMaxWholeNumbers, miMaxDecimals);
+		pcTerm->Divide(pcDivisor->Init(2 * i + 1, miMaxWholeNumbers, miMaxDecimals));
 		if (pcTerm->IsZero())
 		{
 			break;
 		}
 		pcSum->Add(pcTerm);
 	}
-	pcSum->Multiply(pcDivisor->Init(8, mcMaxWholeNumbers, mcMaxDecimals));
+	pcSum->Multiply(pcDivisor->Init(8, miMaxWholeNumbers, miMaxDecimals));
 
 	if (bInverted)
 	{
-		pcTerm->Pi(mcMaxWholeNumbers, mcMaxDecimals)->Divide(pcDivisor->Two(mcMaxWholeNumbers, mcMaxDecimals));
+		pcTerm->Pi(miMaxWholeNumbers, miMaxDecimals)->Divide(pcDivisor->Two(miMaxWholeNumbers, miMaxDecimals));
 		pcTerm->Subtract(pcSum);
-		pcSum->Init(pcTerm, mcMaxWholeNumbers, mcMaxDecimals);
+		pcSum->Init(pcTerm, miMaxWholeNumbers, miMaxDecimals);
 	}
 	if (bNegative)
 	{
 		pcSum->Negate();
 	}
-	Init(pcSum, mcMaxWholeNumbers, mcMaxDecimals);
+	Init(pcSum, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove(6);
 }
 
@@ -4020,10 +4020,10 @@ int16 CNumber::PrivateCompareToOne(void)
 	CNumber*	pcAbsolute;
 	int16		iCompare;
 
-	pcOne = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	pcAbsolute = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
-	pcOne->One(mcMaxWholeNumbers, mcMaxDecimals);
-	pcAbsolute->Init(this, mcMaxWholeNumbers, mcMaxDecimals)->Absolute();
+	pcOne = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	pcAbsolute = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
+	pcOne->One(miMaxWholeNumbers, miMaxDecimals);
+	pcAbsolute->Init(this, miMaxWholeNumbers, miMaxDecimals)->Absolute();
 	if (pcAbsolute->Equals(pcOne))
 	{
 		iCompare = 0;
@@ -4059,8 +4059,8 @@ CNumber* CNumber::HyperbolicSine(void)
 	{
 		return this;
 	}
-	iDecimals = mcMaxDecimals + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
-	iWholeNumbers = mcMaxWholeNumbers + 1;
+	iDecimals = miMaxDecimals + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
+	iWholeNumbers = miMaxWholeNumbers + 1;
 	pcExp = gcNumberControl.Add(iWholeNumbers, iDecimals);
 	pcInverse = gcNumberControl.Add(iWholeNumbers, iDecimals);
 	pcTwo = gcNumberControl.Add(iWholeNumbers, iDecimals);
@@ -4068,7 +4068,7 @@ CNumber* CNumber::HyperbolicSine(void)
 	pcInverse->Init(this, iWholeNumbers, iDecimals)->Negate()->Exponential();
 	pcTwo->Two(iWholeNumbers, iDecimals);
 	pcExp->Subtract(pcInverse)->Divide(pcTwo);
-	Init(pcExp, mcMaxWholeNumbers, mcMaxDecimals);
+	Init(pcExp, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove(3);
 	return this;
 }
@@ -4092,8 +4092,8 @@ CNumber* CNumber::HyperbolicCosine(void)
 	{
 		return this;
 	}
-	iDecimals = mcMaxDecimals + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
-	iWholeNumbers = mcMaxWholeNumbers + 1;
+	iDecimals = miMaxDecimals + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
+	iWholeNumbers = miMaxWholeNumbers + 1;
 	pcExp = gcNumberControl.Add(iWholeNumbers, iDecimals);
 	pcInverse = gcNumberControl.Add(iWholeNumbers, iDecimals);
 	pcTwo = gcNumberControl.Add(iWholeNumbers, iDecimals);
@@ -4101,7 +4101,7 @@ CNumber* CNumber::HyperbolicCosine(void)
 	pcInverse->Init(this, iWholeNumbers, iDecimals)->Negate()->Exponential();
 	pcTwo->Two(iWholeNumbers, iDecimals);
 	pcExp->Add(pcInverse)->Divide(pcTwo);
-	Init(pcExp, mcMaxWholeNumbers, mcMaxDecimals);
+	Init(pcExp, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove(3);
 	return this;
 }
@@ -4128,11 +4128,11 @@ CNumber* CNumber::HyperbolicTangent(void)
 	{
 		return this;
 	}
-	iDecimals = mcMaxDecimals + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
+	iDecimals = miMaxDecimals + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
 	iWholeNumbers = (iDecimals * 11) / 10 + 2;
-	if (iWholeNumbers < mcMaxWholeNumbers)
+	if (iWholeNumbers < miMaxWholeNumbers)
 	{
-		iWholeNumbers = mcMaxWholeNumbers;
+		iWholeNumbers = miMaxWholeNumbers;
 	}
 	pcExp = gcNumberControl.Add(iWholeNumbers, iDecimals);
 	pcDenominator = gcNumberControl.Add(iWholeNumbers, iDecimals);
@@ -4150,7 +4150,7 @@ CNumber* CNumber::HyperbolicTangent(void)
 		pcExp->Negate()->Increment()->Divide(pcDenominator);
 	}
 	pcExp->SetPositive(!bNegative);
-	Init(pcExp, mcMaxWholeNumbers, mcMaxDecimals);
+	Init(pcExp, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove(2);
 	return this;
 }
@@ -4172,13 +4172,13 @@ CNumber* CNumber::DegreesToRadians(void)
 	{
 		return this;
 	}
-	iDecimals = mcMaxDecimals + mcMaxWholeNumbers + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
-	pcX = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcFactor = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcX->Init(this, mcMaxWholeNumbers, iDecimals);
-	pcX->Multiply(pcFactor->Pi(mcMaxWholeNumbers, iDecimals));
-	pcX->Divide(pcFactor->Init(180, mcMaxWholeNumbers, iDecimals));
-	Init(pcX, mcMaxWholeNumbers, mcMaxDecimals);
+	iDecimals = miMaxDecimals + miMaxWholeNumbers + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
+	pcX = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcFactor = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcX->Init(this, miMaxWholeNumbers, iDecimals);
+	pcX->Multiply(pcFactor->Pi(miMaxWholeNumbers, iDecimals));
+	pcX->Divide(pcFactor->Init(180, miMaxWholeNumbers, iDecimals));
+	Init(pcX, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove(2);
 	return this;
 }
@@ -4200,13 +4200,13 @@ CNumber* CNumber::RadiansToDegrees(void)
 	{
 		return this;
 	}
-	iDecimals = mcMaxDecimals + mcMaxWholeNumbers + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
-	pcX = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcFactor = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
-	pcX->Init(this, mcMaxWholeNumbers, iDecimals);
-	pcX->Multiply(pcFactor->Init(180, mcMaxWholeNumbers, iDecimals));
-	pcX->Divide(pcFactor->Pi(mcMaxWholeNumbers, iDecimals));
-	Init(pcX, mcMaxWholeNumbers, mcMaxDecimals);
+	iDecimals = miMaxDecimals + miMaxWholeNumbers + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
+	pcX = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcFactor = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
+	pcX->Init(this, miMaxWholeNumbers, iDecimals);
+	pcX->Multiply(pcFactor->Init(180, miMaxWholeNumbers, iDecimals));
+	pcX->Divide(pcFactor->Pi(miMaxWholeNumbers, iDecimals));
+	Init(pcX, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove(2);
 	return this;
 }
@@ -4382,9 +4382,9 @@ float64 CNumber::DoubleValue(void)
 //////////////////////////////////////////////////////////////////////////
 char CNumber::SafeGetDigit(int16 iDigit)
 {
-	if (iDigit <= mcFirstDigit && iDigit >= mcLastDigit)
+	if (iDigit <= miFirstDigit && iDigit >= miLastDigit)
 	{
-		if (((iDigit > 0) && (iDigit <= mcMaxWholeNumbers)) || ((iDigit >= -mcMaxDecimals) && (iDigit < 0)))
+		if (((iDigit > 0) && (iDigit <= miMaxWholeNumbers)) || ((iDigit >= -miMaxDecimals) && (iDigit < 0)))
 		{
 			return GetNibble(DigitPosition(iDigit));
 		}
@@ -4399,7 +4399,7 @@ char CNumber::SafeGetDigit(int16 iDigit)
 //////////////////////////////////////////////////////////////////////////
 char CNumber::GetDigitUnsafe(int16 iDigit)
 {
-	if (((iDigit > 0) && (iDigit <= mcMaxWholeNumbers)) || ((iDigit >= -mcMaxDecimals) && (iDigit < 0)))
+	if (((iDigit > 0) && (iDigit <= miMaxWholeNumbers)) || ((iDigit >= -miMaxDecimals) && (iDigit < 0)))
 	{
 		return GetNibble(DigitPosition(iDigit));
 	}
@@ -4420,11 +4420,11 @@ void CNumber::SetDigit(int16 iDigit, char cValue)
 	int16	iLastDigit;
 	bool	bWasZero;
 
-	if (iDigit > mcMaxWholeNumbers)
+	if (iDigit > miMaxWholeNumbers)
 	{
 		Overflow(GetSign());
 	}
-	else if (iDigit < -mcMaxDecimals)
+	else if (iDigit < -miMaxDecimals)
 	{
 		SetFlag(NUMBER_FLAGS_UNDERFLOW);
 	}
@@ -4504,9 +4504,9 @@ int16 CNumber::DigitPosition(int16 iDigit)
 {
 	if (iDigit > 0)
 	{
-		return (int16)(NUMBER_WORD_DIGITS(mcMaxDecimals) + iDigit - 1);
+		return (int16)(NUMBER_WORD_DIGITS(miMaxDecimals) + iDigit - 1);
 	}
-	return (int16)(NUMBER_WORD_DIGITS(mcMaxDecimals) + iDigit);
+	return (int16)(NUMBER_WORD_DIGITS(miMaxDecimals) + iDigit);
 }
 
 
@@ -4642,7 +4642,7 @@ void CNumber::SetNibble(int16 iPosition, char cValue)
 //////////////////////////////////////////////////////////////////////////
 int16 CNumber::NumWords(void) const
 {
-	return NUMBER_WORDS(mcMaxWholeNumbers, mcMaxDecimals);
+	return NUMBER_WORDS(miMaxWholeNumbers, miMaxDecimals);
 }
 
 
@@ -4653,7 +4653,7 @@ int16 CNumber::NumWords(void) const
 //////////////////////////////////////////////////////////////////////////
 int16 CNumber::MinimumPosition(void)
 {
-	return (int16)(NUMBER_WORD_DIGITS(mcMaxDecimals) - mcMaxDecimals);
+	return (int16)(NUMBER_WORD_DIGITS(miMaxDecimals) - miMaxDecimals);
 }
 
 
@@ -4924,6 +4924,6 @@ void CNumber::Dump(bool bNewLine)
 //////////////////////////////////////////////////////////////////////////
 size CNumber::ByteSize(void) const
 {
-	return NUMBER_SIZE(mcMaxWholeNumbers, mcMaxDecimals);
+	return NUMBER_SIZE(miMaxWholeNumbers, miMaxDecimals);
 }
 

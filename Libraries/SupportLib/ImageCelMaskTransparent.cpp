@@ -97,7 +97,7 @@ void CImageCelMaskTransparent::CropTransparentBorders(void)
 {
 	CPixelOpacityMaskTransparentColour cOpacity;
 
-	cOpacity.Init(&mpSourceImage, &msTransparentColour, &mpMaskImage, miMask);
+	cOpacity.Init(&mpSourceImage, &msTransparentColour, &mpMaskImage, muiMask);
 	CImageCel::CropTransparentBorders(&cOpacity);
 	cOpacity.Kill();
 }
@@ -143,7 +143,7 @@ void CImageCelMaskTransparent::FixDrawOpacity(CImageAccessor* pcDestOpacity, int
 {
 	CPixelOpacityMaskTransparentColour	cOpacity;
 
-	cOpacity.Init(&mpSourceImage, &msTransparentColour, &mpMaskImage, miMask);
+	cOpacity.Init(&mpSourceImage, &msTransparentColour, &mpMaskImage, muiMask);
 	CImageCel::FixDrawOpacity(&cOpacity, pcDestOpacity, iDestLeft, iDestTop);
 	cOpacity.Kill();
 }

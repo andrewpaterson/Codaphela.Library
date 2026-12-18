@@ -8,7 +8,7 @@
 //////////////////////////////////////////////////////////////////////////
 void CIndexTreeIterator::Init(uint32 uiType)
 {
-	miType = uiType;
+	muiType = uiType;
 	mbStarted = false;
 	macKey.Init();
 	Clear();
@@ -21,7 +21,7 @@ void CIndexTreeIterator::Init(uint32 uiType)
 //////////////////////////////////////////////////////////////////////////
 void CIndexTreeIterator::Kill(void)
 {
-	miType = 0;
+	muiType = 0;
 	mbStarted = false;
 	Clear();
 	macKey.Kill();

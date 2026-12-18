@@ -558,7 +558,7 @@ bool CIndexedFiles::WriteExisting(CFileDataIndex* pcDataIndex, const void* pvDat
 	CIndexedFile*	pcIndexedFile;
 	bool			bResult;
 
-	pcIndexedFile = GetFile(pcDataIndex->miFile);
+	pcIndexedFile = GetFile(pcDataIndex->muiFile);
 	if (pcIndexedFile)
 	{
 		if (uiDataSize != pcIndexedFile->GetDataSize())
@@ -583,7 +583,7 @@ bool CIndexedFiles::Read(CFileDataIndex* pcDataIndex, void* pvData)
 {
 	CIndexedFile*	pcIndexedFile;
 
-	pcIndexedFile = GetFile(pcDataIndex->miFile);
+	pcIndexedFile = GetFile(pcDataIndex->muiFile);
 	if (!pcIndexedFile)
 	{
 		return false;
@@ -602,7 +602,7 @@ bool CIndexedFiles::Delete(CFileDataIndex* pcDataIndex)
 	CIndexedFile*	pcIndexedFile;
 	bool			bResult;
 
-	pcIndexedFile = GetFile(pcDataIndex->miFile);
+	pcIndexedFile = GetFile(pcDataIndex->muiFile);
 	if (!pcIndexedFile)
 	{
 		return false;

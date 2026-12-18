@@ -31,7 +31,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 class CDiskFile : public CAbstractFile
 {
 public:
-	uint8		maFile[8];
+	uint8		mauiFile[8];
 	CChars		mszFilename;
 
 	void		Init(const char* szFilename);

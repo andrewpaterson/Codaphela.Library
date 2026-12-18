@@ -11,7 +11,7 @@ class CResizableSharedMemory
 {
 private:
 	CSharedMemoryCoordinator	mcCoordinator;
-	SSharedMemoryFileName*		mpcCoordinatorMappedFile;
+	SSharedMemoryFileName*		mpsCoordinatorMappedFile;
 
 	CSharedMemoryFile				mcMappedFile;
 	SSharedMemoryDescriptor*		mpsDescriptor;

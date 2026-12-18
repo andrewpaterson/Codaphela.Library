@@ -33,7 +33,7 @@ void CIndexedDataDescriptor::Init(lsize uiDataSize, CFilePosIndex* pcFilePosInde
 	//The descriptor is written to the index file whole: its padding must be zero.
 	memset(this, 0, sizeof(CIndexedDataDescriptor));
 	msFileDescriptor.muiDataSize = (uint32)uiDataSize;
-	msFileDescriptor.mcFileIndex.Init(pcFilePosIndex->miFile, pcFilePosIndex->mulliFilePos);
+	msFileDescriptor.mcFileIndex.Init(pcFilePosIndex->muiFile, pcFilePosIndex->mulliFilePos);
 
 	mpvCache = NULL;
 	muiCacheDataSize = 0;
@@ -70,7 +70,7 @@ void CIndexedDataDescriptor::Init(lsize uiFileDataSize, CFilePosIndex* pcFilePos
 	{
 		msFileDescriptor.muiDataSize = 0;
 	}
-	msFileDescriptor.mcFileIndex.Init(pcFilePosIndex->miFile, pcFilePosIndex->mulliFilePos);
+	msFileDescriptor.mcFileIndex.Init(pcFilePosIndex->muiFile, pcFilePosIndex->mulliFilePos);
 
 	if (pvCache != NULL)
 	{
@@ -196,9 +196,9 @@ bool CIndexedDataDescriptor::Update(CIndexedDataDescriptor* pcNew)
 	bool	bUpdated;
 
 	bUpdated = false;
-	if (pcNew->msFileDescriptor.mcFileIndex.miFile != msFileDescriptor.mcFileIndex.miFile)
+	if (pcNew->msFileDescriptor.mcFileIndex.muiFile != msFileDescriptor.mcFileIndex.muiFile)
 	{
-		msFileDescriptor.mcFileIndex.miFile = pcNew->msFileDescriptor.mcFileIndex.miFile;
+		msFileDescriptor.mcFileIndex.muiFile = pcNew->msFileDescriptor.mcFileIndex.muiFile;
 		bUpdated = true;
 	}
 	if (pcNew->msFileDescriptor.mcFileIndex.mulliFilePos != msFileDescriptor.mcFileIndex.mulliFilePos)
@@ -235,7 +235,7 @@ CFileDataIndex CIndexedDataDescriptor::GetFileDataIndex(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int CIndexedDataDescriptor::GetFileIndex(void) const { return msFileDescriptor.mcFileIndex.miFile; }
+int CIndexedDataDescriptor::GetFileIndex(void) const { return msFileDescriptor.mcFileIndex.muiFile; }
 filePos CIndexedDataDescriptor::GetPositionInFile(void) const { return msFileDescriptor.mcFileIndex.mulliFilePos; }
 const CFilePosIndex* CIndexedDataDescriptor::GetFilePosIndex(void) const { return &msFileDescriptor.mcFileIndex; }
 

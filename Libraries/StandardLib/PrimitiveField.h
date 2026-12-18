@@ -29,7 +29,7 @@ class CPrimitiveField : public CField
 {
 CONSTRUCTABLE(CPrimitiveField)
 protected:
-	SDataIO*	mpcIO;
+	SDataIO*	mpsIO;
 	size		muiValueOffset;
 
 public:

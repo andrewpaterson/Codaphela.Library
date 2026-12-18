@@ -88,7 +88,7 @@ void CTextPositionPrinter::Init(CExternalString* pcText, STextPosition* psTextPo
 //////////////////////////////////////////////////////////////////////////
 void CTextPositionPrinter::Init(const char* szText, lsize iTextLength, STextPosition* psTextPosition, const char* szFilename)
 {
-	mcTextPosition = *psTextPosition;
+	msTextPosition = *psTextPosition;
 	mszText = szText;
 	miTextLength = iTextLength;
 	mszFilename = szFilename;
@@ -101,7 +101,7 @@ void CTextPositionPrinter::Init(const char* szText, lsize iTextLength, STextPosi
 //////////////////////////////////////////////////////////////////////////
 void CTextPositionPrinter::Kill(void)
 {
-	mcTextPosition.Clear();
+	msTextPosition.Clear();
 	mszText = NULL;
 	miTextLength = 0;
 	mszFilename = NULL;
@@ -208,7 +208,7 @@ void CTextPositionPrinter::PrintPositionMultilineParser(CChars* pszDest)
 		szLine.Append(mszFilename);
 		szLine.Append(':');
 	}
-	szLine.Append(mcTextPosition.iLine + 1);
+	szLine.Append(msTextPosition.iLine + 1);
 	szLine.Append("]: ");
 
 	pszDest->Append(szLine);
@@ -230,7 +230,7 @@ void CTextPositionPrinter::PrintPositionMultilineParser(CChars* pszDest)
 //////////////////////////////////////////////////////////////////////////
 lsize CTextPositionPrinter::UsedLength(void)
 {
-	return (lsize)(mcTextPosition.szPos - mszText);
+	return (lsize)(msTextPosition.szPos - mszText);
 }
 
 

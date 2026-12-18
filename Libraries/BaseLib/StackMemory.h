@@ -12,7 +12,7 @@ class CStackMemory
 private:
 	union
 	{
-		uint8	macOnStack[I];
+		uint8	mauiOnStack[I];
 		uint8*	mpuiOffStack;
 	} u;
 	uint16	muiSize;
@@ -35,7 +35,7 @@ void* CStackMemory<I>::Init(void)
 {
 	u.mpuiOffStack = NULL;
 	muiSize = (uint16)I;
-	return u.macOnStack;
+	return u.mauiOnStack;
 }
 
 
@@ -56,7 +56,7 @@ void* CStackMemory<I>::Init(lsize iSize)
 	{
 		muiSize = (uint16)iSize;
 		u.mpuiOffStack = NULL;
-		return u.macOnStack;
+		return u.mauiOnStack;
 	}
 }
 
@@ -100,7 +100,7 @@ void* CStackMemory<I>::GetStackData(void)
 	}
 	else
 	{
-		return u.macOnStack;
+		return u.mauiOnStack;
 	}
 }
 

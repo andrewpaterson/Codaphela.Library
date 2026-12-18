@@ -218,7 +218,7 @@ bool CCPPConstantFolder::FoldTree(CCPPSyntax* pcExpression, SCPPConstant* psValu
 		if (pcImplicit->mpsType->IsFloat())
 		{
 			psValue->psFloat = pcImplicit->mpsType;
-			psValue->dValue = pcImplicit->mdValue;
+			psValue->dValue = pcImplicit->mfValue;
 			return true;
 		}
 		psValue->lliValue = pcImplicit->mlliValue;

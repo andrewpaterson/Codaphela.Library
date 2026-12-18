@@ -36,7 +36,7 @@ bool CSharedMemoryCoordinator::Init(char* szCoordinatorMemoryName)
 		StrCpySafe(mpsDescriptor->szName, szCoordinatorMemoryName, SHARED_MEMORY_NAME_SIZE);
 		mpsDescriptor->iNumSharedMemoryFiles = 0;
 		mpsDescriptor->iValidSharedMemoryIndex = -1;
-		memset(&mpsDescriptor->macMemoryFiles[0], 0, sizeof(SSharedMemoryFileName));
+		memset(&mpsDescriptor->masMemoryFiles[0], 0, sizeof(SSharedMemoryFileName));
 		return true;
 	}
 
@@ -88,7 +88,7 @@ SSharedMemoryFileName* CSharedMemoryCoordinator::Add(char* szName)
 			return NULL;
 		}
 
-		pcMemoryFile = &mpsDescriptor->macMemoryFiles[mpsDescriptor->iNumSharedMemoryFiles];
+		pcMemoryFile = &mpsDescriptor->masMemoryFiles[mpsDescriptor->iNumSharedMemoryFiles];
 		pcMemoryFile->Init(mpsDescriptor->iNumSharedMemoryFiles, sz.Text());
 		sz.Kill();
 		mpsDescriptor->iValidSharedMemoryIndex = mpsDescriptor->iNumSharedMemoryFiles;
@@ -111,7 +111,7 @@ SSharedMemoryFileName* CSharedMemoryCoordinator::GetCurrent(void) const
 {
 	if ((mpsDescriptor->iValidSharedMemoryIndex != -1) && (mpsDescriptor->iValidSharedMemoryIndex < mpsDescriptor->iNumSharedMemoryFiles))
 	{
-		return &mpsDescriptor->macMemoryFiles[mpsDescriptor->iValidSharedMemoryIndex];
+		return &mpsDescriptor->masMemoryFiles[mpsDescriptor->iValidSharedMemoryIndex];
 	}
 	return NULL;
 }

@@ -1931,7 +1931,7 @@ void TestCppParserWorkspace(void)
 #if 0\n\
 int giSkipped;\n\
 #endif\n\
-template<class T> class CArray { public: T* mpaData; int miSize; T* Get(int i) { return &mpaData[i]; } };\n\
+template<class T> class CArray { public: T* mpaData; int msSize; T* Get(int i) { return &mpaData[i]; } };\n\
 namespace N { struct SPoint { int x, y; }; enum EColour { RED, GREEN = RED + 2 }; }\n\
 int Area(N::SPoint* ps, CArray<int>* pa) { return SQUARE(ps->x) + *pa->Get(ps->y) + N::GREEN; }\n";
 	SParsedText				sPlain;

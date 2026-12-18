@@ -32,7 +32,7 @@ bool CPackFileOffset::Init(const char* szPackFileOffset, const char* szPackFileD
 {
 	CDiskFile*		pcDiskFile;
 
-	miFileRank = uiFileRank;
+	muiFileRank = uiFileRank;
 	mszOffset.Init(szPackFileOffset);
 	pcDiskFile = DiskFile(szPackFileDirectory);
 	return mcPackFiles.Init(pcDiskFile, PFM_Read);

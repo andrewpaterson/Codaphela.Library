@@ -30,7 +30,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //////////////////////////////////////////////////////////////////////////
 void CMFRet::PackEmpty(void)
 {
-	manCorners[1] = 0;
+	mauiCorners[1] = 0;
 }
 
 
@@ -40,7 +40,7 @@ void CMFRet::PackEmpty(void)
 //////////////////////////////////////////////////////////////////////////
 void CMFRet::PackOverflow(void)
 {
-	manCorners[1] = 3 << 4;
+	mauiCorners[1] = 3 << 4;
 }
 
 
@@ -51,10 +51,10 @@ void CMFRet::PackOverflow(void)
 void CMFRet::PackOverflow(int32 iFirstFace)
 {
 	miFirstFace = iFirstFace;
-	manCorners[0] = 0;
-	manCorners[1] = 3 << 4;
-	manCorners[2] = 0;
-	manCorners[3] = 0;
+	mauiCorners[0] = 0;
+	mauiCorners[1] = 3 << 4;
+	mauiCorners[2] = 0;
+	mauiCorners[3] = 0;
 }
 
 
@@ -65,9 +65,9 @@ void CMFRet::PackOverflow(int32 iFirstFace)
 void CMFRet::Pack(int32 iFirstFace, int iCorner1, int iCorner2, int iCorner3, int iNewEdges)
 {
 	miFirstFace = iFirstFace;
-	manCorners[0] = (uint8)(iCorner1 | iCorner2 << 4);
-	manCorners[1] = (uint8)(iCorner3 | 1 << 4);
-	manCorners[3] = (uint8)(iNewEdges << 4);
+	mauiCorners[0] = (uint8)(iCorner1 | iCorner2 << 4);
+	mauiCorners[1] = (uint8)(iCorner3 | 1 << 4);
+	mauiCorners[3] = (uint8)(iNewEdges << 4);
 }
 
 
@@ -78,10 +78,10 @@ void CMFRet::Pack(int32 iFirstFace, int iCorner1, int iCorner2, int iCorner3, in
 void CMFRet::Pack(int32 iFirstFace, int iCorner1, int iCorner2, int iCorner3, int iCorner4, int iCorner5, int iCorner6, int iNewEdges)
 {
 	miFirstFace = iFirstFace;
-	manCorners[0] = (uint8)(iCorner1 | iCorner2 << 4);
-	manCorners[1] = (uint8)(iCorner3 | 2 << 4);
-	manCorners[2] = (uint8)(iCorner4 | iCorner5 << 4);
-	manCorners[3] = (uint8)(iCorner6 | iNewEdges << 4);
+	mauiCorners[0] = (uint8)(iCorner1 | iCorner2 << 4);
+	mauiCorners[1] = (uint8)(iCorner3 | 2 << 4);
+	mauiCorners[2] = (uint8)(iCorner4 | iCorner5 << 4);
+	mauiCorners[3] = (uint8)(iCorner6 | iNewEdges << 4);
 }
 
 
@@ -91,10 +91,10 @@ void CMFRet::Pack(int32 iFirstFace, int iCorner1, int iCorner2, int iCorner3, in
 //////////////////////////////////////////////////////////////////////////
 void CMFRet::Pack2(CMFRet c2)
 {
-	manCorners[1] |= 2 << 4;
-	manCorners[1] &= 0xef;
-	manCorners[2] = c2.manCorners[0];
-	manCorners[3] = ((manCorners[3] & 0xf0) + (c2.manCorners[3] & 0xf0)) | (c2.manCorners[1] & 0xf);
+	mauiCorners[1] |= 2 << 4;
+	mauiCorners[1] &= 0xef;
+	mauiCorners[2] = c2.mauiCorners[0];
+	mauiCorners[3] = ((mauiCorners[3] & 0xf0) + (c2.mauiCorners[3] & 0xf0)) | (c2.mauiCorners[1] & 0xf);
 }
 
 
@@ -104,10 +104,10 @@ void CMFRet::Pack2(CMFRet c2)
 //////////////////////////////////////////////////////////////////////////
 void CMFRet::Repack(int iCorner1, int iCorner2, int iCorner3, int iCorner4, int iCorner5, int iCorner6)
 {
-	manCorners[0] = (uint8)(iCorner1 | iCorner2 << 4);
-	manCorners[1] = (manCorners[1] & 0xf0) | (uint8)(iCorner3);
-	manCorners[2] = (uint8)(iCorner4 | iCorner5 << 4);
-	manCorners[3] = (manCorners[3] & 0xf0) | (uint8)(iCorner6);
+	mauiCorners[0] = (uint8)(iCorner1 | iCorner2 << 4);
+	mauiCorners[1] = (mauiCorners[1] & 0xf0) | (uint8)(iCorner3);
+	mauiCorners[2] = (uint8)(iCorner4 | iCorner5 << 4);
+	mauiCorners[3] = (mauiCorners[3] & 0xf0) | (uint8)(iCorner6);
 }
 
 
@@ -117,8 +117,8 @@ void CMFRet::Repack(int iCorner1, int iCorner2, int iCorner3, int iCorner4, int 
 //////////////////////////////////////////////////////////////////////////
 void CMFRet::Repack(int iCorner1, int iCorner2, int iCorner3)
 {
-	manCorners[0] = (uint8)(iCorner1 | iCorner2 << 4);
-	manCorners[1] = (manCorners[1] & 0xf0) | (uint8)(iCorner3);
+	mauiCorners[0] = (uint8)(iCorner1 | iCorner2 << 4);
+	mauiCorners[1] = (mauiCorners[1] & 0xf0) | (uint8)(iCorner3);
 }
 
 
@@ -128,7 +128,7 @@ void CMFRet::Repack(int iCorner1, int iCorner2, int iCorner3)
 //////////////////////////////////////////////////////////////////////////
 int CMFRet::NumFaces(void)
 {
-	return manCorners[1] >> 4;
+	return mauiCorners[1] >> 4;
 }
 
 
@@ -138,7 +138,7 @@ int CMFRet::NumFaces(void)
 //////////////////////////////////////////////////////////////////////////
 int CMFRet::NewEdges(void)
 {
-	return manCorners[3] >> 4;
+	return mauiCorners[3] >> 4;
 }
 
 
@@ -148,9 +148,9 @@ int CMFRet::NewEdges(void)
 //////////////////////////////////////////////////////////////////////////
 void CMFRet::Unpack1(int* piCorner1, int* piCorner2, int* piCorner3)
 {
-	*piCorner1 = manCorners[0] & 0xf;
-	*piCorner2 = manCorners[0] >> 4;
-	*piCorner3 = manCorners[1] & 0xf;
+	*piCorner1 = mauiCorners[0] & 0xf;
+	*piCorner2 = mauiCorners[0] >> 4;
+	*piCorner3 = mauiCorners[1] & 0xf;
 }
 
 
@@ -160,8 +160,8 @@ void CMFRet::Unpack1(int* piCorner1, int* piCorner2, int* piCorner3)
 //////////////////////////////////////////////////////////////////////////
 void CMFRet::Unpack2(int* piCorner4, int* piCorner5, int* piCorner6)
 {
-	*piCorner4 = manCorners[2] & 0xf;
-	*piCorner5 = manCorners[2] >> 4;
-	*piCorner6 = manCorners[3] & 0xf;
+	*piCorner4 = mauiCorners[2] & 0xf;
+	*piCorner5 = mauiCorners[2] >> 4;
+	*piCorner6 = mauiCorners[3] & 0xf;
 }
 

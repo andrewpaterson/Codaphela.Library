@@ -44,11 +44,11 @@ Microsoft Windows is Copyright Microsoft Corporation
 class CNumberDetail
 {
 protected:
-	int16		mcMaxWholeNumbers;
-	int16		mcMaxDecimals;
-	int16		mcFirstDigit;
-	int16		mcLastDigit;
-	int16		mcFlags;
+	int16		miMaxWholeNumbers;
+	int16		miMaxDecimals;
+	int16		miFirstDigit;
+	int16		miLastDigit;
+	int16		miFlags;
 };
 
 

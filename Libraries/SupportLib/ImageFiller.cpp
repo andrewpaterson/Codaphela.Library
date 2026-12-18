@@ -72,7 +72,7 @@ bool CImageFiller::Fill(int x, int y, CFillRectangle* pcDestSubImage, uint16 uiM
 
 	mpcDestSubImage = pcDestSubImage;
 	mpcDestSubImage->Init(uiMask, x, y, x, y);
-	miMask = uiMask;
+	muiMask = uiMask;
 
 	if (!Push(x, y, FILL_NONE))
 	{
@@ -137,7 +137,7 @@ bool CImageFiller::Push(int x, int y, size iRemove)
 	SetFlagSize(&psImageFill->iFill, iRemove, false);
 	psImageFill->x = x;
 	psImageFill->y = y;
-	mpcDestMaskAccessor->Set(x, y, &miMask);
+	mpcDestMaskAccessor->Set(x, y, &muiMask);
 	mpcDestSubImage->GrowToContain(x, y);
 	mpcDestSubImage->miFilled++;
 	return true;

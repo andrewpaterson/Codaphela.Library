@@ -87,8 +87,8 @@ void TestChunkFileObjectWriterSerialised(void)
 		AssertLong(1100LL, cOutputFile.Size());
 		psInputHeader = (SChunkFileHeader*)cInputFile.Get();
 		psOutputHeader = (SChunkFileHeader*)cOutputFile.Get();
-		AssertInt(CHUNK_HEADER_MAGIC, psInputHeader->miMagic);
-		AssertInt(CHUNK_HEADER_MAGIC, psOutputHeader->miMagic);
+		AssertInt(CHUNK_HEADER_MAGIC, psInputHeader->muiMagic);
+		AssertInt(CHUNK_HEADER_MAGIC, psOutputHeader->muiMagic);
 
 		AssertFile("Input" _FS_ "ChunkFile.DRG", "Output" _FS_ "ChunkFileObjectWriter" _FS_ "Test" _FS_ "Base" _FS_ "Level 1" _FS_ "ChunkFile.DRG");
 		Pass();

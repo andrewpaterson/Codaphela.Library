@@ -40,7 +40,7 @@ protected:
 	CArrayChars		maszArguments;
 	int64			mlliID;			//If a token is undef'd and redef'd its mlliID changes.
 	CDefineMap*		mpcDefineMap;
-	uint32			miFlags;
+	uint32			muiFlags;
 	CChars			mszName;
 	CSourceFile*	mpcFile;		//Where it was #defined, NULL for predefined and configuration macros.
 	int32			miLine;			//The #define's line and column in mpcFile.

@@ -30,7 +30,7 @@ class CMFRet
 {
 public:
 	int32	miFirstFace;
-	uint8	manCorners[4];
+	uint8	mauiCorners[4];
 
 	void	PackEmpty(void);
 	void	Pack(int32 iFirstFace, int iCorner1, int iCorner2, int iCorner3, int iNewEdges);

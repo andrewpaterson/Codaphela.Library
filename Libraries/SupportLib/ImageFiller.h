@@ -58,7 +58,7 @@ public:
 	CImage*					mpcDestImage;
 	CFillRectangle*			mpcDestSubImage;
 	CImageAccessor*			mpcDestMaskAccessor;
-	uint16					miMask;
+	uint16					muiMask;
 
 	void	Init(void* pvBorderColour, CImageAccessor* pcSource, CImage* pcDestImage);
 	void	Kill(void);

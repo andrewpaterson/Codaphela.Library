@@ -32,7 +32,7 @@ void CCPPSyntaxImplicitArgument::Init(CCPPSyntaxTree* pcTree, CCPPSyntax* pcPare
 	mpsType = NULL;
 	mbConstant = false;
 	mlliValue = 0;
-	mdValue = 0;
+	mfValue = 0;
 	mpcString = NULL;
 	miSpelling = -1;
 }

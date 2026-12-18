@@ -35,9 +35,9 @@ class CCPPSyntaxImplicitArgument : public CCPPSyntaxExpression
 {
 public:
 	SCPP65Type*				mpsType;
-	bool					mbConstant;		//It is mlliValue, or mdValue for a floating point type.
+	bool					mbConstant;		//It is mlliValue, or mfValue for a floating point type.
 	int64					mlliValue;
-	double					mdValue;
+	double					mfValue;
 	CCPPSyntax*				mpcString;		//Or the address of this string literal's characters (its suffix left off).
 	int32					miSpelling;		//Or the address of this token's spelling (its suffix left off), or -1.
 

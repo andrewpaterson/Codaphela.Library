@@ -41,7 +41,7 @@ struct STULog
 class CTranslationUnit : public CSourceFile
 {
 protected:
-	STULog*					mpcLogs;
+	STULog*					mpsLogs;
 	CLibrary*				mpcLibrary;
 	CPreprocessedTokens		mcTokens;
 

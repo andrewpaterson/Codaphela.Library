@@ -58,8 +58,8 @@ bool CResizableSharedMemory::InitCoordinator(char* szMemoryName)
 	bResult = mcCoordinator.Init(sz.Text());
 	sz.Kill();
 
-	//mpcCoordinatorMappedFile, mcMappedFile, mpvMemory and mpsDescriptor all move together
-	mpcCoordinatorMappedFile = NULL;
+	//mpsCoordinatorMappedFile, mcMappedFile, mpvMemory and mpsDescriptor all move together
+	mpsCoordinatorMappedFile = NULL;
 
 	mcMappedFile.Init();
 
@@ -76,7 +76,7 @@ bool CResizableSharedMemory::InitCoordinator(char* szMemoryName)
 //////////////////////////////////////////////////////////////////////////
 bool CResizableSharedMemory::ReinitCoordinator(void)
 {
-	mpcCoordinatorMappedFile = NULL;
+	mpsCoordinatorMappedFile = NULL;
 	mcMappedFile.Close();
 	mcMappedFile.Reinit();
 	mpsDescriptor = NULL;
@@ -141,13 +141,13 @@ bool CResizableSharedMemory::Create(size_t uiSize)
 		return gcLogger.Error2(__METHOD__, " Could not create map file.  Already exists [", mcMappedFile.GetName(), "].", NULL);
 	}
 
-	mpcCoordinatorMappedFile = mcCoordinator.Add(mszSharedName.Text());
-	if (!mpcCoordinatorMappedFile)
+	mpsCoordinatorMappedFile = mcCoordinator.Add(mszSharedName.Text());
+	if (!mpsCoordinatorMappedFile)
 	{
 		return gcLogger.Error2(__METHOD__, " Could not create map file.  Previously created must be invalidated first [", mcMappedFile.GetName(), "].", NULL);
 	}
 
-	mcMappedFile.Reinit(mpcCoordinatorMappedFile->mszName);
+	mcMappedFile.Reinit(mpsCoordinatorMappedFile->mszName);
 
 	SSharedMemoryResult sResult = mcMappedFile.Create(uiSize);
 	if (sResult.IsFailed())
@@ -181,21 +181,21 @@ bool CResizableSharedMemory::Connect(void)
 		return gcLogger.Error2(__METHOD__, " Could not connect to map file.  Already connected [", mcMappedFile.GetName(), "].", NULL);
 	}
 
-	mpcCoordinatorMappedFile = mcCoordinator.GetCurrent();
-	if (mpcCoordinatorMappedFile)
+	mpsCoordinatorMappedFile = mcCoordinator.GetCurrent();
+	if (mpsCoordinatorMappedFile)
 	{
-		if (StrEmpty(mpcCoordinatorMappedFile->mszName))
+		if (StrEmpty(mpsCoordinatorMappedFile->mszName))
 		{
 			return gcLogger.Error2(__METHOD__, " Could not connect to map file.  Co-ordinator name is empty.", NULL);
 		}
 
-		mcMappedFile.Reinit(mpcCoordinatorMappedFile->mszName);
+		mcMappedFile.Reinit(mpsCoordinatorMappedFile->mszName);
 
 		SSharedMemoryResult sResult = mcMappedFile.Open();
 		if (sResult.IsFailed())
 		{
 
-			gcLogger.Error2(__METHOD__, " Could not connect to map file.  No map file exists [", mpcCoordinatorMappedFile->mszName, "].", NULL);
+			gcLogger.Error2(__METHOD__, " Could not connect to map file.  No map file exists [", mpsCoordinatorMappedFile->mszName, "].", NULL);
 			return ReinitCoordinator();
 		}
 
@@ -257,7 +257,7 @@ bool CResizableSharedMemory::Map(size_t uiSize)
 	mpsDescriptor = mcMappedFile.Map(uiSize);
 	if (mpsDescriptor == NULL)
 	{
-		gcLogger.Error2(__METHOD__, " Could not map view of file [", mpcCoordinatorMappedFile->mszName, "].  Failed with [", mcMappedFile.GetLastErrorString(), "].", NULL);
+		gcLogger.Error2(__METHOD__, " Could not map view of file [", mpsCoordinatorMappedFile->mszName, "].  Failed with [", mcMappedFile.GetLastErrorString(), "].", NULL);
 		return ReinitCoordinator();
 	}
 
@@ -288,7 +288,7 @@ bool CResizableSharedMemory::Remap(size_t uiSize)
 			mpsDescriptor = mcMappedFile.Map((size_t)uiOldSize);
 			if (mpsDescriptor == NULL)
 			{
-				gcLogger.Error2(__METHOD__, " Could not re-map view of file [", mpcCoordinatorMappedFile->mszName, "] back to original size.  Failed with [", mcMappedFile.GetLastErrorString(), "].", NULL);
+				gcLogger.Error2(__METHOD__, " Could not re-map view of file [", mpsCoordinatorMappedFile->mszName, "] back to original size.  Failed with [", mcMappedFile.GetLastErrorString(), "].", NULL);
 				return ReinitCoordinator();
 			}
 			mpsDescriptor->iMapCount++;
@@ -316,7 +316,7 @@ bool CResizableSharedMemory::Remap(size_t uiSize)
 //////////////////////////////////////////////////////////////////////////
 void CResizableSharedMemory::HoldValid(void)
 {
-	mcHoldingMappedFile.Reinit(mpcCoordinatorMappedFile->mszName);
+	mcHoldingMappedFile.Reinit(mpsCoordinatorMappedFile->mszName);
 	mcHoldingMappedFile.Open();
 	mpsHoldingDescriptor = mcHoldingMappedFile.Map(0);
 }

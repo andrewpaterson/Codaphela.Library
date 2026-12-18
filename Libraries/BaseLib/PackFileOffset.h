@@ -36,7 +36,7 @@ class CPackFileOffset
 public:
 	CPackFiles	mcPackFiles;
 	CChars		mszOffset;
-	uint32		miFileRank;
+	uint32		muiFileRank;
 
 	bool	Init(const char* szPackFileOffset, const char* szPackFileDirectory, uint32 uiFileRank);
 	void	Kill(void);

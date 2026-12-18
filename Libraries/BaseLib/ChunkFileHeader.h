@@ -15,7 +15,7 @@ struct SChunkFileHeader
 	uint32		muiPadding;
 	filePos		miChunkNamesPos;
 	char		macMD5Hash[16];  //0's if not hashed.
-	uint32		miMagic;
+	uint32		muiMagic;
 	uint32		muiEndPadding;
 
 	void		WriteInit(chunkName iUserID);
@@ -30,7 +30,7 @@ public:
 	filePos		miChunkSize;
 	filePos		miChunkIndexPos;  // -1 if no index.
 	char		macMD5Hash[16];  //0's if not hashed.
-	uint32		miMagic;
+	uint32		muiMagic;
 	uint32		muiEndPadding;
 
 	void	WriteInit(void);

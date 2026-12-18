@@ -10,7 +10,7 @@ void CFileIteratorReturn::Init(void)
 	meType = FIRT_Unknown;
 	mszFullName.Init();
 	mpsNode = NULL;
-	miFileRank = -1;
+	muiFileRank = -1;
 }
 
 
@@ -24,7 +24,7 @@ void CFileIteratorReturn::Init(EFileIteratorReturnType eType, CBaseFileNode* pcN
 	mszFullName.Init();
 	pcNode->GetFullName(&mszFullName);
 	mpsNode = pcNode;
-	miFileRank = uiFileRank;
+	muiFileRank = uiFileRank;
 }
 
 
@@ -56,5 +56,5 @@ void CFileIteratorReturn::InsertInName(size iIndex, const char* szText)
 EFileIteratorReturnType CFileIteratorReturn::GetType(void) const { return meType; }
 const char* CFileIteratorReturn::GetFullName(void) const { return mszFullName.Text(); }
 CBaseFileNode* CFileIteratorReturn::GetNode(void) const { return mpsNode; }
-uint32 CFileIteratorReturn::GetFileRank(void) const { return miFileRank; }
+uint32 CFileIteratorReturn::GetFileRank(void) const { return muiFileRank; }
 

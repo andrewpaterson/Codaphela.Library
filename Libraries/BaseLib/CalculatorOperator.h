@@ -32,7 +32,7 @@ class CCalculatorOperator
 protected:
 	CChars			mszSymbol;
 	ECalcOperator	meOperator;
-	uint16			miPrecedence;
+	uint16			muiPrecedence;
 
 public:
 	void	Init(const char* szSymbol, ECalcOperator eOperator, uint16 uiPrecedence);

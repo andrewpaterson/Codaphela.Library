@@ -17,7 +17,7 @@ class CLife
 {
 protected:
 	M**		mppcLifeCycleObject;
-	uint32	mcFlags;
+	uint32	muiFlags;
 
 public:
 
@@ -41,7 +41,7 @@ class CLifeInit
 {
 protected:
 	M*		mpcLifeCycleObject;
-	uint8	mcFlags;
+	uint8	muiFlags;
 
 public:
 	void	Init(M* pcLifeCycleObject, bool bMustFree = true, bool bMustKill = true);
@@ -63,7 +63,7 @@ template <class M>
 void CLife<M>::_Init(void)
 {
 	mppcLifeCycleObject = NULL;
-	mcFlags = 0;
+	muiFlags = 0;
 };
 
 
@@ -75,9 +75,9 @@ template <class M>
 void CLife<M>::Init(M** ppcLifeCycleObject, bool bMustFree, bool bMustKill)
 {
 	mppcLifeCycleObject = ppcLifeCycleObject;
-	mcFlags = LIFE_CYCLE_INITIALISED;
-	SetFlagInt(&mcFlags, LIFE_CYCLE_FLAG_FREE, bMustFree);
-	SetFlagInt(&mcFlags, LIFE_CYCLE_FLAG_KILL, bMustKill);
+	muiFlags = LIFE_CYCLE_INITIALISED;
+	SetFlagInt(&muiFlags, LIFE_CYCLE_FLAG_FREE, bMustFree);
+	SetFlagInt(&muiFlags, LIFE_CYCLE_FLAG_KILL, bMustKill);
 };
 
 
@@ -133,9 +133,9 @@ template <class M>
 void CLifeInit<M>::Init(M* pcLifeCycleObject, bool bMustFree, bool bMustKill)
 {
 	mpcLifeCycleObject = pcLifeCycleObject;
-	mcFlags = 0;
-	SetFlagByte(&mcFlags, LIFE_CYCLE_FLAG_FREE, bMustFree);
-	SetFlagByte(&mcFlags, LIFE_CYCLE_FLAG_KILL, bMustKill);
+	muiFlags = 0;
+	SetFlagByte(&muiFlags, LIFE_CYCLE_FLAG_FREE, bMustFree);
+	SetFlagByte(&muiFlags, LIFE_CYCLE_FLAG_KILL, bMustKill);
 }
 
 
@@ -188,7 +188,7 @@ M* CLifeInit<M>::GetLife(void) const
 template <class M>
 bool CLifeInit<M>::MustKill(void)
 {
-	return FixBool(mcFlags & LIFE_CYCLE_FLAG_KILL);
+	return FixBool(muiFlags & LIFE_CYCLE_FLAG_KILL);
 }
 
 
@@ -199,7 +199,7 @@ bool CLifeInit<M>::MustKill(void)
 template <class M>
 bool CLifeInit<M>::MustFree(void)
 {
-	return FixBool(mcFlags & LIFE_CYCLE_FLAG_FREE);
+	return FixBool(muiFlags & LIFE_CYCLE_FLAG_FREE);
 }
 
 
@@ -220,7 +220,7 @@ void CLife<M>::Kill(void)
 			if (MustKill())
 			{
 				pcKillable->Kill();
-				mcFlags = (mcFlags & LIFE_CYCLE_FLAG_MASK) | LIFE_CYCLE_KILLED;
+				muiFlags = (muiFlags & LIFE_CYCLE_FLAG_MASK) | LIFE_CYCLE_KILLED;
 			}
 			if (MustFree())
 			{
@@ -240,7 +240,7 @@ void CLife<M>::Kill(void)
 template <class M>
 bool CLife<M>::MustKill(void)
 {
-	return FixBool(mcFlags & LIFE_CYCLE_FLAG_KILL);
+	return FixBool(muiFlags & LIFE_CYCLE_FLAG_KILL);
 }
 
 
@@ -251,7 +251,7 @@ bool CLife<M>::MustKill(void)
 template <class M>
 bool CLife<M>::MustFree(void)
 {
-	return FixBool(mcFlags & LIFE_CYCLE_FLAG_FREE);
+	return FixBool(muiFlags & LIFE_CYCLE_FLAG_FREE);
 }
 
 
@@ -262,7 +262,7 @@ bool CLife<M>::MustFree(void)
 template <class M>
 bool CLife<M>::IsInitialised(void) const
 {
-	return (mcFlags & ~0x000000FF) == LIFE_CYCLE_INITIALISED;
+	return (muiFlags & ~0x000000FF) == LIFE_CYCLE_INITIALISED;
 }
 
 
@@ -288,7 +288,7 @@ bool CLife<M>::HasLifeCycleObject(void) const
 template <class M>
 bool CLife<M>::IsKilled(void) const
 {
-	return (mcFlags & ~0x000000FF) == LIFE_CYCLE_KILLED;
+	return (muiFlags & ~0x000000FF) == LIFE_CYCLE_KILLED;
 }
 
 

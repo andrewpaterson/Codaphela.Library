@@ -31,7 +31,7 @@ template<class M, int8 I>
 class CArrayTemplateEmbeddedPrimitive : public CArrayTemplateEmbedded<M, I>
 {
 protected:
-	using CArrayTemplateEmbedded<M, I>::miUsedElements;
+	using CArrayTemplateEmbedded<M, I>::muiUsedElements;
 
 public:
 	M		GetValue(size iIndex);

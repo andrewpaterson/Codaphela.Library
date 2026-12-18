@@ -38,7 +38,7 @@ private:
 
 	CMemoryFreeListParams		mcFreeListParams;
 
-	uint8						miDefaultAlignment;
+	uint8						muiDefaultAlignment;
 
 	//The free lists with the default alignment and no offset indexed by their free list params.  NULL where there is no list yet.
 	CArrayFreeListPtrs			mcDefaultFreeLists;

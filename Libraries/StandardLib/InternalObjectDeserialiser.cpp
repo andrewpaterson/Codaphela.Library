@@ -170,7 +170,7 @@ CBaseObject* CInternalObjectDeserialiser::ReadSerialised(CSerialisedObject* pcSe
 //////////////////////////////////////////////////////////////////////////
 CBaseObject* CInternalObjectDeserialiser::AllocateForDeserialisation(CObjectHeader* pcHeader)
 {
-	if (pcHeader->meType == OBJECT_POINTER_NULL)
+	if (pcHeader->miType == OBJECT_POINTER_NULL)
 	{
 		return NULL;
 	}
@@ -186,12 +186,12 @@ CBaseObject* CInternalObjectDeserialiser::GetFromMemory(CObjectIdentifier* pcIde
 {
 	OIndex	oiNew;
 
-	if (pcIdentifier->meType == OBJECT_POINTER_ID)
+	if (pcIdentifier->miType == OBJECT_POINTER_ID)
 	{
 		oiNew = pcIdentifier->moi;
 		return mpcMemory->Get(oiNew);
 	}
-	else if (pcIdentifier->meType == OBJECT_POINTER_NAMED)
+	else if (pcIdentifier->miType == OBJECT_POINTER_NAMED)
 	{
 		//The name is the identity.  If the named object has been replaced (and so has a new index) resolve to the replacement.
 		return mpcMemory->Get(pcIdentifier->GetName());

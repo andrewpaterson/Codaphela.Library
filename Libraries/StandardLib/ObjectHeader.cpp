@@ -28,7 +28,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CObjectIdentifier::Init(void)
 {
-	meType = OBJECT_POINTER_NULL;
+	miType = OBJECT_POINTER_NULL;
 	moi = INVALID_O_INDEX;
 	mszObjectName.Init();
 }
@@ -40,7 +40,7 @@ void CObjectIdentifier::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CObjectIdentifier::Init(OIndex oi)
 {
-	meType = OBJECT_POINTER_ID;
+	miType = OBJECT_POINTER_ID;
 	moi = oi;
 	mszObjectName.Init();
 }
@@ -52,7 +52,7 @@ void CObjectIdentifier::Init(OIndex oi)
 //////////////////////////////////////////////////////////////////////////
 void CObjectIdentifier::Init(const char* szName, OIndex oi)
 {
-	meType = OBJECT_POINTER_NAMED;
+	miType = OBJECT_POINTER_NAMED;
 	moi = oi;
 	mszObjectName.Fake(szName);
 }
@@ -74,7 +74,7 @@ void CObjectIdentifier::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 bool CObjectIdentifier::IsNamed(void) const
 {
-	if (meType != OBJECT_POINTER_NAMED)
+	if (miType != OBJECT_POINTER_NAMED)
 	{
 		return false;
 	}
@@ -94,12 +94,12 @@ bool CObjectIdentifier::IsNamed(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CObjectIdentifier::IsIndexed(void) const
 {
-	if (meType == OBJECT_POINTER_ID)
+	if (miType == OBJECT_POINTER_ID)
 	{
 		return true;
 	}
 
-	if (meType == OBJECT_POINTER_NAMED && mszObjectName.Empty())
+	if (miType == OBJECT_POINTER_NAMED && mszObjectName.Empty())
 	{
 		return true;
 	}
@@ -114,7 +114,7 @@ bool CObjectIdentifier::IsIndexed(void) const
 //////////////////////////////////////////////////////////////////////////
 const char* CObjectIdentifier::GetName(void) const
 {
-	if (meType == OBJECT_POINTER_NAMED)
+	if (miType == OBJECT_POINTER_NAMED)
 	{
 		if (!mszObjectName.Empty())
 		{
@@ -131,7 +131,7 @@ const char* CObjectIdentifier::GetName(void) const
 //////////////////////////////////////////////////////////////////////////
 OIndex CObjectIdentifier::GetIndex()
 {
-	if (meType == OBJECT_POINTER_ID || meType == OBJECT_POINTER_NAMED)
+	if (miType == OBJECT_POINTER_ID || miType == OBJECT_POINTER_NAMED)
 	{
 		return moi;
 	}
@@ -146,15 +146,15 @@ OIndex CObjectIdentifier::GetIndex()
 //////////////////////////////////////////////////////////////////////////
 const char* CObjectIdentifier::GetType(void) const
 {
-	if (meType == OBJECT_POINTER_ID)
+	if (miType == OBJECT_POINTER_ID)
 	{
 		return "IDX";
 	}
-	else if (meType == OBJECT_POINTER_NAMED)
+	else if (miType == OBJECT_POINTER_NAMED)
 	{
 		return "NAM";
 	}
-	else if (meType == OBJECT_POINTER_NULL)
+	else if (miType == OBJECT_POINTER_NULL)
 	{
 		return "NUL";
 	}
@@ -226,8 +226,8 @@ const char* CObjectHeader::GetIdentifier(CChars* psz)
 void CPointerHeader::Init(void)
 {
 	CObjectIdentifier::Init();
-	miNumEmbedded = 0;
-	miEmbeddedIndex = 0;
+	muiNumEmbedded = 0;
+	muiEmbeddedIndex = 0;
 }
 
 

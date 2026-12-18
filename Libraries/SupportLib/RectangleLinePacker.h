@@ -34,7 +34,7 @@ protected:
 	int32					miOutsideEdgeWidth;
 	int32					miInnerEdgeWidth;
 	bool					mbLeftToRight;
-	SInt32Vec2				miSize;
+	SInt32Vec2				msSize;
 	bool					mbPow2;
 
 public:

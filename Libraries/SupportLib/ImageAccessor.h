@@ -39,7 +39,7 @@ CONSTRUCTABLE(CImageAccessor);
 protected:
 	CChannelsAccessor*	mpcAccessor;
 	CImage*				mpcImage;
-	uint32				miWidth;
+	uint32				muiWidth;
 	bool				mbKillChannelAccessor;
 
 public:

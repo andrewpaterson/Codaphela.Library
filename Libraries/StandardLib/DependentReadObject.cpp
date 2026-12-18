@@ -28,7 +28,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CDependentReadObject::Init(CObjectIdentifier* pcObjectIdentifier)
 {
-	meType = pcObjectIdentifier->meType;
+	miType = pcObjectIdentifier->miType;
 	moi = pcObjectIdentifier->moi;
 	mszObjectName.Init(pcObjectIdentifier->GetName());
 	muiFlags = 0;

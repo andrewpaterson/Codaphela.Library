@@ -121,7 +121,7 @@ void CDiskFile::SetFile(void* pvFile, size uiSize)
 {
 	if (uiSize <= 8)
 	{
-		memcpy(maFile, pvFile, uiSize);
+		memcpy(mauiFile, pvFile, uiSize);
 	}
 }
 
@@ -134,7 +134,7 @@ bool CDiskFile::IsFile(void* pvFile, size uiSize)
 {
 	if (uiSize <= 8)
 	{
-		return memcmp(maFile, pvFile, uiSize) == 0;
+		return memcmp(mauiFile, pvFile, uiSize) == 0;
 	}
 	else
 	{
@@ -149,7 +149,7 @@ bool CDiskFile::IsFile(void* pvFile, size uiSize)
 //////////////////////////////////////////////////////////////////////////
 void* CDiskFile::GetFile(void)
 {
-	return maFile;
+	return mauiFile;
 }
 
 

@@ -12,7 +12,7 @@ void CArrayBlockSorted::_Init(void)
 	maSortedArray._Init();
 	maaHoldingArrays._Init();
 	mfCompare = NULL;
-	mapiInsertionIndices = NULL;
+	mpuiInsertionIndices = NULL;
 	miElementSize = 0;
 	miHoldingBufferSize = 0;
 	mbOverwrite = false;
@@ -66,7 +66,7 @@ void CArrayBlockSorted::Init(CMallocator* pcMalloc, size iElementSize, size iHol
 		}
 	}
 	//Made when first needed (CalculateInsertionIndices): an array nothing is added to stays small.
-	mapiInsertionIndices = NULL;
+	mpuiInsertionIndices = NULL;
 }
 
 
@@ -81,10 +81,10 @@ void CArrayBlockSorted::Kill(void)
 	size			iNumElements;
 
 	iNumElements = maaHoldingArrays.NumElements();
-	if (mapiInsertionIndices)
+	if (mpuiInsertionIndices)
 	{
-		mpcMalloc->Free(mapiInsertionIndices);
-		mapiInsertionIndices = NULL;
+		mpcMalloc->Free(mpuiInsertionIndices);
+		mpuiInsertionIndices = NULL;
 	}
 	for (i = 0; i < iNumElements; i++)
 	{
@@ -357,9 +357,9 @@ size* CArrayBlockSorted::CalculateInsertionIndices(CArrayBlock* paMergedHoldingA
 	size	i;
 	size	iNumElements;
 
-	if (!mapiInsertionIndices)
+	if (!mpuiInsertionIndices)
 	{
-		mapiInsertionIndices = (size*)mpcMalloc->Malloc((lsize)miHoldingBufferSize * maaHoldingArrays.NumElements() * sizeof(size));
+		mpuiInsertionIndices = (size*)mpcMalloc->Malloc((lsize)miHoldingBufferSize * maaHoldingArrays.NumElements() * sizeof(size));
 	}
 
 	iNumElements = paMergedHoldingArrays->NumElements();
@@ -367,10 +367,10 @@ size* CArrayBlockSorted::CalculateInsertionIndices(CArrayBlock* paMergedHoldingA
 	{
 		pv = paMergedHoldingArrays->Get(i);
 		maSortedArray.FindInSorted(pv, mfCompare, &iIndex);
-		mapiInsertionIndices[i] = iIndex;
+		mpuiInsertionIndices[i] = iIndex;
 	}
 
-	return mapiInsertionIndices;
+	return mpuiInsertionIndices;
 }
 
 
@@ -715,7 +715,7 @@ bool CArrayBlockSorted::ReadHeader(CMallocator* pcMalloc, CFileReader* pcFileRea
 		paHoldingArray->Init(mpcMalloc, miElementSize);
 	}
 
-	mapiInsertionIndices = NULL;
+	mpuiInsertionIndices = NULL;
 	return true;
 }
 
@@ -883,7 +883,7 @@ lsize CArrayBlockSorted::ByteSize(void)
 	}
 	uiSize += maaHoldingArrays.ByteSize();
 	uiSize += maSortedArray.ByteSize();
-	if (mapiInsertionIndices)
+	if (mpuiInsertionIndices)
 	{
 		uiSize += miHoldingBufferSize * maaHoldingArrays.NumElements() * sizeof(size);
 	}

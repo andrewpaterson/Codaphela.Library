@@ -34,7 +34,7 @@ protected:
 	size	miOffset;
 	lsize	miImageStride;
 	size	miPixelStride;
-	uint8*	mpucImageData;
+	uint8*	mpuiImageData;
 
 public:
 	void	Init(CImage* pcImage, CChannelsAccessorContiguous* pcAccessor, bool bKillChannelAccessor);

@@ -10,7 +10,7 @@ protected:
 	uint32						muiSize;
 	CArrayVoidPtr				mapEvictedCacheDescriptors;
 	SMemoryCacheDescriptor*		mpsDescriptor;
-	uint32						miCachedSize;
+	uint32						muiCachedSize;
 
 public:
 	void						Init(uint32 uiSize);

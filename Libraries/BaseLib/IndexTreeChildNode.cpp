@@ -8,7 +8,7 @@
 //////////////////////////////////////////////////////////////////////////
 void CIndexTreeChildNode::Init(CFileDataIndex cFile)
 {
-	u.mcFile.Init(cFile.miFile, cFile.muiIndex);
+	u.mcFile.Init(cFile.muiFile, cFile.muiIndex);
 	iType = INDEX_TREE_FILE_NODE_FILE;
 }
 
@@ -19,7 +19,7 @@ void CIndexTreeChildNode::Init(CFileDataIndex cFile)
 //////////////////////////////////////////////////////////////////////////
 void CIndexTreeChildNode::Init(CFileDataIndex* pcFile)
 {
-	u.mcFile.Init(pcFile->miFile, pcFile->muiIndex);
+	u.mcFile.Init(pcFile->muiFile, pcFile->muiIndex);
 	iType = INDEX_TREE_FILE_NODE_FILE;
 }
 

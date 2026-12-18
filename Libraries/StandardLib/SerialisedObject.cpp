@@ -32,7 +32,7 @@ bool CSerialisedObject::IsNamed(void) const
 {
 	bool bNamed;
 
-	bNamed = meType == OBJECT_POINTER_NAMED;
+	bNamed = miType == OBJECT_POINTER_NAMED;
 	if (!bNamed)
 	{
 		return false;
@@ -56,13 +56,13 @@ bool CSerialisedObject::IsIndexed(void) const
 	bool	bIndexed;
 	bool	bNamed;
 
-	bIndexed = meType == OBJECT_POINTER_ID;
+	bIndexed = miType == OBJECT_POINTER_ID;
 	if (bIndexed)
 	{
 		return true;
 	}
 
-	bNamed = meType == OBJECT_POINTER_NAMED;
+	bNamed = miType == OBJECT_POINTER_NAMED;
 	if (bNamed && msName.iLength == 1)
 	{
 		return true;
@@ -78,7 +78,7 @@ bool CSerialisedObject::IsIndexed(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CSerialisedObject::IsVoid(void) const
 {
-	return meType == OBJECT_POINTER_NULL;
+	return miType == OBJECT_POINTER_NULL;
 }
 
 
@@ -108,7 +108,7 @@ OIndex CSerialisedObject::GetIndex(void) const
 //////////////////////////////////////////////////////////////////////////
 lsize CSerialisedObject::GetLength(void) const
 {
-	return miLength;
+	return muiLength;
 }
 
 
@@ -125,7 +125,7 @@ bool CSerialisedObject::SetLength(lsize iLength)
 		return gcLogger.Error2(__METHOD__, " A serialised object can't be [", SizeToString(iLength), "] bytes long (4GB at most).", NULL);
 	}
 #endif // BUILD_64
-	miLength = (uint32)iLength;
+	muiLength = (uint32)iLength;
 	return true;
 }
 

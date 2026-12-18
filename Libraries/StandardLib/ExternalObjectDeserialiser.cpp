@@ -405,11 +405,11 @@ bool CExternalObjectDeserialiser::AddHeapFromPointersAndCreateHollowObject(CDepe
 		{
 			return gcLogger.Error2(__METHOD__, " Pointer to object with index [", IndexToString(oiOld), "] that was never found.", NULL);
 		}
-		if (pcDependentReadObject->meType != OBJECT_POINTER_NAMED)
+		if (pcDependentReadObject->miType != OBJECT_POINTER_NAMED)
 		{
 			return gcLogger.Error2(__METHOD__, " Object with index [", IndexToString(oiOld), "] was not read.", NULL);
 		}
-		pcBaseObject = mpcObjects->GetNamedOrAllocateHollow(pcDependentReadObject->mszObjectName.Text(), pcDependentReadPointer->miNumEmbedded);
+		pcBaseObject = mpcObjects->GetNamedOrAllocateHollow(pcDependentReadObject->mszObjectName.Text(), pcDependentReadPointer->muiNumEmbedded);
 		if (pcBaseObject == NULL)
 		{
 			return gcLogger.Error2(__METHOD__, " Could not get or allocate object named [", pcDependentReadObject->mszObjectName.Text(), "].", NULL);
@@ -417,7 +417,7 @@ bool CExternalObjectDeserialiser::AddHeapFromPointersAndCreateHollowObject(CDepe
 		AddIndexRemap(pcBaseObject->GetIndex(), oiOld);
 	}
 
-	return PointTo(pcBaseObject, pcDependentReadPointer->miEmbeddedIndex, pcDependentReadPointer->mppcPointedFrom, pcDependentReadPointer->mpcContaining);
+	return PointTo(pcBaseObject, pcDependentReadPointer->muiEmbeddedIndex, pcDependentReadPointer->mppcPointedFrom, pcDependentReadPointer->mpcContaining);
 }
 
 
@@ -432,7 +432,7 @@ CBaseObject* CExternalObjectDeserialiser::AllocateForDeserialisation(CObjectHead
 {
 	char*	szClassName;
 
-	if (pcHeader->meType == OBJECT_POINTER_NULL)
+	if (pcHeader->miType == OBJECT_POINTER_NULL)
 	{
 		return NULL;
 	}
