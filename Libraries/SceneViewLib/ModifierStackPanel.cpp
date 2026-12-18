@@ -23,7 +23,9 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/MeshModifierList.h"
+#include "WindowLib/Canvas.h"
 #include "WindowLib/FillContainer.h"
+#include "WindowLib/RoundedBoxCanvasDraw.h"
 #include "WindowLib/Window.h"
 #include "ModifierStackPanel.h"
 
@@ -36,7 +38,12 @@ void CModifierStackPanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 {
 	Ptr<CGridContainer>	pButtons;
 	Ptr<CFillContainer>	pSpare;
+	Ptr<CFillContainer>	pListBox;
+	Ptr<CFillContainer>	pListInside;
+	Ptr<CCanvas>		pListBorder;
+	Ptr<CCanvas>		pListFace;
 	Ptr<CWindowTheme>	pTheme;
+	SInsets				sInsets;
 	int32				iGap;
 	int32				i;
 
@@ -70,12 +77,34 @@ void CModifierStackPanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	mpAdd->SetAlignment(CSH_Stretch, CSV_Center);
 	mpAdd->GetSelectionEvent()->Add(this, &CModifierStackPanel::AddChosen);
 
+	sInsets.Init(MODIFIER_STACK_PANEL_LIST_INSET, 0);
 	OMallocHeld<CListContainer>(mpList, pWindow, pTheme);
 	mpList->SetAlignment(CSH_Stretch, CSV_Top);
 	mpList->SetControlsInRows(true);
+	mpList->SetHighlightDraws(OMalloc<CRoundedBoxCanvasDraw>(pTheme->GetColour(TC_ListSelected), MODIFIER_STACK_PANEL_LIST_RADIUS, &sInsets), OMalloc<CRoundedBoxCanvasDraw>(pTheme->GetColour(TC_ListHover), MODIFIER_STACK_PANEL_LIST_RADIUS, &sInsets));
 	OMallocHeld<CScrollPane>(mpListPane, pWindow, pTheme);
 	mpListPane->SetContent(mpList);
 	mpListPane->SetAlignment(CSH_Stretch, CSV_Stretch);
+
+	//The list in a box like a text area's: a line of the border colour round the editor colour, its corners rounded as
+	//the buttons' are.
+	sInsets.Init(0, 0);
+	pListBorder = OMalloc<CCanvas>(pWindow, OMalloc<CRoundedBoxCanvasDraw>(pTheme->GetColour(TC_Border), MODIFIER_STACK_PANEL_LIST_RADIUS, &sInsets));
+	pListBorder->SetTransparent(true);
+	pListBorder->SetAlignment(CSH_Stretch, CSV_Stretch);
+	sInsets.Init(1, 1);
+	pListFace = OMalloc<CCanvas>(pWindow, OMalloc<CRoundedBoxCanvasDraw>(pTheme->GetColour(TC_Editor), MODIFIER_STACK_PANEL_LIST_RADIUS - 1, &sInsets));
+	pListFace->SetTransparent(true);
+	pListFace->SetAlignment(CSH_Stretch, CSV_Stretch);
+	pListInside = OMalloc<CFillContainer>(pWindow);
+	pListInside->SetInsets(MODIFIER_STACK_PANEL_LIST_INSET, MODIFIER_STACK_PANEL_LIST_INSET, MODIFIER_STACK_PANEL_LIST_INSET, MODIFIER_STACK_PANEL_LIST_INSET);
+	pListInside->SetAlignment(CSH_Stretch, CSV_Stretch);
+	pListInside->AddComponent(mpListPane);
+	pListBox = OMalloc<CFillContainer>(pWindow);
+	pListBox->SetAlignment(CSH_Stretch, CSV_Stretch);
+	pListBox->AddComponent(pListBorder);
+	pListBox->AddComponent(pListFace);
+	pListBox->AddComponent(pListInside);
 
 	OMallocHeld<CButton>(mpRemove, pWindow, pTheme, "Remove");
 	mpRemove->GetClickEvent()->Add(this, &CModifierStackPanel::RemoveClicked);
@@ -108,7 +137,7 @@ void CModifierStackPanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 
 	AddComponent(mpAdd, 0, 0, 1, 1, 1, 0);
 	AddGap(0, 1, 1, iGap);
-	AddComponent(mpListPane, 0, 2, 1, 1, 1, 0);
+	AddComponent(pListBox, 0, 2, 1, 1, 1, 0);
 	AddGap(0, 3, 1, iGap);
 	AddComponent(pButtons, 0, 4, 1, 1, 1, 0);
 	AddGap(0, 5, 1, iGap);

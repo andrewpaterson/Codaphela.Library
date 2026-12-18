@@ -38,6 +38,8 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MODIFIER_STACK_PANEL_WIDTH			280		//Pixels across, the rollout's fields included.
 #define MODIFIER_STACK_PANEL_SPARE_ROWS		3		//Empty rows below the stack list's last, for modifiers to come.
 #define MODIFIER_STACK_PANEL_MAX_ROWS		10		//The stack list's rows shown, spare ones included, before it scrolls.
+#define MODIFIER_STACK_PANEL_LIST_RADIUS	4		//Of the stack list's box's corners and its rows' highlights, as the buttons' corners.
+#define MODIFIER_STACK_PANEL_LIST_INSET		2		//Pixels between the stack list's box and its rows, and its highlights and their sides.
 #define MODIFIER_STACK_PANEL_BUTTON_SPACER	12		//Pixels between Remove and Up, more than between Up and Down, so that Remove stands apart.
 
 
