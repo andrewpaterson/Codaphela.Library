@@ -138,14 +138,6 @@ struct SMeshEdgeCollapsePlace
 };
 
 
-//A skin weight being added up.
-struct SMeshEdgeCollapseWeight
-{
-	float64	fWeight;
-	int		iMatrix;
-};
-
-
 //The UV in one layer that a corner joined at a new place gets: none if its faces have none in that layer.  iIndex is one
 //there already when every corner it's mixed from has that one, else -1 for a new one.
 struct SMeshEdgeCollapseUV
@@ -171,7 +163,6 @@ typedef CArrayLargeTemplate<SMeshEdgeCollapseVertex>		CArrayMeshEdgeCollapseVert
 typedef CArrayLargeTemplate<SMeshEdgeCollapseFace>		CArrayMeshEdgeCollapseFace;
 typedef CArrayLargeTemplate<SMeshEdgeCollapseEdge>		CArrayMeshEdgeCollapseEdge;
 typedef CArrayLargeTemplate<SMeshEdgeCollapseCandidate>	CArrayMeshEdgeCollapseCandidate;
-typedef CArrayTemplate<SMeshEdgeCollapseWeight>		CArrayMeshEdgeCollapseWeight;
 typedef CArrayTemplate<SMeshEdgeCollapseUV>			CArrayMeshEdgeCollapseUV;
 
 
@@ -592,59 +583,6 @@ static void MeshEdgeCollapseBestPosition(SMeshEdgeCollapse* ps, int iVertex1, in
 
 //////////////////////////////////////////////////////////////////////////
 //
-// How far apart two corners' weights are: the sum, over every matrix either
-// uses, of the difference between its two weights.
-//
-//////////////////////////////////////////////////////////////////////////
-static float64 MeshEdgeCollapseWeightChange(CMeshSkinVert* pcVert1, CMeshSkinVert* pcVert2)
-{
-	SSkinWeight*	psWeight1;
-	SSkinWeight*	psWeight2;
-	float64			fChange;
-	float64			fOther;
-	size			i;
-	size			j;
-	bool			bFound;
-
-	fChange = 0.0;
-	for (i = 0; i < pcVert1->mcWeights.NumElements(); i++)
-	{
-		psWeight1 = pcVert1->mcWeights.Get(i);
-		fOther = 0.0;
-		for (j = 0; j < pcVert2->mcWeights.NumElements(); j++)
-		{
-			psWeight2 = pcVert2->mcWeights.Get(j);
-			if (psWeight2->iMatrix == psWeight1->iMatrix)
-			{
-				fOther = psWeight2->fWeight;
-				break;
-			}
-		}
-		fChange += fabs((float64)psWeight1->fWeight - fOther);
-	}
-	for (j = 0; j < pcVert2->mcWeights.NumElements(); j++)
-	{
-		psWeight2 = pcVert2->mcWeights.Get(j);
-		bFound = false;
-		for (i = 0; i < pcVert1->mcWeights.NumElements(); i++)
-		{
-			if (pcVert1->mcWeights.Get(i)->iMatrix == psWeight2->iMatrix)
-			{
-				bFound = true;
-				break;
-			}
-		}
-		if (!bFound)
-		{
-			fChange += psWeight2->fWeight;
-		}
-	}
-	return fChange;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Which of a face's corners iVertex is, or -1.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -892,7 +830,7 @@ static void MeshEdgeCollapsePush(SMeshEdgeCollapse* ps, int iVertex1, int iVerte
 	lsize						uiIndex;
 	lsize						uiParent;
 
-	if (ps->bSkin && (MeshEdgeCollapseWeightChange(ps->acSkinVerts.Get(iVertex1), ps->acSkinVerts.Get(iVertex2)) > ps->fMaxWeightChange))
+	if (ps->bSkin && (ps->acSkinVerts.Get(iVertex1)->WeightChange(ps->acSkinVerts.Get(iVertex2)) > ps->fMaxWeightChange))
 	{
 		return;
 	}
@@ -1394,75 +1332,6 @@ static void MeshEdgeCollapseCopyWeights(CMeshSkinVert* pcTo, CMeshSkinVert* pcFr
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The weights of a face's corners, mixed as pafWeights says, which pcVert is
-// given.  They add up to one, largest first.
-//
-//////////////////////////////////////////////////////////////////////////
-static void MeshEdgeCollapseMixWeights(CMeshSkinVert** papcCorners, float64* pafWeights, CMeshSkinVert* pcVert)
-{
-	CArrayMeshEdgeCollapseWeight	asWeights;
-	SMeshEdgeCollapseWeight*		psWeight;
-	CMeshSkinVert*					pcCorner;
-	SSkinWeight*					psSkinWeight;
-	float64							fTotal;
-	size							i;
-	size							j;
-	int								k;
-
-	asWeights.Init();
-	for (k = 0; k < NUM_FACE_CORNERS; k++)
-	{
-		if (pafWeights[k] == 0.0)
-		{
-			continue;
-		}
-		pcCorner = papcCorners[k];
-		for (i = 0; i < pcCorner->mcWeights.NumElements(); i++)
-		{
-			psSkinWeight = pcCorner->mcWeights.Get(i);
-			psWeight = NULL;
-			for (j = 0; j < asWeights.NumElements(); j++)
-			{
-				if (asWeights.Get(j)->iMatrix == psSkinWeight->iMatrix)
-				{
-					psWeight = asWeights.Get(j);
-					break;
-				}
-			}
-			if (psWeight == NULL)
-			{
-				psWeight = asWeights.Add();
-				psWeight->iMatrix = psSkinWeight->iMatrix;
-				psWeight->fWeight = 0.0;
-			}
-			psWeight->fWeight += pafWeights[k] * psSkinWeight->fWeight;
-		}
-	}
-
-	fTotal = 0.0;
-	for (j = 0; j < asWeights.NumElements(); j++)
-	{
-		fTotal += asWeights.Get(j)->fWeight;
-	}
-
-	pcVert->mcWeights.ReInit();
-	if (fTotal > 0.0)
-	{
-		for (j = 0; j < asWeights.NumElements(); j++)
-		{
-			psWeight = asWeights.Get(j);
-			psSkinWeight = pcVert->mcWeights.Add();
-			psSkinWeight->iMatrix = psWeight->iMatrix;
-			psSkinWeight->fWeight = (float32)(psWeight->fWeight / fTotal);
-		}
-	}
-	pcVert->SortSkinWeights();
-	asWeights.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // How much the weights at psWhere, which were pcWas, change when the faces at
 // an edge's ends are made again with its ends joined at psPoint with pcJoined's
 // weights: the weights there of the nearest of those faces.  The edge's own
@@ -1560,8 +1429,8 @@ static float64 MeshEdgeCollapseWeightChangeAt(SMeshEdgeCollapse* ps, int iVertex
 		return 0.0;
 	}
 	cMixed.Init();
-	MeshEdgeCollapseMixWeights(apcNearest, afNearest, &cMixed);
-	fChange = MeshEdgeCollapseWeightChange(&cMixed, pcWas);
+	cMixed.Mix(apcNearest, afNearest, NUM_FACE_CORNERS);
+	fChange = cMixed.WeightChange(pcWas);
 	cMixed.Kill();
 	return fChange;
 }
@@ -1594,7 +1463,7 @@ static bool MeshEdgeCollapseSkinKeeps(SMeshEdgeCollapse* ps, int iVertex1, int i
 		{
 			apcCorners[k] = ps->acSkinVerts.Get(psFace->aiVertex[k]);
 		}
-		MeshEdgeCollapseMixWeights(apcCorners, psPlace->afWeights, pcWeights);
+		pcWeights->Mix(apcCorners, psPlace->afWeights, NUM_FACE_CORNERS);
 	}
 	else
 	{

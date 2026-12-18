@@ -247,6 +247,7 @@ void SMeshRebuild::Init(SFloat32Vec3* pasCorners, int iNumCorners, int* paiFaceC
 	pacUVLayers = NULL;
 	pasNormals = NULL;
 	pasNormalFaces = NULL;
+	paiFaceOrder = NULL;
 }
 
 
@@ -261,6 +262,10 @@ Ptr<CMesh> CMeshModifier::BuildFromFaces(CMesh* pcMesh, SFloat32Vec3* pasCorners
 	sRebuild.Init(pasCorners, iNumCorners, paiFaceCorners);
 	return BuildFromFaces(pcMesh, &sRebuild);
 }
+
+
+//A face's corners in their own order (SMeshRebuild::paiFaceOrder NULL).
+static const int gaiMeshModifierInOrder[NUM_FACE_CORNERS] = { 0, 1, 2 };
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -339,6 +344,7 @@ Ptr<CMesh> CMeshModifier::BuildFromFaces(CMesh* pcMesh, SMeshRebuild* psRebuild)
 	SMeshNormalFace*			psOutputNormalFace;
 	SFloat32Vec3*				psNormal;
 	int*						piFaceCorners;
+	const int*					piOrder;
 	int*						piColours;
 	int*						piOutputCorner;
 	int*						piOutputNormal;
@@ -418,6 +424,7 @@ Ptr<CMesh> CMeshModifier::BuildFromFaces(CMesh* pcMesh, SMeshRebuild* psRebuild)
 	for (iFace = 0; iFace < iNumFaces; iFace++)
 	{
 		piFaceCorners = &psRebuild->paiFaceCorners[iFace * NUM_FACE_CORNERS];
+		piOrder = (psRebuild->paiFaceOrder != NULL) ? &psRebuild->paiFaceOrder[iFace * NUM_FACE_CORNERS] : gaiMeshModifierInOrder;
 		if (piFaceCorners[0] >= 0)
 		{
 			for (i = 0; i < NUM_FACE_CORNERS; i++)
@@ -443,7 +450,7 @@ Ptr<CMesh> CMeshModifier::BuildFromFaces(CMesh* pcMesh, SMeshRebuild* psRebuild)
 				psOutputNormalFace = pOutput->mcNormals.mcFaces.Get(iOutputFace);
 				for (i = 0; i < NUM_FACE_CORNERS; i++)
 				{
-					iNormal = psNormalFace->aiCornerNormals[i];
+					iNormal = psNormalFace->aiCornerNormals[piOrder[i]];
 					if (iNormal >= 0)
 					{
 						piOutputNormal = aiOutputNormals.Get(iNormal);
@@ -463,7 +470,7 @@ Ptr<CMesh> CMeshModifier::BuildFromFaces(CMesh* pcMesh, SMeshRebuild* psRebuild)
 				piColours = pcMesh->mcColours.mcFaces.Get(iFace)->aiCornerColours;
 				for (i = 0; i < NUM_FACE_CORNERS; i++)
 				{
-					pOutput->mcColours.mcFaces.Get(iOutputFace)->aiCornerColours[i] = piColours[i];
+					pOutput->mcColours.mcFaces.Get(iOutputFace)->aiCornerColours[i] = piColours[piOrder[i]];
 				}
 			}
 
@@ -477,7 +484,7 @@ Ptr<CMesh> CMeshModifier::BuildFromFaces(CMesh* pcMesh, SMeshRebuild* psRebuild)
 				{
 					for (i = 0; i < NUM_FACE_CORNERS; i++)
 					{
-						iUV = psUVFace->aiUVs[i];
+						iUV = psUVFace->aiUVs[piOrder[i]];
 						piOutputUV = aaiOutputUVs.Get(uiLayer)->Get(iUV);
 						if (*piOutputUV < 0)
 						{

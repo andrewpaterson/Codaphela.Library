@@ -78,6 +78,7 @@ void TestMeshNormalModifiers(void);
 void TestMeshFixReversed(void);
 void TestMeshCornerMerge(void);
 void TestMeshRemoveDegenerate(void);
+void TestMeshRebuildDetails(void);
 void TestMeshWeldCorners(void);
 void TestMeshEdgeCollapse(void);
 void TestMeshEdgeCollapseDetails(void);
@@ -211,6 +212,7 @@ int __cdecl main(void)
 	TestMeshFixReversed();
 	TestMeshCornerMerge();
 	TestMeshRemoveDegenerate();
+	TestMeshRebuildDetails();
 	TestMeshWeldCorners();
 	TestMeshEdgeCollapse();
 	TestMeshEdgeCollapseDetails();

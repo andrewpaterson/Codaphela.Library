@@ -1,0 +1,339 @@
+#include "BaseLib/GlobalDataTypesIO.h"
+#include "StandardLib/ClassDefines.h"
+#include "StandardLib/Objects.h"
+#include "SupportLib/Mesh.h"
+#include "SupportLib/MeshModifier.h"
+#include "SupportLib/MeshModifierStack.h"
+#include "SupportLib/Skeleton.h"
+#include "TestLib/Assert.h"
+
+
+//Turns every face round through BuildFromFaces: each face's corners 0, 2, 1, with paiFaceOrder saying so.
+class CTestMeshTurnFaces : public CMeshModifier
+{
+CONSTRUCTABLE(CTestMeshTurnFaces);
+DESTRUCTABLE(CTestMeshTurnFaces);
+public:
+	void Init(void)
+	{
+		PreInit();
+		PostInit();
+	}
+
+	void Class(void) override
+	{
+		CMeshModifier::Class();
+	}
+
+	Ptr<CMesh> Modify(Ptr<CMesh> pMesh) override
+	{
+		SMeshRebuild	sRebuild;
+		CArrayInt		aiFaceCorners;
+		CArrayInt		aiFaceOrder;
+		Ptr<CMesh>		pOutput;
+		int*			piCorners;
+		int				iFace;
+
+		aiFaceCorners.Init();
+		aiFaceOrder.Init();
+		for (iFace = 0; iFace < pMesh->NumFaces(); iFace++)
+		{
+			piCorners = pMesh->GetFaceCorners(iFace);
+			aiFaceCorners.Add(piCorners[0]);
+			aiFaceCorners.Add(piCorners[2]);
+			aiFaceCorners.Add(piCorners[1]);
+			aiFaceOrder.Add(0);
+			aiFaceOrder.Add(2);
+			aiFaceOrder.Add(1);
+		}
+		sRebuild.Init(pMesh->GetPosition(0), pMesh->NumCorners(), aiFaceCorners.GetData());
+		sRebuild.paiFaceOrder = aiFaceOrder.GetData();
+		pOutput = BuildFromFaces(&pMesh, &sRebuild);
+		aiFaceOrder.Kill();
+		aiFaceCorners.Kill();
+		return pOutput;
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A vert of one or two weights.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestMeshRebuildSetWeights(CMeshSkinVert* pcVert, int iMatrix1, float32 fWeight1, int iMatrix2 = -1, float32 fWeight2 = 0.0f)
+{
+	SSkinWeight*	psWeight;
+
+	pcVert->mcWeights.ReInit();
+	psWeight = pcVert->mcWeights.Add();
+	psWeight->iMatrix = iMatrix1;
+	psWeight->fWeight = fWeight1;
+	if (iMatrix2 >= 0)
+	{
+		psWeight = pcVert->mcWeights.Add();
+		psWeight->iMatrix = iMatrix2;
+		psWeight->fWeight = fWeight2;
+	}
+	pcVert->SortSkinWeights();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How far apart two verts' weights are, over every matrix either uses.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshSkinVertWeightChange(void)
+{
+	CMeshSkinVert	cOne;
+	CMeshSkinVert	cHalves;
+	CMeshSkinVert	cOther;
+
+	cOne.Init();
+	cHalves.Init();
+	cOther.Init();
+	TestMeshRebuildSetWeights(&cOne, 0, 1.0f);
+	TestMeshRebuildSetWeights(&cHalves, 0, 0.5f, 1, 0.5f);
+	TestMeshRebuildSetWeights(&cOther, 2, 1.0f);
+
+	AssertDouble(0.0, cOne.WeightChange(&cOne), 6);
+	AssertDouble(1.0, cOne.WeightChange(&cHalves), 6);
+	AssertDouble(1.0, cHalves.WeightChange(&cOne), 6);
+	AssertDouble(2.0, cOne.WeightChange(&cOther), 6);
+
+	cOther.Kill();
+	cHalves.Kill();
+	cOne.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Any number of verts mixed by their shares add up to one, largest first;
+// a vert with no share adds nothing, and the mix can go into one of them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshSkinVertMix(void)
+{
+	CMeshSkinVert	acVerts[4];
+	CMeshSkinVert	cMixed;
+	CMeshSkinVert*	apcVerts[4];
+	float64			afShares[4];
+	int				i;
+
+	cMixed.Init();
+	for (i = 0; i < 4; i++)
+	{
+		acVerts[i].Init();
+		apcVerts[i] = &acVerts[i];
+		afShares[i] = 0.25;
+	}
+	TestMeshRebuildSetWeights(&acVerts[0], 0, 1.0f);
+	TestMeshRebuildSetWeights(&acVerts[1], 0, 1.0f);
+	TestMeshRebuildSetWeights(&acVerts[2], 0, 0.5f, 1, 0.5f);
+	TestMeshRebuildSetWeights(&acVerts[3], 2, 1.0f);
+
+	cMixed.Mix(apcVerts, afShares, 4);
+	AssertSize(3, cMixed.mcWeights.NumElements());
+	AssertInt(0, cMixed.mcWeights.Get(0)->iMatrix);
+	AssertFloat(0.625f, cMixed.mcWeights.Get(0)->fWeight, 5);
+	AssertInt(2, cMixed.mcWeights.Get(1)->iMatrix);
+	AssertFloat(0.25f, cMixed.mcWeights.Get(1)->fWeight, 5);
+	AssertInt(1, cMixed.mcWeights.Get(2)->iMatrix);
+	AssertFloat(0.125f, cMixed.mcWeights.Get(2)->fWeight, 5);
+
+	//Shares that don't add up to one are scaled; one with none adds nothing.
+	afShares[0] = 2.0;
+	afShares[1] = 0.0;
+	afShares[2] = 0.0;
+	afShares[3] = 2.0;
+	cMixed.Mix(apcVerts, afShares, 4);
+	AssertSize(2, cMixed.mcWeights.NumElements());
+	AssertFloat(0.5f, cMixed.mcWeights.Get(0)->fWeight, 5);
+	AssertFloat(0.5f, cMixed.mcWeights.Get(1)->fWeight, 5);
+
+	//Into the first of the two it mixes.
+	afShares[0] = 0.5;
+	afShares[1] = 0.5;
+	apcVerts[1] = &acVerts[3];
+	acVerts[0].Mix(apcVerts, afShares, 2);
+	AssertSize(2, acVerts[0].mcWeights.NumElements());
+	AssertFloat(0.5f, acVerts[0].mcWeights.Get(0)->fWeight, 5);
+	AssertDouble(0.0, acVerts[0].WeightChange(&cMixed), 6);
+
+	for (i = 0; i < 4; i++)
+	{
+		acVerts[i].Kill();
+	}
+	cMixed.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Two faces sharing an edge, each corner's normal its own, the faces of
+// two colours; a UV layer, each face corner's own UV; two materials, a
+// face each; and a skin of two bones, each corner on one.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CMesh> TestMeshRebuildSquare(Ptr<CSkeleton> pSkeleton, Ptr<CMaterial> pFirst, Ptr<CMaterial> pSecond)
+{
+	Ptr<CMesh>			pMesh;
+	SMeshNormalFace*	psNormalFace;
+	SMeshUVFace*		psUVFace;
+	CMeshSkinVert*		pcVert;
+	SFloat4x4			sMatrix;
+	int					iFace;
+	int					i;
+	int					k;
+	size				uiBone;
+
+	pMesh = OMalloc<CMesh>();
+	pMesh->mcNormals.mbInUse = true;
+	pMesh->mcColours.mbInUse = true;
+	pMesh->AddCorner(0, 0, 0);
+	pMesh->AddCorner(1, 0, 0);
+	pMesh->AddCorner(1, 1, 0);
+	pMesh->AddCorner(0, 1, 0);
+	pMesh->AddFace(0, 1, 2);
+	pMesh->AddFace(0, 2, 3);
+
+	for (iFace = 0; iFace < 2; iFace++)
+	{
+		psNormalFace = pMesh->mcNormals.mcFaces.Get(iFace);
+		for (k = 0; k < NUM_FACE_CORNERS; k++)
+		{
+			psNormalFace->aiCornerNormals[k] = (int)pMesh->mcNormals.mcNormals.NumElements();
+			pMesh->AddNormal(0.0f, 0.1f * (float32)(iFace * NUM_FACE_CORNERS + k), 1.0f);
+		}
+	}
+
+	pMesh->mcColours.mcColours.Add(0xFF0000FF);
+	pMesh->mcColours.mcColours.Add(0xFF00FF00);
+	for (iFace = 0; iFace < 2; iFace++)
+	{
+		for (k = 0; k < NUM_FACE_CORNERS; k++)
+		{
+			pMesh->mcColours.mcFaces.Get(iFace)->aiCornerColours[k] = (k == 0) ? 1 : 0;
+		}
+	}
+
+	pMesh->mcUVs.mbInUse = true;
+	pMesh->mcUVs.AddLayer(pMesh->GetConnectivity());
+	for (iFace = 0; iFace < 2; iFace++)
+	{
+		psUVFace = pMesh->mcUVs.mcLayers.Get(0)->mcFaces.Get(iFace);
+		for (k = 0; k < NUM_FACE_CORNERS; k++)
+		{
+			psUVFace->aiUVs[k] = (int)pMesh->mcUVs.mcLayers.Get(0)->mcUVs.NumElements();
+			pMesh->AddUV((float32)(iFace * 10 + k), 0.5f, 0);
+		}
+	}
+
+	pMesh->mcMaterials.mbInUse = true;
+	pMesh->mcMaterials.mapMaterials.Add(pFirst);
+	pMesh->mcMaterials.mapMaterials.Add(pSecond);
+	pMesh->mcMaterials.mcFaces.SetValue(0, 0);
+	pMesh->mcMaterials.mcFaces.SetValue(1, 1);
+
+	Float4x4Identity(&sMatrix);
+	pMesh->mcSkin.mbInUse = true;
+	for (uiBone = 0; uiBone < 2; uiBone++)
+	{
+		pMesh->mcSkin.mapBones.Add(pSkeleton->mapBones.Get(uiBone));
+		pMesh->mcSkin.mcInverseSkinMatricies.Add(&sMatrix);
+	}
+	for (i = 0; i < pMesh->NumCorners(); i++)
+	{
+		pcVert = pMesh->mcSkin.mcSkinVerts.Add();
+		pcVert->Init();
+		TestMeshRebuildSetWeights(pcVert, i % 2, 1.0f);
+	}
+	return pMesh;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A turned face's UVs, corner normals and colours are turned with its
+// corners, and its material and the corners' weights stay theirs.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshBuildFromFacesTurned(void)
+{
+	CMeshModifierStack	cStack;
+	Ptr<CSkeleton>		pSkeleton;
+	Ptr<CMaterial>		pFirst;
+	Ptr<CMaterial>		pSecond;
+	Ptr<CMesh>			pSource;
+	Ptr<CMesh>			pOutput;
+	CMeshUVLayer*		pcLayer;
+	SFloat32Vec3*		psNormal;
+	SFloat32Vec3*		psPosition;
+	SFloat4x4			sMatrix;
+	int*				piCorners;
+	int					aiTurned[NUM_FACE_CORNERS] = { 0, 2, 1 };
+	int					iFace;
+	int					k;
+	int					iCorner;
+
+	Float4x4Identity(&sMatrix);
+	pSkeleton = OMalloc<CSkeleton>();
+	pSkeleton->AddBone("Root", NULL, &sMatrix);
+	pSkeleton->AddBone("Arm", pSkeleton->mapBones.Get(0), &sMatrix);
+	pFirst = OMalloc<CMaterial>();
+	pSecond = OMalloc<CMaterial>();
+	pSource = TestMeshRebuildSquare(pSkeleton, pFirst, pSecond);
+
+	cStack.Init(pSource);
+	cStack.AddModifier<CTestMeshTurnFaces>();
+	pOutput = cStack.GetOutput();
+	AssertInt(2, pOutput->NumFaces());
+	AssertInt(4, pOutput->NumCorners());
+	pcLayer = pOutput->mcUVs.mcLayers.Get(0);
+	for (iFace = 0; iFace < 2; iFace++)
+	{
+		piCorners = pOutput->GetFaceCorners(iFace);
+		for (k = 0; k < NUM_FACE_CORNERS; k++)
+		{
+			iCorner = pSource->GetFaceCorners(iFace)[aiTurned[k]];
+			psPosition = pOutput->GetPosition(piCorners[k]);
+			AssertFloat(pSource->GetPosition(iCorner)->x, psPosition->x, 5);
+			AssertFloat(pSource->GetPosition(iCorner)->y, psPosition->y, 5);
+			AssertFloat((float32)(iFace * 10 + aiTurned[k]), pcLayer->mcUVs.Get(pcLayer->mcFaces.Get(iFace)->aiUVs[k])->x, 5);
+			psNormal = pOutput->mcNormals.mcNormals.Get(pOutput->mcNormals.mcFaces.Get(iFace)->aiCornerNormals[k]);
+			AssertFloat(0.1f * (float32)(iFace * NUM_FACE_CORNERS + aiTurned[k]), psNormal->y, 5);
+			AssertInt((aiTurned[k] == 0) ? 1 : 0, pOutput->mcColours.mcFaces.Get(iFace)->aiCornerColours[k]);
+			AssertInt(iCorner % 2, pOutput->mcSkin.mcSkinVerts.Get(piCorners[k])->mcWeights.Get(0)->iMatrix);
+		}
+		AssertInt(iFace, pOutput->mcMaterials.mcFaces.GetValue(iFace));
+	}
+
+	//Turned, its flat normal faces the other way.
+	AssertFloat(-1.0f, pOutput->mcNormals.mcNormals.Get(pOutput->mcNormals.mcFaces.Get(0)->iFaceNormal)->z, 5);
+
+	cStack.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshRebuildDetails(void)
+{
+	BeginTests();
+
+	DataIOInit();
+	ObjectsInit();
+
+	TestMeshSkinVertWeightChange();
+	TestMeshSkinVertMix();
+	TestMeshBuildFromFacesTurned();
+
+	ObjectsKill(false);
+	DataIOKill();
+
+	TestStatistics();
+}

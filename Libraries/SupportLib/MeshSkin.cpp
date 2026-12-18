@@ -21,12 +21,24 @@ libpng is Copyright Glenn Randers-Pehrson
 zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
+#include <math.h>
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/GlobalMemory.h"
 #include "StandardLib/ObjectReader.h"
 #include "StandardLib/ObjectWriter.h"
 #include "MeshConnectivity.h"
 #include "MeshSkin.h"
+
+
+//A skin weight being added up (CMeshSkinVert::Mix).
+struct SMeshSkinWeightSum
+{
+	float64	fWeight;
+	int		iMatrix;
+};
+
+
+typedef CArrayTemplate<SMeshSkinWeightSum>	CArrayMeshSkinWeightSum;
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -113,6 +125,130 @@ void CMeshSkinVert::SortSkinWeights(void)
 	}
 
 	mcWeights.QuickSort(&CompareSkinWeight);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How far apart two verts' weights are: the sum, over every matrix either
+// uses, of the difference between its two weights.  0 when they're the
+// same.
+//
+//////////////////////////////////////////////////////////////////////////
+float64 CMeshSkinVert::WeightChange(CMeshSkinVert* pcOther)
+{
+	SSkinWeight*	psWeight1;
+	SSkinWeight*	psWeight2;
+	float64			fChange;
+	float64			fOther;
+	size			i;
+	size			j;
+	bool			bFound;
+
+	fChange = 0.0;
+	for (i = 0; i < mcWeights.NumElements(); i++)
+	{
+		psWeight1 = mcWeights.Get(i);
+		fOther = 0.0;
+		for (j = 0; j < pcOther->mcWeights.NumElements(); j++)
+		{
+			psWeight2 = pcOther->mcWeights.Get(j);
+			if (psWeight2->iMatrix == psWeight1->iMatrix)
+			{
+				fOther = psWeight2->fWeight;
+				break;
+			}
+		}
+		fChange += fabs((float64)psWeight1->fWeight - fOther);
+	}
+	for (j = 0; j < pcOther->mcWeights.NumElements(); j++)
+	{
+		psWeight2 = pcOther->mcWeights.Get(j);
+		bFound = false;
+		for (i = 0; i < mcWeights.NumElements(); i++)
+		{
+			if (mcWeights.Get(i)->iMatrix == psWeight2->iMatrix)
+			{
+				bFound = true;
+				break;
+			}
+		}
+		if (!bFound)
+		{
+			fChange += psWeight2->fWeight;
+		}
+	}
+	return fChange;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The weights of iNumVerts verts, each a share of the mix as pafShares
+// says, which this vert is given (it may be one of them).  They add up to
+// one, largest first.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshSkinVert::Mix(CMeshSkinVert** papcVerts, float64* pafShares, int iNumVerts)
+{
+	CArrayMeshSkinWeightSum	asWeights;
+	SMeshSkinWeightSum*		psWeight;
+	CMeshSkinVert*			pcVert;
+	SSkinWeight*			psSkinWeight;
+	float64					fTotal;
+	size					i;
+	size					j;
+	int						k;
+
+	asWeights.Init();
+	for (k = 0; k < iNumVerts; k++)
+	{
+		if (pafShares[k] == 0.0)
+		{
+			continue;
+		}
+		pcVert = papcVerts[k];
+		for (i = 0; i < pcVert->mcWeights.NumElements(); i++)
+		{
+			psSkinWeight = pcVert->mcWeights.Get(i);
+			psWeight = NULL;
+			for (j = 0; j < asWeights.NumElements(); j++)
+			{
+				if (asWeights.Get(j)->iMatrix == psSkinWeight->iMatrix)
+				{
+					psWeight = asWeights.Get(j);
+					break;
+				}
+			}
+			if (psWeight == NULL)
+			{
+				psWeight = asWeights.Add();
+				psWeight->iMatrix = psSkinWeight->iMatrix;
+				psWeight->fWeight = 0.0;
+			}
+			psWeight->fWeight += pafShares[k] * psSkinWeight->fWeight;
+		}
+	}
+
+	fTotal = 0.0;
+	for (j = 0; j < asWeights.NumElements(); j++)
+	{
+		fTotal += asWeights.Get(j)->fWeight;
+	}
+
+	mcWeights.ReInit();
+	if (fTotal > 0.0)
+	{
+		for (j = 0; j < asWeights.NumElements(); j++)
+		{
+			psWeight = asWeights.Get(j);
+			psSkinWeight = mcWeights.Add();
+			psSkinWeight->iMatrix = psWeight->iMatrix;
+			psSkinWeight->fWeight = (float32)(psWeight->fWeight / fTotal);
+		}
+	}
+	SortSkinWeights();
+	asWeights.Kill();
 }
 
 

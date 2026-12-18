@@ -1,5 +1,5 @@
-Status: in progress 2026-12-18 — the plan written
-Next: step 1, the skin's weight helpers shared and BuildFromFaces turning a face's corners
+Status: in progress 2026-12-18 — step 1 built (CMeshSkinVert::WeightChange and Mix; SMeshRebuild::paiFaceOrder)
+Next: step 2, merge normals through BuildFromFaces
 
 Weld corners, corner merge, fix reversed and merge normals keeping UVs, skin and materials - plan
 =================================================================================================

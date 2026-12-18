@@ -40,6 +40,7 @@ struct SMeshRebuild
 	CArrayMeshUVLayer*		pacUVLayers;  //Each layer's UVs and, for each old face, its corners' UVs.
 	CArrayLargeFloat32Vec3*	pasNormals;  //What pasNormalFaces' corner normals are indices in.
 	CArrayMeshFaceNormal*	pasNormalFaces;  //For each old face, its corner normals; -1 for its flat one.
+	int*					paiFaceOrder;  //NUM_FACE_CORNERS for each old face: the old face's corner each of paiFaceCorners' is, its details read through it.  NULL for 0, 1, 2.
 
 	void	Init(SFloat32Vec3* pasCorners, int iNumCorners, int* paiFaceCorners);
 };

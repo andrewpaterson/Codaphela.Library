@@ -55,6 +55,8 @@ public:
 	bool	Load(CFileReader* pcFile);
 	bool	Save(CFileWriter* pcFile);
 	void	SortSkinWeights(void);
+	float64	WeightChange(CMeshSkinVert* pcOther);
+	void	Mix(CMeshSkinVert** papcVerts, float64* pafShares, int iNumVerts);
 };
 
 
