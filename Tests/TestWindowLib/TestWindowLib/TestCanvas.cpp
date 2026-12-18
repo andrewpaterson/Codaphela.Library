@@ -1904,6 +1904,80 @@ void TestCanvasLendsPixels(void)
 
 //////////////////////////////////////////////////////////////////////////
 //																		//
+// A canvas copies as much of another as fits, from the top left, and	//
+// nothing while either's pixels are lent (the reference factory counts	//
+// it).																	//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+void TestCanvasCopiesCanvas(void)
+{
+	STestWindow		cWindow;
+
+	ObjectsInit();
+	{
+		Ptr<CCanvas>	pSource;
+		Ptr<CCanvas>	pDest;
+		Ptr<CImage>		pRead;
+		CInt32Rect		cAll;
+		CInt32Rect		cArea;
+		CPointer		pNull;
+		uint8*			puiData;
+		int32			x;
+		int32			y;
+		uint8			uiExpected;
+
+		cWindow.Init("Copy", 8, 4, pNull);
+		pSource = OMalloc<CCanvas>(cWindow.pWindow, pNull);
+		pSource->SetActualSize(3, 2);
+		pSource->UpdateNativeArea();
+		pSource->CreateNativeCanvas();
+		pDest = OMalloc<CCanvas>(cWindow.pWindow, pNull);
+		pDest->SetActualSize(5, 3);
+		pDest->UpdateNativeArea();
+		pDest->CreateNativeCanvas();
+
+		cAll.Init(0, 0, 100, 100);
+		pSource->DrawBox(&cAll, true, Set32BitColour((uint8)1, (uint8)2, (uint8)3));
+		pDest->DrawBox(&cAll, true, Set32BitColour((uint8)10, (uint8)20, (uint8)30));
+
+		//Not while the source's pixels are lent.
+		AssertTrue(pSource->BeginPixels(&cArea).IsNotNull());
+		pDest->CopyCanvas(pSource);
+		pSource->EndPixels();
+		AssertInt(1, cWindow.pFactory->NumPixelsMisuses());
+		cWindow.pFactory->ClearPixelsMisuses();
+		pSource->DrawBox(&cAll, true, Set32BitColour((uint8)1, (uint8)2, (uint8)3));
+		pRead = pDest->ReadPixels();
+		AssertInt(10, ((uint8*)pRead->GetData())[0]);
+
+		pDest->CopyCanvas(pSource);
+		pRead = pDest->ReadPixels();
+		AssertTrue(pRead.IsNotNull());
+		AssertInt(5, pRead->GetWidth());
+		AssertInt(3, pRead->GetHeight());
+		puiData = (uint8*)pRead->GetData();
+		for (y = 0; y < 3; y++)
+		{
+			for (x = 0; x < 5; x++)
+			{
+				uiExpected = ((x < 3) && (y < 2)) ? 1 : 10;
+				AssertInt(uiExpected, puiData[(x + y * 5) * 3]);
+			}
+		}
+		AssertInt(0, cWindow.pFactory->NumPixelsMisuses());
+
+		pRead = NULL;
+		pSource = NULL;
+		pDest = NULL;
+	}
+	cWindow.Kill();
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
 // An image or cel drawn again with other pixels must have a new change	//
 // stamp (CImage::GetChangeStamp): GetData gives one, and so does		//
 // Changed after a write through a kept pointer.  The reference factory	//
@@ -2007,6 +2081,7 @@ void TestCanvas(void)
 	TestCanvasScrolledOutOfSight();
 	TestCanvasSolidFillsDrawnIntoWindow();
 	TestCanvasLendsPixels();
+	TestCanvasCopiesCanvas();
 	TestCanvasCountsMissedChanges();
 
 	TestStatistics();

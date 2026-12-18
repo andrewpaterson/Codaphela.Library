@@ -98,11 +98,40 @@ bool CWinRefCanvas::CreateNativeCanvas(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// As much of the source as fits, from the top left, as the other native
+// canvases copy.  Not while either's pixels are lent.
 //
 //////////////////////////////////////////////////////////////////////////
 void CWinRefCanvas::CopyCanvas(CNativeCanvas* pcSourceCanvas)
 {
-	IsLent();
+	CWinRefCanvas*	pcRefSource;
+	CInt32Rect		cSource;
+	uint32			uiWidth;
+	uint32			uiHeight;
+
+	pcRefSource = (CWinRefCanvas*)pcSourceCanvas;
+	if (IsLent() || ((pcRefSource != NULL) && pcRefSource->IsLent()))
+	{
+		return;
+	}
+	if ((pcRefSource == NULL) || (pcRefSource->mpcImage == NULL) || (mpcImage == NULL))
+	{
+		return;
+	}
+	if (!mpcImage->IsSameFormat(pcRefSource->mpcImage))
+	{
+		gcLogger.Error2(__METHOD__, " Cannot copy canvas, the source and destination image formats do not match.", NULL);
+		return;
+	}
+
+	uiWidth = (mpcImage->GetWidth() < pcRefSource->mpcImage->GetWidth()) ? mpcImage->GetWidth() : pcRefSource->mpcImage->GetWidth();
+	uiHeight = (mpcImage->GetHeight() < pcRefSource->mpcImage->GetHeight()) ? mpcImage->GetHeight() : pcRefSource->mpcImage->GetHeight();
+	if ((uiWidth == 0) || (uiHeight == 0))
+	{
+		return;
+	}
+	cSource.Init(0, 0, (int32)uiWidth, (int32)uiHeight);
+	CImageCopier::Copy(pcRefSource->mpcImage, mpcImage, 0, 0, &cSource);
 }
 
 
