@@ -37,6 +37,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define MODIFIER_STACK_PANEL_WIDTH			280		//Pixels across, the rollout's fields included.
 #define MODIFIER_STACK_PANEL_LIST_HEIGHT	150		//The stack list's, before it scrolls.
+#define MODIFIER_STACK_PANEL_BUTTON_SPACER	12		//Pixels between Remove and Up, more than between Up and Down, so that Remove stands apart.
 
 
 //A modifier stack as 3ds Max shows one, beside a view: the modifiers its editors share, a list to add one from and the

@@ -82,10 +82,17 @@ void CModifierStackPanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	mpUp->GetClickEvent()->Add(this, &CModifierStackPanel::UpClicked);
 	OMallocHeld<CButton>(mpDown, pWindow, pTheme, "Down");
 	mpDown->GetClickEvent()->Add(this, &CModifierStackPanel::DownClicked);
+	//No width of their own, so the row is shared out equally rather than each starting at its caption's width.
+	mpRemove->SetDesiredSize(0, -1);
+	mpUp->SetDesiredSize(0, -1);
+	mpDown->SetDesiredSize(0, -1);
+	mpRemove->SetAlignment(CSH_Stretch, CSV_Center);
+	mpUp->SetAlignment(CSH_Stretch, CSV_Center);
+	mpDown->SetAlignment(CSH_Stretch, CSV_Center);
 	pButtons = OMalloc<CGridContainer>(pWindow);
 	pButtons->SetAlignment(CSH_Stretch, CSV_Center);
 	pButtons->AddComponent(mpRemove, 0, 0, 1, 1, 1, 0);
-	pButtons->AddGap(1, 0, iGap, 1);
+	pButtons->AddGap(1, 0, MODIFIER_STACK_PANEL_BUTTON_SPACER, 1);
 	pButtons->AddComponent(mpUp, 2, 0, 1, 1, 1, 0);
 	pButtons->AddGap(3, 0, iGap, 1);
 	pButtons->AddComponent(mpDown, 4, 0, 1, 1, 1, 0);
