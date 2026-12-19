@@ -77,6 +77,7 @@ public:
 	void						Clear(void);
 
 	bool						AddSprite(Ptr<CImageCel> pCel, int32 x, int32 y);
+	bool						AddSprite(CImageCel* pcCel, int32 x, int32 y);
 	void						RemoveSprites(size uiFirst);
 	size						NumSprites(void) const;
 	SSprite*					GetSprite(size uiIndex);
@@ -106,7 +107,7 @@ public:
 	void						TileMapAbstract(void) override {}
 
 protected:
-	size						AddCel(Ptr<CImageCel> pCel);
+	size						AddCel(CImageCel* pcCel);
 	bool						CreateCelBlitter(size uiCel);
 	bool						BlitSprites(int32 iLeft, int32 iTop, CInt32Rect* pcClip, bool bEnsureBlitters);
 };

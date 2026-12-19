@@ -52,6 +52,7 @@ public:
 	Ptr<CImage>		GetSourceImage(void);
 	CSubImage*		GetSubImage(void);
 	Ptr<CImageCel>	GetCel(void) const;
+	CImageCel*		GetPlainCel(void) const;
 	int16			GetStep(void) const;
 
 	void			Print(CChars* psz) override;

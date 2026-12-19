@@ -156,5 +156,6 @@ void CGlyph::Dump(void)
 Ptr<CImage> CGlyph::GetSourceImage(void) {return mpCel->GetSourceImage();}
 CSubImage* CGlyph::GetSubImage(void) {return mpCel->GetSubImage();}
 Ptr<CImageCel> CGlyph::GetCel(void) const {return mpCel;}
+CImageCel* CGlyph::GetPlainCel(void) const {return (CImageCel*)mpCel.Object();}
 int16 CGlyph::GetStep(void) const {return miStep;}
 

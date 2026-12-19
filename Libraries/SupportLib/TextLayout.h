@@ -162,8 +162,8 @@ public:
 	STextLayoutLine*	GetLine(size uiIndex);
 
 protected:
-	void			Glyph(Ptr<CGlyph> pGlyph, bool bSpace);
-	void			PlaceGlyph(Ptr<CGlyph> pGlyph, int16 iAscent, int16 iDescent, bool bSize, bool bSpace, STextLayoutRunStyle* psStyle);
+	void			Glyph(CGlyph* pcGlyph, bool bSpace);
+	void			PlaceGlyph(CGlyph* pcGlyph, int16 iAscent, int16 iDescent, bool bSize, bool bSpace, STextLayoutRunStyle* psStyle);
 	void			AddStop(int32 iWidth);
 	void			Tab(void);
 	void			EndLine(void);

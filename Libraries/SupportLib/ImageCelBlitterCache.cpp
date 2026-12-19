@@ -142,6 +142,33 @@ Ptr<CImageBlitter> CImageCelBlitterCache::GetImageBlitter(Ptr<CImageCel> pCel)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The cel's blitter as a plain pointer, held by the cache, or NULL; sized
+// if it can be, as CreateImageBlitter gives one it has (a destination's
+// can't be).  A blitter whose cel was freed is never found (its cel is
+// NULL), so the forgotten ones needn't be taken out first.
+//
+//////////////////////////////////////////////////////////////////////////
+CImageBlitter* CImageCelBlitterCache::FindImageBlitter(CImageCel* pcCel)
+{
+	size			uiIndex;
+	CImageBlitter*	pcBlitter;
+
+	uiIndex = FindCel(pcCel);
+	if (uiIndex == ARRAY_ELEMENT_NOT_FOUND)
+	{
+		return NULL;
+	}
+	pcBlitter = maBlitters.GetPlain(uiIndex);
+	if (!pcBlitter->AllowsSizing())
+	{
+		pcBlitter->EnableSizing(&gcImageRowBlitterFactory);
+	}
+	return pcBlitter;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CImageCelBlitterCache::HasImageBlitter(Ptr<CImageCel> pCel)

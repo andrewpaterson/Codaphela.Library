@@ -77,12 +77,12 @@ void CGlyphListFontDraw::Begin(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CGlyphListFontDraw::Place(Ptr<CGlyph> pGlyph, int32 x, int32 y)
+void CGlyphListFontDraw::Place(CGlyph* pcGlyph, int32 x, int32 y)
 {
 	SGlyphPosition*		psGlyphPosition;
 
 	psGlyphPosition = masGlyphs.Add();
-	psGlyphPosition->pcGlyph = &pGlyph;
+	psGlyphPosition->pcGlyph = pcGlyph;
 	psGlyphPosition->sPosition.Init(x, y);
 }
 

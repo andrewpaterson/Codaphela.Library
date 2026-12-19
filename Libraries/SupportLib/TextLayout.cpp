@@ -119,7 +119,6 @@ void CTextLayout::Layout(Ptr<CBaseFontDraw> pDraw, Ptr<CText> pText)
 	CTextElement*		pcTextElement;
 	CTextUTF16Multi*	pcUTFMulti;
 	CFont*				pcFont;
-	Ptr<CGlyph>			pGlyph;
 
 	miRowAscent = 0;
 	miRowDescent = 0;
@@ -276,7 +275,7 @@ void CTextLayout::Layout(CFont* pcFont, CTextUTF16Short* pcUTFShort)
 	uint16				uiCodePoint16;
 	uint32				uiCodePoint32;
 	size				uiCodePointLength;
-	Ptr<CGlyph>			pGlyph;
+	CGlyph*				pcGlyph;
 
 	puiInt16 = pcUTFShort->GetChars();
 	uiNumChars = pcUTFShort->NumChars();
@@ -293,8 +292,8 @@ void CTextLayout::Layout(CFont* pcFont, CTextUTF16Short* pcUTFShort)
 			if (!mcUTF16.IsTooSmall(uiCodePoint16))
 			{
 				uiCodePointLength = mcUTF16.GetUnicodeCodePointLength(uiCodePoint16);
-				pGlyph = pcFont->GetGlyph(uiCodePoint16, uiCodePointLength);
-				Glyph(pGlyph, uiCodePoint16 == UNICODE_SPACE);
+				pcGlyph = pcFont->GetPlainGlyph(uiCodePoint16, uiCodePointLength);
+				Glyph(pcGlyph, uiCodePoint16 == UNICODE_SPACE);
 			}
 			else
 			{
@@ -302,8 +301,8 @@ void CTextLayout::Layout(CFont* pcFont, CTextUTF16Short* pcUTFShort)
 				if (!mcUTF16.IsError(uiCodePoint32))
 				{
 					uiCodePointLength = mcUTF16.GetUnicodeCodePointLength(uiCodePoint32);
-					pGlyph = pcFont->GetGlyph(uiCodePoint32, uiCodePointLength);
-					Glyph(pGlyph, uiCodePoint32 == UNICODE_SPACE);
+					pcGlyph = pcFont->GetPlainGlyph(uiCodePoint32, uiCodePointLength);
+					Glyph(pcGlyph, uiCodePoint32 == UNICODE_SPACE);
 				}
 			}
 		}
@@ -322,7 +321,7 @@ void CTextLayout::Layout(CFont* pcFont, CTextUTF16Long* pcUTFLong)
 	size				uiNumChars;
 	uint32				uiCodePoint32;
 	size				uiCodePointLength;
-	Ptr<CGlyph>			pGlyph;
+	CGlyph*				pcGlyph;
 
 	puiInt32 = pcUTFLong->GetChars();
 	uiNumChars = pcUTFLong->NumChars();
@@ -337,8 +336,8 @@ void CTextLayout::Layout(CFont* pcFont, CTextUTF16Long* pcUTFLong)
 		else if (!mcUTF16.IsError(uiCodePoint32))
 		{
 			uiCodePointLength = mcUTF16.GetUnicodeCodePointLength(uiCodePoint32);
-			pGlyph = pcFont->GetGlyph(uiCodePoint32, uiCodePointLength);
-			Glyph(pGlyph, uiCodePoint32 == UNICODE_SPACE);
+			pcGlyph = pcFont->GetPlainGlyph(uiCodePoint32, uiCodePointLength);
+			Glyph(pcGlyph, uiCodePoint32 == UNICODE_SPACE);
 		}
 	}
 }
@@ -353,7 +352,7 @@ void CTextLayout::Layout(CFont* pcFont, CTextUTF16Multi* pcUTFMulti)
 	uint8*				puiInt8;
 	size				uiByteLength;
 	size				uiCodePointLength;
-	Ptr<CGlyph>			pGlyph;
+	CGlyph*				pcGlyph;
 	uint8				auiBuffer[20];
 
 	puiInt8 = pcUTFMulti->GetChar();
@@ -362,8 +361,8 @@ void CTextLayout::Layout(CFont* pcFont, CTextUTF16Multi* pcUTFMulti)
 	uiCodePointLength = mcUTF16.GetCodePointMulti(auiBuffer, 20);
 	if (!mcUTF16.IsError((uint32)uiCodePointLength))
 	{
-		pGlyph = pcFont->GetGlyph(auiBuffer, uiCodePointLength);
-		Glyph(pGlyph, false);
+		pcGlyph = pcFont->GetPlainGlyph(auiBuffer, uiCodePointLength);
+		Glyph(pcGlyph, false);
 	}
 }
 
@@ -374,18 +373,18 @@ void CTextLayout::Layout(CFont* pcFont, CTextUTF16Multi* pcUTFMulti)
 // glyphs of a word are held until the word ends so that the whole word
 // can go on the next line if it doesn't fit on this one.  Spaces end words
 // and are never moved to the next line.  A character the font has no
-// glyph for (pGlyph is NULL) is not drawn but still has a stop.
+// glyph for (pcGlyph is NULL) is not drawn but still has a stop.
 //
 //////////////////////////////////////////////////////////////////////////
-void CTextLayout::Glyph(Ptr<CGlyph> pGlyph, bool bSpace)
+void CTextLayout::Glyph(CGlyph* pcGlyph, bool bSpace)
 {
 	STextLayoutGlyph*	psWordGlyph;
 
 	if (miWidth < 0)
 	{
-		if (pGlyph.IsNotNull())
+		if (pcGlyph != NULL)
 		{
-			PlaceGlyph(pGlyph, miFontAscent, miFontDescent, true, bSpace, &msRunStyle);
+			PlaceGlyph(pcGlyph, miFontAscent, miFontDescent, true, bSpace, &msRunStyle);
 		}
 		else
 		{
@@ -397,9 +396,9 @@ void CTextLayout::Glyph(Ptr<CGlyph> pGlyph, bool bSpace)
 		EndWord();
 
 		//Spaces at the end of a line don't make the text any wider.
-		if (pGlyph.IsNotNull())
+		if (pcGlyph != NULL)
 		{
-			PlaceGlyph(pGlyph, miFontAscent, miFontDescent, false, true, &msRunStyle);
+			PlaceGlyph(pcGlyph, miFontAscent, miFontDescent, false, true, &msRunStyle);
 		}
 		else
 		{
@@ -409,13 +408,13 @@ void CTextLayout::Glyph(Ptr<CGlyph> pGlyph, bool bSpace)
 	else
 	{
 		psWordGlyph = masWord.Add();
-		psWordGlyph->pcGlyph = &pGlyph;
+		psWordGlyph->pcGlyph = pcGlyph;
 		psWordGlyph->iAscent = miFontAscent;
 		psWordGlyph->iDescent = miFontDescent;
 		psWordGlyph->sStyle = msRunStyle;
-		if (pGlyph.IsNotNull())
+		if (pcGlyph != NULL)
 		{
-			miWordWidth += pGlyph->GetFullWidth();
+			miWordWidth += pcGlyph->GetFullWidth();
 		}
 	}
 }
@@ -433,7 +432,6 @@ void CTextLayout::EndWord(void)
 	size				uiNumGlyphs;
 	size				ui;
 	STextLayoutGlyph*	psWordGlyph;
-	Ptr<CGlyph>			pGlyph;
 
 	uiNumGlyphs = masWord.NumElements();
 	if (uiNumGlyphs == 0)
@@ -454,12 +452,11 @@ void CTextLayout::EndWord(void)
 			AddStop(0);
 			continue;
 		}
-		pGlyph = psWordGlyph->pcGlyph;
-		if ((msPosition.x > 0) && (msPosition.x + pGlyph->GetFullWidth() > miWidth))
+		if ((msPosition.x > 0) && (msPosition.x + psWordGlyph->pcGlyph->GetFullWidth() > miWidth))
 		{
 			NewLine();
 		}
-		PlaceGlyph(pGlyph, psWordGlyph->iAscent, psWordGlyph->iDescent, true, false, &psWordGlyph->sStyle);
+		PlaceGlyph(psWordGlyph->pcGlyph, psWordGlyph->iAscent, psWordGlyph->iDescent, true, false, &psWordGlyph->sStyle);
 	}
 
 	masWord.ReInit();
@@ -471,19 +468,19 @@ void CTextLayout::EndWord(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CTextLayout::PlaceGlyph(Ptr<CGlyph> pGlyph, int16 iAscent, int16 iDescent, bool bSize, bool bSpace, STextLayoutRunStyle* psStyle)
+void CTextLayout::PlaceGlyph(CGlyph* pcGlyph, int16 iAscent, int16 iDescent, bool bSize, bool bSpace, STextLayoutRunStyle* psStyle)
 {
 	STextLayoutLineGlyph*	psLineGlyph;
 
-	AddStop(pGlyph->GetFullWidth());
+	AddStop(pcGlyph->GetFullWidth());
 	psLineGlyph = masLine.Add();
-	psLineGlyph->pcGlyph = &pGlyph;
+	psLineGlyph->pcGlyph = pcGlyph;
 	psLineGlyph->x = msPosition.x;
 	psLineGlyph->iAscent = iAscent;
 	psLineGlyph->bSpace = bSpace;
 	psLineGlyph->sStyle = *psStyle;
 
-	msPosition.x += pGlyph->GetFullWidth();
+	msPosition.x += pcGlyph->GetFullWidth();
 	if (bSize && (msPosition.x > msSize.x))
 	{
 		msSize.x = msPosition.x;
@@ -515,7 +512,6 @@ void CTextLayout::EndLine(void)
 	size					ui;
 	STextLayoutLineGlyph*	psLineGlyph;
 	int32					iBaseline;
-	Ptr<CGlyph>				pGlyph;
 	STextLayoutLine*		psLine;
 
 	if (masLine.NumElements() == 0)
@@ -538,8 +534,7 @@ void CTextLayout::EndLine(void)
 	for (ui = 0; ui < masLine.NumElements(); ui++)
 	{
 		psLineGlyph = masLine.Get(ui);
-		pGlyph = psLineGlyph->pcGlyph;
-		mpcDraw->Place(pGlyph, psLineGlyph->x, iBaseline - psLineGlyph->iAscent);
+		mpcDraw->Place(psLineGlyph->pcGlyph, psLineGlyph->x, iBaseline - psLineGlyph->iAscent);
 	}
 	DecorateLine(iBaseline);
 	masLine.ReInit();

@@ -60,6 +60,7 @@ public:
 	void				SetDestination(CImageBlitterDestination* pcDestination);
 
 	Ptr<CImageBlitter>	GetImageBlitter(Ptr<CImageCel> pCel);
+	CImageBlitter*		FindImageBlitter(CImageCel* pcCel);
 	bool				HasImageBlitter(Ptr<CImageCel> pCel);
 	size				NumImageBlitters(void);
 

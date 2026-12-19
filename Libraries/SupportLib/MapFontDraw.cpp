@@ -111,9 +111,9 @@ void CMapFontDraw::Rectangle(int32 x, int32 y, int32 iWidth, int32 iHeight, ARGB
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CMapFontDraw::Place(Ptr<CGlyph> pGlyph, int32 x, int32 y)
+void CMapFontDraw::Place(CGlyph* pcGlyph, int32 x, int32 y)
 {
-	mpMap->AddSprite(pGlyph->GetCel(), x + msOffset.x, y + msOffset.y);
+	mpMap->AddSprite(pcGlyph->GetPlainCel(), x + msOffset.x, y + msOffset.y);
 }
 
 

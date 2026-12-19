@@ -188,6 +188,69 @@ Ptr<CGlyph> CFont::GetGlyph(SGlyphDescription* psDescription)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// As GetGlyph, but the font's own pointer: the font keeps its glyphs, and
+// a Ptr made and freed for each glyph laid out was most of what laying
+// out a label cost on the HCP65 (HCP65's DRGViewerFixes F4).
+//
+//////////////////////////////////////////////////////////////////////////
+CGlyph* CFont::GetPlainGlyph(uint16 c, size uiLength)
+{
+	return GetPlainGlyph((uint8*)&c, uiLength);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CGlyph* CFont::GetPlainGlyph(uint32 c, size uiLength)
+{
+	return GetPlainGlyph((uint8*)&c, uiLength);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// NULL if the font doesn't have the character.
+//
+//////////////////////////////////////////////////////////////////////////
+CGlyph* CFont::GetPlainGlyph(uint8* puiBuffer, size uiLength)
+{
+	SGlyphDescription*	psDescription;
+
+	psDescription = mpDescription->GetGlyph(puiBuffer, uiLength);
+	if (psDescription == NULL)
+	{
+		return NULL;
+	}
+	return GetPlainGlyph(psDescription);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Generated from its description the first time it is asked for, as
+// GetGlyph.
+//
+//////////////////////////////////////////////////////////////////////////
+CGlyph* CFont::GetPlainGlyph(SGlyphDescription* psDescription)
+{
+	CGlyph*	pcGlyph;
+
+	if (psDescription->uiIndex < mapGlyphs.NumElements())
+	{
+		pcGlyph = mapGlyphs.GetPlain(psDescription->uiIndex);
+		if (pcGlyph != NULL)
+		{
+			return pcGlyph;
+		}
+	}
+	return &GetGlyph(psDescription);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // NULL if the font doesn't have the character.
 //
 //////////////////////////////////////////////////////////////////////////

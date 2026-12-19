@@ -100,16 +100,29 @@ bool CSpriteMap::Save(CObjectWriter* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CSpriteMap::AddSprite(Ptr<CImageCel> pCel, int32 x, int32 y)
 {
+	return AddSprite((CImageCel*)pCel.Object(), x, y);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcCel is held by the map once it is added, so a caller holding it
+// (a font's glyph) needn't make a Ptr for each sprite: on the HCP65 those
+// were much of laying out a label (HCP65's DRGViewerFixes F4).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSpriteMap::AddSprite(CImageCel* pcCel, int32 x, int32 y)
+{
 	SSprite*	psSprite;
 
-	if (pCel.IsNull())
+	if (pcCel == NULL)
 	{
 		return false;
 	}
 
 	psSprite = masSprites.Add();
 	psSprite->sPosition.Init(x, y);
-	psSprite->uiCel = AddCel(pCel);
+	psSprite->uiCel = AddCel(pcCel);
 	return true;
 }
 
@@ -134,13 +147,11 @@ void CSpriteMap::RemoveSprites(size uiFirst)
 // The index of the cel in maCels, adding it if it isn't there yet.		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-size CSpriteMap::AddCel(Ptr<CImageCel> pCel)
+size CSpriteMap::AddCel(CImageCel* pcCel)
 {
-	CImageCel*	pcCel;
 	size*		puiCel;
 	size		uiCel;
 
-	pcCel = (CImageCel*)pCel.Object();
 	puiCel = mcCelIndices.Get(&pcCel);
 	if (puiCel)
 	{
@@ -148,7 +159,7 @@ size CSpriteMap::AddCel(Ptr<CImageCel> pCel)
 	}
 
 	uiCel = maCels.NumElements();
-	maCels.Add(pCel);
+	maCels.Add(Ptr<CImageCel>(pcCel));
 	maBlitters.Add(NULL);
 	mcCelIndices.Put(&pcCel, &uiCel);
 	return uiCel;
@@ -452,11 +463,21 @@ bool CSpriteMap::UsesCelBlitters(void)
 bool CSpriteMap::CreateCelBlitter(size uiCel)
 {
 	Ptr<CImageBlitter>	pBlitter;
+	CImageBlitter*		pcBlitter;
 
 	if (mpCache && mpViewport)
 	{
 		if (mpCache->GetDestImage() == mpViewport)
 		{
+			//The cache usually has the cel's blitter (another map drew it): found with plain pointers, a Ptr made only
+			//for the map to keep it.
+			pcBlitter = mpCache->FindImageBlitter(maCels.GetPlain(uiCel));
+			if (pcBlitter != NULL)
+			{
+				maBlitters.Set(uiCel, Ptr<CImageBlitter>(pcBlitter));
+				return true;
+			}
+
 			pBlitter = mpCache->CreateImageBlitter(maCels.Get(uiCel));
 			if (pBlitter.IsNull())
 			{

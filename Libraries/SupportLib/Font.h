@@ -66,6 +66,10 @@ public:
 	Ptr<CGlyph>				GetGlyph(uint8* puiBuffer, size uiLength);
 	Ptr<CGlyph>				GetGlyph(CUnicodeReader* pcUTFReader);
 	Ptr<CGlyph>				GetGlyph(SGlyphDescription* psDescription);
+	CGlyph*					GetPlainGlyph(uint16 c, size uiLength);
+	CGlyph*					GetPlainGlyph(uint32 c, size uiLength);
+	CGlyph*					GetPlainGlyph(uint8* puiBuffer, size uiLength);
+	CGlyph*					GetPlainGlyph(SGlyphDescription* psDescription);
 	SGlyphDescription*		GetGlyphDescription(uint8* puiBuffer, size uiLength);
 	Ptr<CImageCel>			CreateCel(SGlyphDescription* psDescription);
 
