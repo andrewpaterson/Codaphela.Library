@@ -323,7 +323,12 @@ is a subclass named after its vector, `C<Type>Rect`.
   lifetimes come first.
 - Formats without a row blitter have no blitter at all: an accessor based fallback is a stub in
   [`CImageBlitter::CreateImageRowBlitters`].
-- Saving sprite and geometry maps.
+- Saving maps: every map's Save and Load return false ([`CTileMap::Save`], [`CSpriteMap::Save`],
+  [`CGeometryMap::Save`]), so an object graph holding a map can't be saved.
+- [`CBaseMap::Activate`] and [`CBaseMap::Deactivate`] set a flag nothing reads: an inactive map is still drawn.
+- [`CBlockMap::TileMapAbstract`] does nothing, and [`CSpriteMap::BeginChange`] and [`CSpriteMap::EndChange`] are empty.
+- A layer added to a tile map ([`CTileMap::AddLayer`]) after the map was given its viewport and cache has neither until
+  they are given again.
 - Whether plain sprites made laying text out faster wasn't measured.
 - The IDE's pictures on the site show its jewels' ticks, chevrons and arrows as drawn before one path each, a few
   pixels different at their joins; they are drawn again when the IDE's look next changes (my choice, 2026-12-12).

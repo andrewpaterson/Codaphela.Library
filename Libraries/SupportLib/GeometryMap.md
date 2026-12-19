@@ -1,29 +1,201 @@
 ## [`CGeometryMap`]
 
 A map of shapes drawn in colours, such as the lines under and through text and the traces and junctions of a circuit.
-The commands ([`SGeometryCommand`]) are plain data, not objects, so a map can hold many.  A shape is blended onto the
-viewport the way a translucent cel is: its colour is blended with what is there by its alpha, and where the viewport
-has opacity the shape is added to it.  On a transparent canvas, cleared to nothing, that leaves premultiplied pixels
-like a cel's.
+A text area draws three: its backgrounds under the selection, its selection under the text, and the lines along its
+text over it ([`CTextAreaLayout::GetGeometryMap`]), and [`CMapFontDraw`] puts the underlines and strikeouts of the text
+it lays out in one.  LogiCim draws its circuits' wires, junctions and component shapes in them, and its grid as
+tiles.  The commands ([`SGeometryCommand`]) are plain data, not objects, so a map can hold many.  A
+polygon's or polyline's points are kept in one array for the whole map, each command naming its run of them.
+
+Each command keeps its bounds, in map pixels, from when it was added.  Drawing walks the commands in the order they
+were added and skips each whose bounds miss the part being drawn.  A rectangle is filled pixel by pixel; a line,
+circle, polygon or polyline is made into a path ([`CVectorPath`]) and rasterised ([`CVectorRasteriser`]), so its edges
+are anti-aliased.  Points are pixel centres: a whole number is the middle of a pixel.
+
+A shape is blended onto the viewport the way a translucent cel is: its colour is blended with what is there by its
+alpha, and where the viewport has opacity the shape is added to it.  On a transparent canvas, cleared to nothing, that
+leaves premultiplied pixels like a cel's.  When the viewport's colours (and opacity) are bytes they are blended in
+place; otherwise through an accessor, which costs two virtual calls a pixel ([`SGeometryPixels`]).
+
+A geometry map draws cels too: a sprite is blitted over what is there and a tile copied over it.  It does that from
+the cel's pixels itself, without blitters, so it isn't a block map, has no cache, and ignores bEnsureBlitters.  A cel's
+image must have byte colours (and a sprite byte opacity), or it isn't drawn.  Geometry maps can't be saved:
+[`CGeometryMap::Save`] and [`CGeometryMap::Load`] return false.
+
+### [`CGeometryMap::masCommands`]
+
+The shapes, in the order they were added and are drawn.
+
+### [`CGeometryMap::masPoints`]
+
+The points of every polygon and polyline, each command's run of them from its [`SGeometryCommand::uiFirstPoint`].
+
+### [`CGeometryMap::mpViewport`]
+
+The image the map draws onto, given by [`CGeometryMap::SetViewport`].
+
+### [`CGeometryMap::Init`]
+
+An empty map with no viewport.
+
+### [`CGeometryMap::Clear`]
+
+Takes out every shape and point.  The viewport is kept.
+
+### [`CGeometryMap::AddRectangle`]
+
+A rectangle filled with sColour, its top left pixel at iLeft, iTop.  It isn't anti-aliased: its edges are pixels'.  Nothing is
+added if iWidth or iHeight isn't more than nought.
 
 ### [`CGeometryMap::AddLine`]
 
 A line from fX0, fY0 to fX1, fY1, fThickness wide, centred on the line, its ends capped as eCap says (square by
-default).
+default).  A square or round capped line with no length is a dot; a butt capped one, or one with no thickness, isn't
+added.
+
+### [`CGeometryMap::AddCircle`]
+
+The outline of a circle centred on x, y, fThickness wide and centred on fRadius.  An outline thicker than the circle is
+wide fills it.  One with no thickness or a negative radius isn't added.
+
+### [`CGeometryMap::AddFilledCircle`]
+
+A filled circle centred on x, y, such as the junction where traces meet.  One with no radius isn't added.
 
 ### [`CGeometryMap::AddPolygon`]
 
-A polygon of the uiNumPoints points, filled with the non-zero rule.
+A polygon of the uiNumPoints points, filled with the non-zero rule, so it may wind either way.  The points are copied.
+One of fewer than three points isn't added.
+
+### [`CGeometryMap::AddPolyline`]
+
+A line through the uiNumPoints points, fThickness wide, with mitred joins (bevelled past a mitre limit of ten, as
+Java's BasicStroke).  A closed one joins its last point back to its first; an open one has square caps.  The points
+are copied, and its bounds come from the stroke, as a mitre reaches further than the thickness.  One of no points or no
+thickness isn't added.
 
 ### [`CGeometryMap::AddSprite`]
 
 A cel of premultiplied colours and opacity blitted over what is there, its image rectangle at x, y moved by the cel's
-top left offset.  The map doesn't own the cel: it must last until the map is blitted.
+top left offset, as a sprite map would draw it.  The map doesn't own the cel: it must last until the map is blitted.
+pcSprite mustn't be NULL.
 
 ### [`CGeometryMap::AddTile`]
 
-A cel that covers what is under it: its pixels are copied, a row at a time when its image's pixels are laid out as the
-viewport's.
+A cel that covers what is under it, placed as [`CGeometryMap::AddSprite`] places a sprite: its pixels are copied, its
+opacity too (255 where it has none), a row at a time when its image's pixels are laid out as the viewport's.  The map
+doesn't own the cel.  pcTile mustn't be NULL.
+
+### [`CGeometryMap::GetBounds`]
+
+The smallest rectangle holding every pixel any shape touches, right and bottom exclusive.
+
+- Returns: false, pcBounds untouched, if the map has no shapes.
+
+### [`CGeometryMap::AppendKey`]
+
+Appends each command's fields that decide what it draws, and its points, to pauiKey: maps with the same key draw the
+same pixels.  Padding isn't included.  A sprite's or tile's cel is its address, not its pixels.
+[`CComponentSpriteCache::FindOrMakeSprite`] keys the sprites LogiCim draws components into by it, so a component
+whose shapes are drawn the same again reuses its sprite.
+
+### [`CGeometryMap::GetPoint`]
+
+The point at uiIndex in the map's points: a polygon's or polyline's are from its command's uiFirstPoint on.
+
+### [`CGeometryMap::NumCommands`]
+
+How many shapes the map has.
+
+### [`CGeometryMap::GetCommand`]
+
+The shape at uiIndex, in the order added.
+
+### [`CGeometryMap::BlitClipped`]
+
+Draws the part of each shape inside pcViewportRect, and pcClip if it isn't NULL, onto the viewport, the viewport
+rectangle's top left at the viewport's top left.  The viewport image's edges clip too.  A shape that can't be drawn
+doesn't stop the rest.  bEnsureBlitters is ignored: the map has no blitters.
+
+- Returns: false if a shape couldn't be rasterised; true with no viewport or no shapes.
+
+### [`CGeometryMap::SetViewport`]
+
+The image the map draws onto.
+
+### [`CGeometryMap::GetViewport`]
+
+The image the map draws onto, NULL until one is given.
+
+### [`CGeometryMap::AddShape`]
+
+Adds a command of eType and sColour, its other fields cleared, reaching from fLeft, fTop to fRight, fBottom in pixel
+centre points.  Its bounds hold every pixel it touches: each edge is moved out half a pixel, then the left and top
+floored and the right and bottom rounded up.
+
+- Returns: the command, for its caller to fill in.
+
+### [`CGeometryMap::InitPixels`]
+
+Fills in psPixels for the viewport: where its colour channels (and opacity, if it has one) are bytes on byte
+boundaries, their offsets in a pixel, so pixels are blended in place; otherwise an accessor to red, green, blue and
+opacity bytes.
+
+### [`CGeometryMap::KillPixels`]
+
+Frees the accessor InitPixels made, if it made one.
+
+### [`CGeometryMap::FillRectangle`]
+
+Blends sColour over each pixel from iLeft, iTop to iRight, iBottom, viewport pixels with the right and bottom
+exclusive.  An opaque colour on byte channels is written straight over, its opacity 255, which is what the blend would
+give.
+
+### [`CGeometryMap::FillShape`]
+
+Rasterises the command's path, with pixel centres on whole numbers, over the part of pcBounds (viewport pixels) the
+path reaches.  Then it blends the colour over each pixel it covers, by the colour's alpha times the pixel's coverage.
+
+- Returns: false if the path couldn't be rasterised, logged as an error; true if it reaches no pixel in pcBounds.
+
+### [`CGeometryMap::AddShapePath`]
+
+Adds the outline of a line, circle, polygon or polyline command to pcPath, in map pixels with y down.  A circle's
+outline is a ring between the radius plus and less half the thickness; a polyline and a line are stroked with mitred
+joins, the line capped as its eCap says and an open polyline square.  A rectangle, sprite or tile adds nothing.
+
+### [`CGeometryMap::AddPointsShape`]
+
+Copies the uiNumPoints points to the end of the map's points and adds a command of eType naming them, its bounds
+those of the points.
+
+- Returns: the command, for its caller to fill in.
+
+### [`CGeometryMap::BlendPixel`]
+
+Blends sColour over the viewport pixel at x, y by uiAlpha rather than the colour's own alpha, so a partly covered
+pixel of a shape gets less of it.  The colour is mixed with what is there; the opacity, if the viewport has one,
+becomes uiAlpha over it.
+
+### [`CGeometryMap::BlitSprite`]
+
+Blits the part of the command's sprite in iLeft to iRight by iTop to iBottom, map pixels clipped to the viewport, over
+the viewport: its premultiplied colours over what is there and, where the viewport has opacity, its opacity over the
+viewport's.  Its pixels are its cel's rectangle of its source image.  A transparent pixel is skipped.  If the image's
+colours or opacity aren't bytes nothing is drawn, and nothing says so.
+
+### [`CGeometryMap::BlitTile`]
+
+Copies the part of the command's tile in iLeft to iRight by iTop to iBottom, map pixels clipped to the viewport, over
+the viewport.  Laid out as the viewport is, each row is one copy; otherwise each pixel's colours, and opacity (255 if
+the tile has none), are copied.  If the image's colours aren't bytes nothing is drawn, and nothing says so.
+
+### [`CGeometryMap::AddCel`]
+
+Adds a command of eType drawing pcCel, bounded by its image rectangle at x, y moved by its top left offset.  Its other
+fields are nought.
+
+- Returns: the command.
 
 ## [`SGeometryCommand`]
 
@@ -40,7 +212,92 @@ rectangle is drawn at the bounds, which are the position it was added at moved b
 doesn't own it: it must last until the map is blitted.  A tile is a cel that covers what is under it: its pixels are
 copied, a row at a time when its image's pixels are laid out as the viewport's.
 
+### [`SGeometryCommand::eType`]
+
+What the command draws.
+
+### [`SGeometryCommand::cBounds`]
+
+Every pixel the shape touches, in map pixels, right and bottom exclusive; for a sprite or tile, its image rectangle.
+
+### [`SGeometryCommand::sColour`]
+
+The shape's colour, its alpha how much of it covers what is under it.  A sprite or tile has none.
+
+### [`SGeometryCommand::sStart`]
+
+A line's start or a circle's centre.
+
+### [`SGeometryCommand::sEnd`]
+
+A line's end.
+
+### [`SGeometryCommand::fRadius`]
+
+A circle's radius; for an outline, the middle of the outline.
+
+### [`SGeometryCommand::fThickness`]
+
+A line's, polyline's or circle outline's width, centred on the line or the radius.
+
+### [`SGeometryCommand::eCap`]
+
+How a line's ends are drawn.
+
+### [`SGeometryCommand::uiFirstPoint`]
+
+Where a polygon's or polyline's points start in the map's points.
+
+### [`SGeometryCommand::uiNumPoints`]
+
+How many points a polygon or polyline has.
+
+### [`SGeometryCommand::bClosed`]
+
+Whether a polyline joins its last point back to its first.
+
+### [`SGeometryCommand::pcSprite`]
+
+A sprite's or tile's cel, which the map doesn't own.
+
 ## [`SGeometryPixels`]
 
 The viewport's pixels while a map blits onto it.  When its colours (and opacity) are bytes they are blended in place
 at their offsets in each pixel, otherwise through the accessor.
+
+### [`SGeometryPixels::pcAccessor`]
+
+The accessor to the viewport's red, green, blue and opacity bytes, when they can't be reached in place; NULL when
+the pixels are blended in place.
+
+### [`SGeometryPixels::puiData`]
+
+The viewport's first pixel.
+
+### [`SGeometryPixels::uiPixelStride`]
+
+Bytes from one pixel to the next.
+
+### [`SGeometryPixels::uiRowStride`]
+
+Bytes from one row to the next.
+
+### [`SGeometryPixels::uiRed`]
+
+The red byte's offset in a pixel.
+
+### [`SGeometryPixels::uiGreen`]
+
+The green byte's offset in a pixel.
+
+### [`SGeometryPixels::uiBlue`]
+
+The blue byte's offset in a pixel.
+
+### [`SGeometryPixels::uiOpacity`]
+
+The opacity byte's offset in a pixel, when the viewport has opacity.
+
+### [`SGeometryPixels::bOpacity`]
+
+Whether the viewport has opacity.

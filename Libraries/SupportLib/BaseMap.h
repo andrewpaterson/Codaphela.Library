@@ -30,7 +30,7 @@ class CBlockMap;
 
 
 //Design page: Docs/libraries/supportlib/images.md
-//What CMaps draws: a map draws itself onto its viewport image, the part of the map in the viewport rectangle.
+//One layer of what a canvas shows.
 class CBaseMap : public CObject
 {
 CONSTRUCTABLE(CBaseMap);

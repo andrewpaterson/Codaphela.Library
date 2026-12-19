@@ -1,28 +1,198 @@
 ## [`CSpriteMap`]
 
 A map of cels at positions, such as the glyphs of text.  The sprites are plain data ([`SSprite`], not objects) so a map
-can hold many; each cel they draw is held once, with one blitter made for it.  A cel's place in the map's cels is found
-through a hash map, so laid out text has a cel and a blitter for each character it uses, however many glyphs it has.
+can hold many: a position and the index of the cel it draws.  Each cel is held once, in the map's cels, with one
+blitter made for it; a hash map from the cel to its index finds it when a sprite is added.  So laid out text has a cel
+and a blitter for each character it uses, however many glyphs it has, and [`CMapFontDraw`] writes text as sprites.
 
-### [`CSpriteMap::AddSprite`]
+Drawing takes the part of the map in the viewport rectangle: each sprite is blitted with its cel's blitter at its
+position less the rectangle's top left, clipped.  The blitters come from the cache [`CMaps`] gives the map, for its
+viewport.  Without bEnsureBlitters a cel without a blitter fails the draw; with it each missing one is made when its first sprite
+is drawn.
 
-Adds a sprite drawing pCel with its top left at x, y, adding the cel to the map's cels if it isn't one of them yet.  A
-NULL cel isn't added: false.
+[`CSpriteMap::WriteToImage`] draws the whole map into a new image instead, for a picture of laid out text.  It draws
+with a cache of its own and drops the map's blitters before and after, so the next draw on the real viewport makes
+them again.  Sprite maps can't be saved: [`CSpriteMap::Save`] and [`CSpriteMap::Load`] return false.
 
-### [`CSpriteMap::RemoveSprites`]
+### [`CSpriteMap::masSprites`]
 
-Takes out the sprites from uiFirst on, the last added, as text laid out again from a line on does.  The cels they drew
-are kept.
+The sprites, in the order they were added and are drawn.
+
+### [`CSpriteMap::maCels`]
+
+Each cel a sprite draws, once, in the order first drawn.  A sprite names its cel by its index here.
+
+### [`CSpriteMap::maBlitters`]
+
+The blitter for each cel, at the cel's index, NULL until [`CSpriteMap::CreateCelBlitters`] makes it and again after
+[`CSpriteMap::ClearCelBlitters`].  The cache holds them too, so another map drawing the same cel on the same viewport
+uses the same blitter.
+
+### [`CSpriteMap::mcCelIndices`]
+
+Each cel's index in maCels, so adding a sprite finds its cel without a search.
+
+### [`CSpriteMap::mpCache`]
+
+The blitter cache the cels' blitters come from, given by [`CSpriteMap::SetBlitterCache`].
+
+### [`CSpriteMap::mpViewport`]
+
+The image the map draws onto, given by [`CSpriteMap::SetViewport`].
+
+### [`CSpriteMap::Init`]
+
+An empty map with no viewport or cache.
+
+### [`CSpriteMap::SetBlitterCache`]
+
+The cache the cels' blitters come from.  Blitters already made aren't dropped: CMaps clears them when the cache
+changes.
+
+### [`CSpriteMap::SetViewport`]
+
+The image the map draws onto.  Blitters already made aren't dropped: CMaps clears them when the viewport changes.
+
+### [`CSpriteMap::GetViewport`]
+
+The image the map draws onto, NULL until one is given.
 
 ### [`CSpriteMap::Clear`]
 
-Takes out every sprite, cel and blitter.
+Takes out every sprite, cel and blitter.  The viewport and cache are kept.
+
+### [`CSpriteMap::AddSprite`]
+
+Adds a sprite drawing the cel with its top left at x, y, adding the cel to the map's cels if it isn't one of them yet,
+without a blitter.  The map holds the cel.
+
+- Returns: false, adding nothing, for a NULL cel.
+
+### [`CSpriteMap::RemoveSprites`]
+
+Takes out the sprites from uiFirst on, the last added, as text laid out again from a line on does.  The cels they drew,
+and their blitters, are kept.
+
+### [`CSpriteMap::NumSprites`]
+
+How many sprites the map has.
+
+### [`CSpriteMap::GetSprite`]
+
+The sprite at uiIndex, in the order added; NULL past the last.
+
+### [`CSpriteMap::NumCels`]
+
+How many different cels the sprites draw.
+
+### [`CSpriteMap::GetCel`]
+
+The cel at uiCel, the index a sprite's [`SSprite::uiCel`] holds.
+
+### [`CSpriteMap::BeginChange`]
+
+Does nothing, nor does [`CSpriteMap::EndChange`].  [`CMapFontDraw`] (from [`CMapFontDraw::Begin`] and
+[`CMapFontDraw::BeginAppend`] to [`CMapFontDraw::End`]), [`CTurnedLabel::LayoutText`] and the tests call them around
+taking out and adding sprites, as a place for a map to hold back work until the change ends.
+
+### [`CSpriteMap::EndChange`]
+
+Does nothing.  See [`CSpriteMap::BeginChange`].
+
+### [`CSpriteMap::FindImageCels`]
+
+Calls pSpriteFunction for each sprite whose cel's image rectangle (its pixels, without its transparent offsets)
+overlaps pcRectangle, with the cel and the sprite's position less the rectangle's top left.  Only the sprite map's own
+tests call it.
+
+### [`CSpriteMap::GetImageDestBounds`]
+
+The smallest rectangle holding every sprite's pixels: each sprite's cel's image rectangle at its position, without the
+transparent offsets around it.
+
+- Returns: false, pcRect untouched, if there are no sprites or pcRect is NULL.
+
+### [`CSpriteMap::GetFullDestBounds`]
+
+The smallest rectangle holding every sprite's whole cel, its transparent offsets included: for text, every glyph's
+advance and line height, not only its ink.
+
+- Returns: false, pcRect untouched, if there are no sprites or pcRect is NULL.
+
+### [`CSpriteMap::BlitClipped`]
+
+Draws each sprite in the order added, at its position less pcViewportRect's top left, inside pcClip (turned into the
+viewport's pixels) if it isn't NULL ([`CSpriteMap::BlitSprites`]).  The viewport image's own edges clip the rest.
+
+- Returns: false at the first cel without a blitter when bEnsureBlitters is false, or if its blitters can't be made
+  when it is true.
 
 ### [`CSpriteMap::WriteToImage`]
 
-An image of the whole map: sized to its sprites' full bounds and drawn with a blitter cache of its own.  NULL if the
-map has no sprites.  The map's viewport and cache are put back after.
+An image of the whole map, sized to its sprites' full bounds ([`CSpriteMap::GetFullDestBounds`]) with its width
+rounded up to a multiple of eight, black and transparent to start ([`CSpriteMap::CreateViewportImage`]).  The map is
+drawn onto it with a blitter cache of its own; its viewport and cache are put back after, but its blitters are dropped
+before and after, so the next draw on the real viewport makes them again.
+
+- Returns: NULL if the map has no sprites or a sprite couldn't be drawn.
+
+### [`CSpriteMap::CreateViewportImage`]
+
+An image to draw the map onto: opacity and red, green and blue bytes, every one zero (transparent black), as wide as
+pcBoundingRect rounded up to a multiple of eight and as high.  Without a rectangle it is the map's full bounds
+([`CSpriteMap::GetFullDestBounds`]).
+
+- Returns: NULL, without a rectangle, if the map has no sprites.
+
+### [`CSpriteMap::CreateBlitterCache`]
+
+A new blitter cache for the map's viewport, owned by the caller.
+
+- Returns: NULL if the map has no viewport.
+
+### [`CSpriteMap::CreateCelBlitters`]
+
+Makes each cel's blitter again ([`CSpriteMap::CreateCelBlitter`]), whether or not it has one.
+
+- Returns: false if the map has no cache or viewport, the cache is for another image, or a blitter can't be made.
+
+### [`CSpriteMap::ClearCelBlitters`]
+
+Forgets each cel's blitter; the cache keeps them.
+
+### [`CSpriteMap::HasCelBlitters`]
+
+Whether every cel has its blitter and the map's cache is for its viewport.
+
+### [`CSpriteMap::UsesCelBlitters`]
+
+Always: every sprite is drawn with its cel's blitter.
+
+### [`CSpriteMap::AddCel`]
+
+The index of pcCel in the map's cels, added with no blitter if it isn't there yet.
+
+### [`CSpriteMap::CreateCelBlitter`]
+
+Gives the cel at uiCel its blitter: the one the cache has for that cel, else a new one the cache makes and keeps.
+
+- Returns: false if the map has no cache or viewport, the cache is for another image, or the blitter can't be made.
+
+### [`CSpriteMap::BlitSprites`]
+
+Blits each sprite at its position less iLeft, iTop, inside pcClip, in the viewport's pixels.
+
+- Returns: false at the first cel without a blitter when bEnsureBlitters is false, or whose blitter can't be made when
+  it is true.
 
 ## [`SSprite`]
 
 A cel drawn with its top left at a position in the map.  The cel is the map's cel at uiCel ([`CSpriteMap::GetCel`]).
+
+### [`SSprite::sPosition`]
+
+Where the cel's top left goes, in map pixels.
+
+### [`SSprite::uiCel`]
+
+The index of the cel in its map's cels.
