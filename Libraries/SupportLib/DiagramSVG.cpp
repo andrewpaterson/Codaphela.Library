@@ -38,6 +38,7 @@ class CDiagramSVGPainter : public CDiagramPainter
 {
 protected:
 	CSVGWriter*		mpcWriter;
+	bool			mbLinked;		//The box being painted is inside an <a> (boxes don't nest).
 
 public:
 	void	Init(CSVGWriter* pcWriter);
@@ -56,7 +57,7 @@ protected:
 };
 
 
-void CDiagramSVGPainter::Init(CSVGWriter* pcWriter) { mpcWriter = pcWriter; }
+void CDiagramSVGPainter::Init(CSVGWriter* pcWriter) { mpcWriter = pcWriter; mbLinked = false; }
 void CDiagramSVGPainter::BeginLine(SDiagramLine* psLine) { mpcWriter->BeginGroup(gaszDiagramLineClasses[psLine->uiStyle]); }
 void CDiagramSVGPainter::EndLine(SDiagramLine* psLine) { mpcWriter->EndGroup(); }
 
@@ -68,10 +69,7 @@ void CDiagramSVGPainter::EndLine(SDiagramLine* psLine) { mpcWriter->EndGroup(); 
 //////////////////////////////////////////////////////////////////////////
 void CDiagramSVGPainter::BeginBox(SDiagramBox* psBox)
 {
-	if (!psBox->szLink.Empty())
-	{
-		mpcWriter->BeginLink(psBox->szLink.Text());
-	}
+	mbLinked = !psBox->szLink.Empty() && mpcWriter->BeginLink(psBox->szLink.Text());
 	mpcWriter->BeginGroup(gaszDiagramBoxClasses[psBox->uiStyle]);
 }
 
@@ -83,7 +81,7 @@ void CDiagramSVGPainter::BeginBox(SDiagramBox* psBox)
 void CDiagramSVGPainter::EndBox(SDiagramBox* psBox)
 {
 	mpcWriter->EndGroup();
-	if (!psBox->szLink.Empty() && CSVGWriter::IsSafeHref(psBox->szLink.Text()))
+	if (mbLinked)
 	{
 		mpcWriter->EndLink();
 	}
