@@ -59,8 +59,35 @@ protected:
 void CDiagramSVGPainter::Init(CSVGWriter* pcWriter) { mpcWriter = pcWriter; }
 void CDiagramSVGPainter::BeginLine(SDiagramLine* psLine) { mpcWriter->BeginGroup(gaszDiagramLineClasses[psLine->uiStyle]); }
 void CDiagramSVGPainter::EndLine(SDiagramLine* psLine) { mpcWriter->EndGroup(); }
-void CDiagramSVGPainter::BeginBox(SDiagramBox* psBox) { mpcWriter->BeginGroup(gaszDiagramBoxClasses[psBox->uiStyle]); }
-void CDiagramSVGPainter::EndBox(SDiagramBox* psBox) { mpcWriter->EndGroup(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A box with a link (one CSVGWriter finds safe) is inside an <a>.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDiagramSVGPainter::BeginBox(SDiagramBox* psBox)
+{
+	if (!psBox->szLink.Empty())
+	{
+		mpcWriter->BeginLink(psBox->szLink.Text());
+	}
+	mpcWriter->BeginGroup(gaszDiagramBoxClasses[psBox->uiStyle]);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CDiagramSVGPainter::EndBox(SDiagramBox* psBox)
+{
+	mpcWriter->EndGroup();
+	if (!psBox->szLink.Empty() && CSVGWriter::IsSafeHref(psBox->szLink.Text()))
+	{
+		mpcWriter->EndLink();
+	}
+}
 void CDiagramSVGPainter::Path(CVectorPath* pcPath, EDiagramPart ePart) { mpcWriter->Path(pcPath, gaszDiagramPartClasses[ePart]); }
 void CDiagramSVGPainter::LineLabel(int32 iX, int32 iBaseline, const char* szText, EDiagramFont eFont) { WriteText(iX, iBaseline, szText, "diagram-line-label", eFont, DAN_Middle); }
 void CDiagramSVGPainter::Text(int32 iX, int32 iBaseline, const char* szText, EDiagramFont eFont, EDiagramTextKind eKind, EDiagramAnchor eAnchor) { WriteText(iX, iBaseline, szText, gaszDiagramTextClasses[eKind], eFont, eAnchor); }

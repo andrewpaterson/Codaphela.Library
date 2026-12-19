@@ -654,6 +654,7 @@ void TestDiagramLayoutClasses(void)
 	CDiagramLayout	cLayout;
 	CSVGWriter		cWriter;
 	CFileUtil		cFileUtil;
+	const char*		szLinked;
 	SDiagramBudget	sBudget;
 	SDiagramBox*	psBox;
 	SDiagramLine*	psLine;
@@ -709,8 +710,15 @@ void TestDiagramLayoutClasses(void)
 		}
 	}
 
+	//A box with a link is inside an <a>; one CSVGWriter doesn't find safe isn't linked.
+	cDiagram.GetBox(0)->szLink.Set("../CBaseMap/");
+	cDiagram.GetBox(1)->szLink.Set("javascript:alert(1)");
 	cWriter.Init(DIAGRAM_UNITS_PER_EM);
 	WriteDiagramSVG(&cDiagram, &cFonts, "SupportLib's maps", &cWriter);
+	szLinked = strstr(cWriter.GetText(), "<a href=\"../CBaseMap/\">");
+	AssertNotNull(szLinked);
+	AssertTrue(strstr(szLinked, "<g class=\"diagram-box") < strstr(szLinked, "</a>"));
+	AssertNull(strstr(cWriter.GetText(), "javascript"));
 	cFileUtil.MakeDir("Output" _FS_ "SVG");
 	AssertTrue(cWriter.Write("Output" _FS_ "SVG" _FS_ "SpriteMap.svg"));
 	cWriter.Kill();

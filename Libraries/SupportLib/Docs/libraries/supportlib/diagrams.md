@@ -54,7 +54,8 @@ into a page's HTML.
   left out: diagrams don't use them.
 - **Nothing active.**  Text is escaped, control characters written as spaces; there are no scripts, styles or
   foreign objects.  The only links are site paths ([`CSVGWriter::IsSafeHref`]: letters, digits and `/ . _ - #`, no
-  scheme or query), which the caller makes from symbol keys, never from a page's text.
+  scheme or query), which the caller makes from symbol keys, never from a page's text: a box's
+  [`SDiagramBox::szLink`] puts it inside an `<a>`, and an unsafe one is left unlinked.
 - **Text on its line.**  A `<text>` element's text is written on its start tag's line
   ([`CXMLWriter::InlineText`]): SVG keeps the blanks round text.
 - **CSS classes, not colours.**  Every element takes the class it is given; the site's stylesheet colours them.

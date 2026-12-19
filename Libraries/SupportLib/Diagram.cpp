@@ -59,6 +59,7 @@ void SDiagramText::Kill(void)
 void SDiagramBox::Init(const char* szSymbol, EDiagramBoxStyle eStyle)
 {
 	this->szSymbol.Init(szSymbol ? szSymbol : "");
+	szLink.Init();
 	asTexts.Init();
 	uiStyle = (uint8)eStyle;
 	uiBorder = DBB_Solid;
@@ -86,6 +87,7 @@ void SDiagramBox::Kill(void)
 		asTexts.Get(i)->Kill();
 	}
 	asTexts.Kill();
+	szLink.Kill();
 	szSymbol.Kill();
 }
 
@@ -328,6 +330,7 @@ void CDiagram::Copy(CDiagram* pcSource)
 		psCopy->sPosition = psBox->sPosition;
 		psCopy->sSize = psBox->sSize;
 		psCopy->bPlaced = psBox->bPlaced;
+		psCopy->szLink.Set(psBox->szLink);
 	}
 	for (i = 0; i < pcSource->NumLines(); i++)
 	{

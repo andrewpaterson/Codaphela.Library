@@ -159,6 +159,7 @@ typedef CArrayTemplate<SDiagramText>	CArrayDiagramTexts;
 struct SDiagramBox
 {
 	CChars				szSymbol;		//The symbol key of what it stands for (a class's); a flowchart's node's id.
+	CChars				szLink;			//Where it links to in an SVG (a class's page), empty for nowhere.
 	CArrayDiagramTexts	asTexts;
 	uint8				uiStyle;		//EDiagramBoxStyle.
 	uint8				uiBorder;		//EDiagramBorder.
