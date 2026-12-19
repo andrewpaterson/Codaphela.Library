@@ -177,7 +177,7 @@ protected:
 	EDebugStop			StopReason(EDebugStop eOtherwise);
 	void				CheckRun(void);
 	void				Stop(EDebugStop eReason);
-	void				LogLine(CChars* szLine);
+	void				LogLine(CChars* pszLine);
 	void				LogDataBreakpoints(void);
 	void				LogAccess(const char* szAfter);
 	void				LogStop(EDebugStop eReason, SDebugBreakpoint* psBreakpoint, uint32 uiDataAddress, bool bDataWrite);

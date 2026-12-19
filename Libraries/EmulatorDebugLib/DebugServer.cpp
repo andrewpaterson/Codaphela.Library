@@ -1983,12 +1983,12 @@ void CDebugServer::Stop(EDebugStop eReason)
 // be killed at any time.
 //
 //////////////////////////////////////////////////////////////////////////
-void CDebugServer::LogLine(CChars* szLine)
+void CDebugServer::LogLine(CChars* pszLine)
 {
 	if (mbWatchLog)
 	{
-		szLine->AppendNewLine();
-		mcWatchLog.Write(szLine->Text(), 1, szLine->Length());
+		pszLine->AppendNewLine();
+		mcWatchLog.Write(pszLine->Text(), 1, pszLine->Length());
 	}
 }
 
