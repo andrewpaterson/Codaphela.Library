@@ -240,17 +240,39 @@ void TestDirectoryWatcherChanges(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The files compared on the thread: only those whose stamps aren't the
-// ones given are told, a file that's gone among them.
+// Waits until the thread has finished uiCompares compares.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestDirectoryWatcherCompare(void)
+static bool WaitForDirectoryWatcherCompares(CDirectoryWatcher* pcWatcher, size uiCompares)
+{
+	int	iWaited;
+
+	for (iWaited = 0; iWaited < DIRECTORY_WATCHER_TEST_WAIT; iWaited += 10)
+	{
+		if (pcWatcher->NumCompares() >= uiCompares)
+		{
+			return true;
+		}
+		ThreadSleep(10);
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Tracked files compared on the thread: only those whose stamps changed
+// since they were tracked are told, a file that's gone among them, and a
+// second compare tells nothing more.  A file tracked again keeps its
+// stamp; one no longer given is forgotten.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDirectoryWatcherTrack(void)
 {
 	CDirectoryWatcher	cWatcher;
 	CChars				szDirectory;
 	CArrayChars			aszFiles;
 	CArrayChars			aszChanged;
-	SFileStamp			asStamps[3];
 	CFileUtil			cFileUtil;
 	CChars*				pszPath;
 	bool				bLost;
@@ -264,20 +286,40 @@ void TestDirectoryWatcherCompare(void)
 		WriteDirectoryWatcherTestFile(szDirectory.Text(), aszNames[i], "Text");
 		pszPath = aszFiles.Add(szDirectory.Text());
 		cFileUtil.AppendToPath(pszPath, aszNames[i]);
-		ReadFileStamp(pszPath->Text(), &asStamps[i]);
 	}
-	WriteDirectoryWatcherTestFile(szDirectory.Text(), "Changed.txt", "Other text");
-	cFileUtil.Delete(aszFiles.GetText(2));
 
 	//Nothing is watched: the compare alone tells them.
 	AssertTrue(cWatcher.Init());
+	cWatcher.Track(&aszFiles);
+	cWatcher.CompareTracked();
+	AssertTrue(WaitForDirectoryWatcherCompares(&cWatcher, 1));
+	AssertSize(3, cWatcher.NumTracked());
 	aszChanged.Init();
-	cWatcher.Compare(&aszFiles, asStamps);
-	AssertTrue(WaitForDirectoryWatcherChange(&cWatcher, "Gone.txt", DIRECTORY_WATCHER_TEST_WAIT, &aszChanged, &bLost));
+	AssertFalse(cWatcher.TakeChanges(&aszChanged, &bLost));
+
+	WriteDirectoryWatcherTestFile(szDirectory.Text(), "Changed.txt", "Other text");
+	cFileUtil.Delete(aszFiles.GetText(2));
+	cWatcher.CompareTracked();
+	AssertTrue(WaitForDirectoryWatcherCompares(&cWatcher, 2));
+	AssertTrue(cWatcher.TakeChanges(&aszChanged, &bLost));
 	AssertFalse(bLost);
 	AssertSize(2, aszChanged.NumElements());
 	AssertTrue(HasDirectoryWatcherChange(&aszChanged, "Changed.txt"));
-	AssertFalse(HasDirectoryWatcherChange(&aszChanged, "Same.txt"));
+	AssertTrue(HasDirectoryWatcherChange(&aszChanged, "Gone.txt"));
+
+	cWatcher.CompareTracked();
+	AssertTrue(WaitForDirectoryWatcherCompares(&cWatcher, 3));
+	aszChanged.ReInit();
+	AssertFalse(cWatcher.TakeChanges(&aszChanged, &bLost));
+
+	//Tracked again without Same.txt, which changes: it isn't told.  Changed.txt keeps the stamp it has.
+	aszFiles.Remove((size)0);
+	cWatcher.Track(&aszFiles);
+	WriteDirectoryWatcherTestFile(szDirectory.Text(), "Same.txt", "Now changed");
+	cWatcher.CompareTracked();
+	AssertTrue(WaitForDirectoryWatcherCompares(&cWatcher, 4));
+	AssertSize(2, cWatcher.NumTracked());
+	AssertFalse(cWatcher.TakeChanges(&aszChanged, &bLost));
 
 	cWatcher.Kill();
 	aszChanged.Kill();
@@ -301,6 +343,10 @@ void TestDirectoryWatcherLost(void)
 	CArrayChars			aszChanged;
 	CFileUtil			cFileUtil;
 	bool				bLost;
+#ifdef _WIN32
+	CArrayChars			aszFiles;
+	CChars*				pszPath;
+#endif // _WIN32
 
 	MakeDirectoryWatcherTestDirectory(&szDirectory);
 	szMissing.Init(szDirectory);
@@ -315,14 +361,21 @@ void TestDirectoryWatcherLost(void)
 	cWatcher.Kill();
 
 #ifdef _WIN32
+	//The change lost is found by the compare the thread makes of the tracked files.
+	WriteDirectoryWatcherTestFile(szDirectory.Text(), "TooLongForTheBuffer.txt", "Text");
+	aszFiles.Init();
+	pszPath = aszFiles.Add(szDirectory.Text());
+	cFileUtil.AppendToPath(pszPath, "TooLongForTheBuffer.txt");
 	AssertTrue(cWatcher.Init(8));
+	cWatcher.Track(&aszFiles);
 	cWatcher.Watch(szDirectory.Text());
 	AssertTrue(WaitForDirectoryWatcherFolders(&cWatcher, 1));
 	aszChanged.ReInit();
-	WriteDirectoryWatcherTestFile(szDirectory.Text(), "TooLongForTheBuffer.txt", "Text");
-	AssertTrue(WaitForDirectoryWatcherChange(&cWatcher, NULL, DIRECTORY_WATCHER_TEST_WAIT, &aszChanged, &bLost));
+	WriteDirectoryWatcherTestFile(szDirectory.Text(), "TooLongForTheBuffer.txt", "Other text");
+	AssertTrue(WaitForDirectoryWatcherChange(&cWatcher, "TooLongForTheBuffer.txt", DIRECTORY_WATCHER_TEST_WAIT, &aszChanged, &bLost));
 	AssertTrue(bLost);
 	cWatcher.Kill();
+	aszFiles.Kill();
 #endif // _WIN32
 
 	aszChanged.Kill();
@@ -345,7 +398,7 @@ void TestDirectoryWatcher(void)
 
 	TestDirectoryWatcherFileStamp();
 	TestDirectoryWatcherChanges();
-	TestDirectoryWatcherCompare();
+	TestDirectoryWatcherTrack();
 	TestDirectoryWatcherLost();
 
 	szDirectory.Init(DIRECTORY_WATCHER_TEST_DIR);

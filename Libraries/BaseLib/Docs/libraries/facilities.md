@@ -75,7 +75,7 @@ test, a quoted append, a text looked for in an array of texts.
 | A path made relative to a folder (`../` for each folder left); a relative path made whole from a folder | [`MakeRelativePath`], [`FullPathFrom`] ([`BuildLib/BuildWorkspace.h`]) | BuildLib |
 | Whether a file is there, its size, copying, deleting, making folders | [`CFileUtil`] | BaseLib |
 | The files of a folder, by extension or by name | [`CFileUtil::FindFilesWithExtension`], [`CFileUtil::FindFilesWithNameContaining`] | BaseLib |
-| Files changing in folders, told as they change (written, made, deleted, renamed) by a thread of its own; many files' stamps compared off the caller's thread | [`CDirectoryWatcher`] ([`CDirectoryWatcher::TakeChanges`], [`CDirectoryWatcher::Compare`]) | BaseLib |
+| Files changing in folders, told as they change (written, made, deleted, renamed) by a thread of its own; many files' stamps kept and compared off the caller's thread | [`CDirectoryWatcher`] ([`CDirectoryWatcher::TakeChanges`], [`CDirectoryWatcher::Track`], [`CDirectoryWatcher::CompareTracked`]) | BaseLib |
 | Whether a file changed since it was last looked at: its size and when it was written, as finely as the platform keeps it (not `stat`'s whole seconds) | [`ReadFileStamp`] ([`SFileStamp`]) | BaseLib |
 | Whether a file is a header, a unit, or a header's own unit | [`IsSourceHeaderFile`], [`IsSourceUnitFile`], [`IsSourceOwnHeader`] | IndexLib |
 | A header's include guard (its `#ifndef`, the name and the `#define` after it); where a file's code starts, past its byte order mark and opening comments | [`FindSourceIncludeGuard`], [`SkipSourceOpening`] ([`IndexLib/SourceText.h`]) | IndexLib |

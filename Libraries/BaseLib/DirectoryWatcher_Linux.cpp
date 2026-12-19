@@ -7,6 +7,7 @@
 #include <sys/stat.h>
 #include <sys/inotify.h>
 #include <sys/eventfd.h>
+#include "ConstructorCall.h"
 #include "DirectoryWatcher.h"
 
 
@@ -62,7 +63,7 @@ bool CDirectoryWatcher::StartNative(void)
 		close(iNotify);
 		return false;
 	}
-	psWatcher = (SLinuxWatcher*)malloc(sizeof(SLinuxWatcher));
+	psWatcher = NewMalloc<SLinuxWatcher>();
 	psWatcher->iNotify = iNotify;
 	psWatcher->iWake = iWake;
 	mpvNative = psWatcher;
@@ -204,7 +205,7 @@ SDirectoryWatched* CDirectoryWatcher::WatchNative(const char* szDirectory)
 	{
 		return NULL;
 	}
-	psWatched = (SDirectoryWatched*)malloc(sizeof(SDirectoryWatched));
+	psWatched = NewMalloc<SDirectoryWatched>();
 	psWatched->szDirectory.Init(szDirectory);
 	psWatched->pvNative = (void*)(intptr_t)iWatch;
 	return psWatched;

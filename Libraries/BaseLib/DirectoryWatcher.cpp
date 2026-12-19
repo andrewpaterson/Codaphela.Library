@@ -1,6 +1,5 @@
 #if defined(_WIN32) || defined(LINUX_GNU)
 #include <stdlib.h>
-#include <string.h>
 #include "PointerFunctions.h"
 #include "FileUtil.h"
 #include "DirectoryWatcher.h"
@@ -39,18 +38,6 @@ bool SFileStamp::Exists(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-void KillDirectoryWatcherCompare(SDirectoryWatcherCompare* psCompare)
-{
-	psCompare->aszFiles.Kill();
-	SafeFree(psCompare->asStamps);
-	psCompare->uiFiles = 0;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The thread is started, with each folder's notifications read into a
 // buffer of the platform's usual size.  False if it couldn't be (or this
 // platform has no notifications): Kill is still to be called.
@@ -75,14 +62,19 @@ bool CDirectoryWatcher::Init(size uiBufferSize)
 	mpvNative = NULL;
 	mbRunning = false;
 	mapcWatched.Init();
+	mcTracked.Init();
 	maszToWatch.Init();
 	maszToUnwatch.Init();
-	mapsCompares.Init();
-	maszChanged.Init();
+	maszToTrack.Init();
+	mbTrackAsked = false;
+	mbCompareAsked = false;
+	mcChanged.Init();
 	mbLost = false;
 	mbStop = false;
 	muiBufferSize = uiBufferSize;
 	muiWatched = 0;
+	muiTracked = 0;
+	muiCompares = 0;
 
 	if (!StartNative())
 	{
@@ -104,9 +96,6 @@ bool CDirectoryWatcher::Init(size uiBufferSize)
 //////////////////////////////////////////////////////////////////////////
 void CDirectoryWatcher::Kill(void)
 {
-	size						i;
-	SDirectoryWatcherCompare*	psCompare;
-
 	if (mbRunning)
 	{
 		mcMutex.Lock();
@@ -118,16 +107,11 @@ void CDirectoryWatcher::Kill(void)
 		mbRunning = false;
 	}
 
-	for (i = 0; i < mapsCompares.NumElements(); i++)
-	{
-		psCompare = *mapsCompares.Get(i);
-		KillDirectoryWatcherCompare(psCompare);
-		free(psCompare);
-	}
-	mapsCompares.Kill();
-	maszChanged.Kill();
+	mcChanged.Kill();
+	maszToTrack.Kill();
 	maszToUnwatch.Kill();
 	maszToWatch.Kill();
+	mcTracked.Kill();
 	mapcWatched.Kill();
 	mcMutex.Kill();
 }
@@ -147,7 +131,10 @@ void CDirectoryWatcher::Watch(const char* szDirectory)
 	}
 	mcMutex.Lock();
 	maszToUnwatch.Remove(szDirectory);
-	maszToWatch.AddIfUnique(szDirectory);
+	if (!maszToWatch.Contains(szDirectory))
+	{
+		maszToWatch.Add(szDirectory);
+	}
 	mcMutex.Unlock();
 	WakeNative();
 }
@@ -165,7 +152,10 @@ void CDirectoryWatcher::Unwatch(const char* szDirectory)
 	}
 	mcMutex.Lock();
 	maszToWatch.Remove(szDirectory);
-	maszToUnwatch.AddIfUnique(szDirectory);
+	if (!maszToUnwatch.Contains(szDirectory))
+	{
+		maszToUnwatch.Add(szDirectory);
+	}
 	mcMutex.Unlock();
 	WakeNative();
 }
@@ -173,29 +163,41 @@ void CDirectoryWatcher::Unwatch(const char* szDirectory)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each of paszFiles whose stamp isn't the one given beside it in asStamps
-// (as many) becomes a changed path, its stamp read on the thread.  Both
-// are copied.
+// paszFiles are the files tracked from now on, in place of those before
+// (copied).  A file tracked before keeps the stamp the thread has for it;
+// a new one's is read, on the thread, as it is then.
 //
 //////////////////////////////////////////////////////////////////////////
-void CDirectoryWatcher::Compare(CArrayChars* paszFiles, SFileStamp* asStamps)
+void CDirectoryWatcher::Track(CArrayChars* paszFiles)
 {
-	SDirectoryWatcherCompare*	psCompare;
-	size						uiFiles;
-
 	if (!mbRunning)
 	{
 		return;
 	}
-	uiFiles = paszFiles->NumElements();
-	psCompare = (SDirectoryWatcherCompare*)malloc(sizeof(SDirectoryWatcherCompare));
-	psCompare->aszFiles.Init(paszFiles);
-	psCompare->uiFiles = uiFiles;
-	psCompare->asStamps = (SFileStamp*)malloc(sizeof(SFileStamp) * (uiFiles > 0 ? uiFiles : 1));
-	memcpy(psCompare->asStamps, asStamps, sizeof(SFileStamp) * uiFiles);
-
 	mcMutex.Lock();
-	mapsCompares.Add(psCompare);
+	maszToTrack.ReInit();
+	maszToTrack.Copy(paszFiles);
+	mbTrackAsked = true;
+	mcMutex.Unlock();
+	WakeNative();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every tracked file's stamp is read again on the thread: each that
+// differs from the one it had is a changed path.  NumCompares goes up
+// when it is done.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDirectoryWatcher::CompareTracked(void)
+{
+	if (!mbRunning)
+	{
+		return;
+	}
+	mcMutex.Lock();
+	mbCompareAsked = true;
 	mcMutex.Unlock();
 	WakeNative();
 }
@@ -204,8 +206,9 @@ void CDirectoryWatcher::Compare(CArrayChars* paszFiles, SFileStamp* asStamps)
 //////////////////////////////////////////////////////////////////////////
 //
 // The paths changed since the last take are added to paszDest, each once;
-// *pbLost, if given, says whether changes were lost since (then compare
-// every file held).  False if there were none and nothing was lost.
+// *pbLost, if given, says whether changes were lost since (the tracked
+// files have been compared, or are being).  False if there were none and
+// nothing was lost.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CDirectoryWatcher::TakeChanges(CArrayChars* paszDest, bool* pbLost)
@@ -224,12 +227,12 @@ bool CDirectoryWatcher::TakeChanges(CArrayChars* paszDest, bool* pbLost)
 	}
 
 	mcMutex.Lock();
-	for (i = 0; i < maszChanged.NumElements(); i++)
+	for (i = 0; i < mcChanged.NumElements(); i++)
 	{
-		paszDest->Add(maszChanged.GetText(i));
+		paszDest->Add(mcChanged.GetKey(i));
 	}
-	bAny = maszChanged.NumElements() > 0;
-	maszChanged.ReInit();
+	bAny = mcChanged.NumElements() > 0;
+	mcChanged.ReInit();
 	bLost = mbLost;
 	mbLost = false;
 	mcMutex.Unlock();
@@ -259,24 +262,65 @@ size CDirectoryWatcher::NumWatched(void)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// How many files the thread tracks now (as NumWatched, once it has).
+//
+//////////////////////////////////////////////////////////////////////////
+size CDirectoryWatcher::NumTracked(void)
+{
+	size	uiTracked;
+
+	mcMutex.Lock();
+	uiTracked = muiTracked;
+	mcMutex.Unlock();
+	return uiTracked;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many compares the thread has finished: one asked for is made once
+// this has gone up since.
+//
+//////////////////////////////////////////////////////////////////////////
+size CDirectoryWatcher::NumCompares(void)
+{
+	size	uiCompares;
+
+	mcMutex.Lock();
+	uiCompares = muiCompares;
+	mcMutex.Unlock();
+	return uiCompares;
+}
+
+
 bool CDirectoryWatcher::IsRunning(void) { return mbRunning; }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // The platform says szName in szDirectory changed: its path is kept once
-// until taken.
+// until taken, and if it is tracked its stamp is read again (so a compare
+// later doesn't tell it again).
 //
 //////////////////////////////////////////////////////////////////////////
 void CDirectoryWatcher::Changed(const char* szDirectory, const char* szName)
 {
 	CChars		szPath;
 	CFileUtil	cFileUtil;
+	SFileStamp*	psStamp;
 
+	//noinspection RepeatedExpression: a folder and a name joined (CFileUtil::AppendToPath); the others join their own.
 	szPath.Init(szDirectory);
 	cFileUtil.AppendToPath(&szPath, szName);
+	psStamp = mcTracked.Get(szPath.Text());
+	if (psStamp)
+	{
+		ReadFileStamp(szPath.Text(), psStamp);
+	}
 	mcMutex.Lock();
-	maszChanged.AddIfUnique(szPath.Text());
+	mcChanged.FindOrAddIndex(szPath.Text());
 	mcMutex.Unlock();
 	szPath.Kill();
 }
@@ -284,13 +328,15 @@ void CDirectoryWatcher::Changed(const char* szDirectory, const char* szName)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The platform lost changes, or a folder couldn't be watched.
+// The platform lost changes, or a folder couldn't be watched: the thread
+// compares the tracked files before it waits again.
 //
 //////////////////////////////////////////////////////////////////////////
 void CDirectoryWatcher::Lost(void)
 {
 	mcMutex.Lock();
 	mbLost = true;
+	mbCompareAsked = true;
 	mcMutex.Unlock();
 }
 
@@ -308,31 +354,26 @@ void CDirectoryWatcher::ThreadFunction(void* pvWatcher)
 //////////////////////////////////////////////////////////////////////////
 //
 // The thread: what was asked of it is done (folders watched and let go,
-// files compared), then it waits for a folder to change or to be woken
-// with more, until it is stopped.  Every folder is let go as it stops.
+// files tracked and compared), then it waits for a folder to change or
+// to be woken with more, until it is stopped.  Every folder is let go as
+// it stops.
 //
 //////////////////////////////////////////////////////////////////////////
 void CDirectoryWatcher::Run(void)
 {
-	CArrayChars						aszWatch;
-	CArrayChars						aszUnwatch;
-	CArrayDirectoryWatcherCompares	apsCompares;
-	SDirectoryWatcherCompare*		psCompare;
-	SDirectoryWatched*				psWatched;
-	bool							bStop;
-	size							i;
+	CArrayChars			aszWatch;
+	CArrayChars			aszUnwatch;
+	CArrayChars			aszTrack;
+	SDirectoryWatched*	psWatched;
+	bool				bTrack;
+	bool				bCompare;
+	size				i;
 
 	aszWatch.Init();
 	aszUnwatch.Init();
-	apsCompares.Init();
-	for (;;)
+	aszTrack.Init();
+	while (TakeRequests(&aszWatch, &aszUnwatch, &aszTrack, &bTrack, &bCompare))
 	{
-		TakeRequests(&aszWatch, &aszUnwatch, &apsCompares, &bStop);
-		if (bStop)
-		{
-			break;
-		}
-
 		for (i = 0; i < aszUnwatch.NumElements(); i++)
 		{
 			RemoveWatched(aszUnwatch.GetText(i));
@@ -341,34 +382,36 @@ void CDirectoryWatcher::Run(void)
 		{
 			AddWatched(aszWatch.GetText(i));
 		}
+		if (bTrack)
+		{
+			TrackFiles(&aszTrack);
+		}
+		if (bCompare)
+		{
+			CompareFiles();
+		}
 		mcMutex.Lock();
 		muiWatched = mapcWatched.NumElements();
+		muiTracked = mcTracked.NumElements();
+		if (bCompare)
+		{
+			muiCompares++;
+		}
+		bCompare = mbCompareAsked;
 		mcMutex.Unlock();
 
-		for (i = 0; i < apsCompares.NumElements(); i++)
-		{
-			psCompare = *apsCompares.Get(i);
-			MakeCompare(psCompare);
-			KillDirectoryWatcherCompare(psCompare);
-			free(psCompare);
-		}
-		apsCompares.ReInit();
 		aszWatch.ReInit();
 		aszUnwatch.ReInit();
+		aszTrack.ReInit();
 
-		if (!WaitNative())
+		//A folder that couldn't be watched just now asked for a compare: it is made before waiting.
+		if (!bCompare && !WaitNative())
 		{
 			Lost();
 			break;
 		}
 	}
 
-	for (i = 0; i < apsCompares.NumElements(); i++)
-	{
-		psCompare = *apsCompares.Get(i);
-		KillDirectoryWatcherCompare(psCompare);
-		free(psCompare);
-	}
 	for (i = 0; i < mapcWatched.NumElements(); i++)
 	{
 		psWatched = *mapcWatched.Get(i);
@@ -377,7 +420,7 @@ void CDirectoryWatcher::Run(void)
 		free(psWatched);
 	}
 	mapcWatched.ReInit();
-	apsCompares.Kill();
+	aszTrack.Kill();
 	aszUnwatch.Kill();
 	aszWatch.Kill();
 }
@@ -386,59 +429,104 @@ void CDirectoryWatcher::Run(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // What the user's thread asked for since the last look, moved to the
-// thread's own arrays.
+// thread's own arrays.  False if the thread is to stop.
 //
 //////////////////////////////////////////////////////////////////////////
-void CDirectoryWatcher::TakeRequests(CArrayChars* paszWatch, CArrayChars* paszUnwatch, CArrayDirectoryWatcherCompares* papsCompares, bool* pbStop)
+bool CDirectoryWatcher::TakeRequests(CArrayChars* paszWatch, CArrayChars* paszUnwatch, CArrayChars* paszTrack, bool* pbTrack, bool* pbCompare)
 {
-	size	i;
+	bool	bStop;
 
 	mcMutex.Lock();
-	for (i = 0; i < maszToWatch.NumElements(); i++)
+	paszWatch->Copy(&maszToWatch);
+	paszUnwatch->Copy(&maszToUnwatch);
+	*pbTrack = mbTrackAsked;
+	if (mbTrackAsked)
 	{
-		paszWatch->Add(maszToWatch.GetText(i));
+		paszTrack->Copy(&maszToTrack);
+		maszToTrack.ReInit();
 	}
-	for (i = 0; i < maszToUnwatch.NumElements(); i++)
-	{
-		paszUnwatch->Add(maszToUnwatch.GetText(i));
-	}
-	for (i = 0; i < mapsCompares.NumElements(); i++)
-	{
-		papsCompares->Add(*mapsCompares.Get(i));
-	}
+	*pbCompare = mbCompareAsked;
 	maszToWatch.ReInit();
 	maszToUnwatch.ReInit();
-	mapsCompares.ReInit();
-	*pbStop = mbStop;
+	mbTrackAsked = false;
+	mbCompareAsked = false;
+	bStop = mbStop;
 	mcMutex.Unlock();
+	return !bStop;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each file whose stamp isn't the one it was given is a changed path.
+// paszFiles are tracked in place of those before: a file tracked before
+// keeps its stamp, one no longer given is forgotten, and a new one's is
+// read.
 //
 //////////////////////////////////////////////////////////////////////////
-void CDirectoryWatcher::MakeCompare(SDirectoryWatcherCompare* psCompare)
+void CDirectoryWatcher::TrackFiles(CArrayChars* paszFiles)
+{
+	CDirectoryWatcherPaths	cFiles;
+	SFileStamp*				psStamp;
+	size					i;
+	bool					bAdded;
+
+	cFiles.Init();
+	for (i = 0; i < paszFiles->NumElements(); i++)
+	{
+		cFiles.FindOrAddIndex(paszFiles->GetText(i));
+	}
+
+	i = mcTracked.NumElements();
+	while (i > 0)
+	{
+		i--;
+		if (!cFiles.HasKey(mcTracked.GetKey(i)))
+		{
+			mcTracked.RemoveAt(i);
+		}
+	}
+
+	for (i = 0; i < cFiles.NumElements(); i++)
+	{
+		psStamp = mcTracked.FindOrAdd(cFiles.GetKey(i), cFiles.GetKeyLength(i), &bAdded);
+		if (bAdded)
+		{
+			ReadFileStamp(cFiles.GetKey(i), psStamp);
+		}
+	}
+	cFiles.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each tracked file whose stamp isn't the one it had is a changed path,
+// and has its new stamp.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDirectoryWatcher::CompareFiles(void)
 {
 	CArrayChars	aszChanged;
 	SFileStamp	sStamp;
+	SFileStamp*	psStamp;
 	size		i;
 
 	aszChanged.Init();
-	for (i = 0; i < psCompare->uiFiles; i++)
+	for (i = 0; i < mcTracked.NumElements(); i++)
 	{
-		ReadFileStamp(psCompare->aszFiles.GetText(i), &sStamp);
-		if (!sStamp.Equals(&psCompare->asStamps[i]))
+		psStamp = mcTracked.GetValue(i);
+		ReadFileStamp(mcTracked.GetKey(i), &sStamp);
+		if (!sStamp.Equals(psStamp))
 		{
-			aszChanged.Add(psCompare->aszFiles.GetText(i));
+			*psStamp = sStamp;
+			aszChanged.Add(mcTracked.GetKey(i));
 		}
 	}
 
 	mcMutex.Lock();
 	for (i = 0; i < aszChanged.NumElements(); i++)
 	{
-		maszChanged.AddIfUnique(aszChanged.GetText(i));
+		mcChanged.FindOrAddIndex(aszChanged.GetText(i));
 	}
 	mcMutex.Unlock();
 	aszChanged.Kill();
@@ -474,7 +562,7 @@ SDirectoryWatched* CDirectoryWatcher::FindWatched(const char* szDirectory, size*
 //////////////////////////////////////////////////////////////////////////
 //
 // A folder that can't be watched (it isn't there) loses its changes: the
-// user is told to compare.
+// tracked files are compared.
 //
 //////////////////////////////////////////////////////////////////////////
 void CDirectoryWatcher::AddWatched(const char* szDirectory)

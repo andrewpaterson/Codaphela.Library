@@ -3,6 +3,7 @@
 #include <string.h>
 #include "WindowsHeaders.h"
 #include "PointerFunctions.h"
+#include "ConstructorCall.h"
 #include "DirectoryWatcher.h"
 
 
@@ -99,7 +100,7 @@ bool CDirectoryWatcher::StartNative(void)
 	{
 		return false;
 	}
-	psWatcher = (SWindowsWatcher*)malloc(sizeof(SWindowsWatcher));
+	psWatcher = NewMalloc<SWindowsWatcher>();
 	psWatcher->hPort = hPort;
 	psWatcher->uiClosing = 0;
 	mpvNative = psWatcher;
@@ -267,7 +268,7 @@ SDirectoryWatched* CDirectoryWatcher::WatchNative(const char* szDirectory)
 		return NULL;
 	}
 
-	psNative = (SWindowsWatched*)malloc(sizeof(SWindowsWatched));
+	psNative = NewMalloc<SWindowsWatched>();
 	psNative->hDirectory = hDirectory;
 	psNative->szDirectory.Init(szDirectory);
 	psNative->uiBufferSize = (DWORD)muiBufferSize;
@@ -280,7 +281,7 @@ SDirectoryWatched* CDirectoryWatcher::WatchNative(const char* szDirectory)
 		return NULL;
 	}
 
-	psWatched = (SDirectoryWatched*)malloc(sizeof(SDirectoryWatched));
+	psWatched = NewMalloc<SDirectoryWatched>();
 	psWatched->szDirectory.Init(szDirectory);
 	psWatched->pvNative = psNative;
 	return psWatched;
