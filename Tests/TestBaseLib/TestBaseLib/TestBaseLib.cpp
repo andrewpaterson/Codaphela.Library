@@ -99,6 +99,7 @@ void TestTextParser(void);
 void TestTypeParser(void);
 void TestEscapeCodes(void);
 void TestFileUtil(void);
+void TestDirectoryWatcher(void);
 void TestTextFile(void);
 void TestAllocator(void);
 void TestMemoryBlock(void);
@@ -384,6 +385,9 @@ int __cdecl main(void)
 #endif
 	TestStackMemoryCompilation();
 	TestFileUtil();
+#ifndef NO_65X	//The host's notifications of folders changing; the 65s have none.
+	TestDirectoryWatcher();
+#endif
 	TestTextFile();
 	TestFileFinder();
 	TestChunkFile();

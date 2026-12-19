@@ -215,6 +215,7 @@
     <ClCompile Include="TestDiskFile.cpp" />
     <ClCompile Include="TestFileFinder.cpp" />
     <ClCompile Include="TestFileUtil.cpp" />
+    <ClCompile Include="TestDirectoryWatcher.cpp" />
     <ClCompile Include="TestTextFile.cpp" />
     <ClCompile Include="TestIntelHex.cpp" />
     <ClCompile Include="TestMD5File.cpp" />

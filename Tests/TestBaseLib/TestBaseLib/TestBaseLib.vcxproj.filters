@@ -321,6 +321,9 @@
     <ClCompile Include="TestFileUtil.cpp">
       <Filter>Source\File</Filter>
     </ClCompile>
+    <ClCompile Include="TestDirectoryWatcher.cpp">
+      <Filter>Source\File</Filter>
+    </ClCompile>
     <ClCompile Include="TestTextFile.cpp">
       <Filter>Source\File</Filter>
     </ClCompile>
