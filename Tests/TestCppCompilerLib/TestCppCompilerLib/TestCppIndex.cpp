@@ -3386,6 +3386,9 @@ void TestCppIndexMemberNameStart(void)
 	AssertSize(8, FindCPPMemberNameStart("ns::CA::operator()()"));
 	AssertSize(0, FindCPPMemberNameStart("Free(int)"));
 	AssertSize(0, FindCPPMemberNameStart("CMap::miCount"));
+	AssertSize(9, FindCPPKeyNameEnd("CMap::Add(Ptr<CImage>)", 6));
+	AssertSize(7, FindCPPKeyNameEnd("CHolder<CA::CB>::Get(int)", 0));
+	AssertSize(13, FindCPPKeyNameEnd("CMap::miCount", 6));
 }
 
 
