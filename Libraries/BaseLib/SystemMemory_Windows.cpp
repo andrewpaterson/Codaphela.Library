@@ -74,5 +74,23 @@ void SystemMemoryUnmap(void* pvMemory, lsize uiBytes)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// The physical memory Windows says is available.
+//
+//////////////////////////////////////////////////////////////////////////
+uint64 SystemMemoryAvailable(void)
+{
+	MEMORYSTATUSEX	sStatus;
+
+	sStatus.dwLength = sizeof(sStatus);
+	if (!GlobalMemoryStatusEx(&sStatus))
+	{
+		return 0;
+	}
+	return (uint64)sStatus.ullAvailPhys;
+}
+
+
 #endif // _WIN32
 

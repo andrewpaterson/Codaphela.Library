@@ -45,6 +45,13 @@ void*	SystemMemoryMap(lsize uiBytes, lsize uiAlignment);
 //Gives back all of what SystemMemoryMap returned for uiBytes.
 void	SystemMemoryUnmap(void* pvMemory, lsize uiBytes);
 
+//How many bytes of memory the process can still take without the system swapping or killing it: what the operating
+//system says is available (Linux's MemAvailable, Windows' available physical memory), and on Linux no more than any
+//memory limit on the process's cgroups leaves (a systemd-run scope's MemoryMax, say).  0 if it can't be found.  64 bits
+//on every target: a 32 bit program can run on a machine with more than 4 GB.  For choosing how much work to run at
+//once (hcp65index's threads), not for allocating.
+uint64	SystemMemoryAvailable(void);
+
 
 #endif // __SYSTEM_MEMORY_H__
 
