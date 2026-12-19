@@ -182,7 +182,8 @@ void TestRenderSceneUnused(void)
 // An output cooked elsewhere is what the editor's next mesh is made of,
 // not its own output (here it's another mesh's, to tell); given for an
 // editor that changes before the update, it's passed over.  A render mesh
-// made elsewhere is the editor's as it is, until the editor changes.  What
+// made elsewhere is the editor's as it is, until the editor changes.  A
+// mesh kept stands for the editor changed, until it changes again.  What
 // is given for an editor the scene doesn't use goes at the next update.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -239,6 +240,15 @@ void TestRenderSceneMadeElsewhere(void)
 	pMesh = pRenderScene->GetMesh(pEditor);
 	AssertFalse(pMesh == pMade);
 	AssertSize(3, pMesh->GetRasterMesh()->NumTriangles());
+
+	//Kept, through one change; not the next.
+	pEditor->mcModifiers.Touch();
+	pRenderScene->KeepMesh(pEditor);
+	pRenderScene->Update();
+	AssertTrue(pRenderScene->GetMesh(pEditor) == pMesh);
+	pEditor->mcModifiers.Touch();
+	pRenderScene->Update();
+	AssertFalse(pRenderScene->GetMesh(pEditor) == pMesh);
 
 	//For an editor no instance uses.
 	pUnused = TestRenderSceneEditor();

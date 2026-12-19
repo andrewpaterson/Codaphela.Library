@@ -135,6 +135,7 @@ public:
 	void				SetScene(Ptr<CScene> pScene, const char* szName);
 	void				SceneChanged(const char* szName);
 	void				SetCooked(Ptr<CMeshEditor> pEditor, Ptr<CCookedMesh> pCooked);
+	void				KeepMesh(Ptr<CMeshEditor> pEditor);
 	bool				ScreenToPlane(int32 x, int32 y, SFloat32Vec3* psDest);
 	bool				ScreenRay(int32 x, int32 y, SFloat32Ray* psDest);
 	Ptr<CInstanceMesh>	PickAt(int32 x, int32 y);

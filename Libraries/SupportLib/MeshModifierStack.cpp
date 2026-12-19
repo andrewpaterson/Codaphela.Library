@@ -115,7 +115,7 @@ void CMeshModifierStack::ReInit(void)
 void CMeshModifierStack::AddModifier(Ptr<CMeshModifier> pModifier)
 {
 	maModifiers.Add(pModifier);
-	maiEnabled.Add(1);
+	maiEnabled.Add(MESH_MODIFIER_ENABLED);
 	Changed();
 }
 
@@ -135,7 +135,7 @@ bool CMeshModifierStack::InsertModifier(int iIndex, Ptr<CMeshModifier> pModifier
 	}
 
 	maModifiers.Insert(iIndex, pModifier);
-	maiEnabled.InsertAt(1, iIndex);
+	maiEnabled.InsertAt(MESH_MODIFIER_ENABLED, iIndex);
 	Changed();
 	return true;
 }
@@ -201,12 +201,16 @@ bool CMeshModifierStack::MoveModifier(int iFrom, int iTo)
 //////////////////////////////////////////////////////////////////////////
 void CMeshModifierStack::SetEnabled(int iIndex, bool bEnabled)
 {
+	int		iFlags;
+
 	if ((iIndex < 0) || (iIndex >= NumModifiers()) || (IsEnabled(iIndex) == bEnabled))
 	{
 		return;
 	}
 
-	maiEnabled.SetValue(iIndex, bEnabled ? 1 : 0);
+	iFlags = maiEnabled.GetValue(iIndex);
+	iFlags = bEnabled ? (iFlags | MESH_MODIFIER_ENABLED) : (iFlags & ~MESH_MODIFIER_ENABLED);
+	maiEnabled.SetValue(iIndex, iFlags);
 	Changed();
 }
 
@@ -221,7 +225,42 @@ bool CMeshModifierStack::IsEnabled(int iIndex)
 	{
 		return false;
 	}
-	return maiEnabled.GetValue(iIndex) != 0;
+	return (maiEnabled.GetValue(iIndex) & MESH_MODIFIER_ENABLED) != 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A change only if it changes the flag.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshModifierStack::SetAlwaysShown(int iIndex, bool bAlways)
+{
+	int		iFlags;
+
+	if ((iIndex < 0) || (iIndex >= NumModifiers()) || (IsAlwaysShown(iIndex) == bAlways))
+	{
+		return;
+	}
+
+	iFlags = maiEnabled.GetValue(iIndex);
+	iFlags = bAlways ? (iFlags | MESH_MODIFIER_ALWAYS_SHOWN) : (iFlags & ~MESH_MODIFIER_ALWAYS_SHOWN);
+	maiEnabled.SetValue(iIndex, iFlags);
+	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMeshModifierStack::IsAlwaysShown(int iIndex)
+{
+	if ((iIndex < 0) || (iIndex >= NumModifiers()))
+	{
+		return false;
+	}
+	return (maiEnabled.GetValue(iIndex) & MESH_MODIFIER_ALWAYS_SHOWN) != 0;
 }
 
 
@@ -249,8 +288,8 @@ int CMeshModifierStack::IndexOf(Ptr<CMeshModifier> pModifier)
 //////////////////////////////////////////////////////////////////////////
 //
 // The output is made of the first iNumShown modifiers (those of them that
-// are on), or of them all with MESH_MODIFIER_STACK_ALL.  A change only if
-// it changes the count.
+// are on), and of any after them that are always shown, or of them all
+// with MESH_MODIFIER_STACK_ALL.  A change only if it changes the count.
 //
 //////////////////////////////////////////////////////////////////////////
 void CMeshModifierStack::SetShown(int iNumShown)
@@ -299,6 +338,7 @@ Ptr<CMesh> CMeshModifierStack::GetOutput(void)
 	Ptr<CMesh>			pMesh;
 	size				i;
 	size				uiNumElements;
+	int					iFlags;
 
 	if (mpOutput.IsNull())
 	{
@@ -309,13 +349,10 @@ Ptr<CMesh> CMeshModifierStack::GetOutput(void)
 
 		pMesh = mpSource;
 		uiNumElements = maModifiers.NumElements();
-		if ((miShown != MESH_MODIFIER_STACK_ALL) && ((size)miShown < uiNumElements))
-		{
-			uiNumElements = (size)miShown;
-		}
 		for (i = 0; i < uiNumElements; i++)
 		{
-			if (maiEnabled.GetValue(i) != 0)
+			iFlags = maiEnabled.GetValue(i);
+			if (((iFlags & MESH_MODIFIER_ENABLED) != 0) && ((miShown == MESH_MODIFIER_STACK_ALL) || (i < (size)miShown) || ((iFlags & MESH_MODIFIER_ALWAYS_SHOWN) != 0)))
 			{
 				pModifier = maModifiers.Get(i);
 				pMesh = pModifier->Modify(pMesh);

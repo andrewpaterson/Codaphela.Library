@@ -305,6 +305,26 @@ void CRenderScene::SetMesh(Ptr<CMeshEditor> pEditor, Ptr<CRenderMesh> pMesh)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The editor's render mesh, as it is, stands for the editor as it is now
+// until it changes again: whoever changed it gives its next mesh made
+// elsewhere (SetCooked or SetMesh).  An editor that has no render mesh
+// yet has one made at the next update, as it would.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRenderScene::KeepMesh(Ptr<CMeshEditor> pEditor)
+{
+	Ptr<CRenderSceneMesh>	pSceneMesh;
+
+	pSceneMesh = FindOrAddMesh(pEditor);
+	if (pSceneMesh->mpMesh.IsNotNull())
+	{
+		pSceneMesh->Made(pSceneMesh->mpMesh);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CRenderSceneMesh> CRenderScene::FindOrAddMesh(Ptr<CMeshEditor> pEditor)

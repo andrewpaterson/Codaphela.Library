@@ -960,8 +960,62 @@ void TestMeshModifierStackShown(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An editor saved and read back has its modifiers' flags and its shown
-// count.
+// A modifier always shown runs though it's past the shown count, if it's
+// on, and its flag goes with it when it's moved; one inserted isn't.
+// Each change of the flag is a change of the stack.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshModifierStackAlwaysShown(void)
+{
+	CMeshModifierStack	cStack;
+	size				uiChanges;
+
+	cStack.Init(TestMeshOneCorner(3));
+	cStack.AddModifier<CMeshTestMoveModifier>(2.0f, 0.0f);
+	cStack.AddModifier<CMeshTestMoveModifier>(1.0f, 1.0f);
+	cStack.AddModifier<CMeshTestMoveModifier>(1.0f, 10.0f);
+	cStack.SetShown(1);
+	AssertFloat(6, cStack.GetOutput()->GetPosition(0)->x, 3);
+
+	uiChanges = cStack.NumChanges();
+	cStack.SetAlwaysShown(2, true);
+	AssertSize(uiChanges + 1, cStack.NumChanges());
+	cStack.SetAlwaysShown(2, true);
+	AssertSize(uiChanges + 1, cStack.NumChanges());
+	AssertTrue(cStack.IsAlwaysShown(2));
+	AssertFalse(cStack.IsAlwaysShown(1));
+	AssertFalse(cStack.IsAlwaysShown(5));
+	AssertTrue(cStack.IsEnabled(2));
+	AssertFloat(16, cStack.GetOutput()->GetPosition(0)->x, 3);
+
+	cStack.SetEnabled(2, false);
+	AssertTrue(cStack.IsAlwaysShown(2));
+	AssertFloat(6, cStack.GetOutput()->GetPosition(0)->x, 3);
+	cStack.SetEnabled(2, true);
+	AssertFloat(16, cStack.GetOutput()->GetPosition(0)->x, 3);
+
+	AssertTrue(cStack.MoveModifier(2, 0));
+	AssertTrue(cStack.IsAlwaysShown(0));
+	AssertFalse(cStack.IsAlwaysShown(2));
+	AssertFloat(13, cStack.GetOutput()->GetPosition(0)->x, 3);
+	AssertTrue(cStack.InsertModifier(0, OMalloc<CMeshTestMoveModifier>(1.0f, 100.0f)));
+	AssertFalse(cStack.IsAlwaysShown(0));
+	AssertTrue(cStack.IsEnabled(0));
+	AssertFloat(113, cStack.GetOutput()->GetPosition(0)->x, 3);
+
+	cStack.SetShown(MESH_MODIFIER_STACK_ALL);
+	AssertFloat(227, cStack.GetOutput()->GetPosition(0)->x, 3);
+	cStack.SetAlwaysShown(1, false);
+	AssertFalse(cStack.IsAlwaysShown(1));
+
+	cStack.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An editor saved and read back has its modifiers' flags, always shown
+// among them, and its shown count.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshEditorSaveLoadFlags(void)
@@ -987,6 +1041,8 @@ void TestMeshEditorSaveLoadFlags(void)
 		pEditor->mcModifiers.SetEnabled(1, false);
 		pEditor->mcModifiers.SetShown(2);
 		AssertFloat(6, pEditor->GetOutput()->GetPosition(0)->x, 3);
+		pEditor->mcModifiers.SetAlwaysShown(2, true);
+		AssertFloat(16, pEditor->GetOutput()->GetPosition(0)->x, 3);
 
 		cWriter.Init(szDirectory, "", "Flags");
 		cSerialiser.Init(&cWriter);
@@ -1019,9 +1075,11 @@ void TestMeshEditorSaveLoadFlags(void)
 			AssertTrue(pEditor->mcModifiers.IsEnabled(0));
 			AssertFalse(pEditor->mcModifiers.IsEnabled(1));
 			AssertTrue(pEditor->mcModifiers.IsEnabled(2));
+			AssertFalse(pEditor->mcModifiers.IsAlwaysShown(0));
+			AssertTrue(pEditor->mcModifiers.IsAlwaysShown(2));
 			AssertInt(2, pEditor->mcModifiers.GetShown());
 			pEditor->ClearOutput();
-			AssertFloat(6, pEditor->GetOutput()->GetPosition(0)->x, 3);
+			AssertFloat(16, pEditor->GetOutput()->GetPosition(0)->x, 3);
 		}
 		pEditor = NULL;
 	}
@@ -1359,6 +1417,8 @@ void TestMeshModifierStack(void)
 	TestMeshModifierStackEnabled();
 	ObjectsFlush();
 	TestMeshModifierStackShown();
+	ObjectsFlush();
+	TestMeshModifierStackAlwaysShown();
 	ObjectsFlush();
 	TestMeshModifierList();
 	ObjectsKill(false);

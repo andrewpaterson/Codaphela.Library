@@ -56,10 +56,15 @@ void CModifierStackPanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	mapEditors.Init();
 	mapModifiers.Init();
 	maFields.Init();
+	mapFieldModifiers.Init();
 	maiFieldParameters.Init();
 	mapEnabled.Init();
 	mapNames.Init();
 	mfSize = 1;
+	miFixedBelow = 0;
+	miHiddenAbove = 0;
+	mszBase.Init("Mesh");
+	mbCountsShown = true;
 	miSelected = -1;
 	mbCountsPosted = false;
 	mcChanged.Init();
@@ -180,12 +185,17 @@ void CModifierStackPanel::Class(void)
 	M_Embedded(mapEditors);
 	M_Embedded(mapModifiers);
 	M_Embedded(maFields);
+	M_Embedded(mapFieldModifiers);
 	U_Unknown(CArrayInt, maiFieldParameters);
 	M_Embedded(mapEnabled);
 	M_Embedded(mapNames);
 	U_Float64(mfSize);
+	U_Int32(miFixedBelow);
+	U_Int32(miHiddenAbove);
+	U_Unknown(CChars, mszBase);
 	U_Int32(miSelected);
 	U_Bool(mbCountsPosted);
+	U_Bool(mbCountsShown);
 	U_Unknown(CComponentEvent<CModifierStackPanel>, mcChanged);
 }
 
@@ -202,15 +212,106 @@ void CModifierStackPanel::Free(void)
 	}
 	mcChanged.Kill();
 	maiFieldParameters.Kill();
+	mszBase.Kill();
 	CGridContainer::Free();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The editors' stacks start with iBelow modifiers of the program's own,
+// shown as the base row, and end with iAbove not shown.  For the editors
+// it's given next.
+//
+//////////////////////////////////////////////////////////////////////////
+void CModifierStackPanel::SetFixed(int32 iBelow, int32 iAbove)
+{
+	miFixedBelow = (iBelow > 0) ? iBelow : 0;
+	miHiddenAbove = (iAbove > 0) ? iAbove : 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The base row's name, shown at once.
+//
+//////////////////////////////////////////////////////////////////////////
+void CModifierStackPanel::SetBaseName(const char* szName)
+{
+	mszBase.Set(szName);
+	FillList();
+	if (miSelected < 0)
+	{
+		FillRollout();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The faces line under the rollout, shown by default.  Off, it's taken
+// away and the outputs aren't asked for: for a program whose stacks would
+// make them again, which another thread makes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CModifierStackPanel::SetCountsShown(bool bShown)
+{
+	if (bShown == mbCountsShown)
+	{
+		return;
+	}
+	mbCountsShown = bShown;
+	if (mbCountsShown)
+	{
+		AddComponent(mpCounts, 0, 10, 1, 1, 1, 0);
+	}
+	else
+	{
+		RemoveComponent(mpCounts);
+		if (mbCountsPosted && mpWindow.IsNotNull())
+		{
+			mpWindow->CancelPosted(this);
+			mbCountsPosted = false;
+		}
+	}
+	InvalidateLayout();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The size a distance is a share of, for a scene whose size changes: the
+// rollout's distances are shown as shares of it from now, and what's
+// added is made for it.  The modifiers' own distances aren't changed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CModifierStackPanel::SetSize(float64 fSize)
+{
+	if (fSize == mfSize)
+	{
+		return;
+	}
+	mfSize = fSize;
+	FillRollout();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CModifierStackPanel::GetBaseName(void)
+{
+	return mszBase.Text();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The editors it acts on, and the size a distance is a share of (a
-// scene's radius).  Its modifiers are the first editor's, the top one
-// selected.
+// scene's radius).  Its modifiers are the first editor's, but for the
+// fixed ones (SetFixed), the top one selected.  Each stack's top fixed
+// modifiers are made always shown.
 //
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::SetEditors(CArray<CMeshEditor>* papEditors, float64 fSize)
@@ -218,17 +319,25 @@ void CModifierStackPanel::SetEditors(CArray<CMeshEditor>* papEditors, float64 fS
 	Ptr<CMeshEditor>	pEditor;
 	size				i;
 	int					j;
+	int					iNumModifiers;
 
 	mapEditors.RemoveAll();
 	mapModifiers.RemoveAll();
 	for (i = 0; i < papEditors->NumElements(); i++)
 	{
-		mapEditors.Add(papEditors->Get(i));
+		pEditor = papEditors->Get(i);
+		mapEditors.Add(pEditor);
+		iNumModifiers = pEditor->mcModifiers.NumModifiers();
+		for (j = iNumModifiers - miHiddenAbove; j < iNumModifiers; j++)
+		{
+			pEditor->mcModifiers.SetAlwaysShown(j, true);
+		}
 	}
 	if (mapEditors.NumElements() > 0)
 	{
 		pEditor = mapEditors.Get(0);
-		for (j = 0; j < pEditor->mcModifiers.NumModifiers(); j++)
+		iNumModifiers = pEditor->mcModifiers.NumModifiers();
+		for (j = miFixedBelow; j < iNumModifiers - miHiddenAbove; j++)
 		{
 			mapModifiers.Add(pEditor->mcModifiers.GetModifier(j));
 		}
@@ -283,8 +392,9 @@ int32 CModifierStackPanel::GetSelected(void) const
 //////////////////////////////////////////////////////////////////////////
 //
 // The modifier listed at iListed (MeshModifierList.h), made with its
-// defaults and put above the selected one in every editor's stack, then
-// selected.  False if there's no such modifier or no editor.
+// defaults and put above the selected one in every editor's stack (above
+// the fixed ones at the bottom, below those at the top), then selected.
+// False if there's no such modifier or no editor.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CModifierStackPanel::AddModifier(int32 iListed)
@@ -313,12 +423,12 @@ bool CModifierStackPanel::AddModifier(int32 iListed)
 		pcStack = &pEditor->mcModifiers;
 		if (pSelected.IsNull())
 		{
-			iIndex = 0;
+			iIndex = miFixedBelow;
 		}
 		else
 		{
 			iIndex = pcStack->IndexOf(pSelected);
-			iIndex = (iIndex >= 0) ? iIndex + 1 : pcStack->NumModifiers();
+			iIndex = (iIndex >= 0) ? iIndex + 1 : pcStack->NumModifiers() - miHiddenAbove;
 		}
 		pcStack->InsertModifier(iIndex, pModifier);
 	}
@@ -335,8 +445,8 @@ bool CModifierStackPanel::AddModifier(int32 iListed)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// iModifier's index in its stacks, -1 for the mesh.  With "Show end
-// result" off the editors' outputs are made up to it.
+// iModifier's index in mapModifiers, -1 for the base row.  With "Show
+// end result" off the editors' outputs are made up to it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::Select(int32 iModifier)
@@ -365,7 +475,7 @@ void CModifierStackPanel::Select(int32 iModifier)
 //////////////////////////////////////////////////////////////////////////
 //
 // The selected modifier taken out of every stack, the one below it
-// selected.  False if the mesh is selected.
+// selected.  False if the base row is selected.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CModifierStackPanel::RemoveSelected(void)
@@ -506,21 +616,78 @@ void CModifierStackPanel::SetShowEndResult(bool bEndResult)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The selected modifier's parameter, in the modifier's own units (a
-// distance in the mesh's), and every stack it's in touched.
+// The selected row's parameter (FindRowParameter), in its modifier's own
+// units (a distance in the mesh's).
 //
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::SetParameter(int32 iParameter, float64 fValue)
 {
 	Ptr<CMeshModifier>	pModifier;
+	int32				iModifierParameter;
+
+	pModifier = FindRowParameter(iParameter, &iModifierParameter);
+	if (pModifier.IsNotNull())
+	{
+		SetModifierParameter(pModifier, iModifierParameter, fValue);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The modifier whose parameter the selected row's iParameter'th is, and
+// which of its parameters: the selected modifier's, or the base row's
+// fixed modifiers', numbered on from one to the next, of the first
+// editor's stack.  NULL if there's no such parameter.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMeshModifier> CModifierStackPanel::FindRowParameter(int32 iParameter, int32* piModifierParameter)
+{
+	Ptr<CMeshModifier>	pModifier;
+	Ptr<CMeshEditor>	pEditor;
+	int32				i;
+	int32				iNumParameters;
+
+	if (iParameter < 0)
+	{
+		return NULL;
+	}
+	pModifier = GetModifier(miSelected);
+	if (pModifier.IsNotNull())
+	{
+		*piModifierParameter = iParameter;
+		return (iParameter < pModifier->NumParameters()) ? pModifier : NULL;
+	}
+
+	if (mapEditors.NumElements() == 0)
+	{
+		return NULL;
+	}
+	pEditor = mapEditors.Get(0);
+	for (i = 0; (i < miFixedBelow) && (i < pEditor->mcModifiers.NumModifiers()); i++)
+	{
+		pModifier = pEditor->mcModifiers.GetModifier(i);
+		iNumParameters = pModifier->NumParameters();
+		if (iParameter < iNumParameters)
+		{
+			*piModifierParameter = iParameter;
+			return pModifier;
+		}
+		iParameter -= iNumParameters;
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pModifier's parameter, and every stack it's in touched.
+//
+//////////////////////////////////////////////////////////////////////////
+void CModifierStackPanel::SetModifierParameter(Ptr<CMeshModifier> pModifier, int32 iParameter, float64 fValue)
+{
 	Ptr<CMeshEditor>	pEditor;
 	size				i;
-
-	pModifier = GetModifier(miSelected);
-	if (pModifier.IsNull() || (pModifier->GetParameter(iParameter) == NULL))
-	{
-		return;
-	}
 
 	pModifier->SetParameterValue(iParameter, fValue);
 	for (i = 0; i < mapEditors.NumElements(); i++)
@@ -601,16 +768,11 @@ void CModifierStackPanel::UpdateCounts(void)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CComponent> CModifierStackPanel::GetParameterField(int32 iParameter)
 {
-	size	i;
-
-	for (i = 0; i < maFields.NumElements(); i++)
+	if ((iParameter < 0) || ((size)iParameter >= maFields.NumElements()))
 	{
-		if (maiFieldParameters.GetValue(i) == iParameter)
-		{
-			return maFields.Get(i);
-		}
+		return NULL;
 	}
-	return NULL;
+	return maFields.Get(iParameter);
 }
 
 
@@ -744,16 +906,18 @@ void CModifierStackPanel::EnabledChanged(CCheckBox* pcBox)
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::NumberChanged(CNumberField* pcField)
 {
-	int32	iField;
-	int32	iParameter;
+	Ptr<CMeshModifier>	pModifier;
+	int32				iField;
+	int32				iParameter;
 
 	iField = FindField(pcField);
 	if (iField < 0)
 	{
 		return;
 	}
+	pModifier = mapFieldModifiers.Get(iField);
 	iParameter = maiFieldParameters.GetValue(iField);
-	SetParameter(iParameter, pcField->GetValue() / ShownScale(GetModifier(miSelected)->GetParameter(iParameter)));
+	SetModifierParameter(pModifier, iParameter, pcField->GetValue() / ShownScale(pModifier->GetParameter(iParameter)));
 }
 
 
@@ -768,7 +932,7 @@ void CModifierStackPanel::BoxChanged(CCheckBox* pcBox)
 	iField = FindField(pcBox);
 	if (iField >= 0)
 	{
-		SetParameter(maiFieldParameters.GetValue(iField), pcBox->IsTicked() ? 1 : 0);
+		SetModifierParameter(mapFieldModifiers.Get(iField), maiFieldParameters.GetValue(iField), pcBox->IsTicked() ? 1 : 0);
 	}
 }
 
@@ -784,7 +948,7 @@ void CModifierStackPanel::ChoiceChanged(CComboBox* pcChoice)
 	iField = FindField(pcChoice);
 	if (iField >= 0)
 	{
-		SetParameter(maiFieldParameters.GetValue(iField), pcChoice->GetSelected());
+		SetModifierParameter(mapFieldModifiers.Get(iField), maiFieldParameters.GetValue(iField), pcChoice->GetSelected());
 	}
 }
 
@@ -792,7 +956,7 @@ void CModifierStackPanel::ChoiceChanged(CComboBox* pcChoice)
 //////////////////////////////////////////////////////////////////////////
 //
 // A row for each modifier, top first, its on/off box then its name, then
-// the mesh's; the selected one's row selected.  The list's own selecting
+// the base row; the selected one's row selected.  The list's own selecting
 // isn't heard.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -825,7 +989,7 @@ void CModifierStackPanel::FillList(void)
 		ShowEnabled(i);
 	}
 	iRow = mpList->AddRow();
-	pLabel = OMalloc<CLabel>(mpWindow, mpsLook->pcTheme->GetFont(), "Mesh");
+	pLabel = OMalloc<CLabel>(mpWindow, mpsLook->pcTheme->GetFont(), mszBase.Text());
 	pLabel->SetAlignment(CSH_Left, CSV_Center);
 	mpList->AddToRow(iRow, pLabel, 1, 1, 1);
 
@@ -841,7 +1005,7 @@ void CModifierStackPanel::FillList(void)
 // The list's pane shows its rows and MODIFIER_STACK_PANEL_SPARE_ROWS more,
 // but no more than MODIFIER_STACK_PANEL_MAX_ROWS: a longer stack scrolls.
 // A row is the list's height over its rows, which are never none: the
-// Mesh row is always there.
+// base row is always there.
 //
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::SizeListPane(void)
@@ -897,7 +1061,8 @@ void CModifierStackPanel::ShowEnabled(int32 iModifier)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The selected modifier's parameters, or the meshes' counts.
+// The selected modifier's parameters, or the base row's: its fixed
+// modifiers' parameters, or the meshes' counts with none fixed.
 //
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::FillRollout(void)
@@ -908,10 +1073,15 @@ void CModifierStackPanel::FillRollout(void)
 
 	mpRollout->RemoveAllRows();
 	maFields.RemoveAll();
+	mapFieldModifiers.RemoveAll();
 	maiFieldParameters.RemoveAll();
 
 	pModifier = GetModifier(miSelected);
-	if (pModifier.IsNull())
+	if (pModifier.IsNull() && (miFixedBelow > 0))
+	{
+		FillBaseRollout();
+	}
+	else if (pModifier.IsNull())
 	{
 		FillMeshRollout();
 	}
@@ -929,6 +1099,41 @@ void CModifierStackPanel::FillRollout(void)
 		}
 	}
 	mpRollout->InvalidateLayout();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The base row's name, and the parameters of the fixed modifiers at the
+// bottom of the first editor's stack.
+//
+//////////////////////////////////////////////////////////////////////////
+void CModifierStackPanel::FillBaseRollout(void)
+{
+	Ptr<CMeshModifier>	pModifier;
+	Ptr<CMeshEditor>	pEditor;
+	int32				i;
+	int32				j;
+	int32				iNumParameters;
+
+	mpRollout->AddDivider(mszBase.Text());
+	if (mapEditors.NumElements() > 0)
+	{
+		pEditor = mapEditors.Get(0);
+		for (i = 0; (i < miFixedBelow) && (i < pEditor->mcModifiers.NumModifiers()); i++)
+		{
+			pModifier = pEditor->mcModifiers.GetModifier(i);
+			iNumParameters = pModifier->NumParameters();
+			for (j = 0; j < iNumParameters; j++)
+			{
+				AddParameterField(pModifier, j);
+			}
+		}
+	}
+	if (maFields.NumElements() == 0)
+	{
+		mpRollout->AddText("It has no settings.", true);
+	}
 }
 
 
@@ -1061,6 +1266,7 @@ void CModifierStackPanel::AddParameterField(Ptr<CMeshModifier> pModifier, int32 
 		mpRollout->AddRow(NULL, pNumber);
 		maFields.Add(pNumber);
 	}
+	mapFieldModifiers.Add(pModifier);
 	maiFieldParameters.Add(iParameter);
 }
 
@@ -1104,7 +1310,8 @@ float64 CModifierStackPanel::ShownScale(const SMeshModifierParameter* psParamete
 //////////////////////////////////////////////////////////////////////////
 //
 // Every stack's output made of all its modifiers, or with "Show end
-// result" off of those up to the selected one (none for the mesh).
+// result" off of those up to the selected one (the base row's for the
+// base row), and of those always shown.
 //
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::ApplyShown(void)
@@ -1124,7 +1331,7 @@ void CModifierStackPanel::ApplyShown(void)
 		}
 		else if (pSelected.IsNull())
 		{
-			pEditor->mcModifiers.SetShown(0);
+			pEditor->mcModifiers.SetShown(miFixedBelow);
 		}
 		else
 		{
@@ -1143,7 +1350,7 @@ void CModifierStackPanel::ApplyShown(void)
 void CModifierStackPanel::Changed(void)
 {
 	mcChanged.Call(this);
-	if (!mbCountsPosted && mpWindow.IsNotNull())
+	if (mbCountsShown && !mbCountsPosted && mpWindow.IsNotNull())
 	{
 		mbCountsPosted = true;
 		mpWindow->Post(this, &CModifierStackPanel::UpdateCounts);

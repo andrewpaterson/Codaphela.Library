@@ -67,7 +67,9 @@ public:
 //give what comes of it for the editor as it is then: its output cooked (SetCooked; the render mesh is still made here,
 //which for a renderer on a graphics card is the part that must be), or the render mesh itself (SetMesh, made by this
 //scene's factory for its renderer).  Either is for an editor one of the scene's instances uses by the next update;
-//what's given for another is let go then, as any mesh the scene doesn't use is.
+//what's given for another is let go then, as any mesh the scene doesn't use is.  Whoever will give an editor's next
+//mesh so can say the one it has stands for the editor as it is meanwhile, changed though it is (KeepMesh), so that
+//it isn't made here as well: HCP65-Sculpt's page, whose baker thread makes its meshes.
 //
 //The factory isn't an object in the graph, so the app keeps it for as long as this.
 class CRenderScene : public CObject
@@ -88,6 +90,7 @@ public:
 	void				Update(void);
 	void				SetCooked(Ptr<CMeshEditor> pEditor, Ptr<CCookedMesh> pCooked);
 	void				SetMesh(Ptr<CMeshEditor> pEditor, Ptr<CRenderMesh> pMesh);
+	void				KeepMesh(Ptr<CMeshEditor> pEditor);
 	CRenderFactory*		GetFactory(void) const;
 
 	Ptr<CRenderMesh>	GetMesh(Ptr<CMeshEditor> pEditor);  //NULL if the scene's instances didn't use it at the last update.

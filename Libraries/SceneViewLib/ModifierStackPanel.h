@@ -21,6 +21,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __MODIFIER_STACK_PANEL_H__
 #define __MODIFIER_STACK_PANEL_H__
 #include "BaseLib/ArrayInt.h"
+#include "BaseLib/Chars.h"
 #include "StandardLib/Array.h"
 #include "SupportLib/MeshEditor.h"
 #include "WindowLib/Button.h"
@@ -55,7 +56,15 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //It acts on every editor it's given (SetEditors), each modifier one object in all of their stacks (an instanced modifier),
 //so a change is the same change to each; what it adds it puts above the selected modifier in each stack, so editors that
-//had none keep its order.  A distance is shown as a percentage of the size it's given (the scene's radius), an angle in
+//had none keep its order.
+//
+//A program whose stacks start and end with modifiers of its own says so (SetFixed), as HCP65-Sculpt's mesh a shape at the
+//bottom and unwrap and bake at the top.  The ones at the bottom are shown as one row in the Mesh row's place, named as the
+//program says (SetBaseName), as 3ds Max shows a base object: it can't be removed, moved or turned off, nothing is added
+//under it, and its rollout is their parameters, numbered on from one modifier's to the next.  The ones at the top aren't
+//shown at all, and are always shown in the stacks (CMeshModifierStack::SetAlwaysShown): "Show end result" off passes
+//over the modifiers above the selected one and still runs those.  A program whose outputs are made elsewhere, whose
+//stacks the counts would make them again, turns the counts off (SetCountsShown).  A distance is shown as a percentage of the size it's given (the scene's radius), an angle in
 //degrees.  After each change the stacks are touched and the changed event is called, for whoever draws them; the counts
 //are made after the event that changed them, posted to the window, so changes that come together (a number
 //field dragged) make the outputs once.  A page that picks a mesh gives it the one editor picked (CSceneCanvasDraw::PickAt).
@@ -78,12 +87,17 @@ protected:
 	CArray<CMeshEditor>						mapEditors;
 	CArray<CMeshModifier>					mapModifiers;  //The panel's, in their stacks' order: the first is at the bottom of the list.
 	CArray<CComponent>						maFields;  //The rollout's parameter fields,
-	CArrayInt								maiFieldParameters;  //and the parameter each is, at the same index.
+	CArray<CMeshModifier>					mapFieldModifiers;  //the modifier each is of,
+	CArrayInt								maiFieldParameters;  //and which of its parameters, at the same index.
 	CArray<CCheckBox>						mapEnabled;  //Each modifier's on/off box, in its row of the list, in mapModifiers' order,
 	CArray<CLabel>							mapNames;  //and its name beside it.
 	float64									mfSize;  //What a distance is a share of.
-	int32									miSelected;  //The selected modifier's index in mapModifiers, -1 for the mesh.
+	int32									miFixedBelow;  //The modifiers at the bottom of each stack shown as its base row,
+	int32									miHiddenAbove;  //and those at the top not shown.
+	CChars									mszBase;  //The base row's name: "Mesh" unless the program says.
+	int32									miSelected;  //The selected modifier's index in mapModifiers, -1 for the base row.
 	bool									mbCountsPosted;
+	bool									mbCountsShown;  //The faces line is shown, and kept up to date.
 	CComponentEvent<CModifierStackPanel>	mcChanged;
 
 public:
@@ -91,6 +105,11 @@ public:
 	void									Class(void) override;
 	void									Free(void) override;
 
+	void									SetFixed(int32 iBelow, int32 iAbove);  //Before SetEditors.
+	void									SetBaseName(const char* szName);
+	void									SetCountsShown(bool bShown);
+	void									SetSize(float64 fSize);
+	const char*								GetBaseName(void);
 	void									SetEditors(CArray<CMeshEditor>* papEditors, float64 fSize);
 	int32									NumModifiers(void);
 	Ptr<CMeshModifier>						GetModifier(int32 iIndex);
@@ -102,10 +121,10 @@ public:
 	void									SetModifierEnabled(int32 iModifier, bool bEnabled);
 	bool									IsModifierEnabled(int32 iModifier);
 	void									SetShowEndResult(bool bEndResult);
-	void									SetParameter(int32 iParameter, float64 fValue);
+	void									SetParameter(int32 iParameter, float64 fValue);  //The selected row's.
 	CComponentEvent<CModifierStackPanel>*	GetChangeEvent(void);
 	void									UpdateCounts(void);
-	Ptr<CComponent>							GetParameterField(int32 iParameter);  //The rollout's field for the selected modifier's parameter, NULL if none.
+	Ptr<CComponent>							GetParameterField(int32 iParameter);  //The rollout's field for the selected row's parameter, NULL if none.
 	const char*								GetCounts(void);  //The counts line, under the rollout.
 	Ptr<CCheckBox>							GetEnabledBox(int32 iModifier);  //The on/off box in its row, NULL if none.
 
@@ -125,6 +144,9 @@ protected:
 	void									SizeListPane(void);
 	void									FillRollout(void);
 	void									FillMeshRollout(void);
+	void									FillBaseRollout(void);
+	Ptr<CMeshModifier>						FindRowParameter(int32 iParameter, int32* piModifierParameter);
+	void									SetModifierParameter(Ptr<CMeshModifier> pModifier, int32 iParameter, float64 fValue);
 	void									AddParameterField(Ptr<CMeshModifier> pModifier, int32 iParameter);
 	int32									FindField(CComponent* pcField);
 	float64									ShownScale(const SMeshModifierParameter* psParameter);

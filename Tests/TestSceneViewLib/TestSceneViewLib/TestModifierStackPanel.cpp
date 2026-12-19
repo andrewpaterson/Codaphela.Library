@@ -447,6 +447,134 @@ void TestModifierStackPanelParameters(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Stacks that start with Quantise and end with Edge collapse, both the
+// program's own: Quantise is the base row, named as the program says, its
+// parameters its rollout's; Edge collapse isn't shown and is always shown
+// in the stacks.  What's added goes between them and doesn't move past
+// either; Show end result off with the base row selected shows Quantise
+// and still runs Edge collapse.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestModifierStackPanelFixed(void)
+{
+	ObjectsInit();
+	{
+		CTestModifierStackPanelWindow	cWindow;
+		Ptr<CMeshEditor>				pEditor;
+		Ptr<CMeshModifier>				pQuantise;
+		Ptr<CMeshModifier>				pCollapse;
+		Ptr<CNumberField>				pField;
+		size							i;
+		size							uiFaces;
+		int32							iQuantiseParameters;
+
+		cWindow.Init(1);
+		for (i = 0; i < cWindow.pEditors->NumElements(); i++)
+		{
+			pEditor = cWindow.Editor(i);
+			pEditor->mcModifiers.InsertModifier(0, MakeListedMeshModifier(TestModifierStackPanelListed("Quantise"), 1));
+			pCollapse = MakeListedMeshModifier(TestModifierStackPanelListed("Edge collapse"), 1);
+			pCollapse->SetParameterValue(0, 0.5);  //A flat box collapses to its corners.
+			pEditor->mcModifiers.InsertModifier(1, pCollapse);
+		}
+		pEditor = cWindow.Editor(1);
+		pQuantise = cWindow.Editor(0)->mcModifiers.GetModifier(0);
+		iQuantiseParameters = pQuantise->NumParameters();
+		uiFaces = pEditor->mcModifiers.GetSource()->NumFaces();
+
+		AssertString("Mesh", cWindow.pPanel->GetBaseName());
+		cWindow.pPanel->SetFixed(1, 1);
+		cWindow.pPanel->SetBaseName("Box");
+		AssertString("Box", cWindow.pPanel->GetBaseName());
+		cWindow.pPanel->SetEditors(&cWindow.pEditors, 1);
+		AssertInt(0, cWindow.pPanel->NumModifiers());
+		AssertInt(-1, cWindow.pPanel->GetSelected());
+		AssertTrue(cWindow.pPanel->GetEnabledBox(0).IsNull());
+		AssertFalse(pEditor->mcModifiers.IsAlwaysShown(0));
+		AssertTrue(pEditor->mcModifiers.IsAlwaysShown(1));
+		AssertTrue(pEditor->GetOutput()->NumFaces() < uiFaces);
+
+		//The base row's rollout is Quantise's; it can't be removed or moved.
+		AssertTrue(cWindow.pPanel->GetParameterField(0).IsNotNull());
+		AssertTrue(cWindow.pPanel->GetParameterField(iQuantiseParameters - 1).IsNotNull());
+		AssertTrue(cWindow.pPanel->GetParameterField(iQuantiseParameters).IsNull());
+		cWindow.pPanel->SetParameter(2, 1);  //Round positions.
+		AssertDouble(1.0, pQuantise->GetParameterValue(2), 6);
+		cWindow.pPanel->SetParameter(iQuantiseParameters, 1);  //Nothing.
+		AssertFalse(cWindow.pPanel->RemoveSelected());
+		AssertFalse(cWindow.pPanel->MoveSelected(true));
+
+		//Added between them, the base row's selected or the top one is.
+		AssertTrue(cWindow.pPanel->AddModifier(TestModifierStackPanelListed("Smooth faces")));
+		AssertInt(1, cWindow.pPanel->NumModifiers());
+		AssertInt(3, pEditor->mcModifiers.NumModifiers());
+		AssertTrue(&pEditor->mcModifiers.GetModifier(1) == &cWindow.pPanel->GetModifier(0));
+		AssertTrue(cWindow.pPanel->AddModifier(TestModifierStackPanelListed("Flat faces")));
+		AssertInt(4, pEditor->mcModifiers.NumModifiers());
+		AssertTrue(&pEditor->mcModifiers.GetModifier(2) == &cWindow.pPanel->GetModifier(1));
+		AssertString("CMeshEdgeCollapse", pEditor->mcModifiers.GetModifier(3)->ClassName());
+		AssertTrue(pEditor->mcModifiers.IsAlwaysShown(3));
+		AssertFalse(cWindow.pPanel->MoveSelected(true));
+		AssertTrue(cWindow.pPanel->MoveSelected(false));
+		AssertFalse(cWindow.pPanel->MoveSelected(false));
+		AssertString("CMeshQuantise", pEditor->mcModifiers.GetModifier(0)->ClassName());
+		AssertTrue(&pEditor->mcModifiers.GetModifier(1) == &cWindow.pPanel->GetModifier(0));
+
+		//Show end result off: up to the selected row, and Edge collapse.
+		cWindow.pPanel->Select(-1);
+		cWindow.pPanel->SetShowEndResult(false);
+		AssertInt(1, pEditor->mcModifiers.GetShown());
+		AssertTrue(pEditor->GetOutput()->NumFaces() < uiFaces);
+		pEditor->mcModifiers.SetEnabled(3, false);
+		AssertSize(uiFaces, pEditor->GetOutput()->NumFaces());
+		pEditor->mcModifiers.SetEnabled(3, true);
+		cWindow.pPanel->Select(1);
+		AssertInt(3, pEditor->mcModifiers.GetShown());
+
+		//Distances shown as shares of a new size; the modifier's own kept.
+		AssertTrue(cWindow.pPanel->AddModifier(TestModifierStackPanelListed("Edge collapse")));
+		AssertDouble(0.01, cWindow.pPanel->GetModifier(2)->GetParameterValue(0), 6);
+		cWindow.pPanel->SetSize(0.5);
+		pField = cWindow.pPanel->GetParameterField(0);
+		AssertDouble(2.0, pField->GetValue(), 6);
+		AssertDouble(0.01, cWindow.pPanel->GetModifier(2)->GetParameterValue(0), 6);
+		AssertTrue(cWindow.pPanel->AddModifier(TestModifierStackPanelListed("Edge collapse")));
+		AssertDouble(0.005, cWindow.pPanel->GetModifier(3)->GetParameterValue(0), 6);
+		AssertTrue(cWindow.pPanel->RemoveSelected());
+		AssertTrue(cWindow.pPanel->RemoveSelected());
+
+		//Removing the last of the panel's selects the base row.
+		AssertTrue(cWindow.pPanel->RemoveSelected());
+		AssertTrue(cWindow.pPanel->RemoveSelected());
+		AssertInt(-1, cWindow.pPanel->GetSelected());
+		AssertInt(2, pEditor->mcModifiers.NumModifiers());
+
+		//Counts off: the outputs aren't asked for.
+		cWindow.pWindow->RunPosted();
+		cWindow.pPanel->SetCountsShown(false);
+		pEditor->mcModifiers.Touch();
+		AssertTrue(cWindow.pPanel->AddModifier(TestModifierStackPanelListed("Smooth faces")));
+		AssertSize(0, cWindow.pWindow->NumPosted());
+		cWindow.pPanel->SetCountsShown(true);
+		cWindow.pPanel->SetShowEndResult(true);
+		AssertSize(1, cWindow.pWindow->NumPosted());
+		cWindow.pWindow->RunPosted();
+		AssertTrue(StringStartsWith(cWindow.pPanel->GetCounts(), "Faces: "));
+
+		pEditor = NULL;
+		pQuantise = NULL;
+		pCollapse = NULL;
+		pField = NULL;
+		cWindow.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Given editors that have modifiers, the panel's are the first editor's,
 // the top one selected; given none, it has none and adds none.
 //
@@ -499,6 +627,7 @@ void TestModifierStackPanel(void)
 	TestModifierStackPanelRowBoxes();
 	TestModifierStackPanelParameters();
 	TestModifierStackPanelSetEditors();
+	TestModifierStackPanelFixed();
 
 	TestStatistics();
 }

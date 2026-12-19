@@ -51,6 +51,7 @@ const SMeshModifierListItem*	GetListedMeshModifier(int32 iIndex);  //NULL past t
 Ptr<CMeshModifier>				MakeListedMeshModifier(int32 iIndex, float64 fSize);
 //noinspection UnusedLibraryFunction: used by SceneViewLib's CModifierStackPanel, which the analysed solutions don't build.
 const char*						GetMeshModifierName(CMeshModifier* pcModifier);
+//noinspection UnusedLibraryFunction: used by HCP65-Sculpt's CSculptBake, which the analysed solutions don't build.
 Ptr<CMeshModifier>				CopyListedMeshModifier(CMeshModifier* pcModifier);
 
 

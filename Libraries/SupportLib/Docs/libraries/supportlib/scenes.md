@@ -147,9 +147,12 @@ the step is to be much larger than the noise.  Modifiers that only change normal
 A stack is changed as 3ds Max's is.  [`CMeshModifierStack::InsertModifier`], [`CMeshModifierStack::RemoveModifier`] and
 [`CMeshModifierStack::MoveModifier`] put a modifier where it goes; [`CMeshModifierStack::SetEnabled`] turns one off, so
 the output passes it over; and [`CMeshModifierStack::SetShown`] makes the output of only the first so many, as "Show end
-result" off does ([`MESH_MODIFIER_STACK_ALL`], every one, by default).  The on/off flags are the stack's, one for each
-modifier, not the modifier's: one modifier can be in many stacks (an instanced modifier), on in one and off in another.
-The flags and the count shown are saved with the stack.  Each of these is a change, as a modifier's own settings are
+result" off does ([`MESH_MODIFIER_STACK_ALL`], every one, by default), but for the modifiers
+[`CMeshModifierStack::SetAlwaysShown`] says are always shown, which run though they're past the count: a program's own
+that finish the mesh for whoever draws it, as HCP65-Sculpt's unwrap and bake.  The flags are the stack's, one set for
+each modifier, not the modifier's: one modifier can be in many stacks (an instanced modifier), on in one and off in
+another.  The flags and the count shown are saved with the stack, the flags as each modifier's bits
+([`MESH_MODIFIER_ENABLED`], [`MESH_MODIFIER_ALWAYS_SHOWN`]), so a stack saved before always shown was reads as it was.  Each of these is a change, as a modifier's own settings are
 after [`CMeshModifierStack::Touch`].
 
 A modifier describes its settings for a panel to show ([`CMeshModifier::NumParameters`], [`CMeshModifier::GetParameter`]):
@@ -256,7 +259,9 @@ structure, shape or modifier counter moves, and lets go of one no longer used.  
 place.  Cooking and making a render mesh are done on the thread that draws, unless whoever made the output on
 another thread gives it cooked ([`CRenderScene::SetCooked`]) or as a render mesh ([`CRenderScene::SetMesh`]); with
 [`CMeshEditor::SetOutput`] a stack takes an output made elsewhere.  Sculpt's baker and the emulator's board model
-loaders do this.
+loaders do this.  Until the new mesh comes, [`CRenderScene::KeepMesh`] has the one drawn stand for an editor changed
+since, so that the change isn't made on the thread that draws as well: Sculpt's page keeps its mesh so when its
+modifier stack panel changes the stack.
 
 Lifetimes: a render mesh holds a Nes pointer to its [`CRenderer`], so every mesh is freed before the renderer and the
 pointer is still valid in the mesh's Free (only a cycle made entirely of Nes pointers can't be ordered; see
@@ -504,6 +509,16 @@ x64), so a change is made again on the window's thread.  How it was built is [`S
 Its list is SupportLib's, 3ds Max's Modifier List ([`MakeListedMeshModifier`]); every listed modifier's settings are its
 parameters, so [`CopyListedMeshModifier`] can make another of a listed modifier's class with its parameters, for a thread
 that runs the copy while the first is changed (HCP65-Sculpt's bakes).
+
+A program whose stacks start and end with modifiers of its own says how many ([`CModifierStackPanel::SetFixed`]), as
+HCP65-Sculpt's mesh a shape at the bottom and unwrap and bake it at the top.  The ones at the bottom are one row in the
+Mesh row's place, named as the program says ([`CModifierStackPanel::SetBaseName`]: Sculpt's is its shape's name), as 3ds
+Max shows a base object: no on/off box, not removed or moved, nothing added under it, and its rollout their parameters,
+numbered on from one modifier's to the next.  The ones at the top aren't listed, and the panel makes them always shown,
+so "Show end result" off still unwraps and bakes what it shows.  [`CModifierStackPanel::SetSize`] changes the size
+distances are shares of, for a scene that grows and shrinks (Sculpt's shapes).  A program whose meshes another thread
+makes turns the counts off ([`CModifierStackPanel::SetCountsShown`]): they ask the stacks for their outputs, which would
+make each again on the window's thread.
 
 ### Picking
 

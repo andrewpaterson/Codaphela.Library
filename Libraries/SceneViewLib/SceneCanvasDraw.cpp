@@ -384,6 +384,26 @@ void CSceneCanvasDraw::SetCooked(Ptr<CMeshEditor> pEditor, Ptr<CCookedMesh> pCoo
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The mesh drawn for pEditor is kept though the editor has changed, until
+// it's given the editor's next (SetCooked; CRenderScene::KeepMesh).
+// Before the canvas has first drawn there is nothing to keep.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::KeepMesh(Ptr<CMeshEditor> pEditor)
+{
+	if (mbVulkan && mpVulkanFrame.IsNotNull())
+	{
+		mpVulkanFrame->GetRenderScene()->KeepMesh(pEditor);
+	}
+	else if (!mbVulkan && mpRasterFrame.IsNotNull())
+	{
+		mpRasterFrame->GetRenderScene()->KeepMesh(pEditor);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Where the ray through the middle of the canvas's pixel x, y meets the
 // plane of the screen through what the view turns about.  False before
 // the canvas has been drawn.
