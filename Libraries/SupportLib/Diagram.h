@@ -35,9 +35,11 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #define DIAGRAM_NODE_GAP			72		//Between a layer's boxes.
 #define DIAGRAM_RADIUS				16		//A box's corners.
 #define DIAGRAM_LINE				6		//A line's width, and a box's border's.
-#define DIAGRAM_ARROW_LENGTH		32		//An arrowhead's length.
-#define DIAGRAM_ARROW_HALF			16		//Half an arrowhead's width.
+#define DIAGRAM_ARROW_LENGTH		52		//An arrowhead's length: 13 pixels at 16 an em, as the ring diagrams' prototype drew them.
+#define DIAGRAM_ARROW_HALF			26		//Half an arrowhead's width.
 #define DIAGRAM_SEPARATOR			16		//The space a rule between a class's sections takes.
+#define DIAGRAM_UNDERLINE_GAP		6		//From a text's baseline to the top of its underline.
+#define DIAGRAM_UNDERLINE			4		//An underline's thickness (a pixel).
 #define DIAGRAM_DASH				24		//A dashed line's dashes, and the gaps between them.
 #define DIAGRAM_MARGIN				8		//Round a diagram, so its edges' strokes aren't cut.
 #define DIAGRAM_HEAVY				14		//A line held by value's width.
@@ -146,6 +148,7 @@ struct SDiagramText
 	int32		iWidth;
 	int32		iTop;		//From its box's top.
 	int32		iHeight;
+	bool		bUnderline;	//A static member's, as UML draws it.
 
 	void	Init(const char* szText, EDiagramFont eFont, EDiagramTextKind eKind, int32 iDetail, const char* szSymbol);
 	void	Kill(void);

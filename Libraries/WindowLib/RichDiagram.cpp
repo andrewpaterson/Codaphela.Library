@@ -97,6 +97,9 @@ void CRichDiagramPainter::Path(CVectorPath* pcPath, EDiagramPart ePart)
 	case DP_Border:
 		sColour = (muiBoxStyle == DBS_Minor) ? mpsColours->sMinor : mpsColours->sBorder;
 		break;
+	case DP_Underline:
+		sColour = mpsColours->sText;
+		break;
 	case DP_Fill:
 		sColour = (muiBoxStyle == DBS_Centre) ? mpsColours->sCentre : ((muiBoxStyle == DBS_Folded) ? mpsColours->sFolded : mpsColours->sBox);
 		break;

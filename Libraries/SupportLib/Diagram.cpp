@@ -38,6 +38,7 @@ void SDiagramText::Init(const char* szText, EDiagramFont eFont, EDiagramTextKind
 	iWidth = 0;
 	iTop = 0;
 	iHeight = 0;
+	bUnderline = false;
 }
 
 
@@ -319,6 +320,7 @@ void CDiagram::Copy(CDiagram* pcSource)
 			psTextCopy->iWidth = psText->iWidth;
 			psTextCopy->iTop = psText->iTop;
 			psTextCopy->iHeight = psText->iHeight;
+			psTextCopy->bUnderline = psText->bUnderline;
 		}
 		psCopy = GetBox(uiBox);
 		psCopy->uiBorder = psBox->uiBorder;

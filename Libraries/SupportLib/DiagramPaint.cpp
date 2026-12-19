@@ -472,6 +472,15 @@ static void PaintDiagramBox(CDiagramPainter* pcPainter, CDiagramFonts* pcFonts, 
 			continue;
 		}
 		iY = iTop + psText->iTop + pcFonts->GetAscent((EDiagramFont)psText->uiFont);
+		if (psText->bUnderline && ((psText->uiKind == DTK_Member) || (psText->uiKind == DTK_Field)))
+		{
+			sMinimum.Init(iLeft + DIAGRAM_PADDING_X, iY + DIAGRAM_UNDERLINE_GAP);
+			sMaximum.Init(iLeft + DIAGRAM_PADDING_X + psText->iWidth, iY + DIAGRAM_UNDERLINE_GAP + DIAGRAM_UNDERLINE);
+			cPath.Init();
+			AddVectorRectangle(&cPath, &sMinimum, &sMaximum);
+			pcPainter->Path(&cPath, DP_Underline);
+			cPath.Kill();
+		}
 		if (psText->uiKind == DTK_Member)
 		{
 			pcPainter->Text(iLeft + DIAGRAM_PADDING_X, iY, psText->szText.Text(), (EDiagramFont)psText->uiFont, (EDiagramTextKind)psText->uiKind, DAN_Start);

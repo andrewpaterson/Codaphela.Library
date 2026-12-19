@@ -710,7 +710,9 @@ void TestDiagramLayoutClasses(void)
 		}
 	}
 
-	//A box with a link is inside an <a>; one CSVGWriter doesn't find safe isn't linked.
+	//A box with a link is inside an <a>; one CSVGWriter doesn't find safe isn't linked.  A static member is
+	//underlined, its text's width.
+	cDiagram.GetBox(cDiagram.FindBox("CSpriteMap"))->asTexts.Get(8)->bUnderline = true;
 	cDiagram.GetBox(0)->szLink.Set("../CBaseMap/");
 	cDiagram.GetBox(1)->szLink.Set("javascript:alert(1)");
 	cWriter.Init(DIAGRAM_UNITS_PER_EM);
@@ -718,6 +720,8 @@ void TestDiagramLayoutClasses(void)
 	szLinked = strstr(cWriter.GetText(), "<a href=\"../CBaseMap/\">");
 	AssertNotNull(szLinked);
 	AssertTrue(strstr(szLinked, "<g class=\"diagram-box") < strstr(szLinked, "</a>"));
+	AssertNotNull(strstr(cWriter.GetText(), "class=\"diagram-underline\""));
+	AssertNull(strstr(strstr(cWriter.GetText(), "class=\"diagram-underline\"") + 1, "class=\"diagram-underline\""));
 	AssertNull(strstr(cWriter.GetText(), "javascript"));
 	cFileUtil.MakeDir("Output" _FS_ "SVG");
 	AssertTrue(cWriter.Write("Output" _FS_ "SVG" _FS_ "SpriteMap.svg"));

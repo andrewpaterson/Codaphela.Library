@@ -162,7 +162,7 @@ void TestDiagramCopy(void)
 	cSource.Init();
 	cSource.AddClassBox("CBaseMap", "CBaseMap", "abstract", true, DBS_Box);
 	cSource.AddClassBox("CSpriteMap", "CSpriteMap", NULL, false, DBS_Centre);
-	cSource.AddMember(1, "#Ptr<CImage> mpViewport", false, "CSpriteMap::mpViewport");
+	cSource.AddMember(1, "#Ptr<CImage> mpViewport", false, "CSpriteMap::mpViewport")->bUnderline = true;
 	cSource.GetBox(1)->sPosition = SInt32Vec2(10, 300);
 	cSource.GetBox(1)->bPlaced = true;
 	uiLine = cSource.AddLine(0, 1, DLS_Base, DA_None, DA_HollowTriangle, "base");
@@ -180,6 +180,7 @@ void TestDiagramCopy(void)
 	AssertInt(DBS_Centre, psBox->uiStyle);
 	AssertSize(3, psBox->asTexts.NumElements());
 	AssertString("CSpriteMap::mpViewport", psBox->asTexts.Get(2)->szSymbol.Text());
+	AssertTrue(psBox->asTexts.Get(2)->bUnderline);
 	AssertInt(300, psBox->sPosition.y);
 	AssertTrue(psBox->bPlaced);
 	AssertInt(DF_CodeBoldItalic, cCopy.GetBox(1)->asTexts.Get(1)->uiFont);

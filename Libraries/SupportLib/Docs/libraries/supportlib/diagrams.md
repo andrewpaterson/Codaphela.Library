@@ -29,11 +29,13 @@ the model already, though the site uses little of it.
   ([`SDiagramLine`]'s `bLabelPlaced`), else it is at the line's middle.  A **key** ([`CDiagram::AddKey`]) lists
   what the lines mean, under the diagram where its layout puts it.
 - **Arrowheads** at either end: none, open, a triangle or a diamond, filled or hollow ([`EDiagramArrow`]), enough
-  for flowcharts and UML's inheritance, composition and aggregation.
+  for flowcharts and UML's inheritance, composition and aggregation.  Each is 13 pixels long at the site's 16 pixels
+  an em ([`DIAGRAM_ARROW_LENGTH`]), flowcharts' and class diagrams' alike (DiagramPlan.txt question 3).
 - **A class's box** ([`CDiagram::AddClassBox`]) is its annotation (`«interface»`, small), if it has one, and its
   name in the code font, bold, italic too if it is abstract; [`CDiagram::AddMember`] adds its fields and methods as
   written, a rule above the first and another between the fields and the methods (a method is a member with
-  brackets, as Mermaid tells them apart).
+  brackets, as Mermaid tells them apart).  A static member's text is underlined, as UML draws it
+  ([`SDiagramText`]'s `bUnderline`, painted as the part [`DP_Underline`] in the text's colour).
 - **Hit testing**: [`CDiagram::HitTest`] says what a point is on: a shown line of a box's text, else the box, else a
   line within a quarter em ([`DIAGRAM_HIT_DISTANCE`]).  Boxes added later are over those before them.
 - **A layout can start from the last one**: [`CDiagram::KeepPlaces`] gives each box the place the box for the same

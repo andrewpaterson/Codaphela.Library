@@ -34,6 +34,7 @@ enum EDiagramPart
 	DP_Border,		//A box's border, and the rules between a class's sections.
 	DP_Fill,		//A box's inside.
 	DP_Halo,		//Behind a placed line label: the background.
+	DP_Underline,	//Under a static member's text: the text's colour.
 
 	DP_NumParts
 };

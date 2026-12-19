@@ -27,7 +27,7 @@ static const char* gaszDiagramBoxClasses[DBS_NumStyles] = { "diagram-box diagram
 static const char* gaszDiagramLineClasses[DLS_NumStyles] = { "diagram-line diagram-flow", "diagram-line diagram-base", "diagram-line diagram-holds", "diagram-line diagram-uses",
 															  "diagram-line diagram-value", "diagram-line diagram-overrides", "diagram-line diagram-body", "diagram-line diagram-outer" };
 static const char* gaszDiagramTextClasses[DTK_NumKinds] = { "diagram-title", "diagram-label", "diagram-member", "diagram-separator", "diagram-note", "diagram-field" };
-static const char* gaszDiagramPartClasses[DP_NumParts] = { "diagram-stroke", "diagram-arrow", "diagram-hollow", "diagram-border", "diagram-fill", "diagram-halo" };
+static const char* gaszDiagramPartClasses[DP_NumParts] = { "diagram-stroke", "diagram-arrow", "diagram-hollow", "diagram-border", "diagram-fill", "diagram-halo", "diagram-underline" };
 
 //The fonts' classes after a text's own, in EDiagramFont's order: the text font is the SVG's.
 static const char* gaszDiagramFontClasses[DF_NumFonts] = { "", " diagram-bold", " diagram-code", " diagram-code diagram-bold", " diagram-small", " diagram-code diagram-code-small", " diagram-code diagram-italic", " diagram-code diagram-bold diagram-italic" };
