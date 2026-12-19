@@ -19,7 +19,8 @@ place; otherwise through an accessor, which costs two virtual calls a pixel ([`S
 
 A geometry map draws cels too: a sprite is blitted over what is there and a tile copied over it.  It does that from
 the cel's pixels itself, without blitters, so it isn't a block map, has no cache, and ignores bEnsureBlitters.  A cel's
-image must have byte colours (and a sprite byte opacity), or it isn't drawn.  Geometry maps can't be saved:
+image must have byte colours (and a sprite byte opacity): one that hasn't isn't drawn, and the draw logs an error and
+fails.  Geometry maps can't be saved:
 [`CGeometryMap::Save`] and [`CGeometryMap::Load`] return false.
 
 ### [`CGeometryMap::masCommands`]
@@ -117,7 +118,7 @@ Draws the part of each shape inside pcViewportRect, and pcClip if it isn't NULL,
 rectangle's top left at the viewport's top left.  The viewport image's edges clip too.  A shape that can't be drawn
 doesn't stop the rest.  bEnsureBlitters is ignored: the map has no blitters.
 
-- Returns: false if a shape couldn't be rasterised; true with no viewport or no shapes.
+- Returns: false if a shape couldn't be rasterised or a cel's image isn't of bytes; true with no viewport or no shapes.
 
 ### [`CGeometryMap::SetViewport`]
 
@@ -181,14 +182,18 @@ becomes uiAlpha over it.
 
 Blits the part of the command's sprite in iLeft to iRight by iTop to iBottom, map pixels clipped to the viewport, over
 the viewport: its premultiplied colours over what is there and, where the viewport has opacity, its opacity over the
-viewport's.  Its pixels are its cel's rectangle of its source image.  A transparent pixel is skipped.  If the image's
-colours or opacity aren't bytes nothing is drawn, and nothing says so.
+viewport's.  Its pixels are its cel's rectangle of its source image.  A transparent pixel is skipped.
+
+- Returns: false, logged as an error and drawing nothing, if the image has no pixels or its colours or opacity aren't
+  bytes.
 
 ### [`CGeometryMap::BlitTile`]
 
 Copies the part of the command's tile in iLeft to iRight by iTop to iBottom, map pixels clipped to the viewport, over
 the viewport.  Laid out as the viewport is, each row is one copy; otherwise each pixel's colours, and opacity (255 if
-the tile has none), are copied.  If the image's colours aren't bytes nothing is drawn, and nothing says so.
+the tile has none), are copied.
+
+- Returns: false, logged as an error and drawing nothing, if the image has no pixels or its colours aren't bytes.
 
 ### [`CGeometryMap::AddCel`]
 

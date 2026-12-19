@@ -825,6 +825,11 @@ void TestGeometryMapTiles(void)
 		Ptr<CImage>			pImage;
 		Ptr<CGeometryMap>	pMap;
 		CInt32Rect			cViewport;
+		Ptr<CImage>			pWide;
+		Ptr<CImageCel>		pWideCel;
+		Ptr<CImage>			pOpaque;
+		Ptr<CImageCel>		pOpaqueCel;
+		SLogConfig			sLogConfig;
 
 		//Green, half red (translucent: copied as it is), on rows of white and blue.
 		pTileImage = OMalloc<CImage>(4, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
@@ -880,10 +885,31 @@ void TestGeometryMapTiles(void)
 		AssertGeometryPixel(255, 127, 127, 255, pImage, 1, 0);
 		AssertGeometryPixel(0, 0, 255, 255, pImage, 0, 1);
 
+		//A tile whose colours aren't bytes, and a sprite without opacity, aren't drawn: the blit fails.
+		pWide = OMalloc<CImage>(2, 1, PT_uint16, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pWide->Black();
+		pWideCel = OMalloc<CImageCel>(pWide, 0, 0, 2, 1);
+		pMap->Clear();
+		pMap->AddTile(&pWideCel, 0, 0);
+		sLogConfig = gcLogger.SetSilent();
+		AssertFalse(pMap->Blit(&cViewport, false));
+		pOpaque = OMalloc<CImage>(2, 1, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pOpaque->Black();
+		pOpaqueCel = OMalloc<CImageCel>(pOpaque, 0, 0, 2, 1);
+		pMap->Clear();
+		pMap->AddSprite(&pOpaqueCel, 0, 0);
+		AssertFalse(pMap->Blit(&cViewport, false));
+		gcLogger.SetConfig(&sLogConfig);
+		AssertGeometryPixel(0, 255, 0, 255, pImage, 0, 0);
+
 		pMap = NULL;
 		pImage = NULL;
 		pTile = NULL;
 		pTileImage = NULL;
+		pWide = NULL;
+		pWideCel = NULL;
+		pOpaque = NULL;
+		pOpaqueCel = NULL;
 	}
 	ObjectsKill(false);
 }

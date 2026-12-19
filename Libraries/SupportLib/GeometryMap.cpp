@@ -531,11 +531,11 @@ bool CGeometryMap::BlitClipped(CInt32Rect* pcViewportRect, CInt32Rect* pcClip, b
 		{
 			if (psCommand->eType == GC_Sprite)
 			{
-				BlitSprite(&sPixels, psCommand, iLeft, iTop, iRight, iBottom, pcViewportRect);
+				bResult &= BlitSprite(&sPixels, psCommand, iLeft, iTop, iRight, iBottom, pcViewportRect);
 			}
 			else if (psCommand->eType == GC_Tile)
 			{
-				BlitTile(&sPixels, psCommand, iLeft, iTop, iRight, iBottom, pcViewportRect);
+				bResult &= BlitTile(&sPixels, psCommand, iLeft, iTop, iRight, iBottom, pcViewportRect);
 			}
 			else if (psCommand->eType == GC_Rectangle)
 			{
@@ -868,10 +868,11 @@ void CGeometryMap::BlendPixel(SGeometryPixels* psPixels, int32 x, int32 y, ARGB3
 // iBottom, map pixels clipped to the viewport, over the viewport: its
 // premultiplied colours over what is there and, where the viewport has
 // opacity, its opacity over the viewport's.  The sprite's pixels are its
-// cel's rectangle of its source image.
+// cel's rectangle of its source image.  Returns false, logged, if that
+// image has no pixels or its colours or opacity aren't bytes.
 //
 //////////////////////////////////////////////////////////////////////////
-void CGeometryMap::BlitSprite(SGeometryPixels* psPixels, SGeometryCommand* psCommand, int32 iLeft, int32 iTop, int32 iRight, int32 iBottom, CInt32Rect* pcViewportRect)
+bool CGeometryMap::BlitSprite(SGeometryPixels* psPixels, SGeometryCommand* psCommand, int32 iLeft, int32 iTop, int32 iRight, int32 iBottom, CInt32Rect* pcViewportRect)
 {
 	CImage*		pcSprite;
 	CInt32Rect	cSource;
@@ -897,7 +898,7 @@ void CGeometryMap::BlitSprite(SGeometryPixels* psPixels, SGeometryCommand* psCom
 		!GetSpriteChannelOffset(pcSprite, IMAGE_DIFFUSE_RED, &uiRed) || !GetSpriteChannelOffset(pcSprite, IMAGE_DIFFUSE_GREEN, &uiGreen) ||
 		!GetSpriteChannelOffset(pcSprite, IMAGE_DIFFUSE_BLUE, &uiBlue) || !GetSpriteChannelOffset(pcSprite, IMAGE_OPACITY, &uiOpacity))
 	{
-		return;
+		return gcLogger.Error2(__METHOD__, " The sprite's image has no pixels, or its colours and opacity aren't bytes: it can't be drawn.", NULL);
 	}
 	uiSpriteStride = pcSprite->GetPixelByteStride();
 	uiSpriteRowStride = uiSpriteStride * pcSprite->GetWidth();
@@ -938,6 +939,7 @@ void CGeometryMap::BlitSprite(SGeometryPixels* psPixels, SGeometryCommand* psCom
 			psPixels->pcAccessor->Set(x - pcViewportRect->msTopLeft.x, y - pcViewportRect->msTopLeft.y, auiPixel);
 		}
 	}
+	return true;
 }
 
 
@@ -946,10 +948,11 @@ void CGeometryMap::BlitSprite(SGeometryPixels* psPixels, SGeometryCommand* psCom
 // Copies the part of the command's tile in iLeft to iRight by iTop to
 // iBottom, map pixels clipped to the viewport.  Laid out as the viewport
 // is, each row is one copy; otherwise each pixel's colours (and opacity,
-// 255 if the tile has none) are copied.
+// 255 if the tile has none) are copied.  Returns false, logged, if the
+// tile's image has no pixels or its colours aren't bytes.
 //
 //////////////////////////////////////////////////////////////////////////
-void CGeometryMap::BlitTile(SGeometryPixels* psPixels, SGeometryCommand* psCommand, int32 iLeft, int32 iTop, int32 iRight, int32 iBottom, CInt32Rect* pcViewportRect)
+bool CGeometryMap::BlitTile(SGeometryPixels* psPixels, SGeometryCommand* psCommand, int32 iLeft, int32 iTop, int32 iRight, int32 iBottom, CInt32Rect* pcViewportRect)
 {
 	CImage*		pcTile;
 	CInt32Rect	cSource;
@@ -975,7 +978,7 @@ void CGeometryMap::BlitTile(SGeometryPixels* psPixels, SGeometryCommand* psComma
 		!GetSpriteChannelOffset(pcTile, IMAGE_DIFFUSE_RED, &uiRed) || !GetSpriteChannelOffset(pcTile, IMAGE_DIFFUSE_GREEN, &uiGreen) ||
 		!GetSpriteChannelOffset(pcTile, IMAGE_DIFFUSE_BLUE, &uiBlue))
 	{
-		return;
+		return gcLogger.Error2(__METHOD__, " The tile's image has no pixels, or its colours aren't bytes: it can't be drawn.", NULL);
 	}
 	bOpacity = GetSpriteChannelOffset(pcTile, IMAGE_OPACITY, &uiOpacity);
 	uiTileStride = pcTile->GetPixelByteStride();
@@ -993,7 +996,7 @@ void CGeometryMap::BlitTile(SGeometryPixels* psPixels, SGeometryCommand* psComma
 			puiDest = psPixels->puiData + (lsize)(y - pcViewportRect->msTopLeft.y) * psPixels->uiRowStride + (size)(iLeft - pcViewportRect->msTopLeft.x) * psPixels->uiPixelStride;
 			memcpy(puiDest, puiSource, uiRowBytes);
 		}
-		return;
+		return true;
 	}
 
 	for (y = iTop; y < iBottom; y++)
@@ -1022,6 +1025,7 @@ void CGeometryMap::BlitTile(SGeometryPixels* psPixels, SGeometryCommand* psComma
 			}
 		}
 	}
+	return true;
 }
 
 
