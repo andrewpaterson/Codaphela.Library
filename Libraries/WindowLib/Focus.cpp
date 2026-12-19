@@ -374,8 +374,17 @@ bool CFocus::Input(SWindowInputEvent* psWindowEvent, CComponentInput* pcComponen
 		return false;
 	}
 	pFocussed = mpFocussedComponent;
-	mpKeyComponent = FindKeyComponent(pcComponentInput, &szContext);
-	pKeyComponent = mpKeyComponent.IsNotNull() ? mpKeyComponent : mpFocussedComponent;  //What the keys go to.
+	if (psWindowEvent->eType == WIET_Delta)
+	{
+		//A movement goes to the component under the pointer (DispatchEvents) and is translated without a context, so
+		//what the keys go to isn't looked for.
+		szContext = NULL;
+	}
+	else
+	{
+		mpKeyComponent = FindKeyComponent(pcComponentInput, &szContext);
+		pKeyComponent = mpKeyComponent.IsNotNull() ? mpKeyComponent : mpFocussedComponent;  //What the keys go to.
+	}
 	uiNumEvents = pcComponentInput->Translate(psWindowEvent, asEvents, szContext);
 	psTaken = DispatchEvents(asEvents, uiNumEvents);
 	*pbTaken = psTaken != NULL;

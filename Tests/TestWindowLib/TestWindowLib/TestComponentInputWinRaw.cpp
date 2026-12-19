@@ -145,6 +145,16 @@ public:
 	void Release(uint16 usVKey, bool bExtended = false, uint16 usMakeCode = 0) { Key(usVKey, (bExtended ? TEST_RI_KEY_E0 : 0) | TEST_RI_KEY_BREAK, usMakeCode); }
 	void Tap(uint16 usVKey, bool bExtended = false) { Press(usVKey, bExtended); Release(usVKey, bExtended); }
 
+	void Move(int32 lLastX, int32 lLastY, uint16 usButtonFlags = 0)
+	{
+		memset(&msMouse, 0, sizeof(STestRawMouse));
+		msMouse.usButtonFlags = usButtonFlags;
+		msMouse.lLastX = lLastX;
+		msMouse.lLastY = lLastY;
+		mbMouse = true;
+		Update();
+	}
+
 	void Mouse(uint16 usButtonFlags, int16 sButtonData = 0)
 	{
 		memset(&msMouse, 0, sizeof(STestRawMouse));
@@ -463,6 +473,98 @@ void TestComponentInputWinRawTypingLayout(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The mouse's movement goes to the component under the pointer, B, with
+// A focussed, and the keys still go to A; a packet with a press in it
+// as well is the press and the movement.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestComponentInputWinRawMovement(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>				pTestWindow;
+		Ptr<CGridContainer>			pGrid;
+		Ptr<CInputTestComponent>	pA;
+		Ptr<CInputTestComponent>	pB;
+		Ptr<CTickTestRefWindow>		pTick;
+		SDataTestRefWindow			cData;
+		CPointer					pNull;
+		CChars						szLog;
+		Ptr<CInput>					pInput;
+		CTestRawInput				cRaw;
+		Ptr<CWindowInputSource>		pInputSource;
+		CComponentInput				cComponentInput;
+
+		szLog.Init();
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Movement Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pTestWindow->SetContainer(pGrid);
+		pA = OMalloc<CInputTestComponent>(pTestWindow, "A", &szLog, true);
+		pB = OMalloc<CInputTestComponent>(pTestWindow, "B", &szLog, true);
+		pA->LogMovement();
+		pB->LogMovement();
+		AssertTrue(pGrid->AddComponent(pA, 0, 0, 1, 1, 1, 1));
+		AssertTrue(pGrid->AddComponent(pB, 1, 0, 1, 1, 1, 1));
+		pTestWindow->Layout();
+
+		pInput = OMallocHeldByRoot<CInput>((CNativeInput*)NULL);
+		AssertTrue(pInput->Read("../../../Libraries/WinInputLib/xml"));
+		cRaw.Init(&pInput);
+		AssertTrue(pInput->AddNativeInput(&cRaw));
+
+		pInputSource = OMalloc<CWindowInputSource>(pInput);
+		cComponentInput.Init(&pInputSource, &pTestWindow);
+		cRaw.mpcComponentInput = &cComponentInput;
+		AssertSize(1, cComponentInput.AddKeyboards());
+		AssertSize(1, cComponentInput.AddMice());
+		pTestWindow->SetComponentInput(&cComponentInput);
+
+		pTestWindow->PointerMoved(10, 10);
+		cRaw.Mouse(TEST_RI_MOUSE_BUTTON_1_DOWN);
+		cRaw.Mouse(TEST_RI_MOUSE_BUTTON_1_UP);
+		AssertLog("A:Into;A:Gained;A:Activate(10,10);A:Execute(10,10);");
+
+		pTestWindow->PointerMoved(40, 10);
+		AssertLog("A:Outof;B:Into;");
+		cRaw.Move(3, 0);
+		AssertLog("B:Move(3,0);");
+		cRaw.Move(0, -2);
+		AssertLog("B:Move(0,-2);");
+		cRaw.Tap('A');
+		AssertLog("A:Printable(a,Insert);");
+		cRaw.Move(-1, 0, TEST_RI_MOUSE_BUTTON_1_DOWN);
+		cRaw.Mouse(TEST_RI_MOUSE_BUTTON_1_UP);
+		AssertLog("A:Lost;B:Gained;B:Activate(8,10);B:Move(-1,0);B:Execute(8,10);");
+
+		pTestWindow->SetComponentInput(NULL);
+		cComponentInput.Kill();
+		cRaw.mpcComponentInput = NULL;
+		pInputSource = NULL;
+		ORoot()->Remove(pInput);
+		pInput = NULL;
+		cRaw.Kill();
+
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+		pTick = NULL;
+		pGrid = NULL;
+		pA = NULL;
+		pB = NULL;
+		szLog.Kill();
+	}
+
+	pNativeFactory = NULL;
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	AssertSize(2, gcObjects.NumMemoryIndexes());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestComponentInputWinRaw(void)
@@ -472,6 +574,7 @@ void TestComponentInputWinRaw(void)
 
 	TestComponentInputWinRawDevices();
 	TestComponentInputWinRawTypingLayout();
+	TestComponentInputWinRawMovement();
 
 	ObjectsFlush();
 	ObjectsKill();

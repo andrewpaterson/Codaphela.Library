@@ -210,6 +210,23 @@ void CInputTestComponent::LogKeys(void)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// The mouse's movement over it is logged as Move(<right>,<down>).
+//
+//////////////////////////////////////////////////////////////////////////
+void CInputTestComponent::LogMovement(void)
+{
+	AddInputAction(IAF_Movement, NULL, this, &CInputTestComponent::MovementAction);
+}
+
+
+void CInputTestComponent::MovementAction(SComponentInputEvent* psEvent)
+{
+	Log("Move", psEvent->iRight, psEvent->iDown);
+}
+
+
 void CInputTestComponent::KeyDownAction(SComponentInputEvent* psEvent)
 {
 	CChars	sz;

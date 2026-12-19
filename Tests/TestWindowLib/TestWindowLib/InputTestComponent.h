@@ -30,6 +30,8 @@ public:
 	void	PrintableAction(SComponentInputEvent* psEvent);
 	void	WheelAction(SComponentInputEvent* psEvent);
 	void	LogKeys(void);
+	void	LogMovement(void);
+	void	MovementAction(SComponentInputEvent* psEvent);
 	void	KeyDownAction(SComponentInputEvent* psEvent);
 	void	KeyUpAction(SComponentInputEvent* psEvent);
 
