@@ -347,16 +347,21 @@ void CModifierStackPanel::SetEditors(CArray<CMeshEditor>* papEditors, float64 fS
 //////////////////////////////////////////////////////////////////////////
 //
 // The program changed the stacks itself, as an undo does: the rows are
-// made again from the first editor's, the selected row kept if there's
-// still one there and the top one selected if not, and "Show end
-// result" applied to them as it is.  Not a change of the panel's, so the
-// changed event isn't called: whoever changed them knows.
+// made again from the first editor's.  As many as there were, the same
+// row is selected (an undo of a parameter shows the same rollout);
+// otherwise the top one, as SetEditors selects it (a modifier added
+// again).  "Show end result" is applied to them as it is.  Not a change
+// of the panel's, so the changed event isn't called: whoever changed
+// them knows.
 //
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::StacksChanged(void)
 {
+	int32	iNumModifiers;
+
+	iNumModifiers = NumModifiers();
 	ListModifiers();
-	if (miSelected >= NumModifiers())
+	if (iNumModifiers != NumModifiers())
 	{
 		miSelected = NumModifiers() - 1;
 	}

@@ -617,8 +617,9 @@ void TestModifierStackPanelSetEditors(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The program changes the stacks itself, as an undo: the rows follow,
-// the selected row kept while there's one there, "Show end result" off
-// still showing up to it, and no changed event.
+// the selected row kept while there are as many and the top one
+// selected if not, "Show end result" off still showing up to it, and no
+// changed event.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestModifierStackPanelStacksChanged(void)
@@ -639,7 +640,7 @@ void TestModifierStackPanelStacksChanged(void)
 		AssertInt(1, cWindow.Editor(0)->mcModifiers.GetShown());
 		iChanges = cWindow.sChanges.iChanges;
 
-		//One taken away under the panel: the selected row is still there.
+		//One taken away under the panel: the top one is selected.
 		for (i = 0; i < cWindow.pEditors->NumElements(); i++)
 		{
 			AssertTrue(cWindow.Editor(i)->mcModifiers.RemoveModifier(1));
@@ -650,7 +651,7 @@ void TestModifierStackPanelStacksChanged(void)
 		AssertTrue(cWindow.StacksArePanels());
 		AssertInt(iChanges, cWindow.sChanges.iChanges);
 
-		//One put below it: the selected row is the same index, so the new one, and shown up to it.
+		//One put below it: the top one, and shown up to it.
 		pQuantise = MakeListedMeshModifier(TestModifierStackPanelListed("Quantise"), 1);
 		for (i = 0; i < cWindow.pEditors->NumElements(); i++)
 		{
@@ -660,11 +661,24 @@ void TestModifierStackPanelStacksChanged(void)
 		}
 		cWindow.pPanel->StacksChanged();
 		AssertInt(2, cWindow.pPanel->NumModifiers());
-		AssertInt(0, cWindow.pPanel->GetSelected());
+		AssertInt(1, cWindow.pPanel->GetSelected());
 		AssertTrue(&cWindow.pPanel->GetModifier(0) == &pQuantise);
 		AssertTrue(cWindow.StacksArePanels());
-		AssertInt(1, cWindow.Editor(1)->mcModifiers.GetShown());
+		AssertInt(2, cWindow.Editor(1)->mcModifiers.GetShown());
+
+		//As many, one swapped for another: the same row, its rollout the new one's.
+		cWindow.pPanel->Select(0);
+		for (i = 0; i < cWindow.pEditors->NumElements(); i++)
+		{
+			pEditor = cWindow.Editor(i);
+			AssertTrue(pEditor->mcModifiers.RemoveModifier(0));
+			AssertTrue(pEditor->mcModifiers.InsertModifier(0, pQuantise));
+		}
+		cWindow.pPanel->StacksChanged();
+		AssertInt(0, cWindow.pPanel->GetSelected());
 		AssertTrue(cWindow.pPanel->GetParameterField(0).IsNotNull());  //Quantise's rollout.
+		AssertInt(1, cWindow.Editor(1)->mcModifiers.GetShown());
+		iChanges = cWindow.sChanges.iChanges;
 
 		//All taken away: the base row is selected.
 		for (i = 0; i < cWindow.pEditors->NumElements(); i++)

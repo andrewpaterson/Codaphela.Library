@@ -57,8 +57,8 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 //It acts on every editor it's given (SetEditors), each modifier one object in all of their stacks (an instanced modifier),
 //so a change is the same change to each; what it adds it puts above the selected modifier in each stack, so editors that
 //had none keep its order.  A program that changes the stacks itself (an undo of a change made here) says so
-//(StacksChanged): the rows are made again from them, the selected row kept where there's still one there, and "Show
-//end result" applied as it is; it isn't a change of the panel's, so there's no changed event.
+//(StacksChanged): the rows are made again from them, the same row selected if there are as many and the top one if
+//not, and "Show end result" applied as it is; it isn't a change of the panel's, so there's no changed event.
 //
 //A program whose stacks start and end with modifiers of its own says so (SetFixed), as HCP65-Sculpt's mesh a shape at the
 //bottom and unwrap and bake at the top.  The ones at the bottom are shown as one row in the Mesh row's place, named as the

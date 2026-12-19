@@ -520,7 +520,8 @@ distances are shares of, for a scene that grows and shrinks (Sculpt's shapes).  
 makes turns the counts off ([`CModifierStackPanel::SetCountsShown`]): they ask the stacks for their outputs, which would
 make each again on the window's thread.  A program that changes the stacks itself, as Sculpt's undo puts back the
 modifiers a step had, says so ([`CModifierStackPanel::StacksChanged`]): the rows are made again from the stacks, the
-selected row kept where there's still one, and "Show end result" applied as it is, with no changed event, as it isn't
+same row selected if there are as many (an undo of a parameter keeps its rollout) and the top one if not, and "Show
+end result" applied as it is, with no changed event, as it isn't
 a change of the panel's.
 
 ### Picking
