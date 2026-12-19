@@ -19,7 +19,6 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Procedural.cpp" />
     <ClCompile Include="IsosurfaceGrid.cpp" />
     <ClCompile Include="MarchingCubes.cpp" />
     <ClCompile Include="IsosurfaceFit.cpp" />
@@ -46,7 +45,6 @@
     <ClCompile Include="SolidMaterialFile.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Procedural.h" />
     <ClInclude Include="IsosurfaceGrid.h" />
     <ClInclude Include="MarchingCubes.h" />
     <ClInclude Include="IsosurfaceFit.h" />
