@@ -1,6 +1,6 @@
 Status: in progress 2026-12-19 — stages 1 to 5 built (the user: "Build 1 to 5"): A1, A2, B, C1 to C4, D and E; C5 (ring layouts) and F not started
-Next: F, when a page needs a class diagram; the class explorer's stages (ClassExplorerPlan.txt) after the questions
-Waiting on the user: the questions at the end
+Next: stage 6 (F3) in the agreed order, then C5 with stage 7
+Waiting on the user: question 7, the lightbox click and dark mode tried in a browser
 
 The website's diagrams drawn by our own code (plan, 2026-12-18)
 ================================================================
@@ -270,18 +270,25 @@ Questions for the user (from building stages 1 to 5, 2026-12-18)
   1. A3: look over the site in Inter (no browser here to do it): the table-heavy pages first, the generated Opcode
      Encoding table (65c64/opcode-encoding), the instruction tables, devices and registers, and the code blocks in
      JetBrains Mono NL.  Anything that wraps badly is mine to fix.
+     Answered: "Looks fine".
   2. A1: the OFL texts are the licence as HCP65/Fonts/Terminus-OFL.txt has it, under each font's copyright line from
      its name table, not the upstream projects' LICENSE files (none is on this machine).  Fine, or fetch theirs?
+     Answered: "Keep as they are".
   3. Stage 2's 0d: the hand check, HCP65-IDE's reports/Class explorer measurements/handcheck.md: for 12 classes,
      each measure's best 8 of ring 2; mark the ones you'd want to see.
+     Answered: done class by class, 2026-12-19 (ClassExplorerPlan.txt 0d).
   4. Stage 2's 0e: the measure and ring 2's budget.  Recommended: Adamic-Adar, ring 2 not reached through the hubs,
      5 to 8 boxes (ClassExplorerPlan.txt 0c has the numbers).
+     Answered 2026-12-19: the user's importance, ring 2 12, ring 1 at most 16 a side (ClassExplorerPlan.txt 0e).
   5. Not run for B, C and D: HCP65's TestBaseLib65 and TestSupportLib65 (CXMLWriter changed; the new SupportLib files
      compile on the 65s only if those suites build them).  TestBaseLib, TestSupportLib (Release x64) and
      TestWindowLib (Debug x64) pass.  Run the 65 suites now, or with the next sweep?
+     Answered 2026-12-19: with the next sweep.
   6. Stage 5: compare the two flowcharts with Mermaid's (compiler/index.md, libraries/supportlib/images.md):
      python3 HCP65/web.py build and open the pages.  The compiler's chain turns top to bottom on the site (Mermaid
      drew it left to right, shrunk to the column).
+     Answered 2026-12-19: no comparison; the flowcharts stand as they are.
   7. Stage 5's E3: click a diagram in a real browser: it should open enlarged in the lightbox, and close back to the
      page.  Checked from GLightbox's code only (headless Firefox can't click).  Dark mode too: the colours are
      Material's variables, not looked at.
+     2026-12-19: the user will try both in a browser.
