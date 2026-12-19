@@ -24,9 +24,13 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //The styles' and kinds' CSS class names, in their enums' orders.
 static const char* gaszDiagramBoxClasses[DBS_NumStyles] = { "diagram-box diagram-box-box", "diagram-box diagram-box-centre", "diagram-box diagram-box-minor", "diagram-box diagram-box-folded" };
-static const char* gaszDiagramLineClasses[DLS_NumStyles] = { "diagram-line diagram-flow", "diagram-line diagram-base", "diagram-line diagram-holds", "diagram-line diagram-uses" };
-static const char* gaszDiagramTextClasses[DTK_NumKinds] = { "diagram-title", "diagram-label", "diagram-member", "diagram-separator", "diagram-note" };
-static const char* gaszDiagramPartClasses[DP_NumParts] = { "diagram-stroke", "diagram-arrow", "diagram-hollow", "diagram-border", "diagram-fill" };
+static const char* gaszDiagramLineClasses[DLS_NumStyles] = { "diagram-line diagram-flow", "diagram-line diagram-base", "diagram-line diagram-holds", "diagram-line diagram-uses",
+															  "diagram-line diagram-value", "diagram-line diagram-overrides", "diagram-line diagram-body", "diagram-line diagram-outer" };
+static const char* gaszDiagramTextClasses[DTK_NumKinds] = { "diagram-title", "diagram-label", "diagram-member", "diagram-separator", "diagram-note", "diagram-field" };
+static const char* gaszDiagramPartClasses[DP_NumParts] = { "diagram-stroke", "diagram-arrow", "diagram-hollow", "diagram-border", "diagram-fill", "diagram-halo" };
+
+//The fonts' classes after a text's own, in EDiagramFont's order: the text font is the SVG's.
+static const char* gaszDiagramFontClasses[DF_NumFonts] = { "", " diagram-bold", " diagram-code", " diagram-code diagram-bold", " diagram-small", " diagram-code diagram-code-small" };
 
 
 //A diagram painted as an SVG: a group a line or a box, each path by its part's class and each text by its kind's.
@@ -43,8 +47,12 @@ public:
 	void	BeginBox(SDiagramBox* psBox) override;
 	void	EndBox(SDiagramBox* psBox) override;
 	void	Path(CVectorPath* pcPath, EDiagramPart ePart) override;
-	void	Text(int32 iX, int32 iBaseline, SDiagramText* psText, EDiagramAnchor eAnchor) override;
-	void	LineLabel(int32 iX, int32 iBaseline, const char* szLabel) override;
+	//noinspection DataClump: a painter's text is a place and an anchor given once for each text drawn, as CDiagramPainter declares it; a struct would be made only to be taken apart.
+	void	Text(int32 iX, int32 iBaseline, const char* szText, EDiagramFont eFont, EDiagramTextKind eKind, EDiagramAnchor eAnchor) override;
+	void	LineLabel(int32 iX, int32 iBaseline, const char* szText, EDiagramFont eFont) override;
+
+protected:
+	void	WriteText(int32 iX, int32 iBaseline, const char* szText, const char* szClass, EDiagramFont eFont, EDiagramAnchor eAnchor);
 };
 
 
@@ -54,30 +62,24 @@ void CDiagramSVGPainter::EndLine(SDiagramLine* psLine) { mpcWriter->EndGroup(); 
 void CDiagramSVGPainter::BeginBox(SDiagramBox* psBox) { mpcWriter->BeginGroup(gaszDiagramBoxClasses[psBox->uiStyle]); }
 void CDiagramSVGPainter::EndBox(SDiagramBox* psBox) { mpcWriter->EndGroup(); }
 void CDiagramSVGPainter::Path(CVectorPath* pcPath, EDiagramPart ePart) { mpcWriter->Path(pcPath, gaszDiagramPartClasses[ePart]); }
-void CDiagramSVGPainter::LineLabel(int32 iX, int32 iBaseline, const char* szLabel) { mpcWriter->Text(iX, iBaseline, szLabel, "diagram-line-label", SA_Middle); }
+void CDiagramSVGPainter::LineLabel(int32 iX, int32 iBaseline, const char* szText, EDiagramFont eFont) { WriteText(iX, iBaseline, szText, "diagram-line-label", eFont, DAN_Middle); }
+void CDiagramSVGPainter::Text(int32 iX, int32 iBaseline, const char* szText, EDiagramFont eFont, EDiagramTextKind eKind, EDiagramAnchor eAnchor) { WriteText(iX, iBaseline, szText, gaszDiagramTextClasses[eKind], eFont, eAnchor); }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A box's line of text, its kind's class with diagram-code in the code
-// font and diagram-bold in bold.
+// A text, its class then its font's: diagram-code in the code font,
+// diagram-bold in bold, diagram-small and diagram-code-small smaller.
 //
 //////////////////////////////////////////////////////////////////////////
-void CDiagramSVGPainter::Text(int32 iX, int32 iBaseline, SDiagramText* psText, EDiagramAnchor eAnchor)
+void CDiagramSVGPainter::WriteText(int32 iX, int32 iBaseline, const char* szText, const char* szClass, EDiagramFont eFont, EDiagramAnchor eAnchor)
 {
-	CChars	szClass;
+	CChars	szClasses;
 
-	szClass.Init(gaszDiagramTextClasses[psText->uiKind]);
-	if ((psText->uiFont == DF_Code) || (psText->uiFont == DF_CodeBold))
-	{
-		szClass.Append(" diagram-code");
-	}
-	if ((psText->uiFont == DF_TextBold) || (psText->uiFont == DF_CodeBold))
-	{
-		szClass.Append(" diagram-bold");
-	}
-	mpcWriter->Text(iX, iBaseline, psText->szText.Text(), szClass.Text(), (eAnchor == DAN_Start) ? SA_Start : SA_Middle);
-	szClass.Kill();
+	szClasses.Init(szClass);
+	szClasses.Append(gaszDiagramFontClasses[eFont]);
+	mpcWriter->Text(iX, iBaseline, szText, szClasses.Text(), (eAnchor == DAN_Start) ? SA_Start : SA_Middle);
+	szClasses.Kill();
 }
 
 

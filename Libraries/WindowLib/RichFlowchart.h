@@ -64,9 +64,9 @@ public:
 
 	CDiagram*		GetDiagram(void);
 	CDiagramFonts*	GetFonts(void);
-	float64			GetPixelsPerUnit(void) const;
 	SInt32Vec2		GetPixelSize(void);
 	void			Placed(void);
+	//noinspection UnusedLibraryFunction: TestWindowLib's flowchart test finds where each box's text is drawn with it.
 	SInt32Vec2		ToPixels(SInt32Vec2 sUnits);
 
 protected:

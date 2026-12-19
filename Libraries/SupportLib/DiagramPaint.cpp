@@ -20,6 +20,8 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
 #include "VectorShapes.h"
+#include "BaseLib/ArrayChars.h"
+#include "BaseLib/Numbers.h"
 #include "DiagramPaint.h"
 
 
@@ -115,7 +117,7 @@ static void PaintDiagramArrow(CDiagramPainter* pcPainter, EDiagramArrow eArrow, 
 // stroke, round a bend too.
 //
 //////////////////////////////////////////////////////////////////////////
-static void AddDiagramDashes(CVectorPath* pcPath, SFloat64Vec2* asPoints, size uiPoints)
+static void AddDiagramDashes(CVectorPath* pcPath, SFloat64Vec2* asPoints, size uiPoints, float64 fHalfWidth)
 {
 	CArrayFloat64Vec2	asDash;
 	SFloat64Vec2		sAt;
@@ -142,7 +144,7 @@ static void AddDiagramDashes(CVectorPath* pcPath, SFloat64Vec2* asPoints, size u
 			if (bOn)
 			{
 				*asDash.Add() = sAt;
-				AddVectorPolylineStroke(pcPath, asDash.GetData(), asDash.NumElements(), false, DIAGRAM_LINE / 2.0, VC_Butt, VJ_Round);
+				AddVectorPolylineStroke(pcPath, asDash.GetData(), asDash.NumElements(), false, fHalfWidth, VC_Butt, VJ_Round);
 				asDash.ReInit();
 			}
 			else
@@ -160,9 +162,63 @@ static void AddDiagramDashes(CVectorPath* pcPath, SFloat64Vec2* asPoints, size u
 	}
 	if (bOn && (asDash.NumElements() >= 2))
 	{
-		AddVectorPolylineStroke(pcPath, asDash.GetData(), asDash.NumElements(), false, DIAGRAM_LINE / 2.0, VC_Butt, VJ_Round);
+		AddVectorPolylineStroke(pcPath, asDash.GetData(), asDash.NumElements(), false, fHalfWidth, VC_Butt, VJ_Round);
 	}
 	asDash.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A polyline as round dots DIAGRAM_DOT_GAP apart, the first at its start.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddDiagramDots(CVectorPath* pcPath, SFloat64Vec2* asPoints, size uiPoints)
+{
+	SFloat64Vec2	sAt;
+	size			i;
+	float64			fLength;
+	float64			fAlong;
+
+	fAlong = 0;
+	for (i = 1; i < uiPoints; i++)
+	{
+		fLength = sqrt((asPoints[i].x - asPoints[i - 1].x) * (asPoints[i].x - asPoints[i - 1].x) + (asPoints[i].y - asPoints[i - 1].y) * (asPoints[i].y - asPoints[i - 1].y));
+		while (fAlong <= fLength)
+		{
+			sAt.Init(asPoints[i - 1].x + (asPoints[i].x - asPoints[i - 1].x) * fAlong / ((fLength > 0) ? fLength : 1), asPoints[i - 1].y + (asPoints[i].y - asPoints[i - 1].y) * fAlong / ((fLength > 0) ? fLength : 1));
+			pcPath->AddCircle(&sAt, DIAGRAM_DOT, false);
+			fAlong += DIAGRAM_DOT_GAP;
+		}
+		fAlong -= fLength;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A polyline's stroke in its line style: dashed (uses, overrides),
+// dotted (body), heavy (by value) or plain.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddDiagramStroke(CVectorPath* pcPath, SFloat64Vec2* asPoints, size uiPoints, EDiagramLineStyle eStyle, bool bClosed)
+{
+	switch (eStyle)
+	{
+	case DLS_Uses:
+	case DLS_Overrides:
+		AddDiagramDashes(pcPath, asPoints, uiPoints, DIAGRAM_LINE / 2.0);
+		break;
+	case DLS_Body:
+		AddDiagramDots(pcPath, asPoints, uiPoints);
+		break;
+	case DLS_Value:
+		AddVectorPolylineStroke(pcPath, asPoints, uiPoints, bClosed, DIAGRAM_HEAVY / 2.0, VC_Butt, VJ_Round);
+		break;
+	default:
+		AddVectorPolylineStroke(pcPath, asPoints, uiPoints, bClosed, DIAGRAM_LINE / 2.0, VC_Butt, VJ_Round);
+		break;
+	}
 }
 
 
@@ -218,26 +274,139 @@ static void PaintDiagramLine(CDiagramPainter* pcPainter, SDiagramLine* psLine, S
 
 	pcPainter->BeginLine(psLine);
 	cPath.Init();
-	if (psLine->uiStyle == DLS_Uses)
-	{
-		AddDiagramDashes(&cPath, asPoints, uiPoints);
-	}
-	else
-	{
-		AddVectorPolylineStroke(&cPath, asPoints, uiPoints, false, DIAGRAM_LINE / 2.0, VC_Butt, VJ_Round);
-	}
+	AddDiagramStroke(&cPath, asPoints, uiPoints, (EDiagramLineStyle)psLine->uiStyle, false);
 	pcPainter->Path(&cPath, DP_Stroke);
 	cPath.Kill();
 	PaintDiagramArrow(pcPainter, (EDiagramArrow)psLine->uiHead, &sHead, fHeadX, fHeadY);
 	PaintDiagramArrow(pcPainter, (EDiagramArrow)psLine->uiTail, &sTail, fTailX, fTailY);
-	if (!psLine->szLabel.Empty())
+	if (!psLine->szLabel.Empty() && !psLine->bLabelPlaced)
 	{
 		i = (uiPoints - 1) / 2;
 		pcPainter->LineLabel((psLine->asPoints.Get(i)->x + psLine->asPoints.Get(i + 1)->x) / 2 + sOffset.x, (psLine->asPoints.Get(i)->y + psLine->asPoints.Get(i + 1)->y) / 2 + sOffset.y - DIAGRAM_LINE,
-							 psLine->szLabel.Text());
+							 psLine->szLabel.Text(), (EDiagramFont)psLine->uiLabelFont);
 	}
 	pcPainter->EndLine(psLine);
 	acPoints.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A box with a dashed or dotted border: its inside whole, then the
+// border's dashes or dots round the rounded rectangle along the middle
+// of where a solid border is.
+//
+//////////////////////////////////////////////////////////////////////////
+static void PaintDiagramBrokenBorder(CDiagramPainter* pcPainter, SDiagramBox* psBox, int32 iLeft, int32 iTop)
+{
+	CVectorPath			cPath;
+	CArrayFloat64Vec2	asOutline;
+	SFloat64Vec2		sMinimum;
+	SFloat64Vec2		sMaximum;
+	SFloat64Vec2		asCentres[4];
+	float64				fRadius;
+	float64				fAngle;
+	float64				fInset;
+	int					iCorner;
+	int					iStep;
+
+	sMinimum.Init(iLeft, iTop);
+	sMaximum.Init(iLeft + psBox->sSize.x, iTop + psBox->sSize.y);
+	cPath.Init();
+	AddVectorRoundedRectangle(&cPath, &sMinimum, &sMaximum, DIAGRAM_RADIUS);
+	pcPainter->Path(&cPath, DP_Fill);
+	cPath.Kill();
+
+	//The outline clockwise from the top left corner's end, each corner a quarter circle in 4 steps.
+	fInset = DIAGRAM_LINE / 2.0;
+	fRadius = DIAGRAM_RADIUS - fInset;
+	asCentres[0].Init(iLeft + DIAGRAM_RADIUS, iTop + DIAGRAM_RADIUS);
+	asCentres[1].Init(iLeft + psBox->sSize.x - DIAGRAM_RADIUS, iTop + DIAGRAM_RADIUS);
+	asCentres[2].Init(iLeft + psBox->sSize.x - DIAGRAM_RADIUS, iTop + psBox->sSize.y - DIAGRAM_RADIUS);
+	asCentres[3].Init(iLeft + DIAGRAM_RADIUS, iTop + psBox->sSize.y - DIAGRAM_RADIUS);
+	asOutline.Init();
+	for (iCorner = 0; iCorner < 4; iCorner++)
+	{
+		for (iStep = 0; iStep <= 4; iStep++)
+		{
+			fAngle = N_PI_64 * (1.0 + iCorner * 0.5 + iStep * 0.125);
+			asOutline.Add()->Init(asCentres[iCorner].x + cos(fAngle) * fRadius, asCentres[iCorner].y + sin(fAngle) * fRadius);
+		}
+	}
+	*asOutline.Add() = *asOutline.Get(0);
+	cPath.Init();
+	AddDiagramStroke(&cPath, asOutline.GetData(), asOutline.NumElements(), (psBox->uiBorder == DBB_Dotted) ? DLS_Body : DLS_Uses, false);
+	pcPainter->Path(&cPath, DP_Border);
+	cPath.Kill();
+	asOutline.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A label a layout placed, over the boxes: the background behind it,
+// then its rows one above the other, centred on its place.
+//
+//////////////////////////////////////////////////////////////////////////
+static void PaintDiagramPlacedLabel(CDiagramPainter* pcPainter, CDiagramFonts* pcFonts, SDiagramLine* psLine, SInt32Vec2 sOffset)
+{
+	CVectorPath		cPath;
+	CArrayChars		aszRows;
+	SFloat64Vec2	sMinimum;
+	SFloat64Vec2	sMaximum;
+	size			i;
+	int32			iTop;
+	int32			iRow;
+
+	sMinimum.Init(psLine->sLabel.x - psLine->sLabelSize.x / 2 + sOffset.x - DIAGRAM_LINE, psLine->sLabel.y - psLine->sLabelSize.y / 2 + sOffset.y);
+	sMaximum.Init(psLine->sLabel.x + psLine->sLabelSize.x / 2 + sOffset.x + DIAGRAM_LINE, psLine->sLabel.y + psLine->sLabelSize.y / 2 + sOffset.y);
+	cPath.Init();
+	AddVectorRoundedRectangle(&cPath, &sMinimum, &sMaximum, DIAGRAM_LINE);
+	pcPainter->Path(&cPath, DP_Halo);
+	cPath.Kill();
+
+	aszRows.Init();
+	psLine->szLabel.Split(&aszRows, '\n');
+	iTop = psLine->sLabel.y - psLine->sLabelSize.y / 2 + sOffset.y;
+	iRow = pcFonts->GetLineHeight((EDiagramFont)psLine->uiLabelFont);
+	for (i = 0; i < aszRows.NumElements(); i++)
+	{
+		pcPainter->LineLabel(psLine->sLabel.x + sOffset.x, iTop + (int32)i * iRow + pcFonts->GetAscent((EDiagramFont)psLine->uiLabelFont), aszRows.GetText(i), (EDiagramFont)psLine->uiLabelFont);
+	}
+	aszRows.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The key where its layout put it: two rows to a line, each a sample of
+// its line style and head and what it means.
+//
+//////////////////////////////////////////////////////////////////////////
+static void PaintDiagramKey(CDiagramPainter* pcPainter, CDiagramFonts* pcFonts, CDiagram* pcDiagram, SInt32Vec2 sOffset)
+{
+	SDiagramLine	sSample;
+	SDiagramKey*	psKey;
+	SInt32Vec2		sPosition;
+	size			i;
+	int32			iX;
+	int32			iY;
+	int32			iColumn;
+
+	sPosition = pcDiagram->GetKeyPosition();
+	iColumn = pcDiagram->GetKeySize().x / 2;
+	for (i = 0; i < pcDiagram->NumKeys(); i++)
+	{
+		psKey = pcDiagram->GetKey(i);
+		iX = sPosition.x + (int32)(i % 2) * iColumn;
+		iY = sPosition.y + DIAGRAM_KEY_TOP + (int32)(i / 2) * DIAGRAM_KEY_ROW;
+		sSample.Init(0, 0, (EDiagramLineStyle)psKey->uiStyle, (EDiagramArrow)psKey->uiHead, DA_None, NULL);
+		*sSample.asPoints.Add() = SInt32Vec2(iX, iY);
+		*sSample.asPoints.Add() = SInt32Vec2(iX + DIAGRAM_KEY_SAMPLE, iY);
+		PaintDiagramLine(pcPainter, &sSample, sOffset);
+		sSample.Kill();
+		pcPainter->Text(iX + DIAGRAM_KEY_TEXT + sOffset.x, iY - pcFonts->GetLineHeight(DF_TextSmall) / 2 + pcFonts->GetAscent(DF_TextSmall) + sOffset.y, psKey->szText.Text(), DF_TextSmall, DTK_Note, DAN_Start);
+	}
 }
 
 
@@ -254,6 +423,8 @@ static void PaintDiagramBox(CDiagramPainter* pcPainter, CDiagramFonts* pcFonts, 
 	SDiagramText*	psText;
 	SFloat64Vec2	sMinimum;
 	SFloat64Vec2	sMaximum;
+	CChars			szType;
+	const char*		szName;
 	size			i;
 	int32			iLeft;
 	int32			iTop;
@@ -262,18 +433,25 @@ static void PaintDiagramBox(CDiagramPainter* pcPainter, CDiagramFonts* pcFonts, 
 	iLeft = psBox->sPosition.x + sOffset.x;
 	iTop = psBox->sPosition.y + sOffset.y;
 	pcPainter->BeginBox(psBox);
-	sMinimum.Init(iLeft, iTop);
-	sMaximum.Init(iLeft + psBox->sSize.x, iTop + psBox->sSize.y);
-	cPath.Init();
-	AddVectorRoundedRectangle(&cPath, &sMinimum, &sMaximum, DIAGRAM_RADIUS);
-	pcPainter->Path(&cPath, DP_Border);
-	cPath.Kill();
-	sMinimum.Init(iLeft + DIAGRAM_LINE, iTop + DIAGRAM_LINE);
-	sMaximum.Init(iLeft + psBox->sSize.x - DIAGRAM_LINE, iTop + psBox->sSize.y - DIAGRAM_LINE);
-	cPath.Init();
-	AddVectorRoundedRectangle(&cPath, &sMinimum, &sMaximum, DIAGRAM_RADIUS - DIAGRAM_LINE);
-	pcPainter->Path(&cPath, DP_Fill);
-	cPath.Kill();
+	if (psBox->uiBorder == DBB_Solid)
+	{
+		sMinimum.Init(iLeft, iTop);
+		sMaximum.Init(iLeft + psBox->sSize.x, iTop + psBox->sSize.y);
+		cPath.Init();
+		AddVectorRoundedRectangle(&cPath, &sMinimum, &sMaximum, DIAGRAM_RADIUS);
+		pcPainter->Path(&cPath, DP_Border);
+		cPath.Kill();
+		sMinimum.Init(iLeft + DIAGRAM_LINE, iTop + DIAGRAM_LINE);
+		sMaximum.Init(iLeft + psBox->sSize.x - DIAGRAM_LINE, iTop + psBox->sSize.y - DIAGRAM_LINE);
+		cPath.Init();
+		AddVectorRoundedRectangle(&cPath, &sMinimum, &sMaximum, DIAGRAM_RADIUS - DIAGRAM_LINE);
+		pcPainter->Path(&cPath, DP_Fill);
+		cPath.Kill();
+	}
+	else
+	{
+		PaintDiagramBrokenBorder(pcPainter, psBox, iLeft, iTop);
+	}
 
 	for (i = 0; i < psBox->asTexts.NumElements(); i++)
 	{
@@ -296,11 +474,22 @@ static void PaintDiagramBox(CDiagramPainter* pcPainter, CDiagramFonts* pcFonts, 
 		iY = iTop + psText->iTop + pcFonts->GetAscent((EDiagramFont)psText->uiFont);
 		if (psText->uiKind == DTK_Member)
 		{
-			pcPainter->Text(iLeft + DIAGRAM_PADDING_X, iY, psText, DAN_Start);
+			pcPainter->Text(iLeft + DIAGRAM_PADDING_X, iY, psText->szText.Text(), (EDiagramFont)psText->uiFont, (EDiagramTextKind)psText->uiKind, DAN_Start);
+		}
+		else if (psText->uiKind == DTK_Field)
+		{
+			szName = FindDiagramFieldName(psText->szText.Text());
+			if (szName != psText->szText.Text())
+			{
+				szType.Init(psText->szText.Text(), 0, szName - psText->szText.Text() - 1);
+				pcPainter->Text(iLeft + DIAGRAM_PADDING_X, iY, szType.Text(), (EDiagramFont)psText->uiFont, (EDiagramTextKind)psText->uiKind, DAN_Start);
+				szType.Kill();
+			}
+			pcPainter->Text(iLeft + DIAGRAM_PADDING_X + psBox->iTypeWidth, iY, szName, (EDiagramFont)psText->uiFont, (EDiagramTextKind)psText->uiKind, DAN_Start);
 		}
 		else
 		{
-			pcPainter->Text(iLeft + psBox->sSize.x / 2, iY, psText, DAN_Middle);
+			pcPainter->Text(iLeft + psBox->sSize.x / 2, iY, psText->szText.Text(), (EDiagramFont)psText->uiFont, (EDiagramTextKind)psText->uiKind, DAN_Middle);
 		}
 	}
 	pcPainter->EndBox(psBox);
@@ -310,7 +499,8 @@ static void PaintDiagramBox(CDiagramPainter* pcPainter, CDiagramFonts* pcFonts, 
 //////////////////////////////////////////////////////////////////////////
 //
 // The diagram, laid out (CDiagramLayout), painted moved by sOffset: its
-// lines under its placed boxes.
+// lines under its placed boxes, then the labels its layout placed over
+// them, then its key.
 //
 //////////////////////////////////////////////////////////////////////////
 void PaintDiagram(CDiagram* pcDiagram, CDiagramFonts* pcFonts, SInt32Vec2 sOffset, CDiagramPainter* pcPainter)
@@ -327,5 +517,16 @@ void PaintDiagram(CDiagram* pcDiagram, CDiagramFonts* pcFonts, SInt32Vec2 sOffse
 		{
 			PaintDiagramBox(pcPainter, pcFonts, pcDiagram->GetBox(i), sOffset);
 		}
+	}
+	for (i = 0; i < pcDiagram->NumLines(); i++)
+	{
+		if (pcDiagram->GetLine(i)->bLabelPlaced && !pcDiagram->GetLine(i)->szLabel.Empty())
+		{
+			PaintDiagramPlacedLabel(pcPainter, pcFonts, pcDiagram->GetLine(i), sOffset);
+		}
+	}
+	if (pcDiagram->IsKeyPlaced())
+	{
+		PaintDiagramKey(pcPainter, pcFonts, pcDiagram, sOffset);
 	}
 }

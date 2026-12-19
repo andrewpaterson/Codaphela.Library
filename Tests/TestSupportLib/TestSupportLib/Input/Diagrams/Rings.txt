@@ -1,0 +1,627 @@
+diagram CSpriteMap out
+box 0 solid CSpriteMap
+note also uses:
+note CArray, CArrayTemplate,
+note CHashMapTemplate, CObjectReader,
+note CObjectWriter, Ptr
+box 1 solid CBaseMap
+box 1 solid CBaseObject
+box 1 solid CBlockMap
+box 1 solid CConstructable
+box 1 solid CEmbeddedObject
+box 1 solid CImage
+box 1 solid CImageBlitter
+box 1 solid CImageCel
+box 1 solid CImageCelBlitterCache
+box 1 solid SSprite
+box 1 dashed CInt32Rect
+box 1 dotted CSubImage
+box 2 solid CImageBlitterDestination
+box 2 solid CImageBlitterContext
+box 2 solid CImageBlitterFormat
+box 2 solid COffsetImageRowBlitter
+box 2 solid CSizingImageBlitterSize
+box 2 solid Weak
+box 2 solid CBaseImageRowBlitter
+box 2 solid CImageRowBlitterFactory
+box 2 solid CChannels
+box 2 solid CChannel
+box 2 solid CColourFormatHelper
+box 2 solid CImageAccessor
+line 0 1 overrides hollow
+label SetViewport()
+label BlitClipped()
+line 0 2 overrides hollow
+label Free()
+label Class()
+line 0 3 base hollow
+line 0 4 overrides hollow
+line 0 5 overrides hollow
+label Save()
+label Load()
+line 0 6 holds triangle
+label mpViewport
+line 0 7 holds triangle
+label maBlitters
+line 0 8 holds triangle
+label maCels, mcCelIndices
+line 0 9 holds triangle
+label mpCache
+line 0 10 holds triangle
+line 0 11 uses triangle
+label BlitClipped()
+label BlitSprites()
+label CreateViewportImage()
+line 0 12 body triangle
+label GetFullDestBounds()
+label GetImageDestBounds()
+line 9 13 outer triangle
+line 7 14 outer triangle
+line 7 15 outer triangle
+line 7 16 outer triangle
+line 7 17 outer triangle
+line 7 18 outer triangle
+line 7 19 outer triangle
+line 7 20 outer triangle
+line 7 21 outer triangle
+line 7 22 outer triangle
+line 7 23 outer triangle
+line 7 24 outer triangle
+diagram CSpriteMap in
+box 0 solid CSpriteMap
+note also uses:
+note CArray, CArrayTemplate,
+note CHashMapTemplate, CObjectReader,
+note CObjectWriter, Ptr
+box 1 solid CCircuitCanvasDraw
+box 1 solid CCircuitPainter
+box 1 solid CLabel
+box 1 solid CMapFontDraw
+box 1 solid CTextAreaLayout
+box 1 dotted CComponentView
+box 2 solid CTextAreaTiles
+box 2 solid CLogicimComponentChooser
+box 2 solid CCircuitCanvas
+box 2 solid CTextArea
+box 2 solid CTextAreaShapes
+box 2 solid CLogicimWindowContent
+box 2 solid C65C64View
+box 2 solid CCircuitEditor
+box 2 solid CCircuitSelection
+box 2 solid CCircuitView
+box 2 solid CClockView
+box 2 solid CCounterView
+line 1 0 holds triangle
+label mpSprites
+line 2 0 holds triangle
+label mpcSprites
+line 3 0 holds triangle
+label mpSpriteMap
+line 4 0 holds triangle
+label mpMap
+line 5 0 holds triangle
+label mpSpriteMap
+line 6 0 body triangle
+label GetImportBoundingBox()
+line 7 4 outer triangle
+line 8 1 outer triangle
+line 9 1 outer triangle
+line 10 5 outer triangle
+line 11 5 outer triangle
+line 12 1 outer triangle
+line 13 2 outer triangle
+line 14 2 outer triangle
+line 15 2 outer triangle
+line 16 2 outer triangle
+line 17 2 outer triangle
+line 18 2 outer triangle
+diagram CImage out
+box 0 solid CImage
+field SUInt32Vec2	msSize
+field uint64	muiChangeStamp
+note also uses:
+note CArrayInt, CArraySize, CArrayTemplate,
+note CArrayTemplatePtr, CChars, CObjectReader,
+note Ptr, SSizeVec2, SUInt32Vec2
+box 1 solid CBaseObject
+box 1 solid CChannels
+box 1 solid CConstructable
+box 1 solid CEmbeddedObject
+box 1 solid CImageCelBlitterCache
+box 1 solid CKillable
+box 1 solid CObject
+box 1 solid SImageChangingDesc
+box 1 dashed CChannel
+box 1 dashed CColourFormatHelper
+box 1 dashed CImageChannelsSource
+box 1 dashed SChannel
+box 1 dotted CChannelsAccessor
+box 1 dotted CChannelsAccessorCreator
+box 2 solid CChannelDebugDescriptor
+box 2 solid SChannelsChangingDesc
+box 2 solid CImageBlitterDestination
+box 2 solid CChannelAccessor
+box 2 solid CStackMemory
+box 2 solid CChannelsAccessorCreatorParams
+box 2 solid CChannelsAccessorAccessBitty
+box 2 solid CChannelsAccessorByteAligned
+box 2 solid CChannelsAccessorChannelBitty
+box 2 solid CChannelsAccessorContiguous
+box 2 solid CChannelsAccessorTypeConverter
+box 2 solid CChannelsAccessorWorstCase
+line 0 1 overrides hollow
+label Class()
+label Free()
+label Dump()
+line 0 2 value triangle
+label mcChannels
+line 0 3 overrides hollow
+line 0 4 overrides hollow
+label Load()
+line 0 5 holds triangle
+label mpBlitterCache
+line 0 6 overrides hollow
+label Print()
+line 0 7 base hollow
+line 0 8 holds triangle
+label mpsImageChangingDesc
+line 0 9 uses triangle
+label GetChannel()
+label GetChannelAtIndex()
+line 0 10 uses triangle
+label Init()
+label Matches()
+line 0 11 uses triangle
+label Init()
+label AddChannels()
+line 0 12 uses triangle
+label AddChannel()
+line 0 13 body triangle
+label Print()
+line 0 14 body triangle
+label Print()
+line 2 15 outer triangle
+line 2 16 outer triangle
+line 5 17 outer triangle
+line 13 18 outer triangle
+line 13 19 outer triangle
+line 14 20 outer triangle
+line 14 21 outer triangle
+line 14 22 outer triangle
+line 14 23 outer triangle
+line 14 24 outer triangle
+line 14 25 outer triangle
+line 14 26 outer triangle
+diagram CImage in
+box 0 solid CImage
+field SUInt32Vec2	msSize
+field uint64	muiChangeStamp
+note also uses:
+note CArrayInt, CArraySize, CArrayTemplate,
+note CArrayTemplatePtr, CChars, CObjectReader,
+note Ptr, SSizeVec2, SUInt32Vec2
+note +89 more users: 21 strong, 53 uses, 15 body
+box 1 solid CComponentSpritePage
+box 1 solid CImageAccessor
+box 1 solid CImageAccessorCreator
+box 1 solid CImageCelBlitterCache
+box 1 solid CImageCelMask
+box 1 solid CImageCelsSource
+box 1 solid CImageCopier
+box 1 solid CImageDivider
+box 1 solid CImageModifierStack
+box 1 solid CImageSource
+box 1 solid CMaterialImage
+box 1 solid CSceneFileLoad
+box 1 solid CSceneFileSave
+box 1 solid CTileGridImageSource
+box 1 solid CWinRefCanvas
+box 1 solid SWinRefDrawnSource
+box 2 solid CMaterial
+box 2 solid CImageSourceDiskFile
+box 2 solid CImageSourceWithCelSources
+box 2 solid CRasterRenderer
+box 2 solid CVulkanRenderer
+box 2 solid SGeometryPixels
+box 2 solid CScene
+box 2 solid CBlockMap
+line 1 0 holds triangle
+label mpImage
+line 2 0 holds triangle
+label mpcImage
+line 3 0 holds triangle
+label mpcImage
+line 4 0 holds triangle
+label mpDestImage
+line 5 0 holds triangle
+label mpMaskImage
+line 6 0 holds triangle
+label maFillMasks
+label maImages
+line 7 0 holds triangle
+label mpcSource
+label mpcDest
+line 8 0 holds triangle
+label mpImage
+line 9 0 holds triangle
+label mpImage
+line 10 0 holds triangle
+label mpImage
+line 11 0 holds triangle
+label mpImage
+label mapLevels
+line 12 0 holds triangle
+label mapImages
+line 13 0 holds triangle
+label mapImages
+line 14 0 holds triangle
+label mpImage
+line 15 0 holds triangle
+label mpcImage
+line 16 0 holds triangle
+label pcImage
+line 17 11 outer triangle
+line 18 10 outer triangle
+line 19 10 outer triangle
+line 20 11 outer triangle
+line 21 11 outer triangle
+line 22 2 outer triangle
+line 23 13 outer triangle
+line 24 4 outer triangle
+diagram CCPPIndex out
+box 0 solid CCPPIndex
+field CHashSetString<>	mcFiles
+field CHashSetString<>	mcKeys
+field CHashMapLongTemplate<int32>	mcLocations
+field CHashMapLongTemplate<int32>	mcSharedPlaces
+field CHashMapLongTemplate<int32>	mcHierarchyKeys
+note also uses:
+note CArrayInt, CArrayInt64, CArrayTemplate,
+note CArrayTemplatePtr, CChars,
+note CHashMapLongTemplate, CHashSetString
+note +38 more used: 0 strong, 10 uses, 28 body
+box 1 solid CCPPIndexBodies
+box 1 solid CCPPIndexSymbol
+box 1 solid SCPPIndexBaseLink
+box 1 solid SCPPIndexFinding
+box 1 solid SCPPIndexSuppression
+box 1 solid SCPPIndexThreadMark
+box 1 solid SCPPIndexVirtual
+box 1 dashed CCPPIndexUnit
+box 1 dashed CCPPIndexUnitChecks
+box 1 dashed CCPPIndexedFiles
+box 1 dashed CCPPSymbolKey
+box 1 dashed SCPPIndexLocation
+box 1 dashed SCPPIndexToken
+box 1 dashed SCPPResolvedName
+box 1 dashed SCPPTokenSymbol
+box 1 dashed SCPPUsageContext
+box 2 solid SCPPIndexBody
+box 2 solid CCPPSymbolKeyDeclaratorFinder
+box 2 solid CCPPSyntaxFunctionSuffix
+box 2 solid CCPPSyntaxParameter
+box 2 solid CCPPBodiesFinder
+line 0 1 value triangle
+label mcBodies
+line 0 2 holds triangle
+label mapcSymbols
+line 0 3 value triangle
+label masBaseLinks
+line 0 4 value triangle
+label masFindings
+line 0 5 value triangle
+label masSuppressions
+line 0 6 value triangle
+label masThreadMarks
+line 0 7 value triangle
+label masVirtuals
+line 0 8 uses triangle
+label Merge()
+label AddKeptSymbol()
+label AddKeptSymbols()
+line 0 9 uses triangle
+label AddUnit()
+label Gather()
+line 0 10 uses triangle
+label Gather()
+label GatherMacros()
+label GatherSuppressions()
+line 0 11 uses triangle
+label FindHierarchy()
+label GatherReferenceToOverload()
+label GatherResolved()
+line 0 12 uses triangle
+label AddLocation()
+label FindFamily()
+label IsSharedPlace()
+line 0 13 uses triangle
+label GatherToken()
+label SetNameUsageType()
+line 0 14 uses triangle
+label GatherResolved()
+label IsResolvedAsBound()
+line 0 15 uses triangle
+label GatherToken()
+label IsResolvedAsBound()
+line 0 16 uses triangle
+label FindUsageTypes()
+line 1 17 outer triangle
+line 11 18 outer triangle
+line 11 19 outer triangle
+line 11 20 outer triangle
+line 1 21 outer triangle
+diagram CCPPIndex in
+box 0 solid CCPPIndex
+field CHashSetString<>	mcFiles
+field CHashSetString<>	mcKeys
+field CHashMapLongTemplate<int32>	mcLocations
+field CHashMapLongTemplate<int32>	mcSharedPlaces
+field CHashMapLongTemplate<int32>	mcHierarchyKeys
+note also uses:
+note CArrayInt, CArrayInt64, CArrayTemplate,
+note CArrayTemplatePtr, CChars,
+note CHashMapLongTemplate, CHashSetString
+note +38 more used: 0 strong, 10 uses, 28 body
+note +51 more users: 9 strong, 15 uses, 27 body
+box 1 solid CBaseKnowsDerived
+box 1 solid CClassQuery
+box 1 solid CClassRelations
+box 1 solid CConstantParameter
+box 1 solid CDataClump
+box 1 solid CHelperBypassed
+box 1 solid CInconsistentDeclarationParameterName
+box 1 solid CLookupDowncast
+box 1 solid CNameVariantPair
+box 1 solid CNearDuplicates
+box 1 solid COptionalCollaborator
+box 1 solid CThreadModel
+box 1 solid CUnusedField
+box 1 solid CUnusedResult
+box 1 solid CVirtualNearMiss
+box 1 solid CWorkspaceIndex
+box 2 solid CHCP65Index
+box 2 solid CIDECodeModel
+box 2 solid CIncludeGraph
+box 2 solid CLayerViolation
+box 2 solid CWorkspaceIndexedFiles
+box 2 solid SWorkspaceIndexJob
+box 2 solid CPageExamples
+box 2 solid CHeaderIncludeCycle
+box 2 solid CIDEEditedFiles
+box 2 solid CIDEMarkdownPreviews
+box 2 solid CIDENavigator
+line 1 0 holds triangle
+label mpcIndex
+line 2 0 holds triangle
+label mpcIndex
+line 3 0 holds triangle
+label mpcIndex
+line 4 0 holds triangle
+label mpcIndex
+line 5 0 holds triangle
+label mpcIndex
+line 6 0 holds triangle
+label mpcIndex
+line 7 0 holds triangle
+label mpcIndex
+line 8 0 holds triangle
+label mpcIndex
+line 9 0 holds triangle
+label mpcIndex
+line 10 0 holds triangle
+label mpcIndex
+line 11 0 holds triangle
+label mpcIndex
+line 12 0 holds triangle
+label mpcIndex
+line 13 0 holds triangle
+label mpcIndex
+line 14 0 holds triangle
+label mpcIndex
+line 15 0 holds triangle
+label mpcIndex
+line 16 0 value triangle
+label mcIndex
+line 17 16 outer triangle
+line 18 16 outer triangle
+line 19 16 outer triangle
+line 20 16 outer triangle
+line 21 16 outer triangle
+line 22 16 outer triangle
+line 23 16 outer triangle
+line 24 16 outer triangle
+line 25 16 outer triangle
+line 26 16 outer triangle
+line 27 16 outer triangle
+diagram CW65C816 out
+box 0 solid CW65C816
+box 1 solid CW65C816Pins
+box 1 solid CW65CCore
+box 1 dashed CTimeline
+box 1 dashed CW65BusCycle
+box 1 dashed CW65DataOperation
+box 1 dashed CW65Instruction
+box 1 dotted CW65C816InstructionFactory
+box 2 solid CW65CPins
+box 2 solid CLogicSignal
+box 2 solid CW65InstructionCycles
+box 2 solid CW65Operation
+box 2 solid STraceValue
+box 2 solid CLogicBus
+box 2 solid CArrayOwnedPtr
+box 2 solid CW65AddressOffsetArray
+box 2 solid CW65Address
+box 2 solid CW65AddressOffset
+box 2 solid SW65CCoreState
+box 2 solid CW65BRKVector
+line 0 1 holds triangle
+label mpcW65C816Pins
+line 0 2 base hollow
+line 0 3 uses triangle
+label WriteSignalsPhi2Falling()
+label WriteSignalsPhi2Rising()
+line 0 4 uses triangle
+label WriteSignalsPhi2Falling()
+line 0 5 uses triangle
+label IsReadCycle()
+label WriteSignalsPhi2Falling()
+line 0 6 uses triangle
+label GetAbortOpcode()
+label GetFetchNextOpcode()
+label GetInstruction()
+line 0 7 body triangle
+label GetAbortOpcode()
+label GetFetchNextOpcode()
+label GetInstruction()
+line 1 8 outer triangle
+line 1 9 outer triangle
+line 6 10 outer triangle
+line 4 11 outer triangle
+line 1 12 outer triangle
+line 1 13 outer triangle
+line 4 14 outer triangle
+line 4 15 outer triangle
+line 4 16 outer triangle
+line 4 17 outer triangle
+line 2 18 outer triangle
+line 7 19 outer triangle
+diagram CW65C816 in
+box 0 solid CW65C816
+box 1 solid CW65C816Chip
+box 1 solid CW65C816Meta
+box 1 dashed CFastW65C816
+box 1 dotted CAsmW65C816Lockstep
+box 1 dotted CW65C816InstructionFactory
+box 1 dotted CW65C816View
+box 2 solid CAsm65Memory
+box 2 solid CAsm65ProfiledW65C816
+box 2 solid CAsmW65C816FrameCheck
+box 2 solid CFlatW65C816DebugTarget
+box 2 solid CHCP65
+box 2 solid SHCP65Coprocessor
+box 2 solid CHCP65CoprocessorBoard
+box 2 solid CHCP65DebugTarget
+box 2 solid CW65C816DebugDecoder
+box 2 solid CTestKernalCopies
+box 2 solid CTestKernalFrames
+line 1 0 value triangle
+label mcMPU
+line 2 0 value triangle
+label mcMPU
+line 3 0 uses triangle
+label AppendDifferences()
+line 4 0 body triangle
+label Step()
+line 5 0 body triangle
+label CreateInstructions()
+label CreateAbort()
+label CreateIRQ()
+line 6 0 body triangle
+label Paint()
+line 7 2 outer triangle
+line 8 3 outer triangle
+line 9 3 outer triangle
+line 10 3 outer triangle
+line 11 3 outer triangle
+line 12 3 outer triangle
+line 13 3 outer triangle
+line 14 3 outer triangle
+line 15 5 outer triangle
+line 16 3 outer triangle
+line 17 3 outer triangle
+diagram CTrueTypeFont out
+box 0 solid CTrueTypeFont
+field uint8*	mpuiData
+field lsize	muiSize
+field lsize	muiHeadOffset
+field lsize	muiLocaOffset
+field lsize	muiLocaLength
+field lsize	muiGlyfOffset
+field lsize	muiGlyfLength
+field lsize	muiHmtxOffset
+note +27 more fields: 19 int, 5 lsize, 3 bool
+note also uses:
+note CArrayTemplate, CChars, SFixed
+box 1 solid CTrueTypeVariations
+box 1 dashed CTrueTypeOutline
+box 1 dashed STrueTypeAxis
+box 1 dashed STrueTypeComponent
+box 1 dashed STrueTypeGlyphMetrics
+box 1 dashed STrueTypePhantoms
+box 1 dotted CNaiveFile
+box 1 dotted STrueTypePoint
+box 2 solid STrueTypeItemVariationStore
+box 2 solid STrueTypeNamedInstance
+box 2 solid CAbstractFile
+box 2 solid CDiskFile
+box 2 solid CFileBasic
+line 0 1 value triangle
+label mcVariations
+line 0 2 uses triangle
+label GetGlyphOutline()
+label ReadCompositeGlyph()
+label ReadGlyph()
+line 0 3 uses triangle
+label GetAxis()
+line 0 4 uses triangle
+line 0 5 uses triangle
+label GetGlyphMetrics()
+line 0 6 uses triangle
+label ReadCompositeGlyph()
+label ReadGlyph()
+label VaryComponents()
+line 0 7 body triangle
+label Load()
+line 0 8 body triangle
+label VarySimpleGlyph()
+label VaryComponents()
+label ReadCompositeGlyph()
+line 1 9 outer triangle
+line 1 10 outer triangle
+line 7 11 outer triangle
+line 7 12 outer triangle
+line 7 13 outer triangle
+diagram CTrueTypeFont in
+box 0 solid CTrueTypeFont
+field uint8*	mpuiData
+field lsize	muiSize
+field lsize	muiHeadOffset
+field lsize	muiLocaOffset
+field lsize	muiLocaLength
+field lsize	muiGlyfOffset
+field lsize	muiGlyfLength
+field lsize	muiHmtxOffset
+note +27 more fields: 19 int, 5 lsize, 3 bool
+note also uses:
+note CArrayTemplate, CChars, SFixed
+box 1 solid CDiagramFonts
+box 1 solid CTrueTypeFace
+box 1 solid CTrueTypeFontFactory
+box 1 solid CTrueTypeRasteriser
+box 1 solid CTrueTypeVariations
+box 1 dotted CLogicimWindowContent
+box 2 solid CFontFamily
+box 2 solid CTrueTypeGlyphRasteriser
+box 2 solid CDiagramLayout
+box 2 solid CPageDiagrams
+box 2 solid CCircuitCanvas
+box 2 solid CLogicimApp
+box 2 solid SLogicimWindowData
+line 1 0 value triangle
+label macFonts
+line 2 0 value triangle
+label mcFont
+line 3 0 holds triangle
+label mpcFont
+line 4 0 holds triangle
+label mpcFont
+line 5 0 holds triangle
+label mpcFont
+line 6 0 body triangle
+line 7 2 outer triangle
+line 8 2 outer triangle
+line 9 1 outer triangle
+line 10 1 outer triangle
+line 11 6 outer triangle
+line 12 6 outer triangle
+line 13 6 outer triangle

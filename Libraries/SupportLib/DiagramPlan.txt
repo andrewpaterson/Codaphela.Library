@@ -1,5 +1,5 @@
-Status: in progress 2026-12-19 — stages 1 to 6 built (the user: "Build 1 to 5", then "Build everything from 6 to 10"): A1, A2, B, C1 to C4, D, E and F3; C5 (ring layouts) and F1, F2, F4 to F6 not started
-Next: stage 7, C5 with the class explorer's shared parts, then stage 8 (F1, F2, F4 to F6)
+Status: in progress 2026-12-19 — stages 1 to 6 built (the user: "Build 1 to 5", then "Build everything from 6 to 10"): A1, A2, B, C1 to C5, D, E and F3; F1, F2, F4 to F6 not started
+Next: stage 7's IndexLib part (ClassExplorerPlan.txt step 2: what a ring diagram shows), then stage 8 (F1, F2, F4 to F6)
 Waiting on the user: question 7, the lightbox click and dark mode tried in a browser
 
 The website's diagrams drawn by our own code (plan, 2026-12-18)
@@ -168,6 +168,11 @@ C. Diagram model and flowcharts (SupportLib)
       Tested by its properties (constraint 4) on the prototype's classes (CSpriteMap, CImage, CCPPIndex, CW65C816,
       CTrueTypeFont): no boxes or labels overlap, every label touches its own line, ring 2 is on its ring 1 class's
       outer side, and no more lines cross than the prototype's (17 over the ten diagrams, 2026-12-19).
+      Built 2026-12-19: CDiagramRingLayout (DiagramRingLayout.h), a class beside CDiagramLayout rather than a mode
+      of it, as the two share nothing but the model; the model's new styles (DLS_Value, DLS_Overrides, DLS_Body,
+      DLS_Outer; EDiagramBorder; DTK_Field; DF_TextSmall and DF_CodeSmall; placed labels; the key, CDiagram::AddKey).
+      TestSupportLib's TestDiagramRings lays out the prototype's ten diagrams, exported to Input/Diagrams/Rings.txt
+      by the prototype's export_rings.py, and checks those properties; they pass, with no more crossings than 17.
 
 D. hcp65index -diagrams (HCP65-IDE)
 -----------------------------------

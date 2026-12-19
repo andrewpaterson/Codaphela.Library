@@ -25,8 +25,8 @@ public:
 	void	BeginBox(SDiagramBox* psBox) override;
 	void	EndBox(SDiagramBox* psBox) override;
 	void	Path(CVectorPath* pcPath, EDiagramPart ePart) override;
-	void	Text(int32 iX, int32 iBaseline, SDiagramText* psText, EDiagramAnchor eAnchor) override;
-	void	LineLabel(int32 iX, int32 iBaseline, const char* szLabel) override;
+	void	Text(int32 iX, int32 iBaseline, const char* szText, EDiagramFont eFont, EDiagramTextKind eKind, EDiagramAnchor eAnchor) override;
+	void	LineLabel(int32 iX, int32 iBaseline, const char* szText, EDiagramFont eFont) override;
 };
 
 
@@ -49,8 +49,8 @@ void CTestDiagramCounter::EndLine(SDiagramLine* psLine) { mszOrder.Append(")"); 
 void CTestDiagramCounter::BeginBox(SDiagramBox* psBox) { mszOrder.Append("B("); }
 void CTestDiagramCounter::EndBox(SDiagramBox* psBox) { mszOrder.Append(")"); }
 void CTestDiagramCounter::Path(CVectorPath* pcPath, EDiagramPart ePart) { mszOrder.Append("P"); mauiParts[ePart]++; }
-void CTestDiagramCounter::Text(int32 iX, int32 iBaseline, SDiagramText* psText, EDiagramAnchor eAnchor) { mszOrder.Append("T"); miLastBaseline = iBaseline; }
-void CTestDiagramCounter::LineLabel(int32 iX, int32 iBaseline, const char* szLabel) { mszOrder.Append("A"); }
+void CTestDiagramCounter::Text(int32 iX, int32 iBaseline, const char* szText, EDiagramFont eFont, EDiagramTextKind eKind, EDiagramAnchor eAnchor) { mszOrder.Append("T"); miLastBaseline = iBaseline; }
+void CTestDiagramCounter::LineLabel(int32 iX, int32 iBaseline, const char* szText, EDiagramFont eFont) { mszOrder.Append("A"); }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -161,6 +161,7 @@
     <ClCompile Include="TestDiagram.cpp" />
     <ClCompile Include="TestDiagramLayout.cpp" />
     <ClCompile Include="TestDiagramPaint.cpp" />
+    <ClCompile Include="TestDiagramRings.cpp" />
     <ClCompile Include="TestMeshUVCoords.cpp" />
     <ClCompile Include="TestNormalGeneration.cpp" />
     <ClCompile Include="TestTileMapGenerator.cpp" />

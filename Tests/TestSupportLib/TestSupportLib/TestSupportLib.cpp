@@ -69,6 +69,7 @@ void TestSVGWriter(void);
 void TestDiagram(void);
 void TestDiagramLayout(void);
 void TestDiagramPaint(void);
+void TestDiagramRings(void);
 void TestMeshUVMeasures(void);
 void TestBitmapPacker(void);
 void TestMeshUVConformal(void);
@@ -206,6 +207,7 @@ int __cdecl main(void)
 	TestDiagram();
 	TestDiagramLayout();
 	TestDiagramPaint();
+	TestDiagramRings();
 	TestMeshUVMeasures();
 	TestBitmapPacker();
 	TestMeshUVConformal();

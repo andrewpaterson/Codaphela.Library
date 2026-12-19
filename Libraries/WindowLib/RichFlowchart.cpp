@@ -37,6 +37,7 @@ protected:
 	SFloat64Vec2			msOrigin;
 	float64					mfPixelsPerUnit;
 	uint8					muiBoxStyle;		//EDiagramBoxStyle of the box being painted.
+	uint8					muiLineStyle;		//EDiagramLineStyle of the line being painted.
 
 public:
 	void	Init(CImageDraw* pcDraw, CDiagramFonts* pcFonts, SRichFlowchartColours* psColours, SInt32Vec2 sOrigin, float64 fPixelsPerUnit);
@@ -46,8 +47,8 @@ public:
 	void	BeginBox(SDiagramBox* psBox) override;
 	void	EndBox(SDiagramBox* psBox) override;
 	void	Path(CVectorPath* pcPath, EDiagramPart ePart) override;
-	void	Text(int32 iX, int32 iBaseline, SDiagramText* psText, EDiagramAnchor eAnchor) override;
-	void	LineLabel(int32 iX, int32 iBaseline, const char* szLabel) override;
+	void	Text(int32 iX, int32 iBaseline, const char* szText, EDiagramFont eFont, EDiagramTextKind eKind, EDiagramAnchor eAnchor) override;
+	void	LineLabel(int32 iX, int32 iBaseline, const char* szText, EDiagramFont eFont) override;
 
 protected:
 	void	FillText(EDiagramFont eFont, const char* szText, int32 iX, int32 iBaseline, EDiagramAnchor eAnchor, ARGB32 sColour);
@@ -66,15 +67,16 @@ void CRichFlowchartPainter::Init(CImageDraw* pcDraw, CDiagramFonts* pcFonts, SRi
 	msOrigin.Init(sOrigin.x, sOrigin.y);
 	mfPixelsPerUnit = fPixelsPerUnit;
 	muiBoxStyle = DBS_Box;
+	muiLineStyle = DLS_Flow;
 }
 
 
-void CRichFlowchartPainter::BeginLine(SDiagramLine* psLine) {}
-void CRichFlowchartPainter::EndLine(SDiagramLine* psLine) {}
+void CRichFlowchartPainter::BeginLine(SDiagramLine* psLine) { muiLineStyle = psLine->uiStyle; }
+void CRichFlowchartPainter::EndLine(SDiagramLine* psLine) { muiLineStyle = DLS_Flow; }
 void CRichFlowchartPainter::BeginBox(SDiagramBox* psBox) { muiBoxStyle = psBox->uiStyle; }
 void CRichFlowchartPainter::EndBox(SDiagramBox* psBox) { muiBoxStyle = DBS_Box; }
-void CRichFlowchartPainter::LineLabel(int32 iX, int32 iBaseline, const char* szLabel) { FillText(DF_Text, szLabel, iX, iBaseline, DAN_Middle, mpsColours->sLine); }
-void CRichFlowchartPainter::Text(int32 iX, int32 iBaseline, SDiagramText* psText, EDiagramAnchor eAnchor) { FillText((EDiagramFont)psText->uiFont, psText->szText.Text(), iX, iBaseline, eAnchor, mpsColours->sText); }
+void CRichFlowchartPainter::LineLabel(int32 iX, int32 iBaseline, const char* szText, EDiagramFont eFont) { FillText(eFont, szText, iX, iBaseline, DAN_Middle, mpsColours->sLine); }
+void CRichFlowchartPainter::Text(int32 iX, int32 iBaseline, const char* szText, EDiagramFont eFont, EDiagramTextKind eKind, EDiagramAnchor eAnchor) { FillText(eFont, szText, iX, iBaseline, eAnchor, (eKind == DTK_Note) ? mpsColours->sMinor : mpsColours->sText); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -89,6 +91,7 @@ void CRichFlowchartPainter::Path(CVectorPath* pcPath, EDiagramPart ePart)
 	switch (ePart)
 	{
 	case DP_Hollow:
+	case DP_Halo:
 		sColour = mpsColours->sBackground;
 		break;
 	case DP_Border:
@@ -98,7 +101,7 @@ void CRichFlowchartPainter::Path(CVectorPath* pcPath, EDiagramPart ePart)
 		sColour = (muiBoxStyle == DBS_Centre) ? mpsColours->sCentre : ((muiBoxStyle == DBS_Folded) ? mpsColours->sFolded : mpsColours->sBox);
 		break;
 	default:
-		sColour = mpsColours->sLine;
+		sColour = (muiLineStyle == DLS_Outer) ? mpsColours->sMinor : mpsColours->sLine;
 		break;
 	}
 	mpcDraw->SetColour(sColour);
@@ -176,7 +179,6 @@ void CRichFlowchartDraw::Free(void)
 
 CDiagram* CRichFlowchartDraw::GetDiagram(void) { return &mcDiagram; }
 CDiagramFonts* CRichFlowchartDraw::GetFonts(void) { return mpcFonts; }
-float64 CRichFlowchartDraw::GetPixelsPerUnit(void) const { return mfPixelsPerUnit; }
 
 
 //////////////////////////////////////////////////////////////////////////

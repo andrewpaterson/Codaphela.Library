@@ -20,13 +20,19 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/UTF8.h"
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/ArrayChars.h"
 #include "DiagramFonts.h"
 
 
 //The fonts' files in a folder (LoadFolder), and their weights, in EDiagramFont's order: the IDE's Resources and the
 //website's fonts/ hold them.
-static const char*	gaszDiagramFontFiles[DF_NumFonts] = { "InterVariable.ttf", "InterVariable.ttf", "JetBrainsMonoNL-Regular.ttf", "JetBrainsMonoNL-Bold.ttf" };
-static float32		gafDiagramFontWeights[DF_NumFonts] = { 400.0f, 700.0f, 0.0f, 0.0f };
+static const char*	gaszDiagramFontFiles[DIAGRAM_FONT_FACES] = { "InterVariable.ttf", "InterVariable.ttf", "JetBrainsMonoNL-Regular.ttf", "JetBrainsMonoNL-Bold.ttf" };
+static float32		gafDiagramFontWeights[DIAGRAM_FONT_FACES] = { 400.0f, 700.0f, 0.0f, 0.0f };
+
+//Each font's face and its size in diagram units, in EDiagramFont's order: the small text 12 and the small code 13
+//of the website's 16 pixels.
+static const int	gaiDiagramFontFaces[DF_NumFonts] = { DF_Text, DF_TextBold, DF_Code, DF_CodeBold, DF_Text, DF_Code };
+static const int32	gaiDiagramFontSizes[DF_NumFonts] = { DIAGRAM_UNITS_PER_EM, DIAGRAM_UNITS_PER_EM, DIAGRAM_UNITS_PER_EM, DIAGRAM_UNITS_PER_EM, DIAGRAM_UNITS_PER_EM * 3 / 4, DIAGRAM_UNITS_PER_EM * 13 / 16 };
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -37,7 +43,7 @@ void CDiagramFonts::Init(void)
 {
 	int	i;
 
-	for (i = 0; i < DF_NumFonts; i++)
+	for (i = 0; i < DIAGRAM_FONT_FACES; i++)
 	{
 		macFonts[i].Init();
 		mabLoaded[i] = false;
@@ -53,7 +59,7 @@ void CDiagramFonts::Kill(void)
 {
 	int	i;
 
-	for (i = 0; i < DF_NumFonts; i++)
+	for (i = 0; i < DIAGRAM_FONT_FACES; i++)
 	{
 		macFonts[i].Kill();
 	}
@@ -69,16 +75,18 @@ void CDiagramFonts::Kill(void)
 bool CDiagramFonts::Load(EDiagramFont eFont, const char* szFileName, float32 fWeight)
 {
 	CTrueTypeFont*	pcFont;
+	int				iFace;
 
-	pcFont = &macFonts[eFont];
+	iFace = GetFace(eFont);
+	pcFont = &macFonts[iFace];
 	pcFont->Kill();
 	pcFont->Init();
-	mabLoaded[eFont] = pcFont->Load((char*)szFileName);
-	if (mabLoaded[eFont] && (fWeight != 0.0f) && pcFont->IsVariable())
+	mabLoaded[iFace] = pcFont->Load((char*)szFileName);
+	if (mabLoaded[iFace] && (fWeight != 0.0f) && pcFont->IsVariable())
 	{
 		pcFont->SetAxis("wght", fWeight);
 	}
-	return mabLoaded[eFont];
+	return mabLoaded[iFace];
 }
 
 
@@ -95,7 +103,7 @@ bool CDiagramFonts::LoadFolder(const char* szFolder)
 	bool	bLoaded;
 
 	bLoaded = true;
-	for (i = 0; i < DF_NumFonts; i++)
+	for (i = 0; i < DIAGRAM_FONT_FACES; i++)
 	{
 		szFile.Init(szFolder);
 		szFile.Append(FILE_SEPARATOR)->Append(gaszDiagramFontFiles[i]);
@@ -112,7 +120,7 @@ bool CDiagramFonts::LoadFolder(const char* szFolder)
 //////////////////////////////////////////////////////////////////////////
 bool CDiagramFonts::IsLoaded(EDiagramFont eFont) const
 {
-	return mabLoaded[eFont];
+	return mabLoaded[GetFace(eFont)];
 }
 
 
@@ -154,7 +162,7 @@ int32 CDiagramFonts::MeasureWidth(EDiagramFont eFont, const char* szText)
 		}
 	}
 	cReader.Kill();
-	return ToUnits(iTotal, iUnitsPerEm);
+	return ToUnits(iTotal, iUnitsPerEm, eFont);
 }
 
 
@@ -172,9 +180,9 @@ int32 CDiagramFonts::GetAscent(EDiagramFont eFont)
 	pcFont = GetLoaded(eFont, &iUnitsPerEm);
 	if (pcFont == NULL)
 	{
-		return DIAGRAM_UNITS_PER_EM;
+		return GetSize(eFont);
 	}
-	return ToUnits(pcFont->GetAscender(), iUnitsPerEm);
+	return ToUnits(pcFont->GetAscender(), iUnitsPerEm, eFont);
 }
 
 
@@ -194,11 +202,11 @@ int32 CDiagramFonts::GetLineHeight(EDiagramFont eFont)
 	pcFont = GetLoaded(eFont, &iUnitsPerEm);
 	if (pcFont == NULL)
 	{
-		return DIAGRAM_UNITS_PER_EM * 5 / 4;
+		return GetSize(eFont) * 5 / 4;
 	}
 	iDescender = pcFont->GetDescender();
 	iDescender = (iDescender < 0) ? -iDescender : iDescender;
-	return ToUnits(pcFont->GetAscender() + iDescender, iUnitsPerEm);
+	return ToUnits(pcFont->GetAscender() + iDescender, iUnitsPerEm, eFont);
 }
 
 
@@ -209,23 +217,62 @@ int32 CDiagramFonts::GetLineHeight(EDiagramFont eFont)
 //////////////////////////////////////////////////////////////////////////
 CTrueTypeFont* CDiagramFonts::GetLoaded(EDiagramFont eFont, int* piUnitsPerEm)
 {
-	*piUnitsPerEm = macFonts[eFont].GetUnitsPerEm();
-	if (!mabLoaded[eFont] || (*piUnitsPerEm <= 0))
+	int		iFace;
+
+	iFace = GetFace(eFont);
+	*piUnitsPerEm = macFonts[iFace].GetUnitsPerEm();
+	if (!mabLoaded[iFace] || (*piUnitsPerEm <= 0))
 	{
 		return NULL;
 	}
-	return &macFonts[eFont];
+	return &macFonts[iFace];
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A length in a font's units as diagram units at one em, rounded up.
+// A length in a font's units as diagram units at eFont's size, rounded
+// up.
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CDiagramFonts::ToUnits(int64 iFontUnits, int iUnitsPerEm)
+int32 CDiagramFonts::ToUnits(int64 iFontUnits, int iUnitsPerEm, EDiagramFont eFont)
 {
-	return (int32)((iFontUnits * DIAGRAM_UNITS_PER_EM + iUnitsPerEm - 1) / iUnitsPerEm);
+	return (int32)((iFontUnits * GetSize(eFont) + iUnitsPerEm - 1) / iUnitsPerEm);
+}
+
+
+int32 CDiagramFonts::GetSize(EDiagramFont eFont) { return gaiDiagramFontSizes[eFont]; }
+int CDiagramFonts::GetFace(EDiagramFont eFont) { return gaiDiagramFontFaces[eFont]; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A line's label's size: its widest row and its rows' heights, in its
+// label font.
+//
+//////////////////////////////////////////////////////////////////////////
+SInt32Vec2 CDiagramFonts::MeasureLabel(SDiagramLine* psLine)
+{
+	CArrayChars	aszRows;
+	size		i;
+	int32		iWidth;
+	int32		iWidest;
+
+	if (psLine->szLabel.Empty())
+	{
+		return SInt32Vec2(0, 0);
+	}
+	aszRows.Init();
+	psLine->szLabel.Split(&aszRows, '\n');
+	iWidest = 0;
+	for (i = 0; i < aszRows.NumElements(); i++)
+	{
+		iWidth = MeasureWidth((EDiagramFont)psLine->uiLabelFont, aszRows.GetText(i));
+		iWidest = (iWidth > iWidest) ? iWidth : iWidest;
+	}
+	i = aszRows.NumElements();
+	aszRows.Kill();
+	return SInt32Vec2(iWidest, (int32)i * GetLineHeight((EDiagramFont)psLine->uiLabelFont));
 }
 
 
@@ -255,7 +302,7 @@ bool CDiagramFonts::AddTextPath(CVectorPath* pcPath, EDiagramFont eFont, const c
 	{
 		return false;
 	}
-	fScale = (float64)DIAGRAM_UNITS_PER_EM / iUnitsPerEm;
+	fScale = (float64)GetSize(eFont) / iUnitsPerEm;
 	cOutline.Init();
 	cReader.Init(szText);
 	for (;;)
@@ -416,6 +463,40 @@ void CDiagramFonts::Measure(CDiagram* pcDiagram)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The box's fields' type column: their widest type and a space, in the
+// field font; 0 if it shows none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDiagramFonts::MeasureTypes(SDiagramBox* psBox)
+{
+	SDiagramText*	psText;
+	CChars			szType;
+	size			i;
+	int32			iWidth;
+
+	psBox->iTypeWidth = 0;
+	for (i = 0; i < psBox->asTexts.NumElements(); i++)
+	{
+		psText = psBox->asTexts.Get(i);
+		if ((psText->iDetail > psBox->iDetail) || (psText->uiKind != DTK_Field))
+		{
+			continue;
+		}
+		if (FindDiagramFieldName(psText->szText.Text()) == psText->szText.Text())
+		{
+			continue;
+		}
+		szType.Init(psText->szText.Text(), 0, FindDiagramFieldName(psText->szText.Text()) - psText->szText.Text() - 1);
+		szType.Append(' ');
+		iWidth = MeasureWidth((EDiagramFont)psText->uiFont, szType.Text());
+		szType.Kill();
+		psBox->iTypeWidth = (iWidth > psBox->iTypeWidth) ? iWidth : psBox->iTypeWidth;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The box's shown lines measured and stacked from its top, padded; its
 // size the widest line and the lines' heights, padded.  Lines it doesn't
 // show have no height.  A box showing nothing is one line high.
@@ -430,6 +511,7 @@ void CDiagramFonts::MeasureBox(CDiagram* pcDiagram, size uiBox)
 	int32			iWidest;
 
 	psBox = pcDiagram->GetBox(uiBox);
+	MeasureTypes(psBox);
 	iTop = DIAGRAM_PADDING_Y;
 	iWidest = 0;
 	for (i = 0; i < psBox->asTexts.NumElements(); i++)
@@ -445,6 +527,11 @@ void CDiagramFonts::MeasureBox(CDiagram* pcDiagram, size uiBox)
 		{
 			psText->iWidth = 0;
 			psText->iHeight = DIAGRAM_SEPARATOR;
+		}
+		else if (psText->uiKind == DTK_Field)
+		{
+			psText->iWidth = psBox->iTypeWidth + MeasureWidth((EDiagramFont)psText->uiFont, FindDiagramFieldName(psText->szText.Text()));
+			psText->iHeight = GetLineHeight((EDiagramFont)psText->uiFont);
 		}
 		else
 		{

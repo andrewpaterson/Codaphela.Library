@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <string.h>
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/ArrayChars.h"
 #include "Diagram.h"
@@ -60,7 +61,10 @@ void SDiagramBox::Init(const char* szSymbol, EDiagramBoxStyle eStyle)
 	this->szSymbol.Init(szSymbol ? szSymbol : "");
 	asTexts.Init();
 	uiStyle = (uint8)eStyle;
+	uiBorder = DBB_Solid;
+	uiRing = 0;
 	iDetail = 0;
+	iTypeWidth = 0;
 	iFolded = 0;
 	fImportance = 0.0f;
 	sPosition = SInt32Vec2(0, 0);
@@ -110,6 +114,10 @@ void SDiagramLine::Init(size uiFrom, size uiTo, EDiagramLineStyle eStyle, EDiagr
 	uiHead = (uint8)eHead;
 	uiTail = (uint8)eTail;
 	this->szLabel.Init(szLabel ? szLabel : "");
+	uiLabelFont = DF_Text;
+	bLabelPlaced = false;
+	sLabel = SInt32Vec2(0, 0);
+	sLabelSize = SInt32Vec2(0, 0);
 	asPoints.Init();
 }
 
@@ -166,10 +174,29 @@ bool SDiagramLine::IsNear(SInt32Vec2* psPoint, int32 iDistance)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void SDiagramKey::Init(EDiagramLineStyle eStyle, EDiagramArrow eHead, const char* szText)
+{
+	uiStyle = (uint8)eStyle;
+	uiHead = (uint8)eHead;
+	this->szText.Init(szText ? szText : "");
+}
+
+
+void SDiagramKey::Kill(void) { szText.Kill(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CDiagram::Init(void)
 {
 	masBoxes.Init();
 	masLines.Init();
+	masKeys.Init();
+	msKeyPosition = SInt32Vec2(0, 0);
+	msKeySize = SInt32Vec2(0, 0);
+	mbKeyPlaced = false;
 }
 
 
@@ -181,6 +208,11 @@ void CDiagram::Kill(void)
 {
 	size	i;
 
+	for (i = 0; i < masKeys.NumElements(); i++)
+	{
+		masKeys.Get(i)->Kill();
+	}
+	masKeys.Kill();
 	for (i = 0; i < masLines.NumElements(); i++)
 	{
 		masLines.Get(i)->Kill();
@@ -280,6 +312,36 @@ size CDiagram::AddLabelBox(const char* szSymbol, const char* szLabel)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// A row of the key: a sample of the line style with its head, and what
+// it means.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDiagram::AddKey(EDiagramLineStyle eStyle, EDiagramArrow eHead, const char* szText)
+{
+	masKeys.Add()->Init(eStyle, eHead, szText);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where a layout put the key, and how big it is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDiagram::PlaceKey(SInt32Vec2 sPosition, SInt32Vec2 sSize)
+{
+	msKeyPosition = sPosition;
+	msKeySize = sSize;
+	mbKeyPlaced = true;
+}
+
+
+size CDiagram::NumKeys(void) const { return masKeys.NumElements(); }
+SDiagramKey* CDiagram::GetKey(size uiKey) { return masKeys.SafeGet(uiKey); }
+bool CDiagram::IsKeyPlaced(void) const { return mbKeyPlaced; }
+SInt32Vec2 CDiagram::GetKeyPosition(void) const { return msKeyPosition; }
+SInt32Vec2 CDiagram::GetKeySize(void) const { return msKeySize; }
 size CDiagram::NumBoxes(void) const { return masBoxes.NumElements(); }
 SDiagramBox* CDiagram::GetBox(size uiBox) { return masBoxes.SafeGet(uiBox); }
 size CDiagram::NumLines(void) const { return masLines.NumElements(); }
@@ -494,5 +556,35 @@ void CDiagram::GetBounds(SInt32Vec2* psMinimum, SInt32Vec2* psMaximum)
 			if (!bAny || (psPoint->y > psMaximum->y)) { psMaximum->y = psPoint->y; }
 			bAny = true;
 		}
+		if (psLine->bLabelPlaced)
+		{
+			if (!bAny || (psLine->sLabel.x - psLine->sLabelSize.x / 2 < psMinimum->x)) { psMinimum->x = psLine->sLabel.x - psLine->sLabelSize.x / 2; }
+			if (!bAny || (psLine->sLabel.y - psLine->sLabelSize.y / 2 < psMinimum->y)) { psMinimum->y = psLine->sLabel.y - psLine->sLabelSize.y / 2; }
+			if (!bAny || (psLine->sLabel.x + psLine->sLabelSize.x / 2 > psMaximum->x)) { psMaximum->x = psLine->sLabel.x + psLine->sLabelSize.x / 2; }
+			if (!bAny || (psLine->sLabel.y + psLine->sLabelSize.y / 2 > psMaximum->y)) { psMaximum->y = psLine->sLabel.y + psLine->sLabelSize.y / 2; }
+			bAny = true;
+		}
 	}
+	if (mbKeyPlaced)
+	{
+		if (!bAny || (msKeyPosition.x < psMinimum->x)) { psMinimum->x = msKeyPosition.x; }
+		if (!bAny || (msKeyPosition.y < psMinimum->y)) { psMinimum->y = msKeyPosition.y; }
+		if (!bAny || (msKeyPosition.x + msKeySize.x > psMaximum->x)) { psMaximum->x = msKeyPosition.x + msKeySize.x; }
+		if (!bAny || (msKeyPosition.y + msKeySize.y > psMaximum->y)) { psMaximum->y = msKeyPosition.y + msKeySize.y; }
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A field's name in its text (DTK_Field): after the tab following its
+// type; the whole text if it has no tab.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* FindDiagramFieldName(const char* szField)
+{
+	const char*	szTab;
+
+	szTab = strchr(szField, '\t');
+	return (szTab != NULL) ? szTab + 1 : szField;
 }

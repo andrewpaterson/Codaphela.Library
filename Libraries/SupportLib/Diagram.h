@@ -40,6 +40,13 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #define DIAGRAM_SEPARATOR			16		//The space a rule between a class's sections takes.
 #define DIAGRAM_DASH				24		//A dashed line's dashes, and the gaps between them.
 #define DIAGRAM_MARGIN				8		//Round a diagram, so its edges' strokes aren't cut.
+#define DIAGRAM_HEAVY				14		//A line held by value's width.
+#define DIAGRAM_DOT					4		//A dotted line's and border's dots' radius.
+#define DIAGRAM_DOT_GAP				16		//From one dot's centre to the next's.
+#define DIAGRAM_KEY_SAMPLE			200		//A key's sample line's length.
+#define DIAGRAM_KEY_TEXT			248		//From a key's sample line's start to its text.
+#define DIAGRAM_KEY_ROW				104		//A key's rows' height, two to a row.
+#define DIAGRAM_KEY_TOP				56		//Between the diagram and its key's first row's line.
 
 
 //A text line's font: the website's and the IDE's text font (Inter) or code font (JetBrains Mono NL), each regular or
@@ -50,6 +57,8 @@ enum EDiagramFont
 	DF_TextBold,
 	DF_Code,
 	DF_CodeBold,
+	DF_TextSmall,	//The text font at three quarters of an em: a box's notes, the key.
+	DF_CodeSmall,	//The code font at 13/16 of an em: fields and a line's label in a ring diagram.
 
 	DF_NumFonts
 };
@@ -63,6 +72,7 @@ enum EDiagramTextKind
 	DTK_Member,		//A field or a method of a class.
 	DTK_Separator,	//The rule between a class's sections; it has no text.
 	DTK_Note,		//What isn't shown: "+12 more", "(4 fields)".
+	DTK_Field,		//A field as its type and name, a tab between: the box's names start in one column.
 
 	DTK_NumKinds
 };
@@ -87,8 +97,23 @@ enum EDiagramLineStyle
 	DLS_Base,		//To a base class.
 	DLS_Holds,		//To what a class holds.
 	DLS_Uses,		//To what a class uses: dashed.
+	DLS_Value,		//To what a class holds by value: heavy.
+	DLS_Overrides,	//To an ancestor further up whose virtuals a class overrides: dashed.
+	DLS_Body,		//To what only a class's function bodies name: dotted.
+	DLS_Outer,		//One step further out (a ring diagram's ring 2): quieter.
 
 	DLS_NumStyles
+};
+
+
+//A box's border, matching its line's (a ring diagram's ring 1).
+enum EDiagramBorder
+{
+	DBB_Solid,
+	DBB_Dashed,
+	DBB_Dotted,
+
+	DBB_NumBorders
 };
 
 
@@ -133,7 +158,10 @@ struct SDiagramBox
 	CChars				szSymbol;		//The symbol key of what it stands for (a class's); a flowchart's node's id.
 	CArrayDiagramTexts	asTexts;
 	uint8				uiStyle;		//EDiagramBoxStyle.
+	uint8				uiBorder;		//EDiagramBorder.
+	uint8				uiRing;			//In a ring diagram (CDiagramLayout::LayoutRings): 0 the centre, 1 or 2.
 	int32				iDetail;		//Its lines of this detail or less are shown.
+	int32				iTypeWidth;		//Its fields' type column, set when it is measured.
 	//noinspection UnusedField: TestDiagram reads it, which the analysed solutions don't build; the IDE's class explorer is to.
 	int32				iFolded;		//A folded group's boxes; 0 for any other box.
 	float32				fImportance;	//What chooses its detail when space runs out: higher keeps more.
@@ -156,7 +184,11 @@ struct SDiagramLine
 	uint8				uiStyle;		//EDiagramLineStyle.
 	uint8				uiHead;			//EDiagramArrow at uiTo's end.
 	uint8				uiTail;			//EDiagramArrow at uiFrom's end.
-	CChars				szLabel;
+	CChars				szLabel;		//Its rows one above another, a line feed between.
+	uint8				uiLabelFont;	//EDiagramFont: the text font unless set.
+	bool				bLabelPlaced;	//A layout placed the label, centred at sLabel, sLabelSize big; else it is at the line's middle.
+	SInt32Vec2			sLabel;
+	SInt32Vec2			sLabelSize;
 	CArrayInt32Vec2		asPoints;
 
 	void	Init(size uiFrom, size uiTo, EDiagramLineStyle eStyle, EDiagramArrow eHead, EDiagramArrow eTail, const char* szLabel);
@@ -165,8 +197,21 @@ struct SDiagramLine
 };
 
 
+//A row of a diagram's key: a sample of a line and what it means.
+struct SDiagramKey
+{
+	uint8		uiStyle;		//EDiagramLineStyle.
+	uint8		uiHead;			//EDiagramArrow.
+	CChars		szText;
+
+	void	Init(EDiagramLineStyle eStyle, EDiagramArrow eHead, const char* szText);
+	void	Kill(void);
+};
+
+
 typedef CArrayTemplate<SDiagramBox>		CArrayDiagramBoxes;
 typedef CArrayTemplate<SDiagramLine>	CArrayDiagramLines;
+typedef CArrayTemplate<SDiagramKey>		CArrayDiagramKeys;
 
 
 //What a point on a diagram hits (CDiagram::HitTest).
@@ -198,12 +243,16 @@ struct SDiagramHit
 //each box and member line carries its symbol key, levels of detail are data (a box's lines each say the least detail
 //they are shown at), folded groups are boxes of their own, a point is hit tested, and a diagram made again keeps the
 //places its boxes had (KeepPlaces).  Styles are kinds (EDiagramBoxStyle, EDiagramLineStyle, EDiagramTextKind), never
-//colours.
+//colours.  A key to its lines, if it has one, is drawn where its layout puts it.
 class CDiagram
 {
 protected:
 	CArrayDiagramBoxes	masBoxes;
 	CArrayDiagramLines	masLines;
+	CArrayDiagramKeys	masKeys;
+	SInt32Vec2			msKeyPosition;		//The key's top left, and its size: set by a layout.
+	SInt32Vec2			msKeySize;
+	bool				mbKeyPlaced;
 
 public:
 	void			Init(void);
@@ -215,6 +264,8 @@ public:
 	//noinspection UnusedLibraryFunction: TestDiagram calls it, which the analysed solutions don't build; the IDE's class explorer is to.
 	size			AddFolded(int32 iBoxes, const char* szText);
 	size			AddLabelBox(const char* szSymbol, const char* szLabel);
+	void			AddKey(EDiagramLineStyle eStyle, EDiagramArrow eHead, const char* szText);
+	void			PlaceKey(SInt32Vec2 sPosition, SInt32Vec2 sSize);
 
 	size			NumBoxes(void) const;
 	SDiagramBox*	GetBox(size uiBox);
@@ -223,6 +274,11 @@ public:
 	size			FindBox(const char* szSymbol);
 	size			NumShown(size uiBox);
 	SDiagramText*	GetShown(size uiBox, size uiShown);
+	size			NumKeys(void) const;
+	SDiagramKey*	GetKey(size uiKey);
+	bool			IsKeyPlaced(void) const;
+	SInt32Vec2		GetKeyPosition(void) const;
+	SInt32Vec2		GetKeySize(void) const;
 
 	//noinspection UnusedLibraryFunction: TestDiagram calls it, which the analysed solutions don't build; the IDE's class explorer is to.
 	bool			HitTest(SInt32Vec2* psPoint, SDiagramHit* psHit);
@@ -230,6 +286,9 @@ public:
 	size			KeepPlaces(CDiagram* pcBefore);
 	void			GetBounds(SInt32Vec2* psMinimum, SInt32Vec2* psMaximum);
 };
+
+
+const char* FindDiagramFieldName(const char* szField);
 
 
 #endif // __DIAGRAM_H__

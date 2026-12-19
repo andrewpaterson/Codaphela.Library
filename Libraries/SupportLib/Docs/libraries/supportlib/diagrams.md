@@ -19,10 +19,15 @@ the model already, though the site uses little of it.
   member's symbol key too.
 - **Folded groups** are boxes of their own ([`CDiagram::AddFolded`]), standing for boxes not drawn: "+12 more".
 - **Styles are kinds, never colours**: a box is a box, the centre, a minor box or a folded group
-  ([`EDiagramBoxStyle`]); a line a flow, a base, a held class or a used one ([`EDiagramLineStyle`]); a text line a
-  title, a label, a member, a separator or a note ([`EDiagramTextKind`]), in the text or the code font, regular or
-  bold ([`EDiagramFont`]).  The website maps them to CSS classes styled with Material's colours, so dark mode works;
+  ([`EDiagramBoxStyle`]), its border solid, dashed or dotted ([`EDiagramBorder`]); a line a flow, a base, a class
+  held by pointer or by value, one used in declarations or only in bodies, an ancestor whose virtuals are overridden,
+  or one a step further out ([`EDiagramLineStyle`]); a text line a title, a label, a member, a field (its type and
+  name in two columns), a separator or a note ([`EDiagramTextKind`]), in the text or the code font, regular, bold or
+  small ([`EDiagramFont`]).  The website maps them to CSS classes styled with Material's colours, so dark mode works;
   the IDE maps them to its theme.
+- **A line's label** is rows one above another, in a font of its own; a layout may place it
+  ([`SDiagramLine`]'s `bLabelPlaced`), else it is at the line's middle.  A **key** ([`CDiagram::AddKey`]) lists
+  what the lines mean, under the diagram where its layout puts it.
 - **Arrowheads** at either end: none, open, a triangle or a diamond, filled or hollow ([`EDiagramArrow`]), enough
   for flowcharts and UML's inheritance, composition and aggregation.
 - **Hit testing**: [`CDiagram::HitTest`] says what a point is on: a shown line of a box's text, else the box, else a
@@ -78,6 +83,21 @@ that is limited or free, a direction and whether it may turn.  The website is a 
 Not done yet: a wrapped fan's lines share the channels between rows (a shared trunk would be cleaner), and every
 line out of a box leaves from the middle of its side.
 
+## Rings
+
+The class explorer's and the class pages' diagrams are rings ([`CDiagramRingLayout`], DiagramPlan.txt C5): the
+centre box in the middle, ring 1 on an ellipse round it and ring 2 beyond, each box's ring in its `uiRing`.  The
+rules are the prototype's (HCP65-IDE's `reports/Class explorer measurements/radial.py`), settled with the user class
+by class.  Ring 1 is packed round the ellipse by its boxes' sizes, from the top, then spread evenly; the ellipse is
+wider than tall, as names are.  Each ring 1 line's label slides along its line from six tenths of the way out,
+nearer and further in turn, until it is clear of the boxes and the labels before it; only if one has no clear spot
+does the ellipse grow.  Each ring 2 box goes round the ring 1 box its line comes from, facing away from the centre
+first, then turned (at most 100 degrees, so it stays on that box's outer side) and moved further out, to the
+nearest spot where it overlaps no box or label, covers no line and its own line crosses none; if no spot is clear,
+the one crossing least, and the whole of ring 2 is placed again with those crossing first, keeping the order that
+crosses least.  A few crossings in a big fan are accepted (the user, 2026-12-19).  The key, if the diagram has one,
+goes under it all.
+
 ## Drawing
 
 [`PaintDiagram`] walks a laid out diagram for a painter ([`CDiagramPainter`]), everything as filled paths made by
@@ -109,5 +129,9 @@ file with `Input/SVG/Writer-expected.svg`, the only expected file: it guards the
 checked by their properties.  [`TestSupportLib/TestDiagramLayout.cpp`] does that: the compiler's flowchart in the
 site's column and in a wide place, twelve derived classes wrapped, detail dropped least important first, and the
 lines' dashes and arrowheads; no boxes overlap, no line passes through a box, the compiler's lines don't cross, and
-every shown line of text fits its box.  [`TestSupportLib/TestDiagramPaint.cpp`] checks the parts a painter is given
+every shown line of text fits its box.  [`TestSupportLib/TestDiagramRings.cpp`] lays out the prototype's ten ring
+diagrams (CSpriteMap, CImage, CCPPIndex, CW65C816 and CTrueTypeFont, out and in; `Input/Diagrams/Rings.txt`, written
+by the prototype's `export_rings.py`): every box placed, no boxes or labels overlap, each label on its own line,
+each ring 2 box on its ring 1 box's outer side, the key under it, and no more ring 2 lines crossing than the
+prototype's 17.  [`TestSupportLib/TestDiagramPaint.cpp`] checks the parts a painter is given
 and their order, a flowchart's label box, and the glyph outlines' place against the measured widths.

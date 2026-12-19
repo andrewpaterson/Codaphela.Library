@@ -33,6 +33,7 @@ enum EDiagramPart
 	DP_Hollow,		//A hollow arrowhead's inside.
 	DP_Border,		//A box's border, and the rules between a class's sections.
 	DP_Fill,		//A box's inside.
+	DP_Halo,		//Behind a placed line label: the background.
 
 	DP_NumParts
 };
@@ -48,8 +49,9 @@ enum EDiagramAnchor
 
 //Design page: Docs/libraries/supportlib/diagrams.md
 //What a laid out diagram is painted onto: the website's SVG (WriteDiagramSVG) or the IDE's image (WindowLib's
-//CRichFlowchart).  PaintDiagram calls it for each line, under the boxes, then each placed box, giving each its
-//paths in diagram units (1/64 em, y down) and its text by its baseline; so both draw the same shapes.
+//CRichFlowchart).  PaintDiagram calls it for each line, under the boxes, then each placed box, then the labels a
+//layout placed and the key, giving each its paths in diagram units (1/64 em, y down) and its text by its baseline;
+//so both draw the same shapes.
 class CDiagramPainter
 {
 public:
@@ -58,8 +60,8 @@ public:
 	virtual void	BeginBox(SDiagramBox* psBox) =0;
 	virtual void	EndBox(SDiagramBox* psBox) =0;
 	virtual void	Path(CVectorPath* pcPath, EDiagramPart ePart) =0;
-	virtual void	Text(int32 iX, int32 iBaseline, SDiagramText* psText, EDiagramAnchor eAnchor) =0;		//A box's line of text.
-	virtual void	LineLabel(int32 iX, int32 iBaseline, const char* szLabel) =0;		//A line's label, centred on iX.
+	virtual void	Text(int32 iX, int32 iBaseline, const char* szText, EDiagramFont eFont, EDiagramTextKind eKind, EDiagramAnchor eAnchor) =0;		//A box's text, or a key's.
+	virtual void	LineLabel(int32 iX, int32 iBaseline, const char* szText, EDiagramFont eFont) =0;		//A row of a line's label, centred on iX.
 };
 
 
