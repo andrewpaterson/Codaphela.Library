@@ -20,6 +20,8 @@ along with Codaphela InputLib.  If not, see <http://www.gnu.org/licenses/>.
 Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/PointerRemapper.h"
+#include "BaseLib/TypeNames.h"
 #include "InputSourceChannel.h"
 #include "InputSourceValue.h"
 
@@ -33,6 +35,11 @@ void CInputSouceChannel::Init(CInputSourceValue* pcSourceValue, int iChannel, EI
 	miChannel = iChannel;
 	memcpy(mTest, szTest, 8);
 	meCompare = eCompare;
+	mbResolved = false;
+	mbDirect = false;
+	meType = PT_Undefined;
+	miByteOffset = 0;
+	miByteSize = 0;
 }
 
 
@@ -84,6 +91,70 @@ bool CompareInputValues(void* pvValue, void* pvTest, EInputSourceChannelComparat
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Works out once whether the channel can be read straight from a packet,
+// rather than through the data format's channel accessor at every Compare.
+//
+//////////////////////////////////////////////////////////////////////////
+void CInputSouceChannel::Resolve(void)
+{
+	CChannel*		pcChannel;
+	EPrimitiveType	eType;
+
+	mbResolved = true;
+	mbDirect = false;
+	pcChannel = mpcSourceValue->GetDataFormat()->Get(miChannel);
+	if (pcChannel == NULL)
+	{
+		return;
+	}
+
+	eType = pcChannel->eType;
+	meType = eType;
+	switch (eType)
+	{
+	case PT_int8:
+	case PT_int16:
+	case PT_int32:
+	case PT_int64:
+	case PT_uint8:
+	case PT_uint16:
+	case PT_uint32:
+	case PT_uint64:
+	case PT_char8:
+	case PT_float32:
+	case PT_float64:
+	case PT_bool:
+		break;
+	default:
+		return;
+	}
+
+	if (pcChannel->Is8BitAligned() && !pcChannel->bReverse && (pcChannel->miByteSize == gcTypeNames.GetByteSize(eType)) && (pcChannel->miByteSize <= 8))
+	{
+		mbDirect = true;
+		miByteOffset = pcChannel->miByteOffset;
+		miByteSize = pcChannel->miByteSize;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether Compare reads the channel straight from the packet.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CInputSouceChannel::IsDirect(void)
+{
+	if (!mbResolved)
+	{
+		Resolve();
+	}
+	return mbDirect;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CInputSouceChannel::Compare(void* pvData)
@@ -92,12 +163,25 @@ bool CInputSouceChannel::Compare(void* pvData)
 	char				sValue[8];
 	EPrimitiveType		eType;
 
-	pcChannel = mpcSourceValue->GetDataFormat()->Get(miChannel);
-	eType = pcChannel->eType;
-	mpcSourceValue->GetDataFormat()->GetAsNative(sValue, miChannel, pvData);
-	if ((eType >= PRIMTIVE_OPERATOR_END) && (eType < NUM_PRIMITIVE_TYPES))
+	if (!mbResolved)
 	{
-		eType = PT_uint8;
+		Resolve();
+	}
+
+	if (mbDirect)
+	{
+		memcpy(sValue, RemapSinglePointer(pvData, miByteOffset), miByteSize);
+		eType = meType;
+	}
+	else
+	{
+		pcChannel = mpcSourceValue->GetDataFormat()->Get(miChannel);
+		eType = pcChannel->eType;
+		mpcSourceValue->GetDataFormat()->GetAsNative(sValue, miChannel, pvData);
+		if ((eType >= PRIMTIVE_OPERATOR_END) && (eType < NUM_PRIMITIVE_TYPES))
+		{
+			eType = PT_uint8;
+		}
 	}
 
 	switch (eType)

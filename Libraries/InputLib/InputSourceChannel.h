@@ -22,6 +22,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __INPUT_SOURCE_CHANNEL_H__
 #define __INPUT_SOURCE_CHANNEL_H__
+#include "BaseLib/DataTypes.h"
 #include "StandardLib/SetType.h"
 
 enum EInputSourceChannelComparator
@@ -48,6 +49,14 @@ protected:
 												//mTest is the value that is tested by the comparator.  ie:  Match = 'Channel' 'Compare' 'Test'
 	CInputSourceValue*				mpcSourceValue;
 
+	//Where the channel is in a packet, worked out at the first Compare (the data format's channels are placed when
+	//it is Done): a whole number of bytes, in order, of a type Compare knows is read straight from the packet.
+	bool							mbResolved;
+	bool							mbDirect;
+	EPrimitiveType					meType;
+	size							miByteOffset;
+	size							miByteSize;
+
 public:
 	void							Init(CInputSourceValue* pcSourceValue, int iChannel, EInputSourceChannelComparator eCompare, const char* szTest);
 	void							Kill(void);
@@ -56,6 +65,10 @@ public:
 	int								GetChannel(void) const;
 	EInputSourceChannelComparator	GetCompare(void) const;
 	const char*						GetTest(void) const;
+	bool							IsDirect(void);
+
+protected:
+	void							Resolve(void);
 
 };
 
