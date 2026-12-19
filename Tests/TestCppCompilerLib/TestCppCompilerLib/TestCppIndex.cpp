@@ -210,10 +210,17 @@ void Reset()\n\
 	AssertSize(2, pcSymbol->NumLocations());
 	AssertNotNull(pcSymbol->GetDeclaration());
 	AssertNotNull(pcSymbol->GetDefinition());
+	AssertPointer(pcSymbol->GetDeclaration(), pcSymbol->GetDeclarationOrDefinition());
 
 	pcSymbol = cIndex.FindSymbol("Reset()");
 	AssertNotNull(pcSymbol);
 	AssertSize(3, pcSymbol->NumLocations());
+
+	//Only its definition declares it.
+	pcSymbol = cIndex.FindSymbol("Call()");
+	AssertNotNull(pcSymbol);
+	AssertNull(pcSymbol->GetDeclaration());
+	AssertPointer(pcSymbol->GetDefinition(), pcSymbol->GetDeclarationOrDefinition());
 
 	pcSymbol = cIndex.FindSymbol("Print(char const*, ...)");
 	AssertNotNull(pcSymbol);

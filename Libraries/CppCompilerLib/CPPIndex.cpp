@@ -227,6 +227,21 @@ SCPPIndexLocation* CCPPIndexSymbol::GetDeclaration(void)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// Where the symbol is first declared, its definition if only that
+// declares it, NULL if neither is known.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPIndexLocation* CCPPIndexSymbol::GetDeclarationOrDefinition(void)
+{
+	SCPPIndexLocation*	psLocation;
+
+	psLocation = GetDeclaration();
+	return psLocation ? psLocation : GetDefinition();
+}
+
+
 size CCPPIndexSymbol::NumLocations(void) const { return masLocations.NumElements(); }
 SCPPIndexLocation* CCPPIndexSymbol::GetLocation(size uiIndex) { return masLocations.Get(uiIndex); }
 

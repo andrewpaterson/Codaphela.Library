@@ -336,6 +336,7 @@ public:
 	SCPPIndexLocation*	GetLocation(size uiIndex);
 	SCPPIndexLocation*	GetDefinition(void);
 	SCPPIndexLocation*	GetDeclaration(void);
+	SCPPIndexLocation*	GetDeclarationOrDefinition(void);
 };
 
 
