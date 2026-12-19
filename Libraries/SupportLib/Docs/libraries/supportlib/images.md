@@ -222,39 +222,6 @@ Each has a page of its own, made from the description beside its header: [CBaseM
 [CBlockMap](classes/CBlockMap.md), [CSpriteMap](classes/CSpriteMap.md), [CTileMap](classes/CTileMap.md) and
 [CGeometryMap](classes/CGeometryMap.md).
 
-A sprite map, what it derives from, what holds it and what it holds (a filled diamond owns, a hollow one shares, an
-arrow points at, a dashed arrow uses):
-
-```mermaid
-classDiagram
-    accTitle: SupportLib's maps around CSpriteMap
-    CObject <|-- CBaseMap
-    CBaseMap <|-- CBlockMap
-    CBlockMap <|-- CSpriteMap
-    class CSpriteMap {
-        #CArraySprite masSprites
-        #CArrayImageCel maCels
-        #CArrayImageBlitter maBlitters
-        #Ptr~CImageCelBlitterCache~ mpCache
-        #Ptr~CImage~ mpViewport
-        +AddSprite(Ptr~CImageCel~ pCel, int32 x, int32 y) bool
-        +BlitClipped(pcViewportRect, pcClip, bEnsureBlitters) bool
-        +WriteToImage() Ptr~CImage~
-    }
-    CLabel *-- CSpriteMap : mpSpriteMap
-    CTextAreaLayout *-- CSpriteMap : mpSpriteMap
-    CCircuitCanvasDraw *-- CSpriteMap : mpSprites
-    CCircuitPainter o-- CSpriteMap : mpcSprites
-    CMapFontDraw --> CSpriteMap : mpMap
-    CMaps o-- CBaseMap : AddMap
-    CSpriteMap *-- SSprite : masSprites
-    CSpriteMap o-- CImageCel : maCels
-    CSpriteMap *-- CImageBlitter : maBlitters
-    CSpriteMap --> CImageCelBlitterCache : mpCache
-    CSpriteMap --> CImage : mpViewport
-    CSpriteMap ..> CInt32Rect
-```
-
 ### Sprite maps
 
 A sprite is plain data, an [`SSprite`]: a position and the index of its cel.  The map keeps each cel it draws once

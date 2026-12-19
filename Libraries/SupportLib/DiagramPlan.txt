@@ -245,6 +245,11 @@ F. Class diagrams (when a page needs one)
       Built 2026-12-19 on images.md: the example, its holders' and its own field names checked against the code,
       without CTileMap (laid out among the holders, its base line crossed them, and it says nothing about sprite
       maps), and BlitClipped's parameter types left out so the diagram fits the column.
+      Taken off images.md 2026-12-19 (the user, once the class pages were built): CSpriteMap's class page draws the
+      same from the index on every build, and a design page wants a hand-written class diagram only for a view the
+      generated ones can't give (several classes working together, members chosen to explain one idea).  The example
+      stays in TestSupportLib, the IDE's docs-preview check page and TestIndexLib; the site has no class diagram until
+      a page needs one.
   F5: Importance ranked automatically, by the shared importance function (constraint 2; until the explorer's step
       0 chooses its measure, the placeholder: the files naming each box's class), and a box ranked below the
       diagram's subject is drawn lighter.  A box naming no class
