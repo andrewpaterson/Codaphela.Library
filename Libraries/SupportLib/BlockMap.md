@@ -39,11 +39,6 @@ does; a tile map does when one of its layers does.
 
 Drops the map's blitters, to be made again on the next draw that ensures them.
 
-### [`CBlockMap::TileMapAbstract`]
-
-Does nothing.  [`CSpriteMap`] and [`CTileMap`] override it with an empty body, and CBlockMap's other pure virtual
-functions make it abstract without it.
-
 ### [`CBlockMap::SetBlitterCache`]
 
 The cache the map's blitters come from ([`CImageCelBlitterCache`]), its viewport's: whatever draws a cel onto that

@@ -58,8 +58,6 @@ public:
 	void				SetViewport(Ptr<CImage> pViewport) override;
 
 	Ptr<CTileLayer>		GetTileLayer(int iIdentifier);
-
-	void				TileMapAbstract(void) override {}
 };
 
 

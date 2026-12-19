@@ -104,8 +104,6 @@ public:
 	bool						HasCelBlitters(void) override;
 	bool						UsesCelBlitters(void) override;
 
-	void						TileMapAbstract(void) override {}
-
 protected:
 	size						AddCel(CImageCel* pcCel);
 	bool						CreateCelBlitter(size uiCel);

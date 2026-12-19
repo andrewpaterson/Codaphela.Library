@@ -326,7 +326,7 @@ is a subclass named after its vector, `C<Type>Rect`.
 - Saving maps: every map's Save and Load return false ([`CTileMap::Save`], [`CSpriteMap::Save`],
   [`CGeometryMap::Save`]), so an object graph holding a map can't be saved.
 - [`CBaseMap::Activate`] and [`CBaseMap::Deactivate`] set a flag nothing reads: an inactive map is still drawn.
-- [`CBlockMap::TileMapAbstract`] does nothing, and [`CSpriteMap::BeginChange`] and [`CSpriteMap::EndChange`] are empty.
+- [`CSpriteMap::BeginChange`] and [`CSpriteMap::EndChange`] are empty.
 - A layer added to a tile map ([`CTileMap::AddLayer`]) after the map was given its viewport and cache has neither until
   they are given again.
 - Whether plain sprites made laying text out faster wasn't measured.

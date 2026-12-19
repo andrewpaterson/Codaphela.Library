@@ -50,8 +50,6 @@ public:
 	virtual bool	UsesCelBlitters(void) =0;
 	virtual void	ClearCelBlitters(void) =0;
 
-	virtual	void	TileMapAbstract(void) =0;
-
 	virtual	void	SetBlitterCache(Ptr<CImageCelBlitterCache> pCache) =0;
 };
 
