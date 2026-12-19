@@ -1,4 +1,4 @@
-Status: in progress 2026-12-18 — stages 1 to 5 built (the user: "Build 1 to 5"): A1, A2, B, C, D and E; F not started
+Status: in progress 2026-12-19 — stages 1 to 5 built (the user: "Build 1 to 5"): A1, A2, B, C1 to C4, D and E; C5 (ring layouts) and F not started
 Next: F, when a page needs a class diagram; the class explorer's stages (ClassExplorerPlan.txt) after the questions
 Waiting on the user: the questions at the end
 
@@ -73,7 +73,8 @@ Order across the three plans (agreed 2026-12-18)
       two flowcharts against today's.
    6. The IDE's preview: F3, CRichFlowchart a viewer of the model.
    7. The shared IndexLib parts: ClassExplorerPlan.txt steps 0 and 2 (the importance function for classes and
-      methods, with stage 2's measure; the rings, budgets and folding), used by the site and the explorer.
+      methods, with stage 2's measure; the rings, budgets and folding), used by the site and the explorer; and
+      C5, the ring layout they are drawn with.
    8. Class diagrams in pages: F1, F2, F4, F5, F6.
    9. Class pages, the pilot: DocsPlan.txt J1 to J4 and J7 (SupportLib's maps).  (user) the format on real pages.
   10. Documentation-aware refactorings: DocsPlan.txt J5, before the bulk of the write-up.
@@ -146,6 +147,27 @@ C. Diagram model and flowcharts (SupportLib)
   diamonds and the CSS classes.  Rendered with librsvg (Python's gi) to look at: legible.  Not done: a wrapped fan's
   lines share the channels between rows (a shared trunk would be cleaner), and lines out of one box all leave from
   its bottom centre.
+  C5: Ring layouts (the user, 2026-12-19: "SupportLib's layout code is going to need to learn how to layout ring").
+      The class explorer's and the class pages' diagrams (HCP65-IDE's ClassExplorerPlan.txt step 3, DocsPlan.txt J3)
+      are rings, not layers: CDiagramLayout learns them beside its layered layout, in the same model, so the site's
+      SVG (B) and the IDE's CRichFlowchart (F3) draw the same rings.  What a ring diagram shows is chosen in IndexLib
+      (ClassExplorerPlan.txt step 2); this lays it out.  The rules are the prototype's, HCP65-IDE's
+      reports/Class explorer measurements/radial.py, which the user settled class by class:
+      - the centre box in the middle; ring 1 on an ellipse round it, wider than tall, packed by box size and spread
+        evenly, as large as its boxes and labels need;
+      - each line's label (a field, up to 3 functions) one row above another in the code font, sliding along its
+        line from six tenths of the way out, nearer and further in turn, until clear of the boxes and the other
+        labels; only if none is free does the ring grow;
+      - ring 2 round the ring 1 class leading to it, on its outer side, at the nearest spot overlapping no box or
+        label, covering no line and with its own line crossing none; the least crossing spot if none is clear, the
+        order retried with those crossing first (a few crossings in a big fan are accepted);
+      - the site's drawing has a key to the lines under it; the IDE's has none.
+      New in the model: line styles for overriding an ancestor's virtuals (dashed, hollow triangle), held by value
+      (heavy), named only in bodies (dotted, round dots as paths) and ring 2's quieter line; ring 1 box borders
+      dashed and dotted to match; both heads one size.
+      Tested by its properties (constraint 4) on the prototype's classes (CSpriteMap, CImage, CCPPIndex, CW65C816,
+      CTrueTypeFont): no boxes or labels overlap, every label touches its own line, ring 2 is on its ring 1 class's
+      outer side, and no more lines cross than the prototype's (17 over the ten diagrams, 2026-12-19).
 
 D. hcp65index -diagrams (HCP65-IDE)
 -----------------------------------
