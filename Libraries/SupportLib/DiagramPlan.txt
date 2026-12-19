@@ -1,5 +1,4 @@
-Status: in progress 2026-12-19 — stages 1 to 8 built but F5 and F6 (the user: "Build 1 to 5", then "Build everything from 6 to 10"): A1, A2, B, C1 to C5, D, E, F1 to F4; of the answers to stages 6 to 10's questions (the user: "Build the decided") CRichDiagram, 13 px heads, underlined statics, the subject and C++ return types built
-Next: F5 and F6 on symbols.txt and relations.txt
+Status: in progress 2026-12-19 — stages 1 to 8 built, F5 and F6 too (the user: "Build 1 to 5", then "Build everything from 6 to 10"): A1, A2, B, C1 to C5, D, E, F1 to F4; of the answers to stages 6 to 10's questions (the user: "Build the decided") CRichDiagram, 13 px heads, underlined statics, the subject and C++ return types built
 Waiting on the user: question 7, the lightbox click and dark mode tried in a browser
 
 The website's diagrams drawn by our own code (plan, 2026-12-18)
@@ -255,9 +254,16 @@ F. Class diagrams (when a page needs one)
       diagram's subject is drawn lighter.  A box naming no class
       in the index is an error, as a reference naming nothing is.  A diagram's look can change as code elsewhere
       grows; that is accepted.
+      Built 2026-12-19 (hcp65index -diagrams -table Website/.symbols): the user chose the explorer's pick, as the
+      importance function ranks classes from a centre and can't rank the subject itself: around the subject, a box
+      CClassRings::Choose wouldn't draw on either side (ring 1, ring 2's 12 most important) is lighter, an everyday
+      class among them; a box naming no class is an error.  The links are relations.txt, read by
+      CClassRelations::Read.  The IDE's preview doesn't rank yet.
   F6: Each member line's name (mpViewport, AddSprite) must be a field or method of its class in the index, or the
       build fails as a reference naming nothing does.  Types and parameters stay free text, so a long signature
       can be shortened, and a type strict Mermaid can't write (CHashMapTemplate<CImageCel*, size>) simplified.
+      Built 2026-12-19: each name resolved as a page's reference is (CReferenceResolver, an inherited member too)
+      against symbols.txt; an error at its line.  The IDE's preview doesn't check yet.
 
   The example: CSpriteMap, picked at random from SupportLib's moderately used classes (named in 10 to 21 files of
   the libraries' and the IDE's code; it was in 11, and is in 13 counting LogiCim's application too, as the counts
