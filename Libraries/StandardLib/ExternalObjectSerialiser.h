@@ -24,7 +24,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ExternalObjectWriter.h"
 #include "DependentWriteObjects.h"
 #include "ObjectDescriptions.h"
-#include "ObjectDescriptions.h"
 
 
 //Writes an object and everything it points to through an external writer.  With bDescribed the file has field

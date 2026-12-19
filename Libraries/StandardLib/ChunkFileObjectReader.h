@@ -21,6 +21,8 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __CHUNK_FILE_OBJECT_READER_H__
 #define __CHUNK_FILE_OBJECT_READER_H__
 #include "BaseLib/ChunkFileFileSystem.h"
+#include "BaseLib/ChunkFileFile.h"
+#include "BaseLib/FileBasic.h"
 #include "ExternalObjectReader.h"
 
 
@@ -37,6 +39,10 @@ public:
 	CSerialisedObject*	Read(OIndex oi) override;
 	CSerialisedObject*	Read(const char* szObjectName) override;
 	bool				ReadDescriptions(CObjectDescriptions* pcDescriptions) override;
+
+protected:
+	bool				OpenChunk(const char* szChunkName, CChunkFileFile* pcChunkFile, CFileBasic* pcFile);
+	bool				CloseChunk(CChunkFileFile* pcChunkFile, CFileBasic* pcFile);
 };
 
 

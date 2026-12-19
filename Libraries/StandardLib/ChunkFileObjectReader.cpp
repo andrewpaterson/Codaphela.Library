@@ -74,21 +74,14 @@ CSerialisedObject* CChunkFileObjectReader::Read(const char* szChunkName)
 	CChunkFileFile		cChunkFile;
 	CFileBasic			cFileBasic;
 
-	if (!mpcChunkFile->ReadChunkBegin(szChunkName))
+	if (!OpenChunk(szChunkName, &cChunkFile, &cFileBasic))
 	{
 		return NULL;
 	}
-
-	cChunkFile.Init(mpcChunkFile->GetChunkFile());
-	cFileBasic.Init(&cChunkFile);
-	cFileBasic.Open(EFM_Read);
 	pcSerialised = ReadSerialised(&cFileBasic);
-	cFileBasic.Close();
-	cFileBasic.Kill();
-	cChunkFile.Kill();
 
 	//The chunk is ended whether or not it could be read.
-	if (!mpcChunkFile->ReadChunkEnd())
+	if (!CloseChunk(&cChunkFile, &cFileBasic))
 	{
 		gcSystemAllocator.Free(pcSerialised);
 		pcSerialised = NULL;
@@ -109,17 +102,44 @@ bool CChunkFileObjectReader::ReadDescriptions(CObjectDescriptions* pcDescription
 	CFileBasic		cFileBasic;
 	bool			bResult;
 
-	if (!mpcChunkFile->ReadChunkBegin(OBJECT_DESCRIPTIONS_CHUNK))
+	if (!OpenChunk(OBJECT_DESCRIPTIONS_CHUNK, &cChunkFile, &cFileBasic))
 	{
 		return false;
 	}
-	cChunkFile.Init(mpcChunkFile->GetChunkFile());
-	cFileBasic.Init(&cChunkFile);
-	cFileBasic.Open(EFM_Read);
 	bResult = pcDescriptions->Read(&cFileBasic);
-	cFileBasic.Close();
-	cFileBasic.Kill();
-	cChunkFile.Kill();
-	return mpcChunkFile->ReadChunkEnd() && bResult;
+	return CloseChunk(&cChunkFile, &cFileBasic) && bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The chunk named begun and open to be read as a file; false if the file
+// has no such chunk.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CChunkFileObjectReader::OpenChunk(const char* szChunkName, CChunkFileFile* pcChunkFile, CFileBasic* pcFile)
+{
+	if (!mpcChunkFile->ReadChunkBegin(szChunkName))
+	{
+		return false;
+	}
+	pcChunkFile->Init(mpcChunkFile->GetChunkFile());
+	pcFile->Init(pcChunkFile);
+	pcFile->Open(EFM_Read);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What OpenChunk opened closed, and the chunk ended.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CChunkFileObjectReader::CloseChunk(CChunkFileFile* pcChunkFile, CFileBasic* pcFile)
+{
+	pcFile->Close();
+	pcFile->Kill();
+	pcChunkFile->Kill();
+	return mpcChunkFile->ReadChunkEnd();
 }
 

@@ -31,6 +31,7 @@ first:
 |---|---|---|---|
 | Elements added at the end, read by index | [`CArrayTemplate`]`<M>`; for a number type the named ones ([`CArrayInt`], [`CArrayUint8`], [`CArraySize`] and the rest), which also compare by value | One block, grown by a chunk that gets larger with the array ([Growing and shrinking](containers.md#growing-and-shrinking)).  An insert or remove in the middle moves what follows.  A pointer to an element lasts until the array next changes. | `std::vector`; a pointer with a count |
 | Pointers to things owned elsewhere | [`CArrayTemplatePtr`]`<M>` | As the array; an element is a pointer. | |
+| Structs kept by value, each with its own Kill (and Write and Read) | [`CArrayTemplate`]`<M>` with [`KillRecords`], [`WriteRecords`] and [`ReadRecords`] ([`BaseLib/ArrayRecords.h`]) | As the array. | A loop killing, writing or reading each, written again for each array |
 | Usually a few elements, sometimes many | [`CArrayTemplateEmbedded`]`<M, I>`, [`CArrayTemplateEmbeddedPtr`], [`CArrayEmbeddedInt`] | No allocation while it holds `I` or fewer; an array after. | A fixed array with a count and an overflow test |
 | Elements that must stay at their address | [`CListTemplate`]`<M>` ([`CListBlock`]) | Elements in a [`CFreeList`]'s blocks and an array of pointers to them: by index is one more read than an array. | An array of pointers each allocated apart |
 | Elements of different sizes, in order | [`CListVariable`] | An array of pointer and size, the bytes in free lists by size. | |

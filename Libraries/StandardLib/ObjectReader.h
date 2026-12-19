@@ -47,6 +47,7 @@ public:
 	void					SetDescriptions(CObjectDescriptions* pcDescriptions);
 	bool					IsDescribed(void) const;
 	CObjectDescriptions*	GetDescriptions(void);
+	//noinspection UnusedLibraryFunction: called by a class's Load whose Save has changed (TestStandardLib's CDescribedTwo), which the analysed solutions don't build.
 	uint32					GetBlockVersion(void) const;
 	uint32					SetBlockVersion(uint32 uiVersion);
 	bool					BeginBlock(filePos* piEnd, uint32* puiOuterVersion);

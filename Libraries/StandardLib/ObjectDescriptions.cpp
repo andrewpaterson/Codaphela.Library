@@ -21,6 +21,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/PointerFunctions.h"
 #include "BaseLib/StringHelper.h"
+#include "BaseLib/ArrayRecords.h"
 #include "BaseObject.h"
 #include "Class.h"
 #include "EmbeddedObjectField.h"
@@ -116,54 +117,13 @@ bool SObjectFieldDescription::Equals(SObjectFieldDescription* psOther)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The field of pcClass that has this field's name, of whatever kind;
+// NULL if it has none.
 //
 //////////////////////////////////////////////////////////////////////////
-static void KillFieldDescriptions(CArrayObjectFieldDescription* pacFields)
+CField* SObjectFieldDescription::FindIn(CClass* pcClass)
 {
-	size	i;
-
-	for (i = 0; i < pacFields->NumElements(); i++)
-	{
-		pacFields->Get(i)->Kill();
-	}
-	pacFields->Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static bool WriteFieldDescriptions(CFileWriter* pcFile, CArrayObjectFieldDescription* pacFields)
-{
-	size	i;
-
-	ReturnOnFalse(pcFile->WriteSize(pacFields->NumElements()));
-	for (i = 0; i < pacFields->NumElements(); i++)
-	{
-		ReturnOnFalse(pacFields->Get(i)->Write(pcFile));
-	}
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Into an array initialised and empty.  What was read of a field that
-// failed is in the array, to be killed with it.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool ReadFieldDescriptions(CFileReader* pcFile, CArrayObjectFieldDescription* pacFields)
-{
-	size	i;
-	size	uiNumFields;
-
-	ReturnOnFalse(pcFile->ReadSize(&uiNumFields));
-	for (i = 0; i < uiNumFields; i++)
-	{
-		ReturnOnFalse(pacFields->Add()->Read(pcFile));
-	}
-	return true;
+	return pcClass->GetField(szName.Text());
 }
 
 
@@ -234,10 +194,10 @@ void CObjectClassDescription::Init(CBaseObject* pcObject)
 //////////////////////////////////////////////////////////////////////////
 void CObjectClassDescription::Kill(void)
 {
-	KillFieldDescriptions(&macUnmanaged);
-	KillFieldDescriptions(&macPrimitives);
-	KillFieldDescriptions(&macPointers);
-	KillFieldDescriptions(&macEmbedded);
+	KillRecords(&macUnmanaged);
+	KillRecords(&macPrimitives);
+	KillRecords(&macPointers);
+	KillRecords(&macEmbedded);
 	mszName.Kill();
 }
 
@@ -249,10 +209,10 @@ void CObjectClassDescription::Kill(void)
 bool CObjectClassDescription::Write(CFileWriter* pcFile)
 {
 	ReturnOnFalse(mszName.WriteString(pcFile));
-	ReturnOnFalse(WriteFieldDescriptions(pcFile, &macEmbedded));
-	ReturnOnFalse(WriteFieldDescriptions(pcFile, &macPointers));
-	ReturnOnFalse(WriteFieldDescriptions(pcFile, &macPrimitives));
-	return WriteFieldDescriptions(pcFile, &macUnmanaged);
+	ReturnOnFalse(WriteRecords(pcFile, &macEmbedded));
+	ReturnOnFalse(WriteRecords(pcFile, &macPointers));
+	ReturnOnFalse(WriteRecords(pcFile, &macPrimitives));
+	return WriteRecords(pcFile, &macUnmanaged);
 }
 
 
@@ -274,10 +234,10 @@ bool CObjectClassDescription::Read(CFileReader* pcFile)
 	Init(szName.Text());
 	szName.Kill();
 
-	bResult = ReadFieldDescriptions(pcFile, &macEmbedded);
-	bResult = bResult && ReadFieldDescriptions(pcFile, &macPointers);
-	bResult = bResult && ReadFieldDescriptions(pcFile, &macPrimitives);
-	bResult = bResult && ReadFieldDescriptions(pcFile, &macUnmanaged);
+	bResult = ReadRecords(pcFile, &macEmbedded);
+	bResult = bResult && ReadRecords(pcFile, &macPointers);
+	bResult = bResult && ReadRecords(pcFile, &macPrimitives);
+	bResult = bResult && ReadRecords(pcFile, &macUnmanaged);
 	if (!bResult)
 	{
 		Kill();
@@ -344,7 +304,7 @@ int32 CObjectDescriptions::Add(CBaseObject* pcObject)
 	size						i;
 
 	pcClass = pcObject->GetClass();
-	iIndex = mcIndices.Get(pcClass->GetName(), -1);
+	iIndex = IndexOf(pcClass->GetName());
 	if (iIndex >= 0)
 	{
 		return iIndex;
@@ -354,7 +314,7 @@ int32 CObjectDescriptions::Add(CBaseObject* pcObject)
 	pcDescription->Init(pcObject);
 	iIndex = (int32)mapcClasses.NumElements();
 	mapcClasses.Add(pcDescription);
-	mcIndices.Put(pcClass->GetName(), iIndex);
+	mcIndices.Put(pcClass->GetName(), &iIndex);
 
 	for (i = 0; i < pcObject->NumEmbeddedFields(); i++)
 	{
@@ -386,7 +346,21 @@ CObjectClassDescription* CObjectDescriptions::Get(int32 iIndex)
 //////////////////////////////////////////////////////////////////////////
 CObjectClassDescription* CObjectDescriptions::Get(const char* szClassName)
 {
-	return Get(mcIndices.Get(szClassName, -1));
+	return Get(IndexOf(szClassName));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// -1 if no class is of that name.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CObjectDescriptions::IndexOf(const char* szClassName)
+{
+	int32*	piIndex;
+
+	piIndex = mcIndices.Get(szClassName);
+	return (piIndex != NULL) ? *piIndex : -1;
 }
 
 
@@ -430,6 +404,7 @@ bool CObjectDescriptions::Read(CFileReader* pcFile)
 	size						uiNumClasses;
 	size						i;
 	CObjectClassDescription*	pcDescription;
+	int32						iIndex;
 
 	Clear();
 	if (!pcFile->ReadInt32(&iMagic) || (iMagic != OBJECT_DESCRIPTIONS) || !pcFile->ReadSize(&uiNumClasses))
@@ -446,7 +421,8 @@ bool CObjectDescriptions::Read(CFileReader* pcFile)
 			return false;
 		}
 		mapcClasses.Add(pcDescription);
-		mcIndices.Put(pcDescription->mszName.Text(), (int32)i);
+		iIndex = (int32)i;
+		mcIndices.Put(pcDescription->mszName.Text(), &iIndex);
 	}
 	return true;
 }

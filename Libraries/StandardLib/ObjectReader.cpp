@@ -258,28 +258,30 @@ bool CObjectReader::SkipUnmanaged(SObjectFieldDescription* psField)
 	size			i;
 	CChars			sz;
 	CCharsImmutable	szImmutable;
+	bool			bResult;
 
+	bResult = true;
 	switch (psField->eType)
 	{
 	case PT_String:
-		for (i = 0; i < psField->uiLength; i++)
+		for (i = 0; bResult && (i < psField->uiLength); i++)
 		{
-			ReturnOnFalse(sz.ReadString(this));
+			bResult = sz.ReadString(this);
 			sz.Kill();
 		}
-		return true;
+		return bResult;
 	case PT_StringImmutable:
-		for (i = 0; i < psField->uiLength; i++)
+		for (i = 0; bResult && (i < psField->uiLength); i++)
 		{
-			ReturnOnFalse(szImmutable.ReadString(this));
+			bResult = szImmutable.ReadString(this);
 			szImmutable.Kill();
 		}
-		return true;
-	case PT_Pointer:
-	case PT_Undefined:
-	case PT_void:
-		return true;
+		return bResult;
 	default:
+		if (!UnmanagedTypeIsWritten(psField->eType))
+		{
+			return true;
+		}
 		return mcFile.Seek(mcFile.GetFilePos() + (filePos)psField->uiLength * (filePos)psField->uiElementSize);
 	}
 }

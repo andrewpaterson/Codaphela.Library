@@ -1560,12 +1560,11 @@ bool CBaseObject::SaveUnmanagedField(CObjectWriter* pcFile, CUnmanagedField* pcF
 		}
 		return true;
 
-	case PT_Pointer:
-	case PT_Undefined:
-	case PT_void:
-		return true;
-
 	default:
+		if (!UnmanagedTypeIsWritten(pcField->GetType()))
+		{
+			return true;
+		}
 		return pcFile->WriteData(pvData, (lsize)uiLength * pcField->GetSizeOf());
 	}
 }
@@ -1674,7 +1673,7 @@ bool CBaseObject::LoadDescribedEmbedded(CObjectReader* pcFile, SObjectFieldDescr
 	{
 		return gcLogger.Error2(__METHOD__, " No field descriptions of embedded class [", psSaved->szClass.Text(), "].", NULL);
 	}
-	pcField = mpcClass->GetField(psSaved->szName.Text());
+	pcField = psSaved->FindIn(mpcClass);
 	if ((pcField != NULL) && pcField->IsEmbeddedObject())
 	{
 		//The embedded object's class is its own (its field's is NULL: CObjectClassDescription::Init).
@@ -1696,7 +1695,7 @@ bool CBaseObject::LoadDescribedPointer(CObjectReader* pcFile, SObjectFieldDescri
 {
 	CField*		pcField;
 
-	pcField = mpcClass->GetField(psSaved->szName.Text());
+	pcField = psSaved->FindIn(mpcClass);
 	if ((pcField != NULL) && pcField->IsPointer())
 	{
 		return pcFile->ReadPointer(((CPointerField*)pcField)->GetPointer(this));
@@ -1718,7 +1717,7 @@ bool CBaseObject::LoadDescribedPrimitive(CObjectReader* pcFile, SObjectFieldDesc
 	SDataIO*			psIO;
 	void*				pvPrimitive;
 
-	pcField = mpcClass->GetField(psSaved->szName.Text());
+	pcField = psSaved->FindIn(mpcClass);
 	if ((pcField != NULL) && pcField->IsPrimitive() && (StringCompare(pcField->GetClass()->GetName(), psSaved->szClass.Text()) == 0))
 	{
 		pcPrimitiveField = (CPrimitiveField*)pcField;
@@ -1741,7 +1740,7 @@ bool CBaseObject::LoadDescribedUnmanaged(CObjectReader* pcFile, SObjectFieldDesc
 	CField*				pcField;
 	CUnmanagedField*	pcUnmanaged;
 
-	pcField = mpcClass->GetField(psSaved->szName.Text());
+	pcField = psSaved->FindIn(mpcClass);
 	if ((pcField != NULL) && pcField->IsUnmanaged())
 	{
 		pcUnmanaged = (CUnmanagedField*)pcField;

@@ -34,7 +34,9 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //Written with bDescribed, the file has field descriptions (objects.md, "Files that describe themselves"): it still reads
 //once its classes have gained or lost fields.  *pbDescribed says whether a file read has them, for a program that
 //refuses files written before it wrote them.
+//noinspection UnusedLibraryFunction: called by HCP65-Sculpt's page and ProceduralLib's material files, which the analysed solutions don't build.
 bool			WriteNamedObjectFile(CBaseObject* pcObject, const char* szFilename, bool bDescribed = false);
+//noinspection UnusedLibraryFunction: called by HCP65-Sculpt's page and ProceduralLib's material files, which the analysed solutions don't build.
 CBaseObject*	ReadNamedObjectFile(const char* szFilename, const char* szObjectName, bool* pbDescribed = NULL);
 
 

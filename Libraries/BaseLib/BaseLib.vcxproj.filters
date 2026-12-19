@@ -1260,6 +1260,9 @@
     <ClInclude Include="ArrayTemplatePtr.h">
       <Filter>Source\Data\Array\Basic</Filter>
     </ClInclude>
+    <ClInclude Include="ArrayRecords.h">
+      <Filter>Source\Data\Array\Basic</Filter>
+    </ClInclude>
     <ClInclude Include="FloatPrinter.h">
       <Filter>Source\Math\Primitive</Filter>
     </ClInclude>

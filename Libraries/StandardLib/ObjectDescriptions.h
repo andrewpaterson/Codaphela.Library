@@ -26,10 +26,12 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/DataTypes.h"
 #include "BaseLib/FileReader.h"
 #include "BaseLib/FileWriter.h"
-#include "BaseLib/MapStringInt.h"
+#include "BaseLib/HashMapString.h"
 
 
 class CBaseObject;
+class CClass;
+class CField;
 
 
 //One field of a described class, as it was written: its name and what's needed to read it, or to pass over it.
@@ -46,6 +48,7 @@ struct SObjectFieldDescription
 	bool	Write(CFileWriter* pcFile);
 	bool	Read(CFileReader* pcFile);
 	bool	Equals(SObjectFieldDescription* psOther);
+	CField*	FindIn(CClass* pcClass);
 };
 
 
@@ -81,7 +84,7 @@ class CObjectDescriptions
 {
 protected:
 	CArrayTemplatePtr<CObjectClassDescription>	mapcClasses;
-	CMapStringInt								mcIndices;  //Of each class in mapcClasses, by its name.
+	CHashMapString<int32>						mcIndices;  //Of each class in mapcClasses, by its name.
 
 public:
 	void						Init(void);
@@ -97,6 +100,7 @@ public:
 
 protected:
 	void						Clear(void);
+	int32						IndexOf(const char* szClassName);
 };
 
 

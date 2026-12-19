@@ -160,3 +160,13 @@ size CUnmanagedField::GetNameOffset(void) const
 	return sizeof(CUnmanagedField);
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool UnmanagedTypeIsWritten(EPrimitiveType eType)
+{
+	return (eType != PT_Pointer) && (eType != PT_Undefined) && (eType != PT_void);
+}
+

@@ -155,6 +155,7 @@ public:
 
 			bool					Save(CObjectWriter* pcFile) override;
 			bool					Load(CObjectReader* pcFile) override;
+	//noinspection NeverOverriddenVirtual: overridden by a class whose Save changes, as it first does (TestStandardLib's CDescribedTwo, which the analysed solutions don't build).
 	virtual	uint32					SaveVersion(void) const;
 	virtual	CObjectsFieldsLock*		FieldsLock(void);
 

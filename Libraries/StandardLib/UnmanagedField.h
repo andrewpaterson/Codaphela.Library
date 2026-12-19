@@ -48,5 +48,10 @@ public:
 };
 
 
+//An unmanaged field of eType is written by CBaseObject::SaveUnmanagedField: not a pointer, nor undefined or void, whose
+//values mean nothing in a file.
+bool	UnmanagedTypeIsWritten(EPrimitiveType eType);
+
+
 #endif // __UNMANAGED_FIELD_H__
 
