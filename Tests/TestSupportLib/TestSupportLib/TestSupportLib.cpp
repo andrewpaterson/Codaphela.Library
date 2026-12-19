@@ -207,7 +207,9 @@ int __cdecl main(void)
 	TestDiagram();
 	TestDiagramLayout();
 	TestDiagramPaint();
+#ifndef NO_65X	//Over the 6G instructions a 65 suite gives it: 193G cycles on the 65C64, passing; over 200G on the W65C816.
 	TestDiagramRings();
+#endif
 	TestMeshUVMeasures();
 	TestBitmapPacker();
 	TestMeshUVConformal();
