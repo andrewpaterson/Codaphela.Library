@@ -20,8 +20,32 @@ along with Codaphela InputLib.  If not, see <http://www.gnu.org/licenses/>.
 Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/PointerFunctions.h"
 #include "InputDevice.h"
 #include "InputDeviceValue.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Orders sources by their device then their source description, for a
+// sorted CArrayInputDeviceValueSource.
+//
+//////////////////////////////////////////////////////////////////////////
+int CompareInputDeviceValueSource(const void* pvLeft, const void* pvRight)
+{
+	SInputDeviceValueSource*	psLeft;
+	SInputDeviceValueSource*	psRight;
+	int							iResult;
+
+	psLeft = (SInputDeviceValueSource*)pvLeft;
+	psRight = (SInputDeviceValueSource*)pvRight;
+	iResult = ComparePtr(psLeft->pcDevice, psRight->pcDevice);
+	if (iResult != 0)
+	{
+		return iResult;
+	}
+	return ComparePtr(psLeft->pcSource, psRight->pcSource);
+}
 
 
 //////////////////////////////////////////////////////////////////////////

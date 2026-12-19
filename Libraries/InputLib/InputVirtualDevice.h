@@ -41,6 +41,7 @@ CONSTRUCTABLE(CInputVirtualDevice);
 protected:
 	CChars							mszName;
 	CSetInputVirtualDeviceSource	mlcHistorySources;
+	CArrayInputDeviceValueSource	masHistoryLookup;  //mlcHistorySources sorted, for ContainsHistorySource: each event is looked up, not walked to.
 	CInputVirtualDeviceCommonality	mcCommonality;
 	CArrayInputDeviceValuePtr		mapcInputValues;
 	CInputChords					mcChords;
@@ -66,7 +67,6 @@ public:
 	void						ClearSources(void);
 
 	bool						ContainsHistorySource(SInputDeviceValueSource* psSource);
-	bool						ContainsSource(SInputDeviceValueSource* psSource, CSetInputVirtualDeviceSource* pcSetSources);
 	bool						StartHistorySourcesIteration(SSetIterator* psIter, CInputVirtualDeviceSource** ppcVirtualDeviceSource);
 	bool						IterateHistorySources(SSetIterator* psIter, CInputVirtualDeviceSource** ppcVirtualDeviceSource);
 

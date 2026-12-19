@@ -34,6 +34,7 @@ void CInputVirtualDevice::Init(const char* szName)
 {
 	mszName.Init(szName);
 	mlcHistorySources.Init(false);
+	masHistoryLookup.Init();
 	mcCommonality.Init(this);
 	mapcInputValues.Init();
 	mcChords.Init();
@@ -51,6 +52,7 @@ void CInputVirtualDevice::Kill(void)
 {
 	mapcDevices.Kill();
 	mcCommonality.Kill();
+	masHistoryLookup.Kill();
 	mlcHistorySources.Kill();
 	mszName.Kill();
 	mcChords.Kill();
@@ -157,30 +159,12 @@ void CInputVirtualDevice::SortEvents(void)
 //////////////////////////////////////////////////////////////////////////
 bool CInputVirtualDevice::ContainsHistorySource(SInputDeviceValueSource* psSource)
 {
-	return ContainsSource(psSource, &mlcHistorySources);
-}
+	SInputDeviceValueSource	sSource;
+	size					uiIndex;
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CInputVirtualDevice::ContainsSource(SInputDeviceValueSource* psSource, CSetInputVirtualDeviceSource* pcSetSources)
-{
-	CInputVirtualDeviceSource*	pcTestDesc;
-	SSetIterator				sIter;
-	bool						bExists;
-
-	bExists = pcSetSources->StartIteration(&sIter, &pcTestDesc);
-	while (bExists)
-	{
-		if (pcTestDesc->Equals(psSource))
-		{
-			return true;
-		}
-		bExists = pcSetSources->Iterate(&sIter, &pcTestDesc);
-	}
-	return false;
+	sSource.pcDevice = psSource->pcDevice;
+	sSource.pcSource = psSource->pcSource;
+	return masHistoryLookup.FindInSorted(&sSource, &CompareInputDeviceValueSource, &uiIndex);
 }
 
 
@@ -242,6 +226,7 @@ bool CInputVirtualDevice::AddSource(CInputDevice* pcDevice, CInputSourceDesc* pc
 {
 	CInputVirtualDeviceSource*	pcVirtualSource;
 	CInputDevices*				pcInputDevices;
+	SInputDeviceValueSource		sSource;
 
 	if ((!pcSource) || (!pcDevice))
 	{
@@ -250,6 +235,9 @@ bool CInputVirtualDevice::AddSource(CInputDevice* pcDevice, CInputSourceDesc* pc
 
 	pcVirtualSource = mlcHistorySources.Add();
 	pcVirtualSource->Init(pcDevice, pcSource);
+	sSource.pcDevice = pcDevice;
+	sSource.pcSource = pcSource;
+	masHistoryLookup.InsertIntoSorted(&CompareInputDeviceValueSource, &sSource, true);
 	pcInputDevices = GetInputDevices();
 	pcInputDevices->DirtyCommonality();
 
@@ -331,6 +319,7 @@ void CInputVirtualDevice::ClearSources(void)
 {
 	mlcHistorySources.Kill();
 	mlcHistorySources.Init(false);
+	masHistoryLookup.ReInit();
 
 	mapcDevices.ReInit();
 }

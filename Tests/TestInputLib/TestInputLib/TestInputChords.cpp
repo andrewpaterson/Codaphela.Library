@@ -1105,6 +1105,77 @@ void TestInputChordsChordSource(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A virtual device lets through the events of its history sources only,
+// looked up in masHistoryLookup: sources added in any order, one added
+// later, one added twice, and none once they are cleared.
+//
+//////////////////////////////////////////////////////////////////////////
+void AssertHistorySources(CInputVirtualDevice* pcVirtual, CInputDevice* pcDevice, const char* szExpected)
+{
+	const char*				aszNames[] = { "W", "A", "S", "D", "Left Control", "Space", "Cursor Left", "Cursor Right", "Cursor Up", "Cursor Down", "Right Control", "Left Shift", "B" };
+	SInputDeviceValueSource	sSource;
+	CChars					sz;
+	size					i;
+
+	sz.Init();
+	for (i = 0; i < sizeof(aszNames) / sizeof(aszNames[0]); i++)
+	{
+		sSource.pcDevice = pcDevice;
+		sSource.pcSource = pcDevice->GetSource(aszNames[i]);
+		if (pcVirtual->ContainsHistorySource(&sSource))
+		{
+			if (!sz.Empty())
+			{
+				sz.Append(", ");
+			}
+			sz.Append(aszNames[i]);
+		}
+	}
+	AssertString(szExpected, sz.Text());
+	sz.Kill();
+}
+
+
+void TestInputVirtualDeviceHistorySources(void)
+{
+	Ptr<CInput>					pInput;
+	CProgramDeviceDetail*		pcDetail;
+	CInputVirtualDevice*		pcVirtual;
+	CInputDevice*				pcDevice;
+	SInputDeviceValueSource		sSource;
+
+	pInput = OMalloc<CInput>((CNativeInput*)NULL);
+	ORoot()->Add(pInput);
+	pcDetail = AddProgrammaticDevice(pInput->GetProgramInput());
+	pInput->AddProgramInput();
+	pcDevice = pInput->GetDevices()->GetFirstVirtualDeviceInCategoryKeyboard(pInput->GetProgramInput()->GetCategoryName(), false)->GetDefaultDevice();
+	AssertNotNull(pcDetail);
+
+	pcVirtual = pInput->GetDevices()->CreateVirtualDevice("History");
+	AssertHistorySources(pcVirtual, pcDevice, "");
+	AssertBool(true, pcVirtual->AddSources(pcDevice, "Left Shift", "W", "Cursor Down", "A", NULL));
+	AssertHistorySources(pcVirtual, pcDevice, "W, A, Cursor Down, Left Shift");
+
+	AssertBool(true, pcVirtual->AddSource(pcDevice, "Space"));
+	AssertBool(true, pcVirtual->AddSource(pcDevice, "W"));
+	AssertHistorySources(pcVirtual, pcDevice, "W, A, Space, Cursor Down, Left Shift");
+
+	sSource.pcDevice = NULL;
+	sSource.pcSource = pcDevice->GetSource("W");
+	AssertFalse(pcVirtual->ContainsHistorySource(&sSource));
+
+	pcVirtual->ClearSources();
+	AssertHistorySources(pcVirtual, pcDevice, "");
+	AssertBool(true, pcVirtual->AddSource(pcDevice, "B"));
+	AssertHistorySources(pcVirtual, pcDevice, "B");
+
+	ORoot()->Remove(pInput);
+	pInput = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An input held only from the stack reads the devices' XML.  Its data
 // formats are in a collection embedded in an object embedded in its
 // devices, and used to be freed as they were added.
@@ -1280,6 +1351,7 @@ void TestInputChords(void)
 	TestInputChordsCommonStart();
 	TestInputChordsMatchSame();
 	TestInputChordsChordSource();
+	TestInputVirtualDeviceHistorySources();
 	TestInputReadHeldFromStack();
 
 	TestStatistics();

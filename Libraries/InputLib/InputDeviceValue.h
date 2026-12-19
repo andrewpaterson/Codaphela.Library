@@ -38,6 +38,10 @@ struct SInputDeviceValueSource
 };
 
 
+int CompareInputDeviceValueSource(const void* pvLeft, const void* pvRight);
+typedef CArrayTemplate<SInputDeviceValueSource>	CArrayInputDeviceValueSource;
+
+
 struct SInputDeviceValue : SInputDeviceValueSource
 {
 	float				fValue;
