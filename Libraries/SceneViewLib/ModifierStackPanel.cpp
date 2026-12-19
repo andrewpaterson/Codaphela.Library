@@ -322,7 +322,6 @@ void CModifierStackPanel::SetEditors(CArray<CMeshEditor>* papEditors, float64 fS
 	int					iNumModifiers;
 
 	mapEditors.RemoveAll();
-	mapModifiers.RemoveAll();
 	for (i = 0; i < papEditors->NumElements(); i++)
 	{
 		pEditor = papEditors->Get(i);
@@ -333,6 +332,52 @@ void CModifierStackPanel::SetEditors(CArray<CMeshEditor>* papEditors, float64 fS
 			pEditor->mcModifiers.SetAlwaysShown(j, true);
 		}
 	}
+	ListModifiers();
+
+	mfSize = (fSize > 0) ? fSize : 1;
+	miSelected = NumModifiers() - 1;
+	mpEndResult->SetTicked(true);
+	ApplyShown();
+	FillList();
+	FillRollout();
+	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The program changed the stacks itself, as an undo does: the rows are
+// made again from the first editor's, the selected row kept if there's
+// still one there and the top one selected if not, and "Show end
+// result" applied to them as it is.  Not a change of the panel's, so the
+// changed event isn't called: whoever changed them knows.
+//
+//////////////////////////////////////////////////////////////////////////
+void CModifierStackPanel::StacksChanged(void)
+{
+	ListModifiers();
+	if (miSelected >= NumModifiers())
+	{
+		miSelected = NumModifiers() - 1;
+	}
+	ApplyShown();
+	FillList();
+	FillRollout();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The panel's modifiers are the first editor's but for the fixed ones.
+//
+//////////////////////////////////////////////////////////////////////////
+void CModifierStackPanel::ListModifiers(void)
+{
+	Ptr<CMeshEditor>	pEditor;
+	int					j;
+	int					iNumModifiers;
+
+	mapModifiers.RemoveAll();
 	if (mapEditors.NumElements() > 0)
 	{
 		pEditor = mapEditors.Get(0);
@@ -342,14 +387,6 @@ void CModifierStackPanel::SetEditors(CArray<CMeshEditor>* papEditors, float64 fS
 			mapModifiers.Add(pEditor->mcModifiers.GetModifier(j));
 		}
 	}
-
-	mfSize = (fSize > 0) ? fSize : 1;
-	miSelected = NumModifiers() - 1;
-	mpEndResult->SetTicked(true);
-	ApplyShown();
-	FillList();
-	FillRollout();
-	Changed();
 }
 
 

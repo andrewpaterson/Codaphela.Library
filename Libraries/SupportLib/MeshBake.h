@@ -36,7 +36,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #define MESH_BAKE_SAMPLES	4
 
 //Where a CMeshBake's relief is lit from, in the mesh's space: above, to the left and in front, y being up and the front
-//+z (HCP65-Sculpt's EditorPlan.txt F7: y is up everywhere).
+//+z, as in scenes, games and ProceduralLib's textures.
 #define MESH_BAKE_LIGHT_X	(-0.5f)
 #define MESH_BAKE_LIGHT_Y	(0.62f)
 #define MESH_BAKE_LIGHT_Z	(0.6f)

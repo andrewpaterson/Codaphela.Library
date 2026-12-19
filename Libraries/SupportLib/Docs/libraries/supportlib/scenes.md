@@ -518,7 +518,10 @@ numbered on from one modifier's to the next.  The ones at the top aren't listed,
 so "Show end result" off still unwraps and bakes what it shows.  [`CModifierStackPanel::SetSize`] changes the size
 distances are shares of, for a scene that grows and shrinks (Sculpt's shapes).  A program whose meshes another thread
 makes turns the counts off ([`CModifierStackPanel::SetCountsShown`]): they ask the stacks for their outputs, which would
-make each again on the window's thread.
+make each again on the window's thread.  A program that changes the stacks itself, as Sculpt's undo puts back the
+modifiers a step had, says so ([`CModifierStackPanel::StacksChanged`]): the rows are made again from the stacks, the
+selected row kept where there's still one, and "Show end result" applied as it is, with no changed event, as it isn't
+a change of the panel's.
 
 ### Picking
 

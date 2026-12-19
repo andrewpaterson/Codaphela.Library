@@ -616,6 +616,80 @@ void TestModifierStackPanelSetEditors(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The program changes the stacks itself, as an undo: the rows follow,
+// the selected row kept while there's one there, "Show end result" off
+// still showing up to it, and no changed event.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestModifierStackPanelStacksChanged(void)
+{
+	ObjectsInit();
+	{
+		CTestModifierStackPanelWindow	cWindow;
+		Ptr<CMeshModifier>				pQuantise;
+		Ptr<CMeshEditor>				pEditor;
+		size							i;
+		int32							iChanges;
+
+		cWindow.Init(1);
+		AssertTrue(cWindow.pPanel->AddModifier(TestModifierStackPanelListed("Flat faces")));
+		AssertTrue(cWindow.pPanel->AddModifier(TestModifierStackPanelListed("Smooth faces")));
+		cWindow.pPanel->Select(0);
+		cWindow.pPanel->SetShowEndResult(false);
+		AssertInt(1, cWindow.Editor(0)->mcModifiers.GetShown());
+		iChanges = cWindow.sChanges.iChanges;
+
+		//One taken away under the panel: the selected row is still there.
+		for (i = 0; i < cWindow.pEditors->NumElements(); i++)
+		{
+			AssertTrue(cWindow.Editor(i)->mcModifiers.RemoveModifier(1));
+		}
+		cWindow.pPanel->StacksChanged();
+		AssertInt(1, cWindow.pPanel->NumModifiers());
+		AssertInt(0, cWindow.pPanel->GetSelected());
+		AssertTrue(cWindow.StacksArePanels());
+		AssertInt(iChanges, cWindow.sChanges.iChanges);
+
+		//One put below it: the selected row is the same index, so the new one, and shown up to it.
+		pQuantise = MakeListedMeshModifier(TestModifierStackPanelListed("Quantise"), 1);
+		for (i = 0; i < cWindow.pEditors->NumElements(); i++)
+		{
+			pEditor = cWindow.Editor(i);
+			AssertTrue(pEditor->mcModifiers.InsertModifier(0, pQuantise));
+			pEditor->mcModifiers.SetShown(MESH_MODIFIER_STACK_ALL);
+		}
+		cWindow.pPanel->StacksChanged();
+		AssertInt(2, cWindow.pPanel->NumModifiers());
+		AssertInt(0, cWindow.pPanel->GetSelected());
+		AssertTrue(&cWindow.pPanel->GetModifier(0) == &pQuantise);
+		AssertTrue(cWindow.StacksArePanels());
+		AssertInt(1, cWindow.Editor(1)->mcModifiers.GetShown());
+		AssertTrue(cWindow.pPanel->GetParameterField(0).IsNotNull());  //Quantise's rollout.
+
+		//All taken away: the base row is selected.
+		for (i = 0; i < cWindow.pEditors->NumElements(); i++)
+		{
+			cWindow.Editor(i)->mcModifiers.ReInit();
+		}
+		cWindow.pPanel->Select(1);
+		cWindow.pPanel->StacksChanged();
+		AssertInt(0, cWindow.pPanel->NumModifiers());
+		AssertInt(-1, cWindow.pPanel->GetSelected());
+		AssertInt(0, cWindow.Editor(0)->mcModifiers.GetShown());
+		AssertInt(iChanges + 1, cWindow.sChanges.iChanges);  //Select's own.
+
+		pQuantise = NULL;
+		pEditor = NULL;
+		cWindow.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestModifierStackPanel(void)
@@ -628,6 +702,7 @@ void TestModifierStackPanel(void)
 	TestModifierStackPanelParameters();
 	TestModifierStackPanelSetEditors();
 	TestModifierStackPanelFixed();
+	TestModifierStackPanelStacksChanged();
 
 	TestStatistics();
 }

@@ -56,7 +56,9 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //It acts on every editor it's given (SetEditors), each modifier one object in all of their stacks (an instanced modifier),
 //so a change is the same change to each; what it adds it puts above the selected modifier in each stack, so editors that
-//had none keep its order.
+//had none keep its order.  A program that changes the stacks itself (an undo of a change made here) says so
+//(StacksChanged): the rows are made again from them, the selected row kept where there's still one there, and "Show
+//end result" applied as it is; it isn't a change of the panel's, so there's no changed event.
 //
 //A program whose stacks start and end with modifiers of its own says so (SetFixed), as HCP65-Sculpt's mesh a shape at the
 //bottom and unwrap and bake at the top.  The ones at the bottom are shown as one row in the Mesh row's place, named as the
@@ -111,6 +113,7 @@ public:
 	void									SetSize(float64 fSize);
 	const char*								GetBaseName(void);
 	void									SetEditors(CArray<CMeshEditor>* papEditors, float64 fSize);
+	void									StacksChanged(void);  //The program changed its editors' stacks (an undo): no change event.
 	int32									NumModifiers(void);
 	Ptr<CMeshModifier>						GetModifier(int32 iIndex);
 	int32									GetSelected(void) const;
@@ -140,6 +143,7 @@ public:
 	void									ChoiceChanged(CComboBox* pcChoice);
 
 protected:
+	void									ListModifiers(void);
 	void									FillList(void);
 	void									SizeListPane(void);
 	void									FillRollout(void);
