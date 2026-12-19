@@ -13,9 +13,9 @@
 //////////////////////////////////////////////////////////////////////////
 //
 // A status bar along the bottom of a window: a field 100 wide and a
-// separator, the message field taking the space left over, then a field
-// as wide as its text at the right end, a gap from the window's edge.
-// The bar is the theme's height.
+// separator a gap either side of it, the message field taking the space
+// left over, then a field as wide as its text at the right end, a gap
+// from the window's edge.  The bar is the theme's height.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestStatusBarLayout(void)
@@ -35,7 +35,10 @@ void TestStatusBarLayout(void)
 		CInt32Rect				cCircuit;
 		CInt32Rect				cMessage;
 		CInt32Rect				cZoom;
+		CInt32Rect				cSeparator;
 		int32					iGap;
+		bool					bSeparator;
+		size					ui;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 100, (char*)NULL);
 		pWindow = OMallocHeldByRoot<CWindow>("Status Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
@@ -68,7 +71,19 @@ void TestStatusBarLayout(void)
 		pZoom->GetActualBounds(&cZoom);
 		AssertInt(iGap, cCircuit.GetLeft());
 		AssertInt(100, cCircuit.GetWidth());
-		AssertInt(cCircuit.GetRight() + 1 + iGap, cMessage.GetLeft());
+		AssertInt(cCircuit.GetRight() + iGap + 1 + iGap, cMessage.GetLeft());
+
+		//The separator's line, one wide, a gap after the field.
+		bSeparator = false;
+		for (ui = 0; ui < pStatus->NumComponents(); ui++)
+		{
+			pStatus->GetComponent(ui)->GetActualBounds(&cSeparator);
+			if ((cSeparator.GetWidth() == 1) && (cSeparator.GetLeft() == cCircuit.GetRight() + iGap))
+			{
+				bSeparator = true;
+			}
+		}
+		AssertTrue(bSeparator);
 		AssertInt(cZoom.GetLeft() - iGap, cMessage.GetRight());
 		AssertInt(400 - iGap, cZoom.GetRight());
 

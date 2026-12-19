@@ -384,7 +384,7 @@ shrinks every cell in proportion, as a grid does.  The more menu's items show wh
 menu's do.
 
 A [`CStatusBar`] runs along the bottom of a window as IntelliJ's: fields of text ([`CStatusBar::AddField`], a width in
-pixels or -1 for as wide as its text), separator lines, and the message field ([`CStatusBar::AddMessageField`]), the
+pixels or -1 for as wide as its text), separator lines a field gap either side ([`CStatusBar::AddSeparator`]), and the message field ([`CStatusBar::AddMessageField`]), the
 stretch.  [`CStatusBar::ShowMessage`] shows a message for a time from now; it asks the window for a tick at the
 end, and the application's tick calls [`CStatusBar::UpdateMessage`], which clears it.  Times are passed in, so tests can
 drive them.  Its sizes are [`TM_StatusBarHeight`], [`TM_StatusFieldGap`] and [`TM_StatusSeparatorLength`].

@@ -101,12 +101,14 @@ Ptr<CLabel> CStatusBar::AddMessageField(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A line straight after what is before it; the next field's gap is after
-// it.
+// A line a gap after what is before it, the next field's gap after it, so
+// it is between the two rather than against the text before it (a field
+// as wide as its text ends at its last character).
 //
 //////////////////////////////////////////////////////////////////////////
 void CStatusBar::AddSeparator(void)
 {
+	AddGap(mpTheme->GetMetric(TM_StatusFieldGap));
 	AppendLine(1, mpTheme->GetMetric(TM_StatusSeparatorLength), mpTheme->GetColour(TC_Separator));
 }
 
