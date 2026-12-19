@@ -635,6 +635,11 @@ SInt32Vec2 CDiagramLayout::GetSize(void) const { return msSize; }
 //////////////////////////////////////////////////////////////////////////
 void SDiagramRoute::Init(void)
 {
+	uiLine = 0;
+	uiUpper = 0;
+	uiLower = 0;
+	uiUpperRow = 0;
+	uiLowerRow = 0;
 	aiXs.Init();
 	aiYs.Init();
 }

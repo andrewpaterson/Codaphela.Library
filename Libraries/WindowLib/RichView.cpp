@@ -883,7 +883,7 @@ Ptr<CComponent> CRichView::MakeDiagram(CRichBlock* pcBlock)
 	SRichFlowchartColours	sColours;
 	size					i;
 
-	if ((pcBlock->asNodes.NumElements() == 0) || (mpcDiagramFonts == NULL))
+	if (((pcBlock->asNodes.NumElements() == 0) && (pcBlock->pcDiagram == NULL)) || (mpcDiagramFonts == NULL))
 	{
 		return MakeCode(pcBlock);
 	}
@@ -896,8 +896,12 @@ Ptr<CComponent> CRichView::MakeDiagram(CRichBlock* pcBlock)
 	sColours.sCentre = msColours.sDiagramCentre;
 	sColours.sMinor = msColours.sDiagramMinor;
 	sColours.sFolded = msColours.sDiagramFolded;
-	pChart = OMalloc<CRichFlowchart>(mpWindow, mpcDiagramFonts, pcBlock->eDirection, true, &sColours, mpFamily->GetDefaultPixelSize());
+	pChart = OMalloc<CRichFlowchart>(mpWindow, mpcDiagramFonts, pcBlock->eDirection, pcBlock->pcDiagram == NULL, &sColours, mpFamily->GetDefaultPixelSize());
 	pChart->SetAlignment(CSH_Left, CSV_Top);
+	if (pcBlock->pcDiagram != NULL)
+	{
+		pChart->GetDiagram()->Copy(pcBlock->pcDiagram);
+	}
 	for (i = 0; i < pcBlock->asNodes.NumElements(); i++)
 	{
 		pChart->AddNode(pcBlock->asNodes.Get(i)->szLabel.Text());

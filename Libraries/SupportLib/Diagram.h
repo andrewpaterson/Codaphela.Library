@@ -267,10 +267,12 @@ public:
 	//noinspection UnusedLibraryFunction: TestDiagram calls it, which the analysed solutions don't build; the IDE's class explorer is to.
 	size			AddFolded(int32 iBoxes, const char* szText);
 	size			AddLabelBox(const char* szSymbol, const char* szLabel);
+	//noinspection UnusedLibraryFunction: HCP65-IDE's CPageDiagrams calls it, and the tests, which the analysed solutions don't build.
 	size			AddClassBox(const char* szSymbol, const char* szName, const char* szAnnotation, bool bAbstract, EDiagramBoxStyle eStyle);
 	SDiagramText*	AddMember(size uiBox, const char* szText, bool bAbstract, const char* szSymbol);
 	void			AddKey(EDiagramLineStyle eStyle, EDiagramArrow eHead, const char* szText);
 	void			PlaceKey(SInt32Vec2 sPosition, SInt32Vec2 sSize);
+	void			Copy(CDiagram* pcSource);
 
 	size			NumBoxes(void) const;
 	SDiagramBox*	GetBox(size uiBox);

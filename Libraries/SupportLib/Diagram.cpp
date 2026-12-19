@@ -286,6 +286,76 @@ size CDiagram::AddFolded(int32 iBoxes, const char* szText)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The source's boxes, their texts, its lines and its key added to this
+// one (an empty one, Init'ed, to make a copy), as they are: placed or
+// not.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDiagram::Copy(CDiagram* pcSource)
+{
+	SDiagramBox*	psBox;
+	SDiagramBox*	psCopy;
+	SDiagramText*	psText;
+	SDiagramText*	psTextCopy;
+	SDiagramLine*	psLine;
+	SDiagramLine*	psLineCopy;
+	SDiagramKey*	psKey;
+	size			uiFirst;
+	size			uiBox;
+	size			i;
+	size			j;
+
+	uiFirst = masBoxes.NumElements();
+	for (i = 0; i < pcSource->NumBoxes(); i++)
+	{
+		psBox = pcSource->GetBox(i);
+		uiBox = AddBox(psBox->szSymbol.Text(), (EDiagramBoxStyle)psBox->uiStyle);
+		for (j = 0; j < psBox->asTexts.NumElements(); j++)
+		{
+			psText = psBox->asTexts.Get(j);
+			psTextCopy = AddText(uiBox, psText->szText.Text(), (EDiagramFont)psText->uiFont, (EDiagramTextKind)psText->uiKind, psText->iDetail, psText->szSymbol.Text());
+			psTextCopy->iWidth = psText->iWidth;
+			psTextCopy->iTop = psText->iTop;
+			psTextCopy->iHeight = psText->iHeight;
+		}
+		psCopy = GetBox(uiBox);
+		psCopy->uiBorder = psBox->uiBorder;
+		psCopy->uiRing = psBox->uiRing;
+		psCopy->iDetail = psBox->iDetail;
+		psCopy->iTypeWidth = psBox->iTypeWidth;
+		psCopy->iFolded = psBox->iFolded;
+		psCopy->fImportance = psBox->fImportance;
+		psCopy->sPosition = psBox->sPosition;
+		psCopy->sSize = psBox->sSize;
+		psCopy->bPlaced = psBox->bPlaced;
+	}
+	for (i = 0; i < pcSource->NumLines(); i++)
+	{
+		psLine = pcSource->GetLine(i);
+		psLineCopy = GetLine(AddLine(uiFirst + psLine->uiFrom, uiFirst + psLine->uiTo, (EDiagramLineStyle)psLine->uiStyle, (EDiagramArrow)psLine->uiHead, (EDiagramArrow)psLine->uiTail, psLine->szLabel.Text()));
+		psLineCopy->uiLabelFont = psLine->uiLabelFont;
+		psLineCopy->bLabelPlaced = psLine->bLabelPlaced;
+		psLineCopy->sLabel = psLine->sLabel;
+		psLineCopy->sLabelSize = psLine->sLabelSize;
+		for (j = 0; j < psLine->asPoints.NumElements(); j++)
+		{
+			*psLineCopy->asPoints.Add() = *psLine->asPoints.Get(j);
+		}
+	}
+	for (i = 0; i < pcSource->NumKeys(); i++)
+	{
+		psKey = pcSource->GetKey(i);
+		AddKey((EDiagramLineStyle)psKey->uiStyle, (EDiagramArrow)psKey->uiHead, psKey->szText.Text());
+	}
+	if (pcSource->IsKeyPlaced())
+	{
+		PlaceKey(pcSource->GetKeyPosition(), pcSource->GetKeySize());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A class diagram's class: its annotation (interface, abstract), if it
 // has one, small between guillemets; then its name in the code font,
 // bold, italic too if it is abstract.  Its members follow (AddMember).

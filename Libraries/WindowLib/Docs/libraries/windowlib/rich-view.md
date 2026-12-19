@@ -18,8 +18,9 @@ by kind, its text, children and details:
   its kind and title) and a collapsible ([`RBK_Collapsible`], open or closed) have blocks;
 - a table has rows, a heading row marked, and rows have cells;
 - a code block has its text, its language as the title and colours over ranges of it ([`CRichBlock::AddColour`]);
-- a diagram has nodes (an id and a label, a line feed between its lines), edges and a direction ([`EGraphDirection`]);
-  one with no nodes is its source text.
+- a diagram has nodes (an id and a label, a line feed between its lines), edges and a direction ([`EGraphDirection`]),
+  or a diagram model its maker made whole, as a class diagram is ([`CRichBlock::AddDiagram`]); one with neither is
+  its source text.
 
 [`CRichBlock::Equals`] says whether two blocks show the same, whatever their lines and whether a collapsible is open.
 
@@ -42,7 +43,8 @@ so the text wraps to it and the page scrolls down.  Each block is made from exis
 - a quote is its blocks beside a bar; an admonition its title and blocks beside a bar on a background; a collapsible
   the same, its title an arrow ("▸", "▾"; "+", "-") and its blocks shown only while it is open;
 - a picture is a [`CCanvas`] drawing the file ([`ReadImage`]), its alternative text in italics if it can't be read;
-- a rule is a one pixel canvas; a diagram is a flowchart (below), or its source as a code block if it has no nodes.
+- a rule is a one pixel canvas; a diagram is a flowchart (below), or its source as a code block if it has no nodes
+  and no model.
 
 The colours ([`SRichViewColours`]) come from the window's theme until they are set ([`CRichView::SetColours`]): the
 editor's background, text, bright headings and accent links.
@@ -53,7 +55,8 @@ A diagram is drawn by a [`CRichFlowchart`], in a [`CScrollPane`] that scrolls si
 view, as the website draws it: the preview and the page match box for box.  The flowchart holds SupportLib's diagram
 model ([Diagrams](../supportlib/diagrams.md)): each node a box of its label's lines ([`CDiagram::AddLabelBox`]),
 each edge a flow line with a filled arrowhead.  It is laid out by [`CDiagramLayout`] to the site's column
-([`SDiagramBudget::InitSite`]), turned top to bottom if it doesn't fit left to right, and measured with the site's
+([`SDiagramBudget::InitSite`]), turned top to bottom if it doesn't fit left to right (a block's own model, a class
+diagram's, is copied in, [`CDiagram::Copy`], and laid out as it is, bases above, never turned), and measured with the site's
 fonts, which the view is given ([`CRichView::SetDiagramFonts`]; the IDE loads them from its `Resources`).  A
 [`CCanvas`] with a [`CRichFlowchartDraw`] paints it with [`PaintDiagram`], the walk the SVG writer makes: each path
 filled in its part's colour, scaled from the diagram's units to the page's text size (an em is the text's pixel

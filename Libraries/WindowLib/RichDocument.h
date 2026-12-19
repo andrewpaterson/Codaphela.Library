@@ -21,6 +21,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __RICH_DOCUMENT_H__
 #define __RICH_DOCUMENT_H__
 #include "SupportLib/GraphLayout.h"
+#include "SupportLib/Diagram.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayTemplate.h"
@@ -45,7 +46,7 @@ enum ERichBlockKind
 	RBK_Collapsible,	//As a box, its children shown only while bOpen.
 	RBK_Image,			//A picture read from szTitle, the file's path; its text is the alternative.
 	RBK_Rule,			//A line across.
-	RBK_Diagram,		//A flowchart: its nodes and edges (see SRichNode, SRichEdge), drawn laid out.
+	RBK_Diagram,		//A flowchart, its nodes and edges (see SRichNode, SRichEdge), or a diagram made whole (pcDiagram), drawn laid out.
 
 	RBK_NumKinds
 };
@@ -129,6 +130,7 @@ public:
 	CArrayRichNodes					asNodes;
 	CArrayRichEdges					asEdges;
 	EGraphDirection					eDirection;  //A diagram's.
+	CDiagram*						pcDiagram;	//A diagram its maker made whole (a class diagram), laid out as it is, never turned; NULL for one of nodes and edges.
 	CArrayTemplatePtr<CRichBlock>	apcChildren;
 
 	void			Init(ERichBlockKind eKind, int32 iFirstLine, int32 iLastLine);
@@ -147,6 +149,7 @@ public:
 	int32			AddNode(const char* szId, const char* szLabel);
 	int32			FindNode(const char* szId);
 	void			AddEdge(int32 iFrom, int32 iTo);
+	CDiagram*		AddDiagram(void);
 	bool			HasText(void) const;
 	bool			Equals(CRichBlock* pcOther);
 	void			Print(CChars* pszDest, int iDepth);

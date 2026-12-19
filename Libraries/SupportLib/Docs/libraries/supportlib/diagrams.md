@@ -38,6 +38,7 @@ the model already, though the site uses little of it.
   line within a quarter em ([`DIAGRAM_HIT_DISTANCE`]).  Boxes added later are over those before them.
 - **A layout can start from the last one**: [`CDiagram::KeepPlaces`] gives each box the place the box for the same
   symbol had in the diagram before, so moving to a neighbour in the explorer keeps what stays where it was.
+  [`CDiagram::Copy`] copies a whole diagram, as WindowLib's rich view takes one a page's maker made.
 
 ## SVG
 
@@ -142,8 +143,8 @@ heading above it is.  A mermaid block that isn't a flowchart of nodes and `-->` 
 
 ## Tests
 
-[`TestSupportLib/TestDiagram.cpp`] checks the boxes' detail, folded groups, hit testing, the bounds and keeping
-places.  [`TestSupportLib/TestSVGWriter.cpp`] checks the numbers, the links refused, the arcs' flags, and compares one
+[`TestSupportLib/TestDiagram.cpp`] checks the boxes' detail, folded groups, hit testing, the bounds, keeping
+places and copying.  [`TestSupportLib/TestSVGWriter.cpp`] checks the numbers, the links refused, the arcs' flags, and compares one
 file with `Input/SVG/Writer-expected.svg`, the only expected file: it guards the writer's format, while layouts are
 checked by their properties.  [`TestSupportLib/TestDiagramLayout.cpp`] does that: the compiler's flowchart in the
 site's column and in a wide place, twelve derived classes wrapped, detail dropped least important first, and the

@@ -37,6 +37,7 @@ void CRichBlock::Init(ERichBlockKind eKind, int32 iFirstLine, int32 iLastLine)
 	bHeader = false;
 	bOpen = false;
 	eDirection = GD_TopToBottom;
+	pcDiagram = NULL;
 	szText.Init();
 	szTitle.Init();
 	szKind.Init();
@@ -73,6 +74,7 @@ void CRichBlock::Kill(void)
 	}
 	asNodes.Kill();
 	asEdges.Kill();
+	SafeKill(pcDiagram);
 	asColours.Kill();
 	asRuns.Kill();
 	szKind.Kill();
@@ -227,6 +229,21 @@ void CRichBlock::AddEdge(int32 iFrom, int32 iTo)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A diagram's model for its maker to fill: the block holds it.  A block
+// with one is the same as another with one if their sources (szText) are.
+//
+//////////////////////////////////////////////////////////////////////////
+CDiagram* CRichBlock::AddDiagram(void)
+{
+	SafeKill(pcDiagram);
+	pcDiagram = NewMalloc<CDiagram>();
+	pcDiagram->Init();
+	return pcDiagram;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether the blocks show the same: their kinds, text, runs, colours,
 // diagrams and children, whatever their source lines and whether a
 // collapsible is open: the reader opens and closes those.
@@ -250,6 +267,7 @@ bool CRichBlock::Equals(CRichBlock* pcOther)
 	}
 	if ((asRuns.NumElements() != pcOther->asRuns.NumElements()) || (asColours.NumElements() != pcOther->asColours.NumElements()) ||
 		(asNodes.NumElements() != pcOther->asNodes.NumElements()) || (asEdges.NumElements() != pcOther->asEdges.NumElements()) ||
+		((pcDiagram == NULL) != (pcOther->pcDiagram == NULL)) ||
 		(apcChildren.NumElements() != pcOther->apcChildren.NumElements()))
 	{
 		return false;

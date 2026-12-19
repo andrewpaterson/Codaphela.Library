@@ -407,6 +407,8 @@ void TestRichViewFlowchart(void)
 
 	cFonts.Init();
 	AssertTrue(cFonts.Load(DF_Text, "Input" _FS_ "TrueTypeFont" _FS_ "InterVariable.ttf", 400.0f));
+	AssertTrue(cFonts.Load(DF_Code, "Input" _FS_ "TrueTypeFont" _FS_ "InterVariable.ttf", 400.0f));
+	AssertTrue(cFonts.Load(DF_CodeBold, "Input" _FS_ "TrueTypeFont" _FS_ "InterVariable.ttf", 700.0f));
 	{
 		Ptr<CWindow>				pTestWindow;
 		Ptr<CFillContainer>			pFill;
@@ -457,6 +459,13 @@ void TestRichViewFlowchart(void)
 		}
 		pcBlock = pcDocument->GetRoot()->AddChild(RBK_Diagram, 22, 24);
 		pcBlock->AddText("sequenceDiagram\n  A->>B: hello");
+		pcBlock = pcDocument->GetRoot()->AddChild(RBK_Diagram, 26, 30);
+		pcBlock->AddText("classDiagram\n  CBlockMap <|-- CSpriteMap");
+		pcDiagram = pcBlock->AddDiagram();
+		pcDiagram->AddClassBox("CBlockMap", "CBlockMap", NULL, false, DBS_Box);
+		pcDiagram->AddClassBox("CSpriteMap", "CSpriteMap", NULL, false, DBS_Centre);
+		pcDiagram->AddMember(1, "+Clear()", false, NULL);
+		pcDiagram->AddLine(0, 1, DLS_Base, DA_None, DA_HollowTriangle);
 		pView->SetDocument(pcDocument);
 		pTestWindow->Layout();
 
@@ -497,6 +506,17 @@ void TestRichViewFlowchart(void)
 
 		//The sequence diagram, not read, is its source.
 		AssertTrue(FindTestRichViewArea(pView, RBK_Diagram, 22) >= 0);
+
+		//The class diagram, made whole by its maker, is drawn as it is: its base above, not turned.
+		pScroll = pView->GetBody()->GetComponent(3)->GetComponent(0);
+		pChart = pScroll->GetContent();
+		pcDiagram = pChart->GetDiagram();
+		AssertSize(2, pcDiagram->NumBoxes());
+		AssertSize(1, pcDiagram->NumLines());
+		AssertSize(3, pcDiagram->GetBox(1)->asTexts.NumElements());
+		AssertInt(GD_TopToBottom, pChart->GetLaidOutDirection());
+		AssertTrue(pcDiagram->GetBox(0)->sPosition.y + pcDiagram->GetBox(0)->sSize.y <= pcDiagram->GetBox(1)->sPosition.y);
+		AssertInt(DA_HollowTriangle, pcDiagram->GetLine(0)->uiTail);
 
 		//RICH_VIEW_FLOWCHART_PICTURE=file saves the window as it now is, to look at.
 		if (getenv("RICH_VIEW_FLOWCHART_PICTURE") != NULL)

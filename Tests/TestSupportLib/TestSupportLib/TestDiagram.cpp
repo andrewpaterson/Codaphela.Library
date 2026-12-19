@@ -146,6 +146,60 @@ void TestDiagramKeepPlaces(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A copy has the source's boxes, their texts, styles and places, its
+// lines with their labels and points, and its key; after boxes already
+// there, its lines join its own boxes.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDiagramCopy(void)
+{
+	CDiagram		cSource;
+	CDiagram		cCopy;
+	SDiagramBox*	psBox;
+	SDiagramLine*	psLine;
+	size			uiLine;
+
+	cSource.Init();
+	cSource.AddClassBox("CBaseMap", "CBaseMap", "abstract", true, DBS_Box);
+	cSource.AddClassBox("CSpriteMap", "CSpriteMap", NULL, false, DBS_Centre);
+	cSource.AddMember(1, "#Ptr<CImage> mpViewport", false, "CSpriteMap::mpViewport");
+	cSource.GetBox(1)->sPosition = SInt32Vec2(10, 300);
+	cSource.GetBox(1)->bPlaced = true;
+	uiLine = cSource.AddLine(0, 1, DLS_Base, DA_None, DA_HollowTriangle, "base");
+	cSource.GetLine(uiLine)->uiLabelFont = DF_CodeSmall;
+	*cSource.GetLine(uiLine)->asPoints.Add() = SInt32Vec2(5, 6);
+	cSource.AddKey(DLS_Base, DA_HollowTriangle, "derives from");
+	cSource.PlaceKey(SInt32Vec2(1, 2), SInt32Vec2(3, 4));
+
+	cCopy.Init();
+	cCopy.AddLabelBox("x", "x");
+	cCopy.Copy(&cSource);
+	AssertSize(3, cCopy.NumBoxes());
+	psBox = cCopy.GetBox(2);
+	AssertString("CSpriteMap", psBox->szSymbol.Text());
+	AssertInt(DBS_Centre, psBox->uiStyle);
+	AssertSize(3, psBox->asTexts.NumElements());
+	AssertString("CSpriteMap::mpViewport", psBox->asTexts.Get(2)->szSymbol.Text());
+	AssertInt(300, psBox->sPosition.y);
+	AssertTrue(psBox->bPlaced);
+	AssertInt(DF_CodeBoldItalic, cCopy.GetBox(1)->asTexts.Get(1)->uiFont);
+	AssertSize(1, cCopy.NumLines());
+	psLine = cCopy.GetLine(0);
+	AssertSize(1, psLine->uiFrom);
+	AssertSize(2, psLine->uiTo);
+	AssertString("base", psLine->szLabel.Text());
+	AssertInt(DF_CodeSmall, psLine->uiLabelFont);
+	AssertSize(1, psLine->asPoints.NumElements());
+	AssertSize(1, cCopy.NumKeys());
+	AssertTrue(cCopy.IsKeyPlaced());
+	AssertInt(4, cCopy.GetKeySize().y);
+	cCopy.Kill();
+	cSource.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDiagram(void)
@@ -155,6 +209,7 @@ void TestDiagram(void)
 	TestDiagramBoxes();
 	TestDiagramHitTest();
 	TestDiagramKeepPlaces();
+	TestDiagramCopy();
 
 	TestStatistics();
 }
