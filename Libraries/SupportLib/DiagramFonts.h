@@ -25,12 +25,12 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Diagram.h"
 
 
-#define DIAGRAM_FONT_FACES	4	//The fonts' faces: DF_Text to DF_CodeBold; the small fonts are DF_Text's and DF_Code's.
+#define DIAGRAM_FONT_FACES	6	//The fonts' faces: DF_Text to DF_CodeBold, then the code font's italic and bold italic; the small fonts are DF_Text's and DF_Code's.
 
 
 //Design page: Docs/libraries/supportlib/diagrams.md
-//The fonts a diagram's text is measured with, a face for each of DF_Text to DF_CodeBold: the files the website serves
-//and the IDE draws with, each at its weight; DF_TextSmall and DF_CodeSmall are DF_Text's and DF_Code's faces smaller.
+//The fonts a diagram's text is measured with, a face for each of DF_Text to DF_CodeBold, DF_CodeItalic and
+//DF_CodeBoldItalic: the files the website serves and the IDE draws with, each at its weight; DF_TextSmall and DF_CodeSmall are DF_Text's and DF_Code's faces smaller.
 //A line's width is its glyphs' advance widths at its font's size (one em, DIAGRAM_UNITS_PER_EM units, but the small),
 //with no kerning or ligatures (the website's CSS turns them off) and a variable font at its default optical size.
 //Measure sets each box's lines' widths and places and the box's size, for the detail it shows.  AddTextPath gives a

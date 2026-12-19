@@ -54,6 +54,26 @@ struct SDiagramRow
 typedef CArrayTemplate<SDiagramRow>	CArrayDiagramRows;
 
 
+//A class diagram's line on its way through the rows (CDiagramLayout::RouteClassLines): its own place on each box's
+//edge, and where it crosses each channel between the rows, at a height of its own there.
+struct SDiagramRoute
+{
+	size		uiLine;
+	size		uiUpper;		//Its box above, and below.
+	size		uiLower;
+	size		uiUpperRow;
+	size		uiLowerRow;
+	CArrayInt	aiXs;			//Down each gap: the upper box's port, then one past each channel; the last the lower box's port.
+	CArrayInt	aiYs;			//Each channel's height for it.
+
+	void	Init(void);
+	void	Kill(void);
+};
+
+
+typedef CArrayTemplate<SDiagramRoute>	CArrayDiagramRoutes;
+
+
 //Design page: Docs/libraries/supportlib/diagrams.md
 //Lays a diagram out to a space budget with CGraphLayout: its boxes measured for the detail they show, then laid out
 //in the direction wanted, or turned if that doesn't fit and it may turn.  Top to bottom, a layer too wide wraps into
@@ -92,6 +112,13 @@ protected:
 	void			KillRows(void);
 	void			Wrap(int32 iWidth);
 	void			Route(size uiLine);
+	void			RouteClassLines(void);
+	void			PlacePorts(CArrayDiagramRoutes* pasRoutes, size uiBox, bool bBottom);
+	void			SpreadGaps(CArrayDiagramRoutes* pasRoutes, size uiRow);
+	void			PlaceChannel(CArrayDiagramRoutes* pasRoutes, size uiRow);
+	void			ShiftRows(CArrayDiagramRoutes* pasRoutes, size uiRow, int32 iDistance);
+	void			PlaceLabel(SDiagramRoute* psRoute);
+	bool			LabelOverlaps(size uiLine);
 	SDiagramBox*	GetRowBox(SDiagramRow* psRow, size uiIndex);
 	size			FindRow(size uiBox);
 	int32			FindGap(SDiagramRow* psRow, int32 iX);

@@ -56,9 +56,10 @@ void CTestDiagramCounter::LineLabel(int32 iX, int32 iBaseline, const char* szTex
 //////////////////////////////////////////////////////////////////////////
 //
 // A class held through a field and the class holding it: the line, under
-// the boxes, is its stroke, its arrowheads (a hollow one's inside and its
-// outline) and its label; each box its border, its inside, a rule for its
-// separator and its text lines.
+// the boxes, is its stroke and its arrowheads (a hollow one's inside and
+// its outline); each box its border, its inside, a rule for its separator
+// and its text lines; then the label the layout placed beside the line,
+// over the boxes, its halo and its text.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDiagramPaintParts(void)
@@ -86,7 +87,7 @@ void TestDiagramPaintParts(void)
 
 	cCounter.Init();
 	PaintDiagram(&cDiagram, &cFonts, SInt32Vec2(0, 0), &cCounter);
-	AssertString("L(PPPPA)B(PPTPT)B(PPT)", cCounter.mszOrder.Text());
+	AssertString("L(PPPP)B(PPTPT)B(PPT)PA", cCounter.mszOrder.Text());
 	AssertSize(1, cCounter.mauiParts[DP_Stroke]);
 	AssertSize(2, cCounter.mauiParts[DP_Arrow]);
 	AssertSize(1, cCounter.mauiParts[DP_Hollow]);

@@ -524,6 +524,204 @@ void TestDiagramLayoutLines(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a line's placed label overlaps a box or another line's.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool DiagramLabelOverlaps(CDiagram* pcDiagram, size uiLine)
+{
+	SDiagramLine*	psLine;
+	SDiagramLine*	psOther;
+	SDiagramBox*	psBox;
+	size			i;
+	int32			iLeft;
+	int32			iTop;
+
+	psLine = pcDiagram->GetLine(uiLine);
+	if (!psLine->bLabelPlaced || psLine->szLabel.Empty())
+	{
+		return false;
+	}
+	iLeft = psLine->sLabel.x - psLine->sLabelSize.x / 2;
+	iTop = psLine->sLabel.y - psLine->sLabelSize.y / 2;
+	for (i = 0; i < pcDiagram->NumBoxes(); i++)
+	{
+		psBox = pcDiagram->GetBox(i);
+		if ((iLeft + psLine->sLabelSize.x > psBox->sPosition.x) && (iLeft < psBox->sPosition.x + psBox->sSize.x) && (iTop + psLine->sLabelSize.y > psBox->sPosition.y) && (iTop < psBox->sPosition.y + psBox->sSize.y))
+		{
+			return true;
+		}
+	}
+	for (i = 0; i < pcDiagram->NumLines(); i++)
+	{
+		psOther = pcDiagram->GetLine(i);
+		if ((i == uiLine) || !psOther->bLabelPlaced || psOther->szLabel.Empty())
+		{
+			continue;
+		}
+		if ((iLeft + psLine->sLabelSize.x > psOther->sLabel.x - psOther->sLabelSize.x / 2) && (iLeft < psOther->sLabel.x + psOther->sLabelSize.x / 2) &&
+			(iTop + psLine->sLabelSize.y > psOther->sLabel.y - psOther->sLabelSize.y / 2) && (iTop < psOther->sLabel.y + psOther->sLabelSize.y / 2))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// SupportLib's maps' class diagram (DiagramPlan.txt's CSpriteMap example):
+// a four-deep inheritance chain with a sibling, owners, a borrower, plain
+// links and a dependency, as a page's classDiagram makes it.
+//
+//////////////////////////////////////////////////////////////////////////
+struct STestDiagramClassLine
+{
+	const char*			szFrom;
+	const char*			szTo;
+	EDiagramLineStyle	eStyle;
+	EDiagramArrow		eHead;
+	EDiagramArrow		eTail;
+	const char*			szLabel;
+};
+
+
+static const char* gaszTestDiagramClasses[] = { "CObject", "CBaseMap", "CBlockMap", "CSpriteMap", "CTileMap", "CLabel", "CTextAreaLayout", "CCircuitCanvasDraw", "CCircuitPainter", "CMapFontDraw", "CMaps", "SSprite", "CImageCel", "CImageBlitter", "CImageCelBlitterCache", "CImage", "CInt32Rect", NULL };
+static const char* gaszTestDiagramSpriteMapMembers[] = { "#CArraySprite masSprites", "#CArrayImageCel maCels", "#CArrayImageBlitter maBlitters", "#Ptr<CImageCelBlitterCache> mpCache", "#Ptr<CImage> mpViewport", "+AddSprite(Ptr<CImageCel> pCel, int32 x, int32 y) bool", "+BlitClipped(CInt32Rect* pcViewportRect, CInt32Rect* pcClip, bool bEnsureBlitters) bool", "+WriteToImage() Ptr<CImage>", NULL };
+static const STestDiagramClassLine gasTestDiagramClassLines[] =
+{
+	{ "CObject", "CBaseMap", DLS_Base, DA_None, DA_HollowTriangle, NULL },
+	{ "CBaseMap", "CBlockMap", DLS_Base, DA_None, DA_HollowTriangle, NULL },
+	{ "CBlockMap", "CSpriteMap", DLS_Base, DA_None, DA_HollowTriangle, NULL },
+	{ "CBlockMap", "CTileMap", DLS_Base, DA_None, DA_HollowTriangle, NULL },
+	{ "CLabel", "CSpriteMap", DLS_Holds, DA_None, DA_Diamond, "mpSpriteMap" },
+	{ "CTextAreaLayout", "CSpriteMap", DLS_Holds, DA_None, DA_Diamond, "mpSpriteMap" },
+	{ "CCircuitCanvasDraw", "CSpriteMap", DLS_Holds, DA_None, DA_Diamond, "mpSprites" },
+	{ "CCircuitPainter", "CSpriteMap", DLS_Holds, DA_None, DA_HollowDiamond, "mpcSprites" },
+	{ "CMapFontDraw", "CSpriteMap", DLS_Holds, DA_Open, DA_None, "mpMap" },
+	{ "CMaps", "CBaseMap", DLS_Holds, DA_None, DA_HollowDiamond, "AddMap" },
+	{ "CSpriteMap", "SSprite", DLS_Holds, DA_None, DA_Diamond, "masSprites" },
+	{ "CSpriteMap", "CImageCel", DLS_Holds, DA_None, DA_HollowDiamond, "maCels" },
+	{ "CSpriteMap", "CImageBlitter", DLS_Holds, DA_None, DA_Diamond, "maBlitters" },
+	{ "CSpriteMap", "CImageCelBlitterCache", DLS_Holds, DA_Open, DA_None, "mpCache" },
+	{ "CSpriteMap", "CImage", DLS_Holds, DA_Open, DA_None, "mpViewport" },
+	{ "CSpriteMap", "CInt32Rect", DLS_Uses, DA_Open, DA_None, NULL },
+	{ NULL, NULL, DLS_Flow, DA_None, DA_None, NULL },
+};
+
+
+static void MakeDiagramSpriteMap(CDiagram* pcDiagram)
+{
+	const STestDiagramClassLine*	psLine;
+	size							uiBox;
+	size							i;
+	size							j;
+
+	pcDiagram->Init();
+	for (i = 0; gaszTestDiagramClasses[i] != NULL; i++)
+	{
+		uiBox = pcDiagram->AddClassBox(gaszTestDiagramClasses[i], gaszTestDiagramClasses[i], (i == 1) ? "abstract" : NULL, i == 1, (i == 3) ? DBS_Centre : DBS_Box);
+		if (i == 3)
+		{
+			for (j = 0; gaszTestDiagramSpriteMapMembers[j] != NULL; j++)
+			{
+				pcDiagram->AddMember(uiBox, gaszTestDiagramSpriteMapMembers[j], false, NULL);
+			}
+		}
+	}
+	for (psLine = gasTestDiagramClassLines; psLine->szFrom != NULL; psLine++)
+	{
+		uiBox = pcDiagram->AddLine(pcDiagram->FindBox(psLine->szFrom), pcDiagram->FindBox(psLine->szTo), psLine->eStyle, psLine->eHead, psLine->eTail, psLine->szLabel);
+		pcDiagram->GetLine(uiBox)->uiLabelFont = DF_CodeSmall;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The maps' class diagram laid out for the site's column, bases above:
+// each class above what derives from it and every owner above what it
+// owns, the class boxes in their compartments (a rule above the fields,
+// another above the methods), nothing overlapping or passing through a
+// box, every member fitting its box, each label placed clear of the
+// boxes and the other labels, and no two arrowheads at one place.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDiagramLayoutClasses(void)
+{
+	CDiagram		cDiagram;
+	CDiagramFonts	cFonts;
+	CDiagramLayout	cLayout;
+	CSVGWriter		cWriter;
+	CFileUtil		cFileUtil;
+	SDiagramBudget	sBudget;
+	SDiagramBox*	psBox;
+	SDiagramLine*	psLine;
+	SDiagramLine*	psOther;
+	size			uiSeparators;
+	size			i;
+	size			j;
+
+	cFonts.Init();
+	AssertTrue(cFonts.LoadFolder(TEST_DIAGRAM_FONTS));
+	AssertTrue(cFonts.IsLoaded(DF_CodeItalic));
+	AssertTrue(cFonts.IsLoaded(DF_CodeBoldItalic));
+	AssertInt(cFonts.MeasureWidth(DF_Code, "CBaseMap"), cFonts.MeasureWidth(DF_CodeBoldItalic, "CBaseMap"));
+
+	MakeDiagramSpriteMap(&cDiagram);
+	psBox = cDiagram.GetBox(cDiagram.FindBox("CSpriteMap"));
+	uiSeparators = 0;
+	for (i = 0; i < psBox->asTexts.NumElements(); i++)
+	{
+		uiSeparators += (psBox->asTexts.Get(i)->uiKind == DTK_Separator) ? 1 : 0;
+	}
+	AssertSize(11, psBox->asTexts.NumElements());
+	AssertSize(2, uiSeparators);
+	AssertInt(DTK_Separator, psBox->asTexts.Get(7)->uiKind);
+	AssertString("+AddSprite(Ptr<CImageCel> pCel, int32 x, int32 y) bool", psBox->asTexts.Get(8)->szText.Text());
+	psBox = cDiagram.GetBox(cDiagram.FindBox("CBaseMap"));
+	AssertSize(2, psBox->asTexts.NumElements());
+	AssertString("\xC2\xAB" "abstract" "\xC2\xBB", psBox->asTexts.Get(0)->szText.Text());
+	AssertInt(DF_CodeBoldItalic, psBox->asTexts.Get(1)->uiFont);
+
+	sBudget.InitSite(GD_TopToBottom, false);
+	cLayout.Init();
+	cLayout.Layout(&cDiagram, &cFonts, &sBudget);
+	AssertInt(GD_TopToBottom, cLayout.GetDirection());
+	AssertDiagramProperties(&cDiagram, false);
+	for (i = 0; i < cDiagram.NumLines(); i++)
+	{
+		psLine = cDiagram.GetLine(i);
+		AssertTrue(cDiagram.GetBox(psLine->uiFrom)->sPosition.y + cDiagram.GetBox(psLine->uiFrom)->sSize.y <= cDiagram.GetBox(psLine->uiTo)->sPosition.y);
+		AssertTrue(psLine->szLabel.Empty() || psLine->bLabelPlaced);
+		AssertFalse(DiagramLabelOverlaps(&cDiagram, i));
+		for (j = 0; j < i; j++)
+		{
+			psOther = cDiagram.GetLine(j);
+			if ((psLine->uiFrom == psOther->uiFrom) && (psLine->uiTail != DA_None) && (psOther->uiTail != DA_None))
+			{
+				AssertFalse(psLine->asPoints.Get(0)->x == psOther->asPoints.Get(0)->x);
+			}
+			if ((psLine->uiTo == psOther->uiTo) && (psLine->uiHead != DA_None) && (psOther->uiHead != DA_None))
+			{
+				AssertFalse(psLine->asPoints.Tail()->x == psOther->asPoints.Tail()->x);
+			}
+		}
+	}
+
+	cWriter.Init(DIAGRAM_UNITS_PER_EM);
+	WriteDiagramSVG(&cDiagram, &cFonts, "SupportLib's maps", &cWriter);
+	cFileUtil.MakeDir("Output" _FS_ "SVG");
+	AssertTrue(cWriter.Write("Output" _FS_ "SVG" _FS_ "SpriteMap.svg"));
+	cWriter.Kill();
+	cLayout.Kill();
+	cDiagram.Kill();
+	cFonts.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDiagramLayout(void)
@@ -535,6 +733,7 @@ void TestDiagramLayout(void)
 	TestDiagramLayoutWrap();
 	TestDiagramLayoutDetail();
 	TestDiagramLayoutLines();
+	TestDiagramLayoutClasses();
 
 	TestStatistics();
 }

@@ -286,6 +286,56 @@ size CDiagram::AddFolded(int32 iBoxes, const char* szText)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A class diagram's class: its annotation (interface, abstract), if it
+// has one, small between guillemets; then its name in the code font,
+// bold, italic too if it is abstract.  Its members follow (AddMember).
+//
+//////////////////////////////////////////////////////////////////////////
+size CDiagram::AddClassBox(const char* szSymbol, const char* szName, const char* szAnnotation, bool bAbstract, EDiagramBoxStyle eStyle)
+{
+	CChars	szText;
+	size	uiBox;
+
+	uiBox = AddBox(szSymbol, eStyle);
+	if (!StrEmpty(szAnnotation))
+	{
+		szText.Init("\xC2\xAB");
+		szText.Append(szAnnotation)->Append("\xC2\xBB");
+		AddText(uiBox, szText.Text(), DF_CodeSmall, DTK_Note);
+		szText.Kill();
+	}
+	AddText(uiBox, szName, bAbstract ? DF_CodeBoldItalic : DF_CodeBold, DTK_Title);
+	return uiBox;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A field or a method of a class's box, as written, in the code font,
+// italic if it is abstract: a method has brackets, as Mermaid tells them
+// apart.  A rule goes above the box's first member and between its
+// fields and its methods, so its fields go first.
+//
+//////////////////////////////////////////////////////////////////////////
+SDiagramText* CDiagram::AddMember(size uiBox, const char* szText, bool bAbstract, const char* szSymbol)
+{
+	SDiagramBox*	psBox;
+	SDiagramText*	psLast;
+	size			uiTexts;
+
+	psBox = GetBox(uiBox);
+	uiTexts = psBox->asTexts.NumElements();
+	psLast = (uiTexts > 0) ? psBox->asTexts.Get(uiTexts - 1) : NULL;
+	if ((psLast == NULL) || (psLast->uiKind != DTK_Member) || ((strchr(szText, '(') != NULL) && !psLast->szText.Contains("(")))
+	{
+		AddText(uiBox, "", DF_Code, DTK_Separator);
+	}
+	return AddText(uiBox, szText, bAbstract ? DF_CodeItalic : DF_Code, DTK_Member, 0, szSymbol);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A flowchart's node: a box of its label's lines, split at line feeds,
 // each a label in the text font.  The website's pages and the IDE's
 // preview make their flowcharts' boxes with it.

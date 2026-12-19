@@ -30,7 +30,7 @@ static const char* gaszDiagramTextClasses[DTK_NumKinds] = { "diagram-title", "di
 static const char* gaszDiagramPartClasses[DP_NumParts] = { "diagram-stroke", "diagram-arrow", "diagram-hollow", "diagram-border", "diagram-fill", "diagram-halo" };
 
 //The fonts' classes after a text's own, in EDiagramFont's order: the text font is the SVG's.
-static const char* gaszDiagramFontClasses[DF_NumFonts] = { "", " diagram-bold", " diagram-code", " diagram-code diagram-bold", " diagram-small", " diagram-code diagram-code-small" };
+static const char* gaszDiagramFontClasses[DF_NumFonts] = { "", " diagram-bold", " diagram-code", " diagram-code diagram-bold", " diagram-small", " diagram-code diagram-code-small", " diagram-code diagram-italic", " diagram-code diagram-bold diagram-italic" };
 
 
 //A diagram painted as an SVG: a group a line or a box, each path by its part's class and each text by its kind's.
@@ -69,7 +69,8 @@ void CDiagramSVGPainter::Text(int32 iX, int32 iBaseline, const char* szText, EDi
 //////////////////////////////////////////////////////////////////////////
 //
 // A text, its class then its font's: diagram-code in the code font,
-// diagram-bold in bold, diagram-small and diagram-code-small smaller.
+// diagram-bold in bold, diagram-italic in italic, diagram-small and
+// diagram-code-small smaller.
 //
 //////////////////////////////////////////////////////////////////////////
 void CDiagramSVGPainter::WriteText(int32 iX, int32 iBaseline, const char* szText, const char* szClass, EDiagramFont eFont, EDiagramAnchor eAnchor)

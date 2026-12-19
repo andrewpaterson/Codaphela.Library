@@ -26,13 +26,14 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //The fonts' files in a folder (LoadFolder), and their weights, in EDiagramFont's order: the IDE's Resources and the
 //website's fonts/ hold them.
-static const char*	gaszDiagramFontFiles[DIAGRAM_FONT_FACES] = { "InterVariable.ttf", "InterVariable.ttf", "JetBrainsMonoNL-Regular.ttf", "JetBrainsMonoNL-Bold.ttf" };
-static float32		gafDiagramFontWeights[DIAGRAM_FONT_FACES] = { 400.0f, 700.0f, 0.0f, 0.0f };
+static const char*	gaszDiagramFontFiles[DIAGRAM_FONT_FACES] = { "InterVariable.ttf", "InterVariable.ttf", "JetBrainsMonoNL-Regular.ttf", "JetBrainsMonoNL-Bold.ttf", "JetBrainsMonoNL-Italic.ttf", "JetBrainsMonoNL-BoldItalic.ttf" };
+static float32		gafDiagramFontWeights[DIAGRAM_FONT_FACES] = { 400.0f, 700.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+static const EDiagramFont	gaeDiagramFaceFonts[DIAGRAM_FONT_FACES] = { DF_Text, DF_TextBold, DF_Code, DF_CodeBold, DF_CodeItalic, DF_CodeBoldItalic };
 
 //Each font's face and its size in diagram units, in EDiagramFont's order: the small text 12 and the small code 13
 //of the website's 16 pixels.
-static const int	gaiDiagramFontFaces[DF_NumFonts] = { DF_Text, DF_TextBold, DF_Code, DF_CodeBold, DF_Text, DF_Code };
-static const int32	gaiDiagramFontSizes[DF_NumFonts] = { DIAGRAM_UNITS_PER_EM, DIAGRAM_UNITS_PER_EM, DIAGRAM_UNITS_PER_EM, DIAGRAM_UNITS_PER_EM, DIAGRAM_UNITS_PER_EM * 3 / 4, DIAGRAM_UNITS_PER_EM * 13 / 16 };
+static const int	gaiDiagramFontFaces[DF_NumFonts] = { 0, 1, 2, 3, 0, 2, 4, 5 };
+static const int32	gaiDiagramFontSizes[DF_NumFonts] = { DIAGRAM_UNITS_PER_EM, DIAGRAM_UNITS_PER_EM, DIAGRAM_UNITS_PER_EM, DIAGRAM_UNITS_PER_EM, DIAGRAM_UNITS_PER_EM * 3 / 4, DIAGRAM_UNITS_PER_EM * 13 / 16, DIAGRAM_UNITS_PER_EM, DIAGRAM_UNITS_PER_EM };
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -93,7 +94,7 @@ bool CDiagramFonts::Load(EDiagramFont eFont, const char* szFileName, float32 fWe
 //////////////////////////////////////////////////////////////////////////
 //
 // Every font from a folder holding InterVariable.ttf and JetBrains Mono
-// NL's Regular and Bold.
+// NL's Regular, Bold, Italic and BoldItalic.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CDiagramFonts::LoadFolder(const char* szFolder)
@@ -107,7 +108,7 @@ bool CDiagramFonts::LoadFolder(const char* szFolder)
 	{
 		szFile.Init(szFolder);
 		szFile.Append(FILE_SEPARATOR)->Append(gaszDiagramFontFiles[i]);
-		bLoaded &= Load((EDiagramFont)i, szFile.Text(), gafDiagramFontWeights[i]);
+		bLoaded &= Load(gaeDiagramFaceFonts[i], szFile.Text(), gafDiagramFontWeights[i]);
 		szFile.Kill();
 	}
 	return bLoaded;

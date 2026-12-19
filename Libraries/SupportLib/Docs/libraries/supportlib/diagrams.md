@@ -23,13 +23,17 @@ the model already, though the site uses little of it.
   held by pointer or by value, one used in declarations or only in bodies, an ancestor whose virtuals are overridden,
   or one a step further out ([`EDiagramLineStyle`]); a text line a title, a label, a member, a field (its type and
   name in two columns), a separator or a note ([`EDiagramTextKind`]), in the text or the code font, regular, bold or
-  small ([`EDiagramFont`]).  The website maps them to CSS classes styled with Material's colours, so dark mode works;
+  small, or the code font italic for what is abstract ([`EDiagramFont`]).  The website maps them to CSS classes styled with Material's colours, so dark mode works;
   the IDE maps them to its theme.
 - **A line's label** is rows one above another, in a font of its own; a layout may place it
   ([`SDiagramLine`]'s `bLabelPlaced`), else it is at the line's middle.  A **key** ([`CDiagram::AddKey`]) lists
   what the lines mean, under the diagram where its layout puts it.
 - **Arrowheads** at either end: none, open, a triangle or a diamond, filled or hollow ([`EDiagramArrow`]), enough
   for flowcharts and UML's inheritance, composition and aggregation.
+- **A class's box** ([`CDiagram::AddClassBox`]) is its annotation (`«interface»`, small), if it has one, and its
+  name in the code font, bold, italic too if it is abstract; [`CDiagram::AddMember`] adds its fields and methods as
+  written, a rule above the first and another between the fields and the methods (a method is a member with
+  brackets, as Mermaid tells them apart).
 - **Hit testing**: [`CDiagram::HitTest`] says what a point is on: a shown line of a box's text, else the box, else a
   line within a quarter em ([`DIAGRAM_HIT_DISTANCE`]).  Boxes added later are over those before them.
 - **A layout can start from the last one**: [`CDiagram::KeepPlaces`] gives each box the place the box for the same
@@ -57,7 +61,7 @@ into a page's HTML.
 ## Measuring
 
 [`CDiagramFonts`] measures text with the fonts the site serves and the IDE draws with: Inter at weights 400 and 700,
-JetBrains Mono NL Regular and Bold ([`CDiagramFonts::LoadFolder`]).  A line's width is the sum of its glyphs' advance
+JetBrains Mono NL Regular, Bold, Italic and Bold Italic ([`CDiagramFonts::LoadFolder`]).  A line's width is the sum of its glyphs' advance
 widths at one em, with no kerning or ligatures: the site's stylesheet turns those off, so the browser draws what was
 measured.  [`CDiagramFonts::Measure`] stacks each box's shown lines and sizes the box: its widest line and
 [`DIAGRAM_PADDING_X`] each side.  The sizes ([`DIAGRAM_PADDING_X`], [`DIAGRAM_LAYER_GAP`], [`DIAGRAM_RADIUS`] and the
@@ -80,8 +84,23 @@ that is limited or free, a direction and whether it may turn.  The website is a 
   its name drops to its name and it is laid out again.  Only when nothing is left to drop does it stay too big: the
   website shrinks it to the column and enlarges it on a click.
 
-Not done yet: a wrapped fan's lines share the channels between rows (a shared trunk would be cleaner), and every
-line out of a box leaves from the middle of its side.
+A class diagram's lines (every line but a flowchart's) are routed again so each can be told apart
+([`CDiagramLayout::RouteClassLines`]):
+
+- **An end with something on it has a place of its own.**  A line's end with an arrowhead, or its labelled start,
+  leaves or reaches the box at a place of its own, spread along the edge in the order of the boxes at the other
+  ends; the other ends at that side of the box share one place, so lines with nothing to tell apart there join as
+  one.  A box's owners' diamonds don't sit on one another.
+- **A line crosses a channel at a height of its own**, those going right ranked by where they come down (the
+  rightmost highest) and those going left the other way about, so two lines from one box don't cross; lines between
+  the same two places share one height.  Lines down one gap in a row are side by side across it, unless they end at
+  one place.
+- **A label is beside its line's start**, at the box whose field or function it names, to the right of the line and
+  clear of its arrowhead; it slides away from the box while it overlaps a box or a label before it.  A channel too
+  short for its labels, arrowheads and heights pushes the rows below it down.
+
+Not done yet: a flowchart's wrapped fan still shares the channels between rows, and its lines leave from the middle
+of their boxes' sides (its pictures on the site stay as they were).
 
 ## Rings
 
@@ -129,7 +148,9 @@ file with `Input/SVG/Writer-expected.svg`, the only expected file: it guards the
 checked by their properties.  [`TestSupportLib/TestDiagramLayout.cpp`] does that: the compiler's flowchart in the
 site's column and in a wide place, twelve derived classes wrapped, detail dropped least important first, and the
 lines' dashes and arrowheads; no boxes overlap, no line passes through a box, the compiler's lines don't cross, and
-every shown line of text fits its box.  [`TestSupportLib/TestDiagramRings.cpp`] lays out the prototype's ten ring
+every shown line of text fits its box.  Its class diagram is SupportLib's maps (DiagramPlan.txt's CSpriteMap
+example): each base and owner above what it derives or holds, the class boxes' compartments, every label placed
+clear of the boxes and the other labels, and no two arrowheads at one place.  [`TestSupportLib/TestDiagramRings.cpp`] lays out the prototype's ten ring
 diagrams (CSpriteMap, CImage, CCPPIndex, CW65C816 and CTrueTypeFont, out and in; `Input/Diagrams/Rings.txt`, written
 by the prototype's `export_rings.py`): every box placed, no boxes or labels overlap, each label on its own line,
 each ring 2 box on its ring 1 box's outer side, the key under it, and no more ring 2 lines crossing than the

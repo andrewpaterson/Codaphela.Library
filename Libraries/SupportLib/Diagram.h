@@ -47,10 +47,11 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #define DIAGRAM_KEY_TEXT			248		//From a key's sample line's start to its text.
 #define DIAGRAM_KEY_ROW				104		//A key's rows' height, two to a row.
 #define DIAGRAM_KEY_TOP				56		//Between the diagram and its key's first row's line.
+#define DIAGRAM_CHANNEL_STEP		24		//Between two lines crossing a channel between rows at heights of their own.
 
 
 //A text line's font: the website's and the IDE's text font (Inter) or code font (JetBrains Mono NL), each regular or
-//bold.
+//bold, and the code font italic for what is abstract in a class diagram.
 enum EDiagramFont
 {
 	DF_Text,
@@ -59,6 +60,8 @@ enum EDiagramFont
 	DF_CodeBold,
 	DF_TextSmall,	//The text font at three quarters of an em: a box's notes, the key.
 	DF_CodeSmall,	//The code font at 13/16 of an em: fields and a line's label in a ring diagram.
+	DF_CodeItalic,		//An abstract method in a class diagram.
+	DF_CodeBoldItalic,	//An abstract class's name in a class diagram.
 
 	DF_NumFonts
 };
@@ -264,6 +267,8 @@ public:
 	//noinspection UnusedLibraryFunction: TestDiagram calls it, which the analysed solutions don't build; the IDE's class explorer is to.
 	size			AddFolded(int32 iBoxes, const char* szText);
 	size			AddLabelBox(const char* szSymbol, const char* szLabel);
+	size			AddClassBox(const char* szSymbol, const char* szName, const char* szAnnotation, bool bAbstract, EDiagramBoxStyle eStyle);
+	SDiagramText*	AddMember(size uiBox, const char* szText, bool bAbstract, const char* szSymbol);
 	void			AddKey(EDiagramLineStyle eStyle, EDiagramArrow eHead, const char* szText);
 	void			PlaceKey(SInt32Vec2 sPosition, SInt32Vec2 sSize);
 
