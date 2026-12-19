@@ -88,6 +88,24 @@ int64 GetCPPIndexLocationKey(uint32 uiFile, int iLine, int iColumn)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where the name starting at uiStart in an index key ends: at its
+// parameters' (, its template arguments' < or the key's end.  9 for
+// CMap::Add(int) from 6.
+//
+//////////////////////////////////////////////////////////////////////////
+size FindCPPKeyNameEnd(const char* szKey, size uiStart)
+{
+	size	uiEnd;
+
+	for (uiEnd = uiStart; (szKey[uiEnd] != '\0') && (szKey[uiEnd] != '(') && (szKey[uiEnd] != '<'); uiEnd++)
+	{
+	}
+	return uiEnd;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Where a member function's name starts in its index key, after its
 // class's key and ::, the < > of templates skipped: 6 in
 // CMap::Add(Ptr<CImage>).  0 if the key has no ( or no class.
