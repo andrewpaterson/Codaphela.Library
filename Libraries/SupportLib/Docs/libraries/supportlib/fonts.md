@@ -135,7 +135,10 @@ from 1.26 to 0.04 ms.
 
 [`CTextLayout::Layout`] lays out a [`CText`] (runs of characters, each in a font, with a baseline shift and
 decorations) for a [`CBaseFontDraw`]: [`CGlyphListFontDraw`] records glyphs and rectangles, [`CMapFontDraw`] puts
-the glyphs into a [`CSpriteMap`] and the rectangles into a [`CGeometryMap`].  As far as the fonts drive it:
+the glyphs into a [`CSpriteMap`] and the rectangles into a [`CGeometryMap`].  [`CMapFontDraw::Begin`] takes out the
+glyphs placed before but keeps the map's cels and their blitters, so text laid out again from glyphs it had looks
+none of them up again; the map's owner clears it ([`CSpriteMap::Clear`]) when its font changes, as [`CLabel::SetFont`]
+does and a text area does each time it reads its text.  As far as the fonts drive it:
 
 - Words wrap at spaces to a width; a line's glyphs are held until it ends, then drawn on one baseline.  A row's
   ascent and descent are the largest of the glyphs placed on it (moved by their run's baseline shift), not of every

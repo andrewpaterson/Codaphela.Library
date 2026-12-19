@@ -156,6 +156,7 @@ void CLabel::SetText(const char* szText)
 void CLabel::SetFont(Ptr<CFont> pFont)
 {
 	mpFont = pFont;
+	mpSpriteMap->Clear();  //The glyphs kept from the last layout (CMapFontDraw::Begin) are the old font's.
 	LayoutText();
 
 	//What it is laid out from has changed.
@@ -171,6 +172,7 @@ void CLabel::SetFont(Ptr<CFont> pFont)
 void CLabel::SetFontAndText(Ptr<CFont> pFont, const char* szText)
 {
 	mpFont = pFont;
+	mpSpriteMap->Clear();
 	mszText.Kill();
 	mszText.Init(szText);
 	LayoutText();

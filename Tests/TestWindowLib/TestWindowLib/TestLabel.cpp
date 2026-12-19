@@ -5,9 +5,11 @@
 #include "SupportLib/FontReader.h"
 #include "WindowLib/Window.h"
 #include "WindowLib/FillContainer.h"
+#include "WindowLib/GridContainer.h"
 #include "WindowLib/Label.h"
 #include "WindowLib/JewelTheme.h"
 #include "WindowLib/ClearCanvasDraw.h"
+#include "WindowLib/DamageArea.h"
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "TestLib/AssertGeometric.h"
 #include "TestLib/AssertFile.h"
@@ -412,6 +414,162 @@ void TestLabelSetTextLayout(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A fixed-width label's new text paints only the label's own rectangle,
+// and lays nothing out: the window's other labels aren't drawn again (a
+// status line's rate, each 5 s: HCP65's DRGViewerFixes F4).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLabelSetTextPaintsItself(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+	Ptr<CWindow>				pTestWindow;
+	Ptr<CFont>					pFont;
+	Ptr<CGridContainer>			pGrid;
+	Ptr<CLabel>					pRate;
+	Ptr<CLabel>					pName;
+	Ptr<CTickTestRefWindow>		pTick;
+	SDataTestRefWindow			cData;
+	CDamageArea*				pcDamage;
+	CInt32Rect					cRate;
+	CInt32Rect					cName;
+
+	pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 24, (char*)NULL);
+	pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
+	pTestWindow = OMallocHeldByRoot<CWindow>("Label Window", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)40, 60, 110)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+	pGrid = OMalloc<CGridContainer>(pTestWindow);
+	pTestWindow->SetContainer(pGrid);
+	pFont = ReadLabelFont();
+	pName = OMalloc<CLabel>(pTestWindow, pFont, "Frames a second");
+	pGrid->AddComponent(pName, 0, 0, 1, 1, 1, 0);
+	pRate = OMalloc<CLabel>(pTestWindow, pFont, "1.7");
+	pRate->SetDesiredSize(40, -1);
+	pGrid->AddComponent(pRate, 1, 0, 1, 1, 0, 0);
+	pTestWindow->Paint();
+	pcDamage = pTestWindow->GetPaintedDamage();
+	pRate->GetDrawnArea(&cRate);
+	pName->GetDrawnArea(&cName);
+	AssertFalse(cRate.Intersect(&cName));
+
+	pRate->SetText("2.4");
+	AssertFalse(pTestWindow->IsLayoutDirty());
+	pTestWindow->Paint();
+	AssertSize(1, pcDamage->NumRectangles());
+	AssertTrue(pcDamage->GetRectangle(0)->Equals(&cRate));
+	AssertFalse(pcDamage->Intersects(&cName));
+
+	pName->SetText("Frames a second");
+	pTestWindow->Paint();
+	AssertTrue(pcDamage->IsEmpty());
+
+	pName = NULL;
+	pRate = NULL;
+	pFont = NULL;
+	pGrid = NULL;
+	ORoot()->Remove(pTestWindow);
+	pTestWindow = NULL;
+	pTick = NULL;
+	pNativeFactory = NULL;
+	AssertLabelObjectsRemoved();
+}
+
+
+//A label whose sprite map a test can look at.
+class CSpriteMapLabel : public CLabel
+{
+CONSTRUCTABLE(CSpriteMapLabel);
+DESTRUCTABLE(CSpriteMapLabel);
+public:
+	void Init(Ptr<CWindow> pWindow, Ptr<CFont> pFont, const char* szText)
+	{
+		PreInit();
+		CLabel::Init(pWindow, pFont, szText);
+		PostInit();
+	}
+
+	void Class(void) override
+	{
+		CLabel::Class();
+	}
+
+	Ptr<CSpriteMap> GetSpriteMap(void)
+	{
+		return mpSpriteMap;
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A label's text laid out again from glyphs it has already drawn keeps
+// their cels and blitters: its sprite map still has a blitter for every
+// cel before the paint, so drawing it looks nothing up and makes nothing
+// (HCP65's DRGViewerFixes F4).  A text with a glyph it hasn't drawn
+// needs that glyph's blitter.  A text laid out again leaves no more
+// objects than it had.  A new font drops the old one's glyphs.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLabelSetTextKeepsGlyphs(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+	Ptr<CWindow>				pTestWindow;
+	Ptr<CFont>					pFont;
+	Ptr<CFillContainer>			pFill;
+	Ptr<CSpriteMapLabel>		pRate;
+	Ptr<CSpriteMap>				pMap;
+	Ptr<CTickTestRefWindow>		pTick;
+	SDataTestRefWindow			cData;
+	size						uiObjects;
+
+	pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 80, 24, (char*)NULL);
+	pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
+	pTestWindow = OMallocHeldByRoot<CWindow>("Label Window", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)40, 60, 110)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+	pFill = OMalloc<CFillContainer>(pTestWindow);
+	pTestWindow->SetContainer(pFill);
+	pFont = ReadLabelFont();
+	pRate = OMalloc<CSpriteMapLabel>(pTestWindow, pFont, "1.7");
+	pRate->SetDesiredSize(40, -1);
+	pFill->AddComponent(pRate);
+	pMap = pRate->GetSpriteMap();
+	pTestWindow->Paint();
+	AssertSize(3, pMap->NumSprites());
+	AssertTrue(pMap->HasCelBlitters());
+
+	pRate->SetText("7.1");
+	AssertSize(3, pMap->NumSprites());
+	AssertTrue(pMap->HasCelBlitters());
+	pTestWindow->Paint();
+	uiObjects = gcObjects.NumMemoryIndexes();
+
+	pRate->SetText("1.71");
+	AssertSize(4, pMap->NumSprites());
+	AssertTrue(pMap->HasCelBlitters());
+	pTestWindow->Paint();
+	AssertSize(uiObjects, gcObjects.NumMemoryIndexes());
+
+	pRate->SetText("2.7");
+	AssertSize(3, pMap->NumSprites());
+	AssertFalse(pMap->HasCelBlitters());
+	pTestWindow->Paint();
+	AssertTrue(pMap->HasCelBlitters());
+	AssertSize(4, pMap->NumCels());
+
+	pRate->SetFont(pFont);
+	AssertSize(3, pMap->NumCels());
+
+	pMap = NULL;
+	pRate = NULL;
+	pFont = NULL;
+	pFill = NULL;
+	ORoot()->Remove(pTestWindow);
+	pTestWindow = NULL;
+	pTick = NULL;
+	pNativeFactory = NULL;
+	AssertLabelObjectsRemoved();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Lays pLabel out iWidth wide and checks it shows szShown, which fits.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -522,6 +680,8 @@ void TestLabel(void)
 	TestLabelRedraw();
 	TestLabelShortens();
 	TestLabelSetTextLayout();
+	TestLabelSetTextPaintsItself();
+	TestLabelSetTextKeepsGlyphs();
 
 	ObjectsFlush();
 	ObjectsKill();

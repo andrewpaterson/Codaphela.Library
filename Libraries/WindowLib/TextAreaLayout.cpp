@@ -412,6 +412,10 @@ void CTextAreaLayout::Append(const char* szText, ARGB32 sColour)
 //////////////////////////////////////////////////////////////////////////
 void CTextAreaLayout::ReadText(void)
 {
+	//The fonts are chosen as the text is read (a family, a zoom, a style may have changed): the glyphs kept from the
+	//last layout (CMapFontDraw::Begin) can be another font's.
+	mpSpriteMap->Clear();
+
 	mbTextDirty = false;
 	mbSizeDirty = false;
 	mbTextStale = false;

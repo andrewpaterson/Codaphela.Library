@@ -75,13 +75,18 @@ bool CMapFontDraw::Load(CObjectReader* pcFile)
 
 
 //////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
+//
+// The glyphs placed before are taken out.  The cels they drew are kept,
+// with their blitters, so text laid out again from glyphs it had looks
+// none of them up again (a status line's rate: HCP65's DRGViewerFixes
+// F4).  The map's owner clears it (CSpriteMap::Clear) when its font
+// changes, else it holds the old font's glyphs.
+//
 //////////////////////////////////////////////////////////////////////////
 void CMapFontDraw::Begin(void)
 {
 	mpMap->BeginChange();
-	mpMap->Clear();
+	mpMap->RemoveSprites(0);
 	if (mpGeometryMap.IsNotNull())
 	{
 		mpGeometryMap->Clear();
