@@ -325,3 +325,29 @@ Questions for the user (from building stages 1 to 5, 2026-12-18)
      page.  Checked from GLightbox's code only (headless Firefox can't click).  Dark mode too: the colours are
      Material's variables, not looked at.
      2026-12-19: the user will try both in a browser.
+
+
+Questions for the user (from building stages 6 to 10, answered 2026-12-19; nothing below is built yet unless it says)
+-----------------------------------------------------------------------------------------------------------------
+  1. CRichFlowchart draws class diagrams too.  Answered: rename it CRichDiagram (CRichFlowchartDraw CRichDiagramDraw,
+     RichFlowchart.h/.cpp RichDiagram.h/.cpp).
+  2. CDiagramRingLayout beside CDiagramLayout.  Answered: keep two classes.
+  3. Arrowhead size: the prototype's were 13 px, the C++ 32 units (8 px at 16 px an em).  Answered: 13 px everywhere
+     (52 units long and wide, both heads one size), flowcharts too.
+  4. TestWindowLib65 and TestSupportLib65 on stages 6 to 8.  Answered: with the next sweep.
+  5. Ring diagrams' note rows wrap at 1040 units, or 36 characters without fonts.  Answered: keep.
+  6. How F5 and F6 get the index.  Answered: one index run writes the symbol table and the class links.  Built
+     2026-12-19: hcp65index -out ... -relations; the site keeps Website/.symbols/relations.txt beside symbols.txt.
+     F6 checks names against symbols.txt, F5 ranks against relations.txt.
+  7. Static members.  Answered: underlined, in the SVG and the preview.
+  8. A page diagram's subject (its highlighted box, what F5 ranks against).  Investigated: on images.md's example
+     the most lines in the diagram, the most code links among its boxes, the first class with members and the
+     accTitle all picked CSpriteMap; section references and fan-in didn't.  Answered: the page's own class (a
+     diagram in a class's description), else the box with the most lines in the diagram, ties to the first class
+     with members.
+  9. A method's return type.  Answered: before, C++ style (bool AddSprite(...)), as the fields, the class pages'
+     member lists and the ring diagrams have it; not Mermaid's "name(...) : Type".
+ 10. A class diagram's rows.  Answered: from sources (the default), kept.
+ 15. images.md's CSpriteMap diagram.  Answered: taken out (done 2026-12-19, F4's note).
+ (11 to 14, 16 and 17 were about the class pages: DocsPlan.txt J's answers.)
+
