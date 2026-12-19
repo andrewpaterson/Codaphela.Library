@@ -90,6 +90,7 @@ public:
 	void				Update(void);
 	void				SetCooked(Ptr<CMeshEditor> pEditor, Ptr<CCookedMesh> pCooked);
 	void				SetMesh(Ptr<CMeshEditor> pEditor, Ptr<CRenderMesh> pMesh);
+	//noinspection UnusedLibraryFunction: called by SceneViewLib's CSceneCanvasDraw::KeepMesh for HCP65-Sculpt, which the analysed solutions don't build.
 	void				KeepMesh(Ptr<CMeshEditor> pEditor);
 	CRenderFactory*		GetFactory(void) const;
 

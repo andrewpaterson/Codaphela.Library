@@ -221,11 +221,7 @@ void CMeshModifierStack::SetEnabled(int iIndex, bool bEnabled)
 //////////////////////////////////////////////////////////////////////////
 bool CMeshModifierStack::IsEnabled(int iIndex)
 {
-	if ((iIndex < 0) || (iIndex >= NumModifiers()))
-	{
-		return false;
-	}
-	return (maiEnabled.GetValue(iIndex) & MESH_MODIFIER_ENABLED) != 0;
+	return HasFlag(iIndex, MESH_MODIFIER_ENABLED);
 }
 
 
@@ -256,11 +252,23 @@ void CMeshModifierStack::SetAlwaysShown(int iIndex, bool bAlways)
 //////////////////////////////////////////////////////////////////////////
 bool CMeshModifierStack::IsAlwaysShown(int iIndex)
 {
+	return HasFlag(iIndex, MESH_MODIFIER_ALWAYS_SHOWN);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The modifier at iIndex has iFlag (MESH_MODIFIER_ENABLED or
+// MESH_MODIFIER_ALWAYS_SHOWN); false past the ends.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMeshModifierStack::HasFlag(int iIndex, int iFlag)
+{
 	if ((iIndex < 0) || (iIndex >= NumModifiers()))
 	{
 		return false;
 	}
-	return (maiEnabled.GetValue(iIndex) & MESH_MODIFIER_ALWAYS_SHOWN) != 0;
+	return (maiEnabled.GetValue(iIndex) & iFlag) != 0;
 }
 
 

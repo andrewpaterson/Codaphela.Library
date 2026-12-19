@@ -113,6 +113,7 @@ public:
 
 protected:
 	void		Changed(void);
+	bool		HasFlag(int iIndex, int iFlag);
 };
 
 
