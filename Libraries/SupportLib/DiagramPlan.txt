@@ -1,6 +1,6 @@
-Status: in progress 2026-12-19 — stages 1 to 8 built but F5 and F6 (the user: "Build 1 to 5", then "Build everything from 6 to 10"): A1, A2, B, C1 to C5, D, E, F1 to F4
-Next: F5 and F6, once the question below is answered; then stages 9 and 10 (DocsPlan.txt J, ClassExplorerPlan.txt)
-Waiting on the user: question 7, the lightbox click and dark mode tried in a browser; how hcp65index -diagrams gets the index F5 and F6 check against (it doesn't index the solutions now, and a new option needs the user's yes)
+Status: in progress 2026-12-19 — stages 1 to 8 built but F5 and F6 (the user: "Build 1 to 5", then "Build everything from 6 to 10"): A1, A2, B, C1 to C5, D, E, F1 to F4; the questions from stages 6 to 10 answered, their changes not built
+Next: the answered questions' changes (CRichDiagram, 13 px heads, underlined statics, the subject, C++ return types) and F5 and F6 on symbols.txt and relations.txt, when the user says to build
+Waiting on the user: question 7, the lightbox click and dark mode tried in a browser
 
 The website's diagrams drawn by our own code (plan, 2026-12-18)
 ================================================================
