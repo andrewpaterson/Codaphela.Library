@@ -219,6 +219,9 @@
     <ClCompile Include="TestStoredObjects.cpp">
       <Filter>Source\Object\Object</Filter>
     </ClCompile>
+    <ClCompile Include="TestTransientObjects.cpp">
+      <Filter>Source\Object\Object</Filter>
+    </ClCompile>
     <ClCompile Include="TestNamedObject.cpp">
       <Filter>Source\Object\Object</Filter>
     </ClCompile>

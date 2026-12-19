@@ -50,6 +50,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define CLASS_FLAGS_COMPLETE		0x04
 #define CLASS_FLAGS_SYSTEM			0x08
 #define CLASS_FLAGS_HAS_NES			0x10
+#define CLASS_FLAGS_TRANSIENT		0x20  //Its objects exist only while the program runs: never saved, written as NULL wherever they are pointed to.
 
 
 class CPointer;
@@ -95,12 +96,14 @@ public:
 	void					System(void);
 	void					Primitive(void);
 	void					Nes(void);
+	void					Transient(void);
 
 	bool					IsComplete(void) const;
 	bool					IsUnmanaged(void) const;
 	bool					IsPrimitive(void) const;
 	bool					IsSystem(void) const;
 	bool					HasNes(void) const;
+	bool					IsTransient(void) const;
 
 	CArrayVoidPtr*			GetPointerFields(void);
 	CArrayVoidPtr*			GetWeakPointerFields(void);

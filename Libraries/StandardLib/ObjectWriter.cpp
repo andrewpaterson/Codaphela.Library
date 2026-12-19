@@ -122,6 +122,10 @@ bool CObjectWriter::Write(CBaseObject* pcThis)
 	{
 		return gcLogger.Error2(__METHOD__, " Cannot serialise a NULL object.", NULL);
 	}
+	if (pcThis->IsTransient())
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot save object [", ObjectToString(pcThis), "]: it is transient.", NULL);
+	}
 
 	//The length, written once the object has been, counts from where the object starts.
 	iStart = mcFile.GetFilePos();
@@ -240,7 +244,9 @@ bool CObjectWriter::WriteDependent(CEmbeddedObject* pcDependent)
 	size				iNumEmbedded;
 	CObjectIdentifier	sIdentifier;
 
-	if (pcDependent)
+	//A transient object is written as NULL, and so isn't written after this one (through a field, a collection or a
+	//holders list).
+	if (pcDependent && !pcDependent->GetEmbeddingContainer()->IsTransient())
 	{
 		pcContainer = pcDependent->GetEmbeddingContainer();
 		iEmbeddedIndex = pcContainer->GetEmbeddedIndex(pcDependent);

@@ -448,19 +448,37 @@ bool CBaseObject::IsKilled(void)
 //
 // Whether Flush would save the object: it is dirty, and attached to the
 // root or stored (a stored object's holders may only be in the database,
-// so it is saved without a path to the root).
+// so it is saved without a path to the root).  A transient object never
+// is.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CBaseObject::NeedsSaving(void)
 {
-	return IsDirty() && (IsStored() || (GetDistToRoot() != UNATTACHED_DIST_TO_ROOT));
+	return IsDirty() && !IsTransient() && (IsStored() || (GetDistToRoot() != UNATTACHED_DIST_TO_ROOT));
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Saves the object if it NeedsSaving.  True if it is clean afterwards;
-// false if it couldn't be saved, or is dirty with nowhere to be saved.
+// Whether the object exists only while the program runs: its class, or
+// the class of the object it is embedded in, said so in its Class().  It
+// is never saved, and is written as NULL wherever it is pointed to.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBaseObject::IsTransient(void)
+{
+	CClass*		pcClass;
+
+	pcClass = GetEmbeddingContainer()->mpcClass;
+	return (pcClass != NULL) && pcClass->IsTransient();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Saves the object if it NeedsSaving.  True if it is clean afterwards, or
+// transient (there is nothing of it to save); false if it couldn't be
+// saved, or is dirty with nowhere to be saved.
 // Its fields lock, if it has one, is taken before the object system's
 // lock, the order its threads take them in: the caller's Ptr keeps it
 // alive while neither is held.
@@ -501,7 +519,7 @@ bool CBaseObject::FlushInside(void)
 		return false;
 	}
 
-	if (!IsDirty())
+	if (!IsDirty() || IsTransient())
 	{
 		return true;
 	}
@@ -2301,6 +2319,19 @@ void CBaseObject::Nes(CPointerField* pcField)
 {
 	pcField->DoNotFreePointedTo(true);
 	mpcClass->Nes();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Called from a class's Class(): its objects are transient, made while
+// the program runs and never saved (see IsTransient).  A subclass is
+// transient too when its Class() calls its base's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CBaseObject::Transient(void)
+{
+	mpcClass->Transient();
 }
 
 

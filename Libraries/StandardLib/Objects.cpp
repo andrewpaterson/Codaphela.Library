@@ -556,7 +556,8 @@ bool CObjects::Flush(void)
 // The dirty objects in memory that need saving, for Flush; *pbUnsaved is
 // set if a dirty object has nowhere to be saved (not stored, and not
 // reachable from the root): it is left as it is, neither held nor saved,
-// so that the flush frees nothing.  False if there is no database: then
+// so that the flush frees nothing.  A dirty transient object doesn't set
+// it: it is never saved.  False if there is no database: then
 // the dirty objects are marked clean, as nowhere will have them.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -580,7 +581,7 @@ bool CObjects::GatherDirty(CArrayOIndex* paoiDirty, bool* pbUnsaved)
 			{
 				paoiDirty->Add(oi);
 			}
-			else if (pcBaseObject->IsDirty())
+			else if (pcBaseObject->IsDirty() && !pcBaseObject->IsTransient())
 			{
 				*pbUnsaved = true;
 			}

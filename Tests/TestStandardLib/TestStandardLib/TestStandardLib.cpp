@@ -35,6 +35,7 @@ void TestDescribedObject(void);
 void TestObjectsSimple(void);
 void TestLayeredObjects(void);
 void TestStoredObjects(void);
+void TestTransientObjects(void);
 void TestRoot(void);
 void TestDistToRoot(void);
 void TestDistToRootUpdate(void);
@@ -114,6 +115,7 @@ void TestStandardLibCalls(void)
 	TEST_PART(TestObjectsSimple());
 	TEST_PART(TestLayeredObjects());
 	TEST_PART(TestStoredObjects());
+	TEST_PART(TestTransientObjects());
 	TEST_PART(TestRoot());
 	TEST_PART(TestObjectGraphWriting());
 	TEST_PART(TestObject());

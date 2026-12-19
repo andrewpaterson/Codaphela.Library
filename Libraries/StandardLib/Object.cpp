@@ -169,6 +169,13 @@ void CObject::EmbedEmbeddedObjectFields(void)
 		pcEmbeddedObject->PreClass();
 		mapEmbedded.AddPtr(pcEmbeddedObject);
 
+		//An embedded object is saved as part of its container, so a transient one can't be part of one that is saved.
+		//Its class is only known here, after the container's Class().
+		if (OBJECTS_SELDOM(pcEmbeddedObject->GetClass()->IsTransient()) && !IsTransient())
+		{
+			gcLogger.Error2(__METHOD__, " Class [", mpcClass->GetName(), "] embeds field [", ppacEmbeddedObjectFields[i]->GetName(), "] of transient class [", pcEmbeddedObject->GetClass()->GetName(), "]: a transient object can't be part of one that is saved.  Point to it instead.", NULL);
+		}
+
 		if (pcEmbeddedObject->IsObject())
 		{
 			pcEmbeddedContainer = (CObject*)pcEmbeddedObject;

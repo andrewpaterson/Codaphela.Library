@@ -132,6 +132,7 @@
     <ClCompile Include="TestObjectsSimple.cpp" />
     <ClCompile Include="TestLayeredObjects.cpp" />
     <ClCompile Include="TestStoredObjects.cpp" />
+    <ClCompile Include="TestTransientObjects.cpp" />
     <ClCompile Include="TestObjectStack.cpp" />
     <ClCompile Include="TestObjectStackPointers.cpp" />
     <ClCompile Include="TestObjectWriterChunked.cpp" />

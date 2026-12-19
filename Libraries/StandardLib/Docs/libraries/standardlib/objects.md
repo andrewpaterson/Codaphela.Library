@@ -23,6 +23,7 @@ fields, so that the object system knows where its pointers are:
 | `M_Embedded(mcX)` | an object or collection inside this one | embeds it ([Embedded objects](#embedded-objects)) |
 | `W_Pointer(mwX)` | a [`Weak`] | records a weak from that keeps nothing ([Weak References](weak-references.md)) |
 | `U_Pointer(mpcX)` | a raw pointer | ignores it; it loads as NULL |
+| `Transient()` | none: it marks the class | never saves its objects, and writes a pointer to one as NULL ([Transient objects](#transient-objects)) |
 
 [`OMalloc`] allocates an object in the running thread's [`CObjects`] ([`gcObjects`] unless a worker has its own) and
 calls its `Init` with the arguments given; [`ONMalloc`] gives it a name too.  Both return a [`Ptr`].  [`OMalloc`]
@@ -53,6 +54,21 @@ in [`StandardLib/BaseObject.h`]); its own [`CBaseObject::miDistToRoot`] is [`EMB
 container's distance stays one load.  A container keeps every object embedded in it, at any depth, in one flat array
 ([`CObject::mapEmbedded`]), so [`CEmbeddedObject::GetEmbeddedObject`]'s index, the one objects are saved by, reaches any
 depth in one step.
+
+### Transient objects
+
+A class whose objects exist only while the program runs (a cache, or a helper made again when it is needed) calls
+[`CBaseObject::Transient`] in its `Class`, and its objects are transient ([`CBaseObject::IsTransient`]; an object
+embedded in a transient one is too).  A transient object is held, walked and freed like any other, but never saved:
+[`CBaseObject::NeedsSaving`] is false for it, so a flush passes it by, and [`CObjectWriter::WriteDependent`], which
+writes every pointer (fields, the members of collections, and holders lists), writes a pointer to one as NULL.  A saved
+object holding one loads with NULL in its place, and an object a transient one points at is saved without it among its
+holders.  The mark is the class's, so nothing pointing at a transient object says so.
+
+Saving one directly ([`CObjects::ForceSave`], or a serialiser given it) is an error, logged; its `Flush` returns true,
+as there is nothing of it to save.  A saved class can't embed a transient one, because an embedded object is saved
+with its container: [`CObject::EmbedEmbeddedObjectFields`] logs it, and the class points to it instead.  The tests are
+`TestTransientObjects`.
 
 ## Froms
 
@@ -427,6 +443,9 @@ copies; and the hubs, member locations and known-held distances above were added
   "factory as an object").
 - Field descriptions are a file's choice, written once a class for all its objects, and never the database's
   (2026-12-19, the user, `EditorPlan.txt` E3).
+- Objects that are never saved are transient, a mark on their class rather than on the pointers to them, so every
+  pointer to one is written as NULL without its holder saying so (2026-12-19).  Saving one directly is a logged error,
+  and a saved class embedding a transient one is refused (2026-12-19).
 
 ## Not done
 

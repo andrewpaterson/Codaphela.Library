@@ -152,6 +152,7 @@ public:
 	virtual void					Free(void) =0;
 	virtual bool					Flush(void);
 			bool					NeedsSaving(void);
+			bool					IsTransient(void);
 
 			bool					Save(CObjectWriter* pcFile) override;
 			bool					Load(CObjectReader* pcFile) override;
@@ -310,6 +311,7 @@ protected:
 
 
 			void					Nes(CPointerField* pcField);
+			void					Transient(void);
 
 			CPointerField*			Pointer(CPointer* ppPointer, const char* szFieldName);
 			CWeakPointerField*		WeakPointer(CWeakPointer* pcPointer, const char* szFieldName);

@@ -101,7 +101,9 @@ A record ([`CSerialisedObject`] maps onto its start) is:
 | Length, [`OBJECT_FROM_HEAP`] | The froms part |
 | Froms | Each embedded object's froms, then the number of holders and each holder's identifier ([`CBaseObject::SaveHeapFroms`]) |
 
-Distances to the root are not saved: they describe objects in memory and are worked out there.  The holders saved are
+A pointer to a transient object ([Transient objects](../standardlib/objects.md#transient-objects)) is written as NULL:
+such an object is never saved.  Distances to the root are not saved: they describe objects in memory and are worked
+out there.  The holders saved are
 only those in memory when the object was written, so **a stored from list can miss holders** that were never loaded.
 
 ## Reading an object
@@ -127,7 +129,7 @@ An object is stored once it has been read from or written to the database ([`CBa
 loaded by name alone, with its holders only in the database, can't find the root, but it is stored, so it is still
 saved.  [`CBaseObject::NeedsSaving`] is the one rule:
 
-> dirty, and stored or able to find the root.
+> dirty, not transient, and stored or able to find the root.
 
 | When | What happens to a dirty object |
 |---|---|
