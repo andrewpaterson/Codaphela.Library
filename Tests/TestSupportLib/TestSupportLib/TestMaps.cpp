@@ -1200,6 +1200,52 @@ void TestMapsTileLayerBlitAfterEdits(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A layer added to a tile map after the map was given its viewport and
+// cache is given them too, so it draws without them being given again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMapsTileMapLateLayer(void)
+{
+	ObjectsInit();
+	{
+		CMaps						cMaps;
+		Ptr<CArrayImageCel>			pacCels;
+		Ptr<CImage>					pViewport;
+		Ptr<CImageCelBlitterCache>	pCache;
+		Ptr<CTileMap>				pTileMap;
+		Ptr<CTileLayerCel>			pLayer;
+
+		ImageChannelDescriptorInit();
+
+		pacCels = TestMapsReadSpaceCrusadeCels("Tiles.png", 10, 3);
+		pViewport = OMalloc<CImage>(160, 96, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pCache = OMalloc<CImageCelBlitterCache>(pViewport);
+		cMaps.Init(pCache, pViewport);
+
+		pTileMap = OMalloc<CTileMap>();
+		cMaps.AddMap(pTileMap);
+		pLayer = OMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(10, 6), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
+		pTileMap->AddLayer(pLayer);
+
+		TestMapsSetSparseTiles(pLayer, pacCels);
+		TestMapsAssertViewport(&cMaps, pViewport, pLayer, 0, 0);
+		AssertTrue(pLayer->HasCelBlitters());
+
+		cMaps.Kill();
+		pLayer = NULL;
+		pTileMap = NULL;
+		pCache = NULL;
+		pViewport = NULL;
+		pacCels = NULL;
+
+		ImageChannelDescriptorKill();
+	}
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A viewport smaller than the layer, scrolled over it (and past its edges),
 // only shows the tiles of the rows' runs it covers.
 //
@@ -2168,6 +2214,7 @@ void TestMaps(void)
 	TestMapsTileLayerText();
 	TestMapsTileTextWriter();
 	TestMapsTileLayerBlitAfterEdits();
+	TestMapsTileMapLateLayer();
 	TestMapsTileLayerBlitScrolled();
 	TestMapsClippedBlit();
 	TestMapsBlitterDestination();

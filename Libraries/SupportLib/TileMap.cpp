@@ -34,6 +34,8 @@ void CTileMap::Init(void)
 
 	CBlockMap::Init();
 	maTileLayers.Init();
+	mpCache = NULL;
+	mpViewport = NULL;
 
 	PostInit();
 }
@@ -57,6 +59,8 @@ void CTileMap::Class(void)
 {
 	CBlockMap::Class();
 	M_Embedded(maTileLayers);
+	M_Pointer(mpCache);
+	M_Pointer(mpViewport);
 }
 
 
@@ -87,6 +91,14 @@ bool CTileMap::Save(CObjectWriter* pcFile)
 void CTileMap::AddLayer(Ptr<CTileLayer> pLayer)
 {
 	maTileLayers.Add(pLayer);
+	if (mpViewport.IsNotNull())
+	{
+		pLayer->SetViewport(mpViewport);
+	}
+	if (mpCache.IsNotNull())
+	{
+		pLayer->SetBlitterCache(mpCache);
+	}
 }
 
 
@@ -100,6 +112,7 @@ void CTileMap::SetBlitterCache(Ptr<CImageCelBlitterCache> pCache)
 	size				i;
 	Ptr<CTileLayer>		pTileLayer;
 
+	mpCache = pCache;
 	uiNumElements = maTileLayers.NumElements();
 	for (i = 0; i < uiNumElements; i++)
 	{
@@ -119,6 +132,7 @@ void CTileMap::SetViewport(Ptr<CImage> pViewport)
 	size				i;
 	Ptr<CTileLayer>		pTileLayer;
 
+	mpViewport = pViewport;
 	uiNumElements = maTileLayers.NumElements();
 	for (i = 0; i < uiNumElements; i++)
 	{

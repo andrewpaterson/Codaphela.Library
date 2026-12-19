@@ -36,7 +36,9 @@ class CTileMap : public CBlockMap
 CONSTRUCTABLE(CTileMap);
 DESTRUCTABLE(CTileMap);
 protected:
-	CArrayTileLayer		maTileLayers;
+	CArrayTileLayer				maTileLayers;
+	Ptr<CImageCelBlitterCache>	mpCache;
+	Ptr<CImage>					mpViewport;
 
 public:
 	void				Init(void);

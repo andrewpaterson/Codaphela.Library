@@ -1,23 +1,29 @@
 ## [`CTileMap`]
 
 A map of tile layers, drawn one over another in the order they were added.  Each layer ([`CTileLayer`]) is a grid of
-tiles; fixed width text is a tile map ([`CTextAreaTiles`] lays a text area's characters out on one).  The map keeps
-nothing but its layers: each call a map gets (its viewport, its cache, making, checking and dropping blitters, drawing)
-is passed on to every layer.  So it holds no viewport or cache of its own, and [`CTileMap::AddLayer`] can't give a new
-layer them: a layer added after the map was given its viewport has none until [`CMaps::SetCacheAndViewport`] gives them
-again.
+tiles; fixed width text is a tile map ([`CTextAreaTiles`] lays a text area's characters out on one).  Each call a map
+gets (its viewport, its cache, making, checking and dropping blitters, drawing) is passed on to every layer.  The map
+keeps the viewport and cache it was given too, so a layer added later ([`CTileMap::AddLayer`]) is given them at once.
 
 ### [`CTileMap::maTileLayers`]
 
 The layers, in the order they were added and are drawn.
 
+### [`CTileMap::mpCache`]
+
+The blitter cache the map was last given, which a layer added later is given too.
+
+### [`CTileMap::mpViewport`]
+
+The image the map was last given to draw onto, which a layer added later is given too.
+
 ### [`CTileMap::Init`]
 
-An empty map: no layers.
+An empty map: no layers, viewport or cache.
 
 ### [`CTileMap::AddLayer`]
 
-Adds a layer, drawn over the layers added before it.  It isn't given the viewport or cache the map's layers have.
+Adds a layer, drawn over the layers added before it, and gives it the map's viewport and cache if the map has them.
 
 ### [`CTileMap::BlitClipped`]
 
@@ -45,11 +51,11 @@ Drops every layer's blitters.
 
 ### [`CTileMap::SetBlitterCache`]
 
-Gives each layer the cache its blitters come from.
+Keeps the cache and gives it to each layer, for its blitters.
 
 ### [`CTileMap::SetViewport`]
 
-Gives each layer the image it draws onto.
+Keeps the image and gives it to each layer to draw onto.
 
 ### [`CTileMap::GetTileLayer`]
 
