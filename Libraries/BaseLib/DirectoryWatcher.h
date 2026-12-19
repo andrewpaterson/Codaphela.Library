@@ -46,6 +46,9 @@ typedef CHashSetString<SArrayNaturalSize, SHashOfFileName>				CDirectoryWatcherP
 typedef CHashMapString<SFileStamp, SArrayNaturalSize, SHashOfFileName>	CDirectoryWatcherStamps;
 
 
+void UpdateFileStamps(CDirectoryWatcherStamps* pcStamps, CArrayChars* paszFiles, bool bAll);
+
+
 //Watches folders for their files changing, on a thread of its own: a file written, made, deleted or renamed in a
 //watched folder (not in its sub-folders) is a changed path, its folder joined to its name.  The thread keeps the
 //changed paths, each once, until TakeChanges hands them over; whoever uses the watcher asks when it likes (a window's

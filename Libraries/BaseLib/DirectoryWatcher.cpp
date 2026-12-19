@@ -465,6 +465,19 @@ bool CDirectoryWatcher::TakeRequests(CArrayChars* paszWatch, CArrayChars* paszUn
 //////////////////////////////////////////////////////////////////////////
 void CDirectoryWatcher::TrackFiles(CArrayChars* paszFiles)
 {
+	UpdateFileStamps(&mcTracked, paszFiles, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcStamps has paszFiles' stamps in place of those it had: a file it had
+// keeps its stamp (with bAll it is read again), one no longer given is
+// forgotten, and a new one's is read.
+//
+//////////////////////////////////////////////////////////////////////////
+void UpdateFileStamps(CDirectoryWatcherStamps* pcStamps, CArrayChars* paszFiles, bool bAll)
+{
 	CDirectoryWatcherPaths	cFiles;
 	SFileStamp*				psStamp;
 	size					i;
@@ -476,20 +489,20 @@ void CDirectoryWatcher::TrackFiles(CArrayChars* paszFiles)
 		cFiles.FindOrAddIndex(paszFiles->GetText(i));
 	}
 
-	i = mcTracked.NumElements();
+	i = pcStamps->NumElements();
 	while (i > 0)
 	{
 		i--;
-		if (!cFiles.HasKey(mcTracked.GetKey(i)))
+		if (!cFiles.HasKey(pcStamps->GetKey(i)))
 		{
-			mcTracked.RemoveAt(i);
+			pcStamps->RemoveAt(i);
 		}
 	}
 
 	for (i = 0; i < cFiles.NumElements(); i++)
 	{
-		psStamp = mcTracked.FindOrAdd(cFiles.GetKey(i), cFiles.GetKeyLength(i), &bAdded);
-		if (bAdded)
+		psStamp = pcStamps->FindOrAdd(cFiles.GetKey(i), cFiles.GetKeyLength(i), &bAdded);
+		if (bAdded || bAll)
 		{
 			ReadFileStamp(cFiles.GetKey(i), psStamp);
 		}
