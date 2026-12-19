@@ -117,7 +117,7 @@ float32 CSolidGradient::Value(SFloat32Vec3* psPosition, float32 fWidth)
 	}
 	else if (meFrom == SG_Axis)
 	{
-		fDistance = sqrtf((psPosition->x * psPosition->x) + (psPosition->y * psPosition->y));
+		fDistance = sqrtf((psPosition->x * psPosition->x) + (psPosition->z * psPosition->z));
 	}
 	else
 	{

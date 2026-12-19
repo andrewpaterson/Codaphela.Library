@@ -346,12 +346,15 @@ not a description with every object, so the database stays fast).
   [`CObjectReader::GetBlockVersion`] which version it is reading, and whatever it leaves unread of the block is passed
   over, so an older class's block is read as far as the new `Load` wants.  In a file without descriptions there's no
   block, and `GetBlockVersion` gives the class's own version: such a file is only read by the classes that wrote it.
-- [`ReadNamedObjectFile`]'s `pbDescribed` says whether the file it read had descriptions, for a program that refuses
-  files written before it described them (HCP65-Sculpt, `EditorPlan.txt` F7).
+- [`ReadNamedObjectFile`]'s `pbDescribed` says whether the file it read had descriptions.  [`NamedObjectFileKind`] says
+  so before anything is read (only the descriptions' chunk is), for a program that refuses files written before it
+  described them without loading their objects (HCP65-Sculpt and ProceduralLib's material files, `EditorPlan.txt` F7):
+  `NOF_Plain`, `NOF_Described`, or `NOF_None` for no file or not a chunk file of objects.
 
 Tested in [`TestStandardLib/TestDescribedObject.cpp`]: the descriptions written and read back; a file written by one
 version of a class read by another that has gained, lost, reordered and retyped fields and embedded objects, whose
-`Save` wrote an older version; the same class both ways, with and without descriptions.  The chunk file tests compare
+`Save` wrote an older version; the same class both ways, with and without descriptions; each kind of file told apart
+without its objects being read.  The chunk file tests compare
 a file without descriptions with the one kept in `Input`, so the old format is checked byte for byte.
 
 ## Validation and tests

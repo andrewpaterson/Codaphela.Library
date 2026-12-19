@@ -35,10 +35,11 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //The most samples each way in a texel a CMeshBake takes.
 #define MESH_BAKE_SAMPLES	4
 
-//Where a CMeshBake's relief is lit from, in the mesh's space: above, to the left and in front, z being up.
+//Where a CMeshBake's relief is lit from, in the mesh's space: above, to the left and in front, y being up and the front
+//+z (HCP65-Sculpt's EditorPlan.txt F7: y is up everywhere).
 #define MESH_BAKE_LIGHT_X	(-0.5f)
-#define MESH_BAKE_LIGHT_Y	(-0.6f)
-#define MESH_BAKE_LIGHT_Z	(0.62f)
+#define MESH_BAKE_LIGHT_Y	(0.62f)
+#define MESH_BAKE_LIGHT_Z	(0.6f)
 
 
 //How a bake makes a texel of a texture.

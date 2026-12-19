@@ -110,7 +110,7 @@ Ptr<CSolidTexture> MakeSolidMarble(uint32 uiSeed)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Rings round the z axis, eight to the unit, each a saw: pale early wood
+// Rings round the y axis, up, eight to the unit, each a saw: pale early wood
 // darkening to a thin line of late wood, then pale again.  A broad noise
 // wobbles them, as a tree's aren't circles, and a fine one multiplies in
 // streaks of grain.  Late wood stands a little proud and shines less.
@@ -240,7 +240,7 @@ Ptr<CSolidTexture> MakeSolidBricks(uint32 uiSeed)
 	Ptr<CSolidRamp>	pMortar;
 	SFloat32Vec3	sSize;
 
-	sSize.Init(0.3f, 0.15f, 0.1f);
+	sSize.Init(0.3f, 0.1f, 0.15f);  //Long, high, deep.
 	pBricks = OMalloc<CSolidRamp>(OMalloc<CSolidBricks>(SB_Brick, &sSize, 0.016f, 0.5f, uiSeed));
 	SolidMaterialKey(pBricks, 0.0f, 124, 50, 38, 0.008f, 0.10f, 0.2f);
 	SolidMaterialKey(pBricks, 0.5f, 162, 68, 46, 0.008f, 0.10f, 0.2f);

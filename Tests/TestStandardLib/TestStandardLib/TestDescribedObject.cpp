@@ -7,6 +7,7 @@
 #include "StandardLib/Objects.h"
 #include "StandardLib/Root.h"
 #include "StandardLib/NamedObjectFile.h"
+#include "StandardLib/ObjectFileGeneral.h"
 #include "StandardLib/ObjectDescriptions.h"
 #include "TestLib/Assert.h"
 #include "DescribedObjectTestClasses.h"
@@ -269,6 +270,35 @@ void TestDescribedObjectPlain(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// NamedObjectFileKind tells a file with field descriptions from one
+// without, before its objects are read, and says None for a file that
+// isn't there or isn't a chunk file of objects (an empty one).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDescribedObjectKind(void)
+{
+	CFileUtil	cFileUtil;
+	size		uiObjects;
+
+	cFileUtil.MakeDir(TEST_DESCRIBED_OBJECT_DIRECTORY);
+	TestDescribedObjectWriteOne(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "KindPlain", false);
+	TestDescribedObjectWriteOne(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "KindDescribed", true);
+	AssertTrue(cFileUtil.Touch(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "KindEmpty." OBJECT_FILE_EXTENSION));
+
+	TestDescribedObjectBegin<CDescribedOne, CDescribedPartOne>();
+	uiObjects = gcObjects.NumMemoryIndexes();
+	AssertInt(NOF_Plain, NamedObjectFileKind(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "KindPlain"));
+	AssertInt(NOF_Described, NamedObjectFileKind(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "KindDescribed"));
+	AssertInt(NOF_Described, NamedObjectFileKind(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "KindDescribed." OBJECT_FILE_EXTENSION));
+	AssertInt(NOF_None, NamedObjectFileKind(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "KindNothing"));
+	AssertInt(NOF_None, NamedObjectFileKind(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "KindEmpty"));
+	AssertSize(uiObjects, gcObjects.NumMemoryIndexes());  //None of the files' objects was read.
+	TestDescribedObjectEnd();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The descriptions themselves: a class's fields by kind, its embedded
 // classes added with it, and written and read back the same.
 //
@@ -361,6 +391,7 @@ void TestDescribedObject(void)
 	TestDescribedObjectSameClass("Same", true);
 	TestDescribedObjectSameClass("SamePlain", false);
 	TestDescribedObjectPlain();
+	TestDescribedObjectKind();
 
 	cFileUtil.RemoveDir(TEST_DESCRIBED_OBJECT_DIRECTORY);
 

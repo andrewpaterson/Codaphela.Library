@@ -221,7 +221,7 @@ void SMeshBakeSettings::Init(void)
 {
 	iSamples = 1;
 	fRelief = 0.0f;
-	sLight.Init(0, 0, 1);
+	sLight.Init(0, 1, 0);
 	pcJobs = NULL;
 	piStop = NULL;
 }

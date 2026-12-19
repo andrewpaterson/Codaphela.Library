@@ -110,12 +110,17 @@ A material is a function that builds a graph and returns its top texture, not a 
 ([`ProceduralLib/SolidMaterials.h`]): MakeSolidMarble, MakeSolidWood, MakeSolidStone, MakeSolidRust, MakeSolidBricks,
 MakeSolidTiles, and MakeSolidWeathered(material, shape, seed), which pales the material along the shape's edges, puts
 earth in its hollows and moss in patches on what faces up. Each is sized for things a unit or so across and differs by
-its seed. Their numbers are first guesses, to be tuned in HCP65-Sculpt.
+its seed. Up is y, as in scenes and games (HCP65-Sculpt's `EditorPlan.txt` F7, 2026-12-19): wood's rings are round the y
+axis ([`SG_Axis`]), a brick's height is along y ([`CSolidBricks`]) and a slope starts facing y ([`CSolidSlope::Init`]);
+the front is +z. Their numbers are first guesses, to be tuned in HCP65-Sculpt.
 
 [`ProceduralLib/SolidMaterialFile.h`] keeps a material as a configuration: WriteSolidMaterial writes the graph under a
-named CSolidMaterial object ("Material") to a chunk file of objects (DRG), and ReadSolidMaterial reads it back as
-textures that sample as they did, NULL if the file isn't a material's. The functions in SolidMaterials stay as the way
-to make one in code.
+named CSolidMaterial object ("Material") to a chunk file of objects (DRG) with field descriptions (StandardLib's
+[Objects](../standardlib/objects.md#files-that-describe-themselves)), and ReadSolidMaterial reads it back as textures
+that sample as they did, NULL if the file isn't a material's. A file without descriptions was written before y was up
+and is refused, which its `pbOld` says ([`NamedObjectFileKind`] tells, before anything is read): a tool run by hand
+brings one over (HCP65-Sculpt's `EditorPlan.txt` F7, F8). The functions in SolidMaterials stay as the way to make one in
+code.
 
 ## Filtering, and the bake's samples
 

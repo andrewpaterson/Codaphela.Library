@@ -23,6 +23,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ChunkFileSystemObjectReader.h"
 #include "ExternalObjectDeserialiser.h"
 #include "ExternalObjectSerialiser.h"
+#include "ObjectDescriptions.h"
 #include "ObjectFileGeneral.h"
 #include "Objects.h"
 #include "NamedObjectFile.h"
@@ -130,5 +131,47 @@ CBaseObject* ReadNamedObjectFile(const char* szFilename, const char* szObjectNam
 	szName.Kill();
 	szDirectory.Kill();
 	return pcObject;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Only the file's field descriptions are read, if it has them: none of
+// its objects is.
+//
+//////////////////////////////////////////////////////////////////////////
+ENamedObjectFile NamedObjectFileKind(const char* szFilename)
+{
+	CChunkFileSystemObjectReader	cReader;
+	CObjectDescriptions				cDescriptions;
+	CFileUtil						cFileUtil;
+	CChars							szDirectory;
+	CChars							szName;
+	CChars							szFile;
+	ENamedObjectFile				eKind;
+
+	NamedObjectFileSplit(szFilename, &szDirectory, &szName);
+	szFile.Init(szDirectory);
+	cFileUtil.AppendToPath(&szFile, szName.Text());
+	szFile.Append(".");
+	szFile.Append(OBJECT_FILE_EXTENSION);
+
+	eKind = NOF_None;
+	if (cFileUtil.Exists(szFile.Text()))
+	{
+		cReader.Init(szDirectory.Text(), szName.Text());
+		if (cReader.Begin())
+		{
+			cDescriptions.Init();
+			eKind = cReader.ReadDescriptions(&cDescriptions) ? NOF_Described : NOF_Plain;
+			cDescriptions.Kill();
+		}
+		cReader.End();  //Closes what Begin opened, whether it read the file as chunks or not.
+		cReader.Kill();
+	}
+	szFile.Kill();
+	szName.Kill();
+	szDirectory.Kill();
+	return eKind;
 }
 

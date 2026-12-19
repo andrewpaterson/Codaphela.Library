@@ -45,11 +45,13 @@ public:
 
 //A material as a configuration (TexturePlan.txt, step 39): the graph of solid textures pSurface is the top of, written to
 //a file and read back as other textures that sample as they did.  The file is a chunk file of the objects, szFilename
-//with the object files' extension (DRG) whether it's given or not.  Read gives NULL if there's no such file or it isn't a
-//material's.  AddSolidTextureConstructors tells the objects how to make each class of solid texture a file may hold;
-//Read calls it.
+//with the object files' extension (DRG) whether it's given or not, written with field descriptions (StandardLib's objects.md,
+//"Files that describe themselves"), so it still reads once a texture's class gains a field.  Read gives NULL if there's no
+//such file or it isn't a material's, and refuses one without field descriptions: one written before y was up
+//(HCP65-Sculpt's EditorPlan.txt F7), which *pbOld says, read again only by a tool that brings it over.
+//AddSolidTextureConstructors tells the objects how to make each class of solid texture a file may hold; Read calls it.
 bool				WriteSolidMaterial(Ptr<CSolidTexture> pSurface, const char* szFilename);
-Ptr<CSolidTexture>	ReadSolidMaterial(const char* szFilename);
+Ptr<CSolidTexture>	ReadSolidMaterial(const char* szFilename, bool* pbOld = NULL);
 void				AddSolidTextureConstructors(void);
 
 

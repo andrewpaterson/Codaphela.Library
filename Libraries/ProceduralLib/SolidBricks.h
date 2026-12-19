@@ -31,10 +31,10 @@ enum ESolidBricks
 };
 
 
-//Space filled with bricks (TexturePlan.txt, Operators): boxes msSize apart along x (a brick's length), y (its depth) and z
-//(its height), mfMortar of mortar between them.  Each row is moved mfOffset of a length along x from the row below, and each
-//layer in depth from the layer in front: a half is a wall's running bond, on its face and on its top; none is tiles, in a
-//grid.  Through ramps and a mask its two numbers are bricks of their own colours standing proud of their mortar.
+//Space filled with bricks (TexturePlan.txt, Operators): boxes msSize apart along x (a brick's length), y (its height, up)
+//and z (its depth), mfMortar of mortar between them.  Each row is moved mfOffset of a length along x from the row below,
+//and each layer in depth from the layer behind: a half is a wall's running bond, on its face and on its top; none is
+//tiles, in a grid.  Through ramps and a mask its two numbers are bricks of their own colours standing proud of their mortar.
 //
 //It's right on a surface square to its axes, where a brick is cut along its faces.  A slanted or curved surface cuts through
 //the boxes as it would through a real wall's.  It doesn't average itself over a texel: the bake's samples do.

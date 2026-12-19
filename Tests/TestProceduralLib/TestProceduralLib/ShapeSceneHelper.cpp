@@ -58,21 +58,20 @@ void ShapeSceneAddTextured(Ptr<CScene> pScene, Ptr<CShape> pShape, Ptr<CSolidTex
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A camera at psEye looking at the origin, with z up in the scene.
+// A camera at psEye looking at the origin, with psSceneUp up in the
+// scene.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CCamera> ShapeSceneCamera(SFloat32Vec3* psEye)
+Ptr<CCamera> ShapeSceneCamera(SFloat32Vec3* psEye, SFloat32Vec3* psSceneUp)
 {
 	Ptr<CCamera>	pCamera;
 	SFloat4x4		sWorld;
 	SFloat32Vec3	sBack;
 	SFloat32Vec3	sUp;
 	SFloat32Vec3	sRight;
-	SFloat32Vec3	sSceneUp;
 
 	Float32Vec3Normalise(&sBack, psEye);
-	sSceneUp.Init(0, 0, 1);
-	Float32Vec3Cross(&sRight, &sSceneUp, &sBack);
+	Float32Vec3Cross(&sRight, psSceneUp, &sBack);
 	sRight.Normalize();
 	Float32Vec3Cross(&sUp, &sBack, &sRight);
 
@@ -98,7 +97,7 @@ Ptr<CCamera> ShapeSceneCamera(SFloat32Vec3* psEye)
 // instances were drawn.
 //
 //////////////////////////////////////////////////////////////////////////
-size ShapeSceneDraw(Ptr<CScene> pScene, SFloat32Vec3* psEye, uint32* puiPixels, int iWidth, int iHeight)
+size ShapeSceneDraw(Ptr<CScene> pScene, SFloat32Vec3* psEye, uint32* puiPixels, int iWidth, int iHeight, bool bYUp)
 {
 	CRasterRenderFactory	cFactory;
 	CRasteriser				cRasteriser;
@@ -106,8 +105,10 @@ size ShapeSceneDraw(Ptr<CScene> pScene, SFloat32Vec3* psEye, uint32* puiPixels, 
 	Ptr<CCamera>			pCamera;
 	Ptr<CRasterFrame>		pFrame;
 	size					uiInstances;
+	SFloat32Vec3			sSceneUp;
 
-	pCamera = ShapeSceneCamera(psEye);
+	sSceneUp.Init(0.0f, bYUp ? 1.0f : 0.0f, bYUp ? 0.0f : 1.0f);
+	pCamera = ShapeSceneCamera(psEye, &sSceneUp);
 	pScene->mapCameras.Add(pCamera);
 
 	cFactory.Init(SHAPE_SCENE_SCALE);

@@ -29,7 +29,7 @@ void CSolidSlope::Init(void)
 {
 	SFloat32Vec3	sUp;
 
-	sUp.Init(0, 0, 1);
+	sUp.Init(0, 1, 0);
 	Init(&sUp);
 }
 

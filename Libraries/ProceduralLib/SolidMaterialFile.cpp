@@ -86,7 +86,7 @@ bool WriteSolidMaterial(Ptr<CSolidTexture> pSurface, const char* szFilename)
 		return false;
 	}
 	pMaterial->Init(pSurface);
-	return WriteNamedObjectFile(&pMaterial, szFilename);
+	return WriteNamedObjectFile(&pMaterial, szFilename, true);
 }
 
 
@@ -94,9 +94,20 @@ bool WriteSolidMaterial(Ptr<CSolidTexture> pSurface, const char* szFilename)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSolidTexture> ReadSolidMaterial(const char* szFilename)
+Ptr<CSolidTexture> ReadSolidMaterial(const char* szFilename, bool* pbOld)
 {
 	Ptr<CSolidMaterial>		pMaterial;
+	ENamedObjectFile		eKind;
+
+	eKind = NamedObjectFileKind(szFilename);
+	if (pbOld != NULL)
+	{
+		*pbOld = (eKind == NOF_Plain);
+	}
+	if (eKind != NOF_Described)
+	{
+		return NULL;
+	}
 
 	AddSolidTextureConstructors();
 	pMaterial = Ptr<CSolidMaterial>(dynamic_cast<CSolidMaterial*>(ReadNamedObjectFile(szFilename, SOLID_MATERIAL_NAME)));

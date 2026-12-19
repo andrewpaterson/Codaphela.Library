@@ -123,9 +123,9 @@ void TestSolidGradient(void)
 	TextureGallery("GradientPlaneWave", pGradient);
 
 	pGradient = OMalloc<CSolidGradient>(SG_Axis, SR_Saw);
-	AssertSolidValue(0.0f, pGradient, 0.0f, 0.0f, 9.0f, 0.0f, 6);
-	AssertSolidValue(0.5f, pGradient, 0.3f, 0.4f, 9.0f, 0.0f, 5);
-	AssertSolidValue(0.5f, pGradient, -3.0f, 4.0f, -2.0f, 0.5f, 4);  //Five from the axis: a saw's fall.
+	AssertSolidValue(0.0f, pGradient, 0.0f, 9.0f, 0.0f, 0.0f, 6);  //On the axis, up.
+	AssertSolidValue(0.5f, pGradient, 0.3f, 9.0f, 0.4f, 0.0f, 5);
+	AssertSolidValue(0.5f, pGradient, -3.0f, -2.0f, 4.0f, 0.5f, 4);  //Five from the axis: a saw's fall.
 
 	//Placed a quarter the size, rings are a quarter of a unit apart.
 	sOrigin.Init(-1.3f, 0.0f, 0.0f);

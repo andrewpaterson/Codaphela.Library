@@ -33,11 +33,22 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //Written with bDescribed, the file has field descriptions (objects.md, "Files that describe themselves"): it still reads
 //once its classes have gained or lost fields.  *pbDescribed says whether a file read has them, for a program that
-//refuses files written before it wrote them.
+//refuses files written before it wrote them.  NamedObjectFileKind says which a file is without reading its objects, so
+//such a program refuses one before anything is loaded.
+enum ENamedObjectFile
+{
+	NOF_None,		//No such file, or not a chunk file of objects.
+	NOF_Plain,		//Objects without field descriptions.
+	NOF_Described,	//Objects with them.
+};
+
+
 //noinspection UnusedLibraryFunction: called by HCP65-Sculpt's page and ProceduralLib's material files, which the analysed solutions don't build.
-bool			WriteNamedObjectFile(CBaseObject* pcObject, const char* szFilename, bool bDescribed = false);
+bool				WriteNamedObjectFile(CBaseObject* pcObject, const char* szFilename, bool bDescribed = false);
 //noinspection UnusedLibraryFunction: called by HCP65-Sculpt's page and ProceduralLib's material files, which the analysed solutions don't build.
-CBaseObject*	ReadNamedObjectFile(const char* szFilename, const char* szObjectName, bool* pbDescribed = NULL);
+CBaseObject*		ReadNamedObjectFile(const char* szFilename, const char* szObjectName, bool* pbDescribed = NULL);
+//noinspection UnusedLibraryFunction: called by HCP65-Sculpt's page and ProceduralLib's material files, which the analysed solutions don't build.
+ENamedObjectFile	NamedObjectFileKind(const char* szFilename);
 
 
 #endif // __NAMED_OBJECT_FILE_H__

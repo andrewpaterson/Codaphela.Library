@@ -2,6 +2,7 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "StandardLib/Objects.h"
+#include "StandardLib/NamedObjectFile.h"
 #include "ProceduralLib/SolidFlat.h"
 #include "ProceduralLib/SolidGradient.h"
 #include "ProceduralLib/SolidMaterialFile.h"
@@ -166,7 +167,8 @@ static void TestSolidMaterialFileSample(Ptr<CSolidTexture> pTexture, size uiPoin
 // sample as it did: into the objects it was written from, twice over,
 // and into a fresh set, which is how another program has it.  The
 // file's name is given with or without its extension.  No file, or a
-// file that isn't a material's, is no material.
+// file that isn't a material's, is no material; nor is one written
+// without field descriptions, as before y was up, which it says is old.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSolidMaterialFile(void)
@@ -174,7 +176,9 @@ void TestSolidMaterialFile(void)
 	char			szDirectory[] = "Output" _FS_ "TestSolidMaterialFile";
 	char			szFile[] = "Output" _FS_ "TestSolidMaterialFile" _FS_ "Rust";
 	char			szFileWithExtension[] = "Output" _FS_ "TestSolidMaterialFile" _FS_ "Rust.DRG";
+	char			szOldFile[] = "Output" _FS_ "TestSolidMaterialFile" _FS_ "Old";
 	CFileUtil		cFileUtil;
+	bool			bOld;
 	SSolidSample	asSamples[8];
 	SSolidSample	sResult;
 	size			i;
@@ -195,12 +199,16 @@ void TestSolidMaterialFile(void)
 			TestSolidMaterialFileSample(pRust, i, &asSamples[i]);
 		}
 
-		AssertTrue(ReadSolidMaterial(szFile).IsNull());
+		bOld = true;
+		AssertTrue(ReadSolidMaterial(szFile, &bOld).IsNull());
+		AssertFalse(bOld);
 		AssertTrue(WriteSolidMaterial(pRust, szFile));
 		AssertTrue(cFileUtil.Exists(szFileWithExtension));
 
-		pRead = ReadSolidMaterial(szFileWithExtension);
+		bOld = true;
+		pRead = ReadSolidMaterial(szFileWithExtension, &bOld);
 		AssertTrue(pRead.IsNotNull());
+		AssertFalse(bOld);
 		AssertTrue(pRead != pRust);
 		pAgain = ReadSolidMaterial(szFile);
 		AssertTrue(pAgain.IsNotNull());
@@ -227,7 +235,17 @@ void TestSolidMaterialFile(void)
 
 	ObjectsInit();
 	{
-		Ptr<CSolidTexture>	pRead;
+		Ptr<CSolidTexture>		pRead;
+		Ptr<CSolidMaterial>		pMaterial;
+
+		//A material's file as one was written before y was up: without field descriptions.
+		pMaterial = gcObjects.Malloc<CSolidMaterial>(SOLID_MATERIAL_NAME);
+		pMaterial->Init(MakeSolidRust(4));
+		AssertTrue(WriteNamedObjectFile(&pMaterial, szOldFile, false));
+		pMaterial = NULL;
+		bOld = false;
+		AssertTrue(ReadSolidMaterial(szOldFile, &bOld).IsNull());
+		AssertTrue(bOld);
 
 		pRead = ReadSolidMaterial(szFile);
 		AssertTrue(pRead.IsNotNull());

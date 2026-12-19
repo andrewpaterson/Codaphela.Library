@@ -12,8 +12,8 @@
 
 void			ShapeSceneInstance(Ptr<CScene> pScene, Ptr<CMeshEditor> pEditor);
 void			ShapeSceneAddTextured(Ptr<CScene> pScene, Ptr<CShape> pShape, Ptr<CSolidTexture> pTexture, float32 fTexelsPerUnit);
-Ptr<CCamera>	ShapeSceneCamera(SFloat32Vec3* psEye);
-size			ShapeSceneDraw(Ptr<CScene> pScene, SFloat32Vec3* psEye, uint32* puiPixels, int iWidth, int iHeight);
+Ptr<CCamera>	ShapeSceneCamera(SFloat32Vec3* psEye, SFloat32Vec3* psSceneUp);
+size			ShapeSceneDraw(Ptr<CScene> pScene, SFloat32Vec3* psEye, uint32* puiPixels, int iWidth, int iHeight, bool bYUp = false);  //z up unless bYUp.
 
 
 #endif // __SHAPE_SCENE_HELPER_H__

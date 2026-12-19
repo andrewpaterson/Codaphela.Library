@@ -58,8 +58,8 @@ void CSolidBricks::Class(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The point in bricks: which layer (y) and row (z) it's in, then along x
-// from where that layer and row start.  Its whole part is the brick, and
+// The point in bricks: which row (y) and layer (z) it's in, then along x
+// from where that row and layer start.  Its whole part is the brick, and
 // its part, times the brick's size, how far the point is from the brick's
 // lower faces; from the nearer of each pair of faces, less half the
 // mortar, the least is how far inside it is.

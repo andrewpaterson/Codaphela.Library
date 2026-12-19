@@ -33,12 +33,12 @@ static float32 TestSolidSurfaceValue(Ptr<CSolidTexture> pTexture, float32 x, flo
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Bricks 1 long (x), 0.5 deep (y) and 0.25 high (z) with 0.1 of mortar.
+// Bricks 1 long (x), 0.25 high (y, up) and 0.5 deep (z) with 0.1 of mortar.
 // Inside a brick the value is how far in from its nearest face, less half
 // the mortar: 0.075 at the middle of one, and 0 in the mortar.  A brick's
 // number is the same all through it and differs from the next's.  Each
 // row is half a brick along from the one below, and each layer in depth
-// from the one in front, so x = 0.5 is the middle of a brick in the first
+// from the one behind, so x = 0.5 is the middle of a brick in the first
 // row and a joint in the second.  With no offset they're in a grid.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -49,42 +49,42 @@ void TestSolidBricks(void)
 	SFloat32Vec3		sSize;
 	float32				fNumber;
 
-	sSize.Init(1.0f, 0.5f, 0.25f);
+	sSize.Init(1.0f, 0.25f, 0.5f);
 	pInside = OMalloc<CSolidBricks>(SB_Inside, &sSize, 0.1f, 0.5f, 7);
-	AssertFloat(0.075f, TestSolidSurfaceValue(pInside, 0.5f, 0.25f, 0.125f, 0, -1, 0), 5);
-	AssertFloat(0.025f, TestSolidSurfaceValue(pInside, 0.5f, 0.25f, 0.075f, 0, -1, 0), 5);
-	AssertFloat(0.05f, TestSolidSurfaceValue(pInside, 0.1f, 0.25f, 0.125f, 0, -1, 0), 5);
-	AssertFloat(0.0f, TestSolidSurfaceValue(pInside, 0.05f, 0.25f, 0.125f, 0, -1, 0), 5);
-	AssertFloat(0.0f, TestSolidSurfaceValue(pInside, 0.02f, 0.25f, 0.125f, 0, -1, 0), 6);
-	AssertFloat(0.0f, TestSolidSurfaceValue(pInside, 0.5f, 0.25f, 0.24f, 0, -1, 0), 6);
-	AssertFloat(0.0f, TestSolidSurfaceValue(pInside, 0.5f, 0.48f, 0.125f, 0, -1, 0), 6);
-	AssertFloat(0.075f, TestSolidSurfaceValue(pInside, -3.0f, -0.25f, 0.125f, 0, -1, 0), 5);  //A layer in front: half a brick back.
-	AssertFloat(0.075f, TestSolidSurfaceValue(pInside, -3.5f, -0.75f, 0.125f, 0, -1, 0), 5);  //Two in front: a whole one.
+	AssertFloat(0.075f, TestSolidSurfaceValue(pInside, 0.5f, 0.125f, 0.25f, 0, 0, 1), 5);
+	AssertFloat(0.025f, TestSolidSurfaceValue(pInside, 0.5f, 0.075f, 0.25f, 0, 0, 1), 5);
+	AssertFloat(0.05f, TestSolidSurfaceValue(pInside, 0.1f, 0.125f, 0.25f, 0, 0, 1), 5);
+	AssertFloat(0.0f, TestSolidSurfaceValue(pInside, 0.05f, 0.125f, 0.25f, 0, 0, 1), 5);
+	AssertFloat(0.0f, TestSolidSurfaceValue(pInside, 0.02f, 0.125f, 0.25f, 0, 0, 1), 6);
+	AssertFloat(0.0f, TestSolidSurfaceValue(pInside, 0.5f, 0.24f, 0.25f, 0, 0, 1), 6);
+	AssertFloat(0.0f, TestSolidSurfaceValue(pInside, 0.5f, 0.125f, 0.48f, 0, 0, 1), 6);
+	AssertFloat(0.075f, TestSolidSurfaceValue(pInside, -3.0f, 0.125f, -0.25f, 0, 0, 1), 5);  //A layer behind: half a brick back.
+	AssertFloat(0.075f, TestSolidSurfaceValue(pInside, -3.5f, 0.125f, -0.75f, 0, 0, 1), 5);  //Two behind: a whole one.
 
 	//The second row.
-	AssertFloat(0.0f, TestSolidSurfaceValue(pInside, 0.5f, 0.25f, 0.375f, 0, -1, 0), 6);
-	AssertFloat(0.075f, TestSolidSurfaceValue(pInside, 1.0f, 0.25f, 0.375f, 0, -1, 0), 5);
+	AssertFloat(0.0f, TestSolidSurfaceValue(pInside, 0.5f, 0.375f, 0.25f, 0, 0, 1), 6);
+	AssertFloat(0.075f, TestSolidSurfaceValue(pInside, 1.0f, 0.375f, 0.25f, 0, 0, 1), 5);
 	//The second layer of the first row, and of the second: twice half a brick along, as the first.
-	AssertFloat(0.0f, TestSolidSurfaceValue(pInside, 0.5f, 0.75f, 0.125f, 0, -1, 0), 6);
-	AssertFloat(0.075f, TestSolidSurfaceValue(pInside, 0.5f, 0.75f, 0.375f, 0, -1, 0), 5);
+	AssertFloat(0.0f, TestSolidSurfaceValue(pInside, 0.5f, 0.125f, 0.75f, 0, 0, 1), 6);
+	AssertFloat(0.075f, TestSolidSurfaceValue(pInside, 0.5f, 0.375f, 0.75f, 0, 0, 1), 5);
 
 	pBrick = OMalloc<CSolidBricks>(SB_Brick, &sSize, 0.1f, 0.5f, 7);
-	fNumber = TestSolidSurfaceValue(pBrick, 0.1f, 0.1f, 0.1f, 0, -1, 0);
+	fNumber = TestSolidSurfaceValue(pBrick, 0.1f, 0.1f, 0.1f, 0, 0, 1);
 	AssertTrue((fNumber >= 0.0f) && (fNumber < 1.0f));
-	AssertFloat(fNumber, TestSolidSurfaceValue(pBrick, 0.9f, 0.4f, 0.2f, 0, -1, 0), 6);
-	AssertFloat(fNumber, TestSolidSurfaceValue(pBrick, 0.02f, 0.25f, 0.01f, 0, -1, 0), 6);
-	AssertTrue(fabsf(fNumber - TestSolidSurfaceValue(pBrick, 1.1f, 0.1f, 0.1f, 0, -1, 0)) > 0.0001f);
-	AssertTrue(fabsf(fNumber - TestSolidSurfaceValue(pBrick, 0.1f, 0.6f, 0.1f, 0, -1, 0)) > 0.0001f);
-	AssertTrue(fabsf(fNumber - TestSolidSurfaceValue(pBrick, 0.1f, 0.1f, 0.3f, 0, -1, 0)) > 0.0001f);
+	AssertFloat(fNumber, TestSolidSurfaceValue(pBrick, 0.9f, 0.2f, 0.4f, 0, 0, 1), 6);
+	AssertFloat(fNumber, TestSolidSurfaceValue(pBrick, 0.02f, 0.01f, 0.25f, 0, 0, 1), 6);
+	AssertTrue(fabsf(fNumber - TestSolidSurfaceValue(pBrick, 1.1f, 0.1f, 0.1f, 0, 0, 1)) > 0.0001f);
+	AssertTrue(fabsf(fNumber - TestSolidSurfaceValue(pBrick, 0.1f, 0.1f, 0.6f, 0, 0, 1)) > 0.0001f);
+	AssertTrue(fabsf(fNumber - TestSolidSurfaceValue(pBrick, 0.1f, 0.3f, 0.1f, 0, 0, 1)) > 0.0001f);
 	//In the second row 0.4 and 0.6 are either side of a joint; in the first they were one brick.
-	AssertFloat(TestSolidSurfaceValue(pBrick, 0.4f, 0.1f, 0.1f, 0, -1, 0), TestSolidSurfaceValue(pBrick, 0.6f, 0.1f, 0.1f, 0, -1, 0), 6);
-	AssertTrue(fabsf(TestSolidSurfaceValue(pBrick, 0.4f, 0.1f, 0.3f, 0, -1, 0) - TestSolidSurfaceValue(pBrick, 0.6f, 0.1f, 0.3f, 0, -1, 0)) > 0.0001f);
-	AssertTrue(fabsf(fNumber - TestSolidSurfaceValue(OMalloc<CSolidBricks>(SB_Brick, &sSize, 0.1f, 0.5f, 8), 0.1f, 0.1f, 0.1f, 0, -1, 0)) > 0.0001f);
+	AssertFloat(TestSolidSurfaceValue(pBrick, 0.4f, 0.1f, 0.1f, 0, 0, 1), TestSolidSurfaceValue(pBrick, 0.6f, 0.1f, 0.1f, 0, 0, 1), 6);
+	AssertTrue(fabsf(TestSolidSurfaceValue(pBrick, 0.4f, 0.3f, 0.1f, 0, 0, 1) - TestSolidSurfaceValue(pBrick, 0.6f, 0.3f, 0.1f, 0, 0, 1)) > 0.0001f);
+	AssertTrue(fabsf(fNumber - TestSolidSurfaceValue(OMalloc<CSolidBricks>(SB_Brick, &sSize, 0.1f, 0.5f, 8), 0.1f, 0.1f, 0.1f, 0, 0, 1)) > 0.0001f);
 
 	pInside = OMalloc<CSolidBricks>(SB_Inside, &sSize, 0.1f, 0.0f, 7);
-	AssertFloat(0.075f, TestSolidSurfaceValue(pInside, 0.5f, 0.25f, 0.375f, 0, -1, 0), 5);
-	AssertFloat(0.075f, TestSolidSurfaceValue(pInside, 0.5f, 0.75f, 0.125f, 0, -1, 0), 5);
-	AssertFloat(0.0f, TestSolidSurfaceValue(pInside, 1.0f, 0.25f, 0.375f, 0, -1, 0), 6);
+	AssertFloat(0.075f, TestSolidSurfaceValue(pInside, 0.5f, 0.375f, 0.25f, 0, 0, 1), 5);
+	AssertFloat(0.075f, TestSolidSurfaceValue(pInside, 0.5f, 0.125f, 0.75f, 0, 0, 1), 5);
+	AssertFloat(0.0f, TestSolidSurfaceValue(pInside, 1.0f, 0.375f, 0.25f, 0, 0, 1), 6);
 }
 
 
@@ -92,7 +92,7 @@ void TestSolidBricks(void)
 //
 // A slope is 1 where the surface faces its direction, a half where it's
 // square to it and 0 where it faces away, wherever the point is.  It
-// starts up (z); a direction given is made a unit; turned with its
+// starts up (y); a direction given is made a unit; turned with its
 // texture, it's the texture's own direction that counts.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -105,11 +105,11 @@ void TestSolidSlope(void)
 	SFloat32Vec3		sY;
 
 	pSlope = OMalloc<CSolidSlope>();
-	AssertFloat(1.0f, TestSolidSurfaceValue(pSlope, 3, -4, 5, 0, 0, 1), 6);
-	AssertFloat(0.0f, TestSolidSurfaceValue(pSlope, 3, -4, 5, 0, 0, -1), 6);
+	AssertFloat(1.0f, TestSolidSurfaceValue(pSlope, 3, -4, 5, 0, 1, 0), 6);
+	AssertFloat(0.0f, TestSolidSurfaceValue(pSlope, 3, -4, 5, 0, -1, 0), 6);
 	AssertFloat(0.5f, TestSolidSurfaceValue(pSlope, 3, -4, 5, 1, 0, 0), 6);
-	AssertFloat(0.5f, TestSolidSurfaceValue(pSlope, 0, 0, 0, 0, -1, 0), 6);
-	AssertFloat(0.75f, TestSolidSurfaceValue(pSlope, 0, 0, 0, 0.8660254f, 0, 0.5f), 5);  //A third of a right angle up from flat.
+	AssertFloat(0.5f, TestSolidSurfaceValue(pSlope, 0, 0, 0, 0, 0, 1), 6);
+	AssertFloat(0.75f, TestSolidSurfaceValue(pSlope, 0, 0, 0, 0.8660254f, 0.5f, 0), 5);  //A third of a right angle up from flat.
 
 	sDirection.Init(3, 0, 4);
 	pSlope = OMalloc<CSolidSlope>(&sDirection);
@@ -129,11 +129,11 @@ void TestSolidSlope(void)
 	AssertFloat3(SFloat32Vec3(0, 0, 1), &pSlope->masAxes[2], 6);
 	pSlope = OMalloc<CSolidSlope>(&sDirection);
 
-	//Turned so the texture's z is the world's x, up is along x.
+	//Turned so the texture's y is the world's x, up is along x.
 	pSlope = OMalloc<CSolidSlope>();
 	sOrigin.Init(0, 0, 0);
 	sX.Init(0, 1, 0);
-	sY.Init(0, 0, 1);
+	sY.Init(1, 0, 0);
 	pSlope->Place(&sOrigin, &sX, &sY, 1.0f);
 	AssertFloat(1.0f, TestSolidSurfaceValue(pSlope, 1, 2, 3, 1, 0, 0), 6);
 	AssertFloat(0.5f, TestSolidSurfaceValue(pSlope, 1, 2, 3, 0, 0, 1), 6);

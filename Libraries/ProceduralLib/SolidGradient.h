@@ -27,7 +27,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 enum ESolidGradient
 {
 	SG_Plane,	//The plane x = 0: it rises along x.
-	SG_Axis,	//The z axis: rings round it, as a tree's.
+	SG_Axis,	//The y axis, up: rings round it, as a standing tree's.
 	SG_Point,	//The origin: shells round it.
 };
 

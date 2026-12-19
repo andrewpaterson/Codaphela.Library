@@ -44,6 +44,7 @@ void KillRecords(CArrayTemplate<M>* pasRecords)
 }
 
 
+//noinspection NearDuplicate: an array's loop of WriteSize and each element's Write; COrdererHolder::SaveNames writes CChars by WriteString, and ReadRecords is its reverse.
 template<class M>
 bool WriteRecords(CFileWriter* pcFile, CArrayTemplate<M>* pasRecords)
 {
@@ -58,6 +59,7 @@ bool WriteRecords(CFileWriter* pcFile, CArrayTemplate<M>* pasRecords)
 }
 
 
+//noinspection NearDuplicate: WriteRecords's reverse, which is bound to look like it.
 template<class M>
 bool ReadRecords(CFileReader* pcFile, CArrayTemplate<M>* pasRecords)
 {
