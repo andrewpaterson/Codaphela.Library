@@ -88,6 +88,59 @@ int64 GetCPPIndexLocationKey(uint32 uiFile, int iLine, int iColumn)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where a member function's name starts in its index key, after its
+// class's key and ::, the < > of templates skipped: 6 in
+// CMap::Add(Ptr<CImage>).  0 if the key has no ( or no class.
+//
+//////////////////////////////////////////////////////////////////////////
+size FindCPPMemberNameStart(const char* szKey)
+{
+	size	uiOpen;
+	size	uiName;
+	int		iDepth;
+
+	iDepth = 0;
+	for (uiOpen = 0; szKey[uiOpen] != '\0'; uiOpen++)
+	{
+		if (szKey[uiOpen] == '<')
+		{
+			iDepth++;
+		}
+		else if (szKey[uiOpen] == '>')
+		{
+			iDepth--;
+		}
+		else if ((szKey[uiOpen] == '(') && (iDepth == 0))
+		{
+			break;
+		}
+	}
+	if (szKey[uiOpen] == '\0')
+	{
+		return 0;
+	}
+	iDepth = 0;
+	for (uiName = uiOpen; uiName >= 2; uiName--)
+	{
+		if (szKey[uiName - 1] == '>')
+		{
+			iDepth++;
+		}
+		else if (szKey[uiName - 1] == '<')
+		{
+			iDepth--;
+		}
+		else if ((iDepth == 0) && (szKey[uiName - 1] == ':') && (szKey[uiName - 2] == ':'))
+		{
+			return uiName;
+		}
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPIndexSymbol::Init(const char* szKey, ECPPSymbolKind eKind)
@@ -3011,10 +3064,7 @@ size CCPPIndex::FindFamily(CCPPIndexSymbol* pcSymbol, CArrayInt* paiDest, SCPPIn
 bool CCPPIndex::FindOverrides(CCPPIndexSymbol* pcFunction, CArrayInt* paiDest)
 {
 	const char*			szKey;
-	size				uiLength;
-	size				uiOpen;
 	size				uiName;
-	int					iDepth;
 	int					iClass;
 	int					iMember;
 	CChars				szScope;
@@ -3029,40 +3079,8 @@ bool CCPPIndex::FindOverrides(CCPPIndexSymbol* pcFunction, CArrayInt* paiDest)
 
 	//The key is the class's, then ::, then the name and parameters.
 	szKey = pcFunction->mszKey.Text();
-	uiLength = pcFunction->mszKey.Length();
-	iDepth = 0;
-	for (uiOpen = 0; uiOpen < uiLength; uiOpen++)
-	{
-		if (szKey[uiOpen] == '<')
-		{
-			iDepth++;
-		}
-		else if (szKey[uiOpen] == '>')
-		{
-			iDepth--;
-		}
-		else if ((szKey[uiOpen] == '(') && (iDepth == 0))
-		{
-			break;
-		}
-	}
-	iDepth = 0;
-	for (uiName = uiOpen; uiName >= 2; uiName--)
-	{
-		if (szKey[uiName - 1] == '>')
-		{
-			iDepth++;
-		}
-		else if (szKey[uiName - 1] == '<')
-		{
-			iDepth--;
-		}
-		else if ((iDepth == 0) && (szKey[uiName - 1] == ':') && (szKey[uiName - 2] == ':'))
-		{
-			break;
-		}
-	}
-	if ((uiOpen == uiLength) || (uiName < 2))
+	uiName = FindCPPMemberNameStart(szKey);
+	if (uiName == 0)
 	{
 		return false;
 	}

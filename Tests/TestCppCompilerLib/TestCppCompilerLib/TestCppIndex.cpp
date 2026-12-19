@@ -3379,11 +3379,26 @@ Locals 13:1\n\
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestCppIndexMemberNameStart(void)
+{
+	AssertSize(6, FindCPPMemberNameStart("CMap::Add(Ptr<CImage>)"));
+	AssertSize(21, FindCPPMemberNameStart("CHolder<CA::CB>::CC::Get(int)"));
+	AssertSize(8, FindCPPMemberNameStart("ns::CA::operator()()"));
+	AssertSize(0, FindCPPMemberNameStart("Free(int)"));
+	AssertSize(0, FindCPPMemberNameStart("CMap::miCount"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestCppIndex(void)
 {
 	BeginTests();
 
 	TestCppIndexUnits();
+	TestCppIndexMemberNameStart();
 	TestCppIndexSignatures();
 	TestCppIndexConstructorDefinitions();
 	TestCppIndexSemanticPass();

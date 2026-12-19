@@ -454,6 +454,7 @@ protected:
 
 
 int64 GetCPPIndexLocationKey(uint32 uiFile, int iLine, int iColumn);
+size FindCPPMemberNameStart(const char* szKey);
 
 
 #endif // __C_P_P_INDEX_H__
