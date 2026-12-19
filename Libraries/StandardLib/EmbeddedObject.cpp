@@ -1038,6 +1038,9 @@ bool CEmbeddedObject::LinkStackFrom(CStackPointer* pcStackPointer)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An object still attached to the root isn't freed by losing a stack
+// from, as CObjects::FromRemoved finds, so it isn't asked: most stack
+// froms that go are of such objects (DRGViewerFixes F2).
 //
 //////////////////////////////////////////////////////////////////////////
 EFreeResult CEmbeddedObject::RemoveStackFromTryFree(CPointer* ppPointer)
@@ -1053,6 +1056,10 @@ EFreeResult CEmbeddedObject::RemoveStackFromTryFree(CPointer* ppPointer)
 		return FR_Error;
 	}
 
+	if (GetEmbeddingContainer()->GetDistToRoot() > ROOT_DIST_TO_ROOT)
+	{
+		return FR_NotFreed;
+	}
 	return GetObjectsOrDefault()->FromRemoved(this, false);
 }
 
