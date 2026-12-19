@@ -202,7 +202,7 @@
     <ClInclude Include="TextArea.h" />
     <ClInclude Include="RichDocument.h" />
     <ClInclude Include="RichView.h" />
-    <ClInclude Include="RichFlowchart.h" />
+    <ClInclude Include="RichDiagram.h" />
     <ClInclude Include="CodeEditor.h" />
     <ClInclude Include="LineZone.h" />
     <ClInclude Include="LineZones.h" />
@@ -341,7 +341,7 @@
     <ClCompile Include="TextArea.cpp" />
     <ClCompile Include="RichDocument.cpp" />
     <ClCompile Include="RichView.cpp" />
-    <ClCompile Include="RichFlowchart.cpp" />
+    <ClCompile Include="RichDiagram.cpp" />
     <ClCompile Include="CodeEditor.cpp" />
     <ClCompile Include="LineZone.cpp" />
     <ClCompile Include="LineZones.cpp" />

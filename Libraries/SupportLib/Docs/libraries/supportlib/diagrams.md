@@ -67,7 +67,7 @@ JetBrains Mono NL Regular, Bold, Italic and Bold Italic ([`CDiagramFonts::LoadFo
 widths at one em, with no kerning or ligatures: the site's stylesheet turns those off, so the browser draws what was
 measured.  [`CDiagramFonts::Measure`] stacks each box's shown lines and sizes the box: its widest line and
 [`DIAGRAM_PADDING_X`] each side.  The sizes ([`DIAGRAM_PADDING_X`], [`DIAGRAM_LAYER_GAP`], [`DIAGRAM_RADIUS`] and the
-rest) are [`CRichFlowchart`]'s too: it paints the same diagram, scaled.
+rest) are [`CRichDiagram`]'s too: it paints the same diagram, scaled.
 
 ## Laying out to a space budget
 
@@ -123,7 +123,7 @@ goes under it all.
 
 [`PaintDiagram`] walks a laid out diagram for a painter ([`CDiagramPainter`]), everything as filled paths made by
 [`SupportLib/VectorShapes.h`], each named by what it is ([`EDiagramPart`]): lines first, boxes over them.
-[`WriteDiagramSVG`]'s painter writes them with [`CSVGWriter`]; WindowLib's [`CRichFlowchartDraw`] fills them on an
+[`WriteDiagramSVG`]'s painter writes them with [`CSVGWriter`]; WindowLib's [`CRichDiagramDraw`] fills them on an
 image, the text as its glyphs' outlines ([`CDiagramFonts::AddTextPath`]), so the IDE's preview and the website draw
 the same shapes.  A box is its border (a rounded
 rectangle) with its inside over it, a rule for each separator and its shown lines of text, baselines at the font's

@@ -26,7 +26,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Window.h"
 #include "ClearCanvasDraw.h"
 #include "ImageCanvasDraw.h"
-#include "RichFlowchart.h"
+#include "RichDiagram.h"
 #include "RichView.h"
 
 
@@ -868,7 +868,7 @@ Ptr<CComponent> CRichView::MakeImage(CRichBlock* pcBlock)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A flowchart (CRichFlowchart) of the diagram's nodes and edges, laid out
+// A flowchart (CRichDiagram) of the diagram's nodes and edges, laid out
 // and drawn as the website's page has it, in a pane that scrolls sideways
 // if it is wider than the view.  A diagram with no nodes, one that wasn't
 // read as a flowchart, or one in a view given no diagram fonts, is its
@@ -877,10 +877,10 @@ Ptr<CComponent> CRichView::MakeImage(CRichBlock* pcBlock)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CComponent> CRichView::MakeDiagram(CRichBlock* pcBlock)
 {
-	Ptr<CRichFlowchart>		pChart;
+	Ptr<CRichDiagram>		pChart;
 	Ptr<CScrollPane>		pScroll;
 	SRichEdge*				psEdge;
-	SRichFlowchartColours	sColours;
+	SRichDiagramColours	sColours;
 	size					i;
 
 	if (((pcBlock->asNodes.NumElements() == 0) && (pcBlock->pcDiagram == NULL)) || (mpcDiagramFonts == NULL))
@@ -896,7 +896,7 @@ Ptr<CComponent> CRichView::MakeDiagram(CRichBlock* pcBlock)
 	sColours.sCentre = msColours.sDiagramCentre;
 	sColours.sMinor = msColours.sDiagramMinor;
 	sColours.sFolded = msColours.sDiagramFolded;
-	pChart = OMalloc<CRichFlowchart>(mpWindow, mpcDiagramFonts, pcBlock->eDirection, pcBlock->pcDiagram == NULL, &sColours, mpFamily->GetDefaultPixelSize());
+	pChart = OMalloc<CRichDiagram>(mpWindow, mpcDiagramFonts, pcBlock->eDirection, pcBlock->pcDiagram == NULL, &sColours, mpFamily->GetDefaultPixelSize());
 	pChart->SetAlignment(CSH_Left, CSV_Top);
 	if (pcBlock->pcDiagram != NULL)
 	{

@@ -49,7 +49,7 @@ enum EDiagramAnchor
 
 //Design page: Docs/libraries/supportlib/diagrams.md
 //What a laid out diagram is painted onto: the website's SVG (WriteDiagramSVG) or the IDE's image (WindowLib's
-//CRichFlowchart).  PaintDiagram calls it for each line, under the boxes, then each placed box, then the labels a
+//CRichDiagram).  PaintDiagram calls it for each line, under the boxes, then each placed box, then the labels a
 //layout placed and the key, giving each its paths in diagram units (1/64 em, y down) and its text by its baseline;
 //so both draw the same shapes.
 class CDiagramPainter

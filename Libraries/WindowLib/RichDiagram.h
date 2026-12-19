@@ -18,8 +18,8 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
-#ifndef __RICH_FLOWCHART_H__
-#define __RICH_FLOWCHART_H__
+#ifndef __RICH_DIAGRAM_H__
+#define __RICH_DIAGRAM_H__
 #include "BaseLib/Int32Vec2.h"
 #include "SupportLib/GraphLayout.h"
 #include "SupportLib/Diagram.h"
@@ -31,7 +31,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //The colours a diagram is painted in: the IDE's theme's, each where the website's CSS (extra.css) has its own.
-struct SRichFlowchartColours
+struct SRichDiagramColours
 {
 	ARGB32	sBackground;	//Behind it, and a hollow arrowhead's inside.
 	ARGB32	sText;
@@ -46,19 +46,19 @@ struct SRichFlowchartColours
 
 //Paints a laid out diagram (SupportLib's CDiagram) as the website's SVG has it: PaintDiagram's shapes scaled from
 //its units to pixels, each coloured by what it is, and its text as its fonts' glyph outlines.  It holds the diagram.
-class CRichFlowchartDraw : public CCelCanvasDraw
+class CRichDiagramDraw : public CCelCanvasDraw
 {
-CONSTRUCTABLE(CRichFlowchartDraw);
-DESTRUCTABLE(CRichFlowchartDraw);
+CONSTRUCTABLE(CRichDiagramDraw);
+DESTRUCTABLE(CRichDiagramDraw);
 protected:
-	SRichFlowchartColours	msColours;
+	SRichDiagramColours	msColours;
 	CDiagram				mcDiagram;
 	CDiagramFonts*			mpcFonts;			//Not held: its view's.
 	float64					mfPixelsPerUnit;
 	SInt32Vec2				msOrigin;			//The diagram's units at the canvas's top left.
 
 public:
-	void			Init(CDiagramFonts* pcFonts, SRichFlowchartColours* psColours, float64 fPixelsPerUnit);
+	void			Init(CDiagramFonts* pcFonts, SRichDiagramColours* psColours, float64 fPixelsPerUnit);
 	void			Class(void) override;
 	void			Free(void) override;
 
@@ -76,16 +76,16 @@ protected:
 
 //Design page: Docs/libraries/windowlib/rich-view.md
 //A diagram, read only: SupportLib's diagram model laid out as the website's page lays it out (CDiagramLayout, its
-//column's budget) and painted as its SVG is (CRichFlowchartDraw), so the preview and the site match box for box.  A
+//column's budget) and painted as its SVG is (CRichDiagramDraw), so the preview and the site match box for box.  A
 //flowchart is built with AddNode and AddEdge; any other diagram straight in its model (GetDiagram).  As wide and high
 //as its layout: it is sized by its content.
-class CRichFlowchart : public CContainer
+class CRichDiagram : public CContainer
 {
-CONSTRUCTABLE(CRichFlowchart);
-DESTRUCTABLE(CRichFlowchart);
+CONSTRUCTABLE(CRichDiagram);
+DESTRUCTABLE(CRichDiagram);
 protected:
 	Ptr<CCanvas>				mpCanvas;
-	Ptr<CRichFlowchartDraw>		mpDraw;
+	Ptr<CRichDiagramDraw>		mpDraw;
 	EGraphDirection				meDirection;
 	bool						mbTurn;
 	bool						mbLaidOut;		//Laid out since its diagram last changed.
@@ -93,7 +93,7 @@ protected:
 	EGraphDirection				meLaidOut;		//The direction it was laid out in: turned, if that fit and it may.
 
 public:
-	void					Init(Ptr<CWindow> pWindow, CDiagramFonts* pcFonts, EGraphDirection eDirection, bool bTurn, SRichFlowchartColours* psColours, float32 fPixelsPerEm);
+	void					Init(Ptr<CWindow> pWindow, CDiagramFonts* pcFonts, EGraphDirection eDirection, bool bTurn, SRichDiagramColours* psColours, float32 fPixelsPerEm);
 	void					Class(void) override;
 	void					Free(void) override;
 	bool					Save(CObjectWriter* pcFile) override;
@@ -106,7 +106,7 @@ public:
 	size					NumNodes(void);
 	bool					Fits(void) const;
 	EGraphDirection			GetLaidOutDirection(void) const;
-	Ptr<CRichFlowchartDraw>	GetDraw(void);
+	Ptr<CRichDiagramDraw>	GetDraw(void);
 
 	void					SetRequiredSize(void) override;
 	void					Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize) override;
@@ -116,4 +116,4 @@ protected:
 };
 
 
-#endif // __RICH_FLOWCHART_H__
+#endif // __RICH_DIAGRAM_H__

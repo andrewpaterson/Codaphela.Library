@@ -51,14 +51,14 @@ editor's background, text, bright headings and accent links.
 
 ## Flowcharts
 
-A diagram is drawn by a [`CRichFlowchart`], in a [`CScrollPane`] that scrolls sideways when it is wider than the
+A diagram is drawn by a [`CRichDiagram`], in a [`CScrollPane`] that scrolls sideways when it is wider than the
 view, as the website draws it: the preview and the page match box for box.  The flowchart holds SupportLib's diagram
 model ([Diagrams](../supportlib/diagrams.md)): each node a box of its label's lines ([`CDiagram::AddLabelBox`]),
 each edge a flow line with a filled arrowhead.  It is laid out by [`CDiagramLayout`] to the site's column
 ([`SDiagramBudget::InitSite`]), turned top to bottom if it doesn't fit left to right (a block's own model, a class
 diagram's, is copied in, [`CDiagram::Copy`], and laid out as it is, bases above, never turned), and measured with the site's
 fonts, which the view is given ([`CRichView::SetDiagramFonts`]; the IDE loads them from its `Resources`).  A
-[`CCanvas`] with a [`CRichFlowchartDraw`] paints it with [`PaintDiagram`], the walk the SVG writer makes: each path
+[`CCanvas`] with a [`CRichDiagramDraw`] paints it with [`PaintDiagram`], the walk the SVG writer makes: each path
 filled in its part's colour, scaled from the diagram's units to the page's text size (an em is the text's pixel
 size), and the text as its glyphs' outlines ([`CDiagramFonts::AddTextPath`]).  The colours are the theme's, each
 where the site's stylesheet has its own: boxes the panel colour, borders the accent, lines the text colour, the

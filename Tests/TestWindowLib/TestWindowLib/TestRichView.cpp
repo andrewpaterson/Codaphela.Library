@@ -7,7 +7,7 @@
 #include "WindowLib/JewelTheme.h"
 #include "WindowLib/ComponentInput.h"
 #include "WindowLib/RichView.h"
-#include "WindowLib/RichFlowchart.h"
+#include "WindowLib/RichDiagram.h"
 #include "InputLib/Input.h"
 #include "TestLib/Assert.h"
 #include "TestWindow.h"
@@ -414,7 +414,7 @@ void TestRichViewFlowchart(void)
 		Ptr<CFillContainer>			pFill;
 		Ptr<CRichView>				pView;
 		Ptr<CScrollPane>			pScroll;
-		Ptr<CRichFlowchart>			pChart;
+		Ptr<CRichDiagram>			pChart;
 		CRichDocument*				pcDocument;
 		CRichBlock*					pcBlock;
 		CDiagram*					pcDiagram;

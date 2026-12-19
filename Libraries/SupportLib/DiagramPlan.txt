@@ -12,7 +12,7 @@ preview and the site share one parser and one layout.  The work spans three repo
 
 What exists: IndexLib's CMermaidFlowchart (flowcharts as the pages write them), SupportLib's CGraphLayout (layered
 layout; TestGraphLayoutCompiler lays out the compiler page's flowchart), CVectorPath and VectorShapes.h (shapes),
-CTrueTypeFont (advance widths, variable axes), WindowLib's CRichFlowchart (the IDE preview's flowcharts).  Nothing
+CTrueTypeFont (advance widths, variable axes), WindowLib's CRichDiagram (the IDE preview's flowcharts).  Nothing
 writes SVG.
 
 
@@ -33,7 +33,7 @@ Rulings (the user, 2026-12-18)
   A (the switch to Inter) goes out on its own first, and the table-heavy pages are checked in it.
   Importance in a class diagram is ranked automatically (F5), not marked up by the page.
   The CSpriteMap example goes on SupportLib's images.md, under the maps table, and into TestSupportLib (F4).
-  CRichFlowchart becomes a viewer of C's model, for flowcharts and class diagrams alike (F3).
+  CRichDiagram becomes a viewer of C's model, for flowcharts and class diagrams alike (F3).
   A class diagram's member names are checked against the code; their types and parameters are not (F6).
   Diagrams written in pages are strict Mermaid: what a page writes means what real Mermaid (GitHub's) draws, so
   GitHub, the IDE and the site agree.  The IDE's own diagrams (HCP65-IDE's ClassExplorerPlan.txt) are built as C's
@@ -71,7 +71,7 @@ Order across the three plans (agreed 2026-12-18)
    4. Flowcharts: C2 to C4, measured, laid out to the space budget, tested by their properties.
    5. On the site: D and E, the glightbox wrapping tried in the live preview first; mermaid.js goes.  (user) the
       two flowcharts against today's.
-   6. The IDE's preview: F3, CRichFlowchart a viewer of the model.
+   6. The IDE's preview: F3, CRichDiagram a viewer of the model.
    7. The shared IndexLib parts: ClassExplorerPlan.txt steps 0 and 2 (the importance function for classes and
       methods, with stage 2's measure; the rings, budgets and folding), used by the site and the explorer; and
       C5, the ring layout they are drawn with.
@@ -123,7 +123,7 @@ C. Diagram model and flowcharts (SupportLib)
   C2: Each text line measured with CTrueTypeFont's advance widths at a nominal 1em, 64 units (constraint 5), opsz at its
       default; boxes the widest line plus padding.
   C3: Placed by CGraphLayout; boxes, lines and arrowheads made as vector paths (VectorShapes.h), written by B.
-      CRichFlowchart's box and arrow sizes reused, not copied.
+      CRichDiagram's box and arrow sizes reused, not copied.
       The layout takes a space budget, not just a direction: a target width, and a height that is limited or free.
       The website is a column about 40 to 45em wide that scrolls down; the IDE's places differ (an editor tab is
       wide, the preview beside the editor about square, a bottom tool window wide and short).  With it:
@@ -137,7 +137,7 @@ C. Diagram model and flowcharts (SupportLib)
       boxes overlap, no lines cross, every label fits its box (constraint 4).
   Built 2026-12-18: C2 is CDiagramFonts (DiagramFonts.h): Inter at 400 and 700, JetBrains Mono NL Regular and Bold,
   advance widths only.  C3 is CDiagramLayout (DiagramLayout.h) and WriteDiagramSVG (DiagramSVG.h); the sizes are
-  Diagram.h's DIAGRAM_PADDING_X and the rest, which CRichFlowchart's own now derive from (the same pixels).  The
+  Diagram.h's DIAGRAM_PADDING_X and the rest, which CRichDiagram's own now derive from (the same pixels).  The
   budget is SDiagramBudget: the direction wanted, turned if it doesn't fit and may turn, else the narrower; top to
   bottom a too wide layer wraps into rows and every line is routed again through the channels between rows; then the
   least important boxes drop to their names.  Uses lines are dashed as paths (a dash an outline of its own), so the
@@ -150,7 +150,7 @@ C. Diagram model and flowcharts (SupportLib)
   C5: Ring layouts (the user, 2026-12-19: "SupportLib's layout code is going to need to learn how to layout ring").
       The class explorer's and the class pages' diagrams (HCP65-IDE's ClassExplorerPlan.txt step 3, DocsPlan.txt J3)
       are rings, not layers: CDiagramLayout learns them beside its layered layout, in the same model, so the site's
-      SVG (B) and the IDE's CRichFlowchart (F3) draw the same rings.  What a ring diagram shows is chosen in IndexLib
+      SVG (B) and the IDE's CRichDiagram (F3) draw the same rings.  What a ring diagram shows is chosen in IndexLib
       (ClassExplorerPlan.txt step 2); this lays it out.  The rules are the prototype's, HCP65-IDE's
       reports/Class explorer measurements/radial.py, which the user settled class by class:
       - the centre box in the middle; ring 1 on an ellipse round it, wider than tall, packed by box size and spread
@@ -230,11 +230,11 @@ F. Class diagrams (when a page needs one)
       from F1's read: fields before methods, the first class with members the centre, a base's line from the base,
       the label in code when it is a name; laid out bases above, never turned.  The site's stylesheet has the code
       font's italic faces and .diagram-italic.
-  F3: The IDE's preview draws them too: CRichFlowchart paints C's model (boxes, lines and text with CImageDraw and
+  F3: The IDE's preview draws them too: CRichDiagram paints C's model (boxes, lines and text with CImageDraw and
       SupportLib's fonts) for flowcharts and class diagrams alike, and its label widgets go.  The preview and the
       site then match box for box.
       Built 2026-12-19: PaintDiagram (DiagramPaint.h) is the walk both draw from, WriteDiagramSVG's painter and
-      CRichFlowchartDraw's; the text is its glyphs' outlines (CDiagramFonts::AddTextPath).  The site's SVGs came out
+      CRichDiagramDraw's; the text is its glyphs' outlines (CDiagramFonts::AddTextPath).  The site's SVGs came out
       byte for byte the same.  CRichView::SetDiagramFonts gives a view the fonts; without them a diagram is its
       source.  The IDE loads them beside its interface font; printpreview prints each diagram drawn.
       Class diagrams too (2026-12-19): a rich block holds the model CPageDiagrams::MakeClassDiagram made

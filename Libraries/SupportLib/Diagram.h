@@ -28,7 +28,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #define DIAGRAM_UNITS_PER_EM		64		//A diagram's units: 64 to an em, fine enough to zoom.
 #define DIAGRAM_HIT_DISTANCE		16		//How near a line a point hits it, in units (a quarter em).
 
-//A diagram's sizes, in its units; WindowLib's CRichFlowchart draws with them too (16 pixels an em).
+//A diagram's sizes, in its units; WindowLib's CRichDiagram draws with them too (16 pixels an em).
 #define DIAGRAM_PADDING_X			40		//Between a box's side and its text.
 #define DIAGRAM_PADDING_Y			24		//Between a box's top or bottom and its text.
 #define DIAGRAM_LAYER_GAP			144		//Between layers, where the lines run.

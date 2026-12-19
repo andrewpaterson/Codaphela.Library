@@ -23,24 +23,24 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "SupportLib/ImageDraw.h"
 #include "SupportLib/DiagramPaint.h"
-#include "RichFlowchart.h"
+#include "RichDiagram.h"
 
 
 //PaintDiagram's shapes onto an image: each path filled in its part's colour, scaled from the diagram's units to
 //pixels, and each text as its glyphs' outlines.
-class CRichFlowchartPainter : public CDiagramPainter
+class CRichDiagramPainter : public CDiagramPainter
 {
 protected:
 	CImageDraw*				mpcDraw;
 	CDiagramFonts*			mpcFonts;
-	SRichFlowchartColours*	mpsColours;
+	SRichDiagramColours*	mpsColours;
 	SFloat64Vec2			msOrigin;
 	float64					mfPixelsPerUnit;
 	uint8					muiBoxStyle;		//EDiagramBoxStyle of the box being painted.
 	uint8					muiLineStyle;		//EDiagramLineStyle of the line being painted.
 
 public:
-	void	Init(CImageDraw* pcDraw, CDiagramFonts* pcFonts, SRichFlowchartColours* psColours, SInt32Vec2 sOrigin, float64 fPixelsPerUnit);
+	void	Init(CImageDraw* pcDraw, CDiagramFonts* pcFonts, SRichDiagramColours* psColours, SInt32Vec2 sOrigin, float64 fPixelsPerUnit);
 
 	void	BeginLine(SDiagramLine* psLine) override;
 	void	EndLine(SDiagramLine* psLine) override;
@@ -59,7 +59,7 @@ protected:
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CRichFlowchartPainter::Init(CImageDraw* pcDraw, CDiagramFonts* pcFonts, SRichFlowchartColours* psColours, SInt32Vec2 sOrigin, float64 fPixelsPerUnit)
+void CRichDiagramPainter::Init(CImageDraw* pcDraw, CDiagramFonts* pcFonts, SRichDiagramColours* psColours, SInt32Vec2 sOrigin, float64 fPixelsPerUnit)
 {
 	mpcDraw = pcDraw;
 	mpcFonts = pcFonts;
@@ -71,12 +71,12 @@ void CRichFlowchartPainter::Init(CImageDraw* pcDraw, CDiagramFonts* pcFonts, SRi
 }
 
 
-void CRichFlowchartPainter::BeginLine(SDiagramLine* psLine) { muiLineStyle = psLine->uiStyle; }
-void CRichFlowchartPainter::EndLine(SDiagramLine* psLine) { muiLineStyle = DLS_Flow; }
-void CRichFlowchartPainter::BeginBox(SDiagramBox* psBox) { muiBoxStyle = psBox->uiStyle; }
-void CRichFlowchartPainter::EndBox(SDiagramBox* psBox) { muiBoxStyle = DBS_Box; }
-void CRichFlowchartPainter::LineLabel(int32 iX, int32 iBaseline, const char* szText, EDiagramFont eFont) { FillText(eFont, szText, iX, iBaseline, DAN_Middle, mpsColours->sLine); }
-void CRichFlowchartPainter::Text(int32 iX, int32 iBaseline, const char* szText, EDiagramFont eFont, EDiagramTextKind eKind, EDiagramAnchor eAnchor) { FillText(eFont, szText, iX, iBaseline, eAnchor, (eKind == DTK_Note) ? mpsColours->sMinor : mpsColours->sText); }
+void CRichDiagramPainter::BeginLine(SDiagramLine* psLine) { muiLineStyle = psLine->uiStyle; }
+void CRichDiagramPainter::EndLine(SDiagramLine* psLine) { muiLineStyle = DLS_Flow; }
+void CRichDiagramPainter::BeginBox(SDiagramBox* psBox) { muiBoxStyle = psBox->uiStyle; }
+void CRichDiagramPainter::EndBox(SDiagramBox* psBox) { muiBoxStyle = DBS_Box; }
+void CRichDiagramPainter::LineLabel(int32 iX, int32 iBaseline, const char* szText, EDiagramFont eFont) { FillText(eFont, szText, iX, iBaseline, DAN_Middle, mpsColours->sLine); }
+void CRichDiagramPainter::Text(int32 iX, int32 iBaseline, const char* szText, EDiagramFont eFont, EDiagramTextKind eKind, EDiagramAnchor eAnchor) { FillText(eFont, szText, iX, iBaseline, eAnchor, (eKind == DTK_Note) ? mpsColours->sMinor : mpsColours->sText); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -84,7 +84,7 @@ void CRichFlowchartPainter::Text(int32 iX, int32 iBaseline, const char* szText, 
 // A path in its part's colour, as extra.css colours it on the website.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRichFlowchartPainter::Path(CVectorPath* pcPath, EDiagramPart ePart)
+void CRichDiagramPainter::Path(CVectorPath* pcPath, EDiagramPart ePart)
 {
 	ARGB32	sColour;
 
@@ -114,7 +114,7 @@ void CRichFlowchartPainter::Path(CVectorPath* pcPath, EDiagramPart ePart)
 // A text's glyphs' outlines, from iX or centred on it, filled.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRichFlowchartPainter::FillText(EDiagramFont eFont, const char* szText, int32 iX, int32 iBaseline, EDiagramAnchor eAnchor, ARGB32 sColour)
+void CRichDiagramPainter::FillText(EDiagramFont eFont, const char* szText, int32 iX, int32 iBaseline, EDiagramAnchor eAnchor, ARGB32 sColour)
 {
 	CVectorPath	cPath;
 	int32		iLeft;
@@ -136,7 +136,7 @@ void CRichFlowchartPainter::FillText(EDiagramFont eFont, const char* szText, int
 // diagram unit, its text measured and drawn with pcFonts.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRichFlowchartDraw::Init(CDiagramFonts* pcFonts, SRichFlowchartColours* psColours, float64 fPixelsPerUnit)
+void CRichDiagramDraw::Init(CDiagramFonts* pcFonts, SRichDiagramColours* psColours, float64 fPixelsPerUnit)
 {
 	PreInit();
 
@@ -155,10 +155,10 @@ void CRichFlowchartDraw::Init(CDiagramFonts* pcFonts, SRichFlowchartColours* psC
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CRichFlowchartDraw::Class(void)
+void CRichDiagramDraw::Class(void)
 {
 	CCelCanvasDraw::Class();
-	U_Data(SRichFlowchartColours, msColours);
+	U_Data(SRichDiagramColours, msColours);
 	U_Unknown(CDiagram, mcDiagram);
 	U_Pointer(mpcFonts);
 	U_Float64(mfPixelsPerUnit);
@@ -170,15 +170,15 @@ void CRichFlowchartDraw::Class(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CRichFlowchartDraw::Free(void)
+void CRichDiagramDraw::Free(void)
 {
 	mcDiagram.Kill();
 	CCelCanvasDraw::Free();
 }
 
 
-CDiagram* CRichFlowchartDraw::GetDiagram(void) { return &mcDiagram; }
-CDiagramFonts* CRichFlowchartDraw::GetFonts(void) { return mpcFonts; }
+CDiagram* CRichDiagramDraw::GetDiagram(void) { return &mcDiagram; }
+CDiagramFonts* CRichDiagramDraw::GetFonts(void) { return mpcFonts; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -187,7 +187,7 @@ CDiagramFonts* CRichFlowchartDraw::GetFonts(void) { return mpcFonts; }
 // left of them, as the website's SVG does, and is painted again.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRichFlowchartDraw::Placed(void)
+void CRichDiagramDraw::Placed(void)
 {
 	SInt32Vec2	sMinimum;
 	SInt32Vec2	sMaximum;
@@ -203,7 +203,7 @@ void CRichFlowchartDraw::Placed(void)
 // The picture's size in pixels: the diagram and its margin, rounded up.
 //
 //////////////////////////////////////////////////////////////////////////
-SInt32Vec2 CRichFlowchartDraw::GetPixelSize(void)
+SInt32Vec2 CRichDiagramDraw::GetPixelSize(void)
 {
 	SInt32Vec2	sMinimum;
 	SInt32Vec2	sMaximum;
@@ -218,7 +218,7 @@ SInt32Vec2 CRichFlowchartDraw::GetPixelSize(void)
 // A point in the diagram's units as pixels from the canvas's top left.
 //
 //////////////////////////////////////////////////////////////////////////
-SInt32Vec2 CRichFlowchartDraw::ToPixels(SInt32Vec2 sUnits)
+SInt32Vec2 CRichDiagramDraw::ToPixels(SInt32Vec2 sUnits)
 {
 	return SInt32Vec2((int32)floor((sUnits.x - msOrigin.x) * mfPixelsPerUnit), (int32)floor((sUnits.y - msOrigin.y) * mfPixelsPerUnit));
 }
@@ -230,9 +230,9 @@ SInt32Vec2 CRichFlowchartDraw::ToPixels(SInt32Vec2 sUnits)
 // under its boxes.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRichFlowchartDraw::Paint(CImageDraw* pcDraw, SInt32Vec2 sSize)
+void CRichDiagramDraw::Paint(CImageDraw* pcDraw, SInt32Vec2 sSize)
 {
-	CRichFlowchartPainter	cPainter;
+	CRichDiagramPainter	cPainter;
 
 	pcDraw->SetColour(msColours.sBackground);
 	pcDraw->DrawRectangle(0, 0, sSize.x, sSize.y);
@@ -248,7 +248,7 @@ void CRichFlowchartDraw::Paint(CImageDraw* pcDraw, SInt32Vec2 sSize)
 // pcFonts, fPixelsPerEm pixels to an em: its page's text's size.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRichFlowchart::Init(Ptr<CWindow> pWindow, CDiagramFonts* pcFonts, EGraphDirection eDirection, bool bTurn, SRichFlowchartColours* psColours, float32 fPixelsPerEm)
+void CRichDiagram::Init(Ptr<CWindow> pWindow, CDiagramFonts* pcFonts, EGraphDirection eDirection, bool bTurn, SRichDiagramColours* psColours, float32 fPixelsPerEm)
 {
 	PreInit();
 
@@ -259,7 +259,7 @@ void CRichFlowchart::Init(Ptr<CWindow> pWindow, CDiagramFonts* pcFonts, EGraphDi
 	mbLaidOut = false;
 	mbFits = false;
 	meLaidOut = eDirection;
-	OMallocHeld<CRichFlowchartDraw>(mpDraw, pcFonts, psColours, (float64)fPixelsPerEm / DIAGRAM_UNITS_PER_EM);
+	OMallocHeld<CRichDiagramDraw>(mpDraw, pcFonts, psColours, (float64)fPixelsPerEm / DIAGRAM_UNITS_PER_EM);
 	OMallocHeld<CCanvas>(mpCanvas, pWindow, mpDraw);
 	AddComponent(mpCanvas);
 
@@ -271,7 +271,7 @@ void CRichFlowchart::Init(Ptr<CWindow> pWindow, CDiagramFonts* pcFonts, EGraphDi
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CRichFlowchart::Class(void)
+void CRichDiagram::Class(void)
 {
 	CContainer::Class();
 
@@ -285,15 +285,15 @@ void CRichFlowchart::Class(void)
 }
 
 
-void CRichFlowchart::Free(void) { CContainer::Free(); }
-bool CRichFlowchart::Save(CObjectWriter* pcFile) { return false; }
-bool CRichFlowchart::Load(CObjectReader* pcFile) { return false; }
-CDiagram* CRichFlowchart::GetDiagram(void) { return mpDraw->GetDiagram(); }
-void CRichFlowchart::Changed(void) { mbLaidOut = false; }
-size CRichFlowchart::NumNodes(void) { return mpDraw->GetDiagram()->NumBoxes(); }
-bool CRichFlowchart::Fits(void) const { return mbFits; }
-EGraphDirection CRichFlowchart::GetLaidOutDirection(void) const { return meLaidOut; }
-Ptr<CRichFlowchartDraw> CRichFlowchart::GetDraw(void) { return mpDraw; }
+void CRichDiagram::Free(void) { CContainer::Free(); }
+bool CRichDiagram::Save(CObjectWriter* pcFile) { return false; }
+bool CRichDiagram::Load(CObjectReader* pcFile) { return false; }
+CDiagram* CRichDiagram::GetDiagram(void) { return mpDraw->GetDiagram(); }
+void CRichDiagram::Changed(void) { mbLaidOut = false; }
+size CRichDiagram::NumNodes(void) { return mpDraw->GetDiagram()->NumBoxes(); }
+bool CRichDiagram::Fits(void) const { return mbFits; }
+EGraphDirection CRichDiagram::GetLaidOutDirection(void) const { return meLaidOut; }
+Ptr<CRichDiagramDraw> CRichDiagram::GetDraw(void) { return mpDraw; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -302,7 +302,7 @@ Ptr<CRichFlowchartDraw> CRichFlowchart::GetDraw(void) { return mpDraw; }
 // flowchart's are (CDiagram::AddLabelBox); its index.
 //
 //////////////////////////////////////////////////////////////////////////
-size CRichFlowchart::AddNode(const char* szLabel)
+size CRichDiagram::AddNode(const char* szLabel)
 {
 	mbLaidOut = false;
 	return mpDraw->GetDiagram()->AddLabelBox(NULL, szLabel);
@@ -314,7 +314,7 @@ size CRichFlowchart::AddNode(const char* szLabel)
 // A flow line with a filled arrowhead, as a page's flowchart's.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRichFlowchart::AddEdge(size uiFrom, size uiTo)
+void CRichDiagram::AddEdge(size uiFrom, size uiTo)
 {
 	mbLaidOut = false;
 	mpDraw->GetDiagram()->AddLine(uiFrom, uiTo, DLS_Flow, DA_Triangle);
@@ -327,7 +327,7 @@ void CRichFlowchart::AddEdge(size uiFrom, size uiTo)
 // change: in the site's column, turned if it may and that fits.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRichFlowchart::LayoutDiagram(void)
+void CRichDiagram::LayoutDiagram(void)
 {
 	CDiagramLayout	cLayout;
 	SDiagramBudget	sBudget;
@@ -351,7 +351,7 @@ void CRichFlowchart::LayoutDiagram(void)
 // As big as the laid out diagram's picture.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRichFlowchart::SetRequiredSize(void)
+void CRichDiagram::SetRequiredSize(void)
 {
 	LayoutDiagram();
 	msRequiredSize = mpDraw->GetPixelSize();
@@ -364,7 +364,7 @@ void CRichFlowchart::SetRequiredSize(void)
 // The canvas under the whole picture.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRichFlowchart::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
+void CRichDiagram::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 {
 	SInt32Vec2	sOrigin;
 	SInt32Vec2	sArea;
