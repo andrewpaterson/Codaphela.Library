@@ -26,6 +26,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CSerialisedObject;
+class CObjectDescriptions;
 
 //Writes serialised objects outside a Codabase, into mszDirectory.  Named objects are written only if their names start
 //with mszObjectBaseName, by the rest of their names.
@@ -42,6 +43,7 @@ public:
 
 	virtual bool	Begin(void);
 	virtual bool	Write(CSerialisedObject* pcSerialised) =0;
+	virtual bool	WriteDescriptions(CObjectDescriptions* pcDescriptions);
 	virtual bool	End(void);
 
 protected:

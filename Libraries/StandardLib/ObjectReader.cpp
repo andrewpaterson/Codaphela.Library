@@ -20,6 +20,8 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Logger.h"
 #include "BaseLib/IndexedGeneral.h"
+#include "BaseLib/CharsImmutable.h"
+#include "BaseLib/GlobalDataTypesIO.h"
 #include "Null.h"
 #include "ObjectFileGeneral.h"
 #include "ObjectHeader.h"
@@ -35,6 +37,8 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 bool CObjectReader::Init(CAbstractFile* pcFile, CDependentReadObjects* pcDependents)
 {
 	mpcDependents = pcDependents;
+	mpcDescriptions = NULL;
+	muiBlockVersion = 0;
 	mcFile.Init(pcFile);
 	return true;
 }
@@ -48,6 +52,254 @@ void CObjectReader::Kill(void)
 {
 	mcFile.Kill();
 	mpcDependents = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The field descriptions of the file the object's from, which an object
+// written with them is read by; NULL, the default, for a file without.
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjectReader::SetDescriptions(CObjectDescriptions* pcDescriptions)
+{
+	mpcDescriptions = pcDescriptions;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectReader::IsDescribed(void) const
+{
+	return mpcDescriptions != NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CObjectDescriptions* CObjectReader::GetDescriptions(void)
+{
+	return mpcDescriptions;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The version the class gave the block being read when it wrote it (see
+// CBaseObject::SaveVersion), for its Load to read it as that version.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CObjectReader::GetBlockVersion(void) const
+{
+	return muiBlockVersion;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What GetBlockVersion gives while an object of a file without field
+// descriptions is read: the version its class saves now, as a file
+// without them is only ever read by the classes that wrote it.  Gives
+// the version it replaces.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CObjectReader::SetBlockVersion(uint32 uiVersion)
+{
+	uint32	uiOuterVersion;
+
+	uiOuterVersion = muiBlockVersion;
+	muiBlockVersion = uiVersion;
+	return uiOuterVersion;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A block's length and version (CObjectWriter::BeginBlock): *piEnd is
+// where it ends and *puiOuterVersion the version of the block it's in,
+// for EndBlock.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectReader::BeginBlock(filePos* piEnd, uint32* puiOuterVersion)
+{
+	filePos	iStart;
+	lsize	uiLength;
+	uint32	uiVersion;
+
+	iStart = mcFile.GetFilePos();
+	ReturnOnFalse(ReadSize(&uiLength));
+	ReturnOnFalse(mcFile.ReadInt32(&uiVersion));
+	*piEnd = iStart + (filePos)uiLength;
+	*puiOuterVersion = muiBlockVersion;
+	muiBlockVersion = uiVersion;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What's left of the block is passed over: a Load that reads less of it
+// than was written (an older class's) is read all the same.  Reading past
+// it fails.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectReader::EndBlock(filePos iEnd, uint32 uiOuterVersion)
+{
+	muiBlockVersion = uiOuterVersion;
+	if (mcFile.GetFilePos() > iEnd)
+	{
+		return gcLogger.Error2(__METHOD__, " A Load read past the end of its block.", NULL);
+	}
+	return mcFile.Seek(iEnd);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectReader::SkipBlock(void)
+{
+	filePos	iEnd;
+	uint32	uiOuterVersion;
+
+	ReturnOnFalse(BeginBlock(&iEnd, &uiOuterVersion));
+	muiBlockVersion = uiOuterVersion;
+	return mcFile.Seek(iEnd);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An object, or an embedded one, of a class described as pcDescription,
+// passed over: a field a class has lost that holds an object.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectReader::SkipDescribed(CObjectClassDescription* pcDescription)
+{
+	size						i;
+	SObjectFieldDescription*	psField;
+	CObjectClassDescription*	pcEmbedded;
+
+	for (i = 0; i < pcDescription->macEmbedded.NumElements(); i++)
+	{
+		psField = pcDescription->macEmbedded.Get(i);
+		pcEmbedded = mpcDescriptions->Get(psField->szClass.Text());
+		if (pcEmbedded == NULL)
+		{
+			return gcLogger.Error2(__METHOD__, " No field descriptions of embedded class [", psField->szClass.Text(), "].", NULL);
+		}
+		ReturnOnFalse(SkipDescribed(pcEmbedded));
+	}
+	for (i = 0; i < pcDescription->macPointers.NumElements(); i++)
+	{
+		ReturnOnFalse(SkipPointer());
+	}
+	for (i = 0; i < pcDescription->macPrimitives.NumElements(); i++)
+	{
+		ReturnOnFalse(SkipPrimitive(pcDescription->macPrimitives.Get(i)->szClass.Text()));
+	}
+	for (i = 0; i < pcDescription->macUnmanaged.NumElements(); i++)
+	{
+		ReturnOnFalse(SkipUnmanaged(pcDescription->macUnmanaged.Get(i)));
+	}
+	return SkipBlock();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A pointer, read and not followed: what it pointed to isn't read for it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectReader::SkipPointer(void)
+{
+	CPointerHeader	cHeader;
+	bool			bResult;
+
+	bResult = ReadPointerHeader(&cHeader);
+	cHeader.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A primitive of the class named, read as that class reads one and let
+// go.  The primitives are numbers, eight bytes at most.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectReader::SkipPrimitive(const char* szClassName)
+{
+	SDataIO*	psIO;
+	int64		aiValue[2];
+
+	psIO = gcDataTypesIO.GetIO(szClassName);
+	if (psIO == NULL)
+	{
+		return gcLogger.Error2(__METHOD__, " Can't read a primitive of class [", szClassName, "].", NULL);
+	}
+	return (((SDataTypeIO*)aiValue)->*(psIO->fReader))(this);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An unmanaged field as CBaseObject::SaveUnmanagedField wrote it, passed
+// over.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectReader::SkipUnmanaged(SObjectFieldDescription* psField)
+{
+	size			i;
+	CChars			sz;
+	CCharsImmutable	szImmutable;
+
+	switch (psField->eType)
+	{
+	case PT_String:
+		for (i = 0; i < psField->uiLength; i++)
+		{
+			ReturnOnFalse(sz.ReadString(this));
+			sz.Kill();
+		}
+		return true;
+	case PT_StringImmutable:
+		for (i = 0; i < psField->uiLength; i++)
+		{
+			ReturnOnFalse(szImmutable.ReadString(this));
+			szImmutable.Kill();
+		}
+		return true;
+	case PT_Pointer:
+	case PT_Undefined:
+	case PT_void:
+		return true;
+	default:
+		return mcFile.Seek(mcFile.GetFilePos() + (filePos)psField->uiLength * (filePos)psField->uiElementSize);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The index of an object's class among the file's descriptions, which
+// follows its header; -1 if it can't be read.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CObjectReader::ReadDescriptionIndex(void)
+{
+	int32	iIndex;
+
+	if (!mcFile.ReadInt32(&iIndex))
+	{
+		return -1;
+	}
+	return iIndex;
 }
 
 
@@ -73,14 +325,15 @@ static void LogHeaderError(const char* szMethod, const char* szBefore, CObjectHe
 //////////////////////////////////////////////////////////////////////////
 CBaseObject* CObjectReader::Read(void)
 {
-	bool			bResult;
-	filePos			iLength;
-	filePos			iStart;
-	lsize			iExpectedLength;
-	CObjectHeader	sHeader;
-	int32			iMagic;
-	CBaseObject*	pcObject;
-	CChars			szLengths;
+	bool						bResult;
+	filePos						iLength;
+	filePos						iStart;
+	lsize						iExpectedLength;
+	CObjectHeader				sHeader;
+	int32						iMagic;
+	CBaseObject*				pcObject;
+	CChars						szLengths;
+	CObjectClassDescription*	pcDescription;
 
 	iStart = mcFile.GetFilePos();
 	bResult = ReadSize(&iExpectedLength);
@@ -94,7 +347,7 @@ CBaseObject* CObjectReader::Read(void)
 	bResult = mcFile.ReadInt32(&iMagic);
 	if (bResult)
 	{
-		bResult = iMagic == OBJECT_DATA;
+		bResult = (iMagic == OBJECT_DATA) || ((iMagic == OBJECT_DATA_DESCRIBED) && IsDescribed());
 	}
 	if (!bResult)
 	{
@@ -110,6 +363,17 @@ CBaseObject* CObjectReader::Read(void)
 		return NULL;
 	}
 
+	pcDescription = NULL;
+	if (iMagic == OBJECT_DATA_DESCRIBED)
+	{
+		pcDescription = mpcDescriptions->Get(ReadDescriptionIndex());
+		if ((pcDescription == NULL) || !pcDescription->mszName.Equals(sHeader.mszClassName))
+		{
+			LogHeaderError(__METHOD__, " Could not find the field descriptions of serialised object [", &sHeader, "].");
+			sHeader.Kill();
+			return NULL;
+		}
+	}
 	pcObject = mpcDependents->AllocateForDeserialisation(&sHeader);
 	if (pcObject == NULL)
 	{
@@ -118,7 +382,14 @@ CBaseObject* CObjectReader::Read(void)
 		return NULL;
 	}
 
-	bResult = pcObject->LoadManaged(this);
+	if (pcDescription)
+	{
+		bResult = pcObject->LoadDescribed(this, pcDescription);
+	}
+	else
+	{
+		bResult = pcObject->LoadManaged(this);
+	}
 	if (!bResult)
 	{
 		LogHeaderError(__METHOD__, " Could not load serialised object [", &sHeader, "] fields.");

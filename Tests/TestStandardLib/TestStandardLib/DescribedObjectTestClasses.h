@@ -1,0 +1,149 @@
+#ifndef __DESCRIBED_OBJECT_TEST_CLASSES_H__
+#define __DESCRIBED_OBJECT_TEST_CLASSES_H__
+#include "StandardLib/Object.h"
+#include "StandardLib/Pointer.h"
+#include "StandardLib/Integer.h"
+#include "StandardLib/Float.h"
+
+
+//Two versions of a class, both under the name szName: a file written with the first is read with the second, as a
+//file written with a class before it changed is read once it has (objects.md, "Files that describe themselves").
+#define DESCRIBED_TEST_CLASS(c, szName) \
+public:\
+static const char* StaticClassName(void)\
+{\
+	return szName;\
+}\
+const char* ClassName(void) override\
+{\
+	return szName;\
+}\
+size ClassSize(void) override\
+{\
+	return sizeof(c);\
+}
+
+
+//What the described objects point to; the same in both versions.
+class CDescribedLeaf : public CObject
+{
+CONSTRUCTABLE(CDescribedLeaf)
+DESTRUCTABLE(CDescribedLeaf)
+public:
+	int32	mi;
+
+	void	Init(int32 i);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//An embedded object, as it was,
+class CDescribedPartOne : public CObject
+{
+DESCRIBED_TEST_CLASS(CDescribedPartOne, "CDescribedPart")
+DESTRUCTABLE(CDescribedPartOne)
+public:
+	int32	miA;
+	Int32	mi32B;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//and as it is: its fields in another order, and one gained.
+class CDescribedPartTwo : public CObject
+{
+DESCRIBED_TEST_CLASS(CDescribedPartTwo, "CDescribedPart")
+DESTRUCTABLE(CDescribedPartTwo)
+public:
+	Int32	mi32B;
+	int32	miA;
+	int32	miGained;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//An embedded object of a class the second version no longer has a field of.
+class CDescribedLostPart : public CObject
+{
+CONSTRUCTABLE(CDescribedLostPart)
+DESTRUCTABLE(CDescribedLostPart)
+public:
+	int32				mi;
+	Ptr<CDescribedLeaf>	mp;
+	Float32				mf32;
+	CChars				msz;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//The class as a file was written with it: Save writes two numbers, as version 0.
+class CDescribedOne : public CObject
+{
+DESCRIBED_TEST_CLASS(CDescribedOne, "CDescribed")
+DESTRUCTABLE(CDescribedOne)
+public:
+	CDescribedPartOne	mcPart;
+	CDescribedLostPart	mcLostPart;
+	Ptr<CDescribedLeaf>	mpKept;
+	Ptr<CDescribedLeaf>	mpLost;
+	Int32				mi32Lost;
+	Float32				mChanged;
+	int32				miFirst;
+	int32				miSecond;
+	int32				miLost;
+	CChars				msz;
+	CChars				mszLost;
+	int32				maiChanged[2];
+	int32				miSaved;
+	int32				miSavedLater;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+	bool	Save(CObjectWriter* pcFile) override;
+	bool	Load(CObjectReader* pcFile) override;
+};
+
+
+//The class as it is now: fields lost, gained, moved and changed in type or length; Save writes three numbers, as
+//version 1, and Load reads version 0's first.
+class CDescribedTwo : public CObject
+{
+DESCRIBED_TEST_CLASS(CDescribedTwo, "CDescribed")
+DESTRUCTABLE(CDescribedTwo)
+public:
+	Int32				mi32Gained;
+	Int32				mChanged;
+	CDescribedPartTwo	mcPart;
+	Ptr<CDescribedLeaf>	mpKept;
+	int32				miSecond;
+	int32				miGained;
+	int32				miFirst;
+	CChars				msz;
+	int32				maiChanged[3];
+	int32				miSaved;
+	int32				miSavedLater;
+	int32				miSavedLatest;
+	uint32				muiLoadedVersion;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+	uint32	SaveVersion(void) const override;
+	bool	Save(CObjectWriter* pcFile) override;
+	bool	Load(CObjectReader* pcFile) override;
+};
+
+
+#endif // __DESCRIBED_OBJECT_TEST_CLASSES_H__
+

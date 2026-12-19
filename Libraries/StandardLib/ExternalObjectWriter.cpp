@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/Logger.h"
 #include "ExternalObjectWriter.h"
 
 
@@ -96,5 +97,17 @@ bool CExternalObjectWriter::Begin(void)
 bool CExternalObjectWriter::End(void)
 {
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file's field descriptions, written after its objects.  A writer that
+// can't keep them fails: its files are written without them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CExternalObjectWriter::WriteDescriptions(CObjectDescriptions* pcDescriptions)
+{
+	return gcLogger.Error2(__METHOD__, " This writer can't write field descriptions.", NULL);
 }
 

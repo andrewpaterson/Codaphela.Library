@@ -588,6 +588,9 @@
     <ClInclude Include="NamedObjectFile.h">
       <Filter>Source\Object\Object\IO\ChunkFile</Filter>
     </ClInclude>
+    <ClInclude Include="ObjectDescriptions.h">
+      <Filter>Source\Object\Object\IO</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Unknown.cpp">
@@ -988,6 +991,9 @@
     </ClCompile>
     <ClCompile Include="NamedObjectFile.cpp">
       <Filter>Source\Object\Object\IO\ChunkFile</Filter>
+    </ClCompile>
+    <ClCompile Include="ObjectDescriptions.cpp">
+      <Filter>Source\Object\Object\IO</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

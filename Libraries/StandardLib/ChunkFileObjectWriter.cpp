@@ -24,6 +24,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ChunkFileFileSystem.h"
 #include "ObjectFileGeneral.h"
 #include "SerialisedObject.h"
+#include "ObjectDescriptions.h"
 #include "ChunkFileObjectWriter.h"
 
 
@@ -141,4 +142,20 @@ bool CChunkFileObjectWriter::Write(CSerialisedObject* pcSerialised)
 	return bResult;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// In a chunk of their own, OBJECT_DESCRIPTIONS_CHUNK, whose being there
+// says the file has them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CChunkFileObjectWriter::WriteDescriptions(CObjectDescriptions* pcDescriptions)
+{
+	bool	bResult;
+
+	bResult = mcChunkFileFileSystem.WriteChunkBegin(OBJECT_DESCRIPTIONS_CHUNK);
+	bResult = bResult && pcDescriptions->Write(&mcChunkFileFileSystem);
+	bResult = bResult && mcChunkFileFileSystem.WriteChunkEnd();
+	return bResult;
+}
 

@@ -25,17 +25,26 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseObject.h"
 #include "ObjectHeader.h"
 #include "DependentWriteObjects.h"
+#include "ObjectDescriptions.h"
 
 
+//Writes one object's stream: its header, then its fields and its own stream (CBaseObject::SaveManaged).  Given a file's
+//field descriptions (SetDescriptions) the object is written for a file with them: its class's index among them follows
+//its header, and its own stream, its Save's, is a block with its length and its class's version (BeginBlock, EndBlock).
 class CObjectWriter : public CFileWriter
 {
 protected:
 	CFileBasic					mcFile;
 	CDependentWriteObjects*		mpcDependentObjects;
+	CObjectDescriptions*		mpcDescriptions;  //The file's, NULL for a file without them.
 
 public:
 	bool			Init(CAbstractFile* pcFile, CDependentWriteObjects* pcDependentObjects);
 	void			Kill(void);
+	void			SetDescriptions(CObjectDescriptions* pcDescriptions);
+	bool			IsDescribed(void) const;
+	bool			BeginBlock(uint32 uiVersion, filePos* piStart);
+	bool			EndBlock(filePos iStart);
 
 	bool			Write(CBaseObject* pcThis);
 	bool			WriteHeapFroms(CBaseObject* pcThis);

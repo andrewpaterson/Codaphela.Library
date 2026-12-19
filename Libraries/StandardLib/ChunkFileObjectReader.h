@@ -36,6 +36,7 @@ public:
 
 	CSerialisedObject*	Read(OIndex oi) override;
 	CSerialisedObject*	Read(const char* szObjectName) override;
+	bool				ReadDescriptions(CObjectDescriptions* pcDescriptions) override;
 };
 
 

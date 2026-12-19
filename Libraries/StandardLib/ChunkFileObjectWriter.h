@@ -39,6 +39,7 @@ public:
 
 	bool	Begin(void) override;
 	bool	Write(CSerialisedObject* pcSerialised) override;
+	bool	WriteDescriptions(CObjectDescriptions* pcDescriptions) override;
 	bool	End(void) override;
 
 protected:

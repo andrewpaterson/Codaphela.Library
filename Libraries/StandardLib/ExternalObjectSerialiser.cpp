@@ -28,10 +28,12 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CExternalObjectSerialiser::Init(CExternalObjectWriter* pcWriter)
+void CExternalObjectSerialiser::Init(CExternalObjectWriter* pcWriter, bool bDescribed)
 {
 	mpcWriter = pcWriter;
 	mcDependentObjects.Init();
+	mcDescriptions.Init();
+	mbDescribed = bDescribed;
 }
 
 
@@ -41,6 +43,7 @@ void CExternalObjectSerialiser::Init(CExternalObjectWriter* pcWriter)
 //////////////////////////////////////////////////////////////////////////
 void CExternalObjectSerialiser::Kill(void)
 {
+	mcDescriptions.Kill();
 	mcDependentObjects.Kill();
 	mpcWriter = NULL;
 }
@@ -68,6 +71,11 @@ bool CExternalObjectSerialiser::Write(CBaseObject* pcObject)
 		}
 	}
 
+	if (mbDescribed && !mpcWriter->WriteDescriptions(&mcDescriptions))
+	{
+		mpcWriter->End();
+		return false;
+	}
 	return mpcWriter->End();
 }
 
@@ -93,6 +101,10 @@ bool CExternalObjectSerialiser::WriteUnwritten(CBaseObject* pcObject)
 	cMemory.Open(EFM_ReadWrite_Create);
 
 	cObjectWriter.Init(&cMemory, &mcDependentObjects);
+	if (mbDescribed)
+	{
+		cObjectWriter.SetDescriptions(&mcDescriptions);
+	}
 
 	bResult = cObjectWriter.Write(pcObject);
 

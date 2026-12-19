@@ -84,6 +84,7 @@
     <ClCompile Include="CollectionObjectTestClasses.cpp" />
     <ClCompile Include="EmbeddedObjectTestClasses.cpp" />
     <ClCompile Include="NamedObjectTestClasses.cpp" />
+    <ClCompile Include="DescribedObjectTestClasses.cpp" />
     <ClCompile Include="ObjectTestSetup.cpp" />
     <ClCompile Include="ChunkFileObjectWriterTestClasses.cpp" />
     <ClCompile Include="TestArrayObject.cpp" />
@@ -115,6 +116,7 @@
     <ClCompile Include="TestIndexedObjects.cpp" />
     <ClCompile Include="TestKill.cpp" />
     <ClCompile Include="TestNamedObject.cpp" />
+    <ClCompile Include="TestDescribedObject.cpp" />
     <ClCompile Include="TestObjectAllocator.cpp" />
     <ClCompile Include="TestObjectConverter.cpp" />
     <ClCompile Include="TestObjectDirty.cpp" />
@@ -169,6 +171,7 @@
     <ClInclude Include="CollectionObjectTestClasses.h" />
     <ClInclude Include="EmbeddedObjectTestClasses.h" />
     <ClInclude Include="NamedObjectTestClasses.h" />
+    <ClInclude Include="DescribedObjectTestClasses.h" />
     <ClInclude Include="ObjectTestClasses.h" />
     <ClInclude Include="ObjectTestSetup.h" />
     <ClInclude Include="ChunkFileObjectWriterTestClasses.h" />

@@ -230,6 +230,7 @@
     <ClInclude Include="WeakPointerField.h" />
     <ClInclude Include="ArrayWeakObject.h" />
     <ClInclude Include="NamedObjectFile.h" />
+    <ClInclude Include="ObjectDescriptions.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="ChannelDebugDescriptor.cpp" />
@@ -365,6 +366,7 @@
     <ClCompile Include="WeakPointerField.cpp" />
     <ClCompile Include="ArrayWeakObject.cpp" />
     <ClCompile Include="NamedObjectFile.cpp" />
+    <ClCompile Include="ObjectDescriptions.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Docs\libraries\standardlib\index.md" />

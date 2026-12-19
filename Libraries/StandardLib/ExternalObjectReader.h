@@ -25,6 +25,9 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Unknown.h"
 
 
+class CObjectDescriptions;
+
+
 class CExternalObjectReader : public CUnknown
 {
 CONSTRUCTABLE(CExternalObjectReader)
@@ -34,6 +37,7 @@ public:
 	virtual bool				Begin(void);
 	virtual CSerialisedObject*	Read(const char* szObjectName) =0;
 	virtual CSerialisedObject*	Read(OIndex oi) =0;
+	virtual bool				ReadDescriptions(CObjectDescriptions* pcDescriptions);
 	virtual bool				End(void);
 
 protected:

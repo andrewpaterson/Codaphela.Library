@@ -23,16 +23,23 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseObject.h"
 #include "ExternalObjectWriter.h"
 #include "DependentWriteObjects.h"
+#include "ObjectDescriptions.h"
+#include "ObjectDescriptions.h"
 
 
+//Writes an object and everything it points to through an external writer.  With bDescribed the file has field
+//descriptions (objects.md, "Files that describe themselves"): each class's fields are described once, after the
+//objects, and a class's fields are read by name, so a file still opens once its classes have gained or lost fields.
 class CExternalObjectSerialiser
 {
 protected:
 	CExternalObjectWriter*	mpcWriter;
 	CDependentWriteObjects	mcDependentObjects;
+	CObjectDescriptions		mcDescriptions;
+	bool					mbDescribed;
 
 public:
-	void	Init(CExternalObjectWriter* pcWriter);
+	void	Init(CExternalObjectWriter* pcWriter, bool bDescribed = false);
 	void	Kill(void);
 
 	bool	Write(CBaseObject* pcObject);

@@ -99,3 +99,15 @@ CSerialisedObject* CExternalObjectReader::ReadSerialised(CFileReader* pcReader)
 	return pcSerialised;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file's field descriptions; false for a file without them, as every
+// file of a reader that can't have them is.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CExternalObjectReader::ReadDescriptions(CObjectDescriptions* pcDescriptions)
+{
+	return false;
+}
+

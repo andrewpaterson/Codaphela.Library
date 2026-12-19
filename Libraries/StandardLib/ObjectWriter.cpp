@@ -32,9 +32,65 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 bool CObjectWriter::Init(CAbstractFile* pcFile, CDependentWriteObjects* pcDependentObjects)
 {
 	mpcDependentObjects = pcDependentObjects;
+	mpcDescriptions = NULL;
 
 	mcFile.Init(pcFile);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file's field descriptions, which the object written is described
+// in; NULL, the default, for a file without them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjectWriter::SetDescriptions(CObjectDescriptions* pcDescriptions)
+{
+	mpcDescriptions = pcDescriptions;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectWriter::IsDescribed(void) const
+{
+	return mpcDescriptions != NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A block's length, written by EndBlock once its contents are, then its
+// version; *piStart is where it starts, for EndBlock.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectWriter::BeginBlock(uint32 uiVersion, filePos* piStart)
+{
+	*piStart = mcFile.GetFilePos();
+	ReturnOnFalse(WriteSize((lsize)0));
+	return mcFile.WriteInt32(uiVersion);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The block begun at iStart is the length of what's been written since,
+// its length and version included.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectWriter::EndBlock(filePos iStart)
+{
+	filePos	iEnd;
+
+	iEnd = mcFile.GetFilePos();
+	if (!mcFile.Seek(iStart) || !WriteSize((lsize)(iEnd - iStart)))
+	{
+		return false;
+	}
+	return mcFile.Seek(iEnd);
 }
 
 
@@ -73,7 +129,7 @@ bool CObjectWriter::Write(CBaseObject* pcThis)
 	{
 		return gcLogger.Error2(__METHOD__, " Could not write object stream size saving object [", ObjectToString(pcThis), "].", NULL);
 	}
-	if (!mcFile.WriteInt32(OBJECT_DATA))
+	if (!mcFile.WriteInt32(IsDescribed() ? OBJECT_DATA_DESCRIBED : OBJECT_DATA))
 	{
 		return gcLogger.Error2(__METHOD__, " Could not write object magic saving object [", ObjectToString(pcThis), "].", NULL);
 	}
@@ -82,6 +138,10 @@ bool CObjectWriter::Write(CBaseObject* pcThis)
 	if (!WriteObjectHeader(&sHeader))
 	{
 		return gcLogger.Error2(__METHOD__, " Could not write object header saving object [", ObjectToString(pcThis), "].", NULL);
+	}
+	if (IsDescribed() && !mcFile.WriteInt32(mpcDescriptions->Add(pcThis)))
+	{
+		return gcLogger.Error2(__METHOD__, " Could not write object class description saving object [", ObjectToString(pcThis), "].", NULL);
 	}
 	//The object's lock over its fields, if it has one, is held while every field is read.  A flush has taken it
 	//already, before the object system's lock; taken again, it is recursive.

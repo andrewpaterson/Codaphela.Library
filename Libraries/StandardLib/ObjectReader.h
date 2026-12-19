@@ -22,21 +22,40 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __OBJECT_READER_H__
 #include "BaseLib/FileReader.h"
 #include "DependentReadObjects.h"
+#include "ObjectDescriptions.h"
 
 
 class CAbstractFile;
 class CObjectHeader;
 class CObjectIdentifier;
 class CPointerHeader;
+//Reads one object's stream, as CObjectWriter wrote it.  Given the field descriptions of the file it's from
+//(SetDescriptions), an object written with them is read by its class's (CBaseObject::LoadDescribed): a field the class
+//still has is read into it, by name, and one it has lost is passed over; its own stream, its Load's, is a block, whose
+//version GetBlockVersion gives while it's read.
 class CObjectReader : public CFileReader
 {
 protected:
 	CDependentReadObjects*	mpcDependents;
 	CFileBasic				mcFile;
+	CObjectDescriptions*	mpcDescriptions;  //The file's, NULL for a file without them.
+	uint32					muiBlockVersion;  //Of the block being read.
 
 public:
-	bool			Init(CAbstractFile* pcFile, CDependentReadObjects* pcDependents);
-	void			Kill(void);
+	bool					Init(CAbstractFile* pcFile, CDependentReadObjects* pcDependents);
+	void					Kill(void);
+	void					SetDescriptions(CObjectDescriptions* pcDescriptions);
+	bool					IsDescribed(void) const;
+	CObjectDescriptions*	GetDescriptions(void);
+	uint32					GetBlockVersion(void) const;
+	uint32					SetBlockVersion(uint32 uiVersion);
+	bool					BeginBlock(filePos* piEnd, uint32* puiOuterVersion);
+	bool					EndBlock(filePos iEnd, uint32 uiOuterVersion);
+	bool					SkipDescribed(CObjectClassDescription* pcDescription);
+	bool					SkipPointer(void);
+	bool					SkipPrimitive(const char* szClassName);
+	bool					SkipUnmanaged(SObjectFieldDescription* psField);
+	bool					SkipBlock(void);
 
 	CBaseObject*	Read(void);
 
@@ -52,6 +71,7 @@ public:
 
 protected:
 	lsize			Read(void* pvDest, lsize iSize, lsize iCount) override;
+	int32			ReadDescriptionIndex(void);
 };
 
 

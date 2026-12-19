@@ -44,6 +44,8 @@ void CExternalObjectDeserialiser::Init(CExternalObjectReader* pcReader, bool bNa
 	mpcObjects = pcObjects;
 	mpcMemory = pcObjects->GetMemory();
 	mbNamedHollows = bNamedHollows;
+	mcDescriptions.Init();
+	mbDescribed = false;
 }
 
 
@@ -73,7 +75,19 @@ void CExternalObjectDeserialiser::Kill(void)
 	mcReadObjects.Kill();
 	mcReadObjectPositions.Kill();
 	maoiUnread.Kill();
+	mcDescriptions.Kill();
+}
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file last read has field descriptions: one written so
+// (CExternalObjectSerialiser's bDescribed).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CExternalObjectDeserialiser::IsDescribed(void) const
+{
+	return mbDescribed;
 }
 
 
@@ -91,6 +105,7 @@ CBaseObject* CExternalObjectDeserialiser::Read(const char* szObjectName)
 	{
 		return NULL;
 	}
+	mbDescribed = mpcReader->ReadDescriptions(&mcDescriptions);
 
 	pvObject = ReadObjectAndDependents(szObjectName);
 	if (!mpcReader->End())
@@ -220,6 +235,10 @@ CBaseObject* CExternalObjectDeserialiser::ReadSerialised(CSerialisedObject* pcSe
 	cMemoryFile.Init(pcSerialised, uiLength);
 	cMemoryFile.Open(EFM_Read);
 	cReader.Init(&cMemoryFile, this);
+	if (mbDescribed)
+	{
+		cReader.SetDescriptions(&mcDescriptions);
+	}
 
 	pvObject = cReader.Read();
 

@@ -104,6 +104,8 @@ class CObjects;
 class CObjectRemapFrom;
 class CWeakPointer;
 class CWeakPointerField;
+class CObjectClassDescription;
+struct SObjectFieldDescription;
 class CBaseObject : public CEmbeddedObject
 {
 	template<class M>
@@ -118,6 +120,8 @@ friend class CObjectRemapFrom;
 friend class CEmbeddedObject;
 friend class CObjectWriter;
 friend class CObjectReader;
+friend class CObjectClassDescription;
+friend class CObjectDescriptions;
 friend class CNamedIndexedObjects;
 
 CONSTRUCTABLE(CBaseObject)
@@ -151,6 +155,7 @@ public:
 
 			bool					Save(CObjectWriter* pcFile) override;
 			bool					Load(CObjectReader* pcFile) override;
+	virtual	uint32					SaveVersion(void) const;
 	virtual	CObjectsFieldsLock*		FieldsLock(void);
 
 			OIndex					GetIndex(void) const override;
@@ -271,6 +276,8 @@ protected:
 
 			bool					SaveManaged(CObjectWriter* pcFile);
 			bool					LoadManaged(CObjectReader* pcFile);
+			bool					LoadDescribed(CObjectReader* pcFile, CObjectClassDescription* pcSaved);
+			bool					LoadSaveBlock(CObjectReader* pcFile);
 
 			bool					SaveHeapFroms(CObjectWriter* pcFile);
 			bool					LoadHeapFroms(CObjectReader* pcFile);
@@ -295,6 +302,10 @@ protected:
 			bool					LoadUnmanaged(CObjectReader* pcFile);
 			bool					LoadUnmanagedField(CObjectReader* pcFile, CUnmanagedField* pcField);
 			bool					LoadEmbeddedObjectsHeapFroms(CObjectReader* pcFile);
+			bool					LoadDescribedEmbedded(CObjectReader* pcFile, SObjectFieldDescription* psSaved);
+			bool					LoadDescribedPointer(CObjectReader* pcFile, SObjectFieldDescription* psSaved);
+			bool					LoadDescribedPrimitive(CObjectReader* pcFile, SObjectFieldDescription* psSaved);
+			bool					LoadDescribedUnmanaged(CObjectReader* pcFile, SObjectFieldDescription* psSaved);
 
 
 			void					Nes(CPointerField* pcField);

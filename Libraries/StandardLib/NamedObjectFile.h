@@ -30,8 +30,12 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //Read gives NULL if there's no such file, or nothing of that name in it.  The classes the file holds must have their
 //constructors added first (CObjects::AddConstructor).  An object in memory of the same name is replaced.
-bool			WriteNamedObjectFile(CBaseObject* pcObject, const char* szFilename);
-CBaseObject*	ReadNamedObjectFile(const char* szFilename, const char* szObjectName);
+//
+//Written with bDescribed, the file has field descriptions (objects.md, "Files that describe themselves"): it still reads
+//once its classes have gained or lost fields.  *pbDescribed says whether a file read has them, for a program that
+//refuses files written before it wrote them.
+bool			WriteNamedObjectFile(CBaseObject* pcObject, const char* szFilename, bool bDescribed = false);
+CBaseObject*	ReadNamedObjectFile(const char* szFilename, const char* szObjectName, bool* pbDescribed = NULL);
 
 
 #endif // __NAMED_OBJECT_FILE_H__

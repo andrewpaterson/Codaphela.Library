@@ -29,7 +29,7 @@ name; an object in the database but not in memory is a hollow that loads it when
 | Collections of objects | [`CArrayObject`], [`CSetObject`], [`CMapObject`], [`CIndexObject`], [`CArrayWeakObject`] | collections that hold objects as pointers do |
 | Classes and fields | [`CClass`], [`CClasses`], [`CPointerField`] | what `Class()` declares: an object's pointers, embedded objects and data |
 | Unknowns | [`CUnknown`], [`CUnknowns`], [`CArrayUnknown`], [`CMapStringUnknown`], [`CIndexUnknown`] | allocated things that aren't objects, and their collections ([Objects](objects.md#unknown-collections)) |
-| Object files | [`CObjectWriter`], [`CExternalObjectSerialiser`], [`CNamedIndexedObjects`] | objects written to and read from files and the Codabase |
+| Object files | [`CObjectWriter`], [`CExternalObjectSerialiser`], [`CNamedIndexedObjects`], [`CObjectDescriptions`] | objects written to and read from files and the Codabase, files with field descriptions read once their classes change |
 | Threads | [`ObjectsWorkerInit`], [`CObjects::Adopt`] | workers' object systems ([Objects and Threads](threads.md)) |
 | Channels | [`CChannels`], [`CChannelsAccessor`] | interleaved channels of data, the pixel formats of SupportLib's images |
 | Actions | [`CAction`], [`CMemberCalls`] | named events and the member functions called when they happen |

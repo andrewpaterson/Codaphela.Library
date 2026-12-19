@@ -320,6 +320,40 @@ share these rules (2026-10-23):
 - [`CArrayCommonUnknown::AddAll`] counts only the source's non-NULL elements, and clears [`ARRAY_COMMON_IS_PTR_SORTED`]
   because the appended elements aren't in address order.
 
+## Files that describe themselves
+
+An object file is written with or without field descriptions, chosen by whoever writes it:
+[`CExternalObjectSerialiser::Init`]'s `bDescribed`, or [`WriteNamedObjectFile`]'s.  The database (Codabase) and every
+file written without them are written and read exactly as before, byte for byte.  A file is described so that it still
+opens once its classes have changed: it holds, once, each class's fields by name and kind
+([`CObjectDescriptions`], [`CObjectClassDescription`]), and each object is read by the fields its class was written
+with, not the ones it has now (HCP65-Sculpt's `EditorPlan.txt` F1; its question E3: the user wanted a bit per file,
+not a description with every object, so the database stays fast).
+
+- Writing, each object is written as before but under the magic [`OBJECT_DATA_DESCRIBED`] and with the index of its
+  class after its header.  Its class, and the classes of the objects embedded in it, are added to the descriptions as
+  they're first met; the descriptions go after every object, in a chunk of their own,
+  [`OBJECT_DESCRIPTIONS_CHUNK`] ([`CExternalObjectWriter::WriteDescriptions`]).
+- Reading, [`CExternalObjectDeserialiser`] reads that chunk first ([`CExternalObjectReader::ReadDescriptions`]); a file
+  with none is read as before.  Each object is read by [`CBaseObject::LoadDescribed`] with its class's description as
+  written: each field is read into the field of the same name if the class still has one of the same kind (an embedded
+  object of the same class, a pointer, a primitive of the same class, an unmanaged field of the same type, element
+  size and length), and passed over if not ([`CObjectReader::SkipDescribed`] and the others).  A field the class has
+  gained since, or one changed in type or length, is as the allocation left it: zero, as objects are allocated for
+  loading unconstructed.  An object only a lost pointer reached isn't read.
+- What a class's own `Save` writes is a block in such a file: its length and a version the class gives,
+  [`CBaseObject::SaveVersion`] (0 until the class changes what it writes).  `Load` asks
+  [`CObjectReader::GetBlockVersion`] which version it is reading, and whatever it leaves unread of the block is passed
+  over, so an older class's block is read as far as the new `Load` wants.  In a file without descriptions there's no
+  block, and `GetBlockVersion` gives the class's own version: such a file is only read by the classes that wrote it.
+- [`ReadNamedObjectFile`]'s `pbDescribed` says whether the file it read had descriptions, for a program that refuses
+  files written before it described them (HCP65-Sculpt, `EditorPlan.txt` F7).
+
+Tested in [`TestStandardLib/TestDescribedObject.cpp`]: the descriptions written and read back; a file written by one
+version of a class read by another that has gained, lost, reordered and retyped fields and embedded objects, whose
+`Save` wrote an older version; the same class both ways, with and without descriptions.  The chunk file tests compare
+a file without descriptions with the one kept in `Input`, so the old format is checked byte for byte.
+
 ## Validation and tests
 
 In Debug builds every change is followed by [`CObjects::ValidateObjectsConsistency`], which walks memory once.
@@ -388,6 +422,8 @@ copies; and the hubs, member locations and known-held distances above were added
 - Objects are freed in the order found, not by address, so `Free`s run in the same order everywhere (2026-11-05).
 - Makers of native resources are objects, held by Nes [`Ptr`] from what they make (2026-11-16, I chose
   "factory as an object").
+- Field descriptions are a file's choice, written once a class for all its objects, and never the database's
+  (2026-12-19, the user, `EditorPlan.txt` E3).
 
 ## Not done
 

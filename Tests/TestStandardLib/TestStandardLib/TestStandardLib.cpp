@@ -31,6 +31,7 @@ void TestObjectStackPointers(void);
 void TestReplaceAndRemap(void);
 void TestHollowObject(void);
 void TestNamedObject(void);
+void TestDescribedObject(void);
 void TestObjectsSimple(void);
 void TestLayeredObjects(void);
 void TestStoredObjects(void);
@@ -126,6 +127,7 @@ void TestStandardLibCalls(void)
 	TEST_PART(TestObjectDirty());
 	TEST_PART(TestObjectAllocator());
 	TEST_PART(TestChunkFileObjectWriter());
+	TEST_PART(TestDescribedObject());
 	TEST_PART(TestObjectGraphSerialiser());
 	TEST_PART(TestObjectReaderSimple());
 	TEST_PART(TestObjectReaderChunked());

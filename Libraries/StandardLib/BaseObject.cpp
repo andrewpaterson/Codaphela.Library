@@ -32,6 +32,8 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "KillOrderCalculator.h"
 #include "BaseObject.h"
 #include "ObjectsLock.h"
+#include "EmbeddedObjectField.h"
+#include "ObjectDescriptions.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1321,12 +1323,35 @@ CObjectsFieldsLock* CBaseObject::FieldsLock(void)
 //////////////////////////////////////////////////////////////////////////
 bool CBaseObject::SaveManaged(CObjectWriter* pcFile)
 {
+	filePos	iBlock;
+
 	ReturnOnFalse(SaveEmbeddedObjectsManaged(pcFile));
 	ReturnOnFalse(SavePointers(pcFile));
 	ReturnOnFalse(SavePrimitives(pcFile));
 	ReturnOnFalse(SaveUnmanaged(pcFile));
+	if (!pcFile->IsDescribed())
+	{
+		return Save(pcFile);
+	}
+
+	//In a file with field descriptions what Save writes is a block, with its length and the class's version.
+	ReturnOnFalse(pcFile->BeginBlock(SaveVersion(), &iBlock));
 	ReturnOnFalse(Save(pcFile));
-	return true;
+	return pcFile->EndBlock(iBlock);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The version of what Save writes, written with it in a file with field
+// descriptions, for Load to read it as the version it is
+// (CObjectReader::GetBlockVersion).  0 until the class changes what it
+// writes, when it says the new version here and its Load reads both.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CBaseObject::SaveVersion(void) const
+{
+	return 0;
 }
 
 
@@ -1561,12 +1586,171 @@ bool CBaseObject::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CBaseObject::LoadManaged(CObjectReader* pcFile)
 {
+	uint32	uiOuterVersion;
+	bool	bResult;
+
 	ReturnOnFalse(LoadEmbeddedObjectsManaged(pcFile));
 	ReturnOnFalse(LoadPointers(pcFile));
 	ReturnOnFalse(LoadPrimitives(pcFile));
 	ReturnOnFalse(LoadUnmanaged(pcFile));
-	ReturnOnFalse(Load(pcFile));
-	return true;
+	if (!pcFile->IsDescribed())
+	{
+		//A file without field descriptions was written by the class as it is: Load reads the version it saves now.
+		uiOuterVersion = pcFile->SetBlockVersion(SaveVersion());
+		bResult = Load(pcFile);
+		pcFile->SetBlockVersion(uiOuterVersion);
+		return bResult;
+	}
+	return LoadSaveBlock(pcFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What Save wrote in a file with field descriptions: a block, which Load
+// reads as the version it is; what Load leaves of it is passed over.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBaseObject::LoadSaveBlock(CObjectReader* pcFile)
+{
+	filePos	iEnd;
+	uint32	uiOuterVersion;
+	bool	bResult;
+
+	ReturnOnFalse(pcFile->BeginBlock(&iEnd, &uiOuterVersion));
+	bResult = Load(pcFile);
+	return pcFile->EndBlock(iEnd, uiOuterVersion) && bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The object as a file with field descriptions has it, written as
+// pcSaved describes its class: each field it was written with is read
+// into the field of the same name and kind, if this class still has one,
+// and passed over if not; a field the class has gained since is as the
+// class's constructor and Class() leave it.  Then what Save wrote, as a
+// block (LoadSaveBlock).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBaseObject::LoadDescribed(CObjectReader* pcFile, CObjectClassDescription* pcSaved)
+{
+	size	i;
+
+	for (i = 0; i < pcSaved->macEmbedded.NumElements(); i++)
+	{
+		ReturnOnFalse(LoadDescribedEmbedded(pcFile, pcSaved->macEmbedded.Get(i)));
+	}
+	for (i = 0; i < pcSaved->macPointers.NumElements(); i++)
+	{
+		ReturnOnFalse(LoadDescribedPointer(pcFile, pcSaved->macPointers.Get(i)));
+	}
+	for (i = 0; i < pcSaved->macPrimitives.NumElements(); i++)
+	{
+		ReturnOnFalse(LoadDescribedPrimitive(pcFile, pcSaved->macPrimitives.Get(i)));
+	}
+	for (i = 0; i < pcSaved->macUnmanaged.NumElements(); i++)
+	{
+		ReturnOnFalse(LoadDescribedUnmanaged(pcFile, pcSaved->macUnmanaged.Get(i)));
+	}
+	return LoadSaveBlock(pcFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An embedded object is read into the embedded field of its name if that
+// is of the same class still.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBaseObject::LoadDescribedEmbedded(CObjectReader* pcFile, SObjectFieldDescription* psSaved)
+{
+	CObjectClassDescription*	pcSavedEmbedded;
+	CField*						pcField;
+	CBaseObject*				pcEmbedded;
+
+	pcSavedEmbedded = pcFile->GetDescriptions()->Get(psSaved->szClass.Text());
+	if (pcSavedEmbedded == NULL)
+	{
+		return gcLogger.Error2(__METHOD__, " No field descriptions of embedded class [", psSaved->szClass.Text(), "].", NULL);
+	}
+	pcField = mpcClass->GetField(psSaved->szName.Text());
+	if ((pcField != NULL) && pcField->IsEmbeddedObject())
+	{
+		//The embedded object's class is its own (its field's is NULL: CObjectClassDescription::Init).
+		pcEmbedded = ((CEmbeddedObjectField*)pcField)->GetEmbeddedObject(this);
+		if (StringCompare(pcEmbedded->GetClass()->GetName(), psSaved->szClass.Text()) == 0)
+		{
+			return pcEmbedded->LoadDescribed(pcFile, pcSavedEmbedded);
+		}
+	}
+	return pcFile->SkipDescribed(pcSavedEmbedded);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBaseObject::LoadDescribedPointer(CObjectReader* pcFile, SObjectFieldDescription* psSaved)
+{
+	CField*		pcField;
+
+	pcField = mpcClass->GetField(psSaved->szName.Text());
+	if ((pcField != NULL) && pcField->IsPointer())
+	{
+		return pcFile->ReadPointer(((CPointerField*)pcField)->GetPointer(this));
+	}
+	return pcFile->SkipPointer();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A primitive is read into the primitive field of its name if that is of
+// the same class ("Int32") still.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBaseObject::LoadDescribedPrimitive(CObjectReader* pcFile, SObjectFieldDescription* psSaved)
+{
+	CField*				pcField;
+	CPrimitiveField*	pcPrimitiveField;
+	SDataIO*			psIO;
+	void*				pvPrimitive;
+
+	pcField = mpcClass->GetField(psSaved->szName.Text());
+	if ((pcField != NULL) && pcField->IsPrimitive() && (StringCompare(pcField->GetClass()->GetName(), psSaved->szClass.Text()) == 0))
+	{
+		pcPrimitiveField = (CPrimitiveField*)pcField;
+		psIO = pcPrimitiveField->GetDataIO();
+		pvPrimitive = pcPrimitiveField->GetValue(this);
+		return (((SDataTypeIO*)pvPrimitive)->*(psIO->fReader))(pcFile);
+	}
+	return pcFile->SkipPrimitive(psSaved->szClass.Text());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An unmanaged field is read into the unmanaged field of its name if that
+// is of the same type, size and length still.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBaseObject::LoadDescribedUnmanaged(CObjectReader* pcFile, SObjectFieldDescription* psSaved)
+{
+	CField*				pcField;
+	CUnmanagedField*	pcUnmanaged;
+
+	pcField = mpcClass->GetField(psSaved->szName.Text());
+	if ((pcField != NULL) && pcField->IsUnmanaged())
+	{
+		pcUnmanaged = (CUnmanagedField*)pcField;
+		if ((pcUnmanaged->GetType() == psSaved->eType) && (pcUnmanaged->GetSizeOf() == psSaved->uiElementSize) && (pcUnmanaged->GetLength() == psSaved->uiLength))
+		{
+			return LoadUnmanagedField(pcFile, pcUnmanaged);
+		}
+	}
+	return pcFile->SkipUnmanaged(psSaved);
 }
 
 

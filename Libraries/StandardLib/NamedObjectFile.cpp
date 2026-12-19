@@ -65,7 +65,7 @@ static void NamedObjectFileSplit(const char* szFilename, CChars* pszDirectory, C
 // it points to are written.
 //
 //////////////////////////////////////////////////////////////////////////
-bool WriteNamedObjectFile(CBaseObject* pcObject, const char* szFilename)
+bool WriteNamedObjectFile(CBaseObject* pcObject, const char* szFilename, bool bDescribed)
 {
 	CObjectsGuard				cObjectsGuard(pcObject);
 	CExternalObjectSerialiser	cSerialiser;
@@ -76,7 +76,7 @@ bool WriteNamedObjectFile(CBaseObject* pcObject, const char* szFilename)
 
 	NamedObjectFileSplit(szFilename, &szDirectory, &szName);
 	cWriter.Init(szDirectory.Text(), "", szName.Text());
-	cSerialiser.Init(&cWriter);
+	cSerialiser.Init(&cWriter, bDescribed);
 	bResult = cSerialiser.Write(pcObject);
 	cSerialiser.Kill();
 	cWriter.Kill();
@@ -92,7 +92,7 @@ bool WriteNamedObjectFile(CBaseObject* pcObject, const char* szFilename)
 // system is held while the objects are read into it.
 //
 //////////////////////////////////////////////////////////////////////////
-CBaseObject* ReadNamedObjectFile(const char* szFilename, const char* szObjectName)
+CBaseObject* ReadNamedObjectFile(const char* szFilename, const char* szObjectName, bool* pbDescribed)
 {
 	CObjectsGuard					cObjectsGuard(ObjectsCurrent());
 	CExternalObjectDeserialiser		cDeserialiser;
@@ -110,11 +110,19 @@ CBaseObject* ReadNamedObjectFile(const char* szFilename, const char* szObjectNam
 	szFile.Append(OBJECT_FILE_EXTENSION);
 
 	pcObject = NULL;
+	if (pbDescribed)
+	{
+		*pbDescribed = false;
+	}
 	if (cFileUtil.Exists(szFile.Text()))
 	{
 		cReader.Init(szDirectory.Text(), szName.Text());
 		cDeserialiser.Init(&cReader, false, ObjectsCurrent());
 		pcObject = cDeserialiser.Read(szObjectName);
+		if (pbDescribed)
+		{
+			*pbDescribed = cDeserialiser.IsDescribed();
+		}
 		cDeserialiser.Kill();
 		cReader.Kill();
 	}
