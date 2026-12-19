@@ -95,6 +95,11 @@ Does nothing, nor does [`CSpriteMap::EndChange`].  [`CMapFontDraw`] (from [`CMap
 [`CMapFontDraw::BeginAppend`] to [`CMapFontDraw::End`]), [`CTurnedLabel::LayoutText`] and the tests call them around
 taking out and adding sprites, as a place for a map to hold back work until the change ends.
 
+The end of a change doesn't take out the cels no sprite uses any more.  The map keeps every cel it has drawn, and its
+blitter, until its owner clears it ([`CSpriteMap::Clear`], when a label's font changes), so text laid out again from
+glyphs it had looks none of them up: a label whose digits change often, as DRGView's rate on its status line does,
+finds them all again.
+
 ### [`CSpriteMap::EndChange`]
 
 Does nothing.  See [`CSpriteMap::BeginChange`].

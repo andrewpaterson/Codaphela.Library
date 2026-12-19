@@ -319,6 +319,9 @@ is a subclass named after its vector, `C<Type>Rect`.
   2026-10-24): one object per glyph made the object system's distance walks the cost of laying text
   out ([Fonts](fonts.md#what-text-costs)).
 - One rectangle template for pixels and real units, with an overflow-safe area (2026-10-22).
+- A sprite map keeps every cel it has drawn until its owner clears it: [`CSpriteMap::EndChange`] doesn't take out the
+  cels no sprite uses (2026-12-19, my choice, after it was built and undid DRGView's kept glyphs: a label's changing
+  digits find their cels again).
 
 ## Not done
 
@@ -331,7 +334,6 @@ is a subclass named after its vector, `C<Type>Rect`.
   [`CGeometryMap::Save`]), so an object graph holding a map can't be saved.  Their caches and blitters are transient,
   so saving them is no longer what stops it: the cels and glyphs a map holds can't be saved ([`CImageCel::Save`] and
   [`CGlyph::Save`] return false), and a map's viewport image would be saved with it.
-- [`CSpriteMap::BeginChange`] and [`CSpriteMap::EndChange`] are empty.
 - Whether plain sprites made laying text out faster wasn't measured.
 - The IDE's pictures on the site show its jewels' ticks, chevrons and arrows as drawn before one path each, a few
   pixels different at their joins; they are drawn again when the IDE's look next changes (my choice, 2026-12-12).
