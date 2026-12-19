@@ -1,6 +1,6 @@
-Status: in progress 2026-12-19 — stages 1 to 6 built (the user: "Build 1 to 5", then "Build everything from 6 to 10"): A1, A2, B, C1 to C5, D, E, F3, and F2 and F4's model and layout parts; F1, F5, F6 and the page (F4) not started
-Next: stage 8's IndexLib part (F1's reader, F5, F6) and the page (F4); its model and layout part (F2) is built; stage 7 is built (C5 here, and ClassExplorerPlan.txt step 2's IndexLib part, CClassRings)
-Waiting on the user: question 7, the lightbox click and dark mode tried in a browser
+Status: in progress 2026-12-19 — stages 1 to 8 built but F5 and F6 (the user: "Build 1 to 5", then "Build everything from 6 to 10"): A1, A2, B, C1 to C5, D, E, F1 to F4
+Next: F5 and F6, once the question below is answered; then stages 9 and 10 (DocsPlan.txt J, ClassExplorerPlan.txt)
+Waiting on the user: question 7, the lightbox click and dark mode tried in a browser; how hcp65index -diagrams gets the index F5 and F6 check against (it doesn't index the solutions now, and a new option needs the user's yes)
 
 The website's diagrams drawn by our own code (plan, 2026-12-18)
 ================================================================
@@ -214,6 +214,9 @@ F. Class diagrams (when a page needs one)
       and <<abstract>>.  A member means what Mermaid makes of it: a generic type is written Ptr~CImage~ (Mermaid
       can't write one with a comma), a trailing * makes it abstract and a trailing $ static.  Not notes,
       namespaces or cardinality.  Anything else is an error.
+      Built 2026-12-19: CMermaidClassDiagram (HCP65-IDE's IndexLib), read into a Markdown block's mpcClassDiagram;
+      an error is reported at the line breaking the rules.  A method's return type is shown after " : ".  A static
+      member isn't underlined (Mermaid underlines it; the model has no underline).
   F2: Drawn with C's model: compartments for name, fields and methods in JetBrains Mono, class names bold, abstract
       ones italic, each relation's arrowhead; laid out top to bottom, bases above (edges added from base to
       derived; which ranking, GR_FromSources or GR_FromSinks, is tried when F2 is built).
@@ -223,6 +226,10 @@ F. Class diagrams (when a page needs one)
       label has a place of its own on its box's edge, the rest share one; each line crosses a channel at a height of
       its own; a label is beside its line's start, at the class whose member it names, sliding clear of boxes and
       labels; a channel grows to fit.  Flowcharts are left as they were (the site's two SVGs byte for byte).
+      Built 2026-12-19 (the page's part): CPageDiagrams::MakeClassDiagram (HCP65-IDE's IndexLib) makes the model
+      from F1's read: fields before methods, the first class with members the centre, a base's line from the base,
+      the label in code when it is a name; laid out bases above, never turned.  The site's stylesheet has the code
+      font's italic faces and .diagram-italic.
   F3: The IDE's preview draws them too: CRichFlowchart paints C's model (boxes, lines and text with CImageDraw and
       SupportLib's fonts) for flowcharts and class diagrams alike, and its label widgets go.  The preview and the
       site then match box for box.
@@ -230,9 +237,14 @@ F. Class diagrams (when a page needs one)
       CRichFlowchartDraw's; the text is its glyphs' outlines (CDiagramFonts::AddTextPath).  The site's SVGs came out
       byte for byte the same.  CRichView::SetDiagramFonts gives a view the fonts; without them a diagram is its
       source.  The IDE loads them beside its interface font; printpreview prints each diagram drawn.
+      Class diagrams too (2026-12-19): a rich block holds the model CPageDiagrams::MakeClassDiagram made
+      (CRichBlock::AddDiagram) and the view copies it in (CDiagram::Copy); docs-preview draws one.
   F4: The first one is CSpriteMap (below), on SupportLib's images.md under the maps table, and in TestSupportLib,
       checked by its properties (constraint 4).
       Built 2026-12-19 in TestSupportLib (TestDiagramLayoutClasses): the example below made by hand in the model.
+      Built 2026-12-19 on images.md: the example, its holders' and its own field names checked against the code,
+      without CTileMap (laid out among the holders, its base line crossed them, and it says nothing about sprite
+      maps), and BlitClipped's parameter types left out so the diagram fits the column.
   F5: Importance ranked automatically, by the shared importance function (constraint 2; until the explorer's step
       0 chooses its measure, the placeholder: the files naming each box's class), and a box ranked below the
       diagram's subject is drawn lighter.  A box naming no class
