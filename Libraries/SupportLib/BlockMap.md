@@ -6,13 +6,13 @@ part of drawing a cel, so a block map keeps one for each cel it draws and takes 
 [`CSpriteMap`] and [`CTileMap`] are block maps, a tile map's blitters being its layers'.
 
 [`CMaps`] drives a block map through [`CBaseMap::GetBlockMap`]: [`CBlockMap::SetBlitterCache`] when the map is added or
-the cache changes, [`CBlockMap::ClearCelBlitters`] when the cache or the viewport changes, and, for a map that draws with
-blitters ([`CBlockMap::UsesCelBlitters`]), [`CBlockMap::CreateCelBlitters`] and [`CBlockMap::HasCelBlitters`] before a
+the cache changes, [`CBlockMap::ClearCelBlitters`] when the cache or the viewport changes, and, for an active map that
+draws with blitters ([`CBlockMap::UsesCelBlitters`]), [`CBlockMap::CreateCelBlitters`] and [`CBlockMap::HasCelBlitters`] before a
 draw ([`CMaps::CreateCelBlitters`], [`CMaps::HasCelBlitters`]).
 
 ### [`CBlockMap::Init`]
 
-The map, inactive, as [`CBaseMap::Init`] makes it: a block map keeps nothing of its own.
+The map, active, as [`CBaseMap::Init`] makes it: a block map keeps nothing of its own.
 
 ### [`CBlockMap::GetBlockMap`]
 

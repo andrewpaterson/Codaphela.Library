@@ -252,6 +252,16 @@ void TestGeometryMapInMaps(void)
 		AssertGeometryPixel(0, 0, 255, 255, pImage, 4, 2);
 		AssertGeometryPixel(0, 0, 0, 255, pImage, 5, 2);
 
+		//An inactive map isn't drawn until it is active again.
+		AssertTrue(pMap->IsActive());
+		pMap->Deactivate();
+		pImage->Black();
+		AssertTrue(pMaps->Blit(false));
+		AssertGeometryPixel(0, 0, 0, 255, pImage, 3, 2);
+		pMap->Activate();
+		AssertTrue(pMaps->Blit(false));
+		AssertGeometryPixel(0, 0, 255, 255, pImage, 3, 2);
+
 		pMaps = NULL;
 		pMap = NULL;
 		pImage = NULL;

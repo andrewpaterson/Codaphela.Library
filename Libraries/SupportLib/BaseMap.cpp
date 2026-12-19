@@ -29,7 +29,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 void CBaseMap::Init(void)
 {
 	PreInit();
-	mbActive = false;
+	mbActive = true;
 	PostInit();
 }
 
@@ -90,6 +90,18 @@ void CBaseMap::Activate(void)
 void CBaseMap::Deactivate(void)
 {
 	mbActive = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether CMaps draws the map: a map starts active, and Deactivate hides
+// it without taking it out of its maps.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBaseMap::IsActive(void) const
+{
+	return mbActive;
 }
 
 

@@ -325,7 +325,6 @@ is a subclass named after its vector, `C<Type>Rect`.
   [`CImageBlitter::CreateImageRowBlitters`].
 - Saving maps: every map's Save and Load return false ([`CTileMap::Save`], [`CSpriteMap::Save`],
   [`CGeometryMap::Save`]), so an object graph holding a map can't be saved.
-- [`CBaseMap::Activate`] and [`CBaseMap::Deactivate`] set a flag nothing reads: an inactive map is still drawn.
 - [`CSpriteMap::BeginChange`] and [`CSpriteMap::EndChange`] are empty.
 - Whether plain sprites made laying text out faster wasn't measured.
 - The IDE's pictures on the site show its jewels' ticks, chevrons and arrows as drawn before one path each, a few

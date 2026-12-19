@@ -48,6 +48,7 @@ public:
 
 	virtual			void		Activate(void);
 	virtual			void		Deactivate(void);
+					bool		IsActive(void) const;
 
 					bool		Blit(CInt32Rect* pcViewportRect, bool bEnsureBlitters);
 	virtual			bool		BlitClipped(CInt32Rect* pcViewportRect, CInt32Rect* pcClip, bool bEnsureBlitters) =0;

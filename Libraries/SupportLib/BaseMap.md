@@ -15,23 +15,29 @@ format and kept in a shared cache.  CMaps reaches them through [`CBaseMap::GetBl
 maps.  Through it, CMaps gives block maps the cache, clears their blitters when the cache or viewport changes, and
 makes them before drawing when asked to (bEnsureBlitters).  [`CGeometryMap`] draws shapes and needs no blitters.
 
-[`CBaseMap::Activate`] and [`CBaseMap::Deactivate`] set a flag that nothing reads, so an inactive map is still drawn.
+A map starts active.  [`CBaseMap::Deactivate`] hides it without taking it out of its CMaps: CMaps doesn't draw it, nor
+make or check its blitters, until [`CBaseMap::Activate`].  It is still given the viewport and cache, so it draws as
+soon as it is active again.
 
 ### [`CBaseMap::mbActive`]
 
-Set by Activate and cleared by Deactivate and Init.  Nothing reads it.
+Whether CMaps draws the map: set by Init and Activate, cleared by Deactivate.
 
 ### [`CBaseMap::Init`]
 
-The map, inactive.  Each map class's Init calls its base's first.
+The map, active.  Each map class's Init calls its base's first.
 
 ### [`CBaseMap::Activate`]
 
-Sets mbActive.  Nothing reads it: an inactive map is drawn as an active one is.
+Shows the map again: CMaps draws it, and makes and checks its blitters.
 
 ### [`CBaseMap::Deactivate`]
 
-Clears mbActive.  Nothing reads it: an inactive map is still drawn.
+Hides the map without taking it out of its CMaps: CMaps doesn't draw it, nor make or check its blitters.
+
+### [`CBaseMap::IsActive`]
+
+Whether CMaps draws the map.
 
 ### [`CBaseMap::Blit`]
 

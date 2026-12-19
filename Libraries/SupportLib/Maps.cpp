@@ -202,8 +202,8 @@ bool CMaps::Blit(bool bEnsureBlitters)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The maps blitted onto the viewport in the order they were added, the
-// viewport position of each at the viewport's top left.  Only pcClip of
+// The active maps blitted onto the viewport in the order they were added,
+// the viewport position of each at the viewport's top left.  Only pcClip of
 // the viewport (its pixels, right and bottom exclusive) is drawn, if it
 // isn't NULL.
 //
@@ -231,6 +231,10 @@ bool CMaps::Blit(bool bEnsureBlitters, CInt32Rect* pcClip)
 	for (ui = 0; ui < uiNumElements; ui++)
 	{
 		pMap = maMaps.Get(ui);
+		if (!pMap->IsActive())
+		{
+			continue;
+		}
 		bResult = pMap->BlitClipped(&cRect, pcMapClip, bEnsureBlitters);
 		if (!bResult)
 		{
@@ -256,7 +260,7 @@ bool CMaps::HasCelBlitters(void)
 	for (ui = 0; ui < uiNumElements; ui++)
 	{
 		pcBlockMap = maMaps.Get(ui)->GetBlockMap();
-		if (pcBlockMap && pcBlockMap->UsesCelBlitters())
+		if (pcBlockMap && pcBlockMap->IsActive() && pcBlockMap->UsesCelBlitters())
 		{
 			bResult = pcBlockMap->HasCelBlitters();
 			if (!bResult)
@@ -284,7 +288,7 @@ bool CMaps::CreateCelBlitters(void)
 	for (ui = 0; ui < uiNumElements; ui++)
 	{
 		pcBlockMap = maMaps.Get(ui)->GetBlockMap();
-		if (pcBlockMap && pcBlockMap->UsesCelBlitters())
+		if (pcBlockMap && pcBlockMap->IsActive() && pcBlockMap->UsesCelBlitters())
 		{
 			bResult = pcBlockMap->CreateCelBlitters();
 			if (!bResult)

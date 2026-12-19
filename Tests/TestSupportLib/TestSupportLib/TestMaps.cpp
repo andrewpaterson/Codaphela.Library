@@ -1231,6 +1231,17 @@ void TestMapsTileMapLateLayer(void)
 		TestMapsAssertViewport(&cMaps, pViewport, pLayer, 0, 0);
 		AssertTrue(pLayer->HasCelBlitters());
 
+		//An inactive map's blitters are neither needed nor made.
+		pTileMap->Deactivate();
+		pTileMap->ClearCelBlitters();
+		AssertTrue(cMaps.HasCelBlitters());
+		AssertTrue(cMaps.CreateCelBlitters());
+		AssertFalse(pLayer->HasCelBlitters());
+		AssertTrue(cMaps.Blit(false));
+		pTileMap->Activate();
+		AssertFalse(cMaps.HasCelBlitters());
+		TestMapsAssertViewport(&cMaps, pViewport, pLayer, 0, 0);
+
 		cMaps.Kill();
 		pLayer = NULL;
 		pTileMap = NULL;
