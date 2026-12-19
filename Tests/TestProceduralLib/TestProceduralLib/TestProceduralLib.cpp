@@ -18,6 +18,7 @@ void TestDualContouring(void);
 void TestIsosurfaceOctree(void);
 void TestMeshShapeEditor(void);
 void TestMeshShapeNormals(void);
+void TestShapeDisplaced(void);
 void TestShapeScene(void);
 void TestSolidGenerators(void);
 void TestSolidOperators(void);
@@ -45,6 +46,7 @@ int __cdecl main(void)
 	TestIsosurfaceOctree();
 	TestMeshShapeEditor();
 	TestMeshShapeNormals();
+	TestShapeDisplaced();
 	TestShapeScene();
 	TestSolidGenerators();
 	TestSolidOperators();

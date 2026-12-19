@@ -39,6 +39,9 @@
     <ClCompile Include="MeshShapeNormals.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="ShapeDisplaced.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="SolidFlat.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -111,6 +114,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="MeshShapeNormals.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="ShapeDisplaced.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="SolidFlat.h">

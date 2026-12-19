@@ -26,6 +26,7 @@
     <ClCompile Include="IsosurfaceOctree.cpp" />
     <ClCompile Include="MeshShapeEditor.cpp" />
     <ClCompile Include="MeshShapeNormals.cpp" />
+    <ClCompile Include="ShapeDisplaced.cpp" />
     <ClCompile Include="SolidFlat.cpp" />
     <ClCompile Include="SolidGradient.cpp" />
     <ClCompile Include="SolidNoise.cpp" />
@@ -52,6 +53,7 @@
     <ClInclude Include="IsosurfaceOctree.h" />
     <ClInclude Include="MeshShapeEditor.h" />
     <ClInclude Include="MeshShapeNormals.h" />
+    <ClInclude Include="ShapeDisplaced.h" />
     <ClInclude Include="SolidFlat.h" />
     <ClInclude Include="SolidGradient.h" />
     <ClInclude Include="SolidNoise.h" />

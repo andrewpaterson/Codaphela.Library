@@ -36,6 +36,9 @@
     <ClCompile Include="TestMeshShapeEditor.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestShapeDisplaced.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestShapeScene.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

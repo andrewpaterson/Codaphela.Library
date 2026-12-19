@@ -21,9 +21,11 @@ ProceduralLib isn't in an indexed solution, so its classes are named here by the
 | [`ProceduralLib/IsosurfaceOctree.h`] | CIsosurfaceOctree | dual contouring on a balanced octree |
 | [`ProceduralLib/MeshShapeEditor.h`] | CMeshShapeEditor | any [`CShape`] to a mesh, as a source modifier |
 | [`ProceduralLib/MeshShapeNormals.h`] | CMeshShapeNormals | a shape's mesh's normals from the shape |
+| [`ProceduralLib/ShapeDisplaced.h`] | [`CShapeDisplaced`] | a shape moved out along its normal by a texture's height |
 | [`BaseLib/Float32Symmetric3x3.h`] | [`SFloat32Symmetric3x3`] | the 3x3 symmetric Jacobi eigen solver the fit uses |
 
-They are plain Init/Kill classes, except the two modifiers, which are objects holding a `Ptr<CShape>`.
+They are plain Init/Kill classes, except the two modifiers, which are objects holding a `Ptr<CShape>`, and the
+displaced shape, a [`CShape`].
 
 ## What a shape must give
 
@@ -146,6 +148,21 @@ normal. A face keeps its UVs, skin and materials ([`CMeshModifier::BuildFromFace
 faces fanned through more (4 of 5300 corners on five spheres smoothly joined), which showed as creases; I found
 the shape's normals much better (2026-11-15).
 
+## Displacement
+
+[`CShapeDisplaced`] is a shape moved out along its normal by a solid texture's height times an amount, so the mesh
+itself has the material's relief, as Blender's material's "Displacement and Bump" (HCP65-Sculpt's displacement,
+`SculptPlan.txt` M4). Its distance is the shape's less the height under the point: the texture is sampled where the
+point is moved onto the shape along the shape's normal, with that normal. A solid texture changes along the normal
+too, so sampling at the point itself folded the surface over into spikes where it did (bricks forty times over rose
+to three times their height); under the point, the height is the same all along the normal. It's sampled over a
+width, the mesher's smallest cell, so what's finer is averaged away and left to the bump the bake shades. The
+heights are in world units, as a texture gives them, and the materials' are a thousandth or so (they were made for a
+bump): an amount of tens shows them. It isn't a bound, and its gradient is [`CShape`]'s central differences, so
+CMeshShapeNormals follows the moved surface. Its bounds are the shape's grown by the furthest the height reaches,
+measured under 8×8×8 points across them and grown by half again; higher is cut off flat. The octree only splits where
+the normals differ, so relief comes out as fine as the smallest cell where it slopes and is coarse where it's flat.
+
 ## What it measured
 
 Counts from TestProceduralLib when each step was built (2026-11-15), at cells of 0.25 unless said:
@@ -176,8 +193,9 @@ third of the largest cell is kept, and a gyroid cut by a sphere is closed with n
 TestProceduralLib, one file per class ([`TestProceduralLib/TestIsosurfaceGrid.cpp`],
 [`TestProceduralLib/TestMarchingCubes.cpp`], [`TestProceduralLib/TestIsosurfaceFit.cpp`],
 [`TestProceduralLib/TestDualContouring.cpp`], [`TestProceduralLib/TestIsosurfaceOctree.cpp`],
-[`TestProceduralLib/TestMeshShapeEditor.cpp`], [`TestProceduralLib/TestMeshShapeNormals.cpp`]). Its own mesh checks
-are in [`TestProceduralLib/MeshMeasures.h`]: open edges, the Euler characteristic, faces facing in, faces with no
+[`TestProceduralLib/TestMeshShapeEditor.cpp`], [`TestProceduralLib/TestMeshShapeNormals.cpp`],
+[`TestProceduralLib/TestShapeDisplaced.cpp`]: a sphere moved by a flat height, meshed, and bricks' mortar as dents).
+Its own mesh checks are in [`TestProceduralLib/MeshMeasures.h`]: open edges, the Euler characteristic, faces facing in, faces with no
 area, pinched corners, the furthest corner from the surface, volume. They are tried on SupportLib's editors' meshes
 and on a mesh turned inside out ([`TestProceduralLib/TestMeshMeasures.cpp`]). [`TestProceduralLib/IsosurfaceMeshes.h`]
 meshes a shape each way; [`TestProceduralLib/TestGyroid.h`] is the gyroid.

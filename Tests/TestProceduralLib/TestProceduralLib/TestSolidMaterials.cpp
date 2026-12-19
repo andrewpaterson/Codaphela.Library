@@ -179,6 +179,7 @@ void TestSolidMaterialFile(void)
 	char			szOldFile[] = "Output" _FS_ "TestSolidMaterialFile" _FS_ "Old";
 	CFileUtil		cFileUtil;
 	bool			bOld;
+	float32			fDisplacement;
 	SSolidSample	asSamples[8];
 	SSolidSample	sResult;
 	size			i;
@@ -224,9 +225,11 @@ void TestSolidMaterialFile(void)
 			AssertFloat(asSamples[i].sColour.z, sResult.sColour.z, 6);
 		}
 
-		//Written again over itself, from what was read.
-		AssertTrue(WriteSolidMaterial(pRead, szFileWithExtension));
-		pAgain = ReadSolidMaterial(szFile);
+		//Written again over itself, from what was read, with a displacement.
+		AssertTrue(WriteSolidMaterial(pRead, szFileWithExtension, 0.25f));
+		fDisplacement = -1.0f;
+		pAgain = ReadSolidMaterial(szFile, NULL, &fDisplacement);
+		AssertFloat(0.25f, fDisplacement, 6);
 		TestSolidMaterialFileSample(pAgain, 3, &sResult);
 		AssertFloat(asSamples[3].sColour.x, sResult.sColour.x, 6);
 	}
@@ -256,6 +259,15 @@ void TestSolidMaterialFile(void)
 			AssertFloat(asSamples[i].sColour.y, sResult.sColour.y, 6);
 			AssertFloat(asSamples[i].fHeight, sResult.fHeight, 6);
 		}
+
+		//A file with descriptions whose material has no displacement (a CSolidMaterial): 0.
+		pMaterial = gcObjects.Malloc<CSolidMaterial>(SOLID_MATERIAL_NAME);
+		pMaterial->Init(MakeSolidRust(4));
+		AssertTrue(WriteNamedObjectFile(&pMaterial, szOldFile, true));
+		pMaterial = NULL;
+		fDisplacement = -1.0f;
+		AssertTrue(ReadSolidMaterial(szOldFile, NULL, &fDisplacement).IsNotNull());
+		AssertFloat(0.0f, fDisplacement, 6);
 	}
 	ObjectsDiscard();
 	ObjectsKill(false);
