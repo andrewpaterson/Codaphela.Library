@@ -1040,6 +1040,71 @@ void TestInputChordsCommonStart(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether any chord has an evaluator for a source is kept for the source
+// once asked (as a movement asks it, DRGViewerFixes F2), and forgotten
+// when an evaluator is added.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestInputChordsChordSource(void)
+{
+	Ptr<CInput>					pInput;
+	CPlayer						cPlayer;
+	CProgramDeviceDetail*		pcDetail;
+	CInputVirtualDevice*		pcVirtual;
+	CInputDevice*				pcDevice;
+	CInputChord*				pcChord;
+	CGroupInputChordCriteria*	pcGroup;
+	CInputChords*				pcChords;
+	SInputDeviceValue			sW;
+	SInputDeviceValue			sSpace;
+
+	pInput = OMalloc<CInput>((CNativeInput*)NULL);
+	ORoot()->Add(pInput);
+	pcDetail = AddProgrammaticDevice(pInput->GetProgramInput());
+	pInput->AddProgramInput();
+	cPlayer.Init();
+
+	pcDevice = pInput->GetDevices()->GetFirstVirtualDeviceInCategoryKeyboard(pInput->GetProgramInput()->GetCategoryName(), false)->GetDefaultDevice();
+	pcVirtual = pInput->GetDevices()->CreateVirtualDevice("Sources");
+	AssertBool(true, pcVirtual->AddSources(pcDevice, "W", "Left Control", "Space", NULL));
+	pcChord = pcVirtual->AddChordAction(pInput->GetActions()->AddAction("Control Space", &cPlayer, &CPlayer::Up));
+	pcGroup = pcChord->AsGroup();
+	pcGroup->AddActiveAction(pcChord->AddEvaluatorSpecificSource(pcDevice, pcDevice->GetSource("Left Control"), ICT_Toggle));
+	pcGroup->AddActiveAction(pcChord->AddEvaluatorSpecificSource(pcDevice, pcDevice->GetSource("Space"), ICT_Toggle));
+	AssertBool(true, pcChord->Done());
+	pcChords = pcVirtual->GetChords();
+
+	sW.Init(pcDevice, pcDevice->GetSource("W"), 1.0f);
+	sSpace.Init(pcDevice, pcDevice->GetSource("Space"), 1.0f);
+	AssertSize(0, pcChords->masChordSources.NumElements());
+	AssertFalse(pcChords->IsChordSource(&sW));
+	AssertTrue(pcChords->IsChordSource(&sSpace));
+	AssertSize(2, pcChords->masChordSources.NumElements());
+
+	//Asked again, with another value, the answers are those kept.
+	sW.fValue = 0.0f;
+	AssertFalse(pcChords->IsChordSource(&sW));
+	AssertTrue(pcChords->IsChordSource(&sSpace));
+	AssertSize(2, pcChords->masChordSources.NumElements());
+
+	//A chord using W forgets them, and W is a chord's source now.
+	pcChord = pcVirtual->AddChordAction(pInput->GetActions()->AddAction("Control W", &cPlayer, &CPlayer::Up));
+	pcGroup = pcChord->AsGroup();
+	pcGroup->AddActiveAction(pcChord->AddEvaluatorSpecificSource(pcDevice, pcDevice->GetSource("Left Control"), ICT_Toggle));
+	pcGroup->AddActiveAction(pcChord->AddEvaluatorSpecificSource(pcDevice, pcDevice->GetSource("W"), ICT_Toggle));
+	AssertBool(true, pcChord->Done());
+	AssertSize(0, pcChords->masChordSources.NumElements());
+	AssertTrue(pcChords->IsChordSource(&sW));
+	AssertSize(1, pcChords->masChordSources.NumElements());
+
+	cPlayer.Kill();
+	ORoot()->Remove(pInput);
+	pInput = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An input held only from the stack reads the devices' XML.  Its data
 // formats are in a collection embedded in an object embedded in its
 // devices, and used to be freed as they were added.
@@ -1214,6 +1279,7 @@ void TestInputChords(void)
 	TestInputChordsPrefix();
 	TestInputChordsCommonStart();
 	TestInputChordsMatchSame();
+	TestInputChordsChordSource();
 	TestInputReadHeldFromStack();
 
 	TestStatistics();

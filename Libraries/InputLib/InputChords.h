@@ -66,6 +66,17 @@ struct SInputChordsEvent
 typedef CArrayTemplate<SInputChordsEvent>	CArrayInputChordsEvent;
 
 
+//Whether any evaluator matches a movement's source (CInputChords::IsChordSource): it depends only on the source and
+//the evaluators, so is worked out once for each source moved.
+struct SInputChordSource : SInputDeviceValueSource
+{
+	bool	bChord;
+};
+
+
+typedef CArrayTemplate<SInputChordSource>	CArrayInputChordSource;
+
+
 //Matches the inputs of a virtual device against its chords.  An input that could be part of a chord is held in the
 //history until a chord matches, using it up, or no chord can match, letting it through.  Held inputs that are down
 //never age; once all are let go a partial chord has the eviction age to finish or its held inputs are let through.
@@ -87,6 +98,7 @@ public:
 	uint32						muiPartialEvictionAge;  //Of the chords that could still match the history.
 	uint32						muiTime;  //Milliseconds, of the update the inputs are from.
 	CArrayInputChordsEvent		masEvents;
+	CArrayInputChordSource		masChordSources;  //Emptied when an evaluator is added: few sources move, so it is searched.
 	CInputChord*				mpcPending;  //A chord that matched, waiting to see if a longer one does.  NULL if none.
 	size						muiPendingStart;  //The pending chord's first input in the history.
 	size						muiPendingLength;  //How many inputs it uses up.

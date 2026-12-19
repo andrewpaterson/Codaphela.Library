@@ -41,6 +41,7 @@ void CInputChords::Init(void)
 	muiPartialEvictionAge = muiEvictionAge;
 	muiTime = 0;
 	masEvents.Init();
+	masChordSources.Init();
 	mpcPending = NULL;
 	muiPendingStart = 0;
 	muiPendingLength = 0;
@@ -53,6 +54,7 @@ void CInputChords::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CInputChords::Kill(void)
 {
+	masChordSources.Kill();
 	masEvents.Kill();
 	macHistory.Kill();
 	mscEvaluators.Kill();
@@ -78,6 +80,7 @@ void CInputChords::Copy(CInputChords* pcSource, CInputDeviceCopyContext* pcConte
 
 	muiEvictionAge = pcSource->muiEvictionAge;
 	muiPartialEvictionAge = muiEvictionAge;
+	masChordSources.ReInit();
 
 	bExists = pcSource->mscEvaluators.StartIteration(&sEvaluatorIter, &pcSourceInputSourceEvaluator);
 	while (bExists)
@@ -628,7 +631,10 @@ void CInputChords::EndUpdate(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// True if any chord has an evaluator for the input's source.
+// True if any chord has an evaluator for the input's source.  Whether one
+// does doesn't depend on the value, so the answer is kept for the source
+// (masChordSources): walking the evaluators for each movement was most of
+// what the mouse moving cost the HCP65's input (DRGViewerFixes F2).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CInputChords::IsChordSource(SInputDeviceValue* psValue)
@@ -637,17 +643,35 @@ bool CInputChords::IsChordSource(SInputDeviceValue* psValue)
 	CInputSourceEvaluator*	pcEvaluator;
 	float					fValue;
 	bool					bExists;
+	size					i;
+	size					uiNumSources;
+	SInputChordSource*		psSource;
 
+	uiNumSources = masChordSources.NumElements();
+	for (i = 0; i < uiNumSources; i++)
+	{
+		psSource = masChordSources.Get(i);
+		if ((psSource->pcSource == psValue->pcSource) && (psSource->pcDevice == psValue->pcDevice))
+		{
+			return psSource->bChord;
+		}
+	}
+
+	psSource = masChordSources.Add();
+	psSource->pcDevice = psValue->pcDevice;
+	psSource->pcSource = psValue->pcSource;
+	psSource->bChord = false;
 	bExists = mscEvaluators.StartIteration(&sIter, &pcEvaluator);
 	while (bExists)
 	{
 		if (pcEvaluator->Evaluate(psValue, &fValue))
 		{
-			return true;
+			psSource->bChord = true;
+			break;
 		}
 		bExists = mscEvaluators.Iterate(&sIter, &pcEvaluator);
 	}
-	return false;
+	return psSource->bChord;
 }
 
 
@@ -689,12 +713,15 @@ bool CInputChords::GetEvictionDelay(uint32* puiMilliseconds)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The evaluator is set up by the caller before any more input comes: what
+// IsChordSource knew of the sources is forgotten now.
 //
 //////////////////////////////////////////////////////////////////////////
 CInputSourceEvaluator* CInputChords::AddEvaluator(void)
 {
 	CInputSourceEvaluator*	pcConfig;
 
+	masChordSources.ReInit();
 	pcConfig = mscEvaluators.Add();
 	pcConfig->Init();
 	return pcConfig;
