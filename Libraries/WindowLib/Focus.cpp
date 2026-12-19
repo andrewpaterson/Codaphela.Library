@@ -64,7 +64,7 @@ static EComponentInputCommand GetDragCommand(EFocusDrag eDrag, EFocusDragStage e
 void CFocus::Init(Ptr<CWindow> pWindow)
 {
 	mpWindow = pWindow;
-	mpMouseOverComponent = NULL;
+	mwMouseOverComponent = (CEmbeddedObject*)NULL;
 	mpFocussedComponent = NULL;
 	mpDragComponent = NULL;
 	mpKeyComponent = NULL;
@@ -98,7 +98,7 @@ void CFocus::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CFocus::Class(void)
 {
-	M_Pointer(mpMouseOverComponent);
+	W_Pointer(mwMouseOverComponent);
 	M_Pointer(mpFocussedComponent);
 	M_Pointer(mpDragComponent);
 	M_Pointer(mpKeyComponent);
@@ -145,17 +145,19 @@ bool CFocus::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 void CFocus::PointerMoved(int x, int y)
 {
-	int		lx;
-	int		ly;
+	Ptr<CComponent>	pOver;
+	int				lx;
+	int				ly;
 
 	msPointer.Init(x, y);
 	mbPointerIn = true;
 	Refresh();
 
-	if (mpMouseOverComponent)
+	pOver = mwMouseOverComponent.Get();
+	if (pOver)
 	{
-		ToComponentSpace(mpMouseOverComponent, &lx, &ly);
-		mpMouseOverComponent->MovedOver(lx, ly);
+		ToComponentSpace(pOver, &lx, &ly);
+		pOver->MovedOver(lx, ly);
 	}
 
 	if (mpDragComponent)
@@ -264,18 +266,20 @@ void CFocus::Refresh(void)
 void CFocus::SetMouseOver(Ptr<CComponent> pComponent)
 {
 	Ptr<CComponent>	pLeft;
+	Ptr<CComponent>	pEntered;
 
-	if (mpMouseOverComponent != pComponent)
+	if (mwMouseOverComponent.Object() != pComponent.Object())
 	{
-		pLeft = mpMouseOverComponent;
-		mpMouseOverComponent = pComponent;
+		pLeft = mwMouseOverComponent.Get();
+		mwMouseOverComponent = pComponent;
 		if (pLeft)
 		{
 			pLeft->MovedOutof();
 		}
-		if (mpMouseOverComponent)
+		pEntered = mwMouseOverComponent.Get();
+		if (pEntered)
 		{
-			mpMouseOverComponent->MovedInto();
+			pEntered->MovedInto();
 		}
 		mpWindow->UpdateCursor();
 	}
@@ -292,7 +296,7 @@ void CFocus::Request(void)
 {
 	Ptr<CComponent>	pComponent;
 
-	pComponent = mpMouseOverComponent;
+	pComponent = mwMouseOverComponent.Get();
 	while (pComponent && !pComponent->CanGetFocus())
 	{
 		pComponent = pComponent->GetParent();
@@ -484,6 +488,7 @@ bool CFocus::DispatchEvent(SComponentInputEvent* psEvent)
 {
 	Ptr<CButton>	pDefault;
 	Ptr<CButton>	pCancel;
+	Ptr<CComponent>	pOver;
 	int				x;
 	int				y;
 
@@ -494,9 +499,10 @@ bool CFocus::DispatchEvent(SComponentInputEvent* psEvent)
 		case CIC_Ignored:
 			return false;
 		case CIC_Hover:
-			if (mpMouseOverComponent)
+			pOver = mwMouseOverComponent.Get();
+			if (pOver)
 			{
-				return Deliver(mpMouseOverComponent, psEvent);
+				return Deliver(pOver, psEvent);
 			}
 			return false;
 		case CIC_WheelUp:
@@ -506,7 +512,7 @@ bool CFocus::DispatchEvent(SComponentInputEvent* psEvent)
 			GetWheel(psEvent->eCommand, &psEvent->iRight, &psEvent->iDown);
 			psEvent->eType = CIET_Wheel;
 			psEvent->eCommand = CIC_Ignored;
-			return Dispatch(mpMouseOverComponent, psEvent);
+			return Dispatch(mwMouseOverComponent.Get(), psEvent);
 		case CIC_StopDragSelect:
 			StopDrag(FD_Select);
 			return true;
@@ -552,7 +558,7 @@ bool CFocus::DispatchEvent(SComponentInputEvent* psEvent)
 
 	if ((psEvent->eType == CIET_Movement) || (psEvent->eType == CIET_Wheel))
 	{
-		return Dispatch(mpMouseOverComponent, psEvent);
+		return Dispatch(mwMouseOverComponent.Get(), psEvent);
 	}
 
 	//A key bound in the context of the component under the pointer is for it (see FindKeyComponent).
@@ -757,7 +763,7 @@ bool CFocus::FocusClick(void)
 	{
 		return false;
 	}
-	mpWindow->ClosePopupsOutside(mpMouseOverComponent);
+	mpWindow->ClosePopupsOutside(mwMouseOverComponent.Get());
 	Request();
 	return true;
 }
@@ -1067,13 +1073,15 @@ void CFocus::Deactivate(void)
 void CFocus::Forget(Ptr<CComponent> pComponent)
 {
 	Ptr<CComponent>	pLost;
+	Ptr<CComponent>	pOver;
 
 	if (mpDragComponent && mpDragComponent->IsWithin(pComponent))
 	{
 		mpDragComponent = NULL;
 		meDrag = FD_None;
 	}
-	if (mpMouseOverComponent && mpMouseOverComponent->IsWithin(pComponent))
+	pOver = mwMouseOverComponent.Get();
+	if (pOver && pOver->IsWithin(pComponent))
 	{
 		SetMouseOver(NULL);
 	}
@@ -1116,7 +1124,8 @@ Ptr<CComponent>	CFocus::GetDragComponent(void) const { return mpDragComponent; }
 EFocusDrag		CFocus::GetDrag(void) const { return meDrag; }
 CComponentEvent<CFocus>*	CFocus::GetFocusChangeEvent(void) { return &mcFocusChanged; }
 CComponentEvent<CFocus>*	CFocus::GetPressEvent(void) { return &mcPressed; }  //A press gave the keys (to what has them now), changed or not: a window's focussed component pressed again after another window had the keys.
-Ptr<CComponent>	CFocus::GetMouseOverComponent(void) const { return mpMouseOverComponent; }
+Ptr<CComponent>	CFocus::GetMouseOverComponent(void) { return mwMouseOverComponent.Get(); }
+bool			CFocus::IsMouseOver(CComponent* pcComponent) { return (pcComponent != NULL) && (mwMouseOverComponent.Object() == (CEmbeddedObject*)pcComponent); }  //Without making a Ptr to it.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1154,20 +1163,22 @@ const char* CFocus::GetKeyContext(Ptr<CComponent> pComponent)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CComponent> CFocus::FindKeyComponent(CComponentInput* pcComponentInput, const char** pszContext)
 {
-	const char*	szHovered;
+	Ptr<CComponent>	pOver;
+	const char*		szHovered;
 
 	*pszContext = NULL;
 	if (mpWindow->IsModal())
 	{
 		return NULL;
 	}
-	if (mbPointerIn && mpMouseOverComponent.IsNotNull() && (mpMouseOverComponent != mpFocussedComponent) && !(mpFocussedComponent.IsNotNull() && mpFocussedComponent->TakesTyping()))
+	if (mbPointerIn && mwMouseOverComponent.IsNotNull() && (mwMouseOverComponent.Object() != mpFocussedComponent.Object()) && !(mpFocussedComponent.IsNotNull() && mpFocussedComponent->TakesTyping()))
 	{
-		szHovered = GetKeyContext(mpMouseOverComponent);
+		pOver = mwMouseOverComponent.Get();
+		szHovered = GetKeyContext(pOver);
 		if ((szHovered != NULL) && pcComponentInput->IsTypingContext(szHovered))
 		{
 			*pszContext = szHovered;
-			return mpMouseOverComponent;
+			return pOver;
 		}
 	}
 	*pszContext = GetKeyContext(mpFocussedComponent);

@@ -820,7 +820,7 @@ bool CComponent::HasFocus(void)
 //////////////////////////////////////////////////////////////////////////
 bool CComponent::IsMouseOver(void)
 {
-	return mpWindow->GetFocus()->GetMouseOverComponent() == this;
+	return mpWindow->GetFocus()->IsMouseOver(this);
 }
 
 

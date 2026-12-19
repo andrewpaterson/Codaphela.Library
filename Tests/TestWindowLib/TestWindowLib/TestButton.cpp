@@ -112,6 +112,8 @@ void TestButtonInput(void)
 		CInt32Rect				cBounds;
 		int32					iCaptionWidth;
 		int32					iSpare;
+		int						iOKDist;
+		int						iCancelDist;
 		int						x;
 		int						y;
 
@@ -158,9 +160,16 @@ void TestButtonInput(void)
 		AssertTrue(pTestWindow->FindComponentAt(sPosition.x, sPosition.y) == pOK);
 		AssertTrue(pTestWindow->FindComponentAt(sPosition.x - 1, y) == pGrid);
 
+		//Hovering doesn't change how far a button is from the root: the focus's pointer to the hovered component is
+		//weak, so a change of hover makes the objects work out no distances again (DRGViewerFixes F2).
+		iOKDist = pOK->GetDistToRoot();
+		iCancelDist = pCancel->GetDistToRoot();
 		pTestWindow->PointerMoved(x, y);
 		AssertInt(BS_MouseOver, pOK->GetState());
 		AssertTrue(pFocus->GetMouseOverComponent() == pOK);
+		AssertTrue(pOK->IsMouseOver());
+		AssertFalse(pCancel->IsMouseOver());
+		AssertInt(iOKDist, pOK->GetDistToRoot());
 
 		pTestWindow->InputCommand(CIC_ActivateComponent, true);
 		AssertInt(BS_Pushed, pOK->GetState());
@@ -193,6 +202,7 @@ void TestButtonInput(void)
 		pTestWindow->PointerMoved(x, y);
 		AssertInt(BS_Focussed, pOK->GetState());
 		AssertInt(BS_MouseOver, pCancel->GetState());
+		AssertInt(iCancelDist, pCancel->GetDistToRoot());
 		pTestWindow->InputCommand(CIC_ActivateComponent, true);
 		AssertInt(BS_Normal, pOK->GetState());
 		AssertInt(BS_Pushed, pCancel->GetState());

@@ -25,6 +25,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ComponentInputCommand.h"
 #include "StandardLib/Object.h"
 #include "StandardLib/Pointer.h"
+#include "StandardLib/WeakPointer.h"
 #include "ComponentInputEvent.h"
 #include "ComponentEvent.h"
 
@@ -64,7 +65,7 @@ class CFocus : public CObject
 CONSTRUCTABLE(CFocus);
 DESTRUCTABLE(CFocus);
 protected:
-	Ptr<CComponent>			mpMouseOverComponent;
+	Weak<CComponent>		mwMouseOverComponent;  //Weak, so that the hovered component changing doesn't change how far any component is from the root.
 	Ptr<CComponent>			mpFocussedComponent;
 	Ptr<CComponent>			mpDragComponent;  //Gets ContDrag* until the drag stops, even once the pointer has left it.
 	Ptr<CComponent>			mpKeyComponent;  //While a key is dispatched: the component under the pointer whose context it was read in, NULL for the focussed component's.
@@ -103,7 +104,8 @@ public:
 	void				Forget(Ptr<CComponent> pComponent);
 
 	Ptr<CComponent>		GetFocussedComponent(void) const;
-	Ptr<CComponent>		GetMouseOverComponent(void) const;
+	Ptr<CComponent>		GetMouseOverComponent(void);
+	bool				IsMouseOver(CComponent* pcComponent);
 	Ptr<CComponent>		FindKeyComponent(CComponentInput* pcComponentInput, const char** pszContext);
 	static const char*	GetKeyContext(Ptr<CComponent> pComponent);
 	SInt32Vec2			GetPointer(void) const;
