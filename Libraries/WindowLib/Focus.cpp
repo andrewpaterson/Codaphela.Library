@@ -141,17 +141,21 @@ bool CFocus::Load(CObjectReader* pcFile)
 // x and y are in window client space.  The component under the pointer is
 // told where in it the pointer is.  A component that started a drag keeps
 // getting CIC_ContDrag* wherever the pointer goes until the drag stops.
+// Returns true if the window may look different: the component under the
+// pointer changed, or a drag went on.  A component that changes as the
+// pointer moves over it asks for its own paint (DRGViewerFixes F2).
 //
 //////////////////////////////////////////////////////////////////////////
-void CFocus::PointerMoved(int x, int y)
+bool CFocus::PointerMoved(int x, int y)
 {
 	Ptr<CComponent>	pOver;
+	bool			bChanged;
 	int				lx;
 	int				ly;
 
 	msPointer.Init(x, y);
 	mbPointerIn = true;
-	Refresh();
+	bChanged = Refresh();
 
 	pOver = mwMouseOverComponent.Get();
 	if (pOver)
@@ -163,7 +167,9 @@ void CFocus::PointerMoved(int x, int y)
 	if (mpDragComponent)
 	{
 		ContinueDrag();
+		bChanged = true;
 	}
+	return bChanged;
 }
 
 
@@ -244,10 +250,11 @@ void CFocus::PointerLeft(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Hit tests the last pointer position again.  Called after a layout in
-// case components moved under a pointer that didn't.
+// case components moved under a pointer that didn't.  Returns true if the
+// component under the pointer changed.
 //
 //////////////////////////////////////////////////////////////////////////
-void CFocus::Refresh(void)
+bool CFocus::Refresh(void)
 {
 	Ptr<CComponent>	pComponent;
 
@@ -255,34 +262,38 @@ void CFocus::Refresh(void)
 	{
 		pComponent = mpWindow->FindComponentAt(msPointer.x, msPointer.y);
 	}
-	SetMouseOver(pComponent);
+	return SetMouseOver(pComponent);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Returns true if the component under the pointer changed.
 //
 //////////////////////////////////////////////////////////////////////////
-void CFocus::SetMouseOver(Ptr<CComponent> pComponent)
+bool CFocus::SetMouseOver(Ptr<CComponent> pComponent)
 {
 	Ptr<CComponent>	pLeft;
 	Ptr<CComponent>	pEntered;
 
-	if (mwMouseOverComponent.Object() != pComponent.Object())
+	if (mwMouseOverComponent.Object() == pComponent.Object())
 	{
-		pLeft = mwMouseOverComponent.Get();
-		mwMouseOverComponent = pComponent;
-		if (pLeft)
-		{
-			pLeft->MovedOutof();
-		}
-		pEntered = mwMouseOverComponent.Get();
-		if (pEntered)
-		{
-			pEntered->MovedInto();
-		}
-		mpWindow->UpdateCursor();
+		return false;
 	}
+
+	pLeft = mwMouseOverComponent.Get();
+	mwMouseOverComponent = pComponent;
+	if (pLeft)
+	{
+		pLeft->MovedOutof();
+	}
+	pEntered = mwMouseOverComponent.Get();
+	if (pEntered)
+	{
+		pEntered->MovedInto();
+	}
+	mpWindow->UpdateCursor();
+	return true;
 }
 
 
@@ -345,9 +356,10 @@ void CFocus::SetFocus(Ptr<CComponent> pComponent)
 // passes a key on says so itself.  A mouse's press that nothing took may
 // have selected something on its way (a list's row for a context menu);
 // its release didn't.  A click that moved the focus lays it out.
+// *pbTaken says whether any of the events was taken.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CFocus::Input(SWindowInputEvent* psWindowEvent, CComponentInput* pcComponentInput)
+bool CFocus::Input(SWindowInputEvent* psWindowEvent, CComponentInput* pcComponentInput, bool* pbTaken)
 {
 	SComponentInputEvent	asEvents[COMPONENT_INPUT_MAX_EVENTS];
 	SComponentInputEvent*	psTaken;
@@ -356,6 +368,7 @@ bool CFocus::Input(SWindowInputEvent* psWindowEvent, CComponentInput* pcComponen
 	Ptr<CComponent>			pKeyComponent;
 	const char*				szContext;
 
+	*pbTaken = false;
 	if (!mbActive)
 	{
 		return false;
@@ -365,6 +378,7 @@ bool CFocus::Input(SWindowInputEvent* psWindowEvent, CComponentInput* pcComponen
 	pKeyComponent = mpKeyComponent.IsNotNull() ? mpKeyComponent : mpFocussedComponent;  //What the keys go to.
 	uiNumEvents = pcComponentInput->Translate(psWindowEvent, asEvents, szContext);
 	psTaken = DispatchEvents(asEvents, uiNumEvents);
+	*pbTaken = psTaken != NULL;
 	mpKeyComponent = NULL;
 	if (mpFocussedComponent != pFocussed)
 	{

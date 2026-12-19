@@ -1318,12 +1318,15 @@ void CWindow::LayoutAgain(void)
 //the window looks like, so it is laid out again too, but not for a key typing a character (that only changes text,
 //and what shows it lays itself out again if its size changed, as a text area does), for input taken by actions that
 //keep the layout (CInputAction::SetKeepsLayout, the text editing commands), or for a key or a release nothing took.  The
-//pointer moving, and the mouse's movement (CWindow::Input's WIET_Delta), only change what it is over; a component that
-//changes as the mouse moves, or moves things as it is dragged, invalidates itself or its layout.
+//pointer moving, and the mouse's movement (CWindow::Input's WIET_Delta), only change what it is over, so they paint
+//only when that changed, a drag went on, or the movement was taken (DRGViewerFixes F2: a paint for each movement was
+//most of what moving the mouse cost on the HCP65); a component that changes as the mouse moves over it asks for its
+//own paint (Invalidate, or the window's RequestPaint), and one that moves things as it is dragged invalidates itself
+//or its layout.
 //A tool tip waits for the pointer to rest; input takes it away.
 //Each counts itself in miInputDepth while it runs, so a dialog shown from it is known to be (see ShowModal).  A test's
 //or a script's input, given from a tick, comes through them as a person's does through Input.
-void CWindow::PointerMoved(int x, int y) { miInputDepth++; mcFocus.PointerMoved(x, y); if (mpToolTips.IsNotNull()) { mpToolTips->PointerMoved(mcFocus.GetMouseOverComponent(), GetDebugTickCount()); } RequestPaint(); miInputDepth--; }
+void CWindow::PointerMoved(int x, int y) { bool bChanged; miInputDepth++; bChanged = mcFocus.PointerMoved(x, y); if (mpToolTips.IsNotNull()) { mpToolTips->PointerMoved(mcFocus.GetMouseOverComponent(), GetDebugTickCount()); } if (bChanged) { RequestPaint(); } miInputDepth--; }
 void CWindow::PointerLeft(void) { mcFocus.PointerLeft(); if (mpToolTips.IsNotNull()) { mpToolTips->PointerLeft(); } RequestPaint(); }
 void CWindow::InputCommand(EComponentInputCommand eCommand, bool bInsert) { miInputDepth++; DismissToolTip(); if (mcFocus.Command(eCommand, bInsert)) { RequestPaint(); } else { InvalidateLayout(); } miInputDepth--; }
 bool CWindow::InputKeys(const char* szKeys) { bool bTaken; miInputDepth++; DismissToolTip(); bTaken = mcFocus.Keys(szKeys); InvalidateLayout(); miInputDepth--; return bTaken; }  //A command's keys, as a test gives them.
@@ -1363,6 +1366,7 @@ void CWindow::Input(SWindowInputEvent* psWindowEvent, CComponentInput* pcCompone
 	Ptr<CWindow>	pHeld;
 	bool			bOwned;
 	bool			bLayoutKept;
+	bool			bTaken;
 	int64			iOuterTick;
 
 	pHeld = this;
@@ -1382,14 +1386,21 @@ void CWindow::Input(SWindowInputEvent* psWindowEvent, CComponentInput* pcCompone
 	iOuterTick = miInputTick;
 	miInputTick = (pcComponentInput && pcComponentInput->GetSource()) ? pcComponentInput->GetSource()->GetTick(psWindowEvent->uiTime) : GetDebugTickCount();
 	miInputDepth++;
-	bLayoutKept = mcFocus.Input(psWindowEvent, pcComponentInput);
+	bLayoutKept = mcFocus.Input(psWindowEvent, pcComponentInput, &bTaken);
 	miInputDepth--;
 	miInputTick = iOuterTick;
 	if (bOwned && mpOwner.IsNull())
 	{
 		return;
 	}
-	if ((psWindowEvent->eType == WIET_Delta) || bLayoutKept)
+	if (psWindowEvent->eType == WIET_Delta)
+	{
+		if (bTaken)
+		{
+			RequestPaint();
+		}
+	}
+	else if (bLayoutKept)
 	{
 		RequestPaint();
 	}

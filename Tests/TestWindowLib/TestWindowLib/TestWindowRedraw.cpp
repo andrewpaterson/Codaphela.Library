@@ -303,9 +303,11 @@ static bool GiveInputs(Ptr<CWindow> pWindow, size uiWait, int64 iMilliseconds, v
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The pointer moving and movement paint the window again but keep its
-// layout; keys, buttons and commands lay it out again, as a new size does
-// (a key typing a character doesn't, see TestWindowRedrawLayoutCache).
+// The pointer moving onto another component paints the window again but
+// keeps its layout, and movement nothing took doesn't paint it at all
+// (DRGViewerFixes F2); keys, buttons and commands lay it out again, as a
+// new size does (a key typing a character doesn't, see
+// TestWindowRedrawLayoutCache).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWindowRedrawInput(void)
@@ -328,29 +330,29 @@ void TestWindowRedrawInput(void)
 		AssertInt(1, sData.aiDraws[0]);
 		AssertInt(1, sData.aiLayouts[0]);
 
-		//Pointer moved.
+		//Pointer moved, into the window: the component under it changed.
 		AssertInt(2, sData.aiDraws[1]);
 		AssertInt(1, sData.aiLayouts[1]);
 		AssertLong(-1, sData.aiWaits[1]);
 
-		//Movement.
-		AssertInt(3, sData.aiDraws[2]);
+		//Movement, which nothing took.
+		AssertInt(2, sData.aiDraws[2]);
 		AssertInt(1, sData.aiLayouts[2]);
 
 		//A key or button.
-		AssertInt(4, sData.aiDraws[3]);
+		AssertInt(3, sData.aiDraws[3]);
 		AssertInt(2, sData.aiLayouts[3]);
 
 		//A command.
-		AssertInt(5, sData.aiDraws[4]);
+		AssertInt(4, sData.aiDraws[4]);
 		AssertInt(3, sData.aiLayouts[4]);
 
 		//The pointer left.
-		AssertInt(6, sData.aiDraws[5]);
+		AssertInt(5, sData.aiDraws[5]);
 		AssertInt(3, sData.aiLayouts[5]);
 
 		//Resized.
-		AssertInt(7, sData.aiDraws[6]);
+		AssertInt(6, sData.aiDraws[6]);
 		AssertInt(4, sData.aiLayouts[6]);
 		sSize = sData.pCounter->GetActualSize();
 		AssertInt32Vec2(80, 40, &sSize);

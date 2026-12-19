@@ -171,6 +171,14 @@ void TestButtonInput(void)
 		AssertFalse(pCancel->IsMouseOver());
 		AssertInt(iOKDist, pOK->GetDistToRoot());
 
+		//A move that leaves the pointer over the same button asks for no paint (DRGViewerFixes F2).
+		pTestWindow->Paint();
+		AssertFalse(pTestWindow->IsPaintRequested());
+		pTestWindow->PointerMoved(x + 1, y + 1);
+		AssertFalse(pTestWindow->IsPaintRequested());
+		pTestWindow->PointerMoved(x, y);
+		AssertFalse(pTestWindow->IsPaintRequested());
+
 		pTestWindow->InputCommand(CIC_ActivateComponent, true);
 		AssertInt(BS_Pushed, pOK->GetState());
 		AssertTrue(pOK->IsPressed());
@@ -197,9 +205,11 @@ void TestButtonInput(void)
 		pTestWindow->InputCommand(CIC_Enter, true);
 		AssertLog("OK:Clicked;OK:Clicked;");
 
-		//Hovering over Cancel doesn't take focus from OK.
+		//Hovering over Cancel doesn't take focus from OK.  Moving onto another button paints.
 		x = pCancel->GetPosition().x + pCancel->GetActualSize().x / 2;
+		pTestWindow->Paint();
 		pTestWindow->PointerMoved(x, y);
+		AssertTrue(pTestWindow->IsPaintRequested());
 		AssertInt(BS_Focussed, pOK->GetState());
 		AssertInt(BS_MouseOver, pCancel->GetState());
 		AssertInt(iCancelDist, pCancel->GetDistToRoot());

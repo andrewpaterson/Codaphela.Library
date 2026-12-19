@@ -89,12 +89,12 @@ public:
 	bool				Save(CObjectWriter* pcFile) override;
 	bool				Load(CObjectReader* pcFile) override;
 
-	void				PointerMoved(int x, int y);
+	bool				PointerMoved(int x, int y);
 	void				PointerLeft(void);
-	void				Refresh(void);
+	bool				Refresh(void);
 	void				Request(void);
 	void				SetFocus(Ptr<CComponent> pComponent);
-	bool				Input(SWindowInputEvent* psWindowEvent, CComponentInput* pcComponentInput);
+	bool				Input(SWindowInputEvent* psWindowEvent, CComponentInput* pcComponentInput, bool* pbTaken);
 	bool				Repeat(SComponentInputEvent* psEvent, CComponentInput* pcComponentInput, CComponent* pcComponent, bool* pbLayoutKept);
 	bool				Command(EComponentInputCommand eCommand, bool bInsert);
 	bool				Keys(const char* szKeys);
@@ -134,7 +134,7 @@ public:
 	bool				BlinkCaret(int64 iNow);
 
 protected:
-	void				SetMouseOver(Ptr<CComponent> pComponent);
+	bool				SetMouseOver(Ptr<CComponent> pComponent);
 	void				ContinueDrag(void);
 	SComponentInputEvent*	DispatchEvents(SComponentInputEvent* asEvents, size uiNumEvents);
 	bool				DispatchEvent(SComponentInputEvent* psEvent);

@@ -1644,7 +1644,9 @@ int32 CListContainer::GetPageRows(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // When the selection follows the pointer the row moved over is selected,
-// if it can be.  Moving off the rows leaves it selected.
+// if it can be.  Moving off the rows leaves it selected.  The hover's
+// highlight moved, so the window is painted: the pointer moving paints it
+// only when the component under it changes.
 //
 //////////////////////////////////////////////////////////////////////////
 void CListContainer::SetHover(int32 iRow)
@@ -1657,6 +1659,10 @@ void CListContainer::SetHover(int32 iRow)
 			Select(iRow);
 		}
 		UpdateHighlights();
+		if (mpWindow.IsNotNull())
+		{
+			mpWindow->RequestPaint();
+		}
 	}
 }
 

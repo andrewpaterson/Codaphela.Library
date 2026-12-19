@@ -155,8 +155,17 @@ void TestListInput(void)
 		AssertInt32Vec2(100, 10, &sVec);
 		pTestWindow->PointerMoved(x, 66);
 		AssertInt(4, pList->GetHover());
+
+		//The pointer moving over the list paints only when the hovered row changes: the list asks for it, as the
+		//window paints a move only when the component under the pointer changes (DRGViewerFixes F2).
+		pTestWindow->Paint();
+		AssertFalse(pTestWindow->IsPaintRequested());
+		pTestWindow->PointerMoved(x + 1, 67);
+		AssertInt(4, pList->GetHover());
+		AssertFalse(pTestWindow->IsPaintRequested());
 		pTestWindow->PointerMoved(x, 10);
 		AssertInt(-1, pList->GetHover());
+		AssertTrue(pTestWindow->IsPaintRequested());
 
 		//Pressing a row selects it and releasing over it activates it.
 		pTestWindow->PointerMoved(x, 37);
