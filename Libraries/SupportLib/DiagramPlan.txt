@@ -1,5 +1,4 @@
 Status: in progress 2026-12-19 — stages 1 to 8 built, F5 and F6 too (the user: "Build 1 to 5", then "Build everything from 6 to 10"): A1, A2, B, C1 to C5, D, E, F1 to F4; of the answers to stages 6 to 10's questions (the user: "Build the decided") CRichDiagram, 13 px heads, underlined statics, the subject and C++ return types built
-Waiting on the user: question 7, the lightbox click and dark mode tried in a browser
 
 The website's diagrams drawn by our own code (plan, 2026-12-18)
 ================================================================
@@ -331,6 +330,9 @@ Questions for the user (from building stages 1 to 5, 2026-12-18)
      page.  Checked from GLightbox's code only (headless Firefox can't click).  Dark mode too: the colours are
      Material's variables, not looked at.
      2026-12-19: the user will try both in a browser.
+     Answered 2026-12-19, tried in the user's Firefox: the click works.  Fixed from it: the enlarged diagram filled
+     the screen (now its own size, shrunk only to fit), the panel stayed white in dark mode (now the page's colour)
+     and the link's title showed as a caption (now its aria-label).  The user: "Perfect".
 
 
 Questions for the user (from building stages 6 to 10, answered 2026-12-19; nothing below is built yet unless it says)
