@@ -23,6 +23,10 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 #include "DebugServer.h"
 
 
+//The stop reasons as the watch log writes them, by EDebugStop.
+const char*	gaszDebugStopNames[] = { "start", "breakpoint", "step", "pause", "stopped", "reset", "process", "module", "data breakpoint", "break", "program" };
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -52,6 +56,7 @@ void CDebugServer::Init(CProcessChannel* pcChannel, CDebugTarget* pcTarget, bool
 	muiStepThread = DEBUG_THREAD_ANY;
 	mbLeftByCall = false;
 	muiCalls = 0;
+	mbWatchLog = false;
 }
 
 
@@ -61,6 +66,12 @@ void CDebugServer::Init(CProcessChannel* pcChannel, CDebugTarget* pcTarget, bool
 //////////////////////////////////////////////////////////////////////////
 void CDebugServer::Kill(void)
 {
+	if (mbWatchLog)
+	{
+		mcWatchLog.Close();
+		mcWatchLog.Kill();
+		mbWatchLog = false;
+	}
 	StopProfile();
 	macProfile.Kill();
 	mcProfilers.Kill();
@@ -90,6 +101,38 @@ void CDebugServer::Attach(CProcessChannel* pcChannel)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The watch log goes to szFile (made again) from now on.  False if it
+// can't be written.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDebugServer::LogWatches(const char* szFile)
+{
+	CChars	szLine;
+
+	if (mbWatchLog)
+	{
+		mcWatchLog.Close();
+		mcWatchLog.Kill();
+		mbWatchLog = false;
+	}
+	mcWatchLog.Init(szFile);
+	if (!mcWatchLog.Open(EFM_Write_Replace))
+	{
+		mcWatchLog.Kill();
+		return false;
+	}
+	mbWatchLog = true;
+	szLine.Init("watch log: ");
+	szLine.Append(mpcTarget->GetProcessorName());
+	szLine.Append(mpcTarget->CanWatch() ? ", can watch" : ", can't watch");
+	LogLine(&szLine);
+	szLine.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Reads the messages that have arrived, then runs the target for uiBudget
 // (its own unit) if it is running, or carries on stepping.  A budget of 0
 // only reads the messages: a target that ran nothing would still be at the
@@ -102,6 +145,7 @@ void CDebugServer::Tick(uint64 uiBudget)
 	if ((meState == DSS_Running) && (uiBudget != 0))
 	{
 		mpcTarget->Run(uiBudget);
+		LogAccess("run");
 		CheckRun();
 		CheckWatchAliases();
 	}
@@ -660,6 +704,7 @@ void CDebugServer::FillWatches(void)
 		}
 	}
 	mpcTarget->WatchesChanged();
+	LogDataBreakpoints();
 }
 
 
@@ -1022,6 +1067,8 @@ void CDebugServer::SendEvents(void)
 //////////////////////////////////////////////////////////////////////////
 void CDebugServer::Continue(void)
 {
+	CChars	szLine;
+
 	if (meState == DSS_Running)
 	{
 		SendRunning(false);
@@ -1045,6 +1092,13 @@ void CDebugServer::Continue(void)
 	}
 
 	meState = DSS_Running;
+	if (mbWatchLog)
+	{
+		szLine.Init("continue at $");
+		szLine.AppendHex(mpcTarget->GetProgramAddress(), 6);
+		LogLine(&szLine);
+		szLine.Kill();
+	}
 	SendRunning(false);
 }
 
@@ -1687,7 +1741,9 @@ bool CDebugServer::TargetStep(void)
 {
 	bool	bStepped;
 
-	bStepped = mpcTarget->Step() || IsStrayWatch();
+	bStepped = mpcTarget->Step();
+	LogAccess("step");
+	bStepped = bStepped || IsStrayWatch();
 	CheckWatchAliases();
 	return bStepped;
 }
@@ -1892,6 +1948,7 @@ void CDebugServer::Stop(EDebugStop eReason)
 	mbStepped = eReason == DS_Step;
 	if (!mbConnected)
 	{
+		LogStop(eReason, NULL, 0, false);
 		return;
 	}
 
@@ -1915,7 +1972,171 @@ void CDebugServer::Stop(EDebugStop eReason)
 		psStopped->uiDataBytes = (uint32)mpcTarget->PeekIn(psBreakpoint->uiSpace, psBreakpoint->uiAddress, psStopped->auiData, psBreakpoint->uiBytes);
 	}
 	psStopped->uiNumRegisters = (uint32)AppendRegisters((uint64*)&psStopped[1]);
+	LogStop(eReason, psBreakpoint, uiDataAddress, bDataWrite);
 	Send(DM_Stopped, muiMotionRequest, sizeof(SDebugStopped) + psStopped->uiNumRegisters * sizeof(uint64));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A line of the watch log, if there is one, written now: the emulator may
+// be killed at any time.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDebugServer::LogLine(CChars* szLine)
+{
+	if (mbWatchLog)
+	{
+		szLine->AppendNewLine();
+		mcWatchLog.Write(szLine->Text(), 1, szLine->Length());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The data breakpoints the target's watches were just filled from.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDebugServer::LogDataBreakpoints(void)
+{
+	SDebugBreakpoint*	psBreakpoint;
+	CChars				szLine;
+	size				i;
+
+	if (!mbWatchLog)
+	{
+		return;
+	}
+	szLine.Init("watches filled: ");
+	szLine.Append((uint64)masDataBreakpoints.NumElements());
+	szLine.Append(" data breakpoints");
+	LogLine(&szLine);
+	for (i = 0; i < masDataBreakpoints.NumElements(); i++)
+	{
+		psBreakpoint = masDataBreakpoints.Get(i);
+		szLine.Clear();
+		szLine.Append("  $");
+		szLine.AppendHex(psBreakpoint->uiAddress, 6);
+		szLine.Append(", ");
+		szLine.Append(psBreakpoint->uiBytes);
+		szLine.Append(" bytes, space ");
+		szLine.AppendHex(psBreakpoint->uiSpace);
+		szLine.Append(", process ");
+		szLine.AppendHex(psBreakpoint->uiProcess);
+		szLine.Append((psBreakpoint->uiKind == DBK_ReadWrite) ? ", reads and writes" : ", writes");
+		szLine.Append(psBreakpoint->uiEnabled ? ", enabled" : ", disabled");
+		LogLine(&szLine);
+	}
+	szLine.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The watched access that ended a run or a step (szAfter), if one did: the
+// processor that made it, where, and the data breakpoint it is, or that it
+// is none (the target runs on).
+//
+//////////////////////////////////////////////////////////////////////////
+void CDebugServer::LogAccess(const char* szAfter)
+{
+	const SDataWatchHit*	psHit;
+	SDebugBreakpoint*		psBreakpoint;
+	CChars					szLine;
+	size					uiChosen;
+	size					uiStopped;
+	size					uiOtherSpace;
+	uint32					uiAddress;
+	bool					bOther;
+
+	if (!mbWatchLog || !mpcTarget->CanWatch())
+	{
+		return;
+	}
+	uiChosen = mpcTarget->GetSelectedProcessor();
+	uiStopped = mpcTarget->GetStoppedProcessor();
+	mpcTarget->SelectProcessor(uiStopped);
+	if (mpcTarget->IsAtWatch())
+	{
+		psHit = mpcTarget->GetWatchHit();
+		bOther = (psHit == NULL) || !psHit->bHit;
+		if (bOther)
+		{
+			psHit = mpcTarget->GetOtherWatchHit(&uiOtherSpace);
+		}
+		szLine.Init(szAfter);
+		szLine.Append(psHit->bWrite ? ": write of $" : ": read of $");
+		szLine.AppendHex(psHit->uiAddress, 6);
+		if (bOther)
+		{
+			szLine.Append(" in other space ");
+			szLine.Append((uint64)uiOtherSpace);
+		}
+		szLine.Append(" by processor ");
+		szLine.Append((uint64)uiStopped);
+		szLine.Append(" at $");
+		szLine.AppendHex(mpcTarget->GetProgramAddress(), 6);
+		szLine.Append(", space ");
+		szLine.AppendHex(mpcTarget->GetCurrentSpace());
+		szLine.Append(", process ");
+		szLine.AppendHex(mpcTarget->GetCurrentProcess());
+		psBreakpoint = FindDataBreakpointHit(&uiAddress);
+		if (psBreakpoint)
+		{
+			szLine.Append(": data breakpoint $");
+			szLine.AppendHex(psBreakpoint->uiAddress, 6);
+			szLine.Append(psBreakpoint->uiEnabled ? "" : " (disabled)");
+		}
+		else
+		{
+			szLine.Append(": no data breakpoint's");
+		}
+		LogLine(&szLine);
+		szLine.Kill();
+	}
+	mpcTarget->SelectProcessor(uiChosen);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A stop, as the debugger is told of it (or would be, with none attached):
+// why and where, and for a data breakpoint's which one, the byte and
+// whether it was written.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDebugServer::LogStop(EDebugStop eReason, SDebugBreakpoint* psBreakpoint, uint32 uiDataAddress, bool bDataWrite)
+{
+	CChars	szLine;
+
+	if (!mbWatchLog)
+	{
+		return;
+	}
+	szLine.Init("stop: ");
+	szLine.Append(((size)eReason < sizeof(gaszDebugStopNames) / sizeof(gaszDebugStopNames[0])) ? gaszDebugStopNames[eReason] : "?");
+	szLine.Append(" at $");
+	szLine.AppendHex(mpcTarget->GetProgramAddress(), 6);
+	szLine.Append(" by processor ");
+	szLine.Append((uint64)mpcTarget->GetSelectedProcessor());
+	if (!mbConnected)
+	{
+		szLine.Append(", no debugger to tell");
+	}
+	else if (psBreakpoint)
+	{
+		szLine.Append(", data breakpoint $");
+		szLine.AppendHex(psBreakpoint->uiAddress, 6);
+		szLine.Append(bDataWrite ? " written at $" : " read at $");
+		szLine.AppendHex(uiDataAddress, 6);
+	}
+	else if (eReason == DS_DataBreakpoint)
+	{
+		szLine.Append(", but no data breakpoint found");
+	}
+	LogLine(&szLine);
+	szLine.Kill();
 }
 
 

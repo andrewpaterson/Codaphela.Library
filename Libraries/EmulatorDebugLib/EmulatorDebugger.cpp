@@ -38,6 +38,7 @@ void CEmulatorDebugger::Init(void)
 	miPort = 0;
 	mbExitOnDetach = false;
 	mbWait = false;
+	mszWatchLog.Init();
 	mcNetwork.Init();
 	mcShared.Init();
 	mbStarted = false;
@@ -62,6 +63,7 @@ void CEmulatorDebugger::Kill(void)
 	}
 	mcShared.Kill();
 	mcNetwork.Kill();
+	mszWatchLog.Kill();
 	mszName.Kill();
 }
 
@@ -109,6 +111,17 @@ bool CEmulatorDebugger::ParseArguments(int argc, char* argv[])
 		{
 			mbWait = true;
 		}
+		else if (StringCompare(argv[i], DEBUG_ARGUMENT_WATCH_LOG) == 0)
+		{
+			if (i + 1 >= argc)
+			{
+				gcLogger.Error2(__METHOD__, " " DEBUG_ARGUMENT_WATCH_LOG " needs a file.", NULL);
+				return false;
+			}
+			i++;
+			mszWatchLog.Kill();
+			mszWatchLog.Init(argv[i]);
+		}
 	}
 	return true;
 }
@@ -141,7 +154,8 @@ bool CEmulatorDebugger::IsWaiting(void) const
 // Makes the channel, debugging pcTarget (the caller's, Init'ed).  A
 // shared memory channel is created now; the network listens now and
 // accepts the debugger in a later Tick.  The server holds the target
-// stopped (DEBUG_ARGUMENT_WAIT) or runs it until then.
+// stopped (DEBUG_ARGUMENT_WAIT) or runs it until then, and writes the
+// watch log (DEBUG_ARGUMENT_WATCH_LOG) if one was given.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CEmulatorDebugger::Start(CDebugTarget* pcTarget)
@@ -174,6 +188,11 @@ bool CEmulatorDebugger::Start(CDebugTarget* pcTarget)
 
 	mcServer.Init(pcChannel, pcTarget, mbWait);
 	mbStarted = true;
+	if (!mszWatchLog.Empty() && !mcServer.LogWatches(mszWatchLog.Text()))
+	{
+		gcLogger.Error2(__METHOD__, " Could not write the watch log [", mszWatchLog.Text(), "].", NULL);
+		return false;
+	}
 	return true;
 }
 

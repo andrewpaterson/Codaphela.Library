@@ -21,6 +21,7 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 #ifndef __DEBUG_SERVER_H__
 #define __DEBUG_SERVER_H__
 #include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/DiskFile.h"
 #include "ThreadLib/ProcessChannel.h"
 #include "DebugProtocol.h"
 #include "DebugTarget.h"
@@ -59,6 +60,11 @@ typedef CArrayTemplate<SDebugBreakpoint>	CArrayDebugBreakpoints;
 //bus master's, CDebugTarget::GetOtherWatchHit) stops if it is an alias of one.  The watches are filled again when
 //the target's aliases move (CDebugTarget::TakeWatchAliasesChanged).
 //
+//With a watch log (LogWatches, the emulator's DEBUG_ARGUMENT_WATCH_LOG) every change to the data breakpoints, each
+//watched access that ends a run or a step (a data breakpoint's or not), each stop sent and each continue go to its file
+//a line at a time as they happen, so it is all there however the emulator ends: where a data breakpoint's stop went
+//missing, it says whether the emulator saw the access and told of it.
+//
 //A target that can profile counts programs for the debugger (DM_Profile): the server keeps a profiler for each
 //(mcProfilers, by the ID the debugger gives it), gives them to the target when a program's last part comes, and sends
 //what each counted (DM_ProfileCounts, with its ID) when the process it counts ends, or all of them when the computer
@@ -89,6 +95,9 @@ protected:
 	uint32				muiStepThread;	//And its thread (GetCurrentThread): another thread running the same code doesn't.
 	bool				mbLeftByCall;	//It was left by a call counted in muiCalls (a COP into a kernel): the return into it closes it.
 
+	CDiskFile			mcWatchLog;		//LogWatches' file, open if mbWatchLog.
+	bool				mbWatchLog;
+
 	CDebugProfilers		mcProfilers;
 	CArrayChar			macProfile;		//The parts of the program coming that have come (DM_Profile).
 	uint32				muiPartProfile;	//Its ID.
@@ -101,6 +110,7 @@ public:
 	void				Tick(uint64 uiBudget);
 	void				Poll(void);
 	void				ResetTarget(void);
+	bool				LogWatches(const char* szFile);
 
 	EDebugServerState	GetState(void) const;
 	bool				IsConnected(void) const;
@@ -167,6 +177,10 @@ protected:
 	EDebugStop			StopReason(EDebugStop eOtherwise);
 	void				CheckRun(void);
 	void				Stop(EDebugStop eReason);
+	void				LogLine(CChars* szLine);
+	void				LogDataBreakpoints(void);
+	void				LogAccess(const char* szAfter);
+	void				LogStop(EDebugStop eReason, SDebugBreakpoint* psBreakpoint, uint32 uiDataAddress, bool bDataWrite);
 	void				StopAfterStep(void);
 	void				SendRunning(bool bStepping);
 	void				SendWelcome(void);

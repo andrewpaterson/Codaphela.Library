@@ -29,6 +29,7 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 #define DEBUG_ARGUMENT_WAIT				"--debug-wait"		//Hold before the first instruction until a debugger continues it.
 #define DEBUG_ARGUMENT_EXIT_ON_DETACH	"--exit-on-detach"	//Close when the debugger detaches or goes.
 #define DEBUG_ARGUMENT_CARD				"--card"			//Then a disk image file: the card the computer boots from.
+#define DEBUG_ARGUMENT_WATCH_LOG		"--debug-watch-log"	//Then a file: the data breakpoints, each watched access and each stop written to it as they happen.
 
 //Printed on standard output, with the port, when the emulator listens: for a person attaching to a port it chose.
 #define DEBUG_PORT_LINE					"Debug port "

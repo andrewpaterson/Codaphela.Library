@@ -49,6 +49,7 @@ protected:
 	int						miPort;
 	bool					mbExitOnDetach;
 	bool					mbWait;
+	CChars					mszWatchLog;		//DEBUG_ARGUMENT_WATCH_LOG's file, empty if none.
 	CListenSocket			mcListen;
 	CNetworkConnection		mcNetwork;
 	CSharedMemoryChannel	mcShared;
