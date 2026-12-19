@@ -30,6 +30,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CStackPointer::Init(void)
 {
+	mpsNode = NULL;
 	msPointer.eType = SPT_Unknown;
 	msPointer.u.pcPointer = NULL;
 	mpcNext = NULL;
@@ -42,6 +43,7 @@ void CStackPointer::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CStackPointer::Init(CPointer* ppPointer)
 {
+	mpsNode = NULL;
 	msPointer.eType = SPT_Pointer;
 	msPointer.u.pcPointer = ppPointer;
 	mpcNext = NULL;
@@ -57,6 +59,7 @@ void CStackPointer::Init(CPointer* ppPointer)
 //////////////////////////////////////////////////////////////////////////
 void CStackPointer::Init(CCollection* pcCollection)
 {
+	mpsNode = NULL;
 	msPointer.eType = SPT_Collection;
 	msPointer.u.pcCollection = pcCollection;
 	mpcNext = NULL;
@@ -85,6 +88,28 @@ void CStackPointer::Kill(void)
 void CStackPointer::SetNext(CStackPointer* pcNext)
 {
 	mpcNext = pcNext;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The free list's chunk this was allocated in (CFreeList::Add).
+//
+//////////////////////////////////////////////////////////////////////////
+void CStackPointer::SetNode(SFNode* psNode)
+{
+	mpsNode = psNode;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// NULL if this wasn't added by CStackPointers.
+//
+//////////////////////////////////////////////////////////////////////////
+SFNode* CStackPointer::GetNode(void) const
+{
+	return mpsNode;
 }
 
 
@@ -192,7 +217,7 @@ CStackPointer* CStackPointer::Remove(EStackPointerType eType, void* pvPointer, C
 			{
 				pcPrev->SetNext(pcThis->mpcNext);
 				pcThis->Kill();
-				pcFreeList->Remove(pcThis);
+				pcThis->Free(pcFreeList);
 				*pbRemoved = true;
 				return this;
 			}
@@ -200,7 +225,7 @@ CStackPointer* CStackPointer::Remove(EStackPointerType eType, void* pvPointer, C
 			{
 				pcNext = mpcNext;
 				pcThis->Kill();
-				pcFreeList->Remove(pcThis);
+				pcThis->Free(pcFreeList);
 				*pbRemoved = true;
 				return pcNext;
 			}
@@ -224,6 +249,31 @@ CStackPointer* CStackPointer::Remove(EStackPointerType eType, void* pvPointer, C
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Gives this back to pcFreeList, its chunk known: without one (not added
+// by CStackPointers) the free list looks for it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CStackPointer::Free(CFreeList* pcFreeList)
+{
+	if (mpsNode == NULL)
+	{
+		pcFreeList->Remove(this);
+		return;
+	}
+
+#ifdef _DEBUG
+	if (mpsNode->pcList != pcFreeList)
+	{
+		gcLogger.Error2(__METHOD__, " Stack Pointer is in another free list's chunk.", NULL);
+		return;
+	}
+#endif // _DEBUG
+	pcFreeList->Remove(mpsNode, this);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CStackPointer::RemoveAll(CFreeList* pcFreeList)
@@ -237,7 +287,7 @@ void CStackPointer::RemoveAll(CFreeList* pcFreeList)
 		pcThis = pcNext;
 		pcNext = pcNext->mpcNext;
 		pcThis->Kill();
-		pcFreeList->Remove(pcThis);
+		pcThis->Free(pcFreeList);
 	}
 }
 

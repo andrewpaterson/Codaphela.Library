@@ -42,6 +42,7 @@ public:
 	void			ClearAllPointers(void);
 
 	size			NumElements(void) const;
+	CFreeList*		GetFreeList(void);
 	size			NumOnThread(int iThread);
 	size			NumOnOtherThreads(int iThread);
 	CStackPointer*	Get(size uiIndex);

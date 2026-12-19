@@ -72,6 +72,52 @@ void TestStackPointersAdd(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A stack pointer knows the free list's chunk it is in, so freeing it
+// doesn't look for the chunk (DRGViewerFixes F2).  Forty span four chunks
+// (8, 8, 16 and 32), freed in an order that isn't the order they came.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestStackPointersFreedByChunk(void)
+{
+	CStackPointers	cStackPointers;
+	CPointer		acPointers[40];
+	CStackPointer*	pcFirst;
+	CStackPointer*	pcStackPointer;
+	size			i;
+	size			uiIndex;
+	bool			bRemoved;
+
+	cStackPointers.Init();
+
+	pcFirst = NULL;
+	for (i = 0; i < 40; i++)
+	{
+		pcStackPointer = cStackPointers.Add(acPointers[i].This());
+		AssertNotNull(pcStackPointer->GetNode());
+		AssertPointer(cStackPointers.GetFreeList(), pcStackPointer->GetNode()->pcList);
+		pcStackPointer->LinkBefore(pcFirst);
+		pcFirst = pcStackPointer;
+	}
+	AssertSize(40, cStackPointers.NumElements());
+	AssertSize(4, cStackPointers.GetFreeList()->NumNodes());
+
+	for (i = 0; i < 40; i++)
+	{
+		uiIndex = (i * 7) % 40;
+		bRemoved = false;
+		pcFirst = cStackPointers.Remove(pcFirst, acPointers[uiIndex].This(), &bRemoved);
+		AssertTrue(bRemoved);
+		AssertSize(39 - i, cStackPointers.NumElements());
+	}
+	AssertNull(pcFirst);
+	AssertSize(0, cStackPointers.GetFreeList()->NumNodes());
+
+	cStackPointers.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An object's stack froms are newest first.  Stack pointers going in the
 // reverse of the order they came (as they usually do) each come off the
 // front; going in any other order works as well.  HasStackFroms is true
@@ -582,6 +628,7 @@ void TestStackPointers(void)
 	DataIOInit();
 
 	TestStackPointersAdd();
+	TestStackPointersFreedByChunk();
 	TestStackPointersNewestFirst();
 	TestStackPointersKillSingle();
 	TestStackPointersHeapKillSingle();

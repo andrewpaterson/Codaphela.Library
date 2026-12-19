@@ -59,11 +59,13 @@ void CStackPointers::Kill(void)
 CStackPointer* CStackPointers::Add(CPointer* ppPointer)
 {
 	CStackPointer*	pcStackPointer;
+	SFNode*			psNode;
 
-	pcStackPointer = (CStackPointer*)mcFreeList.Add();
+	pcStackPointer = (CStackPointer*)mcFreeList.Add(&psNode);
 	if (pcStackPointer)
 	{
 		pcStackPointer->Init(ppPointer);
+		pcStackPointer->SetNode(psNode);
 	}
 	return pcStackPointer;
 }
@@ -76,11 +78,13 @@ CStackPointer* CStackPointers::Add(CPointer* ppPointer)
 CStackPointer* CStackPointers::Add(CCollection* pcCollection)
 {
 	CStackPointer*	pcStackPointer;
+	SFNode*			psNode;
 
-	pcStackPointer = (CStackPointer*)mcFreeList.Add();
+	pcStackPointer = (CStackPointer*)mcFreeList.Add(&psNode);
 	if (pcStackPointer)
 	{
 		pcStackPointer->Init(pcCollection);
+		pcStackPointer->SetNode(psNode);
 	}
 	return pcStackPointer;
 }
@@ -94,6 +98,13 @@ size CStackPointers::NumElements(void) const
 {
 	return mcFreeList.NumElements();
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CFreeList* CStackPointers::GetFreeList(void) { return &mcFreeList; }
 
 
 //////////////////////////////////////////////////////////////////////////

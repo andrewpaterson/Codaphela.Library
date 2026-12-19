@@ -55,6 +55,7 @@ class CStackPointer
 protected:
 	CStackPointer*	mpcNext;  //The object pointer to by the stack pointer points to 'this' stack pointer and additional stack pointers are linked through next.
 	SStackPointer	msPointer;
+	SFNode*			mpsNode;  //The chunk of the free list this is in, so that freeing it needn't look for it (DRGViewerFixes F2).
 
 public:
 	void				Init(void);
@@ -63,6 +64,8 @@ public:
 	void				Kill(void);
 
 	void				SetNext(CStackPointer* pcNext);
+	void				SetNode(SFNode* psNode);
+	SFNode*				GetNode(void) const;
 	void				LinkBefore(CStackPointer* pcFirst);
 	size				NumPointers(void) const;
 	CStackPointer*		FindLast(void);
@@ -81,6 +84,7 @@ public:
 
 protected:
 	CStackPointer*		Remove(EStackPointerType eType, void* pvPointer, CFreeList* pcFreeList, bool* pbRemoved);
+	void				Free(CFreeList* pcFreeList);
 };
 
 
