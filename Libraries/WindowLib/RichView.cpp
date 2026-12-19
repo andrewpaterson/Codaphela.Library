@@ -66,6 +66,9 @@ void SRichViewColours::Init(Ptr<CWindowTheme> pTheme)
 	sDiagramBox = pTheme->GetColour(TC_Panel);
 	sDiagramBorder = pTheme->GetColour(TC_Accent);
 	sDiagramLine = pTheme->GetColour(TC_Text);
+	sDiagramCentre = pTheme->GetColour(TC_TextSelection);
+	sDiagramMinor = pTheme->GetColour(TC_DimText);
+	sDiagramFolded = pTheme->GetColour(TC_Editor);
 }
 
 
@@ -85,6 +88,7 @@ void CRichView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFontFa
 	mpCodeFamily = pCodeFamily;
 	mpcDocument = NULL;
 	msColours.Init(pTheme);
+	mpcDiagramFonts = NULL;
 	masAreas.Init();
 	masPlaces.Init();
 	mcLinkPressed.Init();
@@ -123,6 +127,7 @@ void CRichView::Class(void)
 	M_Pointer(mpBody);
 	U_Pointer(mpcDocument);
 	U_Data(SRichViewColours, msColours);
+	U_Pointer(mpcDiagramFonts);
 	U_Unknown(CArrayRichViewAreas, masAreas);
 	U_Unknown(CArrayRichViewPlaces, masPlaces);
 	U_Unknown(CRichViewLinkEvent, mcLinkPressed);
@@ -152,6 +157,26 @@ void CRichView::Free(void)
 bool CRichView::Save(CObjectWriter* pcFile) { return false; }
 bool CRichView::Load(CObjectReader* pcFile) { return false; }
 SRichViewColours* CRichView::GetColours(void) { return &msColours; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The fonts diagrams are measured and drawn with, the website's; NULL
+// shows each diagram's source.  A document shown is made again with them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichView::SetDiagramFonts(CDiagramFonts* pcFonts)
+{
+	if (mpcDiagramFonts == pcFonts)
+	{
+		return;
+	}
+	mpcDiagramFonts = pcFonts;
+	if (mpcDocument != NULL)
+	{
+		Rebuild();
+	}
+}
 CRichDocument* CRichView::GetDocument(void) { return mpcDocument; }
 CRichViewLinkEvent* CRichView::GetLinkEvent(void) { return &mcLinkPressed; }
 Ptr<CScrollPane> CRichView::GetScrollPane(void) { return mpScrollPane; }
@@ -843,24 +868,35 @@ Ptr<CComponent> CRichView::MakeImage(CRichBlock* pcBlock)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A flowchart (CRichFlowchart) of the diagram's nodes and edges, in a
-// pane that scrolls sideways if it is wider than the view.  A diagram with
-// no nodes, one that wasn't read as a flowchart, is its source as code.
+// A flowchart (CRichFlowchart) of the diagram's nodes and edges, laid out
+// and drawn as the website's page has it, in a pane that scrolls sideways
+// if it is wider than the view.  A diagram with no nodes, one that wasn't
+// read as a flowchart, or one in a view given no diagram fonts, is its
+// source as code.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CComponent> CRichView::MakeDiagram(CRichBlock* pcBlock)
 {
-	Ptr<CRichFlowchart>	pChart;
-	Ptr<CScrollPane>	pScroll;
-	SRichEdge*			psEdge;
-	size				i;
+	Ptr<CRichFlowchart>		pChart;
+	Ptr<CScrollPane>		pScroll;
+	SRichEdge*				psEdge;
+	SRichFlowchartColours	sColours;
+	size					i;
 
-	if (pcBlock->asNodes.NumElements() == 0)
+	if ((pcBlock->asNodes.NumElements() == 0) || (mpcDiagramFonts == NULL))
 	{
 		return MakeCode(pcBlock);
 	}
 
-	pChart = OMalloc<CRichFlowchart>(mpWindow, mpTheme, mpFamily, pcBlock->eDirection, msColours.sBackground, msColours.sText, msColours.sDiagramBox, msColours.sDiagramBorder, msColours.sDiagramLine);
+	sColours.sBackground = msColours.sBackground;
+	sColours.sText = msColours.sText;
+	sColours.sBox = msColours.sDiagramBox;
+	sColours.sBorder = msColours.sDiagramBorder;
+	sColours.sLine = msColours.sDiagramLine;
+	sColours.sCentre = msColours.sDiagramCentre;
+	sColours.sMinor = msColours.sDiagramMinor;
+	sColours.sFolded = msColours.sDiagramFolded;
+	pChart = OMalloc<CRichFlowchart>(mpWindow, mpcDiagramFonts, pcBlock->eDirection, true, &sColours, mpFamily->GetDefaultPixelSize());
 	pChart->SetAlignment(CSH_Left, CSV_Top);
 	for (i = 0; i < pcBlock->asNodes.NumElements(); i++)
 	{

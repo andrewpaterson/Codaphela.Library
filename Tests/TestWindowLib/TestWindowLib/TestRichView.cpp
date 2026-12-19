@@ -16,6 +16,9 @@
 #include "TestTextArea.h"
 
 
+int32 CountPixelsNot(Ptr<CWindow> pWindow, CInt32Rect* pcRect, ARGB32 sColour);
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Liberation Sans with the characters a page uses, the list markers and
@@ -390,31 +393,35 @@ void TestRichViewPress(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A diagram block is drawn as a flowchart: the compiler page's, left to
-// right, each label in its box, a line with an arrowhead for each edge,
-// in a pane that scrolls sideways as it is wider than the view.  A
-// diagram with no nodes is its source.
+// A diagram block is drawn as a flowchart as the website draws it: the
+// compiler page's, too wide left to right for the site's column, turned
+// top to bottom; its boxes and lines SupportLib's diagram's, each box's
+// text painted inside it.  Without diagram fonts, and a diagram with no
+// nodes, is its source.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRichViewFlowchart(void)
 {
 	STestWindow		cWindow;
+	CDiagramFonts	cFonts;
 
+	cFonts.Init();
+	AssertTrue(cFonts.Load(DF_Text, "Input" _FS_ "TrueTypeFont" _FS_ "InterVariable.ttf", 400.0f));
 	{
 		Ptr<CWindow>				pTestWindow;
 		Ptr<CFillContainer>			pFill;
 		Ptr<CRichView>				pView;
 		Ptr<CScrollPane>			pScroll;
 		Ptr<CRichFlowchart>			pChart;
-		Ptr<CGridContainer>			pLabel;
 		CRichDocument*				pcDocument;
 		CRichBlock*					pcBlock;
-		CGraphLayout*				pcLayout;
-		SInt32Vec2					sBox;
-		SInt32Vec2					sBoxSize;
-		SInt32Vec2					sLabel;
-		SInt32Vec2					sLabelSize;
+		CDiagram*					pcDiagram;
+		SDiagramBox*				psBox;
+		SDiagramText*				psText;
 		SInt32Vec2					sChart;
+		SInt32Vec2					sTopLeft;
+		SInt32Vec2					sBottomRight;
+		CInt32Rect					cText;
 		size						i;
 		static const char*			aszLabels[] = { "C++ sources\n.cpp .h", "Preprocessor", "Parser\nsyntax tree", "Generator\nclasses, templates,\noverloads, types",
 													"IR front end\nfunction bodies to IR", "Optimiser\nand inliner", "W65C816\nback end", "65C64\nback end",
@@ -423,12 +430,13 @@ void TestRichViewFlowchart(void)
 		static const int32			aiEdges[][2] = { { 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 4 }, { 4, 5 }, { 5, 6 }, { 5, 7 }, { 6, 8 }, { 7, 9 }, { 10, 8 },
 													 { 10, 9 }, { 8, 11 }, { 9, 11 }, { 12, 13 }, { 11, 13 }, { 13, 14 } };
 
-		cWindow.Init("Rich View Window", 600, 300);
+		cWindow.Init("Rich View Window", 640, 300);
 		pTestWindow = cWindow.pWindow;
 		pFill = OMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 		pView = OMalloc<CRichView>(pTestWindow, CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont()), CreateRichViewFamily(), CreateMonoTextAreaFamily(14.0f));
 		pView->SetAlignment(CSH_Stretch, CSV_Stretch);
+		pView->SetDiagramFonts(&cFonts);
 		pFill->AddComponent(pView);
 
 		pcDocument = NewMalloc<CRichDocument>();
@@ -452,46 +460,55 @@ void TestRichViewFlowchart(void)
 		pView->SetDocument(pcDocument);
 		pTestWindow->Layout();
 
-		//The flowchart, in its pane.
+		//The flowchart, in its pane, laid out as the site's column has it.
 		pScroll = pView->GetBody()->GetComponent(1)->GetComponent(0);
 		pChart = pScroll->GetContent();
 		AssertSize(15, pChart->NumNodes());
-		pcLayout = pChart->GetGraphLayout();
-		AssertSize(0, pcLayout->CountCrossings());
-		AssertSize(15, pChart->GetDraw()->NumBoxes());
-		AssertSize(16, pChart->GetDraw()->NumLines());
-		sChart = pChart->GetPosition();
-
-		//Each label inside its box.
-		for (i = 0; i < pChart->NumNodes(); i++)
-		{
-			pLabel = pChart->GetLabel(i);
-			sBox = pcLayout->GetPosition(i);
-			sBoxSize = pcLayout->GetSize(i);
-			sLabel = pLabel->GetPosition();
-			sLabelSize = pLabel->GetActualSize();
-			AssertTrue(sLabel.x > sChart.x + sBox.x);
-			AssertTrue(sLabel.y > sChart.y + sBox.y);
-			AssertTrue(sLabel.x + sLabelSize.x < sChart.x + sBox.x + sBoxSize.x);
-			AssertTrue(sLabel.y + sLabelSize.y < sChart.y + sBox.y + sBoxSize.y);
-		}
-		AssertSize(3, pChart->GetLabel(3)->NumComponents());
-
-		//Wider than the view, it scrolls sideways; its pane is as high as it.
-		AssertTrue(pChart->GetActualSize().x > 600);
+		pcDiagram = pChart->GetDiagram();
+		AssertSize(15, pcDiagram->NumBoxes());
+		AssertSize(16, pcDiagram->NumLines());
+		AssertTrue(pChart->Fits());
+		AssertInt(GD_TopToBottom, pChart->GetLaidOutDirection());
+		AssertSize(3, pcDiagram->NumShown(3));
+		AssertString("overloads, types", pcDiagram->GetShown(3, 2)->szText.Text());
+		AssertTrue(pChart->GetActualSize().x <= 640);
+		AssertInt(pChart->GetDraw()->GetPixelSize().x, pChart->GetActualSize().x);
 		AssertInt(pChart->GetActualSize().y, pScroll->GetActualSize().y);
+		AssertInt(pChart->GetDraw()->GetPixelSize().y, pScroll->GetActualSize().y);
+
+		//Each box's first line of text painted inside it.
+		pTestWindow->Paint();
+		sChart = pChart->GetPosition();
+		for (i = 0; i < pcDiagram->NumBoxes(); i++)
+		{
+			psBox = pcDiagram->GetBox(i);
+			AssertTrue(psBox->bPlaced);
+			psText = pcDiagram->GetShown(i, 0);
+			sTopLeft = pChart->GetDraw()->ToPixels(SInt32Vec2(psBox->sPosition.x + DIAGRAM_PADDING_X, psBox->sPosition.y + psText->iTop));
+			sBottomRight = pChart->GetDraw()->ToPixels(SInt32Vec2(psBox->sPosition.x + psBox->sSize.x - DIAGRAM_PADDING_X, psBox->sPosition.y + psText->iTop + psText->iHeight));
+			if (sChart.y + sBottomRight.y > 300)
+			{
+				//Below the window: not painted.
+				continue;
+			}
+			cText.Init(sChart.x + sTopLeft.x, sChart.y + sTopLeft.y, sChart.x + sBottomRight.x, sChart.y + sBottomRight.y);
+			AssertTrue(CountPixelsNot(pTestWindow, &cText, pView->GetColours()->sDiagramBox) > 20);
+		}
 
 		//The sequence diagram, not read, is its source.
 		AssertTrue(FindTestRichViewArea(pView, RBK_Diagram, 22) >= 0);
 
 		//RICH_VIEW_FLOWCHART_PICTURE=file saves the window as it now is, to look at.
-		pTestWindow->Paint();
 		if (getenv("RICH_VIEW_FLOWCHART_PICTURE") != NULL)
 		{
 			SavePNG(pTestWindow->GetCanvas()->ReadPixels(), getenv("RICH_VIEW_FLOWCHART_PICTURE"));
 		}
 
-		pLabel = NULL;
+		//Without diagram fonts the flowchart is its source.
+		pView->SetDiagramFonts(NULL);
+		pTestWindow->Layout();
+		AssertTrue(FindTestRichViewArea(pView, RBK_Diagram, 2) >= 0);
+
 		pChart = NULL;
 		pScroll = NULL;
 		pView = NULL;
@@ -500,6 +517,7 @@ void TestRichViewFlowchart(void)
 	}
 
 	cWindow.Kill();
+	cFonts.Kill();
 }
 
 

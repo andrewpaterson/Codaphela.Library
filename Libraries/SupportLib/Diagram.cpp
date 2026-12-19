@@ -19,6 +19,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/StringHelper.h"
+#include "BaseLib/ArrayChars.h"
 #include "Diagram.h"
 
 
@@ -247,6 +248,34 @@ size CDiagram::AddFolded(int32 iBoxes, const char* szText)
 	uiBox = AddBox(NULL, DBS_Folded);
 	masBoxes.Get(uiBox)->iFolded = iBoxes;
 	AddText(uiBox, szText, DF_Text, DTK_Note);
+	return uiBox;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A flowchart's node: a box of its label's lines, split at line feeds,
+// each a label in the text font.  The website's pages and the IDE's
+// preview make their flowcharts' boxes with it.
+//
+//////////////////////////////////////////////////////////////////////////
+size CDiagram::AddLabelBox(const char* szSymbol, const char* szLabel)
+{
+	CChars			szText;
+	CArrayChars		aszLines;
+	size			uiBox;
+	size			i;
+
+	uiBox = AddBox(szSymbol, DBS_Box);
+	szText.Init(szLabel);
+	aszLines.Init();
+	szText.Split(&aszLines, '\n');
+	for (i = 0; i < aszLines.NumElements(); i++)
+	{
+		AddText(uiBox, aszLines.GetText(i), DF_Text, DTK_Label);
+	}
+	aszLines.Kill();
+	szText.Kill();
 	return uiBox;
 }
 

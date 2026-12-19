@@ -231,6 +231,176 @@ int32 CDiagramFonts::ToUnits(int64 iFontUnits, int iUnitsPerEm)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The text's glyphs' outlines added to pcPath in diagram units at one em,
+// the pen from (fX, fBaseline), y down, each glyph by its advance width
+// as MeasureWidth adds them: filled with the non-zero rule, overlapping
+// contours (a variable font's) are filled once.  False if the font isn't
+// loaded.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDiagramFonts::AddTextPath(CVectorPath* pcPath, EDiagramFont eFont, const char* szText, float64 fX, float64 fBaseline)
+{
+	CTrueTypeFont*		pcFont;
+	CTrueTypeOutline	cOutline;
+	CUTF8				cReader;
+	uint32				uiCodePoint;
+	size				uiPosition;
+	float64				fScale;
+	int					iUnitsPerEm;
+	int					iGlyph;
+	int					iAdvance;
+
+	pcFont = GetLoaded(eFont, &iUnitsPerEm);
+	if (pcFont == NULL)
+	{
+		return false;
+	}
+	fScale = (float64)DIAGRAM_UNITS_PER_EM / iUnitsPerEm;
+	cOutline.Init();
+	cReader.Init(szText);
+	for (;;)
+	{
+		uiPosition = cReader.GetPosition();
+		uiCodePoint = cReader.GetCodePointUint32();
+		if ((uiCodePoint == 0) || (cReader.GetPosition() == uiPosition))
+		{
+			break;
+		}
+		iGlyph = pcFont->GetGlyphIndex(uiCodePoint);
+		cOutline.Clear();
+		if (pcFont->GetGlyphOutline(iGlyph, &cOutline))
+		{
+			AddGlyphPath(pcPath, &cOutline, fScale, fX, fBaseline);
+		}
+		if (pcFont->GetGlyphAdvanceWidth(iGlyph, &iAdvance))
+		{
+			fX += iAdvance * fScale;
+		}
+	}
+	cReader.Kill();
+	cOutline.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A glyph's contours, each closed: its quadratic curves as the cubics
+// they are, a point between two off curve points being on the curve.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDiagramFonts::AddGlyphPath(CVectorPath* pcPath, CTrueTypeOutline* pcOutline, float64 fScale, float64 fX, float64 fBaseline)
+{
+	STrueTypePoint*	psPoint;
+	SFloat64Vec2	sStart;
+	SFloat64Vec2	sAt;
+	SFloat64Vec2	sControl;
+	SFloat64Vec2	sNext;
+	SFloat64Vec2	sControl1;
+	SFloat64Vec2	sControl2;
+	size			uiContour;
+	size			uiFirst;
+	size			uiLast;
+	size			uiCount;
+	size			uiStart;
+	size			i;
+	bool			bControl;
+
+	for (uiContour = 0; uiContour < pcOutline->NumContours(); uiContour++)
+	{
+		uiFirst = pcOutline->GetContourStart(uiContour);
+		uiLast = pcOutline->GetContourEnd(uiContour);
+		if (uiLast < uiFirst)
+		{
+			continue;
+		}
+		uiCount = uiLast - uiFirst + 1;
+
+		//Start on an on curve point, or between the first two off curve points.
+		uiStart = uiCount;
+		for (i = 0; i < uiCount; i++)
+		{
+			if (pcOutline->GetPoint(uiFirst + i)->bOnCurve)
+			{
+				uiStart = i;
+				break;
+			}
+		}
+		if (uiStart == uiCount)
+		{
+			psPoint = pcOutline->GetPoint(uiFirst);
+			sControl.Init(psPoint->x, psPoint->y);
+			psPoint = pcOutline->GetPoint(uiFirst + (1 % uiCount));
+			sStart.Init((sControl.x + psPoint->x) / 2, (sControl.y + psPoint->y) / 2);
+			uiStart = 1 % uiCount;
+		}
+		else
+		{
+			psPoint = pcOutline->GetPoint(uiFirst + uiStart);
+			sStart.Init(psPoint->x, psPoint->y);
+			uiStart = (uiStart + 1) % uiCount;
+		}
+
+		sAt = sStart;
+		sNext.Init(fX + sAt.x * fScale, fBaseline - sAt.y * fScale);
+		pcPath->MoveTo(&sNext);
+		bControl = false;
+		for (i = 0; i <= uiCount; i++)
+		{
+			if (i < uiCount)
+			{
+				psPoint = pcOutline->GetPoint(uiFirst + (uiStart + i) % uiCount);
+				sNext.Init(psPoint->x, psPoint->y);
+			}
+			else
+			{
+				//Back to the start, through a control point still pending.
+				sNext = sStart;
+			}
+			if ((i < uiCount) && !psPoint->bOnCurve)
+			{
+				if (bControl)
+				{
+					//Two off curve points: the curve passes between them.
+					sNext.Init((sControl.x + sNext.x) / 2, (sControl.y + sNext.y) / 2);
+				}
+				else
+				{
+					sControl = sNext;
+					bControl = true;
+					continue;
+				}
+			}
+			if (bControl)
+			{
+				sControl1.Init(fX + (sAt.x + (sControl.x - sAt.x) * 2 / 3) * fScale, fBaseline - (sAt.y + (sControl.y - sAt.y) * 2 / 3) * fScale);
+				sControl2.Init(fX + (sNext.x + (sControl.x - sNext.x) * 2 / 3) * fScale, fBaseline - (sNext.y + (sControl.y - sNext.y) * 2 / 3) * fScale);
+				sAt = sNext;
+				sNext.Init(fX + sAt.x * fScale, fBaseline - sAt.y * fScale);
+				pcPath->CubicTo(&sControl1, &sControl2, &sNext);
+				if ((i < uiCount) && !psPoint->bOnCurve)
+				{
+					//The off curve point is the next curve's control.
+					sControl.Init(psPoint->x, psPoint->y);
+				}
+				else
+				{
+					bControl = false;
+				}
+			}
+			else
+			{
+				sAt = sNext;
+				sNext.Init(fX + sAt.x * fScale, fBaseline - sAt.y * fScale);
+				pcPath->LineTo(&sNext);
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CDiagramFonts::Measure(CDiagram* pcDiagram)

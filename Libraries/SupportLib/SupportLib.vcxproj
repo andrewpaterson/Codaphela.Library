@@ -300,6 +300,7 @@
     <ClInclude Include="Diagram.h" />
     <ClInclude Include="DiagramFonts.h" />
     <ClInclude Include="DiagramLayout.h" />
+    <ClInclude Include="DiagramPaint.h" />
     <ClInclude Include="DiagramSVG.h" />
     <ClInclude Include="HalfSpace.h" />
     <ClInclude Include="Sphere.h" />
@@ -594,6 +595,7 @@
     <ClCompile Include="Diagram.cpp" />
     <ClCompile Include="DiagramFonts.cpp" />
     <ClCompile Include="DiagramLayout.cpp" />
+    <ClCompile Include="DiagramPaint.cpp" />
     <ClCompile Include="DiagramSVG.cpp" />
     <ClCompile Include="HalfSpace.cpp" />
     <ClCompile Include="Sphere.cpp" />

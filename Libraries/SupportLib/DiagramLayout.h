@@ -37,6 +37,8 @@ struct SDiagramBudget
 	int32			iHeight;		//0: free.
 	EGraphDirection	eDirection;		//The direction wanted.
 	bool			bTurn;			//The direction may turn to fit (a flowchart's); else it stays (inheritance, bases above).
+
+	void	InitSite(EGraphDirection eDirectionWanted, bool bMayTurn);
 };
 
 

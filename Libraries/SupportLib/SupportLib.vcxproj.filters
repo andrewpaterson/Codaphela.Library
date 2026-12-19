@@ -639,6 +639,9 @@
     <ClInclude Include="DiagramLayout.h">
       <Filter>Source\Graph</Filter>
     </ClInclude>
+    <ClInclude Include="DiagramPaint.h">
+      <Filter>Source\Graph</Filter>
+    </ClInclude>
     <ClInclude Include="DiagramSVG.h">
       <Filter>Source\Graph</Filter>
     </ClInclude>
@@ -1527,6 +1530,9 @@
       <Filter>Source\Graph</Filter>
     </ClCompile>
     <ClCompile Include="DiagramLayout.cpp">
+      <Filter>Source\Graph</Filter>
+    </ClCompile>
+    <ClCompile Include="DiagramPaint.cpp">
       <Filter>Source\Graph</Filter>
     </ClCompile>
     <ClCompile Include="DiagramSVG.cpp">

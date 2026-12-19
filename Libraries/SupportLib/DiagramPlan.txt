@@ -1,5 +1,5 @@
-Status: in progress 2026-12-19 — stages 1 to 5 built (the user: "Build 1 to 5"): A1, A2, B, C1 to C4, D and E; C5 (ring layouts) and F not started
-Next: stage 6 (F3) in the agreed order, then C5 with stage 7
+Status: in progress 2026-12-19 — stages 1 to 6 built (the user: "Build 1 to 5", then "Build everything from 6 to 10"): A1, A2, B, C1 to C4, D, E and F3; C5 (ring layouts) and F1, F2, F4 to F6 not started
+Next: stage 7, C5 with the class explorer's shared parts, then stage 8 (F1, F2, F4 to F6)
 Waiting on the user: question 7, the lightbox click and dark mode tried in a browser
 
 The website's diagrams drawn by our own code (plan, 2026-12-18)
@@ -215,6 +215,10 @@ F. Class diagrams (when a page needs one)
   F3: The IDE's preview draws them too: CRichFlowchart paints C's model (boxes, lines and text with CImageDraw and
       SupportLib's fonts) for flowcharts and class diagrams alike, and its label widgets go.  The preview and the
       site then match box for box.
+      Built 2026-12-19: PaintDiagram (DiagramPaint.h) is the walk both draw from, WriteDiagramSVG's painter and
+      CRichFlowchartDraw's; the text is its glyphs' outlines (CDiagramFonts::AddTextPath).  The site's SVGs came out
+      byte for byte the same.  CRichView::SetDiagramFonts gives a view the fonts; without them a diagram is its
+      source.  The IDE loads them beside its interface font; printpreview prints each diagram drawn.
   F4: The first one is CSpriteMap (below), on SupportLib's images.md under the maps table, and in TestSupportLib,
       checked by its properties (constraint 4).
   F5: Importance ranked automatically, by the shared importance function (constraint 2; until the explorer's step

@@ -23,6 +23,21 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The website's column, its height free: what a page's diagram and the
+// IDE's preview of the page are laid out to, so they match box for box.
+//
+//////////////////////////////////////////////////////////////////////////
+void SDiagramBudget::InitSite(EGraphDirection eDirectionWanted, bool bMayTurn)
+{
+	iWidth = DIAGRAM_SITE_WIDTH;
+	iHeight = 0;
+	eDirection = eDirectionWanted;
+	bTurn = bMayTurn;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CDiagramLayout::Init(void)

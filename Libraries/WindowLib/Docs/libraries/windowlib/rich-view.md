@@ -50,16 +50,22 @@ editor's background, text, bright headings and accent links.
 ## Flowcharts
 
 A diagram is drawn by a [`CRichFlowchart`], in a [`CScrollPane`] that scrolls sideways when it is wider than the
-view.  The flowchart is a container sized by its content: each node's label is a grid of its lines, each a read only
-[`CTextArea`] centred in it, and SupportLib's [`CGraphLayout`] ([Graph Layout](../supportlib/graph-layout.md))
-places them, a box round each label, in the diagram's direction.  Under the labels a [`CCanvas`] with a
-[`CRichFlowchartDraw`] paints the page's background, each edge's line through the layout's points with an arrowhead
-at its end, and the boxes, rounded, with a border, over the lines' ends.  The boxes are the panel colour, the
-borders the accent and the lines the text colour ([`SRichViewColours`]).
+view, as the website draws it: the preview and the page match box for box.  The flowchart holds SupportLib's diagram
+model ([Diagrams](../supportlib/diagrams.md)): each node a box of its label's lines ([`CDiagram::AddLabelBox`]),
+each edge a flow line with a filled arrowhead.  It is laid out by [`CDiagramLayout`] to the site's column
+([`SDiagramBudget::InitSite`]), turned top to bottom if it doesn't fit left to right, and measured with the site's
+fonts, which the view is given ([`CRichView::SetDiagramFonts`]; the IDE loads them from its `Resources`).  A
+[`CCanvas`] with a [`CRichFlowchartDraw`] paints it with [`PaintDiagram`], the walk the SVG writer makes: each path
+filled in its part's colour, scaled from the diagram's units to the page's text size (an em is the text's pixel
+size), and the text as its glyphs' outlines ([`CDiagramFonts::AddTextPath`]).  The colours are the theme's, each
+where the site's stylesheet has its own: boxes the panel colour, borders the accent, lines the text colour, the
+centre box the selection colour, a minor border the dim text, a folded group the editor's ([`SRichViewColours`]).  A
+view with no diagram fonts shows a diagram's source.
 
-WindowLib's node editor ([`CNodeEditor`]) was the other way to draw them: it was left for what it is, an editor (boxes
-with sockets, dragging, panning, a [`CNodeBox`] object for each), since a page's flowchart only needs boxes and
-arrows, and the rich view's own text areas and a canvas give it the page's fonts and selection.
+Until the diagram model, the flowchart was a box for each label of read only [`CTextArea`]s placed by
+[`CGraphLayout`] directly: its boxes were not the page's.  WindowLib's node editor ([`CNodeEditor`]) was the other way
+to draw them: it was left for what it is, an editor (boxes with sockets, dragging, panning, a [`CNodeBox`] object for
+each).
 
 ## Links and selection
 
@@ -92,6 +98,6 @@ keep a source editor and the view scrolled together.
 [`TestWindowLib/TestRichView.cpp`] lays out a page of every kind of block at two widths and checks that each block's
 line maps to its height and back and that a narrower view wraps; it also checks scrolling to a line, a plain click on a
 link, a drag that selects instead, opening a collapsible, a document shown again and the compiler page's flowchart
-(every label in its box, a line for each edge, scrolling sideways).  RICH_VIEW_PICTURE=file and
+(turned top to bottom to fit the site's column, each box's text painted inside it, its source without the fonts).  RICH_VIEW_PICTURE=file and
 RICH_VIEW_FLOWCHART_PICTURE=file save the pages to look at.
 [`TestWindowLib/TestTextAreaEdit.cpp`] checks plain links and link ranges in a text area.

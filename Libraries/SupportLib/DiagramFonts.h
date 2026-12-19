@@ -21,6 +21,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __DIAGRAM_FONTS_H__
 #define __DIAGRAM_FONTS_H__
 #include "TrueTypeFont.h"
+#include "VectorPath.h"
 #include "Diagram.h"
 
 
@@ -28,7 +29,8 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 //The fonts a diagram's text is measured with, one for each EDiagramFont: the files the website serves and the IDE
 //draws with, each at its weight.  A line's width is its glyphs' advance widths at one em, DIAGRAM_UNITS_PER_EM units,
 //with no kerning or ligatures (the website's CSS turns them off) and a variable font at its default optical size.
-//Measure sets each box's lines' widths and places and the box's size, for the detail it shows.
+//Measure sets each box's lines' widths and places and the box's size, for the detail it shows.  AddTextPath gives a
+//line's glyphs as outlines, for the IDE to paint the same letters the website's fonts show.
 class CDiagramFonts
 {
 protected:
@@ -46,12 +48,14 @@ public:
 	int32	MeasureWidth(EDiagramFont eFont, const char* szText);
 	int32	GetAscent(EDiagramFont eFont);
 	int32	GetLineHeight(EDiagramFont eFont);
+	bool	AddTextPath(CVectorPath* pcPath, EDiagramFont eFont, const char* szText, float64 fX, float64 fBaseline);
 	void	Measure(CDiagram* pcDiagram);
 	void	MeasureBox(CDiagram* pcDiagram, size uiBox);
 
 protected:
 	CTrueTypeFont*	GetLoaded(EDiagramFont eFont, int* piUnitsPerEm);
 	static int32	ToUnits(int64 iFontUnits, int iUnitsPerEm);
+	static void		AddGlyphPath(CVectorPath* pcPath, CTrueTypeOutline* pcOutline, float64 fScale, float64 fX, float64 fBaseline);
 };
 
 

@@ -20,78 +20,80 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __RICH_FLOWCHART_H__
 #define __RICH_FLOWCHART_H__
-#include "BaseLib/ArrayInt.h"
 #include "BaseLib/Int32Vec2.h"
-#include "BaseLib/Float64Vec2.h"
 #include "SupportLib/GraphLayout.h"
-#include "SupportLib/FontFamily.h"
+#include "SupportLib/Diagram.h"
+#include "SupportLib/DiagramFonts.h"
+#include "SupportLib/DiagramLayout.h"
 #include "CelCanvasDraw.h"
 #include "Canvas.h"
 #include "Container.h"
-#include "GridContainer.h"
-#include "WindowTheme.h"
 
 
-struct SRichFlowchartBox
+//The colours a diagram is painted in: the IDE's theme's, each where the website's CSS (extra.css) has its own.
+struct SRichFlowchartColours
 {
-	int32	iLeft;
-	int32	iTop;
-	int32	iRight;
-	int32	iBottom;
+	ARGB32	sBackground;	//Behind it, and a hollow arrowhead's inside.
+	ARGB32	sText;
+	ARGB32	sBox;			//A box's inside.
+	ARGB32	sBorder;		//A box's border and its rules.
+	ARGB32	sLine;			//A line, its arrowheads and its label.
+	ARGB32	sCentre;		//The inside of the box a diagram is around.
+	ARGB32	sMinor;			//A less important box's border.
+	ARGB32	sFolded;		//A folded group's inside.
 };
 
 
-typedef CArrayTemplate<SRichFlowchartBox>	CArrayRichFlowchartBoxes;
-
-
-//Draws a flowchart's boxes and its lines with arrowheads, as CRichFlowchart lays them out.
+//Paints a laid out diagram (SupportLib's CDiagram) as the website's SVG has it: PaintDiagram's shapes scaled from
+//its units to pixels, each coloured by what it is, and its text as its fonts' glyph outlines.  It holds the diagram.
 class CRichFlowchartDraw : public CCelCanvasDraw
 {
 CONSTRUCTABLE(CRichFlowchartDraw);
 DESTRUCTABLE(CRichFlowchartDraw);
 protected:
-	ARGB32						msBackground;
-	ARGB32						msBox;
-	ARGB32						msBorder;
-	ARGB32						msLine;
-	CArrayRichFlowchartBoxes	masBoxes;
-	CArrayInt32Vec2				masPoints;  //Every line's points, one line after another.
-	CArrayInt					maiLines;  //How many points each line has.
+	SRichFlowchartColours	msColours;
+	CDiagram				mcDiagram;
+	CDiagramFonts*			mpcFonts;			//Not held: its view's.
+	float64					mfPixelsPerUnit;
+	SInt32Vec2				msOrigin;			//The diagram's units at the canvas's top left.
 
 public:
-	void				Init(ARGB32 sBackground, ARGB32 sBox, ARGB32 sBorder, ARGB32 sLine);
-	void				Class(void) override;
-	void				Free(void) override;
+	void			Init(CDiagramFonts* pcFonts, SRichFlowchartColours* psColours, float64 fPixelsPerUnit);
+	void			Class(void) override;
+	void			Free(void) override;
 
-	bool				SetShapes(CArrayRichFlowchartBoxes* pasBoxes, CArrayInt32Vec2* pasPoints, CArrayInt* paiLines);
-	size				NumBoxes(void) const;
-	size				NumLines(void) const;
+	CDiagram*		GetDiagram(void);
+	CDiagramFonts*	GetFonts(void);
+	float64			GetPixelsPerUnit(void) const;
+	SInt32Vec2		GetPixelSize(void);
+	void			Placed(void);
+	SInt32Vec2		ToPixels(SInt32Vec2 sUnits);
 
 protected:
-	void				Paint(CImageDraw* pcDraw, SInt32Vec2 sSize) override;
+	void			Paint(CImageDraw* pcDraw, SInt32Vec2 sSize) override;
 };
 
 
 //Design page: Docs/libraries/windowlib/rich-view.md
-//A flowchart, read only: each node's label (lines centred in a box) placed by SupportLib's CGraphLayout, its edges
-//drawn as lines with arrowheads under them.  As wide and high as the layout: it is sized by its content.
+//A diagram, read only: SupportLib's diagram model laid out as the website's page lays it out (CDiagramLayout, its
+//column's budget) and painted as its SVG is (CRichFlowchartDraw), so the preview and the site match box for box.  A
+//flowchart is built with AddNode and AddEdge; any other diagram straight in its model (GetDiagram).  As wide and high
+//as its layout: it is sized by its content.
 class CRichFlowchart : public CContainer
 {
 CONSTRUCTABLE(CRichFlowchart);
 DESTRUCTABLE(CRichFlowchart);
 protected:
-	Ptr<CWindowTheme>			mpTheme;
-	Ptr<CFontFamily>			mpFamily;
-	Ptr<CCanvas>				mpCanvas;  //The first child, under the labels.
+	Ptr<CCanvas>				mpCanvas;
 	Ptr<CRichFlowchartDraw>		mpDraw;
-	ARGB32						msText;
 	EGraphDirection				meDirection;
-	size						muiNodes;  //The labels are the children after the canvas.
-	CArrayInt					maiEdges;  //Pairs: from and to.
-	CGraphLayout				mcLayout;
+	bool						mbTurn;
+	bool						mbLaidOut;		//Laid out since its diagram last changed.
+	bool						mbFits;
+	EGraphDirection				meLaidOut;		//The direction it was laid out in: turned, if that fit and it may.
 
 public:
-	void					Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFontFamily> pFamily, EGraphDirection eDirection, ARGB32 sBackground, ARGB32 sText, ARGB32 sBox, ARGB32 sBorder, ARGB32 sLine);
+	void					Init(Ptr<CWindow> pWindow, CDiagramFonts* pcFonts, EGraphDirection eDirection, bool bTurn, SRichFlowchartColours* psColours, float32 fPixelsPerEm);
 	void					Class(void) override;
 	void					Free(void) override;
 	bool					Save(CObjectWriter* pcFile) override;
@@ -99,18 +101,19 @@ public:
 
 	size					AddNode(const char* szLabel);
 	void					AddEdge(size uiFrom, size uiTo);
-	size					NumNodes(void) const;
-	Ptr<CGridContainer>		GetLabel(size uiNode);
-	CGraphLayout*			GetGraphLayout(void);
+	CDiagram*				GetDiagram(void);
+	void					Changed(void);
+	size					NumNodes(void);
+	bool					Fits(void) const;
+	EGraphDirection			GetLaidOutDirection(void) const;
 	Ptr<CRichFlowchartDraw>	GetDraw(void);
 
 	void					SetRequiredSize(void) override;
 	void					Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize) override;
 
 protected:
-	void					LayoutGraph(void);
+	void					LayoutDiagram(void);
 };
 
 
 #endif // __RICH_FLOWCHART_H__
-

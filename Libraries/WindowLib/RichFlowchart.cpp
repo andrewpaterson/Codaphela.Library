@@ -19,46 +19,130 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
-#include <stdlib.h>
-#include <string.h>
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/ImageDraw.h"
-#include "SupportLib/VectorShapes.h"
-#include "TextArea.h"
-#include "SupportLib/Diagram.h"
+#include "SupportLib/DiagramPaint.h"
 #include "RichFlowchart.h"
 
 
-//SupportLib's diagram sizes (Diagram.h, 1/64 em) at 16 pixels an em: a page's diagram and the preview's agree.
-#define RICH_FLOWCHART_PIXELS(u)	((u) * 16 / DIAGRAM_UNITS_PER_EM)
-#define RICH_FLOWCHART_PADDING_X	RICH_FLOWCHART_PIXELS(DIAGRAM_PADDING_X)
-#define RICH_FLOWCHART_PADDING_Y	RICH_FLOWCHART_PIXELS(DIAGRAM_PADDING_Y)
-#define RICH_FLOWCHART_LAYER_GAP	RICH_FLOWCHART_PIXELS(DIAGRAM_LAYER_GAP)
-#define RICH_FLOWCHART_NODE_GAP		RICH_FLOWCHART_PIXELS(DIAGRAM_NODE_GAP)
-#define RICH_FLOWCHART_RADIUS		RICH_FLOWCHART_PIXELS((float64)DIAGRAM_RADIUS)
-#define RICH_FLOWCHART_LINE			RICH_FLOWCHART_PIXELS((float64)DIAGRAM_LINE)
-#define RICH_FLOWCHART_ARROW_LENGTH	RICH_FLOWCHART_PIXELS((float64)DIAGRAM_ARROW_LENGTH)
-#define RICH_FLOWCHART_ARROW_HALF	RICH_FLOWCHART_PIXELS((float64)DIAGRAM_ARROW_HALF)
+//PaintDiagram's shapes onto an image: each path filled in its part's colour, scaled from the diagram's units to
+//pixels, and each text as its glyphs' outlines.
+class CRichFlowchartPainter : public CDiagramPainter
+{
+protected:
+	CImageDraw*				mpcDraw;
+	CDiagramFonts*			mpcFonts;
+	SRichFlowchartColours*	mpsColours;
+	SFloat64Vec2			msOrigin;
+	float64					mfPixelsPerUnit;
+	uint8					muiBoxStyle;		//EDiagramBoxStyle of the box being painted.
+
+public:
+	void	Init(CImageDraw* pcDraw, CDiagramFonts* pcFonts, SRichFlowchartColours* psColours, SInt32Vec2 sOrigin, float64 fPixelsPerUnit);
+
+	void	BeginLine(SDiagramLine* psLine) override;
+	void	EndLine(SDiagramLine* psLine) override;
+	void	BeginBox(SDiagramBox* psBox) override;
+	void	EndBox(SDiagramBox* psBox) override;
+	void	Path(CVectorPath* pcPath, EDiagramPart ePart) override;
+	void	Text(int32 iX, int32 iBaseline, SDiagramText* psText, EDiagramAnchor eAnchor) override;
+	void	LineLabel(int32 iX, int32 iBaseline, const char* szLabel) override;
+
+protected:
+	void	FillText(EDiagramFont eFont, const char* szText, int32 iX, int32 iBaseline, EDiagramAnchor eAnchor, ARGB32 sColour);
+};
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 //
+//////////////////////////////////////////////////////////////////////////
+void CRichFlowchartPainter::Init(CImageDraw* pcDraw, CDiagramFonts* pcFonts, SRichFlowchartColours* psColours, SInt32Vec2 sOrigin, float64 fPixelsPerUnit)
+{
+	mpcDraw = pcDraw;
+	mpcFonts = pcFonts;
+	mpsColours = psColours;
+	msOrigin.Init(sOrigin.x, sOrigin.y);
+	mfPixelsPerUnit = fPixelsPerUnit;
+	muiBoxStyle = DBS_Box;
+}
+
+
+void CRichFlowchartPainter::BeginLine(SDiagramLine* psLine) {}
+void CRichFlowchartPainter::EndLine(SDiagramLine* psLine) {}
+void CRichFlowchartPainter::BeginBox(SDiagramBox* psBox) { muiBoxStyle = psBox->uiStyle; }
+void CRichFlowchartPainter::EndBox(SDiagramBox* psBox) { muiBoxStyle = DBS_Box; }
+void CRichFlowchartPainter::LineLabel(int32 iX, int32 iBaseline, const char* szLabel) { FillText(DF_Text, szLabel, iX, iBaseline, DAN_Middle, mpsColours->sLine); }
+void CRichFlowchartPainter::Text(int32 iX, int32 iBaseline, SDiagramText* psText, EDiagramAnchor eAnchor) { FillText((EDiagramFont)psText->uiFont, psText->szText.Text(), iX, iBaseline, eAnchor, mpsColours->sText); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A path in its part's colour, as extra.css colours it on the website.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRichFlowchartDraw::Init(ARGB32 sBackground, ARGB32 sBox, ARGB32 sBorder, ARGB32 sLine)
+void CRichFlowchartPainter::Path(CVectorPath* pcPath, EDiagramPart ePart)
+{
+	ARGB32	sColour;
+
+	switch (ePart)
+	{
+	case DP_Hollow:
+		sColour = mpsColours->sBackground;
+		break;
+	case DP_Border:
+		sColour = (muiBoxStyle == DBS_Minor) ? mpsColours->sMinor : mpsColours->sBorder;
+		break;
+	case DP_Fill:
+		sColour = (muiBoxStyle == DBS_Centre) ? mpsColours->sCentre : ((muiBoxStyle == DBS_Folded) ? mpsColours->sFolded : mpsColours->sBox);
+		break;
+	default:
+		sColour = mpsColours->sLine;
+		break;
+	}
+	mpcDraw->SetColour(sColour);
+	mpcDraw->DrawPath(pcPath, &msOrigin, mfPixelsPerUnit, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A text's glyphs' outlines, from iX or centred on it, filled.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichFlowchartPainter::FillText(EDiagramFont eFont, const char* szText, int32 iX, int32 iBaseline, EDiagramAnchor eAnchor, ARGB32 sColour)
+{
+	CVectorPath	cPath;
+	int32		iLeft;
+
+	iLeft = (eAnchor == DAN_Middle) ? iX - mpcFonts->MeasureWidth(eFont, szText) / 2 : iX;
+	cPath.Init();
+	if (mpcFonts->AddTextPath(&cPath, eFont, szText, iLeft, iBaseline) && (cPath.NumSegments() > 0))
+	{
+		mpcDraw->SetColour(sColour);
+		mpcDraw->DrawPath(&cPath, &msOrigin, mfPixelsPerUnit, false);
+	}
+	cPath.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An empty diagram painted in psColours, fPixelsPerUnit pixels to a
+// diagram unit, its text measured and drawn with pcFonts.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichFlowchartDraw::Init(CDiagramFonts* pcFonts, SRichFlowchartColours* psColours, float64 fPixelsPerUnit)
 {
 	PreInit();
 
 	CCelCanvasDraw::Init();
-	msBackground = sBackground;
-	msBox = sBox;
-	msBorder = sBorder;
-	msLine = sLine;
-	masBoxes.Init();
-	masPoints.Init();
-	maiLines.Init();
+	msColours = *psColours;
+	mcDiagram.Init();
+	mpcFonts = pcFonts;
+	mfPixelsPerUnit = fPixelsPerUnit;
+	msOrigin = SInt32Vec2(0, 0);
 
 	PostInit();
 }
@@ -67,182 +151,113 @@ void CRichFlowchartDraw::Init(ARGB32 sBackground, ARGB32 sBox, ARGB32 sBorder, A
 //////////////////////////////////////////////////////////////////////////
 //
 //
-//
 //////////////////////////////////////////////////////////////////////////
 void CRichFlowchartDraw::Class(void)
 {
 	CCelCanvasDraw::Class();
-	U_UInt32(msBackground);
-	U_UInt32(msBox);
-	U_UInt32(msBorder);
-	U_UInt32(msLine);
-	U_Unknown(CArrayRichFlowchartBoxes, masBoxes);
-	U_Unknown(CArrayInt32Vec2, masPoints);
-	U_Unknown(CArrayInt, maiLines);
+	U_Data(SRichFlowchartColours, msColours);
+	U_Unknown(CDiagram, mcDiagram);
+	U_Pointer(mpcFonts);
+	U_Float64(mfPixelsPerUnit);
+	U_Data(SInt32Vec2, msOrigin);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
-//
 //
 //
 //////////////////////////////////////////////////////////////////////////
 void CRichFlowchartDraw::Free(void)
 {
-	maiLines.Kill();
-	masPoints.Kill();
-	masBoxes.Kill();
+	mcDiagram.Kill();
 	CCelCanvasDraw::Free();
 }
 
 
-size CRichFlowchartDraw::NumBoxes(void) const { return masBoxes.NumElements(); }
-size CRichFlowchartDraw::NumLines(void) const { return maiLines.NumElements(); }
+CDiagram* CRichFlowchartDraw::GetDiagram(void) { return &mcDiagram; }
+CDiagramFonts* CRichFlowchartDraw::GetFonts(void) { return mpcFonts; }
+float64 CRichFlowchartDraw::GetPixelsPerUnit(void) const { return mfPixelsPerUnit; }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The boxes and lines to draw, from the canvas's top left: painted again
-// only if they changed.
+// The diagram's boxes are placed: its picture starts a margin above and
+// left of them, as the website's SVG does, and is painted again.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CRichFlowchartDraw::SetShapes(CArrayRichFlowchartBoxes* pasBoxes, CArrayInt32Vec2* pasPoints, CArrayInt* paiLines)
+void CRichFlowchartDraw::Placed(void)
 {
-	size	i;
-	bool	bSame;
+	SInt32Vec2	sMinimum;
+	SInt32Vec2	sMaximum;
 
-	bSame = (pasBoxes->NumElements() == masBoxes.NumElements()) && (pasPoints->NumElements() == masPoints.NumElements()) && (paiLines->NumElements() == maiLines.NumElements());
-	for (i = 0; bSame && (i < masBoxes.NumElements()); i++)
-	{
-		bSame = memcmp(pasBoxes->Get(i), masBoxes.Get(i), sizeof(SRichFlowchartBox)) == 0;
-	}
-	for (i = 0; bSame && (i < masPoints.NumElements()); i++)
-	{
-		bSame = (pasPoints->Get(i)->x == masPoints.Get(i)->x) && (pasPoints->Get(i)->y == masPoints.Get(i)->y);
-	}
-	for (i = 0; bSame && (i < maiLines.NumElements()); i++)
-	{
-		bSame = paiLines->GetValue(i) == maiLines.GetValue(i);
-	}
-	if (bSame)
-	{
-		return false;
-	}
-
-	masBoxes.ReInit();
-	masBoxes.Copy(pasBoxes);
-	masPoints.ReInit();
-	masPoints.Copy(pasPoints);
-	maiLines.ReInit();
-	maiLines.Copy(paiLines);
+	mcDiagram.GetBounds(&sMinimum, &sMaximum);
+	msOrigin = SInt32Vec2(sMinimum.x - DIAGRAM_MARGIN, sMinimum.y - DIAGRAM_MARGIN);
 	Repaint();
-	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The background, the lines, each ending in an arrowhead at its last
-// point, then the boxes over their ends: a border and the box inside it.
-// A line and its arrowhead are one path, so it is blended once where its
-// pieces meet: a polyline with round joins, round at its start (its
-// stroke is butt capped and the start a circle) and stopping at the
-// arrowhead's base.
+// The picture's size in pixels: the diagram and its margin, rounded up.
+//
+//////////////////////////////////////////////////////////////////////////
+SInt32Vec2 CRichFlowchartDraw::GetPixelSize(void)
+{
+	SInt32Vec2	sMinimum;
+	SInt32Vec2	sMaximum;
+
+	mcDiagram.GetBounds(&sMinimum, &sMaximum);
+	return SInt32Vec2((int32)ceil((sMaximum.x - sMinimum.x + 2 * DIAGRAM_MARGIN) * mfPixelsPerUnit), (int32)ceil((sMaximum.y - sMinimum.y + 2 * DIAGRAM_MARGIN) * mfPixelsPerUnit));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A point in the diagram's units as pixels from the canvas's top left.
+//
+//////////////////////////////////////////////////////////////////////////
+SInt32Vec2 CRichFlowchartDraw::ToPixels(SInt32Vec2 sUnits)
+{
+	return SInt32Vec2((int32)floor((sUnits.x - msOrigin.x) * mfPixelsPerUnit), (int32)floor((sUnits.y - msOrigin.y) * mfPixelsPerUnit));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The background, then the diagram as PaintDiagram gives it: its lines
+// under its boxes.
 //
 //////////////////////////////////////////////////////////////////////////
 void CRichFlowchartDraw::Paint(CImageDraw* pcDraw, SInt32Vec2 sSize)
 {
-	size				i;
-	size				j;
-	size				uiFirst;
-	size				uiCount;
-	SFloat64Vec2		sFrom;
-	SFloat64Vec2		sTo;
-	SFloat64Vec2		sBase;
-	SFloat64Vec2		asArrow[3];
-	SFloat64Vec2*		asLine;
-	CVectorPath			cPath;
-	SRichFlowchartBox*	psBox;
-	float64				fLength;
-	float64				fDirectionX;
-	float64				fDirectionY;
+	CRichFlowchartPainter	cPainter;
 
-	pcDraw->SetColour(msBackground);
+	pcDraw->SetColour(msColours.sBackground);
 	pcDraw->DrawRectangle(0, 0, sSize.x, sSize.y);
-
-	pcDraw->SetColour(msLine);
-	uiFirst = 0;
-	for (i = 0; i < maiLines.NumElements(); i++)
-	{
-		uiCount = (size)maiLines.GetValue(i);
-		if (uiCount >= 2)
-		{
-			//The last piece stops at the arrowhead's base.
-			sFrom.Init(masPoints.Get(uiFirst + uiCount - 2)->x, masPoints.Get(uiFirst + uiCount - 2)->y);
-			sTo.Init(masPoints.Get(uiFirst + uiCount - 1)->x, masPoints.Get(uiFirst + uiCount - 1)->y);
-			fLength = sqrt((sTo.x - sFrom.x) * (sTo.x - sFrom.x) + (sTo.y - sFrom.y) * (sTo.y - sFrom.y));
-			if (fLength < 0.01)
-			{
-				fLength = 0.01;
-			}
-			fDirectionX = (sTo.x - sFrom.x) / fLength;
-			fDirectionY = (sTo.y - sFrom.y) / fLength;
-			sBase.Init(sTo.x - fDirectionX * RICH_FLOWCHART_ARROW_LENGTH, sTo.y - fDirectionY * RICH_FLOWCHART_ARROW_LENGTH);
-
-			asLine = (SFloat64Vec2*)malloc((lsize)sizeof(SFloat64Vec2) * uiCount);
-			for (j = 0; j + 1 < uiCount; j++)
-			{
-				asLine[j].Init(masPoints.Get(uiFirst + j)->x, masPoints.Get(uiFirst + j)->y);
-			}
-			asLine[uiCount - 1] = sBase;
-
-			//The arrowhead winds counterclockwise (y up) as the stroke's pieces and the circle do, so they add up.
-			asArrow[0].Init(masPoints.Get(uiFirst + uiCount - 1)->x, masPoints.Get(uiFirst + uiCount - 1)->y);
-			asArrow[1].Init(sBase.x - fDirectionY * RICH_FLOWCHART_ARROW_HALF, sBase.y + fDirectionX * RICH_FLOWCHART_ARROW_HALF);
-			asArrow[2].Init(sBase.x + fDirectionY * RICH_FLOWCHART_ARROW_HALF, sBase.y - fDirectionX * RICH_FLOWCHART_ARROW_HALF);
-			cPath.Init();
-			AddVectorPolylineStroke(&cPath, asLine, uiCount, false, RICH_FLOWCHART_LINE / 2.0, VC_Butt, VJ_Round);
-			cPath.AddCircle(&asLine[0], RICH_FLOWCHART_LINE / 2.0, false);
-			cPath.AddPolygon(asArrow, 3, false);
-			pcDraw->DrawPath(&cPath);
-			cPath.Kill();
-			free(asLine);
-		}
-		uiFirst += uiCount;
-	}
-
-	for (i = 0; i < masBoxes.NumElements(); i++)
-	{
-		psBox = masBoxes.Get(i);
-		pcDraw->SetColour(msBorder);
-		pcDraw->DrawRoundedRectangle(psBox->iLeft, psBox->iTop, psBox->iRight, psBox->iBottom, RICH_FLOWCHART_RADIUS);
-		pcDraw->SetColour(msBox);
-		pcDraw->DrawRoundedRectangle(psBox->iLeft + 1, psBox->iTop + 1, psBox->iRight - 1, psBox->iBottom - 1, RICH_FLOWCHART_RADIUS - 1.0);
-	}
+	cPainter.Init(pcDraw, mpcFonts, &msColours, msOrigin, mfPixelsPerUnit);
+	PaintDiagram(&mcDiagram, mpcFonts, SInt32Vec2(0, 0), &cPainter);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A flowchart laid out in eDirection on sBackground, its labels in
-// pFamily in sText, its boxes sBox with an sBorder border, its lines
-// sLine.
+// An empty diagram, to be laid out in eDirection (turned if it doesn't
+// fit the website's column and bTurn) and painted in psColours with
+// pcFonts, fPixelsPerEm pixels to an em: its page's text's size.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRichFlowchart::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFontFamily> pFamily, EGraphDirection eDirection, ARGB32 sBackground, ARGB32 sText, ARGB32 sBox, ARGB32 sBorder, ARGB32 sLine)
+void CRichFlowchart::Init(Ptr<CWindow> pWindow, CDiagramFonts* pcFonts, EGraphDirection eDirection, bool bTurn, SRichFlowchartColours* psColours, float32 fPixelsPerEm)
 {
 	PreInit();
 
 	CContainer::Init(pWindow);
 	SetSizedByContent(true);
-	mpTheme = pTheme;
-	mpFamily = pFamily;
-	msText = sText;
 	meDirection = eDirection;
-	muiNodes = 0;
-	maiEdges.Init();
-	mcLayout.Init();
-	OMallocHeld<CRichFlowchartDraw>(mpDraw, sBackground, sBox, sBorder, sLine);
+	mbTurn = bTurn;
+	mbLaidOut = false;
+	mbFits = false;
+	meLaidOut = eDirection;
+	OMallocHeld<CRichFlowchartDraw>(mpDraw, pcFonts, psColours, (float64)fPixelsPerEm / DIAGRAM_UNITS_PER_EM);
 	OMallocHeld<CCanvas>(mpCanvas, pWindow, mpDraw);
 	AddComponent(mpCanvas);
 
@@ -253,199 +268,112 @@ void CRichFlowchart::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CF
 //////////////////////////////////////////////////////////////////////////
 //
 //
-//
 //////////////////////////////////////////////////////////////////////////
 void CRichFlowchart::Class(void)
 {
 	CContainer::Class();
 
-	M_Pointer(mpTheme);
-	M_Pointer(mpFamily);
 	M_Pointer(mpCanvas);
 	M_Pointer(mpDraw);
-	U_UInt32(msText);
 	U_Enum(meDirection);
-	U_Size(muiNodes);
-	U_Unknown(CArrayInt, maiEdges);
-	U_Unknown(CGraphLayout, mcLayout);
+	U_Bool(mbTurn);
+	U_Bool(mbLaidOut);
+	U_Bool(mbFits);
+	U_Enum(meLaidOut);
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CRichFlowchart::Free(void)
-{
-	mcLayout.Kill();
-	maiEdges.Kill();
-	CContainer::Free();
-}
-
-
+void CRichFlowchart::Free(void) { CContainer::Free(); }
 bool CRichFlowchart::Save(CObjectWriter* pcFile) { return false; }
 bool CRichFlowchart::Load(CObjectReader* pcFile) { return false; }
-size CRichFlowchart::NumNodes(void) const { return muiNodes; }
-Ptr<CGridContainer> CRichFlowchart::GetLabel(size uiNode) { return maChildren.Get(uiNode + 1); }
-CGraphLayout* CRichFlowchart::GetGraphLayout(void) { return &mcLayout; }
+CDiagram* CRichFlowchart::GetDiagram(void) { return mpDraw->GetDiagram(); }
+void CRichFlowchart::Changed(void) { mbLaidOut = false; }
+size CRichFlowchart::NumNodes(void) { return mpDraw->GetDiagram()->NumBoxes(); }
+bool CRichFlowchart::Fits(void) const { return mbFits; }
+EGraphDirection CRichFlowchart::GetLaidOutDirection(void) const { return meLaidOut; }
 Ptr<CRichFlowchartDraw> CRichFlowchart::GetDraw(void) { return mpDraw; }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A node, its label's lines split at line feeds, each centred; its index.
+// A node: a box of its label's lines, split at line feeds, as a page's
+// flowchart's are (CDiagram::AddLabelBox); its index.
 //
 //////////////////////////////////////////////////////////////////////////
 size CRichFlowchart::AddNode(const char* szLabel)
 {
-	Ptr<CGridContainer>	pLabel;
-	Ptr<CTextArea>		pLine;
-	CChars				szLine;
-	const char*			szEnd;
-	int					iRow;
-
-	pLabel = OMalloc<CGridContainer>(mpWindow);
-	iRow = 0;
-	for (;;)
-	{
-		szEnd = strchr(szLabel, '\n');
-		szLine.Init();
-		szLine.Append(szLabel, (int)(szEnd != NULL ? szEnd - szLabel : strlen(szLabel)));
-		pLine = OMalloc<CTextArea>(mpWindow, mpTheme, mpFamily, szLine.Text());
-		szLine.Kill();
-		pLine->SetColour(msText);
-		pLine->SetEditable(false);
-		pLine->SetAlignment(CSH_Center, CSV_Top);
-		pLabel->AddComponent(pLine, 0, iRow, 1, 1, 1, 0);
-		iRow++;
-		if (szEnd == NULL)
-		{
-			break;
-		}
-		szLabel = szEnd + 1;
-	}
-	AddComponent(pLabel);
-	muiNodes++;
-	return muiNodes - 1;
+	mbLaidOut = false;
+	return mpDraw->GetDiagram()->AddLabelBox(NULL, szLabel);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
+// A flow line with a filled arrowhead, as a page's flowchart's.
 //
 //////////////////////////////////////////////////////////////////////////
 void CRichFlowchart::AddEdge(size uiFrom, size uiTo)
 {
-	maiEdges.Add((int)uiFrom);
-	maiEdges.Add((int)uiTo);
+	mbLaidOut = false;
+	mpDraw->GetDiagram()->AddLine(uiFrom, uiTo, DLS_Flow, DA_Triangle);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The graph laid out again from the labels' sizes, a box round each.
+// The diagram laid out as the website lays it out, once after each
+// change: in the site's column, turned if it may and that fits.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRichFlowchart::LayoutGraph(void)
+void CRichFlowchart::LayoutDiagram(void)
 {
-	size		i;
-	SInt32Vec2	sSize;
+	CDiagramLayout	cLayout;
+	SDiagramBudget	sBudget;
 
-	mcLayout.Kill();
-	mcLayout.Init();
-	mcLayout.SetDirection(meDirection);
-	mcLayout.SetGaps(RICH_FLOWCHART_LAYER_GAP, RICH_FLOWCHART_NODE_GAP);
-	for (i = 0; i < muiNodes; i++)
+	if (mbLaidOut)
 	{
-		sSize = CContainer::GetMeasuredSize(GetLabel(i));
-		mcLayout.AddNode(sSize.x + 2 * RICH_FLOWCHART_PADDING_X, sSize.y + 2 * RICH_FLOWCHART_PADDING_Y);
+		return;
 	}
-	for (i = 0; i + 1 < maiEdges.NumElements(); i += 2)
-	{
-		mcLayout.AddEdge((size)maiEdges.GetValue(i), (size)maiEdges.GetValue(i + 1));
-	}
-	mcLayout.Layout();
+	sBudget.InitSite(meDirection, mbTurn);
+	cLayout.Init();
+	mbFits = cLayout.Layout(mpDraw->GetDiagram(), mpDraw->GetFonts(), &sBudget);
+	meLaidOut = cLayout.GetDirection();
+	cLayout.Kill();
+	mpDraw->Placed();
+	mbLaidOut = true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// As big as the layout, a pixel more for the boxes' borders.
+// As big as the laid out diagram's picture.
 //
 //////////////////////////////////////////////////////////////////////////
 void CRichFlowchart::SetRequiredSize(void)
 {
-	LayoutGraph();
-	msRequiredSize = mcLayout.GetLayoutSize();
-	msRequiredSize.x++;
-	msRequiredSize.y++;
+	LayoutDiagram();
+	msRequiredSize = mpDraw->GetPixelSize();
 	AddInsets(&msRequiredSize);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The canvas under the whole layout, each label in its box; the boxes
-// and lines given to the canvas to draw.
+// The canvas under the whole picture.
 //
 //////////////////////////////////////////////////////////////////////////
 void CRichFlowchart::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 {
-	SInt32Vec2					sOrigin;
-	SInt32Vec2					sArea;
-	SInt32Vec2					sNode;
-	SInt32Vec2					sSize;
-	SInt32Vec2					sLabel;
-	SRichFlowchartBox*			psBox;
-	CArrayRichFlowchartBoxes	asBoxes;
-	CArrayInt32Vec2				asPoints;
-	CArrayInt					aiLines;
-	size						i;
-	size						j;
+	SInt32Vec2	sOrigin;
+	SInt32Vec2	sArea;
 
 	sOrigin = sPosition;
 	sArea = sAreaSize;
 	InsetArea(&sOrigin, &sArea);
 	SetContainerBounds(sOrigin, sArea);
 
-	LayoutGraph();
-	sSize = mcLayout.GetLayoutSize();
-	sSize.x++;
-	sSize.y++;
-	mpCanvas->Layout(sOrigin, sSize);
-
-	asBoxes.Init();
-	for (i = 0; i < muiNodes; i++)
-	{
-		sNode = mcLayout.GetPosition(i);
-		sSize = mcLayout.GetSize(i);
-		sLabel = CContainer::GetMeasuredSize(GetLabel(i));
-		GetLabel(i)->Layout(SInt32Vec2(sOrigin.x + sNode.x + RICH_FLOWCHART_PADDING_X, sOrigin.y + sNode.y + RICH_FLOWCHART_PADDING_Y), sLabel);
-		psBox = asBoxes.Add();
-		psBox->iLeft = sNode.x;
-		psBox->iTop = sNode.y;
-		psBox->iRight = sNode.x + sSize.x;
-		psBox->iBottom = sNode.y + sSize.y;
-	}
-
-	asPoints.Init();
-	aiLines.Init();
-	for (i = 0; i < mcLayout.NumEdges(); i++)
-	{
-		aiLines.Add((int)mcLayout.NumEdgePoints(i));
-		for (j = 0; j < mcLayout.NumEdgePoints(i); j++)
-		{
-			sNode = mcLayout.GetEdgePoint(i, j);
-			asPoints.Add(&sNode);
-		}
-	}
-	mpDraw->SetShapes(&asBoxes, &asPoints, &aiLines);
-	aiLines.Kill();
-	asPoints.Kill();
-	asBoxes.Kill();
+	LayoutDiagram();
+	mpCanvas->Layout(sOrigin, mpDraw->GetPixelSize());
 
 	SetActualBounds(sPosition, sAreaSize);
 }
-

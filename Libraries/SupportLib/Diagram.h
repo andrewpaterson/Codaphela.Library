@@ -214,6 +214,7 @@ public:
 	size			AddLine(size uiFrom, size uiTo, EDiagramLineStyle eStyle, EDiagramArrow eHead, EDiagramArrow eTail = DA_None, const char* szLabel = NULL);
 	//noinspection UnusedLibraryFunction: TestDiagram calls it, which the analysed solutions don't build; the IDE's class explorer is to.
 	size			AddFolded(int32 iBoxes, const char* szText);
+	size			AddLabelBox(const char* szSymbol, const char* szLabel);
 
 	size			NumBoxes(void) const;
 	SDiagramBox*	GetBox(size uiBox);

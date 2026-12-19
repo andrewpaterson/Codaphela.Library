@@ -56,7 +56,7 @@ JetBrains Mono NL Regular and Bold ([`CDiagramFonts::LoadFolder`]).  A line's wi
 widths at one em, with no kerning or ligatures: the site's stylesheet turns those off, so the browser draws what was
 measured.  [`CDiagramFonts::Measure`] stacks each box's shown lines and sizes the box: its widest line and
 [`DIAGRAM_PADDING_X`] each side.  The sizes ([`DIAGRAM_PADDING_X`], [`DIAGRAM_LAYER_GAP`], [`DIAGRAM_RADIUS`] and the
-rest) are [`CRichFlowchart`]'s too: its pixels are derived from them.
+rest) are [`CRichFlowchart`]'s too: it paints the same diagram, scaled.
 
 ## Laying out to a space budget
 
@@ -80,8 +80,11 @@ line out of a box leaves from the middle of its side.
 
 ## Drawing
 
-[`WriteDiagramSVG`] writes a laid out diagram with [`CSVGWriter`], everything as filled paths made by
-[`SupportLib/VectorShapes.h`]: lines first, boxes over them.  A box is its border (a rounded
+[`PaintDiagram`] walks a laid out diagram for a painter ([`CDiagramPainter`]), everything as filled paths made by
+[`SupportLib/VectorShapes.h`], each named by what it is ([`EDiagramPart`]): lines first, boxes over them.
+[`WriteDiagramSVG`]'s painter writes them with [`CSVGWriter`]; WindowLib's [`CRichFlowchartDraw`] fills them on an
+image, the text as its glyphs' outlines ([`CDiagramFonts::AddTextPath`]), so the IDE's preview and the website draw
+the same shapes.  A box is its border (a rounded
 rectangle) with its inside over it, a rule for each separator and its shown lines of text, baselines at the font's
 ascent.  A line stops short of a filled arrowhead, and a used class's line is dashed as separate pieces, so the SVG
 needs no stroke styles.  Every element's class names its kind (`diagram-box-centre`, `diagram-uses`,
@@ -106,4 +109,5 @@ file with `Input/SVG/Writer-expected.svg`, the only expected file: it guards the
 checked by their properties.  [`TestSupportLib/TestDiagramLayout.cpp`] does that: the compiler's flowchart in the
 site's column and in a wide place, twelve derived classes wrapped, detail dropped least important first, and the
 lines' dashes and arrowheads; no boxes overlap, no line passes through a box, the compiler's lines don't cross, and
-every shown line of text fits its box.
+every shown line of text fits its box.  [`TestSupportLib/TestDiagramPaint.cpp`] checks the parts a painter is given
+and their order, a flowchart's label box, and the glyph outlines' place against the measured widths.

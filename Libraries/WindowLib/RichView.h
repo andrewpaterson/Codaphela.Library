@@ -28,6 +28,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Canvas.h"
 #include "WindowTheme.h"
 #include "ComponentEvent.h"
+#include "SupportLib/DiagramFonts.h"
 #include "RichDocument.h"
 
 
@@ -55,6 +56,9 @@ struct SRichViewColours
 	ARGB32	sDiagramBox;
 	ARGB32	sDiagramBorder;
 	ARGB32	sDiagramLine;
+	ARGB32	sDiagramCentre;
+	ARGB32	sDiagramMinor;
+	ARGB32	sDiagramFolded;
 
 	void	Init(Ptr<CWindowTheme> pTheme);
 };
@@ -111,6 +115,7 @@ protected:
 	Ptr<CGridContainer>		mpBody;
 	CRichDocument*			mpcDocument;  //Held: given by SetDocument.  NULL for none.
 	SRichViewColours		msColours;
+	CDiagramFonts*			mpcDiagramFonts;  //Not held: the application's.  NULL draws diagrams as code.
 	CArrayRichViewAreas		masAreas;
 	CArrayRichViewPlaces	masPlaces;
 	CRichViewLinkEvent		mcLinkPressed;
@@ -124,6 +129,7 @@ public:
 	bool					Load(CObjectReader* pcFile) override;
 
 	void					SetColours(SRichViewColours* psColours);
+	void					SetDiagramFonts(CDiagramFonts* pcFonts);
 	SRichViewColours*		GetColours(void);
 	void					SetDocument(CRichDocument* pcDocument);
 	CRichDocument*			GetDocument(void);
