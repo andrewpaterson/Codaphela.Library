@@ -218,6 +218,10 @@ viewport's cache ([`CBlockMap::CreateCelBlitters`]).
 | [`CSpriteMap`] | cels at positions | proportional text, icons |
 | [`CGeometryMap`] | shapes in colours, and borrowed cels | text decorations, LogiCim's circuits |
 
+Each has a page of its own, made from the description beside its header: [CBaseMap](classes/CBaseMap.md),
+[CBlockMap](classes/CBlockMap.md), [CSpriteMap](classes/CSpriteMap.md), [CTileMap](classes/CTileMap.md) and
+[CGeometryMap](classes/CGeometryMap.md).
+
 A sprite map, what it derives from, what holds it and what it holds (a filled diamond owns, a hollow one shares, an
 arrow points at, a dashed arrow uses):
 

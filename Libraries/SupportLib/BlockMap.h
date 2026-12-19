@@ -29,6 +29,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "BaseMap.h"
 
 
+//Design page: Docs/libraries/supportlib/images.md
 //A map of cels drawn with blitters made for its viewport and kept in a blitter cache.
 class CBlockMap : public CBaseMap
 {

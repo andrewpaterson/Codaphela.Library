@@ -36,7 +36,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 typedef void (*MapImageCelFunction)(Ptr<CImageCel> pImageCel, int x, int y);
 
 
-//A cel drawn with its top left at a position in the map.  The cel is the map's cel at uiCel.
+//A cel drawn with its top left at a position in the map.
 struct SSprite
 {
 	SInt32Vec2	sPosition;
@@ -48,8 +48,8 @@ typedef CArrayTemplate<SSprite>					CArraySprite;
 typedef CHashMapTemplate<CImageCel*, size>		CMapImageCelIndex;
 
 
-//A map of cels at positions, such as the glyphs of text.  The sprites are plain data (not objects) so a map can hold
-//many; each cel they draw is held once, with one blitter made for it.
+//Design page: Docs/libraries/supportlib/images.md
+//A map of cels at positions, such as the glyphs of text.
 class CSpriteMap : public CBlockMap
 {
 CONSTRUCTABLE(CSpriteMap)

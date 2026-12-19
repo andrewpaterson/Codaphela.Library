@@ -29,8 +29,8 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 class CBlockMap;
 
 
-//What CMaps draws: a map draws itself onto its viewport image, the part of the map in the viewport rectangle.  Maps of
-//cels (tiles and sprites) are CBlockMaps.
+//Design page: Docs/libraries/supportlib/images.md
+//What CMaps draws: a map draws itself onto its viewport image, the part of the map in the viewport rectangle.
 class CBaseMap : public CObject
 {
 CONSTRUCTABLE(CBaseMap);

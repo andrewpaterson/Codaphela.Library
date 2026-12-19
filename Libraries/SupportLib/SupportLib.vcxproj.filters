@@ -2065,6 +2065,21 @@
     <None Include="Docs\libraries\supportlib\images.md">
       <Filter>Docs\libraries\supportlib</Filter>
     </None>
+    <None Include="BaseMap.md">
+      <Filter>Source\Map</Filter>
+    </None>
+    <None Include="BlockMap.md">
+      <Filter>Source\Map\MovableBlock</Filter>
+    </None>
+    <None Include="SpriteMap.md">
+      <Filter>Source\Map\Sprite</Filter>
+    </None>
+    <None Include="TileMap.md">
+      <Filter>Source\Map\Tile</Filter>
+    </None>
+    <None Include="GeometryMap.md">
+      <Filter>Source\Map</Filter>
+    </None>
     <None Include="Docs\libraries\supportlib\fonts.md">
       <Filter>Docs\libraries\supportlib</Filter>
     </None>

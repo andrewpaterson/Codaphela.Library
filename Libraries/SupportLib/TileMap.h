@@ -29,6 +29,8 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "BlockMap.h"
 
 
+//Design page: Docs/libraries/supportlib/images.md
+//A map of tile layers, drawn one over another in the order they were added.
 class CTileMap : public CBlockMap
 {
 CONSTRUCTABLE(CTileMap);
