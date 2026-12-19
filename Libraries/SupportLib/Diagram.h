@@ -159,7 +159,7 @@ struct SDiagramBox
 	CArrayDiagramTexts	asTexts;
 	uint8				uiStyle;		//EDiagramBoxStyle.
 	uint8				uiBorder;		//EDiagramBorder.
-	uint8				uiRing;			//In a ring diagram (CDiagramLayout::LayoutRings): 0 the centre, 1 or 2.
+	uint8				uiRing;			//In a ring diagram (CDiagramRingLayout): 0 the centre, 1 or 2.
 	int32				iDetail;		//Its lines of this detail or less are shown.
 	int32				iTypeWidth;		//Its fields' type column, set when it is measured.
 	//noinspection UnusedField: TestDiagram reads it, which the analysed solutions don't build; the IDE's class explorer is to.

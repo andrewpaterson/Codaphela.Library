@@ -39,30 +39,27 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #define DIAGRAM_RING2_TRIES			8		//Ring 2's orders tried, those crossing first.
 
 
-//A box of a ring diagram as the layout places it: its middle and size, the line joining it inwards, and for ring 2
-//the ring 1 box that line is from.
-struct SDiagramRingBox
-{
-	size		uiBox;
-	size		uiLine;			//To the centre, or to its ring 1 box; the centre has none (MAX_SIZE).
-	size		uiVia;			//Ring 2: its ring 1 box, by its place in the layout's boxes.
-	float64		x;
-	float64		y;
-	float64		fWidth;
-	float64		fHeight;
-	float64		fSpot;			//Ring 1: how far along its line from the centre its label is.
-	float64		fLabelWidth;	//Ring 1: its line's label's size; 0 if it has none.
-	float64		fLabelHeight;
-};
-
-
-//A rectangle by its middle and size: a label's.
+//A rectangle by its middle and size: a box's or a label's.
 struct SDiagramRingRect
 {
 	float64		x;
 	float64		y;
 	float64		fWidth;
 	float64		fHeight;
+};
+
+
+//A box of a ring diagram as the layout places it: its middle and size, the line joining it inwards, and for ring 2
+//the ring 1 box that line is from.
+struct SDiagramRingBox
+{
+	size				uiBox;
+	size				uiLine;			//To the centre, or to its ring 1 box; the centre has none (MAX_SIZE).
+	size				uiVia;			//Ring 2: its ring 1 box, by its place in the layout's boxes.
+	SDiagramRingRect	sRect;
+	float64				fSpot;			//Ring 1: how far along its line from the centre its label is.
+	float64				fLabelWidth;	//Ring 1: its line's label's size; 0 if it has none.
+	float64				fLabelHeight;
 };
 
 
@@ -93,7 +90,7 @@ typedef CArrayTemplate<SDiagramRingSegment>	CArrayDiagramRingSegments;
 
 
 //Design page: Docs/libraries/supportlib/diagrams.md
-//Lays a diagram out in rings (the class explorer's and the class pages' diagrams, DiagramPlan.txt C5): the centre
+//Lays a diagram out in rings (the class explorer's and the class pages' diagrams): the centre
 //box (uiRing 0) in the middle, ring 1 on an ellipse round it, packed by box size and spread evenly, and each ring 1
 //line's label sliding along it, from six tenths of the way out, nearer and further in turn, until clear of the boxes
 //and the other labels; only if none is free does the ring grow.  Each ring 2 box goes round the ring 1 box its line
@@ -117,9 +114,10 @@ public:
 	void			Kill(void);
 
 	bool			Layout(CDiagram* pcDiagram, CDiagramFonts* pcFonts);
+	//noinspection UnusedLibraryFunction: TestSupportLib's ring tests hold the layout to the prototype's crossings with it.
 	size			NumCrossing(void) const;
 
-	static bool		Crosses(float64 x1, float64 y1, float64 x2, float64 y2, float64 x, float64 y, float64 fWidth, float64 fHeight, float64 fMargin);
+	static bool		Crosses(const SDiagramRingSegment* psLine, const SDiagramRingRect* psRect, float64 fMargin);
 	static bool		LinesCross(SDiagramRingSegment* psFirst, SDiagramRingSegment* psSecond);
 
 protected:
@@ -137,7 +135,7 @@ protected:
 	void			Write(void);
 	void			PlaceKey(void);
 
-	static bool		Overlaps(float64 x1, float64 y1, float64 w1, float64 h1, float64 x2, float64 y2, float64 w2, float64 h2, float64 fGap);
+	static bool		Overlaps(const SDiagramRingRect* psFirst, const SDiagramRingRect* psSecond, float64 fGap);
 };
 
 

@@ -162,6 +162,32 @@ static size ReadTestDiagramRings(CArrayChars* paszNames, CDiagram* pacDiagrams, 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A line from (fX1, fY1) to (fX2, fY2); a rectangle by its middle and
+// size.
+//
+//////////////////////////////////////////////////////////////////////////
+static SDiagramRingSegment* SetTestDiagramRingSegment(SDiagramRingSegment* psSegment, float64 fX1, float64 fY1, float64 fX2, float64 fY2)
+{
+	psSegment->x1 = fX1;
+	psSegment->y1 = fY1;
+	psSegment->x2 = fX2;
+	psSegment->y2 = fY2;
+	return psSegment;
+}
+
+
+static SDiagramRingRect* SetTestDiagramRingRect(SDiagramRingRect* psRect, float64 fX, float64 fY, float64 fWidth, float64 fHeight)
+{
+	psRect->x = fX;
+	psRect->y = fY;
+	psRect->fWidth = fWidth;
+	psRect->fHeight = fHeight;
+	return psRect;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether two boxes, or a box and a label, by their top lefts and sizes,
 // overlap.
 //
@@ -193,6 +219,8 @@ static void AssertTestDiagramRings(CDiagram* pcDiagram)
 	SInt32Vec2*		psEnd;
 	SInt32Vec2		sMinimum;
 	SInt32Vec2		sMaximum;
+	SDiagramRingSegment	sSegment;
+	SDiagramRingRect	sRect;
 	size			i;
 	size			j;
 	float64			fAway;
@@ -236,7 +264,8 @@ static void AssertTestDiagramRings(CDiagram* pcDiagram)
 		}
 		psStart = psLine->asPoints.Get(0);
 		psEnd = psLine->asPoints.Get(1);
-		AssertTrue(CDiagramRingLayout::Crosses(psStart->x, psStart->y, psEnd->x, psEnd->y, psLine->sLabel.x, psLine->sLabel.y, psLine->sLabelSize.x, psLine->sLabelSize.y, 1));
+		AssertTrue(CDiagramRingLayout::Crosses(SetTestDiagramRingSegment(&sSegment, psStart->x, psStart->y, psEnd->x, psEnd->y),
+											   SetTestDiagramRingRect(&sRect, psLine->sLabel.x, psLine->sLabel.y, psLine->sLabelSize.x, psLine->sLabelSize.y), 1));
 	}
 
 	//Ring 2 on its ring 1 box's outer side: turned at most DIAGRAM_RING2_MOST_TURN from facing away from the centre,
@@ -398,27 +427,19 @@ void TestDiagramRingsCrossing(void)
 {
 	SDiagramRingSegment	sFirst;
 	SDiagramRingSegment	sSecond;
+	SDiagramRingRect	sRect;
 
-	AssertTrue(CDiagramRingLayout::Crosses(0, 0, 100, 0, 50, 0, 10, 10, 0));
-	AssertFalse(CDiagramRingLayout::Crosses(0, 0, 100, 0, 50, 20, 10, 10, 0));
-	AssertTrue(CDiagramRingLayout::Crosses(0, 0, 100, 0, 50, 20, 10, 10, 16));
-	AssertFalse(CDiagramRingLayout::Crosses(0, 0, 30, 0, 50, 0, 10, 10, 0));
+	SetTestDiagramRingSegment(&sFirst, 0, 0, 100, 0);
+	AssertTrue(CDiagramRingLayout::Crosses(&sFirst, SetTestDiagramRingRect(&sRect, 50, 0, 10, 10), 0));
+	AssertFalse(CDiagramRingLayout::Crosses(&sFirst, SetTestDiagramRingRect(&sRect, 50, 20, 10, 10), 0));
+	AssertTrue(CDiagramRingLayout::Crosses(&sFirst, &sRect, 16));
+	SetTestDiagramRingSegment(&sFirst, 0, 0, 30, 0);
+	AssertFalse(CDiagramRingLayout::Crosses(&sFirst, SetTestDiagramRingRect(&sRect, 50, 0, 10, 10), 0));
 
-	sFirst.x1 = 0;
-	sFirst.y1 = 0;
-	sFirst.x2 = 100;
-	sFirst.y2 = 100;
-	sSecond.x1 = 0;
-	sSecond.y1 = 100;
-	sSecond.x2 = 100;
-	sSecond.y2 = 0;
-	AssertTrue(CDiagramRingLayout::LinesCross(&sFirst, &sSecond));
-	sSecond.x2 = 40;
-	sSecond.y2 = 60;
-	AssertFalse(CDiagramRingLayout::LinesCross(&sFirst, &sSecond));
-	sSecond.x2 = 100;
-	sSecond.y2 = 100;
-	AssertFalse(CDiagramRingLayout::LinesCross(&sFirst, &sSecond));
+	SetTestDiagramRingSegment(&sFirst, 0, 0, 100, 100);
+	AssertTrue(CDiagramRingLayout::LinesCross(&sFirst, SetTestDiagramRingSegment(&sSecond, 0, 100, 100, 0)));
+	AssertFalse(CDiagramRingLayout::LinesCross(&sFirst, SetTestDiagramRingSegment(&sSecond, 0, 100, 40, 60)));
+	AssertFalse(CDiagramRingLayout::LinesCross(&sFirst, SetTestDiagramRingSegment(&sSecond, 0, 100, 100, 100)));
 }
 
 

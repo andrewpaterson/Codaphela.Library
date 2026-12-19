@@ -126,10 +126,10 @@ bool CDiagramRingLayout::Gather(void)
 			psRing->uiBox = i;
 			psRing->uiLine = MAX_SIZE;
 			psRing->uiVia = MAX_SIZE;
-			psRing->x = 0;
-			psRing->y = 0;
-			psRing->fWidth = psBox->sSize.x;
-			psRing->fHeight = psBox->sSize.y;
+			psRing->sRect.x = 0;
+			psRing->sRect.y = 0;
+			psRing->sRect.fWidth = psBox->sSize.x;
+			psRing->sRect.fHeight = psBox->sSize.y;
 			psRing->fSpot = 0.6;
 			psRing->fLabelWidth = 0;
 			psRing->fLabelHeight = 0;
@@ -242,9 +242,9 @@ bool CDiagramRingLayout::PlaceRing1(float64 fRadius)
 		psBox = masBoxes.Get(i);
 		for (;;)
 		{
-			psBox->x = cos(fAngle) * fRadius;
-			psBox->y = sin(fAngle) * fRadius * DIAGRAM_RING_RATIO;
-			if ((psOther == NULL) || !Overlaps(psBox->x, psBox->y, psBox->fWidth, psBox->fHeight, psOther->x, psOther->y, psOther->fWidth, psOther->fHeight, DIAGRAM_RING_BOX_GAP))
+			psBox->sRect.x = cos(fAngle) * fRadius;
+			psBox->sRect.y = sin(fAngle) * fRadius * DIAGRAM_RING_RATIO;
+			if ((psOther == NULL) || !Overlaps(&psBox->sRect, &psOther->sRect, DIAGRAM_RING_BOX_GAP))
 			{
 				break;
 			}
@@ -271,8 +271,8 @@ bool CDiagramRingLayout::PlaceRing1(float64 fRadius)
 	{
 		psBox = masBoxes.Get(i);
 		fAngle = afAngles.GetValue(i - 1) + fStep * ((float64)(i - 1) + 0.5);
-		psBox->x = cos(fAngle) * fRadius;
-		psBox->y = sin(fAngle) * fRadius * DIAGRAM_RING_RATIO;
+		psBox->sRect.x = cos(fAngle) * fRadius;
+		psBox->sRect.y = sin(fAngle) * fRadius * DIAGRAM_RING_RATIO;
 	}
 	afAngles.Kill();
 
@@ -283,12 +283,12 @@ bool CDiagramRingLayout::PlaceRing1(float64 fRadius)
 		for (j = i + 1; j <= muiRing1; j++)
 		{
 			psOther = masBoxes.Get(j);
-			if (Overlaps(psBox->x, psBox->y, psBox->fWidth, psBox->fHeight, psOther->x, psOther->y, psOther->fWidth, psOther->fHeight, DIAGRAM_RING_BOX_GAP))
+			if (Overlaps(&psBox->sRect, &psOther->sRect, DIAGRAM_RING_BOX_GAP))
 			{
 				return false;
 			}
 		}
-		if (Overlaps(psBox->x, psBox->y, psBox->fWidth, psBox->fHeight, psCentre->x, psCentre->y, psCentre->fWidth, psCentre->fHeight, DIAGRAM_RING_GAP / 2.0))
+		if (Overlaps(&psBox->sRect, &psCentre->sRect, DIAGRAM_RING_GAP / 2.0))
 		{
 			return false;
 		}
@@ -330,12 +330,12 @@ bool CDiagramRingLayout::PlaceLabels(void)
 			for (j = 0; bClear && (j <= muiRing1); j++)
 			{
 				psOther = masBoxes.Get(j);
-				bClear = !Overlaps(sRect.x, sRect.y, sRect.fWidth, sRect.fHeight, psOther->x, psOther->y, psOther->fWidth, psOther->fHeight, DIAGRAM_RING_LABEL_GAP);
+				bClear = !Overlaps(&sRect, &psOther->sRect, DIAGRAM_RING_LABEL_GAP);
 			}
 			for (j = 0; bClear && (j < masLabels.NumElements()); j++)
 			{
 				psPlaced = masLabels.Get(j);
-				bClear = !Overlaps(sRect.x, sRect.y, sRect.fWidth, sRect.fHeight, psPlaced->x, psPlaced->y, psPlaced->fWidth, psPlaced->fHeight, DIAGRAM_RING_LABEL_GAP);
+				bClear = !Overlaps(&sRect, psPlaced, DIAGRAM_RING_LABEL_GAP);
 			}
 			if (bClear)
 			{
@@ -478,8 +478,8 @@ void CDiagramRingLayout::PlaceRing2(void)
 			for (i = 0; i < uiRing2; i++)
 			{
 				psBox = masBoxes.Get(muiRing1 + 1 + i);
-				afBest.Add(psBox->x);
-				afBest.Add(psBox->y);
+				afBest.Add(psBox->sRect.x);
+				afBest.Add(psBox->sRect.y);
 			}
 			aiBestCrossed.ReInit();
 			aiBestCrossed.Copy(&aiCrossed);
@@ -512,8 +512,8 @@ void CDiagramRingLayout::PlaceRing2(void)
 	for (i = 0; i < uiRing2; i++)
 	{
 		psBox = masBoxes.Get(muiRing1 + 1 + i);
-		psBox->x = afBest.GetValue(i * 2);
-		psBox->y = afBest.GetValue(i * 2 + 1);
+		psBox->sRect.x = afBest.GetValue(i * 2);
+		psBox->sRect.y = afBest.GetValue(i * 2 + 1);
 		if (aiBestCrossed.GetValue(i) != 0)
 		{
 			muiCrossing++;
@@ -573,30 +573,30 @@ size CDiagramRingLayout::PlaceRing2Order(CArrayInt* paiOrder, CArrayInt* paiCros
 	{
 		psBox = masBoxes.Get(muiRing1 + 1 + paiOrder->GetValue(i));
 		psVia = masBoxes.Get(psBox->uiVia);
-		fAway = atan2(psVia->y, psVia->x);
+		fAway = atan2(psVia->sRect.y, psVia->sRect.x);
 		iBest = -1;
-		fBestX = psVia->x + cos(fAway) * DIAGRAM_RING_GAP;
-		fBestY = psVia->y + sin(fAway) * DIAGRAM_RING_GAP * DIAGRAM_RING_RATIO;
+		fBestX = psVia->sRect.x + cos(fAway) * DIAGRAM_RING_GAP;
+		fBestY = psVia->sRect.y + sin(fAway) * DIAGRAM_RING_GAP * DIAGRAM_RING_RATIO;
 		for (uiSpot = 0; uiSpot < masSpots.NumElements(); uiSpot++)
 		{
 			psSpot = masSpots.Get(uiSpot);
-			psBox->x = psVia->x + cos(fAway + psSpot->fTurn) * psSpot->fDistance;
-			psBox->y = psVia->y + sin(fAway + psSpot->fTurn) * psSpot->fDistance * DIAGRAM_RING_RATIO;
+			psBox->sRect.x = psVia->sRect.x + cos(fAway + psSpot->fTurn) * psSpot->fDistance;
+			psBox->sRect.y = psVia->sRect.y + sin(fAway + psSpot->fTurn) * psSpot->fDistance * DIAGRAM_RING_RATIO;
 			bClear = true;
 			for (j = 0; bClear && (j <= muiRing1); j++)
 			{
 				psOther = masBoxes.Get(j);
-				bClear = !Overlaps(psBox->x, psBox->y, psBox->fWidth, psBox->fHeight, psOther->x, psOther->y, psOther->fWidth, psOther->fHeight, DIAGRAM_RING_GAP / 3.0);
+				bClear = !Overlaps(&psBox->sRect, &psOther->sRect, DIAGRAM_RING_GAP / 3.0);
 			}
 			for (j = 0; bClear && (j < aiPlaced.NumElements()); j++)
 			{
 				psOther = masBoxes.Get(muiRing1 + 1 + aiPlaced.GetValue(j));
-				bClear = !Overlaps(psBox->x, psBox->y, psBox->fWidth, psBox->fHeight, psOther->x, psOther->y, psOther->fWidth, psOther->fHeight, DIAGRAM_RING_BOX_GAP);
+				bClear = !Overlaps(&psBox->sRect, &psOther->sRect, DIAGRAM_RING_BOX_GAP);
 			}
 			for (j = 0; bClear && (j < masLabels.NumElements()); j++)
 			{
 				psLabel = masLabels.Get(j);
-				bClear = !Overlaps(psBox->x, psBox->y, psBox->fWidth, psBox->fHeight, psLabel->x, psLabel->y, psLabel->fWidth, psLabel->fHeight, DIAGRAM_RING_BOX_GAP);
+				bClear = !Overlaps(&psBox->sRect, psLabel, DIAGRAM_RING_BOX_GAP);
 			}
 			if (!bClear)
 			{
@@ -606,16 +606,16 @@ size CDiagramRingLayout::PlaceRing2Order(CArrayInt* paiOrder, CArrayInt* paiCros
 			if ((iBest < 0) || (iCrossed < iBest))
 			{
 				iBest = iCrossed;
-				fBestX = psBox->x;
-				fBestY = psBox->y;
+				fBestX = psBox->sRect.x;
+				fBestY = psBox->sRect.y;
 				if (iCrossed == 0)
 				{
 					break;
 				}
 			}
 		}
-		psBox->x = fBestX;
-		psBox->y = fBestY;
+		psBox->sRect.x = fBestX;
+		psBox->sRect.y = fBestY;
 		if (iBest < 0)
 		{
 			//No spot was clear of the boxes: the first, facing away.
@@ -657,7 +657,7 @@ int CDiagramRingLayout::CountCrossings(SDiagramRingBox* psBox, CArrayInt* paiPla
 	for (j = 0; j <= muiRing1; j++)
 	{
 		psOther = masBoxes.Get(j);
-		if ((psOther != psVia) && Crosses(sLine.x1, sLine.y1, sLine.x2, sLine.y2, psOther->x, psOther->y, psOther->fWidth, psOther->fHeight, DIAGRAM_RING_LINE_CLEAR))
+		if ((psOther != psVia) && Crosses(&sLine, &psOther->sRect, DIAGRAM_RING_LINE_CLEAR))
 		{
 			iBoxes++;
 		}
@@ -665,7 +665,7 @@ int CDiagramRingLayout::CountCrossings(SDiagramRingBox* psBox, CArrayInt* paiPla
 	for (j = 0; j < paiPlaced->NumElements(); j++)
 	{
 		psOther = masBoxes.Get(muiRing1 + 1 + paiPlaced->GetValue(j));
-		if (Crosses(sLine.x1, sLine.y1, sLine.x2, sLine.y2, psOther->x, psOther->y, psOther->fWidth, psOther->fHeight, DIAGRAM_RING_LINE_CLEAR))
+		if (Crosses(&sLine, &psOther->sRect, DIAGRAM_RING_LINE_CLEAR))
 		{
 			iBoxes++;
 		}
@@ -673,7 +673,7 @@ int CDiagramRingLayout::CountCrossings(SDiagramRingBox* psBox, CArrayInt* paiPla
 	for (j = 0; j < masLabels.NumElements(); j++)
 	{
 		psLabel = masLabels.Get(j);
-		if (Crosses(sLine.x1, sLine.y1, sLine.x2, sLine.y2, psLabel->x, psLabel->y, psLabel->fWidth, psLabel->fHeight, DIAGRAM_RING_LINE_CLEAR))
+		if (Crosses(&sLine, psLabel, DIAGRAM_RING_LINE_CLEAR))
 		{
 			iBoxes++;
 		}
@@ -681,7 +681,7 @@ int CDiagramRingLayout::CountCrossings(SDiagramRingBox* psBox, CArrayInt* paiPla
 	for (j = 0; j < pasDrawn->NumElements(); j++)
 	{
 		psDrawn = pasDrawn->Get(j);
-		if (Crosses(psDrawn->x1, psDrawn->y1, psDrawn->x2, psDrawn->y2, psBox->x, psBox->y, psBox->fWidth, psBox->fHeight, DIAGRAM_RING_LINE_CLEAR))
+		if (Crosses(psDrawn, &psBox->sRect, DIAGRAM_RING_LINE_CLEAR))
 		{
 			iBoxes++;
 		}
@@ -706,22 +706,22 @@ void CDiagramRingLayout::Edge(SDiagramRingBox* psBox, float64 fToX, float64 fToY
 	float64	fScale;
 	float64	fScaleY;
 
-	fDx = fToX - psBox->x;
-	fDy = fToY - psBox->y;
+	fDx = fToX - psBox->sRect.x;
+	fDy = fToY - psBox->sRect.y;
 	if ((fDx == 0) && (fDy == 0))
 	{
-		*pfX = psBox->x;
-		*pfY = psBox->y;
+		*pfX = psBox->sRect.x;
+		*pfY = psBox->sRect.y;
 		return;
 	}
-	fScale = (fDx != 0) ? (psBox->fWidth / 2) / fabs(fDx) : -1;
-	fScaleY = (fDy != 0) ? (psBox->fHeight / 2) / fabs(fDy) : -1;
+	fScale = (fDx != 0) ? (psBox->sRect.fWidth / 2) / fabs(fDx) : -1;
+	fScaleY = (fDy != 0) ? (psBox->sRect.fHeight / 2) / fabs(fDy) : -1;
 	if ((fScale < 0) || ((fScaleY >= 0) && (fScaleY < fScale)))
 	{
 		fScale = fScaleY;
 	}
-	*pfX = psBox->x + fDx * fScale;
-	*pfY = psBox->y + fDy * fScale;
+	*pfX = psBox->sRect.x + fDx * fScale;
+	*pfY = psBox->sRect.y + fDy * fScale;
 }
 
 
@@ -732,8 +732,20 @@ void CDiagramRingLayout::Edge(SDiagramRingBox* psBox, float64 fToX, float64 fToY
 //////////////////////////////////////////////////////////////////////////
 void CDiagramRingLayout::LineOf(SDiagramRingBox* psFrom, SDiagramRingBox* psTo, SDiagramRingSegment* psLine)
 {
-	Edge(psFrom, psTo->x, psTo->y, &psLine->x1, &psLine->y1);
-	Edge(psTo, psFrom->x, psFrom->y, &psLine->x2, &psLine->y2);
+	Edge(psFrom, psTo->sRect.x, psTo->sRect.y, &psLine->x1, &psLine->y1);
+	Edge(psTo, psFrom->sRect.x, psFrom->sRect.y, &psLine->x2, &psLine->y2);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A point of the layout in the diagram's units, rounded to the nearest.
+//
+//////////////////////////////////////////////////////////////////////////
+//noinspection HelperBypassed: the helper found is LogiCim's circuit view's, which SupportLib can't call.
+static SInt32Vec2 DiagramRingPoint(float64 fX, float64 fY)
+{
+	return SInt32Vec2((int32)floor(fX + 0.5), (int32)floor(fY + 0.5));
 }
 
 
@@ -758,7 +770,7 @@ void CDiagramRingLayout::Write(void)
 	{
 		psRing = masBoxes.Get(i);
 		psBox = mpcDiagram->GetBox(psRing->uiBox);
-		psBox->sPosition = SInt32Vec2((int32)floor(psRing->x - psRing->fWidth / 2 + 0.5), (int32)floor(psRing->y - psRing->fHeight / 2 + 0.5));
+		psBox->sPosition = DiagramRingPoint(psRing->sRect.x - psRing->sRect.fWidth / 2, psRing->sRect.y - psRing->sRect.fHeight / 2);
 		psBox->bPlaced = true;
 	}
 	for (i = 0; i < mpcDiagram->NumLines(); i++)
@@ -773,8 +785,8 @@ void CDiagramRingLayout::Write(void)
 			continue;
 		}
 		LineOf(masBoxes.Get(uiFrom), masBoxes.Get(uiTo), &sSegment);
-		*psLine->asPoints.Add() = SInt32Vec2((int32)floor(sSegment.x1 + 0.5), (int32)floor(sSegment.y1 + 0.5));
-		*psLine->asPoints.Add() = SInt32Vec2((int32)floor(sSegment.x2 + 0.5), (int32)floor(sSegment.y2 + 0.5));
+		*psLine->asPoints.Add() = DiagramRingPoint(sSegment.x1, sSegment.y1);
+		*psLine->asPoints.Add() = DiagramRingPoint(sSegment.x2, sSegment.y2);
 	}
 	for (i = 1; i <= muiRing1; i++)
 	{
@@ -786,7 +798,7 @@ void CDiagramRingLayout::Write(void)
 		psLine = mpcDiagram->GetLine(psRing->uiLine);
 		LabelRect(psRing, psRing->fSpot, &sRect);
 		psLine->bLabelPlaced = true;
-		psLine->sLabel = SInt32Vec2((int32)floor(sRect.x + 0.5), (int32)floor(sRect.y + 0.5));
+		psLine->sLabel = DiagramRingPoint(sRect.x, sRect.y);
 		psLine->sLabelSize = SInt32Vec2((int32)sRect.fWidth, (int32)sRect.fHeight);
 	}
 }
@@ -831,22 +843,23 @@ void CDiagramRingLayout::PlaceKey(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether two rectangles, by their middles and sizes, come within fGap.
+// Whether two rectangles come within fGap.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CDiagramRingLayout::Overlaps(float64 x1, float64 y1, float64 w1, float64 h1, float64 x2, float64 y2, float64 w2, float64 h2, float64 fGap)
+bool CDiagramRingLayout::Overlaps(const SDiagramRingRect* psFirst, const SDiagramRingRect* psSecond, float64 fGap)
 {
-	return (fabs(x1 - x2) * 2 < w1 + w2 + 2 * fGap) && (fabs(y1 - y2) * 2 < h1 + h2 + 2 * fGap);
+	return (fabs(psFirst->x - psSecond->x) * 2 < psFirst->fWidth + psSecond->fWidth + 2 * fGap) &&
+		   (fabs(psFirst->y - psSecond->y) * 2 < psFirst->fHeight + psSecond->fHeight + 2 * fGap);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the line from (x1, y1) to (x2, y2) passes within fMargin of the
-// rectangle by its middle and size (Liang-Barsky clipping).
+// Whether the line passes within fMargin of the rectangle (Liang-Barsky
+// clipping).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CDiagramRingLayout::Crosses(float64 x1, float64 y1, float64 x2, float64 y2, float64 x, float64 y, float64 fWidth, float64 fHeight, float64 fMargin)
+bool CDiagramRingLayout::Crosses(const SDiagramRingSegment* psLine, const SDiagramRingRect* psRect, float64 fMargin)
 {
 	float64	afP[4];
 	float64	afQ[4];
@@ -855,14 +868,14 @@ bool CDiagramRingLayout::Crosses(float64 x1, float64 y1, float64 x2, float64 y2,
 	float64	fR;
 	int		i;
 
-	afP[0] = -(x2 - x1);
-	afQ[0] = x1 - (x - fWidth / 2 - fMargin);
-	afP[1] = x2 - x1;
-	afQ[1] = x + fWidth / 2 + fMargin - x1;
-	afP[2] = -(y2 - y1);
-	afQ[2] = y1 - (y - fHeight / 2 - fMargin);
-	afP[3] = y2 - y1;
-	afQ[3] = y + fHeight / 2 + fMargin - y1;
+	afP[0] = -(psLine->x2 - psLine->x1);
+	afQ[0] = psLine->x1 - (psRect->x - psRect->fWidth / 2 - fMargin);
+	afP[1] = psLine->x2 - psLine->x1;
+	afQ[1] = psRect->x + psRect->fWidth / 2 + fMargin - psLine->x1;
+	afP[2] = -(psLine->y2 - psLine->y1);
+	afQ[2] = psLine->y1 - (psRect->y - psRect->fHeight / 2 - fMargin);
+	afP[3] = psLine->y2 - psLine->y1;
+	afQ[3] = psRect->y + psRect->fHeight / 2 + fMargin - psLine->y1;
 	fLow = 0;
 	fHigh = 1;
 	for (i = 0; i < 4; i++)
@@ -898,9 +911,9 @@ bool CDiagramRingLayout::Crosses(float64 x1, float64 y1, float64 x2, float64 y2,
 // Which side of the line the point is on: the sign of their cross product.
 //
 //////////////////////////////////////////////////////////////////////////
-static float64 DiagramRingSide(SDiagramRingSegment* psLine, float64 x, float64 y)
+static float64 DiagramRingSide(SDiagramRingSegment* psLine, float64 fX, float64 fY)
 {
-	return (psLine->x2 - psLine->x1) * (y - psLine->y1) - (psLine->y2 - psLine->y1) * (x - psLine->x1);
+	return (psLine->x2 - psLine->x1) * (fY - psLine->y1) - (psLine->y2 - psLine->y1) * (fX - psLine->x1);
 }
 
 
