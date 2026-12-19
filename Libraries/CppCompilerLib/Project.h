@@ -61,6 +61,7 @@ public:
 	void				SetSkipFailedDirectives(bool bSkip);
 	void				SetFullPathErrors(bool bFullPaths);
 	CHeaderFile*		GetIncludeFile(char* szAbsoluteFileName);
+	void				ForgetCachedHeaders(void);
 	void				CreatePost(void);
 	void				WritePost(CTranslationUnit* pcTU);
 	CTranslationUnit*	Start(SProcessIter* psIter, char* szConfiguration);

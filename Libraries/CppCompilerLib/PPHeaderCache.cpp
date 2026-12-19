@@ -201,22 +201,18 @@ void SPPCachedHeader::AddFile(CSourceFile* pcFile)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether anything the header kept of its own came from or points into
-// any of papcFiles (NoteFiles).
+// any of pcFiles (NoteFiles).
 //
 //////////////////////////////////////////////////////////////////////////
-bool SPPCachedHeader::Refers(CArrayPPHeaderFiles* papcFiles)
+bool SPPCachedHeader::Refers(CHashSetPPHeaderFiles* pcFiles)
 {
 	size	i;
-	size	j;
 
 	for (i = 0; i < apcFiles.NumElements(); i++)
 	{
-		for (j = 0; j < papcFiles->NumElements(); j++)
+		if (pcFiles->HasKey(apcFiles.Get(i)))
 		{
-			if (*apcFiles.Get(i) == *papcFiles->Get(j))
-			{
-				return true;
-			}
+			return true;
 		}
 	}
 	return false;
@@ -403,12 +399,21 @@ void CPPHeaderCache::Forget(CArrayPPHeaderFiles* papcFiles)
 	SPPHeaderSegment*					psSegment;
 	bool								bChanged;
 	CArrayTemplatePtr<SPPCachedHeader>	apsKept;
+	CHashSetPPHeaderFiles				cFiles;
+
+	//A set, not the array: a project's every header is forgotten at once (a workspace index's, once its units are
+	//done), and every header kept was compared with each of them.
+	cFiles.Init();
+	for (i = 0; i < papcFiles->NumElements(); i++)
+	{
+		cFiles.Add(papcFiles->Get(i));
+	}
 
 	mcMutex.Lock();
 	for (i = 0; i < mapsHeaders.NumElements(); i++)
 	{
 		psHeader = mapsHeaders.GetPtr(i);
-		psHeader->bForget = psHeader->Refers(papcFiles);
+		psHeader->bForget = psHeader->Refers(&cFiles);
 	}
 
 	//A child is usually kept before its includers, but replaying needn't keep that order.
@@ -448,6 +453,7 @@ void CPPHeaderCache::Forget(CArrayPPHeaderFiles* papcFiles)
 	mapsHeaders.Kill();
 	memcpy(&mapsHeaders, &apsKept, sizeof(mapsHeaders));
 	mcMutex.Unlock();
+	cFiles.Kill();
 }
 
 

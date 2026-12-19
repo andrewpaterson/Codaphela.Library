@@ -387,6 +387,47 @@ void CProject::WritePost(CTranslationUnit* pcTU)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The headers' output the cache keeps for this project's units is
+// forgotten, and the headers it found are unloaded (their text, tokens
+// and lines; a header given contents keeps them).  No other project's
+// unit can replay them: a cached header is keyed by this project's own
+// header files.  Their next unit preprocesses and loads them again.  Not
+// while one of this project's units is being preprocessed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CProject::ForgetCachedHeaders(void)
+{
+	CArrayPPHeaderFiles	apcFiles;
+	SMapIterator		sIter;
+	CHeaderFile*		pcHeader;
+	CSourceFile*		pcFile;
+	size				i;
+
+	apcFiles.Init();
+	mcIncludeFiles.Lock();
+	pcHeader = mcIncludeFiles.StartIteration(&sIter);
+	while (pcHeader)
+	{
+		pcFile = pcHeader;
+		apcFiles.Add(&pcFile);
+		pcHeader = mcIncludeFiles.Iterate(&sIter);
+	}
+	mcIncludeFiles.Unlock();
+
+	if (mpcHeaderCache)
+	{
+		mpcHeaderCache->Forget(&apcFiles);
+	}
+	for (i = 0; i < apcFiles.NumElements(); i++)
+	{
+		(*apcFiles.Get(i))->Unload();
+	}
+	apcFiles.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CProject::AddHeaderFiles(char* szDirectoryName, bool bIncludeSubDirectories, bool bSystem)

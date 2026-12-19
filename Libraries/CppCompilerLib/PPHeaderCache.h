@@ -24,6 +24,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/ArrayTemplatePtr.h"
 #include "BaseLib/MemoryStackExtended.h"
 #include "BaseLib/HashMapTemplate.h"
+#include "BaseLib/HashSetTemplate.h"
 #include "BaseLib/Mutex.h"
 #include "PreprocessedTokens.h"
 #include "NameSet.h"
@@ -119,6 +120,7 @@ typedef CArrayTemplate<SPPHeaderEvent>			CArrayPPHeaderEvents;
 typedef CArrayTemplate<SPPHeaderName>			CArrayPPHeaderNames;
 typedef CArrayTemplate<SPPHeaderSegment>		CArrayPPHeaderSegments;
 typedef CArrayTemplate<CSourceFile*>			CArrayPPHeaderFiles;
+typedef CHashSetTemplate<CSourceFile*>			CHashSetPPHeaderFiles;
 
 
 //A header's preprocessed output, as one unit made it (with what it included), which another unit that includes the
@@ -155,7 +157,7 @@ struct SPPCachedHeader
 	void	Kill(void);
 	char*	AddString(const char* szText, size uiLength);
 	void	NoteFiles(void);
-	bool	Refers(CArrayPPHeaderFiles* papcFiles);
+	bool	Refers(CHashSetPPHeaderFiles* pcFiles);
 	void	AddFile(CSourceFile* pcFile);
 };
 
