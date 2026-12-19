@@ -106,6 +106,7 @@ public:
 	size					NumNodes(void);
 	bool					Fits(void) const;
 	EGraphDirection			GetLaidOutDirection(void) const;
+	//noinspection UnusedLibraryFunction: TestWindowLib (TestRichView) finds where the preview drew a box's text through it.
 	Ptr<CRichDiagramDraw>	GetDraw(void);
 
 	void					SetRequiredSize(void) override;
