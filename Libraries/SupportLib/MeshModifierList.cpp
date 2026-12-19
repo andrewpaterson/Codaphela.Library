@@ -137,3 +137,32 @@ const char* GetMeshModifierName(CMeshModifier* pcModifier)
 	}
 	return gasMeshModifierList[uiIndex].szName;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Made with any settings, as MakeListedMeshModifier makes one, then given
+// the modifier's.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMeshModifier> CopyListedMeshModifier(CMeshModifier* pcModifier)
+{
+	Ptr<CMeshModifier>	pCopy;
+	size				uiIndex;
+	int32				i;
+	int32				iNumParameters;
+
+	uiIndex = FindStringInTable(pcModifier->ClassName(), &gasMeshModifierList[0].szClassName, sizeof(gasMeshModifierList[0]), NumListedMeshModifiers());
+	if (uiIndex == ARRAY_ELEMENT_NOT_FOUND)
+	{
+		return NULL;
+	}
+
+	pCopy = gasMeshModifierList[uiIndex].fMake();
+	iNumParameters = pcModifier->NumParameters();
+	for (i = 0; i < iNumParameters; i++)
+	{
+		pCopy->SetParameterValue(i, pcModifier->GetParameterValue(i));
+	}
+	return pCopy;
+}

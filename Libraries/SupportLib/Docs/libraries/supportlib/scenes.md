@@ -501,6 +501,9 @@ mesh's rollout is its faces, corners, UV layers and skins.  It acts on every edi
 change event, for [`CSceneCanvasDraw::SceneChanged`], and posts the faces before and after and how long the stacks took.
 On WindowInputTester's scene page, Goober's 6,134 faces are 3,768 after edge collapse at its default in 8 ms (Release
 x64), so a change is made again on the window's thread.  How it was built is [`SceneViewLib/ModifierStackPlan.txt`].
+Its list is SupportLib's, 3ds Max's Modifier List ([`MakeListedMeshModifier`]); every listed modifier's settings are its
+parameters, so [`CopyListedMeshModifier`] can make another of a listed modifier's class with its parameters, for a thread
+that runs the copy while the first is changed (HCP65-Sculpt's bakes).
 
 ### Picking
 

@@ -1225,7 +1225,8 @@ void TestMeshModifierParametersQuantise(void)
 // The list a panel adds modifiers from: in its names' order, each made of
 // its class with its parameters at their defaults, a distance's a share of
 // the size given; a modifier's name is its name in the list, or its
-// class's.
+// class's.  A copy is another of its class with its parameters, and a
+// modifier not in the list has none.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshModifierList(void)
@@ -1235,7 +1236,9 @@ void TestMeshModifierList(void)
 	Ptr<CMeshModifier>				pModifier;
 	Ptr<CMeshEdgeCollapse>			pCollapse;
 	Ptr<CMeshTestSameModifier>		pSame;
+	Ptr<CMeshModifier>				pCopy;
 	int32							i;
+	int32							j;
 	int32							iNumListed;
 	int32							iCollapse;
 
@@ -1273,10 +1276,37 @@ void TestMeshModifierList(void)
 
 	pSame = OMalloc<CMeshTestSameModifier>();
 	AssertString("CMeshTestSameModifier", GetMeshModifierName(&pSame));
+	AssertNull(&CopyListedMeshModifier(&pSame));
+
+	pCollapse->SetParameterValue(0, 0.07);
+	pCollapse->SetParameterValue(3, 2.5);
+	pCopy = CopyListedMeshModifier(&pCollapse);
+	AssertString("CMeshEdgeCollapse", pCopy->ClassName());
+	AssertFalse(pCopy == pCollapse);
+	AssertInt(pCollapse->NumParameters(), pCopy->NumParameters());
+	for (j = 0; j < pCopy->NumParameters(); j++)
+	{
+		AssertDouble(pCollapse->GetParameterValue(j), pCopy->GetParameterValue(j), 6);
+	}
+	for (i = 0; i < iNumListed; i++)
+	{
+		pModifier = MakeListedMeshModifier(i, 3.0);
+		for (j = 0; j < pModifier->NumParameters(); j++)
+		{
+			pModifier->SetParameterValue(j, pModifier->GetParameter(j)->fMaximum);
+		}
+		pCopy = CopyListedMeshModifier(&pModifier);
+		AssertString(pModifier->ClassName(), pCopy->ClassName());
+		for (j = 0; j < pModifier->NumParameters(); j++)
+		{
+			AssertDouble(pModifier->GetParameterValue(j), pCopy->GetParameterValue(j), 6);
+		}
+	}
 
 	pModifier = NULL;
 	pCollapse = NULL;
 	pSame = NULL;
+	pCopy = NULL;
 }
 
 
