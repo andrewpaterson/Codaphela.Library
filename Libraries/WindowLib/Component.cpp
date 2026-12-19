@@ -291,11 +291,11 @@ bool CComponent::DrawChildren(void)
 	size			uiSize;
 
 	//Every paint walks every component: a Ptr made for each, which the array holds anyway, was most of what a small
-	//paint cost on the HCP65.
+	//paint cost on the HCP65.  &Get(i) makes one too, a temporary freed at once (HCP65's DRGViewerFixes F4 step 3).
 	uiSize = maChildren.NumElements();
 	for (i = 0; i < uiSize; i++)
 	{
-		pcComponent = &maChildren.Get(i);
+		pcComponent = maChildren.GetPlain(i);
 		if (IsChildDrawn(pcComponent) && pcComponent->IsDrawn())
 		{
 			bResult = pcComponent->Draw();
@@ -377,10 +377,11 @@ void CComponent::PrepareDraw(bool bDrawn, bool bClipped, CInt32Rect* pcClip)
 		bChildClipped = true;
 	}
 
+	//Plain pointers, as DrawChildren's.
 	uiSize = maChildren.NumElements();
 	for (i = 0; i < uiSize; i++)
 	{
-		pcComponent = &maChildren.Get(i);
+		pcComponent = maChildren.GetPlain(i);
 		pcComponent->PrepareDraw(bDrawn && IsChildDrawn(pcComponent), bChildClipped, &cChildClip);
 	}
 }

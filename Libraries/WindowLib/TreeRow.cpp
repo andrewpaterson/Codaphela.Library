@@ -463,7 +463,8 @@ bool CTreeRow::IsDrawn(void) const
 //////////////////////////////////////////////////////////////////////////
 //
 // The chevron and the icon only if the node shown has them, and only the
-// labels that are its.
+// labels that are its.  Asked for each child on every paint, so it looks
+// at plain pointers (&Get(i) makes a Ptr).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CTreeRow::IsChildDrawn(CComponent* pcChild)
@@ -480,18 +481,18 @@ bool CTreeRow::IsChildDrawn(CComponent* pcChild)
 	}
 	for (i = 0; i < muiNumLabels; i++)
 	{
-		if (pcChild == &maLabels.Get(i))
+		if (pcChild == maLabels.GetPlain(i))
 		{
 			return true;
 		}
-		if (mbStruck && (i < maStrikes.NumElements()) && (pcChild == &maStrikes.Get(i)))
+		if (mbStruck && (i < maStrikes.NumElements()) && (pcChild == maStrikes.GetPlain(i)))
 		{
 			return true;
 		}
 	}
 	for (i = 0; (i < maCells.NumElements()) && (i < maiCellLefts.NumElements()); i++)
 	{
-		if (pcChild == &maCells.Get(i))
+		if (pcChild == maCells.GetPlain(i))
 		{
 			return true;
 		}
