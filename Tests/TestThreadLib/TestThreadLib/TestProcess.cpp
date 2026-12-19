@@ -378,7 +378,9 @@ void TestProcessMissing(void)
 {
 	CProcess		cProcess;
 	CArrayChars		aszLines;
+#ifdef _WIN32
 	SLogConfig		sLogConfig;
+#endif
 
 	aszLines.Init();
 	cProcess.Init();
