@@ -671,6 +671,7 @@ void CImageBlitter::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CImageBlitter::Class(void)
 {
+	Transient();  //Made again, for the image as it is, when it is needed: never saved.
 	U_Unknown(CArrayOffsetImageRowBlitter, macRowBlitters);
 	W_Pointer(mwSourceCel);
 	M_Pointer(mpDestImage);
@@ -684,6 +685,7 @@ void CImageBlitter::Class(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Never called: a blitter is transient (Class).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CImageBlitter::Save(CObjectWriter* pcFile)

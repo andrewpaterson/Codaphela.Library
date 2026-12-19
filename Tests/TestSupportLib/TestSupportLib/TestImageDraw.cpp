@@ -2,6 +2,9 @@
 #include <string.h>
 #include <stdlib.h>
 #include "BaseLib/GlobalDataTypesIO.h"
+#include "BaseLib/FileUtil.h"
+#include "BaseLib/CodabaseFactory.h"
+#include "BaseLib/SequenceFactory.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/ArrayObject.h"
 #include "SupportLib/ImageReader.h"
@@ -2259,6 +2262,89 @@ void TestImageDrawStrokePicture(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An image's blitter cache and its blitters are transient: a saved image
+// is saved without them, loads with no cache and makes a new one, and a
+// blitter made for a stored image leaves it clean.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestImageDrawBlitterCacheNotSaved(void)
+{
+	CFileUtil					cFileUtil;
+	CCodabase*					pcDatabase;
+	CSequence*					pcSequence;
+	Ptr<CImage>					pImage;
+	Ptr<CImage>					pSource;
+	Ptr<CImageCel>				pCel;
+	Ptr<CImageCelBlitterCache>	pCache;
+	Ptr<CImageBlitter>			pBlitter;
+	OIndex						oiCache;
+	OIndex						oiBlitter;
+	char						szDirectory[] = "Output" _FS_ "ImageDraw" _FS_ "BlitterCache";
+
+	cFileUtil.RemoveDir(szDirectory);
+	AssertTrue(cFileUtil.TouchDir(szDirectory));
+	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	AssertTrue(pcDatabase->Open());
+	ObjectsInit(pcDatabase, pcSequence);
+	gcObjects.AddConstructor<CImage>();
+
+	pImage = ONMalloc<CImage>("Image", 4, 4, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pImage->Black();
+	ORoot()->Add(pImage);
+	pCache = pImage->GetBlitterCache();
+	AssertTrue(pCache->IsTransient());
+	AssertTrue(ObjectsFlush());
+	AssertFalse(pImage->IsDirty());
+
+	//A blitter made for the stored image points at it, but isn't saved among its holders: the image stays clean.
+	pSource = CreateDrawCelSourceImage(6, 4);
+	pCel = OMalloc<CImageCel>(pSource);
+	pBlitter = pCache->CreateImageBlitter(pCel);
+	AssertTrue(pBlitter.IsNotNull());
+	AssertTrue(pBlitter->IsTransient());
+	AssertFalse(pImage->IsDirty());
+	oiCache = pCache->GetIndex();
+	oiBlitter = pBlitter->GetIndex();
+
+	//The cel and its source aren't reachable from the root (a flush would find them with nowhere to go); the blitter
+	//still is, through the image's cache.
+	pCel = NULL;
+	pSource = NULL;
+	AssertTrue(ObjectsFlush());
+	AssertTrue(pcDatabase->Contains("Image"));
+	AssertFalse(pcDatabase->Contains(oiCache));
+	AssertFalse(pcDatabase->Contains(oiBlitter));
+
+	pBlitter = NULL;
+	pCache = NULL;
+	pImage = NULL;
+	ObjectsKill(false);
+
+	//Loaded again, the image has no cache: it makes a new one when one is asked for.
+	ObjectsInit(pcDatabase, pcSequence);
+	gcObjects.AddConstructor<CImage>();
+	pImage = gcObjects.Get<CImage>("Image");
+	AssertTrue(pImage.IsNotNull());
+	AssertInt(4, pImage->GetWidth());
+	pCache = pImage->GetBlitterCache();
+	AssertTrue(pCache.IsNotNull());
+	AssertTrue(pCache->GetIndex() != oiCache);
+	AssertTrue(pCache->Matches(pImage));
+
+	pCache = NULL;
+	pImage = NULL;
+	AssertTrue(ObjectsFlush());
+	ObjectsKill(false);
+	AssertTrue(pcDatabase->Close());
+	SafeKill(pcDatabase);
+	SafeKill(pcSequence);
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestImageDraw(void)
@@ -2300,6 +2386,7 @@ void TestImageDraw(void)
 	TestImageDrawBlitterCacheFreedTogether();
 
 	ObjectsKill(false);
+	TestImageDrawBlitterCacheNotSaved();
 	DataIOKill();
 
 	TestStatistics();

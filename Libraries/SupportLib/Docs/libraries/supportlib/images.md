@@ -117,6 +117,10 @@ The lifetimes:
 [`CImageDraw::DrawCel`], WindowLib's image and maps canvas draws, and the maps below all take their blitters from
 the destination's cache.  Before the cache, [`CImageDraw::DrawCel`] made a blitter for every draw.
 
+A cache and its blitters are [transient objects](../standardlib/objects.md#transient-objects): never saved.  A saved
+image, or a map, holding one is saved with NULL in its place and makes a new one when it is next asked for, and a
+blitter made for a stored image doesn't mark the image dirty (`TestImageDrawBlitterCacheNotSaved`).
+
 ### A destination that isn't an image of colours
 
 A blitter can only draw into an image whose colours it knows.  A canvas of palette entries (the HCP65's) is drawn
@@ -273,7 +277,7 @@ is a subclass named after its vector, `C<Type>Rect`.
 |---|---|
 | [`TestSupportLib/TestImage.cpp`] | the copier over pairs of layouts against a copy a pixel at a time, and which way each is copied; a source whose data moves between rows; an image into itself |
 | [`TestSupportLib/TestImageResampler.cpp`] | the filters: bilinear's integer and float maths, bicubic's overshoot, the smart filter's edges, the box's averages (halving, an eighth, thirds) and flat images staying flat, the modifier keeping the channels |
-| [`TestSupportLib/TestImageDraw.cpp`] | boxes (the whole image's outline too), lines, shapes, a translucent polyline blended once at its corners and each cap's and join's pixels, semicircle symmetry, cels onto every format, sizing, the blitter cache's lifetimes (cel freed first, destination first, shared cels, freed together); with `STROKE_PICTURES` set it saves a picture of its strokes, to look at |
+| [`TestSupportLib/TestImageDraw.cpp`] | boxes (the whole image's outline too), lines, shapes, a translucent polyline blended once at its corners and each cap's and join's pixels, semicircle symmetry, cels onto every format, sizing, the blitter cache's lifetimes (cel freed first, destination first, shared cels, freed together) and that it isn't saved; with `STROKE_PICTURES` set it saves a picture of its strokes, to look at |
 | [`TestSupportLib/TestVectorPath.cpp`] | cubic flattening and its area, [`FlattenVectorCubic`]'s points; each cap and join of a stroke, closed and open, a doubled point, a turn back, a dot, measured by the area its coverage adds up to; ellipse arcs' points, edges and ends |
 | [`TestSupportLib/TestMaps.cpp`] | tile and sprite maps, shared cels, clipped blits; a destination's blitter drawing its runs into pixels pointed at anew, clipped, and refused for another colour order or sizing |
 | [`TestSupportLib/TestGeometryMap.cpp`] | every command, opacity, viewports, colour orders, bounds; with `STROKE_PICTURES` set a picture of its lines and polylines |
@@ -324,7 +328,9 @@ is a subclass named after its vector, `C<Type>Rect`.
 - Formats without a row blitter have no blitter at all: an accessor based fallback is a stub in
   [`CImageBlitter::CreateImageRowBlitters`].
 - Saving maps: every map's Save and Load return false ([`CTileMap::Save`], [`CSpriteMap::Save`],
-  [`CGeometryMap::Save`]), so an object graph holding a map can't be saved.
+  [`CGeometryMap::Save`]), so an object graph holding a map can't be saved.  Their caches and blitters are transient,
+  so saving them is no longer what stops it: the cels and glyphs a map holds can't be saved ([`CImageCel::Save`] and
+  [`CGlyph::Save`] return false), and a map's viewport image would be saved with it.
 - [`CSpriteMap::BeginChange`] and [`CSpriteMap::EndChange`] are empty.
 - Whether plain sprites made laying text out faster wasn't measured.
 - The IDE's pictures on the site show its jewels' ticks, chevrons and arrows as drawn before one path each, a few

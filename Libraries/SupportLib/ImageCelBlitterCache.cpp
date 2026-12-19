@@ -24,6 +24,7 @@ void CImageCelBlitterCache::Init(Ptr<CImage> pDestImage)
 //////////////////////////////////////////////////////////////////////////
 void CImageCelBlitterCache::Class(void)
 {
+	Transient();  //Made again, with its blitters, when it is needed: never saved, and a pointer to it is saved as NULL.
 	M_Embedded(maBlitters);
 	M_Pointer(mpDestImage);
 	U_Pointer(mpcDestination);
@@ -41,6 +42,7 @@ void CImageCelBlitterCache::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Never called: a cache is transient (Class).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CImageCelBlitterCache::Save(CObjectWriter* pcFile)
