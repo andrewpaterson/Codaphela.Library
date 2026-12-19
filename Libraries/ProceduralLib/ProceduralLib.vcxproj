@@ -27,6 +27,7 @@
     <ClCompile Include="MeshShapeEditor.cpp" />
     <ClCompile Include="MeshShapeNormals.cpp" />
     <ClCompile Include="ShapeDisplaced.cpp" />
+    <ClCompile Include="SolidColour.cpp" />
     <ClCompile Include="SolidFlat.cpp" />
     <ClCompile Include="SolidGradient.cpp" />
     <ClCompile Include="SolidNoise.cpp" />
@@ -36,6 +37,7 @@
     <ClCompile Include="SolidAdjust.cpp" />
     <ClCompile Include="SolidMerge.cpp" />
     <ClCompile Include="SolidMask.cpp" />
+    <ClCompile Include="SolidValue.cpp" />
     <ClCompile Include="SolidWarp.cpp" />
     <ClCompile Include="SolidMaterials.cpp" />
     <ClCompile Include="SolidBricks.cpp" />
@@ -54,6 +56,7 @@
     <ClInclude Include="MeshShapeEditor.h" />
     <ClInclude Include="MeshShapeNormals.h" />
     <ClInclude Include="ShapeDisplaced.h" />
+    <ClInclude Include="SolidColour.h" />
     <ClInclude Include="SolidFlat.h" />
     <ClInclude Include="SolidGradient.h" />
     <ClInclude Include="SolidNoise.h" />
@@ -63,6 +66,7 @@
     <ClInclude Include="SolidAdjust.h" />
     <ClInclude Include="SolidMerge.h" />
     <ClInclude Include="SolidMask.h" />
+    <ClInclude Include="SolidValue.h" />
     <ClInclude Include="SolidWarp.h" />
     <ClInclude Include="SolidMaterials.h" />
     <ClInclude Include="SolidBricks.h" />

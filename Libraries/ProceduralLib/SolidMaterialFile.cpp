@@ -32,6 +32,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SolidCells.h"
 #include "SolidChannel.h"
 #include "SolidCombine.h"
+#include "SolidColour.h"
 #include "SolidFlat.h"
 #include "SolidGradient.h"
 #include "SolidMask.h"
@@ -39,6 +40,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SolidNoise.h"
 #include "SolidRamp.h"
 #include "SolidSlope.h"
+#include "SolidValue.h"
 #include "SolidWarp.h"
 #include "SolidMaterialFile.h"
 
@@ -168,6 +170,8 @@ void AddSolidTextureConstructors(void)
 	gcObjects.AddConstructor<CSolidWarp>();
 	gcObjects.AddConstructor<CSolidChannel>();
 	gcObjects.AddConstructor<CSolidCombine>();
+	gcObjects.AddConstructor<CSolidValue>();
+	gcObjects.AddConstructor<CSolidColour>();
 	gcObjects.AddConstructor<CSphere>();
 	gcObjects.AddConstructor<CBox>();
 	gcObjects.AddConstructor<CShapeUnion>();

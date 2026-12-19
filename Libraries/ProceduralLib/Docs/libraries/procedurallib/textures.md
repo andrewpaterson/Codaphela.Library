@@ -85,6 +85,8 @@ missing.
 | Header | Class | Gives |
 |---|---|---|
 | [`ProceduralLib/SolidFlat.h`] | CSolidFlat | one sample everywhere |
+| [`ProceduralLib/SolidValue.h`] | [`CSolidValue`] | one number everywhere, a grey raised by it: a node editor's Value node |
+| [`ProceduralLib/SolidColour.h`] | [`CSolidColour`] | one colour everywhere: a node editor's RGB node |
 | [`ProceduralLib/SolidGradient.h`] | CSolidGradient | a value rising from a plane, round an axis (rings) or out from a point; once, as a saw or as a wave; its exact mean over the texel |
 | [`ProceduralLib/SolidNoise.h`] | CSolidNoise | a fractal sum as a value, 0 to 1 |
 | [`ProceduralLib/SolidCells.h`] | CSolidCells | F1, F2 - F1 (0 along cells' edges) or the cell's own number |

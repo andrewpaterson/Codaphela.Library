@@ -3,12 +3,15 @@
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/NamedObjectFile.h"
+#include "ProceduralLib/SolidColour.h"
 #include "ProceduralLib/SolidFlat.h"
 #include "ProceduralLib/SolidGradient.h"
 #include "ProceduralLib/SolidMaterialFile.h"
 #include "ProceduralLib/SolidMaterials.h"
+#include "ProceduralLib/SolidMerge.h"
 #include "ProceduralLib/SolidNoise.h"
 #include "ProceduralLib/SolidRamp.h"
+#include "ProceduralLib/SolidValue.h"
 #include "ProceduralLib/SolidWarp.h"
 #include "TestLib/Assert.h"
 #include "SolidSampling.h"
@@ -279,6 +282,69 @@ void TestSolidMaterialFile(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A value is a grey of its brightness raised by it, and a colour its
+// colour, opaque and flat, everywhere.  A material of the two multiplied
+// is read back from its file with them as they were, of their classes.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSolidValueAndColour(void)
+{
+	char			szDirectory[] = "Output" _FS_ "TestSolidValueAndColour";
+	char			szFile[] = "Output" _FS_ "TestSolidValueAndColour" _FS_ "Inputs";
+	CFileUtil		cFileUtil;
+	SSolidSample	sSample;
+	size			i;
+
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
+	AssertTrue(cFileUtil.TouchDir(szDirectory));
+
+	DataIOInit();
+	ObjectsInit();
+	{
+		Ptr<CSolidValue>	pValue;
+		Ptr<CSolidColour>	pColour;
+		Ptr<CSolidMerge>	pMerge;
+		Ptr<CSolidMerge>	pRead;
+
+		pValue = OMalloc<CSolidValue>(0.25f);
+		pColour = OMalloc<CSolidColour>(0.8f, 0.4f, 0.2f);
+		for (i = 0; i < 4; i++)
+		{
+			TestSolidMaterialFileSample(pValue, i, &sSample);
+			AssertFloat(0.25f, sSample.sColour.x, 6);
+			AssertFloat(0.25f, sSample.sColour.z, 6);
+			AssertFloat(1.0f, sSample.sColour.w, 6);
+			AssertFloat(0.25f, sSample.fHeight, 6);
+			TestSolidMaterialFileSample(pColour, i, &sSample);
+			AssertFloat(0.8f, sSample.sColour.x, 6);
+			AssertFloat(0.4f, sSample.sColour.y, 6);
+			AssertFloat(0.2f, sSample.sColour.z, 6);
+			AssertFloat(1.0f, sSample.sColour.w, 6);
+			AssertFloat(0.0f, sSample.fHeight, 6);
+		}
+
+		pMerge = OMalloc<CSolidMerge>(SM_Multiply, pValue, pColour);
+		AssertTrue(WriteSolidMaterial(pMerge, szFile));
+		pRead = ReadSolidMaterial(szFile);
+		AssertTrue(pRead.IsNotNull());
+		AssertTrue(dynamic_cast<CSolidValue*>(&pRead->mpFirst) != NULL);
+		AssertTrue(dynamic_cast<CSolidColour*>(&pRead->mpSecond) != NULL);
+		AssertFloat(0.25f, ((CSolidValue*)&pRead->mpFirst)->mfValue, 6);
+		AssertFloat(0.4f, ((CSolidColour*)&pRead->mpSecond)->msColour.y, 6);
+		TestSolidMaterialFileSample(pRead, 2, &sSample);
+		AssertFloat(0.2f, sSample.sColour.x, 5);
+		AssertFloat(0.05f, sSample.sColour.z, 5);
+	}
+	ObjectsDiscard();
+	ObjectsKill(false);
+	DataIOKill();
+
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSolidMaterials(void)
@@ -298,6 +364,7 @@ void TestSolidMaterials(void)
 	DataIOKill();
 
 	TestSolidMaterialFile();
+	TestSolidValueAndColour();
 
 	TestStatistics();
 }

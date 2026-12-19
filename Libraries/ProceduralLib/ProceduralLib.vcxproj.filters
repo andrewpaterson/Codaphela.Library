@@ -42,6 +42,12 @@
     <ClCompile Include="ShapeDisplaced.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="SolidColour.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="SolidValue.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="SolidFlat.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -117,6 +123,12 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="ShapeDisplaced.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="SolidColour.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="SolidValue.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="SolidFlat.h">
