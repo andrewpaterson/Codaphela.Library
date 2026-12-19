@@ -133,7 +133,9 @@ agree. A gyroid had 9 pinched corners on a uniform grid and 12 on the octree, an
 ## Shape to mesh
 
 CMeshShapeEditor is a [`CMeshSourceModifier`] holding a `Ptr<CShape>`, so it sits on a [`CMeshEditor`]'s stack, and
-a change to the shape meshes it again. A primitive with a mesh editor of its own ([`CShape::AddMesh`]: sphere, box,
+a change to the shape meshes it again. Its parameters ([`CMeshModifier::GetParameter`]) are the isosurface's four,
+for a panel to show: the smallest and largest cells and the centre tolerance as distances, shares of the shape's
+size, and the split angle in degrees; a smallest cell of no size makes nothing. A primitive with a mesh editor of its own ([`CShape::AddMesh`]: sphere, box,
 cylinder, cone, tube, torus) is that editor's mesh exactly, 32 segments round its circles. Anything else is an
 isosurface: CIsosurfaceOctree over the shape's bounds grown by a smallest cell, split at 30 degrees and a centre
 tolerance of a tenth of the smallest cell. A shape with endless bounds (a half space) and no editor makes nothing.
@@ -175,6 +177,16 @@ Counts from TestProceduralLib when each step was built (2026-11-15), at cells of
 
 On the octree, cells 1 to 0.0625: a sphere has a quarter of a uniform grid's corners and a box half, a V notch a
 third of the largest cell is kept, and a gyroid cut by a sphere is closed with none of its own faces folded.
+
+What the smallest cell costs (Release x64, 2026-12-20, one thread): a union of two spheres of radius 1 and 0.8, the
+largest cell 0.8, the split angle 30 degrees and the centre tolerance a tenth of the smallest cell:
+
+| Smallest cell | 0.1 | 0.05 | 0.025 | 0.0125 | 0.01 | 0.00625 |
+|---|---|---|---|---|---|---|
+| Milliseconds | 17 | 47 | 209 | 340 | 552 | 1,162 |
+| Faces | 3,688 | 5,368 | 16,452 | 25,116 | 37,748 | 72,834 |
+
+So a panel's least smallest cell is a hundredth of the shape's size ([`MESH_SHAPE_LEAST_CELL`]): about half a second.
 
 ## Known limits
 

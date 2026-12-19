@@ -26,6 +26,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define MESH_SHAPE_SEGMENTS			32			//Around a primitive's circles.
 #define MESH_SHAPE_SPLIT_ANGLE		(0.5236f)	//30 degrees, between the normals in a cell of the octree.
+#define MESH_SHAPE_LEAST_CELL		0.01		//The smallest cell's least a panel shows, a share of the shape's size.
 
 
 //Meshes any CShape (Isosurface.txt, step 8.7; ShapePlan.txt, section 5), as a source modifier, so it sits on a CMeshEditor's
@@ -35,6 +36,10 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //than mfSplitAngle or a cell's centre is more than mfCentreTolerance from what its corners predict.  A shape with endless
 //bounds (a half space) and no editor makes nothing.  It makes faces only; CMeshShapeNormals after it gives them normals from the
 //shape, smooth across curves however coarse the faces and sharp at creases.
+//
+//Its parameters are the isosurface's four (a panel shows them: HCP65-Sculpt's base row, SculptPlan.txt M5): the smallest and
+//largest cells and the centre tolerance as distances, shares of the shape's size, and the split angle in degrees.  A primitive
+//meshed by its own editor doesn't use them.  A smallest cell of no size makes nothing, as the octree would never end.
 //Design page: Docs/libraries/procedurallib/isosurface.md
 class CMeshShapeEditor : public CMeshSourceModifier
 {
@@ -56,6 +61,11 @@ public:
 	int		ExpectedCornerChunkSize(void) override;
 
 	void	Generate(CMeshEditor* pcMeshEditor) override;
+
+protected:
+	const SMeshModifierParameter*	GetParameters(int32* piNumParameters) override;
+	float64							ReadParameter(int32 iIndex) override;
+	void							WriteParameter(int32 iIndex, float64 fValue) override;
 };
 
 

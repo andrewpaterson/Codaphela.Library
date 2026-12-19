@@ -22,6 +22,18 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MeshShapeEditor.h"
 
 
+//Shares of the shape's size (the radius of a unit sphere), as a panel shows a distance: the defaults are HCP65-Sculpt's.
+//The smallest cell's least is where a union of two spheres about a unit across takes half a second to mesh, with the
+//centre tolerance a tenth of it (isosurface.md, "What it measured").
+static const SMeshModifierParameter gasMeshShapeEditorParameters[] =
+{
+	{ "Smallest cell",		MMPK_Float,	MMPU_Distance,	MESH_SHAPE_LEAST_CELL,	0.5,	0.05,	NULL,	0 },
+	{ "Largest cell",		MMPK_Float,	MMPU_Distance,	0.05,					2.0,	0.8,	NULL,	0 },
+	{ "Split angle",		MMPK_Float,	MMPU_Degrees,	1.0,					90.0,	30.0,	NULL,	0 },
+	{ "Centre tolerance",	MMPK_Float,	MMPU_Distance,	0.0005,					0.05,	0.005,	NULL,	0 },
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -103,7 +115,7 @@ void CMeshShapeEditor::Generate(CMeshEditor* pcMeshEditor)
 	mpShape->GetBounds(&sBounds);
 	if (sBounds.IsEmpty() || (sBounds.sMaximum.x >= FLOAT32_BOUNDS_LARGEST) || (sBounds.sMinimum.x <= -FLOAT32_BOUNDS_LARGEST) ||
 		(sBounds.sMaximum.y >= FLOAT32_BOUNDS_LARGEST) || (sBounds.sMinimum.y <= -FLOAT32_BOUNDS_LARGEST) ||
-		(sBounds.sMaximum.z >= FLOAT32_BOUNDS_LARGEST) || (sBounds.sMinimum.z <= -FLOAT32_BOUNDS_LARGEST))
+		(sBounds.sMaximum.z >= FLOAT32_BOUNDS_LARGEST) || (sBounds.sMinimum.z <= -FLOAT32_BOUNDS_LARGEST) || (mfSmallest <= 0.0f))
 	{
 		return;
 	}
@@ -117,3 +129,46 @@ void CMeshShapeEditor::Generate(CMeshEditor* pcMeshEditor)
 	cOctree.Kill();
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const SMeshModifierParameter* CMeshShapeEditor::GetParameters(int32* piNumParameters)
+{
+	*piNumParameters = (int32)(sizeof(gasMeshShapeEditorParameters) / sizeof(gasMeshShapeEditorParameters[0]));
+	return gasMeshShapeEditorParameters;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The split angle in degrees; it's kept in radians.
+//
+//////////////////////////////////////////////////////////////////////////
+float64 CMeshShapeEditor::ReadParameter(int32 iIndex)
+{
+	switch (iIndex)
+	{
+	case 0:		return mfSmallest;
+	case 1:		return mfLargest;
+	case 2:		return mfSplitAngle * MESH_MODIFIER_DEGREES;
+	default:	return mfCentreTolerance;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshShapeEditor::WriteParameter(int32 iIndex, float64 fValue)
+{
+	switch (iIndex)
+	{
+	case 0:		mfSmallest = (float32)fValue;								break;
+	case 1:		mfLargest = (float32)fValue;								break;
+	case 2:		mfSplitAngle = (float32)(fValue / MESH_MODIFIER_DEGREES);	break;
+	default:	mfCentreTolerance = (float32)fValue;						break;
+	}
+}

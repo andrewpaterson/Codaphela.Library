@@ -130,6 +130,79 @@ void TestMeshShapeEditorIsosurface(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Its parameters are the isosurface's four, the angle in degrees: read
+// as Init left them, and set they're what it meshes with, a smaller
+// smallest cell and centre tolerance more faces and a larger split
+// angle fewer.  The
+// defaults are shares of a size.  A smallest cell of no size makes
+// nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshShapeEditorParameters(void)
+{
+	Ptr<CMeshEditor>		pEditor;
+	Ptr<CMeshShapeEditor>	pShapeEditor;
+	Ptr<CShapeUnion>		pUnion;
+	SFloat32Vec3			sCentre;
+	int						iFaces;
+	int						iFiner;
+
+	pUnion = OMalloc<CShapeUnion>();
+	sCentre.Init(-0.5f, 0.0f, 0.0f);
+	pUnion->Add(OMalloc<CSphere>(&sCentre, 1.0f));
+	sCentre.Init(0.6f, 0.1f, 0.0f);
+	pUnion->Add(OMalloc<CSphere>(&sCentre, 0.8f));
+	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pShapeEditor = pEditor->AddModifier<CMeshShapeEditor>(pUnion, 0.1f, 0.8f);
+
+	AssertInt(4, pShapeEditor->NumParameters());
+	AssertString("Smallest cell", pShapeEditor->GetParameter(0)->szName);
+	AssertInt(MMPU_Distance, pShapeEditor->GetParameter(0)->eUnits);
+	AssertInt(MMPU_Distance, pShapeEditor->GetParameter(1)->eUnits);
+	AssertInt(MMPU_Degrees, pShapeEditor->GetParameter(2)->eUnits);
+	AssertInt(MMPU_Distance, pShapeEditor->GetParameter(3)->eUnits);
+	AssertTrue(pShapeEditor->GetParameter(4) == NULL);
+	AssertDouble(0.1, pShapeEditor->GetParameterValue(0), 6);
+	AssertDouble(0.8, pShapeEditor->GetParameterValue(1), 6);
+	AssertDouble(30.0, pShapeEditor->GetParameterValue(2), 3);
+	AssertDouble(0.01, pShapeEditor->GetParameterValue(3), 6);
+	iFaces = pEditor->GetOutput()->NumFaces();
+
+	pShapeEditor->SetParameterValue(0, 0.05);
+	pShapeEditor->SetParameterValue(3, 0.005);
+	AssertFloat(0.05f, pShapeEditor->mfSmallest, 6);
+	AssertFloat(0.005f, pShapeEditor->mfCentreTolerance, 6);
+	pEditor->mcModifiers.Touch();
+	iFiner = pEditor->GetOutput()->NumFaces();
+	AssertTrue(iFiner > iFaces);
+
+	//With the centre tolerance loose, the angle splits the cells.
+	pShapeEditor->SetParameterValue(3, 0.05);
+	pEditor->mcModifiers.Touch();
+	iFaces = pEditor->GetOutput()->NumFaces();
+	pShapeEditor->SetParameterValue(2, 60.0);
+	AssertFloat(MESH_SHAPE_SPLIT_ANGLE * 2.0f, pShapeEditor->mfSplitAngle, 4);
+	AssertDouble(60.0, pShapeEditor->GetParameterValue(2), 3);
+	pEditor->mcModifiers.Touch();
+	AssertTrue(pEditor->GetOutput()->NumFaces() < iFaces);
+
+	pShapeEditor->SetParameterValue(1, 0.4);
+	AssertFloat(0.4f, pShapeEditor->mfLargest, 6);
+
+	pShapeEditor->SetParameterDefaults(2.0);
+	AssertDouble(0.1, pShapeEditor->GetParameterValue(0), 6);
+	AssertDouble(1.6, pShapeEditor->GetParameterValue(1), 6);
+	AssertDouble(30.0, pShapeEditor->GetParameterValue(2), 3);
+	AssertDouble(0.01, pShapeEditor->GetParameterValue(3), 6);
+
+	pShapeEditor->SetParameterValue(0, 0.0);
+	pEditor->mcModifiers.Touch();
+	AssertInt(0, pEditor->GetOutput()->NumFaces());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The modifier holds its shape: a change to the shape and a Touch mesh it
 // again, and the shape goes when the editor does.  A half space, with no
 // editor and endless bounds, makes nothing.
@@ -184,6 +257,8 @@ void TestMeshShapeEditor(void)
 	TestMeshShapeEditorPrimitive();
 	ObjectsFlush();
 	TestMeshShapeEditorIsosurface();
+	ObjectsFlush();
+	TestMeshShapeEditorParameters();
 	ObjectsFlush();
 	TestMeshShapeEditorHoldsShape();
 	ObjectsDiscard();
