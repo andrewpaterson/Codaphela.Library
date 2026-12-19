@@ -63,7 +63,9 @@ embedded in a transient one is too).  A transient object is held, walked and fre
 [`CBaseObject::NeedsSaving`] is false for it, so a flush passes it by, and [`CObjectWriter::WriteDependent`], which
 writes every pointer (fields, the members of collections, and holders lists), writes a pointer to one as NULL.  A saved
 object holding one loads with NULL in its place, and an object a transient one points at is saved without it among its
-holders.  The mark is the class's, so nothing pointing at a transient object says so.
+holders.  So pointing a transient object at an object, or away from one, doesn't mark that object dirty
+([`CPointer::IsHolderSaved`]): a stored image a blitter is made for isn't written again for it.  The mark is the
+class's, so nothing pointing at a transient object says so.
 
 Saving one directly ([`CObjects::ForceSave`], or a serialiser given it) is an error, logged; its `Flush` returns true,
 as there is nothing of it to save.  A saved class can't embed a transient one, because an embedded object is saved

@@ -344,6 +344,54 @@ void TestTransientObjectsSaveAndLoad(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A transient object isn't in the holders lists of the objects it points
+// at, so pointing it at a clean stored object, or away from one, leaves
+// that object clean.  A saved holder marks it dirty.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTransientObjectsLeaveTargetsClean(void)
+{
+	CFileUtil						cFileUtil;
+	STestTransientObjects			sStore;
+	Ptr<CRoot>						pRoot;
+	Ptr<CTestTransientHolder>		pHolder;
+	Ptr<CTestTransientCache>		pCache;
+	Ptr<CString>					pTarget;
+
+	cFileUtil.RemoveDir(TRANSIENT_OBJECTS_DIRECTORY);
+
+	sStore.Init();
+	pRoot = ORoot();
+	pTarget = ONMalloc<CString>("Target", "target");
+	pRoot->Add(pTarget);
+	pCache = OMalloc<CTestTransientCache>();
+	AssertTrue(ObjectsFlush());
+	AssertFalse(pTarget->IsDirty());
+
+	pCache->mpTarget = pTarget;
+	AssertFalse(pTarget->IsDirty());
+	AssertSize(2, pTarget->NumHeapFroms());
+	pCache->mpTarget = NULL;
+	AssertFalse(pTarget->IsDirty());
+	AssertSize(1, pTarget->NumHeapFroms());
+
+	pHolder = OMalloc<CTestTransientHolder>();
+	pHolder->mpName = pTarget;
+	AssertTrue(pTarget->IsDirty());
+
+	pHolder = NULL;
+	pCache = NULL;
+	pTarget = NULL;
+	pRoot = NULL;
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+
+	cFileUtil.RemoveDir(TRANSIENT_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Flush is quiet about a transient object, as there is nothing of it to
 // save; saving one directly is an error.
 //
@@ -422,6 +470,7 @@ void TestTransientObjects(void)
 	DataIOInit();
 
 	TestTransientObjectsSaveAndLoad();
+	TestTransientObjectsLeaveTargetsClean();
 	TestTransientObjectsSaveDirectly();
 	TestTransientObjectsEmbedded();
 

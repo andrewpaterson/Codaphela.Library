@@ -138,6 +138,7 @@ private:
 	void				AssignObjectLocking(CEmbeddedObject* pcObject);
 	bool				IsAllThreadsOwn(CEmbeddedObject* pcNewObject);
 	bool				IsFieldAcross(CEmbeddedObject* pcOldObject);
+	bool				IsHolderSaved(void);
 	void				PointFieldAcross(CEmbeddedObject* pcOldObject);
 	CEmbeddedObject*	Dehollow(CEmbeddedObject* pcObject);
 	CEmbeddedObject*	LoadObject(void) const;
