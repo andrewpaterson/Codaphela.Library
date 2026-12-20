@@ -1,5 +1,5 @@
 Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); a plan of its own, the database evolver part of it, not part of HCP65-Sculpt's EditorPlan.txt or its stages (the user 2026-12-20); Q1 and Q5 answered 2026-12-20 (a major and a minor version), Q4 and Q7 (a schema object, its format frozen), Q2 (every class checked at open), Q3 (a class ID the store's schema object gives, in each record in place of the name: the class's type number, made stable), Q8 (each layer of a stack numbers its own classes, translated as a record is read), Q6 (evolution rules written by hand, given a changed class's old fields as a map); Q9 (the evolver changes the database where it is), Q10 (its rules in a table in the evolver program), Q11 (one major version a run), Q12 (a rule sees other objects as real objects, evolved already), Q13 (a rule reaching an object in the middle of its own rule sees it as it stands), and the evolver's two kinds of rule, FieldChange and InstanceChange, class renames and deprecated classes, Q14 (the evolver keeps, for the run, which instance each merged one lives on in): every question answered; read through again 2026-12-20, which corrected what later answers had left stale and found problems R1 to R12 (at the end), R1 to R5 answered the same day and R6 to R12 for the build
-Waiting on the user: when to come back to it; R13 (an evolution that stops part way, now that it commits in batches)
+Waiting on the user: when to come back to it
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
 =====================================================================================
@@ -142,8 +142,10 @@ S6. The database evolver: a separate program that walks a database or level file
     so that they can be rejigged to fit the new class schema before being saved."  So:
     - It runs as a process of its own over a whole database (or level file), never as a program opens one.
     - It changes the database where it is (Q9): the records of changed classes are rewritten in many small commits,
-      batched to some size (R8), not in one.  So a run that stops part way leaves the database part evolved: R13.
-      It takes no backup: that is up to whoever runs it.
+      batched to some size (R8), not in one.  The first batch marks the schema object as being evolved, from which
+      major version to which; the last takes the mark off and leaves the new schema.  A run that stops part way
+      leaves the database part evolved and marked: every program and the evolver refuse it, and it isn't gone on
+      with (R13).  The evolver takes no backup: that is up to whoever runs it, and a run that stops needs one.
     - It reads each record by the old schema object.  A record whose class is the same in both schemas, and every
       class embedded in it at any depth, is left as it is.  A class counts as changed if a class embedded in it has
       (R3): a record holds its embedded objects' fields within it, so their change is its change, and each class
@@ -463,4 +465,7 @@ R13. An evolution that stops part way (a crash, a rule that fails, the power), n
     refused by every program and by the evolver, and whoever ran it restores their backup and runs it again.
     (b) It can be gone on with: the mark, the old schema, the instances done and the merged instances' data are kept
     in the database as the run goes, each in the batch it belongs to, and taken out by the last; the evolver run
-    again goes on from them.  Open.
+    again goes on from them.
+    Answered 2026-12-20: (a).  So what is the run's stays the run's (the instances done, the old schema as read, the
+    merged instances' data), nothing is kept for going on, and a backup is needed in practice, which is the user's
+    to take (Q9).
