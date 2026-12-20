@@ -663,8 +663,8 @@ The compiler accepts these, which C++14 refuses:
   class in a `throw(...)` list.
 - A pointer to a member function declared `noexcept` and given a function that isn't, and a local
   pointer or reference to a function initialised so: only the IDE's check, [`CCPPCheck`], refuses
-  the local one ([except.spec] p5).  g++ takes the pointer to a member function and the reference
-  too.
+  the local one ([except.spec] p5).  g++ 13 with `-std=c++14` takes all of them, a global too;
+  clang 18 refuses them all (tried).
 - Microsoft's `throw(...)`, which allows anything, as `noexcept(false)` does.
 
 It differs in what these do:
