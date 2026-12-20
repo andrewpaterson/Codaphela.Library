@@ -9,6 +9,20 @@ window to present those pixels in, its input, a clipboard and a cursor, through 
 backend library implements for each platform.  So a window looks the same on every platform, and a test can run a
 window off screen and compare its frames pixel for pixel.
 
+## Pages
+
+| Page | Covers |
+|---|---|
+| [Layout](layout.md) | sizes, containers, the grid, alignment, clipping, scroll panes and lists |
+| [Components](components.md) | the widgets: labels, buttons, form widgets, popups, menus, dialogs, toolbars and tool tips |
+| [Docking](docking.md) | tool windows and documents docked, tabbed, floated and auto hidden |
+| [The Text Area](text-area.md) | the text editor component |
+| [The Diff View](diff-view.md) | two texts side by side with their differences |
+| [The Rich View](rich-view.md) | a formatted page, read only, as the Markdown preview shows it |
+| [Drawing and Speed](drawing.md) | canvases, painting, partial redraw |
+| [Input, Focus, Keys and the Clipboard](input.md) | the window's input, focus, commands and their keys, the keymap file, and the clipboard and its history |
+| [Backends](backends.md) | Windows, X11 and the off-screen reference |
+
 ## The window
 
 A [`CWindow`] is the root of a tree of components.  It holds:
@@ -82,20 +96,6 @@ canvas and a [`CNativeClipboard`].  There are three backends:
 Sound works the same way: a window given a [`CNativeSoundFactory`] has a [`CSoundMixer`] mixing on its own thread,
 played by [`CWinWaveoutSoundFactory`] on Windows or PulseAudio ([`PulseAudioLib/PulseAudioSoundFactory.h`]) on
 Linux.  See [Backends](backends.md).
-
-## Pages
-
-| Page | Covers |
-|---|---|
-| [Layout](layout.md) | sizes, containers, the grid, alignment, clipping, scroll panes and lists |
-| [Components](components.md) | the widgets: labels, buttons, form widgets, popups, menus, dialogs, toolbars and tool tips |
-| [Docking](docking.md) | tool windows and documents docked, tabbed, floated and auto hidden |
-| [The Text Area](text-area.md) | the text editor component |
-| [The Diff View](diff-view.md) | two texts side by side with their differences |
-| [The Rich View](rich-view.md) | a formatted page, read only, as the Markdown preview shows it |
-| [Drawing and Speed](drawing.md) | canvases, painting, partial redraw |
-| [Input, Focus, Keys and the Clipboard](input.md) | the window's input, focus, commands and their keys, the keymap file, and the clipboard and its history |
-| [Backends](backends.md) | Windows, X11 and the off-screen reference |
 
 ## Decisions
 

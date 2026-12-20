@@ -31,6 +31,10 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
   `Libraries/MicroprocessorLib/Docs/65c64/emulator.md`.  The website (MkDocs, `../HCP65/Website`) gathers every
   repository's `Docs` folders through its `mkdocs.yml`'s `extra.sources`; `../HCP65/Website/DocsPlan.txt` is the
   plan for the documentation.  Read a library's design pages before changing it.
+- A library's home page (`Docs/libraries/<lib>/index.md`) has its Pages section straight after the introduction: a
+  table, `| Page | Covers |`, a row each page wrapping to three lines at most, the Classes page last once the library
+  has one.  It has no Decisions section (the user: "it reads really strangely"); a decision goes on the design page
+  it is about.
 - A design page's main classes name it in their headers, one line above the class, `//Design page: Docs/...`
   (`DocsPlan.txt` G1); a new design page adds it to its own.
 - A class's description, `Name.md` beside `Name.h` (a `##` section a class, a `###` section a member), is made into

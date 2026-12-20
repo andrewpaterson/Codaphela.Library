@@ -6,14 +6,6 @@ a graph of objects: SupportLib's images, fonts and meshes, WindowLib's windows a
 circuits, the HCP65 IDE, LogiCim and HCP65-Sculpt.  It compiles for the 65C64 and the W65C816 too, and its tests run
 there (TestStandardLib65).
 
-## The object system
-
-An object is a [`CObject`], made with [`OMalloc`] and pointed at by [`Ptr`]s.  Each object knows what points at it,
-and is freed the moment nothing reachable from the root ([`ORoot`]) or from the stack reaches it, in an order that
-lets each `Free` still use what it needs.  Collections of objects ([`CArrayObject`], [`CSetObject`], [`CMapObject`],
-[`CIndexObject`]) take part as pointer fields do.  Objects are saved to and loaded from the Codabase by index or by
-name; an object in the database but not in memory is a hollow that loads it when used.
-
 ## Pages
 
 | Page | Covers |
@@ -22,6 +14,14 @@ name; an object in the database but not in memory is a hollow that loads it when
 | [Weak References](weak-references.md) | [`Weak`] and [`CArrayWeakObject`]: finding objects without keeping them; makers of native resources as objects |
 | [Objects and Threads](threads.md) | using objects from several threads: the lock, readers and writers, workers' own object systems |
 | [Codabase](../baselib/codabase.md) | storing objects: saving, loading, hollows, flushing |
+
+## The object system
+
+An object is a [`CObject`], made with [`OMalloc`] and pointed at by [`Ptr`]s.  Each object knows what points at it,
+and is freed the moment nothing reachable from the root ([`ORoot`]) or from the stack reaches it, in an order that
+lets each `Free` still use what it needs.  Collections of objects ([`CArrayObject`], [`CSetObject`], [`CMapObject`],
+[`CIndexObject`]) take part as pointer fields do.  Objects are saved to and loaded from the Codabase by index or by
+name; an object in the database but not in memory is a hollow that loads it when used.
 
 ## Its parts
 

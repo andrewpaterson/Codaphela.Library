@@ -10,6 +10,18 @@ Its house style is the one every library follows: classes with Init and Kill ins
 destructors, the library's own primitive types ([`BaseLib/PrimitiveTypes.h`]), memory through a [`CMallocator`], and
 a template written once and compiled once where it can be.
 
+## Pages
+
+| Page | Covers |
+|---|---|
+| [Choosing a Container](choosing.md) | which container for which need and what each costs, a row for every container class: read it before writing or picking one |
+| [Containers](containers.md) | the array templates and their size policies; strings; hash maps and sets; the queue, heap, union-find and red-black tree |
+| [Memory](memory.md) | mallocators; the general and data memories; free lists and slabs; the TLSF allocator; what profiling found |
+| [Numbers and Lines](numbers-and-lines.md) | [`CNumber`] in packed BCD, and the line geometry from Logicim |
+| [Parsers and Markup](parsers-and-markup.md) | the text parser; the XML, JSON and YAML parsers; the markup tree |
+| [The Codabase](codabase.md) | the object database |
+| [Classes](classes/index.md) | BaseLib's described classes, each with a page of its members and what each does |
+
 ## The parts
 
 The project's filter tree ([`BaseLib/BaseLib.vcxproj.filters`]) groups the files like this:
@@ -73,6 +85,9 @@ natural form counted in [`size`] and a large one counted in [`lsize`] for this r
 aligns 64 bit types to 4 bytes in structs and MSVC to 8, so [`ALIGN_64`] and [`MSVC_ALIGN`] make g++ match MSVC: structs
 read and written as raw bytes have one layout on both.
 
+New code stays 64 bit clean: [`size`] for sizes and counts, and explicit casts to fixed width types for file and API
+fields.  MSVC x64 treats narrowing a [`size_t`] (C4267) as an error, where Win32 only warns at level 4.
+
 Files are the same in 32 and 64 bit builds.  [`CFileWriter::WriteSize`] writes four bytes, and
 [`CFileReader::ReadSize(lsize*)`] sign extends them, so all ones reads back as [`MAX_SIZE`].  Container headers are
 written field by field in the 32 bit layout ([`ARRAY_FILE_POINTER_SIZE`] for an array of pointers' element size,
@@ -82,29 +97,3 @@ written as their raw bytes.
 The Release builds on Linux add `-U_FORTIFY_SOURCE` and `-fno-lifetime-dse` to match what MSVC does: a fortified
 [`strcpy`] aborts on a class's name stored past the end of its object, and g++ drops stores made in a destructor
 that [`CObject`]'s destructor relies on (the reasons are in each test's `CMakeLists.txt`).
-
-## Pages
-
-| Page | Covers |
-|---|---|
-| [Choosing a Container](choosing.md) | which container for which need and what each costs, a row for every container class: read it before writing or picking one |
-| [Containers](containers.md) | the array templates and their size policies; strings; hash maps and sets; the queue, heap, union-find and red-black tree |
-| [Memory](memory.md) | mallocators; the general and data memories; free lists and slabs; the TLSF allocator; what profiling found |
-| [Numbers and Lines](numbers-and-lines.md) | [`CNumber`] in packed BCD, and the line geometry from Logicim |
-| [Parsers and Markup](parsers-and-markup.md) | the text parser; the XML, JSON and YAML parsers; the markup tree |
-| [The Codabase](codabase.md) | the object database |
-| [Classes](classes/index.md) | BaseLib's described classes, each with a page of its members and what each does |
-
-## Decisions
-
-- BaseLib and the libraries above it build 32 and 64 bit, with Visual Studio's x64 targets mirroring its Win32 ones
-  (2026-10-21; before that the rule had been 32 bit only, Linux built with `-m32`).
-- One file format in both builds: sizes are written as four bytes and container headers in the 32 bit layout (my choice,
-  2026-10-21).
-- New code stays 64 bit clean: [`size`] for sizes and counts, explicit casts to fixed width types for file and API
-  fields.  MSVC x64 treats narrowing a [`size_t`] (C4267) as an error, where Win32 only warns at level 4
-  (2026-10-21).
-- Codaphela compiles under both g++ and MSVC (2026-11-15).
-
-The list of parts above replaces `BaseLib/LibraryBreakdown.txt`, which is in the history up to CommonLibraries
-533f71ec5.
