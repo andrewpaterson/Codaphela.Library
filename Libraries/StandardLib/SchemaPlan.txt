@@ -1,5 +1,5 @@
-Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); a plan of its own, the database evolver part of it, not part of HCP65-Sculpt's EditorPlan.txt or its stages (the user 2026-12-20); Q1 and Q5 answered 2026-12-20 (a major and a minor version), Q4 and Q7 (a schema object, its format frozen), Q2 (every class checked at open), Q3 (a class ID the store's schema object gives, in each record in place of the name: the class's type number, made stable), Q8 (one numbering for a layered stack, which follows), Q6 (evolution rules written by hand, given a changed class's old fields as a map); Q9 (the evolver changes the database where it is); Q10 to Q12 open, the evolver's
-Waiting on the user: when to come back to it, and Q10 to Q12
+Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); a plan of its own, the database evolver part of it, not part of HCP65-Sculpt's EditorPlan.txt or its stages (the user 2026-12-20); Q1 and Q5 answered 2026-12-20 (a major and a minor version), Q4 and Q7 (a schema object, its format frozen), Q2 (every class checked at open), Q3 (a class ID the store's schema object gives, in each record in place of the name: the class's type number, made stable), Q8 (one numbering for a layered stack, which follows), Q6 (evolution rules written by hand, given a changed class's old fields as a map); Q9 (the evolver changes the database where it is), Q10 (its rules in a table in the evolver program); Q11 and Q12 open, the evolver's
+Waiting on the user: when to come back to it, and Q11 and Q12
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
 =====================================================================================
@@ -121,6 +121,9 @@ S6. The database evolver: a separate program that walks a database or described 
       it is.  A record whose class has changed is handed to that class's evolution rule as a map of its fields as the
       old schema describes them, each field's name to its old value; the rule gives the fields of the class as it is
       now their values from the map, and the object is then saved by the new schema.
+    - The rules are the evolver program's, a table from a class's name and old major version to its rule (Q10); the
+      classes know nothing of evolution.  The evolver is built with the classes of the program whose databases it
+      evolves, to save them, so each such program has its own (Sculpt's, the IDE's), over a shared library.
     - A rule is written by hand for each changed class: nothing is matched by name, defaulted or zeroed for it
       (EditorPlan.txt's E28), though a rule may copy a field across itself.
     - What a class's own Save wrote is in the map as the block's bytes with the block's version, the schema
@@ -200,7 +203,13 @@ Q9. Whether the evolver writes a new database beside the old one, or changes the
     changed classes rewritten, in a transaction, the schema object replaced in the same commit.  (c) Where it is, the
     evolver taking a backup first.
     Answered 2026-12-20: (b); "A backup is up to the user."  The evolver takes none and keeps no old copy.
-Q10. Where a class's evolution rule is written: on the class, or in the evolver program.  Open.
+Q10. Where a class's evolution rule is written.  (a) On the class, a virtual function beside its Class(), Save and
+    Load, so a changed class with no rule fails by the base's.  (b) Declared on the class, its body in a source file
+    only the evolver builds.  (c) In the evolver program, a table from a class's name and old major version to its
+    rule; classes know nothing of evolution.
+    Answered 2026-12-20: (c).  (a) was recommended, as serialisation is on the class elsewhere with no registries;
+    the user chose the table, so no program but the evolver carries evolution code, the HCP65's builds included.  A
+    changed class with no rule in the table stops the evolution, naming the class.
 Q11. A database several major versions old: each version's rules run in turn, or a rule from each old version
     straight to the newest.  Open.
 Q12. What a rule may look at besides its own object's map (other objects, old or new), for a value that takes working
