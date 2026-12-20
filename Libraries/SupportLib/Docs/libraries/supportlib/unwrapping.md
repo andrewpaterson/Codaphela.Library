@@ -25,10 +25,9 @@ The unwrap's layer is the one layer of unique texels.  Lighting and decals are t
 lightmap layer (baked lighting isn't built: [Not done](#not-done)).  Tiling loaded textures are a second layer, for
 those materials only ([Loaded textures](#loaded-textures)).
 
-Instances share a mesh, so where a copy of the layout sits in the virtual texture is to belong to the instance: its
-address, in pages.  Repeated props are to point at one copy; an instance that bakes lighting has its own.  Until the
-virtual texture is built the layout is an ordinary image the size of the rectangle, the mesh's material's diffuse
-image.
+Every instance of a mesh shares one copy of its layout in the virtual texture ([The virtual
+texture](#the-virtual-texture)).  An instance that bakes lighting is to have a copy of its own, with its own address
+in pages; that waits for baked lighting.
 
 ## The unwrap
 

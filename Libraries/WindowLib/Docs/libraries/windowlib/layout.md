@@ -289,8 +289,8 @@ The tests are in [`TestWindowLib/TestFillContainer.cpp`], [`TestWindowLib/TestFl
   then all of them in proportion, but a fixed size component in a shrunk cell keeps its size and is clipped; a fill
   container never makes a fixed size component smaller.  Shrinking variable components first, with whether a component
   is variable a property of its content (likely on [`CCanvasDraw`]), was proposed on 2026-10-17 and not built.
-- Two grid choices are still mine to confirm: a span's shortfall with no weights going to its last track rather
-  than shared evenly, and whether components should have a minimum size.
+- Two grid choices aren't confirmed yet: a span's shortfall with no weights going to its last track rather than shared
+  evenly, and whether components should have a minimum size.
 - The rest of the grid's GridBagLayout rules (one weight per axis, a track's weight the largest of its single span
   cells', spare space only to weighted tracks, overlapping cells, no minimum sizes) were built as proposed and haven't
   been confirmed; nor has Stretch on an axis filling it, as -1 does.
@@ -298,6 +298,6 @@ The tests are in [`TestWindowLib/TestFillContainer.cpp`], [`TestWindowLib/TestFl
   pane again.
 - The scroll pane's margin (2 pixels) and wheel step (48), and the least a split container's sash leaves either side
   (40 pixels, a `#define` in [`WindowLib/SplitContainer.h`]), are set in code rather than read from the theme, against
-  the ruling that every pixel size is the theme's (see [Themes](index.md#themes)).
+  the rule that every pixel size is the theme's (see [Themes](index.md#themes)).
 - Containers aren't saved: [`CFillContainer::Save`], [`CFlowContainer::Save`], [`CGridContainer::Save`] and
   [`CScrollPane::Save`] return false.

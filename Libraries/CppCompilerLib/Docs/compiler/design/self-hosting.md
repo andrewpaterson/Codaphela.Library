@@ -1,11 +1,10 @@
 # Self-Hosting
 
-My goal (2026-10-31): "the C++ compiler needs to be self hosted on an '816".  The compiler is
-CppCompilerLib with HCP65's CppCompiler65Lib (its 65 back ends); AssemblerLib with Assembler65Lib's assembler and
-linker; and the BaseLib under them.  Self-hosted, the same program that compiles for the W65C816 on a PC is
-compiled for the W65C816 and runs there.  There is no plan file: this page
-is the goal's design, where it stands and what is left.  How the W65C816 target itself is built is [W65C816 Back
-End Design](w65c816.md).
+The goal is a C++ compiler self-hosted on the W65C816.  The compiler is CppCompilerLib with HCP65's CppCompiler65Lib
+(its 65 back ends); AssemblerLib with Assembler65Lib's assembler and linker; and the BaseLib under them.  Self-hosted,
+the same program that compiles for the W65C816 on a PC is compiled for the W65C816 and runs there.  There is no plan
+file: this page is the goal's design, where it stands and what is left.  How the W65C816 target itself is built is
+[W65C816 Back End Design](w65c816.md).
 
 Nothing has run on a W65C816 yet.  The compiler compiles and links for the W65C816 in a survey (below), and the
 work so far went into making it need less memory, which on the host it never had to care about.
@@ -37,13 +36,13 @@ image's hash and its map compared before and after.
 
 - **The assembler reads its source a line at a time** ([`CAsmSource`], [`CAsmTextSource`],
   [`CAsm65KeptTokens`]), and the unit's tree and C++ tokens are freed before it assembles.
-- **A spill store** ([`CSpillStore`]): keyed blobs of at most 64KB, in memory ([`CMemorySpillStore`]) or in an
-  index tree file ([`CIndexTreeSpillStore`], records padded to 1KB size classes, committed after more than the
-  cache size has been put).  A unit's assembly ([`CCPP65Assembly`]) keeps only its skeleton in memory, each
-  function's code in pieces in the store ([`CCPP65Assembly::PutCode`]); [`CCPP65Builder::SetSpillDirectory`] gives
-  it a directory.  A Put replaces a key's blob and a Remove takes it away (`#!case TestCPP65SpillMemoryStore`);
-  units sharing a store keep their functions' code under keys of their own (`#!case TestCPP65SpillUnits`).  I
-  plan to put the index tree on the SDRAM block device.
+- **A spill store** ([`CSpillStore`]): keyed blobs of at most 64KB, in memory ([`CMemorySpillStore`]) or in an index
+  tree file ([`CIndexTreeSpillStore`], records padded to 1KB size classes, committed after more than the cache size
+  has been put).  A unit's assembly ([`CCPP65Assembly`]) keeps only its skeleton in memory, each function's code in
+  pieces in the store ([`CCPP65Assembly::PutCode`]); [`CCPP65Builder::SetSpillDirectory`] gives it a directory.  A Put
+  replaces a key's blob and a Remove takes it away (`#!case TestCPP65SpillMemoryStore`); units sharing a store keep
+  their functions' code under keys of their own (`#!case TestCPP65SpillUnits`).  The index tree is to go on the SDRAM
+  block device.
 - **A unit is preprocessed just before it is compiled**, and its tokens and file are let go after
   ([`CProject::ProcessUnit`]).
 - **Lazy headers** ([`CCPPHeaderIndex`], [`CCPPSyntaxLazyDeclaration`], [`CCPPScope::LoadLazy`]): a header's
@@ -81,9 +80,9 @@ needs the FAT32 file system.
 
 To fit the machine:
 
-4. **Code size**: 3.37MB linked against 512KB of ROM.  This is the biggest decision left, and mine: code
-loaded on demand (overlays, or from the SDRAM or the card), or a smaller compiler (without the 65C64 back end and
-the optimiser's less essential passes), or both.
+4. **Code size**: 3.37MB linked against 512KB of ROM.  This is the biggest decision left: code loaded on demand
+(overlays, or from the SDRAM or the card), or a smaller compiler (without the 65C64 back end and the optimiser's
+less essential passes), or both.
 5. **Data per unit**: the biggest unit still holds about 46MB when parsed (2026-10-31), then its IR, assembly and
 object.  Candidates:
     - the header cache's tokens on the spill store, so each header is kept once instead of preprocessed per unit;
@@ -106,8 +105,8 @@ against new.  The process's peak on the host was 212MB before the lazy header wo
 
 ## Not done
 
-- Nothing has been run on a W65C816.  The next step offered to me (2026-10-31, not taken up yet): a smoke
-  test, a compiler driver ([`CCPP65Builder`] compiling one small unit) built for the W65C816 and run on the
-  simulator with 16MB or more, so the list above becomes a list of failures.
-- Every item under [What blocks it](#what-blocks-it), and my decision on code size (item 4).
+- Nothing has been run on a W65C816.  The next step, not taken up yet: a smoke test, a compiler driver
+  ([`CCPP65Builder`] compiling one small unit) built for the W65C816 and run on the simulator with 16MB or more, so
+  the list above becomes a list of failures.
+- Every item under [What blocks it](#what-blocks-it), and the choice on code size (item 4).
 - The survey program isn't in a repository.

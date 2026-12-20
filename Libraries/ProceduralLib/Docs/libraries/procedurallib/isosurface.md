@@ -147,8 +147,8 @@ round right up to its rim. A face corner whose normal would be more than 45 degr
 normal. A face keeps its UVs, skin and materials ([`CMeshModifier::BuildFromFaces`]).
 
 [`CMeshFlatFaces`] then [`CMeshMergeNormals`] were used first. Merging at 30 degrees split corners wherever coarse
-faces fanned through more (4 of 5300 corners on five spheres smoothly joined), which showed as creases; I found
-the shape's normals much better (2026-11-15).
+faces fanned through more (4 of 5300 corners on five spheres smoothly joined), which showed as creases; the shape's
+normals looked much better (2026-11-15).
 
 ## Displacement
 

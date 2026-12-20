@@ -30,12 +30,11 @@ calls its `Init` with the arguments given; [`ONMalloc`] gives it a name too.  Bo
 drops `Init`'s result, so a class whose setting up can fail has `Init(void)` and a separate `bool Setup(...)`, as
 [`CIDEContent::Setup`] does.
 
-A [`Ptr`] (a [`CPointer`]) is either a field of a [`CObject`] or, briefly, a local variable on the stack; nowhere
-else (my ruling, written at the top of [`StandardLib/PointerObject.h`]).  So a class that holds a [`Ptr`], an
-object or a collection is itself a [`CObject`], even when it is made on the stack.  Stack pointers are for using
-objects, not keeping them.  A stack pointer is known to its object by its address, so one that has been moved (an
-element of an array that grew) dangles; [`CEmbeddedObject::ValidateFroms`] reports a stack from that no longer points
-at its object.
+A [`Ptr`] (a [`CPointer`]) is either a field of a [`CObject`] or, briefly, a local variable on the stack; nowhere else
+(the rule written at the top of [`StandardLib/PointerObject.h`]).  So a class that holds a [`Ptr`], an object or a
+collection is itself a [`CObject`], even when it is made on the stack.  Stack pointers are for using objects, not
+keeping them.  A stack pointer is known to its object by its address, so one that has been moved (an element of an
+array that grew) dangles; [`CEmbeddedObject::ValidateFroms`] reports a stack from that no longer points at its object.
 
 Pointing a [`Ptr`] somewhere adds the new from before it takes the old one off.  The other way round, with `p` the only
 holder of a list, `p = p->mpNext` freed the whole list and left `p` dangling (found in the review of 2026-11-03).
@@ -189,10 +188,10 @@ only from the stack is temporary, or an anomaly, so this is for the time a graph
 held and older (a smaller index) than it ([`CBaseObject::IsKnownHeldFromStack`]); following older froms always ends at
 something held from the stack.  It is kept in the distance, as [`HELD_FROM_STACK_DIST_TO_ROOT`].  Objects are built
 from older ones (a child added to its parent, a chain grown at its tail), so letting go of the stack pointer that held
-an object while it was built leaves it known held through the older one, with no walk.  I asked for a distance
-to the stack instead; it was tried first, but distances renumber whole subtrees as short-lived stack pointers come and
-go: building an unrooted tree went from 30 to 119 ms.  Age ordering took building an unrooted tree beside a hub from
-302 to 5 ms (2026-11-05, TestDistToRootUpdate speed tests on the host).
+an object while it was built leaves it known held through the older one, with no walk.  A distance to the stack was
+tried first, but distances renumber whole subtrees as short-lived stack pointers come and go: building an unrooted
+tree went from 30 to 119 ms.  Age ordering took building an unrooted tree beside a hub from 302 to 5 ms (2026-11-05,
+TestDistToRootUpdate speed tests on the host).
 
 **The walk** ([`CDistCalculator::CalculateFromTouched`]).  From the objects whose distance was cleared, it collects,
 walking up their froms, everything detached from the root, counting those with stack froms.  None: all of them go.
@@ -292,9 +291,9 @@ index order, ignoring Nes pointers: a window could be freed before its canvas, w
 ### Objects and collections apart
 
 Loading a big collection was quadratic: remapping a hollow's froms onto the loaded object, and validating froms, asked
-each holder whether it pointed at the object, and a collection answered by scanning all its elements.  My design
-(2026-10-22) was to split an object's heap froms into froms from objects and froms from collections, and later to have
-the collections know where each member is.  The split came first (`TestObjectHeapFromsObjectsAndCollections` in
+each holder whether it pointed at the object, and a collection answered by scanning all its elements.  The design was
+to split an object's heap froms into froms from objects and froms from collections, and later to have the collections
+know where each member is.  The split came first (`TestObjectHeapFromsObjectsAndCollections` in
 [`TestStandardLib/TestObject.cpp`]).  Sorted lookup in sets and maps, the other way to it, is too complex.
 
 ### Member locations
@@ -307,9 +306,9 @@ copy of the key for indexes.  Removing or remapping a member is then [`CCollecti
 every location with each change, the array says its members have moved ([`CCollection::HaveMembersMoved`]) and the
 locations are made again when next wanted.
 
-Before it, killing the members of an index that was still alive took 289, 1096 and 4817 ms for 4K, 8K and 16K
-members (2026-11-05, host): quadratic.  I chose these collection-side tables over a hint on each object of
-where it is in its collection.
+Before it, killing the members of an index that was still alive took 289, 1096 and 4817 ms for 4K, 8K and 16K members
+(2026-11-05, host): quadratic.  The tables are on the collection's side, not a hint on each object of where it is in
+its collection.
 
 An object that is in one collection several times has a from for each entry; removing the entries removes that many
 froms, and only the last can free the object ([`CCollection::RemoveObjectCopiesTryFree`]).
@@ -321,15 +320,15 @@ froms it gets an [`SHeapFromHub`] ([`CEmbeddedObject::mpsHub`]): where each from
 isn't a search; and a from that was closer to the root the last time one was asked for
 ([`CBaseObject::HasHeapFromCloserThan`] starts there and stops at the first).  It goes again below 32 froms.
 Profiling showed the cost was mostly [`CDistCalculator::HasCloserFrom`] scanning every from (about 56%), more than the
-unlinking (about 35%).  I chose one pointer on every object for this, rather than a table elsewhere (2026-11-05),
-which made every object 8 bytes bigger on 64-bit hosts.  At depth 9 of the speed tests, letting go of a hub went from
-533 to 1 ms and freeing a batch from 4966 to 1776 ms (2026-11-05, host).
+unlinking (about 35%).  The hub costs one pointer on every object, rather than a table elsewhere, which made every
+object 8 bytes bigger on 64-bit hosts.  At depth 9 of the speed tests, letting go of a hub went from 533 to 1 ms and
+freeing a batch from 4966 to 1776 ms (2026-11-05, host).
 
 ## Unknown collections
 
 The unknown collections ([`CArrayUnknown`], [`CSetUnknown`], [`CMapStringUnknown`], [`CMapUnknownUnknown`],
 [`CIndexUnknown`]) hold [`CUnknown`]s, not objects: nothing points back and nothing is freed by reachability.  They
-share these rules (2026-10-23):
+share these rules:
 
 - An element is saved with [`CUnknowns::SaveUnknown`] and loaded with [`CUnknowns::LoadUnknown`], which write and read
   a flag first saying whether it is NULL.  The arrays save every slot, NULLs too, so the count in the header matches
@@ -351,14 +350,12 @@ file written without them are written and read exactly as before, byte for byte.
 
 A described file holds, once, each class's fields by name and kind, and the version of what its Save writes
 ([`CObjectDescriptions`], [`CObjectClassDescription`]; HCP65-Sculpt's `EditorPlan.txt` F1).  The descriptions are per
-file, not with every object, because the user wanted a bit per file so that the database stays fast (its question
-E3).
+file, not with every object, and only in a file written with them, so that the database stays fast.
 
 A described file reads only while its classes are as it was written with.  A class that isn't fails the whole read.
-Nothing is matched by name, zeroed or passed over (F1b, questions E28, E35 and E36, 2026-12-20).  The user's reason:
-what a field a class has gained should hold can be costly and complicated to answer.  So bringing a file to a new
-version is the job of a separate evolver, which reads the file by its descriptions (CommonLibraries'
-`Libraries/StandardLib/SchemaPlan.txt`, a plan of its own).
+Nothing is matched by name, zeroed or passed over, because what a field a class has gained should hold can be costly
+and complicated to answer.  So bringing a file to a new version is the job of a separate evolver, which reads the file
+by its descriptions (CommonLibraries' `Libraries/StandardLib/SchemaPlan.txt`, a plan of its own).
 
 - Writing, each object is written as before but under the magic [`OBJECT_DATA_DESCRIBED`] and with the index of its
   class after its header.  Its class, and the classes of the objects embedded in it, are added to the descriptions as

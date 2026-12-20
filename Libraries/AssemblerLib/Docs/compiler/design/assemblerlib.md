@@ -9,10 +9,10 @@ the implementation is in another repository, and there is no factory and no regi
 
 Why: CommonLibraries' libraries included Assembler65Lib's headers from HCP65 (CppCompilerLib in 11 files,
 EmulatorDebugLib's profiler), so CommonLibraries couldn't be built or tested without HCP65 checked out beside it, and
-a change across both needed commits in both, in the right order.  I'm not a fan of that.  Moved in steps from
-2026-12-07 to 2026-12-09 (`AssemblerLibPlan.txt`): the profile, the debug data, the interfaces, the 65 back end, the
-records' processors, and the tests that run 65 code.  Now CommonLibraries builds and runs its tests with no HCP65
-beside it, and its `Tests/CheckAlone.py` keeps it so.
+a change across both needed commits in both, in the right order.  Moved in steps from 2026-12-07 to 2026-12-09
+(`AssemblerLibPlan.txt`): the profile, the debug data, the interfaces, the 65 back end, the records' processors, and
+the tests that run 65 code.  Now CommonLibraries builds and runs its tests with no HCP65 beside it, and its
+`Tests/CheckAlone.py` keeps it so.
 
 CppCompilerLib's 65 back end is HCP65's CppCompiler65Lib: the targets, the IR65 and IRW65C816 back ends, the 65
 builder, the debugger's values and watches, the listing index.  CppCompilerLib includes nothing of HCP65's, and its

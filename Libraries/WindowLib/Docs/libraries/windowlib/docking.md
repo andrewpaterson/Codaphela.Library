@@ -304,7 +304,7 @@ outside the main window; Escape; Control; live sash drags; the floating border; 
 ## Not done
 
 - Nothing has been run on Windows: the WinGDI side (frameless windows, cursors, pointer capture, screen rectangles) is
-  written and compiles with MinGW.  I have an 11-step checklist for trying it.
+  written and compiles with MinGW.
 - A floating window keeps its docked size (cut to the screen when the screen's area is known), so one floated from a
   wide group is wide.
 - [`CComponent::MoveToWindow`] finds what to move by a heuristic: it walks the content's pointers for components of

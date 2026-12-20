@@ -12,11 +12,11 @@ they are kept only as the record code and other plans cite by step.
 ## Why there is an IR
 
 Until 2026-10-24 [`CCPPUnit`] walked the syntax tree and wrote 65C64 assembly as it went: every value ended in A,
-every local had its own place in the frame and nothing saw further than one expression.  I asked for an IR
-so the compiler could optimise.  The generator kept all its C++ work (overloads, conversions, templates,
-temporaries, destructors, `this` adjustments, class layout, labels) and the IR front end took over only the code
-inside functions, one kind of C++ at a time, with every suite passing at each step: a function the IR front end
-couldn't write went to the old generator.
+every local had its own place in the frame and nothing saw further than one expression.  The IR is there so the
+compiler can optimise.  The generator kept all its C++ work (overloads, conversions, templates, temporaries,
+destructors, `this` adjustments, class layout, labels) and the IR front end took over only the code inside functions,
+one kind of C++ at a time, with every suite passing at each step: a function the IR front end couldn't write went to
+the old generator.
 
 The measure that justified it, the map benchmark (TestMapStringIntAndPointer on the 65C64, steps): 2.33B with the
 direct generator, 1.32B after the first register allocation and inlining, 0.917B after the second round of passes,
@@ -28,8 +28,8 @@ The first rounds of optimising went in this order: measure, then inlining and ch
 
 ## The IR's choices
 
-My rulings of 2026-10-24 were: a variant of QBE, in this library; phi instructions; signed overflow wraps;
-an LLVM like text; and "the IR will be a black box to me", so the rest are choices made while building it.
+The IR is a variant of QBE, in this library, with phi instructions, signed overflow that wraps and an LLVM like text;
+the rest are choices made while building it.
 
 | Choice | Why |
 |---|---|
@@ -42,7 +42,7 @@ an LLVM like text; and "the IR will be a black box to me", so the rest are choic
 | `i1` only for conditions, never in memory or an argument | A comparison can be joined with the branch that reads it, and a W65C816 comparison stays out of the accumulator. |
 | No aggregate types | The front end has already laid out classes and does the calling convention's work. |
 | Floats stay instructions until the back end makes them soft float calls | Folding, value numbering and dead code see them; as calls they would be opaque. |
-| Signed overflow wraps (my ruling) | No undefined behaviour to reason about in the passes.  The front end marks the arithmetic of a signed C++ type `nsw` ([`IRF_NoSignedWrap`], 2026-12-04): [`CIRInterpreter`] refuses an overflow in a constant expression, as C++ requires, and ReduceStrength may step a pointer for a sign extended counter whose step is `nsw`.  A pass that rewrites an instruction so that it may overflow where it didn't (narrowing it, adding up its constants when they don't fit), or moves it to where it may not have run (hoisting), takes the flag off; nothing else reads it. |
+| Signed overflow wraps | No undefined behaviour to reason about in the passes.  The front end marks the arithmetic of a signed C++ type `nsw` ([`IRF_NoSignedWrap`], 2026-12-04): [`CIRInterpreter`] refuses an overflow in a constant expression, as C++ requires, and ReduceStrength may step a pointer for a sign extended counter whose step is `nsw`.  A pass that rewrites an instruction so that it may overflow where it didn't (narrowing it, adding up its constants when they don't fit), or moves it to where it may not have run (hoisting), takes the flag off; nothing else reads it. |
 | No alignment on loads and stores | Neither processor faults on an unaligned access. |
 | Address spaces in the type (`ptr.space`), `spacecast`, and `inbank` on `ptradd` | Kept room for near and far W65C816 pointers.  Neither target uses more than the default space: the front end declares one space of the target's pointer size ([`CIRModule::AddDefaultSpace`]), and the W65C816 went to 4 byte pointers everywhere. |
 | An exception is a flag, not a table: a function is left by `ret` or `throw`, and `thrown` straight after a call reads which | No unwinder and no tables; a program without `throw` compiles to the same bytes.  Both back ends carry the flag in the carry. |
@@ -55,10 +55,10 @@ of an opcode: pure, commutative, may trap, signed or unsigned, its unsigned twin
 asks the table ([`IRDivisionPartner`], [`IRUnsignedOpcode`] ...) rather than listing opcodes itself.
 
 The first design had two levels in the same structures, the second being machine IR after instruction selection
-(target opcodes numbered after the generic ones), then legalisation and linear scan allocation.  That was not how
-the back ends were built: each lowers the IR straight to assembly text and works on the text ([`CIR65Code`],
-[`CIRW65C816Code`]).  The target opcodes, which only a test used, were taken out on 2026-12-04 (my choice,
-`OptimiserFollowUpPlan.txt` stage 3): [`IRO_NumGeneric`] is now one past the table.
+(target opcodes numbered after the generic ones), then legalisation and linear scan allocation.  That was not how the
+back ends were built: each lowers the IR straight to assembly text and works on the text ([`CIR65Code`],
+[`CIRW65C816Code`]).  The target opcodes, which only a test used, were taken out on 2026-12-04
+(`OptimiserFollowUpPlan.txt` stage 3): [`IRO_NumGeneric`] is now one past the table.
 
 ## The IR front end
 
@@ -386,11 +386,10 @@ To get one: [`CCPP65Builder::SetListingDirectory`] (a `.lst` per unit with code)
 
 ## Profile-guided optimisation
 
-The profile ([`CAsmProfile`]) is taken outside the program: [`CAsm65ProfiledCore::Run`] runs a linked program on
-an emulated processor and counts each function's calls and each source line's entries and cycles through the
-line table ([`CAsmLineTable`]; the `.line` directives).  Nothing is added to the program, so a profiled build is
-the build.  I confirmed (2026-10-30) that emulator-level profiling is what I wanted.  The profile is for speed, on
-the W65C816 first, and the FAT code is what it trains on.
+The profile ([`CAsmProfile`]) is taken outside the program: [`CAsm65ProfiledCore::Run`] runs a linked program on an
+emulated processor and counts each function's calls and each source line's entries and cycles through the line table
+([`CAsmLineTable`]; the `.line` directives).  Nothing is added to the program, so a profiled build is the build.  The
+profile is for speed, on the W65C816 first, and the FAT code is what it trains on.
 
 Each function is fingerprinted: a hash of its IR as written, before optimising ([`CCPP65IRFrontEnd::Fingerprint`]),
 written with the compile time as `.fingerprint`.  The profile keeps them, and [`CCPP65IRFrontEnd::CallCount`] only
@@ -428,6 +427,6 @@ Interrupts aren't modelled in the profile, and real hardware can't be profiled.
 
 ## Not done
 
-Nothing.  The last items were `CppCompilerLib/OptimiserFollowUpPlan.txt`'s, each built or decided (finished
+Nothing.  The last items were `CppCompilerLib/OptimiserFollowUpPlan.txt`'s, each built or closed (finished
 2026-12-04; the plan is kept as the record its stages are cited by).  HoistInvariants marking what it moves with the
 loop's line was built 2026-12-10 ([Source lines and listings](#source-lines-and-listings)).

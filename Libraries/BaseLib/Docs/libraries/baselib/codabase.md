@@ -15,7 +15,7 @@ the IDE, WindowInputTester) calls [`ObjectsInit(void)`] with no data connection 
 
 ## What it is for
 
-I want one database for three uses, often at the same time:
+The Codabase is one database for three uses, often at the same time:
 
 | Use | Example | Needs |
 |---|---|---|
@@ -351,7 +351,7 @@ The design, step by step, is in [`BaseLib/CodabaseTransactions.txt`].  Every ste
 
 ## Not done
 
-My open questions:
+Open questions:
 
 - **What a read-only database does with a refused write.**  The options: fail when the object is marked dirty
   (earliest, pointing at the code making the change); fail at flush or free and discard the change; keep the dirty
@@ -364,17 +364,17 @@ My open questions:
   be read into a read-only view of the transaction's own, not the shared object graph (wanted for threads with a
   view of their own: level 3 of [`StandardLib/ThreadSafetyPlan.txt`]).
 - **Protecting write transactions' name lookups and iteration** (a second version).
-- **The database's garbage collection**: whether records gain a list of the indices they point to (so collection
-  walks without deserialising) and drop the unreliable from list, perhaps with a version flag in the record header;
-  how a subroot is freed; whether a run covers the whole database or one subroot's store (which needs the references
-  coming in from other stores); a checkpointed walk with its marks on disk, resumable after a crash.  Claude's ideas,
-  not decided: reference counts in the database, kept up by comparing to-lists at save, with trial deletion for
-  cycles among suspects only; collection per subroot store with a record of references crossing a boundary.
+- **The database's garbage collection**: whether records gain a list of the indices they point to (so collection walks
+  without deserialising) and drop the unreliable from list, perhaps with a version flag in the record header; how a
+  subroot is freed; whether a run covers the whole database or one subroot's store (which needs the references coming
+  in from other stores); a checkpointed walk with its marks on disk, resumable after a crash.  Ideas not confirmed
+  yet: reference counts in the database, kept up by comparing to-lists at save, with trial deletion for cycles among
+  suspects only; collection per subroot store with a record of references crossing a boundary.
 - **Save games**, proposed with them: transient pointer fields (say `M_TransientPointer`) the save walk doesn't follow,
   loading as NULL; loading a save as a read-only layer between the virtual memory layer and the level, so loading
   needs no replay.
-- **Finding dirty objects without SetDirty** (I liked it, not decided): hash each object's unmanaged fields
-  when it is loaded or saved and re-hash clean ones at flush and free; or a debug-only check that catches a missed
+- **Finding dirty objects without SetDirty** (favoured, not confirmed yet): hash each object's unmanaged fields when
+  it is loaded or saved and re-hash clean ones at flush and free; or a debug-only check that catches a missed
   SetDirty.
 
 Not built:

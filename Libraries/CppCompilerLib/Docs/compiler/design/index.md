@@ -1,8 +1,8 @@
 # Compiler Design
 
-How the compiler is designed and why, for whoever changes it: the decisions behind each part, with their reasons and
-dates, and what isn't done.  [Inside the Compiler](../inside.md) and the pages beside it describe what the compiler
-does; these pages don't repeat them.
+How the compiler is designed, for whoever changes it: why each part is built as it is, and what isn't done.
+[Inside the Compiler](../inside.md) and the pages beside it describe what the compiler does; these pages don't repeat
+them.
 
 | Page | Is |
 |---|---|

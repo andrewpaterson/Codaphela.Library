@@ -270,7 +270,7 @@ and points); its cache and blitters are transient, so load as NULL and are made 
 them.  The sprite map, the tile layer and the geometry map find a cel's index through one lookup ([`AddImageCel`],
 [`CMapImageCelIndex`]), keyed by the cel's [`OIndex`] (a loaded cel can be a hollow) and made again on the first cel
 added after loading ([`IndexImageCels`]), as Load runs before the cels are pointed to.  The viewport image is still
-saved with the maps (DocsPlan J8d S4, a question for the user); the test takes it away before saving.
+saved with the maps ([Not done](#not-done)); the test takes it away before saving.
 
 ### Geometry maps
 
@@ -328,14 +328,15 @@ is a subclass named after its vector, `C<Type>Rect`.
 ## Not done
 
 - A global map of blitter caches (by destination, or destination and cel), which would make the sprite and tile
-  layers' blitter pointers and [`CBlockMap::ClearCelBlitters`] unnecessary.  I am designing it; eviction and
+  layers' blitter pointers and [`CBlockMap::ClearCelBlitters`] unnecessary.  Its design isn't finished; eviction and
   lifetimes come first.
 - Formats without a row blitter have no blitter at all: an accessor based fallback is a stub in
   [`CImageBlitter::CreateImageRowBlitters`].
-- Saving maps' viewports: a saved map saves the image it draws onto, its viewport, with it (DocsPlan J8d S4, waiting
-  on the user); an owner that doesn't want it saved gives the maps NULL first.  The maps' contents save (2026-12-20).
+- Saving maps' viewports: a saved map saves the image it draws onto, its viewport, with it, and whether it should
+  isn't confirmed yet; an owner that doesn't want it saved gives the maps NULL first.  The maps' contents save
+  (2026-12-20).
 - Whether plain sprites made laying text out faster wasn't measured.
 - A cubic segment flattened by the rasteriser, in pixels as arcs are: it waits for a path with a cubic that isn't
   drawn in pixels.
 - The IDE's pictures on the site show its jewels' ticks, chevrons and arrows as drawn before one path each, a few
-  pixels different at their joins; they are drawn again when the IDE's look next changes (my choice, 2026-12-12).
+  pixels different at their joins; they are drawn again when the IDE's look next changes.

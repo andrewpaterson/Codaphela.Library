@@ -1,11 +1,10 @@
 # Logic Simulation
 
-MicroprocessorLib has a C++ port of Logicim's simulation domain (Logicim is my Java circuit simulator,
+MicroprocessorLib has a C++ port of Logicim's simulation domain (Logicim is the author's Java circuit simulator,
 `net.logicim.domain`): a timeline of events; voltages and logic families; analog traces and the ports on them; and
-chips and the circuits they make.  The processors of [The Processor Simulators](simulators.md) can be chips in
-these circuits, so a program runs with real propagation times.  It was ported on 2026-10-23 at my request,
-class by class, and checked against every Java class and method.  It is the simulation only: drawing and editing
-circuits belong to LogiCim.
+chips and the circuits they make.  The processors of [The Processor Simulators](simulators.md) can be chips in these
+circuits, so a program runs with real propagation times.  It was ported on 2026-10-23, class by class, and checked
+against every Java class and method.  It is the simulation only: drawing and editing circuits belong to LogiCim.
 
 Each class says in its header which Logicim class it is, and where it does something different and why.
 
@@ -15,9 +14,9 @@ Time is an [`int64`] of 1/1024ths of a nanosecond, as Logicim's `#!text LongTime
 exactly ([`MicroprocessorLib/LongTime.h`]: [`NanosecondsToTime`], [`FrequencyToTime`], [`AppendNanoseconds`]).
 
 A [`CEvent`] happens at a time.  [`CTimeline`] keeps the events at each time in a [`CSimultaneousEvents`], in the
-order they were added, which is the order they run in, and keeps those in BaseLib's red-black tree keyed by time
-(I asked for the tree, 2026-10-23).  Running moves time on to the earliest events and executes them; an
-executing event can add events, but only later ones.
+order they were added, which is the order they run in, and keeps those in BaseLib's red-black tree keyed by time.
+Running moves time on to the earliest events and executes them; an executing event can add events, but only later
+ones.
 
 The timeline owns what is added to it: an event is killed and freed once it has executed or been removed.  An owner
 that keeps pointers to its events (a chip its pending events, a port its slews) drops them in

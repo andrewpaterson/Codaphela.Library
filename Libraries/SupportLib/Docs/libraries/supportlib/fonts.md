@@ -85,12 +85,13 @@ scaled by the colour's alpha.  Asking for white gives the white font itself.  Co
 
 A [`CFontFamily`] is a typeface's faces (regular, bold, italic, bold italic: [`EFontStyle`]), each a TrueType file
 ([`CFontFamily::SetFace`], optionally at a weight of a variable font) loaded once into a shared [`CTrueTypeFace`].
-[`CFontFamily::GetColours`] gives a face at a pixel size, made the first time it is asked for and kept, sizes keyed
-in 1/64 pixels; [`CFontFamily::GetFont`] gives it in a [`STextStyle`]'s colour.  A style whose face isn't set is an
-error with no fallback.  Bold and italic are flags, each face its own TrueType file, rather than weights.  Where a
-size is given in points, a point is a pixel at 96 DPI: Inter at 14 pt is 14 × 96 / 72 px.  A family can instead be
-given fonts already made ([`CFontFamily::Init(Ptr<CFontColours>)`], [`CFontFamily::AddFont`]), each only in the size
-it was made for.
+[`CFontFamily::GetColours`] gives a face at a pixel size, made the first time it is asked for and kept, sizes keyed in
+1/64 pixels; [`CFontFamily::GetFont`] gives it in a [`STextStyle`]'s colour.  A style whose face isn't set is an error
+with no fallback.  Bold and italic are a style's flags ([`EFontStyle`]), not weights: each of the four styles is set
+to its own TrueType file, which may be a variable font at a weight given to [`CFontFamily::SetFace`].  Where a size is
+given in points, a point is a pixel at 96 DPI: Inter at 14 pt is 14 × 96 / 72 px.  A family can instead be given fonts
+already made ([`CFontFamily::Init(Ptr<CFontColours>)`], [`CFontFamily::AddFont`]), each only in the size it was made
+for.
 
 [`CFontFamily::GetRunFont`] also places superscript and subscript: the face at the size times the description's
 script scale, with its baseline shifted up or down by the description's shift.
@@ -129,9 +130,9 @@ faster than the count), and laying out HCP65's 2.5 KB of text into 2,399 sprites
 rooted.  Hence fonts are rooted, sprites are plain data ([Images and Drawing](images.md#sprite-maps)), and glyph
 objects are made only for characters used.
 
-Lazy glyphs were then measured to save at most about 0.5 ms per HCP65 font (4 to 7 ms with the 586 character set);
-I chose them anyway.  A rooted family of 4 faces in 7 sizes went from 6.39 to 0.54 ms, and a colour of each
-from 1.26 to 0.04 ms.
+Lazy glyphs were then measured to save at most about 0.5 ms per HCP65 font (4 to 7 ms with the 586 character set), and
+are kept all the same.  A rooted family of 4 faces in 7 sizes went from 6.39 to 0.54 ms, and a colour of each from
+1.26 to 0.04 ms.
 
 ## Laying out text
 

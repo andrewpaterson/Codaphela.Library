@@ -30,7 +30,7 @@ the model already, though the site uses little of it.
   what the lines mean, under the diagram where its layout puts it.
 - **Arrowheads** at either end: none, open, a triangle or a diamond, filled or hollow ([`EDiagramArrow`]), enough
   for flowcharts and UML's inheritance, composition and aggregation.  Each is 13 pixels long at the site's 16 pixels
-  an em ([`DIAGRAM_ARROW_LENGTH`]), flowcharts' and class diagrams' alike (DiagramPlan.txt question 3).
+  an em ([`DIAGRAM_ARROW_LENGTH`]), flowcharts' and class diagrams' alike.
 - **A class's box** ([`CDiagram::AddClassBox`]) is its annotation (`«interface»`, small), if it has one, and its
   name in the code font, bold, italic too if it is abstract; [`CDiagram::AddMember`] adds its fields and methods as
   written, a rule above the first and another between the fields and the methods (a method is a member with
@@ -108,10 +108,9 @@ of their boxes' sides (its pictures on the site stay as they were).
 
 ## Rings
 
-The class explorer's and the class pages' diagrams are rings ([`CDiagramRingLayout`], DiagramPlan.txt C5).  The
-centre box is in the middle, ring 1 on an ellipse round it and ring 2 beyond; each box's ring is in its `uiRing`.  The
-rules are the prototype's (HCP65-IDE's `reports/Class explorer measurements/radial.py`), settled with the user class
-by class.
+The class explorer's and the class pages' diagrams are rings ([`CDiagramRingLayout`], DiagramPlan.txt C5).  The centre
+box is in the middle, ring 1 on an ellipse round it and ring 2 beyond; each box's ring is in its `uiRing`.  The rules
+are the prototype's (HCP65-IDE's `reports/Class explorer measurements/radial.py`), worked out class by class.
 
 Ring 1 is packed round the ellipse by its boxes' sizes, from the top, then spread evenly.  The ellipse is wider than
 tall, as names are.  Each ring 1 line's label slides along its line from six tenths of the way out, nearer and
@@ -124,7 +123,7 @@ where it overlaps no box or label, covers no line, and its own line crosses none
 
 If no spot is clear, the box takes the spot crossing least, and the whole of ring 2 is placed again with the boxes
 that cross first, keeping the order that crosses least.  If no spot is even clear of the boxes and labels, the box
-faces straight away from the centre.  A few crossings in a big fan are accepted (the user, 2026-12-19).
+faces straight away from the centre.  A big fan may keep a few crossings.
 
 The key, if the diagram has one, goes under it all.
 

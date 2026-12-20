@@ -7,11 +7,11 @@ for the [IR front end](ir.md) to write.  [Inside the Compiler](../inside.md) lis
 someone who will change it.
 
 The library started on 2026-10-21 as CppParserLib, a parser for the IDE's syntax highlighting, and grew into the
-compiler.  It replaced the old parser, which worked on the raw text, and kept its tokeniser.  My decisions that day
-still shape it: a hand-written recursive descent parser that looks names up as it parses, a semantic pass kept apart
-from the parser, a syntax tree that keeps where each node came from in the tokens, and the IDE as the first
-consumer.  The same code runs in a build and in the IDE's check of a file
-([`CCPPSemanticPass`]), so anything the front end gets wrong shows in both.
+compiler.  It replaced the old parser, which worked on the raw text, and kept its tokeniser.  Its first design still
+shapes it: a hand-written recursive descent parser that looks names up as it parses, a semantic pass kept apart from
+the parser, a syntax tree that keeps where each node came from in the tokens, and the IDE as the first consumer.  The
+same code runs in a build and in the IDE's check of a file ([`CCPPSemanticPass`]), so anything the front end gets
+wrong shows in both.
 
 ## Stages and their errors
 
@@ -25,11 +25,11 @@ consumer.  The same code runs in a build and in the IDE's check of a file
 | Mean | [`CCPPUnit`] and its parts, [`CCPPBinder`], [`CCPP65TypeChecker`] | Classes laid out, templates instantiated, calls bound, each expression typed. |
 
 Each stage keeps its own [`CCPPErrors`]: a list of "File (line, column): message [token]" lines with the file, line,
-column and token of each.  I asked for one error class shared by the stages, with an instance each, not one
-list for all (2026-10-23).  The preprocessor's tokens are its own (an entry's token is -1); the tokeniser's are
-preprocessed token indices; the parser's and the unit's, C++ token indices.  The unit's list belongs to
-[`CCPPDiagnostics`], which also decides when an error is said at all (below).  [`gcUserError`] is left for the
-compiler's own sanity checks, not for errors in the source.
+column and token of each.  One error class is shared by the stages, with an instance each, not one list for all.  The
+preprocessor's tokens are its own (an entry's token is -1); the tokeniser's are preprocessed token indices; the
+parser's and the unit's, C++ token indices.  The unit's list belongs to [`CCPPDiagnostics`], which also decides when
+an error is said at all (below).  [`gcUserError`] is left for the compiler's own sanity checks, not for errors in the
+source.
 
 An entry's line and column are kept from 0 and shown from 1.  One with no column is shown "File (line): message", one
 with no line "File: message", and one with no file only its message; one given no token's text has no `[token]`.
@@ -46,9 +46,9 @@ TestPreprocessorHeaderCacheForget TestCPP65HeaderCacheProject TestCPP65HeaderCac
 TestCPP65HeaderCacheBaseLib TestPreprocessorMacroPlaces -->
 
 [`CCPPPreprocessor`] works a line at a time, as a C preprocessor does, but its macro expansion was rewritten on
-2026-10-21 (my choice over mending the old one, which had no rescanning or hide sets and crashed on the
-C standard's 6.10.3.5 examples).  The rest of the old preprocessor was kept: the project, the library, the header
-maps, directive tokenising and the conditional stack.
+2026-10-21 (rather than mending the old one, which had no rescanning or hide sets and crashed on the C standard's
+6.10.3.5 examples).  The rest of the old preprocessor was kept: the project, the library, the header maps, directive
+tokenising and the conditional stack.
 
 It reads from a stack of sources, [`SPPSource`]: a file, a macro's replacement or an argument, so a macro's
 expansion is read before the rest of the line that invoked it and rescanning crosses lines.
@@ -415,11 +415,11 @@ trials as exact numbers, so a change that lays classes out early or walks the tr
 
 Each fundamental type is a type of its own however wide ([`SCPP65Type`] has its integer kind): `int` and `long` are
 different on the 65C64 though both are 32 bits, as are `short` and `int` on the W65C816.  Until 2026-11-18 the
-compiler's types were its sizes.  I asked for each to have its own identity, so they overload, specialise templates,
-are caught and named apart, and labels use the Itanium codes ([Names](../inside.md#names)).  Promotions and the usual
-arithmetic conversions go by rank ([`CCPP65Types::Promote`], [`CCPP65Types::Arithmetic`]).  Libc65's fixed width
-types are `int` where `int` is that wide; the W65C816's 16 bit [`size_t`] is in [W65C816 Back End
-Design](w65c816.md#widths-int-size-and-lsize).
+compiler's types were its sizes.  Now each has its own identity, so they overload, specialise templates, are caught
+and named apart, and labels use the Itanium codes ([Names](../inside.md#names)).  Promotions and the usual arithmetic
+conversions go by rank ([`CCPP65Types::Promote`], [`CCPP65Types::Arithmetic`]).  Libc65's fixed width types are `int`
+where `int` is that wide; the W65C816's 16 bit [`size_t`] is in
+[W65C816 Back End Design](w65c816.md#widths-int-size-and-lsize).
 
 A member function's `const` is part of its type.
 
@@ -500,7 +500,7 @@ A constant is worked out two ways, the quick one first ([`CCPPConstantFolder`]):
    arguments, in IR, with front ends of its own that generate no code, and [`CIRInterpreter`] runs it, writing each
    `constexpr` function it calls the same way when asked and keeping it.
 
-My ruling (2026-11-15) was to run the IR rather than teach the tree folder C++14's statements one at a time:
+A constant is worked out by running the IR rather than by teaching the tree folder C++14's statements one at a time:
 the IR already says loops, locals, assignments and returns, and the front end already writes it.  The interpreter
 keeps memory as objects and pointers as an object and an offset, so it catches a read of what was never written or a
 store outside its object.  Its integer arithmetic is the optimiser's folding, so the two can't disagree.
@@ -548,27 +548,27 @@ offset, and flags: reached publicly, virtual).  All of it is written by [`CCPPCl
 unit, so a type info's address is its identity across units.  It costs 8 bytes a vtable part and a type info per
 polymorphic class whether or not any `dynamic_cast` is used; the names cost the kernal 1,021 bytes (2026-11-18).
 
-`dynamic_cast` (I asked for it 2026-11-03, first to make BaseLib's [`Ptr::IsInstanceOfTemplateClass`] cheap) is
-a conversion when it casts to a base, and `dynamic_cast<void*>` reads the distance to the top in place.  Otherwise it
-calls `R_DynamicCast`, a routine written once into each unit that casts ([`CCPP65IRFrontEnd::DynamicCastRoutine`],
-[`CCPPGlobals::WriteDynamicCast`]) in a section the linker keeps one of, so no library has to be linked.  It searches
-the object's class's entries for the target, refusing a base reached through a private one or found twice.  The
-first version wrote the search inline at every cast; I chose the routine after seeing the sizes (2026-11-20): a
-function with one cast went from 423 to 451 bytes to 59 on the W65C816, and from 188 to 202 to 34 on the 65C64.  A
-failed `dynamic_cast<T&>` traps without exceptions and throws [`std::bad_cast`] with them.
+`dynamic_cast` (first to make BaseLib's [`Ptr::IsInstanceOfTemplateClass`] cheap) is a conversion when it casts to a
+base, and `dynamic_cast<void*>` reads the distance to the top in place.  Otherwise it calls `R_DynamicCast`, a routine
+written once into each unit that casts ([`CCPP65IRFrontEnd::DynamicCastRoutine`], [`CCPPGlobals::WriteDynamicCast`])
+in a section the linker keeps one of, so no library has to be linked.  It searches the object's class's entries for
+the target, refusing a base reached through a private one or found twice.  The first version wrote the search inline
+at every cast; the routine is smaller: a function with one cast went from 423 to 451 bytes to 59 on the W65C816, and
+from 188 to 202 to 34 on the 65C64.  A failed `dynamic_cast<T&>` traps without exceptions and throws [`std::bad_cast`]
+with them.
 
 A class whose destructor is virtual has one more virtual function, its deleting destructor
-([`CCPP65IRFrontEnd::DeletingDestructor`], [`CCPPClass::mpcDeleting`]), so `delete` through a base frees with the right
-class's `operator delete` and size (I chose it over type info at run time, 2026-11-20).  Its call of the global
+([`CCPP65IRFrontEnd::DeletingDestructor`], [`CCPPClass::mpcDeleting`]), so `delete` through a base frees with the
+right class's `operator delete` and size (rather than by type info at run time).  Its call of the global
 `operator delete` is a weak reference, so a program with virtual destructors and no heap still links.
 
 ## Exceptions
 
-Exceptions were built by another session, 2026-11-18 to 20, behind a build option that is off by default
+Exceptions were built 2026-11-18 to 20, behind a build option that is off by default
 ([`CCPPCompileOptions::mbExceptions`]): off, `throw` and `try` are errors and no program's bytes or cycles change, and
-a program that wants them opts in.  What the option does and costs for a program is in [Supported
-C++](../language.md#exceptions).  The IDE checks a file with its build configuration's options, made by the build's
-own code.
+a program that wants them opts in.  What the option does and costs for a program is in
+[Supported C++](../language.md#exceptions).  The IDE checks a file with its build configuration's options, made by the
+build's own code.
 
 The scheme is a second way out of each call.  A function that throws returns as it always does, with the carry flag
 set; the caller tests the carry after any call that may throw and branches to code that destroys what it made and
@@ -604,21 +604,22 @@ as the record code cites by step.
 
 ## C++14 compliance
 
-The aim (2026-11-19) is a freestanding C++14 implementation first and the standard library after.  No project uses
-the C++ standard libraries or includes their source, and Libc65 stays the C library.  Compliance is
-measured by `HCP65/Tests/TestCppCompiler65Lib/TestCppCompiler65Lib/TestCPPConformance.cpp`: groups of small programs, each
+The aim (2026-11-19) is a freestanding C++14 implementation first and the standard library after.  No project uses the
+C++ standard libraries or includes their source, and Libc65 stays the C library.  Compliance is measured by
+`HCP65/Tests/TestCppCompiler65Lib/TestCppCompiler65Lib/TestCPPConformance.cpp`: groups of small programs, each
 returning a number made of bits or required to be refused, run on both processors.  The clause groups were written
 paragraph by paragraph from N4140, every case checked against `g++ -std=c++14 -pedantic-errors` first
-(`HCP65/Tests/TestCppCompiler65Lib/Conformance/clauses.py`), the older stage groups against the Microsoft compiler.  The way a
-clause was done: measure, show me the list worst first (wrong code, valid code refused, invalid code accepted),
-fix what I pick.  Where g++ and the standard's text disagree, g++ was followed and the case left out.
+(`HCP65/Tests/TestCppCompiler65Lib/Conformance/clauses.py`), the older stage groups against the Microsoft compiler.
+The way a clause was done: measure, list the failures worst first (wrong code, valid code refused, invalid code
+accepted), and fix those chosen from the list.  Where g++ and the standard's text disagree, g++ was followed and the
+case left out.
 
 Access control is enforced; what it broke in BaseLib and HCP65 was fixed with it (2026-11-15).
 
 | Groups | State on 2026-12-04 |
 |---|---|
 | Clauses 2, 3, 4, 6 to 14 and 16 | Every case passes on both processors. |
-| Clause 5 | All but ConstantInactiveUnionMemberRefused on the 65C64 (the interpreter keeps bytes, not which union member is active; I didn't want it fixed). |
+| Clause 5 | All but ConstantInactiveUnionMemberRefused on the 65C64 (the interpreter keeps bytes, not which union member is active; it is left unfixed). |
 | Clause 15 (the Exceptions group, built with the option on) | All 180 pass. |
 | Stage1 to Stage10, Works | The hand-written cases of the first C++11 and C++14 work: all pass. |
 
@@ -644,7 +645,7 @@ Two of the Microsoft compiler's and C's leniencies are build options, off unless
 int(3)`, a cast of more than one word, and C's conversions, which are a project's option, not decided by a file's
 name ([Compile Options](../reference/options.md#casts-and-cs-conversions)).
 
-Deliberately not as the standard says (I accepted each, 2026-11-16 unless dated):
+Deliberately not as the standard says:
 
 - Access control allows a little more: a class template's instances are one class, and a friend function is known
   by its name alone.
@@ -681,8 +682,8 @@ tools cite by step and decision, and for the bugs and questions found while the 
   Microsoft compiler (`hostcheck.py`; everything since 2026-11-19 was checked with g++ only), and the build
   configurations dialog's three switch rows never looked at on a screen ([`CppCompilerLib/Cpp14CompliancePlan.txt`]
   C).
-- The freestanding headers and then the standard library (the plan's D), waiting for my word; the freestanding
-  headers' plan is in Libc65, from the draft branch.
+- The freestanding headers and then the standard library (the plan's D), not started; the freestanding headers' plan
+  is in Libc65, from the draft branch.
 - The semantic pass's list in `TestCPPConformanceChecked.h` (above).
 - `__cplusplus` was to have a setting for `201703L` (2026-11-15); there is none.
 - The declarations phase, after 2026-11-21's work, has small costs no one has chased (question 3 of that plan, the

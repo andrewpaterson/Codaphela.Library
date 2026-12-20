@@ -258,8 +258,7 @@ not supported by the compiler yet" ([`CCPPGlobals::TemporaryType`]).  C++ allows
 ([class.temporary] p6), but the temporary would have to be each thread's own, made by a `tinit`
 routine, and the reference set by another to the running thread's copy, and the compiler has no
 routine for an address in the block.  A reference bound to an object (`thread_local int& r = gi;`)
-is made as any `thread_local` is.  Nothing in the libraries uses one (HCP65's
-Kernal/ThreadsPlan.txt Q19).
+is made as any `thread_local` is.  Nothing in the libraries uses one.
 
 `#!case TestCPP816ThreadBlocks` makes a second copy of the block by hand: it clears an array, moves
 the word to it, runs the `tinit` table, and checks that a `thread_local` `int`, an array, an object

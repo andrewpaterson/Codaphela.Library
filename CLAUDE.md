@@ -54,7 +54,8 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
   paragraphs are short, one idea each and at most about eight lines; things alike (modifiers, checks, cases) go in a
   list, and a subject with several ideas gets a heading of its own.
   It has no Decisions section: a decision is said where its subject is, as what the code does and why (the user:
-  "it reads really strangely", 2026-12-20).
+  "it reads really strangely", 2026-12-20).  Nor does it say who chose what or when ("I asked for", "my ruling",
+  "the user's choice", "(decided 2026-12-04)"); something chosen but not yet confirmed is listed in Not done.
 - Name code in a page with a reference: [`CTextArea`], [`CTextArea::ReplaceRanges`], [`CShape::Init(int)`] or
   [`BaseLib/Chars.h`].  The site build links it to its line on GitHub and fails on one that names nothing; a plain
   `CTextArea` naming a real class is a warning.  A span that isn't C++ but looks it is written `#!text abs`.  A macro

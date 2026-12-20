@@ -18,15 +18,13 @@ and SupportLib from the source files their `.vcxproj` files list, with the test 
 The same test passing natively and on a simulator is the widest check there is that compiled code does what the C++
 says, and a test that fails on only one points straight at the compiler (or at a library assuming a host).
 
-I asked for them on 2026-10-24 ("same as compiling and running all BaseLib tests for the 65C64, make the
-compiler support all tests in StandardLib"), and for TestSupportLib's the same day.  They paid for themselves at
+The suites of BaseLib's, StandardLib's and SupportLib's tests were set up on 2026-10-24.  They paid for themselves at
 once.  Making them pass found, among others: by-value `operator[]` on an object; qualified member calls
-(`obj.Base::f`); local anonymous unions; `alignof` and `static_assert` in functions; a virtual function dropped
-from the vtable when a parameter's type was an undefined template instance; colliding labels of function template
-instances; `= default` assignment; pointers to virtual member functions; `#pragma pack`; `sizeof` of a member
-array; temporaries in conditions that leaked; temporaries made on one side of `&&`, `||` or `?:` destroyed on both;
-by-value parameters never destroyed when a function had no `return`; and nested local array initialisers with brace
-elision.
+(`obj.Base::f`); local anonymous unions; `alignof` and `static_assert` in functions; a virtual function dropped from
+the vtable when a parameter's type was an undefined template instance; colliding labels of function template
+instances; `= default` assignment; pointers to virtual member functions; `#pragma pack`; `sizeof` of a member array;
+temporaries in conditions that leaked; temporaries made on one side of `&&`, `||` or `?:` destroyed on both; by-value
+parameters never destroyed when a function had no `return`; and nested local array initialisers with brace elision.
 
 The W65C816 ports did the same for the libraries: a 16 bit `int` and [`size`] found every count that could pass
 64KB (see [The W65C816 ports](#the-w65c816-ports)).
@@ -40,15 +38,15 @@ processor must run.  The tests a processor can't run are left out in the test pr
 
 ### Compile once, link a program per test
 
-The test project and its libraries are each added to one [`CCPP65Builder`] as a library of units linked only when
-used ([`CCPP65Builder::AddVisualStudioProject`]), with Libc65's units, the start up and the maths tables, and
-compiled once.  The harness then reads the test project's `main` file, takes each `Test...();` call inside `main`
-as a test, and links each as its own program: the same file with only that call left in `main`
-([`CCPP65Builder::LinkWith`]).  A call inside `#ifndef NO_65X`, `NO_816` or `NO_65C64` ... `#endif` is left out on
-the processors the guard names ([`TestLib/Assert.h`] defines `NO_65X` for both, from the compiler's `__W65C816__`
-and `__65C64__`, so native builds see every call); any other directive inside `main` fails the suite.  The guards
-were TestBaseLib65Tests.cpp's lists until HCP65-IDE's TestBaseLibOnHCP65Plan.txt (T2, my choice, 2026-12-02):
-in `main` they also leave the calls out of the whole test project built as one HCP65 program.
+The test project and its libraries are each added to one [`CCPP65Builder`] as a library of units linked only when used
+([`CCPP65Builder::AddVisualStudioProject`]), with Libc65's units, the start up and the maths tables, and compiled
+once.  The harness then reads the test project's `main` file, takes each `Test...();` call inside `main` as a test,
+and links each as its own program: the same file with only that call left in `main` ([`CCPP65Builder::LinkWith`]).  A
+call inside `#ifndef NO_65X`, `NO_816` or `NO_65C64` ... `#endif` is left out on the processors the guard names
+([`TestLib/Assert.h`] defines `NO_65X` for both, from the compiler's `__W65C816__` and `__65C64__`, so native builds
+see every call); any other directive inside `main` fails the suite.  The guards were TestBaseLib65Tests.cpp's lists
+until HCP65-IDE's TestBaseLibOnHCP65Plan.txt (T2): in `main` they also leave the calls out of the whole test project
+built as one HCP65 program.
 
 The libraries' overloads link because a free C++ function's label holds its parameter types (`_Sum__FPKij`), while
 `extern "C"` functions, `main` and the global `new` and `delete` are labelled plainly ([Inside the
@@ -235,11 +233,11 @@ host runs them twice, the second time with every window drawing only what change
 | TestSoundMixer | both | The 65s have no thread for its mixer (15.4G to there on the 65C64); on the W65C816 its looped module's 3.4MB of frames, held three times, don't fit in 16MB. |
 | TestFileChooser, TestRichView, TestNodeEditor, TestTextArea, TestDialog, TestMenu | W65C816 | Over 4G instructions: 15.9G, 18.7G, 20.7G, 24.7G, 27.6G and 35.7G cycles; they pass given longer. |
 
-TestComponentInputDevices runs but for one check, that a command's time is its press's 50 ms before, guarded where
-it is in the test (the user, 2026-12-11), and the 60 ms wait before the press (2026-12-17; the W65C816 waited for
-ever): the suites' programs have no clock ([`GetDebugTickCount`] is 0 with no HCP65 kernel under the program).
-  TestTree runs on the W65C816 but for TestTreeManyRows, guarded in the test
-too: its 100,000 rows are more than a [`size`] counts there (the rest is 10.5G cycles).
+TestComponentInputDevices runs but for one check, that a command's time is its press's 50 ms before, guarded where it
+is in the test, and the 60 ms wait before the press (2026-12-17; the W65C816 waited for ever): the suites' programs
+have no clock ([`GetDebugTickCount`] is 0 with no HCP65 kernel under the program).  TestTree runs on the W65C816 but
+for TestTreeManyRows, guarded in the test too: its 100,000 rows are more than a [`size`] counts there (the rest is
+10.5G cycles).
 
 Its first W65C816 run (2026-12-11) found what no other suite had, each a 16 bit `int` or [`size`]:
 [`SProgramDeviceValue`]'s source id was an `int` where its format reads 32 bits, so no test keyboard or mouse event
@@ -282,17 +280,16 @@ looped for ever until the start up grew an [`_Exit`] that stops at once ([`CppCo
 ## The W65C816 ports
 
 All four suites took the W65C816 as their second processor once the back end could run them; TestSupportLib65 was
-ported last (2026-10-30, I asked), and passed with 44 programs and 12,258 asserts that day.  The work is how
-the libraries became correct at a 16 bit `int` and, later, a 16 bit [`size`]; the rules themselves are in [W65C816
-Back End Design](w65c816.md#widths-int-size-and-lsize).
+ported last (2026-10-30), and passed with 44 programs and 12,258 asserts that day.  The work is how the libraries
+became correct at a 16 bit `int` and, later, a 16 bit [`size`]; the rules themselves are in
+[W65C816 Back End Design](w65c816.md#widths-int-size-and-lsize).
 
 What the libraries changed, from SupportLib's port:
 
-- **Counts past 64KB are [`lsize`]**: [`CChannels`]' size, positions and byte sizes, its data a
-  [`CArrayLargeChar`], [`CChannelsCopier`] and bit offsets; [`CImage::GetByteSize`] and pixel sizes; the PNG, TGA,
-  BMP, RAD, WAV, SFT and TrueType file offsets; [`CSound`]'s byte sizes, and later its frames (2026-10-30, I asked: as
-  [`size`] a sound stopped at 65,535 frames and TestModPlayer failed on the `BASELIB_SIZE16` host build).
-  Channel IDs stay [`size`].
+- **Counts past 64KB are [`lsize`]**: [`CChannels`]' size, positions and byte sizes, its data a [`CArrayLargeChar`],
+  [`CChannelsCopier`] and bit offsets; [`CImage::GetByteSize`] and pixel sizes; the PNG, TGA, BMP, RAD, WAV, SFT and
+  TrueType file offsets; [`CSound`]'s byte sizes, and later its frames (2026-10-30: as [`size`] a sound stopped at
+  65,535 frames and TestModPlayer failed on the `BASELIB_SIZE16` host build).  Channel IDs stay [`size`].
 - **32 bit values say so**: packers' coordinates, image resampler sizes, tile layer positions and BMP/TGA/PNG
   widths became [`int32`], and their loop counters with them; [`CInt32Rect`]'s [`int64`] initialiser was removed.
 - **Shifts and products widened before they wrap**: an [`ARGB32`] colour's `255 << 24` is cast to [`ARGB32`] first,
@@ -316,10 +313,10 @@ Profiling the ported suite on the W65C816 (2026-10-30) put the [`CChannels`] acc
 C++ soft float at about 90%, most of it 64 bit shifts by a variable count.  So a choice inside [`CImage`] between
 natural and large counts, which had been tried, was dropped.
 
-Variable shifts were made fast instead (I asked): a count below 5 loops a bit at a time, a larger one moves whole
-bytes and words first and then jumps into 7 unrolled one bit steps ([`CIRW65C816Selector::ShiftInA`]); 64 bit
-shifts and far frames do the same in memory ([`CIRW65C816Selector::ShiftInMemory`]), which took TestSupportLib65 on
-the W65C816 from 77.0G to 54.2G cycles.
+Variable shifts were made fast instead: a count below 5 loops a bit at a time, a larger one moves whole bytes and
+words first and then jumps into 7 unrolled one bit steps ([`CIRW65C816Selector::ShiftInA`]); 64 bit shifts and far
+frames do the same in memory ([`CIRW65C816Selector::ShiftInMemory`]), which took TestSupportLib65 on the W65C816 from
+77.0G to 54.2G cycles.
 
 ## Not done
 

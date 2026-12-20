@@ -33,11 +33,11 @@ component is no exception (`RootedBuildPlan.txt`, finished 2026-12-12):
   removed from the root to close it for good; a file chooser shown from a tick is made in a field of the tick.
 
 Holding costs the moves.  A component placed after it was built takes its whole subtree further from the root, and
-that subtree's distances are worked out again; before, a window built in locals was attached once, at the end, which is
-cheap.  On the HCP65 (DRGView, measured against the commit before the plan with the same compiler) making the window
-and painting its first frame went from 346M cycles to 386M; making and painting the file chooser from 400M to 378M,
-and its next tick and closing from 132M to 78M.  The user accepted the window's 40M (2026-12-12).  Building from the top
-down, each container placed before it is filled, didn't help: 418M.
+that subtree's distances are worked out again; before, a window built in locals was attached once, at the end, which
+is cheap.  On the HCP65 (DRGView, measured against the commit before the plan with the same compiler) making the
+window and painting its first frame went from 346M cycles to 386M; making and painting the file chooser from 400M to
+378M, and its next tick and closing from 132M to 78M.  The window's extra 40M stays.  Building from the top down, each
+container placed before it is filled, didn't help: 418M.
 
 ## Labels
 

@@ -75,8 +75,8 @@ parentheses as parse back to the same tree. Strings escape `%`, `*`, `\`, `,` in
 CExcellonWriter always writes METRIC: inch coordinates and diameters are multiplied by 25.4 (exact, in [`CNumber`]),
 coordinates always have a `.`, and KiCad's FORMAT comment is updated to match.
 
-Every Gerber and drill file of my 658-Computer boards (1426 Gerber and 336 drill files) round-tripped (write,
-parse, write identical, the same interpreter events), and gerbonara 1.6.3 read the originals and the written files
+Every Gerber and drill file of the 658-Computer boards (1426 Gerber and 336 drill files) round-tripped (write, parse,
+write identical, the same interpreter events), and gerbonara 1.6.3 read the originals and the written files
 identically, 1.05 million objects (2026-10-21). gerbonara can't read AB block apertures at all.
 
 ## Vector images, SVG and rasters
@@ -149,7 +149,7 @@ CExcellonDrillMerger merges drills in millimetres.  It makes a tool for each dia
 first, and writes slots canned (G85).  CGerberPanelFiles writes the files as `<panel>-<KiCad suffix>`, and gives the
 non-plated drill file the mouse bites as extra holes (CExcellonDrillMerger::AddHoles).
 
-The tabs follow my rulings, as CGerberPanelTabs' defaults:
+The tabs follow these rules, CGerberPanelTabs' defaults:
 
 | Rule | Value |
 |---|---|

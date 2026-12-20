@@ -1,20 +1,20 @@
 # Differential Testing
 
-Random programs from [Csmith](https://github.com/csmith-project/csmith), and from a generator of our own for the
-C++ Csmith doesn't write, are built and run natively by gcc and by this compiler on the W65C816 and the 65C64, and
-what each prints is compared.  Each program prints a checksum of all
-its variables at the end, so a different checksum is wrong code somewhere in it.  A valid program refused, a crash, a
-hang or a store where there is no memory is a finding too.
+Random programs from [Csmith](https://github.com/csmith-project/csmith), and from a generator written for the C++
+Csmith doesn't write, are built and run natively by gcc and by this compiler on the W65C816 and the 65C64, and what
+each prints is compared.  Each program prints a checksum of all its variables at the end, so a different checksum is
+wrong code somewhere in it.  A valid program refused, a crash, a hang or a store where there is no memory is a finding
+too.
 
 The conformance cases check a rule at a time, and the [65 suites](test-suites.md) run real code nobody wrote for the
 compiler.  Neither throws thousands of odd but valid expressions at the optimiser and the W65C816 back end, where
 widths, promotions, register arguments, spills and 64 bit soft arithmetic meet.  Random programs are good at that.
 
 The plan, with every question asked and its answer, is [`CppCompilerLib/DifferentialTestingPlan.txt`]; it is still
-open (findings 24 and 25, below, and the nights of our generator).  Each finding, with its programs, cause, fix and checks, is in
-[`CppCompilerLib/DifferentialFindings.txt`], which stays the full record while the plan is open: this page is a
-summary of both.  The tools are in `HCP65/Tests/TestCppCompiler65Lib/Differential`, whose `README.md` says how to
-run them.
+open (findings 24 and 25, below, and the nights of the C++ generator).  Each finding, with its programs, cause, fix
+and checks, is in [`CppCompilerLib/DifferentialFindings.txt`], which stays the full record while the plan is open:
+this page is a summary of both.  The tools are in `HCP65/Tests/TestCppCompiler65Lib/Differential`, whose `README.md`
+says how to run them.
 
 ## A night's run
 
@@ -23,7 +23,7 @@ TestCppCompiler65Lib from a snapshot of what is committed, so other sessions' un
 
 | Step | Tool | Does |
 |---|---|---|
-| Generate | `difftest.py` | Csmith writes a program from the next seed, as C and as C++ (`--lang-cpp --cpp11`), in two option sets; then our generator, `cppgen.py`, writes C++ (below). |
+| Generate | `difftest.py` | Csmith writes a program from the next seed, as C and as C++ (`--lang-cpp --cpp11`), in two option sets; then the C++ generator, `cppgen.py`, writes C++ (below). |
 | Filter | `difftest.py` | Only programs that gcc or g++ `-pedantic-errors` accepts, and that run natively in 0.1 s, are kept: Csmith's output is mostly not valid as the standards have it, though gcc takes it by default. |
 | Run | `difftest.py` | The program is built by gcc `-m32` and by this compiler for each processor, and run natively and on the simulators for up to 20 million steps.  A program that agrees everywhere is deleted at once; its seed makes it again. |
 | EMI | `emi.py` | Variants of the night's programs that agreed, with lines their run never reached replaced, must print the same checksum (below). |
@@ -31,16 +31,16 @@ TestCppCompiler65Lib from a snapshot of what is committed, so other sessions' un
 | Reduce | `reduce.py` | The first failure of each new fault is shrunk by cvise while it still fails the same way. |
 | Report | `night.py` | Programs run, failures by pile, the new faults with their reduced programs, fixed findings failing again, and the disk used. |
 
-It runs 12 jobs, half the machine's cores, at normal priority: 4 hours of Csmith's programs, 4 of our generator's,
+It runs 12 jobs, half the machine's cores, at normal priority: 4 hours of Csmith's programs, 4 of the C++ generator's,
 2 of EMI, then triage and up to 2 hours of reducing.  It won't start with less than 50 GB free.  The snapshot and its
 build are deleted at the end; only the failures are kept, in `~/CodaphelaDiff/runs`.  Of the refusals, the first
 program of each first error is kept and the rest counted.  Every wrong code, crash, hang and bad store is kept until
-its finding is fixed and has its case, and of our generator's own faults a run keeps the first five.
+its finding is fixed and has its case, and of the C++ generator's own faults a run keeps the first five.
 
 Csmith writes C and C++ in two option sets: a, with integer size 2 so bit-fields fit 16 bits; b, with no bit-fields
 and 64 bit arithmetic kept.  Csmith's runtime headers aren't in the repository: each run copies them from the
-installed `libcsmith-dev`.  Only our `platform_generic.h` is, which prints the checksum the same way under gcc,
-avr-gcc and Libc65.
+installed `libcsmith-dev`.  Only the project's `platform_generic.h` is, which prints the checksum the same way under
+gcc, avr-gcc and Libc65.
 
 A compile over 60 s is a failure, *slow*, even when the program agrees, and triage gives a slow compile 90 s a try.
 Two nights' 117,706 compiles took 3.9 s or less but for finding 44's three, 106 to 367 s, which a night had seen only
@@ -52,7 +52,7 @@ as past 600 s.
 | 2026-12-09 | 0329ff71b | 350,484 | 55,094 | 4 faults of the compiler's: findings 6 to 9 |
 | 2026-12-10 | ef55be7f1 | 298,061 | 46,758 | None of the compiler's: its 3 W65C816 differences and 4 hangs not explained that night were the width's, found by questions 19 to 21's checks |
 | 2026-12-11, with EMI | 2e5aa09a9 | 202,828, and 17,199 EMI variants | 32,046, and every variant | None of the compiler's: 41 W65C816 differences and 1 hang were the width's; 7 programs too big and 2 that run past 20 million steps |
-| 2026-12-12, with our generator | c4bf19172 | 199,678, 34,525 of them our generator's, and 18,090 EMI variants | 60,258, and 17,849 variants | One of Csmith's programs, on the 65C64: finding 21; 324 of our generator's in 43 new groups, 100 of the 122 kept with a conversion function to a class: findings 18 to 20 so far |
+| 2026-12-12, with the C++ generator | c4bf19172 | 199,678, 34,525 of them the C++ generator's, and 18,090 EMI variants | 60,258, and 17,849 variants | One of Csmith's programs, on the 65C64: finding 21; 324 of the C++ generator's in 43 new groups, 100 of the 122 kept with a conversion function to a class: findings 18 to 20 so far |
 
 ## Why the W65C816 prints other checksums
 
@@ -71,7 +71,7 @@ always say.
 The AVR isn't run on every program, only in triage on one whose checksum differs on the W65C816 alone: in the first
 296 programs it found no width difference.
 
-## Our generator
+## The C++ generator
 
 The first runs (2026-12-08) used Csmith alone, not YARPGen: 95% of its strictly valid programs built on the
 W65C816, and none of the first 300 depended on the width.  But Csmith writes C, and its C++ is C: no classes,
@@ -117,11 +117,11 @@ statement, its numbers and its names' numbers left out.  44 programs of one tria
 Only the runner loads the W65C816's maths tables outside the program; the 65 suites' programs still link them in.
 
 A failure like one already recorded as a finding (the same processor, outcome, pile and first error, or the same
-switches curing it) is counted against that finding, not reduced or reported as new; a refusal can also be matched
-by a pattern of its first error (`patterns.txt`, written by `findings.py mark -pattern`).  Only an open finding
-counts so, or a fixed one for a build without its fix: wrong code's signature is little more than "differs" (but
-for our generator's programs, signed by their trace), so a failure like a fixed finding's, on a build with the fix,
-is reported as failing again or new, and reduced.
+switches curing it) is counted against that finding, not reduced or reported as new; a refusal can also be matched by
+a pattern of its first error (`patterns.txt`, written by `findings.py mark -pattern`).  Only an open finding counts
+so, or a fixed one for a build without its fix: wrong code's signature is little more than "differs" (but for the C++
+generator's programs, signed by their trace), so a failure like a fixed finding's, on a build with the fix, is
+reported as failing again or new, and reduced.
 
 ## EMI
 
@@ -174,11 +174,11 @@ Finding 1's program, 1,837 lines with Csmith's runtime put in, came down to 3 in
 
 <!-- tests Diff01* Diff02* Diff03* Diff05* Diff06* Diff07* Diff08* Diff09* Diff10* Diff11* Diff12* Diff13* Diff14* Diff15* Diff16* Diff17* Diff18* Diff19* Diff20* Diff21* Diff22* Diff23* Diff25* Diff26* Diff27* Diff28* Diff29* Diff30* Diff31* Diff32* Diff33* Diff34* Diff35* Diff36* Diff37* Diff38* Diff39* Diff40* Diff41* Diff42* Diff43* Diff44* -->
 
-Each fixed finding becomes a conformance case in `Conformance/Clauses/Differential.txt`, its own group so where a
-case came from stays plain, run on both processors and checked with g++ like every other case.  Its `main` returns a
-small value folded from the checksum, the same on both processors.  Nothing is fixed unasked: the list is shown
-worst first (crashes, wrong code, valid code refused, hangs) and I pick.  The 65C64's findings rank below the
-W65C816's, as a fault on both points at the front end or the IR.
+Each fixed finding becomes a conformance case in `Conformance/Clauses/Differential.txt`, its own group so where a case
+came from stays plain, run on both processors and checked with g++ like every other case.  Its `main` returns a small
+value folded from the checksum, the same on both processors.  Nothing is fixed unasked: the list is ranked worst first
+(crashes, wrong code, valid code refused, hangs) and the findings to fix are chosen from it.  The 65C64's findings
+rank below the W65C816's, as a fault on both points at the front end or the IR.
 
 | | Fault | Processors | Cause and fix | Fixed in | Described in | Cases |
 |---|---|---|---|---|---|---|
@@ -226,14 +226,13 @@ W65C816's, as a fault on both points at the front end or the IR.
 | 43 | A class rvalue bound to `T&` (the MSVC allowance) chosen over `f(A)`, `f(const A&)` or a user-defined conversion beside it | Both | The allowance's binding ranked with C++'s conversions; [`CPPCR_RvalueToReference`], below ellipsis, makes it the last resort, as MSVC 14.29 has it. | a8bfa9f7f | [Overloading](../reference/overloading.md#where-the-compiler-differs) | `#!case Diff43RvalueToReferenceLast` `#!case TestCPPOverloadsRvalueToReference` |
 | 44 | `constexpr` calls on comparisons with a variable, nested deep, took three times as long to compile for each level: two minutes 14 deep; the 2026-12-15 night's one fault, a program that didn't compile in 600 s | Both | A conversion's and a comparison's warning checks asked for their operand's value, which writing it as code checked again, each level's again.  [`CCPPWarnings::BeginCheck`] makes each check once while the outermost lasts. | 7fc219b37 | [Checks of constants nested deep](../reference/diagnostics.md#checks-of-constants-nested-deep) | `#!case Diff44NestedConstantChecks` `#!case TestCPP816NestedConstantChecks` |
 
-Findings 10 to 14 came from our generator's first 360 programs: 56 of them differed on both processors alike, each
-from one of the first four, and one was refused.  They were fixed before its first night, as about one of its
-programs in six met one.  With their fixes seeds 1 to 600 found finding 15, and checking its
-fix finding 16, which the generator has written since, through conversion functions returning a class.  Its first
-600 programs with them found one more, and its first night (2026-12-12) three of the four groups it had time to
-reduce, and one of Csmith's, and checking finding 17 one more.  The night of 2026-12-14, on 39's fix, found 40
-to 43, and that of 2026-12-15, on theirs, 44.  17 to 23 and 25 to 44 are fixed (above), and 24 is kept as C++14
-allows it.  None is open.
+Findings 10 to 14 came from the C++ generator's first 360 programs: 56 of them differed on both processors alike, each
+from one of the first four, and one was refused.  They were fixed before its first night, as about one of its programs
+in six met one.  With their fixes seeds 1 to 600 found finding 15, and checking its fix finding 16, which the
+generator has written since, through conversion functions returning a class.  Its first 600 programs with them found
+one more, and its first night (2026-12-12) three of the four groups it had time to reduce, and one of Csmith's, and
+checking finding 17 one more.  The night of 2026-12-14, on 39's fix, found 40 to 43, and that of 2026-12-15, on
+theirs, 44.  17 to 23 and 25 to 44 are fixed (above), and 24 is kept as C++14 allows it.  None is open.
 
 Finding 24 is `K4 c((K4)t)` and `f(static_cast<K4>(t))` moving the cast's temporary where g++ makes it in place.
 C++14 allows that ([class.copy] p31), and the compiler moves a temporary in `T x(T(args))` the same way; [copy
@@ -251,8 +250,8 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
 
 - No finding is open.  The 2026-12-14 night's 13 new groups are all traced: 42 is eight of them, 40, 41 and 43 one
   each, and one, a Csmith program too big for the AVR, reduced only to a difference of `int`'s width, which can't be
-  told from a fault.  Nights keep unused globals (question 40), so a reduction no longer drifts to one the link
-  drops.  The 2026-12-15 night's one fault of the compiler was 44, a compile that didn't end.
+  told from a fault.  Nights keep unused globals, so a reduction no longer drifts to one the link drops.  The
+  2026-12-15 night's one fault of the compiler was 44, a compile that didn't end.
 - A function with more than a W65C816 bank of code (4 of Csmith's programs on 2026-12-15) is still only counted.
   The 172 refused that night as ending past the limit all fit and agree with the tables outside the program.
 - A W65C816 difference in a program too big for the AVR, which the 16 bit [`INT_MAX`] build doesn't explain, can

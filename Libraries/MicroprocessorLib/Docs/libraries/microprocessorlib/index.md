@@ -33,5 +33,5 @@ X65C64 Emulator; the [HCP65 emulator](../../hcp65/emulator.md) ([`CHCP65`]); and
 | Circuits | [`CCircuitSimulation`], [`CCircuit`], [`CCircuitComponent`], [`CIntegratedCircuit`], [`CPassive`], [`CSubcircuitInstance`] | circuits and their components ([Logic Simulation](logic.md#circuits)) |
 | Chips | [`CAndGate`], [`CDTypeFlipFlop`], [`CCounter`], [`CGateArray`], [`CRegister`], [`CW65C816Chip`], [`C65C64Chip`] | Logicim's chips, generic 74 series parts and the processors ([Logic Simulation](logic.md#chips)) |
 
-The tests are TestMicroprocessorLib ([`TestMicroprocessorLib/TestMicroprocessorLib.cpp`]).  The 65C64 simulators'
-rulings on what instructions do are listed in [`MicroprocessorLib/65C64Simulator.txt`].
+The tests are TestMicroprocessorLib ([`TestMicroprocessorLib/TestMicroprocessorLib.cpp`]).  Where the 65C64's
+spreadsheet is silent, [`MicroprocessorLib/65C64Simulator.txt`] says what an instruction does.
