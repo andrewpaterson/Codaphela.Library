@@ -190,10 +190,12 @@ void TestVectorPathEllipseArc(void)
 	asPoints.Init();
 	VectorEllipseArcPoints(&sCentre, 100, 40, 30, 90, 0.1, &asPoints);
 	AssertSize(19, asPoints.NumElements());
-	AssertTrue(asPoints.Get(0)->x == 10 + 100 * cos(30 * N_PI_64 / 180));
-	AssertTrue(asPoints.Get(0)->y == -20 + 40 * sin(30 * N_PI_64 / 180));
-	AssertTrue(asPoints.Get(18)->x == 10 + 100 * cos(120 * N_PI_64 / 180));
-	AssertTrue(asPoints.Get(18)->y == -20 + 40 * sin(120 * N_PI_64 / 180));
+	//The ends are the arc's start and end angles' points, to the last bits a float64 keeps: not ==, as an optimised build
+	//may contract a * b + c (FMA) in one expression and not in the other.
+	AssertDouble(10 + 100 * cos(30 * N_PI_64 / 180), asPoints.Get(0)->x, 12);
+	AssertDouble(-20 + 40 * sin(30 * N_PI_64 / 180), asPoints.Get(0)->y, 12);
+	AssertDouble(10 + 100 * cos(120 * N_PI_64 / 180), asPoints.Get(18)->x, 12);
+	AssertDouble(-20 + 40 * sin(120 * N_PI_64 / 180), asPoints.Get(18)->y, 12);
 	for (i = 0; i < asPoints.NumElements(); i++)
 	{
 		psPoint = asPoints.Get(i);
