@@ -1,5 +1,5 @@
-Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); a plan of its own, the database evolver part of it, not part of HCP65-Sculpt's EditorPlan.txt or its stages (the user 2026-12-20); Q1 and Q5 answered 2026-12-20 (a major and a minor version), Q4 and Q7 (a schema object, its format frozen), Q2 (every class checked at open), Q3 (a class ID the store's schema object gives, in each record in place of the name: the class's type number, made stable), Q8 (one numbering for a layered stack, which follows), Q6 (evolution rules written by hand, given a changed class's old fields as a map); Q9 to Q12 open, the evolver's
-Waiting on the user: when to come back to it, and Q9 to Q12
+Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); a plan of its own, the database evolver part of it, not part of HCP65-Sculpt's EditorPlan.txt or its stages (the user 2026-12-20); Q1 and Q5 answered 2026-12-20 (a major and a minor version), Q4 and Q7 (a schema object, its format frozen), Q2 (every class checked at open), Q3 (a class ID the store's schema object gives, in each record in place of the name: the class's type number, made stable), Q8 (one numbering for a layered stack, which follows), Q6 (evolution rules written by hand, given a changed class's old fields as a map); Q9 (the evolver changes the database where it is); Q10 to Q12 open, the evolver's
+Waiting on the user: when to come back to it, and Q10 to Q12
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
 =====================================================================================
@@ -114,7 +114,10 @@ S6. The database evolver: a separate program that walks a database or described 
     class that has changed will pass it's bytes (as a map of fields from the previous schema) into the evolution rule
     so that they can be rejigged to fit the new class schema before being saved."  So:
     - It runs as a process of its own over a whole database (or level file), never as a program opens one.
-    - It reads each record by the old schema object.  A record whose class is the same in both schemas is written as
+    - It changes the database where it is (Q9): the records of changed classes are rewritten and the schema object
+      replaced in one commit, so a run that stops part way leaves the database as it was.  It takes no backup: that
+      is up to whoever runs it.
+    - It reads each record by the old schema object.  A record whose class is the same in both schemas is left as
       it is.  A record whose class has changed is handed to that class's evolution rule as a map of its fields as the
       old schema describes them, each field's name to its old value; the rule gives the fields of the class as it is
       now their values from the map, and the object is then saved by the new schema.
@@ -192,7 +195,11 @@ Q6. How the evolver reads an old hand-written block (below).  (a) The evolver ke
     code, kept in the rule of each class whose block changed and nowhere else.  (c), put to the user as the
     recommendation, isn't needed for it; a class may still move what it writes by hand to declared fields, which makes
     its later rules simpler.
-Q9. Whether the evolver writes a new database beside the old one, or changes the old one where it is.  Open.
+Q9. Whether the evolver writes a new database beside the old one, or changes the old one where it is.  (a) A new one
+    beside it, the old one untouched until the new is known good.  (b) The old one where it is: only the records of
+    changed classes rewritten, in a transaction, the schema object replaced in the same commit.  (c) Where it is, the
+    evolver taking a backup first.
+    Answered 2026-12-20: (b); "A backup is up to the user."  The evolver takes none and keeps no old copy.
 Q10. Where a class's evolution rule is written: on the class, or in the evolver program.  Open.
 Q11. A database several major versions old: each version's rules run in turn, or a rule from each old version
     straight to the newest.  Open.
