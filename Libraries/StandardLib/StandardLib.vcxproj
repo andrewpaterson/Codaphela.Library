@@ -377,6 +377,7 @@
     <None Include="Docs\libraries\standardlib\compression.md" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="SchemaPlan.txt" />
     <None Include="ThreadSafetyPlan.txt" />
     <None Include="TransientObjectsPlan.txt" />
     <None Include="WeakReferencesPlan.txt" />

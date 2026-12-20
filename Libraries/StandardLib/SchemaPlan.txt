@@ -1,0 +1,90 @@
+Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); questions Q1 to Q6 open
+Waiting on the user: when to come back to it, and Q1 to Q6
+
+Schema plan: a Codabase with a version number and a schema
+==========================================================
+
+The user, 2026-12-20: "We're going to plan out giving a codabase a version number, instead of writing the field names
+/ types into every DB object it should written once into a database schema file."  It follows HCP65-Sculpt's
+EditorPlan.txt question E28 (the same day): a class that doesn't match what a file says of it fails the entire load,
+and a separate database evolver, planned later, walks an old version of a file and writes it as the new version,
+because answering what value a field should take can be costly and complicated.
+
+
+Where things are now
+--------------------
+
+- A Codabase is a folder (Primary, Backup, each with Index and Names).  Nothing in it says which version of the
+  program wrote it, or what its classes looked like; nothing tells one database from another.  CCodabaseVersions is
+  the old records kept for read transactions' snapshots, in memory only, and miCommitNumber starts at 0 each time.
+- Each record holds its class's name as text, then its fields in order with no names (codabase.md, "Writing an
+  object").  Only the classes that wrote it can read it.
+- EditorPlan.txt's F1 gave object files descriptions (CObjectDescriptions), once per file, opt-in by a bit per file
+  (question E3).  The database never has them.
+- Only the tests use a database-backed CObjects today, so no real database needs bringing over.
+
+
+What it becomes
+---------------
+
+- Every Codabase has a schema: a version number, and the description of every class stored in it (field names,
+  kinds, sizes, and the version of a hand-written block), each written once.
+- Records stay as they are: no names or types in any object, so reads and writes stay as fast as today.
+- Opening a database checks its schema against the classes as the program has them.  Any class that doesn't match
+  fails the whole open, naming the class and field (E28).  Nothing is zeroed or skipped.
+- A class first stored after the database was made is added to the schema as it is first written.  Nothing old
+  changes, so the version stays the same.
+- An old database is brought to a new version only by the evolver, a separate program with its own plan, later.  It
+  reads the old database by its schema and writes a new one.
+- A database with no schema (anything written before this) fails to open: old files fail to open (E22).
+
+
+Steps
+-----
+
+S1. BaseLib: the Codabase keeps a schema as bytes it doesn't interpret.  It is durable like the data (Primary and
+    Backup) and changes only inside a commit, so a crash can't leave it disagreeing with the records.  The Codabase
+    still knows nothing about objects.
+S2. StandardLib: CObjects writes the schema (the version and CObjectDescriptions) when it makes a database, and adds
+    classes as they are first saved.
+S3. StandardLib: the check on open, and the open failing.
+S4. Layered connections: each layer has its own schema, and every layer must match the classes.
+S5. Docs (codabase.md, objects.md) and tests: create and reopen; a field gained, lost, reordered or changed in kind
+    fails the open; an older hand-written block fails it; a new class grows the schema; a crash during a commit; a
+    layered stack with one mismatched layer; a database with no schema refused.  TestStandardLib, TestWindowLib and
+    TestSupportLib; the 65 suites at the next sweep, since StandardLib runs on the HCP65.
+
+
+Questions for the user (one at a time when we come back; the recommendation first)
+-----------------------------------------------------------------------------------
+
+Q1. Where the version number comes from.  (a) The program gives it when it makes or opens a database, and the evolver
+    raises it.  (b) A hash of the descriptions, so it changes whenever any class does.
+Q2. When classes are checked.  (a) All of them at open, so a mismatch fails before anything loads.  (b) Each one when
+    an object of it is first loaded, which fails part way through.
+Q3. Records keep their class name as text.  (a) Yes, byte for byte as now.  (b) The class's index in the schema
+    instead: smaller records, but a format change of its own.
+Q4. Where the schema lives.  (a) A durable file of its own in the database's folder.  (b) A reserved record inside
+    the store.
+Q5. Whether F1's described object files (Sculpt's, materials) get the same version number in their header, so the
+    evolver treats both alike.  (a) Yes.  (b) No, their descriptions are enough.
+Q6. How the evolver reads an old hand-written block (below).  (a) The evolver keeps each old version's reading code,
+    per class and per version.  (b) Classes describe what their blocks hold, so the evolver reads them as it reads
+    fields.  (c) Hand-written blocks are replaced by declared fields over time.
+
+
+Settled for described files, and the problems they bring here (EditorPlan.txt E35 and E36, 2026-12-20)
+-------------------------------------------------------------------------------------------------------
+
+- E35: a class matches only field for field, in order, so a class with its fields reordered fails as any mismatch
+  does.  A database's records are written by position anyway, so reordering a class means evolving the database.
+  The evolver can do it cheaply, since it matches the old fields by name; the cost is that tidying the order of a
+  class's fields is a version change like any other.
+- E36: a hand-written block's version is part of its class's description, so an older block fails the open.  The
+  schema therefore holds each class's block version, beside its fields.
+- E36's problem for the evolver: a description says what a class's declared fields are, but a hand-written block is
+  bytes only that version's Load can read.  About 71 SupportLib classes write such a block (the mesh, its editor, its
+  modifier stack), and ProceduralLib's ramp does too.  Once a class's Load reads only its current version, nothing in
+  the program can read an old block, so the evolver needs that old reading code from somewhere (Q6).
+- Both rules make every change to a stored class a version change.  Q1 and the evolver's plan have to make that cheap
+  enough to do often.
