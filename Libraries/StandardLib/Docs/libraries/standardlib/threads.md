@@ -40,7 +40,8 @@ A flush takes each object's fields lock before the object system's lock, the ord
 saves that stay inside the object system's lock take the fields lock after it:
 
 - the save as an object is freed (no other thread holds the object, so none holds its lock);
-- an eviction (refused while another thread holds a [`Ptr`]);
+- an eviction: [`CObjects::UnloadAll`], refused while another thread holds any [`Ptr`], or a held stored object
+  killed and replaced by a hollow ([`CBaseObject::Kill`]), refused while another thread holds a `Ptr` to it;
 - write-through.
 
 What a thread holding an object's fields lock must not do is wait for another thread that saves that object from

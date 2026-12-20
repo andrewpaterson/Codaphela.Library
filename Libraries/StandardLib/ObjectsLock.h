@@ -78,8 +78,9 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //or the program flushes between jobs.  Flush takes an object's fields lock before the object system's lock, the order
 //its threads take them in, so a thread holding one may use objects.  The saves that stay
 //inside the object system's lock (as an object is freed, an eviction, write-through) take it after: as an object is
-//freed no other thread holds it, and an eviction is refused while one holds any Ptr.  A Debug build says so when such
-//a save finds the lock held by another thread.
+//freed no other thread holds it, and an eviction is refused while one holds a Ptr (any Ptr for UnloadAll, one to the
+//object for a held stored object's Kill).  A Debug build says so when such a save finds the lock held by another
+//thread.
 //
 //What it doesn't do: it keeps the object system right, and no object is freed while a thread holds a Ptr to it, but
 //an object's own fields are the object's to guard (as are a collection's elements) when threads share it.
