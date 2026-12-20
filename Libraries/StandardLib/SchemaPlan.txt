@@ -1,5 +1,5 @@
-Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); a plan of its own, the database evolver part of it, not part of HCP65-Sculpt's EditorPlan.txt or its stages (the user 2026-12-20); questions Q1 to Q6 open
-Waiting on the user: when to come back to it, and Q1 to Q6
+Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); a plan of its own, the database evolver part of it, not part of HCP65-Sculpt's EditorPlan.txt or its stages (the user 2026-12-20); Q1 and Q5 answered 2026-12-20 (a major and a minor version), Q2 to Q4 and Q6 open
+Waiting on the user: when to come back to it, and Q2 to Q4 and Q6
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
 =====================================================================================
@@ -29,8 +29,17 @@ Where things are now
 What it becomes
 ---------------
 
-- Every Codabase has a schema: a version number, and the description of every class stored in it (field names,
-  kinds, sizes, and the version of a hand-written block), each written once.
+- Every Codabase has a schema: a version, and the description of every class stored in it (field names, kinds,
+  sizes, and the version of a hand-written block), each written once.
+- The version has two parts (the user, 2026-12-20: "A different version of sculpt behaviour is a minor version.  A
+  different version of a class is a major version."):
+  - The major version is the classes'.  It changes whenever a stored class does: a field gained, lost, moved or
+    changed in kind, or a hand-written block's layout (its block version).  A database or file of another major
+    version fails to open, and only the evolver brings it over.
+  - The minor version is the program's behaviour: what it does with the same classes (how Sculpt meshes, its
+    interface).  It is recorded, and a database or file of another minor version opens, its classes being the same.
+- Described object files (Sculpt's files, materials) carry the same major and minor version in their header, so the
+  evolver and the programs treat them as they treat a database (Q5).
 - Records stay as they are: no names or types in any object, so reads and writes stay as fast as today.
 - Opening a database checks its schema against the classes as the program has them.  Any class that doesn't match
   fails the whole open, naming the class and field (E28).  Nothing is zeroed or skipped.
@@ -58,6 +67,15 @@ S5. Docs (codabase.md, objects.md) and tests: create and reopen; a field gained,
 S6. The database evolver: a separate program that walks a database or described file of an older version and writes
     it as the new version, answering each new field's value however costly that is.  Planned in detail when the user
     comes back to this plan; Q1, Q5 and Q6 shape it.
+S7. The major and minor version in described object files' headers (Q5), and the programs' refusals naming them.  A
+    program that refuses a file or database says which major version it was written with, which this program reads,
+    and that the evolver brings it over; another minor version refuses nothing.  The first such message is
+    HCP65-Sculpt's SCULPT_OLD_FILE, which until then says only "Couldn't open it: another version of Sculpt wrote it."
+    (left so 2026-12-20, after HCP65-Sculpt's F1b: that wording means another major version, for which there is no
+    number yet).  Per-class block versions (CBaseObject::SaveVersion; HCP65-Sculpt's
+    CSculptModifiers is the only class giving one, 1) are local stand-ins for the major version: each says that one
+    class's block changed.  Under the schema each is kept in its class's description, and any change to one raises
+    the major version.
 
 
 Questions for the user (one at a time when we come back; the recommendation first)
@@ -65,6 +83,12 @@ Questions for the user (one at a time when we come back; the recommendation firs
 
 Q1. Where the version number comes from.  (a) The program gives it when it makes or opens a database, and the evolver
     raises it.  (b) A hash of the descriptions, so it changes whenever any class does.
+    Answered 2026-12-20: neither alone; the version is a major and a minor one (the user: "A different version of
+    sculpt behaviour is a minor version.  A different version of a class is a major version.").  The major version
+    follows the schema, changing whenever any class's description does, block versions included; a mismatch fails
+    the open.  The minor version is the program's own, recorded, and a mismatch is allowed.  Still to settle when this
+    plan is built: whether the major version is a counter raised when the schema changes or derived from the schema
+    (a hash), and who raises the minor version.
 Q2. When classes are checked.  (a) All of them at open, so a mismatch fails before anything loads.  (b) Each one when
     an object of it is first loaded, which fails part way through.
 Q3. Records keep their class name as text.  (a) Yes, byte for byte as now.  (b) The class's index in the schema
@@ -73,6 +97,8 @@ Q4. Where the schema lives.  (a) A durable file of its own in the database's fol
     the store.
 Q5. Whether F1's described object files (Sculpt's, materials) get the same version number in their header, so the
     evolver treats both alike.  (a) Yes.  (b) No, their descriptions are enough.
+    Answered 2026-12-20: (a), the major and the minor version, as Q1 has them (put to the user with Q1's answer and
+    recorded on their word, "record this in SchemaPlan.txt").  The descriptions still say what changed; the version says that something did, and which way (S7).
 Q6. How the evolver reads an old hand-written block (below).  (a) The evolver keeps each old version's reading code,
     per class and per version.  (b) Classes describe what their blocks hold, so the evolver reads them as it reads
     fields.  (c) Hand-written blocks are replaced by declared fields over time.
