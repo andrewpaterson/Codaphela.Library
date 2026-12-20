@@ -2009,7 +2009,8 @@ void CObjects::LogicalDirty(CBaseObject* pcObject)
 {
 	OBJECTS_WRITE();
 
-	if (IsWriteThrough())
+	//A transient object is never saved: write-through passes it by, as Flush would refuse it.
+	if (IsWriteThrough() && !pcObject->IsTransient())
 	{
 		pcObject->Flush();
 	}

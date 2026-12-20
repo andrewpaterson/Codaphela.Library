@@ -476,9 +476,12 @@ bool CBaseObject::IsTransient(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Saves the object if it NeedsSaving.  True if it is clean afterwards, or
-// transient (there is nothing of it to save); false if it couldn't be
-// saved, or is dirty with nowhere to be saved.
+// Saves the object if it NeedsSaving.  True if it is clean afterwards;
+// false if it couldn't be saved, or is dirty with nowhere to be saved.
+// A transient object is never saved, so flushing one is an error, as
+// saving one is (CObjectWriter::Write).  The object system never asks:
+// its flushes pass transient objects by (GatherDirty, NeedsSaving and
+// CObjects::LogicalDirty).
 // Its fields lock, if it has one, is taken before the object system's
 // lock, the order its threads take them in: the caller's Ptr keeps it
 // alive while neither is held.
@@ -519,7 +522,11 @@ bool CBaseObject::FlushInside(void)
 		return false;
 	}
 
-	if (!IsDirty() || IsTransient())
+	if (IsTransient())
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot flush object {", ObjectToString(this), "}: it is transient.", NULL);
+	}
+	if (!IsDirty())
 	{
 		return true;
 	}

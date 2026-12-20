@@ -225,10 +225,10 @@ struct STestTransientObjects
 	CCodabase*	pcDatabase;
 	CSequence*	pcSequence;
 
-	void Init(void)
+	void Init(EIndexWriteThrough eWriteThrough = IWT_No)
 	{
 		pcSequence = CSequenceFactory::Create(TRANSIENT_OBJECTS_DIRECTORY, DS_No);
-		pcDatabase = CCodabaseFactory::Create(TRANSIENT_OBJECTS_DIRECTORY, IWT_No, DS_No);
+		pcDatabase = CCodabaseFactory::Create(TRANSIENT_OBJECTS_DIRECTORY, eWriteThrough, DS_No);
 		AssertTrue(pcDatabase->Open());
 		ObjectsInit(pcDatabase, pcSequence);
 		gcObjects.AddConstructor<CTestTransientHolder>();
@@ -392,8 +392,8 @@ void TestTransientObjectsLeaveTargetsClean(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Flush is quiet about a transient object, as there is nothing of it to
-// save; saving one directly is an error.
+// Flushing or saving a transient object directly is an error; the
+// object system's own flush passes it by.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTransientObjectsSaveDirectly(void)
@@ -414,8 +414,14 @@ void TestTransientObjectsSaveDirectly(void)
 	pRoot->Add(pCache);
 	pCache->miUses = 3;
 	AssertTrue(pCache->IsDirty());
-	AssertTrue(pCache->Flush());
 	AssertTrue(ObjectsFlush());
+	AssertFalse(sStore.pcDatabase->Contains("Cache"));
+
+	StartCapturingLog(&cLog, &sLogConfig);
+	AssertFalse(pCache->Flush());
+	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+	AssertTrue(strstr(szLog, "Cannot flush object {") != NULL);
+	AssertTrue(strstr(szLog, "}: it is transient.") != NULL);
 	AssertFalse(sStore.pcDatabase->Contains("Cache"));
 
 	StartCapturingLog(&cLog, &sLogConfig);
@@ -426,6 +432,81 @@ void TestTransientObjectsSaveDirectly(void)
 
 	pCache = NULL;
 	pRoot = NULL;
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+
+	cFileUtil.RemoveDir(TRANSIENT_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A write-through database saves each object as a change to it is done
+// (CObjects::LogicalDirty), but passes transient objects by: making them,
+// pointing at them and changing them logs nothing and saves nothing of
+// them, while the saved objects around them are written at once.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTransientObjectsWriteThrough(void)
+{
+	CFileUtil						cFileUtil;
+	STestTransientObjects			sStore;
+	Ptr<CRoot>						pRoot;
+	Ptr<CTestTransientHolder>		pHolder;
+	Ptr<CTestTransientCache>		pCache;
+	Ptr<CTestTransientCache>		pListed;
+	Ptr<CString>					pTarget;
+	OIndex							oiCache;
+	OIndex							oiListed;
+	SLogConfig						sLogConfig;
+	CMemoryFile						cLog;
+	char							szLog[1024];
+
+	cFileUtil.RemoveDir(TRANSIENT_OBJECTS_DIRECTORY);
+
+	sStore.Init(IWT_Yes);
+	AssertTrue(gcObjects.IsWriteThrough());
+
+	StartCapturingLog(&cLog, &sLogConfig);
+	pRoot = ORoot();
+	pTarget = ONMalloc<CString>("Target", "target");
+	pHolder = ONMalloc<CTestTransientHolder>("Holder");
+	pRoot->Add(pHolder);
+	pCache = OMalloc<CTestTransientCache>(pTarget);
+	pListed = OMalloc<CTestTransientCache>(pTarget);
+	pHolder->mpName = pTarget;
+	pHolder->mpCache = pCache;
+	pHolder->maCaches.Add(pListed);
+	pCache->miUses = 2;
+	pCache->mpTarget = NULL;
+	oiCache = pCache->GetIndex();
+	oiListed = pListed->GetIndex();
+	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+	AssertString("", szLog);
+
+	//Written through: the saved objects are in the database, the transient ones aren't.
+	AssertTrue(sStore.pcDatabase->Contains("Holder"));
+	AssertTrue(sStore.pcDatabase->Contains("Target"));
+	AssertFalse(sStore.pcDatabase->Contains(oiCache));
+	AssertFalse(sStore.pcDatabase->Contains(oiListed));
+
+	pListed = NULL;
+	pCache = NULL;
+	pHolder = NULL;
+	pTarget = NULL;
+	pRoot = NULL;
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+
+	//Loaded again, the holder's transient objects are NULL.
+	sStore.Init(IWT_Yes);
+	pHolder = gcObjects.Get<CTestTransientHolder>("Holder");
+	AssertTrue(pHolder.IsNotNull());
+	AssertTrue(pHolder->mpCache.IsNull());
+	AssertSize(1, pHolder->maCaches.NumElements());
+	AssertTrue(pHolder->maCaches.Get(0).IsNull());
+	AssertString("target", pHolder->mpName->Text());
+	pHolder = NULL;
 	AssertTrue(ObjectsFlush());
 	sStore.Kill();
 
@@ -472,6 +553,7 @@ void TestTransientObjects(void)
 	TestTransientObjectsSaveAndLoad();
 	TestTransientObjectsLeaveTargetsClean();
 	TestTransientObjectsSaveDirectly();
+	TestTransientObjectsWriteThrough();
 	TestTransientObjectsEmbedded();
 
 	DataIOKill();

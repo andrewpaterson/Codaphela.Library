@@ -67,8 +67,13 @@ holders.  So pointing a transient object at an object, or away from one, doesn't
 ([`CPointer::IsHolderSaved`]): a stored image a blitter is made for isn't written again for it.  The mark is the
 class's, so nothing pointing at a transient object says so.
 
-Saving one directly ([`CObjects::ForceSave`], or a serialiser given it) is an error, logged; its `Flush` returns true,
-as there is nothing of it to save.  A saved class can't embed a transient one, because an embedded object is saved
+Saving or flushing one directly ([`CObjects::ForceSave`], [`CBaseObject::Flush`], or a serialiser given it) is an
+error, logged.  The object system's own flushes never ask it to: [`CObjects::Flush`] and
+[`CObjects::SaveDirtyInMemory`] pass it by, and a write-through database, which flushes each object as a change to it
+is done ([`CObjects::LogicalDirty`]: as it is made, and whenever a pointer is pointed at it), passes it by too.  A saved
+object whose own pointer changes between NULL and a transient object is still marked dirty and written again, though
+what it writes is the same: telling the two apart would cost every pointer assignment a look at its target's class.
+A saved class can't embed a transient one, because an embedded object is saved
 with its container: [`CObject::EmbedEmbeddedObjectFields`] logs it, and the class points to it instead.  The tests are
 `TestTransientObjects`.
 
@@ -448,6 +453,10 @@ copies; and the hubs, member locations and known-held distances above were added
 - Objects that are never saved are transient, a mark on their class rather than on the pointers to them, so every
   pointer to one is written as NULL without its holder saying so (2026-12-19).  Saving one directly is a logged error,
   and a saved class embedding a transient one is refused (2026-12-19).
+- Flushing a transient object directly is a logged error too, and write-through skips transient objects in
+  `LogicalDirty` rather than having `Flush` pass them by quietly (2026-12-20, the user, "Skip in LogicalDirty").
+- A saved object is still marked dirty when its pointer changes between NULL and a transient object, though what it
+  writes doesn't change: pointer assignment stays as fast as it is (2026-12-20, the user, "Leave it as is").
 
 ## Not done
 
