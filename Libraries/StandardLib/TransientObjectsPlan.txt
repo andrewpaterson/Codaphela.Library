@@ -89,7 +89,11 @@ Steps
      WriteDependent learns whether the pointer it writes may be transient, and fails with the error otherwise; a writer
      call for a class's own Save that writes an expected transient pointer.  Declared today: mpCache in CMaps, CTileMap,
      CTileLayerCel and CSpriteMap; maBlitters in CTileLayerCel and CSpriteMap; CImage::mpBlitterCache.
-     (CImageCelBlitterCache::maBlitters needs nothing: its container is transient.)
+     (CImageCelBlitterCache::maBlitters needs nothing: its container is transient.)  Also mpViewport in CMaps,
+     CTileMap, CTileLayerCel, CSpriteMap and CGeometryMap (DocsPlan J8d S4, decided 2026-12-20: "It must be declared as
+     a M_TransientPointer"), given back by the owner (CMaps::SetCacheAndViewport); with CNativeCanvas's image made by
+     OTMalloc (step 7) a saved map saves NULL for a window's viewport.  Then TestMaps' saved-map test
+     (TestMapsMakeSaved, TestMapsDrawSaved) stops taking the viewport away before saving and checks it loads as NULL.
   4. The helpers' lifetime parameter, found by listing the SupportLib and WindowLib functions that return a new object.
   5. WindowLib's marks: Transient() in each of the 44 top classes' Class(); the programs' own UI top classes (the apps,
      CSculptNodes and the like), found by walking each repository's classes up to CObject.
@@ -123,5 +127,3 @@ Not covered
   so) where it is made.
   The transient survey's groups 1 and 2 (tools made again each run; data to make saveable one day,
   ~/tmp/transient-survey/survey.md): group 3, the UI, is decision 1; the others are still open.
-  DocsPlan J8d S4, a saved map's viewport: with the UI's canvas images made by OTMalloc, a map's mpViewport would be
-  declared M_TransientPointer and given back by the owner (decision 7).  Still the user's to decide there.
