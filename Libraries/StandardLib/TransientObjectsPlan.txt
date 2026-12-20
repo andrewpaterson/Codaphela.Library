@@ -1,6 +1,5 @@
-Status: not started 2026-12-20 — planned with the user 2026-12-20 and checked against the code the same day (the L allocators, eviction, named objects, one flag, the first-write check: decisions 3, 5, 8, 11 to 24); every question decided
-Next: step 1, the object flag and IsTransient; then the allocators, the field declarations, the root's two sets (3a), WindowLib's marks, Save and Load (5a) and the rename
-Waiting on the user: the word to build
+Status: in progress 2026-12-20 — step 1 built (the object flag, IsTransient on it, Lifetime)
+Next: step 2, the allocators (OL/OP/OT, LT_Unstated for the old names, the name check, the first-write check)
 
 Transient objects, the second part: the UI, and objects of saveable classes
 ===========================================================================

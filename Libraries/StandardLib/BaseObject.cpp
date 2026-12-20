@@ -111,6 +111,13 @@ void CBaseObject::PreClass(void)
 
 		pcClasses = GetClasses();
 		CompleteClass(pcClasses);
+
+		//An object of a transient class is transient: set before its fields are embedded, so the embedding check
+		//(CObject::EmbedEmbeddedObjectFields) sees it.  An embedded object's flag is its container's.
+		if (!IsEmbedded() && (mpcClass != NULL) && mpcClass->IsTransient())
+		{
+			SetFlag(OBJECT_FLAGS_TRANSIENT, true);
+		}
 		EmbedFields();
 	}
 }
@@ -460,17 +467,27 @@ bool CBaseObject::NeedsSaving(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the object exists only while the program runs: its class, or
-// the class of the object it is embedded in, said so in its Class().  It
-// is never saved, and is written as NULL wherever it is pointed to.
+// Whether the object exists only while the program runs: the object it
+// is embedded in (or it, if it isn't embedded) has the transient flag,
+// which every object of a transient class gets (PreClass).  It is never
+// saved, and is written as NULL wherever it is pointed to.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CBaseObject::IsTransient(void)
 {
-	CClass*		pcClass;
+	return FixBool(AtomicLoadShort(&GetEmbeddingContainer()->muiFlags) & OBJECT_FLAGS_TRANSIENT);
+}
 
-	pcClass = GetEmbeddingContainer()->mpcClass;
-	return (pcClass != NULL) && pcClass->IsTransient();
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the object was made as, for the objects its member functions make
+// for it: they are made as it is (OLMalloc<X>(Lifetime(), ...)).
+//
+//////////////////////////////////////////////////////////////////////////
+ELifetime CBaseObject::Lifetime(void)
+{
+	return IsTransient() ? LT_Transient : LT_Persistent;
 }
 
 

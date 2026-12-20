@@ -57,6 +57,11 @@ class CObjectsFieldsLock;
 //flag costs a look in the map.
 #define OBJECT_FLAGS_WEAKLY_HELD				0x1000
 
+//Transient: the object exists only while the program runs and is never saved (IsTransient).  Set as the object gets
+//its class (PreClass) when its class is transient, so every object of a transient class has it.  A container flag:
+//the objects embedded in it are transient with it.  Not stored: an object read back never has it.
+#define OBJECT_FLAGS_TRANSIENT					0x2000
+
 //Object initialisation life-cycle
 #define OBJECT_FLAGS_CALLED_CONSTRUCTOR			 0x100
 #define OBJECT_FLAGS_CALLED_ALLOCATE			 0x200
@@ -68,8 +73,17 @@ class CObjectsFieldsLock;
 //those of the object it is embedded in (as it does its distance to root).  Constructing and classing are each object's own.
 #define OBJECT_FLAGS_CONTAINER	((uint16)~(OBJECT_FLAGS_CALLED_CONSTRUCTOR | OBJECT_FLAGS_CALLED_CLASS))
 
-//0x0002, 0x1000, 0x2000, 0x4000 and 0x8000 are free.  The distance calculations keep what they find in the
-//walk stamp (WALK_STATE_...), not in flags.
+//0x0002, 0x4000 and 0x8000 are free.  The distance calculations keep what they find in the walk stamp
+//(WALK_STATE_...), not in flags.
+
+
+//Whether an object is saved (persistent) or exists only while the program runs (transient): what an object was made
+//as, which its member functions pass on to the objects they make (CBaseObject::Lifetime).
+enum ELifetime
+{
+	LT_Persistent,
+	LT_Transient
+};
 
 #define MAX_NAMED_OBJECT_NAME_LENGTH	4096
 
@@ -153,6 +167,7 @@ public:
 	virtual bool					Flush(void);
 			bool					NeedsSaving(void);
 			bool					IsTransient(void);
+			ELifetime				Lifetime(void);
 
 			bool					Save(CObjectWriter* pcFile) override;
 			bool					Load(CObjectReader* pcFile) override;

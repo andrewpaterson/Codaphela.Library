@@ -218,6 +218,57 @@ void CTestTransientEmbedder::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A transient class embedding a saved one: the embedded object, and the
+// collections embedded in it, are transient with their container.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestTransientContainer : public CObject
+{
+CONSTRUCTABLE(CTestTransientContainer)
+DESTRUCTABLE(CTestTransientContainer)
+public:
+	CTestTransientHolder	mcHolder;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CTestTransientContainer::Init(void)
+{
+	PreInit();
+	mcHolder.Init();
+	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CTestTransientContainer::Class(void)
+{
+	Transient();
+	M_Embedded(mcHolder);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CTestTransientContainer::Free(void)
+{
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 struct STestTransientObjects
@@ -541,6 +592,60 @@ void TestTransientObjectsEmbedded(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Every object of a transient class has the transient flag, made by an
+// allocator or on the stack, and an object embedded in one reads its
+// container's.  An object of a saved class hasn't.  Lifetime() says what
+// the flag does.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTransientObjectsFlag(void)
+{
+	Ptr<CTestTransientCache>		pCache;
+	Ptr<CTestTransientHolder>		pHolder;
+	Ptr<CTestTransientContainer>	pContainer;
+	CChars							szFlags;
+
+	ObjectsInit();
+
+	pCache = OMalloc<CTestTransientCache>();
+	AssertTrue(FixBool(pCache->GetFlags() & OBJECT_FLAGS_TRANSIENT));
+	AssertTrue(pCache->IsTransient());
+	AssertInt(LT_Transient, pCache->Lifetime());
+	szFlags.Init();
+	pCache->PrintFlags(&szFlags);
+	AssertTrue(szFlags.Contains("TRANSIENT"));
+	szFlags.Kill();
+
+	pHolder = OMalloc<CTestTransientHolder>();
+	AssertFalse(FixBool(pHolder->GetFlags() & OBJECT_FLAGS_TRANSIENT));
+	AssertFalse(pHolder->IsTransient());
+	AssertInt(LT_Persistent, pHolder->Lifetime());
+	AssertFalse(pHolder->maCaches.IsTransient());
+
+	pContainer = OMalloc<CTestTransientContainer>();
+	AssertTrue(pContainer->IsTransient());
+	AssertTrue(pContainer->mcHolder.IsTransient());
+	AssertTrue(pContainer->mcHolder.maCaches.IsTransient());
+	AssertTrue(pContainer->mcHolder.mcCaches.IsTransient());
+	AssertInt(LT_Transient, pContainer->mcHolder.Lifetime());
+
+	{
+		CTestTransientCache		cCache;
+
+		cCache.Init();
+		AssertTrue(cCache.IsTransient());
+		AssertInt(LT_Transient, cCache.Lifetime());
+	}
+
+	pContainer = NULL;
+	pHolder = NULL;
+	pCache = NULL;
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTransientObjects(void)
@@ -550,6 +655,7 @@ void TestTransientObjects(void)
 	TypesInit();
 	DataIOInit();
 
+	TestTransientObjectsFlag();
 	TestTransientObjectsSaveAndLoad();
 	TestTransientObjectsLeaveTargetsClean();
 	TestTransientObjectsSaveDirectly();

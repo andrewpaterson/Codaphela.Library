@@ -390,6 +390,10 @@ void CBaseObject::PrintFlags(CChars* psz)
 	{
 		psz->Append("CALLED_CLASS, ");
 	}
+	if (uiFlags & OBJECT_FLAGS_TRANSIENT)
+	{
+		psz->Append("TRANSIENT, ");
+	}
 
 	if (psz->EndsWith(", "))
 	{
