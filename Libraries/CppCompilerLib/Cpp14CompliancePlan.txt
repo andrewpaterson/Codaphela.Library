@@ -1,5 +1,5 @@
-Status: in progress 2026-12-20 — A (clauses 2-16 swept and fixed), B2-B12, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B13 and B14 added 2026-12-20, not built; D2 is left
-Next: B13 and B14, when the user says to build them
+Status: in progress 2026-12-20 — A (clauses 2-16 swept and fixed), B2-B12, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B13, B14 and B15 added 2026-12-20, not built; D2 is left
+Next: B13, B14 and B15, when the user says to build them
 Waiting on the user: D2: how the standard libraries are come by (not planned; don't start unasked)
 
 C++14 compliance: where it stands and what is left
@@ -642,6 +642,23 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         d. Checks: the whole TestCppCompilerLib, the 65 suites (BaseLib's non-copyable idiom: a private copy
            constructor in a part of a class that is copied would now be refused, so look for one first), hostcheck,
            the IDE's checker over the solutions.
+  15. Not built (added 2026-12-20; I asked: "Add it to the compliance plan", found checking templates.md's long
+      paragraphs): a class template's member enumeration declared in the class and defined outside it ([temp.mem.enum]
+      p1) is refused: the compiler takes only one whose enumerators are given in the class
+      (#!case TempClassMembersOutside).  A valid program refused; g++ 13 with -std=c++14 compiles it and gives the
+      values (-pedantic only warns that it is an enumeration template):
+          template<class T> struct A { enum E : int; enum class F; };
+          template<class T> enum A<T>::E : int { e1 = 3 };
+          template<class T> enum class A<T>::F { f1 = 4 };
+      Plan when it is built:
+        a. The parser takes a definition of a member enumeration of a class template outside it, as it takes a
+           member function's, and binds it to the declaration in the class; an instance's enumerators are made from
+           it with the instance's arguments, as members defined inside are.
+        b. Cases: the scoped and unscoped forms, an enumerator depending on T (e1 = A<T>::k, 8 for long with g++),
+           and an enumerator named in the class's own body refused, as it isn't declared there (g++: "'e1' was not
+           declared in this scope").
+        c. templates.md's sentence rewritten.
+        d. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
 
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln
