@@ -15,13 +15,14 @@ format and kept in a shared cache.  CMaps reaches them through [`CBaseMap::GetBl
 maps.  Through it, CMaps gives block maps the cache, clears their blitters when the cache or viewport changes, and
 makes them before drawing when asked to (bEnsureBlitters).  [`CGeometryMap`] draws shapes and needs no blitters.
 
-A map starts active.  [`CBaseMap::Deactivate`] hides it without taking it out of its CMaps: CMaps doesn't draw it, nor
-make or check its blitters, until [`CBaseMap::Activate`].  It is still given the viewport and cache, so it draws as
-soon as it is active again.
+A map starts active.  [`CBaseMap::Activate`] and [`CBaseMap::Deactivate`] only mark it; neither draws anything.
+[`CMaps::Blit`] draws the maps active when it runs and skips the rest, and [`CMaps::CreateCelBlitters`] and
+[`CMaps::HasCelBlitters`] look only at the active block maps.  An inactive map stays in its CMaps and is still given
+the viewport and cache, so the first Blit after it is activated draws it.
 
 ### [`CBaseMap::mbActive`]
 
-Whether CMaps draws the map: set by Init and Activate, cleared by Deactivate.
+Whether the map is marked to be drawn: set by Init and Activate, cleared by Deactivate.
 
 ### [`CBaseMap::Init`]
 
@@ -29,15 +30,17 @@ The map, active.  Each map class's Init calls its base's first.
 
 ### [`CBaseMap::Activate`]
 
-Shows the map again: CMaps draws it, and makes and checks its blitters.
+Marks the map to be drawn: the next [`CMaps::Blit`] draws it, and its blitters are made and checked with the other
+active maps'.  It draws nothing itself.  Init marks a map, so Activate is needed only after Deactivate.
 
 ### [`CBaseMap::Deactivate`]
 
-Hides the map without taking it out of its CMaps: CMaps doesn't draw it, nor make or check its blitters.
+Marks the map not to be drawn, leaving it in its CMaps: [`CMaps::Blit`] skips it, and its blitters aren't made or
+checked, until Activate.  It erases nothing itself: what an earlier Blit drew stays on the viewport until drawn over.
 
 ### [`CBaseMap::IsActive`]
 
-Whether CMaps draws the map.
+Whether the map is marked to be drawn: [`CMaps::Blit`] draws it only if so.
 
 ### [`CBaseMap::Blit`]
 
