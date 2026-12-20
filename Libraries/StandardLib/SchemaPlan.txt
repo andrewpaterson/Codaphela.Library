@@ -1,5 +1,5 @@
-Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); a plan of its own, the database evolver part of it, not part of HCP65-Sculpt's EditorPlan.txt or its stages (the user 2026-12-20); Q1 and Q5 answered 2026-12-20 (a major and a minor version), Q4 and Q7 (a schema object, its format frozen), Q2 (every class checked at open); Q3 and Q6 open
-Waiting on the user: when to come back to it, and Q3 and Q6
+Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); a plan of its own, the database evolver part of it, not part of HCP65-Sculpt's EditorPlan.txt or its stages (the user 2026-12-20); Q1 and Q5 answered 2026-12-20 (a major and a minor version), Q4 and Q7 (a schema object, its format frozen), Q2 (every class checked at open), Q3 (a class ID the store's schema object gives, in each record in place of the name); Q6 and Q8 open
+Waiting on the user: when to come back to it, and Q6 and Q8
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
 =====================================================================================
@@ -50,7 +50,14 @@ What it becomes
   EditorPlan.txt's question E3 goes: it was there so the database needn't describe each object, and with the schema
   kept once every store has one.  Only Sculpt's Save and ProceduralLib's material export write object files outside
   the tests today, and both already write them described.
-- Records stay as they are: no names or types in any object, so reads and writes stay as fast as today.
+- Records hold no field names or types, so reads and writes stay as fast as today.  A record holds its class's ID
+  in place of the class's name (Q3, the user 2026-12-20): the store's schema object numbers each class the first
+  time an object of it is stored there, inside the commit that stores it, and never changes or reuses the number.
+  The ID means something only beside its own store's schema object: the same class has another ID in another store.
+  Nothing in memory holds one: a class in memory is one CClass, and each open store has a table from its IDs to the
+  classes and back, made as its schema is checked at open, which a record's ID goes through as it is read or
+  written.  There was no stable ID before: CClass's type number (an EPrimitiveType from CLASS_TYPES up) follows the
+  order a program registers its classes in, so it differs between runs and programs and is never written.
 - Opening a database checks its schema against the classes as the program has them.  Any class that doesn't match
   fails the whole open, naming the class and field (E28).  Nothing is zeroed or skipped.
 - A class first stored after the database was made is added to the schema as it is first written.  Nothing old
@@ -73,7 +80,16 @@ S2. StandardLib: CObjects writes the schema object (the version and CObjectDescr
     bit goes (WriteNamedObjectFile's bDescribed, the OBJECT_DATA_DESCRIBED magic).
 S3. StandardLib: the check on open, and the open failing: the schema object read first, every class matched before
     anything else loads (as HCP65-Sculpt's F1b does for described files now, CObjects::MatchDescriptions).
-S4. Layered connections: each layer holds its own schema object, and every layer must match the classes.
+S4. Layered connections: each layer holds its own schema object, and every layer must match the classes.  How a
+    stack's layers number their classes is Q8: CObjects sees the stack as one connection and isn't told which layer a
+    record it reads came from.  A changed lower-layer object is copied up as a record written afresh
+    (CLayeredConnection::PutCopyingUp), so no record's bytes cross layers there; CodabaseLayers.txt's transaction
+    layer, whose commit merges its write set into the base, would move bytes, so its write set uses the base's
+    numbering.
+S4b. Class IDs (Q3): the schema object's table of ID, name and description; a record's header holds the ID in place
+    of the class's name (a format change: CObjectHeader, CSerialisedObject, codabase.md's "Writing an object");
+    each open store's tables both ways; level files the same, the class name no longer written beside the index
+    their descriptions already give.
 S5. Docs (codabase.md, objects.md) and tests: create and reopen; a field gained, lost, reordered or changed in kind
     fails the open; an older hand-written block fails it; a new class grows the schema; a crash during a commit; a
     layered stack with one mismatched layer; a database with no schema refused.  TestStandardLib, TestWindowLib and
@@ -110,6 +126,15 @@ Q2. When classes are checked.  (a) All of them at open, so a mismatch fails befo
     code means evolving every database that stored one.
 Q3. Records keep their class name as text.  (a) Yes, byte for byte as now.  (b) The class's index in the schema
     instead: smaller records, but a format change of its own.
+    Answered 2026-12-20: a stable class ID in each record in place of the name (the user: "We need to add a stable
+    ID"), given by each store's schema object ("Yes, we're going with (e)").  The others put to the user: a 64-bit
+    hash of the class's name (the same in every store, so records could be copied between stores as bytes, and
+    recommended), a 32-bit one, an ID declared on each class in code from ranges handed to each library, and a GUID
+    declared on each class (both let a class be renamed without the evolver, and both mean editing about 800
+    classes).  What the choice costs: an ID means nothing outside its store, so every read and write must know which
+    store it is for (Q8, layered stacks); a store whose schema object is lost can't match any record to a class; a
+    record in a dump isn't readable alone.  What it buys: 2 bytes a record (65,536 classes a store) against a name's
+    10 to 30, a class found by indexing an array, and no possible clash.
 Q4. Where the schema lives.  (a) A durable file of its own in the database's folder.  (b) A reserved record inside
     the store.
     Answered 2026-12-20: in the Codabase as a schema object (the user: "The schema is kept in the Codabase as a schema
@@ -125,6 +150,7 @@ Q7. How the schema object itself is read, since it can't be checked against itse
     in a fixed minimal form.  (c) It is an ordinary object, checked as the rest, so changing its class breaks every
     store and the evolver too.
     Answered 2026-12-20: (a).
+Q8. How the layers of a layered stack number their classes (Q3's IDs).  Open.
 Q6. How the evolver reads an old hand-written block (below).  (a) The evolver keeps each old version's reading code,
     per class and per version.  (b) Classes describe what their blocks hold, so the evolver reads them as it reads
     fields.  (c) Hand-written blocks are replaced by declared fields over time.
