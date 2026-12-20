@@ -5,6 +5,8 @@ floated in windows of their own, collapsed to tabs on the main window's edges, o
 these with docking guides showing where they would go.  The layout is written to and read from an XML file.  It looks
 like IntelliJ IDEA's Islands theme.  The HCP65 IDE and LogiCim use it: their tool windows and editors are panes.
 
+The plan this was built from, `WindowLib/Docking.txt`, is in the history up to commit 7ec3c7d5d.
+
 ## Words
 
 | Word | Means |
@@ -97,7 +99,8 @@ change.  In a split without the well every node shares the space by its size.  N
 A split is never left with one node (it is replaced by that node) nor holds a split of its own direction (that is
 merged into it); [`CDockTree::Tidy`] keeps them so after every edit, and the layout reader does the same as it reads.
 
-Sashes resize live: each pointer move lays the tree out again, which is cheap because layout is cached.  A sash moves
+Sashes resize live, rather than with a bar that resizes on release as Visual Studio's does: each pointer move lays
+the tree out again, which is cheap because layout is cached.  A sash moves
 the space between its two neighbours only, and every node's dock size becomes its laid out size, so the others don't
 move.
 
@@ -152,8 +155,10 @@ docks it back where it was last docked ([`CDockManager::DockFloating`]).
 
 The guides are drawn in the dock area's window, which the floating window being dragged would cover.  So while guides
 show, the dragged window shrinks to its title, [`DOCK_DRAG_SMALL_WIDTH`] (200) wide, beside the pointer, and has its
-size back when it is away from them or let go there.  The guides are drawn in code ([`CDockGuides::DrawGuides`]) in the
-theme's [`TC_DockGuide`] colours, at the sizes of the [`TM_DockGuideSize`] metrics.
+size back when it is away from them or let go there.  The other ways were a translucent dragged window, which needs a
+compositor on Linux, and guides in top-level windows of their own.  The guides are drawn in code
+([`CDockGuides::DrawGuides`]) in the theme's [`TC_DockGuide`] colours, at the sizes of the [`TM_DockGuideSize`]
+metrics.
 
 ### Floating windows
 
@@ -198,14 +203,15 @@ A pane being hidden also records what it was ([`CDockRestorer::RecordState`]): d
 floating one records its window's rectangle and another pane of that window as its floating neighbour.  Showing a
 hidden pane ([`CDockManager::Show`]) puts it back so ([`CDockRestorer::Reopen`]): docked as above; floating, as a tab
 of its floating neighbour's group if that pane is floating, else in a window of its own at its rectangle; or on its
-auto hide edge's strip, slid out.  Panes of one floating window, hidden and shown again, share one window again.
-Dock always docks.
+auto hide edge's strip, slid out, as IntelliJ IDEA's tool windows keep their mode.  Panes of one floating window,
+hidden and shown again, share one window again.  Dock always docks.
 
 ## Layout file
 
 The layout is XML, written with [`CXMLWriter`] and read through [`CXMLFile`] and [`CMarkupTag`], as Visual Studio keeps
 a project's per user settings beside it.  The application chooses the file; the HCP65 IDE keeps
-`<workspace>.layout.user` beside its workspace file (or solution or project), never committed.
+`<workspace>.layout.user` beside its workspace file (or solution or project), never committed.  A layout isn't kept
+with [`CObject`] Save and Load: components still save and load as before, but that isn't how a layout is kept.
 
 ```xml
 <DockLayout Version="1" NextGroup="6">
@@ -255,7 +261,8 @@ a layout is read and placed.  [`WriteDockRestore`] and [`ReadDockRestore`] write
 attributes, for an application that keeps its own.
 
 Panes are named by ID.  Reading one that isn't added asks the listener to make it (the IDE opens the file for
-`Document:<path>`).  If the listener doesn't, the pane is dropped and the layout around it closes up.  Panes added
+`Document:<path>`), so documents are in the layout file and reopened by the application, as Visual Studio reopens a
+solution's files.  If the listener doesn't, the pane is dropped and the layout around it closes up.  Panes added
 but not in the file go to their default places.
 
 A file that doesn't read, or is of a later version than the reader knows, changes nothing, and the reader returns
@@ -274,7 +281,8 @@ Docking looks like IntelliJ IDEA's Islands theme (its default since 2025.3):
 - The area's background ([`TC_DockBackground`], the toolbar's grey in the Jewel theme) shows between the islands.  The
   sashes are its colour ([`TC_DockSash`], [`TM_DockSashSize`] 5, IntelliJ's gap), and the main area keeps a margin of
   it round its tree, inside the auto hide strips ([`TM_DockIslandMargin`]).
-- Inactive title bars are the island's colour; the active one is highlighted.
+- Inactive title bars are the island's colour; the active one is highlighted blue, though IntelliJ's islands have no
+  highlighted header.
 - The code editor's gutter is the editor's colour ([`TC_Gutter`]), so the editor's island is one colour to its edge.
 - A [`CSplitContainer`] inside a pane has its own sash ([`TC_SplitSash`], [`TM_SplitSashSize`]), so it isn't a gap.
 - Floating windows have no margin; a floated group's corners are rounded inside the window's frame.
@@ -293,41 +301,6 @@ the HCP65 IDE under Xephyr driven by XTest, with no window manager: tearing off 
 window following the pointer out of the main window and back; drops on edge markers, compass arms and centres, and
 outside the main window; Escape; Control; live sash drags; the floating border; auto hide; and double clicks.
 
-## Decisions
-
-- **Visual Studio's docking**: guides (the compass and edge markers) while dragging; tool window title bars with the
-  window position menu, pin and close; tool tabs along the bottom of their group; document tabs along the top
-  (2026-11-05).
-- **The layout is kept as XML** through [`CXMLWriter`] and [`CXMLFile`], **not with [`CObject`] Save and Load**, as
-  Visual Studio keeps its per user state beside a project (2026-11-05).  Components still save and load
-  as before; that isn't how a layout is kept.
-- **Sashes resize live**, since layout is cached (I took the recommendation, 2026-11-05; the fallback was
-  Visual Studio's bar that resizes on release).
-- **Floating windows have no platform frame**; WindowLib draws it, so a floating window's drag is one WindowLib sees and
-  can show guides for, alike on X11 and Windows (I took the recommendation, 2026-11-05).
-- **Documents are in the layout file**, reopened by the application through the unknown pane event, as Visual Studio
-  reopens a solution's files (I took the recommendation, 2026-11-05).
-- **Documents can float** (2026-11-05).
-- **A pulled tab or title bar floats straight away** and every drag is of a floating window, as Visual Studio does;
-  Escape docks a torn off pane back (2026-11-05).
-- **The layout file lists every pane's state and restore place in one `<Panes>` list** rather than separate hidden and
-  restore lists (2026-11-05).
-- **The manager's shared state is a [`CDockState`] holding the parts; no friend classes; panes keep their own placement
-  records** (I chose this option, and agreed panes keep their records, 2026-11-07).
-- **A dragged floating window shrinks to its title while guides show** (2026-11-09), so the guides drawn in the dock
-  area's window aren't hidden under it.  The other ways were a translucent dragged window (needs a compositor on
-  Linux) and guides in top-level windows of their own.
-- **Docking looks like IntelliJ IDEA's Islands** (2026-11-23: "make it similar to IDEA").
-- **A hidden pane comes back as it was hidden: floating or auto hidden, not only docked**, as IntelliJ IDEA's tool
-  windows keep their mode (2026-12-06, built for the HCP65 IDE's Hide All Tool Windows; HCP65-IDE's
-  `NavigationGapsPlan.txt` stage D).
-- **The active tool group's title bar stays highlighted blue**, though IntelliJ's islands have no highlighted header
-  (2026-11-23: keep it).
-- **Not planned** (2026-11-05): Ctrl+Tab's window switcher, pinned tabs, the preview tab, tab colours by project; more
-  than one main window or document well; saved named layouts (the file format allows them later).
-
-The plan this was built from, `WindowLib/Docking.txt`, is in the history up to commit 7ec3c7d5d.
-
 ## Not done
 
 - Nothing has been run on Windows: the WinGDI side (frameless windows, cursors, pointer capture, screen rectangles) is
@@ -340,3 +313,5 @@ The plan this was built from, `WindowLib/Docking.txt`, is in the history up to c
 - The menu bar's colour (#27282E) differs from the toolbar's and the dock area's, unlike IntelliJ's Islands.
 - Floating windows have no island margin.
 - The flyout appears at once; Visual Studio slides it out.
+- Not planned: Ctrl+Tab's window switcher, pinned tabs, the preview tab, tab colours by project; more than one main
+  window or document well; saved named layouts (the file format allows them later).

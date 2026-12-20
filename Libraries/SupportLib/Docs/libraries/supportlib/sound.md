@@ -27,8 +27,9 @@ Samples are read and written as [`float64`] in [-1, 1) whatever their type ([`CS
 [`CChannels`]' own type conversion is for images (int16 to float is x / 65535), so sounds convert their own
 ([`ConvertSampleToFloat`], [`ConvertSampleFromFloat`]).  Samples needn't be byte aligned: bit sized and packed
 channels (two nybbles a frame) are read and written bit by bit, the first channel in the low bits; byte aligned
-channels are faster.  A new sound's data is zero bytes, which is silence only for signed and float samples:
-[`CSound::Silence`] silences any sound.
+channels are faster.  SupportLib keeps bit sized and packed samples although the HCP65's DAC is 8 bits.  A new
+sound's data is zero bytes, which is silence only for signed and float samples: [`CSound::Silence`] silences any
+sound.
 
 Channels are named by speaker ([`ESoundSpeaker`], in WAVE channel mask order, [`SupportLib/SoundChannel.h`]'s
 [`SOUND_FRONT_LEFT`] and the rest; mono is a speaker but has no mask bit), by number for channels with no position
@@ -109,7 +110,7 @@ The mixer is fixed point on every target, so the host and the W65C816 make the s
   2.4 MB); other banks are copied as 16 bit samples.
 
 Nearest sampling of 8 bit samples, as the Amiga plays them, goes through [`SupportLib/ModMixer.h`], written for the
-W65C816's code generator:
+W65C816's code generator as C++ it can optimise, with no assembly:
 
 - each side of each channel has a gain table ([`SModGainTable`]): the 256 values of sample × gain, built with adds
   only ([`ModBuildGainTable`], exact for every gain) and rebuilt only when the gain changes;
@@ -127,7 +128,8 @@ HCP65's `modplay.exe` ([`ModPlay/ModPlay.cpp`]) plays Space Debris from the SD c
 8,192 Hz: it renders 256 frame blocks with [`CModPlayer::Render8`], writes them through the kernal into the board's
 buffer of 32 K frames (left in its RAM A, right in RAM B), which the board plays round and round, starts the board after
 four blocks ([`ModPlay/ModPlaySamples.h`]), and sleeps until the board's interrupt says there is room.  The board's
-DAC is 8 bits: 16 was too expensive.
+DAC is 8 bits: 16 was too expensive.  The DAC's samples are two's complement [`int8`], 0 silence and -128 -1.0; the
+sound board itself takes unsigned bytes with $80 the middle ([`SModUnsigned8`]).
 
 On 2026-10-31 rendering took 55 M W65C816 cycles per second of audio at 8,192 Hz with the first fixed point mixer
 and about 11 M after the tables, cached steps and windows, so a 25 MHz HCP65 keeps up
@@ -136,7 +138,8 @@ and about 11 M after the tables, cached steps and windows, so a 25 MHz HCP65 kee
 ## XM player
 
 [`LoadXM`] reads FastTracker 2's extended modules, version 1.04 (the version every tracker since FastTracker 2.04
-writes), into a [`CXMSong`]:
+writes), into a [`CXMSong`].  It is written for Into Oblivion X's two songs (IntoOblivionX's `PortPlan.txt`, step 3),
+so it covers everything they use, and the rest of the format besides:
 
 - instruments of up to 16 samples, a sample for each of the 96 notes, volume and panning envelopes of up to 12
   points with a sustain point and a loop, auto vibrato and fadeout;
@@ -178,7 +181,8 @@ song alive while it plays.
 `Tools/RenderSong` renders a MOD or XM to a WAVE file with these players; `Tools/RenderSong/RenderSong/CompareXM.py` renders a
 song with it and with libopenmpt's `openmpt123` (linear interpolation, default ramping), every channel alone and
 then all together, and compares the two: each side's gain (libopenmpt's level over this player's), the correlation
-of their levels in windows of 2048 frames, and the mean and worst tenth of their spectra's correlations.  Into Oblivion X's
+of their levels in windows of 2048 frames, and the mean and worst tenth of their spectra's correlations.  The players
+are checked against libopenmpt because that is what can be run here.  Into Oblivion X's
 two songs, all channels together, when written (libopenmpt 0.8.4):
 
 | Song | Gain left, right | Levels | Spectra, worst tenth | Frames |
@@ -212,23 +216,6 @@ The extended modules are made by `Input/XM/MakeXM.py`, also all original, includ
 test compares its rows' levels the same way (`Input/XM/Tune-levels-expected.txt`).  Instruments.xm's L08, on its
 envelope's sustain point, is held there as FastTracker 2 holds it; libopenmpt lets the note fade.  TestSupportLib65
 leaves TestXMPlayer out too.
-
-## Decisions
-
-- Sound lives in SupportLib, not a library of its own; samples are interleaved channels, a frame like a pixel; the
-  sample rate is a [`uint32`] (2026-10-23).
-- The resampler is a sound modifier, following [`CImageResampler`] and [`CImageModifierStack`] (2026-10-23).
-- Bit sized and packed samples kept, though the HCP65's DAC turned out to be 8 bits (2026-10-23).  The
-  DAC's samples are two's complement [`int8`], 0 silence and -128 -1.0 (2026-10-23); the sound board
-  itself takes unsigned bytes with $80 the middle ([`SModUnsigned8`]).
-- A MOD player first, XM later (I asked for "a MOD (or XM) player", 2026-10-23).  It follows ProTracker
-  2.3D, not libopenmpt, where they differ.
-- Fixed point mixing on every target (2026-10-31).
-- The mixer stays C++ that the code generator can optimise, no assembly (2026-10-31).
-- The XM player is written for Into Oblivion X's two songs, so it covers everything they use and the rest of the
-  format besides (IntoOblivionX's `PortPlan.txt`, step 3, 2026-12-08).  It follows FastTracker 2's replayer, and
-  libopenmpt's mixer so its renders can be compared with libopenmpt's; it is checked against libopenmpt because
-  that is what can be run here.
 
 ## Not done
 

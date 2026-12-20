@@ -24,6 +24,8 @@ direct generator, 1.32B after the first register allocation and inlining, 0.917B
 can't write is now an error that names the front end's own file and line ([`CCPP65IRFrontEnd::SetUnsupported`]),
 which says which construct to support next.
 
+The first rounds of optimising went in this order: measure, then inlining and cheaper calls, then loops.
+
 ## The IR's choices
 
 My rulings of 2026-10-24 were: a variant of QBE, in this library; phi instructions; signed overflow wraps;
@@ -155,6 +157,17 @@ flags; a pass says it changed the function by what it returns).
 | [`CIRMostRules`] | The rules each opcode gives, one table shared with the 65C64 back end's [`CIRMost`]: the largest a value can be as unsigned ([`CIRMostRules::InstructionMost`]) and its signed range ([`CIRMostRules::InstructionRange`]). |
 | [`CIRAddresses`] | What an address is of: root and offset, aliasing, own frame. |
 
+The signed range rules (a sext, x + c, x - c, x + y, x - y, x * c, shifts, divides and remainders by a constant)
+are [`CIRMostRules::InstructionRange`], beside the unsigned ones, so the third list of them that finding 63 named is
+gone.  What drives them stays two: the back end's [`CIRMost`] fills
+a table to a fixed point, and [`CIRRanges::SignedRange`] and UpperBound ask on demand, some definitions back,
+narrowing operands by the branches to the block.  A cross-check build ran the old and the new rules side by side
+over TestCppCompilerLib and the three *65 suites' units and found no difference.
+
+A loop's blocks are kept in the function's order: the counter passes walk only the loop's blocks
+([`CIRLoops::GetBlockInOrder`]), in the order they had walking the whole function, so new instructions are made in
+the same order and the code is the same.
+
 What several passes need is written once: [`SIREdgeCondition`] (what a branch says on one way out, with a chosen
 value on the left), [`CIRPasses::MatchCounter`] (a loop counter: a phi of the head, a start from outside, itself
 plus a constant from inside), [`CIRPasses::SimpleLoop`], [`CIRPasses::AddCounterPhi`], [`SIRConstantDivision`] (is
@@ -162,6 +175,13 @@ this x / c or x % c), [`CIRBlockCopier`] (the inliner, loop unswitching, loop ro
 [`CIRFunction::CopyBody`] all copy blocks through it).  That consolidation was `OptimiserPlan.txt` (2026-11-21 and
 22, SmellCheckFindings 60 to 74 and 97): every stage but the last left all 4,201 listings of the three *65 suites'
 projects on both processors byte for byte the same.
+
+These analyses are matchers asked of a phi, not kept lists: a kept list would be worked out again after every
+change, and no pass asks twice between changes.
+
+A change to the optimiser may change the code if every *65 program still passes on both processors and no suite's
+cycles or bytes get worse; a change that only moves code must leave every listing the same.  Each change is planned
+first and measured before and after.
 
 ### Passes worth knowing about
 
@@ -182,7 +202,16 @@ The rows in [`IR_PASSES`] and the comments above each pass's function say what e
   [`CIRCounterPasses::CounterUnwrapped`] proves it can't wrap.  Until 2026-12-04 it took any sign extended counter
   of the target's `int`, and an `unsigned short` used as a `short` stepped its pointer on past 32767 instead of back
   (`TestCPP816UnsignedCounterAsShort`).  NarrowCounters
-  (W65C816) counts a 32 bit counter in 16 bits when its start and bound fit.
+  (W65C816) counts a 32 bit counter in 16 bits when its start and bound fit.  A pass that replaced a loop counter
+  tested only by a test of a pointer stepped with it was tried and taken out (2026-10-29): TestBaseLib65 on the
+  W65C816 was 0.4% slower with the counter worked out on the way out, 0.1% without, as CNumber's loops go round 2 or
+  3 times.  ReplaceLoopCounters, which swaps one integer counter for another going up beside it, is a different pass.
+- **Unsigned counters.**  The libraries' signed loop counters became unsigned (2026-10-30) so the W65C816 compares
+  without `eor $8000`, which is why ReduceStrength takes zero extended counters
+  (TestIROptimiserZeroExtendedCounters in `TestCppCompilerLib/TestIR.cpp`).  Measured on its own on 2026-12-04 on
+  the W65C816, against a build without it: TestBaseLib65 60,152,491 cycles faster (0.25%) and 20,063 bytes bigger,
+  TestStandardLib65 101,294,036 faster (0.45%) and 6,898 bigger, TestSupportLib65 137,909,430 slower (0.12%) and
+  8,765 bigger.
 - **Divisions.**  BoundDivisions makes a divide of a value known to be below c (or 2c) a compare and subtract.
   ConstantDivisions (W65C816) makes `x / c` a multiply by a reciprocal and a shift, checking every x of the known
   range (up to [`IR_DIVISION_RANGE`] values) so the reciprocal is exact, and only where the target's
@@ -191,10 +220,24 @@ The rows in [`IR_PASSES`] and the comments above each pass's function say what e
   of at most 65279 has a third way, cheaper than both, `(x + (x >> 8) + 1) >> 8` in 16 bits
   ([`CIRDivisionPasses::IsAddShiftDivision`], every x checked); only where a target prices it.  With a profile,
   a hot byte divide is marked `hot` ([`IRF_Hot`]) and the W65C816 back end reads a table instead.  ShareDivisions
-  gives `x / d` and `x % d` one divide where the target's divide leaves the remainder.
+  gives `x / d` and `x % d` one divide where the target's divide leaves the remainder.  The quotient of a division by
+  a constant stays `add q, 0`, not `copy`: a copy is a back end's place of its own, which no pass removes.
+- **What the division costs bought.**  Full range `i16` reciprocals were slower than the runtime's 16 bit divide;
+  since 2026-11-22 the cost rule decides each one.  [`CIRDivisionCosts`] came with stage 11's switch of UpperBound to
+  the shared rules: without them the switch cost TestSupportLib65 on the W65C816 419 bytes for 2,253,142 fewer
+  cycles, and with them 16 kinds of 32 bit reciprocal are calls again.  Measured on 2026-11-30 against the W65C816
+  suites without the rule: without it every suite is bigger (9,807 to 28,201 bytes) and TestSupportLib65 about 92
+  million cycles slower (0.1%), preferring speed or size; TestStandardLib65 is 18,086 cycles faster.
+- **`x / 255`.**  Above 65279 the sum `x + (x >> 8) + 1` needs a seventeenth bit, and at 65535 the result is wrong.
+  No other divisor was found worth a form of its own.  Only the W65C816 prices it, so the 65C64's code is the same.
+  It took back the bytes stage 11's switch cost: TestSupportLib65 on the W65C816 477 bytes smaller and 7,790,731
+  cycles faster (four units changed); the other suites the same.
 - **Addresses (W65C816).**  BiasSignedIndices turns `p + sext(x)` of an `i16` x into
   `(p - 32768) + zext(x ^ 32768)`, so the back end can put the index in Y; MergeAddressPhis turns a phi of one base
-  plus different indices into the base plus a phi of the indices.
+  plus different indices into the base plus a phi of the indices.  These came from CNumber's digit indices, which
+  are [`int16`] (2026-10-30): the compiler was fixed for what followed, not the source (ExtendedCounter,
+  BiasSignedIndices, MergeAddressPhis), and TestNumber on the W65C816 went from 100.5G to 52.35G cycles over that
+  day's work.
 - **Idioms.**  A loop of the right shape is a library call; the loops of the library's own functions, and known
   counts of 16 bytes or fewer ([`IR_IDIOM_MIN_BYTES`]), stay loops.  The idioms are a table ([`EIRIdiom`]) with a
   32 bit count form for a target whose [`size_t`] is 16 bits.
@@ -284,7 +327,7 @@ the next round.  Calls through function pointers held in objects stay indirect.
 are on:
 
 - [`CIRInterprocedural::SpecialiseConstantArguments`] gives a function only the unit calls a copy for each constant
-  its parameter gets (at most 3 values, 3 rounds).
+  its parameter gets (at most 3 values, 3 rounds), made ahead rather than cloned on demand.
 - [`CIRInterprocedural::RemoveDeadArguments`] removes parameters never read.
 - [`CIRInterprocedural::MarkNoWrites`] and, in a build with exceptions, [`CIRInterprocedural::MarkNoThrow`] mark
   functions optimistically and take marks back until nothing changes ([`CIRInterprocedural::MarkOptimistically`]).
@@ -308,6 +351,13 @@ depend on threads: a unit may look before its turn, and in its turn checks that 
 since ([`CIRImports::Missed`]); if something was, it is compiled again.  A unit that arrives early is parked rather
 than holding a thread.  Both targets inline across units ([`CCPPTarget::InlinesAcrossUnits`]).
 
+A function's nowrites mark goes with its copy to other units.  That breaks the rule that no suite gets worse, and is
+kept as the loss is only the 65C64's: TestBaseLib65 there is 156 cycles slower and 142 bytes bigger, as a load kept
+across a call there is a frame slot, dearer than the reload it saves.  The rest are the same or better;
+TestSupportLib65 on the W65C816 55,463 cycles faster and 4,249 bytes smaller.  Export leaves out a unit's local
+symbols: a static function's symbol is its plain name, so its marks would have reached another unit's external
+function of that name (a hole nothrow had already).
+
 ## Source lines and listings
 
 Every instruction and jump carries `uiSource`: the C++ token it was written for plus one, 0 for none.  The front end
@@ -317,6 +367,10 @@ exception is [`CIRPasses::InsertInstruction`], which gives a new instruction the
 that keeps a profile's line counts meaning the same in the next build.  Inlined instructions carry an inline
 location instead ([`IR_INLINE_LOCATION`] set: an index into the function's [`SIRInlineLocation`]s, the inline and
 the callee's source), so a debugger and the profile can tell the call from the callee.
+
+Code moved out of a loop takes the loop's line: what a pass hoists out of a loop is marked with the loop's own
+source line (its `for` or `while`), as other compilers' debug information does, so a breakpoint on a line inside the
+loop stops only in the loop.  Debug builds keep the optimiser.
 
 The back ends write a marker line ([`IR_SOURCE_MARKER`], `;@` then the location) where the source changes, only when
 the unit is listed or has a line table ([`CIRBackend::SetSourceMarkers`]).  Their text passes keep the markers as
@@ -335,7 +389,8 @@ To get one: [`CCPP65Builder::SetListingDirectory`] (a `.lst` per unit with code)
 The profile ([`CAsmProfile`]) is taken outside the program: [`CAsm65ProfiledCore::Run`] runs a linked program on
 an emulated processor and counts each function's calls and each source line's entries and cycles through the
 line table ([`CAsmLineTable`]; the `.line` directives).  Nothing is added to the program, so a profiled build is
-the build.  I confirmed (2026-10-30) that emulator-level profiling is what I wanted.
+the build.  I confirmed (2026-10-30) that emulator-level profiling is what I wanted.  The profile is for speed, on
+the W65C816 first, and the FAT code is what it trains on.
 
 Each function is fingerprinted: a hash of its IR as written, before optimising ([`CCPP65IRFrontEnd::Fingerprint`]),
 written with the compile time as `.fingerprint`.  The profile keeps them, and [`CCPP65IRFrontEnd::CallCount`] only
@@ -349,101 +404,30 @@ What uses it, on the W65C816 only ([`CCPPTarget::UsesProfile`]; `TEST_PROJECT65_
 
 - The inliner ([`CIRInliner::SetProfile`]): hottest calls first, and a hot call (its count times
   [`IR_INLINE_HOT_SAVING`], 30 cycles, at least 1/[`IR_INLINE_HOT_SHARE`], 1/2000, of the run) may inline up to the hot
-  limit.  FatBench on the W65C816 490.0M to 484.4M cycles (-1.15%, 2026-10-30).
+  limit.  FatBench on the W65C816 490.0M to 484.4M cycles (-1.15%, 2026-10-30).  Since by-value struct callees can
+  be inlined (2026-12-04): TestFatBench on the W65C816 264,421,995 cycles without a profile and 264,121,776 with one
+  (-0.11%); TestNumber 11,043,630,960 and 10,667,877,997 (-3.4%).  A "very hot" tier above the hot one was tried and
+  taken out (2026-10-30): it was worse or made no difference.
 - ConstantDivisions' byte divide tables ([`CIRPasses::IsHot`]).  TestNumber on the W65C816 68.04G without a
-  profile, 58.72G with (2026-10-30, with the other CNumber work).
+  profile, 58.72G with (2026-10-30, with the other CNumber work).  A table holds q and r in one word, read once for
+  each divide or remainder.  CNumber has since become packed BCD, added a word at a time by [`BCDAdd`] and
+  [`BCDSubtract`] (the W65C816's are the runtime's, in decimal mode), so PrivateSubtract has no loop of its own and
+  CNumber divides no byte: neither TestNumber's nor TestFatBench's build from a profile has a byte divide table.
 - The W65C816 back end's page aligned frames: see [W65C816 back end](w65c816.md).
 
-## Decisions
+Not built, by measurement (OptimiserFollowUpPlan stage 9):
 
-- **An IR, QBE-like, in this library, with phis, wrapping signed overflow and LLVM like text** (2026-10-24).  The rest
-  was left to Claude ("the IR will be a black box to me").
-- **Floats stay IR instructions until the back end** (my "pick whichever will optimise best").
-- **Callee saved pseudo registers** (2026-10-24): a 65C64 calling convention matter, see
-  [65C64 back end](65c64.md).
-- **Move to the IR one kind of C++ at a time, with every suite passing** (2026-10-24); the direct generator was
-  removed once everything went through the IR.
-- **Optimiser order, as I set it for the first rounds** (2026-10-25): measure, then inlining and cheaper
-  calls, then loops.
-- **Specialised copies, not cloning on demand**: interprocedural constant propagation copies a function only the
-  unit calls, for at most 3 values a parameter.
-- **Inline limits per target, by measurement** (2026-11-13, numbers above).
-- **A "very hot" inlining tier above the hot one** was tried and removed (2026-10-30): worse or no effect.
-- **PGO: speed first, the W65C816 first, the FAT code to train on; a profile's staleness is told by fingerprints
-  and compile time; mapping code to IR is Claude's call** (2026-10-30).
-- **Pointer aliasing from a profile only by guarded versioning, never assumed** (2026-10-30).  Then not
-  built: treating every pointer parameter as restrict saved only about 0.2% of the W65C816 suites' cycles
-  (2026-10-31, an upper bound); I chose "measure first".
-- **Replacing a loop counter only tested by a test of a pointer stepped with it** was tried and taken out
-  (2026-10-29): TestBaseLib65 on the W65C816 0.4% slower with the counter worked out on the way out, 0.1% without
-  (CNumber's loops go round 2 or 3 times).  ReplaceLoopCounters, which swaps one integer counter for another going
-  up beside it, is a different pass.
-- **Full range `i16` reciprocals** were slower than the runtime's 16 bit divide (2026-10-30); since 2026-11-22 the
-  cost rule decides each one.
-- **Divide by constant costs** (2026-11-22: "Take it and give ConstantDivisions a cost rule for 32-bit
-  reciprocals on the W65C816 first"): stage 11's switch of UpperBound to the shared rules went to master with
-  [`CIRDivisionCosts`].  Without the rule the switch cost TestSupportLib65 on the W65C816 419 bytes for 2,253,142
-  fewer cycles; with it, 16 kinds of 32 bit reciprocal are calls again.  Measured on 2026-11-30 against the
-  W65C816 suites without it: without the rule every suite is bigger (9,807 to 28,201 bytes) and TestSupportLib65
-  about 92 million cycles slower (0.1%), preferring speed or size; TestStandardLib65 is 18,086 cycles faster.
-- **Signed loop counters became unsigned in the libraries** (2026-10-30) so the W65C816 compares without
-  `eor $8000`; that is why ReduceStrength learnt zero extended counters (2026-10-31, TestIROptimiserZeroExtendedCounters
-  in `TestCppCompilerLib/TestIR.cpp`).  Measured on its own on 2026-12-04 (OptimiserFollowUpPlan stage 7, the
-  fix against a build without it, the W65C816): TestBaseLib65 60,152,491 cycles faster (0.25%) and 20,063 bytes
-  bigger, TestStandardLib65 101,294,036 faster (0.45%) and 6,898 bigger, TestSupportLib65 137,909,430 slower
-  (0.12%) and 8,765 bigger.
-- **CNumber's digit indices are [`int16`]** (2026-10-30), and the compiler, not the source, was fixed for
-  what followed: ExtendedCounter, BiasSignedIndices, MergeAddressPhis ("do the compiler fix, not source").
-  TestNumber on the W65C816 100.5G to 52.35G cycles over that day's work.
-- **The OptimiserPlan rules** (2026-11-21): the code may change if every *65 program still passes on both
-  processors and no suite's cycles or bytes get worse; a stage that only moves code must leave every listing the
-  same; plan first, measure before and after.
-- **Analyses are matchers asked of a phi, not kept lists** (OptimiserPlan stage 6): a kept list would be
-  recomputed after every change, and no pass asks twice between changes.
-- **The quotient of a division by a constant stays `add q, 0`, not `copy`** (stage 10): a copy is a back end's
-  place of its own, which no pass removes.
-- **One table of rules, two drivers** (OptimiserFollowUpPlan stage 6, my choice): the signed range rules
-  (a sext, x + c, x - c, x + y, x - y, x * c, shifts, divides and remainders by a constant) are
-  [`CIRMostRules::InstructionRange`], beside the unsigned ones, so finding 63's third list is gone.  What drives
-  them stays two: the back end's [`CIRMost`] fills a table to a fixed point, and [`CIRRanges::SignedRange`] and
-  UpperBound ask on demand, some definitions back, narrowing operands by the branches to the block.  A
-  cross-check build ran the old and the new rules side by side over TestCppCompilerLib and the three *65 suites'
-  units and found no difference.
-- **Profile-guided inlining after by-value struct callees could be inlined** (OptimiserFollowUpPlan stage 7,
-  2026-12-04): TestFatBench on the W65C816 264,421,995 cycles without a profile and 264,121,776 with one (-0.11%;
-  -1.15% on 2026-10-30, when the program was 490.0M); TestNumber 11,043,630,960 and 10,667,877,997 (-3.4%).
-- **The CNumber ideas are gone** (stage 8, 2026-12-04): CNumber became packed BCD, added a word at a time by
-  [`BCDAdd`] and [`BCDSubtract`] (the W65C816's are the runtime's, in decimal mode), so PrivateSubtract has no loop
-  of its own, and it divides no byte: neither TestNumber's nor TestFatBench's build from a profile has a byte
-  divide table.  (The table already holds q and r in one word, read once for each divide or remainder.)
-- **Profile ideas not built** (2026-12-04, OptimiserFollowUpPlan stage 9): pointer aliasing by guarded
-  versioning from a profile (every pointer parameter taken as restrict saved at most about 0.2% of the W65C816
-  suites' cycles, 2026-10-31, an upper bound); per-call costs, caller to callee edges, argument values and branch
-  outcomes from a profile for inlining and layout (the speed search closed on 2026-12-04 found inline limits
-  doubled bought 0.94% for 5% more bytes, and no code generator change more than about 1%); and profile-guided
-  passes on the 65C64 ([`CCPPTarget::UsesProfile`] is the W65C816's only), which isn't a real processor.
-  Interrupts aren't modelled in the profile, and real hardware can't be profiled.
-- **`x / 255` as `(x + (x >> 8) + 1) >> 8`** (OptimiserFollowUpPlan stage 4, 2026-12-04), for an x of at most
-  65279 (above that the sum needs a seventeenth bit, and at 65535 the result is wrong), and only for 255: no other
-  divisor was found worth it.  The W65C816 only, through its costs; the 65C64's code is the same.  It took back
-  the bytes stage 11's switch cost: TestSupportLib65 on the W65C816 477 bytes smaller and 7,790,731 cycles faster
-  (four units changed); the other suites the same.
-- **Nowrites is carried to other modules** (OptimiserFollowUpPlan stage 5, 2026-12-04, my ruling: "it's
-  the 65C64 it is not that important").  It breaks the rule that no suite gets worse: TestBaseLib65 on the 65C64 is
-  156 cycles slower and 142 bytes bigger, as a load kept across a call there is a frame slot, dearer than the
-  reload it saves.  The rest are the same or better; TestSupportLib65 on the W65C816 55,463 cycles faster and 4,249
-  bytes smaller.  Export leaves out a unit's local symbols: a static function's symbol is its plain name, so its
-  marks would have reached another unit's external function of that name (a hole nothrow had already).
-- **Code moved out of a loop takes the loop's line** (my choice, 2026-12-10, HCP65-IDE's NewProjectPlan.txt Q13):
-  what a pass hoists out of a loop is marked with the loop's own source line (its `for` or `while`), as other
-  compilers' debug information does, so a breakpoint on a line inside the loop stops only in the loop.  Debug builds
-  keep the optimiser.
-- **Each loop's blocks are kept in the function's order** (stage 2): the counter passes walk only the loop's
-  blocks ([`CIRLoops::GetBlockInOrder`]), in the order they had walking the whole function, so new
-  instructions are made in the same order and the code is the same.
+- Pointer aliasing from a profile, which would only ever be by guarded versioning, never assumed: every pointer
+  parameter taken as restrict saved at most about 0.2% of the W65C816 suites' cycles (2026-10-31, an upper bound).
+- Per-call costs, caller to callee edges, argument values and branch outcomes from a profile, for inlining and
+  layout: the speed search closed on 2026-12-04 found inline limits doubled bought 0.94% for 5% more bytes, and no
+  code generator change more than about 1%.
+- Profile-guided passes on the 65C64, which isn't a real processor.
+
+Interrupts aren't modelled in the profile, and real hardware can't be profiled.
 
 ## Not done
 
 Nothing.  The last items were `CppCompilerLib/OptimiserFollowUpPlan.txt`'s, each built or decided (finished
 2026-12-04; the plan is kept as the record its stages are cited by).  HoistInvariants marking what it moves with the
-loop's line was built 2026-12-10 ([Decisions](#decisions)).
+loop's line was built 2026-12-10 ([Source lines and listings](#source-lines-and-listings)).

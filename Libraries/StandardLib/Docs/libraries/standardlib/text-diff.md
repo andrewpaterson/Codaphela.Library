@@ -103,17 +103,6 @@ tested on its edges, reused, and on random sequences checked to be a minimal edi
 programming table).  Gap refinement, squash and unterminated lines were checked by mutation when written
 (2026-11-05).  The line mapper's tests are there too.
 
-## Decisions
-
-- Modelled on IntelliJ: the full text of both sides is fetched and diffed here, git's diff output and settings
-  ignored (2026-11-05).
-- Plain Init/Kill classes, not objects; Myers O(ND) in its linear-space middle-snake form with an explicit stack; the
-  first step covers line blocks and word and character fragments (my choices, 2026-11-05).
-- Words compared whole, then gaps refined by character and neighbours squashed, as IntelliJ shows them (2026-11-05).
-- Under [`TDW_Default`] line separators are tokens and a missing final newline is a difference; under
-  [`TDW_Trim`] and [`TDW_Ignore`] both are whitespace (2026-11-05).
-- A view only reads [`CSimpleTextDiff`]; only [`CTextDiffProducer`] changes it (2026-11-05).
-
 ## Not done
 
 - A git revision as a source inside [`CTextDiffProducer`]: the IDE reads revisions itself

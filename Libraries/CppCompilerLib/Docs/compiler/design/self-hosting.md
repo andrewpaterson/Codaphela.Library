@@ -104,14 +104,6 @@ the map and the listings.  Run it from a snapshot of the repositories (`git arch
 whose `Output` other sessions use.  Compare a change by the image's hash and the map, eager against lazy and old
 against new.  The process's peak on the host was 212MB before the lazy header work and hasn't been measured since.
 
-## Decisions
-
-- The goal is the compiler self-hosted on the W65C816 (2026-10-31).
-- Memory and code size come first: language support is already enough (2026-10-31).
-- The spill store's index tree is meant to live on the planned 128MB SDRAM block device (2026-10-31).
-- Lazy headers are on by default (2026-10-31).
-- Changes to make the compiler smaller must leave its output byte for byte the same (2026-10-31).
-
 ## Not done
 
 - Nothing has been run on a W65C816.  The next step offered to me (2026-10-31, not taken up yet): a smoke

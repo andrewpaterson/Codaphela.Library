@@ -78,7 +78,8 @@ For the last two patterns:
 - Only the home thread runs [`CBaseObject::Free`] (a worker is the home thread of its own object system).  What
   another thread lets go of is freed when the home thread next takes the lock (or, if it only reads, at its next
   read: with frees waiting it takes the lock instead) or calls [`ObjectsCollect()`].  A home thread that waits for
-  its threads without doing either frees nothing meanwhile.
+  its threads without doing either frees nothing meanwhile.  The thread that disconnects a graph still does the walk
+  that finds it dead.
 - A Free runs with the lock held, so it must not wait for a thread that uses objects, nor take a lock another thread
   holds while it uses objects.  A class with a lock of its own can check the second where it takes that lock:
   [`ObjectsAssertNoFree`] says, in a Debug build, when it is reached from inside a Free.  This is why the emulator's
@@ -86,7 +87,7 @@ For the last two patterns:
 
 ## Three levels
 
-Each level is complete and was built in turn (decision 2; level 3 once it was needed).
+Each level is complete and was built in turn (the plan's decision 2; level 3 once it was needed).
 
 | Level | What it is | What it is for |
 |---|---|---|
@@ -112,13 +113,14 @@ in.  A Debug run of TestSculptLib opening a page with the locking on found them 
 guarding the object system it writes from or reads into.
 
 The guard ([`CObjectsGuard`]) is one inline test of [`gbObjectsLocking`] with the locking itself out of line, so a
-program with one thread pays a test and a branch never taken.  Nothing at all is in `operator->`
-([`CPointer::Dereference`]): a lock there took it from 1.3 to 9.2 ns, and even an unused test cost 0.5 ns.  The lock
-([`gcObjectsLock`], a [`CRecursiveSpinLock`]) is recursive because a Free, an Init or a Save is the user's code and
-comes back in, and it spins then yields because a fought-over pthread mutex puts waiters to sleep: 12 threads
-copying pointers through one took 5 to 6 us a copy.  It is one lock for the process, not one for each
-[`CObjects`]: a pointer must be locked before its object can be asked which [`CObjects`] it is in, and stack
-pointers and threads are the process's anyway.
+program with one thread pays a test and a branch never taken.  On the hosts the guards are always built, in one
+configuration, and that half nanosecond is accepted; only the 65C64 and the W65C816 compile them out.  Nothing at all
+is in `operator->` ([`CPointer::Dereference`]): a lock there took it from 1.3 to 9.2 ns, and even an unused test cost
+0.5 ns.  The lock ([`gcObjectsLock`], a [`CRecursiveSpinLock`]) is recursive because a Free, an Init or a Save is the
+user's code and comes back in, and it spins then yields because a fought-over pthread mutex puts waiters to sleep: 12
+threads copying pointers through one took 5 to 6 us a copy.  It is one lock for the process, not one for each
+[`CObjects`]: a pointer must be locked before its object can be asked which [`CObjects`] it is in, and stack pointers
+and threads are the process's anyway.
 
 Two rules came out of proving the guards with a mutation harness (step 16):
 
@@ -165,6 +167,10 @@ assignment that changes a primitive field does, is neither (2026-12-09): it isn'
 - Nothing reads where the database is written through to ([`CObjects::IsWriteThrough`]): pointing a pointer at an
   object there can save it, so that is level 1.
 
+[`ORoot`] finds the root by its name each time, a writer.  It is called about twenty times a run, at a program's
+start and end, never in a loop or on a thread, and a kept pointer would be one more thing to clear when the root is
+killed, evicted or reloaded.
+
 A pointer's own ways in (constructors, destructor, assignments, and `AssignObject`, which is how a collection hands
 out an element) do their own locking with no guard object ([`CPointer::PointToReading`]): one thread with the
 locking off is back to 324 instructions a copy and drop.
@@ -181,27 +187,33 @@ objects' ways in take no lock ([`ObjectsEnterFor`] decides by the object system 
 
 - Indexes: a worker takes 256 at a time from the main object system's sequence ([`CObjectsWorkerSequence`],
   [`CObjects::ReserveIndexes`]) under the sequence's own lock ([`CObjects::mcIndexLock`]), not the main lock, so its
-  objects are unique in the process and keep their index when adopted.
-- A worker's object may point at a main object (decision 11).  The field is held as the worker's stack pointers hold
-  main objects, in its thread table ([`CPointer::PointFieldAcross`], [`CCollection::AddAcrossFrom`]), never as a heap
-  from on the main object, whose froms are the main lock's.  No walk crosses: to a worker's walk the main object is
-  a leaf, to a main walk the field is a stack pointer.  A main object pointing at an unadopted worker object is an
-  error, said in Debug ([`CEmbeddedObject::ValidateWorkersOwn`]).
+  objects are unique in the process and keep their index when adopted.  They are saved when the main object system
+  flushes after Adopt.
+- A worker's object may point at a main object (the plan's decision 11).  The field is held as the worker's stack
+  pointers hold main objects, in its thread table ([`CPointer::PointFieldAcross`], [`CCollection::AddAcrossFrom`]),
+  never as a heap from on the main object, whose froms are the main lock's.  No walk crosses: to a worker's walk the
+  main object is a leaf, to a main walk the field is a stack pointer.  A main object pointing at an unadopted worker
+  object is an error, said in Debug ([`CEmbeddedObject::ValidateWorkersOwn`]).
 - [`ObjectsAdopt`] ([`CObjects::Adopt`], [`StandardLib/ObjectsAdopt.cpp`]), by the worker under the main lock: the
-  graph is the top and every worker object it reaches.  A name the main object system has (in memory or its
-  database) refuses the whole graph and nothing moves (decision 14).  Otherwise each object moves to main's memory
-  index, classes (completed now if main has none, embedded classes first) and unknowns ([`CUnknowns::MoveTo`]); its
-  pointers at main objects become ordinary heap froms; weak references within the graph move and those across its
-  edge are cleared; the worker's stack pointers and outside objects that held it become stack froms.  The graph is
-  unattached in main until something attached points at it.  Anything else the worker made stays with it.
+  graph is the top and every worker object it reaches.  A name the main object system has (in memory or its database)
+  refuses the whole graph and nothing moves (the plan's decision 14): the clash is found at Adopt, not when the name
+  is made.  Otherwise each object moves to main's memory index, classes (completed now if main has none, embedded
+  classes first) and unknowns ([`CUnknowns::MoveTo`]); its pointers at main objects become ordinary heap froms; weak
+  references within the graph move and those across its edge are cleared; the worker's stack pointers and outside
+  objects that held it become stack froms.  The graph is unattached in main until something attached points at it.
+  Anything else the worker made stays with it.
 - [`ObjectsThreadKill()`] discards and kills what is left in a worker's object system.
 
-Before level 3 the memory index (a trie by the index's bytes, about 1800 instructions to put and 1600 to take out,
-37% of an OMalloc and free) was replaced by [`CIndexedObjects`] (decision 15): an index's bits above 16 pick a
-directory, the next 8 a page and the low 8 a slot, so a get is three loads; the last page used is tried first, and
-an emptied page is kept for the next one needed.  Iteration goes in index order from an index
-([`SIndexesIterator`]), so objects can come and go as it runs and one left early has nothing to free.  A hash table
-got faster in a model but has no order, and Flush, Kill, Evict and validation go in index order.
+Allocating as a reader (the plan's step 21) isn't built: every free is a writer, so it can't let threads make and
+free more objects, and a lock of the memory index's own is too wide a change for 1.3 to 1.5 times.  Level 3 is the
+way to build objects in parallel.
+
+Before level 3 the memory index (a trie by the index's bytes, about 1800 instructions to put and 1600 to take out, 37%
+of an OMalloc and free) was replaced by [`CIndexedObjects`] (the plan's decision 15): an index's bits above 16 pick a
+directory, the next 8 a page and the low 8 a slot, so a get is three loads; the last page used is tried first, and an
+emptied page is kept for the next one needed.  Iteration goes in index order from an index ([`SIndexesIterator`]), so
+objects can come and go as it runs and one left early has nothing to free.  A hash table got faster in a model but has
+no order, and Flush, Kill, Evict and validation go in index order.
 
 ## Stored objects: forwarding hollows
 
@@ -227,13 +239,13 @@ thread may have read the hollow's address in `operator->` and not yet called int
   done between jobs.  The Kill of a held stored object is refused while another thread holds a stack pointer to it
   or one of its embedded objects ([`CObjects::ValidateNoOtherThreadHolds`]).
 
-Sets and maps used to keep their members in address order, and a fat hollow was allocated at the object's size so
-a load kept the address.  Loaded in place, though, the object's vtable is there from the start of its load, so
-another thread could call into a half loaded object.  Decision 10 orders sets and map keys by object index instead
-([`CEmbeddedObject::CompareIndex`]: an embedded object by its container's index, then its place), so a load changes
-no order; fat hollows are retired and their size left the record format.  The order is also the order objects were
-made in, the same on every run under every allocator (address order broke four tests when the allocator changed).
-A hollow made for a name alone takes the database's index for that name from the start.
+Sets and maps used to keep their members in address order, and a fat hollow was allocated at the object's size so a
+load kept the address.  Loaded in place, though, the object's vtable is there from the start of its load, so another
+thread could call into a half loaded object.  The plan's decision 10 orders sets and map keys by object index instead
+([`CEmbeddedObject::CompareIndex`]: an embedded object by its container's index, then its place), so a load changes no
+order; fat hollows are retired and their size left the record format, which nothing outside the tests read.  The order
+is also the order objects were made in, the same on every run under every allocator (address order broke four tests
+when the allocator changed).  A hollow made for a name alone takes the database's index for that name from the start.
 
 Saves (plan step 38, 2026-12-09).  [`CObjects::Flush`] gathers the dirty objects' indexes, taking the lock once
 ([`CObjects::GatherDirty`]).  Then, for each, it takes a [`Ptr`] to the object if it is still in memory and dirty
@@ -257,8 +269,8 @@ Separate from the Codabase transaction work ([Codabase](../baselib/codabase.md))
 ## The allocator
 
 Nearly half of an OMalloc and free (15400 instructions in callgrind, 2026-11-17) was glibc malloc, realloc and free
-under [`gcSystemAllocator`], for the memory index's nodes and scratch arrays.  My ruling (decision 5) was to
-make [`CTrueMallocator`] faster than malloc and safe for threads, or fall back to a lock.  It could be made so.
+under [`gcSystemAllocator`], for the memory index's nodes and scratch arrays.  The plan's decision 5 was to make
+[`CTrueMallocator`] faster than malloc and safe for threads, or fall back to a lock.  It could be made so.
 
 [`CThreadMallocator`] ([`BaseLib/ThreadMallocator.h`]) gives each thread an arena: a [`CTrueMallocator`] over 4 MB
 aligned chunks from the system.  So a block's arena is found from its address.
@@ -280,8 +292,12 @@ arena first:
 - Or it is left as it is.
 
 [`gcSystemAllocator`] uses it on the hosts, except in ASan builds, which use malloc so that the sanitisers see the
-blocks.  The global unknowns are allocated by it too (decision 9, [`UnknownsInit()`]).  The 65C64 and the W65C816
-keep [`CTrueMallocator`] alone.
+blocks.  The global unknowns are allocated by it too (the plan's decision 9, [`UnknownsInit()`]).  The 65C64 and the
+W65C816 keep [`CTrueMallocator`] alone.
+
+Moving the global unknowns onto it took 16% off OMalloc and free.  A tree's build and free, first reported 17 and 23%
+slower for it, are about the same measured like for like (one commit, the whole test program, instruction counts and
+a cache simulation).  Same-sized blocks aren't kept together: the cache simulation showed no need.
 
 With the allocator no longer thrown away whole, LeakSanitizer saw what had leaned on that: [`CObjects::Kill`] now
 gives each object's memory back, and a [`CObject`] made by [`CUnknowns`] without Objects is given back to its
@@ -354,9 +370,10 @@ and its render mesh.
 locking on.  When nothing is loading, [`CBoardSceneDraw::StopLoading`] kills them, and switches the locking off again
 if starting them switched it on.
 
-Nine models from the exports took 21 s on 4 loaders (72 s summed), and 0.9 s from saved .DRG files.  The cooking and
-render meshes were then moved onto the loaders too ([`CRenderScene::SetMesh`], [`CBoardSceneDraw::GiveRenderMesh`]).
-That took the longest gap between window ticks from 406-452 ms to 140-144 ms.
+Nine models from the exports took 21 s on 4 loaders (72 s summed, 3.4 GB at the peak the first time the exports are
+converted), and 0.9 s from saved .DRG files.  The cooking and render meshes were then moved onto the loaders too
+([`CRenderScene::SetMesh`], [`CBoardSceneDraw::GiveRenderMesh`]).  That took the longest gap between window ticks from
+406-452 ms to 140-144 ms.
 
 The models proved adoption of large graphs, and switching the locking on and off around a burst of work.  At my
 ruling they have no test of their own; they were checked with a scratch harness under ASan and ThreadSanitizer.
@@ -394,66 +411,14 @@ those were judged by callgrind instruction counts: the guards add 23 instruction
 | Adopt (step 25f) | 147 ns an object |
 | Two-level memory index (step 25a) | OMalloc + free 9097 -> 5441 instructions (-40%), 478 -> 299 ns; a tree built -40%, freed -32% |
 | [`CThreadMallocator`] against glibc 2.39 (prototype, 2026-11-17) | 1.2 to 4.8 times faster in all 8 single-thread patterns; flat from 1 to 12 threads |
-| Global unknowns on it (step 23, decision 9) | OMalloc + free 586 -> 490 ns (-16%); a tree built +0.9%, freed +2.6% in instructions |
-| Sets by index (step 24a, decision 10) | Contains 1.6-1.9 times as long (4 ns more at 10 members, 90 at 100000); an Add +41% at 1000, +8% at 100000 |
+| Global unknowns on it (step 23, the plan's decision 9) | OMalloc + free 586 -> 490 ns (-16%); a tree built +0.9%, freed +2.6% in instructions |
+| Sets by index (step 24a, the plan's decision 10) | Contains 1.6-1.9 times as long (4 ns more at 10 members, 90 at 100000); an Add +41% at 1000, +8% at 100000 |
 | [`CThreadMallocator`] realloc doubling a block from 16 to 4096 bytes behind another (2026-12-09) | 22 ns, glibc 30 to 34, over 20000 rounds; the first few thousand walk a fresh chunk and fault it in (about 100 ns a realloc over 2000, which was measured before as three times glibc) |
 | [`CThreadMallocator`] over 30 minutes, sizes rising and falling twice (2026-12-08) | most resident the same or less the second time at 1, 4 and 12 threads (440 then 351 MB at 12, malloc 396 then 377): no growth; Debug 2 to 3 times Release |
 | Marking dirty with no way in at all (2026-12-09, the same commit but the change, Release x64) | an [`Int32`] assignment 42 -> 33 instructions, 1.3 -> 1.2 ns; OMalloc + free 5360 -> 5331 instructions but 318 -> 328 ns median (2 to 3%: the flags' locked ORs and ANDs, about eight an object's life) |
 | A flush saving each object on its own, fields lock first (2026-12-09, step 38, the same commit but the change, Release x64) | about 2450 -> 2530 instructions an object saved (+3%); the clock about 2.2 us an object either way, the database's work, with the locking off or on |
 | An [`Int32`] assigned on 1 / 4 / 12 threads, each its own objects (2026-12-08 and 12-09) | as a writer 7.6 / 387 / 2756 ns; marking dirty as a reader 1.4 / 1.4 / 2.0 ns; one object shared under a mutex 18 / 330 / 3009 -> 11 / 210 / 1043 ns; one thread the same 42 instructions, OMalloc + free about 20 more (0.4%) |
 | Windows, MSVC against g++ under WSL on one machine (2026-12-07) | Stack Ptr copy + drop on one thread 53.0 against 33.9 ns, 41.6 once [`CFreeList`] divided once in 32 bits; with threads Windows does as well or better (others' copies 621 / 920 / 2148 ns at 1 / 4 / 12 threads while this one writes, Linux 953 / 1248 / 2633); [`CThreadMallocator`] 3 to 9 times faster than Microsoft's malloc and scaling as on Linux |
-
-## Decisions
-
-Mine, asked one at a time with measurements.
-
-1. The contract: the object system protects itself and lifetimes; a class protects its own fields (2026-11-17).
-2. Level 1 first, a spinning lock, not [`CMutex`]; then level 2's per-thread stack froms (2026-11-17).
-3. Free runs on the home thread, queued from other threads; the thread that disconnects a graph still does the walk
-   that finds it dead, "that's as expected" (2026-11-17).
-4. Threaded programs with a database: stored objects one thread at a time and eviction only between jobs, for now;
-   nothing added to `operator->` (2026-11-17).  The first part was lifted by forwarding hollows (2026-11-18).
-5. "The TrueMallocator exists, see if you can make it faster than malloc and thread safe.  Fall back to lock now and
-   measure if not." (2026-11-17): it could, so no fallback.
-6. Threads register explicitly; an unregistered thread touching objects is an error (2026-11-17).
-7. The half nanosecond is accepted on the hosts: one configuration, guards always built; compiled out only for the
-   65C64 and the W65C816 (2026-11-17).
-8. Allocation off the lock (plan step 21) is not built (2026-11-18): every free is a writer, so allocating as a reader
-   can't let threads make and free more objects, and a lock of the memory index's own is too wide a change for 1.3
-   to 1.5 times.  Level 3 is the way to build objects in parallel.
-9. The global unknowns go onto the new allocator, "Switch anyway", for the 16% on OMalloc and free (2026-11-18).
-   I was first told a tree's build and free would be 17 and 23% slower; measured like for like (one commit, the
-   whole test program, instruction counts and a cache simulation) they are about the same.  There is no follow-up
-   to "keep same-sized blocks together": the cache simulation refuted the need.
-10. Sets and maps are ordered by object index, not address, so a load never changes an order; fat hollows retired
-    and their size taken out of the record format, as nothing outside the tests reads it yet (2026-11-18).
-11. A worker's objects may point at main objects, held as its stack pointers hold them and made ordinary pointers at
-    Adopt; main objects may not point into a graph not yet adopted (2026-11-18).
-12. [`ObjectsAdopt`] moves the top and every object it reaches that is still the worker's; anything else stays with
-    the worker, which carries on (2026-11-18).
-13. A worker's object system has no database: its objects take their indexes from the main sequence and are saved
-    when the main one flushes after Adopt (2026-11-18).
-14. A name clash is found at Adopt, which refuses the whole graph, not at creation (my choice against the
-    recommendation, 2026-11-18).
-15. The memory index is replaced before level 3 is built on it (2026-11-18).
-16. In the applications (2026-11-19): Sculpt's baker on by default with the locking on while the app runs; Sculpt's
-    page polls every 2 ms for a finished bake; the emulator has 4 loader threads (3.4 GB peak the first time the
-    exports are converted); the board scene has no test; a LogiCim import can be cancelled, its progress in the
-    dialog rather than the status bar; threads inside one board's layout, not now.
-17. [`ORoot`] keeps finding the root by name, a writer (2026-12-08, "Close as won't do"): it is called about twenty
-    times a run, at a program's start and end, never in a loop or on a thread, and a kept pointer would be one more
-    thing to clear when the root is killed, evicted or reloaded.
-18. A thread holding a class's fields lock never waits on a flush for an assignment (2026-12-09, "Fix it in code"):
-    marking an object dirty isn't a way in, the flags are written by atomic read-modify-writes, and saves clear the
-    dirty flag first.  What else a thread does under that lock is a rule, with a Debug check ("Rule + Debug check").
-    Saves that take the fields lock before the object system's, lifting the rule, are planned ("Plan it now", plan
-    step 38).
-19. Saves take an object's fields lock before the object system's lock (2026-12-09, plan step 38, "Now"), so a thread
-    holding one may use objects.  The lock is the object's own ("Per object"), which makes the save as an object is
-    freed safe inside the lock, and a recursive spin lock ("A spin lock"), ready as copied from the prototype.  The
-    save takes it itself, round the whole object ("Object system"), as a class's Save runs after its fields are
-    written.  A destroy leaves the objects it changed for the next flush ("Leave for next flush").  Every flag write
-    stays atomic ("Keep all atomic").
 
 ## Not done
 
@@ -474,6 +439,7 @@ Mine, asked one at a time with measurements.
   88 ns to 34); threads that live (a pool) don't pay it.  A program that starts and ends threads often chooses with
   [`CThreadMallocator::SetThreadEnded`]: keeping each arena's empty chunk (108 MB, 52 ns) or leaving the arena as it
   is.  While threads run it still holds more than glibc when demand falls (their front lists and kept chunks).
+- Threads inside one board's layout in LogiCim's KiCad import.
 - MSVC's stack Ptr copy and drop on one thread is 41.6 ns to g++'s 34 on the same machine (2026-12-07): what is
   left is mostly the copy's side of [`CFreeList`], its Add.  A reciprocal multiply in place of its divide looked
   worth 1.8 ns more on MSVC; tried on g++ (2026-12-08) it was four instructions more and a tenth of a nanosecond

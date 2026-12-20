@@ -89,10 +89,10 @@ that stretches the cel to a width and height ([`CImageDraw::DrawCel`]'s second o
 [`gcImageRowBlitterFactory`].  A pair of formats with no row blitter has no blitter: [`CImageDraw::DrawCel`] logs
 that the formats don't match and draws nothing.
 
-Blends round to the nearest ([`SupportLib/ColourBlend.h`]): [`BlendOverByte`] adds opacity, [`BlendLerpByte`] mixes
-a colour by a coverage, [`BlendStraightOverPixel`] draws a straight alpha pixel over another, and
-[`BlendPremultipliedByte`] is what a window's transparent canvases are copied with.  They are integer, worked in
-[`size`], so they are 16 bits on the W65C816.
+Blends round exactly, dividing by 255 to the nearest, all in one place ([`SupportLib/ColourBlend.h`]):
+[`BlendOverByte`] adds opacity, [`BlendLerpByte`] mixes a colour by a coverage, [`BlendStraightOverPixel`] draws a
+straight alpha pixel over another, and [`BlendPremultipliedByte`] is what a window's transparent canvases are copied
+with.  They are integer, worked in [`size`], so they are 16 bits on the W65C816.
 
 ## Copying
 
@@ -119,6 +119,9 @@ Making a blitter is far dearer than using it, so blitters are kept.  Each destin
 cel ([`CImageCelBlitterCache::CreateImageBlitter`], [`CImageCelBlitterCache::GetImageBlitter`]).  The blitters were
 made for the image as it was, so the image lets go of its cache whenever its format or size can change:
 [`CImage::EndChange`], [`CImage::ReInit`] and [`CImage::CopyIntoInitialised`].
+
+The cache is a field on the image, which isn't clean: it will need rework if another cache needs attaching to
+images.  A global lookup of caches, if one is added, must keep nothing alive.
 
 The lifetimes:
 
@@ -166,7 +169,8 @@ colour without blending: [`CImageDraw::DrawPixel`], [`CImageDraw::DrawBox`] (fil
 Each call is one path, blended once.  A line of several pieces (a chevron, a tick, a flowchart's edge, a node
 editor's link) is drawn as one path, a [`CImageDraw::DrawPolyline`] or a [`CImageDraw::DrawPath`] of several
 strokes, never a stroke a piece: where pieces drawn one by one overlap, their edges are blended twice, darker, and
-with a translucent colour visibly so.
+with a translucent colour visibly so.  The flowchart's edges and the node editor's links have round joins, keeping
+the look their dots and round ended steps had.
 
 [`CImageDraw::DrawSemicircle`] is a [`CImageDraw::DrawRing`] (a filled one has no hole): WindowLib's jewel buttons
 and scroll bars are drawn with it.
@@ -174,7 +178,8 @@ and scroll bars are drawn with it.
 ## Vector drawing
 
 One vector path and one coverage rasteriser draw every 2D shape: GerberLib's apertures and regions,
-[`CImageDraw`]'s shapes and [`CGeometryMap`]'s lines, circles and polygons.
+[`CImageDraw`]'s shapes and [`CGeometryMap`]'s lines, circles and polygons.  New 2D drawing goes through
+[`CVectorPath`] and [`CImageDraw::DrawPath`] too.
 
 ```mermaid
 flowchart TB
@@ -194,7 +199,8 @@ flowchart TB
 - A [`CVectorPath`] is parts, each a set of closed contours of straight edges and circular arcs filled by the
   non-zero rule.  A part with exposure on adds to what the parts before it drew; exposure off erases it (Gerber's
   clear polarity).  Cubic Béziers ([`CVectorPath::CubicTo`]) are flattened to lines as they are added, by
-  [`FlattenVectorCubic`], to a tolerance in the path's units.  [`SupportLib/VectorShapes.h`] adds the stroke
+  [`FlattenVectorCubic`], to a tolerance in the path's units, not in pixels as arcs are; every path with a cubic is
+  drawn in pixels.  [`SupportLib/VectorShapes.h`] adds the stroke
   builder (below), arc strokes, obrounds, regular polygons, rectangles, rounded rectangles, sectors and rings.
 - A [`CVectorRasteriser`] places a path in pixels (an origin, a scale and y up or down,
   [`CVectorRasteriser::SetTransform`]) and fills it into a grid of coverage, 0 to 255.
@@ -220,12 +226,13 @@ in the one path, so the non-zero rule fills where they overlap once.  Round caps
 the shared grid of angles.  A point repeating the one before is dropped, as is a closed polyline's repeated end; a
 polyline that goes nowhere is a dot (a circle when round, a square when square, nothing when butt).
 [`AddVectorStroke`] is its two point, round capped case, a stadium of one contour; [`CImageDraw::DrawPolyline`],
-[`CImageDraw::DrawStroke`] and [`CGeometryMap`]'s lines and polylines are built with them.
+[`CImageDraw::DrawStroke`] and [`CGeometryMap`]'s lines and polylines are built with them.  The strokes were built
+from StrokePlan.txt, finished and deleted 2026-12-12; 3599e795e is the last commit that has it.
 
-Curves that aren't a path's are flattened to points in one place each: a cubic by [`FlattenVectorCubic`] (Wang's
-formula, the points [`VectorCubicPoint`] gives), an arc of an ellipse, which a path can't hold, by
-[`VectorEllipseArcPoints`] (enough edges that none strays more than a tolerance from the circle of the larger
-radius).  A node editor's link is a level cubic flattened and stroked as one polyline.
+Curves are flattened in one place each, never by another flattener: circular arcs by [`CVectorRasteriser`], cubics
+to points by [`FlattenVectorCubic`] (Wang's formula, the points [`VectorCubicPoint`] gives), and an arc of an ellipse,
+which a path can't hold, to points by [`VectorEllipseArcPoints`] (enough edges that none strays more than a tolerance
+from the circle of the larger radius).  A node editor's link is a level cubic flattened and stroked as one polyline.
 
 ## Maps
 
@@ -248,10 +255,14 @@ Each has a page of its own, made from the description beside its header: [CBaseM
 A sprite is plain data, an [`SSprite`]: a position and the index of its cel.  The map keeps each cel it draws once
 (its cel table) with one blitter for it, and finds a cel's index through a hash map, so laid out text has a cel and
 a blitter for each character it uses, however many glyphs it has.  [`CSpriteMap::AddSprite`] adds one;
-[`CSpriteMap::RemoveSprites`] cuts the list.  A NULL cel isn't added.
+[`CSpriteMap::RemoveSprites`] cuts the list.  A NULL cel isn't added.  The map keeps every cel it has drawn until
+its owner clears it ([`CSpriteMap::Clear`]): [`CSpriteMap::EndChange`] doesn't take out the cels no sprite uses, so
+a label's changing digits find their cels again.
 
-Sprites were objects (CSprite, deleted 2026-10-24).  The cels stay objects: they are shared between maps,
-polymorphic (transparent and masked cels), and weakly held by their blitters.
+Sprites were objects (CSprite, deleted 2026-10-24): one object per glyph made the object system's distance walks the
+cost of laying text out ([Fonts](fonts.md#what-text-costs)).  So sprite maps are made like geometry maps, plain
+sprites and a table of cels, rather than the cels being made plain data.  The cels stay objects: they are shared
+between maps, polymorphic (transparent and masked cels), and weakly held by their blitters.
 
 Every map saves (2026-12-20): [`CMapViewport`], [`CMaps`], each map, a tile map's layers and the cels they draw.  A
 map's own Save writes what isn't an object (sprites, rows and tiles, a boolean layer's bits, a geometry map's commands
@@ -278,7 +289,13 @@ and bottom exclusive) and a colour:
 A shape is blended as a translucent cel is: its colour is mixed with what is there by its alpha
 ([`BlendLerpByte`]), and where the viewport has opacity the shape adds to it ([`BlendOverByte`]), which on a canvas
 cleared to nothing leaves premultiplied pixels like a cel's.  [`CImageDraw`] couldn't be used for this: its boxes
-overwrite and its shapes blend straight alpha.
+overwrite and its shapes blend straight alpha.  So [`CImageDraw`]'s coverage walk and [`CGeometryMap`]'s are two
+loops, their blends different on purpose (straight alpha, and a cel's lerp and over); only their double loop is
+shared.
+
+LogiCim's component outlines, brackets and selection boxes are polylines, blended once at their corners.  Its wires
+stay a command a segment, as grouping them by shared ends would be a pass on every paint.  Lines meeting in a T (one
+ending on the middle of another) stay a command each, their overlap only a line's square end.
 
 ## Rectangles
 
@@ -308,46 +325,6 @@ is a subclass named after its vector, `C<Type>Rect`.
 | [`TestSupportLib/TestGeometryMap.cpp`] | every command, opacity, viewports, colour orders, bounds, the cels it holds; with `STROKE_PICTURES` set a picture of its lines and polylines |
 | [`TestSupportLib/TestRectangle.cpp`] | clipping, area, points, 16 bit and float rectangles |
 
-## Decisions
-
-- One vector path and coverage rasteriser for Gerber panel checking and WindowLib's widget images; new 2D drawing
-  goes through [`CVectorPath`] and [`CImageDraw::DrawPath`] (I asked for the shared drawing, 2026-10-21).  Curves
-  are flattened in one place each, never another flattener: circular arcs by [`CVectorRasteriser`], cubics by
-  [`FlattenVectorCubic`], ellipse arcs by [`VectorEllipseArcPoints`] (moved from LogiCim's painter, my choice,
-  2026-12-12).
-- One stroke builder, [`AddVectorPolylineStroke`], for every thick line, and a line of several pieces is one path,
-  so it is blended once where its pieces meet (2026-12-10).  The flowchart's edges and the node editor's links have
-  round joins, keeping the look their dots and round ended steps had (my choice, 2026-12-10).
-- A cubic is flattened as it is added to a path, to a tolerance in the path's units, not pixels as arcs are; every
-  path with a cubic is drawn in pixels.  A cubic segment flattened by the rasteriser waits for one that isn't (my
-  choice, 2026-12-10).
-- [`CImageDraw`]'s coverage walk and [`CGeometryMap`]'s stay two loops: their blends differ on purpose (straight
-  alpha, and a cel's lerp and over), and only the double loop is shared (my choice, 2026-12-10).
-- LogiCim's component outlines, brackets and selection boxes are polylines, blended once at their corners; its
-  wires stay a command a segment, as grouping them by shared ends would be a pass on every paint, and lines meeting
-  in a T (one ending on the middle of another) stay a command each, their overlap only a line's square end (my
-  choices, 2026-12-12).
-- Built 2026-12-10 to 12 from StrokePlan.txt (finished, and deleted 2026-12-12: 3599e795e is the last commit that
-  has it), each question asked one at a time with a recommendation I took.
-- Blends round exactly (/255 to the nearest) in one place, [`SupportLib/ColourBlend.h`] (2026-10-21).  Changing the
-  blitters' rounding moved many expected PNGs by 1, which were written again.
-- Coverage arithmetic is integer, so Debug, Release and every target draw the same pixels (2026-10-21, after
-  Release builds drew different pixels with floats; I prefer fixed point for anything that must match
-  across builds).
-- Each destination image owns its blitter cache, so its death frees its blitters with it; any global lookup must
-  not keep anything (my direction, 2026-10-17).  I said a field on the image isn't clean and will
-  need rework if another cache needs attaching to images.
-- Cels can outlive their destinations, and destinations their cels (2026-10-17).  The cel and the cache
-  first kept raw lists of each other, each `Free` unhooking the other side; since 2026-11-16 the blitter holds its
-  cel by a weak reference instead.
-- Sprite maps made like geometry maps, plain sprites and a table of cels, rather than making cels plain data (my choice,
-  2026-10-24): one object per glyph made the object system's distance walks the cost of laying text
-  out ([Fonts](fonts.md#what-text-costs)).
-- One rectangle template for pixels and real units, with an overflow-safe area (2026-10-22).
-- A sprite map keeps every cel it has drawn until its owner clears it: [`CSpriteMap::EndChange`] doesn't take out the
-  cels no sprite uses (2026-12-19, my choice, after it was built and undid DRGView's kept glyphs: a label's changing
-  digits find their cels again).
-
 ## Not done
 
 - A global map of blitter caches (by destination, or destination and cel), which would make the sprite and tile
@@ -358,5 +335,7 @@ is a subclass named after its vector, `C<Type>Rect`.
 - Saving maps' viewports: a saved map saves the image it draws onto, its viewport, with it (DocsPlan J8d S4, waiting
   on the user); an owner that doesn't want it saved gives the maps NULL first.  The maps' contents save (2026-12-20).
 - Whether plain sprites made laying text out faster wasn't measured.
+- A cubic segment flattened by the rasteriser, in pixels as arcs are: it waits for a path with a cubic that isn't
+  drawn in pixels.
 - The IDE's pictures on the site show its jewels' ticks, chevrons and arrows as drawn before one path each, a few
   pixels different at their joins; they are drawn again when the IDE's look next changes (my choice, 2026-12-12).

@@ -51,6 +51,8 @@ A Codabase directory holds `Primary` and `Backup`, each with `Index` (the record
 The small one is for a Codabase that holds little, such as a layered connection's tombstones: the 65C64's test heap
 didn't fit two full-sized ones.
 
+A list of [`OIndex`]es is a [`CArrayOIndex`], not a [`CArrayInt64`].
+
 ### Starting, opening and closing
 
 ```{.cpp .no-check}
@@ -118,10 +120,12 @@ used.  The froms are read and a hollow is made for each stored holder that isn't
 to the object: what holds a loaded object in memory is only what is loaded.  An object that reads is marked stored; one
 that fails to read leaves a hollow in its place.
 
-A pointer to an [`OIndex`] the database doesn't have is a programming error: it is logged and the pointer doesn't load.
+A pointer to an [`OIndex`] the database doesn't have is a programming error: it is logged and the pointer doesn't
+load, and it isn't made NULL.
 
-An object converted from an external source must be named what it was asked for, since that name is how objects in
-the Codabase refer to it: [`CObjects::GetFromSources`] logs, frees and returns NULL for one that isn't.
+Every object converted from an external source is named, by its relative path with its extension.  It must be named
+what it was asked for, since that name is how objects in the Codabase refer to it: [`CObjects::GetFromSources`] logs,
+frees and returns NULL for one that isn't.
 
 ## Flushing and freeing
 
@@ -131,6 +135,11 @@ saved.  [`CBaseObject::NeedsSaving`] is the one rule:
 
 > dirty, not transient, and stored or able to find the root.
 
+Saving stored objects without a path to the root has two alternatives, neither used: loading the holders all the way
+to the root so the distance is real, or hollows with phantom pointers.  Phantom pointers can't be: every from must
+hold a pointer to the object, which [`CEmbeddedObject::ValidateFrom`] checks.  Many short-lived objects are made and
+collected without ever reaching the database, and they are freed as before.
+
 | When | What happens to a dirty object |
 |---|---|
 | [`ObjectsFlush`] ([`CObjects::Flush`]) | Each that needs saving is saved and marked clean, then the connection is flushed.  With no data connection, dirty objects that can find the root are just marked clean. |
@@ -138,6 +147,11 @@ saved.  [`CBaseObject::NeedsSaving`] is the one rule:
 | [`CObjects::UnloadAll`] | Everything that needs saving is saved ([`CObjects::SaveDirtyInMemory`]), then everything is freed. |
 | [`ObjectsKill`] | Nothing is saved.  [`CObjects::ValidateNoDirty`] logs any object that still needs saving: [`ObjectsFlush`] or [`ObjectsDiscard`] (every object marked clean, changes thrown away) comes first. |
 | Write-through ([`IWT_Yes`]) | [`CObjects::LogicalDirty`] saves each object as soon as it changes. |
+
+A dirty object is saved before it is freed, rather than freeing it discarding its changes with write-through as the
+way to keep them: only garbage (objects nothing in the store can reach) may be dropped unsaved.  This mattered once
+loaded objects stopped taking their distance to the root from the file: before, they leaked until Flush, which saved
+them.  Eviction saves dirty objects that are stored or can find the root before it frees them.
 
 Pointer fields and collections mark their object dirty when they change ([`CCollection::MembersChanged`]).
 Unmanaged fields need [`CBaseObject::SetDirty`] by hand.
@@ -163,6 +177,11 @@ reaches, breadth first, up to a limit, to make such a set.
 [`CLayeredConnection`] stacks Codabases into the one [`CDataConnection`] that [`CObjects`] sees.  The top layer is a
 writable Codabase; the layers below are read-only Codabases that are never opened.
 
+The layering is one connection rather than a list of connections in [`CObjects`], and its writable layer is a second
+[`CCodabase`] rather than a write set that spills.  It lives below [`CObjects`] so that saving before a free stays
+"write to the connection".  The external object sources couldn't hold the databases: they are found by name only and
+nothing is written to them.
+
 - An object is read from the highest layer holding it; the same [`OIndex`] in two layers means the top one.
 - Writes, including saving before a free, go to the writable layer.  A changed lower-layer object is copied up with
   its name and keeps its [`OIndex`], since references to it in a read-only layer can't be changed.
@@ -183,6 +202,9 @@ writable Codabase; the layers below are read-only Codabases that are never opene
 | Artist editing a level | level (writable) | Kept |
 | Transaction | write set (spillable), base | Commit merges it into the base; abort drops it |
 
+An [`OIndex`] stays a plain sequence counter, with no database ID: its top 8 bits would only have said where an
+object was made, and the lookup order finds it without them.
+
 The game case has three stores: the level (unchanging, read-only), the virtual memory database (only the objects changed
 since the level was loaded, discarded at shutdown) and save games.  A save game is a serialisation into its own
 database of what is reachable from a list of named roots: unchanged level objects are written as references; changed
@@ -194,7 +216,14 @@ The design and what is still open are in [`BaseLib/CodabaseLayers.txt`].
 ## Transactions
 
 The transactions are built in BaseLib (2026-10-17 to 2026-10-19).  [`CObjects`] doesn't use them: it writes through
-the direct session, which is an implicit write transaction.
+the direct session, which is an implicit write transaction.  They leave the write-through modes as they are:
+[`IWT_Yes`] also drives [`CObjects::LogicalDirty`], and whether the modes are still worth having is open.
+
+They are fully ACID, with one store of old versions and a private write set per transaction.  CoreLib's old
+transactions (Transaction, SubTransaction, TransactionController: a database per transaction holding copies of what
+others wrote) were removed in 2016 (commits b17537b5, fa534136): writers had to copy old values into every concurrent
+reader's database, and phantoms couldn't be prevented.  There are no nested transactions: the old SubTransaction was
+a bad idea.
 
 ### The guarantee
 
@@ -258,7 +287,8 @@ out free; it can retry.
 
 ### Locks
 
-[`CLockManager`] locks by [`OIndex`] only; names aren't locked.  A new object needs no lock: its index comes fresh
+Writers lock pessimistically, per object, not by optimistic validation.  [`CLockManager`] locks by [`OIndex`] only;
+names aren't locked.  A new object needs no lock: its index comes fresh
 from the sequence and no other transaction knows it.
 
 | Requested \ Held | Shared | Update | Exclusive |
@@ -319,70 +349,6 @@ The design, step by step, is in [`BaseLib/CodabaseTransactions.txt`].  Every ste
 | [`TestLayeredConnection.cpp`], [`TestLayeredObjects.cpp`] | Layers, tombstones, sequences; objects over layers, Destroy through them |
 | [`TestStoredObjects.cpp`] | The stored flag: flushing and freeing without a path to the root, eviction, Kill's checks, Kill leaving a hollow, Destroy |
 
-## Decisions
-
-- **Fully ACID transactions on the Codabase** (2026-10-17).  The old ones (CoreLib's Transaction,
-  SubTransaction, TransactionController, a database per transaction holding copies of what others wrote) were removed
-  in 2016 (commits b17537b5, fa534136): writers had to copy old values into every concurrent reader's database and
-  phantoms couldn't be prevented.  Now there is one store of old versions and a private write set per transaction.
-- **Read-only or write transactions; writers lock pessimistically, per object, by [`OIndex`] only** (2026-10-17).
-  Optimistic validation for writers is not to be proposed again.
-- **The second transaction to create a name fails when it creates it**, through a reservation table that never waits
-  (2026-10-17, confirmed).
-- **Threads only: one process owns a Codabase**, others reach it by IPC; no shared memory (2026-10-17).
-- **Wait-die, with shared, update and exclusive modes** chosen by the caller (2026-10-17).
-- **MVCC with strict serialisability** (2026-10-17); the first version's guarantee covers only what is
-  accessed by [`OIndex`], not writers' failed name lookups or iteration phantoms (I decided).
-- **Old versions in two maps in memory, not a second indexed store**; spilling to disk only when needed (2026-10-17).
-- **No nested transactions** (the old SubTransaction was a bad idea).  **[`CObjects`] is not in scope for the
-  first version**; name edge cases (remove and re-add, uncommitted remove) are ignored for now (2026-10-17).
-- **The direct API is one implicit write transaction from Open to Close**, keeping today's behaviour (2026-10-17); it is
-  the oldest under wait-die and waits, never dies (2026-10-18).
-- **The write-through modes are left alone** in the first version: I am unsure they are still worth having, and
-  [`IWT_Yes`] also drives [`CObjects::LogicalDirty`] (2026-10-17).
-- **fsync is chosen per Codabase and sequence ([`EDurableSync`]), not globally** (2026-10-17).
-- **A durable bracket is always open; a commit that fails part way leaves the Codabase read-only until restarted**
-  (2026-10-18).  [`CNativeThread`] and [`CConditionVariable`] moved into BaseLib (2026-10-18).
-- **The cache counts and NumIndices include the session's changes** (I chose, 2026-10-18).
-- **Lists of [`OIndex`] are [`CArrayOIndex`]**, not [`CArrayInt64`] (2026-10-19).
-- **A dirty object is flushed before it is freed** (2026-11-05).  The other option was to accept that
-  freeing an unsaved object discards it, with write-through as the way to keep changes.  Only garbage (objects nothing
-  in the store can reach) may be dropped unsaved.  This became a problem once loaded objects stopped taking their
-  distance to the root from the file: before, they leaked until Flush, which saved them.
-- **Objects that reached the database are stored, and stored objects are saved without a path to the root**
-  (option A, 2026-11-06; commits dff91473f, bbbe1f66a).  The others were loading the holders all the way to
-  the root so the distance is real (my first intent, which I called "potentially a terrible idea") and
-  hollows with phantom pointers (rejected: every from must hold a pointer to the object, which
-  [`CEmbeddedObject::ValidateFrom`] checks).  My concern stays true: many transient objects are made and
-  collected without ever reaching the database, and they are freed as before.
-- **Eviction saves dirty stored and rooted objects first** (2026-11-06).
-- **[`ObjectsKill`] doesn't save: [`ObjectsFlush`] or [`ObjectsDiscard`] first**, and Kill reports what is still dirty
-  (2026-11-06).
-- **Kill frees from memory; Destroy deletes from the database** (2026-11-06).  Destroy deletes only the
-  object; what it held is left to the database's garbage collection, not destroyed with it (I had leaned
-  towards destroying it too).  A stored object's holders keep pointing at it through a hollow, not NULL, and Kill
-  doesn't make them dirty.
-- **A pointer to an [`OIndex`] the database lacks is a programming error**: logged and not loaded, not made NULL
-  (2026-11-06).
-- **Every object converted from an external source is named**, its relative path with its extension (2026-11-06): that
-  is how Codabase objects refer to it.
-- **Layering is one [`CDataConnection`], not a list of connections in [`CObjects`]** (option A, 2026-11-06); the
-  writable layer is a second [`CCodabase`], not a write set that spills; the top layer wins; names
-  resolve top down.  It lives below [`CObjects`] so that saving before a free stays "write to the connection".  The
-  external sources couldn't hold the databases: they are found by name only and nothing is written to them.
-- **Lookup is memory, the writable database, the read-only databases, then external sources; a changed object keeps
-  its [`OIndex`]** (2026-11-06).
-- **No database ID in the [`OIndex`]** (decided 2026-11-05, dropped 2026-11-06 as "not worth it"): the
-  top 8 bits would only have said where an object was made, and the lookup order finds it without them.  An
-  [`OIndex`] stays a plain sequence counter.
-- **The layered connection owns one sequence, started above every lower layer's own; sequences reserve ranges for
-  the game's sub-sequence** (2026-11-06).  **Tombstones go in a second small Codabase** (2026-11-06).
-- **Save games: their own database, written by serialisation of what is reachable from a list of named roots**,
-  unchanged level objects as references, changed and new ones copied (2026-11-05).
-- **Database garbage collection** (2026-11-05): named objects are not roots; a subroot (typically a large
-  store; a saved flag on collections) is always alive and is a collection boundary; collection runs on demand,
-  offline, and may take days over tens of billions of objects, so a full mark and sweep in one go isn't practical.
-
 ## Not done
 
 My open questions:
@@ -428,6 +394,10 @@ Not built:
 - [`CFileUtil::SyncDirectory`] flushes a directory on Windows with `FlushFileBuffers` on the directory itself, which
   NTFS does though it is documented only for files and volumes; a file system that won't is left to its own journal.
   A newly made directory isn't synced into its parent.
+- Name edge cases (a name removed and added again, an uncommitted remove) are ignored.
+- The database's garbage collection, as designed: named objects are not roots; a subroot (typically a large store; a
+  saved flag on collections) is always alive and is a collection boundary; collection runs on demand, offline, and may
+  take days over tens of billions of objects, so a full mark and sweep in one go isn't practical.
 - Old versions grow with a long read transaction beside heavy writing; they could move to a [`CIndexTreeEvicting`] in
   a temporary directory if that matters.
 - Readers could read through a commit if the store mutex were held per object rather than for the whole commit.

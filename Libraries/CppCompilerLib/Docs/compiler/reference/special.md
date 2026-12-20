@@ -662,7 +662,7 @@ copies out too (`#!case TestCPPSpecialCopyElision` counts the copies and moves o
 | `T x(T(args))`, `T x(f())`, `T x{ T(args) }`, `new T(T(args))` | no: the temporary is moved, or copied |
 | a temporary written in braces, `T x = T{ args };`, `return T{ args };`, `F(T{ args })` | no: moved, or copied |
 | `T x = static_cast<T>(T(args));` | no: the temporary is moved into a second one, which is moved into `x` |
-| a cast's result, `T x((T)t)`, `T x(static_cast<T>(t))`, an argument `F(static_cast<T>(t))` | no: the temporary the cast makes is moved, or copied (finding 24 of [differential testing](../design/differential.md#decisions)) |
+| a cast's result, `T x((T)t)`, `T x(static_cast<T>(t))`, an argument `F(static_cast<T>(t))` | no: the temporary the cast makes is moved, or copied (finding 24 of [differential testing](../design/differential.md#findings)) |
 
 Where calls return objects, the caller passes the address to make the result at: the temporary's,
 or the object initialised ([Calling Conventions](calling.md#objects-returned-by-value)).

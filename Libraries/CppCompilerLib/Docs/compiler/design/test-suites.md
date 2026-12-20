@@ -3,8 +3,12 @@
 The libraries' own test suites, compiled by this compiler and run on the simulators: TestBaseLib65,
 TestStandardLib65, TestSupportLib65 and TestWindowLib65 (in `HCP65/Tests`, beside TestLibc65) run every test of
 CommonLibraries' TestBaseLib, TestStandardLib, TestSupportLib and TestWindowLib, and TestLibc65 tests Libc65.  Each runs on the 65C64 by default and on the W65C816 when
-given `W65C816` (or `816`).  How to run them and the harness's switches are in [Listings, Profiling and
-Testing](../testing.md); this page is why they are built the way they are.
+given `W65C816` (or `816`); any other argument exits with 2 rather than quietly run the 65C64.  How to run them and
+the harness's switches are in [Listings, Profiling and Testing](../testing.md); this page is why they are built the
+way they are.
+
+The suites are HCP65's because they link its libraries, so CommonLibraries builds and tests with no HCP65 beside it.
+They read CommonLibraries' libraries and test projects from there ([AssemblerLib](assemblerlib.md)).
 
 ## Why the libraries' own tests
 
@@ -45,6 +49,10 @@ the processors the guard names ([`TestLib/Assert.h`] defines `NO_65X` for both, 
 and `__65C64__`, so native builds see every call); any other directive inside `main` fails the suite.  The guards
 were TestBaseLib65Tests.cpp's lists until HCP65-IDE's TestBaseLibOnHCP65Plan.txt (T2, my choice, 2026-12-02):
 in `main` they also leave the calls out of the whole test project built as one HCP65 program.
+
+The libraries' overloads link because a free C++ function's label holds its parameter types (`_Sum__FPKij`), while
+`extern "C"` functions, `main` and the global `new` and `delete` are labelled plainly ([Inside the
+Compiler](../inside.md#names)).
 
 A program per test, rather than the whole test project as one program, because the whole TestBaseLib was 3.4MB on
 the 65C64 (2026-10-24) and doesn't fit below the stack.  It also means a test that crashes or runs out of
@@ -129,7 +137,8 @@ from it:
 
 Libc65's heap is BaseLib's [`CTrueMallocator`]: [`malloc`] and [`free`] take the same time however many blocks
 there are, and a freed block is joined to the free blocks either side of it.  With 2MB of memory or less the heap
-is 0008:0000 to 000F:FFFF, which TestLibc65 uses.
+is 0008:0000 to 000F:FFFF, which TestLibc65 uses.  With more, the 65C64's heap is above the first 2MB, and with more
+than 16MB it is past the devices.
 
 ### What a failure looks like
 
@@ -196,7 +205,8 @@ constants, and the test fails when the generated file no longer matches the one 
 
 TestSetUnknown was 5.0G on the 65C64 when the suite was made.  Rather than leave it out,
 [`CFreeList::FindNextAllocatedElement`] was made to scan its bit array a word at a time (2026-10-24: 4.77G to
-3.43G, and TestBaseLib65 308 s to 245 s), so the suite runs it.
+3.43G, and TestBaseLib65 308 s to 245 s), so the suite runs it.  Where the time is the library's own cost, the
+library is made faster rather than the test left out.
 
 ### TestSupportLib65
 
@@ -239,6 +249,9 @@ the image; the XM player's table of played rows was 65,536 bytes, 0 as an `int`;
 the 65C64's.
 
 ### TestLibc65
+
+Libc65 is tested on the simulators, not natively.  The Libc65 tests already in TestCppCompiler65Lib stay there, and
+new ones go in TestLibc65.
 
 TestLibc65 (HCP65, 2026-10-23) has a harness of its own, [`TestLibc65/TestLibc65Context.cpp`]; it shares only the
 choice of processor ([`TestBaseLib65/TestTarget65.cpp`]) with the others.  Each test is a small C++ program in a
@@ -300,40 +313,13 @@ Codabase, a 32 bit LCG in TestTransactionConcurrency).  None of them sees a wrap
 uiRowFrames` both [`size`]): the last TestModPlayer bug was one.
 
 Profiling the ported suite on the W65C816 (2026-10-30) put the [`CChannels`] accessors under 0.5% of its cycles and
-C++ soft float at about 90%, most of it 64 bit shifts by a variable count.  So variable shifts were made fast (I asked):
-a count below 5 loops a bit at a time, a larger one moves whole bytes and words first and then jumps
-into 7 unrolled one bit steps ([`CIRW65C816Selector::ShiftInA`]); 64 bit shifts and far frames do the same in
-memory ([`CIRW65C816Selector::ShiftInMemory`]), which took TestSupportLib65 on the W65C816 from 77.0G to 54.2G
-cycles.
+C++ soft float at about 90%, most of it 64 bit shifts by a variable count.  So a choice inside [`CImage`] between
+natural and large counts, which had been tried, was dropped.
 
-## Decisions
-
-- Libc65 is tested on the 65C64, not natively; the Libc65 tests already in TestCppCompiler65Lib stay, and new ones go
-  in TestLibc65 (2026-10-23).
-- The libraries' real tests run on the simulators, from the libraries' real sources (2026-10-24).
-- One program per test: the whole of TestBaseLib (3.4MB) doesn't fit below the 65C64's stack (2026-10-24).
-- Free C++ functions are labelled with their parameter types (`_Sum__FPKij`); `extern "C"` functions, `main` and
-  the global `new` and `delete` are plain (2026-10-24, Claude's choice for the libraries' overloads; I haven't
-  ruled on it).
-- The 65C64's heap is above 2MB, past the devices when there is more than 16MB (2026-10-24, Claude's choice; I
-  haven't ruled on it).
-- A test too slow for 4G instructions is left out with the count it took, not given a longer limit: a whole run
-  stays minutes (2026-10-24).  Speeding the library up instead is preferred where it is the library's cost
-  (TestSetUnknown, 2026-10-24).
-- [`CChannels`] counts in [`lsize`]; a "natural + large" choice inside [`CImage`] was tried and dropped
-  (2026-10-30): the accessors were under 0.5% of the W65C816's cycles.  Pixel speed is to come from W65C816
-  blitters over image cels, not from the generic accessors (2026-10-30: "The real optimisation is going
-  to be needed when we start using ImageCels to do rendering ... 816 specific blitters").
-- [`CSound`]'s frames are [`lsize`] (2026-10-30).
-- A variable shift loops below 5 bits (my choice, 2026-10-30).
-- Programs run side by side on workers, each with its own copy of the folder (TestSpeedPlan.txt step 3,
-  2026-11-19).
-- Each processor writes its own `Output/<target>`, and an unknown argument exits 2 instead of quietly running the
-  65C64 (2026-11-14).
-- The 65 suites are built and run in Release only, on both processors (2026-11-08 and 2026-11-19).
-- TestBaseLib65, TestStandardLib65, TestSupportLib65 and TestWindowLib65 are HCP65's (`HCP65/Tests`), as they link its libraries,
-  so CommonLibraries builds and tests with no HCP65 beside it; they read CommonLibraries' libraries and test projects
-  from there (2026-12-09, [AssemblerLib](assemblerlib.md)).
+Variable shifts were made fast instead (I asked): a count below 5 loops a bit at a time, a larger one moves whole
+bytes and words first and then jumps into 7 unrolled one bit steps ([`CIRW65C816Selector::ShiftInA`]); 64 bit
+shifts and far frames do the same in memory ([`CIRW65C816Selector::ShiftInMemory`]), which took TestSupportLib65 on
+the W65C816 from 77.0G to 54.2G cycles.
 
 ## Not done
 
@@ -345,5 +331,9 @@ cycles.
   run of them in an ASan build found.
 - TestLibc65 doesn't test the transcendental functions ([`sin`] to [`pow`]), [`difftime`] or [`strftime`]; `assert`
   does nothing on the 65 yet.
+- Fast pixels on the W65C816 are to come from W65C816 blitters over image cels, not from the generic accessors: not
+  built.
+- Two choices made for the suites on 2026-10-24 are still to be confirmed: free functions' labels holding their
+  parameter types, and the 65C64's heap above 2MB.
 - The 65C64's minimum of 101 programs in TestBaseLib65 is far under the 188 it runs; the minimums are floors set
   when each was last raised.

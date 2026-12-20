@@ -55,6 +55,8 @@ JSON and YAML have the same data, so they make the same tree:
 [`CYAMLParser`] reads a subset of YAML 1.2, enough for the website's `mkdocs.yml` and files like it.  It was built
 so that the HCP65 IDE and the docs tools can read `mkdocs.yml`'s `extra.sources` (its user is HCP65-IDE's
 `IndexLib/DocsSite.cpp`).
+It is built on the XML and JSON parsers' design ([`CBaseParser`], the markup tree in JSON's shape) rather than
+as a reader of its own.
 
 - Read: block mappings and sequences (nested, compact `- key: value` entries, a sequence at its key's indent); flow
   `[ ]` and `{ }` collections over several lines too; single and double quoted scalars with escapes; comments; and
@@ -69,15 +71,6 @@ so that the HCP65 IDE and the docs tools can read `mkdocs.yml`'s `extra.sources`
 Its tests are [`Tests/TestBaseLib/TestBaseLib/TestYAMLParser.cpp`], with the website's `mkdocs.yml` (and
 `extra.sources`) and a CRLF file in `Input/YAML`.  On 2026-11-24 its tree of the website's `mkdocs.yml` was compared
 with PyYAML's (SafeLoader, its Python tags kept as text), printed the same way: identical.
-
-## Decisions
-
-- The YAML parser is built on the XML and JSON parsers' design ([`CBaseParser`], the markup tree in JSON's shape)
-  rather than as a reader of its own (2026-11-24: "build the YAML parser (with tests) based on the
-  existing CXMLParser and CJSONParser", once the page-to-repository map was to go in `mkdocs.yml`'s `extra.sources`,
-  DocsPlan.txt decision 13).
-- [`CTextParser::SkipUTF8BOM`] was fixed at the source rather than worked round in the YAML parser: it skipped white
-  space first, failed on empty text and counted the mark as three columns (2026-11-24).
 
 ## Not done
 

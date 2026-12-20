@@ -42,7 +42,8 @@ one configuration at any VCC, for tests and simple circuits; both are a [`CVolta
 
 [`CFamilyVoltageConfigurationStore`] loads the families from a CSV file, Logicim's
 `Documents/Propagation Times (541).csv` (a copy is the test's [`TestMicroprocessorLib/Input/PropagationTimes.csv`]).  The caller owns the
-store, where Logicim has a static one; the default family is LVC.
+store, where Logicim has a static one; the default family is LVC.  A logic level (TTL or CMOS) in the file applies
+to its own VCC only; Logicim carried it to the family's later VCCs, so LVT's TTL configuration became 3.3V.
 
 A Schmitt trigger part (a 74LVC14, a 74LVC1G17, a 74VHCT14) switches rising at VT+ and falling at VT-.  An input's
 unsettled band already ignores a slow input until it passes the threshold on its way, so such a part is its family with
@@ -78,8 +79,9 @@ Driving and undriving are changes the ports must see:
   unseen and driving high read low for a moment.
 - [`CPort::ConnectLive`] wires a port while the simulation runs, as an editor does: the port sees the trace's
   level, and if it drives an undriven trace the trace's other ports see the new level too.  A trace that was
-  already driven leaves them alone, so connecting makes no false clock edges.  Plain `Connect` is for building a
-  circuit before it runs.
+  already driven leaves them alone, so connecting makes no false clock edges.  It tells the ports what changed
+  rather than firing every connection event, as `#!text FireConnectionEvents`, which it replaced, did.  Plain
+  `Connect` is for building a circuit before it runs.
 - [`CPort::Disconnect`] is the reverse: the port sees undriven, and if the trace is left undriven so do its other
   ports ([`CTrace::NotifyUndriven`]).  A drive of NaN, and a slew from a chip without power, notify the same way.
 - A strong driver letting go of a pulled trace, or its pulls' level moving, sends it along an RC curve to its pulls'
@@ -118,7 +120,8 @@ The processors' pins don't hold traces: they hold a [`CLogicSignal`] for each si
 bus.  [`CMetaTrace`] and [`CMetaBus8`], [`CMetaBus16`] and [`CMetaBus32`] are ideal ones (a write is seen at once,
 the timeline is ignored); [`CLogicPort`] and [`CLogicPortBus`] are analog.  So a processor runs the same code under
 a meta processor and as a chip.  Pins that may be unconnected use the `#!text SafeWriteSignal` and
-`#!text SafeReadSignal` macros ([`MicroprocessorLib/LogicSignal.h`]): an unconnected pin reads undriven.
+`#!text SafeReadSignal` macros ([`MicroprocessorLib/LogicSignal.h`]): an unconnected pin reads undriven.  The signal
+classes have no W65 prefix: they belong to no processor.
 
 ## Circuits
 
@@ -142,6 +145,9 @@ it holds itself; freeing a chip takes its events off the timeline and freeing it
 The circuit is therefore freed before its simulation, which needs the timeline to outlive it.  To take a component
 out of a running simulation, disconnect it and its ports ([`CCircuitComponent::DisconnectPorts`]) first, so the
 ports on its traces see them go, then remove it from the circuit.
+
+Things returned by pointer are allocated one by one ([`CArrayTemplatePtr`] and [`NewMalloc`]), never pointers into a
+by-value array, which move on the next add: a test found such a pointer dangling.
 
 ## Chips
 
@@ -171,7 +177,7 @@ reads VCC/2 as unsettled, so a flip-flop fed back to itself never starts with Ha
 Inputs that nothing drives are unknown.  A gate whose output an unknown input could decide stops driving, and the
 unknown spreads; an input that already decides the output (a low into an AND or NAND, a high into an OR or NOR)
 still drives it, and unsettled inputs, slewing between levels, are ignored ([`CAndLogic`]).  Logicim ignores
-undriven inputs and keeps the output.
+undriven inputs and keeps the output.  There is no per-family rule that a floating TTL input reads high.
 
 | Chips | Are |
 |---|---|
@@ -235,29 +241,6 @@ That is the glitch filtering of the boards' RC filters.
 | [`TestMicroprocessorLib/TestProcessorChips.cpp`] | the same program on a meta processor and on a chip with a test RAM: registers and memory must match (the W65C816S's fails without releasing the data bus) |
 
 The test circuits are built on a board in [`TestMicroprocessorLib/TestCircuitBoard.h`].
-
-## Decisions
-
-- Port Logicim's timeline, events and simultaneous events into MicroprocessorLib, the events kept in BaseLib's
-  red-black tree (2026-10-23).
-- The voltage model, then a separate analog trace and port layer, with the processors' pins able to sit on either
-  ideal traces or analog ports (my choice, 2026-10-23).  The signal classes lost their W65 prefix then:
-  they belong to no processor (2026-10-23).
-- A logic level (TTL or CMOS) in the propagation times file applies to its own VCC only; Logicim carried it to the
-  family's later VCCs, so LVT's TTL configuration became 3.3V (2026-10-23).
-- An undriven trace taking a level, low or high, is a transition ("Treat undriven to low (and maybe high)
-  as a transition", 2026-10-23).
-- Connecting a port in a running circuit tells the ports what changed, not a firing of every connection event
-  (2026-10-23, replacing `#!text FireConnectionEvents`); a driver removed so its trace goes undriven is seen
-  the same way (I asked for a solution, 2026-10-23).
-- Power comes and goes: a chip starts and stops with it, and works only from its family's lowest VCC ("the
-  way power works in Logicim is a bit weird / broken.  Power is instantaneously applied on connection", 2026-11-26;
-  `PowerPlan.txt`).
-- What a chip remembers at power up is a setting of the simulation: Random from a seed, Zero, or Half supply
-  (2026-11-26).
-- Undriven inputs are unknown only: there is no per-family rule that a floating TTL input reads high (2026-10-23).
-- Things returned by pointer are allocated one by one ([`CArrayTemplatePtr`] and [`NewMalloc`]), never pointers
-  into a by-value array, which move on the next add: a test found such a pointer dangling (2026-10-23).
 
 ## Not done
 

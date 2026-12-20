@@ -79,8 +79,9 @@ points' cells is partly the second cell, so a cell's number crosses an edge in a
 
 Each is a [`CSolidTexture`]; those with inputs are CSolidOperators ([`ProceduralLib/SolidOperator.h`]), whose inputs
 are `Ptr<CSolidTexture>` fields. A texture can feed several operators (the graph isn't a tree); it can't feed itself,
-however far up. An input that isn't linked gives opaque black, so every operator gives something with an input
-missing.
+however far up.  A texture read by several operators is worked out each time, not cached per point, as a sample
+costs a few tenths of a microsecond.  An input that isn't linked gives opaque black, so every operator gives something
+with an input missing.
 
 | Header | Class | Gives |
 |---|---|---|
@@ -116,7 +117,8 @@ its seed. Up is y, as in scenes and games (HCP65-Sculpt's `EditorPlan.txt` F7, 2
 axis ([`SG_Axis`]), a brick's height is along y ([`CSolidBricks`]) and a slope starts facing y ([`CSolidSlope::Init`]);
 the front is +z. Their numbers are first guesses, to be tuned in HCP65-Sculpt.
 
-[`ProceduralLib/SolidMaterialFile.h`] keeps a material as a configuration.  WriteSolidMaterial writes the graph under
+[`ProceduralLib/SolidMaterialFile.h`] keeps a material as a configuration: the graph in a file, with no C++ written
+out.  WriteSolidMaterial writes the graph under
 a named CSolidMaterial object ("Material") to a chunk file of objects (DRG), with field descriptions (StandardLib's
 [Objects](../standardlib/objects.md#files-that-describe-themselves)).  ReadSolidMaterial reads it back as textures
 that sample as they did.  It gives NULL if there's no such file or the file isn't a material's.
@@ -198,22 +200,6 @@ builds (RenderLib).
 [`SupportLib/SolidTexture.h`], [`SupportLib/MeshBake.h`], [`BaseLib/Noise.h`]), SupportLib's unwrap and virtual texture
 plans and HCP65-Sculpt's plan cite its sections and steps, so it is kept as that record.
 
-## Decisions
-
-- Texture generators before the virtual texture (2026-11-16).
-- Solid textures only, every texture a function of a 3D point. A family of 2D operators, as .werkkzeug's, waits until a
-  scene needs what a solid can't do (2026-11-16).
-- A sample holds colour, height, shine, gloss and glow; gloss and glow were my picks from the recommendations
-  (2026-11-16).
-- Noise in BaseLib; [`CSolidTexture`], the sample and the bake in SupportLib; generators, operators and materials in
-  ProceduralLib.
-- A material is a function building a graph of ordinary objects, not a class; as a configuration it is the graph in a
-  file, with no C++ written out.
-- The one number an operator reads is the colour's brightness.
-- Several samples a texel in the bake, not soft ramp keys (measured, 2026-11-16).
-- A texture read by several operators is worked out each time, not cached per point: a sample costs a few tenths of
-  a microsecond.
-
 ## Not done
 
 - Whether colours between operators are in the display's space or linear: as the renderers take them now, to be
@@ -223,3 +209,5 @@ plans and HCP65-Sculpt's plan cite its sections and steps, so it is kept as that
   height gains nothing (set [`CMeshBake::mfRelief`] to 0). A graph can't tell the bake from its top what it needs
   (whether it has height, whether it averages itself), so the bake's samples are the same for every texture.
 - Bricks on slanted surfaces and text, which would bring in 2D operators projected by the normal: not planned.
+- A family of 2D operators, as .werkkzeug's, waits until a scene needs what a solid can't do
+  ([What a solid can't do](#what-a-solid-cant-do)).

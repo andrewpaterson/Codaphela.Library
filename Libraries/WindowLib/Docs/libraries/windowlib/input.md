@@ -23,9 +23,9 @@ A native window drives its [`CWindow`] through these, all in window client space
 | [`CWindow::PlatformDeactivated`] | The platform's focus left it; it calls [`CWindow::Deactivate`] unless the window keeps active. |
 | [`CWindow::InputCommand`], [`CWindow::InputKeys`], [`CWindow::InputPrintable`] | A test or script gives a command, keys ("Control+Shift+N") or a character without any device. |
 
-They are named `InputCommand` and `InputPrintable` rather than `Command` and `Printable` because [`CWindow`] is a
-[`CComponent`], and a `Printable(char, bool)` would override the component listener's virtual of that name.  Code that
-feeds a window calls these, never [`CFocus`] directly.
+They are named `InputCommand` and `InputPrintable` rather than `Command` and `Printable` because, when they were
+named, a `Printable(char, bool)` on [`CWindow`] would have overridden the component listener's virtual of that name;
+the listener has since been taken out.  Code that feeds a window calls these, never [`CFocus`] directly.
 
 [`CWindow::Activate`] gives the window the shared component input ([`CWindow::ClaimInput`]), looks at the system's
 clipboard for text another program copied ([`CClipboard::Sync`]), gives the focussed component its focus back and
@@ -125,6 +125,12 @@ An action that keeps its component's layout, or lays it out again itself, says s
 A key that types a character also keeps it, as does a key nothing takes.  Anything else lays the window out again before
 the next paint ([which input does](drawing.md#which-input-lays-the-window-out)).
 
+## Events
+
+A component tells others what happens to it through events, not listener interfaces: it offers a [`CComponentEvent`]
+per thing that happens ([`CButton::GetClickEvent`], [`CScrollPane::GetScrollEvent`]).  A handler is added with the
+object and its member function, and the object removes it before it goes.  The listener classes were taken out.
+
 ## Focus
 
 [`CFocus`] keeps the component under the pointer, the focussed component (the one with the keys), the component
@@ -178,7 +184,7 @@ a rate.  Once a key has been held for the delay, the command or printable its pr
 component that took it, each period, once however late the window is.
 
 Only that is given again, never the key or chord event.  So a component that reads keys as they go down and up (a
-game's, the emulator's keyboard) sees one press and one release.
+game's, the emulator's keyboard) sees one press and one release, and the repeat is the same on every platform.
 
 It repeats only if:
 
@@ -191,6 +197,11 @@ Any other key or button, the keys going to another component, the window changin
 [`CComponentInput::ReleaseAll`] stop it.
 
 ## Commands
+
+An application's commands and keymap are its own: WindowLib knows nothing of Build, leaving a sheet, the debugger's
+keys or Go to Class, and has only the standard widget commands.  Widgets keep their input actions and the generic
+command enum ([`EComponentInputCommand`]); [`CComponent::CanDoCommand`] is the bridge that lets Undo, Redo, Cut, Copy,
+Paste and Select All reach whatever has the keys ([`CEditCommands`], below).
 
 A [`CCommand`] is something the application does, Build or Step Over: a name (how scripts and menus find it, such as
 "Debug.StepOver"), a caption, an icon, its keys, the function it runs, and optionally whether it can run now
@@ -209,10 +220,14 @@ A command that shows a dialog is added posted ([`CCommandSet::AddPosted`], in [`
 it posts its run to the set's post window ([`CCommandSet::SetPostWindow`], told once by the program, not taken from
 [`CWindow::SetCommands`], as a dialog may be given its program's set) and returns, and the run is made at the
 window's next pass ([`CWindow::Post`]), outside the key or click that ran it, as a dialog must be shown
-([Components](components.md#dialogs)).  Whether it can run is asked when it is run, not again at the tick, and if it
-is run twice before the tick it runs once.  The command and the set hold the window by a [`Weak`] pointer: a posted
-command freed before its run is made takes it back ([`CWindow::CancelPosted`]) if its window is still there, and one
-whose window has gone runs at once.  Added posted before the set has a window, it says so in the log and runs as an
+([Components](components.md#dialogs)).  Being added posted, the command needs no one-line function of the program's
+that only posts the real one.  Whether it can run is asked when it is run, not again at the tick, and if it is run
+twice before the tick it runs once.
+
+The command and the set hold the window by a [`Weak`] pointer: a posted command freed before its run is made takes it
+back ([`CWindow::CancelPosted`]) if its window is still there, and one whose window has gone runs at once.  A weak
+pointer is cleared before the `Free` of anything freed with the window, so the command's `Free` can take its run back
+whatever order they go in.  Added posted before the set has a window, it says so in the log and runs as an
 [`CCommandSet::Add`]'s.
 
 A held command ([`CCommandSet::AddHeld`]) is told when its keys go down and when they come up, for what goes on
@@ -273,7 +288,8 @@ can't be bound: it would stop typing everywhere.
 
 A context ([`SComponentInputContext`], made with [`CComponentInput::AddContext`]) has a name, a parent, its bindings,
 whether it is a typing context, and whether it is an editor context.  A key read in a context is looked for in its
-bindings, then its parent's, out to the global keys and then the standard keys; the innermost binding wins.  Its
+bindings, then its parent's, out to the global keys and then the standard keys, as IntelliJ's editor keymap falls
+back to its main one; the innermost binding wins.  Its
 bindings aren't put on the keyboards: they are looked up as the key is translated
 ([`CComponentInput::GetContextCommand`]), and a chord only a context binds is made on the keyboards giving nothing
 elsewhere.  In a typing context a bound bare key gives its command instead of its character (a key typed with Shift
@@ -303,7 +319,8 @@ source forgotten when the window lost the focus ([`CWindowInputSource::ForgetDow
 [`TestWindowLib/TestComponentInputGamepad.cpp`] drives a stick through the Linux event path and reads it.
 
 The Editor context is always there ([`CComponentInput::Init`] adds it, an editor context inside the global keys).
-LogiCim adds "Circuit", a typing context inside the global keys.
+The HCP65 IDE's editor keys are the Editor context's, which changed nothing for the IDE's users.  LogiCim adds
+"Circuit", a typing context inside the global keys.
 
 ### Which context a key is read in
 
@@ -358,12 +375,17 @@ Keymap's list ([`CCommand::SetListedInKeymap`] false) because its keys are given
 given in its component chooser); the page still knows its keys, so a key given there that it has moves from it, and
 Reset All leaves its keys alone.
 
+A subcircuit's placing key is the project's, kept in the project file so it goes with the project and follows a
+rename.  Every other key is the user's, in their keymap, the same in every project.  Loading a project silently clears
+any of its keys that clash with the user's: the user's keys win.
+
 ### Giving keys
 
 Every place that changes a command's keys gives them through a [`CKeyGiver`], so the rules and what is said are the
 same everywhere: Settings' Keymap, its Add Shortcut, and LogiCim's component chooser.  The giver works on key lists
 ([`CKeyListSource`]): the keymap page's copies of the commands' keys until OK, or a command set's own keys
 ([`CCommandSetKeys`], the chooser's).  It only changes the lists; whoever gave the keys binds them and saves them.
+Giving a key moves it from the command that had it and saves both files it touches.
 
 - [`CheckCommandKeys`] refuses keys the command can't have in that context: a context the command doesn't allow; keys
   it already has there; a key that types outside a typing context ("types a character: add Ctrl or Alt"); outside the
@@ -457,8 +479,9 @@ IntelliJ's default; [`CClipboardHistory::SetLimit`]) the oldest goes.  Empty tex
 system.  It is for the session: it isn't saved.
 
 There is one for an application.  A window's clipboard makes its own the first time it is wanted
-([`CClipboard::GetHistory`]), and a window shown over or owned by another, a dialog ([`CWindow::ShowModal`]) or a tool
-window ([`CWindow::ShowOwned`]), shares its owner's ([`CClipboard::ShareHistory`]), as it shares its owner's component
+([`CClipboard::GetHistory`]), not with every clipboard, as many TestWindowLib tests count the objects a window
+makes.  A window shown over or owned by another, a dialog ([`CWindow::ShowModal`]) or a tool window
+([`CWindow::ShowOwned`]), shares its owner's ([`CClipboard::ShareHistory`]), as it shares its owner's component
 input.
 
 An entry copied from a box (column) selection is a block ([`CClipboardHistory::IsBlock`]): pasted at a plain caret,
@@ -529,55 +552,6 @@ The HCP65 IDE's checks drive keys and the clipboard through its script (the keym
 editor-paste-history), with a detached clipboard; LogiCim's checks test which command keys run in a context
 (`keys:<context>:<keys>`) and give keys in its chooser.
 
-## Decisions
-
-- Events, not listener interfaces (2026-11-05): a component offers a [`CComponentEvent`] per thing that
-  happens ([`CButton::GetClickEvent`], [`CScrollPane::GetScrollEvent`]); a handler is added with the object and its
-  member function and removed by the object before it goes.  The listener classes were taken out.
-- Raw input on Windows, not window messages, for the keys and buttons (2026-10-21): one stream for every
-  device, with the device it came from, as InputLib wants.
-- Clicking the background, where nothing under the pointer can take the focus, clears the focus; a pointer event's
-  coordinates are relative to the top left of the component it is given to (2026-10-21).
-- An application's commands and keymap are its own (2026-11-07): WindowLib knows nothing of Build, leaving
-  a sheet, the debugger's keys or Go to Class; it has only the standard widget commands.
-- Commands are "hybrid D" (2026-11-07): [`CCommand`] objects per window for the application's commands
-  (name, caption, icon, default keys, enabled and run callbacks), menu items and tool buttons made from them, and a
-  bridge ([`CComponent::CanDoCommand`]) for Undo, Redo, Cut, Copy, Paste and Select All to whatever has the keys.
-  Widgets keep their input actions and the generic command enum.
-- The keys are IntelliJ IDEA's (2026-11-07): Redo is Control+Shift+Z, not Control+Y; Control+Y is Delete
-  Line; Cut Line is Control+X with nothing selected, with no key of its own.
-- Keymap contexts (2026-11-14):
-  - Contexts are real: what a key does depends on the focussed component and on the component under the pointer.
-  - Over a context that takes bare keys (the circuit canvas), its keys work wherever the focus is, unless the focus
-    is in a text field, which keeps typing; elsewhere the focussed component decides.
-  - A key not bound in a context is looked for in the contexts around it, out to the global keys, as IntelliJ's
-    editor keymap falls back to its main one; the innermost binding wins.
-  - A key belongs to one command in each context; a context's key shadows a global one only there, and the keymap
-    says so and refuses nothing for it.
-  - Keys are given by one set of rules, through one path, wherever they are given (the keymap page, the component
-    chooser).  A clash asks, naming the command that has the key, and offers to move it (Give or Cancel); giving
-    moves the key and saves both files it touches.
-  - A subcircuit's placing key is the project's, kept in the project file so it goes with the project and follows a
-    rename; every other key is the user's, in their keymap, the same in every project.  Loading a project silently
-    clears any of its keys that clash with the user's: the user's keys win.
-  - The HCP65 IDE's editor keys became the Editor context, with nothing changed for its users.
-  - A menu item shows a command's global key if it has one, else its context key, plain.
-- In a dialog keys are always read in the global keys, so nothing done to a context's keys can stop a dialog
-  working; and keys dialogs and text fields need can't be given globally, as the global keys reach them.
-- Clipboard history (2026-11-12, I asked for it "as close to IntelliJ as possible"): block copies paste as
-  a column; the preview isn't syntax coloured; LogiCim and WindowInputTester get the chooser too.  The limit of 20,
-  a constant, and the digits choosing a row while nothing is typed were defaults I didn't answer.
-- The history is made the first time it is wanted, not with every clipboard: many TestWindowLib tests count the
-  objects a window makes.
-- The chooser is the application's to give, as every dialog's look is; WindowLib gives one it can use.
-- A command that shows a dialog is told it is posted by how it is added ([`CCommandSet::AddPosted`]), its set told its
-  window once ([`CCommandSet::SetPostWindow`]) (2026-11-28; the HCP65 IDE's CleanupPlan2 P1), so the
-  program's one-line functions that only posted the real one went.  It holds its window weakly (2026-11-29): a weak
-  pointer is cleared before the `Free` of anything freed with the window, so the command's `Free`
-  can take its run back whatever order they go in.
-- Keys repeat in WindowLib, not from the platform (2026-11-23): only the command or printable repeats, so components
-  that read keys going down and up see one press, and the repeat is the same on every platform.
-
 ## Not done
 
 - A subcircuit's keys following its rename isn't checked by LogiCim's checks (the keys are on the circuit, so they
@@ -588,5 +562,7 @@ editor-paste-history), with a detached clipboard; LogiCim's checks test which co
 - The first capital typed after Shift lays the window out once, as the Shift press held back for a chord isn't a
   typing key (seen 2026-11-08).
 - The clipboard copies text only.
+- The history's limit of 20, a constant, and the digits choosing a row while nothing is typed are defaults that
+  haven't been settled.
 - What the history and dialog copy from IntelliJ IDEA was written from memory: several selected entries joined by
   line feeds, the digits pasting at once, and block copies pasting as a column haven't been checked against IntelliJ.

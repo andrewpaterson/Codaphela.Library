@@ -23,7 +23,8 @@ on an axis wins over it on that axis:
 
 - A [`CCanvas`] with no desired size of its own takes its draw's ([`CCanvasDraw::GetDesiredSize`], -1, -1 unless the
   draw has a size): a [`CImageCanvasDraw`] is the size of its cel.
-- A [`CLabel`] is as wide as its laid out text and as tall as its font's line.
+- A [`CLabel`] is as wide as its laid out text and as tall as its font's line.  It draws its text at its top left,
+  and is aligned only by the container it is in.
 - A [`CTextArea`] is the size of its laid out text, except that a word wrapped one has no width (-1): it takes the
   width it is given and is as tall as its text wraps to at that width.
 
@@ -36,7 +37,7 @@ Required size belongs to containers.  A container works it out from its children
 writes a desired size.  A component that isn't a container never has a required size as far as its container is
 concerned: its natural size is its desired size.  ([`CLabel`] and [`CTextArea`] keep a required size of their own,
 their text's size ([`CLabel::GetRequiredSize`], [`CTextArea::GetRequiredSize`]), but only as the base of their
-desired size; no container reads it.)
+desired size; no container reads it.)  WindowLib_Old's "best size" design isn't used.
 
 A container without a desired size on an axis is variable sized there: it takes whatever area it is given, even one
 smaller than it requires.  A container that should keep the size its children need, as a button, a list, a check box
@@ -91,7 +92,8 @@ dock area's containers are on the [Docking](docking.md) page.
 A [`CFillContainer`] lays every child into its whole area inside the insets, drawn in the order they were added: a
 variable sized child fills the area, a fixed one is placed by its own alignment.  It is the one cell of a grid, and the
 way to place a single component, a label say, by its alignment.  Its required size is the widest child's width by the
-tallest child's height, plus the insets.
+tallest child's height, plus the insets.  It is an overlay only, with no split modes, and logically holds one
+component.
 
 ### Flow
 
@@ -161,8 +163,9 @@ takes no space.  Each outer component is aligned towards the centre:
 | Middle row | right, centre | (its own) | left, centre |
 | Bottom row | right, top | centre, top | left, top |
 
-[`CImageBorderContainer`], what buttons, text fields and combo boxes are made of, lays its eight border pieces round
-its face this way.
+The top left component sitting at the bottom right of its cell is the rule; the other outer cells' alignments,
+towards the centre, were extrapolated from it.  [`CImageBorderContainer`], what buttons, text fields and combo boxes
+are made of, lays its eight border pieces round its face this way.
 
 ## Clipping and finding components
 
@@ -201,13 +204,13 @@ content is moved by the scroll position and laid out at its full size, however l
 hold the part that shows (see [Drawing and Speed](drawing.md)).
 
 A scroll bar ([`CScrollBar`]) is shown along the bottom or right while the content is bigger than the view on its
-axis.  Each is laid out to its track, inset from the pane's edges by a margin of 2 pixels, and stops short of the other
-when both are shown.  The thumb is as thick as the theme's scroll bar images ([`CScrollBarImages`]), as long a part
-of its track as the view is of the content but at least twice its thickness, and placed with integer arithmetic.  A
-track too short for the thumb's two round ends has no thumb.  The whole track is hit: pressing the thumb drags it, and
-pressing the track elsewhere jumps the thumb's middle to the pointer and drags it from there.  A note
-([`CScrollPane::SetNote`]) is a component shown over the view's top right corner, inside the vertical bar's track, at
-its desired size: what a list shows its typed search in.
+axis, with no fading.  Each is laid out to its track, inset from the pane's edges by a margin of 2 pixels, and stops
+short of the other when both are shown.  The thumb is as thick as the theme's scroll bar images
+([`CScrollBarImages`]), as long a part of its track as the view is of the content but at least twice its thickness,
+and placed with integer arithmetic.  A track too short for the thumb's two round ends has no thumb.  The whole track
+is hit: pressing the thumb drags it, and pressing the track elsewhere jumps the thumb's middle to the pointer and
+drags it from there.  A note ([`CScrollPane::SetNote`]) is a component shown over the view's top right corner, inside
+the vertical bar's track, at its desired size: what a list shows its typed search in.
 
 The scroll position:
 
@@ -279,47 +282,6 @@ The tests are in [`TestWindowLib/TestFillContainer.cpp`], [`TestWindowLib/TestFl
 [`TestWindowLib/TestGridContainer.cpp`], [`TestWindowLib/TestBorderLayoutHelper.cpp`],
 [`TestWindowLib/TestNestedContainers.cpp`], [`TestWindowLib/TestScrollPane.cpp`] and [`TestWindowLib/TestList.cpp`].
 
-## Decisions
-
-- Required size is the container's alone, worked out from its children; it never writes the desired size.  A
-  component that isn't a container gives its natural size as its desired size, never a required size (2026-10-16 and
-  2026-10-17).  WindowLib_Old's "best size" design isn't used.
-- A canvas with a desired size of -1, -1 takes its draw's ([`CCanvasDraw::GetDesiredSize`]) (2026-10-17).
-- A desired size overrides the required size, on each axis it is set on (2026-10-17).
-- A component with a desired size of -1 on an axis is variable sized and takes all the space it is given; a fixed size
-  one keeps its natural size and is placed by its own alignment, centred by default.  Which one a component is follows
-  from its content: image cels and labels are fixed, text areas variable (2026-10-17).
-- Alignment is the component's, not its container's or its cell's (2026-10-18).  Stretch on an axis fills it, as -1
-  does (Claude's choice, not confirmed by me).  Unknown places at the left or top.
-- Actual bounds are the whole area the parent gave, insets included and not clipped; the area inside the insets,
-  clipped, is the container bounds.  A container sets both once it has laid its children out (2026-10-18).
-- The fill container is an overlay only, with no split modes (2026-10-17; the split modes were removed
-  2026-10-18).  It logically holds one component.
-- A flow wraps, and runs off the end when there isn't room; it doesn't shrink its children (2026-10-17).
-  Each child's own alignment places it within its line; the container's alignment only places the block of wrapped
-  lines (2026-10-19).
-- A grid cell has a position and a span in grid units, and weights: 0 means the cell gets its required size, a
-  positive weight shares the space left over in proportion to the other positive weights (2026-10-17).
-- The rest of the grid follows GridBagLayout (Claude's proposal, built 2026-10-17, not confirmed by me): one
-  weight per axis; a track's weight is the largest of its single span cells'; spare space goes only to weighted
-  tracks, and with none the grid keeps its required size; a span's shortfall with no weights goes to the last track
-  (GridBag's quirk; evenly was the alternative); cells may overlap, drawn in the order added; no minimum sizes, so too
-  little space is taken from the weighted tracks first, then from all in proportion.
-- Pixels left over from any sharing in proportion are handed out or taken one at a time, each to the largest track
-  that hasn't had one yet, ties to the first (2026-10-17).
-- In a border layout the top left component sits at the bottom right of its cell (2026-10-19); the other
-  outer cells' alignments, towards the centre, were extrapolated from it.
-- Every container clips its children to its container bounds unless told not to; a scroll pane always clips; a point
-  outside a clipping container's bounds finds the container (2026-10-22).
-- A label draws its text at its top left; it is aligned only by the container it is in (2026-10-20).
-- A container measures a container child without a desired size by its required size, in the fill, the flow and an
-  unweighted grid track (2026-11-07, from the WindowLib review); a container without a desired size still fills the
-  area it is laid out in.
-- Scroll panes are IntelliJ IDEA's: translucent thumbs over the content; both axes, each with a policy of as needed or
-  never; a bar shown whenever its content overflows, with no fading; dragging the thumb and
-  [`CScrollPane::SetScrollPosition`]; a press on the track jumps the thumb there and drags it; the wheel goes to the
-  component under the pointer (2026-10-21).
-
 ## Not done
 
 - Container.txt's rule that a container shrinks its variable sized components first and, when even that isn't
@@ -329,6 +291,9 @@ The tests are in [`TestWindowLib/TestFillContainer.cpp`], [`TestWindowLib/TestFl
   is variable a property of its content (likely on [`CCanvasDraw`]), was proposed on 2026-10-17 and not built.
 - Two grid choices are still mine to confirm: a span's shortfall with no weights going to its last track rather
   than shared evenly, and whether components should have a minimum size.
+- The rest of the grid's GridBagLayout rules (one weight per axis, a track's weight the largest of its single span
+  cells', spare space only to weighted tracks, overlapping cells, no minimum sizes) were built as proposed and haven't
+  been confirmed; nor has Stretch on an axis filling it, as -1 does.
 - [`CScrollPane::SetScrollPosition`] invalidates the scroll pane's layout and content, so scrolling draws the whole
   pane again.
 - The scroll pane's margin (2 pixels) and wheel step (48), and the least a split container's sash leaves either side

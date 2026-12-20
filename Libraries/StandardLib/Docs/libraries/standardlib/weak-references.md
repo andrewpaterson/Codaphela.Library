@@ -32,10 +32,11 @@ in a [`CWeakFroms`] in the [`CObjects`] ([`CObjects::mcWeakFroms`]), a map from 
 froms.  No distance walk or from scan reads them, so a weak reference can't keep anything, by construction rather
 than by care in each walk.
 
-An object that may have weak froms has [`OBJECT_FLAGS_WEAKLY_HELD`] set on its container, so an object never weakly
-held costs one bit and the free path one flag test.  The flag isn't cleared when the last weak reference lets go: a
-stale flag costs one look in the map.  An embedded object's weak froms are keyed by the embedded object itself, not by
-its container.
+An object that may have weak froms has [`OBJECT_FLAGS_WEAKLY_HELD`] (0x1000) set on its container, so an object never
+weakly held costs one bit and the free path one flag test.  A pointer in every object, as [`CEmbeddedObject::mpsHub`]
+is, would cost four bytes on the 65 targets and eight on 64-bit hosts.  The flag isn't cleared when the last weak
+reference lets go: a stale flag costs one look in the map.  An embedded object's weak froms are keyed by the embedded
+object itself, not by its container.
 
 A holder implements three calls: [`CWeakHolder::ClearWeak`] (its object is being freed: NULL the slot and do nothing
 else), [`CWeakHolder::RemapWeak`] (its object has been replaced: point at the new one) and [`CWeakHolder::GetWeak`]
@@ -91,12 +92,14 @@ Weak references follow an object's identity, as [`Ptr`]s do.  An object replaced
 keep it isn't freed: its weak froms move to the hollow, and from the hollow to the loaded object when it is loaded
 again ([`CObjectRemapFrom::RemapEmbedded`] calls [`CObjects::MoveWeakFroms`], which repoints each holder with
 [`CWeakHolder::RemapWeak`]).  [`Weak::Get`] on a hollow loads it, as a [`Ptr`] would.  The references are cleared only
-when the object is freed.  Hollows and loading are the [Codabase](../baselib/codabase.md)'s.
+when the object is freed: clearing them on eviction, while the object is still in memory, would suit caches but
+surprise anything else.  Hollows and loading are the [Codabase](../baselib/codabase.md)'s.
 
 ## Saving, validation and printing
 
-Weak references aren't saved.  A weak pointer loads as NULL, as a [`U_Pointer`] does, and a weak array loads empty; the
-file format didn't change.
+Weak references aren't saved: they are for lookups rebuilt in memory.  A weak pointer loads as NULL, as a
+[`U_Pointer`] does, and a weak array loads empty; the file format didn't change.  Saving the index and reconnecting
+when both are loaded would need the reader to resolve weak froms as it does heap froms.
 
 [`CWeakFroms::ValidateConsistency`], called from [`CObjects::ValidateObjectsConsistency`], checks that every holder
 points back at its object, that the object's container has the flag, and that no freed object is weakly held.
@@ -123,34 +126,16 @@ a clipboard are made by the [`CNativeWindowFactory`], and must be given back to 
 the application killed itself, which could happen before [`ObjectsKill`] freed the windows.  Now
 [`CNativeWindowFactory`] is a [`CObject`] that [`CWindow`], [`CCanvas`] and [`CClipboard`] hold by Nes [`Ptr`], so the
 kill order frees it after them.  Applications make it with [`OMalloc`] after [`ObjectsInit`] and add it to the root;
-where they used to kill it they remove it from the root.  Tests hold it on the stack and let go of it.  Nothing calls
-its `Kill`.  The sound factory is the same: [`CNativeSoundFactory`] is a [`CObject`] held by Nes [`Ptr`] from each
-[`CSoundMixer`], and the plain base both used to share is gone.
+where they used to kill it they remove it from the root.  Making it an object was preferred to detaching what was left
+when it went, or only reporting it.  Tests hold it on the stack and let go of it.  Nothing calls its `Kill`.  The
+sound factory is the same: [`CNativeSoundFactory`] is a [`CObject`] held by Nes [`Ptr`] from each [`CSoundMixer`], and
+the plain base both used to share is gone.
 
 A window that isn't in [`CObjects`] (one on the stack) and is Nes pointed to clears its pointer fields before its own
 `Free`, so [`CWindow::GetFactory`] asks the native window for its factory rather than reading the [`Ptr`].
 
 The tests are `TestRefWindowFactoryOutlivesWindows` (TestWindowLib's TestRefWindow.cpp, with a counting allocator; it
 crashes without the Nes pointer) and `TestSoundMixerFactoryOutlivesMixers`.
-
-## Decisions
-
-I took each proposal on 2026-11-16:
-
-1. Weak froms are kept in a map in [`CObjects`] behind a flag ([`OBJECT_FLAGS_WEAKLY_HELD`], 0x1000), not in a pointer
-   in every object as [`CEmbeddedObject::mpsHub`] is: an object never weakly held pays one bit, not four bytes on the
-   65 targets and eight on 64-bit hosts.
-2. Eviction: weak references follow the object to its hollow and back, and are cleared only when it is freed.
-   Clearing them on eviction ("while it's in memory") would suit caches but surprise anything else.
-3. Weak references aren't saved and load as NULL: they are for lookups rebuilt in memory.  Saving the index and
-   reconnecting when both are loaded would need the reader to resolve weak froms as it does heap froms.
-4. A weak reference is used only through `Get`, a [`Ptr`], never `->`, so something strong always holds the object
-   while it is used.
-5. The names: [`Weak`], [`W_Pointer`], [`CArrayWeakObject`], [`CWeakPointerField`].
-
-Then I said to do every item left as not done (2026-11-16): printing, the blitter cache, and the window
-factory as an object, which I chose over detaching what was left or only reporting it.  The sound factory
-followed on my request.
 
 ## Not done
 

@@ -18,8 +18,8 @@ run them.
 
 ## A night's run
 
-A night's run (`night.py`) is started by hand once a day's work is committed.  It builds TestCppCompiler65Lib from a
-snapshot of what is committed, so other sessions' unfinished work isn't tested, then:
+A night's run (`night.py`) is started by hand, not by cron, once a day's work is committed.  It builds
+TestCppCompiler65Lib from a snapshot of what is committed, so other sessions' unfinished work isn't tested, then:
 
 | Step | Tool | Does |
 |---|---|---|
@@ -32,8 +32,19 @@ snapshot of what is committed, so other sessions' unfinished work isn't tested, 
 | Report | `night.py` | Programs run, failures by pile, the new faults with their reduced programs, fixed findings failing again, and the disk used. |
 
 It runs 12 jobs, half the machine's cores, at normal priority: 4 hours of Csmith's programs, 4 of our generator's,
-2 of EMI, then triage and up to 2 hours of reducing.  It won't start with less than 50 GB free.  The snapshot and its build are deleted
-at the end; only the failures are kept, in `~/CodaphelaDiff/runs`.
+2 of EMI, then triage and up to 2 hours of reducing.  It won't start with less than 50 GB free.  The snapshot and its
+build are deleted at the end; only the failures are kept, in `~/CodaphelaDiff/runs`.  Of the refusals, the first
+program of each first error is kept and the rest counted.  Every wrong code, crash, hang and bad store is kept until
+its finding is fixed and has its case, and of our generator's own faults a run keeps the first five.
+
+Csmith writes C and C++ in two option sets: a, with integer size 2 so bit-fields fit 16 bits; b, with no bit-fields
+and 64 bit arithmetic kept.  Csmith's runtime headers aren't in the repository: each run copies them from the
+installed `libcsmith-dev`.  Only our `platform_generic.h` is, which prints the checksum the same way under gcc,
+avr-gcc and Libc65.
+
+A compile over 60 s is a failure, *slow*, even when the program agrees, and triage gives a slow compile 90 s a try.
+Two nights' 117,706 compiles took 3.9 s or less but for finding 44's three, 106 to 367 s, which a night had seen only
+as past 600 s.
 
 | Run | Commit | Programs | Valid, and agreed everywhere | Failures |
 |---|---|---|---|---|
@@ -57,16 +68,23 @@ W65C816's checksum, the width explains the difference.  A W65C816 hang is the wi
 doesn't finish in 10 s either.  Many of Csmith's programs need more than the AVR's 16 KB of RAM, so the AVR can't
 always say.
 
+The AVR isn't run on every program, only in triage on one whose checksum differs on the W65C816 alone: in the first
+296 programs it found no width difference.
+
 ## Our generator
 
-Csmith writes C, and its C++ is C: no classes, overloads or templates.  `cppgen.py` writes C++14 from a seed:
+The first runs (2026-12-08) used Csmith alone, not YARPGen: 95% of its strictly valid programs built on the
+W65C816, and none of the first 300 depended on the width.  But Csmith writes C, and its C++ is C: no classes,
+overloads or templates.  `cppgen.py` writes C++14 from a seed:
 classes with constructors and destructors, single, multiple and virtual inheritance, virtual calls, overloads, user
 conversions (converting constructors and conversion functions, to a number or to a class by reference or by value),
 references, default arguments, enums and operators; class and function templates, partial ordering,
 forwarding and variadic templates, member pointers, lambdas, range-based `for`, `new` and `delete`, and `constexpr`
 checked by `static_assert`; and exceptions thrown through frames that destroy their objects.  Each seed chooses its
-features at random (swarm testing), so a fault that needs one feature and not another is met too.  C's behaviour,
-the promotions at a 16 bit `int` above all, stays Csmith's to test.
+features at random (swarm testing), so a fault that needs one feature and not another is met too.  Exceptions are a
+feature like the others, in about half its programs, and the runner builds those with exceptions on.  C's behaviour,
+the promotions at a 16 bit `int` above all, stays Csmith's to test.  The generator was built in two parts, the object
+model first.
 
 Its programs are written so that one checksum is right on every target, so gcc `-m32` is the reference for both
 processors and no AVR is needed:
@@ -95,6 +113,8 @@ statement, its numbers and its names' numbers left out.  44 programs of one tria
 | b | gcc's | gcc `-O0` and `-O2`, or gcc and clang, disagree on a defined program. |
 | c | Nobody's: the program doesn't fit | It needs more memory, stack or code than a processor has: more than a W65C816 bank of code in one function, or code and data past the 448 KB below Libc65's heap.  The W65C816's maths tables, 256 KB, aren't counted: the runner loads them outside the program, as the HCP65's kernal does (`Libc65/MathTbls/MathTablesLoaded.asm`). |
 | d | This compiler's | None of the above.  Triage then rebuilds the program with passes switched off (the optimiser, inlining, tail calls, stack arguments) to say which part of the compiler it is in. |
+
+Only the runner loads the W65C816's maths tables outside the program; the 65 suites' programs still link them in.
 
 A failure like one already recorded as a finding (the same processor, outcome, pile and first error, or the same
 switches curing it) is counted against that finding, not reduced or reported as new; a refusal can also be matched
@@ -154,10 +174,11 @@ Finding 1's program, 1,837 lines with Csmith's runtime put in, came down to 3 in
 
 <!-- tests Diff01* Diff02* Diff03* Diff05* Diff06* Diff07* Diff08* Diff09* Diff10* Diff11* Diff12* Diff13* Diff14* Diff15* Diff16* Diff17* Diff18* Diff19* Diff20* Diff21* Diff22* Diff23* Diff25* Diff26* Diff27* Diff28* Diff29* Diff30* Diff31* Diff32* Diff33* Diff34* Diff35* Diff36* Diff37* Diff38* Diff39* Diff40* Diff41* Diff42* Diff43* Diff44* -->
 
-Each fixed finding becomes a conformance case in `Conformance/Clauses/Differential.txt`, its own group, run on both
-processors and checked with g++ like every other case.  Its `main` returns a small value folded from the checksum,
-the same on both processors.  Nothing is fixed unasked: the list is shown worst first (crashes, wrong code, valid
-code refused, hangs) and I pick.
+Each fixed finding becomes a conformance case in `Conformance/Clauses/Differential.txt`, its own group so where a
+case came from stays plain, run on both processors and checked with g++ like every other case.  Its `main` returns a
+small value folded from the checksum, the same on both processors.  Nothing is fixed unasked: the list is shown
+worst first (crashes, wrong code, valid code refused, hangs) and I pick.  The 65C64's findings rank below the
+W65C816's, as a fault on both points at the front end or the IR.
 
 | | Fault | Processors | Cause and fix | Fixed in | Described in | Cases |
 |---|---|---|---|---|---|---|
@@ -206,71 +227,25 @@ code refused, hangs) and I pick.
 | 44 | `constexpr` calls on comparisons with a variable, nested deep, took three times as long to compile for each level: two minutes 14 deep; the 2026-12-15 night's one fault, a program that didn't compile in 600 s | Both | A conversion's and a comparison's warning checks asked for their operand's value, which writing it as code checked again, each level's again.  [`CCPPWarnings::BeginCheck`] makes each check once while the outermost lasts. | 7fc219b37 | [Checks of constants nested deep](../reference/diagnostics.md#checks-of-constants-nested-deep) | `#!case Diff44NestedConstantChecks` `#!case TestCPP816NestedConstantChecks` |
 
 Findings 10 to 14 came from our generator's first 360 programs: 56 of them differed on both processors alike, each
-from one of the first four, and one was refused.  With their fixes seeds 1 to 600 found finding 15, and checking its
+from one of the first four, and one was refused.  They were fixed before its first night, as about one of its
+programs in six met one.  With their fixes seeds 1 to 600 found finding 15, and checking its
 fix finding 16, which the generator has written since, through conversion functions returning a class.  Its first
 600 programs with them found one more, and its first night (2026-12-12) three of the four groups it had time to
 reduce, and one of Csmith's, and checking finding 17 one more.  The night of 2026-12-14, on 39's fix, found 40
 to 43, and that of 2026-12-15, on theirs, 44.  17 to 23 and 25 to 44 are fixed (above), and 24 is kept as C++14
-allows it (Decisions, below).  None is open.
+allows it.  None is open.
+
+Finding 24 is `K4 c((K4)t)` and `f(static_cast<K4>(t))` moving the cast's temporary where g++ makes it in place.
+C++14 allows that ([class.copy] p31), and the compiler moves a temporary in `T x(T(args))` the same way; [copy
+elision](../reference/special.md#copy-elision) has its row.
+
+A reference is bound through a conversion function as CWG 1604 says, the defect report g++ applies to C++14: `K4&& j
+= r` by an `operator K4&()` is refused, where C++14's printed wording made a temporary copied from it (finding 37).
 
 Commits are CommonLibraries' unless marked HCP65.  Each fix was checked as every change to the compiler is: the
 compiler's tests, the 65 suites and TestLibc65 on both processors, and the HCP65 programs built.  Finding 6's
 fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in the 65 suites; with findings 7 and
 9's fixes the 65C64's code there is the same to the byte.
-
-## Decisions
-
-- Csmith alone, not YARPGen or a generator of our own yet: 95% of its strictly valid programs build on the
-  W65C816, and none depended on the width in the first 300 (2026-12-08).
-- Both processors are tested; the 65C64's findings rank below the W65C816's, as a fault on both points at the
-  front end or the IR (2026-12-08).
-- C and C++, in two option sets: a, with integer size 2 so bit-fields fit 16 bits; b, no bit-fields and 64 bit
-  arithmetic kept (2026-12-08).
-- The AVR isn't run on every program: it found no width difference in 296.  It is used in triage, on a program
-  whose checksum differs on the W65C816 only (2026-12-08).
-- Csmith's runtime headers aren't in the repository: each run copies them from the installed `libcsmith-dev`.
-  Only our `platform_generic.h` is, which prints the checksum the same way under gcc, avr-gcc and Libc65
-  (2026-12-08).
-- A run keeps the first program of each refusal's first error and counts the rest; every wrong code, crash, hang
-  and bad store is kept, until its finding is fixed and has its case (2026-12-08).
-- A night's run is started by hand when a day's work is committed, not by cron, which would test other sessions'
-  half-done work (2026-12-08).
-- One fault seen under several first errors is tied to its finding by a pattern, not by hand each time
-  (2026-12-08).
-- The fixed findings' cases go in a file and group of their own, `Differential.txt`, so where a case came from
-  stays plain (2026-12-08).
-- Triage checks a W65C816 difference natively with a 16 bit [`INT_MAX`] as well as on the AVR (2026-12-10).
-- `DifferentialFindings.txt` stays the full record while the plan is open, with a summary here; once the plan is
-  finished this page takes everything over (2026-12-11).
-- The reducer runs the AVR in every test of a W65C816 difference (2026-12-11, question 19).
-- A failure counts against a finding by its signature only if the finding is open or its build lacks the fix
-  (2026-12-11, question 20).
-- Triage tries a W65C816 hang with the 16 bit [`INT_MAX`] build, 10 s (2026-12-11, question 21).
-- EMI's coverage is gcc's at `-O0`, not our line table (2026-12-11, question 22).
-- EMI runs for 2 hours after the 7 of Csmith's programs, not in place of 2 of them (2026-12-11, question 23).
-- A generator of our own for C++ only; C's behaviour stays Csmith's (2026-12-12, question 24).
-- Exceptions are a feature of the generator's like the others, in about half its programs, the runner building
-  those with exceptions (2026-12-12, question 25).
-- The night gives Csmith 4 hours and our generator 4, an hour longer than before (2026-12-12, question 26).
-- The generator was built in two parts, the object model first (2026-12-12, question 27).
-- Its first findings, 10 to 14, were fixed before its first night, as about one of its programs in six met one
-  (2026-12-12, question 28).
-- The night traces our generator's failures that differ, and signs them by the trace (2026-12-12, question 29).
-- The features' chances stay as they are until a week of nights has been looked at; a run keeps the first five of
-  the generator's own faults (2026-12-12, questions 30 and 31).
-- Finding 24 is kept, not fixed: `K4 c((K4)t)` and `f(static_cast<K4>(t))` move the cast's temporary where g++
-  makes it in place, which C++14 allows ([class.copy] p31), as the compiler moves a temporary in `T x(T(args))`;
-  [copy elision](../reference/special.md#copy-elision) has its row (2026-12-13).
-- A compile over 60 s is a failure, "slow", even when the program agrees, and a slow compile is reduced and
-  triaged 90 s a try.  Two nights' 117,706 compiles took 3.9 s or less but for finding 44's three, 106 to 367 s,
-  which a night saw only past 600 s (2026-12-16, question 41).
-- The W65C816's maths tables are loaded outside a differential program, as on the HCP65, by the runner alone; the
-  suites' programs still link them in (2026-12-16, question 42).
-- A slow compile's reduction keeps a program whose compile is still going after 20 s, a third of the 60 s that
-  makes it a failure, so a step takes 20 s (2026-12-16, question 43).
-- A reference is bound through a conversion function as CWG 1604 says, the defect report g++ applies to C++14:
-  `K4&& j = r` by an `operator K4&()` is refused, where C++14's printed wording made a temporary copied from it
-  (2026-12-13, chosen fixing finding 37, not asked).
 
 ## Not done
 
@@ -282,3 +257,5 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
   The 172 refused that night as ending past the limit all fit and agree with the tables outside the program.
 - A W65C816 difference in a program too big for the AVR, which the 16 bit [`INT_MAX`] build doesn't explain, can
   still be the width's: the reducer keeps the AVR check off until the program fits.
+- The features' chances stay as they are until a week of nights has been looked at.
+- Once the plan is finished, this page takes over everything `DifferentialFindings.txt` records.

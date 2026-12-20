@@ -21,6 +21,10 @@ is each corner's place in that rectangle, 0 to 1 across it, and the layer keeps 
 (miLayoutWidth and miLayoutHeight, saved with it; 0 when the UVs aren't a layout), so a bake needs only its texture.
 A face anticlockwise seen from outside is anticlockwise in UV, u to the right and v up.
 
+The unwrap's layer is the one layer of unique texels.  Lighting and decals are to be baked into it, so there is no
+lightmap layer (baked lighting isn't built: [Not done](#not-done)).  Tiling loaded textures are a second layer, for
+those materials only ([Loaded textures](#loaded-textures)).
+
 Instances share a mesh, so where a copy of the layout sits in the virtual texture is to belong to the instance: its
 address, in pages.  Repeated props are to point at one copy; an instance that bakes lighting has its own.  Until the
 virtual texture is built the layout is an ordinary image the size of the rectangle, the mesh's material's diffuse
@@ -29,8 +33,9 @@ image.
 ## The unwrap
 
 [`CMeshUnwrap`] is a mesh modifier that gives a mesh UV layer 0 in three stages, as every unwrapper does them
-(Hormann, Levy and Sheffer's course notes; xatlas), and keeps everything else the mesh has.  Every modifier that
-rebuilds faces keeps UVs ([`CMeshModifier::BuildFromFaces`]), so can go before or after it.
+(Hormann, Levy and Sheffer's course notes; xatlas), and keeps everything else the mesh has.  It is in SupportLib, as
+it is for any mesh, not only isosurfaces.  Every modifier that rebuilds faces keeps UVs
+([`CMeshModifier::BuildFromFaces`]), so can go before or after it.
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -73,6 +78,10 @@ There is no check that a chart is a disc: one only has to lie flat without overl
 Each chart is then turned to its smallest bounding rectangle, which has a side along a side of the chart's convex
 hull.  BaseLib also has conjugate gradients ([`Float64SparseSolve`]) and CGLS ([`Float64SparseLeastSquares`]) over a
 [`CFloat64SparseMatrix`], which LSCM used first.
+
+LSCM is solved directly because conjugate gradients took about as many iterations as a chart has UVs.  Solving it
+directly took TestMeshUnwrap from 12.5G to 3.66G cycles on the 65C64, inside its 4G instructions, and from 60.7G to
+13.5G on the W65C816 (with spheres of 16 by 8 and tori of 24 by 8 there).
 
 | Flattening | Angles kept to (sphere; isosurface of five spheres) | Texels per area against the density (sphere; isosurface) |
 |---|---|---|
@@ -135,6 +144,9 @@ at 255, no bump image, and the material unlit, so the renderers draw them as the
 ([`CMeshBake::SetJobs`]); and can be stopped early ([`CMeshBake::SetStop`]).  Both renderers draw the baked levels
 ([`CTextureLevels`], [Scenes](scenes.md)), and both light each pixel by the bump image's normals.
 
+The textured scene is allowed three hundredths of its pixels different, as builds whose floats differ (FMA, which
+stays on) can pack charts a cell apart and move the checker's edges a pixel.
+
 ## The virtual texture
 
 One texture over every mesh of a scene, after Rage's (van Waveren's and Barrett's notes): each mesh's texels its own,
@@ -157,26 +169,30 @@ a change.  Built 2026-12-01 and 02 as Part D of SupportLibPlan.txt, but for bake
   and its border is its neighbours' texels.  Colours and normals (the bump image, [Baking](#baking)), the normals
   tilted by the texture's height and the colour with no relief, more samples a texel at coarser levels.  Bakes of
   whole layouts and of pages draw into the same [`CMeshBakeRegion`].
-- **A page as an object** ([`CVirtualPage`]): its colours and its normals as BC7 blocks ([`SupportLib/BC7.h`], Richard
-  Geldreich's encoder and decoder), 16 KB each.  [`CVirtualTexture::GetPage`] reads a named texture's page from the
-  database by its name, level and place, or bakes, encodes and stores it (mbStore); [`CVirtualTexture::Changed`]
-  destroys a mesh's stored pages at every level, so they're baked again.
+- **A page as an object** ([`CVirtualPage`]): its colours (ARGB) and its normals (x, y and z in the mesh's space) as
+  BC7 blocks ([`SupportLib/BC7.h`], [below](#the-bc7-codec)), 16 KB each, encoded once, when the page is baked, and
+  stored so.  The normals can't be BC5, which keeps two channels and rebuilds z as positive: these point any way.
+  Storage is lossy, and a page is made exact again only by baking it again.  [`CVirtualTexture::GetPage`] reads a
+  named texture's page from the database by its name, level and place, or bakes, encodes and stores it (mbStore);
+  [`CVirtualTexture::Changed`] destroys a mesh's stored pages at every level, so they're baked again.
 - **A scene** has one ([`CScene`]'s mpVirtualTexture; not in scene files).  Its render scene gives it each editor's
   output as it is cooked, and the cooked mesh's UVs become UVs over the whole texture, its submeshes white, as the
   texels are already tinted ([`CCookedMesh`]'s mbVirtual).
-- **The rasteriser** ([`CRasterVirtual`]): a page table for every level and a cache of pages, colours and normals
-  (32 pages a side, 4,096 texels, unless [`CRasterFrame::SetVirtualCache`] says).  A texel is from the page its level of
-  detail wants if the cache has it, else from the nearest coarser level's, so nothing is missing, only blurred until its
-  page comes; the last level's page is always there.  As it samples it notes the page it wanted in a bitmap of its
-  thread's own; after the frame [`CRasterFrame`] joins them and loads what is missing, coarsest first and at most 16 a
-  frame, letting go of the page used least lately when the cache is full, but never one the frame used (wanted, or
-  coarser than one wanted): a cache too small for the view keeps what it has and draws the rest from coarser levels,
-  rather than loading pages over pages it's drawing, and loads nothing more until the view moves.  A virtual mesh is
-  bumped by the cache's normals.
+- **The rasteriser** ([`CRasterVirtual`]): a page table for every level, and a cache of pages for colours and one for
+  normals, sharing the page table (32 pages a side, 4,096 texels, unless [`CRasterFrame::SetVirtualCache`] says: a
+  small machine or the rasteriser can make it 2,048).  It decodes a page's BC7 blocks as the page enters its cache.  A
+  texel is from the page its level of detail wants if the cache has it, else from the nearest coarser level's, so
+  nothing is missing, only blurred until its page comes; the last level's page is always there.  As it samples it
+  notes the page it wanted in a bitmap of its thread's own; after the frame [`CRasterFrame`] joins them and loads what
+  is missing, coarsest first and at most 16 a frame, letting go of the page used least lately when the cache is full,
+  but never one the frame used (wanted, or coarser than one wanted): a cache too small for the view keeps what it has
+  and draws the rest from coarser levels, rather than loading pages over pages it's drawing, and loads nothing more
+  until the view moves.  A virtual mesh is bumped by the cache's normals.
 - **Vulkan** ([`CVulkanVirtual`], [Scenes](scenes.md)): the same cache and page table as images and storage buffers, the
   pages' BC7 blocks copied in as they are where the device can sample BC7; the fragment shader finds and samples pages
-  as the rasteriser does and marks the pages it wanted as it draws.  After every frame both renderers' caches hold the
-  same pages.
+  as the rasteriser does and marks the pages it wanted with an atomicOr as it draws, rather than in a feedback draw of
+  its own.  So a device needs fragmentStoresAndAtomics, which every desktop one has; one without isn't chosen.  After
+  every frame both renderers' caches hold the same pages.
 - **Baking in the background** ([`CVirtualTexture::SetJobs`], [`CVirtualTexture::Request`],
   [`CVirtualTexture::Collect`]): with jobs, a page never baked is asked for and baked and encoded on a job, and put in
   the cache after the frame it is done by; no frame waits for a bake but the last level's.  A job reads the meshes and
@@ -184,99 +200,42 @@ a change.  Built 2026-12-01 and 02 as Part D of SupportLibPlan.txt, but for bake
   them, as the object system isn't yet safe to use from several threads ([`StandardLib/ThreadSafetyPlan.txt`]).  A
   mesh changed while its pages bake stops them and waits for them first.
 
+A cache never lets go of a page its frame used.  Letting go of the one used least lately alone meant that once the
+view wanted more than the cache held, every slot tied and each frame's 16 loads went into one slot, each over the last
+(in Vulkan each waiting for the GPU).  Preferring a slot not filled that frame stopped that but let go of pages in
+use, so 16 areas of the picture swapped between fine and blurred every frame.  Keeping the frame's pages is, as far as
+is known, what virtual texturing usually does: a cache too small for the view shows as blur, not churn.
+
+The rasteriser's log2 (RasterLog2 in [`RasterLib/Rasteriser.cpp`]) is exact to within 1/350, so the rasteriser picks
+the level Vulkan's shader does.  Taking the bits after the highest as the fraction, it was up to 0.086 low, and near
+where a view changes level the two renderers' caches held different pages.
+
 TestVirtualTexture, TestRasterVirtual and TestRasterFrameVirtual prove it: a page against the whole layout's bake;
 the cache, its fallbacks and letting go, and a page refused while every slot is in use; a plane drawn from its pages as
 it is from ordinary images (the same pixels); a camera moving across it close in with nine pages of cache, 33 loaded and
 17 baked, the rest read back; a cache of four, too small for a still view, loading nothing once it's full; baked by
 jobs held back or on threads of their own, the same bytes as baked at once.
 
-## Decisions
+## The BC7 codec
 
-I said texturing is outside my expertise, so choices here are explained and a recommendation made each
-time (2026-11-15).
+[`SupportLib/BC7.h`] is Richard Geldreich's bc7enc.cpp and bc7decomp.cpp from github.com/richgel999/bc7enc_rdo
+(b943862, 2026-07-30), ported into the house style.  It is taken under the original's public domain choice (its
+licence is MIT or the Unlicense), and was proved block for block against the original before tidying.  It isn't
+bc7e.ispc, which needs Intel's ISPC, nor Basis Universal's scalar port (Apache 2.0, machine-derived).
 
-1. Unwrapping lives in SupportLib: it is for any mesh, not only isosurfaces (2026-11-15).
-2. Textures will be both baked and loaded; baked first (2026-11-15).
-3. The texturing is a megatexture, as Rage's, on the object database (2026-11-15).
-4. I took every recommendation for it (2026-11-15):
-    - texel density is one setting for the whole scene, texels per world unit, chosen by eye; every chart is laid out
-      at its true size in texels, not scaled to fill an image;
-    - every mip level is baked from the materials, not shrunk from the level above, and each level's gutters dilated;
-    - charts are packed onto the page grid where they can be, with gutters of about 4 texels at the finest level;
-    - one UV layer of unique texels, with lighting and decals baked into it, so no lightmap layer; tiling loaded
-      textures are a second layer, for those materials only, later;
-    - where a mesh's charts are is kept, so a change of material or light re-bakes the pages it touches without
-      unwrapping again;
-    - materials give a colour at a 3D point and are scaled in world units;
-    - an instance that bakes lighting has texels of its own; small repeated props share their mesh's;
-    - UVs are made ready for the virtual texture now, but the first textures are ordinary images, one a mesh.
-5. After steps 1 to 8, asked one at a time (2026-11-16): the layout's size is kept on the UV layer; solid
-   textures have a placement; every mip level is baked; a bake keeps a face's old colour as a tint; grown charts by
-   LSCM stay the default; the solver is made faster and TestMeshUnwrap runs on the W65C816 again with coarser meshes
-   there; ARAP is built (it became the default); the textured scene's three hundredths allowance stays and FMA stays
-   on; texture generators come before steps 9 and 10.
-6. LSCM is solved directly rather than by conjugate gradients (2026-11-16): conjugate gradients took about as many
-   iterations as a chart has UVs, and TestMeshUnwrap fell from 12.5G to 3.66G cycles on the 65C64 and from 60.7G to
-   13.5G on the W65C816 (with spheres of 16 by 8 and tori of 24 by 8 there), inside its 4G instructions.
-7. Texel density, first look (2026-11-16): spheres of radius 1 with a quarter unit checker in WindowInputTester's
-   isosurface tab looked "much better" to me at 128 texels to the unit than at 64.  Settled as decision 9.
+An opaque block decodes with alpha 255 exactly ([`SBC7Settings`]'s bOpaqueAlpha, the default).  bc7enc chose mode 6's
+p bits for colour alone, so about 8% of opaque texels came out 254, and neither it nor bc7e.ispc guards against that.
+With the setting off the port is bc7enc's block for block.
 
-The rest were asked one at a time on 2026-12-01 and 02, when what was left of the four plans was planned again
-(SupportLibPlan.txt), each with a recommendation I took unless it says otherwise.
-
-8. A chart wider or taller than 1,024 texels (eight pages) is split; the reason is a layout's image before the virtual
-   texture and tighter packing, not the cache, which fetches only the pages on screen (2026-12-01: "1024
-   texels").
-9. The texel density is the scene's, 128 texels to a unit when it doesn't say, and every unwrap and bake of its meshes
-   reads it (2026-12-01: "Per scene, default 128").
-10. Pages of 128 texels with a 4 texel border, 120 used; a cache 4,096 texels square (1,024 pages), a setting a small
-    machine or the rasteriser can make 2,048 (2026-12-01: "128 page, 4096 cache").
-11. A page has two layers, colour (ARGB) and normals (x, y and z in the mesh's space), each a cache of its own sharing
-    one page table; shine, gloss and glow become a third layer when a renderer reads them (2026-12-01:
-    "Colour + normal").
-12. A page is encoded once, when it is baked, and stored so: both layers BC7 (2026-12-01: "BC7 stored").
-    The normals can't be BC5, which keeps two channels and rebuilds z as positive: these are in the mesh's space and
-    point any way.  Vulkan copies the blocks in as they are; the rasteriser decodes a page as it enters its cache.
-    Storage is lossy, and a page is made exact again only by baking it again.
-13. The codec is Richard Geldreich's bc7enc.cpp and bc7decomp.cpp from github.com/richgel999/bc7enc_rdo (b943862,
-    2026-07-30), ported into the house style ("see if you can use Rich Geldreich['s] version, refactored for
-    compatibility and style with these projects"), taken under its public domain choice (its licence is MIT or the
-    Unlicense), and proved block for block against the original before tidying.  Not bc7e.ispc (it needs Intel's ISPC)
-    nor Basis Universal's scalar port (Apache 2.0, machine-derived).  It is left out of the 65 suites ("Leave
-    it out of their test suites (unless it proves good exercise / testing for the compilers)"): tried once through
-    the HCP65 compiler, it passed on both processors and found no compiler fault (2026-12-02).
-14. An opaque block decodes with alpha 255 exactly ([`SBC7Settings`]'s bOpaqueAlpha, the default): bc7enc chose mode
-    6's p bits for colour alone, so about 8% of opaque texels came out 254, and neither it nor bc7e.ispc guards
-    against that.  With it off the port is bc7enc's block for block (2026-12-02: implement it and test it).
-15. A chart no bigger than a page sits within one page, and a bigger one starts at a page's corner where that takes the
-    layout no more than a quarter of a page higher: within one page keeps a small chart's pages to one (2026-12-01).
-16. Each of the rasteriser's workers notes the pages it samples in a bitmap of its own, joined after the frame
-    (2026-12-01: "Note as it draws").  Vulkan's fragment shader marks them with an atomicOr as it draws, rather than
-    in a feedback draw of its own, so a device needs fragmentStoresAndAtomics, which every desktop one has; one without
-    isn't chosen (2026-12-02: "Yes, accept the new GPU requirement").
-17. Jobs never touch the object system, which isn't yet safe to use from several threads: a job bakes through plain
-    pointers gathered on the scene's thread, and that thread makes, stores and reads the page objects (2026-12-02).
-18. A cache never lets go a page its frame used (2026-12-02: "Build it").  Letting go the one used least
-    lately, as it did, meant that once the view wanted more than the cache held, every slot tied and each frame's 16
-    loads went into one slot, each over the last (in Vulkan each waiting for the GPU); preferring a slot not filled
-    that frame stopped that but let go pages in use, so 16 areas of the picture swapped between fine and blurred every
-    frame.  Keeping the frame's pages is, as far as is known, what virtual texturing usually does: a cache too small for
-    the view shows as blur, not churn.
-19. The rasteriser's log2 ([`RasterLib/Rasteriser.cpp`]'s RasterLog2) is exact to within 1/350, so the rasteriser picks
-    the level Vulkan's shader does: taking the bits after the highest as the fraction, it was up to 0.086 low, and near
-    where a view changes level the two renderers' caches held different pages (2026-12-02).
-20. Baked lighting not yet (2026-12-01: "Not yet"): every light stays live in the renderers, lit per pixel
-    from the baked normals, and every instance shares its mesh's texels.  Direct light baked without shadows or bounced
-    light would only repeat what the renderers work out, at the cost of a private copy of texels for each lit
-    instance.  When shadows, ambient occlusion or bounced light are wanted it takes the shape decision 4 gave: light in
-    the same texels, and an instance that bakes lighting with its own copy of its layout.
+The codec is left out of the 65 suites.  Tried once through the HCP65 compiler (2026-12-02), it passed on both
+processors and found no compiler fault.
 
 ## Large and small charts
 
 A chart wider or taller than [`MESH_UNWRAP_LARGEST`] texels (1,024, eight pages) is cut in two across the longest side
 of its faces' bounds, at the median ([`CMeshCharts::Cut`]), and flattened again, until no piece is: growing again at a
 smaller angle can't split one that's flat.  It keeps a layout's image small before the virtual texture and packs
-better; the virtual texture itself fetches only the pages on screen (decision 8).  Once, after the first flattening, a
+better; the virtual texture itself fetches only the pages on screen.  Once, after the first flattening, a
 grown chart whose bounds cover fewer than [`MESH_UNWRAP_SMALLEST`] gutter cells joins the neighbour across an edge
 whose normal is nearest its own ([`CMeshCharts::Merge`]), as it's smaller than the gutters round it; one that then
 folds is grown again as any is.
@@ -293,12 +252,19 @@ only the first layer goes through it.
 
 A scene says how many texels to a unit of it its meshes are unwrapped at ([`CScene::mfTexelsPerUnit`], the scene
 file's TexelDensity chunk, 128 when it doesn't say), and [`CScene::ApplyTexelDensity`] sets every [`CMeshUnwrap`] of
-the meshes its instances use to it.  A scene in millimetres sets its own: 0.128 to a millimetre is 128 to a metre
-(decision 9).
+the meshes its instances use to it.  A scene in millimetres sets its own: 0.128 to a millimetre is 128 to a metre.
+
+The density is one setting for the whole scene, texels per world unit, chosen by eye; every chart is laid out at its
+true size in texels, not scaled to fill an image.  128 is the default because spheres of radius 1 with a quarter unit
+checker, in WindowInputTester's isosurface tab, looked much better at 128 texels to the unit than at 64.
 
 ## Not done
 
-- Baked lighting (shadows, ambient occlusion, bounced light): not yet (decision 20).  Shine, gloss and glow would be a
+- Baked lighting (shadows, ambient occlusion, bounced light): not yet.  Every light stays live in the renderers, lit
+  per pixel from the baked normals, and every instance shares its mesh's texels.  Direct light baked without shadows
+  or bounced light would only repeat what the renderers work out, at the cost of a private copy of texels for each lit
+  instance.  When it is built, light goes in the same texels, and an instance that bakes lighting has its own copy of
+  its layout.  Shine, gloss and glow would be a
   third layer of every page once a renderer reads them.
 - A scene file doesn't keep its virtual texture: whatever builds the scene makes it, adds the editors and lays it out.
 - The page cache is a fixed size, set by the program, not from the scene's surface area.

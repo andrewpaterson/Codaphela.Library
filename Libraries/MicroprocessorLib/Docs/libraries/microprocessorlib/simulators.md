@@ -38,7 +38,8 @@ can be saved and loaded: the instruction and bus cycle aren't kept; they follow 
 ## The 65C64
 
 [`C65C64`] is the reference for what the 65C64 does.  It follows the structure of the W65C816S simulator but shares
-none of its processor code (2026-10-22).
+none of its processor code (2026-10-22).  Its data bus is 16 bits and its address bus 32.  Its classes were prefixed
+C65 until 2026-11-13, when they became `C65C64*` and their files `65C64*`.
 
 - [`Decode65C64`] decodes a 16 bit opcode into an [`S65C64Decoded`]: the instruction, its operands and their
   widths.
@@ -82,7 +83,8 @@ simulator as truth", 2026-10-23): the Block Move sheet was rewritten from it and
 
 [`CFast65C64`] and [`CFastW65C816`] do what the cycle level simulators do an instruction at a time, without pins,
 bus cycles or a timeline.  Each is one `.cpp` (for the 65C64 at my request, 2026-10-24): the W65C816S's
-switches on the opcode, the 65C64's on the instruction of a table of all opcodes decoded once.  They exist for
+switches on the opcode, the 65C64's on the instruction of a table of all opcodes decoded once.  The W65C816S's was
+written as the first step of the W65C816 compiler target.  They exist for
 speed: the assembler's, the compiler's and Libc65's tests; the [65 suites](../../compiler/design/test-suites.md);
 the X65C64 Emulator; and the [HCP65 emulator](../../hcp65/emulator.md) all run on them.
 
@@ -124,6 +126,8 @@ knows no processor: [`CFast65C64::IsCallOrJump`] and [`CFast65C64::IsReturn`] fr
 [`CFastW65C816::IsCall`], [`CFastW65C816::IsReturn`], [`CFastW65C816::SetsFrame`] and
 [`CFastW65C816::HasDirectPageOperand`] from the W65C816S's opcode names ([`MicroprocessorLib/W65C816InstructionCodes.h`]).
 A W65C816S call is a jsr, jsl, jmp or jml (a tail call), or the rtl of an indirect call; tcd sets the frame.
+Assembler65Lib's W65C816 tables are checked against these descriptions on all 256 opcodes
+([`TestAssembler65Lib/TestAsmW65C816Disassembler.cpp`]).
 
 ### Keeping them the same
 
@@ -219,29 +223,6 @@ asserts trap, so run it with `BASELIB_BREAK=0` in the environment
 | [`TestMicroprocessorLib/TestSingleStep.cpp`], [`TestMicroprocessorLib/TestW65C816SingleStep.cpp`], [`TestMicroprocessorLib/TestW65C02SingleStep.cpp`] | the SingleStepTests runner and its two processors (`CSingleStepProcessor`) |
 | [`TestMicroprocessorLib/TestW65C02.cpp`] | the W65C02S: reset, IRQ, NMI, BRK and RTI, WAI with I set, SOB, SYNC |
 | [`TestMicroprocessorLib/TestArithmetic.cpp`] | a W65C816S arithmetic program ([`Input/TestArithmetic.bin`]) |
-
-## Decisions
-
-- A 65C64 simulator in the style of the W65C816S's, classes prefixed for the processor, sharing no code with the
-  W65 classes; 16 bit data bus, 32 bit address bus; an instruction executes in the cycle its last word is read
-  (2026-10-22).  The prefix was C65 until 2026-11-13, when the classes became `C65C64*` and their files `65C64*`.
-- The 65C64 uses the W65 meta and signal classes after all, and its copies were deleted (2026-10-23).
-- The instruction behaviour where the spreadsheet is silent: my rulings, listed in
-  [`MicroprocessorLib/65C64Simulator.txt`].  Where the sheet and the simulator disagree, the sheet is changed
-  (2026-10-23).
-- The hardware register instructions are not simulated (2026-10-22).
-- An instruction level 65C64 in one `.cpp`, cross-checked against the cycle level one, for the assembler's and
-  compiler's tests (2026-10-24).  Then the same for the W65C816S, as the first step of the W65C816
-  compiler target (2026-10-25).
-- The W65C02S shares the W65C816S's machinery through [`CW65CCore`] (2026-10-22), and every shared class has the
-  W65 prefix (2026-10-22).
-- The W65C816S matches the datasheet (2026-10-22), and where SingleStepTests disagree with the datasheet,
-  SingleStepTests.
-- NMIB is edge latched in both W65C816S simulators (2026-10-25).
-- The duplication between the two sides is noted, not merged (2026-10-23).
-- MicroprocessorLib describes the instructions a profiler is fed, for both processors, so the profile counter knows
-  no processor (2026-12-08).  Assembler65Lib's W65C816 tables are checked against it on
-  all 256 opcodes ([`TestAssembler65Lib/TestAsmW65C816Disassembler.cpp`]).
 
 ## Not done
 

@@ -90,14 +90,6 @@ The expected PNGs that other SupportLib tests compare with were written again by
 same pixels and headers as before (46 files, 2026-10-16).  Any change to the deflater's output bytes means writing
 them again.
 
-## Decisions
-
-- No third-party image or compression code: libpng and zlib replaced by our own, and ImageLib deleted (2026-10-16).
-- Deflate in StandardLib, which any library can use; PNG in SupportLib beside the other image readers (2026-10-16).
-- Deterministic output, so expected files compare byte for byte (2026-10-16).
-- Reading behaves as the libpng-based reader did where images depended on it: the same import into the image's
-  channels, tRNS ignored on grey and RGB images (2026-10-16).
-
 ## Not done
 
 - 290 SupportLib source files (2026-11-26 count) still carry "libpng is Copyright" and "zlib is Copyright" lines in

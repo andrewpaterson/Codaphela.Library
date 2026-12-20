@@ -90,6 +90,8 @@ TestBaseLib and TestStandardLib were profiled on Linux (64 bit, `-O2`, with `per
 - Pre-existing bugs found on the way and fixed: growing a large allocation left out its header (in both memories);
   [`CGeneralMemory`]'s FreeFreeList rebuilt its order key wrongly when the header wasn't a multiple of the
   alignment; [`CIndexTreeDataNode`]'s RemapListNode never moved the orderer's head and tail.
+- A debugging walk of the evicted data written for the descriptor cache bug (WriteEvictedData3) was removed with all
+  its pass-throughs.
 - System time was larger than user time in TestStandardLib (1.8 million system calls, 169,000 after; the suite 4.4 s
   to 1.3 s): check `strace -c` as well as `perf`.  [`CSequence`] hands out indexes in blocks ([`SEQUENCE_BLOCK_SIZE`],
   256), writing "reserved up to" once a block rather than once an index; [`CFileUtil::TouchDir`] stats a directory
@@ -101,19 +103,9 @@ TestArrayObject from over 60G to 23.4G, TestSetObject from over 60G to 20.7G (wi
 TestMapObject from 28G to 11.3G.  TestSetUnknown and TestCompressionZLib barely changed: their time is in free list
 bit scans and [`memcpy`].
 
-## Decisions
-
-- [`CTrueMallocator`] is standalone, not a [`CMallocator`], so that a program using only Libc65 doesn't pull in the
-  rest of BaseLib (Claude's choice, 2026-10-24, not ruled on by me; I had asked for "a proper
-  TrueMallocator (malloc) in BaseLib that Libc65 malloc can use").  A [`CMallocator`] over it could be added.
-- The free list rework, in four parts (O(1) counts, the params index, slabs, empty lists kept until Compact), was
-  my choice of the options profiling offered (2026-10-21).
-- [`CDataMemory`] isn't slabbed: a slab per size class is too much for one memory per container (2026-10-21).
-- A debugging walk of the evicted data written for the descriptor cache bug (WriteEvictedData3) was removed with all
-  its pass-throughs at my request (2026-10-21).
-
 ## Not done
 
+- No [`CMallocator`] over [`CTrueMallocator`]; one could be added.
 - StandardLib's CIterableList::Remove is a linear scan (128 microseconds a Kill at 200,000 objects), but only test
   classes are iterable: left for me to decide (2026-10-21).
 - TestStandardLib65 still leaves out four tests that take more than its 4G instructions a program

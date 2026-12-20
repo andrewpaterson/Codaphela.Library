@@ -59,9 +59,9 @@ frame after frame; [Drawing](drawing.md) has how partial redraw keeps to that.
 
 ## Buttons
 
-A [`CButton`] is a [`CImageBorderContainer`]: eight border pieces cut from [`CButtonImages`], laid out by
-[`CBorderLayoutHelper`] around a face.  The face is filled with the state's face colour and holds the content, an
-icon ([`CIconComponent`]) and a caption ([`CLabel`]):
+A [`CButton`] is a container of parts, not one canvas drawing itself: a [`CImageBorderContainer`], eight border pieces
+cut from [`CButtonImages`], laid out by [`CBorderLayoutHelper`] around a face.  The face is filled with the state's
+face colour and holds the content, an icon ([`CIconComponent`]) and a caption ([`CLabel`]):
 
 | Content | Placed |
 |---|---|
@@ -82,12 +82,12 @@ it, [`BS_MouseOver`] while the pointer is over it (or it is highlighted, [`CButt
 [`BS_Focussed`] while it has focus, else [`BS_Normal`].  A button that doesn't show being pushed
 ([`CButton::SetShowsPushed`], a menu bar's) keeps the mouse over look while pressed.
 
-A click is a press and a release both over the button; the release goes to the focussed component wherever the
-pointer is, so the button checks the pointer is still over it.  Space and enter click a focussed button.  Losing focus
-(the window deactivated, say) ends a press.  A click calls the button's click event ([`CButton::GetClickEvent`]),
-and runs its command if it has one ([`CButton::SetCommand`]) and the command can run.  A button with a command has the
-command's caption and keys as its tool tip, "Build (Control+Shift+B)"; one with a caption shows that tip only if
-the command has keys.
+A click is a press and a release both over the button; the release goes to the focussed component wherever the pointer
+is, so the button checks the pointer is still over it.  Space and enter click a focussed button.  Losing focus (the
+window deactivated, say) ends a press.  A click is an event, not a virtual to override: it calls the button's click
+event ([`CButton::GetClickEvent`]), and runs its command if it has one ([`CButton::SetCommand`]) and the command can
+run.  A button with a command has the command's caption and keys as its tool tip, "Build (Control+Shift+B)"; one with
+a caption shows that tip only if the command has keys.
 
 ### Default and cancel buttons
 
@@ -116,13 +116,15 @@ The corners are transparent outside their curves, so what is behind a button sho
 with, from the outside in, a two pixel focus ring (empty unless focussed), a one pixel border and the face, with
 corners of radius six, four and three, each layer blended over the last.  It also draws the default (blue), small and
 flat button strips (7 by 7 tiles), the check box images, chevrons, the close cross, the pin and the file chooser's
-icons, so all of them follow the theme's colours.
+icons, so all of them follow the theme's colours.  It was moved into WindowLib from the button test, and the PNG
+strips it replaced were deleted; its pixels matched them to within one level in a few focussed-state pixels.
 
 The first images, from the old WindowLib's labels, are kept as test input: `Input/BlueButton/BlueBorder*.png` in
-TestWindowLib, one 8 by 64 strip per state in the same layout, converted to RGBA PNGs with the pixels outside each
-corner's curve transparent and its three anti-aliased curve pixels translucent.
+TestWindowLib, one 8 by 64 strip per state in the same layout, converted from BMP to RGBA PNGs with the pixels outside
+each corner's curve transparent and its three anti-aliased curve pixels translucent.
 [`TestWindowLib/TestBorderLayoutHelper.cpp`] builds buttons from them with [`CBorderLayoutHelper`] directly, with a
-plain blue (115, 151, 255) face.
+plain blue (115, 151, 255) face; their edges stretch through [`CImageCanvasDraw`]'s stretch option rather than a class
+of the test's own.
 
 ## Form widgets
 
@@ -187,7 +189,7 @@ A popup taller than the window doesn't squash its content.  One that scrolls ([`
 does) has a [`CScrollPane`] between it and its content, so the content keeps its height and scrolls; one with a
 maximum height ([`CPopup::SetMaximumHeight`]) scrolls past that.  A popup that keeps its top ([`CPopup::SetKeepsTop`],
 a menu bar's menus) is made shorter rather than moved up when there is too little room below it.  Popup corners are
-square.
+square, as IntelliJ's are on Linux.
 
 ## Menus
 
@@ -199,12 +201,16 @@ square.
 | [`CMenuStyle`] | How a bar and its menus look, read from the theme as it is made; shared. |
 | [`CContextMenu`] | A component's menu opened by the right button, the Menu key or Shift+F10 ([`CComponent::SetContextMenu`]). |
 
+[`CListContainer`], [`CMenuContainer`] and [`CIconComponent`] were once called CList, CMenu and CImageCelCanvas.
+
 The icon and chevron columns are fixed widths ([`TM_MenuIconWidth`], [`TM_MenuChevronWidth`]) whether an item has an
-icon or a chevron or not, so the labels of every item line up down the menu, as IntelliJ's do.  The row under the
-pointer is selected and drawn with a rounded block inset from the menu's sides ([`CRoundedBoxCanvasDraw`], given to the
-list by [`CListContainer::SetHighlightDraws`]); separators stop short of the sides.  The bar's buttons are flat, with a
-small rounded block under the pointer.  The Jewel values ([`CJewelTheme::SetMetrics`]) copy IntelliJ 2026's: a 32
-pixel icon column, a 24 pixel chevron column, radius 4 highlights inset 6 from the menu's sides.
+icon or a chevron or not, so the labels of every item line up down the menu, as IntelliJ's do.  Menus look like
+IntelliJ's, in a smaller Inter font with rounded highlights.  The row under the pointer is selected and drawn with a
+rounded block inset from the menu's sides ([`CRoundedBoxCanvasDraw`], given to the list by
+[`CListContainer::SetHighlightDraws`]), which holds an image draw rather than being a subclass of one; separators stop
+short of the sides.  The bar's buttons are flat, with a small rounded block under the pointer.  The Jewel values
+([`CJewelTheme::SetMetrics`]) copy IntelliJ 2026's: a 32 pixel icon column, a 24 pixel chevron column, radius 4
+highlights inset 6 from the menu's sides.
 
 Behaviour, as IntelliJ's:
 
@@ -267,21 +273,25 @@ that drives the window as a person would, says so ([`CWindowTick::IsScript`]) an
 | [`CProgressDialog`] | A line saying what is being done, a [`CProgressBar`] and Cancel, for work done on other threads. |
 | [`CFileChooser`] | Open and Save, laid out as Swing's JFileChooser in its Metal look, with IntelliJ's toolbar icons. |
 
+[`CDialog`] and [`CFileChooser`] came to WindowLib from the HCP65 tester.
+
 ### CForm
 
 A [`CForm`] is a form of rows in IntelliJ's style wherever it is put.  It is a [`CGridContainer`], made with the
 window and an [`SDialogLook`] (the theme, and the dim font for divider titles and dim lines), so it needs no dialog: a
-settings page's rows and the HCP65 emulator's controllers' list on its main window are forms too.
+settings page's rows and the HCP65 emulator's controllers' list on its main window are forms too.  Before it there was
+no form outside [`CDialog`], so the IDE and the emulator wrote its rules again by hand.  [`CFileChooser`] isn't one:
+its list, a row that takes the height, and its gaps of 8 would bend it.
 
 - A row is a label and an editor ([`CForm::AddRow`]): the label in the first column as wide as its text and
   [`TM_DialogLabelGap`] (or the width [`CForm::SetLabelWidth`] gives every first label), the editor in the next column
   taking the rest.  A label of "" makes the column no wider, so the editor sits in the editors' column; no label at
   all puts the editor across the form.
-- A row may have more pairs ([`CForm::AddPair`]): pair k's gap, label and editor are columns 3k - 1, 3k and 3k + 1, the
-  gap [`TM_DialogLabelGap`], so each column of labels lines up down the form.  A pair with no label is the row's right
-  part, as wide as it wants (Build Configurations' places, Board Configuration's VIA breakouts); it can be put on and
-  taken off ([`CForm::RemovePair`]) while the form is shown.  An editor that doesn't stretch keeps its width when a
-  pair with a label follows it, so that pair follows it.
+- A row may have more pairs ([`CForm::AddPair`]): pair k's gap, label and editor are columns 3k - 1, 3k and 3k + 1,
+  the gap [`TM_DialogLabelGap`] with no setting, so each column of labels lines up down the form.  A pair with no
+  label is the row's right part, as wide as it wants (Build Configurations' places, Board Configuration's VIA
+  breakouts); it can be put on and taken off ([`CForm::RemovePair`]) while the form is shown.  An editor that doesn't
+  stretch keeps its width when a pair with a label follows it, so that pair follows it.
 - Rows are [`TM_DialogRowGap`] apart, or a gap the form is given ([`CForm::SetRowGap`]; a settings page's is
   [`SETTINGS_PAGE_ROW_GAP`]).  A divider ([`CForm::AddDivider`]) has [`TM_DialogDividerGap`] more above it.
 - [`CForm::AddTextField`], [`CForm::AddCheckBox`] and [`CForm::AddComboBox`] make the editor; [`CForm::AddText`] is a row
@@ -332,6 +342,10 @@ its look's watcher, and answers and snapshots the dialogs for its checks; no oth
 watched wherever it is made, the keymap page's Add Shortcut and the key giver's question as much as an
 application's own.
 
+The watcher is the look's because every dialog already has a look, so every dialog is watched and stopped watching.
+Before, the IDE's features each told its script of the dialog they were about to show, 45 of them, and stopped it in
+27.  The look has [`SDialogLook::Init`], so a program that fills one in can't leave the watcher unset.
+
 ### Message and progress dialogs
 
 [`CMessageDialog`] starts with OK and Cancel; its dialog ([`CMessageDialog::GetDialog`]) renames or removes them and
@@ -369,11 +383,14 @@ dialogs, message and progress dialogs for real from a test window's tick.
 
 ## Toolbars and status bars
 
-Both are [`CBarContainer`]s: components in a row (or a column) in the order they are appended, each its own size and
-centred across the bar.  [`CBarContainer::AddStretch`] takes the space left over, so what is appended after it goes to
-the far end; without one the space is after the last component.  An end gap stays after the last component (a filler
-that moves along as components are appended).  Components go in with [`CBarContainer::Append`]; the grid's
-[`CGridContainer::AddComponent`] with one argument deliberately fails, since a grid needs a cell.
+Toolbars, status bars and tool tips are WindowLib's, shared by LogiCim and the IDE.
+
+Toolbars and status bars are both [`CBarContainer`]s: components in a row (or a column) in the order they are
+appended, each its own size and centred across the bar.  [`CBarContainer::AddStretch`] takes the space left over, so
+what is appended after it goes to the far end; without one the space is after the last component.  An end gap stays
+after the last component (a filler that moves along as components are appended).  Components go in with
+[`CBarContainer::Append`]; the grid's [`CGridContainer::AddComponent`] with one argument deliberately fails, since a
+grid needs a cell.
 
 A [`CToolbar`] is a row, or a vertical stripe like IntelliJ's tool window bars, of command buttons
 ([`CToolbar::AddCommand`]: a flat button with the command's icon, or its caption if it has none) and any other
@@ -431,57 +448,6 @@ is forgotten ([`CFocus::Forget`] passes it on).  Times are passed in, as for the
 | [`CInfoPopup`] | A few lines of text by something in the window, as a parameter hint.  It takes no keys and the pointer passes through it; with a maximum height ([`CInfoPopup::SetMaximumHeight`]) more text scrolls ([`CInfoPopup::Scroll`], [`CInfoPopup::ScrollPages`]), and taking the pointer ([`CInfoPopup::SetTakesPointer`]) the wheel scrolls it and a press on it calls its press event with the character pressed. |
 | [`CPromptPopup`] | A popup asking for one line of text, as Go to Line. |
 | [`CGoToDialog`], [`CFindInFilesDialog`], [`CPasteHistoryDialog`], [`CSettingsDialog`] | IntelliJ's Go to, Find in Files, Paste from History and Settings dialogs. |
-
-## Decisions
-
-- **A label is a canvas** (2026-10-20): I asked for a label extending [`CComponent`] drawn with
-  [`CMapsCanvasDraw`]; it extends [`CCanvas`] because that draw draws onto a canvas.
-- **A label's text is drawn at its top left; alignment comes only from the container it is in** (2026-10-20).
-- **Transparency is opt-in; canvases are opaque by default**, for speed (I chose this option, 2026-10-20).
-- **A button is a container of parts**, not one canvas drawing itself; **a click is an event**, not a virtual to
-  override; **its look's priority is pushed, then mouse over, then focussed, then normal** (2026-10-21).
-- **A button image's cels are cropped to their opaque pixels but keep the tile's size**, rather than blitting empty
-  pixels (2026-10-21).
-- **A window has one default button clicked by enter unless the focussed component wants enter**, and a button drawn
-  with default images while it is the default (my choices, 2026-10-21).
-- **The Jewel images are drawn at runtime** ([`CJewelImageGenerator`], moved into WindowLib from the button test) and
-  the PNG strips deleted (2026-10-21); their pixels matched the PNGs to within one level in a few
-  focussed-state pixels, re-accepted by me.
-- **The old blue button images stay as PNG test input**, converted from BMP, and edges stretch through
-  [`CImageCanvasDraw`]'s stretch option rather than a test's own class (2026-10-19).
-- **Menus are [`CMenuBar`], [`CMenuContainer`] (a [`CListContainer`]) and [`CMenuItem`], with bar items that are
-  buttons and item columns aligned by a grid** (I named them, 2026-10-22).  CList, CMenu and CImageCelCanvas
-  were renamed [`CListContainer`], [`CMenuContainer`] and [`CIconComponent`] at my request the same day.
-- **Menus look like IntelliJ's**: a smaller Inter font and rounded highlights (2026-10-22), the highlight a
-  [`CRoundedBoxCanvasDraw`] holding an image draw rather than a subclass of one (I chose composition).
-- **Popup corners stay square**, as IntelliJ's on Linux (2026-10-22).
-- **Menus that don't fit on the bar are cut off on the right, not squashed** (2026-11-23).
-- **Tall menus scroll in a scroll pane; a bar's menus stay below the bar**, cut to the space there, rather than move up
-  (2026-11-23).
-- **Every widget takes the theme and its content** in its Init, never images or colours of its own ("theme
-  everywhere", 2026-10-23).  The theme's own rules are in [WindowLib](index.md).
-- **A combo box hears its list's clicks through [`CComponent::PopupItemClicked`] on the popup's owner**, not by
-  listening to the menu, so [`CBaseObject::Free`] touches no other object (I chose this over changing how
-  objects are freed, 2026-10-23).
-- **Dialogs are real native windows** (2026-10-23), shown modally from a posted call, never from input, because
-  input isn't re-entrant, nor from a tick (2026-12-08, WindowThreads.txt item D: "(c)", post them), because ticks
-  run inside the platform's frame drag.
-- **A form of rows is a component, [`CForm`], a grid** (2026-11-29: "Plan the form component", "A grid",
-  "CForm."; the HCP65 IDE's CleanupPlan2 questions 3 to 3l): there was no form outside [`CDialog`], so the IDE and the
-  emulator wrote its rules again by hand.  Every form's gaps are [`TM_DialogLabelGap`] beside labels and before a
-  further pair, with no setting; a row may have several pairs, a right part being a pair with no label; rows hide
-  and show; a settings page gives its own row gap.  [`CFileChooser`] isn't one: its list, a row that takes the
-  height, and its gaps of 8 would bend it.
-- **Dialogs are watched from their look** (2026-11-29: "The dialog's look (Recommended)", then
-  "SDialogLook::Init (Recommended)"; the HCP65 IDE's CleanupPlan2 questions 5 and 11): the IDE's features each told
-  its script of the dialog they were about to show, 45 of them, and stopped it in 27; the look every dialog already
-  has carries the watcher, so every dialog is watched and stopped.  The look has [`SDialogLook::Init`], so a program
-  that fills one in can't leave the watcher unset.
-- **[`CDialog`] and [`CFileChooser`] live in WindowLib** (moved from the HCP65 tester, 2026-10-27); the chooser follows
-  JFileChooser's Metal layout with IntelliJ's toolbar icons.
-- **[`CMessageDialog`] and dock groups' shared tab menus** were my WindowLib cleanup items 5 and 6
-  (2026-11-07).
-- **Toolbars, status bars and tool tips are WindowLib classes** shared by LogiCim and the IDE (2026-11-08).
 
 ## Not done
 

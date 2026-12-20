@@ -38,6 +38,11 @@ that derive from it and add nothing:
 | [`CArrayCharBase`]`<PRIMITIVE>` | `PRIMITIVE` | [`CArrayChar`] | [`CArrayLargeChar`] |
 | [`CCharsBase`]`<STRING, TEXT>` | nothing: it holds a `TEXT` | [`CChars`] | [`CLargeChars`] |
 
+The array classes were once made by including one text twice between macros (`ARRAY_BLOCK`, `CHARS` and the rest).
+They are real templates so that the HCP65 IDE can index and refactor them: code a macro makes has no source of its
+own.  sizeof every array class, and the cycles and bytes of every 65 test program, were the same before and after the
+change.  The Class and Code `.inl` files were folded into the `.h` and `.cpp` that included them.
+
 The second parameter is the base class, not the size policy, so that the hierarchy is what it always was: a
 [`CArrayTemplate`]`<M>` is a [`CArrayBlock`] and a [`CArrayTemplatePrimitive`]`<M>` is a [`CArrayTemplate`]`<M>`,
 which code relies on (calling [`CArrayBlockBase::QuickSort`] on a typed array, passing a [`CArrayTemplate`] pointer
@@ -53,12 +58,20 @@ in many headers.  The cost is that a function of the template that returns its o
 [`BaseLib/ArrayChar.cpp`] and [`BaseLib/Chars.cpp`]; [`CArrayTemplateBase`] and [`CArrayTemplatePrimitiveBase`] are
 in their headers, since their functions are short forwarders that take the element type.  Each template has a
 `Count` typedef (`typename SIZE::Count`, repeated in each class because a dependent base isn't looked in), and its
-members, parameters and locals are `Count`.  Members of a dependent base are named with `using` declarations in the
-class, so that both g++ and MSVC find them.
+members, parameters and locals are `Count`.  A typedef of a type doesn't conflict with the IDE's rule that instances
+are named by deriving classes.  Members of a dependent base are named with `using` declarations in the class (or
+`this->`), and dependent types with `typename`, so that both g++ and MSVC compile them.
+
+The templates need the CPP65 compiler to honour `extern template`, explicit function template instantiation and
+`static const` members as constants; the compiler was fixed to do so, not worked around.
 
 On the 65 targets a function's label is the template's: `_CCharsBase__T_C6CChars_C10CArrayChar__Init`, not
 `_CChars__Init`.  Hand-written assembly that calls one ([`BaseLib/FatVolumeW65C816.asm`]) names that label, and
 TestCppCompiler65Lib's `TestCPP816AssemblyReplaces` checks that the labels it calls exist.
+
+On the 65C64 the size policies make one difference: [`CCharsBase::AppendData`] inlines four callees fewer,
+because the policy's forwarders each take one of the 32 calls the 65C64 inlines into a function.
+TestIndexTreeEvicting takes 416 cycles more (+0.0007%), which isn't significant, so it is left.
 
 ### Growing and shrinking
 
@@ -71,7 +84,8 @@ memory when it is empty.
 All of it goes through [`CArrayBlockBase::SetArraySize`].  When it can't grow (a realloc that fails, or more than
 [`MAX_SIZE`] bytes where [`size`] is 16 bits) it changes nothing and returns false: the elements, the counts and the
 memory are as they were.  Every function that grows passes the failure on as it already did for no memory: a NULL
-pointer, a not found index, or false.  A shrink whose realloc fails keeps the bigger memory.
+pointer, a not found index, or false.  A shrink whose realloc fails keeps the bigger memory.  A failed grow once
+emptied the array and leaked its memory; that was found on the W65C816, where memory runs out before [`MAX_SIZE`].
 
 A pointer to an element lasts only until the array next changes.  [`CListBlock`] is for elements that must stay
 where they are, [`CListVariable`] for elements of different sizes.
@@ -97,7 +111,8 @@ form, which hands back the value itself.
 [`CHashBlockBase`]`<SIZE>` ([`CHashBlock`], [`CHashLargeBlock`]) knows only entry sizes and offsets:
 
 - The entries are in one array in the order they were added: each is its hash (a [`uint32`], first), its key and
-  its value.  Iterating is indexing the array, and an entry's index is its own until something is removed.
+  its value.  Iterating is indexing the array, and an entry's index is its own until something is removed.  The
+  hash is a [`uint32`] on every target, so a map written on a PC reads on the W65C816.
 - The table holds only an entry's index + 1 (0 an empty slot), found by linear probing from the hash's low bits.  It
   is at most half full and doubles when it would be fuller; growing places the entries by their kept hashes, so no
   key is hashed or read again.  A slot is a `Count`, so 2 bytes on the W65C816.
@@ -114,7 +129,7 @@ form, which hands back the value itself.
 
 The order added is the point of the layout: iteration is the same on every build whatever the table's size, which
 matters because the compiler's output is proved byte-identical between builds.  Three of the hand-written tables it
-replaced had arrived at the same layout.
+replaced had arrived at the same layout.  WeakFroms and MapUnknownUnknown don't need a consistent order.
 
 ### The templates
 
@@ -151,8 +166,9 @@ moves the index on; when the dead elements before it outnumber the live ones, an
 and the queue stays one array in order.  It isn't a ring: no code found pushes at the front, and a ring's contents
 wrap past the end of its memory, which an array's growth doesn't know to move.  It has no maximum; a bounded history
 drops its front at the caller, which knows what dropping an element costs (UndoStack, the IDE's navigation history
-and recent edits, LogiCim's navigation history, the HCP65 debug port's events).  A new element gets its virtual
-function table but isn't zeroed.
+and recent edits, LogiCim's navigation history, the HCP65 debug port's events).  Those bounded histories use the
+queue though they gain no speed from it: each says what it is.  A new element gets its virtual function table but
+isn't zeroed.
 
 [`BinaryHeapPush`] and [`BinaryHeapPop`] keep a min-heap in a [`CArrayTemplate`]: the array is the heap's only
 state.
@@ -179,35 +195,7 @@ doesn't disturb an iteration.  Adding keeps Logicim's trinode [`CRedBlackTree::F
 textbook (CLRS) fix-up rather than Logicim's double black bubbling.  The checker is [`CRedBlackTree::IsValid`]:
 [`Validate`] is a BaseLib macro.
 
-## Decisions
-
-- The array classes made by including one text twice between macros (`ARRAY_BLOCK`, `CHARS` and the rest) became
-  real templates, so the HCP65 IDE can index and refactor them: code a macro makes has no source of its own
-  (2026-11-15).  Done in five steps the same day; sizeof every array class, and the cycles and bytes of every
-  65 test program, were the same before and after.
-- The converted text compiles under both g++ and MSVC: `typename` and `using` (or `this->`) wherever a template
-  needs them (2026-11-15).
-- Where the CPP65 compiler didn't honour something the templates need (`extern template`, explicit function template
-  instantiation, `static const` members as constants), the compiler was fixed, not worked around (2026-11-15).
-- An array's shrink and free behaviour stays as it is (2026-11-15).
-- The Class and Code `.inl` files were folded into the `.h` and `.cpp` that included them (my choice,
-  2026-11-15).
-- Each template has a `Count` typedef, and [`CChars`]'s `Count(char)` became [`CCharsBase::Occurrences(char)`] for
-  it (my choice, 2026-11-15); a typedef of a type doesn't conflict with the IDE's rule that instances are
-  named by deriving classes.
-- On the 65C64 one difference remains from the conversion: [`CCharsBase::AppendData`] inlines four callees fewer,
-  because the policy's forwarders each take one of the 32 calls the 65C64 inlines into a function
-  (TestIndexTreeEvicting 416 cycles more, +0.0007%).  Decided 2026-11-15: leave it, it isn't significant.
-- A hash map and a set, the set being the map with no value; after a Remove the last entry moves into the gap;
-  pointers last until the next Put or Remove; the kept hash is a [`uint32`] on every target, so a map written on a
-  PC reads on the W65C816; at most half full; no multimap mode (2026-11-23, taking every recommendation).
-- WeakFroms and MapUnknownUnknown don't need a consistent order (2026-11-23).
-- The queue is [`CQueueTemplate`], the bounded histories use it too though they gain no speed (each says what it
-  is), and it compacts when the dead front outnumbers the live elements and is at least 8 (2026-11-23).
-- A failed grow leaves an array as it was, rather than emptying it and leaking its memory (2026-11-23; it
-  was found on the W65C816, where memory runs out before [`MAX_SIZE`]).
-- The red-black tree's elements never move, and its removal is CLRS's rather than Logicim's (at the port,
-  2026-10-23).
+## The plans
 
 The array templates' plan, [`BaseLib/ArrayTemplatesPlan.txt`], is finished and kept only as the record a test cites;
 the hash map's, the queue's, the array grow fix's, the union-find's and the bit scans' is `BaseLib/HashMapPlan.txt`, in
@@ -223,4 +211,4 @@ the history up to CommonLibraries dbc0e9d8f.
   their order may be what their output relies on.
 - No ring buffer or deque that pushes at the front, until something needs one; no Write and Read for the queue.
 - No AND, OR or XOR of two bit arrays: nothing was found that needs them.
-- The hash maps have no CMapAccess-style family (PutIntInt and the rest).
+- The hash maps have no CMapAccess-style family (PutIntInt and the rest), and no multimap mode.

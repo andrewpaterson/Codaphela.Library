@@ -43,6 +43,9 @@ this one clips its extra decimals and sets underflow.
 Measured on the W65C816 simulator, 2026-10-30: TestNumber took 70.3G instructions with a digit a char and 13.0G in
 packed BCD.
 
+Packed BCD replaced that layout of a digit a char, rather than assembly helpers or a compiler idiom for it, because
+the W65C816 has a decimal mode.  Further speed work tunes its C++ and keeps the packed BCD.
+
 ## Line geometry
 
 The classes in [`BaseLib/Line.h`] and its neighbours are Logicim's net.common.geometry package, ported for building
@@ -75,14 +78,6 @@ Where the port differs from Logicim:
   the port keeps the same insertion order, so the lines come out in the same order.
 - [`CPositions`] and [`CLinePositionCache`] find a column or a row by a [`CHashMapIntTemplate`] of indexes into
   arrays; the [`CLine`] pointers the cache returns are good only until it next changes.
-
-## Decisions
-
-- [`CNumber`] is packed BCD (2026-10-30, on being reminded that the W65C816 has a decimal mode), chosen
-  over assembly helpers or a compiler idiom for the old layout of a digit a char; then "keep the packed BCD and
-  continue tuning its C++".
-- The line geometry is a port of Logicim's package into BaseLib (2026-10-23: "required for creating Traces
-  and the only outstanding common classes"), keeping its names and its iteration orders.
 
 ## Not done
 

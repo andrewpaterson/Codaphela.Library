@@ -214,13 +214,14 @@ offscreen and read back into an image, which a canvas draw blitted onto the wind
 screen: measured on 2026-12-07 (Vulkan.txt's Measured), Goober's paint in WindowInputTester took 2.4 ms that way at 1280
 by 701, a frame every 17.7 ms.
 
-My decisions (2026-11-14): a window presents all of its client area through a Vulkan swapchain, not a child
-window per 3D view, which would cover WindowLib's popups, menus, tool tips and docking guides; Vulkan becomes the
-renderer for every native canvas, with the software backends kept for machines without Vulkan 1.3 and for tests; and
-nothing outside a native canvas touches its pixels: a drawer draws its own image, or writes every pixel of an area
-it borrows ([`CCanvas::BeginPixels`]), and reading pixels is only for snapshots, redraw checks and tests.
-The plan's first step put that API on the software canvases, WinRefLib poisoning a locked area to catch a drawer that
-reads or misses pixels.
+A window presents all of its client area through one Vulkan swapchain, not a child window per 3D view, which would
+cover WindowLib's popups, menus, tool tips and docking guides.  Vulkan is the renderer for every native canvas; the
+software backends stay for machines without Vulkan 1.3 and for tests.
+
+Nothing outside a native canvas touches its pixels: a drawer draws its own image, or writes every pixel of an area it
+borrows ([`CCanvas::BeginPixels`]), and pixels are read back only for snapshots, redraw checks and tests.  The plan's
+first step put that API on the software canvases, and WinRefLib poisons a locked area to catch a drawer that reads or
+misses pixels.
 
 VulkanWindowLib holds the native classes on Vulkan, over VulkanLib's device ([`VulkanLib/VulkanDevice.h`]), which a
 scene's renderer can share.  Vulkan's headers are Khronos's, copied into `ThirdParty/Vulkan-Headers`, so nothing needs
@@ -311,18 +312,6 @@ The window is laid out and painted again at its new size.  On Vulkan the swapcha
 - A reference window ticks every pass of its loop unless its factory waits for events
   ([`CWinRefWindowFactory::SetWaitForEvents`]); a test of something that happens only on an event, a dialog that
   waits for its answer, wants it.
-
-## Decisions
-
-- Raw input on Windows, not window messages, for keys and buttons (2026-10-21).
-- X11Lib is plain Xlib, a simple library (2026-10-22, Xlib chosen over SDL, GLFW and xcb).
-- X input is faked as Windows raw input, so one set of device descriptions and one keyboard map serve every platform.
-- Canvases are memory WindowLib draws into directly, never the platform's drawing; the platform only presents.
-- The window factory is an object, held by everything it made, so it is freed after them.
-- Vulkan as the renderer of every native canvas, presenting through a swapchain per window, with the software
-  backends kept (2026-11-14; built on Windows and X11, the programs' default unless given `-gdi`).
-- Fullscreen is borderless over the monitor, never a change of the display's mode, a feature any program can use,
-  starting in a window (2026-12-08, for Into Oblivion X's Alt+Enter).
 
 ## Not done
 

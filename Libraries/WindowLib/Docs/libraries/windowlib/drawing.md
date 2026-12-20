@@ -1,7 +1,9 @@
 # Drawing and Speed
 
-A window is painted when something changed, at most 60 times a second.  A paint lays the window out only if its
-layout was invalidated or its size changed, then draws only what was damaged, then presents only that.  Everything
+A window is painted when something changed, at most 60 times a second by default
+([`WINDOW_DEFAULT_FRAMES_PER_SECOND`]): at 30 a key typed just after a paint waited up to 34 ms, and a frame takes
+well under 17 ms.  A paint lays the window out only if its layout was invalidated or its size changed, then draws
+only what was damaged, then presents only that.  Everything
 that changes how a component looks has to say so; [`CWindow::SetVerifyRedraw`] checks that it did.
 
 ## A paint
@@ -182,24 +184,9 @@ Damage-only redraw was chosen from counting what changes: of 3.4 M pixels a fram
 a tree 12.6 K, a menu 27 K, scrolling 21-74 K, an idle frame none (a caret blink 21 pixels).  A caret blink costs
 0.0013 ms and a 1x21 present about 0.1 ms, against 19-22 ms for drawing the whole window.
 
-Typing's own cost is in [The Text Area](text-area.md#decisions).  The profiles were taken with `perf` on the main
-thread only (`--tid`), as the IDE's indexing threads swamp the samples, and the CPU's powersave governor swings paint
-times about three times with the clock: compare builds on pinned cores.
-
-## Decisions
-
-- The caret blinks as IntelliJ's, every 500 ms, forever, drawn by the window as an overlay and blinked by patching
-  its pixels (I asked, 2026-11-06).
-- Partial redraw (I asked, 2026-11-07): damage areas, retained canvases, verify mode.  On in every application
-  since 2026-11-07.
-- Printable keys don't lay the window out; commands, chords, buttons, the wheel and modifiers still do (2026-11-07; the
-  old rule that every key lays out was dropped for typed characters only).
-- Text area rows are found by hashing bands, not by tracking edits (2026-11-07; reason above).
-- Not done because they wouldn't pay (2026-11-07): culling sprite maps (the maps draw in 1 ms with the visible
-  canvas), passing the clip down further (2% of paint time), writing only the changed tile rows (0.8 of 3.3 ms a
-  key).
-- Windows paint at up to 60 frames a second by default ([`WINDOW_DEFAULT_FRAMES_PER_SECOND`], 2026-11-07): at 30 a key
-  typed just after a paint waited up to 34 ms, and a frame takes well under 17 ms.
+Typing's own cost is in [The Text Area](text-area.md#what-typing-costs).  The profiles were taken with `perf` on
+the main thread only (`--tid`), as the IDE's indexing threads swamp the samples, and the CPU's powersave governor
+swings paint times about three times with the clock: compare builds on pinned cores.
 
 ## Not done
 
@@ -210,6 +197,8 @@ times about three times with the clock: compare builds on pinned cores.
 - The first capital after Shift lays the window out once (the held-back Shift press).
 - Large files cost about 3 ms a key ([The Text Area](text-area.md#not-done)).
 - The code editor's gutter is made again whenever the line count changes.
+- Three changes that wouldn't pay: culling sprite maps (the maps draw in 1 ms with the visible canvas), passing the
+  clip down further (2% of paint time), and writing only the changed tile rows (0.8 of 3.3 ms a key).
 - LogiCim's circuit canvas draws all of itself every paint ([`CCanvas::SetDrawnEveryPaint`]); drawing less needs
   change tracking in LogicimLib.
 - Partial redraw hasn't been checked by hand in LogiCim, the HCP65 emulator and tester, or WindowInputTester;

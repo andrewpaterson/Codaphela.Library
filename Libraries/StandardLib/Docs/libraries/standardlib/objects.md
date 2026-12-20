@@ -135,8 +135,8 @@ it.  The root's is 0.  The other values are:
 | -3 | [`EMBEDDED_DIST_TO_ROOT`] | an embedded object's own: read its container's |
 | -4 | [`HELD_FROM_STACK_DIST_TO_ROOT`] | unattached and known held from the stack ([Holding from the stack](#holding-from-the-stack)); read as -1 |
 
-The distances are exact: each is what a breadth first search from the root would give.  They are kept as pointers
-change, by [`CDistCalculator`], never worked out from scratch.
+The distances are exact: each is what a breadth first search from the root would give, not any valid path.  They are
+kept as pointers change, by [`CDistCalculator`], never worked out from scratch.
 
 **A from is added** ([`CEmbeddedObject::AddHeapFrom`]).  If the from is attached, [`CDistCalculator::FromAdded`] gives
 the object the from's distance plus one, if that is shorter.  An object that got closer in turn gives its distance
@@ -291,11 +291,11 @@ index order, ignoring Nes pointers: a window could be freed before its canvas, w
 
 ### Objects and collections apart
 
-Loading a big collection was quadratic: remapping a hollow's froms onto the loaded object, and validating froms,
-asked each holder whether it pointed at the object, and a collection answered by scanning all its elements.  My design
-(2026-10-22) was to split an object's heap froms into froms from objects and froms from collections,
-and later to have the collections know where each member is.  The split came first
-(`TestObjectHeapFromsObjectsAndCollections` in [`TestStandardLib/TestObject.cpp`]).
+Loading a big collection was quadratic: remapping a hollow's froms onto the loaded object, and validating froms, asked
+each holder whether it pointed at the object, and a collection answered by scanning all its elements.  My design
+(2026-10-22) was to split an object's heap froms into froms from objects and froms from collections, and later to have
+the collections know where each member is.  The split came first (`TestObjectHeapFromsObjectsAndCollections` in
+[`TestStandardLib/TestObject.cpp`]).  Sorted lookup in sets and maps, the other way to it, is too complex.
 
 ### Member locations
 
@@ -316,14 +316,14 @@ froms, and only the last can free the object ([`CCollection::RemoveObjectCopiesT
 
 ### Hubs
 
-A hub is an object with thousands of froms: a window that every component points back at.  Once an object has 64
-heap froms it gets an [`SHeapFromHub`] ([`CEmbeddedObject::mpsHub`]): where each from is in its arrays, so unlinking
-one isn't a search; and a from that was closer to the root the last time one was asked for
+A hub is an object with thousands of froms: a window that every component points back at.  Once an object has 64 heap
+froms it gets an [`SHeapFromHub`] ([`CEmbeddedObject::mpsHub`]): where each from is in its arrays, so unlinking one
+isn't a search; and a from that was closer to the root the last time one was asked for
 ([`CBaseObject::HasHeapFromCloserThan`] starts there and stops at the first).  It goes again below 32 froms.
 Profiling showed the cost was mostly [`CDistCalculator::HasCloserFrom`] scanning every from (about 56%), more than the
-unlinking (about 35%).  I chose one pointer on every object for this (2026-11-05), which made every object 8
-bytes bigger on 64-bit hosts.  At depth 9 of the speed tests, letting go of a hub went from 533 to 1 ms and freeing a
-batch from 4966 to 1776 ms (2026-11-05, host).
+unlinking (about 35%).  I chose one pointer on every object for this, rather than a table elsewhere (2026-11-05),
+which made every object 8 bytes bigger on 64-bit hosts.  At depth 9 of the speed tests, letting go of a hub went from
+533 to 1 ms and freeing a batch from 4966 to 1776 ms (2026-11-05, host).
 
 ## Unknown collections
 
@@ -441,33 +441,6 @@ moved from the objects into one [`CDistCalculator`], the objects keeping only ac
 distances and flags; walk stamps replaced the walk flags; [`CObjects::FromRemoved`] replaced seven free entry points;
 the kill order stopped sorting by address; embedded objects read their container's distance and flags instead of
 copies; and the hubs, member locations and known-held distances above were added.  Dead paths went with it.
-
-## Decisions
-
-- Distances to the root stay exact shortest paths; no "any valid path" relaxation (2026-11-03).
-- A [`Ptr`] lives on the stack or as a field of a [`CObject`], nowhere else, and whatever holds one is an object
-  (2026-11-03).
-- Froms from objects and from collections are kept apart, and collections know where their members are; sorted
-  lookup in sets and maps instead was rejected as too complex (2026-10-22).  The locations are kept on the
-  collection side, not as hints on the objects (2026-11-05).
-- Hubs get one pointer on every object, rather than a table elsewhere (2026-11-05).
-- Known held from the stack is by age, not a distance to the stack: distances renumber subtrees (2026-11-05, after
-  I asked for a distance and it was measured).
-- `DIRTY` is the container's: embedded objects share it (2026-11-05).
-- Loaded objects start unattached and distances aren't in the file format (2026-11-04: "Remove the unused
-  distances from the written file").
-- Objects are freed in the order found, not by address, so `Free`s run in the same order everywhere (2026-11-05).
-- Makers of native resources are objects, held by Nes [`Ptr`] from what they make (2026-11-16, I chose
-  "factory as an object").
-- Field descriptions are a file's choice, written once a class for all its objects, and never the database's
-  (2026-12-19, the user, `EditorPlan.txt` E3).
-- Objects that are never saved are transient, a mark on their class rather than on the pointers to them, so every
-  pointer to one is written as NULL without its holder saying so (2026-12-19).  Saving one directly is a logged error,
-  and a saved class embedding a transient one is refused (2026-12-19).
-- Flushing a transient object directly is a logged error too, and write-through skips transient objects in
-  `LogicalDirty` rather than having `Flush` pass them by quietly (2026-12-20, the user, "Skip in LogicalDirty").
-- A saved object is still marked dirty when its pointer changes between NULL and a transient object, though what it
-  writes doesn't change: pointer assignment stays as fast as it is (2026-12-20, the user, "Leave it as is").
 
 ## Not done
 

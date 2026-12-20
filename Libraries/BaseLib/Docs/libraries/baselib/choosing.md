@@ -7,22 +7,6 @@ text parsing, files, threads) is on [Existing Facilities](../facilities.md).
 
 The costs here were read from the code, not measured: they say what an operation allocates, copies and compares.
 
-## What is most often got wrong
-
-A survey of seven libraries (CommonLibraries' `ExistingFacilitiesPlan.txt`, 2026-12-13) found these, most common
-first:
-
-| Written | Use | Why |
-|---|---|---|
-| A loop of string compares over a fixed list of words ("is this a keyword", "which enumerator is this name") | [`IsStringInList`] (whether), [`FindStringInList`] (which), [`FindPrefixInList`], [`FindSuffixInList`], [`FindStringInTable`] ([`BaseLib/StringHelper.h`]) | One call that says what it does.  Not a container: the list is a `static const char*` array, or a field of a table's rows. |
-| A [`CMapStringInt`] (or [`CMapStringString`], [`CMapStringTemplate`]) | [`CHashMapString`]`<V>`; [`CHashSetString`] when the value is only "seen" | The sorted map allocates each key apart and finds one by a binary search of string compares through a function pointer; the hash map hashes once and compares once. |
-| [`CArrayChars::AddIfUnique`] in a loop, to gather distinct names | [`CHashSetString`]; its entries are in the order added and each has an index | AddIfUnique compares the new text with every text held: gathering n names costs n² / 2 compares. |
-| Numbers made into text ("file:line") to be a string map's key | [`CHashMapLongTemplate`]`<V>`, the numbers packed into the key (`(file << 32) | line`) | No text is built, allocated or compared for each lookup. |
-| Records kept as twos or threes of numbers in a [`CArrayInt`], read by `i * 2` and `i * 2 + 1` | A struct, and [`CArrayTemplate`] of it | The fields have names, a sort is one call with a compare function, and a field added doesn't change every index. |
-| `psNext` in a struct, walked by hand | [`CArrayTemplatePtr`] if the order is only added to; [`CLinkedListTemplate`] if elements leave the middle | The list by hand has its own insert, remove and walk to get wrong, and nothing else can take it. |
-| `malloc` of a scratch array, freed at the function's end | [`CArrayTemplate`] (Init, Kill); [`CStackMemory`] for bytes that usually fit on the stack | The array counts and frees itself; CStackMemory allocates only past its size. |
-| `malloc(sizeof(T))` and a cast | [`NewMalloc`] ([`BaseLib/ConstructorCall.h`]) | A class with virtual functions needs its table set; NewMalloc does it. |
-
 ## By need
 
 ### A sequence
@@ -67,6 +51,21 @@ build to build may walk one; it need not be a sorted map for that.
 forms are needed ([`CArrayLargeTemplate`], [Size policies](containers.md#size-policies)).  A hash table's slot is
 2 bytes.  Memory is the limit before speed: the trie and a sorted map's allocation for each entry cost the most.
 
+## What is most often got wrong
+
+| Written | Use | Why |
+|---|---|---|
+| A loop of string compares over a fixed list of words ("is this a keyword", "which enumerator is this name") | [`IsStringInList`] (whether), [`FindStringInList`] (which), [`FindPrefixInList`], [`FindSuffixInList`], [`FindStringInTable`] ([`BaseLib/StringHelper.h`]) | One call that says what it does.  Not a container: the list is a `static const char*` array, or a field of a table's rows. |
+| A [`CMapStringInt`] (or [`CMapStringString`], [`CMapStringTemplate`]) | [`CHashMapString`]`<V>`; [`CHashSetString`] when the value is only "seen" | The sorted map allocates each key apart and finds one by a binary search of string compares through a function pointer; the hash map hashes once and compares once. |
+| [`CArrayChars::AddIfUnique`] in a loop, to gather distinct names | [`CHashSetString`]; its entries are in the order added and each has an index | AddIfUnique compares the new text with every text held: gathering n names costs n² / 2 compares. |
+| Numbers made into text ("file:line") to be a string map's key | [`CHashMapLongTemplate`]`<V>`, the numbers packed into the key (`(file << 32) | line`) | No text is built, allocated or compared for each lookup. |
+| Records kept as twos or threes of numbers in a [`CArrayInt`], read by `i * 2` and `i * 2 + 1` | A struct, and [`CArrayTemplate`] of it | The fields have names, a sort is one call with a compare function, and a field added doesn't change every index. |
+| `psNext` in a struct, walked by hand | [`CArrayTemplatePtr`] if the order is only added to; [`CLinkedListTemplate`] if elements leave the middle | The list by hand has its own insert, remove and walk to get wrong, and nothing else can take it. |
+| `malloc` of a scratch array, freed at the function's end | [`CArrayTemplate`] (Init, Kill); [`CStackMemory`] for bytes that usually fit on the stack | The array counts and frees itself; CStackMemory allocates only past its size. |
+| `malloc(sizeof(T))` and a cast | [`NewMalloc`] ([`BaseLib/ConstructorCall.h`]) | A class with virtual functions needs its table set; NewMalloc does it. |
+
+The project's own loops of string compares over a fixed list call the word-in-a-list helpers now.
+
 ## Every container class
 
 Every class declared in a BaseLib header whose name starts Array, Map, Hash, Index, List, LinkedList, Set, Tree or
@@ -76,7 +75,8 @@ row, and its place above, when it is written.
 - **Use**: for the need given.
 - **Ordered only**: a sorted map or set; right only where the keys are walked in order.
 - **Prefixes only**: the trie; right only for prefix look-ups or keys walked in byte order.
-- **Not for new code**: what to use is named.  Code that has one keeps it until it is changed for a reason.
+- **Not for new code**: what to use is named.  Code that has one keeps it until it is changed for a reason:
+  InspectionLib's 52 sorted string maps stay until their change is asked for.
 - **Part**: a base, a node or a wrapper of another class; not declared on its own.
 - **Storage**: the Codabase's files ([The Codabase](codabase.md)); not a container to choose.
 - **Unused**: nothing outside BaseLib and its tests uses it (2026-12-13).  Ask before building on it: it has had
@@ -220,10 +220,3 @@ row, and its place above, when it is written.
 | [`CSetTemplate`] | Ordered only | a set walked in its keys' order; else [`CHashSetTemplate`] |
 | [`CTreeBlock`] | Unused | only its test uses it |
 | [`CTreeTemplate`] | Use | a tree of parents and children (a hierarchy, not a search tree) |
-
-## Decisions
-
-- [`CMapStringInt`], [`CMapStringString`] and [`CMapStringTemplate`] are not for new code; [`CHashMapString`] and
-  [`CHashSetString`] are used for text keys.  InspectionLib's 52 sorted string maps stay until asked for
-  (2026-12-13).
-- BaseLib has the word-in-a-list helpers, and the loops that did it by hand call them (2026-12-13).

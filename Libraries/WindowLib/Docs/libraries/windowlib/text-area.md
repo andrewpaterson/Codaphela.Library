@@ -6,9 +6,10 @@
 the caret is kept in view and a page is the view's height.  [`CCodeEditor`] puts a gutter of line numbers beside
 one, and [`CTextField`] shares its editing.
 
-The text area was one class of 5,200 lines doing seven jobs.  It is now a thin canvas over the parts below, and the
-parts that don't draw anything are in BaseLib, so the same editing runs in a text field and is tested without a
-window.
+The text area was one class of 5,200 lines doing seven jobs, and the text field duplicated its undo, caret, editing
+and input.  It is now a thin canvas over the parts below, and the parts that don't draw anything are in BaseLib, so
+the same editing runs in a text field and is tested without a window.  The old `CPlainTextEditor` and `CTextEditor`
+were deleted; the public [`CTextArea`] API used by the IDE, LogiCim and WindowInputTester was kept.
 
 ## The parts
 
@@ -119,6 +120,9 @@ have one list.  The keys go to [`CTextEditing`] directly, as commands; the point
 - Paste from History (Control+Shift+V) asks [`CClipboardHistory`]'s chooser which earlier text to paste, at the next
   tick as it shows a dialog.
 
+Redo is Control+Shift+Z, as IntelliJ's; Control+Y is Delete Line, never Redo; Cut Line has no key of its own: it is
+Control+X with nothing selected.  Applications supply their own keymaps.
+
 A single line text has no up and down, pages, tabs, line feeds or line commands; they are left to the parent.  The
 text editing commands keep the window's layout ([`CInputAction::SetKeepsLayout`]): a key that only moves the caret
 doesn't lay the window out.
@@ -162,6 +166,10 @@ A text area isn't laid out when it is made, only when it is first drawn or asked
 with.  The IDE makes an editor tab for every file a refactoring edits, behind the others, for its undo and its
 unsaved mark; laying each out as it was made was 88% of a Rename of 156 places in 34 files.  From the first layout on,
 it is laid out as it changes.
+
+Laying out late lets the IDE keep a tab for each file it edits, rather than editing files without tabs.  A Rename of
+156 places in 34 files went from 0.73-0.98 s to 0.10-0.11 s, and a Rename File of 105 `#include`s from 0.81-0.92 s to
+0.34-0.69 s (Release x64, three runs each).
 
 - **Sprites.**  The text is read into a [`CText`] in the faces, sizes and colours of a [`CFontFamily`], with the
   spans over the text area's style, and laid out by SupportLib's [`CTextLayout`] into a [`CSpriteMap`] of glyph
@@ -291,8 +299,22 @@ Changing marks, glyphs, bars or line components lays the editor out again withou
 ## The text field
 
 [`CTextField`] has its own [`CTextDocument`], a single line [`CTextEditing`] and a [`CTextEditingInput`] made
-without multi-line commands, so it edits, moves and undoes exactly as a text area does.  It draws its selection with
-a [`CTextMarksCanvasDraw`]; its caret, like the text area's, is drawn by the window.
+without multi-line commands, so it edits, moves and undoes exactly as a text area does: Home is smart;
+Control+Backspace and Control+Delete delete a selection; overwrite replaces a tab character; a right press outside the
+selection moves the caret; and pointer positions step by whole UTF-8 characters.  It draws its selection with a
+[`CTextMarksCanvasDraw`]; its caret, like the text area's, is drawn by the window.
+
+## What typing costs
+
+Typing in the IDE's tiled editors was made faster in two steps (Release, median of 100 keys, 2026-11-07):
+
+- The tile rewrite: a key in a 9.9 KB file went from 19.6 to 3.2 ms, of which the tile write from 17.4 to 0.8 ms,
+  and in a 104 KB file from 187 to 18.5 ms.
+- The stop starts ([`CTextAreaLayout::FindStopStarts`]): a key in the 104 KB file went from 7.4 to 4.6 ms at full
+  clock.
+
+Two other changes aren't made.  Writing only the changed tile rows would save at most 0.8 of 3.3 ms, and incremental
+text layout isn't needed while 99% of the repositories' sources are under 47 KB.
 
 ## Tests
 
@@ -305,44 +327,13 @@ a [`CTextMarksCanvasDraw`]; its caret, like the text area's, is drawn by the win
 | [`TestWindowLib/TestCodeEditor.cpp`], [`TestWindowLib/TestTextField.cpp`] | The gutter, line components, change bars; the field on the shared editing. |
 | [`TestSupportLib/TestMaps.cpp`] | Tile rows, the tile writer, blits after edits and in scrolled viewports, tiles equal to sprites. |
 
-## Decisions
-
-- Word wrap is off by default (2026-10-21).
-- A text area's required size is its laid out text's; word wrapped, its required width is -1 (2026-10-21).
-- Decorations on tiles are drawn where [`CTextLayout::DecorateLine`] puts them, running into the next cells, not cut
-  to the cell (2026-11-03).
-- Tiles are plain data in a deduplicated cel table, not a [`Ptr`] per tile: setting a tile with pointers was
-  quadratic (2026-11-03).
-- The full split (2026-11-07): [`CTextDocument`] and [`CTextEditing`] in BaseLib, graphics-free like
-  [`CTextUndo`] and [`CTextNavigation`], shared by [`CTextArea`] and [`CTextField`] with one input-action list;
-  [`CTextAreaLayout`] for rows, sprites and tiles; the canvas thin.  The old `CPlainTextEditor` and `CTextEditor`
-  were deleted.  Style payloads stay in WindowLib, keyed by range.  The public [`CTextArea`] API used by the IDE,
-  LogiCim and WindowInputTester was kept.  Reason: 5,200 lines doing seven jobs, and the text field duplicating
-  undo, caret, editing and input.
-- [`CTextField`] behaves as the text area does (2026-11-07, I accepted the changes): smart Home;
-  Control+Backspace and Control+Delete delete a selection; overwrite replaces a tab character; a right press outside
-  the selection moves the caret; and pointer positions step by whole UTF-8 characters.
-- Editing keys (2026-11-07): Redo is Control+Shift+Z, as IntelliJ's; Control+Y is Delete Line, never Redo;
-  Cut Line has no key of its own: it is Control+X with nothing selected.  Applications supply their own keymaps.
-- The tile writer caches tile values in 256-code-point pages for all of Unicode, not an ASCII table (2026-11-07).
-- Typing cost: the tile rewrite was fixed (a key in a 9.9 KB file 19.6 to 3.2 ms, of which the tile write 17.4 to
-  0.8 ms; 104 KB file 187 to 18.5 ms; Release, median of 100 keys, 2026-11-07), then the stop starts
-  ([`CTextAreaLayout::FindStopStarts`], 104 KB file 7.4 to 4.6 ms at full clock).  Writing only the changed tile
-  rows would save at most 0.8 of 3.3 ms, and incremental text layout isn't needed while 99% of the repositories'
-  sources are under 47 KB: I chose the stop starts fix and neither of the others (2026-11-07).
-- A text area is laid out when first drawn or asked its size or rows, not when it is made (2026-12-14, the user's
-  answer to CommonLibraries' `ExistingFacilitiesPlan.txt` question 19, over editing the IDE's files without tabs): a
-  Rename of 156 places in 34 files went from 0.73-0.98 s to 0.10-0.11 s, Rename File of 105 `#include`s from
-  0.81-0.92 s to 0.34-0.69 s (Release x64, three runs each).
-- Rows are redrawn by comparing hashes of what each row draws, not by tracking edits: the IDE clears and re-adds
-  every span when it recolours, and the gutter its backgrounds, so exact edit tracking would redraw everything
-  anyway (2026-11-07).
-
 ## Not done
 
 - Every edit reads and lays out the whole text again, and writes the whole tile layer: about 3 ms a key in a 104 KB
   file (stops and map, tile write, spans).  Incremental layout would fix it; not needed yet.
 - The gutter's text is made again, every line number, whenever the number of lines changes (each line feed).
 - Bold, italic and size spans don't show in tiled text.
+- Writing only the tile rows an edit changed: it would save at most 0.8 of 3.3 ms a key
+  ([What typing costs](#what-typing-costs)).
 - A text area can't be saved ([`CTextArea::Save`] returns false).  Tile maps and image cels, which it draws with,
   can't be saved either; making them saveable needs a decision about their blitters, cache and viewport.

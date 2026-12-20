@@ -230,22 +230,6 @@ left out of Size16 builds, as RenderLib's cooked mesh lists count with a size.
 [`SupportLib/ShapePlan.txt`]). The code's comments and ShapePlan cite its sections and steps, so it is kept as that
 record.
 
-## Decisions
-
-- Dual contouring on an octree with a plane fit for each vertex, not plain marching cubes, so a V, a mitred elbow or
-  a cube's edge keeps its crease; detail goes where the shape needs it (2026-11-15).
-- Spheres, cylinders, cubes and convex hulls must all work, and so must what is made by joining and cutting them
-  (2026-11-15).
-- Marching cubes is built as the baseline, without MC33's cases (2026-11-15).
-- The shape is a [`CShape`] and the isosurface takes a `Ptr<CShape>` (my decision in ShapePlan).
-- The 3x3 symmetric Jacobi solver is in BaseLib (2026-11-15).
-- The fit's cut off is a hundredth of A'A's largest eigenvalue, and the vertex stays clamped in its cell
-  (2026-11-15, measured).
-- Normals come from the shape (CMeshShapeNormals). I first took [`CMeshMergeNormals`] after flat faces
-  (2026-11-15), then judged the shape's normals much better the same day.
-- A closed [`CMesh`] as a shape (closest triangle through a spatial index) waits until something needs it: it is far
-  slower than the shapes above.
-
 ## Not done
 
 - Corner distances aren't shared between neighbouring cells.
@@ -257,3 +241,5 @@ record.
 - Threads: cells are independent once their corners are known, so the octree's leaves could be done on [`CJobs`].
 - Level of detail between blocks of an octree made separately (Transvoxel, Lengyel 2010) waits for something big
   enough to need it.
+- A closed [`CMesh`] as a shape (the closest triangle through a spatial index) waits until something needs it: it is
+  far slower than the shapes above.  It is `CMeshShape` in [Shapes](../supportlib/shapes.md#not-done).

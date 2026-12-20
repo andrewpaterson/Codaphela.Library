@@ -178,26 +178,6 @@ W65C816 in their `65` suites.
 | [`TestSupportLib/TestSupportLib/TestShapeCombination.cpp`] | Each combination a bound against a surface sampled on a grid (bisected where Contains changes), a graph freed with what holds it, Save and Load.  With the largest scale the transform fails it. |
 | [`TestSupportLib/TestSupportLib/TestConvexHull.cpp`] | A box's points make a hull whose distance is the box's inside exactly and no more outside; planes, corners and distances the same saved and read back. |
 
-## Decisions
-
-1. The base is [`CShape`]; it is a [`CObject`], and every shape extends it (2026-11-15).
-2. The 2009 collision classes are not repaired: the five-layer model replaces them and they are deleted (2026-11-15).
-   I asked what Claude would do given a free hand and took the model whole.
-3. Value geometry is plain classes in BaseLib with no pointers and no [`CObject`], so arrays, free lists, per-frame
-   render data and RasterLib can hold them (2026-11-15).
-4. Distance is negative inside, positive outside, and exactly zero is outside, for the value classes and the shapes
-   alike; Distance may be a bound but never more than the true distance, and [`CShape::IsExact`] says which
-   (2026-11-15).
-5. The procedural mesh editors stay mesh editors and pair with primitive shapes; "shape" means only [`CShape`], so
-   MeshPolygonShape.h became MeshPolygonCut.h (2026-11-15).
-6. There are no open shapes (2026-11-15).
-7. Mesh modifiers are [`CObject`]s, so a modifier can hold a [`Ptr`] to a shape (2026-11-15, CommonLibraries
-   c94c16cd8).
-8. A transform scales back by its smallest scale, not its largest as the plan first said: only that is a bound
-   (2026-11-15).
-9. A mesh's own distance (`CMeshShape`) and the bounding fits wait until collision, picking or culling needs them
-   (2026-11-15).
-
 ## Not done
 
 - `CMeshShape` (plan step 9): a closed mesh's distance, the closest face through a bounding volume hierarchy over its

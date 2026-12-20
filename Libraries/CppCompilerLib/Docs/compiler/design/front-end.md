@@ -7,9 +7,10 @@ for the [IR front end](ir.md) to write.  [Inside the Compiler](../inside.md) lis
 someone who will change it.
 
 The library started on 2026-10-21 as CppParserLib, a parser for the IDE's syntax highlighting, and grew into the
-compiler.  My decisions that day still shape it: a hand-written recursive descent parser that looks names up
-as it parses, a semantic pass kept apart from the parser, a syntax tree that keeps where each node came from in the
-tokens, and the IDE as the first consumer.  The same code runs in a build and in the IDE's check of a file
+compiler.  It replaced the old parser, which worked on the raw text, and kept its tokeniser.  My decisions that day
+still shape it: a hand-written recursive descent parser that looks names up as it parses, a semantic pass kept apart
+from the parser, a syntax tree that keeps where each node came from in the tokens, and the IDE as the first
+consumer.  The same code runs in a build and in the IDE's check of a file
 ([`CCPPSemanticPass`]), so anything the front end gets wrong shows in both.
 
 ## Stages and their errors
@@ -46,8 +47,11 @@ TestCPP65HeaderCacheBaseLib TestPreprocessorMacroPlaces -->
 
 [`CCPPPreprocessor`] works a line at a time, as a C preprocessor does, but its macro expansion was rewritten on
 2026-10-21 (my choice over mending the old one, which had no rescanning or hide sets and crashed on the
-C standard's 6.10.3.5 examples).  It reads from a stack of sources, [`SPPSource`]: a file, a macro's replacement or an
-argument, so a macro's expansion is read before the rest of the line that invoked it and rescanning crosses lines.
+C standard's 6.10.3.5 examples).  The rest of the old preprocessor was kept: the project, the library, the header
+maps, directive tokenising and the conditional stack.
+
+It reads from a stack of sources, [`SPPSource`]: a file, a macro's replacement or an argument, so a macro's
+expansion is read before the rest of the line that invoked it and rescanning crosses lines.
 A macro being expanded is disabled while its source is read, and a token that named a disabled macro is marked
 [`PTF_NO_EXPAND`] so it is never expanded later, as clang does, rather than carrying hide sets.  Placemarkers, GNU's
 `, ## __VA_ARGS__`, `_Pragma` and `__LINE__` as g++ gives it are all there.  `#if` is
@@ -413,7 +417,11 @@ Each fundamental type is a type of its own however wide ([`SCPP65Type`] has its 
 different on the 65C64 though both are 32 bits, as are `short` and `int` on the W65C816.  Until 2026-11-18 the
 compiler's types were its sizes.  I asked for each to have its own identity, so they overload, specialise templates,
 are caught and named apart, and labels use the Itanium codes ([Names](../inside.md#names)).  Promotions and the usual
-arithmetic conversions go by rank ([`CCPP65Types::Promote`], [`CCPP65Types::Arithmetic`]).
+arithmetic conversions go by rank ([`CCPP65Types::Promote`], [`CCPP65Types::Arithmetic`]).  Libc65's fixed width
+types are `int` where `int` is that wide; the W65C816's 16 bit [`size_t`] is in [W65C816 Back End
+Design](w65c816.md#widths-int-size-and-lsize).
+
+A member function's `const` is part of its type.
 
 `std::nullptr_t` is a type of its own too ([`CPP65TK_NullPointer`]).  It converts to any pointer or pointer to a
 member, and to `bool` only where it directly initialises one or is tested
@@ -523,6 +531,10 @@ its own virtual functions.  One difference from Itanium was kept: a nearly empty
 sharing the vtable pointer, which would complicate construction vtables and thunks to save 4 bytes in rare classes.
 Layouts were compared with `g++ -m32`'s and kept in `TestCPP65GeneratorVirtualBaseLayouts`.
 
+A function that overrides a base class's virtual function without `override` or `final` is warned about, as g++'s
+`-Wsuggest-override` does; a destructor isn't.  The warning is on by default (`mbWarnMissingOverride` in
+[`CCPPCompileOptions`]).
+
 A class keeps its own member functions ([`CCPPClass::mapcMembers`]), so another class's declared between them doesn't
 hide its copy or converting constructor, an `explicit` constructor isn't a conversion, and its virtual functions
 override in its vtable and a secondary base's.  Constructors inherited with `using B::B;` are the base's, but for those
@@ -553,8 +565,10 @@ class's `operator delete` and size (I chose it over type info at run time, 2026-
 ## Exceptions
 
 Exceptions were built by another session, 2026-11-18 to 20, behind a build option that is off by default
-([`CCPPCompileOptions::mbExceptions`]): off, `throw` and `try` are errors and no program's bytes or cycles change.  What
-the option does and costs for a program is in [Supported C++](../language.md#exceptions).
+([`CCPPCompileOptions::mbExceptions`]): off, `throw` and `try` are errors and no program's bytes or cycles change, and
+a program that wants them opts in.  What the option does and costs for a program is in [Supported
+C++](../language.md#exceptions).  The IDE checks a file with its build configuration's options, made by the build's
+own code.
 
 The scheme is a second way out of each call.  A function that throws returns as it always does, with the carry flag
 set; the caller tests the carry after any call that may throw and branches to code that destroys what it made and
@@ -579,18 +593,27 @@ The runtime is Libc65's ([`Libc65/exception.cpp`]): C functions the front end ca
 Matching a handler reads the same type infos as `dynamic_cast`.  Assembly called from C++ in a program with exceptions
 must be declared `noexcept`, as it leaves the carry as it falls; the build says which isn't.
 
+- A function that returns without throwing returns with the carry clear.
+- No exception crosses an interrupt or a kernal call.
+- Dynamic exception specifications, `throw(...)` lists, are built.
+- The scheme was made faster only where a change saved more than 5% in size or 2% in time, and no further once the
+  65C64's stubs were shared.
+
 [`CppCompilerLib/ExceptionsPlan.txt`] was built in full (its stage 10 being the IDE's refactorings); it is kept only
 as the record code cites by step.
 
 ## C++14 compliance
 
-The aim (2026-11-19) is a freestanding C++14 implementation first and the standard library after.  It is
+The aim (2026-11-19) is a freestanding C++14 implementation first and the standard library after.  No project uses
+the C++ standard libraries or includes their source, and Libc65 stays the C library.  Compliance is
 measured by `HCP65/Tests/TestCppCompiler65Lib/TestCppCompiler65Lib/TestCPPConformance.cpp`: groups of small programs, each
 returning a number made of bits or required to be refused, run on both processors.  The clause groups were written
 paragraph by paragraph from N4140, every case checked against `g++ -std=c++14 -pedantic-errors` first
 (`HCP65/Tests/TestCppCompiler65Lib/Conformance/clauses.py`), the older stage groups against the Microsoft compiler.  The way a
 clause was done: measure, show me the list worst first (wrong code, valid code refused, invalid code accepted),
 fix what I pick.  Where g++ and the standard's text disagree, g++ was followed and the case left out.
+
+Access control is enforced; what it broke in BaseLib and HCP65 was fixed with it (2026-11-15).
 
 | Groups | State on 2026-12-04 |
 |---|---|
@@ -602,7 +625,24 @@ fix what I pick.  Where g++ and the standard's text disagree, g++ was followed a
 What is left (owed checks on Windows, the freestanding headers, a few small things) is in
 [`CppCompilerLib/Cpp14CompliancePlan.txt`].  The record of the first compliance work, its numbered questions and how
 each stage was built, [`CppCompilerLib/CppParserTodo.txt`], is kept only as the record the sources cite by number;
-its rulings are below, by those numbers.
+its questions' answers are on this page and in the reference, under their subjects.
+
+Where the standard leaves the compiler a choice, it takes the answer most correct for the standard, whatever it
+costs in speed:
+
+- A static local's guard has three states, and reaching it while it is being made traps (`R_RecursiveInit`; [Objects
+  at Run Time](../reference/objects.md#static-local-guards)).
+- `thread_local` is static storage on its own exit list, run first.
+- `typeid(x).name()` is the type's C++ name.
+- A `const` integer of the enclosing scope may be used in a lambda without capturing it where it isn't odr-used.
+- Static objects are destroyed at exit in reverse order of construction, interleaved with [`atexit`] functions.
+
+The linker may drop an unused global that has a constructor, which is probably fine in most programs; the
+`KeepUnusedObjects` build option keeps them ([Start-up and Exit](../reference/startup.md#unused-objects)).
+
+Two of the Microsoft compiler's and C's leniencies are build options, off unless a project turns them on: `unsigned
+int(3)`, a cast of more than one word, and C's conversions, which are a project's option, not decided by a file's
+name ([Compile Options](../reference/options.md#casts-and-cs-conversions)).
 
 Deliberately not as the standard says (I accepted each, 2026-11-16 unless dated):
 
@@ -631,59 +671,6 @@ pages was checked against N4140's text, and the wrong ones corrected.
 The plan the reference was built from, [`CppCompilerLib/CompilerDocsPlan.txt`], is kept as the record the site's
 tools cite by step and decision, and for the bugs and questions found while the pages were written.
 
-## Decisions
-
-- The front end (2026-10-21): replace the old raw-text parser and keep the tokeniser; C++14 (N4140); a
-  hand-written recursive descent parser with name lookup as it parses, tentative parsing and precedence climbing; the
-  semantic pass separate; nodes in an arena with first and last tokens, types separate from syntax; the highlighter its
-  first consumer.  Windows system headers are skimmed, not compiled.
-- The macro expansion core was rewritten, not mended; the project, library, header maps, directive tokenising and
-  conditional stack were kept (2026-10-21).
-- One error class, [`CCPPErrors`], an instance for each stage (2026-10-23).
-- A function that overrides a base class's virtual function without `override` or `final` is warned about, as
-  g++'s `-Wsuggest-override` does, and the warning is on by default (`mbWarnMissingOverride` in
-  [`CCPPCompileOptions`]; 2026-11-16).  A destructor isn't warned about.
-- `__cplusplus` is `201402L` (2026-11-15).  `"%"PRId64` with no space is read as g++ reads it.
-- Access control is enforced, and what it broke in BaseLib and HCP65 was fixed with it (2026-11-15).
-- `constexpr` by running the IR, planned on its own (2026-11-15).
-- Virtual inheritance in scope and tested thoroughly (2026-11-15), laid out Itanium's way (question 9, 2026-11-16).
-- A failed `dynamic_cast<T&>` traps when there are no exceptions (2026-11-15).
-- Exceptions: built, off by default, programs opt in (question 1; "Keep it off by default, programs opt in",
-  2026-11-18).  The second-way-out scheme, assembly declared `noexcept`, the runtime in Libc65, `throw(...)` lists
-  built, no exception across an interrupt or a kernal call, every function returning with the carry clear: the plan's
-  assumed answers, accepted ("Your assumed answers are fine", 2026-11-18).  Speed-ups only past 5% in size or 2% in
-  time; I stopped them after the 65C64's stubs were shared ("Stop the speed ups here please", 2026-11-20).  The
-  IDE checks a file with its build configuration's options, made by the build's own code (2026-11-20).
-- The library (question 2, 2026-11-19): "I don't use the C++ Std Libs, and don't want to include the library with
-  their source code in any of my projects"; Libc65 stays; "a freestanding C++14 implementation first, then the
-  standard libraries afterwards".  The freestanding headers' plan (in Libc65, from the draft branch) waits for the
-  go-ahead.
-- Questions 3 to 11 (2026-11-18): "pick the answer that is most correct for the standard, I'm not worried about
-  performance".  3: signed overflow isn't a constant.  4: the [implimits] limits, as options.  5: a closure in an
-  inline function or template is one type in every unit (COMDAT).  6: a static local's guard has three states, and
-  reaching it while it is being made traps (`R_RecursiveInit`).  7: `thread_local` is static storage on its own exit
-  list, run first.  8: `typeid(x).name()` is the type's C++ name.  10: a `const` integer of the enclosing scope may
-  be used in a lambda without capturing it where it isn't odr-used.  11: static objects are destroyed at exit in
-  reverse order of construction, interleaved with [`atexit`] functions.
-- Question 12 (2026-11-18): the linker may drop an unused global with a constructor; keeping them is a build option
-  (`KeepUnusedObjects`): "I suspect it's usually fine".
-- Question 13 (2026-11-18): "give each fundamental type its own identity please"; Libc65's fixed width types are `int`
-  where `int` is that wide.
-- Question 14 (2026-11-18): [`size_t`] is 16 bits on the W65C816, the 32 bit allocation and string functions have a
-  `32` suffix, large allocations take whole banks, [`ptrdiff_t`] is `long`.
-- The answers of 2026-11-20: a string literal to `char*` warns only by build switch ("A build swith"); `unsigned
-  int(3)` is refused unless a build switch allows it; C conversions are a build option, not decided by a file's name;
-  deleting destructors for `delete` through a base; a member function's `const` is part of its type ("Fix it now");
-  constructor templates later (built in the re-plan of that day); `R_DynamicCast` as a routine ("Build the runtime
-  function").
-- A union's inactive member read in a constant on the 65C64 is left accepted ("no I don't want item 2", 2026-11-20).
-- A sweep is measured and shown as a list before anything is fixed; I pick what is fixed (2026-11-19).
-- `override` and `final` in a header's class are checked by the unit that first needs the class whole, not by every
-  unit that names it (DeclarationsSpeedPlan question 1, 2026-11-21).
-- Rules go where both the type checker and the IR front end ask them (the clause sweeps, 2026-11-21): the checker and
-  the front end mustn't each decide.
-- Syntax-only rules are the parser's, so a class or function nothing uses is still checked (2026-11-21).
-
 ## Not done
 
 - What the semantic layer plan left (its stage 25): the parts still ask each other through the unit's getters, not
@@ -694,7 +681,8 @@ tools cite by step and decision, and for the bugs and questions found while the 
   Microsoft compiler (`hostcheck.py`; everything since 2026-11-19 was checked with g++ only), and the build
   configurations dialog's three switch rows never looked at on a screen ([`CppCompilerLib/Cpp14CompliancePlan.txt`]
   C).
-- The freestanding headers and then the standard library (the plan's D), waiting for my word.
+- The freestanding headers and then the standard library (the plan's D), waiting for my word; the freestanding
+  headers' plan is in Libc65, from the draft branch.
 - The semantic pass's list in `TestCPPConformanceChecked.h` (above).
 - `__cplusplus` was to have a setting for `201703L` (2026-11-15); there is none.
 - The declarations phase, after 2026-11-21's work, has small costs no one has chased (question 3 of that plan, the

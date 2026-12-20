@@ -6,7 +6,10 @@ numbers, and between them a divider of curved shapes joining each changed block'
 the right.  It is read only: both sides can be selected and copied, not edited.
 
 The view doesn't compare anything.  StandardLib's text diff does ([`CTextDiffProducer`], [`CTextComparison`],
-[`CMyersDiff`]); the view owns a [`CSimpleTextDiff`] and its producer, and only reads the diff.
+[`CMyersDiff`]); the view owns a [`CSimpleTextDiff`] and its producer, and only reads the diff ([`CSimpleTextDiff`]'s
+mutators are for [`CTextDiffProducer`] only).
+
+The plan the view was built from, `WindowLib/DiffView.txt`, was last changed in CommonLibraries 0d3c1f311.
 
 ## Layout
 
@@ -134,21 +137,6 @@ against input images), and scrolling kept in step, with next and previous
 difference.  [`TestStandardLib/TestTextDiff.cpp`] covers the diff, the line mapper and [`CTextContent::FindLine`];
 [`TestSupportLib/TestVectorPath.cpp`] the curves; [`TestWindowLib/TestTextAreaBackgrounds.cpp`] and
 [`TestWindowLib/TestScrollPane.cpp`] the backgrounds and the scroll event.
-
-## Decisions
-
-- Unaligned, as IntelliJ's default (2026-11-05): no blank spacers; each side shows its own text and line
-  numbers, scrolling maps lines through the blocks, and the divider's curved shapes join the blocks.
-- Read only first (2026-11-05): both sides selectable and copyable, not editable; an editable right side
-  later.
-- The view only reads [`CSimpleTextDiff`] (its mutators are for [`CTextDiffProducer`] only) and reuses
-  [`CScrollPane`] and [`CCodeEditor`] unchanged; what it needed went into them as general features (2026-11-05).
-- The divider is a canvas draw given its shapes by the view, not a component that works them out (2026-11-05).
-- A side scrolled by the view is recognised by the position it was scrolled to, not by a syncing flag, as the scroll
-  event comes during the next layout (2026-11-05).
-- Showing texts goes to the first change, as IntelliJ does (2026-11-05).
-
-The plan the view was built from, `WindowLib/DiffView.txt`, was last changed in CommonLibraries 0d3c1f311.
 
 ## Not done
 

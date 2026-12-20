@@ -76,6 +76,8 @@ A [`CSceneAnimation`] is one of two kinds, never mixed:
   instance with that skeleton, so any number of instances share one walk;
 - the scene's own, each track moving its [`CConnection`]: ships flying about, planets, a camera's dolly.
 
+A track holds what it moves, the bone or the connection, as a [`Ptr`].
+
 A fixed connection in a shared clip would move the first instance's connection whichever instance played it; that is
 why they aren't mixed.  [`CAnimationPlayer::Apply`] sets local matrices, and [`CScene::UpdateConnections`] then the
 world ones.  A player's speed ([`CAnimationPlayer::SetSpeed`]) plays an animation faster or slower; to change the
@@ -117,10 +119,11 @@ connection's.
 
 #### What modifiers keep
 
-Modifiers keep everything a mesh has.  One that builds a mesh from other faces gives [`CMeshModifier::BuildFromFaces`]
-what it changes, in an [`SMeshRebuild`]: the new corners, the corners of each old face, and any new normals or skin
-weights it makes.  A face's UVs, colours and material belong to the face, and are read in the order of its corners.
-Modifiers that only change normals, and shapes, keep everything without it.
+Modifiers keep everything a mesh has, rather than refusing a mesh with UVs, skin or materials, as every mesh in a DRG
+has them.  One that builds a mesh from other faces gives [`CMeshModifier::BuildFromFaces`] what it changes, in an
+[`SMeshRebuild`]: the new corners, the corners of each old face, and any new normals or skin weights it makes.  A
+face's UVs, colours and material belong to the face, and are read in the order of its corners.  Modifiers that only
+change normals, and shapes, keep everything without it.
 
 - Weld ([`CMeshWeldCorners`]) keeps corners in the same place apart when their skin weights differ, as a joint's must.
   A welded corner has the weights of the corners it was made from, which are all the same.
@@ -129,6 +132,8 @@ Modifiers that only change normals, and shapes, keep everything without it.
   than a cell, which is about a pixel.
 - Fix reversed ([`CMeshFixReversed`]) turns a face's UVs, corner normals and colours with its corners.
 - Merge normals ([`CMeshMergeNormals`]) changes only normals, as ProceduralLib's shape normals do.
+
+This was built from RebuildKeepsDetailsPlan.txt, which ended with the commit that deleted it.
 
 #### Edge collapse
 
@@ -208,7 +213,7 @@ format; [`CScene::ReadFile`] and [`CScene::WriteFile`] fill and write a scene, a
 mesh in an editor.  A read can be followed from another thread: given a [`CWorkProgress`], [`CScene::ReadFile`] tells
 it how far it has got, each list in the file its share of what a skinned, walking figure's read takes on the HCP65
 (a scene without one of them goes past its share at once).  The extension is .DRG; the chunk file's user ID says it is a scene file and a required chunk holds
-its version (2 since skeletons; a reader refuses a version it doesn't know, including 1).
+its version (2 since skeletons, which are a Skeleton chunk; a reader refuses a version it doesn't know, including 1).
 
 The rules that keep it from going the way of the old files:
 
@@ -226,8 +231,10 @@ The rules that keep it from going the way of the old files:
 Faces are polygons, a triangle being a polygon of 3.  Modifier stacks are not in the format: it holds final meshes,
 as a Max scene arrives with its modifiers applied.  The conventions, settled by rendering the old files: a scene is
 right handed with y up, a polygon goes anticlockwise, a v of 0 is an image's top row, cameras look along their
-connection's -z with y up, lights shine along -z, and a field of view is horizontal.  Going through a [`CScene`] and
-back, a file stays the same byte for byte.
+connection's -z with y up, lights shine along -z, and a field of view is horizontal.  Every mesh is right handed with
+y up and -z forward, as a scene file is: readers of other conventions turn what they read (the VRML reader turns
+KiCad's z up), and [`CRasterCamera::SetOrbit`] yaws about y.  Going through a [`CScene`] and back, a file stays the
+same byte for byte.
 
 A scene file is made smaller by the `DRGShrink` tool (`Tools/DRGShrink`): `DRGShrink [--size <pixels>] [--triangles
 <count>] [--weights <change>] [--time <scale>] <in.DRG> <out.DRG>`.  It shrinks each image of the meshes' materials to `--size` on its
@@ -300,10 +307,10 @@ meshes drawn with them and found by their renderer weakly, so a texture is freed
 
 How a triangle is drawn over what's behind it is its material's opacity ([`EMaterialOpacity`], saved in the scene
 file's Opacity chunk): opaque; blended by its alpha ([`MO_Translucent`], [`MO_Transparent`]); or added to it
-([`MO_Additive`]).  [`MO_Unknown`], which a material has unless set, blends a triangle whose diffuse colour's alpha
-is below one.  The cook groups submeshes by it ([`SCookedSubmesh`]).  Both renderers draw every opaque triangle, then
-the transparent ones the farthest instance first (by the depth of the middle of its bounds), then the additive ones,
-none of the last two writing its depth.  Within one instance the order is as stored, so a transparent mesh that
+([`MO_Additive`]).  [`MO_Unknown`], which a material has unless set, blends a triangle whose diffuse colour's alpha is
+below one.  The cook groups submeshes by it ([`SCookedSubmesh`]).  Both renderers draw every opaque triangle, then the
+transparent ones the farthest instance first (by the depth of the middle of its bounds), then the additive ones in any
+order, none of the last two writing its depth.  Within one instance the order is as stored, so a transparent mesh that
 overlaps itself can still be drawn wrong.
 
 Particles ([`CSceneParticles`]) are drawn by both renderers as squares facing the camera ([`MakeParticleQuads`]): each
@@ -346,23 +353,25 @@ holds the [`Ptr`]s that keep the meshes alive during the draw.
 [`CRasterFrame`] extracts a frame:
 
 - each rigid mesh of each instance becomes an [`SRasterInstance`] whose axes are its connection's world matrix,
-  scale and mirror included; its light axes are the rotation alone, and a mirrored instance's triangles are wound the
-  other way;
+  scale and mirror included; its light axes are the rotation alone, so an uneven scale shades as if the normals were
+  only turned, and a mirrored instance's triangles are wound the other way;
 - the camera is the scene camera: when the viewer's controls move [`CRasterCamera`] the next extract writes the view
-  back into the camera's connection, and when the scene camera moves the view follows it.  Its near plane is the scene
-  camera's (mfNear at the renderer's scale, [`CRasterCamera::SetNearDistance`]; no nearer than 0.513 units at a scale of
-  1,000, where depths still fit, and 1.024 for a camera with none).  A triangle crossing it is cut there into one or
-  two triangles, their UVs, shades and bump light cut with them ([`CRasteriser::DrawClipped`]); an instance's vertices
-  are only kept in the eye's space for that when its bounds reach nearer than the plane, so a frame with nothing near
-  costs nothing more, and triangles wholly in front draw as they did, byte for byte;
+  back into the camera's connection, and when the scene camera moves the view follows it.  The field of view across
+  the target's width makes the focal length.  Its near plane is the scene camera's (mfNear at the renderer's scale,
+  [`CRasterCamera::SetNearDistance`]; no nearer than 0.513 units at a scale of 1,000, where depths still fit, and
+  1.024 for a camera with none).  A triangle crossing it is cut there into one or two triangles, their UVs, shades and
+  bump light cut with them ([`CRasteriser::DrawClipped`]); an instance's vertices are only kept in the eye's space for
+  that when its bounds reach nearer than the plane, so a frame with nothing near costs nothing more, and triangles
+  wholly in front draw as they did, byte for byte;
 - the lights are the scene's ([`CRasterLights`]), each an amount of red, green and blue, its intensity times its
-  colour ([`SRasterShade`]); each channel adds up on its own and is clamped on its own.  Ambient lights add up
+  colour ([`SRasterShade`]); each channel adds up on its own and is clamped on its own, at 256.  Ambient lights add up
   ([`LT_Ambient`]), directional lights add up, and omni and spot lights are point lights that reach as far as their
   brightest channel would add a shade, worked out only for instances and vertices within that reach.  A spot with a
   cone ([`CLight::HasCone`], the scene file's Cone chunk) lights all of it within its inner angle, none past its
   outer, and in between as far as the cosine is from one to the other ([`CRasterLights::AddSpot`]); one without is a
-  point light.  A frame whose lights are all grey, and a grey triangle, work out one shade for every channel,
-  as the rasteriser did before lights had colours, and draw the same bytes;
+  point light.  The Cone chunk is written only for a spot with a cone.  A frame whose lights are all grey, and a grey
+  triangle, work out one shade for every channel, as the rasteriser did before lights had colours, and draw the same
+  bytes: lighting in colour cost 11% of a grey-lit frame's instructions, which this wins back;
 - a skinned mesh is posed in a pass of its own ([`CRasterPosed`], integers only, from [`SRasterBone`]s each the
   skin's inverse matrix times the world matrix of the instance mesh's connection), into vertices the frame keeps from
   frame to frame.  A vertex has any number of weights, adding up to exactly [`RASTER_SKIN_ONE`] (15 bits), what
@@ -403,7 +412,13 @@ A bump image's normals are in the space its material says ([`EBumpSpace`], the s
 the mesh's, as a bake makes them, or tangent space (across the surface: x along U, y down the image, z out of it), as
 normal maps made by other programs are and a scene file's are unless it says.  Goober's (goober_n) is tangent space:
 read as the mesh's, from 2026-12-01 until this was found on 2026-12-06, its every pixel was lit as if it faced the
-mesh's +z.  Green is down the image, the way V grows (decision 26).
+mesh's +z.
+
+Green is down the image, the way V grows, as 3ds Max and DirectX make them.  Goober's goober_n, the one tangent space
+map there is, is a surface read that way and isn't read the other: the mean squared curl of its slopes is 0.0014
+green down against 0.0052 green up, and lit from above, its knee pads and belly plate are lit on top green down and
+from below green up.  A map made green up (Blender, OpenGL) needs its green inverted, and a material's switch for it
+waits until there's one ([Not done](#not-done)).
 
 The cook works out a tangent for each vertex of a mesh with a tangent space bump image ([`CCookedMesh::masTangents`],
 [`SCookedSubmesh`]'s bTangentBump).  The tangent is the way U grows across each triangle, added up by the triangles'
@@ -472,8 +487,8 @@ instead, copying it into the view's canvas there with nothing read back and noth
 ([`VulkanLib/VulkanTarget.h`], [`WindowLib/Vulkan.txt`] step 5 and Q18).  [`VulkanLib/VulkanFunctions.h`]
 finds every Vulkan function at run time in vulkan-1.dll or libvulkan.so.1 (through [`CSharedLibrary`], with
 VK_NO_PROTOTYPES), so nothing links against Vulkan and a program without it goes on with the rasteriser.  It needs
-Vulkan 1.3 for dynamic rendering and a dynamic front face; a Debug build uses the validation layer if installed and
-logs what it reports.
+Vulkan 1.3 for dynamic rendering and a dynamic front face.  It is built with the LunarG SDK's headers and glslc; a
+Debug build uses the SDK's validation layer if installed and logs what it reports.
 
 - A frame is B8G8R8A8 colour, so a pixel is 0xAARRGGBB as a [`CCanvas`] has it, and D32 depth.  Read back, it is
   submitted and waited for (through cached memory, as copying 1080 by 400 pixels from memory meant only for writing
@@ -547,15 +562,16 @@ The view's help says the keys the commands have now, not the defaults, and leave
 A file can keep the view: [`CSceneCanvasDraw::GetView`] says where it is, and [`CSceneCanvasDraw::SetView`] puts it
 back, a change kept for undoing as any other.  HCP65-Sculpt uses it.
 
-[`CModifierStackPanel`] (SceneViewLib) is a modifier stack beside a view, as 3ds Max's.  From the top, it has:
+[`CModifierStackPanel`] (SceneViewLib) is a modifier stack on the right of a view, as 3ds Max's; a program only
+places it.  From the top, it has:
 
 - a "Modifier list" combo box, which adds the modifier chosen above the selected one;
 - the stack, with the last modifier at the top and "Mesh" at the bottom.  Each modifier's row has its on/off box
   (3ds Max's light bulb: a click on it doesn't select the row, [`CListContainer::SetControlsInRows`]);
 - Remove, Up, Down and "Show end result";
 - a rollout of the selected modifier's settings: a number field, a check box or a combo box each.  A distance is shown
-  as a percentage of the scene's radius (decision 28).  The mesh's rollout is its faces, corners, UV layers and
-  skins.
+  as a percentage of the scene's radius: edge collapse's maximum error goes from 0% to 50% of it, as Goober goes from
+  960 faces at 10% to 760 at 50% and hardly further.  The mesh's rollout is its faces, corners, UV layers and skins.
 
 It acts on every editor it's given ([`CScene::GetMeshEditors`] gives a scene's), each modifier one object in all their
 stacks.  After a change it calls its change event, for [`CSceneCanvasDraw::SceneChanged`].  It posts the faces before
@@ -590,19 +606,23 @@ Three more calls are for programs such as Sculpt:
 
 ### Picking
 
-A click in the view picks the instance mesh drawn under it (decision 30): [`CSceneCanvasDraw::PickAt`] takes the ray
-from the eye through the pixel ([`STurntable::ScreenRay`]) to a [`CScenePick`] made for the scene, keeps what it
-picked and names its editor in the status.  On WindowInputTester's scene page the modifier stack panel then acts on
-that editor alone, and on every mesh of the scene again after a click on nothing.
+A click in the view picks the instance mesh drawn under it: [`CSceneCanvasDraw::PickAt`] takes the ray from the eye
+through the pixel ([`STurntable::ScreenRay`]) to a [`CScenePick`] made for the scene, keeps what it picked and names
+its editor in the status.  On WindowInputTester's scene page the modifier stack panel then acts on that editor alone,
+and on every mesh of the scene again after a click on nothing.
 
-The pick is two levels, on the CPU.  Each shown instance mesh has a box in the world; only one the ray reaches has its
-faces looked at, through a [`CMeshFaceTree`]: a bounding volume hierarchy of boxes along the axes over the faces of
-the editor's output, built from the top, each node split where its surface area cost is least among 12 places along
-each axis (binned SAH), up to 4 faces in a leaf.  Area cost keeps a sliver's box thin across it and slivers out of
-compact faces' boxes, which an older hierarchy of spheres, a triangle in each leaf, didn't; on Goober a ray visits 16
-nodes and tests 2.85 of 6,134 faces, about 7,500 instructions against 775,000 testing them all (callgrind, Release
-x64).  A disc of 720 slivers meeting at its centre and 300 strips 0.05 wide cost 15.6 faces a ray, most where the
-slivers meet, which no split of boxes in space parts, so boxes aren't split in space (SBVH).
+What's picked is shown by the panel as well, and isn't highlighted in the renderers.  Only front faces are picked, as
+only they're drawn.
+
+The pick is two levels, on the CPU: a ray, not an ID buffer the renderers draw, so its tree also serves collision and
+closest faces.  Each shown instance mesh has a box in the world; only one the ray reaches has its faces looked at,
+through a [`CMeshFaceTree`]: a bounding volume hierarchy of boxes along the axes over the faces of the editor's
+output, built from the top, each node split where its surface area cost is least among 12 places along each axis
+(binned SAH), up to 4 faces in a leaf.  Area cost keeps a sliver's box thin across it and slivers out of compact
+faces' boxes, which an older hierarchy of spheres, a triangle in each leaf, didn't; on Goober a ray visits 16 nodes
+and tests 2.85 of 6,134 faces, about 7,500 instructions against 775,000 testing them all (callgrind, Release x64).  A
+disc of 720 slivers meeting at its centre and 300 strips 0.05 wide cost 15.6 faces a ray, most where the slivers meet,
+which no split of boxes in space parts, so boxes aren't split in space (SBVH).
 
 A rigid mesh's tree is in its own space, and the ray is taken into it by the inverse of its connection's world
 matrix.  The matrix is scaled to about one first, as [`SFloat4x4::Inverse`] refuses a determinant under 1e-5.  The
@@ -625,110 +645,29 @@ its output changed.
 A ray meets a triangle by the watertight test of Woop, Benthin and Wald (2013), its edge functions in float64, so a
 ray down an edge two faces share meets one of them, never neither ([`SFloat32Ray`], shapes.md's value geometry).
 
+The face tree is SupportLib's, so it's tested on the 65C64 and the W65C816, though the HCP65's DRGView doesn't pick.
+Picking was built from MeshPickingPlan.txt, which ended with the commit that deleted it.
+
 ## Test scenes
 
 - The emulator's board scene ([`CBoardSceneDraw`]) proves the rigid path and the parent chain: a mainboard instance
   with a connection for each socket, and each board an instance whose connection is a child of its socket's, all in
-  millimetres; each model is an editor that every socket holding that board shares.
+  millimetres, one size for every mesh; each model is an editor that every socket holding that board shares.  Its
+  pixels needn't stay byte for byte the same.
 - Goober (TestSupportLib's Input/Scene/Goober.DRG), a skinned mesh walking a field of stars, proves the rest: 3241
   positions, 6134 faces, 67 bones in a skeleton 12 deep, three images and 1105 stars.  Played at its start every bone
   is where its file has it, through the walk no bone changes length, and a second Goober made from the first's
   skeleton, sharing its mesh and walk at another time, stays its own
   ([`TestSupportLib/TestSupportLib/TestSceneFileGoober.cpp`]).
 
-## Decisions
-
-1. The scene is in floats and knows nothing of renderers; RasterLib stays standalone (BaseLib and StandardLib
-   only), and the float-to-integer conversion is RasterRenderLib's (2026-11-10).
-2. The main file format is a chunk file of its own, written through calls rather than objects, with the rules above;
-   OBJ is kept for plain meshes and glTF import may come later (2026-11-09).
-3. Polygons and smoothing groups are opt-in details of [`CMesh`]; edge visibility and selections stay on the editor
-   (2026-11-09).
-4. An instance's axes may scale and mirror; its light axes are their rotation; the shade is clamped at 256; an uneven
-   scale shades as if the normals were only turned (2026-11-10).
-5. The camera is the scene camera and the viewer's controls write back to it; the field of view across the target's
-   width makes the focal length (2026-11-10).
-6. Ambient is a light, and ambient lights add up; point lights reach only as far as they would add a shade (2026-11-10).
-7. The board scene is in millimetres, one size for every mesh, and its pixels needn't stay byte-identical (2026-11-10).
-8. Keys are local matrices, blended by decomposing, the rotation by slerp; tracks hold [`Ptr`]s (2026-11-10).
-9. Skeletons are shared, bones known by identity not place, animations of two kinds never mixed, and the file holds
-   a Skeleton chunk with the version raised to 2; a walk on another skeleton needs a bone map, which waits until
-   something needs it (2026-11-14).
-10. Raster skinning is a pass of its own, with any number of weights a vertex, not at most four; a missing bone stops
-    the mesh drawing and is logged once; a mirroring bone is an error logged once.  A CLogger "error once" was
-    offered and not added (2026-11-14).
-11. The raster renderer needn't draw the same bytes once built from cooked data (2026-11-14).
-12. Vulkan: the LunarG SDK for headers, glslc and validation; the library loaded at run time so a built app needs only
-    the driver; offscreen and read back for now; skinning in the vertex shader with any number of weights; physics
-    poses in floats in SupportLib, not from the renderer; it lights as the rasteriser does and draws the diffuse
-    texture; proved by TestVulkanLib against the rasteriser (2026-11-14).
-13. Textured triangles in the rasteriser have their own filler (2026-11-14).
-14. Mipmaps in both renderers: the rasteriser picks a level per triangle moved by each pixel's distance, with
-    nearest, bilinear and trilinear filters as an option (2026-11-16).
-15. Mesh modifiers are [`CObject`]s (2026-11-15).
-16. Positions are set (to a place) or moved (by an offset), by functions of each name; removing a corner removes the
-    faces that use it and leaves the hole; [`CMeshEditor::Scale`] stays an edit of the editor's own mesh
-    (2026-12-01: "Both, by name", "Remove its faces", "Keep, document").
-17. Every mesh is right handed with y up and -z forward, as a scene file is: readers of other conventions turn what
-    they read (the VRML reader turns KiCad's z up), and [`CRasterCamera::SetOrbit`] yaws about y (2026-12-01:
-    "Right-handed, y up").  My look at the emulator's Board Configuration is taken as done: "It's
-    probably right but I can't check it now and I'll re-open if it's a problem".
-18. A modifier stack saves its cached output with the rest, so a loaded editor draws without running its stack
-    (2026-12-01: "Save the output too").
-19. Both renderers light in colour (2026-12-01: "Both"), white lights keeping the old bytes.  It cost the
-    rasteriser 11% of a grey-lit frame's instructions, and I had that won back (2026-12-01: "Win it back now"):
-    a grey frame works out one shade a vertex again.
-20. A spot light has an inner and an outer angle (the scene file's Cone chunk, written only for a spot with a cone); a
-    spot without one is drawn as a point light, as before (2026-12-01: "Re-convert old files").  Melee, the
-    one old file with a .max to read cones from, turned out to have no spot lights, so no file was converted again.
-21. Particles are textured sprites, a material each set (2026-12-01: "Textured sprite (material)"), blended
-    as their material's opacity says, which gained [`MO_Additive`] ("New opacity MO_Additive"); a material
-    that doesn't say keeps the old rule, so every file looks as it did.
-22. Transparent things are sorted by instance, farthest first, in both renderers, the additive ones after in any order
-    (2026-12-01: "By instance, both").
-23. Both renderers read the bump image (2026-12-01: "Both now"), and a material baked with normals is baked
-    with no relief in its colour, or its bumps would be lit twice.  How bumps light is a setting, and none of the first
-    build's limits stays (2026-12-01: "Obviously make this optional (at whatever level fits best) and aim to
-    optimise rendering speed on the software rasteriser"): point and spot lights at each pixel, a bump without a diffuse
-    image, and skinned meshes are all bumped.
-24. No shadows now (2026-12-01: "Not now at all"): mbCastShadows stays in files and does nothing.
-25. No 3ds Max exporter or glTF reader now (2026-12-01: "Not now"): new content is procedural or OBJ, and
-    either is asked about again when hand-made content is needed.
-26. Tangent space bumps are drawn by both renderers, green down the image (the way V grows), as 3ds Max and DirectX
-    make them (2026-12-06, taken from Goober, then confirmed by my look at the renders: "Green down is
-    correct").  Goober's goober_n, the one tangent space map there is, is
-    a surface read that way and isn't read the other: the mean squared curl of its slopes is 0.0014 green down
-    against 0.0052 green up, and lit from above its knee pads and belly plate are lit on top green down and from
-    below green up.  A map made green up (Blender, OpenGL) needs its green inverted; a material's switch for it
-    waits until there's one.
-
-27. A modifier stack panel goes on the right of the view, in SceneViewLib, a program only placing it (2026-12-18).
-    Its modifiers are each one object shared by every editor it acts on, an instanced modifier, and it acts on every
-    mesh of the scene until meshes are picked, which is a plan of its own.  The modifiers it lists change the mesh
-    they're given; the source modifiers aren't in it.  Each modifier's settings are described by hand.
-28. A distance is shown as a percentage of the scene's size, edge collapse's error over 0% to 50% of its radius
-    (2026-12-18; 10% at first, widened the same day: "Extend edge collapse's Max error slider from 10% to 50%", as
-    Goober goes from 960 faces at 10% to 760 at 50% and hardly further).  There is no target number of faces for edge
-    collapse now, and what the panel changes is viewed, not saved as a DRG.
-29. Modifiers that rebuild faces keep a mesh's UVs, skin and materials rather than refusing such a mesh (2026-12-18:
-    "Teach them to keep them"), as every mesh in a DRG has them.  Corners with different weights aren't welded; corner
-    merge mixes a cell's weights equally.  The plan that built it, RebuildKeepsDetailsPlan.txt, ended with the commit
-    that deleted it.
-30. A pick is a ray on the CPU (2026-12-18: "CPU it is"), not an ID buffer the renderers draw, so its tree also serves
-    collision and closest faces.  It picks an instance mesh, one editor, whose stack the modifier panel shows
-    ("Instance mesh"); what's picked is named in the status and shown by the panel, with no highlight in the renderers
-    ("Status and panel"); only front faces are picked, as only they're drawn ("No, front only"); and the HCP65's
-    DRGView doesn't pick now ("Not now"), though the tree is SupportLib's, so it's tested on the 65C64 and the
-    W65C816.  The plan that built it, MeshPickingPlan.txt, ended with the commit that deleted it.
-
 ## Not done
 
 - In-place updates of a mesh with no modifiers (plan step 10), if dragging plain meshes is slow.  Any modifier makes
   it impossible, as there may be no old vertex to overwrite; an editor may run a heavy stack when a drag ends.
 - A 3ds Max exporter writing through [`CSceneFileWriter`] (format step F), or a glTF reader for what other tools make:
-  not now (decision 25), asked again when hand-made content is needed.
-- Shadows: not now (decision 24).  If asked again, a plan of its own: shadow maps in Vulkan, and software shadow maps,
-  a cheaper scheme or none in the rasteriser.
+  not now, as new content is procedural or OBJ; asked again when hand-made content is needed.
+- Shadows: not now; mbCastShadows stays in files and does nothing.  If asked again, a plan of its own: shadow maps in
+  Vulkan, and software shadow maps, a cheaper scheme or none in the rasteriser.
 - A bone-to-bone map, by name or given, so a walk plays on another skeleton, when a second skeleton shares clips.
 - OBJ keeps plain meshes: smoothing groups, materials (MTL), object names and holes aren't written or read, and
   positions are rounded to 1/65536 as written; the scene file is the lossless format.
@@ -740,14 +679,15 @@ ray down an edge two faces share meets one of them, never neither ([`SFloat32Ray
 - Threads: cooking on [`CJobs`] with draws skipping what isn't ready.  Giving a cooked mesh or render mesh made
   elsewhere is built ([`CRenderScene::SetCooked`]); that reading a [`CMesh`] off the main thread is safe in general
   isn't established.
-- The modifier stack panel: edge collapse to a number of faces, and saving what it made (decisions 27 and 28).
-- Picking (decision 30): no highlight of what's picked in the renderers, and none in DRGView, not now.  A pick asks
-  each editor for its output, so one whose output a renderer let go applies its modifiers again: a click is rare
-  enough for that now.
+- The modifier stack panel: edge collapse to a number of faces, and saving what it made as a DRG (what it changes is
+  viewed only).
+- [Picking](#picking): no highlight of what's picked in the renderers, and none in DRGView, not now.  A pick asks each
+  editor for its output, so one whose output a renderer let go applies its modifiers again: a click is rare enough for
+  that now.
 - Both renderers draw the diffuse texture and the bump image.  Shine, gloss and glow images are read by neither.
 - The rasteriser turns a skinned triangle's bumps by its corners' rotations averaged; Vulkan turns each pixel's by the
   rotations across it.  On a bending triangle the two differ a little.
 - A tangent space bump made green up (Blender, OpenGL) is drawn with its bumps inside out: there's no material
-  switch for it (decision 26).
+  switch for it ([The raster renderer](#the-raster-renderer)).
 - Melee's one channel images aren't the alpha of their PNGs, and what they should do is open.  Arilou Headlights is
   wound the wrong way and left so.
