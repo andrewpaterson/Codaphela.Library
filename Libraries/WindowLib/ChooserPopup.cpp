@@ -76,6 +76,7 @@ void CChooserPopup::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFont> p
 //////////////////////////////////////////////////////////////////////////
 void CChooserPopup::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpWindow);
 	U_Pointer(mpsLook);
 	M_Pointer(mpMatchFont);

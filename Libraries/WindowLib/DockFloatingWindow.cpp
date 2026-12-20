@@ -112,6 +112,7 @@ void CDockFloatingWindow::AddEdge(uint8 uiEdges, int iColumn, int iRow, int iWid
 //////////////////////////////////////////////////////////////////////////
 void CDockFloatingWindow::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpManager);
 	M_Pointer(mpWindow);
 	M_Pointer(mpFrame);

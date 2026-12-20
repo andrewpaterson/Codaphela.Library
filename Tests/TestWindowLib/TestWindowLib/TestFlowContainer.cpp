@@ -45,6 +45,18 @@ void AssertImageFile(CChars* pszExpected, CChars* pszActual)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The objects in memory but the root's transient set, which a window
+// added to the root makes and which stays till the root's RemoveAll.
+//
+//////////////////////////////////////////////////////////////////////////
+size NumFlowContainerObjects(void)
+{
+	return gcObjects.NumMemoryIndexes() - (ORoot()->GetAllTransient().IsNotNull() ? 1 : 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void AssertFlowContainerObjectsRemoved(void)
@@ -257,7 +269,7 @@ void TestFlowContainerRightCenteredContinue(void)
 	cFileUtil.MakeDir(szDirectory);
 
 	pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 96, 24, szDirectory);
-	uiStartObjects = gcObjects.NumMemoryIndexes();
+	uiStartObjects = NumFlowContainerObjects();
 	{
 		Ptr<CWindow>							pTestWindow;
 		size									i;
@@ -310,7 +322,7 @@ void TestFlowContainerRightCenteredContinue(void)
 
 		pFlow->SetFlowStyle(CSD_Right, CSW_Continue, CSV_Center);
 		pTestWindow->SetContainer(pFlow);
-		AssertSize(uiStartObjects + 4, gcObjects.NumMemoryIndexes());
+		AssertSize(uiStartObjects + 4, NumFlowContainerObjects());
 
 		cRandom.Init(6785);
 		for (i = 0; i < 10; i++)
@@ -333,7 +345,7 @@ void TestFlowContainerRightCenteredContinue(void)
 			pCanvas = NULL;
 			pDraw = NULL;
 
-			AssertSize(uiStartObjects + 4 + (i + 1) * 2, gcObjects.NumMemoryIndexes());
+			AssertSize(uiStartObjects + 4 + (i + 1) * 2, NumFlowContainerObjects());
 			AssertSize(7 + i, pTestWindow.NumHeapFroms());
 			AssertSize(1, pTestWindow.NumStackFroms());
 
@@ -359,7 +371,7 @@ void TestFlowContainerRightCenteredContinue(void)
 		pFlow = NULL;
 
 		pTestWindow->Show();
-		AssertSize(uiStartObjects + 35, gcObjects.NumMemoryIndexes());  //+1 for the window's clipboard.  The native canvases' images are held by their canvases.
+		AssertSize(uiStartObjects + 35, NumFlowContainerObjects());  //+1 for the window's clipboard.  The native canvases' images are held by their canvases.
 
 		AssertSize(1, pTestWindow.NumStackFroms());
 		apcStackFroms.Init();
@@ -378,7 +390,7 @@ void TestFlowContainerRightCenteredContinue(void)
 		apcHeapFroms.Kill();
 
 		pTestWindow = NULL;
-		AssertSize(uiStartObjects, gcObjects.NumMemoryIndexes());
+		AssertSize(uiStartObjects, NumFlowContainerObjects());
 
 		szExpectedDirectory.Init(szDirectory);
 		szExpectedDirectory.Replace("Output", "Input");
@@ -409,7 +421,7 @@ void TestFlowContainerRightTopContinue(void)
 	cFileUtil.MakeDir(szDirectory);
 
 	pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 96, 24, szDirectory);
-	uiStartObjects = gcObjects.NumMemoryIndexes();
+	uiStartObjects = NumFlowContainerObjects();
 	{
 		Ptr<CWindow>			pTestWindow;
 		size					i;
@@ -456,7 +468,7 @@ void TestFlowContainerRightTopContinue(void)
 			pCanvas = NULL;
 			pDraw = NULL;
 
-			AssertSize(uiStartObjects + 4 + (i + 1) * 2, gcObjects.NumMemoryIndexes());
+			AssertSize(uiStartObjects + 4 + (i + 1) * 2, NumFlowContainerObjects());
 			AssertSize(7 + i, pTestWindow.NumHeapFroms());
 			AssertSize(1, pTestWindow.NumStackFroms());
 		}
@@ -464,11 +476,11 @@ void TestFlowContainerRightTopContinue(void)
 		pTestWindow->Show();
 
 
-		AssertSize(uiStartObjects + 35, gcObjects.NumMemoryIndexes());  //+1 for the window's clipboard.  The native canvases' images are held by their canvases.
+		AssertSize(uiStartObjects + 35, NumFlowContainerObjects());  //+1 for the window's clipboard.  The native canvases' images are held by their canvases.
 		pTestWindow = NULL;
-		AssertSize(uiStartObjects + 35, gcObjects.NumMemoryIndexes());  //+1 for the window's clipboard.  The native canvases' images are held by their canvases.
+		AssertSize(uiStartObjects + 35, NumFlowContainerObjects());  //+1 for the window's clipboard.  The native canvases' images are held by their canvases.
 		pFlow = NULL;
-		AssertSize(uiStartObjects, gcObjects.NumMemoryIndexes());
+		AssertSize(uiStartObjects, NumFlowContainerObjects());
 
 		szExpectedDirectory.Init(szDirectory);
 		szExpectedDirectory.Replace("Output", "Input");
@@ -499,7 +511,7 @@ void TestFlowContainerRightBottomContinue(void)
 	cFileUtil.MakeDir(szDirectory);
 
 	pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 96, 24, szDirectory);
-	uiStartObjects = gcObjects.NumMemoryIndexes();
+	uiStartObjects = NumFlowContainerObjects();
 	{
 		Ptr<CWindow>			pTestWindow;
 		size					i;
@@ -546,7 +558,7 @@ void TestFlowContainerRightBottomContinue(void)
 			pCanvas = NULL;
 			pDraw = NULL;
 
-			AssertSize(uiStartObjects + 4 + (i + 1) * 2, gcObjects.NumMemoryIndexes());
+			AssertSize(uiStartObjects + 4 + (i + 1) * 2, NumFlowContainerObjects());
 			AssertSize(7 + i, pTestWindow.NumHeapFroms());
 			AssertSize(1, pTestWindow.NumStackFroms());
 		}
@@ -554,11 +566,11 @@ void TestFlowContainerRightBottomContinue(void)
 		pTestWindow->Show();
 
 
-		AssertSize(uiStartObjects + 35, gcObjects.NumMemoryIndexes());  //+1 for the window's clipboard.  The native canvases' images are held by their canvases.
+		AssertSize(uiStartObjects + 35, NumFlowContainerObjects());  //+1 for the window's clipboard.  The native canvases' images are held by their canvases.
 		pTestWindow = NULL;
-		AssertSize(uiStartObjects + 35, gcObjects.NumMemoryIndexes());  //+1 for the window's clipboard.  The native canvases' images are held by their canvases.
+		AssertSize(uiStartObjects + 35, NumFlowContainerObjects());  //+1 for the window's clipboard.  The native canvases' images are held by their canvases.
 		pFlow = NULL;
-		AssertSize(uiStartObjects, gcObjects.NumMemoryIndexes());
+		AssertSize(uiStartObjects, NumFlowContainerObjects());
 
 		szExpectedDirectory.Init(szDirectory);
 		szExpectedDirectory.Replace("Output", "Input");
@@ -589,7 +601,7 @@ void TestFlowContainerRightTopWrap(void)
 	cFileUtil.MakeDir(szDirectory);
 
 	pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 32, 96, szDirectory);
-	uiStartObjects = gcObjects.NumMemoryIndexes();
+	uiStartObjects = NumFlowContainerObjects();
 	{
 		Ptr<CWindow>			pTestWindow;
 		size					i;
@@ -636,7 +648,7 @@ void TestFlowContainerRightTopWrap(void)
 			pCanvas = NULL;
 			pDraw = NULL;
 
-			AssertSize(uiStartObjects + 4 + (i + 1) * 2, gcObjects.NumMemoryIndexes());
+			AssertSize(uiStartObjects + 4 + (i + 1) * 2, NumFlowContainerObjects());
 			AssertSize(7 + i, pTestWindow.NumHeapFroms());
 			AssertSize(1, pTestWindow.NumStackFroms());
 		}
@@ -644,11 +656,11 @@ void TestFlowContainerRightTopWrap(void)
 		pTestWindow->Show();
 
 
-		AssertSize(uiStartObjects + 35, gcObjects.NumMemoryIndexes());  //+1 for the window's clipboard.  The native canvases' images are held by their canvases.
+		AssertSize(uiStartObjects + 35, NumFlowContainerObjects());  //+1 for the window's clipboard.  The native canvases' images are held by their canvases.
 		pTestWindow = NULL;
-		AssertSize(uiStartObjects + 35, gcObjects.NumMemoryIndexes());  //+1 for the window's clipboard.  The native canvases' images are held by their canvases.
+		AssertSize(uiStartObjects + 35, NumFlowContainerObjects());  //+1 for the window's clipboard.  The native canvases' images are held by their canvases.
 		pFlow = NULL;
-		AssertSize(uiStartObjects, gcObjects.NumMemoryIndexes());
+		AssertSize(uiStartObjects, NumFlowContainerObjects());
 
 		szExpectedDirectory.Init(szDirectory);
 		szExpectedDirectory.Replace("Output", "Input");
@@ -678,7 +690,7 @@ void TestFlowContainer(char* szDirectory, int32 iWidth, int32 iHeight, uint32 iR
 	cFileUtil.MakeDir(szDirectory);
 
 	pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, iWidth, iHeight, szDirectory);
-	uiStartObjects = gcObjects.NumMemoryIndexes();
+	uiStartObjects = NumFlowContainerObjects();
 	{
 		Ptr<CWindow>			pTestWindow;
 		size					i;
@@ -737,7 +749,7 @@ void TestFlowContainer(char* szDirectory, int32 iWidth, int32 iHeight, uint32 iR
 		pTestWindow = NULL;
 		pTick = NULL;
 		pFlow = NULL;
-		AssertSize(uiStartObjects, gcObjects.NumMemoryIndexes());
+		AssertSize(uiStartObjects, NumFlowContainerObjects());
 
 		szExpectedDirectory.Init(szDirectory);
 		szExpectedDirectory.Replace("Output", "Input");
@@ -887,7 +899,7 @@ void TestFlowContainerPositions(char* szDirectory, int32 iWidth, int32 iHeight, 
 	cFileUtil.MakeDir(szDirectory);
 
 	pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, iWidth, iHeight, szDirectory);
-	uiStartObjects = gcObjects.NumMemoryIndexes();
+	uiStartObjects = NumFlowContainerObjects();
 	{
 		Ptr<CWindow>			pTestWindow;
 		size					i;
@@ -952,7 +964,7 @@ void TestFlowContainerPositions(char* szDirectory, int32 iWidth, int32 iHeight, 
 		pTestWindow = NULL;
 		pTick = NULL;
 		pFlow = NULL;
-		AssertSize(uiStartObjects, gcObjects.NumMemoryIndexes());
+		AssertSize(uiStartObjects, NumFlowContainerObjects());
 	}
 
 	pNativeFactory = NULL;
@@ -1215,7 +1227,7 @@ void TestFlowContainerNested(void)
 	cFileUtil.MakeDir(szDirectory);
 
 	pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 96, 30, szDirectory);
-	uiStartObjects = gcObjects.NumMemoryIndexes();
+	uiStartObjects = NumFlowContainerObjects();
 	{
 		Ptr<CWindow>			pTestWindow;
 		size					i;
@@ -1326,7 +1338,7 @@ void TestFlowContainerNested(void)
 		pInnerFlow = NULL;
 		pRowFlow = NULL;
 		pHolder = NULL;
-		AssertSize(uiStartObjects, gcObjects.NumMemoryIndexes());
+		AssertSize(uiStartObjects, NumFlowContainerObjects());
 	}
 
 	pNativeFactory = NULL;

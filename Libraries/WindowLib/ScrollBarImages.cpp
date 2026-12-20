@@ -87,6 +87,7 @@ void CScrollBarImages::CreateCels(CArray<CImageCel>* paDest, ARGB32 sColour)
 //////////////////////////////////////////////////////////////////////////
 void CScrollBarImages::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Embedded(maCels);
 	M_Embedded(maHoverCels);
 	U_Int32(miThickness);

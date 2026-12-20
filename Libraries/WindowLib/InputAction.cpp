@@ -48,6 +48,7 @@ void CInputAction::Init(EInputActionFilter eFilter, const char* szName, ECompone
 //////////////////////////////////////////////////////////////////////////
 void CInputAction::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	U_Enum(meFilter);
 	U_String(mszName);
 	U_Enum(meCommand);

@@ -82,6 +82,7 @@ void CCommandSet::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CCommandSet::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Embedded(maCommands);
 	W_Pointer(mwPostWindow);
 }

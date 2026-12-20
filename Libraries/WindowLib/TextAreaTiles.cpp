@@ -55,6 +55,7 @@ void CTextAreaTiles::Init(CTextDocument* pcDocument, CArrayTextAreaStopStart* pa
 //////////////////////////////////////////////////////////////////////////
 void CTextAreaTiles::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	U_Pointer(mpcDocument);
 	U_Pointer(mpauiStopStarts);
 	U_Pointer(mpcGaps);

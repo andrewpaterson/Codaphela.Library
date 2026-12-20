@@ -56,6 +56,7 @@ void CDockFocus::Init(Ptr<CDockManager> pManager, CDockState* pcState)
 //////////////////////////////////////////////////////////////////////////
 void CDockFocus::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpManager);
 	U_Pointer(mpcState);
 	M_Pointer(mpActivePane);

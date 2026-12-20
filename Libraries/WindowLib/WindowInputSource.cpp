@@ -63,6 +63,7 @@ void CWindowInputSource::Init(Ptr<CInput> pInput)
 //////////////////////////////////////////////////////////////////////////
 void CWindowInputSource::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	Nes(M_Pointer(mpInput));
 	U_Pointer(mpcVirtual);
 	U_Unknown(CArrayInputDevicePtr, mapcDevices);

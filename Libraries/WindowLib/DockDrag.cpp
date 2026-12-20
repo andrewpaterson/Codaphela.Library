@@ -64,6 +64,7 @@ void CDockDrag::Init(Ptr<CDockManager> pManager, CDockState* pcState)
 //////////////////////////////////////////////////////////////////////////
 void CDockDrag::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpManager);
 	U_Pointer(mpcState);
 	M_Pointer(mpFloating);

@@ -195,6 +195,7 @@ void CFindInFilesDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const ch
 //////////////////////////////////////////////////////////////////////////
 void CFindInFilesDialog::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpDialog);
 	M_Pointer(mpTabs);
 	M_Pointer(mpScopeRow);

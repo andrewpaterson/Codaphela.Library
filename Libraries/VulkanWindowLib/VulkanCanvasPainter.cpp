@@ -81,6 +81,7 @@ void CVulkanCanvasPainter::Init(Ptr<CVulkanDevice> pDevice)
 //////////////////////////////////////////////////////////////////////////
 void CVulkanCanvasPainter::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	Nes(M_Pointer(mpDevice));  //The device is freed after the painter, which destroys what it made on it.
 	U_Data(CVulkanFunctions, mcVulkan);
 	U_Pointer(mhDevice);

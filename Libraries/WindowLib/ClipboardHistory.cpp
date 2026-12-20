@@ -45,6 +45,7 @@ void CClipboardHistory::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CClipboardHistory::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	U_Unknown(CArrayChars, maszEntries);
 	U_Unknown(CArrayTemplate<uint8>, mauiBlocks);
 	U_Size(muiLimit);

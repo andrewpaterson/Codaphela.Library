@@ -142,6 +142,7 @@ void CDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* szTitle
 //////////////////////////////////////////////////////////////////////////
 void CDialog::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	U_Pointer(mpsLook);
 	M_Pointer(mpOwner);
 	M_Pointer(mpDialog);

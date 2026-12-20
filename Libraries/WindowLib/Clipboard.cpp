@@ -68,6 +68,7 @@ void CClipboard::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CClipboard::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	U_Pointer(mpcNativeClipboard);
 	Nes(M_Pointer(mpFactory));
 	Nes(M_Pointer(mpWindow));

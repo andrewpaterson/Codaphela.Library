@@ -158,6 +158,7 @@ void CEditCommands::Init(Ptr<CWindow> pWindow, Ptr<CCommandSet> pCommands)
 //////////////////////////////////////////////////////////////////////////
 void CEditCommands::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpWindow);
 	M_Pointer(mpTarget);
 	M_Embedded(maWatched);

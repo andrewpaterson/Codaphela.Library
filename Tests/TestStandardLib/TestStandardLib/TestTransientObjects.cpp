@@ -1180,7 +1180,8 @@ void TestTransientObjectsWriteTransientPointer(void)
 // The root keeps a transient object it is given in a set of its own,
 // never saved: the saved set has only the persistent one, both are found
 // and counted, and after UnloadAll the root loads with the persistent one
-// and no transient set.  Removing each takes it from its own set.
+// and no transient set.  Removing each takes it from its own set, and
+// RemoveAll lets the transient set go.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTransientObjectsRoot(void)
@@ -1249,8 +1250,17 @@ void TestTransientObjectsRoot(void)
 	AssertTrue(pRoot->Remove(pGot));
 	AssertSize(0, pRoot->NumObjects());
 
-	pGot = NULL;
+	//RemoveAll lets the transient set go too, leaving the root and its saved set; the set is made again.
+	pRoot->Add(pTransient);
+	AssertTrue(pRoot->RemoveAll());
 	pTransient = NULL;
+	pGot = NULL;
+	AssertTrue(pRoot->GetAllTransient().IsNull());
+	AssertSize(2, gcObjects.NumMemoryIndexes());
+	pRoot->Add(OTMalloc<CString>("more"));
+	AssertSize(1, pRoot->GetAllTransient()->NumElements());
+	AssertTrue(pRoot->RemoveAll());
+
 	pRoot = NULL;
 	AssertTrue(ObjectsFlush());
 	sStore.Kill();

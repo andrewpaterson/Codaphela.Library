@@ -90,6 +90,7 @@ bool CCelCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 		Paint(&cDraw, sSize);
 		cDraw.Kill();
 
+		//noinspection RepeatedExpression: a cel converted to its canvas's order, two calls each place reads plainly as they are.
 		pImage = CImageColourConverter::ConvertColour(Lifetime(), pImage, pCanvas->GetColourOrder());
 		mpCelDraw->SetCel(OMalloc<CImageCel>(pImage));
 		msCelSize = sSize;

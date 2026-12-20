@@ -77,6 +77,7 @@ void CComponent::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CComponent::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	U_Data(CInt32Rect, mcActualBounds);
 	U_Data(CInt32Rect, mcDrawnArea);
 	U_2Int32(msDesiredSize);

@@ -67,6 +67,7 @@ void CMessageDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* 
 //////////////////////////////////////////////////////////////////////////
 void CMessageDialog::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpDialog);
 	M_Pointer(mpBody);
 	M_Pointer(mpItems);

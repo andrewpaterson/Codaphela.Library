@@ -65,6 +65,7 @@ void CMenuStyle::Init(Ptr<CWindowTheme> pTheme)
 //////////////////////////////////////////////////////////////////////////
 void CMenuStyle::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpFont);
 	M_Pointer(mpDimFont);
 	M_Pointer(mpBarButtonImages);

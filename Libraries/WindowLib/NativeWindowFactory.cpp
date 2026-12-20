@@ -39,6 +39,7 @@ void CNativeWindowFactory::Init(CMallocator* pcMallocator)
 //////////////////////////////////////////////////////////////////////////
 void CNativeWindowFactory::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	U_Pointer(mpcMallocator);
 }
 

@@ -102,6 +102,7 @@ void CDockManager::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFon
 //////////////////////////////////////////////////////////////////////////
 void CDockManager::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpTheme);
 	M_Pointer(mpFont);
 	M_Pointer(mpTurnedFont);

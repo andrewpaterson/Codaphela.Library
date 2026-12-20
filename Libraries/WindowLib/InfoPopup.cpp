@@ -53,6 +53,7 @@ void CInfoPopup::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFontF
 //////////////////////////////////////////////////////////////////////////
 void CInfoPopup::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpWindow);
 	M_Pointer(mpTheme);
 	M_Pointer(mpText);

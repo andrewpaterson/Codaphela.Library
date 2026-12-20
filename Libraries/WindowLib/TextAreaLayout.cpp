@@ -71,6 +71,7 @@ void CTextAreaLayout::Init(CTextDocument* pcDocument, Ptr<CFontFamily> pFamily)
 //////////////////////////////////////////////////////////////////////////
 void CTextAreaLayout::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	U_Pointer(mpcDocument);
 	M_Pointer(mpFamily);
 	U_Unknown(STextStyle, msStyle);

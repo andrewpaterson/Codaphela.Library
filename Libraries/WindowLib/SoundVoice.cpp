@@ -42,6 +42,7 @@ void CSoundVoice::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CSoundVoice::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	U_Float64(mfVolume);
 	U_Bool(mbFinished);
 }

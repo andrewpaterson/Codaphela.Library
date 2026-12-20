@@ -124,6 +124,7 @@ void CKeyCaptureDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, CKeyCaptu
 //////////////////////////////////////////////////////////////////////////
 void CKeyCaptureDialog::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpDialog);
 	M_Pointer(mpField);
 	M_Pointer(mpWhere);

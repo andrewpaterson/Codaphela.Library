@@ -69,6 +69,7 @@ void CButtonImages::Init(Ptr<CImage> pNormal, Ptr<CImage> pMouseOver, Ptr<CImage
 //////////////////////////////////////////////////////////////////////////
 void CButtonImages::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Embedded(maCels);
 	U_UInt32Array(masFaceColours, NUM_BUTTON_STATES);
 	U_Int32(miTileSize);

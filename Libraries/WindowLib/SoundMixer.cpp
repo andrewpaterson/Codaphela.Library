@@ -66,6 +66,7 @@ void CSoundMixer::Init(CNativeSoundFactory* pcSoundFactory, uint32 uiSampleRate)
 //////////////////////////////////////////////////////////////////////////
 void CSoundMixer::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	U_Pointer(mpcNativeMixer);
 	Nes(M_Pointer(mpFactory));
 	M_Embedded(maVoices);

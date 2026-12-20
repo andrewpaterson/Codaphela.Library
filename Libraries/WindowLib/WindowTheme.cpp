@@ -120,6 +120,7 @@ void CWindowTheme::Init(Ptr<CFont> pFont)
 //////////////////////////////////////////////////////////////////////////
 void CWindowTheme::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpFont);
 	M_Pointer(mpButtonImages);
 	M_Pointer(mpDefaultButtonImages);

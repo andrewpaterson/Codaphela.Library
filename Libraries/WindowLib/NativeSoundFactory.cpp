@@ -39,6 +39,7 @@ void CNativeSoundFactory::Init(CMallocator* pcMallocator)
 //////////////////////////////////////////////////////////////////////////
 void CNativeSoundFactory::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	U_Pointer(mpcMallocator);
 }
 

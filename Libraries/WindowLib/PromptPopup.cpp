@@ -68,6 +68,7 @@ void CPromptPopup::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 //////////////////////////////////////////////////////////////////////////
 void CPromptPopup::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpWindow);
 	U_Pointer(mpsLook);
 	M_Pointer(mpPanel);

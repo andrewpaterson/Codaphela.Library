@@ -1,5 +1,6 @@
-Status: in progress 2026-12-20 — steps 1 to 4 and 3a built
-Next: step 5, WindowLib's and the programs' UI classes marked transient
+Status: in progress 2026-12-20 — steps 1 to 4 and 3a built, step 5's marks built
+Next: step 5's rooting of Sculpt's database object (question 2), then step 5a
+Waiting on the user: question 2 (how Sculpt's database object reaches the root)
 
 Transient objects, the second part: the UI, and objects of saveable classes
 ===========================================================================
@@ -324,6 +325,25 @@ Steps
      apps, CSculptNodes and the like), found by walking each repository's classes up to CObject.  With them, each
      program's database objects are checked for their holder, and added to the root where the app alone holds them
      (decision 24).  The IDE's checks and LogiCim's and Sculpt's builds and tests run with it.
+     Built 2026-12-20 (the marks; decision 24's rooting waits on question 2).  A class's chain is followed through
+     the base Class() its Class() calls: a top UI class is one whose chain reaches no other UI class, a UI class one in
+     a window library or a program's app folder, or whose chain reaches one.  81 marked: WindowLib's 44,
+     VulkanWindowLib's CVulkanCanvasPainter, the IDE's 16, LogiCim's app's 4 (CLogicimCircuit among them: its circuits
+     are saved as XML, not as objects), the emulator's 3 and the tester's app, Sculpt's app; and by judgement in the
+     libraries that mix the two, EmulatorLib's CSNESMappingDialog, Sculpt's CSculptNodes, CSculptField, CSculptRamp,
+     CSculptValue and CSculptStep (the page's history), LogicimLib's CCircuitEditor, CCircuitFonts, CCircuitGrid and
+     the component sprite cache and its pages.  Not marked: Sculpt's database object's classes (CSculptDocument, the
+     graph and its nodes, CSculptModifiers), and its baker and bakes, tools made again each run (the survey's group
+     1, still open), which the page makes as it is.  EmulatorLib's and SceneViewLib's other UI classes derive from
+     WindowLib's and are marked through them.  CRoot::RemoveAll lets its transient set go too, so RemoveAll leaves
+     the root and its saved set as before (a window added to the root made the set, and TestWindowLib's object
+     counts saw it); TestFlowContainer counts without the set, which a window's removal leaves.  Step 4 missed one
+     call that only the HCP65C816 build compiles (ModPlay's LoadMOD), found by the IDE's debug-kernal-seldom check:
+     a change to a library's functions is built for the 65 targets too (hcp65build -config "Release|HCP65C816").
+     Run with it: every native suite that uses the UI, TestHCP65Lib (63,788), LogiCim's and Sculpt's tests, and the
+     IDE's checks, 840 of 842; testbaselib-run and testbaselib-breakpoint time out, on TestHCP65Lib's card of
+     2026-12-16, older than the kernal's changes of 2026-12-18 (debug-kernal-seldom, on a card built now, runs the
+     same emulator and passes): not yet run again on a card made by a whole TestHCP65Lib run.
  5a. Save and Load (decision 16), once step 5 has marked the classes.  The IsTransient test at the start of
      SaveManaged and LoadManaged; Write's own refusal stays, for its message.  CPointer::Load's callers are traced,
      and it gets the test or goes through LoadManaged.  Then, by script, the Save and Load overrides that return
@@ -386,6 +406,15 @@ Questions for the user
      today.  (b) Teach the 65 compiler's inliner to inline a function whose body only calls another and returns its
      result (CppCompilerLib work, its own plan).  (c) Write each OP and OT allocator's body out in full, as the OL
      one is, giving up decision 22 (three times the template code on every target).
+  2. (Step 5, decision 24.)  How Sculpt's database object reaches the root.  Today the material's graph, the shapes
+     dropped and the user's modifiers are held only by transient objects (the node editor, the page, the history's
+     steps), and a CSculptDocument is made only while a file is written or read.  Nothing is reported now, as no
+     program flushes to a Codabase.  (a) Sculpt keeps one CSculptDocument for the open material, added to the root
+     for the app's life: the page and node editor set its graph, shapes and modifiers as they change (a graph set,
+     changed or shown again from the history, a sphere dropped, a modifier changed), and Save writes it as it is.
+     The document stops being made at save time; about a dozen assignments.  (b) The page adds each database
+     object to the root as it takes it and removes it as it lets go: no document kept, three kinds of object to keep
+     in step.  (c) Leave it until a program keeps a Codabase, noted here.
 
 
 Not covered

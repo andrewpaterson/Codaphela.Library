@@ -89,6 +89,7 @@ void CPasteHistoryDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, Ptr<CFo
 //////////////////////////////////////////////////////////////////////////
 void CPasteHistoryDialog::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpDialog);
 	M_Pointer(mpFilter);
 	M_Pointer(mpSplit);

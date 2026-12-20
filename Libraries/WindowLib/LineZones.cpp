@@ -54,6 +54,7 @@ void CLineZones::Init(Ptr<CCodeEditor> pCodeEditor, Ptr<CWindowTheme> pTheme, Pt
 //////////////////////////////////////////////////////////////////////////
 void CLineZones::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpCodeEditor);
 	M_Pointer(mpTheme);
 	M_Pointer(mpTitleFont);

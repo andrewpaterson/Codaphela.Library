@@ -83,6 +83,7 @@ void CGoToDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* szT
 //////////////////////////////////////////////////////////////////////////
 void CGoToDialog::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpDialog);
 	M_Pointer(mpBody);
 	M_Pointer(mpTabs);

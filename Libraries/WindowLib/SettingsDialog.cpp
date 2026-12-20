@@ -42,7 +42,10 @@ void CSettingsPage::Init(void)
 }
 
 
-void CSettingsPage::Class(void) {}
+void CSettingsPage::Class(void)
+{
+	Transient();  //The UI is built by code: never saved.
+}
 void CSettingsPage::Free(void) {}
 bool CSettingsPage::Save(CObjectWriter* pcFile) { return false; }
 bool CSettingsPage::Load(CObjectReader* pcFile) { return false; }
@@ -74,6 +77,7 @@ void CSettingsDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook)
 //////////////////////////////////////////////////////////////////////////
 void CSettingsDialog::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpDialog);
 	M_Pointer(mpPageList);
 	M_Pointer(mpPageHolder);

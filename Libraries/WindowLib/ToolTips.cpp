@@ -52,6 +52,7 @@ void CToolTips::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 //////////////////////////////////////////////////////////////////////////
 void CToolTips::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpWindow);
 	M_Pointer(mpTheme);
 	M_Pointer(mpLabel);

@@ -61,6 +61,7 @@ void CDockState::Init(Ptr<CWindow> pWindow)
 //////////////////////////////////////////////////////////////////////////
 void CDockState::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpWindow);
 	M_Pointer(mpArea);
 	M_Pointer(mpWell);

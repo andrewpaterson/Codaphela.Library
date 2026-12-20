@@ -98,6 +98,7 @@ void CFocus::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CFocus::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	W_Pointer(mwMouseOverComponent);
 	M_Pointer(mpFocussedComponent);
 	M_Pointer(mpDragComponent);

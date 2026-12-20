@@ -45,6 +45,7 @@ void CCheckBoxImages::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CCheckBoxImages::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Embedded(maCels);
 }
 

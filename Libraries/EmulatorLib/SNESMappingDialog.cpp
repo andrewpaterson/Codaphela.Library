@@ -90,6 +90,7 @@ void CSNESMappingDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, Ptr<CWin
 //////////////////////////////////////////////////////////////////////////
 void CSNESMappingDialog::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpDialog);
 	M_Pointer(mpMappings);
 	M_Pointer(mpName);

@@ -136,6 +136,7 @@ void CFileChooser::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* sz
 //////////////////////////////////////////////////////////////////////////
 void CFileChooser::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpDialog);
 	M_Pointer(mpNewFolderDialog);
 	M_Pointer(mpReplaceDialog);

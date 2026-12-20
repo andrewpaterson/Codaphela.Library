@@ -250,6 +250,7 @@ void CDockPane::Init(const char* szID, const char* szTitle, Ptr<CImageCel> pIcon
 //////////////////////////////////////////////////////////////////////////
 void CDockPane::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	U_String(mszID);
 	U_String(mszTitle);
 	M_Pointer(mpIcon);

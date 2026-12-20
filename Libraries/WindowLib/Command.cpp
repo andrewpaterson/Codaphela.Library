@@ -205,6 +205,7 @@ void CCommand::Init(const char* szName, const char* szCaption, const char* szKey
 //////////////////////////////////////////////////////////////////////////
 void CCommand::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	U_String(mszName);
 	U_String(mszCaption);
 	U_Unknown(CArrayChars, maszContexts);

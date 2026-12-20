@@ -213,7 +213,9 @@ bool CRoot::RemoveAll(void)
 	mpObjects->RemoveAll();
 	if (mpTransientObjects.IsNotNull())
 	{
+		//Let go of too, as it was before a transient object was added: made again when one next is.
 		mpTransientObjects->RemoveAll();
+		mpTransientObjects = NULL;
 	}
 	return true;
 }

@@ -84,6 +84,7 @@ void CContextMenu::InitActions(Ptr<CComponent> pComponent, bool bText)
 //////////////////////////////////////////////////////////////////////////
 void CContextMenu::Class(void)
 {
+	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpComponent);
 	M_Pointer(mpMenu);
 	M_Pointer(mpClickAction);
