@@ -238,8 +238,15 @@ a blitter for each character it uses, however many glyphs it has.  [`CSpriteMap:
 [`CSpriteMap::RemoveSprites`] cuts the list.  A NULL cel isn't added.
 
 Sprites were objects (CSprite, deleted 2026-10-24).  The cels stay objects: they are shared between maps,
-polymorphic (transparent and masked cels), and weakly held by their blitters.  A sprite map can't be saved yet
-([`CSpriteMap::Save`] returns false), as with geometry maps.
+polymorphic (transparent and masked cels), and weakly held by their blitters.
+
+Every map saves (2026-12-20): [`CMapViewport`], [`CMaps`], each map, a tile map's layers and the cels they draw.  A
+map's own Save writes what isn't an object (sprites, rows and tiles, a boolean layer's bits, a geometry map's commands
+and points); its cache and blitters are transient, so load as NULL and are made again on the next draw that ensures
+them.  The sprite map, the tile layer and the geometry map find a cel's index through one lookup ([`AddImageCel`],
+[`CMapImageCelIndex`]), keyed by the cel's [`OIndex`] (a loaded cel can be a hollow) and made again on the first cel
+added after loading ([`IndexImageCels`]), as Load runs before the cels are pointed to.  The viewport image is still
+saved with the maps (DocsPlan J8d S4, a question for the user); the test takes it away before saving.
 
 ### Geometry maps
 
@@ -284,7 +291,7 @@ is a subclass named after its vector, `C<Type>Rect`.
 | [`TestSupportLib/TestImageCel.cpp`] | cropping a cel's transparent border (by its alpha, a mask and a colour); cels of each kind and a glyph saved and loaded through a Codabase and a named object file, plain and described, sharing their image |
 | [`TestSupportLib/TestImageDraw.cpp`] | boxes (the whole image's outline too), lines, shapes, a translucent polyline blended once at its corners and each cap's and join's pixels, semicircle symmetry, cels onto every format, sizing, the blitter cache's lifetimes (cel freed first, destination first, shared cels, freed together) and that it isn't saved; with `STROKE_PICTURES` set it saves a picture of its strokes, to look at |
 | [`TestSupportLib/TestVectorPath.cpp`] | cubic flattening and its area, [`FlattenVectorCubic`]'s points; each cap and join of a stroke, closed and open, a doubled point, a turn back, a dot, measured by the area its coverage adds up to; ellipse arcs' points, edges and ends |
-| [`TestSupportLib/TestMaps.cpp`] | tile and sprite maps, shared cels, clipped blits; a destination's blitter drawing its runs into pixels pointed at anew, clipped, and refused for another colour order or sizing |
+| [`TestSupportLib/TestMaps.cpp`] | tile and sprite maps, shared cels, clipped blits; a destination's blitter drawing its runs into pixels pointed at anew, clipped, and refused for another colour order or sizing; a view of every kind of map saved and loaded through a Codabase and a named object file, drawing the same pixels again |
 | [`TestSupportLib/TestGeometryMap.cpp`] | every command, opacity, viewports, colour orders, bounds, the cels it holds; with `STROKE_PICTURES` set a picture of its lines and polylines |
 | [`TestSupportLib/TestRectangle.cpp`] | clipping, area, points, 16 bit and float rectangles |
 
@@ -335,10 +342,8 @@ is a subclass named after its vector, `C<Type>Rect`.
   lifetimes come first.
 - Formats without a row blitter have no blitter at all: an accessor based fallback is a stub in
   [`CImageBlitter::CreateImageRowBlitters`].
-- Saving maps: every map's Save and Load return false ([`CTileMap::Save`], [`CSpriteMap::Save`],
-  [`CGeometryMap::Save`]), so an object graph holding a map can't be saved.  Their caches and blitters are transient,
-  so saving them is no longer what stops it, nor are the cels and glyphs a map holds, which save (2026-12-20): a map's
-  own contents and its viewport image are what's left (DocsPlan J8d, S3 to S5); a geometry map holds its cels (S2).
+- Saving maps' viewports: a saved map saves the image it draws onto, its viewport, with it (DocsPlan J8d S4, waiting
+  on the user); an owner that doesn't want it saved gives the maps NULL first.  The maps' contents save (2026-12-20).
 - Whether plain sprites made laying text out faster wasn't measured.
 - The IDE's pictures on the site show its jewels' ticks, chevrons and arrows as drawn before one path each, a few
   pixels different at their joins; they are drawn again when the IDE's look next changes (my choice, 2026-12-12).

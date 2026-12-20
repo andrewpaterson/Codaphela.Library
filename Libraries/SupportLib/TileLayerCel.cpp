@@ -22,7 +22,11 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/PointerFunctions.h"
+#include "BaseLib/Logger.h"
+#include "BaseLib/LogString.h"
 #include "StandardLib/Objects.h"
+#include "StandardLib/ObjectReader.h"
+#include "StandardLib/ObjectWriter.h"
 #include "ImageCelBlitterCache.h"
 #include "TileLayerCel.h"
 
@@ -98,7 +102,7 @@ void CTileLayerCel::Class(void)
 	U_Unknown(CArrayTileLayerTile, mauiTiles);
 	M_Embedded(maCels);
 	M_Embedded(maBlitters);
-	U_Unknown(CMapTileLayerCelIndex, mcCelIndices);
+	U_Unknown(CMapImageCelIndex, mcCelIndices);
 	U_Size(muiCelVersion);
 	M_Pointer(mpCache);
 	M_Pointer(mpViewport);
@@ -111,7 +115,52 @@ void CTileLayerCel::Class(void)
 //////////////////////////////////////////////////////////////////////////
 bool CTileLayerCel::Load(CObjectReader* pcFile)
 {
-	return CTileLayer::Load(pcFile);
+	size			ui;
+	size			uiNumRows;
+	size			uiNumTiles;
+	STileLayerRow*	psRow;
+	uint32*			puiTile;
+
+	masRows.Init();
+	mauiTiles.Init();
+	mcCelIndices.Init();
+	ReturnOnFalse(CTileLayer::Load(pcFile));
+	ReturnOnFalse(pcFile->ReadSize(&uiNumRows));
+	if (uiNumRows != msMapSize.y)
+	{
+		return gcLogger.Error2(__METHOD__, " A layer [", SizeToString(msMapSize.y), "] tiles high has [", SizeToString(uiNumRows), "] rows.", NULL);
+	}
+	for (ui = 0; ui < uiNumRows; ui++)
+	{
+		psRow = masRows.Add();
+		ReturnOnFalse(pcFile->ReadSize(&psRow->uiFirst));
+		ReturnOnFalse(pcFile->ReadSize(&psRow->uiStart));
+		ReturnOnFalse(pcFile->ReadSize(&psRow->uiEnd));
+	}
+	ReturnOnFalse(pcFile->ReadSize(&uiNumTiles));
+	for (ui = 0; ui < uiNumTiles; ui++)
+	{
+		puiTile = mauiTiles.Add();
+		ReturnOnFalse(pcFile->ReadInt32(puiTile));
+		if (*puiTile > maCels.NumElements())
+		{
+			return gcLogger.Error2(__METHOD__, " Tile [", SizeToString(ui), "] shows cel [", SizeToString(*puiTile), "] of a layer with [", SizeToString(maCels.NumElements()), "] cels.", NULL);
+		}
+	}
+	for (ui = 0; ui < uiNumRows; ui++)
+	{
+		psRow = masRows.Get(ui);
+		if ((psRow->uiStart > psRow->uiEnd) || (psRow->uiEnd > msMapSize.x) || (psRow->uiFirst > uiNumTiles) || (psRow->uiEnd - psRow->uiStart > uiNumTiles - psRow->uiFirst))
+		{
+			return gcLogger.Error2(__METHOD__, " Row [", SizeToString(ui), "] names tiles past the layer's [", SizeToString(uiNumTiles), "] or its width.", NULL);
+		}
+	}
+	//The cels aren't pointed to yet: the lookup is made when a cel is next added (AddImageCel).
+	if (maBlitters.NumElements() != maCels.NumElements())
+	{
+		return gcLogger.Error2(__METHOD__, " A layer of [", SizeToString(maCels.NumElements()), "] cels has [", SizeToString(maBlitters.NumElements()), "] blitters.", NULL);
+	}
+	return true;
 }
 
 
@@ -121,7 +170,24 @@ bool CTileLayerCel::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CTileLayerCel::Save(CObjectWriter* pcFile)
 {
-	return CTileLayer::Save(pcFile);
+	size			ui;
+	STileLayerRow*	psRow;
+
+	ReturnOnFalse(CTileLayer::Save(pcFile));
+	ReturnOnFalse(pcFile->WriteSize(masRows.NumElements()));
+	for (ui = 0; ui < masRows.NumElements(); ui++)
+	{
+		psRow = masRows.Get(ui);
+		ReturnOnFalse(pcFile->WriteSize(psRow->uiFirst));
+		ReturnOnFalse(pcFile->WriteSize(psRow->uiStart));
+		ReturnOnFalse(pcFile->WriteSize(psRow->uiEnd));
+	}
+	ReturnOnFalse(pcFile->WriteSize(mauiTiles.NumElements()));
+	for (ui = 0; ui < mauiTiles.NumElements(); ui++)
+	{
+		ReturnOnFalse(pcFile->WriteInt32(*mauiTiles.Get(ui)));
+	}
+	return true;
 }
 
 
@@ -159,8 +225,8 @@ size CTileLayerCel::TileIndex(size x, size y)
 uint32 CTileLayerCel::AddCel(Ptr<CImageCel> pCel)
 {
 	CImageCel*			pcCel;
-	size*				puiCel;
 	size				uiCel;
+	bool				bAdded;
 	Ptr<CImageBlitter>	pNoBlitter;
 
 	pcCel = (CImageCel*)pCel.Object();
@@ -168,16 +234,11 @@ uint32 CTileLayerCel::AddCel(Ptr<CImageCel> pCel)
 	{
 		return 0;
 	}
-	puiCel = mcCelIndices.Get(&pcCel);
-	if (puiCel)
+	uiCel = AddImageCel(&maCels, &mcCelIndices, pcCel, &bAdded);
+	if (bAdded)
 	{
-		return (uint32)(*puiCel + 1);
+		maBlitters.Add(pNoBlitter);
 	}
-
-	uiCel = maCels.NumElements();
-	maCels.Add(pCel);
-	maBlitters.Add(pNoBlitter);
-	mcCelIndices.Put(&pcCel, &uiCel);
 	return (uint32)(uiCel + 1);
 }
 
@@ -893,7 +954,7 @@ bool CTileLayerCel::GetImageDestBounds(CInt32Rect* pcRect)
 				uiTile = *mauiTiles.Get(RunIndex(psRow, x));
 				if (uiTile != 0)
 				{
-					pcCel = (CImageCel*)maCels.UnsafeGetObject(CelIndex(uiTile));
+					pcCel = maCels.GetPlain(CelIndex(uiTile));
 					pcSubImage = pcCel->GetSubImage();
 					if (bFirst)
 					{

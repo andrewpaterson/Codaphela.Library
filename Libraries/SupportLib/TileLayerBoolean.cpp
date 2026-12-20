@@ -68,7 +68,8 @@ void CTileLayerBoolean::Class(void)
 //////////////////////////////////////////////////////////////////////////
 bool CTileLayerBoolean::Load(CObjectReader* pcFile)
 {
-	return CTileLayer::Load(pcFile);
+	ReturnOnFalse(CTileLayer::Load(pcFile));
+	return macBools.Read(pcFile);
 }
 
 
@@ -78,7 +79,8 @@ bool CTileLayerBoolean::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CTileLayerBoolean::Save(CObjectWriter* pcFile)
 {
-	return CTileLayer::Save(pcFile);
+	ReturnOnFalse(CTileLayer::Save(pcFile));
+	return macBools.Write(pcFile);
 }
 
 

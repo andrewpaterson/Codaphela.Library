@@ -57,22 +57,26 @@ void CBlockMap::Class(void)
 
 
 //////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
+//
+// Nothing of its own: its fields are declared (Class), saved and loaded
+// for it.
+//
 //////////////////////////////////////////////////////////////////////////
 bool CBlockMap::Load(CObjectReader* pcFile)
 {
-	return false;
+	return CBaseMap::Load(pcFile);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
+//
+// Nothing of its own: its fields are declared (Class), saved and loaded
+// for it.
+//
 //////////////////////////////////////////////////////////////////////////
 bool CBlockMap::Save(CObjectWriter* pcFile)
 {
-	return false;
+	return CBaseMap::Save(pcFile);
 }
 
 

@@ -22,6 +22,8 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/TypeConverter.h"
+#include "BaseLib/Logger.h"
+#include "BaseLib/LogString.h"
 #include "ImageAccessorCreator.h"
 #include "ImageColour.h"
 #include "ColourARGB32.h"
@@ -486,3 +488,67 @@ Ptr<CImage> CImageCel::GetSourceImage(void) const
 	return mpSourceImage;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The index of pcCel in paCels, a map's cels each held once, adding it if
+// it isn't there yet (*pbAdded says which).  pcIndices finds it by the
+// cel's OIndex.  A map just loaded has an empty lookup, made here the first
+// time.
+//
+//////////////////////////////////////////////////////////////////////////
+size AddImageCel(CArrayImageCel* paCels, CMapImageCelIndex* pcIndices, CImageCel* pcCel, bool* pbAdded)
+{
+	OIndex	oiCel;
+	size*	puiCel;
+	size	uiCel;
+
+	if (pcIndices->NumElements() != paCels->NumElements())
+	{
+		IndexImageCels(paCels, pcIndices);
+	}
+	oiCel = pcCel->GetIndex();
+	puiCel = pcIndices->Get(&oiCel);
+	if (puiCel)
+	{
+		*pbAdded = false;
+		return *puiCel;
+	}
+
+	uiCel = paCels->NumElements();
+	paCels->Add(Ptr<CImageCel>(pcCel));
+	pcIndices->Put(&oiCel, &uiCel);
+	*pbAdded = true;
+	return uiCel;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Makes pcIndices again from paCels.  A map's Load can't: when it runs the
+// cels aren't pointed to yet, as the objects loaded with it are joined up
+// only after every one is read.  By each cel's OIndex, which a hollow has
+// too, so no cel is loaded.  A NULL cel is logged and left out.
+//
+//////////////////////////////////////////////////////////////////////////
+void IndexImageCels(CArrayImageCel* paCels, CMapImageCelIndex* pcIndices)
+{
+	size			ui;
+	CBaseObject*	pcCel;
+	OIndex			oiCel;
+
+	pcIndices->ReInit();
+	for (ui = 0; ui < paCels->NumElements(); ui++)
+	{
+		pcCel = paCels->UnsafeGetObject(ui);
+		if (pcCel == NULL)
+		{
+			gcLogger.Error2(__METHOD__, " Cel [", SizeToString(ui), "] is NULL.", NULL);
+		}
+		else
+		{
+			oiCel = pcCel->GetIndex();
+			pcIndices->Put(&oiCel, &ui);
+		}
+	}
+}

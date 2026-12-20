@@ -45,7 +45,6 @@ struct SSprite
 
 
 typedef CArrayTemplate<SSprite>					CArraySprite;
-typedef CHashMapTemplate<CImageCel*, size>		CMapImageCelIndex;
 
 
 //Design page: Docs/libraries/supportlib/images.md

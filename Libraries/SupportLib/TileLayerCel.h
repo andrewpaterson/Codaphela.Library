@@ -43,7 +43,6 @@ struct STileLayerRow
 
 typedef CArrayTemplate<STileLayerRow>				CArrayTileLayerRow;
 typedef CArrayTemplate<uint32>						CArrayTileLayerTile;
-typedef CHashMapTemplate<CImageCel*, size>			CMapTileLayerCelIndex;
 
 
 //A grid of cels.  A tile is plain data, the index (plus one, 0 for none) of its cel in maCels, which holds each cel
@@ -60,7 +59,7 @@ protected:
 	CArrayTileLayerTile			mauiTiles;		//Each row's run of tiles: a cel's index plus one, or 0 for an empty tile.
 	CArrayImageCel				maCels;			//Each cel the tiles show, once.
 	CArrayImageBlitter			maBlitters;		//The blitter of the cel at the same index in maCels, NULL until made.
-	CMapTileLayerCelIndex		mcCelIndices;	//A cel's index in maCels.
+	CMapImageCelIndex			mcCelIndices;	//A cel's index in maCels.
 	size						muiCelVersion;	//Changes each time maCels is forgotten.
 	Ptr<CImageCelBlitterCache>	mpCache;
 	Ptr<CImage>					mpViewport;

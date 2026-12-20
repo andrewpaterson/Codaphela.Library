@@ -41,26 +41,28 @@ protected:
 	Ptr<CImage>					mpViewport;
 
 public:
-	void		Init(void);
-	void		Init(Ptr<CImageCelBlitterCache> pCache, Ptr<CImage> pViewport);
-	void		Free(void) override;
-	void		Class(void) override;
+	void			Init(void);
+	void			Init(Ptr<CImageCelBlitterCache> pCache, Ptr<CImage> pViewport);
+	void			Free(void) override;
+	void			Class(void) override;
 
-	bool		Save(CObjectWriter* pcFile) override;
-	bool		Load(CObjectReader* pcFile) override;
+	bool			Save(CObjectWriter* pcFile) override;
+	bool			Load(CObjectReader* pcFile) override;
 
-	void		SetCacheAndViewport(Ptr<CImageCelBlitterCache> pCache, Ptr<CImage> pViewport);
-	SInt32Vec2	GetViewportPosition(void) const;
+	void			SetCacheAndViewport(Ptr<CImageCelBlitterCache> pCache, Ptr<CImage> pViewport);
+	SInt32Vec2		GetViewportPosition(void) const;
 
-	void		AddMap(Ptr<CBaseMap> pMap);
+	void			AddMap(Ptr<CBaseMap> pMap);
+	size			NumMaps(void);
+	Ptr<CBaseMap>	GetMap(size uiIndex);
 
-	bool		Blit(bool bEnsureBlitters);
-	bool		Blit(bool bEnsureBlitters, CInt32Rect* pcClip);
-	bool		CreateCelBlitters(void);
-	bool		HasCelBlitters(void);
+	bool			Blit(bool bEnsureBlitters);
+	bool			Blit(bool bEnsureBlitters, CInt32Rect* pcClip);
+	bool			CreateCelBlitters(void);
+	bool			HasCelBlitters(void);
 
-	void		SetViewportPosition(int32 x, int32 y);
-	void		SetViewportPosition(SInt32Vec2	sViewportPosition);
+	void			SetViewportPosition(int32 x, int32 y);
+	void			SetViewportPosition(SInt32Vec2	sViewportPosition);
 };
 
 

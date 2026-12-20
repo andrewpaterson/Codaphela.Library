@@ -23,6 +23,7 @@ libpng is Copyright Glenn Randers-Pehrson
 zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/HashMapTemplate.h"
 #include "Image.h"
 #include "SubImage.h"
 #include "ImageCopyDimension.h"
@@ -82,6 +83,13 @@ public:
 
 
 typedef CArray<CImageCel> CArrayImageCel;
+
+
+//A lookup from a cel to its index in a map's cels, by the cel's OIndex (a loaded cel can be a hollow).
+typedef CHashMapTemplate<OIndex, size>	CMapImageCelIndex;
+
+size	AddImageCel(CArrayImageCel* paCels, CMapImageCelIndex* pcIndices, CImageCel* pcCel, bool* pbAdded);
+void	IndexImageCels(CArrayImageCel* paCels, CMapImageCelIndex* pcIndices);
 
 
 #endif // __IMAGE_CEL_H__

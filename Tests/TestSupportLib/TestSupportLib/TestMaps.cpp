@@ -1,5 +1,13 @@
 #include <ctype.h>
 #include "BaseLib/GlobalDataTypesIO.h"
+#include "BaseLib/Codabase.h"
+#include "BaseLib/CodabaseFactory.h"
+#include "BaseLib/SequenceFactory.h"
+#include "StandardLib/NamedObjectFile.h"
+#include "SupportLib/MapViewport.h"
+#include "SupportLib/TileLayerBoolean.h"
+#include "SupportLib/ImageCelTransparent.h"
+#include "SupportLib/ImageCelMask.h"
 #include "SupportLib/ImageWriter.h"
 #include "SupportLib/Maps.h"
 #include "SupportLib/TileLayerCel.h"
@@ -2207,6 +2215,289 @@ void TestMapsBlitterDestination(void)
 }
 
 
+#define TEST_MAPS_SAVED_DIRECTORY	"Output" _FS_ "MapsSaved"
+#define TEST_MAPS_SAVED_FILE		"Output" _FS_ "MapsSaved" _FS_ "View"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A view of maps: a tile map of a layer of cels and a layer of booleans,
+// a sprite map, and a geometry map of shapes, points, a sprite and a
+// tile.  No viewport: its owner gives one.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CMapViewport> TestMapsMakeSaved(void)
+{
+	Ptr<CArrayImageCel>		pacCels;
+	Ptr<CMaps>				pMaps;
+	Ptr<CTileMap>			pTileMap;
+	Ptr<CTileLayerCel>		pLayer;
+	Ptr<CTileLayerBoolean>	pBooleans;
+	Ptr<CSpriteMap>			pSpriteMap;
+	Ptr<CGeometryMap>		pGeometryMap;
+	SFloat64Vec2			asTriangle[3];
+
+	pacCels = TestMapsReadSpaceCrusadeCels("Tiles.png", 10, 3);
+	pMaps = OMalloc<CMaps>();
+
+	pTileMap = OMalloc<CTileMap>();
+	pMaps->AddMap(pTileMap);
+	pLayer = OMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(10, 6), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
+	pTileMap->AddLayer(pLayer);
+	TestMapsSetSparseTiles(pLayer, pacCels);
+	pBooleans = OMalloc<CTileLayerBoolean>(pTileMap, "Bool", SSizeVec2(10, 6), SSizeVec2(16, 16), 1, SInt32Vec2(0, 0));
+	pTileMap->AddLayer(pBooleans);
+	pBooleans->SetTile(1, 1, true);
+	pBooleans->SetTile(8, 5, true);
+
+	pSpriteMap = OMalloc<CSpriteMap>();
+	pMaps->AddMap(pSpriteMap);
+	pSpriteMap->AddSprite(pacCels->Get(20), 5, 70);
+	pSpriteMap->AddSprite(pacCels->Get(21), 100, 3);
+	pSpriteMap->AddSprite(pacCels->Get(20), 130, 60);
+
+	pGeometryMap = OMalloc<CGeometryMap>();
+	pMaps->AddMap(pGeometryMap);
+	pGeometryMap->AddRectangle(2, 2, 20, 10, Set32BitColour((uint8)200, (uint8)30, (uint8)40, (uint8)160));
+	pGeometryMap->AddLine(10.0, 80.0, 150.0, 20.0, 3.0, Set32BitColour((uint8)20, (uint8)220, (uint8)40), GLC_Round);
+	pGeometryMap->AddCircle(80.0, 48.0, 20.0, 2.0, Set32BitColour((uint8)250, (uint8)250, (uint8)0));
+	asTriangle[0].Init(120.0, 70.0);
+	asTriangle[1].Init(150.0, 90.0);
+	asTriangle[2].Init(110.0, 92.0);
+	pGeometryMap->AddPolygon(asTriangle, 3, Set32BitColour((uint8)0, (uint8)90, (uint8)250, (uint8)200));
+	pGeometryMap->AddPolyline(asTriangle, 3, true, 1.5, Set32BitColour((uint8)255, (uint8)255, (uint8)255));
+	pGeometryMap->AddTile(&pacCels->Get(22), 60, 60);
+	pGeometryMap->AddSprite(&pacCels->Get(20), 40, 30);
+
+	return ONMalloc<CMapViewport>("View", pMaps);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Draws the view's maps onto a new viewport, made for them as their
+// owner would, and copies its pixels into pauiPixels.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestMapsDrawSaved(Ptr<CMapViewport> pView, CArrayTemplate<uint8>* pauiPixels)
+{
+	Ptr<CImage>					pViewport;
+	Ptr<CImageCelBlitterCache>	pCache;
+	Ptr<CMaps>					pMaps;
+
+	pMaps = pView->GetMaps();
+	pViewport = OMalloc<CImage>(160, 96, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pViewport->Black();
+	pCache = OMalloc<CImageCelBlitterCache>(pViewport);
+	pMaps->SetCacheAndViewport(pCache, pViewport);
+	AssertTrue(pMaps->Blit(true));
+	pauiPixels->Init();
+	pauiPixels->AddNum((size)pViewport->GetByteSize());
+	memcpy(pauiPixels->GetData(), pViewport->GetData(), (size)pViewport->GetByteSize());
+
+	//Taken away again, so the viewport isn't saved with the maps.
+	pMaps->SetCacheAndViewport(NULL, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestMapsDrewSomething(CArrayTemplate<uint8>* pauiPixels)
+{
+	size	ui;
+
+	for (ui = 0; ui < pauiPixels->NumElements(); ui++)
+	{
+		if (*pauiPixels->Get(ui) != 0)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestMapsAddSavedConstructors(void)
+{
+	gcObjects.AddConstructor<CImage>();
+	gcObjects.AddConstructor<CImageCel>();
+	gcObjects.AddConstructor<CImageCelMask>();
+	gcObjects.AddConstructor<CImageCelTransparent>();
+	gcObjects.AddConstructor<CMapViewport>();
+	gcObjects.AddConstructor<CMaps>();
+	gcObjects.AddConstructor<CTileMap>();
+	gcObjects.AddConstructor<CTileLayerCel>();
+	gcObjects.AddConstructor<CTileLayerBoolean>();
+	gcObjects.AddConstructor<CSpriteMap>();
+	gcObjects.AddConstructor<CGeometryMap>();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The loaded view has the maps it was saved with, and drawn on a viewport
+// given to it again it draws the pixels it drew before.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestMapsAssertSaved(Ptr<CMapViewport> pView, CArrayTemplate<uint8>* pauiBefore)
+{
+	CArrayTemplate<uint8>	auiAfter;
+	Ptr<CTileMap>			pTileMap;
+	Ptr<CTileLayerCel>		pLayer;
+	Ptr<CTileLayerBoolean>	pBooleans;
+	Ptr<CSpriteMap>			pSpriteMap;
+	Ptr<CGeometryMap>		pGeometryMap;
+	size					uiNumCels;
+
+	AssertTrue(pView.IsNotNull());
+	if (pView.IsNull() || pView->GetMaps().IsNull())
+	{
+		return;
+	}
+
+	TestMapsDrawSaved(pView, &auiAfter);
+	AssertSize(pauiBefore->NumElements(), auiAfter.NumElements());
+	if (pauiBefore->NumElements() == auiAfter.NumElements())
+	{
+		AssertMemory(pauiBefore->GetData(), auiAfter.GetData(), pauiBefore->NumElements());
+	}
+	auiAfter.Kill();
+
+	pTileMap = pView->GetMaps()->GetMap(0);
+	AssertTrue(pTileMap.IsNotNull());
+	if (pTileMap.IsNotNull())
+	{
+		pLayer = pTileMap->GetTileLayer(0);
+		pBooleans = pTileMap->GetTileLayer(1);
+		AssertTrue(pLayer->GetTile(2, 0).IsNotNull());
+		AssertTrue(pLayer->GetTile(0, 0).IsNull());
+		AssertTrue(pBooleans->GetTile(1, 1));
+		AssertTrue(pBooleans->GetTile(8, 5));
+		AssertFalse(pBooleans->GetTile(2, 1));
+
+		uiNumCels = pLayer->NumCels();
+		pLayer->SetTile(0, 0, pLayer->GetTile(2, 0));
+		AssertTrue(pLayer->GetTile(0, 0).IsNotNull());
+		AssertSize(uiNumCels, pLayer->NumCels());
+	}
+
+	//A cel the map has, added again, is found in the lookup the map makes again: it isn't added twice.
+	pSpriteMap = pView->GetMaps()->GetMap(1);
+	AssertTrue(pSpriteMap.IsNotNull());
+	if (pSpriteMap.IsNotNull())
+	{
+		AssertSize(3, pSpriteMap->NumSprites());
+		AssertSize(2, pSpriteMap->NumCels());
+		pSpriteMap->AddSprite(pSpriteMap->GetCel(1), 0, 0);
+		AssertSize(4, pSpriteMap->NumSprites());
+		AssertSize(2, pSpriteMap->NumCels());
+	}
+	pGeometryMap = pView->GetMaps()->GetMap(2);
+	AssertTrue(pGeometryMap.IsNotNull());
+	if (pGeometryMap.IsNotNull())
+	{
+		AssertSize(7, pGeometryMap->NumCommands());
+		AssertSize(2, pGeometryMap->NumCels());
+		pGeometryMap->AddSprite(pGeometryMap->GetCel(pGeometryMap->GetCommand(5)), 0, 0);
+		AssertSize(2, pGeometryMap->NumCels());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Maps save what they hold and load it back, through a Codabase.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMapsSavedDatabase(void)
+{
+	CFileUtil				cFileUtil;
+	CCodabase*				pcDatabase;
+	CSequence*				pcSequence;
+	Ptr<CMapViewport>		pView;
+	CArrayTemplate<uint8>	auiBefore;
+
+	cFileUtil.RemoveDir(TEST_MAPS_SAVED_DIRECTORY);
+	AssertTrue(cFileUtil.TouchDir(TEST_MAPS_SAVED_DIRECTORY));
+	pcSequence = CSequenceFactory::Create(TEST_MAPS_SAVED_DIRECTORY, DS_No);
+	pcDatabase = CCodabaseFactory::Create(TEST_MAPS_SAVED_DIRECTORY, IWT_No, DS_No);
+	AssertTrue(pcDatabase->Open());
+
+	ObjectsInit(pcDatabase, pcSequence);
+	TestMapsAddSavedConstructors();
+	ImageChannelDescriptorInit();
+	pView = TestMapsMakeSaved();
+	TestMapsDrawSaved(pView, &auiBefore);
+	AssertTrue(TestMapsDrewSomething(&auiBefore));
+	ORoot()->Add(pView);
+	AssertTrue(ObjectsFlush());
+	AssertTrue(pcDatabase->Contains("View"));
+	pView = NULL;
+	ImageChannelDescriptorKill();
+	ObjectsKill(false);
+
+	ObjectsInit(pcDatabase, pcSequence);
+	TestMapsAddSavedConstructors();
+	ImageChannelDescriptorInit();
+	pView = gcObjects.Get<CMapViewport>("View");
+	TestMapsAssertSaved(pView, &auiBefore);
+	pView = NULL;
+	ImageChannelDescriptorKill();
+	ObjectsKill(false);
+
+	auiBefore.Kill();
+	AssertTrue(pcDatabase->Close());
+	SafeKill(pcDatabase);
+	SafeKill(pcSequence);
+	cFileUtil.RemoveDir(TEST_MAPS_SAVED_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The same through a named object file, plain and with descriptions.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMapsSavedFile(bool bDescribed)
+{
+	CFileUtil				cFileUtil;
+	Ptr<CMapViewport>		pView;
+	CArrayTemplate<uint8>	auiBefore;
+
+	cFileUtil.RemoveDir(TEST_MAPS_SAVED_DIRECTORY);
+	AssertTrue(cFileUtil.TouchDir(TEST_MAPS_SAVED_DIRECTORY));
+
+	ObjectsInit();
+	TestMapsAddSavedConstructors();
+	ImageChannelDescriptorInit();
+	pView = TestMapsMakeSaved();
+	TestMapsDrawSaved(pView, &auiBefore);
+	AssertTrue(TestMapsDrewSomething(&auiBefore));
+	AssertTrue(WriteNamedObjectFile(pView.BaseObject(), TEST_MAPS_SAVED_FILE, bDescribed));
+	pView = NULL;
+	ImageChannelDescriptorKill();
+	ObjectsKill(false);
+
+	ObjectsInit();
+	TestMapsAddSavedConstructors();
+	ImageChannelDescriptorInit();
+	pView = ReadNamedObjectFile(TEST_MAPS_SAVED_FILE, "View");
+	TestMapsAssertSaved(pView, &auiBefore);
+	pView = NULL;
+	ImageChannelDescriptorKill();
+	ObjectsKill(false);
+
+	auiBefore.Kill();
+	cFileUtil.RemoveDir(TEST_MAPS_SAVED_DIRECTORY);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -2236,6 +2527,9 @@ void TestMaps(void)
 	TestMapsTileLayerImageBounds();
 	TestMapsTileLayerResize();
 	TestMapsSpriteMap();
+	TestMapsSavedDatabase();
+	TestMapsSavedFile(false);
+	TestMapsSavedFile(true);
 
 	DataIOKill();
 

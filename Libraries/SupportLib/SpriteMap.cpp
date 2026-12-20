@@ -21,7 +21,11 @@ libpng is Copyright Glenn Randers-Pehrson
 zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/Logger.h"
+#include "BaseLib/LogString.h"
 #include "StandardLib/Objects.h"
+#include "StandardLib/ObjectReader.h"
+#include "StandardLib/ObjectWriter.h"
 #include "ImageCelBlitterCache.h"
 #include "SpriteMap.h"
 
@@ -80,7 +84,31 @@ void CSpriteMap::Class(void)
 //////////////////////////////////////////////////////////////////////////
 bool CSpriteMap::Load(CObjectReader* pcFile)
 {
-	return false;
+	size		ui;
+	size		uiNumSprites;
+	SSprite*	psSprite;
+
+	masSprites.Init();
+	mcCelIndices.Init();
+	ReturnOnFalse(CBlockMap::Load(pcFile));
+	ReturnOnFalse(pcFile->ReadSize(&uiNumSprites));
+	for (ui = 0; ui < uiNumSprites; ui++)
+	{
+		psSprite = masSprites.Add();
+		ReturnOnFalse(pcFile->ReadInt32(&psSprite->sPosition.x));
+		ReturnOnFalse(pcFile->ReadInt32(&psSprite->sPosition.y));
+		ReturnOnFalse(pcFile->ReadSize(&psSprite->uiCel));
+		if (psSprite->uiCel >= maCels.NumElements())
+		{
+			return gcLogger.Error2(__METHOD__, " Sprite [", SizeToString(ui), "] draws cel [", SizeToString(psSprite->uiCel), "] of a map with [", SizeToString(maCels.NumElements()), "] cels.", NULL);
+		}
+	}
+	//The cels aren't pointed to yet: the lookup is made when a cel is next added (AddImageCel).
+	if (maBlitters.NumElements() != maCels.NumElements())
+	{
+		return gcLogger.Error2(__METHOD__, " A map of [", SizeToString(maCels.NumElements()), "] cels has [", SizeToString(maBlitters.NumElements()), "] blitters.", NULL);
+	}
+	return true;
 }
 
 
@@ -90,7 +118,21 @@ bool CSpriteMap::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CSpriteMap::Save(CObjectWriter* pcFile)
 {
-	return false;
+	size		ui;
+	size		uiNumSprites;
+	SSprite*	psSprite;
+
+	ReturnOnFalse(CBlockMap::Save(pcFile));
+	uiNumSprites = masSprites.NumElements();
+	ReturnOnFalse(pcFile->WriteSize(uiNumSprites));
+	for (ui = 0; ui < uiNumSprites; ui++)
+	{
+		psSprite = masSprites.Get(ui);
+		ReturnOnFalse(pcFile->WriteInt32(psSprite->sPosition.x));
+		ReturnOnFalse(pcFile->WriteInt32(psSprite->sPosition.y));
+		ReturnOnFalse(pcFile->WriteSize(psSprite->uiCel));
+	}
+	return true;
 }
 
 
@@ -149,19 +191,14 @@ void CSpriteMap::RemoveSprites(size uiFirst)
 //////////////////////////////////////////////////////////////////////////
 size CSpriteMap::AddCel(CImageCel* pcCel)
 {
-	size*		puiCel;
-	size		uiCel;
+	size	uiCel;
+	bool	bAdded;
 
-	puiCel = mcCelIndices.Get(&pcCel);
-	if (puiCel)
+	uiCel = AddImageCel(&maCels, &mcCelIndices, pcCel, &bAdded);
+	if (bAdded)
 	{
-		return *puiCel;
+		maBlitters.Add(NULL);
 	}
-
-	uiCel = maCels.NumElements();
-	maCels.Add(Ptr<CImageCel>(pcCel));
-	maBlitters.Add(NULL);
-	mcCelIndices.Put(&pcCel, &uiCel);
 	return uiCel;
 }
 
@@ -286,7 +323,7 @@ bool CSpriteMap::GetImageDestBounds(CInt32Rect* pcRect)
 			for (ui = 0; ui < uiNumElements; ui++)
 			{
 				psSprite = masSprites.Get(ui);
-				pcCel = (CImageCel*)maCels.UnsafeGetObject(psSprite->uiCel);
+				pcCel = maCels.GetPlain(psSprite->uiCel);
 				pcSubImage = pcCel->GetSubImage();
 				if (ui == 0)
 				{
@@ -329,7 +366,7 @@ bool CSpriteMap::GetFullDestBounds(CInt32Rect* pcRect)
 			for (ui = 0; ui < uiNumElements; ui++)
 			{
 				psSprite = masSprites.Get(ui);
-				pcCel = (CImageCel*)maCels.UnsafeGetObject(psSprite->uiCel);
+				pcCel = maCels.GetPlain(psSprite->uiCel);
 				pcSubImage = pcCel->GetSubImage();
 				if (ui == 0)
 				{

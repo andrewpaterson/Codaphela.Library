@@ -65,22 +65,26 @@ void CTileMap::Class(void)
 
 
 //////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
+//
+// Nothing of its own: its fields are declared (Class), saved and loaded
+// for it.
+//
 //////////////////////////////////////////////////////////////////////////
 bool CTileMap::Load(CObjectReader* pcFile)
 {
-	return false;
+	return CBlockMap::Load(pcFile);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
+//
+// Nothing of its own: its fields are declared (Class), saved and loaded
+// for it.
+//
 //////////////////////////////////////////////////////////////////////////
 bool CTileMap::Save(CObjectWriter* pcFile)
 {
-	return false;
+	return CBlockMap::Save(pcFile);
 }
 
 

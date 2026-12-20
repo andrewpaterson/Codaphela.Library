@@ -22,7 +22,9 @@ the cel's pixels itself, without blitters, so it isn't a block map, has no cache
 image must have byte colours (and a sprite byte opacity): one that hasn't isn't drawn, and the draw logs an error and
 fails.  The map holds each cel its sprites and tiles draw, once however many draw it ([`CGeometryMap::maCels`]), so a
 cel lasts as long as a map drawing it does and the commands stay plain data, naming their cel by its index.  Geometry
-maps can't be saved: [`CGeometryMap::Save`] and [`CGeometryMap::Load`] return false.
+maps are saved with their cels, which are objects, and their commands and points, which [`CGeometryMap::Save`] writes
+itself.  [`CGeometryMap::Load`] checks that each sprite and tile names a cel the map has and each command's points are
+in the map's points, and fails, logging it, if not.
 
 ### [`CGeometryMap::masCommands`]
 
@@ -41,7 +43,8 @@ Each cel a sprite or tile draws, once, in the order first drawn; a command names
 
 A cel's index in [`CGeometryMap::maCels`], by the cel's [`OIndex`], so a cel drawn again isn't added again.  It is keyed
 by the index rather than the cel's address because a cel loaded from a database can be a hollow until it is used, and
-a hollow and the cel it becomes have one index.
+a hollow and the cel it becomes have one index.  It isn't saved: the first cel added after loading makes it again
+([`AddImageCel`]).
 
 ### [`CGeometryMap::mpViewport`]
 
@@ -224,7 +227,8 @@ fields are nought.  The map holds the cel.
 
 ### [`CGeometryMap::IndexOfCel`]
 
-The index of pcCel in [`CGeometryMap::maCels`], adding it, and so holding it, if it isn't there yet.
+The index of pcCel in [`CGeometryMap::maCels`], adding it, and so holding it, if it isn't there yet
+([`AddImageCel`]).
 
 ## [`SGeometryCommand`]
 

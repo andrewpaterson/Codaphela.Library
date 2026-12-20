@@ -31,22 +31,26 @@ void CMapViewport::Class(void)
 
 
 //////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
+//
+// Nothing of its own: its fields are declared (Class), saved and loaded
+// for it.
+//
 //////////////////////////////////////////////////////////////////////////
 bool CMapViewport::Save(CObjectWriter* pcFile)
 {
-	return false;
+	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
+//
+// Nothing of its own: its fields are declared (Class), saved and loaded
+// for it.
+//
 //////////////////////////////////////////////////////////////////////////
 bool CMapViewport::Load(CObjectReader* pcFile)
 {
-	return false;
+	return true;
 }
 
 

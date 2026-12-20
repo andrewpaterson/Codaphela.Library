@@ -21,16 +21,13 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __GEOMETRY_MAP_H__
 #define __GEOMETRY_MAP_H__
 #include "BaseLib/ArrayTemplate.h"
-#include "BaseLib/HashMapTemplate.h"
 #include "StandardLib/Array.h"
 #include "BaseLib/Float64Vec2.h"
 #include "ColourARGB32.h"
 #include "ImageAccessor.h"
 #include "VectorRasteriser.h"
+#include "ImageCel.h"
 #include "BaseMap.h"
-
-
-class CImageCel;
 
 
 enum EGeometryCommand
@@ -91,7 +88,6 @@ struct SGeometryPixels
 
 typedef CArrayTemplate<SGeometryCommand>	CArrayGeometryCommand;
 typedef CArrayTemplate<SFloat64Vec2>		CArrayGeometryPoint;
-typedef CHashMapTemplate<OIndex, size>		CMapGeometryCelIndex;
 
 
 //Design page: Docs/libraries/supportlib/images.md
@@ -104,7 +100,7 @@ protected:
 	CArrayGeometryCommand	masCommands;
 	CArrayGeometryPoint		masPoints;
 	CArray<CImageCel>		maCels;			//Each cel a sprite or tile draws, once: the map holds them.
-	CMapGeometryCelIndex	mcCelIndices;	//A cel's index in maCels, by the cel's OIndex.
+	CMapImageCelIndex		mcCelIndices;	//A cel's index in maCels, by the cel's OIndex.
 	Ptr<CImage>				mpViewport;
 
 public:
@@ -130,6 +126,7 @@ public:
 	size				NumCommands(void) const;
 	SGeometryCommand*	GetCommand(size uiIndex);
 	CImageCel*			GetCel(SGeometryCommand* psCommand);
+	//noinspection UnusedLibraryFunction: used by TestSupportLib's TestGeometryMap and TestMaps, which the analysed solutions don't build.
 	size				NumCels(void);
 
 	bool				BlitClipped(CInt32Rect* pcViewportRect, CInt32Rect* pcClip, bool bEnsureBlitters) override;

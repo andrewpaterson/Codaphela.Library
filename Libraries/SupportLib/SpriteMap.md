@@ -12,7 +12,10 @@ is drawn.
 
 [`CSpriteMap::WriteToImage`] draws the whole map into a new image instead, for a picture of laid out text.  It draws
 with a cache of its own and drops the map's blitters before and after, so the next draw on the real viewport makes
-them again.  Sprite maps can't be saved: [`CSpriteMap::Save`] and [`CSpriteMap::Load`] return false.
+them again.  A sprite map is saved with its cels, which are objects and so saved once however many maps draw them,
+and its sprites, which [`CSpriteMap::Save`] writes itself; its blitters are transient and load as NULL, made again
+on the next draw that ensures them.  Its viewport is saved with it, as an image, until DocsPlan J8d S4 is decided: an
+owner that doesn't want it saved takes it away first ([`CMaps::SetCacheAndViewport`] with NULLs).
 
 ### [`CSpriteMap::masSprites`]
 
@@ -30,7 +33,9 @@ uses the same blitter.
 
 ### [`CSpriteMap::mcCelIndices`]
 
-Each cel's index in maCels, so adding a sprite finds its cel without a search.
+Each cel's index in maCels, by the cel's [`OIndex`], so adding a sprite finds its cel without a search.  It is keyed
+by the index rather than the cel's address because a loaded cel can be a hollow until it is used, and a hollow and the
+cel it becomes have one index.  It isn't saved: the first cel added after loading makes it again ([`AddImageCel`]).
 
 ### [`CSpriteMap::mpCache`]
 
@@ -175,7 +180,8 @@ Always: every sprite is drawn with its cel's blitter.
 
 ### [`CSpriteMap::AddCel`]
 
-The index of pcCel in the map's cels, added with no blitter if it isn't there yet.
+The index of pcCel in the map's cels, added with no blitter if it isn't there yet.  The cels and the lookup are
+[`AddImageCel`]'s, which the tile layer and the geometry map use too.
 
 ### [`CSpriteMap::CreateCelBlitter`]
 

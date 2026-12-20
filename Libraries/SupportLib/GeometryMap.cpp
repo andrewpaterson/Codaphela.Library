@@ -21,6 +21,9 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <math.h>
 #include "BaseLib/FixedPoint.h"
 #include "BaseLib/Logger.h"
+#include "BaseLib/LogString.h"
+#include "StandardLib/ObjectReader.h"
+#include "StandardLib/ObjectWriter.h"
 #include "StandardLib/ClassDefines.h"
 #include "ImageAccessorCreator.h"
 #include "ColourBlend.h"
@@ -69,7 +72,7 @@ void CGeometryMap::Class(void)
 	U_Unknown(CArrayGeometryCommand, masCommands);
 	U_Unknown(CArrayGeometryPoint, masPoints);
 	M_Embedded(maCels);
-	U_Unknown(CMapGeometryCelIndex, mcCelIndices);
+	U_Unknown(CMapImageCelIndex, mcCelIndices);
 	M_Pointer(mpViewport);
 }
 
@@ -80,7 +83,41 @@ void CGeometryMap::Class(void)
 //////////////////////////////////////////////////////////////////////////
 bool CGeometryMap::Save(CObjectWriter* pcFile)
 {
-	return false;
+	size				ui;
+	SGeometryCommand*	psCommand;
+	SFloat64Vec2*		psPoint;
+
+	ReturnOnFalse(CBaseMap::Save(pcFile));
+	ReturnOnFalse(pcFile->WriteSize(masCommands.NumElements()));
+	for (ui = 0; ui < masCommands.NumElements(); ui++)
+	{
+		psCommand = masCommands.Get(ui);
+		ReturnOnFalse(pcFile->WriteInt32((int32)psCommand->eType));
+		ReturnOnFalse(pcFile->WriteInt32(psCommand->cBounds.msTopLeft.x));
+		ReturnOnFalse(pcFile->WriteInt32(psCommand->cBounds.msTopLeft.y));
+		ReturnOnFalse(pcFile->WriteInt32(psCommand->cBounds.msBottomRight.x));
+		ReturnOnFalse(pcFile->WriteInt32(psCommand->cBounds.msBottomRight.y));
+		ReturnOnFalse(pcFile->WriteInt32((uint32)psCommand->sColour));
+		ReturnOnFalse(pcFile->WriteFloat(psCommand->sStart.x));
+		ReturnOnFalse(pcFile->WriteFloat(psCommand->sStart.y));
+		ReturnOnFalse(pcFile->WriteFloat(psCommand->sEnd.x));
+		ReturnOnFalse(pcFile->WriteFloat(psCommand->sEnd.y));
+		ReturnOnFalse(pcFile->WriteFloat(psCommand->fRadius));
+		ReturnOnFalse(pcFile->WriteFloat(psCommand->fThickness));
+		ReturnOnFalse(pcFile->WriteInt32((int32)psCommand->eCap));
+		ReturnOnFalse(pcFile->WriteSize(psCommand->uiFirstPoint));
+		ReturnOnFalse(pcFile->WriteSize(psCommand->uiNumPoints));
+		ReturnOnFalse(pcFile->WriteBool(psCommand->bClosed));
+		ReturnOnFalse(pcFile->WriteSize(psCommand->uiCel));
+	}
+	ReturnOnFalse(pcFile->WriteSize(masPoints.NumElements()));
+	for (ui = 0; ui < masPoints.NumElements(); ui++)
+	{
+		psPoint = masPoints.Get(ui);
+		ReturnOnFalse(pcFile->WriteFloat(psPoint->x));
+		ReturnOnFalse(pcFile->WriteFloat(psPoint->y));
+	}
+	return true;
 }
 
 
@@ -90,7 +127,63 @@ bool CGeometryMap::Save(CObjectWriter* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CGeometryMap::Load(CObjectReader* pcFile)
 {
-	return false;
+	size				ui;
+	size				uiNumCommands;
+	size				uiNumPoints;
+	SGeometryCommand*	psCommand;
+	SFloat64Vec2*		psPoint;
+	int32				iEnum;
+
+	masCommands.Init();
+	masPoints.Init();
+	mcCelIndices.Init();
+	ReturnOnFalse(CBaseMap::Load(pcFile));
+	ReturnOnFalse(pcFile->ReadSize(&uiNumCommands));
+	for (ui = 0; ui < uiNumCommands; ui++)
+	{
+		psCommand = masCommands.Add();
+		memset(psCommand, 0, sizeof(SGeometryCommand));
+		ReturnOnFalse(pcFile->ReadInt32(&iEnum));
+		psCommand->eType = (EGeometryCommand)iEnum;
+		ReturnOnFalse(pcFile->ReadInt32(&psCommand->cBounds.msTopLeft.x));
+		ReturnOnFalse(pcFile->ReadInt32(&psCommand->cBounds.msTopLeft.y));
+		ReturnOnFalse(pcFile->ReadInt32(&psCommand->cBounds.msBottomRight.x));
+		ReturnOnFalse(pcFile->ReadInt32(&psCommand->cBounds.msBottomRight.y));
+		ReturnOnFalse(pcFile->ReadInt32(&psCommand->sColour));
+		ReturnOnFalse(pcFile->ReadFloat(&psCommand->sStart.x));
+		ReturnOnFalse(pcFile->ReadFloat(&psCommand->sStart.y));
+		ReturnOnFalse(pcFile->ReadFloat(&psCommand->sEnd.x));
+		ReturnOnFalse(pcFile->ReadFloat(&psCommand->sEnd.y));
+		ReturnOnFalse(pcFile->ReadFloat(&psCommand->fRadius));
+		ReturnOnFalse(pcFile->ReadFloat(&psCommand->fThickness));
+		ReturnOnFalse(pcFile->ReadInt32(&iEnum));
+		psCommand->eCap = (EGeometryLineCap)iEnum;
+		ReturnOnFalse(pcFile->ReadSize(&psCommand->uiFirstPoint));
+		ReturnOnFalse(pcFile->ReadSize(&psCommand->uiNumPoints));
+		ReturnOnFalse(pcFile->ReadBool(&psCommand->bClosed));
+		ReturnOnFalse(pcFile->ReadSize(&psCommand->uiCel));
+		if (((psCommand->eType == GC_Sprite) || (psCommand->eType == GC_Tile)) && (psCommand->uiCel >= maCels.NumElements()))
+		{
+			return gcLogger.Error2(__METHOD__, " Command [", SizeToString(ui), "] draws cel [", SizeToString(psCommand->uiCel), "] of a map with [", SizeToString(maCels.NumElements()), "] cels.", NULL);
+		}
+	}
+	ReturnOnFalse(pcFile->ReadSize(&uiNumPoints));
+	for (ui = 0; ui < uiNumPoints; ui++)
+	{
+		psPoint = masPoints.Add();
+		ReturnOnFalse(pcFile->ReadFloat(&psPoint->x));
+		ReturnOnFalse(pcFile->ReadFloat(&psPoint->y));
+	}
+	for (ui = 0; ui < uiNumCommands; ui++)
+	{
+		psCommand = masCommands.Get(ui);
+		if ((psCommand->uiNumPoints > 0) && ((psCommand->uiFirstPoint > uiNumPoints) || (psCommand->uiNumPoints > uiNumPoints - psCommand->uiFirstPoint)))
+		{
+			return gcLogger.Error2(__METHOD__, " Command [", SizeToString(ui), "] names points past the map's [", SizeToString(uiNumPoints), "].", NULL);
+		}
+	}
+	//The cels aren't pointed to yet: the lookup is made when a cel is next added (AddImageCel).
+	return true;
 }
 
 
@@ -331,21 +424,9 @@ SGeometryCommand* CGeometryMap::AddCel(EGeometryCommand eType, CImageCel* pcCel,
 //////////////////////////////////////////////////////////////////////////
 size CGeometryMap::IndexOfCel(CImageCel* pcCel)
 {
-	OIndex	oiCel;
-	size*	puiCel;
-	size	uiCel;
+	bool	bAdded;
 
-	oiCel = pcCel->GetIndex();
-	puiCel = mcCelIndices.Get(&oiCel);
-	if (puiCel)
-	{
-		return *puiCel;
-	}
-
-	uiCel = maCels.NumElements();
-	maCels.Add(Ptr<CImageCel>(pcCel));
-	mcCelIndices.Put(&oiCel, &uiCel);
-	return uiCel;
+	return AddImageCel(&maCels, &mcCelIndices, pcCel, &bAdded);
 }
 
 
