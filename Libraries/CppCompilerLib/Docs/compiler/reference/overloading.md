@@ -793,7 +793,8 @@ The operands of an operator function that isn't a member are worked out the righ
 call's arguments are ([Expressions](expressions.md#order-of-evaluation)).  So an overloaded comma
 doesn't keep the built-in operator's order: `Make(1) + Make(2)` and `(Make(3), Make(4))` make the
 second operand first on both processors `#!case TestCPPOverloadsOperandsRightFirst`.  C++14 leaves
-the order of a call's arguments open ([expr.call] p8); g++ makes the comma's left operand first.
+the order of a call's arguments open ([expr.call] p8); g++ 13 makes the comma's left operand first,
+with `-std=c++14` too (tried).
 
 Unary `&` with a member `operator&` calls it, and with none is the built-in address
 ([over.match.oper] p9).  An `operator&` that isn't a member is never called
