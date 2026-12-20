@@ -51,7 +51,9 @@ The image the map draws onto, given by [`CSpriteMap::SetViewport`].
 
 ### [`CSpriteMap::Init`]
 
-An empty map with no viewport or cache.
+Initialises the map as [`CBlockMap::Init`] does, marking it active, then empties its sprites, cels, blitters and cel
+lookup.  It has no viewport or cache until it is given them: [`CMaps`] gives them when the map is added
+([`CMaps::AddMap`]) and at each [`CMaps::SetCacheAndViewport`].
 
 ### [`CSpriteMap::SetBlitterCache`]
 

@@ -14,7 +14,8 @@ viewport changes, and, for an active map that draws with blitters ([`CBlockMap::
 
 ### [`CBlockMap::Init`]
 
-The map, active, as [`CBaseMap::Init`] makes it: a block map keeps nothing of its own.
+Initialises the map as [`CBaseMap::Init`] does, marking it active.  CBlockMap has no fields of its own, so there is
+nothing more to set.
 
 ### [`CBlockMap::GetBlockMap`]
 

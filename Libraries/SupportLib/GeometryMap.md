@@ -52,7 +52,9 @@ The image the map draws onto, given by [`CGeometryMap::SetViewport`].
 
 ### [`CGeometryMap::Init`]
 
-An empty map with no viewport.
+Initialises the map as [`CBaseMap::Init`] does, marking it active, then empties its commands, points, cels and cel
+lookup.  It has no viewport until it is given one: [`CMaps`] gives it when the map is added ([`CMaps::AddMap`]) and at
+each [`CMaps::SetCacheAndViewport`].
 
 ### [`CGeometryMap::Clear`]
 

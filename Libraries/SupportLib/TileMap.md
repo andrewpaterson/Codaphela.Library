@@ -20,7 +20,9 @@ The image the map was last given to draw onto, which a layer added later is give
 
 ### [`CTileMap::Init`]
 
-An empty map: no layers, viewport or cache.
+Initialises the map as [`CBlockMap::Init`] does, marking it active, with no layers.  It has no viewport or cache until
+it is given them: [`CMaps`] gives them when the map is added ([`CMaps::AddMap`]) and at each
+[`CMaps::SetCacheAndViewport`].
 
 ### [`CTileMap::AddLayer`]
 

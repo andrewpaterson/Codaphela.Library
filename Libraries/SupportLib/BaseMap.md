@@ -32,7 +32,8 @@ Whether the map is marked to be drawn: set by Init and Activate, cleared by Deac
 
 ### [`CBaseMap::Init`]
 
-The map, active.  Each map class's Init calls its base's first.
+Initialises the map and marks it active ([`CBaseMap::mbActive`]).  Each map class's Init calls its base class's Init
+first.
 
 ### [`CBaseMap::Activate`]
 
