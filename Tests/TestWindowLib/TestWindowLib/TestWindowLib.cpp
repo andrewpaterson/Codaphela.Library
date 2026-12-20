@@ -79,6 +79,7 @@ void TestSoundMixer(void);
 void TestWindowRedraw(void);
 void TestPartialRedraw(void);
 void TestWindowTheme(void);
+void TestTransientClasses(void);
 void TestNoUnsetThemeReads(size uiUnsetReadsBefore);
 #ifdef _WIN32
 void TestWinGDICanvas(void);
@@ -187,6 +188,7 @@ int __cdecl main(void)
 	cFileUtil.RemoveDir("Output");
 	cFileUtil.MakeDir("Output");
 
+	TestTransientClasses();
 	TestWindowTheme();
 	uiUnsetThemeReads = CWindowTheme::GetTotalUnsetReads();
 	gcObjects.SetCountUnrooted(true);

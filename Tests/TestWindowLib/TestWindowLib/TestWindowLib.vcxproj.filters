@@ -91,6 +91,9 @@
     <ClCompile Include="TestLabel.cpp">
       <Filter>Source\Component\Drawing</Filter>
     </ClCompile>
+    <ClCompile Include="TestTransientClasses.cpp">
+      <Filter>Source\Component\Drawing</Filter>
+    </ClCompile>
     <ClCompile Include="TestWindowTheme.cpp">
       <Filter>Source\Component\Drawing</Filter>
     </ClCompile>

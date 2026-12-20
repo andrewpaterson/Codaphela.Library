@@ -1,5 +1,5 @@
-Status: in progress 2026-12-20 — steps 1 to 5a and 3a built
-Next: step 6
+Status: in progress 2026-12-20 — steps 1 to 6 and 3a built
+Next: step 7
 
 Transient objects, the second part: the UI, and objects of saveable classes
 ===========================================================================
@@ -387,6 +387,17 @@ Steps
        tests are TestInspectionLib's.
      - a TestWindowLib test that makes one object of each of WindowLib's top classes and asserts IsTransient: the
        running behaviour, which the check can't see.  Its list is kept by hand; the check is what finds a new class.
+     Built 2026-12-20.  The IDE's TransientMark check (a Warning): every Class() body is read, analysed or not, for
+     its Transient() call and the base Class()es it calls; an unmarked class of a UI project is reported at its
+     Class() only when no UI project's class is above it in its chain.  The UI projects are WindowLib,
+     VulkanWindowLib, WinGdiLib, WinRefLib, X11Lib and the programs' application projects (the IDE, LogiCim,
+     Sculpt, the emulator, the tester, DRGView, ModPlay).  A Save or Load taking an object writer or reader whose body
+     is only return false is reported in a transient class; an overloaded one isn't looked at (its symbol can't be
+     found by name).  Over HCP65IDE.sln and LogiCim.sln it finds none.  TestInspectionLib's TestTransientMark, on a
+     solution with a WindowLib project and a DataLib one.  TestWindowLib's TestTransientClasses makes each of the 44
+     top classes with OPMallocNoI, uninitialised, and asserts it transient with decision 4's error logged; the five
+     abstract ones through a class deriving from each (CClearCanvasDraw, CWinRefWindowFactory, CSoundCelVoice,
+     CDialogTick, and a sound factory of the test's own).
   7. The rename, by script, in one sitting (decision 18): no other session running, every repository's work
      committed and pushed first (python repos.py status), the script rehearsed beforehand on a copy of the five.
      All five are renamed, built and tested (step 8's sweep), the old names and LT_Unstated deleted in the same
