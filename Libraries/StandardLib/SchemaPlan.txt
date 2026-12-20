@@ -1,5 +1,5 @@
-Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); a plan of its own, the database evolver part of it, not part of HCP65-Sculpt's EditorPlan.txt or its stages (the user 2026-12-20); Q1 and Q5 answered 2026-12-20 (a major and a minor version), Q4 and Q7 (a schema object, its format frozen), Q2 (every class checked at open), Q3 (a class ID the store's schema object gives, in each record in place of the name: the class's type number, made stable), Q8 (one numbering for a layered stack, which follows), Q6 (evolution rules written by hand, given a changed class's old fields as a map); Q9 (the evolver changes the database where it is), Q10 (its rules in a table in the evolver program), Q11 (one major version a run); Q12 open, the evolver's
-Waiting on the user: when to come back to it, and Q12
+Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); a plan of its own, the database evolver part of it, not part of HCP65-Sculpt's EditorPlan.txt or its stages (the user 2026-12-20); Q1 and Q5 answered 2026-12-20 (a major and a minor version), Q4 and Q7 (a schema object, its format frozen), Q2 (every class checked at open), Q3 (a class ID the store's schema object gives, in each record in place of the name: the class's type number, made stable), Q8 (one numbering for a layered stack, which follows), Q6 (evolution rules written by hand, given a changed class's old fields as a map); Q9 (the evolver changes the database where it is), Q10 (its rules in a table in the evolver program), Q11 (one major version a run), Q12 (a rule sees other objects as real objects, evolved already); Q13 open, the evolver's
+Waiting on the user: when to come back to it, and Q13
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
 =====================================================================================
@@ -127,6 +127,8 @@ S6. The database evolver: a separate program that walks a database or described 
     - A run takes a database one major version on (Q11): the rules are from the version before the evolver's own,
       and a rule fills a real object of the class as it is now, which its own Save then writes.  A database that
       missed a version is evolved by that version's code first, checked out and built.
+    - A rule sees other objects as real objects, evolved already (Q12): following a pointer loads the object, and
+      one whose class changed is evolved as it is loaded, before the rule that asked for it goes on.
     - A rule is written by hand for each changed class: nothing is matched by name, defaulted or zeroed for it
       (EditorPlan.txt's E28), though a rule may copy a field across itself.
     - What a class's own Save wrote is in the map as the block's bytes with the block's version, the schema
@@ -222,7 +224,14 @@ Q11. A database several major versions old.  (a) Each version's rules run in tur
     only; the older ones are in the repository's history, with the code they were written against.  It refuses a
     database more than one major version old, saying which version it is and which evolver it needs first.
 Q12. What a rule may look at besides its own object's map (other objects, old or new), for a value that takes working
-    out.  Open.
+    out.  (a) Any other object's old fields as a map, as the database was before the run began, so the order of
+    evolution doesn't matter.  (b) Its own map only.  (c) Other objects as real objects, evolved already.  (d) (a),
+    and a rule for the whole database run once after every object is evolved.
+    Answered 2026-12-20: (c).  (a) was recommended.  A rule follows a pointer as any code does and gets the object as
+    it is now; if that object's class changed too, it is evolved first.  So objects are evolved as they are reached
+    as well as in the evolver's walk of the database, each once, and what a rule sees of another object is always its
+    new form.  Two objects whose rules need each other can't both come first: Q13.
+Q13. Two objects whose rules each need the other (or a longer ring of them).  Open.
 
 
 Settled for described files, and the problems they bring here (EditorPlan.txt E35 and E36, 2026-12-20)
