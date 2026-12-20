@@ -93,6 +93,18 @@ bool CExternalObjectDeserialiser::IsDescribed(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a class the file holds isn't as it was written with, which
+// failed the read (CBaseObject::MatchDescribed).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CExternalObjectDeserialiser::IsMismatched(void)
+{
+	return mbDescribed && mcDescriptions.IsMismatched();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Reads szObjectName and everything it points to.  The reader is ended
 // whether or not that worked.
 //
@@ -106,6 +118,12 @@ CBaseObject* CExternalObjectDeserialiser::Read(const char* szObjectName)
 		return NULL;
 	}
 	mbDescribed = mpcReader->ReadDescriptions(&mcDescriptions);
+	if (mbDescribed && !mpcObjects->MatchDescriptions(&mcDescriptions))
+	{
+		//A class the file holds isn't as it was written with: none of its objects is read.
+		mpcReader->End();
+		return NULL;
+	}
 
 	pvObject = ReadObjectAndDependents(szObjectName);
 	if (!mpcReader->End())

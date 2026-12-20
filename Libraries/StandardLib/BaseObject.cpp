@@ -1369,9 +1369,9 @@ bool CBaseObject::SaveManaged(CObjectWriter* pcFile)
 //////////////////////////////////////////////////////////////////////////
 //
 // The version of what Save writes, written with it in a file with field
-// descriptions, for Load to read it as the version it is
-// (CObjectReader::GetBlockVersion).  0 until the class changes what it
-// writes, when it says the new version here and its Load reads both.
+// descriptions.  0 until the class changes what it writes, when it says
+// the new version here: a file written with another version doesn't read
+// (HCP65-Sculpt's EditorPlan.txt E36), so Load reads only this one.
 //
 //////////////////////////////////////////////////////////////////////////
 uint32 CBaseObject::SaveVersion(void) const
@@ -1625,23 +1625,43 @@ bool CBaseObject::LoadManaged(CObjectReader* pcFile)
 		pcFile->SetBlockVersion(uiOuterVersion);
 		return bResult;
 	}
-	return LoadSaveBlock(pcFile);
+	return LoadSaveBlock(pcFile, NULL);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What Save wrote in a file with field descriptions: a block, which Load
-// reads as the version it is; what Load leaves of it is passed over.
+// What Save wrote in a file with field descriptions: a block, read only
+// if the class saves the version it was written as; if not the class is
+// marked as differing from pcSaved (if given) and nothing is read.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CBaseObject::LoadSaveBlock(CObjectReader* pcFile)
+bool CBaseObject::LoadSaveBlock(CObjectReader* pcFile, CObjectClassDescription* pcSaved)
 {
 	filePos	iEnd;
 	uint32	uiOuterVersion;
+	uint32	uiVersion;
 	bool	bResult;
+	CChars	szVersions;
 
 	ReturnOnFalse(pcFile->BeginBlock(&iEnd, &uiOuterVersion));
+	uiVersion = pcFile->GetBlockVersion();
+	if (uiVersion != SaveVersion())
+	{
+		if (pcSaved != NULL)
+		{
+			pcSaved->meMatch = OCM_Differs;
+		}
+		szVersions.Init("] was written as version [");
+		szVersions.Append(uiVersion);
+		szVersions.Append("] but saves version [");
+		szVersions.Append(SaveVersion());
+		szVersions.Append("] now.");
+		gcLogger.Error2(__METHOD__, " The block of class [", ClassName(), szVersions.Text(), NULL);
+		szVersions.Kill();
+		pcFile->EndBlock(iEnd, uiOuterVersion);
+		return false;
+	}
 	bResult = Load(pcFile);
 	return pcFile->EndBlock(iEnd, uiOuterVersion) && bResult;
 }
@@ -1649,132 +1669,94 @@ bool CBaseObject::LoadSaveBlock(CObjectReader* pcFile)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The object as a file with field descriptions has it, written as
-// pcSaved describes its class: each field it was written with is read
-// into the field of the same name and kind, if this class still has one,
-// and passed over if not; a field the class has gained since is as the
-// class's constructor and Class() leave it.  Then what Save wrote, as a
-// block (LoadSaveBlock).
+// Whether this class is as pcSaved describes it, field for field and in
+// order, which is checked the first time an object of it is read and
+// kept in pcSaved.  A class that isn't fails to read, and so does the
+// whole file: nothing is matched by name or passed over (HCP65-Sculpt's
+// EditorPlan.txt E28, E35).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBaseObject::MatchDescribed(CObjectClassDescription* pcSaved)
+{
+	CObjectClassDescription	cNow;
+	CChars					szDifference;
+
+	if (pcSaved->meMatch == OCM_Unchecked)
+	{
+		cNow.Init(this);
+		szDifference.Init();
+		if (pcSaved->Differs(&cNow, &szDifference))
+		{
+			pcSaved->meMatch = OCM_Differs;
+			gcLogger.Error2(__METHOD__, " Class [", ClassName(), "] isn't as the file was written with it: ", szDifference.Text(), ".", NULL);
+		}
+		else
+		{
+			pcSaved->meMatch = OCM_Matches;
+		}
+		szDifference.Kill();
+		cNow.Kill();
+	}
+	return pcSaved->meMatch == OCM_Matches;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// MatchDescribed for this class and the class of each object embedded in
+// it, by its own description in pcDescriptions.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBaseObject::MatchDescribedTree(CObjectDescriptions* pcDescriptions, CObjectClassDescription* pcSaved)
+{
+	size						i;
+	CObjectClassDescription*	pcSavedEmbedded;
+	const char*					szEmbeddedClass;
+
+	ReturnOnFalse(MatchDescribed(pcSaved));
+	for (i = 0; i < pcSaved->macEmbedded.NumElements(); i++)
+	{
+		szEmbeddedClass = pcSaved->macEmbedded.Get(i)->szClass.Text();
+		pcSavedEmbedded = pcDescriptions->Get(szEmbeddedClass);
+		if (pcSavedEmbedded == NULL)
+		{
+			return gcLogger.Error2(__METHOD__, " No field descriptions of embedded class [", szEmbeddedClass, "].", NULL);
+		}
+		ReturnOnFalse(GetEmbeddedField(i)->MatchDescribedTree(pcDescriptions, pcSavedEmbedded));
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The object as a file with field descriptions has it, if its class is
+// as pcSaved describes it (MatchDescribed): its fields in the order they
+// were written, each embedded object by its own class's description,
+// then what Save wrote, as a block (LoadSaveBlock).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CBaseObject::LoadDescribed(CObjectReader* pcFile, CObjectClassDescription* pcSaved)
 {
-	size	i;
+	size						i;
+	CObjectClassDescription*	pcSavedEmbedded;
+	const char*					szEmbeddedClass;
 
+	ReturnOnFalse(MatchDescribed(pcSaved));
 	for (i = 0; i < pcSaved->macEmbedded.NumElements(); i++)
 	{
-		ReturnOnFalse(LoadDescribedEmbedded(pcFile, pcSaved->macEmbedded.Get(i)));
-	}
-	for (i = 0; i < pcSaved->macPointers.NumElements(); i++)
-	{
-		ReturnOnFalse(LoadDescribedPointer(pcFile, pcSaved->macPointers.Get(i)));
-	}
-	for (i = 0; i < pcSaved->macPrimitives.NumElements(); i++)
-	{
-		ReturnOnFalse(LoadDescribedPrimitive(pcFile, pcSaved->macPrimitives.Get(i)));
-	}
-	for (i = 0; i < pcSaved->macUnmanaged.NumElements(); i++)
-	{
-		ReturnOnFalse(LoadDescribedUnmanaged(pcFile, pcSaved->macUnmanaged.Get(i)));
-	}
-	return LoadSaveBlock(pcFile);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// An embedded object is read into the embedded field of its name if that
-// is of the same class still.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CBaseObject::LoadDescribedEmbedded(CObjectReader* pcFile, SObjectFieldDescription* psSaved)
-{
-	CObjectClassDescription*	pcSavedEmbedded;
-	CField*						pcField;
-	CBaseObject*				pcEmbedded;
-
-	pcSavedEmbedded = pcFile->GetDescriptions()->Get(psSaved->szClass.Text());
-	if (pcSavedEmbedded == NULL)
-	{
-		return gcLogger.Error2(__METHOD__, " No field descriptions of embedded class [", psSaved->szClass.Text(), "].", NULL);
-	}
-	pcField = psSaved->FindIn(mpcClass);
-	if ((pcField != NULL) && pcField->IsEmbeddedObject())
-	{
-		//The embedded object's class is its own (its field's is NULL: CObjectClassDescription::Init).
-		pcEmbedded = ((CEmbeddedObjectField*)pcField)->GetEmbeddedObject(this);
-		if (StringCompare(pcEmbedded->GetClass()->GetName(), psSaved->szClass.Text()) == 0)
+		szEmbeddedClass = pcSaved->macEmbedded.Get(i)->szClass.Text();
+		pcSavedEmbedded = pcFile->GetDescriptions()->Get(szEmbeddedClass);
+		if (pcSavedEmbedded == NULL)
 		{
-			return pcEmbedded->LoadDescribed(pcFile, pcSavedEmbedded);
+			return gcLogger.Error2(__METHOD__, " No field descriptions of embedded class [", szEmbeddedClass, "].", NULL);
 		}
+		ReturnOnFalse(GetEmbeddedField(i)->LoadDescribed(pcFile, pcSavedEmbedded));
 	}
-	return pcFile->SkipDescribed(pcSavedEmbedded);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CBaseObject::LoadDescribedPointer(CObjectReader* pcFile, SObjectFieldDescription* psSaved)
-{
-	CField*		pcField;
-
-	pcField = psSaved->FindIn(mpcClass);
-	if ((pcField != NULL) && pcField->IsPointer())
-	{
-		return pcFile->ReadPointer(((CPointerField*)pcField)->GetPointer(this));
-	}
-	return pcFile->SkipPointer();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A primitive is read into the primitive field of its name if that is of
-// the same class ("Int32") still.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CBaseObject::LoadDescribedPrimitive(CObjectReader* pcFile, SObjectFieldDescription* psSaved)
-{
-	CField*				pcField;
-	CPrimitiveField*	pcPrimitiveField;
-	SDataIO*			psIO;
-	void*				pvPrimitive;
-
-	pcField = psSaved->FindIn(mpcClass);
-	if ((pcField != NULL) && pcField->IsPrimitive() && (StringCompare(pcField->GetClass()->GetName(), psSaved->szClass.Text()) == 0))
-	{
-		pcPrimitiveField = (CPrimitiveField*)pcField;
-		psIO = pcPrimitiveField->GetDataIO();
-		pvPrimitive = pcPrimitiveField->GetValue(this);
-		return (((SDataTypeIO*)pvPrimitive)->*(psIO->fReader))(pcFile);
-	}
-	return pcFile->SkipPrimitive(psSaved->szClass.Text());
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// An unmanaged field is read into the unmanaged field of its name if that
-// is of the same type, size and length still.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CBaseObject::LoadDescribedUnmanaged(CObjectReader* pcFile, SObjectFieldDescription* psSaved)
-{
-	CField*				pcField;
-	CUnmanagedField*	pcUnmanaged;
-
-	pcField = psSaved->FindIn(mpcClass);
-	if ((pcField != NULL) && pcField->IsUnmanaged())
-	{
-		pcUnmanaged = (CUnmanagedField*)pcField;
-		if ((pcUnmanaged->GetType() == psSaved->eType) && (pcUnmanaged->GetSizeOf() == psSaved->uiElementSize) && (pcUnmanaged->GetLength() == psSaved->uiLength))
-		{
-			return LoadUnmanagedField(pcFile, pcUnmanaged);
-		}
-	}
-	return pcFile->SkipUnmanaged(psSaved);
+	ReturnOnFalse(LoadPointers(pcFile));
+	ReturnOnFalse(LoadPrimitives(pcFile));
+	ReturnOnFalse(LoadUnmanaged(pcFile));
+	return LoadSaveBlock(pcFile, pcSaved);
 }
 
 

@@ -90,7 +90,8 @@ CObjectDescriptions* CObjectReader::GetDescriptions(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The version the class gave the block being read when it wrote it (see
-// CBaseObject::SaveVersion), for its Load to read it as that version.
+// CBaseObject::SaveVersion).  A block of another version than the class
+// saves now isn't read (CBaseObject::LoadSaveBlock).
 //
 //////////////////////////////////////////////////////////////////////////
 uint32 CObjectReader::GetBlockVersion(void) const
@@ -142,9 +143,7 @@ bool CObjectReader::BeginBlock(filePos* piEnd, uint32* puiOuterVersion)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What's left of the block is passed over: a Load that reads less of it
-// than was written (an older class's) is read all the same.  Reading past
-// it fails.
+// What's left of the block is passed over.  Reading past it fails.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CObjectReader::EndBlock(filePos iEnd, uint32 uiOuterVersion)
@@ -155,135 +154,6 @@ bool CObjectReader::EndBlock(filePos iEnd, uint32 uiOuterVersion)
 		return gcLogger.Error2(__METHOD__, " A Load read past the end of its block.", NULL);
 	}
 	return mcFile.Seek(iEnd);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CObjectReader::SkipBlock(void)
-{
-	filePos	iEnd;
-	uint32	uiOuterVersion;
-
-	ReturnOnFalse(BeginBlock(&iEnd, &uiOuterVersion));
-	muiBlockVersion = uiOuterVersion;
-	return mcFile.Seek(iEnd);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// An object, or an embedded one, of a class described as pcDescription,
-// passed over: a field a class has lost that holds an object.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CObjectReader::SkipDescribed(CObjectClassDescription* pcDescription)
-{
-	size						i;
-	SObjectFieldDescription*	psField;
-	CObjectClassDescription*	pcEmbedded;
-
-	for (i = 0; i < pcDescription->macEmbedded.NumElements(); i++)
-	{
-		psField = pcDescription->macEmbedded.Get(i);
-		pcEmbedded = mpcDescriptions->Get(psField->szClass.Text());
-		if (pcEmbedded == NULL)
-		{
-			return gcLogger.Error2(__METHOD__, " No field descriptions of embedded class [", psField->szClass.Text(), "].", NULL);
-		}
-		ReturnOnFalse(SkipDescribed(pcEmbedded));
-	}
-	for (i = 0; i < pcDescription->macPointers.NumElements(); i++)
-	{
-		ReturnOnFalse(SkipPointer());
-	}
-	for (i = 0; i < pcDescription->macPrimitives.NumElements(); i++)
-	{
-		ReturnOnFalse(SkipPrimitive(pcDescription->macPrimitives.Get(i)->szClass.Text()));
-	}
-	for (i = 0; i < pcDescription->macUnmanaged.NumElements(); i++)
-	{
-		ReturnOnFalse(SkipUnmanaged(pcDescription->macUnmanaged.Get(i)));
-	}
-	return SkipBlock();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A pointer, read and not followed: what it pointed to isn't read for it.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CObjectReader::SkipPointer(void)
-{
-	CPointerHeader	cHeader;
-	bool			bResult;
-
-	bResult = ReadPointerHeader(&cHeader);
-	cHeader.Kill();
-	return bResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A primitive of the class named, read as that class reads one and let
-// go.  The primitives are numbers, eight bytes at most.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CObjectReader::SkipPrimitive(const char* szClassName)
-{
-	SDataIO*	psIO;
-	int64		aiValue[2];
-
-	psIO = gcDataTypesIO.GetIO(szClassName);
-	if (psIO == NULL)
-	{
-		return gcLogger.Error2(__METHOD__, " Can't read a primitive of class [", szClassName, "].", NULL);
-	}
-	return (((SDataTypeIO*)aiValue)->*(psIO->fReader))(this);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// An unmanaged field as CBaseObject::SaveUnmanagedField wrote it, passed
-// over.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CObjectReader::SkipUnmanaged(SObjectFieldDescription* psField)
-{
-	size			i;
-	CChars			sz;
-	CCharsImmutable	szImmutable;
-	bool			bResult;
-
-	bResult = true;
-	switch (psField->eType)
-	{
-	case PT_String:
-		for (i = 0; bResult && (i < psField->uiLength); i++)
-		{
-			bResult = sz.ReadString(this);
-			sz.Kill();
-		}
-		return bResult;
-	case PT_StringImmutable:
-		for (i = 0; bResult && (i < psField->uiLength); i++)
-		{
-			bResult = szImmutable.ReadString(this);
-			szImmutable.Kill();
-		}
-		return bResult;
-	default:
-		if (!UnmanagedTypeIsWritten(psField->eType))
-		{
-			return true;
-		}
-		return mcFile.Seek(mcFile.GetFilePos() + (filePos)psField->uiLength * (filePos)psField->uiElementSize);
-	}
 }
 
 

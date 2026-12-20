@@ -38,6 +38,28 @@ public:
 };
 
 
+//The leaf as a later version has it: a field gained.
+class CDescribedLeafGained : public CDescribedLeaf
+{
+DESCRIBED_TEST_CLASS(CDescribedLeafGained, "CDescribedLeaf")
+DESTRUCTABLE(CDescribedLeafGained)
+public:
+	int32	miGained;
+
+	void	Class(void) override;
+};
+
+
+//The leaf as another later version has it: the same fields, but its Save's block a later version.
+class CDescribedLeafLater : public CDescribedLeaf
+{
+DESCRIBED_TEST_CLASS(CDescribedLeafLater, "CDescribedLeaf")
+DESTRUCTABLE(CDescribedLeafLater)
+public:
+	uint32	SaveVersion(void) const override;
+};
+
+
 //An embedded object, as it was,
 class CDescribedPartOne : public CObject
 {
@@ -116,7 +138,7 @@ public:
 
 
 //The class as it is now: fields lost, gained, moved and changed in type or length; Save writes three numbers, as
-//version 1, and Load reads version 0's first.
+//version 1.  A file CDescribedOne wrote doesn't read with it.
 class CDescribedTwo : public CObject
 {
 DESCRIBED_TEST_CLASS(CDescribedTwo, "CDescribed")

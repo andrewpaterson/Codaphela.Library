@@ -347,37 +347,44 @@ share these rules (2026-10-23):
 
 An object file is written with or without field descriptions, chosen by whoever writes it:
 [`CExternalObjectSerialiser::Init`]'s `bDescribed`, or [`WriteNamedObjectFile`]'s.  The database (Codabase) and every
-file written without them are written and read exactly as before, byte for byte.  A file is described so that it still
-opens once its classes have changed: it holds, once, each class's fields by name and kind
-([`CObjectDescriptions`], [`CObjectClassDescription`]), and each object is read by the fields its class was written
-with, not the ones it has now (HCP65-Sculpt's `EditorPlan.txt` F1; its question E3: the user wanted a bit per file,
-not a description with every object, so the database stays fast).
+file written without them are written and read exactly as before, byte for byte.  A described file holds, once, each
+class's fields by name and kind and the version of what its Save writes ([`CObjectDescriptions`],
+[`CObjectClassDescription`]; HCP65-Sculpt's `EditorPlan.txt` F1; its question E3: the user wanted a bit per file, not a
+description with every object, so the database stays fast).  It reads only while its classes are as it was written
+with: a class that isn't fails the whole read, and nothing is matched by name, zeroed or passed over (F1b, questions
+E28, E35 and E36, 2026-12-20).  The user's reason: what a field a class has gained should hold can be costly and
+complicated to answer, so bringing a file to a new version is the job of a separate evolver, which reads it by its
+descriptions (CommonLibraries' `Libraries/StandardLib/SchemaPlan.txt`, a plan of its own).
 
 - Writing, each object is written as before but under the magic [`OBJECT_DATA_DESCRIBED`] and with the index of its
   class after its header.  Its class, and the classes of the objects embedded in it, are added to the descriptions as
   they're first met; the descriptions go after every object, in a chunk of their own,
   [`OBJECT_DESCRIPTIONS_CHUNK`] ([`CExternalObjectWriter::WriteDescriptions`]).
 - Reading, [`CExternalObjectDeserialiser`] reads that chunk first ([`CExternalObjectReader::ReadDescriptions`]); a file
-  with none is read as before.  Each object is read by [`CBaseObject::LoadDescribed`] with its class's description as
-  written: each field is read into the field of the same name if the class still has one of the same kind (an embedded
-  object of the same class, a pointer, a primitive of the same class, an unmanaged field of the same type, element
-  size and length), and passed over if not ([`CObjectReader::SkipDescribed`] and the others).  A field the class has
-  gained since, or one changed in type or length, is as the allocation left it: zero, as objects are allocated for
-  loading unconstructed.  An object only a lost pointer reached isn't read.
-- What a class's own `Save` writes is a block in such a file: its length and a version the class gives,
-  [`CBaseObject::SaveVersion`] (0 until the class changes what it writes).  `Load` asks
-  [`CObjectReader::GetBlockVersion`] which version it is reading, and whatever it leaves unread of the block is passed
-  over, so an older class's block is read as far as the new `Load` wants.  In a file without descriptions there's no
-  block, and `GetBlockVersion` gives the class's own version: such a file is only read by the classes that wrote it.
-- [`ReadNamedObjectFile`]'s `pbDescribed` says whether the file it read had descriptions.  [`NamedObjectFileKind`] says
+  with none is read as before.  Before any object is read, every class described is compared with the class as it is
+  now ([`CObjects::MatchDescriptions`]), in an object of it made for that and let go of: its fields must be the same,
+  field for field and in order (the same name, and an embedded object of the same class, a primitive of the same
+  class, an unmanaged field of the same type, element size and length), and its Save's version the same
+  ([`CObjectClassDescription::Differs`] says the first difference, which is logged).  A class that differs, or that
+  can't be made, fails the read with nothing read, and [`ReadNamedObjectFile`]'s `pbMismatched` says so, apart from a
+  file that's broken.  Then each object is read by [`CBaseObject::LoadDescribed`], its fields in their order and each
+  embedded object by its own class's description.
+- What a class's own `Save` writes is a block in such a file: its length and the version the class gives,
+  [`CBaseObject::SaveVersion`] (0 until the class changes what it writes).  A block of another version than the class
+  saves now isn't read ([`CBaseObject::LoadSaveBlock`]), so `Load` reads only its own; what it leaves of the block is
+  passed over.  In a file without descriptions there's no block.
+- [`ReadNamedObjectFile`]'s `pbDescribed` says whether the file it read had descriptions, and `pbMismatched` whether a
+  class didn't match.  [`NamedObjectFileKind`] says
   so before anything is read (only the descriptions' chunk is), for a program that refuses files written before it
   described them without loading their objects (HCP65-Sculpt and ProceduralLib's material files, `EditorPlan.txt` F7):
   `NOF_Plain`, `NOF_Described`, or `NOF_None` for no file or not a chunk file of objects.
 
-Tested in [`TestStandardLib/TestDescribedObject.cpp`]: the descriptions written and read back; a file written by one
-version of a class read by another that has gained, lost, reordered and retyped fields and embedded objects, whose
-`Save` wrote an older version; the same class both ways, with and without descriptions; each kind of file told apart
-without its objects being read.  The chunk file tests compare
+Tested in [`TestStandardLib/TestDescribedObject.cpp`]: the descriptions written and read back; each way a class can
+differ from its description (a field gained, lost, moved, changed in kind, its Save's version); a file written by one
+version of a class refused by another, and one whose root class matches but an object it points to is of a class that
+gained a field or saves a later version, refused with nothing left in memory and read again with the classes as they
+were; the same class both ways, with and without descriptions; each kind of file told apart without its objects being
+read.  The chunk file tests compare
 a file without descriptions with the one kept in `Input`, so the old format is checked byte for byte.
 
 ## Validation and tests

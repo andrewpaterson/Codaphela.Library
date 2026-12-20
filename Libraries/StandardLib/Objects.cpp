@@ -2885,6 +2885,53 @@ CBaseObject* CObjects::AllocateUninitialisedByClassNameAndAddIntoMemory(const ch
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether every class a file's field descriptions describe is as it was
+// written with (CBaseObject::MatchDescribedTree), told before any of the
+// file's objects is read, so a file that doesn't read changes nothing
+// (HCP65-Sculpt's EditorPlan.txt E28).  Each class is looked at in an
+// object of it made for that and let go of, never in memory; a class
+// with no constructor differs.  A class that differs is marked so in
+// pcDescriptions.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::MatchDescriptions(CObjectDescriptions* pcDescriptions)
+{
+	OBJECTS_WRITE();
+
+	size						i;
+	CObjectClassDescription*	pcSaved;
+	CBaseObject*				pcObject;
+	bool						bMatches;
+
+	for (i = 0; i < pcDescriptions->NumClasses(); i++)
+	{
+		pcSaved = pcDescriptions->Get((int32)i);
+		if (pcSaved->meMatch == OCM_Unchecked)
+		{
+			pcObject = AllocateUninitialisedByClassName(pcSaved->mszName.Text(), "", INVALID_O_INDEX);
+			if (pcObject == NULL)
+			{
+				pcSaved->meMatch = OCM_Differs;
+				return gcLogger.Error2(__METHOD__, " The file holds class [", pcSaved->mszName.Text(), "], which can't be made.", NULL);
+			}
+			bMatches = pcObject->MatchDescribedTree(pcDescriptions, pcSaved);
+			mpcUnknownsAllocatingFrom->RemoveInKill(pcObject);
+			if (!bMatches)
+			{
+				return false;
+			}
+		}
+		if (pcSaved->meMatch == OCM_Differs)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A new uninitialised object named szObjectName that takes the place of
 // the object with that name (in memory or in the database) if there is
 // one: everything pointing to the old one points to the new one.  The

@@ -39,6 +39,27 @@ void CDescribedLeaf::Free(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CDescribedLeafGained::Class(void)
+{
+	CDescribedLeaf::Class();
+	U_Int32(miGained);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CDescribedLeafLater::SaveVersion(void) const
+{
+	return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CDescribedPartOne::Init(void)
 {
 	PreInit();
@@ -295,18 +316,14 @@ bool CDescribedTwo::Save(CObjectWriter* pcFile)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Version 0 (CDescribedOne's) wrote two numbers; only the first is read,
-// and the block's end passes over the second.
+// Only the version it saves is read: a block of another doesn't get here
+// (CBaseObject::LoadSaveBlock).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CDescribedTwo::Load(CObjectReader* pcFile)
 {
 	muiLoadedVersion = pcFile->GetBlockVersion();
 	ReturnOnFalse(pcFile->ReadInt32(&miSaved));
-	if (muiLoadedVersion == 0)
-	{
-		return true;
-	}
 	ReturnOnFalse(pcFile->ReadInt32(&miSavedLater));
 	return pcFile->ReadInt32(&miSavedLatest);
 }

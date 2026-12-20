@@ -4,9 +4,11 @@
 #include "BaseLib/TypeNames.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/FileBasic.h"
+#include "BaseLib/Logger.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/Root.h"
 #include "StandardLib/NamedObjectFile.h"
+#include "StandardLib/ObjectDescriptions.h"
 #include "StandardLib/ObjectFileGeneral.h"
 #include "StandardLib/ObjectDescriptions.h"
 #include "TestLib/Assert.h"
@@ -22,14 +24,14 @@
 // its constructor and classes are made afresh for it.
 //
 //////////////////////////////////////////////////////////////////////////
-template<class M, class P>
+template<class M, class P, class L = CDescribedLeaf>
 void TestDescribedObjectBegin(void)
 {
 	MemoryInit();
 	TypesInit();
 	DataIOInit();
 	ObjectsInit();
-	gcObjects.AddConstructor<CDescribedLeaf>();
+	gcObjects.AddConstructor<L>();
 	gcObjects.AddConstructor<CDescribedLostPart>();
 	gcObjects.AddConstructor<P>();
 	gcObjects.AddConstructor<M>();
@@ -96,12 +98,9 @@ void TestDescribedObjectWriteOne(const char* szFilename, bool bDescribed)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A file written with the class as it was is read with the class as it
-// is: each field still there is read, wherever it now is; a lost field,
-// pointer, string or embedded object is passed over; a field gained, or
-// changed in type or length, is as the allocation left it (zero); Load
-// reads the older version Save wrote, and the block's end passes over
-// what it doesn't read.
+// A file written with the class as it was doesn't read with the class as
+// it is: the read fails, says the file had descriptions and that a class
+// didn't match, and none of its objects is read.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDescribedObjectChangedClass(void)
@@ -109,6 +108,8 @@ void TestDescribedObjectChangedClass(void)
 	CFileUtil			cFileUtil;
 	Ptr<CDescribedTwo>	pTwo;
 	bool				bDescribed;
+	bool				bMismatched;
+	SLogConfig			sLogConfig;
 
 	cFileUtil.RemoveDir(TEST_DESCRIBED_OBJECT_DIRECTORY);
 	cFileUtil.MakeDir(TEST_DESCRIBED_OBJECT_DIRECTORY);
@@ -117,37 +118,152 @@ void TestDescribedObjectChangedClass(void)
 	TestDescribedObjectBegin<CDescribedTwo, CDescribedPartTwo>();
 
 	bDescribed = false;
-	pTwo = (CDescribedTwo*)ReadNamedObjectFile(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "Changed", "Described", &bDescribed);
-	AssertTrue(pTwo.IsNotNull());
+	bMismatched = false;
+	sLogConfig = gcLogger.SetSilent();
+	pTwo = (CDescribedTwo*)ReadNamedObjectFile(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "Changed", "Described", &bDescribed, &bMismatched);
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(pTwo.IsNull());
 	AssertTrue(bDescribed);
-	ORoot()->Add(pTwo);
-
-	AssertInt(11, pTwo->mcPart.miA);
-	AssertInt(12, pTwo->mcPart.mi32B);
-	AssertInt(0, pTwo->mcPart.miGained);
-	AssertTrue(pTwo->mpKept.IsNotNull());
-	AssertInt(16, pTwo->mpKept->mi);
-	AssertInt(20, pTwo->miFirst);
-	AssertInt(21, pTwo->miSecond);
-	AssertInt(0, pTwo->miGained);
-	AssertInt(0, pTwo->mi32Gained);
-	AssertInt(0, pTwo->mChanged);
-	AssertString("kept", pTwo->msz.Text());
-	AssertInt(0, pTwo->maiChanged[0]);
-	AssertInt(0, pTwo->maiChanged[1]);
-	AssertInt(0, pTwo->maiChanged[2]);
-	AssertInt(0, pTwo->muiLoadedVersion);
-	AssertInt(25, pTwo->miSaved);
-	AssertInt(0, pTwo->miSavedLater);
-	AssertInt(0, pTwo->miSavedLatest);
-
-	//The objects only the lost fields pointed to aren't read.
+	AssertTrue(bMismatched);
+	AssertFalse(gcObjects.Contains("KeptLeaf"));
 	AssertFalse(gcObjects.Contains("LostLeaf"));
 	AssertFalse(gcObjects.Contains("LostPartLeaf"));
 
-	ORoot()->Remove(pTwo);
-	pTwo = NULL;
 	TestDescribedObjectEnd();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class written is as it was, but a class an object it points to is
+// of isn't: a field gained, or its Save's block a later version.  The
+// whole read fails, a class mismatched.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class L>
+void TestDescribedObjectChangedLeaf(const char* szName)
+{
+	CFileUtil			cFileUtil;
+	Ptr<CDescribedOne>	pOne;
+	CChars				szFilename;
+	bool				bMismatched;
+	SLogConfig			sLogConfig;
+
+	szFilename.Init(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_);
+	szFilename.Append(szName);
+	cFileUtil.MakeDir(TEST_DESCRIBED_OBJECT_DIRECTORY);
+	TestDescribedObjectWriteOne(szFilename.Text(), true);
+
+	TestDescribedObjectBegin<CDescribedOne, CDescribedPartOne, L>();
+	bMismatched = false;
+	sLogConfig = gcLogger.SetSilent();
+	pOne = (CDescribedOne*)ReadNamedObjectFile(szFilename.Text(), "Described", NULL, &bMismatched);
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(pOne.IsNull());
+	AssertTrue(bMismatched);
+	AssertFalse(gcObjects.Contains("Described"));
+	AssertFalse(gcObjects.Contains("KeptLeaf"));
+	TestDescribedObjectEnd();
+
+	//The same file reads with the leaf as it was.
+	TestDescribedObjectBegin<CDescribedOne, CDescribedPartOne>();
+	bMismatched = true;
+	pOne = (CDescribedOne*)ReadNamedObjectFile(szFilename.Text(), "Described", NULL, &bMismatched);
+	AssertTrue(pOne.IsNotNull());
+	AssertFalse(bMismatched);
+	AssertInt(16, pOne->mpKept->mi);
+	pOne = NULL;
+	TestDescribedObjectEnd();
+
+	szFilename.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How a class as it is now differs from its description: a field gained,
+// lost, moved or renamed, or changed in kind, in any of the four kinds
+// of field; nothing, for the same fields in the same order.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDescribedObjectDifferences(void)
+{
+	CObjectClassDescription	cWritten;
+	CObjectClassDescription	cNow;
+	CChars					szDifference;
+
+	cWritten.Init("CChanging");
+	cWritten.macEmbedded.Add()->Init("mcPart", "CPart", PT_Undefined, 0, 0);
+	cWritten.macPointers.Add()->Init("mp", "", PT_Undefined, 0, 0);
+	cWritten.macPrimitives.Add()->Init("mi32", "Int32", PT_Undefined, 0, 0);
+	cWritten.macUnmanaged.Add()->Init("miA", "", PT_int32, 4, 1);
+	cWritten.macUnmanaged.Add()->Init("miB", "", PT_int32, 4, 1);
+	AssertInt(OCM_Unchecked, cWritten.meMatch);
+
+	szDifference.Init();
+	cNow.Init("CChanging");
+	cNow.macEmbedded.Add()->Init("mcPart", "CPart", PT_Undefined, 0, 0);
+	cNow.macPointers.Add()->Init("mp", "", PT_Undefined, 0, 0);
+	cNow.macPrimitives.Add()->Init("mi32", "Int32", PT_Undefined, 0, 0);
+	cNow.macUnmanaged.Add()->Init("miA", "", PT_int32, 4, 1);
+	cNow.macUnmanaged.Add()->Init("miB", "", PT_int32, 4, 1);
+	AssertFalse(cWritten.Differs(&cNow, &szDifference));
+	AssertString("", szDifference.Text());
+
+	//Gained.
+	cNow.macUnmanaged.Add()->Init("miC", "", PT_int32, 4, 1);
+	AssertTrue(cWritten.Differs(&cNow, &szDifference));
+	AssertString("the field [miC] has been gained", szDifference.Text());
+	cNow.macUnmanaged.Get(2)->Kill();
+	cNow.macUnmanaged.RemoveAt(2);
+
+	//Lost.
+	szDifference.Clear();
+	cNow.macPointers.Get(0)->Kill();
+	cNow.macPointers.RemoveAt(0);
+	AssertTrue(cWritten.Differs(&cNow, &szDifference));
+	AssertString("the field [mp] has been lost", szDifference.Text());
+	cNow.macPointers.Add()->Init("mp", "", PT_Undefined, 0, 0);
+
+	//Moved: the same fields in another order (EditorPlan.txt E35).
+	szDifference.Clear();
+	cNow.macUnmanaged.Get(0)->szName.Set("miB");
+	cNow.macUnmanaged.Get(1)->szName.Set("miA");
+	AssertTrue(cWritten.Differs(&cNow, &szDifference));
+	AssertString("the field [miA] has [miB] in its place", szDifference.Text());
+	cNow.macUnmanaged.Get(0)->szName.Set("miA");
+	cNow.macUnmanaged.Get(1)->szName.Set("miB");
+
+	//Changed in kind: an unmanaged field's length, a primitive's class, an embedded object's class.
+	szDifference.Clear();
+	cNow.macUnmanaged.Get(1)->uiLength = 2;
+	AssertTrue(cWritten.Differs(&cNow, &szDifference));
+	AssertString("the field [miB] has changed in kind", szDifference.Text());
+	cNow.macUnmanaged.Get(1)->uiLength = 1;
+	szDifference.Clear();
+	cNow.macPrimitives.Get(0)->szClass.Set("Float32");
+	AssertTrue(cWritten.Differs(&cNow, &szDifference));
+	AssertString("the field [mi32] has changed in kind", szDifference.Text());
+	cNow.macPrimitives.Get(0)->szClass.Set("Int32");
+	szDifference.Clear();
+	cNow.macEmbedded.Get(0)->szClass.Set("COtherPart");
+	AssertTrue(cWritten.Differs(&cNow, &szDifference));
+	AssertString("the field [mcPart] has changed in kind", szDifference.Text());
+	cNow.macEmbedded.Get(0)->szClass.Set("CPart");
+
+	//Its Save's version (EditorPlan.txt E36).
+	szDifference.Clear();
+	cNow.muiSaveVersion = 1;
+	AssertTrue(cWritten.Differs(&cNow, &szDifference));
+	AssertString("its Save wrote version [0] and writes version [1] now", szDifference.Text());
+	cNow.muiSaveVersion = 0;
+
+	szDifference.Clear();
+	AssertFalse(cWritten.Differs(&cNow, &szDifference));
+
+	szDifference.Kill();
+	cNow.Kill();
+	cWritten.Kill();
 }
 
 
@@ -299,8 +415,9 @@ void TestDescribedObjectKind(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The descriptions themselves: a class's fields by kind, its embedded
-// classes added with it, and written and read back the same.
+// The descriptions themselves: a class's fields by kind and its Save's
+// version, its embedded classes added with it, and written and read back
+// the same.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDescribedObjectDescriptions(void)
@@ -329,6 +446,8 @@ void TestDescribedObjectDescriptions(void)
 	pcDescription = cDescriptions.Get("CDescribed");
 	AssertNotNull(pcDescription);
 	AssertString("CDescribed", pcDescription->mszName.Text());
+	AssertInt(0, pcDescription->muiSaveVersion);
+	AssertInt(OCM_Unchecked, pcDescription->meMatch);
 	AssertSize(2, pcDescription->macEmbedded.NumElements());
 	AssertString("mcPart", pcDescription->macEmbedded.Get(0)->szName.Text());
 	AssertString("CDescribedPart", pcDescription->macEmbedded.Get(0)->szClass.Text());
@@ -363,6 +482,7 @@ void TestDescribedObjectDescriptions(void)
 	}
 	pcDescription = cRead.Get("CDescribed");
 	AssertNotNull(pcDescription);
+	AssertInt(0, pcDescription->muiSaveVersion);
 	AssertSize(6, pcDescription->macUnmanaged.NumElements());
 	for (i = 0; i < 6; i++)
 	{
@@ -387,7 +507,10 @@ void TestDescribedObject(void)
 	BeginTests();
 
 	TestDescribedObjectDescriptions();
+	TestDescribedObjectDifferences();
 	TestDescribedObjectChangedClass();
+	TestDescribedObjectChangedLeaf<CDescribedLeafGained>("LeafGained");
+	TestDescribedObjectChangedLeaf<CDescribedLeafLater>("LeafLater");
 	TestDescribedObjectSameClass("Same", true);
 	TestDescribedObjectSameClass("SamePlain", false);
 	TestDescribedObjectPlain();

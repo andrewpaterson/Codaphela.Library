@@ -74,6 +74,7 @@ typedef void (*ObjectCallback)(CBaseObject*);
 
 
 class CHollowObject;
+class CObjectDescriptions;
 class CFreeObjects;
 
 
@@ -324,6 +325,7 @@ protected:
 
 public:
 						CBaseObject*			AllocateUninitialisedByClassNameAndAddIntoMemory(const char* szClassName, const char* szObjectName);
+						bool					MatchDescriptions(CObjectDescriptions* pcDescriptions);
 
 						CHollowObject*			AllocateInternalHollow(const char* szObjectName, OIndex oi, size uiNumEmbedded);
 

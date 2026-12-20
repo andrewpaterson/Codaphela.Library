@@ -48,30 +48,43 @@ struct SObjectFieldDescription
 	bool	Write(CFileWriter* pcFile);
 	bool	Read(CFileReader* pcFile);
 	bool	Equals(SObjectFieldDescription* psOther);
-	CField*	FindIn(CClass* pcClass);
 };
 
 
 typedef CArrayTemplate<SObjectFieldDescription>	CArrayObjectFieldDescription;
 
 
+//Whether a class as it is now was found to be as a file describes it (CObjectClassDescription::meMatch).
+enum EObjectClassMatch
+{
+	OCM_Unchecked,	//No object of it has been read yet.
+	OCM_Matches,
+	OCM_Differs,	//Its fields, or the version of its Save's block, aren't as the file was written: the file doesn't read.
+};
+
+
 //A class as an object of it was written to a file with field descriptions: the fields its Class() declares, in the
 //order CBaseObject::SaveManaged writes them, its embedded objects first, then its pointers, its primitives and its
-//unmanaged fields.
+//unmanaged fields, and the version of what its Save writes (CBaseObject::SaveVersion).  A file reads only with its
+//classes as they were written, field for field and in order, their Saves' versions the same (HCP65-Sculpt's
+//EditorPlan.txt E28, E35, E36): Differs says how a class as it is now isn't.
 class CObjectClassDescription
 {
 public:
 	CChars							mszName;
+	uint32							muiSaveVersion;
 	CArrayObjectFieldDescription	macEmbedded;
 	CArrayObjectFieldDescription	macPointers;
 	CArrayObjectFieldDescription	macPrimitives;
 	CArrayObjectFieldDescription	macUnmanaged;
+	EObjectClassMatch				meMatch;  //Not written: what reading found.
 
 	void	Init(const char* szName);
 	void	Init(CBaseObject* pcObject);
 	void	Kill(void);
 	bool	Write(CFileWriter* pcFile);
 	bool	Read(CFileReader* pcFile);
+	bool	Differs(CObjectClassDescription* pcNow, CChars* pszDifference);
 };
 
 
@@ -94,6 +107,7 @@ public:
 	CObjectClassDescription*	Get(int32 iIndex);
 	CObjectClassDescription*	Get(const char* szClassName);
 	size						NumClasses(void);
+	bool						IsMismatched(void);
 
 	bool						Write(CFileWriter* pcFile);
 	bool						Read(CFileReader* pcFile);

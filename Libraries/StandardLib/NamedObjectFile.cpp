@@ -93,7 +93,7 @@ bool WriteNamedObjectFile(CBaseObject* pcObject, const char* szFilename, bool bD
 // system is held while the objects are read into it.
 //
 //////////////////////////////////////////////////////////////////////////
-CBaseObject* ReadNamedObjectFile(const char* szFilename, const char* szObjectName, bool* pbDescribed)
+CBaseObject* ReadNamedObjectFile(const char* szFilename, const char* szObjectName, bool* pbDescribed, bool* pbMismatched)
 {
 	CObjectsGuard					cObjectsGuard(ObjectsCurrent());
 	CExternalObjectDeserialiser		cDeserialiser;
@@ -115,6 +115,10 @@ CBaseObject* ReadNamedObjectFile(const char* szFilename, const char* szObjectNam
 	{
 		*pbDescribed = false;
 	}
+	if (pbMismatched)
+	{
+		*pbMismatched = false;
+	}
 	if (cFileUtil.Exists(szFile.Text()))
 	{
 		cReader.Init(szDirectory.Text(), szName.Text());
@@ -123,6 +127,14 @@ CBaseObject* ReadNamedObjectFile(const char* szFilename, const char* szObjectNam
 		if (pbDescribed)
 		{
 			*pbDescribed = cDeserialiser.IsDescribed();
+		}
+		if (pbMismatched)
+		{
+			*pbMismatched = cDeserialiser.IsMismatched();
+		}
+		if ((pcObject == NULL) && cDeserialiser.IsMismatched())
+		{
+			gcLogger.Error2(__METHOD__, " Could not read [", szFile.Text(), "]: a class it holds isn't as it was written with.", NULL);
 		}
 		cDeserialiser.Kill();
 		cReader.Kill();

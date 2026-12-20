@@ -62,6 +62,7 @@ public:
 	void					Init(CExternalObjectReader* pcReader, bool bNamedHollows, CObjects* pcObjects);
 	void					Kill(void);
 	bool					IsDescribed(void) const;
+	bool					IsMismatched(void);
 
 	CBaseObject*			Read(const char* szObjectName);
 

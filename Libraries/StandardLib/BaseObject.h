@@ -105,7 +105,7 @@ class CObjectRemapFrom;
 class CWeakPointer;
 class CWeakPointerField;
 class CObjectClassDescription;
-struct SObjectFieldDescription;
+class CObjectDescriptions;
 class CBaseObject : public CEmbeddedObject
 {
 	template<class M>
@@ -279,7 +279,7 @@ protected:
 			bool					SaveManaged(CObjectWriter* pcFile);
 			bool					LoadManaged(CObjectReader* pcFile);
 			bool					LoadDescribed(CObjectReader* pcFile, CObjectClassDescription* pcSaved);
-			bool					LoadSaveBlock(CObjectReader* pcFile);
+			bool					LoadSaveBlock(CObjectReader* pcFile, CObjectClassDescription* pcSaved);
 
 			bool					SaveHeapFroms(CObjectWriter* pcFile);
 			bool					LoadHeapFroms(CObjectReader* pcFile);
@@ -304,10 +304,8 @@ protected:
 			bool					LoadUnmanaged(CObjectReader* pcFile);
 			bool					LoadUnmanagedField(CObjectReader* pcFile, CUnmanagedField* pcField);
 			bool					LoadEmbeddedObjectsHeapFroms(CObjectReader* pcFile);
-			bool					LoadDescribedEmbedded(CObjectReader* pcFile, SObjectFieldDescription* psSaved);
-			bool					LoadDescribedPointer(CObjectReader* pcFile, SObjectFieldDescription* psSaved);
-			bool					LoadDescribedPrimitive(CObjectReader* pcFile, SObjectFieldDescription* psSaved);
-			bool					LoadDescribedUnmanaged(CObjectReader* pcFile, SObjectFieldDescription* psSaved);
+			bool					MatchDescribed(CObjectClassDescription* pcSaved);
+			bool					MatchDescribedTree(CObjectDescriptions* pcDescriptions, CObjectClassDescription* pcSaved);
 
 
 			void					Nes(CPointerField* pcField);

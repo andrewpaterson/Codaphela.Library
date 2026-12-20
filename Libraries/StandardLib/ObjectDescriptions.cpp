@@ -117,23 +117,13 @@ bool SObjectFieldDescription::Equals(SObjectFieldDescription* psOther)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The field of pcClass that has this field's name, of whatever kind;
-// NULL if it has none.
-//
-//////////////////////////////////////////////////////////////////////////
-CField* SObjectFieldDescription::FindIn(CClass* pcClass)
-{
-	return pcClass->GetField(szName.Text());
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A class with no fields, to be read.
 //
 //////////////////////////////////////////////////////////////////////////
 void CObjectClassDescription::Init(const char* szName)
 {
+	meMatch = OCM_Unchecked;
+	muiSaveVersion = 0;
 	mszName.Init(szName);
 	macEmbedded.Init();
 	macPointers.Init();
@@ -160,6 +150,7 @@ void CObjectClassDescription::Init(CBaseObject* pcObject)
 
 	pcClass = pcObject->GetClass();
 	Init(pcClass->GetName());
+	muiSaveVersion = pcObject->SaveVersion();
 
 	papv = pcClass->GetEmbeddedObjectFields();
 	for (i = 0; i < papv->NumElements(); i++)
@@ -209,6 +200,7 @@ void CObjectClassDescription::Kill(void)
 bool CObjectClassDescription::Write(CFileWriter* pcFile)
 {
 	ReturnOnFalse(mszName.WriteString(pcFile));
+	ReturnOnFalse(pcFile->WriteInt32(muiSaveVersion));
 	ReturnOnFalse(WriteRecords(pcFile, &macEmbedded));
 	ReturnOnFalse(WriteRecords(pcFile, &macPointers));
 	ReturnOnFalse(WriteRecords(pcFile, &macPrimitives));
@@ -234,7 +226,8 @@ bool CObjectClassDescription::Read(CFileReader* pcFile)
 	Init(szName.Text());
 	szName.Kill();
 
-	bResult = ReadRecords(pcFile, &macEmbedded);
+	bResult = pcFile->ReadInt32(&muiSaveVersion);
+	bResult = bResult && ReadRecords(pcFile, &macEmbedded);
 	bResult = bResult && ReadRecords(pcFile, &macPointers);
 	bResult = bResult && ReadRecords(pcFile, &macPrimitives);
 	bResult = bResult && ReadRecords(pcFile, &macUnmanaged);
@@ -243,6 +236,84 @@ bool CObjectClassDescription::Read(CFileReader* pcFile)
 		Kill();
 	}
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first of one kind of field that isn't as pcNow has it, added to
+// *pszDifference; false if they're all the same, in the same order.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool ObjectFieldsDiffer(CArrayObjectFieldDescription* pacWritten, CArrayObjectFieldDescription* pacNow, CChars* pszDifference)
+{
+	size						i;
+	SObjectFieldDescription*	psWritten;
+	SObjectFieldDescription*	psNow;
+
+	for (i = 0; (i < pacWritten->NumElements()) || (i < pacNow->NumElements()); i++)
+	{
+		if (i >= pacNow->NumElements())
+		{
+			pszDifference->Append("the field [");
+			pszDifference->Append(pacWritten->Get(i)->szName.Text());
+			pszDifference->Append("] has been lost");
+			return true;
+		}
+		psNow = pacNow->Get(i);
+		if (i >= pacWritten->NumElements())
+		{
+			pszDifference->Append("the field [");
+			pszDifference->Append(psNow->szName.Text());
+			pszDifference->Append("] has been gained");
+			return true;
+		}
+		psWritten = pacWritten->Get(i);
+		if (!psWritten->Equals(psNow))
+		{
+			pszDifference->Append("the field [");
+			pszDifference->Append(psWritten->szName.Text());
+			if (psWritten->szName.Equals(psNow->szName))
+			{
+				pszDifference->Append("] has changed in kind");
+			}
+			else
+			{
+				pszDifference->Append("] has [");
+				pszDifference->Append(psNow->szName.Text());
+				pszDifference->Append("] in its place");
+			}
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the class as it is now, pcNow, isn't as this describes it:
+// its Save's version changed, or a field gained, lost, moved or changed
+// in kind (an embedded object's class, a primitive's, an unmanaged
+// field's type, size or length).  The first difference is added to
+// *pszDifference.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectClassDescription::Differs(CObjectClassDescription* pcNow, CChars* pszDifference)
+{
+	if (muiSaveVersion != pcNow->muiSaveVersion)
+	{
+		pszDifference->Append("its Save wrote version [");
+		pszDifference->Append(muiSaveVersion);
+		pszDifference->Append("] and writes version [");
+		pszDifference->Append(pcNow->muiSaveVersion);
+		pszDifference->Append("] now");
+		return true;
+	}
+	return ObjectFieldsDiffer(&macEmbedded, &pcNow->macEmbedded, pszDifference) ||
+		ObjectFieldsDiffer(&macPointers, &pcNow->macPointers, pszDifference) ||
+		ObjectFieldsDiffer(&macPrimitives, &pcNow->macPrimitives, pszDifference) ||
+		ObjectFieldsDiffer(&macUnmanaged, &pcNow->macUnmanaged, pszDifference);
 }
 
 
@@ -361,6 +432,25 @@ int32 CObjectDescriptions::IndexOf(const char* szClassName)
 
 	piIndex = mcIndices.Get(szClassName);
 	return (piIndex != NULL) ? *piIndex : -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectDescriptions::IsMismatched(void)
+{
+	size	i;
+
+	for (i = 0; i < mapcClasses.NumElements(); i++)
+	{
+		if (mapcClasses.GetPtr(i)->meMatch == OCM_Differs)
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 
