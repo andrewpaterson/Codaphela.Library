@@ -427,6 +427,9 @@ R5. Classes several programs store.  A Sculpt file holds SupportLib's and Proced
     every program that stores it raises its major version and has its stores evolved then, so that each program's
     one step (Q11) covers that one change.  A program left behind while the class changes twice has no single step
     to take: its evolver would need both rules run in turn, which Q11 gives to the older code, checked out.
+    The user, accepting the cost: it "does imply each program gets its own evolution (which is correct) but nasty for
+    library classes that need to be evolved for each of those programs.  It is was it is."  So a change to a
+    library's class is an evolution run for each program that stores it, over each one's stores.
 R6. Every class in a store's schema must be one the program has (Q2).  So an asset database stacked under a level
     can't hold a class of the tool that wrote it which the game doesn't have: the stack fails to open.
 R7. Not this plan's, but the asset database of Q8 meets it first: layers made apart also give the same object
