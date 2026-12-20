@@ -246,7 +246,7 @@ void TestSolidMaterialFile(void)
 
 		//A material's file as one was written before y was up: without field descriptions.
 		pMaterial = gcObjects.Malloc<CSolidMaterial>(SOLID_MATERIAL_NAME);
-		pMaterial->Init(MakeSolidRust(4));
+		pMaterial->Init(MakeSolidRust(4), 0.0f);
 		AssertTrue(WriteNamedObjectFile(&pMaterial, szOldFile, false));
 		pMaterial = NULL;
 		bOld = false;
@@ -262,15 +262,6 @@ void TestSolidMaterialFile(void)
 			AssertFloat(asSamples[i].sColour.y, sResult.sColour.y, 6);
 			AssertFloat(asSamples[i].fHeight, sResult.fHeight, 6);
 		}
-
-		//A file with descriptions whose material has no displacement (a CSolidMaterial): 0.
-		pMaterial = gcObjects.Malloc<CSolidMaterial>(SOLID_MATERIAL_NAME);
-		pMaterial->Init(MakeSolidRust(4));
-		AssertTrue(WriteNamedObjectFile(&pMaterial, szOldFile, true));
-		pMaterial = NULL;
-		fDisplacement = -1.0f;
-		AssertTrue(ReadSolidMaterial(szOldFile, NULL, &fDisplacement).IsNotNull());
-		AssertFloat(0.0f, fDisplacement, 6);
 	}
 	ObjectsDiscard();
 	ObjectsKill(false);

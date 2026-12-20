@@ -49,11 +49,12 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSolidMaterial::Init(Ptr<CSolidTexture> pSurface)
+void CSolidMaterial::Init(Ptr<CSolidTexture> pSurface, float32 fDisplacement)
 {
 	PreInit();
 
 	mpSurface = pSurface;
+	mfDisplacement = fDisplacement;
 
 	PostInit();
 }
@@ -66,28 +67,11 @@ void CSolidMaterial::Init(Ptr<CSolidTexture> pSurface)
 void CSolidMaterial::Class(void)
 {
 	M_Pointer(mpSurface);
+	U_Float32(mfDisplacement);
 }
 
 
 void CSolidMaterial::Free(void) {}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CSolidDescribedMaterial::Init(Ptr<CSolidTexture> pSurface, float32 fDisplacement)
-{
-	CSolidMaterial::Init(pSurface);
-	mfDisplacement = fDisplacement;
-}
-
-
-void CSolidDescribedMaterial::Class(void)
-{
-	CSolidMaterial::Class();
-	U_Float32(mfDisplacement);
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -98,9 +82,9 @@ void CSolidDescribedMaterial::Class(void)
 //////////////////////////////////////////////////////////////////////////
 bool WriteSolidMaterial(Ptr<CSolidTexture> pSurface, const char* szFilename, float32 fDisplacement)
 {
-	Ptr<CSolidDescribedMaterial>	pMaterial;
+	Ptr<CSolidMaterial>	pMaterial;
 
-	pMaterial = gcObjects.Malloc<CSolidDescribedMaterial>(SOLID_MATERIAL_NAME);
+	pMaterial = gcObjects.Malloc<CSolidMaterial>(SOLID_MATERIAL_NAME);
 	if (pMaterial.IsNull())
 	{
 		return false;
@@ -116,9 +100,8 @@ bool WriteSolidMaterial(Ptr<CSolidTexture> pSurface, const char* szFilename, flo
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSolidTexture> ReadSolidMaterial(const char* szFilename, bool* pbOld, float32* pfDisplacement)
 {
-	Ptr<CSolidMaterial>				pMaterial;
-	Ptr<CSolidDescribedMaterial>	pDescribed;
-	ENamedObjectFile				eKind;
+	Ptr<CSolidMaterial>		pMaterial;
+	ENamedObjectFile		eKind;
 
 	eKind = NamedObjectFileKind(szFilename);
 	if (pbOld != NULL)
@@ -138,8 +121,7 @@ Ptr<CSolidTexture> ReadSolidMaterial(const char* szFilename, bool* pbOld, float3
 	}
 	if (pfDisplacement != NULL)
 	{
-		pDescribed = Ptr<CSolidDescribedMaterial>(dynamic_cast<CSolidDescribedMaterial*>(&pMaterial));
-		*pfDisplacement = pDescribed.IsNotNull() ? pDescribed->mfDisplacement : 0.0f;
+		*pfDisplacement = pMaterial->mfDisplacement;
 	}
 	return pMaterial->mpSurface;
 }
@@ -154,7 +136,6 @@ Ptr<CSolidTexture> ReadSolidMaterial(const char* szFilename, bool* pbOld, float3
 void AddSolidTextureConstructors(void)
 {
 	gcObjects.AddConstructor<CSolidMaterial>();
-	gcObjects.AddConstructor<CSolidDescribedMaterial>();
 	gcObjects.AddConstructor<CSolidChecker>();
 	gcObjects.AddConstructor<CSolidFlat>();
 	gcObjects.AddConstructor<CSolidGradient>();

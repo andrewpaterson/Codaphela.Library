@@ -120,12 +120,10 @@ the front is +z. Their numbers are first guesses, to be tuned in HCP65-Sculpt.
 named CSolidMaterial object ("Material") to a chunk file of objects (DRG) with field descriptions (StandardLib's
 [Objects](../standardlib/objects.md#files-that-describe-themselves)), and ReadSolidMaterial reads it back as textures
 that sample as they did, NULL if the file isn't a material's. The material's displacement, how far its height moves
-the surface it's on ([`CShapeDisplaced`]'s amount, 0 for a bump alone), is written with it, on a
-[`CSolidDescribedMaterial`]: CSolidMaterial itself stays as files without descriptions hold it, since the tool that
-brings those over reads them field by field as the class names them (HCP65-Sculpt's `EditorPlan.txt` E32). A file
-without descriptions was written before y was up
-and is refused, which its `pbOld` says ([`NamedObjectFileKind`] tells, before anything is read): a tool run by hand
-brings one over (HCP65-Sculpt's `EditorPlan.txt` F7, F8). The functions in SolidMaterials stay as the way to make one in
+the surface it's on ([`CShapeDisplaced`]'s amount, 0 for a bump alone), is a field of [`CSolidMaterial`] and written
+with it. A file without descriptions was written before y was up and is refused, which its `pbOld` says
+([`NamedObjectFileKind`] tells, before anything is read). Old files fail to open, and nothing converts one
+(HCP65-Sculpt's `EditorPlan.txt` E22, E31, E32). The functions in SolidMaterials stay as the way to make one in
 code.
 
 ## Filtering, and the bake's samples
