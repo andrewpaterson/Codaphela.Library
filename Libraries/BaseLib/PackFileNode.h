@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "AbstractFile.h"
 
 
+//Where one file's bytes are in a pack file, and whether its name is written.
 class CPackFileNode
 {
 protected:

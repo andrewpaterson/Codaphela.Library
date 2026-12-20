@@ -4,6 +4,7 @@
 #include "PrimitiveTypes.h"
 
 
+//Hooks a test into each Put, Get, Remove, Flush and Evict of a CIndexTreeFile.
 class CIndexTreeFileDiagnosticCallback
 {
 public:

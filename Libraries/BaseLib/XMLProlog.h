@@ -3,6 +3,7 @@
 #include "CharEncoding.h"
 
 
+//What an XML document's prolog says: its version, encoding and standalone.
 class CXMLProlog
 {
 protected:

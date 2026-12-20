@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "NaiveFile.h"
 
 
+//Compares a file with another file or with memory, and says how they differ.
 class CFileCompare
 {
 public:

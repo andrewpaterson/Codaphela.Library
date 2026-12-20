@@ -27,6 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 class CChunkFile;
+//One chunk of a chunk file, read or written as a file of its own.
 class CChunkFileFile : public CAbstractFile
 {
 protected:

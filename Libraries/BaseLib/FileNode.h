@@ -27,6 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "PackFileNode.h"
 
 
+//A node of a CFilenames tree: a directory of nodes, or a file holding an M.
 template <class M>
 class CFileNode : public CBaseFileNode
 {

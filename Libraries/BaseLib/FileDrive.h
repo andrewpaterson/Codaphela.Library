@@ -3,6 +3,7 @@
 #include "PrimitiveTypes.h"
 
 
+//A drive of fixed-size sectors, which a FAT volume reads and writes.
 class CFileDrive
 {
 protected:

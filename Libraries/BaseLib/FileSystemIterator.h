@@ -3,6 +3,7 @@
 #include "FileSystemGeneral.h"
 
 
+//A directory a CFileSystemIterator is in, and the child it is at.
 struct SFileSystemIteratorPosition
 {
 	CSystemFileNode*	pcNode;
@@ -13,6 +14,7 @@ struct SFileSystemIteratorPosition
 typedef CArrayTemplate<SFileSystemIteratorPosition>	CArrayFileSystemIteratorPosition;
 
 
+//Where a walk over a CFileSystem's files has got to, one level a directory.
 class CFileSystemIterator
 {
 protected:

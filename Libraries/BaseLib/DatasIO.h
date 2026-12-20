@@ -4,6 +4,7 @@
 #include "MapStringBlock.h"
 
 
+//Each type's Save and Load, looked up by the type's name.
 class CDatasIO
 {
 protected:

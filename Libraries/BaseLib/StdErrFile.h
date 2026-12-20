@@ -25,7 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "AbstractFile.h"
 
 
-//Writes to the process's standard error.  Used by the logger as its console output on Linux.
+//Writes to the process's standard error.
 class CStdErrFile : public CAbstractFile
 {
 protected:

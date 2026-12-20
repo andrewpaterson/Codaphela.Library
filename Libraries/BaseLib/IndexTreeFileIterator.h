@@ -7,6 +7,7 @@
 #define INDEX_TREE_FILE_ITERATOR_TYPE 0x63847892
 
 
+//An iterator over a CIndexTreeFile's keys and their data, for CIndexAccess.
 class CIndexTreeFileIterator : public CIndexTreeIterator
 {
 protected:

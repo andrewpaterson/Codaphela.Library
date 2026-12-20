@@ -10,6 +10,7 @@ class CIndexTreeEvicting;
 typedef void(CIndexTreeEvicting::*NodeEvicted)(CIndexTreeNodeFile* pcNode);
 
 
+//An index tree on disk that keeps at most a set amount of its nodes in memory.
 class CIndexTreeEvicting
 {
 friend class CIndexedDescriptorsFile;

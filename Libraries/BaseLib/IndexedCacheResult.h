@@ -3,6 +3,7 @@
 #include "Define.h"
 
 
+//The cache memory CIndexedCache::Allocate gave a record, or none if it failed.
 class CIndexedCacheResult
 {
 protected:

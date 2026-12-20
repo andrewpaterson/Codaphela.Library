@@ -4,6 +4,7 @@
 #include "IndexTreeFile.h"
 
 
+//The typed keys and values of CIndexAccess over a CIndexTreeFile, a tree on disk.
 class CIndexTreeFileAccess : public CIndexAccess
 {
 private:

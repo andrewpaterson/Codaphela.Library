@@ -31,6 +31,7 @@ class CDurableFile;
 typedef CArrayTemplatePtr<CDurableFile>	CArrayDurableFilePtr;
 
 
+//The files in a durable bracket, and the marks that let a crash be recovered.
 class CDurableSet
 {
 private:

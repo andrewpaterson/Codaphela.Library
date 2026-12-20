@@ -32,6 +32,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 
+//Records of any size kept by OIndex, in files on disk with caches in memory.
 class CIndexedData : public CIndexedDataCommon, public CIndexedFilesEvictionCallback
 {
 	//The following are in CIndexedDataCommon.

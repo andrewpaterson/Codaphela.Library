@@ -25,9 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "PrimitiveTypes.h"
 
 
-//A library of code loaded while the program runs: a .dll on Windows, a .so on Linux.  The 65C64 has none, so Open always
-//fails there.  Open takes the name the system looks for, as "vulkan-1.dll" or "libvulkan.so.1", and is false if it isn't found.
-//GetFunction is NULL for a name the library hasn't got, or when it isn't open.  Kill closes it.
+//A library of code loaded while the program runs: a .dll or a .so.
 class CSharedLibrary
 {
 protected:

@@ -5,7 +5,7 @@
 #include "LogFileCommands.h"
 
 
-//This is an IO operation write log.  Not an error logging utility.
+//A file whose changes wait in memory until Commit makes them to another file.
 class CLogFile : public CAbstractFile
 {
 protected:

@@ -3,6 +3,7 @@
 #include "FileDrive.h"
 
 
+//A drive whose sectors are one block of memory, all zeros to start with.
 class CMemoryDrive : public CFileDrive
 {
 protected:

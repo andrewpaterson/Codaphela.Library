@@ -26,13 +26,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 #define RECENT_FILES_DEFAULT	10
 
 
-//The files opened last (an app's Recent Files menu), the latest first, each once (whatever its case), at most a number
-//of them, and the one that was open when the app was closed (opened again when it starts), if one was.  They are kept
-//in a file of the user's:
-//
-//	<RecentFiles Open="D:\gameengine\HCP65\...\HCP65Kernal.hcp65workspace">
-//		<File Path="D:\gameengine\HCP65\...\HCP65ModPlay.sln"/>
-//	</RecentFiles>
+//The files an app opened last, latest first, kept in a file of the user's.
 class CRecentFiles
 {
 protected:

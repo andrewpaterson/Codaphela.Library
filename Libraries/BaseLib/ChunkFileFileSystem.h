@@ -5,6 +5,7 @@
 #include "ChunkFile.h"
 
 
+//Where CChunkFileFileSystem's walk of a chunk file's names has got to.
 struct SChunkFilenameIterator
 {
 	CChars							szFullName;
@@ -17,6 +18,7 @@ struct SChunkFilenameIterator
 };
 
 
+//A chunk file's chunks named by paths, as files are in directories.
 class CChunkFileFileSystem : public CFileIO
 {
 protected:

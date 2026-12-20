@@ -2,6 +2,7 @@
 #define __INDEX_TREE_EVICTION_CALLBACK_H__
 
 
+//Told of each key and its data as an evicting index tree drops them from memory.
 class CIndexTreeEvictionCallback
 {
 public:

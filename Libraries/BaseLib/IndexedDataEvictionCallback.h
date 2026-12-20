@@ -2,6 +2,7 @@
 #define __INDEXED_DATA_EVICTION_CALLBACK_H__
 #include "IndexedGeneral.h"
 
+//Told of each record's data as an indexed data's cache drops it from memory.
 class CIndexedDataEvictionCallback
 {
 public:

@@ -3,6 +3,7 @@
 #include "Chars.h"
 
 
+//Joins names into one path, putting the system's file separator between them.
 class CFilePathBuilder
 {
 private:

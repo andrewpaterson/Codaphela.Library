@@ -11,6 +11,7 @@
 #include "IndexTreeEvictionStrategy.h"
 
 
+//The settings a CIndexedData is made with: directory, caches and eviction.
 class CIndexedDataConfig : public CConstructable, public CKillable
 {
 friend class CIndexedData;

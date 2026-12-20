@@ -4,6 +4,7 @@
 #include "PrimitiveTypes.h"
 
 
+//A string a parser read, with the line and column where it started.
 struct SBaseParserString
 {
 	CChars	szString;

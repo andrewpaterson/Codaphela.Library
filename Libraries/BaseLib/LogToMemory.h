@@ -4,6 +4,7 @@
 #include "LogConfig.h"
 
 
+//Catches what the logger writes between Start and Stop, for a test to check.
 class CLogToMemory
 {
 private:

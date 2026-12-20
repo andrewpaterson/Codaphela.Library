@@ -37,6 +37,7 @@ class CArrayBit;
 #define INDEX_FILE_EMPTY_CHAR		0x55
 
 
+//One file of records all the same size, each in its own numbered slot.
 class CIndexedFile
 {
 private:

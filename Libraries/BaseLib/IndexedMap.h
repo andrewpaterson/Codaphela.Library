@@ -9,6 +9,7 @@
 class CIndexedDataEvictionCallback;
 
 
+//Records kept by OIndex, with every descriptor in a map in memory.
 class CIndexedMap : public CIndexedDataCommon, public CIndexedFilesEvictionCallback
 {
 protected:

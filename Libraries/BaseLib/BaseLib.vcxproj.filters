@@ -3246,6 +3246,267 @@
     </None>
   </ItemGroup>
   <ItemGroup>
+    <None Include="BaseFileNode.md">
+      <Filter>Source\File\Names</Filter>
+    </None>
+    <None Include="BaseParserString.md">
+      <Filter>Source\Text\Parser</Filter>
+    </None>
+    <None Include="BufferedFile.md">
+      <Filter>Source\File\Chains</Filter>
+    </None>
+    <None Include="CharEncoding.md">
+      <Filter>Source\Text\XML</Filter>
+    </None>
+    <None Include="ChunkFileFile.md">
+      <Filter>Source\File\Chunk\File</Filter>
+    </None>
+    <None Include="ChunkFileFileSystem.md">
+      <Filter>Source\File\Chunk</Filter>
+    </None>
+    <None Include="CSVFile.md">
+      <Filter>Source\File\CSV</Filter>
+    </None>
+    <None Include="CSVFileEditable.md">
+      <Filter>Source\File\CSV</Filter>
+    </None>
+    <None Include="CSVFileImutable.md">
+      <Filter>Source\File\CSV</Filter>
+    </None>
+    <None Include="DataIO.md">
+      <Filter>Source\Data\Types\File</Filter>
+    </None>
+    <None Include="DatasIO.md">
+      <Filter>Source\Data\Types\File</Filter>
+    </None>
+    <None Include="DataTypesIO.md">
+      <Filter>Source\Data\Types\File</Filter>
+    </None>
+    <None Include="DebugOutputFile.md">
+      <Filter>Source\File\Chains</Filter>
+    </None>
+    <None Include="DurableFile.md">
+      <Filter>Source\File\Durable</Filter>
+    </None>
+    <None Include="DurableSet.md">
+      <Filter>Source\File\Durable</Filter>
+    </None>
+    <None Include="FatAbstractFile.md">
+      <Filter>Source\FileSystem\Fat32</Filter>
+    </None>
+    <None Include="FatInfoSectorCache.md">
+      <Filter>Source\FileSystem\Fat32</Filter>
+    </None>
+    <None Include="FileCompare.md">
+      <Filter>Source\File\Compare</Filter>
+    </None>
+    <None Include="FileDrive.md">
+      <Filter>Source\FileSystem\Underlying</Filter>
+    </None>
+    <None Include="FileIndex.md">
+      <Filter>Source\File\Basic</Filter>
+    </None>
+    <None Include="FileIO.md">
+      <Filter>Source\File\IO</Filter>
+    </None>
+    <None Include="FileIterator.md">
+      <Filter>Source\File\Files</Filter>
+    </None>
+    <None Include="FileIteratorReturn.md">
+      <Filter>Source\File\Files</Filter>
+    </None>
+    <None Include="FileNames.md">
+      <Filter>Source\File\Names</Filter>
+    </None>
+    <None Include="FileNode.md">
+      <Filter>Source\File\Names</Filter>
+    </None>
+    <None Include="FileNodeDirectory.md">
+      <Filter>Source\File\Names</Filter>
+    </None>
+    <None Include="FilePathBuilder.md">
+      <Filter>Source\File\Utils</Filter>
+    </None>
+    <None Include="Files.md">
+      <Filter>Source\File\Files</Filter>
+    </None>
+    <None Include="FileSystem.md">
+      <Filter>Source\File\System</Filter>
+    </None>
+    <None Include="FileSystemIterator.md">
+      <Filter>Source\File\System</Filter>
+    </None>
+    <None Include="HashFile.md">
+      <Filter>Source\File\Chains</Filter>
+    </None>
+    <None Include="IndexedCacheResult.md">
+      <Filter>Source\File\Indexed\Cache</Filter>
+    </None>
+    <None Include="IndexedData.md">
+      <Filter>Source\File\Indexed</Filter>
+    </None>
+    <None Include="IndexedDataAccess.md">
+      <Filter>Source\File\Indexed</Filter>
+    </None>
+    <None Include="IndexedDataCommon.md">
+      <Filter>Source\File\Indexed</Filter>
+    </None>
+    <None Include="IndexedDataConfig.md">
+      <Filter>Source\File\Indexed\Config</Filter>
+    </None>
+    <None Include="IndexedDataEvictedList.md">
+      <Filter>Source\File\Indexed\Index\Evicting</Filter>
+    </None>
+    <None Include="IndexedDataEvictionCallback.md">
+      <Filter>Source\File\Indexed\Index\Evicting</Filter>
+    </None>
+    <None Include="IndexedDataEvictionCounter.md">
+      <Filter>Source\File\Indexed\Index\Evicting</Filter>
+    </None>
+    <None Include="IndexedDescriptorsFile.md">
+      <Filter>Source\File\Indexed\Descriptors</Filter>
+    </None>
+    <None Include="IndexedFile.md">
+      <Filter>Source\File\Indexed\Data</Filter>
+    </None>
+    <None Include="IndexedFiles.md">
+      <Filter>Source\File\Indexed\Data</Filter>
+    </None>
+    <None Include="IndexedFilesEvicting.md">
+      <Filter>Source\File\Indexed\Cache</Filter>
+    </None>
+    <None Include="IndexedFilesEvictionCallback.md">
+      <Filter>Source\File\Indexed\Cache</Filter>
+    </None>
+    <None Include="IndexedMap.md">
+      <Filter>Source\File\Indexed</Filter>
+    </None>
+    <None Include="IndexTreeChildNode.md">
+      <Filter>Source\File\Indexed\Index</Filter>
+    </None>
+    <None Include="IndexTreeEvictedList.md">
+      <Filter>Source\File\Indexed\Index\Evicting</Filter>
+    </None>
+    <None Include="IndexTreeEvicting.md">
+      <Filter>Source\File\Indexed\Index\Evicting</Filter>
+    </None>
+    <None Include="IndexTreeEvictingAccess.md">
+      <Filter>Source\File\Indexed\Index\Access</Filter>
+    </None>
+    <None Include="IndexTreeEvictionCallback.md">
+      <Filter>Source\File\Indexed\Index\Evicting</Filter>
+    </None>
+    <None Include="IndexTreeEvictionCounter.md">
+      <Filter>Source\File\Indexed\Index\Evicting</Filter>
+    </None>
+    <None Include="IndexTreeEvictionStrategy.md">
+      <Filter>Source\File\Indexed\Index\Evicting\Strategy</Filter>
+    </None>
+    <None Include="IndexTreeEvictionStrategyDataOrderer.md">
+      <Filter>Source\File\Indexed\Index\Evicting\Strategy</Filter>
+    </None>
+    <None Include="IndexTreeEvictionStrategyFactory.md">
+      <Filter>Source\File\Indexed\Index\Evicting\Strategy</Filter>
+    </None>
+    <None Include="IndexTreeEvictionStrategyRandom.md">
+      <Filter>Source\File\Indexed\Index\Evicting\Strategy</Filter>
+    </None>
+    <None Include="IndexTreeFileAccess.md">
+      <Filter>Source\File\Indexed\Index\Access</Filter>
+    </None>
+    <None Include="IndexTreeFileDataCallback.md">
+      <Filter>Source\File\Indexed\Index\DataWriter</Filter>
+    </None>
+    <None Include="IndexTreeFileDebug.md">
+      <Filter>Source\File\Indexed\Index</Filter>
+    </None>
+    <None Include="IndexTreeFileDefaultDataCallback.md">
+      <Filter>Source\File\Indexed\Index\DataWriter</Filter>
+    </None>
+    <None Include="IndexTreeFileDiagnosticCallback.md">
+      <Filter>Source\File\Indexed\Index\Diagnostic</Filter>
+    </None>
+    <None Include="IndexTreeFileDiagnosticLoggingCallback.md">
+      <Filter>Source\File\Indexed\Index\Diagnostic</Filter>
+    </None>
+    <None Include="IndexTreeFileIterator.md">
+      <Filter>Source\File\Indexed\Index</Filter>
+    </None>
+    <None Include="IndexTreeFileKeyDiagnosticCountingCallback.md">
+      <Filter>Source\File\Indexed\Index\Diagnostic</Filter>
+    </None>
+    <None Include="IndexTreeHelper.md">
+      <Filter>Source\File\Indexed\Index</Filter>
+    </None>
+    <None Include="IndexTreeNodeFile.md">
+      <Filter>Source\File\Indexed\Index</Filter>
+    </None>
+    <None Include="LogFile.md">
+      <Filter>Source\File\Log</Filter>
+    </None>
+    <None Include="LogToMemory.md">
+      <Filter>Source\Error</Filter>
+    </None>
+    <None Include="MD5.md">
+      <Filter>Source\File\MD5</Filter>
+    </None>
+    <None Include="MD5HashFile.md">
+      <Filter>Source\File\Chains</Filter>
+    </None>
+    <None Include="MemoryDrive.md">
+      <Filter>Source\FileSystem\Underlying</Filter>
+    </None>
+    <None Include="NamedIndexedHeader.md">
+      <Filter>Source\File\Indexed\Named</Filter>
+    </None>
+    <None Include="NamedIndexes.md">
+      <Filter>Source\File\Indexed\Named</Filter>
+    </None>
+    <None Include="NamedIndexesConfig.md">
+      <Filter>Source\File\Indexed\Named\Config</Filter>
+    </None>
+    <None Include="PackFile.md">
+      <Filter>Source\File\Pack</Filter>
+    </None>
+    <None Include="PackFileIterator.md">
+      <Filter>Source\File\Pack</Filter>
+    </None>
+    <None Include="PackFileNode.md">
+      <Filter>Source\File\Pack</Filter>
+    </None>
+    <None Include="PackFileOffset.md">
+      <Filter>Source\File\Files</Filter>
+    </None>
+    <None Include="PackFilePacker.md">
+      <Filter>Source\File\Pack\Util</Filter>
+    </None>
+    <None Include="PackFileReadArrary.md">
+      <Filter>Source\File\Pack</Filter>
+    </None>
+    <None Include="PackFiles.md">
+      <Filter>Source\File\Pack</Filter>
+    </None>
+    <None Include="RecentFiles.md">
+      <Filter>Source\File\XML</Filter>
+    </None>
+    <None Include="SharedLibrary.md">
+      <Filter>Source\Thread</Filter>
+    </None>
+    <None Include="StdErrFile.md">
+      <Filter>Source\File\Chains</Filter>
+    </None>
+    <None Include="ValueIndexedDataConfig.md">
+      <Filter>Source\File\Indexed\Config</Filter>
+    </None>
+    <None Include="ValueNamedIndexesConfig.md">
+      <Filter>Source\File\Indexed\Named\Config</Filter>
+    </None>
+    <None Include="XMLEntity.md">
+      <Filter>Source\Text\XML</Filter>
+    </None>
+    <None Include="XMLProlog.md">
+      <Filter>Source\Text\XML</Filter>
+    </None>
     <None Include="Docs\libraries\baselib\index.md">
       <Filter>Docs\libraries\baselib</Filter>
     </None>

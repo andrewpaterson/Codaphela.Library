@@ -15,6 +15,7 @@ enum EFileIteratorReturnType
 #define FILE_SYSTEM_RANK 8192
 
 
+//One file a CFileIterator gives back: its path, its node and its rank.
 class CFileIteratorReturn
 {
 protected:

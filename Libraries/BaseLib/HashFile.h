@@ -26,9 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "AbstractFile.h"
 
 
-//A file that hashes what goes through it (CMD5HashFile), as CChunkFile uses one.  CChunkFile only calls it through
-//this interface, so a program that only reads or writes chunk files without hashes (CChunkFile::Init, not InitHashed)
-//doesn't link the hashing.
+//A file that hashes what is read or written through it, as CChunkFile uses.
 class CHashFile : public CAbstractFile
 {
 public:

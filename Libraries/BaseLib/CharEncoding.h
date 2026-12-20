@@ -13,6 +13,7 @@ enum ECharEncoding
 };
 
 
+//The character encodings an XML prolog may name, and a parser for their names.
 class CCharEncoding
 {
 public:

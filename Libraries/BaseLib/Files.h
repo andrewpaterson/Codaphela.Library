@@ -33,6 +33,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 typedef CArrayTemplate<CPackFileOffset>	CArrayPackFiles;
 
 
+//A directory's files and the files in its pack files, found by one path.
 class CFiles
 {
 protected:

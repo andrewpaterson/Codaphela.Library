@@ -1,0 +1,280 @@
+## [`SDurableFileCommandWrite`]
+
+A write's file position and size in bytes, which nothing uses.  No code declares one: the log's writes are
+[`CLogFileCommandWrite`]s.  [`COMMAND_CHUNK_SIZE`], defined beside it, is unused too.
+
+### [`SDurableFileCommandWrite::iPosition`]
+
+Where in the file the write starts.  Nothing sets or reads it.
+
+### [`SDurableFileCommandWrite::iSize`]
+
+How many bytes the write is.  Nothing sets or reads it.
+
+## [`CDurableFile`]
+
+A file changed only in a durable bracket, kept as a primary and a backup.  It is a file in a
+[`CDurableFileController`]'s directory.  Its reads and writes go through a [`CLogFile`]: between the controller's
+Begin and End, writes are kept in memory as commands and reads see them over what is on disk.  At End,
+[`CDurableSet::End`] commits each file in its set: Commit writes the commands to the primary, and after the rewrite
+mark Recommit writes the same commands to the backup (the rewrite file) in the controller's rewrite directory.  So the
+disk sees either all of a bracket's changes or, after [`CDurableSet::Recover`], none.
+
+A controller with no rewrite directory makes its files not durable: they have no backup, and Recommit only throws the
+commands away.  The Codabase's files are durable files: [`CIndexedFile`]'s data files, [`CIndexTreeFile`]'s root,
+[`CIndexedFiles`]' and [`CIndexedMap`]'s descriptors, and [`CSequence`]'s next index.
+
+A file joins the controller's set the first time it is read, written, sought in or truncated in a bracket
+(OpenPrimaryFile calls AddFile), or when it is given to [`CDurableFileController::Begin`] or
+[`CDurableFileController::Recover`].  Reads, writes, Tell, Size and Truncate fail, logged, outside a bracket; Create
+and Exists don't check.
+
+### [`CDurableFile::mszFilename`]
+
+The primary's path: the controller's directory joined with the name Init was given.  GetFilename returns it, and the
+start mark lists it ([`CDurableSet::MarkStart`]).
+
+### [`CDurableFile::mszRewriteName`]
+
+The backup's path: the controller's rewrite directory joined with the rewrite name Init was given, or with the file's
+name if it was given none.  Empty if the file isn't durable.  GetRewriteName returns it.
+
+### [`CDurableFile::mcPrimaryFile`]
+
+A [`CFileBasic`] over the log file, which every read, write, seek and truncate goes through.
+
+### [`CDurableFile::mcRewriteFile`]
+
+A [`CFileBasic`] over the backup's disk file, which nothing opens: Recommit and Kill only ask whether it is open, and
+Recommit writes to the backup's disk file directly.
+
+### [`CDurableFile::mcPrimaryDiskFile`]
+
+The primary on disk, under the log file.  IsOpen asks it, and Size reads its size before the file is used in a
+bracket.
+
+### [`CDurableFile::mcRewriteDiskFile`]
+
+The backup on disk, which Recommit gives the log file to write the commands to.
+
+### [`CDurableFile::mpcController`]
+
+The controller.  IsDurable, IsSync and IsBegun ask it, and AddFile adds the file to it.
+
+### [`CDurableFile::mcLogFile`]
+
+The log over the primary's disk file: the commands written since the bracket began, and what reads see.
+
+### [`CDurableFile::meOpenMode`]
+
+How the primary is open through the log in this bracket: [`EFM_Unknown`] before it is opened, [`EFM_Read`] or
+[`EFM_ReadWrite`] after.  OpenPrimaryForRead and OpenPrimaryForWrite set it, and InitBasic sets it back.
+
+### [`CDurableFile::mbLogFileBegun`]
+
+Whether the log has been begun ([`CLogFile::Begin`]) in this bracket.  OpenPrimaryForRead and OpenPrimaryForWrite set
+it, and InitBasic clears it; Size reads it, and TestGetOpenedSinceBegin returns it.  OpenPrimaryForWrite sets it again
+to whether the primary opened, whatever Begin did.
+
+### [`CDurableFile::mbAddedToController`]
+
+Set by AddFile and cleared by Init; nothing reads it.
+
+### [`CDurableFile::Init`]
+
+Initialises the file: the primary's path in the controller's directory, the log over it and, if the controller is
+durable, the backup's path in its rewrite directory.  It opens nothing, and doesn't add the file to the controller.
+
+- `szRewriteName`: the backup's name; NULL or empty to use szFilename.
+- Returns: false, logged, if szFilename is empty or pcController is NULL.  The file is then set up with no names
+  (InitError), so Kill still works.
+
+### [`CDurableFile::Kill`]
+
+Frees the files and the names, without closing anything.
+
+- Returns: false if the primary was still open through the log (used in a bracket not ended), or, for a durable file,
+  the backup was open.
+
+### [`CDurableFile::InitBasic`]
+
+Marks the file as not yet used in this bracket: no open mode, the log not begun.  Init, Commit and Abort call it.
+
+### [`CDurableFile::InitError`]
+
+Initialises the names empty and the files over disk files with no name.  Init calls it when its arguments are bad.
+
+### [`CDurableFile::Commit`]
+
+Writes the bracket's changes to the primary.  It closes the primary through the log, which adds a close command, and
+has the log replay its commands on the disk file ([`CLogFile::Commit`]).  When the controller syncs, the log flushes
+the file, and syncs its directory if the file was created or deleted.  The commands are kept for Recommit.  A file
+with no commands is only marked as unused.  [`CDurableSet::End`] calls it for each file after the start mark.
+
+- Returns: false outside a bracket, or, logged, if the log couldn't be written.
+
+### [`CDurableFile::Recommit`]
+
+Writes the bracket's changes to the backup, then ends the log, dropping its commands.  For a file that isn't durable
+it only ends the log.  [`CDurableSet::End`] calls it for each file after the rewrite mark.
+
+- Returns: false if the backup couldn't be written, or, logged, if mcRewriteFile is open (it never is).
+
+### [`CDurableFile::Abort`]
+
+Throws the log's commands away ([`CLogFile::Abort`], which closes the primary's disk file if the log opened it) and
+marks the file as unused.  Nothing reached the disk, so the file is as it was at Begin.  [`CDurableSet::Abort`] calls
+it.
+
+### [`CDurableFile::IsDurable`]
+
+Whether the controller has a rewrite directory, so the file has a backup.  False without a controller.
+
+### [`CDurableFile::IsSync`]
+
+Whether the controller writes commits through to the disk ([`CDurableFileController::SetSync`]).  True without a
+controller.  Commit and Recommit pass it to the log.
+
+### [`CDurableFile::IsBegun`]
+
+Whether the controller's bracket is open ([`CDurableSet::HasBegun`]).  True without a controller.
+
+### [`CDurableFile::Write`]
+
+Writes iCount items of iSize bytes into the log.  With iDistance it first seeks to iDistance from the start; with
+eOrigin too, to iDistance from eOrigin; without either it writes where the file is (CFileIO's typed writes call that
+one).  Each opens the primary for writing through the log (OpenPrimaryFile, which adds the file to the controller),
+so a file that doesn't exist is created when it is committed.
+
+- Returns: how many items were written; 0, logged, outside a bracket or if the seek failed.
+
+### [`CDurableFile::Read`]
+
+Reads iCount items of iSize bytes, as the log sees the file: its writes in this bracket over what is on disk.  With
+iDistance it first seeks to iDistance from the start; with eOrigin too, to iDistance from eOrigin; without either it
+reads where the file is (CFileIO's typed reads call that one).  Each opens the primary for reading through the log,
+adding the file to the controller.
+
+- Returns: how many items were read; 0, logged, outside a bracket; 0, not logged, if the file doesn't exist.
+
+### [`CDurableFile::Create`]
+
+Opens the primary for writing through the log, adding the file to the controller, so the file is created at End if
+it isn't there.  It doesn't check for a bracket.  [`CIndexedFiles`] calls it for an empty descriptors file.
+
+- Returns: true even if the file couldn't be opened (OpenPrimaryForWrite).
+
+### [`CDurableFile::Exists`]
+
+Whether the primary exists as the log sees it, so a file created in this bracket exists.  It opens the primary for
+reading through the log (OpenPrimaryForRead), beginning the log, but doesn't add the file to the controller or check
+for a bracket.  [`CIndexedMap`] and [`CSequence`] call it before reading.
+
+- Returns: true if the file was already open in this bracket.
+
+### [`CDurableFile::Tell`]
+
+Returns where the file is, as the log sees it.
+
+- Returns: -1, logged, outside a bracket.
+
+### [`CDurableFile::Size`]
+
+Returns the file's size.  Once the file is used in the bracket it is the log's size, the writes included; before
+that, the size of the primary on disk, opening and closing it if it isn't open.
+
+- Returns: 0 if the primary doesn't exist and the file isn't used yet; -1, logged, outside a bracket.
+
+### [`CDurableFile::Truncate`]
+
+Truncates the file to iSize bytes in the log: it opens the primary for writing (adding the file to the controller)
+and logs a truncate, which reaches the disk at End.  Only the tests call it.
+
+- Returns: false, logged, outside a bracket; false if the log refused.
+
+### [`CDurableFile::GetNumWrites`]
+
+How many writes the log holds ([`CLogFile::GetNumWrites`]).  The log joins writes that touch or overlap, so two
+writes one after the other count once.
+
+### [`CDurableFile::GetWriteData`]
+
+Returns the bytes of the log's write at iWrite.  The tests use it.  It doesn't check iWrite: past the last write, the
+log returns NULL and this reads through it.
+
+### [`CDurableFile::AddFile`]
+
+Marks the file added and adds it to the controller's set ([`CDurableSet::Add`], which keeps each file once).
+OpenPrimaryFile calls it at every read, write, seek and truncate.
+
+### [`CDurableFile::CheckIdentical`]
+
+Whether the primary and the backup are the same, byte for byte ([`CFileUtil::Compare`]: two missing files are the
+same; one missing and one not differ).  [`CDurableSet::CheckFilesIdentical`] calls it.  A file that isn't durable has
+no backup path, so it matches only if its primary doesn't exist either.
+
+- `bThorough`: unused: every byte is compared.
+- `bLogError`: whether to log a mismatch.
+- Returns: false inside a bracket.
+
+### [`CDurableFile::Delete`]
+
+Deletes the primary and, if the file is durable, the backup, from the disk at once, not through the log.  Nothing
+calls it.
+
+- Returns: false inside a bracket, or if a deletion failed.
+
+### [`CDurableFile::TestGetOpenedSinceBegin`]
+
+Whether the log has been begun in this bracket (mbLogFileBegun).  The tests ask it.
+
+### [`CDurableFile::IsOpen`]
+
+Whether the primary's disk file is open.  The log opens it when it begins, if the file exists, and
+[`CLogFile::Commit`] (at End) or [`CLogFile::Abort`] closes it.  Only the tests ask it.
+
+### [`CDurableFile::GetFilename`]
+
+Returns the primary's path.
+
+### [`CDurableFile::GetRewriteName`]
+
+Returns the backup's path, empty if the file isn't durable.
+
+### [`CDurableFile::Dump`]
+
+Prints the log's commands ([`CLogFile::Dump`]).  [`CIndexedFile::Dump`] calls it.
+
+### [`CDurableFile::DumpGetPrimaryFile`]
+
+Returns the [`CFileBasic`] the reads and writes go through, over the log.  [`CIndexedFile`] uses it to dump its data.
+
+### [`CDurableFile::Seek`]
+
+Moves to iDistance from eOrigin, opening the primary through the log for writing if bSeekForWrite and otherwise for
+reading (OpenPrimaryFile, which adds the file to the controller).  The positioned Write and Read call it.
+
+- Returns: false outside a bracket, or if the primary couldn't be opened.
+
+### [`CDurableFile::OpenPrimaryForRead`]
+
+Begins the log if it isn't begun in this bracket, then, if the primary isn't open, opens it for reading through the
+log.
+
+- Returns: true if it was already open, for reading or for writing; false if the log couldn't begin (it still held
+  commands) or the file doesn't exist.
+
+### [`CDurableFile::OpenPrimaryForWrite`]
+
+Begins the log if it isn't begun in this bracket, then opens the primary through the log for reading and writing:
+creating it if it wasn't open, or closing and opening it again if it was open for reading.
+
+- Returns: true even when the open fails: the open mode is then left unknown, and the write that follows writes
+  nothing.
+  False only if the open mode is none of the three.
+
+### [`CDurableFile::OpenPrimaryFile`]
+
+Adds the file to the controller (AddFile), then opens the primary for writing or for reading.
+
+- Returns: what OpenPrimaryForWrite or OpenPrimaryForRead returns.

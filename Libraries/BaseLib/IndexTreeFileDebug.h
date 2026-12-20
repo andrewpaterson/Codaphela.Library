@@ -6,6 +6,7 @@
 class CChars;
 
 
+//A node's header read raw from an index tree file, for debug printing.
 struct SIndexTreeDebugNode
 {
 	uint32	uiIndexInFile;

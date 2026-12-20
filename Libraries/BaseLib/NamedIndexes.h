@@ -30,6 +30,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 
+//A tree on disk from a name to its OIndex: the Codabase's names.
 class CNamedIndexes : public CIndexTreeEvictionCallback, public CIndexTreeFileDataCallback
 {
 protected:

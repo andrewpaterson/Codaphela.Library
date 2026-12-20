@@ -3,6 +3,7 @@
 #include "PackFilesGeneral.h"
 
 
+//One directory on a CPackFileIterator's stack, and the child it is at.
 struct SPackFileIteratorPosition
 {
 	CFileNodePackFileNode*	pcNode;
@@ -13,6 +14,7 @@ struct SPackFileIteratorPosition
 typedef CArrayTemplate<SPackFileIteratorPosition>	CArrayPackFileIteratorPosition;
 
 
+//Where a walk over a pack file's files has got to.
 class CPackFileIterator
 {
 protected:

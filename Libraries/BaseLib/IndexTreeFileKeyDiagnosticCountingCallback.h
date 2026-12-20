@@ -3,6 +3,7 @@
 #include "IndexTreeFileDiagnosticCallback.h"
 
 
+//A diagnostic callback that counts how many times a tree evicts one key.
 class CIndexTreeFileKeyDiagnosticCountingCallback : public CIndexTreeFileDiagnosticCallback
 {
 protected:

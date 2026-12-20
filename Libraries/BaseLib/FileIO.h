@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "FileWriter.h"
 
 
+//CFileReader's and CFileWriter's typed reads and writes, in one class.
 class CFileIO : public CFileReader, public CFileWriter
 {
 };

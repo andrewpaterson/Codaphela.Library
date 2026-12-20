@@ -28,6 +28,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "IndexedDataDescriptor.h"
 
 
+//The files of fixed-size slots that a store's records or tree nodes are kept in.
 class CIndexedFiles
 {
 protected:

@@ -4,6 +4,7 @@
 
 
 class CPackFiles;
+//Packs a folder into a pack file on disk, unpacks one, or lists its files.
 class CPackFilePacker
 {
 public:

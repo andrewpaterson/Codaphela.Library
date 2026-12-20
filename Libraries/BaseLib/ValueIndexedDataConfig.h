@@ -4,6 +4,7 @@
 #include "IndexTreeEvictionStrategy.h"
 
 
+//A CIndexedDataConfig that holds the values it is given and returns them.
 class CValueIndexedDataConfig : public CIndexedDataConfig
 {
 protected:

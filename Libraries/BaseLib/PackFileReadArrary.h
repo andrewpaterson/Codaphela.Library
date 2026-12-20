@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 class CPackFileNode;
+//How far reading has got in one file of a pack file.
 struct SPackFileReadPtrPosition
 {
 	CPackFileNode*	psPackFile;
@@ -36,6 +37,7 @@ struct SPackFileReadPtrPosition
 typedef CArrayTemplate<SPackFileReadPtrPosition>	CArrayPackFileReadPtrs;
 
 
+//How far reading has got in each file of a pack file that was opened.
 class CPackFileReadArray
 {
 protected:

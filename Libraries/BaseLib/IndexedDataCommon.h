@@ -9,6 +9,7 @@ class CIndexedDataDescriptor;
 class CIndexedDataEvictionCallback;
 
 
+//What CIndexedData and CIndexedMap share: records kept by OIndex in data files.
 class CIndexedDataCommon
 {
 protected:

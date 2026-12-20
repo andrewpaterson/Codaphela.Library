@@ -5,6 +5,7 @@
 #include "IndexTreeEvictionStrategyDataOrderer.h"
 
 
+//Makes an eviction strategy by its type, for an evicting index tree.
 class CIndexTreeEvictionStrategyFactory
 {
 public:

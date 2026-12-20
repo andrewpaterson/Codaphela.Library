@@ -6,6 +6,7 @@
 #include "NamedIndexesConfig.h"
 
 
+//A CNamedIndexesConfig that returns the values it was initialised with.
 class CValueNamedIndexesConfig : public CNamedIndexesConfig
 {
 protected:

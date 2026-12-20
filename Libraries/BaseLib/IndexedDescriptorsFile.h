@@ -11,6 +11,7 @@
 
 class CIndexedDataDescriptor;
 class CIndexedDataCommon;
+//The tree from each record's OIndex to its descriptor: its size and where it is.
 class CIndexedDescriptorsFile : public CIndexTreeEvictionCallback, public CIndexTreeFileDataCallback
 {
 protected:

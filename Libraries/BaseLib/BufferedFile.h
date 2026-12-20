@@ -45,6 +45,7 @@ enum EBufferLastOperation
 };
 
 
+//A file that buffers the reads and writes of another file in memory.
 class CBufferedFile : public CAbstractFile
 {
 public:

@@ -33,6 +33,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define COMMAND_CHUNK_SIZE	4096
 
 
+//A write's file position and size in bytes, which nothing uses.
 struct SDurableFileCommandWrite
 {
 	filePos	iPosition;
@@ -41,6 +42,7 @@ struct SDurableFileCommandWrite
 
 
 class CDurableFileController;
+//A file changed only in a durable bracket, kept as a primary and a backup.
 class CDurableFile : public CFileIO
 {
 private:

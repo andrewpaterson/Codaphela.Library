@@ -26,8 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "FatFile.h"
 
 
-//An open CFatFile as a CAbstractFile (a CFileBasic or a CChunkFile reads it straight off the volume).  It doesn't own
-//the file: whoever opened it closes it (Open and Close here only say whether it is being used).
+//An open CFatFile as a CAbstractFile, so file readers can read it off a volume.
 class CFatAbstractFile : public CAbstractFile
 {
 protected:

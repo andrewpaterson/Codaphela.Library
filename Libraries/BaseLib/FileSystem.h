@@ -28,6 +28,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 class CFileSystemIterator;
 
 
+//The files under a folder on disk, read once into a tree of names.
 class CFileSystem
 {
 protected:

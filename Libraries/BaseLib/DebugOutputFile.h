@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "AbstractFile.h"
 
 
+//A write-only file that passes text to the debug output (EngineOutput).
 class CDebugOutputFile : public CAbstractFile
 {
 protected:

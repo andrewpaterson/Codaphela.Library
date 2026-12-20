@@ -5,6 +5,7 @@
 #include "IndexedDataDescriptor.h"
 
 
+//How CIndexedFilesEvicting reads and changes the descriptors its owner keeps.
 class CIndexedFilesEvictionCallback
 {
 public:

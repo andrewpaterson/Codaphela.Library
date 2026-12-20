@@ -4,6 +4,7 @@
 #include "IndexedDataEvictionCallback.h"
 
 
+//Counts the records an indexed data's cache drops from memory.
 class CIndexedDataEvictionCounter : public CIndexedDataEvictionCallback
 {
 private:

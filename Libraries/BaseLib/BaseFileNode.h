@@ -11,6 +11,7 @@ enum EFileNodeType
 };
 
 
+//A file or directory in a tree of names: its name, its type and its parent.
 class CBaseFileNode
 {
 protected:

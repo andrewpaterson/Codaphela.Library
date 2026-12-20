@@ -3,6 +3,7 @@
 #include "Chars.h"
 
 
+//Builds the primary and backup directory names a CDurableFileController is given.
 class CIndexTreeHelper
 {
 public:

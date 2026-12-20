@@ -2,6 +2,7 @@
 #define __NAMED_INDEXED_HEADER_H__
 
 
+//The start of each named indexed data record: the name's length and the name.
 class CNamedIndexedHeader
 {
 private:

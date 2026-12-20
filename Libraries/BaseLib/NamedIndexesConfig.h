@@ -10,6 +10,7 @@
 #include "IndexTreeEvictionStrategy.h"
 
 
+//What a CNamedIndexes is made with: its directory, cache and eviction.
 class CNamedIndexesConfig : public CConstructable, public CKillable
 {
 friend class CNamedIndexes;

@@ -3,6 +3,7 @@
 #include "IndexTreeFileDataCallback.h"
 
 
+//The data callback that writes a node's data to the file unchanged.
 class CIndexTreeFileDefaultDataCallback : public CIndexTreeFileDataCallback
 {
 public:

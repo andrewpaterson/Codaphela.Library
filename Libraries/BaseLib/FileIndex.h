@@ -3,8 +3,8 @@
 #include "AbstractFile.h"
 
 
-//mulliFilePos is a direct offset into the file from its start in bytes.
 class CFileDataIndex;
+//A place in a set of files: a file's number and a byte offset into it.
 class CFilePosIndex
 {
 public:
@@ -23,7 +23,7 @@ public:
 };
 
 
-//muiIndex is an offset into the file that needs to be multiplied by some data size.
+//A place in a set of files: a file's number and an element's index in it.
 class CFileDataIndex
 {
 public:

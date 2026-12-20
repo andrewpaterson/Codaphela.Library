@@ -33,6 +33,7 @@ enum EXMLEntityType
 };
 
 
+//An entity an XML document's DOCTYPE declares: its name and what it stands for.
 class CXMLEntity
 {
 public:

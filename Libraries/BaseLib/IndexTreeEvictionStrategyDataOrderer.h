@@ -4,6 +4,7 @@
 #include "IndexTreeEvictionStrategy.h"
 
 
+//Evicts the data last in the tree's data orderer: the oldest by its order.
 class CIndexTreeEvictionStrategyDataOrderer : public CIndexTreeEvictionStrategy
 {
 protected:

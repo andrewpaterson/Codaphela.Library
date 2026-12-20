@@ -4,6 +4,7 @@
 #include "IndexTreeEvictionCallback.h"
 
 
+//Keeps a copy of each key and data an index tree evicts, for a test to check.
 class CIndexTreeEvictedList : public CIndexTreeEvictionCallback
 {
 private:

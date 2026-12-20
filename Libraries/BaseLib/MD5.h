@@ -64,7 +64,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "PrimitiveTypes.h"
 
 
-/* Data structure for MD5 (Message-Digest) computation */
+//An MD5 hash being worked out, for MD5Init, MD5Update and MD5Final.
 struct SMD5Context
 {
 	uint32 i[2];		/* number of _bits_ handled mod 2^64 */

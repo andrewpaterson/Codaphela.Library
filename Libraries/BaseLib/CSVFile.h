@@ -29,6 +29,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define CSV_FILE_LINE_BUFFER_LENGTH 256
 
 
+//Reads a delimited text file a line at a time, the base of the CSV readers.
 class CCSVFile
 {
 protected:

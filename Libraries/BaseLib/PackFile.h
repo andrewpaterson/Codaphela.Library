@@ -27,6 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 class CPackFiles;
+//One file inside a pack file, read or written through its CPackFiles.
 class CPackFile : public CAbstractFile
 {
 public:

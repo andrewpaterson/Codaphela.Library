@@ -5,6 +5,7 @@
 
 
 class CIndexTreeEvicting;
+//Chooses the node an evicting index tree drops from memory next.
 class CIndexTreeEvictionStrategy : public CKillable
 {
 protected:

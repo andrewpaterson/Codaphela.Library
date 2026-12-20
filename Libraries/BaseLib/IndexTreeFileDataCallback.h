@@ -3,6 +3,7 @@
 #include "PrimitiveTypes.h"
 
 
+//Converts a node's data between its form in memory and its form in the file.
 class CIndexTreeFileDataCallback
 {
 public:

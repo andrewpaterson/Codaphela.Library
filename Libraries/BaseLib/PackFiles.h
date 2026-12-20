@@ -33,6 +33,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 class CPackFile;
+//A pack file: many files, each named by a path, kept in one file.
 class CPackFiles
 {
 friend class CPackFile;

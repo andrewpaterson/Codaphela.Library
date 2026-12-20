@@ -5,6 +5,7 @@
 #include "IndexedDataEvictionCallback.h"
 
 
+//Keeps a copy of each record an indexed data's cache evicts, for a test to check.
 class CIndexedDataEvictedList : public CIndexedDataEvictionCallback
 {
 private:

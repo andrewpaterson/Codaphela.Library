@@ -4,6 +4,7 @@
 #include "IndexTreeEvictionCallback.h"
 
 
+//Counts the keys with data an evicting index tree drops from memory.
 class CIndexTreeEvictionCounter : public CIndexTreeEvictionCallback
 {
 private:

@@ -17,6 +17,7 @@ enum EClearCache
 
 
 class CIndexedFilesEvictionCallback;
+//A store's record files with a cache of records in memory in front of them.
 class CIndexedFilesEvicting : public CMemoryCacheEvictionCallback
 {
 protected:

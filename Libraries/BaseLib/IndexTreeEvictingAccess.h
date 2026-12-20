@@ -4,6 +4,7 @@
 #include "IndexTreeEvicting.h"
 
 
+//The typed keys and values of CIndexAccess over a CIndexTreeEvicting.
 class CIndexTreeEvictingAccess : public CIndexAccess
 {
 private:

@@ -3,6 +3,7 @@
 #include "IndexAccess.h"
 #include "IndexedData.h"
 
+//A CIndexAccess over a CIndexedData, its keys 8-byte OIndexes.
 class CIndexedDataAccess : public CIndexAccess
 {
 protected:

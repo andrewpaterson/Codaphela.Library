@@ -8,6 +8,7 @@
 #define	NO_SECTOR_CACHED	0xffffffff
 
 
+//A cached sector's bytes, and the stamp of the read that put them there.
 struct SFatCache
 {
 	void*	pvCachedSector;
@@ -20,6 +21,7 @@ struct SFatCache
 };
 
 
+//One slot of a FAT sector cache: a sector's number and state, its bytes after it.
 class CFatSectorCache
 {
 public:
@@ -36,6 +38,7 @@ public:
 };
 
 
+//A FAT volume's cache of its own sectors: the FAT, directories and boot sectors.
 class CFatInfoSectorCache
 {
 protected:

@@ -3,6 +3,7 @@
 #include "FileIO.h"
 
 
+//A stand-in type: any type's Save and Load are kept as pointers to these.
 struct SDataTypeIO
 {
 	bool	Save(CFileWriter* pcFileWriter);
@@ -14,6 +15,7 @@ typedef bool (SDataTypeIO::*DataIO_FileWriter)(CFileWriter*);
 typedef bool (SDataTypeIO::*DataIO_FileReader)(CFileReader*);
 
 
+//A type's Save and Load, which a CDatasIO keeps under the type's name.
 struct SDataIO
 {
 	DataIO_FileWriter		fWriter;
@@ -21,6 +23,7 @@ struct SDataIO
 };
 
 
+//The writer and reader of a container's elements, which its holder can replace.
 class CDataIO
 {
 public:

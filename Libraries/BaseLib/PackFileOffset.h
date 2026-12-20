@@ -26,11 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "PackFiles.h"
 
 
-// Hello/World/Directory.PAK
-//  maps mszOffset to:
-// Hello/World/[Directory/Stuff/File.txt]
-
-
+//A pack file and the path its files are found under.
 class CPackFileOffset
 {
 public:

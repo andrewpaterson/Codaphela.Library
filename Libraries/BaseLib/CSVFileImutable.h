@@ -27,12 +27,14 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ListCharsMinimal.h"
 
 
+//One row of a CCSVFileImmutable: its cells packed in one allocation.
 struct SCSVRowImmutable : public CListCharsMinimal
 {
 	void		Dump(void);
 };
 
 
+//Reads a delimited text file into rows, each packed into one allocation.
 class CCSVFileImmutable : public CCSVFile
 {
 public:

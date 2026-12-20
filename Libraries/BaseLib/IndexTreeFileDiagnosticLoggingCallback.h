@@ -4,6 +4,7 @@
 #include "IndexTreeFileDiagnosticCallback.h"
 
 
+//A diagnostic callback that writes a line of text for each call a tree makes.
 class CIndexTreeFileDiagnosticLoggingCallback : public CIndexTreeFileDiagnosticCallback
 {
 protected:

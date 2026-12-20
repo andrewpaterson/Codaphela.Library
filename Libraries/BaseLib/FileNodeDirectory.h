@@ -27,6 +27,9 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 template <class M>
 class CFileNode;
+
+
+//A directory's children in a CFilenames tree, kept in a free list.
 template <class M>
 class CFileNodeDirectory
 {

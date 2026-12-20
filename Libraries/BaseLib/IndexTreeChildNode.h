@@ -10,6 +10,7 @@
 
 
 class CIndexTreeNodeFile;
+//One child slot of a CIndexTreeNodeFile: empty, a node in memory or one on disk.
 class CIndexTreeChildNode
 {
 public:

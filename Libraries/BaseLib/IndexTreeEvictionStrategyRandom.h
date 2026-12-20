@@ -4,6 +4,7 @@
 #include "IndexTreeEvictionStrategy.h"
 
 
+//Evicts a node found by a random walk down the nodes in memory.
 class CIndexTreeEvictionStrategyRandom : public CIndexTreeEvictionStrategy
 {
 protected:

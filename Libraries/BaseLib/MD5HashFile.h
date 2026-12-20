@@ -34,6 +34,7 @@ enum ELastMD5Operation
 };
 
 
+//A file that passes reads and writes to another and hashes them with MD5.
 class CMD5HashFile : public CHashFile
 {
 public:

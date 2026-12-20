@@ -27,6 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ArrayChars.h"
 
 
+//One row of a CCSVFileEditable: its cells as separate strings.
 struct SCSVRowEditable
 {
 	filePos			iFileOffset;
@@ -44,6 +45,7 @@ struct SCSVRowEditable
 typedef CArrayTemplate<SCSVRowEditable> CArrayCSVRow;
 
 
+//Reads a delimited text file into rows of cells, each cell its own string.
 class CCSVFileEditable : public CCSVFile
 {
 protected:
