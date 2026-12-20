@@ -1,11 +1,11 @@
 ## [`CGeometryMap`]
 
 A map of shapes drawn in colours, such as the lines under and through text and the traces and junctions of a circuit.
-A text area draws three: its backgrounds under the selection, its selection under the text, and the lines along its
-text over it ([`CTextAreaLayout::GetGeometryMap`]), and [`CMapFontDraw`] puts the underlines and strikeouts of the text
-it lays out in one.  LogiCim draws its circuits' wires, junctions and component shapes in them, and its grid as
-tiles.  The commands ([`SGeometryCommand`]) are plain data, not objects, so a map can hold many.  A
-polygon's or polyline's points are kept in one array for the whole map, each command naming its run of them.
+A text area has three, which its [`CMaps`] draws: its backgrounds under the selection, its selection under the text,
+and the lines along its text over it ([`CTextAreaLayout::GetGeometryMap`]); and [`CMapFontDraw`] adds the underlines
+and strikeouts [`CTextLayout`] gives it to one.  LogiCim draws its circuits' wires, junctions and component shapes in
+them, and its grid as tiles.  The commands ([`SGeometryCommand`]) are plain data, not objects, so a map can hold many.
+A polygon's or polyline's points are kept in one array for the whole map, each command naming its run of them.
 
 Each command keeps its bounds, in map pixels, from when it was added.  Drawing walks the commands in the order they
 were added and skips each whose bounds miss the part being drawn.  A rectangle is filled pixel by pixel; a line,
@@ -18,13 +18,13 @@ leaves premultiplied pixels like a cel's.  When the viewport's colours (and opac
 place; otherwise through an accessor, which costs two virtual calls a pixel ([`SGeometryPixels`]).
 
 A geometry map draws cels too: a sprite is blitted over what is there and a tile copied over it.  It does that from
-the cel's pixels itself, without blitters, so it isn't a block map, has no cache, and ignores bEnsureBlitters.  A cel's
-image must have byte colours (and a sprite byte opacity): one that hasn't isn't drawn, and the draw logs an error and
-fails.  The map holds each cel its sprites and tiles draw, once however many draw it ([`CGeometryMap::maCels`]), so a
-cel lasts as long as a map drawing it does and the commands stay plain data, naming their cel by its index.  Geometry
-maps are saved with their cels, which are objects, and their commands and points, which [`CGeometryMap::Save`] writes
-itself.  [`CGeometryMap::Load`] checks that each sprite and tile names a cel the map has and each command's points are
-in the map's points, and fails, logging it, if not.
+the cel's pixels itself, without blitters, so it isn't a block map, has no cache, and ignores bEnsureBlitters.  A
+cel's image must have pixels, of byte colours (and a sprite byte opacity): one that hasn't isn't drawn, and the draw
+logs an error and fails.  The map holds each cel its sprites and tiles draw, once however many draw it
+([`CGeometryMap::maCels`]), so a cel lasts at least as long as a map drawing it does and the commands stay plain data,
+naming their cel by its index.  Geometry maps are saved with their cels, which are objects, and their commands and
+points, which [`CGeometryMap::Save`] writes itself.  [`CGeometryMap::Load`] checks that each sprite and tile names a
+cel the map has and each command's points are in the map's points, and fails, logging it, if not.
 
 ### [`CGeometryMap::masCommands`]
 
@@ -36,15 +36,15 @@ The points of every polygon and polyline, each command's run of them from its [`
 
 ### [`CGeometryMap::maCels`]
 
-Each cel a sprite or tile draws, once, in the order first drawn; a command names its cel by its index here
+Each cel a sprite or tile draws, once, in the order first added; a command names its cel by its index here
 ([`SGeometryCommand::uiCel`]).
 
 ### [`CGeometryMap::mcCelIndices`]
 
-A cel's index in [`CGeometryMap::maCels`], by the cel's [`OIndex`], so a cel drawn again isn't added again.  It is keyed
-by the index rather than the cel's address because a cel loaded from a database can be a hollow until it is used, and
-a hollow and the cel it becomes have one index.  It isn't saved: the first cel added after loading makes it again
-([`AddImageCel`]).
+A cel's index in [`CGeometryMap::maCels`], by the cel's [`OIndex`], so a cel drawn again isn't added again.  It is
+keyed by the index rather than the cel's address because a cel loaded from a database can be a hollow until it is
+used, and a hollow and the cel it becomes have one index.  It isn't saved: the first cel added after loading makes it
+again ([`AddImageCel`]).
 
 ### [`CGeometryMap::mpViewport`]
 
@@ -60,8 +60,8 @@ Takes out every shape and point, and lets go of the cels.  The viewport is kept.
 
 ### [`CGeometryMap::AddRectangle`]
 
-A rectangle filled with sColour, its top left pixel at iLeft, iTop.  It isn't anti-aliased: its edges are pixels'.  Nothing is
-added if iWidth or iHeight isn't more than nought.
+A rectangle filled with sColour, its top left pixel at iLeft, iTop.  It isn't anti-aliased: its edges are pixels'.
+Nothing is added if iWidth or iHeight isn't more than nought.
 
 ### [`CGeometryMap::AddLine`]
 
@@ -71,12 +71,13 @@ added.
 
 ### [`CGeometryMap::AddCircle`]
 
-The outline of a circle centred on x, y, fThickness wide and centred on fRadius.  An outline thicker than the circle is
-wide fills it.  One with no thickness or a negative radius isn't added.
+The outline of a circle centred on x, y, fThickness wide and centred on fRadius.  An outline thicker than the circle
+is wide fills it.  One with no thickness or a negative radius isn't added.
 
 ### [`CGeometryMap::AddFilledCircle`]
 
-A filled circle centred on x, y, such as the junction where traces meet.  One with no radius isn't added.
+A filled circle centred on x, y, such as the junction where traces meet.  One with no radius, or a negative one, isn't
+added.
 
 ### [`CGeometryMap::AddPolygon`]
 
@@ -87,24 +88,24 @@ One of fewer than three points isn't added.
 
 A line through the uiNumPoints points, fThickness wide, with mitred joins (bevelled past a mitre limit of ten, as
 Java's BasicStroke).  A closed one joins its last point back to its first; an open one has square caps.  The points
-are copied, and its bounds come from the stroke, as a mitre reaches further than the thickness.  One of no points or no
-thickness isn't added.
+are copied, and its bounds come from the stroke, as a mitre reaches further than the thickness.  One of no points or
+no thickness isn't added.
 
 ### [`CGeometryMap::AddSprite`]
 
-A cel of premultiplied colours and opacity blitted over what is there, its image rectangle at x, y moved by the cel's
-top left offset, as a sprite map would draw it.  The map holds the cel ([`CGeometryMap::IndexOfCel`]).  pcSprite
-mustn't be NULL.
+Adds a sprite command for pcSprite, a cel of premultiplied colours and opacity, its image rectangle at x, y moved by
+the cel's top left offset, as a sprite map would place it; [`CGeometryMap::BlitSprite`] blits it over what is there.
+The map holds the cel ([`CGeometryMap::IndexOfCel`]).  pcSprite mustn't be NULL.
 
 ### [`CGeometryMap::AddTile`]
 
-A cel that covers what is under it, placed as [`CGeometryMap::AddSprite`] places a sprite: its pixels are copied, its
-opacity too (255 where it has none), a row at a time when its image's pixels are laid out as the viewport's.  The map
-holds the cel.  pcTile mustn't be NULL.
+Adds a tile command for pcTile, a cel that covers what is under it, placed as [`CGeometryMap::AddSprite`] places a
+sprite; [`CGeometryMap::BlitTile`] copies it over what is under it.  The map holds the cel.  pcTile mustn't be NULL.
 
 ### [`CGeometryMap::GetBounds`]
 
-The smallest rectangle holding every pixel any shape touches, right and bottom exclusive.
+The rectangle holding every shape's bounds, right and bottom exclusive: it holds every pixel any shape touches, and
+may hold more (a line's bounds allow for its caps whatever their direction).
 
 - Returns: false, pcBounds untouched, if the map has no shapes.
 
@@ -141,7 +142,8 @@ Draws the part of each shape inside pcViewportRect, and pcClip if it isn't NULL,
 rectangle's top left at the viewport's top left.  The viewport image's edges clip too.  A shape that can't be drawn
 doesn't stop the rest.  bEnsureBlitters is ignored: the map has no blitters.
 
-- Returns: false if a shape couldn't be rasterised or a cel's image isn't of bytes; true with no viewport or no shapes.
+- Returns: false if a shape couldn't be rasterised, or a cel's image has no pixels or isn't of bytes; true with no
+  viewport or no shapes.
 
 ### [`CGeometryMap::SetViewport`]
 
@@ -154,8 +156,8 @@ The image the map draws onto, NULL until one is given.
 ### [`CGeometryMap::AddShape`]
 
 Adds a command of eType and sColour, its other fields cleared, reaching from fLeft, fTop to fRight, fBottom in pixel
-centre points.  Its bounds hold every pixel it touches: each edge is moved out half a pixel, then the left and top
-floored and the right and bottom rounded up.
+centre points.  Its bounds hold every pixel it touches: half a pixel is added to each edge, as a pixel's centre is a
+whole number, then the left and top floored and the right and bottom rounded up.
 
 - Returns: the command, for its caller to fill in.
 
@@ -232,9 +234,9 @@ The index of pcCel in [`CGeometryMap::maCels`], adding it, and so holding it, if
 
 ## [`SGeometryCommand`]
 
-A shape to draw.  The bounds are in map pixels, right and bottom exclusive, and hold every pixel the shape touches.  A
-polygon is filled with the non-zero rule.  A polyline is stroked with mitred joins (bevelled past a mitre limit of
-ten, as Java's BasicStroke) and square caps when it isn't closed.
+A shape to draw.  The bounds are in map pixels, right and bottom exclusive, and hold every pixel the shape touches
+(and may hold more).  A polygon is filled with the non-zero rule.  A polyline is stroked with mitred joins (bevelled
+past a mitre limit of ten, as Java's BasicStroke) and square caps when it isn't closed.
 
 Lines and circles are anti-aliased and placed by points where a whole number is the centre of a pixel; a square
 capped line from (1, 2) to (5, 2) one pixel thick covers pixels 1 to 5 of row 2 exactly, a butt capped one covers
@@ -251,7 +253,8 @@ What the command draws.
 
 ### [`SGeometryCommand::cBounds`]
 
-Every pixel the shape touches, in map pixels, right and bottom exclusive; for a sprite or tile, its image rectangle.
+A rectangle holding every pixel the shape touches, in map pixels, right and bottom exclusive; it may hold more.  For a
+sprite or tile, its image rectangle.
 
 ### [`SGeometryCommand::sColour`]
 

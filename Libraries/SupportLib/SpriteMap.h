@@ -36,7 +36,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 typedef void (*MapImageCelFunction)(Ptr<CImageCel> pImageCel, int x, int y);
 
 
-//A cel drawn with its top left at a position in the map.
+//A cel drawn with its alignment point at a position in the map.
 struct SSprite
 {
 	SInt32Vec2	sPosition;

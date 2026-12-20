@@ -368,9 +368,10 @@ void CGeometryMap::AddPolyline(SFloat64Vec2* asPoints, size uiNumPoints, bool bC
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Blits the cel pcSprite, premultiplied colours and opacity, as a sprite
-// map would draw it at x, y in map pixels: its image rectangle moved by
-// its top left offset.  The map doesn't own the cel.
+// Adds a sprite command for the cel pcSprite, premultiplied colours and
+// opacity, placed as a sprite map would draw it at x, y in map pixels:
+// its image rectangle moved by its top left offset.  BlitSprite blits it
+// over what is there.  The map holds the cel (IndexOfCel).
 //
 //////////////////////////////////////////////////////////////////////////
 void CGeometryMap::AddSprite(CImageCel* pcSprite, int32 x, int32 y)
@@ -381,9 +382,9 @@ void CGeometryMap::AddSprite(CImageCel* pcSprite, int32 x, int32 y)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Copies the cel pcTile, placed as AddSprite places a sprite, over what is
-// under it.  Its opacity, if it has any, is copied too.  The map doesn't
-// own the cel.
+// Adds a tile command for the cel pcTile, placed as AddSprite places a
+// sprite.  BlitTile copies it over what is under it, its opacity too if
+// it has any.  The map holds the cel (IndexOfCel).
 //
 //////////////////////////////////////////////////////////////////////////
 void CGeometryMap::AddTile(CImageCel* pcTile, int32 x, int32 y)
@@ -799,8 +800,9 @@ void CGeometryMap::KillPixels(SGeometryPixels* psPixels)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Rasterises a line or circle and blends its colour by the coverage onto
-// the viewport, clipped to iClipWidth by iClipHeight viewport pixels.
+// Rasterises a command's shape (a line, a circle, a filled circle, a
+// polygon or a polyline) and blends its colour by the coverage onto the
+// viewport, inside pcBounds (viewport pixels).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CGeometryMap::FillShape(SGeometryPixels* psPixels, CVectorRasteriser* pcRasteriser, SGeometryCommand* psCommand, CInt32Rect* pcViewportRect, CInt32Rect* pcBounds)
@@ -865,7 +867,8 @@ bool CGeometryMap::FillShape(SGeometryPixels* psPixels, CVectorRasteriser* pcRas
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The outline of a line or circle in map pixels, y down.
+// The outline of a command's shape (a line, a circle, a filled circle, a
+// polygon or a polyline) in map pixels, y down.
 //
 //////////////////////////////////////////////////////////////////////////
 void CGeometryMap::AddShapePath(CVectorPath* pcPath, SGeometryCommand* psCommand)

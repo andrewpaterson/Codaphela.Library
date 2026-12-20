@@ -2,7 +2,8 @@
 
 A map of tile layers, drawn one over another in the order they were added.  Each layer ([`CTileLayer`]) is a grid of
 tiles; fixed width text is a tile map ([`CTextAreaTiles`] lays a text area's characters out on one).  Each call a map
-gets (its viewport, its cache, making, checking and dropping blitters, drawing) is passed on to every layer.  The map
+gets is passed on to its layers: the viewport, the cache, dropping blitters and drawing to each in turn (drawing stops
+at the first layer that fails), and making and checking blitters only to the layers that draw with them.  The map
 keeps the viewport and cache it was given too, so a layer added later ([`CTileMap::AddLayer`]) is given them at once.
 
 ### [`CTileMap::maTileLayers`]
@@ -23,7 +24,8 @@ An empty map: no layers, viewport or cache.
 
 ### [`CTileMap::AddLayer`]
 
-Adds a layer, drawn over the layers added before it, and gives it the map's viewport and cache if the map has them.
+Adds a layer after the others, so [`CTileMap::BlitClipped`] draws it over them, and gives it the map's viewport and
+cache if the map has them.
 
 ### [`CTileMap::BlitClipped`]
 
