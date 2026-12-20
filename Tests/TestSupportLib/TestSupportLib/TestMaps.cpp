@@ -2369,6 +2369,7 @@ static void TestMapsAssertSaved(Ptr<CMapViewport> pView, CArrayTemplate<uint8>* 
 	}
 	auiAfter.Kill();
 
+	AssertSize(3, pView->GetMaps()->NumMaps());
 	pTileMap = pView->GetMaps()->GetMap(0);
 	AssertTrue(pTileMap.IsNotNull());
 	if (pTileMap.IsNotNull())

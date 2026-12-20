@@ -53,6 +53,7 @@ public:
 	SInt32Vec2		GetViewportPosition(void) const;
 
 	void			AddMap(Ptr<CBaseMap> pMap);
+	//noinspection UnusedLibraryFunction: used by TestSupportLib's TestMaps, which the analysed solutions don't build.
 	size			NumMaps(void);
 	Ptr<CBaseMap>	GetMap(size uiIndex);
 
