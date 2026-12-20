@@ -456,6 +456,10 @@ It refuses these, which C++14 takes:
   ([class.friend] p3).
 - A base's protected static member named by a friend function of the derived class
   ([class.protected] p1).
+- A protected base reached in a friend of a class derived from the class that has it: with
+  `struct D : protected B` and `struct E : D`, a friend of `E` converting an `E*` to a `B*`
+  ([class.access.base] p4).  [`CCPPAccess::IsInDerivedFrom`] asks only whether the function being
+  written is a member of a derived class (read in the code, not yet compiled to see the refusal).
 - `int B::* p = &D::v;`, as `&D::v` has the derived class's type ([expr.unary.op] p3).
 
 ## Not supported
