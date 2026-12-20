@@ -57,7 +57,8 @@ clip.
 
 ### [`CBaseMap::BlitClipped`]
 
-Each map's own drawing: the part of the map in pcViewportRect drawn onto the viewport image, only inside pcClip.
+Draws the part of the map in pcViewportRect onto the viewport image, only inside pcClip.  It is pure virtual: each map
+class draws in its own way.
 
 - `pcViewportRect`: map pixels, right and bottom exclusive; its top left lands on the image's top left.
 - `pcClip`: map pixels too; NULL for all of pcViewportRect.
@@ -67,7 +68,8 @@ Each map's own drawing: the part of the map in pcViewportRect drawn onto the vie
 
 ### [`CBaseMap::SetViewport`]
 
-The image the map draws onto.  CMaps calls it when the map is added and at each [`CMaps::SetCacheAndViewport`],
+Sets the image the map draws onto; it is pure virtual, each map class keeping the image itself.  CMaps calls it
+when the map is added and at each [`CMaps::SetCacheAndViewport`],
 changed or not; a block map's blitters are made for this image's pixels.
 
 ### [`CBaseMap::GetBlockMap`]

@@ -62,36 +62,37 @@ Takes out every shape and point, and lets go of the cels.  The viewport is kept.
 
 ### [`CGeometryMap::AddRectangle`]
 
-A rectangle filled with sColour, its top left pixel at iLeft, iTop.  It isn't anti-aliased: its edges are pixels'.
-Nothing is added if iWidth or iHeight isn't more than nought.
+Adds a rectangle filled with sColour, its top left pixel at iLeft, iTop.  It isn't anti-aliased: its edges lie
+on pixel edges.  Nothing is added if iWidth or iHeight isn't more than nought.
 
 ### [`CGeometryMap::AddLine`]
 
-A line from fX0, fY0 to fX1, fY1, fThickness wide, centred on the line, its ends capped as eCap says (square by
+Adds a line from fX0, fY0 to fX1, fY1, fThickness wide, centred on the line, its ends capped as eCap says (square by
 default).  A square or round capped line with no length is a dot; a butt capped one, or one with no thickness, isn't
 added.
 
 ### [`CGeometryMap::AddCircle`]
 
-The outline of a circle centred on x, y, fThickness wide and centred on fRadius.  An outline thicker than the circle
-is wide fills it.  One with no thickness or a negative radius isn't added.
+Adds the outline of a circle centred on x, y, fThickness wide and centred on fRadius.  An outline thicker than the
+circle is wide fills it.  One with no thickness or a negative radius isn't added.
 
 ### [`CGeometryMap::AddFilledCircle`]
 
-A filled circle centred on x, y, such as the junction where traces meet.  One with no radius, or a negative one, isn't
-added.
+Adds a filled circle centred on x, y, such as the junction where traces meet.  One with no radius, or a negative one,
+isn't added.
 
 ### [`CGeometryMap::AddPolygon`]
 
-A polygon of the uiNumPoints points, filled with the non-zero rule, so it may wind either way.  The points are copied.
+Adds a polygon of the uiNumPoints points, filled with the non-zero rule, so it may wind either way, and copies the
+points.
 One of fewer than three points isn't added.
 
 ### [`CGeometryMap::AddPolyline`]
 
-A line through the uiNumPoints points, fThickness wide, with mitred joins (bevelled past a mitre limit of ten, as
+Adds a line through the uiNumPoints points, fThickness wide, with mitred joins (bevelled past a mitre limit of ten, as
 Java's BasicStroke).  A closed one joins its last point back to its first; an open one has square caps.  The points
-are copied, and its bounds come from the stroke, as a mitre reaches further than the thickness.  One of no points or
-no thickness isn't added.
+are copied, and the line's bounds come from the stroke, as a mitre reaches further than the thickness.  One of no
+points or no thickness isn't added.
 
 ### [`CGeometryMap::AddSprite`]
 
@@ -149,7 +150,8 @@ doesn't stop the rest.  bEnsureBlitters is ignored: the map has no blitters.
 
 ### [`CGeometryMap::SetViewport`]
 
-The image the map draws onto.
+Sets the image the map draws onto.  CMaps calls it when the map is added ([`CMaps::AddMap`]) and at each
+[`CMaps::SetCacheAndViewport`].
 
 ### [`CGeometryMap::GetViewport`]
 
@@ -231,7 +233,7 @@ fields are nought.  The map holds the cel.
 
 ### [`CGeometryMap::IndexOfCel`]
 
-The index of pcCel in [`CGeometryMap::maCels`], adding it, and so holding it, if it isn't there yet
+Adds pcCel to [`CGeometryMap::maCels`] if it isn't there yet, so the map holds it, and returns its index
 ([`AddImageCel`]).
 
 ## [`SGeometryCommand`]

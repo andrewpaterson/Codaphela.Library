@@ -57,12 +57,12 @@ lookup.  It has no viewport or cache until it is given them: [`CMaps`] gives the
 
 ### [`CSpriteMap::SetBlitterCache`]
 
-The cache the cels' blitters come from.  Blitters already made aren't dropped: [`CMaps::SetCacheAndViewport`]
+Sets the cache the cels' blitters come from.  It drops no blitters already made: [`CMaps::SetCacheAndViewport`]
 clears them when it changes the cache or the viewport; [`CMaps::AddMap`] doesn't.
 
 ### [`CSpriteMap::SetViewport`]
 
-The image the map draws onto.  Blitters already made aren't dropped: [`CMaps::SetCacheAndViewport`] clears them
+Sets the image the map draws onto.  It drops no blitters already made: [`CMaps::SetCacheAndViewport`] clears them
 when it changes the cache or the viewport; [`CMaps::AddMap`] doesn't.
 
 ### [`CSpriteMap::GetViewport`]
@@ -149,24 +149,26 @@ viewport's pixels) if it isn't NULL ([`CSpriteMap::BlitSprites`]).  The viewport
 
 ### [`CSpriteMap::WriteToImage`]
 
-An image of the whole map, sized to its sprites' full bounds ([`CSpriteMap::GetFullDestBounds`]) with its width
-rounded up to a multiple of eight, black and transparent to start ([`CSpriteMap::CreateViewportImage`]).  The map is
-drawn onto it with a blitter cache of its own; its viewport and cache are put back after, but its blitters are dropped
-before and after: a later draw that ensures blitters gives them back from the cache, and one that doesn't fails.
+Makes an image of the whole map and draws the map onto it.  The image is sized to the sprites' full bounds
+([`CSpriteMap::GetFullDestBounds`]), its width rounded up to a multiple of eight, and starts black and transparent
+([`CSpriteMap::CreateViewportImage`]).  The map is drawn onto it with a blitter cache of its own; its viewport and
+cache are put back after, but its blitters are dropped before and after: a later draw that ensures blitters gives them
+back from the cache, and one that doesn't fails.
 
 - Returns: NULL if the map has no sprites or a sprite couldn't be drawn.
 
 ### [`CSpriteMap::CreateViewportImage`]
 
-An image to draw the map onto: opacity and red, green and blue bytes, every one zero (transparent black), as wide as
-pcBoundingRect rounded up to a multiple of eight and as high.  Without a rectangle it is the map's full bounds
+Makes an image to draw the map onto, of opacity and red, green and blue bytes, and sets every one to zero
+(transparent black).  It is as wide as pcBoundingRect, rounded up to a multiple of eight, and as high.  Without a
+rectangle it uses the map's full bounds
 ([`CSpriteMap::GetFullDestBounds`]).
 
 - Returns: NULL, without a rectangle, if the map has no sprites.
 
 ### [`CSpriteMap::CreateBlitterCache`]
 
-A new blitter cache for the map's viewport, owned by the caller.
+Makes a new blitter cache for the map's viewport; the caller holds it.
 
 - Returns: NULL if the map has no viewport.
 
@@ -187,12 +189,12 @@ Whether every cel has its blitter and the map's cache is for its viewport.
 
 ### [`CSpriteMap::UsesCelBlitters`]
 
-Always: every sprite is drawn with its cel's blitter.
+Returns true: a sprite map always draws with blitters, every sprite with its cel's.
 
 ### [`CSpriteMap::AddCel`]
 
-The index of pcCel in the map's cels, added with no blitter if it isn't there yet.  The cels and the lookup are
-[`AddImageCel`]'s, which the tile layer and the geometry map use too.
+Adds pcCel to the map's cels if it isn't there yet, with no blitter, and returns its index.  [`AddImageCel`] keeps
+the cels and their lookup, as it does for the tile layer and the geometry map.
 
 ### [`CSpriteMap::CreateCelBlitter`]
 
