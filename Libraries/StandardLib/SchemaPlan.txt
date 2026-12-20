@@ -199,9 +199,10 @@ S6. The database evolver: a separate program that walks a database or level file
       rename with nothing else changed rewrites the schema object's entry and no record.
     - A class to be deleted from the source stays in it, deprecated, for at least one major version (the user: "The
       class will have to exist but be deprecated for at least one major version before it can be deleted from the
-      source code").  In that version the evolver's rules deal with its instances; once none is left its entry is
-      taken out of the schema object, its number retired, and the next major version's source drops the class.  A
-      database that still holds an instance fails that next version's open, as any class the program lacks does (Q2).
+      source code").  In that version the evolver's rules deal with its instances, and its entry is taken out of the
+      schema object, its number retired; the next major version's source drops the class.  The evolver doesn't look
+      for instances left behind (R10): that none is left is the rules' to see to.  One that is left is a record of a
+      class number nothing knows, which fails as it is loaded, not at open.
     - To check as this is built: a pointer field's description holds its name only, not the class it points to, so
       a holder whose field went from pointing at B to pointing at C looks unchanged to the schema and has no rule;
       between the FieldChange rules and B's InstanceChange rule it holds a B through a pointer to C.  And an object's
@@ -434,6 +435,7 @@ R5. Classes several programs store.  A Sculpt file holds SupportLib's and Proced
     library's class is an evolution run for each program that stores it, over each one's stores.
 R6. Every class in a store's schema must be one the program has (Q2).  So an asset database stacked under a level
     can't hold a class of the tool that wrote it which the game doesn't have: the stack fails to open.
+    Confirmed by the user 2026-12-20: "R6, yes."
 R7. Not this plan's, but the asset database of Q8 meets it first: layers made apart also give the same object
     indices to different objects, and "the same OIndex in two layers: the top one wins" (CodabaseLayers.txt).  Class
     numbers are translated a layer; indices aren't.  CodabaseLayers.txt's sub-sequences cover a layer made over
@@ -445,11 +447,17 @@ R8. "In one commit" (S6, from Q9) is this plan's reading, not the user's words: 
     choose and measure.  What it changes is R13.
 R9. The minor version (Q1) is "recorded" and nothing reads it but a message.  Which is recorded isn't said: the
     program's that made the store, or that last wrote to it.  Who raises it is still open.
+    Answered 2026-12-20: "R9, the user."  The minor version is raised by hand by whoever changes what the program
+    does, as the major is by whoever changes a class (R4); nothing works it out.  [The one recorded is the program's
+    that last wrote to the store; assumed, not put to the user.]
 R10. When a deprecated class's entry leaves the schema (S6): something must know no instance is left.  A class only
     ever embedded has no records of its own, so "none left" for it means no class that still embeds it.
+    Answered 2026-12-20: "R10, it doesn't care."  The evolver neither counts a deprecated class's instances nor
+    checks that none is left; the entry goes when the rules have dealt with the class (S6).
 R11. Numbers are given at registration but a class joins the schema only when first stored (What it becomes).  A
     class registered and never stored takes a number in each run that isn't kept, so the numbers of unstored classes
     can differ between runs.  Harmless: nothing is stored by them.
+    Confirmed by the user 2026-12-20: it "will leave holes in the class IDs which is fine."
 R12. What the answers cost together.  Any change to a stored class, a reorder included (E35), is a major version, a
     rule by hand and a run of the evolver over every database and every level file; and a file that misses one
     version needs that version's code checked out and built to bring it on (Q11).  Level files are the hard case:
