@@ -1,5 +1,12 @@
 #include "BaseLib/GlobalDataTypesIO.h"
+#include "BaseLib/FileUtil.h"
+#include "BaseLib/Codabase.h"
+#include "BaseLib/CodabaseFactory.h"
+#include "BaseLib/SequenceFactory.h"
 #include "StandardLib/Objects.h"
+#include "StandardLib/ArrayObject.h"
+#include "StandardLib/NamedObjectFile.h"
+#include "SupportLib/Glyph.h"
 #include "SupportLib/ImageCel.h"
 #include "SupportLib/ImageCelMask.h"
 #include "SupportLib/ImageCelTransparent.h"
@@ -121,6 +128,185 @@ void TestImageCelTransparentColourCropBorders(void)
 }
 
 
+#define IMAGE_CEL_SAVED_DIRECTORY	"Output" _FS_ "ImageCel" _FS_ "Saved"
+#define IMAGE_CEL_SAVED_FILE		"Output" _FS_ "ImageCel" _FS_ "Cels"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A cel with offsets and an alignment, a mask cel and a transparent cel
+// of one image, and a glyph of the first, in an array named "Cels".
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CArrayObject> MakeSavedCels(CSubImage* pcSubImage)
+{
+	Ptr<CArrayObject>			pCels;
+	Ptr<CImage>					pImage;
+	Ptr<CImageCel>				pCel;
+	Ptr<CImageCelMask>			pMasked;
+	Ptr<CImageCelTransparent>	pTransparent;
+	Ptr<CGlyph>					pGlyph;
+	uint32						cBlack;
+
+	cBlack = 0x5a000000;
+	pImage = ReadImage("Input" _FS_ "cel5.png");
+	pCel = OMalloc<CImageCel>(pImage, 1, 2, 10, 12, 3, 4, 5, 6, SUB_IMAGE_ALIGNMENT_RIGHT | SUB_IMAGE_ALIGNMENT_BOTTOM);
+	pMasked = OMalloc<CImageCelMask>(pImage, pImage, (uint16)2, true, 0, 0, 8, 8);
+	pTransparent = OMalloc<CImageCelTransparent>(pImage, (SImageColour*)&cBlack);
+	pGlyph = OMalloc<CGlyph>(pCel, (int16)7);
+	*pcSubImage = *pCel->GetSubImage();
+
+	pCels = ONMalloc<CArrayObject>("Cels");
+	pCels->Add(pCel);
+	pCels->Add(pMasked);
+	pCels->Add(pTransparent);
+	pCels->Add(pGlyph);
+	return pCels;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The cels loaded are as they were saved, sharing their image, and the
+// glyph's cel is the first of them.  The transparent cel still knows its
+// colour: it crops as it did before it was saved.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertSavedCels(Ptr<CArrayObject> pCels, CSubImage* pcSubImage)
+{
+	Ptr<CImageCel>				pCel;
+	Ptr<CImageCelMask>			pMasked;
+	Ptr<CImageCelTransparent>	pTransparent;
+	Ptr<CGlyph>					pGlyph;
+
+	AssertTrue(pCels.IsNotNull());
+	if (pCels.IsNull())
+	{
+		return;
+	}
+	AssertSize(4, pCels->NumElements());
+	pCel = pCels->Get(0);
+	pMasked = pCels->Get(1);
+	pTransparent = pCels->Get(2);
+	pGlyph = pCels->Get(3);
+	AssertTrue(pCel.IsNotNull());
+	AssertTrue(pMasked.IsNotNull());
+	AssertTrue(pTransparent.IsNotNull());
+	AssertTrue(pGlyph.IsNotNull());
+	if (pCel.IsNull() || pMasked.IsNull() || pTransparent.IsNull() || pGlyph.IsNull() || pCel->GetSourceImage().IsNull())
+	{
+		return;
+	}
+
+	AssertMemory(pcSubImage, pCel->GetSubImage(), sizeof(CSubImage));
+	AssertInt(24, pCel->GetSourceImage()->GetWidth());
+	AssertPointer(pCel->GetSourceImage().Object(), pMasked->GetSourceImage().Object());
+	AssertPointer(pCel->GetSourceImage().Object(), pTransparent->GetSourceImage().Object());
+
+	AssertInt(2, pMasked->GetMask());
+	AssertInt((int32)8, pMasked->GetSubImage()->GetImageWidth());
+
+	AssertInt((int32)24, pTransparent->GetSubImage()->GetImageWidth());
+	pTransparent->CropTransparentBorders();
+	AssertInt((int32)18, pTransparent->GetSubImage()->GetImageWidth());
+	AssertInt((int32)19, pTransparent->GetSubImage()->GetImageHeight());
+	AssertInt((int32)4, pTransparent->GetSubImage()->mcImageRect.msTopLeft.x);
+	AssertInt((int32)2, pTransparent->GetSubImage()->mcImageRect.msTopLeft.y);
+
+	AssertInt(7, pGlyph->GetStep());
+	AssertPointer(pCel.Object(), pGlyph->GetCel().Object());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddSavedCelConstructors(void)
+{
+	gcObjects.AddConstructor<CImage>();
+	gcObjects.AddConstructor<CImageCel>();
+	gcObjects.AddConstructor<CImageCelMask>();
+	gcObjects.AddConstructor<CImageCelTransparent>();
+	gcObjects.AddConstructor<CGlyph>();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Cels and glyphs save what their fields hold, through a Codabase.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestImageCelSaveDatabase(void)
+{
+	CFileUtil			cFileUtil;
+	CCodabase*			pcDatabase;
+	CSequence*			pcSequence;
+	Ptr<CArrayObject>	pCels;
+	CSubImage			cSubImage;
+
+	cFileUtil.RemoveDir(IMAGE_CEL_SAVED_DIRECTORY);
+	AssertTrue(cFileUtil.TouchDir(IMAGE_CEL_SAVED_DIRECTORY));
+	pcSequence = CSequenceFactory::Create(IMAGE_CEL_SAVED_DIRECTORY, DS_No);
+	pcDatabase = CCodabaseFactory::Create(IMAGE_CEL_SAVED_DIRECTORY, IWT_No, DS_No);
+	AssertTrue(pcDatabase->Open());
+
+	ObjectsInit(pcDatabase, pcSequence);
+	AddSavedCelConstructors();
+	pCels = MakeSavedCels(&cSubImage);
+	ORoot()->Add(pCels);
+	AssertTrue(ObjectsFlush());
+	AssertTrue(pcDatabase->Contains("Cels"));
+	pCels = NULL;
+	ObjectsKill(false);
+
+	ObjectsInit(pcDatabase, pcSequence);
+	AddSavedCelConstructors();
+	pCels = gcObjects.Get<CArrayObject>("Cels");
+	AssertSavedCels(pCels, &cSubImage);
+	pCels = NULL;
+	ObjectsKill(false);
+
+	AssertTrue(pcDatabase->Close());
+	SafeKill(pcDatabase);
+	SafeKill(pcSequence);
+	cFileUtil.RemoveDir(IMAGE_CEL_SAVED_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The same through a named object file, plain and with descriptions.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestImageCelSaveFile(bool bDescribed)
+{
+	CFileUtil			cFileUtil;
+	Ptr<CArrayObject>	pCels;
+	CSubImage			cSubImage;
+	bool				bReadDescribed;
+
+	cFileUtil.TouchDir("Output" _FS_ "ImageCel");
+	ObjectsInit();
+	AddSavedCelConstructors();
+	pCels = MakeSavedCels(&cSubImage);
+	AssertTrue(WriteNamedObjectFile(pCels.BaseObject(), IMAGE_CEL_SAVED_FILE, bDescribed));
+	pCels = NULL;
+	ObjectsKill(false);
+
+	ObjectsInit();
+	AddSavedCelConstructors();
+	bReadDescribed = !bDescribed;
+	pCels = ReadNamedObjectFile(IMAGE_CEL_SAVED_FILE, "Cels", &bReadDescribed);
+	AssertBool(bDescribed, bReadDescribed);
+	AssertSavedCels(pCels, &cSubImage);
+	pCels = NULL;
+	ObjectsKill(false);
+
+	cFileUtil.RemoveDir("Output" _FS_ "ImageCel");
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -137,6 +323,10 @@ void TestImageCel(void)
 	TestImageCelTransparentColourCropBorders();
 
 	ObjectsKill(false);
+
+	TestImageCelSaveDatabase();
+	TestImageCelSaveFile(false);
+	TestImageCelSaveFile(true);
 	DataIOKill();
 
 	TestStatistics();

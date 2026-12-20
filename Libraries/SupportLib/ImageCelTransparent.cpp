@@ -29,6 +29,17 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CImageCelTransparent::Class(void)
+{
+	CImageCel::Class();
+	U_Data(SImageColour, msTransparentColour);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CImageCelTransparent::Init(Ptr<CImage> pSourceImage, SImageColour* psTransparent)
 {
 	Init(pSourceImage, psTransparent, 0, 0, pSourceImage->GetWidth(), pSourceImage->GetHeight());

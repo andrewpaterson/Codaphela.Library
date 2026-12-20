@@ -57,11 +57,13 @@ void CGlyph::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Nothing of its own: its cel and step are fields (Class), saved and
+// loaded for it.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CGlyph::Save(CObjectWriter* pcFile)
 {
-	return false;
+	return true;
 }
 
 
@@ -71,7 +73,7 @@ bool CGlyph::Save(CObjectWriter* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CGlyph::Load(CObjectReader* pcFile)
 {
-	return false;
+	return true;
 }
 
 

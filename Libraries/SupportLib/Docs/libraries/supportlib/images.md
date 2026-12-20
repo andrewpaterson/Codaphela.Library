@@ -53,6 +53,10 @@ set, an atlas.  [`CImageCelGroup`] holds cels found by index; [`CImageDivider`] 
 rectangles, by a grid ([`CImageDividerNumbers`]), or by a border colour between them
 ([`CImageDivider::GenerateFromBorder`]).
 
+A cel is saved with what its fields hold, its sub image and its source image (a masked cel its mask, a transparent cel
+its colour), so cels saved together share their image again when loaded; a glyph ([`CGlyph`]) saves its cel and its
+step.  Neither writes anything of its own ([`CImageCel::Save`], [`CGlyph::Save`]).
+
 ## Blitters
 
 A [`CImageBlitter`] draws one cel onto one destination image.  It is made once for the pair
@@ -277,6 +281,7 @@ is a subclass named after its vector, `C<Type>Rect`.
 |---|---|
 | [`TestSupportLib/TestImage.cpp`] | the copier over pairs of layouts against a copy a pixel at a time, and which way each is copied; a source whose data moves between rows; an image into itself |
 | [`TestSupportLib/TestImageResampler.cpp`] | the filters: bilinear's integer and float maths, bicubic's overshoot, the smart filter's edges, the box's averages (halving, an eighth, thirds) and flat images staying flat, the modifier keeping the channels |
+| [`TestSupportLib/TestImageCel.cpp`] | cropping a cel's transparent border (by its alpha, a mask and a colour); cels of each kind and a glyph saved and loaded through a Codabase and a named object file, plain and described, sharing their image |
 | [`TestSupportLib/TestImageDraw.cpp`] | boxes (the whole image's outline too), lines, shapes, a translucent polyline blended once at its corners and each cap's and join's pixels, semicircle symmetry, cels onto every format, sizing, the blitter cache's lifetimes (cel freed first, destination first, shared cels, freed together) and that it isn't saved; with `STROKE_PICTURES` set it saves a picture of its strokes, to look at |
 | [`TestSupportLib/TestVectorPath.cpp`] | cubic flattening and its area, [`FlattenVectorCubic`]'s points; each cap and join of a stroke, closed and open, a doubled point, a turn back, a dot, measured by the area its coverage adds up to; ellipse arcs' points, edges and ends |
 | [`TestSupportLib/TestMaps.cpp`] | tile and sprite maps, shared cels, clipped blits; a destination's blitter drawing its runs into pixels pointed at anew, clipped, and refused for another colour order or sizing |
@@ -332,8 +337,8 @@ is a subclass named after its vector, `C<Type>Rect`.
   [`CImageBlitter::CreateImageRowBlitters`].
 - Saving maps: every map's Save and Load return false ([`CTileMap::Save`], [`CSpriteMap::Save`],
   [`CGeometryMap::Save`]), so an object graph holding a map can't be saved.  Their caches and blitters are transient,
-  so saving them is no longer what stops it: the cels and glyphs a map holds can't be saved ([`CImageCel::Save`] and
-  [`CGlyph::Save`] return false), and a map's viewport image would be saved with it.
+  so saving them is no longer what stops it, nor are the cels and glyphs a map holds, which save (2026-12-20): a map's
+  own contents and its viewport image are what's left (DocsPlan J8d, S2 to S5).
 - Whether plain sprites made laying text out faster wasn't measured.
 - The IDE's pictures on the site show its jewels' ticks, chevrons and arrows as drawn before one path each, a few
   pixels different at their joins; they are drawn again when the IDE's look next changes (my choice, 2026-12-12).

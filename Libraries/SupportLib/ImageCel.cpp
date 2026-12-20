@@ -99,11 +99,13 @@ void CImageCel::Class(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Nothing of its own: its sub image and source image are fields (Class), saved and
+// loaded for it.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CImageCel::Save(CObjectWriter* pcFile)
 {
-	return false;
+	return true;
 }
 
 
@@ -113,7 +115,7 @@ bool CImageCel::Save(CObjectWriter* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CImageCel::Load(CObjectReader* pcFile)
 {
-	return false;
+	return true;
 }
 
 

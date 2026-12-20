@@ -37,6 +37,7 @@ public:
 	void	Init(Ptr<CImage> pSourceImage, SImageColour* psTransparent);
 	void	Init(Ptr<CImage> pSourceImage, SImageColour* psTransparent, CInt32Rect* pcRect);
 	void	Init(Ptr<CImage> pSourceImage, SImageColour* psTransparent, int iLeft, int iTop, int iRight, int iBottom);
+	void	Class(void) override;
 
 	void	CropTransparentBorders(void) override;
 
