@@ -1,6 +1,6 @@
-Status: not started 2026-12-20 — planned with the user 2026-12-20, every question in it decided but the completeness check
-Next: step 1, the object flag and IsTransient; then the allocators, the field declarations, WindowLib's marks and the rename
-Waiting on the user: how a UI class that isn't marked transient is caught (step 6)
+Status: not started 2026-12-20 — planned with the user 2026-12-20 and checked against the code the same day (the L allocators, eviction, named objects, one flag, the first-write check: decisions 3, 5, 8, 11 to 16); every question decided
+Next: step 1, the object flag and IsTransient; then the allocators, the field declarations, WindowLib's marks, Save and Load (5a) and the rename
+Waiting on the user: the word to build
 
 Transient objects, the second part: the UI, and objects of saveable classes
 ===========================================================================
@@ -35,18 +35,48 @@ What there is (checked 2026-12-20)
   lists, a class's own Save), NeedsSaving, GatherDirty, write-through's LogicalDirty, the refused direct flush, and
   CPointer not dirtying what a transient holder points at.  Object.cpp:174's check on embedding a transient class is
   class-level and only logs.
-  Objects have 16 bits of flags (muiFlags, BaseObject.h); 0x0002, 0x2000, 0x4000 and 0x8000 are free.
+  Objects have 16 bits of flags (muiFlags, BaseObject.h); 0x0002, 0x2000, 0x4000 and 0x8000 are free (the comment
+  at BaseObject.h:71 also lists 0x1000, which is OBJECT_FLAGS_WEAKLY_HELD: step 1 corrects it).  Every flag but
+  CALLED_CONSTRUCTOR and CALLED_CLASS is the embedding container's (OBJECT_FLAGS_CONTAINER), so a new one is too.
   Collection is in memory only, from each object's live froms; the stored holders lists are read only to load a
-  holder as a hollow, and by CObjects::Destroy (which also walks the live froms).  So leaving transient holders out of
-  them doesn't touch collection.
+  holder as a hollow, and by CObjects::Destroy (which also walks the live froms).  A transient holder is written in
+  a holders list as a NULL entry, counted (CBaseObject::SaveHeapFroms), not left out; that doesn't touch collection.
   The allocators: OMalloc, ONMalloc, OMallocHeld, OMallocHeldByRoot, OMallocHeldIn, OMallocNoI, ONMallocNoI
   (Objects.h).  Their call sites: about 6,800 (CommonLibraries 5,640, HCP65 176, HCP65-IDE 483, LogiCim 287,
-  HCP65-Sculpt 215), 1,722 outside tests.
+  HCP65-Sculpt 215), 1,722 outside tests.  All seven go through CObjects::Malloc, and so do callers that aren't
+  among them: OString (String.h; only tests call it), WriteSolidMaterial (ProceduralLib), CObjectConverterText,
+  CObjects::Root and FreeObjects.  Class() and the embedding check run inside Malloc, in pcObject->Allocate(this)
+  (AllocateUninitialisedByTemplate, Objects.h).
+  Three templates allocate a class they are given: AddModifier<M> in CImageModifierStack, CMeshModifierStack and
+  CSoundModifierStack (OMalloc<M>); each stack is a CObject.
+  WindowLib makes saveable SupportLib objects that aren't images: CMaps, CSpriteMap, CTextLayout, CMapFontDraw
+  (Label.cpp, TextAreaLayout.cpp), CTileMap, CTileLayerCel, CTileTextWriter (TextAreaTiles.cpp), CFontColours,
+  CFontFamily (TextArea.cpp), CSound, CSoundCel (the voices).  Those make their own children in SupportLib
+  (CFontColours and CFontFamily their images, fonts and faces; CSpriteMap and CTileLayerCel their images; CSoundCel
+  its sound), in member functions that can't know who made the object they belong to.
+  A named allocation only adds the name in memory (CObjects::AddIntoMemory); the database's names aren't looked at.
+  CObjects::Get(name) looks in memory first, so an object in memory hides a stored one of the same name.
+  CObjects::UnloadAll (EvictInMemory until 2026-12-20) saves what needs saving and frees everything in memory,
+  transient objects too (FreeAllInKillOrder).  It isn't eviction to make room: only TestStandardLib calls it, 36
+  times, each to empty memory so that what comes next is loaded from the database (to prove what was saved, to
+  start a threads test from hollows, or to test the unload itself), with every Ptr set to NULL first and memory
+  empty after.  Eviction of some objects while the program carries on doesn't exist (CEmbeddedObject::Evict isn't
+  implemented).
+  Killing a stored object that is still held replaces it by a hollow (CBaseObject::Kill, ReplaceWithHollow).
+  Save and Load: a class's Save is reached only through CBaseObject::SaveManaged (which writes the object's
+  embedded objects, pointers and primitives first), its Load through LoadManaged (ObjectReader.cpp:254, straight
+  after the object is allocated by class name) and PointerObject.cpp:1036.  CObjectWriter::Write refuses a
+  transient object before SaveManaged; nothing checks an embedded object's SaveManaged, or any LoadManaged.
+  CBaseObject::Save and Load return true.  "Not saveable" is said today by overrides that return false: 391 of
+  them (WindowLib 198, SupportLib 75, EmulatorLib, InputLib and MicroprocessorLib 8 each, VulkanLib 4, SceneViewLib
+  2, StandardLib 4, TestStandardLib 4, HCP65's emulator and tester 10, the IDE 50, LogiCim 18, Sculpt's app 2),
+  each declared in its header; CImageBlitter's and CImageCelBlitterCache's are four of SupportLib's.  WindowLib's
+  only Save and Load that do work are CImageCanvasDraw's and CMapsCanvasDraw's.
   WindowLib has 133 object classes under 44 top classes (those deriving from CObject directly): CComponent has 69 under
   it, CCanvasDraw 17, CSoundVoice 4, CWindowTick and CSettingsPage 2 each, the rest one each.  Every subclass's
   Class() calls its base's, so a mark on a top class reaches the classes under it.
   No hook runs once a loaded graph's pointers are linked: Initialised() runs as each object's own fields are read
-  (ObjectReader.cpp:421), and a named object file links pointers after every object is read.
+  (ObjectReader.cpp:281), and a named object file links pointers after every object is read.
 
 
 Decided (2026-12-20)
@@ -56,12 +86,15 @@ Decided (2026-12-20)
      classes are transient too; their document classes (Sculpt's graph, shapes, modifiers) are not.
   2. A per-object transient mark, given when the object is made, for objects of saveable classes that the UI makes.
   3. Every allocation says which it is: each of the seven allocators splits into a persistent OP* and a transient OT*
-     (OPMalloc, OTMalloc, OPNMalloc ...), and the old names are removed.
+     (OPMalloc, OTMalloc, OPNMalloc ...), and the old names are removed.  A third family, OL*, takes the lifetime as
+     its first argument (ELifetime, persistent or transient): OLMalloc<CImage>(Lifetime(), ...).  OP* and OT* are OL*
+     with the lifetime given.  CObjects::Malloc takes the lifetime too, with no default, so nothing allocates
+     without saying.
   4. A transient class made with a P allocator is a logged error naming the class; the object is still made, and is
      transient.
   5. A helper that makes an object for its caller (CImageColourConverter::ConvertColour, CropCel, the image modifiers
-     and dividers) takes the lifetime as a parameter, an enum, persistent or transient.  Rejected: a scope making every
-     allocation inside it transient (it would make an OPMalloc call transient, against its name).
+     and dividers) takes the lifetime as a parameter, ELifetime, and passes it to an OL allocator.  Rejected: a scope
+     making every allocation inside it transient (it would make an OPMalloc call transient, against its name).
   6. A field that may hold a transient object declares it: M_TransientPointer(mpX), M_TransientEmbedded(maX) for an
      embedded collection whose members may be.  Writing a transient object through one writes NULL quietly; any other
      way (an undeclared field, a collection member, a map key or value, a class's own Save) is a logged error and the
@@ -70,21 +103,64 @@ Decided (2026-12-20)
      it's asked for (CImage::GetBlitterCache, a map's blitters on a draw that ensures them), or given back by the owner
      that shows it (a map's cache and viewport, CMaps::SetCacheAndViewport).  Each declared field's comment says which.
      A post-load hook is added only when a transient pointer appears that neither can remake.
-  8. Transient objects are never evicted: one held stays in memory.  Accepted.
+  8. UnloadAll empties memory, as a restart would without closing the database: the transient objects go with
+     everything else, unsaved (a restart loses the UI too), and memory is empty after it, which its callers rely
+     on.  It was named EvictInMemory, written before there were transient objects, and is renamed for what it does.
+     Eviction proper, putting some objects out to make room while the program carries on, isn't built; when it is,
+     it passes transient objects by: one held stays in memory.
   9. The database's future garbage collector, offline, may delete a stored object that only a running program's
      transient object holds.  Accepted: OTMalloc keeps UI-made objects out of the database, and collection runs offline.
  10. Copying objects by serialising them (undo snapshots, an object clipboard) drops their transient pointers, as saving
      does.  None exists today (copies are by hand, as CSculptGraph::Copy).  The rule is written down; a solution is still
      to be found, and until then such a copy isn't written.
+ 11. An object that makes objects of its own makes them as it is itself: CBaseObject::Lifetime() is transient when
+     IsTransient() (its class or its flag), else persistent, and its member functions allocate with
+     OLMalloc<X>(Lifetime(), ...).  So what a transient object makes is transient, however deep, and the same code
+     makes persistent children for a persistent object.  The flag is set before Allocate, so Lifetime() is right
+     inside the object's own Init.  This is how the UI's maps, layouts, font colours and families and sounds keep
+     their images, fonts and faces out of the database.
+ 12. A transient object may be named (the image readers name cels from their files, and the UI loads icons through
+     them): the name is in memory only.  A transient named allocation whose name the database holds is a logged error
+     and returns NULL (it would hide the stored object from Get).
+ 13. One flag answers for every transient object: it is set on an object of a transient class too, so IsTransient
+     and Lifetime() are one test of the embedding container's flag, with no look at the class (IsTransient is on the
+     pointer-assignment path).  CClass::IsTransient stays, for what sets the flag and for the embedding check.
+ 14. The first-write check, which catches a library allocation left as OP* in an object that may be transient: an
+     object about to be written for the first time (not stored) that has heap holders, every one of them transient,
+     is a logged error naming it and its class, and isn't written.  One with no heap holder yet (write-through at
+     Init) or with any persistent holder is written as now.  A window that holds a new document object before the
+     document does trips it too: the document holds it first.
+ 15. A UI class that forgets its Transient() is caught by a check in the Analyse command and by a TestWindowLib
+     test, both (step 6).  Rejected: a script run by hand.
+ 16. Save and Load are never called on a transient object.  SaveManaged and LoadManaged, CBaseObject's own, test
+     IsTransient first: a transient object is a logged error naming it and its class (which breaks, unless
+     BASELIB_BREAK=0) and false, before anything is written or read.  Rejected: the test in CBaseObject::Save and
+     Load (SaveManaged has written the fields by then, and a saveable class made transient has its own Save, which
+     never reaches the base's).  So a transient class needs no Save or Load: its overrides that return false are
+     removed and it falls through to CBaseObject's (step 5a).  A class that isn't transient keeps its return false:
+     without it the object would save, with its declared fields only, where today the save fails.
 
 
 Steps
 -----
-  1. The object flag.  OBJECT_FLAGS_TRANSIENT (0x2000); IsTransient becomes: the embedding container's class is
-     transient, or the embedding container has the flag.  Flags aren't stored, so no file format changes.
-  2. The allocators.  The T allocators set the flag inside Malloc, before Class() runs (it asks IsTransient) and before
-     Init (which, in write-through mode, flushes the object).  gcObjects.Malloc and the loading paths stay as they are:
-     objects read back are never transient.  A P allocator for a transient class logs the error (decision 4).
+  1. The object flag.  OBJECT_FLAGS_TRANSIENT (0x2000); IsTransient becomes: the embedding container has the flag
+     (decision 13).  CBaseObject::PreClass sets it, once the class is complete, on an object that isn't embedded and
+     whose class is transient: every object passes through PreClass, on the heap or the stack, so a class's mark
+     always reaches the flag.  An embedded object never sets it (the flag is its container's; a transient class
+     embedded in a saved one is Object.cpp:174's error, as now).  Flags aren't stored, so no file format changes.
+     CBaseObject::Lifetime() and ELifetime (decision 11).  The free-flags comment in BaseObject.h is corrected.
+  2. The allocators.  ELifetime is a parameter, with no default, of CObjects::Malloc and
+     AllocateUninitialisedByTemplate, which sets the flag between Add<SpecificClass> and pcObject->Allocate(this):
+     before Class() and the embedding check run (they ask IsTransient) and before Init (which, in write-through mode,
+     flushes the object).  SetFlag ORs the bit in, so the constructor's flags are kept.  The OL allocators pass their
+     argument, OP* and OT* theirs.  The loading paths allocate by class name and stay as they are: objects read back
+     are never transient.  A persistent allocation of a transient class logs the error (decision 4).  A transient
+     named allocation asks mpcDataConnection->Contains(name) first (decision 12).
+     Malloc's other callers say which: the deserialisers, CObjectConverterText, Root, FreeObjects and
+     WriteSolidMaterial persistent; OString becomes OPString and OTString.
+     The first-write check (decision 14) goes in CBaseObject::FlushInside, before the object is saved: not stored,
+     NumHeapFroms above zero, and every heap from's IsTransient true.  Every save of a new object passes there
+     (Flush, write-through, the save before a free).
   3. The field declarations: M_TransientPointer and M_TransientEmbedded record it in the field description;
      WriteDependent learns whether the pointer it writes may be transient, and fails with the error otherwise; a writer
      call for a class's own Save that writes an expected transient pointer.  Declared today: mpCache in CMaps, CTileMap,
@@ -95,35 +171,74 @@ Steps
      OTMalloc (step 7) a saved map saves NULL for a window's viewport.  Then TestMaps' saved-map test
      (TestMapsMakeSaved, TestMapsDrawSaved) stops taking the viewport away before saving and checks it loads as NULL.
   4. The helpers' lifetime parameter, found by listing the SupportLib and WindowLib functions that return a new object.
+     The objects that make their own (decision 11): in StandardLib, SupportLib and ProceduralLib, an allocation in a
+     member function of an object class becomes OLMalloc<X>(Lifetime(), ...), the modifier stacks' AddModifier<M>
+     among them.  Static functions and free helpers have no object to ask: with the old names gone they don't
+     compile, and each gets the parameter by hand.
   5. WindowLib's marks: Transient() in each of the 44 top classes' Class(); the programs' own UI top classes (the apps,
      CSculptNodes and the like), found by walking each repository's classes up to CObject.
-  6. Catching a UI class that isn't marked (a new top class that forgets the line).  Waiting on the user: a small script
-     that walks the classes, a TestWindowLib test that makes one of each top class, or a check in the Analyse command.
+ 5a. Save and Load (decision 16), once step 5 has marked the classes.  The IsTransient test at the start of
+     SaveManaged and LoadManaged; Write's own refusal stays, for its message.  Then, by script, the Save and Load
+     overrides that return false are removed from every transient class, definition and header declaration:
+     WindowLib's 198, CImageBlitter's and CImageCelBlitterCache's four, and those of the programs' UI classes step 5
+     marked (up to 80: the IDE's 50, LogiCim's 18, the emulator's and tester's 10, Sculpt's app's 2; one on a class
+     that isn't marked stays).  CImageCanvasDraw's and CMapsCanvasDraw's working Save and Load are removed too, once
+     no test is found saving one.  Left alone: the return false overrides of classes that aren't transient
+     (SupportLib's other 71, EmulatorLib's, InputLib's, MicroprocessorLib's, VulkanLib's, SceneViewLib's,
+     StandardLib's): each is a tool to mark transient one day (the survey's group 1) or data to make saveable, and
+     keeps its override until that is decided.
+     Step 6's check also reports a Save or Load that returns false in a transient class, so none comes back.
+  6. Catching a UI class that isn't marked (a new top class that forgets the line), both ways (decision 15):
+     - a check in the Analyse command (InspectionLib): a class of a UI project whose chain of Class() calls up to
+       CObject has no Transient() is reported.  The UI projects are WindowLib and each program's own (the IDE's,
+       LogiCim's, Sculpt's application projects), named to the check; a document class in one is kept out with
+       //noinspection and its reason.  It runs on each commit's lines through the hook, in every repository.
+     - a TestWindowLib test that makes one object of each of WindowLib's top classes and asserts IsTransient: the
+       running behaviour, which the check can't see.  Its list is kept by hand; the check is what finds a new class.
   7. The rename, by script, repository by repository, as mechanical commits (ANALYSIS_HOOK=0), every other session's
      work committed first: everything becomes OP* but the transient classes and the UI's made objects, which become
-     OT*.  WindowLib's image makers use OTMalloc and the helpers' transient choice: CButtonImages, CCheckBoxImages,
-     CScrollBarImages, CJewelImageGenerator, the theme's images, CImageBorderContainer, the rounded box and corner draws,
-     CCelCanvasDraw, CRichView, CScrollBar, CNativeCanvas (18 allocations in 10 files), and the programs' own UI-made
-     images and cels.  CLAUDE.md's rules and the pages (objects, facilities) name the new allocators.
+     OT*, and the libraries' member allocations of step 4, which are OL* already.  Every allocation in WindowLib is
+     OT*, of its own classes and of SupportLib's alike (the helpers given the transient choice): the image makers
+     (CButtonImages, CCheckBoxImages, CScrollBarImages, CJewelImageGenerator, the theme's images,
+     CImageBorderContainer, the rounded box and corner draws, CCelCanvasDraw, CRichView, CScrollBar, CNativeCanvas: 18
+     allocations in 10 files), and the maps, layouts, font colours and families and sounds (CMaps, CSpriteMap,
+     CTextLayout, CMapFontDraw, CTileMap, CTileLayerCel, CTileTextWriter, CFontColours, CFontFamily, CSound,
+     CSoundCel).  The same for the programs' own UI-made objects.  The script reads each call's class; a call on a
+     template parameter it reports, for a decision by hand.  CLAUDE.md's rules and the pages (objects, facilities)
+     name the new allocators.
   8. Tests (TestStandardLib):
-     - an OTMalloc'd object of a saveable class in a Codabase: not written at Init in write-through mode; Flush and
-       eviction pass it by; flushing it directly is the logged error;
-     - a stored object held only by a transient object, evicted to a hollow, then used again: it loads, the transient
-       holder points at it, and it stays reachable;
-     - each T allocator marks its object; an ordinary object embedded in a transient-flagged one counts as transient; a
-       P allocator for a transient class is the logged error;
+     - an OTMalloc'd object of a saveable class in a Codabase: not written at Init in write-through mode; Flush
+       passes it by; UnloadAll frees it and writes nothing for it; flushing it directly is the logged error;
+     - a stored object held only by a transient object, killed (so replaced by a hollow), then used again: it loads,
+       the transient holder points at it, and it stays reachable;
+     - each T allocator marks its object, and each L allocator as it is told; an ordinary object embedded in a
+       transient-flagged one counts as transient; a P allocator for a transient class is the logged error;
+     - Lifetime(): an object made by OTMalloc makes transient children in its Init and after (a CFontColours' images
+       and fonts, a modifier stack's modifiers), the same class made by OPMalloc persistent ones; none of a transient
+       one's children is written in a Codabase;
+     - a transient named object is found by name and isn't in the database's names; one whose name is stored is the
+       logged error and NULL;
+     - the flag on a transient class's objects: one made by an allocator and one on the stack have it, and an object
+       embedded in one reads it; a saved class's object doesn't;
+     - the first-write check: an OPMalloc'd object held only by a transient one is the logged error at Flush and isn't
+       written; the same object also held by a persistent one, or held by none, is written;
+     - Save and Load: SaveManaged on a transient object (of a transient class, and an OTMalloc'd one of a class with
+       its own Save) is the logged error, false, with nothing written and its Save not called; the same for one
+       embedded in a saved object; LoadManaged on an object of a transient class is the error, with its Load not
+       called;
      - declared fields save NULL with no log; an undeclared field, a collection member, a map key and value each fail
        the save with the error, through a Codabase and a named object file; holders lists stay quiet;
-     - a window pointing at a stored CImage in a Codabase: the image stays clean, its holders list leaves the window
-       out, and it reloads without it.
+     - a window pointing at a stored CImage in a Codabase: the image stays clean, its holders list has a NULL entry
+       for the window, and it reloads without it.
      Then all native suites, the IDE's checks, LogiCim's and Sculpt's builds, and the 65 suites.
-  9. objects.md: the per-object mark, the allocators, the field declarations, the rules (decisions 7 to 10); WindowLib's
+  9. objects.md: the per-object mark, the allocators, the field declarations, the rules (decisions 7 to 16); WindowLib's
      pages say the UI is transient.
 
 
 Not covered
 -----------
   Heap objects a transient object points at aren't made transient by it: each is made with OTMalloc (or a helper told
-  so) where it is made.
+  so) where it is made, or by the transient object itself with Lifetime() (decision 11).  An object handed to a
+  transient one (a window given a document's image) keeps the lifetime it was made with.
   The transient survey's groups 1 and 2 (tools made again each run; data to make saveable one day,
   ~/tmp/transient-survey/survey.md): group 3, the UI, is decision 1; the others are still open.
