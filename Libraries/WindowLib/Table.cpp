@@ -346,14 +346,6 @@ void CTable::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-bool CTable::Save(CObjectWriter* pcFile) { return false; }
-bool CTable::Load(CObjectReader* pcFile) { return false; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A column, after those there are; its number.  Columns are added before
 // rows.  A column with a weight shares the table's spare width; one with
 // a width in characters is at least that wide.

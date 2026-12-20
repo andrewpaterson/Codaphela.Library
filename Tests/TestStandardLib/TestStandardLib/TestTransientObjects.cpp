@@ -13,6 +13,7 @@
 #include "StandardLib/MapObject.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/NamedObjectFile.h"
+#include "StandardLib/ObjectReader.h"
 #include "StandardLib/ObjectWriter.h"
 #include "TestLib/Assert.h"
 #include "TestObjectFreeOrdering.h"
@@ -39,9 +40,6 @@ public:
 	void	Init(Ptr<CString> pTarget);
 	void	Class(void) override;
 	void	Free(void) override;
-
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
 };
 
 
@@ -86,27 +84,6 @@ void CTestTransientCache::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CTestTransientCache::Free(void)
 {
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Never called: a transient object isn't saved or loaded.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CTestTransientCache::Save(CObjectWriter* pcFile)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CTestTransientCache::Load(CObjectReader* pcFile)
-{
-	return false;
 }
 
 
@@ -322,6 +299,112 @@ void CTestTransientContainer::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CTestTransientContainer::Free(void)
 {
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////
+//
+// A saved class with its own Save and Load, counting each call.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestTransientSaver : public CObject
+{
+CONSTRUCTABLE(CTestTransientSaver)
+DESTRUCTABLE(CTestTransientSaver)
+public:
+	int32			miValue;
+	static int32	siSaves;
+	static int32	siLoads;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+	bool	Save(CObjectWriter* pcFile) override;
+	bool	Load(CObjectReader* pcFile) override;
+};
+
+
+int32 CTestTransientSaver::siSaves = 0;
+int32 CTestTransientSaver::siLoads = 0;
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CTestTransientSaver::Init(void)
+{
+	PreInit();
+	miValue = 7;
+	PostInit();
+}
+
+
+void CTestTransientSaver::Class(void) {}
+void CTestTransientSaver::Free(void) {}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTestTransientSaver::Save(CObjectWriter* pcFile)
+{
+	siSaves++;
+	return pcFile->WriteInt32(miValue);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTestTransientSaver::Load(CObjectReader* pcFile)
+{
+	siLoads++;
+	return pcFile->ReadInt32(&miValue);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Calls CBaseObject's protected SaveManaged and LoadManaged, as an object
+// writer and reader do.  Never made.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestTransientManaged : public CObject
+{
+public:
+	static bool	CallSave(CBaseObject* pcObject, CObjectWriter* pcWriter);
+	static bool	CallLoad(CBaseObject* pcObject, CObjectReader* pcReader);
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTestTransientManaged::CallSave(CBaseObject* pcObject, CObjectWriter* pcWriter)
+{
+	bool (CBaseObject::*fSave)(CObjectWriter*) = &CTestTransientManaged::SaveManaged;
+
+	return (pcObject->*fSave)(pcWriter);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTestTransientManaged::CallLoad(CBaseObject* pcObject, CObjectReader* pcReader)
+{
+	bool (CBaseObject::*fLoad)(CObjectReader*) = &CTestTransientManaged::LoadManaged;
+
+	return (pcObject->*fLoad)(pcReader);
 }
 
 
@@ -1271,6 +1354,100 @@ void TestTransientObjectsRoot(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// SaveManaged and LoadManaged refuse a transient object, with a logged
+// error and its own Save or Load not called: one of a transient class,
+// which needs no Save of its own (CTestTransientCache has none), one
+// OTMalloc'd of a class with its own, and one embedded in a transient
+// object.  Nothing is written.  CPointer::Load refuses one too.  The same
+// class made persistent saves and loads.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTransientObjectsSaveManaged(void)
+{
+	Ptr<CTestTransientSaver>		pTransient;
+	Ptr<CTestTransientSaver>		pPersistent;
+	Ptr<CTestTransientCache>		pCache;
+	Ptr<CTestTransientContainer>	pContainer;
+	CObjectWriter					cWriter;
+	CObjectReader					cReader;
+	CMemoryFile						cMemory;
+	SLogConfig						sLogConfig;
+	CMemoryFile						cLog;
+	char							szLog[1024];
+
+	ObjectsInit();
+	pTransient = OTMalloc<CTestTransientSaver>();
+	pPersistent = OPMalloc<CTestTransientSaver>();
+	pCache = OTMalloc<CTestTransientCache>();
+	pContainer = OTMalloc<CTestTransientContainer>();
+	CTestTransientSaver::siSaves = 0;
+	CTestTransientSaver::siLoads = 0;
+
+	cMemory.Init();
+	cMemory.Open(EFM_ReadWrite_Create);
+	cWriter.Init(&cMemory, NULL);
+
+	StartCapturingLog(&cLog, &sLogConfig);
+	AssertFalse(CTestTransientManaged::CallSave(&pTransient, &cWriter));
+	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+	AssertTrue(strstr(szLog, "Cannot save object {") != NULL);
+	AssertTrue(strstr(szLog, "} of class [CTestTransientSaver]: it is transient.") != NULL);
+	AssertInt(0, CTestTransientSaver::siSaves);
+	AssertLong(0, cMemory.Size());
+
+	StartCapturingLog(&cLog, &sLogConfig);
+	AssertFalse(CTestTransientManaged::CallSave(&pCache, &cWriter));
+	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+	AssertTrue(strstr(szLog, "} of class [CTestTransientCache]: it is transient.") != NULL);
+
+	StartCapturingLog(&cLog, &sLogConfig);
+	AssertFalse(CTestTransientManaged::CallSave(&pContainer->mcHolder, &cWriter));
+	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+	AssertTrue(strstr(szLog, "} of class [CTestTransientHolder]: it is transient.") != NULL);
+	AssertLong(0, cMemory.Size());
+
+	AssertTrue(CTestTransientManaged::CallSave(&pPersistent, &cWriter));
+	AssertInt(1, CTestTransientSaver::siSaves);
+	AssertTrue(cMemory.Size() > 0);
+	cWriter.Kill();
+
+	cMemory.Seek(0, EFSO_SET);
+	cReader.Init(&cMemory, NULL);
+	StartCapturingLog(&cLog, &sLogConfig);
+	AssertFalse(CTestTransientManaged::CallLoad(&pTransient, &cReader));
+	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+	AssertTrue(strstr(szLog, "Cannot load object {") != NULL);
+	AssertTrue(strstr(szLog, "} of class [CTestTransientSaver]: it is transient.") != NULL);
+	AssertInt(0, CTestTransientSaver::siLoads);
+
+	StartCapturingLog(&cLog, &sLogConfig);
+	AssertFalse(CTestTransientManaged::CallLoad(&pCache, &cReader));
+	AssertFalse(pTransient.Load(&cReader));
+	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+	AssertTrue(strstr(szLog, "} of class [CTestTransientCache]: it is transient.") != NULL);
+	AssertTrue(strstr(szLog, "CPointer::Load") != NULL);
+	AssertInt(0, CTestTransientSaver::siLoads);
+
+	pPersistent->miValue = 0;
+	AssertTrue(CTestTransientManaged::CallLoad(&pPersistent, &cReader));
+	AssertInt(1, CTestTransientSaver::siLoads);
+	AssertInt(7, pPersistent->miValue);
+	cReader.Kill();
+
+	cMemory.Close();
+	cMemory.Kill();
+
+	pContainer = NULL;
+	pCache = NULL;
+	pPersistent = NULL;
+	pTransient = NULL;
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTransientObjects(void)
@@ -1293,6 +1470,7 @@ void TestTransientObjects(void)
 	TestTransientObjectsSaveAndLoad();
 	TestTransientObjectsLeaveTargetsClean();
 	TestTransientObjectsSaveDirectly();
+	TestTransientObjectsSaveManaged();
 	TestTransientObjectsWriteThrough();
 	TestTransientObjectsEmbedded();
 

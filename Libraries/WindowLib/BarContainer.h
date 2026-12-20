@@ -52,8 +52,6 @@ protected:
 public:
 	void				Init(Ptr<CWindow> pWindow, bool bVertical, int32 iThickness, int32 iEndGap);
 	void				Class(void) override;
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
 
 	void				Append(Ptr<CComponent> pComponent);
 	void				AddGap(int32 iPixels);

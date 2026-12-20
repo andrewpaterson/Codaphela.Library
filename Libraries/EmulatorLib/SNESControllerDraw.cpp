@@ -132,10 +132,6 @@ void CSNESControllerDraw::Free(void)
 }
 
 
-bool CSNESControllerDraw::Save(CObjectWriter* pcFile) { return false; }
-bool CSNESControllerDraw::Load(CObjectReader* pcFile) { return false; }
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // As wide as the dialog would have it, and as tall as the controller is

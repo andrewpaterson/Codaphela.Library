@@ -51,8 +51,6 @@ public:
 	void			Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFont> pTitleFont, Ptr<CFontFamily> pCodeFamily);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	bool			IsShowing(const char* szTitle);
 	void			SetCode(const char* szTitle, const char* szCode, const char* szShownTitle = NULL);

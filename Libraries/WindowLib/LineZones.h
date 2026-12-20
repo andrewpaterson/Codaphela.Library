@@ -55,9 +55,6 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	void				SetSource(CLineZoneSource* pcSource);
 	bool				Toggle(size uiLine);
 	void				GutterClicked(CCodeEditor* pcEditor, size uiLine);

@@ -165,8 +165,6 @@ public:
 	void			Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	int32			AddColumn(const char* szCaption, ETableColumn eKind = TCK_Text, int iWidthWeight = 1, int32 iWidthInCharacters = 0);
 	void			AddColumnChoice(int32 iColumn, const char* szChoice);

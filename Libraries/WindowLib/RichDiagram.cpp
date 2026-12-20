@@ -289,8 +289,6 @@ void CRichDiagram::Class(void)
 
 
 void CRichDiagram::Free(void) { CContainer::Free(); }
-bool CRichDiagram::Save(CObjectWriter* pcFile) { return false; }
-bool CRichDiagram::Load(CObjectReader* pcFile) { return false; }
 CDiagram* CRichDiagram::GetDiagram(void) { return mpDraw->GetDiagram(); }
 void CRichDiagram::Changed(void) { mbLaidOut = false; }
 size CRichDiagram::NumNodes(void) { return mpDraw->GetDiagram()->NumBoxes(); }

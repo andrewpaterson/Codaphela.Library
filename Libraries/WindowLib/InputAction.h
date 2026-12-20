@@ -94,8 +94,6 @@ public:
 	void					Init(EComponentInputCommand eCommand, O* pcObject, void(M::*fFunction)(int x, int y));
 	void					Class(void) override;
 	void					Free(void) override;
-	bool					Save(CObjectWriter* pcFile) override;
-	bool					Load(CObjectReader* pcFile) override;
 
 	bool					Matches(SComponentInputEvent* psEvent);
 	void					Call(SComponentInputEvent* psEvent);

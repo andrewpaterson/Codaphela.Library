@@ -41,8 +41,6 @@ public:
 	void					Init(void);
 	void					Class(void) override;
 	void					Free(void) override;
-	bool					Save(CObjectWriter* pcFile) override;
-	bool					Load(CObjectReader* pcFile) override;
 
 	virtual const char*		GetTitle(void) const;
 	virtual Ptr<CComponent>	GetBody(void) const;
@@ -66,8 +64,6 @@ public:
 	void			Init(Ptr<CWindow> pOwner, SDialogLook* psLook);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	void			AddPage(Ptr<CSettingsPage> pPage);
 	bool			Show(size uiPage = 0);

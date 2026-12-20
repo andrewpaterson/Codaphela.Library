@@ -49,8 +49,6 @@ public:
 	void				Init(Ptr<CWindow> pWindow, bool bHorizontal, ARGB32 sColour);
 	void				Class(void) override;
 	void				Free(void) override;
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
 
 	void				SetHorizontal(bool bHorizontal);
 	bool				IsHorizontal(void) const;

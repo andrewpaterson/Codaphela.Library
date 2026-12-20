@@ -125,8 +125,6 @@ public:
 	void					Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFontFamily> pFamily, Ptr<CFontFamily> pCodeFamily);
 	void					Class(void) override;
 	void					Free(void) override;
-	bool					Save(CObjectWriter* pcFile) override;
-	bool					Load(CObjectReader* pcFile) override;
 
 	void					SetColours(SRichViewColours* psColours);
 	void					SetDiagramFonts(CDiagramFonts* pcFonts);

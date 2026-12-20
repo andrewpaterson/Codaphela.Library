@@ -72,8 +72,6 @@ public:
 	void					Init(Ptr<CWindow> pWindow, Ptr<CMenuStyle> pStyle, const char* szText, Ptr<CImageCel> pIcon, Ptr<CMenuContainer> pSubMenu);
 	void					Class(void) override;
 	void					Free(void) override;
-	bool					Save(CObjectWriter* pcFile) override;
-	bool					Load(CObjectReader* pcFile) override;
 
 	void						SetText(const char* szText);
 	const char*					GetText(void);

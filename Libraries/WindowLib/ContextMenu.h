@@ -64,9 +64,6 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	void				RemoveActions(void);
 	bool				Open(SInt32Vec2 sPosition);
 	void				PopupClosed(Ptr<CComponent> pContent);

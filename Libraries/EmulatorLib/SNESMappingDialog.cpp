@@ -118,10 +118,6 @@ void CSNESMappingDialog::Free(void)
 }
 
 
-bool CSNESMappingDialog::Save(CObjectWriter* pcFile) { return false; }
-bool CSNESMappingDialog::Load(CObjectReader* pcFile) { return false; }
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // A form of the buttons' names and their key fields, SNES_MAPPING_COLUMNS

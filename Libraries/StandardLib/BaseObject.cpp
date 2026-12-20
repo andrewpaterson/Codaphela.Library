@@ -1394,12 +1394,19 @@ CObjectsFieldsLock* CBaseObject::FieldsLock(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The object's fields, then what its own Save writes.  A transient object
+// is never saved: it's a logged error, with nothing written and its Save
+// not called, so a transient class needs no Save of its own.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CBaseObject::SaveManaged(CObjectWriter* pcFile)
 {
 	filePos	iBlock;
 
+	if (IsTransient())
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot save object {", ObjectToString(this), "} of class [", ClassName(), "]: it is transient.", NULL);
+	}
 	ReturnOnFalse(SaveEmbeddedObjectsManaged(pcFile));
 	ReturnOnFalse(SavePointers(pcFile));
 	ReturnOnFalse(SavePrimitives(pcFile));
@@ -1677,6 +1684,9 @@ bool CBaseObject::Load(CObjectReader* pcFile)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The object's fields, then what its own Load reads.  A transient object
+// is never loaded: it's a logged error, with nothing read and its Load
+// not called.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CBaseObject::LoadManaged(CObjectReader* pcFile)
@@ -1684,6 +1694,10 @@ bool CBaseObject::LoadManaged(CObjectReader* pcFile)
 	uint32	uiOuterVersion;
 	bool	bResult;
 
+	if (IsTransient())
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot load object {", ObjectToString(this), "} of class [", ClassName(), "]: it is transient.", NULL);
+	}
 	ReturnOnFalse(LoadEmbeddedObjectsManaged(pcFile));
 	ReturnOnFalse(LoadPointers(pcFile));
 	ReturnOnFalse(LoadPrimitives(pcFile));

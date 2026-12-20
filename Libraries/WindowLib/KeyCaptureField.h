@@ -40,9 +40,6 @@ public:
 	void		Class(void) override;
 	void		Free(void) override;
 
-	bool		Save(CObjectWriter* pcFile) override;
-	bool		Load(CObjectReader* pcFile) override;
-
 	const char*	GetKeys(void) const;
 	void		SetKeys(const char* szKeys);
 

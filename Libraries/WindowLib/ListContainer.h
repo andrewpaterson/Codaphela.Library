@@ -112,9 +112,6 @@ public:
 	void			Class(void) override;
 	void			Free(void) override;
 
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
-
 	int32			AddRow(bool bEnabled = true);
 	bool			AddToRow(int32 iRow, Ptr<CComponent> pComponent, int iColumn = 0, int iColumnSpan = 1, int iWidthWeight = 0);
 	int32			AddItem(Ptr<CComponent> pItem, bool bEnabled = true);

@@ -78,10 +78,6 @@ void CEmulatorScreenDraw::Free(void)
 }
 
 
-bool CEmulatorScreenDraw::Save(CObjectWriter* pcFile) { return false; }
-bool CEmulatorScreenDraw::Load(CObjectReader* pcFile) { return false; }
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // The background, then the frame over it if there is a picture.

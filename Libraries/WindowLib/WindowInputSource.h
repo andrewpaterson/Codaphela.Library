@@ -81,8 +81,6 @@ public:
 	void					Init(Ptr<CInput> pInput);
 	void					Class(void) override;
 	void					Free(void) override;
-	bool					Save(CObjectWriter* pcFile) override;
-	bool					Load(CObjectReader* pcFile) override;
 
 	void					Update(void);
 	size					NumEvents(void) const;

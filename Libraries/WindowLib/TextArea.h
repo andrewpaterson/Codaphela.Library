@@ -135,9 +135,6 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	void						SetText(const char* szText);
 	void						AppendText(const char* szText, ARGB32 sColour);
 	const char*					GetText(void) const;

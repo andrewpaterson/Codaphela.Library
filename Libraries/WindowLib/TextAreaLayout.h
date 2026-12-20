@@ -83,9 +83,6 @@ public:
 	void					Class(void) override;
 	void					Free(void) override;
 
-	bool					Save(CObjectWriter* pcFile) override;
-	bool					Load(CObjectReader* pcFile) override;
-
 	//What the text is laid out from.
 	void					SetFontFamily(Ptr<CFontFamily> pFamily);
 	Ptr<CFontFamily>		GetFontFamily(void) const;

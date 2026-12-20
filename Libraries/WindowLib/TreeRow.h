@@ -74,9 +74,6 @@ public:
 	void			Class(void) override;
 	void			Free(void) override;
 
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
-
 	void			SetNode(int32 iNode, int32 iIndent);
 	int32			GetNode(void) const;
 	void			SetChevron(Ptr<CImageCel> pCel);

@@ -51,8 +51,6 @@ public:
 	void						Init(Ptr<CDockManager> pManager, CDockState* pcState);
 	void						Class(void) override;
 	void						Free(void) override;
-	bool						Save(CObjectWriter* pcFile) override;
-	bool						Load(CObjectReader* pcFile) override;
 
 	Ptr<CDockPane>				GetActivePane(void) const;
 	Ptr<CDockPane>				GetActiveDocument(void) const;

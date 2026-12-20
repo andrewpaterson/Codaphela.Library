@@ -72,8 +72,6 @@ public:
 	void				Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, const char* szTitle, bool bMenu, bool bPin, bool bClose);
 	void				Class(void) override;
 	void				Free(void) override;
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
 
 	void				SetTitle(const char* szTitle);
 	const char*			GetTitle(void);

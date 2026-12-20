@@ -109,14 +109,6 @@ void CPromptPopup::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-bool CPromptPopup::Save(CObjectWriter* pcFile) { return false; }
-bool CPromptPopup::Load(CObjectReader* pcFile) { return false; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Opens the prompt with its top left at sPosition, in the window's client
 // space (it is moved back in if that would put it past an edge), its
 // caption szCaption and its field holding szText, selected so typing

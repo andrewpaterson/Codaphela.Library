@@ -126,8 +126,6 @@ public:
 	void				Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus);
 	void				Class(void) override;
 	void				Free(void) override;
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
 
 	void				UseVulkan(bool bUse);
 	void				SetVulkanDevice(Ptr<CVulkanDevice> pDevice);

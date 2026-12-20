@@ -92,8 +92,6 @@ public:
 	void					Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme);
 	void					Class(void) override;
 	void					Free(void) override;
-	bool					Save(CObjectWriter* pcFile) override;
-	bool					Load(CObjectReader* pcFile) override;
 
 	Ptr<CTabComponent>				AddTab(const char* szName, Ptr<CComponent> pPage, Ptr<CImageCel> pIcon = NULL, bool bClosable = false);
 	Ptr<CTabComponent>				InsertTab(size uiIndex, const char* szName, Ptr<CComponent> pPage, Ptr<CImageCel> pIcon = NULL, bool bClosable = false);

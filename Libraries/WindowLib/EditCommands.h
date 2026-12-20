@@ -51,8 +51,6 @@ public:
 	void				Init(Ptr<CWindow> pWindow, Ptr<CCommandSet> pCommands);
 	void				Class(void) override;
 	void				Free(void) override;
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
 
 	void						AddKeymapCommands(Ptr<CCommandSet> pCommands);
 	void						RunStandard(CCommand* pcCommand);

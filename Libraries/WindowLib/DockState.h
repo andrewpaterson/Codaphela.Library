@@ -71,8 +71,6 @@ public:
 	void						Init(Ptr<CWindow> pWindow);
 	void						Class(void) override;
 	void						Free(void) override;
-	bool						Save(CObjectWriter* pcFile) override;
-	bool						Load(CObjectReader* pcFile) override;
 
 	void						MakeParts(CDockManager* pcManager);
 

@@ -42,9 +42,6 @@ public:
 	void		Init(Ptr<CImageCel> pCel, bool bStretch = false);
 	void		Class(void) override;
 
-	bool		Save(CObjectWriter* pcFile) override;
-	bool		Load(CObjectReader* pcFile) override;
-
 	bool			Draw(Ptr<CCanvas> pCanvas) override;
 	void			SetCel(Ptr<CImageCel> pCel);
 	Ptr<CImageCel>	GetCel(void) const;

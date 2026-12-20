@@ -128,15 +128,6 @@ void CPasteHistoryDialog::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// It is for the session only.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CPasteHistoryDialog::Save(CObjectWriter* pcFile) { return false; }
-bool CPasteHistoryDialog::Load(CObjectReader* pcFile) { return false; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The list above the preview, a sash between them, and over them what was
 // typed to filter the list, which takes no room while nothing is.
 //

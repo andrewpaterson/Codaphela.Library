@@ -72,9 +72,6 @@ public:
 	void			Class(void) override;
 	void			Free(void) override;
 
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
-
 	Ptr<CImageCel>	GetCel(EScrollBarOrientation eOrientation, EScrollBarPiece ePiece, bool bHover = false);
 	int32			GetThickness(void) const;
 	int32			GetCapLength(void) const;

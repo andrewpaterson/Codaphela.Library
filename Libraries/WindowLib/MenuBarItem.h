@@ -43,8 +43,6 @@ protected:
 public:
 	void				Init(Ptr<CWindow> pWindow, Ptr<CMenuBar> pMenuBar, Ptr<CMenuStyle> pStyle, Ptr<CMenuContainer> pMenu, const char* szText, Ptr<CImageCel> pIcon);
 	void				Class(void) override;
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
 
 	Ptr<CMenuContainer>	GetMenu(void) const;
 	bool				IsMenuOpen(void);

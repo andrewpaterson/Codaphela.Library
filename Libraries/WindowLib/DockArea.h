@@ -59,8 +59,6 @@ protected:
 public:
 	void					Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, bool bMain);
 	void					Class(void) override;
-	bool					Save(CObjectWriter* pcFile) override;
-	bool					Load(CObjectReader* pcFile) override;
 	void					SetRequiredSize(void) override;
 	void					Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize) override;
 

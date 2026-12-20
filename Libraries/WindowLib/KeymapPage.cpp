@@ -153,10 +153,6 @@ void CKeyCaptureDialog::Free(void)
 		mpWhere->GetSelectionEvent()->Remove(this);
 	}
 }
-
-
-bool CKeyCaptureDialog::Save(CObjectWriter* pcFile) { return false; }
-bool CKeyCaptureDialog::Load(CObjectReader* pcFile) { return false; }
 bool CKeyCaptureDialog::Show(void) { return mpDialog->Show(KEYMAP_CAPTURE_WIDTH); }
 const char* CKeyCaptureDialog::GetKeys(void) { return mpField->GetKeys(); }
 void CKeyCaptureDialog::SetKeys(const char* szKeys) { mpField->SetKeys(szKeys); }
@@ -327,10 +323,6 @@ void CKeymapPage::Free(void)
 	mszScriptedKeys.Kill();
 	CSettingsPage::Free();
 }
-
-
-bool CKeymapPage::Save(CObjectWriter* pcFile) { return false; }
-bool CKeymapPage::Load(CObjectReader* pcFile) { return false; }
 const char* CKeymapPage::GetTitle(void) const { return "Keymap"; }
 Ptr<CComponent> CKeymapPage::GetBody(void) const { return mpBody; }
 Ptr<CComponent> CKeymapPage::GetFirstEditor(void) const { return mpFilter; }

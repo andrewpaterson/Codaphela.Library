@@ -64,9 +64,6 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	size				AddItem(const char* szText);
 	void				AddItems(CArrayChars* paszTexts);
 	void				RemoveAllItems(void);

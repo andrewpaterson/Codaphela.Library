@@ -38,8 +38,6 @@ protected:
 public:
 	void			Init(Ptr<CWindow> pWindow, Ptr<CImageCel> pCel, int32 iWidth = -1, int32 iHeight = -1);
 	void			Class(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	void			SetCel(Ptr<CImageCel> pCel);
 	Ptr<CImageCel>	GetCel(void);

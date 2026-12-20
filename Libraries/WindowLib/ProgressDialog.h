@@ -56,9 +56,6 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	void				SetText(const char* szText);
 	void				SetProgress(int64 iDone, int64 iTotal);
 	template<class M, class O>

@@ -78,9 +78,6 @@ public:
 	void			Class(void) override;
 	void			Free(void) override;
 
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
-
 	Ptr<CImageCel>	GetCel(EButtonState eState, EButtonBorderPiece ePiece);
 	ARGB32			GetFaceColour(EButtonState eState);
 	int32			GetTileSize(void) const;

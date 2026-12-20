@@ -56,9 +56,6 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	void				SetTicked(bool bTicked);
 	bool				IsTicked(void) const;
 	void				Toggle(void);

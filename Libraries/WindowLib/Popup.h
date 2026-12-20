@@ -67,8 +67,6 @@ public:
 	void				Init(Ptr<CWindow> pWindow, Ptr<CComponent> pContent, SInt32Vec2 sPosition, Ptr<CComponent> pOwner);
 	void				Class(void) override;
 	void				Free(void) override;
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
 
 	Ptr<CComponent>		GetContent(void) const;
 	Ptr<CComponent>		GetOwner(void) const;

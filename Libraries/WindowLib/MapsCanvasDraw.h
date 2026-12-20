@@ -36,9 +36,6 @@ public:
 	void	Init(Ptr<CMaps> pMaps);
 	void	Class(void) override;
 
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
-
 	bool	Draw(Ptr<CCanvas> pCanvas) override;
 	bool	CanDrawPart(Ptr<CCanvas> pCanvas) override;
 };

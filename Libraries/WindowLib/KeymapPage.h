@@ -85,8 +85,6 @@ public:
 	void			Init(Ptr<CWindow> pOwner, SDialogLook* psLook, CKeyCaptureDescriber* pcDescriber, CCommand* pcCommand, const char* szContext);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	bool			Show(void);
 	const char*		GetKeys(void);
@@ -148,8 +146,6 @@ public:
 	void			Init(Ptr<CDialog> pDialog, Ptr<CCommandSet> pCommands, CComponentInput* pcInput, SKeymapGroup* asGroups, size uiNumGroups, CKeymapPageWatcher* pcWatcher = NULL);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	const char*		GetTitle(void) const override;
 	Ptr<CComponent>	GetBody(void) const override;

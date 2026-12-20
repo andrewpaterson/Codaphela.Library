@@ -73,8 +73,6 @@ public:
 	void				Init(CTextDocument* pcDocument, CArrayTextAreaStopStart* pauiStopStarts, CTextLineGaps* pcGaps, STextStyle* psStyle);
 	void				Class(void) override;
 	void				Free(void) override;
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
 
 	void				Read(Ptr<CFontColours> pColours, int32 iTabWidth, STextStyle* psStyles, SInt32Vec2* psTextSize);
 	size				GetAppendLine(void);

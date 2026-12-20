@@ -85,9 +85,6 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	void				SetContent(Ptr<CComponent> pContent);
 	Ptr<CComponent>		GetContent(void) const;
 	bool				AddComponent(Ptr<CComponent> pComponent) override;

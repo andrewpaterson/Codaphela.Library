@@ -187,8 +187,6 @@ public:
 	void			Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* szTitle, CFindInFilesSearcher* pcSearcher, Ptr<CFont> pMatchFont, Ptr<CFontFamily> pCodeFamily);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	size				AddScope(const char* szName, const char* szDescription);
 	size				AddDirectoryScope(const char* szName, const char* szDirectory);

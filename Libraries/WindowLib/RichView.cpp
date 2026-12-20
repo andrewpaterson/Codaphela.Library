@@ -152,10 +152,6 @@ void CRichView::Free(void)
 	SafeKill(mpcDocument);
 	CFillContainer::Free();
 }
-
-
-bool CRichView::Save(CObjectWriter* pcFile) { return false; }
-bool CRichView::Load(CObjectReader* pcFile) { return false; }
 SRichViewColours* CRichView::GetColours(void) { return &msColours; }
 
 

@@ -41,9 +41,6 @@ public:
 			void		Class(void) override;
 			void		Free(void) override;
 
-			bool		Save(CObjectWriter* pcFile) override;
-			bool		Load(CObjectReader* pcFile) override;
-
 	virtual bool		Draw(Ptr<CCanvas> pCanvas) =0;
 	virtual SInt32Vec2	GetDesiredSize(void);
 	virtual bool		GetSolidColour(ARGB32* psColour);

@@ -56,9 +56,6 @@ public:
 	void				Init(Ptr<CWindow> pWindow, Ptr<CButtonImages> pImages, int32 iHorizontalPadding, int32 iVerticalPadding);
 	void				Class(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	Ptr<CFillContainer>	GetFace(void) const;
 	Ptr<CFillContainer>	GetPaddedFace(void) const;
 	void				SetPadding(int32 iHorizontal, int32 iVertical);

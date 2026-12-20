@@ -195,15 +195,6 @@ void CEditCommands::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Edit commands aren't saved; the application makes them each run.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CEditCommands::Save(CObjectWriter* pcFile) { return false; }
-bool CEditCommands::Load(CObjectReader* pcFile) { return false; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 //
 //////////////////////////////////////////////////////////////////////////
 void CEditCommands::AddCommand(Ptr<CCommandSet> pCommands, const char* szName, const char* szCaption, EComponentInputCommand eStandard, void(CEditCommands::*fRun)(void), bool(CEditCommands::*fCan)(void))

@@ -87,10 +87,6 @@ void CInfoPopup::Free(void)
 }
 
 
-bool CInfoPopup::Save(CObjectWriter* pcFile) { return false; }
-bool CInfoPopup::Load(CObjectReader* pcFile) { return false; }
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // What it shows, with no spans: they are added after.  Shown already, it

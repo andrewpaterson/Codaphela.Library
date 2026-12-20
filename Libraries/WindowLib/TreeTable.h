@@ -75,8 +75,6 @@ public:
 	void							Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme);
 	void							Class(void) override;
 	void							Free(void) override;
-	bool							Save(CObjectWriter* pcFile) override;
-	bool							Load(CObjectReader* pcFile) override;
 
 	int32							AddColumn(const char* szCaption, int32 iWidth, bool bEditable = false);
 	int32							NumColumns(void) const;

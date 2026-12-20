@@ -44,9 +44,6 @@ public:
 			void	Class(void) override;
 			void	Free(void) override;
 
-			bool	Save(CObjectWriter* pcFile) override;
-			bool	Load(CObjectReader* pcFile) override;
-
 	virtual void	Play(float64* pfLeft, float64* pfRight, lsize uiFrames, uint32 uiSampleRate) =0;
 
 			void	SetVolume(float64 fVolume);

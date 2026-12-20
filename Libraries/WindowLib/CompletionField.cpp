@@ -73,14 +73,6 @@ void CCompletionField::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCompletionField::Save(CObjectWriter* pcFile) { return false; }
-bool CCompletionField::Load(CObjectReader* pcFile) { return false; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // What the field's text could be completed to, in order, and a note for
 // each (paszNotes can be NULL, and a note empty).  The list opens under
 // the field if it has the keys; with none it closes.

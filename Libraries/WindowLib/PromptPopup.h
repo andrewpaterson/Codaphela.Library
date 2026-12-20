@@ -59,8 +59,6 @@ public:
 	void			Init(Ptr<CWindow> pWindow, SDialogLook* psLook);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	void			Open(SInt32Vec2 sPosition, Ptr<CComponent> pOwner, const char* szCaption, const char* szText);
 	void			Close(void);

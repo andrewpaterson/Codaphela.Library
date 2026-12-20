@@ -55,9 +55,6 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	void				SetDelay(int32 iMilliseconds);
 	int32				GetDelay(void) const;
 

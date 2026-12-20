@@ -67,8 +67,6 @@ public:
 	void				Init(Ptr<CWindowTheme> pTheme);
 	void				Class(void) override;
 	void				Free(void) override;
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
 
 	Ptr<CFont>			GetFont(void) const;
 	Ptr<CFont>			GetDimFont(void) const;

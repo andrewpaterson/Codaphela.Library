@@ -42,8 +42,6 @@ DESTRUCTABLE(CTurnedLabel);
 public:
 	void			Init(Ptr<CWindow> pWindow, Ptr<CFont> pTurnedFont, const char* szText);
 	void			Class(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 protected:
 	void			LayoutText(void) override;
@@ -74,8 +72,6 @@ protected:
 public:
 	void				Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, Ptr<CDockPane> pPane, EDockSide eSide);
 	void				Class(void) override;
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
 	void				SetRequiredSize(void) override;
 	void				Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize) override;
 	Ptr<CDockPane>		GetPane(void) const;
@@ -107,8 +103,6 @@ protected:
 public:
 	void				Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, EDockSide eSide);
 	void				Class(void) override;
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
 	void				SetRequiredSize(void) override;
 	void				Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize) override;
 	Ptr<CAutoHideTab>	AddPane(Ptr<CDockPane> pPane);

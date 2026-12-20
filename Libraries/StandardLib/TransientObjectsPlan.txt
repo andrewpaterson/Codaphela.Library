@@ -1,5 +1,5 @@
-Status: in progress 2026-12-20 — steps 1 to 5 and 3a built
-Next: step 5a
+Status: in progress 2026-12-20 — steps 1 to 5a and 3a built
+Next: step 6
 
 Transient objects, the second part: the UI, and objects of saveable classes
 ===========================================================================
@@ -368,6 +368,16 @@ Steps
      Save) is the logged error, false, with nothing written and its Save not called; the same for one embedded in a
      saved object; LoadManaged on an object of a transient class is the error, with its Load not called, and so is
      CPointer::Load on one.
+     Built 2026-12-20.  SaveManaged and LoadManaged refuse an object whose embedding container is transient, the
+     error naming the object and its class; CPointer::Load tests its object's container the same way (it has no
+     callers: question 3).  292 return false overrides went by script, definitions with their banners and the
+     declarations, in 280 files: CommonLibraries 212 (WindowLib's 198, CImageBlitter's and CImageCelBlitterCache's,
+     EmulatorLib's CEmulatorScreenDraw, CSNESControllerDraw, CSNESKeyField and CSNESMappingDialog, SceneViewLib's
+     CSceneCanvasDraw), HCP65's 10, the IDE's 50, LogiCim's 18, Sculpt's 2; CImageCanvasDraw's and CMapsCanvasDraw's
+     by hand.  Nothing called one by name.  TestTransientObjectsSaveManaged tests it (TestStandardLib 83,821).  Run
+     with it: TestWindowLib, TestSupportLib, TestEmulatorLib, TestSceneViewLib, TestVulkanWindowLib, TestInputLib,
+     TestLogicimLib and TestSculptLib (1,141); the IDE, Sculpt, DRGView, the emulator, the tester, ModPlay and
+     LogiCim built.
   6. Catching a UI class that isn't marked (a new top class that forgets the line), both ways (decision 15):
      - a check in the Analyse command (InspectionLib): a class of a UI project whose chain of Class() calls up to
        CObject has no Transient() is reported, and so is a Save or Load that returns false in a transient class
@@ -426,6 +436,11 @@ Questions for the user
      object to the root as it takes it and removes it as it lets go: no document kept, three kinds of object to keep
      in step.  (c) Leave it until a program keeps a Codabase, noted here.
      Answered 2026-12-20: (a).
+  3. (Step 5a.)  CPointer::Load has no callers anywhere: it has the transient test now.  (a) Delete it, as dead
+     code.  (b) Keep it with the test.
+  4. (Step 5.)  The spheres a step of Sculpt's history holds after a Clear or an undo are persistent and held only by
+     the transient steps: a flush would report them were a Codabase kept.  (a) Leave it until Sculpt keeps a
+     Codabase.  (b) Make the history's spheres with the step's lifetime now.
 
 
 Not covered

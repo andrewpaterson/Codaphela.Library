@@ -1025,12 +1025,18 @@ bool CPointer::IsHollow(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What the object's own Load reads.  A transient object is never loaded:
+// it's a logged error, its Load not called, as LoadManaged's is.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPointer::Load(CObjectReader* pcFile)
 {
 	if (mpcObject)
 	{
+		if (mpcObject->GetEmbeddingContainer()->IsTransient())
+		{
+			return gcLogger.Error2(__METHOD__, " Cannot load object {", ObjectToString(mpcObject), "} of class [", mpcObject->ClassName(), "]: it is transient.", NULL);
+		}
 		if (!mpcObject->IsHollow())
 		{
 			return mpcObject->Load(pcFile);

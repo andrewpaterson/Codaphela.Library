@@ -60,8 +60,6 @@ public:
 	void			Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, bool bHorizontal);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	void			SetComponents(Ptr<CComponent> pFirst, Ptr<CComponent> pSecond);
 	Ptr<CComponent>	GetFirst(void) const;

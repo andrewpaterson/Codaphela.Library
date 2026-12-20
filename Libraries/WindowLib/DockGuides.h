@@ -82,8 +82,6 @@ public:
 	void				Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, Ptr<CDockArea> pArea);
 	void				Class(void) override;
 	void				Free(void) override;
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
 	SInt32Vec2			GetDesiredSize(void) override;
 	void				Build(int x, int y, bool bDocuments, SInt32Vec2 sDraggedSize);
 	bool				Hit(int x, int y, SDockTarget* psTarget, SInt32Vec2 sDraggedSize);

@@ -110,8 +110,6 @@ public:
 	void						Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFont> pTurnedFont = NULL);
 	void						Class(void) override;
 	void						Free(void) override;
-	bool						Save(CObjectWriter* pcFile) override;
-	bool						Load(CObjectReader* pcFile) override;
 
 	Ptr<CDockArea>				GetArea(void);
 	Ptr<CDocumentWell>			GetWell(void);

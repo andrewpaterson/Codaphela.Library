@@ -41,8 +41,6 @@ protected:
 public:
 	void				Init(Ptr<CWindow> pWindow, ARGB32 sColour, int32 iRadius);
 	void				Class(void) override;
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
 
 	void				SetRequiredSize(void) override;
 	void				Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize) override;

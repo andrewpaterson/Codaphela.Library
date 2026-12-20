@@ -41,9 +41,6 @@ public:
 			void	Class(void) override;
 			void	Free(void) override;
 
-			bool	Save(CObjectWriter* pcFile) override;
-			bool	Load(CObjectReader* pcFile) override;
-
 	virtual void	Tick(Ptr<CWindow> pWindow, int64 iUpdateTimeInMillieconds, int64 iTotalTimeInMillieconds) =0;
 	virtual bool	IsScript(void);
 };

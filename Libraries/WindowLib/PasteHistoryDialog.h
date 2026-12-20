@@ -77,8 +77,6 @@ public:
 	void			Init(Ptr<CWindow> pOwner, SDialogLook* psLook, Ptr<CFont> pPreviewFont);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	bool			ChooseContent(Ptr<CWindow> pOwner, Ptr<CClipboardHistory> pHistory, CChars* pszDest) override;
 	void			Start(Ptr<CClipboardHistory> pHistory);

@@ -42,9 +42,6 @@ public:
 	void						Init(Ptr<CWindow> pWindow);
 	void						Class(void) override;
 
-	bool						Save(CObjectWriter* pcFile) override;
-	bool						Load(CObjectReader* pcFile) override;
-
 	void						SetGap(int32 iGap);
 	int32						GetGap(void) const;
 	void						SetButtonAlignment(EContainerStyleHorizontal eAlignment);

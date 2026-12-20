@@ -51,8 +51,6 @@ protected:
 public:
 	void			Init(ARGB32 sColour, ERoundedCorner eCorner);
 	void			Class(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	bool			Draw(Ptr<CCanvas> pCanvas) override;
 

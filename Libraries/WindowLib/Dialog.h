@@ -96,9 +96,6 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	Ptr<CTextField>		AddTextField(const char* szLabel, const char* szText);
 	Ptr<CTextField>		CreateField(void);
 	Ptr<CCheckBox>		AddCheckBox(const char* szLabel, bool bTicked);

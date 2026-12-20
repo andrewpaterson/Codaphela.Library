@@ -103,8 +103,6 @@ protected:
 public:
 			void				Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager);
 			void				Class(void) override;
-			bool				Save(CObjectWriter* pcFile) override;
-			bool				Load(CObjectReader* pcFile) override;
 	virtual	EDockNodeKind		GetKind(void) =0;
 	virtual	bool				ContainsDocumentWell(void);
 	virtual	void				GetPanes(CArray<CDockPane>* paPanes) =0;

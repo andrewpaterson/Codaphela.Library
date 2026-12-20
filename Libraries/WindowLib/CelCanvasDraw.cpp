@@ -56,15 +56,6 @@ void CCelCanvasDraw::Class(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A canvas draw isn't saved.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCelCanvasDraw::Save(CObjectWriter* pcFile) { return false; }
-bool CCelCanvasDraw::Load(CObjectReader* pcFile) { return false; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The cel is painted if there's none for this size, in an image with
 // opacity (which the anti-aliased shapes need) that starts see-through,
 // then made the canvas's colour order.

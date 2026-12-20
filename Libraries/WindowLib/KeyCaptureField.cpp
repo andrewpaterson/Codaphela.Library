@@ -69,15 +69,6 @@ void CKeyCaptureField::Free(void)
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// A field isn't saved.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CKeyCaptureField::Save(CObjectWriter* pcFile) { return false; }
-bool CKeyCaptureField::Load(CObjectReader* pcFile) { return false; }
-
-
 const char* CKeyCaptureField::GetKeys(void) const { return mszKeys.Text(); }
 CComponentEvent<CKeyCaptureField>* CKeyCaptureField::GetCapturedEvent(void) { return &mcCaptured; }
 

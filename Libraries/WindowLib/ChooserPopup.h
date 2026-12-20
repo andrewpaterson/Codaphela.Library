@@ -103,8 +103,6 @@ public:
 	void			Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFont> pMatchFont);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	void			SetTitle(const char* szTitle);
 	void			AddFilter(void);

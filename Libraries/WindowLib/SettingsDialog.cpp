@@ -47,8 +47,6 @@ void CSettingsPage::Class(void)
 	Transient();  //The UI is built by code: never saved.
 }
 void CSettingsPage::Free(void) {}
-bool CSettingsPage::Save(CObjectWriter* pcFile) { return false; }
-bool CSettingsPage::Load(CObjectReader* pcFile) { return false; }
 const char* CSettingsPage::GetTitle(void) const { return ""; }
 Ptr<CComponent> CSettingsPage::GetBody(void) const { return NULL; }
 Ptr<CComponent> CSettingsPage::GetFirstEditor(void) const { return NULL; }
@@ -98,10 +96,6 @@ void CSettingsDialog::Free(void)
 		mpPageList->GetSelectionEvent()->Remove(this);
 	}
 }
-
-
-bool CSettingsDialog::Save(CObjectWriter* pcFile) { return false; }
-bool CSettingsDialog::Load(CObjectReader* pcFile) { return false; }
 Ptr<CDialog> CSettingsDialog::GetDialog(void) const { return mpDialog; }
 
 

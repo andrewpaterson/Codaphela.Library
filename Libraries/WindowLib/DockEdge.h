@@ -61,8 +61,6 @@ protected:
 public:
 	void		Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, CDockEdgeOwner* pcOwner, uint8 uiEdges, ARGB32 sColour);
 	void		Class(void) override;
-	bool		Save(CObjectWriter* pcFile) override;
-	bool		Load(CObjectReader* pcFile) override;
 	uint8		GetEdges(void) const;
 	bool		IsDragging(void) const;
 	void		ActivateComponent(int x, int y);
@@ -84,8 +82,6 @@ protected:
 public:
 	void		Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager);
 	void		Class(void) override;
-	bool		Save(CObjectWriter* pcFile) override;
-	bool		Load(CObjectReader* pcFile) override;
 	void		ExecuteComponent(int x, int y);
 	void		ContDragSelect(int x, int y);
 	void		StopDragSelect(int x, int y);

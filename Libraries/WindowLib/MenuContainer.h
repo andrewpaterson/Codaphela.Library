@@ -65,8 +65,6 @@ public:
 	void				Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CMenuStyle> pStyle);
 	void				Class(void) override;
 	void				Free(void) override;
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
 
 	Ptr<CMenuItem>		AddItem(const char* szText, Ptr<CImageCel> pIcon = NULL, Ptr<CMenuContainer> pSubMenu = NULL);
 	Ptr<CMenuItem>		AddItem(Ptr<CCommand> pCommand);

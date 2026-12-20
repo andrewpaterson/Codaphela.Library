@@ -64,9 +64,6 @@ public:
 	void			Free(void) override;
 	void			Class(void) override;
 
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
-
 	bool			Blit(int32 iDestX, int32 iDestY, CInt32Rect* pcClip = NULL);
 	bool			Blit(int32 iDestX, int32 iDestY, int32 iDestWidth, int32 iDestHeight, CInt32Rect* pcClip = NULL);
 	Ptr<CImageCel>	GetCel(void);

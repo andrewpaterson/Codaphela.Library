@@ -70,9 +70,6 @@ public:
 	void			Init(Ptr<CWindow> pWindow, Ptr<CScrollPane> pScrollPane, Ptr<CScrollBarImages> pImages, EScrollBarOrientation eOrientation);
 	void			Class(void) override;
 
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
-
 	void					SetRange(int32 iContentLength, int32 iViewLength, int32 iPosition);
 	bool					IsShown(void) const;
 	void					GetThumbBounds(CInt32Rect* pcDest);

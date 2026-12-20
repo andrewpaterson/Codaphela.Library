@@ -48,8 +48,6 @@ public:
 			void			Init(CMallocator* pcMallocator);  //Called by each factory's own Init.
 			void			Class(void) override;
 			void			Free(void) override;
-			bool			Save(CObjectWriter* pcFile) override;
-			bool			Load(CObjectReader* pcFile) override;
 
 	virtual CNativeWindow*	CreateNativeWindow(CWindow* pcWindow) =0;
 			bool			DestroyNativeWindow(CNativeWindow* pcWindow);

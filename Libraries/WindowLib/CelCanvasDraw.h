@@ -39,9 +39,6 @@ public:
 	void	Init(void);
 	void	Class(void) override;
 
-	bool	Save(CObjectWriter* pcFile) override;
-	bool	Load(CObjectReader* pcFile) override;
-
 	bool	Draw(Ptr<CCanvas> pCanvas) override;
 	void	Repaint(void);
 	bool	IsPainted(void) const;

@@ -87,8 +87,6 @@ public:
 	void			Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* szTitle, CGoToSearcher* pcSearcher, Ptr<CFont> pMatchFont);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	size			AddTab(const char* szName, Ptr<CCommand> pOpener = NULL);
 	int32			AddIcon(Ptr<CImageCel> pIcon);

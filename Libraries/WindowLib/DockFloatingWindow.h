@@ -55,8 +55,6 @@ public:
 	void					Init(Ptr<CDockManager> pManager, CInt32Rect* pcScreenRectangle);
 	void					Class(void) override;
 	void					Free(void) override;
-	bool					Save(CObjectWriter* pcFile) override;
-	bool					Load(CObjectReader* pcFile) override;
 
 	bool					Show(void);
 	void					Close(void);

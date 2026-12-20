@@ -60,9 +60,6 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	bool				SetText(const char* szText, bool bBlock = false);
 	bool				IsBlockText(const char* szText);
 	bool				GetText(CChars* pszDest);

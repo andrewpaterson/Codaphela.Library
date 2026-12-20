@@ -140,9 +140,6 @@ public:
 	void			Class(void) override;
 	void			Free(void) override;
 
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
-
 	int32			AddNode(int32 iParent, const char* szText, Ptr<CImageCel> pIcon = NULL, int64 iData = 0);
 	void			RemoveAllNodes(void);
 	int32			NumNodes(void) const;

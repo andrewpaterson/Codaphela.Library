@@ -81,9 +81,6 @@ public:
 	void					Class(void) override;
 	void					Free(void) override;
 
-	bool					Save(CObjectWriter* pcFile) override;
-	bool					Load(CObjectReader* pcFile) override;
-
 	void					SetFont(Ptr<CFont> pFont);
 	void					SetButtonImages(Ptr<CButtonImages> pImages, Ptr<CButtonImages> pDefaultImages);
 	void					SetSmallButtonImages(Ptr<CButtonImages> pImages);

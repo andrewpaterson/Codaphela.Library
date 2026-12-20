@@ -112,9 +112,6 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	void				ShowTexts(const char* szTitle1, const char* szText1, const char* szTitle2, const char* szText2);
 	void				SetTexts(const char* szText1, const char* szText2);
 	bool				ShowFiles(const char* szFilename1, const char* szFilename2);

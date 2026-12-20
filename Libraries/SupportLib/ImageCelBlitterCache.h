@@ -51,9 +51,6 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	Ptr<CImageBlitter>	CreateImageBlitter(Ptr<CImageCel> pCel);
 	Ptr<CImageBlitter>	CreateSizingImageBlitter(Ptr<CImageCel> pCel);
 	Ptr<CImage>			GetDestImage(void) const;

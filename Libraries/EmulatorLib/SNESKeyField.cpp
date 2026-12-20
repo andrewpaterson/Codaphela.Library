@@ -61,10 +61,6 @@ void CSNESKeyField::Free(void)
 }
 
 
-bool CSNESKeyField::Save(CObjectWriter* pcFile) { return false; }
-bool CSNESKeyField::Load(CObjectReader* pcFile) { return false; }
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // The key is the field's text.

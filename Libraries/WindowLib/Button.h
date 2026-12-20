@@ -65,9 +65,6 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	void				SetCaption(const char* szCaption);
 	const char*			GetCaption(void);
 	void				SetIcon(Ptr<CImageCel> pIcon);
