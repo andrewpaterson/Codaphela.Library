@@ -173,14 +173,21 @@ key event stops it being a command too.
 ### Key repeat
 
 A held key repeats in WindowLib, not from the platform: InputLib gives a held key one press however often the
-platform sends it.  With [`CComponentInput::SetRepeat`] (off until it is called; the IDE's settings give a delay and
-a rate), once a key has been held for the delay, the command or printable its press gave is given again to the
-component that took it, each period, once however late the window is.  Only that is given again, never the key or
-chord event, so a component that reads keys as they go down and up (a game's, the emulator's keyboard) sees one press
-and one release.  It repeats only if the press's command or printable was what was taken, the command moves or edits
-a step at a time ([`CComponentInput::IsRepeatCommand`]: the caret's moves, Page Up and Down, Backspace, Delete,
-Enter, Tab, Undo; not Copy or a window's command), and the component allows it ([`CComponent::SetKeyRepeat`]).  Any
-other key or button, the keys going to another component, the window changing and
+platform sends it.  Repeat is off until [`CComponentInput::SetRepeat`] is called; the IDE's settings give a delay and
+a rate.  Once a key has been held for the delay, the command or printable its press gave is given again to the
+component that took it, each period, once however late the window is.
+
+Only that is given again, never the key or chord event.  So a component that reads keys as they go down and up (a
+game's, the emulator's keyboard) sees one press and one release.
+
+It repeats only if:
+
+- the press's command or printable was what was taken;
+- the command moves or edits a step at a time ([`CComponentInput::IsRepeatCommand`]: the caret's moves, Page Up and
+  Down, Backspace, Delete, Enter, Tab, Undo; not Copy or a window's command);
+- and the component allows it ([`CComponent::SetKeyRepeat`]).
+
+Any other key or button, the keys going to another component, the window changing and
 [`CComponentInput::ReleaseAll`] stop it.
 
 ## Commands
@@ -208,18 +215,27 @@ command freed before its run is made takes it back ([`CWindow::CancelPosted`]) i
 whose window has gone runs at once.  Added posted before the set has a window, it says so in the log and runs as an
 [`CCommandSet::Add`]'s.
 
-A held command ([`CCommandSet::AddHeld`]) is told when its keys go down and when they come up, for what goes on while a
-key is held: walking forward while W is held, in SceneViewLib's view.  Its function is given the command and true, then
-false ([`CCommand::Press`], [`CCommand::Release`]).  How far its keys are pushed is its value ([`CCommand::GetValue`]):
-1 for a key, and for a controller's stick how far it's pushed, the function given true again whenever that changes.  Letting go of keys whose press ran an application's command gives
-[`CIC_CommandReleased`] with the same keys and context ([`CComponentInput`] keeps them with the pressed key), which the
-focus gives the command set as it gave the press ([`CCommandSet::ReleaseKeys`]); a command that isn't held ignores it.
-A chord ends when its key is let go, whether Shift went first or not.  Whether it can run is asked as its keys go down,
-not as they come up, so it's always told it was let go.  It is let go too when the window loses the keys
-([`CComponentInput::ReleaseAll`] calls [`CWindow::ReleaseHeldCommands`], for the window's set and its owners'), when its
-keys are bound again ([`CCommand::Unbind`]) and when the window is given another set; the key's release after that
-does nothing.  Its keys don't repeat ([`CIC_Command`] isn't a repeat command).  Run by name, from a menu or a script, it
-is pressed and let go at once.  It isn't posted.
+A held command ([`CCommandSet::AddHeld`]) is told when its keys go down and when they come up, for what goes on
+while a key is held: walking forward while W is held, in SceneViewLib's view.  Its function is given the command and
+true, then false ([`CCommand::Press`], [`CCommand::Release`]).  How far its keys are pushed is its value
+([`CCommand::GetValue`]): 1 for a key, and for a controller's stick how far it's pushed.  The function is given true
+again whenever that changes.
+
+Letting go of keys whose press ran an application's command gives [`CIC_CommandReleased`] with the same keys and
+context ([`CComponentInput`] keeps them with the pressed key).  The focus gives it to the command set as it gave the
+press ([`CCommandSet::ReleaseKeys`]); a command that isn't held ignores it.  A chord ends when its key is let go,
+whether Shift went first or not.  Whether the command can run is asked as its keys go down, not as they come up, so
+it's always told it was let go.
+
+It is let go too:
+
+- when the window loses the keys ([`CComponentInput::ReleaseAll`] calls [`CWindow::ReleaseHeldCommands`], for the
+  window's set and its owners');
+- when its keys are bound again ([`CCommand::Unbind`]);
+- when the window is given another set.
+
+The key's release after that does nothing.  Its keys don't repeat ([`CIC_Command`] isn't a repeat command).  Run by
+name, from a menu or a script, it is pressed and let go at once.  It isn't posted.
 
 A command can stand for a component's standard command ([`CCommand::SetStandardCommand`]), as the Edit menu's Copy
 stands for [`CIC_Copy`]: it shows that command's keys, and with [`CCommand::SetGivesStandard`] its keys give the

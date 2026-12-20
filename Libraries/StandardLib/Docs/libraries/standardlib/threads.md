@@ -21,20 +21,31 @@ It does not promise that an object's own fields are safe to read on one thread w
 the class's business (a [`CMutex`] of its own), as with any data, and it includes a collection's contents: two
 threads adding to one [`CArrayObject`] need a lock of their own, though the froms of what they add are always right.
 
-Two rules for users follow.  A thread that uses an object across a point where another thread could let go of it
-holds a [`Ptr`] of its own: `pWindow->mpCanvas->Draw()` through a field, with no stack [`Ptr`], is only safe while
-whatever guards `mpCanvas` is held.  And with a database, [`CObjects::Flush`] and the save of a dirty stored object
-as it is freed read the object's fields on the thread doing it, so an object whose fields other threads write guards
-them with a [`CObjectsFieldsLock`] of its own, a field its class returns from [`CBaseObject::FieldsLock`], or the
-program flushes between jobs.  Every save holds the lock while it reads the object; its threads hold it while they
-assign the fields, and under it may use objects as any thread may (point and copy a [`Ptr`], allocate, load).
-Assigning a primitive field never waits for the object system (marking an object dirty isn't a way in), and a save
-clears the dirty flag before it reads, so no assignment is lost.  A flush takes each object's fields lock before the
-object system's lock, the order the threads take them in.  The saves that stay inside the object system's lock take it
-after: the save as an object is freed (no other thread holds it, so none holds its lock); an eviction (refused while
-another thread holds a [`Ptr`]); and write-through.  What a thread holding an object's fields lock must not do is wait
-for another thread that saves that object from inside the object system's lock; a Debug build says so when such a
-save finds the lock held by another thread ([`ObjectsNumThreadErrors`] counts it).
+Two rules for users follow:
+
+1. A thread that uses an object across a point where another thread could let go of it holds a [`Ptr`] of its own.
+   `pWindow->mpCanvas->Draw()` through a field, with no stack [`Ptr`], is only safe while whatever guards `mpCanvas`
+   is held.
+2. With a database, [`CObjects::Flush`], and the save of a dirty stored object as it is freed, read the object's
+   fields on the thread doing it.  So an object whose fields other threads write guards them with a
+   [`CObjectsFieldsLock`] of its own: a field its class returns from [`CBaseObject::FieldsLock`].  Or the program
+   flushes between jobs.
+
+Every save holds the fields lock while it reads the object.  The object's threads hold it while they assign the
+fields, and while holding it may use objects as any thread may (point and copy a [`Ptr`], allocate, load).  Assigning
+a primitive field never waits for the object system, as marking an object dirty isn't a way in.  A save clears the
+dirty flag before it reads, so no assignment is lost.
+
+A flush takes each object's fields lock before the object system's lock, the order the threads take them in.  The
+saves that stay inside the object system's lock take the fields lock after it:
+
+- the save as an object is freed (no other thread holds the object, so none holds its lock);
+- an eviction (refused while another thread holds a [`Ptr`]);
+- write-through.
+
+What a thread holding an object's fields lock must not do is wait for another thread that saves that object from
+inside the object system's lock.  A Debug build says so when such a save finds the lock held by another thread
+([`ObjectsNumThreadErrors`] counts it).
 
 ## Using objects from threads
 
@@ -223,16 +234,20 @@ no order; fat hollows are retired and their size left the record format.  The or
 made in, the same on every run under every allocator (address order broke four tests when the allocator changed).
 A hollow made for a name alone takes the database's index for that name from the start.
 
-Saves (plan step 38, 2026-12-09).  [`CObjects::Flush`] gathers the dirty objects' indexes with the lock held once
-([`CObjects::GatherDirty`]), then for each takes a [`Ptr`] to it if it is still in memory and dirty
-([`CObjects::GetDirtyFromMemory`]) and calls [`CBaseObject::Flush`], which takes the object's fields lock and then the
-object system's lock ([`CBaseObject::FlushInside`]).  The [`Ptr`] keeps the object while neither lock is held: one
-whose other holders let go meanwhile is saved and then freed, on the home thread; one freed before it is held was saved
-as it was freed.  What was assigned before a flush began is saved by it; an object made dirty after its gathering, by
-the next.  A fields lock is a [`CRecursiveSpinLock`]: all zeros is unlocked, so an object copied from its class's
-prototype (allocated or loaded) has one ready without an Init, and a thread holding it may flush the object.  A
-destroy ([`CObjects::Destroy(CArrayOIndex*)`]) leaves the objects it changed dirty for the next flush, rather than
-saving them inside the lock: until then the database's records of them still point at the destroyed.
+Saves (plan step 38, 2026-12-09).  [`CObjects::Flush`] gathers the dirty objects' indexes, taking the lock once
+([`CObjects::GatherDirty`]).  Then, for each, it takes a [`Ptr`] to the object if it is still in memory and dirty
+([`CObjects::GetDirtyFromMemory`]).  It calls [`CBaseObject::Flush`], which takes the object's fields lock and then
+the object system's lock ([`CBaseObject::FlushInside`]).
+
+The [`Ptr`] keeps the object while neither lock is held.  If the object's other holders let go meanwhile, it is saved
+and then freed, on the home thread.  An object freed before it is held was saved as it was freed.  What was assigned
+before a flush began is saved by it; an object made dirty after its gathering is saved by the next flush.
+
+A fields lock is a [`CRecursiveSpinLock`].  All zeros is unlocked, so an object copied from its class's prototype
+(allocated or loaded) has one ready without an Init.  A thread holding it may flush the object.
+
+A destroy ([`CObjects::Destroy(CArrayOIndex*)`]) doesn't save the objects it changed inside the lock.  It leaves them
+dirty for the next flush; until then, the database's records of them still point at the destroyed.
 
 Separate from the Codabase transaction work ([Codabase](../baselib/codabase.md)): every thread here shares one
 [`CObjects`] and one data connection, called only with the lock held.  A thread wanting a database view of its own
@@ -242,18 +257,30 @@ Separate from the Codabase transaction work ([Codabase](../baselib/codabase.md))
 
 Nearly half of an OMalloc and free (15400 instructions in callgrind, 2026-11-17) was glibc malloc, realloc and free
 under [`gcSystemAllocator`], for the memory index's nodes and scratch arrays.  My ruling (decision 5) was to
-make [`CTrueMallocator`] faster than malloc and safe for threads, or fall back to a lock.  It could be:
-[`CThreadMallocator`] ([`BaseLib/ThreadMallocator.h`]) gives each thread an arena, a [`CTrueMallocator`] over 4 MB
-aligned chunks from the system, so a block's arena is found from its address.  In front of each arena are lists per
-block size (16 sizes to each power of two up to 64 KB, 2 MB in all), so the common malloc is a pop and the common
-free a push.  A block freed by another thread goes on its arena's remote list with one compare and exchange; the
-owner takes the list back when a front list runs dry.  A chunk left with nothing allocated goes back to the system,
-except one kept so memory rising and falling across a chunk's end doesn't map and unmap each time.  Blocks over 1 MB
-are mapped from the system, the last few kept for reuse.  A thread that ends leaves its arena to the next
-one, emptied first as [`CThreadMallocator::SetThreadEnded`] says: by default its remote list taken back, its front
-lists emptied and its empty chunks given back, and the same done to any arena whose thread has ended that other
-threads have freed into since; or its one empty chunk kept; or left as it is.  [`gcSystemAllocator`] uses it on the hosts, and the global unknowns are allocated by it too (decision 9,
-[`UnknownsInit()`]).  The 65C64 and the W65C816 keep [`CTrueMallocator`] alone.
+make [`CTrueMallocator`] faster than malloc and safe for threads, or fall back to a lock.  It could be made so.
+
+[`CThreadMallocator`] ([`BaseLib/ThreadMallocator.h`]) gives each thread an arena: a [`CTrueMallocator`] over 4 MB
+aligned chunks from the system.  So a block's arena is found from its address.
+
+In front of each arena are lists per block size: 16 sizes to each power of two, up to 64 KB, and 2 MB in all.  So the
+common malloc is a pop and the common free a push.  A block freed by another thread goes on its arena's remote list,
+with one compare and exchange.  The owner takes the list back when a front list runs dry.
+
+A chunk left with nothing allocated goes back to the system.  One is kept, so that memory rising and falling across a
+chunk's end doesn't map and unmap each time.  Blocks over 1 MB are mapped from the system, and the last few are kept
+for reuse.
+
+A thread that ends leaves its arena to the next one.  [`CThreadMallocator::SetThreadEnded`] says what is done to the
+arena first:
+
+- By default its remote list is taken back, its front lists are emptied and its empty chunks are given back.  The
+  same is done to any arena whose thread has ended that other threads have freed into since.
+- Or the same, but its one empty chunk is kept.
+- Or it is left as it is.
+
+[`gcSystemAllocator`] uses it on the hosts, except in ASan builds, which use malloc so that the sanitisers see the
+blocks.  The global unknowns are allocated by it too (decision 9, [`UnknownsInit()`]).  The 65C64 and the W65C816
+keep [`CTrueMallocator`] alone.
 
 With the allocator no longer thrown away whole, LeakSanitizer saw what had leaned on that: [`CObjects::Kill`] now
 gives each object's memory back, and a [`CObject`] made by [`CUnknowns`] without Objects is given back to its
@@ -300,29 +327,38 @@ configuration, the 65 suites with their sizes unchanged.
 Each application uses one pattern, and each showed something different.  Dates are 2026-11-19 unless given; the
 applications' own timings were taken in the running apps, their builds not recorded.
 
-**Sculpt's baker** (HCP65-Sculpt, `Libraries/SculptLib/SculptBaker.h`): a [`CObject`] owning a thread started with
-[`ObjectsWorkerInit()`], so the stack a mesh is made with and the meshes made on the way are the worker's and freed
-there; the finished mesh, and the rasteriser's cooked mesh made on the same thread, are adopted before the bake is
-said to be baked.  A new bake replaces one waiting; one at the whole density being made is stopped
-([`CMeshBake::SetStop`]), a coarse one finished so something shows.  The page polls every 2 ms (WindowLib has no
-cross-thread wake).  The app switches the locking on at start unless `HCP65_SCULPT_NO_BAKER` is set.  The longest
-frame with the marble material went from about 70 ms to 13 ms (TestSculptLib's page test,
-`SCULPT_BAKE_REPORT`).  Inside a bake the rows are shared out on a [`CWorkerThreadJobs`] by plain pointers (step
-17): a unit sphere's marble at 128 texels a unit with 4 samples, 638 ms on one thread and 58 ms on 24 (Release, 64
-bit, 2026-11-17); with registered threads and a texture that takes a [`Ptr`] at every sample, 57 ms against 54 with
-plain pointers.  It proved level 3 under a real load, and level 2's claim that workers may copy Ptrs to rooted
-objects freely.
+**Sculpt's baker** (HCP65-Sculpt, `Libraries/SculptLib/SculptBaker.h`) is a [`CObject`] owning a thread started
+with [`ObjectsWorkerInit()`].  So the stack a mesh is made with, and the meshes made on the way, are the worker's and
+are freed there.  The finished mesh, and the rasteriser's cooked mesh made on the same thread, are adopted before the
+bake is said to be baked.
 
-**The emulator's board models** ([`CBoardSceneLoad`], [`CBoardSceneDraw::Load(const char**, const bool*, const bool*)`]): each
-model's load is a main object whose Load runs on one of 4 loader threads ([`CWorkerThreadJobs::Init`] with
-[`ObjectsWorkerInit()`] and [`ObjectsThreadKill()`]), reading a KiCad VRML export into the worker's object system
-and adopting the editor and its render mesh.  The loaders are started on demand with the locking switched on, and
-killed, the locking off again, when nothing is loading ([`CBoardSceneDraw::StopLoading`]).  Nine models from the
-exports took 21 s on 4 loaders (72 s summed) and 0.9 s from saved .DRG files.  Moving the cooking and render meshes
-onto the loaders too ([`CRenderScene::SetMesh`], [`CBoardSceneDraw::GiveRenderMesh`]) took the longest gap between
-window ticks from 406-452 ms to 140-144 ms.  It proved adoption of large graphs and the start-stop of locking
-around a burst of work.  At my ruling it has no test of its own; it was checked with a scratch harness under
-ASan and ThreadSanitizer.
+A new bake replaces one waiting.  A bake at the whole density that is being made is stopped
+([`CMeshBake::SetStop`]); a coarse one is finished, so something shows.  The page polls every 2 ms, as WindowLib has
+no cross-thread wake.  The app switches the locking on at start unless `HCP65_SCULPT_NO_BAKER` is set.  The longest
+frame with the marble material went from about 70 ms to 13 ms (TestSculptLib's page test, `SCULPT_BAKE_REPORT`).
+
+Inside a bake, the rows are shared out on a [`CWorkerThreadJobs`] by plain pointers (step 17).  A unit sphere's
+marble at 128 texels a unit with 4 samples took 638 ms on one thread and 58 ms on 24 (Release, 64 bit, 2026-11-17).
+With registered threads and a texture that takes a [`Ptr`] at every sample, it took 57 ms, against 54 with plain
+pointers.
+
+The baker proved level 3 under a real load, and level 2's claim that workers may copy Ptrs to rooted objects freely.
+
+**The emulator's board models** load on 4 loader threads ([`CWorkerThreadJobs::Init`] with
+[`ObjectsWorkerInit()`] and [`ObjectsThreadKill()`]).  Each model's load is a main object ([`CBoardSceneLoad`])
+whose Load runs on one of them.  It reads a KiCad VRML export into the worker's object system, then adopts the editor
+and its render mesh.
+
+[`CBoardSceneDraw::Load(const char**, const bool*, const bool*)`] starts the loaders on demand, switching the
+locking on.  When nothing is loading, [`CBoardSceneDraw::StopLoading`] kills them, and switches the locking off again
+if starting them switched it on.
+
+Nine models from the exports took 21 s on 4 loaders (72 s summed), and 0.9 s from saved .DRG files.  The cooking and
+render meshes were then moved onto the loaders too ([`CRenderScene::SetMesh`], [`CBoardSceneDraw::GiveRenderMesh`]).
+That took the longest gap between window ticks from 406-452 ms to 140-144 ms.
+
+The models proved adoption of large graphs, and switching the locking on and off around a burst of work.  At my
+ruling they have no test of their own; they were checked with a scratch harness under ASan and ThreadSanitizer.
 
 **LogiCim's KiCad import** (LogiCim, `Libraries/KicadImporterLib/KicadSchemBoards.h`): an import is built on the
 caller's thread in the old order (all the work that touches the registry, fonts and other boards, about 0.1 s), then
@@ -430,13 +466,13 @@ Mine, asked one at a time with measurements.
   shares stored objects among threads.  Added by the first program that does (step 33).
 - A tree loaded by its name alone while its holders are hollows isn't attached and goes again when the pointer to it
   does: the open item on objects loaded by name, not a threads one ([Objects](objects.md)).
-- [`CThreadMallocator`] empties a thread's arena as the thread ends (2026-12-09,
-  [`CThreadMallocatorArena::Empty`], [`CThreadMallocator::EmptyIdleArenas`]): with every thread ended, 42 to 48 MB
-  resident after 12 threads where it was 257 (glibc 35).  The cost is a thread that starts after one ended: it maps
-  and touches fresh chunks, so the speed patterns that start threads for each measurement are up to 2.6 times
-  slower (one thread's blocks freed by another, 88 ns to 34); threads that live (a pool) don't pay it.  A program
-  that starts and ends threads often chooses with [`CThreadMallocator::SetThreadEnded`]: keeping each arena's empty
-  chunk (108 MB, 52 ns) or leaving the arena as it is.  While threads run it still holds more than glibc when demand falls (their front lists and kept chunks).
+- [`CThreadMallocator`] empties a thread's arena as the thread ends (2026-12-09, [`CThreadMallocatorArena::Empty`],
+  [`CThreadMallocator::EmptyIdleArenas`]): with every thread ended, 42 to 48 MB resident after 12 threads where it was
+  257 (glibc 35).  The cost is a thread that starts after one ended: it maps and touches fresh chunks, so the speed
+  patterns that start threads for each measurement are up to 2.6 times slower (one thread's blocks freed by another,
+  88 ns to 34); threads that live (a pool) don't pay it.  A program that starts and ends threads often chooses with
+  [`CThreadMallocator::SetThreadEnded`]: keeping each arena's empty chunk (108 MB, 52 ns) or leaving the arena as it
+  is.  While threads run it still holds more than glibc when demand falls (their front lists and kept chunks).
 - MSVC's stack Ptr copy and drop on one thread is 41.6 ns to g++'s 34 on the same machine (2026-12-07): what is
   left is mostly the copy's side of [`CFreeList`], its Add.  A reciprocal multiply in place of its divide looked
   worth 1.8 ns more on MSVC; tried on g++ (2026-12-08) it was four instructions more and a tenth of a nanosecond

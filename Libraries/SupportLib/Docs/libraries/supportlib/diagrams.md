@@ -108,18 +108,25 @@ of their boxes' sides (its pictures on the site stay as they were).
 
 ## Rings
 
-The class explorer's and the class pages' diagrams are rings ([`CDiagramRingLayout`], DiagramPlan.txt C5): the
-centre box in the middle, ring 1 on an ellipse round it and ring 2 beyond, each box's ring in its `uiRing`.  The
+The class explorer's and the class pages' diagrams are rings ([`CDiagramRingLayout`], DiagramPlan.txt C5).  The
+centre box is in the middle, ring 1 on an ellipse round it and ring 2 beyond; each box's ring is in its `uiRing`.  The
 rules are the prototype's (HCP65-IDE's `reports/Class explorer measurements/radial.py`), settled with the user class
-by class.  Ring 1 is packed round the ellipse by its boxes' sizes, from the top, then spread evenly; the ellipse is
-wider than tall, as names are.  Each ring 1 line's label slides along its line from six tenths of the way out,
-nearer and further in turn, until it is clear of the boxes and the labels before it; only if one has no clear spot
-does the ellipse grow.  Each ring 2 box goes round the ring 1 box its line comes from, facing away from the centre
-first, then turned (at most 100 degrees, so it stays on that box's outer side) and moved further out, to the
-nearest spot where it overlaps no box or label, covers no line and its own line crosses none; if no spot is clear,
-the one crossing least, and the whole of ring 2 is placed again with those crossing first, keeping the order that
-crosses least.  A few crossings in a big fan are accepted (the user, 2026-12-19).  The key, if the diagram has one,
-goes under it all.
+by class.
+
+Ring 1 is packed round the ellipse by its boxes' sizes, from the top, then spread evenly.  The ellipse is wider than
+tall, as names are.  Each ring 1 line's label slides along its line from six tenths of the way out, nearer and
+further in turn, until it is clear of the boxes and the labels before it.  Only if a label has no clear spot does the
+ellipse grow.
+
+Each ring 2 box goes round the ring 1 box its line comes from.  It faces away from the centre first.  Then it is
+turned, at most 100 degrees so it stays on that box's outer side, and moved further out.  It stops at the nearest spot
+where it overlaps no box or label, covers no line, and its own line crosses none.
+
+If no spot is clear, the box takes the spot crossing least, and the whole of ring 2 is placed again with the boxes
+that cross first, keeping the order that crosses least.  If no spot is even clear of the boxes and labels, the box
+faces straight away from the centre.  A few crossings in a big fan are accepted (the user, 2026-12-19).
+
+The key, if the diagram has one, goes under it all.
 
 ## Drawing
 
@@ -146,17 +153,21 @@ heading above it is.  A mermaid block that isn't a flowchart of nodes and `-->` 
 
 ## Tests
 
-[`TestSupportLib/TestDiagram.cpp`] checks the boxes' detail, folded groups, hit testing, the bounds, keeping
-places and copying.  [`TestSupportLib/TestSVGWriter.cpp`] checks the numbers, the links refused, the arcs' flags, and compares one
-file with `Input/SVG/Writer-expected.svg`, the only expected file: it guards the writer's format, while layouts are
-checked by their properties.  [`TestSupportLib/TestDiagramLayout.cpp`] does that: the compiler's flowchart in the
-site's column and in a wide place, twelve derived classes wrapped, detail dropped least important first, and the
-lines' dashes and arrowheads; no boxes overlap, no line passes through a box, the compiler's lines don't cross, and
-every shown line of text fits its box.  Its class diagram is SupportLib's maps (DiagramPlan.txt's CSpriteMap
-example): each base and owner above what it derives or holds, the class boxes' compartments, every label placed
-clear of the boxes and the other labels, and no two arrowheads at one place.  [`TestSupportLib/TestDiagramRings.cpp`] lays out the prototype's ten ring
-diagrams (CSpriteMap, CImage, CCPPIndex, CW65C816 and CTrueTypeFont, out and in; `Input/Diagrams/Rings.txt`, written
-by the prototype's `export_rings.py`): every box placed, no boxes or labels overlap, each label on its own line,
-each ring 2 box on its ring 1 box's outer side, the key under it, and no more ring 2 lines crossing than the
-prototype's 17.  [`TestSupportLib/TestDiagramPaint.cpp`] checks the parts a painter is given
-and their order, a flowchart's label box, and the glyph outlines' place against the measured widths.
+- [`TestSupportLib/TestDiagram.cpp`] checks the boxes' detail, folded groups, hit testing, the bounds, keeping
+  places and copying.
+- [`TestSupportLib/TestSVGWriter.cpp`] checks the numbers, the links refused and the arcs' flags.  It compares one
+  file with `Input/SVG/Writer-expected.svg`, the only expected file: it guards the writer's format, while layouts are
+  checked by their properties.
+- [`TestSupportLib/TestDiagramLayout.cpp`] checks those properties.  It lays out the compiler's flowchart in the
+  site's column and in a wide place, twelve derived classes wrapped, and detail dropped least important first, and
+  checks the lines' dashes and arrowheads.  No boxes overlap, no line passes through a box, the compiler's lines
+  don't cross, and every shown line of text fits its box.
+  Its class diagram is SupportLib's maps (DiagramPlan.txt's CSpriteMap example).  Each base and owner is above what
+  it derives or holds, the class boxes have their compartments, every label is placed clear of the boxes and the
+  other labels, and no two arrowheads are at one place.
+- [`TestSupportLib/TestDiagramRings.cpp`] lays out the prototype's ten ring diagrams: CSpriteMap, CImage, CCPPIndex,
+  CW65C816 and CTrueTypeFont, out and in (`Input/Diagrams/Rings.txt`, written by the prototype's `export_rings.py`).
+  Every box is placed, no boxes or labels overlap, each label touches its own line, each ring 2 box is on its ring 1
+  box's outer side, and the key is under it.  No more ring 2 lines cross than the prototype's 17.
+- [`TestSupportLib/TestDiagramPaint.cpp`] checks the parts a painter is given and their order, a flowchart's label
+  box, and the glyph outlines' place against the measured widths.

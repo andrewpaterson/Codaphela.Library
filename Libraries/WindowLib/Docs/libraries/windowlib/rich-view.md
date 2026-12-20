@@ -52,18 +52,28 @@ editor's background, text, bright headings and accent links.
 ## Flowcharts
 
 A diagram is drawn by a [`CRichDiagram`], in a [`CScrollPane`] that scrolls sideways when it is wider than the
-view, as the website draws it: the preview and the page match box for box.  The flowchart holds SupportLib's diagram
-model ([Diagrams](../supportlib/diagrams.md)): each node a box of its label's lines ([`CDiagram::AddLabelBox`]),
-each edge a flow line with a filled arrowhead.  It is laid out by [`CDiagramLayout`] to the site's column
-([`SDiagramBudget::InitSite`]), turned top to bottom if it doesn't fit left to right (a block's own model, a class
-diagram's, is copied in, [`CDiagram::Copy`], and laid out as it is, bases above, never turned), and measured with the site's
-fonts, which the view is given ([`CRichView::SetDiagramFonts`]; the IDE loads them from its `Resources`).  A
-[`CCanvas`] with a [`CRichDiagramDraw`] paints it with [`PaintDiagram`], the walk the SVG writer makes: each path
-filled in its part's colour, scaled from the diagram's units to the page's text size (an em is the text's pixel
-size), and the text as its glyphs' outlines ([`CDiagramFonts::AddTextPath`]).  The colours are the theme's, each
-where the site's stylesheet has its own: boxes the panel colour, borders the accent, lines the text colour, the
-centre box the selection colour, a minor border the dim text, a folded group the editor's ([`SRichViewColours`]).  A
-view with no diagram fonts shows a diagram's source.
+view, as the website draws it: the preview and the page match box for box.
+
+The flowchart holds SupportLib's diagram model ([Diagrams](../supportlib/diagrams.md)).  Each node is a box of its
+label's lines ([`CDiagram::AddLabelBox`]), and each edge a flow line with a filled arrowhead.  It is laid out by
+[`CDiagramLayout`] to the site's column ([`SDiagramBudget::InitSite`]), and turned top to bottom if it doesn't fit
+left to right.  A block's own model, a class diagram's, is copied in ([`CDiagram::Copy`]) and laid out as it is,
+bases above, never turned.  The diagram is measured with the site's fonts, which the view is given
+([`CRichView::SetDiagramFonts`]; the IDE loads them from its `Resources`).
+
+A [`CCanvas`] with a [`CRichDiagramDraw`] paints it with [`PaintDiagram`], the walk the SVG writer makes.  Each path
+is filled in its part's colour, scaled from the diagram's units to the page's text size (an em is the text's pixel
+size), and the text is drawn as its glyphs' outlines ([`CDiagramFonts::AddTextPath`]).
+
+The colours are the theme's, each where the site's stylesheet has its own ([`SRichViewColours`]):
+
+- boxes are the panel colour, and borders the accent;
+- lines are the text colour;
+- the centre box is the selection colour;
+- a minor border is the dim text;
+- a folded group is the editor's colour.
+
+A view with no diagram fonts shows a diagram's source.
 
 Until the diagram model, the flowchart was a box for each label of read only [`CTextArea`]s placed by
 [`CGraphLayout`] directly: its boxes were not the page's.  WindowLib's node editor ([`CNodeEditor`]) was the other way
@@ -99,8 +109,8 @@ keep a source editor and the view scrolled together.
 ## Tests
 
 [`TestWindowLib/TestRichView.cpp`] lays out a page of every kind of block at two widths and checks that each block's
-line maps to its height and back and that a narrower view wraps; it also checks scrolling to a line, a plain click on a
-link, a drag that selects instead, opening a collapsible, a document shown again and the compiler page's flowchart
-(turned top to bottom to fit the site's column, each box's text painted inside it, its source without the fonts).  RICH_VIEW_PICTURE=file and
-RICH_VIEW_FLOWCHART_PICTURE=file save the pages to look at.
+line maps to its height and back and that a narrower view wraps; it also checks scrolling to a line, a plain click on
+a link, a drag that selects instead, opening a collapsible, a document shown again and the compiler page's flowchart
+(turned top to bottom to fit the site's column, each box's text painted inside it, its source without the fonts).
+RICH_VIEW_PICTURE=file and RICH_VIEW_FLOWCHART_PICTURE=file save the pages to look at.
 [`TestWindowLib/TestTextAreaEdit.cpp`] checks plain links and link ranges in a text area.

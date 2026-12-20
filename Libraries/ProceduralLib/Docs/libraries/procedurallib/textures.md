@@ -116,16 +116,23 @@ its seed. Up is y, as in scenes and games (HCP65-Sculpt's `EditorPlan.txt` F7, 2
 axis ([`SG_Axis`]), a brick's height is along y ([`CSolidBricks`]) and a slope starts facing y ([`CSolidSlope::Init`]);
 the front is +z. Their numbers are first guesses, to be tuned in HCP65-Sculpt.
 
-[`ProceduralLib/SolidMaterialFile.h`] keeps a material as a configuration: WriteSolidMaterial writes the graph under a
-named CSolidMaterial object ("Material") to a chunk file of objects (DRG) with field descriptions (StandardLib's
-[Objects](../standardlib/objects.md#files-that-describe-themselves)), and ReadSolidMaterial reads it back as textures
-that sample as they did, NULL if the file isn't a material's. The material's displacement, how far its height moves
-the surface it's on ([`CShapeDisplaced`]'s amount, 0 for a bump alone), is a field of [`CSolidMaterial`] and written
-with it. A file another version wrote is refused, which its `pbOld` says: one without descriptions, written before y
-was up ([`NamedObjectFileKind`] tells, before anything is read), or one holding a class that isn't as it was written
-with (StandardLib's [Objects](../standardlib/objects.md#files-that-describe-themselves)). Old files fail to open, and
-nothing converts one (HCP65-Sculpt's `EditorPlan.txt` E22, E28, E31, E32). The functions in SolidMaterials stay as the way to make one in
-code.
+[`ProceduralLib/SolidMaterialFile.h`] keeps a material as a configuration.  WriteSolidMaterial writes the graph under
+a named CSolidMaterial object ("Material") to a chunk file of objects (DRG), with field descriptions (StandardLib's
+[Objects](../standardlib/objects.md#files-that-describe-themselves)).  ReadSolidMaterial reads it back as textures
+that sample as they did.  It gives NULL if there's no such file or the file isn't a material's.
+
+The material's displacement is a field of [`CSolidMaterial`] and is written with it.  It is how far the material's
+height moves the surface it's on ([`CShapeDisplaced`]'s amount), and 0 for a bump alone.
+
+ReadSolidMaterial refuses a file another version wrote, and its `pbOld` says so.  There are two kinds:
+
+- A file without field descriptions, written before y was up.  [`NamedObjectFileKind`] tells this before anything
+  is read.
+- A file holding a class that isn't as it was written with (StandardLib's
+  [Objects](../standardlib/objects.md#files-that-describe-themselves)).
+
+Old files fail to open, and nothing converts one (HCP65-Sculpt's `EditorPlan.txt` E22, E28, E31, E32).  The
+functions in SolidMaterials stay as the way to make one in code.
 
 ## Filtering, and the bake's samples
 

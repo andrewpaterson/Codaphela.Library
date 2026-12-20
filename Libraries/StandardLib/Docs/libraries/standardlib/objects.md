@@ -347,14 +347,18 @@ share these rules (2026-10-23):
 
 An object file is written with or without field descriptions, chosen by whoever writes it:
 [`CExternalObjectSerialiser::Init`]'s `bDescribed`, or [`WriteNamedObjectFile`]'s.  The database (Codabase) and every
-file written without them are written and read exactly as before, byte for byte.  A described file holds, once, each
-class's fields by name and kind and the version of what its Save writes ([`CObjectDescriptions`],
-[`CObjectClassDescription`]; HCP65-Sculpt's `EditorPlan.txt` F1; its question E3: the user wanted a bit per file, not a
-description with every object, so the database stays fast).  It reads only while its classes are as it was written
-with: a class that isn't fails the whole read, and nothing is matched by name, zeroed or passed over (F1b, questions
-E28, E35 and E36, 2026-12-20).  The user's reason: what a field a class has gained should hold can be costly and
-complicated to answer, so bringing a file to a new version is the job of a separate evolver, which reads it by its
-descriptions (CommonLibraries' `Libraries/StandardLib/SchemaPlan.txt`, a plan of its own).
+file written without them are written and read exactly as before, byte for byte.
+
+A described file holds, once, each class's fields by name and kind, and the version of what its Save writes
+([`CObjectDescriptions`], [`CObjectClassDescription`]; HCP65-Sculpt's `EditorPlan.txt` F1).  The descriptions are per
+file, not with every object, because the user wanted a bit per file so that the database stays fast (its question
+E3).
+
+A described file reads only while its classes are as it was written with.  A class that isn't fails the whole read.
+Nothing is matched by name, zeroed or passed over (F1b, questions E28, E35 and E36, 2026-12-20).  The user's reason:
+what a field a class has gained should hold can be costly and complicated to answer.  So bringing a file to a new
+version is the job of a separate evolver, which reads the file by its descriptions (CommonLibraries'
+`Libraries/StandardLib/SchemaPlan.txt`, a plan of its own).
 
 - Writing, each object is written as before but under the magic [`OBJECT_DATA_DESCRIBED`] and with the index of its
   class after its header.  Its class, and the classes of the objects embedded in it, are added to the descriptions as

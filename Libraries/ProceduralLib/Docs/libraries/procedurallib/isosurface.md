@@ -152,18 +152,27 @@ the shape's normals much better (2026-11-15).
 
 ## Displacement
 
-[`CShapeDisplaced`] is a shape moved out along its normal by a solid texture's height times an amount, so the mesh
-itself has the material's relief, as Blender's material's "Displacement and Bump" (HCP65-Sculpt's displacement,
-`SculptPlan.txt` M4). Its distance is the shape's less the height under the point: the texture is sampled where the
-point is moved onto the shape along the shape's normal, with that normal. A solid texture changes along the normal
-too, so sampling at the point itself folded the surface over into spikes where it did (bricks forty times over rose
-to three times their height); under the point, the height is the same all along the normal. It's sampled over a
-width, the mesher's smallest cell, so what's finer is averaged away and left to the bump the bake shades. The
-heights are in world units, as a texture gives them, and the materials' are a thousandth or so (they were made for a
-bump): an amount of tens shows them. It isn't a bound, and its gradient is [`CShape`]'s central differences, so
-CMeshShapeNormals follows the moved surface. Its bounds are the shape's grown by the furthest the height reaches,
-measured under 8×8×8 points across them and grown by half again; higher is cut off flat. The octree only splits where
-the normals differ, so relief comes out as fine as the smallest cell where it slopes and is coarse where it's flat.
+[`CShapeDisplaced`] is a shape moved out along its normal by a solid texture's height times an amount.  So the mesh
+itself has the material's relief, as with Blender's material's "Displacement and Bump" (HCP65-Sculpt's displacement,
+`SculptPlan.txt` M4).
+
+Its distance is the shape's less the height under the point.  The texture is sampled where the point moves onto the
+shape along the shape's normal, and with that normal.  A solid texture changes along the normal too, so sampling at
+the point itself folded the surface over into spikes where it did (bricks forty times over rose to three times their
+height).  Under the point, the height is the same all along the normal.
+
+The texture is sampled over a width, mfWidth, and what's finer is averaged away and left to the bump the bake shades.
+HCP65-Sculpt gives the mesher's smallest cell as the width.  The heights are in world units, as a texture gives them.
+The materials' heights are a thousandth or so, as they were made for a bump, so an amount of tens shows them.
+
+It isn't a bound.  Its gradient is [`CShape`]'s central differences, so CMeshShapeNormals follows the moved surface.
+
+Its bounds are the shape's grown by the furthest the height moves the surface.  Measure reads the height under 8×8×8
+points across the shape's bounds and grows the furthest by half again.  Relief that would reach higher is cut off
+flat.
+
+The octree only splits where the normals differ.  So relief comes out as fine as the smallest cell where it slopes,
+and coarse where it's flat.
 
 ## What it measured
 

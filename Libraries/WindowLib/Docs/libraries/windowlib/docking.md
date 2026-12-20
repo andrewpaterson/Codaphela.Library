@@ -236,22 +236,32 @@ a project's per user settings beside it.  The application chooses the file; the 
 </DockLayout>
 ```
 
-It has only layout: windows, splits, sizes and groups; which panes are where and selected; auto hidden panes; and, in
-`<Panes>`, every pane's state, where it goes back to, where it last floated and its auto hide edge and size.  A hidden
-pane's `RestoreState` is what it was when it was hidden (`Floating` or `AutoHidden`, left out for docked), and its
-`RestoreFloatNeighbour` a pane of the floating window it was in.  It has no pane's contents (an editor's caret, a
-tree's expansion); an application that wants those writes them itself, or adds tags of its own at the end of
-`<DockLayout>`: the listener's [`CDockManagerListener::LayoutWriting`] writes them and
-[`CDockManagerListener::LayoutRead`] is given the root after a layout is read and placed.  [`WriteDockRestore`] and
-[`ReadDockRestore`] write and read a restore place as a pane's attributes, for an application that keeps its own.  A
-node's size is its dock size along its parent split, left out when 0.  Positions are screen pixels of client areas.
+It has only layout:
+
+- windows, splits, sizes and groups;
+- which panes are where, and which are selected;
+- auto hidden panes;
+- in `<Panes>`, every pane's state, where it goes back to, where it last floated, and its auto hide edge and size.  A
+  hidden pane's `RestoreState` is what it was when it was hidden (`Floating` or `AutoHidden`, left out for docked),
+  and its `RestoreFloatNeighbour` a pane of the floating window it was in.
+
+A node's size is its dock size along its parent split, left out when 0.  Positions are screen pixels of client areas.
 The comment at the top of [`WindowLib/DockLayoutFile.cpp`] is the format's reference.
 
+It has no pane's contents (an editor's caret, a tree's expansion).  An application that wants those writes them
+itself, or adds tags of its own at the end of `<DockLayout>`.  The listener's
+[`CDockManagerListener::LayoutWriting`] writes them, and [`CDockManagerListener::LayoutRead`] is given the root after
+a layout is read and placed.  [`WriteDockRestore`] and [`ReadDockRestore`] write and read a restore place as a pane's
+attributes, for an application that keeps its own.
+
 Panes are named by ID.  Reading one that isn't added asks the listener to make it (the IDE opens the file for
-`Document:<path>`); if it doesn't, the pane is dropped and the layout around it closes up.  Panes added but not in
-the file go to their default places.  A file that doesn't read, or is of a later version than the reader knows,
-changes nothing and the reader returns false.  The main window's rectangle is applied only when the layout is read
-before the window is shown; floating windows are kept on the screen when its area is known.
+`Document:<path>`).  If the listener doesn't, the pane is dropped and the layout around it closes up.  Panes added
+but not in the file go to their default places.
+
+A file that doesn't read, or is of a later version than the reader knows, changes nothing, and the reader returns
+false.  The main window's rectangle is applied whether the layout is read before the window is shown or after (a
+solution opened in a window already shown).  The main window and the floating windows are kept on the screen when
+its area is known.
 
 ## Look
 

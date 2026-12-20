@@ -127,17 +127,27 @@ CGerberPanel packs boards by those bounds with SupportLib's [`CRectangleBestPack
 rotated board turns 90 degrees anticlockwise, (x, y) to (-y, x); CGerberPanelPlacement maps a board's points. The
 packer's areas are 64-bit (square micrometres overflowed 32).
 
-CGerberPanelOutlines chains each board's edge cuts into closed loops (ends within 0.01 mm joined; the biggest loop
-the outside, anticlockwise; others cut outs, clockwise). CGerberPanelTabs joins facing straight edges across the
-router gap; CGerberPanelEdgeCuts does the loop surgery (a tab joins two loops or, between boards already joined, splits
-one, leaving the channel between tabs as its own loop). CGerberLayerMerger merges one layer of every board at command
-level: exact [`CNumber`] coordinates moved and turned; both coordinates always written; D-codes renumbered from 10;
-identical macros written once and clashing names renamed; a rotated board's R and O apertures' sizes swapped; P's
-rotation plus 90; and macros copied as `<name>R90` with 90 added to every primitive's rotation. Its header keeps only
-FileFunction and FilePolarity and adds `GenerationSoftware,Codaphela,GerberLib` and `Part,Array`; each board is
-marked `G04 Board <name>` and followed by `%TD*%`. CExcellonDrillMerger merges drills in millimetres, a tool for each
-diameter and TA.AperFunction, smallest first, slots canned (G85), and takes the mouse bites as extra holes.
-CGerberPanelFiles writes `<panel>-<KiCad suffix>` files.
+CGerberPanelOutlines chains each board's edge cuts into closed loops.  Ends within 0.01 mm are joined.  The biggest
+loop is the board's outside and turns anticlockwise; the others are cut outs and turn clockwise.
+
+CGerberPanelTabs puts tabs between facing straight edges across the router gap.  CGerberPanelEdgeCuts then does the
+loop surgery.  A tab between two loops joins them into one.  A tab between boards that are already joined splits
+their loop, and the channel between the two tabs becomes a loop of its own.
+
+CGerberLayerMerger merges one layer of every board, command by command:
+
+- Coordinates are exact [`CNumber`]s, moved and turned.  Both coordinates are always written.
+- D-codes are renumbered from 10.
+- Identical macros are written once, and a macro whose name another macro has is renamed.
+- On a rotated board, R and O apertures swap their sizes, and P apertures get 90 added to their rotation.  Its macros
+  are written as `<name>R90`, with 90 added to every primitive's rotation.
+- The header keeps only FileFunction and FilePolarity, and adds `GenerationSoftware,Codaphela,GerberLib` and
+  `Part,Array`.
+- Each board starts with a `G04 Board <name>` comment (", rotated 90 degrees" if it is), followed by `%TD*%`.
+
+CExcellonDrillMerger merges drills in millimetres.  It makes a tool for each diameter and TA.AperFunction, smallest
+first, and writes slots canned (G85).  CGerberPanelFiles writes the files as `<panel>-<KiCad suffix>`, and gives the
+non-plated drill file the mouse bites as extra holes (CExcellonDrillMerger::AddHoles).
 
 The tabs follow my rulings, as CGerberPanelTabs' defaults:
 

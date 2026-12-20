@@ -49,16 +49,20 @@ A [`CWindow`] uses its native window like this:
 - It also sets the pointer's shape ([`CNativeWindow::SetCursor`], [`ENativeCursor`]; [`NC_Hidden`] is none), moves and raises the window,
   asks for it to be made active ([`CNativeWindow::RequestActivate`]), and says where it and the screen are.
 
-Each canvas is memory WindowLib owns, 32 bits a pixel laid out B, G, R, X: the layout of a 32 bit Windows DIB, and
-what a 24 bit TrueColor X visual with red in 0xFF0000 holds.  Everything is drawn on those pixels directly, never with
-the platform's drawing: GDI queues its drawing and would have to be flushed before every direct write, of which there
-are hundreds a frame.  The only thing that reads them is the present.  The image owns the memory, so whoever holds
-the image after the canvas is resized or freed still has valid pixels.  Nothing else touches a native canvas's pixels:
-a drawer that makes its own pixels borrows the canvas's for an area with [`CCanvas::BeginPixels`], writes every pixel
-of it and gives them back with [`CCanvas::EndPixels`]; snapshots, a redraw's check and tests copy them out with
-[`CCanvas::ReadPixels`].  The software canvases lend their own image ([`CNativeCanvas::BeginPixels`]); a GPU's
-would lend memory it copies from.  How a window decides what to draw and present is on [Drawing and
-Speed](drawing.md).
+Each canvas is memory WindowLib owns, 32 bits a pixel laid out B, G, R, X.  That is the layout of a 32 bit Windows
+DIB, and what a 24 bit TrueColor X visual with red in 0xFF0000 holds.  Everything is drawn on those pixels directly,
+never with the platform's drawing: GDI queues its drawing, and would have to be flushed before every direct write, of
+which there are hundreds a frame.  The only thing that reads the pixels is the present.  The image owns the memory,
+so whoever holds the image after the canvas is resized or freed still has valid pixels.
+
+Nothing else touches a native canvas's pixels:
+
+- A drawer that makes its own pixels borrows the canvas's for an area with [`CCanvas::BeginPixels`], writes every
+  pixel of it and gives them back with [`CCanvas::EndPixels`].
+- Snapshots, a redraw's check and tests copy the pixels out with [`CCanvas::ReadPixels`].
+
+The software canvases lend their own image ([`CNativeCanvas::BeginPixels`]); a GPU's would lend memory it copies
+from.  How a window decides what to draw and present is on [Drawing and Speed](drawing.md).
 
 Keys, buttons and the wheel come through InputLib, not the native window: the application gives its [`CInput`] the
 platform's [`CNativeInput`], whose devices are described by WinInputLib's XML.  Every backend gives the same two
@@ -128,19 +132,23 @@ MIT-SHM, if attaching fails, after any MIT-SHM error (shared memory is then off 
 `SetSharedMemory(false)` on the factory, it presents with `XPutImage` and waits with `XSync`.  The default visual must
 be 24 bit TrueColor with red in 0xFF0000.
 
-Input is faked as Windows raw input.  [`X11Lib/X11Input.h`] turns X's key codes (with evdev or libinput, the Linux
-input event code plus 8) into raw input keyboard records, with Windows' virtual key, make code and E0 and E1 flags,
-and X's buttons into raw input's mouse button flags and wheel, so WinInputLib's standard keyboard and mouse
-descriptions and [`CComponentInput`] work unchanged.  Raw input gives the numpad's keys as if num lock were off, and
-so does the fake.  X merges every keyboard and every mouse into one of each, so there is one of each.  Game controllers aren't X's: each
-is read from the kernel's event device (`/dev/input/event*`, those with a gamepad's buttons, opened without blocking)
-and turned into XInput's state by InputLib's [`CEvdevGamepad`], so WinInputLib's standard gamepad describes it as it
-does a Windows one; its buttons and sticks are named "Gamepad A", "Gamepad Left Stick Up" on both.  The event devices
-are readable only by the `input` group, or the seat's user where udev gives them, so a controller the user can't open
-isn't there, and only those there when the input starts are found.  Detectable
-auto repeat makes a held key's repeats presses only, as raw input's are, and InputLib gives a held key one press
-(WindowLib repeats keys itself, [Input](input.md#key-repeat)).  The window also gives the input the pointer's moves
-as deltas, and on activation reads the locks from XKB.
+Input is faked as Windows raw input.  [`X11Lib/X11Input.h`] turns X's key codes into raw input keyboard records,
+with Windows' virtual key, make code and E0 and E1 flags.  (With evdev or libinput, X's key code is the Linux input
+event code plus 8.)  It turns X's buttons into raw input's mouse button flags and wheel.  So WinInputLib's standard
+keyboard and mouse descriptions and [`CComponentInput`] work unchanged.  Raw input gives the numpad's keys as if num
+lock were off, and so does the fake.  X merges every keyboard and every mouse into one of each, so there is one of
+each.
+
+Game controllers aren't X's.  Each is read from the kernel's event device (`/dev/input/event*`, those with a
+gamepad's buttons, opened without blocking).  InputLib's [`CEvdevGamepad`] turns it into XInput's state, so
+WinInputLib's standard gamepad describes it as it does a Windows one.  Its buttons and sticks are named "Gamepad A"
+and "Gamepad Left Stick Up" on both.  The event devices are readable only by the `input` group, or by the seat's user
+where udev gives them.  So a controller the user can't open isn't there, and only those there when the input starts
+are found.
+
+Detectable auto repeat makes a held key's repeats presses only, as raw input's are, and InputLib gives a held key one
+press (WindowLib repeats keys itself, [Input](input.md#key-repeat)).  The window also gives the input the pointer's
+moves as deltas, and on activation reads the locks from XKB.
 
 ## The reference screen: WinRefLib
 

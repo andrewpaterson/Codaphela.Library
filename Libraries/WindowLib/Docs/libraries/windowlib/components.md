@@ -243,16 +243,21 @@ tool windows) is disabled, gets no keys or pointer and isn't ticked, though it i
 input comes to the dialog until it closes, and then focus goes back to the owner.
 
 **A modal dialog is shown from a posted call, never from an input action** (a key, a click, a menu item) **or a
-tick.**  The input isn't re-entrant: reading it while it is being read isn't supported.  And ticks go on while the
-platform drags the window's frame, when the calls posted to it wait for the drag's end ([Backends](backends.md)): a
-dialog shown under the platform's loop would run its own inside it.  Code that wants a dialog posts the call to the
-window's next pass ([`CWindow::Post`]) or adds its command posted ([`CCommandSet::AddPosted`],
-[Input](input.md#commands)), as [`CFileChooser`] posts New Folder, Delete and "replace the existing file?" to its
-dialog's window.  [`CWindow::ShowModal`] says in the log when it is called while its owner, a window the owner
-floats over, or a tool window of theirs is handling input ([`CWindow::IsHandlingInput`]: a window counts itself in
-its input functions, the native input's and a test's or script's alike) or ticking ([`CWindow::IsInTick`]), and
-shows the dialog all the same; the HCP65 IDE's checks fail on that line.  A script's tick, a test's that drives the
-window as a person would, says so ([`CWindowTick::IsScript`]) and may show dialogs.
+tick.**  There are two reasons:
+
+- The input isn't re-entrant: reading it while it is being read isn't supported.
+- Ticks go on while the platform drags the window's frame, when the calls posted to it wait for the drag's end
+  ([Backends](backends.md)).  A dialog shown under the platform's loop would run its own loop inside it.
+
+Code that wants a dialog posts the call to the window's next pass ([`CWindow::Post`]), or adds its command posted
+([`CCommandSet::AddPosted`], [Input](input.md#commands)).  [`CFileChooser`], for example, posts New Folder, Delete
+and "replace the existing file?" to its dialog's window.
+
+[`CWindow::ShowModal`] says in the log when it is called while its owner, a window the owner floats over, or a tool
+window of theirs is handling input or ticking, and shows the dialog all the same.  The HCP65 IDE's checks fail on that
+line.  A window counts itself as handling input in its input functions, the native input's and a test's or script's
+alike ([`CWindow::IsHandlingInput`]), and as ticking in its tick ([`CWindow::IsInTick`]).  A script's tick, a test's
+that drives the window as a person would, says so ([`CWindowTick::IsScript`]) and may show dialogs.
 
 | Class | Is |
 |---|---|
@@ -341,16 +346,23 @@ first; stopping the work is then the caller's.  LogiCim's KiCad import was its f
 
 ### File chooser
 
-[`CFileChooser`] has Look In (Save In when saving) with every drive and the folders down to the one shown; a toolbar
-(Up One Level, Home, Desktop, New Folder, Delete, Refresh and a Show Hidden toggle, each with a tool tip; Home and
-Desktop only where [`CFileUtil::HomeDirectory`] and [`CFileUtil::DesktopDirectory`] find one, so not on the 65); the folder's
-folders then its files; and File Name and Files of Type ([`SFileChooserType`], the caller's array, which must outlast
-the chooser) along the bottom.  Selecting a file puts its name in File Name; a double click or enter opens a folder or
-chooses a file; Backspace goes up a folder unless File Name has the keys.  Open on a name that is a folder opens the
-folder, as JFileChooser does.  Saving adds the chosen type's extension to a name without it, and asks before replacing
-a file.  [`CFileChooser::SetChoosesFolder`] makes it choose a folder instead.  Its icons are the theme's, drawn by
-[`CJewelImageGenerator::CreateFolder`] and the like; the list's folder and file icons are the caller's, the theme's
-[`TI_Folder`] and [`TI_File`] for one with no others.
+[`CFileChooser`] has, from the top:
+
+- Look In (Save In when saving), with every drive and the folders down to the one shown;
+- a toolbar: Up One Level, Home, Desktop, New Folder, Delete, Refresh and a Show Hidden toggle, each with a tool tip.
+  Home and Desktop are there only where [`CFileUtil::HomeDirectory`] and [`CFileUtil::DesktopDirectory`] find one, so
+  not on the 65;
+- the folder's folders, then its files;
+- File Name and Files of Type along the bottom.  The types ([`SFileChooserType`]) are the caller's array, which must
+  outlast the chooser.
+
+Selecting a file puts its name in File Name.  A double click or enter opens a folder or chooses a file.  Backspace
+goes up a folder, unless File Name has the keys.  Open on a name that is a folder opens the folder, as JFileChooser
+does.  Saving adds the chosen type's extension to a name without it, and asks before replacing a file.
+[`CFileChooser::SetChoosesFolder`] makes it choose a folder instead.
+
+Its icons are the theme's, drawn by [`CJewelImageGenerator::CreateFolder`] and the like.  The list's folder and file
+icons are the caller's; a caller with no others gives the theme's [`TI_Folder`] and [`TI_File`].
 
 [`TestWindowLib/TestFileChooser.cpp`] drives the chooser's handlers directly; [`TestWindowLib/TestDialog.cpp`] shows
 dialogs, message and progress dialogs for real from a test window's tick.
@@ -371,17 +383,19 @@ command that is on (one with a checked state) highlighted, and one that can't ru
 given one.  Its sizes are the [`TM_ToolbarThickness`], [`TM_ToolbarInset`], [`TM_ToolbarSeparatorSpace`] and
 [`TM_ToolbarSeparatorLength`] metrics.
 
-A toolbar too short for its buttons overflows as IntelliJ's do.  The buttons keep their size: those that fit stay, and
-a more button (a double chevron, the theme's [`TI_MoreDown`] on a vertical toolbar, [`TI_MoreRight`] on a row) goes
-right after them ([`CToolbar::GetMoreButton`]).  Clicking it opens a menu of the hidden buttons' commands
-([`CToolbar::GetMoreMenu`]), below the button, or to its right on a vertical toolbar.  A hidden separator between two
-hidden commands is a separator in the menu.  The menu's items run their commands and then refresh the toolbar.  When
-the toolbar is long enough again, the buttons come back and the more button goes.  The bar does this through
-[`CBarContainer::SetOverflow`]: it records every appended item ([`CBarContainer::NumItems`],
-[`CBarContainer::GetItem`]), lays out as many as fit with the overflow component and the end gap
-([`CBarContainer::NumShown`]), and asks only for the overflow component's length.  A bar with no overflow component
-shrinks every cell in proportion, as a grid does.  The more menu's items show which of their commands are on, as every
-menu's do.
+A toolbar too short for its buttons overflows as IntelliJ's do.  The buttons keep their size: those that fit stay,
+and a more button goes right after them ([`CToolbar::GetMoreButton`]).  It is a double chevron: the theme's
+[`TI_MoreDown`] on a vertical toolbar, [`TI_MoreRight`] on a row.
+
+Clicking the more button opens a menu of the hidden buttons' commands ([`CToolbar::GetMoreMenu`]), below the button,
+or to its right on a vertical toolbar.  A hidden separator between two hidden commands is a separator in the menu.
+The menu's items run their commands and then refresh the toolbar.  They show which of their commands are on, as
+every menu's do.  When the toolbar is long enough again, the buttons come back and the more button goes.
+
+The bar does this through [`CBarContainer::SetOverflow`].  It records every appended item
+([`CBarContainer::NumItems`], [`CBarContainer::GetItem`]).  It lays out as many as fit with the overflow component
+and the end gap ([`CBarContainer::NumShown`]), and asks only for the overflow component's length.  A bar with no
+overflow component shrinks every cell in proportion, as a grid does.
 
 A [`CStatusBar`] runs along the bottom of a window as IntelliJ's: fields of text ([`CStatusBar::AddField`], a width in
 pixels or -1 for as wide as its text), separator lines a field gap either side ([`CStatusBar::AddSeparator`]), and the message field ([`CStatusBar::AddMessageField`]), the

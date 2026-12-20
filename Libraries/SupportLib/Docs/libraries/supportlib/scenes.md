@@ -165,16 +165,22 @@ a kind is left as it is ([`MESH_QUANTISE_NONE`]).  It keeps every detail.  With 
 that were only near each other join.  A value near the middle of a step can still land on either side of it, so the
 step is to be much larger than the noise.
 
-A stack is changed as 3ds Max's is.  [`CMeshModifierStack::InsertModifier`], [`CMeshModifierStack::RemoveModifier`] and
-[`CMeshModifierStack::MoveModifier`] put a modifier where it goes; [`CMeshModifierStack::SetEnabled`] turns one off, so
-the output passes it over; and [`CMeshModifierStack::SetShown`] makes the output of only the first so many, as "Show end
-result" off does ([`MESH_MODIFIER_STACK_ALL`], every one, by default), but for the modifiers
-[`CMeshModifierStack::SetAlwaysShown`] says are always shown, which run though they're past the count: a program's own
-that finish the mesh for whoever draws it, as HCP65-Sculpt's unwrap and bake.  The flags are the stack's, one set for
-each modifier, not the modifier's: one modifier can be in many stacks (an instanced modifier), on in one and off in
-another.  The flags and the count shown are saved with the stack, the flags as each modifier's bits
-([`MESH_MODIFIER_ENABLED`], [`MESH_MODIFIER_ALWAYS_SHOWN`]), so a stack saved before always shown was reads as it was.  Each of these is a change, as a modifier's own settings are
-after [`CMeshModifierStack::Touch`].
+A stack is changed as 3ds Max's is:
+
+- [`CMeshModifierStack::InsertModifier`], [`CMeshModifierStack::RemoveModifier`] and
+  [`CMeshModifierStack::MoveModifier`] put a modifier where it goes.
+- [`CMeshModifierStack::SetEnabled`] turns one off, so the output passes it over.
+- [`CMeshModifierStack::SetShown`] makes the output of only the first so many, as "Show end result" off does
+  ([`MESH_MODIFIER_STACK_ALL`], every one, by default).
+- [`CMeshModifierStack::SetAlwaysShown`] says a modifier is always shown: if it's on, it runs though it's past the
+  count.  These are a program's own modifiers that finish the mesh for whoever draws it, as HCP65-Sculpt's unwrap and
+  bake.
+
+The flags are the stack's, one set for each modifier, not the modifier's.  One modifier can be in many stacks (an
+instanced modifier), on in one and off in another.  The flags and the count shown are saved with the stack, the flags
+as each modifier's bits ([`MESH_MODIFIER_ENABLED`], [`MESH_MODIFIER_ALWAYS_SHOWN`]).  So a stack saved before always
+shown existed reads as it was.  Each of these is a change, as a modifier's own settings are after
+[`CMeshModifierStack::Touch`].
 
 A modifier describes its settings for a panel to show ([`CMeshModifier::NumParameters`], [`CMeshModifier::GetParameter`]):
 an [`SMeshModifierParameter`] each, its name, its kind (a float, a whole number, a bool or a choice of names), what it
@@ -371,18 +377,27 @@ each doubling of its distance, and [`CRasteriser::SetFilter`] chooses nearest ([
 bilinear or trilinear.
 
 A material's bump image (normals in the mesh's space, as a bake makes them, [Unwrapping](unwrapping.md)) lights its
-textured triangles at each pixel: a run of triangles has a bump as well as a texture ([`SRasterTextureRun`]), and an
+textured triangles at each pixel.  A run of triangles has a bump as well as a texture ([`SRasterTextureRun`]).  An
 instance whose mesh has one ([`CRasterMesh::HasBumps`]) has the lights far away turned into its mesh's space once
-([`SRasterInstanceLight`]).  Each pixel's normal, its bump texel at the texture's level and filter, is dotted with
-each of them; the ambient light and the point lights' part of the vertices' shades (interpolated, as they are on
-every triangle) are added, and each channel is clamped.  How bumps light is the renderer's setting
-([`CRenderer::SetBumps`], [`ERenderBumps`]; the rasteriser's [`CRasteriser::SetBumps`]): REB_None draws a bumped mesh
-as if it had no bump image, byte for byte and as fast; REB_FarLights, the rasteriser's default, lights each pixel by
-the lights far away and keeps point and spot lights at the vertices; REB_AllLights works them out at each pixel too,
-from the pixel's place across the triangle (by depth, as its UV is) and its normal turned into the lights' space, for
-only the point lights whose reach meets the triangle's corners' box.  A bumped plane at 640 by 480 with two point
-lights, four frames (Release x64, callgrind): 124M instructions with no bump image or REB_None, 154M with
-REB_FarLights, 285M with REB_AllLights, the cost of a square root and divides at each pixel for each light.
+([`SRasterInstanceLight`]).
+
+Each pixel's normal, its bump texel at the texture's level and filter, is dotted with each of those lights.  The
+ambient light and the point lights' part of the vertices' shades (interpolated, as they are on every triangle) are
+added, and each channel is clamped.
+
+How bumps light is the renderer's setting ([`CRenderer::SetBumps`], [`ERenderBumps`]; the rasteriser's
+[`CRasteriser::SetBumps`]):
+
+- REB_None draws a bumped mesh as if it had no bump image, byte for byte and as fast.
+- REB_FarLights, the rasteriser's default, lights each pixel by the lights far away, and keeps point and spot lights
+  at the vertices.
+- REB_AllLights works the point lights out at each pixel too, from the pixel's place across the triangle (by depth,
+  as its UV is) and its normal turned into the lights' space.  It does so only for the point lights whose reach meets
+  the triangle's corners' box.
+
+A bumped plane at 640 by 480 with two point lights, four frames (Release x64, callgrind), took 124M instructions with
+no bump image or REB_None.  It took 154M with REB_FarLights, and 285M with REB_AllLights: the cost of a square root
+and divides at each pixel for each light.
 
 A bump image's normals are in the space its material says ([`EBumpSpace`], the scene file's BumpSpace chunk):
 the mesh's, as a bake makes them, or tangent space (across the surface: x along U, y down the image, z out of it), as
@@ -391,18 +406,25 @@ read as the mesh's, from 2026-12-01 until this was found on 2026-12-06, its ever
 mesh's +z.  Green is down the image, the way V grows (decision 26).
 
 The cook works out a tangent for each vertex of a mesh with a tangent space bump image ([`CCookedMesh::masTangents`],
-[`SCookedSubmesh`]'s bTangentBump): the way U grows across each triangle, added up by the triangles' areas and made at
-right angles to the vertex's normal, with in w which way round the triangles' UVs are, down the image being w times
-the normal crossed with the tangent.  A vertex is only on triangles whose UVs are the same way round, so where UVs are
-mirrored the vertices on the mirror line are made twice, one each way; a mesh with no tangent space bump image cooks
-as before.  [`BuildRasterMesh`] gives each vertex its tangent and its way down the image ([`SRasterTangent`],
-[`CRasterMesh::masTangents`], in the raster mesh file from version 7), and a run says its bump's space
-([`SRasterTextureRun`]'s iBumpSpace).  A tangent space pixel's normal is turned into the mesh's space by its tangent
-space, its corners' across the triangle as its UV is, and made a unit; from there it is lit as a mesh space one is, so
-a posed instance's and a mirrored one's are turned as theirs are.  That costs, at each pixel, two divides for the
-pixel's place and making the normal a unit, more than a mesh space bump does.  Measured (2026-12-06, Release x64, the
-same build and image, only the material's bump space differing; instructions by callgrind for four frames after the
-first, the clock the mean of twenty), at 640 by 480 with ambient and two point lights:
+[`SCookedSubmesh`]'s bTangentBump).  The tangent is the way U grows across each triangle, added up by the triangles'
+areas and made at right angles to the vertex's normal.  Its w says which way round the triangles' UVs are: down the
+image is w times the normal crossed with the tangent.
+
+A vertex is only on triangles whose UVs are the same way round.  So where UVs are mirrored, the vertices on the mirror
+line are made twice, one each way.  A mesh with no tangent space bump image cooks as before.
+
+[`BuildRasterMesh`] gives each vertex its tangent and its way down the image ([`SRasterTangent`],
+[`CRasterMesh::masTangents`], in the raster mesh file from version 7).  A run says its bump's space
+([`SRasterTextureRun`]'s iBumpSpace).
+
+A tangent space pixel's normal is turned into the mesh's space by its tangent space (its corners', across the
+triangle as its UV is), and made a unit.  From there it is lit as a mesh space one is, so a posed instance's and a
+mirrored one's are turned as theirs are.  That costs more at each pixel than a mesh space bump does: two divides for
+the pixel's place, and making the normal a unit.
+
+Measured on 2026-12-06 (Release x64, the same build and image, only the material's bump space differing), at 640 by
+480 with ambient and two point lights.  Instructions are by callgrind for four frames after the first, and the clock
+is the mean of twenty:
 
 | Frame | REB_None | Mesh, REB_FarLights | Tangent, REB_FarLights | Mesh, REB_AllLights | Tangent, REB_AllLights |
 | --- | --- | --- | --- | --- | --- |
@@ -500,50 +522,71 @@ after every frame; and with a cache of four, too small for a still view, nothing
 
 ### Viewing a scene
 
-SceneViewLib shows a scene in a window: [`SceneViewLib/SceneCanvasDraw.h`] draws a scene file with Vulkan or the
-rasteriser (R switches between them; with no Vulkan 1.3 device it is the rasteriser), loops its animations, and has a
-turntable view of its own ([`SceneViewLib/Turntable.h`]) that starts at the scene's first camera;
-[`SceneViewLib/SceneView.h`] is the canvas with the view's mouse and keys.  With 3D Studio Max's navigation (SVB_Max)
-its keys are commands, View.* and Walk.* ([`CSceneView::AddCommands`]), so a keymap can change them: bound in its key
-contexts, "3D View" and, while walking, "Walking" inside it ([`CSceneView::AddContexts`]); walking's are held
-commands, told when their keys go down and up and how far they're pushed, so a controller's stick bound to one walks
-as fast as it's pushed ([`CCommand::GetValue`]).  A program with no keymap of its own puts them in its window's set
-([`CSceneView::UseWindowCommands`]).  One such view to a set.  The mouse's drags aren't commands, but the right
-button is one of Walk.Fall's keys, in the Walking context only, so it can be moved to another command or taken away.  Its help says the keys the
-commands have now, not the defaults: [`CSceneView::AppendHelp`] is a line of it ("Z fits, Shift+Z undoes, ..."), and
-while walking the status says the walking keys, Escape first as the end of the line may not show
-([`CSceneView::AppendWalkingHelp`]); a command with no keys is left out.  After a keymap changes them
-[`CSceneView::KeysChanged`] says the new ones in the status.  A file can keep the view: [`CSceneCanvasDraw::GetView`]
-says where it is and [`CSceneCanvasDraw::SetView`] puts it back, a change kept for undoing as any other.  HCP65-Sculpt
-uses it.
+SceneViewLib shows a scene in a window.  [`SceneViewLib/SceneCanvasDraw.h`] draws a scene file with Vulkan or the
+rasteriser: R switches between them, and with no Vulkan 1.3 device it is the rasteriser.  It loops the scene's
+animations, and has a turntable view of its own ([`SceneViewLib/Turntable.h`]) that starts at the scene's first
+camera.  [`SceneViewLib/SceneView.h`] is the canvas with the view's mouse and keys.
 
-[`CModifierStackPanel`] (SceneViewLib) is a modifier stack beside a view, as 3ds Max's: a "Modifier list" combo box
-that adds the modifier chosen above the selected one, the stack with the last modifier at the top and "Mesh" at the
-bottom, each modifier's row with its on/off box (3ds Max's light bulb: a click on it doesn't select the row,
-[`CListContainer::SetControlsInRows`]), Remove, Up, Down and "Show end result", and a rollout of the selected
-modifier's settings, a number field, a check box or a combo box each, a distance as a percentage of the scene's radius (decision 28).  The
-mesh's rollout is its faces, corners, UV layers and skins.  It acts on every editor it's given
-([`CScene::GetMeshEditors`] gives a scene's), each modifier one object in all their stacks; after a change it calls its
-change event, for [`CSceneCanvasDraw::SceneChanged`], and posts the faces before and after and how long the stacks took.
-On WindowInputTester's scene page, Goober's 6,134 faces are 3,768 after edge collapse at its default in 8 ms (Release
-x64), so a change is made again on the window's thread.  How it was built is [`SceneViewLib/ModifierStackPlan.txt`].
-Its list is SupportLib's, 3ds Max's Modifier List ([`MakeListedMeshModifier`]); every listed modifier's settings are its
-parameters, so [`CopyListedMeshModifier`] can make another of a listed modifier's class with its parameters, for a thread
-that runs the copy while the first is changed (HCP65-Sculpt's bakes).
+With 3D Studio Max's navigation (SVB_Max), the view's keys are commands, View.* and Walk.*
+([`CSceneView::AddCommands`]), so a keymap can change them.  They are bound in the view's key contexts: "3D View",
+and "Walking" inside it while walking ([`CSceneView::AddContexts`]).  Walking's commands are held commands.  They
+are told when their keys go down and up, and how far they're pushed, so a controller's stick bound to one walks as
+fast as it's pushed ([`CCommand::GetValue`]).
 
-A program whose stacks start and end with modifiers of its own says how many ([`CModifierStackPanel::SetFixed`]), as
-HCP65-Sculpt's mesh a shape at the bottom and unwrap and bake it at the top.  The ones at the bottom are one row in the
-Mesh row's place, named as the program says ([`CModifierStackPanel::SetBaseName`]: Sculpt's is its shape's name), as 3ds
-Max shows a base object: no on/off box, not removed or moved, nothing added under it, and its rollout their parameters,
-numbered on from one modifier's to the next.  The ones at the top aren't listed, and the panel makes them always shown,
-so "Show end result" off still unwraps and bakes what it shows.  [`CModifierStackPanel::SetSize`] changes the size
-distances are shares of, for a scene that grows and shrinks (Sculpt's shapes).  A program whose meshes another thread
-makes turns the counts off ([`CModifierStackPanel::SetCountsShown`]): they ask the stacks for their outputs, which would
-make each again on the window's thread.  A program that changes the stacks itself, as Sculpt's undo puts back the
-modifiers a step had, says so ([`CModifierStackPanel::StacksChanged`]): the rows are made again from the stacks, the
-same row selected if there are as many (an undo of a parameter keeps its rollout) and the top one if not, and "Show
-end result" applied as it is, with no changed event, as it isn't
-a change of the panel's.
+A program with no keymap of its own puts the commands in its window's set ([`CSceneView::UseWindowCommands`]).  There
+is one such view to a set.  The mouse's drags aren't commands.  But the right button is one of Walk.Fall's keys, in
+the Walking context only, so it can be moved to another command or taken away.
+
+The view's help says the keys the commands have now, not the defaults, and leaves out a command with no keys:
+
+- [`CSceneView::AppendHelp`] is a line of it ("Z fits, Shift+Z undoes, ...").
+- While walking, the status says the walking keys ([`CSceneView::AppendWalkingHelp`]).  The most wanted come first,
+  the ways to walk and then Escape, as the end of the line may not show.
+- After a keymap changes the keys, [`CSceneView::KeysChanged`] says the new ones in the status.
+
+A file can keep the view: [`CSceneCanvasDraw::GetView`] says where it is, and [`CSceneCanvasDraw::SetView`] puts it
+back, a change kept for undoing as any other.  HCP65-Sculpt uses it.
+
+[`CModifierStackPanel`] (SceneViewLib) is a modifier stack beside a view, as 3ds Max's.  From the top, it has:
+
+- a "Modifier list" combo box, which adds the modifier chosen above the selected one;
+- the stack, with the last modifier at the top and "Mesh" at the bottom.  Each modifier's row has its on/off box
+  (3ds Max's light bulb: a click on it doesn't select the row, [`CListContainer::SetControlsInRows`]);
+- Remove, Up, Down and "Show end result";
+- a rollout of the selected modifier's settings: a number field, a check box or a combo box each.  A distance is shown
+  as a percentage of the scene's radius (decision 28).  The mesh's rollout is its faces, corners, UV layers and
+  skins.
+
+It acts on every editor it's given ([`CScene::GetMeshEditors`] gives a scene's), each modifier one object in all their
+stacks.  After a change it calls its change event, for [`CSceneCanvasDraw::SceneChanged`].  It posts the faces before
+and after, and how long the stacks took.  On WindowInputTester's scene page, Goober's 6,134 faces are 3,768 after
+edge collapse at its default, in 8 ms (Release x64).  So a change is made again on the window's thread.  How the panel
+was built is [`SceneViewLib/ModifierStackPlan.txt`].
+
+Its list is SupportLib's, 3ds Max's Modifier List ([`MakeListedMeshModifier`]).  Every listed modifier's settings
+are its parameters.  So [`CopyListedMeshModifier`] can make another of a listed modifier's class with its parameters,
+for a thread that runs the copy while the first is changed (HCP65-Sculpt's bakes).
+
+A program whose stacks start and end with modifiers of its own says how many ([`CModifierStackPanel::SetFixed`]).
+HCP65-Sculpt's stacks, for example, mesh a shape at the bottom, and unwrap and bake it at the top.
+
+- The ones at the bottom are one row in the Mesh row's place, named as the program says
+  ([`CModifierStackPanel::SetBaseName`]: Sculpt's is its shape's name).  This is how 3ds Max shows a base object.
+  The row has no on/off box, is not removed or moved, and nothing is added under it.  Its rollout is their
+  parameters, numbered on from one modifier's to the next.
+- The ones at the top aren't listed, and the panel makes them always shown.  So "Show end result" off still unwraps
+  and bakes what it shows.
+
+Three more calls are for programs such as Sculpt:
+
+- [`CModifierStackPanel::SetSize`] changes the size that distances are shares of, for a scene that grows and shrinks
+  (Sculpt's shapes).
+- A program whose meshes another thread makes turns the counts off ([`CModifierStackPanel::SetCountsShown`]).  The
+  counts ask the stacks for their outputs, which would make each again on the window's thread.
+- A program that changes the stacks itself says so ([`CModifierStackPanel::StacksChanged`]), as Sculpt's undo does
+  when it puts back the modifiers a step had.  The rows are made again from the stacks.  The same row is selected if
+  there are as many (an undo of a parameter keeps its rollout), and the top one if not.  "Show end result" is applied
+  as it is.  There is no changed event, as it isn't a change of the panel's.
 
 ### Picking
 
@@ -561,16 +604,23 @@ nodes and tests 2.85 of 6,134 faces, about 7,500 instructions against 775,000 te
 x64).  A disc of 720 slivers meeting at its centre and 300 strips 0.05 wide cost 15.6 faces a ray, most where the
 slivers meet, which no split of boxes in space parts, so boxes aren't split in space (SBVH).
 
-A rigid mesh's tree is in its own space and the ray is taken into it by the inverse of its connection's world matrix
-(scaled to about one first, as [`SFloat4x4::Inverse`] refuses a determinant under 1e-5): the distance along the ray is
-the same, and the faces keep the winding they were made with, so a mirrored mesh's front is its outside, as the
-renderers draw it.  A skinned mesh's tree is built in the bind pose and refitted to its pose from the leaves up
-([`CMeshFaceTree::RefitOrRebuild`]), which is exact; it's rebuilt once its boxes have grown past twice their built
-area ([`MESH_FACE_TREE_REBUILD`]), which Goober's walk never comes near (1.27 times at most).  It's posed only when
-the ray meets its box in the world, the union of a box for each skin matrix, of the corners weighted to it, moved by
-its palette matrix ([`SFloat32Bounds::AddTransformed`]): a posed corner is a weighted average of its matrices' moves
-of it, so the union holds the posed mesh.  A skinned mesh a matrix mirrors isn't drawn, so isn't picked.  Trees are
-kept from pick to pick for each instance mesh, rebuilt or refitted when the editor's counters say its output changed.
+A rigid mesh's tree is in its own space, and the ray is taken into it by the inverse of its connection's world
+matrix.  The matrix is scaled to about one first, as [`SFloat4x4::Inverse`] refuses a determinant under 1e-5.  The
+distance along the ray is the same.  The faces keep the winding they were made with, so a mirrored mesh's front is
+its outside, as the renderers draw it.
+
+A skinned mesh's tree is built in the bind pose and refitted to its pose from the leaves up
+([`CMeshFaceTree::RefitOrRebuild`]), which is exact.  It's rebuilt once its boxes have grown past twice their built
+area ([`MESH_FACE_TREE_REBUILD`]), which Goober's walk never comes near (1.27 times at most).
+
+A skinned mesh is posed only when the ray meets its box in the world.  That box is the union of a box for each skin
+matrix (the box of the corners weighted to the matrix, moved by its palette matrix,
+[`SFloat32Bounds::AddTransformed`]) and the box of any corners with no weights.  A posed corner is a weighted average
+of its matrices' moves of it, so the union holds the posed mesh.  A skinned mesh a matrix mirrors isn't drawn, so
+isn't picked.
+
+Trees are kept from pick to pick for each instance mesh.  They are rebuilt or refitted when the editor's counters say
+its output changed.
 
 A ray meets a triangle by the watertight test of Woop, Benthin and Wald (2013), its edge functions in float64, so a
 ray down an edge two faces share meets one of them, never neither ([`SFloat32Ray`], shapes.md's value geometry).
@@ -652,10 +702,10 @@ ray down an edge two faces share meets one of them, never neither ([`SFloat32Ray
     below green up.  A map made green up (Blender, OpenGL) needs its green inverted; a material's switch for it
     waits until there's one.
 
-27. A modifier stack panel goes on the right of the view, in SceneViewLib, a program only placing it
-    (2026-12-18).  Its modifiers are each one object shared by every editor it acts on, an instanced modifier, and it
-    acts on every mesh of the scene until meshes are picked, which is a plan of its own.  The modifiers it lists change
-    the mesh they're given; the source modifiers aren't in it.  Each modifier's settings are described by hand.
+27. A modifier stack panel goes on the right of the view, in SceneViewLib, a program only placing it (2026-12-18).
+    Its modifiers are each one object shared by every editor it acts on, an instanced modifier, and it acts on every
+    mesh of the scene until meshes are picked, which is a plan of its own.  The modifiers it lists change the mesh
+    they're given; the source modifiers aren't in it.  Each modifier's settings are described by hand.
 28. A distance is shown as a percentage of the scene's size, edge collapse's error over 0% to 50% of its radius
     (2026-12-18; 10% at first, widened the same day: "Extend edge collapse's Max error slider from 10% to 50%", as
     Goober goes from 960 faces at 10% to 760 at 50% and hardly further).  There is no target number of faces for edge
@@ -668,8 +718,8 @@ ray down an edge two faces share meets one of them, never neither ([`SFloat32Ray
     collision and closest faces.  It picks an instance mesh, one editor, whose stack the modifier panel shows
     ("Instance mesh"); what's picked is named in the status and shown by the panel, with no highlight in the renderers
     ("Status and panel"); only front faces are picked, as only they're drawn ("No, front only"); and the HCP65's
-    DRGView doesn't pick now ("Not now"), though the tree is SupportLib's, so it's tested on the 65C64 and the W65C816.
-    The plan that built it, MeshPickingPlan.txt, ended with the commit that deleted it.
+    DRGView doesn't pick now ("Not now"), though the tree is SupportLib's, so it's tested on the 65C64 and the
+    W65C816.  The plan that built it, MeshPickingPlan.txt, ended with the commit that deleted it.
 
 ## Not done
 
