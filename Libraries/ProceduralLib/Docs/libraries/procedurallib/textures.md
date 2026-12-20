@@ -126,8 +126,8 @@ height moves the surface it's on ([`CShapeDisplaced`]'s amount), and 0 for a bum
 
 ReadSolidMaterial refuses a file another version wrote, and its `pbOld` says so.  There are two kinds:
 
-- A file without field descriptions, written before y was up.  [`NamedObjectFileKind`] tells this before anything
-  is read.
+- A file without field descriptions, written before y was up: [`WriteSolidMaterial`] has written them since the
+  change that made the textures y up (2026-12-19).  [`NamedObjectFileKind`] tells this before anything is read.
 - A file holding a class that isn't as it was written with (StandardLib's
   [Objects](../standardlib/objects.md#files-that-describe-themselves)).
 
