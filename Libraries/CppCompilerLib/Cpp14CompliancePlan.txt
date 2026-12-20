@@ -1,5 +1,5 @@
-Status: in progress 2026-12-20 — A (clauses 2-16 swept and fixed), B2-B12, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B13-B16 added 2026-12-20, not built; D2 is left
-Next: B13-B16, when the user says to build them
+Status: in progress 2026-12-20 — A (clauses 2-16 swept and fixed), B2-B12, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B13-B17 added 2026-12-20, not built (B17 first: it miscompiles); D2 is left
+Next: B17, then B13-B16, when the user says to build them
 Waiting on the user: D2: how the standard libraries are come by (not planned; don't start unasked)
 
 C++14 compliance: where it stands and what is left
@@ -677,6 +677,23 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         c. exceptions.md's two paragraphs: the difference taken out of "Where the compiler differs".
         d. Checks: the whole TestCppCompilerLib, the 65 suites (look first for a pointer to a member function
            declared noexcept in the libraries), the IDE's checker over the solutions.
+  17. Not built, first of 13-17 (added 2026-12-20; I asked: "Add it to the compliance plan", found checking
+      objects.md's long paragraphs): wrong code.  Two units that each have a class of the same name in their unnamed
+      namespace share one vtable and one type info, though C++14 makes them two types ([basic.link] p4):
+        - the class's member functions are local to the unit (CCPPFunction, CPPFunction.cpp:376);
+        - its vtable is global and COMDAT (CCPPClassData, CPPClassData.cpp:98-110; only a class with no name gets a
+          local one), and so is its type info (AppendTypeInfoName's bShared);
+        - CCPPMangler::AppendScopeNames numbers the unnamed namespaces from 0 in each unit, so both are labelled
+          _Unnamed0__Hidden.
+      The linker keeps one vtable, whose entries name its own unit's local functions: the other unit's objects call
+      them, and typeid calls the two types equal.  Read in the code, not yet seen in a linked program.
+        a. A two-unit program first, to see it: a.cpp's and b.cpp's namespace { struct Hidden { virtual int F(); } }
+           returning 1 and 2, each unit making one and calling F, and comparing their typeids.
+        b. A class in an unnamed namespace (or a class nested in one) is written as a class with no name is: its
+           vtable and type info local to the unit, not global and not COMDAT.  Look for the other places that ask
+           IsUnnamed() alone for the same reason (the type info's name, RTTI comparison, the debug records).
+        c. Cases: the two-unit program in the 65 suites (both processors), and typeid of the two not equal.
+        d. objects.md's paragraph rewritten; the whole TestCppCompilerLib, the 65 suites, the IDE's checker.
 
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln
