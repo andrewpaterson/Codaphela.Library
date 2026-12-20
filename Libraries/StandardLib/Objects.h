@@ -45,7 +45,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 Ptr<CRoot> ORoot(void);
 
-//Every allocation says whether its object is saved or exists only while the program runs (TransientObjectsPlan.txt).
+//Every allocation says whether its object is saved or exists only while the program runs (objects.md).
 //The OL allocators take it as their first argument (an object making its own passes Lifetime()); OP's are persistent and
 //OT's transient, each an inline call of its OL one.  OL..Malloc makes and Inits; OL..NMalloc names it; OL..MallocHeld is
 //held before its Init runs, so what Init makes is made attached: pHolder is a Ptr field of an attached object;
@@ -74,7 +74,7 @@ template <class SpecificClass>
 Ptr<SpecificClass> OLNMallocNoI(ELifetime eLifetime, const char* szObjectName);
 
 //The old names state no lifetime (LT_Unstated): an object is transient if its class is.  They go, with LT_Unstated, when
-//every call is renamed to an OP or OT one (TransientObjectsPlan.txt step 7).
+//every call is renamed to an OP or OT one.
 template <class SpecificClass, typename ... Args>
 Ptr<SpecificClass> OMalloc(Args&& ... args);
 

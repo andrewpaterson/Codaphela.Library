@@ -730,7 +730,7 @@ void TestTransientObjectsAllocators(void)
 //
 // The old names state no lifetime: an object of a transient class made
 // with one is transient with no error, one of a saved class persistent.
-// Deleted with them (TransientObjectsPlan.txt step 7).
+// Deleted with them.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTransientObjectsUnstated(void)

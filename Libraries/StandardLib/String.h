@@ -204,7 +204,7 @@ public:
 //
 // A string made and Inited, as OLMalloc<CString>.  OPString's is
 // persistent and OTString's transient; OString states neither, and goes
-// with the old allocators (TransientObjectsPlan.txt step 7).
+// with the old allocators.
 //
 //////////////////////////////////////////////////////////////////////////
 template <typename ... Args>
