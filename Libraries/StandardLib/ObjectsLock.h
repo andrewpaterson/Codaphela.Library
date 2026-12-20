@@ -72,7 +72,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //it forwards to the object until the home thread's ObjectsCollect finds every other thread has come in since
 //(CObjects::FreeForwarders), so a registered thread that does nothing with objects keeps a hollow or two waiting.  The
 //Kill of a stored object (which leaves a hollow for what held it) is refused while another thread holds a Ptr to it,
-//and EvictInMemory while another thread holds any.  Flush, and the save of a dirty stored object as it is freed, read
+//and UnloadAll while another thread holds any.  Flush, and the save of a dirty stored object as it is freed, read
 //its fields: an object whose fields other threads write has a CObjectsFieldsLock of its own, which its class returns
 //from FieldsLock (every save holds it round the whole save) and its threads take round what they write to its fields;
 //or the program flushes between jobs.  Flush takes an object's fields lock before the object system's lock, the order

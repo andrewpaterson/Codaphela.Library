@@ -1069,9 +1069,13 @@ bool CObjects::LoadForward(CBaseObject* pcStart, CArrayOIndex* paoiLoaded, size 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Empties memory, as a restart would without closing the database:
+// everything that needs saving is saved, then every object is freed,
+// transient ones too (unsaved).  What is used next is loaded again.
+// It isn't eviction to make room: nothing in memory survives it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CObjects::EvictInMemory(void)
+bool CObjects::UnloadAll(void)
 {
 	OBJECTS_WRITE();
 

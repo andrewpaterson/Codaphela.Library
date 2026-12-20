@@ -379,7 +379,7 @@ void TestObjectsEvict(void)
 	AssertLong(6, pcDatabase->NumNames());
 	AssertLong(9, pcDatabase->NumIndicesCached());
 
-	bResult = gcObjects.EvictInMemory();
+	bResult = gcObjects.UnloadAll();
 	AssertTrue(bResult);
 	AssertLong(0, gcObjects.NumMemoryIndexes());
 	AssertLong(0, gcObjects.NumMemoryNames());
@@ -401,7 +401,7 @@ void TestObjectsEvict(void)
 
 	bResult = ObjectsFlush();
 	AssertTrue(bResult);
-	bResult = gcObjects.EvictInMemory();
+	bResult = gcObjects.UnloadAll();
 	AssertTrue(bResult);
 
 	//AssertLong(0, pcDatabase->NumIndicesCached());
@@ -587,7 +587,7 @@ void TestObjectDehollowfication(void)
 	
 	bResult = ObjectsFlush();
 	AssertTrue(bResult);
-	bResult = gcObjects.EvictInMemory();
+	bResult = gcObjects.UnloadAll();
 	AssertTrue(bResult);
 
 	AssertLong(9, pcDatabase->NumIndices());
@@ -674,7 +674,7 @@ void TestObjectsFlushClearGetByOid(void)
 
 	bResult = ObjectsFlush();
 	AssertTrue(bResult);
-	bResult = gcObjects.EvictInMemory();
+	bResult = gcObjects.UnloadAll();
 	AssertTrue(bResult);
 	AssertLong(3, pcDatabase->NumIndices());
 
@@ -733,7 +733,7 @@ void TestObjectsFlushClearGetByName(void)
 
 	bResult = ObjectsFlush();
 	AssertTrue(bResult);
-	bResult = gcObjects.EvictInMemory();
+	bResult = gcObjects.UnloadAll();
 	AssertTrue(bResult);
 	AssertLong(3, pcDatabase->NumIndices());
 	AssertLong(2, pcDatabase->NumNames());
@@ -779,7 +779,7 @@ void TestObjectsFlushRemovesStackPointers(void)
 
 	bResult = ObjectsFlush();
 	AssertTrue(bResult);
-	bResult = gcObjects.EvictInMemory();
+	bResult = gcObjects.UnloadAll();
 	AssertTrue(bResult);
 	AssertLong(2, pcDatabase->NumIndices());
 

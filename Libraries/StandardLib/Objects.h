@@ -202,7 +202,7 @@ public:
 
 						CSequenceConnection*	GetIndexGenerator(void) const;
 						CNamedIndexedObjects*	GetMemory(void);
-						bool					EvictInMemory(void);
+						bool					UnloadAll(void);
 
 						CBaseObject*			Dehollow(OIndex oi);
 						CBaseObject*			Dehollow(const char* szObjectName);

@@ -211,7 +211,7 @@ thread may have read the hollow's address in `operator->` and not yet called int
   [`CPointer::UnsafePointTo`], a collection's elements, and an index object's values through
   [`IndexTreeCopyData`], 2026-12-08); a pointer's load is an acquire.  On x86-64 these are the
   instructions used before.  Dereference no longer writes back what a load answered.
-- Eviction ([`CObjects::EvictInMemory`]) is refused while another thread holds any stack pointer: in practice it is
+- Unloading everything ([`CObjects::UnloadAll`]) is refused while another thread holds any stack pointer: in practice it is
   done between jobs.  The Kill of a held stored object is refused while another thread holds a stack pointer to it
   or one of its embedded objects ([`CObjects::ValidateNoOtherThreadHolds`]).
 

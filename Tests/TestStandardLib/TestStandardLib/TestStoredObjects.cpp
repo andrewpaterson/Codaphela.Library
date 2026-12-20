@@ -189,7 +189,7 @@ void TestStoredObjectsEvict(void)
 	pDoor = NULL;
 	pWindow = NULL;
 	pRoot = NULL;
-	AssertTrue(gcObjects.EvictInMemory());
+	AssertTrue(gcObjects.UnloadAll());
 	pTransient = NULL;
 	AssertLong(0, gcObjects.NumMemoryIndexes());
 	AssertLong(iNumIndices + 1, sStore.pcDatabase->NumIndices());

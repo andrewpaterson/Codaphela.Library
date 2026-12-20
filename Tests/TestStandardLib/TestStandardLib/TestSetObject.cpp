@@ -713,7 +713,7 @@ void TestSetObjectObjectInternalSerialisation(size uiNumSetItems)
 
 	bResult = ObjectsFlush();
 	AssertTrue(bResult);
-	bResult = gcObjects.EvictInMemory();
+	bResult = gcObjects.UnloadAll();
 	AssertTrue(bResult);
 
 	AssertLong(uiNumSetItems + 3LL, pcDatabase->NumIndices());

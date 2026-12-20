@@ -285,7 +285,7 @@ void TestEmbeddedObjectKill(void)
 	AssertLong(6, gcUnknowns.NumElements());
 
 	ObjectsFlush();
-	gcObjects.EvictInMemory();
+	gcObjects.UnloadAll();
 
 	AssertLong(0, gcObjects.GetMemory()->NumIndexed());
 	AssertLong(0, gcUnknowns.NumElements());
@@ -326,7 +326,7 @@ void TestEmbeddedObjectContainerDehollowfication(void)
 
 	bResult = ObjectsFlush();
 	AssertTrue(bResult);
-	bResult = gcObjects.EvictInMemory();
+	bResult = gcObjects.UnloadAll();
 	AssertTrue(bResult);
 
 	ObjectsFlush();
@@ -419,7 +419,7 @@ void TestEmbeddedObjectPointTo(void)
 
 	bResult = ObjectsFlush();
 	AssertTrue(bResult);
-	bResult = gcObjects.EvictInMemory();
+	bResult = gcObjects.UnloadAll();
 	AssertTrue(bResult);
 
 	ObjectsFlush();

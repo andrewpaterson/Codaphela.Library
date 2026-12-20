@@ -92,7 +92,7 @@ The design
       CCollection and the four collections: every method that adds, removes, replaces or clears members, and the
         stack-held collection's construction and destruction.
       Weak<M> and CArrayWeakObject: Get, assignment, Compact.
-      CObjects: Malloc, Get, GetPossiblyHollow, Contains, Root, Flush, Discard, Destroy, LoadForward, EvictInMemory,
+      CObjects: Malloc, Get, GetPossiblyHollow, Contains, Root, Flush, Discard, Destroy, LoadForward, UnloadAll,
         Dehollow, Remove, the free-object calls, iteration, the dumps and validators.
       CBaseObject: Kill, SetDirty/LogicalDirty/SetFlag, the stack CObject's destructor path (R).
     Recursive because Free() and Init() run user code that comes back in.  CMutex is not recursive, and gcLogger has
@@ -277,7 +277,7 @@ The audit (step 8)
 
   CObjects, and the functions beside it
     W  Malloc, Get (all), GetPossiblyHollow, Root, Dehollow, Flush, Discard, Destroy (both), LoadForward,
-       GetStoredHeapFroms, ForceSave, EvictInMemory, Remove (both), LogicalDirty, FreeObjects, AddFreeObject,
+       GetStoredHeapFroms, ForceSave, UnloadAll, Remove (both), LogicalDirty, FreeObjects, AddFreeObject,
        RemoveFreeObject, ValidateObjectsConsistency, ValidateEmpty, ValidateNoDirty, PrintGraph and
        PrintStackPointers (they mark what they have visited), Collect; OMalloc, ONMalloc, OMallocNoI, ONMallocNoI,
        ORoot, ObjectsFlush, ObjectsDiscard, ObjectsValidate, ObjectsDump, ObjectsCollect.
@@ -563,7 +563,7 @@ Forwarding hollows (step 24, planned and built 2026-11-18)
          one (it is skipped, or seen twice), and no lock of the user's can stop that: a load is somebody's read.
 
   What doesn't change
-    EvictInMemory evicts everything in memory, so it stays between jobs (refused while another thread holds a stack
+    UnloadAll evicts everything in memory, so it stays between jobs (refused while another thread holds a stack
     pointer).  Evicting part of memory while threads run (the game's paging) needs a design of its own: an object
     another thread is using mustn't be evicted, and the only sign of that the object system sees is a stack Ptr.
     The Kill of a stored object (it leaves a hollow behind for its holders): step 13 refuses it while another thread
@@ -996,11 +996,11 @@ Steps
          +0.1%.  Asking the forwarders on every PointToInside had cost 5 instructions a copy (and 30 while it stopped
          PointToInside being inlined), which is why only the locked ways in ask.
       f. Decision 4 lifted: ValidateStoredOnOneThread and the Debug writer rule gone, the Kill refusal narrowed,
-         EvictInMemory's kept.  The contract gets its rule for Flush (above).
+         UnloadAll's kept.  The contract gets its rule for Flush (above).
          Done 2026-11-18.  ValidateStoredOnOneThread, IsStoredOrHollow and the Debug rule that left a stored object's
          pointers to writers are gone.  The Kill of a stored object that is still held is refused while another thread
          holds a stack pointer to it or to one of its embedded objects (CObjects::ValidateNoOtherThreadHolds(szMethod,
-         pcObject)), not while it holds any; EvictInMemory's refusal is as it was.  A forwarder is unattached (its
+         pcObject)), not while it holds any; UnloadAll's refusal is as it was.  A forwarder is unattached (its
          distance to the root), and the Debug build says if one is pointed to when it is freed.  The contract has the
          Flush rule, and ObjectsLock.h says what threads may do with stored objects.
       g. Proved: the mutation harness over the new pieces (a hollow freed at once, Dehollow reading before it locks, a
@@ -1860,7 +1860,7 @@ Steps
       first program.
       The problem.  Four of threads.md's Not done items only matter to a program whose threads share stored objects,
       and no program does yet (none calls ObjectsInit with a CDataConnection):
-        Evicting part of memory while threads run.  Today EvictInMemory is refused while another thread holds any
+        Evicting part of memory while threads run.  Today UnloadAll is refused while another thread holds any
           Ptr, and a stored object's Kill while another holds one to it (ThreadStackFromsHas says which).
         A worker with a database of its own: a worker's object system over a CReadTransaction's snapshot
           (CodabaseTransactions.txt), where decision 13 gives a worker none.
@@ -2172,7 +2172,7 @@ Steps
       Where objects are saved today, all with the object system's lock held:
         CObjects::Flush, each dirty object's CBaseObject::Flush (ObjectsFlush, a program's save).
         CBaseObject::Flush called on one object (a program's).
-        CObjects::EvictInMemory's SaveDirtyInMemory (refused while another thread holds a stack Ptr: step 33).
+        CObjects::UnloadAll's SaveDirtyInMemory (refused while another thread holds a stack Ptr: step 33).
         CObjects::Destroy, the objects changed by destroying others saved (Objects.cpp, inside a Kill of a stored
           object, a writer begun by the program).
         CObjects::SaveStoredDirty, a dirty stored object saved as it is freed (RemoveBatch and WaitToBeFreed, inside

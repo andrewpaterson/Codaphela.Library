@@ -1608,7 +1608,7 @@ static void TestObjectsThreadsEveryObjectsWayIn(void)
 	pStored = NULL;
 	pOther = NULL;
 	pRoot = NULL;
-	AssertWayIn(bResult = gcObjects.EvictInMemory());
+	AssertWayIn(bResult = gcObjects.UnloadAll());
 	AssertTrue(bResult);
 	pRoot = gcObjects.Root();
 	AssertSize(3, pRoot->NumObjects());  //The two and the free objects.
@@ -1619,7 +1619,7 @@ static void TestObjectsThreadsEveryObjectsWayIn(void)
 	AssertFalse(pFound.IsHollow());
 	pFound = NULL;
 	pRoot = NULL;
-	gcObjects.EvictInMemory();
+	gcObjects.UnloadAll();
 	pRoot = gcObjects.Root();
 	AssertSize(3, pRoot->NumObjects());  //The two and the free objects.
 	pFound = gcObjects.GetPossiblyHollow(oiStored);
@@ -1629,7 +1629,7 @@ static void TestObjectsThreadsEveryObjectsWayIn(void)
 	AssertFalse(pFound.IsHollow());
 	pFound = NULL;
 	pRoot = NULL;
-	gcObjects.EvictInMemory();
+	gcObjects.UnloadAll();
 	pRoot = gcObjects.Root();
 	AssertSize(3, pRoot->NumObjects());  //The two and the free objects.
 	pFound = gcObjects.GetPossiblyHollow(oiStored);
@@ -1764,7 +1764,7 @@ void TestObjectsThreadsStoredObjects(void)
 	{
 		ThreadYield();
 	}
-	AssertFalse(gcObjects.EvictInMemory());
+	AssertFalse(gcObjects.UnloadAll());
 	AtomicStore(&giTestObjectsThreadsRelease, 1);
 	cThread.Join();
 	cThread.Kill();
@@ -1774,7 +1774,7 @@ void TestObjectsThreadsStoredObjects(void)
 	//With the other thread gone its objects can be evicted, and are there to be loaded again.
 	AssertString("kept", pStored->Text());
 	pStored = NULL;
-	AssertTrue(gcObjects.EvictInMemory());
+	AssertTrue(gcObjects.UnloadAll());
 	AssertLong(0, gcObjects.NumMemoryIndexes());
 	pStored = gcObjects.Get<CString>("Stored");
 	AssertTrue(pStored.IsNotNull());
@@ -2011,7 +2011,7 @@ void TestObjectsThreadsKeptStackFromOfHollow(void)
 	ORoot()->Add(pStored);
 	pStored = NULL;
 	AssertTrue(ObjectsFlush());
-	AssertTrue(gcObjects.EvictInMemory());
+	AssertTrue(gcObjects.UnloadAll());
 	AssertLong(0, gcObjects.NumMemoryIndexes());
 	AssertTrue(ObjectsLocking(true));
 
@@ -2129,7 +2129,7 @@ void TestObjectsThreadsForwardingHollow(void)
 	pStored = NULL;
 	pRoot = NULL;
 	AssertTrue(ObjectsFlush());
-	AssertTrue(gcObjects.EvictInMemory());
+	AssertTrue(gcObjects.UnloadAll());
 	AssertTrue(ObjectsLocking(true));
 
 	TestObjectsThreadsComesInStart(&sSteps);
@@ -2265,7 +2265,7 @@ static int TestObjectsThreadsStoredRound(NativeThreadFunction fRun, NativeThread
 {
 	int		iErrors;
 
-	AssertTrue(gcObjects.EvictInMemory());
+	AssertTrue(gcObjects.UnloadAll());
 	AssertTrue(ObjectsLocking(true));
 	gfTestObjectsThreadsWaiting = fWaiting;
 	iErrors = TestObjectsRunThreads(fRun, fLast, NULL, NULL, NULL);
@@ -2638,7 +2638,7 @@ void TestObjectsThreadsKillStoredHeld(void)
 	pOther = NULL;
 	pHolders = NULL;
 	AssertTrue(ObjectsFlush());
-	AssertTrue(gcObjects.EvictInMemory());
+	AssertTrue(gcObjects.UnloadAll());
 	AssertTrue(ObjectsLocking(true));
 
 	sSteps.iAsked = 0;
@@ -3354,7 +3354,7 @@ void TestObjectsThreadsWorkersAdoptStored(void)
 
 	uiObjects = gcObjects.NumMemoryIndexes();
 	AssertTrue(ObjectsFlush());
-	AssertTrue(gcObjects.EvictInMemory());
+	AssertTrue(gcObjects.UnloadAll());
 	for (i = 0; i < TEST_OBJECTS_THREADS; i++)
 	{
 		szName.Init();
@@ -3657,7 +3657,7 @@ void TestObjectsThreadsAssignUnderFieldsLock(void)
 	AssertSize(0, uiDirty);
 
 	//What was saved is the last of every field.
-	AssertTrue(gcObjects.EvictInMemory());
+	AssertTrue(gcObjects.UnloadAll());
 	uiWrong = 0;
 	for (i = 0; i < TEST_OBJECTS_THREADS; i++)
 	{
@@ -3712,7 +3712,7 @@ void TestObjectsThreadsAssignWhileSaved(void)
 		AssertTrue(pBumped->IsDirty());
 		AssertTrue(ObjectsFlush());
 	}
-	AssertTrue(gcObjects.EvictInMemory());
+	AssertTrue(gcObjects.UnloadAll());
 	{
 		Ptr<CTestThreadBumped>	pBumped;
 
@@ -3954,7 +3954,7 @@ void TestObjectsThreadsPointUnderFieldsLock(void)
 	AssertSize(0, uiWrong);
 	AssertSize(0, uiDirty);
 
-	AssertTrue(gcObjects.EvictInMemory());
+	AssertTrue(gcObjects.UnloadAll());
 	uiWrong = 0;
 	for (i = 0; i < TEST_OBJECTS_THREADS; i++)
 	{
@@ -4205,7 +4205,7 @@ void TestObjectsThreadsDestroyLeavesChanged(void)
 		ORoot()->Add(pHolder);
 	}
 	AssertTrue(ObjectsFlush());
-	AssertTrue(gcObjects.EvictInMemory());
+	AssertTrue(gcObjects.UnloadAll());
 
 	{
 		Ptr<CTestThreadLocked>	pHolder;
@@ -4224,7 +4224,7 @@ void TestObjectsThreadsDestroyLeavesChanged(void)
 		AssertFalse(pHolder->IsDirty());
 		AssertInt(1, AtomicLoad(&giTestObjectsLockedSaves));
 	}
-	AssertTrue(gcObjects.EvictInMemory());
+	AssertTrue(gcObjects.UnloadAll());
 
 	{
 		Ptr<CTestThreadLocked>	pHolder;
@@ -4323,7 +4323,7 @@ void TestObjectsThreadsFieldsLockSaveWaits(void)
 	//TestObjectsThreadsEndStored asserts no thread errors at all; this test made one on purpose.
 	gcObjects.EnableValidation();
 	gcObjects.ValidateObjectsConsistency();
-	AssertTrue(gcObjects.EvictInMemory());
+	AssertTrue(gcObjects.UnloadAll());
 	{
 		Ptr<CTestThreadLocked>	pLocked;
 

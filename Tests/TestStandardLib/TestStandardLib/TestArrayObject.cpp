@@ -950,7 +950,7 @@ void TestArrayObjectInternalSerialisation(size uiNumArrayItems)
 
 	bResult = ObjectsFlush();
 	AssertTrue(bResult);
-	bResult = gcObjects.EvictInMemory();
+	bResult = gcObjects.UnloadAll();
 	AssertTrue(bResult);
 
 	AssertLong(uiNumArrayItems + 3LL, pcDatabase->NumIndices());

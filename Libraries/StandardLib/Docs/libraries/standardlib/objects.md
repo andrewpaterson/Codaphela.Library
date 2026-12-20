@@ -281,7 +281,7 @@ called and its pointers cleared in Nes order, then its froms dropped.
 
 ### Shutting down
 
-[`ObjectsKill`] (through [`CObjects::Kill`]) and [`CObjects::EvictInMemory`] free everything in memory as one batch,
+[`ObjectsKill`] (through [`CObjects::Kill`]) and [`CObjects::UnloadAll`] free everything in memory as one batch,
 with [`CObjects::FreeAllInKillOrder`]: the kill order is calculated before anything is freed (freeing clears the Nes
 pointers it looks for), dependants are freed before Nes pointed to objects, nothing is deallocated until every object
 has been freed, and removals started meanwhile are queued on the removal context.  Before 2026-11-03 these freed in

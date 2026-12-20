@@ -569,7 +569,7 @@ void TestObjectFreeOrderingObjectsKill(bool bHolderFirst)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestObjectFreeOrderingEvictInMemory(bool bHolderFirst)
+void TestObjectFreeOrderingUnloadAll(bool bHolderFirst)
 {
 	STestObjectFreedNotifier	sFreeNotifierObject;
 	STestObjectFreedNotifier	sFreeNotifierHolder;
@@ -584,7 +584,7 @@ void TestObjectFreeOrderingEvictInMemory(bool bHolderFirst)
 	AssertFalse(sFreeNotifierObject.bFreed);
 	AssertFalse(sFreeNotifierHolder.bFreed);
 
-	gcObjects.EvictInMemory();
+	gcObjects.UnloadAll();
 
 	AssertTrue(sFreeNotifierObject.bFreed);
 	AssertTrue(sFreeNotifierHolder.bFreed);
@@ -1046,8 +1046,8 @@ void TestObjectFreeOrdering(void)
 	TestObjectFreeOrderingNestedRemovalReusedAddress();
 	TestObjectFreeOrderingObjectsKill(false);
 	TestObjectFreeOrderingObjectsKill(true);
-	TestObjectFreeOrderingEvictInMemory(false);
-	TestObjectFreeOrderingEvictInMemory(true);
+	TestObjectFreeOrderingUnloadAll(false);
+	TestObjectFreeOrderingUnloadAll(true);
 	TestObjectFreeOrderingObjectsKillNestedRemoval();
 	TestObjectFreeOrderingDiscoveryOrder();
 	TestObjectFreeOrderingNesChain();

@@ -135,7 +135,7 @@ saved.  [`CBaseObject::NeedsSaving`] is the one rule:
 |---|---|
 | [`ObjectsFlush`] ([`CObjects::Flush`]) | Each that needs saving is saved and marked clean, then the connection is flushed.  With no data connection, dirty objects that can find the root are just marked clean. |
 | Freed ([`CObjects::RemoveBatch`]: garbage collection, Kill) | A stored one is saved first ([`CObjects::SaveStoredDirty`]).  One that never reached the database is freed unsaved. |
-| [`CObjects::EvictInMemory`] | Everything that needs saving is saved ([`CObjects::SaveDirtyInMemory`]), then everything is freed. |
+| [`CObjects::UnloadAll`] | Everything that needs saving is saved ([`CObjects::SaveDirtyInMemory`]), then everything is freed. |
 | [`ObjectsKill`] | Nothing is saved.  [`CObjects::ValidateNoDirty`] logs any object that still needs saving: [`ObjectsFlush`] or [`ObjectsDiscard`] (every object marked clean, changes thrown away) comes first. |
 | Write-through ([`IWT_Yes`]) | [`CObjects::LogicalDirty`] saves each object as soon as it changes. |
 

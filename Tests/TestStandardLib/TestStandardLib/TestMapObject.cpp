@@ -1234,7 +1234,7 @@ void TestMapObjectInternalSerialisation(size uiNumMapItems)
 
 	bResult = ObjectsFlush();
 	AssertTrue(bResult);
-	bResult = gcObjects.EvictInMemory();
+	bResult = gcObjects.UnloadAll();
 	AssertTrue(bResult);
 
 	AssertLong(uiNumMapItems + uiNumMapItems / 2 + 3, pcDatabase->NumIndices());
