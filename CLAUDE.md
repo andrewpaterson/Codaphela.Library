@@ -33,6 +33,14 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
   plan for the documentation.  Read a library's design pages before changing it.
 - A design page's main classes name it in their headers, one line above the class, `//Design page: Docs/...`
   (`DocsPlan.txt` G1); a new design page adds it to its own.
+- A class's description, `Name.md` beside `Name.h` (a `##` section a class, a `###` section a member), is made into
+  its class page on the website; `../HCP65/Website/DocsPlan.txt` J8 is their standard, and only the classes the user
+  names as stable are described.  Before writing or changing a member's description, read its body, then ask the index
+  for the uses of what it touches, the fields it writes and the members it calls or is called by (`hcp65index -usages
+  <members> <solution.sln>`; `../HCP65-IDE/HCP65IDE/HCP65IDE/Docs/ide/analysis.md`, "Finding what a member's
+  description depends on"), and read those bodies too, as far as the effect the text will describe.  Each verb says
+  what the member's own body does (sets, adds, returns, frees); an effect elsewhere is named as the code that has it
+  ("CMaps::Blit draws it").  A claim the code doesn't settle is marked as unsettled, not written as fact (J9).
 - Name code in a page with a reference: [`CTextArea`], [`CTextArea::ReplaceRanges`], [`CShape::Init(int)`] or
   [`BaseLib/Chars.h`].  The site build links it to its line on GitHub and fails on one that names nothing; a plain
   `CTextArea` naming a real class is a warning.  A span that isn't C++ but looks it is written `#!text abs`.  A macro
