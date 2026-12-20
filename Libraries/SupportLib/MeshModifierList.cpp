@@ -44,17 +44,17 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 // parameters to their defaults.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CMeshModifier> MakeMeshCornerMerge(void) { return OMalloc<CMeshCornerMerge>(0.0f); }
-static Ptr<CMeshModifier> MakeMeshEdgeCollapse(void) { return OMalloc<CMeshEdgeCollapse>(0.0f, 0.0f, 0.0f, 0.0f); }
-static Ptr<CMeshModifier> MakeMeshFixReversed(void) { return OMalloc<CMeshFixReversed>(); }
-static Ptr<CMeshModifier> MakeMeshFlatFaces(void) { return OMalloc<CMeshFlatFaces>(); }
-static Ptr<CMeshModifier> MakeMeshMergeNormals(void) { return OMalloc<CMeshMergeNormals>(0.0f); }
-static Ptr<CMeshModifier> MakeMeshQuantise(void) { return OMalloc<CMeshQuantise>((int32)MESH_QUANTISE_NONE, (int32)MESH_QUANTISE_NONE, (int32)MESH_QUANTISE_NONE); }
-static Ptr<CMeshModifier> MakeMeshRemoveDegenerate(void) { return OMalloc<CMeshRemoveDegenerate>(); }
-static Ptr<CMeshModifier> MakeMeshSmoothFaces(void) { return OMalloc<CMeshSmoothFaces>(); }
-static Ptr<CMeshModifier> MakeMeshSmoothGroups(void) { return OMalloc<CMeshSmoothGroups>(1u); }
-static Ptr<CMeshModifier> MakeMeshUnwrap(void) { return OMalloc<CMeshUnwrap>(SCENE_TEXEL_DENSITY); }
-static Ptr<CMeshModifier> MakeMeshWeldCorners(void) { return OMalloc<CMeshWeldCorners>(); }
+static Ptr<CMeshModifier> MakeMeshCornerMerge(ELifetime eLifetime) { return OLMalloc<CMeshCornerMerge>(eLifetime, 0.0f); }
+static Ptr<CMeshModifier> MakeMeshEdgeCollapse(ELifetime eLifetime) { return OLMalloc<CMeshEdgeCollapse>(eLifetime, 0.0f, 0.0f, 0.0f, 0.0f); }
+static Ptr<CMeshModifier> MakeMeshFixReversed(ELifetime eLifetime) { return OLMalloc<CMeshFixReversed>(eLifetime); }
+static Ptr<CMeshModifier> MakeMeshFlatFaces(ELifetime eLifetime) { return OLMalloc<CMeshFlatFaces>(eLifetime); }
+static Ptr<CMeshModifier> MakeMeshMergeNormals(ELifetime eLifetime) { return OLMalloc<CMeshMergeNormals>(eLifetime, 0.0f); }
+static Ptr<CMeshModifier> MakeMeshQuantise(ELifetime eLifetime) { return OLMalloc<CMeshQuantise>(eLifetime, (int32)MESH_QUANTISE_NONE, (int32)MESH_QUANTISE_NONE, (int32)MESH_QUANTISE_NONE); }
+static Ptr<CMeshModifier> MakeMeshRemoveDegenerate(ELifetime eLifetime) { return OLMalloc<CMeshRemoveDegenerate>(eLifetime); }
+static Ptr<CMeshModifier> MakeMeshSmoothFaces(ELifetime eLifetime) { return OLMalloc<CMeshSmoothFaces>(eLifetime); }
+static Ptr<CMeshModifier> MakeMeshSmoothGroups(ELifetime eLifetime) { return OLMalloc<CMeshSmoothGroups>(eLifetime, 1u); }
+static Ptr<CMeshModifier> MakeMeshUnwrap(ELifetime eLifetime) { return OLMalloc<CMeshUnwrap>(eLifetime, SCENE_TEXEL_DENSITY); }
+static Ptr<CMeshModifier> MakeMeshWeldCorners(ELifetime eLifetime) { return OLMalloc<CMeshWeldCorners>(eLifetime); }
 
 
 //The list, in its names' order.
@@ -103,7 +103,7 @@ const SMeshModifierListItem* GetListedMeshModifier(int32 iIndex)
 // NULL past the last.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMeshModifier> MakeListedMeshModifier(int32 iIndex, float64 fSize)
+Ptr<CMeshModifier> MakeListedMeshModifier(ELifetime eLifetime, int32 iIndex, float64 fSize)
 {
 	const SMeshModifierListItem*	psItem;
 	Ptr<CMeshModifier>				pModifier;
@@ -114,7 +114,7 @@ Ptr<CMeshModifier> MakeListedMeshModifier(int32 iIndex, float64 fSize)
 		return NULL;
 	}
 
-	pModifier = psItem->fMake();
+	pModifier = psItem->fMake(eLifetime);
 	pModifier->SetParameterDefaults(fSize);
 	return pModifier;
 }
@@ -145,7 +145,7 @@ const char* GetMeshModifierName(CMeshModifier* pcModifier)
 // the modifier's.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMeshModifier> CopyListedMeshModifier(CMeshModifier* pcModifier)
+Ptr<CMeshModifier> CopyListedMeshModifier(ELifetime eLifetime, CMeshModifier* pcModifier)
 {
 	Ptr<CMeshModifier>	pCopy;
 	size				uiIndex;
@@ -158,7 +158,7 @@ Ptr<CMeshModifier> CopyListedMeshModifier(CMeshModifier* pcModifier)
 		return NULL;
 	}
 
-	pCopy = gasMeshModifierList[uiIndex].fMake();
+	pCopy = gasMeshModifierList[uiIndex].fMake(eLifetime);
 	iNumParameters = pcModifier->NumParameters();
 	for (i = 0; i < iNumParameters; i++)
 	{

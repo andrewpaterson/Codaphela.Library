@@ -97,7 +97,7 @@ bool SaveSFT(Ptr<CImage> pImage, char* szFilename, bool bForceTransparent, lsize
 	}
 
 	cRGBTo8bit.Init();
-	pImage = cRGBTo8bit.Modify(&pImage);
+	pImage = cRGBTo8bit.Modify(LT_Transient, &pImage);
 	cRGBTo8bit.Kill();
 
 	if (pImage.IsNull())
@@ -578,7 +578,7 @@ bool SaveSFTContainer(Ptr<CArrayImageCel> pImageCels, CFileBasic* pcDiskBasic)
 		if (pExisting.IsNull())
 		{
 			cRGBTo8bit.Init();
-			pConverted = cRGBTo8bit.Modify(&pImage);
+			pConverted = cRGBTo8bit.Modify(LT_Transient, &pImage);
 			if (pConverted.IsNull())
 			{
 				cMap.Kill();

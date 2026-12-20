@@ -19,7 +19,7 @@ void TestImageModifierStack1(void)
 {
 	CImageModifierStack		cStack;
 	
-	Ptr<CImage> pcBak = ReadImage("Input/Adelle.png", IT_Unknown, true);
+	Ptr<CImage> pcBak = ReadImage(LT_Persistent, "Input/Adelle.png", IT_Unknown, true);
 	AssertTrue(pcBak.IsNotNull());
 
 	Ptr<CImage> pcImage = OMallocNoI<CImage>();
@@ -76,19 +76,19 @@ void TestImageResamplerPowerOf2(void)
 	pSource->Black();
 
 	cResampler.Init(IR_NearestNeighbour, RS_Up);
-	pDest = cResampler.Modify(pSource);
+	pDest = cResampler.Modify(LT_Persistent, pSource);
 	AssertInt((int32)32, pDest->GetWidth());
 	AssertInt((int32)16, pDest->GetHeight());
 	cResampler.Kill();
 
 	cResampler.Init(IR_NearestNeighbour, RS_Down);
-	pDest = cResampler.Modify(pSource);
+	pDest = cResampler.Modify(LT_Persistent, pSource);
 	AssertInt((int32)16, pDest->GetWidth());
 	AssertInt((int32)8, pDest->GetHeight());
 	cResampler.Kill();
 
 	cResampler.Init(IR_NearestNeighbour, RS_Auto);
-	pDest = cResampler.Modify(pSource);
+	pDest = cResampler.Modify(LT_Persistent, pSource);
 	AssertInt((int32)16, pDest->GetWidth());
 	AssertInt((int32)16, pDest->GetHeight());
 	cResampler.Kill();
@@ -96,7 +96,7 @@ void TestImageResamplerPowerOf2(void)
 	//An image that is already a power of two in size is returned as it is.
 	pSquare = OMalloc<CImage>(16, 8, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	cResampler.Init(IR_NearestNeighbour, RS_Up);
-	pDest = cResampler.Modify(pSquare);
+	pDest = cResampler.Modify(LT_Persistent, pSquare);
 	AssertTrue(pDest.Object() == pSquare.Object());
 	cResampler.Kill();
 

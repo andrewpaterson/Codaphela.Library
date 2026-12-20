@@ -17,10 +17,10 @@ void TestImageGreyToRGB1(void)
 
 	CImageGreyToRGB		cGreyToRGB;
 
-	Ptr<CImage> pcImage = ReadImage("Input/basn0g08.png");
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, "Input/basn0g08.png");
 
 	cGreyToRGB.Init();
-	cGreyToRGB.Modify(pcImage);
+	cGreyToRGB.Modify(LT_Persistent, pcImage);
 	cGreyToRGB.Kill();
 
 	WriteImage(pcImage, "Output/GreyToRGB.raw");

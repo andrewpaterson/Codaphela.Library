@@ -65,7 +65,7 @@ public:
 	float64			GetSample(lsize uiFrame, size uiChannelIndex);
 	bool			GetSamples(size uiChannelIndex, lsize uiFirstFrame, lsize uiNumFrames, float64* pfDest);
 	lsize			Play(size uiChannelIndex, lsize uiPosition, lsize uiNumFrames, float64* pfDest);
-	Ptr<CSound>		ToSound(void);
+	Ptr<CSound>		ToSound(ELifetime eLifetime);
 
 	static lsize		GetLoopedFrame(lsize uiFrame, lsize uiNumFrames, lsize uiLoopFrame);
 	static bool			WrapPosition(float64* pfPosition, lsize uiNumFrames, lsize uiLoopFrame);

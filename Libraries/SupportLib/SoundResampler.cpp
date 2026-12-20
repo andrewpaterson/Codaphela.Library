@@ -133,7 +133,7 @@ uint32 SoundResamplerGreatestCommonDivisor(uint32 uiA, uint32 uiB)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSound> CSoundResampler::Modify(Ptr<CSound> pSource)
+Ptr<CSound> CSoundResampler::Modify(ELifetime eLifetime, Ptr<CSound> pSource)
 {
 	Ptr<CSound>		pDest;
 	uint32			uiSourceRate;
@@ -163,7 +163,7 @@ Ptr<CSound> CSoundResampler::Modify(Ptr<CSound> pSource)
 	}
 
 	uiDestFrames = GetResampledNumFrames(uiSourceFrames, uiSourceRate, muiSampleRate);
-	pDest = OMalloc<CSound>(muiSampleRate, uiDestFrames, pSource);
+	pDest = OLMalloc<CSound>(eLifetime, muiSampleRate, uiDestFrames, pSource);
 	if ((uiDestFrames > 0) && (pDest->GetData() == NULL))
 	{
 		gcLogger.Error2(__METHOD__, " Could not allocate resampled sound of [", LongToString((uint64)uiDestFrames), "] frames.", NULL);

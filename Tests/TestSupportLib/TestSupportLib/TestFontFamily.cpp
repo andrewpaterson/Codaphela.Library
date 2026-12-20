@@ -429,9 +429,9 @@ void TestFontFamilyLazyMatchesRasterise(void)
 		cFont.Init();
 		AssertTrue(cFont.Load((char*)FAMILY_FONTS "LiberationSans-Italic.ttf"));
 		cFactory.Init(&cFont, 20.0f);
-		pDescription = cFactory.Describe((char*)"Eager", (char*)"AB ab");
+		pDescription = cFactory.Describe(LT_Persistent, (char*)"Eager", (char*)"AB ab");
 		cWhite.Init(1.0f, 1.0f, 1.0f);
-		pEager = OMalloc<CFont>(pDescription, cFactory.Rasterise(pDescription, &cWhite));
+		pEager = OMalloc<CFont>(pDescription, cFactory.Rasterise(LT_Persistent, pDescription, &cWhite));
 		cFactory.Kill();
 		cFont.Kill();
 		pEagerColours = OMalloc<CFontColours>(pEager);

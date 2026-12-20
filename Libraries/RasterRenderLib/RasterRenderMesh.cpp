@@ -33,7 +33,7 @@ void CRasterRenderMesh::Init(Ptr<CRasterRenderer> pRenderer, CCookedMesh* pcCook
 	PreInit();
 
 	CRenderMesh::Init(pRenderer);
-	mpRasterMesh = OMalloc<CRasterMesh>();
+	mpRasterMesh = OLMalloc<CRasterMesh>(Lifetime());
 	BuildRasterMesh(&mpRasterMesh, pcCooked, pRenderer->GetScale(), &pRenderer);
 
 	PostInit();

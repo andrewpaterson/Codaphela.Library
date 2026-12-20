@@ -100,7 +100,7 @@ bool CTrueTypeGlyphRasteriser::RasteriseGlyph(SGlyphDescription* psDescription, 
 	}
 
 	cRasteriser.Init(mpFace->GetFont(), mfPixelSize);
-	pGlyphImage = cRasteriser.RasteriseGlyph(psDescription->iSourceGlyph, &iLeft, &iTop);
+	pGlyphImage = cRasteriser.RasteriseGlyph(LT_Transient, psDescription->iSourceGlyph, &iLeft, &iTop);  //Only copied into pImage.
 	cRasteriser.Kill();
 	if (pGlyphImage.IsNull())
 	{

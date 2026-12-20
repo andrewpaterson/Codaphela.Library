@@ -54,7 +54,7 @@ public:
 	void		Init(uint32 uiAddGroup = 1);
 	void		Class(void) override;
 
-	Ptr<CMesh>	Modify(Ptr<CMesh> pMesh) override;
+	Ptr<CMesh>	Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override;
 
 	static void	GenerateNormals(CMesh* pcMesh);
 

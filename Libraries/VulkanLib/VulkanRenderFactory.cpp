@@ -46,9 +46,9 @@ void CVulkanRenderFactory::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CRenderer> CVulkanRenderFactory::CreateRenderer(void)
+Ptr<CRenderer> CVulkanRenderFactory::CreateRenderer(ELifetime eLifetime)
 {
-	return OMalloc<CVulkanRenderer>();
+	return OLMalloc<CVulkanRenderer>(eLifetime);
 }
 
 
@@ -56,8 +56,8 @@ Ptr<CRenderer> CVulkanRenderFactory::CreateRenderer(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CRenderMesh> CVulkanRenderFactory::CreateMesh(Ptr<CRenderer> pRenderer, CCookedMesh* pcCooked)
+Ptr<CRenderMesh> CVulkanRenderFactory::CreateMesh(ELifetime eLifetime, Ptr<CRenderer> pRenderer, CCookedMesh* pcCooked)
 {
-	return OMalloc<CVulkanRenderMesh>(Ptr<CVulkanRenderer>(pRenderer), pcCooked);
+	return OLMalloc<CVulkanRenderMesh>(eLifetime, Ptr<CVulkanRenderer>(pRenderer), pcCooked);
 }
 

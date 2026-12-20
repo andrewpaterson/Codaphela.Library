@@ -83,7 +83,7 @@ void CImageResampler::Class(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CImageResampler::Modify(Ptr<CImage> pImage)
+Ptr<CImage> CImageResampler::Modify(ELifetime eLifetime, Ptr<CImage> pImage)
 {
 	Ptr<CImage>		pDest;
 
@@ -97,7 +97,7 @@ Ptr<CImage> CImageResampler::Modify(Ptr<CImage> pImage)
 		return pImage;
 	}
 
-	pDest = ResampleTo(pImage);
+	pDest = ResampleTo(eLifetime, pImage);
 
 	return pDest;
 }
@@ -108,7 +108,7 @@ Ptr<CImage> CImageResampler::Modify(Ptr<CImage> pImage)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CImageResampler::ResampleTo(Ptr<CImage> pSource)
+Ptr<CImage> CImageResampler::ResampleTo(ELifetime eLifetime, Ptr<CImage> pSource)
 {
 	float32				fdx;
 	float32				fdy;
@@ -126,7 +126,7 @@ Ptr<CImage> CImageResampler::ResampleTo(Ptr<CImage> pSource)
 	Ptr<CImage>			pDest;
 	bool				bResampled;
 
-	pDest = OMalloc<CImage>();
+	pDest = OLMalloc<CImage>(eLifetime);
 	pDest->BeginChange();
 	pDest->AddChannels(&pSource);
 	pDest->SetSize(miWidth, miHeight);

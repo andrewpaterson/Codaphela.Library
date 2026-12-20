@@ -215,7 +215,7 @@ Ptr<CImageCel> CScrollBarImages::CreateCel(Ptr<CImage> pImage)
 {
 	if (meOrder != CCO_RGB)
 	{
-		pImage = CImageColourConverter::ConvertColour(pImage, meOrder);
+		pImage = CImageColourConverter::ConvertColour(Lifetime(), pImage, meOrder);
 	}
 	return OMalloc<CImageCel>(pImage);
 }

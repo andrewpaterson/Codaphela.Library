@@ -43,7 +43,7 @@ public:
 	void		Init(void);
 	void		Class(void) override;
 
-	Ptr<CMesh>	Modify(Ptr<CMesh> pMesh) override;
+	Ptr<CMesh>	Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override;
 
 	size		NumRemoved(void) const;
 

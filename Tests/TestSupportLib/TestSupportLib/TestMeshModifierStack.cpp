@@ -92,7 +92,7 @@ public:
 		U_SInt(miCalls);
 	}
 
-	Ptr<CMesh> Modify(Ptr<CMesh> pMesh) override
+	Ptr<CMesh> Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override
 	{
 		Ptr<CMesh>	pOutput;
 
@@ -110,7 +110,7 @@ class CMeshTestSameModifier : public CMeshModifier
 CONSTRUCTABLE(CMeshTestSameModifier);
 DESTRUCTABLE(CMeshTestSameModifier);
 public:
-	Ptr<CMesh> Modify(Ptr<CMesh> pMesh) override
+	Ptr<CMesh> Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override
 	{
 		return pMesh;
 	}
@@ -1304,7 +1304,7 @@ void TestMeshModifierList(void)
 	AssertInt(11, iNumListed);
 	AssertNull(GetListedMeshModifier(iNumListed));
 	AssertNull(GetListedMeshModifier(-1));
-	AssertNull(&MakeListedMeshModifier(iNumListed, 1.0));
+	AssertNull(&MakeListedMeshModifier(LT_Persistent, iNumListed, 1.0));
 
 	psLast = NULL;
 	iCollapse = -1;
@@ -1315,7 +1315,7 @@ void TestMeshModifierList(void)
 		{
 			AssertTrue(StringCompare(psLast->szName, psItem->szName) < 0);
 		}
-		pModifier = MakeListedMeshModifier(i, 1.0);
+		pModifier = MakeListedMeshModifier(LT_Persistent, i, 1.0);
 		AssertNotNull(&pModifier);
 		AssertString(psItem->szClassName, pModifier->ClassName());
 		AssertString(psItem->szName, GetMeshModifierName(&pModifier));
@@ -1327,18 +1327,18 @@ void TestMeshModifierList(void)
 	}
 	AssertString("Edge collapse", GetListedMeshModifier(iCollapse)->szName);
 
-	pCollapse = MakeListedMeshModifier(iCollapse, 2.0);
+	pCollapse = MakeListedMeshModifier(LT_Persistent, iCollapse, 2.0);
 	AssertFloat(0.02f, pCollapse->GetMaxError(), 6);
 	AssertFloat(1.0f, pCollapse->GetMaxWeightChange(), 6);
 	AssertFloat(0.3f, pCollapse->GetUVWeight(), 6);
 
 	pSame = OMalloc<CMeshTestSameModifier>();
 	AssertString("CMeshTestSameModifier", GetMeshModifierName(&pSame));
-	AssertNull(&CopyListedMeshModifier(&pSame));
+	AssertNull(&CopyListedMeshModifier(LT_Persistent, &pSame));
 
 	pCollapse->SetParameterValue(0, 0.07);
 	pCollapse->SetParameterValue(3, 2.5);
-	pCopy = CopyListedMeshModifier(&pCollapse);
+	pCopy = CopyListedMeshModifier(LT_Persistent, &pCollapse);
 	AssertString("CMeshEdgeCollapse", pCopy->ClassName());
 	AssertFalse(pCopy == pCollapse);
 	AssertInt(pCollapse->NumParameters(), pCopy->NumParameters());
@@ -1348,12 +1348,12 @@ void TestMeshModifierList(void)
 	}
 	for (i = 0; i < iNumListed; i++)
 	{
-		pModifier = MakeListedMeshModifier(i, 3.0);
+		pModifier = MakeListedMeshModifier(LT_Persistent, i, 3.0);
 		for (j = 0; j < pModifier->NumParameters(); j++)
 		{
 			pModifier->SetParameterValue(j, pModifier->GetParameter(j)->fMaximum);
 		}
-		pCopy = CopyListedMeshModifier(&pModifier);
+		pCopy = CopyListedMeshModifier(LT_Persistent, &pModifier);
 		AssertString(pModifier->ClassName(), pCopy->ClassName());
 		for (j = 0; j < pModifier->NumParameters(); j++)
 		{

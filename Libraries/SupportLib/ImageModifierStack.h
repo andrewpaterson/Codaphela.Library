@@ -62,6 +62,7 @@ public:
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection RepeatedExpression: each stack holds its own modifier class; they share no base to write it once in.
 template<class M, typename ... Args>
 Ptr<M> CImageModifierStack::AddModifier(Args&& ... args)
 {

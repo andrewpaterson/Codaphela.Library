@@ -14,7 +14,7 @@ Ptr<CImageCel> ReadDarkForestCel(const char* szFilename, CColourFormatHelper* pc
 	Ptr<CImage>		pImage;
 
 	pImage = ReadSpaceImage("DarkForest", (char*)szFilename);
-	pImage = CImageColourConverter::ConvertColour(pImage, pcFormat->meOrder);
+	pImage = CImageColourConverter::ConvertColour(LT_Transient, pImage, pcFormat->meOrder);
 	return OMalloc<CImageCel>(pImage);
 }
 

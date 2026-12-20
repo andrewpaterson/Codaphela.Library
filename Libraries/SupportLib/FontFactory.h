@@ -43,7 +43,7 @@ public:
 	bool		Save(CObjectWriter* pcFile) override;
 	bool		Load(CObjectReader* pcFile) override;
 
-	Ptr<CFont>	Generate(CFontImportParameters* pcImportParams, CFontCreationParameters* pcCreationParams);
+	Ptr<CFont>	Generate(ELifetime eLifetime, CFontImportParameters* pcImportParams, CFontCreationParameters* pcCreationParams);
 
 protected:
 	void		Convert(CImageDividerNumbers* pcDest, CFontImportParameters* pcSource);

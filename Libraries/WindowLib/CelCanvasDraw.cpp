@@ -90,7 +90,7 @@ bool CCelCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 		Paint(&cDraw, sSize);
 		cDraw.Kill();
 
-		pImage = CImageColourConverter::ConvertColour(pImage, pCanvas->GetColourOrder());
+		pImage = CImageColourConverter::ConvertColour(Lifetime(), pImage, pCanvas->GetColourOrder());
 		mpCelDraw->SetCel(OMalloc<CImageCel>(pImage));
 		msCelSize = sSize;
 	}

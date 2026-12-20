@@ -24,7 +24,7 @@ void TestImageSwizzle1(void)
 	Ptr<CImageChannelAdd>	pChannelAdd;
 	CImageColourRGB			cRGB;
 
-	Ptr<CImage> pcImage = ReadImage("Input" _FS_ "swizzel.png");
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, "Input" _FS_ "swizzel.png");
 	AssertInt((int32)25, pcImage->GetWidth());
 	AssertInt((int32)25, pcImage->GetHeight());
 

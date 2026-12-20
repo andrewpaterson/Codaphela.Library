@@ -331,12 +331,12 @@ static void TestVulkanDrawBoth(Ptr<CScene> pScene, Ptr<CCamera> pCamera, CVulkan
 	cRasteriser.Init();
 	cTarget.Init(puiRaster, iWidth, iHeight, iWidth);
 	cTarget.Clear(TEST_VULKAN_BACKGROUND);
-	pRasterRenderer = cRasterFactory.CreateRenderer();
+	pRasterRenderer = cRasterFactory.CreateRenderer(LT_Persistent);
 	pRasterRenderer->SetBumps(eBumps);
 	pRasterFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cRasterFactory, pRasterRenderer), pCamera);
 	pRasterFrame->Draw(&cRasteriser, &cTarget);
 
-	pVulkanRenderer = pcVulkanFactory->CreateRenderer();
+	pVulkanRenderer = pcVulkanFactory->CreateRenderer(LT_Persistent);
 	pVulkanRenderer->SetBumps(eBumps);
 	pVulkanFrame = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcVulkanFactory, pVulkanRenderer), pCamera);
 	AssertTrue(pVulkanFrame->Draw(puiVulkan, iWidth, iHeight, TEST_VULKAN_BACKGROUND));
@@ -522,7 +522,7 @@ void TestVulkanFrameParticles(CVulkanRenderFactory* pcFactory)
 	pCamera = pScene->mapCameras.Get(0);
 	AddTestVulkanLights(pScene, false);
 	AddTestVulkanParticles(pScene, 0.5f, NULL);
-	AddTestVulkanParticles(pScene, -0.5f, MakeParticleMaterial(true));
+	AddTestVulkanParticles(pScene, -0.5f, MakeParticleMaterial(LT_Persistent, true));
 	AssertTestVulkanLikeRaster(pScene, pCamera, pcFactory, 5);
 
 	pScene = TestVulkanScene();
@@ -547,7 +547,7 @@ static void AssertTestVulkanKeptLikeNew(Ptr<CScene> pScene, Ptr<CCamera> pCamera
 	Ptr<CVulkanFrame>	pNew;
 
 	AssertTrue(pKept->Draw(puiKept, TEST_VULKAN_WIDTH, TEST_VULKAN_HEIGHT, TEST_VULKAN_BACKGROUND));
-	pNew = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer()), pCamera);
+	pNew = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer(LT_Persistent)), pCamera);
 	AssertTrue(pNew->Draw(puiNew, TEST_VULKAN_WIDTH, TEST_VULKAN_HEIGHT, TEST_VULKAN_BACKGROUND));
 	AssertMemory(puiNew, puiKept, TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
 }
@@ -580,10 +580,10 @@ void TestVulkanFrameParticlesKept(CVulkanRenderFactory* pcFactory)
 	pCamera = pScene->mapCameras.Get(0);
 	AddTestVulkanLights(pScene, false);
 	AddTestVulkanParticles(pScene, 0.5f, NULL);
-	AddTestVulkanParticles(pScene, -0.5f, MakeParticleMaterial(true));
+	AddTestVulkanParticles(pScene, -0.5f, MakeParticleMaterial(LT_Persistent, true));
 	puiKept = (uint32*)malloc(TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
 	puiNew = (uint32*)malloc(TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
-	pKept = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer()), pCamera);
+	pKept = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer(LT_Persistent)), pCamera);
 
 	for (i = 0; i < 4; i++)
 	{
@@ -622,7 +622,7 @@ void TestVulkanFrameParticlesKept(CVulkanRenderFactory* pcFactory)
 	*pParticles->mafRadii.Add() = 0.3f;
 	AssertTestVulkanKeptLikeNew(pScene, pCamera, pcFactory, pKept, puiKept, puiNew);
 
-	pScene->mapParticles.Get(1)->mpMaterial = MakeParticleMaterial(false);
+	pScene->mapParticles.Get(1)->mpMaterial = MakeParticleMaterial(LT_Persistent, false);
 	AssertTestVulkanKeptLikeNew(pScene, pCamera, pcFactory, pKept, puiKept, puiNew);
 
 	free(puiNew);
@@ -653,7 +653,7 @@ void TestVulkanFrameHidden(CVulkanRenderFactory* pcFactory)
 
 	puiKept = (uint32*)malloc(TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
 	puiNew = (uint32*)malloc(TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
-	pKept = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer()), pCamera);
+	pKept = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer(LT_Persistent)), pCamera);
 	AssertTestVulkanKeptLikeNew(pScene, pCamera, pcFactory, pKept, puiKept, puiNew);
 	AssertSize(2, pKept->NumInstances());
 	pScene->mapInstances.Get(0)->Show();
@@ -767,7 +767,7 @@ void TestVulkanFrameSkinned(CVulkanRenderFactory* pcFactory)
 	AddTestVulkanLights(pScene, false);
 	AssertTestVulkanLikeRaster(pScene, pCamera, pcFactory, 2);
 
-	pFrame = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer()), pCamera);
+	pFrame = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer(LT_Persistent)), pCamera);
 	pTip = pInstance->mapConnections.Get(1);
 	pTip->msLocalMatrix.Identity();
 	pTip->msLocalMatrix.x.x = -1.0f;
@@ -853,7 +853,7 @@ void TestVulkanFrameGoober(CVulkanRenderFactory* pcFactory)
 
 	//Its stars glow.
 	AssertSize(1, pScene->mapParticles.NumElements());
-	pScene->mapParticles.Get(0)->mpMaterial = MakeParticleMaterial(true);
+	pScene->mapParticles.Get(0)->mpMaterial = MakeParticleMaterial(LT_Persistent, true);
 	pPlayer = OMalloc<CAnimationPlayer>(pScene->mapAnimations.Get(0), pInstance, true);
 	fDuration = pScene->mapAnimations.Get(0)->GetDuration();
 	pCamera = OMalloc<CCamera>();
@@ -975,7 +975,7 @@ void TestVulkanFrameTexture(CVulkanRenderFactory* pcFactory)
 	Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.0f, 2.0f);
 	pScene->mapCameras.Add(pCamera);
 
-	pFrame = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer()), pCamera);
+	pFrame = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer(LT_Persistent)), pCamera);
 	AssertTrue(pFrame->Draw(auiPixels, 68, 68, TEST_VULKAN_BACKGROUND));
 	AssertTestVulkanColour(0xFFFF0000, auiPixels[25 * 68 + 25]);
 	AssertTestVulkanColour(0xFF00FF00, auiPixels[25 * 68 + 42]);
@@ -1739,7 +1739,7 @@ void TestVulkanFrameTexturesFreed(CVulkanRenderFactory* pcFactory)
 	size					uiMade;
 	size					i;
 
-	pRenderer = pcFactory->CreateRenderer();
+	pRenderer = pcFactory->CreateRenderer(LT_Persistent);
 	pImage = OMalloc<CMaterialImage>();
 	pImage->mpImage = OMalloc<CImage>((uint32)4, (uint32)4, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	pFirst = pRenderer->GetTexture(&pImage);
@@ -1780,7 +1780,7 @@ void TestVulkanFrameNoCamera(CVulkanRenderFactory* pcFactory)
 
 	pScene = TestVulkanScene();
 	pCamera = pScene->mapCameras.Get(0);
-	pFrame = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer()), Ptr<CCamera>());
+	pFrame = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer(LT_Persistent)), Ptr<CCamera>());
 	AssertFalse(pFrame->Draw(auiPixels, 4, 4, TEST_VULKAN_BACKGROUND));
 }
 
@@ -1807,7 +1807,7 @@ void TestVulkanFrame(void)
 	ObjectsInit();
 
 	cFactory.Init();
-	pRenderer = cFactory.CreateRenderer();
+	pRenderer = cFactory.CreateRenderer(LT_Persistent);
 	if (!pRenderer->IsReady())
 	{
 		gcLogger.Info("TestVulkanFrame: there's no device with Vulkan 1.3, so nothing is tested.");

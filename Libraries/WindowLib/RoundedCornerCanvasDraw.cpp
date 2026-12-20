@@ -149,7 +149,7 @@ void CRoundedCornerCanvasDraw::MakeCel(Ptr<CCanvas> pCanvas, int32 iRadius)
 	cDraw.Kill();
 	cPath.Kill();
 
-	pImage = CImageColourConverter::ConvertColour(pImage, pCanvas->GetColourOrder());
+	pImage = CImageColourConverter::ConvertColour(Lifetime(), pImage, pCanvas->GetColourOrder());
 	mpCelDraw->SetCel(OMalloc<CImageCel>(pImage));
 }
 

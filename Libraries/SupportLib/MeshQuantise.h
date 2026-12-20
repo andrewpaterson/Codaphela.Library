@@ -61,7 +61,7 @@ public:
 	void		Init(int32 iUVExponent, int32 iPositionExponent, int32 iNormalExponent);
 	void		Class(void) override;
 
-	Ptr<CMesh>	Modify(Ptr<CMesh> pMesh) override;
+	Ptr<CMesh>	Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override;
 
 	int32		GetUVExponent(void) const;
 	int32		GetPositionExponent(void) const;

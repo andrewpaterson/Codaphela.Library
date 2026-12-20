@@ -213,7 +213,7 @@ int32 CLabel::LayoutGlyphs(const char* szText)
 
 	cUTF8.Init(szText);
 	cReader.Init(&mpFont);
-	mpText = cReader.Read(&cUTF8, false);
+	mpText = cReader.Read(Lifetime(), &cUTF8, false);
 	cReader.Kill();
 	cUTF8.Kill();
 

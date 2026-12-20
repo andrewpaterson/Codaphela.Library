@@ -26,7 +26,7 @@ void TestModReader(void)
 	Ptr<CSoundCel>	pcCel;
 	SLogConfig		sLogConfig;
 
-	pcSong = LoadMOD("Input" _FS_ "MOD" _FS_ "Effects.mod");
+	pcSong = LoadMOD(LT_Persistent, "Input" _FS_ "MOD" _FS_ "Effects.mod");
 	AssertTrue(pcSong.IsNotNull());
 	if (pcSong.IsNull())
 	{
@@ -63,18 +63,18 @@ void TestModReader(void)
 	AssertInt(0x20, pcSong->GetNote(0, 0, 0)->uiParam);
 	AssertInt(0x8, pcSong->GetNote(0, 14, 1)->uiEffect);
 
-	pcSong = LoadMOD("Input" _FS_ "MOD" _FS_ "Eight.mod");
+	pcSong = LoadMOD(LT_Persistent, "Input" _FS_ "MOD" _FS_ "Eight.mod");
 	AssertSize(8, pcSong->NumChannels());
-	pcSong = LoadMOD("Input" _FS_ "MOD" _FS_ "Soundtracker.mod");
+	pcSong = LoadMOD(LT_Persistent, "Input" _FS_ "MOD" _FS_ "Soundtracker.mod");
 	AssertTrue(pcSong.IsNotNull());
 	AssertSize(15, pcSong->NumSamples());
 	AssertSize(4, pcSong->NumChannels());
 
 	sLogConfig = gcLogger.SetSilent();
-	AssertTrue(LoadMOD("Input" _FS_ "MOD" _FS_ "Truncated.mod").IsNull());
-	AssertTrue(LoadMOD("Input" _FS_ "MOD" _FS_ "NoSong.mod").IsNull());
-	AssertTrue(LoadMOD("Input" _FS_ "MOD" _FS_ "Garbage.mod").IsNull());
-	AssertTrue(LoadMOD("Input" _FS_ "MOD" _FS_ "Missing.mod").IsNull());
+	AssertTrue(LoadMOD(LT_Persistent, "Input" _FS_ "MOD" _FS_ "Truncated.mod").IsNull());
+	AssertTrue(LoadMOD(LT_Persistent, "Input" _FS_ "MOD" _FS_ "NoSong.mod").IsNull());
+	AssertTrue(LoadMOD(LT_Persistent, "Input" _FS_ "MOD" _FS_ "Garbage.mod").IsNull());
+	AssertTrue(LoadMOD(LT_Persistent, "Input" _FS_ "MOD" _FS_ "Missing.mod").IsNull());
 	gcLogger.SetConfig(&sLogConfig);
 
 	pcSong = NULL;
@@ -119,16 +119,16 @@ void TestModReaderSamplesCut(void)
 	AssertTrue(cMod.Read("Input" _FS_ "MOD" _FS_ "Effects.mod"));
 	uiSize = (lsize)cMod.Size();
 
-	pSong = LoadMOD(cMod.Get(), uiSize - 100);
+	pSong = LoadMOD(LT_Persistent, cMod.Get(), uiSize - 100);
 	AssertTrue(pSong.IsNotNull());
-	pSong = LoadMOD(cMod.Get(), uiSize - 512);
+	pSong = LoadMOD(LT_Persistent, cMod.Get(), uiSize - 512);
 	AssertTrue(pSong.IsNotNull());
 
 	cFailing.Init(cMod.Get(), uiSize);
 	cFailing.muiFailFrom = uiSize - 544;
 	cFile.Init(&cFailing);
 	AssertTrue(cFile.Open(EFM_Read));
-	pSong = MODRead(&cFile, uiSize);
+	pSong = MODRead(LT_Persistent, &cFile, uiSize);
 	AssertTrue(pSong.IsNull());
 	cFile.Close();
 	cFile.Kill();
@@ -177,7 +177,7 @@ void TestModPlayerBasic(void)
 	float64			fRightLevel;
 	float64			fExpectedCrossings;
 
-	Ptr<CModSong> pcSong = LoadMOD("Input" _FS_ "MOD" _FS_ "Basic.mod");
+	Ptr<CModSong> pcSong = LoadMOD(LT_Persistent, "Input" _FS_ "MOD" _FS_ "Basic.mod");
 
 	cPlayer.Init(pcSong, 44100);
 	AssertLSize(882, cPlayer.SkipTick());
@@ -188,7 +188,7 @@ void TestModPlayerBasic(void)
 	cPlayer.Kill();
 
 	cPlayer.Init(pcSong, 44100);
-	pcSound = cPlayer.RenderSong(PT_float32);
+	pcSound = cPlayer.RenderSong(LT_Persistent, PT_float32);
 	AssertTrue(cPlayer.IsFinished());
 	cPlayer.Kill();
 	AssertLSize((lsize)64 * 6 * 882, pcSound->GetNumFrames());
@@ -253,7 +253,7 @@ void TestModPlayerEffects(void)
 	int				aiTremolo[5] = { 12, 24, 34, 41, 43 };
 	lsize			uiFramesBefore;
 
-	Ptr<CModSong> pcSong = LoadMOD("Input" _FS_ "MOD" _FS_ "Effects.mod");
+	Ptr<CModSong> pcSong = LoadMOD(LT_Persistent, "Input" _FS_ "MOD" _FS_ "Effects.mod");
 	cPlayer.Init(pcSong, 44100);
 
 	//Row 0: C20.
@@ -442,7 +442,7 @@ void TestModPlayerEffects(void)
 
 	//The whole song: 14 rows of 6 x 882, 1 of 3 x 882, 1 of 3 x 441 then 9 + 18 + 3 + 3 ticks of 441.
 	cPlayer.Init(pcSong, 44100);
-	Ptr<CSound> pcSound = cPlayer.RenderSong(PT_float32);
+	Ptr<CSound> pcSound = cPlayer.RenderSong(LT_Persistent, PT_float32);
 	cPlayer.Kill();
 	AssertLSize((lsize)14 * 6 * 882 + 3 * 882 + (3 + 9 + 18 + 3 + 3) * 441, pcSound->GetNumFrames());
 	AssertTrue(SaveWAV(pcSound, "Output" _FS_ "Effects.wav"));
@@ -461,7 +461,7 @@ void TestModPlayerFineTune(void)
 	CModPlayer	cPlayer;
 	size		uiTick;
 
-	Ptr<CModSong> pcSong = LoadMOD("Input" _FS_ "MOD" _FS_ "FineTune.mod");
+	Ptr<CModSong> pcSong = LoadMOD(LT_Persistent, "Input" _FS_ "MOD" _FS_ "FineTune.mod");
 	AssertInt(-3, pcSong->GetSample(1)->iFineTune);
 	AssertInt(7, pcSong->GetSample(2)->iFineTune);
 
@@ -524,7 +524,7 @@ void TestModPlayerStereo(void)
 	CModPlayer	cPlayer;
 	float64		afStereo[882 * 2];
 
-	Ptr<CModSong> pcSong = LoadMOD("Input" _FS_ "MOD" _FS_ "Eight.mod");
+	Ptr<CModSong> pcSong = LoadMOD(LT_Persistent, "Input" _FS_ "MOD" _FS_ "Eight.mod");
 
 	cPlayer.Init(pcSong, 44100);
 	AssertLSize(882, cPlayer.Render(afStereo, 882));
@@ -608,14 +608,14 @@ void TestModPlayerTune(void)
 	size		uiOrders;
 	size		uiLastOrder;
 
-	Ptr<CModSong> pcSong = LoadMOD("Input" _FS_ "MOD" _FS_ "Tune.mod");
+	Ptr<CModSong> pcSong = LoadMOD(LT_Persistent, "Input" _FS_ "MOD" _FS_ "Tune.mod");
 	AssertString("Codaphela Tune", pcSong->GetTitle());
 	AssertSize(4, pcSong->GetSongLength());
 	AssertSize(3, pcSong->NumPatterns());
 
 	//32000 Hz 16 bit keeps the sound under the tests' 4MB allocation limit.  A tick is 640 frames.
 	cPlayer.Init(pcSong, 32000);
-	Ptr<CSound> pcSound = cPlayer.RenderSong(PT_int16);
+	Ptr<CSound> pcSound = cPlayer.RenderSong(LT_Persistent, PT_int16);
 	AssertTrue(cPlayer.IsFinished());
 	cPlayer.Kill();
 	AssertLSize((lsize)4 * 64 * 6 * 640, pcSound->GetNumFrames());

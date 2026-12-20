@@ -56,7 +56,7 @@ void CImageRGBToGrey::Class(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CImageRGBToGrey::Modify(Ptr<CImage> pImage)
+Ptr<CImage> CImageRGBToGrey::Modify(ELifetime eLifetime, Ptr<CImage> pImage)
 {
 	bool				bDiffuseChannelsSame;
 	ERGBToGreyStyle		eStyle;

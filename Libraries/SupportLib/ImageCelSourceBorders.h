@@ -30,7 +30,7 @@ CONSTRUCTABLE(CImageCelSourceBorders);
 public:
 	void	Init(SImageColour* psTransparentColour = NULL, bool bIgnoreEmpty = true, bool bCropTransparentBorders = true);
 	void	Kill(void) override;
-	void	Divide(CImage* pcImage, Ptr<CArrayImageCel> pDestImageCels, CImage* pcMask) override;
+	void	Divide(ELifetime eLifetime, CImage* pcImage, Ptr<CArrayImageCel> pDestImageCels, CImage* pcMask) override;
 	bool	NeedsMask(void) override;
 };
 

@@ -67,7 +67,7 @@ static void DRGShrinkImages(CMesh* pcMesh, int iSize)
 			{
 				iWidth = (int)pcImage->mpImage->GetWidth();
 				iHeight = (int)pcImage->mpImage->GetHeight();
-				if (ShrinkMaterialImage(pcImage, iSize))
+				if (ShrinkMaterialImage(LT_Persistent, pcImage, iSize))
 				{
 					printf("  %s: %dx%d to %dx%d\n", pcImage->mszImageName.Text(), iWidth, iHeight, (int)pcImage->mpImage->GetWidth(), (int)pcImage->mpImage->GetHeight());
 				}

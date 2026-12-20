@@ -66,7 +66,7 @@ static Ptr<CImage> TestQuantiseLoad(char* szFilename, size uiIndex, bool bTransp
 		uiPosition = cFile.Tell();
 		sContained.Read(&cFile);
 	}
-	pImage = bTransparent ? LoadSFTTransparent(&cFile, false, psColours) : LoadSFTOpaque(&cFile, false, psColours);
+	pImage = bTransparent ? LoadSFTTransparent(LT_Persistent, &cFile, false, psColours) : LoadSFTOpaque(LT_Persistent, &cFile, false, psColours);
 	cFile.Close();
 	cFile.Kill();
 	return pImage;

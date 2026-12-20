@@ -38,7 +38,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> LoadSFT(char* szFilename, bool bAddDebug)
+Ptr<CImage> LoadSFT(ELifetime eLifetime, char* szFilename, bool bAddDebug)
 {
 	CFileBasic		cFile;
 	SSFTHeader		sHeader;
@@ -55,15 +55,15 @@ Ptr<CImage> LoadSFT(char* szFilename, bool bAddDebug)
 	{
 		if (sHeader.uiType == SFT_TYPE_OPAQUE)
 		{
-			pImage = LoadSFTOpaque(&cFile, bAddDebug);
+			pImage = LoadSFTOpaque(eLifetime, &cFile, bAddDebug);
 		}
 		else if (sHeader.uiType == SFT_TYPE_TRANSPARENT)
 		{
-			pImage = LoadSFTTransparent(&cFile, bAddDebug);
+			pImage = LoadSFTTransparent(eLifetime, &cFile, bAddDebug);
 		}
 		else if (sHeader.uiType == SFT_TYPE_CONTAINER)
 		{
-			pImage = LoadSFTContainer(&cFile, bAddDebug);
+			pImage = LoadSFTContainer(eLifetime, &cFile, bAddDebug);
 		}
 	}
 	cFile.Close();
@@ -98,7 +98,7 @@ static bool SFTPixelColour(const SSFTColours* psColours, uint8 uiPixel, uint32* 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> LoadSFTOpaque(CFileBasic* pcFile, bool bAddDebug, const SSFTColours* psColours)
+Ptr<CImage> LoadSFTOpaque(ELifetime eLifetime, CFileBasic* pcFile, bool bAddDebug, const SSFTColours* psColours)
 {
 	SSFTImage	sStruct;
 	lsize		iResult;
@@ -114,7 +114,7 @@ Ptr<CImage> LoadSFTOpaque(CFileBasic* pcFile, bool bAddDebug, const SSFTColours*
 		return NULL;
 	}
 
-	Ptr<CImage> pImage = OMalloc<CImage>(sStruct.uiImageWidth, sStruct.uiImageHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	Ptr<CImage> pImage = OLMalloc<CImage>(eLifetime, sStruct.uiImageWidth, sStruct.uiImageHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	if (pImage.IsNull())
 	{
 		return NULL;
@@ -158,7 +158,7 @@ Ptr<CImage> LoadSFTOpaque(CFileBasic* pcFile, bool bAddDebug, const SSFTColours*
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> LoadSFTTransparent(CFileBasic* pcFile, bool bAddDebug, const SSFTColours* psColours)
+Ptr<CImage> LoadSFTTransparent(ELifetime eLifetime, CFileBasic* pcFile, bool bAddDebug, const SSFTColours* psColours)
 {
 	SSFTImage			sStruct;
 	lsize				x;
@@ -176,7 +176,7 @@ Ptr<CImage> LoadSFTTransparent(CFileBasic* pcFile, bool bAddDebug, const SSFTCol
 	}
 
 	uiWidth = sStruct.uiImageWidth;
-	Ptr<CImage> pImage = OMalloc<CImage>(sStruct.uiImageWidth, sStruct.uiImageHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	Ptr<CImage> pImage = OLMalloc<CImage>(eLifetime, sStruct.uiImageWidth, sStruct.uiImageHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	if (pImage.IsNull())
 	{
 		return NULL;
@@ -257,7 +257,7 @@ Ptr<CImage> LoadSFTTransparent(CFileBasic* pcFile, bool bAddDebug, const SSFTCol
 // (or its own with none), combined into one.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> LoadSFTContainer(CFileBasic* pcFile, bool bAddDebug)
+Ptr<CImage> LoadSFTContainer(ELifetime eLifetime, CFileBasic* pcFile, bool bAddDebug)
 {
 	SSFTContainer			sContainer;
 	SSFTContained			sContained;
@@ -315,11 +315,11 @@ Ptr<CImage> LoadSFTContainer(CFileBasic* pcFile, bool bAddDebug)
 		{
 			if (sHeader.uiType == SFT_TYPE_OPAQUE)
 			{
-				pImage = LoadSFTOpaque(pcFile, bAddDebug, bPalette ? psColours : NULL);
+				pImage = LoadSFTOpaque(eLifetime, pcFile, bAddDebug, bPalette ? psColours : NULL);
 			}
 			else if (sHeader.uiType == SFT_TYPE_TRANSPARENT)
 			{
-				pImage = LoadSFTTransparent(pcFile, bAddDebug, bPalette ? psColours : NULL);
+				pImage = LoadSFTTransparent(eLifetime, pcFile, bAddDebug, bPalette ? psColours : NULL);
 			}
 			if (pImage.IsNull())
 			{
@@ -347,7 +347,7 @@ Ptr<CImage> LoadSFTContainer(CFileBasic* pcFile, bool bAddDebug)
 		cSource.Load();
 		cCombiner.Init(ICL_Best, ICS_PowerOf2, ICC_FromCels);
 		cCombiner.AddCels(cSource.GetImageCels());
-		pDestImage = cCombiner.Combine();
+		pDestImage = cCombiner.Combine(eLifetime);
 		cCombiner.Kill();
 	}
 	cSingle.Kill();

@@ -94,8 +94,8 @@ public:
 	bool						BlitClipped(CInt32Rect* pcViewportRect, CInt32Rect* pcClip, bool bEnsureBlitters) override;
 
 	Ptr<CImage>					WriteToImage(void);
-	Ptr<CImage>					CreateViewportImage(void);
-	Ptr<CImage>					CreateViewportImage(CInt32Rect* pcBoundingRect);
+	Ptr<CImage>					CreateViewportImage(ELifetime eLifetime);
+	Ptr<CImage>					CreateViewportImage(ELifetime eLifetime, CInt32Rect* pcBoundingRect);
 	Ptr<CImageCelBlitterCache>	CreateBlitterCache(void);
 
 	bool						CreateCelBlitters(void) override;

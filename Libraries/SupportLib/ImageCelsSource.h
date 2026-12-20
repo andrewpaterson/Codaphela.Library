@@ -98,7 +98,7 @@ public:
 	CArrayChars*			GetCelFileNames(void);
 
 private:
-	Ptr<CImage>				Combine(size iFirstCelIndex);
+	Ptr<CImage>				Combine(ELifetime eLifetime, size iFirstCelIndex);
 	void					PopulateImageArray(void);
 };
 

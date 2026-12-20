@@ -35,7 +35,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 // polygons, smoothing, UVs, materials and skin stay on its own faces.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMesh> CMeshSourceModifier::Modify(Ptr<CMesh> pMesh)
+Ptr<CMesh> CMeshSourceModifier::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 {
 	Ptr<CMesh>			pOutput;
 	CMeshEditor			cEditor;
@@ -52,7 +52,7 @@ Ptr<CMesh> CMeshSourceModifier::Modify(Ptr<CMesh> pMesh)
 	size				u;
 	bool				abEdges[NUM_FACE_EDGES];
 
-	pOutput = OMalloc<CMesh>();
+	pOutput = OLMalloc<CMesh>(eLifetime);
 	pOutput->mcNormals.mbInUse = pMesh->mcNormals.InUse();
 	pOutput->mcColours.mbInUse = pMesh->mcColours.InUse();
 	pOutput->mcSmoothing.mbInUse = pMesh->mcSmoothing.InUse();

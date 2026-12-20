@@ -185,14 +185,14 @@ void AssignBumpMapFromNormals(Ptr<CImage> pImage, SFloat32Vec3* pasNormals)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> ConvertHeightMapTo(bool bNormalMap, bool bUVMapMap, Ptr<CImage> pImageSource, EChannel eHeightChannel)
+Ptr<CImage> ConvertHeightMapTo(ELifetime eLifetime, bool bNormalMap, bool bUVMapMap, Ptr<CImage> pImageSource, EChannel eHeightChannel)
 {
 	int				iNumNormals;
 	SFloat32Vec3*	pasNormals;
 	SFloat32Vec3	sNormal;
 	Ptr<CImage>		pImageDest;
 
-	pImageDest = OMalloc<CImage>();
+	pImageDest = OLMalloc<CImage>(eLifetime);
 	pImageDest->BeginChange();
 	pImageDest->SetSize(pImageSource->GetWidth(), pImageSource->GetHeight());
 
@@ -259,9 +259,9 @@ void CImageHeightToNormals::Init(EChannel eHeightChannel)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CImageHeightToNormals::Modify(Ptr<CImage> pImage)
+Ptr<CImage> CImageHeightToNormals::Modify(ELifetime eLifetime, Ptr<CImage> pImage)
 {
-	return ConvertHeightMapTo(true, false, pImage, meHeightChannel);
+	return ConvertHeightMapTo(eLifetime, true, false, pImage, meHeightChannel);
 }
 
 
@@ -294,9 +294,9 @@ void CImageHeightToBumpUVs::Init(EChannel eHeightChannel)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CImageHeightToBumpUVs::Modify(Ptr<CImage> pImage)
+Ptr<CImage> CImageHeightToBumpUVs::Modify(ELifetime eLifetime, Ptr<CImage> pImage)
 {
-	return ConvertHeightMapTo(false, true, pImage, meHeightChannel);
+	return ConvertHeightMapTo(eLifetime, false, true, pImage, meHeightChannel);
 }
 
 

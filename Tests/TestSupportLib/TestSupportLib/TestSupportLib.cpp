@@ -47,6 +47,7 @@ void TestImageCelsFile(void);
 void TestFont(void);
 void TestTrueTypeFont(void);
 void TestFontFamily(void);
+void TestTransientChildren(void);
 void TestTextMarkupParser(void);
 void TestGeometryMap(void);
 void TestMaps(void);
@@ -185,6 +186,7 @@ int __cdecl main(void)
 	TestTrueTypeFont();
 #endif
 	TestFontFamily();
+	TestTransientChildren();
 	TestTextMarkupParser();
 	TestGeometryMap();
 	TestImageCelsSource();

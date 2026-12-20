@@ -853,7 +853,7 @@ Ptr<CComponent> CRichView::MakeImage(CRichBlock* pcBlock)
 	Ptr<CCanvas>			pCanvas;
 	STextStyle				sStyle;
 
-	pImage = ReadImage(pcBlock->szTitle.Text());
+	pImage = ReadImage(Lifetime(), pcBlock->szTitle.Text());
 	if (pImage.IsNull())
 	{
 		sStyle.Init(false, true, 0.0f, msColours.sText);

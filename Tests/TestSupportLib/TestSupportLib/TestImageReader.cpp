@@ -19,7 +19,7 @@ void TestImageReaderRAD(void)
 {
 	CArrayChannel	acChannels;
 
-	Ptr<CImage> pcImage = ReadImage("Input" _FS_ "readrad.rad");
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, "Input" _FS_ "readrad.rad");
 	AssertTrue(pcImage.IsNotNull());
 	acChannels.Init();
 	pcImage->GetAllChannels(&acChannels);
@@ -60,7 +60,7 @@ void TestImageReaderPNG(void)
 {
 	CArrayChannel	acChannels;	
 
-	Ptr<CImage> pcImage = ReadImage("Input" _FS_ "basn0g01.png");
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, "Input" _FS_ "basn0g01.png");
 	acChannels.Init();
 	pcImage->GetAllChannels(&acChannels);
 	AssertSize(1, acChannels.NumElements());
@@ -72,7 +72,7 @@ void TestImageReaderPNG(void)
 	pcImage = NULL;
 
 
-	pcImage = ReadImage("Input" _FS_ "basn0g02.png");
+	pcImage = ReadImage(LT_Persistent, "Input" _FS_ "basn0g02.png");
 	acChannels.Init();
 	pcImage->GetAllChannels(&acChannels);
 	AssertSize(1, acChannels.NumElements());
@@ -84,7 +84,7 @@ void TestImageReaderPNG(void)
 	pcImage = NULL;
 
 
-	pcImage = ReadImage("Input" _FS_ "basn0g04.png");
+	pcImage = ReadImage(LT_Persistent, "Input" _FS_ "basn0g04.png");
 	acChannels.Init();
 	pcImage->GetAllChannels(&acChannels);
 	AssertSize(1, acChannels.NumElements());
@@ -96,7 +96,7 @@ void TestImageReaderPNG(void)
 	pcImage = NULL;
 
 
-	pcImage = ReadImage("Input" _FS_ "basn0g08.png");
+	pcImage = ReadImage(LT_Persistent, "Input" _FS_ "basn0g08.png");
 	acChannels.Init();
 	pcImage->GetAllChannels(&acChannels);
 	AssertSize(1, acChannels.NumElements());
@@ -108,7 +108,7 @@ void TestImageReaderPNG(void)
 	pcImage = NULL;
 
 
-	pcImage = ReadImage("Input" _FS_ "basn0g16.png");
+	pcImage = ReadImage(LT_Persistent, "Input" _FS_ "basn0g16.png");
 	acChannels.Init();
 	pcImage->GetAllChannels(&acChannels);
 	AssertSize(1, acChannels.NumElements());
@@ -120,7 +120,7 @@ void TestImageReaderPNG(void)
 	pcImage = NULL;
 
 
-	pcImage = ReadImage("Input" _FS_ "basn2c08.png");
+	pcImage = ReadImage(LT_Persistent, "Input" _FS_ "basn2c08.png");
 	acChannels.Init();
 	pcImage->GetAllChannels(&acChannels);
 	AssertSize(3, acChannels.NumElements());
@@ -134,7 +134,7 @@ void TestImageReaderPNG(void)
 	pcImage = NULL;
 
 
-	pcImage = ReadImage("Input" _FS_ "basn2c16.png");
+	pcImage = ReadImage(LT_Persistent, "Input" _FS_ "basn2c16.png");
 	acChannels.Init();
 	pcImage->GetAllChannels(&acChannels);
 	AssertSize(3, acChannels.NumElements());
@@ -148,7 +148,7 @@ void TestImageReaderPNG(void)
 	pcImage = NULL;
 
 
-	pcImage = ReadImage("Input" _FS_ "basn4a08.png");
+	pcImage = ReadImage(LT_Persistent, "Input" _FS_ "basn4a08.png");
 	AssertInt((int32)32, pcImage->GetWidth());
 	AssertInt((int32)32, pcImage->GetHeight());
 	AssertSize(2048, pcImage->GetByteSize());
@@ -164,7 +164,7 @@ void TestImageReaderPNG(void)
 	pcImage = NULL;
 
 
-	pcImage = ReadImage("Input" _FS_ "basn4a16.png");
+	pcImage = ReadImage(LT_Persistent, "Input" _FS_ "basn4a16.png");
 	acChannels.Init();
 	pcImage->GetAllChannels(&acChannels);
 	AssertSize(2, acChannels.NumElements());
@@ -177,7 +177,7 @@ void TestImageReaderPNG(void)
 	pcImage = NULL;
 
 
-	pcImage = ReadImage("Input" _FS_ "basn6a08.png");
+	pcImage = ReadImage(LT_Persistent, "Input" _FS_ "basn6a08.png");
 	acChannels.Init();
 	pcImage->GetAllChannels(&acChannels);
 	AssertSize(4, acChannels.NumElements());
@@ -192,7 +192,7 @@ void TestImageReaderPNG(void)
 	pcImage = NULL;
 
 
-	pcImage = ReadImage("Input" _FS_ "basn6a16.png");
+	pcImage = ReadImage(LT_Persistent, "Input" _FS_ "basn6a16.png");
 	acChannels.Init();
 	pcImage->GetAllChannels(&acChannels);
 	AssertSize(4, acChannels.NumElements());
@@ -216,7 +216,7 @@ void TestImageReaderTGA(void)
 {
 	CArrayChannel	acChannels;	
 
-	Ptr<CImage> pcImage = ReadImage("Input" _FS_ "tar32un.tga");
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, "Input" _FS_ "tar32un.tga");
 	acChannels.Init();
 	pcImage->GetAllChannels(&acChannels);
 	AssertSize(4, acChannels.NumElements());
@@ -231,7 +231,7 @@ void TestImageReaderTGA(void)
 	pcImage = NULL;
 
 
-	pcImage = ReadImage("Input" _FS_ "tar24un.tga");
+	pcImage = ReadImage(LT_Persistent, "Input" _FS_ "tar24un.tga");
 	acChannels.Init();
 	pcImage->GetAllChannels(&acChannels);
 	AssertSize(3, acChannels.NumElements());
@@ -246,7 +246,7 @@ void TestImageReaderTGA(void)
 	pcImage = NULL;
 
 
-	pcImage = ReadImage("Input" _FS_ "tar16un.tga");
+	pcImage = ReadImage(LT_Persistent, "Input" _FS_ "tar16un.tga");
 	acChannels.Init();
 	pcImage->GetAllChannels(&acChannels);
 	AssertSize(3, acChannels.NumElements());

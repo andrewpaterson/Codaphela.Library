@@ -27,8 +27,8 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 //8 bit samples are read as uint8, 16 as int16, 24 and 32 as int32 (24 bit samples fill the top three bytes) and float as float32 or float64.
 //Channels are named from the channel mask; without one, mono is SOUND_MONO and other counts use the usual speaker layouts.
 //A data chunk that runs past the end of the file is cut to the whole frames that are there.
-Ptr<CSound> LoadWAV(char* szFilename);
-Ptr<CSound> LoadWAV(void* pvFile, lsize uiFileSize);
+Ptr<CSound> LoadWAV(ELifetime eLifetime, char* szFilename);
+Ptr<CSound> LoadWAV(ELifetime eLifetime, void* pvFile, lsize uiFileSize);
 
 
 #endif // __WAV_READER_H__

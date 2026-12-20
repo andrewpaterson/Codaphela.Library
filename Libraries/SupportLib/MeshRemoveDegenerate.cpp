@@ -54,7 +54,7 @@ void CMeshRemoveDegenerate::Class(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMesh> CMeshRemoveDegenerate::Modify(Ptr<CMesh> pMesh)
+Ptr<CMesh> CMeshRemoveDegenerate::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 {
 	CArrayInt	aiFaceCorners;
 	Ptr<CMesh>	pOutput;
@@ -94,7 +94,7 @@ Ptr<CMesh> CMeshRemoveDegenerate::Modify(Ptr<CMesh> pMesh)
 		}
 	}
 	//A mesh's positions are one array, which a face being removed means isn't empty.
-	pOutput = BuildFromFaces(&pMesh, pMesh->GetPosition(0), pMesh->NumCorners(), aiFaceCorners.GetData());
+	pOutput = BuildFromFaces(eLifetime, &pMesh, pMesh->GetPosition(0), pMesh->NumCorners(), aiFaceCorners.GetData());
 	aiFaceCorners.Kill();
 	return pOutput;
 }

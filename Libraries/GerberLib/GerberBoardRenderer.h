@@ -37,7 +37,7 @@ public:
 	void		Init(float64 fPixelsPerMillimetre = 20.0, float64 fMargin = 2.0);
 	void		Kill(void);
 
-	Ptr<CImage>	Render(CGerberFileSet* pcSet, EGerberBoardSide eSide);
+	Ptr<CImage>	Render(ELifetime eLifetime, CGerberFileSet* pcSet, EGerberBoardSide eSide);
 
 protected:
 	bool		DrawShape(CGerberFileSet* pcSet, CGerberRaster* pcRaster);

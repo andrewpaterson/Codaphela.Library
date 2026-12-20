@@ -62,7 +62,7 @@ void TestRenderSceneCreate(void)
 	pEditor = TestRenderSceneEditor();
 	TestRenderSceneAddInstance(pScene, pEditor);
 	TestRenderSceneAddInstance(pScene, pEditor);
-	pRenderScene = OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer());
+	pRenderScene = OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent));
 	AssertTrue(pRenderScene->GetMesh(pEditor).IsNull());
 
 	pRenderScene->Update();
@@ -104,7 +104,7 @@ void TestRenderSceneReplace(void)
 	pScene = OMalloc<CScene>();
 	pEditor = TestRenderSceneEditor();
 	TestRenderSceneAddInstance(pScene, pEditor);
-	pRenderScene = OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer());
+	pRenderScene = OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent));
 	pRenderScene->Update();
 	pOld = pRenderScene->GetMesh(pEditor);
 
@@ -161,7 +161,7 @@ void TestRenderSceneUnused(void)
 	pGone = TestRenderSceneEditor();
 	TestRenderSceneAddInstance(pScene, pKept);
 	TestRenderSceneAddInstance(pScene, pGone);
-	pRenderScene = OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer());
+	pRenderScene = OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent));
 	pRenderScene->Update();
 	AssertSize(2, pRenderScene->NumMeshes());
 
@@ -203,7 +203,7 @@ void TestRenderSceneMadeElsewhere(void)
 	pScene = OMalloc<CScene>();
 	pEditor = TestRenderSceneEditor();
 	TestRenderSceneAddInstance(pScene, pEditor);
-	pRenderScene = OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer());
+	pRenderScene = OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent));
 	AssertTrue(pRenderScene->GetFactory() == &cFactory);
 
 	//Two triangles, cooked here as another thread would cook them.
@@ -230,7 +230,7 @@ void TestRenderSceneMadeElsewhere(void)
 	AssertSize(3, pMesh->GetRasterMesh()->NumTriangles());
 
 	//A render mesh made elsewhere, of the two triangles.
-	pMade = cFactory.CreateMesh(pRenderScene->GetRenderer(), &pCooked);
+	pMade = cFactory.CreateMesh(LT_Persistent, pRenderScene->GetRenderer(), &pCooked);
 	pRenderScene->SetMesh(pEditor, pMade);
 	AssertTrue(pRenderScene->GetMesh(pEditor) == pMade);
 	pRenderScene->Update();

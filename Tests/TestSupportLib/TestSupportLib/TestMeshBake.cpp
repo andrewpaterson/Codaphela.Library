@@ -235,7 +235,7 @@ void TestMeshBakeSquare(void)
 	TestBakeSquare(&cMesh);
 
 	pChecker = OMalloc<CSolidChecker>(0.5f, Set32BitColour((uint8)10, (uint8)20, (uint8)30), Set32BitColour((uint8)240, (uint8)200, (uint8)160));
-	pImage = BakeMeshTexture(&cMesh, 0, &pChecker, 16, 16);
+	pImage = BakeMeshTexture(LT_Persistent, &cMesh, 0, &pChecker, 16, 16);
 	AssertNotNull(&pImage);
 	AssertInt(16, (int)pImage->GetWidth());
 	AssertInt(16, (int)pImage->GetHeight());
@@ -261,17 +261,17 @@ void TestMeshBakeSquare(void)
 
 	//So coarse a checker's cubes are much smaller than a texel: every texel is near the colours' average.
 	pChecker = OMalloc<CSolidChecker>(0.01f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)200, (uint8)200, (uint8)200));
-	pImage = BakeMeshTexture(&cMesh, 0, &pChecker, 4, 4);
+	pImage = BakeMeshTexture(LT_Persistent, &cMesh, 0, &pChecker, 4, 4);
 	AssertInt(100, Get8BitRedColour(TestBakeTexel(&pImage, 1, 1)));
 	AssertInt(100, Get8BitRedColour(TestBakeTexel(&pImage, 2, 2)));
 
-	AssertNull(&BakeMeshTexture(&cMesh, 1, &pChecker, 4, 4));
+	AssertNull(&BakeMeshTexture(LT_Persistent, &cMesh, 1, &pChecker, 4, 4));
 
 	//Tinted, the first face (below the diagonal) red, the second white: the first's texels keep only their red.
 	pChecker = OMalloc<CSolidChecker>(0.5f, Set32BitColour((uint8)10, (uint8)20, (uint8)30), Set32BitColour((uint8)240, (uint8)200, (uint8)160));
 	auiTints[0] = Set32BitColour((uint8)255, (uint8)0, (uint8)0);
 	auiTints[1] = Set32BitColour((uint8)255, (uint8)255, (uint8)255);
-	pImage = BakeMeshTexture(&cMesh, 0, &pChecker, 16, 16, auiTints);
+	pImage = BakeMeshTexture(LT_Persistent, &cMesh, 0, &pChecker, 16, 16, auiTints);
 	AssertInt(Set32BitColour((uint8)240, (uint8)0, (uint8)0), TestBakeTexel(&pImage, 9, 5));
 	AssertInt(Set32BitColour((uint8)240, (uint8)200, (uint8)160), TestBakeTexel(&pImage, 5, 9));
 	cMesh.Kill();
@@ -335,19 +335,19 @@ void TestMeshBakeSamples(void)
 
 	sSettings.Init();
 	AssertInt(1, sSettings.iSamples);
-	pImage = BakeMeshTexture(&cMesh, 0, &pStep, 4, 4, NULL, &sSettings);
+	pImage = BakeMeshTexture(LT_Persistent, &cMesh, 0, &pStep, 4, 4, NULL, &sSettings);
 	AssertInt(0, Get8BitRedColour(TestBakeTexel(&pImage, 1, 1)));
 	AssertInt(255, Get8BitRedColour(TestBakeTexel(&pImage, 2, 1)));
-	AssertInt(TestBakeTexel(&BakeMeshTexture(&cMesh, 0, &pStep, 4, 4), 2, 2), TestBakeTexel(&pImage, 2, 2));
+	AssertInt(TestBakeTexel(&BakeMeshTexture(LT_Persistent, &cMesh, 0, &pStep, 4, 4), 2, 2), TestBakeTexel(&pImage, 2, 2));
 
 	sSettings.iSamples = 2;
-	pImage = BakeMeshTexture(&cMesh, 0, &pStep, 4, 4, NULL, &sSettings);
+	pImage = BakeMeshTexture(LT_Persistent, &cMesh, 0, &pStep, 4, 4, NULL, &sSettings);
 	AssertInt(0, Get8BitRedColour(TestBakeTexel(&pImage, 1, 1)));
 	AssertInt(128, Get8BitRedColour(TestBakeTexel(&pImage, 2, 1)));
 	AssertInt(128, Get8BitRedColour(TestBakeTexel(&pImage, 2, 2)));
 
 	sSettings.iSamples = 4;
-	pImage = BakeMeshTexture(&cMesh, 0, &pStep, 4, 4, NULL, &sSettings);
+	pImage = BakeMeshTexture(LT_Persistent, &cMesh, 0, &pStep, 4, 4, NULL, &sSettings);
 	AssertInt(0, Get8BitRedColour(TestBakeTexel(&pImage, 1, 2)));
 	AssertInt(191, Get8BitRedColour(TestBakeTexel(&pImage, 2, 1)));
 	AssertInt(191, Get8BitGreenColour(TestBakeTexel(&pImage, 2, 2)));
@@ -561,7 +561,7 @@ static int TestBakeRelief(CMesh* pcMesh, float32 fSlope, float32 fGlow, float32 
 	sSettings.Init();
 	sSettings.fRelief = fRelief;
 	sSettings.sLight.Init(-0.6f, 0.0f, 0.8f);
-	return Get8BitRedColour(TestBakeTexel(&BakeMeshTexture(pcMesh, 0, &OMalloc<CTestSolidRise>(fSlope, fGlow), 16, 16, NULL, &sSettings), 9, 6));
+	return Get8BitRedColour(TestBakeTexel(&BakeMeshTexture(LT_Persistent, pcMesh, 0, &OMalloc<CTestSolidRise>(fSlope, fGlow), 16, 16, NULL, &sSettings), 9, 6));
 }
 
 
@@ -605,7 +605,7 @@ void TestMeshBakeRelief(void)
 	sX.Init(1, 0, 0);
 	sY.Init(0, 1, 0);
 	pRise->Place(&sOrigin, &sX, &sY, 2.0f);
-	pImage = BakeMeshTexture(&cMesh, 0, &pRise, 16, 16, NULL, &sSettings);
+	pImage = BakeMeshTexture(LT_Persistent, &cMesh, 0, &pRise, 16, 16, NULL, &sSettings);
 	AssertInt(153, Get8BitRedColour(TestBakeTexel(&pImage, 9, 6)));
 	AssertInt(153, Get8BitRedColour(TestBakeTexel(&pImage, 5, 10)));
 
@@ -614,7 +614,7 @@ void TestMeshBakeRelief(void)
 	sX.Init(0, 1, 0);
 	sY.Init(-1, 0, 0);
 	pRise->Place(&sOrigin, &sX, &sY, 1.0f);
-	pImage = BakeMeshTexture(&cMesh, 0, &pRise, 16, 16, NULL, &sSettings);
+	pImage = BakeMeshTexture(LT_Persistent, &cMesh, 0, &pRise, 16, 16, NULL, &sSettings);
 	AssertInt(107, Get8BitRedColour(TestBakeTexel(&pImage, 9, 6)));
 	cMesh.Kill();
 }
@@ -655,7 +655,7 @@ void TestMeshBakeNormals(void)
 	TestBakeSquare(&cMesh);
 	sSettings.Init();
 
-	pImage = BakeMeshTexture(&cMesh, 0, &OMalloc<CTestSolidRise>(0.0f, 0.0f), 16, 16, NULL, &sSettings, pNormals);
+	pImage = BakeMeshTexture(LT_Persistent, &cMesh, 0, &OMalloc<CTestSolidRise>(0.0f, 0.0f), 16, 16, NULL, &sSettings, pNormals);
 	AssertNotNull(&pNormals);
 	AssertInt(16, (int)pNormals->GetWidth());
 	AssertInt(16, (int)pNormals->GetHeight());
@@ -664,7 +664,7 @@ void TestMeshBakeNormals(void)
 	AssertInt(128, Get8BitRedColour(TestBakeTexel(&pImage, 9, 6)));
 
 	pRise = OMalloc<CTestSolidRise>(0.75f, 0.0f);
-	pImage = BakeMeshTexture(&cMesh, 0, &pRise, 16, 16, NULL, &sSettings, pNormals);
+	pImage = BakeMeshTexture(LT_Persistent, &cMesh, 0, &pRise, 16, 16, NULL, &sSettings, pNormals);
 	AssertBakeNormal(51, 128, 230, TestBakeTexel(&pNormals, 9, 6));
 	AssertBakeNormal(51, 128, 230, TestBakeTexel(&pNormals, 5, 10));
 	AssertBakeNormal(51, 128, 230, TestBakeTexel(&pNormals, 15, 15));
@@ -674,10 +674,10 @@ void TestMeshBakeNormals(void)
 	sX.Init(0, 1, 0);
 	sY.Init(-1, 0, 0);
 	pRise->Place(&sOrigin, &sX, &sY, 1.0f);
-	BakeMeshTexture(&cMesh, 0, &pRise, 16, 16, NULL, &sSettings, pNormals);
+	BakeMeshTexture(LT_Persistent, &cMesh, 0, &pRise, 16, 16, NULL, &sSettings, pNormals);
 	AssertBakeNormal(128, 51, 230, TestBakeTexel(&pNormals, 9, 6));
 
-	AssertNull(&BakeMeshTexture(&cMesh, 1, &pRise, 16, 16, NULL, &sSettings, pNormals));
+	AssertNull(&BakeMeshTexture(LT_Persistent, &cMesh, 1, &pRise, 16, 16, NULL, &sSettings, pNormals));
 	cMesh.Kill();
 }
 
@@ -729,7 +729,7 @@ void TestMeshBakeModifierSamples(void)
 		pLevel = pcDiffuse->mpImage;
 		for (i = 0; i < 4; i++)
 		{
-			pExpected = BakeMeshTexture(&pMesh, 0, &pStep, (int)pLevel->GetWidth(), (int)pLevel->GetHeight(), NULL, &sSettings);
+			pExpected = BakeMeshTexture(LT_Persistent, &pMesh, 0, &pStep, (int)pLevel->GetWidth(), (int)pLevel->GetHeight(), NULL, &sSettings);
 			AssertInt(0, memcmp(pExpected->GetData(), pLevel->GetData(), pLevel->GetWidth() * pLevel->GetHeight() * 3));
 			pLevel = pcDiffuse->mapLevels.Get(i);
 			if ((sSettings.iSamples * 2) <= iMost)
@@ -1140,9 +1140,9 @@ void TestMeshBakeJobs(void)
 	sSettings.Init();
 	sSettings.pcJobs = &cJobs;
 	sLogConfig = gcLogger.SetSilent();
-	pImage = BakeMeshTexture(&cMesh, 0, &pHolder, 4, 4, NULL, &sSettings);
+	pImage = BakeMeshTexture(LT_Persistent, &cMesh, 0, &pHolder, 4, 4, NULL, &sSettings);
 	gcLogger.SetConfig(&sLogConfig);
-	AssertTrue(TestBakeSameImage(pImage, BakeMeshTexture(&cMesh, 0, &pChecker, 4, 4)));
+	AssertTrue(TestBakeSameImage(pImage, BakeMeshTexture(LT_Persistent, &cMesh, 0, &pChecker, 4, 4)));
 	AssertInt(4, cJobs.miRunElsewhere);
 #ifdef _DEBUG
 	AssertTrue(ObjectsNumThreadErrors() > uiThreadErrors);

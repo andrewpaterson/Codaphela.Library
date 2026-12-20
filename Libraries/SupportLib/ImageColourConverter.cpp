@@ -6,7 +6,7 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CImageColourConverter::ConvertFormat(Ptr<CImage> pImage, CColourFormatHelper* pcHelper)
+Ptr<CImage> CImageColourConverter::ConvertFormat(ELifetime eLifetime, Ptr<CImage> pImage, CColourFormatHelper* pcHelper)
 {
 	ValidatePtr(pImage);
 
@@ -22,7 +22,7 @@ Ptr<CImage> CImageColourConverter::ConvertFormat(Ptr<CImage> pImage, CColourForm
 	iWidth = pImage->GetWidth();
 	iHeight = pImage->GetHeight();
 
-	pNewImage = OMalloc<CImage>(iWidth, iHeight, pcHelper);
+	pNewImage = OLMalloc<CImage>(eLifetime, iWidth, iHeight, pcHelper);
 
 	CImageCopier::Copy(pImage, pNewImage);
 
@@ -34,7 +34,7 @@ Ptr<CImage> CImageColourConverter::ConvertFormat(Ptr<CImage> pImage, CColourForm
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CImageColourConverter::ConvertColour(Ptr<CImage> pImage, EColourOrder eOrder)
+Ptr<CImage> CImageColourConverter::ConvertColour(ELifetime eLifetime, Ptr<CImage> pImage, EColourOrder eOrder)
 {
 	ValidatePtr(pImage);
 
@@ -100,7 +100,7 @@ Ptr<CImage> CImageColourConverter::ConvertColour(Ptr<CImage> pImage, EColourOrde
 	iWidth = pImage->GetWidth();
 	iHeight = pImage->GetHeight();
 
-	pNewImage = OMalloc<CImage>(iWidth, iHeight, &asNewChannels);
+	pNewImage = OLMalloc<CImage>(eLifetime, iWidth, iHeight, &asNewChannels);
 	asNewChannels.Kill();
 
 	CImageCopier::Copy(pImage, pNewImage);

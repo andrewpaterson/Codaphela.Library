@@ -701,7 +701,7 @@ void CMeshCornerMerge::Class(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMesh> CMeshCornerMerge::Modify(Ptr<CMesh> pMesh)
+Ptr<CMesh> CMeshCornerMerge::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 {
 	SMeshCornerMerge	sMerge;
 	SMeshRebuild		sRebuild;
@@ -716,7 +716,7 @@ Ptr<CMesh> CMeshCornerMerge::Modify(Ptr<CMesh> pMesh)
 	MeshCornerMergeMerge(&sMerge);
 	MeshCornerMergeChooseFaces(&sMerge);
 	MeshCornerMergeRebuild(&sMerge, &sRebuild);
-	pOutput = BuildFromFaces(&pMesh, &sRebuild);
+	pOutput = BuildFromFaces(eLifetime, &pMesh, &sRebuild);
 	MeshCornerMergeKill(&sMerge);
 	return pOutput;
 }

@@ -183,7 +183,7 @@ void TestMapsSpriteMapSharedCels(void)
 		AssertInt((int32)8, pWholeMap->GetWidth());
 		AssertInt((int32)8, pWholeMap->GetHeight());
 
-		pViewport = pSpriteMap->CreateViewportImage();
+		pViewport = pSpriteMap->CreateViewportImage(LT_Persistent);
 		pSpriteMap->SetViewport(pViewport);
 		AssertFalse(pSpriteMap->HasCelBlitters());
 		pCache = pSpriteMap->CreateBlitterCache();
@@ -263,7 +263,7 @@ void TestMapsTileMap(void)
 		pBackground = TestReadImage("SpaceCrusade", "Tiles.png");
 
 		cNumbers.InitGeneral(-1, -1, 10, 3, 0, 0, 0, 0);
-		cImageDivider.Init(&pBackground, NULL);
+		cImageDivider.Init(LT_Persistent, &pBackground, NULL);
 		cImageDivider.GenerateFromNumbers(&cNumbers);
 		pacBackgroundCels = cImageDivider.GetDestImageCels();
 		AssertSize(30, pacBackgroundCels->NumElements());
@@ -1420,7 +1420,7 @@ void TestMapsTileTextMatchesSpriteText(void)
 		cSpriteMaps.AddMap(pSpriteMap);
 		cUTF8.Init(szText);
 		cReader.Init(&pTextFont);
-		pText = cReader.Read(&cUTF8, true, &asChanges);
+		pText = cReader.Read(LT_Persistent, &cUTF8, true, &asChanges);
 		cReader.Kill();
 		cUTF8.Kill();
 		AssertTrue(pText.IsNotNull());

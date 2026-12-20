@@ -77,7 +77,7 @@ public:
 	void		Init(float32 fMaxError, float32 fMaxWeightChange, float32 fUVWeight, float32 fNormalWeight);
 	void		Class(void) override;
 
-	Ptr<CMesh>	Modify(Ptr<CMesh> pMesh) override;
+	Ptr<CMesh>	Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override;
 
 	float32		GetMaxError(void) const;
 	float32		GetMaxWeightChange(void) const;

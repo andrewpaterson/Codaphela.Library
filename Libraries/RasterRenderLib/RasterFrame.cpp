@@ -722,16 +722,16 @@ void CRasterFrame::ExtractParticles(int32 iWidth, int32 iScale)
 		{
 			if (mpParticleDisc.IsNull())
 			{
-				mpParticleDisc = MakeParticleMaterial(false);
+				mpParticleDisc = MakeParticleMaterial(Lifetime(), false);
 			}
 			pMaterial = mpParticleDisc;
 		}
 
-		pMesh = OMalloc<CMesh>();
+		pMesh = OLMalloc<CMesh>(Lifetime());
 		MakeParticleQuads(&pMesh, &pParticles, &sRight, &sUp, pMaterial, &sEye, &sForward, fMinPerDepth);
-		pCooked = OMalloc<CCookedMesh>();
+		pCooked = OLMalloc<CCookedMesh>(Lifetime());
 		pCooked->Cook(&pMesh);
-		pRasterMesh = OMalloc<CRasterMesh>();
+		pRasterMesh = OLMalloc<CRasterMesh>(Lifetime());
 		BuildRasterMesh(&pRasterMesh, &pCooked, iScale, &pRenderer);
 		mapMeshes.Add(pRasterMesh);
 		psInstance = masInstances.Add();

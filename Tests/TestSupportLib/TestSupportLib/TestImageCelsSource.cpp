@@ -74,7 +74,7 @@ void TestImageCelsSourceStarControl(void)
 
 	cCombiner.Init(ICL_Best, ICS_Arbitrary, ICC_FromCels);
 	cCombiner.AddCels(cSource.GetImageCels());
-	pcImage = cCombiner.Combine();
+	pcImage = cCombiner.Combine(LT_Persistent);
 
 	gcObjects.EnableValidation();
 
@@ -127,7 +127,7 @@ void TestImageCelGroupSourceCombine(void)
 
 	cCombiner.Init(ICL_Best, ICS_Arbitrary, ICC_FromCels);
 	cCombiner.AddCels(cSource.GetImageCels());
-	pcImage = cCombiner.Combine();
+	pcImage = cCombiner.Combine(LT_Persistent);
 
 	gcObjects.EnableValidation();
 
@@ -305,7 +305,7 @@ void TestImageCelsSourceMemory(void)
 	Ptr<CImageCel>			pCel;
 
 	//A memory source uses the image it was given rather than loading one.
-	pImage = ReadImage("Input" _FS_ "cel4.png");
+	pImage = ReadImage(LT_Persistent, "Input" _FS_ "cel4.png");
 	AssertTrue(pImage.IsNotNull());
 
 	cSingle.Init();

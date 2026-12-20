@@ -72,11 +72,11 @@ bool CMeshFlatFaces::Save(CFileWriter* pcFile)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMesh> CMeshFlatFaces::Modify(Ptr<CMesh> pMesh)
+Ptr<CMesh> CMeshFlatFaces::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 {
 	Ptr<CMesh>	pOutput;
 
-	pOutput = CopyWithNormals(&pMesh);
+	pOutput = CopyWithNormals(eLifetime, &pMesh);
 	GenerateNormals(&pOutput);
 	return pOutput;
 }

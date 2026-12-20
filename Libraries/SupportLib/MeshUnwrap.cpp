@@ -1010,7 +1010,7 @@ static void MeshUnwrapLarge(CArrayInt* paiLarge, SMeshUnwrapUVs* psUVs, int iNum
 // do), turned, packed, and each UV its place across the layout.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMesh> CMeshUnwrap::Modify(Ptr<CMesh> pMesh)
+Ptr<CMesh> CMeshUnwrap::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 {
 	Ptr<CMesh>		pOutput;
 	CMeshCharts		cCharts;
@@ -1101,7 +1101,7 @@ Ptr<CMesh> CMeshUnwrap::Modify(Ptr<CMesh> pMesh)
 	MeshUnwrapPack(&sUVs, &cCharts, (miGutter > 0) ? miGutter : 1, miPageSize, mbOnPages, &miLayoutWidth, &miLayoutHeight, &maiChartRects);
 	miNumCharts = iNumCharts;
 
-	pOutput = OMalloc<CMesh>();
+	pOutput = OLMalloc<CMesh>(eLifetime);
 	pOutput->CopyFrom(&pMesh);
 	pOutput->mcUVs.mbInUse = true;
 	pcLayer = pOutput->mcUVs.EnsureLayerExists(0, pOutput->GetConnectivity());

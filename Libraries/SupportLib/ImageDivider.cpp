@@ -35,7 +35,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CImageDivider::Init(Ptr<CImage> pImage, SImageColour* psTransparentColour, bool bIgnoreEmpty, bool bCropTransparentBorders)
+void CImageDivider::Init(ELifetime eLifetime, Ptr<CImage> pImage, SImageColour* psTransparentColour, bool bIgnoreEmpty, bool bCropTransparentBorders)
 {
 	PreInit();
 
@@ -60,9 +60,10 @@ void CImageDivider::Init(Ptr<CImage> pImage, SImageColour* psTransparentColour, 
 		mbUseTransparentColour = false;
 	}
 
+	meLifetime = eLifetime;
 	PostInit();
 
-	mpDestImageCels = OMalloc<CArrayImageCel>();
+	mpDestImageCels = OLMalloc<CArrayImageCel>(meLifetime);
 }
 
 
@@ -90,6 +91,7 @@ void CImageDivider::Class(void)
 	U_Data(SImageColour, msTransparentColour);
 	U_Bool(mbUseTransparentColour);
 	U_Bool(mbCropTransparentBorders);
+	U_Enum(meLifetime);
 	M_Pointer(mpDestImageCels);
 }
 
@@ -223,14 +225,14 @@ void CImageDivider::AddImageCel(CFillRectangle* pcRect, Ptr<CImage> pFillMask)
 		{
 			Ptr<CImageCelMask>	pImageCel;
 
-			pImageCel = OMalloc<CImageCelMask>(mpImage, pFillMask, pcRect);
+			pImageCel = OLMalloc<CImageCelMask>(meLifetime, mpImage, pFillMask, pcRect);
 			mpDestImageCels->Add(pImageCel);
 		}
 		else
 		{
 			Ptr<CImageCelMaskTransparent>	pImageCel;
 
-			pImageCel = OMalloc<CImageCelMaskTransparent>(mpImage, &msTransparentColour, pFillMask, pcRect);
+			pImageCel = OLMalloc<CImageCelMaskTransparent>(meLifetime, mpImage, &msTransparentColour, pFillMask, pcRect);
 			mpDestImageCels->Add(pImageCel);
 		}
 	}
@@ -247,12 +249,12 @@ void CImageDivider::AddImageCel(CInt32Rect* pcRect)
 	{
 		if (!mbUseTransparentColour)
 		{
-			Ptr<CImageCel>	pImageCel = OMalloc<CImageCel>(mpImage, pcRect);
+			Ptr<CImageCel>	pImageCel = OLMalloc<CImageCel>(meLifetime, mpImage, pcRect);
 			mpDestImageCels->Add(pImageCel);
 		}
 		else
 		{
-			Ptr<CImageCelTransparent> pImageCel = OMalloc<CImageCelTransparent>(mpImage, &msTransparentColour, pcRect);
+			Ptr<CImageCelTransparent> pImageCel = OLMalloc<CImageCelTransparent>(meLifetime, mpImage, &msTransparentColour, pcRect);
 			mpDestImageCels->Add(pImageCel);
 		}
 	}

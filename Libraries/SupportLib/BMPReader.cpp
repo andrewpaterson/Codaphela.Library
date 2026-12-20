@@ -476,7 +476,7 @@ bool BMPDecodePixels(CFileBasic* pcFile, lsize uiFileSize, SBMPInfo* psInfo, uin
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> LoadBMP(const char* szFilename, bool bAddDebug, const char* szObjectName)
+Ptr<CImage> LoadBMP(ELifetime eLifetime, const char* szFilename, bool bAddDebug, const char* szObjectName)
 {
 	lsize			uiFileSize;
 	CNaiveFile		cNaiveFile;
@@ -551,15 +551,15 @@ Ptr<CImage> LoadBMP(const char* szFilename, bool bAddDebug, const char* szObject
 
 	if (bGrey)
 	{
-		pImage = ImageMalloc(szObjectName, sInfo.iWidth, sInfo.iHeight, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+		pImage = ImageMalloc(eLifetime, szObjectName, sInfo.iWidth, sInfo.iHeight, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
 	}
 	else if (bAlpha)
 	{
-		pImage = ImageMalloc(szObjectName, sInfo.iWidth, sInfo.iHeight, PT_uint8, IMAGE_OPACITY, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pImage = ImageMalloc(eLifetime, szObjectName, sInfo.iWidth, sInfo.iHeight, PT_uint8, IMAGE_OPACITY, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	}
 	else
 	{
-		pImage = ImageMalloc(szObjectName, sInfo.iWidth, sInfo.iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pImage = ImageMalloc(eLifetime, szObjectName, sInfo.iWidth, sInfo.iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	}
 
 	if ((pImage->GetData() == NULL) || !CopyRGBAIntoImage(puiRGBA, bGrey, pImage))

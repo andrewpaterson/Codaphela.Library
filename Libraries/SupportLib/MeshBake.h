@@ -137,8 +137,8 @@ void	MeshBakeTints(CArrayLargeUint32* pauiDest, CMesh* pcMesh);
 //With pNormals it also gives the surface's normal at each texel, tilted by the texture's height: an 8 bit image of x, y and
 //z in the mesh's space, each from -1 at 0 to 1 at 255.  Every texel is its own, so the normals need no tangents and meet
 //across seams.
-Ptr<CImage> BakeMeshTexture(CMesh* pcMesh, int iLayer, CSolidTexture* pcTexture, int iWidth, int iHeight, ARGB32* pauiTints = NULL, SMeshBakeSettings* psSettings = NULL);
-Ptr<CImage> BakeMeshTexture(CMesh* pcMesh, int iLayer, CSolidTexture* pcTexture, int iWidth, int iHeight, ARGB32* pauiTints, SMeshBakeSettings* psSettings, Ptr<CImage>& pNormals);
+Ptr<CImage> BakeMeshTexture(ELifetime eLifetime, CMesh* pcMesh, int iLayer, CSolidTexture* pcTexture, int iWidth, int iHeight, ARGB32* pauiTints = NULL, SMeshBakeSettings* psSettings = NULL);
+Ptr<CImage> BakeMeshTexture(ELifetime eLifetime, CMesh* pcMesh, int iLayer, CSolidTexture* pcTexture, int iWidth, int iHeight, ARGB32* pauiTints, SMeshBakeSettings* psSettings, Ptr<CImage>& pNormals);
 
 
 //Bakes mpTexture onto the mesh through UV layer 0 at the layer's layout size (as CMeshUnwrap makes it), every mip level, and
@@ -183,7 +183,7 @@ public:
 	void		SetJobs(CJobs* pcJobs);
 	void		SetStop(int32* piStop);
 
-	Ptr<CMesh>	Modify(Ptr<CMesh> pMesh) override;
+	Ptr<CMesh>	Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override;
 };
 
 

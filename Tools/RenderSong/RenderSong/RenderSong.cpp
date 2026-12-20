@@ -55,7 +55,7 @@ static bool Render(char* szSong, char* szOutput, uint32 uiRate, EModInterpolatio
 
 	if (IsXM(szSong))
 	{
-		pXM = LoadXM(szSong);
+		pXM = LoadXM(LT_Persistent, szSong);
 		if (pXM.IsNull())
 		{
 			return false;
@@ -67,19 +67,19 @@ static bool Render(char* szSong, char* szOutput, uint32 uiRate, EModInterpolatio
 		{
 			cXMPlayer.SetGain(fGain);
 		}
-		pSound = cXMPlayer.RenderSong(PT_int16);
+		pSound = cXMPlayer.RenderSong(LT_Persistent, PT_int16);
 		cXMPlayer.Kill();
 	}
 	else
 	{
-		pMOD = LoadMOD(szSong);
+		pMOD = LoadMOD(LT_Persistent, szSong);
 		if (pMOD.IsNull())
 		{
 			return false;
 		}
 		szTitle = pMOD->GetTitle();
 		cModPlayer.Init(pMOD, uiRate, eInterpolation);
-		pSound = cModPlayer.RenderSong(PT_int16);
+		pSound = cModPlayer.RenderSong(LT_Persistent, PT_int16);
 		cModPlayer.Kill();
 	}
 

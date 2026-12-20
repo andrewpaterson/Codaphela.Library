@@ -131,7 +131,7 @@ ETristate GetImageCelsPath(CTextParser* pcTextParser, char* szIdentifier, CChars
 // counted in and out of the objects for every cel.
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate GetImageCelsCel(CTextParser* pcTextParser, Ptr<CImage>& pImage, Ptr<CArrayImageCel>& pCels)
+ETristate GetImageCelsCel(ELifetime eLifetime, CTextParser* pcTextParser, Ptr<CImage>& pImage, Ptr<CArrayImageCel>& pCels)
 {
 	int64			iIndex;
 	CChars			szName;
@@ -187,11 +187,11 @@ ETristate GetImageCelsCel(CTextParser* pcTextParser, Ptr<CImage>& pImage, Ptr<CA
 
 	if (szName.Empty())
 	{
-		pCel = OMalloc<CImageCel>(pImage, aiRect[1], aiRect[0], aiRect[3], aiRect[2], aiOffset[1], aiOffset[0], aiOffset[3], aiOffset[2]);
+		pCel = OLMalloc<CImageCel>(eLifetime, pImage, aiRect[1], aiRect[0], aiRect[3], aiRect[2], aiOffset[1], aiOffset[0], aiOffset[3], aiOffset[2]);
 	}
 	else
 	{
-		pCel = ONMalloc<CImageCel>(szName.Text(), pImage, aiRect[1], aiRect[0], aiRect[3], aiRect[2], aiOffset[1], aiOffset[0], aiOffset[3], aiOffset[2]);
+		pCel = OLNMalloc<CImageCel>(eLifetime, szName.Text(), pImage, aiRect[1], aiRect[0], aiRect[3], aiRect[2], aiOffset[1], aiOffset[0], aiOffset[3], aiOffset[2]);
 	}
 	szName.Kill();
 	if (pCel.IsNull())
@@ -210,7 +210,7 @@ ETristate GetImageCelsCel(CTextParser* pcTextParser, Ptr<CImage>& pImage, Ptr<CA
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CArrayImageCel> CelsReader(char* szPathName)
+Ptr<CArrayImageCel> CelsReader(ELifetime eLifetime, char* szPathName)
 {
 	CTextParser			cTextParser;
 	CTextFile			cTextFile;
@@ -246,7 +246,7 @@ Ptr<CArrayImageCel> CelsReader(char* szPathName)
 		return NULL;
 	}
 
-	pImage = ReadImage(szImagePathName.Text());
+	pImage = ReadImage(eLifetime, szImagePathName.Text());
 	szImagePathName.Kill();
 	if (pImage.IsNull())
 	{
@@ -255,10 +255,10 @@ Ptr<CArrayImageCel> CelsReader(char* szPathName)
 		return NULL;
 	}
 
-	paCels = OMalloc<CArrayImageCel>();
+	paCels = OLMalloc<CArrayImageCel>(eLifetime);
 	for (;;)
 	{
-		tResult = GetImageCelsCel(&cTextParser, pImage, paCels);
+		tResult = GetImageCelsCel(eLifetime, &cTextParser, pImage, paCels);
 		if (tResult != TRITRUE)
 		{
 			break;

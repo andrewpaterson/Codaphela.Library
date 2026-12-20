@@ -24,7 +24,7 @@ Ptr<CImage> TestReadImage(char* szDirectory, char* szFilename)
 	cFileUtil.AppendToPath(&szInputFilename, szFilename);
 	AssertTrue(cFileUtil.Exists(szInputFilename.Text()));
 
-	pImage = ReadImage(szInputFilename.Text(), IT_Unknown, true);
+	pImage = ReadImage(LT_Persistent, szInputFilename.Text(), IT_Unknown, true);
 	AssertTrue(pImage.IsNotNull());
 	szInputFilename.Kill();
 
@@ -46,7 +46,7 @@ Ptr<CArrayImageCel> TestReadCels(char* szDirectory, char* szFilename, int iColum
 	pImage = TestReadImage(szDirectory, szFilename);
 
 	cNumbers.InitGeneral(-1, -1, iColumnCount, iRowCount, 0, 0, 0, 0);
-	cImageDivider.Init(pImage, NULL);
+	cImageDivider.Init(LT_Persistent, pImage, NULL);
 	cImageDivider.GenerateFromNumbers(&cNumbers);
 	pCels = cImageDivider.GetDestImageCels();
 

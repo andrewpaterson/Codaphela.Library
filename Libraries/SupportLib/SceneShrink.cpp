@@ -54,8 +54,8 @@ static int ShrinkMeshFaces(Ptr<CMesh> pMesh, float32 fError, float32 fWeights)
 	Ptr<CMesh>				pReduced;
 	int						iFaces;
 
-	pCollapse = OMalloc<CMeshEdgeCollapse>(fError, fWeights, SCENE_SHRINK_UV_WEIGHT, SCENE_SHRINK_NORMAL_WEIGHT);
-	pReduced = pCollapse->Modify(pMesh);
+	pCollapse = OTMalloc<CMeshEdgeCollapse>(fError, fWeights, SCENE_SHRINK_UV_WEIGHT, SCENE_SHRINK_NORMAL_WEIGHT);  //Only counts the faces it would leave.
+	pReduced = pCollapse->Modify(LT_Transient, pMesh);
 	iFaces = pReduced->NumFaces();
 	pReduced = NULL;
 	pCollapse = NULL;
@@ -164,13 +164,13 @@ bool ShrinkMeshToFaces(Ptr<CMeshEditor> pEditor, int iTarget, float32 fWeights, 
 // pImage resampled by a box to iWidth by iHeight.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CImage> ShrinkImageResample(Ptr<CImage> pImage, int iWidth, int iHeight)
+static Ptr<CImage> ShrinkImageResample(ELifetime eLifetime, Ptr<CImage> pImage, int iWidth, int iHeight)
 {
 	CImageResampler	cResampler;
 	Ptr<CImage>		pResult;
 
 	cResampler.Init(IR_Box, iWidth, iHeight);
-	pResult = cResampler.Modify(pImage);
+	pResult = cResampler.Modify(eLifetime, pImage);
 	cResampler.Kill();
 	return pResult;
 }
@@ -180,7 +180,7 @@ static Ptr<CImage> ShrinkImageResample(Ptr<CImage> pImage, int iWidth, int iHeig
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool ShrinkMaterialImage(CMaterialImage* pcImage, int iSize)
+bool ShrinkMaterialImage(ELifetime eLifetime, CMaterialImage* pcImage, int iSize)
 {
 	Ptr<CImage>	pLevel;
 	int			iWidth;
@@ -206,7 +206,7 @@ bool ShrinkMaterialImage(CMaterialImage* pcImage, int iSize)
 	iWidth = (iWidth < 1) ? 1 : iWidth;
 	iHeight = (iHeight < 1) ? 1 : iHeight;
 
-	pcImage->mpImage = ShrinkImageResample(pcImage->mpImage, iWidth, iHeight);
+	pcImage->mpImage = ShrinkImageResample(eLifetime, pcImage->mpImage, iWidth, iHeight);
 	bLevels = pcImage->mapLevels.NumElements() > 0;
 	pcImage->mapLevels.RemoveAll();
 	if (bLevels)
@@ -216,7 +216,7 @@ bool ShrinkMaterialImage(CMaterialImage* pcImage, int iSize)
 		{
 			iWidth = (iWidth + 1) / 2;
 			iHeight = (iHeight + 1) / 2;
-			pLevel = ShrinkImageResample(pLevel, iWidth, iHeight);
+			pLevel = ShrinkImageResample(eLifetime, pLevel, iWidth, iHeight);
 			pcImage->mapLevels.Add(pLevel);
 		}
 	}

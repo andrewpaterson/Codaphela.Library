@@ -55,7 +55,7 @@ void				BuildRasterMesh(CRasterMesh* pcRaster, CCookedMesh* pcCooked, int32 iSca
 void				BuildRasterMesh(CRasterMesh* pcRaster, CCookedMesh* pcCooked, int32 iScale, CRasterRenderer* pcRenderer);
 void				BuildRasterMesh(CRasterMesh* pcRaster, CMesh* pcMesh);
 void				BuildRasterMesh(CRasterMesh* pcRaster, CMesh* pcMesh, int32 iScale);
-Ptr<CRasterTexture>	MakeRasterTexture(CMaterialImage* pcImage);
+Ptr<CRasterTexture>	MakeRasterTexture(ELifetime eLifetime, CMaterialImage* pcImage);
 
 
 #endif // __RASTER_MESH_BUILD_H__

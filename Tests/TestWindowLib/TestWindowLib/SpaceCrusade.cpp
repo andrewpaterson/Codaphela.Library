@@ -193,7 +193,7 @@ Ptr<CImage> ReadSpaceImage(char* szDirectory, char* szFilename)
 	cFileUtil.AppendToPath(&szInputFilename, szFilename);
 	AssertTrue(cFileUtil.Exists(szInputFilename.Text()));
 
-	pImage = ReadImage(szInputFilename.Text(), IT_Unknown, true);
+	pImage = ReadImage(LT_Transient, szInputFilename.Text(), IT_Unknown, true);
 	AssertTrue(pImage.IsNotNull());
 	szInputFilename.Kill();
 
@@ -213,10 +213,10 @@ Ptr<CArrayImageCel> ReadSpaceCels(char* szDirectory, char* szFilename, int iColu
 	Ptr<CArrayImageCel>		pCels;
 
 	pImage = ReadSpaceImage(szDirectory, szFilename);
-	pImage = CImageColourConverter::ConvertColour(pImage, pcFormat->meOrder);
+	pImage = CImageColourConverter::ConvertColour(LT_Transient, pImage, pcFormat->meOrder);
 
 	cNumbers.InitGeneral(-1, -1, iColumnCount, iRowCount, 0, 0, 0, 0);
-	cImageDivider.Init(pImage, NULL);
+	cImageDivider.Init(LT_Transient, pImage, NULL);
 	cImageDivider.GenerateFromNumbers(&cNumbers);
 	pCels = cImageDivider.GetDestImageCels();
 

@@ -38,7 +38,7 @@ void TestImageModifierDrawBox1(void)
 	cRect.Init(1, 1, 2, 2);  //End inclusive.
 	cRGB.Init(0.9f, 0.2f, 0.25f);
 	cBox.Init(&cRect, &cRGB);
-	cBox.Modify(&cImage);
+	cBox.Modify(LT_Persistent, &cImage);
 
 	WriteImage(&cImage, "Output" _FS_ "Box1.png");
 	WriteImage(&cImage, "Output" _FS_ "Box1.raw");
@@ -48,13 +48,13 @@ void TestImageModifierDrawBox1(void)
 	cImage.SetSize(8, 8);  //Oops, Set size does not preserve the image.  Also Write Image cannot write out non *4 sized pngs.
 	cImage.EndChange();
 	cImage.Black();
-	cBox.Modify(&cImage);
+	cBox.Modify(LT_Persistent, &cImage);
 	cBox.Kill();
 
 	cRect.Init(1, 1, 3, 3);  //End inclusive.
 	cRGB.Init(0.5f, 0.6f, 0.7f);
 	cBox.Init(&cRect, &cRGB, false);
-	cBox.Modify(&cImage);
+	cBox.Modify(LT_Persistent, &cImage);
 	cBox.Kill();
 
 	WriteImage(&cImage, "Output" _FS_ "BoxBorder.png");

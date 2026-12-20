@@ -82,7 +82,7 @@ float64 ResampledSineError(ESoundResample eResample, uint32 uiSourceRate, uint32
 
 	Ptr<CSound> pcSource = MakeSine(uiSourceRate, uiSourceRate / 10, fFrequency, 0.8, PT_float64);
 	cResampler.Init(eResample, uiDestRate);
-	Ptr<CSound> pcDest = cResampler.Modify(pcSource);
+	Ptr<CSound> pcDest = cResampler.Modify(LT_Persistent, pcSource);
 	cResampler.Kill();
 
 	AssertInt((int32)uiDestRate, pcDest->GetSampleRate());
@@ -160,11 +160,11 @@ void TestSoundResamplerAntiAliasing(void)
 	Ptr<CSound> pcSource = MakeSine(48000, 4800, 15000.0, 0.8, PT_float32);
 
 	cResampler.Init(SR_Sinc, 22050);
-	Ptr<CSound> pcSinc = cResampler.Modify(pcSource);
+	Ptr<CSound> pcSinc = cResampler.Modify(LT_Persistent, pcSource);
 	cResampler.Kill();
 
 	cResampler.Init(SR_Linear, 22050);
-	Ptr<CSound> pcLinear = cResampler.Modify(pcSource);
+	Ptr<CSound> pcLinear = cResampler.Modify(LT_Persistent, pcSource);
 	cResampler.Kill();
 
 	AssertTrue(SoundLevel(pcSinc) < 1e-4);
@@ -195,7 +195,7 @@ void TestSoundResamplerExact(void)
 		pcSource->SetSample(i, 0, 0.25);
 	}
 	cResampler.Init(SR_Sinc, 11025);
-	Ptr<CSound> pcDest = cResampler.Modify(pcSource);
+	Ptr<CSound> pcDest = cResampler.Modify(LT_Persistent, pcSource);
 	cResampler.Kill();
 
 	iMismatches = 0;
@@ -214,7 +214,7 @@ void TestSoundResamplerExact(void)
 		pcSource->SetSample(i, 0, (float64)i / 1024.0);
 	}
 	cResampler.Init(SR_Linear, 12000);
-	pcDest = cResampler.Modify(pcSource);
+	pcDest = cResampler.Modify(LT_Persistent, pcSource);
 	cResampler.Kill();
 	AssertLSize(1200, pcDest->GetNumFrames());
 
@@ -256,7 +256,7 @@ void TestSoundResamplerChannels(void)
 	}
 
 	cResampler.Init(SR_Sinc, 44100);
-	Ptr<CSound> pcDest = cResampler.Modify(pcSource);
+	Ptr<CSound> pcDest = cResampler.Modify(LT_Persistent, pcSource);
 	cResampler.Kill();
 
 	AssertSize(2, pcDest->NumChannels());
@@ -284,7 +284,7 @@ void TestSoundResamplerChannels(void)
 
 	//The same rate returns the sound unchanged, as CImageResampler does for the same size.
 	cResampler.Init(SR_Cubic, 32000);
-	pcDest = cResampler.Modify(pcSource);
+	pcDest = cResampler.Modify(LT_Persistent, pcSource);
 	cResampler.Kill();
 	AssertTrue(pcDest == pcSource);
 
@@ -306,18 +306,18 @@ void TestSoundResamplerEdges(void)
 
 	Ptr<CSound> pcSource = OMalloc<CSound>(8000, 0, PT_int16, SOUND_MONO, CHANNEL_STOP);
 	cResampler.Init(SR_Sinc, 16000);
-	pcDest = cResampler.Modify(pcSource);
+	pcDest = cResampler.Modify(LT_Persistent, pcSource);
 	AssertTrue(pcDest.IsNotNull());
 	AssertLSize(0, pcDest->GetNumFrames());
 
 	pcSource = OMalloc<CSound>(8000, 1, PT_int16, SOUND_MONO, CHANNEL_STOP);
 	pcSource->SetSample(0, 0, 0.5);
-	pcDest = cResampler.Modify(pcSource);
+	pcDest = cResampler.Modify(LT_Persistent, pcSource);
 	AssertLSize(2, pcDest->GetNumFrames());
 	cResampler.Kill();
 
 	cResampler.Init(SR_Cubic, 16000);
-	pcDest = cResampler.Modify(pcSource);
+	pcDest = cResampler.Modify(LT_Persistent, pcSource);
 	AssertLSize(2, pcDest->GetNumFrames());
 	AssertDouble(0.5, pcDest->GetSample(0, 0), 12);
 	AssertDouble(0.5, pcDest->GetSample(1, 0), 12);
@@ -325,10 +325,10 @@ void TestSoundResamplerEdges(void)
 
 	sLogConfig = gcLogger.SetSilent();
 	cResampler.Init(SR_Linear, 0);
-	AssertTrue(cResampler.Modify(pcSource).IsNull());
+	AssertTrue(cResampler.Modify(LT_Persistent, pcSource).IsNull());
 	cResampler.Kill();
 	cResampler.Init(SR_Linear, 8000);
-	AssertTrue(cResampler.Modify(pcNull).IsNull());
+	AssertTrue(cResampler.Modify(LT_Persistent, pcNull).IsNull());
 	cResampler.Kill();
 	gcLogger.SetConfig(&sLogConfig);
 
@@ -432,7 +432,7 @@ void TestSoundResamplerBitty(void)
 	AssertTrue(pcSource->SetSamples(0, 0, 4, afCodes));
 
 	cResampler.Init(SR_Linear, 16000);
-	Ptr<CSound> pcDest = cResampler.Modify(pcSource);
+	Ptr<CSound> pcDest = cResampler.Modify(LT_Persistent, pcSource);
 	cResampler.Kill();
 
 	AssertLSize(8, pcDest->GetNumFrames());

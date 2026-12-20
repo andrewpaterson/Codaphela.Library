@@ -1154,7 +1154,7 @@ Ptr<CText> CTextAreaLayout::ReadTextFrom(size uiFrom)
 
 	cUTF8.Init(&mpcDocument->Text()[uiFrom]);
 	cReader.Init(&pFont);
-	pText = cReader.Read(&cUTF8, true, &asChanges);
+	pText = cReader.Read(Lifetime(), &cUTF8, true, &asChanges);
 	cReader.Kill();
 	cUTF8.Kill();
 	asChanges.Kill();

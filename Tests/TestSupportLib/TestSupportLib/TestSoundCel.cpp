@@ -154,7 +154,7 @@ void TestSoundCelToSound(void)
 
 	Ptr<CSound> pcSound = MakeSoundCelRamp(50);
 	Ptr<CSoundCel> pcCel = OMalloc<CSoundCel>(pcSound, 20, 7);
-	Ptr<CSound> pcCopy = pcCel->ToSound();
+	Ptr<CSound> pcCopy = pcCel->ToSound(LT_Persistent);
 
 	AssertLSize(7, pcCopy->GetNumFrames());
 	AssertInt((int32)8000, pcCopy->GetSampleRate());
@@ -296,7 +296,7 @@ void TestSoundCelGroupBitty(void)
 	AssertInt(0, iMismatches);
 
 	AssertTrue(SaveWAV(pcBank, "Output" _FS_ "bank.wav"));
-	Ptr<CSound> pcRead = LoadWAV("Output" _FS_ "bank.wav");
+	Ptr<CSound> pcRead = LoadWAV(LT_Persistent, "Output" _FS_ "bank.wav");
 	AssertLSize(8, pcRead->GetNumFrames());
 
 	cGroup.Kill();

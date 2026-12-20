@@ -144,7 +144,7 @@ void CRoundedBoxCanvasDraw::MakeCel(Ptr<CCanvas> pCanvas, SInt32Vec2 sSize)
 	}
 	cDraw.Kill();
 
-	pImage = CImageColourConverter::ConvertColour(pImage, pCanvas->GetColourOrder());
+	pImage = CImageColourConverter::ConvertColour(Lifetime(), pImage, pCanvas->GetColourOrder());
 	mpCelDraw->SetCel(OMalloc<CImageCel>(pImage));
 	msCelSize = sSize;
 }

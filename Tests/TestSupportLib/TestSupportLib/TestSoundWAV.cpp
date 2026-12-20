@@ -59,7 +59,7 @@ void AssertWAV(const char* szName, uint32 uiSampleRate, lsize uiNumFrames, EPrim
 	szFile.Init("Input" _FS_ "WAV" _FS_);
 	szFile.Append(szName);
 
-	Ptr<CSound> pcSound = LoadWAV(szFile.Text());
+	Ptr<CSound> pcSound = LoadWAV(LT_Persistent, szFile.Text());
 	szFile.Kill();
 	AssertTrue(pcSound.IsNotNull());
 	if (pcSound.IsNull())
@@ -135,7 +135,7 @@ void AssertWAVRejected(const char* szName)
 	szFile.Init("Input" _FS_ "WAV" _FS_ "Bad" _FS_);
 	szFile.Append(szName);
 
-	Ptr<CSound> pcSound = LoadWAV(szFile.Text());
+	Ptr<CSound> pcSound = LoadWAV(LT_Persistent, szFile.Text());
 	AssertTrue(pcSound.IsNull());
 
 	pcSound = NULL;
@@ -225,7 +225,7 @@ void AssertWAVRoundTrip(Ptr<CSound> pcSound, const char* szName, EWAVSampleForma
 	szFile.Init("Output" _FS_);
 	szFile.Append(szName);
 	AssertTrue(SaveWAV(pcSound, szFile.Text(), eFormat));
-	Ptr<CSound> pcRead = LoadWAV(szFile.Text());
+	Ptr<CSound> pcRead = LoadWAV(LT_Persistent, szFile.Text());
 	szFile.Kill();
 	AssertTrue(pcRead.IsNotNull());
 	if (pcRead.IsNull())
@@ -329,7 +329,7 @@ void TestSoundWAVWriterChannelOrder(void)
 	bResult = SaveWAV(pcSound, "Output" _FS_ "order.wav");
 	AssertTrue(bResult);
 
-	Ptr<CSound> pcRead = LoadWAV("Output" _FS_ "order.wav");
+	Ptr<CSound> pcRead = LoadWAV(LT_Persistent, "Output" _FS_ "order.wav");
 	AssertSize(4, pcRead->NumChannels());
 	AssertSize(SOUND_LEFT, pcRead->GetChannelAtIndex(0)->iChannel);
 	AssertSize(SOUND_RIGHT, pcRead->GetChannelAtIndex(1)->iChannel);
@@ -394,7 +394,7 @@ void TestSoundWAVWriterBitty(void)
 	}
 	AssertWAVRoundTrip(pcSound, "nybble.wav", WSF_Default, PT_uint8, 0.0);
 
-	Ptr<CSound> pcRead = LoadWAV("Output" _FS_ "nybble.wav");
+	Ptr<CSound> pcRead = LoadWAV(LT_Persistent, "Output" _FS_ "nybble.wav");
 	pui = (uint8*)pcRead->GetData();
 	iMismatches = 0;
 	for (i = 0; i < 16; i++)

@@ -27,11 +27,11 @@ void AssertPNGRoundTrip(const char* szName)
 	szOutput.Init("Output" _FS_);
 	szOutput.Append(szName);
 
-	Ptr<CImage> pcImage = ReadImage(szInput.Text());
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, szInput.Text());
 	AssertTrue(pcImage.IsNotNull());
 	bResult = WriteImage(pcImage, szOutput.Text());
 	AssertTrue(bResult);
-	Ptr<CImage> pcComp = ReadImage(szOutput.Text());
+	Ptr<CImage> pcComp = ReadImage(LT_Persistent, szOutput.Text());
 	AssertTrue(pcComp.IsNotNull());
 
 	AssertInt((int32)pcImage->GetWidth(), pcComp->GetWidth());
@@ -74,9 +74,9 @@ void TestImagePNGWriter(void)
 	CArraySize	aiChannels;
 
 	//The GDI+ seems to be unable to write most of the types it claims, only 32 bit ARGB seems to work.
-	Ptr<CImage> pcImage = ReadImage("Input" _FS_ "basn2c08.png");
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, "Input" _FS_ "basn2c08.png");
 	WriteImage(pcImage, "Output" _FS_ "basn2c08.png");
-	Ptr<CImage> pcComp = ReadImage("Output" _FS_ "basn2c08.png");
+	Ptr<CImage> pcComp = ReadImage(LT_Persistent, "Output" _FS_ "basn2c08.png");
 	AssertInt((int32)32, pcComp->GetWidth());
 	AssertInt((int32)32, pcComp->GetHeight());
 	aiChannels.Init();
@@ -117,16 +117,16 @@ void TestImageTGAWriter(void)
 {
 	bool	bResult;
 
-	Ptr<CImage> pcImage = ReadImage("Input" _FS_ "tar24un.tga");
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, "Input" _FS_ "tar24un.tga");
 	bResult = WriteImage(pcImage, "Output" _FS_ "tar24un.tga");
 	AssertTrue(bResult);
-	Ptr<CImage> pcComp = ReadImage("Output" _FS_ "tar24un.tga");
+	Ptr<CImage> pcComp = ReadImage(LT_Persistent, "Output" _FS_ "tar24un.tga");
 	AssertSameImage(pcImage, pcComp);
 
-	pcImage = ReadImage("Input" _FS_ "tar32un.tga");
+	pcImage = ReadImage(LT_Persistent, "Input" _FS_ "tar32un.tga");
 	bResult = WriteImage(pcImage, "Output" _FS_ "tar32un.tga");
 	AssertTrue(bResult);
-	pcComp = ReadImage("Output" _FS_ "tar32un.tga");
+	pcComp = ReadImage(LT_Persistent, "Output" _FS_ "tar32un.tga");
 	AssertSameImage(pcImage, pcComp);
 
 	pcImage = NULL;
@@ -144,10 +144,10 @@ void TestImageRADWriter(void)
 	bool			bResult;
 
 	//The GDI+ seems to be unable to write most of the types it claims, only 32 bit ARGB seems to work.
-	Ptr<CImage> pcImage = ReadImage("Input" _FS_ "basn2c08.png");
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, "Input" _FS_ "basn2c08.png");
 	bResult = WriteImage(pcImage, "Output" _FS_ "writerad.rad");
 	AssertTrue(bResult);
-	Ptr<CImage> pcComp = ReadImage("Output" _FS_ "writerad.rad");
+	Ptr<CImage> pcComp = ReadImage(LT_Persistent, "Output" _FS_ "writerad.rad");
 	AssertTrue(bResult);
 	AssertInt((int32)32, pcComp->GetWidth());
 	AssertInt((int32)32, pcComp->GetHeight());

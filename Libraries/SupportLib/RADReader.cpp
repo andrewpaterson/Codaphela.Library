@@ -146,7 +146,7 @@ bool SetFromText(CTextParser* pcTextParser, Ptr<CImage> pImport, CChars* pszRawF
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> LoadRAD(const char *szFilename, bool bAddDebug, const char* szObjectName)
+Ptr<CImage> LoadRAD(ELifetime eLifetime, const char *szFilename, bool bAddDebug, const char* szObjectName)
 {
 	CTextParser		cTextParser;
 	CTextFile		cTextFile;
@@ -176,7 +176,7 @@ Ptr<CImage> LoadRAD(const char *szFilename, bool bAddDebug, const char* szObject
 		return NULL;
 	}
 
-	Ptr<CImage> pImage = ImageMalloc(szObjectName);
+	Ptr<CImage> pImage = ImageMalloc(eLifetime, szObjectName);
 	pImage->BeginChange();
 
 	//Create an image from the text descriptor.

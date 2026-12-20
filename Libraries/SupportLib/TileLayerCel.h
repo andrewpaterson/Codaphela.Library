@@ -97,7 +97,7 @@ public:
 	bool						GetFullDestBounds(CInt32Rect* pcRect);
 
 	Ptr<CImage>					WriteToImage(void);
-	Ptr<CImage>					CreateViewportImage(void);
+	Ptr<CImage>					CreateViewportImage(ELifetime eLifetime);
 	Ptr<CImageCelBlitterCache>	CreateBlitterCache(void);
 
 	bool						EnsureBlitters(int32 x, int32 y, int32 iXStop, int32 iYStop);

@@ -35,7 +35,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> ReadImage(const char* szFilename, EImageType eType, bool bAddDebug, const char* szObjectName)
+Ptr<CImage> ReadImage(ELifetime eLifetime, const char* szFilename, EImageType eType, bool bAddDebug, const char* szObjectName)
 {
 	if (eType == IT_Unknown)
 	{
@@ -45,13 +45,13 @@ Ptr<CImage> ReadImage(const char* szFilename, EImageType eType, bool bAddDebug, 
 	switch (eType)
 	{
 	case IT_BMP:
-		return (LoadBMP(szFilename, bAddDebug, szObjectName));
+		return (LoadBMP(eLifetime, szFilename, bAddDebug, szObjectName));
 	case IT_TGA:
-		return (LoadTGA(szFilename, bAddDebug, szObjectName));
+		return (LoadTGA(eLifetime, szFilename, bAddDebug, szObjectName));
 	case IT_PNG:
-		return (LoadPNG(szFilename, bAddDebug, szObjectName));
+		return (LoadPNG(eLifetime, szFilename, bAddDebug, szObjectName));
 	case IT_RAD:
-		return (LoadRAD(szFilename, bAddDebug, szObjectName)); // uses a text-format RAW descriptor (RAD) file to load a raw file.
+		return (LoadRAD(eLifetime, szFilename, bAddDebug, szObjectName)); // uses a text-format RAW descriptor (RAD) file to load a raw file.
 	default:
 		break;
 	}

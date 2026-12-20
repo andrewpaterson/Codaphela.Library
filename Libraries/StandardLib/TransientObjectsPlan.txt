@@ -1,5 +1,5 @@
-Status: in progress 2026-12-20 — steps 1, 2, 3 and 3a built, step 4 being built (objects making their own done)
-Next: step 4's helpers: the modifiers, the image tools, the readers, then the copy functions
+Status: in progress 2026-12-20 — steps 1 to 4 and 3a built
+Next: step 5, WindowLib's and the programs' UI classes marked transient
 
 Transient objects, the second part: the UI, and objects of saveable classes
 ===========================================================================
@@ -301,6 +301,25 @@ Steps
      fonts, a modifier stack's modifiers), the same class made by OPMalloc persistent ones; none of a transient
      one's children is written in a Codabase (TestSupportLib); a helper and a copy function make what they are
      told.
+     Built 2026-12-20.  RenderLib, RasterRenderLib and GerberLib were missing from the list and are done too.  The
+     lifetime is always a helper's first parameter, eLifetime: the modifiers' Modify and their stacks (which pass
+     Lifetime()), the image, sound, font and text readers, CImageDivider (which keeps it for its cels),
+     CImageCelSource::Divide and CImageCelsSource::Combine, the colour converter, the TrueType rasteriser and font
+     factories, the viewport images, MeshBake, ProceduralLib's materials, the mesh modifier list's makers and
+     copier, the render factories' CreateRenderer and CreateMesh (so a renderer and its meshes are as their caller
+     is), GenerateEmulatorFont.  A scratch object that never leaves its function is OTMalloc'd or told
+     LT_Transient, with a comment saying so ("Only copied into ...").  A stack instance's Lifetime() is persistent,
+     so a tool made on the stack is told: what a stack CImageCelsSource makes for itself is persistent, harmlessly.
+     WindowLib's helpers take no parameter: every allocation there becomes OT in step 7.  What tools and the
+     object converter read is persistent; tests pass LT_Persistent, keeping what they did; UI code outside an
+     object (the IDE's GenerateIDEFont and CIDEIcons) passes LT_Transient.  The copy functions are
+     CSculptGraph::Copy and Sculpt's SolidCopy, with the node makers it calls; the undo history's copies are the
+     node editor's lifetime and the graph shown again from it is the lifetime of the graph it replaces (a database
+     object's).  CSculptGraph's own allocations are Lifetime().
+     The UI classes outside WindowLib that now make WindowLib's classes with Lifetime() (EmulatorLib's
+     CSNESMappingDialog and CEmulatorScreenDraw, SceneViewLib's CModifierStackPanel, CSceneCanvasDraw and
+     CSceneView) are marked in step 5 with the programs' own, or each such allocation is decision 4's logged error once
+     WindowLib's classes are marked.
   5. WindowLib's marks: Transient() in each of the 44 top classes' Class(); the programs' own UI top classes (the
      apps, CSculptNodes and the like), found by walking each repository's classes up to CObject.  With them, each
      program's database objects are checked for their holder, and added to the root where the app alone holds them

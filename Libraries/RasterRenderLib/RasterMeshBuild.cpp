@@ -115,7 +115,7 @@ static int32 FindRasterTexture(CRasterMesh* pcRaster, CCookedMesh* pcCooked, siz
 		return RASTER_NO_TEXTURE;
 	}
 	pcImage = pMaterial->GetImage(eImage);
-	pTexture = (pcRenderer != NULL) ? pcRenderer->GetTexture(pcImage) : MakeRasterTexture(pcImage);
+	pTexture = (pcRenderer != NULL) ? pcRenderer->GetTexture(pcImage) : MakeRasterTexture(pcRaster->Lifetime(), pcImage);
 	if (pTexture.IsNull())
 	{
 		return RASTER_NO_TEXTURE;
@@ -371,7 +371,7 @@ static void BuildRasterMeshFrom(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SF
 		if ((iBump != RASTER_NO_TEXTURE) && (iTexture == RASTER_NO_TEXTURE))
 		{
 			//Bumped with no diffuse image: textured white, so its pixels are lit by its bump.
-			iTexture = pcRaster->AddTexture(OMalloc<CRasterTexture>(1, 1, (uint64)0));
+			iTexture = pcRaster->AddTexture(OLMalloc<CRasterTexture>(pcRaster->Lifetime(), 1, 1, (uint64)0));
 		}
 		if (bCopies && psSubmesh->bUnlit)
 		{
@@ -477,7 +477,7 @@ void BuildRasterMesh(CRasterMesh* pcRaster, CMesh* pcMesh)
 {
 	Ptr<CCookedMesh>	pCooked;
 
-	pCooked = OMalloc<CCookedMesh>();
+	pCooked = OTMalloc<CCookedMesh>();  //Only built from.
 	pCooked->Cook(pcMesh);
 	BuildRasterMesh(pcRaster, &pCooked);
 }
@@ -491,7 +491,7 @@ void BuildRasterMesh(CRasterMesh* pcRaster, CMesh* pcMesh, int32 iScale)
 {
 	Ptr<CCookedMesh>	pCooked;
 
-	pCooked = OMalloc<CCookedMesh>();
+	pCooked = OTMalloc<CCookedMesh>();  //Only built from.
 	pCooked->Cook(pcMesh);
 	BuildRasterMesh(pcRaster, &pCooked, iScale);
 }
@@ -501,7 +501,7 @@ void BuildRasterMesh(CRasterMesh* pcRaster, CMesh* pcMesh, int32 iScale)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CRasterTexture> MakeRasterTexture(CMaterialImage* pcImage)
+Ptr<CRasterTexture> MakeRasterTexture(ELifetime eLifetime, CMaterialImage* pcImage)
 {
 	Ptr<CRasterTexture>	pTexture;
 	CTextureLevels		cLevels;
@@ -509,7 +509,7 @@ Ptr<CRasterTexture> MakeRasterTexture(CMaterialImage* pcImage)
 
 	if (cLevels.Init(pcImage))
 	{
-		pTexture = OMalloc<CRasterTexture>(cLevels.GetWidth(0), cLevels.GetHeight(0), (uint64)pcImage->mpImage->GetIndex());
+		pTexture = OLMalloc<CRasterTexture>(eLifetime, cLevels.GetWidth(0), cLevels.GetHeight(0), (uint64)pcImage->mpImage->GetIndex());
 		memcpy(pTexture->GetTexels(0), cLevels.GetTexels(0), (size)cLevels.GetWidth(0) * (size)cLevels.GetHeight(0) * sizeof(uint32));
 		for (iLevel = 1; iLevel < cLevels.NumLevels(); iLevel++)
 		{

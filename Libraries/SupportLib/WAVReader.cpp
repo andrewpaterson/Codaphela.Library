@@ -299,7 +299,7 @@ void WAVCopySample(uint8* puiSource, uint8* puiDest, uint16 uiBitsPerSample)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSound> LoadWAV(void* pvFile, lsize uiFileSize)
+Ptr<CSound> LoadWAV(ELifetime eLifetime, void* pvFile, lsize uiFileSize)
 {
 	SWAVInfo		sInfo;
 	EChannel		aeChannels[WAV_MAX_CHANNELS];
@@ -333,7 +333,7 @@ Ptr<CSound> LoadWAV(void* pvFile, lsize uiFileSize)
 	eType = WAVGetSampleType(&sInfo);
 	uiNumFrames = sInfo.uiDataSize / sInfo.uiBlockAlign;
 
-	pSound = OMalloc<CSound>();
+	pSound = OLMalloc<CSound>(eLifetime);
 	pSound->BeginChange();
 	for (uiChannel = 0; uiChannel < sInfo.uiNumChannels; uiChannel++)
 	{
@@ -372,7 +372,7 @@ Ptr<CSound> LoadWAV(void* pvFile, lsize uiFileSize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSound> LoadWAV(char* szFilename)
+Ptr<CSound> LoadWAV(ELifetime eLifetime, char* szFilename)
 {
 	CNaiveFile		cNaiveFile;
 	Ptr<CSound>		pSound;
@@ -385,7 +385,7 @@ Ptr<CSound> LoadWAV(char* szFilename)
 		return NULL;
 	}
 
-	pSound = LoadWAV(cNaiveFile.Get(), (lsize)cNaiveFile.Size());
+	pSound = LoadWAV(eLifetime, cNaiveFile.Get(), (lsize)cNaiveFile.Size());
 	cNaiveFile.Kill();
 
 	if (pSound.IsNull())

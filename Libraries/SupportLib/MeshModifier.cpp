@@ -203,11 +203,11 @@ void CMeshModifier::WriteParameter(int32 iIndex, float64 fValue)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMesh> CMeshModifier::CopyWithNormals(CMesh* pcMesh)
+Ptr<CMesh> CMeshModifier::CopyWithNormals(ELifetime eLifetime, CMesh* pcMesh)
 {
 	Ptr<CMesh>	pOutput;
 
-	pOutput = OMalloc<CMesh>();
+	pOutput = OLMalloc<CMesh>(eLifetime);
 	pOutput->mcNormals.mbInUse = true;
 	pOutput->CopyFrom(pcMesh);
 	return pOutput;
@@ -235,12 +235,12 @@ void SMeshRebuild::Init(SFloat32Vec3* pasCorners, int iNumCorners, int* paiFaceC
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMesh> CMeshModifier::BuildFromFaces(CMesh* pcMesh, SFloat32Vec3* pasCorners, int iNumCorners, int* paiFaceCorners)
+Ptr<CMesh> CMeshModifier::BuildFromFaces(ELifetime eLifetime, CMesh* pcMesh, SFloat32Vec3* pasCorners, int iNumCorners, int* paiFaceCorners)
 {
 	SMeshRebuild	sRebuild;
 
 	sRebuild.Init(pasCorners, iNumCorners, paiFaceCorners);
-	return BuildFromFaces(pcMesh, &sRebuild);
+	return BuildFromFaces(eLifetime, pcMesh, &sRebuild);
 }
 
 
@@ -288,7 +288,7 @@ static void MeshModifierCopyMeshDetails(CMesh* pcOutput, CMesh* pcMesh)
 // that stay.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMesh> CMeshModifier::BuildFromFaces(CMesh* pcMesh, SMeshRebuild* psRebuild)
+Ptr<CMesh> CMeshModifier::BuildFromFaces(ELifetime eLifetime, CMesh* pcMesh, SMeshRebuild* psRebuild)
 {
 	Ptr<CMesh>					pOutput;
 	CArrayMeshUVLayer*			pacUVLayers;
@@ -340,7 +340,7 @@ Ptr<CMesh> CMeshModifier::BuildFromFaces(CMesh* pcMesh, SMeshRebuild* psRebuild)
 	pasNormalFaces = (psRebuild->pasNormalFaces != NULL) ? psRebuild->pasNormalFaces : &pcMesh->mcNormals.mcFaces;
 	pacSkinVerts = (psRebuild->pacSkinVerts != NULL) ? psRebuild->pacSkinVerts : &pcMesh->mcSkin.mcSkinVerts;
 
-	pOutput = OMalloc<CMesh>();
+	pOutput = OLMalloc<CMesh>(eLifetime);
 	pOutput->mcNormals.mbInUse = bNormals;
 	pOutput->mcColours.mbInUse = bColours;
 	pOutput->mcUVs.mbInUse = bUVs;

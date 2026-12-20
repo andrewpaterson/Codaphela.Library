@@ -39,11 +39,11 @@ void CImageCelSourceGrid::Init(CImageDividerNumbers* pcNumbers, SImageColour* ps
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CImageCelSourceGrid::Divide(CImage* pcImage, Ptr<CArrayImageCel> pDestImageCels, CImage* pcMask)
+void CImageCelSourceGrid::Divide(ELifetime eLifetime, CImage* pcImage, Ptr<CArrayImageCel> pDestImageCels, CImage* pcMask)
 {
 	CImageDivider	cDivider;
 
-	cDivider.Init(pcImage, mpsTransparentColour, mbIgnoreEmpty, mbCropTransparentBorders);
+	cDivider.Init(eLifetime, pcImage, mpsTransparentColour, mbIgnoreEmpty, mbCropTransparentBorders);
 	cDivider.GenerateFromNumbers(&mcNumbers);
 	cDivider.CopyCellsTo(pDestImageCels);
 	cDivider.Kill();

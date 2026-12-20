@@ -27,8 +27,8 @@ void AssertPNGMatchesExpected(const char* szName)
 	szExpected.Append(szName);
 	szExpected.Append("-expected.png");
 
-	Ptr<CImage> pcPNG = ReadImage(szPNG.Text());
-	Ptr<CImage> pcExpected = ReadImage(szExpected.Text());
+	Ptr<CImage> pcPNG = ReadImage(LT_Persistent, szPNG.Text());
+	Ptr<CImage> pcExpected = ReadImage(LT_Persistent, szExpected.Text());
 	AssertTrue(pcPNG.IsNotNull());
 	AssertSameImage(pcExpected, pcPNG);
 
@@ -97,7 +97,7 @@ void TestImagePNGPalettes(void)
 	AssertPNGMatchesExpected("palettegreytrns");
 	AssertPNGMatchesExpected("paletteindexpastend");
 
-	Ptr<CImage> pcImage = ReadImage("Input" _FS_ "PNG" _FS_ "palettetrns.png");
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, "Input" _FS_ "PNG" _FS_ "palettetrns.png");
 	acChannels.Init();
 	pcImage->GetAllChannels(&acChannels);
 	AssertSize(4, acChannels.NumElements());
@@ -107,7 +107,7 @@ void TestImagePNGPalettes(void)
 	AssertChannel(IP_Diffuse, CT_Blue, PT_uint8, acChannels.Get(3));
 	acChannels.Kill();
 
-	pcImage = ReadImage("Input" _FS_ "PNG" _FS_ "palettegrey.png");
+	pcImage = ReadImage(LT_Persistent, "Input" _FS_ "PNG" _FS_ "palettegrey.png");
 	acChannels.Init();
 	pcImage->GetAllChannels(&acChannels);
 	AssertSize(1, acChannels.NumElements());
@@ -142,7 +142,7 @@ void AssertPNGRejected(const char* szName)
 	szPNG.Init("Input" _FS_ "PNG" _FS_ "Bad" _FS_);
 	szPNG.Append(szName);
 
-	Ptr<CImage> pcImage = ReadImage(szPNG.Text());
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, szPNG.Text());
 	AssertTrue(pcImage.IsNull());
 
 	pcImage = NULL;
@@ -202,7 +202,7 @@ void AssertPNGWrittenAsExpected(const char* szInput, const char* szName)
 	szExpected.Append(szName);
 	szExpected.Append(".png");
 
-	Ptr<CImage> pcImage = ReadImage((char*)szInput);
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, (char*)szInput);
 	AssertTrue(pcImage.IsNotNull());
 	AssertTrue(WriteImage(pcImage, szOutput.Text(), IT_PNG));
 	AssertFile(szExpected.Text(), szOutput.Text());

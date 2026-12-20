@@ -331,7 +331,7 @@ void CSNESControllerDraw::MakeCel(Ptr<CCanvas> pCanvas, SInt32Vec2 sSize)
 	cBody.Kill();
 	cBorder.Kill();
 	cBackground.Kill();
-	pImage = CImageColourConverter::ConvertColour(pImage, pCanvas->GetColourOrder());
+	pImage = CImageColourConverter::ConvertColour(Lifetime(), pImage, pCanvas->GetColourOrder());
 
 	//The legends.
 	if (fUnit > 64)
@@ -433,7 +433,7 @@ void CSNESControllerDraw::DrawText(CImageDraw* pcDraw, const char* szText, int32
 
 	cUTF8.Init((char*)szText);
 	cReader.Init(&mpFont);
-	pText = cReader.Read(&cUTF8, false);
+	pText = cReader.Read(Lifetime(), &cUTF8, false);
 	cReader.Kill();
 	cUTF8.Kill();
 	if (pText.IsNull())

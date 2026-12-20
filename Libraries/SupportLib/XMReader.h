@@ -26,8 +26,8 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 //Reads FastTracker 2's extended modules, version 1.04 (written by every tracker since FastTracker 2.04): delta coded 8 and
 //16 bit samples, and ModPlug's 4 bit ADPCM samples.  Patterns the order list names past the file's are empty 64 row
 //patterns, as FastTracker 2 plays them.  Sample data cut off by the end of the file is silence.
-Ptr<CXMSong> LoadXM(char* szFilename);
-Ptr<CXMSong> LoadXM(void* pvFile, lsize uiFileSize);
+Ptr<CXMSong> LoadXM(ELifetime eLifetime, char* szFilename);
+Ptr<CXMSong> LoadXM(ELifetime eLifetime, void* pvFile, lsize uiFileSize);
 
 
 #endif // __XM_READER_H__

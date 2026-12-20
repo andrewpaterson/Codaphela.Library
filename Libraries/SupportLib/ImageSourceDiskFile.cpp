@@ -69,7 +69,7 @@ void CImageSourceDiskFile::Free(void)
 //////////////////////////////////////////////////////////////////////////
 bool CImageSourceDiskFile::LoadImage(void)
 {
-	mpImage = ReadImage(mszFileName.Text());
+	mpImage = ReadImage(Lifetime(), mszFileName.Text());
 	if (mpImage.IsNull())
 	{
 		return false;

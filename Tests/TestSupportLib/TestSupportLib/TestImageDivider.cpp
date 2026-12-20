@@ -26,7 +26,7 @@ void TestImageDividerGenerateFromBorder(void)
 	Ptr<CImage> pcImage = TestReadImage(NULL, "splitter.png");
 	Ptr<CImage> pcMask = OMalloc<CImage>();
 
-	cImageDivider.Init(&pcImage);
+	cImageDivider.Init(LT_Persistent, &pcImage);
 	cImageDivider.GenerateFromBorder(pcMask);
 	AssertSize(20, cImageDivider.GetDestImageCels()->NumElements());
 	pcRectangle = cImageDivider.GetDestImageCels()->Get(0);
@@ -72,7 +72,7 @@ void TestImageDividerGenerateFromNumbers(void)
 	//int iCelWidth, int iCelHeight, int iColumnCount, int iRowCount, int iLeftOffset, int iTopOffset, int iWidthSpacing, int iHeightSpacing
 
 	cNumbers.InitGeneral(-1, -1, 4, 3, 0, 0, 0, 0);
-	cImageDivider.Init(&pcImage, NULL);
+	cImageDivider.Init(LT_Persistent, &pcImage, NULL);
 	cImageDivider.GenerateFromNumbers(&cNumbers);
 	AssertSize(12, cImageDivider.GetDestImageCels()->NumElements());
 	pcImageCel = cImageDivider.GetDestImageCels()->Get(0);
@@ -89,7 +89,7 @@ void TestImageDividerGenerateFromNumbers(void)
 	cImageDivider.Kill();
 
 	cNumbers.InitGeneral(16, 16, -1, -1, 0, 0, 0, 0);
-	cImageDivider.Init(&pcImage, NULL);
+	cImageDivider.Init(LT_Persistent, &pcImage, NULL);
 	cImageDivider.GenerateFromNumbers(&cNumbers);
 	AssertSize(12, cImageDivider.GetDestImageCels()->NumElements());
 	pcImageCel = cImageDivider.GetDestImageCels()->Get(0);
@@ -106,7 +106,7 @@ void TestImageDividerGenerateFromNumbers(void)
 	cImageDivider.Kill();
 
 	cNumbers.InitGeneral(16, 16, -1, -1, 0, 0, 16, 0);
-	cImageDivider.Init(&pcImage, NULL);
+	cImageDivider.Init(LT_Persistent, &pcImage, NULL);
 	cImageDivider.GenerateFromNumbers(&cNumbers);
 	AssertSize(6, cImageDivider.GetDestImageCels()->NumElements());
 	pcImageCel = cImageDivider.GetDestImageCels()->Get(0);
@@ -123,7 +123,7 @@ void TestImageDividerGenerateFromNumbers(void)
 	cImageDivider.Kill();
 
 	cNumbers.InitGeneral(16, 16, -1, -1, 0, 0, 0, 16);
-	cImageDivider.Init(&pcImage, NULL);
+	cImageDivider.Init(LT_Persistent, &pcImage, NULL);
 	cImageDivider.GenerateFromNumbers(&cNumbers);
 	AssertSize(8, cImageDivider.GetDestImageCels()->NumElements());
 	pcImageCel = cImageDivider.GetDestImageCels()->Get(0);
@@ -140,7 +140,7 @@ void TestImageDividerGenerateFromNumbers(void)
 	cImageDivider.Kill();
 
 	cNumbers.InitGeneral(16, 16, -1, -1, 16, 0, 0, 0);
-	cImageDivider.Init(&pcImage, NULL);
+	cImageDivider.Init(LT_Persistent, &pcImage, NULL);
 	cImageDivider.GenerateFromNumbers(&cNumbers);
 	AssertSize(9, cImageDivider.GetDestImageCels()->NumElements());
 	pcImageCel = cImageDivider.GetDestImageCels()->Get(0);
@@ -157,7 +157,7 @@ void TestImageDividerGenerateFromNumbers(void)
 	cImageDivider.Kill();
 
 	cNumbers.InitGeneral(16, 16, -1, -1, 16, 0, 16, 0);
-	cImageDivider.Init(&pcImage, NULL);
+	cImageDivider.Init(LT_Persistent, &pcImage, NULL);
 	cImageDivider.GenerateFromNumbers(&cNumbers);
 	AssertSize(6, cImageDivider.GetDestImageCels()->NumElements());
 	pcImageCel = cImageDivider.GetDestImageCels()->Get(0);
@@ -174,7 +174,7 @@ void TestImageDividerGenerateFromNumbers(void)
 	cImageDivider.Kill();
 
 	cNumbers.InitGeneral(-1, -1, 3, 3, 16, 0, 0, 0);
-	cImageDivider.Init(&pcImage, NULL);
+	cImageDivider.Init(LT_Persistent, &pcImage, NULL);
 	cImageDivider.GenerateFromNumbers(&cNumbers);
 	AssertSize(9, cImageDivider.GetDestImageCels()->NumElements());
 	pcImageCel = cImageDivider.GetDestImageCels()->Get(0);
@@ -191,7 +191,7 @@ void TestImageDividerGenerateFromNumbers(void)
 	cImageDivider.Kill();
 
 	cNumbers.InitGeneral(-1, -1, 2, 3, 16, 0, 16, 0);
-	cImageDivider.Init(&pcImage, NULL);
+	cImageDivider.Init(LT_Persistent, &pcImage, NULL);
 	cImageDivider.GenerateFromNumbers(&cNumbers);
 	AssertSize(6, cImageDivider.GetDestImageCels()->NumElements());
 	pcImageCel = cImageDivider.GetDestImageCels()->Get(0);
@@ -225,7 +225,7 @@ void TestImageDividerGenerateFromNumbersWithTransparent(void)
 	Ptr<CImage> pcImage = TestReadImage(NULL, "grid.png");
 
 	uiTransparent = 0x212121ff;
-	cImageDivider.Init(&pcImage, (SImageColour*)&uiTransparent);
+	cImageDivider.Init(LT_Persistent, &pcImage, (SImageColour*)&uiTransparent);
 
 	cNumbers.InitGeneral(-1, -1, 4, 3, 0, 0, 0, 0);
 	cImageDivider.GenerateFromNumbers(&cNumbers);
@@ -258,11 +258,11 @@ void TestImageDividerGenerateFromBorderWithTransparent(void)
 	Ptr<CImageCelMask>	pcRectangle;
 	uint32				uiTransparent;
 
-	Ptr<CImage> pcImage = ReadImage("Input" _FS_ "cel6.png");
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, "Input" _FS_ "cel6.png");
 	Ptr<CImage> pcMask = OMalloc<CImage>();
 
 	uiTransparent = 0x000000;
-	cImageDivider.Init(&pcImage, (SImageColour*)&uiTransparent);
+	cImageDivider.Init(LT_Persistent, &pcImage, (SImageColour*)&uiTransparent);
 	cImageDivider.GenerateFromBorder(&pcMask);
 	AssertSize(2, cImageDivider.GetDestImageCels()->NumElements());
 	pcRectangle = cImageDivider.GetDestImageCels()->Get(0);
@@ -327,7 +327,7 @@ void TestImageDividerWriteBorder(void)
 	Ptr<CImage> pcImage = TestReadImage(NULL, "splitter.png");
 	Ptr<CImage> pcMask = OMalloc<CImage>();
 
-	cImageDivider.Init(&pcImage);
+	cImageDivider.Init(LT_Persistent, &pcImage);
 	cImageDivider.GenerateFromBorder(pcMask);
 	AssertSize(20, cImageDivider.GetDestImageCels()->NumElements());
 	AssertImageDividerCels(&cImageDivider, "splitter.png", "DividerBorder");
@@ -351,7 +351,7 @@ void TestImageDividerWriteBorderWithTransparent(void)
 	Ptr<CImage> pcMask = OMalloc<CImage>();
 
 	uiTransparent = 0x000000;
-	cImageDivider.Init(&pcImage, (SImageColour*)&uiTransparent);
+	cImageDivider.Init(LT_Persistent, &pcImage, (SImageColour*)&uiTransparent);
 	cImageDivider.GenerateFromBorder(&pcMask);
 	AssertSize(2, cImageDivider.GetDestImageCels()->NumElements());
 	AssertImageDividerCels(&cImageDivider, "cel6.png", "DividerBorderTransparent");
@@ -374,7 +374,7 @@ void TestImageDividerWriteNumbers(void)
 	Ptr<CImage> pcImage = TestReadImage(NULL, "grid.png");
 
 	cNumbers.InitGeneral(16, 16, -1, -1, 16, 0, 16, 0);
-	cImageDivider.Init(&pcImage, NULL);
+	cImageDivider.Init(LT_Persistent, &pcImage, NULL);
 	cImageDivider.GenerateFromNumbers(&cNumbers);
 	AssertSize(6, cImageDivider.GetDestImageCels()->NumElements());
 	AssertImageDividerCels(&cImageDivider, "grid.png", "DividerNumbers");
@@ -398,7 +398,7 @@ void TestImageDividerWriteNumbersWithTransparent(void)
 
 	uiTransparent = 0x212121ff;
 	cNumbers.InitGeneral(-1, -1, 4, 3, 0, 0, 0, 0);
-	cImageDivider.Init(&pcImage, (SImageColour*)&uiTransparent);
+	cImageDivider.Init(LT_Persistent, &pcImage, (SImageColour*)&uiTransparent);
 	cImageDivider.GenerateFromNumbers(&cNumbers);
 	AssertSize(12, cImageDivider.GetDestImageCels()->NumElements());
 	AssertImageDividerCels(&cImageDivider, "grid.png", "DividerNumbersTransparent");
@@ -424,7 +424,7 @@ void TestImageDividerWriteRectangles(void)
 	acRectangles.Add()->Init(16, 16, 48, 32);
 	acRectangles.Add()->Init(8, 24, 40, 48);
 
-	cImageDivider.Init(&pcImage, NULL);
+	cImageDivider.Init(LT_Persistent, &pcImage, NULL);
 	cImageDivider.GenerateFromRectangles(&acRectangles);
 	AssertSize(3, cImageDivider.GetDestImageCels()->NumElements());
 	AssertImageDividerCels(&cImageDivider, "grid.png", "DividerRectangles");
@@ -453,7 +453,7 @@ void TestImageDividerWriteRectanglesWithTransparent(void)
 	acRectangles.Add()->Init(8, 24, 40, 48);
 
 	uiTransparent = 0x212121ff;
-	cImageDivider.Init(&pcImage, (SImageColour*)&uiTransparent);
+	cImageDivider.Init(LT_Persistent, &pcImage, (SImageColour*)&uiTransparent);
 	cImageDivider.GenerateFromRectangles(&acRectangles);
 	AssertSize(3, cImageDivider.GetDestImageCels()->NumElements());
 	AssertImageDividerCels(&cImageDivider, "grid.png", "DividerRectanglesTransparent");

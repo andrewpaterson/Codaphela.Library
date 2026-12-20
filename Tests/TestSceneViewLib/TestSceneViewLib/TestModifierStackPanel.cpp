@@ -52,7 +52,7 @@ public:
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 600, (char*)NULL);
 		pWindow = OMallocHeldByRoot<CWindow>("Modifier Stack Panel", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pTheme = CJewelTheme::CreateDarkTheme(pWindow, ReadTrueTypeFont(TEST_MODIFIER_STACK_PANEL_FONT, "Inter 13px", 13.0f, pWindow->GetColourOrder()));
+		pTheme = CJewelTheme::CreateDarkTheme(pWindow, ReadTrueTypeFont(LT_Transient, TEST_MODIFIER_STACK_PANEL_FONT, "Inter 13px", 13.0f, pWindow->GetColourOrder()));
 		sLook.Init(&pTheme, &pTheme->GetFont());
 		pPanel = OMalloc<CModifierStackPanel>(pWindow, &sLook);
 		pGrid = OMalloc<CGridContainer>(pWindow);
@@ -472,8 +472,8 @@ void TestModifierStackPanelFixed(void)
 		for (i = 0; i < cWindow.pEditors->NumElements(); i++)
 		{
 			pEditor = cWindow.Editor(i);
-			pEditor->mcModifiers.InsertModifier(0, MakeListedMeshModifier(TestModifierStackPanelListed("Quantise"), 1));
-			pCollapse = MakeListedMeshModifier(TestModifierStackPanelListed("Edge collapse"), 1);
+			pEditor->mcModifiers.InsertModifier(0, MakeListedMeshModifier(LT_Persistent, TestModifierStackPanelListed("Quantise"), 1));
+			pCollapse = MakeListedMeshModifier(LT_Persistent, TestModifierStackPanelListed("Edge collapse"), 1);
 			pCollapse->SetParameterValue(0, 0.5);  //A flat box collapses to its corners.
 			pEditor->mcModifiers.InsertModifier(1, pCollapse);
 		}
@@ -652,7 +652,7 @@ void TestModifierStackPanelStacksChanged(void)
 		AssertInt(iChanges, cWindow.sChanges.iChanges);
 
 		//One put below it: the top one, and shown up to it.
-		pQuantise = MakeListedMeshModifier(TestModifierStackPanelListed("Quantise"), 1);
+		pQuantise = MakeListedMeshModifier(LT_Persistent, TestModifierStackPanelListed("Quantise"), 1);
 		for (i = 0; i < cWindow.pEditors->NumElements(); i++)
 		{
 			pEditor = cWindow.Editor(i);

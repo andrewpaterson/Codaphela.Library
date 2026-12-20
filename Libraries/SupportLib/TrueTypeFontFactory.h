@@ -70,9 +70,9 @@ public:
 	void			Init(CTrueTypeFont* pcFont, float32 fPixelSize, EFontTurn eTurn = FT_Upright);
 	void			Kill(void);
 
-	Ptr<CFontDescription>	Describe(char* szName, char* szUTF8Characters, int iImageWidth = 512);
-	Ptr<CImage>				Rasterise(Ptr<CFontDescription> pDescription, CImageColourRGB* pcColour);
-	Ptr<CImage>				CreateImage(Ptr<CFontDescription> pDescription, EColourOrder eColourOrder);
+	Ptr<CFontDescription>	Describe(ELifetime eLifetime, char* szName, char* szUTF8Characters, int iImageWidth = 512);
+	Ptr<CImage>				Rasterise(ELifetime eLifetime, Ptr<CFontDescription> pDescription, CImageColourRGB* pcColour);
+	Ptr<CImage>				CreateImage(ELifetime eLifetime, Ptr<CFontDescription> pDescription, EColourOrder eColourOrder);
 
 	size			NumCharacters(void) const;
 	int				GetAscent(void) const;
@@ -96,7 +96,7 @@ int TurnedGlyphOffset(EFontTurn eTurn, int x, int y, int iGlyphWidth, int iImage
 //A font of the printable ASCII characters of the TrueType file szFontFilename, fPixelSize high and called szName: white, to
 //be coloured as it's drawn (CFontColours), its image in eOrder, a window's colour order.  NULL, with the error logged, if
 //the file can't be read as a font.
-Ptr<CFont>	ReadTrueTypeFont(const char* szFontFilename, const char* szName, float32 fPixelSize, EColourOrder eOrder);
+Ptr<CFont>	ReadTrueTypeFont(ELifetime eLifetime, const char* szFontFilename, const char* szName, float32 fPixelSize, EColourOrder eOrder);
 
 
 #endif // __TRUE_TYPE_FONT_FACTORY_H__

@@ -69,7 +69,7 @@ void CImageModifierDrawBox::Class(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CImageModifierDrawBox::Modify(Ptr<CImage> pImage)
+Ptr<CImage> CImageModifierDrawBox::Modify(ELifetime eLifetime, Ptr<CImage> pImage)
 {
 	CImageDraw			cDraw;
 

@@ -6,8 +6,8 @@
 class CImageColourConverter
 {
 public:
-	static Ptr<CImage>	ConvertFormat(Ptr<CImage> pImage, CColourFormatHelper* pcHelper);
-	static Ptr<CImage>	ConvertColour(Ptr<CImage> pImage, EColourOrder eOrder);
+	static Ptr<CImage>	ConvertFormat(ELifetime eLifetime, Ptr<CImage> pImage, CColourFormatHelper* pcHelper);
+	static Ptr<CImage>	ConvertColour(ELifetime eLifetime, Ptr<CImage> pImage, EColourOrder eOrder);
 };
 
 

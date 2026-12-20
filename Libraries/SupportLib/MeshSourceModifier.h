@@ -39,7 +39,7 @@ public:
 
 	virtual void	Generate(CMeshEditor* pcMeshEditor) =0;
 
-	Ptr<CMesh>	Modify(Ptr<CMesh> pMesh) override;
+	Ptr<CMesh>	Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override;
 
 protected:
 	static void	WedgeDirection(SFloat32Vec3* psDest, SFloat32Vec3* psZDirection);

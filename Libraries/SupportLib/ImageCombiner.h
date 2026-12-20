@@ -86,18 +86,18 @@ public:
 	void					AddCel(Ptr<CImageCel> pCel, char* szFileName = NULL);
 	void					AddCels(Ptr<CArrayImageCel> pCels, CArrayChars* paszFileNames = NULL);  //paszFileNames has one file name for each cel.
 	void					AddChannel(EChannel eChannel, EPrimitiveType eType);
-	Ptr<CImage>				Combine(void);
+	Ptr<CImage>				Combine(ELifetime eLifetime);
 	Ptr<CArrayImageCel>		GetCels(void);  //If something else is taking ownership of the cels (the normal case) then bKillDestCels must be false.
 
 private:
 	CRectanglePacker*	GetPacker(void) const;
-	Ptr<CImage>			InitiailiseDestImage(SInt32Vec2 sSize);
+	Ptr<CImage>			InitiailiseDestImage(ELifetime eLifetime, SInt32Vec2 sSize);
 	void				CalculateChannels(void);
 	void				CalculateChannelsFromCels(void);
 	void				UpdateChannels(CArrayChannel* pasSource);
 	SInt32Vec2			Pack(CArrayPackedRectangle* pacPackedRects);
 	void				Draw(CArrayPackedRectangle* pacPackedRects);
-	bool				CreateDestCels(CArrayPackedRectangle* pacPackedRects);
+	bool				CreateDestCels(ELifetime eLifetime, CArrayPackedRectangle* pacPackedRects);
 	void				CountFileNames(CMapStringInt* pmFileNameCounts);
 	void				MakeCelName(CChars* pszName, size iSourceIndex, CMapStringInt* pmFileNameCounts, CMapStringInt* pmFileNameIndices);
 	CPackedRectangle*	GetPackedRectangle(CArrayPackedRectangle* pacPackedRects, Ptr<CImageCel> pSourceCel);

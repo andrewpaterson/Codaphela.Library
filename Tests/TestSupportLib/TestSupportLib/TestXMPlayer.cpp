@@ -29,7 +29,7 @@ void TestXMReader(void)
 	SLogConfig		sLogConfig;
 	size			uiRow;
 
-	pcSong = LoadXM("Input" _FS_ "XM" _FS_ "Instruments.xm");
+	pcSong = LoadXM(LT_Persistent, "Input" _FS_ "XM" _FS_ "Instruments.xm");
 	AssertTrue(pcSong.IsNotNull());
 	if (pcSong.IsNull())
 	{
@@ -112,15 +112,15 @@ void TestXMReader(void)
 		AssertInt(0, pcSong->GetNote(1, uiRow, 1)->uiNote);
 	}
 
-	pcSong = LoadXM("Input" _FS_ "XM" _FS_ "Amiga.xm");
+	pcSong = LoadXM(LT_Persistent, "Input" _FS_ "XM" _FS_ "Amiga.xm");
 	AssertTrue(pcSong.IsNotNull());
 	AssertFalse(pcSong->IsLinear());
 
 	sLogConfig = gcLogger.SetSilent();
-	AssertTrue(LoadXM("Input" _FS_ "XM" _FS_ "Truncated.xm").IsNull());
-	AssertTrue(LoadXM("Input" _FS_ "XM" _FS_ "Version.xm").IsNull());
-	AssertTrue(LoadXM("Input" _FS_ "XM" _FS_ "Garbage.xm").IsNull());
-	AssertTrue(LoadXM("Input" _FS_ "XM" _FS_ "Missing.xm").IsNull());
+	AssertTrue(LoadXM(LT_Persistent, "Input" _FS_ "XM" _FS_ "Truncated.xm").IsNull());
+	AssertTrue(LoadXM(LT_Persistent, "Input" _FS_ "XM" _FS_ "Version.xm").IsNull());
+	AssertTrue(LoadXM(LT_Persistent, "Input" _FS_ "XM" _FS_ "Garbage.xm").IsNull());
+	AssertTrue(LoadXM(LT_Persistent, "Input" _FS_ "XM" _FS_ "Missing.xm").IsNull());
 	gcLogger.SetConfig(&sLogConfig);
 
 	pcSong = NULL;
@@ -139,7 +139,7 @@ void TestXMPlayerPeriods(void)
 	CXMPlayer		cPlayer;
 	Ptr<CXMSong>	pcSong;
 
-	pcSong = LoadXM("Input" _FS_ "XM" _FS_ "Basic.xm");
+	pcSong = LoadXM(LT_Persistent, "Input" _FS_ "XM" _FS_ "Basic.xm");
 	cPlayer.Init(pcSong);
 	AssertInt(4608, cPlayer.GetNotePeriod(49, 0));
 	AssertInt(4544, cPlayer.GetNotePeriod(50, 0));
@@ -150,7 +150,7 @@ void TestXMPlayerPeriods(void)
 	AssertDouble(16726.0, cPlayer.GetFrequency(3840), 6);
 	cPlayer.Kill();
 
-	pcSong = LoadXM("Input" _FS_ "XM" _FS_ "Amiga.xm");
+	pcSong = LoadXM(LT_Persistent, "Input" _FS_ "XM" _FS_ "Amiga.xm");
 	cPlayer.Init(pcSong);
 	AssertInt(1712, cPlayer.GetNotePeriod(49, 0));
 	AssertInt(856, cPlayer.GetNotePeriod(61, 0));
@@ -180,7 +180,7 @@ void TestXMPlayerBasic(void)
 	float64			afStereo[2 * 2];
 	int16			aiStereo[882 * 2];
 
-	Ptr<CXMSong> pcSong = LoadXM("Input" _FS_ "XM" _FS_ "Basic.xm");
+	Ptr<CXMSong> pcSong = LoadXM(LT_Persistent, "Input" _FS_ "XM" _FS_ "Basic.xm");
 
 	cPlayer.Init(pcSong, 44100);
 	AssertLSize(882, cPlayer.SkipTick());
@@ -194,7 +194,7 @@ void TestXMPlayerBasic(void)
 	cPlayer.Kill();
 
 	cPlayer.Init(pcSong, 44100);
-	pcSound = cPlayer.RenderSong(PT_float32);
+	pcSound = cPlayer.RenderSong(LT_Persistent, PT_float32);
 	AssertTrue(cPlayer.IsFinished());
 	cPlayer.Kill();
 	AssertLSize((lsize)64 * 6 * 882, pcSound->GetNumFrames());
@@ -241,7 +241,7 @@ void TestXMPlayerBasic(void)
 	AssertSize(0, cPlayer.GetTick());
 	cPlayer.Kill();
 
-	pcSong = LoadXM("Input" _FS_ "XM" _FS_ "Amiga.xm");
+	pcSong = LoadXM(LT_Persistent, "Input" _FS_ "XM" _FS_ "Amiga.xm");
 	cPlayer.Init(pcSong, 44100);
 	cPlayer.SkipTick();
 	AssertInt(1712, cPlayer.GetChannel(0)->iPeriod);
@@ -285,7 +285,7 @@ void TestXMPlayerEffects(void)
 	bool			bTremolo;
 	lsize			uiFramesBefore;
 
-	Ptr<CXMSong> pcSong = LoadXM("Input" _FS_ "XM" _FS_ "Effects.xm");
+	Ptr<CXMSong> pcSong = LoadXM(LT_Persistent, "Input" _FS_ "XM" _FS_ "Effects.xm");
 	cPlayer.Init(pcSong, 44100);
 
 	//Row 0: C-4 and volume 32 from the volume column.
@@ -505,7 +505,7 @@ void TestXMPlayerEffects(void)
 
 	//The whole song: 14 rows of 6 x 882, 1 of 3 x 882, then 7 rows of 3 x 441 and 9 + 18 + 3 + 3 ticks of 441.
 	cPlayer.Init(pcSong, 44100);
-	Ptr<CSound> pcSound = cPlayer.RenderSong(PT_float32);
+	Ptr<CSound> pcSound = cPlayer.RenderSong(LT_Persistent, PT_float32);
 	cPlayer.Kill();
 	AssertLSize((lsize)14 * 6 * 882 + 3 * 882 + (7 * 3 + 9 + 18 + 3 + 3) * 441, pcSound->GetNumFrames());
 	AssertTrue(SaveWAV(pcSound, "Output" _FS_ "XMEffects.wav"));
@@ -527,7 +527,7 @@ void TestXMPlayerInstruments(void)
 	size			uiTick;
 	int				aiEnvelope[6] = { 0, 16, 32, 48, 64, 56 };
 
-	Ptr<CXMSong> pcSong = LoadXM("Input" _FS_ "XM" _FS_ "Instruments.xm");
+	Ptr<CXMSong> pcSong = LoadXM(LT_Persistent, "Input" _FS_ "XM" _FS_ "Instruments.xm");
 	cPlayer.Init(pcSong, 44100);
 
 	//Rows 0 and 1: C-3 plays the 8 bit square.  The volume envelope rises to 64 by tick 4 then falls; the pan envelope
@@ -700,14 +700,14 @@ void TestXMPlayerTune(void)
 	size		uiOrders;
 	size		uiLastOrder;
 
-	Ptr<CXMSong> pcSong = LoadXM("Input" _FS_ "XM" _FS_ "Tune.xm");
+	Ptr<CXMSong> pcSong = LoadXM(LT_Persistent, "Input" _FS_ "XM" _FS_ "Tune.xm");
 	AssertString("Codaphela XM Tune", pcSong->GetTitle());
 	AssertSize(3, pcSong->GetSongLength());
 	AssertSize(1, pcSong->GetRestart());
 
 	//32000 Hz 16 bit keeps the sound under the tests' 4MB allocation limit.  A tick is 571 frames.
 	cPlayer.Init(pcSong, 32000);
-	Ptr<CSound> pcSound = cPlayer.RenderSong(PT_int16);
+	Ptr<CSound> pcSound = cPlayer.RenderSong(LT_Persistent, PT_int16);
 	AssertTrue(cPlayer.IsFinished());
 	cPlayer.Kill();
 	AssertLSize((lsize)3 * 64 * 6 * 571, pcSound->GetNumFrames());

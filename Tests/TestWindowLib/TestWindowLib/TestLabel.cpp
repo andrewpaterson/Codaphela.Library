@@ -30,7 +30,7 @@
 Ptr<CFont> ReadLabelFont(void)
 {
 	gcObjects.DisableValidation();
-	return FontReader("Input" _FS_ "TrueTypeFont" _FS_ "Inter-Regular-14pt.font");
+	return FontReader(LT_Transient, "Input" _FS_ "TrueTypeFont" _FS_ "Inter-Regular-14pt.font");
 }
 
 

@@ -67,7 +67,7 @@ void TestImageCombinerMask(void)
 
 	cCombiner.Init(ICL_Best, ICS_Arbitrary, ICC_FromCels);
 	cCombiner.AddCels(cSource.GetImageCels());
-	pcImage = cCombiner.Combine();
+	pcImage = cCombiner.Combine(LT_Persistent);
 	AssertTestImageCombinerNotReversed(&pcImage);
 
 	WriteImage(&pcImage, "Output" _FS_ "CombineMask.png");
@@ -128,7 +128,7 @@ void TestImageCombinerStarControl(void)
 	pCombiner = OMalloc<CImageCombiner>(ICL_Best, ICS_Arbitrary, ICC_FromCels, 0, 0, true);
 	ORoot()->Add(pCombiner);
 	pCombiner->AddCels(pSource->GetImageCels(), pSource->GetCelFileNames());
-	pcImage = pCombiner->Combine();
+	pcImage = pCombiner->Combine(LT_Persistent);
 	AssertTrue(pcImage.IsNotNull());
 
 	pacCels = pCombiner->GetCels();
@@ -154,7 +154,7 @@ void TestImageCombinerStarControl(void)
 	pCombiner = NULL;
 	pSource = NULL;
 
-	pacLoadedCels = CelsReader("Output" _FS_ "StarControl.cels");
+	pacLoadedCels = CelsReader(LT_Persistent, "Output" _FS_ "StarControl.cels");
 	AssertTrue(pacLoadedCels.IsNotNull());
 	AssertSize(360, pacLoadedCels->NumElements());
 	AssertInt((int32)iWidth, pacLoadedCels->Get(0)->GetSourceImage()->GetWidth());
@@ -186,13 +186,13 @@ void TestImageCombinerEmptyCels(void)
 	cCombiner.Init(ICL_Best, ICS_Arbitrary, ICC_FromCels);
 	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 0, 0, 0, 0));
 	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 0, 0, 0, 0));
-	pcImage = cCombiner.Combine();
+	pcImage = cCombiner.Combine(LT_Persistent);
 	AssertTrue(pcImage.IsNull());
 	cCombiner.Kill();
 
 	cCombiner.Init(ICL_Best, ICS_PowerOf2, ICC_FromCels);
 	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 0, 0, 0, 0));
-	pcImage = cCombiner.Combine();
+	pcImage = cCombiner.Combine(LT_Persistent);
 	AssertTrue(pcImage.IsNull());
 	cCombiner.Kill();
 
@@ -220,7 +220,7 @@ void TestImageCombinerUserSpecifiedSize(void)
 	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 0, 0, 4, 4));
 	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 4, 0, 8, 4));
 	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 8, 0, 12, 4));
-	pcImage = cCombiner.Combine();
+	pcImage = cCombiner.Combine(LT_Persistent);
 	AssertTrue(pcImage.IsNotNull());
 	AssertInt((int32)14, pcImage->GetWidth());
 	AssertInt((int32)6, pcImage->GetHeight());
@@ -245,14 +245,14 @@ void TestImageCombinerUserSpecifiedSize(void)
 	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 0, 0, 4, 4));
 	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 4, 0, 8, 4));
 	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 8, 0, 12, 4));
-	pcImage = cCombiner.Combine();
+	pcImage = cCombiner.Combine(LT_Persistent);
 	AssertTrue(pcImage.IsNull());
 	cCombiner.Kill();
 
 	//No attempt can hold a 4 wide cel in 3 pixels.
 	cCombiner.Init(ICL_Best, 3, 8, ICC_FromCels, 0, 0);
 	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 0, 0, 4, 4));
-	pcImage = cCombiner.Combine();
+	pcImage = cCombiner.Combine(LT_Persistent);
 	AssertTrue(pcImage.IsNull());
 	cCombiner.Kill();
 
@@ -293,7 +293,7 @@ void TestImageCombinerLineLayoutGaps(void)
 	cCombiner.Init(ICL_LeftToRight, ICS_Arbitrary, ICC_FromCels, 1, 1);
 	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 0, 0, 3, 4));
 	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 4, 0, 8, 4));
-	pcImage = cCombiner.Combine();
+	pcImage = cCombiner.Combine(LT_Persistent);
 	AssertTrue(pcImage.IsNotNull());
 	AssertInt((int32)10, pcImage->GetWidth());
 	AssertInt((int32)6, pcImage->GetHeight());
@@ -310,7 +310,7 @@ void TestImageCombinerLineLayoutGaps(void)
 	cCombiner.Init(ICL_TopToBottom, ICS_Arbitrary, ICC_FromCels, 1, 1);
 	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 0, 0, 3, 4));
 	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 4, 0, 8, 4));
-	pcImage = cCombiner.Combine();
+	pcImage = cCombiner.Combine(LT_Persistent);
 	AssertTrue(pcImage.IsNotNull());
 	AssertInt((int32)6, pcImage->GetWidth());
 	AssertInt((int32)11, pcImage->GetHeight());

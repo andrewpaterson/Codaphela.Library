@@ -137,7 +137,7 @@ bool CImageCombiner::Load(CObjectReader* pcFile)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CImageCombiner::Combine(void)
+Ptr<CImage> CImageCombiner::Combine(ELifetime eLifetime)
 {
 	CArrayPackedRectangle		acPackedRects;
 	SInt32Vec2					sTextureSize;
@@ -152,7 +152,7 @@ Ptr<CImage> CImageCombiner::Combine(void)
 			return NULL;
 		}
 
-		mpDestImage = InitiailiseDestImage(sTextureSize);
+		mpDestImage = InitiailiseDestImage(eLifetime, sTextureSize);
 		if (mpDestImage.IsNull())
 		{
 			acPackedRects.Kill();
@@ -160,7 +160,7 @@ Ptr<CImage> CImageCombiner::Combine(void)
 		}
 
 		Draw(&acPackedRects);
-		if (!CreateDestCels(&acPackedRects))
+		if (!CreateDestCels(eLifetime, &acPackedRects))
 		{
 			acPackedRects.Kill();
 			mpDestImage = NULL;
@@ -225,12 +225,12 @@ void CImageCombiner::AddChannel(EChannel eChannel, EPrimitiveType eType)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CImageCombiner::InitiailiseDestImage(SInt32Vec2 sSize)
+Ptr<CImage> CImageCombiner::InitiailiseDestImage(ELifetime eLifetime, SInt32Vec2 sSize)
 {
 	bool			bResult;
 	Ptr<CImage>		pImage;
 
-	pImage = OMalloc<CImage>();
+	pImage = OLMalloc<CImage>(eLifetime);
 	pImage->BeginChange();
 
 	if (meChannels != ICC_UserSpecified)
@@ -456,7 +456,7 @@ SInt32Vec2 CImageCombiner::Pack(CArrayPackedRectangle* pacPackedRects)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CImageCombiner::CreateDestCels(CArrayPackedRectangle* pacPackedRects)
+bool CImageCombiner::CreateDestCels(ELifetime eLifetime, CArrayPackedRectangle* pacPackedRects)
 {
 	Ptr<CImageCel>			pCelDest;
 	size					i;
@@ -488,22 +488,22 @@ bool CImageCombiner::CreateDestCels(CArrayPackedRectangle* pacPackedRects)
 		{
 			if (pcPackedRect)
 			{
-				pCelDest = OMalloc<CImageCel>(mpDestImage, pcPackedRect);
+				pCelDest = OLMalloc<CImageCel>(eLifetime, mpDestImage, pcPackedRect);
 			}
 			else
 			{
-				pCelDest = OMalloc<CImageCel>(mpDestImage, 0, 0, 0, 0);
+				pCelDest = OLMalloc<CImageCel>(eLifetime, mpDestImage, 0, 0, 0, 0);
 			}
 		}
 		else
 		{
 			if (pcPackedRect)
 			{
-				pCelDest = ONMalloc<CImageCel>(szName.Text(), mpDestImage, pcPackedRect);
+				pCelDest = OLNMalloc<CImageCel>(eLifetime, szName.Text(), mpDestImage, pcPackedRect);
 			}
 			else
 			{
-				pCelDest = ONMalloc<CImageCel>(szName.Text(), mpDestImage, 0, 0, 0, 0);
+				pCelDest = OLNMalloc<CImageCel>(eLifetime, szName.Text(), mpDestImage, 0, 0, 0, 0);
 			}
 		}
 		szName.Kill();

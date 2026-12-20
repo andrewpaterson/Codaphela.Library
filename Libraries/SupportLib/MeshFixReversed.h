@@ -40,14 +40,14 @@ public:
 	void		Init(void);
 	void		Class(void) override;
 
-	Ptr<CMesh>	Modify(Ptr<CMesh> pMesh) override;
+	Ptr<CMesh>	Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override;
 
 	size		NumFixed(void) const;
 
 protected:
 	bool		IsReversed(CMesh* pcMesh, int iFace);
 	bool		HasReversed(CMesh* pcMesh);
-	Ptr<CMesh>	Fix(CMesh* pcMesh);
+	Ptr<CMesh>	Fix(ELifetime eLifetime, CMesh* pcMesh);
 };
 
 

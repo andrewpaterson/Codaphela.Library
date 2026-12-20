@@ -644,7 +644,7 @@ void AssertRenderedImage(const char* szExpected, Ptr<CImage> pcActual)
 	size		uiDifferent;
 
 	//Anti-aliased edges may come out a little differently with another compiler, so a few pixels may differ.
-	pcExpected = ReadImage((char*)szExpected);
+	pcExpected = ReadImage(LT_Persistent, (char*)szExpected);
 	AssertTrue(pcExpected.IsNotNull());
 	if (pcExpected.IsNull())
 	{
@@ -794,8 +794,8 @@ void TestGerberPanelFilesAllBoards(void)
 
 	//Pictures of the front and the back, left in Output/Panel to look at.  At 20 pixels per millimetre with a 2mm margin.
 	cRenderer.Init(20.0, 2.0);
-	pcFront = cRenderer.Render(&cPanelSet, GBS_Top);
-	pcBack = cRenderer.Render(&cPanelSet, GBS_Bottom);
+	pcFront = cRenderer.Render(LT_Persistent, &cPanelSet, GBS_Top);
+	pcBack = cRenderer.Render(LT_Persistent, &cPanelSet, GBS_Bottom);
 	cRenderer.Kill();
 	AssertTrue(pcFront.IsNotNull());
 	AssertTrue(pcBack.IsNotNull());

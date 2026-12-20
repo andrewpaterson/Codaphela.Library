@@ -1220,7 +1220,7 @@ void TestImageDrawCelTranslucentBGROntoDestOpacity(void)
 	AssertDrawCelTranslucentPixels(pDest, 0, 1, 2, 3);
 	cDraw.Kill();
 
-	pConverted = CImageColourConverter::ConvertColour(pSource, CCO_BGR);
+	pConverted = CImageColourConverter::ConvertColour(LT_Persistent, pSource, CCO_BGR);
 	AssertInt(CCO_BGR, pConverted->GetColourOrder());
 	pDest = OMalloc<CImage>(4, 1, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_OPACITY, CHANNEL_STOP);
 	memset(pDest->GetData(), 0, pDest->GetByteSize());

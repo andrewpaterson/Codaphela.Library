@@ -95,7 +95,7 @@ void CImageRecolour::AddRecolour(CImageColour* pcOldColour, CImageColour* pcNewC
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CImageRecolour::Modify(Ptr<CImage> pImage)
+Ptr<CImage> CImageRecolour::Modify(ELifetime eLifetime, Ptr<CImage> pImage)
 {
 	CImageAccessor*		pcAccessorOld;
 	CImageAccessor*		pcAccessorNew;

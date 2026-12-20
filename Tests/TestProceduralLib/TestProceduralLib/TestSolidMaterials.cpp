@@ -112,7 +112,7 @@ void TestSolidWarp(void)
 // what a sample's are.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestSolidMaterial(const char* szName, Ptr<CSolidTexture> (*fMake)(uint32 uiSeed))
+static void TestSolidMaterial(const char* szName, Ptr<CSolidTexture> (*fMake)(ELifetime eLifetime, uint32 uiSeed))
 {
 	Ptr<CSolidTexture>	pMaterial;
 	Ptr<CSolidTexture>	pSame;
@@ -125,9 +125,9 @@ static void TestSolidMaterial(const char* szName, Ptr<CSolidTexture> (*fMake)(ui
 	int					i;
 	size				j;
 
-	pMaterial = fMake(1);
-	pSame = fMake(1);
-	pOther = fMake(2);
+	pMaterial = fMake(LT_Persistent, 1);
+	pSame = fMake(LT_Persistent, 1);
+	pOther = fMake(LT_Persistent, 2);
 	sNormal.Init(0, 0, 1);
 	fDifferent = 0.0f;
 	for (i = 0; i < 50; i++)
@@ -197,7 +197,7 @@ void TestSolidMaterialFile(void)
 		Ptr<CSolidTexture>	pRead;
 		Ptr<CSolidTexture>	pAgain;
 
-		pRust = MakeSolidRust(4);
+		pRust = MakeSolidRust(LT_Persistent, 4);
 		for (i = 0; i < 8; i++)
 		{
 			TestSolidMaterialFileSample(pRust, i, &asSamples[i]);
@@ -246,7 +246,7 @@ void TestSolidMaterialFile(void)
 
 		//A material's file as one was written before y was up: without field descriptions.
 		pMaterial = gcObjects.Malloc<CSolidMaterial>(LT_Persistent, SOLID_MATERIAL_NAME);
-		pMaterial->Init(MakeSolidRust(4), 0.0f);
+		pMaterial->Init(MakeSolidRust(LT_Persistent, 4), 0.0f);
 		AssertTrue(WriteNamedObjectFile(&pMaterial, szOldFile, false));
 		pMaterial = NULL;
 		bOld = false;

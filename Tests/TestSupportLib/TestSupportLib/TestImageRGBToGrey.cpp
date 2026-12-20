@@ -19,7 +19,7 @@ void TestImageRGBToGrey1(void)
 	CImageRGBToGrey		cRGBToGrey;
 	CArrayChannel		acChannels;
 
-	Ptr<CImage> pcImage = ReadImage("Input" _FS_ "RGBToGrey.png");
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, "Input" _FS_ "RGBToGrey.png");
 	
 	acChannels.Init();
 	pcImage->GetAllChannels(&acChannels);
@@ -33,7 +33,7 @@ void TestImageRGBToGrey1(void)
 	AssertSize(3072, pcImage->GetByteSize());
 
 	cRGBToGrey.Init(RGBTGS_OnlyIfChannelsSame);
-	pcImage = cRGBToGrey.Modify(pcImage);
+	pcImage = cRGBToGrey.Modify(LT_Persistent, pcImage);
 	cRGBToGrey.Kill();
 	AssertTrue(pcImage.IsNotNull());
 

@@ -381,7 +381,7 @@ void TestTrueTypeRasteriseGlyph(void)
 		cRasteriser.Init(&cFont, 16.0f);
 		AssertFloat(16.0f / 2048.0f, cRasteriser.GetScale(), 6);
 
-		pcImage = cRasteriser.RasteriseGlyph(cFont.GetGlyphIndex('A'), &iLeft, &iTop);
+		pcImage = cRasteriser.RasteriseGlyph(LT_Persistent, cFont.GetGlyphIndex('A'), &iLeft, &iTop);
 		AssertTrue(pcImage.IsNotNull());
 		AssertInt(0, iLeft);
 		AssertInt(-12, iTop);
@@ -406,7 +406,7 @@ void TestTrueTypeRasteriseGlyph(void)
 			"**      .*:\n", sz.Text());
 		sz.Kill();
 
-		pcImage = cRasteriser.RasteriseGlyph(cFont.GetGlyphIndex('g'), &iLeft, &iTop);
+		pcImage = cRasteriser.RasteriseGlyph(LT_Persistent, cFont.GetGlyphIndex('g'), &iLeft, &iTop);
 		AssertTrue(pcImage.IsNotNull());
 		AssertInt(0, iLeft);
 		AssertInt(-9, iTop);
@@ -428,7 +428,7 @@ void TestTrueTypeRasteriseGlyph(void)
 			"  ..:.  \n", sz.Text());
 		sz.Kill();
 
-		pcImage = cRasteriser.RasteriseGlyph(cFont.GetGlyphIndex(' '), &iLeft, &iTop);
+		pcImage = cRasteriser.RasteriseGlyph(LT_Persistent, cFont.GetGlyphIndex(' '), &iLeft, &iTop);
 		AssertTrue(pcImage.IsNull());
 
 		pcImage = NULL;
@@ -458,7 +458,7 @@ void TestTrueTypeRasteriseText(void)
 		cRasteriser.Init(&cFont, 10.0f);
 		AssertFloat(30.0f, cRasteriser.GetTextWidth("Hello"), 3);
 
-		pcImage = cRasteriser.RasteriseText("Hi", &iOriginX, &iOriginY);
+		pcImage = cRasteriser.RasteriseText(LT_Persistent, "Hi", &iOriginX, &iOriginY);
 		AssertTrue(pcImage.IsNotNull());
 		AssertInt(0, iOriginX);
 		AssertInt(8, iOriginY);
@@ -475,7 +475,7 @@ void TestTrueTypeRasteriseText(void)
 			".*  *..****:\n", sz.Text());
 		sz.Kill();
 
-		pcImage = cRasteriser.RasteriseText("   ", &iOriginX, &iOriginY);
+		pcImage = cRasteriser.RasteriseText(LT_Persistent, "   ", &iOriginX, &iOriginY);
 		AssertTrue(pcImage.IsNull());
 
 		pcImage = NULL;
@@ -591,9 +591,9 @@ void TestTrueTypeFontFactoryLazyGlyphs(void)
 		AssertTrue(LoadTrueTypeFont(&cFont, "LiberationSans-Regular.ttf"));
 		cFactory.Init(&cFont, 16.0f);
 		cColour.Init(0.0f, 0.0f, 0.0f);
-		pDescription = cFactory.Describe("Liberation Sans 16px", "AB g\xC3\xA9");
+		pDescription = cFactory.Describe(LT_Persistent, "Liberation Sans 16px", "AB g\xC3\xA9");
 		AssertTrue(pDescription.IsNotNull());
-		pImage = cFactory.Rasterise(pDescription, &cColour);
+		pImage = cFactory.Rasterise(LT_Persistent, pDescription, &cColour);
 		cFactory.Kill();
 		AssertTrue(pImage.IsNotNull());
 		pFont = OMalloc<CFont>(pDescription, pImage);
@@ -642,7 +642,7 @@ void TestTrueTypeFontFactoryLazyGlyphs(void)
 		//Laying out text generates the glyphs drawn and no others.
 		cUTF8.Init("gAg");
 		cReader.Init(&pFont);
-		pText = cReader.Read(&cUTF8, true);
+		pText = cReader.Read(LT_Persistent, &cUTF8, true);
 		cReader.Kill();
 		cUTF8.Kill();
 		pLayout = OMalloc<CTextLayout>();
@@ -757,9 +757,9 @@ void TestTrueTypeFontFactoryColours(void)
 		cFactory.Init(&cFont, 16.0f);
 		cBlack.Init(0.0f, 0.0f, 0.0f);
 		cRed.Init(1.0f, 0.0f, 0.0f);
-		pDescription = cFactory.Describe("Liberation Sans 16px", "AB");
-		pBlack = OMalloc<CFont>(pDescription, cFactory.Rasterise(pDescription, &cBlack));
-		pRed = OMalloc<CFont>(pDescription, cFactory.Rasterise(pDescription, &cRed));
+		pDescription = cFactory.Describe(LT_Persistent, "Liberation Sans 16px", "AB");
+		pBlack = OMalloc<CFont>(pDescription, cFactory.Rasterise(LT_Persistent, pDescription, &cBlack));
+		pRed = OMalloc<CFont>(pDescription, cFactory.Rasterise(LT_Persistent, pDescription, &cRed));
 		cFactory.Kill();
 
 		AssertTrue(pBlack->GetDescription() == pRed->GetDescription());
@@ -822,7 +822,7 @@ void TestTrueTypeFontDescriptionWidths(void)
 		//Liberation Sans is proportional: A and B 11, space 4, g and e acute 9.
 		AssertTrue(LoadTrueTypeFont(&cFont, "LiberationSans-Regular.ttf"));
 		cFactory.Init(&cFont, 16.0f);
-		pDescription = cFactory.Describe("Liberation Sans 16px", "AB g\xC3\xA9");
+		pDescription = cFactory.Describe(LT_Persistent, "Liberation Sans 16px", "AB g\xC3\xA9");
 		cFactory.Kill();
 		cFont.Kill();
 		AssertSize(44 / 5, pDescription->GetAverageWidth());
@@ -837,7 +837,7 @@ void TestTrueTypeFontDescriptionWidths(void)
 		//JetBrains Mono is fixed width.
 		AssertTrue(LoadTrueTypeFont(&cFont, "JetBrainsMonoNL-Regular.ttf"));
 		cFactory.Init(&cFont, 16.0f);
-		pDescription = cFactory.Describe("JetBrains Mono 16px", "AB g\xC3\xA9");
+		pDescription = cFactory.Describe(LT_Persistent, "JetBrains Mono 16px", "AB g\xC3\xA9");
 		cFactory.Kill();
 		cFont.Kill();
 		AssertSize(10, pDescription->GetAverageWidth());
@@ -869,8 +869,8 @@ Ptr<CFont> CreateWhiteTrueTypeFontFrom(char* szFontName, char* szCharacters, flo
 	}
 	cFactory.Init(&cFont, fPixelSize);
 	cWhite.Init(1.0f, 1.0f, 1.0f);
-	pDescription = cFactory.Describe(szFontName, szCharacters);
-	pFont = OMalloc<CFont>(pDescription, cFactory.Rasterise(pDescription, &cWhite));
+	pDescription = cFactory.Describe(LT_Persistent, szFontName, szCharacters);
+	pFont = OMalloc<CFont>(pDescription, cFactory.Rasterise(LT_Persistent, pDescription, &cWhite));
 	cFactory.Kill();
 	cFont.Kill();
 	return pFont;
@@ -990,7 +990,7 @@ void TestTrueTypeFontColours(void)
 		AssertInt(128, auiRGBA[3]);
 
 		//A white font in blue, green, red order is recoloured in that order.
-		pBGRWhite = OMalloc<CFont>(pWhite->GetDescription(), CImageColourConverter::ConvertColour(pWhite->GetImage(), CCO_BGR));
+		pBGRWhite = OMalloc<CFont>(pWhite->GetDescription(), CImageColourConverter::ConvertColour(LT_Persistent, pWhite->GetImage(), CCO_BGR));
 		AssertInt(CCO_BGR, pBGRWhite->GetImage()->GetColourOrder());
 		pBGRColours = OMalloc<CFontColours>(pBGRWhite);
 		pBGRRed = pBGRColours->GetFont(Set32BitColour((uint8)0xFF, (uint8)0x00, (uint8)0x00));
@@ -1048,7 +1048,7 @@ void TestTrueTypeFontColoursTextRuns(void)
 
 		cUTF8.Init("ab\xC3\xA9" "cd");
 		cReader.Init(&pWhite);
-		pText = cReader.Read(&cUTF8, true, &asChanges);
+		pText = cReader.Read(LT_Persistent, &cUTF8, true, &asChanges);
 		cReader.Kill();
 		cUTF8.Kill();
 		asChanges.Kill();
@@ -1106,7 +1106,7 @@ void LayoutMixedSizes(Ptr<CTextLayout> pLayout, Ptr<CGlyphListFontDraw> pDraw, P
 
 	cUTF8.Init(szText);
 	cReader.Init(&pSmall);
-	pText = cReader.Read(&cUTF8, true, &asChanges);
+	pText = cReader.Read(LT_Persistent, &cUTF8, true, &asChanges);
 	cReader.Kill();
 	cUTF8.Kill();
 	asChanges.Kill();
@@ -1241,7 +1241,7 @@ void TestTrueTypeFontMixedTypefaceLayout(void)
 		psChange->Init(2, &pInter);
 		cUTF8.Init("aXb\nb");
 		cReader.Init(&pLiberation);
-		pText = cReader.Read(&cUTF8, true, &asChanges);
+		pText = cReader.Read(LT_Persistent, &cUTF8, true, &asChanges);
 		cReader.Kill();
 		cUTF8.Kill();
 		asChanges.Kill();
@@ -1303,7 +1303,7 @@ void TestTrueTypeFontScriptAndLineMetrics(void)
 
 		//At 16 pixels an em is 2048 units.
 		cFactory.Init(&cFont, 16.0f);
-		pDescription = cFactory.Describe("Liberation Sans 16px", "AB");
+		pDescription = cFactory.Describe(LT_Persistent, "Liberation Sans 16px", "AB");
 		cFactory.Kill();
 		cFont.Kill();
 		AssertInt(3, pDescription->GetUnderlineTop());
@@ -1318,7 +1318,7 @@ void TestTrueTypeFontScriptAndLineMetrics(void)
 		//At 20 pixels an em is 1000 units.  A subscript shift of 1.5 pixels rounds to 2.
 		AssertTrue(LoadTrueTypeFont(&cFont, "JetBrainsMonoNL-Regular.ttf"));
 		cFactory.Init(&cFont, 20.0f);
-		pDescription = cFactory.Describe("JetBrains Mono 20px", "AB");
+		pDescription = cFactory.Describe(LT_Persistent, "JetBrains Mono 20px", "AB");
 		cFactory.Kill();
 		cFont.Kill();
 		AssertInt(3, pDescription->GetUnderlineTop());
@@ -1386,7 +1386,7 @@ void TestTrueTypeFontScriptLayout(void)
 		asChanges.Add()->Init(3, &pSmall, -4);
 		cUTF8.Init("x2y2");
 		cReader.Init(&pBig);
-		pText = cReader.Read(&cUTF8, true, &asChanges);
+		pText = cReader.Read(LT_Persistent, &cUTF8, true, &asChanges);
 		cReader.Kill();
 		cUTF8.Kill();
 		asChanges.Kill();
@@ -1432,7 +1432,7 @@ void LayoutWithChanges(Ptr<CTextLayout> pLayout, Ptr<CGlyphListFontDraw> pDraw, 
 
 	cUTF8.Init(szText);
 	cReader.Init(&pFont);
-	pText = cReader.Read(&cUTF8, true, pasChanges);
+	pText = cReader.Read(LT_Persistent, &cUTF8, true, pasChanges);
 	cReader.Kill();
 	cUTF8.Kill();
 	pasChanges->ReInit();

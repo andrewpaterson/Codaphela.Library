@@ -20,10 +20,10 @@ void TestImageToR3G3B2AConvert(void)
 	CArrayChannel	acChannels;
 	bool			bResult;
 
-	Ptr<CImage> pcImage = ReadImage("Input" _FS_ "cel1.png");
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, "Input" _FS_ "cel1.png");
 
 	cRGBTo8bit.Init();
-	pcImage = cRGBTo8bit.Modify(pcImage);
+	pcImage = cRGBTo8bit.Modify(LT_Persistent, pcImage);
 	cRGBTo8bit.Kill();
 	AssertTrue(pcImage.IsNotNull());
 

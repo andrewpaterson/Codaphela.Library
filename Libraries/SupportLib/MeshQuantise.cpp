@@ -92,7 +92,7 @@ void CMeshQuantise::Class(void)
 // moving them can make corner normals again (smoothing groups).
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMesh> CMeshQuantise::Modify(Ptr<CMesh> pMesh)
+Ptr<CMesh> CMeshQuantise::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 {
 	Ptr<CMesh>			pOutput;
 	CArrayLargeFloat32Vec3	asPositions;
@@ -109,7 +109,7 @@ Ptr<CMesh> CMeshQuantise::Modify(Ptr<CMesh> pMesh)
 		return pMesh;
 	}
 
-	pOutput = OMalloc<CMesh>();
+	pOutput = OLMalloc<CMesh>(eLifetime);
 	pOutput->CopyFrom(&pMesh);
 
 	if (miPositionExponent != MESH_QUANTISE_NONE)

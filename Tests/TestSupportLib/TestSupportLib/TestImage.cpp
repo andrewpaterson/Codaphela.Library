@@ -206,7 +206,7 @@ void TestImageCopier(void)
 
 		cRGB.Init(0, 0, 0);
 		cBox.Init(NULL, &cRGB);
-		cBox.Modify(&cImageDest);
+		cBox.Modify(LT_Persistent, &cImageDest);
 		cBox.Kill();
 
 		cImageSource.Init(3, 2, szSourceRB, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);

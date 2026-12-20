@@ -408,7 +408,7 @@ Ptr<CImage> CSpriteMap::WriteToImage(void)
 	pOldViewport = mpViewport;
 	pOldCache = mpCache;
 
-	pImage = CreateViewportImage(&cBoundingRect);
+	pImage = CreateViewportImage(Lifetime(), &cBoundingRect);
 
 	mpViewport = pImage;
 	mpCache = CreateBlitterCache();
@@ -549,7 +549,7 @@ void CSpriteMap::ClearCelBlitters(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CSpriteMap::CreateViewportImage(CInt32Rect* pcBoundingRect)
+Ptr<CImage> CSpriteMap::CreateViewportImage(ELifetime eLifetime, CInt32Rect* pcBoundingRect)
 {
 	size			uiWidth;
 	size			uiHeight;
@@ -564,7 +564,7 @@ Ptr<CImage> CSpriteMap::CreateViewportImage(CInt32Rect* pcBoundingRect)
 		uiWidth += uiPadding;
 	}
 
-	pDestImage = OMalloc<CImage>((uint32)uiWidth, (uint32)uiHeight, PT_uint8, IMAGE_OPACITY, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pDestImage = OLMalloc<CImage>(eLifetime, (uint32)uiWidth, (uint32)uiHeight, PT_uint8, IMAGE_OPACITY, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	if (pDestImage)
 	{
 		pDestImage->Black();
@@ -577,7 +577,7 @@ Ptr<CImage> CSpriteMap::CreateViewportImage(CInt32Rect* pcBoundingRect)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CSpriteMap::CreateViewportImage(void)
+Ptr<CImage> CSpriteMap::CreateViewportImage(ELifetime eLifetime)
 {
 	bool			bExists;
 	CInt32Rect		cBoundingRect;
@@ -588,7 +588,7 @@ Ptr<CImage> CSpriteMap::CreateViewportImage(void)
 		return NULL;
 	}
 
-	return CreateViewportImage(&cBoundingRect);
+	return CreateViewportImage(eLifetime, &cBoundingRect);
 }
 
 

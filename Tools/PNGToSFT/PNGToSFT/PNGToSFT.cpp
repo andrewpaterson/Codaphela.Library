@@ -40,7 +40,7 @@ static bool Convert(char* szOutput, char** aszInputs, int iNumInputs, uint16 uiM
 	bResult = true;
 	for (i = 0; i < iNumInputs; i++)
 	{
-		pImage = ReadImage(aszInputs[i]);
+		pImage = ReadImage(LT_Persistent, aszInputs[i]);
 		if (pImage.IsNull())
 		{
 			printf("%s: can't be read\n", aszInputs[i]);

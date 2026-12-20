@@ -80,11 +80,11 @@ void CMeshSmoothGroups::Class(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMesh> CMeshSmoothGroups::Modify(Ptr<CMesh> pMesh)
+Ptr<CMesh> CMeshSmoothGroups::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 {
 	Ptr<CMesh>	pOutput;
 
-	pOutput = CopyWithNormals(&pMesh);
+	pOutput = CopyWithNormals(eLifetime, &pMesh);
 	GenerateGroups(&pOutput);
 	GenerateNormals(&pOutput);
 	return pOutput;

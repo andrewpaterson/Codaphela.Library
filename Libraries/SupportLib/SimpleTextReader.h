@@ -57,9 +57,9 @@ public:
 	void				Init(CFont* pcFont);
 	void				Kill(void);
 
-	Ptr<CText>			Read(char* szFilename);
-	Ptr<CText>			Read(CUnicodeReader* pcUnicodeReader, bool bNewLines);
-	Ptr<CText>			Read(CUnicodeReader* pcUnicodeReader, bool bNewLines, CArrayTextFontChange* pasChanges);
+	Ptr<CText>			Read(ELifetime eLifetime, char* szFilename);
+	Ptr<CText>			Read(ELifetime eLifetime, CUnicodeReader* pcUnicodeReader, bool bNewLines);
+	Ptr<CText>			Read(ELifetime eLifetime, CUnicodeReader* pcUnicodeReader, bool bNewLines, CArrayTextFontChange* pasChanges);
 
 protected:
 	CUnicodeReader*		CreateReader(char* szFilename);

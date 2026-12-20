@@ -26,8 +26,8 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 //Reads a text descriptor written by FontWriter and, with CelsReader, the cels and source image it names.  A source
 //image that is grey alone (FontOpacityImageWriter's) is the glyphs' opacity: the font's image is made from it in a
 //colour, white unless one is given.
-Ptr<CFont> FontReader(char* szPathName);
-Ptr<CFont> FontReader(char* szPathName, uint8 uiRed, uint8 uiGreen, uint8 uiBlue);
+Ptr<CFont> FontReader(ELifetime eLifetime, char* szPathName);
+Ptr<CFont> FontReader(ELifetime eLifetime, char* szPathName, uint8 uiRed, uint8 uiGreen, uint8 uiBlue);
 
 
 #endif // __FONT_READER_H__

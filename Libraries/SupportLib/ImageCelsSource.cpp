@@ -335,11 +335,11 @@ bool CImageCelsSource::Load(void)
 				maFillMasks.Add(pMask);
 			}
 			iFirstCelIndex = (int)maImageCels.NumElements();
-			pcCelsSource->Divide((CImage*)pImageSource->GetImage().Object(), &maImageCels, (CImage*)pMask.Object());
+			pcCelsSource->Divide(Lifetime(), (CImage*)pImageSource->GetImage().Object(), &maImageCels, (CImage*)pMask.Object());
 
 			if (mbPackOnLoad)
 			{
-				pCombined = Combine(iFirstCelIndex);
+				pCombined = Combine(Lifetime(), iFirstCelIndex);
 				pImageSource->GetImage()->Kill();
 				pImageSource->SetImage(pCombined);
 				if (pMask.IsNotNull())
@@ -369,7 +369,7 @@ bool CImageCelsSource::Load(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CImageCelsSource::Combine(size iFirstCelIndex)
+Ptr<CImage> CImageCelsSource::Combine(ELifetime eLifetime, size iFirstCelIndex)
 {
 	CImageCombiner	cImageCombiner;
 	Ptr<CImage>		pDest;
@@ -377,7 +377,7 @@ Ptr<CImage> CImageCelsSource::Combine(size iFirstCelIndex)
 	Ptr<CImageCel>	pCel;
 	size			uiNumElements;
 
-	pDest = OMalloc<CImage>();
+	pDest = OLMalloc<CImage>(eLifetime);
 	cImageCombiner.Init(ICL_Best, ICS_Arbitrary);
 
 	uiNumElements = maImageCels.NumElements();
@@ -386,7 +386,7 @@ Ptr<CImage> CImageCelsSource::Combine(size iFirstCelIndex)
 		pCel = maImageCels.Get(i);
 		cImageCombiner.AddCel(pCel);
 	}
-	pDest = cImageCombiner.Combine();
+	pDest = cImageCombiner.Combine(eLifetime);
 	if (pDest.IsNotNull())
 	{
 		maImageCels.RemoveEnd(iFirstCelIndex);

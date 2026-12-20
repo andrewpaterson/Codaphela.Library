@@ -215,7 +215,7 @@ public:
 	void			SetGain(float64 fGain);
 	lsize			Render(float64* pfStereo, lsize uiNumFrames);
 	lsize			Render(int16* piStereo, lsize uiNumFrames);
-	Ptr<CSound>		RenderSong(EPrimitiveType eType = PT_int16, lsize uiMaxFrames = 0);
+	Ptr<CSound>		RenderSong(ELifetime eLifetime, EPrimitiveType eType = PT_int16, lsize uiMaxFrames = 0);
 	lsize			SkipTick(void);
 
 	bool			IsFinished(void) const;

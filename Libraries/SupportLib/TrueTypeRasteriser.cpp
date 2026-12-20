@@ -317,7 +317,7 @@ bool CTrueTypeRasteriser::GetTextBounds(char* szUTF8, STrueTypePixelBounds* psBo
 // outline, such as space.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CTrueTypeRasteriser::RasteriseGlyph(int iGlyph, int* piLeft, int* piTop)
+Ptr<CImage> CTrueTypeRasteriser::RasteriseGlyph(ELifetime eLifetime, int iGlyph, int* piLeft, int* piTop)
 {
 	STrueTypePixelBounds	sBounds;
 	Ptr<CImage>				pImage;
@@ -335,7 +335,7 @@ Ptr<CImage> CTrueTypeRasteriser::RasteriseGlyph(int iGlyph, int* piLeft, int* pi
 
 	AddGlyph(iGlyph, SCoverageSubpixel::FromInt(-sBounds.iLeft), SCoverageSubpixel::FromInt(-sBounds.iTop));
 	mcCoverage.Accumulate();
-	pImage = CoverageToImage();
+	pImage = CoverageToImage(eLifetime);
 	EndCoverage();
 
 	*piLeft = sBounds.iLeft;
@@ -351,7 +351,7 @@ Ptr<CImage> CTrueTypeRasteriser::RasteriseGlyph(int iGlyph, int* piLeft, int* pi
 // the image.  Returns NULL if no character has an outline.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CTrueTypeRasteriser::RasteriseText(char* szUTF8, int* piOriginX, int* piOriginY)
+Ptr<CImage> CTrueTypeRasteriser::RasteriseText(ELifetime eLifetime, char* szUTF8, int* piOriginX, int* piOriginY)
 {
 	STrueTypePixelBounds	sBounds;
 	Ptr<CImage>				pImage;
@@ -369,7 +369,7 @@ Ptr<CImage> CTrueTypeRasteriser::RasteriseText(char* szUTF8, int* piOriginX, int
 
 	AddText(szUTF8, SCoverageSubpixel::FromInt(-sBounds.iLeft), SCoverageSubpixel::FromInt(-sBounds.iTop));
 	mcCoverage.Accumulate();
-	pImage = CoverageToImage();
+	pImage = CoverageToImage(eLifetime);
 	EndCoverage();
 
 	*piOriginX = -sBounds.iLeft;
@@ -626,11 +626,11 @@ bool CTrueTypeRasteriser::AddGlyph(int iGlyph, SCoverageSubpixel sX, SCoverageSu
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CTrueTypeRasteriser::CoverageToImage(void)
+Ptr<CImage> CTrueTypeRasteriser::CoverageToImage(ELifetime eLifetime)
 {
 	Ptr<CImage>		pImage;
 
-	pImage = OMalloc<CImage>(mcCoverage.GetWidth(), mcCoverage.GetHeight(), PT_uint8, IMAGE_OPACITY, CHANNEL_STOP);
+	pImage = OLMalloc<CImage>(eLifetime, mcCoverage.GetWidth(), mcCoverage.GetHeight(), PT_uint8, IMAGE_OPACITY, CHANNEL_STOP);
 	memcpy(pImage->GetData(), mcCoverage.GetCoverage(), (lsize)mcCoverage.GetWidth() * mcCoverage.GetHeight());
 	return pImage;
 }

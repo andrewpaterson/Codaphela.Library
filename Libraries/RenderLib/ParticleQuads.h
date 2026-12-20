@@ -58,7 +58,7 @@ float32			ParticleMinPerDepth(float32 fFOV, int32 iWidth);
 //What particles are drawn with: bGlow, a soft white glow fading to black at its edge, added to what's behind (MO_Additive), as
 //Goober's stars are; or a plain white disc, blended by its alpha (MO_Translucent), for particles with no material.  Made by code,
 //PARTICLE_IMAGE_SIZE texels square.
-Ptr<CMaterial>	MakeParticleMaterial(bool bGlow);
+Ptr<CMaterial>	MakeParticleMaterial(ELifetime eLifetime, bool bGlow);
 
 
 #endif // __PARTICLE_QUADS_H__

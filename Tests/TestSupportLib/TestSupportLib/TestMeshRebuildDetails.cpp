@@ -29,7 +29,7 @@ public:
 		CMeshModifier::Class();
 	}
 
-	Ptr<CMesh> Modify(Ptr<CMesh> pMesh) override
+	Ptr<CMesh> Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override
 	{
 		SMeshRebuild	sRebuild;
 		CArrayInt		aiFaceCorners;
@@ -52,7 +52,7 @@ public:
 		}
 		sRebuild.Init(pMesh->GetPosition(0), pMesh->NumCorners(), aiFaceCorners.GetData());
 		sRebuild.paiFaceOrder = aiFaceOrder.GetData();
-		pOutput = BuildFromFaces(&pMesh, &sRebuild);
+		pOutput = BuildFromFaces(eLifetime, &pMesh, &sRebuild);
 		aiFaceOrder.Kill();
 		aiFaceCorners.Kill();
 		return pOutput;

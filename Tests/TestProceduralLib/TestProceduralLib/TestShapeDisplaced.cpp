@@ -176,7 +176,7 @@ void TestShapeDisplacedBricks(void)
 	asAxes[1].Init(0, 1, 0);
 	asAxes[2].Init(0, 0, 1);
 	sBox.Init(&sCentre, &asAxes[0], 0.5f, &asAxes[1], 0.5f, &asAxes[2], 0.5f);
-	pBricks = MakeSolidBricks(1);
+	pBricks = MakeSolidBricks(LT_Persistent, 1);
 
 	//The heights along the top.
 	sUp.Init(0, 1, 0);

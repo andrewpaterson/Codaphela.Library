@@ -34,7 +34,7 @@ void TestImageSFTWriterTinyTransparent(void)
 
 	AssertFile("Input" _FS_ "Tiny-expected.sft", "Output" _FS_ "Tiny.sft")
 
-	pImage = LoadSFT("Output" _FS_ "Tiny.sft");
+	pImage = LoadSFT(LT_Persistent, "Output" _FS_ "Tiny.sft");
 
 	cNaiveFile.Init(pImage->GetData(), pImage->GetByteSize());
 	cNaiveFile.Write("Output" _FS_ "Tiny.raw");
@@ -64,7 +64,7 @@ void TestImageSFTWriterTransparent(void)
 
 	pImage = NULL;
 
-	pImage = LoadSFT("Output" _FS_ "MakiStand.sft");
+	pImage = LoadSFT(LT_Persistent, "Output" _FS_ "MakiStand.sft");
 	WriteImage(pImage, "Output" _FS_ "MakiStand.png", IT_PNG);
 
 	pImage = NULL;
@@ -91,7 +91,7 @@ void TestImageSFTWriterOpaque(void)
 
 	pImage = NULL;
 
-	pImage = LoadSFT("Output" _FS_ "Fighting320.sft");
+	pImage = LoadSFT(LT_Persistent, "Output" _FS_ "Fighting320.sft");
 	WriteImage(pImage, "Output" _FS_ "Fighting320.png", IT_PNG);
 
 	pImage = NULL;
@@ -117,7 +117,7 @@ void TestImageSFTWriterTransparentCelContainer(void)
 	AssertTrue(pImage.IsNotNull());
 
 	cNumbers.InitGeneral(-1, -1, 6, 1, 0, 0, 0, 0);
-	cImageDivider.Init(&pImage, NULL);
+	cImageDivider.Init(LT_Persistent, &pImage, NULL);
 	cImageDivider.GenerateFromNumbers(&cNumbers);
 	pacImageCels = cImageDivider.GetDestImageCels();
 
@@ -139,7 +139,7 @@ void TestImageSFTWriterTransparentCelContainer(void)
 
 	pImage = NULL;
 
-	pImage = LoadSFT("Output" _FS_ "MakiWalk.sft");
+	pImage = LoadSFT(LT_Persistent, "Output" _FS_ "MakiWalk.sft");
 	WriteImage(pImage, "Output" _FS_ "MakiWalk.png", IT_PNG);
 
 	pImage = NULL;
@@ -173,7 +173,7 @@ void TestImageSFTWriterMultiSourceCelContainer(void)
 	AssertTrue(pcMakiWalk.IsNotNull());
 
 	cNumbers.InitGeneral(-1, -1, 6, 1, 0, 0, 0, 0);
-	cImageDivider.Init(&pcMakiWalk, NULL);
+	cImageDivider.Init(LT_Persistent, &pcMakiWalk, NULL);
 	cImageDivider.GenerateFromNumbers(&cNumbers);
 	pacMakiWalkCels = cImageDivider.GetDestImageCels();
 
@@ -196,7 +196,7 @@ void TestImageSFTWriterMultiSourceCelContainer(void)
 	AssertFile("Input" _FS_ "Combined-expected.sft", "Output" _FS_ "Combined.sft")
 
 
-	Ptr<CImage> pImage = LoadSFT("Output" _FS_ "Combined.sft");
+	Ptr<CImage> pImage = LoadSFT(LT_Persistent, "Output" _FS_ "Combined.sft");
 	WriteImage(pImage, "Output" _FS_ "Combined.png", IT_PNG);
 
 	pImage = NULL;
@@ -244,7 +244,7 @@ void TestImageSFTWriterTransparentBlankRows(void)
 	AssertTrue(bResult);
 	pImage = NULL;
 
-	pImage = LoadSFT("Output" _FS_ "BlankRows.sft");
+	pImage = LoadSFT(LT_Persistent, "Output" _FS_ "BlankRows.sft");
 	AssertTrue(pImage.IsNotNull());
 	AssertSize(4, pImage->GetWidth());
 	AssertSize(6, pImage->GetHeight());
@@ -310,7 +310,7 @@ void TestImageSFTWriterTransparentMixedRuns(void)
 	cFile.Kill();
 	AssertMemory((void*)auiExpectedFile, auiFile, sizeof(auiExpectedFile));
 
-	pImage = LoadSFT("Output" _FS_ "MixedRuns.sft");
+	pImage = LoadSFT(LT_Persistent, "Output" _FS_ "MixedRuns.sft");
 	AssertTrue(pImage.IsNotNull());
 	AssertSize(12, pImage->GetWidth());
 	AssertSize(5, pImage->GetHeight());
@@ -374,14 +374,14 @@ void TestImageSFTPalette(void)
 	AssertInt(1, psColours->uiFirst);
 	AssertInt(3, psColours->uiCount);
 
-	Ptr<CImage> pImage = LoadSFTOpaque(&cFile, false, psColours);
+	Ptr<CImage> pImage = LoadSFTOpaque(LT_Persistent, &cFile, false, psColours);
 	AssertTrue(pImage.IsNotNull());
 	AssertSize(3, pImage->GetWidth());
 	AssertMemory(auiExpected, pImage->GetData(), 9);
-	pImage = LoadSFTOpaque(&cFile, false, psColours);
+	pImage = LoadSFTOpaque(LT_Persistent, &cFile, false, psColours);
 	AssertTrue(pImage.IsNull());
 
-	pImage = LoadSFTTransparent(&cFile, false, psColours);
+	pImage = LoadSFTTransparent(LT_Persistent, &cFile, false, psColours);
 	AssertTrue(pImage.IsNotNull());
 	puiPixels = (uint32*)pImage->GetData();
 	AssertIntHex(0xFFFF0000u, puiPixels[0]);
@@ -431,7 +431,7 @@ void TestImageSFTPaletteContainer(void)
 	cFile.Close();
 	cFile.Kill();
 
-	Ptr<CImage> pImage = LoadSFT("Output" _FS_ "Palette.sft");
+	Ptr<CImage> pImage = LoadSFT(LT_Persistent, "Output" _FS_ "Palette.sft");
 	AssertTrue(pImage.IsNotNull());
 	AssertSize(4, pImage->GetWidth());
 	AssertSize(2, pImage->GetHeight());
@@ -446,7 +446,7 @@ void TestImageSFTPaletteContainer(void)
 	AssertTrue(cFile.WriteData(&uiVersion, 1));
 	cFile.Close();
 	cFile.Kill();
-	pImage = LoadSFT("Output" _FS_ "Palette.sft");
+	pImage = LoadSFT(LT_Persistent, "Output" _FS_ "Palette.sft");
 	AssertTrue(pImage.IsNull());
 }
 

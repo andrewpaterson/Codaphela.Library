@@ -167,6 +167,7 @@
     <ClCompile Include="TestTileMapGenerator.cpp" />
     <ClCompile Include="TestTrueTypeFont.cpp" />
     <ClCompile Include="TestFontFamily.cpp" />
+    <ClCompile Include="TestTransientChildren.cpp" />
     <ClCompile Include="TestTextMarkupParser.cpp" />
     <ClCompile Include="TestMeshUVMeasures.cpp" />
     <ClCompile Include="TestMeshUnwrap.cpp" />

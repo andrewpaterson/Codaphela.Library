@@ -105,7 +105,7 @@ public:
 	void							Class(void) override;
 	void							Free(void) override;
 
-	virtual Ptr<CMesh>				Modify(Ptr<CMesh> pMesh) = 0;  //Returns pMesh itself if there is nothing to change.
+	virtual Ptr<CMesh>				Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) = 0;  //Returns pMesh itself if there is nothing to change.
 
 	int32							NumParameters(void);
 	const SMeshModifierParameter*	GetParameter(int32 iIndex);  //NULL past the last.
@@ -121,9 +121,9 @@ protected:
 	virtual void							WriteParameter(int32 iIndex, float64 fValue);
 
 	//For a Modify that builds a mesh of other faces.
-	Ptr<CMesh>		CopyWithNormals(CMesh* pcMesh);
-	Ptr<CMesh>		BuildFromFaces(CMesh* pcMesh, SFloat32Vec3* pasCorners, int iNumCorners, int* paiFaceCorners);
-	Ptr<CMesh>		BuildFromFaces(CMesh* pcMesh, SMeshRebuild* psRebuild);
+	Ptr<CMesh>		CopyWithNormals(ELifetime eLifetime, CMesh* pcMesh);
+	Ptr<CMesh>		BuildFromFaces(ELifetime eLifetime, CMesh* pcMesh, SFloat32Vec3* pasCorners, int iNumCorners, int* paiFaceCorners);
+	Ptr<CMesh>		BuildFromFaces(ELifetime eLifetime, CMesh* pcMesh, SMeshRebuild* psRebuild);
 };
 
 

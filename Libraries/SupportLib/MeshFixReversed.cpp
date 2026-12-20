@@ -55,14 +55,14 @@ void CMeshFixReversed::Class(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMesh> CMeshFixReversed::Modify(Ptr<CMesh> pMesh)
+Ptr<CMesh> CMeshFixReversed::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 {
 	muiNumFixed = 0;
 	if (!pMesh->mcNormals.InUse() || !HasReversed(&pMesh))
 	{
 		return pMesh;
 	}
-	return Fix(&pMesh);
+	return Fix(eLifetime, &pMesh);
 }
 
 
@@ -170,7 +170,7 @@ bool CMeshFixReversed::HasReversed(CMesh* pcMesh)
 // with their UVs, corner normals and colours (BuildFromFaces).
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMesh> CMeshFixReversed::Fix(CMesh* pcMesh)
+Ptr<CMesh> CMeshFixReversed::Fix(ELifetime eLifetime, CMesh* pcMesh)
 {
 	SMeshRebuild	sRebuild;
 	CArrayInt		aiFaceCorners;
@@ -207,7 +207,7 @@ Ptr<CMesh> CMeshFixReversed::Fix(CMesh* pcMesh)
 
 	sRebuild.Init(pcMesh->GetPosition(0), pcMesh->NumCorners(), aiFaceCorners.GetData());
 	sRebuild.paiFaceOrder = aiFaceOrder.GetData();
-	pOutput = BuildFromFaces(pcMesh, &sRebuild);
+	pOutput = BuildFromFaces(eLifetime, pcMesh, &sRebuild);
 	aiFaceOrder.Kill();
 	aiFaceCorners.Kill();
 	return pOutput;

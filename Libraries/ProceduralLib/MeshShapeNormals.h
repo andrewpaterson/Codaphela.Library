@@ -47,7 +47,7 @@ public:
 	void		Init(Ptr<CShape> pShape, float32 fCreaseAngle = MESH_SHAPE_NORMALS_CREASE);
 	void		Class(void) override;
 
-	Ptr<CMesh>	Modify(Ptr<CMesh> pMesh) override;
+	Ptr<CMesh>	Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override;
 
 };
 

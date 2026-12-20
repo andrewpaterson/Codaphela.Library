@@ -222,7 +222,7 @@ bool CGerberBoardRenderer::DrawDrills(CGerberFileSet* pcSet, CGerberRaster* pcRa
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CGerberBoardRenderer::Render(CGerberFileSet* pcSet, EGerberBoardSide eSide)
+Ptr<CImage> CGerberBoardRenderer::Render(ELifetime eLifetime, CGerberFileSet* pcSet, EGerberBoardSide eSide)
 {
 	CGerberRaster	cShape;
 	CGerberRaster	cCopper;
@@ -272,7 +272,7 @@ Ptr<CImage> CGerberBoardRenderer::Render(CGerberFileSet* pcSet, EGerberBoardSide
 	{
 		iWidth = cShape.GetWidth();
 		iHeight = cShape.GetHeight();
-		pcImage = OMalloc<CImage>(iWidth, iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pcImage = OLMalloc<CImage>(eLifetime, iWidth, iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		puiPixels = (uint8*)pcImage->GetData();
 		for (y = 0; y < iHeight; y++)
 		{

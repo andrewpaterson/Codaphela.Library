@@ -108,18 +108,18 @@ void TestSceneShrinkImage(void)
 	pImage = OMalloc<CMaterialImage>();
 	ORoot()->Add(pImage);
 	pImage->mpImage = OMalloc<CImage>(64, 32, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-	AssertTrue(ShrinkMaterialImage(&pImage, 16));
+	AssertTrue(ShrinkMaterialImage(LT_Persistent, &pImage, 16));
 	AssertInt(16, (int)pImage->mpImage->GetWidth());
 	AssertInt(8, (int)pImage->mpImage->GetHeight());
 	AssertSize(0, pImage->mapLevels.NumElements());
 
 	pSmall = pImage->mpImage;
-	AssertFalse(ShrinkMaterialImage(&pImage, 16));
+	AssertFalse(ShrinkMaterialImage(LT_Persistent, &pImage, 16));
 	AssertTrue(pSmall == pImage->mpImage);
 
 	pImage->mpImage = OMalloc<CImage>(20, 40, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	pImage->mapLevels.Add(OMalloc<CImage>(10, 20, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP));
-	AssertTrue(ShrinkMaterialImage(&pImage, 8));
+	AssertTrue(ShrinkMaterialImage(LT_Persistent, &pImage, 8));
 	AssertInt(4, (int)pImage->mpImage->GetWidth());
 	AssertInt(8, (int)pImage->mpImage->GetHeight());
 	AssertSize(3, pImage->mapLevels.NumElements());

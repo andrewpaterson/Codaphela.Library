@@ -42,7 +42,7 @@ public:
 	void	Free(void) override;
 
 	void			AddChannel(EChannel eChannel);
-	Ptr<CImage>		Modify(Ptr<CImage> pImage) override;
+	Ptr<CImage>		Modify(ELifetime eLifetime, Ptr<CImage> pImage) override;
 };
 
 

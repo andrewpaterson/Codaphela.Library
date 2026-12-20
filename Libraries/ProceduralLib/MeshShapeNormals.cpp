@@ -63,7 +63,7 @@ void CMeshShapeNormals::Class(void)
 // than the crease angle from its face keeps its flat normal (-1).
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMesh> CMeshShapeNormals::Modify(Ptr<CMesh> pMesh)
+Ptr<CMesh> CMeshShapeNormals::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 {
 	Ptr<CMesh>					pOutput;
 	SMeshRebuild				sRebuild;
@@ -222,7 +222,7 @@ Ptr<CMesh> CMeshShapeNormals::Modify(Ptr<CMesh> pMesh)
 	sRebuild.Init(pMesh->GetPosition(0), pMesh->NumCorners(), aiFaceCorners.GetData());
 	sRebuild.pasNormals = &asNormals;
 	sRebuild.pasNormalFaces = &asNormalFaces;
-	pOutput = BuildFromFaces(&pMesh, &sRebuild);
+	pOutput = BuildFromFaces(eLifetime, &pMesh, &sRebuild);
 	asNormalFaces.Kill();
 	asNormals.Kill();
 	aiFaceCorners.Kill();

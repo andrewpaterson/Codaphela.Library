@@ -57,11 +57,11 @@ static void SolidMaterialKey(Ptr<CSolidRamp> pRamp, float32 fValue, uint8 uiRed,
 // after the other (either way round).
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CSolidRamp> SolidMaterialWhere(Ptr<CSolidTexture> pInput, float32 fBlack, float32 fWhite)
+static Ptr<CSolidRamp> SolidMaterialWhere(ELifetime eLifetime, Ptr<CSolidTexture> pInput, float32 fBlack, float32 fWhite)
 {
 	Ptr<CSolidRamp>	pRamp;
 
-	pRamp = OMalloc<CSolidRamp>(pInput);
+	pRamp = OLMalloc<CSolidRamp>(eLifetime, pInput);
 	pRamp->AddKey(fBlack, Set32BitColour((uint8)0, (uint8)0, (uint8)0));
 	pRamp->AddKey(fWhite, Set32BitColour((uint8)255, (uint8)255, (uint8)255));
 	return pRamp;
@@ -73,11 +73,11 @@ static Ptr<CSolidRamp> SolidMaterialWhere(Ptr<CSolidTexture> pInput, float32 fBl
 // A noise whose first octave's lumps are fScale across.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CSolidNoise> SolidMaterialNoise(EFractalNoise eKind, size uiOctaves, uint32 uiSeed, float32 fScale)
+static Ptr<CSolidNoise> SolidMaterialNoise(ELifetime eLifetime, EFractalNoise eKind, size uiOctaves, uint32 uiSeed, float32 fScale)
 {
 	Ptr<CSolidNoise>	pNoise;
 
-	pNoise = OMalloc<CSolidNoise>(eKind, uiOctaves, uiSeed);
+	pNoise = OLMalloc<CSolidNoise>(eLifetime, eKind, uiOctaves, uiSeed);
 	pNoise->mfScale = fScale;
 	return pNoise;
 }
@@ -91,14 +91,14 @@ static Ptr<CSolidNoise> SolidMaterialNoise(EFractalNoise eKind, size uiOctaves, 
 // polished: flat, with a strong tight highlight.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSolidTexture> MakeSolidMarble(uint32 uiSeed)
+Ptr<CSolidTexture> MakeSolidMarble(ELifetime eLifetime, uint32 uiSeed)
 {
 	Ptr<CSolidGradient>	pBands;
 	Ptr<CSolidRamp>		pRamp;
 
-	pBands = OMalloc<CSolidGradient>(SG_Plane, SR_Wave);
+	pBands = OLMalloc<CSolidGradient>(eLifetime, SG_Plane, SR_Wave);
 	pBands->mfScale = 0.7f;
-	pRamp = OMalloc<CSolidRamp>(OMalloc<CSolidWarp>(pBands, SolidMaterialNoise(FN_Sum, 5, uiSeed, 0.8f), 0.9f));
+	pRamp = OLMalloc<CSolidRamp>(eLifetime, OLMalloc<CSolidWarp>(eLifetime, pBands, SolidMaterialNoise(eLifetime, FN_Sum, 5, uiSeed, 0.8f), 0.9f));
 	SolidMaterialKey(pRamp, 0.00f, 244, 240, 232, 0.0f, 0.8f, 0.8f);
 	SolidMaterialKey(pRamp, 0.55f, 232, 226, 216, 0.0f, 0.8f, 0.8f);
 	SolidMaterialKey(pRamp, 0.80f, 176, 172, 176, 0.0f, 0.8f, 0.8f);
@@ -116,24 +116,24 @@ Ptr<CSolidTexture> MakeSolidMarble(uint32 uiSeed)
 // streaks of grain.  Late wood stands a little proud and shines less.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSolidTexture> MakeSolidWood(uint32 uiSeed)
+Ptr<CSolidTexture> MakeSolidWood(ELifetime eLifetime, uint32 uiSeed)
 {
 	Ptr<CSolidGradient>	pRings;
 	Ptr<CSolidRamp>		pRamp;
 	Ptr<CSolidRamp>		pGrain;
 
-	pRings = OMalloc<CSolidGradient>(SG_Axis, SR_Saw);
+	pRings = OLMalloc<CSolidGradient>(eLifetime, SG_Axis, SR_Saw);
 	pRings->mfScale = 0.125f;
-	pRamp = OMalloc<CSolidRamp>(OMalloc<CSolidWarp>(pRings, SolidMaterialNoise(FN_Sum, 3, uiSeed, 1.2f), 0.22f));
+	pRamp = OLMalloc<CSolidRamp>(eLifetime, OLMalloc<CSolidWarp>(eLifetime, pRings, SolidMaterialNoise(eLifetime, FN_Sum, 3, uiSeed, 1.2f), 0.22f));
 	SolidMaterialKey(pRamp, 0.00f, 206, 158, 98, 0.00f, 0.35f, 0.4f);
 	SolidMaterialKey(pRamp, 0.60f, 188, 136, 78, 0.00f, 0.35f, 0.4f);
 	SolidMaterialKey(pRamp, 0.90f, 138, 90, 46, 0.01f, 0.20f, 0.3f);
 	SolidMaterialKey(pRamp, 1.00f, 112, 70, 34, 0.01f, 0.20f, 0.3f);
 
-	pGrain = OMalloc<CSolidRamp>(SolidMaterialNoise(FN_Sum, 3, uiSeed + 1, 0.04f));
+	pGrain = OLMalloc<CSolidRamp>(eLifetime, SolidMaterialNoise(eLifetime, FN_Sum, 3, uiSeed + 1, 0.04f));
 	SolidMaterialKey(pGrain, 0.30f, 214, 204, 196, 1.0f, 1.0f, 1.0f);
 	SolidMaterialKey(pGrain, 0.60f, 255, 255, 255, 1.0f, 1.0f, 1.0f);
-	return OMalloc<CSolidMerge>(SM_Multiply, pRamp, pGrain);
+	return OLMalloc<CSolidMerge>(eLifetime, SM_Multiply, pRamp, pGrain);
 }
 
 
@@ -146,7 +146,7 @@ Ptr<CSolidTexture> MakeSolidWood(uint32 uiSeed)
 // noise and it has almost no highlight.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSolidTexture> MakeSolidStone(uint32 uiSeed)
+Ptr<CSolidTexture> MakeSolidStone(ELifetime eLifetime, uint32 uiSeed)
 {
 	Ptr<CSolidRamp>		pPale;
 	Ptr<CSolidRamp>		pDark;
@@ -154,27 +154,27 @@ Ptr<CSolidTexture> MakeSolidStone(uint32 uiSeed)
 	Ptr<CSolidRamp>		pCracks;
 	Ptr<CSolidCells>	pCells;
 
-	pPale = OMalloc<CSolidRamp>(SolidMaterialNoise(FN_Sum, 6, uiSeed, 0.35f));
+	pPale = OLMalloc<CSolidRamp>(eLifetime, SolidMaterialNoise(eLifetime, FN_Sum, 6, uiSeed, 0.35f));
 	SolidMaterialKey(pPale, 0.25f, 118, 112, 104, 0.00f, 0.05f, 0.1f);
 	SolidMaterialKey(pPale, 0.75f, 196, 188, 172, 0.04f, 0.10f, 0.1f);
 
-	pDark = OMalloc<CSolidRamp>(SolidMaterialNoise(FN_Sum, 6, uiSeed + 1, 0.2f));
+	pDark = OLMalloc<CSolidRamp>(eLifetime, SolidMaterialNoise(eLifetime, FN_Sum, 6, uiSeed + 1, 0.2f));
 	SolidMaterialKey(pDark, 0.25f, 72, 66, 62, 0.00f, 0.05f, 0.1f);
 	SolidMaterialKey(pDark, 0.75f, 142, 126, 108, 0.03f, 0.10f, 0.1f);
 
-	pCells = OMalloc<CSolidCells>(SC_Cell, uiSeed + 2);
+	pCells = OLMalloc<CSolidCells>(eLifetime, SC_Cell, uiSeed + 2);
 	pCells->mfScale = 0.33f;
-	pPatches = OMalloc<CSolidRamp>(pCells);
+	pPatches = OLMalloc<CSolidRamp>(eLifetime, pCells);
 	pPatches->AddKey(0.55f, Set32BitColour((uint8)0, (uint8)0, (uint8)0));
 	pPatches->AddKey(0.65f, Set32BitColour((uint8)255, (uint8)255, (uint8)255));
 
-	pCells = OMalloc<CSolidCells>(SC_Edge, uiSeed + 3);
+	pCells = OLMalloc<CSolidCells>(eLifetime, SC_Edge, uiSeed + 3);
 	pCells->mfScale = 0.6f;
-	pCracks = OMalloc<CSolidRamp>(OMalloc<CSolidWarp>(pCells, SolidMaterialNoise(FN_Sum, 3, uiSeed + 4, 0.15f), 0.05f));
+	pCracks = OLMalloc<CSolidRamp>(eLifetime, OLMalloc<CSolidWarp>(eLifetime, pCells, SolidMaterialNoise(eLifetime, FN_Sum, 3, uiSeed + 4, 0.15f), 0.05f));
 	SolidMaterialKey(pCracks, 0.000f, 70, 64, 60, 0.0f, 1.0f, 1.0f);
 	SolidMaterialKey(pCracks, 0.045f, 255, 255, 255, 1.0f, 1.0f, 1.0f);
 
-	return OMalloc<CSolidMerge>(SM_Multiply, OMalloc<CSolidMask>(pPale, pDark, pPatches), pCracks);
+	return OLMalloc<CSolidMerge>(eLifetime, SM_Multiply, OLMalloc<CSolidMask>(eLifetime, pPale, pDark, pPatches), pCracks);
 }
 
 
@@ -186,26 +186,26 @@ Ptr<CSolidTexture> MakeSolidStone(uint32 uiSeed)
 // edge.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSolidTexture> MakeSolidRust(uint32 uiSeed)
+Ptr<CSolidTexture> MakeSolidRust(ELifetime eLifetime, uint32 uiSeed)
 {
 	Ptr<CSolidRamp>	pSteel;
 	Ptr<CSolidRamp>	pRust;
 	Ptr<CSolidRamp>	pWhere;
 
-	pSteel = OMalloc<CSolidRamp>(SolidMaterialNoise(FN_Sum, 2, uiSeed, 0.5f));
+	pSteel = OLMalloc<CSolidRamp>(eLifetime, SolidMaterialNoise(eLifetime, FN_Sum, 2, uiSeed, 0.5f));
 	SolidMaterialKey(pSteel, 0.3f, 138, 144, 152, 0.0f, 0.9f, 0.7f);
 	SolidMaterialKey(pSteel, 0.7f, 170, 176, 184, 0.0f, 0.9f, 0.7f);
 
-	pRust = OMalloc<CSolidRamp>(SolidMaterialNoise(FN_Sum, 5, uiSeed + 1, 0.12f));
+	pRust = OLMalloc<CSolidRamp>(eLifetime, SolidMaterialNoise(eLifetime, FN_Sum, 5, uiSeed + 1, 0.12f));
 	SolidMaterialKey(pRust, 0.25f, 74, 34, 20, 0.02f, 0.0f, 0.0f);
 	SolidMaterialKey(pRust, 0.55f, 150, 72, 30, 0.04f, 0.0f, 0.0f);
 	SolidMaterialKey(pRust, 0.80f, 204, 120, 52, 0.05f, 0.0f, 0.0f);
 
-	pWhere = OMalloc<CSolidRamp>(SolidMaterialNoise(FN_Ridged, 5, uiSeed + 2, 0.9f));
+	pWhere = OLMalloc<CSolidRamp>(eLifetime, SolidMaterialNoise(eLifetime, FN_Ridged, 5, uiSeed + 2, 0.9f));
 	pWhere->AddKey(0.62f, Set32BitColour((uint8)0, (uint8)0, (uint8)0));
 	pWhere->AddKey(0.70f, Set32BitColour((uint8)255, (uint8)255, (uint8)255));
 
-	return OMalloc<CSolidMask>(pSteel, pRust, pWhere);
+	return OLMalloc<CSolidMask>(eLifetime, pSteel, pRust, pWhere);
 }
 
 
@@ -217,14 +217,14 @@ Ptr<CSolidTexture> MakeSolidRust(uint32 uiSeed)
 // blend of them across the bevel, so a block's edges slope down to it.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CSolidTexture> SolidMaterialBlocks(Ptr<CSolidTexture> pBlocks, Ptr<CSolidTexture> pMortar, Ptr<CSolidTexture> pInside, float32 fBevel, uint32 uiSeed)
+static Ptr<CSolidTexture> SolidMaterialBlocks(ELifetime eLifetime, Ptr<CSolidTexture> pBlocks, Ptr<CSolidTexture> pMortar, Ptr<CSolidTexture> pInside, float32 fBevel, uint32 uiSeed)
 {
 	Ptr<CSolidRamp>	pGrit;
 
-	pGrit = OMalloc<CSolidRamp>(SolidMaterialNoise(FN_Sum, 4, uiSeed, 0.03f));
+	pGrit = OLMalloc<CSolidRamp>(eLifetime, SolidMaterialNoise(eLifetime, FN_Sum, 4, uiSeed, 0.03f));
 	SolidMaterialKey(pGrit, 0.3f, 206, 200, 196, 1.0f, 1.0f, 1.0f);
 	SolidMaterialKey(pGrit, 0.7f, 255, 255, 255, 1.0f, 1.0f, 1.0f);
-	return OMalloc<CSolidMask>(pMortar, OMalloc<CSolidMerge>(SM_Multiply, pBlocks, pGrit), SolidMaterialWhere(pInside, 0.0f, fBevel));
+	return OLMalloc<CSolidMask>(eLifetime, pMortar, OLMalloc<CSolidMerge>(eLifetime, SM_Multiply, pBlocks, pGrit), SolidMaterialWhere(eLifetime, pInside, 0.0f, fBevel));
 }
 
 
@@ -234,23 +234,23 @@ static Ptr<CSolidTexture> SolidMaterialBlocks(Ptr<CSolidTexture> pBlocks, Ptr<CS
 // the mortar is a pale gritty grey, lower than the bricks' faces.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSolidTexture> MakeSolidBricks(uint32 uiSeed)
+Ptr<CSolidTexture> MakeSolidBricks(ELifetime eLifetime, uint32 uiSeed)
 {
 	Ptr<CSolidRamp>	pBricks;
 	Ptr<CSolidRamp>	pMortar;
 	SFloat32Vec3	sSize;
 
 	sSize.Init(0.3f, 0.1f, 0.15f);  //Long, high, deep.
-	pBricks = OMalloc<CSolidRamp>(OMalloc<CSolidBricks>(SB_Brick, &sSize, 0.016f, 0.5f, uiSeed));
+	pBricks = OLMalloc<CSolidRamp>(eLifetime, OLMalloc<CSolidBricks>(eLifetime, SB_Brick, &sSize, 0.016f, 0.5f, uiSeed));
 	SolidMaterialKey(pBricks, 0.0f, 124, 50, 38, 0.008f, 0.10f, 0.2f);
 	SolidMaterialKey(pBricks, 0.5f, 162, 68, 46, 0.008f, 0.10f, 0.2f);
 	SolidMaterialKey(pBricks, 1.0f, 190, 98, 62, 0.008f, 0.10f, 0.2f);
 
-	pMortar = OMalloc<CSolidRamp>(SolidMaterialNoise(FN_Sum, 3, uiSeed + 1, 0.02f));
+	pMortar = OLMalloc<CSolidRamp>(eLifetime, SolidMaterialNoise(eLifetime, FN_Sum, 3, uiSeed + 1, 0.02f));
 	SolidMaterialKey(pMortar, 0.3f, 150, 146, 138, 0.000f, 0.0f, 0.0f);
 	SolidMaterialKey(pMortar, 0.7f, 192, 188, 178, 0.002f, 0.0f, 0.0f);
 
-	return SolidMaterialBlocks(pBricks, pMortar, OMalloc<CSolidBricks>(SB_Inside, &sSize, 0.016f, 0.5f, uiSeed), 0.008f, uiSeed + 2);
+	return SolidMaterialBlocks(eLifetime, pBricks, pMortar, OLMalloc<CSolidBricks>(eLifetime, SB_Inside, &sSize, 0.016f, 0.5f, uiSeed), 0.008f, uiSeed + 2);
 }
 
 
@@ -262,24 +262,24 @@ Ptr<CSolidTexture> MakeSolidBricks(uint32 uiSeed)
 // little lighter or darker; they're glazed, and the grout is dark.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSolidTexture> MakeSolidTiles(uint32 uiSeed)
+Ptr<CSolidTexture> MakeSolidTiles(ELifetime eLifetime, uint32 uiSeed)
 {
 	Ptr<CSolidRamp>	pTiles;
 	Ptr<CSolidRamp>	pGrout;
 	SFloat32Vec3	sSize;
 
 	sSize.Init(0.25f, 0.25f, 0.25f);
-	pTiles = OMalloc<CSolidRamp>(OMalloc<CSolidBricks>(SB_Brick, &sSize, 0.012f, 0.0f, uiSeed));
+	pTiles = OLMalloc<CSolidRamp>(eLifetime, OLMalloc<CSolidBricks>(eLifetime, SB_Brick, &sSize, 0.012f, 0.0f, uiSeed));
 	SolidMaterialKey(pTiles, 0.0f, 214, 200, 172, 0.004f, 0.8f, 0.7f);
 	SolidMaterialKey(pTiles, 0.5f, 238, 228, 204, 0.004f, 0.8f, 0.7f);
 	SolidMaterialKey(pTiles, 0.5f, 156, 82, 54, 0.004f, 0.8f, 0.7f);
 	SolidMaterialKey(pTiles, 1.0f, 192, 108, 70, 0.004f, 0.8f, 0.7f);
 
-	pGrout = OMalloc<CSolidRamp>(SolidMaterialNoise(FN_Sum, 3, uiSeed + 1, 0.02f));
+	pGrout = OLMalloc<CSolidRamp>(eLifetime, SolidMaterialNoise(eLifetime, FN_Sum, 3, uiSeed + 1, 0.02f));
 	SolidMaterialKey(pGrout, 0.3f, 58, 56, 54, 0.0f, 0.0f, 0.0f);
 	SolidMaterialKey(pGrout, 0.7f, 88, 84, 80, 0.0f, 0.0f, 0.0f);
 
-	return SolidMaterialBlocks(pTiles, pGrout, OMalloc<CSolidBricks>(SB_Inside, &sSize, 0.012f, 0.0f, uiSeed), 0.004f, uiSeed + 2);
+	return SolidMaterialBlocks(eLifetime, pTiles, pGrout, OLMalloc<CSolidBricks>(eLifetime, SB_Inside, &sSize, 0.012f, 0.0f, uiSeed), 0.004f, uiSeed + 2);
 }
 
 
@@ -293,7 +293,7 @@ Ptr<CSolidTexture> MakeSolidTiles(uint32 uiSeed)
 // (in patches).
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSolidTexture> MakeSolidWeathered(Ptr<CSolidTexture> pMaterial, Ptr<CShape> pShape, uint32 uiSeed)
+Ptr<CSolidTexture> MakeSolidWeathered(ELifetime eLifetime, Ptr<CSolidTexture> pMaterial, Ptr<CShape> pShape, uint32 uiSeed)
 {
 	Ptr<CSolidTexture>	pCavity;
 	Ptr<CSolidTexture>	pWeathered;
@@ -303,25 +303,25 @@ Ptr<CSolidTexture> MakeSolidWeathered(Ptr<CSolidTexture> pMaterial, Ptr<CShape> 
 	Ptr<CSolidRamp>		pMoss;
 	SSolidSample		sSample;
 
-	pRagged = OMalloc<CSolidRamp>(SolidMaterialNoise(FN_Sum, 4, uiSeed, 0.12f));
+	pRagged = OLMalloc<CSolidRamp>(eLifetime, SolidMaterialNoise(eLifetime, FN_Sum, 4, uiSeed, 0.12f));
 	sSample.InitValue(-0.12f);
 	pRagged->AddKey(0.3f, &sSample);
 	sSample.InitValue(0.12f);
 	pRagged->AddKey(0.7f, &sSample);
-	pCavity = OMalloc<CSolidMerge>(SM_Add, OMalloc<CSolidCavity>(pShape, 0.15f), pRagged);
+	pCavity = OLMalloc<CSolidMerge>(eLifetime, SM_Add, OLMalloc<CSolidCavity>(eLifetime, pShape, 0.15f), pRagged);
 
-	pWorn = OMalloc<CSolidAdjust>(pMaterial);
+	pWorn = OLMalloc<CSolidAdjust>(eLifetime, pMaterial);
 	pWorn->mfSaturation = 0.5f;
 	pWorn->mfBrightness = 0.22f;
-	pWeathered = OMalloc<CSolidMask>(pMaterial, pWorn, SolidMaterialWhere(pCavity, 0.62f, 0.8f));
+	pWeathered = OLMalloc<CSolidMask>(eLifetime, pMaterial, pWorn, SolidMaterialWhere(eLifetime, pCavity, 0.62f, 0.8f));
 
-	pDirt = OMalloc<CSolidRamp>(SolidMaterialNoise(FN_Sum, 4, uiSeed + 1, 0.08f));
+	pDirt = OLMalloc<CSolidRamp>(eLifetime, SolidMaterialNoise(eLifetime, FN_Sum, 4, uiSeed + 1, 0.08f));
 	SolidMaterialKey(pDirt, 0.3f, 40, 33, 26, 0.004f, 0.0f, 0.0f);
 	SolidMaterialKey(pDirt, 0.7f, 76, 62, 46, 0.008f, 0.0f, 0.0f);
-	pWeathered = OMalloc<CSolidMask>(pWeathered, pDirt, SolidMaterialWhere(pCavity, 0.42f, 0.22f));
+	pWeathered = OLMalloc<CSolidMask>(eLifetime, pWeathered, pDirt, SolidMaterialWhere(eLifetime, pCavity, 0.42f, 0.22f));
 
-	pMoss = OMalloc<CSolidRamp>(SolidMaterialNoise(FN_Sum, 5, uiSeed + 2, 0.06f));
+	pMoss = OLMalloc<CSolidRamp>(eLifetime, SolidMaterialNoise(eLifetime, FN_Sum, 5, uiSeed + 2, 0.06f));
 	SolidMaterialKey(pMoss, 0.3f, 44, 72, 30, 0.006f, 0.0f, 0.0f);
 	SolidMaterialKey(pMoss, 0.7f, 104, 136, 58, 0.016f, 0.0f, 0.0f);
-	return OMalloc<CSolidMask>(pWeathered, pMoss, OMalloc<CSolidMerge>(SM_Multiply, SolidMaterialWhere(OMalloc<CSolidSlope>(), 0.72f, 0.9f), SolidMaterialWhere(SolidMaterialNoise(FN_Sum, 4, uiSeed + 3, 0.5f), 0.46f, 0.56f)));
+	return OLMalloc<CSolidMask>(eLifetime, pWeathered, pMoss, OLMalloc<CSolidMerge>(eLifetime, SM_Multiply, SolidMaterialWhere(eLifetime, OLMalloc<CSolidSlope>(eLifetime), 0.72f, 0.9f), SolidMaterialWhere(eLifetime, SolidMaterialNoise(eLifetime, FN_Sum, 4, uiSeed + 3, 0.5f), 0.46f, 0.56f)));
 }

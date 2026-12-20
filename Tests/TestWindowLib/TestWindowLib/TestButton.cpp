@@ -60,7 +60,7 @@ Ptr<CButtonImages> ReadBlueButtonImages(CColourFormatHelper* pcFormat)
 	for (i = 0; i < NUM_BUTTON_STATES; i++)
 	{
 		apStrips[i] = ReadSpaceImage("BlueButton", aszStates[i]);
-		apStrips[i] = CImageColourConverter::ConvertColour(apStrips[i], pcFormat->meOrder);
+		apStrips[i] = CImageColourConverter::ConvertColour(LT_Transient, apStrips[i], pcFormat->meOrder);
 	}
 	return OMalloc<CButtonImages>(apStrips[BS_Normal], apStrips[BS_MouseOver], apStrips[BS_Focussed], apStrips[BS_Pushed], Set32BitColour((uint8)115, 151, 255));
 }

@@ -110,7 +110,7 @@ void CImageModifierStack::ApplyAll(void)
 		for (i = 0; i < maModifiers.NumElements(); i++)
 		{
 			pModifier = maModifiers.Get(i);
-			pImage = pModifier->Modify(pImage);
+			pImage = pModifier->Modify(Lifetime(), pImage);
 		}
 
 		if (pImage != mpImage)

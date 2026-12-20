@@ -26,7 +26,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "MeshModifier.h"
 
 
-typedef Ptr<CMeshModifier> (*MeshModifierMaker)(void);
+typedef Ptr<CMeshModifier> (*MeshModifierMaker)(ELifetime eLifetime);
 
 
 //A modifier a panel's list can add to a stack: its name in the list, its class's name and what makes it.
@@ -48,11 +48,11 @@ struct SMeshModifierListItem
 int32							NumListedMeshModifiers(void);
 const SMeshModifierListItem*	GetListedMeshModifier(int32 iIndex);  //NULL past the last.
 //noinspection UnusedLibraryFunction: used by SceneViewLib's CModifierStackPanel, which the analysed solutions don't build.
-Ptr<CMeshModifier>				MakeListedMeshModifier(int32 iIndex, float64 fSize);
+Ptr<CMeshModifier>				MakeListedMeshModifier(ELifetime eLifetime, int32 iIndex, float64 fSize);
 //noinspection UnusedLibraryFunction: used by SceneViewLib's CModifierStackPanel, which the analysed solutions don't build.
 const char*						GetMeshModifierName(CMeshModifier* pcModifier);
 //noinspection UnusedLibraryFunction: used by HCP65-Sculpt's CSculptBake, which the analysed solutions don't build.
-Ptr<CMeshModifier>				CopyListedMeshModifier(CMeshModifier* pcModifier);
+Ptr<CMeshModifier>				CopyListedMeshModifier(ELifetime eLifetime, CMeshModifier* pcModifier);
 
 
 #endif // __MESH_MODIFIER_LIST_H__

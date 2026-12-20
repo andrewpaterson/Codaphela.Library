@@ -451,14 +451,14 @@ void TestImageResampleBoxFlat(void)
 	}
 
 	cResampler.Init(IR_Box, 3, 2);
-	Ptr<CImage> pcSmaller = cResampler.Modify(pcSource);
+	Ptr<CImage> pcSmaller = cResampler.Modify(LT_Persistent, pcSource);
 	cResampler.Kill();
 	AssertInt((int32)3, pcSmaller->GetWidth());
 	AssertInt((int32)2, pcSmaller->GetHeight());
 	AssertTrue(pcSmaller->IsSameFormat(pcSource));
 
 	cResampler.Init(IR_Box, 13, 9);
-	Ptr<CImage> pcLarger = cResampler.Modify(pcSource);
+	Ptr<CImage> pcLarger = cResampler.Modify(LT_Persistent, pcSource);
 	cResampler.Kill();
 	AssertInt((int32)13, pcLarger->GetWidth());
 	AssertInt((int32)9, pcLarger->GetHeight());
@@ -614,7 +614,7 @@ float64 ResampledWaveError(EImageResample eResample)
 	SetResampleFloats(pcSource, 0, afSource);
 
 	cResampler.Init(eResample, 64, 64);
-	Ptr<CImage> pcDest = cResampler.Modify(pcSource);
+	Ptr<CImage> pcDest = cResampler.Modify(LT_Persistent, pcSource);
 	cResampler.Kill();
 	AssertInt((int32)64, pcDest->GetWidth());
 	AssertInt((int32)64, pcDest->GetHeight());
@@ -681,7 +681,7 @@ void TestImageResamplerModify(void)
 	}
 
 	cResampler.Init(IR_Bilinear, 9, 5);
-	Ptr<CImage> pcBilinear = cResampler.Modify(pcSource);
+	Ptr<CImage> pcBilinear = cResampler.Modify(LT_Persistent, pcSource);
 	cResampler.Kill();
 	AssertInt((int32)9, pcBilinear->GetWidth());
 	AssertInt((int32)5, pcBilinear->GetHeight());
@@ -689,14 +689,14 @@ void TestImageResamplerModify(void)
 	AssertInt(PT_uint8, pcBilinear->GetPrimitiveType());
 
 	cResampler.Init(IR_Bicubic, 3, 11);
-	Ptr<CImage> pcBicubic = cResampler.Modify(pcSource);
+	Ptr<CImage> pcBicubic = cResampler.Modify(LT_Persistent, pcSource);
 	cResampler.Kill();
 	AssertInt((int32)3, pcBicubic->GetWidth());
 	AssertInt((int32)11, pcBicubic->GetHeight());
 	AssertTrue(pcBicubic->IsSameFormat(pcSource));
 
 	cResampler.Init(IR_Smart, 9, 5);
-	Ptr<CImage> pcSmart = cResampler.Modify(pcSource);
+	Ptr<CImage> pcSmart = cResampler.Modify(LT_Persistent, pcSource);
 	cResampler.Kill();
 	AssertInt((int32)9, pcSmart->GetWidth());
 	AssertInt((int32)5, pcSmart->GetHeight());
@@ -890,10 +890,10 @@ void TestImageResampleSmartStaircase(void)
 	SetResampleIntegers(pcSource, 0, aiSource);
 
 	cResampler.Init(IR_Smart, 32, 32);
-	Ptr<CImage> pcSmart = cResampler.Modify(pcSource);
+	Ptr<CImage> pcSmart = cResampler.Modify(LT_Persistent, pcSource);
 	cResampler.Kill();
 	cResampler.Init(IR_NearestNeighbour, 32, 32);
-	Ptr<CImage> pcNearest = cResampler.Modify(pcSource);
+	Ptr<CImage> pcNearest = cResampler.Modify(LT_Persistent, pcSource);
 	cResampler.Kill();
 
 	AssertInt(0, CountBlended(pcSmart, 0, 255));
@@ -1149,7 +1149,7 @@ Ptr<CImage> ResampleRealImage(Ptr<CImage> pcSource, EImageResample eResample, co
 	Ptr<CImage>		pcDest;
 
 	cResampler.Init(eResample, 640, 512);
-	pcDest = cResampler.Modify(pcSource);
+	pcDest = cResampler.Modify(LT_Persistent, pcSource);
 	cResampler.Kill();
 
 	AssertInt((int32)640, pcDest->GetWidth());
@@ -1185,8 +1185,8 @@ void TestImageResamplerRealImage(void)
 	float64		fBicubicEdges;
 	float64		fSmartEdges;
 
-	Ptr<CImage> pcSource = ReadImage("Input" _FS_ "Resample" _FS_ "RevoyLofiCyberpunk.png");
-	Ptr<CImage> pcTruth = ReadImage("Input" _FS_ "Resample" _FS_ "RevoyLofiCyberpunk-640.png");
+	Ptr<CImage> pcSource = ReadImage(LT_Persistent, "Input" _FS_ "Resample" _FS_ "RevoyLofiCyberpunk.png");
+	Ptr<CImage> pcTruth = ReadImage(LT_Persistent, "Input" _FS_ "Resample" _FS_ "RevoyLofiCyberpunk-640.png");
 	AssertTrue(pcSource.IsNotNull());
 	AssertTrue(pcTruth.IsNotNull());
 	if (pcSource.IsNull() || pcTruth.IsNull())
@@ -1225,7 +1225,7 @@ void TestImageResamplerRealImage(void)
 	AssertTrue(fBilinearEdges < fSmartEdges * 0.1);
 	AssertTrue(fBicubicEdges < fSmartEdges * 0.1);
 
-	Ptr<CImage> pcExpected = ReadImage("Input" _FS_ "Resample" _FS_ "RevoyLofiCyberpunk-Smart-expected.png");
+	Ptr<CImage> pcExpected = ReadImage(LT_Persistent, "Input" _FS_ "Resample" _FS_ "RevoyLofiCyberpunk-Smart-expected.png");
 #ifdef _DEBUG
 	AssertSameImage(pcExpected, pcSmart);
 #else

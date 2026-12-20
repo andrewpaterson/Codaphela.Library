@@ -363,7 +363,7 @@ Ptr<CMesh> CMeshModifierStack::GetOutput(void)
 			if (((iFlags & MESH_MODIFIER_ENABLED) != 0) && ((miShown == MESH_MODIFIER_STACK_ALL) || (i < (size)miShown) || ((iFlags & MESH_MODIFIER_ALWAYS_SHOWN) != 0)))
 			{
 				pModifier = maModifiers.Get(i);
-				pMesh = pModifier->Modify(pMesh);
+				pMesh = pModifier->Modify(Lifetime(), pMesh);
 			}
 		}
 		mpOutput = pMesh;

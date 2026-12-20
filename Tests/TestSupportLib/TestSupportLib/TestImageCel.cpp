@@ -23,7 +23,7 @@ void TestImageCelCropBorders(void)
 {
 	CImageCel	cCel;
 
-	Ptr<CImage> pcImage = ReadImage("Input" _FS_ "cel1.png");
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, "Input" _FS_ "cel1.png");
 	cCel.Init(&pcImage);
 	cCel.CropTransparentBorders();
 
@@ -35,7 +35,7 @@ void TestImageCelCropBorders(void)
 	cCel.Kill();
 	pcImage->Kill();
 
-	pcImage = ReadImage("Input" _FS_ "cel2.png");
+	pcImage = ReadImage(LT_Persistent, "Input" _FS_ "cel2.png");
 	cCel.Init(&pcImage);
 	cCel.CropTransparentBorders();
 
@@ -49,7 +49,7 @@ void TestImageCelCropBorders(void)
 	cCel.Kill();
 	pcImage->Kill();
 
-	pcImage = ReadImage("Input" _FS_ "cel3.png");
+	pcImage = ReadImage(LT_Persistent, "Input" _FS_ "cel3.png");
 	cCel.Init(&pcImage);
 	cCel.CropTransparentBorders();
 
@@ -74,10 +74,10 @@ void TestImageCelMaskCropBorders(void)
 	CImageCelMask*	pcRect1;
 	CImageCelMask*	pcRect2;
 
-	Ptr<CImage> pcImage = ReadImage("Input" _FS_ "cel4.png");
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, "Input" _FS_ "cel4.png");
 	Ptr<CImage> pcMask = OMalloc<CImage>();
 
-	cDivider.Init(&pcImage);
+	cDivider.Init(LT_Persistent, &pcImage);
 	cDivider.GenerateFromBorder(pcMask);
 	
 	AssertSize(2, cDivider.GetDestImageCels()->NumElements());
@@ -112,7 +112,7 @@ void TestImageCelTransparentColourCropBorders(void)
 	uint32					cBlack;
 
 	cBlack = 0x5a000000;  //the 5a represents garbage.  Only the first three bytes are used.
-	Ptr<CImage> pcImage = ReadImage("Input" _FS_ "cel5.png");
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, "Input" _FS_ "cel5.png");
 	cCel.Init(&pcImage, (SImageColour*)&cBlack);
 	cCel.CropTransparentBorders();
 
@@ -149,7 +149,7 @@ static Ptr<CArrayObject> MakeSavedCels(CSubImage* pcSubImage)
 	uint32						cBlack;
 
 	cBlack = 0x5a000000;
-	pImage = ReadImage("Input" _FS_ "cel5.png");
+	pImage = ReadImage(LT_Persistent, "Input" _FS_ "cel5.png");
 	pCel = OMalloc<CImageCel>(pImage, 1, 2, 10, 12, 3, 4, 5, 6, SUB_IMAGE_ALIGNMENT_RIGHT | SUB_IMAGE_ALIGNMENT_BOTTOM);
 	pMasked = OMalloc<CImageCelMask>(pImage, pImage, (uint16)2, true, 0, 0, 8, 8);
 	pTransparent = OMalloc<CImageCelTransparent>(pImage, (SImageColour*)&cBlack);

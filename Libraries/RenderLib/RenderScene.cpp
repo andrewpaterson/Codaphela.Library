@@ -266,13 +266,13 @@ void CRenderScene::UpdateEditor(Ptr<CMeshEditor> pEditor)
 		if (pCooked.IsNull())
 		{
 			pOutput = pEditor->GetOutput();
-			pCooked = OMalloc<CCookedMesh>();
+			pCooked = OLMalloc<CCookedMesh>(Lifetime());
 			pCooked->Cook(&pOutput);
 			UseVirtualTexture(&pEditor, &pOutput, &pCooked);
 			pOutput = NULL;
 		}
 		pEditor->ClearOutput();
-		pSceneMesh->Made(mpcFactory->CreateMesh(mpRenderer, &pCooked));
+		pSceneMesh->Made(mpcFactory->CreateMesh(Lifetime(), mpRenderer, &pCooked));
 	}
 }
 
@@ -334,7 +334,7 @@ Ptr<CRenderSceneMesh> CRenderScene::FindOrAddMesh(Ptr<CMeshEditor> pEditor)
 	pSceneMesh = FindMesh(pEditor);
 	if (pSceneMesh.IsNull())
 	{
-		pSceneMesh = OMalloc<CRenderSceneMesh>(pEditor);
+		pSceneMesh = OLMalloc<CRenderSceneMesh>(Lifetime(), pEditor);
 		mapMeshes.Add(pSceneMesh);
 	}
 	return pSceneMesh;

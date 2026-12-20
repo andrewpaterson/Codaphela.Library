@@ -38,7 +38,7 @@ public:
 	bool	Save(CFileWriter* pcFile) override;
 
 	void		GenerateNormals(CMesh* pcMesh);
-	Ptr<CMesh>	Modify(Ptr<CMesh> pMesh) override;
+	Ptr<CMesh>	Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override;
 };
 
 

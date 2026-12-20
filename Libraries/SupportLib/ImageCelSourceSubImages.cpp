@@ -59,7 +59,7 @@ void CImageCelSourceSubImages::AddSubImage(CSubImage* pcSubImage)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CImageCelSourceSubImages::Divide(CImage* pcImage, Ptr<CArrayImageCel> pDestImageCels, CImage* pcMask)
+void CImageCelSourceSubImages::Divide(ELifetime eLifetime, CImage* pcImage, Ptr<CArrayImageCel> pDestImageCels, CImage* pcMask)
 {
 	CImageDivider	cDivider;
 	CArrayInt32Rect	acRects;
@@ -76,7 +76,7 @@ void CImageCelSourceSubImages::Divide(CImage* pcImage, Ptr<CArrayImageCel> pDest
 		acRects.Add(&pcSubImage->mcImageRect);
 	}
 
-	cDivider.Init(pcImage, mpsTransparentColour, mbIgnoreEmpty, mbCropTransparentBorders);
+	cDivider.Init(eLifetime, pcImage, mpsTransparentColour, mbIgnoreEmpty, mbCropTransparentBorders);
 	cDivider.GenerateFromRectangles(&acRects);
 	cDivider.CopyCellsTo(pDestImageCels);
 	cDivider.Kill();

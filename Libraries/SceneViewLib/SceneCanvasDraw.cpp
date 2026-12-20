@@ -291,7 +291,7 @@ void CSceneCanvasDraw::MakeVulkanFrame(Ptr<CVulkanDevice> pDevice)
 	mpVulkanFrame = NULL;
 	if (pDevice.IsNull())
 	{
-		mpVulkanRenderer = mcVulkanFactory.CreateRenderer();
+		mpVulkanRenderer = mcVulkanFactory.CreateRenderer(Lifetime());
 	}
 	else
 	{
@@ -1126,7 +1126,7 @@ bool CSceneCanvasDraw::DrawRaster(void)
 		iScale = (int32)(SCENE_RASTER_UNITS / mfRadius);
 		mcRasterFactory.Init((iScale > 0) ? iScale : 1);
 		mbRasterFactory = true;
-		mpRasterFrame = OLMalloc<CRasterFrame>(Lifetime(), OLMalloc<CRenderScene>(Lifetime(), mpScene, &mcRasterFactory, mcRasterFactory.CreateRenderer()), mpCamera);
+		mpRasterFrame = OLMalloc<CRasterFrame>(Lifetime(), OLMalloc<CRenderScene>(Lifetime(), mpScene, &mcRasterFactory, mcRasterFactory.CreateRenderer(Lifetime())), mpCamera);
 	}
 	if (mcTarget.mpiDepths == NULL)
 	{

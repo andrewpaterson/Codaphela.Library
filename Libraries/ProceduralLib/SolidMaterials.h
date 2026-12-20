@@ -30,16 +30,16 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //sized for things a unit or so across (Place its top to change that) and differs with its seed.
 
 
-Ptr<CSolidTexture>	MakeSolidMarble(uint32 uiSeed);  //Pale polished stone, bands along x bent into veins.
-Ptr<CSolidTexture>	MakeSolidWood(uint32 uiSeed);  //Rings round the y axis, wobbled: the grain runs up, along y.
-Ptr<CSolidTexture>	MakeSolidStone(uint32 uiSeed);  //Rough mottled rock in patches, cracked.
-Ptr<CSolidTexture>	MakeSolidRust(uint32 uiSeed);  //Bright steel with dull, raised rust spreading over it.
-Ptr<CSolidTexture>	MakeSolidBricks(uint32 uiSeed);  //A wall's bricks, 0.3 long (x), 0.1 high (y) and 0.15 deep (z), each its own red, proud of pale mortar.
-Ptr<CSolidTexture>	MakeSolidTiles(uint32 uiSeed);  //Glazed tiles a quarter of a unit square, cream and terracotta, in a grid with dark grout.
+Ptr<CSolidTexture>	MakeSolidMarble(ELifetime eLifetime, uint32 uiSeed);  //Pale polished stone, bands along x bent into veins.
+Ptr<CSolidTexture>	MakeSolidWood(ELifetime eLifetime, uint32 uiSeed);  //Rings round the y axis, wobbled: the grain runs up, along y.
+Ptr<CSolidTexture>	MakeSolidStone(ELifetime eLifetime, uint32 uiSeed);  //Rough mottled rock in patches, cracked.
+Ptr<CSolidTexture>	MakeSolidRust(ELifetime eLifetime, uint32 uiSeed);  //Bright steel with dull, raised rust spreading over it.
+Ptr<CSolidTexture>	MakeSolidBricks(ELifetime eLifetime, uint32 uiSeed);  //A wall's bricks, 0.3 long (x), 0.1 high (y) and 0.15 deep (z), each its own red, proud of pale mortar.
+Ptr<CSolidTexture>	MakeSolidTiles(ELifetime eLifetime, uint32 uiSeed);  //Glazed tiles a quarter of a unit square, cream and terracotta, in a grid with dark grout.
 
 //pMaterial as a thing of pShape's shape would be after years outside: dirt gathered in the shape's hollows, the material worn
 //pale along its edges, and moss in patches on what faces up (y).  pShape is in the space the result is placed in.
-Ptr<CSolidTexture>	MakeSolidWeathered(Ptr<CSolidTexture> pMaterial, Ptr<CShape> pShape, uint32 uiSeed);
+Ptr<CSolidTexture>	MakeSolidWeathered(ELifetime eLifetime, Ptr<CSolidTexture> pMaterial, Ptr<CShape> pShape, uint32 uiSeed);
 
 
 #endif // __SOLID_MATERIALS_H__

@@ -452,7 +452,7 @@ bool CModifierStackPanel::AddModifier(int32 iListed)
 	{
 		return false;
 	}
-	pModifier = MakeListedMeshModifier(iListed, mfSize);
+	pModifier = MakeListedMeshModifier(Lifetime(), iListed, mfSize);
 	if (pModifier.IsNull())
 	{
 		return false;

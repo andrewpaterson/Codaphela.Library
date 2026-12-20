@@ -278,10 +278,10 @@ static void TestSolidFilteringMaterial(const char* szName, Ptr<CSolidTexture> pM
 //////////////////////////////////////////////////////////////////////////
 void TestSolidFilteringMaterials(void)
 {
-	TestSolidFilteringMaterial("Marble", MakeSolidMarble(1), 0.02f);
-	TestSolidFilteringMaterial("Wood", MakeSolidWood(1), 0.035f);
-	TestSolidFilteringMaterial("Stone", MakeSolidStone(1), 0.03f);
-	TestSolidFilteringMaterial("Rust", MakeSolidRust(1), 0.02f);
+	TestSolidFilteringMaterial("Marble", MakeSolidMarble(LT_Persistent, 1), 0.02f);
+	TestSolidFilteringMaterial("Wood", MakeSolidWood(LT_Persistent, 1), 0.035f);
+	TestSolidFilteringMaterial("Stone", MakeSolidStone(LT_Persistent, 1), 0.03f);
+	TestSolidFilteringMaterial("Rust", MakeSolidRust(LT_Persistent, 1), 0.02f);
 }
 
 

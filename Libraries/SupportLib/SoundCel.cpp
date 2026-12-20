@@ -352,7 +352,7 @@ bool CSoundCel::WrapPosition(float64* pfPosition, lsize uiNumFrames, lsize uiLoo
 // A new sound with just the cel's frames, in the source's format.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSound> CSoundCel::ToSound(void)
+Ptr<CSound> CSoundCel::ToSound(ELifetime eLifetime)
 {
 	Ptr<CSound>	pSound;
 	float64*	pfSamples;
@@ -364,7 +364,7 @@ Ptr<CSound> CSoundCel::ToSound(void)
 		return NULL;
 	}
 
-	pSound = OMalloc<CSound>(mpSourceSound->GetSampleRate(), muiNumFrames, mpSourceSound);
+	pSound = OLMalloc<CSound>(eLifetime, mpSourceSound->GetSampleRate(), muiNumFrames, mpSourceSound);
 	pfSamples = (float64*)malloc((lsize)sizeof(float64) * (muiNumFrames + 1));
 	for (uiChannel = 0; uiChannel < mpSourceSound->NumChannels(); uiChannel++)
 	{

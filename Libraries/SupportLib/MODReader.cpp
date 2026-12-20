@@ -164,7 +164,7 @@ bool MODReadPatterns(CFileBasic* pcFile, Ptr<CModSong> pSong)
 // cut off by the end of the file is left silent.
 //
 //////////////////////////////////////////////////////////////////////////
-bool MODReadSamples(CFileBasic* pcFile, lsize uiFileSize, Ptr<CModSong> pSong, SMODSampleHeader* pasHeaders)
+bool MODReadSamples(ELifetime eLifetime, CFileBasic* pcFile, lsize uiFileSize, Ptr<CModSong> pSong, SMODSampleHeader* pasHeaders)
 {
 	size					i;
 	lsize					uiTotalFrames;
@@ -185,14 +185,14 @@ bool MODReadSamples(CFileBasic* pcFile, lsize uiFileSize, Ptr<CModSong> pSong, S
 		uiTotalFrames += pasHeaders[i].uiLength;
 	}
 
-	pBank = OMalloc<CSound>(MOD_BANK_SAMPLE_RATE, uiTotalFrames, PT_int8, SOUND_MONO, CHANNEL_STOP);
+	pBank = OLMalloc<CSound>(eLifetime, MOD_BANK_SAMPLE_RATE, uiTotalFrames, PT_int8, SOUND_MONO, CHANNEL_STOP);
 	puiBank = (uint8*)pBank->GetData();
 	if ((uiTotalFrames > 0) && (puiBank == NULL))
 	{
 		return false;
 	}
 	pBank->Silence();
-	pGroup = OMalloc<CSoundCelGroup>(pBank);
+	pGroup = OLMalloc<CSoundCelGroup>(eLifetime, pBank);
 
 	uiBankFrame = 0;
 	for (i = 0; i < pSong->NumSamples(); i++)
@@ -238,7 +238,7 @@ bool MODReadSamples(CFileBasic* pcFile, lsize uiFileSize, Ptr<CModSong> pSong, S
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CModSong> MODRead(CFileBasic* pcFile, lsize uiFileSize)
+Ptr<CModSong> MODRead(ELifetime eLifetime, CFileBasic* pcFile, lsize uiFileSize)
 {
 	uint8					auiSignature[4];
 	size					uiNumSamples;
@@ -322,7 +322,7 @@ Ptr<CModSong> MODRead(CFileBasic* pcFile, lsize uiFileSize)
 		return NULL;
 	}
 
-	pSong = OMalloc<CModSong>(uiNumChannels, uiNumSamples, uiNumPatterns);
+	pSong = OLMalloc<CModSong>(eLifetime, uiNumChannels, uiNumSamples, uiNumPatterns);
 	pSong->SetTitle(szTitle);
 	pSong->SetSongLength(uiSongLength, uiRestart);
 	for (i = 0; i < MOD_MAX_ORDERS; i++)
@@ -330,7 +330,7 @@ Ptr<CModSong> MODRead(CFileBasic* pcFile, lsize uiFileSize)
 		pSong->SetOrder(i, auiOrders[i]);
 	}
 
-	if (!MODReadPatterns(pcFile, pSong) || !MODReadSamples(pcFile, uiFileSize, pSong, asHeaders))
+	if (!MODReadPatterns(pcFile, pSong) || !MODReadSamples(eLifetime, pcFile, uiFileSize, pSong, asHeaders))
 	{
 		return NULL;
 	}
@@ -342,7 +342,7 @@ Ptr<CModSong> MODRead(CFileBasic* pcFile, lsize uiFileSize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CModSong> LoadMOD(void* pvFile, lsize uiFileSize)
+Ptr<CModSong> LoadMOD(ELifetime eLifetime, void* pvFile, lsize uiFileSize)
 {
 	CFileBasic		cFile;
 	Ptr<CModSong>	pSong;
@@ -350,7 +350,7 @@ Ptr<CModSong> LoadMOD(void* pvFile, lsize uiFileSize)
 	cFile.Init(MemoryFile(pvFile, uiFileSize));
 	if (cFile.Open(EFM_Read))
 	{
-		pSong = MODRead(&cFile, uiFileSize);
+		pSong = MODRead(eLifetime, &cFile, uiFileSize);
 		cFile.Close();
 	}
 	cFile.Kill();
@@ -362,7 +362,7 @@ Ptr<CModSong> LoadMOD(void* pvFile, lsize uiFileSize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CModSong> LoadMOD(char* szFilename)
+Ptr<CModSong> LoadMOD(ELifetime eLifetime, char* szFilename)
 {
 	CNaiveFile		cNaiveFile;
 	Ptr<CModSong>	pSong;
@@ -375,7 +375,7 @@ Ptr<CModSong> LoadMOD(char* szFilename)
 		return NULL;
 	}
 
-	pSong = LoadMOD(cNaiveFile.Get(), (lsize)cNaiveFile.Size());
+	pSong = LoadMOD(eLifetime, cNaiveFile.Get(), (lsize)cNaiveFile.Size());
 	cNaiveFile.Kill();
 
 	if (pSong.IsNull())

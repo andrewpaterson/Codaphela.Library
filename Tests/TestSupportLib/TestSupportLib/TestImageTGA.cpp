@@ -27,8 +27,8 @@ void AssertTGAMatchesPNG(const char* szName)
 	szPNG.Append(szName);
 	szPNG.Append(".png");
 
-	Ptr<CImage> pcTGA = ReadImage(szTGA.Text());
-	Ptr<CImage> pcPNG = ReadImage(szPNG.Text());
+	Ptr<CImage> pcTGA = ReadImage(LT_Persistent, szTGA.Text());
+	Ptr<CImage> pcPNG = ReadImage(LT_Persistent, szPNG.Text());
 	AssertSameImage(pcPNG, pcTGA);
 
 	pcTGA = NULL;
@@ -78,7 +78,7 @@ void AssertTGARejected(const char* szName)
 	szTGA.Init("Input" _FS_ "TGA" _FS_ "Bad" _FS_);
 	szTGA.Append(szName);
 
-	Ptr<CImage> pcImage = ReadImage(szTGA.Text());
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, szTGA.Text());
 	AssertTrue(pcImage.IsNull());
 
 	pcImage = NULL;
@@ -127,11 +127,11 @@ void AssertTGARoundTrip(const char* szSource, const char* szDest, bool bRLE)
 	szOutput.Init("Output" _FS_);
 	szOutput.Append(szDest);
 
-	Ptr<CImage> pcImage = ReadImage((char*)szSource);
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, (char*)szSource);
 	AssertTrue(pcImage.IsNotNull());
 	bResult = SaveTGA(pcImage, szOutput.Text(), bRLE);
 	AssertTrue(bResult);
-	Ptr<CImage> pcComp = ReadImage(szOutput.Text());
+	Ptr<CImage> pcComp = ReadImage(LT_Persistent, szOutput.Text());
 	AssertSameImage(pcImage, pcComp);
 
 	pcImage = NULL;

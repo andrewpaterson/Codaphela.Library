@@ -405,7 +405,7 @@ bool TGADecodePixels(CFileBasic* pcFile, STGAInfo* psInfo, uint8* puiRGBA)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> LoadTGA(const char* szFilename, bool bAddDebug, const char* szObjectName)
+Ptr<CImage> LoadTGA(ELifetime eLifetime, const char* szFilename, bool bAddDebug, const char* szObjectName)
 {
 	lsize			uiFileSize;
 	CNaiveFile		cNaiveFile;
@@ -492,19 +492,19 @@ Ptr<CImage> LoadTGA(const char* szFilename, bool bAddDebug, const char* szObject
 
 	if (bGrey && bAlpha)
 	{
-		pImage = ImageMalloc(szObjectName, sInfo.iWidth, sInfo.iHeight, PT_uint8, IMAGE_OPACITY, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+		pImage = ImageMalloc(eLifetime, szObjectName, sInfo.iWidth, sInfo.iHeight, PT_uint8, IMAGE_OPACITY, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
 	}
 	else if (bGrey)
 	{
-		pImage = ImageMalloc(szObjectName, sInfo.iWidth, sInfo.iHeight, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+		pImage = ImageMalloc(eLifetime, szObjectName, sInfo.iWidth, sInfo.iHeight, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
 	}
 	else if (bAlpha)
 	{
-		pImage = ImageMalloc(szObjectName, sInfo.iWidth, sInfo.iHeight, PT_uint8, IMAGE_OPACITY, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pImage = ImageMalloc(eLifetime, szObjectName, sInfo.iWidth, sInfo.iHeight, PT_uint8, IMAGE_OPACITY, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	}
 	else
 	{
-		pImage = ImageMalloc(szObjectName, sInfo.iWidth, sInfo.iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pImage = ImageMalloc(eLifetime, szObjectName, sInfo.iWidth, sInfo.iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	}
 
 	if ((pImage->GetData() == NULL) || !CopyRGBAIntoImage(puiRGBA, bGrey, pImage))

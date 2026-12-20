@@ -365,7 +365,7 @@ Ptr<CFontColours> CFontFamily::Generate(EFontStyle eStyle, float32 fPixelSize, E
 	}
 
 	cFactory.Init(pFace->GetFont(), fPixelSize, eTurn);
-	pDescription = cFactory.Describe(szName.Text(), mszCharacters.Text(), miImageWidth);
+	pDescription = cFactory.Describe(Lifetime(), szName.Text(), mszCharacters.Text(), miImageWidth);
 	if (pDescription.IsNull())
 	{
 		cFactory.Kill();
@@ -373,7 +373,7 @@ Ptr<CFontColours> CFontFamily::Generate(EFontStyle eStyle, float32 fPixelSize, E
 		szName.Kill();
 		return NULL;
 	}
-	pImage = cFactory.CreateImage(pDescription, meColourOrder);
+	pImage = cFactory.CreateImage(Lifetime(), pDescription, meColourOrder);
 	cFactory.Kill();
 	szName.Kill();
 

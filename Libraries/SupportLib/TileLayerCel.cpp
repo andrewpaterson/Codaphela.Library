@@ -773,7 +773,7 @@ Ptr<CImage> CTileLayerCel::WriteToImage(void)
 	STileLayerRow*				psRow;
 	uint32						uiTile;
 
-	pImage = CreateViewportImage();
+	pImage = CreateViewportImage(Lifetime());
 	if (pImage.IsNull())
 	{
 		return NULL;
@@ -999,7 +999,7 @@ bool CTileLayerCel::GetFullDestBounds(CInt32Rect* pcRect)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CTileLayerCel::CreateViewportImage(void)
+Ptr<CImage> CTileLayerCel::CreateViewportImage(ELifetime eLifetime)
 {
 	bool			bExists;
 	size			uiWidth;
@@ -1022,7 +1022,7 @@ Ptr<CImage> CTileLayerCel::CreateViewportImage(void)
 		uiWidth += uiPadding;
 	}
 
-	pDestImage = OMalloc<CImage>((uint32)uiWidth, (uint32)uiHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pDestImage = OLMalloc<CImage>(eLifetime, (uint32)uiWidth, (uint32)uiHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	if (pDestImage.IsNull())
 	{
 		return NULL;

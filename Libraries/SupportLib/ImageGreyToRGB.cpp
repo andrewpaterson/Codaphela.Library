@@ -41,7 +41,7 @@ void CImageGreyToRGB::Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CImageGreyToRGB::Modify(Ptr<CImage> pImage)
+Ptr<CImage> CImageGreyToRGB::Modify(ELifetime eLifetime, Ptr<CImage> pImage)
 {
 	CImageAccessor*		pcRed;
 	CImageAccessor*		pcGreen;

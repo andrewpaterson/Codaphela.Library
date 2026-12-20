@@ -80,7 +80,7 @@ void CImageChannelAdd::AddChannel(EChannel eChannel)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CImageChannelAdd::Modify(Ptr<CImage> pImage)
+Ptr<CImage> CImageChannelAdd::Modify(ELifetime eLifetime, Ptr<CImage> pImage)
 {
 	size		i;
 	EChannel	eChannel;

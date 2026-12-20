@@ -422,18 +422,18 @@ void TestSoundMixerModuleVoice(bool bXM)
 	{
 		if (bXM)
 		{
-			pXMSong = LoadXM(szXM);
+			pXMSong = LoadXM(LT_Transient, szXM);
 			AssertTrue(pXMSong.IsNotNull());
 			cXMPlayer.Init(pXMSong, 44100);
-			pExpected = cXMPlayer.RenderSong(PT_int16);
+			pExpected = cXMPlayer.RenderSong(LT_Transient, PT_int16);
 			cXMPlayer.Kill();
 		}
 		else
 		{
-			pModSong = LoadMOD(szMod);
+			pModSong = LoadMOD(LT_Transient, szMod);
 			AssertTrue(pModSong.IsNotNull());
 			cModPlayer.Init(pModSong, 44100);
-			pExpected = cModPlayer.RenderSong(PT_int16);
+			pExpected = cModPlayer.RenderSong(LT_Transient, PT_int16);
 			cModPlayer.Kill();
 		}
 		uiSongFrames = pExpected->GetNumFrames();

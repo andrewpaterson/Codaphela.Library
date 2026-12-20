@@ -42,11 +42,12 @@ protected:
 	SImageColour			msTransparentColour;
 	bool					mbUseTransparentColour;
 	bool					mbCropTransparentBorders;
+	ELifetime				meLifetime;  //The cels' and their array's, given to Init.
 
 	Ptr<CArrayImageCel>		mpDestImageCels;
 
 public:
-	void					Init(Ptr<CImage> pImage, SImageColour* psTransparentColour = NULL, bool bIgnoreEmpty = true, bool bCropTransparentBorders = true);
+	void					Init(ELifetime eLifetime, Ptr<CImage> pImage, SImageColour* psTransparentColour = NULL, bool bIgnoreEmpty = true, bool bCropTransparentBorders = true);
 	void					Class(void) override;
 	void					Free(void) override;
 

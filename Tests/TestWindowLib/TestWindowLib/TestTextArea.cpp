@@ -31,7 +31,7 @@ Ptr<CText> ReadTextAreaText(Ptr<CFont> pFont, const char* szText)
 
 	cUTF8.Init(szText);
 	cReader.Init(&pFont);
-	pText = cReader.Read(&cUTF8, true);
+	pText = cReader.Read(LT_Transient, &cUTF8, true);
 	cReader.Kill();
 	cUTF8.Kill();
 	return pText;

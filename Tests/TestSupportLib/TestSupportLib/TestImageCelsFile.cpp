@@ -50,7 +50,7 @@ void TestImageCelsFileWriteRead(void)
 	AssertTrue(pImage.IsNotNull());
 
 	cNumbers.InitGeneral(-1, -1, 6, 1, 0, 0, 0, 0);
-	cImageDivider.Init(&pImage, NULL);
+	cImageDivider.Init(LT_Persistent, &pImage, NULL);
 	cImageDivider.GenerateFromNumbers(&cNumbers);
 	pacImageCels = cImageDivider.GetDestImageCels();
 	AssertSize(6, pacImageCels->NumElements());
@@ -74,7 +74,7 @@ void TestImageCelsFileWriteRead(void)
 	cImageDivider.Kill();
 	pImage = NULL;
 
-	pacLoadedCels = CelsReader("Output" _FS_ "MakiWalk.cels");
+	pacLoadedCels = CelsReader(LT_Persistent, "Output" _FS_ "MakiWalk.cels");
 	AssertTrue(pacLoadedCels.IsNotNull());
 	AssertSize(7, pacLoadedCels->NumElements());
 
@@ -133,7 +133,7 @@ void TestImageCelsFileReadOptional(void)
 	cTextFile.Write("Output" _FS_ "Optional.cels");
 	cTextFile.Kill();
 
-	pacLoadedCels = CelsReader("Output" _FS_ "Optional.cels");
+	pacLoadedCels = CelsReader(LT_Persistent, "Output" _FS_ "Optional.cels");
 	AssertTrue(pacLoadedCels.IsNotNull());
 	AssertSize(2, pacLoadedCels->NumElements());
 
@@ -186,7 +186,7 @@ void TestImageCelsFileReadBadIndex(void)
 	cTextFile.Write("Output" _FS_ "BadIndex.cels");
 	cTextFile.Kill();
 
-	pacLoadedCels = CelsReader("Output" _FS_ "BadIndex.cels");
+	pacLoadedCels = CelsReader(LT_Persistent, "Output" _FS_ "BadIndex.cels");
 	AssertTrue(pacLoadedCels.IsNull());
 }
 

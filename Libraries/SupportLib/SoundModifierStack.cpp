@@ -114,7 +114,7 @@ void CSoundModifierStack::ApplyAll(void)
 		for (i = 0; i < maModifiers.NumElements(); i++)
 		{
 			pModifier = maModifiers.Get(i);
-			pSound = pModifier->Modify(pSound);
+			pSound = pModifier->Modify(Lifetime(), pSound);
 			if (pSound.IsNull())
 			{
 				//The modifier failed.  The sound is left as it was.

@@ -96,7 +96,7 @@ public:
 	void	SetShown(int iNumShown);
 	int		GetShown(void) const;
 	template<class M, typename ... Args>
-	Ptr<M>	AddModifier(Args&& ... args);  //Made with OMalloc, whose arguments are its Init's.
+	Ptr<M>	AddModifier(Args&& ... args);  //Made as the stack is (Lifetime()), the arguments its Init's.
 	template<class M>
 	Ptr<M>	GetModifier(void);  //The first of its class, or NULL.
 	Ptr<CMeshModifier>	GetModifier(int iIndex);  //In the stack's order, from 0.

@@ -42,7 +42,7 @@ void CImageR3G3B2A::Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CImageR3G3B2A::Modify(Ptr<CImage> pImage)
+Ptr<CImage> CImageR3G3B2A::Modify(ELifetime eLifetime, Ptr<CImage> pImage)
 {
 	if (!pImage->HasChannels(IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP))
 	{
@@ -56,7 +56,7 @@ Ptr<CImage> CImageR3G3B2A::Modify(Ptr<CImage> pImage)
 	size				uiNumTransparent;
 	uint8				uiAlpha;
 
-	Ptr<CImage> pDest = OMalloc<CImage>();
+	Ptr<CImage> pDest = OLMalloc<CImage>(eLifetime);
 	pDest->BeginChange();
 	pDest->SetSize(pImage->GetWidth(), pImage->GetHeight());
 	pDest->AddChannel(pImage, IMAGE_DIFFUSE_RED, PT_tribble);

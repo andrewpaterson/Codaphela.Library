@@ -62,7 +62,7 @@ Ptr<CImage> CJewelImageGenerator::CreateClearImage(int32 iWidth, int32 iHeight)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CImageCel> CJewelImageGenerator::FinishCel(Ptr<CImage> pImage, CColourFormatHelper* pcFormat)
 {
-	return OMalloc<CImageCel>(CImageColourConverter::ConvertColour(pImage, pcFormat->meOrder));
+	return OMalloc<CImageCel>(CImageColourConverter::ConvertColour(LT_Transient, pImage, pcFormat->meOrder));
 }
 
 
@@ -163,7 +163,7 @@ Ptr<CImage> CJewelImageGenerator::DrawStrip(bool bFocusRing, ARGB32 sFocusRing, 
 	DrawLayer(&cDraw, 8, 3, 3, sFace);
 	cDraw.Kill();
 
-	return CImageColourConverter::ConvertColour(pImage, pcFormat->meOrder);
+	return CImageColourConverter::ConvertColour(LT_Transient, pImage, pcFormat->meOrder);
 }
 
 
@@ -265,7 +265,7 @@ Ptr<CImage> CJewelImageGenerator::DrawSmallStrip(ARGB32 sBorder, ARGB32 sFace, C
 	DrawLayer(&cDraw, 4, 1, 3, sFace);
 	cDraw.Kill();
 
-	return CImageColourConverter::ConvertColour(pImage, pcFormat->meOrder);
+	return CImageColourConverter::ConvertColour(LT_Transient, pImage, pcFormat->meOrder);
 }
 
 
@@ -291,7 +291,7 @@ Ptr<CImage> CJewelImageGenerator::DrawFlatStrip(bool bFilled, ARGB32 sFill, CCol
 		cDraw.Kill();
 	}
 
-	return CImageColourConverter::ConvertColour(pImage, pcFormat->meOrder);
+	return CImageColourConverter::ConvertColour(LT_Transient, pImage, pcFormat->meOrder);
 }
 
 

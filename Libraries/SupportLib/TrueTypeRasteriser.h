@@ -70,8 +70,8 @@ public:
 	bool			GetGlyphBounds(int iGlyph, SCoverageSubpixel sPenX, STrueTypePixelBounds* psBounds);
 	bool			GetTextBounds(char* szUTF8, STrueTypePixelBounds* psBounds);
 
-	Ptr<CImage>		RasteriseGlyph(int iGlyph, int* piLeft, int* piTop);
-	Ptr<CImage>		RasteriseText(char* szUTF8, int* piOriginX, int* piOriginY);
+	Ptr<CImage>		RasteriseGlyph(ELifetime eLifetime, int iGlyph, int* piLeft, int* piTop);
+	Ptr<CImage>		RasteriseText(ELifetime eLifetime, char* szUTF8, int* piOriginX, int* piOriginY);
 	bool			DrawText(Ptr<CImage> pDest, float32 fX, float32 fY, char* szUTF8, CImageColour* pcColour);
 
 protected:
@@ -79,7 +79,7 @@ protected:
 	void			EndCoverage(void);
 	bool			AddGlyph(int iGlyph, SCoverageSubpixel sX, SCoverageSubpixel sY);
 	bool			AddText(char* szUTF8, SCoverageSubpixel sX, SCoverageSubpixel sY);
-	Ptr<CImage>		CoverageToImage(void);
+	Ptr<CImage>		CoverageToImage(ELifetime eLifetime);
 	bool			BlendCoverage(Ptr<CImage> pDest, int iDestX, int iDestY, CImageColour* pcColour);
 };
 

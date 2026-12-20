@@ -95,7 +95,7 @@ Ptr<CRasterTexture> CRasterRenderer::GetTexture(CMaterialImage* pcImage)
 			return pTexture;
 		}
 	}
-	pTexture = MakeRasterTexture(pcImage);
+	pTexture = MakeRasterTexture(Lifetime(), pcImage);
 	if (pTexture.IsNotNull())
 	{
 		maTextures.Add(pTexture);

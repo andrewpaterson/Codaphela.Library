@@ -3048,7 +3048,7 @@ void CMeshEdgeCollapse::Class(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMesh> CMeshEdgeCollapse::Modify(Ptr<CMesh> pMesh)
+Ptr<CMesh> CMeshEdgeCollapse::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 {
 	SMeshEdgeCollapse		sCollapse;
 	CArrayLargeFloat32Vec3	asCorners;
@@ -3122,7 +3122,7 @@ Ptr<CMesh> CMeshEdgeCollapse::Modify(Ptr<CMesh> pMesh)
 			sRebuild.pasNormals = &sCollapse.asNormals;
 			sRebuild.pasNormalFaces = &sCollapse.asNormalFaces;
 		}
-		pOutput = BuildFromFaces(&pMesh, &sRebuild);
+		pOutput = BuildFromFaces(eLifetime, &pMesh, &sRebuild);
 		aiFaceCorners.Kill();
 		asCorners.Kill();
 	}

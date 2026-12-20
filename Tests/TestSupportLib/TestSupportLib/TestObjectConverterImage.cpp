@@ -25,7 +25,7 @@ void AssertObjectConverterImage(const char* szFilename)
 	AssertTrue(pImage->IsNamed());
 	AssertString(szFilename, pImage->GetName());
 
-	pExpected = ReadImage((char*)szFilename);
+	pExpected = ReadImage(LT_Persistent, (char*)szFilename);
 	AssertFalse(pExpected->IsNamed());
 	AssertSameImage(pExpected, pImage);
 
@@ -85,7 +85,7 @@ void TestObjectConverterImageNamedRead(void)
 {
 	Ptr<CImage>	pImage;
 
-	pImage = ReadImage("Input/Tiny.png", IT_Unknown, false, "Tiny");
+	pImage = ReadImage(LT_Persistent, "Input/Tiny.png", IT_Unknown, false, "Tiny");
 	AssertTrue(pImage.IsNotNull());
 	AssertString("Tiny", pImage->GetName());
 	AssertPointer(pImage.Object(), gcObjects.Get<CImage>("Tiny").Object());

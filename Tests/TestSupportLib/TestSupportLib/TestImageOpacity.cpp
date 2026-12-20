@@ -36,7 +36,7 @@ Ptr<CImage> TestImageOpacityReadImage(char* szFilename)
 	cFileUtil.AppendToPath(&szInputFilename, szFilename);
 	AssertTrue(cFileUtil.Exists(szInputFilename.Text()));
 
-	pBackground = ReadImage(szInputFilename.Text(), IT_Unknown, true);
+	pBackground = ReadImage(LT_Persistent, szInputFilename.Text(), IT_Unknown, true);
 	AssertTrue(pBackground.IsNotNull());
 	szInputFilename.Kill();
 

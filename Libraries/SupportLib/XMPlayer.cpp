@@ -431,7 +431,7 @@ lsize CXMPlayer::Render(int16* piStereo, lsize uiNumFrames)
 // find its length.  NULL if there isn't the memory.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSound> CXMPlayer::RenderSong(EPrimitiveType eType, lsize uiMaxFrames)
+Ptr<CSound> CXMPlayer::RenderSong(ELifetime eLifetime, EPrimitiveType eType, lsize uiMaxFrames)
 {
 	float64*	pfStereo;
 	float64*	pfChannel;
@@ -471,7 +471,7 @@ Ptr<CSound> CXMPlayer::RenderSong(EPrimitiveType eType, lsize uiMaxFrames)
 	}
 	Restart();
 
-	pSound = OMalloc<CSound>(muiSampleRate, uiFrames, eType, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
+	pSound = OLMalloc<CSound>(eLifetime, muiSampleRate, uiFrames, eType, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
 	pfStereo = (float64*)malloc((lsize)sizeof(float64) * 2 * XM_RENDER_BLOCK);
 	pfChannel = (float64*)malloc((lsize)sizeof(float64) * XM_RENDER_BLOCK);
 	if ((pfStereo == NULL) || (pfChannel == NULL) || ((uiFrames > 0) && (pSound->GetData() == NULL)))

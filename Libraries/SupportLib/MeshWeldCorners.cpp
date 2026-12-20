@@ -321,7 +321,7 @@ void CMeshWeldCorners::Class(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMesh> CMeshWeldCorners::Modify(Ptr<CMesh> pMesh)
+Ptr<CMesh> CMeshWeldCorners::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 {
 	CArrayMeshWeldFaceCorner	asFaceCorners;
 	CArrayFloat32Vec3			asCorners;
@@ -356,7 +356,7 @@ Ptr<CMesh> CMeshWeldCorners::Modify(Ptr<CMesh> pMesh)
 			MeshWeldSkinVerts(&pMesh, &aiWeldedSources, &acSkinVerts);
 			sRebuild.pacSkinVerts = &acSkinVerts;
 		}
-		pOutput = BuildFromFaces(&pMesh, &sRebuild);
+		pOutput = BuildFromFaces(eLifetime, &pMesh, &sRebuild);
 		KillMeshSkinVerts(&acSkinVerts);
 	}
 

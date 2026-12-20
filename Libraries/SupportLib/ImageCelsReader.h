@@ -28,7 +28,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 
 //Reads a text descriptor written by CelsWriter and loads the source image it names.
-Ptr<CArrayImageCel> CelsReader(char* szPathName);
+Ptr<CArrayImageCel> CelsReader(ELifetime eLifetime, char* szPathName);
 
 //Parsing shared with other text descriptors written in the same style.
 ETristate GetImageCelsIdentifierAndString(CTextParser* pcTextParser, char* szIdentifier, CChars* pszDest);

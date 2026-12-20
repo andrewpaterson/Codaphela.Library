@@ -274,7 +274,7 @@ void CMeshMergeNormals::Class(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMesh> CMeshMergeNormals::Modify(Ptr<CMesh> pMesh)
+Ptr<CMesh> CMeshMergeNormals::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 {
 	SMeshMergeNormals		sMerge;
 	SMeshRebuild			sRebuild;
@@ -316,7 +316,7 @@ Ptr<CMesh> CMeshMergeNormals::Modify(Ptr<CMesh> pMesh)
 		sRebuild.Init(pMesh->GetPosition(0), pMesh->NumCorners(), aiFaceCorners.GetData());
 		sRebuild.pasNormals = &asNormals;
 		sRebuild.pasNormalFaces = &asNormalFaces;
-		pOutput = BuildFromFaces(&pMesh, &sRebuild);
+		pOutput = BuildFromFaces(eLifetime, &pMesh, &sRebuild);
 		asNormalFaces.Kill();
 		asNormals.Kill();
 		aiFaceCorners.Kill();

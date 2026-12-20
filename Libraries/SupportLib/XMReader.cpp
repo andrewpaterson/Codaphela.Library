@@ -617,7 +617,7 @@ lsize XMGetCelFrames(SXMSampleHeader* psHeader, lsize* puiLoop)
 // Puts every sample in one signed 16 bit bank, a cel each.
 //
 //////////////////////////////////////////////////////////////////////////
-bool XMReadSamples(uint8* puiFile, lsize uiFileSize, Ptr<CXMSong> pSong, SXMSampleHeader* pasHeaders)
+bool XMReadSamples(ELifetime eLifetime, uint8* puiFile, lsize uiFileSize, Ptr<CXMSong> pSong, SXMSampleHeader* pasHeaders)
 {
 	size					i;
 	lsize					uiTotalFrames;
@@ -636,14 +636,14 @@ bool XMReadSamples(uint8* puiFile, lsize uiFileSize, Ptr<CXMSong> pSong, SXMSamp
 		uiTotalFrames += XMGetCelFrames(&pasHeaders[i], &uiLoop);
 	}
 
-	pBank = OMalloc<CSound>(XM_BANK_SAMPLE_RATE, uiTotalFrames, PT_int16, SOUND_MONO, CHANNEL_STOP);
+	pBank = OLMalloc<CSound>(eLifetime, XM_BANK_SAMPLE_RATE, uiTotalFrames, PT_int16, SOUND_MONO, CHANNEL_STOP);
 	piBank = (int16*)pBank->GetData();
 	if ((uiTotalFrames > 0) && (piBank == NULL))
 	{
 		return false;
 	}
 	pBank->Silence();
-	pGroup = OMalloc<CSoundCelGroup>(pBank);
+	pGroup = OLMalloc<CSoundCelGroup>(eLifetime, pBank);
 
 	uiBankFrame = 0;
 	for (i = 0; i < pSong->NumSamples(); i++)
@@ -698,7 +698,7 @@ size XMCountPatterns(SXMHeader* psHeader)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CXMSong> XMRead(CFileBasic* pcFile, uint8* puiFile, lsize uiFileSize)
+Ptr<CXMSong> XMRead(ELifetime eLifetime, CFileBasic* pcFile, uint8* puiFile, lsize uiFileSize)
 {
 	SXMHeader			sHeader;
 	size				i;
@@ -740,7 +740,7 @@ Ptr<CXMSong> XMRead(CFileBasic* pcFile, uint8* puiFile, lsize uiFileSize)
 	bResult = XMReadInstruments(pcFile, uiFileSize, sHeader.uiNumInstruments, pasInstruments, pasSamples, &uiNumSamples);
 	if (bResult)
 	{
-		pSong = OMalloc<CXMSong>(sHeader.uiNumChannels, sHeader.uiNumInstruments, uiNumSamples, uiNumPatterns, auiRows);
+		pSong = OLMalloc<CXMSong>(eLifetime, sHeader.uiNumChannels, sHeader.uiNumInstruments, uiNumSamples, uiNumPatterns, auiRows);
 		pSong->SetTitle(sHeader.szTitle);
 		pSong->SetTracker(sHeader.szTracker);
 		pSong->SetSongLength(sHeader.uiSongLength, sHeader.uiRestart);
@@ -754,7 +754,7 @@ Ptr<CXMSong> XMRead(CFileBasic* pcFile, uint8* puiFile, lsize uiFileSize)
 		{
 			*pSong->GetInstrument(i + 1) = pasInstruments[i];
 		}
-		bResult = XMReadPatterns(pcFile, pSong, sHeader.uiNumPatterns, asPatterns) && XMReadSamples(puiFile, uiFileSize, pSong, pasSamples);
+		bResult = XMReadPatterns(pcFile, pSong, sHeader.uiNumPatterns, asPatterns) && XMReadSamples(eLifetime, puiFile, uiFileSize, pSong, pasSamples);
 	}
 
 	free(pasInstruments);
@@ -771,7 +771,7 @@ Ptr<CXMSong> XMRead(CFileBasic* pcFile, uint8* puiFile, lsize uiFileSize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CXMSong> LoadXM(void* pvFile, lsize uiFileSize)
+Ptr<CXMSong> LoadXM(ELifetime eLifetime, void* pvFile, lsize uiFileSize)
 {
 	CFileBasic		cFile;
 	Ptr<CXMSong>	pSong;
@@ -779,7 +779,7 @@ Ptr<CXMSong> LoadXM(void* pvFile, lsize uiFileSize)
 	cFile.Init(MemoryFile(pvFile, uiFileSize));
 	if (cFile.Open(EFM_Read))
 	{
-		pSong = XMRead(&cFile, (uint8*)pvFile, uiFileSize);
+		pSong = XMRead(eLifetime, &cFile, (uint8*)pvFile, uiFileSize);
 		cFile.Close();
 	}
 	cFile.Kill();
@@ -791,7 +791,7 @@ Ptr<CXMSong> LoadXM(void* pvFile, lsize uiFileSize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CXMSong> LoadXM(char* szFilename)
+Ptr<CXMSong> LoadXM(ELifetime eLifetime, char* szFilename)
 {
 	CNaiveFile		cNaiveFile;
 	Ptr<CXMSong>	pSong;
@@ -804,7 +804,7 @@ Ptr<CXMSong> LoadXM(char* szFilename)
 		return NULL;
 	}
 
-	pSong = LoadXM(cNaiveFile.Get(), (lsize)cNaiveFile.Size());
+	pSong = LoadXM(eLifetime, cNaiveFile.Get(), (lsize)cNaiveFile.Size());
 	cNaiveFile.Kill();
 
 	if (pSong.IsNull())

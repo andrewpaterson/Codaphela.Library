@@ -15,10 +15,10 @@
 //////////////////////////////////////////////////////////////////////////
 void TestBumpMapper1(void)
 {
-	Ptr<CImage> pcSource = ReadImage("Input" _FS_ "HeightMap.png");
+	Ptr<CImage> pcSource = ReadImage(LT_Persistent, "Input" _FS_ "HeightMap.png");
 	Ptr<CImage>	pcDest = OMalloc<CImage>();
 
-	pcDest = ConvertHeightMapTo(true, true, pcSource, IMAGE_DIFFUSE_RED);
+	pcDest = ConvertHeightMapTo(LT_Persistent, true, true, pcSource, IMAGE_DIFFUSE_RED);
 
 	pcDest->BeginChange();
 	pcDest->RenameChannel(IMAGE_NORMAL_X, IMAGE_DIFFUSE_RED);
@@ -82,8 +82,8 @@ void TestBumpMapperHeightToBumpUVs(void)
 	}
 
 	cToUVs.Init(IMAGE_DIFFUSE_GREY);
-	pFlatUVs = cToUVs.Modify(pFlat);
-	pRampUVs = cToUVs.Modify(pRamp);
+	pFlatUVs = cToUVs.Modify(LT_Persistent, pFlat);
+	pRampUVs = cToUVs.Modify(LT_Persistent, pRamp);
 	cToUVs.Kill();
 
 	AssertInt((int32)6, pFlatUVs->GetWidth());

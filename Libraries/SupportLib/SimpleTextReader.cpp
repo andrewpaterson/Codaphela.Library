@@ -98,7 +98,7 @@ CUnicodeReader* CSimpleTextReader::CreateReader(char* szFilename)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CText> CSimpleTextReader::Read(char* szFilename)
+Ptr<CText> CSimpleTextReader::Read(ELifetime eLifetime, char* szFilename)
 {
 	CUnicodeReader*		pcUnicodeReader;
 	Ptr<CText>			pText;
@@ -109,7 +109,7 @@ Ptr<CText> CSimpleTextReader::Read(char* szFilename)
 		return NULL;
 	}
 
-	pText = Read(pcUnicodeReader, true);
+	pText = Read(eLifetime, pcUnicodeReader, true);
 	SafeKill(pcUnicodeReader);
 	return pText;
 }
@@ -121,9 +121,9 @@ Ptr<CText> CSimpleTextReader::Read(char* szFilename)
 // like carriage returns.  The reader is not killed.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CText> CSimpleTextReader::Read(CUnicodeReader* pcUnicodeReader, bool bNewLines)
+Ptr<CText> CSimpleTextReader::Read(ELifetime eLifetime, CUnicodeReader* pcUnicodeReader, bool bNewLines)
 {
-	return Read(pcUnicodeReader, bNewLines, NULL);
+	return Read(eLifetime, pcUnicodeReader, bNewLines, NULL);
 }
 
 
@@ -149,7 +149,7 @@ void STextFontChange::Init(size uiPosition, CFont* pcFont, int16 iBaselineShift,
 // change is in the reader's font.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CText> CSimpleTextReader::Read(CUnicodeReader* pcUnicodeReader, bool bNewLines, CArrayTextFontChange* pasChanges)
+Ptr<CText> CSimpleTextReader::Read(ELifetime eLifetime, CUnicodeReader* pcUnicodeReader, bool bNewLines, CArrayTextFontChange* pasChanges)
 {
 	Ptr<CText>			pText;
 	uint32				cCodePoint32;
@@ -163,7 +163,7 @@ Ptr<CText> CSimpleTextReader::Read(CUnicodeReader* pcUnicodeReader, bool bNewLin
 	size				uiNumChanges;
 	STextFontChange*	psChange;
 
-	pText = OMalloc<CText>();
+	pText = OLMalloc<CText>(eLifetime);
 	cTextBuilder.Init(pcUnicodeReader, &pText, mpcFont);
 
 	uiChange = 0;

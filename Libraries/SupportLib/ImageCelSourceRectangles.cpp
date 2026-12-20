@@ -58,11 +58,11 @@ void CImageCelSourceRectangles::AddRectangle(CInt32Rect* pcRect)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CImageCelSourceRectangles::Divide(CImage* pcImage, Ptr<CArrayImageCel> pDestImageCels, CImage* pcMask)
+void CImageCelSourceRectangles::Divide(ELifetime eLifetime, CImage* pcImage, Ptr<CArrayImageCel> pDestImageCels, CImage* pcMask)
 {
 	CImageDivider	cDivider;
 
-	cDivider.Init(pcImage, mpsTransparentColour, mbIgnoreEmpty, mbCropTransparentBorders);
+	cDivider.Init(eLifetime, pcImage, mpsTransparentColour, mbIgnoreEmpty, mbCropTransparentBorders);
 	cDivider.GenerateFromRectangles(&mcRectangles);
 	cDivider.CopyCellsTo(pDestImageCels);
 	cDivider.Kill();

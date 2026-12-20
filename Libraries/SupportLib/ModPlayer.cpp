@@ -551,7 +551,7 @@ lsize CModPlayer::Render8(SModUnsigned8* psOut, lsize uiNumFrames)
 // the song as float64s).  NULL if there isn't the memory.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CSound> CModPlayer::RenderSong(EPrimitiveType eType, lsize uiMaxFrames)
+Ptr<CSound> CModPlayer::RenderSong(ELifetime eLifetime, EPrimitiveType eType, lsize uiMaxFrames)
 {
 	float64*	pfStereo;
 	float64*	pfChannel;
@@ -588,7 +588,7 @@ Ptr<CSound> CModPlayer::RenderSong(EPrimitiveType eType, lsize uiMaxFrames)
 	}
 	Restart();
 
-	pSound = OMalloc<CSound>(muiSampleRate, uiFrames, eType, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
+	pSound = OLMalloc<CSound>(eLifetime, muiSampleRate, uiFrames, eType, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
 	pfStereo = (float64*)malloc((lsize)sizeof(float64) * 2 * MOD_RENDER_BLOCK);
 	pfChannel = (float64*)malloc((lsize)sizeof(float64) * MOD_RENDER_BLOCK);
 	if ((pfStereo == NULL) || (pfChannel == NULL) || ((uiFrames > 0) && (pSound->GetData() == NULL)))

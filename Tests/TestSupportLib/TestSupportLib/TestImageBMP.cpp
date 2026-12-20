@@ -26,8 +26,8 @@ void AssertBMPMatchesPNG(const char* szName)
 	szPNG.Append(szName);
 	szPNG.Append(".png");
 
-	Ptr<CImage> pcBMP = ReadImage(szBMP.Text());
-	Ptr<CImage> pcPNG = ReadImage(szPNG.Text());
+	Ptr<CImage> pcBMP = ReadImage(LT_Persistent, szBMP.Text());
+	Ptr<CImage> pcPNG = ReadImage(LT_Persistent, szPNG.Text());
 	AssertSameImage(pcPNG, pcBMP);
 
 	pcBMP = NULL;
@@ -79,7 +79,7 @@ void AssertBMPRejected(const char* szName)
 	szBMP.Init("Input" _FS_ "BMP" _FS_ "Bad" _FS_);
 	szBMP.Append(szName);
 
-	Ptr<CImage> pcImage = ReadImage(szBMP.Text());
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, szBMP.Text());
 	AssertTrue(pcImage.IsNull());
 
 	pcImage = NULL;
@@ -124,11 +124,11 @@ void AssertBMPRoundTrip(const char* szSource, const char* szDest)
 	szOutput.Init("Output" _FS_);
 	szOutput.Append(szDest);
 
-	Ptr<CImage> pcImage = ReadImage((char*)szSource);
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, (char*)szSource);
 	AssertTrue(pcImage.IsNotNull());
 	bResult = WriteImage(pcImage, szOutput.Text());
 	AssertTrue(bResult);
-	Ptr<CImage> pcComp = ReadImage(szOutput.Text());
+	Ptr<CImage> pcComp = ReadImage(LT_Persistent, szOutput.Text());
 	AssertSameImage(pcImage, pcComp);
 
 	pcImage = NULL;
@@ -160,11 +160,11 @@ void TestImageBMPWriterGreyAlpha(void)
 	int			i;
 	int			iMismatches;
 
-	Ptr<CImage> pcImage = ReadImage("Input" _FS_ "basn4a08.png");
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, "Input" _FS_ "basn4a08.png");
 	AssertTrue(pcImage->HasChannels(IMAGE_DIFFUSE_GREY, IMAGE_OPACITY, CHANNEL_STOP));
 	bResult = WriteImage(pcImage, "Output" _FS_ "basn4a08.bmp");
 	AssertTrue(bResult);
-	Ptr<CImage> pcComp = ReadImage("Output" _FS_ "basn4a08.bmp");
+	Ptr<CImage> pcComp = ReadImage(LT_Persistent, "Output" _FS_ "basn4a08.bmp");
 	AssertTrue(pcComp->HasChannels(IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP));
 	AssertInt((int32)pcImage->GetWidth(), pcComp->GetWidth());
 	AssertInt((int32)pcImage->GetHeight(), pcComp->GetHeight());

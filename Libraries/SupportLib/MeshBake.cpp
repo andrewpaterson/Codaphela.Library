@@ -510,7 +510,7 @@ static void MeshBakeDilate(int iWidth, int iHeight, CArrayMeshBakeTexel* pasTexe
 // normals as one of x, y and z.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CImage> MeshBakeImage(CArrayMeshBakeTexel* pasTexels, int iWidth, int iHeight, bool bNormals)
+static Ptr<CImage> MeshBakeImage(ELifetime eLifetime, CArrayMeshBakeTexel* pasTexels, int iWidth, int iHeight, bool bNormals)
 {
 	Ptr<CImage>	pImage;
 	uint8*		puiData;
@@ -519,11 +519,11 @@ static Ptr<CImage> MeshBakeImage(CArrayMeshBakeTexel* pasTexels, int iWidth, int
 
 	if (bNormals)
 	{
-		pImage = OMalloc<CImage>((uint32)iWidth, (uint32)iHeight, PT_uint8, IMAGE_NORMAL_X, IMAGE_NORMAL_Y, IMAGE_NORMAL_Z, CHANNEL_STOP);
+		pImage = OLMalloc<CImage>(eLifetime, (uint32)iWidth, (uint32)iHeight, PT_uint8, IMAGE_NORMAL_X, IMAGE_NORMAL_Y, IMAGE_NORMAL_Z, CHANNEL_STOP);
 	}
 	else
 	{
-		pImage = OMalloc<CImage>((uint32)iWidth, (uint32)iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pImage = OLMalloc<CImage>(eLifetime, (uint32)iWidth, (uint32)iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	}
 	puiData = (uint8*)pImage->GetData();
 	for (i = 0; i < pasTexels->NumElements(); i++)
@@ -542,7 +542,7 @@ static Ptr<CImage> MeshBakeImage(CArrayMeshBakeTexel* pasTexels, int iWidth, int
 // A mesh with no face in the layer is white, and flat along z.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CImage> MeshBake(CMesh* pcMesh, int iLayer, CSolidTexture* pcTexture, int iWidth, int iHeight, ARGB32* pauiTints, SMeshBakeSettings* psSettings, bool bNormals, Ptr<CImage>& pNormals)
+static Ptr<CImage> MeshBake(ELifetime eLifetime, CMesh* pcMesh, int iLayer, CSolidTexture* pcTexture, int iWidth, int iHeight, ARGB32* pauiTints, SMeshBakeSettings* psSettings, bool bNormals, Ptr<CImage>& pNormals)
 {
 	CMeshBakeRegion	cRegion;
 	SMeshBakePlace	sPlace;
@@ -558,10 +558,10 @@ static Ptr<CImage> MeshBake(CMesh* pcMesh, int iLayer, CSolidTexture* pcTexture,
 	cRegion.Bake(pcMesh, iLayer, pcTexture, pauiTints, psSettings, &sPlace, bNormals);
 	cRegion.Dilate();
 
-	pImage = MeshBakeImage(&cRegion.masTexels, iWidth, iHeight, false);
+	pImage = MeshBakeImage(eLifetime, &cRegion.masTexels, iWidth, iHeight, false);
 	if (bNormals)
 	{
-		pNormals = MeshBakeImage(&cRegion.masTexels, iWidth, iHeight, true);
+		pNormals = MeshBakeImage(eLifetime, &cRegion.masTexels, iWidth, iHeight, true);
 	}
 	cRegion.Kill();
 	return pImage;
@@ -726,11 +726,11 @@ void CMeshBakeRegion::GetTexels(int iX, int iY, int iWidth, int iHeight, uint32*
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> BakeMeshTexture(CMesh* pcMesh, int iLayer, CSolidTexture* pcTexture, int iWidth, int iHeight, ARGB32* pauiTints, SMeshBakeSettings* psSettings)
+Ptr<CImage> BakeMeshTexture(ELifetime eLifetime, CMesh* pcMesh, int iLayer, CSolidTexture* pcTexture, int iWidth, int iHeight, ARGB32* pauiTints, SMeshBakeSettings* psSettings)
 {
 	Ptr<CImage>	pNoNormals;
 
-	return MeshBake(pcMesh, iLayer, pcTexture, iWidth, iHeight, pauiTints, psSettings, false, pNoNormals);
+	return MeshBake(eLifetime, pcMesh, iLayer, pcTexture, iWidth, iHeight, pauiTints, psSettings, false, pNoNormals);
 }
 
 
@@ -738,9 +738,9 @@ Ptr<CImage> BakeMeshTexture(CMesh* pcMesh, int iLayer, CSolidTexture* pcTexture,
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> BakeMeshTexture(CMesh* pcMesh, int iLayer, CSolidTexture* pcTexture, int iWidth, int iHeight, ARGB32* pauiTints, SMeshBakeSettings* psSettings, Ptr<CImage>& pNormals)
+Ptr<CImage> BakeMeshTexture(ELifetime eLifetime, CMesh* pcMesh, int iLayer, CSolidTexture* pcTexture, int iWidth, int iHeight, ARGB32* pauiTints, SMeshBakeSettings* psSettings, Ptr<CImage>& pNormals)
 {
-	return MeshBake(pcMesh, iLayer, pcTexture, iWidth, iHeight, pauiTints, psSettings, true, pNormals);
+	return MeshBake(eLifetime, pcMesh, iLayer, pcTexture, iWidth, iHeight, pauiTints, psSettings, true, pNormals);
 }
 
 
@@ -864,7 +864,7 @@ static void MeshBakeAddLevel(CMaterialImage* pcImage, Ptr<CImage> pLevel)
 // its x, y and z.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CImage> MeshBakeNormalColours(Ptr<CImage> pNormals)
+static Ptr<CImage> MeshBakeNormalColours(ELifetime eLifetime, Ptr<CImage> pNormals)
 {
 	Ptr<CImage>	pColours;
 
@@ -872,7 +872,7 @@ static Ptr<CImage> MeshBakeNormalColours(Ptr<CImage> pNormals)
 	{
 		return NULL;
 	}
-	pColours = OMalloc<CImage>(pNormals->GetWidth(), pNormals->GetHeight(), PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pColours = OLMalloc<CImage>(eLifetime, pNormals->GetWidth(), pNormals->GetHeight(), PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	memcpy(pColours->GetData(), pNormals->GetData(), (size_t)pNormals->GetWidth() * (size_t)pNormals->GetHeight() * 3);
 	return pColours;
 }
@@ -886,7 +886,7 @@ static Ptr<CImage> MeshBakeNormalColours(Ptr<CImage> pNormals)
 // miSamples, so a texel twice as wide is still made of samples as fine.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMesh> CMeshBake::Modify(Ptr<CMesh> pMesh)
+Ptr<CMesh> CMeshBake::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 {
 	Ptr<CMesh>			pOutput;
 	Ptr<CMaterial>		pMaterial;
@@ -912,7 +912,7 @@ Ptr<CMesh> CMeshBake::Modify(Ptr<CMesh> pMesh)
 
 	auiTints.Init();
 	MeshBakeTints(&auiTints, &pMesh);
-	pMaterial = OMalloc<CMaterial>();
+	pMaterial = OLMalloc<CMaterial>(eLifetime);
 	pMaterial->msProperties.mcDiffuseColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
 	sSettings.Init();
 	sSettings.fRelief = (mbNormals || mbNormalColours) ? 0.0f : mfRelief;  //The renderers light the bump image: shading the colour too lights it twice.
@@ -925,17 +925,17 @@ Ptr<CMesh> CMeshBake::Modify(Ptr<CMesh> pMesh)
 	{
 		if (mbNormalColours)
 		{
-			BakeMeshTexture(&pMesh, 0, &mpTexture, iWidth, iHeight, auiTints.GetData(), &sSettings, pNormals);
-			MeshBakeAddLevel(pMaterial->GetImage(MI_Diffuse), MeshBakeNormalColours(pNormals));
+			BakeMeshTexture(eLifetime, &pMesh, 0, &mpTexture, iWidth, iHeight, auiTints.GetData(), &sSettings, pNormals);
+			MeshBakeAddLevel(pMaterial->GetImage(MI_Diffuse), MeshBakeNormalColours(eLifetime, pNormals));
 		}
 		else if (mbNormals)
 		{
-			MeshBakeAddLevel(pMaterial->GetImage(MI_Diffuse), BakeMeshTexture(&pMesh, 0, &mpTexture, iWidth, iHeight, auiTints.GetData(), &sSettings, pNormals));
+			MeshBakeAddLevel(pMaterial->GetImage(MI_Diffuse), BakeMeshTexture(eLifetime, &pMesh, 0, &mpTexture, iWidth, iHeight, auiTints.GetData(), &sSettings, pNormals));
 			MeshBakeAddLevel(pMaterial->GetImage(MI_Bump), pNormals);
 		}
 		else
 		{
-			MeshBakeAddLevel(pMaterial->GetImage(MI_Diffuse), BakeMeshTexture(&pMesh, 0, &mpTexture, iWidth, iHeight, auiTints.GetData(), &sSettings));
+			MeshBakeAddLevel(pMaterial->GetImage(MI_Diffuse), BakeMeshTexture(eLifetime, &pMesh, 0, &mpTexture, iWidth, iHeight, auiTints.GetData(), &sSettings));
 		}
 
 		bLast = (iWidth == 1) && (iHeight == 1);
@@ -951,7 +951,7 @@ Ptr<CMesh> CMeshBake::Modify(Ptr<CMesh> pMesh)
 	mpImage = pMaterial->GetImage(MI_Diffuse)->mpImage;
 	mpNormals = pMaterial->GetImage(MI_Bump)->mpImage;
 
-	pOutput = OMalloc<CMesh>();
+	pOutput = OLMalloc<CMesh>(eLifetime);
 	pOutput->CopyFrom(&pMesh);
 	pOutput->mcMaterials.mbInUse = true;
 	pOutput->mcMaterials.mapMaterials.RemoveAll();

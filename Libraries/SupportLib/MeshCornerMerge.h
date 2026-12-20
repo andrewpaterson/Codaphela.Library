@@ -42,7 +42,7 @@ public:
 	void		Init(float32 fCellSize);
 	void		Class(void) override;
 
-	Ptr<CMesh>	Modify(Ptr<CMesh> pMesh) override;
+	Ptr<CMesh>	Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override;
 
 protected:
 	const SMeshModifierParameter*	GetParameters(int32* piNumParameters) override;

@@ -42,12 +42,12 @@ void CImageCelSourceSingle::Init(int iLeftOffset, int iTopOffset, int iRightOffs
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CImageCelSourceSingle::Divide(CImage* pcImage, Ptr<CArrayImageCel> pDestImageCels, CImage* pcMask)
+void CImageCelSourceSingle::Divide(ELifetime eLifetime, CImage* pcImage, Ptr<CArrayImageCel> pDestImageCels, CImage* pcMask)
 {
 	CImageDividerNumbers	cNumbers;
 	CImageDivider			cDivider;
 
-	cDivider.Init(pcImage, mpsTransparentColour, mbIgnoreEmpty, mbCropTransparentBorders);
+	cDivider.Init(eLifetime, pcImage, mpsTransparentColour, mbIgnoreEmpty, mbCropTransparentBorders);
 	cNumbers.InitFromSingle(miLeftOffset, miTopOffset, miRightOffset, miBottomOffset);
 	cDivider.GenerateFromNumbers(&cNumbers);
 	cDivider.CopyCellsTo(pDestImageCels);

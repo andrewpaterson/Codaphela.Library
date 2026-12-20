@@ -56,7 +56,7 @@ void CImageChannelRename::Class(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CImageChannelRename::Modify(Ptr<CImage> pImage)
+Ptr<CImage> CImageChannelRename::Modify(ELifetime eLifetime, Ptr<CImage> pImage)
 {
 	bool	bResult;
 

@@ -35,7 +35,7 @@ public:
 	EChannel meHeightChannel;
 
 	void			Init(EChannel eHeightChannel);
-	Ptr<CImage>		Modify(Ptr<CImage> pImage) override;
+	Ptr<CImage>		Modify(ELifetime eLifetime, Ptr<CImage> pImage) override;
 	void			Class(void) override;
 };
 
@@ -48,13 +48,13 @@ public:
 	EChannel meHeightChannel;
 
 	void			Init(EChannel eHeightChannel);
-	Ptr<CImage>		Modify(Ptr<CImage> pImage) override;
+	Ptr<CImage>		Modify(ELifetime eLifetime, Ptr<CImage> pImage) override;
 	void			Class(void) override;
 };
 
 
 //For testing
-Ptr<CImage> ConvertHeightMapTo(bool bNormalMap, bool bUVMapMap, Ptr<CImage> pImageSource, EChannel eHeightChannel);
+Ptr<CImage> ConvertHeightMapTo(ELifetime eLifetime, bool bNormalMap, bool bUVMapMap, Ptr<CImage> pImageSource, EChannel eHeightChannel);
 
 
 #endif // __BUMP_MAPPER_H__

@@ -263,7 +263,7 @@ float32 ParticleMinPerDepth(float32 fFOV, int32 iWidth)
 // to the edge of the image.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMaterial> MakeParticleMaterial(bool bGlow)
+Ptr<CMaterial> MakeParticleMaterial(ELifetime eLifetime, bool bGlow)
 {
 	Ptr<CMaterial>	pMaterial;
 	Ptr<CImage>		pImage;
@@ -276,7 +276,7 @@ Ptr<CMaterial> MakeParticleMaterial(bool bGlow)
 	int				x;
 	int				y;
 
-	pImage = OMalloc<CImage>((uint32)PARTICLE_IMAGE_SIZE, (uint32)PARTICLE_IMAGE_SIZE, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pImage = OLMalloc<CImage>(eLifetime, (uint32)PARTICLE_IMAGE_SIZE, (uint32)PARTICLE_IMAGE_SIZE, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	puiTexel = (uint8*)pImage->GetData();
 	fHalf = PARTICLE_IMAGE_SIZE * 0.5f;
 	for (y = 0; y < PARTICLE_IMAGE_SIZE; y++)
@@ -306,7 +306,7 @@ Ptr<CMaterial> MakeParticleMaterial(bool bGlow)
 		}
 	}
 
-	pMaterial = OMalloc<CMaterial>();
+	pMaterial = OLMalloc<CMaterial>(eLifetime);
 	pMaterial->mszName.Append(bGlow ? "ParticleGlow" : "ParticleDisc");
 	pMaterial->msProperties.mcDiffuseColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
 	pMaterial->msProperties.meOpacity = bGlow ? MO_Additive : MO_Translucent;

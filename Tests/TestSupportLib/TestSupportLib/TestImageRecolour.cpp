@@ -22,7 +22,7 @@ void TestImageRecolour1(void)
 	CInt32Rect			cRect;
 	CImageColourRGB		o1, o2, o3, n1, n2, n3;
 
-	Ptr<CImage> pcImage = ReadImage("Input" _FS_ "recolour.png");
+	Ptr<CImage> pcImage = ReadImage(LT_Persistent, "Input" _FS_ "recolour.png");
 	cRect.Init(0, 4, 8, 8);
 	o1.Init(1.0f, 0.0f, 0.0f); n1.Init(0.2f, 1.0f, 0.3f);
 	o2.Init(0.0f, 0.0f, 0.0f); n2.Init(0.9f, 0.0f, 0.8f);
@@ -31,7 +31,7 @@ void TestImageRecolour1(void)
 	cRecolour.Init(&o1, &n1, &cRect);
 	cRecolour.AddRecolour(&o2, &n2);
 	cRecolour.AddRecolour(&o3, &n3);
-	cRecolour.Modify(pcImage);
+	cRecolour.Modify(LT_Persistent, pcImage);
 	cRecolour.Kill();
 
 	WriteImage(pcImage, "Output" _FS_ "recolour.raw");
@@ -57,7 +57,7 @@ void TestImageRecolourInvertBlackAndWhite(void)
 	memcpy(pImage->GetData(), auiPixels, 16);
 
 	cInvert.Init();
-	pImage = cInvert.Modify(pImage);
+	pImage = cInvert.Modify(LT_Persistent, pImage);
 	cInvert.Kill();
 
 	AssertSize(16, pImage->GetByteSize());

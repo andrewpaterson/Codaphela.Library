@@ -399,7 +399,7 @@ void CVulkanFrame::ExtractParticles(int32 iWidth)
 		{
 			if (mpParticleDisc.IsNull())
 			{
-				mpParticleDisc = MakeParticleMaterial(false);
+				mpParticleDisc = MakeParticleMaterial(Lifetime(), false);
 			}
 			pMaterial = mpParticleDisc;
 		}

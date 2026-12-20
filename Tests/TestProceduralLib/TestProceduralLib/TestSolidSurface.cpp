@@ -236,25 +236,25 @@ void TestSolidSurfaceMaterials(void)
 	SFloat32Vec3		sPoint;
 	SFloat32Vec3		sNormal;
 
-	pMaterial = MakeSolidBricks(1);
+	pMaterial = MakeSolidBricks(LT_Persistent, 1);
 	TextureGalleryAlign(pMaterial);
 	TextureGallery("Bricks", pMaterial);
-	TextureGallery("WeatheredBricks", MakeSolidWeathered(pMaterial, TextureGalleryShape(), 1));
+	TextureGallery("WeatheredBricks", MakeSolidWeathered(LT_Persistent, pMaterial, TextureGalleryShape(), 1));
 
-	pMaterial = MakeSolidTiles(1);
+	pMaterial = MakeSolidTiles(LT_Persistent, 1);
 	TextureGalleryAlign(pMaterial);
 	TextureGallery("Tiles", pMaterial);
 
 	TextureGallery("Slope", OMalloc<CSolidSlope>());
 	TextureGallery("Cavity", OMalloc<CSolidCavity>(TextureGalleryShape(), 0.15f));
-	TextureGallery("WeatheredStone", MakeSolidWeathered(MakeSolidStone(1), TextureGalleryShape(), 1));
+	TextureGallery("WeatheredStone", MakeSolidWeathered(LT_Persistent, MakeSolidStone(LT_Persistent, 1), TextureGalleryShape(), 1));
 
 	//A brick stands proud of its mortar.
 	sNormal.Init(0, -1, 0);
 	sPoint.Init(0.15f, 0.075f, 0.05f);
-	MakeSolidBricks(1)->Sample(&sPoint, &sNormal, 0.0f, &sBrick);
+	MakeSolidBricks(LT_Persistent, 1)->Sample(&sPoint, &sNormal, 0.0f, &sBrick);
 	sPoint.Init(0.001f, 0.075f, 0.05f);
-	MakeSolidBricks(1)->Sample(&sPoint, &sNormal, 0.0f, &sMortar);
+	MakeSolidBricks(LT_Persistent, 1)->Sample(&sPoint, &sNormal, 0.0f, &sMortar);
 	AssertTrue(sBrick.fHeight > sMortar.fHeight);
 	AssertTrue(sBrick.sColour.x > sBrick.sColour.z);  //Red.
 }

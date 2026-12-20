@@ -99,7 +99,7 @@ CBaseObject* CObjectConverterImage::Convert(CObjectSource* pcSource, const char*
 		return NULL;
 	}
 
-	pImage = ReadImage((char*)szObjectName, IT_Unknown, false, szObjectName);
+	pImage = ReadImage(LT_Persistent, (char*)szObjectName, IT_Unknown, false, szObjectName);  //Converted into the database.
 	if (pImage.IsNull())
 	{
 		return NULL;

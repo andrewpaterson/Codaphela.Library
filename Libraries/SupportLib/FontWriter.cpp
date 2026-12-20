@@ -77,7 +77,7 @@ bool FontWriter(Ptr<CFont> pFont, char* szImagePathName, char* szCelsPathName, c
 	AppendImageCelsPath(szText, "Cels", szCelsPathName);
 	szText->Append("\tGlyphs\n\t{\n");
 
-	paCels = OMalloc<CArrayImageCel>();
+	paCels = OTMalloc<CArrayImageCel>();
 	bExists = pFont->StartIteration(&sIter, auiKey, &uiKeyLength, FONT_WRITER_MAX_KEY_LENGTH);
 	while (bExists)
 	{
@@ -145,7 +145,7 @@ bool FontOpacityImageWriter(Ptr<CFont> pFont, char* szImagePathName)
 
 	uiWidth = pImage->GetWidth();
 	uiHeight = pImage->GetHeight();
-	pGrey = OMalloc<CImage>(uiWidth, uiHeight, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	pGrey = OTMalloc<CImage>(uiWidth, uiHeight, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
 	puiGrey = (uint8*)pGrey->GetData();
 	cCreator.InitToRead(&pImage);
 	cCreator.AddAccess(IMAGE_OPACITY, PT_uint8);

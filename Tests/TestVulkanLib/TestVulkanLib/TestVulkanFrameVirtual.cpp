@@ -249,12 +249,12 @@ static void TestVulkanFrameVirtualLikeRaster(CVulkanRenderFactory* pcFactory, bo
 	cRasteriser.Init();
 	cRasteriser.SetFilter(RF_Bilinear);
 	cTarget.Init(puiRaster, TEST_VULKAN_VIRTUAL_SIZE, TEST_VULKAN_VIRTUAL_SIZE, TEST_VULKAN_VIRTUAL_SIZE);
-	pRasterRenderer = cRasterFactory.CreateRenderer();
+	pRasterRenderer = cRasterFactory.CreateRenderer(LT_Persistent);
 	pRasterRenderer->SetBumps(eBumps);
 	pRasterFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cRasterFactory, pRasterRenderer), pScene->mapCameras.Get(0));
 	pRasterFrame->SetVirtualCache(RASTER_FRAME_VIRTUAL_SLOTS, TEST_VULKAN_VIRTUAL_PAGES_A_FRAME);
 
-	pVulkanRenderer = pcFactory->CreateRenderer();
+	pVulkanRenderer = pcFactory->CreateRenderer(LT_Persistent);
 	pVulkanRenderer->SetBumps(eBumps);
 	pVulkanFrame = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pVulkanRenderer), pScene->mapCameras.Get(0));
 	pVulkanFrame->SetVirtualCache(VULKAN_FRAME_VIRTUAL_SLOTS, TEST_VULKAN_VIRTUAL_PAGES_A_FRAME, bDecoded);
@@ -400,7 +400,7 @@ void TestVulkanFrameVirtualMoving(void)
 	ORoot()->Add(pScene);
 
 	cFactory.Init();
-	pRenderer = cFactory.CreateRenderer();
+	pRenderer = cFactory.CreateRenderer(LT_Persistent);
 	pRenderer->SetBumps(REB_None);
 	pFrame = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
 	pFrame->SetVirtualCache(3, 2);
@@ -408,7 +408,7 @@ void TestVulkanFrameVirtualMoving(void)
 	cRasterFactory.Init(TEST_VULKAN_VIRTUAL_SCALE);
 	cRasteriser.Init();
 	cTarget.Init(puiRaster, TEST_VULKAN_VIRTUAL_SIZE, TEST_VULKAN_VIRTUAL_SIZE, TEST_VULKAN_VIRTUAL_SIZE);
-	pRasterRenderer = cRasterFactory.CreateRenderer();
+	pRasterRenderer = cRasterFactory.CreateRenderer(LT_Persistent);
 	pRasterRenderer->SetBumps(REB_None);
 	pRasterFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cRasterFactory, pRasterRenderer), pScene->mapCameras.Get(0));
 	pRasterFrame->SetVirtualCache(3, 2);
@@ -496,7 +496,7 @@ void TestVulkanFrameVirtual(void)
 	ObjectsInit();
 
 	cFactory.Init();
-	pRenderer = cFactory.CreateRenderer();
+	pRenderer = cFactory.CreateRenderer(LT_Persistent);
 	bReady = pRenderer->IsReady();
 	if (!bReady)
 	{

@@ -352,6 +352,9 @@
     <ClCompile Include="TestFontFamily.cpp">
       <Filter>Source Files\Image\Font</Filter>
     </ClCompile>
+    <ClCompile Include="TestTransientChildren.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestTextMarkupParser.cpp">
       <Filter>Source Files\Image\Font</Filter>
     </ClCompile>
