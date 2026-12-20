@@ -278,8 +278,7 @@ protected:
 
 			bool					SaveManaged(CObjectWriter* pcFile);
 			bool					LoadManaged(CObjectReader* pcFile);
-			bool					LoadDescribed(CObjectReader* pcFile, CObjectClassDescription* pcSaved);
-			bool					LoadSaveBlock(CObjectReader* pcFile, CObjectClassDescription* pcSaved);
+			bool					LoadSaveBlock(CObjectReader* pcFile);
 
 			bool					SaveHeapFroms(CObjectWriter* pcFile);
 			bool					LoadHeapFroms(CObjectReader* pcFile);

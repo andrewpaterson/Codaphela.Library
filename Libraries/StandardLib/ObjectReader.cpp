@@ -79,16 +79,6 @@ bool CObjectReader::IsDescribed(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-CObjectDescriptions* CObjectReader::GetDescriptions(void)
-{
-	return mpcDescriptions;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The version the class gave the block being read when it wrote it (see
 // CBaseObject::SaveVersion).  A block of another version than the class
 // saves now isn't read (CBaseObject::LoadSaveBlock).
@@ -245,6 +235,13 @@ CBaseObject* CObjectReader::Read(void)
 			sHeader.Kill();
 			return NULL;
 		}
+		if (pcDescription->meMatch != OCM_Matches)
+		{
+			//Its class was found as written with before anything was read (CObjects::MatchDescriptions), so the fields are as they are now.
+			LogHeaderError(__METHOD__, " The class of serialised object [", &sHeader, "] wasn't matched with its field descriptions.");
+			sHeader.Kill();
+			return NULL;
+		}
 	}
 	pcObject = mpcDependents->AllocateForDeserialisation(&sHeader);
 	if (pcObject == NULL)
@@ -254,14 +251,7 @@ CBaseObject* CObjectReader::Read(void)
 		return NULL;
 	}
 
-	if (pcDescription)
-	{
-		bResult = pcObject->LoadDescribed(this, pcDescription);
-	}
-	else
-	{
-		bResult = pcObject->LoadManaged(this);
-	}
+	bResult = pcObject->LoadManaged(this);
 	if (!bResult)
 	{
 		LogHeaderError(__METHOD__, " Could not load serialised object [", &sHeader, "] fields.");

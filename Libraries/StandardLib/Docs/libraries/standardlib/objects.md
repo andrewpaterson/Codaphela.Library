@@ -367,8 +367,8 @@ descriptions (CommonLibraries' `Libraries/StandardLib/SchemaPlan.txt`, a plan of
   class, an unmanaged field of the same type, element size and length), and its Save's version the same
   ([`CObjectClassDescription::Differs`] says the first difference, which is logged).  A class that differs, or that
   can't be made, fails the read with nothing read, and [`ReadNamedObjectFile`]'s `pbMismatched` says so, apart from a
-  file that's broken.  Then each object is read by [`CBaseObject::LoadDescribed`], its fields in their order and each
-  embedded object by its own class's description.
+  file that's broken.  Then each object is read as one in a file without descriptions is
+  ([`CBaseObject::LoadManaged`]), its fields being the same, but for its Save's block.
 - What a class's own `Save` writes is a block in such a file: its length and the version the class gives,
   [`CBaseObject::SaveVersion`] (0 until the class changes what it writes).  A block of another version than the class
   saves now isn't read ([`CBaseObject::LoadSaveBlock`]), so `Load` reads only its own; what it leaves of the block is

@@ -66,8 +66,8 @@ enum EObjectClassMatch
 //A class as an object of it was written to a file with field descriptions: the fields its Class() declares, in the
 //order CBaseObject::SaveManaged writes them, its embedded objects first, then its pointers, its primitives and its
 //unmanaged fields, and the version of what its Save writes (CBaseObject::SaveVersion).  A file reads only with its
-//classes as they were written, field for field and in order, their Saves' versions the same (HCP65-Sculpt's
-//EditorPlan.txt E28, E35, E36): Differs says how a class as it is now isn't.
+//classes as they were written, field for field and in order, their Saves' versions the same (objects.md, "Files that
+//describe themselves"): Differs says how a class as it is now isn't.
 class CObjectClassDescription
 {
 public:

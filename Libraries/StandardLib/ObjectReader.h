@@ -30,8 +30,9 @@ class CObjectHeader;
 class CObjectIdentifier;
 class CPointerHeader;
 //Reads one object's stream, as CObjectWriter wrote it.  Given the field descriptions of the file it's from
-//(SetDescriptions), an object written with them is read only if its class is as they describe it
-//(CBaseObject::LoadDescribed); its own stream, its Load's, is a block, whose version GetBlockVersion gives.
+//(SetDescriptions), an object written with them is read only if its class was found as they describe it
+//(CObjects::MatchDescriptions), as the class's fields are then the same; its own stream, its Load's, is a block, whose
+//version GetBlockVersion gives.
 class CObjectReader : public CFileReader
 {
 protected:
@@ -45,7 +46,6 @@ public:
 	void					Kill(void);
 	void					SetDescriptions(CObjectDescriptions* pcDescriptions);
 	bool					IsDescribed(void) const;
-	CObjectDescriptions*	GetDescriptions(void);
 	uint32					GetBlockVersion(void) const;
 	uint32					SetBlockVersion(uint32 uiVersion);
 	bool					BeginBlock(filePos* piEnd, uint32* puiOuterVersion);

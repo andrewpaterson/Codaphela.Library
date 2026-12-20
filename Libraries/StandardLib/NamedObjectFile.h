@@ -33,7 +33,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //Written with bDescribed, the file has field descriptions (objects.md, "Files that describe themselves"): it reads only
 //while its classes are as they were written with, field for field and in order, and the version of each class's Save the
-//same; one that isn't fails the whole read, which *pbMismatched says (HCP65-Sculpt's EditorPlan.txt E28).  *pbDescribed
+//same; one that isn't fails the whole read, with nothing read, which *pbMismatched says.  *pbDescribed
 //says whether a file read has them, for a program that refuses files written before it wrote them.  NamedObjectFileKind
 //says which a file is without reading its objects, so such a program refuses one before anything is loaded.
 enum ENamedObjectFile
