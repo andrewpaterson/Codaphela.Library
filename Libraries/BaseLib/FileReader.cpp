@@ -153,6 +153,10 @@ bool CFileReader::ReadInt32(int16* pi)
 	{
 		return false;
 	}
+	if ((i < -MAX_INT16 - 1) || (i > MAX_INT16))
+	{
+		return false;
+	}
 	*pi = (int16)i;
 	return true;
 }
@@ -167,6 +171,15 @@ bool CFileReader::ReadInt32(uint16* pui)
 	uint32	ui;
 
 	if (!ReadInt32(&ui))
+	{
+		return false;
+	}
+	if (ui == MAX_UINT32)
+	{
+		*pui = MAX_UINT16;
+		return true;
+	}
+	if (ui > MAX_UINT16)
 	{
 		return false;
 	}
