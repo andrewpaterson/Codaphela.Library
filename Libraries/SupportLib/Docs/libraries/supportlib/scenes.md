@@ -115,34 +115,55 @@ stack ([`CMeshModifierStack::Save`]).  The mesh's details are embedded objects, 
 given, so it comes out at its own size after a scale.  How large a thing is in the world is its instance's
 connection's.
 
-Modifiers that build a mesh of other faces keep everything a mesh has, giving [`CMeshModifier::BuildFromFaces`] what
-they change in an [`SMeshRebuild`]: new corners and the corners of each old face, and new normals or skin weights where
-they make them.  A face's UVs, colours and material are its own, read through the order its corners are in.  Weld
-([`CMeshWeldCorners`]) keeps corners in one place with different skin weights apart, as a joint's must, and a welded
-corner has the weights of the corners it was, which are the same.  Corner merge ([`CMeshCornerMerge`]) gives a cell's
-corner its corners' weights mixed equally ([`CMeshSkinVert::Mix`]), as its position is their average; as a face keeps
-its UVs, a texture slides by less than a cell, which is about a pixel.  Fix reversed ([`CMeshFixReversed`]) turns a
-face's UVs, corner normals and colours with its corners.  Merge normals ([`CMeshMergeNormals`]) changes only normals,
-and so does ProceduralLib's shape normals.  To edge collapse ([`CMeshEdgeCollapse`]), an edge between faces of
-different colours or materials, or whose UVs or corner normals differ at either end, is a seam, which stays where it
-is.  A corner joined to another at a new place gets the UVs, normal and skin weights of the face it lands on, mixed as
-the face mixes them; a corner on a seam joins only along it, where the corner it joins is; and a join that would turn a
-UV triangle over, or change the weights where either corner was by more than the modifier's limit, isn't made, so a
-joint keeps the corners that make it bend.  Nor is one that would leave a corner's normal facing away from its face
-when it didn't before, as the face would be lit from behind: a corner that stays keeps its normal while the faces
-round it turn.  Goober's sleeve ends fold tightly; at a tenth of his size, 45 of their front corners' normals faced away
-from their faces without the check, against 20 before simplifying, and 14 do with it, which keeps 940 of his 1,534 faces
-in the modifier panel rather than 840.  A part keeps a face: a closed one at least four, and an open one at least one,
-so the 30 flaps of two triangles on Goober's sleeves, each side a part of its own, aren't simplified away (988 faces at
-10% rather than 940).  With its UV and normal weights above 0, two corners with no seam join where their shape, UVs and
-normals together cost least, and get the UVs and normal that cost least there (Hoppe's attribute quadric); its maximum
-error still limits the shape alone.  How it was built, step by step, with its measurements, is its plan's record,
-[`SupportLib/EdgeCollapseAttributesPlan.txt`].  UVs and normals are compared exactly: values that differ
-only by rounding are a seam, so [`CMeshQuantise`] goes before it.  It puts UVs, positions and corner normals on grids,
-each value to the nearest multiple of two to the power of its own exponent (BaseLib's [`RoundFloat`], as the OBJ writer
-rounds), or leaves that kind as it is ([`MESH_QUANTISE_NONE`]), and keeps every detail; with [`CMeshWeldCorners`] after
-it, corners that were only near each other join.  A value near the middle of a step can still land either side of it, so
-the step is to be much larger than the noise.  Modifiers that only change normals, and shapes, keep everything.
+#### What modifiers keep
+
+Modifiers keep everything a mesh has.  One that builds a mesh from other faces gives [`CMeshModifier::BuildFromFaces`]
+what it changes, in an [`SMeshRebuild`]: the new corners, the corners of each old face, and any new normals or skin
+weights it makes.  A face's UVs, colours and material belong to the face, and are read in the order of its corners.
+Modifiers that only change normals, and shapes, keep everything without it.
+
+- Weld ([`CMeshWeldCorners`]) keeps corners in the same place apart when their skin weights differ, as a joint's must.
+  A welded corner has the weights of the corners it was made from, which are all the same.
+- Corner merge ([`CMeshCornerMerge`]) gives a cell's corner the weights of its corners mixed equally
+  ([`CMeshSkinVert::Mix`]), as its position is their average.  Each face keeps its UVs, so a texture slides by less
+  than a cell, which is about a pixel.
+- Fix reversed ([`CMeshFixReversed`]) turns a face's UVs, corner normals and colours with its corners.
+- Merge normals ([`CMeshMergeNormals`]) changes only normals, as ProceduralLib's shape normals do.
+
+#### Edge collapse
+
+Edge collapse ([`CMeshEdgeCollapse`]) leaves seams where they are.  A seam is an edge between faces of different
+colours or materials, or one whose UVs or corner normals differ at either end.  A corner on a seam joins only along
+it, moving to the corner it joins.
+
+A corner joined to another at a new place gets the UVs, normal and skin weights of the face it lands on, mixed as that
+face mixes them.  Edge collapse doesn't make a join that would:
+
+- turn a UV triangle over;
+- change the skin weights where either corner was by more than the modifier's limit, so a joint keeps the corners
+  that make it bend;
+- leave a corner's normal facing away from its face when it didn't before, as the face would then be lit from
+  behind.  A corner that stays keeps its normal while the faces round it turn.
+
+The last check matters where a mesh folds tightly, as Goober's sleeve ends do.  Simplified to a tenth of his size, 45
+of their front corners' normals faced away from their faces without the check; 20 did before simplifying, and 14 do
+with it.  The check keeps 940 of his 1,534 faces in the modifier panel, rather than 840.
+
+Each part keeps some of its faces: a closed part at least four, an open part at least one.  So the 30 flaps of two
+triangles on Goober's sleeves, each side a part of its own, aren't simplified away: 988 faces are kept at 10%, rather
+than 940.
+
+With its UV and normal weights above 0, edge collapse joins two corners with no seam where their shape, UVs and
+normals together cost least, and gives the corner the UVs and normal that cost least there (Hoppe's attribute
+quadric).  Its maximum error still limits only the shape.  Its plan, [`SupportLib/EdgeCollapseAttributesPlan.txt`],
+records how this was built, step by step, with its measurements.
+
+Edge collapse compares UVs and normals exactly, so values that differ only by rounding make a seam; [`CMeshQuantise`]
+goes before it to prevent that.  It puts UVs, positions and corner normals on grids: each value goes to the nearest
+multiple of two to the power of its kind's exponent setting (BaseLib's [`RoundFloat`], as the OBJ writer rounds), or
+a kind is left as it is ([`MESH_QUANTISE_NONE`]).  It keeps every detail.  With [`CMeshWeldCorners`] after it, corners
+that were only near each other join.  A value near the middle of a step can still land on either side of it, so the
+step is to be much larger than the noise.
 
 A stack is changed as 3ds Max's is.  [`CMeshModifierStack::InsertModifier`], [`CMeshModifierStack::RemoveModifier`] and
 [`CMeshModifierStack::MoveModifier`] put a modifier where it goes; [`CMeshModifierStack::SetEnabled`] turns one off, so
