@@ -329,7 +329,7 @@ bool CSceneFileLoad::ReadSkeletons(CWorkProgress* pcProgress)
 	for (i = 0; i < mcReader.NumSkeletons(); i++)
 	{
 		cSkeleton.Init(pcProgress, SceneFileShare(i, mcReader.NumSkeletons()), SceneFileShare(i + 1, mcReader.NumSkeletons()));
-		pSkeleton = OMalloc<CSkeleton>();
+		pSkeleton = OLMalloc<CSkeleton>(Lifetime());
 		ReturnOnFalse(mcReader.BeginSkeleton(i));
 		ReturnOnFalse(mcReader.ReadName(&pSkeleton->mszName));
 		for (j = 0; j < mcReader.NumBones(); j++)
@@ -381,7 +381,7 @@ bool CSceneFileLoad::ReadConnections(CWorkProgress* pcProgress)
 	uiNum = mcReader.NumConnections();
 	for (i = 0; i < uiNum; i++)
 	{
-		mapConnections.Add(OMalloc<CConnection>());
+		mapConnections.Add(OLMalloc<CConnection>(Lifetime()));
 	}
 	for (i = 0; i < uiNum; i++)
 	{
@@ -433,15 +433,15 @@ bool CSceneFileLoad::ReadImages(CWorkProgress* pcProgress)
 
 		if (szChannels.Equals(SCENE_IMAGE_RGBA))
 		{
-			pImage = OMalloc<CImage>((uint32)iWidth, (uint32)iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+			pImage = OLMalloc<CImage>(Lifetime(), (uint32)iWidth, (uint32)iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 		}
 		else if (szChannels.Equals(SCENE_IMAGE_RGB))
 		{
-			pImage = OMalloc<CImage>((uint32)iWidth, (uint32)iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+			pImage = OLMalloc<CImage>(Lifetime(), (uint32)iWidth, (uint32)iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		}
 		else if (szChannels.Equals(SCENE_IMAGE_ALPHA))
 		{
-			pImage = OMalloc<CImage>((uint32)iWidth, (uint32)iHeight, PT_uint8, IMAGE_OPACITY, CHANNEL_STOP);
+			pImage = OLMalloc<CImage>(Lifetime(), (uint32)iWidth, (uint32)iHeight, PT_uint8, IMAGE_OPACITY, CHANNEL_STOP);
 		}
 		else
 		{
@@ -479,7 +479,7 @@ bool CSceneFileLoad::ReadMaterials(void)
 
 	for (i = 0; i < mcReader.NumMaterials(); i++)
 	{
-		pMaterial = OMalloc<CMaterial>();
+		pMaterial = OLMalloc<CMaterial>(Lifetime());
 		psProperties = &pMaterial->msProperties;
 		ReturnOnFalse(mcReader.BeginMaterial(i));
 		ReturnOnFalse(mcReader.ReadName(&pMaterial->mszName));
@@ -539,7 +539,7 @@ bool CSceneFileLoad::ReadMeshes(CWorkProgress* pcProgress)
 	for (i = 0; i < mcReader.NumMeshes(); i++)
 	{
 		cMesh.Init(pcProgress, SceneFileShare(i, mcReader.NumMeshes()), SceneFileShare(i + 1, mcReader.NumMeshes()));
-		pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+		pEditor = OLMalloc<CMeshEditor>(Lifetime(), OLMalloc<CMesh>(Lifetime()));
 		ReturnOnFalse(ReadSceneFileMesh(&mcReader, i, &pEditor, &mapMaterials, &mapSkeletons, &cMesh));
 		mapEditors.Add(pEditor);
 	}
@@ -578,7 +578,7 @@ bool CSceneFileLoad::ReadLights(CScene* pcScene)
 
 	for (i = 0; i < mcReader.NumLights(); i++)
 	{
-		pLight = OMalloc<CLight>();
+		pLight = OLMalloc<CLight>(Lifetime());
 		ReturnOnFalse(mcReader.BeginLight(i));
 		ReturnOnFalse(mcReader.ReadName(&pLight->mszName));
 		pLight->meType = (ELightType)mcReader.GetLightType();
@@ -613,7 +613,7 @@ bool CSceneFileLoad::ReadCameras(CScene* pcScene)
 
 	for (i = 0; i < mcReader.NumCameras(); i++)
 	{
-		pCamera = OMalloc<CCamera>();
+		pCamera = OLMalloc<CCamera>(Lifetime());
 		ReturnOnFalse(mcReader.BeginCamera(i));
 		ReturnOnFalse(mcReader.ReadName(&pCamera->mszName));
 		pCamera->meCameraType = (mcReader.GetCameraType() == SFCT_Orthographic) ? CAT_Orthonormal : CAT_Perspective;
@@ -646,7 +646,7 @@ bool CSceneFileLoad::ReadAnimations(CScene* pcScene, CWorkProgress* pcProgress)
 	for (i = 0; i < mcReader.NumAnimations(); i++)
 	{
 		cAnimation.Init(pcProgress, SceneFileShare(i, mcReader.NumAnimations()), SceneFileShare(i + 1, mcReader.NumAnimations()));
-		pAnimation = OMalloc<CSceneAnimation>();
+		pAnimation = OLMalloc<CSceneAnimation>(Lifetime());
 		ReturnOnFalse(mcReader.BeginAnimation(i));
 		ReturnOnFalse(mcReader.ReadName(&pAnimation->mszName));
 		if (mcReader.GetAnimationSkeleton() != SCENE_FILE_NONE)
@@ -657,7 +657,7 @@ bool CSceneFileLoad::ReadAnimations(CScene* pcScene, CWorkProgress* pcProgress)
 		for (j = 0; j < mcReader.NumTracks(); j++)
 		{
 			cAnimation.Step(j, mcReader.NumTracks());
-			pTrack = OMalloc<CConnectionAnimation>();
+			pTrack = OLMalloc<CConnectionAnimation>(Lifetime());
 			ReturnOnFalse(mcReader.BeginTrack(j));
 			if (pAnimation->IsSkeletal())
 			{
@@ -710,7 +710,7 @@ bool CSceneFileLoad::ReadInstanceMesh(CInstance* pcInstance)
 	int32					iSlot;
 	bool					bResult;
 
-	pInstanceMesh = OMalloc<CInstanceMesh>(mapEditors.Get((size)mcReader.GetInstanceMesh()));
+	pInstanceMesh = OLMalloc<CInstanceMesh>(Lifetime(), mapEditors.Get((size)mcReader.GetInstanceMesh()));
 	pInstanceMesh->BindBones(pcInstance);
 
 	aiSlots.Init();
@@ -767,7 +767,7 @@ bool CSceneFileLoad::ReadInstances(CScene* pcScene, CWorkProgress* pcProgress)
 	for (i = 0; i < mcReader.NumInstances(); i++)
 	{
 		pcProgress->Step(i, mcReader.NumInstances());
-		pInstance = OMalloc<CInstance>();
+		pInstance = OLMalloc<CInstance>(Lifetime());
 		ReturnOnFalse(mcReader.BeginInstance(i));
 		ReturnOnFalse(mcReader.ReadName(&pInstance->mszName));
 		if (mcReader.GetInstanceSkeleton() != SCENE_FILE_NONE)
@@ -815,7 +815,7 @@ bool CSceneFileLoad::ReadParticles(CScene* pcScene)
 
 	for (i = 0; i < mcReader.NumParticleSets(); i++)
 	{
-		pParticles = OMalloc<CSceneParticles>();
+		pParticles = OLMalloc<CSceneParticles>(Lifetime());
 		ReturnOnFalse(mcReader.BeginParticles(i));
 		ReturnOnFalse(mcReader.ReadName(&pParticles->mszName));
 		uiNum = mcReader.NumParticles();
@@ -1504,7 +1504,7 @@ bool CScene::ReadFile(const char* szFilename, CWorkProgress* pcProgress)
 {
 	Ptr<CSceneFileLoad>	pLoad;
 
-	pLoad = OMalloc<CSceneFileLoad>(szFilename);
+	pLoad = OLMalloc<CSceneFileLoad>(Lifetime(), szFilename);
 	return pLoad->Read(this, pcProgress);
 }
 
@@ -1517,7 +1517,7 @@ bool CScene::WriteFile(const char* szFilename)
 {
 	Ptr<CSceneFileSave>	pSave;
 
-	pSave = OMalloc<CSceneFileSave>(szFilename);
+	pSave = OLMalloc<CSceneFileSave>(Lifetime(), szFilename);
 	return pSave->Write(this);
 }
 
@@ -1650,8 +1650,8 @@ Ptr<CInstance> CScene::AddInstance(Ptr<CMeshEditor> pEditor, SFloat4x4* psWorld)
 	}
 	else
 	{
-		pConnection = OMalloc<CConnection>();
-		pInstance = OMalloc<CInstance>();
+		pConnection = OLMalloc<CConnection>(Lifetime());
+		pInstance = OLMalloc<CInstance>(Lifetime());
 		pInstance->mszName.Set(pEditor->mszName.Text());
 		pInstance->mapConnections.Add(pConnection);
 		pInstance->AddMesh(pEditor)->mapConnections.Add(pConnection);
@@ -1695,7 +1695,7 @@ void CScene::RemoveInstance(Ptr<CInstance> pInstance)
 			pSpares = FindSpares(pInstanceMesh->mpEditor);
 			if (pSpares.IsNull())
 			{
-				pSpares = OMalloc<CSceneSpares>(pInstanceMesh->mpEditor);
+				pSpares = OLMalloc<CSceneSpares>(Lifetime(), pInstanceMesh->mpEditor);
 				mapSpares.Add(pSpares);
 			}
 			pSpares->mapInstances.Add(pInstance);

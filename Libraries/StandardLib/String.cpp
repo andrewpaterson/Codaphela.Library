@@ -451,7 +451,7 @@ Ptr<CString> CString::AddOperator(Ptr<CString> pString)
 {
 	Ptr<CString>	pResult;
 
-	pResult = OMalloc<CString>(this);
+	pResult = OLMalloc<CString>(Lifetime(), this);
 	pResult->Append(pString);
 	return pResult;
 }
@@ -465,7 +465,7 @@ Ptr<CString> CString::AddOperator(const char* sz)
 {
 	Ptr<CString>	pResult;
 
-	pResult = OMalloc<CString>(this);
+	pResult = OLMalloc<CString>(Lifetime(), this);
 	pResult->Append(sz);
 	return pResult;
 }

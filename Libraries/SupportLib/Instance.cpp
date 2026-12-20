@@ -334,7 +334,7 @@ void CInstance::MakeBones(Ptr<CSkeleton> pSkeleton, Ptr<CConnection> pParent)
 	for (i = 0; i < pSkeleton->NumBones(); i++)
 	{
 		pBone = pSkeleton->GetBone(i);
-		pConnection = OMalloc<CConnection>();
+		pConnection = OLMalloc<CConnection>(Lifetime());
 		pConnection->mszName.Append(pBone->mszName.Text());
 		pConnection->mpBone = pBone;
 		pConnection->msLocalMatrix = pBone->msLocalMatrix;
@@ -383,7 +383,7 @@ Ptr<CInstanceMesh> CInstance::AddMesh(Ptr<CMeshEditor> pEditor)
 {
 	Ptr<CInstanceMesh>	pInstanceMesh;
 
-	pInstanceMesh = OMalloc<CInstanceMesh>(pEditor);
+	pInstanceMesh = OLMalloc<CInstanceMesh>(Lifetime(), pEditor);
 	pInstanceMesh->BindBones(this);
 	mapMeshes.Add(pInstanceMesh);
 	return pInstanceMesh;

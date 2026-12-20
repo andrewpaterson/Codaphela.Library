@@ -128,7 +128,7 @@ bool CFontFamily::SetFace(EFontStyle eStyle, const char* szTrueTypeFilename)
 	Ptr<CTrueTypeFace>	pFace;
 	CPointer			pNull;
 
-	pFace = OMalloc<CTrueTypeFace>();
+	pFace = OLMalloc<CTrueTypeFace>(Lifetime());
 	if (!pFace->Load(szTrueTypeFilename))
 	{
 		mapFaces.Set(eStyle, pNull);
@@ -377,10 +377,10 @@ Ptr<CFontColours> CFontFamily::Generate(EFontStyle eStyle, float32 fPixelSize, E
 	cFactory.Kill();
 	szName.Kill();
 
-	pDescription->SetRasteriser(OMalloc<CTrueTypeGlyphRasteriser>(pFace, fPixelSize, eTurn));
-	pFont = OMalloc<CFont>(pDescription, pImage);
+	pDescription->SetRasteriser(OLMalloc<CTrueTypeGlyphRasteriser>(Lifetime(), pFace, fPixelSize, eTurn));
+	pFont = OLMalloc<CFont>(Lifetime(), pDescription, pImage);
 	pFont->SetLazy();
-	return OMalloc<CFontColours>(pFont);
+	return OLMalloc<CFontColours>(Lifetime(), pFont);
 }
 
 

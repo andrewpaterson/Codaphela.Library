@@ -79,6 +79,7 @@ void CMaps::Class(void)
 {
 	M_Embedded(maMaps);
 	U_2Int32(msViewportPosition);
+	//noinspection RepeatedExpression: each map class declares its own fields; a declaration can't be shared.
 	M_TransientPointer(mpCache);  //Given back by the owner that shows it (SetCacheAndViewport).
 	M_TransientPointer(mpViewport);  //Likewise.
 }

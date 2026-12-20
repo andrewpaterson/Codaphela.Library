@@ -55,7 +55,7 @@ void CCircuitSimulation::Init(int64 iID, const char* szName)
 
 	mszName.Init(szName);
 	mcTimeline.Init(this);
-	mpCircuit = OMalloc<CCircuit>(Ptr<CCircuitSimulation>(this));
+	mpCircuit = OLMalloc<CCircuit>(Lifetime(), Ptr<CCircuitSimulation>(this));
 
 	miID = iID;
 	if (iID >= giNextCircuitSimulationID)

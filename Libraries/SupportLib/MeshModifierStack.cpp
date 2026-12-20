@@ -352,7 +352,7 @@ Ptr<CMesh> CMeshModifierStack::GetOutput(void)
 	{
 		if (mpSource.IsNull())
 		{
-			mpSource = OMalloc<CMesh>();
+			mpSource = OLMalloc<CMesh>(Lifetime());
 		}
 
 		pMesh = mpSource;

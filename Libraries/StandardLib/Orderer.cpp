@@ -31,7 +31,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 void COrderer::Init(void)
 {
 	PreInit();
-	mpHolders = OMalloc<CArray<COrdererHolder>>();
+	mpHolders = OLMalloc<CArray<COrdererHolder>>(Lifetime());
 	mcHolderIndices.Init();
 	PostInit();
 }
@@ -380,7 +380,7 @@ Ptr<COrdererHolder> COrderer::GetOrAddHolder(Ptr<CBaseObject> pObject)
 	pHolder = GetHolder(pObject);
 	if (pHolder.IsNull())
 	{
-		pHolder = OMalloc<COrdererHolder>(pObject);
+		pHolder = OLMalloc<COrdererHolder>(Lifetime(), pObject);
 		uiIndex = mpHolders->NumElements();
 		mpHolders->Add(pHolder);
 		mcHolderIndices.Put(oi, &uiIndex);

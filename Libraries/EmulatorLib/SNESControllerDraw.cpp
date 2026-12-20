@@ -84,10 +84,10 @@ void CSNESControllerDraw::Init(Ptr<CFont> pFont, Ptr<CWindowTheme> pTheme)
 	msPressedFace = pTheme->GetColour(TC_ListSelected);
 
 	CCanvasDraw::Init();
-	OMallocHeld<CImageCanvasDraw>(mpCelDraw, Ptr<CImageCel>(), false);
+	OLMallocHeld<CImageCanvasDraw>(Lifetime(), mpCelDraw, Ptr<CImageCel>(), false);
 	mpFont = pFont;
-	OMallocHeld<CTextLayout>(mpLayout);
-	OMallocHeld<CGlyphListFontDraw>(mpGlyphs);
+	OLMallocHeld<CTextLayout>(Lifetime(), mpLayout);
+	OLMallocHeld<CGlyphListFontDraw>(Lifetime(), mpGlyphs);
 	msCelSize.Init(-1, -1);
 	muiPressed = 0;
 	miFocused = -1;
@@ -253,7 +253,7 @@ void CSNESControllerDraw::MakeCel(Ptr<CCanvas> pCanvas, SInt32Vec2 sSize)
 	fBodyTop = (int32)(fTop + fUnit * SNES_PAD_SHOULDER_RISE);
 	fBodyBottom = (int32)(fBodyTop + fUnit * SNES_PAD_BODY_HEIGHT);
 
-	pImage = OMalloc<CImage>(sSize.x, sSize.y, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pImage = OLMalloc<CImage>(Lifetime(), sSize.x, sSize.y, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	pImage->Black();
 	SetPadColour(&cBackground, msBackground);
 	SetPadColour(&cBorder, msBorder);
@@ -348,7 +348,7 @@ void CSNESControllerDraw::MakeCel(Ptr<CCanvas> pCanvas, SInt32Vec2 sSize)
 		cDraw.Kill();
 	}
 
-	mpCelDraw->SetCel(OMalloc<CImageCel>(pImage));
+	mpCelDraw->SetCel(OLMalloc<CImageCel>(Lifetime(), pImage));
 	msCelSize = sSize;
 	mbChanged = false;
 }

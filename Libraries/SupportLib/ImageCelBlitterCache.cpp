@@ -102,7 +102,7 @@ Ptr<CImageBlitter> CImageCelBlitterCache::CreateImageBlitter(Ptr<CImageCel> pCel
 		return pImageBlitter;
 	}
 
-	pImageBlitter = OMalloc<CImageBlitter>(pCel, mpDestImage);
+	pImageBlitter = OTMalloc<CImageBlitter>(pCel, mpDestImage);
 	if (!pImageBlitter)
 	{
 		return NULL;

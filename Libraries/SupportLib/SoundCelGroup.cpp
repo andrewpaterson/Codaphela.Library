@@ -106,7 +106,7 @@ size CSoundCelGroup::AddCel(lsize uiFirstFrame, lsize uiNumFrames, lsize uiLoopF
 {
 	Ptr<CSoundCel>	pCel;
 
-	pCel = OMalloc<CSoundCel>(mpSound, uiFirstFrame, uiNumFrames, uiLoopFrame);
+	pCel = OLMalloc<CSoundCel>(Lifetime(), mpSound, uiFirstFrame, uiNumFrames, uiLoopFrame);
 	return AddCel(pCel);
 }
 

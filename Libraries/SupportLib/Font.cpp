@@ -179,7 +179,7 @@ Ptr<CGlyph> CFont::GetGlyph(SGlyphDescription* psDescription)
 	if (pGlyph.IsNull())
 	{
 		//CreateCel draws the glyph's pixels first if the font is lazy.
-		pGlyph = OMalloc<CGlyph>(CreateCel(psDescription), psDescription->iStep);
+		pGlyph = OLMalloc<CGlyph>(Lifetime(), CreateCel(psDescription), psDescription->iStep);
 		mapGlyphs.Set(psDescription->uiIndex, pGlyph);
 	}
 	return pGlyph;
@@ -271,7 +271,7 @@ Ptr<CImageCel> CFont::CreateCel(SGlyphDescription* psDescription)
 	Ptr<CImageCel>	pCel;
 
 	EnsurePixels(psDescription);
-	pCel = OMalloc<CImageCel>(mpImage, 0, 0, 0, 0);
+	pCel = OLMalloc<CImageCel>(Lifetime(), mpImage, 0, 0, 0, 0);
 	pCel->SetSubImage(&psDescription->cSubImage);
 	return pCel;
 }

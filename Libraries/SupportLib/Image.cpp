@@ -722,7 +722,7 @@ Ptr<CImageCelBlitterCache> CImage::GetBlitterCache(void)
 	//size or format changes because a blitter only works for the image it was made for.
 	if (mpBlitterCache.IsNull())
 	{
-		mpBlitterCache = OMalloc<CImageCelBlitterCache>(this);
+		mpBlitterCache = OTMalloc<CImageCelBlitterCache>(this);
 	}
 	return mpBlitterCache;
 }

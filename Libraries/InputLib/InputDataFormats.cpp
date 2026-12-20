@@ -83,7 +83,7 @@ CInputDataFormat* CInputDataFormats::Add(const char* szName)
 {
 	Ptr<CInputDataFormat>	pInputDataFormat;
 
-	pInputDataFormat = OMalloc<CInputDataFormat>(szName);
+	pInputDataFormat = OLMalloc<CInputDataFormat>(Lifetime(), szName);
 	maFormats.Add(pInputDataFormat);
 	return &pInputDataFormat;
 }
@@ -97,7 +97,7 @@ CInputDataFormat* CInputDataFormats::Add(void)
 {
 	Ptr<CInputDataFormat>	pInputDataFormat;
 
-	pInputDataFormat = OMalloc<CInputDataFormat>();
+	pInputDataFormat = OLMalloc<CInputDataFormat>(Lifetime());
 	maFormats.Add(pInputDataFormat);
 	return &pInputDataFormat;
 }

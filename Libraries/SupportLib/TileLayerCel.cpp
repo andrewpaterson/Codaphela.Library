@@ -778,7 +778,7 @@ Ptr<CImage> CTileLayerCel::WriteToImage(void)
 	{
 		return NULL;
 	}
-	pCache = OMalloc<CImageCelBlitterCache>(pImage);
+	pCache = OTMalloc<CImageCelBlitterCache>(pImage);
 
 	for (y = 0; y < msMapSize.y; y++)
 	{
@@ -1041,7 +1041,7 @@ Ptr<CImageCelBlitterCache> CTileLayerCel::CreateBlitterCache(void)
 {
 	if (mpViewport)
 	{
-		return OMalloc<CImageCelBlitterCache>(mpViewport);
+		return OTMalloc<CImageCelBlitterCache>(mpViewport);
 	}
 	return NULL;
 }

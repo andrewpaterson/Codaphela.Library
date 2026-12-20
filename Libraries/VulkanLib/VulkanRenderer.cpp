@@ -41,7 +41,7 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CVulkanRenderer::Init(void)
 {
-	Init(OMalloc<CVulkanDevice>());
+	Init(OLMalloc<CVulkanDevice>(Lifetime()));
 }
 
 
@@ -842,7 +842,7 @@ Ptr<CVulkanTexture> CVulkanRenderer::GetTexture(CMaterialImage* pcImage)
 	cLevels.Kill();
 	if (bResult)
 	{
-		pTexture = OMalloc<CVulkanTexture>(Ptr<CVulkanRenderer>(this), oiImage, &sTexture);
+		pTexture = OLMalloc<CVulkanTexture>(Lifetime(), Ptr<CVulkanRenderer>(this), oiImage, &sTexture);
 		maTextures.Add(pTexture);
 	}
 	return pTexture;

@@ -359,7 +359,7 @@ Ptr<CScenePickMesh> CScenePick::FindOrAddMesh(Ptr<CInstanceMesh> pInstanceMesh)
 			return pPickMesh;
 		}
 	}
-	pPickMesh = OMalloc<CScenePickMesh>(pInstanceMesh);
+	pPickMesh = OLMalloc<CScenePickMesh>(Lifetime(), pInstanceMesh);
 	mapMeshes.Add(pPickMesh);
 	return pPickMesh;
 }

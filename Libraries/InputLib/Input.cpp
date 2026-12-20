@@ -37,7 +37,7 @@ void CInput::Init(CNativeInput* pcNativeInput)
 	muiSequence = 0;
 	muiTime = 0;
 	muiLastTime = 0;
-	mpDevices = OMalloc<CInputDevices>(&mcActions);
+	mpDevices = OLMalloc<CInputDevices>(Lifetime(), &mcActions);
 	mpcNativeInput = pcNativeInput;
 	mcProgramInput.Init();
 	mbReleaseAll = false;

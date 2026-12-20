@@ -48,15 +48,15 @@ void CSceneCanvasDraw::Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus)
 	PreInit();
 
 	CCanvasDraw::Init();
-	mpCelDraw = OMalloc<CImageCanvasDraw>(Ptr<CImageCel>(), false);
+	mpCelDraw = OLMalloc<CImageCanvasDraw>(Lifetime(), Ptr<CImageCel>(), false);
 	sColour = pTheme->GetColour(TC_Editor);
 	muiBackground = 0xFF000000 | ((uint32)Get8BitRedColour(sColour) << 16) | ((uint32)Get8BitGreenColour(sColour) << 8) | (uint32)Get8BitBlueColour(sColour);
 	msSize.Init(-1, -1);
 
 	mszName.Init();
 	mapPlayers.Init();
-	mpCamera = OMalloc<CCamera>();
-	mpCamera->mpConnection = OMalloc<CConnection>();
+	mpCamera = OLMalloc<CCamera>(Lifetime());
+	mpCamera->mpConnection = OLMalloc<CConnection>(Lifetime());
 	mpPick = NULL;
 	mpPicked = NULL;
 
@@ -237,7 +237,7 @@ bool CSceneCanvasDraw::ReadScene(const char* szFilename)
 	Ptr<CScene>	pScene;
 	CChars		szName;
 
-	pScene = OMalloc<CScene>();
+	pScene = OLMalloc<CScene>(Lifetime());
 	if (!pScene->ReadFile(szFilename))
 	{
 		return false;
@@ -295,12 +295,12 @@ void CSceneCanvasDraw::MakeVulkanFrame(Ptr<CVulkanDevice> pDevice)
 	}
 	else
 	{
-		mpVulkanRenderer = OMalloc<CVulkanRenderer>(pDevice);
+		mpVulkanRenderer = OLMalloc<CVulkanRenderer>(Lifetime(), pDevice);
 	}
 	mbVulkan = mpVulkanRenderer->IsReady();
 	if (mbVulkan)
 	{
-		mpVulkanFrame = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(mpScene, &mcVulkanFactory, mpVulkanRenderer), mpCamera);
+		mpVulkanFrame = OLMalloc<CVulkanFrame>(Lifetime(), OLMalloc<CRenderScene>(Lifetime(), mpScene, &mcVulkanFactory, mpVulkanRenderer), mpCamera);
 	}
 }
 
@@ -444,7 +444,7 @@ Ptr<CInstanceMesh> CSceneCanvasDraw::PickAt(int32 x, int32 y)
 	{
 		if (mpPick.IsNull())
 		{
-			mpPick = OMalloc<CScenePick>(mpScene);
+			mpPick = OLMalloc<CScenePick>(Lifetime(), mpScene);
 		}
 		if (mpPick->Pick(&sRay, FLOAT32_BOUNDS_LARGEST, &sHit))
 		{
@@ -513,7 +513,7 @@ void CSceneCanvasDraw::MakePlayers(void)
 		pAnimation = mpScene->mapAnimations.Get(i);
 		if (pAnimation->mpSkeleton.IsNull())
 		{
-			mapPlayers.Add(OMalloc<CAnimationPlayer>(pAnimation, true));
+			mapPlayers.Add(OLMalloc<CAnimationPlayer>(Lifetime(), pAnimation, true));
 		}
 		else
 		{
@@ -522,7 +522,7 @@ void CSceneCanvasDraw::MakePlayers(void)
 				pInstance = mpScene->mapInstances.Get(j);
 				if (pInstance->mpSkeleton == pAnimation->mpSkeleton)
 				{
-					mapPlayers.Add(OMalloc<CAnimationPlayer>(pAnimation, pInstance, true));
+					mapPlayers.Add(OLMalloc<CAnimationPlayer>(Lifetime(), pAnimation, pInstance, true));
 				}
 			}
 		}
@@ -1126,7 +1126,7 @@ bool CSceneCanvasDraw::DrawRaster(void)
 		iScale = (int32)(SCENE_RASTER_UNITS / mfRadius);
 		mcRasterFactory.Init((iScale > 0) ? iScale : 1);
 		mbRasterFactory = true;
-		mpRasterFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(mpScene, &mcRasterFactory, mcRasterFactory.CreateRenderer()), mpCamera);
+		mpRasterFrame = OLMalloc<CRasterFrame>(Lifetime(), OLMalloc<CRenderScene>(Lifetime(), mpScene, &mcRasterFactory, mcRasterFactory.CreateRenderer()), mpCamera);
 	}
 	if (mcTarget.mpiDepths == NULL)
 	{
@@ -1184,8 +1184,8 @@ bool CSceneCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 			mcTarget.Kill();
 			memset(&mcTarget, 0, sizeof(mcTarget));
 		}
-		mpImage = OMalloc<CImage>(sSize.x, sSize.y, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_IGNORED, CHANNEL_STOP);
-		mpCelDraw->SetCel(OMalloc<CImageCel>(mpImage));
+		mpImage = OLMalloc<CImage>(Lifetime(), sSize.x, sSize.y, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_IGNORED, CHANNEL_STOP);
+		mpCelDraw->SetCel(OLMalloc<CImageCel>(Lifetime(), mpImage));
 		msSize = sSize;
 	}
 

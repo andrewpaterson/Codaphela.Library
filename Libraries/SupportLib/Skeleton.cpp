@@ -116,7 +116,7 @@ Ptr<CBone> CSkeleton::AddBone(const char* szName, Ptr<CBone> pParent, SFloat4x4*
 		return NULL;
 	}
 
-	pBone = OMalloc<CBone>(szName, pParent, psLocalMatrix, mapBones.NumElements());
+	pBone = OLMalloc<CBone>(Lifetime(), szName, pParent, psLocalMatrix, mapBones.NumElements());
 	mapBones.Add(pBone);
 	return pBone;
 }

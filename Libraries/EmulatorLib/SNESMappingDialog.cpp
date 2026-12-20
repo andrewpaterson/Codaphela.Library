@@ -46,9 +46,9 @@ void CSNESMappingDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, Ptr<CWin
 
 	mpcKeys = pcKeys;
 	maFields.Init();
-	OMallocHeld<CDialog>(mpDialog, pOwner, psLook, "SNES Key Mappings");
+	OLMallocHeld<CDialog>(Lifetime(), mpDialog, pOwner, psLook, "SNES Key Mappings");
 
-	OMallocHeld<CComboBox>(mpMappings, mpDialog->GetWindow(), pTheme);
+	OLMallocHeld<CComboBox>(Lifetime(), mpMappings, mpDialog->GetWindow(), pTheme);
 	for (i = SNES_KEYS_NONE + 1; i < pcKeys->NumMappings(); i++)
 	{
 		mpMappings->AddItem(pcKeys->GetName(i));
@@ -57,14 +57,14 @@ void CSNESMappingDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, Ptr<CWin
 	mpMappings->SetAlignment(CSH_Stretch, CSV_Center);
 	mpDialog->AddEditor("Mapping", mpMappings);
 
-	OMallocHeld<CTextField>(mpName, mpDialog->GetWindow(), pTheme, "");
+	OLMallocHeld<CTextField>(Lifetime(), mpName, mpDialog->GetWindow(), pTheme, "");
 	mpName->SetAlignment(CSH_Stretch, CSV_Center);
 	mpDialog->AddEditor("Name", mpName);
 
 	mpDialog->AddEditor(NULL, MakeFields());
 
-	OMallocHeld<CSNESControllerDraw>(mpController, pTheme->GetFont(), pTheme);
-	OMallocHeld<CCanvas>(mpCanvas, mpDialog->GetWindow(), mpController);
+	OLMallocHeld<CSNESControllerDraw>(Lifetime(), mpController, pTheme->GetFont(), pTheme);
+	OLMallocHeld<CCanvas>(Lifetime(), mpCanvas, mpDialog->GetWindow(), mpController);
 	mpCanvas->SetAlignment(CSH_Center, CSV_Center);
 	mpDialog->AddEditor(NULL, mpCanvas);
 
@@ -136,12 +136,12 @@ Ptr<CForm> CSNESMappingDialog::MakeFields(void)
 	int32				iRow;
 	int					i;
 
-	pForm = OMalloc<CForm>(mpDialog->GetWindow(), mpDialog->GetLook());
+	pForm = OLMalloc<CForm>(Lifetime(), mpDialog->GetWindow(), mpDialog->GetLook());
 	iRow = -1;
 	for (i = 0; i < SNES_KEYS_BUTTONS; i++)
 	{
 		iButton = gaiSNESMappingFieldOrder[i];
-		pField = OMalloc<CSNESKeyField>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, "");
+		pField = OLMalloc<CSNESKeyField>(Lifetime(), mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, "");
 		pField->SetAlignment(CSH_Stretch, CSV_Center);
 		if ((i % SNES_MAPPING_COLUMNS) == 0)
 		{

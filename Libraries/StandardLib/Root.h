@@ -55,6 +55,7 @@ public:
 						CPointer		Get(const char* szObjectName);
 	template<class M>	Ptr<M>			Get(const char* szObjectName);
 						Ptr<CSetObject>	GetAll(void);
+	//noinspection UnusedLibraryFunction: the transient set beside GetAll's saved one; TestStandardLib, which the analysed solutions don't build, reads it.
 						Ptr<CSetObject>	GetAllTransient(void);
 	template<class M>	Ptr<M>			GetFirst(void);
 						size			NumObjects(void);

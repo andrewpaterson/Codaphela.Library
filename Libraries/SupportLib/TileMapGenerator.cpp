@@ -42,7 +42,7 @@ void CTileMapGenerator::Init(CRandom* pcRandom)
 	maTileGridSources.Init();
 	mllcTileSources.Init();
 	maTileCelGenerators.Init();
-	mpMap = OMalloc<CTileMap>();
+	mpMap = OLMalloc<CTileMap>(Lifetime());
 	msCelSize.Init(0, 0);
 	if (pcRandom)
 	{
@@ -180,7 +180,7 @@ bool CTileMapGenerator::AddTileGenerator(char* szTileGridSource, int iMapLayer, 
 		}
 	}
 
-	pCelGenerator = OMalloc<CTileCelGenerator>(pTileGridSource, pTileLayer, iCelType, pcSource);
+	pCelGenerator = OLMalloc<CTileCelGenerator>(Lifetime(), pTileGridSource, pTileLayer, iCelType, pcSource);
 	if (pCelGenerator.IsNull())
 	{
 		return false;
@@ -212,7 +212,7 @@ bool CTileMapGenerator::AddTileGridSource(char* szSourceName, Ptr<CImage> pSourc
 		return false;
 	}
 
-	pSource = OMalloc<CTileGridImageSource>(szSourceConstantName, pSourceImage);
+	pSource = OLMalloc<CTileGridImageSource>(Lifetime(), szSourceConstantName, pSourceImage);
 	if (pSource.IsNotNull())
 	{
 		maTileGridSources.Add(pSource);
@@ -246,7 +246,7 @@ bool CTileMapGenerator::AddTileGridSource(char* szSourceName, CArrayChars* pszSo
 		return false;
 	}
 
-	pSource = OMalloc<CTileGridStringSource>(szSourceConstantName, pszSourceString);
+	pSource = OLMalloc<CTileGridStringSource>(Lifetime(), szSourceConstantName, pszSourceString);
 	if (pSource.IsNotNull())
 	{
 		maTileGridSources.Add(pSource);
@@ -352,7 +352,7 @@ bool CTileMapGenerator::AddTileBrush(Ptr<CArrayImageCel> pCels, size iCelIndex, 
 		Ptr<CImageCel> pCel = pCels->Get(iCelIndex);
 		if (pCel.IsNotNull())
 		{
-			Ptr<CTileCelBrush> pBrush = OMalloc<CTileCelBrush>(pCel, (size)iCelType, pcPattern->GetConstantName(), iWeight);
+			Ptr<CTileCelBrush> pBrush = OLMalloc<CTileCelBrush>(Lifetime(), pCel, (size)iCelType, pcPattern->GetConstantName(), iWeight);
 			if (pBrush.IsNotNull())
 			{
 				pcSubImage = pCel->GetSubImage();
@@ -659,7 +659,7 @@ Ptr<CTileLayer> CTileMapGenerator::AddTileLayer(CPointer pTileMap, const char* s
 	sCelSize = GetCelSize();
 
 
-	pTileLayer = OMalloc<CTileLayerCel>(pTileMap, szTileType, sMapSize, sCelSize, iIdentifier, sOffset);
+	pTileLayer = OLMalloc<CTileLayerCel>(Lifetime(), pTileMap, szTileType, sMapSize, sCelSize, iIdentifier, sOffset);
 	if (pTileLayer.IsNotNull())
 	{
 		mpMap->AddLayer(pTileLayer);

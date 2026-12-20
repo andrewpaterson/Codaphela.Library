@@ -692,11 +692,11 @@ Ptr<CVirtualPage> CVirtualTexture::NewPage(int32 iLevel, int32 iX, int32 iY)
 	if (mbStore && IsNamed())
 	{
 		PageName(&szName, iLevel, iX, iY);
-		pPage = ONMalloc<CVirtualPage>(szName.Text(), iLevel, iX, iY);
+		pPage = OLNMalloc<CVirtualPage>(Lifetime(), szName.Text(), iLevel, iX, iY);
 		szName.Kill();
 		return pPage;
 	}
-	return OMalloc<CVirtualPage>(iLevel, iX, iY);
+	return OLMalloc<CVirtualPage>(Lifetime(), iLevel, iX, iY);
 }
 
 

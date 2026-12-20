@@ -195,7 +195,7 @@ void CSceneView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pc
 
 	PreInit();
 
-	mpDraw = OMalloc<CSceneCanvasDraw>(pTheme, pcStatus);
+	mpDraw = OLMalloc<CSceneCanvasDraw>(Lifetime(), pTheme, pcStatus);
 	pcDeviceSource = dynamic_cast<CVulkanDeviceSource*>(pWindow->GetFactory());
 	if (pcDeviceSource)
 	{
@@ -692,7 +692,7 @@ bool CSceneView::UseWindowCommands(void)
 	pCommands = pWindow->GetCommands();
 	if (pCommands.IsNull())
 	{
-		pCommands = OMalloc<CCommandSet>();
+		pCommands = OLMalloc<CCommandSet>(Lifetime());
 		pWindow->SetCommands(pCommands);
 	}
 	if (!AddCommands(pCommands))

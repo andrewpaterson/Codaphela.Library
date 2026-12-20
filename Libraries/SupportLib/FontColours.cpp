@@ -153,14 +153,14 @@ Ptr<CFont> CFontColours::Recolour(ARGB32 sColour)
 	//A lazy white font only has the glyphs asked for, so the colour recolours each glyph as it is asked for too.
 	if (mpWhite->IsLazy())
 	{
-		pImage = OMalloc<CImage>(pWhiteImage);
+		pImage = OLMalloc<CImage>(Lifetime(), pWhiteImage);
 		pImage->Black();
-		pFont = OMalloc<CFont>(mpWhite->GetDescription(), pImage);
+		pFont = OLMalloc<CFont>(Lifetime(), mpWhite->GetDescription(), pImage);
 		pFont->SetLazyColour(mpWhite, sColour);
 		return pFont;
 	}
 
-	pImage = OMalloc<CImage>();
+	pImage = OLMalloc<CImage>(Lifetime());
 	pImage->CopyIntoInitialised(pWhiteImage);
 	iWidth = pImage->GetWidth();
 	iHeight = pImage->GetHeight();
@@ -198,7 +198,7 @@ Ptr<CFont> CFontColours::Recolour(ARGB32 sColour)
 		pcOpacity->Kill();
 	}
 
-	pFont = OMalloc<CFont>(mpWhite->GetDescription(), pImage);
+	pFont = OLMalloc<CFont>(Lifetime(), mpWhite->GetDescription(), pImage);
 	pFont->SetColour(sColour);
 	return pFont;
 }

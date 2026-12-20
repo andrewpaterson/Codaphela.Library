@@ -332,8 +332,8 @@ protected:
 			CPointerField*			Pointer(CPointer* ppPointer, const char* szFieldName);
 			CWeakPointerField*		WeakPointer(CWeakPointer* pcPointer, const char* szFieldName);
 			CEmbeddedObjectField*	Embedded(CBaseObject* pcObject, const char* szFieldName);
-			CPointerField*			TransientPointer(CPointer* ppPointer, const char* szFieldName);
-			CEmbeddedObjectField*	TransientEmbedded(CBaseObject* pcObject, const char* szFieldName);
+			void					TransientPointer(CPointer* ppPointer, const char* szFieldName);
+			void					TransientEmbedded(CBaseObject* pcObject, const char* szFieldName);
 
 			CPrimitiveField*		Primitive(Int8* pcPrimitive, const char* szFieldName);
 			CPrimitiveField*		Primitive(UInt8* pcPrimitive, const char* szFieldName);

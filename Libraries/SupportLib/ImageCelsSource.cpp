@@ -171,7 +171,7 @@ void CImageCelsSource::AddSource(Ptr<CImageSource> pImageSource, CImageCelSource
 {
 	Ptr<CImageSourceWithCelSources>	pSource;
 
-	pSource = OMalloc<CImageSourceWithCelSources>(pImageSource, pcCelSource);
+	pSource = OLMalloc<CImageSourceWithCelSources>(Lifetime(), pImageSource, pcCelSource);
 	maImageSources.Add(pSource);
 }
 
@@ -199,13 +199,13 @@ void CImageCelsSource::AddDiskFileSource(char* szFilename, char* szImageName, CI
 
 	if (szImageName)
 	{
-		pDiskFile = OMalloc<CImageSourceDiskFile>(szFilename, szImageName);
+		pDiskFile = OLMalloc<CImageSourceDiskFile>(Lifetime(), szFilename, szImageName);
 	}
 	else
 	{
 		szNewName.Init(szFilename);
 		cFileUtil.RemovePath(&szNewName);
-		pDiskFile = OMalloc<CImageSourceDiskFile>(szFilename, szNewName.Text());
+		pDiskFile = OLMalloc<CImageSourceDiskFile>(Lifetime(), szFilename, szNewName.Text());
 		szNewName.Kill();
 	}
 	AddSource(pDiskFile, pcCelSource);
@@ -256,12 +256,12 @@ void CImageCelsSource::AddDiskFileSources(char* szPathName, char* szFileNameCont
 			szNiceName.RemoveFromStart(iIndex);
 			szNiceName.Insert(0, szImageName);
 
-			pDiskFile = OMalloc<CImageSourceDiskFile>(pszName->Text(), szNiceName.Text());
+			pDiskFile = OLMalloc<CImageSourceDiskFile>(Lifetime(), pszName->Text(), szNiceName.Text());
 			szNiceName.Kill();
 		}
 		else
 		{
-			pDiskFile = OMalloc<CImageSourceDiskFile>(pszName->Text());
+			pDiskFile = OLMalloc<CImageSourceDiskFile>(Lifetime(), pszName->Text());
 		}
 		AddSource(pDiskFile, pcCelSource);
 	}
@@ -278,7 +278,7 @@ void CImageCelsSource::AddMemorySource(Ptr<CImage> pImage, CImageCelSource* pcCe
 {
 	Ptr<CImageSourceMemory>	pMemory;
 
-	pMemory = OMalloc<CImageSourceMemory>(pImage);
+	pMemory = OLMalloc<CImageSourceMemory>(Lifetime(), pImage);
 	AddSource(pMemory, pcCelSource);
 }
 
@@ -331,7 +331,7 @@ bool CImageCelsSource::Load(void)
 
 			if (pcCelsSource->NeedsMask())
 			{
-				pMask = OMalloc<CImage>();
+				pMask = OLMalloc<CImage>(Lifetime());
 				maFillMasks.Add(pMask);
 			}
 			iFirstCelIndex = (int)maImageCels.NumElements();

@@ -126,7 +126,7 @@ Ptr<M> CMeshModifierStack::AddModifier(Args&& ... args)
 {
 	Ptr<M>	pModifier;
 
-	pModifier = OMalloc<M>(args ...);
+	pModifier = OLMalloc<M>(Lifetime(), args ...);
 	AddModifier(pModifier);
 	return pModifier;
 }

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-20 — steps 1, 2, 3 and 3a built (the object flag; the allocators; the field declarations; the root's two sets)
-Next: step 4, the helpers' and copy functions' lifetime, and Lifetime() in the libraries' member allocations
+Status: in progress 2026-12-20 — steps 1, 2, 3 and 3a built, step 4 being built (objects making their own done)
+Next: step 4's helpers: the modifiers, the image tools, the readers, then the copy functions
 
 Transient objects, the second part: the UI, and objects of saveable classes
 ===========================================================================

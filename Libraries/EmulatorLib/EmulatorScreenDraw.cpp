@@ -36,7 +36,7 @@ void CEmulatorScreenDraw::Init(ARGB32 sBackground)
 	PreInit();
 
 	CCanvasDraw::Init();
-	OMallocHeld<CImageCanvasDraw>(mpImageDraw, Ptr<CImageCel>(), false);
+	OLMallocHeld<CImageCanvasDraw>(Lifetime(), mpImageDraw, Ptr<CImageCel>(), false);
 	mpImageDraw->SetCelAlignment(CSH_Center, CSV_Center);
 	msBackground = sBackground;
 	mpcScreen = NULL;
@@ -169,12 +169,12 @@ void CEmulatorScreenDraw::Scale(SInt32Vec2 sSize)
 		if (uiScale == 1)
 		{
 			mpScaled = NULL;
-			mpImageDraw->SetCel(OMalloc<CImageCel>(mpImage));
+			mpImageDraw->SetCel(OLMalloc<CImageCel>(Lifetime(), mpImage));
 		}
 		else
 		{
-			OMallocHeld<CImage>(mpScaled, (int)(uiWidth * uiScale), (int)(uiHeight * uiScale), PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_IGNORED, CHANNEL_STOP);
-			mpImageDraw->SetCel(OMalloc<CImageCel>(mpScaled));
+			OLMallocHeld<CImage>(Lifetime(), mpScaled, (int)(uiWidth * uiScale), (int)(uiHeight * uiScale), PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_IGNORED, CHANNEL_STOP);
+			mpImageDraw->SetCel(OLMalloc<CImageCel>(Lifetime(), mpScaled));
 		}
 		mbScaledStale = true;
 	}
@@ -265,7 +265,7 @@ bool CEmulatorScreenDraw::Update(void)
 	bSignal = mpcScreen->GetFrame(mpImage.IsNotNull() ? (uint32*)mpImage->GetData() : NULL, uiImageWidth, uiImageHeight, &uiWidth, &uiHeight);
 	if (bSignal && ((uiWidth != uiImageWidth) || (uiHeight != uiImageHeight)))
 	{
-		OMallocHeld<CImage>(mpImage, (int)uiWidth, (int)uiHeight, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_IGNORED, CHANNEL_STOP);
+		OLMallocHeld<CImage>(Lifetime(), mpImage, (int)uiWidth, (int)uiHeight, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_IGNORED, CHANNEL_STOP);
 		mpScaled = NULL;
 		muiScale = 0;
 		bSignal = mpcScreen->GetFrame((uint32*)mpImage->GetData(), uiWidth, uiHeight, &uiWidth, &uiHeight);

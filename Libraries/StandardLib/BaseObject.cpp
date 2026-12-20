@@ -2411,7 +2411,7 @@ CEmbeddedObjectField* CBaseObject::Embedded(CBaseObject* pcObject, const char* s
 // A pointer field that may point at a transient object (M_TransientPointer).
 //
 //////////////////////////////////////////////////////////////////////////
-CPointerField* CBaseObject::TransientPointer(CPointer* ppPointer, const char* szFieldName)
+void CBaseObject::TransientPointer(CPointer* ppPointer, const char* szFieldName)
 {
 	CPointerField*	pcField;
 
@@ -2420,7 +2420,6 @@ CPointerField* CBaseObject::TransientPointer(CPointer* ppPointer, const char* sz
 	{
 		pcField->Transient();
 	}
-	return pcField;
 }
 
 
@@ -2429,7 +2428,7 @@ CPointerField* CBaseObject::TransientPointer(CPointer* ppPointer, const char* sz
 // An embedded collection whose members may be transient (M_TransientEmbedded).
 //
 //////////////////////////////////////////////////////////////////////////
-CEmbeddedObjectField* CBaseObject::TransientEmbedded(CBaseObject* pcObject, const char* szFieldName)
+void CBaseObject::TransientEmbedded(CBaseObject* pcObject, const char* szFieldName)
 {
 	CEmbeddedObjectField*	pcField;
 
@@ -2438,7 +2437,6 @@ CEmbeddedObjectField* CBaseObject::TransientEmbedded(CBaseObject* pcObject, cons
 	{
 		pcField->Transient();
 	}
-	return pcField;
 }
 
 

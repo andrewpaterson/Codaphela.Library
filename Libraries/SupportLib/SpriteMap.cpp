@@ -600,7 +600,7 @@ Ptr<CImageCelBlitterCache> CSpriteMap::CreateBlitterCache(void)
 {
 	if (mpViewport)
 	{
-		return OMalloc<CImageCelBlitterCache>(mpViewport);
+		return OTMalloc<CImageCelBlitterCache>(mpViewport);
 	}
 	return NULL;
 }

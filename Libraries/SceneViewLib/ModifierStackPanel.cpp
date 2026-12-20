@@ -72,7 +72,7 @@ void CModifierStackPanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	pTheme = psLook->pcTheme;
 	iGap = pTheme->GetMetric(TM_DialogRowGap);
 
-	OMallocHeld<CComboBox>(mpAdd, pWindow, pTheme);
+	OLMallocHeld<CComboBox>(Lifetime(), mpAdd, pWindow, pTheme);
 	mpAdd->AddItem("Modifier list");
 	for (i = 0; i < NumListedMeshModifiers(); i++)
 	{
@@ -83,39 +83,39 @@ void CModifierStackPanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	mpAdd->GetSelectionEvent()->Add(this, &CModifierStackPanel::AddChosen);
 
 	sInsets.Init(MODIFIER_STACK_PANEL_LIST_INSET, 0);
-	OMallocHeld<CListContainer>(mpList, pWindow, pTheme);
+	OLMallocHeld<CListContainer>(Lifetime(), mpList, pWindow, pTheme);
 	mpList->SetAlignment(CSH_Stretch, CSV_Top);
 	mpList->SetControlsInRows(true);
-	mpList->SetHighlightDraws(OMalloc<CRoundedBoxCanvasDraw>(pTheme->GetColour(TC_ListSelected), MODIFIER_STACK_PANEL_LIST_RADIUS, &sInsets), OMalloc<CRoundedBoxCanvasDraw>(pTheme->GetColour(TC_ListHover), MODIFIER_STACK_PANEL_LIST_RADIUS, &sInsets));
-	OMallocHeld<CScrollPane>(mpListPane, pWindow, pTheme);
+	mpList->SetHighlightDraws(OLMalloc<CRoundedBoxCanvasDraw>(Lifetime(), pTheme->GetColour(TC_ListSelected), MODIFIER_STACK_PANEL_LIST_RADIUS, &sInsets), OLMalloc<CRoundedBoxCanvasDraw>(Lifetime(), pTheme->GetColour(TC_ListHover), MODIFIER_STACK_PANEL_LIST_RADIUS, &sInsets));
+	OLMallocHeld<CScrollPane>(Lifetime(), mpListPane, pWindow, pTheme);
 	mpListPane->SetContent(mpList);
 	mpListPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 
 	//The list in a box like a text area's: a line of the border colour round the editor colour, its corners rounded as
 	//the buttons' are.
 	sInsets.Init(0, 0);
-	pListBorder = OMalloc<CCanvas>(pWindow, OMalloc<CRoundedBoxCanvasDraw>(pTheme->GetColour(TC_Border), MODIFIER_STACK_PANEL_LIST_RADIUS, &sInsets));
+	pListBorder = OLMalloc<CCanvas>(Lifetime(), pWindow, OLMalloc<CRoundedBoxCanvasDraw>(Lifetime(), pTheme->GetColour(TC_Border), MODIFIER_STACK_PANEL_LIST_RADIUS, &sInsets));
 	pListBorder->SetTransparent(true);
 	pListBorder->SetAlignment(CSH_Stretch, CSV_Stretch);
 	sInsets.Init(1, 1);
-	pListFace = OMalloc<CCanvas>(pWindow, OMalloc<CRoundedBoxCanvasDraw>(pTheme->GetColour(TC_Editor), MODIFIER_STACK_PANEL_LIST_RADIUS - 1, &sInsets));
+	pListFace = OLMalloc<CCanvas>(Lifetime(), pWindow, OLMalloc<CRoundedBoxCanvasDraw>(Lifetime(), pTheme->GetColour(TC_Editor), MODIFIER_STACK_PANEL_LIST_RADIUS - 1, &sInsets));
 	pListFace->SetTransparent(true);
 	pListFace->SetAlignment(CSH_Stretch, CSV_Stretch);
-	pListInside = OMalloc<CFillContainer>(pWindow);
+	pListInside = OLMalloc<CFillContainer>(Lifetime(), pWindow);
 	pListInside->SetInsets(MODIFIER_STACK_PANEL_LIST_INSET, MODIFIER_STACK_PANEL_LIST_INSET, MODIFIER_STACK_PANEL_LIST_INSET, MODIFIER_STACK_PANEL_LIST_INSET);
 	pListInside->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pListInside->AddComponent(mpListPane);
-	pListBox = OMalloc<CFillContainer>(pWindow);
+	pListBox = OLMalloc<CFillContainer>(Lifetime(), pWindow);
 	pListBox->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pListBox->AddComponent(pListBorder);
 	pListBox->AddComponent(pListFace);
 	pListBox->AddComponent(pListInside);
 
-	OMallocHeld<CButton>(mpRemove, pWindow, pTheme, "Remove");
+	OLMallocHeld<CButton>(Lifetime(), mpRemove, pWindow, pTheme, "Remove");
 	mpRemove->GetClickEvent()->Add(this, &CModifierStackPanel::RemoveClicked);
-	OMallocHeld<CButton>(mpUp, pWindow, pTheme, "Up");
+	OLMallocHeld<CButton>(Lifetime(), mpUp, pWindow, pTheme, "Up");
 	mpUp->GetClickEvent()->Add(this, &CModifierStackPanel::UpClicked);
-	OMallocHeld<CButton>(mpDown, pWindow, pTheme, "Down");
+	OLMallocHeld<CButton>(Lifetime(), mpDown, pWindow, pTheme, "Down");
 	mpDown->GetClickEvent()->Add(this, &CModifierStackPanel::DownClicked);
 	//No width of their own, so the row is shared out equally rather than each starting at its caption's width.
 	mpRemove->SetDesiredSize(0, -1);
@@ -124,7 +124,7 @@ void CModifierStackPanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	mpRemove->SetAlignment(CSH_Stretch, CSV_Center);
 	mpUp->SetAlignment(CSH_Stretch, CSV_Center);
 	mpDown->SetAlignment(CSH_Stretch, CSV_Center);
-	pButtons = OMalloc<CGridContainer>(pWindow);
+	pButtons = OLMalloc<CGridContainer>(Lifetime(), pWindow);
 	pButtons->SetAlignment(CSH_Stretch, CSV_Center);
 	pButtons->AddComponent(mpRemove, 0, 0, 1, 1, 1, 0);
 	pButtons->AddGap(1, 0, MODIFIER_STACK_PANEL_BUTTON_SPACER, 1);
@@ -132,12 +132,12 @@ void CModifierStackPanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	pButtons->AddGap(3, 0, iGap, 1);
 	pButtons->AddComponent(mpDown, 4, 0, 1, 1, 1, 0);
 
-	OMallocHeld<CCheckBox>(mpEndResult, pWindow, pTheme, "Show end result", true);
+	OLMallocHeld<CCheckBox>(Lifetime(), mpEndResult, pWindow, pTheme, "Show end result", true);
 	mpEndResult->SetAlignment(CSH_Left, CSV_Center);
 	mpEndResult->GetChangeEvent()->Add(this, &CModifierStackPanel::EndResultChanged);
 
-	OMallocHeld<CForm>(mpRollout, pWindow, psLook);
-	OMallocHeld<CLabel>(mpCounts, pWindow, psLook->pcDimFont, "No meshes.");
+	OLMallocHeld<CForm>(Lifetime(), mpRollout, pWindow, psLook);
+	OLMallocHeld<CLabel>(Lifetime(), mpCounts, pWindow, psLook->pcDimFont, "No meshes.");
 	mpCounts->SetAlignment(CSH_Left, CSV_Center);
 
 	AddComponent(mpAdd, 0, 0, 1, 1, 1, 0);
@@ -153,7 +153,7 @@ void CModifierStackPanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	AddComponent(mpCounts, 0, 10, 1, 1, 1, 0);
 
 	//Takes the height the parts above don't need, so they're packed at the top.
-	pSpare = OMalloc<CFillContainer>(pWindow);
+	pSpare = OLMalloc<CFillContainer>(Lifetime(), pWindow);
 	pSpare->SetDesiredSize(0, 0);
 	AddComponent(pSpare, 0, 11, 1, 1, 0, 1);
 
@@ -1016,10 +1016,10 @@ void CModifierStackPanel::FillList(void)
 	for (i = NumModifiers() - 1; i >= 0; i--)
 	{
 		iRow = mpList->AddRow();
-		pBox = OMalloc<CCheckBox>(mpWindow, mpsLook->pcTheme, "", true);
+		pBox = OLMalloc<CCheckBox>(Lifetime(), mpWindow, mpsLook->pcTheme, "", true);
 		pBox->SetAlignment(CSH_Left, CSV_Center);
 		pBox->GetChangeEvent()->Add(this, &CModifierStackPanel::EnabledChanged);
-		pLabel = OMalloc<CLabel>(mpWindow, mpsLook->pcTheme->GetFont(), "");
+		pLabel = OLMalloc<CLabel>(Lifetime(), mpWindow, mpsLook->pcTheme->GetFont(), "");
 		pLabel->SetAlignment(CSH_Left, CSV_Center);
 		mpList->AddToRow(iRow, pBox, 0);
 		mpList->AddToRow(iRow, pLabel, 1, 1, 1);
@@ -1031,7 +1031,7 @@ void CModifierStackPanel::FillList(void)
 		ShowEnabled(i);
 	}
 	iRow = mpList->AddRow();
-	pLabel = OMalloc<CLabel>(mpWindow, mpsLook->pcTheme->GetFont(), mszBase.Text());
+	pLabel = OLMalloc<CLabel>(Lifetime(), mpWindow, mpsLook->pcTheme->GetFont(), mszBase.Text());
 	pLabel->SetAlignment(CSH_Left, CSV_Center);
 	mpList->AddToRow(iRow, pLabel, 1, 1, 1);
 
@@ -1260,7 +1260,7 @@ void CModifierStackPanel::AddParameterField(Ptr<CMeshModifier> pModifier, int32 
 	fValue = pModifier->GetParameterValue(iParameter);
 	if (psParameter->eKind == MMPK_Bool)
 	{
-		pBox = OMalloc<CCheckBox>(mpWindow, mpsLook->pcTheme, psParameter->szName, fValue != 0);
+		pBox = OLMalloc<CCheckBox>(Lifetime(), mpWindow, mpsLook->pcTheme, psParameter->szName, fValue != 0);
 		pBox->SetAlignment(CSH_Left, CSV_Center);
 		pBox->GetChangeEvent()->Add(this, &CModifierStackPanel::BoxChanged);
 		mpRollout->AddRow(NULL, pBox);
@@ -1268,7 +1268,7 @@ void CModifierStackPanel::AddParameterField(Ptr<CMeshModifier> pModifier, int32 
 	}
 	else if (psParameter->eKind == MMPK_Choice)
 	{
-		pChoice = OMalloc<CComboBox>(mpWindow, mpsLook->pcTheme);
+		pChoice = OLMalloc<CComboBox>(Lifetime(), mpWindow, mpsLook->pcTheme);
 		for (i = 0; i < psParameter->iNumChoices; i++)
 		{
 			pChoice->AddItem(psParameter->paszChoices[i]);
@@ -1291,7 +1291,7 @@ void CModifierStackPanel::AddParameterField(Ptr<CMeshModifier> pModifier, int32 
 		{
 			szName.Append(" (degrees)");
 		}
-		pNumber = OMalloc<CNumberField>(mpWindow, mpsLook->pcTheme, szName.Text(), fValue * fScale);
+		pNumber = OLMalloc<CNumberField>(Lifetime(), mpWindow, mpsLook->pcTheme, szName.Text(), fValue * fScale);
 		szName.Kill();
 		pNumber->SetWhole(psParameter->eKind == MMPK_Whole);
 		if (psParameter->eUnits == MMPU_Distance)
