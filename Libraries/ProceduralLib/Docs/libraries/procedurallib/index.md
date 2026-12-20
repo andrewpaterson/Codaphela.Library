@@ -28,10 +28,9 @@ TestProceduralLib (`Tests/TestProceduralLib`), which builds 32- and 64-bit, Debu
 | Operators | [`ProceduralLib/SolidOperator.h`] and the Solid* headers beside it | solid textures that read others: ramp, adjust, merge, mask, warp, slope, cavity, channel, combine |
 | Materials | [`ProceduralLib/SolidMaterials.h`], [`ProceduralLib/SolidMaterialFile.h`] | graphs built by functions; a graph in a file |
 
-## Decisions
+What other libraries will want is kept below ProceduralLib: noise and the eigen solver in BaseLib, as plain arithmetic
+with no objects; shapes, solid textures, their sampling and the bake in SupportLib.
 
-- Generators, operators, materials and the isosurface are in ProceduralLib; what other libraries will want is below
-  it: noise and the eigen solver in BaseLib (plain arithmetic, no objects); shapes, solid textures, their sample and
-  the bake in SupportLib.
-- Everything a scene or an editor holds is an object (the modifiers, every texture), so a graph is saved, loaded and
-  edited as any objects are; the extraction classes are plain Init/Kill classes.
+Everything a scene or an editor holds is an object, the mesh modifiers and every texture, so a graph is saved, loaded
+and edited as any objects are.  The surface extraction classes ([`CMarchingCubes`], [`CDualContouring`],
+[`CIsosurfaceOctree`]) are plain classes with Init and Kill.

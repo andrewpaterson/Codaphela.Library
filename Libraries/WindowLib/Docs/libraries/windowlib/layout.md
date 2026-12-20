@@ -333,6 +333,6 @@ The tests are in [`TestWindowLib/TestFillContainer.cpp`], [`TestWindowLib/TestFl
   pane again.
 - The scroll pane's margin (2 pixels) and wheel step (48), and the least a split container's sash leaves either side
   (40 pixels, a `#define` in [`WindowLib/SplitContainer.h`]), are set in code rather than read from the theme, against
-  the ruling that every pixel size is the theme's (see [WindowLib](index.md#decisions)).
+  the ruling that every pixel size is the theme's (see [Themes](index.md#themes)).
 - Containers aren't saved: [`CFillContainer::Save`], [`CFlowContainer::Save`], [`CGridContainer::Save`] and
   [`CScrollPane::Save`] return false.

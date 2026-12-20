@@ -71,8 +71,17 @@ on the [Drawing and Speed](drawing.md) page.
 How widgets look comes from a [`CWindowTheme`]: every colour ([`EThemeColour`]), every size in pixels
 ([`EThemeMetric`]), every icon ([`EThemeImage`]), and the images and styles of buttons, check boxes, menus and
 scroll bars.  A widget is given the theme when it is made and reads what it needs from it; it has no colours or
-sizes of its own.  [`CJewelTheme::CreateDarkTheme`] makes IntelliJ IDEA's dark (Jewel) theme, its images drawn at
-runtime rather than loaded; a test can put a theme together from other images.
+sizes of its own, neither as `#define`s nor kept from an earlier read.  [`CJewelTheme::CreateDarkTheme`] makes
+IntelliJ IDEA's dark (Jewel) theme, its images drawn at runtime rather than loaded, and only [`CJewelTheme`] knows
+Jewel's colours; a test can put a theme together from other images.
+
+A window doesn't own its theme: one theme can serve the widgets of many windows, and each widget keeps the theme it
+was made with.  A theme has no working defaults.  Whoever makes it sets every colour, size and image its widgets use,
+and reading one that was never set logs an error, so the tests set up what they use through [`CJewelTheme`] or a test
+theme of their own.
+
+A theme doesn't change under the widgets that use it: it is set up before they are made, and
+[`CWindowTheme::Changed`] only tells its listeners, such as an application that remakes its widgets.
 
 ## Input
 
@@ -96,17 +105,3 @@ canvas and a [`CNativeClipboard`].  There are three backends:
 Sound works the same way: a window given a [`CNativeSoundFactory`] has a [`CSoundMixer`] mixing on its own thread,
 played by [`CWinWaveoutSoundFactory`] on Windows or PulseAudio ([`PulseAudioLib/PulseAudioSoundFactory.h`]) on
 Linux.  See [Backends](backends.md).
-
-## Decisions
-
-These hold for every widget (2026-11-07):
-
-- Every pixel size and colour a widget uses belongs in a [`CWindowTheme`]: no sizes as `#define`s in generic
-  widgets, no Jewel colours outside [`CJewelTheme`], no colours read once and kept.
-- A window doesn't own its theme.  A theme can be shared by the widgets of many windows; each widget keeps the theme
-  it was made with.
-- A theme has no working defaults: whoever makes it sets every colour, size and image its widgets use, and reading one
-  that was never set is logged as an error.  So the tests configure what they use, through [`CJewelTheme`] or a test
-  theme of their own.
-- No live theme changes: a theme is set up before the widgets that use it are made.  [`CWindowTheme::Changed`] only
-  tells its listeners, an application that remakes its widgets say.

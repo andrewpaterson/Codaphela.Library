@@ -191,19 +191,6 @@ Renders were checked with librsvg (through Python's gi Rsvg): cairosvg ignores S
   INCH and integers, which would be misread, so it is rejected. G02 and G03 routing, G91 and zero suppression are
   errors.
 
-## Decisions
-
-- Keep the Ucamco files and the official grammar's structure (2026-10-21).
-- GerberLib may depend on SupportLib and its images; the coverage rasteriser moved out of BaseLib into SupportLib
-  (2026-10-21).
-- The vector code is shared with SupportLib's [`CImageDraw`] and font rasteriser: my "do them all" for the
-  shared vector drawing (2026-10-21).
-- Panels: boards are merged into one panel per layer with mouse bites; boards turn in 90 degree steps, exactly (swap
-  and negate; R and O swap sizes, P's rotation, macros as rotated copies rather than LR) (2026-10-21).
-- The packing outline is the centre line of the edge cuts (the board's edge) and the gap is the router bit (2026-10-22).
-- The tab rulings in the table above (2026-10-22; one tab per 30 mm changed to my request the same
-  day).
-
 ## Not done
 
 - A latent bug: an outline primitive's vertices are a [`CArrayTemplate`] of CGerberExpressionPositions, each holding
