@@ -53,7 +53,8 @@ public:
 						bool	ReadInt32(int32* pi);
 						bool	ReadInt32(uint32* pi);
 #ifdef __W65C816__
-						//An int is 16 bits on the W65C816: the 32 bit value is read into an int.
+						//An int is 16 bits on the W65C816, and int16 is an int there: an int* does not convert to the 32 bit
+						//ones' long*, so these take it.  The 32 bit value is read and narrowed to an int.
 						bool	ReadInt32(int16* pi);
 						bool	ReadInt32(uint16* pi);
 #endif // __W65C816__
