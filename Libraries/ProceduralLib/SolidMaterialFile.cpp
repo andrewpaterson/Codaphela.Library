@@ -102,6 +102,7 @@ Ptr<CSolidTexture> ReadSolidMaterial(const char* szFilename, bool* pbOld, float3
 {
 	Ptr<CSolidMaterial>		pMaterial;
 	ENamedObjectFile		eKind;
+	bool					bMismatched;
 
 	eKind = NamedObjectFileKind(szFilename);
 	if (pbOld != NULL)
@@ -114,7 +115,11 @@ Ptr<CSolidTexture> ReadSolidMaterial(const char* szFilename, bool* pbOld, float3
 	}
 
 	AddSolidTextureConstructors();
-	pMaterial = Ptr<CSolidMaterial>(dynamic_cast<CSolidMaterial*>(ReadNamedObjectFile(szFilename, SOLID_MATERIAL_NAME)));
+	pMaterial = Ptr<CSolidMaterial>(dynamic_cast<CSolidMaterial*>(ReadNamedObjectFile(szFilename, SOLID_MATERIAL_NAME, NULL, &bMismatched)));
+	if ((pbOld != NULL) && bMismatched)
+	{
+		*pbOld = true;
+	}
 	if (pMaterial.IsNull())
 	{
 		return NULL;

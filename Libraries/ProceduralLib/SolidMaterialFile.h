@@ -49,8 +49,9 @@ public:
 //a file and read back as other textures that sample as they did.  The file is a chunk file of the objects, szFilename
 //with the object files' extension (DRG) whether it's given or not, written with field descriptions (StandardLib's objects.md,
 //"Files that describe themselves").  Read gives NULL if there's no such file or it isn't a material's, and refuses one
-//without field descriptions: one written before y was up (HCP65-Sculpt's EditorPlan.txt F7), which *pbOld says.  Old
-//files fail to open: nothing converts one (EditorPlan.txt E22, E31).  The material's displacement is written with it and
+//another version wrote, which *pbOld says: one without field descriptions, written before y was up (HCP65-Sculpt's
+//EditorPlan.txt F7), or one holding a class that isn't as it was written with (E28).  Old files fail to open: nothing
+//converts one (E22, E31).  The material's displacement is written with it and
 //*pfDisplacement is what was read.  AddSolidTextureConstructors tells the objects how to make each class of solid texture a file may hold; Read calls
 //it.
 bool				WriteSolidMaterial(Ptr<CSolidTexture> pSurface, const char* szFilename, float32 fDisplacement = 0.0f);

@@ -121,9 +121,10 @@ named CSolidMaterial object ("Material") to a chunk file of objects (DRG) with f
 [Objects](../standardlib/objects.md#files-that-describe-themselves)), and ReadSolidMaterial reads it back as textures
 that sample as they did, NULL if the file isn't a material's. The material's displacement, how far its height moves
 the surface it's on ([`CShapeDisplaced`]'s amount, 0 for a bump alone), is a field of [`CSolidMaterial`] and written
-with it. A file without descriptions was written before y was up and is refused, which its `pbOld` says
-([`NamedObjectFileKind`] tells, before anything is read). Old files fail to open, and nothing converts one
-(HCP65-Sculpt's `EditorPlan.txt` E22, E31, E32). The functions in SolidMaterials stay as the way to make one in
+with it. A file another version wrote is refused, which its `pbOld` says: one without descriptions, written before y
+was up ([`NamedObjectFileKind`] tells, before anything is read), or one holding a class that isn't as it was written
+with (StandardLib's [Objects](../standardlib/objects.md#files-that-describe-themselves)). Old files fail to open, and
+nothing converts one (HCP65-Sculpt's `EditorPlan.txt` E22, E28, E31, E32). The functions in SolidMaterials stay as the way to make one in
 code.
 
 ## Filtering, and the bake's samples
