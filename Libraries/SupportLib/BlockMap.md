@@ -1,6 +1,6 @@
 ## [`CBlockMap`]
 
-A map of cels drawn with blitters made for its viewport and kept in a blitter cache.  A block map keeps a blitter for
+A map of cels, drawn with blitters made for its viewport and kept in a cache.  A block map keeps a blitter for
 each cel it draws, from the cache CMaps gives it ([`CBlockMap::SetBlitterCache`]).  The canvases pass the viewport's
 own cache ([`CImage::GetBlitterCache`]) or one of their own.  That making a blitter is the costly part of drawing a
 cel is the design's reason, not measured here.

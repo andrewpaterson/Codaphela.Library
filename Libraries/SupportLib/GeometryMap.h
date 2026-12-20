@@ -91,7 +91,7 @@ typedef CArrayTemplate<SFloat64Vec2>		CArrayGeometryPoint;
 
 
 //Design page: Docs/libraries/supportlib/images.md
-//A map of shapes drawn in colours, such as the lines under and through text and the traces and junctions of a circuit.
+//A map of coloured shapes, such as the lines under text or a circuit's wires.
 class CGeometryMap : public CBaseMap
 {
 CONSTRUCTABLE(CGeometryMap);

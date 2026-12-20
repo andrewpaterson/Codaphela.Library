@@ -1,6 +1,6 @@
 ## [`CGeometryMap`]
 
-A map of shapes drawn in colours, such as the lines under and through text and the traces and junctions of a circuit.
+A map of coloured shapes, such as the lines under text or a circuit's wires.
 A text area has three, which its [`CMaps`] draws: its backgrounds under the selection, its selection under the text,
 and the lines along its text over it ([`CTextAreaLayout::GetGeometryMap`]); and [`CMapFontDraw`] adds the underlines
 and strikeouts [`CTextLayout`] gives it to one.  LogiCim draws its circuits' wires, junctions and component shapes in

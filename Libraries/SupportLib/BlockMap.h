@@ -30,7 +30,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 
 //Design page: Docs/libraries/supportlib/images.md
-//A map of cels drawn with blitters made for its viewport and kept in a blitter cache.
+//A map of cels, drawn with blitters made for its viewport and kept in a cache.
 class CBlockMap : public CBaseMap
 {
 CONSTRUCTABLE(CBlockMap);
