@@ -1,4 +1,5 @@
-Status: in progress 2026-12-06 — A (clauses 2-16 swept and fixed), B2-B12, C1-C3, D1 (freestanding headers) and E done; B1 won't do; only D2 is left
+Status: in progress 2026-12-20 — A (clauses 2-16 swept and fixed), B2-B12, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B13 and B14 added 2026-12-20, not built; D2 is left
+Next: B13 and B14, when the user says to build them
 Waiting on the user: D2: how the standard libraries are come by (not planned; don't start unasked)
 
 C++14 compliance: where it stands and what is left
@@ -602,6 +603,45 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       cases are built without exceptions); the others are StmtForConditionObjectBreak and
       StmtForConditionObjectStepTemporary in Clause06.txt.  g++ 13 differs on StmtConditionObjectLifetimes (3) and
       StmtForConditionObjectStepTemporary (0), as their headers say; MSVC agrees with all four.
+  13. Not built (added 2026-12-20; I asked: "We need to fix those two compiler issues", found checking
+      overloading.md's long paragraphs, DocsPlan J9b): an operator function C++14 refuses is accepted where it is
+      declared.  [`CCPPFunctionDeclarer::CheckOperatorSignature`] checks only that there are no default arguments
+      (but operator()'s), that one that isn't a member has a class or enumeration parameter, and that postfix ++'s
+      and --'s extra parameter is an int.  It doesn't check:
+        - the number of parameters ([over.oper] 8, [over.unary] 1, [over.binary] 1): a member operator+(int, int)
+          is refused only where it is used, as no candidate takes the operands, and one never used is accepted;
+        - that a member operator function isn't static ([over.oper] 6): a static member operator+ is accepted.
+      Both tried, overloading.md "Operator functions" says so.  Plan when it is built:
+        a. CheckOperatorSignature refuses both where the function is declared: the count by the operator's name
+           (unary, binary, or either for + - * &; = [] () -> members only, () any count; new and delete aren't
+           operators here, CPPIsAllocationName), the member counted without its object.
+        b. Cases: OverOperatorArityUnusedRefused and OverOperatorStaticMemberRefused beside
+           OverOperatorArityRefused; probe each against g++ first.
+        c. overloading.md's paragraph rewritten to say what is checked where.
+        d. Checks: the whole TestCppCompilerLib, the 65 suites (BaseLib's and the libraries' operators compiled for
+           both processors must still compile), the IDE's checker over the solutions (it shares the declarer).
+  14. Not built (added 2026-12-20 with 13, the user's ruling on special.md's question): the copy constructor and
+      copy assignment the compiler writes are deleted in fewer cases than C++14's ([class.copy] p11, p23), and in
+      one case in more:
+        - The copy constructor is deleted only for a part whose copy constructor is deleted and for an rvalue
+          reference member ([`CCPPBinder::IsCopyDeleted`]).  A part whose copy constructor is private or ambiguous,
+          or whose destructor is deleted or private, is copied all the same (tried).
+        - The copy assignment isn't deleted for a part whose copy assignment is private or ambiguous
+          ([`CCPPClass::IsAssignmentDeleted`]): it is assigned all the same (tried).
+        - The other way: it is deleted for a const member of any type.  C++14 deletes it for a const member of a
+          type that isn't a class, and for a const class member only where that member can't be assigned, so a
+          member whose class has a const operator= keeps the outer class's assignment.
+      The first two accept programs g++ refuses; the third refuses a valid one.  Plan when it is built:
+        a. IsCopyDeleted and IsAssignmentDeleted ask what the written function would call, as overload resolution
+           and access from the class being copied: none, more than one, or one that can't be reached deletes it;
+           the part's destructor likewise for the copy constructor.  The moves (p11, p23) checked the same way.
+        b. Cases, probed against g++ first: a private, an ambiguous and a deleted-destructor part refused when
+           copied, a private copy assignment refused when assigned, and a const member with a const operator=
+           assigned.  A class with such a part that is never copied must still compile (deleted, not refused).
+        c. special.md's two paragraphs rewritten: no difference left, or the ones that are.
+        d. Checks: the whole TestCppCompilerLib, the 65 suites (BaseLib's non-copyable idiom: a private copy
+           constructor in a part of a class that is copied would now be refused, so look for one first), hostcheck,
+           the IDE's checker over the solutions.
 
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln
