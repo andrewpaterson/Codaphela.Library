@@ -1,14 +1,16 @@
-Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); questions Q1 to Q6 open
+Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); a plan of its own, the database evolver part of it, not part of HCP65-Sculpt's EditorPlan.txt or its stages (the user 2026-12-20); questions Q1 to Q6 open
 Waiting on the user: when to come back to it, and Q1 to Q6
 
-Schema plan: a Codabase with a version number and a schema
-==========================================================
+Schema plan: a Codabase with a version number and a schema, and the database evolver
+=====================================================================================
 
 The user, 2026-12-20: "We're going to plan out giving a codabase a version number, instead of writing the field names
 / types into every DB object it should written once into a database schema file."  It follows HCP65-Sculpt's
 EditorPlan.txt question E28 (the same day): a class that doesn't match what a file says of it fails the entire load,
 and a separate database evolver, planned later, walks an old version of a file and writes it as the new version,
-because answering what value a field should take can be costly and complicated.
+because answering what value a field should take can be costly and complicated.  That evolver is this plan's, and
+this plan is its own thing (the user, 2026-12-20: "SchemaPlan (which includes the database evolver) is its own thing
+and needs to be removed from stage 1"): EditorPlan.txt only names it.
 
 
 Where things are now
@@ -34,8 +36,8 @@ What it becomes
   fails the whole open, naming the class and field (E28).  Nothing is zeroed or skipped.
 - A class first stored after the database was made is added to the schema as it is first written.  Nothing old
   changes, so the version stays the same.
-- An old database is brought to a new version only by the evolver, a separate program with its own plan, later.  It
-  reads the old database by its schema and writes a new one.
+- An old database is brought to a new version only by the evolver, a separate program, this plan's to design
+  (S6).  It reads the old database by its schema and writes a new one.
 - A database with no schema (anything written before this) fails to open: old files fail to open (E22).
 
 
@@ -53,6 +55,9 @@ S5. Docs (codabase.md, objects.md) and tests: create and reopen; a field gained,
     fails the open; an older hand-written block fails it; a new class grows the schema; a crash during a commit; a
     layered stack with one mismatched layer; a database with no schema refused.  TestStandardLib, TestWindowLib and
     TestSupportLib; the 65 suites at the next sweep, since StandardLib runs on the HCP65.
+S6. The database evolver: a separate program that walks a database or described file of an older version and writes
+    it as the new version, answering each new field's value however costly that is.  Planned in detail when the user
+    comes back to this plan; Q1, Q5 and Q6 shape it.
 
 
 Questions for the user (one at a time when we come back; the recommendation first)
@@ -86,5 +91,5 @@ Settled for described files, and the problems they bring here (EditorPlan.txt E3
   bytes only that version's Load can read.  About 71 SupportLib classes write such a block (the mesh, its editor, its
   modifier stack), and ProceduralLib's ramp does too.  Once a class's Load reads only its current version, nothing in
   the program can read an old block, so the evolver needs that old reading code from somewhere (Q6).
-- Both rules make every change to a stored class a version change.  Q1 and the evolver's plan have to make that cheap
+- Both rules make every change to a stored class a version change.  Q1 and the evolver (S6) have to make that cheap
   enough to do often.
