@@ -54,31 +54,48 @@ A macro being expanded is disabled while its source is read, and a token that na
 [`CPreprocessorExpression`], with [`intmax_t`] arithmetic and the alternative spellings (`and`, `not`, `bitand`:
 [`CCPPPreprocessor::AlternativeOperator`]).
 
-It is five classes (since 2026-11-29).  [`CPreprocessorLexer`] reads a file into its lines and
-directives, and each line into the tokeniser's tokens, with one place in the text.  [`CPPSourceStack`] is what is read
-from, innermost last: the files, the macros being expanded and their arguments, and the tokens put back.
-[`CPPMacroExpander`] replaces the macros in what is read, through a few functions of the preprocessor's
-([`CCPPPreprocessor::NextRaw`], [`CCPPPreprocessor::GetDefine`], [`CCPPPreprocessor::Error`]) rather than as its
-friend.  [`CPPIncludes`] finds what an `#include` names.  [`CCPPPreprocessor`] keeps the directives, a table of
-handlers by type ([`CCPPPreprocessor::GetDirectiveHandler`]), each given the directive's preprocessed tokens: a
-macro's replacement list is kept as them from its `#define`, the macros touching its literals parted at its first
-expansion.  `#if` is evaluated from its tokens too ([`SPPExpressionToken`]).  The directives are found by name in a
-[`CDirectiveMap`], from which one can be taken without the others `#!case TestPreprocessorDirectiveMap`.  The macros
-are a [`CDefineMap`], a hash table of their names (FNV-1a, [`FNVHash32`] `#!case TestFNVHash`): a name defined
-already isn't added again, and one `#undef`'d and defined again is a new macro with a new ID
-`#!case TestDefineMapAddRemove`.
+It is five classes (since 2026-11-29):
+
+- [`CPreprocessorLexer`] reads a file into its lines and directives, and each line into the tokeniser's tokens, with
+  one place in the text.
+- [`CPPSourceStack`] is what is read from, innermost last: the files, the macros being expanded and their arguments,
+  and the tokens put back.
+- [`CPPMacroExpander`] replaces the macros in what is read.  It does so through functions of the preprocessor's
+  ([`CCPPPreprocessor::NextRaw`], [`CCPPPreprocessor::GetDefine`], [`CCPPPreprocessor::Error`] and a few others),
+  not as its friend.
+- [`CPPIncludes`] finds what an `#include` names.
+- [`CCPPPreprocessor`] keeps the directives, and a table of handlers by type
+  ([`CCPPPreprocessor::GetDirectiveHandler`]), each given the directive's preprocessed tokens.
+
+A macro's replacement list is kept as the preprocessed tokens of its `#define`.  A macro name written against one of
+its literals (`"%"PRId64`) is parted from the literal when the macro is first expanded.  `#if` is evaluated from its
+tokens too ([`SPPExpressionToken`]).
+
+The directives are found by name in a [`CDirectiveMap`], from which one can be taken without the others
+`#!case TestPreprocessorDirectiveMap`.  The macros are a [`CDefineMap`], a hash table of their names (FNV-1a,
+[`FNVHash32`] `#!case TestFNVHash`).  A name defined already isn't added again, and one `#undef`'d and defined again
+is a new macro with a new ID `#!case TestDefineMapAddRemove`.
 
 Its output keeps what the IDE needs beside the tokens: [`SMacroExpansion`] for each expansion, [`SInactiveRegion`] for
 skipped groups, [`SDirectiveLine`] for directives, and the comments in [`CSourceFile::GetComments`].  The highlighter
 ([`CCPPHighlighter`]) is built from those side tables and the tokens; what it makes of them is on
-[the IDE's editing page](../../ide/design/editing.md#the-colours).  A token from the source is where it was written;
-one from a macro's replacement is where the `#define` wrote it and names the expansion that made it; and an argument's
-tokens keep the places they had in the call `#!case TestPreprocessorLocations`.  [`SMacroPlace`] is each place a
-macro's name is written in active code: its `#define`; an `#undef`; an `#ifdef`, `#ifndef` or `defined()` test; an
-expansion; and a name in a `#define`'s replacement list that is a macro there (whether or not it is ever expanded).
+[the IDE's editing page](../../ide/design/editing.md#the-colours).
+
+Each token keeps where it came from `#!case TestPreprocessorLocations`.  A token from the source is where it was
+written.  One from a macro's replacement is where the `#define` wrote it, and names the expansion that made it.  An
+argument's tokens keep the places they had in the call.
+
+[`SMacroPlace`] is each place a macro's name is written in active code:
+
+- its `#define`;
+- an `#undef`;
+- an `#ifdef`, `#ifndef` or `defined()` test;
+- an expansion;
+- a name in a `#define`'s replacement list that is a macro there (whether or not it is ever expanded).
+
 A name that `##` pasting makes is placed at the outermost use of the macro whose expansion made it, and marked pasted
-`#!case TestPreprocessorMacroPlaces`.  The index makes each macro one symbol from them ([`CCPPIndex::GatherMacros`],
-on [the IDE's code model page](../../ide/design/code-model.md#macros)).
+`#!case TestPreprocessorMacroPlaces`.  The index makes each macro one symbol from its places
+([`CCPPIndex::GatherMacros`], on [the IDE's code model page](../../ide/design/code-model.md#macros)).
 
 Phase 1's trigraphs are replaced in the file before it is tokenised ([`CSourceFile::ReplaceTrigraphs`]), skipping raw
 strings; a column after a trigraph on its line is two less than the source's.  `%:` and `%:%:` are `#` and `##`, spelt
@@ -94,17 +111,23 @@ whole before it is published to the cache and never changes after, so threads sh
 
 Built with the cache, a program is the same as without it (its map, errors, warnings and bytes), on both processors,
 compiled a unit at a time or by four threads `#!case TestCPP65HeaderCacheProject`
-`#!case TestCPP65HeaderCacheNamespaces` `#!case TestCPP65HeaderCacheBaseLib`.  A header replays what it did whatever it
-did with macros: an include guard and the macro it defines; an `#undef` and `#define` of a macro of the unit's (a
-header that undefines a name before it reads it doesn't depend on it); and a nested header's `#if` on a macro of the
-unit's `#!case TestPreprocessorHeaderCacheReplayed`.  A raw string over several lines, in a macro's replacement too,
-is replayed as it was preprocessed, and the lines after it counted `#!case TestPreprocessorHeaderCacheRawStrings`.
-`#include_next` goes on from the directory the header was found in `#!case TestPreprocessorHeaderCacheIncludeNext`,
-and a quoted `#include` in a header looks in its includers' directories, so a unit in another directory doesn't replay
-what one in the first kept `#!case TestPreprocessorHeaderCacheIncludersDirectories`.  A header that uses
-`__COUNTER__`, or ends in a function-like macro's name whose arguments are in the unit after it, is never kept
-`#!case TestPreprocessorHeaderCacheNotKept`.  A header whose text changes is forgotten with the headers that depend on
-it ([`CPPHeaderCache::Forget`]), and the others are kept `#!case TestPreprocessorHeaderCacheForget`.
+`#!case TestCPP65HeaderCacheNamespaces` `#!case TestCPP65HeaderCacheBaseLib`.  A kept header replays what it did,
+whatever it did with macros `#!case TestPreprocessorHeaderCacheReplayed`:
+
+- an include guard and the macro it defines;
+- an `#undef` and `#define` of a macro of the unit's (a header that undefines a name before it reads it doesn't
+  depend on it);
+- a nested header's `#if` on a macro of the unit's.
+
+A raw string over several lines, in a macro's replacement too, is replayed as it was preprocessed, and the lines after
+it are counted `#!case TestPreprocessorHeaderCacheRawStrings`.  `#include_next` goes on from the directory the header
+was found in `#!case TestPreprocessorHeaderCacheIncludeNext`.  A quoted `#include` in a header looks in its includers'
+directories, so a unit in another directory doesn't replay what one in the first kept
+`#!case TestPreprocessorHeaderCacheIncludersDirectories`.
+
+A header that uses `__COUNTER__`, or ends in a function-like macro's name whose arguments are in the unit after it,
+is never kept `#!case TestPreprocessorHeaderCacheNotKept`.  A header whose text changes is forgotten with the headers
+that depend on it ([`CPPHeaderCache::Forget`]), and the others are kept `#!case TestPreprocessorHeaderCacheForget`.
 
 How it was proved, 2026-10-21: every one of the 1,573 units of the libraries preprocessed and compared token by token
 with `i686-w64-mingw32-g++ -E`.  The differences left were expected ones: `__has_builtin` answering 0, g++ dropping
@@ -132,14 +155,18 @@ TestCPP65IRDeferredBodies -->
 
 [`CCPPParser`] is hand-written recursive descent with precedence climbing for binary operators
 ([`CCPPParser::ParseBinaryExpression`]).  It looks every name up as it parses, in [`CCPPScope`]s owned by the unit's
-[`CCPPSymbolTable`], because C++ can't be parsed without knowing which names are types.  Where the standard's
-ambiguity rules need it ([stmt.ambig], [dcl.ambig.res]) it parses tentatively ([`CCPPParser::BeginTentative`]), recording
-nothing until it knows.  The first `>` of a `>>` closes a template argument list and the second is left.  Member
-function bodies, and default arguments that name later members, are parsed again once their class is complete
-([`CCPPParser::ParseDeferredBodies`]).  What a lookahead parsed is taken back, so no node is left out of the tree
-however many lookaheads the code needs `#!case TestCppParserTentativeMemory`, and a class a lookahead defines
-(`sizeof(struct N::S { int a; })`) doesn't change the class declared before it
-`#!case TestCppParserTentativeClassDefinition`.  The bodies wait in the order they were found; a class in one of them
+[`CCPPSymbolTable`], because C++ can't be parsed without knowing which names are types.  The first `>` of a `>>`
+closes a template argument list and the second is left.
+
+Where the standard's ambiguity rules need it ([stmt.ambig], [dcl.ambig.res]) the parser parses tentatively
+([`CCPPParser::BeginTentative`]), recording nothing until it knows.  What a lookahead parsed is taken back, so no
+node is left out of the tree however many lookaheads the code needs `#!case TestCppParserTentativeMemory`.  A class
+that a lookahead defines (`sizeof(struct N::S { int a; })`) doesn't change the class declared before it
+`#!case TestCppParserTentativeClassDefinition`.
+
+A member function's body is skipped where it is written and parsed once its class is complete, and a member
+function's default argument is parsed again then, so that it finds the members declared after it
+([`CCPPParser::ParseDeferredBodies`]).  The bodies wait in the order they were found.  A class in one of them
 finishes those waiting, and its own, at its end, and the classes after it still have theirs parsed
 `#!case TestCPP65IRDeferredBodies`.
 
@@ -293,29 +320,40 @@ gives the IDE what it needs to refactor: the type of each expression and how its
 tests, are on [the IDE's code model page](../../ide/design/code-model.md#the-semantic-pass).
 
 What the check is known to get wrong of the conformance cases is listed in
-`HCP65/Tests/TestCppCompiler65Lib/TestCppCompiler65Lib/TestCPPConformanceChecked.h` (none on 2026-12-04).  A
-template's instance that a checked call evaluates is checked aloud, as a build instantiates it ([temp.inst] 3); one
-only made quietly (an unevaluated operand, a trial) is checked quietly.  A `constexpr` local's value is worked out by the check as by a build
-([`CCPP65TypeChecker::CheckConstexprLocal`], from [`CCPPCheck::CheckLocal`]).  A cast between pointers (or references) to
-two classes neither of which is the other's base, or one only declared, is a `reinterpret_cast` in both
-([`CCPP65TypeChecker::CastReachesBase`], [`CCPP65IRFrontEnd::ReferenceCastPlace`]).  A copy left out (a temporary
-of the class that initialises an object, is returned or is thrown) must be one that could be made: its constructor is
-asked for, accessible and not deleted ([`CCPP65TypeChecker::ElidedCopy`], from `Construct`, [`CCPPCheck::CheckReturn`]
-and [`CCPP65IRFrontEnd::ThrowExpression`]; [class.copy] 31, [except.throw] 5).  Built without exceptions, the check
-refuses `try` as the build does.  A statement's condition of a class is checked as a condition, by its conversion to
-`bool` ([`CCPP65TypeChecker::Condition`]), as the IR front end works it out; and `K4 k = o`, made by `o`'s conversion
-function, has no constructor of `K4`'s to look for ([`CCPPBinder::CopyInitialises`]; finding 26 of
-[differential testing](differential.md#findings)).  `k = o`, for a class with no `operator=` of its own, binds `o`
-to the parameter of the compiler's: `const K4&` if `o`'s conversion function returns a `K4&`, else `K4&&` bound to a
-temporary made from `o` ([`CCPPBinder::AssignedReference`], checked by [`CCPP65TypeChecker::AssignedThrough`];
-finding 27).  `k = n`, where a constructor of `K4`'s takes `n`, is `k = K4(n)`, moved from whatever `n` is
-([`CCPP65IRFrontEnd::AssignedObject`]; finding 30), and `noexcept` of either asks the same: the parts' copy or move
-assignment, the conversion, the temporary's constructor ([`CCPPExceptions::ImplicitAssignmentMayThrow`]; finding
-29).  What an expression is (its type, whether it is an object, an rvalue, a place) is worked out once, in the type
-checker ([`CCPP65TypeChecker::Facts`]), and everything else asks it.  A conversion function used without being named
-must still be one that may be named where it is used, its object's class naming it, as a call's function must; it
-is asked where the choice is used, not where it is made, as the binder also chooses in quiet trials
-([`CCPPBinder::CheckConversionAccess`]; finding 28).
+`HCP65/Tests/TestCppCompiler65Lib/TestCppCompiler65Lib/TestCPPConformanceChecked.h` (none on 2026-12-04).
+
+What an expression is (its type, whether it is an object, an rvalue, a place) is worked out once in the type checker
+([`CCPP65TypeChecker::Facts`]), for the function and template bindings it is worked out in, and everything else asks
+it.  The check and a build agree on these too ("findings" are those of
+[differential testing](differential.md#findings)):
+
+- A template's instance that a checked call evaluates is checked aloud, as a build instantiates it ([temp.inst] 3).
+  One only made quietly (in an unevaluated operand, or in a trial) is checked quietly.
+- A `constexpr` local's value is worked out by the check as by a build ([`CCPP65TypeChecker::CheckConstexprLocal`],
+  called from [`CCPPCheck::CheckLocal`]).
+- A cast between pointers (or references) to two classes, where neither is the other's base or one is only
+  declared, is a `reinterpret_cast` in both ([`CCPP65TypeChecker::CastReachesBase`],
+  [`CCPP65IRFrontEnd::ReferenceCastPlace`]).
+- A copy left out (a temporary of the class that initialises an object, is returned or is thrown) must be one that
+  could be made: its constructor is looked for, and must be accessible and not deleted
+  ([`CCPP65TypeChecker::ElidedCopy`], called from `Construct`, [`CCPPCheck::CheckReturn`] and
+  [`CCPP65IRFrontEnd::ThrowExpression`]; [class.copy] 31, [except.throw] 5).
+- Built without exceptions, the check refuses `try` as the build does.
+- A statement's condition that is a class object is checked as a condition, by its conversion to `bool`
+  ([`CCPP65TypeChecker::Condition`]), as the IR front end works it out.
+- `K4 k = o`, where `o`'s conversion function makes the `K4`, has no constructor of `K4`'s to look for
+  ([`CCPPBinder::CopyInitialises`]; finding 26).
+- `k = o`, for a class with no `operator=` of its own, binds `o` to the parameter of the compiler's `operator=`
+  ([`CCPPBinder::AssignedReference`], checked by [`CCPP65TypeChecker::AssignedThrough`]; finding 27).  The parameter
+  is `const K4&` if `o`'s conversion function returns a `K4&`.  Otherwise it is `K4&&`, bound to what an
+  `operator K4&&` of `o`'s returns, or to a temporary made from `o`.
+- `k = n`, where a constructor of `K4`'s takes `n`, is `k = K4(n)`, moved from whatever `n` is
+  ([`CCPP65IRFrontEnd::AssignedObject`]; finding 30).
+- `noexcept` of either assignment asks the same parts: the parts' copy or move assignment, the conversion and the
+  temporary's constructor ([`CCPPExceptions::ImplicitAssignmentMayThrow`]; finding 29).
+- A conversion function used without being named must still be one that may be named where it is used, with its
+  object's class naming it, as a call's function must ([`CCPPBinder::CheckConversionAccess`]; finding 28).  This is
+  checked where the choice is used, not where it is made, as the binder also chooses in quiet trials.
 
 ## Declarations, and what is checked where
 
@@ -373,14 +411,18 @@ trials as exact numbers, so a change that lays classes out early or walks the tr
 
 Each fundamental type is a type of its own however wide ([`SCPP65Type`] has its integer kind): `int` and `long` are
 different on the 65C64 though both are 32 bits, as are `short` and `int` on the W65C816.  Until 2026-11-18 the
-compiler's types were its sizes; I asked for each to have its own identity, so they overload, specialise
-templates, are caught and named apart, and labels use the Itanium codes ([Names](../inside.md#names)).  Promotions
-and the usual arithmetic conversions go by rank ([`CCPP65Types::Promote`], [`CCPP65Types::Arithmetic`]).
-`std::nullptr_t` is a type of its own too ([`CPP65TK_NullPointer`]), converting to any pointer and to `bool` only where
-it directly initialises one or is tested ([`CCPP65TypeChecker::KeepsNullPointer`]).  [`CCPPTypeWriter`] is the one
-writer of a type as C++ text, for messages, `typeid` names and the IDE.  A type asked for again is the one made first,
-not a copy: a class, an enum, a pointer to a member, a function type and the `volatile` of each.  Function types
-that differ only in a parameter's `volatile` are one type `#!case TestCPP65GeneratorTypesFoundAgain`.
+compiler's types were its sizes.  I asked for each to have its own identity, so they overload, specialise templates,
+are caught and named apart, and labels use the Itanium codes ([Names](../inside.md#names)).  Promotions and the usual
+arithmetic conversions go by rank ([`CCPP65Types::Promote`], [`CCPP65Types::Arithmetic`]).
+
+`std::nullptr_t` is a type of its own too ([`CPP65TK_NullPointer`]).  It converts to any pointer or pointer to a
+member, and to `bool` only where it directly initialises one or is tested
+([`CCPP65TypeChecker::KeepsNullPointer`]).
+
+[`CCPPTypeWriter`] is the one writer of a type as C++ text, for messages, `typeid` names and the IDE.  A type asked
+for again is the one made first, not a copy: a class, an enum, a pointer to a member, a function type and the
+`volatile` of each.  Function types that differ only in a parameter's `volatile` are one type
+`#!case TestCPP65GeneratorTypesFoundAgain`.
 
 A string literal is an array of `const` characters.  Its conversion to `char*` is still accepted, since the libraries'
 g++ builds use `-Wno-write-strings`; the warning is a build switch, off by default.
@@ -389,37 +431,55 @@ g++ builds use `-Wno-write-strings`; the warning is a build switch, off by defau
 
 <!-- tests TestCPP65IRTemplateInstances -->
 
-Overloads are [`CCPPOverloads`]: candidates compared argument by argument ([`CCPPOverloads::CompareCandidates`],
-[`CCPPOverloads::CompareArgument`] with [over.ics.rank]'s tie-breaks), a template's instance competing with the declared
-functions and winning only where it is better ([`CCPPOverloads::FindConstructor`] does the same for constructors and
-constructor templates), function templates ordered by [`CCPPOverloads::MostSpecialised`].  Deduction is
-[`CCPPDeduction`]; matching a partial specialisation's or an alias template's pattern against a type is
-[`CCPPPatternMatch`], which defers what can't be deduced (`typename T::Type`) until the parameters are known.  SFINAE is
-an instance declared on trial.  Two-phase lookup in an instance limits the overloads to those declared before the
-template ([`CCPPOverloadScopes::LimitTo`]), and a name found only in a dependent base is refused
-([`CCPPBinder::InDependentBase`]).  A function template's instances are kept by the template: the same arguments are
-the one instance however often it is called, and an explicit specialisation stands for its arguments
-`#!case TestCPP65IRTemplateInstances`.
+Overloads are [`CCPPOverloads`]:
+
+- Candidates are compared argument by argument ([`CCPPOverloads::CompareCandidates`], and
+  [`CCPPOverloads::CompareArgument`] with [over.ics.rank]'s tie-breaks).
+- A template's instance competes with the declared functions and wins only where it is better.
+  [`CCPPOverloads::FindConstructor`] does the same for constructors and constructor templates.
+- Function templates are ordered by [`CCPPOverloads::MostSpecialised`].
+
+Deduction is [`CCPPDeduction`].  Matching a partial specialisation's or an alias template's pattern against a type is
+[`CCPPPatternMatch`], which defers what can't be deduced (`typename T::Type`) until the parameters are known.  SFINAE
+is an instance declared on trial.
+
+Two-phase lookup in an instance limits the overloads a name finds to those declared before the call, where the
+template is written ([`CCPPOverloadScopes::LimitTo`]); a function found through the arguments' namespaces may be
+declared anywhere.  A name that isn't qualified isn't looked for in a base that depends on a template parameter
+([`CCPPScope::IsDependentBase`]), and a data member found only there is refused ([`CCPPBinder::InDependentBase`]).
+
+A function template's instances are kept by the template: the same arguments are the one instance however often it
+is called, and an explicit specialisation stands for its arguments `#!case TestCPP65IRTemplateInstances`.
 
 A closure is an unnamed class made the first time its lambda is typed ([`CCPPClosures::GetLambda`]): a field for each
 capture, an `operator()` that is `const` unless the lambda is `mutable`, and for a lambda that captures nothing a
 conversion to a function pointer through a static invoker.  A closure in an inline function or a template is one type
 in every unit: its functions and static locals are COMDAT, named for the function and the lambda's number in it.
 
-An instance's members are the template's own symbols worked out with the instance's bindings, so what is each
-instance's own is kept by the instance: a member class ([`CCPPClasses::GetClass`], by its enclosing instance), an
-unnamed class (by the bindings), and an enum.  An enum in a template is a type for each instance
-([`CCPPEnums::EnumType`], [`CCPPEnums::InstanceOf`]): a class template's member, or a member class's, is its
-instance's; one local to a function in a template is that function instance's.  [`SCPP65Type`] keeps the instance's
-bindings, and the class or function the mangler and [`CCPPTypeWriter`] name it through (`S<long>::E`), so instances'
-functions and template arguments differ.  Named through an instance (`S<long>::E`, `S<long>::E::A`, `s.A`,
-`decltype(s.e)::A`), it is worked out with that instance's bindings ([`CCPPDeclarators::NamedEnumType`],
-[`CCPPNames::QualifiedEnumerator`]).  A local class in a template is a class for each instance of its function, kept
-by the function's bindings ([`CCPPClosures::LocalBindings`]), with what is nested in it and the static locals its
-member functions name ([`CCPPClosures::EnclosingStatic`]).  Every local class and local enum, in a template or not,
-is named through the function it is in, as a closure is: the function's label, then its number among the function's
-local types of its name ([`CCPPMangler::AppendLocalScope`]), so two functions' `struct L` have their own member
-functions and vtables.
+### What each instance has of its own
+
+An instance's members are the template's own symbols, worked out with the instance's bindings.  So what is each
+instance's own is kept by the instance:
+
+- A member class is kept by its enclosing instance ([`CCPPClasses::GetClass`]).
+- An unnamed class is kept by the bindings.
+- An enum in a template is a type for each instance ([`CCPPEnums::EnumType`], [`CCPPEnums::InstanceOf`]).  A class
+  template's member enum, or a member class's, is its instance's; an enum local to a function in a template is that
+  function instance's.
+
+[`SCPP65Type`] keeps an enum's instance bindings, and the class or function that the mangler and [`CCPPTypeWriter`]
+name it through (`S<long>::E`), so the functions and template arguments of different instances differ.  An enum named
+through an instance (`S<long>::E`, `S<long>::E::A`, `s.A`, `decltype(s.e)::A`) is worked out with that instance's
+bindings ([`CCPPDeclarators::NamedEnumType`], [`CCPPNames::QualifiedEnumerator`]).
+
+A local class in a template is a class for each instance of its function, kept by the function's bindings
+([`CCPPClosures::LocalBindings`]).  So are the classes nested in it, and the static locals its member functions name
+([`CCPPClosures::EnclosingStatic`]).
+
+Every local class and local enum, in a template or not, is named through the function it is in, as a closure is
+([`CCPPMangler::AppendLocalScope`]): the function's label, then, after the first of its name in the function, its
+number among the function's local types of that name.  So two functions' `struct L` have their own member functions
+and vtables.
 
 ## Constant expressions
 
@@ -559,15 +619,17 @@ Deliberately not as the standard says (I accepted each, 2026-11-16 unless dated)
 ## The reference
 
 The [reference](../reference/index.md) (2026-12-05 to 2026-12-06, finished at 2edee582b) states every rule a test
-shows, one page a clause of N4140 and one a part of the ABI: each rule in its own words with its section; what N4140
-leaves to the implementation, and this compiler's answer; and the cases that show it.  Every one of the compiler's
-2709 tests (the clause cases, the hand-written cases and the test functions; the IDE's own parts are left out) is
-named under the section that states it, and the site build fails on a test with no home
+shows.  It has one page for each clause of N4140 and one for each part of the ABI.  Each page gives each rule in its
+own words with its section, what N4140 leaves to the implementation and this compiler's answer, and the cases that
+show it.  [Supported C++](../language.md) is the summary that links into it.
+
+Every one of the compiler's 2709 tests (the clause cases, the hand-written cases and the test functions; the IDE's
+own parts are left out) is named under the section that states it.  The site build fails on a test with no home
 (`Website/tools/check_test_coverage.py`), so a new test needs its section written.  Every citation of the tests and
-pages was checked against N4140's text, and the wrong ones corrected.  [Supported C++](../language.md) is
-the summary that links into it.  The plan it was built from, [`CppCompilerLib/CompilerDocsPlan.txt`], is kept as
-the record the site's tools cite by step and decision, and for the bugs and questions found while the pages were
-written.
+pages was checked against N4140's text, and the wrong ones corrected.
+
+The plan the reference was built from, [`CppCompilerLib/CompilerDocsPlan.txt`], is kept as the record the site's
+tools cite by step and decision, and for the bugs and questions found while the pages were written.
 
 ## Decisions
 
@@ -594,7 +656,8 @@ written.
   IDE checks a file with its build configuration's options, made by the build's own code (2026-11-20).
 - The library (question 2, 2026-11-19): "I don't use the C++ Std Libs, and don't want to include the library with
   their source code in any of my projects"; Libc65 stays; "a freestanding C++14 implementation first, then the
-  standard libraries afterwards".  The freestanding headers' plan (in Libc65, from the draft branch) waits for the go-ahead.
+  standard libraries afterwards".  The freestanding headers' plan (in Libc65, from the draft branch) waits for the
+  go-ahead.
 - Questions 3 to 11 (2026-11-18): "pick the answer that is most correct for the standard, I'm not worried about
   performance".  3: signed overflow isn't a constant.  4: the [implimits] limits, as options.  5: a closure in an
   inline function or template is one type in every unit (COMDAT).  6: a static local's guard has three states, and
@@ -629,7 +692,8 @@ written.
   cost in the types phase isn't won back.
 - The compliance plan's owed checks: a Microsoft build of the compiler and its tests, the cases run against the
   Microsoft compiler (`hostcheck.py`; everything since 2026-11-19 was checked with g++ only), and the build
-  configurations dialog's three switch rows never looked at on a screen ([`CppCompilerLib/Cpp14CompliancePlan.txt`] C).
+  configurations dialog's three switch rows never looked at on a screen ([`CppCompilerLib/Cpp14CompliancePlan.txt`]
+  C).
 - The freestanding headers and then the standard library (the plan's D), waiting for my word.
 - The semantic pass's list in `TestCPPConformanceChecked.h` (above).
 - `__cplusplus` was to have a setting for `201703L` (2026-11-15); there is none.
@@ -647,9 +711,9 @@ written.
   155 s and 116 s beside them, and [`CCPPSyntaxChildVisitor::NodesField`] 89 s.  These are the walks over every
   function of a name that the item above calls small in one compile; over a whole workspace's units they are the
   largest single cost of making the index.
-- Exceptions: `std::throw_with_nested` doesn't tell a `final` class or one already a [`std::nested_exception`] from the
-  others, and `std::rethrow_if_nested` needs a polymorphic class; a call that only passes an exception on isn't a jump
-  (stage 9d's rest), and `nothrow` isn't worked out across the whole program (9e).
+- Exceptions: `std::throw_with_nested` doesn't tell a `final` class or one already a [`std::nested_exception`] from
+  the others, and `std::rethrow_if_nested` needs a polymorphic class; a call that only passes an exception on isn't a
+  jump (stage 9d's rest), and `nothrow` isn't worked out across the whole program (9e).
 - The bugs found while the reference was written, and the questions they raised, listed in
   [`CppCompilerLib/CompilerDocsPlan.txt`] and not yet fixed or answered.
 - Some comments are older than the code: [`CCPPAccess`]'s says the protected rule ([class.protected]) isn't checked,

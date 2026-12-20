@@ -70,17 +70,24 @@ fold `1.0f + 2.0f`, share a repeated `x * y` and remove one nothing uses.
 
 The opcodes are one table ([`CppCompilerLib/IROpcode.h`]), the same for both processors: the IR has
 no target's opcodes, and a name or number past the table is no opcode `#!case TestIRModuleOpcodes`.
-The table says what passes ask of an opcode, which each would otherwise list for itself: whether it
-is integer arithmetic, keeps its result's low bits from its operands' low bits alone
-(`add sub mul and or xor`), may overflow as a signed number (`add sub mul neg shl`), is a division
-or a conversion, and whether it is signed or unsigned and its other twin (`slt`'s is `ult`, `sdiv`'s
-is `udiv`, and `sdiv`'s remainder is `srem`) `#!case TestIROpcodeClasses`.  Each integer comparison
-has an inverse, true exactly when it is false (`slt` and `sge`), and a swapped form, true of the
-operands the other way round (`uge` and `ule`); only `eq` and `ne` are commutative
-`#!case TestIRComparisonOpcodes` `#!case TestIRComparisonColumns`.  A comparison sees only its
-type's bits, and a signed one sign extends from the type's width: as `i8`, `0xFF` is less than 1
-signed and more unsigned, and `0x1FF` equals `0xFF` ([`IRCompareIntegers`],
-`#!case TestIRCompareIntegers`).
+The table says what passes ask of an opcode, which each would otherwise list for itself
+`#!case TestIROpcodeClasses`:
+
+- whether it is integer arithmetic;
+- whether it keeps its result's low bits from its operands' low bits alone
+  (`add sub mul and or xor`);
+- whether it may overflow as a signed number (`add sub mul neg shl`);
+- whether it is a division or a conversion;
+- whether it is signed or unsigned, and its other twin (`slt`'s is `ult`, `sdiv`'s is `udiv`, and
+  `sdiv`'s remainder is `srem`).
+
+Each integer comparison has an inverse, true exactly when it is false (`slt` and `sge`), and a
+swapped form, true of the operands the other way round (`uge` and `ule`).  Only `eq` and `ne` are
+commutative `#!case TestIRComparisonOpcodes` `#!case TestIRComparisonColumns`.
+
+A comparison sees only its type's bits, and a signed one sign extends from the type's width: as
+`i8`, `0xFF` is less than 1 signed and more unsigned, and `0x1FF` equals `0xFF`
+([`IRCompareIntegers`], `#!case TestIRCompareIntegers`).
 
 ### Flags
 
@@ -205,16 +212,22 @@ A variadic call writes `...` between the named arguments and the rest
 (`call void @printf(ptr @Str3, ..., i32 %r1, f64 %ff)`), and a variadic function reads its unnamed
 arguments through `argaddr`, as it reads its named ones `#!case TestCPP65IRCalls`.
 
-`thrown` speaks of the call straight before it, and nothing may come between them: the verifier
-refuses one that isn't straight after a call, or isn't `i1`.  Two `thrown`s are never shared as one
-value, as each is its own call's; one that nothing reads goes; and no pass moves an instruction in
-between.  For a back end that branches on the carry at the call, a `thrown` with instructions after
-it in its block is given a `brif` of its own straight after it, its value in the rest of the block a
-phi of the two ways; and the blocks only an exception reaches go after the others, so each call's
-normal way falls through `#!case TestIRThrown`.  A function marked `nothrow` is never left with an
-exception: the `thrown` after a call of it is false, so the code only its exception reaches goes,
-and the verifier refuses a `nothrow` function that can reach a `throw` other than past the `thrown`
-of another call `#!case TestIRNoThrow`.
+`thrown` speaks of the call straight before it, and nothing may come between them:
+
+- The verifier refuses a `thrown` that isn't straight after a call, or isn't `i1`.
+- Two `thrown`s are never shared as one value, as each is its own call's.
+- A `thrown` that nothing reads goes.
+- No pass moves an instruction in between.
+
+For a back end that branches on the carry at the call, each `thrown` gets a `brif` of its own
+straight after it, unless it is already the last instruction of its block and read only by the
+block's `brif`.  The rest of the block becomes a block of its own, where the `thrown`'s value is a
+phi of the two ways.  The blocks only an exception reaches go after the others, so each call's
+normal way falls through `#!case TestIRThrown`.
+
+A function marked `nothrow` is never left with an exception.  The `thrown` after a call of it is
+false, so the code only its exception reaches goes.  The verifier refuses a `nothrow` function that
+can reach a `throw` other than past the `thrown` of another call `#!case TestIRNoThrow`.
 
 ## What the front end writes
 
@@ -306,16 +319,26 @@ end and the optimiser are done with it and again after inlining:
 - each temporary is defined once, before its uses (its definition dominates them);
 - each operand has the type its opcode needs, and `arg`s are straight before their `call`.
 
-It also refuses a function with no blocks, an entry block that has predecessors, a `brif` on what
-isn't an `i1` or to the same block both ways, a `ret` of another type than the function's, and a
-conversion between types it can't convert (`sext i32 to i16`), each said as "@function block:
-message [name]" `#!case TestIRVerifierErrors`.  What no text can say, it checks too, as a pass can
-leave it: a jump to another function's block, predecessors that aren't the blocks that jump there, a
-phi in the entry block, a phi argument from a block that isn't a predecessor or two from one, a
-result an opcode can't have, an opcode or address space the module hasn't, and a variadic call with
-more named arguments than arguments `#!case TestIRVerifierBroken`; and an operand the opcode doesn't
-take (a `neg` left with a second operand), which the printer would otherwise drop
-`#!case TestIRVerifierUnusedOperand`.
+It also refuses these, each said as "@function block: message [name]"
+`#!case TestIRVerifierErrors`:
+
+- a function with no blocks;
+- an entry block that has predecessors;
+- a `brif` on what isn't an `i1`, or to the same block both ways;
+- a `ret` of another type than the function's;
+- a conversion between types it can't convert (`sext i32 to i16`).
+
+It checks what no text can say too, as a pass can leave it `#!case TestIRVerifierBroken`:
+
+- a jump to another function's block;
+- predecessors that aren't the blocks that jump there;
+- a phi in the entry block;
+- a phi argument from a block that isn't a predecessor, or two from one;
+- a result an opcode can't have;
+- an opcode or address space the module hasn't;
+- a variadic call with more named arguments than arguments;
+- an operand the opcode doesn't take (a `neg` left with a second operand), which the printer would
+  otherwise drop `#!case TestIRVerifierUnusedOperand`.
 
 IR that doesn't verify is a mistake of the front end or a pass.  The function is reported as an
 error, or, after inlining, keeps the code it had before.
@@ -351,15 +374,17 @@ The passes ask a few analyses of a function's blocks and temporaries:
 TestIRInterpreterPointers TestIRInterpreterFloats TestIRInterpreterThrow -->
 
 [`CIRInterpreter`] runs a function's IR on the host, which is how a constant expression is worked
-out ([Front End Design](design/front-end.md#constant-expressions)).  Integers wrap to their type,
-and signed and unsigned operations differ as their opcodes say `#!case TestIRInterpreterIntegers`.
-Phis are read together, before any is written, and a function may call itself
-`#!case TestIRInterpreterControl`.  Memory is objects (slots, arguments where the caller put them,
-and globals) and a pointer is an object and an offset, however it is carried: copied a piece at a
-time as integers, compared, subtracted or called through `#!case TestIRInterpreterMemory`
-`#!case TestIRInterpreterPointers`.  Floats are the host's `float` and `double`
-`#!case TestIRInterpreterFloats`.  `thrown` after a call that returned is false
-`#!case TestIRInterpreterThrow`.
+out ([Front End Design](design/front-end.md#constant-expressions)).
+
+- Integers wrap to their type, and signed and unsigned operations differ as their opcodes say
+  `#!case TestIRInterpreterIntegers`.
+- Phis are read together, before any is written, and a function may call itself
+  `#!case TestIRInterpreterControl`.
+- Memory is objects: slots, arguments where the caller put them, and globals.  A pointer is an
+  object and an offset, however it is carried: copied a piece at a time as integers, compared,
+  subtracted or called through `#!case TestIRInterpreterMemory` `#!case TestIRInterpreterPointers`.
+- Floats are the host's `float` and `double` `#!case TestIRInterpreterFloats`.
+- `thrown` after a call that returned is false `#!case TestIRInterpreterThrow`.
 
 What it can't work out has no value, and it says why:
 

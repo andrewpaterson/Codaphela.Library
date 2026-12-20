@@ -242,14 +242,18 @@ the 65C64's.
 
 TestLibc65 (HCP65, 2026-10-23) has a harness of its own, [`TestLibc65/TestLibc65Context.cpp`]; it shares only the
 choice of processor ([`TestBaseLib65/TestTarget65.cpp`]) with the others.  Each test is a small C++ program in a
-string, built with the Libc65 units it names, BaseLib's [`CTrueMallocator`] (and [`CBankMallocator`] on the
-W65C816) and the start up.  The labels it uses that nothing defines must be exactly the list the test gives; the
-linker makes each a `stp`, so calling one stops the program.  The program writes its results as 32 bit values from
-0010:0000 and bytes from 0010:8000, and the host reads them back.  Memory is the default 2MB, so the heap is
-0008:0000 to 000F:FFFF.  A program that uses files gets the host file device in `Output/Host<target>`, emptied
-first.  Every test ends by asserting that the program made no access outside memory
-([`CAsm65Memory::NumBadAccesses`]).  The W65C816 gets 400 times the 65C64's instruction limit: with a 16 bit `int`
-and soft float in C++ it runs many more instructions for the same C++.
+string.  It is built with the start up, and linked with a library of the Libc65 units it names and BaseLib's
+[`CTrueMallocator`] (and [`CBankMallocator`] on the W65C816), from which a unit is linked only when something needs
+it.  The labels the program uses that nothing defines must be exactly the list the test gives; the linker makes each
+a `stp`, so calling one stops the program.
+
+The program writes its results as 32 bit values from 0010:0000 and bytes from 0010:8000, and the host reads them
+back.  Memory is the default 2MB, so the heap is 0008:0000 to 000F:FFFF.  A program that uses files gets the host
+file device in `Output/Host<target>`, emptied first.  Every test ends by asserting that the program made no access
+outside memory ([`CAsm65Memory::NumBadAccesses`]).
+
+The W65C816 gets 400 times the 65C64's instruction limit: with a 16 bit `int` and soft float in C++ it runs many more
+instructions for the same C++.
 
 It covers `<string.h>`, `<ctype.h>`, `<stdlib.h>` (conversions, [`rand`], [`qsort`], allocation, its overflow and
 fragmentation, banks, [`exit`], [`_Exit`], [`atexit`], [`abort`], [`signal`]), `<time.h>`, `<stdarg.h>`, the

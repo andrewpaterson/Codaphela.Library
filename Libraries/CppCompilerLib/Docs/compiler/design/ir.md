@@ -281,18 +281,24 @@ call on an object whose vtable store the optimiser sees loads a constant: the ca
 the next round.  Calls through function pointers held in objects stay indirect.
 
 **Interprocedural passes** ([`CIRInterprocedural`]) run over the unit before inlining, when optimising and inlining
-are on: [`CIRInterprocedural::SpecialiseConstantArguments`] gives a function only the unit calls a copy per constant
-its parameter gets (at most 3 values, 3 rounds); [`CIRInterprocedural::RemoveDeadArguments`] removes parameters
-never read; [`CIRInterprocedural::MarkNoWrites`] and, in a build with exceptions,
-[`CIRInterprocedural::MarkNoThrow`] mark functions optimistically and take marks back until nothing changes
-([`CIRInterprocedural::MarkOptimistically`]).  A function calling a nowrites function keeps what it knows of memory
-across the call; one testing a call of a nothrow function loses the test.  They reach the unit only through
-[`CIRUnitFunctions`], so they know nothing of C++ or the generated text.  A function whose IR stops verifying once
-inlined (a pass's mistake) keeps the code written for it before ([`CCPP65IRFrontEnd::InlineUnit`]), unless these
-passes changed what it calls ([`CIRInterprocedural::IsChanged`]): that code would call a static function's register
-entry no longer written, or pass a parameter the callee no longer takes, so the function is refused instead, with
-the verifier's reason ([`CCPP65IRFrontEnd::KeptCodeStale`]).  Before that check a program whose static
-function lost its unread parameters, and whose caller stopped verifying, failed to link (`#!case Diff08StaticCallBeforeLoop`;
+are on:
+
+- [`CIRInterprocedural::SpecialiseConstantArguments`] gives a function only the unit calls a copy for each constant
+  its parameter gets (at most 3 values, 3 rounds).
+- [`CIRInterprocedural::RemoveDeadArguments`] removes parameters never read.
+- [`CIRInterprocedural::MarkNoWrites`] and, in a build with exceptions, [`CIRInterprocedural::MarkNoThrow`] mark
+  functions optimistically and take marks back until nothing changes ([`CIRInterprocedural::MarkOptimistically`]).
+  A function calling a nowrites function keeps what it knows of memory across the call; one testing a call of a
+  nothrow function loses the test.
+
+The passes reach the unit only through [`CIRUnitFunctions`], so they know nothing of C++ or the generated text.
+
+A function whose IR stops verifying once inlined (a pass's mistake) keeps the code written for it before
+([`CCPP65IRFrontEnd::InlineUnit`]).  That isn't safe if these passes changed what it calls
+([`CIRInterprocedural::IsChanged`]): the code kept would call a static function's register entry that is no longer
+written, or pass a parameter the callee no longer takes.  So such a function is refused instead, with the verifier's
+reason ([`CCPP65IRFrontEnd::KeptCodeStale`]).  Before that check, a program whose static function lost its unread
+parameters, and whose caller stopped verifying, failed to link (`#!case Diff08StaticCallBeforeLoop`;
 [Differential Testing](differential.md) finding 8).
 
 **Across units** ([`CIRImports`]): each unit exports copies of its small functions (up to [`IR_IMPORT_INSTRUCTIONS`],
