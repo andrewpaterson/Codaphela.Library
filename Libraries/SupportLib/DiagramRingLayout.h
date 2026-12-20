@@ -85,7 +85,8 @@ struct SDiagramRingSpot
 
 typedef CArrayTemplate<SDiagramRingBox>		CArrayDiagramRingBoxes;
 typedef CArrayTemplate<SDiagramRingRect>	CArrayDiagramRingRects;
-typedef CArrayTemplate<SDiagramRingSpot>	CArrayDiagramRingSpots;
+//Large: its 4,350 spots are 139,200 bytes, more than an array counted in size holds on the W65C816.
+typedef CArrayLargeTemplate<SDiagramRingSpot>	CArrayDiagramRingSpots;
 typedef CArrayTemplate<SDiagramRingSegment>	CArrayDiagramRingSegments;
 
 
