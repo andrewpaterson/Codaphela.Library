@@ -549,6 +549,7 @@ void CSpriteMap::ClearCelBlitters(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: a sprite map and a tile layer draw their own cels; older than the lifetime parameter.
 Ptr<CImage> CSpriteMap::CreateViewportImage(ELifetime eLifetime, CInt32Rect* pcBoundingRect)
 {
 	size			uiWidth;

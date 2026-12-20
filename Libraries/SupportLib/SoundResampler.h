@@ -56,7 +56,7 @@ public:
 	void			Init(ESoundResample eResample, uint32 uiSampleRate, size uiZeroCrossings);
 	void			Class(void) override;
 
-	Ptr<CSound>			Modify(ELifetime eLifetime, Ptr<CSound> pSound) override;
+	Ptr<CSound>			Modify(ELifetime eLifetime, Ptr<CSound> pSource) override;
 	static lsize		GetResampledNumFrames(lsize uiNumFrames, uint32 uiSourceRate, uint32 uiDestRate);
 
 protected:

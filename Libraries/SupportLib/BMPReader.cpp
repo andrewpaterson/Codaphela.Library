@@ -476,6 +476,7 @@ bool BMPDecodePixels(CFileBasic* pcFile, lsize uiFileSize, SBMPInfo* psInfo, uin
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate, UnusedParameter: older than the lifetime parameter; the image readers keep one signature, as ReadImage calls them.
 Ptr<CImage> LoadBMP(ELifetime eLifetime, const char* szFilename, bool bAddDebug, const char* szObjectName)
 {
 	lsize			uiFileSize;

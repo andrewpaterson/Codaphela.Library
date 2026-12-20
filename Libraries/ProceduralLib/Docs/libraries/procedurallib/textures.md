@@ -111,11 +111,12 @@ curve varies a little across each face, which shows only when the raw value is b
 
 A material is a function that builds a graph and returns its top texture, not a class
 ([`ProceduralLib/SolidMaterials.h`]): MakeSolidMarble, MakeSolidWood, MakeSolidStone, MakeSolidRust, MakeSolidBricks,
-MakeSolidTiles, and MakeSolidWeathered(material, shape, seed), which pales the material along the shape's edges, puts
-earth in its hollows and moss in patches on what faces up. Each is sized for things a unit or so across and differs by
-its seed. Up is y, as in scenes and games (HCP65-Sculpt's `EditorPlan.txt` F7, 2026-12-19): wood's rings are round the y
-axis ([`SG_Axis`]), a brick's height is along y ([`CSolidBricks`]) and a slope starts facing y ([`CSolidSlope::Init`]);
-the front is +z. Their numbers are first guesses, to be tuned in HCP65-Sculpt.
+MakeSolidTiles, and MakeSolidWeathered(lifetime, material, shape, seed), which pales the material along the shape's
+edges, puts earth in its hollows and moss in patches on what faces up. Each takes first the lifetime of the textures it
+makes (`LT_Persistent` for a material kept, `LT_Transient` for one only shown). Each is sized for things a unit or so
+across and differs by its seed. Up is y, as in scenes and games (HCP65-Sculpt's `EditorPlan.txt` F7, 2026-12-19): wood's
+rings are round the y axis ([`SG_Axis`]), a brick's height is along y ([`CSolidBricks`]) and a slope starts facing y
+([`CSolidSlope::Init`]); the front is +z. Their numbers are first guesses, to be tuned in HCP65-Sculpt.
 
 [`ProceduralLib/SolidMaterialFile.h`] keeps a material as a configuration: the graph in a file, with no C++ written
 out.  WriteSolidMaterial writes the graph under

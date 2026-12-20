@@ -146,6 +146,7 @@ bool SetFromText(CTextParser* pcTextParser, Ptr<CImage> pImport, CChars* pszRawF
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedParameter: the image readers keep one signature, as ReadImage calls them.
 Ptr<CImage> LoadRAD(ELifetime eLifetime, const char *szFilename, bool bAddDebug, const char* szObjectName)
 {
 	CTextParser		cTextParser;

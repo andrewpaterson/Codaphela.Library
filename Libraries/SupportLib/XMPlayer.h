@@ -215,6 +215,7 @@ public:
 	void			SetGain(float64 fGain);
 	lsize			Render(float64* pfStereo, lsize uiNumFrames);
 	lsize			Render(int16* piStereo, lsize uiNumFrames);
+	//noinspection UnusedLibraryFunction: library API: tests and other programs call it, which the analysed solutions don't build.
 	Ptr<CSound>		RenderSong(ELifetime eLifetime, EPrimitiveType eType = PT_int16, lsize uiMaxFrames = 0);
 	lsize			SkipTick(void);
 

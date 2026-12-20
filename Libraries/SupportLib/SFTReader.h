@@ -30,6 +30,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //An image, or a container's images combined (SFTCommon.h).  NULL if it isn't an SFT image or container of this layout
 //(SFT_VERSION), or is cut short.  A pixel is its palette's colour (the container's palette before the image), or with
 //none SFTColour32's.
+//noinspection UnusedLibraryFunction: library API: tests and other programs call it, which the analysed solutions don't build.
 Ptr<CImage> LoadSFT(ELifetime eLifetime, char* szFilename, bool bAddDebug = false);
 
 //The record at the file's position.  psColours is the palette the image's pixels are in (NULL for none); a pixel that

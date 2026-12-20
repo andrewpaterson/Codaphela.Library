@@ -26,7 +26,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "Image.h"
 
 
-Ptr<CImage> LoadRAD(ELifetime eLifetime, const char *szPathName, bool bAddDebug = false, const char* szObjectName = NULL);
+Ptr<CImage> LoadRAD(ELifetime eLifetime, const char *szFilename, bool bAddDebug = false, const char* szObjectName = NULL);
 bool LoadRAW(char* szFilename, Ptr<CImage> pImage);
 
 

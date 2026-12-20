@@ -71,6 +71,7 @@ public:
 	bool			GetTextBounds(char* szUTF8, STrueTypePixelBounds* psBounds);
 
 	Ptr<CImage>		RasteriseGlyph(ELifetime eLifetime, int iGlyph, int* piLeft, int* piTop);
+	//noinspection UnusedLibraryFunction: library API: tests and other programs call it, which the analysed solutions don't build.
 	Ptr<CImage>		RasteriseText(ELifetime eLifetime, char* szUTF8, int* piOriginX, int* piOriginY);
 	bool			DrawText(Ptr<CImage> pDest, float32 fX, float32 fY, char* szUTF8, CImageColour* pcColour);
 

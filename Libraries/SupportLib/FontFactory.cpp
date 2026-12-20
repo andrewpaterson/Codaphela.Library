@@ -156,6 +156,7 @@ Ptr<CFont> CFontFactory::Generate(ELifetime eLifetime, CFontImportParameters* pc
 	cDivider.Init(eLifetime, pImage);
 	cDivider.GenerateFromNumbers(&cNumbers);
 	cDivider.CopyCellsTo(&cCels);
+	cDivider.Kill();
 
 	pDescription = OLMalloc<CFontDescription>(eLifetime, pcImportParams->FontName(), pcCreationParams->miSpaceWidth, pcCreationParams->miAscent, pcCreationParams->miDescent, pImage->GetWidth(), pImage->GetHeight());
 

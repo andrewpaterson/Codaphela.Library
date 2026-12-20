@@ -65,6 +65,7 @@ public:
 	float64			GetSample(lsize uiFrame, size uiChannelIndex);
 	bool			GetSamples(size uiChannelIndex, lsize uiFirstFrame, lsize uiNumFrames, float64* pfDest);
 	lsize			Play(size uiChannelIndex, lsize uiPosition, lsize uiNumFrames, float64* pfDest);
+	//noinspection UnusedLibraryFunction: library API: tests and other programs call it, which the analysed solutions don't build.
 	Ptr<CSound>		ToSound(ELifetime eLifetime);
 
 	static lsize		GetLoopedFrame(lsize uiFrame, lsize uiNumFrames, lsize uiLoopFrame);

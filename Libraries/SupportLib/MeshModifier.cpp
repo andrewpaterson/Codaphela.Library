@@ -288,6 +288,7 @@ static void MeshModifierCopyMeshDetails(CMesh* pcOutput, CMesh* pcMesh)
 // that stay.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection LongFunction: older than the lifetime parameter; split it when it is next changed for itself.
 Ptr<CMesh> CMeshModifier::BuildFromFaces(ELifetime eLifetime, CMesh* pcMesh, SMeshRebuild* psRebuild)
 {
 	Ptr<CMesh>					pOutput;

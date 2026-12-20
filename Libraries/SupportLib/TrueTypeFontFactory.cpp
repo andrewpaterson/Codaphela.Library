@@ -563,6 +563,7 @@ void CTrueTypeFontFactory::CopyGlyph(Ptr<CImage> pImage, int iGlyph, CSubImage* 
 // and makes a font of them.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: the programs' own font makers add their own steps to it; older than the lifetime parameter.
 Ptr<CFont> ReadTrueTypeFont(ELifetime eLifetime, const char* szFontFilename, const char* szName, float32 fPixelSize, EColourOrder eOrder)
 {
 	CTrueTypeFont			cTrueTypeFont;

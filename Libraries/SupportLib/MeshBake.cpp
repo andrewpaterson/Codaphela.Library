@@ -542,6 +542,7 @@ static Ptr<CImage> MeshBakeImage(ELifetime eLifetime, CArrayMeshBakeTexel* pasTe
 // A mesh with no face in the layer is white, and flat along z.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DataClump, LongParameterList: older than the lifetime parameter, which is a helper's first.
 static Ptr<CImage> MeshBake(ELifetime eLifetime, CMesh* pcMesh, int iLayer, CSolidTexture* pcTexture, int iWidth, int iHeight, ARGB32* pauiTints, SMeshBakeSettings* psSettings, bool bNormals, Ptr<CImage>& pNormals)
 {
 	CMeshBakeRegion	cRegion;
@@ -951,6 +952,7 @@ Ptr<CMesh> CMeshBake::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 	mpImage = pMaterial->GetImage(MI_Diffuse)->mpImage;
 	mpNormals = pMaterial->GetImage(MI_Bump)->mpImage;
 
+	//noinspection RepeatedExpression: each modifier makes its output and copies its input into it, two calls.
 	pOutput = OLMalloc<CMesh>(eLifetime);
 	pOutput->CopyFrom(&pMesh);
 	pOutput->mcMaterials.mbInUse = true;

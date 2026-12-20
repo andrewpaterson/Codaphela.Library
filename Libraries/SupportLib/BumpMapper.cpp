@@ -192,6 +192,7 @@ Ptr<CImage> ConvertHeightMapTo(ELifetime eLifetime, bool bNormalMap, bool bUVMap
 	SFloat32Vec3	sNormal;
 	Ptr<CImage>		pImageDest;
 
+	//noinspection RepeatedExpression: an image made and given its size, two calls each place reads plainly as they are.
 	pImageDest = OLMalloc<CImage>(eLifetime);
 	pImageDest->BeginChange();
 	pImageDest->SetSize(pImageSource->GetWidth(), pImageSource->GetHeight());

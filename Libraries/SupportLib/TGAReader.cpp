@@ -405,6 +405,7 @@ bool TGADecodePixels(CFileBasic* pcFile, STGAInfo* psInfo, uint8* puiRGBA)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedParameter: the image readers keep one signature, as ReadImage calls them.
 Ptr<CImage> LoadTGA(ELifetime eLifetime, const char* szFilename, bool bAddDebug, const char* szObjectName)
 {
 	lsize			uiFileSize;

@@ -153,6 +153,7 @@ ETristate GetFontGlyphs(CTextParser* pcTextParser, Ptr<CFontDescription>& pDescr
 // every pixel is the colour, those of no opacity too.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DataClump: a colour given as its three bytes, as FontReader is.
 static Ptr<CImage> FontImageFromOpacity(ELifetime eLifetime, Ptr<CImage> pGrey, uint8 uiRed, uint8 uiGreen, uint8 uiBlue)
 {
 	Ptr<CImage>		pImage;

@@ -96,6 +96,7 @@ int TurnedGlyphOffset(EFontTurn eTurn, int x, int y, int iGlyphWidth, int iImage
 //A font of the printable ASCII characters of the TrueType file szFontFilename, fPixelSize high and called szName: white, to
 //be coloured as it's drawn (CFontColours), its image in eOrder, a window's colour order.  NULL, with the error logged, if
 //the file can't be read as a font.
+//noinspection DataClump, UnusedLibraryFunction: library API: tests and other programs call it, which the analysed solutions don't build.
 Ptr<CFont>	ReadTrueTypeFont(ELifetime eLifetime, const char* szFontFilename, const char* szName, float32 fPixelSize, EColourOrder eOrder);
 
 

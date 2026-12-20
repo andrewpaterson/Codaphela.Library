@@ -551,6 +551,7 @@ lsize CModPlayer::Render8(SModUnsigned8* psOut, lsize uiNumFrames)
 // the song as float64s).  NULL if there isn't the memory.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: the MOD and XM players share no base to write it once in.
 Ptr<CSound> CModPlayer::RenderSong(ELifetime eLifetime, EPrimitiveType eType, lsize uiMaxFrames)
 {
 	float64*	pfStereo;

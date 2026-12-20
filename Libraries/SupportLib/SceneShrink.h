@@ -57,6 +57,7 @@ bool	ShrinkMeshToFaces(Ptr<CMeshEditor> pEditor, int iTarget, float32 fWeights, 
 
 //A material's image made no more than iSize across or down, keeping its shape, and its mip levels made again from it if it
 //had any.  False if it was that small already.
+//noinspection UnusedLibraryFunction: library API: tests and other programs call it, which the analysed solutions don't build.
 bool	ShrinkMaterialImage(ELifetime eLifetime, CMaterialImage* pcImage, int iSize);
 
 

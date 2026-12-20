@@ -317,6 +317,7 @@ bool CTrueTypeRasteriser::GetTextBounds(char* szUTF8, STrueTypePixelBounds* psBo
 // outline, such as space.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: a glyph and a run of text are laid out differently; older than the lifetime parameter.
 Ptr<CImage> CTrueTypeRasteriser::RasteriseGlyph(ELifetime eLifetime, int iGlyph, int* piLeft, int* piTop)
 {
 	STrueTypePixelBounds	sBounds;
