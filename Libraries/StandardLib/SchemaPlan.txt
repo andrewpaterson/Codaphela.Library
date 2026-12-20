@@ -1,5 +1,5 @@
-Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); a plan of its own, the database evolver part of it, not part of HCP65-Sculpt's EditorPlan.txt or its stages (the user 2026-12-20); Q1 and Q5 answered 2026-12-20 (a major and a minor version), Q4 and Q7 (a schema object, its format frozen), Q2 (every class checked at open), Q3 (a class ID the store's schema object gives, in each record in place of the name: the class's type number, made stable), Q8 (one numbering for a layered stack, which follows); Q6 open
-Waiting on the user: when to come back to it, and Q6
+Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); a plan of its own, the database evolver part of it, not part of HCP65-Sculpt's EditorPlan.txt or its stages (the user 2026-12-20); Q1 and Q5 answered 2026-12-20 (a major and a minor version), Q4 and Q7 (a schema object, its format frozen), Q2 (every class checked at open), Q3 (a class ID the store's schema object gives, in each record in place of the name: the class's type number, made stable), Q8 (one numbering for a layered stack, which follows), Q6 (evolution rules written by hand, given a changed class's old fields as a map); Q9 to Q12 open, the evolver's
+Waiting on the user: when to come back to it, and Q9 to Q12
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
 =====================================================================================
@@ -109,8 +109,21 @@ S5. Docs (codabase.md, objects.md) and tests: create and reopen; a field gained,
     layered stack with one mismatched layer; a database with no schema refused.  TestStandardLib, TestWindowLib and
     TestSupportLib; the 65 suites at the next sweep, since StandardLib runs on the HCP65.
 S6. The database evolver: a separate program that walks a database or described file of an older version and writes
-    it as the new version, answering each new field's value however costly that is.  Planned in detail when the user
-    comes back to this plan; Q1, Q5 and Q6 shape it.
+    it as the new version, answering each new field's value however costly that is.  The user, 2026-12-20:
+    "Evolution rules are written by hand.  Evolution is run against the whole database in a separate process.  A
+    class that has changed will pass it's bytes (as a map of fields from the previous schema) into the evolution rule
+    so that they can be rejigged to fit the new class schema before being saved."  So:
+    - It runs as a process of its own over a whole database (or level file), never as a program opens one.
+    - It reads each record by the old schema object.  A record whose class is the same in both schemas is written as
+      it is.  A record whose class has changed is handed to that class's evolution rule as a map of its fields as the
+      old schema describes them, each field's name to its old value; the rule gives the fields of the class as it is
+      now their values from the map, and the object is then saved by the new schema.
+    - A rule is written by hand for each changed class: nothing is matched by name, defaulted or zeroed for it
+      (EditorPlan.txt's E28), though a rule may copy a field across itself.
+    - What a class's own Save wrote is in the map as the block's bytes with the block's version, the schema
+      describing no more of it than that (E36), so the rule of a class whose block changed reads the old bytes itself:
+      the old reading code lives in the rule, and only for a class whose block has changed (Q6).
+    Q9 to Q12 are what this leaves to settle.
 S7. The major and minor version in described object files' headers (Q5), and the programs' refusals naming them.  A
     program that refuses a file or database says which major version it was written with, which this program reads,
     and that the evolver brings it over; another minor version refuses nothing.  The first such message is
@@ -174,6 +187,17 @@ Q8. How the layers of a layered stack number their classes (Q3's IDs).  (a) Each
 Q6. How the evolver reads an old hand-written block (below).  (a) The evolver keeps each old version's reading code,
     per class and per version.  (b) Classes describe what their blocks hold, so the evolver reads them as it reads
     fields.  (c) Hand-written blocks are replaced by declared fields over time.
+    Answered 2026-12-20 by the user's design of the evolver (S6): evolution rules are written by hand and given a
+    changed class's old fields as a map, so an old block is the map's bytes, which the rule reads: (a)'s old reading
+    code, kept in the rule of each class whose block changed and nowhere else.  (c), put to the user as the
+    recommendation, isn't needed for it; a class may still move what it writes by hand to declared fields, which makes
+    its later rules simpler.
+Q9. Whether the evolver writes a new database beside the old one, or changes the old one where it is.  Open.
+Q10. Where a class's evolution rule is written: on the class, or in the evolver program.  Open.
+Q11. A database several major versions old: each version's rules run in turn, or a rule from each old version
+    straight to the newest.  Open.
+Q12. What a rule may look at besides its own object's map (other objects, old or new), for a value that takes working
+    out.  Open.
 
 
 Settled for described files, and the problems they bring here (EditorPlan.txt E35 and E36, 2026-12-20)
