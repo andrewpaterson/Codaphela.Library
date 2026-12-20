@@ -64,6 +64,7 @@ void CDockDrag::Init(Ptr<CDockManager> pManager, CDockState* pcState)
 //////////////////////////////////////////////////////////////////////////
 void CDockDrag::Class(void)
 {
+	//noinspection RepeatedExpression: each class declares its own fields; the mark and a manager are the same by chance.
 	Transient();  //The UI is built by code: never saved.
 	M_Pointer(mpManager);
 	U_Pointer(mpcState);

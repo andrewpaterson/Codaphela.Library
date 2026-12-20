@@ -1,6 +1,5 @@
-Status: in progress 2026-12-20 — steps 1 to 4 and 3a built, step 5's marks built
-Next: step 5's rooting of Sculpt's database object (question 2), then step 5a
-Waiting on the user: question 2 (how Sculpt's database object reaches the root)
+Status: in progress 2026-12-20 — steps 1 to 5 and 3a built
+Next: step 5a
 
 Transient objects, the second part: the UI, and objects of saveable classes
 ===========================================================================
@@ -325,7 +324,7 @@ Steps
      apps, CSculptNodes and the like), found by walking each repository's classes up to CObject.  With them, each
      program's database objects are checked for their holder, and added to the root where the app alone holds them
      (decision 24).  The IDE's checks and LogiCim's and Sculpt's builds and tests run with it.
-     Built 2026-12-20 (the marks; decision 24's rooting waits on question 2).  A class's chain is followed through
+     Built 2026-12-20.  A class's chain is followed through
      the base Class() its Class() calls: a top UI class is one whose chain reaches no other UI class, a UI class one in
      a window library or a program's app folder, or whose chain reaches one.  81 marked: WindowLib's 44,
      VulkanWindowLib's CVulkanCanvasPainter, the IDE's 16, LogiCim's app's 4 (CLogicimCircuit among them: its circuits
@@ -344,6 +343,16 @@ Steps
      IDE's checks, 840 of 842; testbaselib-run and testbaselib-breakpoint time out, on TestHCP65Lib's card of
      2026-12-16, older than the kernal's changes of 2026-12-18 (debug-kernal-seldom, on a card built now, runs the
      same emulator and passes): not yet run again on a card made by a whole TestHCP65Lib run.
+     Decision 24's look at each program: the IDE, LogiCim, the emulator and the tester keep no database objects (their
+     files are text, XML and cards); Sculpt's is its material.  Its page keeps one CSculptDocument from Init, named
+     for Sculpt files, made persistent and added to the root (question 2's (a)).  Each step of the history kept or
+     shown sets its graph, displacement, spheres and the user's modifiers in it (CSculptPage::KeepDocument), the
+     modifiers its own persistent CSculptModifiers, made again only when the stack's differ, the steps' being the
+     page's (transient); Save sets the panel's settings and the view in it and writes it.  Open's read takes its place
+     (CObjects::AllocateReplacingNamed: the root's and the page's pointers follow).  TestSculptPageDocument, and the
+     spheres and file tests' checks, test it (TestSculptLib 1,141).  Left: the spheres a step of the history holds
+     after a Clear or an undo, persistent and held by the transient steps alone, would be reported at a flush were a
+     Codabase kept; none is.
  5a. Save and Load (decision 16), once step 5 has marked the classes.  The IsTransient test at the start of
      SaveManaged and LoadManaged; Write's own refusal stays, for its message.  CPointer::Load's callers are traced,
      and it gets the test or goes through LoadManaged.  Then, by script, the Save and Load overrides that return
@@ -406,6 +415,7 @@ Questions for the user
      today.  (b) Teach the 65 compiler's inliner to inline a function whose body only calls another and returns its
      result (CppCompilerLib work, its own plan).  (c) Write each OP and OT allocator's body out in full, as the OL
      one is, giving up decision 22 (three times the template code on every target).
+     Answered 2026-12-20: (b).  The inliner is CppCompilerLib's own plan, not this one's; step 7 doesn't wait for it.
   2. (Step 5, decision 24.)  How Sculpt's database object reaches the root.  Today the material's graph, the shapes
      dropped and the user's modifiers are held only by transient objects (the node editor, the page, the history's
      steps), and a CSculptDocument is made only while a file is written or read.  Nothing is reported now, as no
@@ -415,6 +425,7 @@ Questions for the user
      The document stops being made at save time; about a dozen assignments.  (b) The page adds each database
      object to the root as it takes it and removes it as it lets go: no document kept, three kinds of object to keep
      in step.  (c) Leave it until a program keeps a Codabase, noted here.
+     Answered 2026-12-20: (a).
 
 
 Not covered
