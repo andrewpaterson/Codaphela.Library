@@ -1,5 +1,5 @@
-Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); a plan of its own, the database evolver part of it, not part of HCP65-Sculpt's EditorPlan.txt or its stages (the user 2026-12-20); Q1 and Q5 answered 2026-12-20 (a major and a minor version), Q4 and Q7 (a schema object, its format frozen), Q2, Q3 and Q6 open
-Waiting on the user: when to come back to it, and Q2, Q3 and Q6
+Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); a plan of its own, the database evolver part of it, not part of HCP65-Sculpt's EditorPlan.txt or its stages (the user 2026-12-20); Q1 and Q5 answered 2026-12-20 (a major and a minor version), Q4 and Q7 (a schema object, its format frozen), Q2 (every class checked at open); Q3 and Q6 open
+Waiting on the user: when to come back to it, and Q3 and Q6
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
 =====================================================================================
@@ -105,6 +105,9 @@ Q1. Where the version number comes from.  (a) The program gives it when it makes
     (a hash), and who raises the minor version.
 Q2. When classes are checked.  (a) All of them at open, so a mismatch fails before anything loads.  (b) Each one when
     an object of it is first loaded, which fails part way through.
+    Answered 2026-12-20: (a), every class in the schema object, as level files are checked.  A class the database
+    holds but the program no longer has fails the open too, even if nothing would load it: removing a class from the
+    code means evolving every database that stored one.
 Q3. Records keep their class name as text.  (a) Yes, byte for byte as now.  (b) The class's index in the schema
     instead: smaller records, but a format change of its own.
 Q4. Where the schema lives.  (a) A durable file of its own in the database's folder.  (b) A reserved record inside
