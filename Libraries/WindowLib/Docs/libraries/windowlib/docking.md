@@ -265,16 +265,19 @@ its area is known.
 
 ## Look
 
-Docking looks like IntelliJ IDEA's Islands theme (its default since 2025.3).  Each group, the empty document well and
-an auto hide flyout is an island with a background of its own ([`TC_DockIsland`], the editor's colour) and corners
-rounded ([`TM_DockIslandRadius`], 10 as IntelliJ's) by a [`CRoundedCorners`] laid over it, which fills what lies
-outside each quarter circle with the dock area's background and takes no clicks.  The area's background
-([`TC_DockBackground`], the toolbar's grey in the Jewel theme) shows between the islands: the sashes are its colour
-([`TC_DockSash`], [`TM_DockSashSize`] 5, IntelliJ's gap) and the main area keeps a margin of it round its tree, inside
-the auto hide strips ([`TM_DockIslandMargin`]).  Inactive title bars are the island's colour; the active one is
-highlighted.  The code editor's gutter is the editor's colour ([`TC_Gutter`]), so the editor's island is one colour to
-its edge.  A [`CSplitContainer`] inside a pane has its own sash ([`TC_SplitSash`], [`TM_SplitSashSize`]), so it isn't
-a gap.  Floating windows have no margin; a floated group's corners are rounded inside the window's frame.
+Docking looks like IntelliJ IDEA's Islands theme (its default since 2025.3):
+
+- Each group, the empty document well and an auto hide flyout is an island with a background of its own
+  ([`TC_DockIsland`], the editor's colour).
+- An island's corners are rounded ([`TM_DockIslandRadius`], 10 as IntelliJ's) by a [`CRoundedCorners`] laid over it.
+  It fills what lies outside each quarter circle with the dock area's background and takes no clicks.
+- The area's background ([`TC_DockBackground`], the toolbar's grey in the Jewel theme) shows between the islands.  The
+  sashes are its colour ([`TC_DockSash`], [`TM_DockSashSize`] 5, IntelliJ's gap), and the main area keeps a margin of
+  it round its tree, inside the auto hide strips ([`TM_DockIslandMargin`]).
+- Inactive title bars are the island's colour; the active one is highlighted.
+- The code editor's gutter is the editor's colour ([`TC_Gutter`]), so the editor's island is one colour to its edge.
+- A [`CSplitContainer`] inside a pane has its own sash ([`TC_SplitSash`], [`TM_SplitSashSize`]), so it isn't a gap.
+- Floating windows have no margin; a floated group's corners are rounded inside the window's frame.
 
 Every colour and size is the window theme's ([`CWindowTheme::GetColour`] with the `TC_Dock` colours,
 [`CWindowTheme::GetMetric`] with the `TM_Dock` metrics).
