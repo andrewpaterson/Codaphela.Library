@@ -250,18 +250,22 @@ change what the compiler makes:
 | `noinline` | On a function: it is never inlined into its callers, wherever the attribute is written (`#!case TestCPP816NoInline`), and on any of its declarations, as in g++ and Clang. |
 | `weak` | On a function, on any of its declarations: its label is weak (`.weak`), so a definition of it in another unit takes its place when the program is linked.  So it is never inlined, and nothing its body does is assumed of a call (that it writes no memory, that it doesn't throw), as in g++.  Libc65's replaceable `operator new` and `operator delete` are defined this way, so a program's own replace them ([replacement.functions]). |
 
-Every other attribute is taken and does nothing ([dcl.attr.grammar] p5): `noreturn`,
-`carries_dependency`, `fallthrough`, `nodiscard` and `maybe_unused` among the standard ones (`#!case
-DclAttributeNoreturn`, `#!case DclAttributeUnknownIgnored`), and g++'s `packed`, `aligned`,
-`always_inline`, `section`, and the Microsoft compiler's `align`, `dllexport` and the rest.  So a
-class's layout is changed only by `alignas` and [`#pragma pack`](#pragma-pack), never by an
-attribute.  `#!case TestCPPExtensionsAttributes` runs a global marked `used` in each spelling; a
-weak function replaced by another unit's, called through a pointer and directly, and kept
-without it; and classes with `packed` and `aligned` that are the size and alignment they are
-without.  `#!case TestCPPExtensionsAttributesAnyDeclaration` says `noinline` and `weak` only on a
-function's definition, or only on a declaration after its first, and finds the calls kept and the
-label weak.  g++'s asm labels, `int f(void) __asm__("_f");`, are taken and ignored too: the function
-keeps its own label.
+Every other attribute is taken and does nothing ([dcl.attr.grammar] p5).  Among the standard ones
+these are `noreturn`, `carries_dependency`, `fallthrough`, `nodiscard` and `maybe_unused`
+(`#!case DclAttributeNoreturn`, `#!case DclAttributeUnknownIgnored`).  Among the others they are
+g++'s `packed`, `aligned`, `always_inline` and `section`, and the Microsoft compiler's `align`,
+`dllexport` and the rest.  So a class's layout is changed only by `alignas` and
+[`#pragma pack`](#pragma-pack), never by an attribute.  g++'s asm labels,
+`int f(void) __asm__("_f");`, are taken and ignored too: the function keeps its own label.
+
+Two tests check what attributes do and don't do:
+
+- `#!case TestCPPExtensionsAttributes` runs a global marked `used` in each spelling.  It runs a
+  weak function replaced by another unit's, called through a pointer and directly, and kept without
+  it.  It has classes with `packed` and `aligned` that are the size and alignment they are without.
+- `#!case TestCPPExtensionsAttributesAnyDeclaration` says `noinline` and `weak` only on a
+  function's definition, or only on a declaration after its first.  It finds the calls kept and the
+  label weak.
 
 `__extension__`, which g++'s headers put before declarations and expressions, is ignored.
 
@@ -348,15 +352,19 @@ refuses.
 <!-- tests TestCPPExtensionsAsm -->
 
 `asm("text");` (or `__asm__`, with `volatile` after it or not) in a function's body is assembly
-([dcl.asm] p1 leaves its meaning to the implementation).  The text, its adjacent narrow strings
-joined, becomes a routine of its own, written after the unit's functions, which the statement
-calls; its lines are split at each newline and at each `;`.  On the W65C816 the routine starts
-with A and X 16 bits wide (`.width (A, X), 16`) and ends with `rtl`; on the 65C64 it ends with
-`ret`.  The compiler takes it as a call of a function it can't see, which may change what any
-call may ([Calling Conventions](calling.md)) and keeps what a call keeps.  The assembly is apart
-from the function's code, so it can't name the function's locals, and what it leaves in the
-registers is lost.
-`#!case DclAsmStatements` has statements of joined strings and `asm volatile`;
+([dcl.asm] p1 leaves its meaning to the implementation).
+
+The text, its adjacent narrow strings joined, becomes a routine of its own, written after the
+unit's functions, which the statement calls.  Its lines are split at each newline and at each `;`.
+On the W65C816 the routine starts with A and X 16 bits wide (`.width (A, X), 16`) and ends with
+`rtl`; on the 65C64 it ends with `ret`.
+
+The compiler takes the statement as a call of a function it can't see, which doesn't throw.  The
+call may change what any call may ([Calling Conventions](calling.md)) and keeps what a call keeps.
+The assembly is apart from the function's code, so it can't name the function's locals, and what
+it leaves in the registers is lost.
+
+`#!case DclAsmStatements` has statements of joined strings and `asm volatile`.
 `#!case TestCPPExtensionsAsm` checks the routine's code and its call on both processors (a line
 after a `;` keeps the space that followed it).
 

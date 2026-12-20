@@ -518,12 +518,13 @@ LambdaNotAssignableRefused LambdaAsTemplateArgument LambdaCombined ExprLambdaMov
 ExprLambdaMoveOnlyCaptureCopyRefused -->
 
 A closure has a copy constructor and a move constructor, each copying or moving the captured copies
-member by member, and a destructor that destroys them; it has no default constructor, and its copy
-assignment is deleted ([expr.prim.lambda] p20, p21).  So a closure is copied, `auto g = f`, and the
-copy has its own captured copies, made by their copy constructors; both are destroyed at the end of
-their scope with the objects they hold (`#!case LambdaCopyAndDestroy`,
-`#!case LambdaCopiedAndStored`).  A closure that holds an object that can only be moved can be
-moved, `static_cast<decltype(f)&&>(f)`, which moves the object
+member by member.  It has a destructor that destroys them.  It has no default constructor, and its
+copy assignment is deleted ([expr.prim.lambda] p20, p21).
+
+So a closure is copied, `auto g = f`, and the copy has its own captured copies, made by their copy
+constructors.  Both are destroyed at the end of their scope with the objects they hold
+(`#!case LambdaCopyAndDestroy`, `#!case LambdaCopiedAndStored`).  A closure that holds an object
+that can only be moved can be moved, `static_cast<decltype(f)&&>(f)`, which moves the object
 (`#!case ExprLambdaMoveOnlyCaptureMoved`), but not copied
 (`#!case ExprLambdaMoveOnlyCaptureCopyRefused`).  `decltype(f) g;` and `g = f;` are refused
 (`#!case LambdaNotDefaultConstructibleRefused`, `#!case LambdaNotAssignableRefused`).
@@ -626,15 +627,17 @@ base `B` (`#!case CallThisAdjusted`).  A non-`const` member function can't be ca
 object (`#!case CallConstObjectNonConstMemberRefused`).
 
 A call of a virtual function named without qualification, through a pointer, a reference or
-`this`, calls the final overrider of the object's dynamic type ([expr.call] p1): through a
-reference to a base, a `const` reference, an rvalue reference, a reference member and a reference
-made from a pointer, `f()` calls the most derived class's (`#!case CallVirtualThroughReference`).
-A virtual operator called through a reference is as virtual: `rb + 10`, `-rb` and `rb[5]`
-(`#!case CallVirtualOperatorThroughReference`).  A qualified name, `pb->B::f()` or `B::f()` in a
-derived class's member function, calls that class's function and isn't virtual.  An object, as
-opposed to a pointer or reference, is its own class however it was made: `B b = e; b.f()` and
-`static_cast<B>(e).f()` call `B::f` (`#!case CallVirtualAndQualified`).  How a virtual call finds
-its function is on [Objects at Run Time](objects.md#virtual-calls).
+`this`, calls the final overrider of the object's dynamic type ([expr.call] p1).  So `f()` calls
+the most derived class's through a reference to a base, a `const` reference, an rvalue reference,
+a reference member and a reference made from a pointer (`#!case CallVirtualThroughReference`).  A
+virtual operator called through a reference is as virtual: `rb + 10`, `-rb` and `rb[5]`
+(`#!case CallVirtualOperatorThroughReference`).
+
+A qualified name, `pb->B::f()` or `B::f()` in a derived class's member function, calls that
+class's function and isn't virtual.  An object, as opposed to a pointer or reference, is its own
+class however it was made: `B b = e; b.f()` and `static_cast<B>(e).f()` call `B::f`
+(`#!case CallVirtualAndQualified`).  How a virtual call finds its function is on
+[Objects at Run Time](objects.md#virtual-calls).
 
 ### Results
 
@@ -766,16 +769,19 @@ MemberAccessAmbiguousBaseOnThisRefused MemberCallAmbiguousBaseRefused
 MemberCallAmbiguousBaseOnThisRefused -->
 
 A member found in a base class is the member of the object's base subobject ([expr.ref] p5).
-Where the name is found in two subobjects, as a non-static member of a base the class has twice
-through two paths, the access is ambiguous and refused: `d.a`, `d.f()`, and `a` and `f()` inside
-`D`'s member function (`#!case MemberAccessAmbiguousBaseRefused`,
+
+A name may be found in two subobjects, as a non-static member of a base the class has twice
+through two paths.  Then the access is ambiguous and refused: `d.a`, `d.f()`, and `a` and `f()`
+inside `D`'s member function (`#!case MemberAccessAmbiguousBaseRefused`,
 `#!case MemberAccessAmbiguousBaseOnThisRefused`, `#!case MemberCallAmbiguousBaseRefused`,
 `#!case MemberCallAmbiguousBaseOnThisRefused`).  Qualifying the name by the path picks the
-subobject: `d.B::a` and `d.C::a` are two members, `p->C::f()` calls `f` on the `C` path's `A`
-(`#!case MemberAccessQualifiedBases`).  A member of a virtual base is one member however many paths
-reach it, and a static member is never ambiguous: `e.a` through two virtual bases and `d.s()`
-through two non-virtual ones are taken (`#!case MemberAccessRepeatedBase`).  How the name is looked
-up in the bases is on [Derived Classes](derived.md).
+subobject: `d.B::a` and `d.C::a` are two members, and `p->C::f()` calls `f` on the `C` path's `A`
+(`#!case MemberAccessQualifiedBases`).
+
+A member of a virtual base is one member however many paths reach it, and a static member is never
+ambiguous: `e.a` through two virtual bases and `d.s()` through two non-virtual ones are taken
+(`#!case MemberAccessRepeatedBase`).  How the name is looked up in the bases is on
+[Derived Classes](derived.md).
 
 ## Increment and decrement
 

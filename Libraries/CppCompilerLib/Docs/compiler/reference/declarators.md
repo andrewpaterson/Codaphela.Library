@@ -310,19 +310,28 @@ qualifiers choose among overloads is on [Overloading](overloading.md).
 <!-- tests TestCPP65GeneratorFunctionDeclarations -->
 
 `#!case TestCPP65GeneratorFunctionDeclarations` checks the rules a declaration of a function must
-keep, each breach refused with its own message.  Those of this clause: the same function declared
-again with another return type; a default argument given twice, or a parameter without one after a
-parameter with one; `const` or `volatile` on a function that isn't a member; `&` and `&&` on some
-overloads of a list and not others; a function's `auto` returns giving different types; a function
-deleted after its first declaration; `= default` on what isn't a special member function, or with
-a default argument.  It also checks rules of other clauses: the forms of `operator new` and
-`operator delete` ([Basic Concepts](basic.md)); operator functions' parameters and default
-arguments ([Overloading](overloading.md)); a literal operator's parameters
-([Lexical Conventions](lexical.md)); a parameter or result of an abstract class
-([Derived Classes](derived.md)); two `extern "C"` functions of one name with different parameters
-([Declarations](declarations.md)); a function defined in a namespace that doesn't enclose its
-declaration; and member initialisers ([Special Member Functions](special.md)).  A conversion
-function outside a class is refused as something the compiler doesn't support.
+keep, each breach refused with its own message.  Those of this clause:
+
+- the same function declared again with another return type;
+- a default argument given twice, or a parameter without one after a parameter with one;
+- `const` or `volatile` on a function that isn't a member;
+- `&` and `&&` on some overloads of a list and not others;
+- a function's `auto` returns giving different types;
+- a function deleted after its first declaration;
+- `= default` on what isn't a special member function, or with a default argument.
+
+It also checks rules of other clauses:
+
+- the forms of `operator new` and `operator delete` ([Basic Concepts](basic.md));
+- operator functions' parameters and default arguments ([Overloading](overloading.md));
+- a literal operator's parameters ([Lexical Conventions](lexical.md));
+- a parameter or result of an abstract class ([Derived Classes](derived.md));
+- two `extern "C"` functions of one name with different parameters
+  ([Declarations](declarations.md));
+- a function defined in a namespace that doesn't enclose its declaration;
+- member initialisers ([Special Member Functions](special.md)).
+
+A conversion function outside a class is refused as something the compiler doesn't support.
 
 ## Default arguments
 
@@ -362,19 +371,24 @@ A default argument may not use:
 Later declarations in the same scope may add default arguments to a function that isn't a template,
 each parameter's default given once (p4): `int Later(int a, int b);` then
 `int Later(int a, int b = 5);`, and `More` given `c`'s then `b`'s (`#!case DclDefaultArguments`).  A
-default given again, even the same, is refused (`#!case DclDefaultArgumentTwiceRefused`).  A
-declaration in a block may give other defaults, which C++14 uses for the calls in that block only,
-as declarations in different scopes have different defaults.  The compiler uses them for the calls
-in the block, and then for every call after it in the unit, outside the block too: after
+default given again, even the same, is refused (`#!case DclDefaultArgumentTwiceRefused`).
+
+A declaration in a block may give other defaults, which C++14 uses for the calls in that block
+only, as declarations in different scopes have different defaults.  The compiler uses them for the
+calls in the block, and then for every call after it in the unit, outside the block too.  After
 `int Inner() { int F(int a = 5, int b = 7); return F(); }`, `F(3)` of `int F(int a, int b = 2)`
-passes 7, not 2.  A member function defined outside its class may add defaults there (p6); a member
-template's, a class template's member's and a function template's later declarations may not, and
-keep the defaults their first declaration gave (`#!case DclDefaultArgumentsOutsideClass`,
+passes 7, not 2.
+
+A member function defined outside its class may add defaults there (p6).  A member template's, a
+class template's member's and a function template's later declarations may not, and keep the
+defaults their first declaration gave (`#!case DclDefaultArgumentsOutsideClass`,
 `#!case DclDefaultArgumentAddedToTemplateRefused`,
 `#!case DclDefaultArgumentAddedBeforeDefinitionRefused`,
 `#!case DclDefaultArgumentMemberTemplateOutsideRefused`,
-`#!case DclDefaultArgumentClassTemplateMemberOutsideRefused`).  A function template's default
-argument is worked out for each instance: `T b = T(6)` is 6 and 6.0 (`#!case DclDefaultArguments`).
+`#!case DclDefaultArgumentClassTemplateMemberOutsideRefused`).
+
+A function template's default argument is worked out for each instance: `T b = T(6)` is 6 and 6.0
+(`#!case DclDefaultArguments`).
 
 A virtual function's call takes the default arguments of the function its object's static type
 names, while the function called is the override ([dcl.fct.default] p10): `pb->F()` through a
@@ -414,14 +428,17 @@ Defaulted functions don't throw: `noexcept(D())` and `noexcept(D(a))` are true. 
 any other function, or on one with a default argument, is refused
 (`#!case DclDefaultedNotSpecialRefused`, `#!case DclDefaultedWithDefaultArgumentRefused`).
 
-A function defaulted at its first declaration, in the class, isn't user-provided; one declared in
+A function defaulted at its first declaration, in the class, isn't user-provided.  One declared in
 the class and defaulted after it is user-provided, and is defined where it is defaulted
 ([dcl.fct.def.default] p5).  So `OutOfClass` with a constructor defaulted outside leaves `v` to its
-default member initialiser (`#!case DclDefaultedAndDeleted`).  A copy constructor or copy assignment
-defaulted after its class is still the function called by code written before it, and copies each
-member with its own copy (`#!case DclDefaultedOutsideClass`).  A move constructor and move
-assignment defaulted after the class move the members that have a move and copy the others, and a
-class with a virtual base moves its base's members once (`#!case DclDefaultedOutsideMoves`).
+default member initialiser (`#!case DclDefaultedAndDeleted`).
+
+A copy constructor or copy assignment defaulted after its class is still the function called by
+code written before it, and copies each member with its own copy
+(`#!case DclDefaultedOutsideClass`).  A move constructor and move assignment defaulted after the
+class move the members that have a move and copy the others, and a class with a virtual base moves
+its base's members once (`#!case DclDefaultedOutsideMoves`).
+
 Which special member functions a class gets without asking is on
 [Special Member Functions](special.md).
 
@@ -682,15 +699,21 @@ wanted: `int x = v.at(1)`, `long m = same()`, and a reference to a pointer follo
 <!-- tests DclReferenceConversionFunction DclReferenceConversionResults -->
 
 An object of a class with a conversion function to an lvalue reference may bind a reference to
-what the function gives ([dcl.init.ref] p5, [over.match.ref] p1): with `operator int&()` and
+what the function gives ([dcl.init.ref] p5, [over.match.ref] p1).  With `operator int&()` and
 `operator A&()`, `int& ri = w` and `A& ra = w` refer to `w`'s members, and assigning through them
-changes `w` (`#!case DclReferenceConversionFunction`).  The same happens for a reference parameter
-(`TakeI(w)` changes `w.v`), a reference to a base of the type given (`A& ra = w` from
-`operator B&()`), a `const` object's `const` conversion (`const long& rl = cw`), and a returned
-reference (`GiveI(w) = 4`).  A conversion function giving a value instead binds a `const` or rvalue
-reference to a temporary of it: `const int& rc = n` and `int&& rr = n` from `operator int()`.  An
-`int&&` bound to a `short` is to a converted temporary, so assigning through it leaves the `short`
-as it was (`#!case DclReferenceConversionResults`).
+changes `w` (`#!case DclReferenceConversionFunction`).
+
+The same happens for (`#!case DclReferenceConversionResults`):
+
+- a reference parameter: `TakeI(w)` changes `w.v`;
+- a reference to a base of the type given: `A& ra = w` from `operator B&()`;
+- a `const` object's `const` conversion: `const long& rl = cw`;
+- a returned reference: `GiveI(w) = 4`.
+
+A conversion function giving a value instead binds a `const` or rvalue reference to a temporary of
+it: `const int& rc = n` and `int&& rr = n` from `operator int()`.  An `int&&` bound to a `short`
+is to a converted temporary, so assigning through it leaves the `short` as it was
+(`#!case DclReferenceConversionResults`).
 
 ### Bases
 
@@ -771,25 +794,32 @@ DclInitListObjectsDestroyed -->
 
 A constructor whose first parameter is a `std::initializer_list<E>`, or a reference to one, and
 whose other parameters all have default arguments, is an initializer-list constructor
-([dcl.init.list] p2).  A list in braces calls one before any other constructor: `V b{ 1, 2 }` calls
-`V(std::initializer_list<int>)`, where `V a(1, 2)` calls `V(int, int)`; a class without one,
-`W c{ 1, 2 }`, takes the other constructor; and an empty list calls the default constructor
-(`#!case InitializerListPreferred`, `#!case InitializerListForms`).  A function taking a
-`std::initializer_list` is called with a list (`sum({ 1, 2 })`), and a range-based `for` and
-`auto l = { 4, 5 }` make one (`#!case InitializerList`, `#!case InitializerListRangeFor`).
-`auto x{5}` is an `int` (`#!case InitializerListForms`), as N3922 later made C++14 (N4140 makes it a
-`std::initializer_list<int>`); `auto x{1, 2}` is refused.
+([dcl.init.list] p2).  A list in braces calls one before any other constructor
+(`#!case InitializerListPreferred`, `#!case InitializerListForms`):
+
+- `V b{ 1, 2 }` calls `V(std::initializer_list<int>)`, where `V a(1, 2)` calls `V(int, int)`;
+- a class without one, `W c{ 1, 2 }`, takes the other constructor;
+- an empty list calls the default constructor, `D a{}`; a class without a default constructor
+  gets its initializer-list constructor with an empty list, `V d{}`.
+
+A function taking a `std::initializer_list` is called with a list (`sum({ 1, 2 })`), and a
+range-based `for` and `auto l = { 4, 5 }` make one (`#!case InitializerList`,
+`#!case InitializerListRangeFor`).  `auto x{5}` is an `int` (`#!case InitializerListForms`), as
+N3922 later made C++14 (N4140 makes it a `std::initializer_list<int>`); `auto x{1, 2}` is refused.
 
 `std::initializer_list` isn't built in: a list that would make one, `auto l = { 1, 2 }` or
-`for (int x : { 1, 2, 3 })`, is refused unless `<initializer_list>` has been included (p2).  The
-`std::initializer_list` refers to an array of `E` whose elements are copy initialised from the
-list's values, which mustn't narrow (p5); the array lives as a temporary of its full expression, or
-as long as the `std::initializer_list` variable it initialises (p6): the objects made for
+`for (int x : { 1, 2, 3 })`, is refused unless the program has declared `std::initializer_list`,
+as `<initializer_list>` does (p2).
+
+The `std::initializer_list` refers to an array of `E` whose elements are copy initialised from the
+list's values, which mustn't narrow (p5).  The array lives as a temporary of its full expression,
+or as long as the `std::initializer_list` variable it initialises (p6).  The objects made for
 `Sum({ D(1), D(2) })` are destroyed when the call's statement ends, and those of a local
-`std::initializer_list` at the end of its block (`#!case DclInitListObjectsDestroyed`).  Where the
-array is put, the layouts of `std::initializer_list` the compiler fills, and the two ways it differs
-from C++14 (a `std::initializer_list` at namespace scope, and a static local one) are on [Objects at
-Run Time](objects.md#stdinitializer_list).
+`std::initializer_list` at the end of its block (`#!case DclInitListObjectsDestroyed`).
+
+Where the array is put, the layouts of `std::initializer_list` the compiler fills, and the two ways
+it differs from C++14 (a `std::initializer_list` at namespace scope, and a static local one) are on
+[Objects at Run Time](objects.md#stdinitializer_list).
 
 ### Narrowing
 

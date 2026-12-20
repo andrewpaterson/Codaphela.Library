@@ -634,13 +634,17 @@ _Sum__FPKstl.axy:
 In a program built with exceptions every function returns with the carry flag clear, or set
 when an exception is leaving it, and a caller tests it after a call that may throw.  A function
 compiled from C++ clears it whatever it was when the function was called, a `noexcept` one too
-(`#!case TestCPPCallsCarryClearAtReturn`).  Assembly called from C++ must follow the rule as
-well: called through a pointer, it returns with the carry clear (a `clc` before its `rtl` on the
-W65C816, `add S, 0` before its `ret` on the 65C64) unless it passes on an exception; called by
-name, it is declared `noexcept`, so its caller ignores the carry.
+(`#!case TestCPPCallsCarryClearAtReturn`).  Without exceptions the carry at a return means
+nothing.
+
+Assembly called from C++ must follow the rule as well:
+
+- Called through a pointer, it returns with the carry clear (a `clc` before its `rtl` on the
+  W65C816, `add S, 0` before its `ret` on the 65C64), unless it passes on an exception.
+- Called by name, it is declared `noexcept`, so its caller ignores the carry.
+
 [Exception Unwinding](unwinding.md#the-carry-flag) has the rule, and
-[Assembly and exceptions](unwinding.md#assembly-and-exceptions) what assembly must do.  Without
-exceptions the carry at a return means nothing.
+[Assembly and exceptions](unwinding.md#assembly-and-exceptions) what assembly must do.
 
 ## Tail calls and forwarders
 
@@ -655,14 +659,20 @@ other returns is a jump too, whatever the option, except in code built for the d
 ## Interrupts
 
 The compiler has no interrupt functions: an interrupt handler is written in assembly, and calls
-compiled code as any assembly does.  Before it calls a C++ function it saves what a call may
-change and what the interrupted code counts on: on the 65C64 A, B, X, Y and W (and their widths),
-and the pseudo registers `[$00]` to `[$7F]`; on the W65C816 A, X and Y.  It calls in the state a
-call wants: on the 65C64 the registers 32 bits wide; on the W65C816 native mode, m and x clear and
-the decimal flag clear.  It must not let an exception leave the C++ it calls
-([Exception Unwinding](unwinding.md#assembly-and-exceptions)), and on the W65C816 it must not
-call [`memcpy`], [`memmove`] or [`memset`] while the program may be in one
+compiled code as any assembly does.  Before it calls a C++ function, it saves what a call may
+change and what the interrupted code counts on:
+
+- on the 65C64, A, B, X, Y and W (and their widths), and the pseudo registers `[$00]` to `[$7F]`;
+- on the W65C816, A, X and Y.
+
+It calls in the state a call wants: on the 65C64 the registers 32 bits wide; on the W65C816 native
+mode, m and x clear and the decimal flag clear.
+
+It must not let an exception leave the C++ it calls
+([Exception Unwinding](unwinding.md#assembly-and-exceptions)).  On the W65C816 it must not call
+[`memcpy`], [`memmove`] or [`memset`] while the program may be in one
 ([Runtime Routines](runtime.md#memory-and-string-functions)).  Which library functions it may call
-is on [Libc65](../libc65.md#reentrancy).  This is all the support there is, and it is meant to be:
-what a handler saves is the handler's to decide, and the compiler adds nothing to the functions it
-calls.
+is on [Libc65](../libc65.md#reentrancy).
+
+This is all the support there is, and it is meant to be: what a handler saves is the handler's to
+decide, and the compiler adds nothing to the functions it calls.

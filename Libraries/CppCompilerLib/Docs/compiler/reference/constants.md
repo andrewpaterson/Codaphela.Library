@@ -237,16 +237,23 @@ ConstantDynamicCastRefused TestCPPConstantThrowRefused ConstantDifferentObjectsE
 ConstantMemberFunctionPointerData ConstexprPointerData -->
 
 A *constant expression* is a core constant expression whose value may outlive it
-([expr.const] p4): a value that is no address, a reference to an object with static storage or
-to a function, or a pointer that is null, points to an object with static storage or just past
-its end, or points to a function.  A class or array value holds only such pointers and
-references.  So `#!case ConstantAddresses` makes all of these `constexpr` at namespace scope: a
-pointer to a global (`&gi`), to an element (`&ga[2]`) and to a member's element (`&gs.a[1]`), a
-string literal's address, a pointer to a function, a pointer to a data member and to a member
-function, references to a global and to a class object, null pointers and `nullptr_t`, and a
-pointer to a static local.  Differences and comparisons of pointers into one array
-(`&ga[3] - &ga[1]`, `&ga[1] < &ga[2]`, `&ga[1] == ga + 1`) and a pointer compared with `nullptr`
-are constants, and so are the characters read through a `constexpr` pointer to a string literal.
+([expr.const] p4).  It is one of these:
+
+- a value that is no address;
+- a reference to an object with static storage or to a function;
+- a pointer that is null, points to an object with static storage or just past its end, or points
+  to a function.
+
+A class or array value holds only such pointers and references.  So `#!case ConstantAddresses`
+makes all of these `constexpr` at namespace scope: a pointer to a global (`&gi`), to an element
+(`&ga[2]`) and to a member's element (`&gs.a[1]`), a string literal's address, a pointer to a
+function, a pointer to a data member and to a member function, references to a global and to a
+class object, and null pointers and `nullptr_t`.  In `main` it makes a pointer to a static local
+`constexpr` too.
+
+Differences and comparisons of pointers into one array (`&ga[3] - &ga[1]`, `&ga[1] < &ga[2]`,
+`&ga[1] == ga + 1`) and a pointer compared with `nullptr` are constants.  So are the characters
+read through a `constexpr` pointer to a string literal.
 
 A pointer or a reference to an automatic variable is no constant expression, even in `main`:
 `constexpr int* p = &local;` and `constexpr int& r = local;` are refused
@@ -415,23 +422,31 @@ Most array bounds, enumerators and `case` labels are worked out here, without ru
 
 ### The interpreter
 
-What the folder can't give (a call of a `constexpr` function, a member or element of a
-`constexpr` object, what a pointer or a reference to one holds, a conversion by a `constexpr`
-conversion function, and a `constexpr` variable's initialiser) is written as a function in the
-compiler's IR for the processor the program is built for, as the code generator would write it
-but not optimised, and run by an interpreter, [`CIRInterpreter`], driven by [`CCPPConstants`].
-The `constexpr` functions the expression calls are written as IR when they are first called, and
-kept.  The interpreter does the arithmetic the processor does, at each type's width.  Its memory
-is made of objects, each a global, a string literal, a call's locals or arguments, or a
-`constexpr` variable's value.  An object keeps its bytes as the processor lays them out, which of
-them have been written, and which hold a pointer.  A pointer is an object and an offset into it.  So
-it finds, and gives as the reason a value isn't a constant:
+What the folder can't give is worked out by running it:
+
+- a call of a `constexpr` function;
+- a member or element of a `constexpr` object, and what a pointer or a reference to one holds;
+- a conversion by a `constexpr` conversion function;
+- a `constexpr` variable's initialiser.
+
+The expression is written as a function in the compiler's IR for the processor the program is
+built for, as the code generator would write it but not optimised.  An interpreter,
+[`CIRInterpreter`], driven by [`CCPPConstants`], runs it.  The `constexpr` functions the expression
+calls are written as IR when they are first called, and kept.
+
+The interpreter does the arithmetic the processor does, at each type's width.  Its memory is made
+of objects, each a global, a string literal, a call's locals or arguments, or a `constexpr`
+variable's value.  An object keeps its bytes as the processor lays them out, which of them have
+been written, and which hold a pointer.  A pointer is an object and an offset into it.  So it
+finds, and gives as the reason a value isn't a constant:
 
 - a read or write outside its object, through a null pointer, or of a local of a call that has
   returned;
 - a read of a byte that was never written: `It reads a variable that has no value yet`;
-- a write to what isn't being made by the evaluation, a global or a `constexpr` object:
+- a read or write of a global that isn't constant: `It reads what isn't a constant`,
   `It writes what isn't a constant`;
+- a write to a `constexpr` object, or other constant data, that isn't being made by the
+  evaluation: `It writes what can't be changed`;
 - a read or write of something `volatile`;
 - a call of a function it has no IR for: one that isn't `constexpr`, isn't defined, or is a
   runtime routine (a `throw`, `dynamic_cast`, and on the W65C816 `__builtin_clz`);
@@ -454,13 +469,17 @@ C++14 lets an implementation limit what it works out ([expr.const] p2.4, [implim
 compiler gives up on a constant that evaluates more than 1,048,576 full-expressions, or whose
 `constexpr` calls go more than 512 deep, the numbers annex B suggests.  A loop whose
 full-expressions do nothing is stopped too: the interpreter runs at most 64 instructions for each
-full-expression it allows.  Where a constant is needed the program is then refused, `It takes too
-long to work out, in L(long)`, `Its calls go too deep to be worked out, in D(int), called from
-itself 511 times` (`#!case TestCPP65GeneratorErrors`).  A recursion 512 calls deep is worked out,
-and 513 isn't, on both processors; and allowed one full-expression, the interpreter runs 63
-instructions and a return, and not 64 `#!case TestCPPConstantLimits`.  The limits are
-[`CCPPCompileOptions::muiConstantSteps`] and [`CCPPCompileOptions::muiConstantDepth`]
-([Compile Options](options.md#constant-expressions)).
+full-expression it allows.  The limits are [`CCPPCompileOptions::muiConstantSteps`] and
+[`CCPPCompileOptions::muiConstantDepth`] ([Compile Options](options.md#constant-expressions)).
+
+Where a constant is needed, the program is then refused (`#!case TestCPP65GeneratorErrors`):
+
+- `It takes too long to work out, in L(long)`;
+- `Its calls go too deep to be worked out, in D(int), called from itself 511 times`.
+
+A recursion 512 calls deep is worked out, and 513 isn't, on both processors.  Allowed one
+full-expression, the interpreter runs 63 instructions and a return, and not 64
+`#!case TestCPPConstantLimits`.
 
 ## Constant initialisation
 
@@ -532,8 +551,9 @@ processors (`#!case ConstantSignedSumOverflows`).
 Neither processor has floating point instructions: at run time Libc65's soft float works `float`
 and `double` out, IEEE single and double precision rounded to the nearest, ties to even
 ([Runtime Routines](runtime.md#floating-point)).  At compile time the compiler works them out with
-the machine it runs on, rounding each result to its type as the soft float does (a `float`
-operation's result is rounded to `float`; `long double` is `double`), which gives the same bits.
+the machine it runs on, rounding each result to its type as the soft float does, which gives the
+same bits.  A `float` operation's result is rounded to `float`, and `long double` is `double`.
+
 `#!case ConstexprFloatAgrees` compares constants with the same operations at run time, on both
 processors: `1.0 / 3.0`, `0.1 + 0.2`, `1.0f / 3.0f`, `(float)(2.0 / 3.0)`, a product beyond
 2<sup>53</sup>, a subnormal product of `1e-300` and `1e-10`, and `(int)(-7.9)`; all are equal.

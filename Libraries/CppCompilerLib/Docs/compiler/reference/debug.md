@@ -30,17 +30,21 @@ configuration, Release too: every program it builds has its `.debug` file.  With
 assembly has none of the directives on this page.
 
 Debug information never changes the code.  The directives sit between the instructions and
-assemble to no bytes, and what the compiler does to find them (the source and place markers below)
-is taken out before any choice is made from the code's text.  This is checked:
-[`CCPPBuild::SetCheckDebugCode`] (turned on for a TestCppCompiler65Lib run by setting
-`TEST_CPP65_SAME_CODE`) compiles every unit a second time with
-[`CCPPCompileOptions::mbDebugMarkers`] off, so that no variable's place is followed, and compares
-the two units line by line, leaving out only the lines the markers make (`.dvariable`, `.drange`,
-`.dinline`, `.dinspan`, `.dtype`, `.dmember`, `.fingerprint`, the `__dbg` labels and comments).  A
-line that differs is an error.  Release programs whose variables are promoted out of memory, on
-both processors, give the same code `#!case TestCPP65DebugMarkersChangeNoCode`.  A unit compiled
-with the line table and without has the same code too, once the lines the line table adds are left
-out (`.line` as well as those above) `#!case TestCPPDebugLineTableChangesNoCode`.
+assemble to no bytes.  To write them, the back ends put source and place markers among the
+instructions (below).  The markers stay in a function's code until it is finished, and where the back
+end reads the code's text before then, it skips them.
+
+This is checked.  [`CCPPBuild::SetCheckDebugCode`] turns the check on; a TestCppCompiler65Lib run
+turns it on when `TEST_CPP65_SAME_CODE` is set.  Then [`CCPPBuild::Generate`] compiles every unit
+that has the line table a second time, with [`CCPPCompileOptions::mbDebugMarkers`] off, so that no
+variable's place is followed.  It compares the two units line by line.  It leaves out only the lines
+the markers make: `.dvariable`, `.drange`, `.dinline`, `.dinspan`, `.dtype`, `.dmember`,
+`.fingerprint`, the `__dbg` labels and comments.  A line that differs is an error.
+
+Release programs whose variables are promoted out of memory give the same code, on both processors
+`#!case TestCPP65DebugMarkersChangeNoCode`.  A unit compiled with the line table and without has the
+same code too, once the lines the line table adds are left out (`.line` as well as those above)
+`#!case TestCPPDebugLineTableChangesNoCode`.
 
 How a project is optimised for the debugger is a separate choice, the `Debug` and `Unoptimised`
 options ([Compile Options](options.md#the-optimiser-and-the-debugger),

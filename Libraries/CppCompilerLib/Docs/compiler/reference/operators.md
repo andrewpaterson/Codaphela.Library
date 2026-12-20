@@ -1,12 +1,21 @@
 # Operators
 
 The operators of C++14's clause 5 from the unary operators ([expr.unary]) to the comma operator
-([expr.comma]): unary `*`, `&`, `+`, `-`, `!` and `~`; prefix `++` and `--`; `sizeof`, `alignof` and
-`noexcept`; the pointer to member operators `.*` and `->*`; the binary arithmetic, shift,
-comparison, bitwise and logical operators; the conditional operator; assignment; and the comma
-operator.  Each rule is given in this page's own words with its [N4140](index.md#n4140) section;
-then what N4140 leaves to the implementation and the compiler's answer, on each processor where they
-differ.  The postfix operators (subscripts, calls, member access, postfix `++` and `--`) are on the
+([expr.comma]):
+
+- unary `*`, `&`, `+`, `-`, `!` and `~`;
+- prefix `++` and `--`;
+- `sizeof`, `alignof` and `noexcept`;
+- the pointer to member operators `.*` and `->*`;
+- the binary arithmetic, shift, comparison, bitwise and logical operators;
+- the conditional operator;
+- assignment;
+- the comma operator.
+
+Each rule is given in this page's own words with its [N4140](index.md#n4140) section; then what
+N4140 leaves to the implementation and the compiler's answer, on each processor where they differ.
+
+The postfix operators (subscripts, calls, member access, postfix `++` and `--`) are on the
 [Expressions](expressions.md) page, `new`, `delete`, `typeid` and the casts on [Casts, typeid, new
 and delete](casts-and-memory.md), what a constant expression may hold on [Constant
 Expressions](constants.md), and operator functions on [Overloading](overloading.md).
@@ -59,12 +68,17 @@ The binary operators `*`, `/`, `%`, `+`, `-`, the comparisons, `&`, `^` and `|` 
 operands to one type by the usual arithmetic conversions ([expr] p10): the rules and the table of
 what each pair gives on each processor are on [Standard
 Conversions](conversions.md#integer-conversion-rank-and-the-usual-arithmetic-conversions).  The
-shifts don't: their type is the left operand's, promoted.  [`CCPP65Types::Operation`] gives the type
-of each, and `#!case TestCPP65GeneratorOperatorTypes` checks it with a 16 and a 32 bit `int`:
-`char + short` is `int`; `unsigned int % bool` is `unsigned int`; `unsigned int * long long` is
-`long long`; `char << long long` is `int`; `long + unsigned int` is `long` where `int` is 16 bits
-and `unsigned long` where it is 32; and `unsigned short + short` is `unsigned int` where `int` is
-16 bits and `int` where it is 32.
+shifts don't: their type is the left operand's, promoted.
+
+[`CCPP65Types::Operation`] gives the type of each, and `#!case TestCPP65GeneratorOperatorTypes`
+checks it with a 16 and a 32 bit `int`:
+
+- `char + short` is `int`;
+- `unsigned int % bool` is `unsigned int`;
+- `unsigned int * long long` is `long long`;
+- `char << long long` is `int`;
+- `long + unsigned int` is `long` where `int` is 16 bits and `unsigned long` where it is 32;
+- `unsigned short + short` is `unsigned int` where `int` is 16 bits and `int` where it is 32.
 
 What follows for a program is that an expression of `int`s, or of anything narrower, is worked out
 in 16 bits on the W65C816:
@@ -104,29 +118,39 @@ value is looked at only when an operator function of the operator's name that is
 is declared; otherwise it is always the built-in operator on the enumeration's promoted value.
 
 When no operator function fits, the built-in operator is used on what the object converts to
-([over.built]): its conversion function must give a type the operator takes.  So `+` of a lambda
-that captures nothing is its function pointer, `*+c` of a class with an `operator int*()` reads
-through the pointer, and `-d`, `~d` and `!d` of a class with an `operator int()` are `-5`, `~5` and
-`false`; a class whose only conversion is to `bool` gives an `int` for `+e`
-`#!case UnaryObjectConversions`.  It is refused when the conversion gives a type the operator
-doesn't take: `-` of an object that converts only to a pointer
-`#!case UnaryMinusPointerObjectRefused`, `~` of one that converts only to `double`
-`#!case UnaryComplementFloatObjectRefused`, and `+` of a class with no conversion at all
-`#!case UnaryPlusObjectNoConversionRefused`; and when it converts to two types the operator takes,
-`int` and `double` for `-x`, which can't be chosen between
-`#!case UnaryObjectTwoConversionsRefused`.  The binary operators take objects the same way
-(`#!case BuiltinOperatorsOnObjects`, on the Overloading page).
+([over.built]): its conversion function must give a type the operator takes
+(`#!case UnaryObjectConversions`):
+
+- `+` of a lambda that captures nothing is its function pointer;
+- `*+c` of a class with an `operator int*()` reads through the pointer;
+- `-d`, `~d` and `!d` of a class with an `operator int()` are `-5`, `~5` and `false`;
+- a class whose only conversion is to `bool` gives an `int` for `+e`.
+
+It is refused when the conversion gives a type the operator doesn't take: `-` of an object that
+converts only to a pointer (`#!case UnaryMinusPointerObjectRefused`), `~` of one that converts only
+to `double` (`#!case UnaryComplementFloatObjectRefused`), and `+` of a class with no conversion at
+all (`#!case UnaryPlusObjectNoConversionRefused`).  It is refused too when the object converts to
+two types the operator takes, `int` and `double` for `-x`, which can't be chosen between
+(`#!case UnaryObjectTwoConversionsRefused`).
+
+The binary operators take objects the same way (`#!case BuiltinOperatorsOnObjects`, on the
+Overloading page).
 
 C++14 puts the built-in operators beside the operator functions as candidates, and chooses the best
 of them all ([over.match.oper] p3, p6).  The compiler looks at the built-in operators only when no
-operator function fits.  So a program that C++14 finds ambiguous between an operator function and a
-built-in operator takes the operator function, with a warning: with
-`struct S { operator int() const; };` and `int operator+(S, double);`, `s + 1` calls the function,
-as g++ does with a warning that ISO C++ calls it ambiguous.  Where C++14 would choose the built-in
-operator, the function is called too, with a warning of its own: `v * 2` where `v` converts to
-`int` and to a class `W` that has `int operator*(W, double)`
-(`#!case TestCPPOperatorBuiltinAmbiguity`).  Only the arithmetic, bitwise, shift and comparison
-operators are looked at, on numbers.
+operator function fits.  [`CCPPBinder::WarnBuiltinAmbiguity`] warns where that differs from C++14
+(`#!case TestCPPOperatorBuiltinAmbiguity`):
+
+- A program that C++14 finds ambiguous between an operator function and a built-in operator takes
+  the operator function, with a warning.  With `struct S { operator int() const; };` and
+  `int operator+(S, double);`, `s + 1` calls the function, as g++ does with a warning that ISO C++
+  calls it ambiguous.
+- Where C++14 would choose the built-in operator, the function is called too, with a warning of
+  its own: `v * 2` where `v` converts to `int` and to a class `W` that has
+  `int operator*(W, double)`.
+
+Only the binary arithmetic, bitwise, shift and comparison operators are looked at, on numbers
+([`CCPPOverloads::CompareWithBuiltin`]).
 
 `&&` and `||` never call an operator function.  An object whose class or namespace declares an
 `operator&&` or `operator||` is refused, `A condition must be an integer or a pointer`, and one
@@ -345,19 +369,23 @@ Its operand isn't evaluated.  It is `false` when `e` contains, where it would be
 - a `throw`, a `dynamic_cast` to a reference that needs a check at run time, or a `typeid` of an
   lvalue of a polymorphic class.
 
-Otherwise it is `true`: `noexcept(Never())`, `noexcept(1 + 2)`, `noexcept(i = 7)`, `noexcept(May)`
-of a function's name, `noexcept(S())` with a `noexcept` constructor and the destructor made for it,
-`noexcept(*ps += 1)` with a `noexcept` `operator+=` `#!case NoexceptOperatorRules`.  A temporary
-made from an object of its own class asks of the constructor that makes it: `S(std::move(s))` of
-the move constructor; `S(s)`, and `S` of a `const` rvalue, of the copy constructor
-`#!case NoexceptOperatorMove`.  An expression
-made of several parts is `false` if any part may throw: `noexcept(Never(), May())`,
+Otherwise it is `true` (`#!case NoexceptOperatorRules`): `noexcept(Never())`, `noexcept(1 + 2)`,
+`noexcept(i = 7)`, `noexcept(May)` of a function's name, `noexcept(S())` with a `noexcept`
+constructor and a destructor declared without a specification, and `noexcept(*ps += 1)` with a
+`noexcept` `operator+=`.
+
+A temporary made from an object of its own class asks of the constructor that makes it:
+`S(std::move(s))` of the move constructor; `S(s)`, and `S` of a `const` rvalue, of the copy
+constructor (`#!case NoexceptOperatorMove`).
+
+An expression made of several parts is `false` if any part may throw: `noexcept(Never(), May())`,
 `noexcept(i ? Value() : Other())`, `noexcept(T())` whose temporary's destructor is
-`noexcept(false)`, and `noexcept(*ps + 1)` whose `operator+` isn't `noexcept`.  A function
-template's `noexcept(sizeof(U) == 1)` is worked out for each instance
-`#!case NoexceptOperatorRules`, and so is an operand with a pack expansion:
+`noexcept(false)`, and `noexcept(*ps + 1)` whose `operator+` isn't `noexcept`.
+
+A function template's `noexcept(sizeof(U) == 1)` is worked out for each instance
+(`#!case NoexceptOperatorRules`), and so is an operand with a pack expansion:
 `noexcept(T(Make<A>()...))` asks of the constructor the pack chooses
-`#!case ExprNoexceptPackExpansion`.
+(`#!case ExprNoexceptPackExpansion`).
 
 `#!case NoexceptOperator` checks the plain cases; `#!case NoexceptConstantContexts` uses the value
 as a template argument, in a `static_assert`, as an array's bound and in a function's own
@@ -710,15 +738,19 @@ operand's value category, as g++ does, and takes it.
 ### lvalues of one type
 
 When `a` and `b` are glvalues of the same type and value category, the result is that too
-([expr.cond] p4): `(c ? a : b) = 10` assigns to the one chosen, `&(c ? a : b)` is its address, `++`,
-`+=` and `=` of a class work on it, `c ? a1 : a2` of two arrays is an array whose `sizeof` is the
-array's, and `int& ref = n ? a : b;` binds to `b` `#!case ConditionalLvalues`.  A `D` lvalue and a
-`B` lvalue, `B` a base of `D`, give a `B` lvalue: the `D` converts to `B&`
-`#!case ConditionalLvalues`.  Two lvalues of one class bind an `S&` parameter, not `S&&`
-`#!case ExprConditionalOfLvaluesIsLvalue`, and initialise a variable by one call of the copy
-constructor `#!case ExprConditionalOfLvaluesCopiesOnce`; `A r = (c ? a : b)` with a `B` derived from
-`A` copies the `A` part `#!case ConditionalOnClasses`.  Two `int&&` xvalues give an `int&&`
-`#!case ConditionalTypes`.
+([expr.cond] p4, `#!case ConditionalLvalues`):
+
+- `(c ? a : b) = 10` assigns to the one chosen, and `&(c ? a : b)` is its address;
+- `++` and `+=` work on it, and so does `=` of a class;
+- `c ? a1 : a2` of two arrays is an array whose `sizeof` is the array's;
+- `int& ref = n ? a : b;` binds to `b`.
+
+A `D` lvalue and a `B` lvalue, `B` a base of `D`, give a `B` lvalue: the `D` converts to `B&`
+(`#!case ConditionalLvalues`).  Two lvalues of one class bind an `S&` parameter, not `S&&`
+(`#!case ExprConditionalOfLvaluesIsLvalue`), and initialise a variable by one call of the copy
+constructor (`#!case ExprConditionalOfLvaluesCopiesOnce`).  `A r = (c ? a : b)` with a `B` derived
+from `A` copies the `A` part (`#!case ConditionalOnClasses`).  Two `int&&` xvalues give an `int&&`
+(`#!case ConditionalTypes`).
 
 A bit-field and a bit-field, or a bit-field and a variable of its type, give a bit-field lvalue: it
 can be assigned, incremented and read, and stores in the chosen one's width, so 0x7F assigned to a 5
@@ -734,13 +766,19 @@ When `a` and `b` have different types and one is a class, each is tried as conve
 type ([expr.cond] p3): to an lvalue reference to the other's type, if the other is an lvalue and the
 reference binds directly; else to a prvalue of the other's type, by a base conversion or an implicit
 conversion.  If exactly one converts, it is converted; if both do, or the one conversion is
-ambiguous, the program is refused.  `#!case ConditionalClassConversions` shows `c ? f : 9` making a
-`FromInt` from 9, `c ? t : 2` converting a `ToInt` to `int`, `c ? d : cb` of a `D` and a `const B`
-giving a `const B` lvalue, and `c ? B() : d` slicing `d` to a `B` prvalue.  Refused: unrelated
-classes with no conversion `#!case ConditionalUnrelatedClassesRefused`, two classes that each
-convert to the other `#!case ConditionalBothWaysRefused`, and a class that converts to `int` and is
-made from an `int` beside an `int` (`#!case ConditionalAmbiguousConversionRefused`,
-`#!case ConditionalBothConvertRefused`).
+ambiguous, the program is refused.
+
+`#!case ConditionalClassConversions` shows:
+
+- `c ? f : 9` making a `FromInt` from 9;
+- `c ? t : 2` converting a `ToInt` to `int`;
+- `c ? d : cb` of a `D` and a `const B` giving a `const B` lvalue;
+- `c ? B() : d` slicing `d` to a `B` prvalue.
+
+Refused: unrelated classes with no conversion (`#!case ConditionalUnrelatedClassesRefused`), two
+classes that each convert to the other (`#!case ConditionalBothWaysRefused`), and a class that
+converts to `int` and is made from an `int` beside an `int`
+(`#!case ConditionalAmbiguousConversionRefused`, `#!case ConditionalBothConvertRefused`).
 
 ### The result's type
 

@@ -101,13 +101,14 @@ member.
 Two standard layout structs are layout compatible when their non-static data members, in order,
 are of layout compatible types ([class.mem] p16), and two unions when their members are, in any
 order (p17).  The leading members of two structs that pair up so are their *common initial
-sequence*; bit-fields pair up only with bit-fields of the same width.  When a standard layout union
-holds one of several standard layout structs, the common initial sequence of any of them may be
-read ([class.mem] p18): a union of `struct A { int tag; int x; }` and
-`struct B { int tag; char c; }` written through `a.tag` reads the same through `b.tag`
-(`#!case ClassUnionCommonInitialSequence`).
-The compiler lays a member out by its type alone ([Data Layout](data.md#class-layout)), so any two
-such structs agree there.
+sequence*; bit-fields pair up only with bit-fields of the same width.
+
+When a standard layout union holds one of several standard layout structs, the common initial
+sequence of any of them may be read ([class.mem] p18): a union of `struct A { int tag; int x; }`
+and `struct B { int tag; char c; }` written through `a.tag` reads the same through `b.tag`
+(`#!case ClassUnionCommonInitialSequence`).  The compiler places each member after the one before
+it, at its type's member alignment ([Data Layout](data.md#class-layout)), so any two such structs
+agree there, unless a `#pragma pack` or an `alignas` on a member differs between them.
 
 ## Members
 
@@ -204,14 +205,17 @@ ClassMemberFunctionStaticLocalShared -->
 
 A function declared in a class without `friend` is a member function, static or not
 ([class.mfct] p1).  It may be defined in the class, which makes it inline, or declared there and
-defined outside ([class.mfct] p2).  One defined outside is named with its class, `S::F`
-([class.mfct] p5), and after that name the class's members are in scope: its parameters' types
-and its body name the class's typedefs and static members without `S::`, as `S::I S::F(I x)`
-returning `x + k` does (`#!case ClassMemberFunctionDefinedOutside`; the lookup is on
-[Basic Concepts](basic.md#class-scope)).  A class in a namespace, or a class template, has its
-members defined outside with the whole qualified name, conversion functions and operators too:
-`void geran::CFood<M>::DoStuff(void)` and `geran::CFood<M>::operator float* ()`
-(`#!case TestCppParserOutOfLineMembers`).
+defined outside ([class.mfct] p2).
+
+One defined outside is named with its class, `S::F` ([class.mfct] p5).  After that name the
+class's members are in scope: its parameters' types and its body name the class's typedefs and
+static members without `S::`, as `S::I S::F(I x)` returning `x + k` does
+(`#!case ClassMemberFunctionDefinedOutside`; the lookup is on
+[Basic Concepts](basic.md#class-scope)).
+
+A class in a namespace, or a class template, has its members defined outside with the whole
+qualified name, conversion functions and operators too: `void geran::CFood<M>::DoStuff(void)` and
+`geran::CFood<M>::operator float* ()` (`#!case TestCppParserOutOfLineMembers`).
 
 A member function defined outside is inline if either declaration says `inline` ([class.mfct] p3,
 `#!case ClassMemberFunctionInlineEitherDeclaration`).
@@ -313,13 +317,16 @@ StaticMemberAddress TestCPPStaticMemberNotDefined -->
 
 A static data member is one object, not part of any object of its class ([class.static.data] p1):
 `a.n = 5` is seen as `b.n` and `S::n`, and `sizeof(S)` doesn't count it
-(`#!case ClassStaticDataMember`, `#!case StaticMembers`).  Its declaration in the class isn't a
-definition, and may be of an incomplete type, its own class's included: `static S zero;` in `S`
-(`#!case ClassStaticMemberOfOwnType`).  It is defined at namespace scope, in a namespace enclosing
-the class, named with its class: `int S::n = 1;`, or `int N::S::s = 5;` for a class in a
-namespace (`#!case StaticMemberDefinedOutside`), and its initialiser there is in the class's scope
-([class.static.data] p2).  A definition without an initialiser is zero, as a global is.  It is
-initialised and destroyed as a global is ([class.static.data] p6, [Start-up and
+(`#!case ClassStaticDataMember`, `#!case StaticMembers`).
+
+Its declaration in the class isn't a definition, and may be of an incomplete type, its own
+class's included: `static S zero;` in `S` (`#!case ClassStaticMemberOfOwnType`).  It is defined
+at namespace scope, in a namespace enclosing the class, named with its class: `int S::n = 1;`, or
+`int N::S::s = 5;` for a class in a namespace (`#!case StaticMemberDefinedOutside`).  Its
+initialiser there is in the class's scope ([class.static.data] p2), and a definition without an
+initialiser is zero, as a global is.
+
+It is initialised and destroyed as a global is ([class.static.data] p6, [Start-up and
 Exit](startup.md#initialising-globals)), and its label is the class's name and its own
 ([Names](names.md#members)).
 
@@ -352,14 +359,16 @@ so is a `constexpr` one without a value.
 The member is then a constant wherever its value is used: an array's bound, a template argument,
 a `case` label, a `static` local's initialiser, a condition.  It may be named by its class, by a
 template parameter that stands for its class (`SIZE::Max`), and alone in its class, where it may
-depend on the template's arguments; each instance of a class template has its own
-(`#!case TestCPP65GeneratorStaticConstMembers`, `#!case TestCPP816StaticConstMembers`, which runs
-it and two other programs on the W65C816).  The initialiser may name enumerators and static
-members declared before it in the class, in braces too (`#!case ClassStaticInClassConstantForms`),
-but not a member declared after it (`#!case ClassStaticInClassLaterMemberRefused`), and a name
-declared nowhere is refused though the member is never used
-(`#!case ClassStaticInClassNotDeclaredRefused`).  A `constexpr` member of a floating type is a
-constant as well (`#!case ClassStaticConstexprFloat`).
+depend on the template's arguments.  Each instance of a class template has its own
+(`#!case TestCPP65GeneratorStaticConstMembers`; `#!case TestCPP816StaticConstMembers` runs it and
+two other programs on the W65C816).
+
+The initialiser may name enumerators and static members declared before it in the class, in
+braces too (`#!case ClassStaticInClassConstantForms`).  It may not name a member declared after
+it (`#!case ClassStaticInClassLaterMemberRefused`), and a name declared nowhere is refused even
+though the member is never used (`#!case ClassStaticInClassNotDeclaredRefused`).
+
+A `constexpr` member of a floating type is a constant as well (`#!case ClassStaticConstexprFloat`).
 
 The initialiser must be a constant expression ([expr.const] p2): one that calls a `constexpr`
 function is (`#!case ClassStaticInClassConstexprCall`), and one that calls a function that isn't is
@@ -460,13 +469,18 @@ TestCPPAnonymousUnionUnnamedNamespace -->
 
 `union { ... };`, with no name and no object declared, is an *anonymous union*: an unnamed object
 whose members are named as if declared in the scope around it, sharing one place ([class.union]
-p5).  It may be in a block, a class or a namespace (`#!case ClassAnonymousUnion`): a class's
+p5).  It may be in a block, a class or a namespace (`#!case ClassAnonymousUnion`).  A class's
 members `long i` and `char c[4]` in one are read as `s.i` and `s.c`, and on both processors
-`c[0]` holds `i`'s lowest byte (`#!case AnonymousUnion`).  An anonymous union has only public
-non-static data members: a member function (`#!case ClassAnonymousUnionFunctionRefused`), a
-nested type (`#!case ClassAnonymousUnionNestedTypeRefused`), a `private` or `protected` member
-(`#!case ClassAnonymousUnionPrivateRefused`) or a static data member
-(`#!case ClassAnonymousUnionStaticRefused`) in one is refused ([class.union] p5, p6).
+`c[0]` holds `i`'s lowest byte (`#!case AnonymousUnion`).
+
+An anonymous union has only public non-static data members ([class.union] p5, p6).  Each of these
+in one is refused:
+
+- a member function (`#!case ClassAnonymousUnionFunctionRefused`);
+- a nested type (`#!case ClassAnonymousUnionNestedTypeRefused`);
+- a `private` or `protected` member (`#!case ClassAnonymousUnionPrivateRefused`);
+- a static data member (`#!case ClassAnonymousUnionStaticRefused`).
+
 A union that declares an object, `union { int aa; } obj;`, isn't anonymous, and `aa` alone is
 refused.
 
@@ -481,15 +495,23 @@ C++14 asks for an anonymous union's members to have names that nothing else in t
 taken.
 
 A union, or a class with an anonymous union as a member, is *union-like*, and the anonymous
-union's members are the class's *variant members* ([class.union] p8).  A variant member may have a
-default member initialiser, which the class's constructor uses: `union { int a = 4; int b; };`
-in a class makes `a` 4.  At most one variant member of a union may have one; the compiler takes two,
-and runs both, the last written holding.  A variant member of a class with a constructor is made
-only if the class's constructor names it; one that names another leaves it unmade
+union's members are the class's *variant members* ([class.union] p8).
+
+A variant member may have a default member initialiser, which the class's constructor uses:
+`union { int a = 4; int b; };` in a class makes `a` 4.  C++14 lets at most one variant member of
+a union have one.  The compiler takes two, and the constructor writes both, so the one written
+last holds.
+
+A variant member of a class with a constructor is made only if the class's constructor names it;
+a constructor that names another member leaves it unmade
 (`#!case ClassAnonymousUnionMemberWithConstructor`: `S() : tag(0) { i = 3; }` doesn't make the
-member `m` of class `M`).  C++14 deletes the default constructor of a union-like class with a
-variant member whose default constructor isn't trivial ([class.ctor] p4); the compiler gives such a
-class a default constructor that makes no variant member.
+member `m` of class `M`).
+
+C++14 deletes the default constructor of a union-like class with a variant member whose default
+constructor isn't trivial ([class.ctor] p4).  The compiler gives a class with such a member in
+an anonymous union a default constructor that makes no variant member.  A union with such a
+member and no constructor of its own has its default constructor deleted, as C++14 has it
+([Members with constructors](#members-with-constructors)).
 
 The compiler also takes an anonymous struct, `struct { int y; };` in a class, whose members are the
 class's, as g++ and the Microsoft compiler do ([Supported C++](../language.md#what-is-supported),

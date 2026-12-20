@@ -71,14 +71,17 @@ to the order they are made and destroyed in ([class.mi] p2).
 
 A class may be a direct base only once: `struct D : B, B { };` is refused ([class.mi] p3,
 `#!case DerivedDirectBaseTwiceRefused`).  It may be an indirect base more than once, and both a
-direct and an indirect base.  Each time a base that isn't virtual is reached, by a different path,
-the object holds another subobject of it ([class.mi] p4): with `B` and `C` each derived from `A`,
-and `D` from `B` and `C`, a `D` holds two `A`s.  A qualified name says which is meant, `d.B::a`
-and `d.C::a`, and a conversion through a class between picks one, `static_cast<B*>(&d)` then to
-`A*` `#!case DerivedRepeatedBase`.  A conversion straight to `A*` is refused, as it doesn't say
-which ([class.member.lookup] p12, [conv.ptr] p3, `#!case DerivedAmbiguousBaseConversionRefused`);
-so is naming a non-static member of `A` on a `D` without saying whose
-([Member name lookup](#one-class-reached-twice)).
+direct and an indirect base.
+
+Each time a base that isn't virtual is reached, by a different path, the object holds another
+subobject of it ([class.mi] p4): with `B` and `C` each derived from `A`, and `D` from `B` and `C`,
+a `D` holds two `A`s.  A qualified name says which is meant, `d.B::a` and `d.C::a`, and a
+conversion through a class between picks one, `static_cast<B*>(&d)` then to `A*`
+(`#!case DerivedRepeatedBase`).
+
+A conversion straight to `A*` is refused, as it doesn't say which ([class.member.lookup] p12,
+[conv.ptr] p3, `#!case DerivedAmbiguousBaseConversionRefused`).  So is naming a non-static member
+of `A` on a `D` without saying whose ([Member name lookup](#one-class-reached-twice)).
 
 ## Virtual base classes
 
@@ -231,16 +234,18 @@ own ([class.member.lookup] p7, p8):
 DerivedLookupStaticTwoPathsCalled -->
 
 A name found in one class that is a base of the object more than once, by paths that aren't
-virtual, is one declaration found in two subobjects.  A static member, a type or an enumerator
-means one thing however many subobjects there are, so it is no ambiguity ([class.member.lookup] p9,
-`#!case DerivedLookupStaticTwoPaths`, `#!case ClassMemberNameThroughBases`).  A field or a member
-function that isn't static is in each subobject, so naming it on the object is refused unless a
-qualified name or a cast picks the subobject (`#!case DerivedRepeatedBase`).  So is calling a
-member function that isn't static found through two subobjects, where `this` would have to be
-converted to the base twice, while a static one of the same overload set is called
-([class.member.lookup] p13): N4140's `f()` is refused
-`#!case DerivedLookupNonStaticTwoPathsRefused`, and its `f(0)` and `f(0.0)` are called
-`#!case DerivedLookupStaticTwoPathsCalled`.
+virtual, is one declaration found in two subobjects.
+
+- A static member, a type or an enumerator means one thing however many subobjects there are, so
+  it is no ambiguity ([class.member.lookup] p9, `#!case DerivedLookupStaticTwoPaths`,
+  `#!case ClassMemberNameThroughBases`).
+- A field or a member function that isn't static is in each subobject, so naming it on the object
+  is refused unless a qualified name or a cast picks the subobject (`#!case DerivedRepeatedBase`).
+- So is calling a member function that isn't static found through two subobjects, where `this`
+  would have to be converted to the base twice, while a static one of the same overload set is
+  called ([class.member.lookup] p13).  N4140's `f()` is refused
+  (`#!case DerivedLookupNonStaticTwoPathsRefused`), and its `f(0)` and `f(0.0)` are called
+  (`#!case DerivedLookupStaticTwoPathsCalled`).
 
 A virtual base's members are in one subobject, however many paths reach it: a field of a shared
 virtual base is named on the object without saying whose `#!case DerivedLookupOneMeaning`
@@ -365,16 +370,23 @@ An override returns the same type as the function it overrides, or a covariant t
 references, the override's class being the overridden's class or derived from it, with no more
 `const` or `volatile` than the overridden's class.  `D* Self()` and `D& Ref()` override
 `B* Self()` and `B& Ref()`, and a call through the derived class has the derived class's result
-`#!case DerivedCovariantReturn`, as `D* Self() const` overrides `const A* Self() const`
-`#!case DerivedOverriderRulesKept`.  Another type is refused, `long` for `int`
-`#!case DerivedReturnNotCovariantRefused`, and so is a pointer to a class not derived from the
-overridden's `#!case DerivedCovariantUnrelatedRefused`, a reference for a pointer
-`#!case DerivedCovariantReferenceForPointerRefused`, or more `const`, `const B*` for `A*`
-`#!case DerivedCovariantMoreConstRefused`.  The override's class must be complete where it is
-declared, or be the class itself ([class.virtual] p8): a pointer to a class only declared is
-refused `#!case DerivedCovariantIncompleteRefused`.  The compiler checks this when the class is
-complete, though, so a class defined after the override, before the end of the unit, is taken,
-which C++14 refuses.
+(`#!case DerivedCovariantReturn`), as `D* Self() const` overrides `const A* Self() const`
+(`#!case DerivedOverriderRulesKept`).
+
+Another type is refused:
+
+- `long` for `int` (`#!case DerivedReturnNotCovariantRefused`);
+- a pointer to a class not derived from the overridden's (`#!case DerivedCovariantUnrelatedRefused`);
+- a reference for a pointer (`#!case DerivedCovariantReferenceForPointerRefused`);
+- more `const`, `const B*` for `A*` (`#!case DerivedCovariantMoreConstRefused`).
+
+The override's class must be complete where it is declared, or be the class itself
+([class.virtual] p8): a pointer to a class only declared is refused
+(`#!case DerivedCovariantIncompleteRefused`).  The compiler takes a class defined after the
+override, before the end of the unit, though, which C++14 refuses.  It checks the return type when
+it lays the overriding class out ([`CCPPClasses::LayoutClass`]), not where the override is
+declared, and [`CCPPClasses::IsDerived`] finds the bases of a class that isn't complete yet from
+its definition.
 
 Called through the overridden function, the override's result is converted to the overridden's
 type ([class.virtual] p8): when the base is at an offset in the override's class, the pointer
@@ -394,16 +406,18 @@ DerivedNestedOverrideNothingRefused DerivedLocalOverrideNothingRefused
 DerivedNestedAndLocalVirtSpecifiers -->
 
 `override` and `final` after a member function's declarator are its virt-specifiers; elsewhere
-they are ordinary names.  A function declared `override` must override a virtual function of a
-base ([class.virtual] p5): `void g() override` with no `g` in a base is refused
-`#!case ClassOverrideUnusedRefused`, as is `override` on a function whose base's function of the
-name isn't virtual.  A virtual function declared `final` can't be overridden
-([class.virtual] p4): an override of it is refused, where it is declared final
-`#!case ClassOverridesFinalUnusedRefused` or by a class between
-`#!case ClassOverridesFinalIndirectRefused`.  A final function is still called through its base,
-and an override can be `final` itself, in a class that is `final` too `#!case ClassOverrideAndFinal`
-`#!case OverrideFinal`.  `final` on a function that isn't virtual is refused
-([Classes](classes.md)).
+they are ordinary names.
+
+A function declared `override` must override a virtual function of a base ([class.virtual] p5):
+`void g() override` with no `g` in a base is refused (`#!case ClassOverrideUnusedRefused`), as is
+`override` on a function whose base's function of the name isn't virtual.
+
+A virtual function declared `final` can't be overridden ([class.virtual] p4).  An override of it
+is refused, where it is declared final (`#!case ClassOverridesFinalUnusedRefused`) or by a class
+between (`#!case ClassOverridesFinalIndirectRefused`).  A final function is still called through
+its base, and an override can be `final` itself, in a class that is `final` too
+(`#!case ClassOverrideAndFinal`, `#!case OverrideFinal`).  `final` on a function that isn't
+virtual is refused ([Classes](classes.md)).
 
 So where `final` says which function a virtual call runs, the call doesn't read the vtable: a
 call of a function declared `final` calls it, and a call through a class declared `final` (the
@@ -456,13 +470,16 @@ DerivedPureWithDefinition DerivedDiamondOverrideNotAbstract TestCPPDerivedPureCa
 
 A virtual function declared with `= 0` in its class is pure virtual ([class.abstract] p2).  A class
 is abstract when a pure virtual function it declares or inherits is the final overrider of some
-virtual function of it ([class.abstract] p4): an abstract class stays abstract in a derived class
-until every pure function has an override that isn't pure.  `B` that overrides one of `A`'s two
-pure functions is abstract, and `C` that overrides the other is not
-`#!case DerivedAbstractUntilOverridden` `#!case DerivedAbstractStillRefused`
-`#!case AbstractObjectInherited`.  An override in one path of a diamond is the final overrider for
-the whole object, so that makes the class no longer abstract: `D : B, C` with `B` overriding the
-virtual base's pure `F` and `C` not is made and called `#!case DerivedDiamondOverrideNotAbstract`.
+virtual function of it ([class.abstract] p4).  So an abstract class stays abstract in a derived
+class until every pure function has an override that isn't pure:
+
+- `B` that overrides one of `A`'s two pure functions is abstract, and `C` that overrides the
+  other is not (`#!case DerivedAbstractUntilOverridden`, `#!case DerivedAbstractStillRefused`,
+  `#!case AbstractObjectInherited`).
+- An override in one path of a diamond is the final overrider for the whole object, so it makes
+  the class no longer abstract: `D : B, C` with `B` overriding the virtual base's pure `F` and `C`
+  not is made and called (`#!case DerivedDiamondOverrideNotAbstract`).
+
 A pure function may override one that isn't pure, making an abstract class of a class derived from
 one that isn't ([class.abstract] p5, `#!case DerivedPureOverridesVirtual`).
 

@@ -107,15 +107,18 @@ function whose end is reached gives here, 0 for an `int` ([except.handle] p15,
 undefined for a function other than `main`.
 
 A constructor's or destructor's handler is entered only after the bases and members made so far
-are destroyed ([except.handle] p11): the members made before the one that threw are destroyed
+are destroyed ([except.handle] p11).  The members made before the one that threw are destroyed
 before the handler runs (`#!case FunctionTryMembersDestroyedFirst`,
 `#!case ConstructorFunctionTryBodyThrows`).  A base whose constructor throws is caught there too
-`#!case ConstructorFunctionTryCatchesBase`.  The object can't be made whole, so when such a handler
-reaches its end the exception is thrown again to whoever made the object ([except.handle] p15,
-`#!case ConstructorFunctionTryRethrows`, `#!case DestructorFunctionTryRethrows`); a handler may
-throw another exception instead `#!case ConstructorFunctionTryThrowsOther`.  A `return` in a
-handler of a constructor's function-try-block is refused ([except.handle] p14,
-`#!case ConstructorFunctionTryReturnRefused`); a `return` in a lambda written in such a handler is
+`#!case ConstructorFunctionTryCatchesBase`.
+
+The object can't be made whole, so when such a handler reaches its end the exception is thrown
+again to whoever made the object ([except.handle] p15, `#!case ConstructorFunctionTryRethrows`,
+`#!case DestructorFunctionTryRethrows`).  A handler may throw another exception instead
+`#!case ConstructorFunctionTryThrowsOther`.
+
+A `return` in a handler of a constructor's function-try-block is refused ([except.handle] p14,
+`#!case ConstructorFunctionTryReturnRefused`).  A `return` in a lambda written in such a handler is
 the lambda's, and is allowed `#!case ConstructorHandlerLambdaReturns`.  A destructor's handler may
 return, which ends the exception: nothing catches it after, and the members destroyed before the
 handler ran aren't destroyed a second time `#!case TestCPPExceptionsFunctionTryHandlerEnds`.
@@ -486,18 +489,21 @@ declaration of it, the definition too, must have one that agrees ([except.spec] 
 one, so `~S();` in the class and `S::~S() noexcept(false) {}` outside it are refused when the
 implicit one is `noexcept` `#!case TestCPPExceptionsSpecificationsAgree`.
 
-A function that overrides a virtual function may allow no more than it ([except.spec] p5): an
+A function that overrides a virtual function may allow no more than it ([except.spec] p5).  An
 override without `noexcept` of a `noexcept` function, or with `throw(int, double)` of a
 `throw(int)` one, is refused (`#!case OverrideLooserRefused`,
-`#!case TestCPPExceptionsSpecificationsAgree`); a tighter override, `throw(int)` of a
+`#!case TestCPPExceptionsSpecificationsAgree`).  A tighter override, `throw(int)` of a
 `throw(int, double)` one, is allowed.  A destructor the compiler makes is caught by the same rule,
 when a member lets it throw and the base's virtual destructor is `noexcept`
-`#!case ImplicitDestructorLooserRefused`.  A pointer to a function declared with a specification
-may be given only a function, or a pointer, that allows no more (`#!case PointerLooserRefused`,
-`#!case PointerAssignedLooserRefused`); the other way round is allowed
-`#!case PointerToPointerSpecification`.  The compiler checks this for pointers to functions only,
-not for references to functions or pointers to member functions
-([Where the compiler differs](#where-the-compiler-differs)).
+`#!case ImplicitDestructorLooserRefused`.
+
+A pointer to a function declared with a specification may be given only a function, or a pointer,
+that allows no more (`#!case PointerLooserRefused`, `#!case PointerAssignedLooserRefused`).  The
+other way round is allowed `#!case PointerToPointerSpecification`.  The compiler checks this where
+a pointer or reference to a function at namespace scope is initialised, and where a pointer to a
+function is assigned to.  It doesn't check it for pointers to member functions, nor, when it
+compiles, for a local pointer's or reference's initialiser: only the IDE's check, [`CCPPCheck`],
+checks that one ([Where the compiler differs](#where-the-compiler-differs)).
 
 ### Implicit specifications
 
@@ -655,8 +661,10 @@ The compiler accepts these, which C++14 refuses:
   `constexpr`, even when the function is called ([except.spec] p1).
 - An exception specification in a `typedef` ([except.spec] p2; C++17 allows it), and an incomplete
   class in a `throw(...)` list.
-- A reference to a function, or a pointer to a member function, declared `noexcept` and given a
-  function that isn't ([except.spec] p5).  g++ takes these too.
+- A pointer to a member function declared `noexcept` and given a function that isn't, and a local
+  pointer or reference to a function initialised so: only the IDE's check, [`CCPPCheck`], refuses
+  the local one ([except.spec] p5).  g++ takes the pointer to a member function and the reference
+  too.
 - Microsoft's `throw(...)`, which allows anything, as `noexcept(false)` does.
 
 It differs in what these do:

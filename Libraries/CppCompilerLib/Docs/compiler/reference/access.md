@@ -94,15 +94,18 @@ private overloaded operator is refused where it is chosen for `c + 1`
 `#!case AccessPrivateOperatorRefused`.
 
 The functions a declaration or expression calls without naming them are checked as named
-([class.access] p6): a private constructor where an object is made outside the class
-`#!case AccessPrivateConstructorRefused` `#!case PrivateConstructor`, a private copy constructor
-where an object is copied `#!case AccessPrivateCopyConstructorRefused`, a private destructor where
-a variable must be destroyed ([class.dtor] p11, `#!case AccessPrivateDestructorRefused`) or where
-`delete` destroys one `#!case AccessDeletePrivateDestructorRefused`.  `new` of a class with a
-private destructor is taken, as `new` of one object doesn't destroy it
-`#!case AccessNewPrivateDestructor`.  In the
-class's own members the private constructor may be used, as a static function that makes the
-objects `#!case AccessPrivateConstructorFactory`.
+([class.access] p6).  These are refused:
+
+- a private constructor where an object is made outside the class
+  `#!case AccessPrivateConstructorRefused` `#!case PrivateConstructor`;
+- a private copy constructor where an object is copied `#!case AccessPrivateCopyConstructorRefused`;
+- a private destructor where a variable must be destroyed ([class.dtor] p11,
+  `#!case AccessPrivateDestructorRefused`), or where `delete` destroys one
+  `#!case AccessDeletePrivateDestructorRefused`.
+
+`new` of a class with a private destructor is taken, as `new` of one object doesn't destroy it
+`#!case AccessNewPrivateDestructor`.  In the class's own members the private constructor may be
+used, as a static function that makes the objects does `#!case AccessPrivateConstructorFactory`.
 
 The compiler leaves two of these unchecked: the address of a member function, `&C::F`, is taken
 outside the class though `F` is private, static or not; and a private conversion function is used
@@ -160,19 +163,27 @@ AccessPrivateBaseMemberPointerRefused AccessCastNotationInaccessibleBase
 AccessDynamicCastPrivateBaseNull PrivateBaseHandlerSkipped -->
 
 A base is accessible where an invented public member of it could be named as a member of the
-derived class ([class.access.base] p4): a public base everywhere, a private or protected one in the
-derived class's members and friends, a protected one also in the members and friends of classes
-derived from it, and a base of an accessible base where it is accessible in turn.  A pointer or
-reference to a class converts to one to a base only where the base is accessible
-([class.access.base] p5, [conv.ptr] p3): outside a class with a private base `B* p = &d;` is
-refused `#!case AccessInaccessibleBaseConversionRefused`, and inside it `return this;` as a `B*` is
-taken `#!case AccessBaseConversionInside`.  The same holds for a reference
-`#!case AccessPrivateBaseReferenceRefused`, for `static_cast`
-`#!case AccessPrivateBaseStaticCastRefused`, for a pointer to a member of the base converted to
-one of the derived class ([conv.mem] p2, `#!case AccessPrivateBaseMemberPointerRefused`), and for
-a protected base outside the classes derived from it.  N4140's example of a base reached through a
-friend's base, `class S : private B { friend class N; }; class N : private S`, where `N`'s member
-converts `this` to a `B*`, is taken.
+derived class ([class.access.base] p4):
+
+- a public base everywhere;
+- a private or protected base in the derived class's members and friends;
+- a protected base also in the members and friends of classes derived from it;
+- a base of an accessible base where it is accessible in turn.
+
+A pointer or reference to a class converts to one to a base only where the base is accessible
+([class.access.base] p5, [conv.ptr] p3).  Outside a class with a private base, `B* p = &d;` is
+refused `#!case AccessInaccessibleBaseConversionRefused`; inside it, `return this;` as a `B*` is
+taken `#!case AccessBaseConversionInside`.  The same holds for:
+
+- a reference `#!case AccessPrivateBaseReferenceRefused`;
+- `static_cast` `#!case AccessPrivateBaseStaticCastRefused`;
+- a pointer to a member of the base converted to one of the derived class ([conv.mem] p2,
+  `#!case AccessPrivateBaseMemberPointerRefused`);
+- a protected base outside the classes derived from it.
+
+N4140's example of a base reached through a friend's base is taken:
+`class S : private B { friend class N; }; class N : private S`, where `N`'s member converts `this`
+to a `B*`.
 
 The cast notation converts to an inaccessible base all the same ([expr.cast] p4):
 `(::B*)this` in a class derived from `D : private B` is taken, as is `(B*)&d` outside

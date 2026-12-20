@@ -66,14 +66,15 @@ A unit may define a variable, a function, a class, an enumeration or a template 
 
 A variable is *odr-used* where its object is needed, not only its value ([basic.def.odr] p3).
 A constant whose value is read at once, a `const int` with a constant initialiser or an
-enumerator, isn't odr-used, so a local class may read its enclosing function's constants, and
-use them in an array's bound, though it may not use that function's automatic variables; a
-static local is no automatic variable, and the local class may use it
-(`#!case BasicOdrConstantNotOdrUsed`).  The compiler refuses a local class's member function that
-reads an automatic variable of its function (`#!case BasicOdrLocalClassUsesAutomaticRefused`), or
-takes the address of the function's constant, which needs its object
-(`#!case BasicOdrLocalClassConstantAddressRefused`).  The same rule decides what a lambda must
-capture ([Expressions](expressions.md)).
+enumerator, isn't odr-used.  So a local class may read its enclosing function's constants, and use
+them in an array's bound, though it may not use that function's automatic variables.  A static
+local is no automatic variable, and the local class may use it
+(`#!case BasicOdrConstantNotOdrUsed`).
+
+The compiler refuses a local class's member function that reads an automatic variable of its
+function (`#!case BasicOdrLocalClassUsesAutomaticRefused`), or takes the address of the function's
+constant, which needs its object (`#!case BasicOdrLocalClassConstantAddressRefused`).  The same
+rule decides what a lambda must capture ([Expressions](expressions.md)).
 
 ### Across units
 
@@ -475,17 +476,22 @@ The compiler turns linkage into labels, and the linker joins units by the labels
 | None | no label for a local or a parameter, which are in the frame; a static local gets a label local to the unit unless its function is shared ([names](names.md#static-locals)) | as internal |
 | `extern "C"` | `_` and the name only | as external |
 
-[basic.link] p10's rule across units needs no diagnostic, and the build gives none: a variable's
-label is its name only, so a unit that declares `extern long gx;` links with one that defines
-`int gx;` and reads four bytes where there are two (on the W65C816).  A function's label holds its
-parameters' types but not its result, so a unit that declares `long F();` for another's `int F()`
-links and reads the result wrongly; one that declares `int F(long)` for `int F(int)` fails to link,
-as the labels differ (`_F__Fl` is defined by no unit).  Two units that each define `int gd` don't
-link: `Symbol is also defined in` the other unit (`#!case TestCPPBasicLinkageAcrossUnits`, on both
-processors).  Two units that each define `const int kSize` each read their own, and a `const`
-defined `extern` in one is read from another (`#!case TestCPPCallsConstPerUnit`).  In a C build
-(C conversions) a file scope `const` is public, as C gives it external linkage: a C unit's
-`const int kShared = 7;` is read from another C unit's `extern const int kShared;`.
+[basic.link] p10's rule across units needs no diagnostic, and the build gives none
+(`#!case TestCPPBasicLinkageAcrossUnits`, on both processors):
+
+- A variable's label is its name only, so a unit that declares `extern long gx;` links with one
+  that defines `int gx;`, and reads four bytes where there are two (on the W65C816).
+- A function's label holds its parameters' types but not its result.  So a unit that declares
+  `long F();` for another's `int F()` links, and on the W65C816, where `long` is wider than `int`,
+  reads the result wrongly.
+- A unit that declares `int F(long)` for another's `int F(int)` fails to link, as the labels differ
+  (`_F__Fl` is defined by no unit).
+- Two units that each define `int gd` don't link: `Symbol is also defined in` the other unit.
+
+Two units that each define `const int kSize` each read their own, and a `const` defined `extern` in
+one is read from another (`#!case TestCPPCallsConstPerUnit`).  In a C build (C conversions) a file
+scope `const` is public, as C gives it external linkage: a C unit's `const int kShared = 7;` is read
+from another C unit's `extern const int kShared;`.
 
 The compiler differs from C++14 in two places here, each with what it does:
 
@@ -864,14 +870,17 @@ aligned (`#!case BasicAlignment`).  A *fundamental alignment* is at most `aligno
 
 Every alignment is a power of two; `alignas` of any other value is refused, on a class and on a
 local (`#!case BasicAlignmentNotPowerOfTwoRefused`, `#!case
-BasicAlignmentLocalNotPowerOfTwoRefused`, [basic.align] p4).  `alignas` gives an extended alignment,
-of any power of two, to a class, a member or a variable, global, static or local, and the object is
-placed at it: `alignas(16)` on a global, `alignas(8)` on a local, on a static local and through a
-class's or a member's `alignas` (`#!case BasicAlignasObjects`).  Locals are aligned at every depth
-of call, after any number of bytes of other locals (`#!case BasicAlignmentLocals`).  Libc65's
-allocation functions give 8, so a `new` of a type aligned more strictly than 8 gets an address that
-is a multiple of 8 only; C++14 treats an alignment `new` can't give as an allocation failure
-([basic.align] p9).
+BasicAlignmentLocalNotPowerOfTwoRefused`, [basic.align] p4).
+
+`alignas` gives an extended alignment, of any power of two, to a class, a member or a variable
+(global, static or local), and the object is placed at it.  `#!case BasicAlignasObjects` shows
+`alignas(16)` on a global, `alignas(8)` on a local and on a static local, and alignment through a
+class's or a member's `alignas`.  Locals are aligned at every depth of call, after any number of
+bytes of other locals (`#!case BasicAlignmentLocals`).
+
+Libc65's allocation functions give 8, so a `new` of a type aligned more strictly than 8 gets an
+address that is a multiple of 8 only.  C++14 treats an alignment `new` can't give as an allocation
+failure ([basic.align] p9).
 
 The two processors' alignments differ: on the W65C816 every type's `alignof` is 1, and on the 65C64
 the type's size up to 4, with members aligned as MSVC aligns them.  The table and the placement of

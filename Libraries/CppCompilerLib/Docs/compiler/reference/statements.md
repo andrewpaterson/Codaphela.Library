@@ -386,13 +386,19 @@ C++14 refuses both.  The IDE's checker marks them as errors.
 <!-- tests StmtStaticLocalOnce StmtStaticLocalObjectOnce StmtStaticLocalFromField
 StaticLocalInitialisedOnce StaticLocalNotReached StaticLocalObject -->
 
-A local declared `static` or `thread_local` is one object for every call of the function, and
-lives until the program ends ([stmt.dcl] p4).  It is zero before anything else happens to it.  One
-whose initialiser is a constant is initialised before its block is first entered.  Any other is
-initialised the first time control passes its declaration, and only then: a later call skips the
-initialiser, and a call that never reaches the declaration never makes it
-(`#!case StmtStaticLocalOnce`, `#!case StaticLocalInitialisedOnce`,
-`#!case StmtStaticLocalObjectOnce`, `#!case StaticLocalNotReached`, `#!case StaticLocalObject`).
+A local declared `static` is one object for every call of the function, and lives until the
+program ends ([stmt.dcl] p4).  A `thread_local` one is one object for every call in its thread,
+and lives until its thread ends.
+It is zero before anything else happens to it.
+
+A static local of a scalar type whose initialiser is a constant is initialised before its block is
+first entered.  Any other is initialised the first time control passes its declaration, and only
+then: a class object too, even when its initialiser is constant
+([Objects at Run Time](objects.md#static-local-guards)).  A later call skips the initialiser, and
+a call that never reaches the declaration never makes it (`#!case StmtStaticLocalOnce`,
+`#!case StaticLocalInitialisedOnce`, `#!case StmtStaticLocalObjectOnce`,
+`#!case StaticLocalNotReached`, `#!case StaticLocalObject`).
+
 So a member function's static local initialised from a field takes it from the object of the first
 call that reaches it `#!case StmtStaticLocalFromField`.  A static local without an initialiser is
 zero `#!case StmtStaticLocalOnce`.

@@ -347,17 +347,22 @@ _D__3:
 A class's type info is `_Class__3`; any other type's is `_3` and the type's mangled name (`_3i` for
 `int`, `_3PKc` for `const char*`).  The name string's label is the type info's with `__Name`.  Each
 unit writes the ones it uses, each in its COMDAT section with a global label, and the linker keeps
-one of each, so a type's type info has one address in the program.  `typeid(T) == typeid(U)`
-compares the two addresses; `!=` too; `before` compares them as unsigned numbers, an order that
-depends on the link; and `hash_code` is the address as a [`size_t`], so on the W65C816 its low 16
-bits, which two type infos 64 KB apart share (`#!case TestCPPObjectsTypeInfoOrder`).  Libc65's
-`<typeinfo>` doesn't declare `hash_code`, so a program that calls it is refused unless it declares
-[`std::type_info`] itself; C++14 declares it ([type.info]).  A class without a name has a type info
-local to its unit, but such a class is a different type in each unit anyway.  A class in an unnamed
-namespace is a different type in each unit too, but its vtable and type info are labelled as a named
-class's, `__Unnamed0__Hidden__2` and `__Unnamed0__Hidden__3`, global and COMDAT, so two units that
-each have a class of the same name in their unnamed namespace share one of each.  C++14 makes them
-two types ([basic.link] p4).
+one of each, so a type's type info has one address in the program.
+
+The comparisons use those addresses (`#!case TestCPPObjectsTypeInfoOrder`):
+
+- `typeid(T) == typeid(U)` compares the two addresses, and `!=` too.
+- `before` compares them as unsigned numbers, an order that depends on the link.
+- `hash_code` is the address as a [`size_t`], so on the W65C816 its low 16 bits, which two type
+  infos 64 KB apart share.  Libc65's `<typeinfo>` doesn't declare `hash_code`, so a program that
+  calls it is refused unless it declares [`std::type_info`] itself; C++14 declares it
+  ([type.info]).
+
+A class without a name has a type info local to its unit, but such a class is a different type in
+each unit anyway.  A class in an unnamed namespace is a different type in each unit too.  But its
+vtable and type info are labelled as a named class's, `__Unnamed0__Hidden__2` and
+`__Unnamed0__Hidden__3`, global and COMDAT.  So two units that each have a class of the same name
+in their unnamed namespace share one of each.  C++14 makes them two types ([basic.link] p4).
 
 `typeid` of a type or of an expression that isn't a glvalue of a polymorphic class is the type
 info of its type, without a reference and without `const` or `volatile` at the top:
@@ -450,15 +455,18 @@ cast sees the object as that class (`#!case SpecialDynamicCastInConstructor`).
 
 A static local is data with a label of its own.  One whose type is a class, or a reference, or
 whose initialiser isn't a constant, is made the first time its declaration is reached, and has a
-guard: one byte, labelled `G` and the static local's number and name (`G0_v`, for the object
-`S0_v`), in zeroed data local to the unit (a `thread_local` one's object and guard are in its
-thread's block on the W65C816, so each thread makes its own:
-[Start-up and Exit](startup.md#each-threads-own)).  A static local of a scalar type with a constant
-initialiser is in initialised data and has no guard and no check.  A static local of a class type
-is guarded even when its initialiser is constant (`static P p(3);` with a `constexpr` constructor):
-it is made the first time its declaration is reached, on purpose.  C++14 has such an object
-constant initialised before its block is first entered ([stmt.dcl] p4); the difference shows only
-in the guard's test each time and in a declaration reached again while the object is made.
+guard.  The guard is labelled `G` and the static local's number and name (`G0_v`, for the object
+`S0_v`), in zeroed data local to the unit.  It is one byte on the 65C64, and six on the W65C816
+unless the static local is `thread_local` (below).  A `thread_local` one's object and guard are in
+its thread's block on the W65C816, so each thread makes its own
+([Start-up and Exit](startup.md#each-threads-own)).
+
+A static local of a scalar type with a constant initialiser is in initialised data and has no
+guard and no check.  A static local of a class type is guarded even when its initialiser is
+constant (`static P p(3);` with a `constexpr` constructor): it is made the first time its
+declaration is reached, on purpose.  C++14 has such an object constant initialised before its block
+is first entered ([stmt.dcl] p4).  The difference shows only in the guard's test each time and in a
+declaration reached again while the object is made.
 
 The guard holds 0 before the object is made, 1 while it is being made and 2 once it is.  Reaching
 the declaration:
@@ -529,14 +537,18 @@ each of the n × m elements ([expr.new] p17, [expr.delete] p6).
 
 A lambda's closure is a class without a name.  Its fields are what it captures, in the order
 captured: the captures written in the lambda's brackets in the order written, then what a default
-capture (`=` or `&`) takes, in the order the body first uses it.  A variable captured by copy is a
-field of its type (an init-capture's is its deduced type); one captured by reference is a reference
-field, 4 bytes; and `this` is a pointer field.  The closure is laid out as a class whose members are
-those fields ([Data Layout](data.md#class-layout)), except that on the W65C816 each field is placed
-at a multiple of its size up to 4, as on the 65C64: `[c, l]` with a `char c` and a `long l` is 8
-bytes on both processors with `l` at 4, where a `struct { char c; long l; }` is 6 bytes on the
-W65C816 (`#!case TestCPPObjectsClosureFields`).  The compiler keeps this on purpose: on the W65C816
-a closure isn't laid out as a class with the same members is.  A closure that captures nothing is
+capture (`=` or `&`) takes, in the order the body first uses it.  What each field is:
+
+- a variable captured by copy: a field of its type (an init-capture's is its deduced type);
+- a variable captured by reference: a reference field, 4 bytes;
+- `this`: a pointer field.
+
+The closure is laid out as a class whose members are those fields
+([Data Layout](data.md#class-layout)), except on the W65C816.  There each field is placed at a
+multiple of its size up to 4, as on the 65C64.  `[c, l]` with a `char c` and a `long l` is 8 bytes
+on both processors with `l` at 4, where a `struct { char c; long l; }` is 6 bytes on the W65C816
+(`#!case TestCPPObjectsClosureFields`).  The compiler keeps this on purpose: on the W65C816 a
+closure isn't laid out as a class with the same members is.  A closure that captures nothing is
 empty, 1 byte (`#!case LambdaClosureType`, `#!case LambdaCaptureTypes`).
 
 The lambda's body is the closure's `operator()`, an inline member function, `const` unless the

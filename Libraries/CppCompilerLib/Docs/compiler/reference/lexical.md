@@ -299,16 +299,22 @@ LexDigitSeparatorAfterPrefixRefused LexIntegerSuffixMixedCaseRefused LexIntegerS
 TestCppTokeniserIntegerLiterals TestCppTokeniserIntegers
 -->
 
-An integer literal is decimal (a digit 1 to 9 and digits), octal (`0` and the digits 0 to 7),
-hexadecimal (`0x` or `0X` and hexadecimal digits, of either case) or binary (`0b` or `0B` and the
-digits 0 and 1), and `'` may be written between any two of its digits, where it is ignored
-([lex.icon] p1): `10`, `012`, `0xA`, `0Xa`, `0b1010` and `1'0` are all ten, and `0'7` is 7
-`#!case LexIntegerLiterals`.  Refused: `08` `#!case LexOctalDigitRefused`, `0b12`
-`#!case LexBinaryDigitRefused`, `0b` and `0x` with no digits `#!case LexBinaryNoDigitsRefused`,
-`#!case LexHexadecimalNoDigitsRefused`, and a `'` that isn't between two digits: at the end
-(`1'`), twice (`1''0`), after `0x` (`0x'1`) or before a suffix (`1'u`)
-`#!case LexDigitSeparatorAtEndRefused`, `#!case LexDigitSeparatorDoubledRefused`,
-`#!case LexDigitSeparatorAfterPrefixRefused`, `#!case TestCppTokeniserIntegerLiterals`.
+An integer literal is one of these ([lex.icon] p1):
+
+- decimal: a digit 1 to 9 and digits;
+- octal: `0` and the digits 0 to 7;
+- hexadecimal: `0x` or `0X` and hexadecimal digits, of either case;
+- binary: `0b` or `0B` and the digits 0 and 1.
+
+`'` may be written between any two of its digits, where it is ignored.  `10`, `012`, `0xA`,
+`0Xa`, `0b1010` and `1'0` are all ten, and `0'7` is 7 `#!case LexIntegerLiterals`.
+
+Refused: `08` `#!case LexOctalDigitRefused`, `0b12` `#!case LexBinaryDigitRefused`, and `0b` and
+`0x` with no digits `#!case LexBinaryNoDigitsRefused`, `#!case LexHexadecimalNoDigitsRefused`.  A
+`'` that isn't between two digits is refused too: at the end (`1'`), twice (`1''0`), after `0x`
+(`0x'1`) or before a suffix (`1'u`) `#!case LexDigitSeparatorAtEndRefused`,
+`#!case LexDigitSeparatorDoubledRefused`, `#!case LexDigitSeparatorAfterPrefixRefused`,
+`#!case TestCppTokeniserIntegerLiterals`.
 
 The suffixes are `u` or `U`, and `l` or `L` or `ll` or `LL`, each at most once, in either order:
 `1lu`, `1uLL` and `1LLU` are good, `1lL` is refused `#!case LexIntegerSuffixMixedCaseRefused`,
@@ -746,16 +752,18 @@ its brackets, as if it were an unknown function-like macro.  `#if EMPTY(1)` and
 ask `__has_feature(x)`-like questions of names the compiler doesn't define.
 
 The arithmetic is that of [`intmax_t`] and [`uintmax_t`], 64 bits on both processors, whatever the
-processor's `int` ([cpp.cond] p4): a literal is [`intmax_t`], or [`uintmax_t`] with `u` or if
-[`intmax_t`] doesn't hold it, so `0x7FFFFFFFFFFFFFFF > 0x7FFFFFFF` and `-1 > 0u` are true, and
+processor's `int` ([cpp.cond] p4).  A literal is [`intmax_t`], or [`uintmax_t`] with `u` or if
+[`intmax_t`] doesn't hold it.  So `0x7FFFFFFFFFFFFFFF > 0x7FFFFFFF` and `-1 > 0u` are true, and
 `18446744073709551615u == -1` `#!case CppConditionalArithmetic`,
-`#!case TestPreprocessorConditionalArithmetic`.  The operators are C's, with C's precedence:
-the unary `+ - ~ !`, `* / %`, `+ -`, `<< >>`, the comparisons, `== !=`, `&`, `^`, `|`, `&&`,
-`||` and `?:`, and brackets `#!case TestPreprocessorOperatorPrecedence`,
-`#!case TestPreprocessorNegativeExpression`.  `&&`, `||` and `?:` don't work out the operand they
-don't need: `#if 1 || (1 / 0)` and `#if 0 && (1 / 0)` are good.  A signed result that overflows
-64 bits wraps (`0x7FFFFFFFFFFFFFFF + 1 < 0` is true), where C++14 makes the expression not a
-constant; g++ does the same, with a warning.
+`#!case TestPreprocessorConditionalArithmetic`.
+
+The operators are C's, with C's precedence: the unary `+ - ~ !`, `* / %`, `+ -`, `<< >>`, the
+comparisons, `== !=`, `&`, `^`, `|`, `&&`, `||` and `?:`, and brackets
+`#!case TestPreprocessorOperatorPrecedence`, `#!case TestPreprocessorNegativeExpression`.  `&&`,
+`||` and `?:` don't work out the operand they don't need: `#if 1 || (1 / 0)` and
+`#if 0 && (1 / 0)` are good.  A signed result that overflows 64 bits wraps
+(`0x7FFFFFFFFFFFFFFF + 1 < 0` is true), where C++14 makes the expression not a constant; g++ does
+the same, with a warning.
 
 Integer literals take the same suffixes as in code, `ll`, `LLU` and the Microsoft compiler's
 `i64` and `ui64` among them, and `'` between digits
@@ -848,16 +856,18 @@ directory is searched last.
   directory (`#include <BaseLib/Chars.h>`); the first that has it is used.
 
 A name's `.` parts and `dir/..` pairs are taken out first, so `"Sub/../Engine.h"` and
-`"./Engine.h"` are `Engine.h` `#!case TestPreprocessorCollapseIncludePath`.  A quoted name that
-goes up from the including file's directory finds the file in the include directory that holds
-both: `"../Engine.h"` and `"..\Engine.h"` from `Lib/Sub/User.cpp` are `Lib/Engine.h`
-`#!case TestPreprocessorParentIncludes`.  One that goes up out of every include directory
-(`"../Lib/Engine.h"` from `Tool/Tool.cpp`, with only `Tool` an include directory), or is
-included from a file in none of them, is looked for on the disk from the including file's
-directory; the file found is the same header as the include directory's, for `#pragma once` too
-`#!case TestPreprocessorOutsideIncludes`.  A full path, quoted or in `<>` (`"D:\Work\File.h"` on
-Windows, `"/home/me/File.h"` on Linux), is that file wherever it is, and is looked for nowhere
-else `#!case TestCPPLexFileAndTimestamp`.
+`"./Engine.h"` are `Engine.h` `#!case TestPreprocessorCollapseIncludePath`.
+
+A quoted name that goes up from the including file's directory finds the file in the include
+directory that holds both: `"../Engine.h"` and `"..\Engine.h"` from `Lib/Sub/User.cpp` are
+`Lib/Engine.h` `#!case TestPreprocessorParentIncludes`.  A quoted name may go up out of every
+include directory (`"../Lib/Engine.h"` from `Tool/Tool.cpp`, with only `Tool` an include
+directory), or be included from a file in none of them.  Then it is looked for on the disk from the
+including file's directory.  The file found is the same header as the include directory's, for
+`#pragma once` too `#!case TestPreprocessorOutsideIncludes`.
+
+A full path, quoted or in `<>` (`"D:\Work\File.h"` on Windows, `"/home/me/File.h"` on Linux), is
+that file wherever it is, and is looked for nowhere else `#!case TestCPPLexFileAndTimestamp`.
 
 An include directory's headers are its files with no extension (`<vector>`) and those ending
 `.h`, `.hh`, `.hpp`, `.hxx`, `.inl` or `.rh`.  Any other file is found too, on the disk, when an

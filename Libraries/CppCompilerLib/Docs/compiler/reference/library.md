@@ -114,13 +114,14 @@ Nothing else is known by name: `std::move`, `std::forward`, `std::declval`, the 
 | `nullptr_t` | `decltype(nullptr)`, 4 bytes | `decltype(nullptr)`, 4 bytes | the type of `nullptr` ([support.types] p9) |
 | [`NULL`] | `0L` | `0L` | a null pointer constant ([support.types] p3) |
 
-`std::size_t` is the type `sizeof` gives, and the global [`size_t`] too; `std::ptrdiff_t` is the
-type of the difference of two pointers; `std::nullptr_t` is `decltype(nullptr)`, a type of its own
+`std::size_t` is the type `sizeof` gives, and the global [`size_t`] too.  `std::ptrdiff_t` is the
+type of the difference of two pointers.  `std::nullptr_t` is `decltype(nullptr)`, a type of its own
 that overloading tells apart from every pointer (`#!case SupportCstddef`).  [`max_align_t`] is 8
 bytes on both processors, aligned to 1 on the W65C816 and 4 on the 65C64
-`#!case TestCPPLibraryAlignAndVaList`.  [`size_t`] is 16 bits on
-the W65C816 because no object there is bigger than a 64KB bank: Libc65's [`malloc`] never gives a
-block that crosses one, and the `32` functions take the larger sizes
+`#!case TestCPPLibraryAlignAndVaList`.
+
+[`size_t`] is 16 bits on the W65C816 because no object there is bigger than a 64KB bank.  Libc65's
+[`malloc`] never gives a block that crosses one, and the `32` functions take the larger sizes
 ([Libc65](../libc65.md#memory)).  [`ptrdiff_t`] is as wide as a pointer on both, so the difference
 of two pointers into a block of more than 32KB is right.  [`NULL`] is a `long` so that it is a whole
 pointer when passed to a variadic function.
@@ -397,19 +398,26 @@ program needn't include `<new>` to define one.  A placement form, `operator new(
 can't be replaced: the compiler makes the object at the pointer without calling it
 ([placement](casts-and-memory.md#placement)).
 
-C++14 has the library's forms call each other, so that replacing one changes the others: the
-array forms call `operator new(size)` and `operator delete(ptr)`, the `nothrow` forms the ordinary
-ones, and the sized forms the unsized ones ([new.delete.single] p8, p16, p24,
-[new.delete.array] p4, p8, p15, p21).  Libc65's don't: each calls [`malloc`] or [`free`] itself.
-So a program that replaces only `operator new(size_t)` has its function called by `new T` alone,
-not by `new T[n]` or `new (std::nothrow) T`; and one that replaces only `operator delete(void*)`
-has its function called by `delete p` only where the unsized form is called.  The sized
-`operator delete` is the exception: Libc65's calls the unsized one, and a weak function is never
-inlined ([attributes](extensions.md#attributes)), so a program's own unsized `operator delete` is
-called by `delete p` of an object whose size is known, which calls the sized form
-([deallocation functions and sizes](casts-and-memory.md#deallocation-functions-and-sizes)), and by
-`::operator delete(p, sizeof(int))` (`#!case TestCPPLibrarySizedDeleteReplaced`).  A program that
-replaces one of the others replaces every form it uses.
+C++14 has the library's forms call each other, so that replacing one changes the others
+([new.delete.single] p8, p16, p24, [new.delete.array] p4, p8, p15, p21):
+
+- the array forms call `operator new(size)` and `operator delete(ptr)`;
+- the `nothrow` forms call the ordinary ones;
+- the sized forms call the unsized ones.
+
+Libc65's don't, but for the sized `operator delete` forms: each of the others calls [`malloc`] or
+[`free`] itself.  So a program that replaces only `operator new(size_t)` has its function called
+by `new T` alone, not by `new T[n]` or `new (std::nothrow) T`.  One that replaces only
+`operator delete(void*)` has its function called by `delete p` only where that form or the sized
+`operator delete` is called, never by `delete[] p`.
+
+Libc65's sized forms call the unsized ones: the sized `operator delete` calls `operator delete`,
+and the sized `operator delete[]` calls `operator delete[]`.  A weak function is never inlined
+([attributes](extensions.md#attributes)).  So a program's own unsized `operator delete` is called
+by `delete p` of an object whose size is known, which calls the sized form
+([deallocation functions and sizes](casts-and-memory.md#deallocation-functions-and-sizes)).  It is
+called by `::operator delete(p, sizeof(int))` too (`#!case TestCPPLibrarySizedDeleteReplaced`).
+A program that replaces one of the others replaces every form it uses.
 
 ## Type identification: `<typeinfo>`
 
@@ -518,15 +526,19 @@ C++14's other runtime headers are C's, with a few changes ([support.runtime] p1,
 ### Variable arguments
 
 A function with `...` reads its arguments past the last named one with the `<cstdarg>` macros.
-`va_start(ap, last)` names the last parameter before the `...` ([support.runtime] p3): a reference
-or a type that an argument for `...` wouldn't have (a `char`, a `float`) as that parameter is
-undefined.  Libc65's [`va_list`] is a `char*`, 4 bytes on both processors
-(`#!case TestCPPLibraryAlignAndVaList`), that walks the stack from the last named
-parameter upwards: the arguments are pushed last first, each at its own size, and on the W65C816
-in 16 bit units, so a promoted `char` takes 2 bytes there.  `va_arg(ap, T)` reads a `T` and steps
-past it; [`va_copy`] copies the pointer, and [`va_end`] clears it.  The argument passing it relies on
-is on [Calling Conventions](calling.md).  An object of a class can't be passed through `...`, or
-be the last named parameter of a variadic function; C++14 takes a trivially copyable one.
+`va_start(ap, last)` names the last parameter before the `...` ([support.runtime] p3).  A
+reference, or a type that an argument for `...` wouldn't have (a `char`, a `float`), as that
+parameter is undefined.
+
+Libc65's [`va_list`] is a `char*`, 4 bytes on both processors
+(`#!case TestCPPLibraryAlignAndVaList`).  It walks the stack from the last named parameter
+upwards.  The arguments are pushed last first, each at its own size, and on the W65C816 in 16 bit
+units, so a promoted `char` takes 2 bytes there.  `va_arg(ap, T)` reads a `T` and steps past it;
+[`va_copy`] copies the pointer, and [`va_end`] clears it.  The argument passing it relies on is on
+[Calling Conventions](calling.md).
+
+An object of a class can't be passed through `...`, or be the last named parameter of a variadic
+function; C++14 takes a trivially copyable one.
 
 ### Signals and non-local jumps
 
@@ -620,16 +632,19 @@ sees it.
 
 ### What there is
 
-`std::atomic<T>` for any trivially copyable `T` of 1, 2, 4 or 8 bytes, with `store`, `load`,
-conversion to `T`, assignment from a `T`, `exchange`, `compare_exchange_weak` and
-`compare_exchange_strong` ([atomics.types.generic] p1, [atomics.types.operations.req]).  For the
-integer types but `bool` it adds `fetch_add`, `fetch_sub`, `fetch_and`, `fetch_or`, `fetch_xor`,
-`++`, `--` and the compound assignments, and for pointers `fetch_add` and `fetch_sub` in elements,
-`++`, `--`, `+=` and `-=` ([atomics.types.generic] p4, p6).  Signed arithmetic wraps
-([atomics.types.operations.req] p30).  `atomic<double>` has none of the arithmetic:
-`d.fetch_add(1.0)` is refused (`#!case AtomicsFloatFetchAddRefused`).  An atomic object can't be
-copied or assigned from another: its copy constructor and assignment are deleted
-([atomics.types.generic] p3, `#!case AtomicsCopyRefused`).
+`std::atomic<T>` is there for any trivially copyable `T` of 1, 2, 4 or 8 bytes.  It has `store`,
+`load`, conversion to `T`, assignment from a `T`, `exchange`, `compare_exchange_weak` and
+`compare_exchange_strong` ([atomics.types.generic] p1, [atomics.types.operations.req]).  The
+arithmetic it adds depends on `T` ([atomics.types.generic] p4, p6):
+
+- For the integer types but `bool`: `fetch_add`, `fetch_sub`, `fetch_and`, `fetch_or`,
+  `fetch_xor`, `++`, `--` and the compound assignments.  Signed arithmetic wraps
+  ([atomics.types.operations.req] p30).
+- For pointers: `fetch_add` and `fetch_sub` in elements, `++`, `--`, `+=` and `-=`.
+- For `double`: none.  `d.fetch_add(1.0)` is refused (`#!case AtomicsFloatFetchAddRefused`).
+
+An atomic object can't be copied or assigned from another: its copy constructor and assignment are
+deleted ([atomics.types.generic] p3, `#!case AtomicsCopyRefused`).
 
 Beside the class there are the named types `atomic_int`, `atomic_llong`, `atomic_size_t` and the
 rest ([atomics.types.generic] p7, p8); `std::atomic_flag` with `test_and_set` and `clear`, and
@@ -722,9 +737,8 @@ They differ from C++14 in these places, each said in its section:
 
 ## What isn't supported
 
-Of clause 18: `<csetjmp>` (`setjmp` and `longjmp`), the `<c...>` forms `<csignal>` and `<ctime>`
-(their `.h` forms are there), and `<cstdlib>`'s `getenv`, `system` and multibyte functions.  Of
-clause 20: all of `<utility>` but `std::move`, `std::forward`, `std::move_if_noexcept`,
-`std::declval` and `std::swap`, and the rest of the general utilities.  Of clause 29: atomic objects of other sizes than 1, 2, 4 and 8
-bytes.  The rest of the library past these clauses (the strings, containers, algorithms, streams,
-`<memory>` and `<thread>`) isn't there.
+Of clause 18: `<csetjmp>` (`setjmp` and `longjmp`), the `<c...>` forms `<csignal>` and `<ctime>` (their `.h` forms are
+there), and `<cstdlib>`'s `getenv`, `system` and multibyte functions.  Of clause 20: all of `<utility>` but
+`std::move`, `std::forward`, `std::move_if_noexcept`, `std::declval` and `std::swap`, and the rest of the general
+utilities.  Of clause 29: atomic objects of other sizes than 1, 2, 4 and 8 bytes.  The rest of the library past these
+clauses (the strings, containers, algorithms, streams, `<memory>` and `<thread>`) isn't there.

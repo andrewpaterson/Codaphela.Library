@@ -667,13 +667,14 @@ OverloadsAcrossReopen NamespaceInBlockScope NestedNamespaceDefinitionCpp17 Names
 GlobalQualifier GlobalQualifiedNamespace TestCPP65IRNamespaceRuns TestCPP65IRNamespaceQualified
 TestCPP65IRNamespaceOverloads TestCPP65IRNamespaceTemplates -->
 
-`namespace N { ... }` declares a namespace, or opens again one declared before, and what is
-declared inside is a member of it ([namespace.def] p2, p3): a namespace opened again adds to the
-same namespace, its later members seeing the earlier ones, and overloads across the openings
-are one set (`#!case DclNamespaceReopened`, `#!case ExtendNamespace`,
-`#!case OverloadsAcrossReopen`).  Its members are named with `N::`, may be variables, functions,
-classes, enumerations, `typedef`s and templates, and are apart from the same names in other
-namespaces (`#!case NamespaceBasic`, `#!case SameNameDifferentNamespaces`,
+`namespace N { ... }` declares a namespace, or opens again one declared before.  What is declared
+inside is a member of it ([namespace.def] p2, p3).  A namespace opened again adds to the same
+namespace: its later members see the earlier ones, and overloads across the openings are one set
+(`#!case DclNamespaceReopened`, `#!case ExtendNamespace`, `#!case OverloadsAcrossReopen`).
+
+A namespace's members are named with `N::`.  They may be variables, functions, classes,
+enumerations, `typedef`s and templates.  They are apart from the same names in other namespaces
+(`#!case NamespaceBasic`, `#!case SameNameDifferentNamespaces`,
 `#!case TestCPP65IRNamespaceQualified`, `#!case TestCPP65IRNamespaceRuns`).  Templates of one name
 in two namespaces are two templates, with two sets of instances (`_A__Box__T`, `_B__Box__T`)
 `#!case TestCPP65IRNamespaceTemplates`.
@@ -899,17 +900,19 @@ scope it is refused as not supported `#!case TestCPP65IRNamespaceQualified`.
 <!-- tests DclLinkageC DclLinkageNested DclLinkageCOverloadRefused DclLinkageCInNamespaces
 ExternCSameFunction TestCPPDclLinkageNotInType -->
 
-`extern "C"` gives the functions and variables it is written on C's language linkage, and
-`extern "C++"` C++'s, which they have without one ([dcl.link] p1, p2, p3).  It may be written on
-one declaration, `extern "C" int CAdd(int a, int b) { ... }`, or on a block of them in braces,
-which is no scope: `extern "C" { int gc = 3; int CGet(); }` declares `::gc` and `::CGet`
-`#!case DclLinkageC`.  A declaration written directly after `extern "C"`, without braces, is a
-declaration only unless it has an initialiser or a body
-([Basic Concepts](basic.md#declarations-and-definitions)).  Linkage specifications nest, and the
-innermost decides: in `extern "C" { extern "C++" { ... } }` the functions are C++'s, so they may
-be overloaded `#!case DclLinkageNested`.  A linkage specification is written at namespace scope
-only ([dcl.link] p4); one in a block is refused, with an error that says the function isn't
-supported.
+`extern "C"` gives the functions and variables it is written on C's language linkage.
+`extern "C++"` gives them C++'s, which they have without one ([dcl.link] p1, p2, p3).
+
+It may be written on one declaration, `extern "C" int CAdd(int a, int b) { ... }`.  It may also be
+written on a block of declarations in braces, which is no scope:
+`extern "C" { int gc = 3; int CGet(); }` declares `::gc` and `::CGet` `#!case DclLinkageC`.  A
+declaration written directly after `extern "C"`, without braces, is a declaration only unless it
+has an initialiser or a body ([Basic Concepts](basic.md#declarations-and-definitions)).
+
+Linkage specifications nest, and the innermost decides: in `extern "C" { extern "C++" { ... } }`
+the functions are C++'s, so they may be overloaded `#!case DclLinkageNested`.  A linkage
+specification is written at namespace scope only ([dcl.link] p4).  One in a block is refused, with
+an error that says the function uses C++ the compiler doesn't support yet.
 
 Only one function of a name may have C linkage, and its declarations in different namespaces are
 the one function ([dcl.link] p6): two `extern "C"` functions of one name and different parameters

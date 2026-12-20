@@ -140,29 +140,34 @@ returned, a conversion makes a prvalue, an exception is thrown, and by some init
 constructor and the destructor must be accessible and not deleted (the same paragraph).
 
 A temporary is destroyed as the last step of the full expression it was made in, an exception
-leaving that expression too ([class.temporary] p3): `make().v() + T().v()` has destroyed both by
-the next statement (`#!case TemporariesDestroyed`), and `T(3).Get()` is destroyed after the
-whole initialiser it is in is worked out (`#!case SpecialTemporaryLifetime`).  Temporaries of one
-full expression are destroyed in the reverse of the order they were made ([class.temporary] p5):
-`f(S(T(1)))` destroys the `S`, then the `T` (`#!case TemporariesReverseOrder`), also in an operand
-of `?:` that is worked out only sometimes (`#!case ConditionalTemporaryOrder`).  A call's arguments
-are worked out last first ([Calling Conventions](calling.md#arguments)), so `Sum(T(1), T(2))` makes
-`T(2)` first and destroys `T(1)` first (tried; the case takes either order).  A `for` statement's
-step and a `switch`'s condition are full expressions of their own
+leaving that expression too ([class.temporary] p3).  `make().v() + T().v()` has destroyed both by
+the next statement (`#!case TemporariesDestroyed`), and `T(3).Get()` is destroyed after the whole
+initialiser it is in is worked out (`#!case SpecialTemporaryLifetime`).
+
+Temporaries of one full expression are destroyed in the reverse of the order they were made
+([class.temporary] p5).  `f(S(T(1)))` destroys the `S`, then the `T` (`#!case TemporariesReverseOrder`),
+also in an operand of `?:` that is worked out only sometimes (`#!case ConditionalTemporaryOrder`).
+A call's arguments are worked out last first ([Calling Conventions](calling.md#arguments)), so
+`Sum(T(1), T(2))` makes `T(2)` first and destroys `T(1)` first (tried; the case takes either
+order).
+
+A `for` statement's step and a `switch`'s condition are full expressions of their own
 (`#!case TestCPP65IRConstructors`).
 
 A temporary bound to a reference lives as long as the reference; so does the whole temporary when
-the reference is bound to a part of it ([class.temporary] p5): `const T& a = T(1)`,
+the reference is bound to a part of it ([class.temporary] p5).  `const T& a = T(1)`,
 `T&& b = T(2)` and `const T& c = H(3).t` keep their temporaries until the block ends
 (`#!case SpecialTemporaryBoundToReference`), as do `const S& r = make()` and `const int& i = 4`
-(`#!case ReferenceBoundToTemporary`).  A derived class's temporary bound to a reference to its base
-is kept whole and destroyed as the derived class.  The kept temporaries are destroyed with the other
-objects of their block, the last made first, and one in a loop's body each time round
-(`#!case ReferenceTemporaryScopes`).  A namespace scope reference bound to a temporary keeps it to
-the end of the program: `const S& g1 = make();`, `const S& g2 = 4;` (made by `S(int)`),
-`const S& g3 = D();` and `const long& g4 = 7;` (`#!case GlobalReferenceTemporaries`).  A reference
-member bound by a constructor to its parameter refers to what the argument was
-(`#!case ReferenceMemberAndGlobal`).
+(`#!case ReferenceBoundToTemporary`).
+
+A derived class's temporary bound to a reference to its base is kept whole and destroyed as the
+derived class.  The kept temporaries are destroyed with the other objects of their block, the last
+made first, and one in a loop's body each time round (`#!case ReferenceTemporaryScopes`).
+
+A namespace scope reference bound to a temporary keeps it to the end of the program:
+`const S& g1 = make();`, `const S& g2 = 4;` (made by `S(int)`), `const S& g3 = D();` and
+`const long& g4 = 7;` (`#!case GlobalReferenceTemporaries`).  A reference member bound by a
+constructor to its parameter refers to what the argument was (`#!case ReferenceMemberAndGlobal`).
 
 C++14 makes exceptions to these rules ([class.temporary] p4, p5).  A temporary bound to a reference
 parameter lives until the call's full expression ends, and one bound to the value a `return` gives
@@ -237,29 +242,36 @@ SpecialConversionFunctionTemplate SpecialConversionToBaseNeverUsed SpecialConver
 A member function `operator T()` is a *conversion function*: it converts its class to `T`
 ([class.conv.fct] p1).  It has no return type written and no parameters: `int operator int()` and
 `operator int(int)` are refused (`#!case SpecialConversionFunctionReturnTypeRefused`,
-`#!case SpecialConversionFunctionParameterRefused`).  It converts for an initialisation, an
-operand of arithmetic and an argument (`#!case SpecialConversionFunction`); `T` may be a class, a
-reference (`operator int&()` binds `int& r = b` to the member it returns) or a pointer
-(`#!case ConversionFunctions`).  A conversion to the class itself, to a base of it or to `void` is
-never used: `B c = x;` with `X : B` and `X::operator B()` copies `x`'s `B` part, as do `B d(x)`
-and `e = x`; only `x.operator B()` calls it (`#!case SpecialConversionToBaseNeverUsed`).
-A conversion to a class derived from the one initialised makes a temporary of the derived class:
+`#!case SpecialConversionFunctionParameterRefused`).
+
+It converts for an initialisation, an operand of arithmetic and an argument
+(`#!case SpecialConversionFunction`).  `T` may be a class, a reference (`operator int&()` binds
+`int& r = b` to the member it returns) or a pointer (`#!case ConversionFunctions`).
+
+A conversion to the class itself, to a base of it or to `void` is never used: `B c = x;` with
+`X : B` and `X::operator B()` copies `x`'s `B` part, as do `B d(x)` and `e = x`; only
+`x.operator B()` calls it (`#!case SpecialConversionToBaseNeverUsed`).
+
+A conversion to a class derived from the one initialised makes a temporary of the derived class.
 `K3 o = k` with `operator K4()`, `K4 : K3`, copies or moves the temporary's `K3` part to `o`
 ([dcl.init] 17.6.3), and `const K3& r = k` binds to that part of it, which lasts as long as `r`
-([dcl.init.ref] 5.2.1.2; findings 17 and 19 of [differential testing](../design/differential.md#findings)).
-`(K4)k`, `static_cast<K4>(k)`, `K4(k)` and `K4 d(k)` take `K4`'s copy or move constructor, declared
-or the compiler's, with what `operator K4()` returns ([dcl.init] 17.6.2), unless a constructor of
-`K4`'s own takes `k`; the result is made in place, as `K4 d = k` makes it, the copy C++14 lets go
-left out (finding 22).
-Conversion functions are inherited and may be virtual ([class.conv.fct] p4, p5): `int i = b;`
-through a `B&` to a `D` calls `D`'s (`#!case SpecialConversionFunctionVirtual`).  A conversion
-function template, `template<class T> operator T()`, converts to each type asked for (`int`,
-`long`, `char`, `double`), in a cast and in `x.operator long()` ([temp.mem] p5,
+([dcl.init.ref] 5.2.1.2; findings 17 and 19 of
+[differential testing](../design/differential.md#findings)).  `(K4)k`, `static_cast<K4>(k)`,
+`K4(k)` and `K4 d(k)` take `K4`'s copy or move constructor, declared or the compiler's, with what
+`operator K4()` returns ([dcl.init] 17.6.2), unless a constructor of `K4`'s own takes `k`.  The
+result is made in place, as `K4 d = k` makes it, the copy C++14 lets go left out (finding 22).
+
+Conversion functions are inherited and may be virtual ([class.conv.fct] p4, p5): `int i = rv;`
+through a `V&` to a `W` calls `W`'s, and `int j = u;` of a `U` that doesn't declare one calls
+`V`'s (`#!case SpecialConversionFunctionVirtual`).  A conversion function template,
+`template<class T> operator T()`, converts to each type asked for (`int`, `long`, `char`,
+`double`), in a cast and in `x.operator long()` ([temp.mem] p5,
 `#!case SpecialConversionFunctionTemplate`).
+
 The object converted is the function's `this`, so a `const` object (and `*this` in a `const` member
-function) is converted only by `const` conversion functions: `K4 k = o`, `int i = o`, `if (o)`,
-`const K1& r = o` and `f(o)` are refused for a `const` `o` whose function isn't `const`, and with
-`operator K4()` and `operator K4() const` a `const` object takes the second and another the first
+function) is converted only by `const` conversion functions.  `K4 k = o`, `int i = o`, `if (o)`,
+`const K1& r = o` and `f(o)` are refused for a `const` `o` whose function isn't `const`.  With
+`operator K4()` and `operator K4() const`, a `const` object takes the second and another the first
 ([over.match.funcs] p4; finding 25 of [differential testing](../design/differential.md#findings)).
 
 A conversion function may be `explicit`; it is then used only for direct initialisation and the
@@ -502,14 +514,18 @@ constructor or assignment ([class.copy] p1).
   `const` or `volatile` `X&`; a *move assignment* one of `X&&` ([class.copy] p17, p19).
 
 The copy constructor the compiler writes copies each base and member in the order a constructor
-makes them, an array element by element, and its copy assignment assigns them in the same order;
-each class part by its own copy constructor or assignment, as if qualified, each scalar by its
-bytes ([class.copy] p15, p28, `#!case SpecialImplicitCopy`,
-`#!case SpecialImplicitCopyCallsMembers`, `#!case ImplicitCopyAndAssign`).  A part whose copy
-assignment takes its object by value, `operator=(X)`, is given a copy of the source's part made for
-the call, moved from it by the move assignment when `X` declares a move constructor, and destroyed
-after it (finding 23 of [differential testing](../design/differential.md#findings)).  An array member's
+makes them, an array element by element, and its copy assignment assigns them in the same order.
+Each class part is copied by its own copy constructor or assignment, as if qualified, and each
+scalar by its bytes ([class.copy] p15, p28, `#!case SpecialImplicitCopy`,
+`#!case SpecialImplicitCopyCallsMembers`, `#!case ImplicitCopyAndAssign`).  An array member's
 elements of a class are each copied by the class's copy constructor (`#!case ArrayMemberCopy`).
+
+A part whose copy assignment takes its object by value, `operator=(X)`, is given a copy of the
+source's part made for the call.  In a move assignment the copy is moved from the source's part,
+when `X` declares a move constructor.  The copy is destroyed after the call, or by the function
+called when it is passed in pieces rather than by its address (finding 23 of
+[differential testing](../design/differential.md#findings)).
+
 A class's move constructor and move assignment do the same, moving each part that has a move
 ([class.copy] p15, p28).  A union's copy copies its bytes ([class.copy] p16, p29), but the
 compiler runs each member's copy constructor when members have them
@@ -560,16 +576,25 @@ assignment).  So with a member `M` that has both a copy and a move constructor:
 
 (All tried.)  A program whose members' copies and moves do the same thing sees no difference.
 
-The compiler's copy constructor is deleted when a part can't be copied: its copy constructor is
+C++14 deletes the compiler's copy constructor when a part can't be copied: its copy constructor is
 deleted, can't be reached, or is ambiguous, or the part's destructor is deleted or can't be
-reached, or it is an rvalue reference member ([class.copy] p11): `S b(a)` with a member whose copy
-constructor is deleted is refused (`#!case SpecialCopyDeletedByMemberRefused`).  The compiler's
-copy assignment is deleted for a `const` member of a type that isn't a class, a reference member,
-or a part that can't be assigned ([class.copy] p23): `a = b` is refused with a reference member
-(`#!case SpecialAssignDeletedByReferenceRefused`) and with `const int k;`
-(`#!case SpecialAssignDeletedByConstRefused`).  A move that the
-compiler would write but deletes is left out of overload resolution, so the copy is used instead
-([class.copy] p11, p23).
+reached, or it is an rvalue reference member ([class.copy] p11).  The compiler deletes it only for
+a part whose copy constructor is deleted (declared `= delete`, or taken away by a move the part's
+class declares) and for an rvalue reference member ([`CCPPBinder::IsCopyDeleted`]).  `S b(a)` with
+a member whose copy constructor is deleted is refused (`#!case SpecialCopyDeletedByMemberRefused`).
+A copy whose part's copy constructor is private or ambiguous, or whose destructor is deleted or
+private, is compiled (tried).
+
+C++14 deletes the compiler's copy assignment for a `const` member of a type that isn't a class, a
+reference member, or a part that can't be assigned ([class.copy] p23).  `a = b` is refused with a
+reference member (`#!case SpecialAssignDeletedByReferenceRefused`) and with `const int k;`
+(`#!case SpecialAssignDeletedByConstRefused`).  The compiler deletes it for a `const` member of
+any type, a class's too, and for a part whose own copy assignment is deleted
+([`CCPPClass::IsAssignmentDeleted`]); a part whose copy assignment is private is assigned all the
+same (tried).
+
+A move that the compiler would write but deletes is left out of overload resolution, so the copy
+is used instead ([class.copy] p11, p23).
 
 The compiler's copy constructor takes `const X&` when every class part's copy constructor takes a
 `const` reference, and `X&` otherwise ([class.copy] p8); the copy assignment the same
@@ -645,15 +670,16 @@ or the object initialised ([Calling Conventions](calling.md#objects-returned-by-
 temporary (`#!case ReturnedObjects`).
 
 A copy left out must still be one that could be made: the constructor it would call must be
-accessible and not deleted ([class.temporary] p1, [class.copy] p31).  `return N();` and
-`N n = N();` are refused when `N`'s copy constructor is private or deleted and it has no move
-(`#!case SpecialElidedReturnPrivateCopyRefused`, `#!case SpecialElidedReturnDeletedCopyRefused`,
-`#!case SpecialElidedInitialiserDeletedCopyRefused`).  A temporary is an rvalue, so a move
-constructor is chosen for it, a deleted one too, though a copy constructor would do
-(`#!case SpecialElidedReturnDeletedMoveRefused`).  A class with a private copy constructor and a
-public move constructor is returned and initialised from temporaries
-(`#!case SpecialElidedCopyStillCallable`).  The compiler checks this in
-[`CCPP65TypeChecker::ElidedCopy`].
+accessible and not deleted ([class.temporary] p1, [class.copy] p31).  The compiler checks this in
+[`CCPP65TypeChecker::ElidedCopy`]:
+
+- `return N();` and `N n = N();` are refused when `N`'s copy constructor is private or deleted and
+  it has no move (`#!case SpecialElidedReturnPrivateCopyRefused`,
+  `#!case SpecialElidedReturnDeletedCopyRefused`, `#!case SpecialElidedInitialiserDeletedCopyRefused`).
+- A temporary is an rvalue, so a move constructor is chosen for it, a deleted one too, though a copy
+  constructor would do (`#!case SpecialElidedReturnDeletedMoveRefused`).
+- A class with a private copy constructor and a public move constructor is returned and initialised
+  from temporaries (`#!case SpecialElidedCopyStillCallable`).
 
 A `return` of a local, or a parameter, of the function's class first chooses the constructor as if
 the local were an rvalue; only if that finds no constructor taking an rvalue reference to the class

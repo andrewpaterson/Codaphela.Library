@@ -357,16 +357,19 @@ operators and friends in them (`#!case TestCPP816Namespaces`).
 
 ### Unnamed namespaces
 
-A namespace without a name is the unit's own ([namespace.unnamed] p1): what it declares is
-`_Unnamed`, the namespace's number in the unit, and `__` in front of its name, and its labels are
-local to the unit's object, so another unit's are different things.  The unit's unnamed
-namespace is one namespace however many times it is opened, so it is `_Unnamed0`:
-`namespace { int x = 2; int F(int); }` is `__Unnamed0__x` and `__Unnamed0__F__Fi`, and `x` outside
-it is still `_x` (`#!case TestCPP65IRNamespaceLabels`).  A class in it is too:
-`namespace { struct Q { int Get(); }; }` is `__Unnamed0__Q__Get`.  A name that starts with `_` and
-a capital letter is the implementation's ([global.names] p1), so no program's namespace or class
-is `_Unnamed0`: `namespace Unnamed0 { int x; }` beside `namespace { int x; }` is `_Unnamed0__x`,
-another variable (`#!case DclUnnamedNamespaceBesideUnnamed0`).
+A namespace without a name is the unit's own ([namespace.unnamed] p1).  The label of what it
+declares is `_Unnamed`, the namespace's number in the unit, and `__` in front of its name.  Its
+labels are local to the unit's object, so another unit's are different things.
+
+The unit's unnamed namespace is one namespace however many times it is opened, so it is
+`_Unnamed0`.  `namespace { int x = 2; int F(int); }` is `__Unnamed0__x` and `__Unnamed0__F__Fi`,
+and `x` outside it is still `_x` (`#!case TestCPP65IRNamespaceLabels`).  A class in it is too:
+`namespace { struct Q { int Get(); }; }` is `__Unnamed0__Q__Get`.
+
+A name that starts with `_` and a capital letter is the implementation's ([global.names] p1), so no
+program's namespace or class is `_Unnamed0`.  `namespace Unnamed0 { int x; }` beside
+`namespace { int x; }` is `_Unnamed0__x`, another variable
+(`#!case DclUnnamedNamespaceBesideUnnamed0`).
 
 ### extern "C"
 
@@ -446,16 +449,17 @@ The other templates:
 | An explicit specialisation, `template<> int Add<int>(int, int)` | `_Add__T_i__Fii`, the instance's own label |
 
 A function given as an argument is written by its whole label, so functions of one name in
-two namespaces or a class are different arguments: `Call<N::Fn>` and `Call<M::Fn>` of
+two namespaces or a class are different arguments.  `Call<N::Fn>` and `Call<M::Fn>` of
 `template<int (*F)(int)> int Call(int)` are `_Call__T_X_N__Fn__FiE` and `_Call__T_X_M__Fn__FiE`,
 and each calls its own function (`#!case TempArgFunctionByLabel`).  An overloaded name is the
 overload of the parameter's type, which may use the parameters before it: with
 `template<class T, int (*F)(T)>`, `Call<int, G>` calls `G(int)` and `Call<long, G>` calls
-`G(long)` (`#!case TempArgFunctionOverloadByLabel`).  A function and its address are one
-argument, as C++14 says ([temp.type] p1): `K<Fn>` and `K<&Fn>` are one type, and `Counter<Fn>`
-and `Counter<&Fn>` one function with one static local (`#!case TempArgFunctionAndAddressSame`).
-A global and its address are not: `&g` stays `_XA`, as a reference to `g` and a pointer to it
-are arguments of two kinds of parameter.
+`G(long)` (`#!case TempArgFunctionOverloadByLabel`).
+
+A function and its address are one argument, as C++14 says ([temp.type] p1).  `K<Fn>` and
+`K<&Fn>` are one type, and `Counter<Fn>` and `Counter<&Fn>` one function with one static local
+(`#!case TempArgFunctionAndAddressSame`).  A global and its address are not one argument: `&g`
+stays `_XA`, as a reference to `g` and a pointer to it are arguments of two kinds of parameter.
 
 ## Closures
 

@@ -25,11 +25,15 @@ A listing is named for its unit: the unit's file name with `.lst` in place of it
 is in the one directory, with no sub directories.  So two units of one name in different directories
 (`A/Util.cpp` and `B/Util.cpp`) are both listed as `Util.lst`, and the one written last is the one
 kept.  This is on purpose: units of one name have to be given other names for both to be listed.
+
 Every way a unit reaches the builder is listed: a project's units, a source given as text, and a
-unit linked in with [`CCPP65Builder::LinkWith`].  A unit that compiles to no code (all of it left
-out by `#if`) has no listing, and neither has a unit of assembly, such as Libc65's `.asm` files.  A
-unit that `#error` stops still has its listing, of the code of the functions before the `#error`,
-though the build fails.
+unit linked in with [`CCPP65Builder::LinkWith`].  These units have no listing:
+
+- a unit that compiles to no code (all of it left out by `#if`);
+- a unit of assembly, such as Libc65's `.asm` files.
+
+A unit that `#error` stops still has its listing, of the code of the functions before the
+`#error`, though the build fails.
 
 A listing isn't one of the [compile options](options.md): it changes nothing in the code.  The
 listing is the assembly the unit compiles to, with comment lines added; without the comments it is
@@ -438,17 +442,20 @@ its parent and before its next sibling, siblings in label order.  A file's name 
 have spaces.  The lines and call sites are sorted as text, not by number.
 
 [`CAsmProfile::Read`] adds a file's records to the profile it has, so several runs' files can be
-added together.  A `function` whose hash isn't 0 and differs from the one already held for its
-label is of other code: it replaces what was held, lines too; with the same hash it is added to.
-An older profile's line, `<label> <direct page> <calls> <recursive>`, is still read, as a function
-with no lines.  `#!case TestCPPListingProfileFile` reads a file of each record, writes it back, and
-reads a function again with another hash and with the same one.  A `total` adds to the `function`
-before it; a `tree` node is added to the node of the same path.  Each line is ended before it is scanned: `sscanf`
-finds the length of all it is given, and given the rest of the file a 13 MB profile (TestBaseLib's on the W65C816:
-3,404 functions, 78,245 lines) took three to five minutes to read; the recorder copies each line of the map it reads
-for the same reason ([`CAsm65ProfileRecorder::Init`], 5% of a profiled run before; 2026-12-15).  A function of other code forgets
-its nodes in the tree, and the nodes under them, as it does its lines: the tree is made again for
-it from the runs that follow.
+added together.  A `total` adds to the `function` before it; a `tree` node is added to the node of
+the same path.  An older profile's line, `<label> <direct page> <calls> <recursive>`, is still
+read, as a function with no lines.
+
+A `function` whose hash isn't 0 and differs from the one already held for its label is of other
+code.  It replaces what was held, lines too; with the same hash it is added to.  A function of
+other code forgets its nodes in the tree, and the nodes under them, as it does its lines: the tree
+is made again for it from the runs that follow.  `#!case TestCPPListingProfileFile` reads a file of
+each record, writes it back, and reads a function again with another hash and with the same one.
+
+Each line is ended before it is scanned.  `sscanf` finds the length of all it is given, and given
+the rest of the file a 13 MB profile (TestBaseLib's on the W65C816: 3,404 functions, 78,245 lines)
+took three to five minutes to read.  The recorder copies each line of the map it reads for the same
+reason ([`CAsm65ProfileRecorder::Init`]; it was 5% of a profiled run before; 2026-12-15).
 
 ### The report
 

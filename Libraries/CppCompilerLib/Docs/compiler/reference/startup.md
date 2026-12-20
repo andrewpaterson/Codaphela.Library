@@ -231,17 +231,19 @@ loses its upper bits, so `return 70000;` gives 4464 on the W65C816.
 <!-- tests TestCPP816ThreadBlocks -->
 
 On the W65C816 ([`CCPPTarget::HasThreadBlocks`]) every `thread_local` variable is in a `tdata`
-section, and the linker puts them together, after the bss and last, as one block from
-`__tdata_start` to `__tdata_end`.  The block holds zeros: even a constant initialiser is made by a
-routine, so a new thread's copy needs only clearing, not a copy of the first, and the block has no
-bytes in the program's file: the start-up clears it with the bss, from `__bss_start` to
-`__tdata_end`.  A variable's routine
-is in the init table, for the first thread, and in a second table, `tinit`
-(`__tinit_start` to `__tinit_end`), which each thread the kernal starts runs before its entry
-(UserLib's [`UserThreadBegin`]).  C++ lets a `thread_local` at namespace scope be made either way
-([basic.stc.thread] p2, [basic.start.init] p4): here each thread makes all of its own as it starts.
-A block-scope `thread_local` is made the first time its thread passes the declaration, with its
-guard in the block too, so each thread has its own guard.
+section.  The linker puts them together, after the bss and last, as one block from
+`__tdata_start` to `__tdata_end`.
+
+The block holds zeros: even a constant initialiser is made by a routine.  So a new thread's copy
+needs only clearing, not a copy of the first, and the block has no bytes in the program's file.
+The start-up clears it with the bss, from `__bss_start` to `__tdata_end`.
+
+A variable's routine is in the init table, for the first thread.  It is also in a second table,
+`tinit` (`__tinit_start` to `__tinit_end`), which each thread the kernal starts runs before its
+entry (UserLib's [`UserThreadBegin`]).  C++ lets a `thread_local` at namespace scope be made either
+way ([basic.stc.thread] p2, [basic.start.init] p4): here each thread makes all of its own as it
+starts.  A block-scope `thread_local` is made the first time its thread passes the declaration,
+with its guard in the block too, so each thread has its own guard.
 
 A `thread_local` is reached at its label plus the 32-bit word `__ThreadDelta`: how far the running
 thread's copy is from the linked block, 0 for the first thread.  The compiler's own start-up and the

@@ -333,14 +333,18 @@ for a constructor or a destructor rethrow at their end (`#!case FunctionTryBlock
 
 [`__Match`] compares the type info of the newest exception in flight with the handler's.  The
 handler's type is taken as a thrown type is: without a reference, without top-level `const` and
-`volatile`, an array or a function as a pointer, so `catch (const E&)`, `catch (E)` and
+`volatile`, an array or a function as a pointer.  So `catch (const E&)`, `catch (E)` and
 `catch (E&)` all give `_E__3` (`#!case HandlerConstIgnored`).  Type infos are compared by
 address: each type has one type info in a program (a COMDAT section; an unnamed class's is its
-unit's own).  What a type info holds is on [Objects at Run Time](objects.md); the match reads its
-kind (the low byte of its second word); a pointer's pointee and the `const` and `volatile` of
-what it points to (bits 8 and 9 of the same word); and a class's list of subobjects, each with
-its offset in a complete object, whether it is reached through public bases only, and which
-virtual base it is in.
+unit's own).
+
+What a type info holds is on [Objects at Run Time](objects.md).  The match reads these parts of it:
+
+- its kind, the low byte of its second word;
+- a pointer's pointee, and the `const` and `volatile` of what it points to (bits 8 and 9 of the
+  same word);
+- a class's list of subobjects, each with its offset in a complete object, whether it is reached
+  through public bases only, and which virtual base it is in.
 
 A handler of type `H` takes an exception object of type `T` when ([except.handle] p3,
 `#!case TestLibc65ExceptionMatch`):
@@ -546,14 +550,17 @@ for an exception nobody caught, which C++14 says is false there: [except.handle]
 
 The routines are C functions in Libc65's `exception.cpp` (and `new.cpp`), declared at the end of
 `<exception>` and `<new>`.  A program doesn't call them; assembly that throws or catches does.
-Each label is the name with an underscore in front (`___Throw` for [`__Throw`]).  They are called
-as compiled C functions are on each processor ([Calling Conventions](calling.md)): from assembly,
-by the label (the entry that takes every argument on the stack), each argument pushed at its
-size, the last first, the caller removing them; a pointer is 4 bytes, and [`size_t`] is 2 bytes
-on the W65C816 and 4 on the 65C64.  A pointer is returned in A on the 65C64, in A (low word) and
-X (high word) on the W65C816.  `#!case TestCPPCallsRuntimeFromAssembly` throws an `int` and
-catches it in assembly this way: [`__AllocateException`], [`__Throw`], [`__Match`] with `_3i`,
-[`__BeginCatch`] and [`__EndCatch`].
+Each label is the name with an underscore in front (`___Throw` for [`__Throw`]).
+
+They are called as compiled C functions are on each processor ([Calling Conventions](calling.md)).
+From assembly, a routine is called by its label, the entry that takes every argument on the stack.
+Each argument is pushed at its size, the last first, and the caller removes them.  A pointer is 4
+bytes, and [`size_t`] is 2 bytes on the W65C816 and 4 on the 65C64.  A pointer is returned in A on
+the 65C64, and in A (low word) and X (high word) on the W65C816.
+
+`#!case TestCPPCallsRuntimeFromAssembly` throws an `int` and catches it in assembly this way:
+[`__AllocateException`], [`__Throw`], [`__Match`] with `_3i`, [`__BeginCatch`] and
+[`__EndCatch`].
 
 | Routine | Arguments | Returns | What it does |
 |---|---|---|---|

@@ -37,7 +37,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #define IR_PLACE_MARKER		"\t\t;#"
 
 //A label a back end writes only for a debugger (where a variable's place starts or ends): never jumped to, and taken
-//out when the code is compared without debug information (CCPP65Builder::SetCheckDebugCode).
+//out when the code is compared without debug information (CCPPBuild::SetCheckDebugCode).
 #define IR_DEBUG_LABEL		"__dbg"
 
 //An instruction's operands; those its opcode doesn't take are IRNone.
