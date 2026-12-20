@@ -453,6 +453,7 @@ R12. What the answers cost together.  Any change to a stored class, a reorder in
     version needs that version's code checked out and built to bring it on (Q11).  Level files are the hard case:
     they are wherever they were saved (every Sculpt file anyone kept), and each must be found and evolved at every
     major version.
+    Confirmed by the user 2026-12-20: "R12 - correct."  An accepted cost, not a problem to solve.
 R13. An evolution that stops part way (a crash, a rule that fails, the power), now that it commits in batches (R8).
     The database then holds records of both major versions, and three things that were only the run's are needed to
     go on: which instances are done (Q12 evolves some out of the walk's order, so a place reached in the walk
