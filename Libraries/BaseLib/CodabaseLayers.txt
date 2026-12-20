@@ -1,6 +1,6 @@
 Status: in progress 2026-11-06 — stored objects, Kill/Destroy and the layered connection built; read-only mode, virtual memory layer, save games, GC not built
 Next: the read-only database mode, once what a refused write does is decided
-Waiting on the user: the open questions (a read-only database's refused writes, new objects in a read-only session, write-through as autocommit); garbage collection; transient pointer fields and dirty detection by hashing (proposed, not decided)
+Waiting on the user: the open questions (a read-only database's refused writes, new objects in a read-only session, write-through as autocommit); garbage collection; dirty detection by hashing (proposed, not decided).  Transient pointer fields were decided 2026-12-20 in StandardLib/TransientObjectsPlan.txt
 
 Codabase Layers
 ===============
@@ -102,7 +102,7 @@ A save game is a serialisation into its own database.  Decided 2026-11-05:
   - Only reachable objects are saved, so garbage never reaches a save.
 
 Proposed with it (not yet decided):
-  - Transient pointer fields (say M_TransientPointer(name) in Class()) that the walk never follows, for runtime-only state such as caches and UI.  They load as NULL and are rebuilt.
+  - Transient pointer fields (say M_TransientPointer(name) in Class()) that the walk never follows, for runtime-only state such as caches and UI.  They load as NULL and are rebuilt.  Decided 2026-12-20, with M_TransientEmbedded and transient objects of saveable classes: StandardLib/TransientObjectsPlan.txt.
   - Loading a game needs no replay.  The save database becomes a read-only layer: virtual memory (writable, empty) -> save game (read-only) -> level (read-only).  The next save walks the roots again, picking up changes from both the virtual memory layer and the previous save layer and dropping anything no longer reachable.
 
 Consequence: saves depend on level OIndexes staying stable.  Editing a level must never renumber existing objects; updating a released level may add objects but not rewrite existing ones.
@@ -129,6 +129,6 @@ The line at the top ("Nothing here is implemented yet") is out of date.  Built a
   - Stored objects, Kill and Destroy, as described above (dff91473f, bbbe1f66a, 20e9ac535, 921cb61bc, bdc54cff8, fa2a8611b, 515337840, b45ee91a3).  Tests in TestStoredObjects.cpp.
   - The layered connection, steps 1 to 3: CSequence::ReserveRange / AdvanceTo / GetEnd and range-limited sequences (CSequenceFactory::CreateRange, CValueSequenceConfig::CreateRange) (118ca1aa0, bb39bee72); CLayeredConnection with the Removed Codabase for tombstones and each read-only layer's highest OIndex from its own sequence (e6630a577); CObjects over it, TestLayeredObjects (034bb7558); CCodabaseFactory::CreateSmall for the Removed Codabase, so it fits on the 65C64 (3cde82dc7, 0b63abe61); Destroy through it (d72b9f3bb).
 
-Not built: the read-only database mode (and the open questions about refused writes), the virtual memory layer without durability, a spillable write set (a CCodabase session keeps everything written in memory until Close), a level reserving and recording its range for the game, save games, the transient pointer fields, dirty detection by hashing.  Also open (mine, 2026-11-05/06): the database's garbage collection (record format with a to-list, freeing a subroot, scope of a run, restarting).
+Not built: the read-only database mode (and the open questions about refused writes), the virtual memory layer without durability, a spillable write set (a CCodabase session keeps everything written in memory until Close), a level reserving and recording its range for the game, save games, the transient pointer fields (planned in StandardLib/TransientObjectsPlan.txt), dirty detection by hashing.  Also open (mine, 2026-11-05/06): the database's garbage collection (record format with a to-list, freeing a subroot, scope of a run, restarting).
 
 The design as built is described on the BaseLib "The Codabase" page (BaseLib/Docs/libraries/baselib/codabase.md).
