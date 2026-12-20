@@ -1,4 +1,4 @@
-Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); a plan of its own, the database evolver part of it, not part of HCP65-Sculpt's EditorPlan.txt or its stages (the user 2026-12-20); Q1 and Q5 answered 2026-12-20 (a major and a minor version), Q4 and Q7 (a schema object, its format frozen), Q2 (every class checked at open), Q3 (a class ID the store's schema object gives, in each record in place of the name: the class's type number, made stable), Q8 (one numbering for a layered stack, which follows), Q6 (evolution rules written by hand, given a changed class's old fields as a map); Q9 (the evolver changes the database where it is), Q10 (its rules in a table in the evolver program), Q11 (one major version a run), Q12 (a rule sees other objects as real objects, evolved already), Q13 (a rule reaching an object in the middle of its own rule sees it as it stands): every question answered
+Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); a plan of its own, the database evolver part of it, not part of HCP65-Sculpt's EditorPlan.txt or its stages (the user 2026-12-20); Q1 and Q5 answered 2026-12-20 (a major and a minor version), Q4 and Q7 (a schema object, its format frozen), Q2 (every class checked at open), Q3 (a class ID the store's schema object gives, in each record in place of the name: the class's type number, made stable), Q8 (each layer of a stack numbers its own classes, translated as a record is read), Q6 (evolution rules written by hand, given a changed class's old fields as a map); Q9 (the evolver changes the database where it is), Q10 (its rules in a table in the evolver program), Q11 (one major version a run), Q12 (a rule sees other objects as real objects, evolved already), Q13 (a rule reaching an object in the middle of its own rule sees it as it stands): every question answered
 Waiting on the user: when to come back to it
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
@@ -63,9 +63,11 @@ What it becomes
   memory knows its ID, a record is written with its class's type number, and read by the lookup CClasses has by type
   number already (mmcpClassesByType).  Primitives keep their fixed numbers below CLASS_TYPES.  A CObjects with no
   database numbers its classes in the order they are registered, as now: nothing is stored by number.
-- One number a class means one numbering a connection (a CObjects has one data connection and owns its classes), so
-  the layers of a layered stack share a numbering (Q8).  A level file read or written beside a database has its own,
-  translated through the file's schema object, as a described file's index among its descriptions is now.
+- A class in memory has one number, the one the layer written to gives it (a CObjects has one data connection and
+  owns its classes), and that is the number records are written with.  Every other store read beside it has its own
+  numbering, translated as a record is read: each layer of a layered stack through a table made from that layer's
+  schema object (Q8), and a level file through its own schema object, as a described file's index among its
+  descriptions is now.
 - Opening a database checks its schema against the classes as the program has them.  Any class that doesn't match
   fails the whole open, naming the class and field (E28).  Nothing is zeroed or skipped.
 - A class first stored after the database was made is added to the schema as it is first written.  Nothing old
@@ -88,14 +90,16 @@ S2. StandardLib: CObjects writes the schema object (the version and CObjectDescr
     bit goes (WriteNamedObjectFile's bDescribed, the OBJECT_DATA_DESCRIBED magic).
 S3. StandardLib: the check on open, and the open failing: the schema object read first, every class matched before
     anything else loads (as HCP65-Sculpt's F1b does for described files now, CObjects::MatchDescriptions).
-S4. Layered connections: each layer holds its own schema object, and every layer must match the classes.  A stack
-    has one numbering of its classes (Q8), as it has of its objects' indices: a layer made over others starts with
-    their classes at their numbers and numbers its own above the highest below it; the layers' schemas are checked
-    against one another at open, and a class with two numbers, or a number with two classes, fails the open; a
-    released level reserves a block of class numbers for the layers above it, as its sequence reserves a block of
-    indices (CodabaseLayers.txt's sub-sequences), so a class it gains in an update can't take a number a layer above
-    has given.  Layers made apart, whose numbers don't agree, don't stack.  Records may then move between a stack's
-    layers as bytes (CodabaseLayers.txt's transaction layer, whose commit merges its write set into the base).
+S4. Layered connections: each layer holds its own schema object and numbers its own classes, and every layer must
+    match the classes (Q8).  As a layer's classes are checked at open, CObjects makes a table for it from its numbers
+    to the classes in memory; a record read from a layer has its class number put through that layer's table, so the
+    connection says which layer a record came from (CLayeredConnection finds it already, FindLayer; CDataConnection
+    gains a way to ask).  Layers numbered together have the same numbers, so their tables change nothing: a game
+    state layer is made over its level and starts from the level's numbers, numbering its own classes above them.  A
+    layer made apart, an asset database written by another process, has other numbers for the same classes, and its
+    table is what lets it stack.  Records are written with the writable layer's numbers.  A record moves between
+    layers as bytes only where their numbers agree, which CodabaseLayers.txt's transaction layer (its write set is
+    its base's) and its save games (made over their level) do.
 S4b. Class IDs (Q3): the schema object's table of number, name and description; CClasses numbers a class from it as
     the class is registered; a record's header holds the number in place of the class's name (a format change:
     CObjectHeader, CSerialisedObject, codabase.md's "Writing an object"); level files the same through their own
@@ -195,8 +199,15 @@ Q8. How the layers of a layered stack number their classes (Q3's IDs).  (a) Each
     numbering for the stack, as its objects' indices have: fewer tables and records movable as bytes, but the layers'
     schemas must agree, layers made apart don't stack, and a released level reserves class numbers for the layers
     above.  (c) The connection translates, which needs BaseLib to know where a record's class number is.
-    Answered 2026-12-20: (b), which follows from the type number being the class ID (Q3): a class in memory has one
-    number, so a connection has one numbering.  (a) had been recommended while the ID was to be kept out of memory.
+    Answered 2026-12-20: (b) at first, taken to follow from the type number being the class ID (Q3), then (a) the
+    same day, when the user saw what (b) shut out: "Generally there will be the immutable level DB sitting behind the
+    mutable game state DB.  There class IDs should never be able to get out of synchronisation (because they both
+    run the same code always).  However and asset DB could have been written by the same code but in a separate
+    process giving different class IDs".  A number is given as a class first meets a store, not fixed by the code, so
+    two stores agree only if they were numbered together.  So each layer keeps its own numbering and is translated as
+    it is read (S4); a class in memory still has one number, the writable layer's.  Also put to the user: one
+    numbering for a whole project from a table kept with the code, assets imported into the level and never stacked,
+    and an asset database renumbered as it is first attached.
 Q6. How the evolver reads an old hand-written block (below).  (a) The evolver keeps each old version's reading code,
     per class and per version.  (b) Classes describe what their blocks hold, so the evolver reads them as it reads
     fields.  (c) Hand-written blocks are replaced by declared fields over time.
