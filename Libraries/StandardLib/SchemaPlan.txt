@@ -1,5 +1,5 @@
-Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); a plan of its own, the database evolver part of it, not part of HCP65-Sculpt's EditorPlan.txt or its stages (the user 2026-12-20); Q1 and Q5 answered 2026-12-20 (a major and a minor version), Q4 and Q7 (a schema object, its format frozen), Q2 (every class checked at open), Q3 (a class ID the store's schema object gives, in each record in place of the name: the class's type number, made stable), Q8 (each layer of a stack numbers its own classes, translated as a record is read), Q6 (evolution rules written by hand, given a changed class's old fields as a map); Q9 (the evolver changes the database where it is), Q10 (its rules in a table in the evolver program), Q11 (one major version a run), Q12 (a rule sees other objects as real objects, evolved already), Q13 (a rule reaching an object in the middle of its own rule sees it as it stands): every question answered
-Waiting on the user: when to come back to it
+Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); a plan of its own, the database evolver part of it, not part of HCP65-Sculpt's EditorPlan.txt or its stages (the user 2026-12-20); Q1 and Q5 answered 2026-12-20 (a major and a minor version), Q4 and Q7 (a schema object, its format frozen), Q2 (every class checked at open), Q3 (a class ID the store's schema object gives, in each record in place of the name: the class's type number, made stable), Q8 (each layer of a stack numbers its own classes, translated as a record is read), Q6 (evolution rules written by hand, given a changed class's old fields as a map); Q9 (the evolver changes the database where it is), Q10 (its rules in a table in the evolver program), Q11 (one major version a run), Q12 (a rule sees other objects as real objects, evolved already), Q13 (a rule reaching an object in the middle of its own rule sees it as it stands), and the evolver's two kinds of rule, FieldChange and InstanceChange, class renames and deprecated classes: every question answered but Q14
+Waiting on the user: when to come back to it; Q14 (how a merge's instance rule finds what each instance merged into), an answer assumed
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
 =====================================================================================
@@ -141,6 +141,39 @@ S6. The database evolver: a separate program that walks a database or described 
       describing no more of it than that (E36), so the rule of a class whose block changed reads the old bytes itself:
       the old reading code lives in the rule, and only for a class whose block has changed (Q6).
     Q9 to Q12 are what this leaves to settle.
+    Two kinds of rule (the user, 2026-12-20, asked whether two classes merged into one would just work): "evolution
+    is going to need two types of evolution rule a FieldChange rule as we've been discussing which can only be run
+    once per instance; and a second type of InstanceChange rule of which there can be any number run after a
+    FieldChange rule (remember evolution rules are ordered and by class).  The second rule, the instance rule, could
+    then walk all of the to-be-deleted merged instances and delete them safe against a fully field evolved
+    database."
+    - The rules are ordered, and each is of a class.  A FieldChange rule is the one above: an instance's old fields
+      as a map, rejigged to fit its class as it is now, run once for each instance (in its class's turn, or sooner if
+      another rule reaches the instance first, Q12).
+    - An InstanceChange rule runs after the FieldChange rules, so against a database whose every record fits the
+      classes as they are; there may be any number, in order.  It walks the instances of its class as real objects
+      and does what code may: delete them, make others, repoint what holds them.  Deleting an object loads what
+      points to it to set those pointers to NULL, and those holders might not have been evolved yet in a FieldChange
+      rule: that is why deleting is this kind of rule's.
+    - A class split in two is a FieldChange rule alone: it allocates the new instances and they are written.
+    - Two classes merged into one, A and B into C, each A pointing to its B.  B's class stays in the source,
+      deprecated, so a B still loads as a real object (below).  A's FieldChange rule makes it a C and takes what it
+      wants from its B.  Then B's InstanceChange rule walks the Bs: what held each B is pointed at the C it merged
+      into (CObjectRemapFrom::Remap does this for two objects in memory), and the B is deleted.  How that rule finds
+      each B's C is Q14.
+    - A class renamed isn't a merge (the user: "We're really talking about class renames there"): the rule names the
+      old class and the class its instances become.  A record holds its class's number, not its name (Q3), so a
+      rename with nothing else changed rewrites the schema object's entry and no record.
+    - A class to be deleted from the source stays in it, deprecated, for at least one major version (the user: "The
+      class will have to exist but be deprecated for at least one major version before it can be deleted from the
+      source code").  In that version the evolver's rules deal with its instances; once none is left its entry is
+      taken out of the schema object, its number retired, and the next major version's source drops the class.  A
+      database that still holds an instance fails that next version's open, as any class the program lacks does (Q2).
+    - To check as this is built: a pointer field's description holds its name only, not the class it points to, so
+      a holder whose field went from pointing at B to pointing at C looks unchanged to the schema and has no rule;
+      between the FieldChange rules and B's InstanceChange rule it holds a B through a pointer to C.  And an object's
+      stored list of what points to it can miss holders that weren't in memory when it was saved (codabase.md,
+      "Writing an object"), which deleting and repointing both lean on.
 S7. The major and minor version in described object files' headers (Q5), and the programs' refusals naming them.  A
     program that refuses a file or database says which major version it was written with, which this program reads,
     and that the evolver brings it over; another minor version refuses nothing.  The first such message is
@@ -244,6 +277,12 @@ Q12. What a rule may look at besides its own object's map (other objects, old or
     it is now; if that object's class changed too, it is evolved first.  So objects are evolved as they are reached
     as well as in the evolver's walk of the database, each once, and what a rule sees of another object is always its
     new form.  Two objects whose rules need each other can't both come first: Q13.
+Q14. How a merge's InstanceChange rule finds what each instance merged into (which C a B's holders are pointed at),
+    since the C no longer points at its B.  (a) The evolver keeps a table from an object's index to another's for
+    the run: A's FieldChange rule says "my B is now me", and B's InstanceChange rule asks it.  (b) The deprecated
+    class gains a pointer to what it merged into, set by A's rule: a change to a class about to go.  (c) The merged
+    class keeps its pointer to the old instance for one version, deprecated, and loses it in the next.
+    [(a), assumed; not yet put to the user.]
 Q13. Two objects whose rules each need the other (or a longer ring of them).  (a) The run fails, naming the objects
     and classes of the ring.  (b) The second rule sees the first object as it stands, part evolved.  (c) It fails
     unless the second rule asked for the first object's old fields as a map.
