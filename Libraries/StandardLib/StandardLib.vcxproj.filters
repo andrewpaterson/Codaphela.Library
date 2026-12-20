@@ -1020,6 +1020,9 @@
     <None Include="ThreadSafetyPlan.txt">
       <Filter>Plans</Filter>
     </None>
+    <None Include="TransientObjectsPlan.txt">
+      <Filter>Plans</Filter>
+    </None>
     <None Include="WeakReferencesPlan.txt">
       <Filter>Plans</Filter>
     </None>
