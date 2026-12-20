@@ -346,6 +346,7 @@ void CTextAreaBands::MixShapes(Ptr<CGeometryMap> pMap, int32 iTop, int32 iBottom
 	SGeometryCommand*	psCommand;
 	int32				aiShape[8];
 	float64				afShape[6];
+	CImageCel*			pcCel;
 
 	for (i = 0; i < pMap->NumCommands(); i++)
 	{
@@ -370,7 +371,8 @@ void CTextAreaBands::MixShapes(Ptr<CGeometryMap> pMap, int32 iTop, int32 iBottom
 		afShape[5] = psCommand->fThickness;
 		MixAll(psCommand->cBounds.GetTop(), psCommand->cBounds.GetBottom(), aiShape, sizeof(aiShape));
 		MixAll(psCommand->cBounds.GetTop(), psCommand->cBounds.GetBottom(), afShape, sizeof(afShape));
-		MixAll(psCommand->cBounds.GetTop(), psCommand->cBounds.GetBottom(), &psCommand->pcSprite, sizeof(CImageCel*));
+		pcCel = pMap->GetCel(psCommand);
+		MixAll(psCommand->cBounds.GetTop(), psCommand->cBounds.GetBottom(), &pcCel, sizeof(CImageCel*));
 	}
 }
 

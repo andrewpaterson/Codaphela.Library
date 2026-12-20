@@ -252,8 +252,8 @@ and bottom exclusive) and a colour:
   polylines are [`AddVectorPolylineStroke`]'s.  Lines meeting end to end are one polyline, so a corner is blended
   once.  Points are pixel centres: a whole number is the middle of a pixel;
 - sprites ([`CGeometryMap::AddSprite`]): a cel of premultiplied colour blitted over what is there, and tiles
-  ([`CGeometryMap::AddTile`]): a cel copied over what is there.  The map doesn't hold these cels; they must last
-  until it is blitted.
+  ([`CGeometryMap::AddTile`]): a cel copied over what is there.  The map holds these cels, each once
+  ([`CGeometryMap::maCels`]), and a command names its cel by its index, so the commands stay plain data.
 
 A shape is blended as a translucent cel is: its colour is mixed with what is there by its alpha
 ([`BlendLerpByte`]), and where the viewport has opacity the shape adds to it ([`BlendOverByte`]), which on a canvas
@@ -285,7 +285,7 @@ is a subclass named after its vector, `C<Type>Rect`.
 | [`TestSupportLib/TestImageDraw.cpp`] | boxes (the whole image's outline too), lines, shapes, a translucent polyline blended once at its corners and each cap's and join's pixels, semicircle symmetry, cels onto every format, sizing, the blitter cache's lifetimes (cel freed first, destination first, shared cels, freed together) and that it isn't saved; with `STROKE_PICTURES` set it saves a picture of its strokes, to look at |
 | [`TestSupportLib/TestVectorPath.cpp`] | cubic flattening and its area, [`FlattenVectorCubic`]'s points; each cap and join of a stroke, closed and open, a doubled point, a turn back, a dot, measured by the area its coverage adds up to; ellipse arcs' points, edges and ends |
 | [`TestSupportLib/TestMaps.cpp`] | tile and sprite maps, shared cels, clipped blits; a destination's blitter drawing its runs into pixels pointed at anew, clipped, and refused for another colour order or sizing |
-| [`TestSupportLib/TestGeometryMap.cpp`] | every command, opacity, viewports, colour orders, bounds; with `STROKE_PICTURES` set a picture of its lines and polylines |
+| [`TestSupportLib/TestGeometryMap.cpp`] | every command, opacity, viewports, colour orders, bounds, the cels it holds; with `STROKE_PICTURES` set a picture of its lines and polylines |
 | [`TestSupportLib/TestRectangle.cpp`] | clipping, area, points, 16 bit and float rectangles |
 
 ## Decisions
@@ -338,7 +338,7 @@ is a subclass named after its vector, `C<Type>Rect`.
 - Saving maps: every map's Save and Load return false ([`CTileMap::Save`], [`CSpriteMap::Save`],
   [`CGeometryMap::Save`]), so an object graph holding a map can't be saved.  Their caches and blitters are transient,
   so saving them is no longer what stops it, nor are the cels and glyphs a map holds, which save (2026-12-20): a map's
-  own contents and its viewport image are what's left (DocsPlan J8d, S2 to S5).
+  own contents and its viewport image are what's left (DocsPlan J8d, S3 to S5); a geometry map holds its cels (S2).
 - Whether plain sprites made laying text out faster wasn't measured.
 - The IDE's pictures on the site show its jewels' ticks, chevrons and arrows as drawn before one path each, a few
   pixels different at their joins; they are drawn again when the IDE's look next changes (my choice, 2026-12-12).

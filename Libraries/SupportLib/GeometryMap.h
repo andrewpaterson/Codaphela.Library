@@ -21,6 +21,8 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __GEOMETRY_MAP_H__
 #define __GEOMETRY_MAP_H__
 #include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/HashMapTemplate.h"
+#include "StandardLib/Array.h"
 #include "BaseLib/Float64Vec2.h"
 #include "ColourARGB32.h"
 #include "ImageAccessor.h"
@@ -68,7 +70,7 @@ struct SGeometryCommand
 	size				uiFirstPoint;	//Polygon or polyline points in the map's point array.
 	size				uiNumPoints;
 	bool				bClosed;		//Polyline.
-	CImageCel*			pcSprite;		//Sprite or tile.
+	size				uiCel;			//Sprite or tile: its cel's index in the map's cels (CGeometryMap::GetCel).
 };
 
 
@@ -89,6 +91,7 @@ struct SGeometryPixels
 
 typedef CArrayTemplate<SGeometryCommand>	CArrayGeometryCommand;
 typedef CArrayTemplate<SFloat64Vec2>		CArrayGeometryPoint;
+typedef CHashMapTemplate<OIndex, size>		CMapGeometryCelIndex;
 
 
 //Design page: Docs/libraries/supportlib/images.md
@@ -100,6 +103,8 @@ DESTRUCTABLE(CGeometryMap);
 protected:
 	CArrayGeometryCommand	masCommands;
 	CArrayGeometryPoint		masPoints;
+	CArray<CImageCel>		maCels;			//Each cel a sprite or tile draws, once: the map holds them.
+	CMapGeometryCelIndex	mcCelIndices;	//A cel's index in maCels, by the cel's OIndex.
 	Ptr<CImage>				mpViewport;
 
 public:
@@ -124,6 +129,8 @@ public:
 	SFloat64Vec2*		GetPoint(size uiIndex);
 	size				NumCommands(void) const;
 	SGeometryCommand*	GetCommand(size uiIndex);
+	CImageCel*			GetCel(SGeometryCommand* psCommand);
+	size				NumCels(void);
 
 	bool				BlitClipped(CInt32Rect* pcViewportRect, CInt32Rect* pcClip, bool bEnsureBlitters) override;
 	void				SetViewport(Ptr<CImage> pViewport) override;
@@ -141,6 +148,7 @@ protected:
 	bool				BlitSprite(SGeometryPixels* psPixels, SGeometryCommand* psCommand, int32 iLeft, int32 iTop, int32 iRight, int32 iBottom, CInt32Rect* pcViewportRect);
 	bool				BlitTile(SGeometryPixels* psPixels, SGeometryCommand* psCommand, int32 iLeft, int32 iTop, int32 iRight, int32 iBottom, CInt32Rect* pcViewportRect);
 	SGeometryCommand*	AddCel(EGeometryCommand eType, CImageCel* pcCel, int32 x, int32 y);
+	size				IndexOfCel(CImageCel* pcCel);
 };
 
 

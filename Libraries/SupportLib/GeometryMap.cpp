@@ -39,6 +39,8 @@ void CGeometryMap::Init(void)
 	CBaseMap::Init();
 	masCommands.Init();
 	masPoints.Init();
+	maCels.Init();
+	mcCelIndices.Init();
 	mpViewport = NULL;
 	PostInit();
 }
@@ -50,6 +52,7 @@ void CGeometryMap::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CGeometryMap::Free(void)
 {
+	mcCelIndices.Kill();
 	masPoints.Kill();
 	masCommands.Kill();
 	CBaseMap::Free();
@@ -65,6 +68,8 @@ void CGeometryMap::Class(void)
 	CBaseMap::Class();
 	U_Unknown(CArrayGeometryCommand, masCommands);
 	U_Unknown(CArrayGeometryPoint, masPoints);
+	M_Embedded(maCels);
+	U_Unknown(CMapGeometryCelIndex, mcCelIndices);
 	M_Pointer(mpViewport);
 }
 
@@ -97,6 +102,8 @@ void CGeometryMap::Clear(void)
 {
 	masCommands.ReInit();
 	masPoints.ReInit();
+	maCels.RemoveAll();
+	mcCelIndices.ReInit();
 }
 
 
@@ -125,7 +132,7 @@ void CGeometryMap::AddRectangle(int32 iLeft, int32 iTop, int32 iWidth, int32 iHe
 	psCommand->uiFirstPoint = 0;
 	psCommand->uiNumPoints = 0;
 	psCommand->bClosed = false;
-	psCommand->pcSprite = NULL;
+	psCommand->uiCel = 0;
 }
 
 
@@ -311,8 +318,59 @@ SGeometryCommand* CGeometryMap::AddCel(EGeometryCommand eType, CImageCel* pcCel,
 	memset(psCommand, 0, sizeof(SGeometryCommand));
 	psCommand->eType = eType;
 	psCommand->cBounds.Init(iLeft, iTop, iLeft + pcSubImage->GetImageWidth(), iTop + pcSubImage->GetImageHeight());
-	psCommand->pcSprite = pcCel;
+	psCommand->uiCel = IndexOfCel(pcCel);
 	return psCommand;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The index of the cel in maCels, adding it if it isn't there yet: the
+// map holds each cel its sprites and tiles draw, once.
+//
+//////////////////////////////////////////////////////////////////////////
+size CGeometryMap::IndexOfCel(CImageCel* pcCel)
+{
+	OIndex	oiCel;
+	size*	puiCel;
+	size	uiCel;
+
+	oiCel = pcCel->GetIndex();
+	puiCel = mcCelIndices.Get(&oiCel);
+	if (puiCel)
+	{
+		return *puiCel;
+	}
+
+	uiCel = maCels.NumElements();
+	maCels.Add(Ptr<CImageCel>(pcCel));
+	mcCelIndices.Put(&oiCel, &uiCel);
+	return uiCel;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The cel a sprite or tile command draws; NULL for any other command.
+//
+//////////////////////////////////////////////////////////////////////////
+CImageCel* CGeometryMap::GetCel(SGeometryCommand* psCommand)
+{
+	if ((psCommand->eType != GC_Sprite) && (psCommand->eType != GC_Tile))
+	{
+		return NULL;
+	}
+	return maCels.GetPlain(psCommand->uiCel);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CGeometryMap::NumCels(void)
+{
+	return maCels.NumElements();
 }
 
 
@@ -370,6 +428,7 @@ void CGeometryMap::AppendKey(CArrayTemplate<uint8>* pauiKey)
 	uint8				uiCap;
 	uint8				uiClosed;
 	uint32				uiNumPoints;
+	CImageCel*			pcCel;
 
 	for (i = 0; i < masCommands.NumElements(); i++)
 	{
@@ -392,7 +451,8 @@ void CGeometryMap::AppendKey(CArrayTemplate<uint8>* pauiKey)
 		AppendBytes(pauiKey, &psCommand->fThickness, sizeof(float64));
 		AppendBytes(pauiKey, &uiCap, sizeof(uint8));
 		AppendBytes(pauiKey, &uiClosed, sizeof(uint8));
-		AppendBytes(pauiKey, &psCommand->pcSprite, sizeof(CImageCel*));
+		pcCel = GetCel(psCommand);
+		AppendBytes(pauiKey, &pcCel, sizeof(CImageCel*));
 		AppendBytes(pauiKey, &uiNumPoints, sizeof(uint32));
 		if (psCommand->uiNumPoints > 0)
 		{
@@ -470,7 +530,7 @@ SGeometryCommand* CGeometryMap::AddShape(EGeometryCommand eType, float64 fLeft, 
 	psCommand->uiFirstPoint = 0;
 	psCommand->uiNumPoints = 0;
 	psCommand->bClosed = false;
-	psCommand->pcSprite = NULL;
+	psCommand->uiCel = 0;
 	return psCommand;
 }
 
@@ -874,6 +934,7 @@ void CGeometryMap::BlendPixel(SGeometryPixels* psPixels, int32 x, int32 y, ARGB3
 //////////////////////////////////////////////////////////////////////////
 bool CGeometryMap::BlitSprite(SGeometryPixels* psPixels, SGeometryCommand* psCommand, int32 iLeft, int32 iTop, int32 iRight, int32 iBottom, CInt32Rect* pcViewportRect)
 {
+	CImageCel*	pcCel;
 	CImage*		pcSprite;
 	CInt32Rect	cSource;
 	uint8*		puiSpriteData;
@@ -891,8 +952,9 @@ bool CGeometryMap::BlitSprite(SGeometryPixels* psPixels, SGeometryCommand* psCom
 	size		uiAlpha;
 	size		uiInverse;
 
-	pcSprite = &psCommand->pcSprite->GetSourceImage();
-	psCommand->pcSprite->GetSubImage()->GetImageSourceBounds(&cSource);
+	pcCel = GetCel(psCommand);
+	pcSprite = &pcCel->GetSourceImage();
+	pcCel->GetSubImage()->GetImageSourceBounds(&cSource);
 	puiSpriteData = (uint8*)pcSprite->GetData();
 	if ((puiSpriteData == NULL) ||
 		!GetSpriteChannelOffset(pcSprite, IMAGE_DIFFUSE_RED, &uiRed) || !GetSpriteChannelOffset(pcSprite, IMAGE_DIFFUSE_GREEN, &uiGreen) ||
@@ -954,6 +1016,7 @@ bool CGeometryMap::BlitSprite(SGeometryPixels* psPixels, SGeometryCommand* psCom
 //////////////////////////////////////////////////////////////////////////
 bool CGeometryMap::BlitTile(SGeometryPixels* psPixels, SGeometryCommand* psCommand, int32 iLeft, int32 iTop, int32 iRight, int32 iBottom, CInt32Rect* pcViewportRect)
 {
+	CImageCel*	pcCel;
 	CImage*		pcTile;
 	CInt32Rect	cSource;
 	uint8*		puiTileData;
@@ -971,8 +1034,9 @@ bool CGeometryMap::BlitTile(SGeometryPixels* psPixels, SGeometryCommand* psComma
 	uint8		auiPixel[4];
 	size		uiRowBytes;
 
-	pcTile = &psCommand->pcSprite->GetSourceImage();
-	psCommand->pcSprite->GetSubImage()->GetImageSourceBounds(&cSource);
+	pcCel = GetCel(psCommand);
+	pcTile = &pcCel->GetSourceImage();
+	pcCel->GetSubImage()->GetImageSourceBounds(&cSource);
 	puiTileData = (uint8*)pcTile->GetData();
 	if ((puiTileData == NULL) ||
 		!GetSpriteChannelOffset(pcTile, IMAGE_DIFFUSE_RED, &uiRed) || !GetSpriteChannelOffset(pcTile, IMAGE_DIFFUSE_GREEN, &uiGreen) ||

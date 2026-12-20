@@ -1082,6 +1082,63 @@ void TestGeometryMapStrokePicture(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The map holds each cel its sprites and tiles draw, once however many
+// draw it, so the cel lives as long as the map does; Clear lets it go.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGeometryMapHoldsCels(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CImageCel>		pSprite;
+		Ptr<CImageCel>		pOther;
+		Ptr<CImage>			pImage;
+		Ptr<CGeometryMap>	pMap;
+		CInt32Rect			cViewport;
+
+		pSprite = MakeTestSprite();
+		pOther = OMalloc<CImageCel>(&pSprite->GetSourceImage(), 0, 0, 1, 1);
+		pMap = OMalloc<CGeometryMap>();
+		AssertSize(0, pSprite->NumHeapFroms());
+
+		pMap->AddRectangle(0, 0, 1, 1, Set32BitColour((uint8)10, (uint8)20, (uint8)30));
+		pMap->AddSprite(&pSprite, 0, 0);
+		pMap->AddTile(&pOther, 2, 0);
+		pMap->AddSprite(&pSprite, 0, 1);
+		AssertSize(4, pMap->NumCommands());
+		AssertSize(2, pMap->NumCels());
+		AssertSize(1, pSprite->NumHeapFroms());
+		AssertSize(1, pOther->NumHeapFroms());
+		AssertNull(pMap->GetCel(pMap->GetCommand(0)));
+		AssertPointer(&pSprite, pMap->GetCel(pMap->GetCommand(1)));
+		AssertPointer(&pOther, pMap->GetCel(pMap->GetCommand(2)));
+		AssertPointer(&pSprite, pMap->GetCel(pMap->GetCommand(3)));
+
+		//The caller's pointers gone, the map's cels still draw.
+		pSprite = NULL;
+		pOther = NULL;
+		pImage = OMalloc<CImage>(3, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pImage->Black();
+		pMap->SetViewport(pImage);
+		cViewport.Init(0, 0, 3, 2);
+		AssertTrue(pMap->Blit(&cViewport, false));
+		AssertGeometryPixel(255, 0, 0, 255, pImage, 0, 1);
+
+		pSprite = pMap->GetCel(pMap->GetCommand(1));
+		pMap->Clear();
+		AssertSize(0, pMap->NumCels());
+		AssertSize(0, pSprite->NumHeapFroms());
+
+		pSprite = NULL;
+		pImage = NULL;
+		pMap = NULL;
+	}
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestGeometryMap(void)
@@ -1103,6 +1160,7 @@ void TestGeometryMap(void)
 	TestGeometryMapShapeOpacityAndViewport();
 	TestGeometryMapSprites();
 	TestGeometryMapTiles();
+	TestGeometryMapHoldsCels();
 	TestGeometryMapBoundsAndKey();
 
 	DataIOKill();

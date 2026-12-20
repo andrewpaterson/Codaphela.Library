@@ -20,8 +20,9 @@ place; otherwise through an accessor, which costs two virtual calls a pixel ([`S
 A geometry map draws cels too: a sprite is blitted over what is there and a tile copied over it.  It does that from
 the cel's pixels itself, without blitters, so it isn't a block map, has no cache, and ignores bEnsureBlitters.  A cel's
 image must have byte colours (and a sprite byte opacity): one that hasn't isn't drawn, and the draw logs an error and
-fails.  Geometry maps can't be saved:
-[`CGeometryMap::Save`] and [`CGeometryMap::Load`] return false.
+fails.  The map holds each cel its sprites and tiles draw, once however many draw it ([`CGeometryMap::maCels`]), so a
+cel lasts as long as a map drawing it does and the commands stay plain data, naming their cel by its index.  Geometry
+maps can't be saved: [`CGeometryMap::Save`] and [`CGeometryMap::Load`] return false.
 
 ### [`CGeometryMap::masCommands`]
 
@@ -30,6 +31,17 @@ The shapes, in the order they were added and are drawn.
 ### [`CGeometryMap::masPoints`]
 
 The points of every polygon and polyline, each command's run of them from its [`SGeometryCommand::uiFirstPoint`].
+
+### [`CGeometryMap::maCels`]
+
+Each cel a sprite or tile draws, once, in the order first drawn; a command names its cel by its index here
+([`SGeometryCommand::uiCel`]).
+
+### [`CGeometryMap::mcCelIndices`]
+
+A cel's index in [`CGeometryMap::maCels`], by the cel's [`OIndex`], so a cel drawn again isn't added again.  It is keyed
+by the index rather than the cel's address because a cel loaded from a database can be a hollow until it is used, and
+a hollow and the cel it becomes have one index.
 
 ### [`CGeometryMap::mpViewport`]
 
@@ -41,7 +53,7 @@ An empty map with no viewport.
 
 ### [`CGeometryMap::Clear`]
 
-Takes out every shape and point.  The viewport is kept.
+Takes out every shape and point, and lets go of the cels.  The viewport is kept.
 
 ### [`CGeometryMap::AddRectangle`]
 
@@ -78,14 +90,14 @@ thickness isn't added.
 ### [`CGeometryMap::AddSprite`]
 
 A cel of premultiplied colours and opacity blitted over what is there, its image rectangle at x, y moved by the cel's
-top left offset, as a sprite map would draw it.  The map doesn't own the cel: it must last until the map is blitted.
-pcSprite mustn't be NULL.
+top left offset, as a sprite map would draw it.  The map holds the cel ([`CGeometryMap::IndexOfCel`]).  pcSprite
+mustn't be NULL.
 
 ### [`CGeometryMap::AddTile`]
 
 A cel that covers what is under it, placed as [`CGeometryMap::AddSprite`] places a sprite: its pixels are copied, its
 opacity too (255 where it has none), a row at a time when its image's pixels are laid out as the viewport's.  The map
-doesn't own the cel.  pcTile mustn't be NULL.
+holds the cel.  pcTile mustn't be NULL.
 
 ### [`CGeometryMap::GetBounds`]
 
@@ -111,6 +123,14 @@ How many shapes the map has.
 ### [`CGeometryMap::GetCommand`]
 
 The shape at uiIndex, in the order added.
+
+### [`CGeometryMap::GetCel`]
+
+The cel a sprite or tile command draws, loaded if it was a hollow; NULL for any other command.
+
+### [`CGeometryMap::NumCels`]
+
+How many cels the map holds: each one its sprites and tiles draw, once.
 
 ### [`CGeometryMap::BlitClipped`]
 
@@ -198,9 +218,13 @@ the tile has none), are copied.
 ### [`CGeometryMap::AddCel`]
 
 Adds a command of eType drawing pcCel, bounded by its image rectangle at x, y moved by its top left offset.  Its other
-fields are nought.
+fields are nought.  The map holds the cel.
 
 - Returns: the command.
+
+### [`CGeometryMap::IndexOfCel`]
+
+The index of pcCel in [`CGeometryMap::maCels`], adding it, and so holding it, if it isn't there yet.
 
 ## [`SGeometryCommand`]
 
@@ -214,7 +238,7 @@ half of pixels 1 and 5.
 
 A sprite is a cel of premultiplied colours and opacity (an atlas holds many), blitted over what is there.  Its image
 rectangle is drawn at the bounds, which are the position it was added at moved by the cel's top left offset.  The map
-doesn't own it: it must last until the map is blitted.  A tile is a cel that covers what is under it: its pixels are
+holds it.  A tile is a cel that covers what is under it: its pixels are
 copied, a row at a time when its image's pixels are laid out as the viewport's.
 
 ### [`SGeometryCommand::eType`]
@@ -261,9 +285,9 @@ How many points a polygon or polyline has.
 
 Whether a polyline joins its last point back to its first.
 
-### [`SGeometryCommand::pcSprite`]
+### [`SGeometryCommand::uiCel`]
 
-A sprite's or tile's cel, which the map doesn't own.
+A sprite's or tile's cel, as its index in the map's cels ([`CGeometryMap::GetCel`]); nought for any other shape.
 
 ## [`SGeometryPixels`]
 
