@@ -11,6 +11,8 @@ W65C816.
 Its arithmetic is integer wherever pixels or samples must come out the same in every build and on every target:
 coverage, TrueType outlines, blends and the module mixer.
 
+## Pages
+
 | Page | Covers |
 |---|---|
 | [Images and Drawing](images.md) | [`CImage`] and cels; blitters and each image's blitter cache; [`CImageDraw`]; the shared vector drawing; tile, sprite and geometry maps; rectangles |
@@ -21,6 +23,7 @@ coverage, TrueType outlines, blends and the module mixer.
 | [Unwrapping](unwrapping.md) | laying meshes flat for textures ([`CMeshUnwrap`]) |
 | [Graph Layout](graph-layout.md) | arranging a directed graph in layers, as flowcharts and node graphs are drawn ([`CGraphLayout`]) |
 | [Diagrams](diagrams.md) | boxes of text joined by lines, for the website's pages and the IDE ([`CDiagram`]), written as SVG ([`CSVGWriter`]) |
+| [Classes](classes/index.md) | SupportLib's described classes, each with a page of its members and what each does |
 
 ## Its parts
 

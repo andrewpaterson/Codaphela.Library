@@ -85,15 +85,17 @@ Linux.  See [Backends](backends.md).
 
 ## Pages
 
-- [Layout](layout.md): sizes, containers, the grid, alignment, clipping, scroll panes and lists.
-- [Components](components.md): the widgets.
-- [Docking](docking.md): tool windows and documents docked, tabbed, floated and auto hidden.
-- [The Text Area](text-area.md): the text editor component.
-- [The Diff View](diff-view.md): two texts side by side with their differences.
-- [The Rich View](rich-view.md): a formatted page, read only, as the Markdown preview shows it.
-- [Drawing and Speed](drawing.md): canvases, painting, partial redraw.
-- [Input, Focus, Keys and the Clipboard](input.md).
-- [Backends](backends.md): Windows, X11 and the off-screen reference.
+| Page | Covers |
+|---|---|
+| [Layout](layout.md) | sizes, containers, the grid, alignment, clipping, scroll panes and lists |
+| [Components](components.md) | the widgets: labels, buttons, form widgets, popups, menus, dialogs, toolbars and tool tips |
+| [Docking](docking.md) | tool windows and documents docked, tabbed, floated and auto hidden |
+| [The Text Area](text-area.md) | the text editor component |
+| [The Diff View](diff-view.md) | two texts side by side with their differences |
+| [The Rich View](rich-view.md) | a formatted page, read only, as the Markdown preview shows it |
+| [Drawing and Speed](drawing.md) | canvases, painting, partial redraw |
+| [Input, Focus, Keys and the Clipboard](input.md) | the window's input, focus, commands and their keys, the keymap file, and the clipboard and its history |
+| [Backends](backends.md) | Windows, X11 and the off-screen reference |
 
 ## Decisions
 

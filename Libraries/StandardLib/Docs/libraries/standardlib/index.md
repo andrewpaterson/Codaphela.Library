@@ -14,6 +14,8 @@ lets each `Free` still use what it needs.  Collections of objects ([`CArrayObjec
 [`CIndexObject`]) take part as pointer fields do.  Objects are saved to and loaded from the Codabase by index or by
 name; an object in the database but not in memory is a hollow that loads it when used.
 
+## Pages
+
 | Page | Covers |
 |---|---|
 | [Objects](objects.md) | objects and [`Ptr`], the root and the distance to it, holding from the stack, freeing and its order, where froms are kept, the unknown collections |

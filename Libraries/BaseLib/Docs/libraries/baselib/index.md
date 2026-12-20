@@ -85,15 +85,15 @@ that [`CObject`]'s destructor relies on (the reasons are in each test's `CMakeLi
 
 ## Pages
 
-- [Choosing a Container](choosing.md): which container for which need and what each costs, with a row for every
-  container class.  Read it before writing or picking one.
-- [Containers](containers.md): the array templates and their size policies; strings; hash maps and sets; and the
-  queue, heap, union-find and red-black tree.
-- [Memory](memory.md): mallocators; the general and data memories; free lists and slabs; the TLSF allocator; and what
-  profiling found.
-- [Numbers and Lines](numbers-and-lines.md): [`CNumber`] in packed BCD, and the line geometry from Logicim.
-- [Parsers and Markup](parsers-and-markup.md): the text parser; the XML, JSON and YAML parsers; and the markup tree.
-- [The Codabase](codabase.md): the object database.
+| Page | Covers |
+|---|---|
+| [Choosing a Container](choosing.md) | which container for which need and what each costs, a row for every container class: read it before writing or picking one |
+| [Containers](containers.md) | the array templates and their size policies; strings; hash maps and sets; the queue, heap, union-find and red-black tree |
+| [Memory](memory.md) | mallocators; the general and data memories; free lists and slabs; the TLSF allocator; what profiling found |
+| [Numbers and Lines](numbers-and-lines.md) | [`CNumber`] in packed BCD, and the line geometry from Logicim |
+| [Parsers and Markup](parsers-and-markup.md) | the text parser; the XML, JSON and YAML parsers; the markup tree |
+| [The Codabase](codabase.md) | the object database |
+| [Classes](classes/index.md) | BaseLib's described classes, each with a page of its members and what each does |
 
 ## Decisions
 

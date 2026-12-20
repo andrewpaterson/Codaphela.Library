@@ -10,6 +10,8 @@ graph baked onto it and edited as nodes. SupportLib's side is in its [Shapes](..
 ProceduralLib isn't in an indexed solution, so its classes are named by their headers. Its tests are
 TestProceduralLib (`Tests/TestProceduralLib`), which builds 32- and 64-bit, Debug and Release, ASan and Size16.
 
+## Pages
+
 | Page | Covers |
 |---|---|
 | [Isosurfaces](isosurface.md) | any [`CShape`] to a mesh: dual contouring on a balanced octree, the plane fit, manifold cells, marching cubes as the baseline, CMeshShapeEditor and CMeshShapeNormals |

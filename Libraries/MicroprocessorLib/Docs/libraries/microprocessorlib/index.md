@@ -11,6 +11,8 @@ the [65 suites](../../compiler/design/test-suites.md), through Assembler65Lib's 
 X65C64 Emulator; the [HCP65 emulator](../../hcp65/emulator.md) ([`CHCP65`]); and the debugger's targets
 (EmulatorDebugLib).  LogiCim's circuits are made of its chips.
 
+## Pages
+
 | Page | Covers |
 |---|---|
 | [The Processor Simulators](simulators.md) | how the cycle and instruction level simulators are built; keeping them the same; the W65C816S's datasheet and single step tests; what the two sides share and duplicate |
