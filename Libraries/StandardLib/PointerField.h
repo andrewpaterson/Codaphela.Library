@@ -30,6 +30,7 @@ class CPointerField : public CField
 CONSTRUCTABLE(CPointerField)
 protected:
 	bool		mbDoNoFreePointedTo;
+	bool		mbTransient;  //Declared M_TransientPointer: may point at a transient object, saved as NULL.
 
 public:
 	void		Init(ptrdiff_t iOffset, CClass* pcContainingClass, const char* szName);
@@ -41,6 +42,8 @@ public:
 	CPointer*	GetPointer(CBaseObject* pcFieldContainer);
 	void		DoNotFreePointedTo(bool bValue);
 	bool		IsDoNotFreePointedTo(void) const;
+	void		Transient(void);
+	bool		IsTransient(void) const;
 };
 
 

@@ -59,8 +59,8 @@ void CTileMap::Class(void)
 {
 	CBlockMap::Class();
 	M_Embedded(maTileLayers);
-	M_Pointer(mpCache);
-	M_Pointer(mpViewport);
+	M_TransientPointer(mpCache);  //Given back by its CMaps (SetCacheAndViewport).
+	M_TransientPointer(mpViewport);  //Likewise.
 }
 
 

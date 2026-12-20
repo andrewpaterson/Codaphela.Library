@@ -223,6 +223,7 @@ Ptr<CString> OLString(ELifetime eLifetime, Args&& ... args)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedLibraryFunction: every allocation is renamed to an OP or OT one (the old names go then); TestStandardLib, which the analysed solutions don't build, calls it now.
 template <typename ... Args>
 inline Ptr<CString> OPString(Args&& ... args)
 {
@@ -234,6 +235,7 @@ inline Ptr<CString> OPString(Args&& ... args)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedLibraryFunction: every allocation is renamed to an OP or OT one (the old names go then); TestStandardLib, which the analysed solutions don't build, calls it now.
 template <typename ... Args>
 inline Ptr<CString> OTString(Args&& ... args)
 {
@@ -245,6 +247,7 @@ inline Ptr<CString> OTString(Args&& ... args)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedLibraryFunction: every allocation is renamed to an OP or OT one (the old names go then); TestStandardLib, which the analysed solutions don't build, calls it now.
 template <typename ... Args>
 inline Ptr<CString> OString(Args&& ... args)
 {

@@ -37,6 +37,7 @@ void CPointerField::Init(ptrdiff_t iOffset, CClass* pcContainingClass, const cha
 	CField::Init(pcClasses->GetPointer(), iOffset, pcContainingClass, szName);
 
 	mbDoNoFreePointedTo = false;
+	mbTransient = false;
 }
 
 
@@ -110,5 +111,23 @@ void CPointerField::DoNotFreePointedTo(bool bValue)
 bool CPointerField::IsDoNotFreePointedTo(void) const
 {
 	return mbDoNoFreePointedTo;
+}
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPointerField::Transient(void)
+{
+	mbTransient = true;
+}
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPointerField::IsTransient(void) const
+{
+	return mbTransient;
 }
 

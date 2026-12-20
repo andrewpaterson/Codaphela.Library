@@ -37,6 +37,7 @@ protected:
 	CFileBasic					mcFile;
 	CDependentWriteObjects*		mpcDependentObjects;
 	CObjectDescriptions*		mpcDescriptions;  //The file's, NULL for a file without them.
+	bool						mbTransientAllowed;  //Saving a collection declared M_TransientEmbedded: its transient members are NULL.
 
 public:
 	bool			Init(CAbstractFile* pcFile, CDependentWriteObjects* pcDependentObjects);
@@ -51,7 +52,11 @@ public:
 
 	bool			WritePointer(CPointer& pObject);
 	bool			WritePointer(CPointer* ppObject);
+	bool			WriteTransientPointer(CPointer& pObject);
+	bool			WriteTransientPointer(CPointer* ppObject);
 	bool			WriteDependent(CEmbeddedObject* pcBaseObject);
+	bool			WriteHolder(CBaseObject* pcHolder);
+	bool			AllowTransient(bool bAllowed);
 
 protected:
 	bool			WriteObjectHeader(CObjectHeader* pcHeader);
@@ -59,6 +64,7 @@ protected:
 
 	void			InitObjectHeader(CObjectHeader* pcHeader, CBaseObject* pcObject);
 	void			InitIdentifier(CObjectIdentifier* pcObjectIdentifier, CBaseObject* pcObject);
+	bool			WriteDependent(CEmbeddedObject* pcDependent, bool bTransientAllowed);
 
 	lsize			Write(const void* pvSource, lsize iSize, lsize iCount) override;
 };

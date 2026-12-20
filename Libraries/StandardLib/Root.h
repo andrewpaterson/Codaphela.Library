@@ -33,7 +33,8 @@ friend class CUnknowns;
 CONSTRUCTABLE(CRoot)
 DESTRUCTABLE(CRoot)
 protected:
-	Ptr<CSetObject>		mpObjects;
+	Ptr<CSetObject>		mpObjects;  //The persistent objects added: saved.
+	Ptr<CSetObject>		mpTransientObjects;  //The transient ones, never saved: made when one is first added.
 
 public:
 						CRoot();
@@ -54,10 +55,12 @@ public:
 						CPointer		Get(const char* szObjectName);
 	template<class M>	Ptr<M>			Get(const char* szObjectName);
 						Ptr<CSetObject>	GetAll(void);
+						Ptr<CSetObject>	GetAllTransient(void);
 	template<class M>	Ptr<M>			GetFirst(void);
 						size			NumObjects(void);
 
 						void			CreateSet(void);
+						void			CreateTransientSet(void);
 						void			NullifySet(void);
 						CSetObject*		TestGetSet(void);
 						bool			IsSetHollow(void) const;

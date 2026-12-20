@@ -485,6 +485,7 @@ bool CBaseObject::IsTransient(void)
 // one of them is transient.  False with none.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: another test over the heap froms (CDistCalculator::HasFromReachedFromStack's); a loop taking the test as a function pointer would be slower on the flush path.
 bool CBaseObject::IsHeldOnlyByTransient(void)
 {
 	SHeapFromIterator	sIter;
@@ -1453,7 +1454,7 @@ bool CBaseObject::SaveHeapFroms(CObjectWriter* pcFile)
 	for (i = 0; i < uiNumElements; i++)
 	{
 		pcHeapFrom = CEmbeddedObject::GetHeapFrom(i);
-		bResult = pcFile->WriteDependent(pcHeapFrom);
+		bResult = pcFile->WriteHolder(pcHeapFrom);
 		ReturnOnFalse(bResult);
 	}
 
@@ -1492,13 +1493,20 @@ CBaseObject* CBaseObject::GetEmbeddedField(size uiIndex)
 //////////////////////////////////////////////////////////////////////////
 bool CBaseObject::SaveEmbeddedObjectsManaged(CObjectWriter* pcFile)
 {
-	size	i;
-	size	uiNumFields;
+	size					i;
+	size					uiNumFields;
+	CEmbeddedObjectField*	pcField;
+	bool					bAllowed;
+	bool					bResult;
 
 	uiNumFields = NumEmbeddedFields();
 	for (i = 0; i < uiNumFields; i++)
 	{
-		ReturnOnFalse(GetEmbeddedField(i)->SaveManaged(pcFile));
+		pcField =(CEmbeddedObjectField*)mpcClass->GetEmbeddedObjectFields()->GetPtr(i);
+		bAllowed = pcFile->AllowTransient(pcField->IsTransient());
+		bResult = pcField->GetEmbeddedObject(this)->SaveManaged(pcFile);
+		pcFile->AllowTransient(bAllowed);
+		ReturnOnFalse(bResult);
 	}
 	return true;
 }
@@ -1530,6 +1538,7 @@ bool CBaseObject::SavePointers(CObjectWriter* pcFile)
 {
 	size				uiNumFields;
 	CPointerField**		ppacPointerFields;
+	CPointerField*		pcPointerField;
 	CArrayVoidPtr*		papv;
 	size				i;
 	CPointer*			pcPointer;
@@ -1540,8 +1549,20 @@ bool CBaseObject::SavePointers(CObjectWriter* pcFile)
 	uiNumFields = papv->NumElements();
 	for (i = 0; i < uiNumFields; i++)
 	{
-		pcPointer = ppacPointerFields[i]->GetPointer(this);
-		bResult = pcFile->WritePointer(pcPointer);
+		pcPointerField = ppacPointerFields[i];
+		pcPointer = pcPointerField->GetPointer(this);
+		if (pcPointerField->IsTransient())
+		{
+			bResult = pcFile->WriteTransientPointer(pcPointer);
+		}
+		else if (pcPointer->IsNotNull() && pcPointer->Object()->GetEmbeddingContainer()->IsTransient())
+		{
+			return gcLogger.Error2(__METHOD__, " Cannot save object {", ObjectToString(this), "}: its field [", pcPointerField->GetName(), "] points at transient object {", ObjectToString(pcPointer->Object()), "} and isn't declared M_TransientPointer.", NULL);
+		}
+		else
+		{
+			bResult = pcFile->WritePointer(pcPointer);
+		}
 		if (!bResult)
 		{
 			return false;
@@ -2382,6 +2403,42 @@ CEmbeddedObjectField* CBaseObject::Embedded(CBaseObject* pcObject, const char* s
 		return NULL;
 	}
 	return mpcClass->Embedded(this, pcObject, szFieldName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A pointer field that may point at a transient object (M_TransientPointer).
+//
+//////////////////////////////////////////////////////////////////////////
+CPointerField* CBaseObject::TransientPointer(CPointer* ppPointer, const char* szFieldName)
+{
+	CPointerField*	pcField;
+
+	pcField = Pointer(ppPointer, szFieldName);
+	if (pcField)
+	{
+		pcField->Transient();
+	}
+	return pcField;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An embedded collection whose members may be transient (M_TransientEmbedded).
+//
+//////////////////////////////////////////////////////////////////////////
+CEmbeddedObjectField* CBaseObject::TransientEmbedded(CBaseObject* pcObject, const char* szFieldName)
+{
+	CEmbeddedObjectField*	pcField;
+
+	pcField = Embedded(pcObject, szFieldName);
+	if (pcField)
+	{
+		pcField->Transient();
+	}
+	return pcField;
 }
 
 

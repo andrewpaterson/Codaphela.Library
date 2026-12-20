@@ -30,6 +30,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 void CEmbeddedObjectField::Init(CClass* pcFieldClass, size uiOffset, CClass* pcContainingClass, const char* szName)
 {
 	CField::Init(pcFieldClass, uiOffset, pcContainingClass, szName);
+	mbTransient = false;
 }
 
 
@@ -83,4 +84,22 @@ CBaseObject* CEmbeddedObjectField::GetEmbeddedObject(CBaseObject* pcFieldContain
 size CEmbeddedObjectField::GetNameOffset(void) const
 {
 	return sizeof(CEmbeddedObjectField);
+}
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CEmbeddedObjectField::Transient(void)
+{
+	mbTransient = true;
+}
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CEmbeddedObjectField::IsTransient(void) const
+{
+	return mbTransient;
 }

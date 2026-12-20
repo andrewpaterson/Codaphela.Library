@@ -33,6 +33,7 @@ bool CObjectWriter::Init(CAbstractFile* pcFile, CDependentWriteObjects* pcDepend
 {
 	mpcDependentObjects = pcDependentObjects;
 	mpcDescriptions = NULL;
+	mbTransientAllowed = false;
 
 	mcFile.Init(pcFile);
 	return true;
@@ -234,9 +235,72 @@ bool CObjectWriter::WritePointer(CPointer* ppObject)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A pointer that may point at a transient object, written as NULL if it
+// does: for a field declared M_TransientPointer, and a class's own Save.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectWriter::WriteTransientPointer(CPointer& pObject)
+{
+	return WriteDependent(pObject.Object(), true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectWriter::WriteTransientPointer(CPointer* ppObject)
+{
+	return WriteDependent(ppObject->Object(), true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An object holding the one written, in its holders list: a transient
+// holder is written as NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectWriter::WriteHolder(CBaseObject* pcHolder)
+{
+	return WriteDependent(pcHolder, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the members of the collection being saved may be transient:
+// set round a collection declared M_TransientEmbedded.  Returns what it
+// was, to be set back.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectWriter::AllowTransient(bool bAllowed)
+{
+	bool	bWas;
+
+	bWas = mbTransientAllowed;
+	mbTransientAllowed = bAllowed;
+	return bWas;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An object pointed to.  A transient one is an error that fails the save
+// unless the collection being saved is declared M_TransientEmbedded.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CObjectWriter::WriteDependent(CEmbeddedObject* pcDependent)
+{
+	return WriteDependent(pcDependent, mbTransientAllowed);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectWriter::WriteDependent(CEmbeddedObject* pcDependent, bool bTransientAllowed)
 {
 	bool				bResult;
 	CBaseObject*		pcContainer;
@@ -244,8 +308,12 @@ bool CObjectWriter::WriteDependent(CEmbeddedObject* pcDependent)
 	size				iNumEmbedded;
 	CObjectIdentifier	sIdentifier;
 
-	//A transient object is written as NULL, and so isn't written after this one (through a field, a collection or a
-	//holders list).
+	//A transient object is written as NULL where it may be (a declared field or collection, a holders list), and so
+	//isn't written after this one.  Anywhere else it is an error: it would come back NULL with nothing to make it again.
+	if (pcDependent && pcDependent->GetEmbeddingContainer()->IsTransient() && !bTransientAllowed)
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot write a pointer to transient object {", ObjectToString(pcDependent), "}: only a field declared M_TransientPointer, or a collection declared M_TransientEmbedded, may hold one.", NULL);
+	}
 	if (pcDependent && !pcDependent->GetEmbeddingContainer()->IsTransient())
 	{
 		pcContainer = pcDependent->GetEmbeddingContainer();

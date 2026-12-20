@@ -12,6 +12,8 @@
 #include "StandardLib/Array.h"
 #include "StandardLib/MapObject.h"
 #include "StandardLib/ClassDefines.h"
+#include "StandardLib/NamedObjectFile.h"
+#include "StandardLib/ObjectWriter.h"
 #include "TestLib/Assert.h"
 #include "TestObjectFreeOrdering.h"
 
@@ -111,7 +113,7 @@ bool CTestTransientCache::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 //
 // A saved object holding transient ones through a field, an array and a
-// map, beside a saved one.
+// map, each declared so, beside a saved one.
 //
 //////////////////////////////////////////////////////////////////////////
 class CTestTransientHolder : public CObject
@@ -151,10 +153,66 @@ void CTestTransientHolder::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CTestTransientHolder::Class(void)
 {
-	M_Pointer(mpCache);
+	M_TransientPointer(mpCache);  //Made again by the test.
 	M_Pointer(mpName);
+	M_TransientEmbedded(maCaches);  //Likewise.
+	M_TransientEmbedded(mcCaches);  //Likewise.
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The same fields, not declared transient: a transient object held in
+// any of them fails the save.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestTransientUndeclared : public CObject
+{
+CONSTRUCTABLE(CTestTransientUndeclared)
+DESTRUCTABLE(CTestTransientUndeclared)
+public:
+	Ptr<CTestTransientCache>	mpCache;
+	CArray<CTestTransientCache>	maCaches;
+	CMapObject					mcCaches;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CTestTransientUndeclared::Init(void)
+{
+	PreInit();
+	mpCache = NULL;
+	maCaches.Init();
+	mcCaches.Init();
+	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CTestTransientUndeclared::Class(void)
+{
+	M_Pointer(mpCache);
 	M_Embedded(maCaches);
 	M_Embedded(mcCaches);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CTestTransientUndeclared::Free(void)
+{
 }
 
 
@@ -284,6 +342,7 @@ struct STestTransientObjects
 		ObjectsInit(pcDatabase, pcSequence);
 		gcObjects.AddConstructor<CTestTransientHolder>();
 		gcObjects.AddConstructor<CTestTransientCache>();
+		gcObjects.AddConstructor<CTestTransientUndeclared>();
 	}
 
 	void Kill(void)
@@ -983,6 +1042,225 @@ void TestTransientObjectsFirstWrite(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// pUndeclared, holding a transient object in one undeclared place, fails
+// to save, with the error szError, through the Codabase and a named
+// object file.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTransientObjectsAssertUndeclaredFails(STestTransientObjects* psStore, Ptr<CTestTransientUndeclared> pUndeclared, const char* szError)
+{
+	SLogConfig		sLogConfig;
+	CMemoryFile		cLog;
+	char			szLog[1024];
+
+	StartCapturingLog(&cLog, &sLogConfig);
+	AssertFalse(ObjectsFlush());
+	AssertFalse(WriteNamedObjectFile(pUndeclared.BaseObject(), TRANSIENT_OBJECTS_DIRECTORY _FS_ "Undeclared"));
+	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+	AssertTrue(strstr(szLog, szError) != NULL);
+	AssertFalse(psStore->pcDatabase->Contains("Undeclared"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A transient object held through an undeclared field, an undeclared
+// collection's member, and a map's key and value each fail the save with
+// the error.  The holders lists stay quiet: a stored object a transient
+// one points at saves.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTransientObjectsUndeclared(void)
+{
+	CFileUtil						cFileUtil;
+	STestTransientObjects			sStore;
+	Ptr<CRoot>						pRoot;
+	Ptr<CTestTransientUndeclared>	pUndeclared;
+	Ptr<CTestTransientCache>		pCache;
+	Ptr<CString>					pKey;
+	SLogConfig						sLogConfig;
+	CMemoryFile						cLog;
+	char							szLog[1024];
+	const char*						szCollectionError;
+
+	cFileUtil.RemoveDir(TRANSIENT_OBJECTS_DIRECTORY);
+	cFileUtil.TouchDir(TRANSIENT_OBJECTS_DIRECTORY);
+	szCollectionError = "only a field declared M_TransientPointer, or a collection declared M_TransientEmbedded, may hold one.";
+
+	sStore.Init();
+	pRoot = ORoot();
+	pUndeclared = ONMalloc<CTestTransientUndeclared>("Undeclared");
+	pRoot->Add(pUndeclared);
+	pKey = ONMalloc<CString>("Key", "key");
+	pRoot->Add(pKey);
+	pCache = OTMalloc<CTestTransientCache>(pKey);
+
+	pUndeclared->mpCache = pCache;
+	TestTransientObjectsAssertUndeclaredFails(&sStore, pUndeclared, "its field [mpCache] points at transient object {");
+	pUndeclared->mpCache = NULL;
+
+	pUndeclared->maCaches.Add(pCache);
+	TestTransientObjectsAssertUndeclaredFails(&sStore, pUndeclared, szCollectionError);
+	pUndeclared->maCaches.RemoveAll();
+
+	pUndeclared->mcCaches.Put(pKey, pCache);
+	TestTransientObjectsAssertUndeclaredFails(&sStore, pUndeclared, szCollectionError);
+	pUndeclared->mcCaches.Remove(pKey);
+
+	pUndeclared->mcCaches.Put(pCache, pKey);
+	TestTransientObjectsAssertUndeclaredFails(&sStore, pUndeclared, szCollectionError);
+	pUndeclared->mcCaches.Remove(pCache);
+
+	//Emptied, it saves; the key, held by the transient cache too, saves without it.
+	StartCapturingLog(&cLog, &sLogConfig);
+	AssertTrue(ObjectsFlush());
+	AssertTrue(WriteNamedObjectFile(pUndeclared.BaseObject(), TRANSIENT_OBJECTS_DIRECTORY _FS_ "Undeclared"));
+	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+	AssertString("", szLog);
+	AssertTrue(sStore.pcDatabase->Contains("Undeclared"));
+	AssertTrue(sStore.pcDatabase->Contains("Key"));
+
+	pCache = NULL;
+	pKey = NULL;
+	pUndeclared = NULL;
+	pRoot = NULL;
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+
+	cFileUtil.RemoveDir(TRANSIENT_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A class's own Save writes a pointer that may be transient with
+// WriteTransientPointer: NULL for a transient object.  WritePointer to
+// one is the error.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTransientObjectsWriteTransientPointer(void)
+{
+	Ptr<CTestTransientCache>	pCache;
+	Ptr<CString>				pString;
+	CObjectWriter				cWriter;
+	CMemoryFile					cMemory;
+	SLogConfig					sLogConfig;
+	CMemoryFile					cLog;
+	char						szLog[1024];
+
+	ObjectsInit();
+	pCache = OTMalloc<CTestTransientCache>();
+	pString = OPMalloc<CString>("s");
+
+	cMemory.Init();
+	cMemory.Open(EFM_ReadWrite_Create);
+	cWriter.Init(&cMemory, NULL);
+	AssertTrue(cWriter.WriteTransientPointer(pCache));
+	AssertTrue(cWriter.WriteTransientPointer(pString));
+	AssertTrue(cWriter.WritePointer(pString));
+
+	StartCapturingLog(&cLog, &sLogConfig);
+	AssertFalse(cWriter.WritePointer(pCache));
+	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+	AssertTrue(strstr(szLog, "Cannot write a pointer to transient object {") != NULL);
+
+	cMemory.Close();
+	cWriter.Kill();
+	cMemory.Kill();
+
+	pString = NULL;
+	pCache = NULL;
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The root keeps a transient object it is given in a set of its own,
+// never saved: the saved set has only the persistent one, both are found
+// and counted, and after UnloadAll the root loads with the persistent one
+// and no transient set.  Removing each takes it from its own set.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTransientObjectsRoot(void)
+{
+	CFileUtil						cFileUtil;
+	STestTransientObjects			sStore;
+	Ptr<CRoot>						pRoot;
+	Ptr<CString>					pSaved;
+	Ptr<CString>					pTransient;
+	Ptr<CString>					pGot;
+	SLogConfig						sLogConfig;
+	CMemoryFile						cLog;
+	char							szLog[1024];
+
+	cFileUtil.RemoveDir(TRANSIENT_OBJECTS_DIRECTORY);
+
+	sStore.Init();
+	pRoot = ORoot();
+	AssertTrue(pRoot->GetAllTransient().IsNull());
+	pSaved = OPNMalloc<CString>("Saved", "saved");
+	pTransient = OTNMalloc<CString>("Transient", "transient");
+	pRoot->Add(pSaved);
+	pRoot->Add(pTransient);
+
+	AssertSize(2, pRoot->NumObjects());
+	AssertSize(1, pRoot->GetAll()->NumElements());
+	AssertTrue(pRoot->GetAll()->Contains(pSaved));
+	AssertFalse(pRoot->GetAll()->Contains(pTransient));
+	AssertTrue(pRoot->GetAllTransient().IsNotNull());
+	AssertTrue(pRoot->GetAllTransient()->IsTransient());
+	AssertTrue(pRoot->GetAllTransient()->Contains(pTransient));
+	AssertPointer(pSaved.Object(), pRoot->Get("Saved").Object());
+	AssertPointer(pTransient.Object(), pRoot->Get("Transient").Object());
+	AssertPointer(pSaved.Object(), pRoot->UnsafeGet(0).Object());
+	AssertPointer(pTransient.Object(), pRoot->UnsafeGet(1).Object());
+	AssertTrue(pTransient->GetDistToRoot() == pSaved->GetDistToRoot());
+
+	StartCapturingLog(&cLog, &sLogConfig);
+	AssertTrue(ObjectsFlush());
+	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+	AssertString("", szLog);
+	AssertTrue(sStore.pcDatabase->Contains("Saved"));
+	AssertFalse(sStore.pcDatabase->Contains("Transient"));
+
+	pGot = NULL;
+	pTransient = NULL;
+	pSaved = NULL;
+	pRoot = NULL;
+	AssertTrue(gcObjects.UnloadAll());
+
+	pRoot = ORoot();
+	AssertSize(1, pRoot->NumObjects());
+	AssertTrue(pRoot->GetAllTransient().IsNull());
+	pGot = pRoot->Get("Saved");
+	AssertString("saved", pGot->Text());
+	AssertTrue(pRoot->Get("Transient").IsNull());
+
+	//Removing each takes it from its own set.
+	pTransient = OTNMalloc<CString>("Transient", "again");
+	pRoot->Add(pTransient);
+	AssertSize(2, pRoot->NumObjects());
+	AssertTrue(pRoot->Remove(pTransient));
+	AssertSize(1, pRoot->NumObjects());
+	AssertSize(0, pRoot->GetAllTransient()->NumElements());
+	AssertFalse(pRoot->Remove(pTransient));
+	AssertTrue(pRoot->Remove(pGot));
+	AssertSize(0, pRoot->NumObjects());
+
+	pGot = NULL;
+	pTransient = NULL;
+	pRoot = NULL;
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+
+	cFileUtil.RemoveDir(TRANSIENT_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTransientObjects(void)
@@ -999,6 +1277,9 @@ void TestTransientObjects(void)
 	TestTransientObjectsHoldStored();
 	TestTransientObjectsNamed();
 	TestTransientObjectsFirstWrite();
+	TestTransientObjectsUndeclared();
+	TestTransientObjectsWriteTransientPointer();
+	TestTransientObjectsRoot();
 	TestTransientObjectsSaveAndLoad();
 	TestTransientObjectsLeaveTargetsClean();
 	TestTransientObjectsSaveDirectly();

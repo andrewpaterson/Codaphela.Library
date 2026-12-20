@@ -27,6 +27,11 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define W_Pointer(name)		WeakPointer(name.This(), #name)  //A Weak<M>: not counted, cleared when its object is freed, not saved.
 #define M_Embedded(name)	Embedded(&name, #name);
 
+//A field that may hold a transient object: saved as NULL, quietly, where a transient object is held any other way is an
+//error that fails the save.  Its object makes it again after a load, or is given it again (objects.md).
+#define M_TransientPointer(name)	TransientPointer(name.This(), #name)
+#define M_TransientEmbedded(name)	TransientEmbedded(&name, #name);  //An embedded collection whose members may be transient.
+
 #define M_Int8(name)		Primitive(&name, #name)
 #define M_UInt8(name)		Primitive(&name, #name)
 #define M_Int16(name)		Primitive(&name, #name)

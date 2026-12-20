@@ -313,7 +313,7 @@ void CImage::Class(void)
 	M_Embedded(mcChannels);
 	U_Data(SUInt32Vec2, msSize);
 	U_Pointer(mpsImageChangingDesc);
-	M_Pointer(mpBlitterCache);
+	M_TransientPointer(mpBlitterCache);  //Made again the first time it is asked for (GetBlitterCache).
 	U_UInt64(muiChangeStamp);
 }
 

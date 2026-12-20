@@ -27,6 +27,9 @@ class CBaseObject;
 class CEmbeddedObjectField : public CField
 {
 CONSTRUCTABLE(CEmbeddedObjectField)
+protected:
+	bool			mbTransient;  //Declared M_TransientEmbedded: a collection whose members may be transient, saved as NULL.
+
 public:
 	void			Init(CClass* pcFieldClass, size uiOffset, CClass* pcContainingClass, const char* szName);
 	void			Kill(void) override;
@@ -36,6 +39,8 @@ public:
 	size			GetNameOffset(void) const override;
 
 	CBaseObject*	GetEmbeddedObject(CBaseObject* pcFieldContainer);
+	void			Transient(void);
+	bool			IsTransient(void) const;
 };
 
 

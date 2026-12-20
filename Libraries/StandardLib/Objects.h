@@ -623,6 +623,7 @@ M* CObjects::AddFreeObject(Ptr<M>& p)
 template <class SpecificClass, typename ... Args>
 Ptr<SpecificClass> OLMalloc(ELifetime eLifetime, Args&& ... args)
 {
+	//noinspection RepeatedExpression: each allocator's own first statement; a shared one would be another template level on the 65 targets.
 	Ptr<SpecificClass> pObject = ObjectsCurrent()->Malloc<SpecificClass>(eLifetime);
 	if (pObject.IsNotNull())
 	{
@@ -647,6 +648,7 @@ inline Ptr<SpecificClass> OPMalloc(Args&& ... args)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedLibraryFunction: every allocation is renamed to an OP or OT one (the old names go then); TestStandardLib, which the analysed solutions don't build, calls it now.
 template <class SpecificClass, typename ... Args>
 inline Ptr<SpecificClass> OTMalloc(Args&& ... args)
 {
@@ -685,6 +687,7 @@ Ptr<SpecificClass> OLNMalloc(ELifetime eLifetime, const char* szObjectName, Args
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedLibraryFunction: every allocation is renamed to an OP or OT one (the old names go then); TestStandardLib, which the analysed solutions don't build, calls it now.
 template <class SpecificClass, typename ... Args>
 inline Ptr<SpecificClass> OPNMalloc(const char* szObjectName, Args&& ... args)
 {
@@ -696,6 +699,7 @@ inline Ptr<SpecificClass> OPNMalloc(const char* szObjectName, Args&& ... args)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedLibraryFunction: every allocation is renamed to an OP or OT one (the old names go then); TestStandardLib, which the analysed solutions don't build, calls it now.
 template <class SpecificClass, typename ... Args>
 inline Ptr<SpecificClass> OTNMalloc(const char* szObjectName, Args&& ... args)
 {
@@ -735,6 +739,7 @@ Ptr<SpecificClass> OLMallocHeld(ELifetime eLifetime, CPointer& pHolder, Args&& .
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedLibraryFunction: every allocation is renamed to an OP or OT one (the old names go then); TestStandardLib, which the analysed solutions don't build, calls it now.
 template <class SpecificClass, typename ... Args>
 inline Ptr<SpecificClass> OPMallocHeld(CPointer& pHolder, Args&& ... args)
 {
@@ -746,6 +751,7 @@ inline Ptr<SpecificClass> OPMallocHeld(CPointer& pHolder, Args&& ... args)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedLibraryFunction: every allocation is renamed to an OP or OT one (the old names go then); TestStandardLib, which the analysed solutions don't build, calls it now.
 template <class SpecificClass, typename ... Args>
 inline Ptr<SpecificClass> OTMallocHeld(CPointer& pHolder, Args&& ... args)
 {
@@ -785,6 +791,7 @@ Ptr<SpecificClass> OLMallocHeldIn(ELifetime eLifetime, Holder* pcHolder, Args&& 
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedLibraryFunction: every allocation is renamed to an OP or OT one (the old names go then); TestStandardLib, which the analysed solutions don't build, calls it now.
 template <class SpecificClass, class Holder, typename ... Args>
 inline Ptr<SpecificClass> OPMallocHeldIn(Holder* pcHolder, Args&& ... args)
 {
@@ -796,6 +803,7 @@ inline Ptr<SpecificClass> OPMallocHeldIn(Holder* pcHolder, Args&& ... args)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedLibraryFunction: every allocation is renamed to an OP or OT one (the old names go then); TestStandardLib, which the analysed solutions don't build, calls it now.
 template <class SpecificClass, class Holder, typename ... Args>
 inline Ptr<SpecificClass> OTMallocHeldIn(Holder* pcHolder, Args&& ... args)
 {
@@ -835,6 +843,7 @@ Ptr<SpecificClass> OLMallocHeldByRoot(ELifetime eLifetime, Args&& ... args)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedLibraryFunction: every allocation is renamed to an OP or OT one (the old names go then); TestStandardLib, which the analysed solutions don't build, calls it now.
 template <class SpecificClass, typename ... Args>
 inline Ptr<SpecificClass> OPMallocHeldByRoot(Args&& ... args)
 {
@@ -846,6 +855,7 @@ inline Ptr<SpecificClass> OPMallocHeldByRoot(Args&& ... args)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedLibraryFunction: every allocation is renamed to an OP or OT one (the old names go then); TestStandardLib, which the analysed solutions don't build, calls it now.
 template <class SpecificClass, typename ... Args>
 inline Ptr<SpecificClass> OTMallocHeldByRoot(Args&& ... args)
 {
@@ -880,6 +890,7 @@ Ptr<SpecificClass> OLMallocNoI(ELifetime eLifetime)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedLibraryFunction: every allocation is renamed to an OP or OT one (the old names go then); TestStandardLib, which the analysed solutions don't build, calls it now.
 template <class SpecificClass>
 inline Ptr<SpecificClass> OPMallocNoI()
 {
@@ -891,6 +902,7 @@ inline Ptr<SpecificClass> OPMallocNoI()
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedLibraryFunction: every allocation is renamed to an OP or OT one (the old names go then); TestStandardLib, which the analysed solutions don't build, calls it now.
 template <class SpecificClass>
 inline Ptr<SpecificClass> OTMallocNoI()
 {
@@ -925,6 +937,7 @@ Ptr<SpecificClass> OLNMallocNoI(ELifetime eLifetime, const char* szObjectName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedLibraryFunction: every allocation is renamed to an OP or OT one (the old names go then); TestStandardLib, which the analysed solutions don't build, calls it now.
 template <class SpecificClass>
 inline Ptr<SpecificClass> OPNMallocNoI(const char* szObjectName)
 {
@@ -936,6 +949,7 @@ inline Ptr<SpecificClass> OPNMallocNoI(const char* szObjectName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedLibraryFunction: every allocation is renamed to an OP or OT one (the old names go then); TestStandardLib, which the analysed solutions don't build, calls it now.
 template <class SpecificClass>
 inline Ptr<SpecificClass> OTNMallocNoI(const char* szObjectName)
 {
@@ -947,6 +961,7 @@ inline Ptr<SpecificClass> OTNMallocNoI(const char* szObjectName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedLibraryFunction: every allocation is renamed to an OP or OT one (the old names go then); TestStandardLib, which the analysed solutions don't build, calls it now.
 template <class SpecificClass>
 inline Ptr<SpecificClass> ONMallocNoI(const char* szObjectName)
 {

@@ -54,6 +54,10 @@ void CRoot::Init(void)
 void CRoot::KillInternal(bool bHeapFromChanged, bool bValidateNotEmbedded)
 {
 	mpObjects->Kill();
+	if (mpTransientObjects.IsNotNull())
+	{
+		mpTransientObjects->Kill();
+	}
 	CBaseObject::KillInternal(bHeapFromChanged, bValidateNotEmbedded);
 }
 
@@ -74,6 +78,7 @@ void CRoot::Free(void)
 void CRoot::Class(void)
 {
 	M_Pointer(mpObjects);
+	M_TransientPointer(mpTransientObjects);  //Made again when a transient object is next added.
 }
 
 
@@ -88,6 +93,22 @@ void CRoot::CreateSet(void)
 	mpObjects = GetObjectsThisIn()->Malloc<CSetObject>(LT_Persistent);
 	mpObjects->Init(false);
 	mpObjects->MakeSubRoot();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The set of the transient objects added, itself transient: the saved set
+// never has a transient member.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRoot::CreateTransientSet(void)
+{
+	OBJECTS_INSIDE();
+
+	mpTransientObjects = GetObjectsThisIn()->Malloc<CSetObject>(LT_Transient);
+	mpTransientObjects->Init(false);
+	mpTransientObjects->MakeSubRoot();
 }
 
 
@@ -109,7 +130,20 @@ void CRoot::NullifySet(void)
 //////////////////////////////////////////////////////////////////////////
 void CRoot::Add(CPointer& pObject)
 {
-	if (pObject.IsNotNull())
+	if (pObject.IsNull())
+	{
+		return;
+	}
+
+	if (pObject.Object()->GetEmbeddingContainer()->IsTransient())
+	{
+		if (mpTransientObjects.IsNull())
+		{
+			CreateTransientSet();
+		}
+		mpTransientObjects->Add(pObject);
+	}
+	else
 	{
 		mpObjects->Add(pObject);
 	}
@@ -122,14 +156,15 @@ void CRoot::Add(CPointer& pObject)
 //////////////////////////////////////////////////////////////////////////
 bool CRoot::Remove(CPointer& pObject)
 {
-	if (pObject.IsNotNull())
-	{
-		return mpObjects->Remove(pObject);
-	}
-	else
+	if (pObject.IsNull())
 	{
 		return false;
 	}
+	if (pObject.Object()->GetEmbeddingContainer()->IsTransient())
+	{
+		return mpTransientObjects.IsNotNull() && mpTransientObjects->Remove(pObject);
+	}
+	return mpObjects->Remove(pObject);
 }
 
 
@@ -139,6 +174,10 @@ bool CRoot::Remove(CPointer& pObject)
 //////////////////////////////////////////////////////////////////////////
 bool CRoot::Remove(CBaseObject* pcObject)
 {
+	if ((pcObject != NULL) && pcObject->IsTransient())
+	{
+		return mpTransientObjects.IsNotNull() && mpTransientObjects->Remove(pcObject);
+	}
 	return mpObjects->Remove(pcObject);
 }
 
@@ -172,6 +211,10 @@ bool CRoot::RemoveAll(void)
 	}
 
 	mpObjects->RemoveAll();
+	if (mpTransientObjects.IsNotNull())
+	{
+		mpTransientObjects->RemoveAll();
+	}
 	return true;
 }
 
@@ -204,7 +247,16 @@ CPointer CRoot::UnsafeGet(size iIndex)
 {
 	OBJECTS_READ();
 
+	size	uiNumSaved;
+
+	//The saved set's objects, then the transient set's.
 	mpObjects.Dereference();
+	uiNumSaved = mpObjects->NumElements();
+	if ((iIndex >= uiNumSaved) && mpTransientObjects.IsNotNull())
+	{
+		CPointer pTransient = mpTransientObjects->UnsafeGet(iIndex - uiNumSaved);
+		return pTransient;
+	}
 	CPointer pObject = mpObjects->UnsafeGet(iIndex);
 	return pObject;
 }
@@ -215,8 +267,8 @@ CPointer CRoot::UnsafeGet(size iIndex)
 // The root's object named szObjectName, as it is (a hollow is left
 // hollow).  Once the root's set is in memory so are its objects, if only
 // as hollows, so the name is looked up in memory and the object is the
-// root's if the set points to it.  An object of that name that isn't the
-// root's is Null, and isn't loaded.
+// root's if either set points to it.  An object of that name that isn't
+// the root's is Null, and isn't loaded.
 //
 //////////////////////////////////////////////////////////////////////////
 CPointer CRoot::Get(const char* szObjectName)
@@ -233,7 +285,11 @@ CPointer CRoot::Get(const char* szObjectName)
 
 	mpObjects.Dereference();
 	pcObject = GetObjectsThisIn()->GetFromMemory(szObjectName);
-	if ((pcObject == NULL) || !pcObject->ContainsFrom(&mpObjects))
+	if (pcObject == NULL)
+	{
+		return Null();
+	}
+	if (!pcObject->ContainsFrom(&mpObjects) && (mpTransientObjects.IsNull() || !pcObject->ContainsFrom(&mpTransientObjects)))
 	{
 		return Null();
 	}
@@ -254,6 +310,26 @@ Ptr<CSetObject> CRoot::GetAll(void)
 	Ptr<CSetObject>		pAll;
 
 	pAll.AssignObjectInside(&mpObjects);
+	return pAll;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The set of the transient objects added; Null if none has been since the
+// root was made or loaded.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSetObject> CRoot::GetAllTransient(void)
+{
+	OBJECTS_READ();
+
+	Ptr<CSetObject>		pAll;
+
+	if (mpTransientObjects.IsNotNull())
+	{
+		pAll.AssignObjectInside(&mpTransientObjects);
+	}
 	return pAll;
 }
 
@@ -288,7 +364,14 @@ size CRoot::NumObjects(void)
 {
 	OBJECTS_READ();
 
-	return mpObjects->NumElements();
+	size	uiNumObjects;
+
+	uiNumObjects = mpObjects->NumElements();
+	if (mpTransientObjects.IsNotNull())
+	{
+		uiNumObjects += mpTransientObjects->NumElements();
+	}
+	return uiNumObjects;
 }
 
 
@@ -299,6 +382,10 @@ size CRoot::NumObjects(void)
 void CRoot::TouchAll(void)
 {
 	mpObjects->TouchAll();
+	if (mpTransientObjects.IsNotNull())
+	{
+		mpTransientObjects->TouchAll();
+	}
 }
 
 
@@ -309,6 +396,10 @@ void CRoot::TouchAll(void)
 void CRoot::KillAll(void)
 {
 	mpObjects->KillAll();
+	if (mpTransientObjects.IsNotNull())
+	{
+		mpTransientObjects->KillAll();
+	}
 }
 
 

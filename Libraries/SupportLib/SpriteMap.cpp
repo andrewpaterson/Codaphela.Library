@@ -71,10 +71,10 @@ void CSpriteMap::Class(void)
 	CBlockMap::Class();
 	U_Unknown(CArraySprite, masSprites);
 	M_Embedded(maCels);
-	M_Embedded(maBlitters);
+	M_TransientEmbedded(maBlitters);  //Made again by a draw that ensures them.
 	U_Unknown(CMapImageCelIndex, mcCelIndices);
-	M_Pointer(mpCache);
-	M_Pointer(mpViewport);
+	M_TransientPointer(mpCache);  //Given back by its CMaps (SetCacheAndViewport), or SetBlitterCache.
+	M_TransientPointer(mpViewport);  //Likewise, or SetViewport.
 }
 
 

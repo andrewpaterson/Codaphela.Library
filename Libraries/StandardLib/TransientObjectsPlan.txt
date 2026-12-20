@@ -1,5 +1,5 @@
-Status: in progress 2026-12-20 — steps 1 and 2 built (the object flag; the allocators, the name check, the first-write check)
-Next: step 2's 65 code size (measuring), then step 3, the field declarations
+Status: in progress 2026-12-20 — steps 1, 2, 3 and 3a built (the object flag; the allocators; the field declarations; the root's two sets)
+Next: step 4, the helpers' and copy functions' lifetime, and Lifetime() in the libraries' member allocations
 
 Transient objects, the second part: the UI, and objects of saveable classes
 ===========================================================================
@@ -253,7 +253,10 @@ Steps
      first object.  OString stays, unstated, until step 7, beside OLString, OPString and OTString.  The name check
      costs nothing measurable: 300 named allocations against a Codabase holding 2,000 names took 1.8 to 2.3 ms
      either way, the first batch slower whichever kind it was (TestStandardLib, Release x64), so it stays on every
-     allocation.
+     allocation.  The 65 size: TestStandardLib65's programs other than TestTransientObjects grew 0.34% on the
+     65C64 (28,777,957 to 28,875,197 bytes) and 0.21% on the W65C816 (69,450,941 to 69,595,094), Release x64:
+     the wrappers aren't inlined.  Each OMalloc<X, ...> is a function of its own calling OLMalloc<X, ...>
+     (TestRoot's listing), and so will each OP and OT one be.  Question 1 below, before step 7.
   3. The field declarations: M_TransientPointer and M_TransientEmbedded record it in the field description;
      WriteDependent learns whether the pointer it writes may be transient, and fails with the error otherwise; a
      writer call for a class's own Save that writes an expected transient pointer.  Declared today: mpCache in
@@ -270,6 +273,12 @@ Steps
        stays clean, its holders list has a NULL entry for the holder, and it reloads without it;
      - TestSupportLib: TestMaps' saved-map test (TestMapsMakeSaved, TestMapsDrawSaved) stops taking the viewport
        away before saving and checks it loads as NULL.
+     Built 2026-12-20, with 3a in the same commit: the strict write refuses the root's saved set holding a transient
+     object, which only 3a's second set ends.  The writer's calls: WritePointer and WriteDependent strict (unless
+     the collection being saved is declared, CObjectWriter::AllowTransient round it), WriteTransientPointer for a
+     declared field and a class's own Save, WriteHolder for the holders lists.  An undeclared field names itself
+     in the error.  The "image stays clean" test is TestTransientObjectsLeaveTargetsClean's, as it was, with a
+     CString for the image.
  3a. The root's two sets (decision 19).  CRoot gets mpTransientObjects; Add chooses by the object's IsTransient;
      Remove, RemoveAll, NumObjects, Get by name, GetFirst, UnsafeGet and the root's Free look in both; GetAll is
      the saved set and GetAllTransient the other; CreateSet, NullifySet and IsSetHollow stay the saved set's.  The
@@ -278,6 +287,9 @@ Steps
      saved set has the persistent one only, both are found by Get and counted, and after UnloadAll the root loads
      with the persistent one and an empty transient set; removing each takes it from its own set; GetAll has the
      persistent one only, and UnsafeGet reaches both.
+     Built 2026-12-20.  The root's record has one pointer more, written NULL: TestObjects' golden database
+     (Input/Dehollowfication) has the root in 90_0.DAT for 86_0.DAT, the old record with a NUL identifier after the
+     saved set's.  No program keeps a Codabase on disk (only the tests), so no database of a user's is affected.
   4. The helpers' lifetime parameter, found by listing the SupportLib and WindowLib functions that return a new
      object, and the copy functions' (decision 17).  The objects that make their own (decision 11): in every
      library below WindowLib (StandardLib, SupportLib, ProceduralLib, InputLib, SceneViewLib, EmulatorLib,
@@ -346,6 +358,15 @@ Steps
      and Sculpt's builds and tests, and the 65 suites (decision 22's size measured again).
   9. objects.md: the per-object mark, the allocators, the field declarations, the rules (decisions 7 to 24);
      WindowLib's pages say the UI is transient.
+
+
+Questions for the user
+----------------------
+  1. (Before step 7.)  The OP and OT wrappers aren't inlined on the 65 targets: 0.2 to 0.3% more code
+     (step 2).  (a) Leave it: the code is a few bytes a class allocated, and the old names already cost as much
+     today.  (b) Teach the 65 compiler's inliner to inline a function whose body only calls another and returns its
+     result (CppCompilerLib work, its own plan).  (c) Write each OP and OT allocator's body out in full, as the OL
+     one is, giving up decision 22 (three times the template code on every target).
 
 
 Not covered

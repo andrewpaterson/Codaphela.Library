@@ -79,8 +79,8 @@ void CMaps::Class(void)
 {
 	M_Embedded(maMaps);
 	U_2Int32(msViewportPosition);
-	M_Pointer(mpCache);
-	M_Pointer(mpViewport);
+	M_TransientPointer(mpCache);  //Given back by the owner that shows it (SetCacheAndViewport).
+	M_TransientPointer(mpViewport);  //Likewise.
 }
 
 

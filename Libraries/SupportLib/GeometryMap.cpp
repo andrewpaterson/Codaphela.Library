@@ -73,7 +73,7 @@ void CGeometryMap::Class(void)
 	U_Unknown(CArrayGeometryPoint, masPoints);
 	M_Embedded(maCels);
 	U_Unknown(CMapImageCelIndex, mcCelIndices);
-	M_Pointer(mpViewport);
+	M_TransientPointer(mpViewport);  //Given back by its CMaps (SetCacheAndViewport).
 }
 
 

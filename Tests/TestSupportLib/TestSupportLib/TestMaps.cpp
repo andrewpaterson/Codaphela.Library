@@ -2276,7 +2276,8 @@ static Ptr<CMapViewport> TestMapsMakeSaved(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Draws the view's maps onto a new viewport, made for them as their
-// owner would, and copies its pixels into pauiPixels.
+// owner would (transient, as a window's), and copies its pixels into
+// pauiPixels.  It is left with them: the maps save NULL for it.
 //
 //////////////////////////////////////////////////////////////////////////
 static void TestMapsDrawSaved(Ptr<CMapViewport> pView, CArrayTemplate<uint8>* pauiPixels)
@@ -2286,17 +2287,14 @@ static void TestMapsDrawSaved(Ptr<CMapViewport> pView, CArrayTemplate<uint8>* pa
 	Ptr<CMaps>					pMaps;
 
 	pMaps = pView->GetMaps();
-	pViewport = OMalloc<CImage>(160, 96, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pViewport = OTMalloc<CImage>(160, 96, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	pViewport->Black();
-	pCache = OMalloc<CImageCelBlitterCache>(pViewport);
+	pCache = OTMalloc<CImageCelBlitterCache>(pViewport);
 	pMaps->SetCacheAndViewport(pCache, pViewport);
 	AssertTrue(pMaps->Blit(true));
 	pauiPixels->Init();
 	pauiPixels->AddNum((size)pViewport->GetByteSize());
 	memcpy(pauiPixels->GetData(), pViewport->GetData(), (size)pViewport->GetByteSize());
-
-	//Taken away again, so the viewport isn't saved with the maps.
-	pMaps->SetCacheAndViewport(NULL, NULL);
 }
 
 
@@ -2341,8 +2339,9 @@ static void TestMapsAddSavedConstructors(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The loaded view has the maps it was saved with, and drawn on a viewport
-// given to it again it draws the pixels it drew before.
+// The loaded view has the maps it was saved with, without the viewport
+// they last drew on, and drawn on a viewport given to it again it draws
+// the pixels it drew before.
 //
 //////////////////////////////////////////////////////////////////////////
 static void TestMapsAssertSaved(Ptr<CMapViewport> pView, CArrayTemplate<uint8>* pauiBefore)
@@ -2360,6 +2359,11 @@ static void TestMapsAssertSaved(Ptr<CMapViewport> pView, CArrayTemplate<uint8>* 
 	{
 		return;
 	}
+
+	pSpriteMap = pView->GetMaps()->GetMap(1);
+	pGeometryMap = pView->GetMaps()->GetMap(2);
+	AssertTrue(pSpriteMap->GetViewport().IsNull());
+	AssertTrue(pGeometryMap->GetViewport().IsNull());
 
 	TestMapsDrawSaved(pView, &auiAfter);
 	AssertSize(pauiBefore->NumElements(), auiAfter.NumElements());
