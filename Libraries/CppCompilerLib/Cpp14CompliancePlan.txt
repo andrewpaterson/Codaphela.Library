@@ -1,5 +1,5 @@
-Status: in progress 2026-12-20 — A (clauses 2-16 swept and fixed), B2-B12, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B13, B14 and B15 added 2026-12-20, not built; D2 is left
-Next: B13, B14 and B15, when the user says to build them
+Status: in progress 2026-12-20 — A (clauses 2-16 swept and fixed), B2-B12, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B13-B16 added 2026-12-20, not built; D2 is left
+Next: B13-B16, when the user says to build them
 Waiting on the user: D2: how the standard libraries are come by (not planned; don't start unasked)
 
 C++14 compliance: where it stands and what is left
@@ -659,6 +659,24 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            declared in this scope").
         c. templates.md's sentence rewritten.
         d. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+  16. Not built (added 2026-12-20; I asked: "Add it to the compliance plan", found checking exceptions.md's long
+      paragraphs): a pointer or reference to a function declared noexcept (or throw(...) narrower than the
+      function's) and given a function that allows more is refused in some places only ([except.spec] p5):
+        - refused: a global pointer initialised so ([`CCPPGlobals`] calls CCPPExceptions::CheckPointerExceptions)
+          and an assignment p = f (CCPP65TypeChecker calls CheckAssignedExceptions);
+        - accepted when compiling: a local pointer or reference initialised so (only the IDE's [`CCPPCheck`] calls
+          CheckPointerExceptions for a local), and a pointer to a member function, which neither check looks at.
+      g++ 13 with -std=c++14 takes every form silently; clang 18 refuses every form, the reference and the pointer
+      to a member function too (tried).  The compiler follows the standard and clang.  Plan when it is built:
+        a. The local declarations call CheckPointerExceptions as the globals do (the compiler's, not only the IDE's);
+           PointedFunctionSuffix and PointerExceptions learn a reference to a function and a pointer to a member
+           function.  Probe first whether a function's argument and a returned value given so are checked
+           ([except.spec] p5 covers every initialisation); if not, they go in too.
+        b. Cases, each probed against clang: a local pointer, a local reference, a pointer to a member function, an
+           argument and a return refused; the same given a noexcept function taken.
+        c. exceptions.md's two paragraphs: the difference taken out of "Where the compiler differs".
+        d. Checks: the whole TestCppCompilerLib, the 65 suites (look first for a pointer to a member function
+           declared noexcept in the libraries), the IDE's checker over the solutions.
 
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln
