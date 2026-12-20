@@ -1,5 +1,6 @@
 #include <math.h>
 #include "BaseLib/GlobalDataTypesIO.h"
+#include "BaseLib/Mallocator.h"
 #include "BaseLib/StdRandom.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/AnimationPlayer.h"
@@ -440,6 +441,10 @@ void TestMeshFaceTreeSmall(void)
 //////////////////////////////////////////////////////////////////////////
 void TestMeshFaceTree(void)
 {
+#ifndef NO_65X
+	lsize	uiMaxDebugAllocatorSize;
+#endif
+
 	BeginTests();
 
 	DataIOInit();
@@ -448,8 +453,11 @@ void TestMeshFaceTree(void)
 	TestMeshFaceTreeSmall();
 	TestMeshFaceTreeSliverMesh();
 #ifndef NO_65X	//Over the 4G instructions a 65 suite gives it, even at a fiftieth of the rays: Goober's trees are built and his faces tested one by one in simulated floats.
+	uiMaxDebugAllocatorSize = guiMaxDebugAllocatorSize;
+	InitAllocatorDebug(32 MB);  //Goober's images are bigger than the debug allocator's limit.
 	TestMeshFaceTreeGoober();
 	TestMeshFaceTreeWalk();
+	InitAllocatorDebug(uiMaxDebugAllocatorSize);
 #endif
 
 	ObjectsKill(false);

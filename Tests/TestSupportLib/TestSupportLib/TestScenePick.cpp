@@ -1,5 +1,6 @@
 #include "BaseLib/Float4x4.h"
 #include "BaseLib/GlobalDataTypesIO.h"
+#include "BaseLib/Mallocator.h"
 #include "BaseLib/StdRandom.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/AnimationPlayer.h"
@@ -297,6 +298,10 @@ void TestScenePickGoober(void)
 //////////////////////////////////////////////////////////////////////////
 void TestScenePick(void)
 {
+#ifndef NO_65X
+	lsize	uiMaxDebugAllocatorSize;
+#endif
+
 	BeginTests();
 
 	DataIOInit();
@@ -304,7 +309,10 @@ void TestScenePick(void)
 
 	TestScenePickRigid();
 #ifndef NO_65X	//Over the 4G instructions a 65 suite gives it, even at a fiftieth of the rays: Goober is posed and his faces tested one by one in simulated floats.
+	uiMaxDebugAllocatorSize = guiMaxDebugAllocatorSize;
+	InitAllocatorDebug(32 MB);  //Goober's images are bigger than the debug allocator's limit.
 	TestScenePickGoober();
+	InitAllocatorDebug(uiMaxDebugAllocatorSize);
 #endif
 
 	ObjectsKill(false);
