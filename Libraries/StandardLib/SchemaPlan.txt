@@ -1,5 +1,5 @@
 Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); a plan of its own, the database evolver part of it, not part of HCP65-Sculpt's EditorPlan.txt or its stages (the user 2026-12-20); Q1 and Q5 answered 2026-12-20 (a major and a minor version), Q4 and Q7 (a schema object, its format frozen), Q2 (every class checked at open), Q3 (a class ID the store's schema object gives, in each record in place of the name: the class's type number, made stable), Q8 (each layer of a stack numbers its own classes, translated as a record is read), Q6 (evolution rules written by hand, given a changed class's old fields as a map); Q9 (the evolver changes the database where it is), Q10 (its rules in a table in the evolver program), Q11 (one major version a run), Q12 (a rule sees other objects as real objects, evolved already), Q13 (a rule reaching an object in the middle of its own rule sees it as it stands), and the evolver's two kinds of rule, FieldChange and InstanceChange, class renames and deprecated classes, Q14 (the evolver keeps, for the run, which instance each merged one lives on in): every question answered; read through again 2026-12-20, which corrected what later answers had left stale and found problems R1 to R12 (at the end), R1 to R5 answered the same day and R6 to R12 for the build
-Waiting on the user: when to come back to it
+Waiting on the user: when to come back to it; R13 (an evolution that stops part way, now that it commits in batches)
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
 =====================================================================================
@@ -141,9 +141,9 @@ S6. The database evolver: a separate program that walks a database or level file
     class that has changed will pass it's bytes (as a map of fields from the previous schema) into the evolution rule
     so that they can be rejigged to fit the new class schema before being saved."  So:
     - It runs as a process of its own over a whole database (or level file), never as a program opens one.
-    - It changes the database where it is (Q9): the records of changed classes are rewritten and the schema object
-      replaced in one commit, so a run that stops part way leaves the database as it was.  It takes no backup: that
-      is up to whoever runs it.
+    - It changes the database where it is (Q9): the records of changed classes are rewritten in many small commits,
+      batched to some size (R8), not in one.  So a run that stops part way leaves the database part evolved: R13.
+      It takes no backup: that is up to whoever runs it.
     - It reads each record by the old schema object.  A record whose class is the same in both schemas, and every
       class embedded in it at any depth, is left as it is.  A class counts as changed if a class embedded in it has
       (R3): a record holds its embedded objects' fields within it, so their change is its change, and each class
@@ -439,6 +439,8 @@ R7. Not this plan's, but the asset database of Q8 meets it first: layers made ap
 R8. "In one commit" (S6, from Q9) is this plan's reading, not the user's words: the whole of a large database's
     changed records in one transaction.  And "once per instance" needs the run to know which instances are done,
     since a record already rewritten and one still old sit in the same store until the commit.
+    Answered 2026-12-20: "Multiple small commits is preferred - batched to some size."  The size is the build's to
+    choose and measure.  What it changes is R13.
 R9. The minor version (Q1) is "recorded" and nothing reads it but a message.  Which is recorded isn't said: the
     program's that made the store, or that last wrote to it.  Who raises it is still open.
 R10. When a deprecated class's entry leaves the schema (S6): something must know no instance is left.  A class only
@@ -451,3 +453,13 @@ R12. What the answers cost together.  Any change to a stored class, a reorder in
     version needs that version's code checked out and built to bring it on (Q11).  Level files are the hard case:
     they are wherever they were saved (every Sculpt file anyone kept), and each must be found and evolved at every
     major version.
+R13. An evolution that stops part way (a crash, a rule that fails, the power), now that it commits in batches (R8).
+    The database then holds records of both major versions, and three things that were only the run's are needed to
+    go on: which instances are done (Q12 evolves some out of the walk's order, so a place reached in the walk
+    doesn't say), the old schema to read the rest by, and which instance each merged one lives on in (Q14, "the run's
+    only").  Whatever is chosen, the first batch marks the schema object as being evolved, from which major version
+    to which, so that no program opens such a database as either.  (a) It can't be gone on with: the database is
+    refused by every program and by the evolver, and whoever ran it restores their backup and runs it again.
+    (b) It can be gone on with: the mark, the old schema, the instances done and the merged instances' data are kept
+    in the database as the run goes, each in the batch it belongs to, and taken out by the last; the evolver run
+    again goes on from them.  Open.
