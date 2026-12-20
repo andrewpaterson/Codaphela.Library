@@ -481,6 +481,33 @@ bool CBaseObject::IsTransient(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the object (or one embedded in it) has heap holders and every
+// one of them is transient.  False with none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBaseObject::IsHeldOnlyByTransient(void)
+{
+	SHeapFromIterator	sIter;
+	CBaseObject*		pcFrom;
+	bool				bHeld;
+
+	bHeld = false;
+	pcFrom = StartHeapFromIteration(&sIter);
+	while (pcFrom)
+	{
+		if (!pcFrom->IsTransient())
+		{
+			return false;
+		}
+		bHeld = true;
+		pcFrom = IterateHeapFrom(&sIter);
+	}
+	return bHeld;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What the object was made as, for the objects its member functions make
 // for it: they are made as it is (OLMalloc<X>(Lifetime(), ...)).
 //
@@ -550,6 +577,11 @@ bool CBaseObject::FlushInside(void)
 	if (!NeedsSaving())
 	{
 		return false;
+	}
+	if (!IsStored() && IsHeldOnlyByTransient())
+	{
+		//Its holders will never point at it in the database: made in a transient object with an OP allocator.
+		return gcLogger.Error2(__METHOD__, " Cannot write object {", ObjectToString(this), "} of class [", ClassName(), "] for the first time: every object holding it is transient.  Allocate it with OT or OL (Lifetime()), or hold it from a saved object.", NULL);
 	}
 
 	//Cleared before it is saved: an assignment while it is saved marks it again, and none is lost (step 37).

@@ -1906,7 +1906,7 @@ Ptr<CRoot> CObjects::Root(void)
 	pRoot = GetRoot();
 	if (pRoot.IsNull())
 	{
-		pRoot = Malloc<CRoot>(ROOT_NAME);
+		pRoot = Malloc<CRoot>(LT_Persistent, ROOT_NAME);
 		if (pRoot.IsNull())
 		{
 			gcLogger.Error2(__METHOD__, " Could not allocate the root.", NULL);
@@ -1938,7 +1938,7 @@ Ptr<CFreeObjects> CObjects::FreeObjects(void)
 	pFree = Get(FREE_OBJECTS_NAME);
 	if (pFree.IsNull())
 	{
-		pFree = Malloc<CFreeObjects>(FREE_OBJECTS_NAME);
+		pFree = Malloc<CFreeObjects>(LT_Persistent, FREE_OBJECTS_NAME);
 		if (pFree.IsNull())
 		{
 			gcLogger.Error2(__METHOD__, " Could not allocate the free objects.", NULL);
@@ -2700,6 +2700,49 @@ bool CObjects::ValidateCanAllocate(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A transient object may be named, in memory only, but not with a name
+// the database holds: it would hide the stored object from Get.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::ValidateTransientName(ELifetime eLifetime, const char* szObjectName)
+{
+	if ((eLifetime != LT_Transient) || StrEmpty(szObjectName) || (mpcDataConnection == NULL))
+	{
+		return true;
+	}
+	if (mpcDataConnection->Contains(szObjectName))
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot allocate transient object [", szObjectName, "]: the database holds an object of that name.", NULL);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An object of a transient class allocated as persistent: the object is
+// transient all the same (PreClass flagged it as Allocate completed its
+// class), and the allocator is the mistake.
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjects::ValidateLifetime(CBaseObject* pcObject, ELifetime eLifetime)
+{
+	CClass*		pcClass;
+
+	if (eLifetime != LT_Persistent)
+	{
+		return;
+	}
+	pcClass = pcObject->GetClass();
+	if ((pcClass != NULL) && pcClass->IsTransient())
+	{
+		gcLogger.Error2(__METHOD__, " Object of transient class [", pcObject->ClassName(), "] allocated as persistent.  Allocate it with OT or OL.", NULL);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 CBaseObject* CObjects::AllocateUninitialisedByClassName(const char* szClassName, const char* szObjectName, OIndex oi)
@@ -2780,7 +2823,7 @@ CHollowObject* CObjects::AllocateHollow(size uiNumEmbedded, const char* szObject
 		return NULL;
 	}
 
-	pcHollow = AllocateUninitialisedByTemplate<CHollowObject>(szObjectName, oi, sizeof(CHollowEmbeddedObject) * (uiNumEmbedded - 1));
+	pcHollow = AllocateUninitialisedByTemplate<CHollowObject>(LT_Persistent, szObjectName, oi, sizeof(CHollowEmbeddedObject) * (uiNumEmbedded - 1));
 	if (pcHollow == NULL)
 	{
 		return NULL;

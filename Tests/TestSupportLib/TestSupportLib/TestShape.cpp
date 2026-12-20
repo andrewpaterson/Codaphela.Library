@@ -273,17 +273,17 @@ void TestShapeSaveLoad(void)
 
 		TestShapeAddConstructors();
 		sCenter.Init(1, 2, 3);
-		pSphere = gcObjects.Malloc<CSphere>("Sphere");
+		pSphere = gcObjects.Malloc<CSphere>(LT_Persistent, "Sphere");
 		pSphere->Init(&sCenter, 2.5f);
 
 		asPoints[0].Init(-1, 2, 3);
 		asPoints[1].Init(5, 4, 4);
 		sBox.Init(asPoints, sizeof(SFloat32Vec3), 2);
-		pBox = gcObjects.Malloc<CBox>("Box");
+		pBox = gcObjects.Malloc<CBox>(LT_Persistent, "Box");
 		pBox->Init(&sBox);
 
 		sPlane.Init(&sCenter, 7.0f);
-		pHalfSpace = gcObjects.Malloc<CHalfSpace>("HalfSpace");
+		pHalfSpace = gcObjects.Malloc<CHalfSpace>(LT_Persistent, "HalfSpace");
 		pHalfSpace->Init(&sPlane);
 
 		AssertTrue(TestShapeWrite(szDirectory, &pSphere));

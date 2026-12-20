@@ -85,7 +85,7 @@ void CRoot::CreateSet(void)
 {
 	OBJECTS_INSIDE();
 
-	mpObjects = GetObjectsThisIn()->Malloc<CSetObject>();
+	mpObjects = GetObjectsThisIn()->Malloc<CSetObject>(LT_Persistent);
 	mpObjects->Init(false);
 	mpObjects->MakeSubRoot();
 }

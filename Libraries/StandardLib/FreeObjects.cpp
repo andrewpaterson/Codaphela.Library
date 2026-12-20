@@ -29,7 +29,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 void CFreeObjects::Init(void)
 {
 	PreInit();
-	mpFreeObjects = OMalloc<CSetObject>();
+	mpFreeObjects = OPMalloc<CSetObject>();
 	mpFreeObjects->MakeSubRoot();
 	PostInit();
 }

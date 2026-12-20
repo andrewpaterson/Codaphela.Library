@@ -84,7 +84,7 @@ bool WriteSolidMaterial(Ptr<CSolidTexture> pSurface, const char* szFilename, flo
 {
 	Ptr<CSolidMaterial>	pMaterial;
 
-	pMaterial = gcObjects.Malloc<CSolidMaterial>(SOLID_MATERIAL_NAME);
+	pMaterial = gcObjects.Malloc<CSolidMaterial>(LT_Persistent, SOLID_MATERIAL_NAME);
 	if (pMaterial.IsNull())
 	{
 		return false;

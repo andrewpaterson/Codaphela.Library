@@ -424,7 +424,7 @@ Ptr<CArray<CString>> CString::Split(char cSplitter)
 	Ptr<CString>			pString;
 	size					uiNumElements;
 
-	paDest = GetObjects()->Malloc<CArray<CString>>();
+	paDest = GetObjects()->Malloc<CArray<CString>>(Lifetime());
 	paDest->Init();
 
 	aszTemp.Init();
@@ -434,7 +434,7 @@ Ptr<CArray<CString>> CString::Split(char cSplitter)
 	for (i = 0; i < uiNumElements; i++)
 	{
 		psz = aszTemp.Get(i);
-		pString = GetObjects()->Malloc<CString>()->Init(psz);
+		pString = GetObjects()->Malloc<CString>(Lifetime())->Init(psz);
 		paDest->Add(pString);
 	}
 	aszTemp.Kill();

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-20 — step 1 built (the object flag, IsTransient on it, Lifetime)
-Next: step 2, the allocators (OL/OP/OT, LT_Unstated for the old names, the name check, the first-write check)
+Status: in progress 2026-12-20 — steps 1 and 2 built (the object flag; the allocators, the name check, the first-write check)
+Next: step 2's 65 code size (measuring), then step 3, the field declarations
 
 Transient objects, the second part: the UI, and objects of saveable classes
 ===========================================================================
@@ -248,6 +248,12 @@ Steps
      - code size on the 65 targets (decision 22): one 65 suite's image on the W65C816 and the 65C64, before this
        step and after, Release.  If the OP and OT wrappers aren't inlined it shows here, and is put right before
        the rename.
+     Built 2026-12-20.  CBaseObject::Allocate completes the class (PreClass), so decision 4's check,
+     CObjects::ValidateLifetime, follows it in AllocateUninitialisedByTemplate, with the class known even for its
+     first object.  OString stays, unstated, until step 7, beside OLString, OPString and OTString.  The name check
+     costs nothing measurable: 300 named allocations against a Codabase holding 2,000 names took 1.8 to 2.3 ms
+     either way, the first batch slower whichever kind it was (TestStandardLib, Release x64), so it stays on every
+     allocation.
   3. The field declarations: M_TransientPointer and M_TransientEmbedded record it in the field description;
      WriteDependent learns whether the pointer it writes may be transient, and fails with the error otherwise; a
      writer call for a class's own Save that writes an expected transient pointer.  Declared today: mpCache in

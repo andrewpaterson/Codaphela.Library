@@ -363,15 +363,15 @@ void TestRevolvedShapeSaveLoad(void)
 		Ptr<CCylinder>	pCylinder;
 		Ptr<CTube>		pTube;
 
-		pCone = gcObjects.Malloc<CCone>("Cone");
+		pCone = gcObjects.Malloc<CCone>(LT_Persistent, "Cone");
 		pCone->Init(&sAxis, &sStart, 1.0f, 2.0f, 4.0f);
-		pTorus = gcObjects.Malloc<CTorus>("Torus");
+		pTorus = gcObjects.Malloc<CTorus>(LT_Persistent, "Torus");
 		pTorus->Init(&sAxis, &sStart, 3.0f, 1.0f);
-		pCapsule = gcObjects.Malloc<CCapsule>("Capsule");
+		pCapsule = gcObjects.Malloc<CCapsule>(LT_Persistent, "Capsule");
 		pCapsule->Init(&sAxis, &sStart, 1.0f, 4.0f);
-		pCylinder = gcObjects.Malloc<CCylinder>("Cylinder");
+		pCylinder = gcObjects.Malloc<CCylinder>(LT_Persistent, "Cylinder");
 		pCylinder->Init(&sAxis, &sStart, 2.0f, 5.0f);
-		pTube = gcObjects.Malloc<CTube>("Tube");
+		pTube = gcObjects.Malloc<CTube>(LT_Persistent, "Tube");
 		pTube->Init(&sAxis, &sStart, 1.0f, 2.0f, 3.0f);
 
 		AssertTrue(TestShapeWrite(szDirectory, &pCone));

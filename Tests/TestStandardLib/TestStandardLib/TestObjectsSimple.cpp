@@ -20,7 +20,7 @@ void TestObjectsCompilation(void)
 		CObjects			cObjects;
 		Ptr<CTestObject>	cTestPtr;
 
-		cTestPtr = cObjects.Malloc<CTestObject>();
+		cTestPtr = cObjects.Malloc<CTestObject>(LT_Persistent);
 		cTestPtr = cObjects.Get<CTestObject>("Invalid Name");
 		cTestPtr = cObjects.Get<CTestObject>(INVALID_O_INDEX);
 	}

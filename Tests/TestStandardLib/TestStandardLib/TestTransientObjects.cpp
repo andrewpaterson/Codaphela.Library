@@ -646,6 +646,343 @@ void TestTransientObjectsFlag(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each OT allocator flags its object, each OL one as it is told, and the
+// objects embedded in a flagged one are transient with it.  A persistent
+// allocation of a transient class is the logged error, and its object
+// transient all the same.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTransientObjectsAllocators(void)
+{
+	Ptr<CRoot>						pRoot;
+	Ptr<CTestTransientHolder>		pHolder;
+	Ptr<CTestTransientCache>		pCache;
+	Ptr<CString>					pString;
+	SLogConfig						sLogConfig;
+	CMemoryFile						cLog;
+	char							szLog[1024];
+
+	ObjectsInit();
+	pRoot = ORoot();
+
+	StartCapturingLog(&cLog, &sLogConfig);
+	pHolder = OTMalloc<CTestTransientHolder>();
+	AssertTrue(pHolder->IsTransient());
+	AssertTrue(pHolder->maCaches.IsTransient());
+	AssertTrue(pHolder->mcCaches.IsTransient());
+	AssertInt(LT_Transient, pHolder->maCaches.Lifetime());
+
+	pString = OTNMalloc<CString>("Named", "named");
+	AssertTrue(pString->IsTransient());
+	AssertPointer(pString.Object(), gcObjects.Get<CString>("Named").Object());
+	pString = OTMallocHeld<CString>(pHolder->mpName, "held");
+	AssertTrue(pString->IsTransient());
+	AssertPointer(pString.Object(), pHolder->mpName.Object());
+	pCache = OTMallocHeldIn<CTestTransientCache>(&pHolder->maCaches);
+	AssertTrue(pCache->IsTransient());
+	AssertSize(1, pHolder->maCaches.NumElements());
+	pString = OTMallocHeldByRoot<CString>("rooted");
+	AssertTrue(pString->IsTransient());
+	AssertTrue(pString->GetDistToRoot() != UNATTACHED_DIST_TO_ROOT);
+	pString = OTMallocNoI<CString>();
+	AssertTrue(pString->IsTransient());
+	pString->Init("not initialised");
+	pString = OTNMallocNoI<CString>("NamedNoI");
+	AssertTrue(pString->IsTransient());
+	pString->Init("named not initialised");
+
+	AssertTrue(OLMalloc<CString>(LT_Transient, "l")->IsTransient());
+	AssertFalse(OLMalloc<CString>(LT_Persistent, "l")->IsTransient());
+	AssertTrue(OLNMalloc<CString>(LT_Transient, "LTransient", "l")->IsTransient());
+	AssertFalse(OLNMalloc<CString>(LT_Persistent, "LPersistent", "l")->IsTransient());
+
+	AssertFalse(OPMalloc<CString>("p")->IsTransient());
+	AssertFalse(OPNMalloc<CString>("PNamed", "p")->IsTransient());
+	AssertFalse(OPMallocHeldByRoot<CString>("p")->IsTransient());
+	AssertFalse(OPMalloc<CTestTransientHolder>()->maCaches.IsTransient());
+	AssertTrue(OTMalloc<CTestTransientCache>()->IsTransient());
+	AssertTrue(OLMalloc<CTestTransientCache>(LT_Transient)->IsTransient());
+	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+	AssertString("", szLog);
+
+	StartCapturingLog(&cLog, &sLogConfig);
+	pCache = OPMalloc<CTestTransientCache>();
+	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+	AssertTrue(strstr(szLog, "Object of transient class [CTestTransientCache] allocated as persistent.") != NULL);
+	AssertTrue(pCache->IsTransient());
+
+	StartCapturingLog(&cLog, &sLogConfig);
+	pCache = OLMalloc<CTestTransientCache>(LT_Persistent);
+	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+	AssertTrue(strstr(szLog, "Object of transient class [CTestTransientCache] allocated as persistent.") != NULL);
+	AssertTrue(pCache->IsTransient());
+
+	pCache = NULL;
+	pString = NULL;
+	pHolder = NULL;
+	pRoot = NULL;
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The old names state no lifetime: an object of a transient class made
+// with one is transient with no error, one of a saved class persistent.
+// Deleted with them (TransientObjectsPlan.txt step 7).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTransientObjectsUnstated(void)
+{
+	Ptr<CTestTransientCache>		pCache;
+	Ptr<CString>					pString;
+	SLogConfig						sLogConfig;
+	CMemoryFile						cLog;
+	char							szLog[1024];
+
+	ObjectsInit();
+
+	StartCapturingLog(&cLog, &sLogConfig);
+	pCache = OMalloc<CTestTransientCache>();
+	AssertTrue(pCache->IsTransient());
+	pCache = ONMalloc<CTestTransientCache>("Cache");
+	AssertTrue(pCache->IsTransient());
+	pCache = OMallocNoI<CTestTransientCache>();
+	AssertTrue(pCache->IsTransient());
+	pCache->Init();
+	pString = OMalloc<CString>("s");
+	AssertFalse(pString->IsTransient());
+	pString = OString("s");
+	AssertFalse(pString->IsTransient());
+	pString = OTString("s");
+	AssertTrue(pString->IsTransient());
+	pString = OPString("s");
+	AssertFalse(pString->IsTransient());
+	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+	AssertString("", szLog);
+
+	pString = NULL;
+	pCache = NULL;
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An object of a saveable class made transient isn't written at its Init
+// written through, nor by a flush; UnloadAll frees it and writes nothing;
+// flushing it directly is the logged error.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTransientObjectsSaveableClass(void)
+{
+	CFileUtil						cFileUtil;
+	STestTransientObjects			sStore;
+	Ptr<CRoot>						pRoot;
+	Ptr<CTestTransientHolder>		pHolder;
+	OIndex							oiHolder;
+	SLogConfig						sLogConfig;
+	CMemoryFile						cLog;
+	char							szLog[1024];
+
+	cFileUtil.RemoveDir(TRANSIENT_OBJECTS_DIRECTORY);
+
+	sStore.Init(IWT_Yes);
+	pRoot = ORoot();
+	pHolder = OTMallocHeldByRoot<CTestTransientHolder>();
+	oiHolder = pHolder->GetIndex();
+	AssertTrue(pHolder->IsTransient());
+	AssertFalse(sStore.pcDatabase->Contains(oiHolder));
+	pHolder->mpName = OPMallocHeldByRoot<CString>("name");
+	AssertTrue(ObjectsFlush());
+	AssertFalse(sStore.pcDatabase->Contains(oiHolder));
+
+	StartCapturingLog(&cLog, &sLogConfig);
+	AssertFalse(pHolder->Flush());
+	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+	AssertTrue(strstr(szLog, "}: it is transient.") != NULL);
+
+	pHolder = NULL;
+	pRoot = NULL;
+	AssertTrue(gcObjects.UnloadAll());
+	AssertFalse(sStore.pcDatabase->Contains(oiHolder));
+	AssertTrue(gcObjects.Get(oiHolder).IsNull());
+	sStore.Kill();
+
+	cFileUtil.RemoveDir(TRANSIENT_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A stored object held only by a transient object, killed (so replaced by
+// a hollow), loads again when used: the transient holder points at it and
+// it is still reachable.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTransientObjectsHoldStored(void)
+{
+	CFileUtil						cFileUtil;
+	STestTransientObjects			sStore;
+	Ptr<CRoot>						pRoot;
+	Ptr<CTestTransientHolder>		pHolder;
+	Ptr<CString>					pTarget;
+
+	cFileUtil.RemoveDir(TRANSIENT_OBJECTS_DIRECTORY);
+
+	sStore.Init();
+	pRoot = ORoot();
+	pTarget = ONMalloc<CString>("Target", "target");
+	pRoot->Add(pTarget);
+	AssertTrue(ObjectsFlush());
+	AssertTrue(sStore.pcDatabase->Contains("Target"));
+
+	pHolder = OTMallocHeldByRoot<CTestTransientHolder>();
+	pHolder->mpName = pTarget;
+	pRoot->Remove(pTarget);
+	AssertTrue(ObjectsFlush());
+	AssertSize(1, pTarget->NumHeapFroms());
+
+	pTarget->Kill();
+	pTarget = NULL;
+	AssertTrue(pHolder->mpName.IsHollow());
+	AssertString("target", pHolder->mpName->Text());
+	AssertFalse(pHolder->mpName.IsHollow());
+	AssertTrue(pHolder->mpName->GetDistToRoot() != UNATTACHED_DIST_TO_ROOT);
+
+	pHolder = NULL;
+	pRoot = NULL;
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+
+	cFileUtil.RemoveDir(TRANSIENT_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A transient named object is found by name and isn't in the database's
+// names.  One named as a stored object is the logged error and NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTransientObjectsNamed(void)
+{
+	CFileUtil						cFileUtil;
+	STestTransientObjects			sStore;
+	Ptr<CRoot>						pRoot;
+	Ptr<CString>					pString;
+	SLogConfig						sLogConfig;
+	CMemoryFile						cLog;
+	char							szLog[1024];
+
+	cFileUtil.RemoveDir(TRANSIENT_OBJECTS_DIRECTORY);
+
+	sStore.Init();
+	pRoot = ORoot();
+	pString = OPNMalloc<CString>("Stored", "stored");
+	pRoot->Add(pString);
+	pString = OTNMalloc<CString>("Label", "label");
+	pRoot->Add(pString);
+	AssertTrue(ObjectsFlush());
+	AssertTrue(sStore.pcDatabase->Contains("Stored"));
+	AssertFalse(sStore.pcDatabase->Contains("Label"));
+	AssertPointer(pString.Object(), gcObjects.Get<CString>("Label").Object());
+
+	pString = NULL;
+	pRoot = NULL;
+	AssertTrue(gcObjects.UnloadAll());
+
+	StartCapturingLog(&cLog, &sLogConfig);
+	pString = OTNMalloc<CString>("Stored", "hides it");
+	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+	AssertTrue(pString.IsNull());
+	AssertTrue(strstr(szLog, "Cannot allocate transient object [Stored]: the database holds an object of that name.") != NULL);
+	AssertString("stored", gcObjects.Get<CString>("Stored")->Text());
+
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+
+	cFileUtil.RemoveDir(TRANSIENT_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first-write check: a new object held by transient objects alone
+// (one made with an OP allocator in a transient app) is the logged error
+// at the flush and isn't written.  Held by a saved object too, or by the
+// root, it is written.  An object with no holder isn't held only by
+// transient ones.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTransientObjectsFirstWrite(void)
+{
+	CFileUtil						cFileUtil;
+	STestTransientObjects			sStore;
+	Ptr<CRoot>						pRoot;
+	Ptr<CTestTransientHolder>		pApp;
+	Ptr<CString>					pData;
+	Ptr<CString>					pLoose;
+	OIndex							oiData;
+	SLogConfig						sLogConfig;
+	CMemoryFile						cLog;
+	char							szLog[1024];
+
+	cFileUtil.RemoveDir(TRANSIENT_OBJECTS_DIRECTORY);
+
+	sStore.Init();
+	pRoot = ORoot();
+	pApp = OTMallocHeldByRoot<CTestTransientHolder>();
+	pData = OPMallocHeld<CString>(pApp->mpName, "data");
+	oiData = pData->GetIndex();
+	AssertTrue(pData->IsHeldOnlyByTransient());
+
+	StartCapturingLog(&cLog, &sLogConfig);
+	AssertFalse(ObjectsFlush());
+	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+	AssertTrue(strstr(szLog, "] for the first time: every object holding it is transient.") != NULL);
+	AssertTrue(strstr(szLog, "of class [CString]") != NULL);
+	AssertFalse(sStore.pcDatabase->Contains(oiData));
+
+	pRoot->Add(pData);
+	AssertFalse(pData->IsHeldOnlyByTransient());
+	AssertTrue(ObjectsFlush());
+	AssertTrue(sStore.pcDatabase->Contains(oiData));
+
+	//Stored now: held by the app alone again, it is written as any stored object is.
+	pRoot->Remove(pData);
+	pData->Append(" changed");
+	AssertTrue(pData->IsHeldOnlyByTransient());
+	AssertTrue(ObjectsFlush());
+
+	pLoose = OPMalloc<CString>("loose");
+	AssertFalse(pLoose->IsHeldOnlyByTransient());
+
+	pLoose = NULL;
+	pData = NULL;
+	pApp = NULL;
+	pRoot = NULL;
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+
+	//Written through, an object held by the root before its Init is written at once.
+	cFileUtil.RemoveDir(TRANSIENT_OBJECTS_DIRECTORY);
+	sStore.Init(IWT_Yes);
+	pRoot = ORoot();
+	pData = OPMallocHeldByRoot<CString>("through");
+	AssertTrue(sStore.pcDatabase->Contains(pData->GetIndex()));
+	pData = NULL;
+	pRoot = NULL;
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+
+	cFileUtil.RemoveDir(TRANSIENT_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTransientObjects(void)
@@ -656,6 +993,12 @@ void TestTransientObjects(void)
 	DataIOInit();
 
 	TestTransientObjectsFlag();
+	TestTransientObjectsAllocators();
+	TestTransientObjectsUnstated();
+	TestTransientObjectsSaveableClass();
+	TestTransientObjectsHoldStored();
+	TestTransientObjectsNamed();
+	TestTransientObjectsFirstWrite();
 	TestTransientObjectsSaveAndLoad();
 	TestTransientObjectsLeaveTargetsClean();
 	TestTransientObjectsSaveDirectly();

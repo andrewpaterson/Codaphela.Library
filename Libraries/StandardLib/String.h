@@ -202,17 +202,53 @@ public:
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A string made and Inited, as OLMalloc<CString>.  OPString's is
+// persistent and OTString's transient; OString states neither, and goes
+// with the old allocators (TransientObjectsPlan.txt step 7).
 //
 //////////////////////////////////////////////////////////////////////////
 template <typename ... Args>
-Ptr<CString> OString(Args&& ... args)
+Ptr<CString> OLString(ELifetime eLifetime, Args&& ... args)
 {
-	Ptr<CString> pObject = ObjectsCurrent()->Malloc<CString>();
+	Ptr<CString> pObject = ObjectsCurrent()->Malloc<CString>(eLifetime);
 	if (pObject.IsNotNull())
 	{
 		pObject->Init(args...);
 	}
 	return pObject;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <typename ... Args>
+inline Ptr<CString> OPString(Args&& ... args)
+{
+	return OLString(LT_Persistent, args...);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <typename ... Args>
+inline Ptr<CString> OTString(Args&& ... args)
+{
+	return OLString(LT_Transient, args...);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <typename ... Args>
+inline Ptr<CString> OString(Args&& ... args)
+{
+	return OLString(LT_Unstated, args...);
 }
 
 

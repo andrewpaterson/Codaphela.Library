@@ -489,7 +489,7 @@ void TestShapeCombinationGraph(void)
 		pSubtraction = OMalloc<CShapeSubtraction>(pBox, pSphere);
 		Float4x4Translation(&sMove, 5, 0, 0);
 		pTransform = OMalloc<CShapeTransform>(pSphere, &sMove);
-		pUnion = gcObjects.Malloc<CShapeUnion>("Graph");
+		pUnion = gcObjects.Malloc<CShapeUnion>(LT_Persistent, "Graph");
 		pUnion->Init();
 		pUnion->Add(pSubtraction);
 		pUnion->Add(pTransform);

@@ -70,7 +70,7 @@ void TestEmbeddedObjectRemapTosActual(void)
 
 		pRoot->Add(pHollow);
 
-		Ptr<CTestObjectWithTwoEmbedded> pObject = gcObjects.Malloc<CTestObjectWithTwoEmbedded>("Name2");
+		Ptr<CTestObjectWithTwoEmbedded> pObject = gcObjects.Malloc<CTestObjectWithTwoEmbedded>(LT_Persistent, "Name2");
 		AssertSize(3, pObject.Object()->NumEmbedded());
 
 		AssertString("CHollowObject", pHollow.ClassName());

@@ -196,7 +196,7 @@ void TestConvexHullFlat(void)
 	{
 		asPoints[i].Init((float32)(i % 3), (float32)(i / 3), 1.0f);
 	}
-	pHull = gcObjects.Malloc<CConvexHull>();
+	pHull = gcObjects.Malloc<CConvexHull>(LT_Persistent);
 	AssertFalse(pHull->Init(asPoints, sizeof(SFloat32Vec3), 9));
 	AssertSize(0, pHull->NumPlanes());
 	sTest.Init(1, 1, 1);
@@ -242,7 +242,7 @@ void TestConvexHullSaveLoad(void)
 		asCorners[1].Init(1, 2, 0);
 		sBox.Init(asCorners, sizeof(SFloat32Vec3), 2);
 		uiNumPoints = TestConvexHullBoxPoints(asPoints, &sBox);
-		pHull = gcObjects.Malloc<CConvexHull>("Hull");
+		pHull = gcObjects.Malloc<CConvexHull>(LT_Persistent, "Hull");
 		pHull->Init(asPoints, sizeof(SFloat32Vec3), uiNumPoints);
 		for (i = 0; i < 5; i++)
 		{

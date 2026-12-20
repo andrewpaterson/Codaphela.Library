@@ -105,7 +105,7 @@ CBaseObject* CObjectConverterText::Convert(CObjectSource* pcSource, const char* 
 	}
 
 	//Converted objects are named: it is how objects in the Codabase reference them.
-	pString = mpcObjects->Malloc<CString>(szObjectName);
+	pString = mpcObjects->Malloc<CString>(LT_Persistent, szObjectName);
 	if (pString.IsNull())
 	{
 		cTextFile.Kill();

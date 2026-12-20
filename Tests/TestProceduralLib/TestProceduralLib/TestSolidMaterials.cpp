@@ -245,7 +245,7 @@ void TestSolidMaterialFile(void)
 		Ptr<CSolidMaterial>		pMaterial;
 
 		//A material's file as one was written before y was up: without field descriptions.
-		pMaterial = gcObjects.Malloc<CSolidMaterial>(SOLID_MATERIAL_NAME);
+		pMaterial = gcObjects.Malloc<CSolidMaterial>(LT_Persistent, SOLID_MATERIAL_NAME);
 		pMaterial->Init(MakeSolidRust(4), 0.0f);
 		AssertTrue(WriteNamedObjectFile(&pMaterial, szOldFile, false));
 		pMaterial = NULL;

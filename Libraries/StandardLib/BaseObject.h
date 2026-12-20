@@ -79,10 +79,13 @@ class CObjectsFieldsLock;
 
 //Whether an object is saved (persistent) or exists only while the program runs (transient): what an object was made
 //as, which its member functions pass on to the objects they make (CBaseObject::Lifetime).
+//LT_Unstated is the old allocators' (OMalloc and the rest), which say neither: the object is transient if its class is.
+//It goes with them (TransientObjectsPlan.txt step 7).
 enum ELifetime
 {
 	LT_Persistent,
-	LT_Transient
+	LT_Transient,
+	LT_Unstated
 };
 
 #define MAX_NAMED_OBJECT_NAME_LENGTH	4096
@@ -168,6 +171,7 @@ public:
 			bool					NeedsSaving(void);
 			bool					IsTransient(void);
 			ELifetime				Lifetime(void);
+			bool					IsHeldOnlyByTransient(void);
 
 			bool					Save(CObjectWriter* pcFile) override;
 			bool					Load(CObjectReader* pcFile) override;

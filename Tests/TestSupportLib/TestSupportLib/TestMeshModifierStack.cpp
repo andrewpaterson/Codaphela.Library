@@ -520,7 +520,7 @@ static Ptr<CMeshEditor> MakeTestMeshEditorAllModifiers(const char* szName)
 	sX.Init(1, 0, 0);
 	sY.Init(0, 1, 0);
 	sZ.Init(0, 0, 1);
-	pEditor = gcObjects.Malloc<CMeshEditor>(szName);
+	pEditor = gcObjects.Malloc<CMeshEditor>(LT_Persistent, szName);
 	pEditor->Init(OMalloc<CMesh>());
 	pEditor->mpMesh->mcNormals.mbInUse = true;
 
@@ -1032,7 +1032,7 @@ void TestMeshEditorSaveLoadFlags(void)
 		CChunkFileObjectWriter		cWriter;
 		Ptr<CMeshEditor>			pEditor;
 
-		pEditor = gcObjects.Malloc<CMeshEditor>("Flags");
+		pEditor = gcObjects.Malloc<CMeshEditor>(LT_Persistent, "Flags");
 		pEditor->Init(OMalloc<CMesh>());
 		pEditor->AddCorner(3, 0, 0);
 		pEditor->AddModifier<CMeshTestMoveModifier>(2.0f, 0.0f);

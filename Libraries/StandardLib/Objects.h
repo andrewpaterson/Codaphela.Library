@@ -45,17 +45,42 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 Ptr<CRoot> ORoot(void);
 
-//The arguments go to Init as they are, not copied: Init's own parameters say what is copied.
+//Every allocation says whether its object is saved or exists only while the program runs (TransientObjectsPlan.txt).
+//The OL allocators take it as their first argument (an object making its own passes Lifetime()); OP's are persistent and
+//OT's transient, each an inline call of its OL one.  OL..Malloc makes and Inits; OL..NMalloc names it; OL..MallocHeld is
+//held before its Init runs, so what Init makes is made attached: pHolder is a Ptr field of an attached object;
+//OL..MallocHeldIn adds it to pcHolder, an attached object collection (a CArray); and OL..MallocHeldByRoot adds it to the
+//root.  ..HeldIn isn't an overload of ..Held: the 65 compiler chose the CPointer& form for a pointer.  ..NoI doesn't
+//call Init.  The arguments go to Init as they are, not copied: Init's own parameters say what is copied.
+template <class SpecificClass, typename ... Args>
+Ptr<SpecificClass> OLMalloc(ELifetime eLifetime, Args&& ... args);
+
+template <class SpecificClass, typename ... Args>
+Ptr<SpecificClass> OLNMalloc(ELifetime eLifetime, const char* szObjectName, Args&& ... args);
+
+template <class SpecificClass, typename ... Args>
+Ptr<SpecificClass> OLMallocHeld(ELifetime eLifetime, CPointer& pHolder, Args&& ... args);
+
+template <class SpecificClass, class Holder, typename ... Args>
+Ptr<SpecificClass> OLMallocHeldIn(ELifetime eLifetime, Holder* pcHolder, Args&& ... args);
+
+template <class SpecificClass, typename ... Args>
+Ptr<SpecificClass> OLMallocHeldByRoot(ELifetime eLifetime, Args&& ... args);
+
+template <class SpecificClass>
+Ptr<SpecificClass> OLMallocNoI(ELifetime eLifetime);
+
+template <class SpecificClass>
+Ptr<SpecificClass> OLNMallocNoI(ELifetime eLifetime, const char* szObjectName);
+
+//The old names state no lifetime (LT_Unstated): an object is transient if its class is.  They go, with LT_Unstated, when
+//every call is renamed to an OP or OT one (TransientObjectsPlan.txt step 7).
 template <class SpecificClass, typename ... Args>
 Ptr<SpecificClass> OMalloc(Args&& ... args);
 
 template <class SpecificClass, typename ... Args>
 Ptr<SpecificClass> ONMalloc(const char* szObjectName, Args&& ... args);
 
-//Held before its Init runs, so what Init makes is made attached: pHolder is a Ptr
-//field of an attached object; OMallocHeldIn adds it to pcHolder, an attached object collection (a CArray); and
-//OMallocHeldByRoot adds it to the root.  OMallocHeldIn isn't an overload of OMallocHeld: the 65 compiler chose the
-//CPointer& form for a pointer.
 template <class SpecificClass, typename ... Args>
 Ptr<SpecificClass> OMallocHeld(CPointer& pHolder, Args&& ... args);
 
@@ -168,8 +193,8 @@ public:
 						bool					Contains(const char* szObjectName);
 						bool					Contains(OIndex oi);
 
-	template<class M> 	Ptr<M>					Malloc(void);
-	template<class M>	Ptr<M>					Malloc(const char* szObjectName);
+	template<class M> 	Ptr<M>					Malloc(ELifetime eLifetime);
+	template<class M>	Ptr<M>					Malloc(ELifetime eLifetime, const char* szObjectName);
 
 						Ptr<CRoot>				Root(void);
 						void					LogicalDirty(CBaseObject* pcObject);
@@ -266,11 +291,13 @@ protected:
 
 	template<class M> 	Ptr<M>					PointTo(M* pcObject);
 	template<class M> 	Ptr<M>					PointToSetDirty(M* pcObject);
-	template<class M>	M*						AllocateUninitialisedByTemplate(const char* szObjectName);
-	template<class M>	M*						AllocateUninitialisedByTemplate(const char* szObjectName, OIndex oi, size uiAdditionalBytes);
+	template<class M>	M*						AllocateUninitialisedByTemplate(ELifetime eLifetime, const char* szObjectName);
+	template<class M>	M*						AllocateUninitialisedByTemplate(ELifetime eLifetime, const char* szObjectName, OIndex oi, size uiAdditionalBytes);
 						CBaseObject*			AllocateUninitialisedByClassName(const char* szClassName, const char* szObjectName, OIndex oi);
 						bool					ValidateCanAllocate(const char* szClassName);
 						bool					ValidateCanAllocate(void);
+						bool					ValidateTransientName(ELifetime eLifetime, const char* szObjectName);
+						void					ValidateLifetime(CBaseObject* pcObject, ELifetime eLifetime);
 
 						CBaseObject*			GetFromMemory(OIndex oi);
 						CBaseObject*			GetFromMemory(const char* szObjectName);
@@ -384,10 +411,13 @@ void LogObjectDestruction(CBaseObject* pcObject, const char* szMethod);
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A transient object is flagged before Allocate: it completes the class
+// (Class() and the embedding check ask IsTransient) and is before Init
+// (which, written through, would save it).
 //
 //////////////////////////////////////////////////////////////////////////
 template<class SpecificClass>
-SpecificClass* CObjects::AllocateUninitialisedByTemplate(const char* szObjectName, OIndex oi, size uiAdditionalBytes)
+SpecificClass* CObjects::AllocateUninitialisedByTemplate(ELifetime eLifetime, const char* szObjectName, OIndex oi, size uiAdditionalBytes)
 {
 	SpecificClass*	pcObject;
 	bool			bResult;
@@ -397,11 +427,21 @@ SpecificClass* CObjects::AllocateUninitialisedByTemplate(const char* szObjectNam
 	{
 		return NULL;
 	}
+	bResult = ValidateTransientName(eLifetime, szObjectName);
+	if (!bResult)
+	{
+		return NULL;
+	}
 
 	pcObject = mpcUnknownsAllocatingFrom->Add<SpecificClass>(uiAdditionalBytes);
 	if (pcObject)
 	{
+		if (eLifetime == LT_Transient)
+		{
+			pcObject->SetFlag(OBJECT_FLAGS_TRANSIENT, true);
+		}
 		pcObject->Allocate(this);
+		ValidateLifetime(pcObject, eLifetime);
 		pcObject->InitIdentifiers(szObjectName, oi);
 	}
 	return pcObject;
@@ -413,12 +453,12 @@ SpecificClass* CObjects::AllocateUninitialisedByTemplate(const char* szObjectNam
 //
 //////////////////////////////////////////////////////////////////////////
 template<class SpecificClass>
-SpecificClass* CObjects::AllocateUninitialisedByTemplate(const char* szObjectName)
+SpecificClass* CObjects::AllocateUninitialisedByTemplate(ELifetime eLifetime, const char* szObjectName)
 {
 	OIndex	oi;
 
 	oi = GetNextIndex();
-	return AllocateUninitialisedByTemplate<SpecificClass>(szObjectName, oi, 0);
+	return AllocateUninitialisedByTemplate<SpecificClass>(eLifetime, szObjectName, oi, 0);
 }
 
 
@@ -474,9 +514,9 @@ Ptr<SpecificClass> CObjects::PointToSetDirty(SpecificClass* pcObject)
 //
 //////////////////////////////////////////////////////////////////////////
 template<class SpecificClass>
-Ptr<SpecificClass> CObjects::Malloc(void)
+Ptr<SpecificClass> CObjects::Malloc(ELifetime eLifetime)
 {
-	return Malloc<SpecificClass>("");
+	return Malloc<SpecificClass>(eLifetime, "");
 }
 
 
@@ -485,12 +525,12 @@ Ptr<SpecificClass> CObjects::Malloc(void)
 //
 //////////////////////////////////////////////////////////////////////////
 template<class SpecificClass>
-Ptr<SpecificClass> CObjects::Malloc(const char* szObjectName)
+Ptr<SpecificClass> CObjects::Malloc(ELifetime eLifetime, const char* szObjectName)
 {
 	OBJECTS_WRITE();
 
 	bool			bResult;
-	SpecificClass*	pcObject = AllocateUninitialisedByTemplate<SpecificClass>(szObjectName);
+	SpecificClass*	pcObject = AllocateUninitialisedByTemplate<SpecificClass>(eLifetime, szObjectName);
 	if (pcObject)
 	{
 		bResult = AddIntoMemory(pcObject);
@@ -577,13 +617,13 @@ M* CObjects::AddFreeObject(Ptr<M>& p)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Calls Init on the allocated object to wind it into the Objects machinery.
 //
 //////////////////////////////////////////////////////////////////////////
 template <class SpecificClass, typename ... Args>
-Ptr<SpecificClass> OMalloc(Args&& ... args)
+Ptr<SpecificClass> OLMalloc(ELifetime eLifetime, Args&& ... args)
 {
-	//Calls .Init on the allocated instance to ensure it's properly wound into the Objects machinery.
-	Ptr<SpecificClass> pObject = ObjectsCurrent()->Malloc<SpecificClass>();
+	Ptr<SpecificClass> pObject = ObjectsCurrent()->Malloc<SpecificClass>(eLifetime);
 	if (pObject.IsNotNull())
 	{
 		pObject->Init(args...);
@@ -597,10 +637,42 @@ Ptr<SpecificClass> OMalloc(Args&& ... args)
 //
 //////////////////////////////////////////////////////////////////////////
 template <class SpecificClass, typename ... Args>
-Ptr<SpecificClass> ONMalloc(const char* szObjectName, Args&& ... args)
+inline Ptr<SpecificClass> OPMalloc(Args&& ... args)
 {
-	//Calls .Init on the allocated instance to ensure it's properly wound into the Objects machinery.
-	Ptr<SpecificClass> pObject = ObjectsCurrent()->Malloc<SpecificClass>(szObjectName);
+	return OLMalloc<SpecificClass>(LT_Persistent, args...);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass, typename ... Args>
+inline Ptr<SpecificClass> OTMalloc(Args&& ... args)
+{
+	return OLMalloc<SpecificClass>(LT_Transient, args...);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass, typename ... Args>
+inline Ptr<SpecificClass> OMalloc(Args&& ... args)
+{
+	return OLMalloc<SpecificClass>(LT_Unstated, args...);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass, typename ... Args>
+Ptr<SpecificClass> OLNMalloc(ELifetime eLifetime, const char* szObjectName, Args&& ... args)
+{
+	Ptr<SpecificClass> pObject = ObjectsCurrent()->Malloc<SpecificClass>(eLifetime, szObjectName);
 	if (pObject.IsNotNull())
 	{
 		pObject->Init(args...);
@@ -608,14 +680,48 @@ Ptr<SpecificClass> ONMalloc(const char* szObjectName, Args&& ... args)
 	return pObject;
 }
 
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
 //////////////////////////////////////////////////////////////////////////
 template <class SpecificClass, typename ... Args>
-Ptr<SpecificClass> OMallocHeld(CPointer& pHolder, Args&& ... args)
+inline Ptr<SpecificClass> OPNMalloc(const char* szObjectName, Args&& ... args)
 {
-	Ptr<SpecificClass> pObject = ObjectsCurrent()->Malloc<SpecificClass>();
+	return OLNMalloc<SpecificClass>(LT_Persistent, szObjectName, args...);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass, typename ... Args>
+inline Ptr<SpecificClass> OTNMalloc(const char* szObjectName, Args&& ... args)
+{
+	return OLNMalloc<SpecificClass>(LT_Transient, szObjectName, args...);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass, typename ... Args>
+inline Ptr<SpecificClass> ONMalloc(const char* szObjectName, Args&& ... args)
+{
+	return OLNMalloc<SpecificClass>(LT_Unstated, szObjectName, args...);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass, typename ... Args>
+Ptr<SpecificClass> OLMallocHeld(ELifetime eLifetime, CPointer& pHolder, Args&& ... args)
+{
+	Ptr<SpecificClass> pObject = ObjectsCurrent()->Malloc<SpecificClass>(eLifetime);
 	if (pObject.IsNotNull())
 	{
 		pHolder = pObject;
@@ -629,10 +735,43 @@ Ptr<SpecificClass> OMallocHeld(CPointer& pHolder, Args&& ... args)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-template <class SpecificClass, class Holder, typename ... Args>
-Ptr<SpecificClass> OMallocHeldIn(Holder* pcHolder, Args&& ... args)
+template <class SpecificClass, typename ... Args>
+inline Ptr<SpecificClass> OPMallocHeld(CPointer& pHolder, Args&& ... args)
 {
-	Ptr<SpecificClass> pObject = ObjectsCurrent()->Malloc<SpecificClass>();
+	return OLMallocHeld<SpecificClass>(LT_Persistent, pHolder, args...);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass, typename ... Args>
+inline Ptr<SpecificClass> OTMallocHeld(CPointer& pHolder, Args&& ... args)
+{
+	return OLMallocHeld<SpecificClass>(LT_Transient, pHolder, args...);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass, typename ... Args>
+inline Ptr<SpecificClass> OMallocHeld(CPointer& pHolder, Args&& ... args)
+{
+	return OLMallocHeld<SpecificClass>(LT_Unstated, pHolder, args...);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass, class Holder, typename ... Args>
+Ptr<SpecificClass> OLMallocHeldIn(ELifetime eLifetime, Holder* pcHolder, Args&& ... args)
+{
+	Ptr<SpecificClass> pObject = ObjectsCurrent()->Malloc<SpecificClass>(eLifetime);
 	if (pObject.IsNotNull())
 	{
 		pcHolder->Add(pObject);
@@ -646,10 +785,43 @@ Ptr<SpecificClass> OMallocHeldIn(Holder* pcHolder, Args&& ... args)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-template <class SpecificClass, typename ... Args>
-Ptr<SpecificClass> OMallocHeldByRoot(Args&& ... args)
+template <class SpecificClass, class Holder, typename ... Args>
+inline Ptr<SpecificClass> OPMallocHeldIn(Holder* pcHolder, Args&& ... args)
 {
-	Ptr<SpecificClass> pObject = ObjectsCurrent()->Malloc<SpecificClass>();
+	return OLMallocHeldIn<SpecificClass, Holder>(LT_Persistent, pcHolder, args...);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass, class Holder, typename ... Args>
+inline Ptr<SpecificClass> OTMallocHeldIn(Holder* pcHolder, Args&& ... args)
+{
+	return OLMallocHeldIn<SpecificClass, Holder>(LT_Transient, pcHolder, args...);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass, class Holder, typename ... Args>
+inline Ptr<SpecificClass> OMallocHeldIn(Holder* pcHolder, Args&& ... args)
+{
+	return OLMallocHeldIn<SpecificClass, Holder>(LT_Unstated, pcHolder, args...);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass, typename ... Args>
+Ptr<SpecificClass> OLMallocHeldByRoot(ELifetime eLifetime, Args&& ... args)
+{
+	Ptr<SpecificClass> pObject = ObjectsCurrent()->Malloc<SpecificClass>(eLifetime);
 	if (pObject.IsNotNull())
 	{
 		ORoot()->Add(pObject);
@@ -663,11 +835,32 @@ Ptr<SpecificClass> OMallocHeldByRoot(Args&& ... args)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-template <class SpecificClass>
-Ptr<SpecificClass> OMallocNoI()
+template <class SpecificClass, typename ... Args>
+inline Ptr<SpecificClass> OPMallocHeldByRoot(Args&& ... args)
 {
-	//Does not call .Init on the allocated instance.
-	return ObjectsCurrent()->Malloc<SpecificClass>();
+	return OLMallocHeldByRoot<SpecificClass>(LT_Persistent, args...);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass, typename ... Args>
+inline Ptr<SpecificClass> OTMallocHeldByRoot(Args&& ... args)
+{
+	return OLMallocHeldByRoot<SpecificClass>(LT_Transient, args...);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass, typename ... Args>
+inline Ptr<SpecificClass> OMallocHeldByRoot(Args&& ... args)
+{
+	return OLMallocHeldByRoot<SpecificClass>(LT_Unstated, args...);
 }
 
 
@@ -676,10 +869,88 @@ Ptr<SpecificClass> OMallocNoI()
 //
 //////////////////////////////////////////////////////////////////////////
 template <class SpecificClass>
-Ptr<SpecificClass> ONMallocNoI(const char* szObjectName)
+Ptr<SpecificClass> OLMallocNoI(ELifetime eLifetime)
 {
-	//Does not call .Init on the allocated instance.
-	return ObjectsCurrent()->Malloc<SpecificClass>(szObjectName);
+	Ptr<SpecificClass> pObject = ObjectsCurrent()->Malloc<SpecificClass>(eLifetime);
+	return pObject;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass>
+inline Ptr<SpecificClass> OPMallocNoI()
+{
+	return OLMallocNoI<SpecificClass>(LT_Persistent);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass>
+inline Ptr<SpecificClass> OTMallocNoI()
+{
+	return OLMallocNoI<SpecificClass>(LT_Transient);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass>
+inline Ptr<SpecificClass> OMallocNoI()
+{
+	return OLMallocNoI<SpecificClass>(LT_Unstated);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass>
+Ptr<SpecificClass> OLNMallocNoI(ELifetime eLifetime, const char* szObjectName)
+{
+	Ptr<SpecificClass> pObject = ObjectsCurrent()->Malloc<SpecificClass>(eLifetime, szObjectName);
+	return pObject;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass>
+inline Ptr<SpecificClass> OPNMallocNoI(const char* szObjectName)
+{
+	return OLNMallocNoI<SpecificClass>(LT_Persistent, szObjectName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass>
+inline Ptr<SpecificClass> OTNMallocNoI(const char* szObjectName)
+{
+	return OLNMallocNoI<SpecificClass>(LT_Transient, szObjectName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass>
+inline Ptr<SpecificClass> ONMallocNoI(const char* szObjectName)
+{
+	return OLNMallocNoI<SpecificClass>(LT_Unstated, szObjectName);
 }
 
 

@@ -47,7 +47,7 @@ void TestClassDefinition(void)
 
 	pcClasses = gcObjects.GetClasses();
 
-	pTestClass = gcObjects.Malloc<CTestClass>();
+	pTestClass = gcObjects.Malloc<CTestClass>(LT_Persistent);
 	pTestClass->Init();
 
 	pcTestClassClass = pTestClass->GetClass();
@@ -225,7 +225,7 @@ void TestClassName(void)
 	DataIOInit();
 	ObjectsInit();
 
-	pTestClass1 = gcObjects.Malloc<CTestClass>();
+	pTestClass1 = gcObjects.Malloc<CTestClass>(LT_Persistent);
 	pTestClass1->Init();
 
 	pcTestClass = &pTestClass1;
@@ -281,7 +281,7 @@ void TestClassSerialisation(void)
 
 		TestClassAddConstructors();
 
-		pTestClass = gcObjects.Malloc<CTestClass>("Burke");
+		pTestClass = gcObjects.Malloc<CTestClass>(LT_Persistent, "Burke");
 		pTestClass->Init();
 		pTestClass->mpObject = NULL;;
 		pTestClass->mpTest = NULL;
@@ -425,7 +425,7 @@ void TestClassUnmanagedMatrixSerialisation(void)
 
 		gcObjects.AddConstructor<CTestMatrixClass>();
 
-		pTestClass = gcObjects.Malloc<CTestMatrixClass>("Matrix");
+		pTestClass = gcObjects.Malloc<CTestMatrixClass>(LT_Persistent, "Matrix");
 		pTestClass->Init();
 		pf = (float*)&pTestClass->msMatrix;
 		for (i = 0; i < 16; i++)
@@ -499,13 +499,13 @@ void TestClassHeapObjectEmbeddedPointers(void)
 	DataIOInit();
 	ObjectsInit();
 
-	pTestClass1 = gcObjects.Malloc<CTestClass>();
+	pTestClass1 = gcObjects.Malloc<CTestClass>(LT_Persistent);
 	AssertTrue(pTestClass1->IsAllocatedInObjects());
 	AssertTrue(pTestClass1->mpObject.IsEmbeddingAllocatedInObjects());
 	AssertTrue(pTestClass1->mTiny.IsEmbedded());
 	pTestClass1->Init();
 
-	pTestClass2 = gcObjects.Malloc<CTestClass>();
+	pTestClass2 = gcObjects.Malloc<CTestClass>(LT_Persistent);
 	AssertTrue(pTestClass2->IsAllocatedInObjects());
 	AssertTrue(pTestClass2->mpObject.IsEmbeddingAllocatedInObjects());
 	AssertTrue(pTestClass2->mTiny.IsEmbedded());
@@ -539,7 +539,7 @@ void TestClassFieldOutsideObject(void)
 	DataIOInit();
 	ObjectsInit();
 
-	pTestClass = gcObjects.Malloc<CTestClass>();
+	pTestClass = gcObjects.Malloc<CTestClass>(LT_Persistent);
 	pTestClass->Init();
 	pcObject = pTestClass.BaseObject();
 	pcClass = pcObject->GetClass();

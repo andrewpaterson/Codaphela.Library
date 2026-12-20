@@ -1502,7 +1502,7 @@ static void TestObjectsThreadsEveryObjectsWayIn(void)
 	bool					bResult;
 
 	AssertWayInReturning(pRoot, gcObjects.Root());
-	AssertWayInReturning(pStored, gcObjects.Malloc<CString>("Stored"));
+	AssertWayInReturning(pStored, gcObjects.Malloc<CString>(LT_Persistent, "Stored"));
 	pStored->Init("kept");
 	pOther = ONMalloc<CString>("Other", "too");
 	pRoot->Add(pStored);

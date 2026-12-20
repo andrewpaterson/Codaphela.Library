@@ -387,7 +387,7 @@ static Ptr<CSolidTexture> TestSolidGraphMake(const char* szName)
 	pPatches->AddKey(0.5f, Set32BitColour((uint8)0, (uint8)0, (uint8)0));
 	pPatches->AddKey(0.56f, Set32BitColour((uint8)255, (uint8)255, (uint8)255));
 
-	pMask = gcObjects.Malloc<CSolidMask>(szName);
+	pMask = gcObjects.Malloc<CSolidMask>(LT_Persistent, szName);
 	pMask->Init(OMalloc<CSolidMerge>(SM_Multiply, pSky, pEdges), OMalloc<CSolidFlat>(Set32BitColour((uint8)200, (uint8)50, (uint8)40)), pPatches);
 	return pMask;
 }
