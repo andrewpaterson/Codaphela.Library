@@ -113,6 +113,14 @@ typedef CArrayTemplate<SForwardingHollow>	CArrayForwardingHollow;
 
 //Design page: Docs/libraries/standardlib/objects.md
 //Design page: Docs/libraries/standardlib/threads.md
+enum ESchemaCheck
+{
+	SC_Unchecked,  //The store's schema hasn't been checked against the program's classes: it is, before the store is first used.
+	SC_Passed,
+	SC_Refused,  //The store can't be used by this program: its records aren't read and nothing is written to it.
+};
+
+
 class CObjects
 {
 friend class CBaseObject;
@@ -130,7 +138,13 @@ protected:
 	CDataConnection*		mpcDataConnection;
 	CSequenceConnection*	mpcSequenceConnection;
 	CObjectSchema			mcSchema;  //The data connection's store's, read as this is made, or a new store's; numbers every class.
-	bool					mbSchemaChanged;  //A class was added to mcSchema since it was last written.
+	bool					mbSchemaChanged;  //A class was added to mcSchema since it was last written, or its minor version changed.
+	bool					mbSchemaStored;  //The store held a schema: it isn't new.
+	bool					mbSchemaUnreadable;  //Its schema's record didn't read.
+	ESchemaCheck			meSchemaCheck;
+	CChars					mszSchemaName;  //The program's: the schema its stores are of (SetSchemaIdentity).
+	uint32					muiMajorVersion;  //Of the program's classes, raised by hand when one changes.
+	uint32					muiMinorVersion;  //Of the program, recorded in a store it writes to.
 	CSpinLock				mcIndexLock;  //Over the sequence while the locking is on (ReserveIndexes), not the object system's lock.
 
 	ObjectCallback			mAllocationCallback;
@@ -230,6 +244,8 @@ public:
 						CConstructors*			GetConstructors(void) const;
 						CObjectSchema*			GetSchema(void);
 						uint32					GetClassTypeFor(const char* szClassName);
+						void					SetSchemaIdentity(const char* szSchemaName, uint32 uiMajorVersion, uint32 uiMinorVersion);
+						ESchemaCheck			GetSchemaCheck(void);
 						CUnknowns*				GetUnknowns(void) const;
 
 						OIndex					StartMemoryIteration(SIndexesIterator* psIter);
@@ -360,6 +376,9 @@ protected:
 						void					ReadSchema(void);
 						bool					AddToSchema(CBaseObject* pcObject);
 						bool					WriteSchema(void);
+						bool					CheckSchema(void);
+						bool					CheckSchemaClasses(CChars* pszFailure);
+						bool					CheckSchemaObject(CBaseObject* pcObject, CChars* pszFailure);
 };
 
 

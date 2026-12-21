@@ -21,6 +21,8 @@ void TestObjectAllocatorAddConstructors(void)
 	gcObjects.AddConstructor<CTestNamedObject>();
 	gcObjects.AddConstructor<CTestNamedObjectSmall>();
 	gcObjects.AddConstructor<CTestNamedObjectWithEmbedded>();
+	gcObjects.AddConstructor<CTestTriPointerObject>();
+	gcObjects.AddConstructor<CTestObject>();
 }
 
 
@@ -858,6 +860,7 @@ void TestObjectAllocatorOverwrittensFlushedObjects(void)
 		pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
 		pcDatabase->Open();
 		ObjectsInit(pcDatabase, pcSequence);
+		TestObjectAllocatorAddConstructors();  //Every class the store holds is the program's before it is used.
 
 		pRoot = ORoot();
 		AssertLong(2, gcObjects.NumMemoryIndexes());
@@ -895,6 +898,7 @@ void TestObjectAllocatorOverwrittensFlushedObjects(void)
 		pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
 		pcDatabase->Open();
 		ObjectsInit(pcDatabase, pcSequence);
+		TestObjectAllocatorAddConstructors();  //Every class the store holds is the program's before it is used.
 
 		pRoot = ORoot();
 		AssertLong(2, gcObjects.NumMemoryIndexes());

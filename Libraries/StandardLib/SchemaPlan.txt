@@ -1,5 +1,5 @@
 Status: in progress 2026-12-21 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the user, 2026-12-21: "Build all of the schema steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  Building the schema's steps, 1 to 15 of the build order (below); the evolver's, 16 to 30, aren't started
-Next: build order steps 10 and 11, the program's schema name and versions, and the check at open
+Next: build order step 12, object files holding a schema object in place of the descriptions chunk
 Waiting on the user: the questions from the build (B1 on, at the end) as they come
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
@@ -403,13 +403,23 @@ The schema, in StandardLib:
    its class CObjectSchema::StaticClassName (CObjectWriter::WriteSchema, CObjectReader::ReadSchema).
    NumDatabaseIndexes and NumDatabaseNames don't count it; a store's own counts do, so tests' counts of records rose
    by one]
-10. A program giving CObjects the schema's name and versions (R14).
+10. A program giving CObjects the schema's name and versions (R14).  [built: CObjects::SetSchemaIdentity(name, major,
+   minor), called before the store is first used (logged if after); the defaults are no name and 0.0.  A new store
+   takes them as its first record is written; a store that passes the check takes the program's minor version, written
+   with the next save, so a program that only reads leaves it]
 11. The check at open: the name, the sizes, the major version, then every class; a store marked as being evolved
-    refused; what fails named (S3, Q2, R4, R13).
+    refused; what fails named (S3, Q2, R4, R13).  [built: CObjects::CheckSchema, run before the store's first read or
+    write (GetFromDatabase, ForceSave), once the program's classes can have been registered; a refusal is logged once,
+    naming what failed, and the store is refused from then (GetSchemaCheck).  An object is made of each class the
+    program can construct and described; a class only ever embedded (CImage's CChannels) is checked through the
+    objects holding it.  A test that reopened a store without registering its classes now registers them]
 12. Object files holding a schema object in place of the descriptions chunk; the opt-in bit gone (S2, Q5, R1).
 13. Layers: each layer's schema read on its own, a table of numbers a layer, the connection saying which layer a
     record came from (S4, Q8).
-14. The refusals naming major versions; the per-class block versions kept in the descriptions (S7).
+14. The refusals naming major versions; the per-class block versions kept in the descriptions (S7).  [built for stores
+    with 11 ("its classes are at major version [2], and this program's are at [3]: it is evolved first"); a
+    description already holds its class's block version (muiSaveVersion), and Differs compares it.  Files' refusals
+    come with 12]
 15. Docs and tests of the schema (S5).
 The evolver, not started: 16 its program, one a schema, built for its stores' machine (S6, Q10, R5, R31); 17 the rule
 table (Q10, Q16, R5); 18 renames to every name in the old schema (R26, R29); 19 the checks before the first batch

@@ -387,6 +387,148 @@ void TestObjectSchemaStore(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A session of the store in szDirectory as the program named szName at
+// major version uiMajor and minor version uiMinor has it: with the leaf
+// as stored, as it is with a field gained, or without it.  Each session
+// has its own memory, so its constructors are only those it adds.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestObjectSchemaOpen(const char* szDirectory, CCodabase** ppcDatabase, CSequence** ppcSequence, const char* szName, uint32 uiMajor, uint32 uiMinor, int iLeaf)
+{
+	MemoryInit();
+	TypesInit();
+	DataIOInit();
+	*ppcSequence = CSequenceFactory::Create(szDirectory, DS_No);
+	*ppcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	(*ppcDatabase)->Open();
+	ObjectsInit(*ppcDatabase, *ppcSequence);
+	gcObjects.SetSchemaIdentity(szName, uiMajor, uiMinor);
+	if (iLeaf == 1)
+	{
+		gcObjects.AddConstructor<CDescribedLeaf>();
+	}
+	else if (iLeaf == 2)
+	{
+		gcObjects.AddConstructor<CDescribedLeafGained>();
+	}
+	gcObjects.AddConstructor<CDescribedBase>();
+	gcObjects.AddConstructor<CDescribedMiddle>();
+	gcObjects.AddConstructor<CDescribedDerived>();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestObjectSchemaClose(CCodabase* pcDatabase, CSequence* pcSequence)
+{
+	pcDatabase->Close();
+	SafeKill(pcDatabase);
+	SafeKill(pcSequence);
+	ObjectsKill(false);
+	DataIOKill();
+	TypesKill();
+	MemoryKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the store, opened as the program named szName at the versions
+// given, can be used: its "Derived" loads.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestObjectSchemaOpens(const char* szDirectory, const char* szName, uint32 uiMajor, uint32 uiMinor, int iLeaf)
+{
+	CCodabase*				pcDatabase;
+	CSequence*				pcSequence;
+	CPointer				pDerived;
+	SLogConfig				sLogConfig;
+	bool					bOpens;
+
+	TestObjectSchemaOpen(szDirectory, &pcDatabase, &pcSequence, szName, uiMajor, uiMinor, iLeaf);
+	AssertInt(SC_Unchecked, gcObjects.GetSchemaCheck());
+	sLogConfig = gcLogger.SetSilent();
+	pDerived = gcObjects.Get("Derived");
+	gcLogger.SetConfig(&sLogConfig);
+	bOpens = pDerived.IsNotNull();
+	AssertInt(bOpens ? SC_Passed : SC_Refused, gcObjects.GetSchemaCheck());
+	pDerived = NULL;
+	TestObjectSchemaClose(pcDatabase, pcSequence);
+	return bOpens;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The check before a store's first use: it opens only in a program of
+// its schema's name, at its major version, with every class it holds as
+// stored, and not while an evolution of it is unfinished.  The minor
+// version is the last writer's.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectSchemaCheck(void)
+{
+	CFileUtil				cFileUtil;
+	CCodabase*				pcDatabase;
+	CSequence*				pcSequence;
+	Ptr<CDescribedDerived>	pDerived;
+	char					szDirectory[] = "Output" _FS_ "ObjectSchema" _FS_ "Check";
+
+	cFileUtil.RemoveDir(szDirectory);
+	cFileUtil.TouchDir(szDirectory);
+
+	TestObjectSchemaOpen(szDirectory, &pcDatabase, &pcSequence, "Test", 2, 1, 1);
+	pDerived = OPNMalloc<CDescribedDerived>("Derived");
+	pDerived->mpLeaf = OPMalloc<CDescribedLeaf>(7);
+	ORoot()->Add(pDerived);
+	ObjectsFlush();
+	AssertString("Test", gcObjects.GetSchema()->GetName());
+	AssertInt(2, gcObjects.GetSchema()->GetMajorVersion());
+	AssertInt(1, gcObjects.GetSchema()->GetMinorVersion());
+	pDerived = NULL;
+	TestObjectSchemaClose(pcDatabase, pcSequence);
+
+	AssertTrue(TestObjectSchemaOpens(szDirectory, "Test", 2, 1, 1));
+	AssertFalse(TestObjectSchemaOpens(szDirectory, "Other", 2, 1, 1));
+	AssertFalse(TestObjectSchemaOpens(szDirectory, "Test", 3, 1, 1));
+	AssertFalse(TestObjectSchemaOpens(szDirectory, "Test", 2, 1, 0));
+	AssertFalse(TestObjectSchemaOpens(szDirectory, "Test", 2, 1, 2));
+	AssertTrue(TestObjectSchemaOpens(szDirectory, "Test", 2, 4, 1));  //A minor version of its own: it hasn't written.
+
+	//A program at another minor version writes: the store's is then its.  The schema in memory has it once checked.
+	TestObjectSchemaOpen(szDirectory, &pcDatabase, &pcSequence, "Test", 2, 5, 1);
+	AssertInt(1, gcObjects.GetSchema()->GetMinorVersion());
+	pDerived = gcObjects.Get("Derived");
+	AssertTrue(pDerived.IsNotNull());
+	pDerived->mj = 9;
+	pDerived->SetDirty(true);
+	ObjectsFlush();
+	AssertInt(5, gcObjects.GetSchema()->GetMinorVersion());
+	pDerived = NULL;
+	TestObjectSchemaClose(pcDatabase, pcSequence);
+
+	TestObjectSchemaOpen(szDirectory, &pcDatabase, &pcSequence, "Test", 2, 1, 1);
+	AssertInt(5, gcObjects.GetSchema()->GetMinorVersion());
+	pDerived = gcObjects.Get("Derived");
+	AssertInt(9, pDerived->mj);
+
+	//An evolution started and not finished: the schema marked, written with a class new to it.
+	gcObjects.GetSchema()->MarkEvolving(2, 3);
+	pDerived->mpAny = OPMalloc<CDescribedMiddle>();
+	pDerived->SetDirty(true);
+	ObjectsFlush();
+	pDerived = NULL;
+	TestObjectSchemaClose(pcDatabase, pcSequence);
+	AssertFalse(TestObjectSchemaOpens(szDirectory, "Test", 2, 1, 1));
+
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectSchema(void)
@@ -399,6 +541,7 @@ void TestObjectSchema(void)
 	MemoryKill();
 	TestObjectSchemaWriteRead();
 	TestObjectSchemaStore();
+	TestObjectSchemaCheck();
 
 	TestStatistics();
 }

@@ -205,10 +205,17 @@ void CObjects::ReadSchema(void)
 
 	mcSchema.Init();
 	mbSchemaChanged = false;
+	mbSchemaStored = false;
+	mbSchemaUnreadable = false;
+	meSchemaCheck = (mpcDataConnection == NULL) ? SC_Passed : SC_Unchecked;
+	mszSchemaName.Init();
+	muiMajorVersion = 0;
+	muiMinorVersion = 0;
 	if ((mpcDataConnection == NULL) || !mpcDataConnection->Contains(SCHEMA_O_INDEX))
 	{
 		return;
 	}
+	mbSchemaStored = true;
 
 	pvRecord = CInternalObjectDeserialiser::GetRecord(mpcDataConnection, SCHEMA_O_INDEX, &cRecord, &uiDataSize);
 	bResult = (pvRecord != NULL);
@@ -226,6 +233,7 @@ void CObjects::ReadSchema(void)
 	}
 	if (!bResult)
 	{
+		mbSchemaUnreadable = true;
 		gcLogger.Error2(__METHOD__, " The store's schema, its record at index [", IndexToString(SCHEMA_O_INDEX), "], can't be read.", NULL);
 	}
 }
@@ -328,6 +336,217 @@ uint32 CObjects::GetClassTypeFor(const char* szClassName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The schema the program's stores are of, its classes' major version and
+// its own minor version.  Called before the store is first used: the
+// defaults are no name and version 0.0.
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjects::SetSchemaIdentity(const char* szSchemaName, uint32 uiMajorVersion, uint32 uiMinorVersion)
+{
+	if (meSchemaCheck != SC_Unchecked)
+	{
+		gcLogger.Error2(__METHOD__, " The schema's name and versions are set after the store was first used.", NULL);
+	}
+	mszSchemaName.Set(szSchemaName);
+	muiMajorVersion = uiMajorVersion;
+	muiMinorVersion = uiMinorVersion;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+ESchemaCheck CObjects::GetSchemaCheck(void)
+{
+	return meSchemaCheck;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The check at open, made before the store's first read or write, once
+// every class it holds can have been registered: the schema's name, the
+// build's sizes, the major version, then every class.  What fails is
+// named, logged once, and the store refused from then.  A new store takes
+// the program's name and versions; one this program will write to, its
+// minor version.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::CheckSchema(void)
+{
+	CChars	szFailure;
+
+	if (meSchemaCheck != SC_Unchecked)
+	{
+		return meSchemaCheck == SC_Passed;
+	}
+	if (!mbSchemaStored)
+	{
+		mcSchema.SetIdentity(mszSchemaName.Text(), muiMajorVersion, muiMinorVersion);
+		meSchemaCheck = SC_Passed;
+		return true;
+	}
+
+	szFailure.Init();
+	if (mbSchemaUnreadable)
+	{
+		szFailure.Append("its schema can't be read");
+	}
+	else if (mcSchema.IsEvolving())
+	{
+		szFailure.Append("an evolution of it from major version [");
+		szFailure.Append(mcSchema.GetEvolvingFrom());
+		szFailure.Append("] to [");
+		szFailure.Append(mcSchema.GetEvolvingTo());
+		szFailure.Append("] was started and didn't finish");
+	}
+	else if (!mszSchemaName.Equals(mcSchema.GetName()))
+	{
+		szFailure.Append("it is of schema [");
+		szFailure.Append(mcSchema.GetName());
+		szFailure.Append("], and this program's is [");
+		szFailure.Append(mszSchemaName);
+		szFailure.Append("]");
+	}
+	else if (!mcSchema.HasThisBuildsSizes())
+	{
+		szFailure.Append("it was written by a build of sizes ");
+		mcSchema.AppendSizes(&szFailure);
+		szFailure.Append(", and this build's are ");
+		CObjectSchema::AppendThisBuildsSizes(&szFailure);
+	}
+	else if (mcSchema.GetMajorVersion() != muiMajorVersion)
+	{
+		szFailure.Append("its classes are at major version [");
+		szFailure.Append(mcSchema.GetMajorVersion());
+		szFailure.Append("], and this program's are at [");
+		szFailure.Append(muiMajorVersion);
+		szFailure.Append("]: it is evolved first");
+	}
+	else
+	{
+		CheckSchemaClasses(&szFailure);
+	}
+
+	if (!szFailure.Empty())
+	{
+		gcLogger.Error2(__METHOD__, " The store can't be used: ", szFailure.Text(), ".", NULL);
+		szFailure.Kill();
+		meSchemaCheck = SC_Refused;
+		return false;
+	}
+	szFailure.Kill();
+
+	if (mcSchema.GetMinorVersion() != muiMinorVersion)
+	{
+		mcSchema.SetMinorVersion(muiMinorVersion);
+		mbSchemaChanged = true;
+	}
+	meSchemaCheck = SC_Passed;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each class the store holds against the program's, described from its
+// Class() as an object of it made now is.  An object is made of each
+// class the program can construct; a class only ever embedded is checked
+// as an object embedded in one of those is.  The first class the program
+// hasn't, or that isn't as stored, is said in *pszFailure.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::CheckSchemaClasses(CChars* pszFailure)
+{
+	size						i;
+	CObjectClassDescription*	pcStored;
+	CBaseObject*				pcObject;
+	bool						bMatches;
+
+	for (i = 0; i < mcSchema.NumClasses(); i++)
+	{
+		pcStored = mcSchema.GetClass(i);
+		if ((pcStored->meMatch == OCM_Unchecked) && GetConstructors()->Contains(pcStored->mszName.Text()))
+		{
+			pcObject = AllocateUninitialisedByClassName(pcStored->mszName.Text(), "", INVALID_O_INDEX);
+			if (pcObject == NULL)
+			{
+				pszFailure->Append("an object of class [");
+				pszFailure->Append(pcStored->mszName);
+				pszFailure->Append("] can't be made");
+				return false;
+			}
+			bMatches = CheckSchemaObject(pcObject, pszFailure);
+			mpcUnknownsAllocatingFrom->RemoveInKill(pcObject);
+			ReturnOnFalse(bMatches);
+		}
+	}
+
+	for (i = 0; i < mcSchema.NumClasses(); i++)
+	{
+		pcStored = mcSchema.GetClass(i);
+		if (pcStored->meMatch == OCM_Unchecked)
+		{
+			pszFailure->Append("it holds class [");
+			pszFailure->Append(pcStored->mszName);
+			pszFailure->Append("], which this program hasn't");
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcObject's class against the store's description of it, if it has one,
+// then the classes of the objects embedded in it.  A class the store
+// doesn't hold is passed: a class holding one isn't as stored.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::CheckSchemaObject(CBaseObject* pcObject, CChars* pszFailure)
+{
+	CObjectClassDescription*	pcStored;
+	CObjectClassDescription		cNow;
+	CChars						szDifference;
+	bool						bDiffers;
+	size						i;
+
+	pcStored = mcSchema.GetClass(pcObject->ClassName());
+	if ((pcStored != NULL) && (pcStored->meMatch == OCM_Unchecked))
+	{
+		cNow.Init(pcObject);
+		szDifference.Init();
+		bDiffers = pcStored->Differs(&cNow, &szDifference);
+		cNow.Kill();
+		if (bDiffers)
+		{
+			pcStored->meMatch = OCM_Differs;
+			pszFailure->Append("class [");
+			pszFailure->Append(pcStored->mszName);
+			pszFailure->Append("] isn't as stored, ");
+			pszFailure->Append(szDifference);
+			pszFailure->Append(", and the major version [");
+			pszFailure->Append(muiMajorVersion);
+			pszFailure->Append("] wasn't raised");
+			szDifference.Kill();
+			return false;
+		}
+		szDifference.Kill();
+		pcStored->meMatch = OCM_Matches;
+	}
+
+	for (i = 0; i < pcObject->NumEmbeddedFields(); i++)
+	{
+		ReturnOnFalse(CheckSchemaObject(pcObject->GetEmbeddedField(i), pszFailure));
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A worker thread's own object system: no database, its indexes from the
 // main object system's sequence, and the worker its home.  Its unknowns
 // allocate from what the main one's do (CUnknowns::InitSharing), and it
@@ -368,6 +587,7 @@ void CObjects::Kill(void)
 	mpcSequenceConnection = NULL;
 
 	mcClasses.Kill();
+	mszSchemaName.Kill();
 	mcSchema.Kill();
 	mcSource.Kill();
 	mcMemory.Kill();
@@ -1996,6 +2216,7 @@ bool CObjects::ForceSave(CBaseObject* pcObject)
 		return false;
 	}
 
+	ReturnOnFalse(CheckSchema());
 	pcEmbeddingContainer = pcObject->GetEmbeddingContainer();
 
 	//A class new to the store joins its schema, which is written before the first record that needs it.
@@ -2326,7 +2547,7 @@ CBaseObject* CObjects::GetFromDatabase(OIndex oi)
 	CInternalObjectDeserialiser		cDeserialiser;
 	CBaseObject*					pcBaseObject;
 
-	if ((mpcDataConnection == NULL) || !mpcDataConnection->Contains(oi))
+	if ((mpcDataConnection == NULL) || !CheckSchema() || !mpcDataConnection->Contains(oi))
 	{
 		return NULL;
 	}
@@ -2355,7 +2576,7 @@ CBaseObject* CObjects::GetFromDatabase(const char* szObjectName)
 	CInternalObjectDeserialiser		cDeserialiser;
 	CBaseObject*					pcObject;
 
-	if (!mpcDataConnection)
+	if ((mpcDataConnection == NULL) || !CheckSchema())
 	{
 		return NULL;
 	}
