@@ -1287,7 +1287,10 @@ void TestTransientObjectsRoot(void)
 	AssertTrue(pRoot->Remove(pTransient));
 	AssertSize(1, pRoot->NumObjects());
 	AssertSize(0, pRoot->GetAllTransient()->NumElements());
+	StartCapturingLog(&cLog, &sLogConfig);
 	AssertFalse(pRoot->Remove(pTransient));
+	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+	AssertTrue(strstr(szLog, "Could not remove Object") != NULL);
 	AssertTrue(pRoot->Remove(pGot));
 	AssertSize(0, pRoot->NumObjects());
 
@@ -1367,9 +1370,10 @@ void TestTransientObjectsSaveManaged(void)
 	AssertTrue(CTestTransientManaged::CallSave(&pPersistent, &cWriter));
 	AssertInt(1, CTestTransientSaver::siSaves);
 	AssertTrue(cMemory.Size() > 0);
+	cMemory.Close();
 	cWriter.Kill();
 
-	cMemory.Seek(0, EFSO_SET);
+	cMemory.Open(EFM_Read);
 	cReader.Init(&cMemory, NULL);
 	StartCapturingLog(&cLog, &sLogConfig);
 	AssertFalse(CTestTransientManaged::CallLoad(&pTransient, &cReader));
@@ -1390,9 +1394,8 @@ void TestTransientObjectsSaveManaged(void)
 	AssertTrue(CTestTransientManaged::CallLoad(&pPersistent, &cReader));
 	AssertInt(1, CTestTransientSaver::siLoads);
 	AssertInt(7, pPersistent->miValue);
-	cReader.Kill();
-
 	cMemory.Close();
+	cReader.Kill();
 	cMemory.Kill();
 
 	pContainer = NULL;
