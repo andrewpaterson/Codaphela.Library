@@ -306,6 +306,7 @@ Ptr<CGridContainer> CDialog::CreateAboveButtons(Ptr<CComponent> pContent, Ptr<CG
 	pGrid = OTMalloc<CGridContainer>(GetWindow(), CSH_Stretch, CSV_Stretch);
 	pGrid->AddComponent(pContent, 0, 0, 1, 1, 1, 1);
 	pGrid->AddGap(0, 1, 1, iGap);
+	//noinspection RepeatedExpression: a grid cell's place (row 2, across), not a computation the other grids share.
 	pGrid->AddComponent(pButtons, 0, 2, 1, 1, 1, 0);
 	return pGrid;
 }
