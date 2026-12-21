@@ -1,5 +1,5 @@
 Status: in progress 2026-12-21 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the user, 2026-12-21: "Build all of the schema steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  Building the schema's steps, 1 to 15 of the build order (below); the evolver's, 16 to 30, aren't started
-Next: build order step 6, Deprecated() in Class()
+Next: build order step 7, CClasses numbering a class from the schema
 Waiting on the user: the questions from the build (B1 on, at the end) as they come
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
@@ -381,7 +381,10 @@ The schema, in StandardLib:
    and GetBase, CField::GetDeclaringClass, CPointerField::GetPointedClass (FullClassName.h's SFullClassName gives
    Ptr<CArray<CFoo>> as "CArray<CFoo>"), and the description's maszBases and szDeclaringClass, each differing when
    changed]
-6. Deprecated() in Class(), and saving an object of a deprecated class failing (R20).
+6. Deprecated() in Class(), and saving an object of a deprecated class failing (R20).  [built: CLASS_FLAGS_DEPRECATED,
+   CBaseObject::Deprecated as Transient is; CBaseObject::SaveManaged refuses the object with a logged error, in files
+   and databases alike.  A subclass whose Class() calls its base's is deprecated too, as it can't outlive its base.
+   The flag isn't in the description, so a store written before the class was deprecated still loads]
 7. CClasses numbering a class from the schema as it is registered; a class new to the store joining it as it is first
    stored (S4b, Q3).
 8. A record's header holding its class's number in place of its name (S4b).

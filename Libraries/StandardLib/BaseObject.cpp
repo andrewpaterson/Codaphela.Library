@@ -1396,7 +1396,8 @@ CObjectsFieldsLock* CBaseObject::FieldsLock(void)
 //
 // The object's fields, then what its own Save writes.  A transient object
 // is never saved: it's a logged error, with nothing written and its Save
-// not called, so a transient class needs no Save of its own.
+// not called, so a transient class needs no Save of its own.  Nor is an
+// object of a deprecated class.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CBaseObject::SaveManaged(CObjectWriter* pcFile)
@@ -1406,6 +1407,10 @@ bool CBaseObject::SaveManaged(CObjectWriter* pcFile)
 	if (IsTransient())
 	{
 		return gcLogger.Error2(__METHOD__, " Cannot save object {", ObjectToString(this), "} of class [", ClassName(), "]: it is transient.", NULL);
+	}
+	if ((mpcClass != NULL) && mpcClass->IsDeprecated())
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot save object {", ObjectToString(this), "} of class [", ClassName(), "]: the class is deprecated.", NULL);
 	}
 	ReturnOnFalse(SaveEmbeddedObjectsManaged(pcFile));
 	ReturnOnFalse(SavePointers(pcFile));
@@ -2372,6 +2377,21 @@ void CBaseObject::Nes(CPointerField* pcField)
 void CBaseObject::Transient(void)
 {
 	mpcClass->Transient();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Called from a class's Class(): the class is to be deleted from the
+// source once the stores holding it have been evolved.  Its objects
+// load, and saving one is a logged error that fails the save, so no new
+// one is stored.  A subclass is deprecated too when its Class() calls
+// its base's: it can't outlive its base.
+//
+//////////////////////////////////////////////////////////////////////////
+void CBaseObject::Deprecated(void)
+{
+	mpcClass->Deprecated();
 }
 
 

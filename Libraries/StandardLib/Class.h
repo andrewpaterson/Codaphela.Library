@@ -51,6 +51,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define CLASS_FLAGS_SYSTEM			0x08
 #define CLASS_FLAGS_HAS_NES			0x10
 #define CLASS_FLAGS_TRANSIENT		0x20  //Its objects exist only while the program runs: never saved, written as NULL wherever they are pointed to.
+#define CLASS_FLAGS_DEPRECATED		0x40  //To be deleted from the source: its objects load, and saving one fails.
 
 
 class CPointer;
@@ -103,6 +104,7 @@ public:
 	void					Primitive(void);
 	void					Nes(void);
 	void					Transient(void);
+	void					Deprecated(void);
 
 	bool					IsComplete(void) const;
 	bool					IsUnmanaged(void) const;
@@ -110,6 +112,7 @@ public:
 	bool					IsSystem(void) const;
 	bool					HasNes(void) const;
 	bool					IsTransient(void) const;
+	bool					IsDeprecated(void) const;
 
 	CArrayVoidPtr*			GetPointerFields(void);
 	CArrayVoidPtr*			GetWeakPointerFields(void);

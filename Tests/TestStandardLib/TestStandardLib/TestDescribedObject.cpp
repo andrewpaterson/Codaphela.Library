@@ -181,6 +181,43 @@ void TestDescribedObjectChangedLeaf(const char* szName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A class deprecated since its objects were written: they load, as its
+// description is the same, and writing them again fails.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDescribedObjectDeprecated(void)
+{
+	CFileUtil			cFileUtil;
+	Ptr<CDescribedOne>	pOne;
+	bool				bMismatched;
+	bool				bResult;
+	SLogConfig			sLogConfig;
+
+	cFileUtil.MakeDir(TEST_DESCRIBED_OBJECT_DIRECTORY);
+	TestDescribedObjectWriteOne(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "Deprecated", true);
+
+	TestDescribedObjectBegin<CDescribedOne, CDescribedPartOne, CDescribedLeafDeprecated>();
+	bMismatched = true;
+	pOne = (CDescribedOne*)ReadNamedObjectFile(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "Deprecated", "Described", NULL, &bMismatched);
+	AssertTrue(pOne.IsNotNull());
+	AssertFalse(bMismatched);
+	AssertInt(16, pOne->mpKept->mi);
+	AssertTrue(pOne->mpKept->GetClass()->IsDeprecated());
+	AssertFalse(pOne->GetClass()->IsDeprecated());
+	ORoot()->Add(pOne);
+
+	sLogConfig = gcLogger.SetSilent();
+	bResult = WriteNamedObjectFile(&pOne, TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "DeprecatedAgain", true);
+	gcLogger.SetConfig(&sLogConfig);
+	AssertFalse(bResult);
+
+	pOne = NULL;
+	TestDescribedObjectEnd();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How a class as it is now differs from its description: a field gained,
 // lost, moved or renamed, or changed in kind, in any of the four kinds
 // of field; nothing, for the same fields in the same order.
@@ -585,6 +622,7 @@ void TestDescribedObject(void)
 	TestDescribedObjectChangedClass();
 	TestDescribedObjectChangedLeaf<CDescribedLeafGained>("LeafGained");
 	TestDescribedObjectChangedLeaf<CDescribedLeafLater>("LeafLater");
+	TestDescribedObjectDeprecated();
 	TestDescribedObjectSameClass("Same", true);
 	TestDescribedObjectSameClass("SamePlain", false);
 	TestDescribedObjectPlain();

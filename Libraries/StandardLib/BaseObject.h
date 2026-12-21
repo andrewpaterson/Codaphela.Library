@@ -328,6 +328,7 @@ protected:
 
 			void					Nes(CPointerField* pcField);
 			void					Transient(void);
+			void					Deprecated(void);
 
 			void					DeclaredBy(const char* szClassName);
 			CPointerField*			Pointer(CPointer* ppPointer, const char* szFieldName);

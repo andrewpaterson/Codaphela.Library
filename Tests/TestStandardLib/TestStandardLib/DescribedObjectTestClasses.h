@@ -51,6 +51,16 @@ public:
 };
 
 
+//The leaf as a later version has it, deprecated: the same fields, its objects loading and not saving.
+class CDescribedLeafDeprecated : public CDescribedLeaf
+{
+DESCRIBED_TEST_CLASS(CDescribedLeafDeprecated, "CDescribedLeaf")
+DESTRUCTABLE(CDescribedLeafDeprecated)
+public:
+	void	Class(void) override;
+};
+
+
 //The leaf as another later version has it: the same fields, but its Save's block a later version.
 class CDescribedLeafLater : public CDescribedLeaf
 {
