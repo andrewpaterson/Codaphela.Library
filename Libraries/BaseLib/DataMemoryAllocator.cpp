@@ -42,6 +42,7 @@ void* CDataMemoryAllocator::Malloc(lsize uiSize)
 #ifdef _DEBUG
 	if (uiSize > guiMaxDebugAllocatorSize)
 	{
+		DebugAllocatorTooLarge(uiSize);
 		BREAK();
 	}
 #endif // _DEBUG
@@ -74,6 +75,7 @@ void* CDataMemoryAllocator::Realloc(void* pv, lsize uiSize)
 #ifdef _DEBUG
 	if (uiSize > guiMaxDebugAllocatorSize)
 	{
+		DebugAllocatorTooLarge(uiSize);
 		BREAK();
 	}
 #endif // _DEBUG
