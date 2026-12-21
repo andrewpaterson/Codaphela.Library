@@ -50,10 +50,6 @@ public:
 	Ptr<CBaseObject>	GetObject(void) const;
 	CArrayChars*		GetFulfilments(void);
 	CArrayChars*		GetRequirements(void);
-
-protected:
-	bool				SaveNames(CObjectWriter* pcFile, CArrayChars* paszNames);
-	bool				LoadNames(CObjectReader* pcFile, CArrayChars* paszNames);
 };
 
 

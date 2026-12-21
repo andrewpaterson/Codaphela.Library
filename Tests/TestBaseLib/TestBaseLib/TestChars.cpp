@@ -989,6 +989,61 @@ void TestCharsLarge(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An array of strings written and read back, an empty string and an
+// empty array among them; a file cut short reads as false.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsArrayReadAndWrite(void)
+{
+	CArrayChars		asz;
+	CArrayChars		aszEmpty;
+	CArrayChars		aszInput;
+	CMemoryFile*	pcMemoryFile;
+	CFileBasic		cFile;
+
+	MemoryInit();
+
+	asz.Init();
+	asz.Add("CBase");
+	asz.Add("");
+	asz.Add("CBaseOfBase");
+	aszEmpty.Init();
+
+	pcMemoryFile = MemoryFile();
+	cFile.Init(pcMemoryFile);
+	cFile.Open(EFM_ReadWrite_Create);
+	AssertTrue(asz.Write(&cFile));
+	AssertTrue(aszEmpty.Write(&cFile));
+	cFile.Close();
+
+	cFile.Open(EFM_Read);
+	aszInput.Init();
+	AssertTrue(aszInput.Read(&cFile));
+	AssertSize(3, aszInput.NumElements());
+	AssertTrue(asz.Equals(&aszInput));
+	aszInput.Kill();
+	aszInput.Init();
+	AssertTrue(aszInput.Read(&cFile));
+	AssertSize(0, aszInput.NumElements());
+	aszInput.Kill();
+
+	//Nothing left to read.
+	aszInput.Init();
+	AssertFalse(aszInput.Read(&cFile));
+	AssertSize(0, aszInput.NumElements());
+	aszInput.Kill();
+	cFile.Close();
+	cFile.Kill();
+
+	aszEmpty.Kill();
+	asz.Kill();
+
+	MemoryKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChars(void)
@@ -1015,6 +1070,7 @@ void TestChars(void)
 	TestCharsSetLength();
 	TestCharsStripWhitespace();
 	TestCharsReadAndWrite();
+	TestCharsArrayReadAndWrite();
 	TestCharsReplaceIntensive();
 	TestCharsLarge();
 	

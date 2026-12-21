@@ -1110,3 +1110,49 @@ bool CArrayChars::RemoveTail(void)
 	}
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+// Writes how many strings it holds, then each by CChars::WriteString.	//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+bool CArrayChars::Write(CFileWriter* pcFile)
+{
+	size	i;
+	size	uiNumElements;
+
+	uiNumElements = NumElements();
+	ReturnOnFalse(pcFile->WriteSize(uiNumElements));
+	for (i = 0; i < uiNumElements; i++)
+	{
+		ReturnOnFalse(Get(i)->WriteString(pcFile));
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+// Adds the strings Write wrote to an initialised array; false if one	//
+// doesn't read, the strings read before it kept.						//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+bool CArrayChars::Read(CFileReader* pcFile)
+{
+	size	uiNumElements;
+	size	i;
+	CChars	szString;
+
+	ReturnOnFalse(pcFile->ReadSize(&uiNumElements));
+	for (i = 0; i < uiNumElements; i++)
+	{
+		if (!szString.ReadString(pcFile))
+		{
+			return false;
+		}
+		Add(&szString);
+		szString.Kill();
+	}
+	return true;
+}
+

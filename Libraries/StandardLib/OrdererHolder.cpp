@@ -77,8 +77,8 @@ void COrdererHolder::Class(void)
 //////////////////////////////////////////////////////////////////////////
 bool COrdererHolder::Save(CObjectWriter* pcFile)
 {
-	ReturnOnFalse(SaveNames(pcFile, &maszFulfilments));
-	return SaveNames(pcFile, &maszRequirements);
+	ReturnOnFalse(maszFulfilments.Write(pcFile));
+	return maszRequirements.Write(pcFile);
 }
 
 
@@ -88,49 +88,10 @@ bool COrdererHolder::Save(CObjectWriter* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool COrdererHolder::Load(CObjectReader* pcFile)
 {
-	ReturnOnFalse(LoadNames(pcFile, &maszFulfilments));
-	return LoadNames(pcFile, &maszRequirements);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool COrdererHolder::SaveNames(CObjectWriter* pcFile, CArrayChars* paszNames)
-{
-	size	i;
-	size	uiNumElements;
-
-	ReturnOnFalse(pcFile->WriteSize(paszNames->NumElements()));
-	uiNumElements = paszNames->NumElements();
-	for (i = 0; i < uiNumElements; i++)
-	{
-		ReturnOnFalse(paszNames->Get(i)->WriteString(pcFile));
-	}
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool COrdererHolder::LoadNames(CObjectReader* pcFile, CArrayChars* paszNames)
-{
-	size	uiNumNames;
-	size	i;
-	CChars	szName;
-
-	paszNames->Init();
-	ReturnOnFalse(pcFile->ReadSize(&uiNumNames));
-	for (i = 0; i < uiNumNames; i++)
-	{
-		ReturnOnFalse(szName.ReadString(pcFile));
-		paszNames->Add(&szName);
-		szName.Kill();
-	}
-	return true;
+	maszFulfilments.Init();
+	maszRequirements.Init();
+	ReturnOnFalse(maszFulfilments.Read(pcFile));
+	return maszRequirements.Read(pcFile);
 }
 
 

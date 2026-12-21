@@ -75,6 +75,8 @@ public:
 	size		FindInSorted(CChars* pszString, bool bCaseSensitive = true);
 	void		Copy(CArrayChars* pcSource);
 	bool		Equals(CArrayChars* pcOther);
+	bool		Write(CFileWriter* pcFile);
+	bool		Read(CFileReader* pcFile);
 	bool		Contains(const char* szText);
 	bool		Contains(CChars* psz);
 	bool		ContainsIgnoreCase(const char* szText);

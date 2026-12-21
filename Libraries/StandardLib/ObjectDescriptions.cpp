@@ -212,50 +212,6 @@ void CObjectClassDescription::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A description's bases: how many, then each name.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool WriteBases(CFileWriter* pcFile, CArrayChars* paszBases)
-{
-	size	i;
-
-	ReturnOnFalse(pcFile->WriteInt32((int32)paszBases->NumElements()));
-	for (i = 0; i < paszBases->NumElements(); i++)
-	{
-		ReturnOnFalse(paszBases->Get(i)->WriteString(pcFile));
-	}
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The reverse of WriteBases, into an initialised array.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool ReadBases(CFileReader* pcFile, CArrayChars* paszBases)
-{
-	int32	iNumBases;
-	int32	i;
-	CChars	szBase;
-
-	ReturnOnFalse(pcFile->ReadInt32(&iNumBases));
-	if (iNumBases < 0)
-	{
-		return false;
-	}
-	for (i = 0; i < iNumBases; i++)
-	{
-		ReturnOnFalse(szBase.ReadString(pcFile));
-		paszBases->Add(&szBase);
-		szBase.Kill();
-	}
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The bases, a comma between each, added to *psz.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -284,7 +240,7 @@ bool CObjectClassDescription::Write(CFileWriter* pcFile)
 {
 	ReturnOnFalse(mszName.WriteString(pcFile));
 	ReturnOnFalse(pcFile->WriteInt32(muiSaveVersion));
-	ReturnOnFalse(WriteBases(pcFile, &maszBases));
+	ReturnOnFalse(maszBases.Write(pcFile));
 	ReturnOnFalse(WriteRecords(pcFile, &macEmbedded));
 	ReturnOnFalse(WriteRecords(pcFile, &macPointers));
 	ReturnOnFalse(WriteRecords(pcFile, &macPrimitives));
@@ -311,7 +267,7 @@ bool CObjectClassDescription::Read(CFileReader* pcFile)
 	szName.Kill();
 
 	bResult = pcFile->ReadInt32(&muiSaveVersion);
-	bResult = bResult && ReadBases(pcFile, &maszBases);
+	bResult = bResult && maszBases.Read(pcFile);
 	bResult = bResult && ReadRecords(pcFile, &macEmbedded);
 	bResult = bResult && ReadRecords(pcFile, &macPointers);
 	bResult = bResult && ReadRecords(pcFile, &macPrimitives);
