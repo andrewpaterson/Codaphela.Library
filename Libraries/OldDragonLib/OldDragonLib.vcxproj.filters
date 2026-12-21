@@ -1,3 +1,69 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source">
+      <UniqueIdentifier>{e994dfae-f558-457e-9266-e340d1124868}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="OldDragon2009Reader.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="OldDragonConverter.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="OldDragonCursor.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="OldDragonFile.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="OldDragonIOXReader.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="OldDragonImageReader.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="OldDragonMaxReader.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="OldDragonMaxScene.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="OldDragonOle.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="OldDragonParticles.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="OldDragonReader.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="OldDragonScene.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="OldDragonConverter.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="OldDragonCursor.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="OldDragonFile.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="OldDragonImageReader.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="OldDragonOle.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="OldDragonReader.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="OldDragonScene.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+  </ItemGroup>
 </Project>

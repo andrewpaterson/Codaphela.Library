@@ -20,9 +20,6 @@
     <Filter Include="Source\Mesh">
       <UniqueIdentifier>{4448e937-2f7e-43d9-b1d0-69f89b088ed0}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\TextEditor">
-      <UniqueIdentifier>{a5b23259-78be-4c56-a24a-d576373fe969}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Image\Draw">
       <UniqueIdentifier>{6fcdae2d-418a-4cd3-aa1e-fdde63040822}</UniqueIdentifier>
     </Filter>
@@ -399,7 +396,6 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Log.txt" />
-    <None Include="Todo.txt" />
   </ItemGroup>
   <ItemGroup>
     <None Include="GeometricTodo.txt">

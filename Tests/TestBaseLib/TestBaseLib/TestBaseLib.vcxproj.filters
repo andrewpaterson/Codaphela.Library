@@ -88,9 +88,6 @@
     <Filter Include="Source\Data\List">
       <UniqueIdentifier>{81324991-7985-488a-ad2c-09f43ba48034}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Data\Array\Minimal">
-      <UniqueIdentifier>{c435b4a6-eb92-474c-b822-3ecdddb6c426}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Text">
       <UniqueIdentifier>{cb4beb52-2e9f-4a7e-9966-059b5f77b0fa}</UniqueIdentifier>
     </Filter>
@@ -157,9 +154,6 @@
     <Filter Include="Source\Data\Map\Index\String">
       <UniqueIdentifier>{9a764bed-4cdf-40f1-ac5b-c40525c594ce}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\File">
-      <UniqueIdentifier>{1aed9247-84de-40a0-9b09-766f117e7b11}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\File\Indexed">
       <UniqueIdentifier>{54bb5c7a-9a10-419f-ad67-27920e26a5fe}</UniqueIdentifier>
     </Filter>
@@ -171,18 +165,6 @@
     </Filter>
     <Filter Include="Source\Function">
       <UniqueIdentifier>{c794489d-44ec-4e21-bb07-0e532537e877}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Math">
-      <UniqueIdentifier>{5f55bc52-0653-4429-bf22-26e3cd55ccba}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Memory">
-      <UniqueIdentifier>{2bd1d6b0-cc0e-4e04-a474-6464ca245fec}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Script">
-      <UniqueIdentifier>{bc57d699-f6cb-4d12-bcb3-0215b841409e}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Text">
-      <UniqueIdentifier>{c8c22efd-cccb-4f35-b47f-7c27b17eca0a}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\File\Files">
       <UniqueIdentifier>{bd81b3ff-2b4a-4ba4-97fb-d1d64129c154}</UniqueIdentifier>

@@ -10,9 +10,6 @@
     <Filter Include="Source">
       <UniqueIdentifier>{f15e3297-597a-4601-83e0-c8980bdfcedc}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Listeners">
-      <UniqueIdentifier>{248b2116-e432-4341-9bd5-7e06a5cf7df6}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Actions">
       <UniqueIdentifier>{1ea6f0c7-ae0a-4037-b9bf-065e6008ec9c}</UniqueIdentifier>
     </Filter>

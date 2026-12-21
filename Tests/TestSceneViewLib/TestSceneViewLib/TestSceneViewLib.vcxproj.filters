@@ -4,6 +4,9 @@
     <Filter Include="Source">
       <UniqueIdentifier>{5859b0c3-d32d-4b95-9674-7c9599a65d7e}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Output">
+      <UniqueIdentifier>{46ed33a1-9093-49c4-bd10-357af86df0dc}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestSceneViewLib.cpp">
@@ -20,5 +23,10 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Log.txt">
+      <Filter>Output</Filter>
+    </None>
   </ItemGroup>
 </Project>

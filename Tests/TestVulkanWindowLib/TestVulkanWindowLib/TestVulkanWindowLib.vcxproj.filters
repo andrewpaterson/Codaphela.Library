@@ -4,6 +4,9 @@
     <Filter Include="Source">
       <UniqueIdentifier>{FE4EE270-E034-4FF2-A51F-8E3D8BFF1293}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Output">
+      <UniqueIdentifier>{397B5C4E-6189-4126-B47D-198BA19503A4}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestVulkanWindowLib.cpp">
@@ -12,5 +15,10 @@
     <ClCompile Include="TestVulkanCanvas.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Log.txt">
+      <Filter>Output</Filter>
+    </None>
   </ItemGroup>
 </Project>

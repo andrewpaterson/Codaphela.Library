@@ -1006,7 +1006,6 @@
     <ClCompile Include="Noise.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="BaseLib.ruleset" />
     <None Include="FunctionCaller_C_Call.inl" />
     <None Include="FunctionCaller_ThisCall.inl" />
     <None Include="FunctionCaller_ThisMultiCall.inl" />

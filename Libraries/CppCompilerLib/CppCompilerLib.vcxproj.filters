@@ -7,24 +7,6 @@
     <Filter Include="Source">
       <UniqueIdentifier>{b8a314c4-62d9-4c4a-a75d-2fb4bd092e84}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Abstract">
-      <UniqueIdentifier>{7ea57f33-79fb-47db-9b38-98ab5b36d6f4}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Abstract\Expression">
-      <UniqueIdentifier>{6b0554c2-4e54-4f0a-9717-c1a0c4f3773e}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Abstract\Specifier">
-      <UniqueIdentifier>{7ebc2e35-1cf3-4975-854c-76f70ccc05ba}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Abstract\Declarator">
-      <UniqueIdentifier>{cba854b8-8580-4c02-94c9-11dce6e0320c}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Abstract\Name">
-      <UniqueIdentifier>{7b8d08ea-3d9d-4da3-8a67-ff6656f6f789}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Abstract\Statement">
-      <UniqueIdentifier>{905e3c30-50da-4bfc-80b6-7b9c7b8d3dcc}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\General">
       <UniqueIdentifier>{09cd0f9d-acaa-4776-b6f6-ac2d1b7c8abd}</UniqueIdentifier>
     </Filter>
@@ -64,17 +46,8 @@
     <Filter Include="Source\Tokeniser\Tokens\Numbers">
       <UniqueIdentifier>{ebcfe193-b417-49ee-8101-c7e917c0c5aa}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Tokeniser\Tokens\Helpers">
-      <UniqueIdentifier>{c8b85017-0035-4458-91b1-af86384b168e}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Preprocessor\ASCII">
       <UniqueIdentifier>{05bb2b1e-ee7e-4155-babf-44a5f1d6365a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Parser\Operator">
-      <UniqueIdentifier>{37ebc90e-89d6-4945-b07d-610545e083f0}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Parser\Types">
-      <UniqueIdentifier>{8cfc5778-3a0e-4377-bf98-b9ad12fdcbbc}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Preprocessor\Define">
       <UniqueIdentifier>{bc091d05-7603-4f67-b06d-d5a1d95ae072}</UniqueIdentifier>
@@ -1703,7 +1676,7 @@
     <ClInclude Include="CPPTokeniser.h">
       <Filter>Source\Tokeniser</Filter>
     </ClInclude>
-    <ClInclude Include="CPPToken.h">
+    <ClInclude Include="CppToken.h">
       <Filter>Source\Tokeniser\Tokens</Filter>
     </ClInclude>
     <ClInclude Include="CTBoolean.h">
@@ -1814,8 +1787,9 @@
     <ClInclude Include="PPIncludes.h">
       <Filter>Source\Preprocessor\Tokeniser</Filter>
     </ClInclude>
-    <ClInclude Include="CPPTokens.h" />
-    <ClInclude Include="CppToken.h" />
+    <ClInclude Include="CppTokens.h">
+      <Filter>Source\Tokeniser\Tokens</Filter>
+    </ClInclude>
     <ClInclude Include="PPTokenMemory.h">
       <Filter>Source\Preprocessor\Tokens</Filter>
     </ClInclude>

@@ -109,9 +109,6 @@
     <Filter Include="Source\Image\IO">
       <UniqueIdentifier>{4a7e3889-ac7a-46c7-8967-ec905c9a3919}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Image\IO\Writer">
-      <UniqueIdentifier>{7627357c-da8c-4c55-a306-f78ca64fa4f4}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Image\Area">
       <UniqueIdentifier>{4f90c204-eb9c-4530-a638-7389aaf39748}</UniqueIdentifier>
     </Filter>
@@ -174,9 +171,6 @@
     </Filter>
     <Filter Include="Source\Scene">
       <UniqueIdentifier>{a3b6e919-f39e-4ab5-aa88-72cbf9795854}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Scene\Hack">
-      <UniqueIdentifier>{20acef2b-0b7f-4b56-8353-cd43761baee7}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Image\IO\Common">
       <UniqueIdentifier>{69516bc9-34d7-4a85-8403-e4a19afc539e}</UniqueIdentifier>

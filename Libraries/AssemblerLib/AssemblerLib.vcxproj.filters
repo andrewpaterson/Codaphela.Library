@@ -10,6 +10,15 @@
     <Filter Include="Docs\compiler\design">
       <UniqueIdentifier>{838e3459-82cc-4f7c-941d-4853b9186d04}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Docs">
+      <UniqueIdentifier>{d484addf-6271-4636-895c-49c772f35dcc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Docs\compiler">
+      <UniqueIdentifier>{c3bd9fc3-4293-4df4-acfe-d1026c6c2afe}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Plans">
+      <UniqueIdentifier>{7f044bb8-617e-4709-adeb-4f09a4d235a3}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="AsmAssembler.h">
@@ -85,7 +94,9 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <None Include="AssemblerLibPlan.txt" />
+    <None Include="AssemblerLibPlan.txt">
+      <Filter>Plans</Filter>
+    </None>
     <None Include="Docs\compiler\design\assemblerlib.md">
       <Filter>Docs\compiler\design</Filter>
     </None>

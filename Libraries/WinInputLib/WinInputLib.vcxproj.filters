@@ -76,9 +76,6 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <None Include="xml\Categories.xml">
-      <Filter>XML\Devices</Filter>
-    </None>
     <None Include="xml\InputDevices.xml">
       <Filter>XML\Devices</Filter>
     </None>

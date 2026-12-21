@@ -55,9 +55,6 @@
     <Filter Include="Source\Error">
       <UniqueIdentifier>{55b6b0eb-ff99-4d64-8f25-f3e1f6db49a9}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Fast">
-      <UniqueIdentifier>{70a84639-2985-4a74-ae2b-80b8a3717887}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\File">
       <UniqueIdentifier>{ed542d83-8eef-48ca-9599-332ee9bbfcaa}</UniqueIdentifier>
     </Filter>
@@ -142,9 +139,6 @@
     <Filter Include="Source\Data\Array\Bit">
       <UniqueIdentifier>{4e1176d2-6d04-451d-a202-23cd72e4f390}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Data\Array\Minimal">
-      <UniqueIdentifier>{f65ab9ec-1d22-4e59-b3b1-09a1edc871fa}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Data\Array\Embedded">
       <UniqueIdentifier>{53041b47-649b-4e72-a17d-51652e7ea39f}</UniqueIdentifier>
     </Filter>
@@ -159,9 +153,6 @@
     </Filter>
     <Filter Include="Source\Data\Array\Basic\Specific">
       <UniqueIdentifier>{83449a31-83b1-4279-b615-edc6e292db70}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Data\Array\Minimal\Specific">
-      <UniqueIdentifier>{bcb3c77f-e340-4e34-ac4e-f45a13486256}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Memory\Allocator">
       <UniqueIdentifier>{2a38947c-d69c-451b-b1ec-226c49cc404e}</UniqueIdentifier>
@@ -201,9 +192,6 @@
     </Filter>
     <Filter Include="Source\Math\Primitive">
       <UniqueIdentifier>{c9fb94a4-c164-48b1-81bc-32288ea11359}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Math\Packed">
-      <UniqueIdentifier>{b2799c0c-14d3-4068-877a-b35cce76a83e}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Math\Random">
       <UniqueIdentifier>{56de7461-47e8-4032-bef0-2e4ff47edfd7}</UniqueIdentifier>
@@ -271,15 +259,6 @@
     <Filter Include="Source\Data\Markup\Parser">
       <UniqueIdentifier>{1c5bb033-05a0-4ff4-87ba-fef6f9815c2b}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source">
-      <UniqueIdentifier>{1b785468-eb06-47ef-9811-6657a6ba952a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Script">
-      <UniqueIdentifier>{eb93ce57-a292-4e52-a05b-7e28c898bfb0}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Text">
-      <UniqueIdentifier>{a3c45803-943d-4d04-bd42-b7dd854fba20}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Text\XML">
       <UniqueIdentifier>{f8bd701d-f38a-495b-b113-88d2d33beddf}</UniqueIdentifier>
     </Filter>
@@ -294,9 +273,6 @@
     </Filter>
     <Filter Include="Source\Function">
       <UniqueIdentifier>{642d5345-d7e3-4968-9fd8-a1d3d313eda7}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\File">
-      <UniqueIdentifier>{ab85f128-c8c8-40fc-9e0c-65e0cd048b9b}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\File\Indexed">
       <UniqueIdentifier>{fdd8605f-cd15-4b90-a1b4-6b38568c1267}</UniqueIdentifier>
@@ -3229,7 +3205,6 @@
     <None Include="TimSort.inl">
       <Filter>Source\Sort</Filter>
     </None>
-    <None Include="BaseLib.ruleset" />
   </ItemGroup>
   <ItemGroup>
     <None Include="FunctionCaller_C_Call.inl">

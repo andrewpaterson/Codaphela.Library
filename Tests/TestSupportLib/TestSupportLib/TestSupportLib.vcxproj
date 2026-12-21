@@ -186,7 +186,6 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Log.txt" />
-    <None Include="Todo.txt" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\Libraries\BaseLib\BaseLib.vcxproj">

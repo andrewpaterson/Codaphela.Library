@@ -634,9 +634,8 @@
     <ClInclude Include="Library.h" />
     <ClInclude Include="Project.h" />
     <ClInclude Include="CPPTokeniser.h" />
-    <ClInclude Include="CPPTokens.h" />
+    <ClInclude Include="CppTokens.h" />
     <ClInclude Include="CppToken.h" />
-    <ClInclude Include="CPPToken.h" />
     <ClInclude Include="CTBoolean.h" />
     <ClInclude Include="CTChar.h" />
     <ClInclude Include="CTIdentifier.h" />

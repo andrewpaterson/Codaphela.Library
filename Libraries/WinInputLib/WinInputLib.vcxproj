@@ -84,7 +84,6 @@
     <ClInclude Include="WinXInput.h" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="xml\Categories.xml" />
     <None Include="xml\InputDevices.xml" />
     <None Include="xml\LinuxFormats.xml" />
     <None Include="xml\WindowsFormats.xml" />
