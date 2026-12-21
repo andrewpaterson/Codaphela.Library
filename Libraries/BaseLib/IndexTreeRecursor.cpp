@@ -3,6 +3,7 @@
 #include "SystemAllocator.h"
 #include "IndexTreeRecursor.h"
 #include "PointerFunctions.h"
+#include "MapHelper.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -13,6 +14,7 @@ void CIndexTreeRecursor::Init(CIndexTreeNode* pcRoot)
 {
 	CIndexTreeNodeDebug::Init();
 	macKey.Init(&gcSystemAllocator, INDEX_TREE_RECURSOR_KEY_CHUNK_SIZE);
+	mapcParents.Init(&gcSystemAllocator, INDEX_TREE_RECURSOR_KEY_CHUNK_SIZE);
 	mpcCurrent = pcRoot;
 }
 
@@ -24,6 +26,7 @@ void CIndexTreeRecursor::Init(CIndexTreeNode* pcRoot)
 void CIndexTreeRecursor::Kill(void)
 {
 	CIndexTreeNodeDebug::Kill();
+	mapcParents.Kill();
 	macKey.Kill();
 }
 
@@ -35,6 +38,7 @@ void CIndexTreeRecursor::Kill(void)
 void CIndexTreeRecursor::Push(CIndexTreeNode *pcChild, uint8 c)
 {
 	macKey.Push(c);
+	mapcParents.Add(mpcCurrent);
 	mpcCurrent = pcChild;
 }
 
@@ -47,10 +51,13 @@ void CIndexTreeRecursor::Pop(void)
 {
 	size	uiKeySize;
 
-	//Popping only shortens the key.  It never shrinks the buffer, a later Push would just reallocate it again.
+	//Popping goes back to the node the last Push left and shortens the key.  It never shrinks the buffers, a later
+	//Push would just reallocate them again.
 	uiKeySize = macKey.NumElements();
 	if (uiKeySize > 0)
 	{
+		mpcCurrent = mapcParents.GetPtr(uiKeySize - 1);
+		mapcParents.FakeSetUsedElements(uiKeySize - 1);
 		macKey.FakeSetUsedElements(uiKeySize - 1);
 	}
 }
@@ -70,12 +77,12 @@ void CIndexTreeRecursor::GenerateBad(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexTreeRecursor::GetKey(void* pc, size* piKeySize)
+void CIndexTreeRecursor::GetKey(void* pc, size* piKeySize, size uiMaxKeySize)
 {
 	size	iKeySize;
 
 	iKeySize = macKey.NumElements();
-	memcpy(pc, macKey.GetData(), iKeySize);
+	memcpy(pc, macKey.GetData(), MinDataSize(iKeySize, uiMaxKeySize));
 	SafeAssign(piKeySize, iKeySize);
 }
 

@@ -2431,7 +2431,7 @@ bool CIndexTreeFile::RecurseValidateKeys(CIndexTreeRecursor* pcCursor, bool bRea
 		if (pcNode->HasData())
 		{
 			pcKey = (uint8*)cStack.Init(pcCursor->GetKeySize());
-			pcCursor->GetKey(pcKey, &iKeySize);
+			pcCursor->GetKey(pcKey, &iKeySize, pcCursor->GetKeySize());
 
 			if (meReverseKey == IKR_Yes)
 			{

@@ -2440,20 +2440,29 @@ void TestIndexTreeMemoryRecursor(void)
 	AssertPointer(pcAB, cCursor.GetNode());
 	AssertSize(2, cCursor.GetKeySize());
 	memset(acKey, 0, 128);
-	cCursor.GetKey(acKey, &uiKeySize);
+	cCursor.GetKey(acKey, &uiKeySize, 128);
 	AssertSize(2, uiKeySize);
 	AssertString("ab", acKey);
 
-	//Each Pop takes the last byte off the key, and an empty key stays empty.
+	//A key longer than the room given is cut to fit; the size returned is the whole key's.
+	memset(acKey, 0, 128);
+	cCursor.GetKey(acKey, &uiKeySize, 1);
+	AssertSize(2, uiKeySize);
+	AssertString("a", acKey);
+
+	//Each Pop goes back to the parent and takes the last byte off the key, and Pop at the root stays there.
 	cCursor.Pop();
+	AssertPointer(pcA, cCursor.GetNode());
 	AssertSize(1, cCursor.GetKeySize());
 	memset(acKey, 0, 128);
-	cCursor.GetKey(acKey, &uiKeySize);
+	cCursor.GetKey(acKey, &uiKeySize, 128);
 	AssertSize(1, uiKeySize);
 	AssertString("a", acKey);
 	cCursor.Pop();
+	AssertPointer(pcRoot, cCursor.GetNode());
 	AssertSize(0, cCursor.GetKeySize());
 	cCursor.Pop();
+	AssertPointer(pcRoot, cCursor.GetNode());
 	AssertSize(0, cCursor.GetKeySize());
 
 	//The key grows past its first chunk.
@@ -2462,8 +2471,12 @@ void TestIndexTreeMemoryRecursor(void)
 		cCursor.Push(pcAB, (uint8)('a' + (i % 26)));
 	}
 	AssertSize(100, cCursor.GetKeySize());
+	AssertPointer(pcAB, cCursor.GetNode());
+	cCursor.Pop();
+	AssertPointer(pcAB, cCursor.GetNode());
+	cCursor.Push(pcAB, (uint8)('a' + (99 % 26)));
 	memset(acKey, 0, 128);
-	cCursor.GetKey(acKey, &uiKeySize);
+	cCursor.GetKey(acKey, &uiKeySize, 128);
 	AssertSize(100, uiKeySize);
 	for (i = 0; i < 100; i++)
 	{

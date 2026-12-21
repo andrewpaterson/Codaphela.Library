@@ -1,18 +1,21 @@
 #ifndef __INDEX_TREE_RECURSOR_H__
 #define __INDEX_TREE_RECURSOR_H__
 #include "ArrayChar.h"
+#include "ArrayTemplatePtr.h"
 #include "IndexTreeNodeDebug.h"
 
 
-//The key buffer starts at this size and only ever grows, so recursing up and down the tree does not reallocate it.
+//The key and node buffers start at this size and only ever grow, so recursing up and down the tree does not
+//reallocate them.
 #define INDEX_TREE_RECURSOR_KEY_CHUNK_SIZE	64
 
 
 class CIndexTreeRecursor : public CIndexTreeNodeDebug
 {
 protected:
-	CArrayChar			macKey;
-	CIndexTreeNode*		mpcCurrent;
+	CArrayChar							macKey;
+	CArrayTemplatePtr<CIndexTreeNode>	mapcParents;  //The node each Push left, the last one the current node's parent.
+	CIndexTreeNode*						mpcCurrent;
 
 public:
 	void				Init(CIndexTreeNode* pcRoot);
@@ -25,7 +28,7 @@ public:
 
 	CIndexTreeNode*		GetNode(void) const;
 
-	void				GetKey(void* pc, size* piKeySize);
+	void				GetKey(void* pc, size* piKeySize, size uiMaxKeySize);
 	size				GetKeySize(void) const;
 };
 
