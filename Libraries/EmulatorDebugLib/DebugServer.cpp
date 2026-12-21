@@ -1963,6 +1963,8 @@ void CDebugServer::Stop(EDebugStop eReason)
 	{
 		psStopped->uiDataAddress = muiBreakAddress;
 	}
+	uiDataAddress = 0;
+	bDataWrite = false;
 	psBreakpoint = (eReason == DS_DataBreakpoint) ? FindDataBreakpointHit(&uiDataAddress, &bDataWrite) : NULL;
 	if (psBreakpoint)
 	{
