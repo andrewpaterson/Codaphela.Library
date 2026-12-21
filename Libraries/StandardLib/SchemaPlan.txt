@@ -1,4 +1,4 @@
-Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); a plan of its own, the database evolver part of it, not part of HCP65-Sculpt's EditorPlan.txt or its stages (the user 2026-12-20); Q1 and Q5 answered 2026-12-20 (a major and a minor version), Q4 and Q7 (a schema object, its format frozen), Q2 (every class checked at open), Q3 (a class ID the store's schema object gives, in each record in place of the name: the class's type number, made stable), Q8 (each layer of a stack numbers its own classes, translated as a record is read), Q6 (evolution rules written by hand, given a changed class's old fields as a map); Q9 (the evolver changes the database where it is), Q10 (its rules in a table in the evolver program), Q11 (one major version a run), Q12 (a rule sees other objects as real objects, evolved already), Q13 (a rule reaching an object in the middle of its own rule sees it as it stands), and the evolver's two kinds of rule, FieldChange and InstanceChange, class renames and deprecated classes, Q14 (the evolver keeps, for the run, which instance each merged one lives on in): Q1 to Q14 answered; read through again 2026-12-20, which corrected what later answers had left stale and found problems R1 to R12 (at the end), R1 to R5 answered the same day and R6 to R12 for the build; Q15 answered 2026-12-21 (the evolver copies a field of the same name and type across itself), Q16 (rules of the whole database, of no class) and Q17 (a change to a base class) asked 2026-12-21; Q12 corrected 2026-12-21 (evolved already by the order of the rules: the evolver doesn't evolve an object because a rule reached it); answered 2026-12-21: a wrong order stops the run (Q12), what Q15 left (an empty rule still needed, copied fields out of the map, copying within embedded objects, a pointer field's description holding the class it points to), Q16 (DatabaseChange rules, before the FieldChange rules or after the InstanceChange ones), Q17 (a base class's rule serves the classes derived from it), Q18 (no rule says what it reads, COrderer not used), Q19 (the schema object names its program, another's store refused), Q20 (everything checked before the first batch), Q21 (no schema file kept in the source), Q22 (no read-back), R9's assumption (the minor version of the program that last wrote): every question answered
+Status: not started 2026-12-20 — planned with the user 2026-12-20 and left for later ("We'll come back to the SchemaPlan later"); a plan of its own, the database evolver part of it, not part of HCP65-Sculpt's EditorPlan.txt or its stages (the user 2026-12-20); every question answered: Q1 to Q14 on 2026-12-20, Q15 to Q22 on 2026-12-21, and what reading the plan again found, R1 to R13 (2026-12-20 and 21) and R14 to R26 (2026-12-21)
 Waiting on the user: when to come back to it
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
@@ -29,21 +29,25 @@ Where things are now
 What it becomes
 ---------------
 
-- Every Codabase has a schema: the name of the program whose store it is (Q19), a version, and the description of
-  every class stored in it (field names, kinds, sizes, the class a pointer field points to (Q15), and the version of
-  a hand-written block), each written once.  A program opens only its own stores and an evolver evolves only its
-  own program's: another program's is refused, the message saying whose it is.
+- Every Codabase has a schema: its schema's name (Q19, R14), the sizes the build that wrote it gives an int, a size
+  and a pointer (R15), a version, and the description of every class stored in it (field names, kinds, sizes, the
+  class that declares each field (R19), the class a pointer field points to (Q15), and the version of a hand-written
+  block), each written once.  The schema's name is one the programs that share stores give alike, a tool, the game
+  that reads its levels and their evolver, with one major version between them.  A program opens only stores of its
+  own schema's name, written by a build of its own sizes, and an evolver evolves only those: another's is refused, the
+  message saying whose it is or which sizes.
 - The version has two parts (the user, 2026-12-20: "A different version of sculpt behaviour is a minor version.  A
   different version of a class is a major version."):
   - The major version is the classes'.  It changes whenever a stored class does: a field gained, lost, moved or
-    changed in kind, or a hand-written block's layout (its block version), or what a field means with its
-    description the same (R4).  It is a number the program holds, raised by hand by whoever makes the change, who
-    writes the rule too.  A database or file of another major version fails to open, and only the evolver brings
-    it over; one of the same major version whose descriptions differ from the classes is a mistake in the program,
-    the number not raised, and the open says so.
+    changed in kind, or a hand-written block's layout (its block version), or what a field means with its description
+    the same (R4).  It is a number the programs of a schema hold alike (R14), raised by hand by whoever makes the
+    change, who writes the rule too.  A database or file of another major version fails to open, and only the evolver
+    brings it over; one of the same major version whose descriptions differ from the classes is a mistake in the
+    program, the number not raised, and the open says so.
   - The minor version is the program's behaviour: what it does with the same classes (how Sculpt meshes, its
     interface).  It is recorded, and a database or file of another minor version opens, its classes being the same.
-    The one recorded is that of the program that last wrote to the store (R9).
+    The one recorded is that of the program that last wrote to the store (R9); the programs of one schema each have
+    their own, so the number alone doesn't say whose it is (R14, for the build).
 - The schema is kept in the Codabase as a schema object (the user, 2026-12-20; Q4): an object holding the version and
   the classes' descriptions, stored as any other object is, at an object index reserved for it and under a fixed
   name, the same in every store (R1), so it is durable, backed up and committed as the records are, and the Codabase
@@ -82,8 +86,9 @@ What it becomes
   numbering, translated as a record is read: each layer of a layered stack through a table made from that layer's
   schema object (Q8), and a level file through its own schema object, as a described file's index among its
   descriptions is now.
-- Opening a database checks its schema against the classes as the program has them.  Any class that doesn't match
-  fails the whole open, naming the class and field (E28).  Nothing is zeroed or skipped.
+- Opening a database checks its schema against the program: the schema's name (R14), the build's sizes (R15), the
+  major version, then the classes as the program has them.  Any class that doesn't match fails the whole open, naming
+  the class and field (E28).  Nothing is zeroed or skipped.
 - A class first stored after the database was made is added to the schema as it is first written.  Nothing old
   changes, so the version stays the same.
 - An old database is brought to a new version only by the evolver, a separate program, this plan's to design
@@ -103,12 +108,15 @@ S1. StandardLib: the schema object, its class's hand-written format frozen with 
 S2. StandardLib: CObjects writes the schema object (the version and CObjectDescriptions) when it makes a database, and
     adds classes as they are first saved.  Level files write it in place of the descriptions chunk, and the opt-in
     bit goes (WriteNamedObjectFile's bDescribed, the OBJECT_DATA_DESCRIBED magic).
-    The schema object holds its program's name beside the versions (Q19), the minor version being that of the
-    program that last wrote to the store (R9); and a pointer field's description gains the class the field is
-    declared to point to (Q15: its full name, template arguments included, which M_Pointer passes on).
+    The schema object holds its schema's name beside the versions (Q19, R14), the minor version being that of the
+    program that last wrote to the store (R9), and the sizes the build gives an int, a size and a pointer (R15).  A
+    field's description gains the class whose Class() declares it (R19), and a pointer field's the class the field is
+    declared to point to (Q15: its full name, template arguments included, which M_Pointer passes on).  A class may
+    call Deprecated() in its Class() (R20), and saving an object of one fails.
 S3. StandardLib: the check on open, and the open failing: the schema object read first, every class matched before
     anything else loads (as HCP65-Sculpt's F1b does for described files now, CObjects::MatchDescriptions).
-    The program's name is compared first, then the major version, then the descriptions (Q19, R4).
+    The schema's name is compared first, then the build's sizes, then the major version, then the descriptions (Q19,
+    R14, R15, R4).
 S4. Layered connections: each layer holds its own schema object and numbers its own classes, and every layer must
     match the classes (Q8).  A layer's schema object is read from that layer before any layer above it is opened or
     added (R1): every layer's is at the same index under the same name, so in the stack they are one object, the top
@@ -141,13 +149,21 @@ S5. Docs (codabase.md, objects.md) and tests: create and reopen; a field gained,
     database.  The evolver's (S6): a FieldChange rule, a class with no rule stopping the run, a rename, a split, a
     merge with its InstanceChange rule, a deprecated class's entry going, a run that stops part way, a database two
     major versions old refused; a rule reading an object of a class whose rule comes later, and one reading an
-    instance of its own class that the walk hasn't reached, each stopping the run; a field of the same name and
-    type copied and gone from the map, in an embedded object too; a class whose every field is copied refused with
-    no rule and evolved by the empty one; a pointer field declared to point at another class not copied; a rule for
-    a base class serving a derived class, and a derived class's own rule in its place; a DatabaseChange rule before
-    the others and one after; another program's store refused; a store with several things wrong left untouched,
-    each of them listed; a rule for a class the store never held passed over.  TestStandardLib, TestWindowLib and
-    TestSupportLib; the 65 suites at the next sweep, since StandardLib runs on the HCP65.
+    instance of its own class that the walk hasn't reached, each stopping the run; a field of the same name and type
+    copied and gone from the map, in an embedded object too; a class whose every field is copied refused with no rule
+    and evolved by the empty one; a pointer field declared to point at another class not copied; a rule for a base
+    class serving a derived class, and a derived class's own rule in its place; a DatabaseChange rule before the
+    others and one after; another program's store refused; a store with several things wrong left untouched, each of
+    them listed; a rule for a class the store never held passed over.  Since R14 to R26: a store of another schema's
+    name refused, and one opened by a second program of the same name; a store written by a build of other sizes
+    refused, saying so; a class whose embedded objects changed place refused by the evolver unless its row says its
+    rules deal with the pointers into them; a level file evolved into a new file, and the old one left by a run that
+    stops; a stack evolved a layer at a time, the bottom first; a derived class whose own fields changed refused with
+    only its base's rule; a field of one name in a base and in a class derived from it, each copied to its own; saving
+    an object of a deprecated class failing; a stored class made transient, its records dropped by the stock rule; an
+    object a rule makes not evolved again; a renamed class keeping its number; a rule taking a Ptr from the map's
+    identifier.  TestStandardLib, TestWindowLib and TestSupportLib; the 65 suites at the next sweep, since StandardLib
+    runs on the HCP65.
 S6. The database evolver: a separate program that walks a database or level file of the major version before its
     own and makes it the new version, answering each new field's value however costly that is.  The user, 2026-12-20:
     "Evolution rules are written by hand.  Evolution is run against the whole database in a separate process.  A
@@ -156,32 +172,49 @@ S6. The database evolver: a separate program that walks a database or level file
     - It runs as a process of its own over a whole database (or level file), never as a program opens one.
     - It changes the database where it is (Q9): the records of changed classes are rewritten in many small commits,
       batched to some size (R8), not in one.  The first batch marks the schema object as being evolved, from which
-      major version to which; the last takes the mark off and leaves the new schema.  A run that stops part way
-      leaves the database part evolved and marked: every program and the evolver refuse it, and it isn't gone on
-      with (R13).  The evolver takes no backup: that is up to whoever runs it, and a run that stops needs one.
-    - Before anything is written it checks all it can (Q20): that the store is its program's (Q19), of the major
-      version before its own and not marked as being evolved, and that every changed class has a rule.  All that is
-      wrong is listed at once and the store is left untouched, so nothing needs restoring.  A rule for a class the
-      store never held is passed over, not a fault: a library class's rule goes into every program's table (R5), and
-      their stores hold different classes.
+      major version to which; the last takes the mark off and leaves the new schema.  The first batch is durable
+      before the second is written, and the last as it ends (R24).  A run that stops part way leaves the database part
+      evolved and marked: every program and the evolver refuse it, and it isn't gone on with (R13).  The evolver takes
+      no backup: that is up to whoever runs it, and a run that stops needs one.
+    - Before anything is written it checks all it can (Q20): that the store is of its schema's name (Q19, R14),
+      written by a build of its own sizes (R15), of the major version before its own and not marked as being evolved;
+      that every changed class has a rule, a derived class whose own fields changed one of its own (R19), and a
+      deprecated or newly transient class the store holds a row (R20, R21); and that no changed class's embedded
+      objects changed place, unless its row says its rules deal with the pointers into them (R16).  All that is wrong
+      is listed at once and the store is left untouched, so nothing needs restoring.  A rule for a class the store
+      never held is passed over, not a fault: a library class's rule goes into every schema's table (R5), and their
+      stores hold different classes.  It then applies the table's renames to the schema it read, before any class but
+      a built-in is registered (R26), and lists each changed class's instances, before any rule runs (R25).
     - It doesn't read back what it wrote before the mark comes off (Q22).  A record a rule wrote that the classes
       can't read is for a validation of the database to find, run after the evolution: a process of its own, no part
       of the evolver, and not built by this plan.  What Codabase's and CObjects' own validation covers of it today
       (CCodabase::ValidateIdentifiers, CObjects::ValidateObjectsConsistency) is to check as this is built.
+    - A level file is evolved whole (R17): the evolver makes the same checks, reads the file by its old schema, runs
+      the same rules in the same order in memory, writes a new file beside the old one and puts it in the old one's
+      place only when it is written.  There are no batches and no mark, and a run that stops leaves the old file as it
+      was, so a file needs no backup.  The whole file is in memory at once, as it is when a program loads it.
+    - A layered stack is evolved a layer at a time, the bottom one first (R18): the bottom layer alone, then each
+      layer above it with the evolved layers beneath it attached, read only.  Only the records that live in the layer
+      being evolved are rewritten, and each layer's schema object has its own mark.  So every layer made over a level,
+      each save game, is evolved after that level, and each must be found (R12).  Left for the build and
+      CodabaseLayers.txt: an instance a lower layer's run deleted or merged that a layer above still points to, since
+      the data of that run (Q14) is gone when the layer above is evolved.
     - It reads each record by the old schema object.  A record whose class is the same in both schemas, and every
       class embedded in it at any depth, is left as it is.  A class counts as changed if a class embedded in it has
-      (R3): a record holds its embedded objects' fields within it, so their change is its change, and each class
-      that embeds a changed one needs a rule of its own, which deals with what the evolver hasn't copied of the
-      embedded object (Q15).  A record whose class has changed is handed to that class's evolution rule as a map of
-      its fields as the old schema describes them, each field's name to its old value, an embedded object a map
-      within it; the rule gives the fields of the class as it is now their values from the map, and the object is
-      then saved by the new schema.
-    - The rules are the evolver program's, a table from a class's name to its rules (Q10); the classes know nothing
-      of evolution.  Each program has its own major version, raised when any class it stores changes, a library's
-      included; a library class's rule is written once, in a rules source beside the library, and each program's
-      evolver takes it into its table with the program's own (R5).  The table is of one step, from the major version before the evolver's own (Q11), so it holds no
-      version numbers.  The evolver is built with the classes of the program whose databases it
-      evolves, to save them, so each such program has its own (Sculpt's, the IDE's), over a shared library.
+      (R3): a record holds its embedded objects' fields within it, so their change is its change, and each class that
+      embeds a changed one needs a rule of its own, which deals with what the evolver hasn't copied of the embedded
+      object (Q15).  A record whose class has changed is handed to that class's evolution rule as a map of its fields
+      as the old schema describes them, each field's name, with the class that declares it (R19), to its old value, an
+      embedded object a map within it and a pointer the identifier its record holds, which the map gives as a Ptr when
+      the rule asks (R22); the rule gives the fields of the class as it is now their values from the map, and the
+      object is then saved by the new schema.
+    - The rules are the evolver program's, a table from a class's name to its rules (Q10); the classes know nothing of
+      evolution.  Each schema (R14) has its own major version, raised when any class stored under it changes, a
+      library's included; a library class's rule is written once, in a rules source beside the library, and each
+      schema's evolver takes it into its table with its own (R5).  The table is of one step, from the major version
+      before the evolver's own (Q11), so it holds no version numbers.  The evolver is built with the classes of the
+      programs whose databases it evolves, to save them, so each schema has its own (Sculpt's, the IDE's), over a
+      shared library.
     - A run takes a database one major version on (Q11): the rules are from the version before the evolver's own,
       and a rule fills a real object of the class as it is now, which its own Save then writes.  A database that
       missed a version is evolved by that version's code first, checked out and built.
@@ -191,41 +224,42 @@ S6. The database evolver: a separate program that walks a database or level file
       comes after that class's rule in the table: the order is the rule writer's to get right (Q13), and nothing
       checks it before the run (Q18).
     - A wrong order stops the run (Q12, 2026-12-21).  The evolver keeps, for each changed class, whether its
-      FieldChange rule hasn't run, is under way or is done, and for the class under way which instances its walk
-      has done.  Where a record is read into an object it looks: a record of a changed class not yet evolved isn't
-      read, and the run stops, naming the rule that was running, the object and its class.  An instance of the
-      rule's own class that the walk hasn't reached stops it the same way (a node's rule looking at its parent
-      node): of such an instance a rule has what its own map holds.  A run stopped so is R13's: marked, refused,
-      and restored from the backup.
+      FieldChange rule hasn't run, is under way or is done, and for the class under way which instances its walk has
+      done.  The instances are those listed before any rule ran (R25): an object a rule makes during the run is in the
+      new form already and counts as done.  Where a record is read into an object it looks: a record of a changed
+      class not yet evolved isn't read, and the run stops, naming the rule that was running, the object and its class.
+      An instance of the rule's own class that the walk hasn't reached stops it the same way (a node's rule looking at
+      its parent node): of such an instance a rule has what its own map holds.  A run stopped so is R13's: marked,
+      refused, and restored from the backup.
     - The evolver runs the rules its table holds (R4): a class changed only in what its fields mean has a rule as
       any changed class has, and its instances are rewritten though the schema sees them the same.
-    - A rule is written by hand for each changed class.  Before it runs the evolver gives each field whose name and
-      type are the same in the old description and in the class as it is now its old value (Q15, the user
-      2026-12-21), within an embedded object too, at any depth, and takes it out of the map: the map a rule is given
-      holds what is left for it, and a rule that wants a copied field's old value reads it from the object.  A
-      pointer field's type is the class it is declared to point to, which its description holds.  Nothing else is
-      matched, defaulted or zeroed (EditorPlan.txt's E28): a field renamed, changed in type or new is the rule's to
-      set.  The evolver can't tell that a rule did set a new field: one it forgets holds what the object's Init gave
-      it.
+    - A rule is written by hand for each changed class.  Before it runs the evolver gives each field whose name,
+      declaring class (R19) and type are the same in the old description and in the class as it is now its old value
+      (Q15, the user 2026-12-21), within an embedded object too, at any depth, and takes it out of the map: the map a
+      rule is given holds what is left for it, and a rule that wants a copied field's old value reads it from the
+      object.  A pointer field's type is the class it is declared to point to, which its description holds.  Nothing
+      else is matched, defaulted or zeroed (EditorPlan.txt's E28): a field renamed, changed in type or new is the
+      rule's to set.  The evolver can't tell that a rule did set a new field: one it forgets holds what its class's
+      constructors left, the object's Init not having run (R23).
     - Every changed class has a rule, its own or a base class's (below), one whose every field was copied too (a
       class reordered, E35, or with a field lost): its rule is the empty one.  StandardLib has the stock rules
       beside the evolver, the empty rule and one that gives renamed fields their old values, so most rules are a
       line of the table.
     - A rule written for a base class serves every class derived from it that has no rule of its own, the nearest
-      base's rule winning (Q17).  A derived class's own fields come across by the copying above; one whose own
-      fields changed too has its own rule, which calls the base's or doesn't.  For this the evolver knows each
-      class's base, which CClass doesn't record today (a class's Class() calling its base's would), and hands the
-      rule a derived instance as its base.  A derived class the rule's writer never thought of is evolved without
-      being named.
+      base's rule winning (Q17).  A derived class's own fields come across by the copying above; one whose own fields
+      changed too has its own rule, which calls the base's or doesn't.  For this the evolver knows each class's bases
+      from the old schema, each field's description saying which class declares it (R19), and hands the rule a derived
+      instance as its base; a derived class whose own fields changed that has only a base's rule is refused before the
+      first batch.  A derived class the rule's writer never thought of is evolved without being named.
     - What a class's own Save wrote is in the map as the block's bytes with the block's version, the schema
       describing no more of it than that (E36), so the rule of a class whose block changed reads the old bytes itself:
       the old reading code lives in the rule, and only for a class whose block has changed (Q6).
-    Two kinds of rule (the user, 2026-12-20, asked whether two classes merged into one would just work): "evolution
-    is going to need two types of evolution rule a FieldChange rule as we've been discussing which can only be run
-    once per instance; and a second type of InstanceChange rule of which there can be any number run after a
-    FieldChange rule (remember evolution rules are ordered and by class).  The second rule, the instance rule, could
-    then walk all of the to-be-deleted merged instances and delete them safe against a fully field evolved
-    database."
+    The kinds of rule, two at first and DatabaseChange the third since Q16 (the user, 2026-12-20, asked whether two
+    classes merged into one would just work): "evolution is going to need two types of evolution rule a FieldChange
+    rule as we've been discussing which can only be run once per instance; and a second type of InstanceChange rule of
+    which there can be any number run after a FieldChange rule (remember evolution rules are ordered and by class).
+    The second rule, the instance rule, could then walk all of the to-be-deleted merged instances and delete them safe
+    against a fully field evolved database."
     - The rules are ordered, and each is of a class.  A FieldChange rule is the one above: an instance's old fields
       as a map, rejigged to fit its class as it is now, run once for each instance, in its class's turn.
     - An InstanceChange rule runs after the FieldChange rules, so against a database whose every record fits the
@@ -237,10 +271,11 @@ S6. The database evolver: a separate program that walks a database or level file
       order, each placed either before the FieldChange rules or after the InstanceChange rules.  One before runs
       against a database not yet evolved: it makes what the rules after it will want to find (a new named object, a
       new entry in the root) and may read objects of unchanged classes; reading one of a changed class stops the run
-      as any wrong order does.  One after sees a database whose every record fits the classes: it takes out what
-      nothing should hold any longer, or checks the whole database and stops the run if the check fails.  A run of
-      the evolver is a major version (Q11), so such work with no class changed is one too, as R4's change of meaning
-      is; a new object of a new class needs none of it, the program making it (What it becomes).
+      as any wrong order does.  It writes, so it runs in the batches, after the checks and the mark (Q20).  One after
+      sees a database whose every record fits the classes: it takes out what nothing should hold any longer, or checks
+      the whole database and stops the run if the check fails.  A run of the evolver is a major version (Q11), so such
+      work with no class changed is one too, as R4's change of meaning is; a new object of a new class needs none of
+      it, the program making it (What it becomes).
     - A class split in two is a FieldChange rule alone: it allocates the new instances and they are written.
     - Two classes merged into one, A and B into C, each A pointing to its B.  B's class stays in the source,
       deprecated, so a B still loads as a real object (below).  A's FieldChange rule makes it a C and takes what it
@@ -249,30 +284,41 @@ S6. The database evolver: a separate program that walks a database or level file
       into, which the evolver's data gives (CObjectRemapFrom::Remap does this for two objects in memory), and only
       then is the B deleted, so nothing is left with a NULL where the merged instance should be.
     - A class renamed isn't a merge (the user: "We're really talking about class renames there"): the rule names the
-      old class and the class its instances become.  A record holds its class's number, not its name (Q3), so a
-      rename with nothing else changed rewrites the schema object's entry and no record.
+      old class and the class its instances become.  A record holds its class's number, not its name (Q3), so a rename
+      with nothing else changed rewrites the schema object's entry and no record.  The evolver applies the table's
+      renames to the schema it read before any class but a built-in is registered (R26), so the class takes its old
+      number under its new name.
     - A class to be deleted from the source stays in it, deprecated, for at least one major version (the user: "The
       class will have to exist but be deprecated for at least one major version before it can be deleted from the
-      source code").  In that version the evolver's rules deal with its instances, and its entry is taken out of the
-      schema object, its number retired; the next major version's source drops the class.  The evolver doesn't look
-      for instances left behind (R10): that none is left is the rules' to see to.  One that is left is a record of a
-      class number nothing knows, which fails as it is loaded, not at open.
+      source code").  The class says so with Deprecated() in its Class(), as a transient class calls Transient()
+      (R20): an object of it still loads, and saving one is a logged error that fails the save, so none is stored once
+      its entry has gone.  In that version the evolver's rules deal with its instances, and its entry is taken out of
+      the schema object, its number retired; the next major version's source drops the class.  The evolver doesn't
+      look for instances left behind (R10): that none is left is the rules' to see to.  One that is left is a record
+      of a class number nothing knows, which fails as it is loaded, not at open.  A deprecated class the store holds
+      that has no row in the table is listed with what else is wrong before the first batch (Q20).
+    - A stored class made transient (it calls Transient() in its Class(), so no object of it loads) has a row too, and
+      a stock rule for it (R21): its records are deleted with no object made, the pointers to them set to NULL through
+      each record's stored list of what points to it, and its entry taken out of the schema object.  Making a stored
+      class transient is a major version.  The stored list can miss holders (the note below), which this leans on as
+      deleting does.
     - To check as this is built: a pointer field's description holds the class it is declared to point to (Q15,
       2026-12-21; its name only until then), so a holder whose field went from pointing at B to pointing at C is a
-      changed class with a rule: the rule, coming after A's, points it at the C its B lives on in, which the
-      evolver's data gives (Q14).  The description holds the class's full name, its template arguments included (the
-      user, 2026-12-21): CArray<CFoo> for a Ptr<CArray<CFoo>>, so a change of what an array holds is seen too.
-      Ptr<M>::TemplateClassName gives M's StaticClassName today, which is CArray alone.  The full name is put
-      together from the StaticClassNames by a template specialised for a class of the form T<A...>: T's name, then
-      each argument's full name in turn (tried 2026-12-21 with g++ as C++11, 14 and 17, on stand-in classes), and
-      M_Pointer passes it on.  Still to check: M must be complete where the Class() is compiled (626 M_Pointer uses
-      in CommonLibraries); a template with an argument that isn't a type needs a specialisation of its own;
-      CppCompilerLib compiling it for the HCP65; and how weak pointer fields are described, which wasn't looked
-      at.  An object's stored list of what points to it can miss holders that weren't in memory when it was saved
-      (codabase.md, "Writing an object"), which deleting and repointing both lean on.  An object that holds a
-      class's name or number in its own data: a rename leaves the name stale, and a number means nothing in another
-      store.  A file one program writes for another to read (a material export) mustn't be refused as another
-      program's (Q19).
+      changed class with a rule: the rule, coming after A's, points it at the C its B lives on in, which the evolver's
+      data gives (Q14).  The description holds the class's full name, its template arguments included (the user,
+      2026-12-21): CArray<CFoo> for a Ptr<CArray<CFoo>>, so a change of what an array holds is seen too.
+      Ptr<M>::TemplateClassName gives M's StaticClassName today, which is CArray alone.  The full name is put together
+      from the StaticClassNames by a template specialised for a class of the form T<A...>: T's name, then each
+      argument's full name in turn (tried 2026-12-21 with g++ as C++11, 14 and 17, on stand-in classes), and M_Pointer
+      passes it on.  Still to check: M must be complete where the Class() is compiled (626 M_Pointer uses in
+      CommonLibraries); a template with an argument that isn't a type needs a specialisation of its own; and
+      CppCompilerLib compiling it for the HCP65.  A weak pointer field isn't saved, so it has no description
+      (CObjectClassDescription::Init); a field declared M_TransientPointer is a pointer field as any other, written
+      NULL where its object is transient.  An object's stored list of what points to it can miss holders that weren't
+      in memory when it was saved (codabase.md, "Writing an object"), which deleting and repointing both lean on.  An
+      object that holds a class's name or number in its own data: a rename leaves the name stale, and a number means
+      nothing in another store.  A file one program writes for another to read (a material export) is of the schema
+      name both give (R14).
 S7. The major and minor version in level files, in their schema objects (Q5), and the programs' refusals naming
     them.  A
     program that refuses a file or database says which major version it was written with, which this program reads,
@@ -442,6 +488,7 @@ Q15. Whether the evolver copies a field across itself.  S6 had every field the r
     - A pointer field's description holds the class it points to (the user: "If the description can be made to
       include T then thats greate"), so a pointer declared to point at another class is a changed field and isn't
       copied.  It can be made to, by its full name, template arguments included (S6's last note).
+    Since R19 (2026-12-21) a field is the same only if the class that declares it is too.
 Q16. Rules of the whole database, of no class.  Every rule is of a class: a FieldChange rule runs once for an
     instance and an InstanceChange rule walks its class's instances (S6).  Some of an evolution's work is of no
     instance: an object the per-instance rules will want to find, made once before they run (a new named object, a
@@ -483,6 +530,8 @@ Q17. A change to a base class.  A class's Class() calls its base's first (about 
     To check whichever is chosen: a derived class's Save calls its base's (about 20 do), so what a base writes by
     hand is within each derived class's block, under the derived class's block version (CBaseObject::SaveVersion).
     Answered 2026-12-21: (a).
+    Since R19 (2026-12-21) each field's description says which class declares it, which is how the evolver knows a
+    class's bases, and a derived class whose own fields changed that has only a base's rule is refused.
 Q18. Whether a rule says which classes it reads, so that a wrong order is found before anything is written.  The
     stop Q12 has comes part way through a run, which costs a restore.  StandardLib has an orderer, which the user
     asked after (COrderer: each object fulfils some names and requires others, and it orders them or says which it
@@ -499,6 +548,8 @@ Q19. Whose store a store is.  Each program has its own major version (R5), so tw
     its descriptions happen to differ.
     Answered 2026-12-21: (a).  For the build: a file one program writes for another to read (ProceduralLib's
     material export) mustn't be refused by it.
+    Since R14 (2026-12-21) the name is a schema's, which the programs that share stores give alike, so such a file
+    isn't refused.
 Q20. When the evolver checks what it can know before it writes: whose the store is, its major version, the mark of
     an evolution under way, and that every changed class has a rule.  S6 had a class with no rule "stop the run"
     and didn't say when.  (a) All of it before the first batch, everything wrong listed at once, the store left
@@ -621,6 +672,8 @@ R5. Classes several programs store.  A Sculpt file holds SupportLib's and Proced
     The user, accepting the cost: it "does imply each program gets its own evolution (which is correct) but nasty for
     library classes that need to be evolved for each of those programs.  It is was it is."  So a change to a
     library's class is an evolution run for each program that stores it, over each one's stores.
+    Since R14 (2026-12-21) the major version is a schema's, which several programs may give: "program" above reads as
+    the programs of one schema name.
 R6. Every class in a store's schema must be one the program has (Q2).  So an asset database stacked under a level
     can't hold a class of the tool that wrote it which the game doesn't have: the stack fails to open.
     Confirmed by the user 2026-12-20: "R6, yes."
@@ -645,6 +698,8 @@ R10. When a deprecated class's entry leaves the schema (S6): something must know
     ever embedded has no records of its own, so "none left" for it means no class that still embeds it.
     Answered 2026-12-20: "R10, it doesn't care."  The evolver neither counts a deprecated class's instances nor
     checks that none is left; the entry goes when the rules have dealt with the class (S6).
+    Since R20 (2026-12-21) a deprecated class says so in its Class(), and one the store holds with no row in the table
+    is listed before the first batch; instances left behind still aren't looked for.
 R11. Numbers are given at registration but a class joins the schema only when first stored (What it becomes).  A
     class registered and never stored takes a number in each run that isn't kept, so the numbers of unstored classes
     can differ between runs.  Harmless: nothing is stored by them.
@@ -656,17 +711,124 @@ R12. What the answers cost together.  Any change to a stored class, a reorder in
     major version.
     Confirmed by the user 2026-12-20: "R12 - correct."  An accepted cost, not a problem to solve.
 R13. An evolution that stops part way (a crash, a rule that fails, the power), now that it commits in batches (R8).
-    The database then holds records of both major versions, and three things that were only the run's are needed to
-    go on: which instances are done (Q12 evolves some out of the walk's order, so a place reached in the walk
-    doesn't say), the old schema to read the rest by, and which instance each merged one lives on in (Q14, "the run's
-    only").  Whatever is chosen, the first batch marks the schema object as being evolved, from which major version
-    to which, so that no program opens such a database as either.  (a) It can't be gone on with: the database is
-    refused by every program and by the evolver, and whoever ran it restores their backup and runs it again.
-    (b) It can be gone on with: the mark, the old schema, the instances done and the merged instances' data are kept
-    in the database as the run goes, each in the batch it belongs to, and taken out by the last; the evolver run
-    again goes on from them.
+    The database then holds records of both major versions, and three things that were only the run's are needed to go
+    on: which instances are done (Q12 evolves some out of the walk's order, so a place reached in the walk doesn't
+    say), the old schema to read the rest by, and which instance each merged one lives on in (Q14, "the run's only").
+    Whatever is chosen, the first batch marks the schema object as being evolved, from which major version to which,
+    so that no program opens such a database as either.  (a) It can't be gone on with: the database is refused by
+    every program and by the evolver, and whoever ran it restores their backup and runs it again.  (b) It can be gone
+    on with: the mark, the old schema, the instances done and the merged instances' data are kept in the database as
+    the run goes, each in the batch it belongs to, and taken out by the last; the evolver run again goes on from them.
     Answered 2026-12-20: (a).  So what is the run's stays the run's (the instances done, the old schema as read, the
-    merged instances' data), nothing is kept for going on, and a backup is needed in practice, which is the user's
-    to take (Q9).  Since Q12's correction (2026-12-21) nothing is evolved out of the walk's order, so the place
-    reached would say which instances are done; the answer stands.  For the build, to measure: a run that stops is
-    thrown away, so only the last batch need be durable and the others could go without the sync.
+    merged instances' data), nothing is kept for going on, and a backup is needed in practice, which is the user's to
+    take (Q9).  Since Q12's correction (2026-12-21) nothing is evolved out of the walk's order, so the place reached
+    would say which instances are done; the answer stands.  For the build, to measure: a run that stops is thrown
+    away, so the batches between the first and the last could go without the sync.  The first, which sets the mark, is
+    durable before any other is written, and the last as it ends (R24, which corrected "only the last batch need be
+    durable" here).
+
+
+Problems found reading the plan once more (2026-12-21)
+------------------------------------------------------
+Each was checked against the code where it could be.  R14 to R22 were put to the user one at a time, the recommended
+choice first, which is (a) in each; R23 to R26 are corrections and consequences, written in on the user's word the
+same day and not put as choices.
+
+R14. What a store's name and major version are of.  Q19 and R5 gave them to each program, but an artist's tool writes
+    a level the game reads and the evolver is a third program, so as worded each would refuse the others' stores.  (a)
+    They are a schema's: the programs that share stores give the same schema name and major version, and a class
+    change in any of them raises the one number.  (b) Each program keeps its own and lists the programs whose stores
+    it opens.  (c) As worded: a store opens only in the program that wrote it and that program's evolver, and a level
+    reaches the game by an export.
+    Answered 2026-12-21: (a).  So "its program's name" is its schema's name wherever the plan had it, and an evolver
+    is its schema's.  For the build: how a program gives CObjects the schema's name and its versions; and the minor
+    version (R9) is the last writer's, of which there may now be several programs, so the number alone doesn't say
+    whose it is.
+R15. A store is of the build that wrote it.  A field declared as an int, a size or an enum is written at the size the
+    build gives it (CBaseObject::SaveUnmanagedField writes its sizeof), and a raw pointer field, though not written
+    (UnmanagedTypeIsWritten), is described with its size; about 390 fields in CommonLibraries' libraries are declared
+    in these ways.  So the same class has other descriptions in 32-bit, 64-bit and HCP65 builds, and a store one wrote
+    fails another's check at open as a changed class would, naming some field.  (a) The schema object records the
+    sizes of the build that wrote it, and a build of other sizes refuses the store saying so.  (b) Stores are made
+    portable, every field written at a fixed size.  (c) Nothing is recorded.
+    Answered 2026-12-21: (a).  So a level for the HCP65 is written by a build of the HCP65's sizes, and portable
+    stores would be a plan of their own.  The sizes recorded are an int's, a size's and a pointer's; an enum's is each
+    field's own, in its description already.  Not checked: byte order, little-endian on every machine these build for
+    today.
+R16. A class's embedded objects changing place.  A stored pointer holds its target's index, how many embedded objects
+    the target has and which of them it points to, by position (CObjectWriter::WriteDependent).  A pointer to the
+    object itself is unharmed by a change to the target's class.  One into an embedded object isn't: when the target
+    loads, the pointers are matched to its embedded objects by position (CObjectRemapFrom::RemapFroms), so if one was
+    added, removed or moved the pointer lands on whichever is now at that position, with no error, or is cleared with
+    a warning where there is none.  Such pointers are in records of classes that didn't change, which the evolver
+    doesn't rewrite.  (a) Before the first batch the evolver compares each changed class's embedded objects, old and
+    new, and refuses the run if one changed place, unless the class's row says its rules deal with the pointers into
+    them; the repointing is then by hand, in an InstanceChange rule.  (b) The evolver finds and rewrites such pointers
+    itself, a pass over the whole database.  (c) The plan notes it and nothing is checked.
+    Answered 2026-12-21: (a).  For the build: the positions are those GetEmbeddedIndex gives, to check for an embedded
+    object within an embedded one; a pointer kept in a hand-written block is the rule's to find.
+R17. Evolving a level file.  S6 is written for a database: batches, a mark on the schema object, a restore.  A level
+    file has none of them, being read and written whole.  (a) The evolver reads the file by its old schema, runs the
+    same rules in the same order in memory, writes a new file beside the old one and puts it in the old one's place
+    only when it is written.  (b) The file is put into a temporary database, that is evolved, and a file is written
+    from it.  (c) Files aren't evolved.
+    Answered 2026-12-21: (a).  No batches and no mark, and a run that stops leaves the old file as it was.  The cost
+    is the whole file in memory at once, as when a program loads it.
+R18. Evolving a layered stack.  S4 gives each layer its own schema object, and S6 said nothing of layers.  (a) A layer
+    at a time, the bottom first: the bottom layer alone, then each above it with the evolved layers beneath it
+    attached read only, and only the records that live in the layer being evolved rewritten.  (b) The stack is written
+    out as one database and that is evolved, which is then no longer layered.  (c) Left to CodabaseLayers.txt.
+    Answered 2026-12-21: (a).  What it costs: every layer made over a level, each save game, must be found and evolved
+    after the level (R12 again), and a stack with one layer evolved and another not fails to open, as any mismatched
+    layer does (S4).  Left for the build and CodabaseLayers.txt: a layer above pointing to an instance the lower
+    layer's run deleted or merged, the data of that run (Q14) being gone by then; and a rule run for an upper layer
+    that would change an object living in a lower one, which a stack writes to its top layer.
+R19. Which class declares a field.  Q17 has a base class's rule serve the classes derived from it, a derived class
+    whose own fields changed needing its own.  A description lists a base's fields and the class's own together with
+    nothing to tell them apart, so the evolver can't see which changed, and a base class never stored on its own has
+    no description at all.  (a) Each field's description gains the name of the class whose Class() declares it.  (b)
+    Descriptions stay flat and the evolver checks nothing more.
+    Answered 2026-12-21: (a).  So the old schema gives each stored class's bases, a derived class whose own fields
+    changed with no rule of its own is refused before the first batch, and a field moved between a base and a derived
+    class is a change that needs a rule.  It settles two fields of one name as well, one in a base and one in a class
+    derived from it, which nothing in CClass was found to stop: a field is known by its declaring class with its name,
+    in the map and in the copying (Q15).  For the build: how a field's declaration learns its class [the M_ and U_
+    macros passing StaticClassName(), which in the body of a Class() is the declaring class's; to check that every
+    class with a Class() has one].
+R20. How a class is marked deprecated.  S6 keeps a class to be deleted in the source, deprecated, for a major version,
+    and didn't say how.  Once the evolver has taken its entry out of the schema the program still has the class, and
+    storing a new instance would put it back.  (a) The class calls Deprecated() in its Class(), as a transient class
+    calls Transient(): an object of it loads, and saving one is a logged error that fails the save.  (b) Only the
+    evolver's table names it.  (c) A comment.
+    Answered 2026-12-21: (a).  A deprecated class the store holds that has no row in the table is listed before the
+    first batch with what else is wrong (Q20).  R10 stands: instances left behind aren't looked for.
+R21. A stored class made transient.  A transient object is never saved and refuses to load (CBaseObject::LoadManaged),
+    so a class that now calls Transient() has stored instances that can't be made into objects, and no rule can walk
+    them.  Transient objects are another plan's (TransientObjectsPlan.txt); this is only what the evolver does.  (a)
+    The class has a row, and a stock rule deletes its records with no object made, sets the pointers to them to NULL
+    through each record's stored list of what points to it, and takes its entry out of the schema.  (b) It is
+    forbidden: the class is deprecated first, and a transient class of that name comes a major version later.  (c)
+    Left to the transient plan.
+    Answered 2026-12-21: (a).  Making a stored class transient is a major version.  What it leans on: the stored list
+    of holders, which can miss some (S6's last note).
+R22. What an old pointer is in the map a rule is given.  A Ptr is a field of a CObject or a brief stack local, never
+    inside anything else (CLAUDE.md).  (a) The map holds the pointer as its record does, as the identifier: the
+    object's index and which embedded object.  A rule asks the map for it as a Ptr to follow it or to set a field, and
+    holds that on the stack only.  (b) The map is itself a transient CObject holding real Ptrs.
+    Answered 2026-12-21: (a).  So the map is a plain structure, holds nothing alive, and reading it loads nothing.
+R23. A new field a rule forgets.  S6 said it "holds what the object's Init gave it".  It doesn't: an object made for a
+    load is a copy of its class as its constructors leave it (CObjects::AllocateUninitialisedByClassName,
+    CConstructors::Construct), and its Init isn't called.  So a forgotten field holds what the constructors left.  Not
+    checked: whether what no constructor sets is zero.  S6 corrected.
+R24. Which batches must be durable.  R13's note had "only the last batch need be durable".  The first must be too,
+    before any other is written: it sets the mark, and without it a crash could leave rewritten records in a store
+    that opens as untouched.  S6 and R13 corrected.
+R25. Objects a rule makes during the run.  A split allocates new instances of a class as it is now (S6).  If the
+    evolver came to its list of that class's instances afterwards it would evolve them again, by the old schema.  So
+    it lists each changed class's instances before any rule runs, after the checks, and an object made during the run
+    counts as done.  What it costs: a pass over the store before the first batch, and an index kept for every instance
+    of a changed class.
+R26. A renamed class's number.  A class asks the store's schema for its number by name as it is registered (What it
+    becomes), and a renamed class is in the old schema under its old name, so it would be given a new number while its
+    records hold the old one.  So the evolver applies its table's renames to the schema it read before any class but a
+    built-in is registered, and the class takes its old number under its new name.
