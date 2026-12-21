@@ -1,6 +1,5 @@
 Status: in progress 2026-12-21 — steps 1 to 7 built, as the user asked (2026-12-21); 8 and 9 not started
 Next: step 8, the sweep, when the user asks for it
-Waiting on the user: question 1 at the end, where the transient check lives
 
 Transient tools: marking the survey's group 1 transient
 =======================================================
@@ -126,14 +125,10 @@ Answered (2026-12-21)
   2. CGlyph is marked with the fonts: a font holds its glyphs, and no font will ever be stored.
   3. CTileTextWriter is marked: it holds no text, only the layer it writes into, its font, a colour, a tab width and a
      lookup it makes again.  What it wrote is in its tile layer, which saves.
+  4. Step 7's check stays in TestLib, as AssertTransient.h (CheckTransientClass).  Its include of StandardLib's
+     Objects.h is TestLib's first, but it is a template only, so TestLib's library links nothing of StandardLib.
 
 
 Questions for the user
 ----------------------
-  1. Step 7's check, that a class is transient and its OP allocation the logged error, was TestWindowLib's own
-     template.  Six more suites need it, so it is now TestLib's AssertTransient.h (CheckTransientClass), which
-     TestWindowLib uses too.  That header includes StandardLib's Objects.h: TestLib's first.  It is a template only, so
-     TestLib's library still links nothing of StandardLib, and only suites that link StandardLib include it.
-       (a) Keep it in TestLib.  (Done meanwhile.)
-       (b) Put it in StandardLib, as test support beside the objects it checks.
-       (c) A copy in each of the seven suites, as TestWindowLib had: no new dependency, seven copies.
+  (None open.  Each is added as it comes up, with how it is done meanwhile.)
