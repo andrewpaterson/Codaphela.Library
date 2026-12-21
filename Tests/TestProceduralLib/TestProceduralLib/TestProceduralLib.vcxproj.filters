@@ -4,6 +4,9 @@
     <Filter Include="Source">
       <UniqueIdentifier>{E6394734-EDDF-4661-A853-017E4BEBC14A}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Output">
+      <UniqueIdentifier>{DB516EEC-669A-4449-BB68-B930436F62D1}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestProceduralLib.cpp">
@@ -91,6 +94,8 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <None Include="Log.txt" />
+    <None Include="Log.txt">
+      <Filter>Output</Filter>
+    </None>
   </ItemGroup>
 </Project>

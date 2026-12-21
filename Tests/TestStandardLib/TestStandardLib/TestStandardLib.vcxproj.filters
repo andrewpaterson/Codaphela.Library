@@ -106,6 +106,9 @@
     <Filter Include="Source\Object\Object\Free">
       <UniqueIdentifier>{31c9f2c8-fb73-4e0c-b9ec-a97da3c13943}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Output">
+      <UniqueIdentifier>{46987f75-a227-4bee-bb90-962b8c74702e}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestStandardLib.cpp">
@@ -427,7 +430,9 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <None Include="Log.txt" />
+    <None Include="Log.txt">
+      <Filter>Output</Filter>
+    </None>
     <None Include="DebugDefines.txt" />
   </ItemGroup>
   <ItemGroup>

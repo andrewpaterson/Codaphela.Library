@@ -17,6 +17,9 @@
     <Filter Include="Source\Parser">
       <UniqueIdentifier>{7db195a5-6b29-4e91-bf72-e70af7eaa064}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Output">
+      <UniqueIdentifier>{903892b3-2ba0-4fec-a658-1c7ec5220623}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestCppCompilerLib.cpp">
@@ -92,7 +95,9 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <None Include="Log.txt" />
+    <None Include="Log.txt">
+      <Filter>Output</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\SweepFixesPlan.txt">

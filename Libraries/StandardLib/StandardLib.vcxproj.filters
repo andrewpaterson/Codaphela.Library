@@ -82,13 +82,13 @@
     <Filter Include="Source\Object\Object\IO\Common">
       <UniqueIdentifier>{0eb65bc5-a348-49f9-926b-5ff4d16c4924}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Object\Object\Serilalisation">
+    <Filter Include="Source\Object\Object\Serialisation">
       <UniqueIdentifier>{2f3471e7-66c0-4e70-8671-64a056f51b83}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Object\Object\Serilalisation\Graph">
+    <Filter Include="Source\Object\Object\Serialisation\Graph">
       <UniqueIdentifier>{8705b1ae-591f-4793-92d8-06f3a04698bb}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Object\Object\Serilalisation\Indexed">
+    <Filter Include="Source\Object\Object\Serialisation\Indexed">
       <UniqueIdentifier>{302cf9ae-684d-4734-8ebb-e95c2596e133}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Object\Object\Distance">
@@ -301,16 +301,16 @@
       <Filter>Source\Object\Object\Source\Native</Filter>
     </ClInclude>
     <ClInclude Include="ObjectWriter.h">
-      <Filter>Source\Object\Object\Serilalisation</Filter>
+      <Filter>Source\Object\Object\Serialisation</Filter>
     </ClInclude>
     <ClInclude Include="ObjectReader.h">
-      <Filter>Source\Object\Object\Serilalisation</Filter>
+      <Filter>Source\Object\Object\Serialisation</Filter>
     </ClInclude>
     <ClInclude Include="ExternalObjectSerialiser.h">
-      <Filter>Source\Object\Object\Serilalisation\Graph</Filter>
+      <Filter>Source\Object\Object\Serialisation\Graph</Filter>
     </ClInclude>
     <ClInclude Include="SerialisedObject.h">
-      <Filter>Source\Object\Object\Serilalisation</Filter>
+      <Filter>Source\Object\Object\Serialisation</Filter>
     </ClInclude>
     <ClInclude Include="ObjectConverterNative.h">
       <Filter>Source\Object\Object\Source\Native</Filter>
@@ -319,7 +319,7 @@
       <Filter>Source\Object\Object\IO\Common</Filter>
     </ClInclude>
     <ClInclude Include="ObjectHeader.h">
-      <Filter>Source\Object\Object\Serilalisation</Filter>
+      <Filter>Source\Object\Object\Serialisation</Filter>
     </ClInclude>
     <ClInclude Include="ExternalObjectWriter.h">
       <Filter>Source\Object\Object\IO\Common</Filter>
@@ -340,7 +340,7 @@
       <Filter>Source\Object\Object\IO\Common</Filter>
     </ClInclude>
     <ClInclude Include="IndexNewOld.h">
-      <Filter>Source\Object\Object\Serilalisation</Filter>
+      <Filter>Source\Object\Object\Serialisation</Filter>
     </ClInclude>
     <ClInclude Include="ChunkFileSystemObjectReader.h">
       <Filter>Source\Object\Object\IO\ChunkFile</Filter>
@@ -352,10 +352,10 @@
       <Filter>Source\Object\Object\IO\File</Filter>
     </ClInclude>
     <ClInclude Include="DependentWriteObjects.h">
-      <Filter>Source\Object\Object\Serilalisation\Graph</Filter>
+      <Filter>Source\Object\Object\Serialisation\Graph</Filter>
     </ClInclude>
     <ClInclude Include="DependentWriteObject.h">
-      <Filter>Source\Object\Object\Serilalisation\Graph</Filter>
+      <Filter>Source\Object\Object\Serialisation\Graph</Filter>
     </ClInclude>
     <ClInclude Include="ArrayUnknownPtr.h">
       <Filter>Source\Object\Unknown\Allocation</Filter>
@@ -367,7 +367,7 @@
       <Filter>Source\Object\Object</Filter>
     </ClInclude>
     <ClInclude Include="DependentReadObjects.h">
-      <Filter>Source\Object\Object\Serilalisation</Filter>
+      <Filter>Source\Object\Object\Serialisation</Filter>
     </ClInclude>
     <ClInclude Include="ArrayObject.h">
       <Filter>Source\Object\Object\Collection\Array</Filter>
@@ -415,10 +415,10 @@
       <Filter>Source\Object\Object\Pointer</Filter>
     </ClInclude>
     <ClInclude Include="InternalObjectDeserialiser.h">
-      <Filter>Source\Object\Object\Serilalisation\Indexed</Filter>
+      <Filter>Source\Object\Object\Serialisation\Indexed</Filter>
     </ClInclude>
     <ClInclude Include="ExternalObjectDeserialiser.h">
-      <Filter>Source\Object\Object\Serilalisation\Graph</Filter>
+      <Filter>Source\Object\Object\Serialisation\Graph</Filter>
     </ClInclude>
     <ClInclude Include="Integer.h">
       <Filter>Source\Object\Object\Primitive</Filter>
@@ -490,13 +490,13 @@
       <Filter>Source\Object\Object\Primitive</Filter>
     </ClInclude>
     <ClInclude Include="InternalObjectSerialiser.h">
-      <Filter>Source\Object\Object\Serilalisation\Indexed</Filter>
+      <Filter>Source\Object\Object\Serialisation\Indexed</Filter>
     </ClInclude>
     <ClInclude Include="DependentReadPointer.h">
-      <Filter>Source\Object\Object\Serilalisation</Filter>
+      <Filter>Source\Object\Object\Serialisation</Filter>
     </ClInclude>
     <ClInclude Include="DependentReadObject.h">
-      <Filter>Source\Object\Object\Serilalisation</Filter>
+      <Filter>Source\Object\Object\Serialisation</Filter>
     </ClInclude>
     <ClInclude Include="UnmanagedClasses.h">
       <Filter>Source\Object\Class</Filter>
@@ -738,16 +738,16 @@
       <Filter>Source\Object\Object\Source\Native</Filter>
     </ClCompile>
     <ClCompile Include="ObjectReader.cpp">
-      <Filter>Source\Object\Object\Serilalisation</Filter>
+      <Filter>Source\Object\Object\Serialisation</Filter>
     </ClCompile>
     <ClCompile Include="ObjectWriter.cpp">
-      <Filter>Source\Object\Object\Serilalisation</Filter>
+      <Filter>Source\Object\Object\Serialisation</Filter>
     </ClCompile>
     <ClCompile Include="ExternalObjectSerialiser.cpp">
-      <Filter>Source\Object\Object\Serilalisation\Graph</Filter>
+      <Filter>Source\Object\Object\Serialisation\Graph</Filter>
     </ClCompile>
     <ClCompile Include="SerialisedObject.cpp">
-      <Filter>Source\Object\Object\Serilalisation</Filter>
+      <Filter>Source\Object\Object\Serialisation</Filter>
     </ClCompile>
     <ClCompile Include="ObjectSourceSimple.cpp">
       <Filter>Source\Object\Object\Source\Native</Filter>
@@ -756,7 +756,7 @@
       <Filter>Source\Object\Object\Source\Native</Filter>
     </ClCompile>
     <ClCompile Include="ObjectHeader.cpp">
-      <Filter>Source\Object\Object\Serilalisation</Filter>
+      <Filter>Source\Object\Object\Serialisation</Filter>
     </ClCompile>
     <ClCompile Include="ExternalObjectWriter.cpp">
       <Filter>Source\Object\Object\IO\Common</Filter>
@@ -777,7 +777,7 @@
       <Filter>Source\Object\Object\IO\Common</Filter>
     </ClCompile>
     <ClCompile Include="IndexNewOld.cpp">
-      <Filter>Source\Object\Object\Serilalisation</Filter>
+      <Filter>Source\Object\Object\Serialisation</Filter>
     </ClCompile>
     <ClCompile Include="ChunkFileSystemObjectReader.cpp">
       <Filter>Source\Object\Object\IO\ChunkFile</Filter>
@@ -789,16 +789,16 @@
       <Filter>Source\Object\Object\IO\File</Filter>
     </ClCompile>
     <ClCompile Include="DependentWriteObject.cpp">
-      <Filter>Source\Object\Object\Serilalisation\Graph</Filter>
+      <Filter>Source\Object\Object\Serialisation\Graph</Filter>
     </ClCompile>
     <ClCompile Include="DependentWriteObjects.cpp">
-      <Filter>Source\Object\Object\Serilalisation\Graph</Filter>
+      <Filter>Source\Object\Object\Serialisation\Graph</Filter>
     </ClCompile>
     <ClCompile Include="Null.cpp">
       <Filter>Source\Object\Object\Source</Filter>
     </ClCompile>
     <ClCompile Include="DependentReadObjects.cpp">
-      <Filter>Source\Object\Object\Serilalisation</Filter>
+      <Filter>Source\Object\Object\Serialisation</Filter>
     </ClCompile>
     <ClCompile Include="ArrayObject.cpp">
       <Filter>Source\Object\Object\Collection\Array</Filter>
@@ -849,10 +849,10 @@
       <Filter>Source\Object\Object\Pointer</Filter>
     </ClCompile>
     <ClCompile Include="InternalObjectDeserialiser.cpp">
-      <Filter>Source\Object\Object\Serilalisation\Indexed</Filter>
+      <Filter>Source\Object\Object\Serialisation\Indexed</Filter>
     </ClCompile>
     <ClCompile Include="ExternalObjectDeserialiser.cpp">
-      <Filter>Source\Object\Object\Serilalisation\Graph</Filter>
+      <Filter>Source\Object\Object\Serialisation\Graph</Filter>
     </ClCompile>
     <ClCompile Include="PrimitiveObject.cpp">
       <Filter>Source\Object\Object\Primitive</Filter>
@@ -909,13 +909,13 @@
       <Filter>Source\Object\Class</Filter>
     </ClCompile>
     <ClCompile Include="InternalObjectSerialiser.cpp">
-      <Filter>Source\Object\Object\Serilalisation\Indexed</Filter>
+      <Filter>Source\Object\Object\Serialisation\Indexed</Filter>
     </ClCompile>
     <ClCompile Include="DependentReadObject.cpp">
-      <Filter>Source\Object\Object\Serilalisation</Filter>
+      <Filter>Source\Object\Object\Serialisation</Filter>
     </ClCompile>
     <ClCompile Include="DependentReadPointer.cpp">
-      <Filter>Source\Object\Object\Serilalisation</Filter>
+      <Filter>Source\Object\Object\Serialisation</Filter>
     </ClCompile>
     <ClCompile Include="UnmanagedClasses.cpp">
       <Filter>Source\Object\Class</Filter>

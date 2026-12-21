@@ -62,6 +62,9 @@
     <Filter Include="Source\Image\Helper">
       <UniqueIdentifier>{4478508e-8652-4d2c-ad77-405d5e184458}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Output">
+      <UniqueIdentifier>{e98ebe3e-fe6f-43b0-8934-cdae1ac0e792}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestSupportLib.cpp">
@@ -395,7 +398,9 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <None Include="Log.txt" />
+    <None Include="Log.txt">
+      <Filter>Output</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <None Include="GeometricTodo.txt">

@@ -5,6 +5,9 @@
       <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
       <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
     </Filter>
+    <Filter Include="Output">
+      <UniqueIdentifier>{C3549415-55E2-4947-8450-FA81AA5EC176}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Player.cpp">
@@ -38,6 +41,8 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <None Include="Log.txt" />
+    <None Include="Log.txt">
+      <Filter>Output</Filter>
+    </None>
   </ItemGroup>
 </Project>

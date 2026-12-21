@@ -76,7 +76,7 @@
     <Filter Include="Source\Data\Array\Sorted">
       <UniqueIdentifier>{2f227715-abeb-4689-9d45-8fa38a6d84d7}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Construtor">
+    <Filter Include="Source\Constructor">
       <UniqueIdentifier>{546164f4-50b2-4d8b-a1d6-6219fb5039e9}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Data\Geometric">
@@ -235,6 +235,9 @@
     <Filter Include="Source\Data\Common">
       <UniqueIdentifier>{b7cac390-cea3-439d-a3c4-b86c776e2e9e}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Output">
+      <UniqueIdentifier>{39923292-7f0d-49f1-937a-a48528c8dc4d}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestBankMallocator.cpp">
@@ -376,7 +379,7 @@
       <Filter>Source\Data\Array\Sorted</Filter>
     </ClCompile>
     <ClCompile Include="TestConstructors.cpp">
-      <Filter>Source\Construtor</Filter>
+      <Filter>Source\Constructor</Filter>
     </ClCompile>
     <ClCompile Include="TestMemoryAllocator.cpp">
       <Filter>Source\Memory\Manager</Filter>
@@ -445,13 +448,13 @@
       <Filter>Source\Memory\Manager</Filter>
     </ClCompile>
     <ClCompile Include="TestConstructorCall.cpp">
-      <Filter>Source\Construtor</Filter>
+      <Filter>Source\Constructor</Filter>
     </ClCompile>
     <ClCompile Include="ConstructorsTestClasses.cpp">
-      <Filter>Source\Construtor</Filter>
+      <Filter>Source\Constructor</Filter>
     </ClCompile>
     <ClCompile Include="ConstructorCallTestClasses.cpp">
-      <Filter>Source\Construtor</Filter>
+      <Filter>Source\Constructor</Filter>
     </ClCompile>
     <ClCompile Include="ArrayTemplateTestClasses.cpp">
       <Filter>Source\Data\Array</Filter>
@@ -930,13 +933,13 @@
       <Filter>Source\File\Pack</Filter>
     </ClInclude>
     <ClInclude Include="ConstructorsTestClasses.h">
-      <Filter>Source\Construtor</Filter>
+      <Filter>Source\Constructor</Filter>
     </ClInclude>
     <ClInclude Include="TestTransactionHelper.h">
       <Filter>Source\Database</Filter>
     </ClInclude>
     <ClInclude Include="ConstructorCallTestClasses.h">
-      <Filter>Source\Construtor</Filter>
+      <Filter>Source\Constructor</Filter>
     </ClInclude>
     <ClInclude Include="ArrayTemplateTestClasses.h">
       <Filter>Source\Data\Array</Filter>
@@ -988,6 +991,8 @@
     <None Include="Third.xml">
       <Filter>Source\File\XML</Filter>
     </None>
-    <None Include="Log.txt" />
+    <None Include="Log.txt">
+      <Filter>Output</Filter>
+    </None>
   </ItemGroup>
 </Project>

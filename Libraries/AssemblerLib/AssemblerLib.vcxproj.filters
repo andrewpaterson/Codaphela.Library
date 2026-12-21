@@ -4,9 +4,6 @@
     <Filter Include="Source">
       <UniqueIdentifier>{aa6f3cab-ea9d-4adf-ae74-68bdfa99aed7}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header">
-      <UniqueIdentifier>{ccdcf2d3-d6e4-46b5-8106-5cd06711e416}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Docs\compiler\design">
       <UniqueIdentifier>{838e3459-82cc-4f7c-941d-4853b9186d04}</UniqueIdentifier>
     </Filter>
@@ -22,46 +19,46 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="AsmAssembler.h">
-      <Filter>Header</Filter>
+      <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="AsmChunks.h">
-      <Filter>Header</Filter>
+      <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="AsmDebugInfo.h">
-      <Filter>Header</Filter>
+      <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="AsmDebugProcessor.h">
-      <Filter>Header</Filter>
+      <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="AsmDebugRecords.h">
-      <Filter>Header</Filter>
+      <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="AsmErrors.h">
-      <Filter>Header</Filter>
+      <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="AsmLibrary.h">
-      <Filter>Header</Filter>
+      <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="AsmLineTable.h">
-      <Filter>Header</Filter>
+      <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="AsmLinker.h">
-      <Filter>Header</Filter>
+      <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="AsmObject.h">
-      <Filter>Header</Filter>
+      <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="AsmProfile.h">
-      <Filter>Header</Filter>
+      <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="AsmProfileCounter.h">
-      <Filter>Header</Filter>
+      <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="AsmSource.h">
-      <Filter>Header</Filter>
+      <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="AsmStackFrame.h">
-      <Filter>Header</Filter>
+      <Filter>Source</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
