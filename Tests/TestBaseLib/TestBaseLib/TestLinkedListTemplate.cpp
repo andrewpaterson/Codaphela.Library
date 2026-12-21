@@ -1,5 +1,6 @@
 #include "BaseLib/IntegerHelper.h"
 #include "BaseLib/LinkedListTemplate.h"
+#include "BaseLib/LinkedListTemplateFreeList.h"
 #include "BaseLib/DiskFile.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/GlobalMemory.h"
@@ -244,6 +245,71 @@ void TestLinkedListTemplateMoveTo(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestLinkedListTemplateFreeList(int iChunkSize)
+{
+	CLinkedListTemplateFreeList<int64>	cList;
+	int64*								pll1;
+	int64*								pll2;
+	int64*								pll3;
+	int64*								pll4;
+	int64*								pll;
+	int									i;
+
+	if (iChunkSize == 0)
+	{
+		cList.Init();
+	}
+	else
+	{
+		cList.Init(iChunkSize);
+	}
+	AssertSize(0, cList.NumElements());
+	AssertNull(cList.GetHead());
+
+	pll2 = cList.InsertAfterTail();
+	*pll2 = 2;
+	pll4 = cList.InsertAfterTail();
+	*pll4 = 4;
+	pll1 = cList.InsertBeforeHead();
+	*pll1 = 1;
+	pll3 = cList.InsertAfterNode(pll2);
+	*pll3 = 3;
+	AssertSize(4, cList.NumElements());
+
+	pll = cList.GetHead();
+	for (i = 1; i <= 4; i++)
+	{
+		AssertNotNull(pll);
+		AssertLong(i, *pll);
+		pll = cList.GetNext(pll);
+	}
+	AssertNull(pll);
+	AssertPointer(pll4, cList.GetTail());
+	AssertPointer(pll3, cList.GetPrev(pll4));
+
+	cList.Remove(pll2);
+	AssertSize(3, cList.NumElements());
+	AssertPointer(pll3, cList.GetNext(pll1));
+	AssertPointer(pll1, cList.GetPrev(pll3));
+
+	//More elements than a chunk holds.
+	for (i = 5; i <= 20; i++)
+	{
+		pll = cList.InsertAfterTail();
+		*pll = i;
+	}
+	AssertSize(19, cList.NumElements());
+	AssertLong(20, *cList.GetTail());
+	AssertLong(1, *cList.GetHead());
+
+	cList.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestLinkedListTemplate(void)
 {
 	BeginTests();
@@ -253,6 +319,8 @@ void TestLinkedListTemplate(void)
 	TestLinkedListTemplateByteSize();
 	TestLinkedListTemplateWrite();
 	TestLinkedListTemplateMoveTo();
+	TestLinkedListTemplateFreeList(0);
+	TestLinkedListTemplateFreeList(4);
 
 	MemoryKill();
 	TestStatistics();

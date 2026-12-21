@@ -1,6 +1,7 @@
 #include "BaseLib/MapBlock.h"
 #include "BaseLib/MapIndexAccess.h"
 #include "BaseLib/MapMapAccess.h"
+#include "BaseLib/MapMapIterator.h"
 #include "BaseLib/SystemAllocator.h"
 #include "BaseLib/CountingAllocator.h"
 #include "BaseLib/IntegerHelper.h"
@@ -799,6 +800,77 @@ void TestMapBlockIterate(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestMapBlockMapIterator(void)
+{
+	CMapBlock			cMap;
+	CMapMapAccess		cAccess;
+	CMapMapIterator		cIter;
+	CMapIterator*		pcIter;
+	char*				szData;
+	size				uiDataSize;
+	size				uiKeySize;
+	char				acKey[MAX_KEY_SIZE];
+
+	cMap.Init();
+	cAccess.Init(&cMap);
+
+	cIter.Init(&cMap);
+	AssertNull(cIter.Iterate());
+	cIter.Kill();
+
+	cAccess.PutStringString("Retro", "Evolved");
+	cAccess.PutStringString("ABC", "XYZ");
+	cAccess.PutStringString("Blame", "Canada");
+
+	//The map's order, each key copied into the room given and its size returned.
+	cIter.Init(&cMap);
+	memset(acKey, 0, MAX_KEY_SIZE);
+	szData = (char*)cIter.Iterate(&uiDataSize, acKey, &uiKeySize, MAX_KEY_SIZE);
+	AssertString("XYZ", szData);
+	AssertSize(4, uiDataSize);
+	AssertSize(3, uiKeySize);
+	AssertString("ABC", acKey);
+	szData = (char*)cIter.Iterate(&uiDataSize, acKey, &uiKeySize, MAX_KEY_SIZE);
+	AssertString("Canada", szData);
+	AssertSize(7, uiDataSize);
+	AssertSize(5, uiKeySize);
+	AssertString("Blame", acKey);
+	szData = (char*)cIter.Iterate(&uiDataSize, acKey, &uiKeySize, MAX_KEY_SIZE);
+	AssertString("Evolved", szData);
+	AssertSize(8, uiDataSize);
+	AssertSize(5, uiKeySize);
+	AssertString("Retro", acKey);
+	AssertNull(cIter.Iterate(&uiDataSize, acKey, &uiKeySize, MAX_KEY_SIZE));
+	cIter.Kill();
+
+	//A key longer than the room given is cut to fit; the size returned is the whole key's.
+	cIter.Init(&cMap);
+	memset(acKey, 0, MAX_KEY_SIZE);
+	szData = (char*)cIter.Iterate(NULL, acKey, &uiKeySize, 2);
+	AssertString("XYZ", szData);
+	AssertString("AB", acKey);
+	AssertSize(3, uiKeySize);
+	szData = (char*)cIter.Iterate();
+	AssertString("Canada", szData);
+	cIter.Kill();
+
+	//Made by the map's access as a CMapIterator.  CMapIterator declares Iterate private, so it is called on the
+	//class made.
+	pcIter = cAccess.CreateIterator();
+	AssertNotNull(pcIter);
+	szData = (char*)((CMapMapIterator*)pcIter)->Iterate();
+	AssertString("XYZ", szData);
+	cAccess.FreeIterator(pcIter);
+
+	cAccess.Kill();
+	cMap.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestMapBlock(void)
 {
 	BeginTests();
@@ -814,6 +886,7 @@ void TestMapBlock(void)
 	TestMapBlockPutDifferenceSizeDuplicates();
 	TestMapBlockDataFree();
 	TestMapBlockIterate();
+	TestMapBlockMapIterator();
 
 	MemoryKill();
 	TestStatistics();

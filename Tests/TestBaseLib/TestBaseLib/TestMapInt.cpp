@@ -1,5 +1,7 @@
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/MapIntInt.h"
+#include "BaseLib/MapIntString.h"
+#include "BaseLib/MapPrimitiveTemplate.h"
 #include "TestLib/Assert.h"
 
 
@@ -181,6 +183,122 @@ void TestMapIntInt(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestMapIntString(void)
+{
+	CMapIntString	cMap;
+
+	cMap.Init();
+	AssertSize(0, cMap.NumElements());
+	AssertNull(cMap.Get(1));
+
+	AssertTrue(cMap.Put(3, "Three"));
+	AssertTrue(cMap.Put(-1, "Minus one"));
+	AssertTrue(cMap.Put(7, ""));
+	AssertSize(3, cMap.NumElements());
+	AssertString("Three", cMap.Get(3));
+	AssertString("Minus one", cMap.Get(-1));
+	AssertString("", cMap.Get(7));
+	AssertNull(cMap.Get(4));
+	AssertTrue(cMap.HasKey(-1));
+	AssertFalse(cMap.HasKey(4));
+
+	//Overwriting replaces the text with a copy of the new one, longer or shorter.
+	AssertTrue(cMap.Put(3, "Three, and a good deal longer than before"));
+	AssertSize(3, cMap.NumElements());
+	AssertString("Three, and a good deal longer than before", cMap.Get(3));
+	AssertTrue(cMap.Put(3, "3"));
+	AssertSize(3, cMap.NumElements());
+	AssertString("3", cMap.Get(3));
+	AssertString("Minus one", cMap.Get(-1));
+	AssertString("", cMap.Get(7));
+
+	AssertTrue(cMap.Remove(-1));
+	AssertSize(2, cMap.NumElements());
+	AssertNull(cMap.Get(-1));
+	AssertFalse(cMap.Remove(-1));
+	AssertString("3", cMap.Get(3));
+
+	cMap.Kill();
+}
+
+
+struct STestMapPrimitiveValue
+{
+	int32	iA;
+	int64	lliB;
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMapPrimitiveTemplate(void)
+{
+	CMapPrimitiveTemplate<uint16, STestMapPrimitiveValue>	cMap;
+	STestMapPrimitiveValue									sValue;
+	STestMapPrimitiveValue*									psValue;
+
+	cMap.Init(true);
+	AssertSize(0, cMap.NumElements());
+	AssertNull(cMap.Get(10));
+	AssertFalse(cMap.HasKey(10));
+
+	sValue.iA = 1;
+	sValue.lliB = 1000000000000LL;
+	AssertTrue(cMap.Put(10, &sValue));
+
+	psValue = cMap.Put(0xFFFF);
+	AssertNotNull(psValue);
+	psValue->iA = 2;
+	psValue->lliB = -2;
+
+	sValue.iA = 3;
+	sValue.lliB = 3;
+	AssertTrue(cMap.Put(0x0100, &sValue));
+	AssertSize(3, cMap.NumElements());
+
+	psValue = cMap.Get(10);
+	AssertNotNull(psValue);
+	AssertInt(1, psValue->iA);
+	AssertLong(1000000000000LL, psValue->lliB);
+	psValue = cMap.Get(0xFFFF);
+	AssertNotNull(psValue);
+	AssertInt(2, psValue->iA);
+	AssertLong(-2, psValue->lliB);
+	psValue = cMap.Get(0x0100);
+	AssertNotNull(psValue);
+	AssertInt(3, psValue->iA);
+	AssertNull(cMap.Get(0x0001));
+	AssertTrue(cMap.HasKey(0xFFFF));
+
+	//The key is its value's bytes, so 0x0100 and 0x0001 are different keys.
+	sValue.iA = 4;
+	sValue.lliB = 4;
+	AssertTrue(cMap.Put(0x0001, &sValue));
+	AssertSize(4, cMap.NumElements());
+	AssertInt(3, cMap.Get(0x0100)->iA);
+	AssertInt(4, cMap.Get(0x0001)->iA);
+
+	//Overwriting a key keeps one entry with the new value.
+	sValue.iA = 5;
+	AssertTrue(cMap.Put(10, &sValue));
+	AssertSize(4, cMap.NumElements());
+	AssertInt(5, cMap.Get(10)->iA);
+
+	AssertTrue(cMap.Remove(0xFFFF));
+	AssertFalse(cMap.HasKey(0xFFFF));
+	AssertFalse(cMap.Remove(0xFFFF));
+	AssertSize(3, cMap.NumElements());
+
+	cMap.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestMapInt(void)
 {
 	BeginTests();
@@ -188,6 +306,8 @@ void TestMapInt(void)
 
 	TestMapIntTemplate();
 	TestMapIntInt();
+	TestMapIntString();
+	TestMapPrimitiveTemplate();
 
 	MemoryKill();
 	TestStatistics();

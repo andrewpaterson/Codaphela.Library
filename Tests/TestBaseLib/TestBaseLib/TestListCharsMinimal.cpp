@@ -47,12 +47,66 @@ void TestListCharsMinimalStuff(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestListTemplateMinimal(void)
+{
+	CListTemplateMinimal<int32>*	pcList;
+	int32							ai1[] = {1, 2, 3};
+	int32							ai2[] = {40};
+	int32							ai3[] = {500, 600};
+	int32*							pi;
+	size							uiSize;
+	size							uiRowLength;
+
+	uiRowLength = sizeof(ai1) + sizeof(ai2) + sizeof(ai3);
+	pcList = (CListTemplateMinimal<int32>*)malloc(CListTemplateMinimal<int32>::TotalSize(3, uiRowLength));
+	pcList->Init(3, uiRowLength);
+	AssertSize(0, pcList->NumElements());
+	AssertSize(3, pcList->AllocatedElements());
+
+	pi = pcList->Add(ai1, sizeof(ai1));
+	AssertSize(1, pcList->NumElements());
+	AssertInt(1, pi[0]);
+	AssertInt(3, pi[2]);
+	pcList->Add(ai2, sizeof(ai2));
+	pcList->Add(ai3, sizeof(ai3));
+	AssertSize(3, pcList->NumElements());
+
+	//Each element is a copy, its size the bytes added.
+	pi = pcList->Get(0, &uiSize);
+	AssertSize(sizeof(ai1), uiSize);
+	AssertInt(1, pi[0]);
+	AssertInt(2, pi[1]);
+	AssertInt(3, pi[2]);
+	AssertFalse(pi == ai1);
+	pi = pcList->Get(1, &uiSize);
+	AssertSize(sizeof(ai2), uiSize);
+	AssertInt(40, pi[0]);
+	pi = pcList->Get(2, &uiSize);
+	AssertSize(sizeof(ai3), uiSize);
+	AssertInt(500, pi[0]);
+	AssertInt(600, pi[1]);
+
+	//The elements lie one after another.
+	AssertPointer(pcList->Get(0) + 3, pcList->Get(1));
+	AssertPointer(pcList->Get(1) + 1, pcList->Get(2));
+
+	pcList->Kill();
+	AssertSize(0, pcList->NumElements());
+	free(pcList);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestListCharsMinimal(void)
 {
 	BeginTests();
 	MemoryInit();
 
 	TestListCharsMinimalStuff();
+	TestListTemplateMinimal();
 
 	MemoryKill();
 	TestStatistics();

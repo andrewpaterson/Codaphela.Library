@@ -11,6 +11,7 @@
 #include "BaseLib/DataOrderers.h"
 #include "BaseLib/FileBasic.h"
 #include "BaseLib/MemoryAllocator.h"
+#include "BaseLib/IndexTreeRecursor.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertStatistics.h"
 #include "TestIndexTreeObject.h"
@@ -2324,6 +2325,160 @@ void TestIndexTreeMemoryPutResize(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void IndexTreeMemoryKeysInOrder(CIndexTreeMemory* pcIndex, CChars* psz)
+{
+	SIndexTreeMemoryUnsafeIterator	sIter;
+	uint8							auiKey[8];
+	size							uiKeySize;
+	void*							pvData;
+	size							uiDataSize;
+	bool							bExists;
+
+	bExists = pcIndex->StartIteration(&sIter, auiKey, &uiKeySize, 8, &pvData, &uiDataSize);
+	while (bExists)
+	{
+		psz->Append((const char*)auiKey, uiKeySize);
+		psz->Append(' ');
+		bExists = pcIndex->Iterate(&sIter, auiKey, &uiKeySize, 8, &pvData, &uiDataSize);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeMemoryKeyReverse(void)
+{
+	CIndexTreeMemory	cForward;
+	CIndexTreeMemory	cReverse;
+	CIndexTreeMemory*	apcIndex[2];
+	CIndexTreeMemory*	pcIndex;
+	size				i;
+	int32				iData;
+	size				uiDataSize;
+	CChars				sz;
+
+	cForward.Init(IKR_No);
+	cReverse.Init(IKR_Yes);
+	AssertInt(IKR_No, cForward.ReverseKeys());
+	AssertInt(IKR_Yes, cReverse.ReverseKeys());
+
+	apcIndex[0] = &cForward;
+	apcIndex[1] = &cReverse;
+	for (i = 0; i < 2; i++)
+	{
+		pcIndex = apcIndex[i];
+		iData = 1;
+		pcIndex->Put((uint8*)"ab", 2, &iData, sizeof(int32));
+		iData = 2;
+		pcIndex->Put((uint8*)"ba", 2, &iData, sizeof(int32));
+		iData = 3;
+		pcIndex->Put((uint8*)"b", 1, &iData, sizeof(int32));
+		AssertSize(3, pcIndex->NumElements());
+
+		//Either way the keys are the keys put.
+		AssertTrue(pcIndex->Get((uint8*)"ab", 2, &iData, &uiDataSize, sizeof(int32)));
+		AssertInt(1, iData);
+		AssertTrue(pcIndex->Get((uint8*)"ba", 2, &iData, &uiDataSize, sizeof(int32)));
+		AssertInt(2, iData);
+		AssertTrue(pcIndex->Get((uint8*)"b", 1, &iData, &uiDataSize, sizeof(int32)));
+		AssertInt(3, iData);
+		AssertFalse(pcIndex->Get((uint8*)"a", 1, &iData, &uiDataSize, sizeof(int32)));
+	}
+
+	//A reversed tree is ordered by its keys read from their last byte.
+	sz.Init();
+	IndexTreeMemoryKeysInOrder(&cForward, &sz);
+	AssertString("ab b ba ", sz.Text());
+	sz.Kill();
+
+	sz.Init();
+	IndexTreeMemoryKeysInOrder(&cReverse, &sz);
+	AssertString("ba b ab ", sz.Text());
+	sz.Kill();
+
+	cReverse.Kill();
+	cForward.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeMemoryRecursor(void)
+{
+	CTestIndexTreeMemory	cIndex;
+	CIndexTreeRecursor		cCursor;
+	CIndexTreeNodeMemory*	pcRoot;
+	CIndexTreeNodeMemory*	pcA;
+	CIndexTreeNodeMemory*	pcAB;
+	char					acKey[128];
+	size					uiKeySize;
+	int32					iData;
+	size					i;
+
+	cIndex.Init();
+	iData = 1;
+	cIndex.Put((uint8*)"ab", 2, &iData, sizeof(int32));
+	pcRoot = cIndex.GetRoot();
+	pcA = cIndex.GetNode((uint8*)"a", 1);
+	pcAB = cIndex.GetNode((uint8*)"ab", 2);
+	AssertNotNull(pcA);
+	AssertNotNull(pcAB);
+
+	cCursor.Init(pcRoot);
+	AssertPointer(pcRoot, cCursor.GetNode());
+	AssertSize(0, cCursor.GetKeySize());
+
+	//Each Push moves to a child and adds its byte to the key.
+	cCursor.Push(pcA, 'a');
+	AssertPointer(pcA, cCursor.GetNode());
+	AssertSize(1, cCursor.GetKeySize());
+	cCursor.Push(pcAB, 'b');
+	AssertPointer(pcAB, cCursor.GetNode());
+	AssertSize(2, cCursor.GetKeySize());
+	memset(acKey, 0, 128);
+	cCursor.GetKey(acKey, &uiKeySize);
+	AssertSize(2, uiKeySize);
+	AssertString("ab", acKey);
+
+	//Each Pop takes the last byte off the key, and an empty key stays empty.
+	cCursor.Pop();
+	AssertSize(1, cCursor.GetKeySize());
+	memset(acKey, 0, 128);
+	cCursor.GetKey(acKey, &uiKeySize);
+	AssertSize(1, uiKeySize);
+	AssertString("a", acKey);
+	cCursor.Pop();
+	AssertSize(0, cCursor.GetKeySize());
+	cCursor.Pop();
+	AssertSize(0, cCursor.GetKeySize());
+
+	//The key grows past its first chunk.
+	for (i = 0; i < 100; i++)
+	{
+		cCursor.Push(pcAB, (uint8)('a' + (i % 26)));
+	}
+	AssertSize(100, cCursor.GetKeySize());
+	memset(acKey, 0, 128);
+	cCursor.GetKey(acKey, &uiKeySize);
+	AssertSize(100, uiKeySize);
+	for (i = 0; i < 100; i++)
+	{
+		AssertChar((char)('a' + (i % 26)), acKey[i]);
+	}
+
+	cCursor.Kill();
+	cIndex.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestIndexTreeMemory(void)
 {
 
@@ -2365,6 +2520,8 @@ void TestIndexTreeMemory(void)
 	TestIndexTreeMemoryComplexMemoryAllocatorLittleEndian();
 	TestIndexTreeMemoryComplexMemoryAllocatorBigEndian();
 	TestIndexTreeMemoryPutResize();
+	TestIndexTreeMemoryKeyReverse();
+	TestIndexTreeMemoryRecursor();
 
 	DataOrderersKill();
 	MemoryKill();

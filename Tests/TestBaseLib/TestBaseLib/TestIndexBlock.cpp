@@ -10,6 +10,8 @@
 #include "BaseLib/LocalMallocatorConstructors.h"
 #include "BaseLib/DataOrderers.h"
 #include "BaseLib/IndexPrimitiveTemplate.h"
+#include "BaseLib/IndexPrimitiveBlock.h"
+#include "BaseLib/IndexStringBlock.h"
 #include "BaseLib/FileBasic.h"
 #include "TestLib/Words.h"
 #include "TestLib/Assert.h"
@@ -678,6 +680,131 @@ void TestIndexBlockPrimitiveTemplate(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestIndexBlockPrimitiveBlock(void)
+{
+	CIndexPrimitiveBlock<int32>			cIndex;
+	char*								szData;
+	size								uiDataSize;
+	SIndexTreeMemoryUnsafeIterator		sIter;
+	int32								iKey;
+	bool								bExists;
+	int32								iKeySum;
+	size								uiDataSizeSum;
+
+	cIndex.Init();
+	AssertSize(0, cIndex.NumElements());
+	AssertNull(cIndex.Get(1));
+	AssertFalse(cIndex.HasKey(1));
+
+	//Each key's data has its own size.
+	AssertTrue(cIndex.Put(1, (void*)"One", 4));
+	AssertTrue(cIndex.Put(-20, (void*)"Minus twenty", 13));
+	szData = (char*)cIndex.Put(300, 6);
+	AssertNotNull(szData);
+	memcpy(szData, "Three", 6);
+	AssertSize(3, cIndex.NumElements());
+
+	AssertString("One", (char*)cIndex.Get(1));
+	AssertTrue(cIndex.Get(-20, (void**)&szData, &uiDataSize));
+	AssertString("Minus twenty", szData);
+	AssertSize(13, uiDataSize);
+	AssertString("Three", (char*)cIndex.Get(300));
+	AssertSize(6, cIndex.DataSize(300));
+	AssertNull(cIndex.Get(2));
+	AssertFalse(cIndex.Get(2, (void**)&szData, &uiDataSize));
+	AssertTrue(cIndex.HasKey(-20));
+
+	//A key put again takes the new data and its size.
+	AssertTrue(cIndex.Put(1, (void*)"Uno, again", 11));
+	AssertSize(3, cIndex.NumElements());
+	AssertString("Uno, again", (char*)cIndex.Get(1));
+	AssertSize(11, cIndex.DataSize(1));
+
+	iKeySum = 0;
+	uiDataSizeSum = 0;
+	bExists = cIndex.StartIteration(&sIter, (void**)&szData, &uiDataSize, &iKey);
+	while (bExists)
+	{
+		iKeySum += iKey;
+		uiDataSizeSum += uiDataSize;
+		AssertString((char*)cIndex.Get(iKey), szData);
+		bExists = cIndex.Iterate(&sIter, (void**)&szData, &uiDataSize, &iKey);
+	}
+	AssertInt(1 - 20 + 300, iKeySum);
+	AssertSize(11 + 13 + 6, uiDataSizeSum);
+
+	AssertTrue(cIndex.Remove(-20));
+	AssertFalse(cIndex.HasKey(-20));
+	AssertFalse(cIndex.Remove(-20));
+	AssertSize(2, cIndex.NumElements());
+	AssertString("Three", (char*)cIndex.Get(300));
+
+	cIndex.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexBlockStringBlock(void)
+{
+	CIndexStringBlock	cIndex;
+	char*				szData;
+	size				uiDataSize;
+	char				szKey[] = "Interstellar";
+	char				szLongKey[] = "Interstellar travel";
+
+	cIndex.Init();
+	AssertSize(0, cIndex.NumElements());
+	AssertNull(cIndex.Get("Inter"));
+
+	AssertTrue(cIndex.Put("Inter", (void*)"Between", 8));
+	AssertTrue(cIndex.Put("Interstellar", (void*)"Between stars", 14));
+	szData = (char*)cIndex.Put("Intra", 7);
+	AssertNotNull(szData);
+	memcpy(szData, "Within", 7);
+	AssertSize(3, cIndex.NumElements());
+
+	AssertString("Between", (char*)cIndex.Get("Inter"));
+	AssertString("Between stars", (char*)cIndex.Get("Interstellar"));
+	AssertTrue(cIndex.Get("Intra", (void**)&szData, &uiDataSize));
+	AssertString("Within", szData);
+	AssertSize(7, uiDataSize);
+	AssertNull(cIndex.Get("Int"));
+	AssertNull(cIndex.Get("Interstellar travel"));
+	AssertTrue(cIndex.HasKey("Intra"));
+	AssertFalse(cIndex.HasKey("Intr"));
+
+	//The last character, inclusive, ends the key before the string's end.
+	AssertString("Between", (char*)cIndex.Get(szKey, &szKey[4]));
+	AssertTrue(cIndex.HasKey(szKey, &szKey[4]));
+	AssertFalse(cIndex.HasKey(szKey, &szKey[5]));
+
+	//The longest key that starts the text given.
+	AssertString("Between stars", (char*)cIndex.GetLongestPartial(szLongKey));
+	AssertString("Between", (char*)cIndex.GetLongestPartial("Interplanetary"));
+	AssertTrue(cIndex.GetLongestPartial(szLongKey, (void**)&szData, &uiDataSize));
+	AssertString("Between stars", szData);
+	AssertSize(14, uiDataSize);
+	AssertString("Between", (char*)cIndex.GetLongestPartial(szLongKey, &szLongKey[8]));
+	AssertNull(cIndex.GetLongestPartial("Outer"));
+
+	AssertTrue(cIndex.Remove(szKey, &szKey[4]));
+	AssertFalse(cIndex.HasKey("Inter"));
+	AssertString("Between stars", (char*)cIndex.Get("Interstellar"));
+	AssertString("Between stars", (char*)cIndex.GetLongestPartial(szLongKey));
+	AssertNull(cIndex.GetLongestPartial("Interplanetary"));
+	AssertSize(2, cIndex.NumElements());
+
+	cIndex.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestIndexBlock(void)
 {
 	BeginTests();
@@ -694,6 +821,8 @@ void TestIndexBlock(void)
 	TestIndexBlockDataFree();
 	TestIndexBlockIterate();
 	TestIndexBlockPrimitiveTemplate();
+	TestIndexBlockPrimitiveBlock();
+	TestIndexBlockStringBlock();
 
 	DataOrderersKill();
 	MemoryKill();
