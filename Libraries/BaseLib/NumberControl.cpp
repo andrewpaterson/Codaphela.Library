@@ -35,7 +35,7 @@ char gsz_pi[] = "3.1415926535897932384626433832795028841971693993751058209749445
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void NumberInit(size uiScratchPadSize)
+void NumberInit(lsize uiScratchPadSize)
 {
 	gbNumberControl = true;
 	gcNumberControl.Init(uiScratchPadSize);
@@ -67,7 +67,7 @@ bool FailNumberControlInitialised(char* szMethod)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CNumberControl::Init(size uiScratchPadSize)
+void CNumberControl::Init(lsize uiScratchPadSize)
 {
 	mcScratchPad.Init(uiScratchPadSize);
 	mc_pi.Init(gsz_pi);

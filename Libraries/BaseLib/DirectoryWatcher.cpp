@@ -56,7 +56,7 @@ bool CDirectoryWatcher::Init(void)
 // to lose them).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CDirectoryWatcher::Init(size uiBufferSize)
+bool CDirectoryWatcher::Init(lsize uiBufferSize)
 {
 	mcMutex.Init();
 	mpvNative = NULL;

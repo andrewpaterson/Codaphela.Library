@@ -90,14 +90,14 @@ protected:
 	CDirectoryWatcherPaths	mcChanged;			//Changed paths, each once, until taken.
 	bool					mbLost;				//Changes were lost since the last take.
 	bool					mbStop;				//The thread is to stop.
-	size					muiBufferSize;		//Bytes of each folder's notification buffer (Windows).
+	lsize					muiBufferSize;		//Bytes of each folder's notification buffer (Windows); 64KB is past a 16 bit size.
 	size					muiWatched;			//How many folders the thread watches, for the user to ask.
 	size					muiTracked;			//And how many files it tracks.
 	size					muiCompares;		//How many compares it has made, so the user can wait for one.
 
 public:
 	bool					Init(void);
-	bool					Init(size uiBufferSize);
+	bool					Init(lsize uiBufferSize);
 	void					Kill(void);
 
 	void					Watch(const char* szDirectory);
