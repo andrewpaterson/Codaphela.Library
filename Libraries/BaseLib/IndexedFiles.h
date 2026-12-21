@@ -62,6 +62,7 @@ public:
 	size			NumFiles(void) const;
 
 	bool			Read(CFileDataIndex* pcDataIndex, void* pvData);
+	bool			ReadPart(CFileDataIndex* pcDataIndex, void* pvData, lsize uiMaxSize);
 	bool			Delete(CFileDataIndex* pcDataIndex);
 	CFileDataIndex	WriteNew(const void* pvData, lsize iDataSize);
 	bool			WriteExisting(CFileDataIndex* pcDataIndex, const void* pvData, lsize iDataSize);

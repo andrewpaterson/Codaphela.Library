@@ -18,13 +18,8 @@ A record of a new size gets a new slot at the end of the file for that size, and
 ([`CIndexedFiles`] says why the files only grow).  Everything that touches a file needs the durable file controller's
 bracket open.
 
-Two traps in the reading and writing:
-
-- GetData reads a record that isn't cached and can't be (no cache, or too big for it) whole into the caller's buffer,
-  ignoring the most it was told to copy.  [`CNamedIndexedData::GetWithName`] and the other Gets beside it first read
-  into a 2 KB buffer, so a record larger than the whole data cache overruns it.
-- SetData returns true if any of its steps succeeded, and Flush and eviction mark a record clean even when writing it
-  failed, so a failed write can go unreported.
+A trap in the writing: SetData returns true if any of its steps succeeded, and Flush and eviction mark a record clean
+even when writing it failed, so a failed write can go unreported.
 
 ### [`CIndexedFilesEvicting::mcDataCache`]
 
@@ -67,10 +62,12 @@ Kills the cache and the record files.
 
 Copies the record pcDescriptor describes into pvData.  From the cache if it is there; otherwise, if it fits the
 cache, it reads the slot into a new cache block, copies it and tells the owner where it is cached
-(UpdateDescriptorCache).  A record that can't be cached is read straight into pvData.
+(UpdateDescriptorCache).  A record that can't be cached (no cache, or too big for it) is read straight from its file
+into pvData: whole ([`CIndexedFiles::Read`]) if pvData has room for it, else only its first uiMaxDataSize bytes
+([`CIndexedFiles::ReadPart`]).  [`CNamedIndexedData::GetWithName`] and the other Gets beside it first read into a
+2 KB buffer and read again if the record was bigger, so they rely on this.
 
-- `uiMaxDataSize`: the most bytes copied from the cache, 0 for all.  A record read straight from its file is read
-  whole whatever this says, so pvData must hold it all.
+- `uiMaxDataSize`: the most bytes copied, 0 for all.
 - Returns: false if the slot can't be read, or the cache can't give a block for a record that fits it.
 
 ### [`CIndexedFilesEvicting::SetData`]

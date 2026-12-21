@@ -81,6 +81,13 @@ Reads the record in slot iIndex, or iCount records from it, into pvData, which m
 
 - Returns: false if iCount is 0, the slots run past the count of slots, or the read fails.
 
+### [`CIndexedFile::ReadPart`]
+
+Reads the first uiMaxSize bytes of the record in slot iIndex into pvData, or the whole record if uiMaxSize is 0 or
+at least the slot's size.  [`CIndexedFiles::ReadPart`] calls it, for a caller with room for only part of a record.
+
+- Returns: false if iIndex is past the count of slots or the read fails.
+
 ### [`CIndexedFile::Delete`]
 
 Empties the slot iIndex, or iCount slots from it: fills them with [`INDEX_FILE_EMPTY_CHAR`] bytes, 2 KB at a time.

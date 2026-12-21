@@ -597,6 +597,24 @@ bool CIndexedFiles::Read(CFileDataIndex* pcDataIndex, void* pvData)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+bool CIndexedFiles::ReadPart(CFileDataIndex* pcDataIndex, void* pvData, lsize uiMaxSize)
+{
+	CIndexedFile*	pcIndexedFile;
+
+	pcIndexedFile = GetFile(pcDataIndex->muiFile);
+	if (!pcIndexedFile)
+	{
+		return false;
+	}
+
+	return pcIndexedFile->ReadPart(pcDataIndex->muiIndex, pvData, uiMaxSize);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 bool CIndexedFiles::Delete(CFileDataIndex* pcDataIndex)
 {
 	CIndexedFile*	pcIndexedFile;

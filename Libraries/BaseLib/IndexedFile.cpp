@@ -22,6 +22,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #include "DataTypes.h"
 #include "StackMemory.h"
+#include "MapHelper.h"
 #include "IndexedFile.h"
 #include "ArrayBit.h"
 
@@ -211,6 +212,33 @@ bool CIndexedFile::Read(filePos iIndex, void* pvData, lsize uiCount)
 	iPosition = iIndex * muiDataSize;
 	iRead = mcFile.Read(EFSO_SET, iPosition, pvData, muiDataSize, uiCount);
 	return iRead == uiCount;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIndexedFile::ReadPart(filePos iIndex, void* pvData, lsize uiMaxSize)
+{
+	lsize		iRead;
+	filePos		iPosition;
+	lsize		uiSize;
+
+	if (iIndex + 1 > miNumDatas)
+	{
+		return false;
+	}
+
+	uiSize = MinDataSize(muiDataSize, uiMaxSize);
+	if (uiSize == 0)
+	{
+		return true;
+	}
+
+	iPosition = iIndex * muiDataSize;
+	iRead = mcFile.Read(EFSO_SET, iPosition, pvData, uiSize, 1);
+	return iRead == 1;
 }
 
 

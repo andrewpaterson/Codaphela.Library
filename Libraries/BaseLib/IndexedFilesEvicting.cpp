@@ -104,8 +104,16 @@ bool CIndexedFilesEvicting::GetData(OIndex oi, CIndexedDataDescriptor* pcExistin
 		}
 		else
 		{
+			//Too large to cache (or not caching): read only what the caller has room for.
 			cDataIndex = pcExistingDescriptor->GetFileDataIndex();
-			return mcDataFiles.Read(&cDataIndex, pvData);
+			if (MinDataSize(uiDataSize, uiMaxDataSize) == uiDataSize)
+			{
+				return mcDataFiles.Read(&cDataIndex, pvData);
+			}
+			else
+			{
+				return mcDataFiles.ReadPart(&cDataIndex, pvData, uiMaxDataSize);
+			}
 		}
 	}
 }

@@ -125,6 +125,14 @@ Reads the record pcDataIndex names into pvData, which must hold its file's recor
 
 - Returns: false if there is no such file or the slot can't be read.
 
+### [`CIndexedFiles::ReadPart`]
+
+Reads the first uiMaxSize bytes of the record pcDataIndex names into pvData ([`CIndexedFile::ReadPart`]), or all of
+it if uiMaxSize is 0 or at least its size.  [`CIndexedFilesEvicting::GetData`] calls it for a record it can't cache
+when the caller has room for less than the whole record.
+
+- Returns: false if there is no such file or the slot can't be read.
+
 ### [`CIndexedFiles::Delete`]
 
 Empties the slot pcDataIndex names ([`CIndexedFile::Delete`]).

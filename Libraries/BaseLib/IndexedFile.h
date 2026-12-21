@@ -61,6 +61,7 @@ public:
 
 	bool			Read(filePos iIndex, void* pvData);
 	bool			Read(filePos iIndex, void* pvData, lsize iCount);
+	bool			ReadPart(filePos iIndex, void* pvData, lsize uiMaxSize);
 
 	bool			Delete(filePos iIndex);
 	bool			Delete(filePos iIndex, lsize iCount);

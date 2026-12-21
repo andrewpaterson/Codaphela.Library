@@ -475,6 +475,98 @@ void TestNamedIndexedDataGetName(EIndexWriteThrough eWriteThrough)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestNamedIndexedDataGetLargerThanCache(EIndexWriteThrough eWriteThrough)
+{
+	//A record bigger than the whole data cache is read straight from its file.  Reads asked for fewer bytes than
+	//the record holds must get only those bytes, not the whole record written past the end of the buffer.
+	CNamedIndexedData					cDatabase;
+	CLifeInit<CIndexedDataConfig>		cIndexConfig;
+	CLifeInit<CNamedIndexesConfig>		cNamedConfig;
+	CDurableFileController				cController;
+	CIndexTreeEvictionStrategyRandom	cIndexEvictionStrategy;
+	CIndexTreeEvictionStrategyRandom	cNamedEvictionStrategy;
+	CFileUtil							cFileUtil;
+	uint8								auiRecord[12 KB];
+	uint8								auiGuarded[100 + 64];
+	CChars								szName;
+	lsize								uiDataSize;
+	size								i;
+	bool								bGuardIntact;
+	OIndex								oi;
+
+	cFileUtil.RemoveDir("Output" _FS_ "Database10");
+
+	cController.Init("Output" _FS_ "Database10" _FS_ "R", "Output" _FS_ "Database10" _FS_ "W");
+	cController.SetSync(DS_No);
+	cNamedEvictionStrategy.Init(32);
+	cIndexEvictionStrategy.Init(32);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+
+	cController.Begin();
+	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
+	cController.End();
+
+	oi = 0x5c3a91;
+	for (i = 0; i < sizeof(auiRecord); i++)
+	{
+		auiRecord[i] = (uint8)(i * 7 + 3);
+	}
+
+	cController.Begin();
+	AssertTrue(cDatabase.Add(oi, "large/record.bin", auiRecord, sizeof(auiRecord)));
+	if (eWriteThrough == IWT_No) cDatabase.Flush();
+	cController.End();
+
+	cController.Begin();
+	AssertLong(sizeof(auiRecord), cDatabase.Size(oi));
+
+	memset(auiGuarded, 0xA5, sizeof(auiGuarded));
+	uiDataSize = 0;
+	AssertTrue(cDatabase.Get(oi, &uiDataSize, auiGuarded, 100));
+	AssertLong(sizeof(auiRecord), uiDataSize);
+	AssertMemory(auiRecord, auiGuarded, 100);
+	bGuardIntact = true;
+	for (i = 100; i < sizeof(auiGuarded); i++)
+	{
+		bGuardIntact &= auiGuarded[i] == 0xA5;
+	}
+	AssertTrue(bGuardIntact);
+
+	memset(auiGuarded, 0xA5, sizeof(auiGuarded));
+	szName.Init();
+	AssertTrue(cDatabase.GetWithName(oi, &szName, &uiDataSize, auiGuarded, 100));
+	AssertString("large/record.bin", szName.Text());
+	szName.Kill();
+	AssertMemory(auiRecord, auiGuarded, 100);
+	bGuardIntact = true;
+	for (i = 100; i < sizeof(auiGuarded); i++)
+	{
+		bGuardIntact &= auiGuarded[i] == 0xA5;
+	}
+	AssertTrue(bGuardIntact);
+
+	szName.Init();
+	AssertTrue(cDatabase.GetName(oi, &szName));
+	AssertString("large/record.bin", szName.Text());
+	szName.Kill();
+
+	if (eWriteThrough == IWT_No) cDatabase.Flush();
+	cController.End();
+
+	cDatabase.Kill();
+	cController.Kill();
+	cNamedEvictionStrategy.Kill();
+	cIndexEvictionStrategy.Kill();
+
+	cFileUtil.RemoveDir("Output" _FS_ "Database10");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestNamedIndexedDataSetIndex(EIndexWriteThrough eWriteThrough)
 {
 	CNamedIndexedData					cDatabase;
@@ -1483,6 +1575,8 @@ void TestNamedIndexedData(void)
 	TestNamedIndexedDataAddBad(IWT_No);
 	TestNamedIndexedDataGetName(IWT_Yes);
 	TestNamedIndexedDataGetName(IWT_No);
+	TestNamedIndexedDataGetLargerThanCache(IWT_Yes);
+	TestNamedIndexedDataGetLargerThanCache(IWT_No);
 	TestNamedIndexedDataSetIndex(IWT_Yes);
 	TestNamedIndexedDataSetIndex(IWT_No);
 	TestNamedIndexedDataSet(IWT_Yes);
