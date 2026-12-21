@@ -39,6 +39,7 @@ void CFillContainer::Init(Ptr<CWindow> pWindow)
 void CFillContainer::Class(void)
 {
 	CContainer::Class();
+	M_Class();
 }
 
 

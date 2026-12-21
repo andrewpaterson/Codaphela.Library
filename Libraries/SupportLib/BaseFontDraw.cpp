@@ -21,6 +21,7 @@ void CBaseFontDraw::Init(void)
 void CBaseFontDraw::Class(void)
 {
 	Transient();  //Worked out from text each time it is drawn: never saved.
+	M_Class();
 }
 
 

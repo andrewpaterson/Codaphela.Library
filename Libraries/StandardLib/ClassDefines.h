@@ -23,6 +23,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/PrimitiveTypes.h"  // SIZE_IS_LSIZE
 
 
+#define M_Class()			DeclaredBy(StaticClassName())  //In a Class() that declares no field, after its base's: the class is still among its derived classes' bases.
 #define M_Pointer(name)		(DeclaredBy(StaticClassName()), DeclaredPointer(name, #name))
 #define W_Pointer(name)		(DeclaredBy(StaticClassName()), WeakPointer(name.This(), #name))  //A Weak<M>: not counted, cleared when its object is freed, not saved.
 #define M_Embedded(name)	(DeclaredBy(StaticClassName()), Embedded(&name, #name));

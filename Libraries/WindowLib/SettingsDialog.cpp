@@ -45,6 +45,7 @@ void CSettingsPage::Init(void)
 void CSettingsPage::Class(void)
 {
 	Transient();  //The UI is built by code: never saved.
+	M_Class();
 }
 void CSettingsPage::Free(void) {}
 const char* CSettingsPage::GetTitle(void) const { return ""; }

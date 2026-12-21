@@ -40,6 +40,7 @@ void CWindowTick::Init(void)
 void CWindowTick::Class(void)
 {
 	Transient();  //The UI is built by code: never saved.
+	M_Class();
 }
 
 

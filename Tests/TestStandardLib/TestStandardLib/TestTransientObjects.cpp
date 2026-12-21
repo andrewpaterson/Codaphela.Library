@@ -344,7 +344,9 @@ void CTestTransientSaver::Init(void)
 }
 
 
-void CTestTransientSaver::Class(void) {}
+void CTestTransientSaver::Class(void) {
+	M_Class();
+}
 void CTestTransientSaver::Free(void) {}
 
 

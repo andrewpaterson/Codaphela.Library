@@ -41,6 +41,7 @@ void CArrayWeakObject::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CArrayWeakObject::Class(void)
 {
+	M_Class();
 }
 
 

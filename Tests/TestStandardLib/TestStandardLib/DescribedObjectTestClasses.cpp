@@ -54,6 +54,7 @@ void CDescribedLeafDeprecated::Class(void)
 {
 	CDescribedLeaf::Class();
 	Deprecated();
+	M_Class();
 }
 
 
@@ -381,6 +382,7 @@ void CDescribedBase::Free(void)
 void CDescribedMiddle::Class(void)
 {
 	CDescribedBase::Class();
+	M_Class();
 }
 
 

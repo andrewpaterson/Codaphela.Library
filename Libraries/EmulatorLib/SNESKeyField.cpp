@@ -48,6 +48,7 @@ void CSNESKeyField::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, const c
 void CSNESKeyField::Class(void)
 {
 	CTextField::Class();
+	M_Class();
 }
 
 

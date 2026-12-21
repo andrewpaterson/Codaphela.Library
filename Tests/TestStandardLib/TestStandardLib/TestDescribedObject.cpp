@@ -630,7 +630,7 @@ void TestDescribedObjectFileSchema(void)
 // Each field's description says which class's Class() declares it, a
 // class's says the bases that declare its fields, nearest first, and a
 // pointer field's the class it's declared to point to in full.  A base
-// that declares no field isn't among them.
+// that declares no field is among them by its M_Class().
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDescribedObjectDeclaringClasses(void)
@@ -644,14 +644,16 @@ void TestDescribedObjectDeclaringClasses(void)
 	pDerived = OPMalloc<CDescribedDerived>();
 
 	pcClass = pDerived->GetClass();
-	AssertSize(1, pcClass->NumBases());
-	AssertString("CDescribedBase", pcClass->GetBase(0));
-	AssertNull(pcClass->GetBase(1));
+	AssertSize(2, pcClass->NumBases());
+	AssertString("CDescribedMiddle", pcClass->GetBase(0));
+	AssertString("CDescribedBase", pcClass->GetBase(1));
+	AssertNull(pcClass->GetBase(2));
 
 	cDescription.Init(&pDerived);
 	AssertString("CDescribedDerived", cDescription.mszName.Text());
-	AssertSize(1, cDescription.maszBases.NumElements());
-	AssertString("CDescribedBase", cDescription.maszBases.Get(0)->Text());
+	AssertSize(2, cDescription.maszBases.NumElements());
+	AssertString("CDescribedMiddle", cDescription.maszBases.Get(0)->Text());
+	AssertString("CDescribedBase", cDescription.maszBases.Get(1)->Text());
 
 	AssertSize(3, cDescription.macPointers.NumElements());
 	psField = cDescription.macPointers.Get(0);

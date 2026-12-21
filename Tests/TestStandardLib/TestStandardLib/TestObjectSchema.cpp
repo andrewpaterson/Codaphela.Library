@@ -221,7 +221,8 @@ void TestObjectSchemaWriteRead(void)
 	AssertFalse(pcReadDescription->Differs(pcDescription, &szDifference));
 	AssertString("", szDifference.Text());
 	szDifference.Kill();
-	AssertString("CDescribedBase", pcReadDescription->maszBases.Get(0)->Text());
+	AssertString("CDescribedMiddle", pcReadDescription->maszBases.Get(0)->Text());
+	AssertString("CDescribedBase", pcReadDescription->maszBases.Get(1)->Text());
 	AssertString("CArray<CDescribedLeaf>", pcReadDescription->macPointers.Get(1)->szClass.Text());
 
 	cRead.ClearEvolving();
@@ -334,7 +335,7 @@ void TestObjectSchemaStore(void)
 	AssertInt(uiLeafType, pcSchema->GetClassType("CDescribedLeaf"));
 	AssertInt(BCT_Root, pcSchema->GetClassType("CRoot"));
 	AssertInt(SCHEMA_NO_CLASS_TYPE, pcSchema->GetClassType("CDescribedMiddle"));
-	AssertString("CDescribedBase", pcSchema->GetClass("CDescribedDerived")->maszBases.Get(0)->Text());
+	AssertString("CDescribedMiddle", pcSchema->GetClass("CDescribedDerived")->maszBases.Get(0)->Text());
 	uiNumClasses = pcSchema->NumClasses();
 	uiNextType = pcSchema->GetNextClassType();
 	AssertLong(2, gcObjects.NumDatabaseNames());  //The root and Derived: the schema's record isn't counted.

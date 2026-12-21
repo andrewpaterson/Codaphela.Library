@@ -26,6 +26,7 @@ fields, so that the object system knows where its pointers are:
 | `M_TransientPointer(mpX)` | a [`Ptr`] that may point at a transient object | as [`M_Pointer`], and saves a transient object as NULL ([Pointing at a transient object](#pointing-at-a-transient-object)) |
 | `M_TransientEmbedded(maX)` | an embedded collection whose members may be transient | as [`M_Embedded`], and saves a transient member as NULL |
 | `Transient()` | none: it marks the class | never saves its objects ([Transient objects](#transient-objects)) |
+| `M_Class()` | none: in a `Class` that declares no field, after its base's | names the class among the bases of the classes derived from it, in their schema descriptions ([Files hold their schema](#files-hold-their-schema)) |
 
 [`OPMalloc`] allocates an object in the running thread's [`CObjects`] ([`gcObjects`] unless a worker has its own) and
 calls its `Init` with the arguments given; [`OPNMalloc`] gives it a name too.  Both return a [`Ptr`].  Their objects

@@ -53,6 +53,7 @@ void CBlockMap::Free(void)
 void CBlockMap::Class(void)
 {
 	CBaseMap::Class();
+	M_Class();
 }
 
 

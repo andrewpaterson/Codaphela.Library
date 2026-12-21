@@ -45,6 +45,7 @@ void CMeshSmoothFaces::Init(void)
 void CMeshSmoothFaces::Class(void)
 {
 	CMeshModifier::Class();
+	M_Class();
 }
 
 

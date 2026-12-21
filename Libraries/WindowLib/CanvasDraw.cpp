@@ -40,6 +40,7 @@ void CCanvasDraw::Init(void)
 void CCanvasDraw::Class(void)
 {
 	Transient();  //The UI is built by code: never saved.
+	M_Class();
 }
 
 

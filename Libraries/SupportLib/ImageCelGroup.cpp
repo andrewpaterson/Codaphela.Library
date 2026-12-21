@@ -54,6 +54,7 @@ void CImageCelGroup::Free(void)
 void CImageCelGroup::Class(void)
 {
 	CObject::ClassNotImplemented();
+	M_Class();
 }
 
 

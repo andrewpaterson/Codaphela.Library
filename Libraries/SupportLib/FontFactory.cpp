@@ -56,6 +56,7 @@ void CFontFactory::Free(void)
 void CFontFactory::Class(void)
 {
 	Transient();  //Makes fonts: never saved.
+	M_Class();
 }
 
 

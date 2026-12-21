@@ -34,6 +34,7 @@ class CMeshSourceModifier : public CMeshModifier
 {
 CONSTRUCTABLE(CMeshSourceModifier);
 public:
+	void		Class(void) override;
 	virtual int	ExpectedFaceChunkSize(void) =0;
 	virtual int	ExpectedCornerChunkSize(void) =0;
 

@@ -314,6 +314,7 @@ void CMeshWeldCorners::Init(void)
 void CMeshWeldCorners::Class(void)
 {
 	CMeshModifier::Class();
+	M_Class();
 }
 
 

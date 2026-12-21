@@ -1,6 +1,6 @@
 Status: in progress 2026-12-21 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the user, 2026-12-21: "Build all of the schema steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  The schema's steps, 1 to 15 of the build order (below), are built; the evolver's, 16 to 30, aren't started
 Next: the evolver, build order steps 16 to 30, when the user says to build them
-Waiting on the user: a go to build B1's and B3's answers, and for the evolver
+Waiting on the user: a go to build B3's answer, and for the evolver
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
 =====================================================================================
@@ -1057,7 +1057,11 @@ B1. A base that declares no field (R30), asked 2026-12-21.  R30's answer has eac
     class declares its own name (CONSTRUCTABLE); a few in HCP65-IDE (CButton, CPanel and others) may not, to check,
     and would give their base's.
     Answered 2026-12-21: (b), a line in each of the 28 Class() bodies that declare no field, and in the Class() a
-    class without one would need.  Not built yet.
+    class without one would need.  [built 2026-12-21: M_Class() in ClassDefines.h, DeclaredBy(StaticClassName()),
+    after the base's Class(); in the 25 Class() bodies that declared no field, counted again (HCP65-IDE's inspection
+    test inputs left as test data), and in a Class() given to the five classes that had none and are derived from
+    (CBuffer, COrGate, CXorGate, CMeshSourceModifier, CSolidOperator).  CObject and the built-in collections,
+    CArrayObject and CSetObject, are left]
 
 B2. Files written with descriptions, asked 2026-12-21.  Since step 12 a chunk file of objects is read only if it holds
     a schema, so a file written with field descriptions from 2026-12-19 until now (HCP65-Sculpt's files and its

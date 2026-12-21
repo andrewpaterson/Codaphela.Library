@@ -29,6 +29,19 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Declares no field of its own: it is named as a base of the classes
+// derived from it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshSourceModifier::Class(void)
+{
+	CMeshModifier::Class();
+	M_Class();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A new mesh of pMesh and the shape.  The shape's faces come after pMesh's,
 // and flat normals come before corner normals, so pMesh's corner normals go
 // on after the shape's flat ones and are numbered that much higher.  pMesh's

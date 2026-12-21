@@ -34,6 +34,7 @@ class CXorGate : public CIntegratedCircuit
 {
 CONSTRUCTABLE(CXorGate);
 public:
+			void			Class(void) override;
 			void			Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CXorGatePins> pPins);
 
 	virtual void			SimulationStarted(CTimeline* pcTimeline);

@@ -35,6 +35,7 @@ class COrGate : public CIntegratedCircuit
 {
 CONSTRUCTABLE(COrGate);
 public:
+			void			Class(void) override;
 			void			Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<COrGatePins> pPins);
 
 	virtual void			SimulationStarted(CTimeline* pcTimeline);

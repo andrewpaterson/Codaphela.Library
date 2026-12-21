@@ -33,6 +33,9 @@ class CSolidOperator : public CSolidTexture
 {
 CONSTRUCTABLE(CSolidOperator);
 DESTRUCTABLE(CSolidOperator);
+public:
+	void	Class(void) override;
+
 protected:
 	void	Input(Ptr<CSolidTexture>& pInput, SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth, SSolidSample* psSample);  //Opaque black from an input that isn't there.
 };

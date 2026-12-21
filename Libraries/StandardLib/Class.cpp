@@ -167,8 +167,9 @@ const char* CClass::DeclaringNow(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// How many of the classes it derives from declare a field of it.  A base
-// that declares none isn't seen.
+// How many of the classes it derives from declare a field of it, or say
+// they are its bases with M_Class().  A base whose Class() does neither,
+// or that has no Class() of its own, isn't seen.
 //
 //////////////////////////////////////////////////////////////////////////
 size CClass::NumBases(void)
@@ -190,8 +191,8 @@ size CClass::NumBases(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The bases that declare its fields, the nearest first: 0 is the class
-// it derives from, if that declares a field.
+// The bases that declare its fields or call M_Class(), the nearest
+// first: 0 is the class it derives from.
 //
 //////////////////////////////////////////////////////////////////////////
 const char* CClass::GetBase(size uiIndex)

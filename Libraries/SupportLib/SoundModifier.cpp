@@ -27,6 +27,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CSoundModifier::Class(void)
 {
+	M_Class();
 }
 
 

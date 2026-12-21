@@ -39,6 +39,7 @@ void CGlyphRasteriser::Init(void)
 void CGlyphRasteriser::Class(void)
 {
 	Transient();  //Draws glyphs as they are asked for: never saved.
+	M_Class();
 }
 
 

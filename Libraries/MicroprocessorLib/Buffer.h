@@ -34,6 +34,7 @@ class CBuffer : public CIntegratedCircuit
 {
 CONSTRUCTABLE(CBuffer);
 public:
+			void			Class(void) override;
 			void			Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CBufferPins> pPins);
 
 	virtual void			SimulationStarted(CTimeline* pcTimeline);

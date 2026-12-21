@@ -45,6 +45,7 @@ void CMeshFlatFaces::Init(void)
 void CMeshFlatFaces::Class(void)
 {
 	CMeshModifier::Class();
+	M_Class();
 }
 
 

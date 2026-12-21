@@ -52,6 +52,7 @@ void CTurnedLabel::Init(Ptr<CWindow> pWindow, Ptr<CFont> pTurnedFont, const char
 void CTurnedLabel::Class(void)
 {
 	CLabel::Class();
+	M_Class();
 }
 
 
