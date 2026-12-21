@@ -59,6 +59,12 @@ void CCodeEditor::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFont
 	maszNotes.Init();
 	muiNoteWidth = 0;
 	msNoteColour = pTheme->GetColour(TC_LineNumber);
+	maszAnnotations.Init();
+	maszAnnotationTips.Init();
+	masAnnotationBackgrounds.Init();
+	muiAnnotationWidth = 0;
+	msAnnotationColour = pTheme->GetColour(TC_LineNumber);
+	mcAnnotationClicked.Init();
 	CContainer::Init(pWindow);
 	SetSizedByContent(true);
 
@@ -104,6 +110,10 @@ void CCodeEditor::Free(void)
 	{
 		mpTextArea->GetChangeEvent()->Remove(this);
 	}
+	mcAnnotationClicked.Kill();
+	masAnnotationBackgrounds.Kill();
+	maszAnnotationTips.Kill();
+	maszAnnotations.Kill();
 	maszNotes.Kill();
 	mcChanged.Kill();
 	mcGutterClicked.Kill();
@@ -156,6 +166,12 @@ void CCodeEditor::Class(void)
 	U_Unknown(CArrayChars, maszNotes);
 	U_Size(muiNoteWidth);
 	U_UInt32(msNoteColour);
+	U_Unknown(CArrayChars, maszAnnotations);
+	U_Unknown(CArrayChars, maszAnnotationTips);
+	U_Unknown(CArrayUint32, masAnnotationBackgrounds);
+	U_Size(muiAnnotationWidth);
+	U_UInt32(msAnnotationColour);
+	U_Unknown(CGutterClickEvent, mcAnnotationClicked);
 }
 
 
@@ -552,6 +568,7 @@ void CCodeEditor::UpdateGutter(void)
 	{
 		szRows.Init();
 		muiNoteWidth = GetNoteWidth();
+		muiAnnotationWidth = GetAnnotationWidth();
 		for (uiLine = 0; uiLine < uiLines; uiLine++)
 		{
 			if (mbGlyphColumn)
@@ -565,6 +582,12 @@ void CCodeEditor::UpdateGutter(void)
 				cMark = GetLineIcon(uiColumn, uiLine) ? GetLineIcon(uiColumn, uiLine)->cGlyph : '\0';
 				szRows.Append((cMark != '\0') ? cMark : ' ');
 				szRows.Append(' ', (int)(mauiIconWidths.GetValue(uiColumn) - 1));
+			}
+			if (muiAnnotationWidth > 0)
+			{
+				szNote = (uiLine < maszAnnotations.NumElements()) ? maszAnnotations.GetText(uiLine) : (char*)"";
+				szRows.Append(szNote);
+				szRows.Append(' ', (int)(muiAnnotationWidth - strlen(szNote)));
 			}
 			cMark = GetLineMark(uiLine);
 			szRows.Append((cMark != '\0') ? cMark : ' ');
@@ -620,6 +643,7 @@ void CCodeEditor::DrawChangeBars(size uiDigits)
 	mpGutter->ClearBackgrounds();
 	mpGutter->ClearSpans();
 	DrawGlyphs();
+	DrawAnnotations();
 	DrawNotes(uiDigits);
 	uiLines = mpGutter->NumLines();
 	uiColumn = GetMarkColumn() + 1 + uiDigits;
@@ -1241,6 +1265,18 @@ void CCodeEditor::ClearLineIcons(size uiColumn)
 //////////////////////////////////////////////////////////////////////////
 size CCodeEditor::GetMarkColumn(void) const
 {
+	return GetAnnotationColumn() + muiAnnotationWidth;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The gutter's first character of the annotations' column, after the
+// glyphs' and the icons'.
+//
+//////////////////////////////////////////////////////////////////////////
+size CCodeEditor::GetAnnotationColumn(void) const
+{
 	return (mbGlyphColumn ? CODE_EDITOR_GLYPH_WIDTH : 0) + muiIconChars;
 }
 
@@ -1419,6 +1455,8 @@ bool CCodeEditor::IsChangeBarAt(size uiLine)
 
 CGutterClickEvent* CCodeEditor::GetChangeBarClickEvent(void) { return &mcChangeBarClicked; }
 CGutterClickEvent* CCodeEditor::GetGlyphClickEvent(void) { return &mcGlyphClicked; }
+CGutterClickEvent* CCodeEditor::GetAnnotationClickEvent(void) { return &mcAnnotationClicked; }
+bool CCodeEditor::HasAnnotations(void) const { return maszAnnotations.NumElements() > 0; }
 CGutterIconClickEvent* CCodeEditor::GetIconClickEvent(void) { return &mcIconClicked; }
 size CCodeEditor::NumIconColumns(void) const { return muiIconColumns; }
 bool CCodeEditor::HasGlyphColumn(void) const { return mbGlyphColumn; }
@@ -1452,6 +1490,9 @@ void CCodeEditor::ClickAction(SComponentInputEvent* psEvent)
 		break;
 	case CEGC_ChangeBar:
 		mcChangeBarClicked.Call(this, uiLine);
+		break;
+	case CEGC_Annotation:
+		mcAnnotationClicked.Call(this, uiLine);
 		break;
 	case CEGC_Mark:
 		mcGutterClicked.Call(this, uiLine);
@@ -1537,9 +1578,13 @@ ECodeEditorGutterColumn CCodeEditor::FindGutterColumn(int32 x, int32 y, size* pu
 	{
 		return CEGC_Glyph;
 	}
-	if (uiColumn < GetMarkColumn())
+	if (uiColumn < GetAnnotationColumn())
 	{
 		return CEGC_Icon;
+	}
+	if (uiColumn < GetMarkColumn())
+	{
+		return CEGC_Annotation;
 	}
 	if (uiColumn == GetMarkColumn())
 	{
@@ -1682,3 +1727,177 @@ bool CCodeEditor::FindPointerLine(size* puiLine)
 size CCodeEditor::NumLineComponents(void) { return maLineComponents.NumElements(); }
 Ptr<CComponent> CCodeEditor::GetLineComponent(size uiIndex) { return maLineComponents.Get(uiIndex); }
 
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Line uiLine's annotation, szText (NULL for none), with szTip as its
+// tool tip (NULL for none), on sBackground (0 for the gutter's).  The
+// column is there from the first annotation set, even an empty one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodeEditor::SetLineAnnotation(size uiLine, const char* szText, const char* szTip, ARGB32 sBackground)
+{
+	if (szText == NULL)
+	{
+		szText = "";
+	}
+	if (szTip == NULL)
+	{
+		szTip = "";
+	}
+	while (maszAnnotations.NumElements() <= uiLine)
+	{
+		maszAnnotations.Add("");
+		maszAnnotationTips.Add("");
+		masAnnotationBackgrounds.Add(0);
+	}
+	maszAnnotationTips.Get(uiLine)->Set(szTip);
+	if (maszAnnotations.Get(uiLine)->Equals(szText) && (masAnnotationBackgrounds.GetValue(uiLine) == sBackground) && (muiAnnotationWidth > 0))
+	{
+		return;
+	}
+	maszAnnotations.Get(uiLine)->Set(szText);
+	masAnnotationBackgrounds.SetValue(uiLine, sBackground);
+	mbMarksChanged = true;
+	LayoutChanged();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Line uiLine's annotation, "" for none.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CCodeEditor::GetLineAnnotation(size uiLine)
+{
+	if (uiLine >= maszAnnotations.NumElements())
+	{
+		return "";
+	}
+	return maszAnnotations.GetText(uiLine);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every line's annotation goes, and with them the column.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodeEditor::ClearAnnotations(void)
+{
+	if (maszAnnotations.NumElements() > 0)
+	{
+		maszAnnotations.ReInit();
+		maszAnnotationTips.ReInit();
+		masAnnotationBackgrounds.ReInit();
+		mbMarksChanged = true;
+		LayoutChanged();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodeEditor::SetAnnotationColour(ARGB32 sColour)
+{
+	if (msAnnotationColour != sColour)
+	{
+		msAnnotationColour = sColour;
+		mbChangeBarsChanged = true;
+		LayoutChanged();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The annotations' column: the longest and a space after it, 0 if no
+// line has one.
+//
+//////////////////////////////////////////////////////////////////////////
+size CCodeEditor::GetAnnotationWidth(void)
+{
+	size	i;
+	size	uiWidth;
+
+	if (maszAnnotations.NumElements() == 0)
+	{
+		return 0;
+	}
+	uiWidth = 0;
+	for (i = 0; i < maszAnnotations.NumElements(); i++)
+	{
+		if ((size)maszAnnotations.Get(i)->Length() > uiWidth)
+		{
+			uiWidth = (size)maszAnnotations.Get(i)->Length();
+		}
+	}
+	return uiWidth + 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each annotated line's background across the column, and its text in
+// the annotations' colour.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodeEditor::DrawAnnotations(void)
+{
+	size	uiLine;
+	size	uiStart;
+	size	uiLength;
+	ARGB32	sBackground;
+
+	for (uiLine = 0; (muiAnnotationWidth > 0) && (uiLine < maszAnnotations.NumElements()) && (uiLine < mpGutter->NumLines()); uiLine++)
+	{
+		uiStart = mpGutter->GetLineStart(uiLine) + GetAnnotationColumn();
+		sBackground = masAnnotationBackgrounds.GetValue(uiLine);
+		if (sBackground != 0)
+		{
+			mpGutter->AddBackground(uiStart, uiStart + muiAnnotationWidth, sBackground);
+		}
+		uiLength = (size)maszAnnotations.Get(uiLine)->Length();
+		if (uiLength > 0)
+		{
+			mpGutter->AddSpan(uiStart, uiLength, msAnnotationColour);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The tip of the annotation under the window's pointer, as IntelliJ
+// IDEA's shows its commit's details.  Another line's is another tip, so
+// the tool tips show it afresh as the pointer moves down the column.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCodeEditor::GetToolTip(CChars* pszDest)
+{
+	SInt32Vec2	sPointer;
+	size		uiLine;
+
+	if (CContainer::GetToolTip(pszDest))
+	{
+		return true;
+	}
+	if ((maszAnnotations.NumElements() == 0) || mpWindow.IsNull() || mpWindow->GetFocus().IsNull())
+	{
+		return false;
+	}
+	sPointer = mpWindow->GetFocus()->GetPointer();
+	if (FindGutterColumn(sPointer.x - GetPosition().x, sPointer.y - GetPosition().y, &uiLine) != CEGC_Annotation)
+	{
+		return false;
+	}
+	if ((uiLine >= maszAnnotationTips.NumElements()) || maszAnnotationTips.Get(uiLine)->Empty())
+	{
+		return false;
+	}
+	pszDest->Append(maszAnnotationTips.Get(uiLine));
+	return true;
+}

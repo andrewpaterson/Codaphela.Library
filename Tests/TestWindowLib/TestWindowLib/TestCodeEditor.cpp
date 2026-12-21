@@ -8,6 +8,7 @@
 #include "WindowLib/JewelTheme.h"
 #include "WindowLib/CodeEditor.h"
 #include "WindowLib/MenuContainer.h"
+#include "WindowLib/ToolTips.h"
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertFile.h"
@@ -232,6 +233,167 @@ void TestCodeEditorLineNotes(void)
 		AssertInt(3 * iCell, pEditor->GetGutterWidth());
 
 		pTextArea = NULL;
+		pEditor = NULL;
+		pFill = NULL;
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+		pTick = NULL;
+	}
+
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Annotations, as Annotate with Git Blame shows them: a column after the
+// icons, as wide as the longest and a space, there from the first set.
+// A press on one calls the annotation click event; resting on one shows
+// its tip, another line's afresh, and a line without a tip shows none.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCodeEditorAnnotations(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>				pTestWindow;
+		Ptr<CTickTestRefWindow>		pTick;
+		SDataTestRefWindow			cData;
+		CPointer					pNull;
+		Ptr<CFillContainer>			pFill;
+		Ptr<CCodeEditor>			pEditor;
+		Ptr<CTextArea>				pGutter;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CToolTips>				pToolTips;
+		CTestCodeEditorListener		cAnnotations;
+		CTestCodeEditorListener		cIcons;
+		CTestCodeEditorListener		cGutter;
+		CChars						szTip;
+		int32						iCell;
+		int32						iLine;
+		int32						iTop;
+		int32						iLeft;
+		int64						iNow;
+
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont());
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
+		pTestWindow->SetContainer(pFill);
+		pEditor = OTMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "a\nb\nc");
+		pEditor->SetAlignment(CSH_Stretch, CSV_Stretch);
+		pFill->AddComponent(pEditor);
+		pEditor->SetIconColumns(1);
+		pTestWindow->Layout();
+		pGutter = pEditor->GetGutter();
+		iCell = (int32)pGutter->GetFont()->GetAverageWidth();
+		iLine = pGutter->GetFont()->GetLineHeight();
+		iTop = pGutter->GetPosition().y;
+		iLeft = pGutter->GetPosition().x;
+		AssertString("  1 \n  2 \n  3 ", pGutter->GetText());
+		AssertFalse(pEditor->HasAnnotations());
+
+		pEditor->SetLineAnnotation(0, "2026-01-02 Ann", "abc123 Ann\nFirst", TEST_CHANGE_ADDED);
+		pEditor->SetLineAnnotation(1, "", NULL, 0);
+		pEditor->SetLineAnnotation(2, "2025-03-04 Bo", "def456 Bo\nSecond", 0);
+		pTestWindow->Layout();
+		AssertTrue(pEditor->HasAnnotations());
+		AssertString(" 2026-01-02 Ann  1 \n                 2 \n 2025-03-04 Bo   3 ", pGutter->GetText());
+		AssertString("2026-01-02 Ann", pEditor->GetLineAnnotation(0));
+		AssertString("", pEditor->GetLineAnnotation(1));
+		AssertString("", pEditor->GetLineAnnotation(9));
+		AssertInt(19 * iCell, pEditor->GetGutterWidth());
+
+		//A press on an annotation, or the space after the longest, says its line; the icon and mark columns are still theirs.
+		cAnnotations.Init();
+		cIcons.Init();
+		cGutter.Init();
+		pEditor->GetAnnotationClickEvent()->Add(&cAnnotations, &CTestCodeEditorListener::GutterClicked);
+		pEditor->GetIconClickEvent()->Add(&cIcons, &CTestCodeEditorListener::IconClicked);
+		pEditor->GetGutterClickEvent()->Add(&cGutter, &CTestCodeEditorListener::GutterClicked);
+		pTestWindow->PointerMoved(iLeft + 4 * iCell + iCell / 2, iTop + 2 * iLine + iLine / 2);
+		pTestWindow->InputCommand(CIC_ActivateComponent, true);
+		AssertSize(1, cAnnotations.muiClicks);
+		AssertSize(2, cAnnotations.muiLine);
+		pTestWindow->PointerMoved(iLeft + 15 * iCell + iCell / 2, iTop + iLine / 2);
+		pTestWindow->InputCommand(CIC_ActivateComponent, true);
+		AssertSize(2, cAnnotations.muiClicks);
+		AssertSize(0, cAnnotations.muiLine);
+		pTestWindow->PointerMoved(iLeft + iCell / 2, iTop + iLine / 2);
+		pTestWindow->InputCommand(CIC_ActivateComponent, true);
+		AssertSize(1, cIcons.muiClicks);
+		pTestWindow->PointerMoved(iLeft + 16 * iCell + iCell / 2, iTop + iLine / 2);
+		pTestWindow->InputCommand(CIC_ActivateComponent, true);
+		AssertSize(1, cGutter.muiClicks);
+		AssertSize(0, cGutter.muiLine);
+		AssertSize(2, cAnnotations.muiClicks);
+
+		//The tip of the line under the pointer, and none off the column or on a line without one.
+		szTip.Init();
+		pTestWindow->PointerMoved(iLeft + 3 * iCell, iTop + iLine / 2);
+		AssertTrue(pEditor->GetToolTip(&szTip));
+		AssertString("abc123 Ann\nFirst", szTip.Text());
+		szTip.Clear();
+		pTestWindow->PointerMoved(iLeft + 3 * iCell, iTop + iLine + iLine / 2);
+		AssertFalse(pEditor->GetToolTip(&szTip));
+		pTestWindow->PointerMoved(iLeft + 17 * iCell, iTop + iLine / 2);
+		AssertFalse(pEditor->GetToolTip(&szTip));
+
+		//Shown as a tool tip: moving to another line's waits for its own.
+		pToolTips = OTMalloc<CToolTips>(pTestWindow, pTheme);
+		iNow = 1000;
+		pTestWindow->PointerMoved(iLeft + 3 * iCell, iTop + iLine / 2);
+		pToolTips->PointerMoved(pGutter, iNow);
+		AssertTrue(pToolTips->GetTipped() == pEditor);
+		AssertTrue(pToolTips->ShowIfDue(iNow + TOOL_TIPS_DELAY));
+		AssertString("abc123 Ann\nFirst", pToolTips->GetText());
+		pTestWindow->PointerMoved(iLeft + 5 * iCell, iTop + iLine / 2);
+		pToolTips->PointerMoved(pGutter, iNow + TOOL_TIPS_DELAY + 10);
+		AssertTrue(pToolTips->IsShown());
+		pTestWindow->PointerMoved(iLeft + 5 * iCell, iTop + 2 * iLine + iLine / 2);
+		pToolTips->PointerMoved(pGutter, iNow + TOOL_TIPS_DELAY + 20);
+		AssertFalse(pToolTips->IsShown());
+		AssertFalse(pToolTips->ShowIfDue(iNow + 2 * TOOL_TIPS_DELAY));
+		AssertTrue(pToolTips->ShowIfDue(iNow + 2 * TOOL_TIPS_DELAY + 20));
+		AssertString("def456 Bo\nSecond", pToolTips->GetText());
+
+		//Taken away, it stays away on its line, and another line's shows.
+		pToolTips->Dismiss();
+		pToolTips->PointerMoved(pGutter, iNow + 3 * TOOL_TIPS_DELAY);
+		AssertFalse(pToolTips->ShowIfDue(iNow + 5 * TOOL_TIPS_DELAY));
+		pTestWindow->PointerMoved(iLeft + 5 * iCell, iTop + iLine / 2);
+		pToolTips->PointerMoved(pGutter, iNow + 5 * TOOL_TIPS_DELAY);
+		AssertTrue(pToolTips->ShowIfDue(iNow + 6 * TOOL_TIPS_DELAY));
+		AssertString("abc123 Ann\nFirst", pToolTips->GetText());
+
+		//Off the column there is none.
+		pTestWindow->PointerMoved(iLeft + 3 * iCell, iTop + iLine + iLine / 2);
+		pToolTips->PointerMoved(pGutter, iNow + 7 * TOOL_TIPS_DELAY);
+		AssertFalse(pToolTips->IsShown());
+		AssertTrue(pToolTips->GetTipped().IsNull());
+		pToolTips->PointerLeft();
+
+		//The column as wide as the longest left, then gone.
+		pEditor->SetLineAnnotation(0, "Ann", NULL, 0);
+		pEditor->SetLineAnnotation(2, "", NULL, 0);
+		pTestWindow->Layout();
+		AssertString(" Ann  1 \n      2 \n      3 ", pGutter->GetText());
+		pEditor->ClearAnnotations();
+		pTestWindow->Layout();
+		AssertFalse(pEditor->HasAnnotations());
+		AssertString("  1 \n  2 \n  3 ", pGutter->GetText());
+		szTip.Kill();
+
+		AssertTrue(pEditor->GetAnnotationClickEvent()->Remove(&cAnnotations));
+		AssertTrue(pEditor->GetIconClickEvent()->Remove(&cIcons));
+		AssertTrue(pEditor->GetGutterClickEvent()->Remove(&cGutter));
+		pToolTips = NULL;
+		pTheme = NULL;
+		pGutter = NULL;
 		pEditor = NULL;
 		pFill = NULL;
 		ORoot()->Remove(pTestWindow);
@@ -1568,6 +1730,7 @@ void TestCodeEditor(void)
 
 	TestCodeEditorGutter();
 	TestCodeEditorLineNotes();
+	TestCodeEditorAnnotations();
 	TestCodeEditorLineComponents(false);
 	TestCodeEditorLineComponents(true);
 	TestCodeEditorScrollPane();

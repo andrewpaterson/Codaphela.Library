@@ -275,21 +275,26 @@ The gutter's row for each line is made of columns, left to right:
 |---|---|---|
 | Glyph (optional) | [`CCodeEditor::SetGlyphColumn`], [`CCodeEditor::SetLineGlyph`], [`CCodeEditor::SetLineArrow`] | A breakpoint or the current line, as Visual Studio's margin: two characters wide, so a circle or a diamond under the glyph is as big as Visual Studio's; the current line's arrow is drawn, outlined in black, over it. |
 | Icons (optional) | [`CCodeEditor::SetIconColumns`], [`CCodeEditor::SetIconColumnWidth`], [`CCodeEditor::SetLineIcon`] | One column per kind of mark: a bookmark, an override.  A column can be wider than a character, for a shape such as a bookmark's ribbon. |
+| Annotation (optional) | [`CCodeEditor::SetLineAnnotation`] | Short text per line, left aligned, each on a background of its own if wanted and with a tool tip of its own: the IDE's Annotate with Git Blame shows each line's date and author, shaded by age.  The column is there from the first annotation set until [`CCodeEditor::ClearAnnotations`]. |
 | Mark | [`CCodeEditor::SetLineMark`] | One character per line, a space unless set. |
 | Number | | The line number from 1, right aligned. |
 | Change bar | [`CCodeEditor::AddChangeBar`] | Lines changed since a commit; a line between rows where lines were removed. |
 | Note (optional) | [`CCodeEditor::SetLineNote`] | Short text per line, right aligned, in its own colour ([`CCodeEditor::SetNoteColour`]): the IDE's profiler shows each line's cycles. The column is there only while a line has a note. |
 
-Marks, glyphs, icons, notes and change bars are by line number: they don't move as the code is edited.
+Marks, glyphs, icons, annotations, notes and change bars are by line number: they don't move as the code is edited.
 [`CCodeEditor::AddChangeBand`] colours the gutter's whole rows instead, with brighter numbers
 ([`CCodeEditor::SetBandNumberColour`]); the diff view uses bands.  A press on a column calls its event (glyph, icon,
-mark, change bar); a press on a number selects its line, and dragging on selects whole lines, in the gutter or into
+annotation, mark, change bar); a press on a number selects its line, and dragging on selects whole lines, in the gutter or into
 the code.
 
 The gutter can have a context menu of its own ([`CCodeEditor::SetGutterContextMenu`]), apart from the code's.  The
 gutter can't have the keys, so the right button there focusses the editor, whose [`CCodeEditor::GutterMenuAction`]
 gives the keys to the code and opens the menu; the caret stays where it is.  Whoever fills the menu asks which line
 it is for with [`CCodeEditor::FindPointerLine`] as it opens.
+
+An annotation's tool tip is the editor's own ([`CCodeEditor::GetToolTip`]): the tip of the annotation under the
+pointer, if any.  The tool tips wait for a new tip when the text changes as the pointer moves down the column, as
+they would for another component.
 
 Line components ([`CCodeEditor::AddLineComponent`]) are shown under lines, each in a gap the code leaves below its
 line, as wide as the code and as high as the component wants.  They stay with their lines as the code is edited and

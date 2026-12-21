@@ -22,6 +22,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __CODE_EDITOR_H__
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArraySize.h"
+#include "BaseLib/ArrayUint32.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "SupportLib/FontFamily.h"
 #include "Container.h"
@@ -81,6 +82,7 @@ enum ECodeEditorGutterColumn
 	CEGC_None,		//Not in the gutter.
 	CEGC_Glyph,
 	CEGC_Icon,		//One of the icon columns.
+	CEGC_Annotation,	//A line's annotation, after the icon columns.
 	CEGC_Mark,
 	CEGC_Number,	//The line's number, or the change bar column on a line without a change bar.
 	CEGC_ChangeBar,
@@ -134,6 +136,13 @@ typedef CComponentValueEvent<CCodeEditor, SInt32Vec2>	CGutterIconClickEvent;
 //button was pressed on, as IntelliJ IDEA's has: whoever fills it asks which line that is (FindPointerLine) as it
 //opens.
 //
+//After the icon columns, before the marks, the gutter can have an annotation for each line (SetLineAnnotation), as
+//IntelliJ IDEA's Annotate with Git Blame shows each line's date and author: left aligned in a column as wide as the
+//longest and a space, in their own colour (SetAnnotationColour), each on a background of its own if wanted.  The
+//column is there while any line has an annotation, empty or not (ClearAnnotations takes it away).  Clicking one calls
+//the annotation click event with its line; resting the pointer on it shows its tip, if it has one, as a tool tip.
+//Annotations are by line number, as marks are.
+//
 //A line can have a note after its number (SetLineNote), as IntelliJ IDEA's profiler shows each line's time: the notes
 //are right aligned in a column as wide as the longest, in their own colour (SetNoteColour), after the change bar
 //column.  With no notes there is no column.  Notes are by line number, as marks are.
@@ -170,6 +179,12 @@ protected:
 	CArrayChars						maszNotes;  //By line, as the marks are; "" for none.
 	size							muiNoteWidth;  //The longest note, as the gutter was last numbered: 0 for no column.
 	ARGB32							msNoteColour;
+	CArrayChars						maszAnnotations;  //By line, as the marks are; empty for no column.
+	CArrayChars						maszAnnotationTips;  //By line, as the annotations; "" for none.
+	CArrayUint32					masAnnotationBackgrounds;  //By line, as the annotations; 0 for none.
+	size							muiAnnotationWidth;  //The column's characters, a space after the longest, as the gutter was last numbered: 0 for none.
+	ARGB32							msAnnotationColour;
+	CGutterClickEvent				mcAnnotationClicked;
 
 public:
 	void				Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFontFamily> pFamily, const char* szText);
@@ -199,6 +214,13 @@ public:
 	const char*				GetLineNote(size uiLine);
 	void					ClearLineNotes(void);
 	void					SetNoteColour(ARGB32 sColour);
+	void					SetLineAnnotation(size uiLine, const char* szText, const char* szTip, ARGB32 sBackground);
+	const char*				GetLineAnnotation(size uiLine);
+	void					ClearAnnotations(void);
+	bool					HasAnnotations(void) const;
+	void					SetAnnotationColour(ARGB32 sColour);
+	CGutterClickEvent*		GetAnnotationClickEvent(void);
+	bool					GetToolTip(CChars* pszDest) override;
 	void					AddChangeBar(size uiStartLine, size uiEndLine, ARGB32 sColour);
 	void					AddChangeBand(size uiStartLine, size uiEndLine, ARGB32 sColour);
 	void					ClearChangeBars(void);
@@ -252,6 +274,9 @@ protected:
 	void				SetLineGlyph(size uiLine, char cGlyph, ARGB32 sColour, ARGB32 sBackground, bool bBackground, ETextAreaShape eShape, int32 iThickness, bool bArrow);
 	void				SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sColour, ARGB32 sBackground, bool bBackground, ETextAreaShape eShape);
 	size				GetMarkColumn(void) const;
+	size				GetAnnotationColumn(void) const;
+	size				GetAnnotationWidth(void);
+	void				DrawAnnotations(void);
 	size				GetIconColumnStart(size uiColumn);
 	size				FindIconColumn(size uiCharacter);
 	bool				IsChangeBarAt(size uiLine);

@@ -431,8 +431,10 @@ drive them.  Its sizes are [`TM_StatusBarHeight`], [`TM_StatusFieldGap`] and [`T
 A window shows no tool tips until it is given a [`CToolTips`] ([`CWindow::SetToolTips`]).  When the pointer rests
 [`TOOL_TIPS_DELAY`] (700) milliseconds on a component with a tip ([`CComponent::SetToolTip`], or an override of
 [`CComponent::GetToolTip`] as [`CButton`]'s), or on one whose nearest parent has one, the tip shows under the pointer
-([`TM_ToolTipOffset`]) in a popup the pointer passes through.  It goes when the pointer leaves the component; a press, a
-key or the wheel takes it away until the pointer moves onto another component.  A component removed from the window
+([`TM_ToolTipOffset`]) in a popup the pointer passes through.  It goes when the pointer leaves the component, or when the component's tip
+changes as the pointer moves over it (a code editor's annotations each have their own), and the new one is waited for as
+another component's would be.  A press, a key or the wheel takes it away until the pointer moves onto another component
+or another tip.  A component removed from the window
 is forgotten ([`CFocus::Forget`] passes it on).  Times are passed in, as for the caret's blink, so the tests drive them
 ([`TestWindowLib/TestToolTips.cpp`]).
 

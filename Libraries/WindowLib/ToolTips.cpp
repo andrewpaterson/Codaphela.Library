@@ -37,6 +37,7 @@ void CToolTips::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mpTheme = pTheme;
 	OTMallocHeld<CLabel>(mpLabel, pWindow, pTheme->GetFont(), "");
 	mpTipped = NULL;
+	mszTip.Init();
 	miRestTime = 0;
 	miDelay = TOOL_TIPS_DELAY;
 	mbShown = false;
@@ -57,6 +58,7 @@ void CToolTips::Class(void)
 	M_Pointer(mpTheme);
 	M_Pointer(mpLabel);
 	M_Pointer(mpTipped);
+	U_Unknown(CChars, mszTip);
 	U_Int64(miRestTime);
 	U_Int32(miDelay);
 	U_Bool(mbShown);
@@ -70,6 +72,7 @@ void CToolTips::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CToolTips::Free(void)
 {
+	mszTip.Kill();
 }
 
 
@@ -80,19 +83,23 @@ int32 CToolTips::GetDelay(void) const { return miDelay; }
 //////////////////////////////////////////////////////////////////////////
 //
 // The pointer moved, and is over pOver (NULL for nothing).  Onto another
-// component with a tip the wait for it starts again; still on the same
-// one, waiting, it starts again too, as the pointer hasn't rested.
+// component with a tip, or onto another tip of the same component, the
+// wait for it starts again; still on the same one, waiting, it starts
+// again too, as the pointer hasn't rested.
 //
 //////////////////////////////////////////////////////////////////////////
 void CToolTips::PointerMoved(Ptr<CComponent> pOver, int64 iNow)
 {
 	Ptr<CComponent>	pTipped;
+	CChars			szTip;
 
-	pTipped = FindTipped(pOver);
-	if (pTipped != mpTipped)
+	szTip.Init();
+	pTipped = FindTipped(pOver, &szTip);
+	if ((pTipped != mpTipped) || !szTip.Equals(mszTip))
 	{
 		Hide();
 		mpTipped = pTipped;
+		mszTip.Set(szTip);
 		mbDismissed = false;
 		miRestTime = iNow;
 	}
@@ -100,6 +107,7 @@ void CToolTips::PointerMoved(Ptr<CComponent> pOver, int64 iNow)
 	{
 		miRestTime = iNow;
 	}
+	szTip.Kill();
 }
 
 
@@ -112,6 +120,7 @@ void CToolTips::PointerLeft(void)
 {
 	Hide();
 	mpTipped = NULL;
+	mszTip.Clear();
 	mbDismissed = false;
 }
 
@@ -141,6 +150,7 @@ void CToolTips::Forget(Ptr<CComponent> pComponent)
 	{
 		Hide();
 		mpTipped = NULL;
+		mszTip.Clear();
 		mbDismissed = false;
 	}
 }
@@ -225,27 +235,28 @@ void CToolTips::Hide(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pOver if it has a tip, else its nearest parent with one, else NULL.
+// pOver if it has a tip, else its nearest parent with one, else NULL;
+// its tip in pszTip.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CComponent> CToolTips::FindTipped(Ptr<CComponent> pOver)
+Ptr<CComponent> CToolTips::FindTipped(Ptr<CComponent> pOver, CChars* pszTip)
 {
 	Ptr<CComponent>	pComponent;
-	CChars			szText;
-	bool			bTip;
 
-	szText.Init();
 	pComponent = pOver;
 	while (pComponent.IsNotNull())
 	{
-		bTip = pComponent->GetToolTip(&szText);
-		if (bTip)
+		pszTip->Clear();
+		if (pComponent->GetToolTip(pszTip))
 		{
 			break;
 		}
 		pComponent = pComponent->GetParent();
 	}
-	szText.Kill();
+	if (pComponent.IsNull())
+	{
+		pszTip->Clear();
+	}
 	return pComponent;
 }
 
