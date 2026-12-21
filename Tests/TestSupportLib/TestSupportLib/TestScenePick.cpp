@@ -96,7 +96,7 @@ void TestScenePickRigid(void)
 	Float4x4Translation(&sMatrix, 0, 0, -2);
 	pHigh = TestScenePickPlace(pScene, pSquare, &sMatrix);
 	pScene->UpdateConnections();
-	pPick = OPMalloc<CScenePick>(pScene);
+	pPick = OTMalloc<CScenePick>(pScene);
 
 	AssertTrue(TestScenePickRay(pPick, 5, -1, 100, &sHit));
 	AssertTrue(sHit.pcInstance == &pHigh);
@@ -227,7 +227,7 @@ void TestScenePickGoober(void)
 	pAnimation = pScene->mapAnimations.Get(0);
 	pTrack = pAnimation->mapTracks.Get(0);
 	pPlayer = OPMalloc<CAnimationPlayer>(pAnimation, pInstance, true);
-	pPick = OPMalloc<CScenePick>(pScene);
+	pPick = OTMalloc<CScenePick>(pScene);
 
 	asPositions.Init();
 	cRandom.Init(51);

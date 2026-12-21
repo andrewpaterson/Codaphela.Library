@@ -423,7 +423,7 @@ Ptr<CInstanceMesh> CSceneCanvasDraw::PickAt(int32 x, int32 y)
 	{
 		if (mpPick.IsNull())
 		{
-			mpPick = OLMalloc<CScenePick>(Lifetime(), mpScene);
+			mpPick = OTMalloc<CScenePick>(mpScene);
 		}
 		if (mpPick->Pick(&sRay, FLOAT32_BOUNDS_LARGEST, &sHit))
 		{

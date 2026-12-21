@@ -1,5 +1,5 @@
-Status: in progress 2026-12-21 — steps 1 to 3 built; the user asked for steps 1 to 7 to be built (2026-12-21)
-Next: step 4, scene tools
+Status: in progress 2026-12-21 — steps 1 to 4 built; the user asked for steps 1 to 7 to be built (2026-12-21)
+Next: step 5, renderers and the bake thread
 Waiting on the user: the questions at the end, as they come
 
 Transient tools: marking the survey's group 1 transient
@@ -66,6 +66,11 @@ Steps
   4. Scene tools (4 classes).
      4.1. Mark CSceneFileLoad, CSceneFileSave, CScenePick, CScenePickMesh.
      4.2. Run TestSupportLib and TestSceneViewLib; commit.
+     Built 2026-12-21: the four marked (none had a Save or Load), 6 OP allocations made OT.  CScene::ReadFile made its
+     loader with the scene's lifetime, and the loader made everything it read with its own Lifetime(): it is now told
+     the scene's (CSceneFileLoad::meLifetime, from its Init).  TestSceneReadLifetime checks a read scene's instances,
+     meshes, editors and particles are as the scene is, both ways.  TestSupportLib 109,779, TestSceneViewLib 535 and
+     TestSculptLib 1,168 pass, Release x64; Sculpt and the emulator build.
   5. Renderers and the bake thread (17 classes).
      5.1. Mark CRenderer, CRenderMesh, CRenderScene, CRenderSceneMesh, CCookedMesh, CRasterMesh, CRasterTexture,
           CRasterFrame, CVulkanDevice, CVulkanFrame, CVulkanTexture, CVulkanVirtual, CSculptBaker.

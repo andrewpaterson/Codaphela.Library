@@ -288,6 +288,32 @@ void TestSceneRead(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What a scene file holds is made as the scene it is read into is: its
+// instances, meshes and particles are transient in a transient scene and
+// persistent in a persistent one, though the reader is transient.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSceneReadLifetime(ELifetime eLifetime)
+{
+	Ptr<CScene>			pScene;
+	Ptr<CInstanceMesh>	pInstanceMesh;
+	bool				bTransient;
+
+	bTransient = eLifetime == LT_Transient;
+	pScene = OLMalloc<CScene>(eLifetime);
+	AssertTrue(pScene->ReadFile(SCENE_SAMPLE));
+
+	AssertBool(bTransient, pScene->mapInstances.Get(0)->IsTransient());
+	pInstanceMesh = pScene->mapInstances.Get(0)->mapMeshes.Get(0);
+	AssertBool(bTransient, pInstanceMesh->IsTransient());
+	AssertBool(bTransient, pInstanceMesh->mpEditor->IsTransient());
+	AssertBool(bTransient, pInstanceMesh->mpEditor->mpMesh->IsTransient());
+	AssertBool(bTransient, pScene->mapParticles.Get(0)->IsTransient());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A read tells how far it has got in its share of what it is a part of:
 // all of it once it is done, and what it reads is the same.
 //
@@ -1112,6 +1138,8 @@ void TestScene(void)
 	cFileUtil.MakeDir(SCENE_OUTPUT_DIR);
 
 	TestSceneRead();
+	TestSceneReadLifetime(LT_Transient);
+	TestSceneReadLifetime(LT_Persistent);
 	TestSceneReadProgress();
 	TestSceneWrite();
 	TestSceneImages();

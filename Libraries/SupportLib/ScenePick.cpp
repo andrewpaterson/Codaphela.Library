@@ -55,6 +55,7 @@ void CScenePickMesh::Init(Ptr<CInstanceMesh> pInstanceMesh)
 //////////////////////////////////////////////////////////////////////////
 void CScenePickMesh::Class(void)
 {
+	Transient();  //Made again from its editor's output when it is next asked: never saved.
 	M_Pointer(mpInstanceMesh);
 	U_Unknown(CMeshFaceTree, mcTree);
 	U_Unknown(CArrayScenePickBounds, masBoneBounds);
@@ -328,6 +329,7 @@ void CScenePick::Init(Ptr<CScene> pScene)
 //////////////////////////////////////////////////////////////////////////
 void CScenePick::Class(void)
 {
+	Transient();  //Made again from the scene when it is next asked: never saved.
 	M_Pointer(mpScene);
 	M_Embedded(mapMeshes);
 }
@@ -359,7 +361,7 @@ Ptr<CScenePickMesh> CScenePick::FindOrAddMesh(Ptr<CInstanceMesh> pInstanceMesh)
 			return pPickMesh;
 		}
 	}
-	pPickMesh = OLMalloc<CScenePickMesh>(Lifetime(), pInstanceMesh);
+	pPickMesh = OTMalloc<CScenePickMesh>(pInstanceMesh);
 	mapMeshes.Add(pPickMesh);
 	return pPickMesh;
 }
