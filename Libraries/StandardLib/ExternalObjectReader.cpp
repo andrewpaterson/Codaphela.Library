@@ -102,11 +102,22 @@ CSerialisedObject* CExternalObjectReader::ReadSerialised(CFileReader* pcReader)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The file's field descriptions; false for a file without them, as every
-// file of a reader that can't have them is.
+// Whether the reader's files hold a schema (CExternalObjectWriter::
+// HoldsSchema): a file of one that doesn't is read without a check.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CExternalObjectReader::ReadDescriptions(CObjectDescriptions* pcDescriptions)
+bool CExternalObjectReader::HoldsSchema(void)
+{
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file's schema; false if it holds none, or it can't be read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CExternalObjectReader::ReadSchema(CObjectSchema* pcSchema)
 {
 	return false;
 }

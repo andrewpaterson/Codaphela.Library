@@ -109,6 +109,14 @@ reads it as it is made, before any class is registered, so a class has the store
 new to the store joins the schema as its first object is saved, and the schema's record is put before that object's
 ([`CObjects::ForceSave`]).  [`CObjects::NumDatabaseIndexes`] and [`CObjects::NumDatabaseNames`] don't count it.
 
+A program names the schema its stores are of, and its classes' major and minor version, before a store is first used
+([`CObjects::SetSchemaIdentity`]).  Before the store's first read or write, [`CObjects::CheckSchema`] checks its schema
+against the program, in this order: an evolution started and not finished, the schema's name, the build's sizes, the
+major version, then every class the store holds, described as an object of it is now.  What fails is logged once and
+the store refused from then.  A new store takes the program's name and versions, and a store written to takes its
+minor version.  Object files hold a schema too, checked the same way before they're read
+([Objects](../standardlib/objects.md#files-hold-their-schema)).
+
 A pointer to a transient object ([Transient objects](../standardlib/objects.md#transient-objects)) is written as NULL:
 such an object is never saved.  Distances to the root are not saved: they describe objects in memory and are worked
 out there.  The holders saved are

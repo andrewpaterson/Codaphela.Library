@@ -25,7 +25,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "NamedIndexedObjects.h"
 #include "BaseObject.h"
 #include "ExternalObjectReader.h"
-#include "ObjectDescriptions.h"
+#include "ObjectSchema.h"
 #include "DependentReadObjects.h"
 #include "DependentReadObject.h"
 #include "DependentReadPointer.h"
@@ -55,14 +55,14 @@ protected:
 
 	CNamedIndexedObjects*		mpcMemory;
 	bool						mbNamedHollows;
-	CObjectDescriptions			mcDescriptions;  //The file's field descriptions, if it has them,
-	bool						mbDescribed;  //which it does.
+	CObjectSchema				mcSchema;  //The file's, if its reader's files hold one,
+	bool						mbDescribed;  //which they do.
+	bool						mbRefused;  //The file last read was refused for its schema, or for holding none.
 
 public:
 	void					Init(CExternalObjectReader* pcReader, bool bNamedHollows, CObjects* pcObjects);
 	void					Kill(void);
-	bool					IsDescribed(void) const;
-	bool					IsMismatched(void);
+	bool					IsRefused(void) const;
 
 	CBaseObject*			Read(const char* szObjectName);
 

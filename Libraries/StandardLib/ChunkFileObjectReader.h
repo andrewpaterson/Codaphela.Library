@@ -38,7 +38,8 @@ public:
 
 	CSerialisedObject*	Read(OIndex oi) override;
 	CSerialisedObject*	Read(const char* szObjectName) override;
-	bool				ReadDescriptions(CObjectDescriptions* pcDescriptions) override;
+	bool				HoldsSchema(void) override;
+	bool				ReadSchema(CObjectSchema* pcSchema) override;
 
 protected:
 	bool				OpenChunk(const char* szChunkName, CChunkFileFile* pcChunkFile, CFileBasic* pcFile);

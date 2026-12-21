@@ -120,8 +120,8 @@ rings are round the y axis ([`SG_Axis`]), a brick's height is along y ([`CSolidB
 
 [`ProceduralLib/SolidMaterialFile.h`] keeps a material as a configuration: the graph in a file, with no C++ written
 out.  WriteSolidMaterial writes the graph under
-a named CSolidMaterial object ("Material") to a chunk file of objects (DRG), with field descriptions (StandardLib's
-[Objects](../standardlib/objects.md#files-that-describe-themselves)).  ReadSolidMaterial reads it back as textures
+a named CSolidMaterial object ("Material") to a chunk file of objects (DRG), which holds its schema (StandardLib's
+[Objects](../standardlib/objects.md#files-hold-their-schema)).  ReadSolidMaterial reads it back as textures
 that sample as they did.  It gives NULL if there's no such file or the file isn't a material's.
 
 The material's displacement is a field of [`CSolidMaterial`] and is written with it.  It is how far the material's
@@ -129,10 +129,10 @@ height moves the surface it's on ([`CShapeDisplaced`]'s amount), and 0 for a bum
 
 ReadSolidMaterial refuses a file another version wrote, and its `pbOld` says so.  There are two kinds:
 
-- A file without field descriptions, written before y was up: [`WriteSolidMaterial`] has written them since the
-  change that made the textures y up (2026-12-19).  [`NamedObjectFileKind`] tells this before anything is read.
-- A file holding a class that isn't as it was written with (StandardLib's
-  [Objects](../standardlib/objects.md#files-that-describe-themselves)).
+- A file without a schema, written before files held theirs; the files written before the textures were y up
+  (2026-12-19) are among them.  [`NamedObjectFileKind`] tells this before anything is read.
+- A file its schema refuses: of another schema name or major version, or holding a class that isn't as it was written
+  with (StandardLib's [Objects](../standardlib/objects.md#files-hold-their-schema)).
 
 Old files fail to open, and nothing converts one (HCP65-Sculpt's `EditorPlan.txt` E22, E28, E31, E32).  The
 functions in SolidMaterials stay as the way to make one in code.

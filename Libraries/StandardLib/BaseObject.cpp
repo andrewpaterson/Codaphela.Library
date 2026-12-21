@@ -1422,7 +1422,7 @@ bool CBaseObject::SaveManaged(CObjectWriter* pcFile)
 		return Save(pcFile);
 	}
 
-	//In a file with field descriptions what Save writes is a block, with its length and the class's version.
+	//In a file holding its schema what Save writes is a block, with its length and the class's version.
 	ReturnOnFalse(pcFile->BeginBlock(SaveVersion(), &iBlock));
 	ReturnOnFalse(Save(pcFile));
 	return pcFile->EndBlock(iBlock);
@@ -1431,11 +1431,11 @@ bool CBaseObject::SaveManaged(CObjectWriter* pcFile)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The version of what Save writes, written with it in a file with field
-// descriptions.  0 until the class changes what it writes, when it says
-// the new version here: a file written with another version doesn't read
-// (objects.md, "Files that describe themselves"), so Load reads only
-// this one.
+// The version of what Save writes, written with it in a file and kept in
+// its class's description in a schema.  0 until the class changes what it
+// writes, when it says the new version here: a file or store written with
+// another version doesn't read (objects.md, "Files hold their schema"),
+// so Load reads only this one.
 //
 //////////////////////////////////////////////////////////////////////////
 uint32 CBaseObject::SaveVersion(void) const
@@ -1710,7 +1710,7 @@ bool CBaseObject::LoadManaged(CObjectReader* pcFile)
 	ReturnOnFalse(LoadUnmanaged(pcFile));
 	if (!pcFile->IsDescribed())
 	{
-		//A file without field descriptions was written by the class as it is: Load reads the version it saves now.
+		//A store's record, or a file without a schema, was written by the class as it is: Load reads the version it saves now.
 		uiOuterVersion = pcFile->SetBlockVersion(SaveVersion());
 		bResult = Load(pcFile);
 		pcFile->SetBlockVersion(uiOuterVersion);
@@ -1722,9 +1722,9 @@ bool CBaseObject::LoadManaged(CObjectReader* pcFile)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What Save wrote in a file with field descriptions: a block, read only
-// if the class saves the version it was written as.  The descriptions
-// were matched before reading (CObjects::MatchDescriptions), so another
+// What Save wrote in a file holding its schema: a block, read only if
+// the class saves the version it was written as.  The file's classes
+// were checked before reading (CObjects::CheckFileSchema), so another
 // version is only a broken file.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1752,68 +1752,6 @@ bool CBaseObject::LoadSaveBlock(CObjectReader* pcFile)
 	}
 	bResult = Load(pcFile);
 	return pcFile->EndBlock(iEnd, uiOuterVersion) && bResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether this class is as pcSaved describes it, field for field and in
-// order, with its Save's version the same, which is checked once and
-// kept in pcSaved.  A class that isn't fails the whole file: nothing is
-// matched by name, zeroed or passed over, since what a gained field
-// should hold may be costly to answer, and bringing a file to a new
-// version is left to a program that does only that.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CBaseObject::MatchDescribed(CObjectClassDescription* pcSaved)
-{
-	CObjectClassDescription	cNow;
-	CChars					szDifference;
-
-	if (pcSaved->meMatch == OCM_Unchecked)
-	{
-		cNow.Init(this);
-		szDifference.Init();
-		if (pcSaved->Differs(&cNow, &szDifference))
-		{
-			pcSaved->meMatch = OCM_Differs;
-			gcLogger.Error2(__METHOD__, " Class [", ClassName(), "] isn't as the file was written with it: ", szDifference.Text(), ".", NULL);
-		}
-		else
-		{
-			pcSaved->meMatch = OCM_Matches;
-		}
-		szDifference.Kill();
-		cNow.Kill();
-	}
-	return pcSaved->meMatch == OCM_Matches;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// MatchDescribed for this class and the class of each object embedded in
-// it, by its own description in pcDescriptions.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CBaseObject::MatchDescribedTree(CObjectDescriptions* pcDescriptions, CObjectClassDescription* pcSaved)
-{
-	size						i;
-	CObjectClassDescription*	pcSavedEmbedded;
-	const char*					szEmbeddedClass;
-
-	ReturnOnFalse(MatchDescribed(pcSaved));
-	for (i = 0; i < pcSaved->macEmbedded.NumElements(); i++)
-	{
-		szEmbeddedClass = pcSaved->macEmbedded.Get(i)->szClass.Text();
-		pcSavedEmbedded = pcDescriptions->Get(szEmbeddedClass);
-		if (pcSavedEmbedded == NULL)
-		{
-			return gcLogger.Error2(__METHOD__, " No field descriptions of embedded class [", szEmbeddedClass, "].", NULL);
-		}
-		ReturnOnFalse(GetEmbeddedField(i)->MatchDescribedTree(pcDescriptions, pcSavedEmbedded));
-	}
-	return true;
 }
 
 

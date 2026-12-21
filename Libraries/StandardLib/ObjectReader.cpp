@@ -38,7 +38,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 bool CObjectReader::Init(CAbstractFile* pcFile, CDependentReadObjects* pcDependents)
 {
 	mpcDependents = pcDependents;
-	mpcDescriptions = NULL;
+	mpcFileSchema = NULL;
 	mpcSchema = NULL;
 	muiBlockVersion = 0;
 	mcFile.Init(pcFile);
@@ -59,13 +59,14 @@ void CObjectReader::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The field descriptions of the file the object's from, which an object
-// written with them is read by; NULL, the default, for a file without.
+// The schema of the file the object's from, whose classes were checked
+// against the program's before anything was read; NULL, the default,
+// for a store's record or a file without one.
 //
 //////////////////////////////////////////////////////////////////////////
-void CObjectReader::SetDescriptions(CObjectDescriptions* pcDescriptions)
+void CObjectReader::SetFileSchema(CObjectSchema* pcFileSchema)
 {
-	mpcDescriptions = pcDescriptions;
+	mpcFileSchema = pcFileSchema;
 }
 
 
@@ -87,7 +88,7 @@ void CObjectReader::SetSchema(CObjectSchema* pcSchema)
 //////////////////////////////////////////////////////////////////////////
 bool CObjectReader::IsDescribed(void) const
 {
-	return mpcDescriptions != NULL;
+	return mpcFileSchema != NULL;
 }
 
 
@@ -163,24 +164,6 @@ bool CObjectReader::EndBlock(filePos iEnd, uint32 uiOuterVersion)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The index of an object's class among the file's descriptions, which
-// follows its header; -1 if it can't be read.
-//
-//////////////////////////////////////////////////////////////////////////
-int32 CObjectReader::ReadDescriptionIndex(void)
-{
-	int32	iIndex;
-
-	if (!mcFile.ReadInt32(&iIndex))
-	{
-		return -1;
-	}
-	return iIndex;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Logs szBefore, the header's identifier (class, index and name) and
 // szAfter: a serialised object that couldn't be read.
 //
@@ -223,7 +206,7 @@ CBaseObject* CObjectReader::Read(void)
 	bResult = mcFile.ReadInt32(&iMagic);
 	if (bResult)
 	{
-		bResult = (iMagic == OBJECT_DATA) || ((iMagic == OBJECT_DATA_DESCRIBED) && IsDescribed());
+		bResult = (iMagic == OBJECT_DATA);
 	}
 	if (!bResult)
 	{
@@ -239,20 +222,19 @@ CBaseObject* CObjectReader::Read(void)
 		return NULL;
 	}
 
-	pcDescription = NULL;
-	if (iMagic == OBJECT_DATA_DESCRIBED)
+	if (IsDescribed())
 	{
-		pcDescription = mpcDescriptions->Get(ReadDescriptionIndex());
-		if ((pcDescription == NULL) || !pcDescription->mszName.Equals(sHeader.mszClassName))
+		pcDescription = mpcFileSchema->GetClass(sHeader.mszClassName.Text());
+		if (pcDescription == NULL)
 		{
-			LogHeaderError(__METHOD__, " Could not find the field descriptions of serialised object [", &sHeader, "].");
+			LogHeaderError(__METHOD__, " The class of serialised object [", &sHeader, "] isn't in its file's schema.");
 			sHeader.Kill();
 			return NULL;
 		}
 		if (pcDescription->meMatch != OCM_Matches)
 		{
-			//Its class was found as written with before anything was read (CObjects::MatchDescriptions), so the fields are as they are now.
-			LogHeaderError(__METHOD__, " The class of serialised object [", &sHeader, "] wasn't matched with its field descriptions.");
+			//Its class was found as written with before anything was read (CObjects::CheckFileSchema), so the fields are as they are now.
+			LogHeaderError(__METHOD__, " The class of serialised object [", &sHeader, "] wasn't matched with its file's schema.");
 			sHeader.Kill();
 			return NULL;
 		}

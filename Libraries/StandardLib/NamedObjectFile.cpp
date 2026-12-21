@@ -23,7 +23,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ChunkFileSystemObjectReader.h"
 #include "ExternalObjectDeserialiser.h"
 #include "ExternalObjectSerialiser.h"
-#include "ObjectDescriptions.h"
+#include "ObjectSchema.h"
 #include "ObjectFileGeneral.h"
 #include "Objects.h"
 #include "NamedObjectFile.h"
@@ -66,7 +66,7 @@ static void NamedObjectFileSplit(const char* szFilename, CChars* pszDirectory, C
 // it points to are written.
 //
 //////////////////////////////////////////////////////////////////////////
-bool WriteNamedObjectFile(CBaseObject* pcObject, const char* szFilename, bool bDescribed)
+bool WriteNamedObjectFile(CBaseObject* pcObject, const char* szFilename)
 {
 	CObjectsGuard				cObjectsGuard(pcObject);
 	CExternalObjectSerialiser	cSerialiser;
@@ -77,7 +77,7 @@ bool WriteNamedObjectFile(CBaseObject* pcObject, const char* szFilename, bool bD
 
 	NamedObjectFileSplit(szFilename, &szDirectory, &szName);
 	cWriter.Init(szDirectory.Text(), "", szName.Text());
-	cSerialiser.Init(&cWriter, bDescribed);
+	cSerialiser.Init(&cWriter);
 	bResult = cSerialiser.Write(pcObject);
 	cSerialiser.Kill();
 	cWriter.Kill();
@@ -93,7 +93,7 @@ bool WriteNamedObjectFile(CBaseObject* pcObject, const char* szFilename, bool bD
 // system is held while the objects are read into it.
 //
 //////////////////////////////////////////////////////////////////////////
-CBaseObject* ReadNamedObjectFile(const char* szFilename, const char* szObjectName, bool* pbDescribed, bool* pbMismatched)
+CBaseObject* ReadNamedObjectFile(const char* szFilename, const char* szObjectName, bool* pbRefused)
 {
 	CObjectsGuard					cObjectsGuard(ObjectsCurrent());
 	CExternalObjectDeserialiser		cDeserialiser;
@@ -111,30 +111,18 @@ CBaseObject* ReadNamedObjectFile(const char* szFilename, const char* szObjectNam
 	szFile.Append(OBJECT_FILE_EXTENSION);
 
 	pcObject = NULL;
-	if (pbDescribed)
+	if (pbRefused)
 	{
-		*pbDescribed = false;
-	}
-	if (pbMismatched)
-	{
-		*pbMismatched = false;
+		*pbRefused = false;
 	}
 	if (cFileUtil.Exists(szFile.Text()))
 	{
 		cReader.Init(szDirectory.Text(), szName.Text());
 		cDeserialiser.Init(&cReader, false, ObjectsCurrent());
 		pcObject = cDeserialiser.Read(szObjectName);
-		if (pbDescribed)
+		if (pbRefused)
 		{
-			*pbDescribed = cDeserialiser.IsDescribed();
-		}
-		if (pbMismatched)
-		{
-			*pbMismatched = cDeserialiser.IsMismatched();
-		}
-		if ((pcObject == NULL) && cDeserialiser.IsMismatched())
-		{
-			gcLogger.Error2(__METHOD__, " Could not read [", szFile.Text(), "]: a class it holds isn't as it was written with.", NULL);
+			*pbRefused = cDeserialiser.IsRefused();
 		}
 		cDeserialiser.Kill();
 		cReader.Kill();
@@ -148,14 +136,14 @@ CBaseObject* ReadNamedObjectFile(const char* szFilename, const char* szObjectNam
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Only the file's field descriptions are read, if it has them: none of
-// its objects is.
+// Only the file's schema is read, if it holds one: none of its objects
+// is.
 //
 //////////////////////////////////////////////////////////////////////////
 ENamedObjectFile NamedObjectFileKind(const char* szFilename)
 {
 	CChunkFileSystemObjectReader	cReader;
-	CObjectDescriptions				cDescriptions;
+	CObjectSchema					cSchema;
 	CFileUtil						cFileUtil;
 	CChars							szDirectory;
 	CChars							szName;
@@ -174,9 +162,9 @@ ENamedObjectFile NamedObjectFileKind(const char* szFilename)
 		cReader.Init(szDirectory.Text(), szName.Text());
 		if (cReader.Begin())
 		{
-			cDescriptions.Init();
-			eKind = cReader.ReadDescriptions(&cDescriptions) ? NOF_Described : NOF_Plain;
-			cDescriptions.Kill();
+			cSchema.Init();
+			eKind = cReader.ReadSchema(&cSchema) ? NOF_Described : NOF_Plain;
+			cSchema.Kill();
 		}
 		cReader.End();  //Closes what Begin opened, whether it read the file as chunks or not.
 		cReader.Kill();

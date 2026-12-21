@@ -32,23 +32,22 @@ class CAbstractFile;
 class CObjectHeader;
 class CObjectIdentifier;
 class CPointerHeader;
-//Reads one object's stream, as CObjectWriter wrote it.  Given the field descriptions of the file it's from
-//(SetDescriptions), an object written with them is read only if its class was found as they describe it
-//(CObjects::MatchDescriptions), as the class's fields are then the same; its own stream, its Load's, is a block, whose
-//version GetBlockVersion gives.
+//Reads one object's stream, as CObjectWriter wrote it.  Given the schema of the file it's from (SetFileSchema), an
+//object is read only if its class was found as the schema describes it (CObjects::CheckFileSchema), as the class's
+//fields are then the same; its own stream, its Load's, is a block, whose version GetBlockVersion gives.
 class CObjectReader : public CFileReader
 {
 protected:
 	CDependentReadObjects*	mpcDependents;
 	CFileBasic				mcFile;
-	CObjectDescriptions*	mpcDescriptions;  //The file's, NULL for a file without them.
+	CObjectSchema*			mpcFileSchema;  //The file's, NULL for a store's record or a file without one.
 	CObjectSchema*			mpcSchema;  //The store's, which names the class whose number a record's header holds; NULL for a file.
 	uint32					muiBlockVersion;  //Of the block being read.
 
 public:
 	bool					Init(CAbstractFile* pcFile, CDependentReadObjects* pcDependents);
 	void					Kill(void);
-	void					SetDescriptions(CObjectDescriptions* pcDescriptions);
+	void					SetFileSchema(CObjectSchema* pcFileSchema);
 	void					SetSchema(CObjectSchema* pcSchema);
 	bool					IsDescribed(void) const;
 	uint32					GetBlockVersion(void) const;
@@ -71,7 +70,6 @@ public:
 
 protected:
 	lsize			Read(void* pvDest, lsize iSize, lsize iCount) override;
-	int32			ReadDescriptionIndex(void);
 };
 
 

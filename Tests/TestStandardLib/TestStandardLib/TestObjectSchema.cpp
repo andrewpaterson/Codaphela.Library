@@ -229,7 +229,7 @@ void TestObjectSchemaWriteRead(void)
 
 	//Not a schema: its magic is wrong.
 	cFile.Seek(0);
-	iWrong = OBJECT_DESCRIPTIONS;
+	iWrong = OBJECT_DATA;
 	cFile.WriteInt32(iWrong);
 	cFile.Seek(0);
 	AssertFalse(cRead.Read(&cFile));

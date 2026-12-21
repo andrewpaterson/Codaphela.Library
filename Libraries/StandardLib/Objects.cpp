@@ -241,42 +241,6 @@ void CObjects::ReadSchema(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pcObject's class and the classes of the objects embedded in it, each
-// one new to the store added to its schema under the number the class
-// has.  A transient or deprecated class isn't: saving its object fails.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CObjects::AddToSchema(CBaseObject* pcObject)
-{
-	CClass*						pcClass;
-	CObjectClassDescription*	pcDescription;
-	size						i;
-
-	pcClass = pcObject->GetClass();
-	if ((pcClass == NULL) || pcClass->IsTransient() || pcClass->IsDeprecated() || (mcSchema.GetClassType(pcClass->GetName()) != SCHEMA_NO_CLASS_TYPE))
-	{
-		return true;
-	}
-
-	pcDescription = NewMalloc<CObjectClassDescription>();
-	pcDescription->Init(pcObject);
-	if (!mcSchema.AddClass((uint32)pcClass->GetType(), pcDescription))
-	{
-		SafeKill(pcDescription);
-		return gcLogger.Error2(__METHOD__, " Cannot add class [", pcClass->GetName(), "] to the store's schema under number [", IntToString((int32)pcClass->GetType()), "]: [", mcSchema.GetClassName((uint32)pcClass->GetType()), "] has it.", NULL);
-	}
-	mbSchemaChanged = true;
-
-	for (i = 0; i < pcObject->NumEmbeddedFields(); i++)
-	{
-		ReturnOnFalse(AddToSchema(pcObject->GetEmbeddedField(i)));
-	}
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The schema put to the data connection as a record of its own.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -393,40 +357,9 @@ bool CObjects::CheckSchema(void)
 	{
 		szFailure.Append("its schema can't be read");
 	}
-	else if (mcSchema.IsEvolving())
-	{
-		szFailure.Append("an evolution of it from major version [");
-		szFailure.Append(mcSchema.GetEvolvingFrom());
-		szFailure.Append("] to [");
-		szFailure.Append(mcSchema.GetEvolvingTo());
-		szFailure.Append("] was started and didn't finish");
-	}
-	else if (!mszSchemaName.Equals(mcSchema.GetName()))
-	{
-		szFailure.Append("it is of schema [");
-		szFailure.Append(mcSchema.GetName());
-		szFailure.Append("], and this program's is [");
-		szFailure.Append(mszSchemaName);
-		szFailure.Append("]");
-	}
-	else if (!mcSchema.HasThisBuildsSizes())
-	{
-		szFailure.Append("it was written by a build of sizes ");
-		mcSchema.AppendSizes(&szFailure);
-		szFailure.Append(", and this build's are ");
-		CObjectSchema::AppendThisBuildsSizes(&szFailure);
-	}
-	else if (mcSchema.GetMajorVersion() != muiMajorVersion)
-	{
-		szFailure.Append("its classes are at major version [");
-		szFailure.Append(mcSchema.GetMajorVersion());
-		szFailure.Append("], and this program's are at [");
-		szFailure.Append(muiMajorVersion);
-		szFailure.Append("]: it is evolved first");
-	}
 	else
 	{
-		CheckSchemaClasses(&szFailure);
+		CheckSchemaAgainstProgram(&mcSchema, &szFailure);
 	}
 
 	if (!szFailure.Empty())
@@ -450,23 +383,109 @@ bool CObjects::CheckSchema(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each class the store holds against the program's, described from its
+// What, of a store's or a file's schema, refuses it in this program, said
+// in *pszFailure: an evolution started and not finished, another schema
+// name, a build of other sizes, another major version, then a class the
+// program hasn't or that isn't as it was written; nothing if it passes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjects::CheckSchemaAgainstProgram(CObjectSchema* pcSchema, CChars* pszFailure)
+{
+	if (pcSchema->IsEvolving())
+	{
+		pszFailure->Append("an evolution of it from major version [");
+		pszFailure->Append(pcSchema->GetEvolvingFrom());
+		pszFailure->Append("] to [");
+		pszFailure->Append(pcSchema->GetEvolvingTo());
+		pszFailure->Append("] was started and didn't finish");
+	}
+	else if (!mszSchemaName.Equals(pcSchema->GetName()))
+	{
+		pszFailure->Append("it is of schema [");
+		pszFailure->Append(pcSchema->GetName());
+		pszFailure->Append("], and this program's is [");
+		pszFailure->Append(mszSchemaName);
+		pszFailure->Append("]");
+	}
+	else if (!pcSchema->HasThisBuildsSizes())
+	{
+		pszFailure->Append("it was written by a build of sizes ");
+		pcSchema->AppendSizes(pszFailure);
+		pszFailure->Append(", and this build's are ");
+		CObjectSchema::AppendThisBuildsSizes(pszFailure);
+	}
+	else if (pcSchema->GetMajorVersion() != muiMajorVersion)
+	{
+		pszFailure->Append("its classes are at major version [");
+		pszFailure->Append(pcSchema->GetMajorVersion());
+		pszFailure->Append("], and this program's are at [");
+		pszFailure->Append(muiMajorVersion);
+		pszFailure->Append("]: it is evolved first");
+	}
+	else
+	{
+		CheckSchemaClasses(pcSchema, pszFailure);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a file's schema lets it be read in this program, which is
+// logged if not.  Its classes are marked as they are checked, for the
+// reader of its objects (CObjectReader::SetFileSchema).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::CheckFileSchema(CObjectSchema* pcSchema)
+{
+	OBJECTS_WRITE();
+
+	CChars	szFailure;
+	bool	bPasses;
+
+	szFailure.Init();
+	CheckSchemaAgainstProgram(pcSchema, &szFailure);
+	bPasses = szFailure.Empty();
+	if (!bPasses)
+	{
+		gcLogger.Error2(__METHOD__, " The file can't be read: ", szFailure.Text(), ".", NULL);
+	}
+	szFailure.Kill();
+	return bPasses;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Gives a file's schema the program's name and versions, as its store's
+// schema has them: the schema the file is written with.
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjects::IdentifyFileSchema(CObjectSchema* pcSchema)
+{
+	pcSchema->SetIdentity(mszSchemaName.Text(), muiMajorVersion, muiMinorVersion);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each class a store or file holds against the program's, described from its
 // Class() as an object of it made now is.  An object is made of each
 // class the program can construct; a class only ever embedded is checked
 // as an object embedded in one of those is.  The first class the program
 // hasn't, or that isn't as stored, is said in *pszFailure.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CObjects::CheckSchemaClasses(CChars* pszFailure)
+bool CObjects::CheckSchemaClasses(CObjectSchema* pcSchema, CChars* pszFailure)
 {
 	size						i;
 	CObjectClassDescription*	pcStored;
 	CBaseObject*				pcObject;
 	bool						bMatches;
 
-	for (i = 0; i < mcSchema.NumClasses(); i++)
+	for (i = 0; i < pcSchema->NumClasses(); i++)
 	{
-		pcStored = mcSchema.GetClass(i);
+		pcStored = pcSchema->GetClass(i);
 		if ((pcStored->meMatch == OCM_Unchecked) && GetConstructors()->Contains(pcStored->mszName.Text()))
 		{
 			pcObject = AllocateUninitialisedByClassName(pcStored->mszName.Text(), "", INVALID_O_INDEX);
@@ -477,15 +496,15 @@ bool CObjects::CheckSchemaClasses(CChars* pszFailure)
 				pszFailure->Append("] can't be made");
 				return false;
 			}
-			bMatches = CheckSchemaObject(pcObject, pszFailure);
+			bMatches = CheckSchemaObject(pcSchema, pcObject, pszFailure);
 			mpcUnknownsAllocatingFrom->RemoveInKill(pcObject);
 			ReturnOnFalse(bMatches);
 		}
 	}
 
-	for (i = 0; i < mcSchema.NumClasses(); i++)
+	for (i = 0; i < pcSchema->NumClasses(); i++)
 	{
-		pcStored = mcSchema.GetClass(i);
+		pcStored = pcSchema->GetClass(i);
 		if (pcStored->meMatch == OCM_Unchecked)
 		{
 			pszFailure->Append("it holds class [");
@@ -501,11 +520,11 @@ bool CObjects::CheckSchemaClasses(CChars* pszFailure)
 //////////////////////////////////////////////////////////////////////////
 //
 // pcObject's class against the store's description of it, if it has one,
-// then the classes of the objects embedded in it.  A class the store
-// doesn't hold is passed: a class holding one isn't as stored.
+// then the classes of the objects embedded in it.  A class the schema
+// doesn't hold is passed: a class holding one isn't as written.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CObjects::CheckSchemaObject(CBaseObject* pcObject, CChars* pszFailure)
+bool CObjects::CheckSchemaObject(CObjectSchema* pcSchema, CBaseObject* pcObject, CChars* pszFailure)
 {
 	CObjectClassDescription*	pcStored;
 	CObjectClassDescription		cNow;
@@ -513,7 +532,7 @@ bool CObjects::CheckSchemaObject(CBaseObject* pcObject, CChars* pszFailure)
 	bool						bDiffers;
 	size						i;
 
-	pcStored = mcSchema.GetClass(pcObject->ClassName());
+	pcStored = pcSchema->GetClass(pcObject->ClassName());
 	if ((pcStored != NULL) && (pcStored->meMatch == OCM_Unchecked))
 	{
 		cNow.Init(pcObject);
@@ -525,7 +544,7 @@ bool CObjects::CheckSchemaObject(CBaseObject* pcObject, CChars* pszFailure)
 			pcStored->meMatch = OCM_Differs;
 			pszFailure->Append("class [");
 			pszFailure->Append(pcStored->mszName);
-			pszFailure->Append("] isn't as stored, ");
+			pszFailure->Append("] isn't as it was written, ");
 			pszFailure->Append(szDifference);
 			pszFailure->Append(", and the major version [");
 			pszFailure->Append(muiMajorVersion);
@@ -539,7 +558,7 @@ bool CObjects::CheckSchemaObject(CBaseObject* pcObject, CChars* pszFailure)
 
 	for (i = 0; i < pcObject->NumEmbeddedFields(); i++)
 	{
-		ReturnOnFalse(CheckSchemaObject(pcObject->GetEmbeddedField(i), pszFailure));
+		ReturnOnFalse(CheckSchemaObject(pcSchema, pcObject->GetEmbeddedField(i), pszFailure));
 	}
 	return true;
 }
@@ -2220,7 +2239,7 @@ bool CObjects::ForceSave(CBaseObject* pcObject)
 	pcEmbeddingContainer = pcObject->GetEmbeddingContainer();
 
 	//A class new to the store joins its schema, which is written before the first record that needs it.
-	ReturnOnFalse(AddToSchema(pcEmbeddingContainer));
+	ReturnOnFalse(mcSchema.AddObjectClasses(pcEmbeddingContainer, &mbSchemaChanged));
 	if (mbSchemaChanged)
 	{
 		ReturnOnFalse(WriteSchema());
@@ -3304,53 +3323,6 @@ CBaseObject* CObjects::AllocateUninitialisedByClassNameAndAddIntoMemory(const ch
 		return NULL;
 	}
 	return pcObject;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether every class a file's field descriptions describe is as it was
-// written with (CBaseObject::MatchDescribedTree), told before any of the
-// file's objects is read, so a file that doesn't read changes nothing.
-// Each class is looked at in an
-// object of it made for that and let go of, never in memory; a class
-// with no constructor differs.  A class that differs is marked so in
-// pcDescriptions.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CObjects::MatchDescriptions(CObjectDescriptions* pcDescriptions)
-{
-	OBJECTS_WRITE();
-
-	size						i;
-	CObjectClassDescription*	pcSaved;
-	CBaseObject*				pcObject;
-	bool						bMatches;
-
-	for (i = 0; i < pcDescriptions->NumClasses(); i++)
-	{
-		pcSaved = pcDescriptions->Get((int32)i);
-		if (pcSaved->meMatch == OCM_Unchecked)
-		{
-			pcObject = AllocateUninitialisedByClassName(pcSaved->mszName.Text(), "", INVALID_O_INDEX);
-			if (pcObject == NULL)
-			{
-				pcSaved->meMatch = OCM_Differs;
-				return gcLogger.Error2(__METHOD__, " The file holds class [", pcSaved->mszName.Text(), "], which can't be made.", NULL);
-			}
-			bMatches = pcObject->MatchDescribedTree(pcDescriptions, pcSaved);
-			mpcUnknownsAllocatingFrom->RemoveInKill(pcObject);
-			if (!bMatches)
-			{
-				return false;
-			}
-		}
-		if (pcSaved->meMatch == OCM_Differs)
-		{
-			return false;
-		}
-	}
-	return true;
 }
 
 

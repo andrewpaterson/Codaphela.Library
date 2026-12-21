@@ -56,20 +56,20 @@ struct SObjectFieldDescription
 typedef CArrayTemplate<SObjectFieldDescription>	CArrayObjectFieldDescription;
 
 
-//Whether a class as it is now was found to be as a file describes it (CObjectClassDescription::meMatch).
+//Whether a class as it is now was found to be as a schema describes it (CObjectClassDescription::meMatch).
 enum EObjectClassMatch
 {
-	OCM_Unchecked,	//No object of it has been read yet.
+	OCM_Unchecked,	//It hasn't been checked yet.
 	OCM_Matches,
-	OCM_Differs,	//Its fields, or the version of its Save's block, aren't as the file was written: the file doesn't read.
+	OCM_Differs,	//Its fields, or the version of its Save's block, aren't as written: the store or file doesn't read.
 };
 
 
-//A class as an object of it was written to a file with field descriptions: the fields its Class() declares, in the
-//order CBaseObject::SaveManaged writes them, its embedded objects first, then its pointers, its primitives and its
-//unmanaged fields, and the version of what its Save writes (CBaseObject::SaveVersion).  A file reads only with its
-//classes as they were written, field for field and in order, their Saves' versions the same (objects.md, "Files that
-//describe themselves"): Differs says how a class as it is now isn't.
+//A class as an object of it was written to a store or a file, kept in its schema (CObjectSchema): the fields its
+//Class() declares, in the order CBaseObject::SaveManaged writes them, its embedded objects first, then its pointers,
+//its primitives and its unmanaged fields, and the version of what its Save writes (CBaseObject::SaveVersion).  A store
+//or file reads only with its classes as they were written, field for field and in order, their Saves' versions the
+//same (objects.md, "Files hold their schema"): Differs says how a class as it is now isn't.
 class CObjectClassDescription
 {
 public:
@@ -88,36 +88,6 @@ public:
 	bool	Write(CFileWriter* pcFile);
 	bool	Read(CFileReader* pcFile);
 	bool	Differs(CObjectClassDescription* pcNow, CChars* pszDifference);
-};
-
-
-//Design page: Docs/libraries/standardlib/objects.md
-//The descriptions of the classes of the objects in a file with field descriptions (objects.md, "Files that describe
-//themselves").  Writing, each object's class is added as the object is written, with the classes of the objects
-//embedded in it, and the object says which it is by its index; the descriptions are written once, after every object.
-//Reading, they're read first and each object is read by its class's.
-class CObjectDescriptions
-{
-protected:
-	CArrayTemplatePtr<CObjectClassDescription>	mapcClasses;
-	CHashMapString<int32>						mcIndices;  //Of each class in mapcClasses, by its name.
-
-public:
-	void						Init(void);
-	void						Kill(void);
-
-	int32						Add(CBaseObject* pcObject);
-	CObjectClassDescription*	Get(int32 iIndex);
-	CObjectClassDescription*	Get(const char* szClassName);
-	size						NumClasses(void);
-	bool						IsMismatched(void);
-
-	bool						Write(CFileWriter* pcFile);
-	bool						Read(CFileReader* pcFile);
-
-protected:
-	void						Clear(void);
-	int32						IndexOf(const char* szClassName);
 };
 
 

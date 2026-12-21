@@ -28,6 +28,9 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ObjectDescriptions.h"
 
 
+class CBaseObject;
+
+
 //The schema object's record: in every store at the same index and under the same name, so that layers' schemas are
 //one object as any index they share is.  The index is the largest there is, which the index sequence stops short of;
 //no object's name starts with '@'.
@@ -100,6 +103,7 @@ public:
 	const char*					GetClassName(uint32 uiClassType);
 	static const char*			StaticClassName(void);
 	bool						AddClass(uint32 uiClassType, CObjectClassDescription* pcDescription);
+	bool						AddObjectClasses(CBaseObject* pcObject, bool* pbAdded);
 
 protected:
 	void						Clear(void);

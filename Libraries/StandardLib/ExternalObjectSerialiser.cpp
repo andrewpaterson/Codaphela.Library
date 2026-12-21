@@ -22,18 +22,19 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ObjectWriter.h"
 #include "ExternalObjectSerialiser.h"
 #include "SerialisedObject.h"
+#include "Objects.h"
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CExternalObjectSerialiser::Init(CExternalObjectWriter* pcWriter, bool bDescribed)
+void CExternalObjectSerialiser::Init(CExternalObjectWriter* pcWriter)
 {
 	mpcWriter = pcWriter;
 	mcDependentObjects.Init();
-	mcDescriptions.Init();
-	mbDescribed = bDescribed;
+	mcSchema.Init();
+	mbDescribed = pcWriter->HoldsSchema();
 }
 
 
@@ -43,7 +44,7 @@ void CExternalObjectSerialiser::Init(CExternalObjectWriter* pcWriter, bool bDesc
 //////////////////////////////////////////////////////////////////////////
 void CExternalObjectSerialiser::Kill(void)
 {
-	mcDescriptions.Kill();
+	mcSchema.Kill();
 	mcDependentObjects.Kill();
 	mpcWriter = NULL;
 }
@@ -57,6 +58,10 @@ bool CExternalObjectSerialiser::Write(CBaseObject* pcObject)
 {
 	CBaseObject*	pcUnwritten;
 
+	if (mbDescribed)
+	{
+		pcObject->GetObjectsOrDefault()->IdentifyFileSchema(&mcSchema);
+	}
 	ReturnOnFalse(mpcWriter->Begin());
 
 	AddDependent(pcObject);
@@ -71,7 +76,7 @@ bool CExternalObjectSerialiser::Write(CBaseObject* pcObject)
 		}
 	}
 
-	if (mbDescribed && !mpcWriter->WriteDescriptions(&mcDescriptions))
+	if (mbDescribed && !mpcWriter->WriteSchema(&mcSchema))
 	{
 		mpcWriter->End();
 		return false;
@@ -103,7 +108,7 @@ bool CExternalObjectSerialiser::WriteUnwritten(CBaseObject* pcObject)
 	cObjectWriter.Init(&cMemory, &mcDependentObjects);
 	if (mbDescribed)
 	{
-		cObjectWriter.SetDescriptions(&mcDescriptions);
+		cObjectWriter.SetFileSchema(&mcSchema);
 	}
 
 	bResult = cObjectWriter.Write(pcObject);

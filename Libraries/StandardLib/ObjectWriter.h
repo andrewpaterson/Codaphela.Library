@@ -32,21 +32,21 @@ class CObjectSchema;
 
 
 //Writes one object's stream: its header, then its fields and its own stream (CBaseObject::SaveManaged).  Given a file's
-//field descriptions (SetDescriptions) the object is written for a file with them: its class's index among them follows
-//its header, and its own stream, its Save's, is a block with its length and its class's version (BeginBlock, EndBlock).
+//schema (SetFileSchema) the object is written for a file holding one: its class is added to the schema, and its own
+//stream, its Save's, is a block with its length and its class's version (BeginBlock, EndBlock).
 class CObjectWriter : public CFileWriter
 {
 protected:
 	CFileBasic					mcFile;
 	CDependentWriteObjects*		mpcDependentObjects;
-	CObjectDescriptions*		mpcDescriptions;  //The file's, NULL for a file without them.
+	CObjectSchema*				mpcFileSchema;  //The file's, NULL for a store's record or a file without one.
 	CObjectSchema*				mpcSchema;  //The store's, whose numbers its records' headers hold; NULL for a file, whose records hold class names.
 	bool						mbTransientAllowed;  //Saving a collection declared M_TransientEmbedded: its transient members are NULL.
 
 public:
 	bool			Init(CAbstractFile* pcFile, CDependentWriteObjects* pcDependentObjects);
 	void			Kill(void);
-	void			SetDescriptions(CObjectDescriptions* pcDescriptions);
+	void			SetFileSchema(CObjectSchema* pcFileSchema);
 	void			SetSchema(CObjectSchema* pcSchema);
 	bool			IsDescribed(void) const;
 	bool			BeginBlock(uint32 uiVersion, filePos* piStart);

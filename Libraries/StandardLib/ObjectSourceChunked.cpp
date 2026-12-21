@@ -80,7 +80,7 @@ bool CObjectSourceChunked::ReadNames(void)
 	szName = mcChunkFileFileSystem.StartNameIteration(&sIter);
 	while (szName)
 	{
-		if (!sIter.szValue.StartsWith(OBJECT_UNNAMED_FILE))
+		if (!sIter.szValue.StartsWith(OBJECT_UNNAMED_FILE) && !sIter.szValue.Equals(OBJECT_SCHEMA_CHUNK))
 		{
 			mcNames.Add(szName);
 		}

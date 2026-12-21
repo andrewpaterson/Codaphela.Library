@@ -83,7 +83,6 @@ typedef void (*ObjectCallback)(CBaseObject*);
 
 
 class CHollowObject;
-class CObjectDescriptions;
 class CFreeObjects;
 
 
@@ -356,7 +355,8 @@ protected:
 
 public:
 						CBaseObject*			AllocateUninitialisedByClassNameAndAddIntoMemory(const char* szClassName, const char* szObjectName);
-						bool					MatchDescriptions(CObjectDescriptions* pcDescriptions);
+						bool					CheckFileSchema(CObjectSchema* pcSchema);
+						void					IdentifyFileSchema(CObjectSchema* pcSchema);
 
 						CHollowObject*			AllocateInternalHollow(const char* szObjectName, OIndex oi, size uiNumEmbedded);
 
@@ -374,11 +374,11 @@ public:
 protected:
 						CBaseObject*			AllocateForInternalDeserialisation(const char* szClassName, const char* szObjectName, OIndex oi);
 						void					ReadSchema(void);
-						bool					AddToSchema(CBaseObject* pcObject);
 						bool					WriteSchema(void);
 						bool					CheckSchema(void);
-						bool					CheckSchemaClasses(CChars* pszFailure);
-						bool					CheckSchemaObject(CBaseObject* pcObject, CChars* pszFailure);
+						void					CheckSchemaAgainstProgram(CObjectSchema* pcSchema, CChars* pszFailure);
+						bool					CheckSchemaClasses(CObjectSchema* pcSchema, CChars* pszFailure);
+						bool					CheckSchemaObject(CObjectSchema* pcSchema, CBaseObject* pcObject, CChars* pszFailure);
 };
 
 

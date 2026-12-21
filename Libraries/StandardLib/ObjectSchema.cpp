@@ -18,7 +18,9 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/Logger.h"
 #include "Classes.h"
+#include "BaseObject.h"
 #include "ObjectSchema.h"
 
 
@@ -517,6 +519,43 @@ bool CObjectSchema::AddClass(uint32 uiClassType, CObjectClassDescription* pcDesc
 	if (uiClassType >= muiNextClassType)
 	{
 		muiNextClassType = uiClassType + 1;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcObject's class and the classes of the objects embedded in it, each
+// one new to the schema added under the number the class has; *pbAdded
+// set if one was.  A transient or deprecated class isn't: saving its
+// object fails.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectSchema::AddObjectClasses(CBaseObject* pcObject, bool* pbAdded)
+{
+	CClass*						pcClass;
+	CObjectClassDescription*	pcDescription;
+	size						i;
+
+	pcClass = pcObject->GetClass();
+	if ((pcClass == NULL) || pcClass->IsTransient() || pcClass->IsDeprecated() || (GetClassType(pcClass->GetName()) != SCHEMA_NO_CLASS_TYPE))
+	{
+		return true;
+	}
+
+	pcDescription = NewMalloc<CObjectClassDescription>();
+	pcDescription->Init(pcObject);
+	if (!AddClass((uint32)pcClass->GetType(), pcDescription))
+	{
+		SafeKill(pcDescription);
+		return gcLogger.Error2(__METHOD__, " Cannot add class [", pcClass->GetName(), "] to the schema under number [", IntToString((int32)pcClass->GetType()), "]: [", GetClassName((uint32)pcClass->GetType()), "] has it.", NULL);
+	}
+	*pbAdded = true;
+
+	for (i = 0; i < pcObject->NumEmbeddedFields(); i++)
+	{
+		ReturnOnFalse(AddObjectClasses(pcObject->GetEmbeddedField(i), pbAdded));
 	}
 	return true;
 }

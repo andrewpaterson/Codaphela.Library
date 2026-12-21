@@ -102,12 +102,25 @@ bool CExternalObjectWriter::End(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A file's field descriptions, written after its objects.  A writer that
-// can't keep them fails: its files are written without them.
+// Whether the writer's files hold a schema, written after their objects
+// (WriteSchema).  A writer whose files can't, one object a file, writes
+// none, and its files are read without a check.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CExternalObjectWriter::WriteDescriptions(CObjectDescriptions* pcDescriptions)
+bool CExternalObjectWriter::HoldsSchema(void)
 {
-	return gcLogger.Error2(__METHOD__, " This writer can't write field descriptions.", NULL);
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file's schema, written after its objects: the classes of the
+// objects written, with the program's schema name and versions.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CExternalObjectWriter::WriteSchema(CObjectSchema* pcSchema)
+{
+	return gcLogger.Error2(__METHOD__, " This writer's files can't hold a schema.", NULL);
 }
 

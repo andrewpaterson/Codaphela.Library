@@ -34,7 +34,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 bool CObjectWriter::Init(CAbstractFile* pcFile, CDependentWriteObjects* pcDependentObjects)
 {
 	mpcDependentObjects = pcDependentObjects;
-	mpcDescriptions = NULL;
+	mpcFileSchema = NULL;
 	mpcSchema = NULL;
 	mbTransientAllowed = false;
 
@@ -45,13 +45,14 @@ bool CObjectWriter::Init(CAbstractFile* pcFile, CDependentWriteObjects* pcDepend
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The file's field descriptions, which the object written is described
-// in; NULL, the default, for a file without them.
+// The schema of the file the object is written to, which its class is
+// added to; NULL, the default, for a store's record or a file without
+// one.
 //
 //////////////////////////////////////////////////////////////////////////
-void CObjectWriter::SetDescriptions(CObjectDescriptions* pcDescriptions)
+void CObjectWriter::SetFileSchema(CObjectSchema* pcFileSchema)
 {
-	mpcDescriptions = pcDescriptions;
+	mpcFileSchema = pcFileSchema;
 }
 
 
@@ -74,7 +75,7 @@ void CObjectWriter::SetSchema(CObjectSchema* pcSchema)
 //////////////////////////////////////////////////////////////////////////
 bool CObjectWriter::IsDescribed(void) const
 {
-	return mpcDescriptions != NULL;
+	return mpcFileSchema != NULL;
 }
 
 
@@ -134,6 +135,7 @@ bool CObjectWriter::Write(CBaseObject* pcThis)
 	CObjectHeader			sHeader;
 	CObjectsFieldsLock*		pcFieldsLock;
 	bool					bSaved;
+	bool					bAdded;
 
 	if (!pcThis)
 	{
@@ -150,7 +152,7 @@ bool CObjectWriter::Write(CBaseObject* pcThis)
 	{
 		return gcLogger.Error2(__METHOD__, " Could not write object stream size saving object [", ObjectToString(pcThis), "].", NULL);
 	}
-	if (!mcFile.WriteInt32(IsDescribed() ? OBJECT_DATA_DESCRIBED : OBJECT_DATA))
+	if (!mcFile.WriteInt32(OBJECT_DATA))
 	{
 		return gcLogger.Error2(__METHOD__, " Could not write object magic saving object [", ObjectToString(pcThis), "].", NULL);
 	}
@@ -161,9 +163,9 @@ bool CObjectWriter::Write(CBaseObject* pcThis)
 	{
 		return gcLogger.Error2(__METHOD__, " Could not write object header saving object [", ObjectToString(pcThis), "].", NULL);
 	}
-	if (IsDescribed() && !mcFile.WriteInt32(mpcDescriptions->Add(pcThis)))
+	if (IsDescribed() && !mpcFileSchema->AddObjectClasses(pcThis, &bAdded))
 	{
-		return gcLogger.Error2(__METHOD__, " Could not write object class description saving object [", ObjectToString(pcThis), "].", NULL);
+		return gcLogger.Error2(__METHOD__, " Could not add the class of object [", ObjectToString(pcThis), "] to the file's schema.", NULL);
 	}
 	//The object's lock over its fields, if it has one, is held while every field is read.  A flush has taken it
 	//already, before the object system's lock; taken again, it is recursive.

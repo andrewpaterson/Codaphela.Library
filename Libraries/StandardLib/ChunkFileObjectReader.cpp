@@ -24,7 +24,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ChunkFileFile.h"
 #include "BaseLib/ChunkFileFileSystem.h"
 #include "SerialisedObject.h"
-#include "ObjectDescriptions.h"
+#include "ObjectSchema.h"
 #include "ObjectFileGeneral.h"
 #include "ObjectIO.h"
 #include "ChunkFileObjectReader.h"
@@ -92,21 +92,31 @@ CSerialisedObject* CChunkFileObjectReader::Read(const char* szChunkName)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// From their chunk (CChunkFileObjectWriter::WriteDescriptions); false if
-// the file has none, or they can't be read.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CChunkFileObjectReader::ReadDescriptions(CObjectDescriptions* pcDescriptions)
+bool CChunkFileObjectReader::HoldsSchema(void)
+{
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// From its chunk (CChunkFileObjectWriter::WriteSchema); false if the
+// file has none, or it can't be read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CChunkFileObjectReader::ReadSchema(CObjectSchema* pcSchema)
 {
 	CChunkFileFile	cChunkFile;
 	CFileBasic		cFileBasic;
 	bool			bResult;
 
-	if (!OpenChunk(OBJECT_DESCRIPTIONS_CHUNK, &cChunkFile, &cFileBasic))
+	if (!OpenChunk(OBJECT_SCHEMA_CHUNK, &cChunkFile, &cFileBasic))
 	{
 		return false;
 	}
-	bResult = pcDescriptions->Read(&cFileBasic);
+	bResult = pcSchema->Read(&cFileBasic);
 	return CloseChunk(&cChunkFile, &cFileBasic) && bResult;
 }
 

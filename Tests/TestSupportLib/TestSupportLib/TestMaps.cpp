@@ -2466,10 +2466,10 @@ void TestMapsSavedDatabase(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The same through a named object file, plain and with descriptions.
+// The same through a named object file, which holds its schema.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestMapsSavedFile(bool bDescribed)
+void TestMapsSavedFile(void)
 {
 	CFileUtil				cFileUtil;
 	Ptr<CMapViewport>		pView;
@@ -2484,7 +2484,7 @@ void TestMapsSavedFile(bool bDescribed)
 	pView = TestMapsMakeSaved();
 	TestMapsDrawSaved(pView, &auiBefore);
 	AssertTrue(TestMapsDrewSomething(&auiBefore));
-	AssertTrue(WriteNamedObjectFile(pView.BaseObject(), TEST_MAPS_SAVED_FILE, bDescribed));
+	AssertTrue(WriteNamedObjectFile(pView.BaseObject(), TEST_MAPS_SAVED_FILE));
 	pView = NULL;
 	ImageChannelDescriptorKill();
 	ObjectsKill(false);
@@ -2533,8 +2533,7 @@ void TestMaps(void)
 	TestMapsTileLayerResize();
 	TestMapsSpriteMap();
 	TestMapsSavedDatabase();
-	TestMapsSavedFile(false);
-	TestMapsSavedFile(true);
+	TestMapsSavedFile();
 
 	DataIOKill();
 

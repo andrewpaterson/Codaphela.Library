@@ -33,8 +33,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define CHUNKED_OBJECT_FILE		OBJECT_FILE_MAGIC('C', 'H', 'K')
 
 #define OBJECT_DATA				OBJECT_FILE_MAGIC('D', 'A', 'T')
-#define OBJECT_DATA_DESCRIBED	OBJECT_FILE_MAGIC('D', 'S', 'D')	//An object in a file with field descriptions: its class's index among them follows its header.
-#define OBJECT_DESCRIPTIONS		OBJECT_FILE_MAGIC('D', 'S', 'C')	//A file's field descriptions (CObjectDescriptions).
 #define OBJECT_FROM_HEAP		OBJECT_FILE_MAGIC('H', 'E', 'A')
 
 #define OBJECT_POINTER_NULL		OBJECT_FILE_MAGIC('N', 'U', 'L')
@@ -42,7 +40,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define OBJECT_POINTER_NAMED	OBJECT_FILE_MAGIC('N', 'A', 'M')
 
 #define OBJECT_UNNAMED_FILE		"Unnamed"
-#define OBJECT_DESCRIPTIONS_CHUNK	"@Descriptions"	//The chunk of a chunk file of objects that holds its field descriptions: no object's name starts with '@'.
+#define OBJECT_SCHEMA_CHUNK	"@Schema"	//The chunk of a chunk file of objects that holds its schema: no object's name starts with '@'.
 
 
 #endif // __OBJECT_FILE_GENERAL__

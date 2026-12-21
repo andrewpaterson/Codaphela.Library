@@ -465,51 +465,50 @@ share these rules:
 - [`CArrayCommonUnknown::AddAll`] counts only the source's non-NULL elements, and clears [`ARRAY_COMMON_IS_PTR_SORTED`]
   because the appended elements aren't in address order.
 
-## Files that describe themselves
+## Files hold their schema
 
-An object file is written with or without field descriptions, chosen by whoever writes it:
-[`CExternalObjectSerialiser::Init`]'s `bDescribed`, or [`WriteNamedObjectFile`]'s.  The database (Codabase) and every
-file written without them are written and read exactly as before, byte for byte.
+A chunk file of objects holds its schema, as a store does ([`CObjectSchema`]; [Codabase](../baselib/codabase.md)): each
+class of its objects described, its fields by name and kind and the version of what its Save writes
+([`CObjectClassDescription`]), with the writing program's schema name, major and minor version and the build's sizes.
+The schema is per file, not with every object, so an object's record is as it is in a store but for its class, which a
+file's record holds by name.
 
-A described file holds, once, each class's fields by name and kind, and the version of what its Save writes
-([`CObjectDescriptions`], [`CObjectClassDescription`]; HCP65-Sculpt's `EditorPlan.txt` F1).  The descriptions are per
-file, not with every object, and only in a file written with them, so that the database stays fast.
+A file reads only in a program that would open its store: of the same schema name and major version, built with the
+same sizes, and with every class the file holds as it was written with.  A file that isn't is refused whole.  Nothing is
+matched by name, zeroed or passed over, because what a field a class has gained should hold can be costly and
+complicated to answer.  Bringing a file to a new version is the job of the evolver (`SchemaPlan.txt`, a plan of its
+own).
 
-A described file reads only while its classes are as it was written with.  A class that isn't fails the whole read.
-Nothing is matched by name, zeroed or passed over, because what a field a class has gained should hold can be costly
-and complicated to answer.  So bringing a file to a new version is the job of a separate evolver, which reads the file
-by its descriptions (CommonLibraries' `Libraries/StandardLib/SchemaPlan.txt`, a plan of its own).
-
-- Writing, each object is written as before but under the magic [`OBJECT_DATA_DESCRIBED`] and with the index of its
-  class after its header.  Its class, and the classes of the objects embedded in it, are added to the descriptions as
-  they're first met; the descriptions go after every object, in a chunk of their own,
-  [`OBJECT_DESCRIPTIONS_CHUNK`] ([`CExternalObjectWriter::WriteDescriptions`]).
-- Reading, [`CExternalObjectDeserialiser`] reads that chunk first ([`CExternalObjectReader::ReadDescriptions`]); a file
-  with none is read as before.  Before any object is read, every class described is compared with the class as it is
-  now ([`CObjects::MatchDescriptions`]), in an object of it made for that and let go of: its fields must be the same,
-  field for field and in order (the same name, and an embedded object of the same class, a primitive of the same
-  class, an unmanaged field of the same type, element size and length), and its Save's version the same
-  ([`CObjectClassDescription::Differs`] says the first difference, which is logged).  A class that differs, or that
-  can't be made, fails the read with nothing read, and [`ReadNamedObjectFile`]'s `pbMismatched` says so, apart from a
-  file that's broken.  Then each object is read as one in a file without descriptions is
-  ([`CBaseObject::LoadManaged`]), its fields being the same, but for its Save's block.
-- What a class's own `Save` writes is a block in such a file: its length and the version the class gives,
+- Writing, [`CExternalObjectSerialiser`] gives the file's schema the program's name and versions
+  ([`CObjects::IdentifyFileSchema`]).  Each object's class, and the classes of the objects embedded in it, are added as
+  they're first met ([`CObjectSchema::AddObjectClasses`]).  The schema goes after every object, in a chunk of its own,
+  [`OBJECT_SCHEMA_CHUNK`] ([`CExternalObjectWriter::WriteSchema`]).
+- A writer whose files can't hold a schema, one object a file ([`CMultiFileObjectWriter`]), writes none
+  ([`CExternalObjectWriter::HoldsSchema`]), and its files are read without a check.
+- Reading, [`CExternalObjectDeserialiser`] reads the schema first ([`CExternalObjectReader::ReadSchema`]) and checks it
+  against the program ([`CObjects::CheckFileSchema`]), as a store's is checked before its first use.  Each class is
+  looked at in an object of it made for that and let go of, never in memory.  Its fields must be the same, field for
+  field and in order, and its Save's version the same ([`CObjectClassDescription::Differs`] says the first
+  difference).  A class only ever embedded is checked through the objects holding it.
+- A file refused, or a chunk file holding no schema (written before files held theirs), is read with nothing read; the
+  failure is logged and [`ReadNamedObjectFile`]'s `pbRefused` says so.  Otherwise each object is read
+  ([`CBaseObject::LoadManaged`]), its fields being as written.
+- What a class's own `Save` writes is a block in a file: its length and the version the class gives,
   [`CBaseObject::SaveVersion`] (0 until the class changes what it writes).  A block of another version than the class
   saves now isn't read ([`CBaseObject::LoadSaveBlock`]), so `Load` reads only its own; what it leaves of the block is
-  passed over.  In a file without descriptions there's no block.
-- [`ReadNamedObjectFile`]'s `pbDescribed` says whether the file it read had descriptions, and `pbMismatched` whether a
-  class didn't match.  [`NamedObjectFileKind`] says
-  so before anything is read (only the descriptions' chunk is), for a program that refuses files written before it
-  described them without loading their objects (HCP65-Sculpt and ProceduralLib's material files, `EditorPlan.txt` F7):
-  `NOF_Plain`, `NOF_Described`, or `NOF_None` for no file or not a chunk file of objects.
+  passed over.  A store's record and a file without a schema have no block.
+- [`NamedObjectFileKind`] says whether a file holds a schema before anything is read (only the schema's chunk is), for
+  a program that refuses older files without loading their objects (HCP65-Sculpt and ProceduralLib's material
+  files): `NOF_Described` for one that does, `NOF_Plain` for one that doesn't, or `NOF_None` for no file or not a
+  chunk file of objects.
 
-Tested in [`TestStandardLib/TestDescribedObject.cpp`]: the descriptions written and read back; each way a class can
-differ from its description (a field gained, lost, moved, changed in kind, its Save's version); a file written by one
-version of a class refused by another, and one whose root class matches but an object it points to is of a class that
-gained a field or saves a later version, refused with nothing left in memory and read again with the classes as they
-were; the same class both ways, with and without descriptions; each kind of file told apart without its objects being
-read.  The chunk file tests compare
-a file without descriptions with the one kept in `Input`, so the old format is checked byte for byte.
+Tested in [`TestStandardLib/TestDescribedObject.cpp`]: a file's schema made and read back; each way a class can differ
+from its description (a field gained, lost, moved, changed in kind, its Save's version); a file written by one version
+of a class refused by another, and one whose root class matches but an object it points to is of a class that gained
+a field or saves a later version, refused with nothing left in memory and read again with the classes as they were; a
+file without a schema refused, and one refused for another schema name or major version but read at another minor
+version; each kind of file told apart without its objects being read.  The chunk file tests compare a file with the
+one kept in `Input` byte for byte (a 32-bit build's is its own, its schema holding the build's sizes).
 
 ## Validation and tests
 

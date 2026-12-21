@@ -44,8 +44,9 @@ void CExternalObjectDeserialiser::Init(CExternalObjectReader* pcReader, bool bNa
 	mpcObjects = pcObjects;
 	mpcMemory = pcObjects->GetMemory();
 	mbNamedHollows = bNamedHollows;
-	mcDescriptions.Init();
+	mcSchema.Init();
 	mbDescribed = false;
+	mbRefused = false;
 }
 
 
@@ -75,31 +76,21 @@ void CExternalObjectDeserialiser::Kill(void)
 	mcReadObjects.Kill();
 	mcReadObjectPositions.Kill();
 	maoiUnread.Kill();
-	mcDescriptions.Kill();
+	mcSchema.Kill();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The file last read has field descriptions: one written so
-// (CExternalObjectSerialiser's bDescribed).
+// Whether the file last read was refused before anything in it was: a
+// class it holds isn't as it was written with, it is of another schema,
+// major version or build, or, of a reader whose files hold a schema, it
+// holds none (CObjects::CheckFileSchema).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CExternalObjectDeserialiser::IsDescribed(void) const
+bool CExternalObjectDeserialiser::IsRefused(void) const
 {
-	return mbDescribed;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether a class the file holds isn't as it was written with, which
-// failed the read (CBaseObject::MatchDescribed).
-//
-//////////////////////////////////////////////////////////////////////////
-bool CExternalObjectDeserialiser::IsMismatched(void)
-{
-	return mbDescribed && mcDescriptions.IsMismatched();
+	return mbRefused;
 }
 
 
@@ -117,12 +108,27 @@ CBaseObject* CExternalObjectDeserialiser::Read(const char* szObjectName)
 	{
 		return NULL;
 	}
-	mbDescribed = mpcReader->ReadDescriptions(&mcDescriptions);
-	if (mbDescribed && !mpcObjects->MatchDescriptions(&mcDescriptions))
+	mbDescribed = mpcReader->HoldsSchema();
+	mbRefused = false;
+	if (mbDescribed)
 	{
-		//A class the file holds isn't as it was written with: none of its objects is read.
-		mpcReader->End();
-		return NULL;
+		mcSchema.Kill();
+		mcSchema.Init();
+		if (!mpcReader->ReadSchema(&mcSchema))
+		{
+			gcLogger.Error2(__METHOD__, " The file of [", szObjectName, "] can't be read: it holds no schema that can be read.", NULL);
+			mbRefused = true;
+		}
+		else if (!mpcObjects->CheckFileSchema(&mcSchema))
+		{
+			mbRefused = true;
+		}
+		if (mbRefused)
+		{
+			//None of its objects is read.
+			mpcReader->End();
+			return NULL;
+		}
 	}
 
 	pvObject = ReadObjectAndDependents(szObjectName);
@@ -255,7 +261,7 @@ CBaseObject* CExternalObjectDeserialiser::ReadSerialised(CSerialisedObject* pcSe
 	cReader.Init(&cMemoryFile, this);
 	if (mbDescribed)
 	{
-		cReader.SetDescriptions(&mcDescriptions);
+		cReader.SetFileSchema(&mcSchema);
 	}
 
 	pvObject = cReader.Read();

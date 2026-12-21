@@ -1,4 +1,5 @@
 #include <math.h>
+#include "BaseLib/Logger.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "StandardLib/Objects.h"
@@ -170,8 +171,8 @@ static void TestSolidMaterialFileSample(Ptr<CSolidTexture> pTexture, size uiPoin
 // sample as it did: into the objects it was written from, twice over,
 // and into a fresh set, which is how another program has it.  The
 // file's name is given with or without its extension.  No file, or a
-// file that isn't a material's, is no material; nor is one written
-// without field descriptions, as before y was up, which it says is old.
+// file that isn't a material's, is no material; nor is one
+// written by another version of its classes, which it says is old.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSolidMaterialFile(void)
@@ -180,6 +181,7 @@ void TestSolidMaterialFile(void)
 	char			szFile[] = "Output" _FS_ "TestSolidMaterialFile" _FS_ "Rust";
 	char			szFileWithExtension[] = "Output" _FS_ "TestSolidMaterialFile" _FS_ "Rust.DRG";
 	char			szOldFile[] = "Output" _FS_ "TestSolidMaterialFile" _FS_ "Old";
+	SLogConfig		sLogConfig;
 	CFileUtil		cFileUtil;
 	bool			bOld;
 	float32			fDisplacement;
@@ -239,18 +241,28 @@ void TestSolidMaterialFile(void)
 	ObjectsDiscard();
 	ObjectsKill(false);
 
+	//A material's file as another version of its classes wrote it: of another major version.
+	ObjectsInit();
+	gcObjects.SetSchemaIdentity("", 1, 0);
+	{
+		Ptr<CSolidMaterial>		pMaterial;
+
+		pMaterial = gcObjects.Malloc<CSolidMaterial>(LT_Persistent, SOLID_MATERIAL_NAME);
+		pMaterial->Init(MakeSolidRust(LT_Persistent, 4), 0.0f);
+		AssertTrue(WriteNamedObjectFile(&pMaterial, szOldFile));
+		pMaterial = NULL;
+	}
+	ObjectsDiscard();
+	ObjectsKill(false);
+
 	ObjectsInit();
 	{
 		Ptr<CSolidTexture>		pRead;
-		Ptr<CSolidMaterial>		pMaterial;
 
-		//A material's file as one was written before y was up: without field descriptions.
-		pMaterial = gcObjects.Malloc<CSolidMaterial>(LT_Persistent, SOLID_MATERIAL_NAME);
-		pMaterial->Init(MakeSolidRust(LT_Persistent, 4), 0.0f);
-		AssertTrue(WriteNamedObjectFile(&pMaterial, szOldFile, false));
-		pMaterial = NULL;
 		bOld = false;
+		sLogConfig = gcLogger.SetSilent();
 		AssertTrue(ReadSolidMaterial(szOldFile, &bOld).IsNull());
+		gcLogger.SetConfig(&sLogConfig);
 		AssertTrue(bOld);
 
 		pRead = ReadSolidMaterial(szFile);

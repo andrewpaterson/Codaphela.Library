@@ -122,7 +122,6 @@ class CWeakPointer;
 class CWeakPointerField;
 class CObjectClassDescription;
 template<class M> class Ptr;
-class CObjectDescriptions;
 class CBaseObject : public CEmbeddedObject
 {
 	template<class M>
@@ -138,7 +137,7 @@ friend class CEmbeddedObject;
 friend class CObjectWriter;
 friend class CObjectReader;
 friend class CObjectClassDescription;
-friend class CObjectDescriptions;
+friend class CObjectSchema;
 friend class CNamedIndexedObjects;
 
 CONSTRUCTABLE(CBaseObject)
@@ -322,8 +321,6 @@ protected:
 			bool					LoadUnmanaged(CObjectReader* pcFile);
 			bool					LoadUnmanagedField(CObjectReader* pcFile, CUnmanagedField* pcField);
 			bool					LoadEmbeddedObjectsHeapFroms(CObjectReader* pcFile);
-			bool					MatchDescribed(CObjectClassDescription* pcSaved);
-			bool					MatchDescribedTree(CObjectDescriptions* pcDescriptions, CObjectClassDescription* pcSaved);
 
 
 			void					Nes(CPointerField* pcField);

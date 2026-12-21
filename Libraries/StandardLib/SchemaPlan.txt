@@ -1,5 +1,5 @@
 Status: in progress 2026-12-21 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the user, 2026-12-21: "Build all of the schema steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  Building the schema's steps, 1 to 15 of the build order (below); the evolver's, 16 to 30, aren't started
-Next: build order step 12, object files holding a schema object in place of the descriptions chunk
+Next: build order step 13, layers: each layer's schema read before it joins, and a table a layer
 Waiting on the user: the questions from the build (B1 on, at the end) as they come
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
@@ -414,6 +414,14 @@ The schema, in StandardLib:
     program can construct and described; a class only ever embedded (CImage's CChannels) is checked through the
     objects holding it.  A test that reopened a store without registering its classes now registers them]
 12. Object files holding a schema object in place of the descriptions chunk; the opt-in bit gone (S2, Q5, R1).
+    [built: a chunk file of objects holds a schema object (CObjectSchema) in chunk OBJECT_SCHEMA_CHUNK, after its
+    objects, with the program's schema name and versions (CObjects::IdentifyFileSchema) and each class met
+    (CObjectSchema::AddObjectClasses); records keep their class names.  Read, it is checked as a store's schema is
+    (CObjects::CheckFileSchema, sharing CheckSchemaAgainstProgram), and a chunk file holding none is refused.
+    WriteNamedObjectFile's bDescribed, OBJECT_DATA_DESCRIBED, CObjectDescriptions and CObjects::MatchDescriptions are
+    gone; ReadNamedObjectFile's pbDescribed and pbMismatched are one pbRefused.  The one-object-a-file writer writes
+    none (B3).  ProceduralLib's material files and HCP65-Sculpt's follow; the chunk file test's Input has a 32-bit
+    twin, as the schema holds the build's sizes]
 13. Layers: each layer's schema read on its own, a table of numbers a layer, the connection saying which layer a
     record came from (S4, Q8).
 14. The refusals naming major versions; the per-class block versions kept in the descriptions (S7).  [built for stores
@@ -1037,3 +1045,16 @@ B1. A base that declares no field (R30), asked 2026-12-21.  R30's answer has eac
     in every Class(), all 623.  Recommended: (b).  Also seen: StaticClassName gives the declaring class only where the
     class declares its own name (CONSTRUCTABLE); a few in HCP65-IDE (CButton, CPanel and others) may not, to check,
     and would give their base's.
+
+B2. Files written with descriptions, asked 2026-12-21.  Since step 12 a chunk file of objects is read only if it holds
+    a schema, so a file written with field descriptions from 2026-12-19 until now (HCP65-Sculpt's files and its
+    exported materials, ProceduralLib's material files) is refused as old, as a file without them was before, and
+    NamedObjectFileKind calls it NOF_Plain.  HCP65-Sculpt's design page says the only file an older Sculpt wrote is
+    its tests' OlderSculpt.DRG, and E31's answer was that old files can be written again.  (a) Leave it: such files
+    are written again from Sculpt.  (b) Read the old descriptions chunk once more, as a schema of no name at major
+    version 0.  (c) A one-off converter.  Recommended: (a), as built.
+B3. Files of one object each, asked 2026-12-21.  CMultiFileObjectWriter writes each object to a file of its own
+    (CFileObjectReader reads one), so there's no one place for a schema; as built its files hold none and are read
+    without a check, as before.  Only tests use it (TestObjectGraphSerialiser's OneA.DRG and the rest).  (a) Leave it
+    as built.  (b) A schema file in the directory, "@Schema.DRG", written last and read first.  (c) Retire the writer
+    and its reader.  Recommended: (a) while only tests use it.

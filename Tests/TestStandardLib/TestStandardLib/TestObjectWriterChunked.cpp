@@ -5,6 +5,8 @@
 #include "BaseLib/NaiveFile.h"
 #include "BaseLib/ScratchPadAllocator.h"
 #include "BaseLib/TransientSequence.h"
+#include "StandardLib/ObjectSchema.h"
+#include "StandardLib/ObjectFileGeneral.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/ChunkFileObjectWriter.h"
 #include "StandardLib/ExternalObjectSerialiser.h"
@@ -12,6 +14,13 @@
 #include "TestLib/AssertFile.h"
 #include "TestLib/AssertStatistics.h"
 #include "ChunkFileObjectWriterTestClasses.h"
+
+
+#ifdef BUILD_64
+#define TEST_CHUNK_FILE_INPUT	"Input" _FS_ "ChunkFile.DRG"
+#else
+#define TEST_CHUNK_FILE_INPUT	"Input" _FS_ "ChunkFile32.DRG"
+#endif
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -47,6 +56,7 @@ void TestChunkFileObjectWriterSerialised(void)
 		int32						iLength;
 		char						szTest[4];
 		Ptr<CTestInteger>			pcGet;
+		CObjectSchema				cSchema;
 
 		AssertTrue(cFileUtil.RemoveDir("Output" _FS_ "ChunkFileObjectWriter"));
 		AssertTrue(cFileUtil.TouchDir("Output" _FS_ "ChunkFileObjectWriter" _FS_ "Test"));
@@ -80,17 +90,18 @@ void TestChunkFileObjectWriterSerialised(void)
 		SChunkFileHeader* psInputHeader;
 		SChunkFileHeader* psOutputHeader;
 
-		AssertTrue(cInputFile.Init()->Read("Input" _FS_ "ChunkFile.DRG"));
+		//The file holds its schema, which holds the build's sizes: a 32-bit build's file is its own, the sizes aside the same.
+		AssertTrue(cInputFile.Init()->Read(TEST_CHUNK_FILE_INPUT));
 		AssertTrue(cOutputFile.Init()->Read("Output" _FS_ "ChunkFileObjectWriter" _FS_ "Test" _FS_ "Base" _FS_ "Level 1" _FS_ "ChunkFile.DRG"));
 
-		AssertLong(1100LL, cInputFile.Size());
-		AssertLong(1100LL, cOutputFile.Size());
+		AssertLong(2305LL, cInputFile.Size());
+		AssertLong(2305LL, cOutputFile.Size());
 		psInputHeader = (SChunkFileHeader*)cInputFile.Get();
 		psOutputHeader = (SChunkFileHeader*)cOutputFile.Get();
 		AssertInt(CHUNK_HEADER_MAGIC, psInputHeader->muiMagic);
 		AssertInt(CHUNK_HEADER_MAGIC, psOutputHeader->muiMagic);
 
-		AssertFile("Input" _FS_ "ChunkFile.DRG", "Output" _FS_ "ChunkFileObjectWriter" _FS_ "Test" _FS_ "Base" _FS_ "Level 1" _FS_ "ChunkFile.DRG");
+		AssertFile(TEST_CHUNK_FILE_INPUT, "Output" _FS_ "ChunkFileObjectWriter" _FS_ "Test" _FS_ "Base" _FS_ "Level 1" _FS_ "ChunkFile.DRG");
 		Pass();
 
 		cOutputFile.Kill();
@@ -103,7 +114,7 @@ void TestChunkFileObjectWriterSerialised(void)
 		//CTestWithArray pcObject1
 		AssertTrue(cChunkFileFileSystem.ReadChunkBegin("Warning"));
 		AssertTrue(cChunkFileFileSystem.ReadInt32(&iLength));
-		AssertInt((int32)118, iLength);
+		AssertInt((int32)126, iLength);
 		AssertTrue(cChunkFileFileSystem.ReadData(szTest, 4));
 		AssertString("DAT", szTest);
 		AssertTrue(cChunkFileFileSystem.ReadData(szTest, 4));
@@ -113,7 +124,7 @@ void TestChunkFileObjectWriterSerialised(void)
 		//CArrayObject
 		AssertTrue(cChunkFileFileSystem.ReadChunkBegin("Unnamed/0000000000000002"));
 		AssertTrue(cChunkFileFileSystem.ReadInt32(&iLength));
-		AssertInt((int32)100, iLength);
+		AssertInt((int32)108, iLength);
 		AssertTrue(cChunkFileFileSystem.ReadData(szTest, 4));
 		AssertString("DAT", szTest);
 		AssertTrue(cChunkFileFileSystem.ReadData(szTest, 4));
@@ -123,7 +134,7 @@ void TestChunkFileObjectWriterSerialised(void)
 		//CTestInteger pcObject2
 		AssertTrue(cChunkFileFileSystem.ReadChunkBegin("Unnamed/0000000000000003"));
 		AssertTrue(cChunkFileFileSystem.ReadInt32(&iLength));
-		AssertInt((int32)44, iLength);
+		AssertInt((int32)52, iLength);
 		AssertTrue(cChunkFileFileSystem.ReadData(szTest, 4));
 		AssertString("DAT", szTest);
 		AssertTrue(cChunkFileFileSystem.ReadData(szTest, 4));
@@ -133,7 +144,7 @@ void TestChunkFileObjectWriterSerialised(void)
 		//CTestInteger pcObject3
 		AssertTrue(cChunkFileFileSystem.ReadChunkBegin("Unnamed/0000000000000004"));
 		AssertTrue(cChunkFileFileSystem.ReadInt32(&iLength));
-		AssertInt((int32)44, iLength);
+		AssertInt((int32)52, iLength);
 		AssertTrue(cChunkFileFileSystem.ReadData(szTest, 4));
 		AssertString("DAT", szTest);
 		AssertTrue(cChunkFileFileSystem.ReadData(szTest, 4));
@@ -143,11 +154,22 @@ void TestChunkFileObjectWriterSerialised(void)
 		//CTestInteger pcObject4
 		AssertTrue(cChunkFileFileSystem.ReadChunkBegin("Unnamed/0000000000000005"));
 		AssertTrue(cChunkFileFileSystem.ReadInt32(&iLength));
-		AssertInt((int32)44, iLength);
+		AssertInt((int32)52, iLength);
 		AssertTrue(cChunkFileFileSystem.ReadData(szTest, 4));
 		AssertString("DAT", szTest);
 		AssertTrue(cChunkFileFileSystem.ReadData(szTest, 4));
 		AssertString("IDX", szTest);
+		AssertTrue(cChunkFileFileSystem.ReadChunkEnd());
+
+		//The file's schema: the classes of the objects written.
+		AssertTrue(cChunkFileFileSystem.ReadChunkBegin(OBJECT_SCHEMA_CHUNK));
+		cSchema.Init();
+		AssertTrue(cSchema.Read(&cChunkFileFileSystem));
+		AssertTrue(cSchema.HasThisBuildsSizes());
+		AssertNotNull(cSchema.GetClass("CTestWithArray"));
+		AssertNotNull(cSchema.GetClass("CArrayObject"));
+		AssertNotNull(cSchema.GetClass("CTestInteger"));
+		cSchema.Kill();
 		AssertTrue(cChunkFileFileSystem.ReadChunkEnd());
 
 		AssertTrue(cChunkFileFileSystem.ReadClose());

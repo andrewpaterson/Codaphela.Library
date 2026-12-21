@@ -10,7 +10,9 @@
 #include "StandardLib/NamedObjectFile.h"
 #include "StandardLib/ObjectDescriptions.h"
 #include "StandardLib/ObjectFileGeneral.h"
-#include "StandardLib/ObjectDescriptions.h"
+#include "StandardLib/ObjectSchema.h"
+#include "StandardLib/ChunkFileObjectWriter.h"
+#include "StandardLib/ExternalObjectSerialiser.h"
 #include "TestLib/Assert.h"
 #include "DescribedObjectTestClasses.h"
 
@@ -54,12 +56,51 @@ void TestDescribedObjectEnd(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The first version of the class, written to a file with field
-// descriptions (bDescribed) or without.
+// A chunk file of objects as one was written before files held their
+// schema.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestDescribedObjectWriteOne(const char* szFilename, bool bDescribed)
+class CChunkFileObjectWriterWithoutSchema : public CChunkFileObjectWriter
 {
+CONSTRUCTABLE(CChunkFileObjectWriterWithoutSchema)
+public:
+	bool	HoldsSchema(void) override
+	{
+		return false;
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestDescribedObjectWriteWithoutSchema(CBaseObject* pcObject, const char* szName)
+{
+	CExternalObjectSerialiser				cSerialiser;
+	CChunkFileObjectWriterWithoutSchema		cWriter;
+	bool									bResult;
+
+	cWriter.Init(TEST_DESCRIBED_OBJECT_DIRECTORY, "", szName);
+	cSerialiser.Init(&cWriter);
+	bResult = cSerialiser.Write(pcObject);
+	cSerialiser.Kill();
+	cWriter.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first version of the class, written to a file in the test's
+// directory holding its schema (bSchema), or as one was written before
+// files held their schema.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDescribedObjectWriteOne(const char* szName, bool bSchema = true)
+{
+	CChars				szFilename;
+
 	Ptr<CDescribedOne>	pOne;
 	bool				bResult;
 
@@ -87,7 +128,17 @@ void TestDescribedObjectWriteOne(const char* szFilename, bool bDescribed)
 	pOne->miSavedLater = 26;
 	ORoot()->Add(pOne);
 
-	bResult = WriteNamedObjectFile(&pOne, szFilename, bDescribed);
+	if (bSchema)
+	{
+		szFilename.Init(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_);
+		szFilename.Append(szName);
+		bResult = WriteNamedObjectFile(&pOne, szFilename.Text());
+		szFilename.Kill();
+	}
+	else
+	{
+		bResult = TestDescribedObjectWriteWithoutSchema(&pOne, szName);
+	}
 	AssertTrue(bResult);
 
 	ORoot()->Remove(pOne);
@@ -99,32 +150,29 @@ void TestDescribedObjectWriteOne(const char* szFilename, bool bDescribed)
 //////////////////////////////////////////////////////////////////////////
 //
 // A file written with the class as it was doesn't read with the class as
-// it is: the read fails, says the file had descriptions and that a class
-// didn't match, and none of its objects is read.
+// it is: the read fails, says the file was refused, and none of its
+// objects is read.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDescribedObjectChangedClass(void)
 {
 	CFileUtil			cFileUtil;
 	Ptr<CDescribedTwo>	pTwo;
-	bool				bDescribed;
-	bool				bMismatched;
+	bool				bRefused;
 	SLogConfig			sLogConfig;
 
 	cFileUtil.RemoveDir(TEST_DESCRIBED_OBJECT_DIRECTORY);
 	cFileUtil.MakeDir(TEST_DESCRIBED_OBJECT_DIRECTORY);
-	TestDescribedObjectWriteOne(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "Changed", true);
+	TestDescribedObjectWriteOne("Changed");
 
 	TestDescribedObjectBegin<CDescribedTwo, CDescribedPartTwo>();
 
-	bDescribed = false;
-	bMismatched = false;
+	bRefused = false;
 	sLogConfig = gcLogger.SetSilent();
-	pTwo = (CDescribedTwo*)ReadNamedObjectFile(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "Changed", "Described", &bDescribed, &bMismatched);
+	pTwo = (CDescribedTwo*)ReadNamedObjectFile(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "Changed", "Described", &bRefused);
 	gcLogger.SetConfig(&sLogConfig);
 	AssertTrue(pTwo.IsNull());
-	AssertTrue(bDescribed);
-	AssertTrue(bMismatched);
+	AssertTrue(bRefused);
 	AssertFalse(gcObjects.Contains("KeptLeaf"));
 	AssertFalse(gcObjects.Contains("LostLeaf"));
 	AssertFalse(gcObjects.Contains("LostPartLeaf"));
@@ -146,31 +194,31 @@ void TestDescribedObjectChangedLeaf(const char* szName)
 	CFileUtil			cFileUtil;
 	Ptr<CDescribedOne>	pOne;
 	CChars				szFilename;
-	bool				bMismatched;
+	bool				bRefused;
 	SLogConfig			sLogConfig;
 
 	szFilename.Init(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_);
 	szFilename.Append(szName);
 	cFileUtil.MakeDir(TEST_DESCRIBED_OBJECT_DIRECTORY);
-	TestDescribedObjectWriteOne(szFilename.Text(), true);
+	TestDescribedObjectWriteOne(szName);
 
 	TestDescribedObjectBegin<CDescribedOne, CDescribedPartOne, L>();
-	bMismatched = false;
+	bRefused = false;
 	sLogConfig = gcLogger.SetSilent();
-	pOne = (CDescribedOne*)ReadNamedObjectFile(szFilename.Text(), "Described", NULL, &bMismatched);
+	pOne = (CDescribedOne*)ReadNamedObjectFile(szFilename.Text(), "Described", &bRefused);
 	gcLogger.SetConfig(&sLogConfig);
 	AssertTrue(pOne.IsNull());
-	AssertTrue(bMismatched);
+	AssertTrue(bRefused);
 	AssertFalse(gcObjects.Contains("Described"));
 	AssertFalse(gcObjects.Contains("KeptLeaf"));
 	TestDescribedObjectEnd();
 
 	//The same file reads with the leaf as it was.
 	TestDescribedObjectBegin<CDescribedOne, CDescribedPartOne>();
-	bMismatched = true;
-	pOne = (CDescribedOne*)ReadNamedObjectFile(szFilename.Text(), "Described", NULL, &bMismatched);
+	bRefused = true;
+	pOne = (CDescribedOne*)ReadNamedObjectFile(szFilename.Text(), "Described", &bRefused);
 	AssertTrue(pOne.IsNotNull());
-	AssertFalse(bMismatched);
+	AssertFalse(bRefused);
 	AssertInt(16, pOne->mpKept->mi);
 	pOne = NULL;
 	TestDescribedObjectEnd();
@@ -189,25 +237,25 @@ void TestDescribedObjectDeprecated(void)
 {
 	CFileUtil			cFileUtil;
 	Ptr<CDescribedOne>	pOne;
-	bool				bMismatched;
+	bool				bRefused;
 	bool				bResult;
 	SLogConfig			sLogConfig;
 
 	cFileUtil.MakeDir(TEST_DESCRIBED_OBJECT_DIRECTORY);
-	TestDescribedObjectWriteOne(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "Deprecated", true);
+	TestDescribedObjectWriteOne("Deprecated");
 
 	TestDescribedObjectBegin<CDescribedOne, CDescribedPartOne, CDescribedLeafDeprecated>();
-	bMismatched = true;
-	pOne = (CDescribedOne*)ReadNamedObjectFile(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "Deprecated", "Described", NULL, &bMismatched);
+	bRefused = true;
+	pOne = (CDescribedOne*)ReadNamedObjectFile(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "Deprecated", "Described", &bRefused);
 	AssertTrue(pOne.IsNotNull());
-	AssertFalse(bMismatched);
+	AssertFalse(bRefused);
 	AssertInt(16, pOne->mpKept->mi);
 	AssertTrue(pOne->mpKept->GetClass()->IsDeprecated());
 	AssertFalse(pOne->GetClass()->IsDeprecated());
 	ORoot()->Add(pOne);
 
 	sLogConfig = gcLogger.SetSilent();
-	bResult = WriteNamedObjectFile(&pOne, TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "DeprecatedAgain", true);
+	bResult = WriteNamedObjectFile(&pOne, TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "DeprecatedAgain");
 	gcLogger.SetConfig(&sLogConfig);
 	AssertFalse(bResult);
 
@@ -325,16 +373,16 @@ void TestDescribedObjectDifferences(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The class as it is, written with field descriptions and read back:
+// The class as it is, written to a file holding its schema and read back:
 // its Save's block is read as the version it saves now.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestDescribedObjectSameClass(const char* szName, bool bDescribed)
+void TestDescribedObjectSameClass(const char* szName)
 {
 	CFileUtil			cFileUtil;
 	Ptr<CDescribedTwo>	pTwo;
 	bool				bResult;
-	bool				bReadDescribed;
+	bool				bRefused;
 	CChars				szFilename;
 
 	szFilename.Init(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_);
@@ -360,17 +408,17 @@ void TestDescribedObjectSameClass(const char* szName, bool bDescribed)
 	pTwo->miSavedLater = 44;
 	pTwo->miSavedLatest = 45;
 	ORoot()->Add(pTwo);
-	bResult = WriteNamedObjectFile(&pTwo, szFilename.Text(), bDescribed);
+	bResult = WriteNamedObjectFile(&pTwo, szFilename.Text());
 	AssertTrue(bResult);
 	ORoot()->Remove(pTwo);
 	pTwo = NULL;
 	TestDescribedObjectEnd();
 
 	TestDescribedObjectBegin<CDescribedTwo, CDescribedPartTwo>();
-	bReadDescribed = !bDescribed;
-	pTwo = (CDescribedTwo*)ReadNamedObjectFile(szFilename.Text(), "Described", &bReadDescribed);
+	bRefused = true;
+	pTwo = (CDescribedTwo*)ReadNamedObjectFile(szFilename.Text(), "Described", &bRefused);
 	AssertTrue(pTwo.IsNotNull());
-	AssertBool(bDescribed, bReadDescribed);
+	AssertFalse(bRefused);
 	ORoot()->Add(pTwo);
 	AssertInt(31, pTwo->mi32Gained);
 	AssertInt(32, pTwo->mChanged);
@@ -400,50 +448,71 @@ void TestDescribedObjectSameClass(const char* szName, bool bDescribed)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A file without field descriptions is read as it always was, and says
-// it has none; a file written so by the class as it was isn't read by
-// the class as it is (its fields don't line up), so is refused or wrong:
-// the reason a program asks *pbDescribed.
+// A file written before files held their schema is refused, as one of
+// another schema, major version or build is, with nothing in it read; a
+// file of another minor version reads.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestDescribedObjectPlain(void)
+void TestDescribedObjectRefusedFiles(void)
 {
 	CFileUtil			cFileUtil;
 	Ptr<CDescribedOne>	pOne;
-	bool				bDescribed;
+	bool				bRefused;
+	SLogConfig			sLogConfig;
+	size				i;
+	const char*			aszNames[] = { "Old", "Other", "Test", "Test" };
+	uint32				auiMajors[] = { 1, 1, 2, 1 };
+	bool				abRefused[] = { true, true, true, false };
 
 	cFileUtil.MakeDir(TEST_DESCRIBED_OBJECT_DIRECTORY);
-	TestDescribedObjectWriteOne(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "PlainOne", false);
+	TestDescribedObjectWriteOne("Plain", false);
 
 	TestDescribedObjectBegin<CDescribedOne, CDescribedPartOne>();
-	bDescribed = true;
-	pOne = (CDescribedOne*)ReadNamedObjectFile(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "PlainOne", "Described", &bDescribed);
-	AssertTrue(pOne.IsNotNull());
-	AssertFalse(bDescribed);
+	bRefused = false;
+	sLogConfig = gcLogger.SetSilent();
+	pOne = (CDescribedOne*)ReadNamedObjectFile(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "Plain", "Described", &bRefused);
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(pOne.IsNull());
+	AssertTrue(bRefused);
+	AssertFalse(gcObjects.Contains("KeptLeaf"));
+	TestDescribedObjectEnd();
+
+	//Written by the program "Test" at version 1.0.
+	TestDescribedObjectBegin<CDescribedOne, CDescribedPartOne>();
+	gcObjects.SetSchemaIdentity("Test", 1, 0);
+	pOne = OPNMalloc<CDescribedOne>("Described");
+	pOne->mpKept = OPNMalloc<CDescribedLeaf>("KeptLeaf", 16);
 	ORoot()->Add(pOne);
-	AssertInt(11, pOne->mcPart.miA);
-	AssertInt(12, pOne->mcPart.mi32B);
-	AssertInt(13, pOne->mcLostPart.mi);
-	AssertInt(14, pOne->mcLostPart.mp->mi);
-	AssertString("lost part", pOne->mcLostPart.msz.Text());
-	AssertInt(16, pOne->mpKept->mi);
-	AssertInt(17, pOne->mpLost->mi);
-	AssertInt(18, pOne->mi32Lost);
-	AssertFloat(19.0f, pOne->mChanged, 0);
-	AssertInt(22, pOne->miLost);
-	AssertString("lost", pOne->mszLost.Text());
-	AssertInt(24, pOne->maiChanged[1]);
-	AssertInt(26, pOne->miSavedLater);
+	AssertTrue(WriteNamedObjectFile(&pOne, TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "Versioned"));
 	ORoot()->Remove(pOne);
 	pOne = NULL;
 	TestDescribedObjectEnd();
+
+	//Read by a program of no name, "Other" 1.0, "Test" 2.0, and "Test" 1.3.
+	for (i = 0; i < 4; i++)
+	{
+		TestDescribedObjectBegin<CDescribedOne, CDescribedPartOne>();
+		if (i > 0)
+		{
+			gcObjects.SetSchemaIdentity(aszNames[i], auiMajors[i], 3);
+		}
+		bRefused = !abRefused[i];
+		sLogConfig = gcLogger.SetSilent();
+		pOne = (CDescribedOne*)ReadNamedObjectFile(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "Versioned", "Described", &bRefused);
+		gcLogger.SetConfig(&sLogConfig);
+		AssertBool(abRefused[i], bRefused);
+		AssertBool(abRefused[i], pOne.IsNull());
+		AssertBool(!abRefused[i], gcObjects.Contains("KeptLeaf"));
+		pOne = NULL;
+		TestDescribedObjectEnd();
+	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// NamedObjectFileKind tells a file with field descriptions from one
-// without, before its objects are read, and says None for a file that
+// NamedObjectFileKind tells a file holding its schema from one written
+// before files held theirs, before its objects are read, and says None for a file that
 // isn't there or isn't a chunk file of objects (an empty one).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -453,8 +522,8 @@ void TestDescribedObjectKind(void)
 	size		uiObjects;
 
 	cFileUtil.MakeDir(TEST_DESCRIBED_OBJECT_DIRECTORY);
-	TestDescribedObjectWriteOne(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "KindPlain", false);
-	TestDescribedObjectWriteOne(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "KindDescribed", true);
+	TestDescribedObjectWriteOne("KindPlain", false);
+	TestDescribedObjectWriteOne("KindDescribed");
 	AssertTrue(cFileUtil.Touch(TEST_DESCRIBED_OBJECT_DIRECTORY _FS_ "KindEmpty." OBJECT_FILE_EXTENSION));
 
 	TestDescribedObjectBegin<CDescribedOne, CDescribedPartOne>();
@@ -471,35 +540,39 @@ void TestDescribedObjectKind(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The descriptions themselves: a class's fields by kind and its Save's
-// version, its embedded classes added with it, and written and read back
-// the same.
+// A file's schema: a class's fields by kind and its Save's version, its
+// embedded classes added with it, and written and read back the same.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestDescribedObjectDescriptions(void)
+void TestDescribedObjectFileSchema(void)
 {
-	CObjectDescriptions			cDescriptions;
-	CObjectDescriptions			cRead;
+	CObjectSchema				cDescriptions;
+	CObjectSchema				cRead;
 	CObjectClassDescription*	pcDescription;
 	Ptr<CDescribedOne>			pOne;
 	CMemoryFile					cMemory;
 	CFileBasic					cFile;
-	int32						iIndex;
+	bool						bAdded;
 	size						i;
 
 	TestDescribedObjectBegin<CDescribedOne, CDescribedPartOne>();
 	pOne = OPMalloc<CDescribedOne>();
 
 	cDescriptions.Init();
-	iIndex = cDescriptions.Add(&pOne);
-	AssertInt(0, iIndex);  //Its embedded classes after it.
-	AssertSize(3, cDescriptions.NumClasses());
-	AssertString("CDescribedPart", cDescriptions.Get(1)->mszName.Text());
-	AssertString("CDescribedLostPart", cDescriptions.Get(2)->mszName.Text());
-	AssertInt(0, cDescriptions.Add(&pOne));
+	bAdded = false;
+	AssertTrue(cDescriptions.AddObjectClasses(&pOne, &bAdded));
+	AssertTrue(bAdded);
+	AssertSize(3, cDescriptions.NumClasses());  //Its embedded classes after it.
+	AssertString("CDescribed", cDescriptions.GetClass((size)0)->mszName.Text());
+	AssertString("CDescribedPart", cDescriptions.GetClass(1)->mszName.Text());
+	AssertString("CDescribedLostPart", cDescriptions.GetClass(2)->mszName.Text());
+	AssertInt(pOne->GetClass()->GetType(), cDescriptions.GetClassType("CDescribed"));
+	bAdded = false;
+	AssertTrue(cDescriptions.AddObjectClasses(&pOne, &bAdded));
+	AssertFalse(bAdded);
 	AssertSize(3, cDescriptions.NumClasses());
 
-	pcDescription = cDescriptions.Get("CDescribed");
+	pcDescription = cDescriptions.GetClass("CDescribed");
 	AssertNotNull(pcDescription);
 	AssertString("CDescribed", pcDescription->mszName.Text());
 	AssertInt(0, pcDescription->muiSaveVersion);
@@ -534,15 +607,15 @@ void TestDescribedObjectDescriptions(void)
 	AssertSize(3, cRead.NumClasses());
 	for (i = 0; i < 3; i++)
 	{
-		AssertString(cDescriptions.Get((int32)i)->mszName.Text(), cRead.Get((int32)i)->mszName.Text());
+		AssertString(cDescriptions.GetClass(i)->mszName.Text(), cRead.GetClass(i)->mszName.Text());
 	}
-	pcDescription = cRead.Get("CDescribed");
+	pcDescription = cRead.GetClass("CDescribed");
 	AssertNotNull(pcDescription);
 	AssertInt(0, pcDescription->muiSaveVersion);
 	AssertSize(6, pcDescription->macUnmanaged.NumElements());
 	for (i = 0; i < 6; i++)
 	{
-		AssertTrue(pcDescription->macUnmanaged.Get(i)->Equals(cDescriptions.Get("CDescribed")->macUnmanaged.Get(i)));
+		AssertTrue(pcDescription->macUnmanaged.Get(i)->Equals(cDescriptions.GetClass("CDescribed")->macUnmanaged.Get(i)));
 	}
 
 	cRead.Kill();
@@ -616,16 +689,15 @@ void TestDescribedObject(void)
 
 	BeginTests();
 
-	TestDescribedObjectDescriptions();
+	TestDescribedObjectFileSchema();
 	TestDescribedObjectDifferences();
 	TestDescribedObjectDeclaringClasses();
 	TestDescribedObjectChangedClass();
 	TestDescribedObjectChangedLeaf<CDescribedLeafGained>("LeafGained");
 	TestDescribedObjectChangedLeaf<CDescribedLeafLater>("LeafLater");
 	TestDescribedObjectDeprecated();
-	TestDescribedObjectSameClass("Same", true);
-	TestDescribedObjectSameClass("SamePlain", false);
-	TestDescribedObjectPlain();
+	TestDescribedObjectSameClass("Same");
+	TestDescribedObjectRefusedFiles();
 	TestDescribedObjectKind();
 
 	cFileUtil.RemoveDir(TEST_DESCRIBED_OBJECT_DIRECTORY);

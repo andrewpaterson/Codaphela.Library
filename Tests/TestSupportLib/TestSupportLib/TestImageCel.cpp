@@ -276,29 +276,29 @@ void TestImageCelSaveDatabase(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The same through a named object file, plain and with descriptions.
+// The same through a named object file, which holds its schema.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestImageCelSaveFile(bool bDescribed)
+void TestImageCelSaveFile(void)
 {
 	CFileUtil			cFileUtil;
 	Ptr<CArrayObject>	pCels;
 	CSubImage			cSubImage;
-	bool				bReadDescribed;
+	bool				bRefused;
 
 	cFileUtil.TouchDir("Output" _FS_ "ImageCel");
 	ObjectsInit();
 	AddSavedCelConstructors();
 	pCels = MakeSavedCels(&cSubImage);
-	AssertTrue(WriteNamedObjectFile(pCels.BaseObject(), IMAGE_CEL_SAVED_FILE, bDescribed));
+	AssertTrue(WriteNamedObjectFile(pCels.BaseObject(), IMAGE_CEL_SAVED_FILE));
 	pCels = NULL;
 	ObjectsKill(false);
 
 	ObjectsInit();
 	AddSavedCelConstructors();
-	bReadDescribed = !bDescribed;
-	pCels = ReadNamedObjectFile(IMAGE_CEL_SAVED_FILE, "Cels", &bReadDescribed);
-	AssertBool(bDescribed, bReadDescribed);
+	bRefused = true;
+	pCels = ReadNamedObjectFile(IMAGE_CEL_SAVED_FILE, "Cels", &bRefused);
+	AssertFalse(bRefused);
 	AssertSavedCels(pCels, &cSubImage);
 	pCels = NULL;
 	ObjectsKill(false);
@@ -325,8 +325,7 @@ void TestImageCel(void)
 	ObjectsKill(false);
 
 	TestImageCelSaveDatabase();
-	TestImageCelSaveFile(false);
-	TestImageCelSaveFile(true);
+	TestImageCelSaveFile();
 	DataIOKill();
 
 	TestStatistics();

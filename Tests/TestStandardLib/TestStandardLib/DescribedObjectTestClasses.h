@@ -8,7 +8,7 @@
 
 
 //Two versions of a class, both under the name szName: a file written with the first is read with the second, as a
-//file written with a class before it changed is read once it has (objects.md, "Files that describe themselves").
+//file written with a class before it changed is read once it has (objects.md, "Files hold their schema").
 #define DESCRIBED_TEST_CLASS(c, szName) \
 public:\
 static const char* StaticClassName(void)\

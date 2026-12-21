@@ -23,22 +23,22 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseObject.h"
 #include "ExternalObjectWriter.h"
 #include "DependentWriteObjects.h"
-#include "ObjectDescriptions.h"
+#include "ObjectSchema.h"
 
 
-//Writes an object and everything it points to through an external writer.  With bDescribed the file has field
-//descriptions (objects.md, "Files that describe themselves"): each class's fields are described once, after the
-//objects, and a class's fields are read by name, so a file still opens once its classes have gained or lost fields.
+//Writes an object and everything it points to through an external writer.  A file that can hold a schema (a chunk
+//file) has one, after the objects (objects.md, "Files hold their schema"): the classes of its objects, described, with
+//the program's schema name and versions, which the file is checked against before anything in it is read.
 class CExternalObjectSerialiser
 {
 protected:
 	CExternalObjectWriter*	mpcWriter;
 	CDependentWriteObjects	mcDependentObjects;
-	CObjectDescriptions		mcDescriptions;
-	bool					mbDescribed;
+	CObjectSchema			mcSchema;
+	bool					mbDescribed;  //The file holds mcSchema.
 
 public:
-	void	Init(CExternalObjectWriter* pcWriter, bool bDescribed = false);
+	void	Init(CExternalObjectWriter* pcWriter);
 	void	Kill(void);
 
 	bool	Write(CBaseObject* pcObject);
