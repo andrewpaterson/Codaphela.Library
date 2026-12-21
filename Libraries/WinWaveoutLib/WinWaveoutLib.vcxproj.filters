@@ -1,0 +1,27 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source">
+      <UniqueIdentifier>{919b6f89-1418-44c5-9cf0-7c2ca400bc71}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Sound">
+      <UniqueIdentifier>{b0ab4441-c389-4063-91b5-f8c339a6b530}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="WinWaveoutSoundFactory.h">
+      <Filter>Source\Sound</Filter>
+    </ClInclude>
+    <ClInclude Include="WinWaveoutSoundMixer.h">
+      <Filter>Source\Sound</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="WinWaveoutSoundFactory.cpp">
+      <Filter>Source\Sound</Filter>
+    </ClCompile>
+    <ClCompile Include="WinWaveoutSoundMixer.cpp">
+      <Filter>Source\Sound</Filter>
+    </ClCompile>
+  </ItemGroup>
+</Project>
