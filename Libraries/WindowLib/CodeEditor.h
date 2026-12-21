@@ -221,6 +221,7 @@ public:
 	bool					HasAnnotations(void) const;
 	void					SetAnnotationColour(ARGB32 sColour);
 	CGutterClickEvent*		GetAnnotationClickEvent(void);
+	size					GetAnnotationColumn(void) const;
 	bool					GetToolTip(CChars* pszDest) override;
 	void					AddChangeBar(size uiStartLine, size uiEndLine, ARGB32 sColour);
 	void					AddChangeBand(size uiStartLine, size uiEndLine, ARGB32 sColour);
@@ -275,7 +276,6 @@ protected:
 	void				SetLineGlyph(size uiLine, char cGlyph, ARGB32 sColour, ARGB32 sBackground, bool bBackground, ETextAreaShape eShape, int32 iThickness, bool bArrow);
 	void				SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sColour, ARGB32 sBackground, bool bBackground, ETextAreaShape eShape);
 	size				GetMarkColumn(void) const;
-	size				GetAnnotationColumn(void) const;
 	size				GetAnnotationWidth(void);
 	void				DrawAnnotations(void);
 	size				GetIconColumnStart(size uiColumn);
