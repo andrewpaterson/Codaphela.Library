@@ -37,6 +37,7 @@ along with Codaphela TestLib.  If not, see <http://www.gnu.org/licenses/>.
 // used, so a suite that includes this links StandardLib already.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedLibraryFunction: the test suites call it (TestTransientTools, TestTransientClasses), which the analysed solutions don't build.
 template<class M>
 void CheckTransientClass(const char* szClass, CChars* pszWrong)
 {
@@ -61,6 +62,7 @@ void CheckTransientClass(const char* szClass, CChars* pszWrong)
 		cBasicLog.ReadStringChars(szLog, (size)((cBasicLog.Size() < 1023) ? cBasicLog.Size() : 1023));
 	}
 	cLog.Close();
+	cBasicLog.Kill();
 	cLog.Kill();
 
 	szError.Init("Object of transient class [");
