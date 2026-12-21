@@ -895,9 +895,15 @@ R28. How the evolver reads an object file.  R17 has the same rules run "in memor
     asks the map for an object.  (c) No stop for a file.
     Answered 2026-12-21: (a).  The user, on its being object files (chunk files) that are evolved as well as
     databases: "let's keep doing that."  One new file is still written at the end (R17).  For the build: the evolver's
-    own reading of a chunk file, beside the one-pass reader programs use; and whether a chunk file can list its
-    records with their classes without each being read, which listing the instances (R25) wants, and which wasn't
-    checked (the user: "I don't think it can").
+    own reading of a chunk file, beside the one-pass reader programs use.  Checked the same day, the user having said
+    "I don't think it can": a chunk file can list its records but not their classes.  Each object is a chunk named as
+    a path, a named object's its name and an unnamed one's Unnamed/ and its index in hex (CObjectIO::Unnamed), and the
+    names are walked through the chunks' indices with no record read (CChunkFileFileSystem::StartNameIteration,
+    IterateName).  A record's class is within the record, after its header (CSerialisedObject: length, magic, type,
+    index, name), and nothing outside it says which.  So listing the instances (R25) opens each chunk and reads its
+    start: a pass over the file before any rule runs, as a database has.  Today's reader takes a whole record at a
+    time (CExternalObjectReader::ReadSerialised); the evolver's can stop after the header, which is where S4b puts the
+    class's number.
 R29. What a rename renames.  A class's name is in more of the schema than its own entry: in the description of every
     pointer field declared to point to it (Q15), within template names such as CArray<COld>, in the embedded fields of
     its class, and as the declaring class (R19) of its derived classes' fields.  These are in the schema's
