@@ -585,6 +585,43 @@ void TestClassPrimitiveTooFarIntoObject(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The object system's own classes have the same numbers in every program
+// and store (SchemaPlan.txt R2), and a program's are numbered after them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestClassBuiltInTypes(void)
+{
+	CClasses*			pcClasses;
+	Ptr<CTestClass>		pTestClass;
+
+	DataIOInit();
+	ObjectsInit();
+
+	pcClasses = gcObjects.GetClasses();
+	AssertInt(BCT_Pointer, pcClasses->GetPointer()->GetType());
+	AssertInt(CLASS_TYPES, BCT_Pointer);
+	AssertInt(BCT_Root, pcClasses->Get("CRoot")->GetType());
+	AssertInt(BCT_Array, pcClasses->Get("CArray")->GetType());
+	AssertInt(BCT_FreeObjects, pcClasses->Get("CFreeObjects")->GetType());
+	AssertInt(BCT_Int8, pcClasses->Get("Int8")->GetType());
+	AssertInt(BCT_Char16, pcClasses->Get("Char16")->GetType());
+	AssertInt(BCT_Void, pcClasses->Get("Void")->GetType());
+	AssertNull(pcClasses->Get("CHollowObject"));
+
+	pTestClass = gcObjects.Malloc<CTestClass>(LT_Persistent);
+	pTestClass->Init();
+	AssertInt(FIRST_PROGRAM_CLASS_TYPE, pTestClass->GetClass()->GetType());
+	AssertInt(FIRST_PROGRAM_CLASS_TYPE + 1, pTestClass->mTiny.GetClass()->GetType());
+
+	pTestClass = NULL;
+	ObjectsFlush();
+	ObjectsKill();
+	DataIOKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestClass(void)
@@ -594,6 +631,7 @@ void TestClass(void)
 	TypesInit();
 
 	TestClassDefinition();
+	TestClassBuiltInTypes();
 	TestClassOnStack();
 	TestClassName();
 	TestClassSerialisation();

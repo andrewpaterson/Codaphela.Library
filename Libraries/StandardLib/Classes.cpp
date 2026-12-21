@@ -30,6 +30,10 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "PointerContainer.h"
 #include "HollowObject.h"
 #include "FreeObjects.h"
+#include "Integer.h"
+#include "Float.h"
+#include "Character.h"
+#include "PrimitiveVoid.h"
 #include "Classes.h"
 
 
@@ -51,7 +55,9 @@ void CClasses::Init(CObjects* pcObjects)
 
 	mcUnmanaged.Init(this);
 
-	muiCurrentClassType = CLASS_TYPES - 1;
+	mmiBuiltInTypes.Init();
+	AddBuiltInTypes();
+	muiCurrentClassType = FIRST_PROGRAM_CLASS_TYPE - 1;
 
 	AddSystemClasses();
 	mcPrimitive.Init(this);
@@ -71,6 +77,7 @@ void CClasses::Kill(void)
 
 	mmcpClassesByName.Kill();
 	mmcpClassesByType.Kill();
+	mmiBuiltInTypes.Kill();
 
 	pcClass = (CClass*)maClasses.StartIteration(&sIter);
 	while (pcClass)
@@ -88,7 +95,7 @@ void CClasses::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CClasses::AddSystemClasses(void)
 {
-	mpcPointer = Add("Pointer", sizeof(CPointer));
+	mpcPointer = Add("Pointer", sizeof(CPointer), (EPrimitiveType)BCT_Pointer);
 	mpcPointer->System();
 	mpcPointer->Complete();
 
@@ -129,6 +136,13 @@ CClass* CClasses::Add(const char* szClassName, size uiSize, EPrimitiveType eType
 //////////////////////////////////////////////////////////////////////////
 CClass* CClasses::Add(const char* szClassName, size uiSize)
 {
+	int32	iBuiltIn;
+
+	iBuiltIn = mmiBuiltInTypes.Get(szClassName, -1);
+	if (iBuiltIn >= 0)
+	{
+		return Add(szClassName, uiSize, (EPrimitiveType)iBuiltIn);
+	}
 	return Add(szClassName, uiSize, (EPrimitiveType)GetNextClassType());
 }
 
@@ -220,6 +234,41 @@ CPrimitiveClasses* CClasses::GetPrimitiveClasses(void)
 CClass* CClasses::GetPointer(void) const
 {
 	return mpcPointer;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CClasses::AddBuiltInTypes(void)
+{
+	mmiBuiltInTypes.Put("Pointer", BCT_Pointer);
+	mmiBuiltInTypes.Put(CSetObject::StaticClassName(), BCT_SetObject);
+	mmiBuiltInTypes.Put(CSet<>::StaticClassName(), BCT_Set);
+	mmiBuiltInTypes.Put(CArrayObject::StaticClassName(), BCT_ArrayObject);
+	mmiBuiltInTypes.Put(CArray<>::StaticClassName(), BCT_Array);
+	mmiBuiltInTypes.Put(CRoot::StaticClassName(), BCT_Root);
+	mmiBuiltInTypes.Put(CString::StaticClassName(), BCT_String);
+	mmiBuiltInTypes.Put(CPointerContainer::StaticClassName(), BCT_PointerContainer);
+	mmiBuiltInTypes.Put(CIndexObject::StaticClassName(), BCT_IndexObject);
+	mmiBuiltInTypes.Put(CMapObject::StaticClassName(), BCT_MapObject);
+	mmiBuiltInTypes.Put(CFreeObjects::StaticClassName(), BCT_FreeObjects);
+	mmiBuiltInTypes.Put(Int8::StaticClassName(), BCT_Int8);
+	mmiBuiltInTypes.Put(Int16::StaticClassName(), BCT_Int16);
+	mmiBuiltInTypes.Put(Int32::StaticClassName(), BCT_Int32);
+	mmiBuiltInTypes.Put(Int64::StaticClassName(), BCT_Int64);
+	mmiBuiltInTypes.Put(UInt8::StaticClassName(), BCT_UInt8);
+	mmiBuiltInTypes.Put(UInt16::StaticClassName(), BCT_UInt16);
+	mmiBuiltInTypes.Put(UInt32::StaticClassName(), BCT_UInt32);
+	mmiBuiltInTypes.Put(UInt64::StaticClassName(), BCT_UInt64);
+	mmiBuiltInTypes.Put(Float32::StaticClassName(), BCT_Float32);
+	mmiBuiltInTypes.Put(Float64::StaticClassName(), BCT_Float64);
+	mmiBuiltInTypes.Put(Bool::StaticClassName(), BCT_Bool);
+	mmiBuiltInTypes.Put(Char8::StaticClassName(), BCT_Char8);
+	mmiBuiltInTypes.Put(Char16::StaticClassName(), BCT_Char16);
+	mmiBuiltInTypes.Put(Void::StaticClassName(), BCT_Void);
+	mmiBuiltInTypes.Put(CHollowObject::StaticClassName(), BCT_HollowObject);
 }
 
 

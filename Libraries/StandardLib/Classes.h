@@ -22,11 +22,56 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __CLASSES_H__
 #include "BaseLib/MapStringTemplate.h"
 #include "BaseLib/MapIntTemplate.h"
+#include "BaseLib/MapStringInt.h"
 #include "BaseLib/FreeList.h"
 #include "UnmanagedClasses.h"
 #include "PrimitiveClasses.h"
 #include "Class.h"
 #include "BaseLib/GlobalDataTypesIO.h"
+
+
+//The type numbers of the classes the object system has itself, the same in every program and every store (SchemaPlan.txt
+//R2): a record holds its class's number, and these are read before any store's schema is.  Only ever added to at the
+//end, never renumbered; at most 0x80 of them, below FIRST_PROGRAM_CLASS_TYPE.
+enum EBuiltInClassType
+{
+	BCT_Pointer = CLASS_TYPES,
+	BCT_SetObject,
+	BCT_Set,
+	BCT_ArrayObject,
+	BCT_Array,
+	BCT_Root,
+	BCT_String,
+	BCT_PointerContainer,
+	BCT_IndexObject,
+	BCT_MapObject,
+	BCT_FreeObjects,
+	BCT_Int8,
+	BCT_Int16,
+	BCT_Int32,
+	BCT_Int64,
+	BCT_UInt8,
+	BCT_UInt16,
+	BCT_UInt32,
+	BCT_UInt64,
+	BCT_Float32,
+	BCT_Float64,
+	BCT_Bool,
+	BCT_Char8,
+	BCT_Char16,
+	BCT_Void,
+	BCT_HollowObject,
+	BCT_ObjectSchema,  //A store's schema object's record (ObjectSchema.h): no class is registered for it.
+
+	BCT_End
+};
+
+//A program's classes are numbered from here, in the order they're registered, or by the store's schema.
+#define FIRST_PROGRAM_CLASS_TYPE	0x100
+
+#if BCT_End > FIRST_PROGRAM_CLASS_TYPE
+#error "Too many built-in classes: they're numbered below FIRST_PROGRAM_CLASS_TYPE."
+#endif
 
 
 typedef CMapStringTemplate<CClass*> CMapClassesByName;
@@ -39,6 +84,7 @@ class CClasses
 protected:
 	CMapClassesByName	mmcpClassesByName;
 	CMapClassesByType	mmcpClassesByType;
+	CMapStringInt		mmiBuiltInTypes;  //Each built-in class's EBuiltInClassType, by its name.
 	CFreeList			maClasses;
 
 	CUnmanagedClasses	mcUnmanaged;
@@ -76,6 +122,7 @@ public:
 	void				AddConstructor(void);
 
 protected:
+	void				AddBuiltInTypes(void);
 	uint32				GetNextClassType(void);
 };
 
