@@ -172,9 +172,6 @@
     <Filter Include="Source\Scene">
       <UniqueIdentifier>{a3b6e919-f39e-4ab5-aa88-72cbf9795854}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Image\IO\Common">
-      <UniqueIdentifier>{69516bc9-34d7-4a85-8403-e4a19afc539e}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Image\Draw">
       <UniqueIdentifier>{a799085a-3d26-466c-98d2-2e92f2e52c8b}</UniqueIdentifier>
     </Filter>
@@ -211,7 +208,7 @@
     <Filter Include="Source\Text\Layout">
       <UniqueIdentifier>{abe22dbf-3f8a-4280-9a7a-8f286703421e}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Map\Tile\Specific">
+    <Filter Include="Source\Map\Tile\Layers">
       <UniqueIdentifier>{c1cebc11-9ee0-4f3e-85f2-4f354c0dabb8}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Image\Copier">
@@ -249,6 +246,39 @@
     </Filter>
     <Filter Include="Source\Image\Blitter\Types\Opaque">
       <UniqueIdentifier>{c2966182-939b-46fb-aec6-d292ca96533d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Image\IO\Objects">
+      <UniqueIdentifier>{8e91045d-bc38-4725-ab42-74dab746152d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Mesh\Unwrap">
+      <UniqueIdentifier>{de61311e-e112-4e42-8dc6-024c5b40ba08}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Texture">
+      <UniqueIdentifier>{f7ec8fc7-b970-4192-bc7a-e81b67b07931}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Text\Style">
+      <UniqueIdentifier>{56246124-828c-494c-93df-23306bc102cc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Image\Font\TrueType">
+      <UniqueIdentifier>{8bee2f2e-37e5-4a36-a1ed-0194ef6f3d5e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Image\Font\IO">
+      <UniqueIdentifier>{bf42406c-4a97-4345-b5f0-5957cde29f15}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Image\Font\Draw">
+      <UniqueIdentifier>{59fcdfde-cead-4660-8d23-d2038e92f0c4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Mesh\Modifier\Detail\Topology">
+      <UniqueIdentifier>{b4cfe5ec-0afc-423b-a6ec-83c7b17e0973}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Shape\Combine">
+      <UniqueIdentifier>{abd4adb8-7d1b-4f89-8860-b013e78c0e2c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Shape\Hull">
+      <UniqueIdentifier>{4630df67-1024-4fa3-bda6-b603f344b1f9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Shape\Line">
+      <UniqueIdentifier>{a6475605-e56d-41ab-b99b-9733af3fa190}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -301,10 +331,10 @@
       <Filter>Source\Image\Font</Filter>
     </ClInclude>
     <ClInclude Include="TrueTypeFace.h">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\TrueType</Filter>
     </ClInclude>
     <ClInclude Include="TrueTypeGlyphRasteriser.h">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\TrueType</Filter>
     </ClInclude>
     <ClInclude Include="FontDescription.h">
       <Filter>Source\Image\Font</Filter>
@@ -589,34 +619,34 @@
       <Filter>Source\Mesh\Modifier</Filter>
     </ClInclude>
     <ClInclude Include="QuickHull.h">
-      <Filter>Source\Shape</Filter>
+      <Filter>Source\Shape\Hull</Filter>
     </ClInclude>
     <ClInclude Include="Shape.h">
       <Filter>Source\Shape</Filter>
     </ClInclude>
     <ClInclude Include="ShapeGroup.h">
-      <Filter>Source\Shape</Filter>
+      <Filter>Source\Shape\Combine</Filter>
     </ClInclude>
     <ClInclude Include="ShapeIntersection.h">
-      <Filter>Source\Shape</Filter>
+      <Filter>Source\Shape\Combine</Filter>
     </ClInclude>
     <ClInclude Include="ShapeSmoothUnion.h">
-      <Filter>Source\Shape</Filter>
+      <Filter>Source\Shape\Combine</Filter>
     </ClInclude>
     <ClInclude Include="ShapeSubtraction.h">
-      <Filter>Source\Shape</Filter>
+      <Filter>Source\Shape\Combine</Filter>
     </ClInclude>
     <ClInclude Include="ShapeTransform.h">
-      <Filter>Source\Shape</Filter>
+      <Filter>Source\Shape\Combine</Filter>
     </ClInclude>
     <ClInclude Include="ShapeUnion.h">
-      <Filter>Source\Shape</Filter>
+      <Filter>Source\Shape\Combine</Filter>
     </ClInclude>
     <ClInclude Include="Box.h">
       <Filter>Source\Shape</Filter>
     </ClInclude>
     <ClInclude Include="ConvexHull.h">
-      <Filter>Source\Shape</Filter>
+      <Filter>Source\Shape\Hull</Filter>
     </ClInclude>
     <ClInclude Include="GraphLayout.h">
       <Filter>Source\Graph</Filter>
@@ -682,25 +712,25 @@
       <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
     </ClInclude>
     <ClInclude Include="MeshFixReversed.h">
-      <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
+      <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
     </ClInclude>
     <ClInclude Include="MeshCornerMerge.h">
-      <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
+      <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
     </ClInclude>
     <ClInclude Include="MeshMergeNormals.h">
       <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
     </ClInclude>
     <ClInclude Include="MeshEdgeCollapse.h">
-      <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
+      <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
     </ClInclude>
     <ClInclude Include="MeshRemoveDegenerate.h">
-      <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
+      <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
     </ClInclude>
     <ClInclude Include="MeshQuantise.h">
-      <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
+      <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
     </ClInclude>
     <ClInclude Include="MeshWeldCorners.h">
-      <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
+      <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
     </ClInclude>
     <ClInclude Include="MeshSmoothFaces.h">
       <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
@@ -784,19 +814,19 @@
       <Filter>Source\Map\Tile</Filter>
     </ClInclude>
     <ClInclude Include="LineInfinite.h">
-      <Filter>Source\Shape</Filter>
+      <Filter>Source\Shape\Line</Filter>
     </ClInclude>
     <ClInclude Include="LineSegment.h">
-      <Filter>Source\Shape</Filter>
+      <Filter>Source\Shape\Line</Filter>
     </ClInclude>
     <ClInclude Include="Ray.h">
-      <Filter>Source\Shape</Filter>
+      <Filter>Source\Shape\Line</Filter>
     </ClInclude>
     <ClInclude Include="ImageToR3G3B2A.h">
       <Filter>Source\Image\Modifiers\Colour</Filter>
     </ClInclude>
     <ClInclude Include="ImageReaderCommon.h">
-      <Filter>Source\Image\IO\Common</Filter>
+      <Filter>Source\Image\IO</Filter>
     </ClInclude>
     <ClInclude Include="ColourFormat.h">
       <Filter>Source\Image\Colour</Filter>
@@ -820,22 +850,22 @@
       <Filter>Source\Map\MovableBlock</Filter>
     </ClInclude>
     <ClInclude Include="TileLayerBoolean.h">
-      <Filter>Source\Map\Tile\Specific</Filter>
+      <Filter>Source\Map\Tile\Layers</Filter>
     </ClInclude>
     <ClInclude Include="TileLayerCel.h">
-      <Filter>Source\Map\Tile\Specific</Filter>
+      <Filter>Source\Map\Tile\Layers</Filter>
     </ClInclude>
     <ClInclude Include="TileTextWriter.h">
-      <Filter>Source\Map\Tile\Specific</Filter>
+      <Filter>Source\Map\Tile\Layers</Filter>
     </ClInclude>
     <ClInclude Include="FontFactory.h">
       <Filter>Source\Image\Font</Filter>
     </ClInclude>
     <ClInclude Include="FontReader.h">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\IO</Filter>
     </ClInclude>
     <ClInclude Include="FontWriter.h">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\IO</Filter>
     </ClInclude>
     <ClInclude Include="FontImportParameters.h">
       <Filter>Source\Image\Font</Filter>
@@ -886,22 +916,22 @@
       <Filter>Source\Text\Layout</Filter>
     </ClInclude>
     <ClInclude Include="MapFontDraw.h">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\Draw</Filter>
     </ClInclude>
     <ClInclude Include="TextLayout.h">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Text\Layout</Filter>
     </ClInclude>
     <ClInclude Include="TextStyle.h">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Text\Style</Filter>
     </ClInclude>
     <ClInclude Include="TextMarkupParser.h">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Text\Style</Filter>
     </ClInclude>
     <ClInclude Include="BaseFontDraw.h">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\Draw</Filter>
     </ClInclude>
     <ClInclude Include="GlyphListFontDraw.h">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\Draw</Filter>
     </ClInclude>
     <ClInclude Include="MapViewport.h">
       <Filter>Source\Map</Filter>
@@ -1042,19 +1072,19 @@
       <Filter>Source\Sound\IO\WAV</Filter>
     </ClInclude>
     <ClInclude Include="TrueTypeFont.h">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\TrueType</Filter>
     </ClInclude>
     <ClInclude Include="TrueTypeFontFactory.h">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\TrueType</Filter>
     </ClInclude>
     <ClInclude Include="TrueTypeOutline.h">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\TrueType</Filter>
     </ClInclude>
     <ClInclude Include="TrueTypeVariations.h">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\TrueType</Filter>
     </ClInclude>
     <ClInclude Include="CoverageRasteriser.h">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\TrueType</Filter>
     </ClInclude>
     <ClInclude Include="VectorPath.h">
       <Filter>Source\Image\Vector</Filter>
@@ -1066,7 +1096,7 @@
       <Filter>Source\Image\Vector</Filter>
     </ClInclude>
     <ClInclude Include="TrueTypeRasteriser.h">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\TrueType</Filter>
     </ClInclude>
     <ClInclude Include="PNGReader.h">
       <Filter>Source\Image\IO\PNG</Filter>
@@ -1081,16 +1111,16 @@
       <Filter>Source\Image\IO\SFT</Filter>
     </ClInclude>
     <ClInclude Include="ImageReader.h">
-      <Filter>Source\Image\IO\Common</Filter>
+      <Filter>Source\Image\IO</Filter>
     </ClInclude>
     <ClInclude Include="ObjectConverterImage.h">
-      <Filter>Source\Image\IO\Common</Filter>
+      <Filter>Source\Image\IO\Objects</Filter>
     </ClInclude>
     <ClInclude Include="ObjectSourceImage.h">
-      <Filter>Source\Image\IO\Common</Filter>
+      <Filter>Source\Image\IO\Objects</Filter>
     </ClInclude>
     <ClInclude Include="ImageReaderHelper.h">
-      <Filter>Source\Image\IO\Common</Filter>
+      <Filter>Source\Image\IO</Filter>
     </ClInclude>
     <ClInclude Include="BMPWriter.h">
       <Filter>Source\Image\IO\BMP</Filter>
@@ -1117,7 +1147,7 @@
       <Filter>Source\Image\IO\TGA</Filter>
     </ClInclude>
     <ClInclude Include="ImageWriter.h">
-      <Filter>Source\Image\IO\Common</Filter>
+      <Filter>Source\Image\IO</Filter>
     </ClInclude>
     <ClInclude Include="ImageRowBlitterByteAlignedOpaque.h">
       <Filter>Source\Image\Blitter\Types\Opaque</Filter>
@@ -1135,34 +1165,34 @@
       <Filter>Source\Image\Blitter</Filter>
     </ClInclude>
     <ClInclude Include="MeshUVMeasures.h">
-      <Filter>Source\Image\Blitter</Filter>
+      <Filter>Source\Mesh\Unwrap</Filter>
     </ClInclude>
     <ClInclude Include="MeshUnwrap.h">
-      <Filter>Source\Image\Blitter</Filter>
+      <Filter>Source\Mesh\Unwrap</Filter>
     </ClInclude>
     <ClInclude Include="VirtualTexture.h">
-      <Filter>Source\Image\Blitter</Filter>
+      <Filter>Source\Texture</Filter>
     </ClInclude>
     <ClInclude Include="SolidTexture.h">
-      <Filter>Source\Image\Blitter</Filter>
+      <Filter>Source\Texture</Filter>
     </ClInclude>
     <ClInclude Include="SolidChecker.h">
-      <Filter>Source\Image\Blitter</Filter>
+      <Filter>Source\Texture</Filter>
     </ClInclude>
     <ClInclude Include="MeshBake.h">
-      <Filter>Source\Image\Blitter</Filter>
+      <Filter>Source\Mesh\Unwrap</Filter>
     </ClInclude>
     <ClInclude Include="MeshCharts.h">
-      <Filter>Source\Image\Blitter</Filter>
+      <Filter>Source\Mesh\Unwrap</Filter>
     </ClInclude>
     <ClInclude Include="MeshUVConformal.h">
-      <Filter>Source\Image\Blitter</Filter>
+      <Filter>Source\Mesh\Unwrap</Filter>
     </ClInclude>
     <ClInclude Include="BitmapPacker.h">
-      <Filter>Source\Image\Blitter</Filter>
+      <Filter>Source\Image\Area\Packer</Filter>
     </ClInclude>
     <ClInclude Include="MeshUVRigid.h">
-      <Filter>Source\Image\Blitter</Filter>
+      <Filter>Source\Mesh\Unwrap</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -1212,10 +1242,10 @@
       <Filter>Source\Image\Font</Filter>
     </ClCompile>
     <ClCompile Include="TrueTypeFace.cpp">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\TrueType</Filter>
     </ClCompile>
     <ClCompile Include="TrueTypeGlyphRasteriser.cpp">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\TrueType</Filter>
     </ClCompile>
     <ClCompile Include="FontDescription.cpp">
       <Filter>Source\Image\Font</Filter>
@@ -1485,34 +1515,34 @@
       <Filter>Source\Mesh\Modifier</Filter>
     </ClCompile>
     <ClCompile Include="QuickHull.cpp">
-      <Filter>Source\Shape</Filter>
+      <Filter>Source\Shape\Hull</Filter>
     </ClCompile>
     <ClCompile Include="Shape.cpp">
       <Filter>Source\Shape</Filter>
     </ClCompile>
     <ClCompile Include="ShapeGroup.cpp">
-      <Filter>Source\Shape</Filter>
+      <Filter>Source\Shape\Combine</Filter>
     </ClCompile>
     <ClCompile Include="ShapeIntersection.cpp">
-      <Filter>Source\Shape</Filter>
+      <Filter>Source\Shape\Combine</Filter>
     </ClCompile>
     <ClCompile Include="ShapeSmoothUnion.cpp">
-      <Filter>Source\Shape</Filter>
+      <Filter>Source\Shape\Combine</Filter>
     </ClCompile>
     <ClCompile Include="ShapeSubtraction.cpp">
-      <Filter>Source\Shape</Filter>
+      <Filter>Source\Shape\Combine</Filter>
     </ClCompile>
     <ClCompile Include="ShapeTransform.cpp">
-      <Filter>Source\Shape</Filter>
+      <Filter>Source\Shape\Combine</Filter>
     </ClCompile>
     <ClCompile Include="ShapeUnion.cpp">
-      <Filter>Source\Shape</Filter>
+      <Filter>Source\Shape\Combine</Filter>
     </ClCompile>
     <ClCompile Include="Box.cpp">
       <Filter>Source\Shape</Filter>
     </ClCompile>
     <ClCompile Include="ConvexHull.cpp">
-      <Filter>Source\Shape</Filter>
+      <Filter>Source\Shape\Hull</Filter>
     </ClCompile>
     <ClCompile Include="GraphLayout.cpp">
       <Filter>Source\Graph</Filter>
@@ -1578,25 +1608,25 @@
       <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
     </ClCompile>
     <ClCompile Include="MeshFixReversed.cpp">
-      <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
+      <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
     </ClCompile>
     <ClCompile Include="MeshCornerMerge.cpp">
-      <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
+      <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
     </ClCompile>
     <ClCompile Include="MeshMergeNormals.cpp">
       <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
     </ClCompile>
     <ClCompile Include="MeshEdgeCollapse.cpp">
-      <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
+      <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
     </ClCompile>
     <ClCompile Include="MeshRemoveDegenerate.cpp">
-      <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
+      <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
     </ClCompile>
     <ClCompile Include="MeshQuantise.cpp">
-      <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
+      <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
     </ClCompile>
     <ClCompile Include="MeshWeldCorners.cpp">
-      <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
+      <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
     </ClCompile>
     <ClCompile Include="MeshSmoothFaces.cpp">
       <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
@@ -1680,13 +1710,13 @@
       <Filter>Source\Map\Tile</Filter>
     </ClCompile>
     <ClCompile Include="LineInfinite.cpp">
-      <Filter>Source\Shape</Filter>
+      <Filter>Source\Shape\Line</Filter>
     </ClCompile>
     <ClCompile Include="LineSegment.cpp">
-      <Filter>Source\Shape</Filter>
+      <Filter>Source\Shape\Line</Filter>
     </ClCompile>
     <ClCompile Include="Ray.cpp">
-      <Filter>Source\Shape</Filter>
+      <Filter>Source\Shape\Line</Filter>
     </ClCompile>
     <ClCompile Include="ChannelTypes.cpp">
       <Filter>Source\Channel</Filter>
@@ -1695,7 +1725,7 @@
       <Filter>Source\Image\Modifiers\Colour</Filter>
     </ClCompile>
     <ClCompile Include="ImageReaderCommon.cpp">
-      <Filter>Source\Image\IO\Common</Filter>
+      <Filter>Source\Image\IO</Filter>
     </ClCompile>
     <ClCompile Include="ImageDraw.cpp">
       <Filter>Source\Image\Draw</Filter>
@@ -1716,22 +1746,22 @@
       <Filter>Source\Map\MovableBlock</Filter>
     </ClCompile>
     <ClCompile Include="TileLayerBoolean.cpp">
-      <Filter>Source\Map\Tile\Specific</Filter>
+      <Filter>Source\Map\Tile\Layers</Filter>
     </ClCompile>
     <ClCompile Include="TileLayerCel.cpp">
-      <Filter>Source\Map\Tile\Specific</Filter>
+      <Filter>Source\Map\Tile\Layers</Filter>
     </ClCompile>
     <ClCompile Include="TileTextWriter.cpp">
-      <Filter>Source\Map\Tile\Specific</Filter>
+      <Filter>Source\Map\Tile\Layers</Filter>
     </ClCompile>
     <ClCompile Include="FontFactory.cpp">
       <Filter>Source\Image\Font</Filter>
     </ClCompile>
     <ClCompile Include="FontReader.cpp">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\IO</Filter>
     </ClCompile>
     <ClCompile Include="FontWriter.cpp">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\IO</Filter>
     </ClCompile>
     <ClCompile Include="FontImportParameters.cpp">
       <Filter>Source\Image\Font</Filter>
@@ -1782,22 +1812,22 @@
       <Filter>Source\Text\Layout</Filter>
     </ClCompile>
     <ClCompile Include="MapFontDraw.cpp">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\Draw</Filter>
     </ClCompile>
     <ClCompile Include="TextLayout.cpp">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Text\Layout</Filter>
     </ClCompile>
     <ClCompile Include="TextStyle.cpp">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Text\Style</Filter>
     </ClCompile>
     <ClCompile Include="TextMarkupParser.cpp">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Text\Style</Filter>
     </ClCompile>
     <ClCompile Include="BaseFontDraw.cpp">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\Draw</Filter>
     </ClCompile>
     <ClCompile Include="GlyphListFontDraw.cpp">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\Draw</Filter>
     </ClCompile>
     <ClCompile Include="MapViewport.cpp">
       <Filter>Source\Map</Filter>
@@ -1929,19 +1959,19 @@
       <Filter>Source\Sound\IO\WAV</Filter>
     </ClCompile>
     <ClCompile Include="TrueTypeFont.cpp">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\TrueType</Filter>
     </ClCompile>
     <ClCompile Include="TrueTypeFontFactory.cpp">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\TrueType</Filter>
     </ClCompile>
     <ClCompile Include="TrueTypeOutline.cpp">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\TrueType</Filter>
     </ClCompile>
     <ClCompile Include="TrueTypeVariations.cpp">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\TrueType</Filter>
     </ClCompile>
     <ClCompile Include="CoverageRasteriser.cpp">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\TrueType</Filter>
     </ClCompile>
     <ClCompile Include="VectorPath.cpp">
       <Filter>Source\Image\Vector</Filter>
@@ -1953,7 +1983,7 @@
       <Filter>Source\Image\Vector</Filter>
     </ClCompile>
     <ClCompile Include="TrueTypeRasteriser.cpp">
-      <Filter>Source\Image\Font</Filter>
+      <Filter>Source\Image\Font\TrueType</Filter>
     </ClCompile>
     <ClCompile Include="PNGReader.cpp">
       <Filter>Source\Image\IO\PNG</Filter>
@@ -1968,16 +1998,16 @@
       <Filter>Source\Image\IO\SFT</Filter>
     </ClCompile>
     <ClCompile Include="ImageReader.cpp">
-      <Filter>Source\Image\IO\Common</Filter>
+      <Filter>Source\Image\IO</Filter>
     </ClCompile>
     <ClCompile Include="ObjectConverterImage.cpp">
-      <Filter>Source\Image\IO\Common</Filter>
+      <Filter>Source\Image\IO\Objects</Filter>
     </ClCompile>
     <ClCompile Include="ObjectSourceImage.cpp">
-      <Filter>Source\Image\IO\Common</Filter>
+      <Filter>Source\Image\IO\Objects</Filter>
     </ClCompile>
     <ClCompile Include="ImageReaderHelper.cpp">
-      <Filter>Source\Image\IO\Common</Filter>
+      <Filter>Source\Image\IO</Filter>
     </ClCompile>
     <ClCompile Include="BMPWriter.cpp">
       <Filter>Source\Image\IO\BMP</Filter>
@@ -2004,7 +2034,7 @@
       <Filter>Source\Image\IO\TGA</Filter>
     </ClCompile>
     <ClCompile Include="ImageWriter.cpp">
-      <Filter>Source\Image\IO\Common</Filter>
+      <Filter>Source\Image\IO</Filter>
     </ClCompile>
     <ClCompile Include="ImageRowBlitterByteAlignedOpaque.cpp">
       <Filter>Source\Image\Blitter\Types\Opaque</Filter>
@@ -2022,34 +2052,34 @@
       <Filter>Source\Image\Blitter</Filter>
     </ClCompile>
     <ClCompile Include="MeshUVMeasures.cpp">
-      <Filter>Source\Image\Blitter</Filter>
+      <Filter>Source\Mesh\Unwrap</Filter>
     </ClCompile>
     <ClCompile Include="MeshUnwrap.cpp">
-      <Filter>Source\Image\Blitter</Filter>
+      <Filter>Source\Mesh\Unwrap</Filter>
     </ClCompile>
     <ClCompile Include="VirtualTexture.cpp">
-      <Filter>Source\Image\Blitter</Filter>
+      <Filter>Source\Texture</Filter>
     </ClCompile>
     <ClCompile Include="SolidTexture.cpp">
-      <Filter>Source\Image\Blitter</Filter>
+      <Filter>Source\Texture</Filter>
     </ClCompile>
     <ClCompile Include="SolidChecker.cpp">
-      <Filter>Source\Image\Blitter</Filter>
+      <Filter>Source\Texture</Filter>
     </ClCompile>
     <ClCompile Include="MeshBake.cpp">
-      <Filter>Source\Image\Blitter</Filter>
+      <Filter>Source\Mesh\Unwrap</Filter>
     </ClCompile>
     <ClCompile Include="MeshCharts.cpp">
-      <Filter>Source\Image\Blitter</Filter>
+      <Filter>Source\Mesh\Unwrap</Filter>
     </ClCompile>
     <ClCompile Include="MeshUVConformal.cpp">
-      <Filter>Source\Image\Blitter</Filter>
+      <Filter>Source\Mesh\Unwrap</Filter>
     </ClCompile>
     <ClCompile Include="BitmapPacker.cpp">
-      <Filter>Source\Image\Blitter</Filter>
+      <Filter>Source\Image\Area\Packer</Filter>
     </ClCompile>
     <ClCompile Include="MeshUVRigid.cpp">
-      <Filter>Source\Image\Blitter</Filter>
+      <Filter>Source\Mesh\Unwrap</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
