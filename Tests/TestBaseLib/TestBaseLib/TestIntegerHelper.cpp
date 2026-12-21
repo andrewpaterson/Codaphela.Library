@@ -696,9 +696,8 @@ void TestIntegerHelperFindBitsLarge(void)
 
 	uiBytes = 70000;
 	uiBits = uiBytes * 8;
-	puiBits = (uint8*)malloc(uiBytes);
+	puiBits = (uint8*)calloc(uiBytes, 1);  //calloc, not malloc then memset: GCC warns of the malloc'd bytes going uninitialised to AssertNotNull's const void*.
 	AssertNotNull(puiBits);
-	memset(puiBits, 0, uiBytes);
 
 	AssertLSize(ARRAY_LARGE_ELEMENT_NOT_FOUND, FindFirstSetBitLarge(puiBits, uiBits));
 	AssertLSize(ARRAY_LARGE_ELEMENT_NOT_FOUND, FindLastSetBitLarge(puiBits, uiBits));

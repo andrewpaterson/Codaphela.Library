@@ -23,7 +23,7 @@ static void TestArrayTemplatePrimitiveAddBlock(void)
 
 	for (i = 0; i < 300; i++)
 	{
-		alli[i] = 0x0102030405060708LL * (int64)(i + 1);
+		alli[i] = (int64)(0x0102030405060708ULL * (uint64)(i + 1));  //In uint64: from i = 127 the product is past an int64's largest, and a signed overflow is undefined.
 		ac[i] = (char)(i * 7 + 3);
 	}
 

@@ -96,7 +96,7 @@ static bool FatStressNameUsed(SFatStress* ps, uint32 uiDirectory, const char* sz
 	char	szPath[FAT_MAX_PATH + 1];
 	uint32	i;
 
-	sprintf(szPath, "%s\\%s", ps->asDirectories[uiDirectory].szPath, szName);
+	AssertTrue(snprintf(szPath, sizeof(szPath), "%s\\%s", ps->asDirectories[uiDirectory].szPath, szName) < (int)sizeof(szPath));
 	for (i = 0; i < ps->uiFiles; i++)
 	{
 		if (StringInsensitiveCompare(ps->asFiles[i].szPath, szPath) == 0)
@@ -299,7 +299,7 @@ static bool FatStressCheckDirectory(SFatStress* ps, uint32 uiDirectory)
 		else
 		{
 			uiFound++;
-			sprintf(szPath, "%s\\%s", ps->asDirectories[uiDirectory].szPath, (char*)psEntry->szName);
+			AssertTrue(snprintf(szPath, sizeof(szPath), "%s\\%s", ps->asDirectories[uiDirectory].szPath, (char*)psEntry->szName) < (int)sizeof(szPath));  //Bounded: the name is read back from the drive under test, so a bad read can be any length.
 			bFound = false;
 			if (psEntry->uiAttributes & FAT_ATTR_DIRECTORY)
 			{
