@@ -63,6 +63,7 @@ Ptr<CFont> CFont::Init(Ptr<CFontDescription> pDescription, Ptr<CImage> pImage)
 //////////////////////////////////////////////////////////////////////////
 void CFont::Class(void)
 {
+	Transient();  //Made from a font file or a TrueType face each run, never stored: a saved object keeps a font's name and size and asks for it again.
 	M_Pointer(mpDescription);
 	M_Pointer(mpImage);
 	M_Embedded(mapGlyphs);
@@ -80,26 +81,6 @@ void CFont::Class(void)
 void CFont::Free(void)
 {
 	mabHasPixels.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CFont::Save(CObjectWriter* pcFile)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CFont::Load(CObjectReader* pcFile)
-{
-	return false;
 }
 
 
@@ -179,7 +160,7 @@ Ptr<CGlyph> CFont::GetGlyph(SGlyphDescription* psDescription)
 	if (pGlyph.IsNull())
 	{
 		//CreateCel draws the glyph's pixels first if the font is lazy.
-		pGlyph = OLMalloc<CGlyph>(Lifetime(), CreateCel(psDescription), psDescription->iStep);
+		pGlyph = OTMalloc<CGlyph>(CreateCel(psDescription), psDescription->iStep);
 		mapGlyphs.Set(psDescription->uiIndex, pGlyph);
 	}
 	return pGlyph;

@@ -267,7 +267,7 @@ void TestTreeTableEditing(void)
 		//TREE_TABLE_PICTURE=file saves the window, to look at: miSide's value changed (red), iCount's being edited.
 		if (getenv("TREE_TABLE_PICTURE") != NULL)
 		{
-			pColours = OPMalloc<CFontColours>(GenerateMenuFont(pTestWindow));
+			pColours = OTMalloc<CFontColours>(GenerateMenuFont(pTestWindow));
 			pTable->GetTree()->SetExpanded(sNodes.iShape, true);
 			pTable->SetCellFont(sNodes.iSide, 1, pColours->GetFont(Set32BitColour((uint8)240, (uint8)80, (uint8)80, (uint8)255)));
 			pTestWindow->Layout();

@@ -52,7 +52,7 @@ public:
 
 		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 600, (char*)NULL);
 		pWindow = OTMallocHeldByRoot<CWindow>("Modifier Stack Panel", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pTheme = CJewelTheme::CreateDarkTheme(pWindow, ReadTrueTypeFont(LT_Transient, TEST_MODIFIER_STACK_PANEL_FONT, "Inter 13px", 13.0f, pWindow->GetColourOrder()));
+		pTheme = CJewelTheme::CreateDarkTheme(pWindow, ReadTrueTypeFont(TEST_MODIFIER_STACK_PANEL_FONT, "Inter 13px", 13.0f, pWindow->GetColourOrder()));
 		sLook.Init(&pTheme, &pTheme->GetFont());
 		pPanel = OTMalloc<CModifierStackPanel>(pWindow, &sLook);
 		pGrid = OTMalloc<CGridContainer>(pWindow);

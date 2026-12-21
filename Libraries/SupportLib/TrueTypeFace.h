@@ -40,9 +40,6 @@ public:
 	void			Class(void) override;
 	void			Free(void) override;
 
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
-
 	bool			Load(const char* szFilename);
 	bool			IsLoaded(void) const;
 	CTrueTypeFont*	GetFont(void);

@@ -58,9 +58,6 @@ public:
 	void					Class(void) override;
 	void					Free(void) override;
 
-	bool					Save(CObjectWriter* pcFile) override;
-	bool					Load(CObjectReader* pcFile) override;
-
 	Ptr<CGlyph>				GetGlyph(uint16 c, size uiLength);
 	Ptr<CGlyph>				GetGlyph(uint32 c, size uiLength);
 	Ptr<CGlyph>				GetGlyph(uint8* puiBuffer, size uiLength);

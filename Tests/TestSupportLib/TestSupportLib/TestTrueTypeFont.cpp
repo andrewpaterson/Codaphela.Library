@@ -591,12 +591,12 @@ void TestTrueTypeFontFactoryLazyGlyphs(void)
 		AssertTrue(LoadTrueTypeFont(&cFont, "LiberationSans-Regular.ttf"));
 		cFactory.Init(&cFont, 16.0f);
 		cColour.Init(0.0f, 0.0f, 0.0f);
-		pDescription = cFactory.Describe(LT_Persistent, "Liberation Sans 16px", "AB g\xC3\xA9");
+		pDescription = cFactory.Describe("Liberation Sans 16px", "AB g\xC3\xA9");
 		AssertTrue(pDescription.IsNotNull());
-		pImage = cFactory.Rasterise(LT_Persistent, pDescription, &cColour);
+		pImage = cFactory.Rasterise(pDescription, &cColour);
 		cFactory.Kill();
 		AssertTrue(pImage.IsNotNull());
-		pFont = OPMalloc<CFont>(pDescription, pImage);
+		pFont = OTMalloc<CFont>(pDescription, pImage);
 		AssertTrue(pFont->GetImage() == pImage);
 		AssertTrue(pFont->GetDescription() == pDescription);
 
@@ -645,8 +645,8 @@ void TestTrueTypeFontFactoryLazyGlyphs(void)
 		pText = cReader.Read(LT_Persistent, &cUTF8, true);
 		cReader.Kill();
 		cUTF8.Kill();
-		pLayout = OPMalloc<CTextLayout>();
-		pDraw = OPMalloc<CGlyphListFontDraw>();
+		pLayout = OTMalloc<CTextLayout>();
+		pDraw = OTMalloc<CGlyphListFontDraw>();
 		pDraw->Begin();
 		pLayout->Layout(pDraw, pText);
 		pDraw->End();
@@ -757,9 +757,9 @@ void TestTrueTypeFontFactoryColours(void)
 		cFactory.Init(&cFont, 16.0f);
 		cBlack.Init(0.0f, 0.0f, 0.0f);
 		cRed.Init(1.0f, 0.0f, 0.0f);
-		pDescription = cFactory.Describe(LT_Persistent, "Liberation Sans 16px", "AB");
-		pBlack = OPMalloc<CFont>(pDescription, cFactory.Rasterise(LT_Persistent, pDescription, &cBlack));
-		pRed = OPMalloc<CFont>(pDescription, cFactory.Rasterise(LT_Persistent, pDescription, &cRed));
+		pDescription = cFactory.Describe("Liberation Sans 16px", "AB");
+		pBlack = OTMalloc<CFont>(pDescription, cFactory.Rasterise(pDescription, &cBlack));
+		pRed = OTMalloc<CFont>(pDescription, cFactory.Rasterise(pDescription, &cRed));
 		cFactory.Kill();
 
 		AssertTrue(pBlack->GetDescription() == pRed->GetDescription());
@@ -822,7 +822,7 @@ void TestTrueTypeFontDescriptionWidths(void)
 		//Liberation Sans is proportional: A and B 11, space 4, g and e acute 9.
 		AssertTrue(LoadTrueTypeFont(&cFont, "LiberationSans-Regular.ttf"));
 		cFactory.Init(&cFont, 16.0f);
-		pDescription = cFactory.Describe(LT_Persistent, "Liberation Sans 16px", "AB g\xC3\xA9");
+		pDescription = cFactory.Describe("Liberation Sans 16px", "AB g\xC3\xA9");
 		cFactory.Kill();
 		cFont.Kill();
 		AssertSize(44 / 5, pDescription->GetAverageWidth());
@@ -837,7 +837,7 @@ void TestTrueTypeFontDescriptionWidths(void)
 		//JetBrains Mono is fixed width.
 		AssertTrue(LoadTrueTypeFont(&cFont, "JetBrainsMonoNL-Regular.ttf"));
 		cFactory.Init(&cFont, 16.0f);
-		pDescription = cFactory.Describe(LT_Persistent, "JetBrains Mono 16px", "AB g\xC3\xA9");
+		pDescription = cFactory.Describe("JetBrains Mono 16px", "AB g\xC3\xA9");
 		cFactory.Kill();
 		cFont.Kill();
 		AssertSize(10, pDescription->GetAverageWidth());
@@ -869,8 +869,8 @@ Ptr<CFont> CreateWhiteTrueTypeFontFrom(char* szFontName, char* szCharacters, flo
 	}
 	cFactory.Init(&cFont, fPixelSize);
 	cWhite.Init(1.0f, 1.0f, 1.0f);
-	pDescription = cFactory.Describe(LT_Persistent, szFontName, szCharacters);
-	pFont = OPMalloc<CFont>(pDescription, cFactory.Rasterise(LT_Persistent, pDescription, &cWhite));
+	pDescription = cFactory.Describe(szFontName, szCharacters);
+	pFont = OTMalloc<CFont>(pDescription, cFactory.Rasterise(pDescription, &cWhite));
 	cFactory.Kill();
 	cFont.Kill();
 	return pFont;
@@ -957,7 +957,7 @@ void TestTrueTypeFontColours(void)
 
 		pWhite = CreateWhiteTrueTypeFont("AB", 16.0f);
 		AssertTrue(pWhite.IsNotNull());
-		pColours = OPMalloc<CFontColours>(pWhite);
+		pColours = OTMalloc<CFontColours>(pWhite);
 
 		//White is the white font.
 		AssertTrue(pColours->GetFont(FONT_COLOURS_WHITE) == pWhite);
@@ -990,9 +990,9 @@ void TestTrueTypeFontColours(void)
 		AssertInt(128, auiRGBA[3]);
 
 		//A white font in blue, green, red order is recoloured in that order.
-		pBGRWhite = OPMalloc<CFont>(pWhite->GetDescription(), CImageColourConverter::ConvertColour(LT_Persistent, pWhite->GetImage(), CCO_BGR));
+		pBGRWhite = OTMalloc<CFont>(pWhite->GetDescription(), CImageColourConverter::ConvertColour(LT_Persistent, pWhite->GetImage(), CCO_BGR));
 		AssertInt(CCO_BGR, pBGRWhite->GetImage()->GetColourOrder());
-		pBGRColours = OPMalloc<CFontColours>(pBGRWhite);
+		pBGRColours = OTMalloc<CFontColours>(pBGRWhite);
 		pBGRRed = pBGRColours->GetFont(Set32BitColour((uint8)0xFF, (uint8)0x00, (uint8)0x00));
 		AssertInt(CCO_BGR, pBGRRed->GetImage()->GetColourOrder());
 		GetMostOpaqueGlyphRGBA(pBGRRed->GetGlyph((uint32)'A', 1), auiRGBA);
@@ -1036,7 +1036,7 @@ void TestTrueTypeFontColoursTextRuns(void)
 		CArrayGlyphPosition*	pasGlyphs;
 
 		pWhite = CreateWhiteTrueTypeFont("abcd\xC3\xA9", 16.0f);
-		pColours = OPMalloc<CFontColours>(pWhite);
+		pColours = OTMalloc<CFontColours>(pWhite);
 		pRed = pColours->GetFont(Set32BitColour((uint8)0xFF, (uint8)0x00, (uint8)0x00));
 
 		//"ab", e acute (2 bytes), "cd".  Red from the middle of the e acute to before the d.
@@ -1058,8 +1058,8 @@ void TestTrueTypeFontColoursTextRuns(void)
 		AssertPointer(&pRed, pText->GetRun(1)->GetFont());
 		AssertPointer(&pWhite, pText->GetRun(2)->GetFont());
 
-		pLayout = OPMalloc<CTextLayout>();
-		pDraw = OPMalloc<CGlyphListFontDraw>();
+		pLayout = OTMalloc<CTextLayout>();
+		pDraw = OTMalloc<CGlyphListFontDraw>();
 		pDraw->Begin();
 		pLayout->Layout(pDraw, pText);
 		pDraw->End();
@@ -1148,8 +1148,8 @@ void TestTrueTypeFontMixedSizeLayout(void)
 		AssertTrue(iBigAscent > iSmallAscent);
 		AssertTrue(pBig->GetDescent() > pSmall->GetDescent());
 
-		pLayout = OPMalloc<CTextLayout>();
-		pDraw = OPMalloc<CGlyphListFontDraw>();
+		pLayout = OTMalloc<CTextLayout>();
+		pDraw = OTMalloc<CGlyphListFontDraw>();
 
 		//"aA b" then "b" on its own line.
 		LayoutMixedSizes(pLayout, pDraw, pSmall, pBig, "aA b\nb", 1, 2);
@@ -1248,8 +1248,8 @@ void TestTrueTypeFontMixedTypefaceLayout(void)
 		//A line feed ends a run so the second line's b is a run of its own.
 		AssertSize(4, pText->NumRuns());
 
-		pLayout = OPMalloc<CTextLayout>();
-		pDraw = OPMalloc<CGlyphListFontDraw>();
+		pLayout = OTMalloc<CTextLayout>();
+		pDraw = OTMalloc<CGlyphListFontDraw>();
 		pDraw->Begin();
 		pLayout->Layout(pDraw, pText);
 		pDraw->End();
@@ -1303,7 +1303,7 @@ void TestTrueTypeFontScriptAndLineMetrics(void)
 
 		//At 16 pixels an em is 2048 units.
 		cFactory.Init(&cFont, 16.0f);
-		pDescription = cFactory.Describe(LT_Persistent, "Liberation Sans 16px", "AB");
+		pDescription = cFactory.Describe("Liberation Sans 16px", "AB");
 		cFactory.Kill();
 		cFont.Kill();
 		AssertInt(3, pDescription->GetUnderlineTop());
@@ -1318,7 +1318,7 @@ void TestTrueTypeFontScriptAndLineMetrics(void)
 		//At 20 pixels an em is 1000 units.  A subscript shift of 1.5 pixels rounds to 2.
 		AssertTrue(LoadTrueTypeFont(&cFont, "JetBrainsMonoNL-Regular.ttf"));
 		cFactory.Init(&cFont, 20.0f);
-		pDescription = cFactory.Describe(LT_Persistent, "JetBrains Mono 20px", "AB");
+		pDescription = cFactory.Describe("JetBrains Mono 20px", "AB");
 		cFactory.Kill();
 		cFont.Kill();
 		AssertInt(3, pDescription->GetUnderlineTop());
@@ -1331,7 +1331,7 @@ void TestTrueTypeFontScriptAndLineMetrics(void)
 		AssertInt(2, pDescription->GetSubscriptShift());
 
 		//A font without the tables, ascent 15 and descent 4.
-		pDescription = OPMalloc<CFontDescription>((char*)"Estimated", (int16)4, (int16)15, (int16)4, 0, 0);
+		pDescription = OTMalloc<CFontDescription>((char*)"Estimated", (int16)4, (int16)15, (int16)4, 0, 0);
 		AssertInt(1, pDescription->GetUnderlineTop());
 		AssertInt(1, pDescription->GetUnderlineThickness());
 		AssertInt(-5, pDescription->GetStrikeoutTop());
@@ -1394,8 +1394,8 @@ void TestTrueTypeFontScriptLayout(void)
 		AssertInt(10, pText->GetRun(1)->GetBaselineShift());
 		AssertInt(-4, pText->GetRun(3)->GetBaselineShift());
 
-		pLayout = OPMalloc<CTextLayout>();
-		pDraw = OPMalloc<CGlyphListFontDraw>();
+		pLayout = OTMalloc<CTextLayout>();
+		pDraw = OTMalloc<CGlyphListFontDraw>();
 		pDraw->Begin();
 		pLayout->Layout(pDraw, pText);
 		pDraw->End();
@@ -1495,8 +1495,8 @@ void TestTrueTypeFontDecorationLayout(void)
 		sRed = Set32BitColour((uint8)0xFF, (uint8)0x00, (uint8)0x00);
 		sBlue = Set32BitColour((uint8)0x00, (uint8)0x00, (uint8)0xFF);
 		asChanges.Init();
-		pLayout = OPMalloc<CTextLayout>();
-		pDraw = OPMalloc<CGlyphListFontDraw>();
+		pLayout = OTMalloc<CTextLayout>();
+		pDraw = OTMalloc<CGlyphListFontDraw>();
 
 		//All of "ab ab" underlined in red: one line, the underline's thickness, below the baseline.
 		asChanges.Add()->Init(0, &pSmall, 0, TD_Underline, sRed);

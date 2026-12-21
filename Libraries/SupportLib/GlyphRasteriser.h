@@ -38,9 +38,6 @@ public:
 			void	Class(void) override;
 			void	Free(void) override;
 
-			bool	Save(CObjectWriter* pcFile) override;
-			bool	Load(CObjectReader* pcFile) override;
-
 	virtual bool	RasteriseGlyph(SGlyphDescription* psDescription, Ptr<CImage> pImage) =0;
 };
 

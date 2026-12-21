@@ -38,6 +38,7 @@ void CMapFontDraw::Init(Ptr<CSpriteMap> pMap, Ptr<CGeometryMap> pGeometryMap)
 //////////////////////////////////////////////////////////////////////////
 void CMapFontDraw::Class(void)
 {
+	CBaseFontDraw::Class();
 	M_Pointer(mpMap);
 	M_Pointer(mpGeometryMap);
 	U_2Int32(msOffset);
@@ -51,26 +52,6 @@ void CMapFontDraw::Class(void)
 void CMapFontDraw::Free(void)
 {
 	CBaseFontDraw::Free();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
-bool CMapFontDraw::Save(CObjectWriter* pcFile)
-{
-	return CBaseFontDraw::Save(pcFile);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
-bool CMapFontDraw::Load(CObjectReader* pcFile)
-{
-	return CBaseFontDraw::Load(pcFile);
 }
 
 

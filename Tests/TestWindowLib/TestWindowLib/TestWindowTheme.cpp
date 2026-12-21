@@ -203,7 +203,7 @@ void TestWindowThemeJewelComplete(void)
 		pTestWindow = OTMallocHeldByRoot<CWindow>("Jewel Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		uiUnsetReads = CWindowTheme::GetTotalUnsetReads();
-		pColours = OPMalloc<CFontColours>(ReadLabelFont());
+		pColours = OTMalloc<CFontColours>(ReadLabelFont());
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, pColours);
 		for (i = 0; i < TC_NumColours; i++)
 		{

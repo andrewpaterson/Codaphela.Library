@@ -29,7 +29,7 @@ Ptr<CFontFamily> CreateRichViewFamily(void)
 {
 	Ptr<CFontFamily>	pFamily;
 
-	pFamily = OPMalloc<CFontFamily>("Liberation Sans", " !#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyz\xE2\x80\xA2\xE2\x97\xA6\xE2\x96\xB8\xE2\x96\xBE", 16.0f, CCO_RGB);
+	pFamily = OTMalloc<CFontFamily>("Liberation Sans", " !#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyz\xE2\x80\xA2\xE2\x97\xA6\xE2\x96\xB8\xE2\x96\xBE", 16.0f, CCO_RGB);
 	AssertTrue(pFamily->SetFace(FS_Regular, "Input" _FS_ "Fonts" _FS_ "LiberationSans-Regular.ttf"));
 	AssertTrue(pFamily->SetFace(FS_Bold, "Input" _FS_ "Fonts" _FS_ "LiberationSans-Bold.ttf"));
 	AssertTrue(pFamily->SetFace(FS_Italic, "Input" _FS_ "Fonts" _FS_ "LiberationSans-Italic.ttf"));

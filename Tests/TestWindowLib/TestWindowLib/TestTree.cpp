@@ -606,7 +606,7 @@ void TestTreeStruckNodes(void)
 		pFont = ReadLabelFont();
 		pTheme = CreateTestTheme(pFont);
 		CJewelTheme::SetImages(pTheme, pTestWindow);
-		pColours = OPMalloc<CFontColours>(pFont);
+		pColours = OTMalloc<CFontColours>(pFont);
 		sRed = Set32BitColour((uint8)255, (uint8)0, (uint8)0, (uint8)255);
 		pRed = pColours->GetFont(sRed);
 		AssertInt(sRed, pRed->GetColour());

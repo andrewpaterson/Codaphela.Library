@@ -25,6 +25,7 @@ void CGlyphListFontDraw::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CGlyphListFontDraw::Class(void)
 {
+	CBaseFontDraw::Class();
 	U_Unknown(CArrayGlyphPosition, masGlyphs);
 	U_Unknown(CArrayTextDrawRectangle, masRectangles);
 }
@@ -39,26 +40,6 @@ void CGlyphListFontDraw::Free(void)
 	masRectangles.Kill();
 	masGlyphs.Kill();
 	CBaseFontDraw::Free();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
-bool CGlyphListFontDraw::Save(CObjectWriter* pcFile)
-{
-	return CBaseFontDraw::Save(pcFile);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
-bool CGlyphListFontDraw::Load(CObjectReader* pcFile)
-{
-	return CBaseFontDraw::Load(pcFile);
 }
 
 

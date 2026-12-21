@@ -70,7 +70,7 @@ void CTrueTypeFontFactory::Kill(void)
 // left of the baseline.  Returns NULL if a glyph is wider than the image.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CFontDescription> CTrueTypeFontFactory::Describe(ELifetime eLifetime, char* szName, char* szUTF8Characters, int iImageWidth)
+Ptr<CFontDescription> CTrueTypeFontFactory::Describe(char* szName, char* szUTF8Characters, int iImageWidth)
 {
 	Ptr<CFontDescription>	pDescription;
 	CSubImage				cSubImage;
@@ -90,7 +90,7 @@ Ptr<CFontDescription> CTrueTypeFontFactory::Describe(ELifetime eLifetime, char* 
 
 	iSpaceWidth = mcRasteriser.GetAdvanceSubpixels(mpcFont->GetGlyphIndex(' ')).Round();
 	iLineHeight = miAscent + miDescent;
-	pDescription = OLMalloc<CFontDescription>(eLifetime, szName, (int16)iSpaceWidth, (int16)miAscent, (int16)miDescent, iImageWidth, iImageHeight);
+	pDescription = OTMalloc<CFontDescription>(szName, (int16)iSpaceWidth, (int16)miAscent, (int16)miDescent, iImageWidth, iImageHeight);
 
 	uiNumElements = macCharacters.NumElements();
 	for (i = 0; i < uiNumElements; i++)
@@ -201,7 +201,7 @@ int16 CTrueTypeFontFactory::ScaleFontUnits(int iUnits)
 // For fonts that draw their glyphs as they are asked for.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CTrueTypeFontFactory::CreateImage(ELifetime eLifetime, Ptr<CFontDescription> pDescription, EColourOrder eColourOrder)
+Ptr<CImage> CTrueTypeFontFactory::CreateImage(Ptr<CFontDescription> pDescription, EColourOrder eColourOrder)
 {
 	CColourFormatHelper		cHelper;
 	CArrayChannel			asChannels;
@@ -227,7 +227,7 @@ Ptr<CImage> CTrueTypeFontFactory::CreateImage(ELifetime eLifetime, Ptr<CFontDesc
 		psChannel->iChannel = (size)cHelper.GetColourChannel(i);
 		psChannel->bReverse = false;
 	}
-	pImage = OLMalloc<CImage>(eLifetime, pDescription->GetImageWidth(), pDescription->GetImageHeight(), &asChannels);
+	pImage = OTMalloc<CImage>(pDescription->GetImageWidth(), pDescription->GetImageHeight(), &asChannels);
 	asChannels.Kill();
 	pImage->Black();
 	return pImage;
@@ -241,7 +241,7 @@ Ptr<CImage> CTrueTypeFontFactory::CreateImage(ELifetime eLifetime, Ptr<CFontDesc
 // have been described from the same TrueType font and pixel size.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CTrueTypeFontFactory::Rasterise(ELifetime eLifetime, Ptr<CFontDescription> pDescription, CImageColourRGB* pcColour)
+Ptr<CImage> CTrueTypeFontFactory::Rasterise(Ptr<CFontDescription> pDescription, CImageColourRGB* pcColour)
 {
 	Ptr<CImage>					pImage;
 	SIndexTreeMemoryIterator	sIter;
@@ -257,7 +257,7 @@ Ptr<CImage> CTrueTypeFontFactory::Rasterise(ELifetime eLifetime, Ptr<CFontDescri
 		return NULL;
 	}
 
-	pImage = OLMalloc<CImage>(eLifetime, pDescription->GetImageWidth(), pDescription->GetImageHeight(), PT_uint8, IMAGE_OPACITY, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pImage = OTMalloc<CImage>(pDescription->GetImageWidth(), pDescription->GetImageHeight(), PT_uint8, IMAGE_OPACITY, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	pImage->Black();
 
 	bExists = pDescription->StartIteration(&sIter, auiKey, &uiKeyLength, FONT_MAX_KEY_LENGTH);
@@ -564,7 +564,7 @@ void CTrueTypeFontFactory::CopyGlyph(Ptr<CImage> pImage, int iGlyph, CSubImage* 
 //
 //////////////////////////////////////////////////////////////////////////
 //noinspection NearDuplicate: the programs' own font makers add their own steps to it; older than the lifetime parameter.
-Ptr<CFont> ReadTrueTypeFont(ELifetime eLifetime, const char* szFontFilename, const char* szName, float32 fPixelSize, EColourOrder eOrder)
+Ptr<CFont> ReadTrueTypeFont(const char* szFontFilename, const char* szName, float32 fPixelSize, EColourOrder eOrder)
 {
 	CTrueTypeFont			cTrueTypeFont;
 	CTrueTypeFontFactory	cFactory;
@@ -585,15 +585,15 @@ Ptr<CFont> ReadTrueTypeFont(ELifetime eLifetime, const char* szFontFilename, con
 	cColour.Init(1.0f, 1.0f, 1.0f);
 	szCharacters.Init(TRUE_TYPE_FONT_ASCII);
 	cFactory.Init(&cTrueTypeFont, fPixelSize);
-	pDescription = cFactory.Describe(eLifetime, (char*)szName, szCharacters.Text());
-	pImage = cFactory.Rasterise(eLifetime, pDescription, &cColour);
+	pDescription = cFactory.Describe((char*)szName, szCharacters.Text());
+	pImage = cFactory.Rasterise(pDescription, &cColour);
 	if (pImage.IsNotNull())
 	{
 		if (pImage->GetColourOrder() != eOrder)
 		{
-			pImage = CImageColourConverter::ConvertColour(eLifetime, pImage, eOrder);
+			pImage = CImageColourConverter::ConvertColour(LT_Transient, pImage, eOrder);
 		}
-		pFont = OLMalloc<CFont>(eLifetime, pDescription, pImage);
+		pFont = OTMalloc<CFont>(pDescription, pImage);
 	}
 	cFactory.Kill();
 	szCharacters.Kill();

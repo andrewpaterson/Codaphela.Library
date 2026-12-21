@@ -68,8 +68,8 @@ void TestTextAreaEditLayoutStops(void)
 		STextLayoutLine*			psLine;
 
 		pFont = ReadLabelFont();
-		pLayout = OPMalloc<CTextLayout>();
-		pDraw = OPMalloc<CGlyphListFontDraw>();
+		pLayout = OTMalloc<CTextLayout>();
+		pDraw = OTMalloc<CGlyphListFontDraw>();
 
 		LayoutTextAreaText(pLayout, pDraw, pFont, "ab\ncd");
 		AssertSize(6, pLayout->NumStops());
@@ -922,8 +922,8 @@ void TestTextAreaEditLayoutGaps(void)
 		STextLayoutGap*				psGap;
 
 		pFont = ReadLabelFont();
-		pLayout = OPMalloc<CTextLayout>();
-		pDraw = OPMalloc<CGlyphListFontDraw>();
+		pLayout = OTMalloc<CTextLayout>();
+		pDraw = OTMalloc<CGlyphListFontDraw>();
 
 		asGaps.Init();
 		psGap = asGaps.Add();

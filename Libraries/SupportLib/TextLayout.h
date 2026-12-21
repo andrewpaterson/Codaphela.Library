@@ -144,9 +144,6 @@ public:
 	void			Class(void) override;
 	void			Free(void) override;
 
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
-
 	void			Layout(Ptr<CBaseFontDraw> pDraw, Ptr<CText> pText);
 	SInt32Vec2		GetSize(void) const;
 	void			ReplaceLines(size uiLine, CTextLayout* pcTail);

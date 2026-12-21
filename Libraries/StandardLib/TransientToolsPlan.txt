@@ -1,5 +1,5 @@
-Status: in progress 2026-12-21 — step 1 built; the user asked for steps 1 to 7 to be built (2026-12-21)
-Next: step 2, fonts and text drawing
+Status: in progress 2026-12-21 — steps 1 and 2 built; the user asked for steps 1 to 7 to be built (2026-12-21)
+Next: step 3, image reading and tile generation
 Waiting on the user: the questions at the end, as they come
 
 Transient tools: marking the survey's group 1 transient
@@ -43,6 +43,14 @@ Steps
      2.2. CGlyphListFontDraw::Class and CMapFontDraw::Class call CBaseFontDraw::Class, which they don't today.
      2.3. Delete CGlyph's and CTileTextWriter's working Save and Load, and the test that saves and loads a glyph.
      2.4. Run TestSupportLib and TestWindowLib; commit.
+     Built 2026-12-21: the twelve marked, 28 Save and Load overrides deleted (CTileTextWriter's Load, which only set
+     up its lookup again, among them; CGlyph's did nothing), 85 OP allocations made OT in 22 files.  The seven
+     functions that make fonts (FontReader, CFontFactory::Generate, CTrueTypeFontFactory's Describe, Rasterise and
+     CreateImage, ReadTrueTypeFont and EmulatorLib's GenerateEmulatorFont) lost their ELifetime parameter: what they
+     make is transient.  Their callers in HCP65, the IDE, LogiCim, Sculpt, SFT65 and WindowInputTester changed with
+     them.  TestTransientChildren's font family test checks the family's colours, fonts, descriptions and images are
+     transient, no longer once each way; the cel save test no longer saves a glyph.  TestSupportLib 109,741,
+     TestWindowLib 26,949 and TestSceneViewLib 535 pass, Release x64; the programs build.
   3. Image reading and tile generation (13 classes).
      3.1. Mark CImageCelsSource, CImageSource, CImageSourceWithCelSources, CImageCombiner, CImageDivider,
           CTileMapGenerator, CTileCelGenerator, CTileCelBrush, CTileGridSource.

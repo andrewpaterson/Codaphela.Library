@@ -55,26 +55,7 @@ void CFontFactory::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CFontFactory::Class(void)
 {
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CFontFactory::Save(CObjectWriter* pcFile)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CFontFactory::Load(CObjectReader* pcFile)
-{
-	return false;
+	Transient();  //Makes fonts: never saved.
 }
 
 
@@ -99,7 +80,7 @@ void CFontFactory::Convert(CImageDividerNumbers* pcDest, CFontImportParameters* 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CFont> CFontFactory::Generate(ELifetime eLifetime, CFontImportParameters* pcImportParams, CFontCreationParameters* pcCreationParams)
+Ptr<CFont> CFontFactory::Generate(CFontImportParameters* pcImportParams, CFontCreationParameters* pcCreationParams)
 {
 	CTextFile				cTextFile;
 	Ptr<CImage>				pImage;
@@ -118,7 +99,7 @@ Ptr<CFont> CFontFactory::Generate(ELifetime eLifetime, CFontImportParameters* pc
 	uint32					cCodePoint32;
 	size					ui;
 
-	pImage = ReadImage(eLifetime, pcImportParams->GetImageFileName());
+	pImage = ReadImage(LT_Transient, pcImportParams->GetImageFileName());
 
 	if (pImage.IsNull())
 	{
@@ -153,12 +134,12 @@ Ptr<CFont> CFontFactory::Generate(ELifetime eLifetime, CFontImportParameters* pc
 
 	cCels.Init();
 
-	cDivider.Init(eLifetime, pImage);
+	cDivider.Init(LT_Transient, pImage);
 	cDivider.GenerateFromNumbers(&cNumbers);
 	cDivider.CopyCellsTo(&cCels);
 	cDivider.Kill();
 
-	pDescription = OLMalloc<CFontDescription>(eLifetime, pcImportParams->FontName(), pcCreationParams->miSpaceWidth, pcCreationParams->miAscent, pcCreationParams->miDescent, pImage->GetWidth(), pImage->GetHeight());
+	pDescription = OTMalloc<CFontDescription>(pcImportParams->FontName(), pcCreationParams->miSpaceWidth, pcCreationParams->miAscent, pcCreationParams->miDescent, pImage->GetWidth(), pImage->GetHeight());
 
 	ui = 0;
 	cUTF8.Init(&szCharacters);
@@ -194,6 +175,6 @@ Ptr<CFont> CFontFactory::Generate(ELifetime eLifetime, CFontImportParameters* pc
 	szCharacters.Kill();
 
 	//The glyphs are generated from the font's image as they are asked for.
-	return OLMalloc<CFont>(eLifetime, pDescription, pImage);
+	return OTMalloc<CFont>(pDescription, pImage);
 }
 

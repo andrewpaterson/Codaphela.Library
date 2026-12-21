@@ -192,6 +192,7 @@ void CTileTextWriter::Init(Ptr<CTileLayerCel> pLayer, Ptr<CFontColours> pColours
 //////////////////////////////////////////////////////////////////////////
 void CTileTextWriter::Class(void)
 {
+	Transient();  //Holds no text, only its layer, font and settings: never saved.  What it writes is in the layer.
 	M_Pointer(mpLayer);
 	M_Pointer(mpColours);
 	U_UInt32(msColour);
@@ -216,32 +217,6 @@ void CTileTextWriter::Free(void)
 {
 	mcPageIndices.Kill();
 	masPages.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CTileTextWriter::Save(CObjectWriter* pcFile)
-{
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CTileTextWriter::Load(CObjectReader* pcFile)
-{
-	//The tile values aren't saved: they are looked up again as the text is written.
-	masPages.Init();
-	mcPageIndices.Init();
-	mpuiPage = NULL;
-	muiCelVersion = 0;
-	mbClearCels = false;
-	return true;
 }
 
 

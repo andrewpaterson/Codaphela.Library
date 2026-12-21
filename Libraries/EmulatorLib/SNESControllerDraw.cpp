@@ -86,8 +86,8 @@ void CSNESControllerDraw::Init(Ptr<CFont> pFont, Ptr<CWindowTheme> pTheme)
 	CCanvasDraw::Init();
 	OLMallocHeld<CImageCanvasDraw>(Lifetime(), mpCelDraw, Ptr<CImageCel>(), false);
 	mpFont = pFont;
-	OLMallocHeld<CTextLayout>(Lifetime(), mpLayout);
-	OLMallocHeld<CGlyphListFontDraw>(Lifetime(), mpGlyphs);
+	OTMallocHeld<CTextLayout>(mpLayout);
+	OTMallocHeld<CGlyphListFontDraw>(mpGlyphs);
 	msCelSize.Init(-1, -1);
 	muiPressed = 0;
 	miFocused = -1;

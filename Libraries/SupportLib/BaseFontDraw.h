@@ -37,9 +37,6 @@ public:
 			void	Class(void) override;
 			void	Free(void) override;
 
-			bool	Save(CObjectWriter* pcFile) override;
-			bool	Load(CObjectReader* pcFile) override;
-
 	virtual void	Begin(void) =0;
 	virtual void	Place(CGlyph* pcGlyph, int32 x, int32 y) =0;
 	virtual void	Rectangle(int32 x, int32 y, int32 iWidth, int32 iHeight, ARGB32 sColour) =0;

@@ -93,8 +93,8 @@ void TestTextAreaLayout(void)
 		AssertTrue(pFont.IsNotNull());
 		AssertInt(24, pFont->GetLineHeight());
 
-		pLayout = OPMalloc<CTextLayout>();
-		pDraw = OPMalloc<CGlyphListFontDraw>();
+		pLayout = OTMalloc<CTextLayout>();
+		pDraw = OTMalloc<CGlyphListFontDraw>();
 		AssertInt(-1, pLayout->GetWidth());
 
 		//Without a width only line feeds end lines.  An empty line is as high as the font.
@@ -740,7 +740,7 @@ Ptr<CFontFamily> CreateTextAreaFamily(float32 fDefaultPixelSize)
 {
 	Ptr<CFontFamily>	pFamily;
 
-	pFamily = OPMalloc<CFontFamily>("Liberation Sans", " !+,.0123456789=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", fDefaultPixelSize, CCO_RGB);
+	pFamily = OTMalloc<CFontFamily>("Liberation Sans", " !+,.0123456789=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", fDefaultPixelSize, CCO_RGB);
 	AssertTrue(pFamily->SetFace(FS_Regular, "Input" _FS_ "Fonts" _FS_ "LiberationSans-Regular.ttf"));
 	AssertTrue(pFamily->SetFace(FS_Bold, "Input" _FS_ "Fonts" _FS_ "LiberationSans-Bold.ttf"));
 	AssertTrue(pFamily->SetFace(FS_Italic, "Input" _FS_ "Fonts" _FS_ "LiberationSans-Italic.ttf"));
@@ -1545,7 +1545,7 @@ Ptr<CFontFamily> CreateMonoTextAreaFamily(float32 fDefaultPixelSize)
 {
 	Ptr<CFontFamily>	pFamily;
 
-	pFamily = OPMalloc<CFontFamily>("Cascadia Mono", " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", fDefaultPixelSize, CCO_RGB);
+	pFamily = OTMalloc<CFontFamily>("Cascadia Mono", " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", fDefaultPixelSize, CCO_RGB);
 	AssertTrue(pFamily->SetFace(FS_Regular, "Input" _FS_ "Fonts" _FS_ "CascadiaMono.ttf"));
 	return pFamily;
 }

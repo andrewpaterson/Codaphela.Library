@@ -770,7 +770,7 @@ void TestMapsTileLayerText(void)
 		AssertTrue(pWhite.IsNotNull());
 		AssertTrue(pWhite->IsFixedWidth());
 
-		pColours = OPMalloc<CFontColours>(pWhite);
+		pColours = OTMalloc<CFontColours>(pWhite);
 		sKeywordColour = Set32BitColour((uint8)86, (uint8)156, (uint8)214, (uint8)255);
 		sTextColour = Set32BitColour((uint8)212, (uint8)212, (uint8)212, (uint8)255);
 		pKeywordFont = pColours->GetFont(sKeywordColour);
@@ -819,7 +819,7 @@ void TestMapsTileLayerText(void)
 			szText.Append(szLine);
 		}
 
-		pWriter = OPMalloc<CTileTextWriter>(pLayer, pColours, sTextColour);
+		pWriter = OTMalloc<CTileTextWriter>(pLayer, pColours, sTextColour);
 		AssertTrue(pWriter->IsValid());
 		AssertTrue(pWriter->Write(szText.Text(), &asSpans));
 		asSpans.Kill();
@@ -927,7 +927,7 @@ void TestMapsTileTextWriter(void)
 		ImageChannelDescriptorInit();
 
 		pWhite = CreateWhiteTrueTypeFontFrom("JetBrainsMonoNL-Regular.ttf", " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", 16.0f);
-		pColours = OPMalloc<CFontColours>(pWhite);
+		pColours = OTMalloc<CFontColours>(pWhite);
 		sText = Set32BitColour((uint8)200, (uint8)200, (uint8)200, (uint8)255);
 		sRed = Set32BitColour((uint8)255, (uint8)0, (uint8)0, (uint8)255);
 		pText = pColours->GetFont(sText);
@@ -938,12 +938,12 @@ void TestMapsTileTextWriter(void)
 		pTileMap = OPMalloc<CTileMap>();
 		pLayer = OPMalloc<CTileLayerCel>(pTileMap, "Text", SSizeVec2(8, 3), SSizeVec2(uiCellWidth, uiCellHeight), 0, SInt32Vec2(0, 0));
 		pTileMap->AddLayer(pLayer);
-		pWriter = OPMalloc<CTileTextWriter>(pLayer, pColours, sText, 4);
+		pWriter = OTMalloc<CTileTextWriter>(pLayer, pColours, sText, 4);
 		AssertTrue(pWriter->IsValid());
 
 		//The layer's cells must be the font's.
 		pWrongLayer = OPMalloc<CTileLayerCel>(pTileMap, "Wrong", SSizeVec2(8, 3), SSizeVec2(uiCellWidth + 1, uiCellHeight), 1, SInt32Vec2(0, 0));
-		pWrongWriter = OPMalloc<CTileTextWriter>(pWrongLayer, pColours, sText, 4);
+		pWrongWriter = OTMalloc<CTileTextWriter>(pWrongLayer, pColours, sText, 4);
 		AssertFalse(pWrongWriter->IsValid());
 
 		//A tab goes to the next tab stop and a carriage return is ignored.
@@ -1370,7 +1370,7 @@ void TestMapsTileTextMatchesSpriteText(void)
 		ImageChannelDescriptorInit();
 
 		pWhite = CreateWhiteTrueTypeFontFrom("JetBrainsMonoNL-Regular.ttf", " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", 16.0f);
-		pColours = OPMalloc<CFontColours>(pWhite);
+		pColours = OTMalloc<CFontColours>(pWhite);
 		sKeywordColour = Set32BitColour((uint8)86, (uint8)156, (uint8)214, (uint8)255);
 		sTextColour = Set32BitColour((uint8)212, (uint8)212, (uint8)212, (uint8)255);
 		pKeywordFont = pColours->GetFont(sKeywordColour);
@@ -1410,7 +1410,7 @@ void TestMapsTileTextMatchesSpriteText(void)
 		pLayer = OPMalloc<CTileLayerCel>(pTileMap, "Text", SSizeVec2(36, 9), SSizeVec2(uiCellWidth, uiCellHeight), 0, SInt32Vec2(0, 0));
 		pTileMap->AddLayer(pLayer);
 		cTileMaps.AddMap(pTileMap);
-		pWriter = OPMalloc<CTileTextWriter>(pLayer, pColours, sTextColour);
+		pWriter = OTMalloc<CTileTextWriter>(pLayer, pColours, sTextColour);
 		AssertTrue(pWriter->Write(szText, &asSpans));
 
 		//The text laid out into a sprite map.
@@ -1424,8 +1424,8 @@ void TestMapsTileTextMatchesSpriteText(void)
 		cReader.Kill();
 		cUTF8.Kill();
 		AssertTrue(pText.IsNotNull());
-		pFontDraw = OPMalloc<CMapFontDraw>(pSpriteMap);
-		pLayout = OPMalloc<CTextLayout>();
+		pFontDraw = OTMalloc<CMapFontDraw>(pSpriteMap);
+		pLayout = OTMalloc<CTextLayout>();
 		pSpriteMap->BeginChange();
 		pLayout->Layout(pFontDraw, pText);
 		pSpriteMap->EndChange();
@@ -1515,7 +1515,7 @@ void TestMapsTileTextWriterCharacters(void)
 		//The font has e acute (2 bytes) and the euro sign (3 bytes) but no emoji (4 bytes).
 		pWhite = CreateWhiteTrueTypeFontFrom("JetBrainsMonoNL-Regular.ttf", "?!abcdx\xC3\xA9\xE2\x82\xAC", 16.0f);
 		AssertTrue(pWhite->IsFixedWidth());
-		pColours = OPMalloc<CFontColours>(pWhite);
+		pColours = OTMalloc<CFontColours>(pWhite);
 		sText = Set32BitColour((uint8)200, (uint8)200, (uint8)200, (uint8)255);
 		sRed = Set32BitColour((uint8)255, (uint8)0, (uint8)0, (uint8)255);
 		pText = pColours->GetFont(sText);
@@ -1524,7 +1524,7 @@ void TestMapsTileTextWriterCharacters(void)
 		pTileMap = OPMalloc<CTileMap>();
 		pLayer = OPMalloc<CTileLayerCel>(pTileMap, "Text", SSizeVec2(8, 3), SSizeVec2(pWhite->GetAverageWidth(), (size)pWhite->GetLineHeight()), 0, SInt32Vec2(0, 0));
 		pTileMap->AddLayer(pLayer);
-		pWriter = OPMalloc<CTileTextWriter>(pLayer, pColours, sText, 4);
+		pWriter = OTMalloc<CTileTextWriter>(pLayer, pColours, sText, 4);
 		AssertTrue(pWriter->IsValid());
 
 		//A row past the bottom takes nothing.
@@ -1644,7 +1644,7 @@ void TestMapsTileTextWriterKeepsCels(void)
 		ImageChannelDescriptorInit();
 
 		pWhite = CreateWhiteTrueTypeFontFrom("JetBrainsMonoNL-Regular.ttf", "?ABCabc\xC3\xA9\xE2\x82\xAC", 16.0f);
-		pColours = OPMalloc<CFontColours>(pWhite);
+		pColours = OTMalloc<CFontColours>(pWhite);
 		sText = Set32BitColour((uint8)200, (uint8)200, (uint8)200, (uint8)255);
 		sRed = Set32BitColour((uint8)255, (uint8)0, (uint8)0, (uint8)255);
 		pText = pColours->GetFont(sText);
@@ -1653,7 +1653,7 @@ void TestMapsTileTextWriterKeepsCels(void)
 		pTileMap = OPMalloc<CTileMap>();
 		pLayer = OPMalloc<CTileLayerCel>(pTileMap, "Text", SSizeVec2(8, 4), SSizeVec2(pWhite->GetAverageWidth(), (size)pWhite->GetLineHeight()), 0, SInt32Vec2(0, 0));
 		pTileMap->AddLayer(pLayer);
-		pWriter = OPMalloc<CTileTextWriter>(pLayer, pColours, sText, 4);
+		pWriter = OTMalloc<CTileTextWriter>(pLayer, pColours, sText, 4);
 
 		//"AC" then "ABC": A and C keep their cels, B is the only one added.
 		AssertTrue(pWriter->Write("AC"));
@@ -1705,7 +1705,7 @@ void TestMapsTileTextWriterKeepsCels(void)
 		AssertTrue(pLayer->GetTile(0, 0) == pRed->GetGlyph((uint8*)"A", 1)->GetCel());
 
 		pBigWhite = CreateWhiteTrueTypeFontFrom("JetBrainsMonoNL-Regular.ttf", "?ABC", 20.0f);
-		pBigColours = OPMalloc<CFontColours>(pBigWhite);
+		pBigColours = OTMalloc<CFontColours>(pBigWhite);
 		pWriter->SetColours(pBigColours, sText);
 		AssertTrue(pWriter->Write("AB"));
 		AssertFalse(uiVersion == pLayer->GetCelVersion());

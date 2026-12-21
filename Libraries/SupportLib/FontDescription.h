@@ -98,9 +98,6 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	void				PutGlyph(uint32 c, size uiLength, CSubImage* pcSubImage, int16 iStep, int32 iSourceGlyph = -1);
 	void				PutGlyph(uint8* puiBuffer, size uiLength, CSubImage* pcSubImage, int16 iStep, int32 iSourceGlyph = -1);
 	void				SetRasteriser(Ptr<CGlyphRasteriser> pRasteriser);

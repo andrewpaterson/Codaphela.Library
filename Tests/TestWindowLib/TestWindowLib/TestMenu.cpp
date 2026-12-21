@@ -110,11 +110,11 @@ Ptr<CFont> GenerateMenuFont(Ptr<CWindow> pWindow)
 	AssertTrue(cTrueTypeFont.Load((char*)"Input" _FS_ "TrueTypeFont" _FS_ "InterVariable.ttf"));
 	cColour.Init(0xDF / 255.0f, 0xE1 / 255.0f, 0xE5 / 255.0f);
 	cFactory.Init(&cTrueTypeFont, 13.0f);
-	pDescription = cFactory.Describe(LT_Transient, (char*)"Inter 13", szCharacters);
-	pImage = cFactory.Rasterise(LT_Transient, pDescription, &cColour);
+	pDescription = cFactory.Describe((char*)"Inter 13", szCharacters);
+	pImage = cFactory.Rasterise(pDescription, &cColour);
 	AssertTrue(pImage.IsNotNull());
 	pImage = CImageColourConverter::ConvertColour(LT_Transient, pImage, pWindow->GetColourOrder());
-	pFont = OPMalloc<CFont>(pDescription, pImage);
+	pFont = OTMalloc<CFont>(pDescription, pImage);
 	cColour.Kill();
 	cFactory.Kill();
 	cTrueTypeFont.Kill();

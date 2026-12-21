@@ -73,6 +73,7 @@ void CFontFamily::Init(Ptr<CFontColours> pRegular)
 //////////////////////////////////////////////////////////////////////////
 void CFontFamily::Class(void)
 {
+	Transient();  //Makes its fonts from their faces as they are asked for: never saved.
 	U_String(mszName);
 	U_String(mszCharacters);
 	U_Float32(mfDefaultPixelSize);
@@ -99,26 +100,6 @@ void CFontFamily::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-bool CFontFamily::Save(CObjectWriter* pcFile)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CFontFamily::Load(CObjectReader* pcFile)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The TrueType font is loaded now so a missing or bad file is found
 // straight away.  Returns false (and logs an error) if it can't be loaded.
 //
@@ -128,7 +109,7 @@ bool CFontFamily::SetFace(EFontStyle eStyle, const char* szTrueTypeFilename)
 	Ptr<CTrueTypeFace>	pFace;
 	CPointer			pNull;
 
-	pFace = OLMalloc<CTrueTypeFace>(Lifetime());
+	pFace = OTMalloc<CTrueTypeFace>();
 	if (!pFace->Load(szTrueTypeFilename))
 	{
 		mapFaces.Set(eStyle, pNull);
@@ -365,7 +346,7 @@ Ptr<CFontColours> CFontFamily::Generate(EFontStyle eStyle, float32 fPixelSize, E
 	}
 
 	cFactory.Init(pFace->GetFont(), fPixelSize, eTurn);
-	pDescription = cFactory.Describe(Lifetime(), szName.Text(), mszCharacters.Text(), miImageWidth);
+	pDescription = cFactory.Describe(szName.Text(), mszCharacters.Text(), miImageWidth);
 	if (pDescription.IsNull())
 	{
 		cFactory.Kill();
@@ -373,14 +354,14 @@ Ptr<CFontColours> CFontFamily::Generate(EFontStyle eStyle, float32 fPixelSize, E
 		szName.Kill();
 		return NULL;
 	}
-	pImage = cFactory.CreateImage(Lifetime(), pDescription, meColourOrder);
+	pImage = cFactory.CreateImage(pDescription, meColourOrder);
 	cFactory.Kill();
 	szName.Kill();
 
-	pDescription->SetRasteriser(OLMalloc<CTrueTypeGlyphRasteriser>(Lifetime(), pFace, fPixelSize, eTurn));
-	pFont = OLMalloc<CFont>(Lifetime(), pDescription, pImage);
+	pDescription->SetRasteriser(OTMalloc<CTrueTypeGlyphRasteriser>(pFace, fPixelSize, eTurn));
+	pFont = OTMalloc<CFont>(pDescription, pImage);
 	pFont->SetLazy();
-	return OLMalloc<CFontColours>(Lifetime(), pFont);
+	return OTMalloc<CFontColours>(pFont);
 }
 
 

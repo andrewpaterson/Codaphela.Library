@@ -6,7 +6,6 @@
 #include "StandardLib/Objects.h"
 #include "StandardLib/ArrayObject.h"
 #include "StandardLib/NamedObjectFile.h"
-#include "SupportLib/Glyph.h"
 #include "SupportLib/ImageCel.h"
 #include "SupportLib/ImageCelMask.h"
 #include "SupportLib/ImageCelTransparent.h"
@@ -135,7 +134,7 @@ void TestImageCelTransparentColourCropBorders(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A cel with offsets and an alignment, a mask cel and a transparent cel
-// of one image, and a glyph of the first, in an array named "Cels".
+// of one image, in an array named "Cels".
 //
 //////////////////////////////////////////////////////////////////////////
 static Ptr<CArrayObject> MakeSavedCels(CSubImage* pcSubImage)
@@ -145,7 +144,6 @@ static Ptr<CArrayObject> MakeSavedCels(CSubImage* pcSubImage)
 	Ptr<CImageCel>				pCel;
 	Ptr<CImageCelMask>			pMasked;
 	Ptr<CImageCelTransparent>	pTransparent;
-	Ptr<CGlyph>					pGlyph;
 	uint32						cBlack;
 
 	cBlack = 0x5a000000;
@@ -153,23 +151,21 @@ static Ptr<CArrayObject> MakeSavedCels(CSubImage* pcSubImage)
 	pCel = OPMalloc<CImageCel>(pImage, 1, 2, 10, 12, 3, 4, 5, 6, SUB_IMAGE_ALIGNMENT_RIGHT | SUB_IMAGE_ALIGNMENT_BOTTOM);
 	pMasked = OPMalloc<CImageCelMask>(pImage, pImage, (uint16)2, true, 0, 0, 8, 8);
 	pTransparent = OPMalloc<CImageCelTransparent>(pImage, (SImageColour*)&cBlack);
-	pGlyph = OPMalloc<CGlyph>(pCel, (int16)7);
 	*pcSubImage = *pCel->GetSubImage();
 
 	pCels = OPNMalloc<CArrayObject>("Cels");
 	pCels->Add(pCel);
 	pCels->Add(pMasked);
 	pCels->Add(pTransparent);
-	pCels->Add(pGlyph);
 	return pCels;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The cels loaded are as they were saved, sharing their image, and the
-// glyph's cel is the first of them.  The transparent cel still knows its
-// colour: it crops as it did before it was saved.
+// The cels loaded are as they were saved, sharing their image.  The
+// transparent cel still knows its colour: it crops as it did before it was
+// saved.
 //
 //////////////////////////////////////////////////////////////////////////
 static void AssertSavedCels(Ptr<CArrayObject> pCels, CSubImage* pcSubImage)
@@ -177,23 +173,20 @@ static void AssertSavedCels(Ptr<CArrayObject> pCels, CSubImage* pcSubImage)
 	Ptr<CImageCel>				pCel;
 	Ptr<CImageCelMask>			pMasked;
 	Ptr<CImageCelTransparent>	pTransparent;
-	Ptr<CGlyph>					pGlyph;
 
 	AssertTrue(pCels.IsNotNull());
 	if (pCels.IsNull())
 	{
 		return;
 	}
-	AssertSize(4, pCels->NumElements());
+	AssertSize(3, pCels->NumElements());
 	pCel = pCels->Get(0);
 	pMasked = pCels->Get(1);
 	pTransparent = pCels->Get(2);
-	pGlyph = pCels->Get(3);
 	AssertTrue(pCel.IsNotNull());
 	AssertTrue(pMasked.IsNotNull());
 	AssertTrue(pTransparent.IsNotNull());
-	AssertTrue(pGlyph.IsNotNull());
-	if (pCel.IsNull() || pMasked.IsNull() || pTransparent.IsNull() || pGlyph.IsNull() || pCel->GetSourceImage().IsNull())
+	if (pCel.IsNull() || pMasked.IsNull() || pTransparent.IsNull() || pCel->GetSourceImage().IsNull())
 	{
 		return;
 	}
@@ -212,9 +205,6 @@ static void AssertSavedCels(Ptr<CArrayObject> pCels, CSubImage* pcSubImage)
 	AssertInt((int32)19, pTransparent->GetSubImage()->GetImageHeight());
 	AssertInt((int32)4, pTransparent->GetSubImage()->mcImageRect.msTopLeft.x);
 	AssertInt((int32)2, pTransparent->GetSubImage()->mcImageRect.msTopLeft.y);
-
-	AssertInt(7, pGlyph->GetStep());
-	AssertPointer(pCel.Object(), pGlyph->GetCel().Object());
 }
 
 
@@ -228,13 +218,12 @@ static void AddSavedCelConstructors(void)
 	gcObjects.AddConstructor<CImageCel>();
 	gcObjects.AddConstructor<CImageCelMask>();
 	gcObjects.AddConstructor<CImageCelTransparent>();
-	gcObjects.AddConstructor<CGlyph>();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Cels and glyphs save what their fields hold, through a Codabase.
+// Cels save what their fields hold, through a Codabase.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestImageCelSaveDatabase(void)

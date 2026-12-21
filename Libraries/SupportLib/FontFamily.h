@@ -68,9 +68,6 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	bool				SetFace(EFontStyle eStyle, const char* szTrueTypeFilename);
 	bool				SetFace(EFontStyle eStyle, const char* szTrueTypeFilename, float32 fWeight);
 	bool				HasFace(EFontStyle eStyle);

@@ -28,7 +28,7 @@ along with Codaphela EmulatorLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //The font an emulator's window is drawn with: printable ASCII from a TrueType file, white, for CFontColours to colour as it
 //is drawn.
-Ptr<CFont>	GenerateEmulatorFont(ELifetime eLifetime, const char* szFontFilename, const char* szName, float32 fPixelSize, EColourOrder eOrder);
+Ptr<CFont>	GenerateEmulatorFont(const char* szFontFilename, const char* szName, float32 fPixelSize, EColourOrder eOrder);
 
 
 #endif // __EMULATOR_FONT_H__

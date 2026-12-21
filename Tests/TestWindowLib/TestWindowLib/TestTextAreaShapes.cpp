@@ -16,7 +16,7 @@ static Ptr<CTextAreaLayout> CreateShapesLayout(CTextDocument* pcDocument)
 {
 	Ptr<CTextAreaLayout>	pLayout;
 
-	pLayout = OTMalloc<CTextAreaLayout>(pcDocument, OPMalloc<CFontFamily>(OPMalloc<CFontColours>(ReadLabelFont())));
+	pLayout = OTMalloc<CTextAreaLayout>(pcDocument, OTMalloc<CFontFamily>(OTMalloc<CFontColours>(ReadLabelFont())));
 	pLayout->ReadText();
 	pLayout->LayoutText();
 	return pLayout;
@@ -100,7 +100,7 @@ void TestTextAreaShapesBackgrounds(void)
 
 	ObjectsInit();
 	cDocument.Init("ab\ncd\nef");
-	pLayout = OTMalloc<CTextAreaLayout>(&cDocument, OPMalloc<CFontFamily>(OPMalloc<CFontColours>(ReadLabelFont())));
+	pLayout = OTMalloc<CTextAreaLayout>(&cDocument, OTMalloc<CFontFamily>(OTMalloc<CFontColours>(ReadLabelFont())));
 	AssertTrue(pLayout->GetGaps()->Set(0, 10));
 	pLayout->ReadText();
 	pLayout->LayoutText();

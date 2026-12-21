@@ -383,7 +383,7 @@ void BuildTextScene(Ptr<CWindow> pWindow, EColourOrder eOrder)
 	Ptr<CFont>			pFont;
 	STextStyle			sStyle;
 
-	pFamily = OPMalloc<CFontFamily>("Liberation Sans", " &.ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", 16.0f, eOrder);
+	pFamily = OTMalloc<CFontFamily>("Liberation Sans", " &.ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", 16.0f, eOrder);
 	AssertTrue(pFamily->SetFace(FS_Regular, "Input" _FS_ "Fonts" _FS_ "LiberationSans-Regular.ttf"));
 	sStyle.Init();
 	pFont = pFamily->GetFont(&sStyle);

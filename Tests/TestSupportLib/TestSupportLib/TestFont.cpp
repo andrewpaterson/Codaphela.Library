@@ -80,7 +80,7 @@ void TestFontCreateFont(void)
 		bExists = cImportParams.Init(szImageFile.Text(), szCharacterFile.Text(), 8, 8);
 		AssertTrue(bExists);
 		cFactory.Init();
-		pFont = cFactory.Generate(LT_Persistent, &cImportParams, &cCreateParams);
+		pFont = cFactory.Generate(&cImportParams, &cCreateParams);
 		AssertTrue(pFont.IsNotNull());
 
 		AssertSize(73, pFont->NumGlyphs());
@@ -142,7 +142,7 @@ Ptr<CFont> CreateFont(char* szFontName, int iCharWidth, int iCharHeight)
 	}
 	
 	cFactory.Init();
-	pFont = cFactory.Generate(LT_Persistent, &cImportParams, &cCreateParams);
+	pFont = cFactory.Generate(&cImportParams, &cCreateParams);
 	szCharacterFile.Kill();
 	szImageFile.Kill();
 	cFactory.Kill();
@@ -303,7 +303,7 @@ void TestFontGetGlyphsFromText(void)
 		pText = cTextReader.Read(LT_Persistent, "Input" _FS_ "Text" _FS_ "Test1 anuvverbubbla.txt");
 		cTextReader.Kill();
 
-		pFontDraw = OPMalloc<CGlyphListFontDraw>();
+		pFontDraw = OTMalloc<CGlyphListFontDraw>();
 
 		cLayout.Init();
 		cLayout.Layout(pFontDraw, pText);
@@ -426,12 +426,12 @@ void TestFontMapFontWriteToImage(void)
 		cTextReader.Kill();
 
 		pSpriteMap = OPMalloc<CSpriteMap>();
-		pFontDraw = OPMalloc<CMapFontDraw>(pSpriteMap);
+		pFontDraw = OTMalloc<CMapFontDraw>(pSpriteMap);
 		pRoot->Add(pSpriteMap);
 		pRoot->Add(pFontDraw);
 
 		pSpriteMap->BeginChange();
-		pLayout = OPMalloc<CTextLayout>();
+		pLayout = OTMalloc<CTextLayout>();
 		pLayout->Layout(pFontDraw, pText);
 		pLayout = NULL;
 		pSpriteMap->EndChange();
@@ -510,13 +510,13 @@ void TestFontMapFontViewportLayout(void)
 		pRoot->Add(pMaps);
 
 		pSpriteMap = OPMalloc<CSpriteMap>();
-		pFontDraw = OPMalloc<CMapFontDraw>(pSpriteMap);
+		pFontDraw = OTMalloc<CMapFontDraw>(pSpriteMap);
 		pRoot->Add(pFontDraw);
 
 		gcObjects.DisableValidation();
 
 		pSpriteMap->BeginChange();
-		pLayout = OPMalloc<CTextLayout>();
+		pLayout = OTMalloc<CTextLayout>();
 		pRoot->Add(pLayout);
 		pLayout->Layout(pFontDraw, pText);
 		pSpriteMap->EndChange();
@@ -615,12 +615,12 @@ Ptr<CFont> CreateTrueTypeFont(Ptr<CRoot> pRoot, char* szFontFile, float32 fPixel
 
 	cWhite.Init(1.0f, 1.0f, 1.0f);
 	cFactory.Init(&cTrueTypeFont, fPixelSize);
-	pDescription = cFactory.Describe(LT_Persistent, szFontFile, cTextFile.Text());
-	pImage = cFactory.Rasterise(LT_Persistent, pDescription, &cWhite);
+	pDescription = cFactory.Describe(szFontFile, cTextFile.Text());
+	pImage = cFactory.Rasterise(pDescription, &cWhite);
 	if (pImage.IsNotNull())
 	{
 		pRoot->Add(pImage);
-		pFont = OPMalloc<CFont>(pDescription, pImage);
+		pFont = OTMalloc<CFont>(pDescription, pImage);
 		pRoot->Add(pFont);
 	}
 	cFactory.Kill();
@@ -774,9 +774,9 @@ void TestFontTrueTypeWriteText(void)
 
 		pSpriteMap = OPMalloc<CSpriteMap>();
 		pRoot->Add(pSpriteMap);
-		pFontDraw = OPMalloc<CMapFontDraw>(pSpriteMap);
+		pFontDraw = OTMalloc<CMapFontDraw>(pSpriteMap);
 		pRoot->Add(pFontDraw);
-		pLayout = OPMalloc<CTextLayout>();
+		pLayout = OTMalloc<CTextLayout>();
 		pRoot->Add(pLayout);
 
 		pSpriteMap->BeginChange();
@@ -904,7 +904,7 @@ void TestFontTrueTypeWriteAndRead(void)
 		AssertTrue(WriteImage(pImage, szImageFilename.Text()));
 		AssertTrue(FontWriter(pFont, szImageFilename.Text(), szCelsFilename.Text(), szFontFilename.Text()));
 
-		pLoadedFont = FontReader(LT_Persistent, szFontFilename.Text());
+		pLoadedFont = FontReader(szFontFilename.Text());
 		AssertTrue(pLoadedFont.IsNotNull());
 		pRoot->Add(pLoadedFont);
 
@@ -1015,7 +1015,7 @@ void TestFontOpacityImageWriteAndRead(void)
 		AssertInt((int32)pImage->GetWidth(), pGrey->GetWidth());
 		AssertInt((int32)pImage->GetHeight(), pGrey->GetHeight());
 
-		pLoadedFont = FontReader(LT_Persistent, szFontFilename.Text());
+		pLoadedFont = FontReader(szFontFilename.Text());
 		AssertTrue(pLoadedFont.IsNotNull());
 		pRoot->Add(pLoadedFont);
 		AssertInt(pFont->GetSpaceWidth(), pLoadedFont->GetSpaceWidth());
@@ -1032,7 +1032,7 @@ void TestFontOpacityImageWriteAndRead(void)
 		AssertTrue(pImage->GetByteSize() == pLoadedImage->GetByteSize());
 
 		//In a colour too.  Where the rasterised image has any opacity the white font's pixel is its pixel.
-		pOrangeFont = FontReader(LT_Persistent, szFontFilename.Text(), 255, 128, 0);
+		pOrangeFont = FontReader(szFontFilename.Text(), 255, 128, 0);
 		AssertTrue(pOrangeFont.IsNotNull());
 		pRoot->Add(pOrangeFont);
 		puiPixel = (const uint8*)pImage->GetConstData();
@@ -1094,7 +1094,7 @@ void TestFontReadKeyBadText(void)
 		char					szName[] = { "Bad Text" };
 
 		//A description with no glyphs and no image: building a font from its image is too slow for the 65 suites.
-		pDescription = OPMalloc<CFontDescription>(szName, 4, 6, 2, 0, 0);
+		pDescription = OTMalloc<CFontDescription>(szName, 4, 6, 2, 0, 0);
 
 		cUTF8.Init((uint8*)"\xFF", 1);
 		AssertSize(0, pDescription->ReadKey(&cUTF8, auiKey, FONT_MAX_KEY_LENGTH));

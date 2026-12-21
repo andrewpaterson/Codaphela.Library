@@ -37,7 +37,7 @@ along with Codaphela EmulatorLib.  If not, see <http://www.gnu.org/licenses/>.
 // if it can't.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CFont> GenerateEmulatorFont(ELifetime eLifetime, const char* szFontFilename, const char* szName, float32 fPixelSize, EColourOrder eOrder)
+Ptr<CFont> GenerateEmulatorFont(const char* szFontFilename, const char* szName, float32 fPixelSize, EColourOrder eOrder)
 {
 	CTrueTypeFont			cTrueTypeFont;
 	CTrueTypeFontFactory	cFactory;
@@ -58,15 +58,15 @@ Ptr<CFont> GenerateEmulatorFont(ELifetime eLifetime, const char* szFontFilename,
 	cColour.Init(1.0f, 1.0f, 1.0f);
 	szCharacters.Init(EMULATOR_FONT_CHARACTERS);
 	cFactory.Init(&cTrueTypeFont, fPixelSize);
-	pDescription = cFactory.Describe(eLifetime, (char*)szName, szCharacters.Text());
-	pImage = cFactory.Rasterise(eLifetime, pDescription, &cColour);
+	pDescription = cFactory.Describe((char*)szName, szCharacters.Text());
+	pImage = cFactory.Rasterise(pDescription, &cColour);
 	if (pImage.IsNotNull())
 	{
 		if (pImage->GetColourOrder() != eOrder)
 		{
-			pImage = CImageColourConverter::ConvertColour(eLifetime, pImage, eOrder);
+			pImage = CImageColourConverter::ConvertColour(LT_Transient, pImage, eOrder);
 		}
-		pFont = OLMalloc<CFont>(eLifetime, pDescription, pImage);
+		pFont = OTMalloc<CFont>(pDescription, pImage);
 	}
 	cFactory.Kill();
 	szCharacters.Kill();

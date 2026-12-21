@@ -154,7 +154,7 @@ ETristate GetFontGlyphs(CTextParser* pcTextParser, Ptr<CFontDescription>& pDescr
 //
 //////////////////////////////////////////////////////////////////////////
 //noinspection DataClump: a colour given as its three bytes, as FontReader is.
-static Ptr<CImage> FontImageFromOpacity(ELifetime eLifetime, Ptr<CImage> pGrey, uint8 uiRed, uint8 uiGreen, uint8 uiBlue)
+static Ptr<CImage> FontImageFromOpacity(Ptr<CImage> pGrey, uint8 uiRed, uint8 uiGreen, uint8 uiBlue)
 {
 	Ptr<CImage>		pImage;
 	const uint8*	puiGrey;
@@ -162,7 +162,7 @@ static Ptr<CImage> FontImageFromOpacity(ELifetime eLifetime, Ptr<CImage> pGrey, 
 	lsize			uiPixels;
 	lsize			i;
 
-	pImage = OLMalloc<CImage>(eLifetime, pGrey->GetWidth(), pGrey->GetHeight(), PT_uint8, IMAGE_OPACITY, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pImage = OTMalloc<CImage>(pGrey->GetWidth(), pGrey->GetHeight(), PT_uint8, IMAGE_OPACITY, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	puiGrey = (const uint8*)pGrey->GetConstData();
 	puiPixel = (uint8*)pImage->GetData();
 	uiPixels = (lsize)pGrey->GetWidth() * pGrey->GetHeight();
@@ -182,9 +182,9 @@ static Ptr<CImage> FontImageFromOpacity(ELifetime eLifetime, Ptr<CImage> pGrey, 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CFont> FontReader(ELifetime eLifetime, char* szPathName)
+Ptr<CFont> FontReader(char* szPathName)
 {
-	return FontReader(eLifetime, szPathName, 255, 255, 255);
+	return FontReader(szPathName, 255, 255, 255);
 }
 
 
@@ -192,7 +192,7 @@ Ptr<CFont> FontReader(ELifetime eLifetime, char* szPathName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CFont> FontReader(ELifetime eLifetime, char* szPathName, uint8 uiRed, uint8 uiGreen, uint8 uiBlue)
+Ptr<CFont> FontReader(char* szPathName, uint8 uiRed, uint8 uiGreen, uint8 uiBlue)
 {
 	CTextParser			cTextParser;
 	CTextFile			cTextFile;
@@ -244,7 +244,7 @@ Ptr<CFont> FontReader(ELifetime eLifetime, char* szPathName, uint8 uiRed, uint8 
 	}
 	if (tResult == TRITRUE)
 	{
-		paCels = CelsReader(eLifetime, szCelsPathName.Text());
+		paCels = CelsReader(LT_Transient, szCelsPathName.Text());
 		if (paCels.IsNull())
 		{
 			tResult = TRIERROR;
@@ -267,15 +267,15 @@ Ptr<CFont> FontReader(ELifetime eLifetime, char* szPathName, uint8 uiRed, uint8 
 	if (pImage.IsNotNull() && pImage->HasChannel(IMAGE_DIFFUSE_GREY) && (pImage->GetPixelByteStride() == 1))
 	{
 		//The cels are read for their rectangles alone, so they keep the grey image.
-		pImage = FontImageFromOpacity(eLifetime, pImage, uiRed, uiGreen, uiBlue);
+		pImage = FontImageFromOpacity(pImage, uiRed, uiGreen, uiBlue);
 	}
 	if (pImage.IsNotNull())
 	{
-		pDescription = OLMalloc<CFontDescription>(eLifetime, szName.Text(), iSpaceWidth, iAscent, iDescent, pImage->GetWidth(), pImage->GetHeight());
+		pDescription = OTMalloc<CFontDescription>(szName.Text(), iSpaceWidth, iAscent, iDescent, pImage->GetWidth(), pImage->GetHeight());
 	}
 	else
 	{
-		pDescription = OLMalloc<CFontDescription>(eLifetime, szName.Text(), iSpaceWidth, iAscent, iDescent, 0, 0);
+		pDescription = OTMalloc<CFontDescription>(szName.Text(), iSpaceWidth, iAscent, iDescent, 0, 0);
 	}
 	szName.Kill();
 
@@ -294,6 +294,6 @@ Ptr<CFont> FontReader(ELifetime eLifetime, char* szPathName, uint8 uiRed, uint8 
 		return NULL;
 	}
 
-	return OLMalloc<CFont>(eLifetime, pDescription, pImage);
+	return OTMalloc<CFont>(pDescription, pImage);
 }
 

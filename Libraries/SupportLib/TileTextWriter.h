@@ -94,9 +94,6 @@ public:
 	void		Class(void) override;
 	void		Free(void) override;
 
-	bool		Save(CObjectWriter* pcFile) override;
-	bool		Load(CObjectReader* pcFile) override;
-
 	void		SetColours(Ptr<CFontColours> pColours, ARGB32 sColour);
 	void		SetTabWidth(size uiTabWidth);
 	bool		IsValid(void);

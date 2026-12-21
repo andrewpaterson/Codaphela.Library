@@ -22,33 +22,31 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A font family makes its colours, their fonts and the fonts' images as
-// it is itself: transient when it was made with OTMalloc, persistent with
-// OPMalloc.
+// A font family is transient, and makes its colours, their fonts and the
+// fonts' images transient too: no font is ever stored.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestTransientChildrenFontFamily(ELifetime eLifetime)
+void TestTransientChildrenFontFamily(void)
 {
 	ObjectsInit();
 	{
 		Ptr<CFontFamily>	pFamily;
 		Ptr<CFontColours>	pColours;
 		Ptr<CFont>			pRed;
-		bool				bTransient;
 
-		bTransient = eLifetime == LT_Transient;
-		pFamily = OLMalloc<CFontFamily>(eLifetime, "Liberation Sans", "AB", 16.0f, CCO_Unknown);
+		pFamily = OTMalloc<CFontFamily>("Liberation Sans", "AB", 16.0f, CCO_Unknown);
 		AssertTrue(pFamily->SetFace(FS_Regular, TRANSIENT_CHILDREN_FONT));
-		AssertBool(bTransient, pFamily->IsTransient());
+		AssertTrue(pFamily->IsTransient());
 
 		pColours = pFamily->GetColours(FS_Regular, 0.0f);
-		AssertBool(bTransient, pColours->IsTransient());
-		AssertBool(bTransient, pColours->GetWhite()->IsTransient());
-		AssertBool(bTransient, pColours->GetWhite()->GetImage()->IsTransient());
+		AssertTrue(pColours->IsTransient());
+		AssertTrue(pColours->GetWhite()->IsTransient());
+		AssertTrue(pColours->GetWhite()->GetDescription()->IsTransient());
+		AssertTrue(pColours->GetWhite()->GetImage()->IsTransient());
 
 		pRed = pColours->GetFont(Set32BitColour((uint8)0xFF, (uint8)0x00, (uint8)0x00));
-		AssertBool(bTransient, pRed->IsTransient());
-		AssertBool(bTransient, pRed->GetImage()->IsTransient());
+		AssertTrue(pRed->IsTransient());
+		AssertTrue(pRed->GetImage()->IsTransient());
 	}
 	ObjectsFlush();
 	ObjectsKill(false);
@@ -214,8 +212,7 @@ void TestTransientChildren(void)
 	BeginTests();
 	DataIOInit();
 
-	TestTransientChildrenFontFamily(LT_Transient);
-	TestTransientChildrenFontFamily(LT_Persistent);
+	TestTransientChildrenFontFamily();
 	TestTransientChildrenModifierStack(LT_Transient);
 	TestTransientChildrenModifierStack(LT_Persistent);
 	TestTransientChildrenNotWritten();

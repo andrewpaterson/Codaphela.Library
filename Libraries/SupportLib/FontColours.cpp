@@ -46,6 +46,7 @@ void CFontColours::Init(Ptr<CFont> pWhite)
 //////////////////////////////////////////////////////////////////////////
 void CFontColours::Class(void)
 {
+	Transient();  //Makes its colours as they are asked for: never saved.
 	M_Pointer(mpWhite);
 	M_Embedded(mapFonts);
 	U_Unknown(CArrayARGB32, masColours);
@@ -59,26 +60,6 @@ void CFontColours::Class(void)
 void CFontColours::Free(void)
 {
 	masColours.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CFontColours::Save(CObjectWriter* pcFile)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CFontColours::Load(CObjectReader* pcFile)
-{
-	return false;
 }
 
 
@@ -155,7 +136,7 @@ Ptr<CFont> CFontColours::Recolour(ARGB32 sColour)
 	{
 		pImage = OLMalloc<CImage>(Lifetime(), pWhiteImage);
 		pImage->Black();
-		pFont = OLMalloc<CFont>(Lifetime(), mpWhite->GetDescription(), pImage);
+		pFont = OTMalloc<CFont>(mpWhite->GetDescription(), pImage);
 		pFont->SetLazyColour(mpWhite, sColour);
 		return pFont;
 	}
@@ -198,7 +179,7 @@ Ptr<CFont> CFontColours::Recolour(ARGB32 sColour)
 		pcOpacity->Kill();
 	}
 
-	pFont = OLMalloc<CFont>(Lifetime(), mpWhite->GetDescription(), pImage);
+	pFont = OTMalloc<CFont>(mpWhite->GetDescription(), pImage);
 	pFont->SetColour(sColour);
 	return pFont;
 }
