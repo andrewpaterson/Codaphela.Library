@@ -1026,6 +1026,105 @@ void TestTreeExpandedEvent(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// * opens every closed node in view by a level, each press a level more,
+// telling the expanded event's listeners of each; with nothing closed in
+// view it does nothing.  While a row is being found by typing, * is typed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTreeExpandLevel(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>			pTestWindow;
+		Ptr<CTreeContainer>		pTree;
+		Ptr<CTickTestRefWindow>	pTick;
+		CTestTreeListener		cListener;
+		SDataTestRefWindow		cData;
+		CPointer				pNull;
+		CChars					szLog;
+		CChars					sz;
+		int32					iProject;
+		int32					iSource;
+		int32					iInclude;
+		int32					iOther;
+		int32					iNotes;
+		Ptr<CWindowTheme>		pTheme;
+
+		szLog.Init();
+		sz.Init();
+		cListener.Init(&szLog);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Tree Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+
+		pTheme = CreateTestTheme(ReadLabelFont());
+		CJewelTheme::SetImages(pTheme, pTestWindow);
+		pTree = OTMalloc<CTreeContainer>(pTestWindow, pTheme);
+		pTree->GetExpandedEvent()->Add(&cListener, &CTestTreeListener::NodeExpanded);
+		pTestWindow->SetContainer(pTree);
+
+		iProject = pTree->AddNode(TREE_NO_NODE, "Project");		//0
+		iSource = pTree->AddNode(iProject, "Source");			//1
+		pTree->AddNode(iSource, "Map.cpp");						//2
+		pTree->AddNode(iSource, "Main.cpp");					//3
+		iInclude = pTree->AddNode(iProject, "Include");			//4
+		pTree->AddNode(iInclude, "Header.h");					//5
+		iOther = pTree->AddNode(TREE_NO_NODE, "Other");			//6
+		iNotes = pTree->AddNode(iOther, "Notes");				//7
+		pTree->AddNode(iNotes, "Notes.txt");					//8
+		pTestWindow->Layout();
+		pTree->SelectNode(iProject);
+		pTestWindow->GetFocus()->SetFocus(pTree);
+		AssertString("0,6", TreeRows(pTree, &sz));
+
+		pTestWindow->InputPrintable('*', true);
+		AssertString("0,1,4,6,7", TreeRows(pTree, &sz));
+		AssertString("Expanded 0;Expanded 6;", szLog.Text());
+		AssertFalse(pTree->IsExpanded(iSource));
+		pTestWindow->InputPrintable('*', true);
+		AssertString("0,1,2,3,4,5,6,7,8", TreeRows(pTree, &sz));
+		AssertString("Expanded 0;Expanded 6;Expanded 1;Expanded 4;Expanded 7;", szLog.Text());
+		AssertSize(0, pTree->ExpandLevel());
+		AssertString("Expanded 0;Expanded 6;Expanded 1;Expanded 4;Expanded 7;", szLog.Text());
+
+		//A node closed inside an open one opens with the next press; one closed inside a closed one waits for another.
+		pTree->SetExpanded(iSource, false);
+		pTree->SetExpanded(iOther, false);
+		AssertString("0,1,4,5,6", TreeRows(pTree, &sz));
+		szLog.Clear();
+		AssertSize(2, pTree->ExpandLevel());
+		AssertString("Expanded 1;Expanded 6;", szLog.Text());
+		AssertString("0,1,2,3,4,5,6,7,8", TreeRows(pTree, &sz));
+
+		//While finding, * is part of the pattern.
+		pTree->CollapseAll();
+		pTree->SetTypeToFind(true);
+		pTestWindow->InputPrintable('o', true);
+		pTestWindow->InputPrintable('*', true);
+		AssertString("o*", pTree->GetFindText());
+		AssertString("0,6", TreeRows(pTree, &sz));
+		pTree->StopFinding();
+		pTestWindow->InputPrintable('*', true);
+		AssertFalse(pTree->IsFinding());
+		AssertString("0,1,4,6,7", TreeRows(pTree, &sz));
+
+		pTree->GetExpandedEvent()->Remove(&cListener);
+		sz.Kill();
+		szLog.Kill();
+		pTheme = NULL;
+		pTree = NULL;
+		pTick = NULL;
+		pTestWindow = NULL;
+	}
+
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A node can have a check box, between its chevron and its icon, which
 // moves its name along.  A press on the box or space on the selected node
 // ticks or clears it and tells the checked event's listeners; setting it
@@ -1169,6 +1268,7 @@ void TestTree(void)
 #endif
 	TestTreeTypeToFind();
 	TestTreeExpandedEvent();
+	TestTreeExpandLevel();
 	TestTreeShowingEvent();
 	TestTreeCheckBoxes();
 

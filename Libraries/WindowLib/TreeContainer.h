@@ -94,7 +94,9 @@ typedef CArrayTemplate<STreeNodeRange>	CArrayTreeNodeRange;
 //are told it was activated.  A press on the chevron opens or closes its node.  Whoever wants to know that a node was
 //opened (to find its children only then, say) hears the expanded event; ExpandAll doesn't call it.  A tree whose
 //nodes with children are things to open in themselves (a class with its derived classes under it) can leave the
-//opening and closing to the chevron and the left and right keys (SetActivationToggles(false)).
+//opening and closing to the chevron and the left and right keys (SetActivationToggles(false)).  * (on the number pad
+//or typed) opens every closed node that can be seen by one level (ExpandLevel), so each press shows a level more;
+//while a row is being found by typing, * is part of what is typed.
 //
 //The rows are all one height, so where each is is worked out, not laid out: row i is i rows down.  The tree only has
 //components (CTreeRow) for the rows in view, as many as the scroll pane it is in shows, and as it is scrolled each is
@@ -211,6 +213,8 @@ public:
 	void			ActivateComponent(int x, int y) override;
 	void			Left(void);
 	void			Right(void);
+	size			ExpandLevel(void);
+	void			ExpandLevelAction(SComponentInputEvent* psEvent);
 	bool			IsOverChevron(int32 iRow, int x);
 	bool			IsOverCheck(int32 iRow, int x);
 	bool			TakeSpace(void) override;

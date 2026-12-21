@@ -78,6 +78,7 @@ void CTreeContainer::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	SetDoubleClickActivates(true);
 	AddInputAction(CIC_Left, this, &CTreeContainer::Left);
 	AddInputAction(CIC_Right, this, &CTreeContainer::Right);
+	AddInputAction(IAF_Printable, NULL, this, &CTreeContainer::ExpandLevelAction)->SetGoesFirst(true);
 
 	PostInit();
 }
@@ -1493,6 +1494,65 @@ void CTreeContainer::Right(void)
 	{
 		SelectNode(GetFirstChild(iNode));
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Opens every node with children that can be seen and is closed, one
+// level: their children show, still closed.  Each is told to the expanded
+// event's listeners once the rows are as they will be.  Returns how many
+// were opened.
+//
+//////////////////////////////////////////////////////////////////////////
+size CTreeContainer::ExpandLevel(void)
+{
+	CArrayInt	aiOpened;
+	int32		iNode;
+	size		i;
+	size		uiOpened;
+
+	UpdateRows();
+	aiOpened.Init();
+	for (i = 0; i < maiRowNodes.NumElements(); i++)
+	{
+		iNode = maiRowNodes.GetValue(i);
+		if (HasChildren(iNode) && !IsExpanded(iNode))
+		{
+			masNodes.Get(iNode)->bExpanded = true;
+			aiOpened.Add(iNode);
+		}
+	}
+	uiOpened = aiOpened.NumElements();
+	if (uiOpened > 0)
+	{
+		mbRowsDirty = true;
+		UpdateRows();
+		LayoutChanged();
+		for (i = 0; i < uiOpened; i++)
+		{
+			mcExpanded.Call(this, aiOpened.GetValue(i));
+		}
+	}
+	aiOpened.Kill();
+	return uiOpened;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// * typed: every closed node in view opens a level, unless a row is
+// being found by typing, when it is the pattern's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeContainer::ExpandLevelAction(SComponentInputEvent* psEvent)
+{
+	if ((psEvent->cPrintable != '*') || IsFinding())
+	{
+		psEvent->bPass = true;
+		return;
+	}
+	ExpandLevel();
 }
 
 
