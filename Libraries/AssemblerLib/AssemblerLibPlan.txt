@@ -561,7 +561,7 @@ Q19 (Step 5a.)  Q12's answer puts the processor parts in Assembler65Lib "behind 
     have been left out, AssemblerLib keeping the processor and the kinds of entry as numbers.  My answer: still a.
 
 Q20 (Step 7.)  Step 7's rule, no library or test under CommonLibraries including an HCP65 library, meets TestBaseLib's
-    HCP65C816 configuration (TestBaseLibOnHCP65Plan): TestBaseLib.sln's Libc65 row, the UserLib .asm items in its
+    HCP65C816 configuration (TestBaseLibOnHCP65Plan): TestBaseLib.sln's Libc65 row, the HCP65/User .asm items in its
     project and TestBaseLib.hcp65card, all HCP65's, the IDE's run of TestBaseLib on the HCP65.  a. Allowed: only the
     HCP65C816 platform builds them, no native build needs HCP65, and the check says so.  b. TestBaseLib's HCP65 build
     moves to an HCP65 project, the IDE's checks and pages with it.

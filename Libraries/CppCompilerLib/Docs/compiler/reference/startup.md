@@ -21,7 +21,7 @@ processor and on what runs the program:
 | Program | Start-up | Starts at |
 |---|---|---|
 | 65C64 | Libc65's `Start65C64.asm`, listed with the project's sources | `Start` |
-| W65C816, run by the HCP65 kernal | UserLib's `UserStart.asm` | `UserStart` |
+| W65C816, run by the HCP65 kernal | HCP65/User's `UserStart.asm` | `UserStart` |
 | W65C816, run from reset without the kernal | The compiler's own | `Start` |
 
 The compiler writes a start-up for each processor ([`CCPPTarget65C64::AppendStartUp`] and
@@ -240,7 +240,7 @@ The start-up clears it with the bss, from `__bss_start` to `__tdata_end`.
 
 A variable's routine is in the init table, for the first thread.  It is also in a second table,
 `tinit` (`__tinit_start` to `__tinit_end`), which each thread the kernal starts runs before its
-entry (UserLib's [`UserThreadBegin`]).  C++ lets a `thread_local` at namespace scope be made either
+entry (HCP65/User's [`UserThreadBegin`]).  C++ lets a `thread_local` at namespace scope be made either
 way ([basic.stc.thread] p2, [basic.start.init] p4): here each thread makes all of its own as it
 starts.  A block-scope `thread_local` is made the first time its thread passes the declaration,
 with its guard in the block too, so each thread has its own guard.
@@ -250,7 +250,7 @@ thread's copy is from the linked block, 0 for the first thread.  The compiler's 
 coprocessors' have one thread, and define the word as 0 in their data; under the kernal it is at
 `$F000` in the program's bank 0, which the kernal writes as it switches to each of the program's
 threads ([Memory Map](../../hcp65/memory-map.md#a-processs-bank-0)).  A thread's destructors go on
-its own `__ThreadExitList` (it is in the block), which UserLib's [`KernalEndThread`] runs, last made
+its own `__ThreadExitList` (it is in the block), which HCP65/User's [`KernalEndThread`] runs, last made
 first, as the thread ends.
 
 Not complete: A `thread_local` reference bound to a temporary (`thread_local const T& r = T(6);`) is refused on the W65C816, with "A thread_local reference bound to a temporary is

@@ -310,7 +310,7 @@ void TestVisualStudioProjectCase(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // An item excluded for every platform is left out of every read; one
-// excluded for the host platforms only, as an HCP65 program's UserLib
+// excluded for the host platforms only, as an HCP65 program's HCP65/User
 // units are, is left out of the Win32 read (a host project's tests for
 // the 65s) and kept in the HCP65C816 read (an HCP65 program's own
 // project, as hcp65build reads it); one excluded for HCP65C816 only the

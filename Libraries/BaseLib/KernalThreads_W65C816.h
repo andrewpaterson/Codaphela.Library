@@ -29,7 +29,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 //BaseLib's threads on the HCP65's kernal (the *_W65C816.cpp files: CNativeThread, CMutex, CConditionVariable and
 //CSharedMutex), in a program built with the threads define, __HCP65_THREADS__ (without it the *_65C64.cpp files' one
-//thread is BaseLib's on the W65C816 too).  The kernal's calls are HCP65's UserLib's (HCP65User.h), which every program
+//thread is BaseLib's on the W65C816 too).  The kernal's calls are HCP65/User's (HCP65User.h), which every program
 //the kernal runs links; BaseLib doesn't include it, as CommonLibraries builds without HCP65 beside it, so the few it uses
 //are declared here as HCP65User.h declares them.
 typedef void* (*KernalThreadEntry)(void* pvArgument);

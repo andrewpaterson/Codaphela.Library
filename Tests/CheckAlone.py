@@ -5,7 +5,8 @@
         Reads CommonLibraries' own files (git's list, else every file but the build folders) and says what reaches
         HCP65: a code file including an HCP65 library's header; a CMake file, property sheet, project, solution, card
         or run configuration naming an HCP65 folder.  None does: TestBaseLib's HCP65 build, which linked Libc65 and
-        UserLib's start up, is HCP65's TestBaseLibHCP65 (AssemblerLibPlan.txt Q20).  Scripts and pages may name HCP65.
+        HCP65/User's start up, is HCP65's TestBaseLibHCP65 (AssemblerLibPlan.txt Q20).  Scripts and pages may name
+        HCP65.
         Exits 1 if anything reaches it.
     python3 CheckAlone.py -build <dir> [-only Suite,...] [-jobs N]
         Copies CommonLibraries (the files git has, untracked ones too) into <dir>/CommonLibraries, with nothing beside
@@ -21,8 +22,10 @@ import subprocess
 import sys
 
 COMMON = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-#HCP65's libraries (HCP65/Libraries and the emulator's HCP65Lib): a header of one included is HCP65 needed.
-HCP65_LIBRARIES = ['Assembler65Lib', 'CppCompiler65Lib', 'Libc65', 'UserLib', 'DebugLib', 'DeviceRomLib', 'HCP65Lib']
+#HCP65's libraries (HCP65/Libraries and the emulator's HCP65Lib) and the folders of HCP65 a program includes from
+#(User, Coprocessor, Kernal): a header of one included is HCP65 needed.
+HCP65_LIBRARIES = ['Assembler65Lib', 'CppCompiler65Lib', 'Libc65', 'DeviceRomLib', 'HCP65Lib', 'User', 'Coprocessor',
+				   'Kernal']
 SKIPPED_FOLDERS = {'.git', 'Output', 'Post', 'x64', 'Win32', 'Debug', 'Release', '__pycache__', 'Listing'}
 CODE = ('.h', '.hpp', '.cpp', '.c', '.inl', '.inc')
 INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]((?:\.\./)*)(%s)/' % '|'.join(HCP65_LIBRARIES))

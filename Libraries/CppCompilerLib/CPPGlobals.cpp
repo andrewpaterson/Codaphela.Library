@@ -798,7 +798,7 @@ bool CCPPGlobals::StartUpRoutine(bool bFinalise, SCPP65Type* psType, CCPPSyntax*
 			mpcData->AppendStartUpEntry(bFinalise ? "fini" : "init", &szLabel, pszData, mpcUnit->GetOptions()->mbKeepUnusedObjects);
 			if (bThread && !bFinalise)
 			{
-				//A new thread makes its copy too (UserLib's thread start runs tinit).
+				//A new thread makes its copy too (HCP65/User's thread start runs tinit).
 				mpcData->AppendStartUpEntry("tinit", &szLabel, pszData, mpcUnit->GetOptions()->mbKeepUnusedObjects);
 			}
 		}

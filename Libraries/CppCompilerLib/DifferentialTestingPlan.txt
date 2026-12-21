@@ -345,7 +345,7 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
     the simulator links Garth Wilson's maths tables into itself (CPP65Builder's AddRuntime, Libc65/MathTables):
     MathMult, 128 KB, and MathInvert's upper half, 128 KB, 256 KB of the 448 KB between CPP65_PROGRAM_ADDRESS
     (0x10000) and the heap (CPP65_HEAP_ADDRESS, 0x80000).  On the HCP65 a program doesn't carry them: the kernal
-    maps them into every process at 0xFB0000 and 0xFD0000 (UserLib's UserMathTables.asm).  So the 2026-12-15 night
+    maps them into every process at 0xFB0000 and 0xFD0000 (HCP65/User's UserMathTables.asm).  So the 2026-12-15 night
     refused 172 programs as ending past 0x80000 (set g: 137 for rodata, 13 for init; Csmith's: 22 for rodata): a
     set g program the W65C816 took (seed 100818) is 0x10000 to 0x70C08, of which 26 KB its own code and 256 KB
     the tables (its map, 2026-12-16).  The 65C64 has no tables, and refused one, a-342227 (6,382 lines).

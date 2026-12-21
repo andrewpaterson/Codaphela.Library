@@ -22,7 +22,7 @@ with nothing of HCP65's beside it.
 
 The tests that need HCP65's libraries are HCP65's: the Lib65 suites (TestBaseLib65, TestStandardLib65,
 TestSupportLib65) and TestEmulatorDebugLib are in `HCP65/Tests`, from where they read CommonLibraries' libraries and
-test projects.  So is TestBaseLib's HCP65 build, the IDE's run of it on the HCP65, which links Libc65 and UserLib's
+test projects.  So is TestBaseLib's HCP65 build, the IDE's run of it on the HCP65, which links Libc65 and HCP65/User's
 start up: HCP65's `Tests/TestBaseLibHCP65` is a project of TestBaseLib's files where they are, with its card and run
 configuration, and CommonLibraries' files name no HCP65 folder.  The scripts that run HCP65's suites moved with them;
 CommonLibraries' sweep keeps its own suites.

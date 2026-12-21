@@ -317,7 +317,7 @@ TEST_PROJECT65 switch compare the two models in one binary.
 		- what assembling a suite costs beside compiling it
 		Then I decide on near calls (question 3).
 	2.	The data bank convention: every entry from outside a link and every plb, mvn, mvp and rti in Libc65,
-		UserLib, the kernal, the drivers, the boot program and BaseLib's assembly; the emulator's check (4.5)
+		HCP65/User, the kernal, the drivers, the boot program and BaseLib's assembly; the emulator's check (4.5)
 		run over the suites and the kernal's tests as the code is today; the convention written on the calling
 		convention's page.
 	3.	The linker: PlanBanks for data, __near_bank, ASM65RF_NearData, the map.  TestAssembler65Lib.

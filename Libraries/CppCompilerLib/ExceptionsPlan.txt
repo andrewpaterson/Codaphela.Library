@@ -69,7 +69,7 @@ How it is written
 
   If stage 3 finds a place where the carry can't be kept at a fair price, the fallback for that place is a byte in memory (R_Throwing).  It costs about four times as much per test on the W65C816 (it needs A, which holds the result), and an interrupt that runs C++ with exceptions would have to save it.
 
-  Start-up code: after main returns, carry set means nobody caught it: std::terminate.  The compiler's two start-ups (CPPTarget65C64.cpp, CPPTargetW65C816.cpp) and HCP65's own (Libraries\UserLib\UserStart.asm) get it.  The routines the compiler writes for the init and fini tables (R_Initialise, R_Finalise) end in terminate themselves, so the table walkers need no test.
+  Start-up code: after main returns, carry set means nobody caught it: std::terminate.  The compiler's two start-ups (CPPTarget65C64.cpp, CPPTargetW65C816.cpp) and HCP65's own (User\UserStart.asm) get it.  The routines the compiler writes for the init and fini tables (R_Initialise, R_Finalise) end in terminate themselves, so the table walkers need no test.
 
 3. The runtime (Libc65: exception.cpp, and the headers <exception>, <typeinfo>, more of <new>)
 
