@@ -112,11 +112,11 @@ static int32 FindTestRow(CTestFileChooser* pcChooser, const char* szDirectory, c
 //////////////////////////////////////////////////////////////////////////
 static void WriteHiddenTestFile(const char* szDirectory, const char* szName)
 {
+	WriteTestFile(szDirectory, szName);
+#ifdef _WIN32
 	CFileUtil	cFileUtil;
 	CChars		szPath;
 
-	WriteTestFile(szDirectory, szName);
-#ifdef _WIN32
 	szPath.Init(szDirectory);
 	cFileUtil.AppendToPath(&szPath, szName);
 	SetFileAttributesA(szPath.Text(), FILE_ATTRIBUTE_HIDDEN);
