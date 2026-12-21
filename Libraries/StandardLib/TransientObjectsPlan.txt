@@ -1,6 +1,6 @@
 Status: in progress 2026-12-21 — steps 1 to 8 and 3a built
-Next: all seven repositories pushed together, then step 9
-Waiting on the user: the push
+Next: step 9, the design page
+Waiting on the user: the go-ahead for step 9
 
 Transient objects, the second part: the UI, and objects of saveable classes
 ===========================================================================
