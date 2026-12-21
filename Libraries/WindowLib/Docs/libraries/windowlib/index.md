@@ -44,8 +44,15 @@ A dialog is a window shown with [`CWindow::ShowModal`] over its owner.
 Everything in a window is a [`CComponent`]: it has a parent and children; the area it was laid out in
 ([`CComponent::GetActualBounds`]); a desired size and an alignment; the input actions it takes
 ([`CComponent::AddInputAction`]); and optionally a context menu, a tool tip and a pointer shape.  Components are
-StandardLib objects: made with [`OTMalloc`], held by [`Ptr`], and freed when nothing points at them.  They are
-transient, never saved ([`CComponent::Class`] calls [`CBaseObject::Transient`]).
+StandardLib objects: made with [`OTMalloc`], held by [`Ptr`], and freed when nothing points at them.
+
+The UI is transient: it is built by code each time the program runs, and never saved.  Every one of WindowLib's classes
+is transient through its top class ([`CComponent::Class`] and the other top classes' call [`CBaseObject::Transient`]),
+and so are each program's own UI classes.  What the UI makes of classes that may be saved (a map's images, a font's
+faces, a sound) is transient too, as each is made with its maker's lifetime ([`CBaseObject::Lifetime`]).  What it
+loads from XML, such as a command set's keys or a dock layout, is kept as that XML, not as objects.  A window is added
+to the root's transient set, and a program's database objects to its saved one.  StandardLib's
+[Transient objects](../standardlib/objects.md#transient-objects) has the rules.
 
 A [`CContainer`] is a component that places its children.  It works out the size its children need (its required
 size), and is laid out into an area in which it lays them out in turn.  The kinds of container are on the

@@ -102,7 +102,7 @@ A save game is a serialisation into its own database.  Decided 2026-11-05:
   - Only reachable objects are saved, so garbage never reaches a save.
 
 Proposed with it (not yet decided):
-  - Transient pointer fields (say M_TransientPointer(name) in Class()) that the walk never follows, for runtime-only state such as caches and UI.  They load as NULL and are rebuilt.  Decided 2026-12-20, with M_TransientEmbedded and transient objects of saveable classes: StandardLib/TransientObjectsPlan.txt.
+  - Transient pointer fields (say M_TransientPointer(name) in Class()) that the walk never follows, for runtime-only state such as caches and UI.  They load as NULL and are rebuilt.  Built 2026-12-21, with M_TransientEmbedded and transient objects of saveable classes: StandardLib's objects.md, Transient objects.
   - Loading a game needs no replay.  The save database becomes a read-only layer: virtual memory (writable, empty) -> save game (read-only) -> level (read-only).  The next save walks the roots again, picking up changes from both the virtual memory layer and the previous save layer and dropping anything no longer reachable.
 
 Consequence: saves depend on level OIndexes staying stable.  Editing a level must never renumber existing objects; updating a released level may add objects but not rewrite existing ones.

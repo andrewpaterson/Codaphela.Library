@@ -16,9 +16,9 @@ with a cache of its own and drops the map's blitters before and after: a later d
 [`CSpriteMap::CreateCelBlitters`], gives them back from the cache, and one that doesn't fails.  A sprite map is saved
 with its cels, which are objects and so saved once however many maps draw them, and its sprites, which
 [`CSpriteMap::Save`] writes itself; its blitters are transient and load as NULL, made again on the next draw that
-ensures them.  Its viewport is saved with it, as an image: an owner that doesn't want it saved takes it away first
-([`CMaps::SetCacheAndViewport`] with NULLs).  That changes with StandardLib's TransientObjectsPlan.txt (step 3): the
-viewport becomes a transient pointer, and a window's canvas, a transient image, then saves as NULL.
+ensures them.  Its viewport is a transient pointer ([`M_TransientPointer`]): a window's canvas, a transient image,
+saves as NULL and is given back by its owner after a load ([`CMaps::SetCacheAndViewport`]), while an ordinary image
+as the viewport is saved with the map.
 
 ### [`CSpriteMap::masSprites`]
 

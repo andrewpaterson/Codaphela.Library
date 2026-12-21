@@ -23,7 +23,9 @@ fields, so that the object system knows where its pointers are:
 | `M_Embedded(mcX)` | an object or collection inside this one | embeds it ([Embedded objects](#embedded-objects)) |
 | `W_Pointer(mwX)` | a [`Weak`] | records a weak from that keeps nothing ([Weak References](weak-references.md)) |
 | `U_Pointer(mpcX)` | a raw pointer | ignores it; it loads as NULL |
-| `Transient()` | none: it marks the class | never saves its objects, and writes a pointer to one as NULL ([Transient objects](#transient-objects)) |
+| `M_TransientPointer(mpX)` | a [`Ptr`] that may point at a transient object | as [`M_Pointer`], and saves a transient object as NULL ([Pointing at a transient object](#pointing-at-a-transient-object)) |
+| `M_TransientEmbedded(maX)` | an embedded collection whose members may be transient | as [`M_Embedded`], and saves a transient member as NULL |
+| `Transient()` | none: it marks the class | never saves its objects ([Transient objects](#transient-objects)) |
 
 [`OPMalloc`] allocates an object in the running thread's [`CObjects`] ([`gcObjects`] unless a worker has its own) and
 calls its `Init` with the arguments given; [`OPNMalloc`] gives it a name too.  Both return a [`Ptr`].  Their objects
@@ -58,27 +60,141 @@ container's distance stays one load.  A container keeps every object embedded in
 ([`CObject::mapEmbedded`]), so [`CEmbeddedObject::GetEmbeddedObject`]'s index, the one objects are saved by, reaches any
 depth in one step.
 
-### Transient objects
+## Transient objects
 
-A class whose objects exist only while the program runs (a cache, or a helper made again when it is needed) calls
-[`CBaseObject::Transient`] in its `Class`, and its objects are transient ([`CBaseObject::IsTransient`]; an object
-embedded in a transient one is too).  A transient object is held, walked and freed like any other, but never saved:
-[`CBaseObject::NeedsSaving`] is false for it, so a flush passes it by, and [`CObjectWriter::WriteDependent`], which
-writes every pointer (fields, the members of collections, and holders lists), writes a pointer to one as NULL.  A saved
-object holding one loads with NULL in its place, and an object a transient one points at is saved without it among its
-holders.  So pointing a transient object at an object, or away from one, doesn't mark that object dirty
-([`CPointer::IsHolderSaved`]): a stored image a blitter is made for isn't written again for it.  The mark is the
-class's, so nothing pointing at a transient object says so.
+An object is persistent or transient.  A persistent object may be saved.  A transient one exists only while the
+program runs: the UI, a cache, a tool made again each run.  It is held, walked and freed like any other, but never
+saved: [`CBaseObject::NeedsSaving`] is false for it, so a flush passes it by.  The tests are `TestTransientObjects`
+(TestStandardLib) and `TestTransientClasses` (TestWindowLib).
 
-Saving or flushing one directly ([`CObjects::ForceSave`], [`CBaseObject::Flush`], or a serialiser given it) is an
-error, logged.  The object system's own flushes never ask it to: [`CObjects::Flush`] and
-[`CObjects::SaveDirtyInMemory`] pass it by, and a write-through database, which flushes each object as a change to it
-is done ([`CObjects::LogicalDirty`]: as it is made, and whenever a pointer is pointed at it), passes it by too.  A saved
-object whose own pointer changes between NULL and a transient object is still marked dirty and written again, though
-what it writes is the same: telling the two apart would cost every pointer assignment a look at its target's class.
-A saved class can't embed a transient one, because an embedded object is saved
-with its container: [`CObject::EmbedEmbeddedObjectFields`] logs it, and the class points to it instead.  The tests are
-`TestTransientObjects`.
+This was built from TransientObjectsPlan.txt, finished and deleted 2026-12-21; 93bf854d6 is the last commit that has
+it.
+
+### Which objects are transient
+
+An object is transient in either of two ways:
+
+- Its class calls [`CBaseObject::Transient`] in its `Class`, so every object of the class is transient.  Every UI class
+  is: WindowLib's through its top classes ([`CComponent::Class`] and the others), and each program's own.
+- It is of a class that may be saved, and was made transient by its allocator: [`OTMalloc`] and its forms, or
+  [`OLMalloc`] given [`LT_Transient`].  The UI's maps, fonts and images are made so, and stay out of the database.
+
+Either way the object gets one flag, [`OBJECT_FLAGS_TRANSIENT`], before its `Init` runs.  [`CObjects::Malloc`] sets it
+for a transient allocation, and [`CBaseObject::PreClass`] for an object of a transient class, on the heap or the stack.
+[`CBaseObject::IsTransient`] is one test of that flag on the object's embedding container, with no look at the class:
+it is on the path of every pointer assignment.  An embedded object reads its container's flag, so an object embedded in
+a transient one is transient too.  Flags aren't stored, so the file formats are as they were.
+
+An object's lifetime never changes: there is no promotion of a transient object to a persistent one.  The lifetime
+follows what the object is, not who makes it.  What may end up in the database is made persistent from the start, by
+UI code too (an image painted in a tool), and is held by a database object before the next flush.
+
+### The allocators
+
+Every allocation says its lifetime.  [`CObjects::Malloc`] takes an [`ELifetime`] with no default, and the allocators
+come in three families:
+
+| Family | Makes | Examples |
+|---|---|---|
+| OP | persistent objects | [`OPMalloc`], [`OPNMalloc`], [`OPMallocHeld`], [`OPMallocHeldIn`], [`OPMallocHeldByRoot`], [`OPMallocNoI`] |
+| OT | transient objects | [`OTMalloc`], [`OTNMalloc`], [`OTMallocHeld`] and the rest |
+| OL | what its first argument says | [`OLMalloc`]`<CImage>(Lifetime(), ...)`, [`OLNMalloc`] and the rest |
+
+Only the OL allocators have bodies; each OP and OT one is an inline function passing its lifetime to the OL one, so a
+class allocated has one set of template code.  On the 65 targets the wrappers cost 0.060% of TestStandardLib65's
+bytes on the 65C64 and 0.008% on the W65C816 (CppCompilerLib's `ForwarderInlinePlan.txt`).
+
+An object of a transient class made with an OP allocator is still made, and is transient, but
+[`CObjects::ValidateLifetime`] logs the allocator as the mistake.
+
+An object that makes objects of its own makes them as it is itself: its member functions allocate with
+[`OLMalloc`]`<X>(Lifetime(), ...)`.  [`CBaseObject::Lifetime`] is transient when the object is, else persistent, and
+the flag is set before `Init`, so it is right inside the object's own `Init`.  So what a transient object makes is
+transient, however deep, and the same code makes persistent children for a persistent object.  This is how the UI's
+font colours and families, maps and sounds keep their images, fonts and faces out of the database.
+
+A function that makes an object for its caller takes the lifetime as a parameter, because its caller knows where the
+object is going: [`CImageColourConverter::ConvertColour`], [`ConvertHeightMapTo`], the image and mesh modifiers.  So
+does a function that copies an object by hand ([`CMeshModifier::CopyWithNormals`], [`CopyListedMeshModifier`]): the
+copy needn't go where the source is (a database object copied for a preview), and a like-for-like copy passes the
+source's `Lifetime()`.
+
+A transient object may be named, in memory only: the image readers name cels from their files, and the UI loads icons
+through them.  A transient name the database already holds is a logged error, and the allocation returns NULL
+([`CObjects::ValidateTransientName`]): the object would hide the stored one from [`CObjects::Get`].
+
+### Pointing at a transient object
+
+A field that may hold a transient object declares it: [`M_TransientPointer`] for a [`Ptr`], [`M_TransientEmbedded`]
+for an embedded collection whose members may be transient.  A transient object is written through such a field as
+NULL, quietly, and a class's own `Save` writes such a pointer with [`CObjectWriter::WriteTransientPointer`].
+
+Any other way to write a pointer to a transient object is a logged error, and the save fails: an undeclared field, a
+member of an undeclared collection, a map's key or value, a class's own `Save` through
+[`CObjectWriter::WriteDependent`].  Holders lists are the exception, and stay quiet: an object a transient one points at
+is saved without it among its holders.  So pointing a transient object at an object, or away from one, doesn't mark
+that object dirty ([`CPointer::IsHolderSaved`]): a stored image a blitter is made for isn't written again for it.
+
+After a load a transient pointer is NULL, and there is no hook to set it.  Its object makes it again the first time it
+is asked for ([`CImage::GetBlitterCache`]), or the owner that shows it gives it back ([`CMaps::SetCacheAndViewport`]);
+each declared field's comment says which.  A saved object sharing a transient resource it can't make again from what it
+has (a level's text drawn with the UI's font family) saves what identifies it, as ordinary data (the font's name and
+size), and asks for it by that when it is next needed.  So the UI and saved data share one transient copy, and none of
+it is in the database.
+
+A saved class can't embed a transient one, because an embedded object is saved with its container:
+[`CObject::EmbedEmbeddedObjectFields`] logs it, and the class points to it instead.
+
+### Saving, loading and flushing
+
+Save and Load are never called on a transient object.  [`CBaseObject::SaveManaged`] and [`CBaseObject::LoadManaged`]
+test it first: a transient object is a logged error, with nothing written or read and its `Save` or `Load` not called.
+So a transient class needs no `Save` or `Load` of its own.  A class that isn't transient keeps any `Save` returning
+false: without it its objects would save with their declared fields only.
+
+Saving or flushing a transient object directly ([`CObjects::ForceSave`], [`CBaseObject::Flush`], or a serialiser given
+it) is an error, logged.  The object system's own flushes never ask it to: [`CObjects::Flush`] and
+[`CObjects::SaveDirtyInMemory`] pass it by, and so does a write-through database, which flushes each object as a change
+to it is done ([`CObjects::LogicalDirty`]: as it is made, and whenever a pointer is pointed at it).
+
+A saved object whose own pointer changes between NULL and a transient object is still marked dirty and written again,
+though what it writes is the same: telling the two apart would cost every pointer assignment a look at its target.
+
+The first write of an object checks its holders ([`CBaseObject::FlushInside`]).  An object not yet stored, with heap
+holders that are every one transient ([`CBaseObject::IsHeldOnlyByTransient`]), is a logged error naming it and its
+class, and isn't written: its holders will never point at it in the database.  This catches an OP allocation left in
+code a transient object runs.  An object with no heap holder yet (a write-through flush as it is made), or with any
+persistent holder, is written as before.  So a program adds its database objects to the root: held by its transient app
+alone, one would be reported at every flush and never written.
+
+### The root
+
+The root keeps two sets.  [`CRoot::Add`] puts a transient object in the second, itself transient and made when one is
+first added, and a persistent one in the saved set.  So no caller changes, and the saved set never has a transient
+member.
+
+- [`CRoot::GetAll`] is the saved set, and [`CRoot::GetAllTransient`] the other.
+- [`CRoot::UnsafeGet`] counts through the saved set and then the transient one.
+- [`CRoot::CreateSet`], [`CRoot::NullifySet`] and [`CRoot::IsSetHollow`] are about the saved set only.
+
+After a load the transient set is empty: the UI is built again by code.
+
+### Unloading
+
+[`CObjects::UnloadAll`] empties memory as a restart would without closing the database.  It saves what needs saving and
+frees every object, transient ones too, unsaved: a restart loses the UI as well.  Memory is empty after it, which its
+callers (TestStandardLib's) rely on: what comes next is loaded from the database.  It isn't eviction to make room while
+the program carries on, which isn't built ([Not done](#not-done)).
+
+### Checks
+
+- The Analyse command's TransientMark check reports a class of a UI project (WindowLib, the other window libraries, each
+  program's application) whose `Class` chain has no `Transient()`.  It also reports a transient class's `Save` or
+  `Load` that only returns false.
+- `TestTransientClasses` lists WindowLib's top classes and checks each one's objects are transient, and that an OP
+  allocation of one is reported.
+- The Analyse command's thread model knows the allocators by their names: O, then P, T or L, then N or nothing, then
+  `Malloc...`, but not `...NoI`.
 
 ## Froms
 
@@ -455,3 +571,10 @@ copies; and the hubs, member locations and known-held distances above were added
 - Test-only methods (`TestGetPointerTo`, `TestRemoveHeapFrom` and others) are still members of the classes.
 - Test helper structures in TestLogicimLib and TestMicroprocessorLib hold [`Ptr`]s outside the stack-or-field rule;
   left as they are (2026-11-03).
+- Eviction, putting some objects out to make room while the program carries on, isn't built.  When it is, it passes
+  transient objects by: one that is held stays in memory.
+- Copying objects by serialising them (undo snapshots, an object clipboard) would drop their transient pointers, as
+  saving does.  No such copy exists (copies are made by hand), and none is written until that has a solution.
+- The database's garbage collector, not yet built, would run offline, so it may delete a stored object that only a
+  running program's transient object holds.  That is accepted: OT allocations keep the UI's objects out of the
+  database.

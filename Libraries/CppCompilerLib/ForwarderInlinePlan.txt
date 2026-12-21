@@ -5,7 +5,8 @@ CppCompilerLib: the OP and OT allocators on the 65 targets
 
 TransientObjectsPlan.txt question 1 was answered (b) on 2026-12-20: teach the 65 compilers' inliner to inline a
 function whose body only calls another and returns its result, so the OP and OT allocators (one-line wrappers
-over the OL ones, decision 22 there) cost no code.  The question said the wrappers cost 0.2 to 0.3% of
+over the OL ones, decision 22 there) cost no code.  (That plan finished and was deleted on 2026-12-21: StandardLib's
+objects.md, Transient objects, names its last commit.)  The question said the wrappers cost 0.2 to 0.3% of
 TestStandardLib65's code.  On 2026-12-21 I was asked to write this plan and build it now.
 
 
