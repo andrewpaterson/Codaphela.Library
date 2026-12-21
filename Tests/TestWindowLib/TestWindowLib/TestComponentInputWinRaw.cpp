@@ -215,7 +215,7 @@ void TestComponentInputWinRawDevices(void)
 		pTestWindow->Layout();
 
 		//The devices are described by the XML so they are added after it is read.
-		pInput = OPMallocHeldByRoot<CInput>((CNativeInput*)NULL);
+		pInput = OTMallocHeldByRoot<CInput>((CNativeInput*)NULL);
 		AssertTrue(pInput->Read("../../../Libraries/WinInputLib/xml"));
 		cRaw.Init(&pInput);
 		AssertTrue(pInput->AddNativeInput(&cRaw));
@@ -379,7 +379,7 @@ void TestComponentInputWinRawTypingLayout(void)
 		pA = OTMalloc<CInputTestComponent>(pTestWindow, "A", &szLog, true);
 		AssertTrue(pGrid->AddComponent(pA, 0, 0, 1, 1, 1, 1));
 
-		pInput = OPMallocHeldByRoot<CInput>((CNativeInput*)NULL);
+		pInput = OTMallocHeldByRoot<CInput>((CNativeInput*)NULL);
 		AssertTrue(pInput->Read("../../../Libraries/WinInputLib/xml"));
 		cRaw.Init(&pInput);
 		AssertTrue(pInput->AddNativeInput(&cRaw));
@@ -510,7 +510,7 @@ void TestComponentInputWinRawMovement(void)
 		AssertTrue(pGrid->AddComponent(pB, 1, 0, 1, 1, 1, 1));
 		pTestWindow->Layout();
 
-		pInput = OPMallocHeldByRoot<CInput>((CNativeInput*)NULL);
+		pInput = OTMallocHeldByRoot<CInput>((CNativeInput*)NULL);
 		AssertTrue(pInput->Read("../../../Libraries/WinInputLib/xml"));
 		cRaw.Init(&pInput);
 		AssertTrue(pInput->AddNativeInput(&cRaw));

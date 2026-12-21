@@ -213,7 +213,7 @@ void TestComponentInputGamepadDevice(void)
 		AssertTrue(pGrid->AddComponent(pA, 0, 0, 1, 1, 1, 1));
 		pTestWindow->Layout();
 
-		pInput = OPMallocHeldByRoot<CInput>((CNativeInput*)NULL);
+		pInput = OTMallocHeldByRoot<CInput>((CNativeInput*)NULL);
 		AssertTrue(pInput->Read("../../../Libraries/WinInputLib/xml"));
 		cEvdev.Init();
 		AssertTrue(pInput->AddNativeInput(&cEvdev));

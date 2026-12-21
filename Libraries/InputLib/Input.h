@@ -53,9 +53,6 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	bool				Read(const char* szDirectory = NULL);
 	void				AddProgramInput(void);
 	bool				AddNativeInput(CNativeInput* pcNativeInput);

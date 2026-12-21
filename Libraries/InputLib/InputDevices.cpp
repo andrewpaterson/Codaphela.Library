@@ -53,6 +53,7 @@ void CInputDevices::Init(CInputActions* pcInputActions)
 //////////////////////////////////////////////////////////////////////////
 void CInputDevices::Class(void)
 {
+	Transient();  //Devices are found again each run: never saved.
 	U_Unknown(CSetInputDevice, mlcDevices);
 	U_Unknown(CSetInputDeviceDesc, mlcDeviceDescs);
 	U_Unknown(CInputCategories, mcCategories);
@@ -63,26 +64,6 @@ void CInputDevices::Class(void)
 	U_Unknown(CSetInputVirtualDeviceDesc, mlcVirtualsDescs);
 	U_Bool(mbCommonalityDirty);
 	U_Pointer(mpcInputActions);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CInputDevices::Save(CObjectWriter* pcFile)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CInputDevices::Load(CObjectReader* pcFile)
-{
-	return false;
 }
 
 

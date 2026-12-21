@@ -132,7 +132,7 @@ public:
 		Ptr<CInput>		pInput;
 
 		mpcComponentInput = NULL;
-		pInput = OPMallocHeldByRoot<CInput>((CNativeInput*)NULL);
+		pInput = OTMallocHeldByRoot<CInput>((CNativeInput*)NULL);
 		mpcInput = &pInput;
 		pcProgram = mpcInput->GetProgramInput();
 		pcProgram->AddDetail("Programmatic: Keyboard", "Test Keyboard");

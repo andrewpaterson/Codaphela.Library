@@ -1,6 +1,6 @@
-Status: not started 2026-12-21 — planned with the user 2026-12-21 from the transient survey; all three questions answered; nothing built
-Next: step 1, InputLib
-Waiting on the user: the go-ahead
+Status: in progress 2026-12-21 — step 1 built; the user asked for steps 1 to 7 to be built (2026-12-21)
+Next: step 2, fonts and text drawing
+Waiting on the user: the questions at the end, as they come
 
 Transient tools: marking the survey's group 1 transient
 =======================================================
@@ -32,6 +32,11 @@ Steps
   1. InputLib (4 classes).
      1.1. Mark CInput, CInputDevices, CInputDataFormat, CInputDataFormats.
      1.2. Run TestInputLib and TestWindowLib; commit.
+     Built 2026-12-21: the four marked, their eight Save and Load overrides deleted, 28 OP allocations made OT (all
+     in tests: TestInputLib, TestWindowLib, TestSceneViewLib, TestSculptLib and TestHCP65Lib's), and CInput's
+     OLMalloc of its devices and the formats' of a format made OT.  The edits were made by a script kept with the
+     survey (D:\gameengine\TransientSurvey\mark.py), which each later step runs too.  TestInputLib 486,
+     TestWindowLib 26,949, TestSceneViewLib 535 and TestSculptLib 1,168 pass, Release x64; HCP65Emulator.sln builds.
   2. Fonts and text drawing (15 classes).
      2.1. Mark CFont, CFontDescription, CGlyph, CFontFamily, CFontColours, CFontFactory, CFontList, CTrueTypeFace,
           CGlyphRasteriser, CBaseFontDraw, CTextLayout, CTileTextWriter.
@@ -83,3 +88,8 @@ Answered (2026-12-21)
   2. CGlyph is marked with the fonts: a font holds its glyphs, and no font will ever be stored.
   3. CTileTextWriter is marked: it holds no text, only the layer it writes into, its font, a colour, a tab width and a
      lookup it makes again.  What it wrote is in its tile layer, which saves.
+
+
+Questions for the user
+----------------------
+  (None yet.  Each is added as it comes up, with how it is done meanwhile.)

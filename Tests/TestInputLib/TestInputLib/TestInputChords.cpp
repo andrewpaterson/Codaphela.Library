@@ -189,7 +189,7 @@ void TestInputChordsHeldAndEvicted(void)
 	CGroupInputChordCriteria*	pcGroup;
 	COrderedInputChordCriteria*	pcOrdered;
 
-	pInput = OPMalloc<CInput>((CNativeInput*)NULL);
+	pInput = OTMalloc<CInput>((CNativeInput*)NULL);
 	ORoot()->Add(pInput);
 	pcDetail = AddProgrammaticDevice(pInput->GetProgramInput());
 	pInput->AddProgramInput();
@@ -316,7 +316,7 @@ void TestInputChordsEvictionDelay(void)
 	CInputChords*				pcChords;
 	uint32						uiDelay;
 
-	pInput = OPMalloc<CInput>((CNativeInput*)NULL);
+	pInput = OTMalloc<CInput>((CNativeInput*)NULL);
 	ORoot()->Add(pInput);
 	pcDetail = AddProgrammaticDevice(pInput->GetProgramInput());
 	pInput->AddProgramInput();
@@ -415,7 +415,7 @@ void TestInputChordsEvictionAge(void)
 	CInputVirtualDevice*		pcVirtual;
 	CInputDevice*				pcDevice;
 
-	pInput = OPMalloc<CInput>((CNativeInput*)NULL);
+	pInput = OTMalloc<CInput>((CNativeInput*)NULL);
 	ORoot()->Add(pInput);
 	pcDetail = AddProgrammaticDevice(pInput->GetProgramInput());
 	pInput->AddProgramInput();
@@ -509,7 +509,7 @@ void TestInputChordsEventTimes(void)
 	CInputVirtualDevice*	pcVirtual;
 	CInputDevice*			pcDevice;
 
-	pInput = OPMalloc<CInput>((CNativeInput*)NULL);
+	pInput = OTMalloc<CInput>((CNativeInput*)NULL);
 	ORoot()->Add(pInput);
 	pcDetail = AddProgrammaticDevice(pInput->GetProgramInput());
 	pInput->AddProgramInput();
@@ -594,7 +594,7 @@ void TestInputChordsPrefix(void)
 	CInputVirtualDevice*		pcVirtual;
 	CInputDevice*				pcDevice;
 
-	pInput = OPMalloc<CInput>((CNativeInput*)NULL);
+	pInput = OTMalloc<CInput>((CNativeInput*)NULL);
 	ORoot()->Add(pInput);
 	pcDetail = AddProgrammaticDevice(pInput->GetProgramInput());
 	pInput->AddProgramInput();
@@ -753,7 +753,7 @@ void TestInputChordsMatchSame(void)
 	CInputChord*			pcChord;
 	CInputChord*			pcMatching;
 
-	pInput = OPMalloc<CInput>((CNativeInput*)NULL);
+	pInput = OTMalloc<CInput>((CNativeInput*)NULL);
 	ORoot()->Add(pInput);
 	AddProgrammaticDevice(pInput->GetProgramInput());
 	pInput->AddProgramInput();
@@ -846,7 +846,7 @@ void TestInputChordsCommonStart(void)
 	CInputChord*				pcMatching;
 	CInputChord*				pcAPlusB;
 
-	pInput = OPMalloc<CInput>((CNativeInput*)NULL);
+	pInput = OTMalloc<CInput>((CNativeInput*)NULL);
 	ORoot()->Add(pInput);
 	pcDetail = AddProgrammaticDevice(pInput->GetProgramInput());
 	pInput->AddProgramInput();
@@ -1058,7 +1058,7 @@ void TestInputChordsChordSource(void)
 	SInputDeviceValue			sW;
 	SInputDeviceValue			sSpace;
 
-	pInput = OPMalloc<CInput>((CNativeInput*)NULL);
+	pInput = OTMalloc<CInput>((CNativeInput*)NULL);
 	ORoot()->Add(pInput);
 	pcDetail = AddProgrammaticDevice(pInput->GetProgramInput());
 	pInput->AddProgramInput();
@@ -1144,7 +1144,7 @@ void TestInputVirtualDeviceHistorySources(void)
 	CInputDevice*				pcDevice;
 	SInputDeviceValueSource		sSource;
 
-	pInput = OPMalloc<CInput>((CNativeInput*)NULL);
+	pInput = OTMalloc<CInput>((CNativeInput*)NULL);
 	ORoot()->Add(pInput);
 	pcDetail = AddProgrammaticDevice(pInput->GetProgramInput());
 	pInput->AddProgramInput();
@@ -1187,7 +1187,7 @@ void TestInputReadHeldFromStack(void)
 	size			uiBefore;
 
 	uiBefore = gcObjects.NumMemoryIndexes();
-	pInput = OPMalloc<CInput>((CNativeInput*)NULL);
+	pInput = OTMalloc<CInput>((CNativeInput*)NULL);
 	AssertTrue(pInput->Read((char*)"../../../Libraries/WinInputLib/xml"));
 	AssertNotNull(pInput->GetDevices()->mcDataFormats.Get((char*)"WinRAW Mouse"));
 	gcObjects.ValidateObjectsConsistency();
@@ -1222,7 +1222,7 @@ void TestInputChords(void)
 	COrderedInputChordCriteria*	pcOrdered;
 	CGroupInputChordCriteria*	pcGroup;
 
-	pInput = OPMalloc<CInput>((CNativeInput*)NULL);
+	pInput = OTMalloc<CInput>((CNativeInput*)NULL);
 	ORoot()->Add(pInput);
 	pcDetail = AddProgrammaticDevice(pInput->GetProgramInput());
 	pInput->AddProgramInput();

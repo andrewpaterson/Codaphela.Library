@@ -42,6 +42,7 @@ void CInputDataFormats::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CInputDataFormats::Class(void)
 {
+	Transient();  //Devices are found again each run: never saved.
 	M_Embedded(maFormats);
 }
 
@@ -59,31 +60,11 @@ void CInputDataFormats::Free(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CInputDataFormats::Save(CObjectWriter* pcFile)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CInputDataFormats::Load(CObjectReader* pcFile)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 CInputDataFormat* CInputDataFormats::Add(const char* szName)
 {
 	Ptr<CInputDataFormat>	pInputDataFormat;
 
-	pInputDataFormat = OLMalloc<CInputDataFormat>(Lifetime(), szName);
+	pInputDataFormat = OTMalloc<CInputDataFormat>(szName);
 	maFormats.Add(pInputDataFormat);
 	return &pInputDataFormat;
 }
@@ -97,7 +78,7 @@ CInputDataFormat* CInputDataFormats::Add(void)
 {
 	Ptr<CInputDataFormat>	pInputDataFormat;
 
-	pInputDataFormat = OLMalloc<CInputDataFormat>(Lifetime());
+	pInputDataFormat = OTMalloc<CInputDataFormat>();
 	maFormats.Add(pInputDataFormat);
 	return &pInputDataFormat;
 }

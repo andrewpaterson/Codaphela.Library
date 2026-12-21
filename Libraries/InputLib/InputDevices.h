@@ -52,9 +52,6 @@ public:
 	void						Class(void) override;
 	void						Free(void) override;
 
-	bool						Save(CObjectWriter* pcFile) override;
-	bool						Load(CObjectReader* pcFile) override;
-
 	bool						Read(const char* szDirectory);
 
 	CInputDeviceDesc*			CreateDeviceDescription(void);

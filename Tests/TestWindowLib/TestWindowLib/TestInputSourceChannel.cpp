@@ -60,7 +60,7 @@ void TestInputSourceChannelCompare(void)
 	float32				f32;
 	CChannel*			pcNybble;
 
-	pFormat = OPMalloc<CInputDataFormat>();
+	pFormat = OTMalloc<CInputDataFormat>();
 	pFormat->Add(PT_int8, (char*)"Int8");
 	pFormat->Add(PT_int16, (char*)"Int16");
 	pFormat->Add(PT_uint8, (char*)"UInt8");

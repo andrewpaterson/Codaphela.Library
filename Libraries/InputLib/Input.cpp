@@ -37,7 +37,7 @@ void CInput::Init(CNativeInput* pcNativeInput)
 	muiSequence = 0;
 	muiTime = 0;
 	muiLastTime = 0;
-	mpDevices = OLMalloc<CInputDevices>(Lifetime(), &mcActions);
+	mpDevices = OTMalloc<CInputDevices>(&mcActions);
 	mpcNativeInput = pcNativeInput;
 	mcProgramInput.Init();
 	mbReleaseAll = false;
@@ -58,6 +58,7 @@ void CInput::Init(CNativeInput* pcNativeInput)
 //////////////////////////////////////////////////////////////////////////
 void CInput::Class(void)
 {
+	Transient();  //Devices are found again each run: never saved.
 	Nes(M_Pointer(mpDevices));
 	U_Unknown(CInputActions, mcActions);
 	U_UInt32(muiSequence);
@@ -66,26 +67,6 @@ void CInput::Class(void)
 	U_Pointer(mpcNativeInput);
 	U_Unknown(CProgramInput, mcProgramInput);
 	U_Bool(mbReleaseAll);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CInput::Save(CObjectWriter* pcFile)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CInput::Load(CObjectReader* pcFile)
-{
-	return false;
 }
 
 

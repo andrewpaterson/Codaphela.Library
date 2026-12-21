@@ -469,7 +469,7 @@ void TestRefWindowScreenInput(void)
 		CInputDeviceDesc*		pcKeyboard;
 
 		cInput.Init();
-		pInput = OPMalloc<CInput>((CNativeInput*)NULL);
+		pInput = OTMalloc<CInput>((CNativeInput*)NULL);
 		AssertTrue(pInput->Read("../../../Libraries/WinInputLib/xml"));
 		apcBefore.Init();
 		pInput->GetDevices()->GetDevices(&apcBefore);

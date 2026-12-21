@@ -39,9 +39,6 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	CInputDataFormat*	Add(const char* szName);
 	CInputDataFormat*	Add(void);
 	CInputDataFormat*	Get(const char* szName);

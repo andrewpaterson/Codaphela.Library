@@ -754,7 +754,7 @@ public:
 		const char*		aszKeys[] = { "Left Shift", "Left Control", "Left Alt", "W", "I", "Z", "Y", "[", "]", "Space", "Cursor Up", "Escape" };
 
 		mpcComponentInput = NULL;
-		pInput = OPMalloc<CInput>((CNativeInput*)NULL);
+		pInput = OTMalloc<CInput>((CNativeInput*)NULL);
 		ORoot()->Add(pInput);
 		mpcInput = &pInput;
 		pcProgram = mpcInput->GetProgramInput();

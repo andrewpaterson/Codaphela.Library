@@ -46,9 +46,6 @@ public:
 	void		Class(void) override;
 	void		Free(void) override;
 
-	bool		Save(CObjectWriter* pcFile) override;
-	bool		Load(CObjectReader* pcFile) override;
-
 	void		Add(EPrimitiveType eType, const char* szName);
 	void		Done(void);
 	size		GetIndex(const char* szName);
