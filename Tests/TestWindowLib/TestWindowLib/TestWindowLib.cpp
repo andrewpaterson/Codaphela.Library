@@ -285,9 +285,7 @@ int __cdecl main(void)
 		TestDialog();
 #endif
 		TestForm();
-#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816: 15.9G cycles; passes given longer.
 		TestFileChooser();
-#endif
 		TestGoToDialog();
 		TestChooserPopup();
 		TestFindInFilesDialog();

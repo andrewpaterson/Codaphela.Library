@@ -511,11 +511,12 @@ void TestFileUtilRootDirectory(void)
 	AssertFalse(cFileUtil.IsRootDirectory(_FS_ "A" _FS_));
 	AssertFalse(cFileUtil.IsRootDirectory("A" _FS_));
 
-#ifdef _WIN32
-	AssertTrue(cFileUtil.IsRootDirectory("C:\\"));
-	AssertFalse(cFileUtil.IsRootDirectory("C:\\A"));
-	AssertFalse(cFileUtil.IsRootDirectory("C:\\A\\"));
-#endif // _WIN32
+#if defined(_WIN32) || defined(__LIBC65__)
+	//A 65 program's paths are the host's: a Windows host's have drives.
+	AssertTrue(cFileUtil.IsRootDirectory("C:" _FS_));
+	AssertFalse(cFileUtil.IsRootDirectory("C:" _FS_ "A"));
+	AssertFalse(cFileUtil.IsRootDirectory("C:" _FS_ "A" _FS_));
+#endif // _WIN32 || __LIBC65__
 
 	AssertFalse(cFileUtil.IsRootDirectory(""));
 }

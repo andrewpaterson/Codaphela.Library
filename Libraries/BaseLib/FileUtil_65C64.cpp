@@ -261,10 +261,17 @@ bool CFileUtil::IsAbsolutePath(const char* szPathName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The drive of a Windows host's path (D:/...), as Windows' own: a path
+// keeps its drive and its root's separator as it's collapsed, so D:/ is
+// a root.  0 for a Linux host's path or a relative one.
 //
 //////////////////////////////////////////////////////////////////////////
 char CFileUtil::GetDriveLetter(const char* szPathName)
 {
+	if ((szPathName[0] != '\0') && (szPathName[1] == ':'))
+	{
+		return szPathName[0];
+	}
 	return 0;
 }
 
