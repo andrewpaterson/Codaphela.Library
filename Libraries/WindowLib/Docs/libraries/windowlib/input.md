@@ -555,8 +555,6 @@ editor-paste-history), with a detached clipboard; LogiCim's checks test which co
 
 ## Not done
 
-- A subcircuit's keys following its rename isn't checked by LogiCim's checks (the keys are on the circuit, so they
-  should).
 - LogiCim's component chooser can't disable its Add Shortcut and Remove buttons on a library's row: buttons have no
   disabled look yet ([Components](components.md)).
 - The first capital typed after Shift lays the window out once, as the Shift press held back for a chord isn't a
