@@ -175,7 +175,7 @@ def check(vcxproj, big):
             errors.append('"%s" is in "%s": Log.txt goes in Output' % (include, f))
         elif f == 'Source':
             direct.append(include)
-    programs = kind in PROGRAM_TYPES
+    programs = kind in PROGRAM_TYPES or kind is None   #MSBuild's default ConfigurationType is Application.
     allowed = 1 if programs else 0
     if len(direct) > allowed:
         what = 'the one main file of a program or test' if programs else 'nothing (a library has no main file)'
