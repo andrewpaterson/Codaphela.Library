@@ -261,7 +261,6 @@
     <ClInclude Include="SafeArrayBlock.h" />
     <ClInclude Include="SafeLinkedListBlock.h" />
     <ClInclude Include="LinkedListTemplate.h" />
-    <ClInclude Include="LinkedListTemplateFreeList.h" />
     <ClInclude Include="ListBlock.h" />
     <ClInclude Include="ListTemplate.h" />
     <ClInclude Include="ListTemplateMinimal.h" />

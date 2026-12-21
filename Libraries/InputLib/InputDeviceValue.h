@@ -23,10 +23,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __INPUT_DEVICE_VALUE_H__
 #define __INPUT_DEVICE_VALUE_H__
 #include "BaseLib/ArrayTemplatePtr.h"
-#include "BaseLib/LinkedListTemplateFreeList.h"
+#include "BaseLib/LinkedListTemplate.h"
 #include "BaseLib/Chars.h"
-
-#define INPUT_VALUES_CHUNK_SIZE		4
 
 
 class CInputDevice;
@@ -64,7 +62,7 @@ public:
 };
 
 
-typedef CLinkedListTemplateFreeList<CInputDeviceValue>	CListInputDeviceValue;
+typedef CLinkedListTemplate<CInputDeviceValue>	CListInputDeviceValue;
 typedef CArrayTemplatePtr<CInputDeviceValue>	CArrayInputDeviceValuePtr;
 
 

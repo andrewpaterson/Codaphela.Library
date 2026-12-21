@@ -798,9 +798,6 @@
     <ClInclude Include="LinkedListTemplate.h">
       <Filter>Source\Data\LinkedList</Filter>
     </ClInclude>
-    <ClInclude Include="LinkedListTemplateFreeList.h">
-      <Filter>Source\Data\LinkedList</Filter>
-    </ClInclude>
     <ClInclude Include="LinkedListBlockAligned.h">
       <Filter>Source\Data\LinkedList</Filter>
     </ClInclude>

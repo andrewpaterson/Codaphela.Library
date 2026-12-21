@@ -19,7 +19,7 @@ The costs here were read from the code, not measured: they say what an operation
 | Usually a few elements, sometimes many | [`CArrayTemplateEmbedded`]`<M, I>`, [`CArrayTemplateEmbeddedPtr`], [`CArrayEmbeddedInt`] | No allocation while it holds `I` or fewer; an array after. | A fixed array with a count and an overflow test |
 | Elements that must stay at their address | [`CListTemplate`]`<M>` ([`CListBlock`]) | Elements in a [`CFreeList`]'s blocks and an array of pointers to them: by index is one more read than an array. | An array of pointers each allocated apart |
 | Elements of different sizes, in order | [`CListVariable`] | An array of pointer and size, the bytes in free lists by size. | |
-| Elements added and removed in the middle, pointers to the others kept | [`CLinkedListTemplate`]`<M>`; [`CLinkedListTemplateFreeList`]`<M>` when there are many | Two pointers an element.  One allocation an element, or a share of a free list's block. | `psNext` by hand |
+| Elements added and removed in the middle, pointers to the others kept | [`CLinkedListTemplate`]`<M>` | Two pointers an element.  One allocation an element. | `psNext` by hand |
 | First in, first out | [`CQueueTemplate`]`<M>` | An array and a front index; taking the front is amortised O(1). | Removing element 0 of an array each time |
 | The smallest first | [`BinaryHeapPush`], [`BinaryHeapPop`] on a [`CArrayTemplate`] | O(log n) each, no memory of its own. | Sorting after every add |
 | Kept sorted, searched | [`CArrayTemplate`] with [`CArrayBlockBase::InsertIntoSorted`] and [`CArrayBlockBase::FindInSorted`] | A binary search; an insert moves what follows.  Good when it is read far more than it is added to. | |
@@ -188,7 +188,6 @@ row, and its place above, when it is written.
 | [`CLinkedListBlock`] | Use | a linked list of elements whose size is given when it is made |
 | [`CLinkedListBlockAligned`] | Unused | only its tests use it |
 | [`CLinkedListTemplate`] | Use | a linked list: elements added and removed in the middle while pointers to the others are held |
-| [`CLinkedListTemplateFreeList`] | Use | [`CLinkedListTemplate`] with its nodes from a [`CFreeList`], not one allocation each |
 | [`CListBlock`] | Use | elements that stay where they are, found by index; untyped |
 | [`CListCharsMinimal`] | Unused | only its tests use it |
 | [`CListTemplate`] | Use | [`CListBlock`] typed |

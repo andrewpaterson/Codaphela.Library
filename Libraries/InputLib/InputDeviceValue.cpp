@@ -95,7 +95,7 @@ void CInputDeviceValue::Init(CInputDevice* pcDevice, CInputSourceDesc* pcSource,
 //////////////////////////////////////////////////////////////////////////
 void CInputDeviceValues::Init(void)
 {
-	mlcValues.Init(INPUT_VALUES_CHUNK_SIZE);
+	mlcValues.Init();
 	miTick = -1;
 }
 
@@ -144,7 +144,7 @@ void CInputDeviceValues::SetTick(int64 iTick)
 void CInputDeviceValues::Clear(void)
 {
 	mlcValues.Kill();
-	mlcValues.Init(INPUT_VALUES_CHUNK_SIZE);
+	mlcValues.Init();
 }
 
 
