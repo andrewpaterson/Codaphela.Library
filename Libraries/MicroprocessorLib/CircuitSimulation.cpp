@@ -285,6 +285,7 @@ bool CCircuitSimulation::RunToTime(int64 iTimeForward) { return mcTimeline.RunTo
 bool CCircuitSimulation::RemoveEvent(CEvent* pcEvent) { return mcTimeline.Remove(pcEvent); }
 int64 CCircuitSimulation::GetID(void) const { return miID; }
 const char* CCircuitSimulation::GetName(void) const { return mszName.Text(); }
+void CCircuitSimulation::SetName(const char* szName) { mszName.Set(szName); }
 CSubcircuitTopSimulation* CCircuitSimulation::GetSubcircuitTopSimulation(void) const { return mpcSubcircuitTopSimulation; }
 size CCircuitSimulation::NumInstanceSimulations(void) const { return mapcInstanceSimulations.NumElements(); }
 CSubcircuitInstanceSimulation* CCircuitSimulation::GetInstanceSimulation(size uiIndex) { return (CSubcircuitInstanceSimulation*)mapcInstanceSimulations.SafeGetPtr(uiIndex); }

@@ -90,6 +90,7 @@ public:
 	bool							RemoveEvent(CEvent* pcEvent);
 	int64							GetID(void) const;
 	const char*						GetName(void) const override;
+	void							SetName(const char* szName);
 	void							AppendDescription(CChars* psz);
 	CSubcircuitTopSimulation*		GetSubcircuitTopSimulation(void) const;
 	size							NumInstanceSimulations(void) const;

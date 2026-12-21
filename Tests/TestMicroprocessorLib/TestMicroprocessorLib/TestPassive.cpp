@@ -55,6 +55,11 @@ void TestPassiveCircuitSimulation(void)
 	pUnnamed->AppendDescription(&sz);
 	AssertString("7", sz.Text());
 	sz.Clear();
+	pUnnamed->SetName("Renamed");
+	AssertString("Renamed", pUnnamed->GetName());
+	pUnnamed->AppendDescription(&sz);
+	AssertString("Renamed (7)", sz.Text());
+	sz.Clear();
 
 	pcTop = pSimulation->GetSubcircuitTopSimulation();
 	AssertTrue(pcTop->IsTop());
