@@ -1,6 +1,6 @@
 Status: in progress 2026-12-21 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the user, 2026-12-21: "Build all of the schema steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  The schema's steps, 1 to 15 of the build order (below), are built; the evolver's, 16 to 30, aren't started
 Next: the evolver, build order steps 16 to 30, when the user says to build them
-Waiting on the user: a go for the evolver
+Waiting on the user: a go for the evolver; B4, StandardLib no longer compiling for the 65 (open)
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
 =====================================================================================
@@ -1083,3 +1083,15 @@ B3. Files of one object each, asked 2026-12-21.  CMultiFileObjectWriter writes e
     CObjectReaderSimpleDisk the one in its directory.  So these files now carry their Save blocks too, and a Load that
     reads short of its block is read, the rest passed over, as in a chunk file; the five Input files of
     TestObjectGraphSerialiser are written again, the same on 32 and 64 bits]
+
+B4. Open: StandardLib no longer compiles for the 65, found 2026-12-21 (by the filters session, checking its own
+    change).  Step 5 (8a79f58c1) added FullClassName.h, whose partial specialisation for any class template,
+    template<template<class...> class T, class... A> struct SFullClassName<T<A...>>, defines its Append outside the
+    class (line 96, void SFullClassName<T<A...>>::Append(CChars* psz)).  MSVC takes it and it is valid C++, but the
+    HCP65 compiler stops there, "FullClassName.h (96, 20): Expected ')'", at the '<' after SFullClassName; the
+    declaration at line 55 is read.  So whatever compiles StandardLib for the W65C816 fails: hcp65build of ModPlay,
+    TestCppCompiler65Lib (5 of 273271: TestCPP65GeneratorAllStandardLib, and four of TestCPPW65C816Interprocedural's
+    array layers checks) and TestHCP65Lib (37 of 62508: each kernal test whose program links StandardLib, and the
+    KernalWindow tests after them).  The Lib65 suites weren't run, but compile StandardLib too.  (a) Make the compiler
+    read an out-of-class member definition of a partial specialisation like this, with a TestCppCompilerLib test.
+    (b) Define Append inside the struct, the compiler's gap noted in its compliance plan.  Not chosen yet.
