@@ -12,6 +12,7 @@
 #include "BaseLib/IndexPrimitiveTemplate.h"
 #include "BaseLib/IndexPrimitiveBlock.h"
 #include "BaseLib/IndexStringBlock.h"
+#include "BaseLib/IndexMapIterator.h"
 #include "BaseLib/FileBasic.h"
 #include "TestLib/Words.h"
 #include "TestLib/Assert.h"
@@ -805,6 +806,66 @@ void TestIndexBlockStringBlock(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestIndexBlockMapIterator(void)
+{
+	CIndexBlock			cIndex;
+	CIndexMapAccess		cAccess;
+	CIndexMapIterator	cIter;
+	CMapIterator*		pcIter;
+	char*				szData;
+	size				uiDataSize;
+	size				uiKeySize;
+	char				acKey[64];
+
+	cIndex.Init();
+	cAccess.Init(&cIndex);
+
+	cIter.Init(&cIndex);
+	AssertNull(cIter.Iterate());
+	cIter.Kill();
+
+	cAccess.PutStringString("Retro", "Evolved");
+	cAccess.PutStringString("ABC", "XYZ");
+	cAccess.PutStringString("Blame", "Canada");
+
+	//The index's order, each key copied into the room given and its size returned.
+	cIter.Init(&cIndex);
+	memset(acKey, 0, 64);
+	szData = (char*)cIter.Iterate(&uiDataSize, acKey, &uiKeySize, 64);
+	AssertString("XYZ", szData);
+	AssertSize(4, uiDataSize);
+	AssertSize(3, uiKeySize);
+	AssertString("ABC", acKey);
+	memset(acKey, 0, 64);
+	szData = (char*)cIter.Iterate(&uiDataSize, acKey, &uiKeySize, 64);
+	AssertString("Canada", szData);
+	AssertSize(5, uiKeySize);
+	AssertString("Blame", acKey);
+	memset(acKey, 0, 64);
+	szData = (char*)cIter.Iterate(&uiDataSize, acKey, &uiKeySize, 64);
+	AssertString("Evolved", szData);
+	AssertString("Retro", acKey);
+	AssertNull(cIter.Iterate());
+	cIter.Kill();
+
+	//Made by the index's access, and used as a CMapIterator.
+	pcIter = cAccess.CreateIterator();
+	AssertNotNull(pcIter);
+	AssertString("XYZ", (char*)pcIter->Iterate());
+	AssertString("Canada", (char*)pcIter->Iterate());
+	AssertString("Evolved", (char*)pcIter->Iterate());
+	AssertNull(pcIter->Iterate());
+	cAccess.FreeIterator(pcIter);
+
+	cAccess.Kill();
+	cIndex.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestIndexBlock(void)
 {
 	BeginTests();
@@ -823,6 +884,7 @@ void TestIndexBlock(void)
 	TestIndexBlockPrimitiveTemplate();
 	TestIndexBlockPrimitiveBlock();
 	TestIndexBlockStringBlock();
+	TestIndexBlockMapIterator();
 
 	DataOrderersKill();
 	MemoryKill();

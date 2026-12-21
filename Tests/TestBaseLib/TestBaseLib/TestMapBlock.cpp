@@ -854,12 +854,15 @@ void TestMapBlockMapIterator(void)
 	AssertString("Canada", szData);
 	cIter.Kill();
 
-	//Made by the map's access as a CMapIterator.  CMapIterator declares Iterate private, so it is called on the
-	//class made.
+	//Made by the map's access, and used as a CMapIterator.
 	pcIter = cAccess.CreateIterator();
 	AssertNotNull(pcIter);
-	szData = (char*)((CMapMapIterator*)pcIter)->Iterate();
+	szData = (char*)pcIter->Iterate(&uiDataSize);
 	AssertString("XYZ", szData);
+	AssertSize(4, uiDataSize);
+	AssertString("Canada", (char*)pcIter->Iterate());
+	AssertString("Evolved", (char*)pcIter->Iterate());
+	AssertNull(pcIter->Iterate());
 	cAccess.FreeIterator(pcIter);
 
 	cAccess.Kill();

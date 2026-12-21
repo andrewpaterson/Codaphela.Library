@@ -34,12 +34,12 @@ void* CIndexMapIterator::Iterate(size* puiDataSize, void* pvDestKey, size* puiKe
 
 	if (mbStarted)
 	{
-		bResult = mpcIndex->StartIteration(&msIter, &pvData, puiDataSize, pvDestKey, puiKeySize, uiMaxKeySize);
+		bResult = mpcIndex->Iterate(&msIter, &pvData, puiDataSize, pvDestKey, puiKeySize, uiMaxKeySize);
 	}
 	else
 	{
 		mbStarted = true;
-		bResult = mpcIndex->Iterate(&msIter, &pvData, puiDataSize, pvDestKey, puiKeySize, uiMaxKeySize);
+		bResult = mpcIndex->StartIteration(&msIter, &pvData, puiDataSize, pvDestKey, puiKeySize, uiMaxKeySize);
 	}
 
 	if (bResult)

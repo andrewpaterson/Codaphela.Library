@@ -7,6 +7,7 @@
 
 class CMapIterator : public CKillable
 {
+public:
 	virtual void*	Iterate(size* piDataSize = NULL, void* pvDestKey = NULL, size* puiKeySize = NULL, size uiMaxKeySize = 0) =0;
 };
 
