@@ -63,13 +63,13 @@ static Ptr<CWindow> NewRedrawTestWindow(CWaitTestRefWindowFactory* pcFactory, SR
 		psData->aiLayouts[i] = -1;
 		psData->aiTicks[i] = -1;
 	}
-	psData->pTick = OMalloc<CCountingTick>(iRequests, uiRequestMilliseconds, -1);
-	pWindow = OMallocHeldByRoot<CWindow>("Redraw Window", pcFactory, psData->pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+	psData->pTick = OTMalloc<CCountingTick>(iRequests, uiRequestMilliseconds, -1);
+	pWindow = OTMallocHeldByRoot<CWindow>("Redraw Window", pcFactory, psData->pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 	pWindow->SetMaxFramesPerSecond(uiFramesPerSecond);
 	pWindow->SetCheckLayoutCache(false);  //It would lay out every paint.
-	pFill = OMalloc<CFillContainer>(pWindow);
+	pFill = OTMalloc<CFillContainer>(pWindow);
 	pWindow->SetContainer(pFill);
-	psData->pCounter = OMalloc<CLayoutCountComponent>(pWindow);
+	psData->pCounter = OTMalloc<CLayoutCountComponent>(pWindow);
 	pFill->AddComponent(psData->pCounter);
 	return pWindow;
 }
@@ -122,7 +122,7 @@ void TestWindowRedrawIdle(void)
 	SRedrawTestData					sData;
 	char							szDirectory[] = "Output" _FS_ "WindowRedraw";
 
-	pFactory = OMalloc<CWaitTestRefWindowFactory>(&gcMemoryAllocator, 64, 32, szDirectory, StopAtFirstWait, &sData);
+	pFactory = OTMalloc<CWaitTestRefWindowFactory>(&gcMemoryAllocator, 64, 32, szDirectory, StopAtFirstWait, &sData);
 	{
 		Ptr<CWindow>	pWindow;
 
@@ -175,7 +175,7 @@ void TestWindowRedrawFrameRate(void)
 	SRedrawTestData					sData;
 	char							szDirectory[] = "Output" _FS_ "WindowRedraw";
 
-	pFactory = OMalloc<CWaitTestRefWindowFactory>(&gcMemoryAllocator, 64, 32, szDirectory, InvalidateThenWait, &sData);
+	pFactory = OTMalloc<CWaitTestRefWindowFactory>(&gcMemoryAllocator, 64, 32, szDirectory, InvalidateThenWait, &sData);
 	{
 		Ptr<CWindow>	pWindow;
 
@@ -235,7 +235,7 @@ void TestWindowRedrawRequestTick(void)
 	SRedrawTestData					sData;
 	char							szDirectory[] = "Output" _FS_ "WindowRedraw";
 
-	pFactory = OMalloc<CWaitTestRefWindowFactory>(&gcMemoryAllocator, 64, 32, szDirectory, SleepUntilIdle, &sData);
+	pFactory = OTMalloc<CWaitTestRefWindowFactory>(&gcMemoryAllocator, 64, 32, szDirectory, SleepUntilIdle, &sData);
 	{
 		Ptr<CWindow>	pWindow;
 
@@ -317,7 +317,7 @@ void TestWindowRedrawInput(void)
 	char							szDirectory[] = "Output" _FS_ "WindowRedraw";
 	SInt32Vec2						sSize;
 
-	pFactory = OMalloc<CWaitTestRefWindowFactory>(&gcMemoryAllocator, 64, 32, szDirectory, GiveInputs, &sData);
+	pFactory = OTMalloc<CWaitTestRefWindowFactory>(&gcMemoryAllocator, 64, 32, szDirectory, GiveInputs, &sData);
 	{
 		Ptr<CWindow>	pWindow;
 
@@ -376,7 +376,7 @@ void TestWindowRedrawContinuous(void)
 	SRedrawTestData					sData;
 	char							szDirectory[] = "Output" _FS_ "WindowRedraw";
 
-	pFactory = OMalloc<CWaitTestRefWindowFactory>(&gcMemoryAllocator, 64, 32, szDirectory, SleepUntilIdle, &sData);
+	pFactory = OTMalloc<CWaitTestRefWindowFactory>(&gcMemoryAllocator, 64, 32, szDirectory, SleepUntilIdle, &sData);
 	{
 		Ptr<CWindow>	pWindow;
 
@@ -407,14 +407,14 @@ void TestWindowRedrawPresentBeforePaint(void)
 	Ptr<CWinRefWindowFactory>	pFactory;
 	char						szDirectory[] = "Output" _FS_ "WindowRedraw";
 
-	pFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, szDirectory);
+	pFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, szDirectory);
 	{
 		Ptr<CWindow>			pWindow;
 		Ptr<CCountingTick>		pTick;
 		CPointer				pNull;
 
-		pTick = OMalloc<CCountingTick>(0, 0, -1);
-		pWindow = OMallocHeldByRoot<CWindow>("Present Window", &pFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTick = OTMalloc<CCountingTick>(0, 0, -1);
+		pWindow = OTMallocHeldByRoot<CWindow>("Present Window", &pFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		AssertFalse(pWindow->GetNativeWindow()->Present());
 		pWindow->Paint();
 		AssertTrue(pWindow->GetNativeWindow()->Present());
@@ -438,7 +438,7 @@ void TestWindowRedrawLayoutCache(void)
 	SRedrawTestData					sData;
 	char							szDirectory[] = "Output" _FS_ "WindowRedraw";
 
-	pFactory = OMalloc<CWaitTestRefWindowFactory>(&gcMemoryAllocator, 64, 32, szDirectory, (WaitTestScript)NULL, (void*)NULL);
+	pFactory = OTMalloc<CWaitTestRefWindowFactory>(&gcMemoryAllocator, 64, 32, szDirectory, (WaitTestScript)NULL, (void*)NULL);
 	{
 		Ptr<CWindow>					pWindow;
 		Ptr<CLayoutCountComponent>		pCounter;
@@ -471,7 +471,7 @@ void TestWindowRedrawLayoutCache(void)
 		AssertInt(3, pCounter->miLayouts);
 
 		//Children added and removed.
-		pOther = OMalloc<CLayoutCountComponent>(pWindow);
+		pOther = OTMalloc<CLayoutCountComponent>(pWindow);
 		pFill->AddComponent(pOther);
 		pWindow->Paint();
 		AssertInt(4, pCounter->miLayouts);
@@ -489,7 +489,7 @@ void TestWindowRedrawLayoutCache(void)
 
 		//A component's setter: a label's text changes its size.
 		pFont = ReadLabelFont();
-		pLabel = OMalloc<CLabel>(pWindow, pFont, "Hello");
+		pLabel = OTMalloc<CLabel>(pWindow, pFont, "Hello");
 		pFill->AddComponent(pLabel);
 		pWindow->Paint();
 		AssertInt(8, pCounter->miLayouts);
@@ -501,7 +501,7 @@ void TestWindowRedrawLayoutCache(void)
 		AssertInt(10, pCounter->miLayouts);
 
 		//Popups opened and closed.
-		pOther = OMalloc<CLayoutCountComponent>(pWindow);
+		pOther = OTMalloc<CLayoutCountComponent>(pWindow);
 		pWindow->OpenPopup(pOther, SInt32Vec2(2, 2), pCounter);
 		pWindow->Paint();
 		AssertInt(11, pCounter->miLayouts);

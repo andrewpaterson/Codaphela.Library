@@ -39,7 +39,7 @@ extern bool gbLogPointer;
 //A pointer to an object that the object knows about: assigning one adds it to the object's froms and moving it away removes it.
 //CPointer (and friends) are a field of a CObject (declared in its Class()) or, briefly, a local variable on the stack; nowhere else.
 //The root (ORoot()) is the source of memory management: objects are held by objects reachable from it, through a CObject's pointer fields
-//and collections (CArrayObject, CSetObject, CMapObject, CIndexObject).  An object with no more natural holder (a dialog, say) is OMalloc'd
+//and collections (CArrayObject, CSetObject, CMapObject, CIndexObject).  An object with no more natural holder (a dialog, say) is OPMalloc'd
 //and added to the root, and removed from the root when it is time to destroy it.  A class that holds a CPointer, an object or a collection
 //must itself be a CObject, even when it is on the stack.  Stack pointers are for using objects, not keeping them: they shouldn't live long
 //(nor should CObjects on the stack, which are only brief helpers or factories).

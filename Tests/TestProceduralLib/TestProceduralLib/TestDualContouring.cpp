@@ -55,7 +55,7 @@ void TestDualContouringBox(void)
 	int				i;
 
 	TestDualContouringTurnedBox(&sBox);
-	pBox = OMalloc<CBox>(&sBox);
+	pBox = OPMalloc<CBox>(&sBox);
 	pMesh = DualContouringMesh(&pBox, 0.25f);
 	AssertInt(0, CountMeshOpenEdges(&pMesh));
 	AssertInt(2, MeshEulerCharacteristic(&pMesh));
@@ -105,8 +105,8 @@ void TestDualContouringBoxNormals(void)
 	int					iAxis;
 
 	TestDualContouringTurnedBox(&sBox);
-	pBox = OMalloc<CBox>(&sBox);
-	pEditor = OMalloc<CMeshEditor>(DualContouringMesh(&pBox, 0.25f));
+	pBox = OPMalloc<CBox>(&sBox);
+	pEditor = OPMalloc<CMeshEditor>(DualContouringMesh(&pBox, 0.25f));
 	pEditor->AddModifier<CMeshFlatFaces>();
 	pEditor->AddModifier<CMeshMergeNormals>(0.5236f);
 	pMesh = pEditor->GetOutput();
@@ -142,8 +142,8 @@ void TestDualContouringBoxNormals(void)
 	AssertTrue(iAcross < (iTotal / 20));
 
 	sCentre.Init(0.1f, 0.2f, 0.3f);
-	pSphere = OMalloc<CSphere>(&sCentre, 2.0f);
-	pEditor = OMalloc<CMeshEditor>(DualContouringMesh(&pSphere, 0.25f));
+	pSphere = OPMalloc<CSphere>(&sCentre, 2.0f);
+	pEditor = OPMalloc<CMeshEditor>(DualContouringMesh(&pSphere, 0.25f));
 	pEditor->AddModifier<CMeshFlatFaces>();
 	pEditor->AddModifier<CMeshMergeNormals>(0.5236f);
 	pMesh = pEditor->GetOutput();
@@ -173,7 +173,7 @@ void TestDualContouringCylinder(void)
 	sAxis.Init(0, 0, 1);
 	sStart.Init(0.05f, 0.07f, -1.37f);
 	sEnd = sStart + (sAxis * 2.83f);
-	pCylinder = OMalloc<CCylinder>(&sAxis, &sStart, 1.3f, 2.83f);
+	pCylinder = OPMalloc<CCylinder>(&sAxis, &sStart, 1.3f, 2.83f);
 	pMesh = DualContouringMesh(&pCylinder, 0.25f);
 	AssertInt(0, CountMeshOpenEdges(&pMesh));
 	AssertInt(2, MeshEulerCharacteristic(&pMesh));
@@ -221,9 +221,9 @@ void TestDualContouringSeam(void)
 	sStart.Init(0.1f, 0.05f, -0.5f);
 	sSeam.Init(0.1f, 0.05f, 0.2f);
 
-	pUnion = OMalloc<CShapeUnion>();
-	pUnion->Add(OMalloc<CBox>(&sBox));
-	pUnion->Add(OMalloc<CCylinder>(&sAxis, &sStart, 0.7f, 1.6f));
+	pUnion = OPMalloc<CShapeUnion>();
+	pUnion->Add(OPMalloc<CBox>(&sBox));
+	pUnion->Add(OPMalloc<CCylinder>(&sAxis, &sStart, 0.7f, 1.6f));
 	pMesh = DualContouringMesh(&pUnion, 0.25f);
 	AssertInt(0, CountMeshOpenEdges(&pMesh));
 	AssertInt(2, MeshEulerCharacteristic(&pMesh));
@@ -253,7 +253,7 @@ void TestDualContouringSphere(void)
 	SFloat32Vec3	sCentre;
 
 	sCentre.Init(0.1f, 0.2f, 0.3f);
-	pSphere = OMalloc<CSphere>(&sCentre, 2.0f);
+	pSphere = OPMalloc<CSphere>(&sCentre, 2.0f);
 	pMesh = DualContouringMesh(&pSphere, 0.25f);
 	AssertInt(0, CountMeshOpenEdges(&pMesh));
 	AssertInt(2, MeshEulerCharacteristic(&pMesh));
@@ -287,9 +287,9 @@ void TestDualContouringGyroid(void)
 	int						iFacingIn;
 
 	sCentre.Init(0.05f, -0.1f, 0.15f);
-	pSphere = OMalloc<CSphere>(&sCentre, 3.0f);
-	pGyroid = OMalloc<CTestGyroid>(2.0f);
-	pShape = OMalloc<CShapeIntersection>();
+	pSphere = OPMalloc<CSphere>(&sCentre, 3.0f);
+	pGyroid = OPMalloc<CTestGyroid>(2.0f);
+	pShape = OPMalloc<CShapeIntersection>();
 	pShape->Add(pSphere);
 	pShape->Add(pGyroid);
 	pMesh = DualContouringMesh(&pShape, 0.2f);

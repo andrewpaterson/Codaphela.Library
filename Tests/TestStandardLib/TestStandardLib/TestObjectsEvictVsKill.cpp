@@ -36,10 +36,10 @@ void TestObjectsEvictVsKillUserEvictAfterSave(EIndexWriteThrough eWriteThrough)
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 
-	pTest1a = OMalloc<CTestObject>(&sFreeNotifier1a);
+	pTest1a = OPMalloc<CTestObject>(&sFreeNotifier1a);
 	pRoot = ORoot();
 	pRoot->Add(pTest1a);
-	pTest1b = OMalloc<CTestObject>(&sFreeNotifier1b);
+	pTest1b = OPMalloc<CTestObject>(&sFreeNotifier1b);
 	pTest1a->mpTest = pTest1b;
 	AssertLong(eWriteThrough == IWT_No ? 0LL : 3LL , pcDatabase->NumIndices());
 	AssertLong(4, gcObjects.NumMemoryIndexes());

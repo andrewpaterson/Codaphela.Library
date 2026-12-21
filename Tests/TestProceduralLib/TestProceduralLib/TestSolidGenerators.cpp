@@ -50,7 +50,7 @@ void TestSolidFlat(void)
 	SSolidSample	sResult;
 	SFloat32Vec3	sPoint;
 
-	pFlat = OMalloc<CSolidFlat>(Set32BitColour((uint8)255, (uint8)102, (uint8)51));
+	pFlat = OPMalloc<CSolidFlat>(Set32BitColour((uint8)255, (uint8)102, (uint8)51));
 	sPoint.Init(3.5f, -2.0f, 100.0f);
 	pFlat->Sample(&sPoint, &sPoint, 4.0f, &sResult);
 	AssertFloat(1.0f, sResult.sColour.x, 6);
@@ -64,7 +64,7 @@ void TestSolidFlat(void)
 	sSample.fShine = 0.5f;
 	sSample.fGloss = 0.75f;
 	sSample.fGlow = 1.0f;
-	pFlat = OMalloc<CSolidFlat>(&sSample);
+	pFlat = OPMalloc<CSolidFlat>(&sSample);
 	pFlat->Sample(&sPoint, &sPoint, 0.0f, &sResult);
 	AssertFloat(0.25f, sResult.Value(), 6);
 	AssertFloat(0.25f, sResult.fHeight, 6);
@@ -90,7 +90,7 @@ void TestSolidGradient(void)
 	SFloat32Vec3		sX;
 	SFloat32Vec3		sY;
 
-	pGradient = OMalloc<CSolidGradient>(SG_Plane, SR_Once);
+	pGradient = OPMalloc<CSolidGradient>(SG_Plane, SR_Once);
 	AssertSolidValue(0.0f, pGradient, -3.0f, 5.0f, 7.0f, 0.0f, 6);
 	AssertSolidValue(0.25f, pGradient, 0.25f, 5.0f, 7.0f, 0.0f, 6);
 	AssertSolidValue(1.0f, pGradient, 2.5f, 5.0f, 7.0f, 0.0f, 6);
@@ -105,14 +105,14 @@ void TestSolidGradient(void)
 	AssertSolidValue(0.5f, pGradient, 0.0f, 5.0f, 7.0f, 0.0f, 5);
 	TextureGallery("GradientPlaneOnce", pGradient);
 
-	pGradient = OMalloc<CSolidGradient>(SG_Plane, SR_Saw);
+	pGradient = OPMalloc<CSolidGradient>(SG_Plane, SR_Saw);
 	AssertSolidValue(0.25f, pGradient, 0.25f, 0.0f, 0.0f, 0.0f, 6);
 	AssertSolidValue(0.75f, pGradient, 3.75f, 0.0f, 0.0f, 0.0f, 5);
 	AssertSolidValue(0.75f, pGradient, -0.25f, 0.0f, 0.0f, 0.0f, 6);
 	AssertSolidValue(0.5f, pGradient, 2.0f, 0.0f, 0.0f, 0.5f, 5);  //0.75 to 1 then 0 to 0.25.
 	AssertSolidValue(0.5f, pGradient, 2.3f, 0.0f, 0.0f, 20.0f, 3);
 
-	pGradient = OMalloc<CSolidGradient>(SG_Plane, SR_Wave);
+	pGradient = OPMalloc<CSolidGradient>(SG_Plane, SR_Wave);
 	AssertSolidValue(0.0f, pGradient, 3.0f, 0.0f, 0.0f, 0.0f, 6);
 	AssertSolidValue(0.5f, pGradient, 3.25f, 0.0f, 0.0f, 0.0f, 5);
 	AssertSolidValue(1.0f, pGradient, 3.5f, 0.0f, 0.0f, 0.0f, 5);
@@ -122,7 +122,7 @@ void TestSolidGradient(void)
 	AssertSolidValue(0.5f, pGradient, 3.1f, 0.0f, 0.0f, 20.0f, 3);
 	TextureGallery("GradientPlaneWave", pGradient);
 
-	pGradient = OMalloc<CSolidGradient>(SG_Axis, SR_Saw);
+	pGradient = OPMalloc<CSolidGradient>(SG_Axis, SR_Saw);
 	AssertSolidValue(0.0f, pGradient, 0.0f, 9.0f, 0.0f, 0.0f, 6);  //On the axis, up.
 	AssertSolidValue(0.5f, pGradient, 0.3f, 9.0f, 0.4f, 0.0f, 5);
 	AssertSolidValue(0.5f, pGradient, -3.0f, -2.0f, 4.0f, 0.5f, 4);  //Five from the axis: a saw's fall.
@@ -133,7 +133,7 @@ void TestSolidGradient(void)
 	AssertSolidValue(0.5f, pGradient, -0.925f, 0.0f, 0.0f, 0.0f, 4);
 	TextureGallery("GradientAxisSaw", pGradient);
 
-	pGradient = OMalloc<CSolidGradient>(SG_Point, SR_Wave);
+	pGradient = OPMalloc<CSolidGradient>(SG_Point, SR_Wave);
 	AssertSolidValue(0.0f, pGradient, 0.0f, 0.0f, 0.0f, 0.0f, 6);
 	AssertSolidValue(1.0f, pGradient, 0.0f, 2.1f, 2.8f, 0.0f, 4);  //Three and a half away.
 	AssertSolidValue(0.0f, pGradient, 2.0f, 3.0f, 6.0f, 0.0f, 4);  //Seven.
@@ -158,7 +158,7 @@ void TestSolidNoise(void)
 	sPoint.Init(1.25f, -2.75f, 3.5f);
 	sHalf = sPoint * 0.5f;
 
-	pNoise = OMalloc<CSolidNoise>(FN_Sum, 4, 1);
+	pNoise = OPMalloc<CSolidNoise>(FN_Sum, 4, 1);
 	AssertSolidValue(0.5f + (0.5f * FractalNoise(FN_Sum, &sPoint, 1, 4, 0.0f)), pNoise, sPoint.x, sPoint.y, sPoint.z, 0.0f, 6);
 	AssertSolidValue(0.5f + (0.5f * FractalNoise(FN_Sum, &sPoint, 1, 4, 0.5f)), pNoise, sPoint.x, sPoint.y, sPoint.z, 0.5f, 6);
 	AssertSolidValue(0.5f, pNoise, sPoint.x, sPoint.y, sPoint.z, 10.0f, 6);
@@ -170,12 +170,12 @@ void TestSolidNoise(void)
 	pNoise->Place(&sOrigin, &sX, &sY, 2.0f);
 	AssertSolidValue(0.5f + (0.5f * FractalNoise(FN_Sum, &sHalf, 1, 4, 0.25f)), pNoise, sPoint.x, sPoint.y, sPoint.z, 0.5f, 6);
 
-	pNoise = OMalloc<CSolidNoise>(FN_Turbulence, 4, 1);
+	pNoise = OPMalloc<CSolidNoise>(FN_Turbulence, 4, 1);
 	AssertSolidValue(FractalNoise(FN_Turbulence, &sPoint, 1, 4, 0.0f), pNoise, sPoint.x, sPoint.y, sPoint.z, 0.0f, 6);
 	pNoise->Place(&sOrigin, &sX, &sY, 0.5f);
 	TextureGallery("NoiseTurbulence", pNoise);
 
-	pNoise = OMalloc<CSolidNoise>(FN_Ridged, 4, 1);
+	pNoise = OPMalloc<CSolidNoise>(FN_Ridged, 4, 1);
 	AssertSolidValue(FractalNoise(FN_Ridged, &sPoint, 1, 4, 0.0f), pNoise, sPoint.x, sPoint.y, sPoint.z, 0.0f, 6);
 	pNoise->Place(&sOrigin, &sX, &sY, 0.5f);
 	TextureGallery("NoiseRidged", pNoise);
@@ -205,18 +205,18 @@ void TestSolidCells(void)
 	sX.Init(1, 0, 0);
 	sY.Init(0, 1, 0);
 
-	pCells = OMalloc<CSolidCells>(SC_Nearest, 1);
+	pCells = OPMalloc<CSolidCells>(SC_Nearest, 1);
 	AssertSolidValue(sNoise.fNearest, pCells, sPoint.x, sPoint.y, sPoint.z, 0.0f, 6);
 	AssertSolidValue(sWide.fNearest, pCells, sPoint.x, sPoint.y, sPoint.z, 0.5f, 6);
 	pCells->Place(&sOrigin, &sX, &sY, 0.25f);
 	TextureGallery("CellsNearest", pCells);
 
-	pCells = OMalloc<CSolidCells>(SC_Edge, 1);
+	pCells = OPMalloc<CSolidCells>(SC_Edge, 1);
 	AssertSolidValue(sNoise.fSecond - sNoise.fNearest, pCells, sPoint.x, sPoint.y, sPoint.z, 0.0f, 6);
 	pCells->Place(&sOrigin, &sX, &sY, 0.25f);
 	TextureGallery("CellsEdge", pCells);
 
-	pCells = OMalloc<CSolidCells>(SC_Cell, 1);
+	pCells = OPMalloc<CSolidCells>(SC_Cell, 1);
 	AssertSolidValue(sNoise.fCell, pCells, sPoint.x, sPoint.y, sPoint.z, 0.0f, 6);
 	AssertSolidValue(0.5f, pCells, sPoint.x, sPoint.y, sPoint.z, 10.0f, 6);
 	pCells->Place(&sOrigin, &sX, &sY, 0.25f);

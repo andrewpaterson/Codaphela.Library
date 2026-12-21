@@ -55,7 +55,7 @@ void TestImageCelsFileWriteRead(void)
 	pacImageCels = cImageDivider.GetDestImageCels();
 	AssertSize(6, pacImageCels->NumElements());
 
-	pImageCel = ONMalloc<CImageCel>("MakiWalk/Whole", pImage, 2, 3, 40, 50, 1, 2, 3, 4, SUB_IMAGE_ALIGNMENT_RIGHT | SUB_IMAGE_ALIGNMENT_BOTTOM);
+	pImageCel = OPNMalloc<CImageCel>("MakiWalk/Whole", pImage, 2, 3, 40, 50, 1, 2, 3, 4, SUB_IMAGE_ALIGNMENT_RIGHT | SUB_IMAGE_ALIGNMENT_BOTTOM);
 	pacImageCels->Add(pImageCel);
 	pImageCel = NULL;
 

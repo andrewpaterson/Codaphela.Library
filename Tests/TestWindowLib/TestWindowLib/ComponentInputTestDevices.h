@@ -26,7 +26,7 @@ public:
 		Ptr<CInput>		pInput;
 
 		mpcComponentInput = NULL;
-		pInput = OMalloc<CInput>((CNativeInput*)NULL);
+		pInput = OPMalloc<CInput>((CNativeInput*)NULL);
 		ORoot()->Add(pInput);
 		mpcInput = &pInput;
 

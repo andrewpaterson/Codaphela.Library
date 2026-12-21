@@ -51,15 +51,15 @@ void TestChunkFileObjectWriterSerialised(void)
 		AssertTrue(cFileUtil.RemoveDir("Output" _FS_ "ChunkFileObjectWriter"));
 		AssertTrue(cFileUtil.TouchDir("Output" _FS_ "ChunkFileObjectWriter" _FS_ "Test"));
 
-		pcObject1 = ONMalloc<CTestWithArray>("Base/Level 1/Warning", "Talking Clock", 17);
+		pcObject1 = OPNMalloc<CTestWithArray>("Base/Level 1/Warning", "Talking Clock", 17);
 
-		pcObject2 = OMalloc<CTestInteger>(2, 9, 937);
+		pcObject2 = OPMalloc<CTestInteger>(2, 9, 937);
 		pcObject1->Add(pcObject2);
 
-		pcObject3 = OMalloc<CTestInteger>(3, 7321, 7);
+		pcObject3 = OPMalloc<CTestInteger>(3, 7321, 7);
 		pcObject1->Add(pcObject3);
 
-		pcObject4 = OMalloc<CTestInteger>(0xab, 0xbc, 0xcd);
+		pcObject4 = OPMalloc<CTestInteger>(0xab, 0xbc, 0xcd);
 		pcObject1->Add(pcObject4);
 
 		cWriter.Init("Output" _FS_ "ChunkFileObjectWriter" _FS_ "Test", "Base" _FS_ "Level 1", "ChunkFile");

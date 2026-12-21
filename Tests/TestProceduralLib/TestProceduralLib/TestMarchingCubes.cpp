@@ -130,7 +130,7 @@ void TestMarchingCubesSmooth(void)
 	SFloat32Vec3	sAxis;
 
 	sCentre.Init(0.1f, 0.2f, 0.3f);
-	pSphere = OMalloc<CSphere>(&sCentre, 2.0f);
+	pSphere = OPMalloc<CSphere>(&sCentre, 2.0f);
 	pMesh = MarchingCubesMesh(&pSphere, 0.25f);
 	AssertTrue(pMesh->NumFaces() > 500);
 	AssertInt(0, CountMeshOpenEdges(&pMesh));
@@ -139,14 +139,14 @@ void TestMarchingCubesSmooth(void)
 	AssertTrue(FurthestMeshCornerFromSurface(&pMesh, &pSphere) < 0.0001f);
 
 	sAxis.Init(1, 2, 3);
-	pCylinder = OMalloc<CCylinder>(&sAxis, &sCentre, 1.5f, 3.0f);
+	pCylinder = OPMalloc<CCylinder>(&sAxis, &sCentre, 1.5f, 3.0f);
 	pMesh = MarchingCubesMesh(&pCylinder, 0.25f);
 	AssertInt(0, CountMeshOpenEdges(&pMesh));
 	AssertInt(2, MeshEulerCharacteristic(&pMesh));
 	AssertInt(0, CountMeshFacesFacingIn(&pMesh, &pCylinder));
 	AssertTrue(FurthestMeshCornerFromSurface(&pMesh, &pCylinder) < 0.0001f);
 
-	pTorus = OMalloc<CTorus>(&sAxis, &sCentre, 2.0f, 0.75f);
+	pTorus = OPMalloc<CTorus>(&sAxis, &sCentre, 2.0f, 0.75f);
 	pMesh = MarchingCubesMesh(&pTorus, 0.25f);
 	AssertInt(0, CountMeshOpenEdges(&pMesh));
 	AssertInt(0, MeshEulerCharacteristic(&pMesh));
@@ -180,9 +180,9 @@ void TestMarchingCubesGyroid(void)
 	int						iFacingIn;
 
 	sCentre.Init(0.05f, -0.1f, 0.15f);
-	pSphere = OMalloc<CSphere>(&sCentre, 3.0f);
-	pGyroid = OMalloc<CTestGyroid>(2.0f);
-	pShape = OMalloc<CShapeIntersection>();
+	pSphere = OPMalloc<CSphere>(&sCentre, 3.0f);
+	pGyroid = OPMalloc<CTestGyroid>(2.0f);
+	pShape = OPMalloc<CShapeIntersection>();
 	pShape->Add(pSphere);
 	pShape->Add(pGyroid);
 	pMesh = MarchingCubesMesh(&pShape, 0.2f);
@@ -233,7 +233,7 @@ void TestMarchingCubesBox(void)
 	asAxes[1].Init(0, 1, 0);
 	asAxes[2].Init(0, 0, 1);
 	sBox.Init(&sCentre, &asAxes[0], 1.1f, &asAxes[1], 0.9f, &asAxes[2], 0.7f);
-	pBox = OMalloc<CBox>(&sBox);
+	pBox = OPMalloc<CBox>(&sBox);
 	pMesh = MarchingCubesMesh(&pBox, 0.25f);
 	AssertInt(0, CountMeshOpenEdges(&pMesh));
 	AssertInt(2, MeshEulerCharacteristic(&pMesh));

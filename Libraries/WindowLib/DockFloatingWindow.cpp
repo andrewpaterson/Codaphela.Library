@@ -55,12 +55,12 @@ void CDockFloatingWindow::Init(Ptr<CDockManager> pManager, CInt32Rect* pcScreenR
 
 	pMain = pManager->GetWindow();
 	pMain->GetColourFormat(&cFormat);
-	OMallocHeld<CWindow>(mpWindow, "", pMain->GetFactory(), pNoTick, OMalloc<CClearCanvasDraw>(pManager->GetColour(TC_DockBackground)), &cFormat);
+	OTMallocHeld<CWindow>(mpWindow, "", pMain->GetFactory(), pNoTick, OTMalloc<CClearCanvasDraw>(pManager->GetColour(TC_DockBackground)), &cFormat);
 	mpWindow->SetRedrawLike(pMain);
 	mpWindow->GetClosedEvent()->Add(this, &CDockFloatingWindow::WindowClosed);
 
 	//A border of edges around the inside: a title bar over the area.
-	OMallocHeld<CGridContainer>(mpFrame, &mpWindow);
+	OTMallocHeld<CGridContainer>(mpFrame, &mpWindow);
 	mpFrame->SetAlignment(CSH_Stretch, CSV_Stretch);
 	AddEdge(DOCK_EDGE_LEFT | DOCK_EDGE_TOP, 0, 0, 0, 0);
 	AddEdge(DOCK_EDGE_TOP, 1, 0, 1, 0);
@@ -71,17 +71,17 @@ void CDockFloatingWindow::Init(Ptr<CDockManager> pManager, CInt32Rect* pcScreenR
 	AddEdge(DOCK_EDGE_BOTTOM, 1, 2, 1, 0);
 	AddEdge(DOCK_EDGE_RIGHT | DOCK_EDGE_BOTTOM, 2, 2, 0, 0);
 
-	OMallocHeld<CGridContainer>(mpInner, &mpWindow);
+	OTMallocHeld<CGridContainer>(mpInner, &mpWindow);
 	mpInner->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpFrame->AddComponent(mpInner, 1, 1, 1, 1, 1, 1);
 
-	OMallocHeld<CDockTitleBar>(mpTitleBar, &mpWindow, pManager, "", true, false, true);
+	OTMallocHeld<CDockTitleBar>(mpTitleBar, &mpWindow, pManager, "", true, false, true);
 	mpTitleBar->GetDragEvent()->Add(this, &CDockFloatingWindow::TitleDragged);
 	mpTitleBar->GetDoubleClickEvent()->Add(this, &CDockFloatingWindow::TitleDoubleClicked);
 	mpTitleBar->GetButtonEvent(DTB_Close)->Add(this, &CDockFloatingWindow::ClosePressed);
 	mpTitleBar->GetButtonEvent(DTB_Menu)->Add(this, &CDockFloatingWindow::MenuPressed);
 
-	OMallocHeld<CDockArea>(mpArea, &mpWindow, pManager, false);
+	OTMallocHeld<CDockArea>(mpArea, &mpWindow, pManager, false);
 	mpArea->SetFloating(this);
 	mpInner->AddComponent(mpArea, 0, 1, 1, 1, 1, 1);
 	mpWindow->SetContainer(mpFrame);
@@ -99,7 +99,7 @@ void CDockFloatingWindow::AddEdge(uint8 uiEdges, int iColumn, int iRow, int iWid
 {
 	Ptr<CDockEdge>	pEdge;
 
-	pEdge = OMalloc<CDockEdge>(&mpWindow, mpManager, this, uiEdges, mpManager->GetColour(TC_DockFrameBorder));
+	pEdge = OTMalloc<CDockEdge>(&mpWindow, mpManager, this, uiEdges, mpManager->GetColour(TC_DockFrameBorder));
 	pEdge->SetDesiredSize(iWidthWeight ? -1 : mpManager->GetMetric(TM_DockFrameBorder), iHeightWeight ? -1 : mpManager->GetMetric(TM_DockFrameBorder));
 	maEdges.Add(pEdge);
 	mpFrame->AddComponent(pEdge, iColumn, iRow, 1, 1, iWidthWeight, iHeightWeight);

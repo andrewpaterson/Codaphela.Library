@@ -69,12 +69,12 @@ void TestBorderLayoutHelperLayout(char* szDirectory, int32 iWidth, int32 iHeight
 
 		AssertTrue(uiNumComponents <= 9);
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, iWidth, iHeight, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Border Layout", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, iWidth, iHeight, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Border Layout", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTestWindow->GetColourFormat(&cHelper);
 
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		cBorder.Init(&pGrid);
 		pTestWindow->SetContainer(pGrid);
 
@@ -83,14 +83,14 @@ void TestBorderLayoutHelperLayout(char* szDirectory, int32 iWidth, int32 iHeight
 			psComponent = &asComponents[i];
 			if (psComponent->szImage)
 			{
-				pDraw = OMalloc<CImageCanvasDraw>(ReadDarkForestCel(psComponent->szImage, &cHelper));
+				pDraw = OTMalloc<CImageCanvasDraw>(ReadDarkForestCel(psComponent->szImage, &cHelper));
 			}
 			else
 			{
 				sColour = Set32BitColour(cRandom.Next(0, 255) / 255.0f, cRandom.Next(0, 255) / 255.0f, cRandom.Next(0, 255) / 255.0f);
-				pDraw = OMalloc<CBorderCanvasDraw>(sColour);
+				pDraw = OTMalloc<CBorderCanvasDraw>(sColour);
 			}
-			apCanvas[i] = OMalloc<CCanvas>(pTestWindow, pDraw);
+			apCanvas[i] = OTMalloc<CCanvas>(pTestWindow, pDraw);
 			apCanvas[i]->SetDesiredSize(psComponent->sDesiredSize.x, psComponent->sDesiredSize.y);
 			AssertTrue(cBorder.AddComponent(apCanvas[i], psComponent->eCell));
 			pDraw = NULL;
@@ -213,7 +213,7 @@ void AddBlueButtonPiece(CBorderLayoutHelper* pcBorder, Ptr<CWindow> pWindow, Ptr
 {
 	Ptr<CCanvas>	pCanvas;
 
-	pCanvas = OMalloc<CCanvas>(pWindow, pDraw);
+	pCanvas = OTMalloc<CCanvas>(pWindow, pDraw);
 	pCanvas->SetDesiredSize(iWidth, iHeight);
 	AssertTrue(pcBorder->AddComponent(pCanvas, eCell));
 }
@@ -232,16 +232,16 @@ Ptr<CCanvas> CreateBlueButton(CBorderLayoutHelper* pcBorder, Ptr<CGridContainer>
 	pcBorder->Init(&pGrid);
 	pGrid->SetDesiredSize(116, 40);
 
-	AddBlueButtonPiece(pcBorder, pWindow, OMalloc<CImageCanvasDraw>(pImages->GetCel(eState, BBP_TopLeft)), BLC_TopLeft, -1, -1);
-	AddBlueButtonPiece(pcBorder, pWindow, OMalloc<CImageCanvasDraw>(pImages->GetCel(eState, BBP_Top), true), BLC_Top, -1, 8);
-	AddBlueButtonPiece(pcBorder, pWindow, OMalloc<CImageCanvasDraw>(pImages->GetCel(eState, BBP_TopRight)), BLC_TopRight, -1, -1);
-	AddBlueButtonPiece(pcBorder, pWindow, OMalloc<CImageCanvasDraw>(pImages->GetCel(eState, BBP_Left), true), BLC_Left, 8, -1);
-	pFace = OMalloc<CCanvas>(pWindow, OMalloc<CClearCanvasDraw>(pImages->GetFaceColour(BS_Normal)));
+	AddBlueButtonPiece(pcBorder, pWindow, OTMalloc<CImageCanvasDraw>(pImages->GetCel(eState, BBP_TopLeft)), BLC_TopLeft, -1, -1);
+	AddBlueButtonPiece(pcBorder, pWindow, OTMalloc<CImageCanvasDraw>(pImages->GetCel(eState, BBP_Top), true), BLC_Top, -1, 8);
+	AddBlueButtonPiece(pcBorder, pWindow, OTMalloc<CImageCanvasDraw>(pImages->GetCel(eState, BBP_TopRight)), BLC_TopRight, -1, -1);
+	AddBlueButtonPiece(pcBorder, pWindow, OTMalloc<CImageCanvasDraw>(pImages->GetCel(eState, BBP_Left), true), BLC_Left, 8, -1);
+	pFace = OTMalloc<CCanvas>(pWindow, OTMalloc<CClearCanvasDraw>(pImages->GetFaceColour(BS_Normal)));
 	AssertTrue(pcBorder->AddComponent(pFace, BLC_Center));
-	AddBlueButtonPiece(pcBorder, pWindow, OMalloc<CImageCanvasDraw>(pImages->GetCel(eState, BBP_Right), true), BLC_Right, 8, -1);
-	AddBlueButtonPiece(pcBorder, pWindow, OMalloc<CImageCanvasDraw>(pImages->GetCel(eState, BBP_BottomLeft)), BLC_BottomLeft, -1, -1);
-	AddBlueButtonPiece(pcBorder, pWindow, OMalloc<CImageCanvasDraw>(pImages->GetCel(eState, BBP_Bottom), true), BLC_Bottom, -1, 8);
-	AddBlueButtonPiece(pcBorder, pWindow, OMalloc<CImageCanvasDraw>(pImages->GetCel(eState, BBP_BottomRight)), BLC_BottomRight, -1, -1);
+	AddBlueButtonPiece(pcBorder, pWindow, OTMalloc<CImageCanvasDraw>(pImages->GetCel(eState, BBP_Right), true), BLC_Right, 8, -1);
+	AddBlueButtonPiece(pcBorder, pWindow, OTMalloc<CImageCanvasDraw>(pImages->GetCel(eState, BBP_BottomLeft)), BLC_BottomLeft, -1, -1);
+	AddBlueButtonPiece(pcBorder, pWindow, OTMalloc<CImageCanvasDraw>(pImages->GetCel(eState, BBP_Bottom), true), BLC_Bottom, -1, 8);
+	AddBlueButtonPiece(pcBorder, pWindow, OTMalloc<CImageCanvasDraw>(pImages->GetCel(eState, BBP_BottomRight)), BLC_BottomRight, -1, -1);
 	return pFace;
 }
 
@@ -275,18 +275,18 @@ void TestBorderLayoutHelperBlueButtons(void)
 		size					i;
 		Ptr<CButtonImages>		pImages;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 132, 184, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Blue Buttons", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 132, 184, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Blue Buttons", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTestWindow->GetColourFormat(&cHelper);
 		pImages = ReadBlueButtonImages(&cHelper);
 
 		//One button for each state, each centred in a 132 x 46 row.
-		pColumn = OMalloc<CGridContainer>(pTestWindow);
+		pColumn = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pColumn);
 		for (i = 0; i < 4; i++)
 		{
-			pButton = OMalloc<CGridContainer>(pTestWindow);
+			pButton = OTMalloc<CGridContainer>(pTestWindow);
 			pColumn->AddComponent(pButton, 0, (int)i, 1, 1, 1, 1);
 			apFaces[i] = CreateBlueButton(&acBorders[i], pButton, pTestWindow, pImages, (EButtonState)i);
 		}

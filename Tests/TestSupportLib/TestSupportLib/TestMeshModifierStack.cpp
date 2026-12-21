@@ -97,7 +97,7 @@ public:
 		Ptr<CMesh>	pOutput;
 
 		miCalls++;
-		pOutput = OMalloc<CMesh>();
+		pOutput = OPMalloc<CMesh>();
 		pOutput->AddCorner(pMesh->GetPosition(0)->x * mfScale + mfAdd, 0, 0);
 		return pOutput;
 	}
@@ -125,7 +125,7 @@ static Ptr<CMesh> TestMeshOneCorner(float32 x)
 {
 	Ptr<CMesh>	pMesh;
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	pMesh->AddCorner(x, 0, 0);
 	return pMesh;
 }
@@ -262,8 +262,8 @@ void TestMeshEditorOutputIsMesh(void)
 	Ptr<CMeshEditor>	pEditor;
 	Ptr<CMesh>			pMesh;
 
-	pMesh = OMalloc<CMesh>();
-	pEditor = OMalloc<CMeshEditor>(pMesh);
+	pMesh = OPMalloc<CMesh>();
+	pEditor = OPMalloc<CMeshEditor>(pMesh);
 	AssertTrue(pEditor->GetOutput() == pMesh);
 	AssertTrue(pEditor->mcModifiers.GetSource() == pMesh);
 
@@ -289,7 +289,7 @@ void TestMeshEditorOutputChanges(void)
 	size						uiStructure;
 	size						uiShape;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddCorner(3, 0, 0);
 	pAdd = pEditor->AddModifier<CMeshTestMoveModifier>(1.0f, 1.0f);
 
@@ -338,7 +338,7 @@ void TestMeshEditorModifierChanges(void)
 	Ptr<CMeshEditor>			pEditor;
 	Ptr<CMeshTestMoveModifier>	pAdd;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddCorner(3, 0, 0);
 	AssertSize(0, pEditor->NumModifierChanges());
 
@@ -374,7 +374,7 @@ void TestMeshEditorSetOutput(void)
 	Ptr<CMeshTestMoveModifier>	pAdd;
 	Ptr<CMesh>					pMade;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddCorner(3, 0, 0);
 	pAdd = pEditor->AddModifier<CMeshTestMoveModifier>(1.0f, 1.0f);
 	AssertSize(1, pEditor->NumModifierChanges());
@@ -425,7 +425,7 @@ void TestMeshEditorScale(void)
 	size						uiStructure;
 	size						uiShape;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->mpMesh->mcNormals.mbInUse = true;
 	pEditor->AddCorner(1, 2, 3);
 	pEditor->AddCorner(4, 0, 0);
@@ -475,7 +475,7 @@ void TestMeshEditorScaleBeforeSource(void)
 	SFloat32Vec3*			psPosition;
 	int						i;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddCorner(1, 0, 0);
 	pEditor->AddCorner(0, 1, 0);
 	pEditor->AddCorner(0, 0, 1);
@@ -521,7 +521,7 @@ static Ptr<CMeshEditor> MakeTestMeshEditorAllModifiers(const char* szName)
 	sY.Init(0, 1, 0);
 	sZ.Init(0, 0, 1);
 	pEditor = gcObjects.Malloc<CMeshEditor>(LT_Persistent, szName);
-	pEditor->Init(OMalloc<CMesh>());
+	pEditor->Init(OPMalloc<CMesh>());
 	pEditor->mpMesh->mcNormals.mbInUse = true;
 
 	sStart.Init(0, 0, 0);
@@ -556,7 +556,7 @@ static Ptr<CMeshEditor> MakeTestMeshEditorAllModifiers(const char* szName)
 	pEditor->AddModifier<CMeshRemoveDegenerate>();
 	pEditor->AddModifier<CMeshFixReversed>();
 	pEditor->AddModifier<CMeshUnwrap>(4.0f, MUC_Grown, MUF_Conformal);
-	pEditor->AddModifier<CMeshBake>(OMalloc<CSolidChecker>(0.5f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)200, (uint8)100, (uint8)50)));
+	pEditor->AddModifier<CMeshBake>(OPMalloc<CSolidChecker>(0.5f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)200, (uint8)100, (uint8)50)));
 	return pEditor;
 }
 
@@ -765,7 +765,7 @@ void TestMeshEditorModifiersAreObjects(void)
 	SFloat32Vec3				sAxis;
 	SFloat32Vec3				sCentre;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddCorner(3, 0, 0);
 	pAdd = pEditor->AddModifier<CMeshTestMoveModifier>(1.0f, 1.0f);
 	AssertInt(1, pEditor->mcModifiers.NumModifiers());
@@ -811,7 +811,7 @@ void TestMeshModifierStackInsertRemoveMove(void)
 	pAddOne = cStack.AddModifier<CMeshTestMoveModifier>(1.0f, 1.0f);
 	AssertFloat(7, cStack.GetOutput()->GetPosition(0)->x, 3);
 
-	pAddTen = OMalloc<CMeshTestMoveModifier>(1.0f, 10.0f);
+	pAddTen = OPMalloc<CMeshTestMoveModifier>(1.0f, 10.0f);
 	uiChanges = cStack.NumChanges();
 	AssertTrue(cStack.InsertModifier(0, pAddTen));
 	AssertSize(uiChanges + 1, cStack.NumChanges());
@@ -998,7 +998,7 @@ void TestMeshModifierStackAlwaysShown(void)
 	AssertTrue(cStack.IsAlwaysShown(0));
 	AssertFalse(cStack.IsAlwaysShown(2));
 	AssertFloat(13, cStack.GetOutput()->GetPosition(0)->x, 3);
-	AssertTrue(cStack.InsertModifier(0, OMalloc<CMeshTestMoveModifier>(1.0f, 100.0f)));
+	AssertTrue(cStack.InsertModifier(0, OPMalloc<CMeshTestMoveModifier>(1.0f, 100.0f)));
 	AssertFalse(cStack.IsAlwaysShown(0));
 	AssertTrue(cStack.IsEnabled(0));
 	AssertFloat(113, cStack.GetOutput()->GetPosition(0)->x, 3);
@@ -1033,7 +1033,7 @@ void TestMeshEditorSaveLoadFlags(void)
 		Ptr<CMeshEditor>			pEditor;
 
 		pEditor = gcObjects.Malloc<CMeshEditor>(LT_Persistent, "Flags");
-		pEditor->Init(OMalloc<CMesh>());
+		pEditor->Init(OPMalloc<CMesh>());
 		pEditor->AddCorner(3, 0, 0);
 		pEditor->AddModifier<CMeshTestMoveModifier>(2.0f, 0.0f);
 		pEditor->AddModifier<CMeshTestMoveModifier>(1.0f, 1.0f);
@@ -1100,7 +1100,7 @@ void TestMeshModifierParametersNone(void)
 {
 	Ptr<CMeshWeldCorners>	pWeld;
 
-	pWeld = OMalloc<CMeshWeldCorners>();
+	pWeld = OPMalloc<CMeshWeldCorners>();
 	AssertInt(0, pWeld->NumParameters());
 	AssertNull(pWeld->GetParameter(0));
 	AssertNull(pWeld->GetParameter(-1));
@@ -1126,7 +1126,7 @@ void TestMeshModifierParametersEdgeCollapse(void)
 	int						iAllFaces;
 	int						iFewerFaces;
 
-	pCollapse = OMalloc<CMeshEdgeCollapse>(0.0f, 0.0f, 0.0f, 0.0f);
+	pCollapse = OPMalloc<CMeshEdgeCollapse>(0.0f, 0.0f, 0.0f, 0.0f);
 	AssertInt(4, pCollapse->NumParameters());
 	AssertString("Max error", pCollapse->GetParameter(0)->szName);
 	AssertInt(MMPU_Distance, pCollapse->GetParameter(0)->eUnits);
@@ -1149,7 +1149,7 @@ void TestMeshModifierParametersEdgeCollapse(void)
 
 	sAxis.Init(0, 0, 1);
 	sCentre.Init(0, 0, 0);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshSphereEditor>(&sAxis, &sCentre, 1.0f, 16, 8);
 	pCollapse = pEditor->AddModifier<CMeshEdgeCollapse>(0.0f, 1.0f, 0.0f, 0.0f);
 	iAllFaces = pEditor->GetOutput()->NumFaces();
@@ -1181,7 +1181,7 @@ void TestMeshModifierParametersKinds(void)
 	Ptr<CMeshUnwrap>		pUnwrap;
 	Ptr<CMeshCornerMerge>	pCornerMerge;
 
-	pSmoothing = OMalloc<CMeshSmoothGroups>(4);
+	pSmoothing = OPMalloc<CMeshSmoothGroups>(4);
 	AssertInt(3, pSmoothing->NumParameters());
 	AssertInt(MMPK_Choice, pSmoothing->GetParameter(0)->eKind);
 	AssertInt(3, pSmoothing->GetParameter(0)->iNumChoices);
@@ -1203,14 +1203,14 @@ void TestMeshModifierParametersKinds(void)
 	AssertDouble(0, pSmoothing->GetParameterValue(2), 6);
 	pSmoothing = NULL;
 
-	pMerge = OMalloc<CMeshMergeNormals>(N_PI / 2.0f);
+	pMerge = OPMalloc<CMeshMergeNormals>(N_PI / 2.0f);
 	AssertInt(MMPU_Degrees, pMerge->GetParameter(0)->eUnits);
 	AssertDouble(90, pMerge->GetParameterValue(0), 3);
 	pMerge->SetParameterValue(0, 30);
 	AssertDouble(30, pMerge->GetParameterValue(0), 3);
 	pMerge = NULL;
 
-	pUnwrap = OMalloc<CMeshUnwrap>(16.0f);
+	pUnwrap = OPMalloc<CMeshUnwrap>(16.0f);
 	AssertInt(5, pUnwrap->NumParameters());
 	AssertDouble(16, pUnwrap->GetParameterValue(0), 6);
 	AssertDouble(MUC_Grown, pUnwrap->GetParameterValue(1), 6);
@@ -1228,7 +1228,7 @@ void TestMeshModifierParametersKinds(void)
 	AssertTrue(pUnwrap->mbOnPages);
 	pUnwrap = NULL;
 
-	pCornerMerge = OMalloc<CMeshCornerMerge>(1.0f);
+	pCornerMerge = OPMalloc<CMeshCornerMerge>(1.0f);
 	AssertInt(MMPU_Distance, pCornerMerge->GetParameter(0)->eUnits);
 	pCornerMerge->SetParameterDefaults(10.0);
 	AssertDouble(0.05, pCornerMerge->GetParameterValue(0), 6);
@@ -1247,7 +1247,7 @@ void TestMeshModifierParametersQuantise(void)
 {
 	Ptr<CMeshQuantise>	pQuantise;
 
-	pQuantise = OMalloc<CMeshQuantise>(-10, -14, MESH_QUANTISE_NONE);
+	pQuantise = OPMalloc<CMeshQuantise>(-10, -14, MESH_QUANTISE_NONE);
 	AssertInt(6, pQuantise->NumParameters());
 	AssertDouble(1, pQuantise->GetParameterValue(0), 6);
 	AssertDouble(-10, pQuantise->GetParameterValue(1), 6);
@@ -1332,7 +1332,7 @@ void TestMeshModifierList(void)
 	AssertFloat(1.0f, pCollapse->GetMaxWeightChange(), 6);
 	AssertFloat(0.3f, pCollapse->GetUVWeight(), 6);
 
-	pSame = OMalloc<CMeshTestSameModifier>();
+	pSame = OPMalloc<CMeshTestSameModifier>();
 	AssertString("CMeshTestSameModifier", GetMeshModifierName(&pSame));
 	AssertNull(&CopyListedMeshModifier(LT_Persistent, &pSame));
 

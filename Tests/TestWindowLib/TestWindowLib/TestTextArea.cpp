@@ -93,8 +93,8 @@ void TestTextAreaLayout(void)
 		AssertTrue(pFont.IsNotNull());
 		AssertInt(24, pFont->GetLineHeight());
 
-		pLayout = OMalloc<CTextLayout>();
-		pDraw = OMalloc<CGlyphListFontDraw>();
+		pLayout = OPMalloc<CTextLayout>();
+		pDraw = OPMalloc<CGlyphListFontDraw>();
 		AssertInt(-1, pLayout->GetWidth());
 
 		//Without a width only line feeds end lines.  An empty line is as high as the font.
@@ -197,15 +197,15 @@ void TestTextAreaWordWrap(void)
 		CPointer				pNull;
 		int32					iWidth;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pFont = ReadLabelFont();
 		AssertTrue(pFont.IsNotNull());
 
 		//Word wrap is off by default.  The required size is the size of the laid out text.
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "aaa bbb\nccc");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "aaa bbb\nccc");
 		AssertString("aaa bbb\nccc", pTextArea->GetText());
 		AssertFalse(pTextArea->IsWordWrap());
 		AssertTrue(pTextArea->IsTransparent());
@@ -324,12 +324,12 @@ void TestTextAreaLayoutPending(void)
 		STextRange				sRange;
 		CPointer				pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFont = ReadLabelFont();
 
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "aaa bbb\nccc");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "aaa bbb\nccc");
 		AssertTrue(pTextArea->IsLayoutPending());
 
 		//A new text, an edit, a tab width and word wrap don't lay it out.
@@ -359,7 +359,7 @@ void TestTextAreaLayoutPending(void)
 		AssertSize(2, pTextArea->NumRows());
 
 		//Asked its rows first, as an editing key does.
-		pRows = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "ab\ncd\nef");
+		pRows = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "ab\ncd\nef");
 		AssertTrue(pRows->IsLayoutPending());
 		AssertSize(1, pRows->FindRow(4, false));
 		AssertFalse(pRows->IsLayoutPending());
@@ -415,13 +415,13 @@ void TestTextAreaFillContainer(void)
 		CChars					szExpectedDirectory;
 		CPointer				pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, iWidth, iHeight, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, iWidth, iHeight, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
 		//The text area is transparent, it is drawn over the window's background.
-		pBackground = OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)40, 60, 110));
-		pTestWindow = OMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pBackground = OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)40, 60, 110));
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		aiInsets[BEI_Top] = 5;
 		aiInsets[BEI_Right] = 8;
 		aiInsets[BEI_Bottom] = 5;
@@ -433,7 +433,7 @@ void TestTextAreaFillContainer(void)
 		pFont = ReadLabelFont();
 		AssertTrue(pFont.IsNotNull());
 
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "The quick brown fox jumps over the lazy dog.\nPack my box with five dozen liquor jugs.");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "The quick brown fox jumps over the lazy dog.\nPack my box with five dozen liquor jugs.");
 		pTextArea->SetWordWrap(true);
 		pTextArea->SetAlignment(CSH_Left, CSV_Top);
 		pFill->AddComponent(pTextArea);
@@ -498,17 +498,17 @@ void TestTextAreaNoWordWrapFillContainer(void)
 		CPointer				pNull;
 		int32					iTextWidth;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
 		pFont = ReadLabelFont();
 		AssertTrue(pFont.IsNotNull());
 
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "aaa bbb\nccc ddd eee");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "aaa bbb\nccc ddd eee");
 		pTextArea->SetAlignment(CSH_Right, CSV_Bottom);
 		pFill->AddComponent(pTextArea);
 
@@ -562,14 +562,14 @@ void TestTextAreaSpans(void)
 		SInt32Vec2				sArea;
 		CPointer				pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pFont = ReadLabelFont();
 		AssertTrue(pFont.IsNotNull());
 
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "aaa bbb\nccc");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "aaa bbb\nccc");
 		AssertTrue(pTextArea->GetFont() == pFont);
 		AssertInt(FONT_COLOURS_WHITE, pTextArea->GetColour());
 		AssertInt(FONT_COLOURS_WHITE, pTextArea->GetColourAt(0));
@@ -627,7 +627,7 @@ void TestTextAreaSpans(void)
 
 		//Text areas can share colours.
 		pColours = pTextArea->GetFontColours();
-		pShared = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pColours, "ccc");
+		pShared = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pColours, "ccc");
 		AssertTrue(pShared->GetFontColours() == pColours);
 		pShared->SetColour(Set32BitColour((uint8)0xFF, (uint8)0x00, (uint8)0x00));
 		pShared->Layout(sPosition, sArea);
@@ -677,12 +677,12 @@ void TestTextAreaSpansFillContainer(void)
 		int						aiInsets[4];
 		CChars					szExpectedDirectory;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 160, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pBackground = OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, 31, 34));
-		pTestWindow = OMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 160, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pBackground = OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, 31, 34));
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		aiInsets[BEI_Top] = 5;
 		aiInsets[BEI_Right] = 8;
 		aiInsets[BEI_Bottom] = 5;
@@ -694,7 +694,7 @@ void TestTextAreaSpansFillContainer(void)
 		pFont = ReadLabelFont();
 		AssertTrue(pFont.IsNotNull());
 
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "The quick brown fox jumps over the lazy dog.\nPack my box with five dozen liquor jugs.");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "The quick brown fox jumps over the lazy dog.\nPack my box with five dozen liquor jugs.");
 		pTextArea->SetWordWrap(true);
 		pTextArea->SetAlignment(CSH_Left, CSV_Top);
 		pTextArea->SetColour(Set32BitColour((uint8)0xBC, (uint8)0xBE, (uint8)0xC4));
@@ -740,7 +740,7 @@ Ptr<CFontFamily> CreateTextAreaFamily(float32 fDefaultPixelSize)
 {
 	Ptr<CFontFamily>	pFamily;
 
-	pFamily = OMalloc<CFontFamily>("Liberation Sans", " !+,.0123456789=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", fDefaultPixelSize, CCO_RGB);
+	pFamily = OPMalloc<CFontFamily>("Liberation Sans", " !+,.0123456789=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", fDefaultPixelSize, CCO_RGB);
 	AssertTrue(pFamily->SetFace(FS_Regular, "Input" _FS_ "Fonts" _FS_ "LiberationSans-Regular.ttf"));
 	AssertTrue(pFamily->SetFace(FS_Bold, "Input" _FS_ "Fonts" _FS_ "LiberationSans-Bold.ttf"));
 	AssertTrue(pFamily->SetFace(FS_Italic, "Input" _FS_ "Fonts" _FS_ "LiberationSans-Italic.ttf"));
@@ -792,13 +792,13 @@ void TestTextAreaFamilySpans(void)
 		int32					iMonoWider;
 		int32					iLineHeight;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pFamily = CreateTextAreaFamily(16.0f);
 		pMono = CreateMonoTextAreaFamily(20.0f);
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFamily, "aaa iii ccc");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFamily, "aaa iii ccc");
 		pTextArea->GetStyle(&sStyle);
 		AssertNull(sStyle.pcFamily);
 		sBaseSize = pTextArea->GetTextSize();
@@ -878,12 +878,12 @@ void TestTextAreaStyles(void)
 		ARGB32					sRed;
 		int32					iBoldWider;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pFamily = CreateTextAreaFamily(16.0f);
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFamily, "aaa bbb ccc");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFamily, "aaa bbb ccc");
 		AssertTrue(pTextArea->GetFontFamily() == pFamily);
 		pTextArea->GetStyle(&sStyle);
 		AssertFalse(sStyle.bBold);
@@ -982,12 +982,12 @@ void TestTextAreaStylesFillContainer(void)
 		CChars					szExpectedDirectory;
 		STextStyleOverride		sOverride;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 240, 160, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pBackground = OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, 31, 34));
-		pTestWindow = OMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 240, 160, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pBackground = OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, 31, 34));
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		aiInsets[BEI_Top] = 5;
 		aiInsets[BEI_Right] = 8;
 		aiInsets[BEI_Bottom] = 5;
@@ -1000,7 +1000,7 @@ void TestTextAreaStylesFillContainer(void)
 		gcObjects.DisableValidation();
 		pFamily = CreateTextAreaFamily(15.0f);
 		szText = "Text in bold, italic and bold italic.  BIG and small words share a baseline, and Coloured Bold wraps.";
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFamily, szText);
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFamily, szText);
 		pTextArea->SetWordWrap(true);
 		pTextArea->SetAlignment(CSH_Left, CSV_Top);
 		pTextArea->SetColour(Set32BitColour((uint8)0xBC, (uint8)0xBE, (uint8)0xC4));
@@ -1081,9 +1081,9 @@ void TestTextAreaScripts(void)
 		int32					iAscent;
 		int32					iDescent;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pFamily = CreateTextAreaFamily(16.0f);
 		sStyle.Init();
@@ -1097,7 +1097,7 @@ void TestTextAreaScripts(void)
 		AssertTrue(pSuperscript->GetLineHeight() < pRegular->GetLineHeight());
 
 		//"E=mc2 H2O"
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFamily, "E=mc2 H2O");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFamily, "E=mc2 H2O");
 		sSize = pTextArea->GetTextSize();
 		AssertInt(pRegular->GetLineHeight(), sSize.y);
 
@@ -1175,12 +1175,12 @@ void TestTextAreaScriptsFillContainer(void)
 		STextStyleOverride		sSubscript;
 		STextStyleOverride		sOverride;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 240, 120, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pBackground = OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, 31, 34));
-		pTestWindow = OMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 240, 120, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pBackground = OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, 31, 34));
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		aiInsets[BEI_Top] = 5;
 		aiInsets[BEI_Right] = 8;
 		aiInsets[BEI_Bottom] = 5;
@@ -1193,7 +1193,7 @@ void TestTextAreaScriptsFillContainer(void)
 		gcObjects.DisableValidation();
 		pFamily = CreateTextAreaFamily(16.0f);
 		szText = "E = mc2 and H2O.  Ca2+ ions.  x2 + y2 = z2 where x2 is BIG2 and a footnote1.";
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFamily, szText);
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFamily, szText);
 		pTextArea->SetWordWrap(true);
 		pTextArea->SetAlignment(CSH_Left, CSV_Top);
 		pTextArea->SetColour(Set32BitColour((uint8)0xBC, (uint8)0xBE, (uint8)0xC4));
@@ -1278,12 +1278,12 @@ void TestTextAreaDecorationsFillContainer(void)
 		SInt32Vec2				sSize;
 		SInt32Vec2				sDecoratedSize;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 260, 180, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pBackground = OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, 31, 34));
-		pTestWindow = OMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 260, 180, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pBackground = OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, 31, 34));
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		aiInsets[BEI_Top] = 5;
 		aiInsets[BEI_Right] = 8;
 		aiInsets[BEI_Bottom] = 5;
@@ -1296,7 +1296,7 @@ void TestTextAreaDecorationsFillContainer(void)
 		gcObjects.DisableValidation();
 		pFamily = CreateTextAreaFamily(16.0f);
 		szText = "Underlined, overlined and struck through words.  A coloured underline crosses BIG and small words and x2 then wraps onto the next lines.";
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFamily, szText);
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFamily, szText);
 		pTextArea->SetWordWrap(true);
 		pTextArea->SetAlignment(CSH_Left, CSV_Top);
 		pTextArea->SetColour(Set32BitColour((uint8)0xBC, (uint8)0xBE, (uint8)0xC4));
@@ -1420,12 +1420,12 @@ void TestTextAreaUnderlineOverlineFillContainer(void)
 		CChars					szExpectedDirectory;
 		STextStyleOverride		sOverride;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 380, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pBackground = OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, 31, 34));
-		pTestWindow = OMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 380, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pBackground = OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, 31, 34));
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		aiInsets[BEI_Top] = 8;
 		aiInsets[BEI_Right] = 8;
 		aiInsets[BEI_Bottom] = 8;
@@ -1446,7 +1446,7 @@ void TestTextAreaUnderlineOverlineFillContainer(void)
 				 "Red green and blue lines\n\n"
 				 "Area r2 and log2 lined\n\n"
 				 "Faded half lines";
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFamily, szText);
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFamily, szText);
 		pTextArea->SetWordWrap(true);
 		pTextArea->SetAlignment(CSH_Left, CSV_Top);
 		pTextArea->SetColour(Set32BitColour((uint8)0xBC, (uint8)0xBE, (uint8)0xC4));
@@ -1545,7 +1545,7 @@ Ptr<CFontFamily> CreateMonoTextAreaFamily(float32 fDefaultPixelSize)
 {
 	Ptr<CFontFamily>	pFamily;
 
-	pFamily = OMalloc<CFontFamily>("Cascadia Mono", " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", fDefaultPixelSize, CCO_RGB);
+	pFamily = OPMalloc<CFontFamily>("Cascadia Mono", " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", fDefaultPixelSize, CCO_RGB);
 	AssertTrue(pFamily->SetFace(FS_Regular, "Input" _FS_ "Fonts" _FS_ "CascadiaMono.ttf"));
 	return pFamily;
 }
@@ -1576,16 +1576,16 @@ void DrawMonoTextArea(char* szDirectory, bool bTiles, int32 iGapRows)
 		const char*				szText;
 		STextStyleOverride		sOverride;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 320, 140, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pBackground = OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, 31, 34));
-		pTestWindow = OMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 320, 140, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pBackground = OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, 31, 34));
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
 		pFamily = CreateMonoTextAreaFamily(15.0f);
 		szText = "int Sum(int* aiValues, int iCount)\n{\n    int iTotal = 0;\n    return iTotal;\n}";
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFamily, szText);
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFamily, szText);
 		pTextArea->SetTiledText(bTiles);
 		pTextArea->SetAlignment(CSH_Left, CSV_Top);
 		pTextArea->SetColour(Set32BitColour((uint8)0xBC, (uint8)0xBE, (uint8)0xC4));
@@ -1701,11 +1701,11 @@ void DrawAppendedTextArea(char* szDirectory, bool bAppend, bool bTiles, bool bWr
 		size					i;
 		size					uiStart;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 320, 220, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pBackground = OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, 31, 34));
-		pTestWindow = OMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 320, 220, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pBackground = OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, 31, 34));
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Text Area Window", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
 		pFamily = CreateMonoTextAreaFamily(15.0f);
@@ -1714,7 +1714,7 @@ void DrawAppendedTextArea(char* szDirectory, bool bAppend, bool bTiles, bool bWr
 		{
 			szWhole.Append(aszPieces[i]);
 		}
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFamily, bAppend ? "" : szWhole.Text());
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFamily, bAppend ? "" : szWhole.Text());
 		pTextArea->SetTiledText(bTiles);
 		pTextArea->SetWordWrap(bWrap);
 		pTextArea->SetAlignment(bWrap ? CSH_Stretch : CSH_Left, CSV_Top);

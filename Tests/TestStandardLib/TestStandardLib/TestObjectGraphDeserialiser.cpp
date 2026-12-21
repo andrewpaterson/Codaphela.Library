@@ -48,12 +48,12 @@ void TestObjectGraphDeserialiserBuildGraph1(void)
 	Ptr<CTestInteger>			cIgnored;
 
 	cRoot = ORoot();
-	cStart1 = ONMalloc<CTestSaveableObject2>("Ow/Start 1", "Battery");
-	cStart2 = ONMalloc<CTestSaveableObject2>("Ow/Start 2", "Charger");
-	cShared = ONMalloc<CTestSaveableObject1>("Ow/Shared");
-	cString1 = OMalloc<CString>("Black");
-	cString2 = OMalloc<CString>("Jack");
-	cIgnored = OMalloc<CTestInteger>(0, 1, 0);
+	cStart1 = OPNMalloc<CTestSaveableObject2>("Ow/Start 1", "Battery");
+	cStart2 = OPNMalloc<CTestSaveableObject2>("Ow/Start 2", "Charger");
+	cShared = OPNMalloc<CTestSaveableObject1>("Ow/Shared");
+	cString1 = OPMalloc<CString>("Black");
+	cString2 = OPMalloc<CString>("Jack");
+	cIgnored = OPMalloc<CTestInteger>(0, 1, 0);
 	
 	cRoot->Add(cStart1);
 	cRoot->Add(cStart2);
@@ -141,7 +141,7 @@ void TestRemappingOfOIs(CExternalObjectWriter* pcWriter, CExternalObjectReader* 
 
 		for (i = 0; i < 20; i++)
 		{
-			szOne = OMalloc<CString>("Hello World ");
+			szOne = OPMalloc<CString>("Hello World ");
 			szOne->Append(i);
 			cRoot->Add(szOne);
 			AssertLong(9LL + i, szOne->GetIndex());
@@ -169,7 +169,7 @@ void TestRemappingOfOIs(CExternalObjectWriter* pcWriter, CExternalObjectReader* 
 
 		for (i = 0; i < 20; i++)
 		{
-			szOne = OMalloc<CString>("Hello World ");
+			szOne = OPMalloc<CString>("Hello World ");
 			szOne->Append(i + 20);
 			cRoot->Add(szOne);
 			AssertLong(30LL + i, szOne->GetIndex());
@@ -224,7 +224,7 @@ void TestObjectGraphDeserialiserReuseName(void)
 		Ptr<CRoot>					cRoot;
 
 		cRoot = ORoot();
-		cStart1 = ONMalloc<CTestSaveableObject2>("Ow/Start 1", "Battery");
+		cStart1 = OPNMalloc<CTestSaveableObject2>("Ow/Start 1", "Battery");
 		AssertLong(3, cStart1->GetIndex());
 
 		cRoot->Add(cStart1);

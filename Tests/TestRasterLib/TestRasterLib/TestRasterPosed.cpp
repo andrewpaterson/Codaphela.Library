@@ -43,7 +43,7 @@ static Ptr<CMeshEditor> TestPosedTriangle(void)
 	SFloat4x4			sIdentity;
 	int					i;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pcMesh = &pEditor->mpMesh;
 	pcMesh->mcSkin.mbInUse = true;
 	pEditor->AddCorner(0, 0, 0);
@@ -111,7 +111,7 @@ void TestRasterPosedWeights(void)
 	CFileUtil			cFileUtil;
 
 	pEditor = TestPosedTriangle();
-	pRaster = OMalloc<CRasterMesh>();
+	pRaster = OPMalloc<CRasterMesh>();
 	BuildRasterMesh(&pRaster, &pEditor->mpMesh, TEST_POSED_SCALE);
 	AssertTrue(pRaster->IsSkinned());
 	AssertInt(3, (int)pRaster->muiNumMatrices);
@@ -125,7 +125,7 @@ void TestRasterPosedWeights(void)
 
 	cFileUtil.TouchDir("Output");
 	AssertTrue(pRaster->WriteFile("Output" _FS_ "Skinned.rastermesh", 42));
-	pLoaded = OMalloc<CRasterMesh>();
+	pLoaded = OPMalloc<CRasterMesh>();
 	AssertTrue(pLoaded->ReadFile("Output" _FS_ "Skinned.rastermesh", 42));
 	AssertInt(3, (int)pLoaded->muiNumMatrices);
 	AssertTestPosedWeights(&pLoaded, 1, 0, 22938, 1, 9830, 0, 0);
@@ -194,7 +194,7 @@ void TestRasterPosedPose(void)
 	int64				iLength;
 
 	pEditor = TestPosedTriangle();
-	pRaster = OMalloc<CRasterMesh>();
+	pRaster = OPMalloc<CRasterMesh>();
 	BuildRasterMesh(&pRaster, &pEditor->mpMesh, TEST_POSED_SCALE);
 	pRaster->masVertices.Get(1)->sNormal.Init(SRasterUnit::FromRaw(1 << SRasterUnit::Bits), SRasterUnit::FromRaw(0), SRasterUnit::FromRaw(0));
 	TestPosedBones(asBones, 100);
@@ -241,7 +241,7 @@ void TestRasterPosedPose(void)
 	AssertTrue(abs(psRotation->asRows[1].x - (int32)(0.3 * (1 << RASTER_AXIS_BITS))) <= 2);
 
 	AssertFalse(cPosed.Pose(&pRaster, asBones, 2));
-	pRigid = OMalloc<CRasterMesh>();
+	pRigid = OPMalloc<CRasterMesh>();
 	pEditor->mpMesh->mcSkin.mbInUse = false;
 	BuildRasterMesh(&pRigid, &pEditor->mpMesh, TEST_POSED_SCALE);
 	AssertFalse(cPosed.Pose(&pRigid, asBones, 3));
@@ -274,13 +274,13 @@ void TestRasterPosedDraw(void)
 	size				uiDrawn;
 
 	pEditor = TestPosedTriangle();
-	pRaster = OMalloc<CRasterMesh>();
+	pRaster = OPMalloc<CRasterMesh>();
 	BuildRasterMesh(&pRaster, &pEditor->mpMesh);
 	TestPosedBones(asBones, 1 << 18);
 	cPosed.Init();
 	AssertTrue(cPosed.Pose(&pRaster, asBones, 3));
 
-	pMade = OMalloc<CRasterMesh>();
+	pMade = OPMalloc<CRasterMesh>();
 	for (i = 0; i < cPosed.masVertices.NumElements(); i++)
 	{
 		*pMade->masVertices.Add() = *cPosed.masVertices.Get(i);

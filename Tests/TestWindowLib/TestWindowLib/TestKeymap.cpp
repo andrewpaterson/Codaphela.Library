@@ -132,7 +132,7 @@ public:
 		Ptr<CInput>		pInput;
 
 		mpcComponentInput = NULL;
-		pInput = OMallocHeldByRoot<CInput>((CNativeInput*)NULL);
+		pInput = OPMallocHeldByRoot<CInput>((CNativeInput*)NULL);
 		mpcInput = &pInput;
 		pcProgram = mpcInput->GetProgramInput();
 		pcProgram->AddDetail("Programmatic: Keyboard", "Test Keyboard");
@@ -217,8 +217,8 @@ public:
 
 	void Init(CChars* pszLog)
 	{
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
 		Init(pszLog, pTick);
 	}
 
@@ -227,17 +227,17 @@ public:
 	{
 		CPointer	pNull;
 
-		pWindow = OMallocHeldByRoot<CWindow>("Keymap Window", &pNativeFactory, pWindowTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pGrid = OMalloc<CGridContainer>(pWindow);
+		pWindow = OTMallocHeldByRoot<CWindow>("Keymap Window", &pNativeFactory, pWindowTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pGrid = OTMalloc<CGridContainer>(pWindow);
 		pWindow->SetContainer(pGrid);
-		pEditor = OMalloc<CKeymapTestComponent>(pWindow, pszLog, true);
-		pField = OMalloc<CKeymapTestComponent>(pWindow, pszLog, false);
+		pEditor = OTMalloc<CKeymapTestComponent>(pWindow, pszLog, true);
+		pField = OTMalloc<CKeymapTestComponent>(pWindow, pszLog, false);
 		AssertTrue(pGrid->AddComponent(pEditor, 0, 0, 1, 1, 1, 1));
 		AssertTrue(pGrid->AddComponent(pField, 1, 0, 1, 1, 1, 1));
 		pWindow->Layout();
 
 		cDevices.Init();
-		pInputSource = OMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
+		pInputSource = OTMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
 		cInput.Init(&pInputSource, &pWindow);
 		cDevices.mpcComponentInput = &cInput;
 		AssertTrue(cInput.AddKeyboard(cDevices.GetKeyboard()));
@@ -463,7 +463,7 @@ void TestKeymapCommandContexts(void)
 	AssertTrue(cTest.cInput.AddContext("Circuit", NULL, true));
 	cTest.pField->mszContext = "Circuit";
 
-	pCommands = OMalloc<CCommandSet>();
+	pCommands = OTMalloc<CCommandSet>();
 	cTest.pWindow->SetCommands(pCommands);
 	pRotate = pCommands->Add("Edit.Rotate", "Rotate", NULL, Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Run);
 	pRotate->AllowContext("Circuit");
@@ -576,7 +576,7 @@ void TestKeymapGiver(void)
 	cTest.Init(&szLog);
 	AssertTrue(cTest.cInput.AddContext("Circuit", NULL, true));
 
-	pCommands = OMalloc<CCommandSet>();
+	pCommands = OTMalloc<CCommandSet>();
 	pOpen = pCommands->Add("File.Open", "Open Project", NULL, Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Run);
 	pOpen->AddDefaultKeys("Control+Alt+A");
 	pAnd = pCommands->Add("Place.AndGate", "AND Gate", NULL, Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Run);
@@ -932,8 +932,8 @@ void TestKeymapDialog(void)
 	Ptr<CGridContainer>			pGrid;
 
 	szLog.Init();
-	cTest.pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
-	pOwnerTick = OMalloc<CScriptFramesTick>(&KeymapDialogOwnerFrames, &cDialog);
+	cTest.pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+	pOwnerTick = OTMalloc<CScriptFramesTick>(&KeymapDialogOwnerFrames, &cDialog);
 	cTest.Init(&szLog, pOwnerTick);
 	AssertTrue(cTest.cInput.BindKeys("Control+Q", CIC_Copy, COMPONENT_INPUT_EDITOR_CONTEXT));
 	AssertTrue(cTest.cInput.BindKeys("Enter", CIC_Enter, COMPONENT_INPUT_EDITOR_CONTEXT));
@@ -941,11 +941,11 @@ void TestKeymapDialog(void)
 
 	cDialog.pcDevices = &cTest.cDevices;
 	cDialog.bModal = false;
-	pDialogTick = OMalloc<CScriptFramesTick>(&KeymapDialogFrames, &cDialog);
-	cDialog.pDialog = OMallocHeldByRoot<CWindow>("Keymap Dialog", &cTest.pNativeFactory, pDialogTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x2B, 0x2D, 0x30)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-	pGrid = OMalloc<CGridContainer>(cDialog.pDialog);
+	pDialogTick = OTMalloc<CScriptFramesTick>(&KeymapDialogFrames, &cDialog);
+	cDialog.pDialog = OTMallocHeldByRoot<CWindow>("Keymap Dialog", &cTest.pNativeFactory, pDialogTick, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x2B, 0x2D, 0x30)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+	pGrid = OTMalloc<CGridContainer>(cDialog.pDialog);
 	cDialog.pDialog->SetContainer(pGrid);
-	cDialog.pEditor = OMalloc<CKeymapTestComponent>(cDialog.pDialog, &szLog, true);
+	cDialog.pEditor = OTMalloc<CKeymapTestComponent>(cDialog.pDialog, &szLog, true);
 	AssertTrue(pGrid->AddComponent(cDialog.pEditor, 0, 0, 1, 1, 1, 1));
 	cDialog.pDialog->Layout();
 
@@ -988,7 +988,7 @@ void TestKeymapCommands(void)
 	szLog.Init();
 	cTest.Init(&szLog);
 	cRun.mpszLog = &szLog;
-	pCommands = OMalloc<CCommandSet>();
+	pCommands = OTMalloc<CCommandSet>();
 	cTest.pWindow->SetCommands(pCommands);
 	pFirst = pCommands->Add("First", "First", "Control+Q", Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Run);
 	pSecond = pCommands->Add("Second", "Second", "F5", Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Run);
@@ -1111,7 +1111,7 @@ void TestKeymapHeldCommands(void)
 	cRun.mbEnabled = true;
 	AssertTrue(cTest.cInput.AddContext("Walking", NULL, true));
 
-	pCommands = OMalloc<CCommandSet>();
+	pCommands = OTMalloc<CCommandSet>();
 	cTest.pWindow->SetCommands(pCommands);
 	pWalk = pCommands->AddHeld("Walk", "Walk", "F5", Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Held);
 	pRise = pCommands->AddHeld("Rise", "Rise", "Shift+Cursor Up", Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Held);
@@ -1231,7 +1231,7 @@ void TestKeymapWindowCommands(void)
 	szLog.Init();
 	cTest.Init(&szLog);
 	cRun.mpszLog = &szLog;
-	pCommands = OMalloc<CCommandSet>();
+	pCommands = OTMalloc<CCommandSet>();
 	cTest.pWindow->SetCommands(pCommands);
 	pClose = pCommands->Add("Close", "Close", "Control+F4", Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Run);
 	pClose->SetStandardCommand(CIC_CloseDocument);
@@ -1335,9 +1335,9 @@ void TestKeymapEditCommands(void)
 
 	szLog.Init();
 	cTest.Init(&szLog);
-	pCommands = OMalloc<CCommandSet>();
+	pCommands = OTMalloc<CCommandSet>();
 	cTest.pWindow->SetCommands(pCommands);
-	pEdit = OMalloc<CEditCommands>(cTest.pWindow, pCommands);
+	pEdit = OTMalloc<CEditCommands>(cTest.pWindow, pCommands);
 	pEdit->AddKeymapCommands(pCommands);
 	AssertTrue(pCommands->BindKeys(&cTest.cInput));
 
@@ -1455,9 +1455,9 @@ void TestKeymapEditCommandsStandard(void)
 
 	szLog.Init();
 	cTest.Init(&szLog);
-	pCommands = OMalloc<CCommandSet>();
+	pCommands = OTMalloc<CCommandSet>();
 	cTest.pWindow->SetCommands(pCommands);
-	pEdit = OMalloc<CEditCommands>(cTest.pWindow, pCommands);
+	pEdit = OTMalloc<CEditCommands>(cTest.pWindow, pCommands);
 	AssertTrue(pCommands->BindKeys(&cTest.cInput));
 
 	AssertSize(0, pCommands->Find("Edit.Copy")->NumKeys());
@@ -1501,7 +1501,7 @@ void TestKeymapFile(void)
 	cRun.mpszLog = &szLog;
 	cFileUtil.RemoveDir(TEST_KEYMAP_DIRECTORY);
 
-	pCommands = OMallocHeldByRoot<CCommandSet>();
+	pCommands = OTMallocHeldByRoot<CCommandSet>();
 	pFirst = pCommands->Add("Debug.First", "First", "F5", Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Run);
 	pSecond = pCommands->Add("Debug.Second", "Second", "Control+Pause/Break", Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Run);
 	pThird = pCommands->Add("Debug.Third", "Third", "Control+Q", Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Run);
@@ -1610,12 +1610,12 @@ void TestKeymapCapture(void)
 	szLog.Init();
 	cTest.Init(&szLog);
 	cRun.mpszLog = &szLog;
-	pCommands = OMalloc<CCommandSet>();
+	pCommands = OTMalloc<CCommandSet>();
 	cTest.pWindow->SetCommands(pCommands);
 	pCommands->Add("Bound", "Bound", "F5", Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Run);
 	pCommands->Add("BoundChord", "Bound Chord", "Control+D", Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Run);
 	AssertTrue(pCommands->BindKeys(&cTest.cInput));
-	pField = OMalloc<CKeyCaptureField>(cTest.pWindow, CJewelTheme::CreateDarkTheme(cTest.pWindow, GenerateMenuFont(cTest.pWindow)));
+	pField = OTMalloc<CKeyCaptureField>(cTest.pWindow, CJewelTheme::CreateDarkTheme(cTest.pWindow, GenerateMenuFont(cTest.pWindow)));
 	AssertTrue(cTest.pGrid->AddComponent(pField, 0, 1, 2, 1, 1, 1));
 	cTest.pWindow->Layout();
 	cTest.pWindow->GetFocus()->SetFocus(pField);
@@ -1771,7 +1771,7 @@ void TestKeymapMouseButtons(void)
 	AssertTrue(cTest.cInput.AddContext("Walking", NULL, true));
 
 	//Bound before the mouse is added: its chord is made when it is.
-	pCommands = OMalloc<CCommandSet>();
+	pCommands = OTMalloc<CCommandSet>();
 	cTest.pWindow->SetCommands(pCommands);
 	pFall = pCommands->AddHeld("Fall", "Fall", NULL, Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Held);
 	pFall->SetContext("Walking");
@@ -1845,7 +1845,7 @@ void TestKeymapMouseButtons(void)
 	szText.Kill();
 
 	//Add Shortcut's field: a button pressed over it, the right or middle, is captured; the left one isn't.
-	pField = OMalloc<CKeyCaptureField>(cTest.pWindow, CJewelTheme::CreateDarkTheme(cTest.pWindow, GenerateMenuFont(cTest.pWindow)));
+	pField = OTMalloc<CKeyCaptureField>(cTest.pWindow, CJewelTheme::CreateDarkTheme(cTest.pWindow, GenerateMenuFont(cTest.pWindow)));
 	AssertTrue(cTest.pGrid->AddComponent(pField, 0, 1, 2, 1, 1, 1));
 	cTest.pWindow->Layout();
 	sAt = pField->GetPosition();
@@ -1899,7 +1899,7 @@ void TestKeymapGamepad(void)
 	AssertTrue(cTest.cInput.AddContext("Walking", NULL, true));
 
 	//Bound before the controller is added: it's given them when it is.
-	pCommands = OMalloc<CCommandSet>();
+	pCommands = OTMalloc<CCommandSet>();
 	cTest.pWindow->SetCommands(pCommands);
 	pJump = pCommands->Add("Jump", "Jump", "Gamepad A", Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Run);
 	pWalk = pCommands->AddHeld("Walk", "Walk", NULL, Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::HeldValue);
@@ -1966,7 +1966,7 @@ void TestKeymapGamepad(void)
 	AssertLog("");
 
 	//Add Shortcut's field captures a button alone, whatever the keyboard holds.
-	pField = OMalloc<CKeyCaptureField>(cTest.pWindow, CJewelTheme::CreateDarkTheme(cTest.pWindow, GenerateMenuFont(cTest.pWindow)));
+	pField = OTMalloc<CKeyCaptureField>(cTest.pWindow, CJewelTheme::CreateDarkTheme(cTest.pWindow, GenerateMenuFont(cTest.pWindow)));
 	AssertTrue(cTest.pGrid->AddComponent(pField, 0, 1, 2, 1, 1, 1));
 	cTest.pWindow->Layout();
 	cTest.pWindow->GetFocus()->SetFocus(pField);

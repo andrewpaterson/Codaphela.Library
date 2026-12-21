@@ -68,7 +68,7 @@ void TestIsosurfaceGridSphere(void)
 	float32					fAlong;
 
 	sCentre.Init(0.1f, 0.2f, 0.3f);
-	pSphere = OMalloc<CSphere>(&sCentre, 2.0f);
+	pSphere = OPMalloc<CSphere>(&sCentre, 2.0f);
 	sMinimum.Init(-3, -3, -3);
 	sMaximum.Init(3, 3, 3);
 	sBounds.Init(&sMinimum, &sMaximum);
@@ -182,7 +182,7 @@ void TestIsosurfaceGridZeroIsOutside(void)
 	asAxes[1].Init(0, 1, 0);
 	asAxes[2].Init(0, 0, 1);
 	sBox.Init(&sCentre, &asAxes[0], 1.0f, &asAxes[1], 1.0f, &asAxes[2], 1.0f);
-	pBox = OMalloc<CBox>(&sBox);
+	pBox = OPMalloc<CBox>(&sBox);
 
 	sMinimum.Init(-2, -2, -2);
 	sMaximum.Init(2, 2, 2);

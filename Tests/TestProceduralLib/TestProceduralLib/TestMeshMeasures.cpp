@@ -32,8 +32,8 @@ void TestMeshMeasuresSphere(void)
 
 	sAxis.Init(0, 0, 1);
 	sCentre.Init(1, -2, 3);
-	pSphere = OMalloc<CSphere>(&sCentre, 2.0f);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pSphere = OPMalloc<CSphere>(&sCentre, 2.0f);
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pSphereEditor = pEditor->AddModifier<CMeshSphereEditor>(&sAxis, &sCentre, 2.0f, 16, 8);
 
 	pMesh = pEditor->GetOutput();
@@ -50,7 +50,7 @@ void TestMeshMeasuresSphere(void)
 	AssertInt(0, CountMeshOpenEdges(&pMesh));
 	AssertInt(pMesh->NumFaces(), CountMeshFacesFacingIn(&pMesh, &pSphere));
 
-	pSphere = OMalloc<CSphere>(&sCentre, 3.0f);
+	pSphere = OPMalloc<CSphere>(&sCentre, 3.0f);
 	AssertFloat(1.0f, FurthestMeshCornerFromSurface(&pMesh, &pSphere), 4);
 }
 
@@ -83,9 +83,9 @@ void TestMeshMeasuresBox(void)
 	asAxes[1].Init(0, 1, 0);
 	asAxes[2].Init(0, 0, 1);
 	sBox.Init(&sCentre, &asAxes[0], 1.0f, &asAxes[1], 2.0f, &asAxes[2], 3.0f);
-	pBox = OMalloc<CBox>(&sBox);
+	pBox = OPMalloc<CBox>(&sBox);
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshBoxEditor>(&sXDirection, &sYDirection, &sZDirection, &sStart, 2, 2, 2);
 	pMesh = pEditor->GetOutput();
 	AssertInt(0, CountMeshOpenEdges(&pMesh));
@@ -113,8 +113,8 @@ void TestMeshMeasuresRevolved(void)
 
 	sAxis.Init(0, 0, 1);
 	sStart.Init(0, 0, -1);
-	pCylinder = OMalloc<CCylinder>(&sAxis, &sStart, 2.0f, 5.0f);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pCylinder = OPMalloc<CCylinder>(&sAxis, &sStart, 2.0f, 5.0f);
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshCylinderEditor>(&sAxis, &sStart, 2.0f, 5.0f, 24, 2, 3);
 	pMesh = pEditor->GetOutput();
 	AssertInt(0, CountMeshOpenEdges(&pMesh));
@@ -123,8 +123,8 @@ void TestMeshMeasuresRevolved(void)
 	AssertInt(0, CountMeshFacesWithNoArea(&pMesh));
 	AssertFloat(0.0f, FurthestMeshCornerFromSurface(&pMesh, &pCylinder), 4);
 
-	pTorus = OMalloc<CTorus>(&sAxis, &sStart, 3.0f, 1.0f);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pTorus = OPMalloc<CTorus>(&sAxis, &sStart, 3.0f, 1.0f);
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshTorusEditor>(&sAxis, &sStart, 3.0f, 1.0f, 24, 12);
 	pMesh = pEditor->GetOutput();
 	AssertInt(0, CountMeshOpenEdges(&pMesh));
@@ -151,7 +151,7 @@ void TestMeshMeasuresOpen(void)
 	sXDirection.Init(3, 0, 0);
 	sYDirection.Init(0, 2, 0);
 	sStart.Init(0, 0, 0);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshPlaneEditor>(&sXDirection, &sYDirection, &sStart, 3, 2);
 	pMesh = pEditor->GetOutput();
 	AssertInt(10, CountMeshOpenEdges(&pMesh));

@@ -65,9 +65,9 @@ void CListContainer::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mbControlsInRows = false;
 	SetCanGetFocus(true);
 
-	OMallocHeld<CClearCanvasDraw>(mpSelectedDraw, pTheme->GetColour(TC_ListSelected));
+	OTMallocHeld<CClearCanvasDraw>(mpSelectedDraw, pTheme->GetColour(TC_ListSelected));
 	mpSelectedHighlight = CreateHighlight(mpSelectedDraw);
-	OMallocHeld<CClearCanvasDraw>(mpHoverDraw, pTheme->GetColour(TC_ListHover));
+	OTMallocHeld<CClearCanvasDraw>(mpHoverDraw, pTheme->GetColour(TC_ListHover));
 	mpHoverHighlight = CreateHighlight(mpHoverDraw);
 	AddHighlights();
 	AddInputAction(CIC_ActivateComponent, this, &CListContainer::ActivateComponent);
@@ -167,7 +167,7 @@ Ptr<CCanvas> CListContainer::CreateHighlight(Ptr<CClearCanvasDraw> pDraw)
 {
 	Ptr<CCanvas>	pHighlight;
 
-	pHighlight = OMalloc<CCanvas>(mpWindow, pDraw);
+	pHighlight = OTMalloc<CCanvas>(mpWindow, pDraw);
 	pHighlight->SetDesiredSize(-1, -1);
 	return pHighlight;
 }
@@ -327,7 +327,7 @@ void CListContainer::SetMultiSelect(bool bMultiSelect)
 		//the edit commands' target say.
 		if (mpSelectedBands.IsNull())
 		{
-			OMallocHeld<CBandsCanvasDraw>(mpSelectedBands, mpSelectedDraw->GetColour());
+			OTMallocHeld<CBandsCanvasDraw>(mpSelectedBands, mpSelectedDraw->GetColour());
 			AddInputAction(CIC_SelectUp, this, &CListContainer::SelectMove);
 			AddInputAction(CIC_SelectDown, this, &CListContainer::SelectMove);
 			AddInputAction(CIC_SelectPageUp, this, &CListContainer::SelectMove);
@@ -1257,22 +1257,22 @@ void CListContainer::ShowFindNote(void)
 	iPaddingY = mpTheme->GetMetric(TM_ToolTipPaddingY);
 	if (mpFindNote.IsNull())
 	{
-		OMallocHeld<CClearCanvasDraw>(mpFindBorder, mpTheme->GetColour(TC_ToolTipBorder));
-		pBorder = OMalloc<CCanvas>(mpWindow, mpFindBorder);
+		OTMallocHeld<CClearCanvasDraw>(mpFindBorder, mpTheme->GetColour(TC_ToolTipBorder));
+		pBorder = OTMalloc<CCanvas>(mpWindow, mpFindBorder);
 		pBorder->SetAlignment(CSH_Stretch, CSV_Stretch);
-		pBackground = OMalloc<CCanvas>(mpWindow, OMalloc<CClearCanvasDraw>(mpTheme->GetColour(TC_ToolTip)));
+		pBackground = OTMalloc<CCanvas>(mpWindow, OTMalloc<CClearCanvasDraw>(mpTheme->GetColour(TC_ToolTip)));
 		pBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
-		pInside = OMalloc<CFillContainer>(mpWindow);
+		pInside = OTMalloc<CFillContainer>(mpWindow);
 		pInside->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pInside->SetInsets(1, 1, 1, 1);
 		pInside->AddComponent(pBackground);
-		OMallocHeld<CLabel>(mpFindLabel, mpWindow, mpTheme->GetFont(), "");
+		OTMallocHeld<CLabel>(mpFindLabel, mpWindow, mpTheme->GetFont(), "");
 		mpFindLabel->SetAlignment(CSH_Left, CSV_Center);
-		pText = OMalloc<CFillContainer>(mpWindow);
+		pText = OTMalloc<CFillContainer>(mpWindow);
 		pText->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pText->SetInsets(iPaddingY + 1, iPaddingX + 1, iPaddingY + 1, iPaddingX + 1);
 		pText->AddComponent(mpFindLabel);
-		OMallocHeld<CFillContainer>(mpFindNote, mpWindow);
+		OTMallocHeld<CFillContainer>(mpFindNote, mpWindow);
 		mpFindNote->AddComponent(pBorder);
 		mpFindNote->AddComponent(pInside);
 		mpFindNote->AddComponent(pText);

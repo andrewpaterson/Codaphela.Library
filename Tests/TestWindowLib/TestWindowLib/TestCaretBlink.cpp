@@ -45,13 +45,13 @@ void TestCaretBlinkTextArea(void)
 		uint32				uiCaret;
 
 		uiCaret = 0xCED0D6;
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 120, 40, (char*)szDirectory);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Caret Window", &pNativeFactory, pNull, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0, (uint8)0, (uint8)0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 120, 40, (char*)szDirectory);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Caret Window", &pNativeFactory, pNull, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0, (uint8)0, (uint8)0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pTestWindow->GetFocus();
-		pText = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), GenerateMenuFont(pTestWindow), "Hello");
+		pText = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), GenerateMenuFont(pTestWindow), "Hello");
 		pText->SetEditable(true);
 		pText->SetAlignment(CSH_Stretch, CSV_Stretch);
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pGrid->AddComponent(pText, 0, 0, 1, 1, 1, 1);
 		pTestWindow->SetContainer(pGrid);
 		pTestWindow->Layout();

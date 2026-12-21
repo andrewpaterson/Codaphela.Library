@@ -54,7 +54,7 @@ void CContextMenu::Init(Ptr<CComponent> pComponent, Ptr<CWindowTheme> pTheme, bo
 {
 	PreInit();
 
-	OMallocHeld<CMenuContainer>(mpMenu, pComponent->GetWindow(), pTheme);
+	OTMallocHeld<CMenuContainer>(mpMenu, pComponent->GetWindow(), pTheme);
 	InitActions(pComponent, bText);
 
 	PostInit();

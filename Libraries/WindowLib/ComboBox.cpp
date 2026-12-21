@@ -45,22 +45,22 @@ void CComboBox::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mbEnabled = true;
 	SetCanGetFocus(true);
 
-	OMallocHeld<CGridContainer>(mpContent, pWindow);
+	OTMallocHeld<CGridContainer>(mpContent, pWindow);
 	mpContent->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpPadded->AddComponent(mpContent);
 
 	//The text stretches across its cell, the chevron's column keeping its width: given less room than it needs, the
 	//text is shortened with an ellipsis rather than pushing the chevron out.
-	OMallocHeld<CLabel>(mpText, pWindow, mpFont, "");
+	OTMallocHeld<CLabel>(mpText, pWindow, mpFont, "");
 	mpText->SetAlignment(CSH_Stretch, CSV_Center);
 	mpText->SetShortens(true);
 	mpContent->AddComponent(mpText, 0, 0, 1, 1, 1, 0);
-	OMallocHeld<CIconComponent>(mpChevron, pWindow, pTheme->GetImage(TI_DownChevron), pTheme->GetMetric(TM_ComboChevronWidth));
+	OTMallocHeld<CIconComponent>(mpChevron, pWindow, pTheme->GetImage(TI_DownChevron), pTheme->GetMetric(TM_ComboChevronWidth));
 	mpChevron->SetCelAlignment(CSH_Right, CSV_Center);
 	mpChevron->SetAlignment(CSH_Right, CSV_Center);
 	mpContent->AddComponent(mpChevron, 1, 0);
 
-	OMallocHeld<CMenuContainer>(mpMenu, pWindow, pTheme, mpStyle);
+	OTMallocHeld<CMenuContainer>(mpMenu, pWindow, pTheme, mpStyle);
 
 	UpdateFaceSize();
 	AddInputAction(CIC_ActivateComponent, this, &CComboBox::ActivateComponent);

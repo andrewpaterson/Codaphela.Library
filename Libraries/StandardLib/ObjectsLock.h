@@ -207,7 +207,7 @@ size	ObjectsNumThreadErrors(void);		//How many times a thread has been told it u
 //object freed, an eviction, write-through) takes it after, and a Debug build says so (counted by
 //ObjectsNumThreadErrors) when another thread holds it then: that thread, coming in, would wait for the save, and the
 //save for it.
-//It spins, and is recursive: all zeros is unlocked, so an object copied from its class's prototype (OMalloc, a load)
+//It spins, and is recursive: all zeros is unlocked, so an object copied from its class's prototype (OPMalloc, a load)
 //has a lock ready without an Init, and a thread holding it may flush the object.  Hold it for an assignment or two.
 class CObjectsFieldsLock
 {

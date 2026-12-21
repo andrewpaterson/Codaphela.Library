@@ -36,9 +36,9 @@ void TestOrdererEmpty(void)
 		Ptr<CArray<CBaseObject>>	pUnordered;
 
 		pRoot = ORoot();
-		pOrderer = OMalloc<COrderer>();
-		pOrdered = OMalloc<CArray<CBaseObject>>();
-		pUnordered = OMalloc<CArray<CBaseObject>>();
+		pOrderer = OPMalloc<COrderer>();
+		pOrdered = OPMalloc<CArray<CBaseObject>>();
+		pUnordered = OPMalloc<CArray<CBaseObject>>();
 		pRoot->Add(pOrderer, pOrdered, pUnordered);
 
 		AssertSize(0, pOrderer->NumObjects());
@@ -70,12 +70,12 @@ void TestOrdererChain(void)
 		Ptr<CArray<CBaseObject>>	pOrdered;
 
 		pRoot = ORoot();
-		pA = OMalloc<CTestInteger>(1, 0, 0);
-		pB = OMalloc<CTestInteger>(2, 0, 0);
-		pC = OMalloc<CTestInteger>(3, 0, 0);
+		pA = OPMalloc<CTestInteger>(1, 0, 0);
+		pB = OPMalloc<CTestInteger>(2, 0, 0);
+		pC = OPMalloc<CTestInteger>(3, 0, 0);
 		pRoot->Add(pA, pB, pC);
 
-		pOrderer = OMalloc<COrderer>();
+		pOrderer = OPMalloc<COrderer>();
 		pRoot->Add(pOrderer);
 		pOrderer->AddFulfilment(pC, "C");
 		pOrderer->AddRequirement(pC, "B");
@@ -84,7 +84,7 @@ void TestOrdererChain(void)
 		pOrderer->AddFulfilment(pA, "A");
 		AssertSize(3, pOrderer->NumObjects());
 
-		pOrdered = OMalloc<CArray<CBaseObject>>();
+		pOrdered = OPMalloc<CArray<CBaseObject>>();
 		pRoot->Add(pOrdered);
 		AssertTrue(pOrderer->Order(pOrdered));
 		AssertSize(3, pOrdered->NumElements());
@@ -94,7 +94,7 @@ void TestOrdererChain(void)
 		pRoot->Remove(pOrderer);
 
 		//Added forwards the whole chain is ordered in one pass.
-		pOrderer = OMalloc<COrderer>();
+		pOrderer = OPMalloc<COrderer>();
 		pRoot->Add(pOrderer);
 		pOrderer->AddFulfilment(pA, "A");
 		pOrderer->AddFulfilment(pB, "B");
@@ -136,15 +136,15 @@ void TestOrdererPasses(void)
 		Ptr<COrdererHolder>			pHolder;
 
 		pRoot = ORoot();
-		pAdder = OMalloc<CTestInteger>(1, 0, 0);
-		pRegisters = OMalloc<CTestInteger>(2, 0, 0);
-		pClock = OMalloc<CTestInteger>(3, 0, 0);
-		pCPU = OMalloc<CTestInteger>(4, 0, 0);
-		pLoose = OMalloc<CTestInteger>(5, 0, 0);
+		pAdder = OPMalloc<CTestInteger>(1, 0, 0);
+		pRegisters = OPMalloc<CTestInteger>(2, 0, 0);
+		pClock = OPMalloc<CTestInteger>(3, 0, 0);
+		pCPU = OPMalloc<CTestInteger>(4, 0, 0);
+		pLoose = OPMalloc<CTestInteger>(5, 0, 0);
 		pRoot->Add(pAdder, pRegisters, pClock);
 		pRoot->Add(pCPU, pLoose);
 
-		pOrderer = OMalloc<COrderer>();
+		pOrderer = OPMalloc<COrderer>();
 		pRoot->Add(pOrderer);
 		pOrderer->AddFulfilment(pCPU, "CPU");
 		pOrderer->AddRequirement(pCPU, "Adder");
@@ -172,7 +172,7 @@ void TestOrdererPasses(void)
 		AssertTrue(pOrderer->GetHolder(pRoot).IsNull());
 
 		//Pass 1: Adder, Loose, Clock.  Pass 2: Registers.  Pass 3: CPU.
-		pOrdered = OMalloc<CArray<CBaseObject>>();
+		pOrdered = OPMalloc<CArray<CBaseObject>>();
 		pRoot->Add(pOrdered);
 		AssertTrue(pOrderer->Order(pOrdered));
 		AssertSize(5, pOrdered->NumElements());
@@ -217,19 +217,19 @@ void TestOrdererUnsatisfiable(void)
 		Ptr<CArray<CBaseObject>>	pUnordered;
 
 		pRoot = ORoot();
-		pX = OMalloc<CTestInteger>(1, 0, 0);
-		pY = OMalloc<CTestInteger>(2, 0, 0);
-		pZ = OMalloc<CTestInteger>(3, 0, 0);
-		pFree = OMalloc<CTestInteger>(4, 0, 0);
-		pAfterX = OMalloc<CTestInteger>(5, 0, 0);
+		pX = OPMalloc<CTestInteger>(1, 0, 0);
+		pY = OPMalloc<CTestInteger>(2, 0, 0);
+		pZ = OPMalloc<CTestInteger>(3, 0, 0);
+		pFree = OPMalloc<CTestInteger>(4, 0, 0);
+		pAfterX = OPMalloc<CTestInteger>(5, 0, 0);
 		pRoot->Add(pX, pY, pZ);
 		pRoot->Add(pFree, pAfterX);
-		pOrdered = OMalloc<CArray<CBaseObject>>();
-		pUnordered = OMalloc<CArray<CBaseObject>>();
+		pOrdered = OPMalloc<CArray<CBaseObject>>();
+		pUnordered = OPMalloc<CArray<CBaseObject>>();
 		pRoot->Add(pOrdered, pUnordered);
 
 		//Each other.
-		pOrderer = OMalloc<COrderer>();
+		pOrderer = OPMalloc<COrderer>();
 		pRoot->Add(pOrderer);
 		pOrderer->AddFulfilment(pX, "X");
 		pOrderer->AddRequirement(pX, "Y");
@@ -254,7 +254,7 @@ void TestOrdererUnsatisfiable(void)
 		pRoot->Remove(pOrderer);
 
 		//Nothing fulfils "Missing", "z" is not "Z" and Z requires itself.
-		pOrderer = OMalloc<COrderer>();
+		pOrderer = OPMalloc<COrderer>();
 		pRoot->Add(pOrderer);
 		pOrderer->AddFulfilment(pFree, "Z");
 		pOrderer->AddFulfilment(pX, "X");
@@ -302,11 +302,11 @@ void TestOrdererParentsFirst(void)
 		size						uiParent;
 
 		pRoot = ORoot();
-		pOrderer = OMalloc<COrderer>();
+		pOrderer = OPMalloc<COrderer>();
 		pRoot->Add(pOrderer);
 		for (i = 0; i < 7; i++)
 		{
-			apInstances[i] = OMalloc<CTestInteger>((int32)i, 0, 0);
+			apInstances[i] = OPMalloc<CTestInteger>((int32)i, 0, 0);
 			pRoot->Add(apInstances[i]);
 		}
 		for (i = 0; i < 7; i++)
@@ -325,7 +325,7 @@ void TestOrdererParentsFirst(void)
 		}
 
 		//Pass 1: 3 and 5 (1 and 2 were added before 3).  Pass 2: 0, 1, 2, then 4 and 6 as 0 and 4 are ordered.
-		pOrdered = OMalloc<CArray<CBaseObject>>();
+		pOrdered = OPMalloc<CArray<CBaseObject>>();
 		pRoot->Add(pOrdered);
 		AssertTrue(pOrderer->Order(pOrdered));
 		AssertSize(7, pOrdered->NumElements());
@@ -385,7 +385,7 @@ Ptr<COrderer> NewSubcircuitOrderer(Ptr<CTestInteger>* apSubcircuits)
 	size			i;
 	size			j;
 
-	pOrderer = OMalloc<COrderer>();
+	pOrderer = OPMalloc<COrderer>();
 	for (i = 0; i < NUM_ORDERER_SUBCIRCUITS; i++)
 	{
 		pOrderer->AddFulfilment(apSubcircuits[i], gaszOrdererSubcircuits[i]);
@@ -417,11 +417,11 @@ void TestOrdererSubcircuitSave(void)
 		pRoot = ORoot();
 		for (i = 0; i < NUM_ORDERER_SUBCIRCUITS; i++)
 		{
-			apSubcircuits[i] = OMalloc<CTestInteger>((int32)i, 0, 0);
+			apSubcircuits[i] = OPMalloc<CTestInteger>((int32)i, 0, 0);
 			pRoot->Add(apSubcircuits[i]);
 		}
 		pOrderer = NewSubcircuitOrderer(apSubcircuits);
-		pOrdered = OMalloc<CArray<CBaseObject>>();
+		pOrdered = OPMalloc<CArray<CBaseObject>>();
 		pRoot->Add(pOrderer, pOrdered);
 
 		//Pass 1: Adder, FlipFlop.  Pass 2: ALU, Registers.  Pass 3: Main.
@@ -477,7 +477,7 @@ void AssertAllowedSubcircuitInstances(const char* szExpected, Ptr<CRoot> pRoot, 
 			}
 
 			pRebuilt = NewSubcircuitOrderer(apSubcircuits);
-			pOrdered = OMalloc<CArray<CBaseObject>>();
+			pOrdered = OPMalloc<CArray<CBaseObject>>();
 			pRoot->Add(pRebuilt, pOrdered);
 			pRebuilt->AddRequirement(apSubcircuits[uiCurrent], gaszOrdererSubcircuits[i]);
 			AssertBool(pRebuilt->Order(pOrdered), bAllowed);
@@ -507,7 +507,7 @@ void TestOrdererSubcircuitInstances(void)
 		pRoot = ORoot();
 		for (i = 0; i < NUM_ORDERER_SUBCIRCUITS; i++)
 		{
-			apSubcircuits[i] = OMalloc<CTestInteger>((int32)i, 0, 0);
+			apSubcircuits[i] = OPMalloc<CTestInteger>((int32)i, 0, 0);
 			pRoot->Add(apSubcircuits[i]);
 		}
 		pOrderer = NewSubcircuitOrderer(apSubcircuits);
@@ -523,7 +523,7 @@ void TestOrdererSubcircuitInstances(void)
 		AssertSize(5, pOrderer->NumObjects());
 		AssertSize(1, pOrderer->GetHolder(apSubcircuits[1])->GetRequirements()->NumElements());
 		AssertSize(0, pOrderer->GetHolder(apSubcircuits[4])->GetRequirements()->NumElements());
-		pOrdered = OMalloc<CArray<CBaseObject>>();
+		pOrdered = OPMalloc<CArray<CBaseObject>>();
 		pRoot->Add(pOrdered);
 		AssertTrue(pOrderer->Order(pOrdered));
 		AssertSize(5, pOrdered->NumElements());
@@ -556,14 +556,14 @@ void TestOrdererCanRequire(void)
 		Ptr<CArray<CBaseObject>>	pOrdered;
 
 		pRoot = ORoot();
-		pA = OMalloc<CTestInteger>(1, 0, 0);
-		pB = OMalloc<CTestInteger>(2, 0, 0);
-		pC = OMalloc<CTestInteger>(3, 0, 0);
-		pOutside = OMalloc<CTestInteger>(4, 0, 0);
+		pA = OPMalloc<CTestInteger>(1, 0, 0);
+		pB = OPMalloc<CTestInteger>(2, 0, 0);
+		pC = OPMalloc<CTestInteger>(3, 0, 0);
+		pOutside = OPMalloc<CTestInteger>(4, 0, 0);
 		pRoot->Add(pA, pB, pC);
 		pRoot->Add(pOutside);
 
-		pOrderer = OMalloc<COrderer>();
+		pOrderer = OPMalloc<COrderer>();
 		pRoot->Add(pOrderer);
 		AssertFalse(pOrderer->CanRequire(pA, "A"));
 		AssertFalse(pOrderer->CanRequire(pOutside, "A"));
@@ -594,7 +594,7 @@ void TestOrdererCanRequire(void)
 
 		//Already unorderable.
 		pOrderer->AddRequirement(pA, "C");
-		pOrdered = OMalloc<CArray<CBaseObject>>();
+		pOrdered = OPMalloc<CArray<CBaseObject>>();
 		pRoot->Add(pOrdered);
 		AssertFalse(pOrderer->Order(pOrdered));
 		AssertFalse(pOrderer->CanRequire(pC, "A"));
@@ -636,10 +636,10 @@ void TestOrdererSaveAndLoad(void)
 		Ptr<COrderer>				pOrderer;
 
 		pRoot = ORoot();
-		pA = ONMalloc<CTestInteger>("A", 1, 0, 0);
-		pB = ONMalloc<CTestInteger>("B", 2, 0, 0);
-		pC = ONMalloc<CTestInteger>("C", 3, 0, 0);
-		pOrderer = ONMalloc<COrderer>("Orderer");
+		pA = OPNMalloc<CTestInteger>("A", 1, 0, 0);
+		pB = OPNMalloc<CTestInteger>("B", 2, 0, 0);
+		pC = OPNMalloc<CTestInteger>("C", 3, 0, 0);
+		pOrderer = OPNMalloc<COrderer>("Orderer");
 		pRoot->Add(pOrderer);
 		pOrderer->AddFulfilment(pC, "C");
 		pOrderer->AddRequirement(pC, "B");
@@ -689,13 +689,13 @@ void TestOrdererSaveAndLoad(void)
 		AssertString("C", pHolder->GetFulfilments()->GetText(0));
 
 		//An object added after loading goes last when it requires nothing.
-		pD = OMalloc<CTestInteger>(4, 0, 0);
+		pD = OPMalloc<CTestInteger>(4, 0, 0);
 		pRoot->Add(pD);
 		pOrderer->AddRequirement(pD, "C");
 		pOrderer->AddFulfilment(pA, "First");
 		AssertSize(4, pOrderer->NumObjects());
 
-		pOrdered = OMalloc<CArray<CBaseObject>>();
+		pOrdered = OPMalloc<CArray<CBaseObject>>();
 		pRoot->Add(pOrdered);
 		AssertTrue(pOrderer->Order(pOrdered));
 		AssertSize(4, pOrdered->NumElements());
@@ -761,10 +761,10 @@ void TestOrdererRemove(void)
 		SLogConfig			sLogConfig;
 
 		pRoot = ORoot();
-		pA = OMalloc<CTestInteger>(1, 0, 0);
-		pB = OMalloc<CTestInteger>(2, 0, 0);
+		pA = OPMalloc<CTestInteger>(1, 0, 0);
+		pB = OPMalloc<CTestInteger>(2, 0, 0);
 		pRoot->Add(pA, pB);
-		pOrderer = OMalloc<COrderer>();
+		pOrderer = OPMalloc<COrderer>();
 		pRoot->Add(pOrderer);
 
 		pOrderer->AddFulfilment(pA, "A");

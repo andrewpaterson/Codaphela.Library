@@ -98,7 +98,7 @@ void CTestObject::SomeMethod(void)
 //////////////////////////////////////////////////////////////////////////
 void CTestObject::AllocateTest(void)
 {
-	mpTest = OMalloc<CTestObject>();
+	mpTest = OPMalloc<CTestObject>();
 }
 
 
@@ -145,7 +145,7 @@ void CTestFreeRemover::Free(void)
 	}
 	if (mpsAllocatedNotifier)
 	{
-		pAllocated = OMalloc<CTestObject>(mpsAllocatedNotifier);
+		pAllocated = OPMalloc<CTestObject>(mpsAllocatedNotifier);
 		mpvAllocated = pAllocated.Object();
 		if (gppvTestFreeRemoverAllocated)
 		{
@@ -168,7 +168,7 @@ void CTestHeldBuilder::Init(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The top is held by this before the children are made, so when this is
-// attached (OMallocHeld) everything is built attached.
+// attached (OPMallocHeld) everything is built attached.
 //
 //////////////////////////////////////////////////////////////////////////
 void CTestHeldBuilder::Init(size uiChildren)
@@ -179,13 +179,13 @@ void CTestHeldBuilder::Init(size uiChildren)
 	size						i;
 
 	PreInit();
-	pTop = OMalloc<CTestTriPointerObject>();
+	pTop = OPMalloc<CTestTriPointerObject>();
 	mpTop = pTop;
-	pChildren = OMalloc<CArrayObject>();
+	pChildren = OPMalloc<CArrayObject>();
 	pTop->mpObject3 = pChildren;
 	for (i = 0; i < uiChildren; i++)
 	{
-		pChild = OMalloc<CTestTriPointerObject>();
+		pChild = OPMalloc<CTestTriPointerObject>();
 		pChild->mpObject1 = pTop;
 		pChildren->Add(pChild);
 		pChild->mpObject1 = NULL;

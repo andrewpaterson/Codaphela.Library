@@ -1,7 +1,7 @@
 # Components
 
 WindowLib's widgets look and behave like IntelliJ IDEA's (JetBrains' Jewel dark theme).  Each is a [`CComponent`]
-made with [`OMalloc`] and given its window, a [`CWindowTheme`] and its own content: a caption, a text, a ticked state.
+made with [`OTMalloc`] and given its window, a [`CWindowTheme`] and its own content: a caption, a text, a ticked state.
 A widget never takes images or colours of its own; the theme has them, so one theme makes every window of an
 application look the same.  [`CJewelTheme::CreateDarkTheme`] makes IntelliJ's; a test puts a theme together from
 other images.  How components are sized and placed is in [Layout](layout.md), how they draw in
@@ -15,12 +15,12 @@ parts, has the pointer over it and takes focus ([`CComponent::SetHitAsWhole`]).
 Objects are built attached to the root ([Building attached](../standardlib/objects.md#building-attached)), and a
 component is no exception (`RootedBuildPlan.txt`, finished 2026-12-12):
 
-- A component made with a plain [`OMalloc`] is held by its window from its `Init` until a parent takes it
+- A component made with a plain [`OTMalloc`] is held by its window from its `Init` until a parent takes it
   ([`CComponent::AddComponent`] calls [`CWindow::Placed`]), so one built in a local and added later is built attached.
   The window lets go of those still unplaced at the end of each pass, after the input and after the tick
   ([`CWindow::ReleaseUnplaced`]); one removed from its parent ([`CComponent::LetGo`]) is held again until then, so a
   component moved from one parent to another stays attached on the way.
-- A component that its holder made attached ([`OMallocHeld`] into a field, [`OMallocHeldIn`] into a collection) isn't
+- A component that its holder made attached ([`OTMallocHeld`] into a field, [`OTMallocHeldIn`] into a collection) isn't
   held by its window too, nor a menu let go of by its closing popup ([`CMenuContainer::IsKeptWhenLetGo`]): what owns
   it keeps it.
 - Menus are made held by what keeps them: [`CMenuBar::CreateMenu`] makes a bar's menu in its item,
@@ -29,7 +29,7 @@ component is no exception (`RootedBuildPlan.txt`, finished 2026-12-12):
 - A theme is held by its window for as long as the window lives ([`CWindow::HoldTheme`]; [`CJewelTheme::CreateDarkTheme`]
   does it).  Held only by the components drawn with it, its nearest way to the root would be the nearest of them, and
   every move of that one would work out again the distances of all in it, its fonts and glyphs among them.
-- A dialog, a tool window or an application's window, with no other holder, is made with [`OMallocHeldByRoot`] and
+- A dialog, a tool window or an application's window, with no other holder, is made with [`OTMallocHeldByRoot`] and
   removed from the root to close it for good; a file chooser shown from a tick is made in a field of the tick.
 
 Holding costs the moves.  A component placed after it was built takes its whole subtree further from the root, and
@@ -307,7 +307,7 @@ its list, a row that takes the height, and its gaps of 8 would bend it.
 
 ### CDialog
 
-[`CDialog`] is an object holding its window: make it with [`OMalloc`] and keep it in the root, or in an object that is,
+[`CDialog`] is an object holding its window: make it with [`OTMalloc`] and keep it in the root, or in an object that is,
 while it is shown.  It draws with an [`SDialogLook`], made once by its owner.  Its rows are a [`CForm`]
 ([`CDialog::GetForm`]): [`CDialog::AddTextField`], [`CDialog::AddCheckBox`], [`CDialog::AddComboBox`],
 [`CDialog::AddEditor`] and [`CDialog::AddDivider`] are the form's.  [`CDialog::SetBody`] puts a body of the dialog's own

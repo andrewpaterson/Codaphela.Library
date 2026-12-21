@@ -119,11 +119,11 @@ Ptr<CImageCel> CButtonImages::CreateCel(Ptr<CImage> pStrip, int iTile, int iQuar
 	iTop = iTile * miTileSize;
 	if (iQuarterTurns == 0)
 	{
-		return CropCel(OMalloc<CImageCel>(pStrip, 0, iTop, miTileSize, iTop + miTileSize));
+		return CropCel(OTMalloc<CImageCel>(pStrip, 0, iTop, miTileSize, iTop + miTileSize));
 	}
 
 	iLast = miTileSize - 1;
-	pTile = OMalloc<CImage>(miTileSize, miTileSize, pStrip);
+	pTile = OTMalloc<CImage>(miTileSize, miTileSize, pStrip);
 	pcSource = CImageAccessorCreator::Create(&pStrip);
 	pcDest = CImageAccessorCreator::Create(&pTile);
 	for (y = 0; y < (uint)miTileSize; y++)
@@ -146,7 +146,7 @@ Ptr<CImageCel> CButtonImages::CreateCel(Ptr<CImage> pStrip, int iTile, int iQuar
 	}
 	pcSource->Kill();
 	pcDest->Kill();
-	return CropCel(OMalloc<CImageCel>(pTile));
+	return CropCel(OTMalloc<CImageCel>(pTile));
 }
 
 

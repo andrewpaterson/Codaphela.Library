@@ -190,7 +190,7 @@ void CPopup::SetScrolls(Ptr<CWindowTheme> pTheme)
 			pFocussed = NULL;
 		}
 		RemoveComponent(mpContent);
-		OMallocHeld<CScrollPane>(mpScrollPane, mpWindow, pTheme);
+		OTMallocHeld<CScrollPane>(mpScrollPane, mpWindow, pTheme);
 		mpScrollPane->SetPolicy(SBO_Horizontal, SPP_Never);
 		mpScrollPane->SetContent(mpContent);
 		AddComponent(mpScrollPane);

@@ -31,13 +31,13 @@ public:
 	{
 		CPointer	pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 300, (char*)NULL);
-		pWindow = OMallocHeldByRoot<CWindow>("Form Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 300, (char*)NULL);
+		pWindow = OTMallocHeldByRoot<CWindow>("Form Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow));
 		sLook.Init(&pTheme, &pTheme->GetFont());
 		//The form at its own height at the top, as a dialog's is, with what is left under it.
-		pOuter = OMalloc<CGridContainer>(pWindow);
-		pForm = OMalloc<CForm>(pWindow, &sLook);
+		pOuter = OTMalloc<CGridContainer>(pWindow);
+		pForm = OTMalloc<CForm>(pWindow, &sLook);
 		pOuter->AddComponent(pForm, 0, 0, 1, 1, 1, 0);
 		pOuter->AddComponent(Part(1, 1), 0, 1, 1, 1, 1, 1);
 		pWindow->SetContainer(pOuter);
@@ -72,7 +72,7 @@ public:
 	{
 		Ptr<CFillContainer>	pPart;
 
-		pPart = OMalloc<CFillContainer>(pWindow);
+		pPart = OTMalloc<CFillContainer>(pWindow);
 		pPart->SetDesiredSize(iWidth, iHeight);
 		return pPart;
 	}

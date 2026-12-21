@@ -137,7 +137,7 @@ The circuit holds its components and owns its traces.  A component ([`CCircuitCo
   [`CPull`] (a pull-up or pull-down), [`CPin`] (a circuit's input or output, a trace port per bit), [`CSplitter`] and
   [`CSubcircuitInstance`] (a subcircuit placed in a circuit, a list of trace ports per pin).
 
-Circuits, components and pins are StandardLib objects, made with [`OMalloc`] and kept by [`Ptr`]s: the circuit
+Circuits, components and pins are StandardLib objects, made with [`OPMalloc`] and kept by [`Ptr`]s: the circuit
 simulation is kept under the root, the circuit by the simulation, the components by the circuit and the pins by
 their chip.  Components are freed in batches in no particular order, so a component's `Free` only lets go of what
 it holds itself; freeing a chip takes its events off the timeline and freeing its pins disconnects their ports.

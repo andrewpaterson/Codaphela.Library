@@ -38,7 +38,7 @@ void CDockEdge::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, CDockEdge
 
 	PreInit();
 
-	CCanvas::Init(pWindow, OMalloc<CClearCanvasDraw>(sColour));
+	CCanvas::Init(pWindow, OTMalloc<CClearCanvasDraw>(sColour));
 	mpcOwner = pcOwner;
 	muiEdges = uiEdges;
 	mbDragging = false;

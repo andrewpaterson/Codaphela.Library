@@ -24,7 +24,7 @@ void TestImageDividerGenerateFromBorder(void)
 	Ptr<CImageCelMask>	pcRectangle;
 
 	Ptr<CImage> pcImage = TestReadImage(NULL, "splitter.png");
-	Ptr<CImage> pcMask = OMalloc<CImage>();
+	Ptr<CImage> pcMask = OPMalloc<CImage>();
 
 	cImageDivider.Init(LT_Persistent, &pcImage);
 	cImageDivider.GenerateFromBorder(pcMask);
@@ -259,7 +259,7 @@ void TestImageDividerGenerateFromBorderWithTransparent(void)
 	uint32				uiTransparent;
 
 	Ptr<CImage> pcImage = ReadImage(LT_Persistent, "Input" _FS_ "cel6.png");
-	Ptr<CImage> pcMask = OMalloc<CImage>();
+	Ptr<CImage> pcMask = OPMalloc<CImage>();
 
 	uiTransparent = 0x000000;
 	cImageDivider.Init(LT_Persistent, &pcImage, (SImageColour*)&uiTransparent);
@@ -325,7 +325,7 @@ void TestImageDividerWriteBorder(void)
 	CImageDivider	cImageDivider;
 
 	Ptr<CImage> pcImage = TestReadImage(NULL, "splitter.png");
-	Ptr<CImage> pcMask = OMalloc<CImage>();
+	Ptr<CImage> pcMask = OPMalloc<CImage>();
 
 	cImageDivider.Init(LT_Persistent, &pcImage);
 	cImageDivider.GenerateFromBorder(pcMask);
@@ -348,7 +348,7 @@ void TestImageDividerWriteBorderWithTransparent(void)
 	uint32			uiTransparent;
 
 	Ptr<CImage> pcImage = TestReadImage(NULL, "cel6.png");
-	Ptr<CImage> pcMask = OMalloc<CImage>();
+	Ptr<CImage> pcMask = OPMalloc<CImage>();
 
 	uiTransparent = 0x000000;
 	cImageDivider.Init(LT_Persistent, &pcImage, (SImageColour*)&uiTransparent);

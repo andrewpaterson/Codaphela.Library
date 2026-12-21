@@ -50,14 +50,14 @@ void CGoToDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* szT
 	miLine = -1;
 	mcSelected.Init();
 
-	OMallocHeld<CDialog>(mpDialog, pOwner, psLook, szTitle);
+	OTMallocHeld<CDialog>(mpDialog, pOwner, psLook, szTitle);
 	mpDialog->RemoveButtons();
 	mpDialog->SetResizable(GetMetric(TM_GoToWidth) / 2, GetMetric(TM_GoToHeight) / 2);
 	mpDialog->SetApprover(this, &CGoToDialog::Approve);
 	//The body is made first: it makes the component that has the keys when the dialog opens.
 	pBody = CreateBody();
 	mpDialog->SetBody(pBody, mpField);
-	OMallocHeld<CCommandSet>(mpCommands);
+	OTMallocHeld<CCommandSet>(mpCommands);
 	mpDialog->GetWindow()->SetCommands(mpCommands);
 
 	mpTabs->GetSelectionEvent()->Add(this, &CGoToDialog::TabSelected);
@@ -153,16 +153,16 @@ Ptr<CComponent> CGoToDialog::CreateBody(void)
 
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
-	pBody = OMalloc<CGridContainer>(pWindow);
+	pBody = OTMalloc<CGridContainer>(pWindow);
 	mpBody = pBody;
 
-	OMallocHeld<CTabbedContainer>(mpTabs, pWindow, psLook->pcTheme);
+	OTMallocHeld<CTabbedContainer>(mpTabs, pWindow, psLook->pcTheme);
 	mpTabs->SetAlignment(CSH_Stretch, CSV_Top);
 	pBody->AddComponent(mpTabs, 0, 0, 1, 1, 1, 0);
 
 	pBody->AddGap(0, 1, GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
 
-	OMallocHeld<CTextField>(mpField, pWindow, psLook->pcTheme, "");
+	OTMallocHeld<CTextField>(mpField, pWindow, psLook->pcTheme, "");
 	mpField->SetColumns(10);
 	mpField->SetAlignment(CSH_Stretch, CSV_Center);
 	pBody->AddComponent(mpField, 0, 2, 1, 1, 1, 0);
@@ -170,12 +170,12 @@ Ptr<CComponent> CGoToDialog::CreateBody(void)
 	pBody->AddGap(0, 3, GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
 
 	sInsets.Init(4, 0);
-	OMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
-	mpList->SetHighlightDraws(OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
+	OTMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
+	mpList->SetHighlightDraws(OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
 	mpList->SetAlignment(CSH_Stretch, CSV_Top);
 	mpList->SetDoubleClickActivates(true);
 	mpList->SetWrapAround(true);
-	OMallocHeld<CScrollPane>(mpScrollPane, pWindow, psLook->pcTheme);
+	OTMallocHeld<CScrollPane>(mpScrollPane, pWindow, psLook->pcTheme);
 	mpScrollPane->SetContent(mpList);
 	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pBody->AddComponent(mpScrollPane, 0, 4, 1, 1, 1, 1);
@@ -200,7 +200,7 @@ size CGoToDialog::AddTab(const char* szName, Ptr<CCommand> pOpener)
 	size				uiTab;
 	size				i;
 
-	pPage = OMalloc<CFillContainer>(mpDialog->GetWindow());
+	pPage = OTMalloc<CFillContainer>(mpDialog->GetWindow());
 	pPage->SetDesiredSize(1, 0);
 	mpTabs->AddTab(szName, pPage);
 	uiTab = mpTabs->NumTabs() - 1;
@@ -246,7 +246,7 @@ void CGoToDialog::AddPreview(Ptr<CFont> pTitleFont, Ptr<CFontFamily> pCodeFamily
 		return;
 	}
 	mpBody->AddGap(0, 5, GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
-	OMallocHeld<CCodePreview>(mpPreview, mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, pTitleFont, pCodeFamily);
+	OTMallocHeld<CCodePreview>(mpPreview, mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, pTitleFont, pCodeFamily);
 	mpPreview->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpPreview->SetDesiredSize(-1, GO_TO_DIALOG_PREVIEW);
 	mpBody->AddComponent(mpPreview, 0, 6, 1, 1, 1, 0);

@@ -289,7 +289,7 @@ CTrace* AddChipClock(CTestBoard* pcBoard, float32 fFrequency, CClockOscillator**
 	CClockOscillator*		pcClock;
 	CTrace*					pcTrace;
 
-	pcClock = &OMalloc<CClockOscillator>(pcBoard->mpcTop, "Clock", OMalloc<CClockOscillatorPins>(pcBoard->mpcFamily, false), fFrequency);
+	pcClock = &OPMalloc<CClockOscillator>(pcBoard->mpcTop, "Clock", OPMalloc<CClockOscillatorPins>(pcBoard->mpcFamily, false), fFrequency);
 	pcPins = pcClock->GetClockOscillatorPins();
 	pcBoard->Power(pcClock);
 	pcTrace = pcBoard->NewTrace();
@@ -411,13 +411,13 @@ void TestProcessorChipsW65C816(void)
 	pcReset = cBoard.Input("RESB", 0, 1, &pcResetTrace);
 	pcHigh = cBoard.Input("High", true);
 
-	pcChip = &OMalloc<CW65C816Chip>(cBoard.mpcTop, "U1", OMalloc<CW65C816ChipPins>(cBoard.mpcFamily));
+	pcChip = &OPMalloc<CW65C816Chip>(cBoard.mpcTop, "U1", OPMalloc<CW65C816ChipPins>(cBoard.mpcFamily));
 	pcPins = pcChip->GetChipPins();
 	cBoard.Power(pcChip);
 	AssertString(W65C816_CHIP_TYPE, pcChip->GetType());
 	AssertString("Address 15", pcPins->GetAddress()->GetPort(15)->GetName());
 
-	pcRam = &OMalloc<CTestRam>(cBoard.mpcTop, OMalloc<CTestRamPins>(cBoard.mpcFamily, 16, 8, false), &cMemory, false);
+	pcRam = &OPMalloc<CTestRam>(cBoard.mpcTop, OPMalloc<CTestRamPins>(cBoard.mpcFamily, 16, 8, false), &cMemory, false);
 	pcRamPins = pcRam->GetRamPins();
 	cBoard.Power(pcRam);
 
@@ -528,13 +528,13 @@ void TestProcessorChips65C64(void)
 	pcReset = cBoard.Input("RESB", 0, 1, &pcResetTrace);
 	pcHigh = cBoard.Input("High", true);
 
-	pcChip = &OMalloc<C65C64Chip>(cBoard.mpcTop, "U1", OMalloc<C65C64ChipPins>(cBoard.mpcFamily));
+	pcChip = &OPMalloc<C65C64Chip>(cBoard.mpcTop, "U1", OPMalloc<C65C64ChipPins>(cBoard.mpcFamily));
 	pcPins = pcChip->GetChipPins();
 	cBoard.Power(pcChip);
 	AssertString(C65C64_CHIP_TYPE, pcChip->GetType());
 	AssertString("Address 31", pcPins->GetAddress()->GetPort(31)->GetName());
 
-	pcRam = &OMalloc<CTestRam>(cBoard.mpcTop, OMalloc<CTestRamPins>(cBoard.mpcFamily, 32, 16, true), &cMemory, true);
+	pcRam = &OPMalloc<CTestRam>(cBoard.mpcTop, OPMalloc<CTestRamPins>(cBoard.mpcFamily, 32, 16, true), &cMemory, true);
 	pcRamPins = pcRam->GetRamPins();
 	cBoard.Power(pcRam);
 
@@ -602,7 +602,7 @@ void TestProcessorChipsOscilloscope(void)
 
 	cBoard.Init();
 	pcClock = AddChipClock(&cBoard, 10 * FREQUENCY_MHZ, NULL);
-	pcScope = &OMalloc<COscilloscope>(cBoard.mpcTop, "Scope", OMalloc<COscilloscopePins>(2), 100 * FREQUENCY_MHZ, 10, 10);
+	pcScope = &OPMalloc<COscilloscope>(cBoard.mpcTop, "Scope", OPMalloc<COscilloscopePins>(2), 100 * FREQUENCY_MHZ, 10, 10);
 	pcPins = pcScope->GetOscilloscopePins();
 	pcPins->GetInput(0)->Connect(pcClock);
 	AssertString(OSCILLOSCOPE_TYPE, pcScope->GetType());
@@ -693,10 +693,10 @@ struct SW65C816Computer
 		pcClock = AddChipClock(&cBoard, CHIP_CLOCK_FREQUENCY, NULL);
 		pcReset = cBoard.Input("RESB", 0, 1, &pcResetTrace);
 		pcHigh = cBoard.Input("High", true);
-		pcChip = &OMalloc<CW65C816Chip>(cBoard.mpcTop, "U1", OMalloc<CW65C816ChipPins>(cBoard.mpcFamily));
+		pcChip = &OPMalloc<CW65C816Chip>(cBoard.mpcTop, "U1", OPMalloc<CW65C816ChipPins>(cBoard.mpcFamily));
 		pcPins = pcChip->GetChipPins();
 		cBoard.Power(pcChip);
-		pcRam = &OMalloc<CTestRam>(cBoard.mpcTop, OMalloc<CTestRamPins>(cBoard.mpcFamily, 16, 8, false), &cMemory, false);
+		pcRam = &OPMalloc<CTestRam>(cBoard.mpcTop, OPMalloc<CTestRamPins>(cBoard.mpcFamily, 16, 8, false), &cMemory, false);
 		pcRamPins = pcRam->GetRamPins();
 		cBoard.Power(pcRam);
 		ConnectBuses(&cBoard, pcPins->GetAddress(), &pcRamPins->mcAddress);
@@ -771,10 +771,10 @@ struct S65C64Computer
 		pcClock = AddChipClock(&cBoard, CHIP_CLOCK_FREQUENCY, NULL);
 		pcReset = cBoard.Input("RESB", 0, 1, &pcResetTrace);
 		pcHigh = cBoard.Input("High", true);
-		pcChip = &OMalloc<C65C64Chip>(cBoard.mpcTop, "U1", OMalloc<C65C64ChipPins>(cBoard.mpcFamily));
+		pcChip = &OPMalloc<C65C64Chip>(cBoard.mpcTop, "U1", OPMalloc<C65C64ChipPins>(cBoard.mpcFamily));
 		pcPins = pcChip->GetChipPins();
 		cBoard.Power(pcChip);
-		pcRam = &OMalloc<CTestRam>(cBoard.mpcTop, OMalloc<CTestRamPins>(cBoard.mpcFamily, 32, 16, true), &cMemory, true);
+		pcRam = &OPMalloc<CTestRam>(cBoard.mpcTop, OPMalloc<CTestRamPins>(cBoard.mpcFamily, 32, 16, true), &cMemory, true);
 		pcRamPins = pcRam->GetRamPins();
 		cBoard.Power(pcRam);
 		ConnectBuses(&cBoard, pcPins->GetAddress(), &pcRamPins->mcAddress);

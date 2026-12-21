@@ -46,7 +46,7 @@ void CBarContainer::Init(Ptr<CWindow> pWindow, bool bVertical, int32 iThickness,
 	muiShown = 0;
 	SetAlignment(CSH_Stretch, CSV_Stretch);
 	SetDesiredSize(bVertical ? iThickness : -1, bVertical ? -1 : iThickness);
-	OMallocHeld<CFillContainer>(mpEnd, pWindow);
+	OTMallocHeld<CFillContainer>(mpEnd, pWindow);
 	mpEnd->SetDesiredSize(bVertical ? 1 : iEndGap, bVertical ? iEndGap : 1);
 	PlaceEnd();
 
@@ -104,7 +104,7 @@ void CBarContainer::AddGap(int32 iPixels)
 {
 	Ptr<CFillContainer>	pGap;
 
-	pGap = OMalloc<CFillContainer>(mpWindow);
+	pGap = OTMalloc<CFillContainer>(mpWindow);
 	pGap->SetDesiredSize(mbVertical ? 1 : iPixels, mbVertical ? iPixels : 1);
 	Append(pGap);
 }
@@ -120,7 +120,7 @@ void CBarContainer::AddStretch(void)
 {
 	if (!mbStretched)
 	{
-		AppendStretch(OMalloc<CFillContainer>(mpWindow));
+		AppendStretch(OTMalloc<CFillContainer>(mpWindow));
 	}
 }
 
@@ -164,10 +164,10 @@ void CBarContainer::AppendLine(int32 iSpace, int32 iLength, ARGB32 sColour)
 	Ptr<CFillContainer>	pSpace;
 	Ptr<CCanvas>		pLine;
 
-	pLine = OMalloc<CCanvas>(mpWindow, OMalloc<CClearCanvasDraw>(sColour));
+	pLine = OTMalloc<CCanvas>(mpWindow, OTMalloc<CClearCanvasDraw>(sColour));
 	pLine->SetDesiredSize(mbVertical ? iLength : 1, mbVertical ? 1 : iLength);
 	pLine->SetAlignment(CSH_Center, CSV_Center);
-	pSpace = OMalloc<CFillContainer>(mpWindow);
+	pSpace = OTMalloc<CFillContainer>(mpWindow);
 	pSpace->SetDesiredSize(mbVertical ? iLength : iSpace, mbVertical ? iSpace : iLength);
 	pSpace->AddComponent(pLine);
 	Append(pSpace);

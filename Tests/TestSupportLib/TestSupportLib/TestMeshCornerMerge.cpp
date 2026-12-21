@@ -19,7 +19,7 @@ static Ptr<CMesh> TestMeshCornerMergeNewMesh(void)
 {
 	Ptr<CMesh>	pMesh;
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	pMesh->mcNormals.mbInUse = true;
 	pMesh->mcColours.mbInUse = true;
 	pMesh->mcColours.mcColours.Add(0xFF808080);

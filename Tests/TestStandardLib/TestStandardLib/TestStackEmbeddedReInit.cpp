@@ -80,7 +80,7 @@ void TestStackEmbeddedReInitOnStackPointedTo(void)
 		pcOne = &cContainer.mcOne;
 		pcTwo = &cContainer.mcTwo;
 
-		pTest = OMalloc<CTestObject>();
+		pTest = OPMalloc<CTestObject>();
 		pTest->mpObject = &cContainer;
 		cTest.Init();
 		cTest.mpObject = &cContainer;
@@ -140,7 +140,7 @@ void TestStackEmbeddedReInitOnHeap(void)
 		CEmbeddedTest*				pcOne;
 		CEmbeddedTest*				pcTwo;
 
-		pContainer = OMalloc<CEmbeddedContainer>();
+		pContainer = OPMalloc<CEmbeddedContainer>();
 		pcOne = &pContainer->mcOne;
 		pcTwo = &pContainer->mcTwo;
 
@@ -154,7 +154,7 @@ void TestStackEmbeddedReInitOnHeap(void)
 		AssertTrue(pContainer.IsNull());
 		AssertSize(0, gcObjects.NumMemoryIndexes());
 
-		pContainer = OMalloc<CEmbeddedContainer>();
+		pContainer = OPMalloc<CEmbeddedContainer>();
 		pcOne = &pContainer->mcOne;
 		pcTwo = &pContainer->mcTwo;
 		AssertSize(1, gcObjects.NumMemoryIndexes());
@@ -188,11 +188,11 @@ void TestStackEmbeddedReInitOnHeapPointedTo(void)
 		CTestObject				cTest;
 		Ptr<CTestObject>		pTest;
 
-		pContainer = OMalloc<CEmbeddedContainer>();
+		pContainer = OPMalloc<CEmbeddedContainer>();
 		pcOne = &pContainer->mcOne;
 		pcTwo = &pContainer->mcTwo;
 
-		pTest = OMalloc<CTestObject>();
+		pTest = OPMalloc<CTestObject>();
 		pTest->mpObject = pContainer;
 		cTest.Init();
 		cTest.mpObject = pContainer;
@@ -210,7 +210,7 @@ void TestStackEmbeddedReInitOnHeapPointedTo(void)
 		AssertTrue(pTest->mpObject.IsNull());
 		AssertTrue(cTest.mpObject.IsNull());
 
-		pContainer = OMalloc<CEmbeddedContainer>();
+		pContainer = OPMalloc<CEmbeddedContainer>();
 		pcOne = &pContainer->mcOne;
 		pcTwo = &pContainer->mcTwo;
 		pTest->mpObject = pContainer;

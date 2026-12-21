@@ -108,7 +108,7 @@ bool CDockDrag::Take(Ptr<CWindow> pSource)
 	{
 		return false;
 	}
-	pTracker = OMalloc<CDockDragTracker>(pSource, mpManager);
+	pTracker = OTMalloc<CDockDragTracker>(pSource, mpManager);
 	mpTracker = pTracker;
 	mpSource = pSource;
 	pFocus->SetFocus(pTracker);
@@ -400,7 +400,7 @@ void CDockDrag::ShowGuides(SDockTarget* psTarget, Ptr<CDockArea> pArea, SInt32Ve
 	if (mpGuidesArea != pArea)
 	{
 		HideGuides();
-		pGuides = OMalloc<CDockGuides>(pArea->GetWindow(), mpManager, pArea);
+		pGuides = OTMalloc<CDockGuides>(pArea->GetWindow(), mpManager, pArea);
 		pArea->ShowGuides(pGuides);
 		mpGuidesArea = pArea;
 		pArea->GetWindow()->Layout();

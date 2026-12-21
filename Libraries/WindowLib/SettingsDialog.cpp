@@ -61,7 +61,7 @@ void CSettingsDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook)
 {
 	PreInit();
 	maPages.Init();
-	OMallocHeld<CDialog>(mpDialog, pOwner, psLook, "Settings");
+	OTMallocHeld<CDialog>(mpDialog, pOwner, psLook, "Settings");
 	mpDialog->SetResizable(SETTINGS_DIALOG_WIDTH / 2, SETTINGS_DIALOG_HEIGHT / 2);
 	CreateBody();
 	mpPageList->GetSelectionEvent()->Add(this, &CSettingsDialog::PageSelected);
@@ -115,15 +115,15 @@ Ptr<CComponent> CSettingsDialog::CreateBody(void)
 	psLook = mpDialog->GetLook();
 
 	sInsets.Init(0, 0);
-	OMallocHeld<CListContainer>(mpPageList, pWindow, psLook->pcTheme);
-	mpPageList->SetHighlightDraws(OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
+	OTMallocHeld<CListContainer>(mpPageList, pWindow, psLook->pcTheme);
+	mpPageList->SetHighlightDraws(OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
 	mpPageList->SetAlignment(CSH_Stretch, CSV_Top);
 	mpPageList->SetDesiredSize(SETTINGS_DIALOG_LIST_WIDTH, -1);
 
-	OMallocHeld<CGridContainer>(mpPageHolder, pWindow);
+	OTMallocHeld<CGridContainer>(mpPageHolder, pWindow);
 	mpPageHolder->SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	pBody = OMalloc<CGridContainer>(pWindow);
+	pBody = OTMalloc<CGridContainer>(pWindow);
 	pBody->AddComponent(mpPageList, 0, 0, 1, 1, 0, 1);
 	pBody->AddGap(1, 0, SETTINGS_DIALOG_GAP, 1);
 	pBody->AddComponent(mpPageHolder, 2, 0, 1, 1, 1, 1);
@@ -140,7 +140,7 @@ void CSettingsDialog::AddPage(Ptr<CSettingsPage> pPage)
 	Ptr<CLabel>	pLabel;
 
 	maPages.Add(pPage);
-	pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme->GetFont(), pPage->GetTitle());
+	pLabel = OTMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme->GetFont(), pPage->GetTitle());
 	pLabel->SetAlignment(CSH_Left, CSV_Center);
 	mpPageList->AddItem(pLabel);
 }

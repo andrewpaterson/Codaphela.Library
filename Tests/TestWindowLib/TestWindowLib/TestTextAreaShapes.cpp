@@ -16,7 +16,7 @@ static Ptr<CTextAreaLayout> CreateShapesLayout(CTextDocument* pcDocument)
 {
 	Ptr<CTextAreaLayout>	pLayout;
 
-	pLayout = OMalloc<CTextAreaLayout>(pcDocument, OMalloc<CFontFamily>(OMalloc<CFontColours>(ReadLabelFont())));
+	pLayout = OTMalloc<CTextAreaLayout>(pcDocument, OPMalloc<CFontFamily>(OPMalloc<CFontColours>(ReadLabelFont())));
 	pLayout->ReadText();
 	pLayout->LayoutText();
 	return pLayout;
@@ -56,7 +56,7 @@ void TestTextAreaShapesRange(void)
 	ObjectsInit();
 	cDocument.Init("ab\ncd");
 	pLayout = CreateShapesLayout(&cDocument);
-	pMap = OMalloc<CGeometryMap>();
+	pMap = OPMalloc<CGeometryMap>();
 	cShapes.Init(&pLayout, &cDocument);
 
 	cShapes.AddRange(pMap, 1, 4, Set32BitColour(1.0f, 0, 0));
@@ -100,7 +100,7 @@ void TestTextAreaShapesBackgrounds(void)
 
 	ObjectsInit();
 	cDocument.Init("ab\ncd\nef");
-	pLayout = OMalloc<CTextAreaLayout>(&cDocument, OMalloc<CFontFamily>(OMalloc<CFontColours>(ReadLabelFont())));
+	pLayout = OTMalloc<CTextAreaLayout>(&cDocument, OPMalloc<CFontFamily>(OPMalloc<CFontColours>(ReadLabelFont())));
 	AssertTrue(pLayout->GetGaps()->Set(0, 10));
 	pLayout->ReadText();
 	pLayout->LayoutText();
@@ -110,7 +110,7 @@ void TestTextAreaShapesBackgrounds(void)
 	}
 	AssertTrue(aiTops[1] >= aiBottoms[0] + 10);
 
-	pMap = OMalloc<CGeometryMap>();
+	pMap = OPMalloc<CGeometryMap>();
 	cShapes.Init(&pLayout, &cDocument);
 	cBackgrounds.Init();
 	cBackgrounds.Add(TAB_Lines, 0, 3, 0, Set32BitColour(1.0f, 0, 0));

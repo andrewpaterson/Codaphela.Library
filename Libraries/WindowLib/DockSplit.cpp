@@ -250,7 +250,7 @@ void CDockSplit::PlaceChildren(void)
 	RemoveAllComponents();
 	while (maSashes.NumElements() + 1 < maNodes.NumElements())
 	{
-		pSash = OMalloc<CSash>(mpWindow, mbHorizontal, msSashColour);
+		pSash = OTMalloc<CSash>(mpWindow, mbHorizontal, msSashColour);
 		pSash->GetMovedEvent()->Add(this, &CDockSplit::SashMoved);
 		pSash->GetReleasedEvent()->Add(this, &CDockSplit::SashReleased);
 		maSashes.Add(pSash);

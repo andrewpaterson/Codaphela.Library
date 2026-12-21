@@ -135,7 +135,7 @@ Ptr<CSound> MakeTestMonoSound(uint32 uiSampleRate, lsize uiFrames, int16* paiSam
 	lsize		i;
 	int16*		pai;
 
-	pSound = OMalloc<CSound>(uiSampleRate, uiFrames, PT_int16, SOUND_MONO, CHANNEL_STOP);
+	pSound = OPMalloc<CSound>(uiSampleRate, uiFrames, PT_int16, SOUND_MONO, CHANNEL_STOP);
 	pai = (int16*)pSound->GetData();
 	for (i = 0; i < uiFrames; i++)
 	{
@@ -157,9 +157,9 @@ void TestSoundMixerSilence(void)
 	lsize					i;
 	bool					bSilent;
 
-	pSoundFactory = OMalloc<CTestSoundFactory>(&gcMemoryAllocator);
+	pSoundFactory = OTMalloc<CTestSoundFactory>(&gcMemoryAllocator);
 	{
-		pMixer = OMallocHeldByRoot<CSoundMixer>(&pSoundFactory, (uint32)48000);
+		pMixer = OTMallocHeldByRoot<CSoundMixer>(&pSoundFactory, (uint32)48000);
 		pcNative = (CTestNativeSoundMixer*)pMixer->GetNativeMixer();
 		AssertTrue(pMixer->IsOpen());
 		AssertInt(48000, pcNative->GetSampleRate());
@@ -206,16 +206,16 @@ void TestSoundMixerCelVoice(void)
 	lsize					i;
 	bool					bSame;
 
-	pSoundFactory = OMalloc<CTestSoundFactory>(&gcMemoryAllocator);
+	pSoundFactory = OTMalloc<CTestSoundFactory>(&gcMemoryAllocator);
 	{
 		for (i = 0; i < 1000; i++)
 		{
 			aiSamples[i] = 16384;
 		}
-		pMixer = OMallocHeldByRoot<CSoundMixer>(&pSoundFactory, (uint32)48000);
+		pMixer = OTMallocHeldByRoot<CSoundMixer>(&pSoundFactory, (uint32)48000);
 		pcNative = (CTestNativeSoundMixer*)pMixer->GetNativeMixer();
 
-		pVoice = OMalloc<CSoundCelVoice>(MakeTestMonoSound(48000, 1000, aiSamples), (lsize)SOUND_CEL_NO_LOOP);
+		pVoice = OTMalloc<CSoundCelVoice>(MakeTestMonoSound(48000, 1000, aiSamples), (lsize)SOUND_CEL_NO_LOOP);
 		pMixer->AddVoice(pVoice);
 		AssertSize(1, pMixer->NumVoices());
 
@@ -239,7 +239,7 @@ void TestSoundMixerCelVoice(void)
 		AssertSize(0, pMixer->NumVoices());
 
 		//Half volume.
-		pVoice = OMalloc<CSoundCelVoice>(MakeTestMonoSound(48000, 1000, aiSamples), (lsize)SOUND_CEL_NO_LOOP);
+		pVoice = OTMalloc<CSoundCelVoice>(MakeTestMonoSound(48000, 1000, aiSamples), (lsize)SOUND_CEL_NO_LOOP);
 		pVoice->SetVolume(0.5);
 		pMixer->AddVoice(pVoice);
 		pMixer->Mix(10);
@@ -270,13 +270,13 @@ void TestSoundMixerLoopAndResample(void)
 	int16					aiResampled[8] = { 0, 500, 1000, 1500, 2000, 2500, 3000, 1500 };
 	lsize					i;
 
-	pSoundFactory = OMalloc<CTestSoundFactory>(&gcMemoryAllocator);
+	pSoundFactory = OTMalloc<CTestSoundFactory>(&gcMemoryAllocator);
 	{
-		pMixer = OMallocHeldByRoot<CSoundMixer>(&pSoundFactory, (uint32)48000);
+		pMixer = OTMallocHeldByRoot<CSoundMixer>(&pSoundFactory, (uint32)48000);
 		pcNative = (CTestNativeSoundMixer*)pMixer->GetNativeMixer();
 
 		//Going back to frame 2 each time it gets to the end; split over two mixes.
-		pVoice = OMalloc<CSoundCelVoice>(MakeTestMonoSound(48000, 4, aiSamples), (lsize)2);
+		pVoice = OTMalloc<CSoundCelVoice>(MakeTestMonoSound(48000, 4, aiSamples), (lsize)2);
 		pMixer->AddVoice(pVoice);
 		pMixer->Mix(3);
 		pMixer->Mix(7);
@@ -289,7 +289,7 @@ void TestSoundMixerLoopAndResample(void)
 
 		//At half the mixer's rate each frame is followed by one halfway to the next.  The last goes halfway to the
 		//silence after the sound.
-		pVoice = OMalloc<CSoundCelVoice>(MakeTestMonoSound(24000, 4, aiSamples), (lsize)SOUND_CEL_NO_LOOP);
+		pVoice = OTMalloc<CSoundCelVoice>(MakeTestMonoSound(24000, 4, aiSamples), (lsize)SOUND_CEL_NO_LOOP);
 		pMixer->AddVoice(pVoice);
 		pMixer->Mix(8);
 		for (i = 0; i < 8; i++)
@@ -318,11 +318,11 @@ void TestSoundMixerStreamVoice(void)
 	CTestNativeSoundMixer*		pcNative;
 	Ptr<CTestSoundStreamVoice>	pVoice;
 
-	pSoundFactory = OMalloc<CTestSoundFactory>(&gcMemoryAllocator);
+	pSoundFactory = OTMalloc<CTestSoundFactory>(&gcMemoryAllocator);
 	{
-		pMixer = OMallocHeldByRoot<CSoundMixer>(&pSoundFactory, (uint32)48000);
+		pMixer = OTMallocHeldByRoot<CSoundMixer>(&pSoundFactory, (uint32)48000);
 		pcNative = (CTestNativeSoundMixer*)pMixer->GetNativeMixer();
-		pVoice = OMalloc<CTestSoundStreamVoice>((uint32)48000, (lsize)256);
+		pVoice = OTMalloc<CTestSoundStreamVoice>((uint32)48000, (lsize)256);
 		pVoice->SetLatency(10, 20);  //480 and 960 frames.
 		pVoice->muiLeft = 192;  //0.5
 		pVoice->muiRight = 64;  //-0.5
@@ -418,7 +418,7 @@ void TestSoundMixerModuleVoice(bool bXM)
 	char					szMod[] = "Input" _FS_ "Sound" _FS_ "Basic.mod";
 	char					szXM[] = "Input" _FS_ "Sound" _FS_ "Basic.xm";
 
-	pSoundFactory = OMalloc<CTestSoundFactory>(&gcMemoryAllocator);
+	pSoundFactory = OTMalloc<CTestSoundFactory>(&gcMemoryAllocator);
 	{
 		if (bXM)
 		{
@@ -440,9 +440,9 @@ void TestSoundMixerModuleVoice(bool bXM)
 		AssertTrue(uiSongFrames > 44100 / 2);
 
 		//Played once.
-		pMixer = OMallocHeldByRoot<CSoundMixer>(&pSoundFactory, (uint32)44100);
+		pMixer = OTMallocHeldByRoot<CSoundMixer>(&pSoundFactory, (uint32)44100);
 		pcNative = (CTestNativeSoundMixer*)pMixer->GetNativeMixer();
-		pVoice = bXM ? OMalloc<CModuleVoice>(pXMSong, (uint32)44100, false) : OMalloc<CModuleVoice>(pModSong, (uint32)44100, false);
+		pVoice = bXM ? OTMalloc<CModuleVoice>(pXMSong, (uint32)44100, false) : OTMalloc<CModuleVoice>(pModSong, (uint32)44100, false);
 		AssertTrue(pVoice->IsXM() == bXM);
 		pMixer->AddVoice(&pVoice);
 		for (uiMixes = 0; (pMixer->NumVoices() > 0) && (uiMixes < 1000); uiMixes++)
@@ -479,9 +479,9 @@ void TestSoundMixerModuleVoice(bool bXM)
 			AssertLSize(uiLoopedFrames, cModPlayer.Render(paiLooped, uiLoopedFrames));
 			cModPlayer.Kill();
 		}
-		pMixer = OMallocHeldByRoot<CSoundMixer>(&pSoundFactory, (uint32)44100);
+		pMixer = OTMallocHeldByRoot<CSoundMixer>(&pSoundFactory, (uint32)44100);
 		pcNative = (CTestNativeSoundMixer*)pMixer->GetNativeMixer();
-		pVoice = bXM ? OMalloc<CModuleVoice>(pXMSong, (uint32)44100, true) : OMalloc<CModuleVoice>(pModSong, (uint32)44100, true);
+		pVoice = bXM ? OTMalloc<CModuleVoice>(pXMSong, (uint32)44100, true) : OTMalloc<CModuleVoice>(pModSong, (uint32)44100, true);
 		pMixer->AddVoice(&pVoice);
 		for (uiMixes = 0; uiMixes < uiLoopedFrames / 1000; uiMixes++)
 		{
@@ -544,8 +544,8 @@ void TestSoundMixerWindow(void)
 	//The reference window writes each frame it paints here.
 	cFileUtil.RemoveDir(szDirectory);
 	cFileUtil.MakeDir(szDirectory);
-	pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, szDirectory);
-	pSoundFactory = OMalloc<CTestSoundFactory>(&gcMemoryAllocator);
+	pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, szDirectory);
+	pSoundFactory = OTMalloc<CTestSoundFactory>(&gcMemoryAllocator);
 	{
 		Ptr<CWindow>				pWindow;
 		Ptr<CTickTestRefWindow>		pTick;
@@ -553,8 +553,8 @@ void TestSoundMixerWindow(void)
 		CPointer					pNull;
 		lsize						uiWritten;
 
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 2);
-		pWindow = OMallocHeldByRoot<CWindow>("Sound Window", &pNativeFactory, &pSoundFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 2);
+		pWindow = OTMallocHeldByRoot<CWindow>("Sound Window", &pNativeFactory, &pSoundFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		AssertTrue(pWindow->GetSoundMixer().IsNotNull());
 		AssertInt(SOUND_MIXER_DEFAULT_SAMPLE_RATE, pWindow->GetSoundMixer()->GetSampleRate());
 		AssertFalse(pWindow->GetSoundMixer()->IsRunning());
@@ -575,8 +575,8 @@ void TestSoundMixerWindow(void)
 		pTick = NULL;
 
 		//A window without a sound factory has no mixer.
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pWindow = OMallocHeldByRoot<CWindow>("Quiet Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pWindow = OTMallocHeldByRoot<CWindow>("Quiet Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		AssertTrue(pWindow->GetSoundMixer().IsNull());
 		ORoot()->Remove(pWindow);
 		pWindow = NULL;
@@ -636,8 +636,8 @@ void TestSoundMixerWindowWaits(void)
 	cFileUtil.MakeDir(szDirectory);
 	sWaiting.uiBefore = 0;
 	sWaiting.uiAfter = 0;
-	pNativeFactory = OMalloc<CWaitTestRefWindowFactory>(&gcMemoryAllocator, 64, 32, szDirectory, WaitSoundWindow, &sWaiting);
-	pSoundFactory = OMalloc<CTestSoundFactory>(&gcMemoryAllocator);
+	pNativeFactory = OTMalloc<CWaitTestRefWindowFactory>(&gcMemoryAllocator, 64, 32, szDirectory, WaitSoundWindow, &sWaiting);
+	pSoundFactory = OTMalloc<CTestSoundFactory>(&gcMemoryAllocator);
 	{
 		Ptr<CWindow>				pWindow;
 		Ptr<CCountingTick>			pTick;
@@ -648,11 +648,11 @@ void TestSoundMixerWindowWaits(void)
 		{
 			aiSamples[i] = 1000;
 		}
-		pTick = OMalloc<CCountingTick>(0, 0, -1);
-		pWindow = OMallocHeldByRoot<CWindow>("Sound Window", &pNativeFactory, &pSoundFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTick = OTMalloc<CCountingTick>(0, 0, -1);
+		pWindow = OTMallocHeldByRoot<CWindow>("Sound Window", &pNativeFactory, &pSoundFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		//A looping voice never finishes.
-		pWindow->GetSoundMixer()->AddVoice(OMalloc<CSoundCelVoice>(MakeTestMonoSound(48000, 1000, aiSamples), (lsize)0));
+		pWindow->GetSoundMixer()->AddVoice(OTMalloc<CSoundCelVoice>(MakeTestMonoSound(48000, 1000, aiSamples), (lsize)0));
 		AssertTrue(pWindow->Show());
 		pcNativeWindow = (CWaitTestRefWindow*)pWindow->GetNativeWindow();
 		AssertSize(1, pcNativeWindow->NumWaits());
@@ -738,8 +738,8 @@ void TestSoundMixerFactoryOutlivesMixers(void)
 		Ptr<CFreeCheckedSoundFactory>	pSoundFactory;
 		Ptr<CSoundMixer>				pMixer;
 
-		pSoundFactory = OMalloc<CFreeCheckedSoundFactory>(&cCounting, &sFreed);
-		pMixer = OMallocHeldByRoot<CSoundMixer>(&pSoundFactory, (uint32)48000);
+		pSoundFactory = OTMalloc<CFreeCheckedSoundFactory>(&cCounting, &sFreed);
+		pMixer = OTMallocHeldByRoot<CSoundMixer>(&pSoundFactory, (uint32)48000);
 		AssertTrue(cCounting.AllocatedUserSize() > 0);
 
 		pSoundFactory = NULL;

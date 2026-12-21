@@ -186,7 +186,7 @@ Ptr<CSound> MakeWAVTestSound(uint32 uiSampleRate, size uiNumFrames, EPrimitiveTy
 	size		i;
 	size		c;
 
-	pcSound = OMalloc<CSound>();
+	pcSound = OPMalloc<CSound>();
 	pcSound->BeginChange();
 	for (c = 0; c < uiNumChannels; c++)
 	{
@@ -294,7 +294,7 @@ void TestSoundWAVWriter(void)
 	AssertWAVRoundTrip(pcSound, "mono64f.wav", WSF_Default, PT_float64, 0.0);
 
 	//Float written as 16 bit is rounded to the nearest step.
-	pcSound = OMalloc<CSound>(44100, 1000, PT_float32, SOUND_MONO, CHANNEL_STOP);
+	pcSound = OPMalloc<CSound>(44100, 1000, PT_float32, SOUND_MONO, CHANNEL_STOP);
 	for (i = 0; i < 1000; i++)
 	{
 		pcSound->SetSample(i, 0, sin(i * 0.05) * 0.99);
@@ -317,7 +317,7 @@ void TestSoundWAVWriterChannelOrder(void)
 	int		iMismatches;
 	bool	bResult;
 
-	Ptr<CSound> pcSound = OMalloc<CSound>(44100, 64, PT_int16, SOUND_DISCRETE(0), SOUND_IGNORED, SOUND_RIGHT, SOUND_LOW_FREQUENCY, SOUND_LEFT, CHANNEL_STOP);
+	Ptr<CSound> pcSound = OPMalloc<CSound>(44100, 64, PT_int16, SOUND_DISCRETE(0), SOUND_IGNORED, SOUND_RIGHT, SOUND_LOW_FREQUENCY, SOUND_LEFT, CHANNEL_STOP);
 	for (i = 0; i < 64; i++)
 	{
 		pcSound->SetSample(i, 0, 0.5);
@@ -363,10 +363,10 @@ void TestSoundWAVWriterBad(void)
 	sLogConfig = gcLogger.SetSilent();
 	AssertFalse(SaveWAV(pcSound, "Output" _FS_ "null.wav"));
 
-	pcSound = OMalloc<CSound>(8000, 10, PT_int16, SOUND_IGNORED, CHANNEL_STOP);
+	pcSound = OPMalloc<CSound>(8000, 10, PT_int16, SOUND_IGNORED, CHANNEL_STOP);
 	AssertFalse(SaveWAV(pcSound, "Output" _FS_ "ignored.wav"));
 
-	pcSound = OMalloc<CSound>(8000, 10, PT_int64, SOUND_MONO, CHANNEL_STOP);
+	pcSound = OPMalloc<CSound>(8000, 10, PT_int64, SOUND_MONO, CHANNEL_STOP);
 	AssertFalse(SaveWAV(pcSound, "Output" _FS_ "int64.wav"));
 	gcLogger.SetConfig(&sLogConfig);
 
@@ -386,7 +386,7 @@ void TestSoundWAVWriterBitty(void)
 	uint8*		pui;
 	int			iMismatches;
 
-	Ptr<CSound> pcSound = OMalloc<CSound>(16000, 16, PT_nybble, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
+	Ptr<CSound> pcSound = OPMalloc<CSound>(16000, 16, PT_nybble, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
 	for (i = 0; i < 16; i++)
 	{
 		pcSound->SetSample(i, 0, ((float64)i - 8.0) / 8.0);

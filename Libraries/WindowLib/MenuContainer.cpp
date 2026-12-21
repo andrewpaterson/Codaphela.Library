@@ -64,8 +64,8 @@ void CMenuContainer::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CM
 	SetSelectOnHover(true);
 
 	sInsets.Init(pStyle->GetSelectionInset(), 0);
-	SetHighlightDraws(OMalloc<CRoundedBoxCanvasDraw>(pStyle->GetSelected(), pStyle->GetSelectionRadius(), &sInsets),
-					  OMalloc<CRoundedBoxCanvasDraw>(pStyle->GetHover(), pStyle->GetSelectionRadius(), &sInsets));
+	SetHighlightDraws(OTMalloc<CRoundedBoxCanvasDraw>(pStyle->GetSelected(), pStyle->GetSelectionRadius(), &sInsets),
+					  OTMalloc<CRoundedBoxCanvasDraw>(pStyle->GetHover(), pStyle->GetSelectionRadius(), &sInsets));
 	AddInputAction(CIC_Left, this, &CMenuContainer::Left);
 	AddInputAction(CIC_Right, this, &CMenuContainer::Right);
 	AddInputAction(IAF_Wheel, NULL, this, &CMenuContainer::WheelAction);
@@ -118,7 +118,7 @@ Ptr<CMenuItem> CMenuContainer::AddItem(const char* szText, Ptr<CImageCel> pIcon,
 	Ptr<CMenuItem>	pItem;
 	int32			iRow;
 
-	pItem = OMalloc<CMenuItem>(mpWindow, mpStyle, szText, pIcon, pSubMenu);
+	pItem = OTMalloc<CMenuItem>(mpWindow, mpStyle, szText, pIcon, pSubMenu);
 	if (pSubMenu.IsNotNull())
 	{
 		pSubMenu->mpParentMenu = this;
@@ -143,7 +143,7 @@ Ptr<CMenuContainer> CMenuContainer::AddSubMenu(const char* szText, Ptr<CImageCel
 	Ptr<CMenuItem>	pItem;
 
 	pItem = AddItem(szText, pIcon);
-	OMallocHeld<CMenuContainer>(pItem->mpSubMenu, mpWindow, mpTheme, mpStyle);
+	OTMallocHeld<CMenuContainer>(pItem->mpSubMenu, mpWindow, mpTheme, mpStyle);
 	pItem->mpSubMenu->mpParentMenu = this;
 	pItem->mpChevron->SetCel(mpStyle->GetChevron());
 	return pItem->mpSubMenu;
@@ -216,11 +216,11 @@ int32 CMenuContainer::AddSeparator(void)
 
 	//An empty canvas makes the row the separator's height and the line is drawn across the middle of it, stopping short
 	//of the menu's sides.
-	pSpace = OMalloc<CIconComponent>(mpWindow, Ptr<CImageCel>(), 0, mpStyle->GetSeparatorHeight());
+	pSpace = OTMalloc<CIconComponent>(mpWindow, Ptr<CImageCel>(), 0, mpStyle->GetSeparatorHeight());
 	AddToRow(iRow, pSpace, 0, 1, 1);
 	sInsets.Init(mpStyle->GetSeparatorInset(), 0);
-	pDraw = OMalloc<CRoundedBoxCanvasDraw>(mpStyle->GetSeparator(), 0, &sInsets);
-	pLine = OMalloc<CCanvas>(mpWindow, pDraw);
+	pDraw = OTMalloc<CRoundedBoxCanvasDraw>(mpStyle->GetSeparator(), 0, &sInsets);
+	pLine = OTMalloc<CCanvas>(mpWindow, pDraw);
 	pLine->SetTransparent(true);
 	pLine->SetDesiredSize(-1, 1);
 	pLine->SetAlignment(CSH_Stretch, CSV_Center);

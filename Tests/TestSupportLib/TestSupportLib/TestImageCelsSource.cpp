@@ -270,7 +270,7 @@ void TestImageCelsSourceModifier(void)
 
 	cSource.Init(false);
 	cSource.AddDiskFileSource("Input" _FS_ "cel4.png", "Cel 4", &cSingle);
-	cSource.AddModifier(OMalloc<CImageRGBToGrey>(RGBTGS_UseRed));
+	cSource.AddModifier(OPMalloc<CImageRGBToGrey>(RGBTGS_UseRed));
 	AssertTrue(cSource.Load());
 
 	AssertSize(1, cSource.GetImages()->NumElements());

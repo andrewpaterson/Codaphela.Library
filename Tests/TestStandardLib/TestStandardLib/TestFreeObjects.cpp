@@ -108,7 +108,7 @@ void TestObjectsFreeRemoveObjectFromRootBeforeNull(void)
 
 		pRoot = ORoot();
 		AssertSize(2, gcObjects.NumMemoryIndexes());
-		pObject = OMalloc<CTestObject>(&sFreedNotifier);
+		pObject = OPMalloc<CTestObject>(&sFreedNotifier);
 		pRoot->Add(pObject);
 
 		AssertSize(3, gcObjects.NumMemoryIndexes());
@@ -145,7 +145,7 @@ void TestObjectsFreeUnknownInObjectAssignNull(void)
 
 		pRoot = ORoot();
 		AssertSize(2, gcObjects.NumMemoryIndexes());
-		pObjectWithUnknown = OMalloc<CObjectWithUnknown>(&sFreedNotifier1);
+		pObjectWithUnknown = OPMalloc<CObjectWithUnknown>(&sFreedNotifier1);
 		pRoot->Add(pObjectWithUnknown);
 
 		AssertSize(3, gcObjects.NumMemoryIndexes());
@@ -216,7 +216,7 @@ void TestObjectsFreeUnknownInObjectPointerDestructor(void)
 
 		pRoot = ORoot();
 		AssertSize(2, gcObjects.NumMemoryIndexes());
-		pObjectWithUnknown = OMalloc<CObjectWithUnknown>(&sFreedNotifier1);
+		pObjectWithUnknown = OPMalloc<CObjectWithUnknown>(&sFreedNotifier1);
 		pRoot->Add(pObjectWithUnknown);
 
 		AssertSize(3, gcObjects.NumMemoryIndexes());
@@ -272,11 +272,11 @@ void TestObjectsFreeRootRemoveAll(void)
 		bool				bResult;
 
 		pRoot = ORoot();
-		pRooted = OMalloc<CTestObject>(&sNotifierRooted);
+		pRooted = OPMalloc<CTestObject>(&sNotifierRooted);
 		pRoot->Add(pRooted);
 		pRooted = NULL;
 
-		pFree = OMalloc<CTestObject>(&sNotifierFree);
+		pFree = OPMalloc<CTestObject>(&sNotifierFree);
 		pcFree = gcObjects.AddFreeObject<CTestObject>(pFree);
 		pFree = NULL;
 		AssertSize(1, gcObjects.NumFreeObjects());
@@ -331,7 +331,7 @@ void TestObjectsFreeSavedAndLoaded(void)
 	{
 		Ptr<CString>	pString;
 
-		pString = ONMalloc<CString>("Free", "I'm free");
+		pString = OPNMalloc<CString>("Free", "I'm free");
 		gcObjects.AddFreeObject(pString);
 		AssertSize(1, gcObjects.NumFreeObjects());
 	}

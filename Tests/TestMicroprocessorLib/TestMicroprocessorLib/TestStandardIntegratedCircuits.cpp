@@ -279,7 +279,7 @@ void TestStandardDescriptions(void)
 	CPortEvent*		pcPortEvent;
 
 	cBoard.Init();
-	pcGate = &OMalloc<CAndGate>(cBoard.mpcTop, "U1", OMalloc<CAndGatePins>(2, cBoard.mpcFamily));
+	pcGate = &OPMalloc<CAndGate>(cBoard.mpcTop, "U1", OPMalloc<CAndGatePins>(2, cBoard.mpcFamily));
 	pcPins = pcGate->GetAndGatePins();
 	cBoard.Power(pcGate);
 	pcOut = cBoard.NewTrace();
@@ -353,7 +353,7 @@ void TestStandardLiveWiring(void)
 	cBoard.Init();
 	pcA = cBoard.Input("A", false);
 	pcB = cBoard.Input("B", false);
-	pcNor = &OMalloc<CNorGate>(cBoard.mpcTop, "U1", OMalloc<COrGatePins>(2, cBoard.mpcFamily));
+	pcNor = &OPMalloc<CNorGate>(cBoard.mpcTop, "U1", OPMalloc<COrGatePins>(2, cBoard.mpcFamily));
 	pcPins = pcNor->GetOrGatePins();
 	cBoard.Power(pcNor);
 	pcOut = cBoard.NewTrace();
@@ -379,7 +379,7 @@ void TestStandardLiveWiring(void)
 	//Input 1 on an undriven trace, then a supply wired onto it: the input sees the high.
 	pcT = cBoard.NewTrace();
 	pcPins->GetInput(1)->Connect(pcT);
-	pcHigh = &OMalloc<CPowerSource>(cBoard.mpcTop, "High", 3.3f);
+	pcHigh = &OPMalloc<CPowerSource>(cBoard.mpcTop, "High", 3.3f);
 	AssertTrue(pcHigh->GetPowerOutPort()->ConnectLive(pcT, cBoard.mpcTimeline));
 	AssertSize(1, cBoard.mpcTimeline->NumSimultaneousEvents());
 	AssertSize(1, cBoard.mpcTimeline->GetFirstSimultaneousEvents()->NumEvents());
@@ -387,7 +387,7 @@ void TestStandardLiveWiring(void)
 	AssertInt(TV_Low, cBoard.Value(pcOut));
 
 	//A probe wired to the driven output: only the probe is told.
-	pcProbe = &OMalloc<CProbe>(cBoard.mpcTop, "P", OMalloc<CProbePins>(cBoard.mpcFamily, 1));
+	pcProbe = &OPMalloc<CProbe>(cBoard.mpcTop, "P", OPMalloc<CProbePins>(cBoard.mpcFamily, 1));
 	pcProbePins = pcProbe->GetProbePins();
 	cBoard.Power(pcProbe);
 	AssertTrue(pcProbePins->GetInput(0)->ConnectLive(pcOut, cBoard.mpcTimeline));
@@ -778,7 +778,7 @@ CClockOscillator* AddClock(CTestBoard* pcBoard, CTrace** ppcOut, CTrace** ppcOut
 	CClockOscillatorPins*	pcPins;
 	CClockOscillator*		pcClock;
 
-	pcClock = &OMalloc<CClockOscillator>(pcBoard->mpcTop, "Clock", OMalloc<CClockOscillatorPins>(pcBoard->mpcFamily, ppcOutInverse != NULL), 10 * FREQUENCY_MHZ);
+	pcClock = &OPMalloc<CClockOscillator>(pcBoard->mpcTop, "Clock", OPMalloc<CClockOscillatorPins>(pcBoard->mpcFamily, ppcOutInverse != NULL), 10 * FREQUENCY_MHZ);
 	pcPins = pcClock->GetClockOscillatorPins();
 	pcBoard->Power(pcClock);
 	*ppcOut = pcBoard->NewTrace();
@@ -839,7 +839,7 @@ void TestStandardClock(void)
 	{
 		CClockOscillatorPins*	pcPins;
 
-		pcClock = &OMalloc<CClockOscillator>(cBoard.mpcTop, "Clock", OMalloc<CClockOscillatorPins>(cBoard.mpcFamily, false), 10 * FREQUENCY_MHZ);
+		pcClock = &OPMalloc<CClockOscillator>(cBoard.mpcTop, "Clock", OPMalloc<CClockOscillatorPins>(cBoard.mpcFamily, false), 10 * FREQUENCY_MHZ);
 		pcPins = pcClock->GetClockOscillatorPins();
 		AssertNull(pcPins->GetOutputInverse());
 	}
@@ -879,7 +879,7 @@ CDTypeFlipFlopPins* AddFlipFlop(CTestBoard* pcBoard, CTrace* pcClock, CTrace* pc
 	CDTypeFlipFlopPins*	pcPins;
 	CDTypeFlipFlop*		pcFlipFlop;
 
-	pcFlipFlop = &OMalloc<CDTypeFlipFlop>(pcBoard->mpcTop, "", OMalloc<CDTypeFlipFlopPins>(pcBoard->mpcFamily));
+	pcFlipFlop = &OPMalloc<CDTypeFlipFlop>(pcBoard->mpcTop, "", OPMalloc<CDTypeFlipFlopPins>(pcBoard->mpcFamily));
 	pcPins = pcFlipFlop->GetDTypeFlipFlopPins();
 	pcBoard->Power(pcFlipFlop);
 	pcPins->GetClock()->Connect(pcClock);
@@ -1088,7 +1088,7 @@ void TestStandardCounter(void)
 	cBoard.Init();
 	AddClock(&cBoard, &pcClockTrace, NULL);
 
-	pcCounter = &OMalloc<CCounter>(cBoard.mpcTop, "U1", OMalloc<CCounterPins>(cBoard.mpcFamily, 4), 4, 9);
+	pcCounter = &OPMalloc<CCounter>(cBoard.mpcTop, "U1", OPMalloc<CCounterPins>(cBoard.mpcFamily, 4), 4, 9);
 	pcPins = pcCounter->GetCounterPins();
 	cBoard.Power(pcCounter);
 	AssertString(COUNTER_TYPE, pcCounter->GetType());

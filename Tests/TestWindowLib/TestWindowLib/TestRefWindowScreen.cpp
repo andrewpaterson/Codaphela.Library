@@ -36,12 +36,12 @@ struct SScreenWindow
 
 	void Init(const char* szTitle, CWinRefWindowFactory* pcFactory, ARGB32 sClear, int32 iTicks)
 	{
-		pTick = OMalloc<CTickTestRefWindow>(&cData, iTicks);
-		pWindow = OMallocHeldByRoot<CWindow>(szTitle, pcFactory, pTick, OMalloc<CClearCanvasDraw>(sClear), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, iTicks);
+		pWindow = OTMallocHeldByRoot<CWindow>(szTitle, pcFactory, pTick, OTMalloc<CClearCanvasDraw>(sClear), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pWindow->SetPartialRedraw(true);
-		pGrid = OMalloc<CGridContainer>(pWindow);
+		pGrid = OTMalloc<CGridContainer>(pWindow);
 		pWindow->SetContainer(pGrid);
-		pBox = OMalloc<CCanvas>(pWindow, OMalloc<CBoxFillCanvasDraw>(Set32BitColour(1.0f, 1.0f, 0)));
+		pBox = OTMalloc<CCanvas>(pWindow, OTMalloc<CBoxFillCanvasDraw>(Set32BitColour(1.0f, 1.0f, 0)));
 		pBox->SetDesiredSize(20, 10);
 		pBox->SetAlignment(CSH_Left, CSV_Top);
 		pGrid->AddComponent(pBox, 0, 0);
@@ -76,7 +76,7 @@ void TestRefWindowScreenCheck(void)
 	SLogConfig					sLogConfig;
 
 	ObjectsInit();
-	pFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 48, (char*)NULL);
+	pFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 48, (char*)NULL);
 	pFactory->SetCheckPresents(true);
 	AssertTrue(pFactory->GetScreen()->IsWatching());
 	{
@@ -125,7 +125,7 @@ static void HashWindowPresents(const char* szFileName, EWinRefHashArea eArea)
 	CInt32Rect					cScreen;
 
 	ObjectsInit();
-	pFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 48, (char*)NULL);
+	pFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 48, (char*)NULL);
 	cScreen.Init(0, 0, 80, 60);
 	pFactory->SetScreenArea(&cScreen);
 	AssertTrue(pFactory->SetHashPresents(szFileName, eArea));
@@ -269,7 +269,7 @@ void TestRefWindowScreenHashFails(void)
 	SLogConfig					sLogConfig;
 
 	ObjectsInit();
-	pFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 48, (char*)NULL);
+	pFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 48, (char*)NULL);
 	cScreen.Init(0, 0, 80, 60);
 	pFactory->SetScreenArea(&cScreen);
 	AssertTrue(pFactory->SetHashPresents("/dev/full", WRHA_Presented));
@@ -324,7 +324,7 @@ void TestRefWindowScreenStacking(void)
 	CInt32Rect					cTool;
 
 	ObjectsInit();
-	pFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 48, (char*)NULL);
+	pFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 48, (char*)NULL);
 	cScreen.Init(0, 0, 64, 48);
 	pFactory->SetScreenArea(&cScreen);
 	pFactory->SetCheckPresents(true);
@@ -335,7 +335,7 @@ void TestRefWindowScreenStacking(void)
 		CWinRefWindow*	pcTool;
 
 		sMain.Init("Main", &pFactory, Set32BitColour(1.0f, 0, 0), 1);
-		pTool = OMallocHeldByRoot<CWindow>("Tool", &pFactory, pNull, OMalloc<CClearCanvasDraw>(Set32BitColour(0, 1.0f, 0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTool = OTMallocHeldByRoot<CWindow>("Tool", &pFactory, pNull, OTMalloc<CClearCanvasDraw>(Set32BitColour(0, 1.0f, 0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		cTool.Init(30, 20, 50, 35);
 		AssertTrue(pTool->ShowOwned(sMain.pWindow, &cTool));
 		AssertTrue(sMain.pWindow->Show());
@@ -405,7 +405,7 @@ void TestRefWindowScreenWait(void)
 	int64						iTime;
 
 	ObjectsInit();
-	pFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 48, (char*)NULL);
+	pFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 48, (char*)NULL);
 	AssertLong(-1, pFactory->GetMaxWait());
 
 	pFactory->SetWaitForEvents(true, 20);
@@ -437,7 +437,7 @@ void TestRefWindowScreenFrameInterval(void)
 	Ptr<CWinRefWindowFactory>	pFactory;
 
 	ObjectsInit();
-	pFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 48, (char*)NULL);
+	pFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 48, (char*)NULL);
 	AssertTrue(pFactory->IsFrameSaved(0));
 	AssertTrue(pFactory->IsFrameSaved(1));
 	pFactory->SetFrameInterval(3);
@@ -469,7 +469,7 @@ void TestRefWindowScreenInput(void)
 		CInputDeviceDesc*		pcKeyboard;
 
 		cInput.Init();
-		pInput = OMalloc<CInput>((CNativeInput*)NULL);
+		pInput = OPMalloc<CInput>((CNativeInput*)NULL);
 		AssertTrue(pInput->Read("../../../Libraries/WinInputLib/xml"));
 		apcBefore.Init();
 		pInput->GetDevices()->GetDevices(&apcBefore);
@@ -510,7 +510,7 @@ void TestRefWindowScreenFullscreen(void)
 	CInt32Rect					cRect;
 
 	ObjectsInit();
-	pFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 48, (char*)NULL);
+	pFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 48, (char*)NULL);
 	pFactory->SetCheckPresents(true);
 	{
 		SScreenWindow	sWindow;

@@ -125,7 +125,7 @@ Not weak references, but the other half of the same question.  A window's native
 a clipboard are made by the [`CNativeWindowFactory`], and must be given back to it.  It used to be a plain class that
 the application killed itself, which could happen before [`ObjectsKill`] freed the windows.  Now
 [`CNativeWindowFactory`] is a [`CObject`] that [`CWindow`], [`CCanvas`] and [`CClipboard`] hold by Nes [`Ptr`], so the
-kill order frees it after them.  Applications make it with [`OMalloc`] after [`ObjectsInit`] and add it to the root;
+kill order frees it after them.  Applications make it with [`OTMalloc`] after [`ObjectsInit`] and add it to the root;
 where they used to kill it they remove it from the root.  Making it an object was preferred to detaching what was left
 when it went, or only reporting it.  Tests hold it on the stack and let go of it.  Nothing calls its `Kill`.  The
 sound factory is the same: [`CNativeSoundFactory`] is a [`CObject`] held by Nes [`Ptr`] from each [`CSoundMixer`], and

@@ -14,7 +14,7 @@
 //////////////////////////////////////////////////////////////////////////
 static Ptr<CTextAreaLayout> CreateRowsLayout(CTextDocument* pcDocument)
 {
-	return OMallocHeldByRoot<CTextAreaLayout>(pcDocument, OMalloc<CFontFamily>(OMalloc<CFontColours>(ReadLabelFont())));
+	return OTMallocHeldByRoot<CTextAreaLayout>(pcDocument, OPMalloc<CFontFamily>(OPMalloc<CFontColours>(ReadLabelFont())));
 }
 
 

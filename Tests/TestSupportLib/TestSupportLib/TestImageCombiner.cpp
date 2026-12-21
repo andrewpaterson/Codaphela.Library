@@ -107,7 +107,7 @@ void TestImageCombinerStarControl(void)
 
 	//The objects are rooted so that pointing to them doesn't make the objects work out again which are on the stack.
 	cSingle.Init();
-	pSource = OMalloc<CImageCelsSource>(true);
+	pSource = OPMalloc<CImageCelsSource>(true);
 	ORoot()->Add(pSource);
 
 	aszDirectories.Init();
@@ -125,7 +125,7 @@ void TestImageCombinerStarControl(void)
 
 	AssertSize(360, pSource->GetCelFileNames()->NumElements());
 
-	pCombiner = OMalloc<CImageCombiner>(ICL_Best, ICS_Arbitrary, ICC_FromCels, 0, 0, true);
+	pCombiner = OPMalloc<CImageCombiner>(ICL_Best, ICS_Arbitrary, ICC_FromCels, 0, 0, true);
 	ORoot()->Add(pCombiner);
 	pCombiner->AddCels(pSource->GetImageCels(), pSource->GetCelFileNames());
 	pcImage = pCombiner->Combine(LT_Persistent);
@@ -180,18 +180,18 @@ void TestImageCombinerEmptyCels(void)
 	Ptr<CImage>		pcSource;
 	Ptr<CImage>		pcImage;
 
-	pcSource = OMalloc<CImage>(4, 4, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pcSource = OPMalloc<CImage>(4, 4, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 
 	//Every cel is empty so nothing is packed.
 	cCombiner.Init(ICL_Best, ICS_Arbitrary, ICC_FromCels);
-	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 0, 0, 0, 0));
-	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 0, 0, 0, 0));
+	cCombiner.AddCel(OPMalloc<CImageCel>(pcSource, 0, 0, 0, 0));
+	cCombiner.AddCel(OPMalloc<CImageCel>(pcSource, 0, 0, 0, 0));
 	pcImage = cCombiner.Combine(LT_Persistent);
 	AssertTrue(pcImage.IsNull());
 	cCombiner.Kill();
 
 	cCombiner.Init(ICL_Best, ICS_PowerOf2, ICC_FromCels);
-	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 0, 0, 0, 0));
+	cCombiner.AddCel(OPMalloc<CImageCel>(pcSource, 0, 0, 0, 0));
 	pcImage = cCombiner.Combine(LT_Persistent);
 	AssertTrue(pcImage.IsNull());
 	cCombiner.Kill();
@@ -213,13 +213,13 @@ void TestImageCombinerUserSpecifiedSize(void)
 	CInt32Rect*			pcRect;
 	size				i;
 
-	pcSource = OMalloc<CImage>(12, 4, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pcSource = OPMalloc<CImage>(12, 4, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 
 	//Three 4x4 cels in a row with a one pixel outside edge exactly fill 14x6.
 	cCombiner.Init(ICL_Best, 14, 6, ICC_FromCels, 1, 0);
-	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 0, 0, 4, 4));
-	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 4, 0, 8, 4));
-	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 8, 0, 12, 4));
+	cCombiner.AddCel(OPMalloc<CImageCel>(pcSource, 0, 0, 4, 4));
+	cCombiner.AddCel(OPMalloc<CImageCel>(pcSource, 4, 0, 8, 4));
+	cCombiner.AddCel(OPMalloc<CImageCel>(pcSource, 8, 0, 12, 4));
 	pcImage = cCombiner.Combine(LT_Persistent);
 	AssertTrue(pcImage.IsNotNull());
 	AssertInt((int32)14, pcImage->GetWidth());
@@ -242,16 +242,16 @@ void TestImageCombinerUserSpecifiedSize(void)
 
 	//Inside the outside edge 13x6 is only 11 wide so the third cel needs a second row, which is too high.
 	cCombiner.Init(ICL_Best, 13, 6, ICC_FromCels, 1, 0);
-	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 0, 0, 4, 4));
-	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 4, 0, 8, 4));
-	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 8, 0, 12, 4));
+	cCombiner.AddCel(OPMalloc<CImageCel>(pcSource, 0, 0, 4, 4));
+	cCombiner.AddCel(OPMalloc<CImageCel>(pcSource, 4, 0, 8, 4));
+	cCombiner.AddCel(OPMalloc<CImageCel>(pcSource, 8, 0, 12, 4));
 	pcImage = cCombiner.Combine(LT_Persistent);
 	AssertTrue(pcImage.IsNull());
 	cCombiner.Kill();
 
 	//No attempt can hold a 4 wide cel in 3 pixels.
 	cCombiner.Init(ICL_Best, 3, 8, ICC_FromCels, 0, 0);
-	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 0, 0, 4, 4));
+	cCombiner.AddCel(OPMalloc<CImageCel>(pcSource, 0, 0, 4, 4));
 	pcImage = cCombiner.Combine(LT_Persistent);
 	AssertTrue(pcImage.IsNull());
 	cCombiner.Kill();
@@ -287,12 +287,12 @@ void TestImageCombinerLineLayoutGaps(void)
 	Ptr<CImage>			pcImage;
 	Ptr<CArrayImageCel>	pacCels;
 
-	pcSource = OMalloc<CImage>(8, 4, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pcSource = OPMalloc<CImage>(8, 4, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 
 	//A 3x4 and a 4x4 cel side by side with a one pixel outside edge and a one pixel gap.
 	cCombiner.Init(ICL_LeftToRight, ICS_Arbitrary, ICC_FromCels, 1, 1);
-	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 0, 0, 3, 4));
-	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 4, 0, 8, 4));
+	cCombiner.AddCel(OPMalloc<CImageCel>(pcSource, 0, 0, 3, 4));
+	cCombiner.AddCel(OPMalloc<CImageCel>(pcSource, 4, 0, 8, 4));
 	pcImage = cCombiner.Combine(LT_Persistent);
 	AssertTrue(pcImage.IsNotNull());
 	AssertInt((int32)10, pcImage->GetWidth());
@@ -308,8 +308,8 @@ void TestImageCombinerLineLayoutGaps(void)
 
 	//The same cels one above the other.
 	cCombiner.Init(ICL_TopToBottom, ICS_Arbitrary, ICC_FromCels, 1, 1);
-	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 0, 0, 3, 4));
-	cCombiner.AddCel(OMalloc<CImageCel>(pcSource, 4, 0, 8, 4));
+	cCombiner.AddCel(OPMalloc<CImageCel>(pcSource, 0, 0, 3, 4));
+	cCombiner.AddCel(OPMalloc<CImageCel>(pcSource, 4, 0, 8, 4));
 	pcImage = cCombiner.Combine(LT_Persistent);
 	AssertTrue(pcImage.IsNotNull());
 	AssertInt((int32)6, pcImage->GetWidth());

@@ -53,7 +53,7 @@ void TestImageRecolourInvertBlackAndWhite(void)
 	uint8								auiExpected[16] = { 255, 255, 255, 255,  0, 0, 0, 0,  255, 255, 255, 255,  200, 30, 40, 255 };
 
 	//Transparent black becomes opaque white and transparent white becomes transparent black.  Other pixels are not touched.
-	pImage = OMalloc<CImage>(4, 1, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pImage = OPMalloc<CImage>(4, 1, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	memcpy(pImage->GetData(), auiPixels, 16);
 
 	cInvert.Init();

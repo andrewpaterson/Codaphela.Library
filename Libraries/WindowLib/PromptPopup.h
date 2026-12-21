@@ -37,7 +37,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //which leaves it open.  Escape, or a press outside it, closes it; the closed event is called however it went, and
 //what had the keys gets them back.
 //
-//It is an object: make it with OMalloc and keep it in the root, or an object that is, while it is open.
+//It is an object: make it with OTMalloc and keep it in the root, or an object that is, while it is open.
 class CPromptPopup : public CObject
 {
 CONSTRUCTABLE(CPromptPopup);

@@ -110,7 +110,7 @@ Ptr<CCommand> CCommandSet::Add(const char* szName, const char* szCaption, const 
 {
 	Ptr<CCommand>	pCommand;
 
-	pCommand = OMalloc<CCommand>(szName, szCaption, szKeys, pIcon, pcObject, fRun);
+	pCommand = OTMalloc<CCommand>(szName, szCaption, szKeys, pIcon, pcObject, fRun);
 	return Add(pCommand);
 }
 
@@ -125,7 +125,7 @@ Ptr<CCommand> CCommandSet::Add(const char* szName, const char* szCaption, const 
 {
 	Ptr<CCommand>	pCommand;
 
-	pCommand = OMalloc<CCommand>(szName, szCaption, szKeys, pIcon, pcObject, fRun);
+	pCommand = OTMalloc<CCommand>(szName, szCaption, szKeys, pIcon, pcObject, fRun);
 	return Add(pCommand);
 }
 
@@ -141,7 +141,7 @@ Ptr<CCommand> CCommandSet::AddHeld(const char* szName, const char* szCaption, co
 {
 	Ptr<CCommand>	pCommand;
 
-	pCommand = OMalloc<CCommand>(szName, szCaption, szKeys, pIcon, pcObject, fRun);
+	pCommand = OTMalloc<CCommand>(szName, szCaption, szKeys, pIcon, pcObject, fRun);
 	return Add(pCommand);
 }
 
@@ -157,7 +157,7 @@ Ptr<CCommand> CCommandSet::Add(const char* szName, const char* szCaption, const 
 {
 	Ptr<CCommand>	pCommand;
 
-	pCommand = OMalloc<CCommand>(szName, szCaption, szKeys, pIcon, pcObject, fRun);
+	pCommand = OTMalloc<CCommand>(szName, szCaption, szKeys, pIcon, pcObject, fRun);
 	return Add(pCommand);
 }
 

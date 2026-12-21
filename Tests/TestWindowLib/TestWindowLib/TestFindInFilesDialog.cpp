@@ -248,13 +248,13 @@ void TestFindInFilesDialogSearch(void)
 
 		szResults.Init();
 		cSearcher.Init();
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Find Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Find Owner", &pNativeFactory, pTick, OTMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		sLook.Init(&pTheme, &pTheme->GetFont());
 
-		pDialog = OMallocHeldByRoot<CFindInFilesDialog>(pTestWindow, &sLook, "Find in Files", &cSearcher, pTheme->GetFont(), CreateMonoTextAreaFamily(15.0f));
+		pDialog = OTMallocHeldByRoot<CFindInFilesDialog>(pTestWindow, &sLook, "Find in Files", &cSearcher, pTheme->GetFont(), CreateMonoTextAreaFamily(15.0f));
 		AssertSize(0, pDialog->AddScope("In Solution", "Every file"));
 		AssertSize(1, pDialog->AddDirectoryScope("Directory", "/Code"));
 		pDialogWindow = pDialog->GetDialog()->GetWindow();
@@ -435,7 +435,7 @@ void TestFindInFilesDialogSearch(void)
 		pDialog = NULL;
 
 		//A dialog that replaces has what to replace with, which the searcher is told, and Replace All closes it.
-		pDialog = OMallocHeldByRoot<CFindInFilesDialog>(pTestWindow, &sLook, "Replace in Files", &cSearcher, pTheme->GetFont(), CreateMonoTextAreaFamily(15.0f));
+		pDialog = OTMallocHeldByRoot<CFindInFilesDialog>(pTestWindow, &sLook, "Replace in Files", &cSearcher, pTheme->GetFont(), CreateMonoTextAreaFamily(15.0f));
 		pDialog->AddScope("In Project", "Every file");
 		pDialog->SetReplacing("beta");
 		AssertTrue(pDialog->IsReplacing());

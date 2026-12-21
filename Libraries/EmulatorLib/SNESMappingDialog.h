@@ -42,7 +42,7 @@ along with Codaphela EmulatorLib.  If not, see <http://www.gnu.org/licenses/>.
 //field has the focus, and lights up each button whose key is held, so a mapping can be tried before it is kept.  It
 //only asks: GetMappingName and GetKey are what was chosen, for CSNESKeys::SetMapping.
 //
-//A dialog is an object: make it with OMalloc and keep it in the root, or an object that is, while it's shown.
+//A dialog is an object: make it with OTMalloc and keep it in the root, or an object that is, while it's shown.
 class CSNESMappingDialog : public CObject
 {
 CONSTRUCTABLE(CSNESMappingDialog);

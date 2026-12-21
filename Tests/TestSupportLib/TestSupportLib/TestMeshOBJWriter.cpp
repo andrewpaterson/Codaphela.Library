@@ -43,8 +43,8 @@ void TestMeshOBJWriterPolygons(void)
 		Ptr<CMesh>			pMesh;
 		Ptr<CMeshEditor>	pEditor;
 
-		pMesh = OMalloc<CMesh>();
-		pEditor = OMalloc<CMeshEditor>(pMesh);
+		pMesh = OPMalloc<CMesh>();
+		pEditor = OPMalloc<CMeshEditor>(pMesh);
 		AssertTrue(LoadOBJ(pEditor, "Input/Shape/OBJPolygons.OBJ"));
 
 		AssertTrue(SaveOBJ(&pEditor, "Output/Shape/Polygons.OBJ"));
@@ -53,8 +53,8 @@ void TestMeshOBJWriterPolygons(void)
 		AssertTrue(SaveOBJ(&pMesh, "Output/Shape/PolygonTriangles.OBJ"));
 		AssertFileContains("Output/Shape/PolygonTriangles.OBJ", "# 10 triangles");
 
-		pMesh = OMalloc<CMesh>();
-		pEditor = OMalloc<CMeshEditor>(pMesh);
+		pMesh = OPMalloc<CMesh>();
+		pEditor = OPMalloc<CMeshEditor>(pMesh);
 		AssertTrue(LoadOBJ(pEditor, "Input/Shape/OBJPolygonsWritten.OBJ"));
 		AssertInt(10, pMesh->NumFaces());
 		AssertInt(4, pEditor->NumPolygons());

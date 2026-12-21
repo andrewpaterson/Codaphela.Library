@@ -84,7 +84,7 @@ void PointedToOutOfFrame(void)
 	CTestClass			cStackTestClass;
 
 	cStackTestClass.Init();
-	pHeapTestClass = OMalloc<CTestClass>();
+	pHeapTestClass = OPMalloc<CTestClass>();
 	pHeapTestClass->mpObject = &cStackTestClass;
 	pHeapTestClass->mDouble = 98457.0;
 }
@@ -212,7 +212,7 @@ Ptr<CTestObject> CreateTestObject(void)
 {
 	Ptr<CTestObject>	pTestObject;
 
-	pTestObject = OMalloc<CTestObject>();
+	pTestObject = OPMalloc<CTestObject>();
 	return pTestObject;
 }
 

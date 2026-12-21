@@ -203,8 +203,7 @@ public:
 //////////////////////////////////////////////////////////////////////////
 //
 // A string made and Inited, as OLMalloc<CString>.  OPString's is
-// persistent and OTString's transient; OString states neither, and goes
-// with the old allocators.
+// persistent and OTString's transient.
 //
 //////////////////////////////////////////////////////////////////////////
 template <typename ... Args>
@@ -223,7 +222,6 @@ Ptr<CString> OLString(ELifetime eLifetime, Args&& ... args)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-//noinspection UnusedLibraryFunction: every allocation is renamed to an OP or OT one (the old names go then); TestStandardLib, which the analysed solutions don't build, calls it now.
 template <typename ... Args>
 inline Ptr<CString> OPString(Args&& ... args)
 {
@@ -235,23 +233,10 @@ inline Ptr<CString> OPString(Args&& ... args)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-//noinspection UnusedLibraryFunction: every allocation is renamed to an OP or OT one (the old names go then); TestStandardLib, which the analysed solutions don't build, calls it now.
 template <typename ... Args>
 inline Ptr<CString> OTString(Args&& ... args)
 {
 	return OLString(LT_Transient, args...);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-//noinspection UnusedLibraryFunction: every allocation is renamed to an OP or OT one (the old names go then); TestStandardLib, which the analysed solutions don't build, calls it now.
-template <typename ... Args>
-inline Ptr<CString> OString(Args&& ... args)
-{
-	return OLString(LT_Unstated, args...);
 }
 
 

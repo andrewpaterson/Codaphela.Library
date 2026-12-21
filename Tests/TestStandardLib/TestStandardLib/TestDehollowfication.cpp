@@ -66,24 +66,24 @@ Ptr<CTestDoubleNamedString> SetupDehollowficationScene(void)
 
 	cRoot = ORoot();
 
-	sz3 = OMalloc<CString>("End");
+	sz3 = OPMalloc<CString>("End");
 
-	cDiamond = ONMalloc<CTestNamedString>("Diamond End", sz3, Null(), "Before Swine");  //cDiamond->mpAnother = sz3
-	sz1 = OMalloc<CString>("World");
+	cDiamond = OPNMalloc<CTestNamedString>("Diamond End", sz3, Null(), "Before Swine");  //cDiamond->mpAnother = sz3
+	sz1 = OPMalloc<CString>("World");
 
-	cNS1 = ONMalloc<CTestNamedString>("NamedString 1", sz1, cDiamond, "Hello");		//cNS1->mpAnother = cDiamond
+	cNS1 = OPNMalloc<CTestNamedString>("NamedString 1", sz1, cDiamond, "Hello");		//cNS1->mpAnother = cDiamond
 
-	sz2 = OMalloc<CString>("6789");
-	cNS2 = ONMalloc<CTestNamedString>("NamedString 2", sz2, cDiamond, "12345");		//cNS2->mpAnother = cDiamond
+	sz2 = OPMalloc<CString>("6789");
+	cNS2 = OPNMalloc<CTestNamedString>("NamedString 2", sz2, cDiamond, "12345");		//cNS2->mpAnother = cDiamond
 
-	sz4 = OMalloc<CString>("Start");
-	cDouble = ONMalloc<CTestDoubleNamedString>("Double Start", sz4, cNS1, Null());  //cDouble->szString = sz4
+	sz4 = OPMalloc<CString>("Start");
+	cDouble = OPNMalloc<CTestDoubleNamedString>("Double Start", sz4, cNS1, Null());  //cDouble->szString = sz4
 																					//cDouble->mpSplit2 = cNS1
 	cRoot->Add(cDouble);
 
 	cDouble->mpSplit1 = cNS2;
 
-	cNS3 = ONMalloc<CTestNamedString>("NamedString 3", sz1, Null(), "Random");
+	cNS3 = OPNMalloc<CTestNamedString>("NamedString 3", sz1, Null(), "Random");
 
 	cRoot->Add(cNS3);
 
@@ -159,7 +159,7 @@ void TestDehollowficationFromDatabaseSimple(void)
 	gcObjects.AddConstructor<CTestEmbeddedStrings>();
 
 	pRoot = ORoot();
-	pContainer = OMalloc<CTestEmbeddedStrings>();
+	pContainer = OPMalloc<CTestEmbeddedStrings>();
 	pRoot->Add(pContainer);
 
 	oiContainer = pContainer->GetIndex();
@@ -547,10 +547,10 @@ void TestDehollowficationEmbeddedFromDatabase(void)
 		CArrayBaseObjectPtrE32		apcFromArray;
 
 		pRoot = ORoot();
-		pContainer = ONMalloc<CTestEmbeddedStrings>("Embedded");
-		pPtr1 = ONMalloc<CPointerContainer>("1");
-		pPtr2 = ONMalloc<CPointerContainer>("2");
-		pPtr3 = ONMalloc<CPointerContainer>("3");
+		pContainer = OPNMalloc<CTestEmbeddedStrings>("Embedded");
+		pPtr1 = OPNMalloc<CPointerContainer>("1");
+		pPtr2 = OPNMalloc<CPointerContainer>("2");
+		pPtr3 = OPNMalloc<CPointerContainer>("3");
 		pRoot->Add(pPtr1);
 		pRoot->Add(pPtr2);
 		pRoot->Add(pPtr3);
@@ -696,9 +696,9 @@ void TestDehollowficationFromDatabaseEmbeddedPointer(void)
 		Ptr<CPointerContainer>		pPtr2;
 
 		pRoot = ORoot();
-		pContainer = ONMalloc<CTestEmbeddedStrings>("Embedded");
-		pPtr1 = ONMalloc<CPointerContainer>("1");
-		pPtr2 = ONMalloc<CPointerContainer>("2");
+		pContainer = OPNMalloc<CTestEmbeddedStrings>("Embedded");
+		pPtr1 = OPNMalloc<CPointerContainer>("1");
+		pPtr2 = OPNMalloc<CPointerContainer>("2");
 		pRoot->Add(pPtr1);
 		pRoot->Add(pPtr2);
 
@@ -788,9 +788,9 @@ void SaveDehollowficationEmbeddedPointers(char* szDirectory)
 		Ptr<CPointerContainer>		pPtr2;
 
 		pRoot = ORoot();
-		pContainer = ONMalloc<CTestEmbeddedStrings>("Embedded");
-		pPtr1 = ONMalloc<CPointerContainer>("1");
-		pPtr2 = ONMalloc<CPointerContainer>("2");
+		pContainer = OPNMalloc<CTestEmbeddedStrings>("Embedded");
+		pPtr1 = OPNMalloc<CPointerContainer>("1");
+		pPtr2 = OPNMalloc<CPointerContainer>("2");
 		pRoot->Add(pPtr1);
 		pRoot->Add(pPtr2);
 
@@ -1151,11 +1151,11 @@ float TestDehollowficationLoadArrayMembers(size uiMembers)
 		Ptr<CArrayObject>	pArray;
 		Ptr<CString>		pString;
 
-		pArray = ONMalloc<CArrayObject>("Array");
+		pArray = OPNMalloc<CArrayObject>("Array");
 		ORoot()->Add(pArray);
 		for (i = 0; i < uiMembers; i++)
 		{
-			pString = OMalloc<CString>();
+			pString = OPMalloc<CString>();
 			pString->Set("Member");
 			pArray->Add(pString);
 		}
@@ -1253,12 +1253,12 @@ void TestDehollowficationLoadIndexMembers(void)
 		Ptr<CIndexObject>	pIndex;
 		Ptr<CString>		pString;
 
-		pIndex = ONMalloc<CIndexObject>("Index");
+		pIndex = OPNMalloc<CIndexObject>("Index");
 		ORoot()->Add(pIndex);
 		for (i = 0; i < 100; i++)
 		{
 			sprintf(szKey, "k%i", (int)i);
-			pString = OMalloc<CString>();
+			pString = OPMalloc<CString>();
 			pString->Set(szKey);
 			pIndex->Put(szKey, pString);
 		}
@@ -1267,7 +1267,7 @@ void TestDehollowficationLoadIndexMembers(void)
 		//A long key is saved and loaded.  It is the longest an index holds on the W65C816.  CIndexTreeMemory recurses
 		//once per key byte, so a 4KB key overflows the stack in a Debug build.
 		memset(auiLongKey, 'L', TEST_LONG_KEY_SIZE);
-		pString = OMalloc<CString>();
+		pString = OPMalloc<CString>();
 		pString->Set("Long");
 		AssertTrue(pIndex->Put(auiLongKey, TEST_LONG_KEY_SIZE, pString));
 	}
@@ -1366,13 +1366,13 @@ void TestDehollowficationLoadMapMembers(void)
 		Ptr<CString>		pKey;
 		Ptr<CString>		pValue;
 
-		pMap = ONMalloc<CMapObject>("Map");
+		pMap = OPNMalloc<CMapObject>("Map");
 		ORoot()->Add(pMap);
-		pValue = OMalloc<CString>();
+		pValue = OPMalloc<CString>();
 		pValue->Set("Shared");
 		for (i = 0; i < 100; i++)
 		{
-			pKey = OMalloc<CString>();
+			pKey = OPMalloc<CString>();
 			pKey->Set("Key");
 			if (i < 3)
 			{
@@ -1380,7 +1380,7 @@ void TestDehollowficationLoadMapMembers(void)
 			}
 			else
 			{
-				pMap->Put(pKey, OMalloc<CString>());
+				pMap->Put(pKey, OPMalloc<CString>());
 			}
 		}
 		pMap->Put(pValue, pValue);
@@ -1465,11 +1465,11 @@ void TestDehollowficationLoadArrayAndSetMembers(void)
 		Ptr<CString>		pShared;
 		Ptr<CString>		pString;
 
-		pArray = ONMalloc<CArrayObject>("Array");
-		pSet = ONMalloc<CSetObject>("Set", false);
+		pArray = OPNMalloc<CArrayObject>("Array");
+		pSet = OPNMalloc<CSetObject>("Set", false);
 		ORoot()->Add(pArray);
 		ORoot()->Add(pSet);
-		pShared = OMalloc<CString>();
+		pShared = OPMalloc<CString>();
 		pShared->Set("Shared");
 		for (i = 0; i < 100; i++)
 		{
@@ -1481,10 +1481,10 @@ void TestDehollowficationLoadArrayAndSetMembers(void)
 			else
 			{
 				sprintf(szText, "M%i", (int)i);
-				pString = OMalloc<CString>();
+				pString = OPMalloc<CString>();
 				pString->Set(szText);
 				pArray->Add(pString);
-				pString = OMalloc<CString>();
+				pString = OPMalloc<CString>();
 				pString->Set(szText);
 				pSet->Add(pString);
 			}
@@ -1595,16 +1595,16 @@ void TestDehollowficationLoadHub(void)
 		Ptr<CString>			pHub;
 		Ptr<CPointerContainer>	pHolder;
 
-		pHubs = ONMalloc<CSetObject>("Hubs");
-		pHolders = ONMalloc<CArrayObject>("Holders");
+		pHubs = OPNMalloc<CSetObject>("Hubs");
+		pHolders = OPNMalloc<CArrayObject>("Holders");
 		ORoot()->Add(pHubs);
 		ORoot()->Add(pHolders);
-		pHub = OMalloc<CString>();
+		pHub = OPMalloc<CString>();
 		pHub->Set("Hub");
 		pHubs->Add(pHub);
 		for (i = 0; i < 70; i++)
 		{
-			pHolder = OMalloc<CPointerContainer>(pHub);
+			pHolder = OPMalloc<CPointerContainer>(pHub);
 			pHolders->Add(pHolder);
 		}
 		oiHub = pHub.GetIndex();

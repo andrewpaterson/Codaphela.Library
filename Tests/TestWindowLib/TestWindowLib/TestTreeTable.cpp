@@ -68,12 +68,12 @@ static Ptr<CTreeTable> CreateTestTreeTable(Ptr<CWindow> pWindow, CTestTreeTableL
 	Ptr<CTreeContainer>		pTree;
 	Ptr<CWindowTheme>		pTheme;
 
-	pFill = OMalloc<CFillContainer>(pWindow);
+	pFill = OTMalloc<CFillContainer>(pWindow);
 	pFill->SetInsets(10, 10, 10, 10);
 	pWindow->SetContainer(pFill);
 	pTheme = CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow));
 	CJewelTheme::SetImages(pTheme, pWindow);
-	pTable = OMalloc<CTreeTable>(pWindow, pTheme);
+	pTable = OTMalloc<CTreeTable>(pWindow, pTheme);
 	pTable->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pFill->AddComponent(pTable);
 	AssertInt(0, pTable->AddColumn("Name", 120, bNames));
@@ -137,8 +137,8 @@ void TestTreeTableColumns(void)
 
 		szLog.Init();
 		cListener.Init(&szLog);
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Tree Table Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Tree Table Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTable = CreateTestTreeTable(pTestWindow, &cListener, &sNodes);
 		pTable->GetTree()->SetExpanded(sNodes.iShape, true);
 		pTestWindow->Layout();
@@ -243,8 +243,8 @@ void TestTreeTableEditing(void)
 
 		szLog.Init();
 		cListener.Init(&szLog);
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Tree Table Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Tree Table Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pTestWindow->GetFocus();
 		pTable = CreateTestTreeTable(pTestWindow, &cListener, &sNodes);
 		pTestWindow->Layout();
@@ -267,7 +267,7 @@ void TestTreeTableEditing(void)
 		//TREE_TABLE_PICTURE=file saves the window, to look at: miSide's value changed (red), iCount's being edited.
 		if (getenv("TREE_TABLE_PICTURE") != NULL)
 		{
-			pColours = OMalloc<CFontColours>(GenerateMenuFont(pTestWindow));
+			pColours = OPMalloc<CFontColours>(GenerateMenuFont(pTestWindow));
 			pTable->GetTree()->SetExpanded(sNodes.iShape, true);
 			pTable->SetCellFont(sNodes.iSide, 1, pColours->GetFont(Set32BitColour((uint8)240, (uint8)80, (uint8)80, (uint8)255)));
 			pTestWindow->Layout();
@@ -349,8 +349,8 @@ void TestTreeTableNameEditing(void)
 
 		szLog.Init();
 		cListener.Init(&szLog);
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Tree Table Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Tree Table Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pTestWindow->GetFocus();
 		pTable = CreateTestTreeTable(pTestWindow, &cListener, &sNodes, true);
 		pTable->GetTree()->SetExpanded(sNodes.iShape, true);

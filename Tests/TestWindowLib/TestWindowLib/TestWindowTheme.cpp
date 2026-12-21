@@ -104,11 +104,11 @@ void TestWindowThemeUnset(void)
 		size						uiUnsetReads;
 		char						szLog[1024];
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Theme Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Theme Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pTheme = OMalloc<CWindowTheme>(Ptr<CFont>());
+		pTheme = OTMalloc<CWindowTheme>(Ptr<CFont>());
 		AssertFalse(pTheme->IsColourSet(TC_Text));
 		AssertFalse(pTheme->IsMetricSet(TM_ButtonPaddingX));
 		AssertFalse(pTheme->IsImageSet(TI_Chevron));
@@ -158,7 +158,7 @@ void TestWindowThemeChanged(void)
 	CTestWindowThemeListener	cListener;
 
 	cListener.miChanges = 0;
-	pTheme = OMalloc<CWindowTheme>(Ptr<CFont>());
+	pTheme = OTMalloc<CWindowTheme>(Ptr<CFont>());
 	pTheme->GetChangeEvent()->Add(&cListener, &CTestWindowThemeListener::Changed);
 	pTheme->SetColour(TC_Text, 0x12345678);
 	pTheme->SetMetric(TM_TabGap, 3);
@@ -198,12 +198,12 @@ void TestWindowThemeJewelComplete(void)
 		size						uiUnsetReads;
 		size						i;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Jewel Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Jewel Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		uiUnsetReads = CWindowTheme::GetTotalUnsetReads();
-		pColours = OMalloc<CFontColours>(ReadLabelFont());
+		pColours = OPMalloc<CFontColours>(ReadLabelFont());
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, pColours);
 		for (i = 0; i < TC_NumColours; i++)
 		{
@@ -293,7 +293,7 @@ void TestWindowThemeJewelLinePicture(void)
 	apCels[8] = CJewelImageGenerator::CreatePin(JEWEL_ICON, true, &cFormat);
 	apCels[9] = CJewelImageGenerator::CreatePin(JEWEL_ICON, false, &cFormat);
 
-	pImage = OMalloc<CImage>(204, 24, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pImage = OPMalloc<CImage>(204, 24, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	cDraw.Init(&pImage);
 	cDraw.SetColour(JEWEL_EDITOR);
 	cDraw.DrawBox(0, 0, 203, 23, true);

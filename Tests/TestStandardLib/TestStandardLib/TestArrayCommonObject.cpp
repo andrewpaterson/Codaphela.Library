@@ -25,12 +25,12 @@ void TestArrayCommonObjectPointerRemapping(void)
 	ObjectsInit();
 
 	pRoot = ORoot();
-	pArray = OMalloc<CArrayCommonObject>(false, false, true, false);
+	pArray = OPMalloc<CArrayCommonObject>(false, false, true, false);
 	pRoot->Add(pArray);
 
-	pObject1 = OMalloc<CTestObject>(&sFreedNotifier);
-	pObject2 = ONMalloc<CTestSaveableObject1>("Fred");
-	pObject3 = ONMalloc<CTestSaveableObject1>("Barney");
+	pObject1 = OPMalloc<CTestObject>(&sFreedNotifier);
+	pObject2 = OPNMalloc<CTestSaveableObject1>("Fred");
+	pObject3 = OPNMalloc<CTestSaveableObject1>("Barney");
 	pNull = NULL;
 
 	pArray->Add(pNull);
@@ -101,13 +101,13 @@ void TestArrayCommonObjectMorphInto(void)
 		size						uiRemapped;
 
 		pRoot = ORoot();
-		pArray1 = OMalloc<CArrayObject>();
+		pArray1 = OPMalloc<CArrayObject>();
 		pRoot->Add(pArray1);
 
-		pTest1 = OMalloc<CTestObject>(&sNotifier1);
-		pTest2 = OMalloc<CTestTriPointerObject>(&sNotifier2);
-		pTest3 = OMalloc<CTestObject>(&sNotifier3);
-		pTest4 = OMalloc<CTestTriPointerObject>(&sNotifier4);
+		pTest1 = OPMalloc<CTestObject>(&sNotifier1);
+		pTest2 = OPMalloc<CTestTriPointerObject>(&sNotifier2);
+		pTest3 = OPMalloc<CTestObject>(&sNotifier3);
+		pTest4 = OPMalloc<CTestTriPointerObject>(&sNotifier4);
 		bResult = pArray1->Add(pTest1);
 		AssertTrue(bResult);
 		bResult = pArray1->Add(pTest2);
@@ -127,7 +127,7 @@ void TestArrayCommonObjectMorphInto(void)
 		Ptr<CTestObjectWithFields>	pTest5;
 		CPointer					pPtr;
 
-		pTest5 = OMalloc<CTestObjectWithFields>();
+		pTest5 = OPMalloc<CTestObjectWithFields>();
 
 		AssertFalse(sNotifier2.bFreed);
 		uiRemapped = pTest2.MorphInto(&pTest5);
@@ -173,11 +173,11 @@ void TestArrayCommonObjectInsertNull(void)
 	ObjectsInit();
 
 	pRoot = ORoot();
-	pArray = OMalloc<CArrayObject>();
+	pArray = OPMalloc<CArrayObject>();
 	pRoot->Add(pArray);
 
-	pObject1 = ONMalloc<CTestSaveableObject1>("Fred");
-	pObject2 = ONMalloc<CTestSaveableObject1>("Barney");
+	pObject1 = OPNMalloc<CTestSaveableObject1>("Fred");
+	pObject2 = OPNMalloc<CTestSaveableObject1>("Barney");
 	pNull = NULL;
 
 	pArray->Add(pObject1);

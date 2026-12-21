@@ -38,7 +38,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CTextArea::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFont> pWhiteFont, const char* szText)
 {
-	Init(pWindow, pTheme, OMalloc<CFontColours>(pWhiteFont), szText);
+	Init(pWindow, pTheme, OTMalloc<CFontColours>(pWhiteFont), szText);
 }
 
 
@@ -50,7 +50,7 @@ void CTextArea::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFont> 
 //////////////////////////////////////////////////////////////////////////
 void CTextArea::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFontColours> pColours, const char* szText)
 {
-	Init(pWindow, pTheme, OMalloc<CFontFamily>(pColours), szText);
+	Init(pWindow, pTheme, OTMalloc<CFontFamily>(pColours), szText);
 }
 
 
@@ -68,17 +68,17 @@ void CTextArea::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFontFa
 	PreInit();
 
 	mcDocument.Init(szText);
-	OMallocHeld<CTextAreaLayout>(mpLayout, &mcDocument, pFamily);
-	OMallocHeld<CGeometryMap>(mpBackgroundMap);
+	OTMallocHeld<CTextAreaLayout>(mpLayout, &mcDocument, pFamily);
+	OTMallocHeld<CGeometryMap>(mpBackgroundMap);
 	mcBackgrounds.Init();
 	mcShapes.Init(&mpLayout, &mcDocument);
 	mbBackgroundsDirty = false;
 	miBackgroundWidth = 0;
-	OMallocHeld<CGeometryMap>(mpSelectionMap);
+	OTMallocHeld<CGeometryMap>(mpSelectionMap);
 	mbRowsChanged = false;
 	mbLayoutPending = true;
 	mcBands.Init();
-	OMallocHeld<CMaps>(mpMaps);
+	OTMallocHeld<CMaps>(mpMaps);
 	mpMaps->AddMap(mpBackgroundMap);
 	mpMaps->AddMap(mpSelectionMap);
 	mpMaps->AddMap(mpLayout->GetSpriteMap());
@@ -109,7 +109,7 @@ void CTextArea::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFontFa
 	mbSelectable = true;
 
 	//The text is drawn over whatever is behind the text area.
-	pDraw = OMalloc<CMapsCanvasDraw>(mpMaps);
+	pDraw = OTMalloc<CMapsCanvasDraw>(mpMaps);
 	CCanvas::Init(pWindow, pDraw);
 	SetTransparent(true);
 	SetCanGetFocus(true);
@@ -263,7 +263,7 @@ void CTextArea::AppendText(const char* szText, ARGB32 sColour)
 //////////////////////////////////////////////////////////////////////////
 void CTextArea::SetFont(Ptr<CFont> pWhiteFont)
 {
-	SetFontColours(OMalloc<CFontColours>(pWhiteFont));
+	SetFontColours(OTMalloc<CFontColours>(pWhiteFont));
 
 	//What it is laid out from has changed.
 	InvalidateLayout();
@@ -276,7 +276,7 @@ void CTextArea::SetFont(Ptr<CFont> pWhiteFont)
 //////////////////////////////////////////////////////////////////////////
 void CTextArea::SetFontColours(Ptr<CFontColours> pColours)
 {
-	SetFontFamily(OMalloc<CFontFamily>(pColours));
+	SetFontFamily(OTMalloc<CFontFamily>(pColours));
 }
 
 

@@ -39,10 +39,10 @@ void CLabel::Init(Ptr<CWindow> pWindow, Ptr<CFont> pFont, const char* szText)
 	mszText.Init(szText);
 	mpFont = pFont;
 	mpText = NULL;
-	OMallocHeld<CTextLayout>(mpLayout);
-	OMallocHeld<CSpriteMap>(mpSpriteMap);
-	OMallocHeld<CMapFontDraw>(mpFontDraw, mpSpriteMap);
-	OMallocHeld<CMaps>(mpMaps);
+	OTMallocHeld<CTextLayout>(mpLayout);
+	OTMallocHeld<CSpriteMap>(mpSpriteMap);
+	OTMallocHeld<CMapFontDraw>(mpFontDraw, mpSpriteMap);
+	OTMallocHeld<CMaps>(mpMaps);
 	mpMaps->AddMap(mpSpriteMap);
 	mpMaps->SetViewportPosition(0, 0);
 	msRequiredSize.Init(0, 0);
@@ -51,7 +51,7 @@ void CLabel::Init(Ptr<CWindow> pWindow, Ptr<CFont> pFont, const char* szText)
 	miShortenedFor = -1;
 
 	//The text is drawn over whatever is behind the label.
-	pDraw = OMalloc<CMapsCanvasDraw>(mpMaps);
+	pDraw = OTMalloc<CMapsCanvasDraw>(mpMaps);
 	CCanvas::Init(pWindow, pDraw);
 	SetTransparent(true);
 

@@ -64,28 +64,28 @@ void TestToolbarLayout(void)
 
 		szLog.Init();
 		cCommands.mpszLog = &szLog;
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 100, (char*)NULL);
-		pWindow = OMallocHeldByRoot<CWindow>("Toolbar Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 100, (char*)NULL);
+		pWindow = OTMallocHeldByRoot<CWindow>("Toolbar Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow));
 		iThickness = pTheme->GetMetric(TM_ToolbarThickness);
 
-		pCommands = OMalloc<CCommandSet>();
+		pCommands = OTMalloc<CCommandSet>();
 		pCommands->Add("Run", "Run", "F5", pTheme->GetImage(TI_NextArrow), &cCommands, &CTestToolbarCommands::Run);
 		pCommands->Add("Build", "Build", "Shift+Control+B", Ptr<CImageCel>(), &cCommands, &CTestToolbarCommands::Build);
 
-		pToolbar = OMalloc<CToolbar>(pWindow, pTheme, false);
+		pToolbar = OTMalloc<CToolbar>(pWindow, pTheme, false);
 		AssertFalse(pToolbar->IsVertical());
 		pRun = pToolbar->AddCommand(pCommands->Find("Run"));
 		pToolbar->AddSeparator();
 		pBuild = pToolbar->AddCommand(pCommands->Find("Build"));
 		pToolbar->AddStretch();
 		AssertTrue(pToolbar->IsStretched());
-		pBranch = OMalloc<CLabel>(pWindow, pTheme->GetFont(), "main");
+		pBranch = OTMalloc<CLabel>(pWindow, pTheme->GetFont(), "main");
 		pToolbar->Append(pBranch);
 
-		pMain = OMalloc<CGridContainer>(pWindow);
+		pMain = OTMalloc<CGridContainer>(pWindow);
 		pMain->AddComponent(pToolbar, 0, 0, 1, 1, 1, 0);
-		pMain->AddComponent(OMalloc<CFillContainer>(pWindow), 0, 1, 1, 1, 1, 1);  //The window's content under it.
+		pMain->AddComponent(OTMalloc<CFillContainer>(pWindow), 0, 1, 1, 1, 1, 1);  //The window's content under it.
 		pWindow->SetContainer(pMain);
 		pWindow->Layout();
 
@@ -161,25 +161,25 @@ void TestToolbarVertical(void)
 
 		szLog.Init();
 		cCommands.mpszLog = &szLog;
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 300, (char*)NULL);
-		pWindow = OMallocHeldByRoot<CWindow>("Stripe Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 300, (char*)NULL);
+		pWindow = OTMallocHeldByRoot<CWindow>("Stripe Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow));
 		pTheme->SetMetric(TM_ToolbarThickness, 40);
 
-		pCommands = OMalloc<CCommandSet>();
+		pCommands = OTMalloc<CCommandSet>();
 		pCommands->Add("Run", "Run", "", pTheme->GetImage(TI_NextArrow), &cCommands, &CTestToolbarCommands::Run);
 		pCommands->Add("Back", "Back", "", pTheme->GetImage(TI_PreviousArrow), &cCommands, &CTestToolbarCommands::Run);
 
-		pStripe = OMalloc<CToolbar>(pWindow, pTheme, true);
+		pStripe = OTMalloc<CToolbar>(pWindow, pTheme, true);
 		AssertTrue(pStripe->IsVertical());
 		pFirst = pStripe->AddCommand(pCommands->Find("Run"));
 		pStripe->AddSeparator();
 		pSecond = pStripe->AddCommand(pCommands->Find("Back"));
 		AssertFalse(pStripe->IsStretched());
 
-		pMain = OMalloc<CGridContainer>(pWindow);
+		pMain = OTMalloc<CGridContainer>(pWindow);
 		pMain->AddComponent(pStripe, 0, 0, 1, 1, 0, 1);
-		pMain->AddComponent(OMalloc<CFillContainer>(pWindow), 1, 0, 1, 1, 1, 1);  //The window's content beside it.
+		pMain->AddComponent(OTMalloc<CFillContainer>(pWindow), 1, 0, 1, 1, 1, 1);  //The window's content beside it.
 		pWindow->SetContainer(pMain);
 		pWindow->Layout();
 
@@ -237,20 +237,20 @@ void TestToolbarCommandToolTips(void)
 
 		szLog.Init();
 		cCommands.mpszLog = &szLog;
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 100, (char*)NULL);
-		pWindow = OMallocHeldByRoot<CWindow>("Toolbar Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 100, (char*)NULL);
+		pWindow = OTMallocHeldByRoot<CWindow>("Toolbar Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow));
 
-		pCommands = OMalloc<CCommandSet>();
+		pCommands = OTMalloc<CCommandSet>();
 		pCommands->Add("Run", "Run", "", pTheme->GetImage(TI_NextArrow), &cCommands, &CTestToolbarCommands::Run);
 		pCommands->Add("Build", "Build Solution", "Shift+Control+B", Ptr<CImageCel>(), &cCommands, &CTestToolbarCommands::Build);
 		pCommands->Add("Clean", "Clean", "", Ptr<CImageCel>(), &cCommands, &CTestToolbarCommands::Build);
 
-		pToolbar = OMalloc<CToolbar>(pWindow, pTheme, false);
+		pToolbar = OTMalloc<CToolbar>(pWindow, pTheme, false);
 		pRun = pToolbar->AddCommand(pCommands->Find("Run"));
 		pBuild = pToolbar->AddCommand(pCommands->Find("Build"));
 		pClean = pToolbar->AddCommand(pCommands->Find("Clean"));
-		pPlain = OMalloc<CButton>(pWindow, pTheme, "Plain");
+		pPlain = OTMalloc<CButton>(pWindow, pTheme, "Plain");
 		pToolbar->Append(pPlain);
 
 		//An icon button: its command's caption.
@@ -324,11 +324,11 @@ void TestToolbarCommandStates(void)
 		cCommands.mpszLog = &szLog;
 		cCommands.mbOn = false;
 		cCommands.mbCanStep = true;
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 100, (char*)NULL);
-		pWindow = OMallocHeldByRoot<CWindow>("Toolbar Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 100, (char*)NULL);
+		pWindow = OTMallocHeldByRoot<CWindow>("Toolbar Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow));
 
-		pCommands = OMalloc<CCommandSet>();
+		pCommands = OTMalloc<CCommandSet>();
 		pCommands->Add("Toggle", "Toggle", "", pTheme->GetImage(TI_NextArrow), &cCommands, &CTestToolbarCommands::Toggle)->SetCheckedCheck(&cCommands, &CTestToolbarCommands::IsOn);
 		pCommands->Add("Step", "Step", "", pTheme->GetImage(TI_NextArrow), &cCommands, &CTestToolbarCommands::Step)->SetEnabledCheck(&cCommands, &CTestToolbarCommands::CanStep);
 		AssertTrue(pCommands->Find("Toggle")->IsCheckable());
@@ -336,7 +336,7 @@ void TestToolbarCommandStates(void)
 		AssertFalse(pCommands->Find("Step")->IsCheckable());
 		AssertFalse(pCommands->Find("Step")->IsChecked());
 
-		pToolbar = OMalloc<CToolbar>(pWindow, pTheme, false);
+		pToolbar = OTMalloc<CToolbar>(pWindow, pTheme, false);
 		pToggle = pToolbar->AddCommand(pCommands->Find("Toggle"));
 		pStep = pToolbar->AddCommand(pCommands->Find("Step"), pTheme->GetImage(TI_Chevron));
 		AssertSize(2, pToolbar->NumCommandButtons());
@@ -419,19 +419,19 @@ void TestToolbarOverflow(void)
 
 		szLog.Init();
 		cCommands.mpszLog = &szLog;
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 400, (char*)NULL);
-		pWindow = OMallocHeldByRoot<CWindow>("Toolbar Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 400, (char*)NULL);
+		pWindow = OTMallocHeldByRoot<CWindow>("Toolbar Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow));
 		iThickness = pTheme->GetMetric(TM_ToolbarThickness);
 
-		pCommands = OMalloc<CCommandSet>();
+		pCommands = OTMalloc<CCommandSet>();
 		pCommands->Add("A", "Alpha", "", pTheme->GetImage(TI_NextArrow), &cCommands, &CTestToolbarCommands::Run);
 		pCommands->Add("B", "Beta", "", pTheme->GetImage(TI_PreviousArrow), &cCommands, &CTestToolbarCommands::Run);
 		pCommands->Add("C", "Gamma", "", pTheme->GetImage(TI_Refresh), &cCommands, &CTestToolbarCommands::Run);
 		pCommands->Add("D", "Delta", "F5", pTheme->GetImage(TI_Home), &cCommands, &CTestToolbarCommands::Build);
 		pCommands->Add("E", "Epsilon", "", pTheme->GetImage(TI_Delete), &cCommands, &CTestToolbarCommands::Run);
 
-		pToolbar = OMalloc<CToolbar>(pWindow, pTheme, true);
+		pToolbar = OTMalloc<CToolbar>(pWindow, pTheme, true);
 		pA = pToolbar->AddCommand(pCommands->Find("A"));
 		pB = pToolbar->AddCommand(pCommands->Find("B"));
 		pToolbar->AddSeparator();
@@ -445,7 +445,7 @@ void TestToolbarOverflow(void)
 		AssertTrue(pToolbar->GetOverflow() == pMore);
 		AssertSize(8, pToolbar->NumItems());
 
-		pFill = OMalloc<CFillContainer>(pWindow);
+		pFill = OTMalloc<CFillContainer>(pWindow);
 		pToolbar->SetAlignment(CSH_Left, CSV_Stretch);
 		pFill->AddComponent(pToolbar);
 		pWindow->SetContainer(pFill);

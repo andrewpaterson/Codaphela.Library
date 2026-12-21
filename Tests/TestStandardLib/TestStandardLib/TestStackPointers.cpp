@@ -135,7 +135,7 @@ void TestStackPointersNewestFirst(void)
 		CStackPointer*				pcFirst;
 		size						i;
 
-		pObject = OMalloc<CTestObject>();
+		pObject = OPMalloc<CTestObject>();
 		for (i = 0; i < 8; i++)
 		{
 			apHolders[i] = pObject;
@@ -158,7 +158,7 @@ void TestStackPointersNewestFirst(void)
 		AssertPointer(pObject.This(), pObject->GetFirstStackFrom()->Get()->u.pcPointer);
 		AssertTrue(pObject->HasStackFroms());
 
-		pContainer = OMalloc<CEmbeddedContainer>();
+		pContainer = OPMalloc<CEmbeddedContainer>();
 		AssertTrue(pContainer->mcOne.HasStackFroms());
 		AssertTrue(pContainer->mcTwo.HasStackFroms());
 		AssertSize(0, pContainer->mcOne.CEmbeddedObject::NumStackFroms());
@@ -186,8 +186,8 @@ void TestStackPointersHeapKill(void)
 	STestObjectFreedNotifier	sFreedNotifier1;
 	STestObjectFreedNotifier	sFreedNotifier2;
 
-	pTest1 = OMalloc<CTestObject>(&sFreedNotifier1);
-	pTest2 = OMalloc<CTestObject>(&sFreedNotifier2);
+	pTest1 = OPMalloc<CTestObject>(&sFreedNotifier1);
+	pTest2 = OPMalloc<CTestObject>(&sFreedNotifier2);
 	AssertLong(1LL, pTest1.GetIndex());
 	AssertLong(2LL, pTest2.GetIndex());
 	pTest3 = pTest2;
@@ -252,7 +252,7 @@ void TestStackPointersHeapKill(void)
 	AssertSize(0, pTest2->NumHeapFroms());
 	AssertLong(1, gcObjects.NumMemoryIndexes());
 
-	pTest1 = OMalloc<CTestObject>(&sFreedNotifier1);
+	pTest1 = OPMalloc<CTestObject>(&sFreedNotifier1);
 	AssertLong(3LL, pTest1.GetIndex());
 	AssertLong(2LL, pTest2.GetIndex());
 	pTest1->mpTest = pTest2;
@@ -329,7 +329,7 @@ void TestStackPointersHeapKillSingle(void)
 	Ptr<CTestObject>			pTest1;
 	STestObjectFreedNotifier	sFreedNotifier1;
 
-	pTest1 = OMalloc<CTestObject>(&sFreedNotifier1);
+	pTest1 = OPMalloc<CTestObject>(&sFreedNotifier1);
 
 	AssertSize(1, pTest1->NumStackFroms());
 	AssertSize(0, pTest1->NumHeapFroms());
@@ -354,7 +354,7 @@ void TestStackPointersKillSingle(void)
 	Ptr<CTestObject>			pTest1;
 	STestObjectFreedNotifier	sFreedNotifier1;
 
-	pTest1 = OMalloc<CTestObject>(&sFreedNotifier1);
+	pTest1 = OPMalloc<CTestObject>(&sFreedNotifier1);
 
 	AssertSize(1, pTest1->NumStackFroms());
 	AssertSize(0, pTest1->NumHeapFroms());
@@ -386,12 +386,12 @@ void TestStackPointersSorting1(void)
 		Ptr<CTestEmbeddedObjectWithFields>	pTest6;
 		CTestEmbeddedObjectWithFields*		pcTest5;
 
-		pTest1 = OMalloc<CTestEmbeddedObjectWithFields>();
-		pTest2 = OMalloc<CTestEmbeddedObjectWithFields>();
-		pTest3 = OMalloc<CTestEmbeddedObjectWithFields>();
-		pTest4 = OMalloc<CTestEmbeddedObjectWithFields>();
-		pTest5 = OMalloc<CTestEmbeddedObjectWithFields>();
-		pTest6 = OMalloc<CTestEmbeddedObjectWithFields>();
+		pTest1 = OPMalloc<CTestEmbeddedObjectWithFields>();
+		pTest2 = OPMalloc<CTestEmbeddedObjectWithFields>();
+		pTest3 = OPMalloc<CTestEmbeddedObjectWithFields>();
+		pTest4 = OPMalloc<CTestEmbeddedObjectWithFields>();
+		pTest5 = OPMalloc<CTestEmbeddedObjectWithFields>();
+		pTest6 = OPMalloc<CTestEmbeddedObjectWithFields>();
 		pcTest5 = &pTest5;
 
 
@@ -434,9 +434,9 @@ void TestStackPointersRemoveMissing(void)
 		bool						bResult;
 		SLogConfig					sLogConfig;
 
-		pTest1 = OMalloc<CTestObject>(&sFreedNotifier1);
+		pTest1 = OPMalloc<CTestObject>(&sFreedNotifier1);
 		pTest2 = pTest1;
-		pOther = OMalloc<CTestObject>(&sFreedNotifierOther);
+		pOther = OPMalloc<CTestObject>(&sFreedNotifierOther);
 		AssertSize(2, pTest1->NumStackFroms());
 		AssertSize(3, gcStackPointers.NumElements());
 
@@ -484,7 +484,7 @@ void TestStackPointersFromRemoved(void)
 		Ptr<CTestObject>	pStack;
 		CTestObject			cStack;
 
-		pTest1 = OMalloc<CTestObject>(&sFreedNotifier1);
+		pTest1 = OPMalloc<CTestObject>(&sFreedNotifier1);
 		pTest2 = pTest1;
 
 		//Still held by pTest2.
@@ -581,7 +581,7 @@ void TestStackPointersInsideObject(void)
 		Ptr<CTestMapPtrNotInClass>	pMap;
 		size						i;
 
-		pObject = OMalloc<CTestObject>();
+		pObject = OPMalloc<CTestObject>();
 		for (i = 0; i < 50; i++)
 		{
 			apHolders[i] = pObject;
@@ -592,8 +592,8 @@ void TestStackPointersInsideObject(void)
 		StopCapturingLog(&cLog, &sLogConfig, szLogged, sizeof(szLogged));
 		AssertString("", szLogged);
 
-		pHolder = OMalloc<CTestPtrNotInClass>();
-		pMap = OMalloc<CTestMapPtrNotInClass>();
+		pHolder = OPMalloc<CTestPtrNotInClass>();
+		pMap = OPMalloc<CTestMapPtrNotInClass>();
 		pHolder->mpMissing = pObject;
 		pMap->mpMissing = pObject;
 

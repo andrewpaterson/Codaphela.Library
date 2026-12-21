@@ -89,11 +89,11 @@ static Ptr<CMeshEditor> TestVulkanBox(float32 fSize, float32 fAlpha, float32 fRe
 	SFloat32Vec3		sMiddle;
 	int					i;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pcMesh = &pEditor->mpMesh;
 	pcMesh->mcNormals.mbInUse = true;
 	pcMesh->mcMaterials.mbInUse = true;
-	pMaterial = OMalloc<CMaterial>();
+	pMaterial = OPMalloc<CMaterial>();
 	pMaterial->msProperties.mcDiffuseColour.Init(fAlpha, fRed, fGreen, fBlue);
 	pcMesh->mcMaterials.mapMaterials.Add(pMaterial);
 
@@ -126,10 +126,10 @@ static void AddTestVulkanInstance(Ptr<CScene> pScene, Ptr<CMeshEditor> pEditor, 
 	Ptr<CInstance>		pInstance;
 	Ptr<CConnection>	pConnection;
 
-	pConnection = OMalloc<CConnection>();
+	pConnection = OPMalloc<CConnection>();
 	pConnection->msLocalMatrix = *psWorld;
 	pConnection->msWorldMatrix = *psWorld;
-	pInstance = OMalloc<CInstance>();
+	pInstance = OPMalloc<CInstance>();
 	pInstance->mapConnections.Add(pConnection);
 	pInstance->AddMesh(pEditor)->mapConnections.Add(pConnection);
 	pScene->mapInstances.Add(pInstance);
@@ -151,7 +151,7 @@ static Ptr<CScene> TestVulkanScene(void)
 	SFloat4x4		sTilt;
 	SFloat4x4		sWorld;
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	Float4x4RotationY(&sWorld, 0.5f);
 	AddTestVulkanInstance(pScene, TestVulkanBox(2.0f, 1.0f, 0.9f, 0.2f, 0.2f), &sWorld);
 
@@ -165,11 +165,11 @@ static Ptr<CScene> TestVulkanScene(void)
 	sWorld.pos.Init(-1.2f, -0.2f, 1.5f, 1.0f);
 	AddTestVulkanInstance(pScene, TestVulkanBox(1.0f, 0.5f, 0.2f, 0.3f, 1.0f), &sWorld);
 
-	pCamera = OMalloc<CCamera>();
+	pCamera = OPMalloc<CCamera>();
 	pCamera->mfFOV = 0.9f;
 	pCamera->mfNear = 0.1f;
 	pCamera->mfFar = 100.0f;
-	pCamera->mpConnection = OMalloc<CConnection>();
+	pCamera->mpConnection = OPMalloc<CConnection>();
 	Float4x4RotationX(&sWorld, -0.15f);
 	sWorld.pos.Init(0.0f, 1.2f, 7.0f, 1.0f);
 	pCamera->mpConnection->msLocalMatrix = sWorld;
@@ -191,30 +191,30 @@ static void AddTestVulkanLights(Ptr<CScene> pScene, bool bColoured)
 	SFloat4x4	sTurn;
 	SFloat4x4	sTilt;
 
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->meType = LT_Ambient;
 	pLight->mfIntensity = 0.2f;
 	pLight->msColour.Init(1.0f, 1.0f, bColoured ? 0.3f : 1.0f, bColoured ? 0.3f : 1.0f);
 	pScene->mapLights.Add(pLight);
 
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->meType = LT_Directional;
 	pLight->mfIntensity = 0.6f;
 	pLight->msColour.Init(1.0f, bColoured ? 0.3f : 1.0f, 1.0f, bColoured ? 0.4f : 1.0f);
-	pLight->mpConnection = OMalloc<CConnection>();
+	pLight->mpConnection = OPMalloc<CConnection>();
 	Float4x4RotationY(&sTurn, 0.7f);
 	Float4x4RotationX(&sTilt, -0.8f);
 	Float4x4Multiply(&pLight->mpConnection->msWorldMatrix, &sTilt, &sTurn);
 	pScene->mapLights.Add(pLight);
 
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->meType = LT_Omni;
 	pLight->mfIntensity = 0.8f;
 	pLight->msColour.Init(1.0f, bColoured ? 0.2f : 1.0f, bColoured ? 0.4f : 1.0f, 1.0f);
 	pLight->meDecay = LDT_Linear;
 	pLight->mfDecayStart = 2.0f;
 	pLight->mfRange = 12.0f;
-	pLight->mpConnection = OMalloc<CConnection>();
+	pLight->mpConnection = OPMalloc<CConnection>();
 	Float4x4Translation(&pLight->mpConnection->msWorldMatrix, -2.0f, 2.0f, 3.0f);
 	pScene->mapLights.Add(pLight);
 }
@@ -231,19 +231,19 @@ static void AddTestVulkanSpot(Ptr<CScene> pScene)
 	Ptr<CLight>	pLight;
 	SFloat4x4*	psWorld;
 
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->meType = LT_Ambient;
 	pLight->mfIntensity = 0.1f;
 	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
 	pScene->mapLights.Add(pLight);
 
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->meType = LT_Spot;
 	pLight->mfIntensity = 1.0f;
 	pLight->msColour.Init(1.0f, 1.0f, 0.9f, 0.8f);
 	pLight->mfConeInner = 0.3f;
 	pLight->mfConeOuter = 0.6f;
-	pLight->mpConnection = OMalloc<CConnection>();
+	pLight->mpConnection = OPMalloc<CConnection>();
 	psWorld = &pLight->mpConnection->msWorldMatrix;
 	psWorld->Identity();
 	psWorld->y.Init(0.0f, 0.70710678f, -0.70710678f, 0.0f);
@@ -333,12 +333,12 @@ static void TestVulkanDrawBoth(Ptr<CScene> pScene, Ptr<CCamera> pCamera, CVulkan
 	cTarget.Clear(TEST_VULKAN_BACKGROUND);
 	pRasterRenderer = cRasterFactory.CreateRenderer(LT_Persistent);
 	pRasterRenderer->SetBumps(eBumps);
-	pRasterFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cRasterFactory, pRasterRenderer), pCamera);
+	pRasterFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cRasterFactory, pRasterRenderer), pCamera);
 	pRasterFrame->Draw(&cRasteriser, &cTarget);
 
 	pVulkanRenderer = pcVulkanFactory->CreateRenderer(LT_Persistent);
 	pVulkanRenderer->SetBumps(eBumps);
-	pVulkanFrame = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcVulkanFactory, pVulkanRenderer), pCamera);
+	pVulkanFrame = OPMalloc<CVulkanFrame>(OPMalloc<CRenderScene>(pScene, pcVulkanFactory, pVulkanRenderer), pCamera);
 	AssertTrue(pVulkanFrame->Draw(puiVulkan, iWidth, iHeight, TEST_VULKAN_BACKGROUND));
 	AssertSize(uiInstances, pVulkanFrame->NumInstances());
 
@@ -432,7 +432,7 @@ static void AddTestVulkanParticles(Ptr<CScene> pScene, float32 fY, Ptr<CMaterial
 	Ptr<CSceneParticles>	pParticles;
 	int						i;
 
-	pParticles = OMalloc<CSceneParticles>();
+	pParticles = OPMalloc<CSceneParticles>();
 	for (i = 0; i < 9; i++)
 	{
 		*pParticles->mafPositions.Add() = -2.0f + 0.5f * i;
@@ -466,7 +466,7 @@ static Ptr<CMaterial> TestVulkanStripMaterial(void)
 	int				x;
 	int				y;
 
-	pImage = OMalloc<CImage>((uint32)16, (uint32)4, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pImage = OPMalloc<CImage>((uint32)16, (uint32)4, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	puiTexel = (uint8*)pImage->GetData();
 	for (y = 0; y < 4; y++)
 	{
@@ -479,7 +479,7 @@ static Ptr<CMaterial> TestVulkanStripMaterial(void)
 			puiTexel += 4;
 		}
 	}
-	pMaterial = OMalloc<CMaterial>();
+	pMaterial = OPMalloc<CMaterial>();
 	pMaterial->mszName.Append("Strip");
 	pMaterial->msProperties.mcDiffuseColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
 	pMaterial->msProperties.meOpacity = MO_Translucent;
@@ -547,7 +547,7 @@ static void AssertTestVulkanKeptLikeNew(Ptr<CScene> pScene, Ptr<CCamera> pCamera
 	Ptr<CVulkanFrame>	pNew;
 
 	AssertTrue(pKept->Draw(puiKept, TEST_VULKAN_WIDTH, TEST_VULKAN_HEIGHT, TEST_VULKAN_BACKGROUND));
-	pNew = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer(LT_Persistent)), pCamera);
+	pNew = OPMalloc<CVulkanFrame>(OPMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer(LT_Persistent)), pCamera);
 	AssertTrue(pNew->Draw(puiNew, TEST_VULKAN_WIDTH, TEST_VULKAN_HEIGHT, TEST_VULKAN_BACKGROUND));
 	AssertMemory(puiNew, puiKept, TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
 }
@@ -583,7 +583,7 @@ void TestVulkanFrameParticlesKept(CVulkanRenderFactory* pcFactory)
 	AddTestVulkanParticles(pScene, -0.5f, MakeParticleMaterial(LT_Persistent, true));
 	puiKept = (uint32*)malloc(TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
 	puiNew = (uint32*)malloc(TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
-	pKept = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer(LT_Persistent)), pCamera);
+	pKept = OPMalloc<CVulkanFrame>(OPMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer(LT_Persistent)), pCamera);
 
 	for (i = 0; i < 4; i++)
 	{
@@ -653,7 +653,7 @@ void TestVulkanFrameHidden(CVulkanRenderFactory* pcFactory)
 
 	puiKept = (uint32*)malloc(TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
 	puiNew = (uint32*)malloc(TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
-	pKept = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer(LT_Persistent)), pCamera);
+	pKept = OPMalloc<CVulkanFrame>(OPMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer(LT_Persistent)), pCamera);
 	AssertTestVulkanKeptLikeNew(pScene, pCamera, pcFactory, pKept, puiKept, puiNew);
 	AssertSize(2, pKept->NumInstances());
 	pScene->mapInstances.Get(0)->Show();
@@ -716,7 +716,7 @@ static Ptr<CInstance> AddTestVulkanSkinned(Ptr<CScene> pScene, Ptr<CSkeleton> pS
 	Ptr<CConnection>	pRoot;
 	Ptr<CConnection>	pTip;
 
-	pInstance = OMalloc<CInstance>();
+	pInstance = OPMalloc<CInstance>();
 	pInstance->MakeBones(pSkeleton, NULL);
 	pInstance->AddMesh(pEditor);
 	pScene->mapInstances.Add(pInstance);
@@ -755,7 +755,7 @@ void TestVulkanFrameSkinned(CVulkanRenderFactory* pcFactory)
 	pScene = TestVulkanScene();
 	pCamera = pScene->mapCameras.Get(0);
 	pScene->mapInstances.RemoveAll();
-	pSkeleton = OMalloc<CSkeleton>();
+	pSkeleton = OPMalloc<CSkeleton>();
 	sMatrix.Identity();
 	pSkeleton->AddBone("Root", NULL, &sMatrix);
 	pSkeleton->AddBone("Tip", NULL, &sMatrix);
@@ -767,7 +767,7 @@ void TestVulkanFrameSkinned(CVulkanRenderFactory* pcFactory)
 	AddTestVulkanLights(pScene, false);
 	AssertTestVulkanLikeRaster(pScene, pCamera, pcFactory, 2);
 
-	pFrame = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer(LT_Persistent)), pCamera);
+	pFrame = OPMalloc<CVulkanFrame>(OPMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer(LT_Persistent)), pCamera);
 	pTip = pInstance->mapConnections.Get(1);
 	pTip->msLocalMatrix.Identity();
 	pTip->msLocalMatrix.x.x = -1.0f;
@@ -847,18 +847,18 @@ void TestVulkanFrameGoober(CVulkanRenderFactory* pcFactory)
 		return;
 	}
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertTrue(pScene->ReadFile(TEST_VULKAN_GOOBER));
 	pInstance = pScene->mapInstances.Get(0);
 
 	//Its stars glow.
 	AssertSize(1, pScene->mapParticles.NumElements());
 	pScene->mapParticles.Get(0)->mpMaterial = MakeParticleMaterial(LT_Persistent, true);
-	pPlayer = OMalloc<CAnimationPlayer>(pScene->mapAnimations.Get(0), pInstance, true);
+	pPlayer = OPMalloc<CAnimationPlayer>(pScene->mapAnimations.Get(0), pInstance, true);
 	fDuration = pScene->mapAnimations.Get(0)->GetDuration();
-	pCamera = OMalloc<CCamera>();
+	pCamera = OPMalloc<CCamera>();
 	pCamera->mfFOV = 0.9f;
-	pCamera->mpConnection = OMalloc<CConnection>();
+	pCamera->mpConnection = OPMalloc<CConnection>();
 
 	for (iTime = 0; iTime < 8; iTime += 3)
 	{
@@ -893,13 +893,13 @@ static Ptr<CMeshEditor> TestVulkanTexturedSquare(void)
 	int					k;
 	int					aiFaces[2][3] = { { 3, 2, 1 }, { 3, 1, 0 } };
 
-	pImage = OMalloc<CImage>(2, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pImage = OPMalloc<CImage>(2, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	memcpy(pImage->GetData(), auiTexels, sizeof(auiTexels));
-	pMaterial = OMalloc<CMaterial>();
+	pMaterial = OPMalloc<CMaterial>();
 	pMaterial->msProperties.mcDiffuseColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
 	pMaterial->GetImage(MI_Diffuse)->mpImage = pImage;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pcMesh = &pEditor->mpMesh;
 	pcMesh->mcNormals.mbInUse = true;
 	pcMesh->mcUVs.mbInUse = true;
@@ -957,25 +957,25 @@ void TestVulkanFrameTexture(CVulkanRenderFactory* pcFactory)
 	SFloat4x4			sWorld;
 	uint32				auiPixels[68 * 68];
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	sWorld.Identity();
 	AddTestVulkanInstance(pScene, TestVulkanTexturedSquare(), &sWorld);
 
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->meType = LT_Ambient;
 	pLight->mfIntensity = 1.0f;
 	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
 	pScene->mapLights.Add(pLight);
 
-	pCamera = OMalloc<CCamera>();
+	pCamera = OPMalloc<CCamera>();
 	pCamera->mfFOV = 3.14159265f / 2.0f;
 	pCamera->mfNear = 0.1f;
 	pCamera->mfFar = 10.0f;
-	pCamera->mpConnection = OMalloc<CConnection>();
+	pCamera->mpConnection = OPMalloc<CConnection>();
 	Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.0f, 2.0f);
 	pScene->mapCameras.Add(pCamera);
 
-	pFrame = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer(LT_Persistent)), pCamera);
+	pFrame = OPMalloc<CVulkanFrame>(OPMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer(LT_Persistent)), pCamera);
 	AssertTrue(pFrame->Draw(auiPixels, 68, 68, TEST_VULKAN_BACKGROUND));
 	AssertTestVulkanColour(0xFFFF0000, auiPixels[25 * 68 + 25]);
 	AssertTestVulkanColour(0xFF00FF00, auiPixels[25 * 68 + 42]);
@@ -1008,10 +1008,10 @@ static Ptr<CMeshEditor> TestVulkanBumpedSquare(EBumpSpace eSpace = BS_Mesh, bool
 
 	pEditor = TestVulkanTexturedSquare();
 	pMaterial = pEditor->mpMesh->mcMaterials.mapMaterials.Get(0);
-	pWhite = OMalloc<CImage>(1, 1, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pWhite = OPMalloc<CImage>(1, 1, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	memcpy(pWhite->GetData(), auiWhite, sizeof(auiWhite));
 	pMaterial->GetImage(MI_Diffuse)->mpImage = pWhite;
-	pBump = OMalloc<CImage>(2, 1, PT_uint8, IMAGE_NORMAL_X, IMAGE_NORMAL_Y, IMAGE_NORMAL_Z, CHANNEL_STOP);
+	pBump = OPMalloc<CImage>(2, 1, PT_uint8, IMAGE_NORMAL_X, IMAGE_NORMAL_Y, IMAGE_NORMAL_Z, CHANNEL_STOP);
 	memcpy(pBump->GetData(), auiNormals, sizeof(auiNormals));
 	pMaterial->GetImage(MI_Bump)->mpImage = pBump;
 	pMaterial->msProperties.meBumpSpace = eSpace;
@@ -1054,7 +1054,7 @@ static void AssertTestVulkanBumps(CVulkanRenderFactory* pcFactory, float32 fX, b
 	int					i;
 	bool				bRightLeans;
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	sWorld.Identity();
 	if (bMirrorWorld)
 	{
@@ -1071,26 +1071,26 @@ static void AssertTestVulkanBumps(CVulkanRenderFactory* pcFactory, float32 fX, b
 	}
 	AddTestVulkanInstance(pScene, pEditor, &sWorld);
 
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->meType = LT_Ambient;
 	pLight->mfIntensity = 0.2f;
 	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
 	pScene->mapLights.Add(pLight);
 
 	//A directional light shines down its -z, so its z is towards it.
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->meType = LT_Directional;
 	pLight->mfIntensity = 0.8f;
 	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
-	pLight->mpConnection = OMalloc<CConnection>();
+	pLight->mpConnection = OPMalloc<CConnection>();
 	Float4x4RotationY(&pLight->mpConnection->msWorldMatrix, (fX > 0.0f) ? 0.78539816f : -0.78539816f);
 	pScene->mapLights.Add(pLight);
 
-	pCamera = OMalloc<CCamera>();
+	pCamera = OPMalloc<CCamera>();
 	pCamera->mfFOV = 3.14159265f / 2.0f;
 	pCamera->mfNear = 0.1f;
 	pCamera->mfFar = 10.0f;
-	pCamera->mpConnection = OMalloc<CConnection>();
+	pCamera->mpConnection = OPMalloc<CConnection>();
 	Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.0f, 2.0f);
 	pScene->mapCameras.Add(pCamera);
 
@@ -1183,32 +1183,32 @@ static void AssertTestVulkanBumpGreen(CVulkanRenderFactory* pcFactory, EBumpSpac
 	int					i;
 	bool				bBright;
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	sWorld.Identity();
 	pEditor = TestVulkanBumpedSquare(eSpace);
-	pBump = OMalloc<CImage>(1, 1, PT_uint8, IMAGE_NORMAL_X, IMAGE_NORMAL_Y, IMAGE_NORMAL_Z, CHANNEL_STOP);
+	pBump = OPMalloc<CImage>(1, 1, PT_uint8, IMAGE_NORMAL_X, IMAGE_NORMAL_Y, IMAGE_NORMAL_Z, CHANNEL_STOP);
 	memcpy(pBump->GetData(), auiTexel, sizeof(auiTexel));
 	pEditor->mpMesh->mcMaterials.mapMaterials.Get(0)->GetImage(MI_Bump)->mpImage = pBump;
 	AddTestVulkanInstance(pScene, pEditor, &sWorld);
 
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->meType = LT_Ambient;
 	pLight->mfIntensity = 0.2f;
 	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
 	pScene->mapLights.Add(pLight);
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->meType = LT_Directional;
 	pLight->mfIntensity = 0.8f;
 	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
-	pLight->mpConnection = OMalloc<CConnection>();
+	pLight->mpConnection = OPMalloc<CConnection>();
 	Float4x4RotationX(&pLight->mpConnection->msWorldMatrix, fAngle);
 	pScene->mapLights.Add(pLight);
 
-	pCamera = OMalloc<CCamera>();
+	pCamera = OPMalloc<CCamera>();
 	pCamera->mfFOV = 3.14159265f / 2.0f;
 	pCamera->mfNear = 0.1f;
 	pCamera->mfFar = 10.0f;
-	pCamera->mpConnection = OMalloc<CConnection>();
+	pCamera->mpConnection = OPMalloc<CConnection>();
 	Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.0f, 2.0f);
 	pScene->mapCameras.Add(pCamera);
 
@@ -1278,25 +1278,25 @@ static void AssertTestVulkanBumpNear(CVulkanRenderFactory* pcFactory, float32 fS
 
 	for (j = 0; j < 2; j++)
 	{
-		pScene = OMalloc<CScene>();
+		pScene = OPMalloc<CScene>();
 		Float4x4RotationX(&sWorld, -1.57079633f);
 		sWorld.pos.z = 1.0f;
 		AssertFloat(1.0f, fabsf(sWorld.y.z), 3);
 		fUp = (sWorld.z.y > 0.0f) ? 1.0f : -1.0f;
 		AddTestVulkanInstance(pScene, TestVulkanBumpedSquare(aeSpaces[j]), &sWorld);
 
-		pLight = OMalloc<CLight>();
+		pLight = OPMalloc<CLight>();
 		pLight->meType = LT_Ambient;
 		pLight->mfIntensity = 0.2f;
 		pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
 		pScene->mapLights.Add(pLight);
 
 		//A directional light shines down its -z, so its z is towards it: half way between the square's normal and x.
-		pLight = OMalloc<CLight>();
+		pLight = OPMalloc<CLight>();
 		pLight->meType = LT_Directional;
 		pLight->mfIntensity = 0.8f;
 		pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
-		pLight->mpConnection = OMalloc<CConnection>();
+		pLight->mpConnection = OPMalloc<CConnection>();
 		psLight = &pLight->mpConnection->msWorldMatrix;
 		psLight->Identity();
 		psLight->z.Init(fSide * 0.70710678f, fUp * 0.70710678f, 0.0f, 0.0f);
@@ -1304,11 +1304,11 @@ static void AssertTestVulkanBumpNear(CVulkanRenderFactory* pcFactory, float32 fS
 		psLight->y.Init(fUp * 0.70710678f, -fSide * 0.70710678f, 0.0f, 0.0f);
 		pScene->mapLights.Add(pLight);
 
-		pCamera = OMalloc<CCamera>();
+		pCamera = OPMalloc<CCamera>();
 		pCamera->mfFOV = 3.14159265f / 2.0f;
 		pCamera->mfNear = 0.1f;
 		pCamera->mfFar = 10.0f;
-		pCamera->mpConnection = OMalloc<CConnection>();
+		pCamera->mpConnection = OPMalloc<CConnection>();
 		Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.5f * fUp, 2.0f);
 		pScene->mapCameras.Add(pCamera);
 
@@ -1360,25 +1360,25 @@ static void TestVulkanDrawDim(CVulkanRenderFactory* pcFactory, Ptr<CScene> pScen
 	Ptr<CCamera>	pCamera;
 	Ptr<CLight>		pLight;
 
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->meType = LT_Ambient;
 	pLight->mfIntensity = 0.1f;
 	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
 	pScene->mapLights.Add(pLight);
 
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->meType = LT_Directional;
 	pLight->mfIntensity = 0.3f;
 	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
-	pLight->mpConnection = OMalloc<CConnection>();
+	pLight->mpConnection = OPMalloc<CConnection>();
 	pLight->mpConnection->msWorldMatrix.Identity();
 	pScene->mapLights.Add(pLight);
 
-	pCamera = OMalloc<CCamera>();
+	pCamera = OPMalloc<CCamera>();
 	pCamera->mfFOV = 3.14159265f / 2.0f;
 	pCamera->mfNear = 0.1f;
 	pCamera->mfFar = 10.0f;
-	pCamera->mpConnection = OMalloc<CConnection>();
+	pCamera->mpConnection = OPMalloc<CConnection>();
 	Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.0f, 2.0f);
 	pScene->mapCameras.Add(pCamera);
 
@@ -1416,7 +1416,7 @@ void TestVulkanFrameUnlit(CVulkanRenderFactory* pcFactory)
 	apuiPixels[1] = auiVulkan;
 	sWorld.Identity();
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	pEditor = TestVulkanBumpedSquare();
 	AddTestVulkanInstance(pScene, pEditor, &sWorld);
 	TestVulkanDrawDim(pcFactory, pScene, REB_FarLights, auiRaster, auiVulkan);
@@ -1436,10 +1436,10 @@ void TestVulkanFrameUnlit(CVulkanRenderFactory* pcFactory)
 		}
 	}
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	pEditor = TestVulkanTexturedSquare();
 	pLit = pEditor->mpMesh->mcMaterials.mapMaterials.Get(0);
-	pUnlit = OMalloc<CMaterial>();
+	pUnlit = OPMalloc<CMaterial>();
 	pUnlit->msProperties = pLit->msProperties;
 	pUnlit->msProperties.mbUnlit = true;
 	pUnlit->GetImage(MI_Diffuse)->mpImage = pLit->GetImage(MI_Diffuse)->mpImage;
@@ -1469,17 +1469,17 @@ static void TestVulkanBumpPixels(CVulkanRenderFactory* pcFactory, Ptr<CScene> pS
 	uint32			auiRaster[68 * 68];
 	uint32			auiVulkan[68 * 68];
 
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->meType = LT_Ambient;
 	pLight->mfIntensity = 0.1f;
 	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
 	pScene->mapLights.Add(pLight);
 
-	pCamera = OMalloc<CCamera>();
+	pCamera = OPMalloc<CCamera>();
 	pCamera->mfFOV = 3.14159265f / 2.0f;
 	pCamera->mfNear = 0.1f;
 	pCamera->mfFar = 10.0f;
-	pCamera->mpConnection = OMalloc<CConnection>();
+	pCamera->mpConnection = OPMalloc<CConnection>();
 	Float4x4Translation(&pCamera->mpConnection->msLocalMatrix, 0.0f, 0.0f, 2.0f);
 	pCamera->mpConnection->msWorldMatrix = pCamera->mpConnection->msLocalMatrix;
 	pScene->mapCameras.Add(pCamera);
@@ -1521,17 +1521,17 @@ static void AssertTestVulkanBumpPoint(CVulkanRenderFactory* pcFactory, EBumpSpac
 	uint32			auiFar[68 * 68];
 	uint32			auiNone[68 * 68];
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	sWorld.Identity();
 	AddTestVulkanInstance(pScene, TestVulkanBumpedSquare(eSpace), &sWorld);
 
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->meType = LT_Omni;
 	pLight->mfIntensity = 0.9f;
 	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
 	pLight->meDecay = LDT_None;
 	pLight->mfRange = 10.0f;
-	pLight->mpConnection = OMalloc<CConnection>();
+	pLight->mpConnection = OPMalloc<CConnection>();
 	Float4x4Translation(&pLight->mpConnection->msLocalMatrix, 1.5f, 0.0f, 1.0f);
 	pLight->mpConnection->msWorldMatrix = pLight->mpConnection->msLocalMatrix;
 
@@ -1639,7 +1639,7 @@ static void AssertTestVulkanBumpSkinned(CVulkanRenderFactory* pcFactory, EBumpSp
 	int					j;
 	ERenderBumps		eBumps;
 
-	pSkeleton = OMalloc<CSkeleton>();
+	pSkeleton = OPMalloc<CSkeleton>();
 	sMatrix.Identity();
 	pSkeleton->AddBone("Root", NULL, &sMatrix);
 
@@ -1647,7 +1647,7 @@ static void AssertTestVulkanBumpSkinned(CVulkanRenderFactory* pcFactory, EBumpSp
 	{
 		for (j = 0; j < 2; j++)
 		{
-			apScenes[j] = OMalloc<CScene>();
+			apScenes[j] = OPMalloc<CScene>();
 			pEditor = TestVulkanBumpedSquare(eSpace);
 			if (j == 0)
 			{
@@ -1662,7 +1662,7 @@ static void AssertTestVulkanBumpSkinned(CVulkanRenderFactory* pcFactory, EBumpSp
 				}
 				pcSkin->mcInverseSkinMatricies.Add(&sMatrix);
 				pcSkin->mapBones.Add(pSkeleton->GetBone(0));
-				pInstance = OMalloc<CInstance>();
+				pInstance = OPMalloc<CInstance>();
 				pInstance->MakeBones(pSkeleton, NULL);
 				pInstance->AddMesh(pEditor);
 				apScenes[j]->mapInstances.Add(pInstance);
@@ -1676,21 +1676,21 @@ static void AssertTestVulkanBumpSkinned(CVulkanRenderFactory* pcFactory, EBumpSp
 				sMatrix.Identity();
 			}
 
-			pLight = OMalloc<CLight>();
+			pLight = OPMalloc<CLight>();
 			pLight->meType = LT_Directional;
 			pLight->mfIntensity = 0.6f;
 			pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
-			pLight->mpConnection = OMalloc<CConnection>();
+			pLight->mpConnection = OPMalloc<CConnection>();
 			Float4x4RotationY(&pLight->mpConnection->msLocalMatrix, -0.6f);
 			pLight->mpConnection->msWorldMatrix = pLight->mpConnection->msLocalMatrix;
 			apScenes[j]->mapLights.Add(pLight);
-			pLight = OMalloc<CLight>();
+			pLight = OPMalloc<CLight>();
 			pLight->meType = LT_Omni;
 			pLight->mfIntensity = 0.5f;
 			pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
 			pLight->meDecay = LDT_None;
 			pLight->mfRange = 10.0f;
-			pLight->mpConnection = OMalloc<CConnection>();
+			pLight->mpConnection = OPMalloc<CConnection>();
 			Float4x4Translation(&pLight->mpConnection->msLocalMatrix, 1.5f, 0.0f, 1.0f);
 			pLight->mpConnection->msWorldMatrix = pLight->mpConnection->msLocalMatrix;
 			apScenes[j]->mapLights.Add(pLight);
@@ -1740,8 +1740,8 @@ void TestVulkanFrameTexturesFreed(CVulkanRenderFactory* pcFactory)
 	size					i;
 
 	pRenderer = pcFactory->CreateRenderer(LT_Persistent);
-	pImage = OMalloc<CMaterialImage>();
-	pImage->mpImage = OMalloc<CImage>((uint32)4, (uint32)4, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pImage = OPMalloc<CMaterialImage>();
+	pImage->mpImage = OPMalloc<CImage>((uint32)4, (uint32)4, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	pFirst = pRenderer->GetTexture(&pImage);
 	pSecond = pRenderer->GetTexture(&pImage);
 	AssertTrue(pFirst.IsNotNull());
@@ -1755,8 +1755,8 @@ void TestVulkanFrameTexturesFreed(CVulkanRenderFactory* pcFactory)
 	uiMade = 0;
 	for (i = 0; i < VULKAN_MAX_TEXTURES + 10; i++)
 	{
-		pImage = OMalloc<CMaterialImage>();
-		pImage->mpImage = OMalloc<CImage>((uint32)2, (uint32)2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pImage = OPMalloc<CMaterialImage>();
+		pImage->mpImage = OPMalloc<CImage>((uint32)2, (uint32)2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		pFirst = pRenderer->GetTexture(&pImage);
 		uiMade += pFirst.IsNotNull() ? 1 : 0;
 		pFirst = NULL;
@@ -1780,7 +1780,7 @@ void TestVulkanFrameNoCamera(CVulkanRenderFactory* pcFactory)
 
 	pScene = TestVulkanScene();
 	pCamera = pScene->mapCameras.Get(0);
-	pFrame = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer(LT_Persistent)), Ptr<CCamera>());
+	pFrame = OPMalloc<CVulkanFrame>(OPMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer(LT_Persistent)), Ptr<CCamera>());
 	AssertFalse(pFrame->Draw(auiPixels, 4, 4, TEST_VULKAN_BACKGROUND));
 }
 

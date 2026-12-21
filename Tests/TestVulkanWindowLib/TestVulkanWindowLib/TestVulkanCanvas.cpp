@@ -92,11 +92,11 @@ Ptr<CImage> CreateTestImage(int32 iWidth, int32 iHeight, EColourOrder eOrder, bo
 
 	if (bOpacity)
 	{
-		pImage = OMalloc<CImage>(iWidth, iHeight, CFT_RGBA, eOrder, CRGB_24bit, ARGB_8bit);
+		pImage = OPMalloc<CImage>(iWidth, iHeight, CFT_RGBA, eOrder, CRGB_24bit, ARGB_8bit);
 	}
 	else
 	{
-		pImage = OMalloc<CImage>(iWidth, iHeight, CFT_RGB, eOrder, CRGB_24bit, ARGB_None);
+		pImage = OPMalloc<CImage>(iWidth, iHeight, CFT_RGB, eOrder, CRGB_24bit, ARGB_None);
 	}
 	puiData = (uint8*)pImage->GetData();
 	for (y = 0; y < iHeight; y++)
@@ -150,11 +150,11 @@ public:
 		mszLog.Init();
 		mpImage = CreateTestImage(13, 9, eOrder, false, false, 7);
 		mpAlphaImage = CreateTestImage(17, 11, eOrder, true, false, 91);
-		mpCel = OMalloc<CImageCel>(mpImage);
-		mpAlphaCel = OMalloc<CImageCel>(mpAlphaImage, 2, 1, 15, 10);
+		mpCel = OTMalloc<CImageCel>(mpImage);
+		mpAlphaCel = OTMalloc<CImageCel>(mpAlphaImage, 2, 1, 15, 10);
 		pBordered = CreateTestImage(12, 10, eOrder, true, true, 45);
-		mpBorderedCel = OMalloc<CImageCel>(pBordered, 1, 1, 11, 9, 3, 2, 1, 4, SUB_IMAGE_ALIGNMENT_CENTER_HORIZONTAL | SUB_IMAGE_ALIGNMENT_CENTER_VERTICAL);
-		mpWrongCel = OMalloc<CImageCel>(CreateTestImage(6, 6, (eOrder == CCO_RGB) ? CCO_BGR : CCO_RGB, true, false, 3));
+		mpBorderedCel = OTMalloc<CImageCel>(pBordered, 1, 1, 11, 9, 3, 2, 1, 4, SUB_IMAGE_ALIGNMENT_CENTER_HORIZONTAL | SUB_IMAGE_ALIGNMENT_CENTER_VERTICAL);
+		mpWrongCel = OTMalloc<CImageCel>(CreateTestImage(6, 6, (eOrder == CCO_RGB) ? CCO_BGR : CCO_RGB, true, false, 3));
 		PostInit();
 	}
 
@@ -326,9 +326,9 @@ void BuildPrimitivesScene(Ptr<CWindow> pWindow, EColourOrder eOrder)
 	Ptr<CGridContainer>	pGrid;
 	Ptr<CCanvas>		pCanvas;
 
-	pGrid = OMalloc<CGridContainer>(pWindow);
+	pGrid = OTMalloc<CGridContainer>(pWindow);
 	pWindow->SetContainer(pGrid);
-	pCanvas = OMalloc<CCanvas>(pWindow, OMalloc<CScriptCanvasDraw>(DrawTestPrimitives, eOrder));
+	pCanvas = OTMalloc<CCanvas>(pWindow, OTMalloc<CScriptCanvasDraw>(DrawTestPrimitives, eOrder));
 	pCanvas->SetDesiredSize(128, 90);
 	pGrid->AddComponent(pCanvas, 0, 0);
 }
@@ -345,25 +345,25 @@ void BuildChildrenScene(Ptr<CWindow> pWindow, EColourOrder eOrder)
 	Ptr<CCanvas>		pCanvas;
 	SInsets				sInsets;
 
-	pGrid = OMalloc<CGridContainer>(pWindow);
+	pGrid = OTMalloc<CGridContainer>(pWindow);
 	pWindow->SetContainer(pGrid);
 
 	sInsets.Init(3, 3);
-	pCanvas = OMalloc<CCanvas>(pWindow, OMalloc<CRoundedBoxCanvasDraw>(Set32BitColour((uint8)0, (uint8)255, (uint8)128), 6, &sInsets));
+	pCanvas = OTMalloc<CCanvas>(pWindow, OTMalloc<CRoundedBoxCanvasDraw>(Set32BitColour((uint8)0, (uint8)255, (uint8)128), 6, &sInsets));
 	pCanvas->SetTransparent(true);
 	pCanvas->SetDesiredSize(40, 30);
 	pGrid->AddComponent(pCanvas, 0, 0);
 
-	pCanvas = OMalloc<CCanvas>(pWindow, OMalloc<CScriptCanvasDraw>(DrawTestTranslucent, eOrder));
+	pCanvas = OTMalloc<CCanvas>(pWindow, OTMalloc<CScriptCanvasDraw>(DrawTestTranslucent, eOrder));
 	pCanvas->SetTransparent(true);
 	pCanvas->SetDesiredSize(38, 36);
 	pGrid->AddComponent(pCanvas, 1, 0);
 
-	pCanvas = OMalloc<CCanvas>(pWindow, OMalloc<CProgressBarDraw>(Set32BitColour((uint8)128, (uint8)128, (uint8)128), Set32BitColour((uint8)255, (uint8)255, (uint8)0)));
+	pCanvas = OTMalloc<CCanvas>(pWindow, OTMalloc<CProgressBarDraw>(Set32BitColour((uint8)128, (uint8)128, (uint8)128), Set32BitColour((uint8)255, (uint8)255, (uint8)0)));
 	pCanvas->SetDesiredSize(40, 12);
 	pGrid->AddComponent(pCanvas, 0, 1);
 
-	pCanvas = OMalloc<CCanvas>(pWindow, OMalloc<CScriptCanvasDraw>(DrawTestLentPixels, eOrder));
+	pCanvas = OTMalloc<CCanvas>(pWindow, OTMalloc<CScriptCanvasDraw>(DrawTestLentPixels, eOrder));
 	pCanvas->SetDesiredSize(44, 30);
 	pGrid->AddComponent(pCanvas, 1, 1);
 }
@@ -383,19 +383,19 @@ void BuildTextScene(Ptr<CWindow> pWindow, EColourOrder eOrder)
 	Ptr<CFont>			pFont;
 	STextStyle			sStyle;
 
-	pFamily = OMalloc<CFontFamily>("Liberation Sans", " &.ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", 16.0f, eOrder);
+	pFamily = OPMalloc<CFontFamily>("Liberation Sans", " &.ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", 16.0f, eOrder);
 	AssertTrue(pFamily->SetFace(FS_Regular, "Input" _FS_ "Fonts" _FS_ "LiberationSans-Regular.ttf"));
 	sStyle.Init();
 	pFont = pFamily->GetFont(&sStyle);
 	AssertTrue(pFont.IsNotNull());
 
-	pGrid = OMalloc<CGridContainer>(pWindow);
+	pGrid = OTMalloc<CGridContainer>(pWindow);
 	pWindow->SetContainer(pGrid);
-	pGrid->AddComponent(OMalloc<CLabel>(pWindow, pFont, "Vulkan & WinRef"), 0, 0);
-	pTheme = OMalloc<CWindowTheme>(pFont);
+	pGrid->AddComponent(OTMalloc<CLabel>(pWindow, pFont, "Vulkan & WinRef"), 0, 0);
+	pTheme = OTMalloc<CWindowTheme>(pFont);
 	CJewelTheme::SetColours(pTheme);
 	CJewelTheme::SetMetrics(pTheme);
-	pGrid->AddComponent(OMalloc<CTextArea>(pWindow, pTheme, pFamily, "The quick brown\nfox jumps over\nthe lazy dog."), 0, 1);
+	pGrid->AddComponent(OTMalloc<CTextArea>(pWindow, pTheme, pFamily, "The quick brown\nfox jumps over\nthe lazy dog."), 0, 1);
 }
 
 
@@ -531,8 +531,8 @@ void CompareVulkanCanvasScene(const char* szName, BuildTestVulkanScene fBuild, E
 	CChars							szVulkanLog;
 	CChars							szName2;
 
-	pRefFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 160, 120, (char*)NULL);
-	pVulkanFactory = OMalloc<CVulkanRefWindowFactory>(&gcMemoryAllocator, 160, 120, (char*)NULL);
+	pRefFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 160, 120, (char*)NULL);
+	pVulkanFactory = OTMalloc<CVulkanRefWindowFactory>(&gcMemoryAllocator, 160, 120, (char*)NULL);
 	ORoot()->Add(pRefFactory);
 	ORoot()->Add(pVulkanFactory);
 	if (!pVulkanFactory->IsReady())
@@ -543,10 +543,10 @@ void CompareVulkanCanvasScene(const char* szName, BuildTestVulkanScene fBuild, E
 		return;
 	}
 
-	pRef = OMalloc<CWindow>(szName, &pRefFactory, OMalloc<CTestVulkanTick>(), OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, (uint8)40, (uint8)50)), eFormat, eOrder, CRGB_24bit, eAlphaBits);
+	pRef = OTMalloc<CWindow>(szName, &pRefFactory, OTMalloc<CTestVulkanTick>(), OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, (uint8)40, (uint8)50)), eFormat, eOrder, CRGB_24bit, eAlphaBits);
 	ORoot()->Add(pRef);
 	fBuild(pRef, eOrder);
-	pVulkan = OMalloc<CWindow>(szName, &pVulkanFactory, OMalloc<CTestVulkanTick>(), OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, (uint8)40, (uint8)50)), eFormat, eOrder, CRGB_24bit, eAlphaBits);
+	pVulkan = OTMalloc<CWindow>(szName, &pVulkanFactory, OTMalloc<CTestVulkanTick>(), OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, (uint8)40, (uint8)50)), eFormat, eOrder, CRGB_24bit, eAlphaBits);
 	ORoot()->Add(pVulkan);
 	fBuild(pVulkan, eOrder);
 
@@ -644,11 +644,11 @@ Ptr<CWindow> CreateNewImagesWindow(Ptr<CNativeWindowFactory> pFactory, EColourFo
 	Ptr<CGridContainer>	pGrid;
 	Ptr<CCanvas>		pCanvas;
 
-	pWindow = OMalloc<CWindow>("NewImages", &pFactory, OMalloc<CTestVulkanTick>(), OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, (uint8)40, (uint8)50)), eFormat, eOrder, CRGB_24bit, eAlphaBits);
+	pWindow = OTMalloc<CWindow>("NewImages", &pFactory, OTMalloc<CTestVulkanTick>(), OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, (uint8)40, (uint8)50)), eFormat, eOrder, CRGB_24bit, eAlphaBits);
 	ORoot()->Add(pWindow);
-	pGrid = OMalloc<CGridContainer>(pWindow);
+	pGrid = OTMalloc<CGridContainer>(pWindow);
 	pWindow->SetContainer(pGrid);
-	pCanvas = OMalloc<CCanvas>(pWindow, OMalloc<CNewImageCanvasDraw>(eOrder));
+	pCanvas = OTMalloc<CCanvas>(pWindow, OTMalloc<CNewImageCanvasDraw>(eOrder));
 	pCanvas->SetDesiredSize(128, 90);
 	pGrid->AddComponent(pCanvas, 0, 0);
 	return pWindow;
@@ -671,8 +671,8 @@ void CompareVulkanCanvasNewImages(EColourFormat eFormat, EColourOrder eOrder, ER
 	CVulkanCanvasPainter*			pcPainter;
 	size							i;
 
-	pRefFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 160, 120, (char*)NULL);
-	pVulkanFactory = OMalloc<CVulkanRefWindowFactory>(&gcMemoryAllocator, 160, 120, (char*)NULL);
+	pRefFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 160, 120, (char*)NULL);
+	pVulkanFactory = OTMalloc<CVulkanRefWindowFactory>(&gcMemoryAllocator, 160, 120, (char*)NULL);
 	ORoot()->Add(pRefFactory);
 	ORoot()->Add(pVulkanFactory);
 	if (!pVulkanFactory->IsReady())

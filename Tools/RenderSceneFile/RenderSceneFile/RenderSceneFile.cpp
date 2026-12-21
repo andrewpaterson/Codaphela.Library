@@ -1252,7 +1252,7 @@ static bool RenderScene(SRenderOptions* psOptions)
 		cScene.Build(psOptions, &sView, &cMesh);
 		printf("%d triangles to draw, %d pieces.\n", (int)cScene.masTriangles.NumElements(), (int)cMesh.NumTriangles());
 
-		Ptr<CImage> pImage = OMalloc<CImage>(psOptions->iSize, psOptions->iSize, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_IGNORED, CHANNEL_STOP);
+		Ptr<CImage> pImage = OPMalloc<CImage>(psOptions->iSize, psOptions->iSize, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_IGNORED, CHANNEL_STOP);
 		bResult = cTarget.Init((uint32*)pImage->GetData(), psOptions->iSize, psOptions->iSize, psOptions->iSize);
 		if (bResult)
 		{

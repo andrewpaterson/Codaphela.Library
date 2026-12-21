@@ -31,7 +31,7 @@ Ptr<CFillContainer> CreateCodeEditorLineComponent(Ptr<CWindow> pWindow, int32 iH
 {
 	Ptr<CFillContainer>	pComponent;
 
-	pComponent = OMalloc<CFillContainer>(pWindow);
+	pComponent = OTMalloc<CFillContainer>(pWindow);
 	pComponent->SetDesiredSize(-1, iHeight);
 	return pComponent;
 }
@@ -122,12 +122,12 @@ void TestCodeEditorGutter(void)
 		int32						iCell;
 		int32						iLine;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
-		pEditor = OMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "a\nb\nc");
+		pEditor = OTMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "a\nb\nc");
 		pEditor->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pFill->AddComponent(pEditor);
 		pTestWindow->Layout();
@@ -198,12 +198,12 @@ void TestCodeEditorLineNotes(void)
 		Ptr<CTextArea>				pTextArea;
 		int32						iCell;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
-		pEditor = OMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "a\nb\nc");
+		pEditor = OTMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "a\nb\nc");
 		pEditor->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pFill->AddComponent(pEditor);
 		pTestWindow->Layout();
@@ -270,12 +270,12 @@ void TestCodeEditorLineComponents(bool bTiles)
 		int32						iGap;
 		int32						iTop;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
-		pEditor = OMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "ab\ncd\nef");
+		pEditor = OTMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "ab\ncd\nef");
 		pEditor->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pFill->AddComponent(pEditor);
 		pTextArea = pEditor->GetTextArea();
@@ -399,11 +399,11 @@ void TestCodeEditorScrollPane(void)
 		CInt32Rect					cCaret;
 		int32						iCaretTop;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont());
-		pScroll = OMalloc<CScrollPane>(pTestWindow, pTheme);
+		pScroll = OTMalloc<CScrollPane>(pTestWindow, pTheme);
 		pTestWindow->SetContainer(pScroll);
 
 		szText.Init();
@@ -415,7 +415,7 @@ void TestCodeEditorScrollPane(void)
 			}
 			szText.Append("x");
 		}
-		pEditor = OMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), szText.Text());
+		pEditor = OTMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), szText.Text());
 		szText.Kill();
 		pTextArea = pEditor->GetTextArea();
 		pTextArea->SetTiledText(true);
@@ -481,12 +481,12 @@ void TestCodeEditorGutterMarks(void)
 		int32						iTop;
 		int32						iLeft;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
-		pEditor = OMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "a\nb\nc");
+		pEditor = OTMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "a\nb\nc");
 		pEditor->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pFill->AddComponent(pEditor);
 		pTextArea = pEditor->GetTextArea();
@@ -585,17 +585,17 @@ void TestCodeEditorScrolledSideways(void)
 		int32						iTop;
 		CInt32Rect					cGap;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pScroll = OMalloc<CScrollPane>(pTestWindow, CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont()));
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pScroll = OTMalloc<CScrollPane>(pTestWindow, CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont()));
 		pTestWindow->SetContainer(pScroll);
 
 		//A line far wider than the view.
 		szText.Init("a\n");
 		szText.Append('x', 60);
 		szText.Append("\nc");
-		pEditor = OMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), szText.Text());
+		pEditor = OTMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), szText.Text());
 		szText.Kill();
 		pScroll->SetContent(pEditor);
 		pTextArea = pEditor->GetTextArea();
@@ -676,12 +676,12 @@ void TestCodeEditorChangeBars(void)
 		Ptr<CTextArea>				pGutter;
 		SCodeEditorChangeBar*		psBar;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
-		pEditor = OMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "a\nb\nc\nd\ne\nf");
+		pEditor = OTMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "a\nb\nc\nd\ne\nf");
 		pEditor->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pFill->AddComponent(pEditor);
 		pGutter = pEditor->GetGutter();
@@ -776,12 +776,12 @@ void TestCodeEditorChangeBarsPainted(void)
 		Ptr<CCodeEditor>			pEditor;
 		Ptr<CTextArea>				pGutter;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
-		pEditor = OMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "a\nb\nc\nd\ne\nf");
+		pEditor = OTMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "a\nb\nc\nd\ne\nf");
 		pEditor->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pFill->AddComponent(pEditor);
 		pGutter = pEditor->GetGutter();
@@ -859,12 +859,12 @@ void TestCodeEditorChangeBarClicks(void)
 		int32						iTop;
 		int32						iLeft;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
-		pEditor = OMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "a\nb\nc\nd\ne");
+		pEditor = OTMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "a\nb\nc\nd\ne");
 		pEditor->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pFill->AddComponent(pEditor);
 		pEditor->AddChangeBar(1, 2, TEST_CHANGE_MODIFIED);
@@ -963,12 +963,12 @@ void TestCodeEditorGlyphs(void)
 		int32						iTop;
 		int32						iLeft;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
-		pEditor = OMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "a\nb\nc");
+		pEditor = OTMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "a\nb\nc");
 		pEditor->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pFill->AddComponent(pEditor);
 		pGutter = pEditor->GetGutter();
@@ -1152,12 +1152,12 @@ void TestCodeEditorChangeBarsDrawn(void)
 		Ptr<CFillContainer>			pFill;
 		Ptr<CCodeEditor>			pEditor;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 120, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 120, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
-		pEditor = OMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "int a;\nint b;\nint c;\nint d;\nint e;");
+		pEditor = OTMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "int a;\nint b;\nint c;\nint d;\nint e;");
 		pEditor->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pEditor->GetTextArea()->SetColour(Set32BitColour((uint8)0xBC, (uint8)0xBE, (uint8)0xC4));
 		pEditor->AddChangeBar(0, 0, TEST_CHANGE_REMOVED);
@@ -1206,12 +1206,12 @@ void TestCodeEditorClickBeyondText(void)
 		int32						iRight;
 		int32						iBottom;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pScroll = OMalloc<CScrollPane>(pTestWindow, CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont()));
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pScroll = OTMalloc<CScrollPane>(pTestWindow, CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont()));
 		pTestWindow->SetContainer(pScroll);
-		pEditor = OMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "ab\ncdef\ngh");
+		pEditor = OTMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "ab\ncdef\ngh");
 		pEditor->SetAlignment(CSH_Left, CSV_Top);
 		pScroll->SetContent(pEditor);
 		pTextArea = pEditor->GetTextArea();
@@ -1287,14 +1287,14 @@ void TestCodeEditorLineSelection(void)
 		int32						iNumber;
 		int32						iCode;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
 		//Lines at 0, 3, 6 and 9; the text ends at 11.
-		pEditor = OMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "ab\ncd\nef\ngh");
+		pEditor = OTMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "ab\ncd\nef\ngh");
 		pEditor->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pFill->AddComponent(pEditor);
 		pTestWindow->Layout();

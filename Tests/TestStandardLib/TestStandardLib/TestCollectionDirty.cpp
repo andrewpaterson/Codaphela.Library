@@ -114,23 +114,23 @@ void TestCollectionDirtyBuild(void)
 		Ptr<CString>		pKeyB;
 
 		pRoot = ORoot();
-		pA = ONMalloc<CString>("Dirty/A", "A");
-		pB = ONMalloc<CString>("Dirty/B", "B");
-		pC = ONMalloc<CString>("Dirty/C", "C");
-		pD = ONMalloc<CString>("Dirty/D", "D");
-		pE = ONMalloc<CString>("Dirty/E", "E");
-		pKeyA = ONMalloc<CString>("Dirty/KeyA", "KeyA");
-		pKeyB = ONMalloc<CString>("Dirty/KeyB", "KeyB");
+		pA = OPNMalloc<CString>("Dirty/A", "A");
+		pB = OPNMalloc<CString>("Dirty/B", "B");
+		pC = OPNMalloc<CString>("Dirty/C", "C");
+		pD = OPNMalloc<CString>("Dirty/D", "D");
+		pE = OPNMalloc<CString>("Dirty/E", "E");
+		pKeyA = OPNMalloc<CString>("Dirty/KeyA", "KeyA");
+		pKeyB = OPNMalloc<CString>("Dirty/KeyB", "KeyB");
 
-		pArray = ONMalloc<CArrayObject>("Dirty/Array");
+		pArray = OPNMalloc<CArrayObject>("Dirty/Array");
 		pArray->Add(pA);
 		pArray->Add(pB);
 		pArray->Add(pC);
-		pSet = ONMalloc<CSetObject>("Dirty/Set");
+		pSet = OPNMalloc<CSetObject>("Dirty/Set");
 		pSet->Add(pA);
-		pMap = ONMalloc<CMapObject>("Dirty/Map");
+		pMap = OPNMalloc<CMapObject>("Dirty/Map");
 		pMap->Put(pKeyA, pA);
-		pIndex = ONMalloc<CIndexObject>("Dirty/Index");
+		pIndex = OPNMalloc<CIndexObject>("Dirty/Index");
 		pIndex->Put("a", pA);
 
 		pRoot->Add(pArray);

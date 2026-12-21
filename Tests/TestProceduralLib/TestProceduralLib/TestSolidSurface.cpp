@@ -50,7 +50,7 @@ void TestSolidBricks(void)
 	float32				fNumber;
 
 	sSize.Init(1.0f, 0.25f, 0.5f);
-	pInside = OMalloc<CSolidBricks>(SB_Inside, &sSize, 0.1f, 0.5f, 7);
+	pInside = OPMalloc<CSolidBricks>(SB_Inside, &sSize, 0.1f, 0.5f, 7);
 	AssertFloat(0.075f, TestSolidSurfaceValue(pInside, 0.5f, 0.125f, 0.25f, 0, 0, 1), 5);
 	AssertFloat(0.025f, TestSolidSurfaceValue(pInside, 0.5f, 0.075f, 0.25f, 0, 0, 1), 5);
 	AssertFloat(0.05f, TestSolidSurfaceValue(pInside, 0.1f, 0.125f, 0.25f, 0, 0, 1), 5);
@@ -68,7 +68,7 @@ void TestSolidBricks(void)
 	AssertFloat(0.0f, TestSolidSurfaceValue(pInside, 0.5f, 0.125f, 0.75f, 0, 0, 1), 6);
 	AssertFloat(0.075f, TestSolidSurfaceValue(pInside, 0.5f, 0.375f, 0.75f, 0, 0, 1), 5);
 
-	pBrick = OMalloc<CSolidBricks>(SB_Brick, &sSize, 0.1f, 0.5f, 7);
+	pBrick = OPMalloc<CSolidBricks>(SB_Brick, &sSize, 0.1f, 0.5f, 7);
 	fNumber = TestSolidSurfaceValue(pBrick, 0.1f, 0.1f, 0.1f, 0, 0, 1);
 	AssertTrue((fNumber >= 0.0f) && (fNumber < 1.0f));
 	AssertFloat(fNumber, TestSolidSurfaceValue(pBrick, 0.9f, 0.2f, 0.4f, 0, 0, 1), 6);
@@ -79,9 +79,9 @@ void TestSolidBricks(void)
 	//In the second row 0.4 and 0.6 are either side of a joint; in the first they were one brick.
 	AssertFloat(TestSolidSurfaceValue(pBrick, 0.4f, 0.1f, 0.1f, 0, 0, 1), TestSolidSurfaceValue(pBrick, 0.6f, 0.1f, 0.1f, 0, 0, 1), 6);
 	AssertTrue(fabsf(TestSolidSurfaceValue(pBrick, 0.4f, 0.3f, 0.1f, 0, 0, 1) - TestSolidSurfaceValue(pBrick, 0.6f, 0.3f, 0.1f, 0, 0, 1)) > 0.0001f);
-	AssertTrue(fabsf(fNumber - TestSolidSurfaceValue(OMalloc<CSolidBricks>(SB_Brick, &sSize, 0.1f, 0.5f, 8), 0.1f, 0.1f, 0.1f, 0, 0, 1)) > 0.0001f);
+	AssertTrue(fabsf(fNumber - TestSolidSurfaceValue(OPMalloc<CSolidBricks>(SB_Brick, &sSize, 0.1f, 0.5f, 8), 0.1f, 0.1f, 0.1f, 0, 0, 1)) > 0.0001f);
 
-	pInside = OMalloc<CSolidBricks>(SB_Inside, &sSize, 0.1f, 0.0f, 7);
+	pInside = OPMalloc<CSolidBricks>(SB_Inside, &sSize, 0.1f, 0.0f, 7);
 	AssertFloat(0.075f, TestSolidSurfaceValue(pInside, 0.5f, 0.375f, 0.25f, 0, 0, 1), 5);
 	AssertFloat(0.075f, TestSolidSurfaceValue(pInside, 0.5f, 0.125f, 0.75f, 0, 0, 1), 5);
 	AssertFloat(0.0f, TestSolidSurfaceValue(pInside, 1.0f, 0.375f, 0.25f, 0, 0, 1), 6);
@@ -104,7 +104,7 @@ void TestSolidSlope(void)
 	SFloat32Vec3		sX;
 	SFloat32Vec3		sY;
 
-	pSlope = OMalloc<CSolidSlope>();
+	pSlope = OPMalloc<CSolidSlope>();
 	AssertFloat(1.0f, TestSolidSurfaceValue(pSlope, 3, -4, 5, 0, 1, 0), 6);
 	AssertFloat(0.0f, TestSolidSurfaceValue(pSlope, 3, -4, 5, 0, -1, 0), 6);
 	AssertFloat(0.5f, TestSolidSurfaceValue(pSlope, 3, -4, 5, 1, 0, 0), 6);
@@ -112,7 +112,7 @@ void TestSolidSlope(void)
 	AssertFloat(0.75f, TestSolidSurfaceValue(pSlope, 0, 0, 0, 0.8660254f, 0.5f, 0), 5);  //A third of a right angle up from flat.
 
 	sDirection.Init(3, 0, 4);
-	pSlope = OMalloc<CSolidSlope>(&sDirection);
+	pSlope = OPMalloc<CSolidSlope>(&sDirection);
 	AssertFloat(1.0f, pSlope->msDirection.Magnitude(), 6);
 	AssertFloat(1.0f, TestSolidSurfaceValue(pSlope, 1, 2, 3, 0.6f, 0, 0.8f), 5);
 	AssertFloat(0.9f, TestSolidSurfaceValue(pSlope, 1, 2, 3, 0, 0, 1), 5);
@@ -127,10 +127,10 @@ void TestSolidSlope(void)
 	AssertFloat3(SFloat32Vec3(0, 1, 0), &pSlope->masAxes[0], 6);
 	AssertFloat3(SFloat32Vec3(-1, 0, 0), &pSlope->masAxes[1], 6);
 	AssertFloat3(SFloat32Vec3(0, 0, 1), &pSlope->masAxes[2], 6);
-	pSlope = OMalloc<CSolidSlope>(&sDirection);
+	pSlope = OPMalloc<CSolidSlope>(&sDirection);
 
 	//Turned so the texture's y is the world's x, up is along x.
-	pSlope = OMalloc<CSolidSlope>();
+	pSlope = OPMalloc<CSolidSlope>();
 	sOrigin.Init(0, 0, 0);
 	sX.Init(0, 1, 0);
 	sY.Init(1, 0, 0);
@@ -163,7 +163,7 @@ void TestSolidCavityEdges(void)
 	asAxes[1].Init(0, 1, 0);
 	asAxes[2].Init(0, 0, 1);
 	sBox.Init(&sCentre, &asAxes[0], 1.0f, &asAxes[1], 1.0f, &asAxes[2], 1.0f);
-	pCavity = OMalloc<CSolidCavity>(OMalloc<CBox>(&sBox), 0.2f);
+	pCavity = OPMalloc<CSolidCavity>(OPMalloc<CBox>(&sBox), 0.2f);
 
 	AssertFloat(0.5f, TestSolidSurfaceValue(pCavity, 0, 0, 1, 0, 0, 1), 5);
 	AssertFloat(0.5f, TestSolidSurfaceValue(pCavity, 0.3f, -0.4f, -1, 0, 0, -1), 5);
@@ -204,12 +204,12 @@ void TestSolidCavityHollows(void)
 	SFloat32Vec3		sCentre;
 	float32				fGroove;
 
-	pSpheres = OMalloc<CShapeUnion>();
+	pSpheres = OPMalloc<CShapeUnion>();
 	sCentre.Init(-0.8f, 0, 0);
-	pSpheres->Add(OMalloc<CSphere>(&sCentre, 1.0f));
+	pSpheres->Add(OPMalloc<CSphere>(&sCentre, 1.0f));
 	sCentre.Init(0.8f, 0, 0);
-	pSpheres->Add(OMalloc<CSphere>(&sCentre, 1.0f));
-	pCavity = OMalloc<CSolidCavity>(pSpheres, 0.2f);
+	pSpheres->Add(OPMalloc<CSphere>(&sCentre, 1.0f));
+	pCavity = OPMalloc<CSolidCavity>(pSpheres, 0.2f);
 
 	fGroove = TestSolidSurfaceValue(pCavity, -0.05f, 0, 0.6614378f, 0.75f, 0, 0.6614378f);
 	AssertFloat(0.14575f, fGroove, 4);
@@ -245,8 +245,8 @@ void TestSolidSurfaceMaterials(void)
 	TextureGalleryAlign(pMaterial);
 	TextureGallery("Tiles", pMaterial);
 
-	TextureGallery("Slope", OMalloc<CSolidSlope>());
-	TextureGallery("Cavity", OMalloc<CSolidCavity>(TextureGalleryShape(), 0.15f));
+	TextureGallery("Slope", OPMalloc<CSolidSlope>());
+	TextureGallery("Cavity", OPMalloc<CSolidCavity>(TextureGalleryShape(), 0.15f));
 	TextureGallery("WeatheredStone", MakeSolidWeathered(LT_Persistent, MakeSolidStone(LT_Persistent, 1), TextureGalleryShape(), 1));
 
 	//A brick stands proud of its mortar.

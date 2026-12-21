@@ -67,18 +67,18 @@ void TestComponentInputFocus(void)
 		CChars						szLog;
 
 		szLog.Init();
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 96, 32, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Input Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 96, 32, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Input Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pTestWindow->GetFocus();
 
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
 
-		pA = OMalloc<CInputTestComponent>(pTestWindow, "A", &szLog, true);
-		pa = OMalloc<CInputTestComponent>(pTestWindow, "a", &szLog, false);
-		pB = OMalloc<CInputTestComponent>(pTestWindow, "B", &szLog, true);
-		pC = OMalloc<CInputTestComponent>(pTestWindow, "C", &szLog, false);
+		pA = OTMalloc<CInputTestComponent>(pTestWindow, "A", &szLog, true);
+		pa = OTMalloc<CInputTestComponent>(pTestWindow, "a", &szLog, false);
+		pB = OTMalloc<CInputTestComponent>(pTestWindow, "B", &szLog, true);
+		pC = OTMalloc<CInputTestComponent>(pTestWindow, "C", &szLog, false);
 		pA->AddComponent(pa);
 		AssertTrue(pGrid->AddComponent(pA, 0, 0, 1, 1, 1, 1));
 		AssertTrue(pGrid->AddComponent(pB, 1, 0, 1, 1, 1, 1));
@@ -195,14 +195,14 @@ void TestComponentInputDrag(void)
 		CChars						szLog;
 
 		szLog.Init();
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Input Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Input Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
-		pA = OMalloc<CInputTestComponent>(pTestWindow, "A", &szLog, true);
-		pB = OMalloc<CInputTestComponent>(pTestWindow, "B", &szLog, true);
+		pA = OTMalloc<CInputTestComponent>(pTestWindow, "A", &szLog, true);
+		pB = OTMalloc<CInputTestComponent>(pTestWindow, "B", &szLog, true);
 		AssertTrue(pGrid->AddComponent(pA, 0, 0, 1, 1, 1, 1));
 		AssertTrue(pGrid->AddComponent(pB, 1, 0, 1, 1, 1, 1));
 		pTestWindow->Layout();
@@ -277,15 +277,15 @@ void TestComponentInputActivation(void)
 		CChars						szLog;
 
 		szLog.Init();
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Input Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Input Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pTestWindow->GetFocus();
 
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
-		pA = OMalloc<CInputTestComponent>(pTestWindow, "A", &szLog, true);
-		pB = OMalloc<CInputTestComponent>(pTestWindow, "B", &szLog, true);
+		pA = OTMalloc<CInputTestComponent>(pTestWindow, "A", &szLog, true);
+		pB = OTMalloc<CInputTestComponent>(pTestWindow, "B", &szLog, true);
 		AssertTrue(pGrid->AddComponent(pA, 0, 0, 1, 1, 1, 1));
 		AssertTrue(pGrid->AddComponent(pB, 1, 0, 1, 1, 1, 1));
 		pTestWindow->Layout();
@@ -378,17 +378,17 @@ void TestComponentInputRemoveAndLayout(void)
 		CChars						szLog;
 
 		szLog.Init();
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 96, 32, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Input Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 96, 32, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Input Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pTestWindow->GetFocus();
 
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
-		pA = OMalloc<CInputTestComponent>(pTestWindow, "A", &szLog, true);
-		pa = OMalloc<CInputTestComponent>(pTestWindow, "a", &szLog, false);
-		pB = OMalloc<CInputTestComponent>(pTestWindow, "B", &szLog, true);
-		pC = OMalloc<CInputTestComponent>(pTestWindow, "C", &szLog, false);
+		pA = OTMalloc<CInputTestComponent>(pTestWindow, "A", &szLog, true);
+		pa = OTMalloc<CInputTestComponent>(pTestWindow, "a", &szLog, false);
+		pB = OTMalloc<CInputTestComponent>(pTestWindow, "B", &szLog, true);
+		pC = OTMalloc<CInputTestComponent>(pTestWindow, "C", &szLog, false);
 		pA->AddComponent(pa);
 		AssertTrue(pGrid->AddComponent(pA, 0, 0, 1, 1, 1, 1));
 		AssertTrue(pGrid->AddComponent(pB, 1, 0, 1, 1, 1, 1));

@@ -145,7 +145,7 @@ enum EFindInFilesResult
 //result, and a replacing dialog's Replace All for its owner to replace every one.  What the searcher says is wrong
 //with the query (FindProblem) is shown where the count is.
 //
-//It is shown in its own window.  A Find in Files dialog is an object: make it with OMalloc and keep it in the root, or
+//It is shown in its own window.  A Find in Files dialog is an object: make it with OTMalloc and keep it in the root, or
 //an object that is, while it's shown.
 class CFindInFilesDialog : public CObject
 {

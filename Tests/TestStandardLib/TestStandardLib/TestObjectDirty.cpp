@@ -56,7 +56,7 @@ void TestObjectDirtySimplePrimitiveAssignment(void)
 
 	TestObjectDirtyAddConstructors();
 
-	pObject = OMalloc<CTestObjectWithFields>();
+	pObject = OPMalloc<CTestObjectWithFields>();
 	
 	pObject->mi32 = 7;
 	pObject->mui32 = (uint32)99;
@@ -127,7 +127,7 @@ void TestObjectDirtyOnPrimitiveAssignment(void)
 	TestObjectDirtyAddConstructors();
 
 	pRoot = ORoot();
-	pObject = OMalloc<CTestObjectWithFields>();
+	pObject = OPMalloc<CTestObjectWithFields>();
 	oi = pObject->GetIndex();
 	AssertTrue(pObject.IsDirty());
 
@@ -202,8 +202,8 @@ void TestObjectDirtyOnPrimitiveAssignmentSecondObject(void)
 	TestObjectDirtyAddConstructors();
 
 	pRoot = ORoot();
-	pFirst = OMalloc<CTestObjectWithFields>();
-	pSecond = OMalloc<CTestObjectWithFields>();
+	pFirst = OPMalloc<CTestObjectWithFields>();
+	pSecond = OPMalloc<CTestObjectWithFields>();
 	oi = pSecond->GetIndex();
 	pRoot->Add(pFirst);
 	pRoot->Add(pSecond);
@@ -278,9 +278,9 @@ void TestObjectDirtyOnPointerAssignment(void)
 	TestObjectDirtyAddConstructors();
 
 	pRoot = ORoot();
-	pObject1 = ONMalloc<CTestNamedObject>("OBJ1", 1);
-	pObject2 = ONMalloc<CTestNamedObject>("OBJ2", 2);
-	pObject3 = ONMalloc<CTestNamedObject>("OBJ3", 3);
+	pObject1 = OPNMalloc<CTestNamedObject>("OBJ1", 1);
+	pObject2 = OPNMalloc<CTestNamedObject>("OBJ2", 2);
+	pObject3 = OPNMalloc<CTestNamedObject>("OBJ3", 3);
 	pRoot->Add(pObject1, pObject2, pObject3);
 	ObjectsFlush(); 
 
@@ -383,7 +383,7 @@ void TestObjectDirtyOnPrimitiveAssignmentWithEmbedded(void)
 	TestObjectDirtyAddConstructors();
 
 
-	pObject = OMalloc<CTestEmbeddedObjectWithFields>();
+	pObject = OPMalloc<CTestEmbeddedObjectWithFields>();
 	AssertTrue(pObject->HasClass());
 	AssertTrue(pObject->mcEmbedded1.HasClass());
 	AssertTrue(pObject->mcEmbedded2.HasClass());
@@ -419,11 +419,11 @@ void TestObjectDirtyOnPrimitiveAssignmentWithEmbedded(void)
 	AssertFalse(pObject->mcEmbedded1.IsDirty());
 	AssertFalse(pObject->mcEmbedded2.IsDirty());
 
-	pStringA = (CPointer)OMalloc<CString>();
+	pStringA = (CPointer)OPMalloc<CString>();
 	pStringA->Set("Commander X16");
-	pStringB = (CPointer)OMalloc<CString>();
+	pStringB = (CPointer)OPMalloc<CString>();
 	pStringB->Set("Fleetwood");
-	pStringC = (CPointer)OMalloc<CString>();
+	pStringC = (CPointer)OPMalloc<CString>();
 	pStringC->Set("Master Git");
 
 	pObject->mbX = true;
@@ -534,7 +534,7 @@ void TestObjectDirtyString(void)
 	TestObjectDirtyAddConstructors();
 
 
-	pObject = OMalloc<CTestEmbeddedStrings>();
+	pObject = OPMalloc<CTestEmbeddedStrings>();
 	pRoot = ORoot();
 	pRoot->Add(pObject);
 
@@ -579,7 +579,7 @@ void TestObjectDirtyChangeRoot(void)
 	TestObjectDirtyAddConstructors();
 
 	pRoot = ORoot();
-	pObject = OMalloc<CTestObjectWithFields>();
+	pObject = OPMalloc<CTestObjectWithFields>();
 	pRoot->Add(pObject);
 	pRoot->Remove(pObject);
 	AssertTrue(pRoot.IsDirty());
@@ -649,7 +649,7 @@ void TestObjectDirtyFailedSaveStaysDirty(void)
 	DataIOInit();
 	ObjectsInit();
 
-	pObject = OMalloc<CTestObjectWithFields>();
+	pObject = OPMalloc<CTestObjectWithFields>();
 	ORoot()->Add(pObject);
 	pObject->SetDirty(false);
 	pObject->mi32 = 7;

@@ -193,7 +193,7 @@ static Ptr<CMesh> TestMeshRebuildSquare(Ptr<CSkeleton> pSkeleton, Ptr<CMaterial>
 	int					k;
 	size				uiBone;
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	pMesh->mcNormals.mbInUse = true;
 	pMesh->mcColours.mbInUse = true;
 	pMesh->AddCorner(0, 0, 0);
@@ -290,11 +290,11 @@ void TestMeshBuildFromFacesTurned(void)
 	int					iCorner;
 
 	Float4x4Identity(&sMatrix);
-	pSkeleton = OMalloc<CSkeleton>();
+	pSkeleton = OPMalloc<CSkeleton>();
 	pSkeleton->AddBone("Root", NULL, &sMatrix);
 	pSkeleton->AddBone("Arm", pSkeleton->mapBones.Get(0), &sMatrix);
-	pFirst = OMalloc<CMaterial>();
-	pSecond = OMalloc<CMaterial>();
+	pFirst = OPMalloc<CMaterial>();
+	pSecond = OPMalloc<CMaterial>();
 	pSource = TestMeshRebuildSquare(pSkeleton, pFirst, pSecond);
 
 	cStack.Init(pSource);
@@ -387,10 +387,10 @@ void TestMeshMergeNormalsKeepsDetails(void)
 	SMeshNormalFace*	psSecond;
 
 	Float4x4Identity(&sMatrix);
-	pSkeleton = OMalloc<CSkeleton>();
+	pSkeleton = OPMalloc<CSkeleton>();
 	pSkeleton->AddBone("Root", NULL, &sMatrix);
 	pSkeleton->AddBone("Arm", pSkeleton->mapBones.Get(0), &sMatrix);
-	pSource = TestMeshRebuildSquare(pSkeleton, OMalloc<CMaterial>(), OMalloc<CMaterial>());
+	pSource = TestMeshRebuildSquare(pSkeleton, OPMalloc<CMaterial>(), OPMalloc<CMaterial>());
 
 	cStack.Init(pSource);
 	cStack.AddModifier<CMeshMergeNormals>((float32)(80.0 / MESH_MODIFIER_DEGREES));
@@ -429,10 +429,10 @@ void TestMeshFixReversedKeepsDetails(void)
 	int						k;
 
 	Float4x4Identity(&sMatrix);
-	pSkeleton = OMalloc<CSkeleton>();
+	pSkeleton = OPMalloc<CSkeleton>();
 	pSkeleton->AddBone("Root", NULL, &sMatrix);
 	pSkeleton->AddBone("Arm", pSkeleton->mapBones.Get(0), &sMatrix);
-	pSource = TestMeshRebuildSquare(pSkeleton, OMalloc<CMaterial>(), OMalloc<CMaterial>(), true);
+	pSource = TestMeshRebuildSquare(pSkeleton, OPMalloc<CMaterial>(), OPMalloc<CMaterial>(), true);
 
 	cStack.Init(pSource);
 	pFix = cStack.AddModifier<CMeshFixReversed>();
@@ -476,11 +476,11 @@ void TestMeshWeldCornersKeepsDetails(void)
 	int					iSource;
 
 	Float4x4Identity(&sMatrix);
-	pSkeleton = OMalloc<CSkeleton>();
+	pSkeleton = OPMalloc<CSkeleton>();
 	pSkeleton->AddBone("Root", NULL, &sMatrix);
 	pSkeleton->AddBone("Arm", pSkeleton->mapBones.Get(0), &sMatrix);
 
-	pSource = OMalloc<CMesh>();
+	pSource = OPMalloc<CMesh>();
 	pSource->AddCorner(0, 0, 0);
 	pSource->AddCorner(1, 0, 0);
 	pSource->AddCorner(1, 1, 0);
@@ -502,8 +502,8 @@ void TestMeshWeldCornersKeepsDetails(void)
 		}
 	}
 	pSource->mcMaterials.mbInUse = true;
-	pSource->mcMaterials.mapMaterials.Add(OMalloc<CMaterial>());
-	pSource->mcMaterials.mapMaterials.Add(OMalloc<CMaterial>());
+	pSource->mcMaterials.mapMaterials.Add(OPMalloc<CMaterial>());
+	pSource->mcMaterials.mapMaterials.Add(OPMalloc<CMaterial>());
 	pSource->mcMaterials.mcFaces.SetValue(0, 0);
 	pSource->mcMaterials.mcFaces.SetValue(1, 1);
 
@@ -577,11 +577,11 @@ void TestMeshCornerMergeKeepsDetails(void)
 	int					k;
 
 	Float4x4Identity(&sMatrix);
-	pSkeleton = OMalloc<CSkeleton>();
+	pSkeleton = OPMalloc<CSkeleton>();
 	pSkeleton->AddBone("Root", NULL, &sMatrix);
 	pSkeleton->AddBone("Arm", pSkeleton->mapBones.Get(0), &sMatrix);
 
-	pSource = OMalloc<CMesh>();
+	pSource = OPMalloc<CMesh>();
 	pSource->AddCorner(0, 0, 0);
 	pSource->AddCorner(10, 0, 0);
 	pSource->AddCorner(10, 10, 0);
@@ -602,8 +602,8 @@ void TestMeshCornerMergeKeepsDetails(void)
 		}
 	}
 	pSource->mcMaterials.mbInUse = true;
-	pSource->mcMaterials.mapMaterials.Add(OMalloc<CMaterial>());
-	pSource->mcMaterials.mapMaterials.Add(OMalloc<CMaterial>());
+	pSource->mcMaterials.mapMaterials.Add(OPMalloc<CMaterial>());
+	pSource->mcMaterials.mapMaterials.Add(OPMalloc<CMaterial>());
 	pSource->mcMaterials.mcFaces.SetValue(0, 0);
 	pSource->mcMaterials.mcFaces.SetValue(1, 1);
 

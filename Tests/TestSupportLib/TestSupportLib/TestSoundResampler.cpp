@@ -20,7 +20,7 @@ Ptr<CSound> MakeSine(uint32 uiSampleRate, lsize uiNumFrames, float64 fFrequency,
 	Ptr<CSound>	pcSound;
 	lsize		i;
 
-	pcSound = OMalloc<CSound>(uiSampleRate, uiNumFrames, eType, SOUND_MONO, CHANNEL_STOP);
+	pcSound = OPMalloc<CSound>(uiSampleRate, uiNumFrames, eType, SOUND_MONO, CHANNEL_STOP);
 	for (i = 0; i < uiNumFrames; i++)
 	{
 		pcSound->SetSample(i, 0, fAmplitude * sin(2.0 * TEST_RESAMPLER_PI * fFrequency * (float64)i / (float64)uiSampleRate));
@@ -189,7 +189,7 @@ void TestSoundResamplerExact(void)
 	float64			fExpected;
 	float64			fDifference;
 
-	Ptr<CSound> pcSource = OMalloc<CSound>(8000, 800, PT_float64, SOUND_MONO, CHANNEL_STOP);
+	Ptr<CSound> pcSource = OPMalloc<CSound>(8000, 800, PT_float64, SOUND_MONO, CHANNEL_STOP);
 	for (i = 0; i < 800; i++)
 	{
 		pcSource->SetSample(i, 0, 0.25);
@@ -248,7 +248,7 @@ void TestSoundResamplerChannels(void)
 	float64			fExpected;
 	float64			fDifference;
 
-	Ptr<CSound> pcSource = OMalloc<CSound>(32000, 3200, PT_int16, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
+	Ptr<CSound> pcSource = OPMalloc<CSound>(32000, 3200, PT_int16, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
 	for (i = 0; i < 3200; i++)
 	{
 		pcSource->SetSample(i, 0, 0.5 * sin(2.0 * TEST_RESAMPLER_PI * 440.0 * i / 32000.0));
@@ -304,13 +304,13 @@ void TestSoundResamplerEdges(void)
 	Ptr<CSound>		pcDest;
 	Ptr<CSound>		pcNull;
 
-	Ptr<CSound> pcSource = OMalloc<CSound>(8000, 0, PT_int16, SOUND_MONO, CHANNEL_STOP);
+	Ptr<CSound> pcSource = OPMalloc<CSound>(8000, 0, PT_int16, SOUND_MONO, CHANNEL_STOP);
 	cResampler.Init(SR_Sinc, 16000);
 	pcDest = cResampler.Modify(LT_Persistent, pcSource);
 	AssertTrue(pcDest.IsNotNull());
 	AssertLSize(0, pcDest->GetNumFrames());
 
-	pcSource = OMalloc<CSound>(8000, 1, PT_int16, SOUND_MONO, CHANNEL_STOP);
+	pcSource = OPMalloc<CSound>(8000, 1, PT_int16, SOUND_MONO, CHANNEL_STOP);
 	pcSource->SetSample(0, 0, 0.5);
 	pcDest = cResampler.Modify(LT_Persistent, pcSource);
 	AssertLSize(2, pcDest->GetNumFrames());
@@ -397,7 +397,7 @@ void TestSoundResamplerModifierStackFailure(void)
 	CSoundModifierStack		cStack;
 	SLogConfig				sLogConfig;
 
-	Ptr<CSound> pcSound = OMalloc<CSound>(8000, 80, PT_int16, SOUND_MONO, CHANNEL_STOP);
+	Ptr<CSound> pcSound = OPMalloc<CSound>(8000, 80, PT_int16, SOUND_MONO, CHANNEL_STOP);
 	cStack.Init(pcSound);
 	cStack.AddModifier<CSoundResampler>(SR_Linear, 16000);
 	cStack.AddModifier<CSoundResampler>(SR_Linear, 0);
@@ -428,7 +428,7 @@ void TestSoundResamplerBitty(void)
 	size			i;
 	int				iMismatches;
 
-	Ptr<CSound> pcSource = OMalloc<CSound>(8000, 4, PT_nybble, SOUND_MONO, CHANNEL_STOP);
+	Ptr<CSound> pcSource = OPMalloc<CSound>(8000, 4, PT_nybble, SOUND_MONO, CHANNEL_STOP);
 	AssertTrue(pcSource->SetSamples(0, 0, 4, afCodes));
 
 	cResampler.Init(SR_Linear, 16000);

@@ -60,7 +60,7 @@ void TestMeshBakeChecker(void)
 	SFloat32Vec3		sX;
 	SFloat32Vec3		sY;
 
-	pChecker = OMalloc<CSolidChecker>(0.5f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)200, (uint8)100, (uint8)50));
+	pChecker = OPMalloc<CSolidChecker>(0.5f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)200, (uint8)100, (uint8)50));
 	sPoint.Init(0.25f, 0.25f, 0.25f);
 	AssertFloat(0.0f, pChecker->Mix(&sPoint, 0.0f), 5);
 	sPoint.Init(0.75f, 0.25f, 0.25f);
@@ -138,7 +138,7 @@ void TestMeshBakeSample(void)
 	sSample.sColour.w = 0.999f;
 	AssertInt(Set32BitColour((uint8)255, (uint8)0, (uint8)128, (uint8)255), sSample.Colour());
 
-	pChecker = OMalloc<CSolidChecker>(0.5f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)255, (uint8)102, (uint8)51));
+	pChecker = OPMalloc<CSolidChecker>(0.5f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)255, (uint8)102, (uint8)51));
 	sSample.fHeight = 3.0f;
 	sSample.fShine = 3.0f;
 	sSample.fGloss = 3.0f;
@@ -234,7 +234,7 @@ void TestMeshBakeSquare(void)
 
 	TestBakeSquare(&cMesh);
 
-	pChecker = OMalloc<CSolidChecker>(0.5f, Set32BitColour((uint8)10, (uint8)20, (uint8)30), Set32BitColour((uint8)240, (uint8)200, (uint8)160));
+	pChecker = OPMalloc<CSolidChecker>(0.5f, Set32BitColour((uint8)10, (uint8)20, (uint8)30), Set32BitColour((uint8)240, (uint8)200, (uint8)160));
 	pImage = BakeMeshTexture(LT_Persistent, &cMesh, 0, &pChecker, 16, 16);
 	AssertNotNull(&pImage);
 	AssertInt(16, (int)pImage->GetWidth());
@@ -260,7 +260,7 @@ void TestMeshBakeSquare(void)
 	AssertInt(TestBakeTexel(&pImage, 11, 11), TestBakeTexel(&pImage, 15, 15));
 
 	//So coarse a checker's cubes are much smaller than a texel: every texel is near the colours' average.
-	pChecker = OMalloc<CSolidChecker>(0.01f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)200, (uint8)200, (uint8)200));
+	pChecker = OPMalloc<CSolidChecker>(0.01f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)200, (uint8)200, (uint8)200));
 	pImage = BakeMeshTexture(LT_Persistent, &cMesh, 0, &pChecker, 4, 4);
 	AssertInt(100, Get8BitRedColour(TestBakeTexel(&pImage, 1, 1)));
 	AssertInt(100, Get8BitRedColour(TestBakeTexel(&pImage, 2, 2)));
@@ -268,7 +268,7 @@ void TestMeshBakeSquare(void)
 	AssertNull(&BakeMeshTexture(LT_Persistent, &cMesh, 1, &pChecker, 4, 4));
 
 	//Tinted, the first face (below the diagonal) red, the second white: the first's texels keep only their red.
-	pChecker = OMalloc<CSolidChecker>(0.5f, Set32BitColour((uint8)10, (uint8)20, (uint8)30), Set32BitColour((uint8)240, (uint8)200, (uint8)160));
+	pChecker = OPMalloc<CSolidChecker>(0.5f, Set32BitColour((uint8)10, (uint8)20, (uint8)30), Set32BitColour((uint8)240, (uint8)200, (uint8)160));
 	auiTints[0] = Set32BitColour((uint8)255, (uint8)0, (uint8)0);
 	auiTints[1] = Set32BitColour((uint8)255, (uint8)255, (uint8)255);
 	pImage = BakeMeshTexture(LT_Persistent, &cMesh, 0, &pChecker, 16, 16, auiTints);
@@ -331,7 +331,7 @@ void TestMeshBakeSamples(void)
 	SMeshBakeSettings	sSettings;
 
 	TestBakeSquare(&cMesh);
-	pStep = OMalloc<CTestSolidStep>(0.65f);
+	pStep = OPMalloc<CTestSolidStep>(0.65f);
 
 	sSettings.Init();
 	AssertInt(1, sSettings.iSamples);
@@ -388,10 +388,10 @@ void TestMeshBakeModifier(void)
 	sY.Init(0, 1, 0);
 	sZ.Init(0, 0, 0.5f);
 	sStart.Init(-1, -0.5f, -0.25f);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshBoxEditor>(&sX, &sY, &sZ, &sStart, 1, 1, 1);
 	pUnwrap = pEditor->AddModifier<CMeshUnwrap>(TEST_MESH_BAKE_TEXELS_PER_UNIT);
-	pBake = pEditor->AddModifier<CMeshBake>(OMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)255, (uint8)255, (uint8)255)));
+	pBake = pEditor->AddModifier<CMeshBake>(OPMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)255, (uint8)255, (uint8)255)));
 	pMesh = pEditor->GetOutput();
 
 	AssertTrue(pMesh->mcUVs.InUse());
@@ -472,10 +472,10 @@ void TestMeshBakeStopped(void)
 	sY.Init(0, 1, 0);
 	sZ.Init(0, 0, 0.5f);
 	sStart.Init(-1, -0.5f, -0.25f);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshBoxEditor>(&sX, &sY, &sZ, &sStart, 1, 1, 1);
 	pEditor->AddModifier<CMeshUnwrap>(TEST_MESH_BAKE_TEXELS_PER_UNIT);
-	pBake = pEditor->AddModifier<CMeshBake>(OMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)0, (uint8)0, (uint8)0)));
+	pBake = pEditor->AddModifier<CMeshBake>(OPMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)0, (uint8)0, (uint8)0)));
 	pMesh = pEditor->GetOutput();
 	pWhole = pBake->mpImage;
 	uiLevels = pMesh->mcMaterials.mapMaterials.Get(0)->GetImage(MI_Diffuse)->mapLevels.NumElements();
@@ -561,7 +561,7 @@ static int TestBakeRelief(CMesh* pcMesh, float32 fSlope, float32 fGlow, float32 
 	sSettings.Init();
 	sSettings.fRelief = fRelief;
 	sSettings.sLight.Init(-0.6f, 0.0f, 0.8f);
-	return Get8BitRedColour(TestBakeTexel(&BakeMeshTexture(LT_Persistent, pcMesh, 0, &OMalloc<CTestSolidRise>(fSlope, fGlow), 16, 16, NULL, &sSettings), 9, 6));
+	return Get8BitRedColour(TestBakeTexel(&BakeMeshTexture(LT_Persistent, pcMesh, 0, &OPMalloc<CTestSolidRise>(fSlope, fGlow), 16, 16, NULL, &sSettings), 9, 6));
 }
 
 
@@ -600,7 +600,7 @@ void TestMeshBakeRelief(void)
 	AssertFloat(0.0f, sSettings.fRelief, 6);
 	sSettings.fRelief = 1.0f;
 	sSettings.sLight.Init(-0.6f, 0.0f, 0.8f);
-	pRise = OMalloc<CTestSolidRise>(0.75f, 0.0f);
+	pRise = OPMalloc<CTestSolidRise>(0.75f, 0.0f);
 	sOrigin.Init(0, 0, 0);
 	sX.Init(1, 0, 0);
 	sY.Init(0, 1, 0);
@@ -655,7 +655,7 @@ void TestMeshBakeNormals(void)
 	TestBakeSquare(&cMesh);
 	sSettings.Init();
 
-	pImage = BakeMeshTexture(LT_Persistent, &cMesh, 0, &OMalloc<CTestSolidRise>(0.0f, 0.0f), 16, 16, NULL, &sSettings, pNormals);
+	pImage = BakeMeshTexture(LT_Persistent, &cMesh, 0, &OPMalloc<CTestSolidRise>(0.0f, 0.0f), 16, 16, NULL, &sSettings, pNormals);
 	AssertNotNull(&pNormals);
 	AssertInt(16, (int)pNormals->GetWidth());
 	AssertInt(16, (int)pNormals->GetHeight());
@@ -663,7 +663,7 @@ void TestMeshBakeNormals(void)
 	AssertBakeNormal(128, 128, 255, TestBakeTexel(&pNormals, 0, 0));
 	AssertInt(128, Get8BitRedColour(TestBakeTexel(&pImage, 9, 6)));
 
-	pRise = OMalloc<CTestSolidRise>(0.75f, 0.0f);
+	pRise = OPMalloc<CTestSolidRise>(0.75f, 0.0f);
 	pImage = BakeMeshTexture(LT_Persistent, &cMesh, 0, &pRise, 16, 16, NULL, &sSettings, pNormals);
 	AssertBakeNormal(51, 128, 230, TestBakeTexel(&pNormals, 9, 6));
 	AssertBakeNormal(51, 128, 230, TestBakeTexel(&pNormals, 5, 10));
@@ -711,10 +711,10 @@ void TestMeshBakeModifierSamples(void)
 	sY.Init(0, 1, 0);
 	sZ.Init(0, 0, 0.5f);
 	sStart.Init(-1, -0.5f, -0.25f);
-	pStep = OMalloc<CTestSolidStep>(0.3f);
+	pStep = OPMalloc<CTestSolidStep>(0.3f);
 	for (iMost = MESH_BAKE_SAMPLES; iMost >= 1; iMost -= (MESH_BAKE_SAMPLES - 1))
 	{
-		pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+		pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 		pEditor->AddModifier<CMeshBoxEditor>(&sX, &sY, &sZ, &sStart, 1, 1, 1);
 		pEditor->AddModifier<CMeshUnwrap>(TEST_MESH_BAKE_TEXELS_PER_UNIT);
 		pBake = pEditor->AddModifier<CMeshBake>(pStep);
@@ -775,10 +775,10 @@ void TestMeshBakeModifierNormalColours(void)
 	sY.Init(0, 1, 0);
 	sZ.Init(0, 0, 0.5f);
 	sStart.Init(-1, -0.5f, -0.25f);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshBoxEditor>(&sX, &sY, &sZ, &sStart, 1, 1, 1);
 	pEditor->AddModifier<CMeshUnwrap>(TEST_MESH_BAKE_TEXELS_PER_UNIT);
-	pBake = pEditor->AddModifier<CMeshBake>(OMalloc<CTestSolidRise>(0.0f, 0.0f));
+	pBake = pEditor->AddModifier<CMeshBake>(OPMalloc<CTestSolidRise>(0.0f, 0.0f));
 	AssertFalse(pBake->mbNormalColours);
 
 	pBake->mbNormals = true;
@@ -853,10 +853,10 @@ void TestMeshBakeModifierNormals(void)
 	sY.Init(0, 1, 0);
 	sZ.Init(0, 0, 0.5f);
 	sStart.Init(-1, -0.5f, -0.25f);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshBoxEditor>(&sX, &sY, &sZ, &sStart, 1, 1, 1);
 	pEditor->AddModifier<CMeshUnwrap>(TEST_MESH_BAKE_TEXELS_PER_UNIT);
-	pBake = pEditor->AddModifier<CMeshBake>(OMalloc<CTestSolidRise>(0.75f, 0.0f));
+	pBake = pEditor->AddModifier<CMeshBake>(OPMalloc<CTestSolidRise>(0.75f, 0.0f));
 	AssertFloat(1.0f, pBake->mfRelief, 6);
 	AssertFloat(1.0f, pBake->msLight.Magnitude(), 5);
 	AssertFalse(pBake->mbNormals);
@@ -1055,7 +1055,7 @@ static Ptr<CMaterial> TestBakeBoxMaterial(Ptr<CSolidTexture> pTexture, CJobs* pc
 	sY.Init(0, 1, 0);
 	sZ.Init(0, 0, 0.5f);
 	sStart.Init(-1, -0.5f, -0.25f);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshBoxEditor>(&sX, &sY, &sZ, &sStart, 1, 1, 1);
 	pEditor->AddModifier<CMeshUnwrap>(TEST_MESH_BAKE_TEXELS_PER_UNIT);
 	pBake = pEditor->AddModifier<CMeshBake>(pTexture);
@@ -1110,7 +1110,7 @@ void TestMeshBakeJobs(void)
 	SLogConfig				sLogConfig;
 
 	uiThreadErrors = ObjectsNumThreadErrors();
-	pChecker = OMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)255, (uint8)255, (uint8)255));
+	pChecker = OPMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)255, (uint8)255, (uint8)255));
 	cJobs.Init(false);
 	pAlone = TestBakeBoxMaterial(pChecker, NULL);
 	AssertInt(0, cJobs.miRunElsewhere);
@@ -1135,7 +1135,7 @@ void TestMeshBakeJobs(void)
 	AssertSize(uiThreadErrors, ObjectsNumThreadErrors());
 
 	TestBakeSquare(&cMesh);
-	pHolder = OMalloc<CTestSolidHolder>(pChecker);
+	pHolder = OPMalloc<CTestSolidHolder>(pChecker);
 	cJobs.Init(true);
 	sSettings.Init();
 	sSettings.pcJobs = &cJobs;

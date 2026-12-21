@@ -125,10 +125,10 @@ void TestInputActionMatching(void)
 		CActionTestCounter			cCounter;
 
 		szLog.Init();
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Action Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pComponent = OMalloc<CActionTestComponent>(pTestWindow, &szLog);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Action Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pComponent = OTMalloc<CActionTestComponent>(pTestWindow, &szLog);
 		cCounter.miCalls = 0;
 
 		AssertSize(0, pComponent->NumInputActions());
@@ -246,10 +246,10 @@ void TestInputActionShapes(void)
 		SComponentInputEvent				sEvent;
 
 		szLog.Init();
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Shapes Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pComponent = OMalloc<CActionShapeTestComponent>(pTestWindow, &szLog);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Shapes Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pComponent = OTMalloc<CActionShapeTestComponent>(pTestWindow, &szLog);
 
 		pComponent->AddInputAction(CIC_Left, &pComponent, &CActionShapeTestComponent::Left);
 		pComponent->AddInputAction(CIC_ActivateComponent, &pComponent, &CActionShapeTestComponent::Press);
@@ -304,12 +304,12 @@ void TestInputActionEnabled(void)
 		CActionTestCounter				cParentLefts;
 
 		szLog.Init();
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Enabled Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Enabled Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
-		pChild = OMalloc<CActionShapeTestComponent>(pTestWindow, &szLog);
+		pChild = OTMalloc<CActionShapeTestComponent>(pTestWindow, &szLog);
 		AssertTrue(pGrid->AddComponent(pChild, 0, 0, 1, 1, 1, 1));
 		pTestWindow->Layout();
 		cParentLefts.miCalls = 0;
@@ -380,12 +380,12 @@ void TestInputActionGoesFirst(void)
 		CActionTestCounter				cParentCopies;
 
 		szLog.Init();
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("First Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("First Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
-		pChild = OMalloc<CActionShapeTestComponent>(pTestWindow, &szLog);
+		pChild = OTMalloc<CActionShapeTestComponent>(pTestWindow, &szLog);
 		AssertTrue(pGrid->AddComponent(pChild, 0, 0, 1, 1, 1, 1));
 		pTestWindow->Layout();
 		cFirst.miCalls = 0;
@@ -470,7 +470,7 @@ public:
 		Ptr<CInput>		pInput;
 
 		mpcComponentInput = NULL;
-		pInput = OMallocHeldByRoot<CInput>((CNativeInput*)NULL);
+		pInput = OPMallocHeldByRoot<CInput>((CNativeInput*)NULL);
 		mpcInput = &pInput;
 		pcProgram = mpcInput->GetProgramInput();
 		pcProgram->AddDetail("Programmatic: Keyboard", "Test Keyboard");
@@ -548,20 +548,20 @@ void TestInputActionDispatch(void)
 		CComponentInput				cComponentInput;
 
 		szLog.Init();
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Dispatch Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Dispatch Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
-		pA = OMalloc<CActionTestComponent>(pTestWindow, &szLog);
-		pB = OMalloc<CActionTestComponent>(pTestWindow, &szLog);
+		pA = OTMalloc<CActionTestComponent>(pTestWindow, &szLog);
+		pB = OTMalloc<CActionTestComponent>(pTestWindow, &szLog);
 		AssertTrue(pGrid->AddComponent(pA, 0, 0, 1, 1, 1, 1));
 		AssertTrue(pGrid->AddComponent(pB, 1, 0, 1, 1, 1, 1));
 		pTestWindow->Layout();
 		cTabs.miCalls = 0;
 
 		cDevices.Init();
-		pInputSource = OMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
+		pInputSource = OTMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
 		cComponentInput.Init(&pInputSource, &pTestWindow);
 		cDevices.mpcComponentInput = &cComponentInput;
 		AssertTrue(cComponentInput.AddKeyboard(cDevices.GetKeyboard()));
@@ -652,17 +652,17 @@ void TestInputActionUndoChords(bool bRightModifiers)
 		CComponentInput				cComponentInput;
 
 		szLog.Init();
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Undo Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Undo Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
-		pA = OMalloc<CActionTestComponent>(pTestWindow, &szLog);
+		pA = OTMalloc<CActionTestComponent>(pTestWindow, &szLog);
 		AssertTrue(pGrid->AddComponent(pA, 0, 0, 1, 1, 1, 1));
 		pTestWindow->Layout();
 
 		cDevices.Init(bRightModifiers);
-		pInputSource = OMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
+		pInputSource = OTMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
 		cComponentInput.Init(&pInputSource, &pTestWindow);
 		cDevices.mpcComponentInput = &cComponentInput;
 		AssertTrue(cComponentInput.AddKeyboard(cDevices.GetKeyboard()));
@@ -808,12 +808,12 @@ void TestInputActionUnhandledCommands(void)
 		CInt32Rect						cRect;
 
 		szLog.Init();
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Main Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Main Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
-		pChild = OMalloc<CActionTestComponent>(pTestWindow, &szLog);
+		pChild = OTMalloc<CActionTestComponent>(pTestWindow, &szLog);
 		AssertTrue(pGrid->AddComponent(pChild, 0, 0, 1, 1, 1, 1));
 		pTestWindow->Layout();
 		cDuplicates.miCalls = 0;
@@ -835,10 +835,10 @@ void TestInputActionUnhandledCommands(void)
 		AssertLog("Copy;");
 
 		//A tool window floating over it passes on what it doesn't take, focussed or not.
-		pTool = OMallocHeldByRoot<CWindow>("Tool Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pToolGrid = OMalloc<CGridContainer>(pTool);
+		pTool = OTMallocHeldByRoot<CWindow>("Tool Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pToolGrid = OTMalloc<CGridContainer>(pTool);
 		pTool->SetContainer(pToolGrid);
-		pToolChild = OMalloc<CActionTestComponent>(pTool, &szLog);
+		pToolChild = OTMalloc<CActionTestComponent>(pTool, &szLog);
 		AssertTrue(pToolGrid->AddComponent(pToolChild, 0, 0, 1, 1, 1, 1));
 		cRect.Init(0, 0, 31, 15);
 		AssertTrue(pTool->ShowOwned(pTestWindow, &cRect));
@@ -896,17 +896,17 @@ void TestInputActionBindKeys(void)
 		SLogConfig					sLogConfig;
 
 		szLog.Init();
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Bind Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Bind Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
-		pA = OMalloc<CActionTestComponent>(pTestWindow, &szLog);
+		pA = OTMalloc<CActionTestComponent>(pTestWindow, &szLog);
 		AssertTrue(pGrid->AddComponent(pA, 0, 0, 1, 1, 1, 1));
 		pTestWindow->Layout();
 
 		cDevices.Init();
-		pInputSource = OMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
+		pInputSource = OTMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
 		cComponentInput.Init(&pInputSource, &pTestWindow);
 		cDevices.mpcComponentInput = &cComponentInput;
 
@@ -1027,19 +1027,19 @@ void TestInputActionCommands(void)
 		SLogConfig					sLogConfig;
 
 		szLog.Init();
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Commands Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Commands Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
-		pA = OMalloc<CActionTestComponent>(pTestWindow, &szLog);
+		pA = OTMalloc<CActionTestComponent>(pTestWindow, &szLog);
 		AssertTrue(pGrid->AddComponent(pA, 0, 0, 1, 1, 1, 1));
 		pTestWindow->Layout();
 		pA->AddInputAction(CIC_Undo, &pA, &CActionTestComponent::Undo);
 
 		cCommands.mpszLog = &szLog;
 		cCommands.mbCanStart = true;
-		pCommands = OMalloc<CCommandSet>();
+		pCommands = OTMalloc<CCommandSet>();
 		AssertTrue(pCommands->Add("Start", "Start Debugging", "F5", Ptr<CImageCel>(), &cCommands, &CActionTestCommands::Start).IsNotNull());
 		AssertTrue(pCommands->Add("StepUndo", "Step Undo", "Alt+Control+Z", Ptr<CImageCel>(), &cCommands, &CActionTestCommands::StepUndo).IsNotNull());
 		pCommands->Find("Start")->SetEnabledCheck(&cCommands, &CActionTestCommands::CanStart);
@@ -1057,7 +1057,7 @@ void TestInputActionCommands(void)
 		pTestWindow->SetCommands(pCommands);
 
 		cDevices.Init();
-		pInputSource = OMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
+		pInputSource = OTMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
 		cComponentInput.Init(&pInputSource, &pTestWindow);
 		cDevices.mpcComponentInput = &cComponentInput;
 		AssertTrue(cComponentInput.AddKeyboard(cDevices.GetKeyboard()));
@@ -1095,7 +1095,7 @@ void TestInputActionCommands(void)
 		AssertLog("Zoom.Out;Zoom.In;");
 
 		//From a tool window floating over the window, which has no commands of its own.
-		pToolWindow = OMallocHeldByRoot<CWindow>("Tool Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pToolWindow = OTMallocHeldByRoot<CWindow>("Tool Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		cToolRect.Init(0, 0, 32, 16);
 		AssertTrue(pToolWindow->ShowOwned(pTestWindow, &cToolRect));
 		cComponentInput.SetWindow(&pToolWindow);

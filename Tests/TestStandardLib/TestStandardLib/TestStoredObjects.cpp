@@ -58,7 +58,7 @@ void TestStoredObjectsWriteDoor(void)
 
 	sStore.Init();
 	pRoot = ORoot();
-	pDoor = ONMalloc<CString>("Door", "closed");
+	pDoor = OPNMalloc<CString>("Door", "closed");
 	AssertFalse(pDoor->IsStored());
 	pRoot->Add(pDoor);
 	pDoor = NULL;
@@ -133,7 +133,7 @@ void TestStoredObjectsWithoutPathToRoot(void)
 	//An object that never reached the database is not saved when it is freed.
 	sStore.Init();
 	iNumIndices = sStore.pcDatabase->NumIndices();
-	pTransient = OMalloc<CString>("transient");
+	pTransient = OPMalloc<CString>("transient");
 	AssertFalse(pTransient->IsStored());
 	AssertTrue(pTransient->IsDirty());
 	pTransient = NULL;
@@ -141,7 +141,7 @@ void TestStoredObjectsWithoutPathToRoot(void)
 	AssertLong(iNumIndices, sStore.pcDatabase->NumIndices());
 
 	//Saving an object makes it stored.
-	pTransient = OMalloc<CString>("saved");
+	pTransient = OPMalloc<CString>("saved");
 	AssertTrue(gcObjects.ForceSave((CBaseObject*)pTransient.Object()));
 	AssertTrue(pTransient->IsStored());
 	pTransient = NULL;
@@ -180,11 +180,11 @@ void TestStoredObjectsEvict(void)
 
 	//Rooted, never saved.
 	pRoot = ORoot();
-	pWindow = ONMalloc<CString>("Window", "open");
+	pWindow = OPNMalloc<CString>("Window", "open");
 	pRoot->Add(pWindow);
 
 	//Unreachable, never saved.
-	pTransient = OMalloc<CString>("transient");
+	pTransient = OPMalloc<CString>("transient");
 
 	pDoor = NULL;
 	pWindow = NULL;
@@ -243,14 +243,14 @@ void TestStoredObjectsKillChecksDirty(void)
 	pDoor = NULL;
 
 	//A dirty object held only on the stack, that never reached the database, is not one Flush would save.
-	pTransient = OMalloc<CString>("transient");
+	pTransient = OPMalloc<CString>("transient");
 	AssertTrue(pTransient->IsDirty());
 	AssertTrue(gcObjects.ValidateNoDirty());
 	pTransient = NULL;
 
 	//A dirty rooted object, flushed.
 	pRoot = ORoot();
-	pLamp = ONMalloc<CString>("Lamp", "on");
+	pLamp = OPNMalloc<CString>("Lamp", "on");
 	pRoot->Add(pLamp);
 	pLamp = NULL;
 	pRoot = NULL;
@@ -289,9 +289,9 @@ void TestStoredObjectsKillLeavesHollow(void)
 	sStore.Init();
 	gcObjects.AddConstructor<CTestNamedString>();
 	pRoot = ORoot();
-	pDoor = ONMalloc<CString>("Door", "closed");
-	pWindow = ONMalloc<CString>("Window", "open");
-	pHolder = ONMalloc<CTestNamedString>("Holder", pWindow, Null(), "holder");
+	pDoor = OPNMalloc<CString>("Door", "closed");
+	pWindow = OPNMalloc<CString>("Window", "open");
+	pHolder = OPNMalloc<CTestNamedString>("Holder", pWindow, Null(), "holder");
 	pRoot->Add(pDoor);
 	pRoot->Add(pHolder);
 	pDoor = NULL;
@@ -327,7 +327,7 @@ void TestStoredObjectsKillLeavesHollow(void)
 	AssertString("closed", pDoor->Text());
 
 	//An object that was never stored is freed and the pointers to it cleared.
-	pTransient = OMalloc<CString>("transient");
+	pTransient = OPMalloc<CString>("transient");
 	pHolder->mszString = pTransient;
 	pTransient->Kill();
 	AssertTrue(pHolder->mszString.IsNull());
@@ -386,12 +386,12 @@ void TestStoredObjectsDestroy(void)
 	sStore.Init();
 	gcObjects.AddConstructor<CTestNamedString>();
 	pRoot = ORoot();
-	pDoor = ONMalloc<CString>("Door", "closed");
-	pLamp = ONMalloc<CString>("Lamp", "on");
-	pGhost = ONMalloc<CString>("Ghost", "boo");
-	pHolder = ONMalloc<CTestNamedString>("Holder", pDoor, Null(), "holder");
-	pLampHolder = ONMalloc<CTestNamedString>("LampHolder", pLamp, Null(), "lamp holder");
-	pGhostHolder = ONMalloc<CTestNamedString>("GhostHolder", pGhost, Null(), "ghost holder");
+	pDoor = OPNMalloc<CString>("Door", "closed");
+	pLamp = OPNMalloc<CString>("Lamp", "on");
+	pGhost = OPNMalloc<CString>("Ghost", "boo");
+	pHolder = OPNMalloc<CTestNamedString>("Holder", pDoor, Null(), "holder");
+	pLampHolder = OPNMalloc<CTestNamedString>("LampHolder", pLamp, Null(), "lamp holder");
+	pGhostHolder = OPNMalloc<CTestNamedString>("GhostHolder", pGhost, Null(), "ghost holder");
 	pRoot->Add(pDoor);
 	pRoot->Add(pHolder);
 	pRoot->Add(pLampHolder);
@@ -510,13 +510,13 @@ void TestStoredObjectsDestroyForward(void)
 	sStore.Init();
 	gcObjects.AddConstructor<CTestNamedString>();
 	pRoot = ORoot();
-	pLeaf = ONMalloc<CString>("Leaf", "leaf");
-	pE = ONMalloc<CTestNamedString>("E", Null(), Null(), "e");
-	pD = ONMalloc<CTestNamedString>("D", Null(), pE, "d");
-	pC = ONMalloc<CTestNamedString>("C", Null(), pD, "c");
+	pLeaf = OPNMalloc<CString>("Leaf", "leaf");
+	pE = OPNMalloc<CTestNamedString>("E", Null(), Null(), "e");
+	pD = OPNMalloc<CTestNamedString>("D", Null(), pE, "d");
+	pC = OPNMalloc<CTestNamedString>("C", Null(), pD, "c");
 	pE->mpAnother = pC;
-	pB = ONMalloc<CTestNamedString>("B", pLeaf, pC, "b");
-	pA = ONMalloc<CTestNamedString>("A", Null(), pB, "a");
+	pB = OPNMalloc<CTestNamedString>("B", pLeaf, pC, "b");
+	pA = OPNMalloc<CTestNamedString>("A", Null(), pB, "a");
 	pRoot->Add(pA);
 	aoiExpected[0] = pB->GetIndex();
 	aoiExpected[1] = pC->GetIndex();

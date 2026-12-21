@@ -7,7 +7,7 @@
 void CTestWithArray::Init(const char* szString, int x)
 {
 	PreInit();
-	mcArray = OMalloc<CArrayObject>();
+	mcArray = OPMalloc<CArrayObject>();
 	mszString.Init(szString);
 	mx = x;
 	PostInit();

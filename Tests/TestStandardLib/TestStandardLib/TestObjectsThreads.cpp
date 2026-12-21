@@ -547,7 +547,7 @@ void TestObjectsThreadsRegistration(void)
 	AssertTrue(bRegistered);
 	AssertSize(0, ObjectsNumThreads());
 
-	pNode = OMalloc<CTestThreadNode>();
+	pNode = OPMalloc<CTestThreadNode>();
 	ORoot()->Add(pNode);
 	sHolding.pcShared = &pNode;
 	sHolding.iErrors = 0;
@@ -608,8 +608,8 @@ void TestObjectsThreadsSharedObject(void)
 	Ptr<CTestThreadNode>	pNext;
 
 	TestObjectsThreadsBegin();
-	pShared = OMalloc<CTestThreadNode>();
-	pNext = OMalloc<CTestThreadNode>();
+	pShared = OPMalloc<CTestThreadNode>();
+	pNext = OPMalloc<CTestThreadNode>();
 	pShared->mpNext = pNext;
 	ORoot()->Add(pShared);
 
@@ -718,8 +718,8 @@ void TestObjectsThreadsReadersAndWriter(void)
 	size					i;
 
 	TestObjectsThreadsBegin();
-	pShared = OMalloc<CTestThreadNode>();
-	pNext = OMalloc<CTestThreadNode>();
+	pShared = OPMalloc<CTestThreadNode>();
+	pNext = OPMalloc<CTestThreadNode>();
 	pShared->mpNext = pNext;
 	ORoot()->Add(pShared);
 
@@ -734,11 +734,11 @@ void TestObjectsThreadsReadersAndWriter(void)
 	pShared = NULL;
 	pNext = NULL;
 
-	pArray = OMalloc<CArrayObject>();
+	pArray = OPMalloc<CArrayObject>();
 	ORoot()->Add(pArray);
 	for (i = 0; i < TEST_OBJECTS_THREADS; i++)
 	{
-		pNext = OMalloc<CTestThreadNode>();
+		pNext = OPMalloc<CTestThreadNode>();
 		pArray->Add(pNext);
 	}
 	pNext = NULL;
@@ -762,9 +762,9 @@ static void TestObjectsThreadsBuildGraphs(void* pvThread)
 	psThread = (STestObjectsThread*)pvThread;
 	for (i = 0; i < TEST_OBJECTS_THREADS_STEPS; i++)
 	{
-		Ptr<CTestThreadNode>	pFirst = OMalloc<CTestThreadNode>();
-		Ptr<CTestThreadNode>	pSecond = OMalloc<CTestThreadNode>();
-		Ptr<CTestThreadNode>	pThird = OMalloc<CTestThreadNode>();
+		Ptr<CTestThreadNode>	pFirst = OPMalloc<CTestThreadNode>();
+		Ptr<CTestThreadNode>	pSecond = OPMalloc<CTestThreadNode>();
+		Ptr<CTestThreadNode>	pThird = OPMalloc<CTestThreadNode>();
 
 		//A cycle, with a way back across it: nothing holds it but this thread's Ptrs.
 		pFirst->mpNext = pSecond;
@@ -815,7 +815,7 @@ static void TestObjectsThreadsRepoint(void* pvThread)
 	cRandom.Init(psThread->uiSeed);
 	for (i = 0; i < TEST_OBJECTS_THREADS_STEPS; i++)
 	{
-		Ptr<CTestThreadNode>	pNew = OMalloc<CTestThreadNode>();
+		Ptr<CTestThreadNode>	pNew = OPMalloc<CTestThreadNode>();
 		Ptr<CTestThreadNode>	pSlot = psThread->pcArray->Get((size)cRandom.Next(0, TEST_OBJECTS_THREADS_SLOTS - 1));
 
 		psThread->pcMutex->Lock();
@@ -869,12 +869,12 @@ void TestObjectsThreadsFreedWhileHeld(void)
 
 	TestObjectsThreadsBegin();
 	cMutex.Init();
-	pArray = OMalloc<CArrayObject>();
+	pArray = OPMalloc<CArrayObject>();
 	ORoot()->Add(pArray);
 	for (i = 0; i < TEST_OBJECTS_THREADS_SLOTS; i++)
 	{
-		pSlot = OMalloc<CTestThreadNode>();
-		pSlot->mpNext = OMalloc<CTestThreadNode>();
+		pSlot = OPMalloc<CTestThreadNode>();
+		pSlot->mpNext = OPMalloc<CTestThreadNode>();
 		pArray->Add(pSlot);
 	}
 	pSlot = NULL;
@@ -901,7 +901,7 @@ static void TestObjectsThreadsReplaceWeak(void* pvThread)
 	Ptr<CTestThreadNode>	pShared = psThread->pcShared;
 	for (i = 0; i < TEST_OBJECTS_THREADS_STEPS; i++)
 	{
-		Ptr<CTestThreadNode>	pNew = OMalloc<CTestThreadNode>();
+		Ptr<CTestThreadNode>	pNew = OPMalloc<CTestThreadNode>();
 
 		pShared->mpNext = pNew;
 		pShared->mwWeak = pNew;
@@ -944,7 +944,7 @@ void TestObjectsThreadsWeak(void)
 	Ptr<CTestThreadNode>	pShared;
 
 	TestObjectsThreadsBegin();
-	pShared = OMalloc<CTestThreadNode>();
+	pShared = OPMalloc<CTestThreadNode>();
 	ORoot()->Add(pShared);
 
 	AssertInt(0, TestObjectsRunThreads(TestObjectsThreadsGetWeak, TestObjectsThreadsReplaceWeak, NULL, &pShared, NULL));
@@ -967,7 +967,7 @@ static void TestObjectsThreadsChangeArray(void* pvThread)
 	psThread = (STestObjectsThread*)pvThread;
 	for (i = 0; i < TEST_OBJECTS_THREADS_STEPS; i++)
 	{
-		Ptr<CTestThreadNode>	pNew = OMalloc<CTestThreadNode>();
+		Ptr<CTestThreadNode>	pNew = OPMalloc<CTestThreadNode>();
 
 		psThread->pcMutex->Lock();
 		psThread->pcArray->Add(pNew);
@@ -1027,7 +1027,7 @@ void TestObjectsThreadsCollection(void)
 
 	TestObjectsThreadsBegin();
 	cMutex.Init();
-	pArray = OMalloc<CArrayObject>();
+	pArray = OPMalloc<CArrayObject>();
 	ORoot()->Add(pArray);
 
 	AssertInt(0, TestObjectsRunThreads(TestObjectsThreadsHoldMembers, TestObjectsThreadsChangeArray, &cMutex, NULL, &pArray));
@@ -1048,9 +1048,9 @@ static void TestObjectsThreadsLetGo(void* pvThread)
 	psThread = (STestObjectsThread*)pvThread;
 	Ptr<CTestThreadNode>	pShared = psThread->pcShared;
 	{
-		Ptr<CTestThreadNode>	pNeeded = OMalloc<CTestThreadNode>();
-		Ptr<CTestThreadNeeder>	pNeeder = OMalloc<CTestThreadNeeder>(pNeeded);
-		Ptr<CTestThreadNode>	pOther = OMalloc<CTestThreadNode>();
+		Ptr<CTestThreadNode>	pNeeded = OPMalloc<CTestThreadNode>();
+		Ptr<CTestThreadNeeder>	pNeeder = OPMalloc<CTestThreadNeeder>(pNeeded);
+		Ptr<CTestThreadNode>	pOther = OPMalloc<CTestThreadNode>();
 
 		//Held weakly by an object every thread shares (each thread's assignment replaces the last's, so what the weak
 		//pointer gives is another thread's object, or nothing, as often as this one's), and by each other.
@@ -1078,7 +1078,7 @@ void TestObjectsThreadsFreedOnHomeThread(void)
 	Ptr<CTestThreadNode>	pShared;
 
 	TestObjectsThreadsBegin();
-	pShared = OMalloc<CTestThreadNode>();
+	pShared = OPMalloc<CTestThreadNode>();
 	ORoot()->Add(pShared);
 
 	AssertInt(0, TestObjectsRunThreads(TestObjectsThreadsLetGo, NULL, NULL, &pShared, NULL));
@@ -1127,7 +1127,7 @@ void TestObjectsThreadsAssertNoFree(void)
 	AssertTrue(ObjectsAssertNoFree(__METHOD__));
 
 	gbTestThreadCheckerAllowed = true;
-	pChecker = OMalloc<CTestThreadChecker>();
+	pChecker = OPMalloc<CTestThreadChecker>();
 	StartCapturingLog(&cLog, &sLogConfig);
 	pChecker = NULL;
 	StopCapturingLog(&cLog, &sLogConfig, szLog, sizeof(szLog));
@@ -1204,8 +1204,8 @@ static void TestObjectsThreadsEveryPointerWayIn(void)
 	int						iDist;
 	bool					bDirty;
 
-	pNode = OMalloc<CTestThreadNode>();
-	pOther = OMalloc<CTestThreadNode>();
+	pNode = OPMalloc<CTestThreadNode>();
+	pOther = OPMalloc<CTestThreadNode>();
 	ORoot()->Add(pNode);
 	ORoot()->Add(pOther);
 	pcNode = &pNode;
@@ -1247,7 +1247,7 @@ static void TestObjectsThreadsEveryPointerWayIn(void)
 
 	//The same ways in with an object the root doesn't hold, which a stack pointer taken or let go of can free: each
 	//is taken with the lock, and so is a pointer between it and one the root does hold.
-	pHeld = OMalloc<CTestThreadNode>();
+	pHeld = OPMalloc<CTestThreadNode>();
 	uiReads = ObjectsNumReads();
 	iFreed = giTestThreadNodesFreed;
 	AssertWayIn(ppFirst = new CPointer(&pHeld));
@@ -1274,7 +1274,7 @@ static void TestObjectsThreadsEveryPointerWayIn(void)
 
 	//An object's own: its Init (the end of it), and being cleaned (a writer's), dirtied (no way in at all: step 37),
 	//marked stored and killed.
-	pHeld = OMallocNoI<CTestThreadNode>();
+	pHeld = OPMallocNoI<CTestThreadNode>();
 	AssertWayIn(pHeld->Init());
 	AssertWayIn(pHeld->SetDirty(false));
 	AssertWaysIn(0, pHeld->SetDirty(true));
@@ -1286,7 +1286,7 @@ static void TestObjectsThreadsEveryPointerWayIn(void)
 
 	//A primitive assigned a new value: marking its object dirty is no way in, the first time or after it, and no read
 	//(ThreadSafetyPlan step 37; step 31 made the first a read).
-	pCounter = OMalloc<CTestThreadCounter>();
+	pCounter = OPMalloc<CTestThreadCounter>();
 	ORoot()->Add(pCounter);
 	pcCounter = &pCounter;
 	pcCounter->SetDirty(false);
@@ -1302,9 +1302,9 @@ static void TestObjectsThreadsEveryPointerWayIn(void)
 	pCounter = NULL;
 
 	//A pointer whose object is killed through it, and a pointer's objects swapped for another's.
-	pHeld = OMalloc<CTestThreadNode>();
+	pHeld = OPMalloc<CTestThreadNode>();
 	AssertWayIn(pHeld.Kill());
-	pHeld = OMalloc<CTestThreadNode>();
+	pHeld = OPMalloc<CTestThreadNode>();
 	pNode->mpOther = pHeld;
 	AssertWayIn(uiCount = pHeld.MorphInto(pcOther));
 	AssertSize(2, uiCount);
@@ -1362,14 +1362,14 @@ static void TestObjectsThreadsEveryCollectionWayIn(void)
 	pRoot = ORoot();
 	for (i = 0; i < 4; i++)
 	{
-		apNodes[i] = OMalloc<CTestThreadNode>();
+		apNodes[i] = OPMalloc<CTestThreadNode>();
 	}
-	pArray = OMalloc<CArrayObject>();
-	pOtherArray = OMalloc<CArrayObject>();
-	pSet = OMalloc<CSetObject>();
-	pIndex = OMalloc<CIndexObject>();
-	pMap = OMalloc<CMapObject>();
-	pWeakArray = OMalloc<CArrayWeakObject>();
+	pArray = OPMalloc<CArrayObject>();
+	pOtherArray = OPMalloc<CArrayObject>();
+	pSet = OPMalloc<CSetObject>();
+	pIndex = OPMalloc<CIndexObject>();
+	pMap = OPMalloc<CMapObject>();
+	pWeakArray = OPMalloc<CArrayWeakObject>();
 
 	AssertWayIn(pRoot->Add(pArray));
 	pRoot->Add(pOtherArray);
@@ -1394,8 +1394,8 @@ static void TestObjectsThreadsEveryCollectionWayIn(void)
 	AssertSize(1, pOtherArray->NumElements());
 	AssertWayIn(pOtherArray->TouchAll());
 	AssertWayIn(pOtherArray->RemoveAll());
-	pHeld = OMalloc<CTestThreadNode>();
-	pOther = OMalloc<CTestThreadNode>();
+	pHeld = OPMalloc<CTestThreadNode>();
+	pOther = OPMalloc<CTestThreadNode>();
 	pOtherArray->Add(pHeld);
 	pOtherArray->Add(pOther);
 	pHeld = NULL;
@@ -1416,8 +1416,8 @@ static void TestObjectsThreadsEveryCollectionWayIn(void)
 	AssertWayIn(pIndex->TouchAll());
 	AssertWayIn(pIndex->Remove("First"));
 	AssertWayIn(pIndex->Remove((uint8*)"Second", 6));
-	pHeld = OMalloc<CTestThreadNode>();
-	pOther = OMalloc<CTestThreadNode>();
+	pHeld = OPMalloc<CTestThreadNode>();
+	pOther = OPMalloc<CTestThreadNode>();
 	pIndex->Put("Killed", pHeld);
 	pIndex->Put("Too", pOther);
 	pHeld = NULL;
@@ -1426,8 +1426,8 @@ static void TestObjectsThreadsEveryCollectionWayIn(void)
 	AssertWayIn(pMap->Put(apNodes[0], apNodes[1]));
 	AssertWayIn(pMap->TouchAll());
 	AssertWayIn(pMap->Remove(apNodes[0]));
-	pHeld = OMalloc<CTestThreadNode>();
-	pOther = OMalloc<CTestThreadNode>();
+	pHeld = OPMalloc<CTestThreadNode>();
+	pOther = OPMalloc<CTestThreadNode>();
 	pMap->Put(pHeld, pOther);
 	pHeld = NULL;
 	pOther = NULL;
@@ -1504,7 +1504,7 @@ static void TestObjectsThreadsEveryObjectsWayIn(void)
 	AssertWayInReturning(pRoot, gcObjects.Root());
 	AssertWayInReturning(pStored, gcObjects.Malloc<CString>(LT_Persistent, "Stored"));
 	pStored->Init("kept");
-	pOther = ONMalloc<CString>("Other", "too");
+	pOther = OPNMalloc<CString>("Other", "too");
 	pRoot->Add(pStored);
 	pRoot->Add(pOther);
 	oiStored = pStored.GetIndex();
@@ -1642,7 +1642,7 @@ static void TestObjectsThreadsEveryObjectsWayIn(void)
 	AssertString("kept", pStored->Text());
 
 	//Written to a file of its own, let go of, and read back (NamedObjectFile.h).
-	pNamed = ONMalloc<CString>("Named", "filed");
+	pNamed = OPNMalloc<CString>("Named", "filed");
 	AssertWayIn(bResult = WriteNamedObjectFile(&pNamed, TEST_OBJECTS_THREADS_DIRECTORY _FS_ "Named"));
 	AssertTrue(bResult);
 	pNamed = NULL;
@@ -1750,7 +1750,7 @@ void TestObjectsThreadsStoredObjects(void)
 	AssertTrue(pcDatabase->Open());
 	ObjectsInit(pcDatabase, pcSequence);
 
-	pStored = ONMalloc<CString>("Stored", "kept");
+	pStored = OPNMalloc<CString>("Stored", "kept");
 	ORoot()->Add(pStored);
 	AssertTrue(ObjectsFlush());
 	AssertTrue(ObjectsLocking(true));
@@ -1898,7 +1898,7 @@ void TestObjectsThreadsKeptStackFroms(void)
 	TestObjectsThreadsBegin();
 	for (i = 0; i < 4; i++)
 	{
-		pNode = OMalloc<CTestThreadNode>();
+		pNode = OPMalloc<CTestThreadNode>();
 		ORoot()->Add(pNode);
 		sSteps.apcNodes[i] = &pNode;
 	}
@@ -2007,7 +2007,7 @@ void TestObjectsThreadsKeptStackFromOfHollow(void)
 	AssertTrue(pcDatabase->Open());
 	ObjectsInit(pcDatabase, pcSequence);
 
-	pStored = ONMalloc<CString>("Stored", "kept");
+	pStored = OPNMalloc<CString>("Stored", "kept");
 	ORoot()->Add(pStored);
 	pStored = NULL;
 	AssertTrue(ObjectsFlush());
@@ -2118,13 +2118,13 @@ void TestObjectsThreadsForwardingHollow(void)
 	ObjectsInit(pcDatabase, pcSequence);
 
 	pRoot = ORoot();
-	pStored = ONMalloc<CString>("One", "first");
+	pStored = OPNMalloc<CString>("One", "first");
 	pRoot->Add(pStored);
-	pStored = ONMalloc<CString>("Two", "second");
+	pStored = OPNMalloc<CString>("Two", "second");
 	pRoot->Add(pStored);
-	pStored = ONMalloc<CString>("Three", "third");
+	pStored = OPNMalloc<CString>("Three", "third");
 	pRoot->Add(pStored);
-	pStored = ONMalloc<CString>("Four", "fourth");
+	pStored = OPNMalloc<CString>("Four", "fourth");
 	pRoot->Add(pStored);
 	pStored = NULL;
 	pRoot = NULL;
@@ -2286,10 +2286,10 @@ static size TestObjectsThreadsMakeTree(Ptr<CTestThreadNode>& pNode, size uiDepth
 	uiNodes = 1;
 	if (uiDepth > 0)
 	{
-		pChild = OMalloc<CTestThreadNode>();
+		pChild = OPMalloc<CTestThreadNode>();
 		pNode->mpNext = pChild;
 		uiNodes += TestObjectsThreadsMakeTree(pChild, uiDepth - 1);
-		pChild = OMalloc<CTestThreadNode>();
+		pChild = OPMalloc<CTestThreadNode>();
 		pNode->mpOther = pChild;
 		uiNodes += TestObjectsThreadsMakeTree(pChild, uiDepth - 1);
 	}
@@ -2353,7 +2353,7 @@ void TestObjectsThreadsLoadStoredTree(void)
 	{
 		Ptr<CTestThreadNode>	pTop;
 
-		pTop = ONMalloc<CTestThreadNode>("Top");
+		pTop = OPNMalloc<CTestThreadNode>("Top");
 		ORoot()->Add(pTop);
 		guiTestObjectsNodes = TestObjectsThreadsMakeTree(pTop, TEST_OBJECTS_THREADS_TREE_DEPTH);
 	}
@@ -2511,20 +2511,20 @@ void TestObjectsThreadsStoredCollections(void)
 		Ptr<CTestThreadNode>	pValue;
 		uint32					ui;
 
-		pSet = ONMalloc<CSetObject>("Set");
-		pMap = ONMalloc<CMapObject>("Map");
-		pIndex = ONMalloc<CIndexObject>("Index");
+		pSet = OPNMalloc<CSetObject>("Set");
+		pMap = OPNMalloc<CMapObject>("Map");
+		pIndex = OPNMalloc<CIndexObject>("Index");
 		ORoot()->Add(pSet);
 		ORoot()->Add(pMap);
 		ORoot()->Add(pIndex);
 		for (i = 0; i < TEST_OBJECTS_THREADS_MEMBERS; i++)
 		{
-			pKey = OMalloc<CTestThreadNode>();
-			pValue = OMalloc<CTestThreadNode>();
+			pKey = OPMalloc<CTestThreadNode>();
+			pValue = OPMalloc<CTestThreadNode>();
 			pSet->Add(pKey);
 			pMap->Put(pKey, pValue);
 			ui = (uint32)i;
-			pIndex->Put((uint8*)&ui, sizeof(uint32), OMalloc<CTestThreadNode>());
+			pIndex->Put((uint8*)&ui, sizeof(uint32), OPMalloc<CTestThreadNode>());
 		}
 	}
 	AssertTrue(ObjectsFlush());
@@ -2573,7 +2573,7 @@ void TestObjectsThreadsFlushWhileRead(void)
 	{
 		Ptr<CTestThreadNode>	pTop;
 
-		pTop = ONMalloc<CTestThreadNode>("Top");
+		pTop = OPNMalloc<CTestThreadNode>("Top");
 		ORoot()->Add(pTop);
 		guiTestObjectsNodes = TestObjectsThreadsMakeTree(pTop, TEST_OBJECTS_THREADS_TREE_DEPTH - 2);
 	}
@@ -2627,10 +2627,10 @@ void TestObjectsThreadsKillStoredHeld(void)
 	char					szLog[1024];
 
 	TestObjectsThreadsBeginStored();
-	pHeld = ONMalloc<CTestThreadNode>("Held");
-	pOther = ONMalloc<CTestThreadNode>("Other");
+	pHeld = OPNMalloc<CTestThreadNode>("Held");
+	pOther = OPNMalloc<CTestThreadNode>("Other");
 	ORoot()->Add(pHeld);
-	pHolders = ONMalloc<CArrayObject>("Holders");
+	pHolders = OPNMalloc<CArrayObject>("Holders");
 	ORoot()->Add(pHolders);
 	pHolders->Add(pHeld);
 	pHolders->Add(pOther);
@@ -2799,7 +2799,7 @@ static void TestObjectsThreadsWorkerLeaves(void* pvThread)
 	{
 		psThread->iErrors++;
 	}
-	pTop = OMalloc<CTestThreadNode>();
+	pTop = OPMalloc<CTestThreadNode>();
 	pRoot->Add(pTop);
 	TestObjectsThreadsMakeTree(pTop, TEST_OBJECTS_THREADS_TREE_DEPTH);
 
@@ -2867,7 +2867,7 @@ static void TestObjectsThreadsWorkerHolds(void* pvThread)
 	size					i;
 
 	psThread = (STestObjectsThread*)pvThread;
-	pOwn = OMalloc<CTestThreadNode>();
+	pOwn = OPMalloc<CTestThreadNode>();
 	ORoot()->Add(pOwn);
 	for (i = 0; i < TEST_OBJECTS_THREADS_STEPS; i++)
 	{
@@ -2878,7 +2878,7 @@ static void TestObjectsThreadsWorkerHolds(void* pvThread)
 		}
 		pHeld = pOwn;
 		pHeld = psThread->pcShared;
-		pHeld = OMalloc<CTestThreadNode>();
+		pHeld = OPMalloc<CTestThreadNode>();
 		pHeld = NULL;
 	}
 }
@@ -2911,7 +2911,7 @@ void TestObjectsThreadsWorkerHoldsMain(void)
 	size					uiObjects;
 
 	TestObjectsThreadsBegin();
-	pShared = OMalloc<CTestThreadNode>();
+	pShared = OPMalloc<CTestThreadNode>();
 	ORoot()->Add(pShared);
 	uiObjects = gcObjects.NumMemoryIndexes();
 
@@ -2946,9 +2946,9 @@ static void TestObjectsThreadsWorkerPointsAtMain(void* pvThread)
 	pMain = psThread->pcArray;
 	for (i = 0; i < TEST_OBJECTS_THREADS_STEPS; i++)
 	{
-		Ptr<CTestThreadNode>	pOwn = OMalloc<CTestThreadNode>();
-		Ptr<CTestThreadNode>	pOther = OMalloc<CTestThreadNode>();
-		Ptr<CArrayObject>		pList = OMalloc<CArrayObject>();
+		Ptr<CTestThreadNode>	pOwn = OPMalloc<CTestThreadNode>();
+		Ptr<CTestThreadNode>	pOther = OPMalloc<CTestThreadNode>();
+		Ptr<CArrayObject>		pList = OPMalloc<CArrayObject>();
 		Ptr<CTestThreadNode>	pMainNode = pMain->Get((i + psThread->uiSeed) % TEST_OBJECTS_THREADS_MAIN_NODES);
 
 		pOwn->mpNext = pMainNode;
@@ -2990,11 +2990,11 @@ void TestObjectsThreadsWorkerObjectsPointAtMain(void)
 	size					i;
 
 	TestObjectsThreadsBegin();
-	pMain = OMalloc<CArrayObject>();
+	pMain = OPMalloc<CArrayObject>();
 	ORoot()->Add(pMain);
 	for (i = 0; i < TEST_OBJECTS_THREADS_MAIN_NODES; i++)
 	{
-		pNode = OMalloc<CTestThreadNode>();
+		pNode = OPMalloc<CTestThreadNode>();
 		pMain->Add(pNode);
 	}
 	pNode = NULL;
@@ -3033,10 +3033,10 @@ static void TestObjectsThreadsWorkerHolder(void* pvSteps)
 		Ptr<CArrayObject>		pList;
 		Ptr<CTestThreadNode>	pListed;
 
-		pOwn = OMalloc<CTestThreadNode>();
+		pOwn = OPMalloc<CTestThreadNode>();
 		ORoot()->Add(pOwn);
 		pOwn->mpNext = psSteps->apcNodes[0];
-		pList = OMalloc<CArrayObject>();
+		pList = OPMalloc<CArrayObject>();
 		ORoot()->Add(pList);
 		pListed = psSteps->apcNodes[1];
 		pList->Add(pListed);
@@ -3075,9 +3075,9 @@ void TestObjectsThreadsWorkerObjectHoldsMain(void)
 	TestObjectsThreadsBegin();
 	ORoot();
 	uiObjects = gcObjects.NumMemoryIndexes();
-	pShared = OMalloc<CTestThreadNode>();
+	pShared = OPMalloc<CTestThreadNode>();
 	ORoot()->Add(pShared);
-	pListed = OMalloc<CTestThreadNode>();
+	pListed = OPMalloc<CTestThreadNode>();
 	ORoot()->Add(pListed);
 	sSteps.apcNodes[0] = &pShared;
 	sSteps.apcNodes[1] = &pListed;
@@ -3124,7 +3124,7 @@ static void TestObjectsThreadsWorkerLends(void* pvSteps)
 		Ptr<CTestThreadNode>	pOwn;
 		Ptr<CTestThreadNode>	pMain;
 
-		pOwn = OMalloc<CTestThreadNode>();
+		pOwn = OPMalloc<CTestThreadNode>();
 		ORoot()->Add(pOwn);
 		psSteps->apcNodes[1] = &pOwn;
 		AtomicStore(&psSteps->iDone, 1);
@@ -3160,7 +3160,7 @@ void TestObjectsThreadsWorkerObjectsAreItsOwn(void)
 	size					uiObjects;
 
 	TestObjectsThreadsBegin();
-	pMain = OMalloc<CTestThreadNode>();
+	pMain = OPMalloc<CTestThreadNode>();
 	ORoot()->Add(pMain);
 	uiObjects = gcObjects.NumMemoryIndexes();
 	sSteps.apcNodes[0] = &pMain;
@@ -3232,7 +3232,7 @@ static void TestObjectsThreadsWorkerAdopts(void* pvThread)
 
 	psThread = (STestObjectsThread*)pvThread;
 	snprintf(szName, sizeof(szName), "Tree%u", (unsigned)psThread->uiSeed);
-	pTop = ONMalloc<CTestThreadNode>(szName);
+	pTop = OPNMalloc<CTestThreadNode>(szName);
 	ORoot()->Add(pTop);
 	TestObjectsThreadsMakeTree(pTop, TEST_OBJECTS_THREADS_TREE_DEPTH);
 	TestObjectsThreadsPointLeaves(pTop, psThread->pcShared);
@@ -3292,7 +3292,7 @@ void TestObjectsThreadsWorkersAdopt(void)
 	size					i;
 
 	TestObjectsThreadsBegin();
-	pShared = ONMalloc<CTestThreadNode>("Shared");
+	pShared = OPNMalloc<CTestThreadNode>("Shared");
 	ORoot()->Add(pShared);
 	uiObjects = gcObjects.NumMemoryIndexes();
 	uiUnknowns = gcUnknowns.NumElements();
@@ -3341,7 +3341,7 @@ void TestObjectsThreadsWorkersAdoptStored(void)
 	size					i;
 
 	TestObjectsThreadsBeginStored();
-	pShared = ONMalloc<CTestThreadNode>("Shared");
+	pShared = OPNMalloc<CTestThreadNode>("Shared");
 	ORoot()->Add(pShared);
 	AssertTrue(ObjectsLocking(true));
 
@@ -3375,8 +3375,8 @@ static void TestObjectsThreadsWorkerAdoptsClash(void* pvThread)
 	Ptr<CTestThreadNode>	pTop;
 
 	psThread = (STestObjectsThread*)pvThread;
-	pTop = OMalloc<CTestThreadNode>();
-	pTop->mpNext = ONMalloc<CTestThreadNode>("Shared");
+	pTop = OPMalloc<CTestThreadNode>();
+	pTop->mpNext = OPNMalloc<CTestThreadNode>("Shared");
 	ORoot()->Add(pTop);
 	if (ObjectsAdopt(pTop) || (pTop->GetObjectsThisIn() != ObjectsCurrent()) || (pTop->mpNext->GetObjectsThisIn() != ObjectsCurrent()))
 	{
@@ -3400,7 +3400,7 @@ void TestObjectsThreadsWorkerAdoptClash(void)
 	size					uiObjects;
 
 	TestObjectsThreadsBegin();
-	pShared = ONMalloc<CTestThreadNode>("Shared");
+	pShared = OPNMalloc<CTestThreadNode>("Shared");
 	ORoot()->Add(pShared);
 	pShared = NULL;
 	uiObjects = gcObjects.NumMemoryIndexes();
@@ -3496,12 +3496,12 @@ void TestObjectsThreadsAssignWhileWritten(void)
 		{
 			for (j = 0; j < TEST_OBJECTS_THREADS_COUNTERS; j++)
 			{
-				pCounter = OMalloc<CTestThreadCounter>();
+				pCounter = OPMalloc<CTestThreadCounter>();
 				ORoot()->Add(pCounter);
 				gapcTestObjectsCounters[i][j] = &pCounter;
 			}
 		}
-		pCounter = OMalloc<CTestThreadCounter>();
+		pCounter = OPMalloc<CTestThreadCounter>();
 		ORoot()->Add(pCounter);
 		gpcTestObjectsSharedCounter = &pCounter;
 	}
@@ -3626,7 +3626,7 @@ void TestObjectsThreadsAssignUnderFieldsLock(void)
 			for (j = 0; j < TEST_OBJECTS_THREADS_COUNTERS; j++)
 			{
 				TestObjectsThreadsLockedName(szName, i, j);
-				pLocked = ONMalloc<CTestThreadLocked>(szName);
+				pLocked = OPNMalloc<CTestThreadLocked>(szName);
 				ORoot()->Add(pLocked);
 				gapcTestObjectsLocked[i][j] = &pLocked;
 			}
@@ -3692,7 +3692,7 @@ void TestObjectsThreadsAssignWhileSaved(void)
 	{
 		Ptr<CTestThreadBumped>	pBumped;
 
-		pBumped = ONMalloc<CTestThreadBumped>("Bumped");
+		pBumped = OPNMalloc<CTestThreadBumped>("Bumped");
 		ORoot()->Add(pBumped);
 		pBumped->miValue = 4;
 		AssertTrue(ObjectsFlush());
@@ -3769,7 +3769,7 @@ void TestObjectsThreadsDirtyAgainstWriter(void)
 	{
 		Ptr<CTestThreadNode>	pNode;
 
-		pNode = OMalloc<CTestThreadNode>();
+		pNode = OPMalloc<CTestThreadNode>();
 		ORoot()->Add(pNode);
 		pcNode = &pNode;
 	}
@@ -3836,7 +3836,7 @@ void TestObjectsThreadsAssignUnregistered(void)
 	{
 		Ptr<CTestThreadCounter>	pCounter;
 
-		pCounter = OMalloc<CTestThreadCounter>();
+		pCounter = OPMalloc<CTestThreadCounter>();
 		ORoot()->Add(pCounter);
 		pcCounter = &pCounter;
 	}
@@ -3922,7 +3922,7 @@ void TestObjectsThreadsPointUnderFieldsLock(void)
 			for (j = 0; j < TEST_OBJECTS_THREADS_COUNTERS; j++)
 			{
 				TestObjectsThreadsLockedName(szName, i, j);
-				pLocked = ONMalloc<CTestThreadLocked>(szName);
+				pLocked = OPNMalloc<CTestThreadLocked>(szName);
 				ORoot()->Add(pLocked);
 				gapcTestObjectsLocked[i][j] = &pLocked;
 			}
@@ -4061,7 +4061,7 @@ void TestObjectsThreadsFlushHoldsGathered(void)
 	{
 		Ptr<CTestThreadLocked>	pLocked;
 
-		pLocked = ONMalloc<CTestThreadLocked>("Gathered");
+		pLocked = OPNMalloc<CTestThreadLocked>("Gathered");
 		pLocked->miValue = 7;
 		ORoot()->Add(pLocked);
 		pcLocked = &pLocked;
@@ -4140,10 +4140,10 @@ void TestObjectsThreadsFreeSavesUnderOwnLock(void)
 	{
 		Ptr<CTestThreadLocked>	pLocked;
 
-		pLocked = ONMalloc<CTestThreadLocked>("Busy");
+		pLocked = OPNMalloc<CTestThreadLocked>("Busy");
 		ORoot()->Add(pLocked);
 		pcBusy = &pLocked;
-		pLocked = ONMalloc<CTestThreadLocked>("Freed");
+		pLocked = OPNMalloc<CTestThreadLocked>("Freed");
 		ORoot()->Add(pLocked);
 	}
 	AssertTrue(ObjectsFlush());
@@ -4199,8 +4199,8 @@ void TestObjectsThreadsDestroyLeavesChanged(void)
 		Ptr<CTestThreadLocked>	pHolder;
 		Ptr<CTestThreadLocked>	pDoomed;
 
-		pHolder = ONMalloc<CTestThreadLocked>("Holder");
-		pDoomed = ONMalloc<CTestThreadLocked>("Doomed");
+		pHolder = OPNMalloc<CTestThreadLocked>("Holder");
+		pDoomed = OPNMalloc<CTestThreadLocked>("Doomed");
 		pHolder->mpOther = pDoomed;
 		ORoot()->Add(pHolder);
 	}
@@ -4278,7 +4278,7 @@ void TestObjectsThreadsFieldsLockSaveWaits(void)
 	{
 		Ptr<CTestThreadLocked>	pLocked;
 
-		pLocked = ONMalloc<CTestThreadLocked>("Locked");
+		pLocked = OPNMalloc<CTestThreadLocked>("Locked");
 		ORoot()->Add(pLocked);
 		pcLocked = &pLocked;
 	}
@@ -4294,7 +4294,7 @@ void TestObjectsThreadsFieldsLockSaveWaits(void)
 		Ptr<CTestThreadNode>	pNode;
 
 		pCopy = pcLocked;
-		pNode = OMalloc<CTestThreadNode>();
+		pNode = OPMalloc<CTestThreadNode>();
 		pCopy->mpOther = pcLocked;
 		pCopy->mpOther = NULL;
 		AssertTrue(pCopy->Flush());

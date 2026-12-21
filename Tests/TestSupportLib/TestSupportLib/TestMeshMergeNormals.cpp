@@ -21,7 +21,7 @@ static Ptr<CMesh> TestMeshMergeNormalsFan(int iNumFaces)
 	Ptr<CMesh>	pMesh;
 	int			i;
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	pMesh->mcNormals.mbInUse = true;
 	pMesh->mcColours.mbInUse = true;
 	pMesh->mcColours.mcColours.Add(0xFF808080);
@@ -240,7 +240,7 @@ void TestMeshMergeNormalsNothingToDo(void)
 	AssertTrue(TestMeshMergeNormalsOutput(&cStack, pSource, 10) == pSource);
 	cStack.Kill();
 
-	pSource = OMalloc<CMesh>();
+	pSource = OPMalloc<CMesh>();
 	pSource->AddCorner(0, 0, 0);
 	pSource->AddCorner(10, 0, 0);
 	pSource->AddCorner(0, 10, 0);

@@ -40,8 +40,8 @@ void TestLayeredObjectsWriteLevel(void)
 	ObjectsInit(pcLevel, pcSequence);
 
 	pRoot = ORoot();
-	pDoor = ONMalloc<CString>("Door", "closed");
-	pTree = ONMalloc<CString>("Tree", "oak");
+	pDoor = OPNMalloc<CString>("Door", "closed");
+	pTree = OPNMalloc<CString>("Tree", "oak");
 	pRoot->Add(pDoor);
 	pRoot->Add(pTree);
 	pDoor = NULL;
@@ -139,7 +139,7 @@ void TestLayeredObjectsGame(void)
 	oiTree = pTree->GetIndex();
 
 	pDoor->Set("opened");
-	pRabbit = ONMalloc<CString>("Rabbit", "hop");
+	pRabbit = OPNMalloc<CString>("Rabbit", "hop");
 	oiRabbit = pRabbit->GetIndex();
 	AssertTrue(oiRabbit >= oiLevelNext);
 	pRoot = ORoot();
@@ -224,10 +224,10 @@ void TestLayeredObjectsWriteDestroyLevel(void)
 	gcObjects.AddConstructor<CTestNamedString>();
 
 	pRoot = ORoot();
-	pDoor = ONMalloc<CString>("Door", "closed");
-	pWindow = ONMalloc<CString>("Window", "open");
-	pHolder = ONMalloc<CTestNamedString>("Holder", pDoor, Null(), "holder");
-	pWindowHolder = ONMalloc<CTestNamedString>("WindowHolder", pWindow, Null(), "window holder");
+	pDoor = OPNMalloc<CString>("Door", "closed");
+	pWindow = OPNMalloc<CString>("Window", "open");
+	pHolder = OPNMalloc<CTestNamedString>("Holder", pDoor, Null(), "holder");
+	pWindowHolder = OPNMalloc<CTestNamedString>("WindowHolder", pWindow, Null(), "window holder");
 	pRoot->Add(pDoor);
 	pRoot->Add(pHolder);
 	pRoot->Add(pWindow);

@@ -28,7 +28,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //Logicim's IntegratedCircuit: a chip with CPins.  Subclasses create their state, start it when the simulation starts
 //and respond when an input transitions; a clocked chip can schedule CTickEvents.
 //
-//A chip is made with OMalloc; Init adds it to its circuit, see CCircuitComponent.  Its pins are made with OMalloc too
+//A chip is made with OPMalloc; Init adds it to its circuit, see CCircuitComponent.  Its pins are made with OPMalloc too
 //and given to Init; the chip's pointer to them keeps them alive.  Freeing a chip takes its own events off the timeline;
 //freeing its pins takes their ports' events off and disconnects the ports.
 //

@@ -43,16 +43,16 @@ void CToolbar::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, bool bVertic
 	//The more button, flat with its double chevron, or ">>" in a theme without one.
 	if (pTheme->GetImage(bVertical ? TI_MoreDown : TI_MoreRight).IsNotNull())
 	{
-		OMallocHeld<CButton>(mpMore, pWindow, pTheme, BL_Flat, pTheme->GetImage(bVertical ? TI_MoreDown : TI_MoreRight), (const char*)NULL);
+		OTMallocHeld<CButton>(mpMore, pWindow, pTheme, BL_Flat, pTheme->GetImage(bVertical ? TI_MoreDown : TI_MoreRight), (const char*)NULL);
 		mpMore->SetPadding(0, 0);
 	}
 	else
 	{
-		OMallocHeld<CButton>(mpMore, pWindow, pTheme, ">>");
+		OTMallocHeld<CButton>(mpMore, pWindow, pTheme, ">>");
 	}
 	mpMore->SetAlignment(CSH_Center, CSV_Center);
 	mpMore->GetClickEvent()->Add(this, &CToolbar::MoreClicked);
-	OMallocHeld<CMenuContainer>(mpMoreMenu, pWindow, pTheme);
+	OTMallocHeld<CMenuContainer>(mpMoreMenu, pWindow, pTheme);
 	mpMoreMenu->GetItemClickEvent()->Add(this, &CToolbar::MoreItemClicked);
 	SetOverflow(mpMore);
 
@@ -117,13 +117,13 @@ Ptr<CButton> CToolbar::AddCommand(Ptr<CCommand> pCommand, Ptr<CImageCel> pDisabl
 
 	if (pCommand->GetIcon().IsNotNull())
 	{
-		pButton = OMalloc<CButton>(mpWindow, mpTheme, BL_Flat, pCommand->GetIcon(), (const char*)NULL);
+		pButton = OTMalloc<CButton>(mpWindow, mpTheme, BL_Flat, pCommand->GetIcon(), (const char*)NULL);
 		pButton->SetPadding(0, 0);
 		pButton->SetShowsPushed(true);
 	}
 	else
 	{
-		pButton = OMalloc<CButton>(mpWindow, mpTheme, pCommand->GetCaption());
+		pButton = OTMalloc<CButton>(mpWindow, mpTheme, pCommand->GetCaption());
 	}
 	pButton->SetCommand(pCommand);
 	pButton->SetAlignment(CSH_Center, CSV_Center);

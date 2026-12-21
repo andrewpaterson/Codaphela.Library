@@ -34,7 +34,7 @@ void CCelCanvasDraw::Init(void)
 	PreInit();
 
 	CCanvasDraw::Init();
-	OMallocHeld<CImageCanvasDraw>(mpCelDraw, Ptr<CImageCel>(), false);
+	OTMallocHeld<CImageCanvasDraw>(mpCelDraw, Ptr<CImageCel>(), false);
 	msCelSize.Init(-1, -1);
 
 	PostInit();
@@ -75,7 +75,7 @@ bool CCelCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 
 	if ((sSize.x != msCelSize.x) || (sSize.y != msCelSize.y))
 	{
-		pImage = OMalloc<CImage>(sSize.x, sSize.y, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+		pImage = OTMalloc<CImage>(sSize.x, sSize.y, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 		pImage->Black();
 		cDraw.Init(&pImage);
 		Paint(&cDraw, sSize);
@@ -83,7 +83,7 @@ bool CCelCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 
 		//noinspection RepeatedExpression: a cel converted to its canvas's order, two calls each place reads plainly as they are.
 		pImage = CImageColourConverter::ConvertColour(Lifetime(), pImage, pCanvas->GetColourOrder());
-		mpCelDraw->SetCel(OMalloc<CImageCel>(pImage));
+		mpCelDraw->SetCel(OTMalloc<CImageCel>(pImage));
 		msCelSize = sSize;
 	}
 	return mpCelDraw->Draw(pCanvas);

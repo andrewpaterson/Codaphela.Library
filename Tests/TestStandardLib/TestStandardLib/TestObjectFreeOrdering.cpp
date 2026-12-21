@@ -75,10 +75,10 @@ void TestObjectFreeOrderingOutOfOrderOnStack(void)
 
 		AssertSize(0, gcObjects.NumMemoryIndexes());
 
-		pObject1 = OMalloc<CTestObject>(&sFreeNotifierO1);
-		pNesHolder1 = OMalloc<CTestNesHolderObject>(&sFreeNotifierN1, pObject1);
-		pNesHolder2 = OMalloc<CTestNesHolderObject>(&sFreeNotifierN2, (CPointer)NULL);
-		pObject2 = OMalloc<CTestObject>(&sFreeNotifierO2);
+		pObject1 = OPMalloc<CTestObject>(&sFreeNotifierO1);
+		pNesHolder1 = OPMalloc<CTestNesHolderObject>(&sFreeNotifierN1, pObject1);
+		pNesHolder2 = OPMalloc<CTestNesHolderObject>(&sFreeNotifierN2, (CPointer)NULL);
+		pObject2 = OPMalloc<CTestObject>(&sFreeNotifierO2);
 		pNesHolder2->SetObject(pObject2);
 
 		AssertSize(1, pObject1->NumHeapFroms());
@@ -114,14 +114,14 @@ void TestObjectFreeOrderingAllocate(bool bHolderFirst, Ptr<CTestObject>& pObject
 
 	if (bHolderFirst)
 	{
-		pHolder = OMalloc<CTestNesHolderObject>(psFreeNotifierHolder, (CPointer)NULL);
-		pObject = OMalloc<CTestObject>(psFreeNotifierObject);
+		pHolder = OPMalloc<CTestNesHolderObject>(psFreeNotifierHolder, (CPointer)NULL);
+		pObject = OPMalloc<CTestObject>(psFreeNotifierObject);
 		pHolder->SetObject(pObject);
 	}
 	else
 	{
-		pObject = OMalloc<CTestObject>(psFreeNotifierObject);
-		pHolder = OMalloc<CTestNesHolderObject>(psFreeNotifierHolder, pObject);
+		pObject = OPMalloc<CTestObject>(psFreeNotifierObject);
+		pHolder = OPMalloc<CTestNesHolderObject>(psFreeNotifierHolder, pObject);
 	}
 
 	//The holder is only reachable through the Object it depends on.
@@ -202,7 +202,7 @@ void TestObjectFreeOrderingStackKill(void)
 		Ptr<CTestNesHolderObject>	pHolder;
 
 		cObject.Init(&sFreeNotifierObject);
-		pHolder = OMalloc<CTestNesHolderObject>(&sFreeNotifierHolder, &cObject);
+		pHolder = OPMalloc<CTestNesHolderObject>(&sFreeNotifierHolder, &cObject);
 
 		//The holder is only reachable through the Object on the stack that it depends on.
 		cObject.mpObject = pHolder;
@@ -235,8 +235,8 @@ void TestObjectFreeOrderingExplicitKillTwoPointers(void)
 		Ptr<CTestObject>	pKilled;
 		Ptr<CTestObject>	pHolder;
 
-		pKilled = OMalloc<CTestObject>(&sNotifierKilled);
-		pHolder = OMalloc<CTestObject>(&sNotifierHolder);
+		pKilled = OPMalloc<CTestObject>(&sNotifierKilled);
+		pHolder = OPMalloc<CTestObject>(&sNotifierHolder);
 
 		//The holder has two pointers to the killed Object and is only reachable through it.
 		pHolder->mpObject = pKilled;
@@ -271,8 +271,8 @@ void TestObjectFreeOrderingExplicitKillEmbeddedPointer(void)
 		Ptr<CTestObject>				pKilled;
 		Ptr<CTestEmbeddedTestObject>	pContainer;
 
-		pKilled = OMalloc<CTestObject>(&sNotifierKilled);
-		pContainer = OMalloc<CTestEmbeddedTestObject>(&sNotifierEmbedded);
+		pKilled = OPMalloc<CTestObject>(&sNotifierKilled);
+		pContainer = OPMalloc<CTestEmbeddedTestObject>(&sNotifierEmbedded);
 
 		//An Object embedded in the container points to the killed Object and the container is only reachable through it.
 		pContainer->mcEmbedded.mpObject = pKilled;
@@ -306,8 +306,8 @@ void TestObjectFreeOrderingExplicitKillSurvivor(void)
 		Ptr<CTestObject>	pSurvivor;
 
 		pRoot = ORoot();
-		pKilled = OMalloc<CTestObject>(&sNotifierKilled);
-		pSurvivor = OMalloc<CTestObject>(&sNotifierSurvivor);
+		pKilled = OPMalloc<CTestObject>(&sNotifierKilled);
+		pSurvivor = OPMalloc<CTestObject>(&sNotifierSurvivor);
 		pRoot->Add(pSurvivor);
 
 		//The survivor is reachable from the Root so its pointer to the killed Object must be cleared, not put back.
@@ -350,9 +350,9 @@ void TestObjectFreeOrderingNestedRemoval(void)
 		//The holder depends on the Object so the Object is freed in the second batch.
 		//When the holder is freed in the first batch it releases an Object that points to the Object.
 		//Freeing the released Object finds the Object again and must not free it a second time.
-		pObject = OMalloc<CTestObject>(&sNotifierObject);
-		pHolder = OMalloc<CTestNesHolderReleaseObject>(&sNotifierHolder, pObject);
-		pReleased = OMalloc<CTestObject>(&sNotifierReleased);
+		pObject = OPMalloc<CTestObject>(&sNotifierObject);
+		pHolder = OPMalloc<CTestNesHolderReleaseObject>(&sNotifierHolder, pObject);
+		pReleased = OPMalloc<CTestObject>(&sNotifierReleased);
 		pHolder->mpReleasedOnFree = pReleased;
 		pReleased->mpTest = pObject;
 		pObject->mpObject = pHolder;
@@ -398,11 +398,11 @@ void TestObjectFreeOrderingNestedCalculators(void)
 		//One if setting the root up ran a removal, as the W65C816's build does: its count, not its depth.
 		AssertTrue(gcObjects.NumDistCalculators() <= 1);
 
-		pKept = OMalloc<CPointerContainer>();
+		pKept = OPMalloc<CPointerContainer>();
 		pRoot->Add(pKept);
 		for (i = 0; i < 3; i++)
 		{
-			pHolder = OMalloc<CTestNesHolderReleaseObject>(&sNotifierHolder, Ptr<CTestObject>());
+			pHolder = OPMalloc<CTestNesHolderReleaseObject>(&sNotifierHolder, Ptr<CTestObject>());
 			pHolder->mpReleasedOnFree = pKept;
 			pHolder = NULL;
 			AssertTrue(sNotifierHolder.bFreed);
@@ -412,7 +412,7 @@ void TestObjectFreeOrderingNestedCalculators(void)
 
 		for (i = 0; i < 10; i++)
 		{
-			pDropped = OMalloc<CPointerContainer>();
+			pDropped = OPMalloc<CPointerContainer>();
 			pKept->mp = pDropped;
 			pDropped = NULL;
 			pKept->mp = NULL;
@@ -449,12 +449,12 @@ void TestObjectFreeOrderingLargeThenSmall(void)
 		pRoot = ORoot();
 		uiRoot = gcObjects.NumMemoryIndexes();
 		uiObjects = 3000;
-		pFirst = OMalloc<CPointerContainer>();
+		pFirst = OPMalloc<CPointerContainer>();
 		pRoot->Add(pFirst);
 		pLast = pFirst;
 		for (i = 1; i < uiObjects; i++)
 		{
-			pNext = OMalloc<CPointerContainer>();
+			pNext = OPMalloc<CPointerContainer>();
 			pLast->mp = pNext;
 			pLast = pNext;
 		}
@@ -467,7 +467,7 @@ void TestObjectFreeOrderingLargeThenSmall(void)
 
 		for (i = 0; i < 5; i++)
 		{
-			pNext = OMalloc<CPointerContainer>();
+			pNext = OPMalloc<CPointerContainer>();
 			pFirst->mp = pNext;
 			pNext = NULL;
 			AssertSize(uiRoot + 2, gcObjects.NumMemoryIndexes());
@@ -497,8 +497,8 @@ void TestObjectFreeOrderingCollection(bool bExplicitKill)
 		Ptr<CTestObject>		pObject;
 		Ptr<CTestArrayObject>	pHolder;
 
-		pObject = OMalloc<CTestObject>(&sFreeNotifierObject);
-		pHolder = OMalloc<CTestArrayObject>(0);
+		pObject = OPMalloc<CTestObject>(&sFreeNotifierObject);
+		pHolder = OPMalloc<CTestArrayObject>(0);
 		pHolder->mpuiNumChildrenWhenFreed = &uiNumChildrenWhenFreed;
 		pHolder->maChildren.Add(pObject);
 
@@ -614,9 +614,9 @@ void TestObjectFreeOrderingObjectsKillNestedRemoval(void)
 
 		//As TestObjectFreeOrderingNestedRemoval but everything is still rooted when Objects is killed.
 		//Releasing an Object while Objects is being killed must not remove it a second time.
-		pObject = OMalloc<CTestObject>(&sNotifierObject);
-		pHolder = OMalloc<CTestNesHolderReleaseObject>(&sNotifierHolder, pObject);
-		pReleased = OMalloc<CTestObject>(&sNotifierReleased);
+		pObject = OPMalloc<CTestObject>(&sNotifierObject);
+		pHolder = OPMalloc<CTestNesHolderReleaseObject>(&sNotifierHolder, pObject);
+		pReleased = OPMalloc<CTestObject>(&sNotifierReleased);
 		pHolder->mpReleasedOnFree = pReleased;
 		pReleased->mpTest = pObject;
 		pObject->mpObject = pHolder;
@@ -656,9 +656,9 @@ void TestObjectFreeOrderingDiscoveryOrder(void)
 		Ptr<CTestObject>	pC;
 
 		pRoot = ORoot();
-		pC = OMalloc<CTestObject>(&sNotifierC);
-		pB = OMalloc<CTestObject>(&sNotifierB);
-		pA = OMalloc<CTestObject>(&sNotifierA);
+		pC = OPMalloc<CTestObject>(&sNotifierC);
+		pB = OPMalloc<CTestObject>(&sNotifierB);
+		pA = OPMalloc<CTestObject>(&sNotifierA);
 		pA->mpTest = pB;
 		pB->mpTest = pC;
 		pRoot->Add(pA);
@@ -703,10 +703,10 @@ void TestObjectFreeOrderingNesChain(void)
 		//  Root -> Array -> C
 		//             \---> Holder =Nes=> B =Nes=> C
 		pRoot = ORoot();
-		pArray = OMalloc<CArrayObject>();
-		pHolder = OMalloc<CTestNesChainObject>(&sNotifierHolder);
-		pB = OMalloc<CTestNesChainObject>(&sNotifierB);
-		pC = OMalloc<CTestNesChainObject>(&sNotifierC);
+		pArray = OPMalloc<CArrayObject>();
+		pHolder = OPMalloc<CTestNesChainObject>(&sNotifierHolder);
+		pB = OPMalloc<CTestNesChainObject>(&sNotifierB);
+		pC = OPMalloc<CTestNesChainObject>(&sNotifierC);
 		pHolder->mpNeeds = pB;
 		pB->mpNeeds = pC;
 		pArray->Add(pC);
@@ -768,10 +768,10 @@ void TestObjectFreeOrderingNesLongChain(void)
 
 		//  Root -> Array -> 39, 38 ... 0 and 0 =Nes=> 1 =Nes=> ... =Nes=> 39
 		pRoot = ORoot();
-		pArray = OMalloc<CArrayObject>();
+		pArray = OPMalloc<CArrayObject>();
 		for (i = 0; i < 40; i++)
 		{
-			apChain[i] = OMalloc<CTestNesChainObject>(&asNotifiers[i]);
+			apChain[i] = OPMalloc<CTestNesChainObject>(&asNotifiers[i]);
 		}
 		for (i = 0; i < 39; i++)
 		{
@@ -784,10 +784,10 @@ void TestObjectFreeOrderingNesLongChain(void)
 		}
 
 		//  Array -> C, B, H1, H2 and H1 =Nes=> B, H2 =Nes=> B, B =Nes=> C
-		pH1 = OMalloc<CTestNesChainObject>(&sNotifierH1);
-		pH2 = OMalloc<CTestNesChainObject>(&sNotifierH2);
-		pB = OMalloc<CTestNesChainObject>(&sNotifierB);
-		pC = OMalloc<CTestNesChainObject>(&sNotifierC);
+		pH1 = OPMalloc<CTestNesChainObject>(&sNotifierH1);
+		pH2 = OPMalloc<CTestNesChainObject>(&sNotifierH2);
+		pB = OPMalloc<CTestNesChainObject>(&sNotifierB);
+		pC = OPMalloc<CTestNesChainObject>(&sNotifierC);
 		pH1->mpNeeds = pB;
 		pH2->mpNeeds = pB;
 		pB->mpNeeds = pC;
@@ -854,9 +854,9 @@ void TestObjectFreeOrderingNesCycle(void)
 		Ptr<CTestNesChainObject>	pC;
 
 		//  A =Nes=> B =Nes=> C =Nes=> B
-		pA = OMalloc<CTestNesChainObject>(&sNotifierA);
-		pB = OMalloc<CTestNesChainObject>(&sNotifierB);
-		pC = OMalloc<CTestNesChainObject>(&sNotifierC);
+		pA = OPMalloc<CTestNesChainObject>(&sNotifierA);
+		pB = OPMalloc<CTestNesChainObject>(&sNotifierB);
+		pC = OPMalloc<CTestNesChainObject>(&sNotifierC);
 		pA->mpNeeds = pB;
 		pB->mpNeeds = pC;
 		pC->mpNeeds = pB;
@@ -901,9 +901,9 @@ void TestObjectFreeOrderingNesToItself(void)
 		Ptr<CTestNesChainObject>	pC;
 
 		//  A =Nes=> B =Nes=> C =Nes=> C
-		pA = OMalloc<CTestNesChainObject>(&sNotifierA);
-		pB = OMalloc<CTestNesChainObject>(&sNotifierB);
-		pC = OMalloc<CTestNesChainObject>(&sNotifierC);
+		pA = OPMalloc<CTestNesChainObject>(&sNotifierA);
+		pB = OPMalloc<CTestNesChainObject>(&sNotifierB);
+		pC = OPMalloc<CTestNesChainObject>(&sNotifierC);
 		pA->mpNeeds = pB;
 		pB->mpNeeds = pC;
 		pC->mpNeeds = pC;
@@ -939,9 +939,9 @@ void TestObjectFreeOrderingAllocateInFree(void)
 		Ptr<CTestFreeRemover>	pAllocator;
 		CPointer				pFirst;
 
-		pFrom = OMalloc<CArrayObject>();
+		pFrom = OPMalloc<CArrayObject>();
 		ORoot()->Add(pFrom);
-		pAllocator = OMalloc<CTestFreeRemover>(Null<CArrayObject>(), &sAllocated);
+		pAllocator = OPMalloc<CTestFreeRemover>(Null<CArrayObject>(), &sAllocated);
 		pFrom->Add(pAllocator);
 		pAllocator = NULL;
 		pvAllocated = NULL;
@@ -983,16 +983,16 @@ void TestObjectFreeOrderingNestedRemovalReusedAddress(void)
 		Ptr<CTestFreeRemover>	pAllocator;
 		size					uiIndexes;
 
-		pFrom = OMalloc<CArrayObject>();
+		pFrom = OPMalloc<CArrayObject>();
 		ORoot()->Add(pFrom);
-		pAllocator = OMalloc<CTestFreeRemover>(Null<CArrayObject>(), &sAllocated);
+		pAllocator = OPMalloc<CTestFreeRemover>(Null<CArrayObject>(), &sAllocated);
 		pFrom->Add(pAllocator);
 
-		pHolder = OMalloc<CArrayObject>();
+		pHolder = OPMalloc<CArrayObject>();
 		ORoot()->Add(pHolder);
-		pFreed = OMalloc<CTestObject>(&sFreed);
+		pFreed = OPMalloc<CTestObject>(&sFreed);
 		pHolder->Add(pFreed);
-		pRemover = OMalloc<CTestFreeRemover>(pFrom, (STestObjectFreedNotifier*)NULL);
+		pRemover = OPMalloc<CTestFreeRemover>(pFrom, (STestObjectFreedNotifier*)NULL);
 		pHolder->Add(pRemover);
 
 		pvAllocated = NULL;

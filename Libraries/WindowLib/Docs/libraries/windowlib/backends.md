@@ -27,7 +27,7 @@ HCP65 emulator is built the same way.
 
 The factory is a StandardLib object, though what it makes isn't: [`CWindow`], [`CCanvas`] and [`CClipboard`] hold it
 with a pointer marked `Nes`, so the object system frees it after everything that uses what it made, in whatever
-order an application shuts down.  An application makes it with [`OMalloc`] after the objects are initialised, adds
+order an application shuts down.  An application makes it with [`OTMalloc`] after the objects are initialised, adds
 it to the root while it runs, and lets go of it rather than killing it.
 
 A [`CWindow`] uses its native window like this:

@@ -221,31 +221,31 @@ void TestSolidFilteringGenerators(void)
 	Ptr<CSolidTexture>	pTexture;
 	STestSolidFilter	sFilter;
 
-	pTexture = OMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)255, (uint8)255, (uint8)255));
+	pTexture = OPMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)255, (uint8)255, (uint8)255));
 	TestSolidFilter("Checker", pTexture, &sFilter);
 	AssertTrue(TestSolidFilterWorst(&sFilter, 0) < 0.01f);
 
-	pTexture = OMalloc<CSolidGradient>(SG_Plane, SR_Saw);
+	pTexture = OPMalloc<CSolidGradient>(SG_Plane, SR_Saw);
 	pTexture->mfScale = 0.25f;
 	TestSolidFilter("Saw", pTexture, &sFilter);
 	AssertTrue(TestSolidFilterWorst(&sFilter, 0) < 0.002f);
 
-	pTexture = OMalloc<CSolidNoise>(FN_Sum, 6, 3);
+	pTexture = OPMalloc<CSolidNoise>(FN_Sum, 6, 3);
 	pTexture->mfScale = 0.5f;
 	TestSolidFilter("NoiseSum", pTexture, &sFilter);
 	AssertTrue(TestSolidFilterWorst(&sFilter, 0) < 0.03f);
 
-	pTexture = OMalloc<CSolidNoise>(FN_Ridged, 6, 3);
+	pTexture = OPMalloc<CSolidNoise>(FN_Ridged, 6, 3);
 	pTexture->mfScale = 0.5f;
 	TestSolidFilter("NoiseRidged", pTexture, &sFilter);
 	AssertTrue(TestSolidFilterWorst(&sFilter, 0) < 0.07f);
 
-	pTexture = OMalloc<CSolidCells>(SC_Edge, 3);
+	pTexture = OPMalloc<CSolidCells>(SC_Edge, 3);
 	pTexture->mfScale = 0.25f;
 	TestSolidFilter("CellsEdge", pTexture, &sFilter);
 	AssertTrue(TestSolidFilterWorst(&sFilter, 0) < 0.11f);
 
-	pTexture = OMalloc<CSolidCells>(SC_Cell, 3);
+	pTexture = OPMalloc<CSolidCells>(SC_Cell, 3);
 	pTexture->mfScale = 0.25f;
 	TestSolidFilter("CellsCell", pTexture, &sFilter);
 	AssertTrue(sFilter.aafError[0][0] < 0.025f);  //0.046 before cells' edges were softened.

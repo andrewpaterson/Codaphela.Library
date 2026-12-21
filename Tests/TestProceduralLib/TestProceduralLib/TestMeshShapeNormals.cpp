@@ -114,20 +114,20 @@ void TestMeshShapeNormalsSmooth(void)
 	asCentres[2].Init(0.9f, 0.5f, 0);
 	asCentres[3].Init(1.8f, -0.6f, 0);
 	asCentres[4].Init(0.2f, 1.4f, 0);
-	pShape = OMalloc<CSphere>(&asCentres[0], 1.0f);
+	pShape = OPMalloc<CSphere>(&asCentres[0], 1.0f);
 	for (i = 1; i < 5; i++)
 	{
-		pShape = OMalloc<CShapeSmoothUnion>(pShape, OMalloc<CSphere>(&asCentres[i], 1.0f), 0.5f);
+		pShape = OPMalloc<CShapeSmoothUnion>(pShape, OPMalloc<CSphere>(&asCentres[i], 1.0f), 0.5f);
 	}
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshShapeEditor>(pShape, 0.05f, 0.8f);
 	pEditor->AddModifier<CMeshFlatFaces>();
 	pEditor->AddModifier<CMeshMergeNormals>(MESH_SHAPE_SPLIT_ANGLE);
 	pMesh = pEditor->GetOutput();
 	AssertTrue(TestMeshShapeNormalsSplit(&pMesh) > 0);
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshShapeEditor>(pShape, 0.05f, 0.8f);
 	pEditor->AddModifier<CMeshShapeNormals>(pShape);
 	pMesh = pEditor->GetOutput();
@@ -197,8 +197,8 @@ void TestMeshShapeNormalsCreases(void)
 	asAxes[1] /= 3.0f;
 	Float32Vec3Cross(&asAxes[2], &asAxes[0], &asAxes[1]);
 	sBox.Init(&sCentre, &asAxes[0], 1.1f, &asAxes[1], 0.9f, &asAxes[2], 0.7f);
-	pBox = OMalloc<CBox>(&sBox);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pBox = OPMalloc<CBox>(&sBox);
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshShapeEditor>(pBox, 0.0625f, 0.5f);
 	pEditor->AddModifier<CMeshShapeNormals>(pBox);
 	pMesh = pEditor->GetOutput();
@@ -221,8 +221,8 @@ void TestMeshShapeNormalsCreases(void)
 
 	sAxis.Init(0, 0, 1);
 	sCentre.Init(0.1f, -0.2f, -1.0f);
-	pCylinder = OMalloc<CCylinder>(&sAxis, &sCentre, 1.3f, 2.0f);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pCylinder = OPMalloc<CCylinder>(&sAxis, &sCentre, 1.3f, 2.0f);
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshShapeEditor>(pCylinder, 0.0625f, 0.5f);
 	pEditor->AddModifier<CMeshShapeNormals>(pCylinder);
 	pMesh = pEditor->GetOutput();
@@ -277,15 +277,15 @@ void TestMeshShapeNormalsUnwrapped(void)
 	asCentres[2].Init(0.9f, 0.5f, 0);
 	asCentres[3].Init(1.8f, -0.6f, 0);
 	asCentres[4].Init(0.2f, 1.4f, 0);
-	pShape = OMalloc<CSphere>(&asCentres[0], 1.0f);
+	pShape = OPMalloc<CSphere>(&asCentres[0], 1.0f);
 	for (i = 1; i < 5; i++)
 	{
-		pShape = OMalloc<CShapeSmoothUnion>(pShape, OMalloc<CSphere>(&asCentres[i], 1.0f), 0.5f);
+		pShape = OPMalloc<CShapeSmoothUnion>(pShape, OPMalloc<CSphere>(&asCentres[i], 1.0f), 0.5f);
 	}
 
 	for (i = 0; i < 4; i++)
 	{
-		pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+		pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 		pEditor->AddModifier<CMeshShapeEditor>(pShape, 0.05f, 0.8f);
 		pEditor->AddModifier<CMeshShapeNormals>(pShape);
 		pUnwrap = pEditor->AddModifier<CMeshUnwrap>(64.0f, (i == 0) ? MUC_Box : MUC_Grown, (i < 2) ? MUF_Projected : ((i == 2) ? MUF_Conformal : MUF_Rigid));
@@ -331,8 +331,8 @@ void TestMeshShapeNormalsKeepsUVs(void)
 	int					iDifferent;
 
 	sCentre.Init(0, 0, 0);
-	pShape = OMalloc<CSphere>(&sCentre, 1.0f);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pShape = OPMalloc<CSphere>(&sCentre, 1.0f);
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshShapeEditor>(pShape, 0.1f, 0.8f);
 	pEditor->AddModifier<CMeshUnwrap>(64.0f, MUC_Box, MUF_Projected);
 	pUnwrapped = pEditor->GetOutput();

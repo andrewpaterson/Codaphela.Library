@@ -24,9 +24,9 @@ struct STestWindow
 	//pDraw draws the window's canvas before its components, a null pointer for nothing.
 	void	Init(const char* szTitle, int32 iWidth, int32 iHeight, Ptr<CCanvasDraw> pDraw)
 	{
-		pFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, iWidth, iHeight, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pWindow = OMallocHeldByRoot<CWindow>(szTitle, &pFactory, pTick, pDraw, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, iWidth, iHeight, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pWindow = OTMallocHeldByRoot<CWindow>(szTitle, &pFactory, pTick, pDraw, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 	}
 
 	void	Init(const char* szTitle, int32 iWidth, int32 iHeight)

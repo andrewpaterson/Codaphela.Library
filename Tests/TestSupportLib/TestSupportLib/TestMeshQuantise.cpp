@@ -34,7 +34,7 @@ static Ptr<CMesh> TestMeshQuantiseGrid(int iCells, float32 fNoise)
 	int				y;
 	int				k;
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	pMesh->mcNormals.mbInUse = true;
 	iRow = iCells + 1;
 	for (y = 0; y <= iCells; y++)
@@ -137,7 +137,7 @@ void TestMeshQuantiseRounds(void)
 	int					k;
 
 	fStep = ldexpf(1.0f, -16);
-	pSource = OMalloc<CMesh>();
+	pSource = OPMalloc<CMesh>();
 	pSource->mcNormals.mbInUse = true;
 	pSource->AddCorner(0.0f, 0.0f, 0.0f);
 	pSource->AddCorner(10.0f, 0.0f, 0.0f);
@@ -193,7 +193,7 @@ void TestMeshQuantisePositions(void)
 	Ptr<CMesh>			pSource;
 	Ptr<CMesh>			pOutput;
 
-	pSource = OMalloc<CMesh>();
+	pSource = OPMalloc<CMesh>();
 	pSource->mcNormals.mbInUse = true;
 	pSource->AddCorner(0.0f, 0.0f, 0.0f);
 	pSource->AddCorner(10.0f, 0.0f, 0.0f);
@@ -217,7 +217,7 @@ void TestMeshQuantisePositions(void)
 	AssertInt(2, pOutput->NumFaces());
 	cStack.Kill();
 
-	pSource = OMalloc<CMesh>();
+	pSource = OPMalloc<CMesh>();
 	pSource->mcNormals.mbInUse = true;
 	pSource->AddCorner(0.0f, 0.0f, 0.0f);
 	pSource->AddCorner(10.0f, 0.0f, 0.0f);
@@ -268,7 +268,7 @@ void TestMeshQuantiseKeepsDetails(void)
 			pSource->mcNormals.mcFaces.Get(i)->aiCornerNormals[k] = iNormal;
 		}
 	}
-	pMaterial = OMalloc<CMaterial>();
+	pMaterial = OPMalloc<CMaterial>();
 	pSource->mcMaterials.mbInUse = true;
 	pSource->mcMaterials.mapMaterials.Add(pMaterial);
 	for (i = 0; i < pSource->NumFaces(); i++)
@@ -337,7 +337,7 @@ void TestMeshQuantiseNothingToDo(void)
 	cStack.Kill();
 
 	sLogConfig = gcLogger.SetSilent();
-	pQuantise = OMalloc<CMeshQuantise>(200, -16, MESH_QUANTISE_MIN_EXPONENT - 1);
+	pQuantise = OPMalloc<CMeshQuantise>(200, -16, MESH_QUANTISE_MIN_EXPONENT - 1);
 	gcLogger.SetConfig(&sLogConfig);
 	AssertInt(MESH_QUANTISE_NONE, pQuantise->GetUVExponent());
 	AssertInt(-16, pQuantise->GetPositionExponent());

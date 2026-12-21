@@ -335,5 +335,3 @@ text layout isn't needed while 99% of the repositories' sources are under 47 KB.
 - Bold, italic and size spans don't show in tiled text.
 - Writing only the tile rows an edit changed: it would save at most 0.8 of 3.3 ms a key
   ([What typing costs](#what-typing-costs)).
-- A text area can't be saved ([`CTextArea::Save`] returns false).  Tile maps and image cels, which it draws with,
-  can't be saved either; making them saveable needs a decision about their blitters, cache and viewport.

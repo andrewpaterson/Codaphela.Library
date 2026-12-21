@@ -272,7 +272,7 @@ void TestSceneRead(void)
 {
 	Ptr<CScene>	pScene;
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertTrue(pScene->ReadFile(SCENE_SAMPLE));
 
 	TestSceneReadMesh(pScene);
@@ -301,7 +301,7 @@ void TestSceneReadProgress(void)
 
 	cWhole.Init(&uiDone);
 	cPart.Init(&cWhole, 1000, 5000);
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertTrue(pScene->ReadFile(SCENE_SAMPLE, &cPart));
 	AssertInt(5000, uiDone);
 	TestSceneReadMesh(pScene);
@@ -326,7 +326,7 @@ void TestSceneWrite(void)
 	int32				aiCorners[7];
 	uint32				auiGroups[2];
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertTrue(pScene->ReadFile(SCENE_SAMPLE));
 	AssertTrue(pScene->WriteFile(SCENE_OUTPUT_A));
 
@@ -367,7 +367,7 @@ void TestSceneWrite(void)
 	AssertTrue(cReader.End());
 	cReader.Kill();
 
-	pAgain = OMalloc<CScene>();
+	pAgain = OPMalloc<CScene>();
 	AssertTrue(pAgain->ReadFile(SCENE_OUTPUT_A));
 	TestSceneReadMesh(pAgain);
 	TestSceneReadMaterials(pAgain);
@@ -459,7 +459,7 @@ void TestSceneImages(void)
 	AssertTrue(cWriter.Close());
 	cWriter.Kill();
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertTrue(pScene->ReadFile(SCENE_OUTPUT_A));
 	AssertTrue(pScene->WriteFile(SCENE_OUTPUT_B));
 
@@ -559,7 +559,7 @@ void TestSceneSmoothGroups(void)
 	AssertTrue(cWriter.Close());
 	cWriter.Kill();
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertTrue(pScene->ReadFile(SCENE_OUTPUT_A));
 	pcMesh = &pScene->mapInstances.Get(0)->mapMeshes.Get(0)->mpEditor->mpMesh;
 	AssertTrue(pcMesh->mcNormals.mcNormals.NumElements() > 2);
@@ -589,7 +589,7 @@ static Ptr<CConnection> TestSceneConnection(float32 x, Ptr<CConnection> pParent)
 {
 	Ptr<CConnection>	pConnection;
 
-	pConnection = OMalloc<CConnection>();
+	pConnection = OPMalloc<CConnection>();
 	pConnection->msLocalMatrix.pos.x = x;
 	pConnection->mpParent = pParent;
 	return pConnection;
@@ -622,14 +622,14 @@ void TestSceneUpdateConnections(void)
 	pGrandchild = TestSceneConnection(2, pChild);
 	pGrandchild->msWorldMatrix.pos.z = 99;
 
-	pInstance = OMalloc<CInstance>();
+	pInstance = OPMalloc<CInstance>();
 	pInstance->mapConnections.Add(pGrandchild);
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	pScene->mapInstances.Add(pInstance);
 
 	pMirrored = TestSceneConnection(0, NULL);
 	pMirrored->msLocalMatrix.x.x = -1;
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->mpConnection = pMirrored;
 	pScene->mapLights.Add(pLight);
 
@@ -668,15 +668,15 @@ void TestSceneAmbientLight(void)
 	Ptr<CScene>	pScene;
 	Ptr<CLight>	pLight;
 
-	pScene = OMalloc<CScene>();
-	pLight = OMalloc<CLight>();
+	pScene = OPMalloc<CScene>();
+	pLight = OPMalloc<CLight>();
 	pLight->mszName.Append("Sky");
 	pLight->meType = LT_Ambient;
 	pLight->mfIntensity = 0.25f;
 	pScene->mapLights.Add(pLight);
 	AssertTrue(pScene->WriteFile(SCENE_OUTPUT_A));
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertTrue(pScene->ReadFile(SCENE_OUTPUT_A));
 	AssertSize(1, pScene->mapLights.NumElements());
 	pLight = pScene->mapLights.Get(0);
@@ -701,7 +701,7 @@ void TestSceneBumpSpace(void)
 	Ptr<CMaterial>		pOther;
 	Ptr<CInstanceMesh>	pInstanceMesh;
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertTrue(pScene->ReadFile(SCENE_SAMPLE));
 	pInstanceMesh = pScene->mapInstances.Get(0)->mapMeshes.Get(0);
 	pRed = pInstanceMesh->mpEditor->mpMesh->mcMaterials.mapMaterials.Get(1);
@@ -712,7 +712,7 @@ void TestSceneBumpSpace(void)
 	pRed->msProperties.meBumpSpace = BS_Mesh;
 	AssertTrue(pScene->WriteFile(SCENE_OUTPUT_A));
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertTrue(pScene->ReadFile(SCENE_OUTPUT_A));
 	pInstanceMesh = pScene->mapInstances.Get(0)->mapMeshes.Get(0);
 	AssertInt(BS_Mesh, pInstanceMesh->mpEditor->mpMesh->mcMaterials.mapMaterials.Get(1)->msProperties.meBumpSpace);
@@ -732,8 +732,8 @@ void TestSceneSpotCone(void)
 	Ptr<CScene>	pScene;
 	Ptr<CLight>	pLight;
 
-	pScene = OMalloc<CScene>();
-	pLight = OMalloc<CLight>();
+	pScene = OPMalloc<CScene>();
+	pLight = OPMalloc<CLight>();
 	pLight->mszName.Append("Cone");
 	pLight->meType = LT_Spot;
 	pLight->mfIntensity = 1.0f;
@@ -741,13 +741,13 @@ void TestSceneSpotCone(void)
 	pLight->mfConeOuter = 0.5f;
 	AssertTrue(pLight->HasCone());
 	pScene->mapLights.Add(pLight);
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->mszName.Append("NoCone");
 	pLight->meType = LT_Spot;
 	pLight->mfIntensity = 1.0f;
 	AssertFalse(pLight->HasCone());
 	pScene->mapLights.Add(pLight);
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->mszName.Append("Omni");
 	pLight->meType = LT_Omni;
 	pLight->mfConeOuter = 0.5f;
@@ -755,7 +755,7 @@ void TestSceneSpotCone(void)
 	pScene->mapLights.Add(pLight);
 	AssertTrue(pScene->WriteFile(SCENE_OUTPUT_A));
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertTrue(pScene->ReadFile(SCENE_OUTPUT_A));
 	AssertSize(3, pScene->mapLights.NumElements());
 	pLight = pScene->mapLights.Get(0);
@@ -784,19 +784,19 @@ void TestSceneParticleMaterial(void)
 	Ptr<CSceneParticles>	pParticles;
 	Ptr<CMaterial>			pMaterial;
 
-	pScene = OMalloc<CScene>();
-	pMaterial = OMalloc<CMaterial>();
+	pScene = OPMalloc<CScene>();
+	pMaterial = OPMalloc<CMaterial>();
 	pMaterial->mszName.Append("Glow");
 	AssertInt(MO_Unknown, pMaterial->msProperties.meOpacity);
 	pMaterial->msProperties.meOpacity = MO_Additive;
-	pParticles = OMalloc<CSceneParticles>();
+	pParticles = OPMalloc<CSceneParticles>();
 	pParticles->mszName.Append("Sparks");
 	*pParticles->mafPositions.Add() = 1.0f;
 	*pParticles->mafPositions.Add() = 2.0f;
 	*pParticles->mafPositions.Add() = 3.0f;
 	pParticles->mpMaterial = pMaterial;
 	pScene->mapParticles.Add(pParticles);
-	pParticles = OMalloc<CSceneParticles>();
+	pParticles = OPMalloc<CSceneParticles>();
 	pParticles->mszName.Append("Plain");
 	*pParticles->mafPositions.Add() = 4.0f;
 	*pParticles->mafPositions.Add() = 5.0f;
@@ -804,7 +804,7 @@ void TestSceneParticleMaterial(void)
 	pScene->mapParticles.Add(pParticles);
 	AssertTrue(pScene->WriteFile(SCENE_OUTPUT_A));
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertTrue(pScene->ReadFile(SCENE_OUTPUT_A));
 	AssertSize(2, pScene->mapParticles.NumElements());
 	pParticles = pScene->mapParticles.Get(0);
@@ -815,17 +815,17 @@ void TestSceneParticleMaterial(void)
 	AssertTrue(pParticles->mpMaterial.IsNull());
 
 	//The UV layer each of a material's images reads is kept: a tiling texture on the second.
-	pScene = OMalloc<CScene>();
-	pMaterial = OMalloc<CMaterial>();
+	pScene = OPMalloc<CScene>();
+	pMaterial = OPMalloc<CMaterial>();
 	pMaterial->GetImage(MI_Diffuse)->meUVSource = UVS_1;
-	pParticles = OMalloc<CSceneParticles>();
+	pParticles = OPMalloc<CSceneParticles>();
 	*pParticles->mafPositions.Add() = 1.0f;
 	*pParticles->mafPositions.Add() = 2.0f;
 	*pParticles->mafPositions.Add() = 3.0f;
 	pParticles->mpMaterial = pMaterial;
 	pScene->mapParticles.Add(pParticles);
 	AssertTrue(pScene->WriteFile(SCENE_OUTPUT_A));
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertTrue(pScene->ReadFile(SCENE_OUTPUT_A));
 	pMaterial = pScene->mapParticles.Get(0)->mpMaterial;
 	AssertInt(UVS_1, pMaterial->GetImage(MI_Diffuse)->meUVSource);
@@ -848,25 +848,25 @@ void TestSceneTexelDensity(void)
 	Ptr<CInstanceMesh>	pInstanceMesh;
 	size				uiChanges;
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertFloat(128.0f, pScene->mfTexelsPerUnit, 3);
 	AssertTrue(pScene->WriteFile(SCENE_OUTPUT_A));
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	pScene->mfTexelsPerUnit = 5.0f;
 	AssertTrue(pScene->ReadFile(SCENE_OUTPUT_A));
 	AssertFloat(128.0f, pScene->mfTexelsPerUnit, 3);
 
 	pScene->mfTexelsPerUnit = 0.128f;
 	AssertTrue(pScene->WriteFile(SCENE_OUTPUT_A));
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertTrue(pScene->ReadFile(SCENE_OUTPUT_A));
 	AssertFloat(0.128f, pScene->mfTexelsPerUnit, 5);
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pUnwrap = pEditor->AddModifier<CMeshUnwrap>(16.0f);
-	pInstanceMesh = OMalloc<CInstanceMesh>(pEditor);
-	pInstanceMesh->mapConnections.Add(OMalloc<CConnection>());
-	pInstance = OMalloc<CInstance>();
+	pInstanceMesh = OPMalloc<CInstanceMesh>(pEditor);
+	pInstanceMesh->mapConnections.Add(OPMalloc<CConnection>());
+	pInstance = OPMalloc<CInstance>();
 	pInstance->mapMeshes.Add(pInstanceMesh);
 	pScene->mapInstances.Add(pInstance);
 	uiChanges = pEditor->NumModifierChanges();
@@ -897,17 +897,17 @@ void TestSceneFailures(void)
 	SFloat4x4			sMatrix;
 	CFileUtil			cFileUtil;
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertFalse(pScene->ReadFile(SCENE_OUTPUT_DIR _FS_ "NotThere.DRG"));
 
 	//Bytes in another order would come back as other colours.
-	pMaterial = OMalloc<CMaterial>();
-	pMaterial->GetImage(MI_Diffuse)->mpImage = OMalloc<CImage>(1, 1, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, CHANNEL_STOP);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pMaterial = OPMalloc<CMaterial>();
+	pMaterial->GetImage(MI_Diffuse)->mpImage = OPMalloc<CImage>(1, 1, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, CHANNEL_STOP);
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->mpMesh->mcMaterials.mbInUse = true;
 	pEditor->mpMesh->mcMaterials.mapMaterials.Add(pMaterial);
-	pInstanceMesh = OMalloc<CInstanceMesh>(pEditor);
-	pInstance = OMalloc<CInstance>();
+	pInstanceMesh = OPMalloc<CInstanceMesh>(pEditor);
+	pInstance = OPMalloc<CInstance>();
 	pInstance->mapMeshes.Add(pInstanceMesh);
 	pScene->mapInstances.Add(pInstance);
 	AssertFalse(pScene->WriteFile(SCENE_OUTPUT_DIR _FS_ "Bad.DRG"));
@@ -915,38 +915,38 @@ void TestSceneFailures(void)
 
 	//A file holds a mesh's connections as places in its instance's list, so one using another instance's connection reads
 	//back as an error rather than as some other connection.
-	pScene = OMalloc<CScene>();
-	pOther = OMalloc<CInstance>();
-	pOther->mapConnections.Add(OMalloc<CConnection>());
+	pScene = OPMalloc<CScene>();
+	pOther = OPMalloc<CInstance>();
+	pOther->mapConnections.Add(OPMalloc<CConnection>());
 	pScene->mapInstances.Add(pOther);
-	pInstance = OMalloc<CInstance>();
-	pInstance->mapConnections.Add(OMalloc<CConnection>());
-	pInstanceMesh = OMalloc<CInstanceMesh>(OMalloc<CMeshEditor>(OMalloc<CMesh>()));
+	pInstance = OPMalloc<CInstance>();
+	pInstance->mapConnections.Add(OPMalloc<CConnection>());
+	pInstanceMesh = OPMalloc<CInstanceMesh>(OPMalloc<CMeshEditor>(OPMalloc<CMesh>()));
 	pInstanceMesh->mapConnections.Add(pOther->mapConnections.Get(0));
 	pInstance->mapMeshes.Add(pInstanceMesh);
 	pScene->mapInstances.Add(pInstance);
 	AssertTrue(pScene->WriteFile(SCENE_OUTPUT_DIR _FS_ "Elsewhere.DRG"));
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertFalse(pScene->ReadFile(SCENE_OUTPUT_DIR _FS_ "Elsewhere.DRG"));
 
 	//A skin's bones in a skeleton no instance or animation of the scene has, and a skeleton's animation moving another's bone.
-	pSkeleton = OMalloc<CSkeleton>();
+	pSkeleton = OPMalloc<CSkeleton>();
 	sMatrix.Identity();
 	pSkeleton->AddBone("Bone", NULL, &sMatrix);
-	pScene = OMalloc<CScene>();
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pScene = OPMalloc<CScene>();
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->mpMesh->mcSkin.mbInUse = true;
 	pEditor->mpMesh->mcSkin.mapBones.Add(pSkeleton->GetBone(0));
-	pInstance = OMalloc<CInstance>();
+	pInstance = OPMalloc<CInstance>();
 	pInstance->AddMesh(pEditor);
 	pScene->mapInstances.Add(pInstance);
 	AssertFalse(pScene->WriteFile(SCENE_OUTPUT_DIR _FS_ "Bad.DRG"));
 	AssertFalse(cFileUtil.Exists(SCENE_OUTPUT_DIR _FS_ "Bad.DRG"));
 
-	pScene = OMalloc<CScene>();
-	pAnimation = OMalloc<CSceneAnimation>();
-	pAnimation->mpSkeleton = OMalloc<CSkeleton>();
-	pTrack = OMalloc<CConnectionAnimation>();
+	pScene = OPMalloc<CScene>();
+	pAnimation = OPMalloc<CSceneAnimation>();
+	pAnimation->mpSkeleton = OPMalloc<CSkeleton>();
+	pTrack = OPMalloc<CConnectionAnimation>();
 	pTrack->mpBone = pSkeleton->GetBone(0);
 	pAnimation->mapTracks.Add(pTrack);
 	pScene->mapAnimations.Add(pAnimation);
@@ -975,10 +975,10 @@ void TestSceneInstancesComeAndGo(void)
 	SFloat4x4			sWorld;
 	size				uiObjects;
 
-	pScene = OMalloc<CScene>();
-	pBolt = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pScene = OPMalloc<CScene>();
+	pBolt = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pBolt->mszName.Set("Bolt");
-	pRock = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pRock = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pRock->mszName.Set("Rock");
 
 	Float4x4Translation(&sWorld, 1.0f, 2.0f, 3.0f);
@@ -1022,9 +1022,9 @@ void TestSceneInstancesComeAndGo(void)
 	AssertSize(3, pScene->mapInstances.NumElements());
 
 	//An instance not made as AddInstance makes them leaves the scene.
-	pOther = OMalloc<CInstance>();
-	pOther->mapConnections.Add(OMalloc<CConnection>());
-	pOther->mapConnections.Add(OMalloc<CConnection>());
+	pOther = OPMalloc<CInstance>();
+	pOther->mapConnections.Add(OPMalloc<CConnection>());
+	pOther->mapConnections.Add(OPMalloc<CConnection>());
 	pScene->mapInstances.Add(pOther);
 	pScene->RemoveInstance(pOther);
 	AssertSize(3, pScene->mapInstances.NumElements());
@@ -1056,11 +1056,11 @@ void TestSceneMeshEditors(void)
 	Ptr<CArray<CMeshEditor>>	pEditors;
 	SFloat4x4					sWorld;
 
-	pScene = OMalloc<CScene>();
-	pBolt = OMalloc<CMeshEditor>(OMalloc<CMesh>());
-	pRock = OMalloc<CMeshEditor>(OMalloc<CMesh>());
-	pGear = OMalloc<CMeshEditor>(OMalloc<CMesh>());
-	pEditors = OMalloc<CArray<CMeshEditor>>();
+	pScene = OPMalloc<CScene>();
+	pBolt = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
+	pRock = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
+	pGear = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
+	pEditors = OPMalloc<CArray<CMeshEditor>>();
 
 	pScene->GetMeshEditors(&pEditors);
 	AssertSize(0, pEditors->NumElements());
@@ -1201,7 +1201,7 @@ void TestSceneGooberRead(void)
 	CMesh*				pcMesh;
 	size				i;
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertTrue(pScene->ReadFile(SCENE_GOOBER));
 
 	AssertSize(1, pScene->mapInstances.NumElements());
@@ -1334,7 +1334,7 @@ void TestSceneGooberWalk(void)
 	float32						fWorst;
 	float32						fMoved;
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertTrue(pScene->ReadFile(SCENE_GOOBER));
 	pInstance = pScene->mapInstances.Get(0);
 	pAnimation = pScene->mapAnimations.Get(0);
@@ -1347,7 +1347,7 @@ void TestSceneGooberWalk(void)
 		asWorlds.Add(&pInstance->mapConnections.Get(i)->msWorldMatrix);
 	}
 
-	pPlayer = OMalloc<CAnimationPlayer>(pAnimation, pInstance, true);
+	pPlayer = OPMalloc<CAnimationPlayer>(pAnimation, pInstance, true);
 	AssertSize(67, pPlayer->NumBound());
 	pPlayer->Apply();
 	pScene->UpdateConnections();
@@ -1441,14 +1441,14 @@ void TestSceneGooberTwo(void)
 	float32					fDifference;
 	float32					fApart;
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertTrue(pScene->ReadFile(SCENE_GOOBER));
 	pFirst = pScene->mapInstances.Get(0);
 	pWalk = pScene->mapAnimations.Get(0);
 	fFirstTime = pWalk->GetDuration() * 0.25f;
 	fSecondTime = pWalk->GetDuration() * 0.6f;
 
-	pFirstPlayer = OMalloc<CAnimationPlayer>(pWalk, pFirst, true);
+	pFirstPlayer = OPMalloc<CAnimationPlayer>(pWalk, pFirst, true);
 	pFirstPlayer->SetTime(fFirstTime);
 	pFirstPlayer->Apply();
 	pScene->UpdateConnections();
@@ -1463,9 +1463,9 @@ void TestSceneGooberTwo(void)
 	afFirstLengths.Init();
 	TestSceneGooberBoneChange(pFirst, &afFirstLengths);
 
-	pSecond = OMalloc<CInstance>();
+	pSecond = OPMalloc<CInstance>();
 	pSecond->mszName.Append("Goober Two");
-	pRoot = OMalloc<CConnection>();
+	pRoot = OPMalloc<CConnection>();
 	pRoot->msLocalMatrix.pos.Init(10.0f, 0.0f, 0.0f, 1.0f);
 	pSecond->mapConnections.Add(pRoot);
 	pSecond->MakeBones(pFirst->mpSkeleton, pRoot);
@@ -1479,7 +1479,7 @@ void TestSceneGooberTwo(void)
 		AssertFalse(&pSecondMesh->mapConnections.Get(i) == &pFirst->mapMeshes.Get(0)->mapConnections.Get(i));
 	}
 
-	pSecondPlayer = OMalloc<CAnimationPlayer>(pWalk, pSecond, true);
+	pSecondPlayer = OPMalloc<CAnimationPlayer>(pWalk, pSecond, true);
 	AssertSize(67, pSecondPlayer->NumBound());
 	pSecondPlayer->SetTime(0.0f);
 	pSecondPlayer->Apply();
@@ -1542,12 +1542,12 @@ void TestSceneGooberWrite(void)
 {
 	Ptr<CScene>	pScene;
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertTrue(pScene->ReadFile(SCENE_GOOBER));
 	AssertTrue(pScene->WriteFile(SCENE_OUTPUT_A));
 	pScene = NULL;
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertTrue(pScene->ReadFile(SCENE_OUTPUT_A));
 	AssertTrue(pScene->WriteFile(SCENE_OUTPUT_B));
 	pScene = NULL;

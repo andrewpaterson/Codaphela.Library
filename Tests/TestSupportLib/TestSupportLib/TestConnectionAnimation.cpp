@@ -60,7 +60,7 @@ void TestConnectionAnimationBlend(void)
 	SFloat4x4					sMatrix;
 	SFloat4x4					sKey;
 
-	pTrack = OMalloc<CConnectionAnimation>();
+	pTrack = OPMalloc<CConnectionAnimation>();
 	AssertFalse(pTrack->GetMatrix(&sMatrix, 0.0f));
 	AssertFloat(0.0f, pTrack->GetDuration(), 3);
 
@@ -88,7 +88,7 @@ void TestConnectionAnimationBlend(void)
 	AssertTestAnimationMatrix(TEST_ANIMATION_PI / 2.0f, 4.0f, 3.0f, &sMatrix);
 
 	//A shear, which splitting a key loses, is blended straight, so it's there at its key and nothing jumps as the key goes by.
-	pTrack = OMalloc<CConnectionAnimation>();
+	pTrack = OPMalloc<CConnectionAnimation>();
 	sKey.Identity();
 	pTrack->AddKey(&sKey, 0.0f);
 	sKey.y.x = 0.3f;
@@ -102,7 +102,7 @@ void TestConnectionAnimationBlend(void)
 	AssertFloat(0.0f, sMatrix.y.x, 2);
 
 	//One key is where it always is.
-	pTrack = OMalloc<CConnectionAnimation>();
+	pTrack = OPMalloc<CConnectionAnimation>();
 	sKey = TestAnimationMatrix(0.3f, 7.0f, 1.0f);
 	pTrack->AddKey(&sKey, 1.0f);
 	AssertTrue(pTrack->GetMatrix(&sMatrix, 0.0f));
@@ -129,25 +129,25 @@ void TestConnectionAnimationApply(void)
 	Ptr<CConnectionAnimation>	pTrack;
 	SFloat4x4					sKey;
 
-	pScene = OMalloc<CScene>();
-	pInstance = OMalloc<CInstance>();
-	pParent = OMalloc<CConnection>();
+	pScene = OPMalloc<CScene>();
+	pInstance = OPMalloc<CInstance>();
+	pParent = OPMalloc<CConnection>();
 	pParent->msLocalMatrix.pos.Init(0.0f, 10.0f, 0.0f, 1.0f);
-	pChild = OMalloc<CConnection>();
+	pChild = OPMalloc<CConnection>();
 	pChild->mpParent = pParent;
 	pInstance->mapConnections.Add(pParent);
 	pInstance->mapConnections.Add(pChild);
 	pScene->mapInstances.Add(pInstance);
 
-	pAnimation = OMalloc<CSceneAnimation>();
-	pTrack = OMalloc<CConnectionAnimation>();
+	pAnimation = OPMalloc<CSceneAnimation>();
+	pTrack = OPMalloc<CConnectionAnimation>();
 	pTrack->mpConnection = pChild;
 	sKey = TestAnimationMatrix(0.0f, 0.0f, 1.0f);
 	pTrack->AddKey(&sKey, 0.0f);
 	sKey = TestAnimationMatrix(0.0f, 4.0f, 1.0f);
 	pTrack->AddKey(&sKey, 1.0f);
 	pAnimation->mapTracks.Add(pTrack);
-	pTrack = OMalloc<CConnectionAnimation>();
+	pTrack = OPMalloc<CConnectionAnimation>();
 	sKey = TestAnimationMatrix(0.0f, 0.0f, 1.0f);
 	pTrack->AddKey(&sKey, 3.0f);
 	pAnimation->mapTracks.Add(pTrack);
@@ -179,9 +179,9 @@ void TestConnectionAnimationPlayer(void)
 	Ptr<CAnimationPlayer>		pPlayer;
 	SFloat4x4					sKey;
 
-	pConnection = OMalloc<CConnection>();
-	pAnimation = OMalloc<CSceneAnimation>();
-	pTrack = OMalloc<CConnectionAnimation>();
+	pConnection = OPMalloc<CConnection>();
+	pAnimation = OPMalloc<CSceneAnimation>();
+	pTrack = OPMalloc<CConnectionAnimation>();
 	pTrack->mpConnection = pConnection;
 	sKey = TestAnimationMatrix(0.0f, 0.0f, 1.0f);
 	pTrack->AddKey(&sKey, 0.0f);
@@ -189,7 +189,7 @@ void TestConnectionAnimationPlayer(void)
 	pTrack->AddKey(&sKey, 2.0f);
 	pAnimation->mapTracks.Add(pTrack);
 
-	pPlayer = OMalloc<CAnimationPlayer>(pAnimation, true);
+	pPlayer = OPMalloc<CAnimationPlayer>(pAnimation, true);
 	AssertFloat(0.0f, pPlayer->GetTime(), 3);
 	pPlayer->Advance(0.5f);
 	pPlayer->Apply();
@@ -203,7 +203,7 @@ void TestConnectionAnimationPlayer(void)
 	pPlayer->Apply();
 	AssertFloat(6.0f, pConnection->msLocalMatrix.pos.x, 3);
 
-	pPlayer = OMalloc<CAnimationPlayer>(pAnimation, false);
+	pPlayer = OPMalloc<CAnimationPlayer>(pAnimation, false);
 	pPlayer->SetSpeed(2.0f);
 	pPlayer->Advance(0.5f);
 	AssertFloat(1.0f, pPlayer->GetTime(), 3);
@@ -234,16 +234,16 @@ void TestConnectionAnimationScaleTime(void)
 	SFloat4x4					sKey;
 	SFloat4x4					sMatrix;
 
-	pConnection = OMalloc<CConnection>();
-	pAnimation = OMalloc<CSceneAnimation>();
-	pTrack = OMalloc<CConnectionAnimation>();
+	pConnection = OPMalloc<CConnection>();
+	pAnimation = OPMalloc<CSceneAnimation>();
+	pTrack = OPMalloc<CConnectionAnimation>();
 	pTrack->mpConnection = pConnection;
 	sKey = TestAnimationMatrix(0.0f, 0.0f, 1.0f);
 	pTrack->AddKey(&sKey, 0.0f);
 	sKey = TestAnimationMatrix(TEST_ANIMATION_PI / 2.0f, 4.0f, 1.0f);
 	pTrack->AddKey(&sKey, 1.0f);
 	pAnimation->mapTracks.Add(pTrack);
-	pOther = OMalloc<CConnectionAnimation>();
+	pOther = OPMalloc<CConnectionAnimation>();
 	sKey = TestAnimationMatrix(0.0f, 0.0f, 1.0f);
 	pOther->AddKey(&sKey, 3.0f);
 	pAnimation->mapTracks.Add(pOther);

@@ -160,7 +160,7 @@ bool ObjectsThreadInit(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The running thread is going to make objects of its own: it registers,
-// and OMalloc, ONMalloc and ORoot on it then go to an object system of its
+// and OPMalloc, OPNMalloc and ORoot on it then go to an object system of its
 // own (ObjectsWorker.h).
 //
 //////////////////////////////////////////////////////////////////////////

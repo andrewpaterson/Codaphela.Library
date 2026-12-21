@@ -1025,7 +1025,7 @@ Ptr<CImage> CVulkanCanvasPainter::ReadBack(SVulkanCanvasImage* psSource, CInt32R
 		return NULL;
 	}
 
-	pDest = OMalloc<CImage>((uint32)(aiRect[2] - aiRect[0]), (uint32)(aiRect[3] - aiRect[1]), pcFormat->meFormat, pcFormat->meOrder, pcFormat->meColourBits, pcFormat->meAlphaBits);
+	pDest = OTMalloc<CImage>((uint32)(aiRect[2] - aiRect[0]), (uint32)(aiRect[3] - aiRect[1]), pcFormat->meFormat, pcFormat->meOrder, pcFormat->meColourBits, pcFormat->meAlphaBits);
 	ConvertFromVulkanPixels((uint8*)msReadBack.pvMapped, (size)(aiRect[2] - aiRect[0]) * 4, pDest);
 	return pDest;
 }
@@ -1210,7 +1210,7 @@ Ptr<CImage> CVulkanCanvasPainter::GetOverlay(int32 iWidth, int32 iHeight, EColou
 		if ((int32)mpOverlay->GetHeight() > iHeight)	iHeight = (int32)mpOverlay->GetHeight();
 	}
 	DestroyCanvasImage(&msOverlay);
-	mpOverlay = OMalloc<CImage>(iWidth, iHeight, eFormat, eOrder, CRGB_24bit, ARGB_8bit);
+	mpOverlay = OTMalloc<CImage>(iWidth, iHeight, eFormat, eOrder, CRGB_24bit, ARGB_8bit);
 	if (!CreateCanvasImage(&msOverlay, iWidth, iHeight))
 	{
 		mpOverlay = NULL;
@@ -1437,7 +1437,7 @@ void ConvertToVulkanPixels(Ptr<CImage> pSource, CInt32Rect* pcRect, uint8* puiDe
 	if (!GetVulkanByteChannels(pSource->GetChannelsToRead(), &iRed, &iGreen, &iBlue, &iOpacity, &iIgnored))
 	{
 		bOpacity = pSource->HasChannel(IMAGE_OPACITY);
-		pBytes = OMalloc<CImage>((uint32)pcRect->GetWidth(), (uint32)pcRect->GetHeight(), CFT_RGBA, CCO_RGB, CRGB_24bit, ARGB_8bit);
+		pBytes = OTMalloc<CImage>((uint32)pcRect->GetWidth(), (uint32)pcRect->GetHeight(), CFT_RGBA, CCO_RGB, CRGB_24bit, ARGB_8bit);
 		CImageCopier::Copy(pSource, pBytes, 0, 0, pcRect);
 		cBytesRect.Init(0, 0, pcRect->GetWidth(), pcRect->GetHeight());
 		if (!GetVulkanByteChannels(pBytes->GetChannelsToRead(), &iRed, &iGreen, &iBlue, &iOpacity, &iIgnored))

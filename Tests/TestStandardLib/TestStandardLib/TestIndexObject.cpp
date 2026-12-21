@@ -34,12 +34,12 @@ void TestIndexObjectPutReplaces(void)
 	{
 		Ptr<CIndexObject>	pIndex;
 
-		pIndex = OMalloc<CIndexObject>();
+		pIndex = OPMalloc<CIndexObject>();
 		ORoot()->Add(pIndex);
-		pIndex->Put("shnork", OMalloc<CTestObject>(&sNotifierOne));
+		pIndex->Put("shnork", OPMalloc<CTestObject>(&sNotifierOne));
 		gcObjects.ValidateObjectsConsistency();
 
-		pIndex->Put("shnork", OMalloc<CTestObject>(&sNotifierTwo));
+		pIndex->Put("shnork", OPMalloc<CTestObject>(&sNotifierTwo));
 		AssertTrue(sNotifierOne.bFreed);
 		AssertFalse(sNotifierTwo.bFreed);
 		AssertSize(1, pIndex->NumElements());
@@ -69,12 +69,12 @@ void TestIndexObjectPut(void)
 		Ptr<CTestObject>			pTest3;
 
 		pRoot = ORoot();
-		pIndex = OMalloc<CIndexObject>();
+		pIndex = OPMalloc<CIndexObject>();
 		pRoot->Add(pIndex);
 
-		pIndex->Put("shnork", OMalloc<CTestObject>(&sNotifier1));
-		pIndex->Put("shnerp", OMalloc<CTestObject>(&sNotifier2));
-		pIndex->Put("booger", OMalloc<CTestObject>(&sNotifier3));
+		pIndex->Put("shnork", OPMalloc<CTestObject>(&sNotifier1));
+		pIndex->Put("shnerp", OPMalloc<CTestObject>(&sNotifier2));
+		pIndex->Put("booger", OPMalloc<CTestObject>(&sNotifier3));
 
 		AssertSize(3, pIndex->NumElements());
 		AssertSize(6, gcObjects.NumMemoryIndexes());
@@ -111,12 +111,12 @@ void TestIndexObjectDetachInHeap(void)
 		Ptr<CIndexObject>			pIndex;
 
 		pRoot = ORoot();
-		pIndex = OMalloc<CIndexObject>();
+		pIndex = OPMalloc<CIndexObject>();
 		pRoot->Add(pIndex);
 
-		pIndex->Put("shnork", OMalloc<CTestObject>(&sNotifier1));
-		pIndex->Put("shnerp", OMalloc<CTestObject>(&sNotifier2));
-		pIndex->Put("booger", OMalloc<CTestObject>(&sNotifier3));
+		pIndex->Put("shnork", OPMalloc<CTestObject>(&sNotifier1));
+		pIndex->Put("shnerp", OPMalloc<CTestObject>(&sNotifier2));
+		pIndex->Put("booger", OPMalloc<CTestObject>(&sNotifier3));
 		AssertFalse(sNotifier1.bFreed);
 		AssertFalse(sNotifier2.bFreed);
 		AssertFalse(sNotifier3.bFreed);
@@ -161,12 +161,12 @@ void TestIndexObjectIterateSafeNull(void)
 		CPointer					pPtr;
 
 		pRoot = ORoot();
-		pIndex = OMalloc<CIndexObject>();
+		pIndex = OPMalloc<CIndexObject>();
 		pRoot->Add(pIndex);
 
-		pTest3 = OMalloc<CTestObject>(&sNotifier1);
-		pTest2 = OMalloc<CTestObject>(&sNotifier2);
-		pTest1 = OMalloc<CTestObject>(&sNotifier3);
+		pTest3 = OPMalloc<CTestObject>(&sNotifier1);
+		pTest2 = OPMalloc<CTestObject>(&sNotifier2);
+		pTest1 = OPMalloc<CTestObject>(&sNotifier3);
 		pIndex->Put("shnork", pTest3);
 		pIndex->Put("shniqu", Null<CObject>());
 		pIndex->Put("shnerp", pTest2);
@@ -239,12 +239,12 @@ void TestIndexObjectIterateUnsafeNull(void)
 		CObject*						pcObject;
 
 		pRoot = ORoot();
-		pIndex = OMalloc<CIndexObject>();
+		pIndex = OPMalloc<CIndexObject>();
 		pRoot->Add(pIndex);
 
-		pTest3 = OMalloc<CTestObject>(&sNotifier1);
-		pTest2 = OMalloc<CTestObject>(&sNotifier2);
-		pTest1 = OMalloc<CTestObject>(&sNotifier3);
+		pTest3 = OPMalloc<CTestObject>(&sNotifier1);
+		pTest2 = OPMalloc<CTestObject>(&sNotifier2);
+		pTest1 = OPMalloc<CTestObject>(&sNotifier3);
 		pIndex->Put("shnork", pTest3);
 		pIndex->Put("shniqu", Null<CObject>());
 		pIndex->Put("shnerp", pTest2);
@@ -302,12 +302,12 @@ void TestIndexObjectRemove(void)
 		Ptr<CTestObject>			pTest3;
 
 		pRoot = ORoot();
-		pIndex = OMalloc<CIndexObject>();
+		pIndex = OPMalloc<CIndexObject>();
 		pRoot->Add(pIndex);
 
-		pIndex->Put("shnork", OMalloc<CTestObject>(&sNotifier3));
-		pIndex->Put("shnerp", OMalloc<CTestObject>(&sNotifier2));
-		pIndex->Put("booger", OMalloc<CTestObject>(&sNotifier1));
+		pIndex->Put("shnork", OPMalloc<CTestObject>(&sNotifier3));
+		pIndex->Put("shnerp", OPMalloc<CTestObject>(&sNotifier2));
+		pIndex->Put("booger", OPMalloc<CTestObject>(&sNotifier1));
 		AssertSize(3, pIndex->NumElements());
 		AssertSize(6, gcObjects.NumMemoryIndexes());
 
@@ -351,9 +351,9 @@ void TestIndexObjectDetachOnStack(void)
 			CIndexObject			cIndex;
 
 			cIndex.Init();
-			cIndex.Put("shnork", OMalloc<CTestObject>(&sNotifier1));
-			cIndex.Put("shnerp", OMalloc<CTestObject>(&sNotifier2));
-			cIndex.Put("booger", OMalloc<CTestObject>(&sNotifier3));
+			cIndex.Put("shnork", OPMalloc<CTestObject>(&sNotifier1));
+			cIndex.Put("shnerp", OPMalloc<CTestObject>(&sNotifier2));
+			cIndex.Put("booger", OPMalloc<CTestObject>(&sNotifier3));
 			AssertFalse(sNotifier1.bFreed);
 			AssertFalse(sNotifier2.bFreed);
 			AssertFalse(sNotifier3.bFreed);
@@ -398,12 +398,12 @@ void TestIndexObjectGetPointerTos(void)
 		CArrayEmbeddedObjectPtr		apcTos;
 
 		pRoot = ORoot();
-		pIndex = OMalloc<CIndexObject>();
+		pIndex = OPMalloc<CIndexObject>();
 		pRoot->Add(pIndex);
 
-		pTest3 = OMalloc<CTestObject>(&sNotifier1);
-		pTest2 = OMalloc<CTestObject>(&sNotifier2);
-		pTest1 = OMalloc<CTestObject>(&sNotifier3);
+		pTest3 = OPMalloc<CTestObject>(&sNotifier1);
+		pTest2 = OPMalloc<CTestObject>(&sNotifier2);
+		pTest1 = OPMalloc<CTestObject>(&sNotifier3);
 		pIndex->Put("shnork", pTest3);
 		pIndex->Put("shniqu", Null<CObject>());
 		pIndex->Put("shnerp", pTest2);
@@ -445,12 +445,12 @@ void TestIndexObjectPointerFromsHeap(void)
 		Ptr<CTestObject>			pTest3;
 
 		pRoot = ORoot();
-		pIndex = OMalloc<CIndexObject>();
+		pIndex = OPMalloc<CIndexObject>();
 		pRoot->Add(pIndex);
 
-		pTest3 = OMalloc<CTestObject>(&sNotifier1);
-		pTest2 = OMalloc<CTestObject>(&sNotifier2);
-		pTest1 = OMalloc<CTestObject>(&sNotifier3);
+		pTest3 = OPMalloc<CTestObject>(&sNotifier1);
+		pTest2 = OPMalloc<CTestObject>(&sNotifier2);
+		pTest1 = OPMalloc<CTestObject>(&sNotifier3);
 		pIndex->Put("booger", pTest1);
 		pIndex->Put("shnerp", pTest2);
 		pIndex->Put("shnork", pTest3);
@@ -520,9 +520,9 @@ void TestIndexObjectPointerFromsStack(void)
 		gcObjects.ValidateObjectsConsistency();
 
 		cIndex.Init();
-		pTest3 = OMalloc<CTestObject>(&sNotifier1);
-		pTest2 = OMalloc<CTestObject>(&sNotifier2);
-		pTest1 = OMalloc<CTestObject>(&sNotifier3);
+		pTest3 = OPMalloc<CTestObject>(&sNotifier1);
+		pTest2 = OPMalloc<CTestObject>(&sNotifier2);
+		pTest1 = OPMalloc<CTestObject>(&sNotifier3);
 		cIndex.Put("booger", pTest1);
 		cIndex.Put("shnerp", pTest2);
 		cIndex.Put("shnork", pTest3);
@@ -593,8 +593,8 @@ void TestIndexObjectOnStackKillContained(void)
 		CPointer			pGot;
 
 		cIndex.Init();
-		pTest1 = OMalloc<CTestObject>(&sNotifier1);
-		pTest2 = OMalloc<CTestObject>(&sNotifier2);
+		pTest1 = OPMalloc<CTestObject>(&sNotifier1);
+		pTest2 = OPMalloc<CTestObject>(&sNotifier2);
 		cIndex.Put("one", pTest1);
 		cIndex.Put("two", pTest2);
 		AssertSize(2, cIndex.NumElements());
@@ -641,10 +641,10 @@ void TestIndexObjectKillContainedHeap(void)
 		CPointer			pGot;
 
 		pRoot = ORoot();
-		pIndex = OMalloc<CIndexObject>();
+		pIndex = OPMalloc<CIndexObject>();
 		pRoot->Add(pIndex);
-		pTest1 = OMalloc<CTestObject>(&sNotifier1);
-		pTest2 = OMalloc<CTestObject>(&sNotifier2);
+		pTest1 = OPMalloc<CTestObject>(&sNotifier1);
+		pTest2 = OPMalloc<CTestObject>(&sNotifier2);
 		pIndex->Put("one", pTest1);
 		pIndex->Put("two", pTest2);
 		AssertSize(2, pIndex->NumElements());
@@ -692,10 +692,10 @@ void TestIndexObjectKillAllSameObjectTwice(void)
 		Ptr<CTestObject>	pTest2;
 
 		pRoot = ORoot();
-		pIndex = OMalloc<CIndexObject>();
+		pIndex = OPMalloc<CIndexObject>();
 		pRoot->Add(pIndex);
-		pTest1 = OMalloc<CTestObject>(&sNotifier1);
-		pTest2 = OMalloc<CTestObject>(&sNotifier2);
+		pTest1 = OPMalloc<CTestObject>(&sNotifier1);
+		pTest2 = OPMalloc<CTestObject>(&sNotifier2);
 		pIndex->Put("a1", pTest1);
 		pIndex->Put("a2", pTest1);
 		pIndex->Put("b", pTest2);
@@ -735,11 +735,11 @@ void TestIndexObjectPutOverwrite(void)
 		bool						bResult;
 
 		pRoot = ORoot();
-		pIndex = OMalloc<CIndexObject>();
+		pIndex = OPMalloc<CIndexObject>();
 		pRoot->Add(pIndex);
 
-		pTest2 = OMalloc<CTestObject>(&sNotifier2);
-		pTest1 = OMalloc<CTestObject>(&sNotifier1);
+		pTest2 = OPMalloc<CTestObject>(&sNotifier2);
+		pTest1 = OPMalloc<CTestObject>(&sNotifier1);
 		bResult = pIndex->Put("1", pTest2);
 		gcObjects.ValidateObjectsConsistency();
 		AssertTrue(bResult);
@@ -777,10 +777,10 @@ void TestIndexObjectPutSameObjectAgain(void)
 		Ptr<CTestObject>			pObject1;
 		Ptr<CTestObject>			pObject2;
 
-		pIndex = OMalloc<CIndexObject>();
+		pIndex = OPMalloc<CIndexObject>();
 		ORoot()->Add(pIndex);
-		pObject1 = OMalloc<CTestObject>(&sNotifier1);
-		pObject2 = OMalloc<CTestObject>(&sNotifier2);
+		pObject1 = OPMalloc<CTestObject>(&sNotifier1);
+		pObject2 = OPMalloc<CTestObject>(&sNotifier2);
 
 		AssertTrue(pIndex->Put("Key", pObject1));
 		AssertTrue(pIndex->Put("Key", pObject1));
@@ -821,9 +821,9 @@ void TestIndexObjectPutSameObjectFromItsOwnPointer(void)
 		Ptr<CTestObject>			pObject;
 		CTestObject*				pcObject;
 
-		pIndex = OMalloc<CIndexObject>();
+		pIndex = OPMalloc<CIndexObject>();
 		ORoot()->Add(pIndex);
-		pObject = OMalloc<CTestObject>(&sNotifier);
+		pObject = OPMalloc<CTestObject>(&sNotifier);
 		pObject->mpTest = pObject;
 		AssertTrue(pIndex->Put("Key", pObject));
 		pcObject = &pObject;
@@ -870,11 +870,11 @@ void TestIndexObjectSerialisation()
 		CExternalObjectDeserialiser		cDeserialiser;
 		CChunkFileSystemObjectReader 	cReader;
 
-		pObject = OMalloc<CTestObject>();
-		pContainer2 = OMalloc<CPointerContainer>(pObject);
-		pContainer1 = OMalloc<CPointerContainer>(pContainer2);
-		pContainer3 = OMalloc<CPointerContainer>(Null());
-		pIndexObject = ONMalloc<CIndexObject>("Orbis");
+		pObject = OPMalloc<CTestObject>();
+		pContainer2 = OPMalloc<CPointerContainer>(pObject);
+		pContainer1 = OPMalloc<CPointerContainer>(pContainer2);
+		pContainer3 = OPMalloc<CPointerContainer>(Null());
+		pIndexObject = OPNMalloc<CIndexObject>("Orbis");
 		pIndexObject->Put("Hun", pContainer1);
 		pIndexObject->Put("Koya", pContainer2);
 		pIndexObject->Put("Tokka", pContainer3);
@@ -1006,13 +1006,13 @@ void TestIndexObjectMorphInto(void)
 		size						uiRemapped;
 
 		pRoot = ORoot();
-		pIndex1 = OMalloc<CIndexObject>(IKR_Yes);
+		pIndex1 = OPMalloc<CIndexObject>(IKR_Yes);
 		pRoot->Add(pIndex1);
 
-		pTest1 = OMalloc<CTestObject>(&sNotifier1);
-		pTest2 = OMalloc<CTestTriPointerObject>(&sNotifier2);
-		pTest3 = OMalloc<CTestObject>(&sNotifier3);
-		pTest4 = OMalloc<CTestTriPointerObject>(&sNotifier4);
+		pTest1 = OPMalloc<CTestObject>(&sNotifier1);
+		pTest2 = OPMalloc<CTestTriPointerObject>(&sNotifier2);
+		pTest3 = OPMalloc<CTestObject>(&sNotifier3);
+		pTest4 = OPMalloc<CTestTriPointerObject>(&sNotifier4);
 		oid = 1;
 		bResult = pIndex1->Put((uint8*)&oid, sizeof(int64), pTest1);
 		AssertTrue(bResult);
@@ -1034,7 +1034,7 @@ void TestIndexObjectMorphInto(void)
 		Ptr<CTestObjectWithFields>	pTest5;
 		CPointer					pPtr;
 
-		pTest5 = OMalloc<CTestObjectWithFields>();
+		pTest5 = OPMalloc<CTestObjectWithFields>();
 
 		AssertFalse(sNotifier2.bFreed);
 		uiRemapped = pTest2.MorphInto(&pTest5);
@@ -1078,8 +1078,8 @@ void TestIndexObjectEmbeddedOnHeapKill(void)
 		Ptr<CTestObject>			pTest;
 		CTestObject*				pcTest;
 
-		pEmbedded = OMalloc<CTestEmbeddedIndex>(&sFreedNotifier1);
-		pTest = OMalloc<CTestObject>(&sFreedNotifier2);
+		pEmbedded = OPMalloc<CTestEmbeddedIndex>(&sFreedNotifier1);
+		pTest = OPMalloc<CTestObject>(&sFreedNotifier2);
 		pEmbedded->mcIndex.Put("1", pTest);
 		pEmbedded->mcIndex.Put("2", pTest);
 
@@ -1117,7 +1117,7 @@ void TestIndexObjectEmbeddedOnStackKill(void)
 		CTestObject*			pcTest;
 
 		cEmbedded.Init(&sFreedNotifier1);
-		pTest = OMalloc<CTestObject>(&sFreedNotifier2);
+		pTest = OPMalloc<CTestObject>(&sFreedNotifier2);
 		cEmbedded.mcIndex.Put("1", pTest);
 		cEmbedded.mcIndex.Put("2", pTest);
 
@@ -1157,9 +1157,9 @@ void TestIndexObjectEmbeddedInObjectsKill(void)
 	Ptr<CRoot>					pRoot;
 
 	pRoot = ORoot();
-	pEmbedded = OMalloc<CTestEmbeddedIndex>(&sFreedNotifier1);
+	pEmbedded = OPMalloc<CTestEmbeddedIndex>(&sFreedNotifier1);
 	pRoot->Add(pEmbedded);
-	pTest = OMalloc<CTestObject>(&sFreedNotifier2);
+	pTest = OPMalloc<CTestObject>(&sFreedNotifier2);
 	pEmbedded->mcIndex.Put("1", pTest);
 	pEmbedded->mcIndex.Put("2", pTest);
 
@@ -1207,14 +1207,14 @@ void TestIndexObjectMemberLocations(void)
 
 		ORoot();
 		uiRootOnly = gcObjects.NumMemoryIndexes();
-		pIndex = OMalloc<CIndexObject>();
+		pIndex = OPMalloc<CIndexObject>();
 		ORoot()->Add(pIndex);
 		for (i = 0; i < 100; i++)
 		{
 			sprintf(szKey, "k%i", (int)i);
-			pIndex->Put(szKey, OMalloc<CTestObject>());
+			pIndex->Put(szKey, OPMalloc<CTestObject>());
 		}
-		pMember = OMalloc<CTestObject>();
+		pMember = OPMalloc<CTestObject>();
 		pIndex->Put("Shared1", pMember);
 		pIndex->Put("Shared2", pMember);
 		pIndex->Put("Shared3", pMember);
@@ -1230,7 +1230,7 @@ void TestIndexObjectMemberLocations(void)
 		ValidateObjectsCapturingErrors(szErrors, sizeof(szErrors));
 		AssertString("", szErrors);
 
-		pIndex->Put("k20", OMalloc<CTestObject>());
+		pIndex->Put("k20", OPMalloc<CTestObject>());
 		pIndex->Put("k21", pIndex->Get("k22"));
 		AssertTrue(pIndex->Remove("k30"));
 		AssertSize(101, pIndex->NumElements());
@@ -1272,8 +1272,8 @@ void TestIndexObjectTypedGet(void)
 		size						uiKeySize;
 		size						uiCount;
 
-		pIndex = OMalloc<CIndexObject>();
-		pObject = OMalloc<CTestObject>();
+		pIndex = OPMalloc<CIndexObject>();
+		pObject = OPMalloc<CTestObject>();
 		pObject->mi = 7;
 		pIndex->Put("A", pObject);
 		pIndex->Put((uint8*)"B", 1, pObject);

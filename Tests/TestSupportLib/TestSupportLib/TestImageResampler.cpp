@@ -25,7 +25,7 @@
 //////////////////////////////////////////////////////////////////////////
 Ptr<CImage> MakeResampleDest(Ptr<CImage> pcSource, uint32 uiWidth, uint32 uiHeight)
 {
-	return OMalloc<CImage>(uiWidth, uiHeight, pcSource);
+	return OPMalloc<CImage>(uiWidth, uiHeight, pcSource);
 }
 
 
@@ -97,7 +97,7 @@ void TestImageResampleBilinearDouble(void)
 	int32	aiDest[16];
 	int32	aiRow[4];
 
-	Ptr<CImage> pcSource = OMalloc<CImage>(2, 1, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	Ptr<CImage> pcSource = OPMalloc<CImage>(2, 1, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
 	SetResampleIntegers(pcSource, 0, aiSource);
 	Ptr<CImage> pcDest = MakeResampleDest(pcSource, 4, 1);
 	AssertTrue(ResampleBilinear(pcSource, pcDest));
@@ -107,7 +107,7 @@ void TestImageResampleBilinearDouble(void)
 	AssertInt((int32)75, aiRow[2]);
 	AssertInt((int32)100, aiRow[3]);
 
-	pcSource = OMalloc<CImage>(2, 2, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	pcSource = OPMalloc<CImage>(2, 2, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
 	SetResampleIntegers(pcSource, 0, aiSource);
 	pcDest = MakeResampleDest(pcSource, 4, 4);
 	AssertTrue(ResampleBilinear(pcSource, pcDest));
@@ -145,7 +145,7 @@ void TestImageResampleBilinearHalve(void)
 							 102, 104, 202, 203 };
 	int32	aiDest[4];
 
-	Ptr<CImage> pcSource = OMalloc<CImage>(4, 4, PT_uint16, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	Ptr<CImage> pcSource = OPMalloc<CImage>(4, 4, PT_uint16, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
 	SetResampleIntegers(pcSource, 0, aiSource);
 	Ptr<CImage> pcDest = MakeResampleDest(pcSource, 2, 2);
 	AssertTrue(ResampleBilinear(pcSource, pcDest));
@@ -173,7 +173,7 @@ void TestImageResampleBilinearFlat(void)
 	size	c;
 	int32	aiValues[3] = { 17, 200, 255 };
 
-	Ptr<CImage> pcSource = OMalloc<CImage>(7, 5, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	Ptr<CImage> pcSource = OPMalloc<CImage>(7, 5, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	pai = (int32*)malloc(sizeof(int32) * 13 * 3);
 	for (c = 0; c < 3; c++)
 	{
@@ -229,13 +229,13 @@ void TestImageResampleBilinearMatchesFloat(void)
 		afSource[i] = (float64)aiSource[i];
 	}
 
-	Ptr<CImage> pcSource = OMalloc<CImage>(13, 7, PT_uint16, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	Ptr<CImage> pcSource = OPMalloc<CImage>(13, 7, PT_uint16, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
 	SetResampleIntegers(pcSource, 0, aiSource);
 	Ptr<CImage> pcDest = MakeResampleDest(pcSource, 29, 17);
 	AssertTrue(ResampleBilinear(pcSource, pcDest));
 	GetResampleIntegers(pcDest, 0, aiDest);
 
-	Ptr<CImage> pcFloatSource = OMalloc<CImage>(13, 7, PT_float64, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	Ptr<CImage> pcFloatSource = OPMalloc<CImage>(13, 7, PT_float64, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
 	SetResampleFloats(pcFloatSource, 0, afSource);
 	Ptr<CImage> pcFloatDest = MakeResampleDest(pcFloatSource, 29, 17);
 	AssertTrue(ResampleBilinear(pcFloatSource, pcFloatDest));
@@ -277,7 +277,7 @@ void TestImageResampleBilinearNybbles(void)
 	int32	aiBlue[2] = { 6, 6 };
 	int32	aiRow[4];
 
-	Ptr<CImage> pcSource = OMalloc<CImage>(2, 1, PT_nybble, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	Ptr<CImage> pcSource = OPMalloc<CImage>(2, 1, PT_nybble, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	SetResampleIntegers(pcSource, 0, aiRed);
 	SetResampleIntegers(pcSource, 1, aiGreen);
 	SetResampleIntegers(pcSource, 2, aiBlue);
@@ -312,7 +312,7 @@ void TestImageResampleBilinearFloat(void)
 	float64	afSource[2] = { 0.0, 1.0 };
 	float64	afRow[4];
 
-	Ptr<CImage> pcSource = OMalloc<CImage>(2, 1, PT_float32, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	Ptr<CImage> pcSource = OPMalloc<CImage>(2, 1, PT_float32, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
 	SetResampleFloats(pcSource, 0, afSource);
 	Ptr<CImage> pcDest = MakeResampleDest(pcSource, 4, 1);
 	AssertTrue(ResampleBilinear(pcSource, pcDest));
@@ -340,7 +340,7 @@ void TestImageResampleBoxHalve(void)
 							 102, 104, 202, 203 };
 	int32	aiDest[4];
 
-	Ptr<CImage> pcSource = OMalloc<CImage>(4, 4, PT_uint16, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	Ptr<CImage> pcSource = OPMalloc<CImage>(4, 4, PT_uint16, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
 	SetResampleIntegers(pcSource, 0, aiSource);
 	Ptr<CImage> pcDest = MakeResampleDest(pcSource, 2, 2);
 	AssertTrue(ResampleBox(pcSource, pcDest));
@@ -375,7 +375,7 @@ void TestImageResampleBoxEighth(void)
 	{
 		afSource[i] = (float64)((i * 7919 + 13) % 1000);
 	}
-	Ptr<CImage> pcSource = OMalloc<CImage>(24, 16, PT_float64, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	Ptr<CImage> pcSource = OPMalloc<CImage>(24, 16, PT_float64, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
 	SetResampleFloats(pcSource, 0, afSource);
 	Ptr<CImage> pcDest = MakeResampleDest(pcSource, 3, 2);
 	AssertTrue(ResampleBox(pcSource, pcDest));
@@ -411,7 +411,7 @@ void TestImageResampleBoxThirds(void)
 	float64	afSource[3] = { 0.0, 30.0, 60.0 };
 	float64	afDest[2];
 
-	Ptr<CImage> pcSource = OMalloc<CImage>(3, 1, PT_float32, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	Ptr<CImage> pcSource = OPMalloc<CImage>(3, 1, PT_float32, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
 	SetResampleFloats(pcSource, 0, afSource);
 	Ptr<CImage> pcDest = MakeResampleDest(pcSource, 2, 1);
 	AssertTrue(ResampleBox(pcSource, pcDest));
@@ -440,7 +440,7 @@ void TestImageResampleBoxFlat(void)
 	int				i;
 	int				iMismatches;
 
-	Ptr<CImage> pcSource = OMalloc<CImage>(7, 5, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	Ptr<CImage> pcSource = OPMalloc<CImage>(7, 5, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	for (c = 0; c < 4; c++)
 	{
 		for (i = 0; i < 7 * 5; i++)
@@ -508,7 +508,7 @@ void TestImageResampleBicubicRamp(void)
 		}
 	}
 
-	Ptr<CImage> pcSource = OMalloc<CImage>(10, 3, PT_float64, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	Ptr<CImage> pcSource = OPMalloc<CImage>(10, 3, PT_float64, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
 	SetResampleFloats(pcSource, 0, afSource);
 	Ptr<CImage> pcDest = MakeResampleDest(pcSource, 25, 3);
 	AssertTrue(ResampleBicubic(pcSource, pcDest));
@@ -554,7 +554,7 @@ void TestImageResampleBicubicOvershoot(void)
 	float64	fMinimum;
 	float64	fMaximum;
 
-	Ptr<CImage> pcSource = OMalloc<CImage>(4, 1, PT_float32, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	Ptr<CImage> pcSource = OPMalloc<CImage>(4, 1, PT_float32, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
 	SetResampleFloats(pcSource, 0, afSource);
 	Ptr<CImage> pcDest = MakeResampleDest(pcSource, 8, 1);
 	AssertTrue(ResampleBicubic(pcSource, pcDest));
@@ -569,7 +569,7 @@ void TestImageResampleBicubicOvershoot(void)
 	AssertTrue(fMinimum < -0.01);
 	AssertTrue(fMaximum > 1.01);
 
-	pcSource = OMalloc<CImage>(4, 1, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	pcSource = OPMalloc<CImage>(4, 1, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
 	SetResampleIntegers(pcSource, 0, aiSource);
 	pcDest = MakeResampleDest(pcSource, 8, 1);
 	AssertTrue(ResampleBicubic(pcSource, pcDest));
@@ -610,7 +610,7 @@ float64 ResampledWaveError(EImageResample eResample)
 			afSource[y * 16 + x] = 0.5 + 0.4 * sin(2.0 * TEST_IMAGE_RESAMPLER_PI * (x + 0.5) / 8.0) * cos(2.0 * TEST_IMAGE_RESAMPLER_PI * (y + 0.5) / 16.0);
 		}
 	}
-	Ptr<CImage> pcSource = OMalloc<CImage>(16, 16, PT_float64, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	Ptr<CImage> pcSource = OPMalloc<CImage>(16, 16, PT_float64, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
 	SetResampleFloats(pcSource, 0, afSource);
 
 	cResampler.Init(eResample, 64, 64);
@@ -674,7 +674,7 @@ void TestImageResamplerModify(void)
 	{
 		aiSource[i] = ((int32)i * 37) & 0xFF;
 	}
-	Ptr<CImage> pcSource = OMalloc<CImage>(6, 4, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	Ptr<CImage> pcSource = OPMalloc<CImage>(6, 4, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	for (i = 0; i < 4; i++)
 	{
 		SetResampleIntegers(pcSource, i, aiSource);
@@ -754,7 +754,7 @@ void TestImageResampleSmartSmooth(void)
 	{
 		afSource[i] = 0.2 + (i % 9) * 0.03 + (i / 9) * 0.05;
 	}
-	Ptr<CImage> pcSource = OMalloc<CImage>(9, 6, PT_float64, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	Ptr<CImage> pcSource = OPMalloc<CImage>(9, 6, PT_float64, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
 	SetResampleFloats(pcSource, 0, afSource);
 
 	Ptr<CImage> pcSmart = MakeResampleDest(pcSource, 20, 11);
@@ -796,7 +796,7 @@ void TestImageResampleSmartEdge(void)
 	int		y;
 	int		iMismatches;
 
-	Ptr<CImage> pcSource = OMalloc<CImage>(4, 4, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	Ptr<CImage> pcSource = OPMalloc<CImage>(4, 4, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
 	SetResampleIntegers(pcSource, 0, aiSource);
 	Ptr<CImage> pcSmart = MakeResampleDest(pcSource, 16, 16);
 	AssertTrue(ResampleSmart(pcSource, pcSmart));
@@ -886,7 +886,7 @@ void TestImageResampleSmartStaircase(void)
 			aiSource[y * 8 + x] = x <= y ? 255 : 0;
 		}
 	}
-	Ptr<CImage> pcSource = OMalloc<CImage>(8, 8, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	Ptr<CImage> pcSource = OPMalloc<CImage>(8, 8, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
 	SetResampleIntegers(pcSource, 0, aiSource);
 
 	cResampler.Init(IR_Smart, 32, 32);
@@ -928,7 +928,7 @@ void TestImageResampleSmartLonePixel(void)
 		aiSource[i] = 0;
 	}
 	aiSource[12] = 255;
-	Ptr<CImage> pcSource = OMalloc<CImage>(5, 5, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	Ptr<CImage> pcSource = OPMalloc<CImage>(5, 5, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
 	SetResampleIntegers(pcSource, 0, aiSource);
 	Ptr<CImage> pcSmart = MakeResampleDest(pcSource, 20, 20);
 	AssertTrue(ResampleSmart(pcSource, pcSmart));
@@ -976,7 +976,7 @@ void TestImageResampleSmartColours(void)
 	int32	aiSame[2] = { 100, 100 };
 	int32	aiRow[4];
 
-	Ptr<CImage> pcSource = OMalloc<CImage>(2, 1, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	Ptr<CImage> pcSource = OPMalloc<CImage>(2, 1, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	SetResampleIntegers(pcSource, 0, aiRed);
 	SetResampleIntegers(pcSource, 1, aiGreen);
 	SetResampleIntegers(pcSource, 2, aiBlue);
@@ -1017,7 +1017,7 @@ void TestImageResampleSmartOpacity(void)
 	int32	aiOpacity[2] = { 255, 0 };
 	int32	aiRow[4];
 
-	Ptr<CImage> pcSource = OMalloc<CImage>(2, 1, PT_uint8, IMAGE_DIFFUSE_GREY, IMAGE_OPACITY, CHANNEL_STOP);
+	Ptr<CImage> pcSource = OPMalloc<CImage>(2, 1, PT_uint8, IMAGE_DIFFUSE_GREY, IMAGE_OPACITY, CHANNEL_STOP);
 	SetResampleIntegers(pcSource, 0, aiGrey);
 	SetResampleIntegers(pcSource, 1, aiOpacity);
 	Ptr<CImage> pcDest = MakeResampleDest(pcSource, 4, 1);

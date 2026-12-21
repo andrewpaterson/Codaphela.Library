@@ -59,28 +59,28 @@ public:
 		bPressEscape = false;
 		pOwner = pOwnerWindow;
 
-		pDialog = OMallocHeldByRoot<CWindow>("Test Dialog", pcFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x2B, 0x2D, 0x30)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pDialog = OTMallocHeldByRoot<CWindow>("Test Dialog", pcFactory, pTick, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x2B, 0x2D, 0x30)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pDialog->SetWindowSize(240, 140);
 		pFont = GenerateMenuFont(pDialog);
 		pTheme = CJewelTheme::CreateDarkTheme(pDialog, pFont);
 
-		pGrid = OMalloc<CGridContainer>(pDialog);
+		pGrid = OTMalloc<CGridContainer>(pDialog);
 		pDialog->SetContainer(pGrid);
-		pName = OMalloc<CTextField>(pDialog, pTheme, "Clock");
+		pName = OTMalloc<CTextField>(pDialog, pTheme, "Clock");
 		pName->SetColumns(12);
 		pName->SetAlignment(CSH_Stretch, CSV_Center);
 		pGrid->AddComponent(pName, 0, 0, 1, 1, 1, 0);
-		pInverse = OMalloc<CCheckBox>(pDialog, pTheme, "Inverse Out");
+		pInverse = OTMalloc<CCheckBox>(pDialog, pTheme, "Inverse Out");
 		pInverse->SetAlignment(CSH_Left, CSV_Center);
 		pGrid->AddComponent(pInverse, 0, 1, 1, 1, 1, 0);
 
-		pOK = OMalloc<CButton>(pDialog, pTheme, "OK");
-		pCancel = OMalloc<CButton>(pDialog, pTheme, "Cancel");
+		pOK = OTMalloc<CButton>(pDialog, pTheme, "OK");
+		pCancel = OTMalloc<CButton>(pDialog, pTheme, "Cancel");
 		pOK->GetClickEvent()->Add(this, &CTestDialog::Clicked);
 		pCancel->GetClickEvent()->Add(this, &CTestDialog::Clicked);
 		pDialog->SetDefaultButton(pOK);
 		pDialog->SetCancelButton(pCancel);
-		pBar = OMalloc<CButtonBar>(pDialog);
+		pBar = OTMalloc<CButtonBar>(pDialog);
 		pBar->SetAlignment(CSH_Stretch, CSV_Bottom);
 		pBar->AddComponent(pOK);
 		pBar->AddComponent(pCancel);
@@ -201,10 +201,10 @@ void TestDialogModal(void)
 		CTestDialog					cDialog;
 		CChars						szExpectedDirectory;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, szDirectory);
-		pTick = OMalloc<CScriptFramesTick>(DialogOwnerFrames, &cDialog);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Dialog Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x1E, 0x1F, 0x22)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pDialogTick = OMalloc<CScriptFramesTick>(DialogFrames, &cDialog);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, szDirectory);
+		pTick = OTMalloc<CScriptFramesTick>(DialogOwnerFrames, &cDialog);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Dialog Owner", &pNativeFactory, pTick, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x1E, 0x1F, 0x22)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pDialogTick = OTMalloc<CScriptFramesTick>(DialogFrames, &cDialog);
 		cDialog.Init(pTestWindow, &pNativeFactory, pDialogTick);
 
 		pTestWindow->Show();
@@ -275,8 +275,8 @@ bool DialogTabOwnerFrames(Ptr<CWindow> pWindow, int32 iFrame, void* pvContext)
 	{
 		//Not in a dialog: tab doesn't move the keys around the main window.
 		AssertFalse(pWindow->IsModal());
-		pcDialog->pOwnerOther = OMalloc<CCheckBox>(pWindow, CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow)), "Other");
-		pcDialog->pOwnerGrid = OMalloc<CGridContainer>(pWindow);
+		pcDialog->pOwnerOther = OTMalloc<CCheckBox>(pWindow, CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow)), "Other");
+		pcDialog->pOwnerGrid = OTMalloc<CGridContainer>(pWindow);
 		pWindow->SetContainer(pcDialog->pOwnerGrid);
 		pcDialog->pOwnerGrid->AddComponent(pcDialog->pOwnerOther, 0, 0, 1, 1, 1, 1);
 		pWindow->Layout();
@@ -301,10 +301,10 @@ void TestDialogTab(void)
 		Ptr<CScriptFramesTick>		pDialogTick;
 		CTestDialog					cDialog;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTick = OMalloc<CScriptFramesTick>(DialogTabOwnerFrames, &cDialog);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Dialog Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x1E, 0x1F, 0x22)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pDialogTick = OMalloc<CScriptFramesTick>(DialogTabFrames, &cDialog);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CScriptFramesTick>(DialogTabOwnerFrames, &cDialog);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Dialog Owner", &pNativeFactory, pTick, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x1E, 0x1F, 0x22)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pDialogTick = OTMalloc<CScriptFramesTick>(DialogTabFrames, &cDialog);
 		cDialog.Init(pTestWindow, &pNativeFactory, pDialogTick);
 
 		pTestWindow->Show();
@@ -352,8 +352,8 @@ void TestWindowCloseApprover(void)
 		CPointer			pNull;
 		CTestCloseApprover	cApprover;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 100, 50, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Close Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 100, 50, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Close Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		AssertTrue(pTestWindow->ApproveClose());
 		cApprover.mbAllow = false;
@@ -429,8 +429,8 @@ void TestWindowPost(void)
 		CTestPostCanceller	cCanceller;
 		int64				iNow;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 100, 50, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Post Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 100, 50, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Post Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		cPosted.miFirst = 0;
 		cPosted.miSecond = 0;
 		cPosted.mpcWindow = &pTestWindow;
@@ -564,9 +564,9 @@ void TestWindowMoveLoop(void)
 		cTest.cPosted.miSecond = 0;
 		cTest.iTicks = 0;
 		cTest.bDone = false;
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 100, 50, (char*)NULL);
-		pTick = OMalloc<CScriptFramesTick>(MoveLoopFrames, &cTest);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Move Loop Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 100, 50, (char*)NULL);
+		pTick = OTMalloc<CScriptFramesTick>(MoveLoopFrames, &cTest);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Move Loop Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		cTest.cPosted.mpcWindow = &pTestWindow;
 
 		pTestWindow->Show();
@@ -631,12 +631,12 @@ void TestDialogButtons(void)
 		Ptr<CTestDialogParts>	pDialog;
 		CPointer				pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Dialog Owner", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Dialog Owner", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		InitTestDialogLook(&sLook, pTheme);
 
-		pDialog = OMallocHeldByRoot<CTestDialogParts>(pTestWindow, &sLook, "Buttons");
+		pDialog = OTMallocHeldByRoot<CTestDialogParts>(pTestWindow, &sLook, "Buttons");
 		AssertTrue(pDialog->IsShown(pDialog->GetOK()));
 		AssertTrue(pDialog->IsShown(pDialog->GetCancel()));
 		AssertTrue(pDialog->GetExtra().IsNull());
@@ -752,7 +752,7 @@ bool MessageDialogOwnerFrames(Ptr<CWindow> pWindow, int32 iFrame, void* pvContex
 	pcTest = (CTestMessageDialog*)pvContext;
 
 	//Save, Don't Save and Cancel; the extra button's answer.
-	pcTest->pMessage = OMallocHeldByRoot<CTestMessageDialogParts>(pWindow, &pcTest->sLook, "Save Changes", "Save changes to the following files?");
+	pcTest->pMessage = OTMallocHeldByRoot<CTestMessageDialogParts>(pWindow, &pcTest->sLook, "Save Changes", "Save changes to the following files?");
 	pcTest->pMessage->AddItem("First.cpp");
 	pcTest->pMessage->AddItem("Second.cpp");
 	pcTest->pMessage->GetDialog()->SetOKCaption("Save");
@@ -766,7 +766,7 @@ bool MessageDialogOwnerFrames(Ptr<CWindow> pWindow, int32 iFrame, void* pvContex
 
 	//A long list shows the most it can and scrolls.
 	ORoot()->Remove(pcTest->pMessage);
-	pcTest->pMessage = OMallocHeldByRoot<CTestMessageDialogParts>(pWindow, &pcTest->sLook, "Files", "These files:\nare many.");
+	pcTest->pMessage = OTMallocHeldByRoot<CTestMessageDialogParts>(pWindow, &pcTest->sLook, "Files", "These files:\nare many.");
 	for (i = 0; i < MESSAGE_DIALOG_MAX_ITEMS + 5; i++)
 	{
 		sprintf(szItem, "File%d.cpp", i);
@@ -779,7 +779,7 @@ bool MessageDialogOwnerFrames(Ptr<CWindow> pWindow, int32 iFrame, void* pvContex
 
 	//Only OK, no list.
 	ORoot()->Remove(pcTest->pMessage);
-	pcTest->pMessage = OMallocHeldByRoot<CTestMessageDialogParts>(pWindow, &pcTest->sLook, "Note", "Nothing to do.");
+	pcTest->pMessage = OTMallocHeldByRoot<CTestMessageDialogParts>(pWindow, &pcTest->sLook, "Note", "Nothing to do.");
 	pcTest->pMessage->GetDialog()->SetCancelCaption(NULL);
 	AssertTrue(pcTest->pMessage->GetItemsPane().IsNull());
 	pcTest->pMessage->GetDialog()->SetTicker(pcTest, &CTestMessageDialog::Answer);
@@ -804,9 +804,9 @@ void TestMessageDialog(void)
 		Ptr<CScriptFramesTick>		pTick;
 		CTestMessageDialog			cTest;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTick = OMalloc<CScriptFramesTick>(MessageDialogOwnerFrames, &cTest);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Message Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CScriptFramesTick>(MessageDialogOwnerFrames, &cTest);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Message Owner", &pNativeFactory, pTick, OTMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		cTest.pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		InitTestDialogLook(&cTest.sLook, cTest.pTheme);
 
@@ -874,7 +874,7 @@ public:
 		{
 			ORoot()->Remove(pProgress);
 		}
-		pProgress = OMallocHeldByRoot<CProgressDialog>(pOwner, &sLook, "Working", "Starting");
+		pProgress = OTMallocHeldByRoot<CProgressDialog>(pOwner, &sLook, "Working", "Starting");
 		pProgress->SetTicker(this, &CTestProgressDialog::Tick);
 		return pProgress->Show();
 	}
@@ -932,9 +932,9 @@ void TestProgressDialog(void)
 		Ptr<CScriptFramesTick>		pTick;
 		CTestProgressDialog			cTest;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTick = OMalloc<CScriptFramesTick>(ProgressDialogOwnerFrames, &cTest);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Progress Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CScriptFramesTick>(ProgressDialogOwnerFrames, &cTest);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Progress Owner", &pNativeFactory, pTick, OTMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		cTest.pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		InitTestDialogLook(&cTest.sLook, cTest.pTheme);
 
@@ -1067,24 +1067,24 @@ void TestDialogShownFromInput(void)
 		Ptr<CGridContainer>			pGrid;
 		CTestShownFrom				cTest;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTick = OMalloc<CScriptFramesTick>(ShownFromOwnerFrames, &cTest);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Shown From Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CScriptFramesTick>(ShownFromOwnerFrames, &cTest);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Shown From Owner", &pNativeFactory, pTick, OTMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		cTest.pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		InitTestDialogLook(&cTest.sLook, cTest.pTheme);
 		cTest.iShown = 0;
 
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
-		cTest.pButton = OMalloc<CButton>(pTestWindow, cTest.pTheme, "Show");
+		cTest.pButton = OTMalloc<CButton>(pTestWindow, cTest.pTheme, "Show");
 		cTest.pButton->GetClickEvent()->Add(&cTest, &CTestShownFrom::ButtonClicked);
 		pGrid->AddComponent(cTest.pButton, 0, 0, 1, 1, 1, 1);
 
-		cTest.pDialog = OMallocHeldByRoot<CDialog>(pTestWindow, &cTest.sLook, "Shown From Input");
+		cTest.pDialog = OTMallocHeldByRoot<CDialog>(pTestWindow, &cTest.sLook, "Shown From Input");
 		cTest.pDialog->SetTicker(&cTest, &CTestShownFrom::CloseDialog);
-		cTest.pOuter = OMallocHeldByRoot<CDialog>(pTestWindow, &cTest.sLook, "Outer");
+		cTest.pOuter = OTMallocHeldByRoot<CDialog>(pTestWindow, &cTest.sLook, "Outer");
 		cTest.pOuter->SetTicker(&cTest, &CTestShownFrom::OuterTicked);
-		cTest.pInner = OMallocHeldByRoot<CDialog>(pTestWindow, &cTest.sLook, "Inner");
+		cTest.pInner = OTMallocHeldByRoot<CDialog>(pTestWindow, &cTest.sLook, "Inner");
 		cTest.pInner->SetOwner(cTest.pOuter->GetWindow());
 		cTest.pInner->SetTicker(&cTest, &CTestShownFrom::InnerTicked);
 
@@ -1167,18 +1167,18 @@ void TestDialogWatched(void)
 		Ptr<CScriptFramesTick>		pTick;
 		CTestWatched				cTest;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTick = OMalloc<CScriptFramesTick>(WatchedOwnerFrames, &cTest);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Watched Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CScriptFramesTick>(WatchedOwnerFrames, &cTest);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Watched Owner", &pNativeFactory, pTick, OTMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		cTest.pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		InitTestDialogLook(&cTest.sLook, cTest.pTheme);
 		AssertNull(cTest.sLook.pcWatcher);
 		cTest.sLook.pcWatcher = &cTest;
 		cTest.szLog.Init();
 
-		cTest.pOuter = OMallocHeldByRoot<CDialog>(pTestWindow, &cTest.sLook, "Outer");
+		cTest.pOuter = OTMallocHeldByRoot<CDialog>(pTestWindow, &cTest.sLook, "Outer");
 		cTest.pOuter->SetTicker(&cTest, &CTestWatched::OuterTicked);
-		cTest.pInner = OMallocHeldByRoot<CDialog>(pTestWindow, &cTest.sLook, "Inner");
+		cTest.pInner = OTMallocHeldByRoot<CDialog>(pTestWindow, &cTest.sLook, "Inner");
 		cTest.pInner->SetOwner(cTest.pOuter->GetWindow());
 		cTest.pInner->SetTicker(&cTest, &CTestWatched::InnerTicked);
 
@@ -1285,7 +1285,7 @@ bool DialogFitOwnerFrames(Ptr<CWindow> pWindow, int32 iFrame, void* pvContext)
 		return false;
 	}
 	pcTest = (CTestDialogFit*)pvContext;
-	pcTest->pDialog = OMallocHeldByRoot<CDialog>(pWindow, &pcTest->sLook, "Fit");
+	pcTest->pDialog = OTMallocHeldByRoot<CDialog>(pWindow, &pcTest->sLook, "Fit");
 	pcTest->pDialog->AddTextField("First", "");
 	pcTest->pDialog->Fit();
 	AssertFalse(pcTest->pDialog->GetWindow()->IsShown());
@@ -1321,9 +1321,9 @@ void TestDialogFit(void)
 		Ptr<CScriptFramesTick>	pTick;
 		CTestDialogFit			cTest;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 800, 600, (char*)NULL);
-		pTick = OMalloc<CScriptFramesTick>(DialogFitOwnerFrames, &cTest);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Fit Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 800, 600, (char*)NULL);
+		pTick = OTMalloc<CScriptFramesTick>(DialogFitOwnerFrames, &cTest);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Fit Owner", &pNativeFactory, pTick, OTMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		cTest.pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		InitTestDialogLook(&cTest.sLook, cTest.pTheme);
 

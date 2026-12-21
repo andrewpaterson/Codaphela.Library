@@ -87,15 +87,15 @@ void CKeyCaptureDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, CKeyCaptu
 	PreInit();
 	mpcDescriber = pcDescriber;
 	mpcCommand = pcCommand;
-	OMallocHeld<CDialog>(mpDialog, pOwner, psLook, "Add Shortcut");
-	OMallocHeld<CKeyCaptureField>(mpField, mpDialog->GetWindow(), psLook->pcTheme);
+	OTMallocHeld<CDialog>(mpDialog, pOwner, psLook, "Add Shortcut");
+	OTMallocHeld<CKeyCaptureField>(mpField, mpDialog->GetWindow(), psLook->pcTheme);
 	mpField->SetAlignment(CSH_Stretch, CSV_Center);
-	OMallocHeld<CLabel>(mpMessage, mpDialog->GetWindow(), psLook->pcTheme->GetFont(), "Press the keys.");
+	OTMallocHeld<CLabel>(mpMessage, mpDialog->GetWindow(), psLook->pcTheme->GetFont(), "Press the keys.");
 	mpMessage->SetAlignment(CSH_Left, CSV_Center);
 	mpDialog->AddEditor("Shortcut", mpField);
 	if (pcCommand->NumContexts() > 1)
 	{
-		OMallocHeld<CComboBox>(mpWhere, mpDialog->GetWindow(), psLook->pcTheme);
+		OTMallocHeld<CComboBox>(mpWhere, mpDialog->GetWindow(), psLook->pcTheme);
 		for (i = 0; i < pcCommand->NumContexts(); i++)
 		{
 			mpWhere->AddItem(GetContextCaption(pcCommand->GetContext(i)));
@@ -391,30 +391,30 @@ Ptr<CComponent> CKeymapPage::CreateBody(void)
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
 
-	OMallocHeld<CTextField>(mpFilter, pWindow, psLook->pcTheme, "");
+	OTMallocHeld<CTextField>(mpFilter, pWindow, psLook->pcTheme, "");
 	mpFilter->SetAlignment(CSH_Stretch, CSV_Center);
 
 	sInsets.Init(0, 0);
-	OMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
-	mpList->SetHighlightDraws(OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
+	OTMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
+	mpList->SetHighlightDraws(OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
 	mpList->SetAlignment(CSH_Stretch, CSV_Top);
 	mpList->SetDoubleClickActivates(true);
-	OMallocHeld<CScrollPane>(mpScrollPane, pWindow, psLook->pcTheme);
+	OTMallocHeld<CScrollPane>(mpScrollPane, pWindow, psLook->pcTheme);
 	mpScrollPane->SetContent(mpList);
 	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	pButtons = OMalloc<CGridContainer>(pWindow);
+	pButtons = OTMalloc<CGridContainer>(pWindow);
 	pButtons->SetAlignment(CSH_Stretch, CSV_Top);
 	mpAdd = CreateButton(pButtons, 0, "Add Shortcut...");
 	mpRemove = CreateButton(pButtons, 2, "Remove");
 	mpReset = CreateButton(pButtons, 4, "Reset");
 	mpResetAll = CreateButton(pButtons, 6, "Reset All");
-	pButtons->AddComponent(OMalloc<CFillContainer>(pWindow), 7, 0, 1, 1, 1, 0);  //Keeps the buttons on the left.
+	pButtons->AddComponent(OTMalloc<CFillContainer>(pWindow), 7, 0, 1, 1, 1, 0);  //Keeps the buttons on the left.
 
-	OMallocHeld<CLabel>(mpStatus, pWindow, psLook->pcTheme->GetFont(), "");
+	OTMallocHeld<CLabel>(mpStatus, pWindow, psLook->pcTheme->GetFont(), "");
 	mpStatus->SetAlignment(CSH_Left, CSV_Center);
 
-	pBody = OMalloc<CGridContainer>(pWindow);
+	pBody = OTMalloc<CGridContainer>(pWindow);
 	pBody->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pBody->AddComponent(mpFilter, 0, 0, 1, 1, 1, 0);
 	pBody->AddGap(0, 1, 1, KEYMAP_GAP);
@@ -436,7 +436,7 @@ Ptr<CButton> CKeymapPage::CreateButton(Ptr<CGridContainer> pButtons, int32 iColu
 {
 	Ptr<CButton>	pButton;
 
-	pButton = OMalloc<CButton>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, szCaption);
+	pButton = OTMalloc<CButton>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, szCaption);
 	pButton->SetAlignment(CSH_Left, CSV_Center);
 	pButtons->AddComponent(pButton, iColumn, 0);
 	pButtons->AddGap(iColumn + 1, 0, KEYMAP_GAP, 1);
@@ -540,7 +540,7 @@ void CKeymapPage::ShowList(void)
 		if ((szGroup == NULL) || (StringCompare(szGroup, GetGroupCaption(psRow->pcCommand)) != 0))
 		{
 			szGroup = GetGroupCaption(psRow->pcCommand);
-			pLabel = OMalloc<CLabel>(pWindow, psLook->pcDimFont, szGroup);
+			pLabel = OTMalloc<CLabel>(pWindow, psLook->pcDimFont, szGroup);
 			pLabel->SetAlignment(CSH_Left, CSV_Center);
 			iListRow = mpList->AddRow(false);
 			mpList->AddToRow(iListRow, pLabel, 0, 2, 1);
@@ -550,11 +550,11 @@ void CKeymapPage::ShowList(void)
 		szCaption.Init(psRow->pcCommand->GetCaption());
 		szKeys.Init();
 		ShowKeys(i, &szKeys);
-		pLabel = OMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), szCaption.Text());
+		pLabel = OTMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), szCaption.Text());
 		pLabel->SetAlignment(CSH_Left, CSV_Center);
 		iListRow = mpList->AddRow(true);
 		mpList->AddToRow(iListRow, pLabel, 0, 1, 1);
-		pLabel = OMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), szKeys.Text());
+		pLabel = OTMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), szKeys.Text());
 		pLabel->SetAlignment(CSH_Left, CSV_Center);
 		pLabel->SetDesiredSize(pLabel->GetRequiredSize().x + KEYMAP_COLUMN_GAP, -1);
 		mpList->AddToRow(iListRow, pLabel, 1);
@@ -788,7 +788,7 @@ void CKeymapPage::ShowCapture(void)
 		return;
 	}
 	muiCaptureRow = (size)iRow;
-	OMallocHeld<CKeyCaptureDialog>(mpCapture, mpDialog->GetWindow(), mpDialog->GetLook(), this, masRows.Get(muiCaptureRow)->pcCommand, masRows.Get(muiCaptureRow)->pcCommand->GetFirstContext());
+	OTMallocHeld<CKeyCaptureDialog>(mpCapture, mpDialog->GetWindow(), mpDialog->GetLook(), this, masRows.Get(muiCaptureRow)->pcCommand, masRows.Get(muiCaptureRow)->pcCommand->GetFirstContext());
 	if (!mszScriptedKeys.Empty())
 	{
 		mpCapture->SetKeys(mszScriptedKeys.Text());

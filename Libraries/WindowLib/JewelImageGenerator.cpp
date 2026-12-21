@@ -49,7 +49,7 @@ Ptr<CImage> CJewelImageGenerator::CreateClearImage(int32 iWidth, int32 iHeight)
 {
 	Ptr<CImage>	pImage;
 
-	pImage = OMalloc<CImage>(iWidth, iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pImage = OTMalloc<CImage>(iWidth, iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	pImage->Black();
 	return pImage;
 }
@@ -62,7 +62,7 @@ Ptr<CImage> CJewelImageGenerator::CreateClearImage(int32 iWidth, int32 iHeight)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CImageCel> CJewelImageGenerator::FinishCel(Ptr<CImage> pImage, CColourFormatHelper* pcFormat)
 {
-	return OMalloc<CImageCel>(CImageColourConverter::ConvertColour(LT_Transient, pImage, pcFormat->meOrder));
+	return OTMalloc<CImageCel>(CImageColourConverter::ConvertColour(LT_Transient, pImage, pcFormat->meOrder));
 }
 
 
@@ -188,7 +188,7 @@ Ptr<CButtonImages> CJewelImageGenerator::CreateButtonImages(CColourFormatHelper*
 	pMouseOver = DrawStrip(false, 0, JEWEL_BORDER_HOVER, sFace, pcFormat);
 	pSelected = DrawStrip(true, sBlue, sBlue, sFace, pcFormat);
 	pPushed = DrawStrip(false, 0, JEWEL_BORDER_PUSHED, sFace, pcFormat);
-	return OMalloc<CButtonImages>(pNormal, pMouseOver, pSelected, pPushed, sFace);
+	return OTMalloc<CButtonImages>(pNormal, pMouseOver, pSelected, pPushed, sFace);
 }
 
 
@@ -218,7 +218,7 @@ Ptr<CButtonImages> CJewelImageGenerator::CreateDefaultButtonImages(CColourFormat
 	pMouseOver = DrawStrip(false, 0, sLightBlue, sLightBlue, pcFormat);
 	pSelected = DrawStrip(true, sBlue, sDark, sBlue, pcFormat);
 	pPushed = DrawStrip(false, 0, sDarkBlue, sDarkBlue, pcFormat);
-	return OMalloc<CButtonImages>(pNormal, pMouseOver, pSelected, pPushed, sBlue, sLightBlue, sBlue, sDarkBlue);
+	return OTMalloc<CButtonImages>(pNormal, pMouseOver, pSelected, pPushed, sBlue, sLightBlue, sBlue, sDarkBlue);
 }
 
 
@@ -242,7 +242,7 @@ Ptr<CButtonImages> CJewelImageGenerator::CreateSmallButtonImages(CColourFormatHe
 	pMouseOver = DrawSmallStrip(JEWEL_BORDER_HOVER, sFace, pcFormat);
 	pSelected = DrawSmallStrip(JEWEL_BLUE, sFace, pcFormat);
 	pPushed = DrawSmallStrip(JEWEL_BORDER_PUSHED, sFace, pcFormat);
-	return OMalloc<CButtonImages>(pNormal, pMouseOver, pSelected, pPushed, sFace);
+	return OTMalloc<CButtonImages>(pNormal, pMouseOver, pSelected, pPushed, sFace);
 }
 
 
@@ -313,7 +313,7 @@ Ptr<CButtonImages> CJewelImageGenerator::CreateFlatButtonImages(ARGB32 sBackgrou
 	pNormal = DrawFlatStrip(false, 0, pcFormat);
 	pHover = DrawFlatStrip(true, sHover, pcFormat);
 	pPushed = DrawFlatStrip(true, sPushed, pcFormat);
-	return OMalloc<CButtonImages>(pNormal, pHover, pNormal, pPushed, sBackground, sHover, sBackground, sPushed);
+	return OTMalloc<CButtonImages>(pNormal, pHover, pNormal, pPushed, sBackground, sHover, sBackground, sPushed);
 }
 
 
@@ -908,7 +908,7 @@ Ptr<CCheckBoxImages> CJewelImageGenerator::CreateCheckBoxImages(CColourFormatHel
 	uint					i;
 	bool					bTicked;
 
-	pImages = OMalloc<CCheckBoxImages>();
+	pImages = OTMalloc<CCheckBoxImages>();
 	for (i = 0; i < 2; i++)
 	{
 		bTicked = i == 1;

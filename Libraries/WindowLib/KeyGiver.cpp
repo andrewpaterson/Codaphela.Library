@@ -304,7 +304,7 @@ bool CKeyGiver::AskToMove(size uiIndex, size uiOwner, const char* szKeys)
 	szMessage.Append(".  Give it to ");
 	AppendWithoutEllipsis(&szMessage, mpcSource->GetKeyListCommand(uiIndex)->GetCaption());
 	szMessage.Append(" instead?");
-	pAsk = OMalloc<CMessageDialog>(mpOwner, mpsLook, "Shortcut in Use", szMessage.Text());
+	pAsk = OTMalloc<CMessageDialog>(mpOwner, mpsLook, "Shortcut in Use", szMessage.Text());
 	szMessage.Kill();
 	pAsk->GetDialog()->SetOKCaption("Give");
 	return pAsk->Show();

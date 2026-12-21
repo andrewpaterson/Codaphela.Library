@@ -183,7 +183,7 @@ static Ptr<CMesh> TestMeshFaceTreeSlivers(void)
 	int			i;
 	int			iCorner;
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	pMesh->AddCorner(0, 0, 0);
 	for (i = 0; i < 720; i++)
 	{
@@ -232,7 +232,7 @@ void TestMeshFaceTreeGoober(void)
 	CMeshFaceTree			cTree;
 	STestMeshFaceTreeRun	sRun;
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertTrue(pScene->ReadFile(TEST_MESH_FACE_TREE_GOOBER));
 	pcMesh = &pScene->mapInstances.Get(0)->mapMeshes.Get(0)->mpEditor->mpMesh;
 	AssertInt(6134, pcMesh->NumFaces());
@@ -283,7 +283,7 @@ void TestMeshFaceTreeWalk(void)
 	float32						fMostGrown;
 	float32						fMoved;
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertTrue(pScene->ReadFile(TEST_MESH_FACE_TREE_GOOBER));
 	pInstance = pScene->mapInstances.Get(0);
 	pInstanceMesh = pInstance->mapMeshes.Get(0);
@@ -296,7 +296,7 @@ void TestMeshFaceTreeWalk(void)
 	cRefitted.Build(pcMesh, NULL);
 	cFollowing.Build(pcMesh, NULL);
 	asPositions.Init();
-	pPlayer = OMalloc<CAnimationPlayer>(pAnimation, pInstance, true);
+	pPlayer = OPMalloc<CAnimationPlayer>(pAnimation, pInstance, true);
 	iWrong = 0;
 	iHits = 0;
 	iRays = 0;
@@ -393,7 +393,7 @@ void TestMeshFaceTreeSmall(void)
 	STestMeshFaceTreeRun	sRun;
 	int						i;
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	cTree.Init();
 	cTree.Build(&pMesh, NULL);
 	AssertTrue(cTree.IsEmpty());

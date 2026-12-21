@@ -72,15 +72,15 @@ void CreateTestCheckBoxes(Ptr<CWindow> pWindow, STestCheckBoxes* psBoxes)
 	SInsets					sInsets;
 	int						aiInsets[4] = { 10, 10, 10, 10 };
 
-	pFlow = OMalloc<CFlowContainer>(pWindow);
+	pFlow = OTMalloc<CFlowContainer>(pWindow);
 	sInsets.Init(aiInsets);
 	pFlow->SetInsets(&sInsets);
 	pFlow->SetFlowStyle(CSD_Down, CSW_Continue, CSH_Left);
 	pWindow->SetContainer(pFlow);
 	pFont = GenerateMenuFont(pWindow);
 	pTheme = CJewelTheme::CreateDarkTheme(pWindow, pFont);
-	psBoxes->pInverse = OMalloc<CCheckBox>(pWindow, pTheme, "Inverse Out");
-	psBoxes->pPower = OMalloc<CCheckBox>(pWindow, pTheme, "Explicit Power Ports", true);
+	psBoxes->pInverse = OTMalloc<CCheckBox>(pWindow, pTheme, "Inverse Out");
+	psBoxes->pPower = OTMalloc<CCheckBox>(pWindow, pTheme, "Explicit Power Ports", true);
 	psBoxes->pInverse->SetAlignment(CSH_Left, CSV_Top);
 	psBoxes->pPower->SetAlignment(CSH_Left, CSV_Top);
 	pFlow->AddComponent(psBoxes->pInverse);
@@ -107,8 +107,8 @@ void TestCheckBoxClicks(void)
 
 		szLog.Init();
 		cListener.Init(&szLog);
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Check Box Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Check Box Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pTestWindow->GetFocus();
 		CreateTestCheckBoxes(pTestWindow, &sBoxes);
 		sBoxes.pInverse->GetChangeEvent()->Add(&cListener, &CTestCheckBoxListener::CheckBoxChanged);
@@ -226,9 +226,9 @@ void TestCheckBoxFrames(void)
 		STestCheckBoxes				sBoxes;
 		CChars						szExpectedDirectory;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 230, 76, szDirectory);
-		pTick = OMalloc<CScriptFramesTick>(CheckBoxFrames, &sBoxes);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Check Box Frames", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x2B, 0x2D, 0x30)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 230, 76, szDirectory);
+		pTick = OTMalloc<CScriptFramesTick>(CheckBoxFrames, &sBoxes);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Check Box Frames", &pNativeFactory, pTick, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x2B, 0x2D, 0x30)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		CreateTestCheckBoxes(pTestWindow, &sBoxes);
 
 		pTestWindow->Show();

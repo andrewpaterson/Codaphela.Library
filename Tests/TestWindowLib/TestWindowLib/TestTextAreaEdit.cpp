@@ -68,8 +68,8 @@ void TestTextAreaEditLayoutStops(void)
 		STextLayoutLine*			psLine;
 
 		pFont = ReadLabelFont();
-		pLayout = OMalloc<CTextLayout>();
-		pDraw = OMalloc<CGlyphListFontDraw>();
+		pLayout = OPMalloc<CTextLayout>();
+		pDraw = OPMalloc<CGlyphListFontDraw>();
 
 		LayoutTextAreaText(pLayout, pDraw, pFont, "ab\ncd");
 		AssertSize(6, pLayout->NumStops());
@@ -141,10 +141,10 @@ void TestTextAreaEditNavigation(void)
 
 		cWindow.Init("Text Area Window", 300, 200);
 		pTestWindow = cWindow.pWindow;
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 		pFont = ReadLabelFont();
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "  abc def\nxy");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "  abc def\nxy");
 		pTextArea->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pFill->AddComponent(pTextArea);
 		pTestWindow->Layout();
@@ -262,9 +262,9 @@ void TestTextAreaEditWrapped(void)
 
 		cWindow.Init("Text Area Window", iWidth, 200);
 		pTestWindow = cWindow.pWindow;
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "aaa bbb ccc");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "aaa bbb ccc");
 		pTextArea->SetWordWrap(true);
 		pTextArea->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pFill->AddComponent(pTextArea);
@@ -334,9 +334,9 @@ void TestTextAreaEditModification(void)
 
 		cWindow.Init("Text Area Window", 300, 200);
 		pTestWindow = cWindow.pWindow;
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "abc");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "abc");
 		pTextArea->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pFill->AddComponent(pTextArea);
 		pTestWindow->Layout();
@@ -557,9 +557,9 @@ void TestTextAreaEditSpans(void)
 
 		cWindow.Init("Text Area Window", 300, 200);
 		pTestWindow = cWindow.pWindow;
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "abc");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "abc");
 		pTextArea->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pFill->AddComponent(pTextArea);
 		pTestWindow->Layout();
@@ -627,7 +627,7 @@ void TestTextAreaEditScrollPane(void)
 		cWindow.Init("Text Area Window", 200, 100);
 		pTestWindow = cWindow.pWindow;
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont());
-		pScroll = OMalloc<CScrollPane>(pTestWindow, pTheme);
+		pScroll = OTMalloc<CScrollPane>(pTestWindow, pTheme);
 		pTestWindow->SetContainer(pScroll);
 
 		//Twenty lines of "line N", 480 pixels high in a view 100 high.
@@ -641,7 +641,7 @@ void TestTextAreaEditScrollPane(void)
 			szText.Append("line ");
 			szText.Append(i);
 		}
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), szText.Text());
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), szText.Text());
 		szText.Kill();
 		pScroll->SetContent(pTextArea);
 		pTestWindow->Layout();
@@ -758,10 +758,10 @@ void TestTextAreaEditTiles(void)
 
 		cWindow.Init("Text Area Window", 300, 200);
 		pTestWindow = cWindow.pWindow;
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 		pFamily = CreateMonoTextAreaFamily(15.0f);
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFamily, "a\tb\ncd");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFamily, "a\tb\ncd");
 		pTextArea->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pFill->AddComponent(pTextArea);
 		pTestWindow->Layout();
@@ -922,8 +922,8 @@ void TestTextAreaEditLayoutGaps(void)
 		STextLayoutGap*				psGap;
 
 		pFont = ReadLabelFont();
-		pLayout = OMalloc<CTextLayout>();
-		pDraw = OMalloc<CGlyphListFontDraw>();
+		pLayout = OPMalloc<CTextLayout>();
+		pDraw = OPMalloc<CGlyphListFontDraw>();
 
 		asGaps.Init();
 		psGap = asGaps.Add();
@@ -986,10 +986,10 @@ void TestTextAreaEditLineGaps(void)
 
 		cWindow.Init("Text Area Window", 300, 200);
 		pTestWindow = cWindow.pWindow;
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 		pFont = ReadLabelFont();
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "ab\ncd\nef");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "ab\ncd\nef");
 		pTextArea->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pFill->AddComponent(pTextArea);
 		pTestWindow->Layout();
@@ -1238,9 +1238,9 @@ void TestTextAreaEditLineGapsWrapped(void)
 
 		cWindow.Init("Text Area Window", iWidth, 200);
 		pTestWindow = cWindow.pWindow;
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "aaa bbb ccc\nd");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, "aaa bbb ccc\nd");
 		pTextArea->SetWordWrap(true);
 		pTextArea->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pFill->AddComponent(pTextArea);
@@ -1294,10 +1294,10 @@ void TestTextAreaEditLineGapsTiles(void)
 
 		cWindow.Init("Text Area Window", 300, 200);
 		pTestWindow = cWindow.pWindow;
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 		pFamily = CreateMonoTextAreaFamily(15.0f);
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFamily, "ab\ncd");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFamily, "ab\ncd");
 		pTextArea->SetTiledText(true);
 		pTextArea->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pFill->AddComponent(pTextArea);
@@ -1361,9 +1361,9 @@ void TestTextAreaEditUndo(void)
 
 		cWindow.Init("Text Area Window", 300, 200);
 		pTestWindow = cWindow.pWindow;
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "abc");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "abc");
 		pTextArea->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pFill->AddComponent(pTextArea);
 		pTestWindow->Layout();
@@ -1527,9 +1527,9 @@ void TestTextAreaEditUndoEvent(void)
 
 		cWindow.Init("Text Area Window", 300, 200);
 		pTestWindow = cWindow.pWindow;
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "abc");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "abc");
 		pFill->AddComponent(pTextArea);
 		pTestWindow->Layout();
 		cListener.Init();
@@ -1599,9 +1599,9 @@ void TestTextAreaEditEnterEvent(void)
 
 		cWindow.Init("Text Area Window", 300, 200);
 		pTestWindow = cWindow.pWindow;
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "abcd");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "abcd");
 		pFill->AddComponent(pTextArea);
 		pTestWindow->Layout();
 		pTestWindow->GetFocus()->SetFocus(pTextArea);
@@ -1705,9 +1705,9 @@ void TestTextAreaEditLinkEvent(void)
 
 		cWindow.Init("Text Area Window", 300, 200);
 		pTestWindow = cWindow.pWindow;
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "abcd efgh");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "abcd efgh");
 		pTextArea->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pFill->AddComponent(pTextArea);
 		pTestWindow->Layout();
@@ -1716,7 +1716,7 @@ void TestTextAreaEditLinkEvent(void)
 		pTextArea->GetLinkEvent()->Add(&cListener, &CTestLinkListener::LinkPressed);
 
 		cDevices.Init();
-		pInputSource = OMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
+		pInputSource = OTMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
 		cComponentInput.Init(&pInputSource, &pTestWindow);
 		cDevices.mpcComponentInput = &cComponentInput;
 		AssertTrue(cComponentInput.AddKeyboard(cDevices.GetKeyboard()));
@@ -1823,9 +1823,9 @@ void TestTextAreaEditPlainLinks(void)
 
 		cWindow.Init("Text Area Window", 300, 200);
 		pTestWindow = cWindow.pWindow;
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "abcd efgh");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "abcd efgh");
 		pTextArea->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pTextArea->SetEditable(false);
 		pFill->AddComponent(pTextArea);
@@ -1836,7 +1836,7 @@ void TestTextAreaEditPlainLinks(void)
 		pTestWindow->GetFocus()->SetFocus(pTextArea);
 
 		cDevices.Init();
-		pInputSource = OMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
+		pInputSource = OTMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
 		cComponentInput.Init(&pInputSource, &pTestWindow);
 		cDevices.mpcComponentInput = &cComponentInput;
 		AssertTrue(cComponentInput.AddKeyboard(cDevices.GetKeyboard()));
@@ -1921,9 +1921,9 @@ void TestTextAreaEditDoubleClickEvent(void)
 
 		cWindow.Init("Text Area Window", 300, 200);
 		pTestWindow = cWindow.pWindow;
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "abcd efgh");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "abcd efgh");
 		pTextArea->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pFill->AddComponent(pTextArea);
 		pTestWindow->Layout();
@@ -2002,9 +2002,9 @@ void TestTextAreaEditReplaceRanges(void)
 
 		cWindow.Init("Text Area Window", 300, 200);
 		pTestWindow = cWindow.pWindow;
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "int foo;\nint x = foo + foo;");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "int foo;\nint x = foo + foo;");
 		pTextArea->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pFill->AddComponent(pTextArea);
 		pTestWindow->Layout();
@@ -2100,7 +2100,7 @@ void TestTextAreaEditDragText(void)
 
 		cWindow.Init("Text Area Window", 200, 100);
 		pTestWindow = cWindow.pWindow;
-		pScroll = OMalloc<CScrollPane>(pTestWindow, CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont()));
+		pScroll = OTMalloc<CScrollPane>(pTestWindow, CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont()));
 		pTestWindow->SetContainer(pScroll);
 
 		//"int foo;" then nineteen lines of "line N", 24 pixels each in a view 100 high.
@@ -2110,13 +2110,13 @@ void TestTextAreaEditDragText(void)
 			szText.Append("\nline ");
 			szText.Append(i);
 		}
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), szText.Text());
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), szText.Text());
 		pScroll->SetContent(pTextArea);
 		pTestWindow->Layout();
 		pTestWindow->GetFocus()->SetFocus(pTextArea);
 
 		cDevices.Init();
-		pInputSource = OMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
+		pInputSource = OTMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
 		cComponentInput.Init(&pInputSource, &pTestWindow);
 		cDevices.mpcComponentInput = &cComponentInput;
 		AssertTrue(cComponentInput.AddKeyboard(cDevices.GetKeyboard()));
@@ -2289,13 +2289,13 @@ void TestTextAreaEditOccurrences(void)
 		int32						i;
 
 		//The window clears behind the text area, which is transparent, so what it no longer draws goes.
-		cWindow.Init("Text Area Window", 300, 200, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x10, (uint8)0x10, (uint8)0x10)));
+		cWindow.Init("Text Area Window", 300, 200, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x10, (uint8)0x10, (uint8)0x10)));
 		pTestWindow = cWindow.pWindow;
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
 		//foo 4, 17 and 23; int 0 and 9; the space before 17 is 16; LF 8; end 27.
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "int foo;\nint x = foo + foo;");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "int foo;\nint x = foo + foo;");
 		pTextArea->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pTextArea->SetOccurrenceColours(Set32BitColour((uint8)0x80, (uint8)0x20, (uint8)0x20), Set32BitColour((uint8)0x20, (uint8)0x80, (uint8)0x20));
 		pFill->AddComponent(pTextArea);
@@ -2441,13 +2441,13 @@ void TestTextAreaEditOccurrenceRanges(void)
 		size						auiStarts[3] = { 4, 17, 23 };
 		size						i;
 
-		cWindow.Init("Text Area Window", 300, 200, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x10, (uint8)0x10, (uint8)0x10)));
+		cWindow.Init("Text Area Window", 300, 200, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x10, (uint8)0x10, (uint8)0x10)));
 		pTestWindow = cWindow.pWindow;
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
 		//foo 4, 17 and 23; the space before 17 is 16.
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "int foo;\nint x = foo + foo;");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "int foo;\nint x = foo + foo;");
 		pTextArea->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pTextArea->SetOccurrenceColours(Set32BitColour((uint8)0x80, (uint8)0x20, (uint8)0x20), Set32BitColour((uint8)0x20, (uint8)0x80, (uint8)0x20));
 		pFill->AddComponent(pTextArea);
@@ -2535,13 +2535,13 @@ void TestTextAreaEditHighlightLayers(void)
 		size						uiLink;
 		size						i;
 
-		cWindow.Init("Text Area Window", 300, 200, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x10, (uint8)0x10, (uint8)0x10)));
+		cWindow.Init("Text Area Window", 300, 200, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x10, (uint8)0x10, (uint8)0x10)));
 		pTestWindow = cWindow.pWindow;
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
 		//foo 4, 17 and 23; int 0 and 9; the space before 17 is 16.
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "int foo;\nint x = foo + foo;");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "int foo;\nint x = foo + foo;");
 		pTextArea->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pFill->AddComponent(pTextArea);
 		pTestWindow->Show();
@@ -2684,13 +2684,13 @@ void TestTextAreaEditBox(void)
 		size						uiStart;
 		size						uiEnd;
 
-		cWindow.Init("Text Area Window", 300, 200, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x10, (uint8)0x10, (uint8)0x10)));
+		cWindow.Init("Text Area Window", 300, 200, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x10, (uint8)0x10, (uint8)0x10)));
 		pTestWindow = cWindow.pWindow;
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
 		//The middle row is short.
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "abcdef\nab\nabcdefgh");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "abcdef\nab\nabcdefgh");
 		pTextArea->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pTextArea->SetMarkColours(Set32BitColour((uint8)0x80, (uint8)0x20, (uint8)0x20), Set32BitColour((uint8)0x20, (uint8)0x80, (uint8)0x20));
 		pFill->AddComponent(pTextArea);
@@ -2812,7 +2812,7 @@ void TestTextAreaEditRevealingUndo(void)
 
 		cWindow.Init("Text Area Window", 200, 100);
 		pTestWindow = cWindow.pWindow;
-		pScroll = OMalloc<CScrollPane>(pTestWindow, CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont()));
+		pScroll = OTMalloc<CScrollPane>(pTestWindow, CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont()));
 		pTestWindow->SetContainer(pScroll);
 		szText.Init("line 0");
 		for (i = 1; i < 20; i++)
@@ -2820,7 +2820,7 @@ void TestTextAreaEditRevealingUndo(void)
 			szText.Append("\nline ");
 			szText.Append(i);
 		}
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), szText.Text());
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), szText.Text());
 		pTextArea->SetRevealsUndo(true);
 		cMessages.mszSaid.Init();
 		pTextArea->GetUndoMessageEvent()->Add(&cMessages, &CTestUndoMessages::Said);
@@ -2829,7 +2829,7 @@ void TestTextAreaEditRevealingUndo(void)
 		pTestWindow->GetFocus()->SetFocus(pTextArea);
 
 		cDevices.Init();
-		pInputSource = OMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
+		pInputSource = OTMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
 		cComponentInput.Init(&pInputSource, &pTestWindow);
 		cDevices.mpcComponentInput = &cComponentInput;
 		AssertTrue(cComponentInput.AddKeyboard(cDevices.GetKeyboard()));
@@ -2922,7 +2922,7 @@ void TestTextAreaEditKeysScroll(void)
 
 		cWindow.Init("Text Area Window", 200, 100);
 		pTestWindow = cWindow.pWindow;
-		pScroll = OMalloc<CScrollPane>(pTestWindow, CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont()));
+		pScroll = OTMalloc<CScrollPane>(pTestWindow, CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont()));
 		pTestWindow->SetContainer(pScroll);
 
 		//Twenty lines, 24 pixels each, in a view 100 high.
@@ -2932,13 +2932,13 @@ void TestTextAreaEditKeysScroll(void)
 			szText.Append("\nline ");
 			szText.Append(i);
 		}
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), szText.Text());
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), szText.Text());
 		pScroll->SetContent(pTextArea);
 		pTestWindow->Layout();
 		pTestWindow->GetFocus()->SetFocus(pTextArea);
 
 		cDevices.Init();
-		pInputSource = OMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
+		pInputSource = OTMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
 		cComponentInput.Init(&pInputSource, &pTestWindow);
 		cDevices.mpcComponentInput = &cComponentInput;
 		AssertTrue(cComponentInput.AddKeyboard(cDevices.GetKeyboard()));
@@ -3018,16 +3018,16 @@ void TestTextAreaEditPointerShape(void)
 		cWindow.Init("Pointer Shape Window", 300, 200);
 		pTestWindow = cWindow.pWindow;
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont());
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
 
-		pTextArea = OMalloc<CTextArea>(pTestWindow, pTheme, ReadLabelFont(), "int foo;");
-		pReadOnly = OMalloc<CTextArea>(pTestWindow, pTheme, ReadLabelFont(), "read only");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, pTheme, ReadLabelFont(), "int foo;");
+		pReadOnly = OTMalloc<CTextArea>(pTestWindow, pTheme, ReadLabelFont(), "read only");
 		pReadOnly->SetEditable(false);
-		pNote = OMalloc<CTextArea>(pTestWindow, pTheme, ReadLabelFont(), "a note");
+		pNote = OTMalloc<CTextArea>(pTestWindow, pTheme, ReadLabelFont(), "a note");
 		pNote->SetSelectable(false);
-		pField = OMalloc<CTextField>(pTestWindow, pTheme, "field");
-		pLabel = OMalloc<CLabel>(pTestWindow, ReadLabelFont(), "label");
+		pField = OTMalloc<CTextField>(pTestWindow, pTheme, "field");
+		pLabel = OTMalloc<CLabel>(pTestWindow, ReadLabelFont(), "label");
 		pGrid->AddComponent(pTextArea, 0, 0);
 		pGrid->AddComponent(pReadOnly, 0, 1);
 		pGrid->AddComponent(pNote, 0, 2);

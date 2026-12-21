@@ -18,7 +18,7 @@ CTrace* TestRCFilterAdd(CTestBoard* pcBoard, CTrace* pcIn, int64 iRiseTimeConsta
 	CRCFilter*	pcFilter;
 	CTrace*		pcOut;
 
-	pcFilter = &OMalloc<CRCFilter>(pcBoard->mpcTop, "RC", OMalloc<CRCFilterPins>(), iRiseTimeConstant, iFallTimeConstant);
+	pcFilter = &OPMalloc<CRCFilter>(pcBoard->mpcTop, "RC", OPMalloc<CRCFilterPins>(), iRiseTimeConstant, iFallTimeConstant);
 	pcFilter->GetRCFilterPins()->GetIn()->Connect(pcIn);
 	pcOut = pcBoard->NewTrace();
 	pcFilter->GetRCFilterPins()->GetOut()->Connect(pcOut);
@@ -282,9 +282,9 @@ void TestRCFilterComparator(void)
 	pcDriver = cBoard.Input("Fast CLK", 0, 1, &pcIn);
 	pcMinus = TestRCFilterAdd(&cBoard, pcIn, iTimeConstant, iTimeConstant, &pcFilter);
 	pcPlus = cBoard.NewTrace();
-	pcReference = &OMalloc<CPowerSource>(cBoard.mpcTop, "1.6V", 1.6f);
+	pcReference = &OPMalloc<CPowerSource>(cBoard.mpcTop, "1.6V", 1.6f);
 	pcReference->GetPowerOutPort()->Connect(pcPlus);
-	pcComparator = &OMalloc<CAnalogComparator>(cBoard.mpcTop, "IC3", OMalloc<CAnalogComparatorPins>());
+	pcComparator = &OPMalloc<CAnalogComparator>(cBoard.mpcTop, "IC3", OPMalloc<CAnalogComparatorPins>());
 	cBoard.Power(pcComparator);
 	pcComparator->GetAnalogComparatorPins()->GetPlus()->Connect(pcPlus);
 	pcComparator->GetAnalogComparatorPins()->GetMinus()->Connect(pcMinus);
@@ -360,7 +360,7 @@ void TestRCFilterSchmitt(void)
 	iTimeConstant = NanosecondsToTime((int64)100);
 	pcDriver = cBoard.Input("A", 0, 1, &pcIn);
 	pcOut = TestRCFilterAdd(&cBoard, pcIn, iTimeConstant, iTimeConstant, &pcFilter);
-	pcBuffer = &OMalloc<CBuffer>(cBoard.mpcTop, "IC4", OMalloc<CBufferPins>(1, pcSchmitt));
+	pcBuffer = &OPMalloc<CBuffer>(cBoard.mpcTop, "IC4", OPMalloc<CBufferPins>(1, pcSchmitt));
 	cBoard.Power(pcBuffer);
 	pcBuffer->GetBufferPins()->GetInput(0)->Connect(pcOut);
 	pcBuffered = cBoard.NewTrace();

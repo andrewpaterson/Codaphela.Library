@@ -28,7 +28,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //Makes the host's sound output.  It is separate from the native window factory so a window library doesn't depend on
 //a sound library: the application makes one of each and gives both to its window.  Like the window factory it's an
 //object: CSoundMixer holds it (Nes), so it's freed after every mixer it made, whatever order the app shuts down in.
-//The app makes it with OMalloc after ObjectsInit and roots it (or a test holds it on the stack), and lets go of it
+//The app makes it with OTMalloc after ObjectsInit and roots it (or a test holds it on the stack), and lets go of it
 //rather than killing it.  It isn't saved.
 class CNativeSoundFactory : public CObject
 {

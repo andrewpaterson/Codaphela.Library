@@ -132,9 +132,9 @@ void TestWeakPointerDoesNotKeep(void)
 	CChars						sz;
 
 	ObjectsInit();
-	pHolder = OMalloc<CTestWeakHolder>();
+	pHolder = OPMalloc<CTestWeakHolder>();
 	ORoot()->Add(pHolder);
-	pObject = OMalloc<CTestObject>(&sFreed);
+	pObject = OPMalloc<CTestObject>(&sFreed);
 	pHolder->mwWeak = pObject;
 	AssertTrue(pHolder->mwWeak.Get() == pObject);
 	AssertSize(1, gcObjects.GetWeakFroms()->NumWeakFroms(&pObject));
@@ -174,9 +174,9 @@ void TestWeakPointerWithStrong(void)
 	STestObjectFreedNotifier	sFreed;
 
 	ObjectsInit();
-	pHolder = OMalloc<CTestWeakHolder>();
+	pHolder = OPMalloc<CTestWeakHolder>();
 	ORoot()->Add(pHolder);
-	pHolder->mpStrong = OMalloc<CTestObject>(&sFreed);
+	pHolder->mpStrong = OPMalloc<CTestObject>(&sFreed);
 	pHolder->mwWeak = pHolder->mpStrong;
 	AssertFalse(sFreed.bFreed);
 	AssertTrue(pHolder->mwWeak.Get() == pHolder->mpStrong);
@@ -206,8 +206,8 @@ void TestWeakPointerCycle(void)
 	int64					iBefore;
 
 	ObjectsInit();
-	pA = OMalloc<CTestWeakHolder>();
-	pB = OMalloc<CTestWeakHolder>();
+	pA = OPMalloc<CTestWeakHolder>();
+	pB = OPMalloc<CTestWeakHolder>();
 	pA->mpStrong = pB;
 	pB->mwWeak = pA;
 	ORoot()->Add(pA);
@@ -238,9 +238,9 @@ void TestWeakPointerReassign(void)
 
 	ObjectsInit();
 	pcWeakFroms = gcObjects.GetWeakFroms();
-	pHolder = OMalloc<CTestWeakHolder>();
-	pFirst = OMalloc<CTestObject>();
-	pSecond = OMalloc<CTestObject>();
+	pHolder = OPMalloc<CTestWeakHolder>();
+	pFirst = OPMalloc<CTestObject>();
+	pSecond = OPMalloc<CTestObject>();
 
 	pHolder->mwWeak = pFirst;
 	AssertSize(1, pcWeakFroms->NumWeakFroms(&pFirst));
@@ -277,9 +277,9 @@ void TestWeakPointerFreedTogether(void)
 
 	ObjectsInit();
 	bWeakNullWhenFreed = false;
-	pHolder = OMalloc<CTestWeakHolder>(&bWeakNullWhenFreed);
+	pHolder = OPMalloc<CTestWeakHolder>(&bWeakNullWhenFreed);
 	ORoot()->Add(pHolder);
-	pHolder->mpStrong = OMalloc<CTestObject>(&sFreed);
+	pHolder->mpStrong = OPMalloc<CTestObject>(&sFreed);
 	pHolder->mwWeak = pHolder->mpStrong;
 	pcHolder = &pHolder;
 	pHolder = NULL;
@@ -309,8 +309,8 @@ void TestWeakPointerObjectsKill(void)
 	ObjectsInit();
 	bANull = false;
 	bBNull = false;
-	pA = OMalloc<CTestWeakHolder>(&bANull);
-	pB = OMalloc<CTestWeakHolder>(&bBNull);
+	pA = OPMalloc<CTestWeakHolder>(&bANull);
+	pB = OPMalloc<CTestWeakHolder>(&bBNull);
 	ORoot()->Add(pA);
 	ORoot()->Add(pB);
 	pA->mwWeak = pB;
@@ -337,9 +337,9 @@ void TestWeakPointerEmbedded(void)
 	Ptr<CEmbeddedContainer>		pContainer;
 
 	ObjectsInit();
-	pHolder = OMalloc<CTestWeakHolder>();
+	pHolder = OPMalloc<CTestWeakHolder>();
 	ORoot()->Add(pHolder);
-	pContainer = OMalloc<CEmbeddedContainer>();
+	pContainer = OPMalloc<CEmbeddedContainer>();
 	pHolder->mwWeak = pContainer->GetTwo();
 	AssertTrue(pHolder->mwWeak.Object() == &pContainer->mcTwo);
 	AssertSize(1, gcObjects.GetWeakFroms()->NumWeakFroms(&pContainer->mcTwo));
@@ -383,9 +383,9 @@ void TestWeakPointerHollow(void)
 	gcObjects.AddConstructor<CTestWeakHolder>();
 	pcWeakFroms = gcObjects.GetWeakFroms();
 
-	pHolder = OMalloc<CTestWeakHolder>();
+	pHolder = OPMalloc<CTestWeakHolder>();
 	ORoot()->Add(pHolder);
-	pObject = OMalloc<CTestObject>();
+	pObject = OPMalloc<CTestObject>();
 	pHolder->mpStrong = pObject;
 	pHolder->mwWeak = pObject;
 	ObjectsFlush();
@@ -430,9 +430,9 @@ void TestWeakPointerToObjectBeingFreed(void)
 	Ptr<CTestWeakHolder>	pDying;
 
 	ObjectsInit();
-	pKept = OMalloc<CTestWeakHolder>();
+	pKept = OPMalloc<CTestWeakHolder>();
 	ORoot()->Add(pKept);
-	pDying = OMalloc<CTestWeakHolder>();
+	pDying = OPMalloc<CTestWeakHolder>();
 	pDying->mpStrong = pKept;
 	pDying->mbPointStrongsWeakAtThisWhenFreed = true;
 
@@ -466,12 +466,12 @@ void TestWeakPointerArray(void)
 
 	ObjectsInit();
 	pcWeakFroms = gcObjects.GetWeakFroms();
-	pHolder = OMalloc<CTestWeakArrayHolder>();
+	pHolder = OPMalloc<CTestWeakArrayHolder>();
 	ORoot()->Add(pHolder);
 	pcArray = &pHolder->maWeak;
 	for (i = 0; i < 4; i++)
 	{
-		apObjects[i] = OMalloc<CTestObject>();
+		apObjects[i] = OPMalloc<CTestObject>();
 		AssertSize(i, pcArray->Add(apObjects[i]));
 	}
 	AssertSize(4, pcWeakFroms->NumObjects());

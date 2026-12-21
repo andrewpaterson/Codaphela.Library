@@ -26,7 +26,7 @@ Ptr<CImage> ReallocateImageAndReturn(Ptr<CImage> pImage)
 {
 	Ptr<CImage>	pNewImage;
 
-	pNewImage = OMalloc<CImage>(pImage);
+	pNewImage = OPMalloc<CImage>(pImage);
 	pNewImage->White();
 	return pNewImage;
 }
@@ -41,8 +41,8 @@ Ptr<CArray<CImage>> SomethingWeirdIsGoingOn(void)
 	Ptr<CImage>				pImage;
 	Ptr<CArray<CImage>>		pArray;
 
-	pArray = OMalloc<CArray<CImage>>();
-	pImage = OMalloc<CImage>(3, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pArray = OPMalloc<CArray<CImage>>();
+	pImage = OPMalloc<CImage>(3, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	pImage->Black();
 
 	pImage = ReallocateImageAndReturn(pImage);
@@ -98,9 +98,9 @@ void TestImageKillChannels(void)
 
 		AssertSize(0, gcObjects.NumMemoryIndexes());
 
-		Ptr<CImage> pImageSource = OMalloc<CImage>(3, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		Ptr<CImage> pImageSource = OPMalloc<CImage>(3, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		pImageSource->Black();
-		Ptr<CImage> pImageDest = OMalloc<CImage>(3, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		Ptr<CImage> pImageDest = OPMalloc<CImage>(3, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		pImageDest->Black();
 
 		AssertSize(2, gcObjects.NumMemoryIndexes());
@@ -711,7 +711,7 @@ void TestImageCopierRealPNG(void)
 
 		uiWidth = pImage->GetWidth() / 2;
 		uiHeight = pImage->GetHeight();
-		pDestImage = OMalloc<CImage>((uint32)uiWidth, (uint32)uiHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pDestImage = OPMalloc<CImage>((uint32)uiWidth, (uint32)uiHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		AssertFalse(pDestImage.IsNull());
 
 		pDestImage->Black();
@@ -806,7 +806,7 @@ void TestImageBlackWhiteUserData(void)
 	ObjectsInit();
 
 	memset(auiData, 0x5A, sizeof(auiData));
-	pImage = OMalloc<CImage>(3, 2, (void*)auiData, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_OPACITY, CHANNEL_STOP);
+	pImage = OPMalloc<CImage>(3, 2, (void*)auiData, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_OPACITY, CHANNEL_STOP);
 	AssertPointer(auiData, pImage->GetData());
 
 	pImage->Black();
@@ -843,7 +843,7 @@ void TestImagePrintManyChannels(void)
 
 	ObjectsInit();
 
-	pImage = OMalloc<CImage>(2, 1);  //Red, green and blue.
+	pImage = OPMalloc<CImage>(2, 1);  //Red, green and blue.
 	pImage->BeginChange();
 	pImage->AddChannel(IMAGE_OPACITY, IMAGE_MASK, IMAGE_BUMP_U, IMAGE_BUMP_V, PT_uint8);
 	pImage->AddChannel(IMAGE_SPECULAR, IMAGE_NORMAL_X, PT_uint8);

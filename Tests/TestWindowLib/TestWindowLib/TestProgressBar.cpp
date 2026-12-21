@@ -30,12 +30,12 @@ void TestProgressBarFraction(void)
 		CPointer					pNull;
 		SInt32Vec2					sSize;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 20, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pWindow = OMallocHeldByRoot<CWindow>("Progress Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 20, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pWindow = OTMallocHeldByRoot<CWindow>("Progress Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pWindow);
 		pWindow->SetContainer(pFill);
-		pBar = OMalloc<CProgressBar>(pWindow, JEWEL_SEPARATOR, JEWEL_BLUE, 6);
+		pBar = OTMalloc<CProgressBar>(pWindow, JEWEL_SEPARATOR, JEWEL_BLUE, 6);
 		pBar->SetAlignment(CSH_Stretch, CSV_Top);
 		pFill->AddComponent(pBar);
 		pWindow->Layout();

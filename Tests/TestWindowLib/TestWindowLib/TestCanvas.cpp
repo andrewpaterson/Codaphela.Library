@@ -70,22 +70,22 @@ void TestCanvasWriteImageRGB(void)
 
 		cRandom.Init(2345);
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 320, 200, szDirectory);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 320, 200, szDirectory);
 
 		pRoot = ORoot();
 
-		pMaps = OMalloc<CMaps>();
+		pMaps = OPMalloc<CMaps>();
 
-		pTick = OMalloc<CTickTestCanvas>(&cData, pMaps, 25);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Space Crusade", &pNativeFactory, pTick, (CPointer)NULL, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTick = OTMalloc<CTickTestCanvas>(&cData, pMaps, 25);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Space Crusade", &pNativeFactory, pTick, (CPointer)NULL, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		gcObjects.ValidateObjectsConsistency();
 
 		pTestWindow->GetColourFormat(&cHelper);
 
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
-		pTileMapGenerator = OMallocHeldByRoot<CTileMapGenerator>(&cRandom);
+		pTileMapGenerator = OPMallocHeldByRoot<CTileMapGenerator>(&cRandom);
 
 		gcObjects.DisableValidation();
 
@@ -99,8 +99,8 @@ void TestCanvasWriteImageRGB(void)
 		pMaps->AddMap(pTileMap);
 		pMaps->SetViewportPosition(0, 0);
 
-		pDraw = OMalloc<CMapsCanvasDraw>(pMaps);
-		pCanvas = OMalloc<CCanvas>(pTestWindow, pDraw);
+		pDraw = OTMalloc<CMapsCanvasDraw>(pMaps);
+		pCanvas = OTMalloc<CCanvas>(pTestWindow, pDraw);
 		pFill->AddComponent(pCanvas);
 
 		pTestWindow->Show();
@@ -145,7 +145,7 @@ void TestCanvasWriteImageBGRX(void)
 	cFileUtil.MakeDir(szDirectory);
 
 	ObjectsInit();
-	pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 320, 200, szDirectory);
+	pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 320, 200, szDirectory);
 	{
 		Ptr<CWindow>				pTestWindow;
 		Ptr<CCanvas>				pCanvas;
@@ -169,18 +169,18 @@ void TestCanvasWriteImageBGRX(void)
 
 		pRoot = ORoot();
 
-		pMaps = OMalloc<CMaps>();
+		pMaps = OPMalloc<CMaps>();
 
-		pTick = OMalloc<CTickTestCanvas>(&cData, pMaps, 25);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Space Crusade", &pNativeFactory, pTick, (CPointer)NULL, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
+		pTick = OTMalloc<CTickTestCanvas>(&cData, pMaps, 25);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Space Crusade", &pNativeFactory, pTick, (CPointer)NULL, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
 		gcObjects.ValidateObjectsConsistency();
 
 		pTestWindow->GetColourFormat(&cHelper);
 
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
-		pTileMapGenerator = OMallocHeldByRoot<CTileMapGenerator>(&cRandom);
+		pTileMapGenerator = OPMallocHeldByRoot<CTileMapGenerator>(&cRandom);
 
 		gcObjects.DisableValidation();
 
@@ -194,8 +194,8 @@ void TestCanvasWriteImageBGRX(void)
 		pMaps->AddMap(pTileMap);
 		pMaps->SetViewportPosition(0, 0);
 
-		pDraw = OMalloc<CMapsCanvasDraw>(pMaps);
-		pCanvas = OMalloc<CCanvas>(pTestWindow, pDraw);
+		pDraw = OTMalloc<CMapsCanvasDraw>(pMaps);
+		pCanvas = OTMalloc<CCanvas>(pTestWindow, pDraw);
 		pFill->AddComponent(pCanvas);
 
 		pTestWindow->Show();
@@ -240,7 +240,7 @@ void TestCanvasImageConvert2(void)
 	cFileUtil.MakeDir(szDirectory);
 
 	ObjectsInit();
-	pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 320, 200, szDirectory);
+	pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 320, 200, szDirectory);
 	{
 		Ptr<CWindow>				pTestWindow;
 		Ptr<CCanvas>				pCanvas;
@@ -263,18 +263,18 @@ void TestCanvasImageConvert2(void)
 
 		pRoot = ORoot();
 
-		pMaps = OMalloc<CMaps>();
+		pMaps = OPMalloc<CMaps>();
 
-		pTick = OMalloc<CTickTestCanvas>(&cData, pMaps, 25);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Space Crusade", &pNativeFactory, pTick, (CPointer)NULL, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
+		pTick = OTMalloc<CTickTestCanvas>(&cData, pMaps, 25);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Space Crusade", &pNativeFactory, pTick, (CPointer)NULL, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
 		gcObjects.ValidateObjectsConsistency();
 
 		pTestWindow->GetColourFormat(&cHelper);
 
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
-		pTileMapGenerator = OMallocHeldByRoot<CTileMapGenerator>(&cRandom);
+		pTileMapGenerator = OPMallocHeldByRoot<CTileMapGenerator>(&cRandom);
 
 		gcObjects.DisableValidation();
 
@@ -288,8 +288,8 @@ void TestCanvasImageConvert2(void)
 		pMaps->AddMap(pTileMap);
 		pMaps->SetViewportPosition(0, 0);
 
-		pDraw = OMalloc<CMapsCanvasDraw>(pMaps);
-		pCanvas = OMalloc<CCanvas>(pTestWindow, pDraw);
+		pDraw = OTMalloc<CMapsCanvasDraw>(pMaps);
+		pCanvas = OTMalloc<CCanvas>(pTestWindow, pDraw);
 		pFill->AddComponent(pCanvas);
 
 		pCanvas->SetActualSize(10, 10);
@@ -345,7 +345,7 @@ void TestCanvasImageConvert(void)
 		pRoot = ORoot();
 
 
-		pTileMapGenerator = OMallocHeldByRoot<CTileMapGenerator>();
+		pTileMapGenerator = OPMallocHeldByRoot<CTileMapGenerator>();
 
 		gcObjects.DisableValidation();
 
@@ -406,25 +406,25 @@ void RenderCanvasDrawFrames(char* szDirectory, size uiNumFrames, SInt32Vec2* asM
 		CColourFormatHelper			cHelper;
 		size						i;
 
-		pFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 48, 32, szDirectory);
+		pFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 48, 32, szDirectory);
 		pFloorPlanImage = ReadSpaceImage("SpaceCrusade", "FloorPlan.png");
 		cRandom.Init(2345);
 
 		//Allocated, not on the stack, because the window is rooted and stack objects can't be under the root.
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
 		if (bClearWindow)
 		{
-			pWindowDraw = OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0, 0, 0));
+			pWindowDraw = OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0, 0, 0));
 		}
-		pTestWindow = OMallocHeldByRoot<CWindow>("Canvas Draw Frames", &pFactory, pTick, pWindowDraw, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Canvas Draw Frames", &pFactory, pTick, pWindowDraw, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		//Rooted so that pointing to the window's (and the generator's) many objects doesn't make the objects work out
 		//again which of them are still on the stack.
 		pTestWindow->GetColourFormat(&cHelper);
 
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
-		pTileMapGenerator = OMallocHeldByRoot<CTileMapGenerator>(&cRandom);
+		pTileMapGenerator = OPMallocHeldByRoot<CTileMapGenerator>(&cRandom);
 
 		gcObjects.DisableValidation();
 
@@ -434,22 +434,22 @@ void RenderCanvasDrawFrames(char* szDirectory, size uiNumFrames, SInt32Vec2* asM
 		AddSpaceSources(pTileMapGenerator);
 		pTileMap = pTileMapGenerator->Generate();
 
-		pMaps = OMalloc<CMaps>();
+		pMaps = OPMalloc<CMaps>();
 		pMaps->AddMap(pTileMap);
 		paSpriteCels = ReadSpaceCels("SpaceCrusade", "SoulSucker.png", 8, 1, &cHelper);
-		pSpriteMap = OMalloc<CSpriteMap>();
+		pSpriteMap = OPMalloc<CSpriteMap>();
 		pSpriteMap->AddSprite(paSpriteCels->Get(7), 2, 2);
 		pSpriteMap->AddSprite(paSpriteCels->Get(2), 9, 7);
 		pMaps->AddMap(pSpriteMap);
 		pMaps->SetViewportPosition(0, 0);
 
-		pMapsDraw = OMalloc<CMapsCanvasDraw>(pMaps);
-		pMapsCanvas = OMalloc<CCanvas>(pTestWindow, pMapsDraw);
+		pMapsDraw = OTMalloc<CMapsCanvasDraw>(pMaps);
+		pMapsCanvas = OTMalloc<CCanvas>(pTestWindow, pMapsDraw);
 		pMapsCanvas->SetAlignment(CSH_Left, CSV_Top);
 		pFill->AddComponent(pMapsCanvas);
 
-		pImageDraw = OMalloc<CImageCanvasDraw>(ReadDarkForestCel("Wolf.png", &cHelper));
-		pImageCanvas = OMalloc<CCanvas>(pTestWindow, pImageDraw);
+		pImageDraw = OTMalloc<CImageCanvasDraw>(ReadDarkForestCel("Wolf.png", &cHelper));
+		pImageCanvas = OTMalloc<CCanvas>(pTestWindow, pImageDraw);
 		pImageCanvas->SetAlignment(CSH_Right, CSV_Top);
 		pFill->AddComponent(pImageCanvas);
 
@@ -580,15 +580,15 @@ size DrawBorderCanvasInFormat(EColourOrder eCanvasOrder)
 		lsize					i;  //The image's bytes: more than a size counts where it is 16 bits.
 		CColourFormatHelper		cFormat;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 24, 16, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Mismatched Format", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 24, 16, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Mismatched Format", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
-		pDraw = OMalloc<CBorderCanvasDraw>(Set32BitColour(1.0f, 0, 0));
+		pDraw = OTMalloc<CBorderCanvasDraw>(Set32BitColour(1.0f, 0, 0));
 		cFormat.Init(CFT_RGB, eCanvasOrder, CRGB_24bit, ARGB_None);
-		pCanvas = OMalloc<CCanvas>(pTestWindow, pDraw, &cFormat);
+		pCanvas = OTMalloc<CCanvas>(pTestWindow, pDraw, &cFormat);
 		pFill->AddComponent(pCanvas);
 
 		sLogConfig = gcLogger.SetSilent();
@@ -671,27 +671,27 @@ void TestCanvasNested(void)
 		int32					y;
 		size					uiWrong;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 32, 24, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Nested Canvas", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 32, 24, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Nested Canvas", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTestWindow->GetColourFormat(&cHelper);
 
-		pWindowFill = OMalloc<CFillContainer>(pTestWindow);
+		pWindowFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pWindowFill);
 
 		//An outer canvas with a red border holds a container of its own with the wolf canvas centred in it.
-		pOuterDraw = OMalloc<CBorderCanvasDraw>(Set32BitColour(1.0f, 0, 0));
-		pOuter = OMalloc<CCanvas>(pTestWindow, pOuterDraw);
+		pOuterDraw = OTMalloc<CBorderCanvasDraw>(Set32BitColour(1.0f, 0, 0));
+		pOuter = OTMalloc<CCanvas>(pTestWindow, pOuterDraw);
 		pOuter->SetDesiredSize(20, 16);
 		pOuter->SetAlignment(CSH_Left, CSV_Top);
 		pWindowFill->AddComponent(pOuter);
 
-		pOuterFill = OMalloc<CFillContainer>(pTestWindow);
+		pOuterFill = OTMalloc<CFillContainer>(pTestWindow);
 		pOuter->SetContainer(pOuterFill);
 
 		pWolf = ReadDarkForestCel("Wolf.png", &cHelper);
-		pInnerDraw = OMalloc<CImageCanvasDraw>(pWolf);
-		pInner = OMalloc<CCanvas>(pTestWindow, pInnerDraw);
+		pInnerDraw = OTMalloc<CImageCanvasDraw>(pWolf);
+		pInner = OTMalloc<CCanvas>(pTestWindow, pInnerDraw);
 		pOuterFill->AddComponent(pInner);
 
 		pTestWindow->Show();
@@ -775,22 +775,22 @@ void TestCanvasTransparent(void)
 		uint8*					puiPixel;
 		CColourFormatHelper		cFormat;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 12, 4, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pWindowDraw = OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)255, 0, 0));
-		pTestWindow = OMallocHeldByRoot<CWindow>("Transparent Canvas", &pNativeFactory, pTick, pWindowDraw, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 12, 4, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pWindowDraw = OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)255, 0, 0));
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Transparent Canvas", &pNativeFactory, pTick, pWindowDraw, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pWindowFill = OMalloc<CFillContainer>(pTestWindow);
+		pWindowFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pWindowFill);
 
 		//Both canvases are cleared to half transparent blue.  The opaque one ignores the opacity.
-		pBlueDraw = OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0, 0, 255, 128));
-		pOpaque = OMalloc<CCanvas>(pTestWindow, pBlueDraw);
+		pBlueDraw = OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0, 0, 255, 128));
+		pOpaque = OTMalloc<CCanvas>(pTestWindow, pBlueDraw);
 		pOpaque->SetDesiredSize(4, 4);
 		pOpaque->SetAlignment(CSH_Left, CSV_Top);
 		pWindowFill->AddComponent(pOpaque);
 
-		pTransparent = OMalloc<CCanvas>(pTestWindow, pBlueDraw);
+		pTransparent = OTMalloc<CCanvas>(pTestWindow, pBlueDraw);
 		pTransparent->SetDesiredSize(4, 4);
 		pTransparent->SetAlignment(CSH_Center, CSV_Top);
 		pWindowFill->AddComponent(pTransparent);
@@ -810,7 +810,7 @@ void TestCanvasTransparent(void)
 		AssertInt(ARGB_8bit, cFormat.meAlphaBits);
 
 		//A transparent canvas with nothing drawn on it doesn't change what is behind it.
-		pEmpty = OMalloc<CCanvas>(pTestWindow, (CPointer)NULL);
+		pEmpty = OTMalloc<CCanvas>(pTestWindow, (CPointer)NULL);
 		pEmpty->SetDesiredSize(4, 4);
 		pEmpty->SetAlignment(CSH_Right, CSV_Top);
 		AssertTrue(pEmpty->SetTransparent(true));
@@ -888,18 +888,18 @@ void TestCanvasResizeReleasesOldCels(void)
 		size					i;
 		size					uiObjectsAfterFirstPair;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 48, 32, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Resize Releases Old Cels", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 48, 32, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Resize Releases Old Cels", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTestWindow->GetColourFormat(&cHelper);
 
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
-		pImageCanvas = OMalloc<CCanvas>(pTestWindow, OMalloc<CImageCanvasDraw>(ReadDarkForestCel("Wolf.png", &cHelper)));
+		pImageCanvas = OTMalloc<CCanvas>(pTestWindow, OTMalloc<CImageCanvasDraw>(ReadDarkForestCel("Wolf.png", &cHelper)));
 		pImageCanvas->SetAlignment(CSH_Left, CSV_Top);
 		pFill->AddComponent(pImageCanvas);
-		pBorderCanvas = OMalloc<CCanvas>(pTestWindow, OMalloc<CBorderCanvasDraw>(Set32BitColour(1.0f, 0, 0)));
+		pBorderCanvas = OTMalloc<CCanvas>(pTestWindow, OTMalloc<CBorderCanvasDraw>(Set32BitColour(1.0f, 0, 0)));
 		pBorderCanvas->SetAlignment(CSH_Right, CSV_Top);
 		pFill->AddComponent(pBorderCanvas);
 
@@ -968,9 +968,9 @@ void TestCanvasWindowColourFormat(void)
 		CColourFormatHelper		cFormat;
 		CColourFormatHelper		cCopyFormat;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 12, 4, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pOwner = OMallocHeldByRoot<CWindow>("Owner", &pNativeFactory, pTick, pNull, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 12, 4, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pOwner = OTMallocHeldByRoot<CWindow>("Owner", &pNativeFactory, pTick, pNull, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
 		pOwner->GetColourFormat(&cFormat);
 		AssertInt(CFT_RGBX, cFormat.meFormat);
 		AssertInt(CCO_BGR, cFormat.meOrder);
@@ -978,14 +978,14 @@ void TestCanvasWindowColourFormat(void)
 		AssertInt(ARGB_8bit, cFormat.meAlphaBits);
 		AssertInt(CCO_BGR, pOwner->GetColourOrder());
 
-		pCopy = OMallocHeldByRoot<CWindow>("Copy", &pNativeFactory, pTick, pNull, &cFormat);
+		pCopy = OTMallocHeldByRoot<CWindow>("Copy", &pNativeFactory, pTick, pNull, &cFormat);
 		pCopy->GetColourFormat(&cCopyFormat);
 		AssertInt(CFT_RGBX, cCopyFormat.meFormat);
 		AssertInt(CCO_BGR, cCopyFormat.meOrder);
 		AssertInt(CRGB_24bit, cCopyFormat.meColourBits);
 		AssertInt(ARGB_8bit, cCopyFormat.meAlphaBits);
 
-		pCanvas = OMalloc<CCanvas>(pCopy, pNull);
+		pCanvas = OTMalloc<CCanvas>(pCopy, pNull);
 		AssertInt(CFT_RGBX, pCanvas->GetColourFormat());
 		AssertInt(CCO_BGR, pCanvas->GetColourOrder());
 		AssertInt(CRGB_24bit, pCanvas->GetColourBits());
@@ -1029,15 +1029,15 @@ void TestCanvasOutlivesKilledWindow(void)
 		Ptr<CTickTestRefWindow>	pTick;
 		SDataTestRefWindow		cData;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 12, 4, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Killed Window", &pNativeFactory, pTick, (CPointer)NULL, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 12, 4, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Killed Window", &pNativeFactory, pTick, (CPointer)NULL, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pWindowFill = OMalloc<CFillContainer>(pTestWindow);
+		pWindowFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pWindowFill);
 
-		pBlueDraw = OMalloc<CBoxFillCanvasDraw>(Set32BitColour((uint8)0, 0, 255));
-		pCanvas = OMalloc<CCanvas>(pTestWindow, pBlueDraw);
+		pBlueDraw = OTMalloc<CBoxFillCanvasDraw>(Set32BitColour((uint8)0, 0, 255));
+		pCanvas = OTMalloc<CCanvas>(pTestWindow, pBlueDraw);
 		pCanvas->SetDesiredSize(4, 4);
 		pWindowFill->AddComponent(pCanvas);
 
@@ -1090,17 +1090,17 @@ void TestCanvasImageDrawFollowsTransparency(void)
 		Ptr<CImage>				pPixels;
 		uint8*					puiPixels;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 12, 4, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Image Draw Transparency", &pNativeFactory, pTick, (CPointer)NULL, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 12, 4, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Image Draw Transparency", &pNativeFactory, pTick, (CPointer)NULL, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pWindowFill = OMalloc<CFillContainer>(pTestWindow);
+		pWindowFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pWindowFill);
 
-		pImage = OMalloc<CImage>(2, 2, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pImage = OPMalloc<CImage>(2, 2, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pImage->Black();
-		pDraw = OMalloc<CImageCanvasDraw>(OMalloc<CImageCel>(pImage));
-		pCanvas = OMalloc<CCanvas>(pTestWindow, pDraw);
+		pDraw = OTMalloc<CImageCanvasDraw>(OPMalloc<CImageCel>(pImage));
+		pCanvas = OTMalloc<CCanvas>(pTestWindow, pDraw);
 		pCanvas->SetDesiredSize(4, 4);
 		pCanvas->SetAlignment(CSH_Left, CSV_Top);
 		pWindowFill->AddComponent(pCanvas);
@@ -1180,7 +1180,7 @@ void TestCanvasZeroAreaHasNoNativeCanvas(void)
 	cFileUtil.MakeDir(szDirectory);
 
 	ObjectsInit();
-	pFactory = OMalloc<CCountingCanvasFactory>(&gcMemoryAllocator, 16, 16, szDirectory);
+	pFactory = OTMalloc<CCountingCanvasFactory>(&gcMemoryAllocator, 16, 16, szDirectory);
 	pFactory->mpcCounted = NULL;
 	pFactory->miCreates = 0;
 	{
@@ -1191,12 +1191,12 @@ void TestCanvasZeroAreaHasNoNativeCanvas(void)
 		SDataTestRefWindow			cData;
 		CPointer					pNull;
 
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pWindow = OMallocHeldByRoot<CWindow>("Zero Area", &pFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pWindow = OTMallocHeldByRoot<CWindow>("Zero Area", &pFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pFill = OMalloc<CFillContainer>(pWindow);
+		pFill = OTMalloc<CFillContainer>(pWindow);
 		pWindow->SetContainer(pFill);
-		pCanvas = OMalloc<CCanvas>(pWindow, OMalloc<CBoxFillCanvasDraw>(Set32BitColour(1.0f, 0, 0)));
+		pCanvas = OTMalloc<CCanvas>(pWindow, OTMalloc<CBoxFillCanvasDraw>(Set32BitColour(1.0f, 0, 0)));
 		pCanvas->SetDesiredSize(0, 0);
 		pCanvas->SetAlignment(CSH_Left, CSV_Top);
 		pFill->AddComponent(pCanvas);
@@ -1252,7 +1252,7 @@ void TestCanvasDrawBoxCutToCanvas(void)
 	cFileUtil.MakeDir(szDirectory);
 
 	ObjectsInit();
-	pFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 16, 16, szDirectory);
+	pFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 16, 16, szDirectory);
 	{
 		Ptr<CWindow>				pWindow;
 		Ptr<CFillContainer>			pFill;
@@ -1269,12 +1269,12 @@ void TestCanvasDrawBoxCutToCanvas(void)
 		bool						bRed;
 		bool						bGreen;
 
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pWindow = OMallocHeldByRoot<CWindow>("Box Cut", &pFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pWindow = OTMallocHeldByRoot<CWindow>("Box Cut", &pFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pFill = OMalloc<CFillContainer>(pWindow);
+		pFill = OTMalloc<CFillContainer>(pWindow);
 		pWindow->SetContainer(pFill);
-		pCanvas = OMalloc<CCanvas>(pWindow, OMalloc<CBoxFillCanvasDraw>(Set32BitColour(0.0f, 0, 0)));
+		pCanvas = OTMalloc<CCanvas>(pWindow, OTMalloc<CBoxFillCanvasDraw>(Set32BitColour(0.0f, 0, 0)));
 		pCanvas->SetDesiredSize(8, 8);
 		pCanvas->SetAlignment(CSH_Left, CSV_Top);
 		pFill->AddComponent(pCanvas);
@@ -1363,34 +1363,34 @@ Ptr<CCanvas> CreateClippedContent(Ptr<CWindow> pWindow, EClippedContent eContent
 	switch (eContent)
 	{
 	case CC_Fill:
-		pCanvas = OMalloc<CCanvas>(pWindow, OMalloc<CBoxFillCanvasDraw>(Set32BitColour(0.25f, 0.5f, 0.75f)));
+		pCanvas = OTMalloc<CCanvas>(pWindow, OTMalloc<CBoxFillCanvasDraw>(Set32BitColour(0.25f, 0.5f, 0.75f)));
 		break;
 	case CC_Solid:
-		pCanvas = OMalloc<CCanvas>(pWindow, OMalloc<CClearCanvasDraw>(Set32BitColour(0.25f, 0.5f, 0.75f)));
+		pCanvas = OTMalloc<CCanvas>(pWindow, OTMalloc<CClearCanvasDraw>(Set32BitColour(0.25f, 0.5f, 0.75f)));
 		break;
 	case CC_Border:
-		pCanvas = OMalloc<CCanvas>(pWindow, OMalloc<CBorderCanvasDraw>(Set32BitColour(1.0f, 0, 0)));
+		pCanvas = OTMalloc<CCanvas>(pWindow, OTMalloc<CBorderCanvasDraw>(Set32BitColour(1.0f, 0, 0)));
 		break;
 	case CC_Pixels:
 		pcData->iTick = 0;
-		pCanvas = OMalloc<CCanvas>(pWindow, OMalloc<CTestRefWindowCanvasDraw>(pcData));
+		pCanvas = OTMalloc<CCanvas>(pWindow, OTMalloc<CTestRefWindowCanvasDraw>(pcData));
 		break;
 	case CC_Image:
-		pCanvas = OMalloc<CCanvas>(pWindow, OMalloc<CImageCanvasDraw>(ReadDarkForestCel("Wolf.png", &cHelper)));
+		pCanvas = OTMalloc<CCanvas>(pWindow, OTMalloc<CImageCanvasDraw>(ReadDarkForestCel("Wolf.png", &cHelper)));
 		break;
 	case CC_StretchedImage:
-		pCanvas = OMalloc<CCanvas>(pWindow, OMalloc<CImageCanvasDraw>(ReadDarkForestCel("Wolf.png", &cHelper), true));
+		pCanvas = OTMalloc<CCanvas>(pWindow, OTMalloc<CImageCanvasDraw>(ReadDarkForestCel("Wolf.png", &cHelper), true));
 		break;
 	case CC_RoundedBox:
 		sInsets.Init(3, 3);
-		pCanvas = OMalloc<CCanvas>(pWindow, OMalloc<CRoundedBoxCanvasDraw>(Set32BitColour(0, 1.0f, 0.5f), 6, &sInsets));
+		pCanvas = OTMalloc<CCanvas>(pWindow, OTMalloc<CRoundedBoxCanvasDraw>(Set32BitColour(0, 1.0f, 0.5f), 6, &sInsets));
 		pCanvas->SetTransparent(true);
 		break;
 	case CC_ProgressBar:
-		pCanvas = OMalloc<CCanvas>(pWindow, OMalloc<CProgressBarDraw>(Set32BitColour(0.5f, 0.5f, 0.5f), Set32BitColour(1.0f, 1.0f, 0)));
+		pCanvas = OTMalloc<CCanvas>(pWindow, OTMalloc<CProgressBarDraw>(Set32BitColour(0.5f, 0.5f, 0.5f), Set32BitColour(1.0f, 1.0f, 0)));
 		break;
 	case CC_TextArea:
-		pTextArea = OMalloc<CTextArea>(pWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "The quick brown\nfox jumps over\nthe lazy dog");
+		pTextArea = OTMalloc<CTextArea>(pWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "The quick brown\nfox jumps over\nthe lazy dog");
 		return pTextArea;
 	}
 	pCanvas->SetDesiredSize(CLIPPED_CONTENT_WIDTH, CLIPPED_CONTENT_HEIGHT);
@@ -1417,8 +1417,8 @@ void TestCanvasClippedContent(EClippedContent eContent)
 	cFileUtil.MakeDir(szDirectory);
 
 	ObjectsInit();
-	pWholeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 48, szDirectory);
-	pScrolledFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, CLIPPED_VIEW_WIDTH, CLIPPED_VIEW_HEIGHT, szDirectory);
+	pWholeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 48, szDirectory);
+	pScrolledFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, CLIPPED_VIEW_WIDTH, CLIPPED_VIEW_HEIGHT, szDirectory);
 	{
 		Ptr<CWindow>				pWhole;
 		Ptr<CWindow>				pScrolled;
@@ -1446,12 +1446,12 @@ void TestCanvasClippedContent(EClippedContent eContent)
 		size						uiCompared;
 		bool						bUnderBar;
 
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
 
 		//The content drawn whole, at its top left, as the reference.  The windows are cleared before each paint as what is
 		//behind a transparent canvas shows through it.
-		pWhole = OMallocHeldByRoot<CWindow>("Whole", &pWholeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour(0.0f, 0, 0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pWhole);
+		pWhole = OTMallocHeldByRoot<CWindow>("Whole", &pWholeFactory, pTick, OTMalloc<CClearCanvasDraw>(Set32BitColour(0.0f, 0, 0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pWhole);
 		pWhole->SetContainer(pFill);
 		pWholeContent = CreateClippedContent(pWhole, eContent, &cData);
 		pWholeContent->SetAlignment(CSH_Left, CSV_Top);
@@ -1463,10 +1463,10 @@ void TestCanvasClippedContent(EClippedContent eContent)
 		pWholeImage = pWhole->GetCanvas()->ReadPixels();
 		puiWhole = (uint8*)pWholeImage->GetData();
 
-		pScrolled = OMallocHeldByRoot<CWindow>("Scrolled", &pScrolledFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour(0.0f, 0, 0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pScrolled);
+		pScrolled = OTMallocHeldByRoot<CWindow>("Scrolled", &pScrolledFactory, pTick, OTMalloc<CClearCanvasDraw>(Set32BitColour(0.0f, 0, 0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pScrolled);
 		pScrolled->SetContainer(pFill);
-		pScrollPane = OMalloc<CScrollPane>(pScrolled, CreateScrollPaneTheme(CreateScrollBarImages()));
+		pScrollPane = OTMalloc<CScrollPane>(pScrolled, CreateScrollPaneTheme(CreateScrollBarImages()));
 		pFill->AddComponent(pScrollPane);
 		pContent = CreateClippedContent(pScrolled, eContent, &cData);
 		pContent->SetAlignment(CSH_Left, CSV_Top);
@@ -1576,7 +1576,7 @@ void TestCanvasScrolledOutOfSight(void)
 	cFileUtil.MakeDir(szDirectory);
 
 	ObjectsInit();
-	pFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, CLIPPED_VIEW_WIDTH, CLIPPED_VIEW_HEIGHT, szDirectory);
+	pFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, CLIPPED_VIEW_WIDTH, CLIPPED_VIEW_HEIGHT, szDirectory);
 	{
 		Ptr<CWindow>				pWindow;
 		Ptr<CFillContainer>			pFill;
@@ -1589,17 +1589,17 @@ void TestCanvasScrolledOutOfSight(void)
 		CPointer					pNull;
 		SInt32Vec2					sVec;
 
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pWindow = OMallocHeldByRoot<CWindow>("Out Of Sight", &pFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pWindow);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pWindow = OTMallocHeldByRoot<CWindow>("Out Of Sight", &pFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pWindow);
 		pWindow->SetContainer(pFill);
-		pScrollPane = OMalloc<CScrollPane>(pWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
+		pScrollPane = OTMalloc<CScrollPane>(pWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
 		pFill->AddComponent(pScrollPane);
 
-		pGrid = OMalloc<CGridContainer>(pWindow);
-		pTop = OMalloc<CCanvas>(pWindow, OMalloc<CBoxFillCanvasDraw>(Set32BitColour(1.0f, 0, 0)));
+		pGrid = OTMalloc<CGridContainer>(pWindow);
+		pTop = OTMalloc<CCanvas>(pWindow, OTMalloc<CBoxFillCanvasDraw>(Set32BitColour(1.0f, 0, 0)));
 		pTop->SetDesiredSize(CLIPPED_VIEW_WIDTH, 20);
-		pBottom = OMalloc<CCanvas>(pWindow, OMalloc<CBoxFillCanvasDraw>(Set32BitColour(0, 0, 1.0f)));
+		pBottom = OTMalloc<CCanvas>(pWindow, OTMalloc<CBoxFillCanvasDraw>(Set32BitColour(0, 0, 1.0f)));
 		pBottom->SetDesiredSize(CLIPPED_VIEW_WIDTH, 20);
 		pGrid->AddComponent(pTop, 0, 0);
 		pGrid->AddComponent(pBottom, 0, 1);
@@ -1654,11 +1654,11 @@ Ptr<CCanvas> CreateFillCanvas(Ptr<CWindow> pWindow, ARGB32 sColour, bool bSolid)
 {
 	if (bSolid)
 	{
-		return OMalloc<CCanvas>(pWindow, OMalloc<CClearCanvasDraw>(sColour));
+		return OTMalloc<CCanvas>(pWindow, OTMalloc<CClearCanvasDraw>(sColour));
 	}
 	else
 	{
-		return OMalloc<CCanvas>(pWindow, OMalloc<CBoxFillCanvasDraw>(sColour));
+		return OTMalloc<CCanvas>(pWindow, OTMalloc<CBoxFillCanvasDraw>(sColour));
 	}
 }
 
@@ -1686,7 +1686,7 @@ void DrawSolidFills(bool bSolid, uint8 auiWindows[SOLID_SCROLLS][SOLID_WINDOW_WI
 	cFileUtil.MakeDir(szDirectory);
 
 	ObjectsInit();
-	pFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, SOLID_WINDOW_WIDTH, SOLID_WINDOW_HEIGHT, szDirectory);
+	pFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, SOLID_WINDOW_WIDTH, SOLID_WINDOW_HEIGHT, szDirectory);
 	{
 		Ptr<CWindow>				pWindow;
 		Ptr<CFillContainer>			pFill;
@@ -1703,18 +1703,18 @@ void DrawSolidFills(bool bSolid, uint8 auiWindows[SOLID_SCROLLS][SOLID_WINDOW_WI
 		SInsets						sInsets;
 		size						uiScroll;
 
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pWindow = OMallocHeldByRoot<CWindow>("Solid Fills", &pFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour(0.0f, 0, 0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pWindow);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pWindow = OTMallocHeldByRoot<CWindow>("Solid Fills", &pFactory, pTick, OTMalloc<CClearCanvasDraw>(Set32BitColour(0.0f, 0, 0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pWindow);
 		pWindow->SetContainer(pFill);
-		pScrollPane = OMalloc<CScrollPane>(pWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
+		pScrollPane = OTMalloc<CScrollPane>(pWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
 		pFill->AddComponent(pScrollPane);
 
-		pGrid = OMalloc<CGridContainer>(pWindow);
+		pGrid = OTMalloc<CGridContainer>(pWindow);
 		pGrid->SetDesiredSize(40, 40);
 		pRed = CreateFillCanvas(pWindow, Set32BitColour(1.0f, 0, 0), bSolid);
 		pRed->SetDesiredSize(20, 20);
-		pRedFill = OMalloc<CFillContainer>(pWindow);
+		pRedFill = OTMalloc<CFillContainer>(pWindow);
 		pRed->SetContainer(pRedFill);
 		pBlue = CreateFillCanvas(pWindow, Set32BitColour(0, 0, 1.0f), bSolid);
 		pBlue->SetDesiredSize(6, 6);
@@ -1722,10 +1722,10 @@ void DrawSolidFills(bool bSolid, uint8 auiWindows[SOLID_SCROLLS][SOLID_WINDOW_WI
 		pGreen = CreateFillCanvas(pWindow, Set32BitColour(0, 1.0f, 0), bSolid);
 		pGreen->SetDesiredSize(20, 20);
 		sInsets.Init(2, 2);
-		pRounded = OMalloc<CCanvas>(pWindow, OMalloc<CRoundedBoxCanvasDraw>(Set32BitColour(1.0f, 1.0f, 0), 5, &sInsets));
+		pRounded = OTMalloc<CCanvas>(pWindow, OTMalloc<CRoundedBoxCanvasDraw>(Set32BitColour(1.0f, 1.0f, 0), 5, &sInsets));
 		pRounded->SetTransparent(true);
 		pRounded->SetDesiredSize(20, 20);
-		pBorder = OMalloc<CCanvas>(pWindow, OMalloc<CBorderCanvasDraw>(Set32BitColour(0, 1.0f, 1.0f)));
+		pBorder = OTMalloc<CCanvas>(pWindow, OTMalloc<CBorderCanvasDraw>(Set32BitColour(0, 1.0f, 1.0f)));
 		pBorder->SetDesiredSize(20, 20);
 		pGrid->AddComponent(pRed, 0, 0);
 		pGrid->AddComponent(pGreen, 1, 0);
@@ -1811,7 +1811,7 @@ void TestCanvasLendsPixels(void)
 		uint8*			puiData;
 		size			i;
 
-		cWindow.Init("Pixels", 8, 4, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0, (uint8)0, (uint8)0xFF)));
+		cWindow.Init("Pixels", 8, 4, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0, (uint8)0, (uint8)0xFF)));
 		cWindow.pWindow->Show();
 		pCanvas = cWindow.pWindow->GetCanvas();
 		AssertInt(0x0000FF, ReadWindowRGB(cWindow.pWindow, 7, 3));
@@ -1927,11 +1927,11 @@ void TestCanvasCopiesCanvas(void)
 		uint8			uiExpected;
 
 		cWindow.Init("Copy", 8, 4, pNull);
-		pSource = OMalloc<CCanvas>(cWindow.pWindow, pNull);
+		pSource = OTMalloc<CCanvas>(cWindow.pWindow, pNull);
 		pSource->SetActualSize(3, 2);
 		pSource->UpdateNativeArea();
 		pSource->CreateNativeCanvas();
-		pDest = OMalloc<CCanvas>(cWindow.pWindow, pNull);
+		pDest = OTMalloc<CCanvas>(cWindow.pWindow, pNull);
 		pDest->SetActualSize(5, 3);
 		pDest->UpdateNativeArea();
 		pDest->CreateNativeCanvas();
@@ -2001,7 +2001,7 @@ void TestCanvasCountsMissedChanges(void)
 		cWindow.pWindow->Show();
 		pCanvas = cWindow.pWindow->GetCanvas();
 
-		pImage = OMalloc<CImage>(2, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pImage = OPMalloc<CImage>(2, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		pImage->Black();
 		uiStamp = pImage->GetChangeStamp();
 		AssertTrue(pImage->GetConstData() != NULL);
@@ -2023,7 +2023,7 @@ void TestCanvasCountsMissedChanges(void)
 		AssertInt(1, cWindow.pFactory->NumMissedChanges());
 
 		//The cel is the image's top left pixel: a change beside it isn't the cel's.
-		pCel = OMalloc<CImageCel>(pImage, 0, 0, 1, 1);
+		pCel = OPMalloc<CImageCel>(pImage, 0, 0, 1, 1);
 		pCanvas->DrawCel(4, 0, pCel);
 		puiData[3] = 30;
 		pCanvas->DrawCel(4, 0, pCel);

@@ -14,7 +14,7 @@ void TestSoundInit(void)
 {
 	CChannel*	pcChannel;
 
-	Ptr<CSound> pcSound = OMalloc<CSound>(44100, 100, PT_int16, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
+	Ptr<CSound> pcSound = OPMalloc<CSound>(44100, 100, PT_int16, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
 	AssertSize(2, pcSound->NumChannels());
 	AssertLSize(100, pcSound->GetNumFrames());
 	AssertInt((int32)44100, pcSound->GetSampleRate());
@@ -30,11 +30,11 @@ void TestSoundInit(void)
 	AssertSize(SOUND_RIGHT, pcChannel->iChannel);
 	AssertSize(2, pcChannel->miByteOffset);
 
-	Ptr<CSound> pcCopy = OMalloc<CSound>(pcSound);
+	Ptr<CSound> pcCopy = OPMalloc<CSound>(pcSound);
 	AssertTrue(pcCopy->IsSameFormat(pcSound));
 	AssertLSize(100, pcCopy->GetNumFrames());
 
-	Ptr<CSound> pcRate = OMalloc<CSound>(22050, 100, pcSound);
+	Ptr<CSound> pcRate = OPMalloc<CSound>(22050, 100, pcSound);
 	AssertFalse(pcRate->IsSameFormat(pcSound));
 
 	pcSound = NULL;
@@ -57,7 +57,7 @@ void TestSoundSampleConversion(void)
 	int32	iMismatches;
 	int16	i16;
 
-	Ptr<CSound> pcSound = OMalloc<CSound>(8000, 4, PT_int16, SOUND_MONO, CHANNEL_STOP);
+	Ptr<CSound> pcSound = OPMalloc<CSound>(8000, 4, PT_int16, SOUND_MONO, CHANNEL_STOP);
 	pcSound->SetSample(0, 0, -1.0);
 	pcSound->SetSample(1, 0, 0.5);
 	pcSound->SetSample(2, 0, 1.0);
@@ -83,7 +83,7 @@ void TestSoundSampleConversion(void)
 	}
 	AssertInt((int32)0, iMismatches);
 
-	pcSound = OMalloc<CSound>(8000, 4, PT_uint8, SOUND_MONO, CHANNEL_STOP);
+	pcSound = OPMalloc<CSound>(8000, 4, PT_uint8, SOUND_MONO, CHANNEL_STOP);
 	pcSound->SetSample(0, 0, 0.0);
 	pcSound->SetSample(1, 0, -1.0);
 	pcSound->SetSample(2, 0, 1.0);
@@ -96,7 +96,7 @@ void TestSoundSampleConversion(void)
 	AssertDouble(-1.0, pcSound->GetSample(1, 0), 12);
 	AssertDouble(0.25, pcSound->GetSample(3, 0), 12);
 
-	pcSound = OMalloc<CSound>(8000, 2, PT_int32, SOUND_MONO, CHANNEL_STOP);
+	pcSound = OPMalloc<CSound>(8000, 2, PT_int32, SOUND_MONO, CHANNEL_STOP);
 	pcSound->SetSample(0, 0, -0.5);
 	pcSound->SetSample(1, 0, 2.0);
 	memcpy(ai32, pcSound->GetData(), sizeof(ai32));
@@ -104,7 +104,7 @@ void TestSoundSampleConversion(void)
 	AssertInt(2147483647, ai32[1]);
 
 	//Floating point samples are not clamped.
-	pcSound = OMalloc<CSound>(8000, 2, PT_float32, SOUND_MONO, CHANNEL_STOP);
+	pcSound = OPMalloc<CSound>(8000, 2, PT_float32, SOUND_MONO, CHANNEL_STOP);
 	pcSound->SetSample(0, 0, 0.125);
 	pcSound->SetSample(1, 0, 1.5);
 	memcpy(af32, pcSound->GetData(), sizeof(af32));
@@ -126,7 +126,7 @@ void TestSoundSamples(void)
 	int			i;
 	int			iMismatches;
 
-	Ptr<CSound> pcSound = OMalloc<CSound>(48000, 10, PT_float64, SOUND_LEFT, SOUND_RIGHT, SOUND_LOW_FREQUENCY, CHANNEL_STOP);
+	Ptr<CSound> pcSound = OPMalloc<CSound>(48000, 10, PT_float64, SOUND_LEFT, SOUND_RIGHT, SOUND_LOW_FREQUENCY, CHANNEL_STOP);
 	pcSound->Silence();
 	for (i = 0; i < 10; i++)
 	{
@@ -163,7 +163,7 @@ void TestSoundSilence(void)
 	int		i;
 	int		iMismatches;
 
-	Ptr<CSound> pcSound = OMalloc<CSound>(8000, 20, PT_uint8, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
+	Ptr<CSound> pcSound = OPMalloc<CSound>(8000, 20, PT_uint8, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
 	memset(pcSound->GetData(), 7, pcSound->GetByteSize());
 	pcSound->Silence();
 
@@ -179,7 +179,7 @@ void TestSoundSilence(void)
 	AssertInt(0, iMismatches);
 	AssertDouble(0.0, pcSound->GetSample(19, 1), 12);
 
-	pcSound = OMalloc<CSound>(8000, 20, PT_int16, SOUND_MONO, CHANNEL_STOP);
+	pcSound = OPMalloc<CSound>(8000, 20, PT_int16, SOUND_MONO, CHANNEL_STOP);
 	memset(pcSound->GetData(), 7, pcSound->GetByteSize());
 	pcSound->Silence();
 	AssertDouble(0.0, pcSound->GetSample(5, 0), 12);
@@ -198,7 +198,7 @@ void TestSoundChange(void)
 	int		i;
 	int		iMismatches;
 
-	Ptr<CSound> pcSound = OMalloc<CSound>(8000, 100, PT_int16, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
+	Ptr<CSound> pcSound = OPMalloc<CSound>(8000, 100, PT_int16, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
 	for (i = 0; i < 100; i++)
 	{
 		pcSound->SetSample(i, 0, i / 128.0);
@@ -243,14 +243,14 @@ void TestSoundBadAccess(void)
 
 	sLogConfig = gcLogger.SetSilent();
 
-	Ptr<CSound> pcSound = OMalloc<CSound>(8000, 4, PT_int16, SOUND_MONO, CHANNEL_STOP);
+	Ptr<CSound> pcSound = OPMalloc<CSound>(8000, 4, PT_int16, SOUND_MONO, CHANNEL_STOP);
 	AssertFalse(pcSound->GetSamples(1, 0, 4, af));
 	AssertFalse(pcSound->GetSamples(0, 1, 4, af));
 	AssertTrue(pcSound->GetSamples(0, 4, 0, af));
 	AssertDouble(0.0, pcSound->GetSample(4, 0), 12);
 
 	//64 bit integers aren't sample types.
-	pcSound = OMalloc<CSound>(8000, 4, PT_int64, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
+	pcSound = OPMalloc<CSound>(8000, 4, PT_int64, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
 	AssertFalse(pcSound->CanAccessSamples());
 	AssertFalse(pcSound->GetSamples(1, 0, 4, af));
 
@@ -378,7 +378,7 @@ void TestSoundBittyPacked(void)
 {
 	uint8*	pui;
 
-	Ptr<CSound> pcSound = OMalloc<CSound>(8000, 3, PT_nybble, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
+	Ptr<CSound> pcSound = OPMalloc<CSound>(8000, 3, PT_nybble, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
 	AssertTrue(pcSound->CanAccessSamples());
 	AssertSize(1, pcSound->GetFrameByteStride());
 	AssertLSize(3, pcSound->GetByteSize());
@@ -425,7 +425,7 @@ void TestSoundBittyMixed(void)
 	float64	afTribble[17];
 	float64	afRead[17];
 
-	Ptr<CSound> pcSound = OMalloc<CSound>();
+	Ptr<CSound> pcSound = OPMalloc<CSound>();
 	pcSound->BeginChange();
 	pcSound->AddChannel(SOUND_LEFT, PT_crumb);
 	pcSound->AddChannel(SOUND_RIGHT, PT_int8);
@@ -479,7 +479,7 @@ void TestSoundPrint(void)
 {
 	CChars	sz;
 
-	Ptr<CSound> pcSound = OMalloc<CSound>(8000, 2, PT_int16, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
+	Ptr<CSound> pcSound = OPMalloc<CSound>(8000, 2, PT_int16, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
 	pcSound->SetSample(0, 0, 0.5);
 	pcSound->SetSample(0, 1, -1.0);
 	pcSound->SetSample(1, 0, 0.0);

@@ -61,10 +61,10 @@ void TestObjectGraphWritingStackIsNotWritten(void)
 	TestObjectGraphWritingAddConstructors();
 
 	pRoot = ORoot();
-	pObj0 = OMalloc<CTestSaveableObject2>("Field 0");
-	pObj1 = OMalloc<CTestSaveableObject1>();
-	pObj2 = OMalloc<CTestSaveableObject2>("Field 2");
-	pObj3 = OMalloc<CTestSaveableObject1>();
+	pObj0 = OPMalloc<CTestSaveableObject2>("Field 0");
+	pObj1 = OPMalloc<CTestSaveableObject1>();
+	pObj2 = OPMalloc<CTestSaveableObject2>("Field 2");
+	pObj3 = OPMalloc<CTestSaveableObject1>();
 
 	oi0 = pObj0.GetIndex();
 	oi1 = pObj1.GetIndex();

@@ -115,7 +115,7 @@ void TestRevolvedShapeCylinder(void)
 	SFloat32Bounds	sBounds;
 
 	TestRevolvedShapeAxis(&sAxis, &sStart);
-	pCylinder = OMalloc<CCylinder>(&sAxis, &sStart, 2.0f, 5.0f);
+	pCylinder = OPMalloc<CCylinder>(&sAxis, &sStart, 2.0f, 5.0f);
 	ORoot()->Add(pCylinder);
 
 	cMesh.Init();
@@ -145,7 +145,7 @@ void TestRevolvedShapeCylinder(void)
 
 	sAxis.Init(0, 0, 1);
 	sStart.Init(0, 0, 0);
-	pCylinder = OMalloc<CCylinder>(&sAxis, &sStart, 2.0f, 5.0f);
+	pCylinder = OPMalloc<CCylinder>(&sAxis, &sStart, 2.0f, 5.0f);
 	pCylinder->GetBounds(&sBounds);
 	AssertFloat(-2.0f, sBounds.sMinimum.x, 4);
 	AssertFloat(-2.0f, sBounds.sMinimum.y, 4);
@@ -177,7 +177,7 @@ void TestRevolvedShapeCone(void)
 	CMeshEditor		cEditor;
 
 	TestRevolvedShapeAxis(&sAxis, &sStart);
-	pCone = OMalloc<CCone>(&sAxis, &sStart, 1.0f, 2.0f, 4.0f);
+	pCone = OPMalloc<CCone>(&sAxis, &sStart, 1.0f, 2.0f, 4.0f);
 	ORoot()->Add(pCone);
 
 	cMesh.Init();
@@ -223,7 +223,7 @@ void TestRevolvedShapeTube(void)
 	CMeshEditor		cEditor;
 
 	TestRevolvedShapeAxis(&sAxis, &sStart);
-	pTube = OMalloc<CTube>(&sAxis, &sStart, 1.0f, 2.0f, 3.0f);
+	pTube = OPMalloc<CTube>(&sAxis, &sStart, 1.0f, 2.0f, 3.0f);
 	ORoot()->Add(pTube);
 
 	cMesh.Init();
@@ -268,7 +268,7 @@ void TestRevolvedShapeTorus(void)
 	CMeshEditor		cEditor;
 
 	TestRevolvedShapeAxis(&sAxis, &sCenter);
-	pTorus = OMalloc<CTorus>(&sAxis, &sCenter, 3.0f, 1.0f);
+	pTorus = OPMalloc<CTorus>(&sAxis, &sCenter, 3.0f, 1.0f);
 	ORoot()->Add(pTorus);
 
 	cMesh.Init();
@@ -310,7 +310,7 @@ void TestRevolvedShapeCapsule(void)
 	SFloat32Bounds	sBounds;
 
 	TestRevolvedShapeAxis(&sAxis, &sStart);
-	pCapsule = OMalloc<CCapsule>(&sAxis, &sStart, 1.0f, 4.0f);
+	pCapsule = OPMalloc<CCapsule>(&sAxis, &sStart, 1.0f, 4.0f);
 	ORoot()->Add(pCapsule);
 
 	TestRevolvedShapePoint(&sTest, 0.0f, -1.0f);

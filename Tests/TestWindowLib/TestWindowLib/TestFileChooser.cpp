@@ -190,9 +190,9 @@ void TestFileChooserBrowse(void)
 		Ptr<CImageCel>				pFolderIcon;
 		Ptr<CImageCel>				pFileIcon;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("File Chooser Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("File Chooser Owner", &pNativeFactory, pTick, OTMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		sLook.Init(&pTheme, &pTheme->GetFont());
 		pTestWindow->GetColourFormat(&cFormat);
@@ -200,7 +200,7 @@ void TestFileChooserBrowse(void)
 		pFileIcon = CJewelImageGenerator::CreateFile(JEWEL_ICON, &cFormat);
 
 		//The folder first then the text files, the XML file filtered out.  The file started on is selected and named.
-		pChooser = OMallocHeldByRoot<CTestFileChooser>(pTestWindow, &sLook, "Open File", false, szStart, gasTestFileChooserTypes, 2, pFolderIcon, pFileIcon);
+		pChooser = OTMallocHeldByRoot<CTestFileChooser>(pTestWindow, &sLook, "Open File", false, szStart, gasTestFileChooserTypes, 2, pFolderIcon, pFileIcon);
 		AssertString(szFull.Text(), pChooser->GetDirectory());
 		AssertInt(3, pChooser->GetList()->NumRows());
 		AssertTrue(IsPathIn(pChooser->GetRowPath(0), szDirectory, "Sub"));
@@ -354,7 +354,7 @@ void TestFileChooserBrowse(void)
 		pChooser = NULL;
 
 		//Saving adds the type's extension.
-		pChooser = OMallocHeldByRoot<CTestFileChooser>(pTestWindow, &sLook, "Save File", true, szStart, gasTestFileChooserTypes, 2, pFolderIcon, pFileIcon);
+		pChooser = OTMallocHeldByRoot<CTestFileChooser>(pTestWindow, &sLook, "Save File", true, szStart, gasTestFileChooserTypes, 2, pFolderIcon, pFileIcon);
 		pChooser->GetFileName()->SetText("new");
 		AssertTrue(pChooser->Approve());
 		AssertTrue(IsPathIn(pChooser->GetChosen(), szDirectory, "new.txt"));
@@ -372,7 +372,7 @@ void TestFileChooserBrowse(void)
 		pChooser = NULL;
 
 		//Choosing a folder: the one shown with nothing selected, the one selected, or the one named; a file isn't one.
-		pChooser = OMallocHeldByRoot<CTestFileChooser>(pTestWindow, &sLook, "Choose Directory", false, szStart, gasTestFileChooserTypes, 2, pFolderIcon, pFileIcon);
+		pChooser = OTMallocHeldByRoot<CTestFileChooser>(pTestWindow, &sLook, "Choose Directory", false, szStart, gasTestFileChooserTypes, 2, pFolderIcon, pFileIcon);
 		AssertFalse(pChooser->IsChoosingFolder());
 		pChooser->SetChoosesFolder();
 		AssertTrue(pChooser->IsChoosingFolder());

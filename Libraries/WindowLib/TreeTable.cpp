@@ -56,25 +56,25 @@ void CTreeTable::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mszName.Init();
 	mbEnding = false;
 
-	OMallocHeld<CCanvas>(mpHeaderBackground, pWindow, OMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_Panel)));
+	OTMallocHeld<CCanvas>(mpHeaderBackground, pWindow, OTMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_Panel)));
 	mpHeaderBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
 	CContainer::AddComponent(mpHeaderBackground);
-	OMallocHeld<CCanvas>(mpHeaderLine, pWindow, OMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_Separator)));
+	OTMallocHeld<CCanvas>(mpHeaderLine, pWindow, OTMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_Separator)));
 	mpHeaderLine->SetAlignment(CSH_Stretch, CSV_Stretch);
 	CContainer::AddComponent(mpHeaderLine);
 
-	OMallocHeld<CTreeContainer>(mpTree, pWindow, pTheme);
+	OTMallocHeld<CTreeContainer>(mpTree, pWindow, pTheme);
 	mpTree->SetAlignment(CSH_Stretch, CSV_Top);
 	mpTree->SetActivationToggles(false);
 	mpTree->GetActivationEvent()->Add(this, &CTreeTable::Activated);
-	OMallocHeld<CScrollPane>(mpScroll, pWindow, pTheme);
+	OTMallocHeld<CScrollPane>(mpScroll, pWindow, pTheme);
 	mpScroll->SetContent(mpTree);
 	mpScroll->SetPolicy(SBO_Horizontal, SPP_Never);
 	mpScroll->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpScroll->GetScrollEvent()->Add(this, &CTreeTable::Scrolled);
 	CContainer::AddComponent(mpScroll);
 
-	OMallocHeld<CCellField>(mpField, pWindow, pTheme, "");
+	OTMallocHeld<CCellField>(mpField, pWindow, pTheme, "");
 	mpField->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpField->GetEndedEvent()->Add(this, &CTreeTable::FieldEnded);
 	CContainer::AddComponent(mpField);
@@ -166,12 +166,12 @@ int32 CTreeTable::AddColumn(const char* szCaption, int32 iWidth, bool bEditable)
 	}
 	if (maiWidths.NumElements() > 0)
 	{
-		pSash = OMalloc<CSash>(mpWindow, true, mpTheme->GetColour(TC_Separator));
+		pSash = OTMalloc<CSash>(mpWindow, true, mpTheme->GetColour(TC_Separator));
 		pSash->GetMovedEvent()->Add(this, &CTreeTable::SashMoved);
 		maSashes.Add(pSash);
 		CContainer::AddComponent(pSash);
 	}
-	pCaption = OMalloc<CLabel>(mpWindow, mpTheme->GetFont(), szCaption);
+	pCaption = OTMalloc<CLabel>(mpWindow, mpTheme->GetFont(), szCaption);
 	maCaptions.Add(pCaption);
 	CContainer::AddComponent(pCaption);
 	maiWidths.Add(iWidth);

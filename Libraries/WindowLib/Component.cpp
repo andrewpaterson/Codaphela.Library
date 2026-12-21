@@ -50,7 +50,7 @@ void CComponent::Init(Ptr<CWindow> pWindow)
 	meCursor = NC_Arrow;
 	mszToolTip.Init();
 	//Held by its window until placed, but not the window itself, a component of its own, nor one
-	//already attached by what holds it (OMallocHeld): letting go of it later would work out again the distances of all
+	//already attached by what holds it (OTMallocHeld): letting go of it later would work out again the distances of all
 	//it points to, the theme's among them, that it was nearer to.
 	if (pWindow.IsNotNull() && ((CComponent*)&pWindow != this) && !IsAttachedToRoot())
 	{
@@ -103,7 +103,7 @@ void CComponent::Class(void)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CInputAction> CComponent::MallocInputAction(void)
 {
-	return OMallocNoI<CInputAction>();
+	return OTMallocNoI<CInputAction>();
 }
 
 
@@ -1035,7 +1035,7 @@ void CComponent::SetContextMenu(Ptr<CMenuContainer> pMenu)
 	}
 	if (pMenu.IsNotNull())
 	{
-		OMallocHeld<CContextMenu>(mpContextMenu, this, pMenu);
+		OTMallocHeld<CContextMenu>(mpContextMenu, this, pMenu);
 	}
 }
 
@@ -1054,7 +1054,7 @@ Ptr<CMenuContainer> CComponent::CreateContextMenu(Ptr<CWindowTheme> pTheme)
 		mpContextMenu->RemoveActions();
 		mpContextMenu = NULL;
 	}
-	OMallocHeld<CContextMenu>(mpContextMenu, this, pTheme, false);
+	OTMallocHeld<CContextMenu>(mpContextMenu, this, pTheme, false);
 	return mpContextMenu->GetMenu();
 }
 

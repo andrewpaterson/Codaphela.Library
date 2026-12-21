@@ -188,7 +188,7 @@ void TestComponentInputGamepadDevice(void)
 {
 	Ptr<CWinRefWindowFactory>	pNativeFactory;
 
-	pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+	pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
 	{
 		Ptr<CWindow>				pTestWindow;
 		Ptr<CGridContainer>			pGrid;
@@ -205,26 +205,26 @@ void TestComponentInputGamepadDevice(void)
 		CTestGamepadCommands		cRun;
 
 		szLog.Init();
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Gamepad Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Gamepad Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
-		pA = OMalloc<CInputTestComponent>(pTestWindow, "A", &szLog, true);
+		pA = OTMalloc<CInputTestComponent>(pTestWindow, "A", &szLog, true);
 		AssertTrue(pGrid->AddComponent(pA, 0, 0, 1, 1, 1, 1));
 		pTestWindow->Layout();
 
-		pInput = OMallocHeldByRoot<CInput>((CNativeInput*)NULL);
+		pInput = OPMallocHeldByRoot<CInput>((CNativeInput*)NULL);
 		AssertTrue(pInput->Read("../../../Libraries/WinInputLib/xml"));
 		cEvdev.Init();
 		AssertTrue(pInput->AddNativeInput(&cEvdev));
-		pInputSource = OMalloc<CWindowInputSource>(pInput);
+		pInputSource = OTMalloc<CWindowInputSource>(pInput);
 		cComponentInput.Init(&pInputSource, &pTestWindow);
 		cEvdev.mpcComponentInput = &cComponentInput;
 		AssertSize(1, cComponentInput.AddGamepads());
 		pTestWindow->SetComponentInput(&cComponentInput);
 
 		cRun.mpszLog = &szLog;
-		pCommands = OMalloc<CCommandSet>();
+		pCommands = OTMalloc<CCommandSet>();
 		pTestWindow->SetCommands(pCommands);
 		pCommands->Add("Jump", "Jump", "Gamepad A", Ptr<CImageCel>(), &cRun, &CTestGamepadCommands::Run);
 		pCommands->AddHeld("Walk", "Walk", "Gamepad Left Stick Up", Ptr<CImageCel>(), &cRun, &CTestGamepadCommands::Held);

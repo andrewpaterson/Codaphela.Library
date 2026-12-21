@@ -52,7 +52,7 @@ void TestStringDirty(void)
 		TestStringAddConstructors();
 
 		pRoot = ORoot();
-		pString1 = OString("Hello");
+		pString1 = OPString("Hello");
 		oi1 = pString1->GetIndex();
 		AssertTrue(pString1.IsDirty());
 
@@ -87,9 +87,9 @@ void TestStringDirty(void)
 			Ptr<CString>	pCopy;
 			Ptr<CString>	pNull;
 
-			pCopy = OMalloc<CString>(pString1);
+			pCopy = OPMalloc<CString>(pString1);
 			AssertString("HelloTrue", pCopy->Text());
-			pCopy = OMalloc<CString>(pNull);
+			pCopy = OPMalloc<CString>(pNull);
 			AssertString("", pCopy->Text());
 		}
 
@@ -158,7 +158,7 @@ void TestStringMemoryIterate(void)
 		TestStringAddConstructors();
 
 		pRoot = ORoot();
-		pContainer = OMalloc<CTestEmbeddedStrings>();
+		pContainer = OPMalloc<CTestEmbeddedStrings>();
 		AssertTrue(pContainer.IsDirty());
 
 		pRoot->Add(pContainer);
@@ -224,7 +224,7 @@ void TestStringEmbeddedDirty(void)
 		TestStringAddConstructors();
 
 		pRoot = ORoot();
-		pContainer = OMalloc<CTestEmbeddedStrings>();
+		pContainer = OPMalloc<CTestEmbeddedStrings>();
 		oiContainer = pContainer->GetIndex();
 		AssertTrue(pContainer.IsDirty());
 
@@ -394,11 +394,11 @@ void TestStringAlteration(void)
 		Ptr<CString>	pNo;
 		Ptr<CRoot>		pRoot;
 
-		pString1 = OString("Hello");
-		pString2 = OString("World!");
-		pDest = OString();
-		pYes = OString("Yes");
-		pNo = OString("No");
+		pString1 = OPString("Hello");
+		pString2 = OPString("World!");
+		pDest = OPString();
+		pYes = OPString("Yes");
+		pNo = OPString("No");
 
 		pDest->Set(pString1)->Append(' ')->AppendSubString(pString2, 5);
 		AssertString(pDest->Text(), "Hello World");
@@ -422,7 +422,7 @@ void TestStringAlteration(void)
 		pString1->Set("Banana");
 		pString2->Set("omo");
 
-		pString1->Replace(OString("a"), pString2);
+		pString1->Replace(OPString("a"), pString2);
 		AssertString("Bomonomonomo", pString1->Text());
 
 		pString1->Overwrite(6, pYes);
@@ -452,9 +452,9 @@ void TestStringTests(void)
 		Ptr<CString>	pNo;
 		Ptr<CRoot>		pRoot;
 
-		pDest = OString();
-		pYes = OString("Yes");
-		pNo = OString("No");
+		pDest = OPString();
+		pYes = OPString("Yes");
+		pNo = OPString("No");
 
 		pDest->Set("Yes");
 		AssertTrue(pYes->Equals(pYes));
@@ -466,27 +466,27 @@ void TestStringTests(void)
 		AssertTrue(pDest->EqualsIgnoreCase(pYes));
 		AssertFalse(pDest->EqualsIgnoreCase(pNo));
 
-		pString1 = OString("Banana in Pajama");
+		pString1 = OPString("Banana in Pajama");
 
-		AssertTrue(pString1->Contains(OString("nana")));
-		AssertTrue(pString1->ContainsIgnoreCase(OString("NANa")));
-		AssertFalse(pString1->Contains(OString("Panama")));
-		AssertFalse(pString1->ContainsIgnoreCase(OString("Panama")));
+		AssertTrue(pString1->Contains(OPString("nana")));
+		AssertTrue(pString1->ContainsIgnoreCase(OPString("NANa")));
+		AssertFalse(pString1->Contains(OPString("Panama")));
+		AssertFalse(pString1->ContainsIgnoreCase(OPString("Panama")));
 
-		AssertTrue(pString1->EndsWith(OString("Pajama")));
-		AssertTrue(pString1->EndsWithIgnoreCase(OString("paJAma")));
-		AssertFalse(pString1->EndsWith(OString("Pajam")));
-		AssertFalse(pString1->EndsWithIgnoreCase(OString("paJAm")));
+		AssertTrue(pString1->EndsWith(OPString("Pajama")));
+		AssertTrue(pString1->EndsWithIgnoreCase(OPString("paJAma")));
+		AssertFalse(pString1->EndsWith(OPString("Pajam")));
+		AssertFalse(pString1->EndsWithIgnoreCase(OPString("paJAm")));
 
-		AssertTrue(pString1->StartsWith(OString("Banana")));
-		AssertTrue(pString1->StartsWithIgnoreCase(OString("baNaNa")));
-		AssertFalse(pString1->StartsWith(OString("anana")));
-		AssertFalse(pString1->StartsWithIgnoreCase(OString("AnAnA")));
+		AssertTrue(pString1->StartsWith(OPString("Banana")));
+		AssertTrue(pString1->StartsWithIgnoreCase(OPString("baNaNa")));
+		AssertFalse(pString1->StartsWith(OPString("anana")));
+		AssertFalse(pString1->StartsWithIgnoreCase(OPString("AnAnA")));
 
-		AssertTrue(pString1->SubStringEquals(1, OString("anana")));
-		AssertTrue(pString1->SubStringEqualsIgnoreCase(1, OString("ANANA")));
-		AssertFalse(pString1->SubStringEquals(2, OString("anana")));
-		AssertFalse(pString1->SubStringEqualsIgnoreCase(2, OString("ANANA")));
+		AssertTrue(pString1->SubStringEquals(1, OPString("anana")));
+		AssertTrue(pString1->SubStringEqualsIgnoreCase(1, OPString("ANANA")));
+		AssertFalse(pString1->SubStringEquals(2, OPString("anana")));
+		AssertFalse(pString1->SubStringEqualsIgnoreCase(2, OPString("ANANA")));
 
 		pString1->Append(" in Manila");
 
@@ -521,7 +521,7 @@ void TestStringSplit(void)
 		Ptr<CString>			pString;
 		Ptr<CArray<CString>>	paDest;
 
-		pString = OString("And,the,Aardvark,walked,over,the,Hill,and,far,Away");
+		pString = OPString("And,the,Aardvark,walked,over,the,Hill,and,far,Away");
 		AssertLong(1LL, gcObjects.NumMemoryIndexes());
 
 		paDest = pString->Split(',');
@@ -551,7 +551,7 @@ void TestStringSplit(void)
 		paDest = NULL;
 		AssertLong(0LL, gcObjects.NumMemoryIndexes());
 
-		pString = OString("And,the,Aardvark,walked,over,the,Hill,and,far,Away");
+		pString = OPString("And,the,Aardvark,walked,over,the,Hill,and,far,Away");
 		AssertLong(1LL, gcObjects.NumMemoryIndexes());
 
 		paDest = pString->Split(',');

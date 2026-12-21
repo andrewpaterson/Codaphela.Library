@@ -35,21 +35,21 @@ void TestObjectGraphSerialiserReachability(void)
 	cFileUtil.RemoveDir(szDirectory);
 	AssertTrue(cFileUtil.TouchDir(szDirectory));
 
-	pTest1a = ONMalloc<CTestSaveableObject1>("Test1/OneA");
+	pTest1a = OPNMalloc<CTestSaveableObject1>("Test1/OneA");
 	pTest1a->mszString.Append("I'm a real string now.");
 	pTest1a->miInt = 19;
 
-	pTest1b = ONMalloc<CTestSaveableObject1>("Test1/OneB");
+	pTest1b = OPNMalloc<CTestSaveableObject1>("Test1/OneB");
 	pTest1b->mszString.Append("More Testing!");
 	pTest1b->miInt = 2;
 
-	pTest1c = ONMalloc<CTestSaveableObject1>("Test1/Miscellaneous/OneC");
+	pTest1c = OPNMalloc<CTestSaveableObject1>("Test1/Miscellaneous/OneC");
 	pTest1c->mszString.Append("Ur-Quan");
 	pTest1c->miInt = -1;
 
-	pTest2a = ONMalloc<CTestSaveableObject2>("Test2/TwoAye", "Hello");
+	pTest2a = OPNMalloc<CTestSaveableObject2>("Test2/TwoAye", "Hello");
 
-	pTest2b = ONMalloc<CTestSaveableObject2>("Test2/TowBee", "World");
+	pTest2b = OPNMalloc<CTestSaveableObject2>("Test2/TowBee", "World");
 
 	pTest2a->mp1 = pTest1a;
 	pTest2a->mp2 = pTest2b;
@@ -110,8 +110,8 @@ void TestObjectGraphSerialiserTwoInOneStream(void)
 	lsize						uiEnd;
 	uint32						uiLength;
 
-	pFirst = ONMalloc<CTestSaveableObject2>("First", "One");
-	pSecond = ONMalloc<CTestSaveableObject2>("Second", "Two and more");
+	pFirst = OPNMalloc<CTestSaveableObject2>("First", "One");
+	pSecond = OPNMalloc<CTestSaveableObject2>("Second", "Two and more");
 
 	cMemory.Init();
 	cMemory.Open(EFM_ReadWrite_Create);
@@ -148,8 +148,8 @@ void TestObjectGraphSerialiserMarkNotDependent(void)
 	SLogConfig					sLogConfig;
 	bool						bResult;
 
-	pDependent = ONMalloc<CTestSaveableObject2>("Dependent", "One");
-	pOther = ONMalloc<CTestSaveableObject2>("Other", "Two");
+	pDependent = OPNMalloc<CTestSaveableObject2>("Dependent", "One");
+	pOther = OPNMalloc<CTestSaveableObject2>("Other", "Two");
 
 	cDependents.Init();
 	cDependents.Add(&pDependent);
@@ -184,10 +184,10 @@ void TestObjectGraphSerialiserDependentOrder(void)
 	Ptr<CTestSaveableObject2>	pD;
 	CDependentWriteObjects		cDependents;
 
-	pA = ONMalloc<CTestSaveableObject2>("A", "One");
-	pB = ONMalloc<CTestSaveableObject2>("B", "Two");
-	pC = ONMalloc<CTestSaveableObject2>("C", "Three");
-	pD = ONMalloc<CTestSaveableObject2>("D", "Four");
+	pA = OPNMalloc<CTestSaveableObject2>("A", "One");
+	pB = OPNMalloc<CTestSaveableObject2>("B", "Two");
+	pC = OPNMalloc<CTestSaveableObject2>("C", "Three");
+	pD = OPNMalloc<CTestSaveableObject2>("D", "Four");
 
 	cDependents.Init();
 	AssertNull(cDependents.GetUnwritten());
@@ -251,7 +251,7 @@ void TestObjectGraphSerialiserBigObject(void)
 	CObjectWriter			cWriter;
 	CMemoryFile				cMemory;
 
-	pBig = OMalloc<CTestBigObject>();
+	pBig = OPMalloc<CTestBigObject>();
 
 	cMemory.Init();
 	cMemory.Open(EFM_ReadWrite_Create);

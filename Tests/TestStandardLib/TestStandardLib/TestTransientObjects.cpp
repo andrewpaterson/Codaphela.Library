@@ -466,12 +466,12 @@ void TestTransientObjectsSaveAndLoad(void)
 
 	sStore.Init();
 	pRoot = ORoot();
-	pTarget = ONMalloc<CString>("Target", "target");
-	pKey = ONMalloc<CString>("Key", "key");
-	pHolder = ONMalloc<CTestTransientHolder>("Holder");
-	pCache = OMalloc<CTestTransientCache>(pTarget);
-	pListed = OMalloc<CTestTransientCache>(pTarget);
-	pMapped = OMalloc<CTestTransientCache>(pTarget);
+	pTarget = OPNMalloc<CString>("Target", "target");
+	pKey = OPNMalloc<CString>("Key", "key");
+	pHolder = OPNMalloc<CTestTransientHolder>("Holder");
+	pCache = OTMalloc<CTestTransientCache>(pTarget);
+	pListed = OTMalloc<CTestTransientCache>(pTarget);
+	pMapped = OTMalloc<CTestTransientCache>(pTarget);
 	AssertTrue(pCache->IsTransient());
 	AssertFalse(pHolder->IsTransient());
 	AssertTrue(pListed->mpTarget.IsNotNull());
@@ -555,9 +555,9 @@ void TestTransientObjectsLeaveTargetsClean(void)
 
 	sStore.Init();
 	pRoot = ORoot();
-	pTarget = ONMalloc<CString>("Target", "target");
+	pTarget = OPNMalloc<CString>("Target", "target");
 	pRoot->Add(pTarget);
-	pCache = OMalloc<CTestTransientCache>();
+	pCache = OTMalloc<CTestTransientCache>();
 	AssertTrue(ObjectsFlush());
 	AssertFalse(pTarget->IsDirty());
 
@@ -568,7 +568,7 @@ void TestTransientObjectsLeaveTargetsClean(void)
 	AssertFalse(pTarget->IsDirty());
 	AssertSize(1, pTarget->NumHeapFroms());
 
-	pHolder = OMalloc<CTestTransientHolder>();
+	pHolder = OPMalloc<CTestTransientHolder>();
 	pHolder->mpName = pTarget;
 	AssertTrue(pTarget->IsDirty());
 
@@ -603,7 +603,7 @@ void TestTransientObjectsSaveDirectly(void)
 
 	sStore.Init();
 	pRoot = ORoot();
-	pCache = ONMalloc<CTestTransientCache>("Cache");
+	pCache = OTNMalloc<CTestTransientCache>("Cache");
 	pRoot->Add(pCache);
 	pCache->miUses = 3;
 	AssertTrue(pCache->IsDirty());
@@ -662,11 +662,11 @@ void TestTransientObjectsWriteThrough(void)
 
 	StartCapturingLog(&cLog, &sLogConfig);
 	pRoot = ORoot();
-	pTarget = ONMalloc<CString>("Target", "target");
-	pHolder = ONMalloc<CTestTransientHolder>("Holder");
+	pTarget = OPNMalloc<CString>("Target", "target");
+	pHolder = OPNMalloc<CTestTransientHolder>("Holder");
 	pRoot->Add(pHolder);
-	pCache = OMalloc<CTestTransientCache>(pTarget);
-	pListed = OMalloc<CTestTransientCache>(pTarget);
+	pCache = OTMalloc<CTestTransientCache>(pTarget);
+	pListed = OTMalloc<CTestTransientCache>(pTarget);
 	pHolder->mpName = pTarget;
 	pHolder->mpCache = pCache;
 	pHolder->maCaches.Add(pListed);
@@ -723,7 +723,7 @@ void TestTransientObjectsEmbedded(void)
 	ObjectsInit();
 
 	StartCapturingLog(&cLog, &sLogConfig);
-	pEmbedder = OMalloc<CTestTransientEmbedder>();
+	pEmbedder = OPMalloc<CTestTransientEmbedder>();
 	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
 	AssertTrue(strstr(szLog, "Class [CTestTransientEmbedder] embeds field [mcCache] of transient class [CTestTransientCache]") != NULL);
 
@@ -749,7 +749,7 @@ void TestTransientObjectsFlag(void)
 
 	ObjectsInit();
 
-	pCache = OMalloc<CTestTransientCache>();
+	pCache = OTMalloc<CTestTransientCache>();
 	AssertTrue(FixBool(pCache->GetFlags() & OBJECT_FLAGS_TRANSIENT));
 	AssertTrue(pCache->IsTransient());
 	AssertInt(LT_Transient, pCache->Lifetime());
@@ -758,13 +758,13 @@ void TestTransientObjectsFlag(void)
 	AssertTrue(szFlags.Contains("TRANSIENT"));
 	szFlags.Kill();
 
-	pHolder = OMalloc<CTestTransientHolder>();
+	pHolder = OPMalloc<CTestTransientHolder>();
 	AssertFalse(FixBool(pHolder->GetFlags() & OBJECT_FLAGS_TRANSIENT));
 	AssertFalse(pHolder->IsTransient());
 	AssertInt(LT_Persistent, pHolder->Lifetime());
 	AssertFalse(pHolder->maCaches.IsTransient());
 
-	pContainer = OMalloc<CTestTransientContainer>();
+	pContainer = OTMalloc<CTestTransientContainer>();
 	AssertTrue(pContainer->IsTransient());
 	AssertTrue(pContainer->mcHolder.IsTransient());
 	AssertTrue(pContainer->mcHolder.maCaches.IsTransient());
@@ -870,48 +870,6 @@ void TestTransientObjectsAllocators(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The old names state no lifetime: an object of a transient class made
-// with one is transient with no error, one of a saved class persistent.
-// Deleted with them.
-//
-//////////////////////////////////////////////////////////////////////////
-void TestTransientObjectsUnstated(void)
-{
-	Ptr<CTestTransientCache>		pCache;
-	Ptr<CString>					pString;
-	SLogConfig						sLogConfig;
-	CMemoryFile						cLog;
-	char							szLog[1024];
-
-	ObjectsInit();
-
-	StartCapturingLog(&cLog, &sLogConfig);
-	pCache = OMalloc<CTestTransientCache>();
-	AssertTrue(pCache->IsTransient());
-	pCache = ONMalloc<CTestTransientCache>("Cache");
-	AssertTrue(pCache->IsTransient());
-	pCache = OMallocNoI<CTestTransientCache>();
-	AssertTrue(pCache->IsTransient());
-	pCache->Init();
-	pString = OMalloc<CString>("s");
-	AssertFalse(pString->IsTransient());
-	pString = OString("s");
-	AssertFalse(pString->IsTransient());
-	pString = OTString("s");
-	AssertTrue(pString->IsTransient());
-	pString = OPString("s");
-	AssertFalse(pString->IsTransient());
-	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
-	AssertString("", szLog);
-
-	pString = NULL;
-	pCache = NULL;
-	ObjectsKill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // An object of a saveable class made transient isn't written at its Init
 // written through, nor by a flush; UnloadAll frees it and writes nothing;
 // flushing it directly is the logged error.
@@ -975,7 +933,7 @@ void TestTransientObjectsHoldStored(void)
 
 	sStore.Init();
 	pRoot = ORoot();
-	pTarget = ONMalloc<CString>("Target", "target");
+	pTarget = OPNMalloc<CString>("Target", "target");
 	pRoot->Add(pTarget);
 	AssertTrue(ObjectsFlush());
 	AssertTrue(sStore.pcDatabase->Contains("Target"));
@@ -1172,9 +1130,9 @@ void TestTransientObjectsUndeclared(void)
 
 	sStore.Init();
 	pRoot = ORoot();
-	pUndeclared = ONMalloc<CTestTransientUndeclared>("Undeclared");
+	pUndeclared = OPNMalloc<CTestTransientUndeclared>("Undeclared");
 	pRoot->Add(pUndeclared);
-	pKey = ONMalloc<CString>("Key", "key");
+	pKey = OPNMalloc<CString>("Key", "key");
 	pRoot->Add(pKey);
 	pCache = OTMalloc<CTestTransientCache>(pKey);
 
@@ -1459,7 +1417,6 @@ void TestTransientObjects(void)
 
 	TestTransientObjectsFlag();
 	TestTransientObjectsAllocators();
-	TestTransientObjectsUnstated();
 	TestTransientObjectsSaveableClass();
 	TestTransientObjectsHoldStored();
 	TestTransientObjectsNamed();

@@ -88,7 +88,7 @@ void CFileChooser::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* sz
 	miNumFolders = 0;
 	mszChosen.Init();
 
-	OMallocHeld<CDialog>(mpDialog, pOwner, psLook, szTitle);
+	OTMallocHeld<CDialog>(mpDialog, pOwner, psLook, szTitle);
 	mpDialog->SetOKCaption(bSave ? "Save" : "Open");
 	mpDialog->SetResizable(GetMetric(TM_FileChooserMinWidth), GetMetric(TM_FileChooserMinHeight));
 	mpDialog->SetApprover(this, &CFileChooser::Approve);
@@ -229,7 +229,7 @@ Ptr<CComponent> CFileChooser::CreateBody(void)
 
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
-	pBody = OMalloc<CGridContainer>(pWindow);
+	pBody = OTMalloc<CGridContainer>(pWindow);
 
 	//Backspace goes up, and Delete deletes, from whatever has focus, the list or a button, unless it's File Name, which
 	//takes them to delete its characters.
@@ -237,15 +237,15 @@ Ptr<CComponent> CFileChooser::CreateBody(void)
 	pBody->AddInputAction(CIC_Delete, this, &CFileChooser::DeleteClicked);
 
 	//Every label is as wide as the widest.
-	pLabel = OMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), "Files of Type:");
+	pLabel = OTMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), "Files of Type:");
 	iLabelWidth = pLabel->GetRequiredSize().x + GetMetric(TM_DialogLabelGap);
 
 	//Look In and its buttons are a row of their own, so the buttons don't widen the labels' column.
 	iRow = 0;
-	pTop = OMalloc<CGridContainer>(pWindow);
+	pTop = OTMalloc<CGridContainer>(pWindow);
 	pTop->SetAlignment(CSH_Stretch, CSV_Top);
 	pTop->AddComponent(CreateLabel(mbSave ? "Save In:" : "Look In:", iLabelWidth), 0, 0);
-	OMallocHeld<CComboBox>(mpLookIn, pWindow, psLook->pcTheme);
+	OTMallocHeld<CComboBox>(mpLookIn, pWindow, psLook->pcTheme);
 	mpLookIn->SetAlignment(CSH_Stretch, CSV_Center);
 	pTop->AddComponent(mpLookIn, 1, 0, 1, 1, 1, 0);
 	pToolbar = CreateToolbar();
@@ -259,11 +259,11 @@ Ptr<CComponent> CFileChooser::CreateBody(void)
 	iRow++;
 
 	sInsets.Init(4, 0);
-	OMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
-	mpList->SetHighlightDraws(OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
+	OTMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
+	mpList->SetHighlightDraws(OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OTMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
 	mpList->SetAlignment(CSH_Stretch, CSV_Top);
 	mpList->SetDoubleClickActivates(true);
-	OMallocHeld<CScrollPane>(mpScrollPane, pWindow, psLook->pcTheme);
+	OTMallocHeld<CScrollPane>(mpScrollPane, pWindow, psLook->pcTheme);
 	mpScrollPane->SetContent(mpList);
 	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pBody->AddComponent(mpScrollPane, 0, iRow, 3, 1, 1, 1);
@@ -273,7 +273,7 @@ Ptr<CComponent> CFileChooser::CreateBody(void)
 	iRow++;
 
 	pBody->AddComponent(CreateLabel("File Name:", iLabelWidth), 0, iRow);
-	OMallocHeld<CTextField>(mpFileName, pWindow, psLook->pcTheme, "");
+	OTMallocHeld<CTextField>(mpFileName, pWindow, psLook->pcTheme, "");
 	mpFileName->SetColumns(10);
 	mpFileName->SetAlignment(CSH_Stretch, CSV_Center);
 	pBody->AddComponent(mpFileName, 1, iRow, 2, 1, 1, 0);
@@ -283,7 +283,7 @@ Ptr<CComponent> CFileChooser::CreateBody(void)
 	iRow++;
 
 	pBody->AddComponent(CreateLabel("Files of Type:", iLabelWidth), 0, iRow);
-	OMallocHeld<CComboBox>(mpFileType, pWindow, psLook->pcTheme);
+	OTMallocHeld<CComboBox>(mpFileType, pWindow, psLook->pcTheme);
 	mpFileType->SetAlignment(CSH_Stretch, CSV_Center);
 	pBody->AddComponent(mpFileType, 1, iRow, 2, 1, 1, 0);
 	return pBody;
@@ -298,7 +298,7 @@ Ptr<CLabel> CFileChooser::CreateLabel(const char* szText, int32 iWidth)
 {
 	Ptr<CLabel>		pLabel;
 
-	pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme->GetFont(), szText);
+	pLabel = OTMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme->GetFont(), szText);
 	pLabel->SetDesiredSize(iWidth, -1);
 	pLabel->SetAlignment(CSH_Left, CSV_Center);
 	return pLabel;
@@ -315,7 +315,7 @@ Ptr<CButton> CFileChooser::CreateButton(Ptr<CToolbar> pToolbar, EThemeImage eIco
 	Ptr<CWindowTheme>	pTheme;
 
 	pTheme = mpDialog->GetLook()->pcTheme;
-	pButton = OMalloc<CButton>(mpDialog->GetWindow(), pTheme, BL_Flat, pTheme->GetImage(eIcon), (const char*)NULL);
+	pButton = OTMalloc<CButton>(mpDialog->GetWindow(), pTheme, BL_Flat, pTheme->GetImage(eIcon), (const char*)NULL);
 	pButton->SetPadding(0, 0);
 	pButton->SetAlignment(CSH_Center, CSV_Center);
 	pButton->SetToolTip(szToolTip);
@@ -337,7 +337,7 @@ Ptr<CToolbar> CFileChooser::CreateToolbar(void)
 	CFileUtil		cFileUtil;
 	CChars			szFolder;
 
-	pToolbar = OMalloc<CToolbar>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, false);
+	pToolbar = OTMalloc<CToolbar>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, false);
 	mpUp = CreateButton(pToolbar, TI_ParentFolder, "Up One Level");
 	szFolder.Init();
 	if (cFileUtil.HomeDirectory(&szFolder))
@@ -556,11 +556,11 @@ void CFileChooser::AddRow(const char* szPath, bool bFolder)
 
 	pWindow = mpDialog->GetWindow();
 	iRow = mpList->AddRow(true);
-	pIcon = OMalloc<CIconComponent>(pWindow, bFolder ? mpFolderIcon : mpFileIcon, GetMetric(TM_FileChooserIconWidth), GetMetric(TM_FileChooserRowHeight));
+	pIcon = OTMalloc<CIconComponent>(pWindow, bFolder ? mpFolderIcon : mpFileIcon, GetMetric(TM_FileChooserIconWidth), GetMetric(TM_FileChooserRowHeight));
 	pIcon->SetCelAlignment(CSH_Center, CSV_Center);
 	szName.Init();
 	cFileUtil.GetFileName(&szName, (char*)szPath);
-	pName = OMalloc<CLabel>(pWindow, mpDialog->GetLook()->pcTheme->GetFont(), szName.Text());
+	pName = OTMalloc<CLabel>(pWindow, mpDialog->GetLook()->pcTheme->GetFont(), szName.Text());
 	pName->SetAlignment(CSH_Left, CSV_Center);
 	szName.Kill();
 	mpList->AddToRow(iRow, pIcon, 0);
@@ -1013,7 +1013,7 @@ void CFileChooser::NewFolder(void)
 	CChars				szDirectory;
 
 	//The chooser holds its New Folder dialog while it's shown, and the dialog holds its text field.
-	OMallocHeld<CDialog>(mpNewFolderDialog, mpDialog->GetWindow(), mpDialog->GetLook(), "New Folder");
+	OTMallocHeld<CDialog>(mpNewFolderDialog, mpDialog->GetWindow(), mpDialog->GetLook(), "New Folder");
 	pcName = &mpNewFolderDialog->AddTextField("Name", "New Folder");
 
 	if (mpNewFolderDialog->Show(GetMetric(TM_DialogMinWidth)) && !StrEmpty(pcName->GetText()))
@@ -1051,7 +1051,7 @@ void CFileChooser::AskReplace(void)
 	szMessage.Append(" already exists.\nDo you want to replace it?");
 
 	//The chooser holds the question while it's shown.
-	OMallocHeld<CMessageDialog>(mpReplaceDialog, mpDialog->GetWindow(), mpDialog->GetLook(), "Confirm Save", szMessage.Text());
+	OTMallocHeld<CMessageDialog>(mpReplaceDialog, mpDialog->GetWindow(), mpDialog->GetLook(), "Confirm Save", szMessage.Text());
 	mpReplaceDialog->GetDialog()->SetOKCaption("Replace");
 	if (mpReplaceDialog->Show())
 	{
@@ -1089,7 +1089,7 @@ void CFileChooser::AskDelete(void)
 	szMessage.Append(mpList->GetSelected() < miNumFolders ? " and everything in it?" : "?");
 
 	//The chooser holds the question while it's shown.
-	OMallocHeld<CMessageDialog>(mpDeleteDialog, mpDialog->GetWindow(), mpDialog->GetLook(), "Delete", szMessage.Text());
+	OTMallocHeld<CMessageDialog>(mpDeleteDialog, mpDialog->GetWindow(), mpDialog->GetLook(), "Delete", szMessage.Text());
 	mpDeleteDialog->GetDialog()->SetOKCaption("Delete");
 	if (mpDeleteDialog->Show())
 	{

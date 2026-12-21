@@ -16,7 +16,7 @@
 void TestBumpMapper1(void)
 {
 	Ptr<CImage> pcSource = ReadImage(LT_Persistent, "Input" _FS_ "HeightMap.png");
-	Ptr<CImage>	pcDest = OMalloc<CImage>();
+	Ptr<CImage>	pcDest = OPMalloc<CImage>();
 
 	pcDest = ConvertHeightMapTo(LT_Persistent, true, true, pcSource, IMAGE_DIFFUSE_RED);
 
@@ -68,8 +68,8 @@ void TestBumpMapperHeightToBumpUVs(void)
 
 	//A height map becomes a two channel U V bump map of the same size.  A flat height map bumps nowhere so every
 	//pixel is the same.  A height map that only rises across x bumps U but not V away from its edges.
-	pFlat = OMalloc<CImage>(6, 6, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
-	pRamp = OMalloc<CImage>(6, 6, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	pFlat = OPMalloc<CImage>(6, 6, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	pRamp = OPMalloc<CImage>(6, 6, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
 	puiFlat = (uint8*)pFlat->GetData();
 	puiRamp = (uint8*)pRamp->GetData();
 	for (y = 0; y < 6; y++)

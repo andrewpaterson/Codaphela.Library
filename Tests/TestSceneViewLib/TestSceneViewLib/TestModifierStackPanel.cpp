@@ -50,18 +50,18 @@ public:
 		Ptr<CGridContainer>	pGrid;
 		CPointer			pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 600, (char*)NULL);
-		pWindow = OMallocHeldByRoot<CWindow>("Modifier Stack Panel", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 600, (char*)NULL);
+		pWindow = OTMallocHeldByRoot<CWindow>("Modifier Stack Panel", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pWindow, ReadTrueTypeFont(LT_Transient, TEST_MODIFIER_STACK_PANEL_FONT, "Inter 13px", 13.0f, pWindow->GetColourOrder()));
 		sLook.Init(&pTheme, &pTheme->GetFont());
-		pPanel = OMalloc<CModifierStackPanel>(pWindow, &sLook);
-		pGrid = OMalloc<CGridContainer>(pWindow);
+		pPanel = OTMalloc<CModifierStackPanel>(pWindow, &sLook);
+		pGrid = OTMalloc<CGridContainer>(pWindow);
 		pGrid->AddComponent(pPanel, 0, 0, 1, 1, 1, 1);
 		pWindow->SetContainer(pGrid);
 		pWindow->SetWindowSize(300, 600);
 		pWindow->Layout();
 
-		pEditors = OMallocHeldByRoot<CArray<CMeshEditor>>();
+		pEditors = OPMallocHeldByRoot<CArray<CMeshEditor>>();
 		pEditors->Add(Box(1));
 		pEditors->Add(Box(2));
 		sChanges.iChanges = 0;
@@ -95,7 +95,7 @@ public:
 		sY.Init(0, 2, 0);
 		sZ.Init(0, 0, 2);
 		sStart.Init(-1, -1, -1);
-		pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+		pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 		pEditor->AddModifier<CMeshBoxEditor>(&sX, &sY, &sZ, &sStart, uiSegments, uiSegments, uiSegments);
 		pEditor->Collapse();
 		return pEditor;
@@ -595,7 +595,7 @@ void TestModifierStackPanelSetEditors(void)
 		AssertInt(1, cWindow.pPanel->GetSelected());
 		AssertTrue(cWindow.StacksArePanels());
 
-		pNone = OMallocHeldByRoot<CArray<CMeshEditor>>();
+		pNone = OPMallocHeldByRoot<CArray<CMeshEditor>>();
 		cWindow.pPanel->SetEditors(&pNone, 1);
 		AssertInt(0, cWindow.pPanel->NumModifiers());
 		AssertInt(-1, cWindow.pPanel->GetSelected());

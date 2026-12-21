@@ -561,7 +561,7 @@ void TestMeshEditorAddQuadCuts(void)
 	cEditor.Kill();
 	cMesh.Kill();
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	TestMeshCutAddCorners(&pMesh, afBent, 4);
 	cWrapper.Init(pMesh);
 	r = cWrapper.AddQuad(0, 1, 2, 3, 0, true);
@@ -708,7 +708,7 @@ void TestMeshAddPolygonCuts(void)
 	cEditor.Kill();
 	cMesh.Kill();
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	TestMeshCutAddCorners(&pMesh, afPentagon, 5);
 	cWrapper.Init(pMesh);
 	r = cWrapper.AddPolygon(&aiCorners, 0, true);

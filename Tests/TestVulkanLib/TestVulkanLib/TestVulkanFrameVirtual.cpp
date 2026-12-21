@@ -59,29 +59,29 @@ static Ptr<CScene> TestVulkanVirtualScene(Ptr<CSolidTexture> pTexture, bool bLit
 	SFloat32Vec3			sStart;
 	SFloat4x4				sTurn;
 
-	pScene = OMalloc<CScene>();
-	pCamera = OMalloc<CCamera>();
+	pScene = OPMalloc<CScene>();
+	pCamera = OPMalloc<CCamera>();
 	pCamera->meCameraType = CAT_Perspective;
 	pCamera->mfFOV = 3.14159265f / 2.0f;
 	pCamera->mfNear = 0.1f;
 	pCamera->mfFar = 10.0f;
-	pCamera->mpConnection = OMalloc<CConnection>();
+	pCamera->mpConnection = OPMalloc<CConnection>();
 	Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.0f, 1.5f);
 	pCamera->mpConnection->msLocalMatrix = pCamera->mpConnection->msWorldMatrix;
 	pScene->mapCameras.Add(pCamera);
 
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->meType = LT_Ambient;
 	pLight->mfIntensity = bLit ? 0.25f : 1.0f;
 	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
 	pScene->mapLights.Add(pLight);
 	if (bLit)
 	{
-		pLight = OMalloc<CLight>();
+		pLight = OPMalloc<CLight>();
 		pLight->meType = LT_Directional;
 		pLight->mfIntensity = 0.75f;
 		pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
-		pLight->mpConnection = OMalloc<CConnection>();
+		pLight->mpConnection = OPMalloc<CConnection>();
 		Float4x4RotationX(&sTurn, -0.5f);
 		pLight->mpConnection->msWorldMatrix = sTurn;
 		pLight->mpConnection->msLocalMatrix = sTurn;
@@ -91,20 +91,20 @@ static Ptr<CScene> TestVulkanVirtualScene(Ptr<CSolidTexture> pTexture, bool bLit
 	sX.Init(2, 0, 0);
 	sY.Init(0, 2, 0);
 	sStart.Init(-1, -1, 0.125f);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshPlaneEditor>(&sX, &sY, &sStart, 4, 4);
 	pEditor->AddModifier<CMeshUnwrap>(256.0f);
-	pConnection = OMalloc<CConnection>();
+	pConnection = OPMalloc<CConnection>();
 	pConnection->msWorldMatrix.Identity();
 	pConnection->msLocalMatrix.Identity();
-	pInstanceMesh = OMalloc<CInstanceMesh>(pEditor);
+	pInstanceMesh = OPMalloc<CInstanceMesh>(pEditor);
 	pInstanceMesh->mapConnections.Add(pConnection);
-	pInstance = OMalloc<CInstance>();
+	pInstance = OPMalloc<CInstance>();
 	pInstance->mapConnections.Add(pConnection);
 	pInstance->mapMeshes.Add(pInstanceMesh);
 	pScene->mapInstances.Add(pInstance);
 
-	pVirtual = ONMalloc<CVirtualTexture>("TestVulkanFrame/Virtual");
+	pVirtual = OPNMalloc<CVirtualTexture>("TestVulkanFrame/Virtual");
 	pVirtual->Add(pEditor, pTexture);
 	AssertTrue(pVirtual->Layout());
 	pScene->mpVirtualTexture = pVirtual;
@@ -118,7 +118,7 @@ static Ptr<CScene> TestVulkanVirtualScene(Ptr<CSolidTexture> pTexture, bool bLit
 //////////////////////////////////////////////////////////////////////////
 static Ptr<CSolidChecker> TestVulkanVirtualChecker(void)
 {
-	return OMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)30, (uint8)60, (uint8)90), Set32BitColour((uint8)230, (uint8)200, (uint8)150));
+	return OPMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)30, (uint8)60, (uint8)90), Set32BitColour((uint8)230, (uint8)200, (uint8)150));
 }
 
 
@@ -251,12 +251,12 @@ static void TestVulkanFrameVirtualLikeRaster(CVulkanRenderFactory* pcFactory, bo
 	cTarget.Init(puiRaster, TEST_VULKAN_VIRTUAL_SIZE, TEST_VULKAN_VIRTUAL_SIZE, TEST_VULKAN_VIRTUAL_SIZE);
 	pRasterRenderer = cRasterFactory.CreateRenderer(LT_Persistent);
 	pRasterRenderer->SetBumps(eBumps);
-	pRasterFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cRasterFactory, pRasterRenderer), pScene->mapCameras.Get(0));
+	pRasterFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cRasterFactory, pRasterRenderer), pScene->mapCameras.Get(0));
 	pRasterFrame->SetVirtualCache(RASTER_FRAME_VIRTUAL_SLOTS, TEST_VULKAN_VIRTUAL_PAGES_A_FRAME);
 
 	pVulkanRenderer = pcFactory->CreateRenderer(LT_Persistent);
 	pVulkanRenderer->SetBumps(eBumps);
-	pVulkanFrame = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pVulkanRenderer), pScene->mapCameras.Get(0));
+	pVulkanFrame = OPMalloc<CVulkanFrame>(OPMalloc<CRenderScene>(pScene, pcFactory, pVulkanRenderer), pScene->mapCameras.Get(0));
 	pVulkanFrame->SetVirtualCache(VULKAN_FRAME_VIRTUAL_SLOTS, TEST_VULKAN_VIRTUAL_PAGES_A_FRAME, bDecoded);
 
 	iFirstCovered = 0;
@@ -402,7 +402,7 @@ void TestVulkanFrameVirtualMoving(void)
 	cFactory.Init();
 	pRenderer = cFactory.CreateRenderer(LT_Persistent);
 	pRenderer->SetBumps(REB_None);
-	pFrame = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
+	pFrame = OPMalloc<CVulkanFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
 	pFrame->SetVirtualCache(3, 2);
 
 	cRasterFactory.Init(TEST_VULKAN_VIRTUAL_SCALE);
@@ -410,7 +410,7 @@ void TestVulkanFrameVirtualMoving(void)
 	cTarget.Init(puiRaster, TEST_VULKAN_VIRTUAL_SIZE, TEST_VULKAN_VIRTUAL_SIZE, TEST_VULKAN_VIRTUAL_SIZE);
 	pRasterRenderer = cRasterFactory.CreateRenderer(LT_Persistent);
 	pRasterRenderer->SetBumps(REB_None);
-	pRasterFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cRasterFactory, pRasterRenderer), pScene->mapCameras.Get(0));
+	pRasterFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cRasterFactory, pRasterRenderer), pScene->mapCameras.Get(0));
 	pRasterFrame->SetVirtualCache(3, 2);
 	pEye = pScene->mapCameras.Get(0)->mpConnection;
 

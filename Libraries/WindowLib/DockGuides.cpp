@@ -74,7 +74,7 @@ void CDockGuides::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, Ptr<CDo
 {
 	PreInit();
 
-	CCanvas::Init(pWindow, OMalloc<CDockGuidesDraw>(this));
+	CCanvas::Init(pWindow, OTMalloc<CDockGuidesDraw>(this));
 	SetTransparent(true);
 	SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpManager = pManager;

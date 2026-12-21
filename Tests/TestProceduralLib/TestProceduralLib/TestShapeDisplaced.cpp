@@ -24,7 +24,7 @@ static Ptr<CSolidTexture> TestShapeDisplacedFlat(float32 fHeight)
 
 	sSample.Init();
 	sSample.fHeight = fHeight;
-	return OMalloc<CSolidFlat>(&sSample);
+	return OPMalloc<CSolidFlat>(&sSample);
 }
 
 
@@ -47,8 +47,8 @@ void TestShapeDisplacedDistance(void)
 	SFloat32Plane			sPlane;
 
 	sCentre.Init(0, 0, 0);
-	pSphere = OMalloc<CSphere>(&sCentre, 1.0f);
-	pDisplaced = OMalloc<CShapeDisplaced>(pSphere, TestShapeDisplacedFlat(0.5f), 0.2f, 0.0f);
+	pSphere = OPMalloc<CSphere>(&sCentre, 1.0f);
+	pDisplaced = OPMalloc<CShapeDisplaced>(pSphere, TestShapeDisplacedFlat(0.5f), 0.2f, 0.0f);
 	AssertFalse(pDisplaced->IsExact());
 	AssertFloat(0.1f * SHAPE_DISPLACED_MARGIN, pDisplaced->mfReach, 5);
 
@@ -80,7 +80,7 @@ void TestShapeDisplacedDistance(void)
 	AssertFloat(-1.0f, sBounds.sMinimum.y, 6);
 
 	//In, below 0.
-	pDisplaced = OMalloc<CShapeDisplaced>(pSphere, TestShapeDisplacedFlat(-0.5f), 0.2f, 0.0f);
+	pDisplaced = OPMalloc<CShapeDisplaced>(pSphere, TestShapeDisplacedFlat(-0.5f), 0.2f, 0.0f);
 	sPosition.Init(0.9f, 0, 0);
 	AssertFloat(0.0f, pDisplaced->Distance(&sPosition), 5);
 	AssertFloat(0.1f * SHAPE_DISPLACED_MARGIN, pDisplaced->mfReach, 5);
@@ -88,7 +88,7 @@ void TestShapeDisplacedDistance(void)
 	//Endless bounds.
 	sNormal.Init(0, 1, 0);
 	sPlane.Init(&sNormal, &sCentre);
-	pDisplaced = OMalloc<CShapeDisplaced>(OMalloc<CHalfSpace>(&sPlane), TestShapeDisplacedFlat(0.5f), 0.2f, 0.0f);
+	pDisplaced = OPMalloc<CShapeDisplaced>(OPMalloc<CHalfSpace>(&sPlane), TestShapeDisplacedFlat(0.5f), 0.2f, 0.0f);
 	AssertFloat(0.0f, pDisplaced->mfReach, 6);
 	sPosition.Init(3, 0.1f, -2);
 	AssertFloat(0.0f, pDisplaced->Distance(&sPosition), 5);
@@ -113,8 +113,8 @@ void TestShapeDisplacedMesh(void)
 	int						i;
 
 	sCentre.Init(0, 0, 0);
-	pDisplaced = OMalloc<CShapeDisplaced>(OMalloc<CSphere>(&sCentre, 1.0f), TestShapeDisplacedFlat(0.5f), 0.2f, 0.05f);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pDisplaced = OPMalloc<CShapeDisplaced>(OPMalloc<CSphere>(&sCentre, 1.0f), TestShapeDisplacedFlat(0.5f), 0.2f, 0.05f);
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshShapeEditor>(pDisplaced, 0.05f, 0.5f);
 	pMesh = pEditor->GetOutput();
 	AssertTrue(pMesh->NumFaces() > 500);
@@ -195,8 +195,8 @@ void TestShapeDisplacedBricks(void)
 	}
 	AssertTrue(fMost - fLeast > 0.001f);
 
-	pDisplaced = OMalloc<CShapeDisplaced>(OMalloc<CBox>(&sBox), pBricks, fAmount, fWidth);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pDisplaced = OPMalloc<CShapeDisplaced>(OPMalloc<CBox>(&sBox), pBricks, fAmount, fWidth);
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshShapeEditor>(pDisplaced, fWidth, 0.25f);
 	pMesh = pEditor->GetOutput();
 	AssertInt(0, CountMeshOpenEdges(&pMesh));

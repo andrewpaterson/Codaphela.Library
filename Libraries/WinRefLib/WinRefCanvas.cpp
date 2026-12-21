@@ -78,7 +78,7 @@ bool CWinRefCanvas::CreateNativeCanvas(void)
 	eColourBits = mpcCanvas->GetColourBits();
 	eAlphaBits = mpcCanvas->GetAlphaBits();
 
-	pImage = OMalloc<CImage>(sSize.x, sSize.y, eColourFormat, eColourOrder, eColourBits, eAlphaBits);
+	pImage = OTMalloc<CImage>(sSize.x, sSize.y, eColourFormat, eColourOrder, eColourBits, eAlphaBits);
 	if (pImage.IsNull())
 	{
 		SetSize(-1, -1);

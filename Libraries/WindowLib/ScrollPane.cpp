@@ -47,9 +47,9 @@ void CScrollPane::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mcScrolled.Init();
 
 	//The scroll bars are the last children so they are drawn over the content and hit before it.
-	OMallocHeld<CScrollBar>(mpHorizontal, pWindow, Ptr<CScrollPane>(this), pTheme->GetScrollBarImages(), SBO_Horizontal);
+	OTMallocHeld<CScrollBar>(mpHorizontal, pWindow, Ptr<CScrollPane>(this), pTheme->GetScrollBarImages(), SBO_Horizontal);
 	CContainer::AddComponent(mpHorizontal);
-	OMallocHeld<CScrollBar>(mpVertical, pWindow, Ptr<CScrollPane>(this), pTheme->GetScrollBarImages(), SBO_Vertical);
+	OTMallocHeld<CScrollBar>(mpVertical, pWindow, Ptr<CScrollPane>(this), pTheme->GetScrollBarImages(), SBO_Vertical);
 	CContainer::AddComponent(mpVertical);
 	AddInputAction(IAF_Wheel, NULL, this, &CScrollPane::WheelAction);
 

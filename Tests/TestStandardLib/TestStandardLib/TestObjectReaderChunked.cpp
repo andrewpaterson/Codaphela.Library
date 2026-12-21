@@ -33,24 +33,24 @@ CPointer SetupObjectReaderChunkedChunkFile(void)
 	Ptr<CString>			sz2;
 	Ptr<CString>			sz3;
 
-	cNS1 = ONMalloc<CTestNamedString>("NamedString 1");
-	cNS2 = ONMalloc<CTestNamedString>("NamedString 2");
-	cNS3 = ONMalloc<CTestNamedString>("NamedString 3");
-	cNS4 = ONMalloc<CTestNamedString>("NamedString 4");
+	cNS1 = OPNMalloc<CTestNamedString>("NamedString 1");
+	cNS2 = OPNMalloc<CTestNamedString>("NamedString 2");
+	cNS3 = OPNMalloc<CTestNamedString>("NamedString 3");
+	cNS4 = OPNMalloc<CTestNamedString>("NamedString 4");
 
-	cI1 = OMalloc<CTestInteger>(3, 2, 1);
+	cI1 = OPMalloc<CTestInteger>(3, 2, 1);
 	AssertLong(5LL, cI1->GetIndex());
-	cI2 = OMalloc<CTestInteger>(543, 3, 4);
+	cI2 = OPMalloc<CTestInteger>(543, 3, 4);
 	AssertLong(6LL, cI2->GetIndex());
-	cI3 = OMalloc<CTestInteger>(10, 8192, 7);
+	cI3 = OPMalloc<CTestInteger>(10, 8192, 7);
 	AssertLong(7LL, cI3->GetIndex());
 
-	cA1 = ONMalloc<CTestWithArray>("Array 1", "Something with One", 1);
-	cA2 = ONMalloc<CTestWithArray>("Array X", "An with 2", 2);
+	cA1 = OPNMalloc<CTestWithArray>("Array 1", "Something with One", 1);
+	cA2 = OPNMalloc<CTestWithArray>("Array X", "An with 2", 2);
 
-	sz1 = OMalloc<CString>("String 1");
-	sz2 = OMalloc<CString>("Ye!");
-	sz3 = OMalloc<CString>("3");
+	sz1 = OPMalloc<CString>("String 1");
+	sz2 = OPMalloc<CString>("Ye!");
+	sz3 = OPMalloc<CString>("3");
 
 	cNS1->Set(sz1, cNS2, "In Named 1");
 	cNS2->Set(sz1, cNS3, "Another in 2");

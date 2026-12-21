@@ -211,12 +211,12 @@ void TestDockingTabbedContainer(void)
 		Ptr<CComponent>				pTaken;
 		int32						iBarHeight;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Dock Tabs", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Dock Tabs", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont());
 
-		pTabbed = OMalloc<CTabbedContainer>(pTestWindow, pTheme);
+		pTabbed = OTMalloc<CTabbedContainer>(pTestWindow, pTheme);
 		pTabbed->SetTabSide(TS_Bottom);
 		pTabbed->SetHideSingleTab(true);
 		pTestWindow->SetContainer(pTabbed);
@@ -318,7 +318,7 @@ struct SDockTest
 //////////////////////////////////////////////////////////////////////////
 Ptr<CWinRefWindowFactory> SDockTest::NewFactory(char* szImagePath)
 {
-	return OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 800, 600, szImagePath);
+	return OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 800, 600, szImagePath);
 }
 
 
@@ -335,14 +335,14 @@ void SDockTest::Init(CWinRefWindowFactory* pcFactory, bool bIslandMargin)
 	CPointer	pNull;
 	SDockPlace	sPlace;
 
-	pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-	pWindow = OMallocHeldByRoot<CWindow>("Docking", pcFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+	pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+	pWindow = OTMallocHeldByRoot<CWindow>("Docking", pcFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 	pTheme = CJewelTheme::CreateDarkTheme(pWindow, ReadLabelFont());
 	if (!bIslandMargin)
 	{
 		pTheme->SetMetric(TM_DockIslandMargin, 0);
 	}
-	pManager = OMallocHeldByRoot<CDockManager>(pWindow, pTheme, Ptr<CFont>());
+	pManager = OTMallocHeldByRoot<CDockManager>(pWindow, pTheme, Ptr<CFont>());
 	cListener.Init(&pManager);
 	pManager->SetListener(&cListener);
 	pWindow->SetContainer(pManager->GetArea());
@@ -2140,8 +2140,8 @@ void TestDockingDialogOverFloating(void)
 		sCheck.pcFloating = &pFloating->GetWindow();
 		sCheck.bMainEnabled = true;
 		sCheck.bFloatingEnabled = true;
-		pDialogTick = OMalloc<CScriptFramesTick>(FloatingDialogFrames, &sCheck);
-		pDialog = OMallocHeldByRoot<CWindow>("Dialog", &pNativeFactory, pDialogTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pDialogTick = OTMalloc<CScriptFramesTick>(FloatingDialogFrames, &sCheck);
+		pDialog = OTMallocHeldByRoot<CWindow>("Dialog", &pNativeFactory, pDialogTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		AssertTrue(pDialog->ShowModal(pFloating->GetWindow()));
 		AssertInt(1, sCheck.iFrames);
 		AssertFalse(sCheck.bMainEnabled);
@@ -2187,7 +2187,7 @@ void TestDockingMoveToWindow(void)
 
 		pNativeFactory = SDockTest::NewFactory();
 		sTest.Init(&pNativeFactory);
-		pTabbed = OMalloc<CTabbedContainer>(sTest.pWindow, sTest.pTheme);
+		pTabbed = OTMalloc<CTabbedContainer>(sTest.pWindow, sTest.pTheme);
 		pShown = CreateTabbedPage(sTest.pWindow);
 		pNotShown = CreateTabbedPage(sTest.pWindow);
 		pTabbed->AddTab("Shown", pShown);
@@ -2249,7 +2249,7 @@ void TestDockingContextMenuFloating(void)
 		pNativeFactory = SDockTest::NewFactory();
 		sTest.Init(&pNativeFactory);
 		pContent = CreateTabbedPage(sTest.pWindow);
-		pMenu = OMalloc<CMenuContainer>(sTest.pWindow, sTest.pTheme);
+		pMenu = OTMalloc<CMenuContainer>(sTest.pWindow, sTest.pTheme);
 		pMenu->AddItem("Copy");
 		pContent->SetContextMenu(pMenu);
 		pPane = sTest.pManager->AddPane("Menu", "Menu", NULL, pContent, DPK_Tool);

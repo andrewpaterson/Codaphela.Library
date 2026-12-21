@@ -18,7 +18,7 @@ void TestClipboardHistoryEntries(void)
 	Ptr<CClipboardHistory>	pHistory;
 	size					uiIndex;
 
-	pHistory = OMalloc<CClipboardHistory>();
+	pHistory = OTMalloc<CClipboardHistory>();
 	AssertSize(0, pHistory->NumEntries());
 	AssertSize(CLIPBOARD_HISTORY_LIMIT, pHistory->GetLimit());
 	AssertFalse(pHistory->IsNewest("one"));
@@ -134,9 +134,9 @@ void TestClipboardHistoryClipboard(void)
 
 		cWindow.Init("Clipboard Window", 300, 200);
 		pTestWindow = cWindow.pWindow;
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "one two three");
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "one two three");
 		pFill->AddComponent(pTextArea);
 		pTestWindow->Layout();
 
@@ -162,7 +162,7 @@ void TestClipboardHistoryClipboard(void)
 		AssertString("set", pHistory->GetText(2));
 
 		//Another window: the same system clipboard, its own history.
-		pOtherWindow = OMallocHeldByRoot<CWindow>("Other Window", &cWindow.pFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pOtherWindow = OTMallocHeldByRoot<CWindow>("Other Window", &cWindow.pFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		AssertTrue(pOtherWindow->GetClipboard()->GetHistory() != pHistory);
 		pOtherWindow->GetClipboard()->SetText("other");
 		AssertSize(3, pHistory->NumEntries());

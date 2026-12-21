@@ -26,7 +26,7 @@
 //////////////////////////////////////////////////////////////////////////
 Ptr<CScrollBarImages> CreateScrollBarImages(void)
 {
-	return OMalloc<CScrollBarImages>(8, Set32BitColour((uint8)200, (uint8)200, (uint8)200, (uint8)128));
+	return OTMalloc<CScrollBarImages>(8, Set32BitColour((uint8)200, (uint8)200, (uint8)200, (uint8)128));
 }
 
 
@@ -85,7 +85,7 @@ void TestScrollBarImages(void)
 		CSubImage*				pcSubImage;
 		CColourFormatHelper		cFormat;
 
-		pImages = OMalloc<CScrollBarImages>(7, Set32BitColour((uint8)200, (uint8)200, (uint8)200, (uint8)128));
+		pImages = OTMalloc<CScrollBarImages>(7, Set32BitColour((uint8)200, (uint8)200, (uint8)200, (uint8)128));
 		AssertInt(7, pImages->GetThickness());
 		AssertInt(4, pImages->GetCapLength());
 
@@ -111,7 +111,7 @@ void TestScrollBarImages(void)
 
 		//Without a hover colour the thumb is the same hovered or not; with one the hover pieces are their own.
 		AssertInt(pImages->GetColour(), pImages->GetHoverColour());
-		pImages = OMalloc<CScrollBarImages>(7, Set32BitColour((uint8)200, (uint8)200, (uint8)200, (uint8)64), Set32BitColour((uint8)200, (uint8)200, (uint8)200, (uint8)128));
+		pImages = OTMalloc<CScrollBarImages>(7, Set32BitColour((uint8)200, (uint8)200, (uint8)200, (uint8)64), Set32BitColour((uint8)200, (uint8)200, (uint8)200, (uint8)128));
 		AssertInt(Set32BitColour((uint8)200, (uint8)200, (uint8)200, (uint8)128), pImages->GetHoverColour());
 		AssertFalse(pImages->GetCel(SBO_Vertical, SBP_Middle) == pImages->GetCel(SBO_Vertical, SBP_Middle, true));
 		pcSubImage = pImages->GetCel(SBO_Vertical, SBP_End, true)->GetSubImage();
@@ -120,7 +120,7 @@ void TestScrollBarImages(void)
 
 		//The pieces are blitted onto the window's canvases so they are made in the window's colour order.
 		cFormat.Init(CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
-		pImages = OMalloc<CScrollBarImages>(7, Set32BitColour((uint8)200, (uint8)100, (uint8)50, (uint8)128), &cFormat);
+		pImages = OTMalloc<CScrollBarImages>(7, Set32BitColour((uint8)200, (uint8)100, (uint8)50, (uint8)128), &cFormat);
 		pCel = pImages->GetCel(SBO_Vertical, SBP_Middle);
 		AssertInt(CCO_BGR, pCel->GetSourceImage()->GetColourOrder());
 		pCel = pImages->GetCel(SBO_Horizontal, SBP_Start);
@@ -157,15 +157,15 @@ void TestScrollPaneLayout(void)
 		SInt32Vec2				sVec;
 		CPointer				pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Scroll Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Scroll Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
-		pScrollPane = OMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
+		pScrollPane = OTMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
 		pFill->AddComponent(pScrollPane);
-		pContent = OMalloc<CCanvas>(pTestWindow, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)90, (uint8)30, (uint8)30)));
+		pContent = OTMalloc<CCanvas>(pTestWindow, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)90, (uint8)30, (uint8)30)));
 		pContent->SetDesiredSize(400, 300);
 		pScrollPane->SetContent(pContent);
 		AssertTrue(pScrollPane->GetContent() == pContent);
@@ -317,15 +317,15 @@ void TestScrollPaneDrag(void)
 		SInt32Vec2				sVec;
 		CPointer				pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Scroll Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Scroll Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
-		pScrollPane = OMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
+		pScrollPane = OTMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
 		pFill->AddComponent(pScrollPane);
-		pContent = OMalloc<CCanvas>(pTestWindow, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)90, (uint8)30, (uint8)30)));
+		pContent = OTMalloc<CCanvas>(pTestWindow, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)90, (uint8)30, (uint8)30)));
 		pContent->SetDesiredSize(400, 300);
 		pScrollPane->SetContent(pContent);
 		pVertical = pScrollPane->GetScrollBar(SBO_Vertical);
@@ -461,15 +461,15 @@ void TestScrollPaneDragPaints(void)
 		SInt32Vec2				sVec;
 		CPointer				pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Scroll Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Scroll Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
-		pScrollPane = OMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
+		pScrollPane = OTMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
 		pFill->AddComponent(pScrollPane);
-		pContent = OMalloc<CCanvas>(pTestWindow, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)90, (uint8)30, (uint8)30)));
+		pContent = OTMalloc<CCanvas>(pTestWindow, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)90, (uint8)30, (uint8)30)));
 		pContent->SetDesiredSize(400, 300);
 		pScrollPane->SetContent(pContent);
 		pVertical = pScrollPane->GetScrollBar(SBO_Vertical);
@@ -548,15 +548,15 @@ void TestScrollPaneMarks(void)
 		ARGB32					sFound;
 		ARGB32					sChangedColour;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Scroll Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Scroll Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
-		pScrollPane = OMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
+		pScrollPane = OTMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
 		pFill->AddComponent(pScrollPane);
-		pContent = OMalloc<CCanvas>(pTestWindow, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)90, (uint8)30, (uint8)30)));
+		pContent = OTMalloc<CCanvas>(pTestWindow, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)90, (uint8)30, (uint8)30)));
 		pContent->SetDesiredSize(400, 300);
 		pScrollPane->SetContent(pContent);
 		pVertical = pScrollPane->GetScrollBar(SBO_Vertical);
@@ -665,16 +665,16 @@ void TestScrollPaneWheel(void)
 		SInt32Vec2				sVec;
 		CPointer				pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Scroll Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Scroll Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
 		pImages = CreateScrollBarImages();
-		pScrollPane = OMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(pImages));
+		pScrollPane = OTMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(pImages));
 		pFill->AddComponent(pScrollPane);
-		pContent = OMalloc<CCanvas>(pTestWindow, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)90, (uint8)30, (uint8)30)));
+		pContent = OTMalloc<CCanvas>(pTestWindow, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)90, (uint8)30, (uint8)30)));
 		pContent->SetDesiredSize(400, 300);
 		pScrollPane->SetContent(pContent);
 		AssertInt(48, pScrollPane->GetWheelStep());
@@ -720,7 +720,7 @@ void TestScrollPaneWheel(void)
 		AssertInt32Vec2(0, 122, &sVec);
 
 		//An inner scroll pane that can only scroll horizontally passes vertical turns to the outer one.
-		pInner = OMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(pImages));
+		pInner = OTMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(pImages));
 		pInner->SetDesiredSize(-1, 300);
 		pScrollPane->SetContent(pInner);
 		pInner->SetContent(pContent);
@@ -789,12 +789,12 @@ void TestScrollPaneDraw(char* szName, int32 iWidth, int32 iHeight, const char* s
 		CPointer				pNull;
 		SInt32Vec2				sVec;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, iWidth, iHeight, szDirectory.Text());
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pBackground = OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)40, (uint8)60, (uint8)110));
-		pTestWindow = OMallocHeldByRoot<CWindow>("Scroll Window", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, iWidth, iHeight, szDirectory.Text());
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pBackground = OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)40, (uint8)60, (uint8)110));
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Scroll Window", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		aiInsets[BEI_Top] = 10;
 		aiInsets[BEI_Right] = 10;
 		aiInsets[BEI_Bottom] = 10;
@@ -806,9 +806,9 @@ void TestScrollPaneDraw(char* szName, int32 iWidth, int32 iHeight, const char* s
 		pFont = ReadLabelFont();
 		AssertTrue(pFont.IsNotNull());
 
-		pScrollPane = OMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
+		pScrollPane = OTMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
 		pFill->AddComponent(pScrollPane);
-		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, szText);
+		pTextArea = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFont, szText);
 		pTextArea->SetWordWrap(bWordWrap);
 		pScrollPane->SetContent(pTextArea);
 		pScrollPane->SetScrollPosition(iScrollX, iScrollY);
@@ -881,14 +881,14 @@ void TestScrollPaneBesideBar(void)
 		SInt32Vec2				sVec;
 		CPointer				pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Scroll Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Scroll Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
-		pScrollPane = OMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
+		pScrollPane = OTMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
 		pFill->AddComponent(pScrollPane);
-		pContent = OMalloc<CCanvas>(pTestWindow, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)90, (uint8)30, (uint8)30)));
+		pContent = OTMalloc<CCanvas>(pTestWindow, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)90, (uint8)30, (uint8)30)));
 		pContent->SetDesiredSize(-1, 300);
 		pScrollPane->SetContent(pContent);
 		pVertical = pScrollPane->GetScrollBar(SBO_Vertical);
@@ -1001,21 +1001,21 @@ void TestScrollPaneScrollEvent(void)
 		CInt32Rect				cRect;
 		CPointer				pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Scroll Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Scroll Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
 		//Two scroll panes over each other, the first laid out first.
 		pImages = CreateScrollBarImages();
-		pFirst = OMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(pImages));
-		pFirstContent = OMalloc<CCanvas>(pTestWindow, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)90, (uint8)30, (uint8)30)));
+		pFirst = OTMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(pImages));
+		pFirstContent = OTMalloc<CCanvas>(pTestWindow, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)90, (uint8)30, (uint8)30)));
 		pFirstContent->SetDesiredSize(400, 300);
 		pFirst->SetContent(pFirstContent);
 		pFill->AddComponent(pFirst);
-		pSecond = OMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(pImages));
-		pSecondContent = OMalloc<CCanvas>(pTestWindow, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, (uint8)90, (uint8)30)));
+		pSecond = OTMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(pImages));
+		pSecondContent = OTMalloc<CCanvas>(pTestWindow, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, (uint8)90, (uint8)30)));
 		pSecondContent->SetDesiredSize(400, 300);
 		pSecond->SetContent(pSecondContent);
 		pFill->AddComponent(pSecond);

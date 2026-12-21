@@ -62,10 +62,10 @@ void TestObjectMorphIntoSimple(void)
 
 	pRoot = ORoot();
 
-	pTest1 = OMalloc<CTestObject>(&sFreedNotifier1);
-	pTest2 = OMalloc<CTestObject>(&sFreedNotifier2);
-	pTest3 = OMalloc<CTestObject>(&sFreedNotifier3);
-	pTest10 = OMalloc<CTestObject>(&sFreedNotifier10);
+	pTest1 = OPMalloc<CTestObject>(&sFreedNotifier1);
+	pTest2 = OPMalloc<CTestObject>(&sFreedNotifier2);
+	pTest3 = OPMalloc<CTestObject>(&sFreedNotifier3);
+	pTest10 = OPMalloc<CTestObject>(&sFreedNotifier10);
 
 	pRoot->Add(pTest1);
 	pTest1->mpObject = pTest2;
@@ -178,9 +178,9 @@ void TestObjectRootRemove(void)
 
 	pRoot = ORoot();
 
-	pTest1 = OMalloc<CTestObject>(&sFreedNotifier1);
-	pTest2 = OMalloc<CTestObject>(&sFreedNotifier2);
-	pTest3 = OMalloc<CTestObject>(&sFreedNotifier3);
+	pTest1 = OPMalloc<CTestObject>(&sFreedNotifier1);
+	pTest2 = OPMalloc<CTestObject>(&sFreedNotifier2);
+	pTest3 = OPMalloc<CTestObject>(&sFreedNotifier3);
 
 	pRoot->Add(pTest1);
 	pTest1->mpObject = pTest2;
@@ -234,9 +234,9 @@ void TestObjectPointerRemapping(void)
 
 		pRoot = ORoot();
 
-		pObject1 = OMalloc<CTestObject>(&sFreedNotifier1);
-		pObject2 = OMalloc<CTestObject>(&sFreedNotifier2);
-		pObject3 = OMalloc<CTestObject>(&sFreedNotifier3);
+		pObject1 = OPMalloc<CTestObject>(&sFreedNotifier1);
+		pObject2 = OPMalloc<CTestObject>(&sFreedNotifier2);
+		pObject3 = OPMalloc<CTestObject>(&sFreedNotifier3);
 
 		pRoot->Add(pObject1);
 		pObject1->mpObject = pObject2;
@@ -311,11 +311,11 @@ void TestObjectPointerRemappingKilling(void)
 
 		pRoot = ORoot();
 
-		pObject1 = OMalloc<CTestObject>(&sFreedNotifier1);
-		pObject2 = OMalloc<CTestObject>(&sFreedNotifier2);
-		pObject3 = OMalloc<CTestObject>(&sFreedNotifier3);
-		pObject4 = OMalloc<CTestObject>(&sFreedNotifier4);
-		pObject5 = OMalloc<CTestObject>(&sFreedNotifier5);
+		pObject1 = OPMalloc<CTestObject>(&sFreedNotifier1);
+		pObject2 = OPMalloc<CTestObject>(&sFreedNotifier2);
+		pObject3 = OPMalloc<CTestObject>(&sFreedNotifier3);
+		pObject4 = OPMalloc<CTestObject>(&sFreedNotifier4);
+		pObject5 = OPMalloc<CTestObject>(&sFreedNotifier5);
 
 		pcObject3 = (CTestObject*)pObject3.Object();
 		pcObject4 = (CTestObject*)pObject4.Object();
@@ -378,11 +378,11 @@ void TestObjectPointerRemappingSimplerComplex(void)
 
 		pRoot = ORoot();
 
-		pTest10 = OMalloc<CTestObject>(&sFreedNotifier10);
-		pTest11 = OMalloc<CTestObject>(&sFreedNotifier11);
-		pTest12 = OMalloc<CTestObject>(&sFreedNotifier12);
-		pTest13 = OMalloc<CTestObject>(&sFreedNotifier13);
-		pTest14 = OMalloc<CTestObject>(&sFreedNotifier14);
+		pTest10 = OPMalloc<CTestObject>(&sFreedNotifier10);
+		pTest11 = OPMalloc<CTestObject>(&sFreedNotifier11);
+		pTest12 = OPMalloc<CTestObject>(&sFreedNotifier12);
+		pTest13 = OPMalloc<CTestObject>(&sFreedNotifier13);
+		pTest14 = OPMalloc<CTestObject>(&sFreedNotifier14);
 
 		pRoot->Add(pTest10);
 		pTest10->mpObject = pTest11;
@@ -494,21 +494,21 @@ void TestObjectMorphIntoComplex(void)
 
 		pRoot = ORoot();
 
-		pTest1 = OMalloc<CTestObject>(&sFreedNotifier1);
-		pTest2 = OMalloc<CTestObject>(&sFreedNotifier2);
-		pTest3 = OMalloc<CTestObject>(&sFreedNotifier3);
-		pTest4 = OMalloc<CTestObject>(&sFreedNotifier4);
-		pTest5 = OMalloc<CTestObject>(&sFreedNotifier5);
-		pTest6 = OMalloc<CTestObject>(&sFreedNotifier6);
-		pTest7 = OMalloc<CTestObject>(&sFreedNotifier7);
-		pTest8 = OMalloc<CTestObject>(&sFreedNotifier8);
-		pTest9 = OMalloc<CTestObject>(&sFreedNotifier9);
-		pTest10 = OMalloc<CTestObject>(&sFreedNotifier10);
-		pTest11 = OMalloc<CTestObject>(&sFreedNotifier11);
-		pTest12 = OMalloc<CTestObject>(&sFreedNotifier12);
-		pTest13 = OMalloc<CTestObject>(&sFreedNotifier13);
-		pTest14 = OMalloc<CTestObject>(&sFreedNotifier14);
-		pTest15 = OMalloc<CTestObject>(&sFreedNotifier15);
+		pTest1 = OPMalloc<CTestObject>(&sFreedNotifier1);
+		pTest2 = OPMalloc<CTestObject>(&sFreedNotifier2);
+		pTest3 = OPMalloc<CTestObject>(&sFreedNotifier3);
+		pTest4 = OPMalloc<CTestObject>(&sFreedNotifier4);
+		pTest5 = OPMalloc<CTestObject>(&sFreedNotifier5);
+		pTest6 = OPMalloc<CTestObject>(&sFreedNotifier6);
+		pTest7 = OPMalloc<CTestObject>(&sFreedNotifier7);
+		pTest8 = OPMalloc<CTestObject>(&sFreedNotifier8);
+		pTest9 = OPMalloc<CTestObject>(&sFreedNotifier9);
+		pTest10 = OPMalloc<CTestObject>(&sFreedNotifier10);
+		pTest11 = OPMalloc<CTestObject>(&sFreedNotifier11);
+		pTest12 = OPMalloc<CTestObject>(&sFreedNotifier12);
+		pTest13 = OPMalloc<CTestObject>(&sFreedNotifier13);
+		pTest14 = OPMalloc<CTestObject>(&sFreedNotifier14);
+		pTest15 = OPMalloc<CTestObject>(&sFreedNotifier15);
 
 		pRoot->Add(pTest1);
 		pTest1->mpObject = pTest2;
@@ -721,7 +721,7 @@ void TestObjectGetObjects(void)
 
 		cObject.Init();
 
-		pObject1 = OMalloc<CTestObject>(&sFreedNotifier1);
+		pObject1 = OPMalloc<CTestObject>(&sFreedNotifier1);
 
 		pcObjects = pObject1->GetObjectsThisIn();
 		AssertPointer(&gcObjects, pcObjects);
@@ -749,7 +749,7 @@ void TestObjectStackKill(void)
 		Ptr<CTestObject>			pObject1;
 		Ptr<CTestObject>			pObject2;
 
-		pObject1 = OMalloc<CTestObject>(&sFreedNotifier);
+		pObject1 = OPMalloc<CTestObject>(&sFreedNotifier);
 		AssertFalse(sFreedNotifier.bFreed);
 
 		pObject2 = pObject1;
@@ -781,10 +781,10 @@ void TestObjectHeapFromsObjectsAndCollections(void)
 		Ptr<CArrayObject>			pArray;
 		CArrayBaseObjectPtrE32		apcFroms;
 
-		pTarget = OMalloc<CTestObject>();
-		pHolder = OMalloc<CTestObject>();
-		pSet = OMalloc<CSetObject>();
-		pArray = OMalloc<CArrayObject>();
+		pTarget = OPMalloc<CTestObject>();
+		pHolder = OPMalloc<CTestObject>();
+		pSet = OPMalloc<CSetObject>();
+		pArray = OPMalloc<CArrayObject>();
 
 		//Froms from Objects come before froms from Collections, whatever order they were added in.
 		pSet->Add(pTarget);
@@ -874,9 +874,9 @@ void TestObjectRootUnattachment(void)
 		CPointerContainer* pcContainer1;
 		CPointerContainer* pcContainer2;
 
-		pObject = OMalloc<CTestObject>(&sFreedNotifier);
-		pContainer2 = OMalloc<CPointerContainer>(pObject);
-		pContainer1 = OMalloc<CPointerContainer>(pContainer2);
+		pObject = OPMalloc<CTestObject>(&sFreedNotifier);
+		pContainer2 = OPMalloc<CPointerContainer>(pObject);
+		pContainer1 = OPMalloc<CPointerContainer>(pContainer2);
 		pRoot = ORoot();
 		pRoot->Add(pContainer1);
 
@@ -932,9 +932,9 @@ void TestObjectKillOnHeap(void)
 		CPointerContainer* pcContainer1;
 		CPointerContainer* pcContainer2;
 
-		pObject = OMalloc<CTestObject>(&sFreedNotifier);
-		pContainer2 = OMalloc<CPointerContainer>(pObject);
-		pContainer1 = OMalloc<CPointerContainer>(pContainer2);
+		pObject = OPMalloc<CTestObject>(&sFreedNotifier);
+		pContainer2 = OPMalloc<CPointerContainer>(pObject);
+		pContainer1 = OPMalloc<CPointerContainer>(pContainer2);
 		pRoot = ORoot();
 		pRoot->Add(pContainer1);
 
@@ -971,7 +971,7 @@ void TestObjectKillPointerOnStack(void)
 	{
 		Ptr<CTestObject>			pObject;
 
-		pObject = OMalloc<CTestObject>(&sFreedNotifier);
+		pObject = OPMalloc<CTestObject>(&sFreedNotifier);
 		pObject.Kill();
 
 		AssertTrue(sFreedNotifier.bFreed);
@@ -1021,9 +1021,9 @@ void TestObjectSetUnattachment(void)
 		CPointerContainer* pcContainer1;
 		CPointerContainer* pcContainer2;
 
-		pObject = OMalloc<CTestObject>(&sFreedNotifier1);
-		pContainer2 = OMalloc<CPointerContainer>(pObject);
-		pContainer1 = OMalloc<CPointerContainer>(pContainer2);
+		pObject = OPMalloc<CTestObject>(&sFreedNotifier1);
+		pContainer2 = OPMalloc<CPointerContainer>(pObject);
+		pContainer1 = OPMalloc<CPointerContainer>(pContainer2);
 		pRoot = ORoot();
 		pRoot->Add(pContainer1);
 
@@ -1068,13 +1068,13 @@ void TestObjectKillCyclic(void)
 		Ptr<CTestObject>			pTest4;
 		Ptr<CRoot>					pRoot;
 
-		pTest1 = OMalloc<CTestObject>();
-		pTest2 = OMalloc<CTestObject>();
+		pTest1 = OPMalloc<CTestObject>();
+		pTest2 = OPMalloc<CTestObject>();
 		pTest1->mpTest = pTest2;
 		pTest2->mpTest = pTest1;
-		pTest3 = OMalloc<CTestObject>();
+		pTest3 = OPMalloc<CTestObject>();
 		pTest3->mpTest = pTest2;
-		pTest4 = OMalloc<CTestObject>();
+		pTest4 = OPMalloc<CTestObject>();
 		pTest4->mpTest = pTest3;
 		pRoot = ORoot();
 		pRoot->Add(pTest4);

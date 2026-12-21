@@ -62,7 +62,7 @@ static Ptr<CCanvas> CreateListItem(Ptr<CWindow> pWindow, int32 iWidth, int32 iHe
 {
 	Ptr<CCanvas>	pItem;
 
-	pItem = OMalloc<CCanvas>(pWindow, OMalloc<CClearCanvasDraw>(sColour));
+	pItem = OTMalloc<CCanvas>(pWindow, OTMalloc<CClearCanvasDraw>(sColour));
 	pItem->SetDesiredSize(iWidth, iHeight);
 	return pItem;
 }
@@ -98,12 +98,12 @@ void TestListInput(void)
 
 		szLog.Init();
 		cListener.Init(&szLog);
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 100, 100, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("List Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 100, 100, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("List Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pTestWindow->GetFocus();
 
-		pList = OMalloc<CListContainer>(pTestWindow, CreateTestTheme(Ptr<CFont>()));
+		pList = OTMalloc<CListContainer>(pTestWindow, CreateTestTheme(Ptr<CFont>()));
 		pList->GetSelectionEvent()->Add(&cListener, &CTestListListener::SelectionChanged);
 		pList->GetActivationEvent()->Add(&cListener, &CTestListListener::ItemActivated);
 		pTestWindow->SetContainer(pList);
@@ -381,11 +381,11 @@ void TestListDraw(void)
 		uint8*					puiPixels;
 		uint8*					puiPixel;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 100, 40, (char*)szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("List Draw Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 100, 40, (char*)szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("List Draw Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pList = OMalloc<CListContainer>(pTestWindow, CreateTestTheme(Ptr<CFont>()));
+		pList = OTMalloc<CListContainer>(pTestWindow, CreateTestTheme(Ptr<CFont>()));
 		pList->SetHighlightColours(Set32BitColour((uint8)0xFF, (uint8)0, (uint8)0), Set32BitColour((uint8)0, (uint8)0xFF, (uint8)0));
 		pTestWindow->SetContainer(pList);
 		for (i = 0; i < 4; i++)
@@ -460,13 +460,13 @@ void TestListKeysScroll(void)
 		SInt32Vec2				sVec;
 		int32					i;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 100, 50, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("List Keys Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 100, 50, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("List Keys Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pScrollPane = OMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
+		pScrollPane = OTMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
 		pTestWindow->SetContainer(pScrollPane);
-		pList = OMalloc<CListContainer>(pTestWindow, CreateTestTheme(Ptr<CFont>()));
+		pList = OTMalloc<CListContainer>(pTestWindow, CreateTestTheme(Ptr<CFont>()));
 		pList->SetAlignment(CSH_Stretch, CSV_Top);
 		pScrollPane->SetContent(pList);
 		for (i = 0; i < 20; i++)
@@ -586,9 +586,9 @@ void TestListMultiSelect(void)
 		sz.Init();
 		cListener.Init(&szLog);
 		//The window clears behind the list, whose selected rows are drawn on a transparent canvas.
-		cWindow.Init("List Multi Window", 100, 100, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0, (uint8)0, (uint8)0)));
+		cWindow.Init("List Multi Window", 100, 100, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0, (uint8)0, (uint8)0)));
 		pTestWindow = cWindow.pWindow;
-		pList = OMalloc<CListContainer>(pTestWindow, CreateTestTheme(Ptr<CFont>()));
+		pList = OTMalloc<CListContainer>(pTestWindow, CreateTestTheme(Ptr<CFont>()));
 		pList->SetAlignment(CSH_Stretch, CSV_Top);
 		pList->SetHighlightColours(Set32BitColour((uint8)0x80, (uint8)0x20, (uint8)0x20), Set32BitColour((uint8)0x20, (uint8)0x80, (uint8)0x20));
 		pTestWindow->SetContainer(pList);
@@ -743,21 +743,21 @@ void TestListTypeToFind(void)
 		szLog.Init();
 		sz.Init();
 		cListener.Init(&szLog);
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 60, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("List Find Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 60, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("List Find Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pFont = ReadLabelFont();
 		pTheme = CreateTestTheme(pFont);
-		pScrollPane = OMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
+		pScrollPane = OTMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
 		pTestWindow->SetContainer(pScrollPane);
-		pList = OMalloc<CListContainer>(pTestWindow, pTheme);
+		pList = OTMalloc<CListContainer>(pTestWindow, pTheme);
 		pList->SetAlignment(CSH_Stretch, CSV_Top);
 		pList->GetActivationEvent()->Add(&cListener, &CTestListListener::ItemActivated);
 		pScrollPane->SetContent(pList);
 		for (i = 0; i < 9; i++)
 		{
-			pLabel = OMalloc<CLabel>(pTestWindow, pFont, aszRows[i]);
+			pLabel = OTMalloc<CLabel>(pTestWindow, pFont, aszRows[i]);
 			pList->AddItem(pLabel);
 		}
 		pTestWindow->Layout();
@@ -946,16 +946,16 @@ void TestListControlsInRows(void)
 
 		szLog.Init();
 		cListener.Init(&szLog);
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 100, 100, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("List Controls Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 100, 100, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("List Controls Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
-		pList = OMalloc<CListContainer>(pTestWindow, pTheme);
+		pList = OTMalloc<CListContainer>(pTestWindow, pTheme);
 		pList->GetSelectionEvent()->Add(&cListener, &CTestListListener::SelectionChanged);
 		pTestWindow->SetContainer(pList);
 		for (i = 0; i < 3; i++)
 		{
 			iRow = pList->AddRow();
-			apBox[i] = OMalloc<CCheckBox>(pTestWindow, pTheme, "");
+			apBox[i] = OTMalloc<CCheckBox>(pTestWindow, pTheme, "");
 			apItems[i] = CreateListItem(pTestWindow, 40, 10, Set32BitColour((uint8)0x10, (uint8)0x20, (uint8)0x30));
 			AssertTrue(pList->AddToRow(iRow, apBox[i], 0));
 			AssertTrue(pList->AddToRow(iRow, apItems[i], 1, 1, 1));

@@ -25,9 +25,13 @@ fields, so that the object system knows where its pointers are:
 | `U_Pointer(mpcX)` | a raw pointer | ignores it; it loads as NULL |
 | `Transient()` | none: it marks the class | never saves its objects, and writes a pointer to one as NULL ([Transient objects](#transient-objects)) |
 
-[`OMalloc`] allocates an object in the running thread's [`CObjects`] ([`gcObjects`] unless a worker has its own) and
-calls its `Init` with the arguments given; [`ONMalloc`] gives it a name too.  Both return a [`Ptr`].  [`OMalloc`]
-drops `Init`'s result, so a class whose setting up can fail has `Init(void)` and a separate `bool Setup(...)`, as
+[`OPMalloc`] allocates an object in the running thread's [`CObjects`] ([`gcObjects`] unless a worker has its own) and
+calls its `Init` with the arguments given; [`OPNMalloc`] gives it a name too.  Both return a [`Ptr`].  Their objects
+are persistent, and may be saved.  [`OTMalloc`] and [`OTNMalloc`] make transient ones, which exist only while the
+program runs ([Transient objects](#transient-objects)), and [`OLMalloc`] and [`OLNMalloc`] take the lifetime as their
+first argument: an object making its own passes [`CBaseObject::Lifetime`], so what it makes is as it is.
+
+Each drops `Init`'s result, so a class whose setting up can fail has `Init(void)` and a separate `bool Setup(...)`, as
 [`CIDEContent::Setup`] does.
 
 A [`Ptr`] (a [`CPointer`]) is either a field of a [`CObject`] or, briefly, a local variable on the stack; nowhere else
@@ -97,24 +101,27 @@ cost speed.  A hollow's embedded hollows have froms too, and are read the same w
 [`ORoot`] is the root, a [`CRoot`] named `GraphRoot`.  It holds a set ([`CSetObject`]); [`CRoot::Add`] puts an
 object in it.  Objects are held by objects reachable from the root, through pointer fields and collections
 ([`CArrayObject`], [`CSetObject`], [`CMapObject`], [`CIndexObject`], and their typed forms [`CArray`], [`CSet`],
-[`CIndex`]).  An object with no more natural holder (a dialog, say) is made with [`OMalloc`] and added to the root,
+[`CIndex`]).  An object with no more natural holder (a dialog, say) is added to the root as it is made,
 and removed from it when it is time for it to go.
 
 ### Building attached
 
 Memory is managed on the understanding that objects are attached to the root; one held only from the stack is
-temporary, or an anomaly.  An object made with [`OMalloc`] is held only by the [`Ptr`] it is returned in until
+temporary, or an anomaly.  An object made with [`OPMalloc`] or [`OTMalloc`] is held only by the [`Ptr`] it is returned in until
 something attached takes it, so everything its `Init` makes, and every pointer let go of while it is built, is changed
 in an unattached graph.  Three forms hold it before its `Init` runs, so it is built attached (WindowLib's
 `RootedBuildPlan.txt`, step 1):
 
 | Form | Holds the new object in |
 |---|---|
-| [`OMallocHeld`]`<T>(mpX, ...)` | `mpX`, a [`Ptr`] field of an attached object |
-| [`OMallocHeldIn`]`<T>(&maX, ...)` | `maX`, an attached collection (a [`CArray`]) |
-| [`OMallocHeldByRoot`]`<T>(...)` | the root, for an object with no other holder; [`CRoot::Remove`] lets it go |
+| [`OPMallocHeld`]`<T>(mpX, ...)` | `mpX`, a [`Ptr`] field of an attached object |
+| [`OPMallocHeldIn`]`<T>(&maX, ...)` | `maX`, an attached collection (a [`CArray`]) |
+| [`OPMallocHeldByRoot`]`<T>(...)` | the root, for an object with no other holder; [`CRoot::Remove`] lets it go |
 
-[`OMallocHeldIn`] isn't an overload of [`OMallocHeld`]: given both, the 65 compilers chose the `CPointer&` form for a
+Each has a transient form ([`OTMallocHeld`], [`OTMallocHeldIn`], [`OTMallocHeldByRoot`]) and one taking the lifetime
+([`OLMallocHeld`] and the rest).
+
+[`OPMallocHeldIn`] isn't an overload of [`OPMallocHeld`]: given both, the 65 compilers chose the `CPointer&` form for a
 pointer and refused it as not an lvalue.
 
 [`CObjects::SetCountUnrooted`] counts the heap pointers changed inside objects not attached to the root, the walks

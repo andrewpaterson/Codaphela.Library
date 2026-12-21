@@ -20,7 +20,7 @@ Ptr<CFontFamily> CreateLiberationFamily(float32 fDefaultPixelSize, EColourOrder 
 {
 	Ptr<CFontFamily>	pFamily;
 
-	pFamily = OMalloc<CFontFamily>("Liberation Sans", "AB ab", fDefaultPixelSize, eColourOrder);
+	pFamily = OPMalloc<CFontFamily>("Liberation Sans", "AB ab", fDefaultPixelSize, eColourOrder);
 	AssertTrue(pFamily->SetFace(FS_Regular, FAMILY_FONTS "LiberationSans-Regular.ttf"));
 	AssertTrue(pFamily->SetFace(FS_Bold, FAMILY_FONTS "LiberationSans-Bold.ttf"));
 	AssertTrue(pFamily->SetFace(FS_Italic, FAMILY_FONTS "LiberationSans-Italic.ttf"));
@@ -110,7 +110,7 @@ void TestFontFamilyMissingFace(void)
 		SLogConfig			sLogConfig;
 		STextStyle			sStyle;
 
-		pFamily = OMalloc<CFontFamily>("Liberation Sans", "AB", 16.0f, CCO_Unknown);
+		pFamily = OPMalloc<CFontFamily>("Liberation Sans", "AB", 16.0f, CCO_Unknown);
 		AssertTrue(pFamily->SetFace(FS_Regular, FAMILY_FONTS "LiberationSans-Regular.ttf"));
 		AssertTrue(pFamily->HasFace(FS_Regular));
 		AssertFalse(pFamily->HasFace(FS_Bold));
@@ -149,7 +149,7 @@ void TestFontFamilyOneFont(void)
 		pLiberation = CreateLiberationFamily(16.0f, CCO_Unknown);
 		pColours = pLiberation->GetColours(FS_Regular, 0.0f);
 
-		pFamily = OMalloc<CFontFamily>(pColours);
+		pFamily = OPMalloc<CFontFamily>(pColours);
 		AssertString("Liberation Sans Regular 16px", pFamily->GetFamilyName());
 		AssertTrue(pFamily->GetColours(FS_Regular, 0.0f) == pColours);
 		AssertSize(1, pFamily->NumSizes());
@@ -242,7 +242,7 @@ void TestFontFamilySuperscriptAndSubscript(void)
 		AssertTrue(pFamily->GetFont(&sStyle) == pFont);
 
 		//A family of a font already made can't make the smaller size.
-		pOneFont = OMalloc<CFontFamily>(pFamily->GetColours(FS_Regular, 0.0f));
+		pOneFont = OPMalloc<CFontFamily>(pFamily->GetColours(FS_Regular, 0.0f));
 		sStyle.Init(false, false, 0.0f, FONT_COLOURS_WHITE);
 		sStyle.ePosition = TP_Subscript;
 		sLogConfig = gcLogger.SetSilent();
@@ -431,10 +431,10 @@ void TestFontFamilyLazyMatchesRasterise(void)
 		cFactory.Init(&cFont, 20.0f);
 		pDescription = cFactory.Describe(LT_Persistent, (char*)"Eager", (char*)"AB ab");
 		cWhite.Init(1.0f, 1.0f, 1.0f);
-		pEager = OMalloc<CFont>(pDescription, cFactory.Rasterise(LT_Persistent, pDescription, &cWhite));
+		pEager = OPMalloc<CFont>(pDescription, cFactory.Rasterise(LT_Persistent, pDescription, &cWhite));
 		cFactory.Kill();
 		cFont.Kill();
-		pEagerColours = OMalloc<CFontColours>(pEager);
+		pEagerColours = OPMalloc<CFontColours>(pEager);
 		ORoot()->Add(pEagerColours);
 		pEagerRed = pEagerColours->GetFont(sRed);
 		AssertFalse(pEager->IsLazy());
@@ -612,7 +612,7 @@ void TestFontFamilyVariableWeights(void)
 		size				uiRegularWidth;
 		size				uiBoldWidth;
 
-		pFamily = OMalloc<CFontFamily>("Inter", "AB ab", 20.0f, CCO_Unknown);
+		pFamily = OPMalloc<CFontFamily>("Inter", "AB ab", 20.0f, CCO_Unknown);
 		ORoot()->Add(pFamily);
 		AssertTrue(pFamily->SetFace(FS_Regular, FAMILY_FONTS "InterVariable.ttf"));
 		AssertTrue(pFamily->SetFace(FS_Bold, FAMILY_FONTS "InterVariable.ttf", 700.0f));

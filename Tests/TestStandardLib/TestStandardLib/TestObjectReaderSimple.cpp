@@ -26,8 +26,8 @@ CPointer SetupObjectReaderSimpleFile(void)
 	Ptr<CTestNamedString>	cNS1;
 	Ptr<CTestNamedString>	cNS2;
 
-	cNS2 = ONMalloc<CTestNamedString>("Dog", Null(), Null(), "NS2");
-	cNS1 = ONMalloc<CTestNamedString>("Waggy", Null(), cNS2, "NS1");
+	cNS2 = OPNMalloc<CTestNamedString>("Dog", Null(), Null(), "NS2");
+	cNS1 = OPNMalloc<CTestNamedString>("Waggy", Null(), cNS2, "NS1");
 
 
 	return cNS1;

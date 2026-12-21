@@ -65,7 +65,7 @@ void TestObjectFreeSelfCyclicPointer(void)
 
 		AssertSize(0, gcObjects.NumMemoryIndexes());
 
-		pObject = OMalloc<CTestObject>();
+		pObject = OPMalloc<CTestObject>();
 		pObject->mpTest = pObject;
 		AssertSize(1, pObject.NumHeapFroms());
 
@@ -115,7 +115,7 @@ void TestObjectFreeLoopCyclicPointer(void)
 
 		AssertSize(0, gcObjects.NumMemoryIndexes());
 
-		pObject = OMalloc<CTestObject>();
+		pObject = OPMalloc<CTestObject>();
 		pObject->AllocateTest();
 		AssertSize(0, pObject.NumHeapFroms());
 		AssertSize(2, gcObjects.NumMemoryIndexes());
@@ -160,7 +160,7 @@ void TestObjectFreeLoopCollectionCyclicPointer(void)
 
 		AssertSize(0, gcObjects.NumMemoryIndexes());
 
-		pObject = OMalloc<CTestArrayObject>(3);
+		pObject = OPMalloc<CTestArrayObject>(3);
 		pObject->AllocateTest();
 		AssertSize(0, pObject.NumHeapFroms());
 		AssertSize(2, gcObjects.NumMemoryIndexes());
@@ -204,8 +204,8 @@ void TestObjectFreeStackWithCyclicHeapPointer(void)
 
 		AssertSize(0, gcObjects.NumMemoryIndexes());
 
-		pObject1 = OMalloc<CTestObject>(&sFreed1);
-		pObject2 = OMalloc<CTestObject>(&sFreed2);
+		pObject1 = OPMalloc<CTestObject>(&sFreed1);
+		pObject2 = OPMalloc<CTestObject>(&sFreed2);
 
 		pObject1->mpTest = pObject2;
 		pObject2->mpTest = pObject1;
@@ -274,9 +274,9 @@ void TestObjectFreeStackWithCyclicHeapPointerHeapFrom(void)
 
 		AssertSize(0, gcObjects.NumMemoryIndexes());
 
-		pObject1 = OMalloc<CTestObject>(&sFreed1);
-		pObject2 = OMalloc<CTestObject>(&sFreed2);
-		pObjectBase = OMalloc<CTestObject>(&sFreedBase);
+		pObject1 = OPMalloc<CTestObject>(&sFreed1);
+		pObject2 = OPMalloc<CTestObject>(&sFreed2);
+		pObjectBase = OPMalloc<CTestObject>(&sFreedBase);
 
 		pObject1->mpTest = pObject2;
 		pObject2->mpTest = pObject1;
@@ -331,8 +331,8 @@ void TestObjectFreeStackWithCyclicHeapPointerRootFrom(void)
 
 		AssertSize(0, gcObjects.NumMemoryIndexes());
 
-		pObject1 = OMalloc<CTestObject>(&sFreed1);
-		pObject2 = OMalloc<CTestObject>(&sFreed2);
+		pObject1 = OPMalloc<CTestObject>(&sFreed1);
+		pObject2 = OPMalloc<CTestObject>(&sFreed2);
 		
 		pRoot = ORoot();
 
@@ -405,8 +405,8 @@ void TestObjectFreeEmbeddingFreedByPointTo(void)
 
 		guiSetDirtyAfterFreed = 0;
 
-		pA = OMalloc<CTestDirtyAfterFreed>();
-		pOld = OMalloc<CTestDirtyAfterFreed>();
+		pA = OPMalloc<CTestDirtyAfterFreed>();
+		pOld = OPMalloc<CTestDirtyAfterFreed>();
 		pA->mp = pOld;
 		pOld->mp = pA;
 		pOld = NULL;

@@ -65,7 +65,7 @@ void CPasteHistoryDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, Ptr<CFo
 	mszFilter.Init();
 	mbChosen = false;
 
-	OMallocHeld<CDialog>(mpDialog, pOwner, psLook, "Choose Content to Paste");
+	OTMallocHeld<CDialog>(mpDialog, pOwner, psLook, "Choose Content to Paste");
 	mpDialog->SetResizable(GetMetric(TM_GoToWidth) / 2, GetMetric(TM_GoToHeight) / 2);
 	mpDialog->SetApprover(this, &CPasteHistoryDialog::Approve);
 	//The body is made first: it makes the component that has the keys when the dialog opens.
@@ -141,35 +141,35 @@ Ptr<CComponent> CPasteHistoryDialog::CreateBody(Ptr<CFontFamily> pPreviewFamily,
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
 
-	OMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
+	OTMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
 	mpList->SetAlignment(CSH_Stretch, CSV_Top);
 	mpList->SetDoubleClickActivates(true);
 	mpList->SetMultiSelect(true);
-	OMallocHeld<CScrollPane>(mpListPane, pWindow, psLook->pcTheme);
+	OTMallocHeld<CScrollPane>(mpListPane, pWindow, psLook->pcTheme);
 	mpListPane->SetContent(mpList);
 	mpListPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 
 	if (pPreviewFamily.IsNotNull())
 	{
-		OMallocHeld<CTextArea>(mpPreview, pWindow, psLook->pcTheme, pPreviewFamily, "");
+		OTMallocHeld<CTextArea>(mpPreview, pWindow, psLook->pcTheme, pPreviewFamily, "");
 	}
 	else
 	{
-		OMallocHeld<CTextArea>(mpPreview, pWindow, psLook->pcTheme, pPreviewFont, "");
+		OTMallocHeld<CTextArea>(mpPreview, pWindow, psLook->pcTheme, pPreviewFont, "");
 	}
 	mpPreview->SetEditable(false);
-	OMallocHeld<CScrollPane>(mpPreviewPane, pWindow, psLook->pcTheme);
+	OTMallocHeld<CScrollPane>(mpPreviewPane, pWindow, psLook->pcTheme);
 	mpPreviewPane->SetContent(mpPreview);
 	mpPreviewPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	OMallocHeld<CSplitContainer>(mpSplit, pWindow, psLook->pcTheme, false);
+	OTMallocHeld<CSplitContainer>(mpSplit, pWindow, psLook->pcTheme, false);
 	mpSplit->SetComponents(mpListPane, mpPreviewPane);
 	mpSplit->SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	OMallocHeld<CLabel>(mpFilter, pWindow, psLook->pcDimFont, "");
+	OTMallocHeld<CLabel>(mpFilter, pWindow, psLook->pcDimFont, "");
 	mpFilter->SetAlignment(CSH_Left, CSV_Top);
 	mpFilter->SetDesiredSize(-1, 0);
-	pBody = OMalloc<CGridContainer>(pWindow);
+	pBody = OTMalloc<CGridContainer>(pWindow);
 	pBody->AddComponent(mpFilter, 0, 0, 1, 1, 1, 0);
 	pBody->AddComponent(mpSplit, 0, 1, 1, 1, 1, 1);
 	return pBody;
@@ -359,14 +359,14 @@ void CPasteHistoryDialog::AddRow(size uiEntry)
 	{
 		szRow.Append(iRow + 1);
 	}
-	pNumber = OMalloc<CLabel>(pWindow, mpDialog->GetLook()->pcDimFont, szRow.Text());
+	pNumber = OTMalloc<CLabel>(pWindow, mpDialog->GetLook()->pcDimFont, szRow.Text());
 	pNumber->SetAlignment(CSH_Center, CSV_Center);
 	pNumber->SetDesiredSize(GetMetric(TM_GoToIconWidth), GetMetric(TM_GoToRowHeight));
 	mpList->AddToRow(iRow, pNumber, 0);
 
 	szRow.Clear();
 	AppendRowText(&szRow, mpHistory->GetText(uiEntry));
-	pText = OMalloc<CLabel>(pWindow, mpDialog->GetLook()->pcTheme->GetFont(), szRow.Text());
+	pText = OTMalloc<CLabel>(pWindow, mpDialog->GetLook()->pcTheme->GetFont(), szRow.Text());
 	pText->SetAlignment(CSH_Left, CSV_Center);
 	mpList->AddToRow(iRow, pText, 1, 1, 1);
 	szRow.Kill();

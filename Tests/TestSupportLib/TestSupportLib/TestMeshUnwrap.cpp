@@ -78,7 +78,7 @@ void TestMeshUnwrapBox(void)
 	sY.Init(0, 1, 0);
 	sZ.Init(0, 0, 0.5f);
 	sStart.Init(-1, -0.5f, -0.25f);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshBoxEditor>(&sX, &sY, &sZ, &sStart, 2, 2, 2);
 	pEditor->AddModifier<CMeshFlatFaces>();
 	pUnwrap = pEditor->AddModifier<CMeshUnwrap>(64.0f, MUC_Box, MUF_Projected);
@@ -114,7 +114,7 @@ void TestMeshUnwrapCurved(void)
 
 	sAxis.Init(0, 0, 1);
 	sCentre.Init(0.3f, -0.2f, 0.1f);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshSphereEditor>(&sAxis, &sCentre, 1.0f, TEST_MESH_UNWRAP_SPHERE);
 	pUnwrap = pEditor->AddModifier<CMeshUnwrap>(100.0f, MUC_Box, MUF_Projected);
 	pMesh = pEditor->GetOutput();
@@ -125,7 +125,7 @@ void TestMeshUnwrapCurved(void)
 	AssertTrue(sStretch.fMostArea < 1.001f);
 	AssertTrue(sStretch.fLeastArea > 0.5f);
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshTorusEditor>(&sAxis, &sCentre, 2.0f, 0.5f, TEST_MESH_UNWRAP_TORUS);
 	pUnwrap = pEditor->AddModifier<CMeshUnwrap>(100.0f, MUC_Box, MUF_Projected);
 	pMesh = pEditor->GetOutput();
@@ -160,7 +160,7 @@ void TestMeshUnwrapGrown(void)
 	sY.Init(0, 1, 0);
 	sZ.Init(0, 0, 0.5f);
 	sStart.Init(-1, -0.5f, -0.25f);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshBoxEditor>(&sX, &sY, &sZ, &sStart, 2, 2, 2);
 	pUnwrap = pEditor->AddModifier<CMeshUnwrap>(64.0f, MUC_Grown, MUF_Projected);
 	pMesh = pEditor->GetOutput();
@@ -172,7 +172,7 @@ void TestMeshUnwrapGrown(void)
 
 	sAxis.Init(0, 0, 1);
 	sCentre.Init(0.3f, -0.2f, 0.1f);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshSphereEditor>(&sAxis, &sCentre, 1.0f, TEST_MESH_UNWRAP_SPHERE);
 	pUnwrap = pEditor->AddModifier<CMeshUnwrap>(100.0f, MUC_Grown, MUF_Projected);
 	pMesh = pEditor->GetOutput();
@@ -181,7 +181,7 @@ void TestMeshUnwrapGrown(void)
 	AssertTrue(pUnwrap->miNumCharts <= 12);
 	AssertTrue(sStretch.fMeanAngle < 1.5f);
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshTorusEditor>(&sAxis, &sCentre, 2.0f, 0.5f, TEST_MESH_UNWRAP_TORUS);
 	pUnwrap = pEditor->AddModifier<CMeshUnwrap>(100.0f, MUC_Grown, MUF_Projected);
 	pMesh = pEditor->GetOutput();
@@ -221,7 +221,7 @@ void TestMeshUnwrapConformal(void)
 	sY.Init(0, 1, 0);
 	sZ.Init(0, 0, 0.5f);
 	sStart.Init(-1, -0.5f, -0.25f);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshBoxEditor>(&sX, &sY, &sZ, &sStart, 2, 2, 2);
 	pUnwrap = pEditor->AddModifier<CMeshUnwrap>(64.0f, MUC_Grown, MUF_Conformal);
 	pMesh = pEditor->GetOutput();
@@ -236,7 +236,7 @@ void TestMeshUnwrapConformal(void)
 	sCentre.Init(0.3f, -0.2f, 0.1f);
 	for (i = 0; i < 4; i++)
 	{
-		pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+		pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 		if (i < 2)
 		{
 			pEditor->AddModifier<CMeshSphereEditor>(&sAxis, &sCentre, 1.0f, TEST_MESH_UNWRAP_SPHERE);
@@ -280,7 +280,7 @@ void TestMeshUnwrapRigid(void)
 
 	sAxis.Init(0, 0, 1);
 	sCentre.Init(0.3f, -0.2f, 0.1f);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshSphereEditor>(&sAxis, &sCentre, 1.0f, TEST_MESH_UNWRAP_SPHERE);
 	pUnwrap = pEditor->AddModifier<CMeshUnwrap>(100.0f);
 	pMesh = pEditor->GetOutput();
@@ -313,7 +313,7 @@ static void AssertTestMeshUnwrapCut(float32 fX, float32 fY, int iSegmentsX, int 
 	sX.Init(fX, 0, 0);
 	sY.Init(0, fY, 0);
 	sStart.Init(0, 0, 0);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshPlaneEditor>(&sX, &sY, &sStart, iSegmentsX, iSegmentsY);
 	pUnwrap = pEditor->AddModifier<CMeshUnwrap>(128.0f);
 	pMesh = pEditor->GetOutput();
@@ -355,7 +355,7 @@ void TestMeshUnwrapMergeSmall(void)
 	Ptr<CMeshUnwrap>	pUnwrap;
 	Ptr<CMesh>			pMesh;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddCorner(0, 0, 0);
 	pEditor->AddCorner(1, 0, 0);
 	pEditor->AddCorner(1, 1, 0);
@@ -388,7 +388,7 @@ void TestMeshUnwrapMergeChain(void)
 	int					iFace;
 	int					iChart;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddCorner(0, 0, 0);
 	pEditor->AddCorner(1, 0, 0);
 	pEditor->AddCorner(1, 1, 0);
@@ -445,7 +445,7 @@ static Ptr<CMeshUnwrap> TestMeshUnwrapPagesOf(bool bOnPages, Ptr<CMesh>& pMesh)
 	sY.Init(0, 1, 0);
 	sZ.Init(0, 0, 0.5f);
 	sStart.Init(-1, -0.5f, -0.25f);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshBoxEditor>(&sX, &sY, &sZ, &sStart, 2, 2, 2);
 	sStart.Init(3, 0, 0);
 	pEditor->AddModifier<CMeshSphereEditor>(&sZ, &sStart, 0.75f, 12, 8);

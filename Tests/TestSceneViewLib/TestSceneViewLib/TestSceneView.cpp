@@ -101,21 +101,21 @@ static Ptr<CScene> TestSceneViewBox(void)
 	sY.Init(0, 2, 0);
 	sZ.Init(0, 0, 2);
 	sStart.Init(2, -1, -1);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshBoxEditor>(&sX, &sY, &sZ, &sStart, 1, 1, 1);
 	pEditor->AddModifier<CMeshUnwrap>(8.0f);
-	pEditor->AddModifier<CMeshBake>(OMalloc<CSolidChecker>(0.5f, Set32BitColour((uint8)230, (uint8)220, (uint8)200), Set32BitColour((uint8)60, (uint8)90, (uint8)150)));
+	pEditor->AddModifier<CMeshBake>(OPMalloc<CSolidChecker>(0.5f, Set32BitColour((uint8)230, (uint8)220, (uint8)200), Set32BitColour((uint8)60, (uint8)90, (uint8)150)));
 
-	pConnection = OMalloc<CConnection>();
+	pConnection = OPMalloc<CConnection>();
 	pConnection->msWorldMatrix.Identity();
 	pConnection->msLocalMatrix.Identity();
-	pInstanceMesh = OMalloc<CInstanceMesh>(pEditor);
+	pInstanceMesh = OPMalloc<CInstanceMesh>(pEditor);
 	pInstanceMesh->mapConnections.Add(pConnection);
-	pInstance = OMalloc<CInstance>();
+	pInstance = OPMalloc<CInstance>();
 	pInstance->mapConnections.Add(pConnection);
 	pInstance->mapMeshes.Add(pInstanceMesh);
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	pScene->mapInstances.Add(pInstance);
 	return pScene;
 }
@@ -186,20 +186,20 @@ void TestSceneViewDrawnAndDriven(void)
 		SFloat32Vec3			sCloser;
 		uint32					uiBackground;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, szDirectory);
-		pWindow = OMalloc<CWindow>("Scene View", &pNativeFactory, OMalloc<CTestSceneViewTick>(), pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, szDirectory);
+		pWindow = OTMalloc<CWindow>("Scene View", &pNativeFactory, OTMalloc<CTestSceneViewTick>(), pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		ORoot()->Add(pWindow);
 
-		pTheme = OMalloc<CWindowTheme>(Ptr<CFont>());
+		pTheme = OTMalloc<CWindowTheme>(Ptr<CFont>());
 		pTheme->SetColour(TC_Editor, Set32BitColour((uint8)40, (uint8)44, (uint8)52));
-		pView = OMalloc<CSceneView>(pWindow, pTheme, (CLabel*)NULL, SVB_LeftTurns);
+		pView = OTMalloc<CSceneView>(pWindow, pTheme, (CLabel*)NULL, SVB_LeftTurns);
 		pDraw = pView->GetDraw();
 		AssertTrue(pDraw->GetImage().IsNull());
 		AssertFalse(pDraw->ScreenToPlane(0, 0, &sPoint));  //Not drawn yet: it has no size.
 
 		pDraw->UseVulkan(false);
 		pDraw->SetScene(TestSceneViewBox(), "Box");
-		pGrid = OMalloc<CGridContainer>(pWindow);
+		pGrid = OTMalloc<CGridContainer>(pWindow);
 		pGrid->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pGrid->AddComponent(pView, 0, 0, 1, 1, 1, 1);
 		pWindow->SetContainer(pGrid);
@@ -338,17 +338,17 @@ void TestSceneViewMax(void)
 		STurntable				sNow;
 		SFloat32Vec3			sCentre;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, szDirectory);
-		pWindow = OMalloc<CWindow>("Scene View Max", &pNativeFactory, OMalloc<CTestSceneViewTick>(), pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, szDirectory);
+		pWindow = OTMalloc<CWindow>("Scene View Max", &pNativeFactory, OTMalloc<CTestSceneViewTick>(), pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		ORoot()->Add(pWindow);
 
-		pTheme = OMalloc<CWindowTheme>(Ptr<CFont>());
+		pTheme = OTMalloc<CWindowTheme>(Ptr<CFont>());
 		pTheme->SetColour(TC_Editor, Set32BitColour((uint8)40, (uint8)44, (uint8)52));
-		pView = OMalloc<CSceneView>(pWindow, pTheme, (CLabel*)NULL, SVB_Max);
+		pView = OTMalloc<CSceneView>(pWindow, pTheme, (CLabel*)NULL, SVB_Max);
 		pDraw = pView->GetDraw();
 		pDraw->UseVulkan(false);
 		pDraw->SetScene(TestSceneViewBox(), "Box");
-		pGrid = OMalloc<CGridContainer>(pWindow);
+		pGrid = OTMalloc<CGridContainer>(pWindow);
 		pGrid->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pGrid->AddComponent(pView, 0, 0, 1, 1, 1, 1);
 		pWindow->SetContainer(pGrid);
@@ -549,17 +549,17 @@ void TestSceneViewWalk(void)
 		Ptr<CCommand>			pRise;
 		Ptr<CCommand>			pFall;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, szDirectory);
-		pWindow = OMalloc<CWindow>("Scene View Walk", &pNativeFactory, OMalloc<CTestSceneViewTick>(), pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, szDirectory);
+		pWindow = OTMalloc<CWindow>("Scene View Walk", &pNativeFactory, OTMalloc<CTestSceneViewTick>(), pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		ORoot()->Add(pWindow);
 
-		pTheme = OMalloc<CWindowTheme>(Ptr<CFont>());
+		pTheme = OTMalloc<CWindowTheme>(Ptr<CFont>());
 		pTheme->SetColour(TC_Editor, Set32BitColour((uint8)40, (uint8)44, (uint8)52));
-		pView = OMalloc<CSceneView>(pWindow, pTheme, (CLabel*)NULL, SVB_Max);
+		pView = OTMalloc<CSceneView>(pWindow, pTheme, (CLabel*)NULL, SVB_Max);
 		pDraw = pView->GetDraw();
 		pDraw->UseVulkan(false);
 		pDraw->SetScene(TestSceneViewBox(), "Box");
-		pGrid = OMalloc<CGridContainer>(pWindow);
+		pGrid = OTMalloc<CGridContainer>(pWindow);
 		pGrid->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pGrid->AddComponent(pView, 0, 0, 1, 1, 1, 1);
 		pWindow->SetContainer(pGrid);
@@ -754,7 +754,7 @@ public:
 		const char*		aszKeys[] = { "Left Shift", "Left Control", "Left Alt", "W", "I", "Z", "Y", "[", "]", "Space", "Cursor Up", "Escape" };
 
 		mpcComponentInput = NULL;
-		pInput = OMalloc<CInput>((CNativeInput*)NULL);
+		pInput = OPMalloc<CInput>((CNativeInput*)NULL);
 		ORoot()->Add(pInput);
 		mpcInput = &pInput;
 		pcProgram = mpcInput->GetProgramInput();
@@ -827,24 +827,24 @@ void TestSceneViewKeys(void)
 		CChars					szHelp;
 		CArrayChars				aszKeys;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, szDirectory);
-		pWindow = OMalloc<CWindow>("Scene View Keys", &pNativeFactory, OMalloc<CTestSceneViewTick>(), pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, szDirectory);
+		pWindow = OTMalloc<CWindow>("Scene View Keys", &pNativeFactory, OTMalloc<CTestSceneViewTick>(), pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		ORoot()->Add(pWindow);
 
-		pTheme = OMalloc<CWindowTheme>(Ptr<CFont>());
+		pTheme = OTMalloc<CWindowTheme>(Ptr<CFont>());
 		pTheme->SetColour(TC_Editor, Set32BitColour((uint8)40, (uint8)44, (uint8)52));
-		pView = OMalloc<CSceneView>(pWindow, pTheme, (CLabel*)NULL, SVB_Max);
+		pView = OTMalloc<CSceneView>(pWindow, pTheme, (CLabel*)NULL, SVB_Max);
 		pDraw = pView->GetDraw();
 		pDraw->UseVulkan(false);
 		pDraw->SetScene(TestSceneViewBox(), "Box");
-		pGrid = OMalloc<CGridContainer>(pWindow);
+		pGrid = OTMalloc<CGridContainer>(pWindow);
 		pGrid->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pGrid->AddComponent(pView, 0, 0, 1, 1, 1, 1);
 		pWindow->SetContainer(pGrid);
 		pWindow->Layout();
 
 		cKeyboard.Init();
-		pInputSource = OMalloc<CWindowInputSource>(Ptr<CInput>(cKeyboard.mpcInput));
+		pInputSource = OTMalloc<CWindowInputSource>(Ptr<CInput>(cKeyboard.mpcInput));
 		cInput.Init(&pInputSource, &pWindow);
 		cKeyboard.mpcComponentInput = &cInput;
 		AssertTrue(cInput.AddKeyboard(cKeyboard.GetKeyboard()));
@@ -992,12 +992,12 @@ static Ptr<CWindow> TestSceneViewVulkanWindow(Ptr<CNativeWindowFactory> pFactory
 	Ptr<CWindowTheme>		pTheme;
 	CPointer				pNull;
 
-	pWindow = OMalloc<CWindow>("Scene View Vulkan", &pFactory, OMalloc<CTestSceneViewTick>(), pNull, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
+	pWindow = OTMalloc<CWindow>("Scene View Vulkan", &pFactory, OTMalloc<CTestSceneViewTick>(), pNull, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
 	ORoot()->Add(pWindow);
 
-	pTheme = OMalloc<CWindowTheme>(Ptr<CFont>());
+	pTheme = OTMalloc<CWindowTheme>(Ptr<CFont>());
 	pTheme->SetColour(TC_Editor, Set32BitColour((uint8)40, (uint8)44, (uint8)52));
-	pView = OMalloc<CSceneView>(pWindow, pTheme, (CLabel*)NULL, SVB_LeftTurns);
+	pView = OTMalloc<CSceneView>(pWindow, pTheme, (CLabel*)NULL, SVB_LeftTurns);
 	if (szFilename == NULL)
 	{
 		pView->GetDraw()->SetScene(TestSceneViewBox(), "Box");
@@ -1006,7 +1006,7 @@ static Ptr<CWindow> TestSceneViewVulkanWindow(Ptr<CNativeWindowFactory> pFactory
 	{
 		AssertTrue(pView->GetDraw()->ReadScene(szFilename));
 	}
-	pGrid = OMalloc<CGridContainer>(pWindow);
+	pGrid = OTMalloc<CGridContainer>(pWindow);
 	pGrid->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pGrid->AddComponent(pView, 0, 0, 1, 1, 1, 1);
 	pWindow->SetContainer(pGrid);
@@ -1088,8 +1088,8 @@ static void TestSceneViewOnVulkanCanvas(void)
 	uint64							uiSubmits;
 	int								i;
 
-	pRefFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, (char*)NULL);
-	pVulkanFactory = OMalloc<CVulkanRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, (char*)NULL);
+	pRefFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, (char*)NULL);
+	pVulkanFactory = OTMalloc<CVulkanRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, (char*)NULL);
 	ORoot()->Add(pRefFactory);
 	ORoot()->Add(pVulkanFactory);
 	if (!pVulkanFactory->IsReady())
@@ -1153,8 +1153,8 @@ static void TestSceneViewGooberOnVulkanCanvas(void)
 	uint64							uiSubmits;
 	int								i;
 
-	pRefFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, (char*)NULL);
-	pVulkanFactory = OMalloc<CVulkanRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, (char*)NULL);
+	pRefFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, (char*)NULL);
+	pVulkanFactory = OTMalloc<CVulkanRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, (char*)NULL);
 	ORoot()->Add(pRefFactory);
 	ORoot()->Add(pVulkanFactory);
 	if (!pVulkanFactory->IsReady())

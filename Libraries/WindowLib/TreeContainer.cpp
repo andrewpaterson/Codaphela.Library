@@ -811,7 +811,7 @@ void CTreeContainer::LayoutRows(SInt32Vec2 sOrigin, SInt32Vec2 sArea)
 	{
 		for (i = 0; i < TREE_ROW_COMPONENTS_STEP; i++)
 		{
-			pRow = OMalloc<CTreeRow>(mpWindow, mpTheme->GetMetric(TM_TreeChevronWidth), mpTheme->GetMetric(TM_TreeIconWidth), miRowHeight);
+			pRow = OTMalloc<CTreeRow>(mpWindow, mpTheme->GetMetric(TM_TreeChevronWidth), mpTheme->GetMetric(TM_TreeIconWidth), miRowHeight);
 			maRows.Add(pRow);
 			CGridContainer::AddComponent(pRow, 0, 0);
 		}

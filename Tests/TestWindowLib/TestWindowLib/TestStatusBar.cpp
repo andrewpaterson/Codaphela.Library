@@ -40,12 +40,12 @@ void TestStatusBarLayout(void)
 		bool					bSeparator;
 		size					ui;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 100, (char*)NULL);
-		pWindow = OMallocHeldByRoot<CWindow>("Status Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 100, (char*)NULL);
+		pWindow = OTMallocHeldByRoot<CWindow>("Status Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow));
 		iGap = pTheme->GetMetric(TM_StatusFieldGap);
 
-		pStatus = OMalloc<CStatusBar>(pWindow, pTheme, pTheme->GetFont());
+		pStatus = OTMalloc<CStatusBar>(pWindow, pTheme, pTheme->GetFont());
 		AssertNull(pStatus->GetMessage());
 		pCircuit = pStatus->AddField(100);
 		pStatus->AddSeparator();
@@ -55,8 +55,8 @@ void TestStatusBarLayout(void)
 		pZoom = pStatus->AddField(-1);
 		pZoom->SetText("100%");
 
-		pMain = OMalloc<CGridContainer>(pWindow);
-		pMain->AddComponent(OMalloc<CFillContainer>(pWindow), 0, 0, 1, 1, 1, 1);  //The window's content above it.
+		pMain = OTMalloc<CGridContainer>(pWindow);
+		pMain->AddComponent(OTMalloc<CFillContainer>(pWindow), 0, 0, 1, 1, 1, 1);  //The window's content above it.
 		pMain->AddComponent(pStatus, 0, 1, 1, 1, 1, 0);
 		pWindow->SetContainer(pMain);
 		pWindow->Layout();
@@ -122,11 +122,11 @@ void TestStatusBarMessage(void)
 		CPointer				pNull;
 		int64					iNow;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 100, (char*)NULL);
-		pWindow = OMallocHeldByRoot<CWindow>("Status Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 100, (char*)NULL);
+		pWindow = OTMallocHeldByRoot<CWindow>("Status Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow));
 
-		pStatus = OMalloc<CStatusBar>(pWindow, pTheme, pTheme->GetFont());
+		pStatus = OTMalloc<CStatusBar>(pWindow, pTheme, pTheme->GetFont());
 		pStatus->AddMessageField();
 		AssertString("", pStatus->GetMessage());
 		iNow = 1000;
@@ -151,7 +151,7 @@ void TestStatusBarMessage(void)
 		AssertLong(-1, pStatus->UpdateMessage(iNow + 100000));
 		AssertString("Stays.", pStatus->GetMessage());
 
-		pFieldsOnly = OMalloc<CStatusBar>(pWindow, pTheme, pTheme->GetFont());
+		pFieldsOnly = OTMalloc<CStatusBar>(pWindow, pTheme, pTheme->GetFont());
 		pFieldsOnly->AddField(50);
 		pFieldsOnly->ShowMessage("Nowhere.", 1000, iNow);
 		AssertNull(pFieldsOnly->GetMessage());

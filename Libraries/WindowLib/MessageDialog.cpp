@@ -39,8 +39,8 @@ void CMessageDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* 
 
 	PreInit();
 
-	OMallocHeld<CDialog>(mpDialog, pOwner, psLook, szTitle);
-	OMallocHeld<CGridContainer>(mpBody, mpDialog->GetWindow());
+	OTMallocHeld<CDialog>(mpDialog, pOwner, psLook, szTitle);
+	OTMallocHeld<CGridContainer>(mpBody, mpDialog->GetWindow());
 	mpItems = NULL;
 	mpItemsPane = NULL;
 	miRows = 0;
@@ -101,9 +101,9 @@ void CMessageDialog::AddItem(const char* szItem)
 
 	if (mpItems.IsNull())
 	{
-		OMallocHeld<CGridContainer>(mpItems, mpDialog->GetWindow());
+		OTMallocHeld<CGridContainer>(mpItems, mpDialog->GetWindow());
 		mpItems->SetInsets(mpDialog->GetLook()->pcTheme->GetMetric(TM_MessageItemsGap), 0, 0, mpDialog->GetLook()->pcTheme->GetMetric(TM_MessageItemIndent));
-		OMallocHeld<CScrollPane>(mpItemsPane, mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme);
+		OTMallocHeld<CScrollPane>(mpItemsPane, mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme);
 		mpItemsPane->SetContent(mpItems);
 		mpItemsPane->SetAlignment(CSH_Stretch, CSV_Top);
 		mpBody->AddComponent(mpItemsPane, 0, miRows, 1, 1, 1, 0);
@@ -130,7 +130,7 @@ Ptr<CLabel> CMessageDialog::AddLabel(Ptr<CGridContainer> pGrid, int32 iRow, cons
 {
 	Ptr<CLabel>	pLabel;
 
-	pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme->GetFont(), szText);
+	pLabel = OTMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme->GetFont(), szText);
 	pLabel->SetAlignment(CSH_Left, CSV_Top);
 	pGrid->AddComponent(pLabel, 0, iRow, 1, 1, 1, 0);
 	return pLabel;

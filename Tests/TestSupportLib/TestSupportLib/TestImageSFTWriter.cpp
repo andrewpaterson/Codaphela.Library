@@ -178,10 +178,10 @@ void TestImageSFTWriterMultiSourceCelContainer(void)
 	pacMakiWalkCels = cImageDivider.GetDestImageCels();
 
 	acImageCels.Init();
-	pImageCel = OMalloc<CImageCel>(pcBackground);
+	pImageCel = OPMalloc<CImageCel>(pcBackground);
 	acImageCels.Add(pImageCel);
 
-	pImageCel = OMalloc<CImageCel>(pcMakiStand);
+	pImageCel = OPMalloc<CImageCel>(pcMakiStand);
 	acImageCels.Add(pImageCel);
 	
 
@@ -228,7 +228,7 @@ void TestImageSFTWriterTransparentBlankRows(void)
 	size		x;
 	size		y;
 
-	Ptr<CImage> pImage = OMalloc<CImage>(4, 6, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	Ptr<CImage> pImage = OPMalloc<CImage>(4, 6, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	AssertTrue(pImage.IsNotNull());
 	puiPixels = (uint32*)pImage->GetData();
 	for (y = 0; y < 6; y++)
@@ -287,7 +287,7 @@ void TestImageSFTWriterTransparentMixedRuns(void)
 	size		x;
 	size		y;
 
-	Ptr<CImage> pImage = OMalloc<CImage>(12, 5, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	Ptr<CImage> pImage = OPMalloc<CImage>(12, 5, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	AssertTrue(pImage.IsNotNull());
 	puiPixels = (uint32*)pImage->GetData();
 	for (y = 0; y < 5; y++)

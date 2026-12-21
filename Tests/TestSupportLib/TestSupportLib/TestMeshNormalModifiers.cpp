@@ -62,7 +62,7 @@ static Ptr<CMesh> TestMeshNormalTwoFaces(int iName1, int iName2)
 {
 	Ptr<CMesh>	pMesh;
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	pMesh->AddCorner(0, 0, 0);
 	pMesh->AddCorner(1, 0, 0);
 	pMesh->AddCorner(1, 1, 0);
@@ -264,7 +264,7 @@ void TestMeshNormalModifiersKeepDetails(void)
 	pSource->AddUV(0.25f, 0.75f);
 	pSource->mcUVs.mcLayers.Get(0)->mcFaces.Get(1)->aiUVs[2] = 0;
 
-	pMaterial = OMalloc<CMaterial>();
+	pMaterial = OPMalloc<CMaterial>();
 	pSource->mcMaterials.mbInUse = true;
 	pSource->mcMaterials.mapMaterials.Add(pMaterial);
 	pSource->mcMaterials.mcFaces.SetValue(1, 0);
@@ -324,7 +324,7 @@ static Ptr<CMesh> TestMeshNormalFoldedFaces(float32 fDegrees)
 
 	fRadians = fDegrees * (float32)N_PI / 180.0f;
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	pMesh->AddCorner(0, 0, 0);
 	pMesh->AddCorner(0, 1, 0);
 	pMesh->AddCorner(1, 0, 0);
@@ -546,7 +546,7 @@ void TestMeshSmoothGroupsAngleTooManyGroups(void)
 	float32					fAngle;
 	uint32					uiGroup;
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	pMesh->AddCorner(0, 0, 0);
 	for (i = 0; i < 33; i++)
 	{

@@ -36,7 +36,7 @@ void CRoundedBoxCanvasDraw::Init(ARGB32 sColour, int32 iRadius, SInsets* psInset
 	PreInit();
 
 	CCanvasDraw::Init();
-	OMallocHeld<CImageCanvasDraw>(mpCelDraw, Ptr<CImageCel>(), false);
+	OTMallocHeld<CImageCanvasDraw>(mpCelDraw, Ptr<CImageCel>(), false);
 	msColour = sColour;
 	miRadius = iRadius;
 	if (psInsets)
@@ -104,7 +104,7 @@ void CRoundedBoxCanvasDraw::MakeCel(Ptr<CCanvas> pCanvas, SInt32Vec2 sSize)
 	float64				fRight;
 	float64				fBottom;
 
-	pImage = OMalloc<CImage>(sSize.x, sSize.y, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pImage = OTMalloc<CImage>(sSize.x, sSize.y, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	pImage->Black();
 
 	fLeft = msInsets.aiWidths[BEI_Left];
@@ -125,7 +125,7 @@ void CRoundedBoxCanvasDraw::MakeCel(Ptr<CCanvas> pCanvas, SInt32Vec2 sSize)
 	cDraw.Kill();
 
 	pImage = CImageColourConverter::ConvertColour(Lifetime(), pImage, pCanvas->GetColourOrder());
-	mpCelDraw->SetCel(OMalloc<CImageCel>(pImage));
+	mpCelDraw->SetCel(OTMalloc<CImageCel>(pImage));
 	msCelSize = sSize;
 }
 

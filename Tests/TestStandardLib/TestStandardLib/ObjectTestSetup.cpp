@@ -105,7 +105,7 @@ void CHarrier::Init(Ptr<CGameWorld> pWorld)
 	mpWorld = pWorld;
 	miSpeed = 7;
 
-	maMissiles = OMalloc<CArray<CMissile>>();
+	maMissiles = OPMalloc<CArray<CMissile>>();
 	PostInit();
 }
 
@@ -140,7 +140,7 @@ void CHarrier::Free(void)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CMissile> CHarrier::FireMissile(CPointer& pTarget)
 {
-	Ptr<CMissile> pMissile = OMalloc<CMissile>(mpWorld);
+	Ptr<CMissile> pMissile = OPMalloc<CMissile>(mpWorld);
 	maMissiles->Add(pMissile);
 	pMissile->SetTarget(pTarget);
 
@@ -425,7 +425,7 @@ void CClusterLauncher::Class(void)
 void CGameWorld::Init(void)
 {
 	PreInit();
-	maTickables = OMalloc<CArray<>>();
+	maTickables = OPMalloc<CArray<>>();
 	PostInit();
 }
 

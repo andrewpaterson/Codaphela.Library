@@ -19,7 +19,7 @@ CInverter* TestPowerUnpoweredInverter(CTestBoard* pcBoard, CTrace** ppcOut)
 {
 	CInverter*	pcInverter;
 
-	pcInverter = &OMalloc<CInverter>(pcBoard->mpcTop, "U1", OMalloc<CBufferPins>(1, pcBoard->mpcFamily));
+	pcInverter = &OPMalloc<CInverter>(pcBoard->mpcTop, "U1", OPMalloc<CBufferPins>(1, pcBoard->mpcFamily));
 	pcInverter->GetPins()->GetVoltageGround()->Connect(pcBoard->mpcGND);
 	pcInverter->GetBufferPins()->GetInput(0)->Connect(pcBoard->Input("A", false));
 	*ppcOut = pcBoard->NewTrace();
@@ -83,7 +83,7 @@ void TestPowerBelowWorkingVoltage(void)
 	cBoard.Init();
 	pcInverter = TestPowerUnpoweredInverter(&cBoard, &pcOut);
 	pcLowRail = cBoard.NewTrace();
-	pcLowSupply = &OMalloc<CPowerSource>(cBoard.mpcTop, "Low", 1.5f);
+	pcLowSupply = &OPMalloc<CPowerSource>(cBoard.mpcTop, "Low", 1.5f);
 	pcLowSupply->GetPowerOutPort()->Connect(pcLowRail);
 	pcInverter->GetPins()->GetVoltageCommon()->Connect(pcLowRail);
 	cBoard.Start();
@@ -213,7 +213,7 @@ void TestPowerTiedInput(void)
 
 	cBoard.Init();
 	pcRail = cBoard.NewTrace();
-	pcRamp = &OMalloc<CPowerSource>(cBoard.mpcTop, "Ramp", 3.3f);
+	pcRamp = &OPMalloc<CPowerSource>(cBoard.mpcTop, "Ramp", 3.3f);
 	pcRamp->SetRiseTime(NanosecondsToTime((int64)3300));
 	pcRamp->GetPowerOutPort()->Connect(pcRail);
 	iStep = NanosecondsToTime((int64)100);
@@ -261,14 +261,14 @@ void TestPowerRegulator(void)
 	pcFeed = cBoard.NewTrace();
 	pcRail = cBoard.NewTrace();
 	pcGround = cBoard.NewTrace();
-	pcRegulator = &OMalloc<CPowerSource>(cBoard.mpcTop, "Regulator", 3.3f);
+	pcRegulator = &OPMalloc<CPowerSource>(cBoard.mpcTop, "Regulator", 3.3f);
 	pcRegulator->SetFeed(1.1f);
 	pcRegulator->GetFeedPort()->Connect(pcFeed);
 	pcRegulator->GetGroundPort()->Connect(pcGround);
 	pcRegulator->GetPowerOutPort()->Connect(pcRail);
-	pcGroundSupply = &OMalloc<CPowerSource>(cBoard.mpcTop, "Ground", 0.0f);
+	pcGroundSupply = &OPMalloc<CPowerSource>(cBoard.mpcTop, "Ground", 0.0f);
 	pcGroundSupply->GetPowerOutPort()->Connect(pcGround);
-	pcSupply = &OMalloc<CPowerSource>(cBoard.mpcTop, "Supply", 5.0f);
+	pcSupply = &OPMalloc<CPowerSource>(cBoard.mpcTop, "Supply", 5.0f);
 	pcSupply->SetRiseTime(NanosecondsToTime((int64)5000));
 	pcSupply->GetPowerOutPort()->Connect(pcFeed);
 	iStep = NanosecondsToTime((int64)100);
@@ -319,12 +319,12 @@ void TestPowerRegulatorGround(void)
 	pcFeed = cBoard.NewTrace();
 	pcRail = cBoard.NewTrace();
 	pcGround = cBoard.NewTrace();
-	pcRegulator = &OMalloc<CPowerSource>(cBoard.mpcTop, "Regulator", 3.3f);
+	pcRegulator = &OPMalloc<CPowerSource>(cBoard.mpcTop, "Regulator", 3.3f);
 	pcRegulator->SetFeed(1.1f);
 	pcRegulator->GetFeedPort()->Connect(pcFeed);
 	pcRegulator->GetGroundPort()->Connect(pcGround);
 	pcRegulator->GetPowerOutPort()->Connect(pcRail);
-	pcSupply = &OMalloc<CPowerSource>(cBoard.mpcTop, "Supply", 5.0f);
+	pcSupply = &OPMalloc<CPowerSource>(cBoard.mpcTop, "Supply", 5.0f);
 	pcSupply->GetPowerOutPort()->Connect(pcFeed);
 	cBoard.Start();
 	cBoard.Run();
@@ -336,12 +336,12 @@ void TestPowerRegulatorGround(void)
 	cBoard.Init();
 	pcFeed = cBoard.NewTrace();
 	pcRail = cBoard.NewTrace();
-	pcRegulator = &OMalloc<CPowerSource>(cBoard.mpcTop, "Regulator", 3.3f);
+	pcRegulator = &OPMalloc<CPowerSource>(cBoard.mpcTop, "Regulator", 3.3f);
 	pcRegulator->SetFeed(1.1f);
 	pcRegulator->GetFeedPort()->Connect(pcFeed);
 	pcRegulator->GetGroundPort()->Connect(pcFeed);
 	pcRegulator->GetPowerOutPort()->Connect(pcRail);
-	pcSupply = &OMalloc<CPowerSource>(cBoard.mpcTop, "Supply", 5.0f);
+	pcSupply = &OPMalloc<CPowerSource>(cBoard.mpcTop, "Supply", 5.0f);
 	pcSupply->GetPowerOutPort()->Connect(pcFeed);
 	cBoard.Start();
 	cBoard.Run();
@@ -353,14 +353,14 @@ void TestPowerRegulatorGround(void)
 	pcFeed = cBoard.NewTrace();
 	pcRail = cBoard.NewTrace();
 	pcGround = cBoard.NewTrace();
-	pcRegulator = &OMalloc<CPowerSource>(cBoard.mpcTop, "Regulator", 3.3f);
+	pcRegulator = &OPMalloc<CPowerSource>(cBoard.mpcTop, "Regulator", 3.3f);
 	pcRegulator->SetFeed(1.1f);
 	pcRegulator->GetFeedPort()->Connect(pcFeed);
 	pcRegulator->GetGroundPort()->Connect(pcGround);
 	pcRegulator->GetPowerOutPort()->Connect(pcRail);
-	pcSupply = &OMalloc<CPowerSource>(cBoard.mpcTop, "Supply", 5.0f);
+	pcSupply = &OPMalloc<CPowerSource>(cBoard.mpcTop, "Supply", 5.0f);
 	pcSupply->GetPowerOutPort()->Connect(pcFeed);
-	pcSupply = &OMalloc<CPowerSource>(cBoard.mpcTop, "Ground", 0.0f);
+	pcSupply = &OPMalloc<CPowerSource>(cBoard.mpcTop, "Ground", 0.0f);
 	pcSupply->GetPowerOutPort()->Connect(pcGround);
 	cBoard.Start();
 	cBoard.Run();
@@ -387,7 +387,7 @@ CRegister* TestPowerRegister(CTestBoard* pcBoard, CConstant** ppcData, CConstant
 	size			i;
 
 	uiRoles = CRegister::GetRoles(asRoles, 8, false);
-	pcRegister = &OMalloc<CRegister>(pcBoard->mpcTop, "U1", OMalloc<CGroupPins>(1, asRoles, uiRoles, pcBoard->mpcFamily), false);
+	pcRegister = &OPMalloc<CRegister>(pcBoard->mpcTop, "U1", OPMalloc<CGroupPins>(1, asRoles, uiRoles, pcBoard->mpcFamily), false);
 	pcPins = pcRegister->GetGroupPins();
 	pcBoard->Power(pcRegister);
 	*ppcData = pcBoard->Input("D", 0x5A, 8, apcData);
@@ -518,10 +518,10 @@ void TestPowerSupervisor(void)
 
 	cBoard.Init();
 	pcRail = cBoard.NewTrace();
-	pcSupply = &OMalloc<CPowerSource>(cBoard.mpcTop, "5V", 5.0f);
+	pcSupply = &OPMalloc<CPowerSource>(cBoard.mpcTop, "5V", 5.0f);
 	pcSupply->SetRiseTime(NanosecondsToTime((int64)5000));
 	pcSupply->GetPowerOutPort()->Connect(pcRail);
-	pcSupervisor = &OMalloc<CResetSupervisor>(cBoard.mpcTop, "IC3", OMalloc<CResetSupervisorPins>());
+	pcSupervisor = &OPMalloc<CResetSupervisor>(cBoard.mpcTop, "IC3", OPMalloc<CResetSupervisorPins>());
 	AssertFloat(4.35f, pcSupervisor->GetTripVoltage(), 3);
 	AssertLong(NanosecondsToTime((int64)150000000), pcSupervisor->GetResetTime());
 	iResetTime = NanosecondsToTime((int64)1000);

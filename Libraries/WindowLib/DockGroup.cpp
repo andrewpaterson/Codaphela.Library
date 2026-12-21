@@ -49,11 +49,11 @@ void CDockGroup::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, int32 iI
 	mpToolMenu = NULL;
 	mpMenuPane = NULL;
 
-	OMallocHeld<CCanvas>(mpBackground, pWindow, OMalloc<CClearCanvasDraw>(pManager->GetColour(TC_DockIsland)));
+	OTMallocHeld<CCanvas>(mpBackground, pWindow, OTMalloc<CClearCanvasDraw>(pManager->GetColour(TC_DockIsland)));
 	mpBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
 	AddComponent(mpBackground);
 
-	OMallocHeld<CTabbedContainer>(mpTabs, pWindow, pManager->GetTheme());
+	OTMallocHeld<CTabbedContainer>(mpTabs, pWindow, pManager->GetTheme());
 	mpTabs->SetAlignment(CSH_Stretch, CSV_Stretch);
 	if (bDocuments)
 	{
@@ -65,7 +65,7 @@ void CDockGroup::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, int32 iI
 	{
 		mpTabs->SetTabSide(TS_Bottom);
 		mpTabs->SetHideSingleTab(true);
-		OMallocHeld<CDockTitleBar>(mpTitleBar, pWindow, pManager, "", true, true, true);
+		OTMallocHeld<CDockTitleBar>(mpTitleBar, pWindow, pManager, "", true, true, true);
 		mpTitleBar->GetDragEvent()->Add(this, &CDockGroup::TitleDragged);
 		mpTitleBar->GetDoubleClickEvent()->Add(this, &CDockGroup::TitleDoubleClicked);
 		mpTitleBar->GetButtonEvent(DTB_Menu)->Add(this, &CDockGroup::MenuButtonPressed);
@@ -74,7 +74,7 @@ void CDockGroup::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, int32 iI
 		AddComponent(mpTitleBar);
 	}
 	AddComponent(mpTabs);
-	OMallocHeld<CRoundedCorners>(mpCorners, pWindow, pManager->GetColour(TC_DockBackground), pManager->GetMetric(TM_DockIslandRadius));
+	OTMallocHeld<CRoundedCorners>(mpCorners, pWindow, pManager->GetColour(TC_DockBackground), pManager->GetMetric(TM_DockIslandRadius));
 	AddComponent(mpCorners);
 	mpTabs->GetSelectionEvent()->Add(this, &CDockGroup::TabSelected);
 	mpTabs->GetDragEvent()->Add(this, &CDockGroup::TabDragged);
@@ -536,14 +536,14 @@ Ptr<CMenuContainer> CDockGroup::GetMenu(Ptr<CDockPane> pPane)
 	{
 		if (mpDocumentMenu.IsNull())
 		{
-			OMallocHeld<CMenuContainer>(mpDocumentMenu, mpWindow, mpManager->GetTheme());
+			OTMallocHeld<CMenuContainer>(mpDocumentMenu, mpWindow, mpManager->GetTheme());
 			FillMenu(mpDocumentMenu, true);
 		}
 		return mpDocumentMenu;
 	}
 	if (mpToolMenu.IsNull())
 	{
-		OMallocHeld<CMenuContainer>(mpToolMenu, mpWindow, mpManager->GetTheme());
+		OTMallocHeld<CMenuContainer>(mpToolMenu, mpWindow, mpManager->GetTheme());
 		FillMenu(mpToolMenu, false);
 	}
 	return mpToolMenu;

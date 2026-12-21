@@ -71,7 +71,7 @@ public:
 	{
 		PreInit();
 
-		CIntegratedCircuit::Init(pcSimulation, szName, OMalloc<CTestBufferPins>(pcSource));
+		CIntegratedCircuit::Init(pcSimulation, szName, OPMalloc<CTestBufferPins>(pcSource));
 		mpszLog = pszLog;
 
 		PostInit();
@@ -125,7 +125,7 @@ public:
 	{
 		PreInit();
 
-		CIntegratedCircuit::Init(pcSimulation, szName, OMalloc<CTestBufferPins>(pcSource));
+		CIntegratedCircuit::Init(pcSimulation, szName, OPMalloc<CTestBufferPins>(pcSource));
 		miPeriod = iPeriod;
 		ResetState();
 
@@ -186,7 +186,7 @@ public:
 	{
 		CEvent::ResetNextID();
 		CTrace::ResetNextID();
-		mpSimulation = OMalloc<CCircuitSimulation>("Test");
+		mpSimulation = OPMalloc<CCircuitSimulation>("Test");
 		ORoot()->Add(mpSimulation);
 		mpcTimeline = mpSimulation->GetTimeline();
 		mpcCircuit = mpSimulation->GetCircuit();
@@ -213,7 +213,7 @@ public:
 	{
 		CPowerSource*	pcPower;
 
-		pcPower = &OMalloc<CPowerSource>(mpcTop, szName, fVoltage);
+		pcPower = &OPMalloc<CPowerSource>(mpcTop, szName, fVoltage);
 		return pcPower;
 	}
 
@@ -227,7 +227,7 @@ public:
 	{
 		CTestBuffer*	pcBuffer;
 
-		pcBuffer = &OMalloc<CTestBuffer>(mpcTop, szName, pcSource, &mszLog);
+		pcBuffer = &OPMalloc<CTestBuffer>(mpcTop, szName, pcSource, &mszLog);
 		Power(pcBuffer);
 		return pcBuffer;
 	}
@@ -587,7 +587,7 @@ void TestLogicPortNoPower(void)
 	cConfiguration.Init(4.0f, 1.0f, 3.0f, 0.0f, 4.0f, 1024, 1024);
 	cFamily.Add(&cConfiguration, LOGIC_LEVEL_TTL);
 
-	pcDriver = &OMalloc<CTestBuffer>(cTest.mpcTop, "D", &cFamily, &cTest.mszLog);
+	pcDriver = &OPMalloc<CTestBuffer>(cTest.mpcTop, "D", &cFamily, &cTest.mszLog);
 	cTest.mpSimulation->SimulationStarted();
 	pcDriverOut = pcDriver->GetBufferPins()->mpcOut;
 	AssertFalse(pcDriver->IsPowered(0));
@@ -693,7 +693,7 @@ void TestLogicPortTick(void)
 	CChars				sz;
 
 	cTest.Init();
-	pcClock = &OMalloc<CTestClock>(cTest.mpcTop, "Clock", &cTest.mcFixed, 10000);
+	pcClock = &OPMalloc<CTestClock>(cTest.mpcTop, "Clock", &cTest.mcFixed, 10000);
 	cTest.Power(pcClock);
 	pcBuffer = cTest.AddBuffer("U1", &cTest.mcFixed);
 	pcClockTrace = cTest.mpcCircuit->AddTrace();

@@ -45,21 +45,21 @@ Ptr<CTestDoubleNamedString> SetupObjectConverterChunkFile(void)
 
 	cRoot = ORoot();
 
-	sz3 = OMalloc<CString>("End");
+	sz3 = OPMalloc<CString>("End");
 
-	cDiamond = ONMalloc<CTestNamedString>("Diamond End", sz3, Null(), "Before Swine");
+	cDiamond = OPNMalloc<CTestNamedString>("Diamond End", sz3, Null(), "Before Swine");
 	AssertLong(4LL, cDiamond->GetIndex());
 
-	sz1 = OMalloc<CString>("World");
-	cNS1 = ONMalloc<CTestNamedString>("NamedString 1", sz1, cDiamond, "Hello");
+	sz1 = OPMalloc<CString>("World");
+	cNS1 = OPNMalloc<CTestNamedString>("NamedString 1", sz1, cDiamond, "Hello");
 	AssertLong(6LL, cNS1->GetIndex());
 
-	sz2 = OMalloc<CString>("6789");
-	cNS2 = ONMalloc<CTestNamedString>("NamedString 2", sz2, cDiamond, "12345");
+	sz2 = OPMalloc<CString>("6789");
+	cNS2 = OPNMalloc<CTestNamedString>("NamedString 2", sz2, cDiamond, "12345");
 	AssertLong(8LL, cNS2->GetIndex());
 
-	sz4 = OMalloc<CString>("Start");
-	cDouble = ONMalloc<CTestDoubleNamedString>("Double Start", sz4, cNS1, Null());
+	sz4 = OPMalloc<CString>("Start");
+	cDouble = OPNMalloc<CTestDoubleNamedString>("Double Start", sz4, cNS1, Null());
 
 	cRoot->Add(cDouble);
 
@@ -287,7 +287,7 @@ public:
 	{
 		Ptr<CString>	pString;
 
-		pString = OMalloc<CString>("Not named");
+		pString = OPMalloc<CString>("Not named");
 		return (CBaseObject*)pString.Return();
 	}
 };
@@ -350,15 +350,15 @@ Ptr<CTestDoubleNamedString> SetupObjectConverterChunkFile2(void)
 
 	cRoot = ORoot();
 
-	cDiamond = ONMalloc<CTestNamedString>("Diamond", Null(), Null(), "Diamond");
+	cDiamond = OPNMalloc<CTestNamedString>("Diamond", Null(), Null(), "Diamond");
 
-	cNS1 = ONMalloc<CTestNamedString>("NS1", Null(), cDiamond, "NS1");
+	cNS1 = OPNMalloc<CTestNamedString>("NS1", Null(), cDiamond, "NS1");
 
-	cNS2 = ONMalloc<CTestNamedString>("NS2", Null(), cDiamond, "NS2");
+	cNS2 = OPNMalloc<CTestNamedString>("NS2", Null(), cDiamond, "NS2");
 
-	cNS3 = ONMalloc<CTestNamedString>("NS3", Null(), cNS1, "NS3");
+	cNS3 = OPNMalloc<CTestNamedString>("NS3", Null(), cNS1, "NS3");
 
-	cDouble = ONMalloc<CTestDoubleNamedString>("Double", Null(), cNS2, cNS3);
+	cDouble = OPNMalloc<CTestDoubleNamedString>("Double", Null(), cNS2, cNS3);
 
 	cRoot->Add(cDouble);
 
@@ -492,7 +492,7 @@ void TestObjectConverterDragonSimple(void)
 		CMultiFileObjectWriter		cWriter;
 		CExternalObjectSerialiser	cSerialiser;
 
-		pInteger = ONMalloc<CTestInteger>("Simple", 0x12345678, (int16)0x1234, (int8)0x12);
+		pInteger = OPNMalloc<CTestInteger>("Simple", 0x12345678, (int16)0x1234, (int8)0x12);
 		cWriter.Init("Output" _FS_ "ObjectConverter", "");
 		cSerialiser.Init(&cWriter);
 		AssertTrue(cSerialiser.Write(&pInteger));

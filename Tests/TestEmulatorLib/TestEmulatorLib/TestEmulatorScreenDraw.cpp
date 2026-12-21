@@ -131,7 +131,7 @@ void TestEmulatorScreenDrawFrames(void)
 	Ptr<CWinRefWindowFactory>	pFactory;
 	CTestScreen					cScreen;
 
-	pFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 14, 9, (char*)NULL);
+	pFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 14, 9, (char*)NULL);
 	{
 		Ptr<CWindow>				pWindow;
 		Ptr<CFillContainer>			pFill;
@@ -146,11 +146,11 @@ void TestEmulatorScreenDrawFrames(void)
 		cScreen.mbSignal = false;
 		cScreen.Set(4, 2, 0x102030);
 
-		pWindow = OMallocHeldByRoot<CWindow>("Emulator Screen", &pFactory, OMalloc<CTestScreenTick>(), pNoDraw, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
-		pFill = OMalloc<CFillContainer>(pWindow);
+		pWindow = OTMallocHeldByRoot<CWindow>("Emulator Screen", &pFactory, OTMalloc<CTestScreenTick>(), pNoDraw, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
+		pFill = OTMalloc<CFillContainer>(pWindow);
 		pWindow->SetContainer(pFill);
-		pDraw = OMalloc<CEmulatorScreenDraw>((ARGB32)TEST_SCREEN_BACKGROUND);
-		pCanvas = OMalloc<CCanvas>(pWindow, pDraw);
+		pDraw = OTMalloc<CEmulatorScreenDraw>((ARGB32)TEST_SCREEN_BACKGROUND);
+		pCanvas = OTMalloc<CCanvas>(pWindow, pDraw);
 		pCanvas->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pCanvas->SetDrawnEveryPaint(true);
 		pFill->AddComponent(pCanvas);

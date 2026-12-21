@@ -20,10 +20,10 @@ void TestFreeEmbeddedFlags(void)
 
 	AssertLong(0, gcObjects.NumMemoryIndexes());
 
-	pComplex = OMalloc<CEmbeddedComplex>();
+	pComplex = OPMalloc<CEmbeddedComplex>();
 	AssertLong(1, gcObjects.NumMemoryIndexes());
 
-	pComplex->Add(OMalloc<CEmbeddedTest>());
+	pComplex->Add(OPMalloc<CEmbeddedTest>());
 	AssertLong(2, gcObjects.NumMemoryIndexes());
 
 	pComplex = NULL;

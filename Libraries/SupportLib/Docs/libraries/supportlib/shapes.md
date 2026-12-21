@@ -81,7 +81,7 @@ Every shape is a solid.  A shape that can give its gradient exactly overrides [`
 differences across a crease average its faces.  There are no open shapes: a mesh's faces are already triangles, and
 [`SFloat32Triangle`] does their arithmetic.
 
-Shapes are made with [`OMalloc`], their arguments being their Init's.  The primitives hold their value class as a
+Shapes are made with [`OPMalloc`] (or [`OTMalloc`], or [`OLMalloc`] given the lifetime), their arguments being their Init's.  The primitives hold their value class as a
 field that Class names (msSphere, msBox, msPlane), so the object machinery saves and loads them;
 [`CConvexHull`] saves its arrays in a Save and Load of its own.
 

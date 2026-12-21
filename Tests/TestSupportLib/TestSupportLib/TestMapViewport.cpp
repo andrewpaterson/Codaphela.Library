@@ -67,12 +67,12 @@ void TestMapViewportBlit(void)
 
 		AssertSize(30, pacBackgroundCels->NumElements());
 
-		pDestImage = OMalloc<CImage>(32, 32, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-		pBlitterCache = OMalloc<CImageCelBlitterCache>(pDestImage);
+		pDestImage = OPMalloc<CImage>(32, 32, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pBlitterCache = OTMalloc<CImageCelBlitterCache>(pDestImage);
 		cMaps.Init(pBlitterCache, pDestImage);
 
-		pTileMap = OMalloc<CTileMap>();
-		pCelLayer = OMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(4, 4), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
+		pTileMap = OPMalloc<CTileMap>();
+		pCelLayer = OPMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(4, 4), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
 		pCelLayer->SetTiles(0, 0, pacBackgroundCels, 7, 5, 5, 6);
 		pCelLayer->SetTiles(0, 1, pacBackgroundCels, 19, 2, 2, 4);
 		pCelLayer->SetTiles(0, 2, pacBackgroundCels, 18, 2, 3, 4);
@@ -81,7 +81,7 @@ void TestMapViewportBlit(void)
 
 		cMaps.AddMap(pTileMap);
 
-		pSpriteMap = OMalloc<CSpriteMap>();
+		pSpriteMap = OPMalloc<CSpriteMap>();
 		cMaps.AddMap(pSpriteMap);
 
 		pSpriteMap->AddSprite(pCel1, 0, 0);
@@ -153,25 +153,25 @@ void TestMapViewportBooleanLayer(void)
 		pacBackgroundCels = TestReadCels("SpaceCrusade", "Tiles.png", 10, 3);
 		pSoulSuckerCels = TestReadCels("SpaceCrusade", "SoulSucker.png", 8, 1);
 
-		pDestImage1 = OMalloc<CImage>(32, 32, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-		pDestImage2 = OMalloc<CImage>(32, 32, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pDestImage1 = OPMalloc<CImage>(32, 32, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pDestImage2 = OPMalloc<CImage>(32, 32, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		memset(pDestImage1->GetData(), 0, pDestImage1->GetByteSize());
 		memset(pDestImage2->GetData(), 0, pDestImage2->GetByteSize());
-		pBlitterCache1 = OMalloc<CImageCelBlitterCache>(pDestImage1);
+		pBlitterCache1 = OTMalloc<CImageCelBlitterCache>(pDestImage1);
 		cMaps.Init(pBlitterCache1, pDestImage1);
 
 		//A boolean layer has no blitters and must not stop the cel layer beside it from getting them.
-		pTileMap = OMalloc<CTileMap>();
-		pBooleanLayer = OMalloc<CTileLayerBoolean>(pTileMap, "Boolean", SSizeVec2(4, 4), SSizeVec2(16, 16), 1, SInt32Vec2(0, 0));
+		pTileMap = OPMalloc<CTileMap>();
+		pBooleanLayer = OPMalloc<CTileLayerBoolean>(pTileMap, "Boolean", SSizeVec2(4, 4), SSizeVec2(16, 16), 1, SInt32Vec2(0, 0));
 		pBooleanLayer->SetTile(1, 1, true);
 		pTileMap->AddLayer(pBooleanLayer);
-		pCelLayer = OMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(4, 4), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
+		pCelLayer = OPMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(4, 4), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
 		pCelLayer->SetTiles(0, 0, pacBackgroundCels, 7, 5, 5, 6);
 		pCelLayer->SetTiles(0, 1, pacBackgroundCels, 19, 2, 2, 4);
 		pTileMap->AddLayer(pCelLayer);
 		cMaps.AddMap(pTileMap);
 
-		pSpriteMap = OMalloc<CSpriteMap>();
+		pSpriteMap = OPMalloc<CSpriteMap>();
 		pSpriteMap->AddSprite(pSoulSuckerCels->Get(7), 8, 8);
 		cMaps.AddMap(pSpriteMap);
 
@@ -198,7 +198,7 @@ void TestMapViewportBooleanLayer(void)
 		AssertTrue(uiNonZero > 0);
 
 		//Moving to a new cache and image must throw away the blitters made for the old image.
-		pBlitterCache2 = OMalloc<CImageCelBlitterCache>(pDestImage2);
+		pBlitterCache2 = OTMalloc<CImageCelBlitterCache>(pDestImage2);
 		cMaps.SetCacheAndViewport(pBlitterCache2, pDestImage2);
 		AssertFalse(cMaps.HasCelBlitters());
 		bResult = cMaps.CreateCelBlitters();

@@ -40,7 +40,7 @@ void CRoundedCorners::Init(Ptr<CWindow> pWindow, ARGB32 sColour, int32 iRadius)
 	maCorners.Init();
 	for (i = 0; i < RC_NumCorners; i++)
 	{
-		pCorner = OMalloc<CCanvas>(pWindow, OMalloc<CRoundedCornerCanvasDraw>(sColour, (ERoundedCorner)i));
+		pCorner = OTMalloc<CCanvas>(pWindow, OTMalloc<CRoundedCornerCanvasDraw>(sColour, (ERoundedCorner)i));
 		pCorner->SetTransparent(true);
 		pCorner->SetAlignment(CSH_Stretch, CSV_Stretch);
 		maCorners.Add(pCorner);

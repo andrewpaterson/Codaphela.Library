@@ -114,7 +114,7 @@ Ptr<CImage> CVulkanCanvas::BeginPixels(CInt32Rect* pcArea)
 	if (pImage.IsNull() || ((int32)pImage->GetWidth() != msImage.iWidth) || ((int32)pImage->GetHeight() != msImage.iHeight) ||
 		(pImage->GetColourFormat() != cFormat.meFormat) || (pImage->GetColourOrder() != cFormat.meOrder) || (pImage->GetAlphaBits() != cFormat.meAlphaBits))
 	{
-		pImage = OMalloc<CImage>(msImage.iWidth, msImage.iHeight, cFormat.meFormat, cFormat.meOrder, cFormat.meColourBits, cFormat.meAlphaBits);
+		pImage = OTMalloc<CImage>(msImage.iWidth, msImage.iHeight, cFormat.meFormat, cFormat.meOrder, cFormat.meColourBits, cFormat.meAlphaBits);
 		SetImage(pImage);
 	}
 	mcLent.Init(0, 0, msImage.iWidth, msImage.iHeight);

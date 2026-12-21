@@ -244,7 +244,7 @@ void TestFontAllocateNewLine(void)
 		uint64				ulliExpected;
 
 		cAllocator.Init();
-		pText = OMalloc<CText>(&cAllocator);
+		pText = OPMalloc<CText>(&cAllocator);
 
 		ulliBefore = cAllocator.GetMemory()->GetTotalAllocatedMemory();
 		pcNewLine = pText->AllocateNewLine();
@@ -303,7 +303,7 @@ void TestFontGetGlyphsFromText(void)
 		pText = cTextReader.Read(LT_Persistent, "Input" _FS_ "Text" _FS_ "Test1 anuvverbubbla.txt");
 		cTextReader.Kill();
 
-		pFontDraw = OMalloc<CGlyphListFontDraw>();
+		pFontDraw = OPMalloc<CGlyphListFontDraw>();
 
 		cLayout.Init();
 		cLayout.Layout(pFontDraw, pText);
@@ -425,13 +425,13 @@ void TestFontMapFontWriteToImage(void)
 		pRoot->Add(pText);
 		cTextReader.Kill();
 
-		pSpriteMap = OMalloc<CSpriteMap>();
-		pFontDraw = OMalloc<CMapFontDraw>(pSpriteMap);
+		pSpriteMap = OPMalloc<CSpriteMap>();
+		pFontDraw = OPMalloc<CMapFontDraw>(pSpriteMap);
 		pRoot->Add(pSpriteMap);
 		pRoot->Add(pFontDraw);
 
 		pSpriteMap->BeginChange();
-		pLayout = OMalloc<CTextLayout>();
+		pLayout = OPMalloc<CTextLayout>();
 		pLayout->Layout(pFontDraw, pText);
 		pLayout = NULL;
 		pSpriteMap->EndChange();
@@ -500,23 +500,23 @@ void TestFontMapFontViewportLayout(void)
 		pText = cTextReader.Read(LT_Persistent, "Input" _FS_ "Text" _FS_ "Test1 nuskool_krome_64x64.txt");
 		cTextReader.Kill();
 
-		pDestImage = OMalloc<CImage>(1280, 720, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pDestImage = OPMalloc<CImage>(1280, 720, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		pDestImage->Black();
 
-		pBlitterCache = OMalloc<CImageCelBlitterCache>(pDestImage);
+		pBlitterCache = OTMalloc<CImageCelBlitterCache>(pDestImage);
 		pRoot->Add(pBlitterCache);
 
-		pMaps = ONMalloc<CMaps>("Maps", pBlitterCache, pDestImage);
+		pMaps = OPNMalloc<CMaps>("Maps", pBlitterCache, pDestImage);
 		pRoot->Add(pMaps);
 
-		pSpriteMap = OMalloc<CSpriteMap>();
-		pFontDraw = OMalloc<CMapFontDraw>(pSpriteMap);
+		pSpriteMap = OPMalloc<CSpriteMap>();
+		pFontDraw = OPMalloc<CMapFontDraw>(pSpriteMap);
 		pRoot->Add(pFontDraw);
 
 		gcObjects.DisableValidation();
 
 		pSpriteMap->BeginChange();
-		pLayout = OMalloc<CTextLayout>();
+		pLayout = OPMalloc<CTextLayout>();
 		pRoot->Add(pLayout);
 		pLayout->Layout(pFontDraw, pText);
 		pSpriteMap->EndChange();
@@ -620,7 +620,7 @@ Ptr<CFont> CreateTrueTypeFont(Ptr<CRoot> pRoot, char* szFontFile, float32 fPixel
 	if (pImage.IsNotNull())
 	{
 		pRoot->Add(pImage);
-		pFont = OMalloc<CFont>(pDescription, pImage);
+		pFont = OPMalloc<CFont>(pDescription, pImage);
 		pRoot->Add(pFont);
 	}
 	cFactory.Kill();
@@ -762,21 +762,21 @@ void TestFontTrueTypeWriteText(void)
 		pRoot->Add(pText);
 		AssertSize(17, pText->NumRuns());
 
-		pDestImage = OMalloc<CImage>(1024, 480, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pDestImage = OPMalloc<CImage>(1024, 480, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		pDestImage->Black();
 		pRoot->Add(pDestImage);
 
-		pBlitterCache = OMalloc<CImageCelBlitterCache>(pDestImage);
+		pBlitterCache = OTMalloc<CImageCelBlitterCache>(pDestImage);
 		pRoot->Add(pBlitterCache);
 
-		pMaps = ONMalloc<CMaps>("TrueType Maps", pBlitterCache, pDestImage);
+		pMaps = OPNMalloc<CMaps>("TrueType Maps", pBlitterCache, pDestImage);
 		pRoot->Add(pMaps);
 
-		pSpriteMap = OMalloc<CSpriteMap>();
+		pSpriteMap = OPMalloc<CSpriteMap>();
 		pRoot->Add(pSpriteMap);
-		pFontDraw = OMalloc<CMapFontDraw>(pSpriteMap);
+		pFontDraw = OPMalloc<CMapFontDraw>(pSpriteMap);
 		pRoot->Add(pFontDraw);
-		pLayout = OMalloc<CTextLayout>();
+		pLayout = OPMalloc<CTextLayout>();
 		pRoot->Add(pLayout);
 
 		pSpriteMap->BeginChange();
@@ -1094,7 +1094,7 @@ void TestFontReadKeyBadText(void)
 		char					szName[] = { "Bad Text" };
 
 		//A description with no glyphs and no image: building a font from its image is too slow for the 65 suites.
-		pDescription = OMalloc<CFontDescription>(szName, 4, 6, 2, 0, 0);
+		pDescription = OPMalloc<CFontDescription>(szName, 4, 6, 2, 0, 0);
 
 		cUTF8.Init((uint8*)"\xFF", 1);
 		AssertSize(0, pDescription->ReadKey(&cUTF8, auiKey, FONT_MAX_KEY_LENGTH));

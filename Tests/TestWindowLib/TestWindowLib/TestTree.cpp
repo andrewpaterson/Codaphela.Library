@@ -130,13 +130,13 @@ void TestTreeNodes(void)
 		szLog.Init();
 		sz.Init();
 		cListener.Init(&szLog);
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 200, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Tree Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Tree Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pTheme = CreateTestTheme(ReadLabelFont());
 		CJewelTheme::SetImages(pTheme, pTestWindow);  //Its chevrons.
-		pTree = OMalloc<CTreeContainer>(pTestWindow, pTheme);
+		pTree = OTMalloc<CTreeContainer>(pTestWindow, pTheme);
 		pTree->GetSelectionEvent()->Add(&cListener, &CTestTreeListener::SelectionChanged);
 		pTree->GetActivationEvent()->Add(&cListener, &CTestTreeListener::ItemActivated);
 		pTestWindow->SetContainer(pTree);
@@ -332,15 +332,15 @@ void TestTreeRowComponents(void)
 		size					uiName;
 		const char*				aszNames[] = { "Main.cpp", "a b  c", "12: int F(void) { return G(1, 2) + 3; }", "\tTabbed\ttext", "", "x" };
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Tree Rows Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Tree Rows Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pFont = ReadLabelFont();
 		pTheme = CreateTestTheme(pFont);
 		CJewelTheme::SetImages(pTheme, pTestWindow);
 		pIcon = pTheme->GetImage(TI_DownChevron);
-		pTree = OMalloc<CTreeContainer>(pTestWindow, pTheme);
+		pTree = OTMalloc<CTreeContainer>(pTestWindow, pTheme);
 		pTestWindow->SetContainer(pTree);
 
 		//Before it is laid out the tree has no components for its rows, and doesn't know where they are.
@@ -480,17 +480,17 @@ void TestTreeShowingEvent(void)
 
 		szLog.Init();
 		cListener.Init(&szLog);
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Tree Showing Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Tree Showing Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pFont = ReadLabelFont();
 		pTheme = CreateTestTheme(pFont);
 		CJewelTheme::SetImages(pTheme, pTestWindow);
 		cListener.mpFont = GenerateMenuFont(pTestWindow);
-		pScrollPane = OMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
+		pScrollPane = OTMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
 		pTestWindow->SetContainer(pScrollPane);
-		pTree = OMalloc<CTreeContainer>(pTestWindow, pTheme);
+		pTree = OTMalloc<CTreeContainer>(pTestWindow, pTheme);
 		pTree->SetAlignment(CSH_Stretch, CSV_Top);
 		pTree->GetShowingEvent()->Add(&cListener, &CTestTreeListener::NodeShowing);
 		pScrollPane->SetContent(pTree);
@@ -591,19 +591,19 @@ void TestTreeStruckNodes(void)
 		int32					iWidth;
 		int32					iAscent;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Tree Struck Window", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x2B, (uint8)0x2D, (uint8)0x30)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Tree Struck Window", &pNativeFactory, pTick, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x2B, (uint8)0x2D, (uint8)0x30)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pFont = ReadLabelFont();
 		pTheme = CreateTestTheme(pFont);
 		CJewelTheme::SetImages(pTheme, pTestWindow);
-		pColours = OMalloc<CFontColours>(pFont);
+		pColours = OPMalloc<CFontColours>(pFont);
 		sRed = Set32BitColour((uint8)255, (uint8)0, (uint8)0, (uint8)255);
 		pRed = pColours->GetFont(sRed);
 		AssertInt(sRed, pRed->GetColour());
 		AssertInt(FONT_COLOURS_WHITE, pFont->GetColour());
-		pTree = OMalloc<CTreeContainer>(pTestWindow, pTheme);
+		pTree = OTMalloc<CTreeContainer>(pTestWindow, pTheme);
 		pTestWindow->SetContainer(pTree);
 
 		iExcluded = pTree->AddNode(TREE_NO_NODE, "12: Excluded line");
@@ -705,15 +705,15 @@ void TestTreeManyRows(void)
 		size					uiComponents;
 		SInt32Vec2				sPosition;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Tree Many Rows Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Tree Many Rows Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pTheme = CreateTestTheme(ReadLabelFont());
 		CJewelTheme::SetImages(pTheme, pTestWindow);
-		pScrollPane = OMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
+		pScrollPane = OTMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
 		pTestWindow->SetContainer(pScrollPane);
-		pTree = OMalloc<CTreeContainer>(pTestWindow, pTheme);
+		pTree = OTMalloc<CTreeContainer>(pTestWindow, pTheme);
 		pTree->SetAlignment(CSH_Stretch, CSV_Top);
 		pScrollPane->SetContent(pTree);
 
@@ -835,15 +835,15 @@ void TestTreeTypeToFind(void)
 		int32					iHeader;
 
 		sz.Init();
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 200, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Tree Find Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Tree Find Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pTheme = CreateTestTheme(ReadLabelFont());
 		CJewelTheme::SetImages(pTheme, pTestWindow);
-		pScrollPane = OMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
+		pScrollPane = OTMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
 		pTestWindow->SetContainer(pScrollPane);
-		pTree = OMalloc<CTreeContainer>(pTestWindow, pTheme);
+		pTree = OTMalloc<CTreeContainer>(pTestWindow, pTheme);
 		pScrollPane->SetContent(pTree);
 
 		iProject = pTree->AddNode(TREE_NO_NODE, "Project");
@@ -930,13 +930,13 @@ void TestTreeExpandedEvent(void)
 		szLog.Init();
 		sz.Init();
 		cListener.Init(&szLog);
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 200, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Tree Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Tree Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pTheme = CreateTestTheme(ReadLabelFont());
 		CJewelTheme::SetImages(pTheme, pTestWindow);
-		pTree = OMalloc<CTreeContainer>(pTestWindow, pTheme);
+		pTree = OTMalloc<CTreeContainer>(pTestWindow, pTheme);
 		pTree->GetExpandedEvent()->Add(&cListener, &CTestTreeListener::NodeExpanded);
 		pTestWindow->SetContainer(pTree);
 

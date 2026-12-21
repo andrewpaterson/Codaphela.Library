@@ -37,7 +37,7 @@ static Ptr<CMesh> TestVirtualBox(float32 fTexels)
 	sY.Init(0, 1, 0);
 	sZ.Init(0, 0, 0.5f);
 	sStart.Init(-1, -0.5f, -0.25f);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshBoxEditor>(&sX, &sY, &sZ, &sStart, 2, 2, 2);
 	pEditor->AddModifier<CMeshFlatFaces>();
 	pEditor->AddModifier<CMeshUnwrap>(fTexels);
@@ -57,7 +57,7 @@ static Ptr<CMesh> TestVirtualSphere(float32 fTexels)
 
 	sZ.Init(0, 0, 1);
 	sCentre.Init(0, 0, 0);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshSphereEditor>(&sZ, &sCentre, 0.75f, 12, 8);
 	pEditor->AddModifier<CMeshUnwrap>(fTexels);
 	return pEditor->GetOutput();
@@ -101,10 +101,10 @@ void TestVirtualTextureLayout(void)
 	int						i;
 	int						j;
 
-	pTexture = OMalloc<CVirtualTexture>();
-	pTexture->Add(TestVirtualBox(64.0f), OMalloc<CSolidChecker>(0.5f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)255, (uint8)255, (uint8)255)));
-	pTexture->Add(TestVirtualSphere(32.0f), OMalloc<CSolidChecker>(0.5f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)255, (uint8)255, (uint8)255)));
-	pTexture->Add(TestVirtualBox(128.0f), OMalloc<CSolidChecker>(0.5f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)255, (uint8)255, (uint8)255)));
+	pTexture = OPMalloc<CVirtualTexture>();
+	pTexture->Add(TestVirtualBox(64.0f), OPMalloc<CSolidChecker>(0.5f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)255, (uint8)255, (uint8)255)));
+	pTexture->Add(TestVirtualSphere(32.0f), OPMalloc<CSolidChecker>(0.5f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)255, (uint8)255, (uint8)255)));
+	pTexture->Add(TestVirtualBox(128.0f), OPMalloc<CSolidChecker>(0.5f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)255, (uint8)255, (uint8)255)));
 	AssertTrue(pTexture->Layout());
 
 	AssertTrue(pTexture->miPages > 0);
@@ -168,8 +168,8 @@ void TestVirtualTexturePageAsBake(void)
 	bool					bWhite;
 
 	pMesh = TestVirtualBox(64.0f);
-	pChecker = OMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)20, (uint8)40, (uint8)60), Set32BitColour((uint8)220, (uint8)200, (uint8)180));
-	pTexture = OMalloc<CVirtualTexture>();
+	pChecker = OPMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)20, (uint8)40, (uint8)60), Set32BitColour((uint8)220, (uint8)200, (uint8)180));
+	pTexture = OPMalloc<CVirtualTexture>();
 	pTexture->Add(pMesh, pChecker);
 	AssertTrue(pTexture->Layout());
 	pTexture->GetPlace(0, &sMesh);
@@ -270,8 +270,8 @@ void TestVirtualTexturePageEncoded(void)
 	int64					iTotal;
 	int						iWorst;
 
-	pTexture = OMalloc<CVirtualTexture>();
-	pTexture->Add(TestVirtualBox(64.0f), OMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)20, (uint8)40, (uint8)60), Set32BitColour((uint8)220, (uint8)200, (uint8)180)));
+	pTexture = OPMalloc<CVirtualTexture>();
+	pTexture->Add(TestVirtualBox(64.0f), OPMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)20, (uint8)40, (uint8)60), Set32BitColour((uint8)220, (uint8)200, (uint8)180)));
 	AssertTrue(pTexture->Layout());
 	cEncoder.Init();
 
@@ -332,8 +332,8 @@ void TestVirtualTextureStored(void)
 	gcObjects.AddConstructor<CVirtualPage>();
 	cEncoder.Init();
 
-	pTexture = ONMalloc<CVirtualTexture>("Scene/Virtual");
-	pTexture->Add(TestVirtualBox(64.0f), OMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)20, (uint8)40, (uint8)60), Set32BitColour((uint8)220, (uint8)200, (uint8)180)));
+	pTexture = OPNMalloc<CVirtualTexture>("Scene/Virtual");
+	pTexture->Add(TestVirtualBox(64.0f), OPMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)20, (uint8)40, (uint8)60), Set32BitColour((uint8)220, (uint8)200, (uint8)180)));
 	AssertTrue(pTexture->Layout());
 	pTexture->mbStore = true;
 	ORoot()->Add(pTexture);

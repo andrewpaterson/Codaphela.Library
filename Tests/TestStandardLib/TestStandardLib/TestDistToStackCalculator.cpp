@@ -21,9 +21,9 @@ void TestDistToStackSimpleOneStep(void)
 {
 	ObjectsInit();
 
-	Ptr<CPointerContainer>	p1 = ONMalloc<CPointerContainer>("Pointer A");
-	Ptr<CPointerContainer>	p2 = ONMalloc<CPointerContainer>("Pointer B");
-	Ptr<CPointerContainer>	p3 = ONMalloc<CPointerContainer>("Pointer C");
+	Ptr<CPointerContainer>	p1 = OPNMalloc<CPointerContainer>("Pointer A");
+	Ptr<CPointerContainer>	p2 = OPNMalloc<CPointerContainer>("Pointer B");
+	Ptr<CPointerContainer>	p3 = OPNMalloc<CPointerContainer>("Pointer C");
 
 	AssertSize(0, p2->NumHeapFroms());
 	AssertSize(0, p1->NumHeapFroms());
@@ -83,9 +83,9 @@ void TestDistToStackSimpleTwoStep(void)
 {
 	ObjectsInit();
 
-	Ptr<CPointerContainer>	p1 = ONMalloc<CPointerContainer>("Pointer A");
-	Ptr<CPointerContainer>	p2 = ONMalloc<CPointerContainer>("Pointer B");
-	Ptr<CPointerContainer>	p3 = ONMalloc<CPointerContainer>("Pointer C");
+	Ptr<CPointerContainer>	p1 = OPNMalloc<CPointerContainer>("Pointer A");
+	Ptr<CPointerContainer>	p2 = OPNMalloc<CPointerContainer>("Pointer B");
+	Ptr<CPointerContainer>	p3 = OPNMalloc<CPointerContainer>("Pointer C");
 	AssertInt(3, (int)gcObjects.NumMemoryIndexes());
 	AssertSize(0, p2->NumHeapFroms());
 
@@ -155,9 +155,9 @@ void TestDistToStackSimpleHeap(void)
 
 	CDistCalculator				cDistCalculator;
 
-	Ptr<CPointerContainer>	p1 = ONMalloc<CPointerContainer>("Pointer A");
-	Ptr<CPointerContainer>	p2 = ONMalloc<CPointerContainer>("Pointer B");
-	Ptr<CPointerContainer>	p3 = ONMalloc<CPointerContainer>("Pointer C");
+	Ptr<CPointerContainer>	p1 = OPNMalloc<CPointerContainer>("Pointer A");
+	Ptr<CPointerContainer>	p2 = OPNMalloc<CPointerContainer>("Pointer B");
+	Ptr<CPointerContainer>	p3 = OPNMalloc<CPointerContainer>("Pointer C");
 
 	AssertInt(3, (int)gcObjects.NumMemoryIndexes());
 	AssertSize(0, p2->NumHeapFroms());
@@ -280,18 +280,18 @@ void TestDistToStackRootCyclicWithStackPointerA(void)
 	CPointerContainer*			pc2;
 	CPointerContainer*			pc3;
 
-	Ptr<CPointerContainer>	p1 = ONMalloc<CPointerContainer>("Pointer A");
-	Ptr<CPointerContainer>	p2 = ONMalloc<CPointerContainer>("Pointer B");
-	Ptr<CPointerContainer>	p3 = ONMalloc<CPointerContainer>("Pointer C");
+	Ptr<CPointerContainer>	p1 = OPNMalloc<CPointerContainer>("Pointer A");
+	Ptr<CPointerContainer>	p2 = OPNMalloc<CPointerContainer>("Pointer B");
+	Ptr<CPointerContainer>	p3 = OPNMalloc<CPointerContainer>("Pointer C");
 	p1->mp = p2;
 	p2->mp = p3;
 	p3->mp = p1;
 
 	Ptr<CRoot> pRoot = ORoot();
-	Ptr<CPointerContainer>	p0 = ONMalloc<CPointerContainer>("Test Helper", p1);
+	Ptr<CPointerContainer>	p0 = OPNMalloc<CPointerContainer>("Test Helper", p1);
 	pRoot->Add(p0);
 
-	Ptr<CPointerContainer> pStack = OMalloc<CPointerContainer>(p2);
+	Ptr<CPointerContainer> pStack = OPMalloc<CPointerContainer>(p2);
 
 	AssertInt(2, p0->GetDistToRoot());
 	AssertInt(3, p1->GetDistToRoot());
@@ -382,18 +382,18 @@ void TestDistToStackRootCyclicWithStackPointerB(void)
 	CPointerContainer*			pc2;
 	CPointerContainer*			pc3;
 
-	Ptr<CPointerContainer>	p1 = ONMalloc<CPointerContainer>("Pointer A");
-	Ptr<CPointerContainer>	p2 = ONMalloc<CPointerContainer>("Pointer B");
-	Ptr<CPointerContainer>	p3 = ONMalloc<CPointerContainer>("Pointer C");
+	Ptr<CPointerContainer>	p1 = OPNMalloc<CPointerContainer>("Pointer A");
+	Ptr<CPointerContainer>	p2 = OPNMalloc<CPointerContainer>("Pointer B");
+	Ptr<CPointerContainer>	p3 = OPNMalloc<CPointerContainer>("Pointer C");
 	p1->mp = p2;
 	p2->mp = p3;
 	p3->mp = p1;
 
 	Ptr<CRoot>				pRoot = ORoot();
-	Ptr<CPointerContainer>	p0 = ONMalloc<CPointerContainer>("Test Helper", p1);
+	Ptr<CPointerContainer>	p0 = OPNMalloc<CPointerContainer>("Test Helper", p1);
 	pRoot->Add(p0);
 
-	Ptr<CPointerContainer> pStack = OMalloc<CPointerContainer>(p1);
+	Ptr<CPointerContainer> pStack = OPMalloc<CPointerContainer>(p1);
 
 	AssertInt(2, p0->GetDistToRoot());
 	AssertInt(3, p1->GetDistToRoot());
@@ -451,18 +451,18 @@ void TestDistToStackRootCyclicWithStackPointerC(void)
 	CPointerContainer*			pc2;
 	CPointerContainer*			pc3;
 
-	Ptr<CPointerContainer>	p1 = ONMalloc<CPointerContainer>("Pointer A");
-	Ptr<CPointerContainer>	p2 = ONMalloc<CPointerContainer>("Pointer B");
-	Ptr<CPointerContainer>	p3 = ONMalloc<CPointerContainer>("Pointer C");
+	Ptr<CPointerContainer>	p1 = OPNMalloc<CPointerContainer>("Pointer A");
+	Ptr<CPointerContainer>	p2 = OPNMalloc<CPointerContainer>("Pointer B");
+	Ptr<CPointerContainer>	p3 = OPNMalloc<CPointerContainer>("Pointer C");
 	p1->mp = p2;
 	p2->mp = p3;
 	p3->mp = p1;
 
 	Ptr<CRoot>				pRoot = ORoot();
-	Ptr<CPointerContainer>	p0 = ONMalloc<CPointerContainer>("Test Helper", p1);
+	Ptr<CPointerContainer>	p0 = OPNMalloc<CPointerContainer>("Test Helper", p1);
 	pRoot->Add(p0);
 
-	Ptr<CPointerContainer> pStack = OMalloc<CPointerContainer>(p3);
+	Ptr<CPointerContainer> pStack = OPMalloc<CPointerContainer>(p3);
 
 	AssertInt(2, p0->GetDistToRoot());
 	AssertInt(3, p1->GetDistToRoot());
@@ -520,15 +520,15 @@ void TestDistToStackRootCyclicWithoutStackPointer(void)
 	CPointerContainer*			pc2;
 	CPointerContainer*			pc3;
 
-	Ptr<CPointerContainer>	p1 = ONMalloc<CPointerContainer>("Pointer A");
-	Ptr<CPointerContainer>	p2 = ONMalloc<CPointerContainer>("Pointer B");
-	Ptr<CPointerContainer>	p3 = ONMalloc<CPointerContainer>("Pointer C");
+	Ptr<CPointerContainer>	p1 = OPNMalloc<CPointerContainer>("Pointer A");
+	Ptr<CPointerContainer>	p2 = OPNMalloc<CPointerContainer>("Pointer B");
+	Ptr<CPointerContainer>	p3 = OPNMalloc<CPointerContainer>("Pointer C");
 	p1->mp = p2;
 	p2->mp = p3;
 	p3->mp = p1;
 
 	Ptr<CRoot>				pRoot = ORoot();
-	Ptr<CPointerContainer>	p0 = ONMalloc<CPointerContainer>("Test Helper", p1);
+	Ptr<CPointerContainer>	p0 = OPNMalloc<CPointerContainer>("Test Helper", p1);
 	pRoot->Add(p0);
 
 	//
@@ -609,11 +609,11 @@ void TestDistToStackSplitRootAndStack(void)
 	CTestObject*				pcTestR2;
 	CPointerContainer*			pcC;
 
-	Ptr<CTestObject>	pTestC = OMalloc<CTestObject>();
-	Ptr<CTestObject>	pTestL1 = OMalloc<CTestObject>();
-	Ptr<CTestObject>	pTestL2 = OMalloc<CTestObject>();
-	Ptr<CTestObject>	pTestR1 = OMalloc<CTestObject>();
-	Ptr<CTestObject>	pTestR2 = OMalloc<CTestObject>();
+	Ptr<CTestObject>	pTestC = OPMalloc<CTestObject>();
+	Ptr<CTestObject>	pTestL1 = OPMalloc<CTestObject>();
+	Ptr<CTestObject>	pTestL2 = OPMalloc<CTestObject>();
+	Ptr<CTestObject>	pTestR1 = OPMalloc<CTestObject>();
+	Ptr<CTestObject>	pTestR2 = OPMalloc<CTestObject>();
 
 	pTestL1->mpTest = pTestL2;
 	pTestR1->mpTest = pTestR2;
@@ -621,12 +621,12 @@ void TestDistToStackSplitRootAndStack(void)
 	pTestC->mpObject = pTestR1;
 
 	Ptr<CRoot> pRoot = ORoot();
-	Ptr<CPointerContainer>	pC = ONMalloc<CPointerContainer>("Test Helper Center", pTestC);
-	Ptr<CPointerContainer>	pL1 = ONMalloc<CPointerContainer>("Test Helper Left", pTestL1);
+	Ptr<CPointerContainer>	pC = OPNMalloc<CPointerContainer>("Test Helper Center", pTestC);
+	Ptr<CPointerContainer>	pL1 = OPNMalloc<CPointerContainer>("Test Helper Left", pTestL1);
 	pRoot->Add(pC);
 	pRoot->Add(pL1);
 
-	Ptr<CPointerContainer> pStack = OMalloc<CPointerContainer>();
+	Ptr<CPointerContainer> pStack = OPMalloc<CPointerContainer>();
 	pStack = pTestR1;
 
 	AssertInt(3, pTestC->GetDistToRoot());
@@ -701,11 +701,11 @@ void TestDistToStackSetWithoutStackPointers(void)
 	CPointerContainer*			pcContainer;
 	CTestObject*				pcTest;
 
-	pTest = OMalloc<CTestObject>(&sFreedNotifier);
-	pSet = OMalloc<CSet<CTestObject>>(false);
+	pTest = OPMalloc<CTestObject>(&sFreedNotifier);
+	pSet = OPMalloc<CSet<CTestObject>>(false);
 	pSet->Add(pTest);
 
-	pContainer = OMalloc<CPointerContainer>();
+	pContainer = OPMalloc<CPointerContainer>();
 	pContainer->mp = pSet;
 	pRoot = ORoot();
 	pRoot->Add(pContainer);
@@ -761,11 +761,11 @@ void TestDistToStackSetWithStackPointers(void)
 	CSet<CTestObject>*			pcSet;
 	CPointerContainer*			pcContainer;
 
-	pTest = OMalloc<CTestObject>(&sFreedNotifier);
-	pSet = OMalloc<CSet<CTestObject>>(false);
+	pTest = OPMalloc<CTestObject>(&sFreedNotifier);
+	pSet = OPMalloc<CSet<CTestObject>>(false);
 	pSet->Add(pTest);
 
-	pContainer = OMalloc<CPointerContainer>();
+	pContainer = OPMalloc<CPointerContainer>();
 	pContainer->mp = pSet;
 	pRoot = ORoot();
 	pRoot->Add(pContainer);
@@ -826,15 +826,15 @@ void TestDistToStackSetBroken(void)
 
 	ObjectsInit();
 
-	pTest1 = OMalloc<CTestObject>(&sKilled1);
-	pTest3 = OMalloc<CTestObject>(&sKilled3);
+	pTest1 = OPMalloc<CTestObject>(&sKilled1);
+	pTest3 = OPMalloc<CTestObject>(&sKilled3);
 
 	pRoot = ORoot();
 
 	pRoot->Add(pTest1);
 	pRoot->Add(pTest3);
 
-	pTest2 = OMalloc<CTestObject>(&sKilled2);
+	pTest2 = OPMalloc<CTestObject>(&sKilled2);
 
 	pTest1->mpTest = pTest2;
 	AssertInt(3, pTest2->GetDistToRoot());
@@ -915,8 +915,8 @@ void TestDistToStackNoStackHeapFromBroken(void)
 	CTestObject*				pcTest1;
 	CTestObject*				pcTest2;
 
-	Ptr<CTestObject> pTest1 = OMalloc<CTestObject>(&sNotifier1);
-	Ptr<CTestObject> pTest2 = OMalloc<CTestObject>(&sNotifier2);
+	Ptr<CTestObject> pTest1 = OPMalloc<CTestObject>(&sNotifier1);
+	Ptr<CTestObject> pTest2 = OPMalloc<CTestObject>(&sNotifier2);
 
 	pTest2->mpTest = pTest1;
 
@@ -968,7 +968,7 @@ void TestDistToStackNoHeapA(void)
 	CTestObject*				pcTest2;
 	CTestObject					cTest1;
 
-	Ptr<CTestObject> pTest2 = OMalloc<CTestObject>(&sNotifier2);
+	Ptr<CTestObject> pTest2 = OPMalloc<CTestObject>(&sNotifier2);
 	
 	cTest1.Init(&sNotifier1);
 	pTest2->mpTest = &cTest1;
@@ -1031,7 +1031,7 @@ void TestDistToStackNoHeapB(void)
 	CTestObject*				pcTest2;
 	CTestObject					cTest1;
 
-	Ptr<CTestObject> pTest2 = OMalloc<CTestObject>(&sNotifier2);
+	Ptr<CTestObject> pTest2 = OPMalloc<CTestObject>(&sNotifier2);
 
 	cTest1.Init(&sNotifier1);
 	cTest1.mpTest = pTest2;
@@ -1089,7 +1089,7 @@ void TestDistToStackNoHeapC(void)
 	CTestObject*				pcTest2;
 	CTestObject					cTest1;
 
-	Ptr<CTestObject> pTest2 = OMalloc<CTestObject>(&sNotifier2);
+	Ptr<CTestObject> pTest2 = OPMalloc<CTestObject>(&sNotifier2);
 
 	cTest1.Init(&sNotifier1);
 	cTest1.mpTest = pTest2;
@@ -1150,11 +1150,11 @@ void TestDistToStackCyclicWithScenarioA(void)
 
 	CDistCalculator				cDistCalculator;
 
-	Ptr<CTestObject>			pTest1 = OMalloc<CTestObject>();
-	Ptr<CTestTriPointerObject>	pTest2 = OMalloc<CTestTriPointerObject>();
-	Ptr<CTestTriPointerObject>	pTest3 = OMalloc<CTestTriPointerObject>();
-	Ptr<CTestObject>			pTest4 = OMalloc<CTestObject>();
-	Ptr<CTestObject>			pTest5 = OMalloc<CTestObject>();
+	Ptr<CTestObject>			pTest1 = OPMalloc<CTestObject>();
+	Ptr<CTestTriPointerObject>	pTest2 = OPMalloc<CTestTriPointerObject>();
+	Ptr<CTestTriPointerObject>	pTest3 = OPMalloc<CTestTriPointerObject>();
+	Ptr<CTestObject>			pTest4 = OPMalloc<CTestObject>();
+	Ptr<CTestObject>			pTest5 = OPMalloc<CTestObject>();
 
 	pcTest1 = &pTest1;
 	pcTest2 = &pTest2;
@@ -1301,14 +1301,14 @@ void TestDistToStackRemoveUnbalancedLargeBroken(void)
 
 		pRoot = ORoot();
 
-		pTest1 = OMalloc<CTestObject>(&sKilled1);
-		pTest2 = OMalloc<CTestObject>(&sKilled2);
-		pTest3 = OMalloc<CTestObject>(&sKilled3);
-		pTest4 = OMalloc<CTestObject>(&sKilled4);
-		pTest5 = OMalloc<CTestObject>(&sKilled5);
-		pSet = OMalloc<CSetObject>(false);
-		pTop1 = OMalloc<CTestObject>(&sKilledTop1);
-		pTop2 = OMalloc<CTestObject>(&sKilledTop2);
+		pTest1 = OPMalloc<CTestObject>(&sKilled1);
+		pTest2 = OPMalloc<CTestObject>(&sKilled2);
+		pTest3 = OPMalloc<CTestObject>(&sKilled3);
+		pTest4 = OPMalloc<CTestObject>(&sKilled4);
+		pTest5 = OPMalloc<CTestObject>(&sKilled5);
+		pSet = OPMalloc<CSetObject>(false);
+		pTop1 = OPMalloc<CTestObject>(&sKilledTop1);
+		pTop2 = OPMalloc<CTestObject>(&sKilledTop2);
 
 		pRoot->Add(pSet);
 		pSet->Add(pTest2);
@@ -1399,8 +1399,8 @@ void TestDistToStackReachedThroughEmbedded(void)
 		Ptr<CPointerContainer>	pNear;
 		CBaseObject*			pcContainer;
 
-		pContainer = OMalloc<CEmbeddedContainer>();
-		pNear = OMalloc<CPointerContainer>();
+		pContainer = OPMalloc<CEmbeddedContainer>();
+		pNear = OPMalloc<CPointerContainer>();
 
 		//
 		//  Near
@@ -1454,8 +1454,8 @@ void TestDistToStackIsHeldFromStackOrRoot(void)
 
 		cCalculator.Init(&gcObjects);
 		pRoot = ORoot();
-		pA = OMalloc<CPointerContainer>();
-		pB = OMalloc<CPointerContainer>();
+		pA = OPMalloc<CPointerContainer>();
+		pB = OPMalloc<CPointerContainer>();
 		pcA = &pA;
 		pcB = &pB;
 
@@ -1470,7 +1470,7 @@ void TestDistToStackIsHeldFromStackOrRoot(void)
 		AssertFalse(cCalculator.IsHeldFromStackOrRoot(pcA));
 
 		//  Root -> C -> A.  A is held through the root.
-		pC = OMalloc<CPointerContainer>();
+		pC = OPMalloc<CPointerContainer>();
 		pRoot->Add(pC);
 		pC->mp = pA;
 		pC = NULL;
@@ -1502,8 +1502,8 @@ void TestDistToStackAcrossWalkStampWrap(void)
 
 		pRoot = ORoot();
 		uiRootOnly = gcObjects.NumMemoryIndexes();
-		pA = OMalloc<CPointerContainer>();
-		pB = OMalloc<CPointerContainer>();
+		pA = OPMalloc<CPointerContainer>();
+		pB = OPMalloc<CPointerContainer>();
 		pA->mp = pB;
 		pB->mp = pA;
 		pRoot->Add(pA);
@@ -1555,12 +1555,12 @@ void TestDistToStackKnownHeld(void)
 		uiObjects = gcObjects.NumMemoryIndexes();
 
 		//A chain grown at its tail.
-		pFirst = OMalloc<CTestObject>();
+		pFirst = OPMalloc<CTestObject>();
 		pLast = pFirst;
 		apcLinks[0] = &pFirst;
 		for (i = 1; i < 5; i++)
 		{
-			pObject = OMalloc<CTestObject>();
+			pObject = OPMalloc<CTestObject>();
 			pLast->mpTest = pObject;
 			pLast = pObject;
 			apcLinks[i] = &pObject;
@@ -1585,8 +1585,8 @@ void TestDistToStackKnownHeld(void)
 			Ptr<CTestObject>	pNewer;
 			Ptr<CTestObject>	pThird;
 
-			pOlder = OMalloc<CTestObject>();
-			pNewer = OMalloc<CTestObject>();
+			pOlder = OPMalloc<CTestObject>();
+			pNewer = OPMalloc<CTestObject>();
 			pNewer->mpTest = pOlder;
 			pOlder = NULL;
 			AssertFalse(apcLinks[0] == NULL);
@@ -1595,7 +1595,7 @@ void TestDistToStackKnownHeld(void)
 			AssertFalse(pNewer->mpTest->IsKnownHeldFromStack());
 
 			//Another newer object known held pointing to it doesn't make it known held either.
-			pThird = OMalloc<CTestObject>();
+			pThird = OPMalloc<CTestObject>();
 			pThird->mpObject = pNewer->mpTest;
 			AssertTrue(pThird->IsKnownHeldFromStack());
 			AssertFalse(pNewer->mpTest->IsKnownHeldFromStack());
@@ -1610,8 +1610,8 @@ void TestDistToStackKnownHeld(void)
 			Ptr<CTestObject>	pA;
 			Ptr<CTestObject>	pB;
 
-			pA = OMalloc<CTestObject>();
-			pB = OMalloc<CTestObject>();
+			pA = OPMalloc<CTestObject>();
+			pB = OPMalloc<CTestObject>();
 			pA->mpTest = pB;
 			pB->mpTest = pA;
 			pB = NULL;
@@ -1622,7 +1622,7 @@ void TestDistToStackKnownHeld(void)
 		}
 
 		//Attached to the root.
-		pObject = OMalloc<CTestObject>();
+		pObject = OPMalloc<CTestObject>();
 		AssertTrue(pObject->IsKnownHeldFromStack());
 		ORoot()->Add(pObject);
 		AssertFalse(pObject->IsKnownHeldFromStack());

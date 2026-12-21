@@ -12,7 +12,7 @@ code and tests cite by section and step: the full audit of every way in, and eac
 The object system promises:
 
 1. Its own bookkeeping (froms, stack pointers, distances, flags, the memory index, weak froms, the allocator) is
-   never corrupted, whatever threads do with pointers, collections, [`OMalloc`] and [`CObjects::Get`].
+   never corrupted, whatever threads do with pointers, collections, the allocators ([`OPMalloc`] and the rest) and [`CObjects::Get`].
 2. An object is never freed while any thread holds a [`Ptr`] to it, or while it is reachable from the root.
 3. Freeing stays exact and immediate: when the last holder lets go, the object is freed then, or, if another thread
    let go, queued for the home thread (below).
@@ -181,7 +181,7 @@ locking off is back to 324 instructions a copy and drop.
 allocation and free (each a writer), so threads that build graphs gain nothing; [`ObjectsWorkerInit()`] gives the
 thread an [`SObjectsWorker`]: a [`CObjects`] with its own root, classes and [`CStackPointers`], no database, and
 unknowns of its own that share the main unknowns' allocator and constructors ([`CUnknowns::InitSharing`]).
-[`ObjectsCurrent()`] is the running thread's object system ([`gcObjects`] unless it has one), and [`OMalloc`],
+[`ObjectsCurrent()`] is the running thread's object system ([`gcObjects`] unless it has one), and the allocators,
 [`ORoot`] and the like go to it.  The worker is its home thread: Free runs there and nothing is queued; its own
 objects' ways in take no lock ([`ObjectsEnterFor`] decides by the object system a way in is about).
 
@@ -209,7 +209,7 @@ free more objects, and a lock of the memory index's own is too wide a change for
 way to build objects in parallel.
 
 Before level 3 the memory index (a trie by the index's bytes, about 1800 instructions to put and 1600 to take out, 37%
-of an OMalloc and free) was replaced by [`CIndexedObjects`]: an index's bits above 16 pick a directory, the next 8 a
+of an OPMalloc and free) was replaced by [`CIndexedObjects`]: an index's bits above 16 pick a directory, the next 8 a
 page and the low 8 a slot, so a get is three loads; the last page used is tried first, and an emptied page is kept for
 the next one needed.  Iteration goes in index order from an index ([`SIndexesIterator`]), so objects can come and go
 as it runs and one left early has nothing to free.  A hash table got faster in a model but has no order, and Flush,
@@ -268,7 +268,7 @@ Separate from the Codabase transaction work ([Codabase](../baselib/codabase.md))
 
 ## The allocator
 
-Nearly half of an OMalloc and free (15400 instructions in callgrind, 2026-11-17) was glibc malloc, realloc and free
+Nearly half of an OPMalloc and free (15400 instructions in callgrind, 2026-11-17) was glibc malloc, realloc and free
 under [`gcSystemAllocator`], for the memory index's nodes and scratch arrays.  The aim was to make [`CTrueMallocator`]
 faster than malloc and safe for threads, or fall back to a lock.  It could be made so.
 
@@ -295,7 +295,7 @@ arena first:
 blocks.  The global unknowns are allocated by it too ([`UnknownsInit()`]).  The 65C64 and the W65C816 keep
 [`CTrueMallocator`] alone.
 
-Moving the global unknowns onto it took 16% off OMalloc and free.  A tree's build and free, first reported 17 and 23%
+Moving the global unknowns onto it took 16% off OPMalloc and free.  A tree's build and free, first reported 17 and 23%
 slower for it, are about the same measured like for like (one commit, the whole test program, instruction counts and
 a cache simulation).  Same-sized blocks aren't kept together: the cache simulation showed no need.
 
@@ -404,20 +404,20 @@ those were judged by callgrind instruction counts: the guards add 23 instruction
 
 | As built | Result |
 |---|---|
-| Guards, locking off, one thread (2026-11-17) | Stack Ptr copy + drop 14.2 -> 14.8 ns; OMalloc + free 789 -> 805 ns; a naive guard object cost +25% and +37% on `operator->` |
+| Guards, locking off, one thread (2026-11-17) | Stack Ptr copy + drop 14.2 -> 14.8 ns; OPMalloc + free 789 -> 805 ns; a naive guard object cost +25% and +37% on `operator->` |
 | Level 2 readers, 1 / 4 / 11-12 / 23 other threads (step 19) | 13 / 14 / 16 / 22 ns a copy and drop; level 1 was 77 ns / 1.7 us / 11 us |
-| OMalloc + free on 1 / 2 / 4 threads at level 2 (step 22) | 0.8 / 1.7 / 4-5 us: four threads do less than one |
-| OMalloc + free on 1 / 4 / 12 workers at level 3 (step 25f, 2026-11-19) | 367 / 380 / 422 ns (before the index lock and own unknowns: 415 / 1252 / 13821) |
+| OPMalloc + free on 1 / 2 / 4 threads at level 2 (step 22) | 0.8 / 1.7 / 4-5 us: four threads do less than one |
+| OPMalloc + free on 1 / 4 / 12 workers at level 3 (step 25f, 2026-11-19) | 367 / 380 / 422 ns (before the index lock and own unknowns: 415 / 1252 / 13821) |
 | Adopt (step 25f) | 147 ns an object |
-| Two-level memory index (step 25a) | OMalloc + free 9097 -> 5441 instructions (-40%), 478 -> 299 ns; a tree built -40%, freed -32% |
+| Two-level memory index (step 25a) | OPMalloc + free 9097 -> 5441 instructions (-40%), 478 -> 299 ns; a tree built -40%, freed -32% |
 | [`CThreadMallocator`] against glibc 2.39 (prototype, 2026-11-17) | 1.2 to 4.8 times faster in all 8 single-thread patterns; flat from 1 to 12 threads |
-| Global unknowns on it (step 23) | OMalloc + free 586 -> 490 ns (-16%); a tree built +0.9%, freed +2.6% in instructions |
+| Global unknowns on it (step 23) | OPMalloc + free 586 -> 490 ns (-16%); a tree built +0.9%, freed +2.6% in instructions |
 | Sets by index (step 24a) | Contains 1.6-1.9 times as long (4 ns more at 10 members, 90 at 100000); an Add +41% at 1000, +8% at 100000 |
 | [`CThreadMallocator`] realloc doubling a block from 16 to 4096 bytes behind another (2026-12-09) | 22 ns, glibc 30 to 34, over 20000 rounds; the first few thousand walk a fresh chunk and fault it in (about 100 ns a realloc over 2000, which was measured before as three times glibc) |
 | [`CThreadMallocator`] over 30 minutes, sizes rising and falling twice (2026-12-08) | most resident the same or less the second time at 1, 4 and 12 threads (440 then 351 MB at 12, malloc 396 then 377): no growth; Debug 2 to 3 times Release |
-| Marking dirty with no way in at all (2026-12-09, the same commit but the change, Release x64) | an [`Int32`] assignment 42 -> 33 instructions, 1.3 -> 1.2 ns; OMalloc + free 5360 -> 5331 instructions but 318 -> 328 ns median (2 to 3%: the flags' locked ORs and ANDs, about eight an object's life) |
+| Marking dirty with no way in at all (2026-12-09, the same commit but the change, Release x64) | an [`Int32`] assignment 42 -> 33 instructions, 1.3 -> 1.2 ns; OPMalloc + free 5360 -> 5331 instructions but 318 -> 328 ns median (2 to 3%: the flags' locked ORs and ANDs, about eight an object's life) |
 | A flush saving each object on its own, fields lock first (2026-12-09, step 38, the same commit but the change, Release x64) | about 2450 -> 2530 instructions an object saved (+3%); the clock about 2.2 us an object either way, the database's work, with the locking off or on |
-| An [`Int32`] assigned on 1 / 4 / 12 threads, each its own objects (2026-12-08 and 12-09) | as a writer 7.6 / 387 / 2756 ns; marking dirty as a reader 1.4 / 1.4 / 2.0 ns; one object shared under a mutex 18 / 330 / 3009 -> 11 / 210 / 1043 ns; one thread the same 42 instructions, OMalloc + free about 20 more (0.4%) |
+| An [`Int32`] assigned on 1 / 4 / 12 threads, each its own objects (2026-12-08 and 12-09) | as a writer 7.6 / 387 / 2756 ns; marking dirty as a reader 1.4 / 1.4 / 2.0 ns; one object shared under a mutex 18 / 330 / 3009 -> 11 / 210 / 1043 ns; one thread the same 42 instructions, OPMalloc + free about 20 more (0.4%) |
 | Windows, MSVC against g++ under WSL on one machine (2026-12-07) | Stack Ptr copy + drop on one thread 53.0 against 33.9 ns, 41.6 once [`CFreeList`] divided once in 32 bits; with threads Windows does as well or better (others' copies 621 / 920 / 2148 ns at 1 / 4 / 12 threads while this one writes, Linux 953 / 1248 / 2633); [`CThreadMallocator`] 3 to 9 times faster than Microsoft's malloc and scaling as on Linux |
 
 ## Not done

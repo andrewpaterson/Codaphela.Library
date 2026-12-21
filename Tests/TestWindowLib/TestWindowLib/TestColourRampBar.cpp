@@ -64,12 +64,12 @@ void TestColourRampBarStops(void)
 		float32						afColour[3];
 		SInt32Vec2					sMarker;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 320, 200, (char*)NULL);
-		pWindow = OMallocHeldByRoot<CWindow>("Colour Ramp Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 320, 200, (char*)NULL);
+		pWindow = OTMallocHeldByRoot<CWindow>("Colour Ramp Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pWindow);
 		pFill->SetInsets(10, 10, 10, 10);
 		pWindow->SetContainer(pFill);
-		pRamp = OMalloc<CColourRampBar>(pWindow, CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow)));
+		pRamp = OTMalloc<CColourRampBar>(pWindow, CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow)));
 		pRamp->SetAlignment(CSH_Stretch, CSV_Top);
 		pFill->AddComponent(pRamp);
 		sEvents.iChanges = 0;

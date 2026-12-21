@@ -27,7 +27,7 @@ static Ptr<CCanvas> NewGDICanvas(Ptr<CWindow> pWindow, int32 iWidth, int32 iHeig
 	Ptr<CCanvas>	pCanvas;
 	CPointer		pNull;
 
-	pCanvas = OMalloc<CCanvas>(pWindow, pNull);
+	pCanvas = OTMalloc<CCanvas>(pWindow, pNull);
 	pCanvas->SetActualSize(iWidth, iHeight);
 	pCanvas->SetTransparent(bTransparent);
 	pCanvas->UpdateNativeArea();
@@ -92,7 +92,7 @@ static void AssertGDIPixels(const char* szExpected, Ptr<CCanvas> pCanvas)
 //////////////////////////////////////////////////////////////////////////
 static Ptr<CWinGDIWindowFactory> NewGDIFactory(void)
 {
-	return OMalloc<CWinGDIWindowFactory>(&gcMemoryAllocator, GetModuleHandle(NULL), (HINSTANCE)NULL, SW_HIDE, "TestWinGDICanvas");
+	return OTMalloc<CWinGDIWindowFactory>(&gcMemoryAllocator, GetModuleHandle(NULL), (HINSTANCE)NULL, SW_HIDE, "TestWinGDICanvas");
 }
 
 
@@ -105,7 +105,7 @@ static Ptr<CWindow> NewGDITestWindow(CWinGDIWindowFactory* pcFactory)
 	Ptr<CWindow>	pWindow;
 	CPointer		pNull;
 
-	pWindow = OMallocHeldByRoot<CWindow>("GDI Canvas Window", pcFactory, OMalloc<CCountingTick>(0, 0, -1), pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+	pWindow = OTMallocHeldByRoot<CWindow>("GDI Canvas Window", pcFactory, OTMalloc<CCountingTick>(0, 0, -1), pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 	return pWindow;
 }
 
@@ -297,7 +297,7 @@ void TestWinGDICanvasImages(void)
 		pCanvas = NewGDICanvas(pWindow, 4, 2, false);
 
 		//Red, green, blue, white.
-		pImage = OMalloc<CImage>(2, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pImage = OPMalloc<CImage>(2, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		puiData = (uint8*)pImage->GetData();
 		for (i = 0; i < 12; i++)
 		{
@@ -315,7 +315,7 @@ void TestWinGDICanvasImages(void)
 
 		//A cel is blitted, as the cel blitters do, which don't change the colours' order: a cel drawn on a canvas is in the
 		//canvas's format, B, G, R, X here.  The same colours' right column.
-		pImage = OMalloc<CImage>(2, 2, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_IGNORED, CHANNEL_STOP);
+		pImage = OPMalloc<CImage>(2, 2, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_IGNORED, CHANNEL_STOP);
 		puiData = (uint8*)pImage->GetData();
 		for (i = 0; i < 16; i++)
 		{
@@ -327,7 +327,7 @@ void TestWinGDICanvasImages(void)
 		puiData[12] = 255;
 		puiData[13] = 255;
 		puiData[14] = 255;
-		pCel = OMalloc<CImageCel>(pImage, 1, 0, 2, 2);
+		pCel = OPMalloc<CImageCel>(pImage, 1, 0, 2, 2);
 		AssertTrue(pCanvas->DrawCel(3, 0, pCel));
 		AssertGDIPixels("00000000 00FF0000 0000FF00 0000FF00 "
 						"00000000 000000FF 00FFFFFF 00FFFFFF", pCanvas);
@@ -374,13 +374,13 @@ void TestWinGDICanvasInOrder(void)
 		pYellow = NewGDICanvas(pWindow, 64, 1, false);
 		cRect.Init(0, 0, 63, 0);
 		pYellow->DrawBox(&cRect, true, Set32BitColour((uint8)255, (uint8)255, (uint8)0));
-		pGreen = OMalloc<CImage>(64, 64, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pGreen = OPMalloc<CImage>(64, 64, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		puiData = (uint8*)pGreen->GetData();
 		for (i = 0; i < 64 * 64 * 3; i++)
 		{
 			puiData[i] = ((i % 3) == 1) ? 255 : 0;
 		}
-		pBlack = OMalloc<CImage>(1, 1, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pBlack = OPMalloc<CImage>(1, 1, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		puiData = (uint8*)pBlack->GetData();
 		puiData[0] = 0;
 		puiData[1] = 0;

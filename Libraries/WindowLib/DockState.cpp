@@ -100,13 +100,13 @@ void CDockState::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CDockState::MakeParts(CDockManager* pcManager)
 {
-	OMallocHeld<CDockDrag>(mpDrag, Ptr<CDockManager>(pcManager), this);
-	OMallocHeld<CDockFocus>(mpFocus, Ptr<CDockManager>(pcManager), this);
+	OTMallocHeld<CDockDrag>(mpDrag, Ptr<CDockManager>(pcManager), this);
+	OTMallocHeld<CDockFocus>(mpFocus, Ptr<CDockManager>(pcManager), this);
 	mcTree.Init(pcManager, this);
 	mcRestorer.Init(pcManager, this);
 	mcMover.Init(pcManager, this);
-	OMallocHeld<CDockArea>(mpArea, mpWindow, Ptr<CDockManager>(pcManager), true);
-	OMallocHeld<CDocumentWell>(mpWell, mpWindow, Ptr<CDockManager>(pcManager), pcManager->GetColour(TC_DockIsland));
+	OTMallocHeld<CDockArea>(mpArea, mpWindow, Ptr<CDockManager>(pcManager), true);
+	OTMallocHeld<CDocumentWell>(mpWell, mpWindow, Ptr<CDockManager>(pcManager), pcManager->GetColour(TC_DockIsland));
 	mpArea->SetRoot(mpWell);
 }
 

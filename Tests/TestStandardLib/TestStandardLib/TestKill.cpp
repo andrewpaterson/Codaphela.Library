@@ -26,7 +26,7 @@ void TestKillSelfPointer1(void)
 
 	pRoot = ORoot();
 
-	pObject = OMalloc<CTestNamedObject>(1);
+	pObject = OPMalloc<CTestNamedObject>(1);
 	pObject->mpNamedTest1 = pObject;
 
 	pRoot->Add(pObject);
@@ -65,7 +65,7 @@ void TestKillSelfPointer2(void)
 
 	pRoot = ORoot();
 
-	pObject = OMalloc<CTestNamedObject>(1);
+	pObject = OPMalloc<CTestNamedObject>(1);
 	pObject->mpNamedTest1 = pObject;
 
 	pRoot->Add(pObject);
@@ -107,8 +107,8 @@ void TestKillLongCyclicSelfPointer(void)
 
 	pRoot = ORoot();
 
-	pObjectBase = OMalloc<CTestNamedObject>(0);
-	pObject1 = OMalloc<CTestNamedObject>(1);
+	pObjectBase = OPMalloc<CTestNamedObject>(0);
+	pObject1 = OPMalloc<CTestNamedObject>(1);
 	pObjectBase->mpNamedTest1 = pObject1;
 	pObject1->mpNamedTest1 = pObjectBase;
 
@@ -158,15 +158,15 @@ void TestKillBestPractice(void)
 	pRoot = ORoot();
 
 	AssertLong(1, pcDatabase->NumNames());
-	pWorld = OMalloc<CGameWorld>();
+	pWorld = OPMalloc<CGameWorld>();
 	gcObjects.ValidateObjectsConsistency();
 
 	pRoot->Add(pWorld);
 	gcObjects.ValidateObjectsConsistency();
 
-	Ptr<CHarrier> pHarrier = ONMalloc<CHarrier>("Harrier", pWorld);
+	Ptr<CHarrier> pHarrier = OPNMalloc<CHarrier>("Harrier", pWorld);
 
-	Ptr<CJeep> pJeep = ONMalloc<CJeep>("Jeep", pWorld);
+	Ptr<CJeep> pJeep = OPNMalloc<CJeep>("Jeep", pWorld);
 
 	pWorld->AddPlayer(pHarrier);
 	pWorld->AddPlayer(pJeep);
@@ -184,8 +184,8 @@ void TestKillBestPractice(void)
 	SStateOnKill	sMaverickBefore;
 	SStateOnKill	sMaverickAfter;
 
-	Ptr<CRedJet>	pRedJetGoose = ONMalloc<CRedJet>("Goose", pWorld);
-	Ptr<CRedJet>	pRedJetMaverick = ONMalloc<CRedJet>("Maverick", pWorld);
+	Ptr<CRedJet>	pRedJetGoose = OPNMalloc<CRedJet>("Goose", pWorld);
+	Ptr<CRedJet>	pRedJetMaverick = OPNMalloc<CRedJet>("Maverick", pWorld);
 
 	pRedJetGoose->SetKillHook(&sGooseBefore, &sGooseAfter);
 	pRedJetMaverick->SetKillHook(&sMaverickBefore, &sMaverickAfter);
@@ -327,13 +327,13 @@ void TestKillCanFindRoot(void)
 
 	pRoot = ORoot();
 
-	pWorld = OMalloc<CGameWorld>();
+	pWorld = OPMalloc<CGameWorld>();
 
 	pRoot->Add(pWorld);
 
-	Ptr<CHarrier> pHarrier = ONMalloc<CHarrier>("Harrier", pWorld);
+	Ptr<CHarrier> pHarrier = OPNMalloc<CHarrier>("Harrier", pWorld);
 
-	Ptr<CJeep> pJeep = ONMalloc<CJeep>("Jeep", pWorld);
+	Ptr<CJeep> pJeep = OPNMalloc<CJeep>("Jeep", pWorld);
 
 	pWorld->AddPlayer(pHarrier);
 	pWorld->AddPlayer(pJeep);
@@ -351,8 +351,8 @@ void TestKillCanFindRoot(void)
 	SStateOnKill	sMaverickBefore;
 	SStateOnKill	sMaverickAfter;
 
-	Ptr<CRedJet>	pRedJetGoose = ONMalloc<CRedJet>("Goose", pWorld);
-	Ptr<CRedJet>	pRedJetMaverick = ONMalloc<CRedJet>("Maverick", pWorld);
+	Ptr<CRedJet>	pRedJetGoose = OPNMalloc<CRedJet>("Goose", pWorld);
+	Ptr<CRedJet>	pRedJetMaverick = OPNMalloc<CRedJet>("Maverick", pWorld);
 
 	pRedJetGoose->SetKillHook(&sGooseBefore, &sGooseAfter);
 	pRedJetMaverick->SetKillHook(&sMaverickBefore, &sMaverickAfter);

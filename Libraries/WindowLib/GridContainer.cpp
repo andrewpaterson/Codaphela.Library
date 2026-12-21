@@ -334,7 +334,7 @@ bool CGridContainer::AddGap(int iColumn, int iRow, int iWidth, int iHeight)
 {
 	Ptr<CFillContainer>	pGap;
 
-	pGap = OMalloc<CFillContainer>(mpWindow);
+	pGap = OTMalloc<CFillContainer>(mpWindow);
 	pGap->SetDesiredSize(iWidth, iHeight);
 	return AddComponent(pGap, iColumn, iRow);
 }

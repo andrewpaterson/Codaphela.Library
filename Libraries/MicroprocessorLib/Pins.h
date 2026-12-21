@@ -27,9 +27,9 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //Logicim's Pins: the ports of a CIntegratedCircuit, always with a VCC and a GND power in port.  A chip's pins add
 //their CLogicPorts in Init.  An input transition on a logic port is passed to the chip.
 //
-//Pins are a CObject made with OMalloc and given to their chip's Init; the chip's pointer to them keeps them alive.
+//Pins are a CObject made with OPMalloc and given to their chip's Init; the chip's pointer to them keeps them alive.
 //They are freed with their chip, in either order, see CCircuitComponent.  Freeing them reaches the timeline through
-//their chip, so nothing else may keep a Ptr to them: pass the OMalloc straight to the chip's OMalloc and get them back
+//their chip, so nothing else may keep a Ptr to them: pass the OPMalloc straight to the chip's OPMalloc and get them back
 //from the chip.
 class CPowerInPort;
 class CLogicPort;

@@ -66,7 +66,7 @@ public:
 //captions.  A dialog can be without OK too, where only what it waits for can finish it (Close as "OK"), as a progress
 //dialog's work does.
 //
-//A dialog is an object: make it with OMalloc and keep it in the root, or in an object that is, while it's shown.  It
+//A dialog is an object: make it with OTMalloc and keep it in the root, or in an object that is, while it's shown.  It
 //holds its window.
 //Design page: Docs/libraries/windowlib/components.md
 class CDialog : public CObject

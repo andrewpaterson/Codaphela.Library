@@ -55,10 +55,10 @@ void CTreeRow::Init(Ptr<CWindow> pWindow, int32 iChevronWidth, int32 iIconWidth,
 	mbIcon = false;
 	mbStruck = false;
 
-	OMallocHeld<CIconComponent>(mpChevron, pWindow, Ptr<CImageCel>(), iChevronWidth, iRowHeight);
+	OTMallocHeld<CIconComponent>(mpChevron, pWindow, Ptr<CImageCel>(), iChevronWidth, iRowHeight);
 	mpChevron->SetCelAlignment(CSH_Center, CSV_Center);
 	CContainer::AddComponent(mpChevron);
-	OMallocHeld<CIconComponent>(mpIcon, pWindow, Ptr<CImageCel>(), iIconWidth, iRowHeight);
+	OTMallocHeld<CIconComponent>(mpIcon, pWindow, Ptr<CImageCel>(), iIconWidth, iRowHeight);
 	mpIcon->SetCelAlignment(CSH_Left, CSV_Center);
 	CContainer::AddComponent(mpIcon);
 
@@ -229,7 +229,7 @@ void CTreeRow::SetLabelIn(CArray<CLabel>* paLabels, size uiIndex, Ptr<CFont> pFo
 	}
 	else if (uiIndex == paLabels->NumElements())
 	{
-		pLabel = OMalloc<CLabel>(mpWindow, pFont, szText);
+		pLabel = OTMalloc<CLabel>(mpWindow, pFont, szText);
 		pLabel->SetAlignment(CSH_Left, CSV_Center);
 		paLabels->Add(pLabel);
 		CContainer::AddComponent(pLabel);
@@ -408,7 +408,7 @@ void CTreeRow::LayoutStrike(size uiIndex)
 	sColour = pFont.IsNotNull() ? pFont->GetColour() : FONT_COLOURS_WHITE;
 	while (maStrikes.NumElements() <= uiIndex)
 	{
-		pStrike = OMalloc<CCanvas>(mpWindow, OMalloc<CClearCanvasDraw>(sColour));
+		pStrike = OTMalloc<CCanvas>(mpWindow, OTMalloc<CClearCanvasDraw>(sColour));
 		maStrikes.Add(pStrike);
 		CContainer::AddComponent(pStrike);
 	}

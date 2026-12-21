@@ -37,10 +37,10 @@ void TestSolidPlacementInside(void)
 
 	sX.Init(1, 0, 0);
 	sY.Init(0, 1, 0);
-	pGradient = OMalloc<CSolidGradient>(SG_Plane, SR_Once);
+	pGradient = OPMalloc<CSolidGradient>(SG_Plane, SR_Once);
 	sOrigin.Init(0.5f, 0, 0);
 	pGradient->Place(&sOrigin, &sX, &sY, 0.25f);
-	pRamp = OMalloc<CSolidRamp>(pGradient);
+	pRamp = OPMalloc<CSolidRamp>(pGradient);
 	pRamp->AddKey(0.0f, Set32BitColour((uint8)0, (uint8)0, (uint8)0));
 	pRamp->AddKey(1.0f, Set32BitColour((uint8)255, (uint8)255, (uint8)255));
 	sOrigin.Init(1.0f, 0, 0);
@@ -75,27 +75,27 @@ void TestSolidWarp(void)
 	float32				fValue;
 	int					i;
 
-	pNoise = OMalloc<CSolidNoise>(FN_Sum, 3, 5);
+	pNoise = OPMalloc<CSolidNoise>(FN_Sum, 3, 5);
 	fValue = TestSolidValueAt(pNoise, 0.3f, 0.6f, -1.2f);
 
-	pWarp = OMalloc<CSolidWarp>(pNoise, Ptr<CSolidTexture>(), 0.5f);
+	pWarp = OPMalloc<CSolidWarp>(pNoise, Ptr<CSolidTexture>(), 0.5f);
 	AssertFloat(fValue, TestSolidValueAt(pWarp, 0.3f, 0.6f, -1.2f), 6);
 
-	pWarp = OMalloc<CSolidWarp>(pNoise, OMalloc<CSolidNoise>(FN_Sum, 3, 9), 0.0f);
+	pWarp = OPMalloc<CSolidWarp>(pNoise, OPMalloc<CSolidNoise>(FN_Sum, 3, 9), 0.0f);
 	AssertFloat(fValue, TestSolidValueAt(pWarp, 0.3f, 0.6f, -1.2f), 6);
 
 	sGrey.InitValue(0.5f);
-	pWarp = OMalloc<CSolidWarp>(pNoise, OMalloc<CSolidFlat>(&sGrey), 0.5f);
+	pWarp = OPMalloc<CSolidWarp>(pNoise, OPMalloc<CSolidFlat>(&sGrey), 0.5f);
 	AssertFloat(fValue, TestSolidValueAt(pWarp, 0.3f, 0.6f, -1.2f), 6);
 
-	pWarp = OMalloc<CSolidWarp>(pNoise, OMalloc<CSolidFlat>(Set32BitColour((uint8)255, (uint8)255, (uint8)255)), 0.25f);
+	pWarp = OPMalloc<CSolidWarp>(pNoise, OPMalloc<CSolidFlat>(Set32BitColour((uint8)255, (uint8)255, (uint8)255)), 0.25f);
 	AssertFloat(fValue, TestSolidValueAt(pWarp, 0.05f, 0.35f, -1.45f), 5);
 
-	pWarp = OMalloc<CSolidWarp>(pNoise, OMalloc<CSolidFlat>(Set32BitColour((uint8)0, (uint8)0, (uint8)0)), 0.25f);
+	pWarp = OPMalloc<CSolidWarp>(pNoise, OPMalloc<CSolidFlat>(Set32BitColour((uint8)0, (uint8)0, (uint8)0)), 0.25f);
 	AssertFloat(fValue, TestSolidValueAt(pWarp, 0.55f, 0.85f, -0.95f), 5);
 
 	//A gradient along x warped by a noise: each value is the gradient's within the amount either side.
-	pWarp = OMalloc<CSolidWarp>(OMalloc<CSolidGradient>(SG_Plane, SR_Once), OMalloc<CSolidNoise>(FN_Sum, 3, 9), 0.1f);
+	pWarp = OPMalloc<CSolidWarp>(OPMalloc<CSolidGradient>(SG_Plane, SR_Once), OPMalloc<CSolidNoise>(FN_Sum, 3, 9), 0.1f);
 	for (i = 0; i < 20; i++)
 	{
 		fValue = TestSolidValueAt(pWarp, 0.5f, (float32)i * 0.31f, (float32)i * -0.17f);
@@ -297,8 +297,8 @@ void TestSolidValueAndColour(void)
 		Ptr<CSolidMerge>	pMerge;
 		Ptr<CSolidMerge>	pRead;
 
-		pValue = OMalloc<CSolidValue>(0.25f);
-		pColour = OMalloc<CSolidColour>(0.8f, 0.4f, 0.2f);
+		pValue = OPMalloc<CSolidValue>(0.25f);
+		pColour = OPMalloc<CSolidColour>(0.8f, 0.4f, 0.2f);
 		for (i = 0; i < 4; i++)
 		{
 			TestSolidMaterialFileSample(pValue, i, &sSample);
@@ -314,7 +314,7 @@ void TestSolidValueAndColour(void)
 			AssertFloat(0.0f, sSample.fHeight, 6);
 		}
 
-		pMerge = OMalloc<CSolidMerge>(SM_Multiply, pValue, pColour);
+		pMerge = OPMalloc<CSolidMerge>(SM_Multiply, pValue, pColour);
 		AssertTrue(WriteSolidMaterial(pMerge, szFile));
 		pRead = ReadSolidMaterial(szFile);
 		AssertTrue(pRead.IsNotNull());

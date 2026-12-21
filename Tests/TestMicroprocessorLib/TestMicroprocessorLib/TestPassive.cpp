@@ -38,9 +38,9 @@ void TestPassiveCircuitSimulation(void)
 	SLogConfig				sLogConfig;
 
 	TestPassiveResetIDs();
-	pSimulation = OMalloc<CCircuitSimulation>("Main");
+	pSimulation = OPMalloc<CCircuitSimulation>("Main");
 	ORoot()->Add(pSimulation);
-	pUnnamed = OMalloc<CCircuitSimulation>(7, "");
+	pUnnamed = OPMalloc<CCircuitSimulation>(7, "");
 	ORoot()->Add(pUnnamed);
 	AssertLong(1, pSimulation->GetID());
 	AssertLong(7, pUnnamed->GetID());
@@ -69,7 +69,7 @@ void TestPassiveCircuitSimulation(void)
 	sz.Kill();
 
 	AssertTrue(pSimulation->GetCircuit()->IsEmpty());
-	pcPower = &OMalloc<CPowerSource>(pcTop, "VCC", 5.0f);
+	pcPower = &OPMalloc<CPowerSource>(pcTop, "VCC", 5.0f);
 	AssertFalse(pSimulation->GetCircuit()->IsEmpty());
 	AssertSize(1, pSimulation->GetCircuit()->NumPassives());
 
@@ -101,9 +101,9 @@ void TestPassivePowerSource(void)
 	CChars				sz;
 
 	TestPassiveResetIDs();
-	pSimulation = OMalloc<CCircuitSimulation>("Main");
+	pSimulation = OPMalloc<CCircuitSimulation>("Main");
 	ORoot()->Add(pSimulation);
-	pcPower = &OMalloc<CPowerSource>(pSimulation->GetSubcircuitTopSimulation(), "Supply", 3.3f);
+	pcPower = &OPMalloc<CPowerSource>(pSimulation->GetSubcircuitTopSimulation(), "Supply", 3.3f);
 	AssertString("Power Source", pcPower->GetType());
 	AssertString("Supply", pcPower->GetComponentName());
 	AssertSize(1, pcPower->NumPorts());
@@ -144,10 +144,10 @@ void TestPassivePin(void)
 	SLogConfig			sLogConfig;
 
 	TestPassiveResetIDs();
-	pSimulation = OMalloc<CCircuitSimulation>("Main");
+	pSimulation = OPMalloc<CCircuitSimulation>("Main");
 	ORoot()->Add(pSimulation);
 	pcTop = pSimulation->GetSubcircuitTopSimulation();
-	pcPin = &OMalloc<CPin>(pcTop, "Data", 4);
+	pcPin = &OPMalloc<CPin>(pcTop, "Data", 4);
 	AssertString("Pin", pcPin->GetType());
 	AssertSize(4, pcPin->NumTracePorts());
 	AssertSize(6, pcPin->NumPorts());
@@ -166,7 +166,7 @@ void TestPassivePin(void)
 
 	AssertFalse(IsVoltage(pcPin->GetVCC(0)));
 	pcVCC = pSimulation->GetCircuit()->AddTrace();
-	pcPower = &OMalloc<CPowerSource>(pcTop, "VCC", 5.0f);
+	pcPower = &OPMalloc<CPowerSource>(pcTop, "VCC", 5.0f);
 	pcPower->GetPowerOutPort()->Connect(pcVCC);
 	pcPin->GetVoltageCommon()->Connect(pcVCC);
 	AssertFloat(5.0f, pcPin->GetVCC(0), 3);
@@ -199,7 +199,7 @@ void TestPassiveSplitter(void)
 	CArrayChars			aszEnd;
 
 	TestPassiveResetIDs();
-	pSimulation = OMalloc<CCircuitSimulation>("Main");
+	pSimulation = OPMalloc<CCircuitSimulation>("Main");
 	ORoot()->Add(pSimulation);
 	aszStart.Init();
 	aszStart.Add("D0");
@@ -207,7 +207,7 @@ void TestPassiveSplitter(void)
 	aszEnd.Init();
 	aszEnd.Add("D[0..1]");
 
-	pcSplitter = &OMalloc<CSplitter>(pSimulation->GetSubcircuitTopSimulation(), "Split", &aszStart, &aszEnd);
+	pcSplitter = &OPMalloc<CSplitter>(pSimulation->GetSubcircuitTopSimulation(), "Split", &aszStart, &aszEnd);
 	aszStart.Kill();
 	aszEnd.Kill();
 
@@ -240,9 +240,9 @@ void TestPassiveSubcircuitInstance(void)
 	SLogConfig						sLogConfig;
 
 	TestPassiveResetIDs();
-	pSimulation = OMalloc<CCircuitSimulation>("Main");
+	pSimulation = OPMalloc<CCircuitSimulation>("Main");
 	ORoot()->Add(pSimulation);
-	pcInstance = &OMalloc<CSubcircuitInstance>(pSimulation->GetSubcircuitTopSimulation(), "ALU");
+	pcInstance = &OPMalloc<CSubcircuitInstance>(pSimulation->GetSubcircuitTopSimulation(), "ALU");
 	AssertString("Subcircuit instance", pcInstance->GetType());
 
 	papcPorts = pcInstance->AddTracePorts("A", 8);
@@ -306,9 +306,9 @@ void TestPassiveSubcircuitSimulations(void)
 	SLogConfig						sLogConfig;
 
 	TestPassiveResetIDs();
-	pMain = OMalloc<CCircuitSimulation>("Main");
+	pMain = OPMalloc<CCircuitSimulation>("Main");
 	ORoot()->Add(pMain);
-	pOther = OMalloc<CCircuitSimulation>("Other");
+	pOther = OPMalloc<CCircuitSimulation>("Other");
 	ORoot()->Add(pOther);
 	pcInstance = pMain->AddInstanceSimulation((CSubcircuitInstance*)NULL);
 

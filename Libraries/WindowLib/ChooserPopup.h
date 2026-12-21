@@ -60,7 +60,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //Its events: chosen (GetChosen is the item, the popup is closed already), selected (the selected item changed: fill
 //the preview from GetSelectedItem), the button's click (the popup is closed already) and closed, however it went.
 //
-//It is an object: make it with OMalloc and keep it in the root, or an object that is, while it is open.
+//It is an object: make it with OTMalloc and keep it in the root, or an object that is, while it is open.
 class CChooserPopup : public CObject
 {
 CONSTRUCTABLE(CChooserPopup);

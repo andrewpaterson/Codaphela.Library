@@ -225,21 +225,21 @@ void TestObjectAllocatorOverwriteFromRootCausesChildrenToBeDestroyed(void)
 		AssertLong(2, gcObjects.NumMemoryIndexes());
 		AssertLong(1, gcObjects.NumMemoryNames());
 
-		pNamed1 = ONMalloc<CTestNamedObject>("1", 1);
+		pNamed1 = OPNMalloc<CTestNamedObject>("1", 1);
 		pRoot->Add(pNamed1);
 
-		pNamed2 = ONMalloc<CTestNamedObject>("2", 2);
+		pNamed2 = OPNMalloc<CTestNamedObject>("2", 2);
 		pRoot->Add(pNamed2);
 
-		pNamed3 = ONMalloc<CTestNamedObject>("3", 3);
+		pNamed3 = OPNMalloc<CTestNamedObject>("3", 3);
 		pNamed1->mpNamedTest1 = pNamed3;
 		pNamed2->mpNamedTest1 = pNamed3;
 
 		Pass();
-		pNamed4 = ONMalloc<CTestNamedObject>("4", 4);
+		pNamed4 = OPNMalloc<CTestNamedObject>("4", 4);
 		pNamed1->mpNamedTest2 = pNamed4;
 
-		pNamed5 = ONMalloc<CTestNamedObject>("5", 5);
+		pNamed5 = OPNMalloc<CTestNamedObject>("5", 5);
 		pNamed2->mpNamedTest2 = pNamed5;
 
 		AssertLong(1, pRoot.GetIndex());
@@ -385,21 +385,21 @@ void TestObjectAllocatorNullCausesChildrenToBeDestroyed(void)
 		AssertLong(2, gcObjects.NumMemoryIndexes());
 		AssertLong(1, gcObjects.NumMemoryNames());
 
-		pNamed1 = ONMalloc<CTestNamedObject>("1", 1);
+		pNamed1 = OPNMalloc<CTestNamedObject>("1", 1);
 		pRoot->Add(pNamed1);
 
-		pNamed2 = ONMalloc<CTestNamedObject>("2", 2);
+		pNamed2 = OPNMalloc<CTestNamedObject>("2", 2);
 		pRoot->Add(pNamed2);
 
-		pNamed3 = ONMalloc<CTestNamedObject>("3", 3);
+		pNamed3 = OPNMalloc<CTestNamedObject>("3", 3);
 		pNamed1->mpNamedTest1 = pNamed3;
 		pNamed2->mpNamedTest1 = pNamed3;
 
 		Pass();
-		pNamed4 = ONMalloc<CTestNamedObject>("4", 4);
+		pNamed4 = OPNMalloc<CTestNamedObject>("4", 4);
 		pNamed1->mpNamedTest2 = pNamed4;
 
-		pNamed5 = ONMalloc<CTestNamedObject>("5", 5);
+		pNamed5 = OPNMalloc<CTestNamedObject>("5", 5);
 		pNamed2->mpNamedTest2 = pNamed5;
 
 		AssertLong(1, pRoot.GetIndex());
@@ -517,7 +517,7 @@ void TestObjectAllocatorAssignmentToNullObject(void)
 
 		pRoot = ORoot();
 
-		pNamed1 = ONMalloc<CTestNamedObject>("1", 1);
+		pNamed1 = OPNMalloc<CTestNamedObject>("1", 1);
 		pRoot->Add(pNamed1);
 
 
@@ -574,16 +574,16 @@ void TestObjectAllocatorOverwrittensParentMaintainsPointerToOverwritten(void)
 		AssertLong(2, gcObjects.NumMemoryIndexes());
 		AssertLong(1, gcObjects.NumMemoryNames());
 
-		pNamed1 = ONMalloc<CTestNamedObject>("1", 1);
+		pNamed1 = OPNMalloc<CTestNamedObject>("1", 1);
 		pRoot->Add(pNamed1);
 
-		pNamed2 = ONMalloc<CTestNamedObject>("2", 2);
+		pNamed2 = OPNMalloc<CTestNamedObject>("2", 2);
 		pRoot->Add(pNamed2);
 
-		pNamed3 = ONMalloc<CTestNamedObject>("3", 3);
-		pNamed4 = ONMalloc<CTestNamedObject>("4", 4);
-		pNamed5 = ONMalloc<CTestNamedObject>("5", 5);
-		pNamed6 = ONMalloc<CTestNamedObject>("6", 6);
+		pNamed3 = OPNMalloc<CTestNamedObject>("3", 3);
+		pNamed4 = OPNMalloc<CTestNamedObject>("4", 4);
+		pNamed5 = OPNMalloc<CTestNamedObject>("5", 5);
+		pNamed6 = OPNMalloc<CTestNamedObject>("6", 6);
 
 		pNamed1->mpNamedTest1 = pNamed3;
 		pNamed3->mpNamedTest1 = pNamed5;
@@ -662,15 +662,15 @@ void TestObjectAllocatorOverwrittensParentMaintainsPointerToOverwrittenWithEmbed
 		AssertLong(2, gcObjects.NumMemoryIndexes());
 		AssertLong(1, gcObjects.NumMemoryNames());
 
-		pNamed1a = ONMalloc<CTestNamedObjectSmall>("TestNamedObjectSmall 1A", (char*)"ABC");
-		pNamed1b = ONMalloc<CTestNamedObject>("TestNamedObject 1B", 4);
-		pNamed2a = ONMalloc<CTestNamedObjectSmall>("TestNamedObjectSmall 2A", (char*)"XYZ");
-		pNamed2b = ONMalloc<CTestNamedObject>("TestNamedObject 2B", 4);
+		pNamed1a = OPNMalloc<CTestNamedObjectSmall>("TestNamedObjectSmall 1A", (char*)"ABC");
+		pNamed1b = OPNMalloc<CTestNamedObject>("TestNamedObject 1B", 4);
+		pNamed2a = OPNMalloc<CTestNamedObjectSmall>("TestNamedObjectSmall 2A", (char*)"XYZ");
+		pNamed2b = OPNMalloc<CTestNamedObject>("TestNamedObject 2B", 4);
 
-		pNamed1 = ONMalloc<CTestNamedObjectWithEmbedded>("Agrarian", 12, 13, 14, 15, pNamed1b, pNamed1a);
+		pNamed1 = OPNMalloc<CTestNamedObjectWithEmbedded>("Agrarian", 12, 13, 14, 15, pNamed1b, pNamed1a);
 		pRoot->Add(pNamed1);
 
-		pNamed2 = ONMalloc<CTestNamedObjectWithEmbedded>("Hydroponics", 2012, 2013, 2014, 2015, pNamed2b, pNamed2a);
+		pNamed2 = OPNMalloc<CTestNamedObjectWithEmbedded>("Hydroponics", 2012, 2013, 2014, 2015, pNamed2b, pNamed2a);
 		pRoot->Add(pNamed2);
 
 		pNamed2a = NULL;
@@ -771,14 +771,14 @@ void TestObjectAllocatorOverwrittensFlushedObjects(void)
 		AssertLong(2, gcObjects.NumMemoryIndexes());
 		AssertLong(1, gcObjects.NumMemoryNames());
 
-		pObject1 = OMalloc<CTestTriPointerObject>();
-		pNamed2 = ONMalloc<CTestNamedObject>("Virgil Mallin", 12);
-		pObject3 = OMalloc<CTestObject>();	pObject3->mi = 34;
-		pNamed4 = ONMalloc<CTestNamedObjectSmall>("Henry Lindsey", "Sol");
-		pNamed5 = ONMalloc<CTestNamedObjectWithEmbedded>("Wilfrid Stanley", 44, 55, 1, 2, Null(), Null());
-		pObject6 = OMalloc<CTestObject>();	pObject3->mi = 56;
-		pNamed7 = ONMalloc<CTestNamedObject>("Matt Hudson", 78);
-		pNamed8 = ONMalloc<CTestNamedObject>("Kiva Charity", 90);
+		pObject1 = OPMalloc<CTestTriPointerObject>();
+		pNamed2 = OPNMalloc<CTestNamedObject>("Virgil Mallin", 12);
+		pObject3 = OPMalloc<CTestObject>();	pObject3->mi = 34;
+		pNamed4 = OPNMalloc<CTestNamedObjectSmall>("Henry Lindsey", "Sol");
+		pNamed5 = OPNMalloc<CTestNamedObjectWithEmbedded>("Wilfrid Stanley", 44, 55, 1, 2, Null(), Null());
+		pObject6 = OPMalloc<CTestObject>();	pObject3->mi = 56;
+		pNamed7 = OPNMalloc<CTestNamedObject>("Matt Hudson", 78);
+		pNamed8 = OPNMalloc<CTestNamedObject>("Kiva Charity", 90);
 
 		AssertInt(-1, pObject1.GetDistToRoot());
 		AssertInt(-1, pNamed2.GetDistToRoot());
@@ -952,7 +952,7 @@ void TestObjectAllocatorBatchDestroyedBeforeFree(void)
 		gbFreedWhenDestroyed = true;
 		gcObjects.SetDestructionCallback(&TestObjectAllocatorFreedWhenDestroyed);
 
-		pObject = OMalloc<CTestObject>(&sNotifier);
+		pObject = OPMalloc<CTestObject>(&sNotifier);
 		AssertFalse(sNotifier.bFreed);
 		pObject = NULL;
 		AssertTrue(sNotifier.bFreed);

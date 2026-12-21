@@ -82,8 +82,8 @@ void TestSolidRamp(void)
 	size				uiKeys;
 	size				i;
 
-	pGradient = OMalloc<CSolidGradient>(SG_Plane, SR_Once);
-	pRamp = OMalloc<CSolidRamp>(pGradient);
+	pGradient = OPMalloc<CSolidGradient>(SG_Plane, SR_Once);
+	pRamp = OPMalloc<CSolidRamp>(pGradient);
 	sBlack.Init();
 	pRamp->At(0.5f, &sResult);
 	AssertSolidSample(&sBlack, &sResult, 6);
@@ -122,7 +122,7 @@ void TestSolidRamp(void)
 	TestSolidSampleAt(pRamp, 0.3f, 9.0f, -4.0f, &sResult);
 	AssertFloat(0.1f + (0.2f * 0.2f), sResult.sColour.x, 5);
 
-	pRamp = OMalloc<CSolidRamp>(pGradient);
+	pRamp = OPMalloc<CSolidRamp>(pGradient);
 	pRamp->AddKey(0.0f, Set32BitColour((uint8)255, (uint8)0, (uint8)0));
 	pRamp->AddKey(0.5f, Set32BitColour((uint8)255, (uint8)255, (uint8)0));
 	pRamp->AddKey(0.5f, Set32BitColour((uint8)0, (uint8)0, (uint8)255));
@@ -175,8 +175,8 @@ void TestSolidAdjust(void)
 	SSolidSample		sResult;
 
 	TestSolidSample(&sSample, 0.1f, 0.1f);
-	pFlat = OMalloc<CSolidFlat>(&sSample);
-	pAdjust = OMalloc<CSolidAdjust>(pFlat);
+	pFlat = OPMalloc<CSolidFlat>(&sSample);
+	pAdjust = OPMalloc<CSolidAdjust>(pFlat);
 	TestSolidSampleAt(pAdjust, 1, 2, 3, &sResult);
 	AssertSolidSample(&sSample, &sResult, 6);
 
@@ -210,7 +210,7 @@ void TestSolidAdjust(void)
 	AssertFloat(0.35f, sResult.sColour.z, 6);
 	AssertFloat(0.4f, sResult.sColour.w, 6);
 
-	pAdjust = OMalloc<CSolidAdjust>(OMalloc<CSolidFlat>(Set32BitColour((uint8)255, (uint8)0, (uint8)0)));
+	pAdjust = OPMalloc<CSolidAdjust>(OPMalloc<CSolidFlat>(Set32BitColour((uint8)255, (uint8)0, (uint8)0)));
 	pAdjust->mfHue = 1.0f / 3.0f;
 	TestSolidSampleAt(pAdjust, 1, 2, 3, &sResult);
 	AssertFloat(0.0f, sResult.sColour.x, 5);
@@ -228,7 +228,7 @@ void TestSolidAdjust(void)
 	AssertTrue(sResult.sColour.y > sResult.sColour.x);
 
 	sSample.InitValue(0.6f);
-	pAdjust = OMalloc<CSolidAdjust>(OMalloc<CSolidFlat>(&sSample));
+	pAdjust = OPMalloc<CSolidAdjust>(OPMalloc<CSolidFlat>(&sSample));
 	pAdjust->mfHue = 0.37f;
 	TestSolidSampleAt(pAdjust, 1, 2, 3, &sResult);
 	AssertSolidSample(&sSample, &sResult, 5);
@@ -254,11 +254,11 @@ void TestSolidMerge(void)
 
 	TestSolidSample(&sFirst, 0.1f, 0.1f);  //0.1 to 0.8.
 	TestSolidSample(&sSecond, 0.75f, -0.1f);  //0.75 to 0.05.
-	pFirst = OMalloc<CSolidFlat>(&sFirst);
-	pSecond = OMalloc<CSolidFlat>(&sSecond);
+	pFirst = OPMalloc<CSolidFlat>(&sFirst);
+	pSecond = OPMalloc<CSolidFlat>(&sSecond);
 	pafExpected = sExpected.Channels();
 
-	pMerge = OMalloc<CSolidMerge>(SM_Add, pFirst, pSecond);
+	pMerge = OPMalloc<CSolidMerge>(SM_Add, pFirst, pSecond);
 	TestSolidSampleAt(pMerge, 1, 2, 3, &sResult);
 	for (i = 0; i < SOLID_SAMPLE_CHANNELS; i++)
 	{
@@ -323,7 +323,7 @@ void TestSolidMask(void)
 
 	TestSolidSample(&sFirst, 0.1f, 0.1f);
 	TestSolidSample(&sSecond, 0.75f, -0.1f);
-	pMask = OMalloc<CSolidMask>(OMalloc<CSolidFlat>(&sFirst), OMalloc<CSolidFlat>(&sSecond), OMalloc<CSolidGradient>(SG_Plane, SR_Once));
+	pMask = OPMalloc<CSolidMask>(OPMalloc<CSolidFlat>(&sFirst), OPMalloc<CSolidFlat>(&sSecond), OPMalloc<CSolidGradient>(SG_Plane, SR_Once));
 
 	TestSolidSampleAt(pMask, -2.0f, 0, 0, &sResult);
 	AssertSolidSample(&sFirst, &sResult, 6);
@@ -370,25 +370,25 @@ static Ptr<CSolidTexture> TestSolidGraphMake(const char* szName)
 	sX.Init(1, 0, 0);
 	sY.Init(0, 1, 0);
 
-	pNoise = OMalloc<CSolidNoise>(FN_Sum, 5, 11);
+	pNoise = OPMalloc<CSolidNoise>(FN_Sum, 5, 11);
 	pNoise->Place(&sOrigin, &sX, &sY, 0.6f);
-	pSky = OMalloc<CSolidRamp>(pNoise);
+	pSky = OPMalloc<CSolidRamp>(pNoise);
 	pSky->AddKey(0.35f, Set32BitColour((uint8)40, (uint8)90, (uint8)200));
 	pSky->AddKey(0.65f, Set32BitColour((uint8)255, (uint8)255, (uint8)255));
 
-	pCells = OMalloc<CSolidCells>(SC_Edge, 3);
+	pCells = OPMalloc<CSolidCells>(SC_Edge, 3);
 	pCells->Place(&sOrigin, &sX, &sY, 0.3f);
-	pEdges = OMalloc<CSolidRamp>(pCells);
+	pEdges = OPMalloc<CSolidRamp>(pCells);
 	pEdges->AddKey(0.0f, Set32BitColour((uint8)40, (uint8)40, (uint8)40));
 	pEdges->AddKey(0.08f, Set32BitColour((uint8)255, (uint8)255, (uint8)255));
 
-	pNoise = OMalloc<CSolidNoise>(FN_Sum, 3, 29);
-	pPatches = OMalloc<CSolidRamp>(pNoise);
+	pNoise = OPMalloc<CSolidNoise>(FN_Sum, 3, 29);
+	pPatches = OPMalloc<CSolidRamp>(pNoise);
 	pPatches->AddKey(0.5f, Set32BitColour((uint8)0, (uint8)0, (uint8)0));
 	pPatches->AddKey(0.56f, Set32BitColour((uint8)255, (uint8)255, (uint8)255));
 
 	pMask = gcObjects.Malloc<CSolidMask>(LT_Persistent, szName);
-	pMask->Init(OMalloc<CSolidMerge>(SM_Multiply, pSky, pEdges), OMalloc<CSolidFlat>(Set32BitColour((uint8)200, (uint8)50, (uint8)40)), pPatches);
+	pMask->Init(OPMalloc<CSolidMerge>(SM_Multiply, pSky, pEdges), OPMalloc<CSolidFlat>(Set32BitColour((uint8)200, (uint8)50, (uint8)40)), pPatches);
 	return pMask;
 }
 
@@ -487,8 +487,8 @@ void TestSolidChannelAndCombine(void)
 	size				i;
 
 	TestSolidSample(&sSample, 0.1f, 0.1f);
-	pFlat = OMalloc<CSolidFlat>(&sSample);
-	pChannel = OMalloc<CSolidChannel>(SCH_Red, pFlat);
+	pFlat = OPMalloc<CSolidFlat>(&sSample);
+	pChannel = OPMalloc<CSolidChannel>(SCH_Red, pFlat);
 	for (i = 0; i < SOLID_SAMPLE_CHANNELS; i++)
 	{
 		pChannel->meChannel = (ESolidChannel)i;
@@ -511,12 +511,12 @@ void TestSolidChannelAndCombine(void)
 	AssertFloat(0.0f, sResult.fHeight, 6);
 
 	//Taken apart and put back together.
-	pCombine = OMalloc<CSolidCombine>(pFlat, OMalloc<CSolidChannel>(SCH_Height, pFlat), OMalloc<CSolidChannel>(SCH_Shine, pFlat), OMalloc<CSolidChannel>(SCH_Gloss, pFlat), OMalloc<CSolidChannel>(SCH_Glow, pFlat));
+	pCombine = OPMalloc<CSolidCombine>(pFlat, OPMalloc<CSolidChannel>(SCH_Height, pFlat), OPMalloc<CSolidChannel>(SCH_Shine, pFlat), OPMalloc<CSolidChannel>(SCH_Gloss, pFlat), OPMalloc<CSolidChannel>(SCH_Glow, pFlat));
 	TestSolidSampleAt(pCombine, 1, 2, 3, &sResult);
 	AssertSolidSample(&sSample, &sResult, 6);
 
 	//The colour input's own height isn't the combine's; an input that isn't there is none.
-	pCombine = OMalloc<CSolidCombine>(pFlat, pNone, pFlat, pNone, pNone);
+	pCombine = OPMalloc<CSolidCombine>(pFlat, pNone, pFlat, pNone, pNone);
 	TestSolidSampleAt(pCombine, 1, 2, 3, &sResult);
 	AssertFloat(0.1f, sResult.sColour.x, 6);
 	AssertFloat(0.4f, sResult.sColour.w, 6);
@@ -554,30 +554,30 @@ void TestSolidOperatorsUnlinked(void)
 	sGrey.InitValue(0.5f);
 	TestSolidSample(&sSample, 0.1f, 0.1f);
 
-	TestSolidSampleAt(OMalloc<CSolidRamp>(pNone), 1, 2, 3, &sResult);
+	TestSolidSampleAt(OPMalloc<CSolidRamp>(pNone), 1, 2, 3, &sResult);
 	AssertSolidSample(&sBlack, &sResult, 6);
-	TestSolidSampleAt(OMalloc<CSolidAdjust>(pNone), 1, 2, 3, &sResult);
+	TestSolidSampleAt(OPMalloc<CSolidAdjust>(pNone), 1, 2, 3, &sResult);
 	AssertSolidSample(&sBlack, &sResult, 6);
-	TestSolidSampleAt(OMalloc<CSolidMerge>(SM_Add, pNone, pNone), 1, 2, 3, &sResult);
+	TestSolidSampleAt(OPMalloc<CSolidMerge>(SM_Add, pNone, pNone), 1, 2, 3, &sResult);
 	AssertFloat(0.0f, sResult.sColour.x, 6);
 	AssertFloat(2.0f, sResult.sColour.w, 6);  //Two opaque blacks' alphas.
-	TestSolidSampleAt(OMalloc<CSolidMask>(pNone, pNone, pNone), 1, 2, 3, &sResult);
+	TestSolidSampleAt(OPMalloc<CSolidMask>(pNone, pNone, pNone), 1, 2, 3, &sResult);
 	AssertSolidSample(&sBlack, &sResult, 6);
-	TestSolidSampleAt(OMalloc<CSolidCavity>(Ptr<CShape>(), 0.1f), 1, 2, 3, &sResult);
+	TestSolidSampleAt(OPMalloc<CSolidCavity>(Ptr<CShape>(), 0.1f), 1, 2, 3, &sResult);
 	AssertSolidSample(&sGrey, &sResult, 6);
 
-	pWarp = OMalloc<CSolidWarp>(pNone, pNone, 0.5f);
+	pWarp = OPMalloc<CSolidWarp>(pNone, pNone, 0.5f);
 	TestSolidSampleAt(pWarp, 1, 2, 3, &sResult);
 	AssertSolidSample(&sBlack, &sResult, 6);
-	pWarp->mpInput = OMalloc<CSolidGradient>(SG_Plane, SR_Once);
+	pWarp->mpInput = OPMalloc<CSolidGradient>(SG_Plane, SR_Once);
 	TestSolidSampleAt(pWarp, 0.25f, 2, 3, &sResult);
 	AssertFloat(0.25f, sResult.Value(), 6);  //Not moved.
 
 	//A flat texture in an input's place is the input's value.
-	pMerge = OMalloc<CSolidMerge>(SM_Add, OMalloc<CSolidFlat>(&sSample), pNone);
+	pMerge = OPMalloc<CSolidMerge>(SM_Add, OPMalloc<CSolidFlat>(&sSample), pNone);
 	TestSolidSampleAt(pMerge, 1, 2, 3, &sResult);
 	AssertFloat(0.1f, sResult.sColour.x, 6);
-	pMerge->mpSecond = OMalloc<CSolidFlat>(&sSample);
+	pMerge->mpSecond = OPMalloc<CSolidFlat>(&sSample);
 	TestSolidSampleAt(pMerge, 1, 2, 3, &sResult);
 	AssertFloat(0.2f, sResult.sColour.x, 6);
 	AssertFloat(1.0f, sResult.fHeight, 6);

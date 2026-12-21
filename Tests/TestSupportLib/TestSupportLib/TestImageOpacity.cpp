@@ -96,11 +96,11 @@ void TestImageOpacityBlitter(char* szDirectory, char* szInputPathName, char* szT
 
 		uiWidth = pBackgroundImage->GetWidth();
 		uiHeight = pBackgroundImage->GetHeight();
-		pDestImage = OMalloc<CImage>((uint32)uiWidth, (uint32)uiHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pDestImage = OPMalloc<CImage>((uint32)uiWidth, (uint32)uiHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		pDestImage->Black();
 
-		pBackgroundCel = OMalloc<CImageCel>(pBackgroundImage);
-		pMakiCel = OMalloc<CImageCel>(pMakiImage, true);
+		pBackgroundCel = OPMalloc<CImageCel>(pBackgroundImage);
+		pMakiCel = OPMalloc<CImageCel>(pMakiImage, true);
 
 		cBlitter.Init(pBackgroundCel, pDestImage);
 		bResult = cBlitter.Configure(&gcImageRowBlitterFactory, false);
@@ -186,11 +186,11 @@ void TestImageOpacitySizingBlitter(char* szDirectory, char* szInputPathName, cha
 
 		uiWidth = pBackgroundImage->GetWidth();
 		uiHeight = pBackgroundImage->GetHeight();
-		pDestImage = OMalloc<CImage>((uint32)uiWidth, (uint32)uiHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pDestImage = OPMalloc<CImage>((uint32)uiWidth, (uint32)uiHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		pDestImage->Black();
 
-		pBackgroundCel = OMalloc<CImageCel>(pBackgroundImage);
-		pMakiCel = OMalloc<CImageCel>(pMakiImage, true);
+		pBackgroundCel = OPMalloc<CImageCel>(pBackgroundImage);
+		pMakiCel = OPMalloc<CImageCel>(pMakiImage, true);
 
 		cBlitter.Init(pBackgroundCel, pDestImage);
 		bResult = cBlitter.Configure(&gcImageRowBlitterFactory, false);
@@ -333,9 +333,9 @@ void TestImageOpacityPremultipliedBlend(void)
 		uint8*			puiOpaque;
 		CInt32Rect		cClip;
 
-		pSource = OMalloc<CImage>(2, 1, CFT_RGBA, CCO_RGB, CRGB_24bit, ARGB_8bit);
+		pSource = OPMalloc<CImage>(2, 1, CFT_RGBA, CCO_RGB, CRGB_24bit, ARGB_8bit);
 		memcpy(pSource->GetData(), auiSource, 8);
-		pDest = OMalloc<CImage>(3, 1, CFT_RGBA, CCO_RGB, CRGB_24bit, ARGB_8bit);
+		pDest = OPMalloc<CImage>(3, 1, CFT_RGBA, CCO_RGB, CRGB_24bit, ARGB_8bit);
 		puiDest = (uint8*)pDest->GetData();
 
 		//Over opaque red, over nothing (the source is unchanged) and clipped off the right.
@@ -386,7 +386,7 @@ void TestImageOpacityPremultipliedBlend(void)
 		AssertRGBAPixel(0, 0, 0, 0, &puiDest[4]);
 
 		//A destination without opacity only has its colour blended.
-		pOpaque = OMalloc<CImage>(1, 1, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pOpaque = OPMalloc<CImage>(1, 1, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		puiOpaque = (uint8*)pOpaque->GetData();
 		puiOpaque[0] = 200;
 		puiOpaque[1] = 0;
@@ -449,7 +449,7 @@ void TestImageOpacityPremultipliedBlendEveryPixel(void)
 		CInt32Rect		cClip;
 		uint8			uiExpected;
 
-		pSource = OMalloc<CImage>(16, 8, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_OPACITY, CHANNEL_STOP);
+		pSource = OPMalloc<CImage>(16, 8, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_OPACITY, CHANNEL_STOP);
 		puiSource = (uint8*)pSource->GetData();
 		uiRandom = 12345;
 		for (uiPixel = 0; uiPixel < 16 * 8; uiPixel++)
@@ -484,7 +484,7 @@ void TestImageOpacityPremultipliedBlendEveryPixel(void)
 		for (i = 0; i < 2; i++)
 		{
 			bDestOpacity = (i == 0);
-			pDest = OMalloc<CImage>(16, 8, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, bDestOpacity ? IMAGE_OPACITY : IMAGE_IGNORED, CHANNEL_STOP);
+			pDest = OPMalloc<CImage>(16, 8, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, bDestOpacity ? IMAGE_OPACITY : IMAGE_IGNORED, CHANNEL_STOP);
 			puiDest = (uint8*)pDest->GetData();
 			for (uiChannel = 0; uiChannel < 16 * 8 * 4; uiChannel++)
 			{
@@ -543,7 +543,7 @@ static EColourOpacity TestImageOpacityOf(uint8 uiInside, uint8 uiOutside)
 	size				i;
 	EColourOpacity		eOpacity;
 
-	pImage = OMalloc<CImage>(8, 8, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pImage = OPMalloc<CImage>(8, 8, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	puiPixel = (uint8*)pImage->GetData();
 	for (i = 0; i < 64; i++)
 	{
@@ -554,9 +554,9 @@ static EColourOpacity TestImageOpacityOf(uint8 uiInside, uint8 uiOutside)
 	}
 	puiPixel[(3 * 8 + 4) * 4 + 3] = uiInside;	//(4, 3), inside the cel.
 	puiPixel[(7 * 8 + 7) * 4 + 3] = uiOutside;	//(7, 7), outside it.
-	pCel = OMalloc<CImageCel>(pImage, 1, 1, 6, 6);
-	pDest = OMalloc<CImage>(16, 16, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-	pBlitter = OMalloc<CImageBlitter>(pCel, pDest);
+	pCel = OPMalloc<CImageCel>(pImage, 1, 1, 6, 6);
+	pDest = OPMalloc<CImage>(16, 16, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pBlitter = OTMalloc<CImageBlitter>(pCel, pDest);
 	AssertTrue(pBlitter->Configure(&gcImageRowBlitterFactory, false));
 	eOpacity = pBlitter->GetSourceOpacity();
 	pBlitter = NULL;

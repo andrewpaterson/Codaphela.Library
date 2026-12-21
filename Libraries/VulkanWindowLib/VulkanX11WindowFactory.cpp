@@ -36,7 +36,7 @@ along with Codaphela VulkanWindowLib.  If not, see <http://www.gnu.org/licenses/
 //////////////////////////////////////////////////////////////////////////
 void CVulkanX11WindowFactory::Init(CMallocator* pcMallocator, const char* szDisplayName)
 {
-	Init(pcMallocator, szDisplayName, OMalloc<CVulkanDevice>());
+	Init(pcMallocator, szDisplayName, OTMalloc<CVulkanDevice>());
 }
 
 
@@ -49,7 +49,7 @@ void CVulkanX11WindowFactory::Init(CMallocator* pcMallocator, const char* szDisp
 {
 	PreInit();
 	CX11WindowFactory::Init(pcMallocator, szDisplayName);
-	mpPainter = OMalloc<CVulkanCanvasPainter>(pDevice);
+	mpPainter = OTMalloc<CVulkanCanvasPainter>(pDevice);
 	PostInit();
 }
 
@@ -298,13 +298,13 @@ Ptr<CX11WindowFactory> CreateVulkanOrX11WindowFactory(bool bVulkan, CMallocator*
 
 	if (bVulkan)
 	{
-		pVulkanFactory = OMalloc<CVulkanX11WindowFactory>(pcMallocator, szDisplayName);
+		pVulkanFactory = OTMalloc<CVulkanX11WindowFactory>(pcMallocator, szDisplayName);
 		if (pVulkanFactory->IsReady())
 		{
 			return pVulkanFactory;
 		}
 		gcLogger.Warning2(__METHOD__, " There's no Vulkan device that can present to a window: drawing with X11Lib's windows.", NULL);
 	}
-	return OMalloc<CX11WindowFactory>(pcMallocator, szDisplayName);
+	return OTMalloc<CX11WindowFactory>(pcMallocator, szDisplayName);
 }
 

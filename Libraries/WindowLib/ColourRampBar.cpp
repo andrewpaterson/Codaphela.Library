@@ -131,8 +131,8 @@ void CColourRampBar::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mcChanged.Init();
 	mcChosen.Init();
 
-	OMallocHeld<CColourRampBarDraw>(mpBarDraw, this);
-	OMallocHeld<CCanvas>(mpBar, pWindow, mpBarDraw);
+	OTMallocHeld<CColourRampBarDraw>(mpBarDraw, this);
+	OTMallocHeld<CCanvas>(mpBar, pWindow, mpBarDraw);
 	mpBar->SetTransparent(true);
 	mpBar->SetDesiredSize(-1, COLOUR_RAMP_BAR_HEIGHT + COLOUR_RAMP_MARKER_HEIGHT);
 	mpBar->SetAlignment(CSH_Stretch, CSV_Center);
@@ -142,14 +142,14 @@ void CColourRampBar::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mpBar->AddInputAction(CIC_ContDragSelect, this, &CColourRampBar::BarDragged);
 	mpBar->AddInputAction(CIC_StopDragSelect, this, &CColourRampBar::BarReleased);
 
-	OMallocHeld<CButton>(mpAdd, pWindow, pTheme, "+");
+	OTMallocHeld<CButton>(mpAdd, pWindow, pTheme, "+");
 	mpAdd->GetClickEvent()->Add(this, &CColourRampBar::AddClicked);
-	OMallocHeld<CButton>(mpRemove, pWindow, pTheme, "-");
+	OTMallocHeld<CButton>(mpRemove, pWindow, pTheme, "-");
 	mpRemove->GetClickEvent()->Add(this, &CColourRampBar::RemoveClicked);
-	OMallocHeld<CNumberField>(mpPlace, pWindow, pTheme, "Pos", 0.0);
+	OTMallocHeld<CNumberField>(mpPlace, pWindow, pTheme, "Pos", 0.0);
 	mpPlace->SetRange(0.0, 1.0);
 	mpPlace->GetChangeEvent()->Add(this, &CColourRampBar::PlaceChanged);
-	OMallocHeld<CColourField>(mpColour, pWindow, pTheme, "Colour", 0.0f, 0.0f, 0.0f);
+	OTMallocHeld<CColourField>(mpColour, pWindow, pTheme, "Colour", 0.0f, 0.0f, 0.0f);
 	mpColour->GetChangeEvent()->Add(this, &CColourRampBar::ColourChanged);
 
 	AddComponent(mpBar, 0, 0, 3, 1, 1, 0);

@@ -32,7 +32,7 @@ void TestInputDevicesReaderNamedNotFound(void)
 	bool					bResult;
 	char					szXML[] = "<?xml version=\"1.0\" encoding='UTF-8'?><Variables Type=\"Named\">No Such Device</Variables>";
 
-	pInput = OMalloc<CInput>((CNativeInput*)NULL);
+	pInput = OPMalloc<CInput>((CNativeInput*)NULL);
 	ORoot()->Add(pInput);
 
 	cMarkup.Init();
@@ -147,7 +147,7 @@ void TestInputDevicesReaderRawMouse(void)
 	size					uiChannels;
 	size					uiDirect;
 
-	pInput = OMalloc<CInput>((CNativeInput*)NULL);
+	pInput = OPMalloc<CInput>((CNativeInput*)NULL);
 	ORoot()->Add(pInput);
 	AssertTrue(pInput->Read((char*)"../../../Libraries/WinInputLib/xml"));
 	pcDevice = pInput->GetDevices()->CreateDevice(pInput->GetDevices()->GetDescription("WinRAW Mouse: Standard 5 Button Mouse"));

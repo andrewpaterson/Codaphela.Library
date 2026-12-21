@@ -37,8 +37,8 @@ void TestArrayObjectAdd(void)
 {
 	ObjectsInit();
 
-	Ptr<CArray<CTestSaveableObject1>> pacStuff = OMalloc<CArray<CTestSaveableObject1>>();
-	pacStuff->Add(OMalloc<CTestSaveableObject1>());
+	Ptr<CArray<CTestSaveableObject1>> pacStuff = OPMalloc<CArray<CTestSaveableObject1>>();
+	pacStuff->Add(OPMalloc<CTestSaveableObject1>());
 
 	Ptr<CTestSaveableObject1> pSaveable = pacStuff->Get(0);
 	AssertTrue(pSaveable.IsNotNull());
@@ -56,9 +56,9 @@ void TestArrayObjectGet(void)
 {
 	ObjectsInit();
 
-	Ptr<CArray<CTestSaveableObject1>> pacStuff = OMalloc<CArray<CTestSaveableObject1>>();
-	pacStuff->Add(OMalloc<CTestSaveableObject1>());
-	Ptr<CTestSaveableObject1> pSaveable = OMalloc<CTestSaveableObject1>();
+	Ptr<CArray<CTestSaveableObject1>> pacStuff = OPMalloc<CArray<CTestSaveableObject1>>();
+	pacStuff->Add(OPMalloc<CTestSaveableObject1>());
+	Ptr<CTestSaveableObject1> pSaveable = OPMalloc<CTestSaveableObject1>();
 	pSaveable->miInt = 3;
 	pacStuff->Add(pSaveable);
 
@@ -78,9 +78,9 @@ void TestArrayObjectInsert(void)
 {
 	ObjectsInit();
 
-	Ptr<CArray<CTestSaveableObject1>> pacStuff = OMalloc<CArray<CTestSaveableObject1>>();
-	pacStuff->Add(OMalloc<CTestSaveableObject1>());
-	Ptr<CTestSaveableObject1> pSaveable = OMalloc<CTestSaveableObject1>();
+	Ptr<CArray<CTestSaveableObject1>> pacStuff = OPMalloc<CArray<CTestSaveableObject1>>();
+	pacStuff->Add(OPMalloc<CTestSaveableObject1>());
+	Ptr<CTestSaveableObject1> pSaveable = OPMalloc<CTestSaveableObject1>();
 	pSaveable->miInt = 3;
 	pacStuff->Insert(0, pSaveable);
 
@@ -100,14 +100,14 @@ void TestArrayObjectAddAll(void)
 {
 	ObjectsInit();
 
-	Ptr<CArray<CTestSaveableObject1>> pacStuff = OMalloc<CArray<CTestSaveableObject1>>();
-	pacStuff->Add(OMalloc<CTestSaveableObject1>());
-	Ptr<CTestSaveableObject1> pSaveable = OMalloc<CTestSaveableObject1>();
+	Ptr<CArray<CTestSaveableObject1>> pacStuff = OPMalloc<CArray<CTestSaveableObject1>>();
+	pacStuff->Add(OPMalloc<CTestSaveableObject1>());
+	Ptr<CTestSaveableObject1> pSaveable = OPMalloc<CTestSaveableObject1>();
 	pSaveable->miInt = 3;
 	pacStuff->Insert(0, pSaveable);
 
-	Ptr<CArray<CTestSaveableObject1>> pacMore = OMalloc<CArray<CTestSaveableObject1>>();
-	pSaveable = OMalloc<CTestSaveableObject1>();
+	Ptr<CArray<CTestSaveableObject1>> pacMore = OPMalloc<CArray<CTestSaveableObject1>>();
+	pSaveable = OPMalloc<CTestSaveableObject1>();
 	pSaveable->miInt = 5;
 
 	AssertSize(0, pSaveable->NumHeapFroms());
@@ -136,14 +136,14 @@ void TestArrayObjectRemove(void)
 
 	Ptr<CRoot> pRoot = ORoot();
 
-	Ptr<CArray<CTestSaveableObject1>> pacStuff = OMalloc<CArray<CTestSaveableObject1>>();
+	Ptr<CArray<CTestSaveableObject1>> pacStuff = OPMalloc<CArray<CTestSaveableObject1>>();
 	pRoot->Add(pacStuff);
 
-	pacStuff->Add(OMalloc<CTestSaveableObject1>());
-	Ptr<CTestSaveableObject1> pSaveable = OMalloc<CTestSaveableObject1>();
+	pacStuff->Add(OPMalloc<CTestSaveableObject1>());
+	Ptr<CTestSaveableObject1> pSaveable = OPMalloc<CTestSaveableObject1>();
 	pSaveable->miInt = 3;
 	pacStuff->Insert(0, pSaveable);
-	pSaveable = OMalloc<CTestSaveableObject1>();
+	pSaveable = OPMalloc<CTestSaveableObject1>();
 	pSaveable->miInt = 5;
 	pacStuff->Insert(0, pSaveable);
 
@@ -173,7 +173,7 @@ void TestArrayObjectSneakyOnStack(void)
 
 	AssertSize(0, gcStackPointers.NumElements());
 
-	Ptr<CTestSimpleObject> pTestObject = OMalloc<CTestSimpleObject>(&sFreed, 23);
+	Ptr<CTestSimpleObject> pTestObject = OPMalloc<CTestSimpleObject>(&sFreed, 23);
 	AssertSize(1, gcStackPointers.NumElements());
 	psPointer = gcStackPointers.Get(0)->Get();
 	AssertTrue(psPointer->eType == SPT_Pointer);
@@ -214,7 +214,7 @@ void TestArrayObjectOnStackKill(void)
 
 	AssertSize(0, gcStackPointers.NumElements());
 
-	Ptr<CTestSimpleObject> pTestObject = OMalloc<CTestSimpleObject>(&sFreed, 23);
+	Ptr<CTestSimpleObject> pTestObject = OPMalloc<CTestSimpleObject>(&sFreed, 23);
 	AssertSize(1, gcStackPointers.NumElements());
 	psPointer = gcStackPointers.Get(0)->Get();;
 	AssertTrue(psPointer->eType == SPT_Pointer);
@@ -257,7 +257,7 @@ void TestArrayObjectOnStackRemoveObject(void)
 	AssertSize(0, gcStackPointers.NumElements());
 	AssertSize(0, gcObjects.NumMemoryIndexes());
 
-	Ptr<CTestSimpleObject> pTestObject = OMalloc<CTestSimpleObject>(&sFreed, 23);
+	Ptr<CTestSimpleObject> pTestObject = OPMalloc<CTestSimpleObject>(&sFreed, 23);
 	AssertSize(1, gcStackPointers.NumElements());
 	AssertSize(1, gcObjects.NumMemoryIndexes());
 	psPointer = gcStackPointers.Get(0)->Get();;
@@ -313,10 +313,10 @@ void TestArrayObjectRemoveDuplicates(void)
 		Ptr<CTestObject>	pOnlyInArray;
 
 		pRoot = ORoot();
-		pArray = OMalloc<CArrayObject>();
+		pArray = OPMalloc<CArrayObject>();
 		pRoot->Add(pArray);
-		pObject = OMalloc<CTestObject>(&sFreed);
-		pOther = OMalloc<CTestObject>(&sOtherFreed);
+		pObject = OPMalloc<CTestObject>(&sFreed);
+		pOther = OPMalloc<CTestObject>(&sOtherFreed);
 
 		pArray->Add(pObject);
 		pArray->Add(pOther);
@@ -341,7 +341,7 @@ void TestArrayObjectRemoveDuplicates(void)
 		AssertFalse(sOtherFreed.bFreed);
 
 		//An Object only held by the array is freed by removing its last copy, not before.
-		pOnlyInArray = OMalloc<CTestObject>(&sOnlyInArrayFreed);
+		pOnlyInArray = OPMalloc<CTestObject>(&sOnlyInArrayFreed);
 		pArray->Add(pOnlyInArray);
 		pArray->Add(pOnlyInArray);
 		pcOnlyInArray = &pOnlyInArray;
@@ -374,7 +374,7 @@ void TestArrayObjectOnStackRemoveDuplicates(void)
 		CArray<CTestSimpleObject>	aArray;
 		Ptr<CTestSimpleObject>		pTestObject;
 
-		pTestObject = OMalloc<CTestSimpleObject>(&sFreed, 23);
+		pTestObject = OPMalloc<CTestSimpleObject>(&sFreed, 23);
 		AssertSize(1, gcStackPointers.NumElements());
 
 		aArray.Init();
@@ -415,7 +415,7 @@ void TestArrayObjectOnStackKillContainedHeapObject(void)
 	{
 		CArray<CTestSimpleObject>	aArray;
 
-		Ptr<CTestSimpleObject> pTestObject = OMalloc<CTestSimpleObject>(&sFreed, 23);
+		Ptr<CTestSimpleObject> pTestObject = OPMalloc<CTestSimpleObject>(&sFreed, 23);
 		aArray.Init();
 		aArray.Add(pTestObject);
 		AssertSize(1, aArray.NumElements());
@@ -483,10 +483,10 @@ void TestArrayObjectKillContainedHeap(void)
 		Ptr<CTestObject>			pGot;
 
 		pRoot = ORoot();
-		pArray = OMalloc<CArray<CTestObject>>();
+		pArray = OPMalloc<CArray<CTestObject>>();
 		pRoot->Add(pArray);
-		pTest1 = OMalloc<CTestObject>(&sNotifier1);
-		pTest2 = OMalloc<CTestObject>(&sNotifier2);
+		pTest1 = OPMalloc<CTestObject>(&sNotifier1);
+		pTest2 = OPMalloc<CTestObject>(&sNotifier2);
 		pArray->Add(pTest1);
 		pArray->Add(pTest2);
 		AssertSize(2, pArray->NumElements());
@@ -530,15 +530,15 @@ void TestArrayObjectKillAllWithNull(void)
 		Ptr<CTestObject>			pNull;
 
 		pRoot = ORoot();
-		pArray = OMalloc<CArray<CTestObject>>();
+		pArray = OPMalloc<CArray<CTestObject>>();
 		pRoot->Add(pArray);
 
-		pTest = OMalloc<CTestObject>(&sNotifier1);
+		pTest = OPMalloc<CTestObject>(&sNotifier1);
 		pArray->Add(pTest);
 		pArray->Add(pNull);
-		pTest = OMalloc<CTestObject>(&sNotifier2);
+		pTest = OPMalloc<CTestObject>(&sNotifier2);
 		pArray->Add(pTest);
-		pTest = OMalloc<CTestObject>(&sNotifier3);
+		pTest = OPMalloc<CTestObject>(&sNotifier3);
 		pArray->Add(pTest);
 		pTest = NULL;
 		AssertSize(4, pArray->NumElements());
@@ -574,10 +574,10 @@ void TestArrayObjectSetSameObjectAgain(void)
 		Ptr<CTestObject>			pObject1;
 		Ptr<CTestObject>			pObject2;
 
-		pArray = OMalloc<CArrayObject>();
+		pArray = OPMalloc<CArrayObject>();
 		ORoot()->Add(pArray);
-		pObject1 = OMalloc<CTestObject>(&sNotifier1);
-		pObject2 = OMalloc<CTestObject>(&sNotifier2);
+		pObject1 = OPMalloc<CTestObject>(&sNotifier1);
+		pObject2 = OPMalloc<CTestObject>(&sNotifier2);
 
 		pArray->Add(pObject1);
 		AssertTrue(pArray->Set(0, pObject1));
@@ -618,9 +618,9 @@ void TestArrayObjectSetSameObjectFromItsOwnPointer(void)
 		Ptr<CTestObject>			pObject;
 		CTestObject*				pcObject;
 
-		pArray = OMalloc<CArrayObject>();
+		pArray = OPMalloc<CArrayObject>();
 		ORoot()->Add(pArray);
-		pObject = OMalloc<CTestObject>(&sNotifier);
+		pObject = OPMalloc<CTestObject>(&sNotifier);
 		pObject->mpTest = pObject;
 		pArray->Add(pObject);
 		pcObject = &pObject;
@@ -708,11 +708,11 @@ void TestArrayObjectExternalSerialisation(void)
 		CExternalObjectDeserialiser		cDeserialiser;
 		CChunkFileSystemObjectReader 	cReader;
 
-		pObject = OMalloc<CTestObject>();
-		pContainer2 = OMalloc<CPointerContainer>(pObject);
-		pContainer1 = OMalloc<CPointerContainer>(pContainer2);
-		pContainer3 = OMalloc<CPointerContainer>(Null());
-		pArray = ONMalloc<CArrayObject>("Orbis");
+		pObject = OPMalloc<CTestObject>();
+		pContainer2 = OPMalloc<CPointerContainer>(pObject);
+		pContainer1 = OPMalloc<CPointerContainer>(pContainer2);
+		pContainer3 = OPMalloc<CPointerContainer>(Null());
+		pArray = OPNMalloc<CArrayObject>("Orbis");
 		pArray->Add(pContainer1);
 		pArray->Add(pContainer2);
 		pArray->Add(pContainer3);
@@ -839,7 +839,7 @@ void TestArrayObjectInternalSerialisation(size uiNumArrayItems)
 		STriOi						sTriOi;
 
 		pRoot = ORoot();
-		pArray = ONMalloc<CArrayObject>("Array");
+		pArray = OPNMalloc<CArrayObject>("Array");
 		pRoot->Add(pArray);
 
 		gcObjects.DisableValidation();
@@ -855,12 +855,12 @@ void TestArrayObjectInternalSerialisation(size uiNumArrayItems)
 			{
 				pValue3 = pValue2;
 				pValue2 = pValue1;
-				pValue1 = OMalloc<CTestObject>();
+				pValue1 = OPMalloc<CTestObject>();
 				bResult = pArray->Add(pValue1);
 			}
 			else
 			{
-				pValue5 = OMalloc<CTestTriPointerObject>();
+				pValue5 = OPMalloc<CTestTriPointerObject>();
 				pValue5->mpObject1 = pValue1;
 				pValue5->mpObject2 = pValue2;
 				pValue5->mpObject3 = pValue3;
@@ -1074,8 +1074,8 @@ void TestArrayObjectEmbeddedOnHeapKill(void)
 		Ptr<CTestObject>			pTest;
 		CTestObject*				pcTest;
 
-		pEmbedded = OMalloc<CTestEmbeddedArray>(&sFreedNotifier1);
-		pTest = OMalloc<CTestObject>(&sFreedNotifier2);
+		pEmbedded = OPMalloc<CTestEmbeddedArray>(&sFreedNotifier1);
+		pTest = OPMalloc<CTestObject>(&sFreedNotifier2);
 		pEmbedded->mcArray.Add(pTest);
 		pEmbedded->mcArray.Add(pTest);
 
@@ -1113,7 +1113,7 @@ void TestArrayObjectEmbeddedOnStackKill(void)
 		CTestObject*				pcTest;
 
 		cEmbedded.Init(&sFreedNotifier1);
-		pTest = OMalloc<CTestObject>(&sFreedNotifier2);
+		pTest = OPMalloc<CTestObject>(&sFreedNotifier2);
 		cEmbedded.mcArray.Add(pTest);
 		cEmbedded.mcArray.Add(pTest);
 
@@ -1150,9 +1150,9 @@ void TestArrayObjectEmbeddedInObjectsKill(void)
 	Ptr<CRoot>					pRoot;
 
 	pRoot = ORoot();
-	pEmbedded = OMalloc<CTestEmbeddedArray>(&sFreedNotifier1);
+	pEmbedded = OPMalloc<CTestEmbeddedArray>(&sFreedNotifier1);
 	pRoot->Add(pEmbedded);
-	pTest = OMalloc<CTestObject>(&sFreedNotifier2);
+	pTest = OPMalloc<CTestObject>(&sFreedNotifier2);
 	pEmbedded->mcArray.Add(pTest);
 	pEmbedded->mcArray.Add(pTest);
 
@@ -1194,12 +1194,12 @@ void TestArrayObjectOrderKeptAfterRemap(void)
 		Ptr<CTestNamedObject>	pTemp;
 		Ptr<CTestNamedObject>	pReplaced;
 
-		pArray = OMalloc<CArrayObject>();
+		pArray = OPMalloc<CArrayObject>();
 		ORoot()->Add(pArray);
 		for (i = 0; i < 3; i++)
 		{
 			sprintf(szName, "N%i", (int)i);
-			apNamed[i] = ONMalloc<CTestNamedObject>(szName, (int)i);
+			apNamed[i] = OPNMalloc<CTestNamedObject>(szName, (int)i);
 		}
 
 		//Highest address first, so the order isn't the pointers' order.
@@ -1229,7 +1229,7 @@ void TestArrayObjectOrderKeptAfterRemap(void)
 		sprintf(szName, "N%i", (int)j);
 		pReplaced = gcObjects.AllocateReplacingNamed("CTestNamedObject", szName);
 		pReplaced->Init((int)j);
-		pTemp = OMalloc<CTestNamedObject>(3);
+		pTemp = OPMalloc<CTestNamedObject>(3);
 		pArray->Add(pTemp);
 		pTemp = NULL;
 		pReplaced = NULL;
@@ -1262,14 +1262,14 @@ void TestArrayObjectRemoveAllOfAnother(void)
 		Ptr<CTestObject>	pZ;
 		Ptr<CTestObject>	pW;
 
-		pArray = OMalloc<CArrayObject>();
-		pOther = OMalloc<CArrayObject>();
+		pArray = OPMalloc<CArrayObject>();
+		pOther = OPMalloc<CArrayObject>();
 		ORoot()->Add(pArray);
 		ORoot()->Add(pOther);
-		pX = OMalloc<CTestObject>();
-		pY = OMalloc<CTestObject>();
-		pZ = OMalloc<CTestObject>();
-		pW = OMalloc<CTestObject>();
+		pX = OPMalloc<CTestObject>();
+		pY = OPMalloc<CTestObject>();
+		pZ = OPMalloc<CTestObject>();
+		pW = OPMalloc<CTestObject>();
 		pArray->Add(pX);
 		pArray->Add(pY);
 		pArray->Add(pZ);
@@ -1315,18 +1315,18 @@ void TestArrayObjectMemberLocations(void)
 		Ptr<CTestObject>		pObject;
 		Ptr<CTestNamedObject>	pNamed;
 
-		pArray = OMalloc<CArrayObject>();
+		pArray = OPMalloc<CArrayObject>();
 		ORoot()->Add(pArray);
 		for (i = 0; i < 100; i++)
 		{
-			pObject = OMalloc<CTestObject>();
+			pObject = OPMalloc<CTestObject>();
 			pArray->Add(pObject);
 		}
-		pShared = OMalloc<CTestObject>();
+		pShared = OPMalloc<CTestObject>();
 		pArray->Set(10, pShared);
 		pArray->Set(20, pShared);
 		pArray->Add(pShared);
-		pNamed = ONMalloc<CTestNamedObject>("Named", 1);
+		pNamed = OPNMalloc<CTestNamedObject>("Named", 1);
 		pArray->Set(30, pNamed);
 		pArray->Set(31, pNamed);
 		uiExpected = 101;
@@ -1339,7 +1339,7 @@ void TestArrayObjectMemberLocations(void)
 		AssertString("", szErrors);
 
 		//Adding at the end, taking the last and setting move nothing.
-		pObject = OMalloc<CTestObject>();
+		pObject = OPMalloc<CTestObject>();
 		pArray->Add(pObject);
 		ValidateObjectsCapturingErrors(szErrors, sizeof(szErrors));
 		AssertString("", szErrors);
@@ -1385,7 +1385,7 @@ void TestArrayObjectMemberLocations(void)
 		AssertString("", szErrors);
 
 		//Removing the last member moves nothing.
-		pShared = OMalloc<CTestObject>();
+		pShared = OPMalloc<CTestObject>();
 		pArray->Add(pShared);
 		AssertTrue(pArray->Remove(pShared));
 		ValidateObjectsCapturingErrors(szErrors, sizeof(szErrors));
@@ -1397,7 +1397,7 @@ void TestArrayObjectMemberLocations(void)
 		ValidateObjectsCapturingErrors(szErrors, sizeof(szErrors));
 		AssertString("", szErrors);
 
-		pOther = OMalloc<CArrayObject>();
+		pOther = OPMalloc<CArrayObject>();
 		pOther->Add(pNamed);
 		pObject = pArray->Get(0);
 		pOther->Add(pObject);
@@ -1434,17 +1434,17 @@ void TestArrayObjectRemoveEndFrees(void)
 		Ptr<CTestObject>	pObject2;
 		Ptr<CTestObject>	pKept;
 
-		pArray = OMalloc<CArrayObject>();
+		pArray = OPMalloc<CArrayObject>();
 		ORoot()->Add(pArray);
 
-		pKept = OMalloc<CTestObject>(&sKept);
+		pKept = OPMalloc<CTestObject>(&sKept);
 		pArray->Add(pKept);
-		pObject1 = OMalloc<CTestObject>(&sFreed1);
+		pObject1 = OPMalloc<CTestObject>(&sFreed1);
 		pArray->Add(pObject1);
-		pObject2 = OMalloc<CTestObject>(&sFreed2);
+		pObject2 = OPMalloc<CTestObject>(&sFreed2);
 		pArray->Add(pObject2);
 		pArray->Add(pObject1);
-		pObject1->mpTest = OMalloc<CTestObject>(&sFreed3);
+		pObject1->mpTest = OPMalloc<CTestObject>(&sFreed3);
 		pObject2->mpTest = pObject1;
 		pArray->Add(pObject2);
 		AssertSize(5, pArray->NumElements());
@@ -1492,9 +1492,9 @@ void TestArrayObjectWriteThroughMembersChanged(void)
 		Ptr<CArrayObject>	pArray;
 		Ptr<CTestObject>	pObject;
 
-		pArray = OMalloc<CArrayObject>();
+		pArray = OPMalloc<CArrayObject>();
 		ORoot()->Add(pArray);
-		pObject = OMalloc<CTestObject>();
+		pObject = OPMalloc<CTestObject>();
 		ObjectsFlush();
 		AssertFalse(pArray->IsDirty());
 
@@ -1530,12 +1530,12 @@ void TestArrayObjectSetReplaces(void)
 		Ptr<CArray<CTestObject>>	pArray;
 		Ptr<CTestObject>			pNull;
 
-		pArray = OMalloc<CArray<CTestObject>>();
+		pArray = OPMalloc<CArray<CTestObject>>();
 		ORoot()->Add(pArray);
-		AssertTrue(pArray->Add(OMalloc<CTestObject>(&sNotifierOne)));
+		AssertTrue(pArray->Add(OPMalloc<CTestObject>(&sNotifierOne)));
 		gcObjects.ValidateObjectsConsistency();
 
-		AssertTrue(pArray->Set(0, OMalloc<CTestObject>(&sNotifierTwo)));
+		AssertTrue(pArray->Set(0, OPMalloc<CTestObject>(&sNotifierTwo)));
 		AssertTrue(sNotifierOne.bFreed);
 		AssertFalse(sNotifierTwo.bFreed);
 		gcObjects.ValidateObjectsConsistency();
@@ -1545,7 +1545,7 @@ void TestArrayObjectSetReplaces(void)
 		AssertSize(1, pArray->NumElements());
 		gcObjects.ValidateObjectsConsistency();
 
-		AssertTrue(pArray->Set(0, OMalloc<CTestObject>()));
+		AssertTrue(pArray->Set(0, OPMalloc<CTestObject>()));
 		AssertTrue(pArray->Get(0).IsNotNull());
 		gcObjects.ValidateObjectsConsistency();
 	}
@@ -1572,11 +1572,11 @@ void TestArrayObjectAddResults(void)
 		Ptr<CArray<CTestSaveableObject1>>	pOther;
 		Ptr<CArrayCommonObject>				pNoArray;
 
-		pArray = OMalloc<CArray<CTestSaveableObject1>>();
-		pOther = OMalloc<CArray<CTestSaveableObject1>>();
+		pArray = OPMalloc<CArray<CTestSaveableObject1>>();
+		pOther = OPMalloc<CArray<CTestSaveableObject1>>();
 
-		AssertTrue(pArray->Add(OMalloc<CTestSaveableObject1>()));
-		AssertTrue(pArray->Add(OMalloc<CTestSaveableObject1>()));
+		AssertTrue(pArray->Add(OPMalloc<CTestSaveableObject1>()));
+		AssertTrue(pArray->Add(OPMalloc<CTestSaveableObject1>()));
 		AssertTrue(pOther->AddAll(pArray));
 		AssertSize(2, pOther->NumElements());
 

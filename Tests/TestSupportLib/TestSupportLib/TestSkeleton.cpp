@@ -34,7 +34,7 @@ static Ptr<CSkeleton> TestSkeletonArm(void)
 	Ptr<CBone>		pArm;
 	SFloat4x4		sMatrix;
 
-	pSkeleton = OMalloc<CSkeleton>();
+	pSkeleton = OPMalloc<CSkeleton>();
 	pSkeleton->mszName.Append("Arm");
 	sMatrix = TestSkeletonMove(0.0f, 0.0f);
 	pRoot = pSkeleton->AddBone("Root", NULL, &sMatrix);
@@ -101,13 +101,13 @@ void TestSkeletonInstances(void)
 	Ptr<CInstanceMesh>	pSecondMesh;
 	CMesh*				pcMesh;
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	pSkeleton = TestSkeletonArm();
 
-	pFirst = OMalloc<CInstance>();
+	pFirst = OPMalloc<CInstance>();
 	pFirst->MakeBones(pSkeleton, NULL);
-	pSecond = OMalloc<CInstance>();
-	pRoot = OMalloc<CConnection>();
+	pSecond = OPMalloc<CInstance>();
+	pRoot = OPMalloc<CConnection>();
 	pRoot->msLocalMatrix = TestSkeletonMove(100.0f, 0.0f);
 	pSecond->mapConnections.Add(pRoot);
 	pSecond->MakeBones(pSkeleton, pRoot);
@@ -134,7 +134,7 @@ void TestSkeletonInstances(void)
 	AssertFloat(3.0f, pHand->msWorldMatrix.pos.y, 3);
 	AssertFloat(100.0f, pHand->msWorldMatrix.pos.x, 3);
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pcMesh = &pEditor->mpMesh;
 	pcMesh->mcSkin.mbInUse = true;
 	pcMesh->mcSkin.mapBones.Add(pSkeleton->GetBone(2));
@@ -176,7 +176,7 @@ static Ptr<CMeshEditor> TestSkeletonArmMesh(Ptr<CSkeleton> pSkeleton)
 	SSkinWeight*		psWeight;
 	SFloat4x4			sInverse;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->mszName.Append("Sleeve");
 	pcSkin = &pEditor->mpMesh->mcSkin;
 	pcSkin->mbInUse = true;
@@ -235,10 +235,10 @@ void TestSkeletonPose(void)
 	SFloat4x4			sMatrix;
 	SLogConfig			sLogConfig;
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	pSkeleton = TestSkeletonArm();
 	pEditor = TestSkeletonArmMesh(pSkeleton);
-	pInstance = OMalloc<CInstance>();
+	pInstance = OPMalloc<CInstance>();
 	pInstance->MakeBones(pSkeleton, NULL);
 	pInstanceMesh = pInstance->AddMesh(pEditor);
 	pScene->mapInstances.Add(pInstance);
@@ -258,9 +258,9 @@ void TestSkeletonPose(void)
 	AssertTestSkeletonPosition(8.5f, 2.5f, 0.0f, asPositions.Get(2));
 	AssertTestSkeletonPosition(5.0f, 5.0f, 5.0f, asPositions.Get(3));
 
-	pRigid = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pRigid = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pRigid->AddCorner(1.0f, 2.0f, 3.0f);
-	pConnection = OMalloc<CConnection>();
+	pConnection = OPMalloc<CConnection>();
 	Float4x4Translation(&pConnection->msLocalMatrix, 0.0f, 0.0f, 7.0f);
 	pInstance->mapConnections.Add(pConnection);
 	pInstanceMesh = pInstance->AddMesh(pRigid);
@@ -270,10 +270,10 @@ void TestSkeletonPose(void)
 	AssertSize(1, asPositions.NumElements());
 	AssertTestSkeletonPosition(1.0f, 2.0f, 10.0f, asPositions.Get(0));
 
-	pOther = OMalloc<CSkeleton>();
+	pOther = OPMalloc<CSkeleton>();
 	sMatrix = TestSkeletonMove(0.0f, 0.0f);
 	pOther->AddBone("Elsewhere", NULL, &sMatrix);
-	pElsewhere = OMalloc<CInstance>();
+	pElsewhere = OPMalloc<CInstance>();
 	pElsewhere->MakeBones(pOther, NULL);
 	sLogConfig = gcLogger.SetSilent();
 	pInstanceMesh = pElsewhere->AddMesh(pEditor);
@@ -295,10 +295,10 @@ static Ptr<CSceneAnimation> TestSkeletonWave(Ptr<CSkeleton> pSkeleton)
 	Ptr<CConnectionAnimation>	pTrack;
 	SFloat4x4					sKey;
 
-	pAnimation = OMalloc<CSceneAnimation>();
+	pAnimation = OPMalloc<CSceneAnimation>();
 	pAnimation->mpSkeleton = pSkeleton;
 
-	pTrack = OMalloc<CConnectionAnimation>();
+	pTrack = OPMalloc<CConnectionAnimation>();
 	pTrack->mpBone = pSkeleton->GetBone(0);
 	sKey = TestSkeletonMove(0.0f, 0.0f);
 	pTrack->AddKey(&sKey, 0.0f);
@@ -306,7 +306,7 @@ static Ptr<CSceneAnimation> TestSkeletonWave(Ptr<CSkeleton> pSkeleton)
 	pTrack->AddKey(&sKey, 1.0f);
 	pAnimation->mapTracks.Add(pTrack);
 
-	pTrack = OMalloc<CConnectionAnimation>();
+	pTrack = OPMalloc<CConnectionAnimation>();
 	pTrack->mpBone = pSkeleton->GetBone(1);
 	sKey = TestSkeletonMove(0.0f, 2.0f);
 	pTrack->AddKey(&sKey, 0.0f);
@@ -342,16 +342,16 @@ void TestSkeletonAnimation(void)
 	Ptr<CAnimationPlayer>		pSwingPlayer;
 	SFloat4x4					sKey;
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	pSkeleton = TestSkeletonArm();
-	pFirst = OMalloc<CInstance>();
+	pFirst = OPMalloc<CInstance>();
 	pFirst->MakeBones(pSkeleton, NULL);
-	pSecond = OMalloc<CInstance>();
-	pRoot = OMalloc<CConnection>();
+	pSecond = OPMalloc<CInstance>();
+	pRoot = OPMalloc<CConnection>();
 	pRoot->msLocalMatrix = TestSkeletonMove(0.0f, 100.0f);
 	pSecond->mapConnections.Add(pRoot);
 	pSecond->MakeBones(pSkeleton, pRoot);
-	pStranger = OMalloc<CInstance>();
+	pStranger = OPMalloc<CInstance>();
 	pStranger->MakeBones(TestSkeletonArm(), NULL);
 	pScene->mapInstances.Add(pFirst);
 	pScene->mapInstances.Add(pSecond);
@@ -363,9 +363,9 @@ void TestSkeletonAnimation(void)
 	pWave->Apply(1.0f);
 	AssertFloat(0.0f, pFirst->mapConnections.Get(0)->msLocalMatrix.pos.x, 3);
 
-	pFirstPlayer = OMalloc<CAnimationPlayer>(pWave, pFirst, false);
-	pSecondPlayer = OMalloc<CAnimationPlayer>(pWave, pSecond, false);
-	pStrangerPlayer = OMalloc<CAnimationPlayer>(pWave, pStranger, false);
+	pFirstPlayer = OPMalloc<CAnimationPlayer>(pWave, pFirst, false);
+	pSecondPlayer = OPMalloc<CAnimationPlayer>(pWave, pSecond, false);
+	pStrangerPlayer = OPMalloc<CAnimationPlayer>(pWave, pStranger, false);
 	AssertSize(2, pFirstPlayer->NumBound());
 	AssertSize(0, pStrangerPlayer->NumBound());
 	AssertPointer(&pSecond, &pSecondPlayer->GetInstance());
@@ -383,11 +383,11 @@ void TestSkeletonAnimation(void)
 	AssertFloat(0.0f, pStranger->mapConnections.Get(2)->msWorldMatrix.pos.x, 3);
 	AssertFloat(3.0f, pStranger->mapConnections.Get(2)->msWorldMatrix.pos.y, 3);
 
-	pLamp = OMalloc<CConnection>();
+	pLamp = OPMalloc<CConnection>();
 	pLamp->mpParent = pFirst->GetBoneConnection(pSkeleton->GetBone(2));
 	pFirst->mapConnections.Add(pLamp);
-	pSwing = OMalloc<CSceneAnimation>();
-	pTrack = OMalloc<CConnectionAnimation>();
+	pSwing = OPMalloc<CSceneAnimation>();
+	pTrack = OPMalloc<CConnectionAnimation>();
 	pTrack->mpConnection = pLamp;
 	sKey = TestSkeletonMove(0.0f, 0.0f);
 	pTrack->AddKey(&sKey, 0.0f);
@@ -396,7 +396,7 @@ void TestSkeletonAnimation(void)
 	pSwing->mapTracks.Add(pTrack);
 	pScene->mapAnimations.Add(pSwing);
 	AssertFalse(pSwing->IsSkeletal());
-	pSwingPlayer = OMalloc<CAnimationPlayer>(pSwing, false);
+	pSwingPlayer = OPMalloc<CAnimationPlayer>(pSwing, false);
 	pSwingPlayer->SetTime(1.0f);
 	pSwingPlayer->Apply();
 	pScene->UpdateConnections();
@@ -427,12 +427,12 @@ void TestSkeletonAddBoneLater(void)
 	SFloat4x4				sMatrix;
 	SLogConfig				sLogConfig;
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	pSkeleton = TestSkeletonArm();
-	pBefore = OMalloc<CInstance>();
+	pBefore = OPMalloc<CInstance>();
 	pBefore->MakeBones(pSkeleton, NULL);
 	pScene->mapInstances.Add(pBefore);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->mpMesh->mcSkin.mbInUse = true;
 	pEditor->mpMesh->mcSkin.mapBones.Add(pSkeleton->GetBone(2));
 	pWave = TestSkeletonWave(pSkeleton);
@@ -445,11 +445,11 @@ void TestSkeletonAddBoneLater(void)
 	pInstanceMesh = pBefore->AddMesh(pEditor);
 	AssertPointer(&pBefore->mapConnections.Get(2), &pInstanceMesh->mapConnections.Get(0));
 	AssertTrue(pBefore->GetBoneConnection(pHook).IsNull());
-	pPlayer = OMalloc<CAnimationPlayer>(pWave, pBefore, false);
+	pPlayer = OPMalloc<CAnimationPlayer>(pWave, pBefore, false);
 	AssertSize(2, pPlayer->NumBound());
 
 	//A mesh posed by the new bone, which the instance made before it hasn't got, can't be posed by that instance.
-	pHooked = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pHooked = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pHooked->mpMesh->mcSkin.mbInUse = true;
 	pHooked->mpMesh->mcSkin.mapBones.Add(pSkeleton->GetBone(0));
 	pHooked->mpMesh->mcSkin.mapBones.Add(pHook);
@@ -460,7 +460,7 @@ void TestSkeletonAddBoneLater(void)
 	AssertPointer(&pBefore->mapConnections.Get(0), &pInstanceMesh->mapConnections.Get(0));
 	AssertTrue(pInstanceMesh->mapConnections.Get(1).IsNull());
 
-	pAfter = OMalloc<CInstance>();
+	pAfter = OPMalloc<CInstance>();
 	pAfter->MakeBones(pSkeleton, NULL);
 	pScene->mapInstances.Add(pAfter);
 	AssertSize(4, pAfter->mapConnections.NumElements());

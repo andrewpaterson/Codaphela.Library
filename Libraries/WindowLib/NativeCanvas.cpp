@@ -131,7 +131,7 @@ Ptr<CImage> CNativeCanvas::ReadPixels(CInt32Rect* pcArea)
 		return NULL;
 	}
 
-	pDest = OMalloc<CImage>((uint32)cRead.GetWidth(), (uint32)cRead.GetHeight(), pImage);
+	pDest = OTMalloc<CImage>((uint32)cRead.GetWidth(), (uint32)cRead.GetHeight(), pImage);
 	uiWidth = pImage->GetWidth();
 	uiPixelBytes = (size)(pImage->GetByteSize() / ((lsize)uiWidth * pImage->GetHeight()));
 	uiRowBytes = (size)cRead.GetWidth() * uiPixelBytes;

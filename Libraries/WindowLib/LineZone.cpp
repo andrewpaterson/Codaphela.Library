@@ -50,17 +50,17 @@ void CLineZone::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFont> 
 	msText = sText;
 	msOutOfDate = pTheme->GetColour(TC_LineNumber);
 
-	OMallocHeld<CLabel>(mpTitle, pWindow, pTitleFont, "");
+	OTMallocHeld<CLabel>(mpTitle, pWindow, pTitleFont, "");
 	mpTitle->SetAlignment(CSH_Left, CSV_Center);
 	mpPrevious = CreateButton(pWindow, pTheme, "<");
 	mpNext = CreateButton(pWindow, pTheme, ">");
 	mpPrevious->GetClickEvent()->Add(this, &CLineZone::StepPrevious);
 	mpNext->GetClickEvent()->Add(this, &CLineZone::StepNext);
-	OMallocHeld<CTextArea>(mpText, pWindow, pTheme, pTextFamily, "");
+	OTMallocHeld<CTextArea>(mpText, pWindow, pTheme, pTextFamily, "");
 	mpText->SetEditable(false);
 	mpText->SetTiledText(true);
 	mpText->SetAlignment(CSH_Left, CSV_Top);
-	pBackground = OMalloc<CCanvas>(pWindow, OMalloc<CClearCanvasDraw>(sBackground));
+	pBackground = OTMalloc<CCanvas>(pWindow, OTMalloc<CClearCanvasDraw>(sBackground));
 	pBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
 
 	SetAlignment(CSH_Stretch, CSV_Stretch);
@@ -81,7 +81,7 @@ Ptr<CButton> CLineZone::CreateButton(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTh
 {
 	Ptr<CButton>	pButton;
 
-	pButton = OMalloc<CButton>(pWindow, pTheme, BL_Small, Ptr<CImageCel>(), szCaption);
+	pButton = OTMalloc<CButton>(pWindow, pTheme, BL_Small, Ptr<CImageCel>(), szCaption);
 	pButton->SetPadding(4, 0);
 	return pButton;
 }

@@ -15,7 +15,7 @@ Ptr<CImageCel> ReadDarkForestCel(const char* szFilename, CColourFormatHelper* pc
 
 	pImage = ReadSpaceImage("DarkForest", (char*)szFilename);
 	pImage = CImageColourConverter::ConvertColour(LT_Transient, pImage, pcFormat->meOrder);
-	return OMalloc<CImageCel>(pImage);
+	return OPMalloc<CImageCel>(pImage);
 }
 
 
@@ -30,11 +30,11 @@ Ptr<CCanvasDraw> CreateDarkForestDraw(SDarkForestComponent* psComponent, CColour
 	if (psComponent->szImage)
 	{
 		pCel = ReadDarkForestCel(psComponent->szImage, pcFormat);
-		return OMalloc<CImageCanvasDraw>(pCel);
+		return OTMalloc<CImageCanvasDraw>(pCel);
 	}
 	else
 	{
-		return OMalloc<CBorderCanvasDraw>(psComponent->sBorderColour);
+		return OTMalloc<CBorderCanvasDraw>(psComponent->sBorderColour);
 	}
 }
 

@@ -128,7 +128,7 @@ void TestMeshUVConformalHemisphere(void)
 
 	sAxis.Init(0, 0, 1);
 	sCentre.Init(0.3f, -0.2f, 0.1f);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshSphereEditor>(&sAxis, &sCentre, 1.0f, 24, 12);
 	pMesh = pEditor->GetOutput();
 

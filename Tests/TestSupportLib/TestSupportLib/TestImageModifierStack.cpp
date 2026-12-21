@@ -22,7 +22,7 @@ void TestImageModifierStack1(void)
 	Ptr<CImage> pcBak = ReadImage(LT_Persistent, "Input/Adelle.png", IT_Unknown, true);
 	AssertTrue(pcBak.IsNotNull());
 
-	Ptr<CImage> pcImage = OMallocNoI<CImage>();
+	Ptr<CImage> pcImage = OPMallocNoI<CImage>();
 	pcImage->Copy(pcBak);
 	cStack.Init(pcImage);
 
@@ -33,7 +33,7 @@ void TestImageModifierStack1(void)
 	AssertFileMemory("Input/AdelleGrey.raw", pcImage->GetData(), pcImage->GetByteSize());
 	pcImage = NULL;
 
-	pcImage = OMallocNoI<CImage>();
+	pcImage = OPMallocNoI<CImage>();
 	cStack.AddModifier<CImageHeightToNormals>(IMAGE_DIFFUSE_GREY);
 	pcImage->Copy(pcBak);
 	cStack.SetImage(pcImage);
@@ -43,7 +43,7 @@ void TestImageModifierStack1(void)
 	AssertFileMemory("Input/AdelleNormal.raw", pcImage->GetData(), pcImage->GetByteSize());
 	pcImage = NULL;
 
-	pcImage = OMallocNoI<CImage>();
+	pcImage = OPMallocNoI<CImage>();
 	cStack.AddModifier<CImageResampler>(IR_NearestNeighbour, 21, 16);
 	pcImage->Copy(pcBak);
 	cStack.SetImage(pcImage);
@@ -72,7 +72,7 @@ void TestImageResamplerPowerOf2(void)
 	Ptr<CImage>			pDest;
 
 	//21 x 12 rounds up to 32 x 16 and down to 16 x 8.  Auto scales by 1.5 then rounds down, giving 16 x 16.
-	pSource = OMalloc<CImage>(21, 12, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pSource = OPMalloc<CImage>(21, 12, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	pSource->Black();
 
 	cResampler.Init(IR_NearestNeighbour, RS_Up);
@@ -94,7 +94,7 @@ void TestImageResamplerPowerOf2(void)
 	cResampler.Kill();
 
 	//An image that is already a power of two in size is returned as it is.
-	pSquare = OMalloc<CImage>(16, 8, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pSquare = OPMalloc<CImage>(16, 8, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	cResampler.Init(IR_NearestNeighbour, RS_Up);
 	pDest = cResampler.Modify(LT_Persistent, pSquare);
 	AssertTrue(pDest.Object() == pSquare.Object());

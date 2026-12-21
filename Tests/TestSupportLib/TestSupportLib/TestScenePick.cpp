@@ -20,7 +20,7 @@ static Ptr<CMeshEditor> TestScenePickSquare(void)
 {
 	Ptr<CMeshEditor>	pEditor;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddCorner(-1, -1, 0);
 	pEditor->AddCorner(1, -1, 0);
 	pEditor->AddCorner(1, 1, 0);
@@ -42,8 +42,8 @@ static Ptr<CInstance> TestScenePickPlace(Ptr<CScene> pScene, Ptr<CMeshEditor> pE
 	Ptr<CInstanceMesh>	pInstanceMesh;
 	Ptr<CConnection>	pConnection;
 
-	pInstance = OMalloc<CInstance>();
-	pConnection = OMalloc<CConnection>();
+	pInstance = OPMalloc<CInstance>();
+	pConnection = OPMalloc<CConnection>();
 	pConnection->msLocalMatrix = *psMatrix;
 	pInstance->mapConnections.Add(pConnection);
 	pInstanceMesh = pInstance->AddMesh(pEditor);
@@ -89,14 +89,14 @@ void TestScenePickRigid(void)
 	SFloat4x4			sMatrix;
 	SScenePickHit		sHit;
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	pSquare = TestScenePickSquare();
 	Float4x4Translation(&sMatrix, 0, 0, -5);
 	pLow = TestScenePickPlace(pScene, pSquare, &sMatrix);
 	Float4x4Translation(&sMatrix, 0, 0, -2);
 	pHigh = TestScenePickPlace(pScene, pSquare, &sMatrix);
 	pScene->UpdateConnections();
-	pPick = OMalloc<CScenePick>(pScene);
+	pPick = OPMalloc<CScenePick>(pScene);
 
 	AssertTrue(TestScenePickRay(pPick, 5, -1, 100, &sHit));
 	AssertTrue(sHit.pcInstance == &pHigh);
@@ -220,14 +220,14 @@ void TestScenePickGoober(void)
 	bool						bPicked;
 	bool						bEvery;
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertTrue(pScene->ReadFile(TEST_SCENE_PICK_GOOBER));
 	pInstance = pScene->mapInstances.Get(0);
 	pInstanceMesh = pInstance->mapMeshes.Get(0);
 	pAnimation = pScene->mapAnimations.Get(0);
 	pTrack = pAnimation->mapTracks.Get(0);
-	pPlayer = OMalloc<CAnimationPlayer>(pAnimation, pInstance, true);
-	pPick = OMalloc<CScenePick>(pScene);
+	pPlayer = OPMalloc<CAnimationPlayer>(pAnimation, pInstance, true);
+	pPick = OPMalloc<CScenePick>(pScene);
 
 	asPositions.Init();
 	cRandom.Init(51);

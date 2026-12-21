@@ -65,12 +65,12 @@ void TestNamedObjectName(void)
 	ObjectsInit(pcDatabase, pcSequence);
 	TestNamedObjectAddConstructors(); //This is only important if an object is being loaded.
 
-	pNamed1 = ONMalloc<CTestNamedObject>("Frank", 1);
+	pNamed1 = OPNMalloc<CTestNamedObject>("Frank", 1);
 
-	pNamed2 = ONMalloc<CTestNamedObject>("Zappa", 2);
+	pNamed2 = OPNMalloc<CTestNamedObject>("Zappa", 2);
 	pNamed2->mpNamedTest1 = pNamed1;
 
-	pNamed3 = OMalloc<CTestNamedObject>(3);
+	pNamed3 = OPMalloc<CTestNamedObject>(3);
 	pNamed3->mpNamedTest1 = pNamed1;
 	pNamed3->mpNamedTest2 = pNamed2;
 	oiNamed3 = pNamed3->GetIndex();
@@ -157,7 +157,7 @@ void TestNamedOjectKill(void)
 
 	ObjectsInit();
 
-	pNamedObject = ONMalloc<CTestNamedObject>("This is my Name", 7);
+	pNamedObject = OPNMalloc<CTestNamedObject>("This is my Name", 7);
 
 
 	//Trying to test that FreeIdentifiers is called and that mon is freed.
@@ -193,10 +193,10 @@ void TestNamedOjectReuse(EIndexWriteThrough eWriteThrough)
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 
-	pNamed1 = ONMalloc<CTestNamedObject>("Sister Two", 1);
+	pNamed1 = OPNMalloc<CTestNamedObject>("Sister Two", 1);
 	AssertLong(1, pNamed1.GetIndex());
 
-	pNamed2 = ONMalloc<CTestNamedObject>("Office Block", 2);
+	pNamed2 = OPNMalloc<CTestNamedObject>("Office Block", 2);
 	pNamed2->mpNamedTest1 = pNamed1;
 
 	pRoot = ORoot();
@@ -230,7 +230,7 @@ void TestNamedOjectReuse(EIndexWriteThrough eWriteThrough)
 	AssertLong(1, pNamed1.GetIndex());
 
 	sLogConfig = gcLogger.SetSilent();
-	pNamed3 = ONMalloc<CTestNamedObject>("Sister Two", 3);
+	pNamed3 = OPNMalloc<CTestNamedObject>("Sister Two", 3);
 	gcLogger.SetConfig(&sLogConfig);
 
 	AssertTrue(pNamed3.IsNull());
@@ -249,7 +249,7 @@ void TestNamedOjectReuse(EIndexWriteThrough eWriteThrough)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// ONMallocNoI names the object it allocates and leaves it to be Init'd.
+// OPNMallocNoI names the object it allocates and leaves it to be Init'd.
 // Names are const: a literal is passed as is.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -260,7 +260,7 @@ void TestNamedObjectAllocateNotInitialised(void)
 		Ptr<CTestNamedObject>	pLate;
 		CPointer				pFound;
 
-		pLate = ONMallocNoI<CTestNamedObject>("Late");
+		pLate = OPNMallocNoI<CTestNamedObject>("Late");
 		AssertTrue(pLate.IsNotNull());
 		AssertString("Late", pLate.GetName());
 		AssertFalse(pLate->IsInitialised());

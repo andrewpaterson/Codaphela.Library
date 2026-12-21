@@ -59,7 +59,7 @@ public:
 //With a preview (AddPreview) the selected result's code is shown under the results: whoever hears the selected event,
 //called as another result is selected or the results are found again, fills it (GetPreview, GetSelectedItem).
 //
-//It is shown in its own window, without buttons.  A Go to dialog is an object: make it with OMalloc and keep it in the
+//It is shown in its own window, without buttons.  A Go to dialog is an object: make it with OTMalloc and keep it in the
 //root, or an object that is, while it's shown.
 class CGoToDialog : public CObject
 {

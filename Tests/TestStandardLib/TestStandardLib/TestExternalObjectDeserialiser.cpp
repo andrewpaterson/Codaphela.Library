@@ -264,9 +264,9 @@ Ptr<CTestSaveableObject2> TestExternalObjectDeserialiserBuildGraph(void)
 	Ptr<CTestSaveableObject1>	pShared;
 	Ptr<CString>				pBlack;
 
-	pStart = ONMalloc<CTestSaveableObject2>("Ext/Start", "Battery");
-	pShared = ONMalloc<CTestSaveableObject1>("Ext/Shared");
-	pBlack = OMalloc<CString>("Black");
+	pStart = OPNMalloc<CTestSaveableObject2>("Ext/Start", "Battery");
+	pShared = OPNMalloc<CTestSaveableObject1>("Ext/Shared");
+	pBlack = OPMalloc<CString>("Black");
 
 	pShared->miInt = 89;
 	pShared->mszString.Set("Shared");
@@ -755,7 +755,7 @@ void TestExternalObjectDeserialiserIntoCodabase(bool bChunked)
 		pRoot = ORoot();
 		for (i = 0; i < 10; i++)
 		{
-			pString = OMalloc<CString>("Already here ");
+			pString = OPMalloc<CString>("Already here ");
 			pString->Append((int)i);
 			pRoot->Add(pString);
 			aoiAlreadyHere[i] = pString->GetIndex();
@@ -856,8 +856,8 @@ void TestExternalObjectDeserialiserReplacesInCodabase(void)
 		Ptr<CTestSaveableObject1>	pShared;
 
 		//Made before the root, so the holder has the first index (1): loading Shared makes it hollow.
-		pHolder = ONMalloc<CTestSaveableObject2>("Ext/Holder", "Holder");
-		pShared = ONMalloc<CTestSaveableObject1>("Ext/Shared");
+		pHolder = OPNMalloc<CTestSaveableObject2>("Ext/Holder", "Holder");
+		pShared = OPNMalloc<CTestSaveableObject1>("Ext/Shared");
 		pShared->miInt = 1;
 		pShared->mszString.Set("Old");
 		pHolder->mp1 = pShared;
@@ -932,8 +932,8 @@ void TestExternalObjectDeserialiserEmbedded(void)
 		Ptr<CEmbeddedContainer>	pContainer;
 		Ptr<CEmbeddedContainer>	pOther;
 
-		pContainer = ONMalloc<CEmbeddedContainer>("Ext/Container");
-		pOther = OMalloc<CEmbeddedContainer>();
+		pContainer = OPNMalloc<CEmbeddedContainer>("Ext/Container");
+		pOther = OPMalloc<CEmbeddedContainer>();
 		pContainer->mi = 1;
 		pOther->mi = 2;
 		pContainer->mcOne.miAmANumber = 11;
@@ -1123,15 +1123,15 @@ void TestExternalObjectDeserialiserBig(bool bChunked, size uiNumObjects)
 
 		//The objects are in the array in another order than they were made in (their indices' order), so they're
 		//found in an order that isn't smallest index first.
-		pCreated = OMalloc<CArrayObject>();
+		pCreated = OPMalloc<CArrayObject>();
 		ORoot()->Add(pCreated);
 		for (i = 0; i < uiNumObjects; i++)
 		{
-			pObject = OMalloc<CTestSaveableObject1>();
+			pObject = OPMalloc<CTestSaveableObject1>();
 			pCreated->Add(pObject);
 		}
 
-		pArray = ONMalloc<CArrayObject>("Ext/Big");
+		pArray = OPNMalloc<CArrayObject>("Ext/Big");
 		ORoot()->Add(pArray);
 		for (i = 0; i < uiNumObjects; i++)
 		{
@@ -1176,7 +1176,7 @@ void TestExternalObjectDeserialiserBig(bool bChunked, size uiNumObjects)
 		Ptr<CString>		pString;
 
 		//Something already in the database, so the new indices aren't the old ones.
-		pString = OMalloc<CString>("First");
+		pString = OPMalloc<CString>("First");
 		ORoot()->Add(pString);
 		oiFirstNew = pString->GetIndex() + 1;
 
@@ -1274,8 +1274,8 @@ void TestExternalObjectDeserialiserInternalEmbeddedIndex(void)
 		Ptr<CTestSaveableObject1>	pExisting;
 		CBaseObject*				pcHollow;
 
-		pFrom = OMalloc<CTestSaveableObject1>();
-		pExisting = OMalloc<CTestSaveableObject1>();
+		pFrom = OPMalloc<CTestSaveableObject1>();
+		pExisting = OPMalloc<CTestSaveableObject1>();
 		cDeserialiser.Init(&gcObjects, NULL, gcObjects.GetMemory());
 
 		//Not in memory, and a hollow with one embedded object has no embedded object 1.
@@ -1354,7 +1354,7 @@ void TestExternalObjectDeserialiserBadLoad(void)
 	{
 		Ptr<CTestBadLoadObject>	pBad;
 
-		pBad = ONMalloc<CTestBadLoadObject>("Ext/Bad", 5, 6);
+		pBad = OPNMalloc<CTestBadLoadObject>("Ext/Bad", 5, 6);
 		cWriter.Init(EXTERNAL_FILES_DIRECTORY, "");
 		cSerialiser.Init(&cWriter);
 		AssertTrue(cSerialiser.Write(&pBad));
@@ -1464,7 +1464,7 @@ void TestExternalObjectDeserialiserWriteFailsEnds(void)
 	{
 		Ptr<CTestSaveableObject2>	pObject;
 
-		pObject = ONMalloc<CTestSaveableObject2>("Unwritable", "One");
+		pObject = OPNMalloc<CTestSaveableObject2>("Unwritable", "One");
 		cWriter.Init(EXTERNAL_FILES_DIRECTORY);
 		cSerialiser.Init(&cWriter);
 		sLogConfig = gcLogger.SetSilent();

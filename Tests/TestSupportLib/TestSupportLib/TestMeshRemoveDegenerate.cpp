@@ -36,7 +36,7 @@ static Ptr<CMesh> TestMeshRemoveDegenerateMesh(void)
 	SMeshNormalFace*	psNormalFace;
 	int					k;
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	pMesh->mcNormals.mbInUse = true;
 	pMesh->mcColours.mbInUse = true;
 	pMesh->mcColours.mcColours.Add(0xFF111111);
@@ -242,11 +242,11 @@ void TestMeshRemoveDegenerateKeepsDetails(void)
 	int							k;
 
 	Float4x4Identity(&sMatrix);
-	pSkeleton = OMalloc<CSkeleton>();
+	pSkeleton = OPMalloc<CSkeleton>();
 	pSkeleton->AddBone("Root", NULL, &sMatrix);
 	pSkeleton->AddBone("Arm", pSkeleton->mapBones.Get(0), &sMatrix);
-	pUnused = OMalloc<CMaterial>();
-	pUsed = OMalloc<CMaterial>();
+	pUnused = OPMalloc<CMaterial>();
+	pUsed = OPMalloc<CMaterial>();
 
 	pSource = TestMeshRemoveDegenerateMesh();
 	TestMeshRemoveDegenerateAddDetails(&pSource, pSkeleton, pUnused, pUsed);
@@ -317,7 +317,7 @@ void TestMeshRemoveDegenerateNothingToDo(void)
 	Ptr<CMesh>					pMesh;
 	Ptr<CMeshRemoveDegenerate>	pRemove;
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	pMesh->AddCorner(0, 0, 0);
 	pMesh->AddCorner(100, 0, 0);
 	pMesh->AddCorner(50, 0.000001f, 0);

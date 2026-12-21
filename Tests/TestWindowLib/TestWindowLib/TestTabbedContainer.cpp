@@ -78,7 +78,7 @@ Ptr<CCanvas> CreateTabbedPage(Ptr<CWindow> pWindow)
 {
 	Ptr<CCanvas>	pPage;
 
-	pPage = OMalloc<CCanvas>(pWindow, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x1E, 0x1F, 0x22)));
+	pPage = OTMalloc<CCanvas>(pWindow, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x1E, 0x1F, 0x22)));
 	pPage->SetAlignment(CSH_Stretch, CSV_Stretch);
 	return pPage;
 }
@@ -112,12 +112,12 @@ void TestTabbedContainerTabs(void)
 		SInt32Vec2					sNoWidth;
 		CTestTabbedContainerListener	cListener;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 240, 100, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Tabbed Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 240, 100, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Tabbed Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont());
-		pTabbed = OMalloc<CTabbedContainer>(pTestWindow, pTheme);
+		pTabbed = OTMalloc<CTabbedContainer>(pTestWindow, pTheme);
 		pTestWindow->SetContainer(pTabbed);
 		pInput = CreateTabbedPage(pTestWindow);
 		pEditor = CreateTabbedPage(pTestWindow);
@@ -300,13 +300,13 @@ void TestTabbedContainerLookRedrawn(void)
 		CInt32Rect					cInputTab;
 		CInt32Rect					cEditorTab;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 240, 100, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Tabbed Window", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour(0.0f, 0.0f, 0.0f)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 240, 100, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Tabbed Window", &pNativeFactory, pTick, OTMalloc<CClearCanvasDraw>(Set32BitColour(0.0f, 0.0f, 0.0f)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTestWindow->SetPartialRedraw(true);
 
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont());
-		pTabbed = OMalloc<CTabbedContainer>(pTestWindow, pTheme);
+		pTabbed = OTMalloc<CTabbedContainer>(pTestWindow, pTheme);
 		pTestWindow->SetContainer(pTabbed);
 		pInputTab = pTabbed->AddTab("Input", CreateTabbedPage(pTestWindow));
 		pEditorTab = pTabbed->AddTab("Editor", CreateTabbedPage(pTestWindow));

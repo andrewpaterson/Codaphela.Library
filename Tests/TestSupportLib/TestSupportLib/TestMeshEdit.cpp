@@ -43,7 +43,7 @@ static Ptr<CMeshEditor> MakeTestMeshEditGrid(void)
 	int					iFace;
 	int					k;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pcMesh = &pEditor->mpMesh;
 	pcMesh->mcNormals.mbInUse = true;
 	pcMesh->mcColours.mbInUse = true;
@@ -340,7 +340,7 @@ void TestMeshEditRemoveSplitsPolygon(void)
 	CArrayInt			aiCorners;
 	int					i;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pcMesh = &pEditor->mpMesh;
 	pEditor->AddCorner(0, 0, 0);
 	pEditor->AddCorner(2, 0, 0);
@@ -552,7 +552,7 @@ void TestMeshEditPositions(void)
 	SFloat32Vec3*		psNormal;
 	size				uiShape;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pcMesh = &pEditor->mpMesh;
 	pcMesh->mcNormals.mbInUse = true;
 	pEditor->AddCorner(0, 0, 0);

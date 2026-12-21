@@ -61,11 +61,11 @@ void TestMeshShapeEditorPrimitive(void)
 
 	sCentre.Init(1, -2, 3);
 	sZDirection.Init(0, 0, 1);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
-	pEditor->AddModifier<CMeshShapeEditor>(OMalloc<CSphere>(&sCentre, 2.0f), 0.1f, 1.0f);
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
+	pEditor->AddModifier<CMeshShapeEditor>(OPMalloc<CSphere>(&sCentre, 2.0f), 0.1f, 1.0f);
 	pMesh = pEditor->GetOutput();
 
-	pDirect = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pDirect = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pDirect->AddModifier<CMeshSphereEditor>(&sZDirection, &sCentre, 2.0f, MESH_SHAPE_SEGMENTS, MESH_SHAPE_SEGMENTS / 2);
 	pExpected = pDirect->GetOutput();
 
@@ -107,11 +107,11 @@ void TestMeshShapeEditorIsosurface(void)
 	sBox.Init(&sCentre, &asAxes[0], 1.5f, &asAxes[1], 1.5f, &asAxes[2], 0.8f);
 	sAxis.Init(0, 0, 1);
 	sStart.Init(0.1f, 0.05f, -0.5f);
-	pUnion = OMalloc<CShapeUnion>();
-	pUnion->Add(OMalloc<CBox>(&sBox));
-	pUnion->Add(OMalloc<CCylinder>(&sAxis, &sStart, 0.7f, 1.6f));
+	pUnion = OPMalloc<CShapeUnion>();
+	pUnion->Add(OPMalloc<CBox>(&sBox));
+	pUnion->Add(OPMalloc<CCylinder>(&sAxis, &sStart, 0.7f, 1.6f));
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshShapeEditor>(pUnion, 0.0625f, 0.5f);
 	pMesh = pEditor->GetOutput();
 	AssertTrue(pMesh->NumFaces() > 1000);
@@ -147,12 +147,12 @@ void TestMeshShapeEditorParameters(void)
 	int						iFaces;
 	int						iFiner;
 
-	pUnion = OMalloc<CShapeUnion>();
+	pUnion = OPMalloc<CShapeUnion>();
 	sCentre.Init(-0.5f, 0.0f, 0.0f);
-	pUnion->Add(OMalloc<CSphere>(&sCentre, 1.0f));
+	pUnion->Add(OPMalloc<CSphere>(&sCentre, 1.0f));
 	sCentre.Init(0.6f, 0.1f, 0.0f);
-	pUnion->Add(OMalloc<CSphere>(&sCentre, 0.8f));
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pUnion->Add(OPMalloc<CSphere>(&sCentre, 0.8f));
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pShapeEditor = pEditor->AddModifier<CMeshShapeEditor>(pUnion, 0.1f, 0.8f);
 
 	AssertInt(4, pShapeEditor->NumParameters());
@@ -218,8 +218,8 @@ void TestMeshShapeEditorHoldsShape(void)
 	SFloat32Plane		sPlane;
 
 	sCentre.Init(1, -2, 3);
-	pSphere = OMalloc<CSphere>(&sCentre, 2.0f);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pSphere = OPMalloc<CSphere>(&sCentre, 2.0f);
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshShapeEditor>(pSphere, 0.1f, 1.0f);
 	pMesh = pEditor->GetOutput();
 	AssertFloat(0.0f, FurthestMeshCornerFromSurface(&pMesh, &pSphere), 4);
@@ -238,8 +238,8 @@ void TestMeshShapeEditorHoldsShape(void)
 
 	sNormal.Init(0, 0, 1);
 	sPlane.Init(&sNormal, &sCentre);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
-	pEditor->AddModifier<CMeshShapeEditor>(OMalloc<CHalfSpace>(&sPlane), 0.1f, 1.0f);
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
+	pEditor->AddModifier<CMeshShapeEditor>(OPMalloc<CHalfSpace>(&sPlane), 0.1f, 1.0f);
 	AssertInt(0, pEditor->GetOutput()->NumFaces());
 }
 

@@ -65,15 +65,15 @@ void TestDescribedObjectWriteOne(const char* szFilename, bool bDescribed)
 
 	TestDescribedObjectBegin<CDescribedOne, CDescribedPartOne>();
 
-	pOne = ONMalloc<CDescribedOne>("Described");
+	pOne = OPNMalloc<CDescribedOne>("Described");
 	pOne->mcPart.miA = 11;
 	pOne->mcPart.mi32B = 12;
 	pOne->mcLostPart.mi = 13;
-	pOne->mcLostPart.mp = ONMalloc<CDescribedLeaf>("LostPartLeaf", 14);
+	pOne->mcLostPart.mp = OPNMalloc<CDescribedLeaf>("LostPartLeaf", 14);
 	pOne->mcLostPart.mf32 = 15.0f;
 	pOne->mcLostPart.msz.Set("lost part");
-	pOne->mpKept = ONMalloc<CDescribedLeaf>("KeptLeaf", 16);
-	pOne->mpLost = ONMalloc<CDescribedLeaf>("LostLeaf", 17);
+	pOne->mpKept = OPNMalloc<CDescribedLeaf>("KeptLeaf", 16);
+	pOne->mpLost = OPNMalloc<CDescribedLeaf>("LostLeaf", 17);
 	pOne->mi32Lost = 18;
 	pOne->mChanged = 19.0f;
 	pOne->miFirst = 20;
@@ -286,13 +286,13 @@ void TestDescribedObjectSameClass(const char* szName, bool bDescribed)
 	cFileUtil.MakeDir(TEST_DESCRIBED_OBJECT_DIRECTORY);
 
 	TestDescribedObjectBegin<CDescribedTwo, CDescribedPartTwo>();
-	pTwo = ONMalloc<CDescribedTwo>("Described");
+	pTwo = OPNMalloc<CDescribedTwo>("Described");
 	pTwo->mi32Gained = 31;
 	pTwo->mChanged = 32;
 	pTwo->mcPart.mi32B = 33;
 	pTwo->mcPart.miA = 34;
 	pTwo->mcPart.miGained = 35;
-	pTwo->mpKept = ONMalloc<CDescribedLeaf>("KeptLeaf", 36);
+	pTwo->mpKept = OPNMalloc<CDescribedLeaf>("KeptLeaf", 36);
 	pTwo->miSecond = 37;
 	pTwo->miGained = 38;
 	pTwo->miFirst = 39;
@@ -432,7 +432,7 @@ void TestDescribedObjectDescriptions(void)
 	size						i;
 
 	TestDescribedObjectBegin<CDescribedOne, CDescribedPartOne>();
-	pOne = OMalloc<CDescribedOne>();
+	pOne = OPMalloc<CDescribedOne>();
 
 	cDescriptions.Init();
 	iIndex = cDescriptions.Add(&pOne);

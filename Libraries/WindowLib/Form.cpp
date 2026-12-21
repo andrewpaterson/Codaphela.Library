@@ -210,7 +210,7 @@ Ptr<CTextField> CForm::AddTextField(const char* szLabel, const char* szText)
 {
 	Ptr<CTextField>		pField;
 
-	pField = OMalloc<CTextField>(mpWindow, mpsLook->pcTheme, szText);
+	pField = OTMalloc<CTextField>(mpWindow, mpsLook->pcTheme, szText);
 	pField->SetColumns(10);
 	pField->SelectAll();
 	pField->SetAlignment(CSH_Stretch, CSV_Center);
@@ -228,7 +228,7 @@ Ptr<CCheckBox> CForm::AddCheckBox(const char* szLabel, bool bTicked)
 {
 	Ptr<CCheckBox>	pCheckBox;
 
-	pCheckBox = OMalloc<CCheckBox>(mpWindow, mpsLook->pcTheme, szLabel, bTicked);
+	pCheckBox = OTMalloc<CCheckBox>(mpWindow, mpsLook->pcTheme, szLabel, bTicked);
 	pCheckBox->SetAlignment(CSH_Left, CSV_Center);
 	AddRow("", pCheckBox);
 	return pCheckBox;
@@ -244,7 +244,7 @@ Ptr<CComboBox> CForm::AddComboBox(const char* szLabel, const char** aszItems, si
 	Ptr<CComboBox>	pCombo;
 	size			i;
 
-	pCombo = OMalloc<CComboBox>(mpWindow, mpsLook->pcTheme);
+	pCombo = OTMalloc<CComboBox>(mpWindow, mpsLook->pcTheme);
 	for (i = 0; i < uiNumItems; i++)
 	{
 		pCombo->AddItem(aszItems[i]);
@@ -269,11 +269,11 @@ void CForm::AddDivider(const char* szTitle)
 	Ptr<CCanvas>		pLine;
 	int32				iRow;
 
-	pDivider = OMalloc<CGridContainer>(mpWindow);
-	pTitle = OMalloc<CLabel>(mpWindow, mpsLook->pcDimFont, szTitle);
+	pDivider = OTMalloc<CGridContainer>(mpWindow);
+	pTitle = OTMalloc<CLabel>(mpWindow, mpsLook->pcDimFont, szTitle);
 	pTitle->SetDesiredSize(pTitle->GetRequiredSize().x + 8, -1);
 	pTitle->SetAlignment(CSH_Left, CSV_Center);
-	pLine = OMalloc<CCanvas>(mpWindow, OMalloc<CClearCanvasDraw>(mpsLook->pcTheme->GetColour(TC_DialogDivider)));
+	pLine = OTMalloc<CCanvas>(mpWindow, OTMalloc<CClearCanvasDraw>(mpsLook->pcTheme->GetColour(TC_DialogDivider)));
 	pLine->SetDesiredSize(-1, 1);
 	pLine->SetAlignment(CSH_Stretch, CSV_Center);
 	pDivider->AddComponent(pTitle, 0, 0);
@@ -315,11 +315,11 @@ Ptr<CLabel> CForm::CreateLabel(const char* szText, bool bDim)
 
 	if (bDim)
 	{
-		pLabel = OMalloc<CLabel>(mpWindow, mpsLook->pcDimFont, szText);
+		pLabel = OTMalloc<CLabel>(mpWindow, mpsLook->pcDimFont, szText);
 	}
 	else
 	{
-		pLabel = OMalloc<CLabel>(mpWindow, mpsLook->pcTheme->GetFont(), szText);
+		pLabel = OTMalloc<CLabel>(mpWindow, mpsLook->pcTheme->GetFont(), szText);
 	}
 	pLabel->SetAlignment(CSH_Left, CSV_Center);
 	return pLabel;
@@ -520,7 +520,7 @@ Ptr<CComponent> CForm::CreateGap(int32 iWidth, int32 iHeight)
 {
 	Ptr<CFillContainer>	pGap;
 
-	pGap = OMalloc<CFillContainer>(mpWindow);
+	pGap = OTMalloc<CFillContainer>(mpWindow);
 	pGap->SetDesiredSize(iWidth, iHeight);
 	return pGap;
 }

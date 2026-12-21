@@ -159,7 +159,7 @@ void CFindInFilesDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const ch
 	maScopeContents.Init();
 	maScopePages.Init();
 
-	OMallocHeld<CDialog>(mpDialog, pOwner, psLook, szTitle);
+	OTMallocHeld<CDialog>(mpDialog, pOwner, psLook, szTitle);
 	mpDialog->RemoveButtons();
 	mpDialog->SetResizable(GetMetric(TM_FindWidth) / 2, GetMetric(TM_FindHeight) / 2);
 	mpDialog->SetApprover(this, &CFindInFilesDialog::Approve);
@@ -316,49 +316,49 @@ Ptr<CComponent> CFindInFilesDialog::CreateBody(void)
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
 	pTheme = psLook->pcTheme;
-	pBody = OMalloc<CGridContainer>(pWindow);
+	pBody = OTMalloc<CGridContainer>(pWindow);
 
-	OMallocHeld<CTabbedContainer>(mpTabs, pWindow, pTheme);
+	OTMallocHeld<CTabbedContainer>(mpTabs, pWindow, pTheme);
 	mpTabs->SetAlignment(CSH_Stretch, CSV_Top);
 	pBody->AddComponent(mpTabs, 0, 0, 1, 1, 1, 0);
-	OMallocHeld<CGridContainer>(mpScopeRow, pWindow);
+	OTMallocHeld<CGridContainer>(mpScopeRow, pWindow);
 	mpScopeRow->SetAlignment(CSH_Stretch, CSV_Center);
 	mpScopeRow->SetInsets(GetMetric(TM_GoToGap), 0, GetMetric(TM_GoToGap), 0);
 	pBody->AddComponent(mpScopeRow, 0, 1, 1, 1, 1, 0);
 
 	//The text and, beside it, how it must match.
-	pFind = OMalloc<CGridContainer>(pWindow);
+	pFind = OTMalloc<CGridContainer>(pWindow);
 	pFind->SetAlignment(CSH_Stretch, CSV_Center);
-	OMallocHeld<CTextField>(mpField, pWindow, pTheme, "");
+	OTMallocHeld<CTextField>(mpField, pWindow, pTheme, "");
 	mpField->SetColumns(10);
 	mpField->SetAlignment(CSH_Stretch, CSV_Center);
 	pFind->AddComponent(mpField, 0, 0, 1, 1, 1, 0);
 	pFind->AddGap(1, 0, GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
-	OMallocHeld<CCheckBox>(mpMatchCase, pWindow, pTheme, "Match case", false);
+	OTMallocHeld<CCheckBox>(mpMatchCase, pWindow, pTheme, "Match case", false);
 	mpMatchCase->SetAlignment(CSH_Left, CSV_Center);
 	pFind->AddComponent(mpMatchCase, 2, 0);
 	pFind->AddGap(3, 0, GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
-	OMallocHeld<CCheckBox>(mpWholeWords, pWindow, pTheme, "Words", false);
+	OTMallocHeld<CCheckBox>(mpWholeWords, pWindow, pTheme, "Words", false);
 	mpWholeWords->SetAlignment(CSH_Left, CSV_Center);
 	pFind->AddComponent(mpWholeWords, 4, 0);
 	pFind->AddGap(5, 0, GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
-	OMallocHeld<CCheckBox>(mpRegex, pWindow, pTheme, "Regex", false);
+	OTMallocHeld<CCheckBox>(mpRegex, pWindow, pTheme, "Regex", false);
 	mpRegex->SetAlignment(CSH_Left, CSV_Center);
 	pFind->AddComponent(mpRegex, 6, 0);
 
 	//Which files, and in a dialog that replaces, with what (SetReplacing puts that row in).
-	OMallocHeld<CForm>(mpMaskRow, pWindow, psLook);
+	OTMallocHeld<CForm>(mpMaskRow, pWindow, psLook);
 	mpMaskRow->SetAlignment(CSH_Stretch, CSV_Center);
 	mpMaskRow->SetInsets(GetMetric(TM_GoToGap) / 2, 0, 0, 0);
-	OMallocHeld<CTextField>(mpFileMask, pWindow, pTheme, "");
+	OTMallocHeld<CTextField>(mpFileMask, pWindow, pTheme, "");
 	mpFileMask->SetColumns(16);
 	mpFileMask->SetAlignment(CSH_Left, CSV_Center);
 	mpMaskRow->AddRow("File mask:", mpFileMask);
-	OMallocHeld<CTextField>(mpReplace, pWindow, pTheme, "");
+	OTMallocHeld<CTextField>(mpReplace, pWindow, pTheme, "");
 	mpReplace->SetColumns(10);
 	mpReplace->SetAlignment(CSH_Stretch, CSV_Center);
 
-	pOptions = OMalloc<CGridContainer>(pWindow);
+	pOptions = OTMalloc<CGridContainer>(pWindow);
 	pOptions->SetAlignment(CSH_Stretch, CSV_Center);
 	pOptions->AddComponent(pFind, 0, 0, 1, 1, 1, 0);
 	pOptions->AddComponent(mpMaskRow, 0, 1, 1, 1, 1, 0);
@@ -367,12 +367,12 @@ Ptr<CComponent> CFindInFilesDialog::CreateBody(void)
 
 	//The results, never scrolled sideways: a row is as wide as the view and shares it between its parts.
 	sInsets.Init(4, 0);
-	OMallocHeld<CListContainer>(mpList, pWindow, pTheme);
-	mpList->SetHighlightDraws(OMalloc<CRoundedBoxCanvasDraw>(pTheme->GetColour(TC_ListSelected), 4, &sInsets), OMalloc<CRoundedBoxCanvasDraw>(pTheme->GetColour(TC_ListHover), 4, &sInsets));
+	OTMallocHeld<CListContainer>(mpList, pWindow, pTheme);
+	mpList->SetHighlightDraws(OTMalloc<CRoundedBoxCanvasDraw>(pTheme->GetColour(TC_ListSelected), 4, &sInsets), OTMalloc<CRoundedBoxCanvasDraw>(pTheme->GetColour(TC_ListHover), 4, &sInsets));
 	mpList->SetAlignment(CSH_Stretch, CSV_Top);
 	mpList->SetDoubleClickActivates(true);
 	mpList->SetWrapAround(true);
-	OMallocHeld<CScrollPane>(mpScrollPane, pWindow, pTheme);
+	OTMallocHeld<CScrollPane>(mpScrollPane, pWindow, pTheme);
 	mpScrollPane->SetPolicy(SBO_Horizontal, SPP_Never);
 	mpScrollPane->SetContent(mpList);
 	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
@@ -380,20 +380,20 @@ Ptr<CComponent> CFindInFilesDialog::CreateBody(void)
 	pBody->AddGap(0, 5, GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
 
 	//The selected result's file, and its code.
-	OMallocHeld<CCodePreview>(mpPreview, pWindow, pTheme, psLook->pcDimFont, mpCodeFamily);
+	OTMallocHeld<CCodePreview>(mpPreview, pWindow, pTheme, psLook->pcDimFont, mpCodeFamily);
 	mpPreview->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pBody->AddComponent(mpPreview, 0, 6, 1, 1, 1, 1);
 	pBody->AddGap(0, 7, GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
 
 	//How many were found, Open in Find Window and, in a dialog that replaces, Replace All before it (SetReplacing).
-	OMallocHeld<CGridContainer>(mpBottom, pWindow);
+	OTMallocHeld<CGridContainer>(mpBottom, pWindow);
 	mpBottom->SetAlignment(CSH_Stretch, CSV_Center);
-	OMallocHeld<CLabel>(mpStatus, pWindow, psLook->pcDimFont, " ");
+	OTMallocHeld<CLabel>(mpStatus, pWindow, psLook->pcDimFont, " ");
 	mpStatus->SetAlignment(CSH_Left, CSV_Center);
 	mpBottom->AddComponent(mpStatus, 0, 0, 1, 1, 1, 0);
-	OMallocHeld<CButton>(mpReplaceAll, pWindow, pTheme, "Replace All");
+	OTMallocHeld<CButton>(mpReplaceAll, pWindow, pTheme, "Replace All");
 	mpReplaceAll->SetAlignment(CSH_Right, CSV_Center);
-	OMallocHeld<CButton>(mpFindWindow, pWindow, pTheme, "Open in Find Window");
+	OTMallocHeld<CButton>(mpFindWindow, pWindow, pTheme, "Open in Find Window");
 	mpFindWindow->SetAlignment(CSH_Right, CSV_Center);
 	mpBottom->AddComponent(mpFindWindow, 3, 0);
 	pBody->AddComponent(mpBottom, 0, 8, 1, 1, 1, 0);
@@ -412,7 +412,7 @@ size CFindInFilesDialog::AddScopePage(const char* szName, Ptr<CComponent> pConte
 	Ptr<CFillContainer>	pPage;
 
 	//The tabs' own pages are empty: the scopes share what is under them, and the chosen one's content is shown there.
-	pPage = OMalloc<CFillContainer>(mpDialog->GetWindow());
+	pPage = OTMalloc<CFillContainer>(mpDialog->GetWindow());
 	pPage->SetDesiredSize(1, 0);
 	maScopeContents.Add(pContent);
 	maScopePages.Add(pPage);
@@ -454,7 +454,7 @@ size CFindInFilesDialog::AddScope(const char* szName, const char* szDescription)
 {
 	Ptr<CLabel>	pLabel;
 
-	pLabel = OMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcDimFont, szDescription);
+	pLabel = OTMalloc<CLabel>(mpDialog->GetWindow(), mpDialog->GetLook()->pcDimFont, szDescription);
 	pLabel->SetAlignment(CSH_Left, CSV_Center);
 	return AddScopePage(szName, pLabel);
 }
@@ -474,7 +474,7 @@ size CFindInFilesDialog::AddDirectoryScope(const char* szName, const char* szDir
 	{
 		mpDirectory->GetChangeEvent()->Remove(this);
 	}
-	OMallocHeld<CTextField>(mpDirectory, mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, szDirectory);
+	OTMallocHeld<CTextField>(mpDirectory, mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, szDirectory);
 	mpDirectory->SetColumns(10);
 	mpDirectory->SetAlignment(CSH_Stretch, CSV_Center);
 	mpDirectory->GetChangeEvent()->Add(this, &CFindInFilesDialog::Search);
@@ -484,10 +484,10 @@ size CFindInFilesDialog::AddDirectoryScope(const char* szName, const char* szDir
 	{
 		mpBrowse->GetClickEvent()->Remove(this);
 	}
-	OMallocHeld<CButton>(mpBrowse, mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, "...");
+	OTMallocHeld<CButton>(mpBrowse, mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, "...");
 	mpBrowse->SetAlignment(CSH_Right, CSV_Center);
 	mpBrowse->GetClickEvent()->Add(this, &CFindInFilesDialog::BrowseClicked);
-	pRow = OMalloc<CGridContainer>(mpDialog->GetWindow());
+	pRow = OTMalloc<CGridContainer>(mpDialog->GetWindow());
 	pRow->SetAlignment(CSH_Stretch, CSV_Center);
 	pRow->AddComponent(mpDirectory, 0, 0, 1, 1, 1, 0);
 	pRow->AddGap(1, 0, GetMetric(TM_GoToGap), GetMetric(TM_GoToGap));
@@ -860,23 +860,23 @@ void CFindInFilesDialog::AddRow(SFindInFilesItem* psItem)
 	pWindow = mpDialog->GetWindow();
 	iGap = GetMetric(TM_GoToGap);
 
-	pLine = OMalloc<CFillContainer>(pWindow);
+	pLine = OTMalloc<CFillContainer>(pWindow);
 	pLine->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pLine->AddComponent(CreateLine(psItem, &iLineWidth));
 
-	pGap = OMalloc<CFillContainer>(pWindow);
+	pGap = OTMalloc<CFillContainer>(pWindow);
 	pGap->SetDesiredSize(iGap * 2, 0);
-	pSpace = OMalloc<CFillContainer>(pWindow);
+	pSpace = OTMalloc<CFillContainer>(pWindow);
 	pSpace->SetDesiredSize(0, 0);
 	pSpace->SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	pLocation = OMalloc<CLabel>(pWindow, mpDialog->GetLook()->pcDimFont, psItem->szLocation.Text());
+	pLocation = OTMalloc<CLabel>(pWindow, mpDialog->GetLook()->pcDimFont, psItem->szLocation.Text());
 	pLocation->SetAlignment(CSH_Right, CSV_Center);
-	pWhere = OMalloc<CFillContainer>(pWindow);
+	pWhere = OTMalloc<CFillContainer>(pWindow);
 	pWhere->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pWhere->AddComponent(pLocation);
 
-	pRow = OMalloc<CGridContainer>(pWindow);
+	pRow = OTMalloc<CGridContainer>(pWindow);
 	pRow->SetAlignment(CSH_Stretch, CSV_Center);
 	pRow->SetInsets(0, iGap * 2, 0, iGap);
 	pRow->AddComponent(pLine, 0, 0);
@@ -911,7 +911,7 @@ Ptr<CComponent> CFindInFilesDialog::CreateLine(SFindInFilesItem* psItem, int32* 
 
 	pWindow = mpDialog->GetWindow();
 	pFont = mpDialog->GetLook()->pcTheme->GetFont();
-	pLine = OMalloc<CGridContainer>(pWindow);
+	pLine = OTMalloc<CGridContainer>(pWindow);
 	pLine->SetAlignment(CSH_Left, CSV_Center);
 
 	auiEnds[0] = psItem->uiMatchStart;
@@ -927,7 +927,7 @@ Ptr<CComponent> CFindInFilesDialog::CreateLine(SFindInFilesItem* psItem, int32* 
 		{
 			szPiece.Init();
 			szPiece.AppendSubString(psItem->szText.Text(), uiStart, auiEnds[i]);
-			pLabel = OMalloc<CLabel>(pWindow, ((i == 1) && mpMatchFont.IsNotNull()) ? mpMatchFont : pFont, szPiece.Text());
+			pLabel = OTMalloc<CLabel>(pWindow, ((i == 1) && mpMatchFont.IsNotNull()) ? mpMatchFont : pFont, szPiece.Text());
 			szPiece.Kill();
 			pLabel->SetAlignment(CSH_Left, CSV_Center);
 			pLine->AddComponent(pLabel, iColumn, 0);

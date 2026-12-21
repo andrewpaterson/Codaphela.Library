@@ -100,7 +100,7 @@ static Ptr<CMesh> TestMeshSourceEditorMesh(ETestMeshShape eShape, int iCopies, i
 	CMeshEditor	cEditor;
 	int			i;
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	cEditor.Init(pMesh);
 	for (i = 0; i < iCopies; i++)
 	{
@@ -378,7 +378,7 @@ void TestMeshSourceStackKeepsDetails(void)
 	SMeshNormalFace*	psNormalFace;
 	int					iNormal;
 
-	pSource = OMalloc<CMesh>();
+	pSource = OPMalloc<CMesh>();
 	pSource->mcNormals.mbInUse = true;
 	pSource->mcColours.mbInUse = true;
 	pSource->mcColours.mcColours.Add(0xFF112233);
@@ -416,13 +416,13 @@ void TestMeshSourceStackKeepsDetails(void)
 	cStack.Kill();
 
 	//Materials stay on the mesh's own faces, and the shape's have none.
-	pSource = OMalloc<CMesh>();
+	pSource = OPMalloc<CMesh>();
 	pSource->mcMaterials.mbInUse = true;
 	pSource->AddCorner(0, 0, 0);
 	pSource->AddCorner(1, 0, 0);
 	pSource->AddCorner(0, 1, 0);
 	pSource->AddFace(0, 1, 2);
-	pSource->mcMaterials.mapMaterials.Add(OMalloc<CMaterial>());
+	pSource->mcMaterials.mapMaterials.Add(OPMalloc<CMaterial>());
 	pSource->mcMaterials.mcFaces.SetValue(0, 0);
 	cStack.Init(pSource);
 	TestMeshSourceAddShape(&cStack, TMS_Disc);

@@ -124,7 +124,7 @@ static Ptr<CMeshEditor> TestVirtualFramePlane(Ptr<CScene> pScene, Ptr<CSolidText
 	sX.Init(2, 0, 0);
 	sY.Init(0, 2, 0);
 	sStart.Init(-1, -1, 0.125f);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshPlaneEditor>(&sX, &sY, &sStart, 4, 4);
 	pEditor->AddModifier<CMeshUnwrap>(256.0f);
 	if (bBake)
@@ -132,12 +132,12 @@ static Ptr<CMeshEditor> TestVirtualFramePlane(Ptr<CScene> pScene, Ptr<CSolidText
 		pEditor->AddModifier<CMeshBake>(pTexture);
 	}
 
-	pConnection = OMalloc<CConnection>();
+	pConnection = OPMalloc<CConnection>();
 	pConnection->msWorldMatrix.Identity();
 	pConnection->msLocalMatrix.Identity();
-	pInstanceMesh = OMalloc<CInstanceMesh>(pEditor);
+	pInstanceMesh = OPMalloc<CInstanceMesh>(pEditor);
 	pInstanceMesh->mapConnections.Add(pConnection);
-	pInstance = OMalloc<CInstance>();
+	pInstance = OPMalloc<CInstance>();
 	pInstance->mapConnections.Add(pConnection);
 	pInstance->mapMeshes.Add(pInstanceMesh);
 	pScene->mapInstances.Add(pInstance);
@@ -159,18 +159,18 @@ static Ptr<CScene> TestVirtualFrameScene(Ptr<CSolidTexture> pTexture, bool bVirt
 	Ptr<CMeshEditor>		pEditor;
 	Ptr<CVirtualTexture>	pVirtual;
 
-	pScene = OMalloc<CScene>();
-	pCamera = OMalloc<CCamera>();
+	pScene = OPMalloc<CScene>();
+	pCamera = OPMalloc<CCamera>();
 	pCamera->meCameraType = CAT_Perspective;
 	pCamera->mfFOV = 3.14159265f / 2.0f;
 	pCamera->mfNear = 0.1f;
 	pCamera->mfFar = 10.0f;
-	pCamera->mpConnection = OMalloc<CConnection>();
+	pCamera->mpConnection = OPMalloc<CConnection>();
 	Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.0f, 1.5f);
 	pCamera->mpConnection->msLocalMatrix = pCamera->mpConnection->msWorldMatrix;
 	pScene->mapCameras.Add(pCamera);
 
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->meType = LT_Ambient;
 	pLight->mfIntensity = 1.0f;
 	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
@@ -179,7 +179,7 @@ static Ptr<CScene> TestVirtualFrameScene(Ptr<CSolidTexture> pTexture, bool bVirt
 	pEditor = TestVirtualFramePlane(pScene, pTexture, !bVirtual);
 	if (bVirtual)
 	{
-		pVirtual = ONMalloc<CVirtualTexture>("TestFrame/Virtual");
+		pVirtual = OPNMalloc<CVirtualTexture>("TestFrame/Virtual");
 		pVirtual->Add(pEditor, pTexture);
 		AssertTrue(pVirtual->Layout());
 		pScene->mpVirtualTexture = pVirtual;
@@ -258,7 +258,7 @@ void TestRasterFrameVirtualAsImages(void)
 
 	puiVirtual = (uint32*)malloc(TEST_VIRTUAL_FRAME_SIZE * TEST_VIRTUAL_FRAME_SIZE * sizeof(uint32));
 	puiImages = (uint32*)malloc(TEST_VIRTUAL_FRAME_SIZE * TEST_VIRTUAL_FRAME_SIZE * sizeof(uint32));
-	pChecker = OMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)30, (uint8)60, (uint8)90), Set32BitColour((uint8)230, (uint8)200, (uint8)150));
+	pChecker = OPMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)30, (uint8)60, (uint8)90), Set32BitColour((uint8)230, (uint8)200, (uint8)150));
 
 	cFactory.Init(1000);
 	cRasteriser.Init();
@@ -266,7 +266,7 @@ void TestRasterFrameVirtualAsImages(void)
 	pRenderer = cFactory.CreateRenderer(LT_Persistent);
 	pRenderer->SetBumps(REB_None);
 	pScene = TestVirtualFrameScene(&pChecker, true);
-	pFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
+	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
 
 	cTarget.Clear(TEST_VIRTUAL_FRAME_BACKGROUND);
 	pFrame->Draw(&cRasteriser, &cTarget);
@@ -293,7 +293,7 @@ void TestRasterFrameVirtualAsImages(void)
 	cTarget.Init(puiImages, TEST_VIRTUAL_FRAME_SIZE, TEST_VIRTUAL_FRAME_SIZE, TEST_VIRTUAL_FRAME_SIZE);
 	cTarget.Clear(TEST_VIRTUAL_FRAME_BACKGROUND);
 	pScene = TestVirtualFrameScene(&pChecker, false);
-	pFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
+	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
 	pFrame->Draw(&cRasteriser, &cTarget);
 	pFrame = NULL;
 	cTarget.Kill();
@@ -360,7 +360,7 @@ void TestRasterFrameVirtualMoving(void)
 	gcObjects.AddConstructor<CVirtualPage>();
 
 	puiPixels = (uint32*)malloc(TEST_VIRTUAL_FRAME_SIZE * TEST_VIRTUAL_FRAME_SIZE * sizeof(uint32));
-	pChecker = OMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)30, (uint8)60, (uint8)90), Set32BitColour((uint8)230, (uint8)200, (uint8)150));
+	pChecker = OPMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)30, (uint8)60, (uint8)90), Set32BitColour((uint8)230, (uint8)200, (uint8)150));
 	pScene = TestVirtualFrameScene(&pChecker, true);
 	pScene->mpVirtualTexture->mbStore = true;
 	ORoot()->Add(pScene);
@@ -370,7 +370,7 @@ void TestRasterFrameVirtualMoving(void)
 	cTarget.Init(puiPixels, TEST_VIRTUAL_FRAME_SIZE, TEST_VIRTUAL_FRAME_SIZE, TEST_VIRTUAL_FRAME_SIZE);
 	pRenderer = cFactory.CreateRenderer(LT_Persistent);
 	pRenderer->SetBumps(REB_None);
-	pFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
+	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
 	pFrame->SetVirtualCache(3, 2);
 	pEye = pScene->mapCameras.Get(0)->mpConnection;
 
@@ -448,7 +448,7 @@ static void TestVirtualFrameUntilDone(Ptr<CScene> pScene, uint32* puiPixels, CTe
 	cTarget.Init(puiPixels, TEST_VIRTUAL_FRAME_SIZE, TEST_VIRTUAL_FRAME_SIZE, TEST_VIRTUAL_FRAME_SIZE);
 	pRenderer = cFactory.CreateRenderer(LT_Persistent);
 	pRenderer->SetBumps(REB_None);
-	pFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
+	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
 	iQuiet = 0;
 	for (iFrame = 0; (iFrame < 2000) && (iQuiet < 3); iFrame++)
 	{
@@ -505,7 +505,7 @@ void TestRasterFrameVirtualBackground(void)
 
 	puiAtOnce = (uint32*)malloc(TEST_VIRTUAL_FRAME_SIZE * TEST_VIRTUAL_FRAME_SIZE * sizeof(uint32));
 	puiPixels = (uint32*)malloc(TEST_VIRTUAL_FRAME_SIZE * TEST_VIRTUAL_FRAME_SIZE * sizeof(uint32));
-	pChecker = OMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)30, (uint8)60, (uint8)90), Set32BitColour((uint8)230, (uint8)200, (uint8)150));
+	pChecker = OPMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)30, (uint8)60, (uint8)90), Set32BitColour((uint8)230, (uint8)200, (uint8)150));
 	TestVirtualFrameUntilDone(TestVirtualFrameScene(&pChecker, true), puiAtOnce, NULL, &iFrames);
 
 	//Held back: asked for, not waited for, put in the cache after.
@@ -517,7 +517,7 @@ void TestRasterFrameVirtualBackground(void)
 	cTarget.Init(puiPixels, TEST_VIRTUAL_FRAME_SIZE, TEST_VIRTUAL_FRAME_SIZE, TEST_VIRTUAL_FRAME_SIZE);
 	pRenderer = cFactory.CreateRenderer(LT_Persistent);
 	pRenderer->SetBumps(REB_None);
-	pFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
+	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
 	cTarget.Clear(TEST_VIRTUAL_FRAME_BACKGROUND);
 	pFrame->Draw(&cRasteriser, &cTarget);
 	AssertSize(1, pFrame->NumPagesLoaded());

@@ -50,8 +50,8 @@ void TestObjectFreeing(void)
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 
-	pTest1 = OMalloc<CTestObject>(&sFreedNotifier1);
-	pTest2 = OMalloc<CTestObject>(&sFreedNotifier2);
+	pTest1 = OPMalloc<CTestObject>(&sFreedNotifier1);
+	pTest2 = OPMalloc<CTestObject>(&sFreedNotifier2);
 
 	AssertNotNull(&pTest1);
 	AssertNotNull(&pTest2);

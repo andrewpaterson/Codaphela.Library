@@ -19,7 +19,7 @@ static Ptr<CMeshEditor> TestRenderSceneEditor(void)
 {
 	Ptr<CMeshEditor>	pEditor;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddCorner(0, 0, 0);
 	pEditor->AddCorner(1, 0, 0);
 	pEditor->AddCorner(0, 1, 0);
@@ -36,8 +36,8 @@ static void TestRenderSceneAddInstance(Ptr<CScene> pScene, Ptr<CMeshEditor> pEdi
 {
 	Ptr<CInstance>	pInstance;
 
-	pInstance = OMalloc<CInstance>();
-	pInstance->mapMeshes.Add(OMalloc<CInstanceMesh>(pEditor));
+	pInstance = OPMalloc<CInstance>();
+	pInstance->mapMeshes.Add(OPMalloc<CInstanceMesh>(pEditor));
 	pScene->mapInstances.Add(pInstance);
 }
 
@@ -58,11 +58,11 @@ void TestRenderSceneCreate(void)
 	Ptr<CRasterRenderMesh>	pMesh;
 
 	cFactory.Init(100);
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	pEditor = TestRenderSceneEditor();
 	TestRenderSceneAddInstance(pScene, pEditor);
 	TestRenderSceneAddInstance(pScene, pEditor);
-	pRenderScene = OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent));
+	pRenderScene = OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent));
 	AssertTrue(pRenderScene->GetMesh(pEditor).IsNull());
 
 	pRenderScene->Update();
@@ -101,10 +101,10 @@ void TestRenderSceneReplace(void)
 	SFloat32Vec3			sPosition;
 
 	cFactory.Init(100);
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	pEditor = TestRenderSceneEditor();
 	TestRenderSceneAddInstance(pScene, pEditor);
-	pRenderScene = OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent));
+	pRenderScene = OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent));
 	pRenderScene->Update();
 	pOld = pRenderScene->GetMesh(pEditor);
 
@@ -156,12 +156,12 @@ void TestRenderSceneUnused(void)
 	Ptr<CMeshEditor>		pGone;
 
 	cFactory.Init(100);
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	pKept = TestRenderSceneEditor();
 	pGone = TestRenderSceneEditor();
 	TestRenderSceneAddInstance(pScene, pKept);
 	TestRenderSceneAddInstance(pScene, pGone);
-	pRenderScene = OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent));
+	pRenderScene = OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent));
 	pRenderScene->Update();
 	AssertSize(2, pRenderScene->NumMeshes());
 
@@ -200,17 +200,17 @@ void TestRenderSceneMadeElsewhere(void)
 	Ptr<CRasterRenderMesh>	pMade;
 
 	cFactory.Init(100);
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	pEditor = TestRenderSceneEditor();
 	TestRenderSceneAddInstance(pScene, pEditor);
-	pRenderScene = OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent));
+	pRenderScene = OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent));
 	AssertTrue(pRenderScene->GetFactory() == &cFactory);
 
 	//Two triangles, cooked here as another thread would cook them.
 	pOther = TestRenderSceneEditor();
 	pOther->AddCorner(0, 0, 1);
 	pOther->AddFace(0, 1, 3);
-	pCooked = OMalloc<CCookedMesh>();
+	pCooked = OPMalloc<CCookedMesh>();
 	pCooked->Cook(&pOther->GetOutput());
 
 	pRenderScene->SetCooked(pEditor, pCooked);

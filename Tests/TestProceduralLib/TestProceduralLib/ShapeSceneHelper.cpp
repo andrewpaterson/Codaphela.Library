@@ -25,12 +25,12 @@ void ShapeSceneInstance(Ptr<CScene> pScene, Ptr<CMeshEditor> pEditor)
 	Ptr<CInstanceMesh>	pInstanceMesh;
 	Ptr<CConnection>	pConnection;
 
-	pConnection = OMalloc<CConnection>();
+	pConnection = OPMalloc<CConnection>();
 	pConnection->msWorldMatrix.Identity();
 	pConnection->msLocalMatrix.Identity();
-	pInstanceMesh = OMalloc<CInstanceMesh>(pEditor);
+	pInstanceMesh = OPMalloc<CInstanceMesh>(pEditor);
 	pInstanceMesh->mapConnections.Add(pConnection);
-	pInstance = OMalloc<CInstance>();
+	pInstance = OPMalloc<CInstance>();
 	pInstance->mapConnections.Add(pConnection);
 	pInstance->mapMeshes.Add(pInstanceMesh);
 	pScene->mapInstances.Add(pInstance);
@@ -47,7 +47,7 @@ void ShapeSceneAddTextured(Ptr<CScene> pScene, Ptr<CShape> pShape, Ptr<CSolidTex
 {
 	Ptr<CMeshEditor>	pEditor;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshShapeEditor>(pShape, 0.05f, 0.4f);
 	pEditor->AddModifier<CMeshShapeNormals>(pShape);
 	pEditor->AddModifier<CMeshUnwrap>(fTexelsPerUnit);
@@ -81,9 +81,9 @@ Ptr<CCamera> ShapeSceneCamera(SFloat32Vec3* psEye, SFloat32Vec3* psSceneUp)
 	sWorld.z.Init(sBack.x, sBack.y, sBack.z, 0.0f);
 	sWorld.pos.Init(psEye->x, psEye->y, psEye->z, 1.0f);
 
-	pCamera = OMalloc<CCamera>();
+	pCamera = OPMalloc<CCamera>();
 	pCamera->mfFOV = 3.14159265f / 3.0f;
-	pCamera->mpConnection = OMalloc<CConnection>();
+	pCamera->mpConnection = OPMalloc<CConnection>();
 	pCamera->mpConnection->msWorldMatrix = sWorld;
 	pCamera->mpConnection->msLocalMatrix = sWorld;
 	return pCamera;
@@ -113,7 +113,7 @@ size ShapeSceneDraw(Ptr<CScene> pScene, SFloat32Vec3* psEye, uint32* puiPixels, 
 
 	cFactory.Init(SHAPE_SCENE_SCALE);
 	cRasteriser.Init();
-	pFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), pCamera);
+	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), pCamera);
 
 	cTarget.Init(puiPixels, iWidth, iHeight, iWidth);
 	cTarget.Clear(0xFF000000);

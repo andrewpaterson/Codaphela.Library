@@ -45,7 +45,7 @@ Ptr<CWindowTheme> CreateMenuTestTheme(Ptr<CWindow> pWindow, Ptr<CFont> pFont)
 	pTheme = CreateTestTheme(pFont);
 	pWindow->HoldTheme(pTheme);
 	CJewelTheme::SetImages(pTheme, pWindow);
-	pTheme->SetMenuStyle(OMalloc<CMenuStyle>(pTheme));
+	pTheme->SetMenuStyle(OTMalloc<CMenuStyle>(pTheme));
 	return pTheme;
 }
 
@@ -114,7 +114,7 @@ Ptr<CFont> GenerateMenuFont(Ptr<CWindow> pWindow)
 	pImage = cFactory.Rasterise(LT_Transient, pDescription, &cColour);
 	AssertTrue(pImage.IsNotNull());
 	pImage = CImageColourConverter::ConvertColour(LT_Transient, pImage, pWindow->GetColourOrder());
-	pFont = OMalloc<CFont>(pDescription, pImage);
+	pFont = OPMalloc<CFont>(pDescription, pImage);
 	cColour.Kill();
 	cFactory.Kill();
 	cTrueTypeFont.Kill();
@@ -171,7 +171,7 @@ void CreateTestMenus(Ptr<CWindow> pWindow, STestMenus* psMenus)
 	psMenus->pStyle = psMenus->pTheme->GetMenuStyle();
 
 	//Made held by the bar and the File menu's item (CMenuBar::CreateMenu, CMenuContainer::AddSubMenu).
-	psMenus->pBar = OMalloc<CMenuBar>(pWindow, psMenus->pTheme);
+	psMenus->pBar = OTMalloc<CMenuBar>(pWindow, psMenus->pTheme);
 	psMenus->pFile = psMenus->pBar->CreateMenu("File");
 	psMenus->pFileItem = psMenus->pBar->GetItem(0);
 	psMenus->pFile->AddItem("New", ReadDarkForestCel("Pine.png", &cHelper));
@@ -190,11 +190,11 @@ void CreateTestMenus(Ptr<CWindow> pWindow, STestMenus* psMenus)
 	psMenus->pEdit->AddItem("Copy");
 	psMenus->pEdit->AddItem("Paste");
 
-	pGrid = OMalloc<CGridContainer>(pWindow);
+	pGrid = OTMalloc<CGridContainer>(pWindow);
 	pWindow->SetContainer(pGrid);
 	psMenus->pBar->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pGrid->AddComponent(psMenus->pBar, 0, 0, 1, 1, 1, 0);
-	psMenus->pBelow = OMalloc<CCanvas>(pWindow, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x1E, 0x1F, 0x22)));
+	psMenus->pBelow = OTMalloc<CCanvas>(pWindow, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x1E, 0x1F, 0x22)));
 	pGrid->AddComponent(psMenus->pBelow, 0, 1, 1, 1, 1, 1);
 }
 
@@ -270,8 +270,8 @@ void TestMenuItemColumns(void)
 		int32					iHeight;
 		int32					iItemHeight;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		CreateTestMenus(pTestWindow, &sMenus);
 		pTestWindow->Layout();
 
@@ -364,8 +364,8 @@ void TestMenuBarPointer(void)
 
 		szLog.Init();
 		cListener.Init(&szLog);
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pTestWindow->GetFocus();
 		CreateTestMenus(pTestWindow, &sMenus);
 		sMenus.pBar->GetItemClickEvent()->Add(&cListener, &CTestMenuListener::MenuItemClicked);
@@ -527,8 +527,8 @@ void TestMenuBarKeys(void)
 
 		szLog.Init();
 		cListener.Init(&szLog);
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pTestWindow->GetFocus();
 		CreateTestMenus(pTestWindow, &sMenus);
 		sMenus.pBar->GetItemClickEvent()->Add(&cListener, &CTestMenuListener::MenuItemClicked);
@@ -697,9 +697,9 @@ void TestMenuBarFrames(void)
 		STestMenus				sMenus;
 		CChars					szExpectedDirectory;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 260, 200, szDirectory);
-		pTick = OMalloc<CMenuFramesTick>(&sMenus);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Menu Frames", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x1E, 0x1F, 0x22)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 260, 200, szDirectory);
+		pTick = OTMalloc<CMenuFramesTick>(&sMenus);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Menu Frames", &pNativeFactory, pTick, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x1E, 0x1F, 0x22)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		CreateTestMenus(pTestWindow, &sMenus);
 
 		pTestWindow->Show();
@@ -732,7 +732,7 @@ void TestMenuBarFrames(void)
 // context menu made with a theme) are built attached, so the window
 // holds none of them (RootedBuildPlan.txt), nor, opened and closed
 // again, any menu something else attached holds: closing one lets it go
-// from its popup.  A menu given to AddMenu, made with a plain OMalloc,
+// from its popup.  A menu given to AddMenu, made with a plain OPMalloc,
 // is held by the window until it is added.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -747,8 +747,8 @@ void TestMenuHeldMenus(void)
 		Ptr<CMenuBarItem>		pPlainItem;
 		CPointer				pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Held Menus", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Held Menus", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		CreateTestMenus(pTestWindow, &sMenus);
 		AssertSize(0, pTestWindow->NumUnplaced());
 		AssertTrue(sMenus.pFile->IsAttachedToRoot());
@@ -760,7 +760,7 @@ void TestMenuHeldMenus(void)
 		AssertTrue(sMenus.pBelow->GetContextMenu()->IsAttachedToRoot());
 		AssertSize(0, pTestWindow->NumUnplaced());
 
-		pPlain = OMalloc<CMenuContainer>(pTestWindow, sMenus.pTheme);
+		pPlain = OTMalloc<CMenuContainer>(pTestWindow, sMenus.pTheme);
 		pPlain->AddItem("Plain");
 		AssertSize(1, pTestWindow->NumUnplaced());
 		pPlainItem = sMenus.pBar->AddMenu("Plain", pPlain);
@@ -828,9 +828,9 @@ void TestPopupDraw(void)
 		Ptr<CImage>				pPixels;
 		uint8*					puiPixel;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 100, 40, (char*)szDirectory);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Popup Window", &pNativeFactory, pNull, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0xFF, (uint8)0xFF, (uint8)0xFF)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pContent = OMalloc<CIconComponent>(pTestWindow, Ptr<CImageCel>(), 20, 10);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 100, 40, (char*)szDirectory);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Popup Window", &pNativeFactory, pNull, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0xFF, (uint8)0xFF, (uint8)0xFF)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pContent = OTMalloc<CIconComponent>(pTestWindow, Ptr<CImageCel>(), 20, 10);
 		pTestWindow->Layout();
 
 		pPopup = pTestWindow->OpenPopup(pContent, SInt32Vec2(10, 10), pNull);
@@ -905,16 +905,16 @@ void TestMenuContextMenu(void)
 
 		szLog.Init();
 		cListener.Init(&szLog);
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pTestWindow->GetFocus();
 		pTheme = CreateMenuTestTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		pStyle = pTheme->GetMenuStyle();
 
-		pMore = OMalloc<CMenuContainer>(pTestWindow, pTheme);
+		pMore = OTMalloc<CMenuContainer>(pTestWindow, pTheme);
 		pMore->AddItem("One");
 		pMore->AddItem("Two");
-		pMenu = OMalloc<CMenuContainer>(pTestWindow, pTheme);
+		pMenu = OTMalloc<CMenuContainer>(pTestWindow, pTheme);
 		pMenu->AddItem("Cut");
 		pMenu->AddItem("Copy");
 		pMenu->AddSeparator();
@@ -922,9 +922,9 @@ void TestMenuContextMenu(void)
 		pMenu->GetItemClickEvent()->Add(&cListener, &CTestMenuListener::MenuItemClicked);
 		pMore->GetItemClickEvent()->Add(&cListener, &CTestMenuListener::MenuItemClicked);
 
-		pText = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pStyle->GetFont(), "The quick brown fox\njumps over the lazy dog.");
+		pText = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pStyle->GetFont(), "The quick brown fox\njumps over the lazy dog.");
 		pText->SetAlignment(CSH_Stretch, CSV_Stretch);
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pGrid->AddComponent(pText, 0, 0, 1, 1, 1, 1);
 		pTestWindow->SetContainer(pGrid);
 		uiActions = pGrid->NumInputActions();
@@ -1030,7 +1030,7 @@ void TestMenuContextMenu(void)
 		AssertTrue(pFocus->GetFocussedComponent() == pText);
 
 		//A menu with no items doesn't open.
-		pEmpty = OMalloc<CMenuContainer>(pTestWindow, pTheme);
+		pEmpty = OTMalloc<CMenuContainer>(pTestWindow, pTheme);
 		pGrid->SetContextMenu(pEmpty);
 		AssertSize(uiActions + 2, pGrid->NumInputActions());
 		pTestWindow->InputCommand(CIC_ContextMenu, true);
@@ -1098,16 +1098,16 @@ void TestMenuTreeContextMenu(void)
 
 		szLog.Init();
 		cListener.Init(&szLog);
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Tree Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Tree Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CreateMenuTestTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		pStyle = pTheme->GetMenuStyle();
 
-		pMenu = OMalloc<CMenuContainer>(pTestWindow, pTheme);
+		pMenu = OTMalloc<CMenuContainer>(pTestWindow, pTheme);
 		pMenu->AddItem("Set as Startup");
 		pMenu->AddItem("Remove");
 		pMenu->GetItemClickEvent()->Add(&cListener, &CTestMenuListener::MenuItemClicked);
-		pTree = OMalloc<CTreeContainer>(pTestWindow, pTheme);
+		pTree = OTMalloc<CTreeContainer>(pTestWindow, pTheme);
 		iFirst = pTree->AddNode(TREE_NO_NODE, "First");
 		iSecond = pTree->AddNode(TREE_NO_NODE, "Second");
 		pTree->SetContextMenu(pMenu);
@@ -1240,15 +1240,15 @@ void TestMenuEnabledAndShortcuts(void)
 		szLog.Init();
 		cListener.Init(&szLog);
 		cOpening.Init();
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CreateMenuTestTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		pStyle = pTheme->GetMenuStyle();
 		AssertTrue(pStyle->GetDimFont() == pStyle->GetFont());
 		pDim = GenerateMenuFont(pTestWindow);
 		pStyle->SetDimFont(pDim);
 
-		pMenu = OMalloc<CMenuContainer>(pTestWindow, pTheme);
+		pMenu = OTMalloc<CMenuContainer>(pTestWindow, pTheme);
 		pUndo = pMenu->AddItem("Undo");
 		pRedo = pMenu->AddItem("Redo");
 		pUndo->SetShortcut("Ctrl+Z");
@@ -1338,11 +1338,11 @@ void TestMenuItemShortcutFromCommand(void)
 		Ptr<CWindowInputSource>		pInputSource;
 		CComponentInput				cComponentInput;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CreateMenuTestTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		pStyle = pTheme->GetMenuStyle();
-		pMenu = OMalloc<CMenuContainer>(pTestWindow, pTheme);
+		pMenu = OTMalloc<CMenuContainer>(pTestWindow, pTheme);
 		pWordLeft = pMenu->AddItem("Word Left");
 		pUndo = pMenu->AddItem("Undo");
 		pWordLeft->SetShortcut(CIC_WordLeft);
@@ -1350,7 +1350,7 @@ void TestMenuItemShortcutFromCommand(void)
 		AssertString("", pWordLeft->GetShortcut());
 
 		cDevices.Init();
-		pInputSource = OMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
+		pInputSource = OTMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
 		cComponentInput.Init(&pInputSource, &pTestWindow);
 		AssertTrue(cComponentInput.AddKeyboard(cDevices.GetKeyboard()));
 		pTestWindow->SetComponentInput(&cComponentInput);
@@ -1414,14 +1414,14 @@ void TestMenuItemAndRowEnabledAgree(void)
 		Ptr<CFont>			pDim;
 		CPointer			pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CreateMenuTestTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		pStyle = pTheme->GetMenuStyle();
 		pDim = GenerateMenuFont(pTestWindow);
 		pStyle->SetDimFont(pDim);
 
-		pMenu = OMalloc<CMenuContainer>(pTestWindow, pTheme);
+		pMenu = OTMalloc<CMenuContainer>(pTestWindow, pTheme);
 		pCut = pMenu->AddItem("Cut");
 		pCopy = pMenu->AddItem("Copy");
 		pPaste = pMenu->AddItem("Paste");
@@ -1502,15 +1502,15 @@ void TestMenuCommandItems(void)
 		szLog.Init();
 		cCommand.mpszLog = &szLog;
 		cCommand.mbCanBuild = true;
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 
-		pCommands = OMalloc<CCommandSet>();
+		pCommands = OTMalloc<CCommandSet>();
 		pBuild = pCommands->Add("Build", "Build Solution", "Shift+Control+B", Ptr<CImageCel>(), &cCommand, &CTestMenuCommand::Build);
 		pBuild->SetEnabledCheck(&cCommand, &CTestMenuCommand::CanBuild);
 
-		pMenu = OMalloc<CMenuContainer>(pTestWindow, pTheme);
+		pMenu = OTMalloc<CMenuContainer>(pTestWindow, pTheme);
 		pItem = pMenu->AddItem(pBuild);
 		AssertString("Build Solution", pItem->GetText());
 		AssertString("Ctrl+Shift+B", pItem->GetShortcut());
@@ -1531,7 +1531,7 @@ void TestMenuCommandItems(void)
 		pMenu->Close();
 
 		//A tool button runs it, if it can run.
-		pButton = OMalloc<CButton>(pTestWindow, pTheme, "Build");
+		pButton = OTMalloc<CButton>(pTestWindow, pTheme, "Build");
 		pButton->SetCommand(pBuild);
 		pButton->Click();
 		AssertLog("");
@@ -1639,18 +1639,18 @@ void TestMenuCheckedItems(void)
 
 		cWrap.mbOn = false;
 		cPreview.mbOn = false;
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		sBackground = pTheme->GetColour(TC_MenuBackground);
 		sHover = pTheme->GetColour(TC_MenuHover);
 		pIcon = pTheme->GetImage(TI_Refresh);
 
-		pCommands = OMalloc<CCommandSet>();
+		pCommands = OTMalloc<CCommandSet>();
 		pCommands->Add("Wrap", "Soft Wrap", "", Ptr<CImageCel>(), &cWrap, &CTestMenuToggle::Toggle)->SetCheckedCheck(&cWrap, &CTestMenuToggle::IsOn);
 		pCommands->Add("Preview", "Preview", "", pIcon, &cPreview, &CTestMenuToggle::Toggle)->SetCheckedCheck(&cPreview, &CTestMenuToggle::IsOn);
 
-		pMenu = OMalloc<CMenuContainer>(pTestWindow, pTheme);
+		pMenu = OTMalloc<CMenuContainer>(pTestWindow, pTheme);
 		pWrap = pMenu->AddItem(pCommands->Find("Wrap"));
 		pPreview = pMenu->AddItem(pCommands->Find("Preview"));
 		pHand = pMenu->AddItem("By Hand", Ptr<CImageCel>());
@@ -1822,10 +1822,10 @@ void TestMenuPostedCommands(void)
 		szLog.Init();
 		cCommand.mpszLog = &szLog;
 		cCommand.mbCanRun = true;
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Posted Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Posted Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pCommands = OMallocHeldByRoot<CCommandSet>();
+		pCommands = OTMallocHeldByRoot<CCommandSet>();
 		pCommands->SetPostWindow(pTestWindow);
 		pShow = pCommands->AddPosted("Show", "Show...", "", Ptr<CImageCel>(), &cCommand, &CTestPostedCommand::Show);
 		pShow->SetEnabledCheck(&cCommand, &CTestPostedCommand::CanRun);
@@ -1869,7 +1869,7 @@ void TestMenuPostedCommands(void)
 		AssertSize(0, pTestWindow->NumPosted());
 
 		//Added posted to a set with no window, it says so and runs at once.
-		pEarly = OMalloc<CCommandSet>();
+		pEarly = OTMalloc<CCommandSet>();
 		StartLogCapture(&cMemory, &sLogConfig);
 		pUnposted = pEarly->AddPosted("Early", "Early...", "", Ptr<CImageCel>(), &cCommand, &CTestPostedCommand::Show);
 		EndLogCapture(&cMemory, &sLogConfig, szCaptured, sizeof(szCaptured));
@@ -1942,13 +1942,13 @@ void TestMenuItemClickEvent(void)
 		cMenuListener.Init(&szLog);
 		cItemListener.Init(&szLog);
 		cItemListener.mszPrefix = "Item:";
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CreateMenuTestTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		pStyle = pTheme->GetMenuStyle();
 
-		pMenu = OMalloc<CMenuContainer>(pTestWindow, pTheme);
-		pSub = OMalloc<CMenuContainer>(pTestWindow, pTheme);
+		pMenu = OTMalloc<CMenuContainer>(pTestWindow, pTheme);
+		pSub = OTMalloc<CMenuContainer>(pTestWindow, pTheme);
 		pFirst = pSub->AddItem("First");
 		pOpen = pMenu->AddItem("Open");
 		pSave = pMenu->AddItem("Save");
@@ -2025,16 +2025,16 @@ void TestMenuOpener(void)
 		CPointer					pNull;
 
 		cOpener.Init();
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CreateMenuTestTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		pStyle = pTheme->GetMenuStyle();
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
-		pLabel = OMalloc<CLabel>(pTestWindow, pStyle->GetFont(), "Label");
+		pLabel = OTMalloc<CLabel>(pTestWindow, pStyle->GetFont(), "Label");
 		pGrid->AddComponent(pLabel, 0, 0);
 
-		pMenu = OMalloc<CMenuContainer>(pTestWindow, pTheme);
+		pMenu = OTMalloc<CMenuContainer>(pTestWindow, pTheme);
 		pMenu->AddItem("Item");
 		pMenu->GetOpeningEvent()->Add(&cOpener, &CTestMenuOpenerListener::MenuOpening);
 		pLabel->SetContextMenu(pMenu);
@@ -2119,24 +2119,24 @@ void TestMenuTextMenu(void)
 		CInt32Rect				cRect;
 		size					i;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pTestWindow->GetFocus();
 		pTheme = CreateMenuTestTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		pStyle = pTheme->GetMenuStyle();
 
-		pText = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pStyle->GetFont(), "The quick brown fox");
+		pText = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pStyle->GetFont(), "The quick brown fox");
 		pText->SetEditable(false);
 		pText->SetAlignment(CSH_Stretch, CSV_Stretch);
-		pEdit = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pStyle->GetFont(), "jumps over");
+		pEdit = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pStyle->GetFont(), "jumps over");
 		pEdit->SetAlignment(CSH_Stretch, CSV_Stretch);
-		pLabel = OMalloc<CLabel>(pTestWindow, pStyle->GetFont(), "Label");
-		pOwn = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pStyle->GetFont(), "the lazy dog");
+		pLabel = OTMalloc<CLabel>(pTestWindow, pStyle->GetFont(), "Label");
+		pOwn = OTMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pStyle->GetFont(), "the lazy dog");
 		pOwn->SetAlignment(CSH_Stretch, CSV_Stretch);
-		pOwnMenu = OMalloc<CMenuContainer>(pTestWindow, pTheme);
+		pOwnMenu = OTMalloc<CMenuContainer>(pTestWindow, pTheme);
 		pOwnMenu->AddItem("Rename");
 		pOwn->SetContextMenu(pOwnMenu);
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pGrid->AddComponent(pText, 0, 0, 1, 1, 1, 1);
 		pGrid->AddComponent(pEdit, 1, 0, 1, 1, 1, 1);
 		pGrid->AddComponent(pLabel, 2, 0, 1, 1, 1, 1);
@@ -2218,7 +2218,7 @@ void TestMenuTextMenu(void)
 		AssertTrue(pFocus->GetFocussedComponent() == pText);
 
 		//A tool window shown over it has one too.
-		pTool = OMallocHeldByRoot<CWindow>("Tool Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTool = OTMallocHeldByRoot<CWindow>("Tool Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		AssertFalse(pTool->HasTextMenu());
 		cRect.Init(0, 0, 31, 15);
 		AssertTrue(pTool->ShowOwned(pTestWindow, &cRect));
@@ -2275,10 +2275,10 @@ void TestMenuPopupMaximumHeight(void)
 		CChars					szItem;
 		int32					i;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CreateMenuTestTheme(pTestWindow, GenerateMenuFont(pTestWindow));
-		pMenu = OMalloc<CMenuContainer>(pTestWindow, pTheme);
+		pMenu = OTMalloc<CMenuContainer>(pTestWindow, pTheme);
 		for (i = 0; i < 30; i++)
 		{
 			szItem.Init("Item ");
@@ -2351,7 +2351,7 @@ Ptr<CMenuContainer> CreateLongMenu(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pThem
 	CChars				szItem;
 	int32				i;
 
-	pMenu = OMalloc<CMenuContainer>(pWindow, pTheme);
+	pMenu = OTMalloc<CMenuContainer>(pWindow, pTheme);
 	for (i = 0; i < iCount; i++)
 	{
 		szItem.Init(szName);
@@ -2401,8 +2401,8 @@ void TestMenuScrolls(void)
 		int32					iScroll;
 		int32					i;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTestWindow->SetPartialRedraw(true);
 		pTestWindow->SetVerifyRedraw(true);
 		pTheme = CreateMenuTestTheme(pTestWindow, GenerateMenuFont(pTestWindow));
@@ -2419,14 +2419,14 @@ void TestMenuScrolls(void)
 		}
 		pEdit = CreateLongMenu(pTestWindow, pTheme, "Edit", 3);
 		pContext = CreateLongMenu(pTestWindow, pTheme, "Context", 30);
-		pBar = OMalloc<CMenuBar>(pTestWindow, pTheme);
+		pBar = OTMalloc<CMenuBar>(pTestWindow, pTheme);
 		pLongItem = pBar->AddMenu("Long", pLong);
 		pEditItem = pBar->AddMenu("Edit", pEdit);
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
 		pBar->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pGrid->AddComponent(pBar, 0, 0, 1, 1, 1, 0);
-		pGrid->AddComponent(OMalloc<CCanvas>(pTestWindow, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x1E, 0x1F, 0x22))), 0, 1, 1, 1, 1, 1);
+		pGrid->AddComponent(OTMalloc<CCanvas>(pTestWindow, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x1E, 0x1F, 0x22))), 0, 1, 1, 1, 1, 1);
 		pTestWindow->Layout();
 		pTestWindow->Paint();
 		iBarBottom = pLongItem->GetPosition().y + pLongItem->GetActualSize().y;
@@ -2553,8 +2553,8 @@ void MenuBarInWindowOfWidth(int32 iWidth, CInt32Rect* pcFile, CInt32Rect* pcEdit
 		CPointer				pNull;
 		Ptr<CComponent>			pFound;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, iWidth, 100, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, iWidth, 100, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		CreateTestMenus(pTestWindow, &sMenus);
 		pTestWindow->Layout();
 		pTestWindow->Paint();

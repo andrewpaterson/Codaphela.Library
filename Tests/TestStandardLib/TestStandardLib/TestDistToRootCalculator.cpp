@@ -50,43 +50,43 @@ void TestClearDistToRootToValidDistComplex(void)
 		CDistCalculator				cDistCalculator;
 
 		pRoot = ORoot();
-		p1 = ONMalloc<CPointerContainer>("Fred's");
+		p1 = OPNMalloc<CPointerContainer>("Fred's");
 		pRoot->Add(p1);
-		pTri = OMalloc<CTestTriPointerObject>();
+		pTri = OPMalloc<CTestTriPointerObject>();
 		p1->mp = pTri;
-		p2a = OMalloc<CPointerContainer>();
-		p2b = OMalloc<CPointerContainer>();
-		p2c = OMalloc<CPointerContainer>();
+		p2a = OPMalloc<CPointerContainer>();
+		p2b = OPMalloc<CPointerContainer>();
+		p2c = OPMalloc<CPointerContainer>();
 		pTri->mpObject1 = p2a;
 		pTri->mpObject2 = p2b;
 		pTri->mpObject3 = p2c;
-		p3a = OMalloc<CPointerContainer>();
-		p3b = OMalloc<CPointerContainer>();
-		p3c = OMalloc<CPointerContainer>();
+		p3a = OPMalloc<CPointerContainer>();
+		p3b = OPMalloc<CPointerContainer>();
+		p3c = OPMalloc<CPointerContainer>();
 		p2a->mp = p3a;
 		p2b->mp = p3b;
 		p2c->mp = p3c;
 
-		pTest1b = OMalloc<CTestObject>();
-		p4a = OMalloc<CPointerContainer>();
-		p4c = OMalloc<CPointerContainer>();
+		pTest1b = OPMalloc<CTestObject>();
+		p4a = OPMalloc<CPointerContainer>();
+		p4c = OPMalloc<CPointerContainer>();
 		p3a->mp = p4a;
 		p3b->mp = pTest1b;
 		p3c->mp = p4c;
-		pTest2d = OMalloc<CTestObject>();
-		pTest2e = OMalloc<CTestObject>();
-		p5a = OMalloc<CPointerContainer>();
-		p5c = OMalloc<CPointerContainer>();
+		pTest2d = OPMalloc<CTestObject>();
+		pTest2e = OPMalloc<CTestObject>();
+		p5a = OPMalloc<CPointerContainer>();
+		p5c = OPMalloc<CPointerContainer>();
 		p4a->mp = p5a;
 		pTest1b->mpObject = pTest2d;
 		pTest1b->mpTest = pTest2e;
 		p4c->mp = p5c;
 		pTest2d->mpTest = pTest1b;
 		pTest2e->mpTest = pTest1b;
-		pTest1a = OMalloc<CTestObject>();
-		pTest1c = OMalloc<CTestObject>();
-		p6a = OMalloc<CPointerContainer>();
-		p6c = OMalloc<CPointerContainer>();
+		pTest1a = OPMalloc<CTestObject>();
+		pTest1c = OPMalloc<CTestObject>();
+		p6a = OPMalloc<CPointerContainer>();
+		p6c = OPMalloc<CPointerContainer>();
 		p5a->mp = p6a;
 		pTest1a->mpTest = pTest2d;
 		pTest1c->mpTest = pTest2e;
@@ -94,9 +94,9 @@ void TestClearDistToRootToValidDistComplex(void)
 		pTest2e->mpObject = pTest1c;
 		p5c->mp = p6c;
 		p6a->mp = pTest1a;
-		p7c = OMalloc<CPointerContainer>();
-		p8c = OMalloc<CPointerContainer>();
-		p9c = OMalloc<CPointerContainer>();
+		p7c = OPMalloc<CPointerContainer>();
+		p8c = OPMalloc<CPointerContainer>();
+		p9c = OPMalloc<CPointerContainer>();
 		p6c->mp = p7c;
 		p7c->mp = p8c;
 		p8c->mp = p9c;
@@ -193,12 +193,12 @@ void TestClearDistToRootToValidDistSimpleLeft(void)
 		CDistCalculator				cDistCalculator;
 
 		pRoot = ORoot();
-		p1 = ONMalloc<CPointerContainer>("Back");
+		p1 = OPNMalloc<CPointerContainer>("Back");
 		pRoot->Add(p1);
-		pTest1 = OMalloc<CTestObject>();
+		pTest1 = OPMalloc<CTestObject>();
 		p1->mp = pTest1;
-		pTest2 = OMalloc<CTestObject>();
-		pTest3 = OMalloc<CTestObject>();
+		pTest2 = OPMalloc<CTestObject>();
+		pTest3 = OPMalloc<CTestObject>();
 		pTest1->mpTest = pTest2;
 		pTest1->mpObject = pTest3;
 		pTest2->mpTest = pTest3;
@@ -261,12 +261,12 @@ void TestClearDistToRootToValidDistSimpleRight(void)
 		CDistCalculator				cDistCalculator;
 
 		pRoot = ORoot();
-		p1 = ONMalloc<CPointerContainer>("III");
+		p1 = OPNMalloc<CPointerContainer>("III");
 		pRoot->Add(p1);
-		pTest1 = OMalloc<CTestObject>();
+		pTest1 = OPMalloc<CTestObject>();
 		p1->mp = pTest1;
-		pTest2 = OMalloc<CTestObject>();
-		pTest3 = OMalloc<CTestObject>();
+		pTest2 = OPMalloc<CTestObject>();
+		pTest3 = OPMalloc<CTestObject>();
 		pTest1->mpTest = pTest2;
 		pTest1->mpObject = pTest3;
 		pTest2->mpTest = pTest3;
@@ -344,43 +344,43 @@ void TestUpdateAttachedTosDistToRootComplex(void)
 		CDistCalculator				cDistCalculator;
 
 		pRoot = ORoot();
-		p1 = ONMalloc<CPointerContainer>("Fred's");
+		p1 = OPNMalloc<CPointerContainer>("Fred's");
 		pRoot->Add(p1);
-		pTri = OMalloc<CTestTriPointerObject>();
+		pTri = OPMalloc<CTestTriPointerObject>();
 		p1->mp = pTri;
-		p2a = OMalloc<CPointerContainer>();
-		p2b = OMalloc<CPointerContainer>();
-		p2c = OMalloc<CPointerContainer>();
+		p2a = OPMalloc<CPointerContainer>();
+		p2b = OPMalloc<CPointerContainer>();
+		p2c = OPMalloc<CPointerContainer>();
 		pTri->mpObject1 = p2a;
 		pTri->mpObject2 = p2b;
 		pTri->mpObject3 = p2c;
-		p3a = OMalloc<CPointerContainer>();
-		p3b = OMalloc<CPointerContainer>();
-		p3c = OMalloc<CPointerContainer>();
+		p3a = OPMalloc<CPointerContainer>();
+		p3b = OPMalloc<CPointerContainer>();
+		p3c = OPMalloc<CPointerContainer>();
 		p2a->mp = p3a;
 		p2b->mp = p3b;
 		p2c->mp = p3c;
 
-		pTest1b = OMalloc<CTestObject>();
-		p4a = OMalloc<CPointerContainer>();
-		p4c = OMalloc<CPointerContainer>();
+		pTest1b = OPMalloc<CTestObject>();
+		p4a = OPMalloc<CPointerContainer>();
+		p4c = OPMalloc<CPointerContainer>();
 		p3a->mp = p4a;
 		p3b->mp = pTest1b;
 		p3c->mp = p4c;
-		pTest2d = OMalloc<CTestObject>();
-		pTest2e = OMalloc<CTestObject>();
-		p5a = OMalloc<CPointerContainer>();
-		p5c = OMalloc<CPointerContainer>();
+		pTest2d = OPMalloc<CTestObject>();
+		pTest2e = OPMalloc<CTestObject>();
+		p5a = OPMalloc<CPointerContainer>();
+		p5c = OPMalloc<CPointerContainer>();
 		p4a->mp = p5a;
 		pTest1b->mpObject = pTest2d;
 		pTest1b->mpTest = pTest2e;
 		p4c->mp = p5c;
 		pTest2d->mpTest = pTest1b;
 		pTest2e->mpTest = pTest1b;
-		pTest1a = OMalloc<CTestObject>();
-		pTest1c = OMalloc<CTestObject>();
-		p6a = OMalloc<CPointerContainer>();
-		p6c = OMalloc<CPointerContainer>();
+		pTest1a = OPMalloc<CTestObject>();
+		pTest1c = OPMalloc<CTestObject>();
+		p6a = OPMalloc<CPointerContainer>();
+		p6c = OPMalloc<CPointerContainer>();
 		p5a->mp = p6a;
 		pTest1a->mpTest = pTest2d;
 		pTest1c->mpTest = pTest2e;
@@ -388,9 +388,9 @@ void TestUpdateAttachedTosDistToRootComplex(void)
 		pTest2e->mpObject = pTest1c;
 		p5c->mp = p6c;
 		p6a->mp = pTest1a;
-		p7c = OMalloc<CPointerContainer>();
-		p8c = OMalloc<CPointerContainer>();
-		p9c = OMalloc<CPointerContainer>();
+		p7c = OPMalloc<CPointerContainer>();
+		p8c = OPMalloc<CPointerContainer>();
+		p9c = OPMalloc<CPointerContainer>();
 		p6c->mp = p7c;
 		p7c->mp = p8c;
 		p8c->mp = p9c;
@@ -450,12 +450,12 @@ void TestUpdateAttachedTosDistToRootSimpleLeft(void)
 		CDistCalculator				cDistCalculator;
 
 		pRoot = ORoot();
-		p1 = ONMalloc<CPointerContainer>("Back");
+		p1 = OPNMalloc<CPointerContainer>("Back");
 		pRoot->Add(p1);
-		pTest1 = OMalloc<CTestObject>();
+		pTest1 = OPMalloc<CTestObject>();
 		p1->mp = pTest1;
-		pTest2 = OMalloc<CTestObject>();
-		pTest3 = OMalloc<CTestObject>();
+		pTest2 = OPMalloc<CTestObject>();
+		pTest3 = OPMalloc<CTestObject>();
 		pTest1->mpTest = pTest2;
 		pTest1->mpObject = pTest3;
 		pTest2->mpTest = pTest3;
@@ -527,12 +527,12 @@ void TestUpdateAttachedTosDistToRootSimpleRight(void)
 		CDistCalculator				cDistCalculator;
 
 		pRoot = ORoot();
-		p1 = ONMalloc<CPointerContainer>("III");
+		p1 = OPNMalloc<CPointerContainer>("III");
 		pRoot->Add(p1);
-		pTest1 = OMalloc<CTestObject>();
+		pTest1 = OPMalloc<CTestObject>();
 		p1->mp = pTest1;
-		pTest2 = OMalloc<CTestObject>();
-		pTest3 = OMalloc<CTestObject>();
+		pTest2 = OPMalloc<CTestObject>();
+		pTest3 = OPMalloc<CTestObject>();
 		pTest1->mpTest = pTest2;
 		pTest1->mpObject = pTest3;
 		pTest2->mpTest = pTest3;
@@ -611,12 +611,12 @@ void TestUpdateAttachedTosDistToRootSimpleRightBroken(void)
 		CDistCalculator				cDistCalculator;
 
 		pRoot = ORoot();
-		p1 = ONMalloc<CPointerContainer>("III");
+		p1 = OPNMalloc<CPointerContainer>("III");
 		pRoot->Add(p1);
-		pTest1 = OMalloc<CTestObject>();
+		pTest1 = OPMalloc<CTestObject>();
 		p1->mp = pTest1;
-		pTest2 = OMalloc<CTestObject>();
-		pTest3 = OMalloc<CTestObject>();
+		pTest2 = OPMalloc<CTestObject>();
+		pTest3 = OPMalloc<CTestObject>();
 		pTest1->mpTest = pTest2;
 		pTest1->mpObject = pTest3;
 		pTest2->mpTest = pTest3;
@@ -711,29 +711,29 @@ void TestUpdateAttachedTosDistToRootChildTriangleKindaBalanced(void)
 
 		pRoot = ORoot();
 
-		p6b = OMalloc<CPointerContainer>();
-		p6c = OMalloc<CPointerContainer>();
-		p5a = OMalloc<CPointerContainer>();
-		p5b = OMalloc<CPointerContainer>(p6b);
-		p4a = OMalloc<CPointerContainer>(p5a);
-		p4b = OMalloc<CPointerContainer>(p5b);
-		p3a = OMalloc<CPointerContainer>(p4a);
-		p3b = OMalloc<CPointerContainer>(p4b);
-		p2a = OMalloc<CPointerContainer>(p3a);
-		p2b = OMalloc<CPointerContainer>(p3b);
-		p1a = ONMalloc<CPointerContainer>("R.", p2a);
-		p1b = ONMalloc<CPointerContainer>("E.", p2b);
-		p1c = ONMalloc<CPointerContainer>("B.", p6c);
+		p6b = OPMalloc<CPointerContainer>();
+		p6c = OPMalloc<CPointerContainer>();
+		p5a = OPMalloc<CPointerContainer>();
+		p5b = OPMalloc<CPointerContainer>(p6b);
+		p4a = OPMalloc<CPointerContainer>(p5a);
+		p4b = OPMalloc<CPointerContainer>(p5b);
+		p3a = OPMalloc<CPointerContainer>(p4a);
+		p3b = OPMalloc<CPointerContainer>(p4b);
+		p2a = OPMalloc<CPointerContainer>(p3a);
+		p2b = OPMalloc<CPointerContainer>(p3b);
+		p1a = OPNMalloc<CPointerContainer>("R.", p2a);
+		p1b = OPNMalloc<CPointerContainer>("E.", p2b);
+		p1c = OPNMalloc<CPointerContainer>("B.", p6c);
 		pRoot->Add(p1a);
 		pRoot->Add(p1b);
 		pRoot->Add(p1c);
 
-		pTest1a = OMalloc<CTestObject>();
-		pTest1b = OMalloc<CTestObject>();
-		pTest1c = OMalloc<CTestObject>();
-		pTest2a = OMalloc<CTestObject>();
-		pTest2b = OMalloc<CTestObject>();
-		pTest3a = OMalloc<CTestObject>();
+		pTest1a = OPMalloc<CTestObject>();
+		pTest1b = OPMalloc<CTestObject>();
+		pTest1c = OPMalloc<CTestObject>();
+		pTest2a = OPMalloc<CTestObject>();
+		pTest2b = OPMalloc<CTestObject>();
+		pTest3a = OPMalloc<CTestObject>();
 		p5a->mp = pTest1a;
 		p6b->mp = pTest1c;
 		p6c->mp = pTest1b;
@@ -885,27 +885,27 @@ void TestUpdateAttachedTosDistToRootChildTriangleShortLeft(void)
 
 		pRoot = ORoot();
 
-		p6b = OMalloc<CPointerContainer>();
-		p6c = OMalloc<CPointerContainer>();
-		p5b = OMalloc<CPointerContainer>(p6b);
-		p4b = OMalloc<CPointerContainer>(p5b);
-		p3a = OMalloc<CPointerContainer>();
-		p3b = OMalloc<CPointerContainer>(p4b);
-		p2a = OMalloc<CPointerContainer>(p3a);
-		p2b = OMalloc<CPointerContainer>(p3b);
-		p1a = ONMalloc<CPointerContainer>("E.", p2a);
-		p1b = ONMalloc<CPointerContainer>("L.", p2b);
-		p1c = ONMalloc<CPointerContainer>("!!", p6c);
+		p6b = OPMalloc<CPointerContainer>();
+		p6c = OPMalloc<CPointerContainer>();
+		p5b = OPMalloc<CPointerContainer>(p6b);
+		p4b = OPMalloc<CPointerContainer>(p5b);
+		p3a = OPMalloc<CPointerContainer>();
+		p3b = OPMalloc<CPointerContainer>(p4b);
+		p2a = OPMalloc<CPointerContainer>(p3a);
+		p2b = OPMalloc<CPointerContainer>(p3b);
+		p1a = OPNMalloc<CPointerContainer>("E.", p2a);
+		p1b = OPNMalloc<CPointerContainer>("L.", p2b);
+		p1c = OPNMalloc<CPointerContainer>("!!", p6c);
 		pRoot->Add(p1a);
 		pRoot->Add(p1b);
 		pRoot->Add(p1c);
 
-		pTest1a = OMalloc<CTestObject>();
-		pTest1b = OMalloc<CTestObject>();
-		pTest1c = OMalloc<CTestObject>();
-		pTest2a = OMalloc<CTestObject>();
-		pTest2b = OMalloc<CTestObject>();
-		pTest3a = OMalloc<CTestObject>();
+		pTest1a = OPMalloc<CTestObject>();
+		pTest1b = OPMalloc<CTestObject>();
+		pTest1c = OPMalloc<CTestObject>();
+		pTest2a = OPMalloc<CTestObject>();
+		pTest2b = OPMalloc<CTestObject>();
+		pTest3a = OPMalloc<CTestObject>();
 		p3a->mp = pTest1a;
 		p6b->mp = pTest1c;
 		p6c->mp = pTest1b;
@@ -1004,20 +1004,20 @@ void TestUpdateEmbeddedObjectTosDetachedSetupDistance(void)
 		Ptr<CRoot>			pRoot;
 
 		pRoot = ORoot();
-		pTest1 = OMalloc<CTestObject>();
-		pLTest2 = OMalloc<CTestObject>();
-		pRTest2 = OMalloc<CTestObject>();
-		pLTest3 = OMalloc<CTestObject>();
-		pRTest3l = OMalloc<CTestObject>();
-		pRTest3r = OMalloc<CTestObject>();
-		pRTest4l = OMalloc<CTestObject>();
-		pRTest4r = OMalloc<CTestObject>();
-		pRTest5l = OMalloc<CTestObject>();
-		pRTest5r = OMalloc<CTestObject>();
-		pRTest6l = OMalloc<CTestObject>();
-		pRTest6r = OMalloc<CTestObject>();
-		pRTest7l = OMalloc<CTestObject>();
-		pRTest8 = OMalloc<CTestObject>();
+		pTest1 = OPMalloc<CTestObject>();
+		pLTest2 = OPMalloc<CTestObject>();
+		pRTest2 = OPMalloc<CTestObject>();
+		pLTest3 = OPMalloc<CTestObject>();
+		pRTest3l = OPMalloc<CTestObject>();
+		pRTest3r = OPMalloc<CTestObject>();
+		pRTest4l = OPMalloc<CTestObject>();
+		pRTest4r = OPMalloc<CTestObject>();
+		pRTest5l = OPMalloc<CTestObject>();
+		pRTest5r = OPMalloc<CTestObject>();
+		pRTest6l = OPMalloc<CTestObject>();
+		pRTest6r = OPMalloc<CTestObject>();
+		pRTest7l = OPMalloc<CTestObject>();
+		pRTest8 = OPMalloc<CTestObject>();
 
 		pRoot->Add(pTest1);
 
@@ -1126,20 +1126,20 @@ void TestUpdateEmbeddedObjectTosDetachedScenarioA(void)
 		CDistCalculator				cDistCalculator;
 
 		pRoot = ORoot();
-		pTest1 = OMalloc<CTestObject>();
-		pLTest2 = OMalloc<CTestObject>();
-		pRTest2 = OMalloc<CTestObject>();
-		pLTest3 = OMalloc<CTestObject>();
-		pRTest3l = OMalloc<CTestObject>();
-		pRTest3r = OMalloc<CTestObject>();
-		pRTest4l = OMalloc<CTestObject>();
-		pRTest4r = OMalloc<CTestObject>();
-		pRTest5l = OMalloc<CTestObject>();
-		pRTest5r = OMalloc<CTestObject>();
-		pRTest6l = OMalloc<CTestObject>();
-		pRTest6r = OMalloc<CTestObject>();
-		pRTest7l = OMalloc<CTestObject>();
-		pRTest8 = OMalloc<CTestObject>();
+		pTest1 = OPMalloc<CTestObject>();
+		pLTest2 = OPMalloc<CTestObject>();
+		pRTest2 = OPMalloc<CTestObject>();
+		pLTest3 = OPMalloc<CTestObject>();
+		pRTest3l = OPMalloc<CTestObject>();
+		pRTest3r = OPMalloc<CTestObject>();
+		pRTest4l = OPMalloc<CTestObject>();
+		pRTest4r = OPMalloc<CTestObject>();
+		pRTest5l = OPMalloc<CTestObject>();
+		pRTest5r = OPMalloc<CTestObject>();
+		pRTest6l = OPMalloc<CTestObject>();
+		pRTest6r = OPMalloc<CTestObject>();
+		pRTest7l = OPMalloc<CTestObject>();
+		pRTest8 = OPMalloc<CTestObject>();
 
 		pRoot->Add(pTest1);
 
@@ -1252,20 +1252,20 @@ void TestUpdateEmbeddedObjectTosDetachedScenarioB(void)
 		CDistCalculator				cDistCalculator;
 
 		pRoot = ORoot();
-		pTest1 = OMalloc<CTestObject>();
-		pLTest2 = OMalloc<CTestObject>();
-		pRTest2 = OMalloc<CTestObject>();
-		pLTest3 = OMalloc<CTestObject>();
-		pRTest3l = OMalloc<CTestObject>();
-		pRTest3r = OMalloc<CTestObject>();
-		pRTest4l = OMalloc<CTestObject>();
-		pRTest4r = OMalloc<CTestObject>();
-		pRTest5l = OMalloc<CTestObject>();
-		pRTest5r = OMalloc<CTestObject>();
-		pRTest6l = OMalloc<CTestObject>();
-		pRTest6r = OMalloc<CTestObject>();
-		pRTest7l = OMalloc<CTestObject>();
-		pRTest8 = OMalloc<CTestObject>();
+		pTest1 = OPMalloc<CTestObject>();
+		pLTest2 = OPMalloc<CTestObject>();
+		pRTest2 = OPMalloc<CTestObject>();
+		pLTest3 = OPMalloc<CTestObject>();
+		pRTest3l = OPMalloc<CTestObject>();
+		pRTest3r = OPMalloc<CTestObject>();
+		pRTest4l = OPMalloc<CTestObject>();
+		pRTest4r = OPMalloc<CTestObject>();
+		pRTest5l = OPMalloc<CTestObject>();
+		pRTest5r = OPMalloc<CTestObject>();
+		pRTest6l = OPMalloc<CTestObject>();
+		pRTest6r = OPMalloc<CTestObject>();
+		pRTest7l = OPMalloc<CTestObject>();
+		pRTest8 = OPMalloc<CTestObject>();
 
 		pRoot->Add(pTest1);
 
@@ -1388,20 +1388,20 @@ void TestUpdateEmbeddedObjectTosDetachedScenarioC(void)
 		CDistCalculator				cDistCalculator;
 
 		pRoot = ORoot();
-		pTest1 = OMalloc<CTestObject>();
-		pLTest2 = OMalloc<CTestObject>();
-		pRTest2 = OMalloc<CTestObject>();
-		pLTest3 = OMalloc<CTestObject>();
-		pRTest3l = OMalloc<CTestObject>();
-		pRTest3r = OMalloc<CTestObject>();
-		pRTest4l = OMalloc<CTestObject>();
-		pRTest4r = OMalloc<CTestObject>();
-		pRTest5l = OMalloc<CTestObject>();
-		pRTest5r = OMalloc<CTestObject>();
-		pRTest6l = OMalloc<CTestObject>();
-		pRTest6r = OMalloc<CTestObject>();
-		pRTest7l = OMalloc<CTestObject>();
-		pRTest8 = OMalloc<CTestObject>();
+		pTest1 = OPMalloc<CTestObject>();
+		pLTest2 = OPMalloc<CTestObject>();
+		pRTest2 = OPMalloc<CTestObject>();
+		pLTest3 = OPMalloc<CTestObject>();
+		pRTest3l = OPMalloc<CTestObject>();
+		pRTest3r = OPMalloc<CTestObject>();
+		pRTest4l = OPMalloc<CTestObject>();
+		pRTest4r = OPMalloc<CTestObject>();
+		pRTest5l = OPMalloc<CTestObject>();
+		pRTest5r = OPMalloc<CTestObject>();
+		pRTest6l = OPMalloc<CTestObject>();
+		pRTest6r = OPMalloc<CTestObject>();
+		pRTest7l = OPMalloc<CTestObject>();
+		pRTest8 = OPMalloc<CTestObject>();
 
 		pRoot->Add(pTest1);
 
@@ -1514,20 +1514,20 @@ void TestUpdateEmbeddedObjectTosDetachedScenarioD(void)
 		CDistCalculator				cDistCalculator;
 
 		pRoot = ORoot();
-		pTest1 = OMalloc<CTestObject>();
-		pLTest2 = OMalloc<CTestObject>();
-		pRTest2 = OMalloc<CTestObject>();
-		pLTest3 = OMalloc<CTestObject>();
-		pRTest3l = OMalloc<CTestObject>();
-		pRTest3r = OMalloc<CTestObject>();
-		pRTest4l = OMalloc<CTestObject>();
-		pRTest4r = OMalloc<CTestObject>();
-		pRTest5l = OMalloc<CTestObject>();
-		pRTest5r = OMalloc<CTestObject>();
-		pRTest6l = OMalloc<CTestObject>();
-		pRTest6r = OMalloc<CTestObject>();
-		pRTest7l = OMalloc<CTestObject>();
-		pRTest8 = OMalloc<CTestObject>();
+		pTest1 = OPMalloc<CTestObject>();
+		pLTest2 = OPMalloc<CTestObject>();
+		pRTest2 = OPMalloc<CTestObject>();
+		pLTest3 = OPMalloc<CTestObject>();
+		pRTest3l = OPMalloc<CTestObject>();
+		pRTest3r = OPMalloc<CTestObject>();
+		pRTest4l = OPMalloc<CTestObject>();
+		pRTest4r = OPMalloc<CTestObject>();
+		pRTest5l = OPMalloc<CTestObject>();
+		pRTest5r = OPMalloc<CTestObject>();
+		pRTest6l = OPMalloc<CTestObject>();
+		pRTest6r = OPMalloc<CTestObject>();
+		pRTest7l = OPMalloc<CTestObject>();
+		pRTest8 = OPMalloc<CTestObject>();
 
 		pRoot->Add(pTest1);
 
@@ -1633,14 +1633,14 @@ void TestUpdateAttachedTosDistToRootBroken(void)
 		CDistCalculator				cDistCalculator;
 
 		pRoot = ORoot();
-		p6b = OMalloc<CPointerContainer>();
-		p6c = OMalloc<CPointerContainer>();
+		p6b = OPMalloc<CPointerContainer>();
+		p6c = OPMalloc<CPointerContainer>();
 		pRoot->Add(p6b);
 		pRoot->Add(p6c);
 
-		pTest1a = OMalloc<CTestObject>();
-		pTest1b = OMalloc<CTestObject>();
-		pTest2a = OMalloc<CTestObject>();
+		pTest1a = OPMalloc<CTestObject>();
+		pTest1b = OPMalloc<CTestObject>();
+		pTest2a = OPMalloc<CTestObject>();
 		p6b->mp = pTest1a;
 		p6c->mp = pTest1b;
 		pTest1a->mpTest = pTest1b;
@@ -1733,16 +1733,16 @@ void TestClearDistToRootToValidDistBroken(void)
 		CDistCalculator				cDistCalculator;
 
 		pRoot = ORoot();
-		p6b = OMalloc<CPointerContainer>();
-		p6c = OMalloc<CPointerContainer>();
+		p6b = OPMalloc<CPointerContainer>();
+		p6c = OPMalloc<CPointerContainer>();
 		pRoot->Add(p6b);
 		pRoot->Add(p6c);
 
-		pTest1a = OMalloc<CTestObject>();
-		pTest1b = OMalloc<CTestObject>();
-		pTest2a = OMalloc<CTestObject>();
-		pTest2b = OMalloc<CTestObject>();
-		pTest3a = OMalloc<CTestObject>();
+		pTest1a = OPMalloc<CTestObject>();
+		pTest1b = OPMalloc<CTestObject>();
+		pTest2a = OPMalloc<CTestObject>();
+		pTest2b = OPMalloc<CTestObject>();
+		pTest3a = OPMalloc<CTestObject>();
 		p6b->mp = pTest1a;
 		p6c->mp = pTest1b;
 		pTest1a->mpTest = pTest1b;
@@ -1814,12 +1814,12 @@ void TestDistToRootLinear(void)
 	{
 		CDistCalculator	cDistCalculator;
 
-		Ptr<CPointerContainer>	p1 = ONMalloc<CPointerContainer>("Pointer A");
-		Ptr<CPointerContainer>	p2 = ONMalloc<CPointerContainer>("Pointer B");
+		Ptr<CPointerContainer>	p1 = OPNMalloc<CPointerContainer>("Pointer A");
+		Ptr<CPointerContainer>	p2 = OPNMalloc<CPointerContainer>("Pointer B");
 		p1->mp = p2;
 
 		Ptr<CRoot> pRoot = ORoot();
-		Ptr<CPointerContainer>	p0 = ONMalloc<CPointerContainer>("Test Helper", p1);
+		Ptr<CPointerContainer>	p0 = OPNMalloc<CPointerContainer>("Test Helper", p1);
 		pRoot->Add(p0);
 
 		//
@@ -1869,15 +1869,15 @@ void TestDistToRootCyclic(void)
 	{
 		CDistCalculator	cDistCalculator;
 
-		Ptr<CPointerContainer>	p1 = ONMalloc<CPointerContainer>("Pointer A");
-		Ptr<CPointerContainer>	p2 = ONMalloc<CPointerContainer>("Pointer B");
-		Ptr<CPointerContainer>	p3 = ONMalloc<CPointerContainer>("Pointer C");
+		Ptr<CPointerContainer>	p1 = OPNMalloc<CPointerContainer>("Pointer A");
+		Ptr<CPointerContainer>	p2 = OPNMalloc<CPointerContainer>("Pointer B");
+		Ptr<CPointerContainer>	p3 = OPNMalloc<CPointerContainer>("Pointer C");
 		p1->mp = p2;
 		p2->mp = p3;
 		p3->mp = p1;
 
 		Ptr<CRoot> pRoot = ORoot();
-		Ptr<CPointerContainer>	p0 = ONMalloc<CPointerContainer>("Test Helper", p1);
+		Ptr<CPointerContainer>	p0 = OPNMalloc<CPointerContainer>("Test Helper", p1);
 		pRoot->Add(p0);
 
 		//
@@ -1933,11 +1933,11 @@ void TestDistToRootWithStackPointers(void)
 		Ptr<CString>				sz1;
 		Ptr<CString>				sz2;
 
-		cNS3 = OMalloc<CTestObject>();
-		cNS1 = OMalloc<CTestObject>(sz1, cNS3);
-		sz1 = OMalloc<CString>("Back");
-		cNS2 = OMalloc<CTestObject>(sz2, cNS3);
-		sz2 = OMalloc<CString>("Down");
+		cNS3 = OPMalloc<CTestObject>();
+		cNS1 = OPMalloc<CTestObject>(sz1, cNS3);
+		sz1 = OPMalloc<CString>("Back");
+		cNS2 = OPMalloc<CTestObject>(sz2, cNS3);
+		sz2 = OPMalloc<CString>("Down");
 
 		AssertLong(1, cNS3.GetIndex());
 		AssertLong(2, cNS1.GetIndex());
@@ -1965,12 +1965,12 @@ void TestDistToRootLinearToStackScenarioA(void)
 		CPointerContainer* pc0;
 		CPointerContainer* pc2;
 
-		Ptr<CPointerContainer>	p1 = ONMalloc<CPointerContainer>("Pointer A");
-		Ptr<CPointerContainer>	p2 = ONMalloc<CPointerContainer>("Pointer B");
+		Ptr<CPointerContainer>	p1 = OPNMalloc<CPointerContainer>("Pointer A");
+		Ptr<CPointerContainer>	p2 = OPNMalloc<CPointerContainer>("Pointer B");
 		p1->mp = p2;
 
 		Ptr<CRoot> pRoot = ORoot();
-		Ptr<CPointerContainer>	p0 = ONMalloc<CPointerContainer>("Test Helper", p1);
+		Ptr<CPointerContainer>	p0 = OPNMalloc<CPointerContainer>("Test Helper", p1);
 		pRoot->Add(p0);
 
 		pc1 = &p1;
@@ -2050,12 +2050,12 @@ void TestDistToRootLinearToStackScenarioB(void)
 		CPointerContainer* pc0;
 		CPointerContainer* pc2;
 
-		Ptr<CPointerContainer>	p1 = ONMalloc<CPointerContainer>("Pointer A");
-		Ptr<CPointerContainer>	p2 = ONMalloc<CPointerContainer>("Pointer B");
+		Ptr<CPointerContainer>	p1 = OPNMalloc<CPointerContainer>("Pointer A");
+		Ptr<CPointerContainer>	p2 = OPNMalloc<CPointerContainer>("Pointer B");
 		p1->mp = p2;
 
 		Ptr<CRoot> pRoot = ORoot();
-		Ptr<CPointerContainer>	p0 = ONMalloc<CPointerContainer>("Test Helper", p1);
+		Ptr<CPointerContainer>	p0 = OPNMalloc<CPointerContainer>("Test Helper", p1);
 		pRoot->Add(p0);
 
 		pc1 = &p1;
@@ -2144,9 +2144,9 @@ void TestDistToRootToUpdated(void)
 		Ptr<CRoot>			pRoot;
 
 		pRoot = ORoot();
-		pTest1 = OMalloc<CTestObject>();
-		pTest2 = OMalloc<CTestObject>();
-		pTest3 = OMalloc<CTestObject>();
+		pTest1 = OPMalloc<CTestObject>();
+		pTest2 = OPMalloc<CTestObject>();
+		pTest3 = OPMalloc<CTestObject>();
 
 		AssertTrue(pRoot->IsAllocatedInObjects());
 		AssertTrue(pTest1->IsAllocatedInObjects());
@@ -2265,9 +2265,9 @@ void TestDistToRootComplexDeallocation(void)
 		AssertSize(0, gcObjects.GetMemory()->NumNames());
 
 		pRoot = ORoot();
-		pTest1 = OMalloc<CTestObject>();
-		pTest2 = OMalloc<CTestObject>();
-		pTest3 = OMalloc<CTestObject>();
+		pTest1 = OPMalloc<CTestObject>();
+		pTest2 = OPMalloc<CTestObject>();
+		pTest3 = OPMalloc<CTestObject>();
 		AssertSize(5, gcObjects.GetMemory()->NumIndexed());
 		AssertSize(1, gcObjects.GetMemory()->NumNames());
 
@@ -2321,28 +2321,28 @@ void TestDistToRootComplex(void)
 
 	Ptr<CRoot> pRoot = ORoot();
 
-	Ptr<CTestObject> pTest3  = OMalloc<CTestObject>();
-	Ptr<CTestObject> pTest4  = OMalloc<CTestObject>();
-	Ptr<CTestObject> pTest5  = OMalloc<CTestObject>();
-	Ptr<CTestObject> pTest6  = OMalloc<CTestObject>();
-	Ptr<CTestObject> pTest7  = OMalloc<CTestObject>();
-	Ptr<CTestObject> pTest8  = OMalloc<CTestObject>();
-	Ptr<CTestObject> pTest9  = OMalloc<CTestObject>();
-	Ptr<CTestObject> pTest10 = OMalloc<CTestObject>();
-	Ptr<CTestObject> pTest11 = OMalloc<CTestObject>();
-	Ptr<CTestObject> pTest12 = OMalloc<CTestObject>();
-	Ptr<CTestObject> pTest13 = OMalloc<CTestObject>();
-	Ptr<CTestObject> pTest14 = OMalloc<CTestObject>();
-	Ptr<CTestObject> pTest15 = OMalloc<CTestObject>();
-	Ptr<CTestObject> pTest16 = OMalloc<CTestObject>();
-	Ptr<CTestObject> pTest17 = OMalloc<CTestObject>();
-	Ptr<CTestObject> pTest18 = OMalloc<CTestObject>();
-	Ptr<CTestObject> pTest19 = OMalloc<CTestObject>();
-	Ptr<CTestObject> pTest20 = OMalloc<CTestObject>();
-	Ptr<CTestObject> pTest21 = OMalloc<CTestObject>();
-	Ptr<CTestObject> pTest22 = OMalloc<CTestObject>();
-	Ptr<CTestObject> pTest23 = OMalloc<CTestObject>();
-	Ptr<CTestObject> pTest24 = OMalloc<CTestObject>();
+	Ptr<CTestObject> pTest3  = OPMalloc<CTestObject>();
+	Ptr<CTestObject> pTest4  = OPMalloc<CTestObject>();
+	Ptr<CTestObject> pTest5  = OPMalloc<CTestObject>();
+	Ptr<CTestObject> pTest6  = OPMalloc<CTestObject>();
+	Ptr<CTestObject> pTest7  = OPMalloc<CTestObject>();
+	Ptr<CTestObject> pTest8  = OPMalloc<CTestObject>();
+	Ptr<CTestObject> pTest9  = OPMalloc<CTestObject>();
+	Ptr<CTestObject> pTest10 = OPMalloc<CTestObject>();
+	Ptr<CTestObject> pTest11 = OPMalloc<CTestObject>();
+	Ptr<CTestObject> pTest12 = OPMalloc<CTestObject>();
+	Ptr<CTestObject> pTest13 = OPMalloc<CTestObject>();
+	Ptr<CTestObject> pTest14 = OPMalloc<CTestObject>();
+	Ptr<CTestObject> pTest15 = OPMalloc<CTestObject>();
+	Ptr<CTestObject> pTest16 = OPMalloc<CTestObject>();
+	Ptr<CTestObject> pTest17 = OPMalloc<CTestObject>();
+	Ptr<CTestObject> pTest18 = OPMalloc<CTestObject>();
+	Ptr<CTestObject> pTest19 = OPMalloc<CTestObject>();
+	Ptr<CTestObject> pTest20 = OPMalloc<CTestObject>();
+	Ptr<CTestObject> pTest21 = OPMalloc<CTestObject>();
+	Ptr<CTestObject> pTest22 = OPMalloc<CTestObject>();
+	Ptr<CTestObject> pTest23 = OPMalloc<CTestObject>();
+	Ptr<CTestObject> pTest24 = OPMalloc<CTestObject>();
 
 	CTestObject* pcTest3  = &pTest3;
 	CTestObject* pcTest4  = &pTest4;
@@ -2598,9 +2598,9 @@ void AddLongWayToX(Ptr<CRoot> pRoot, CPointer pX)
 	Ptr<CPointerContainer>	pLongB;
 	Ptr<CPointerContainer>	pLongA;
 
-	pLongC = ONMalloc<CPointerContainer>("Long C", pX);
-	pLongB = ONMalloc<CPointerContainer>("Long B", pLongC);
-	pLongA = ONMalloc<CPointerContainer>("Long A", pLongB);
+	pLongC = OPNMalloc<CPointerContainer>("Long C", pX);
+	pLongB = OPNMalloc<CPointerContainer>("Long B", pLongC);
+	pLongA = OPNMalloc<CPointerContainer>("Long A", pLongB);
 	pRoot->Add(pLongA);
 }
 
@@ -2624,11 +2624,11 @@ void TestDistToRootTwoPointersFromOneObject(void)
 		Ptr<CTestObject>	pA;
 
 		pRoot = ORoot();
-		pX = OMalloc<CTestObject>();
+		pX = OPMalloc<CTestObject>();
 		AddLongWayToX(pRoot, pX);
 		AssertInt(5, pX->GetDistToRoot());
 
-		pA = OMalloc<CTestObject>();
+		pA = OPMalloc<CTestObject>();
 		pRoot->Add(pA);
 		pA->mpTest = pX;
 		pA->mpObject = pX;
@@ -2667,11 +2667,11 @@ void TestDistToRootTwoPointersFromOneEmbeddedObject(void)
 		Ptr<CTestNamedObjectSmall>			pNullSmall;
 
 		pRoot = ORoot();
-		pX = OMalloc<CTestNamedObject>(3);
+		pX = OPMalloc<CTestNamedObject>(3);
 		AddLongWayToX(pRoot, pX);
 		AssertInt(5, pX->GetDistToRoot());
 
-		pA = OMalloc<CTestNamedObjectWithEmbedded>(0, 0, 1, 2, pNull, pNullSmall);
+		pA = OPMalloc<CTestNamedObjectWithEmbedded>(0, 0, 1, 2, pNull, pNullSmall);
 		pRoot->Add(pA);
 		pA->mNamedTest1.mpNamedTest1 = pX;
 		pA->mNamedTest1.mpNamedTest2 = pX;
@@ -2704,11 +2704,11 @@ void TestDistToRootTwoPointersFromTwoEmbeddedObjects(void)
 		Ptr<CEmbeddedContainer>		pA;
 
 		pRoot = ORoot();
-		pX = OMalloc<CTestObject>();
+		pX = OPMalloc<CTestObject>();
 		AddLongWayToX(pRoot, pX);
 		AssertInt(5, pX->GetDistToRoot());
 
-		pA = OMalloc<CEmbeddedContainer>();
+		pA = OPMalloc<CEmbeddedContainer>();
 		pRoot->Add(pA);
 		pA->mcOne.mpTest = pX;
 		pA->mcTwo.mpTest = pX;
@@ -2748,10 +2748,10 @@ void TestDistToRootBackPointerToRootedObject(void)
 		Ptr<CTestNamedObject>	pQ;
 
 		pRoot = ORoot();
-		pW = OMalloc<CTestNamedObject>(1);
+		pW = OPMalloc<CTestNamedObject>(1);
 		pRoot->Add(pW);
-		pP = OMalloc<CTestNamedObject>(2);
-		pQ = OMalloc<CTestNamedObject>(3);
+		pP = OPMalloc<CTestNamedObject>(2);
+		pQ = OPMalloc<CTestNamedObject>(3);
 		pP->mpNamedTest1 = pQ;
 		pQ->mpNamedTest1 = pP;
 		pQ->mpNamedTest2 = pW;
@@ -2788,8 +2788,8 @@ void TestDistToRootCanFindRootStopsOnCycle(void)
 		Ptr<CPointerContainer>		pB;
 
 		pRoot = ORoot();
-		pA = OMalloc<CPointerContainer>();
-		pB = OMalloc<CPointerContainer>();
+		pA = OPMalloc<CPointerContainer>();
+		pB = OPMalloc<CPointerContainer>();
 		pA->mp = pB;
 		pB->mp = pA;
 
@@ -2834,10 +2834,10 @@ void TestDistToRootCloserFromOnEmbeddedObject(void)
 		Ptr<CArrayObject>			pArray;
 
 		pRoot = ORoot();
-		pContainer = OMalloc<CEmbeddedContainer>();
-		pNear = OMalloc<CPointerContainer>();
-		pFar = OMalloc<CPointerContainer>();
-		pArray = OMalloc<CArrayObject>();
+		pContainer = OPMalloc<CEmbeddedContainer>();
+		pNear = OPMalloc<CPointerContainer>();
+		pFar = OPMalloc<CPointerContainer>();
+		pArray = OPMalloc<CArrayObject>();
 		pRoot->Add(pNear);
 		pRoot->Add(pArray);
 		pArray->Add(pFar);

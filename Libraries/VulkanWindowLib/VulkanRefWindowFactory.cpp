@@ -30,7 +30,7 @@ along with Codaphela VulkanWindowLib.  If not, see <http://www.gnu.org/licenses/
 //////////////////////////////////////////////////////////////////////////
 void CVulkanRefWindowFactory::Init(CMallocator* pcMallocator, int32 iWidth, int32 iHeight, char* szImagePath)
 {
-	Init(pcMallocator, iWidth, iHeight, szImagePath, OMalloc<CVulkanDevice>());
+	Init(pcMallocator, iWidth, iHeight, szImagePath, OTMalloc<CVulkanDevice>());
 }
 
 
@@ -44,7 +44,7 @@ void CVulkanRefWindowFactory::Init(CMallocator* pcMallocator, int32 iWidth, int3
 	PreInit();
 
 	CWinRefWindowFactory::Init(pcMallocator, iWidth, iHeight, szImagePath);
-	mpPainter = OMalloc<CVulkanCanvasPainter>(pDevice);
+	mpPainter = OTMalloc<CVulkanCanvasPainter>(pDevice);
 
 	PostInit();
 }

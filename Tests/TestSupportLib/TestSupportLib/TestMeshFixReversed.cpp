@@ -34,7 +34,7 @@ static Ptr<CMesh> TestMeshFixReversedMesh(void)
 	int					i;
 	int					k;
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	pMesh->mcNormals.mbInUse = true;
 	pMesh->mcColours.mbInUse = true;
 	pMesh->mcColours.mcColours.Add(0xFF111111);
@@ -149,7 +149,7 @@ void TestMeshFixReversedNothingToDo(void)
 	AssertSize(0, pFix->NumFixed());
 	cStack.Kill();
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	pMesh->AddCorner(0, 0, 0);
 	pMesh->AddCorner(100, 0, 0);
 	pMesh->AddCorner(0, 100, 0);

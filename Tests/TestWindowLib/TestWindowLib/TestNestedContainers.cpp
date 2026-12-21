@@ -28,9 +28,9 @@ Ptr<CFillContainer> CreateNestedBackgroundFill(Ptr<CWindow> pWindow, ARGB32 sCol
 	Ptr<CCanvas>			pBackground;
 
 	//The background fills the fill container's inset area so it shows where the container's children can be drawn.
-	pFill = OMalloc<CFillContainer>(pWindow);
-	pDraw = OMalloc<CClearCanvasDraw>(sColour);
-	pBackground = OMalloc<CCanvas>(pWindow, pDraw);
+	pFill = OTMalloc<CFillContainer>(pWindow);
+	pDraw = OTMalloc<CClearCanvasDraw>(sColour);
+	pBackground = OTMalloc<CCanvas>(pWindow, pDraw);
 	pBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pFill->AddComponent(pBackground);
 	return pFill;
@@ -136,25 +136,25 @@ void TestNestedContainersLabels(char* szDirectory, bool bClipsChildren)
 		CChars					szExpectedDirectory;
 		size					i;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 100, 44, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pBackground = OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)40, 60, 110));
-		pTestWindow = OMallocHeldByRoot<CWindow>("Nested Containers", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 100, 44, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pBackground = OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)40, 60, 110));
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Nested Containers", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pFont = ReadLabelFont();
 		AssertTrue(pFont.IsNotNull());
 
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
 
 		//Top left, a flow of labels inside a fill.
 		pFlowFill = CreateNestedBackgroundFill(pTestWindow, Set32BitColour((uint8)110, 30, 30));
-		pFlow = OMalloc<CFlowContainer>(pTestWindow);
+		pFlow = OTMalloc<CFlowContainer>(pTestWindow);
 		pFlow->SetFlowStyle(CSD_Right, CSW_Wrap, CSV_Top);
 		pFlowFill->AddComponent(pFlow);
 		for (i = 0; i < 3; i++)
 		{
-			apFlowLabels[i] = OMalloc<CLabel>(pTestWindow, pFont, aszFlowText[i]);
+			apFlowLabels[i] = OTMalloc<CLabel>(pTestWindow, pFont, aszFlowText[i]);
 			apFlowLabels[i]->SetAlignment(CSH_Left, CSV_Top);
 			pFlow->AddComponent(apFlowLabels[i]);
 		}
@@ -164,18 +164,18 @@ void TestNestedContainersLabels(char* szDirectory, bool bClipsChildren)
 		pInsetFill = CreateNestedBackgroundFill(pTestWindow, Set32BitColour((uint8)30, 100, 40));
 		sInsets.Init(aiInsets);
 		pInsetFill->SetInsets(&sInsets);
-		pWideLabel = OMalloc<CLabel>(pTestWindow, pFont, "Overflowing");
+		pWideLabel = OTMalloc<CLabel>(pTestWindow, pFont, "Overflowing");
 		pWideLabel->SetAlignment(CSH_Center, CSV_Center);
 		pInsetFill->AddComponent(pWideLabel);
 		AssertTrue(pGrid->AddComponent(pInsetFill, 1, 0, 1, 1, 1, 1));
 
 		//Along the bottom, a grid of labels inside a fill.
 		pGridFill = CreateNestedBackgroundFill(pTestWindow, Set32BitColour((uint8)90, 40, 110));
-		pInnerGrid = OMalloc<CGridContainer>(pTestWindow);
+		pInnerGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pGridFill->AddComponent(pInnerGrid);
 		for (i = 0; i < 3; i++)
 		{
-			apGridLabels[i] = OMalloc<CLabel>(pTestWindow, pFont, aszGridText[i]);
+			apGridLabels[i] = OTMalloc<CLabel>(pTestWindow, pFont, aszGridText[i]);
 			apGridLabels[i]->SetAlignment(CSH_Center, CSV_Center);
 			AssertTrue(pInnerGrid->AddComponent(apGridLabels[i], (int)i, 0));
 		}

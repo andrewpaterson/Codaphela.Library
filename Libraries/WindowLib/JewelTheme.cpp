@@ -216,21 +216,21 @@ Ptr<CWindowTheme> CJewelTheme::CreateDarkTheme(Ptr<CWindow> pWindow, Ptr<CFont> 
 
 	pWindow->GetColourFormat(&cFormat);
 
-	pTheme = OMalloc<CWindowTheme>(pFont);
+	pTheme = OTMalloc<CWindowTheme>(pFont);
 	pWindow->HoldTheme(pTheme);
 	pTheme->SetButtonImages(CJewelImageGenerator::CreateButtonImages(&cFormat), CJewelImageGenerator::CreateDefaultButtonImages(&cFormat));
 	pTheme->SetSmallButtonImages(CJewelImageGenerator::CreateSmallButtonImages(&cFormat));
 	pTheme->SetToolButtonImages(CJewelImageGenerator::CreateFlatButtonImages(JEWEL_PANEL, JEWEL_HOVER, JEWEL_SEPARATOR, &cFormat));
 	pTheme->SetCheckBoxImages(CJewelImageGenerator::CreateCheckBoxImages(&cFormat));
 
-	pTheme->SetScrollBarImages(OMalloc<CScrollBarImages>(8, Set32BitColour((uint8)200, (uint8)200, (uint8)200, (uint8)32), Set32BitColour((uint8)200, (uint8)200, (uint8)200, (uint8)128), &cFormat));
+	pTheme->SetScrollBarImages(OTMalloc<CScrollBarImages>(8, Set32BitColour((uint8)200, (uint8)200, (uint8)200, (uint8)32), Set32BitColour((uint8)200, (uint8)200, (uint8)200, (uint8)128), &cFormat));
 	SetColours(pTheme);
 	SetMetrics(pTheme);
 	SetImages(pTheme, pWindow);
 
 	//The menus read the theme.  The combo box's items have no icons, so their text lines up with the combo box's.
-	pTheme->SetMenuStyle(OMalloc<CMenuStyle>(pTheme));
-	pComboStyle = OMalloc<CMenuStyle>(pTheme);
+	pTheme->SetMenuStyle(OTMalloc<CMenuStyle>(pTheme));
+	pComboStyle = OTMalloc<CMenuStyle>(pTheme);
 	pComboStyle->SetIconWidth(pTheme->GetMetric(TM_ComboMenuIconWidth));
 	pTheme->SetComboMenuStyle(pComboStyle);
 	return pTheme;

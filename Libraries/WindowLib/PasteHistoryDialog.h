@@ -52,7 +52,7 @@ typedef CArrayTemplate<size>	CArrayPasteHistoryRows;
 //with nothing typed 1 to 9 chooses that row at once (typed after something else, a digit is part of the filter).
 //
 //It is a CClipboardChooser: a history it is set on (CClipboardHistory::SetChooser) asks it which entry to paste.  It
-//is shown in its own window over whichever window asks.  A paste history dialog is an object: make it with OMalloc
+//is shown in its own window over whichever window asks.  A paste history dialog is an object: make it with OTMalloc
 //and keep it in the root, or an object that is, while it's the chooser.
 class CPasteHistoryDialog : public CObject, public CClipboardChooser
 {

@@ -262,8 +262,8 @@ void CRichDiagram::Init(Ptr<CWindow> pWindow, CDiagramFonts* pcFonts, EGraphDire
 	mbLaidOut = false;
 	mbFits = false;
 	meLaidOut = eDirection;
-	OMallocHeld<CRichDiagramDraw>(mpDraw, pcFonts, psColours, (float64)fPixelsPerEm / DIAGRAM_UNITS_PER_EM);
-	OMallocHeld<CCanvas>(mpCanvas, pWindow, mpDraw);
+	OTMallocHeld<CRichDiagramDraw>(mpDraw, pcFonts, psColours, (float64)fPixelsPerEm / DIAGRAM_UNITS_PER_EM);
+	OTMallocHeld<CCanvas>(mpCanvas, pWindow, mpDraw);
 	AddComponent(mpCanvas);
 
 	PostInit();

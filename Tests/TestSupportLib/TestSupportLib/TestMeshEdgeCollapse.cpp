@@ -24,7 +24,7 @@ static Ptr<CMesh> TestMeshEdgeCollapseNewMesh(void)
 {
 	Ptr<CMesh>	pMesh;
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	pMesh->mcNormals.mbInUse = true;
 	pMesh->mcColours.mbInUse = true;
 	pMesh->mcColours.mcColours.Add(0xFF808080);
@@ -1084,8 +1084,8 @@ void TestMeshEdgeCollapseKeepsMaterialEdge(void)
 
 	pSource = TestMeshEdgeCollapseNewMesh();
 	TestMeshEdgeCollapseAddGrid(&pSource, 10, 10, 0, TEST_MESH_EDGE_COLLAPSE_GREY, TEST_MESH_EDGE_COLLAPSE_GREY, 10);
-	pFirst = OMalloc<CMaterial>();
-	pSecond = OMalloc<CMaterial>();
+	pFirst = OPMalloc<CMaterial>();
+	pSecond = OPMalloc<CMaterial>();
 	pSource->mcMaterials.mbInUse = true;
 	pSource->mcMaterials.mapMaterials.Add(pFirst);
 	pSource->mcMaterials.mapMaterials.Add(pSecond);
@@ -2209,7 +2209,7 @@ static Ptr<CMesh> TestMeshEdgeCollapseSphere(int iAround, int iAlong, float32 fR
 	int			iRing;
 	int			iStep;
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	pMesh->mcNormals.mbInUse = true;
 	pMesh->AddCorner(0.0f, 0.0f, -fRadius);
 	for (iRing = 1; iRing < iAlong; iRing++)

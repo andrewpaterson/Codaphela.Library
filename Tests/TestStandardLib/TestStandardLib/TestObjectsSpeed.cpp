@@ -49,7 +49,7 @@
 //With threads: OBJECTS_SPEED_THREADS set to a number (with OBJECTS_SPEED) switches the object system's locking on
 //and registers that many other threads while the operations are timed.  They do nothing but be registered, unless
 //OBJECTS_SPEED_THREADS_WORK says what each does over and over until the operations are done: "copy" (a stack Ptr to
-//the one node, copied and dropped), "own" (the same, each thread to a node of its own), "malloc" (OMalloc and
+//the one node, copied and dropped), "own" (the same, each thread to a node of its own), "malloc" (OPMalloc and
 //free), "workermalloc" (the same, each thread a worker with an object system of its own: ObjectsWorkerInit),
 //"assign" (an Int32 field of an object of its own set to a new value, so marking it dirty) or "assignshared" (the
 //same field of one object all the threads share, under a CMutex of the test's own, as threads.md's contract says).
@@ -271,7 +271,7 @@ NO_INLINE void TestObjectsSpeedMalloc(size uiCount)
 
 	for (i = 0; i < uiCount; i++)
 	{
-		Ptr<CTestSpeedNode> pNew = OMalloc<CTestSpeedNode>();
+		Ptr<CTestSpeedNode> pNew = OPMalloc<CTestSpeedNode>();
 	}
 }
 
@@ -282,7 +282,7 @@ NO_INLINE void TestObjectsSpeedMallocIntoField(Ptr<CTestSpeedNode>& pNode, size 
 
 	for (i = 0; i < uiCount; i++)
 	{
-		Ptr<CTestSpeedNode> pNew = OMalloc<CTestSpeedNode>();
+		Ptr<CTestSpeedNode> pNew = OPMalloc<CTestSpeedNode>();
 		pNode->mpObject1 = pNew;
 		pNew = NULL;
 		pNode->mpObject1 = NULL;
@@ -296,7 +296,7 @@ NO_INLINE void TestObjectsSpeedMallocIntoArray(Ptr<CArrayObject>& pArray, size u
 
 	for (i = 0; i < uiCount; i++)
 	{
-		Ptr<CTestSpeedNode> pNew = OMalloc<CTestSpeedNode>();
+		Ptr<CTestSpeedNode> pNew = OPMalloc<CTestSpeedNode>();
 		pArray->Add(pNew);
 		pNew = NULL;
 		pArray->Remove((size)0);
@@ -332,11 +332,11 @@ NO_INLINE size TestObjectsSpeedBuildTree(Ptr<CTestSpeedNode> pWindow, Ptr<CTestS
 	}
 
 	uiNodes = 1;
-	pChildren = OMalloc<CArrayObject>();
+	pChildren = OPMalloc<CArrayObject>();
 	pParent->mpObject3 = pChildren;
 	for (i = 0; i < 3; i++)
 	{
-		pChild = OMalloc<CTestSpeedNode>();
+		pChild = OPMalloc<CTestSpeedNode>();
 		pChild->mpObject1 = pParent;
 		pChildren->Add(pChild);
 		uiNodes += TestObjectsSpeedBuildTree(pWindow, pChild, uiDepth - 1, papcNodes);
@@ -565,7 +565,7 @@ static void TestObjectsSpeedThreadsStart(CTestSpeedNode* pcShared)
 	if ((szWork != NULL) && (strcmp(szWork, "assignshared") == 0))
 	{
 		gcTestSpeedAssignMutex.Init();
-		pAssign = OMalloc<CTestSpeedAssign>();
+		pAssign = OPMalloc<CTestSpeedAssign>();
 		ORoot()->Add(pAssign);
 	}
 	AtomicStore(&giTestSpeedThreadsReady, 0);
@@ -575,13 +575,13 @@ static void TestObjectsSpeedThreadsStart(CTestSpeedNode* pcShared)
 		gasTestSpeedThreads[i].pcNode = pcShared;
 		if ((szWork != NULL) && (strcmp(szWork, "own") == 0))
 		{
-			pOwn = OMalloc<CTestSpeedNode>();
+			pOwn = OPMalloc<CTestSpeedNode>();
 			ORoot()->Add(pOwn);
 			gasTestSpeedThreads[i].pcNode = &pOwn;
 		}
 		if ((szWork != NULL) && (strcmp(szWork, "assign") == 0))
 		{
-			pAssign = OMalloc<CTestSpeedAssign>();
+			pAssign = OPMalloc<CTestSpeedAssign>();
 			ORoot()->Add(pAssign);
 		}
 		gasTestSpeedThreads[i].pcAssign = &pAssign;
@@ -668,10 +668,10 @@ void TestObjectsSpeedOperations(void)
 	gcObjects.DisableValidation();
 
 	uiCount = TEST_OBJECTS_SPEED_COUNT * TestObjectsSpeedScale();
-	pNode = OMalloc<CTestSpeedNode>();
-	pFirst = OMalloc<CTestSpeedNode>();
-	pSecond = OMalloc<CTestSpeedNode>();
-	pArray = OMalloc<CArrayObject>();
+	pNode = OPMalloc<CTestSpeedNode>();
+	pFirst = OPMalloc<CTestSpeedNode>();
+	pSecond = OPMalloc<CTestSpeedNode>();
+	pArray = OPMalloc<CArrayObject>();
 	ORoot()->Add(pNode);
 	ORoot()->Add(pFirst);
 	ORoot()->Add(pSecond);
@@ -720,15 +720,15 @@ void TestObjectsSpeedOperations(void)
 
 	iStart = GetDebugMicroseconds();
 	TestObjectsSpeedMalloc(uiCount);
-	TestObjectsSpeedLog("OMalloc and free", iStart, uiCount);
+	TestObjectsSpeedLog("OPMalloc and free", iStart, uiCount);
 
 	iStart = GetDebugMicroseconds();
 	TestObjectsSpeedMallocIntoField(pNode, uiCount);
-	TestObjectsSpeedLog("OMalloc, held by a field, free", iStart, uiCount);
+	TestObjectsSpeedLog("OPMalloc, held by a field, free", iStart, uiCount);
 
 	iStart = GetDebugMicroseconds();
 	TestObjectsSpeedMallocIntoArray(pArray, uiCount);
-	TestObjectsSpeedLog("OMalloc, added to an array, removed", iStart, uiCount);
+	TestObjectsSpeedLog("OPMalloc, added to an array, removed", iStart, uiCount);
 
 	pArray->Add(pFirst);
 	iStart = GetDebugMicroseconds();
@@ -736,7 +736,7 @@ void TestObjectsSpeedOperations(void)
 	TestObjectsSpeedLog("Array's Get and a method called", iStart, uiCount);
 	pArray->RemoveAll();
 
-	pAssign = OMalloc<CTestSpeedAssign>();
+	pAssign = OPMalloc<CTestSpeedAssign>();
 	iStart = GetDebugMicroseconds();
 	TestObjectsSpeedAssign(&pAssign, uiCount * 4);
 	TestObjectsSpeedLog("Int32 field assigned a new value", iStart, uiCount * 4);
@@ -782,9 +782,9 @@ void TestObjectsSpeedTree(void)
 
 	//Two levels deeper (nine times the nodes) when it is being timed.
 	uiDepth = TEST_OBJECTS_SPEED_TREE_DEPTH + (getenv("OBJECTS_SPEED") ? 2 : 0);
-	pWindow = OMalloc<CTestSpeedNode>();
+	pWindow = OPMalloc<CTestSpeedNode>();
 	ORoot()->Add(pWindow);
-	pTop = OMalloc<CTestSpeedNode>();
+	pTop = OPMalloc<CTestSpeedNode>();
 	TestObjectsSpeedThreadsStart(&pWindow);
 
 	iStart = GetDebugMicroseconds();
@@ -794,7 +794,7 @@ void TestObjectsSpeedTree(void)
 	TestObjectsSpeedLog("Tree of objects built, a node", iStart, uiNodes);
 	AssertSize(uiNodes, apcNodes.NumElements());
 
-	pFocus = OMalloc<CTestSpeedNode>();
+	pFocus = OPMalloc<CTestSpeedNode>();
 	pWindow->mpObject3 = pFocus;
 	iStart = GetDebugMicroseconds();
 	TestObjectsSpeedFocus(pFocus, &apcNodes);
@@ -845,8 +845,8 @@ static void TestObjectsSpeedAdoptThread(void* pvAdopt)
 		Ptr<CTestSpeedNode>		pTop;
 
 		apcNodes.Init();
-		pWindow = OMalloc<CTestSpeedNode>();
-		pTop = OMalloc<CTestSpeedNode>();
+		pWindow = OPMalloc<CTestSpeedNode>();
+		pTop = OPMalloc<CTestSpeedNode>();
 		iStart = GetDebugMicroseconds();
 		pTop->mpObject1 = pWindow;
 		pWindow->mpObject1 = pTop;
@@ -930,9 +930,9 @@ void TestObjectsSpeedLoadTree(void)
 	apcNodes.Init();
 
 	uiDepth = TEST_OBJECTS_SPEED_TREE_DEPTH + (getenv("OBJECTS_SPEED") ? 2 : 0);
-	pWindow = ONMalloc<CTestSpeedNode>("Window");
+	pWindow = OPNMalloc<CTestSpeedNode>("Window");
 	ORoot()->Add(pWindow);
-	pTop = OMalloc<CTestSpeedNode>();
+	pTop = OPMalloc<CTestSpeedNode>();
 	pTop->mpObject1 = pWindow;
 	pWindow->mpObject1 = pTop;
 	uiNodes = TestObjectsSpeedBuildTree(pWindow, pTop, uiDepth, &apcNodes);
@@ -1007,13 +1007,13 @@ void TestObjectsSpeedFlush(void)
 	apcNodes.Init();
 
 	uiObjects = 2000 * TestObjectsSpeedScale();
-	pArray = OMalloc<CArrayObject>();
+	pArray = OPMalloc<CArrayObject>();
 	ORoot()->Add(pArray);
 	for (i = 0; i < uiObjects; i++)
 	{
 		Ptr<CTestSpeedNode>		pNode;
 
-		pNode = OMalloc<CTestSpeedNode>();
+		pNode = OPMalloc<CTestSpeedNode>();
 		pArray->Add(pNode);
 		apcNodes.Add(&pNode);
 	}
@@ -1085,12 +1085,12 @@ static void TestObjectsSpeedSet(size uiMembers, size uiCount)
 	szContains.Init("Set of ")->Append(SizeToString(uiMembers))->Append(" members, Contains");
 	szPair.Init("Set of ")->Append(SizeToString(uiMembers))->Append(" members, a member removed and added back");
 
-	pHolder = OMalloc<CArrayObject>();
+	pHolder = OPMalloc<CArrayObject>();
 	ORoot()->Add(pHolder);
 	apcNodes.Init();
 	for (i = 0; i < uiMembers; i++)
 	{
-		pNode = OMalloc<CTestSpeedNode>();
+		pNode = OPMalloc<CTestSpeedNode>();
 		pHolder->Add(pNode);
 		apcNodes.Add(&pNode);
 	}
@@ -1112,7 +1112,7 @@ static void TestObjectsSpeedSet(size uiMembers, size uiCount)
 	pcFirst = (CTestSpeedNode*)apcNodes.GetPtr(0);
 	apcNodes.Kill();
 
-	pSet = OMalloc<CSetObject>();
+	pSet = OPMalloc<CSetObject>();
 	ORoot()->Add(pSet);
 
 	iStart = GetDebugMicroseconds();

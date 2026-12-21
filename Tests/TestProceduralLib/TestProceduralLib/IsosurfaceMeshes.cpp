@@ -23,7 +23,7 @@ Ptr<CMesh> MarchingCubesMesh(CShape* pcShape, float32 fCellSize)
 	cGrid.Init(&sBounds, fCellSize);
 	cGrid.Sample(pcShape);
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	cEditor.Init(pMesh);
 	cMarchingCubes.Init();
 	cMarchingCubes.Generate(&cEditor, &cGrid);
@@ -50,7 +50,7 @@ Ptr<CMesh> DualContouringMesh(CShape* pcShape, float32 fCellSize)
 	cGrid.Init(&sBounds, fCellSize);
 	cGrid.Sample(pcShape);
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	cEditor.Init(pMesh);
 	cDualContouring.Init();
 	cDualContouring.Generate(&cEditor, &cGrid, pcShape);
@@ -80,7 +80,7 @@ Ptr<CMesh> OctreeMesh(CShape* pcShape, float32 fSmallest, float32 fLargest, floa
 		*piLeaves = cOctree.NumLeaves();
 	}
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	cEditor.Init(pMesh);
 	cOctree.Generate(&cEditor, pcShape);
 	cOctree.Kill();

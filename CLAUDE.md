@@ -130,10 +130,16 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
   `CMemoryFile`.  Bit sizes come from `gcTypeNames.GetBitSize`.
 - Member prefixes follow the field's type: `mc` for a class, `ms` for a struct.
 - Objects (StandardLib): a class holding a `CObject`, a `Ptr` or a collection must itself be a `CObject` (made with
-  `OMalloc`, reachable from the root).  A `Ptr` is a field of a `CObject` declared in `Class()`, or a brief stack
+  `OPMalloc`, or `OTMalloc` if it isn't saved, and reachable from the root).  A `Ptr` is a field of a `CObject` declared in `Class()`, or a brief stack
   local; never inside a non-`CObject`.  `CObject`s live only briefly on the stack.  Root object graphs
   (`ORoot()->Add`) in code and tests: an unrooted graph walks itself on every `Ptr` change.  An object with no other
-  holder (a dialog, an app) is `OMalloc`'d and added to the root, and removed from it to destroy it.
+  holder (a dialog, an app) is added to the root, and removed from it to destroy it.
+- Every allocation says its object's lifetime: `OPMalloc` (and `OPNMalloc`, `OPMallocHeld`, `OPMallocHeldIn`,
+  `OPMallocHeldByRoot`, `OPMallocNoI`, `OPString`) makes a persistent object, one that may be saved; `OTMalloc` and its
+  forms a transient one, which exists only while the program runs (the UI, caches, tools made again each run); `OLMalloc`
+  and its forms take the lifetime as their first argument, and an object making its own passes `Lifetime()`.  A class
+  whose objects are never saved calls `Transient()` in its `Class()` (every UI class does, through WindowLib's), and an
+  object of it made with an OP allocator is a logged error.
 - In `Class()`, a non-`CObject` field holding pointers (events, `SMemberCall`, structs with pointers) is
   `U_Unknown`; `U_Data` is for pointer-free data.
 - `AllocateReplacingNamed` keeps the replaced object's index: the name is the identity.

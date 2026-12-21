@@ -97,7 +97,7 @@ void TestMapsTinySpriteMap(void)
 
 		cMaps.Init(NULL, NULL);
 
-		pSpriteMap = OMalloc<CSpriteMap>();
+		pSpriteMap = OPMalloc<CSpriteMap>();
 		cMaps.AddMap(pSpriteMap);
 
 		pSpriteMap->AddSprite(pCel1, 0, 0);
@@ -158,7 +158,7 @@ void TestMapsSpriteMapSharedCels(void)
 		pCel1 = pCels->Get(0);
 		pCel2 = pCels->Get(1);
 
-		pSpriteMap = OMalloc<CSpriteMap>();
+		pSpriteMap = OPMalloc<CSpriteMap>();
 		pRoot->Add(pSpriteMap);
 
 		AssertFalse(pSpriteMap->AddSprite(NULL, 0, 0));
@@ -281,9 +281,9 @@ void TestMapsTileMap(void)
 
 		cMaps.Init(NULL, NULL);
 		
-		pTileMap = OMalloc<CTileMap>();
+		pTileMap = OPMalloc<CTileMap>();
 		cMaps.AddMap(pTileMap);
-		pCelLayer = OMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(4, 4), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
+		pCelLayer = OPMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(4, 4), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
 		b1 = pCelLayer->SetTiles(0, 0, pacBackgroundCels,  7, 5, 5, 6);
 		b2 = pCelLayer->SetTiles(0, 1, pacBackgroundCels, 19, 2, 2, 4);
 		b3 = pCelLayer->SetTiles(0, 2, pacBackgroundCels, 18, 2, 3, 4);
@@ -426,7 +426,7 @@ void TestMapsSpriteMap(void)
 
 		cMaps.Init(NULL, NULL);
 
-		pSpriteMap = OMalloc<CSpriteMap>();
+		pSpriteMap = OPMalloc<CSpriteMap>();
 		cMaps.AddMap(pSpriteMap);
 
 		pSpriteMap->AddSprite(pCel1, 18, 29);
@@ -490,8 +490,8 @@ void TestMapsTileLayerRows(void)
 		pCel3 = pacCels->Get(3);
 		pCel4 = pacCels->Get(4);
 
-		pTileMap = OMalloc<CTileMap>();
-		pLayer = OMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(8, 3), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
+		pTileMap = OPMalloc<CTileMap>();
+		pLayer = OPMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(8, 3), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
 		pTileMap->AddLayer(pLayer);
 
 		//An empty layer stores nothing.
@@ -607,8 +607,8 @@ void TestMapsTileLayerSetRowTiles(void)
 		ImageChannelDescriptorInit();
 
 		pacCels = TestMapsReadSpaceCrusadeCels("Tiles.png", 10, 3);
-		pTileMap = OMalloc<CTileMap>();
-		pLayer = OMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(8, 3), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
+		pTileMap = OPMalloc<CTileMap>();
+		pLayer = OPMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(8, 3), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
 		pTileMap->AddLayer(pLayer);
 
 		//A cel's tile value is its index plus one, the same each time; no cel is an empty tile.
@@ -770,7 +770,7 @@ void TestMapsTileLayerText(void)
 		AssertTrue(pWhite.IsNotNull());
 		AssertTrue(pWhite->IsFixedWidth());
 
-		pColours = OMalloc<CFontColours>(pWhite);
+		pColours = OPMalloc<CFontColours>(pWhite);
 		sKeywordColour = Set32BitColour((uint8)86, (uint8)156, (uint8)214, (uint8)255);
 		sTextColour = Set32BitColour((uint8)212, (uint8)212, (uint8)212, (uint8)255);
 		pKeywordFont = pColours->GetFont(sKeywordColour);
@@ -783,8 +783,8 @@ void TestMapsTileLayerText(void)
 		AssertSize(10, uiCellWidth);
 		AssertSize((size)pGlyph->GetFullHeight(), uiCellHeight);
 
-		pTileMap = OMalloc<CTileMap>();
-		pLayer = OMalloc<CTileLayerCel>(pTileMap, "Text", SSizeVec2(36, 9), SSizeVec2(uiCellWidth, uiCellHeight), 0, SInt32Vec2(0, 0));
+		pTileMap = OPMalloc<CTileMap>();
+		pLayer = OPMalloc<CTileLayerCel>(pTileMap, "Text", SSizeVec2(36, 9), SSizeVec2(uiCellWidth, uiCellHeight), 0, SInt32Vec2(0, 0));
 		pTileMap->AddLayer(pLayer);
 
 		//The lines in one text, and a span for each keyword.
@@ -819,7 +819,7 @@ void TestMapsTileLayerText(void)
 			szText.Append(szLine);
 		}
 
-		pWriter = OMalloc<CTileTextWriter>(pLayer, pColours, sTextColour);
+		pWriter = OPMalloc<CTileTextWriter>(pLayer, pColours, sTextColour);
 		AssertTrue(pWriter->IsValid());
 		AssertTrue(pWriter->Write(szText.Text(), &asSpans));
 		asSpans.Kill();
@@ -927,7 +927,7 @@ void TestMapsTileTextWriter(void)
 		ImageChannelDescriptorInit();
 
 		pWhite = CreateWhiteTrueTypeFontFrom("JetBrainsMonoNL-Regular.ttf", " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", 16.0f);
-		pColours = OMalloc<CFontColours>(pWhite);
+		pColours = OPMalloc<CFontColours>(pWhite);
 		sText = Set32BitColour((uint8)200, (uint8)200, (uint8)200, (uint8)255);
 		sRed = Set32BitColour((uint8)255, (uint8)0, (uint8)0, (uint8)255);
 		pText = pColours->GetFont(sText);
@@ -935,15 +935,15 @@ void TestMapsTileTextWriter(void)
 		uiCellWidth = pWhite->GetAverageWidth();
 		uiCellHeight = (size)pWhite->GetLineHeight();
 
-		pTileMap = OMalloc<CTileMap>();
-		pLayer = OMalloc<CTileLayerCel>(pTileMap, "Text", SSizeVec2(8, 3), SSizeVec2(uiCellWidth, uiCellHeight), 0, SInt32Vec2(0, 0));
+		pTileMap = OPMalloc<CTileMap>();
+		pLayer = OPMalloc<CTileLayerCel>(pTileMap, "Text", SSizeVec2(8, 3), SSizeVec2(uiCellWidth, uiCellHeight), 0, SInt32Vec2(0, 0));
 		pTileMap->AddLayer(pLayer);
-		pWriter = OMalloc<CTileTextWriter>(pLayer, pColours, sText, 4);
+		pWriter = OPMalloc<CTileTextWriter>(pLayer, pColours, sText, 4);
 		AssertTrue(pWriter->IsValid());
 
 		//The layer's cells must be the font's.
-		pWrongLayer = OMalloc<CTileLayerCel>(pTileMap, "Wrong", SSizeVec2(8, 3), SSizeVec2(uiCellWidth + 1, uiCellHeight), 1, SInt32Vec2(0, 0));
-		pWrongWriter = OMalloc<CTileTextWriter>(pWrongLayer, pColours, sText, 4);
+		pWrongLayer = OPMalloc<CTileLayerCel>(pTileMap, "Wrong", SSizeVec2(8, 3), SSizeVec2(uiCellWidth + 1, uiCellHeight), 1, SInt32Vec2(0, 0));
+		pWrongWriter = OPMalloc<CTileTextWriter>(pWrongLayer, pColours, sText, 4);
 		AssertFalse(pWrongWriter->IsValid());
 
 		//A tab goes to the next tab stop and a carriage return is ignored.
@@ -1147,12 +1147,12 @@ void TestMapsTileLayerBlitAfterEdits(void)
 		ImageChannelDescriptorInit();
 
 		pacCels = TestMapsReadSpaceCrusadeCels("Tiles.png", 10, 3);
-		pViewport = OMalloc<CImage>(160, 96, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-		pCache = OMalloc<CImageCelBlitterCache>(pViewport);
+		pViewport = OPMalloc<CImage>(160, 96, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pCache = OTMalloc<CImageCelBlitterCache>(pViewport);
 		cMaps.Init(pCache, pViewport);
 
-		pTileMap = OMalloc<CTileMap>();
-		pLayer = OMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(10, 6), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
+		pTileMap = OPMalloc<CTileMap>();
+		pLayer = OPMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(10, 6), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
 		pTileMap->AddLayer(pLayer);
 		cMaps.AddMap(pTileMap);
 
@@ -1226,13 +1226,13 @@ void TestMapsTileMapLateLayer(void)
 		ImageChannelDescriptorInit();
 
 		pacCels = TestMapsReadSpaceCrusadeCels("Tiles.png", 10, 3);
-		pViewport = OMalloc<CImage>(160, 96, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-		pCache = OMalloc<CImageCelBlitterCache>(pViewport);
+		pViewport = OPMalloc<CImage>(160, 96, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pCache = OTMalloc<CImageCelBlitterCache>(pViewport);
 		cMaps.Init(pCache, pViewport);
 
-		pTileMap = OMalloc<CTileMap>();
+		pTileMap = OPMalloc<CTileMap>();
 		cMaps.AddMap(pTileMap);
-		pLayer = OMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(10, 6), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
+		pLayer = OPMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(10, 6), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
 		pTileMap->AddLayer(pLayer);
 
 		TestMapsSetSparseTiles(pLayer, pacCels);
@@ -1288,12 +1288,12 @@ void TestMapsTileLayerBlitScrolled(void)
 		ImageChannelDescriptorInit();
 
 		pacCels = TestMapsReadSpaceCrusadeCels("Tiles.png", 10, 3);
-		pViewport = OMalloc<CImage>(40, 24, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-		pCache = OMalloc<CImageCelBlitterCache>(pViewport);
+		pViewport = OPMalloc<CImage>(40, 24, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pCache = OTMalloc<CImageCelBlitterCache>(pViewport);
 		cMaps.Init(pCache, pViewport);
 
-		pTileMap = OMalloc<CTileMap>();
-		pLayer = OMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(10, 6), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
+		pTileMap = OPMalloc<CTileMap>();
+		pLayer = OPMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(10, 6), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
 		pTileMap->AddLayer(pLayer);
 		cMaps.AddMap(pTileMap);
 		TestMapsSetSparseTiles(pLayer, pacCels);
@@ -1370,7 +1370,7 @@ void TestMapsTileTextMatchesSpriteText(void)
 		ImageChannelDescriptorInit();
 
 		pWhite = CreateWhiteTrueTypeFontFrom("JetBrainsMonoNL-Regular.ttf", " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", 16.0f);
-		pColours = OMalloc<CFontColours>(pWhite);
+		pColours = OPMalloc<CFontColours>(pWhite);
 		sKeywordColour = Set32BitColour((uint8)86, (uint8)156, (uint8)214, (uint8)255);
 		sTextColour = Set32BitColour((uint8)212, (uint8)212, (uint8)212, (uint8)255);
 		pKeywordFont = pColours->GetFont(sKeywordColour);
@@ -1404,19 +1404,19 @@ void TestMapsTileTextMatchesSpriteText(void)
 		}
 
 		//The text in a tile layer.
-		pTileViewport = OMalloc<CImage>(360, 198, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-		cTileMaps.Init(OMalloc<CImageCelBlitterCache>(pTileViewport), pTileViewport);
-		pTileMap = OMalloc<CTileMap>();
-		pLayer = OMalloc<CTileLayerCel>(pTileMap, "Text", SSizeVec2(36, 9), SSizeVec2(uiCellWidth, uiCellHeight), 0, SInt32Vec2(0, 0));
+		pTileViewport = OPMalloc<CImage>(360, 198, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		cTileMaps.Init(OTMalloc<CImageCelBlitterCache>(pTileViewport), pTileViewport);
+		pTileMap = OPMalloc<CTileMap>();
+		pLayer = OPMalloc<CTileLayerCel>(pTileMap, "Text", SSizeVec2(36, 9), SSizeVec2(uiCellWidth, uiCellHeight), 0, SInt32Vec2(0, 0));
 		pTileMap->AddLayer(pLayer);
 		cTileMaps.AddMap(pTileMap);
-		pWriter = OMalloc<CTileTextWriter>(pLayer, pColours, sTextColour);
+		pWriter = OPMalloc<CTileTextWriter>(pLayer, pColours, sTextColour);
 		AssertTrue(pWriter->Write(szText, &asSpans));
 
 		//The text laid out into a sprite map.
-		pSpriteViewport = OMalloc<CImage>(360, 198, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-		cSpriteMaps.Init(OMalloc<CImageCelBlitterCache>(pSpriteViewport), pSpriteViewport);
-		pSpriteMap = OMalloc<CSpriteMap>();
+		pSpriteViewport = OPMalloc<CImage>(360, 198, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		cSpriteMaps.Init(OTMalloc<CImageCelBlitterCache>(pSpriteViewport), pSpriteViewport);
+		pSpriteMap = OPMalloc<CSpriteMap>();
 		cSpriteMaps.AddMap(pSpriteMap);
 		cUTF8.Init(szText);
 		cReader.Init(&pTextFont);
@@ -1424,8 +1424,8 @@ void TestMapsTileTextMatchesSpriteText(void)
 		cReader.Kill();
 		cUTF8.Kill();
 		AssertTrue(pText.IsNotNull());
-		pFontDraw = OMalloc<CMapFontDraw>(pSpriteMap);
-		pLayout = OMalloc<CTextLayout>();
+		pFontDraw = OPMalloc<CMapFontDraw>(pSpriteMap);
+		pLayout = OPMalloc<CTextLayout>();
 		pSpriteMap->BeginChange();
 		pLayout->Layout(pFontDraw, pText);
 		pSpriteMap->EndChange();
@@ -1515,16 +1515,16 @@ void TestMapsTileTextWriterCharacters(void)
 		//The font has e acute (2 bytes) and the euro sign (3 bytes) but no emoji (4 bytes).
 		pWhite = CreateWhiteTrueTypeFontFrom("JetBrainsMonoNL-Regular.ttf", "?!abcdx\xC3\xA9\xE2\x82\xAC", 16.0f);
 		AssertTrue(pWhite->IsFixedWidth());
-		pColours = OMalloc<CFontColours>(pWhite);
+		pColours = OPMalloc<CFontColours>(pWhite);
 		sText = Set32BitColour((uint8)200, (uint8)200, (uint8)200, (uint8)255);
 		sRed = Set32BitColour((uint8)255, (uint8)0, (uint8)0, (uint8)255);
 		pText = pColours->GetFont(sText);
 		pQuestion = pText->GetGlyph((uint8*)"?", 1)->GetCel();
 
-		pTileMap = OMalloc<CTileMap>();
-		pLayer = OMalloc<CTileLayerCel>(pTileMap, "Text", SSizeVec2(8, 3), SSizeVec2(pWhite->GetAverageWidth(), (size)pWhite->GetLineHeight()), 0, SInt32Vec2(0, 0));
+		pTileMap = OPMalloc<CTileMap>();
+		pLayer = OPMalloc<CTileLayerCel>(pTileMap, "Text", SSizeVec2(8, 3), SSizeVec2(pWhite->GetAverageWidth(), (size)pWhite->GetLineHeight()), 0, SInt32Vec2(0, 0));
 		pTileMap->AddLayer(pLayer);
-		pWriter = OMalloc<CTileTextWriter>(pLayer, pColours, sText, 4);
+		pWriter = OPMalloc<CTileTextWriter>(pLayer, pColours, sText, 4);
 		AssertTrue(pWriter->IsValid());
 
 		//A row past the bottom takes nothing.
@@ -1644,16 +1644,16 @@ void TestMapsTileTextWriterKeepsCels(void)
 		ImageChannelDescriptorInit();
 
 		pWhite = CreateWhiteTrueTypeFontFrom("JetBrainsMonoNL-Regular.ttf", "?ABCabc\xC3\xA9\xE2\x82\xAC", 16.0f);
-		pColours = OMalloc<CFontColours>(pWhite);
+		pColours = OPMalloc<CFontColours>(pWhite);
 		sText = Set32BitColour((uint8)200, (uint8)200, (uint8)200, (uint8)255);
 		sRed = Set32BitColour((uint8)255, (uint8)0, (uint8)0, (uint8)255);
 		pText = pColours->GetFont(sText);
 		pRed = pColours->GetFont(sRed);
 
-		pTileMap = OMalloc<CTileMap>();
-		pLayer = OMalloc<CTileLayerCel>(pTileMap, "Text", SSizeVec2(8, 4), SSizeVec2(pWhite->GetAverageWidth(), (size)pWhite->GetLineHeight()), 0, SInt32Vec2(0, 0));
+		pTileMap = OPMalloc<CTileMap>();
+		pLayer = OPMalloc<CTileLayerCel>(pTileMap, "Text", SSizeVec2(8, 4), SSizeVec2(pWhite->GetAverageWidth(), (size)pWhite->GetLineHeight()), 0, SInt32Vec2(0, 0));
 		pTileMap->AddLayer(pLayer);
-		pWriter = OMalloc<CTileTextWriter>(pLayer, pColours, sText, 4);
+		pWriter = OPMalloc<CTileTextWriter>(pLayer, pColours, sText, 4);
 
 		//"AC" then "ABC": A and C keep their cels, B is the only one added.
 		AssertTrue(pWriter->Write("AC"));
@@ -1705,7 +1705,7 @@ void TestMapsTileTextWriterKeepsCels(void)
 		AssertTrue(pLayer->GetTile(0, 0) == pRed->GetGlyph((uint8*)"A", 1)->GetCel());
 
 		pBigWhite = CreateWhiteTrueTypeFontFrom("JetBrainsMonoNL-Regular.ttf", "?ABC", 20.0f);
-		pBigColours = OMalloc<CFontColours>(pBigWhite);
+		pBigColours = OPMalloc<CFontColours>(pBigWhite);
 		pWriter->SetColours(pBigColours, sText);
 		AssertTrue(pWriter->Write("AB"));
 		AssertFalse(uiVersion == pLayer->GetCelVersion());
@@ -1762,8 +1762,8 @@ void TestMapsTileLayerImageBounds(void)
 		ImageChannelDescriptorInit();
 
 		pacCels = TestMapsReadSpaceCrusadeCels("Tiles.png", 10, 3);
-		pTileMap = OMalloc<CTileMap>();
-		pLayer = OMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(10, 6), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
+		pTileMap = OPMalloc<CTileMap>();
+		pLayer = OPMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(10, 6), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
 		pTileMap->AddLayer(pLayer);
 
 		//No tiles have no bounds.
@@ -1822,8 +1822,8 @@ void TestMapsTileLayerResize(void)
 		ImageChannelDescriptorInit();
 
 		pacCels = TestMapsReadSpaceCrusadeCels("Tiles.png", 10, 3);
-		pTileMap = OMalloc<CTileMap>();
-		pLayer = OMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(4, 3), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
+		pTileMap = OPMalloc<CTileMap>();
+		pLayer = OPMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(4, 3), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
 		pTileMap->AddLayer(pLayer);
 		AssertTrue(pLayer->SetTile(1, 0, pacCels->Get(1)));
 		AssertTrue(pLayer->SetTile(3, 1, pacCels->Get(2)));
@@ -1917,22 +1917,22 @@ void TestMapsClippedBlit(void)
 
 		pacTiles = TestMapsReadSpaceCrusadeCels("Tiles.png", 10, 3);
 		pacSprites = TestMapsReadSpaceCrusadeCels("Gretchin.png", 8, 1);
-		pViewport = OMalloc<CImage>(160, 96, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-		pCache = OMalloc<CImageCelBlitterCache>(pViewport);
+		pViewport = OPMalloc<CImage>(160, 96, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pCache = OTMalloc<CImageCelBlitterCache>(pViewport);
 		cMaps.Init(pCache, pViewport);
 
-		pTileMap = OMalloc<CTileMap>();
-		pLayer = OMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(10, 6), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
+		pTileMap = OPMalloc<CTileMap>();
+		pLayer = OPMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(10, 6), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
 		pTileMap->AddLayer(pLayer);
 		TestMapsSetSparseTiles(pLayer, pacTiles);
 		cMaps.AddMap(pTileMap);
 
-		pSpriteMap = OMalloc<CSpriteMap>();
+		pSpriteMap = OPMalloc<CSpriteMap>();
 		AssertTrue(pSpriteMap->AddSprite(pacSprites->Get(0), 30, 15));
 		AssertTrue(pSpriteMap->AddSprite(pacSprites->Get(3), 95, 50));
 		cMaps.AddMap(pSpriteMap);
 
-		pGeometryMap = OMalloc<CGeometryMap>();
+		pGeometryMap = OPMalloc<CGeometryMap>();
 		pGeometryMap->AddRectangle(20, 40, 120, 8, Set32BitColour(1.0f, 0, 0, 0.5f));
 		pGeometryMap->AddFilledCircle(80.5, 45.5, 22, Set32BitColour(0, 1.0f, 0));
 		pGeometryMap->AddLine(0, 0, 150, 90, 3, Set32BitColour(1.0f, 1.0f, 0));
@@ -2144,7 +2144,7 @@ void TestMapsBlitterDestination(void)
 
 		ImageChannelDescriptorInit();
 
-		pSource = OMalloc<CImage>(TEST_MAPS_DEST_CEL_WIDTH, TEST_MAPS_DEST_CEL_HEIGHT, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+		pSource = OPMalloc<CImage>(TEST_MAPS_DEST_CEL_WIDTH, TEST_MAPS_DEST_CEL_HEIGHT, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 		puiSource = (uint8*)pSource->GetData();
 		for (y = 0; y < TEST_MAPS_DEST_CEL_HEIGHT; y++)
 		{
@@ -2157,13 +2157,13 @@ void TestMapsBlitterDestination(void)
 				puiSource += 4;
 			}
 		}
-		pCel = OMalloc<CImageCel>(pSource);
+		pCel = OPMalloc<CImageCel>(pSource);
 
 		cTranslucent.muiMark = 'T';
 		cOpaque.muiMark = 'O';
 		cDestination.Init(&cTranslucent, &cOpaque, CCO_RGB);
-		pViewport = OMalloc<CImage>(8, 8, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-		pCache = OMalloc<CImageCelBlitterCache>(pViewport);
+		pViewport = OPMalloc<CImage>(8, 8, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pCache = OTMalloc<CImageCelBlitterCache>(pViewport);
 		pCache->SetDestination(&cDestination);
 
 		//Two bytes a pixel, the whole cel in it.
@@ -2196,10 +2196,10 @@ void TestMapsBlitterDestination(void)
 
 		//A destination reading colours in another order, and a sized blitter.
 		cOtherDestination.Init(&cTranslucent, &cOpaque, CCO_BGR);
-		pOtherCache = OMalloc<CImageCelBlitterCache>(pViewport);
+		pOtherCache = OTMalloc<CImageCelBlitterCache>(pViewport);
 		pOtherCache->SetDestination(&cOtherDestination);
 		AssertTrue(pOtherCache->CreateImageBlitter(pCel).IsNull());
-		pOtherCache = OMalloc<CImageCelBlitterCache>(pViewport);
+		pOtherCache = OTMalloc<CImageCelBlitterCache>(pViewport);
 		pOtherCache->SetDestination(&cDestination);
 		AssertTrue(pOtherCache->CreateSizingImageBlitter(pCel).IsNull());
 
@@ -2238,25 +2238,25 @@ static Ptr<CMapViewport> TestMapsMakeSaved(void)
 	SFloat64Vec2			asTriangle[3];
 
 	pacCels = TestMapsReadSpaceCrusadeCels("Tiles.png", 10, 3);
-	pMaps = OMalloc<CMaps>();
+	pMaps = OPMalloc<CMaps>();
 
-	pTileMap = OMalloc<CTileMap>();
+	pTileMap = OPMalloc<CTileMap>();
 	pMaps->AddMap(pTileMap);
-	pLayer = OMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(10, 6), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
+	pLayer = OPMalloc<CTileLayerCel>(pTileMap, "Cel", SSizeVec2(10, 6), SSizeVec2(16, 16), 0, SInt32Vec2(0, 0));
 	pTileMap->AddLayer(pLayer);
 	TestMapsSetSparseTiles(pLayer, pacCels);
-	pBooleans = OMalloc<CTileLayerBoolean>(pTileMap, "Bool", SSizeVec2(10, 6), SSizeVec2(16, 16), 1, SInt32Vec2(0, 0));
+	pBooleans = OPMalloc<CTileLayerBoolean>(pTileMap, "Bool", SSizeVec2(10, 6), SSizeVec2(16, 16), 1, SInt32Vec2(0, 0));
 	pTileMap->AddLayer(pBooleans);
 	pBooleans->SetTile(1, 1, true);
 	pBooleans->SetTile(8, 5, true);
 
-	pSpriteMap = OMalloc<CSpriteMap>();
+	pSpriteMap = OPMalloc<CSpriteMap>();
 	pMaps->AddMap(pSpriteMap);
 	pSpriteMap->AddSprite(pacCels->Get(20), 5, 70);
 	pSpriteMap->AddSprite(pacCels->Get(21), 100, 3);
 	pSpriteMap->AddSprite(pacCels->Get(20), 130, 60);
 
-	pGeometryMap = OMalloc<CGeometryMap>();
+	pGeometryMap = OPMalloc<CGeometryMap>();
 	pMaps->AddMap(pGeometryMap);
 	pGeometryMap->AddRectangle(2, 2, 20, 10, Set32BitColour((uint8)200, (uint8)30, (uint8)40, (uint8)160));
 	pGeometryMap->AddLine(10.0, 80.0, 150.0, 20.0, 3.0, Set32BitColour((uint8)20, (uint8)220, (uint8)40), GLC_Round);
@@ -2269,7 +2269,7 @@ static Ptr<CMapViewport> TestMapsMakeSaved(void)
 	pGeometryMap->AddTile(&pacCels->Get(22), 60, 60);
 	pGeometryMap->AddSprite(&pacCels->Get(20), 40, 30);
 
-	return ONMalloc<CMapViewport>("View", pMaps);
+	return OPNMalloc<CMapViewport>("View", pMaps);
 }
 
 

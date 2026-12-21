@@ -88,7 +88,7 @@ void CDockManager::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFon
 	mpTheme = pTheme;
 	mpFont = pTheme->GetFont();
 	mpTurnedFont = pTurnedFont;
-	OMallocHeld<CDockState>(mpState, pWindow);
+	OTMallocHeld<CDockState>(mpState, pWindow);
 	mpState->MakeParts(this);
 	WatchFocus(pWindow);
 
@@ -165,7 +165,7 @@ Ptr<CDockGroup> CDockManager::CreateGroup(bool bDocuments, int32 iID)
 	Ptr<CDockGroup>	pGroup;
 
 	iID = mpState->TakeGroupID(FindGroup(iID).IsNotNull() ? 0 : iID);
-	pGroup = OMalloc<CDockGroup>(mpState->GetWindow(), Ptr<CDockManager>(this), iID, bDocuments);
+	pGroup = OTMalloc<CDockGroup>(mpState->GetWindow(), Ptr<CDockManager>(this), iID, bDocuments);
 	return pGroup;
 }
 
@@ -212,7 +212,7 @@ Ptr<CDockPane> CDockManager::AddPane(const char* szID, const char* szTitle, Ptr<
 		return NULL;
 	}
 	pContent->SetAlignment(CSH_Stretch, CSV_Stretch);
-	pPane = OMalloc<CDockPane>(szID, szTitle, pIcon, pContent, eKind, psDefault);
+	pPane = OTMalloc<CDockPane>(szID, szTitle, pIcon, pContent, eKind, psDefault);
 	pPane->SetState(DPS_Hidden);
 	pPane->SetManager(this);
 	mpState->GetPanes()->Add(pPane);

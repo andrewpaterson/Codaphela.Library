@@ -19,7 +19,7 @@ Ptr<CSound> MakeSoundCelRamp(size uiNumFrames)
 	Ptr<CSound>	pcSound;
 	size		i;
 
-	pcSound = OMalloc<CSound>(8000, uiNumFrames, PT_int8, SOUND_MONO, CHANNEL_STOP);
+	pcSound = OPMalloc<CSound>(8000, uiNumFrames, PT_int8, SOUND_MONO, CHANNEL_STOP);
 	for (i = 0; i < uiNumFrames; i++)
 	{
 		pcSound->SetSample(i, 0, (float64)i / 128.0);
@@ -39,7 +39,7 @@ void TestSoundCelInit(void)
 
 	Ptr<CSound> pcSound = MakeSoundCelRamp(100);
 
-	Ptr<CSoundCel> pcWhole = OMalloc<CSoundCel>(pcSound);
+	Ptr<CSoundCel> pcWhole = OPMalloc<CSoundCel>(pcSound);
 	AssertLSize(0, pcWhole->GetFirstFrame());
 	AssertLSize(100, pcWhole->GetNumFrames());
 	AssertFalse(pcWhole->HasLoop());
@@ -49,7 +49,7 @@ void TestSoundCelInit(void)
 	AssertTrue(pcWhole->GetSourceSound() == pcSound);
 
 	//Frames are counted from the start of the cel.
-	Ptr<CSoundCel> pcCel = OMalloc<CSoundCel>(pcSound, 40, 20, 5);
+	Ptr<CSoundCel> pcCel = OPMalloc<CSoundCel>(pcSound, 40, 20, 5);
 	AssertTrue(pcCel->HasLoop());
 	AssertLSize(5, pcCel->GetLoopFrame());
 	AssertLSize(15, pcCel->GetLoopNumFrames());
@@ -68,7 +68,7 @@ void TestSoundCelInit(void)
 	AssertFalse(pcCel->GetSamples(1, 0, 4, af));
 
 	//A cel past the end of its sound.
-	Ptr<CSoundCel> pcBad = OMalloc<CSoundCel>(pcSound, 90, 20);
+	Ptr<CSoundCel> pcBad = OPMalloc<CSoundCel>(pcSound, 90, 20);
 	AssertFalse(pcBad->IsValid());
 	AssertFalse(pcBad->GetSamples(0, 0, 4, af));
 	gcLogger.SetConfig(&sLogConfig);
@@ -96,7 +96,7 @@ void TestSoundCelPlay(void)
 	Ptr<CSound> pcSound = MakeSoundCelRamp(30);
 
 	//Frames 10 to 19, no loop.
-	Ptr<CSoundCel> pcOnce = OMalloc<CSoundCel>(pcSound, 10, 10);
+	Ptr<CSoundCel> pcOnce = OPMalloc<CSoundCel>(pcSound, 10, 10);
 	AssertLSize(10, pcOnce->Play(0, 0, 24, af));
 	iMismatches = 0;
 	for (i = 0; i < 24; i++)
@@ -111,7 +111,7 @@ void TestSoundCelPlay(void)
 	AssertLSize(0, pcOnce->Play(0, 50, 5, af));
 
 	//Frames 10 to 19, looping back to the cel's frame 6: 0 to 9 then 6 7 8 9 6 7 8 9...
-	Ptr<CSoundCel> pcLoop = OMalloc<CSoundCel>(pcSound, 10, 10, 6);
+	Ptr<CSoundCel> pcLoop = OPMalloc<CSoundCel>(pcSound, 10, 10, 6);
 	AssertLSize(24, pcLoop->Play(0, 0, 24, af));
 	iMismatches = 0;
 	for (i = 0; i < 24; i++)
@@ -127,7 +127,7 @@ void TestSoundCelPlay(void)
 	AssertDouble((10.0 + 6.0 + (1002 - 6) % 4) / 128.0, af[1], 12);
 
 	//Looping the whole cel.
-	Ptr<CSoundCel> pcWhole = OMalloc<CSoundCel>(pcSound, 25, 5, 0);
+	Ptr<CSoundCel> pcWhole = OPMalloc<CSoundCel>(pcSound, 25, 5, 0);
 	AssertLSize(12, pcWhole->Play(0, 0, 12, af));
 	iMismatches = 0;
 	for (i = 0; i < 12; i++)
@@ -153,7 +153,7 @@ void TestSoundCelToSound(void)
 	int		iMismatches;
 
 	Ptr<CSound> pcSound = MakeSoundCelRamp(50);
-	Ptr<CSoundCel> pcCel = OMalloc<CSoundCel>(pcSound, 20, 7);
+	Ptr<CSoundCel> pcCel = OPMalloc<CSoundCel>(pcSound, 20, 7);
 	Ptr<CSound> pcCopy = pcCel->ToSound(LT_Persistent);
 
 	AssertLSize(7, pcCopy->GetNumFrames());
@@ -187,15 +187,15 @@ void TestSoundCelGroup(void)
 	int				iMismatches;
 	float64			af[8];
 
-	Ptr<CSound> pcBank = OMalloc<CSound>(16000, 0, PT_int8, SOUND_MONO, CHANNEL_STOP);
+	Ptr<CSound> pcBank = OPMalloc<CSound>(16000, 0, PT_int8, SOUND_MONO, CHANNEL_STOP);
 	cGroup.Init(pcBank);
 
-	Ptr<CSound> pcFloat = OMalloc<CSound>(16000, 10, PT_float32, SOUND_MONO, CHANNEL_STOP);
+	Ptr<CSound> pcFloat = OPMalloc<CSound>(16000, 10, PT_float32, SOUND_MONO, CHANNEL_STOP);
 	for (i = 0; i < 10; i++)
 	{
 		pcFloat->SetSample(i, 0, (float64)i / 16.0 - 0.5);
 	}
-	Ptr<CSound> pcInt16 = OMalloc<CSound>(16000, 6, PT_int16, SOUND_LEFT, CHANNEL_STOP);
+	Ptr<CSound> pcInt16 = OPMalloc<CSound>(16000, 6, PT_int16, SOUND_LEFT, CHANNEL_STOP);
 	for (i = 0; i < 6; i++)
 	{
 		pcInt16->SetSample(i, 0, -(float64)i / 8.0);
@@ -250,10 +250,10 @@ void TestSoundCelGroup(void)
 	sLogConfig = gcLogger.SetSilent();
 	pcInt8->SetSampleRate(8000);
 	AssertSize(ARRAY_ELEMENT_NOT_FOUND, cGroup.AddSound(pcInt8));
-	Ptr<CSound> pcStereo = OMalloc<CSound>(16000, 4, PT_int8, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
+	Ptr<CSound> pcStereo = OPMalloc<CSound>(16000, 4, PT_int8, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
 	AssertSize(ARRAY_ELEMENT_NOT_FOUND, cGroup.AddSound(pcStereo));
 	AssertSize(ARRAY_ELEMENT_NOT_FOUND, cGroup.AddCel(15, 10));
-	Ptr<CSoundCel> pcOther = OMalloc<CSoundCel>(pcStereo);
+	Ptr<CSoundCel> pcOther = OPMalloc<CSoundCel>(pcStereo);
 	AssertSize(ARRAY_ELEMENT_NOT_FOUND, cGroup.AddCel(pcOther));
 	gcLogger.SetConfig(&sLogConfig);
 	AssertSize(4, cGroup.NumCels());
@@ -280,7 +280,7 @@ void TestSoundCelGroupBitty(void)
 	size			i;
 	int				iMismatches;
 
-	Ptr<CSound> pcBank = OMalloc<CSound>(8000, 0, PT_nybble, SOUND_MONO, CHANNEL_STOP);
+	Ptr<CSound> pcBank = OPMalloc<CSound>(8000, 0, PT_nybble, SOUND_MONO, CHANNEL_STOP);
 	cGroup.Init(pcBank);
 	AssertSize(0, cGroup.AddSound(MakeSoundCelRamp(5)));
 	AssertSize(1, cGroup.AddSound(MakeSoundCelRamp(3)));

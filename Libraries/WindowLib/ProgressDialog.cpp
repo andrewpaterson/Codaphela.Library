@@ -35,15 +35,15 @@ void CProgressDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char*
 	PreInit();
 
 	msTicker.Clear();
-	OMallocHeld<CDialog>(mpDialog, pOwner, psLook, szTitle);
+	OTMallocHeld<CDialog>(mpDialog, pOwner, psLook, szTitle);
 	mpDialog->SetOKCaption(NULL);
 	mpDialog->SetTicker(this, &CProgressDialog::DialogTick);
 
-	OMallocHeld<CLabel>(mpText, mpDialog->GetWindow(), psLook->pcTheme->GetFont(), szText);
+	OTMallocHeld<CLabel>(mpText, mpDialog->GetWindow(), psLook->pcTheme->GetFont(), szText);
 	mpText->SetAlignment(CSH_Stretch, CSV_Center);
 	mpDialog->AddEditor(NULL, mpText);
 
-	OMallocHeld<CProgressBar>(mpBar, mpDialog->GetWindow(), psLook->pcTheme->GetColour(TC_Separator), psLook->pcTheme->GetColour(TC_Accent), PROGRESS_DIALOG_BAR_HEIGHT);
+	OTMallocHeld<CProgressBar>(mpBar, mpDialog->GetWindow(), psLook->pcTheme->GetColour(TC_Separator), psLook->pcTheme->GetColour(TC_Accent), PROGRESS_DIALOG_BAR_HEIGHT);
 	mpBar->SetAlignment(CSH_Stretch, CSV_Center);
 	mpDialog->AddEditor(NULL, mpBar);
 

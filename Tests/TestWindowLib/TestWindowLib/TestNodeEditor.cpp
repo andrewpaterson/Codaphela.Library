@@ -77,29 +77,29 @@ static void CreateTestNodeEditor(Ptr<CWindow> pWindow, STestNodeEditor* psTest)
 	Ptr<CNumberField>		pField;
 
 	pTheme = CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow));
-	pFill = OMalloc<CFillContainer>(pWindow);
+	pFill = OTMalloc<CFillContainer>(pWindow);
 	pWindow->SetContainer(pFill);
-	pEditor = OMalloc<CNodeEditor>(pWindow, pTheme);
+	pEditor = OTMalloc<CNodeEditor>(pWindow, pTheme);
 	pFill->AddComponent(pEditor);
 	psTest->pcEditor = &pEditor;
 
-	pNode = OMalloc<CNodeBox>(pWindow, pTheme, "Noise", JEWEL_BLUE);
+	pNode = OTMalloc<CNodeBox>(pWindow, pTheme, "Noise", JEWEL_BLUE);
 	pNode->AddOutput("Colour", JEWEL_TEXT);
-	pNode->AddRow(OMalloc<CNumberField>(pWindow, pTheme, "Scale", 4.0));
+	pNode->AddRow(OTMalloc<CNumberField>(pWindow, pTheme, "Scale", 4.0));
 	pNode->SetNodePosition(20, 30);
 	pEditor->AddNode(pNode);
 	psTest->pcNoise = &pNode;
 
-	pNode = OMalloc<CNodeBox>(pWindow, pTheme, "Ramp", JEWEL_GREEN);
+	pNode = OTMalloc<CNodeBox>(pWindow, pTheme, "Ramp", JEWEL_GREEN);
 	pNode->AddOutput("Colour", JEWEL_TEXT);
-	pField = OMalloc<CNumberField>(pWindow, pTheme, "Texture", 0.5);
+	pField = OTMalloc<CNumberField>(pWindow, pTheme, "Texture", 0.5);
 	pField->SetRange(0.0, 1.0);
 	pNode->AddInput("Texture", JEWEL_TEXT, pField);
 	pNode->SetNodePosition(260, 60);
 	pEditor->AddNode(pNode);
 	psTest->pcRamp = &pNode;
 
-	pNode = OMalloc<CNodeBox>(pWindow, pTheme, "Out", JEWEL_RED);
+	pNode = OTMalloc<CNodeBox>(pWindow, pTheme, "Out", JEWEL_RED);
 	pNode->AddInput("Surface", JEWEL_TEXT);
 	pNode->SetNodePosition(500, 40);
 	pEditor->AddNode(pNode);
@@ -162,8 +162,8 @@ void TestNodeEditorLayout(void)
 		SInt32Vec2			sLast;
 		SComponentInputEvent	sEvent;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 800, 400, (char*)NULL);
-		pWindow = OMallocHeldByRoot<CWindow>("Node Editor Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 800, 400, (char*)NULL);
+		pWindow = OTMallocHeldByRoot<CWindow>("Node Editor Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		CreateTestNodeEditor(pWindow, &sTest);
 
 		AssertSize(3, sTest.pcEditor->NumNodes());
@@ -240,8 +240,8 @@ void TestNodeEditorLinks(void)
 		SNodeLink*			psLink;
 		int32				iUnlinked;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 800, 400, (char*)NULL);
-		pWindow = OMallocHeldByRoot<CWindow>("Node Editor Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 800, 400, (char*)NULL);
+		pWindow = OTMallocHeldByRoot<CWindow>("Node Editor Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		CreateTestNodeEditor(pWindow, &sTest);
 
 		AssertSize(0, sTest.pcEditor->NumLinks());
@@ -323,8 +323,8 @@ void TestNodeEditorPointer(void)
 		cListener.mszLog.Init();
 		cListener.mbAllow = true;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 800, 400, szDirectory);
-		pWindow = OMallocHeldByRoot<CWindow>("Node Editor Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 800, 400, szDirectory);
+		pWindow = OTMallocHeldByRoot<CWindow>("Node Editor Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		CreateTestNodeEditor(pWindow, &sTest);
 		sTest.pcEditor->SetListener(&cListener);
 

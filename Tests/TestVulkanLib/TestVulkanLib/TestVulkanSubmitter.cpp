@@ -257,7 +257,7 @@ void TestVulkanSubmitter(void)
 	NumberInit();
 	ObjectsInit();
 
-	pDevice = OMalloc<CVulkanDevice>();
+	pDevice = OPMalloc<CVulkanDevice>();
 	if (!pDevice->IsReady())
 	{
 		gcLogger.Info("TestVulkanSubmitter: there's no device with Vulkan 1.3, so nothing is tested.");

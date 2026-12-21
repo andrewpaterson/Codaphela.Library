@@ -168,8 +168,8 @@ void CNodeEditor::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mbFrame = false;
 	muiPainted = 0;
 
-	OMallocHeld<CNodeEditorDraw>(mpDraw, this);
-	OMallocHeld<CCanvas>(mpBack, pWindow, mpDraw);
+	OTMallocHeld<CNodeEditorDraw>(mpDraw, this);
+	OTMallocHeld<CCanvas>(mpBack, pWindow, mpDraw);
 	mpBack->SetAlignment(CSH_Stretch, CSV_Stretch);
 	CContainer::AddComponent(mpBack);
 

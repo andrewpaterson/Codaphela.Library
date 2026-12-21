@@ -26,7 +26,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 
 //Logicim's Passive: a component that holds its own ports and does nothing when the simulation runs, as a power
 //source, a pin or a splitter.  Logicim joins the traces a passive's trace ports connect when it builds the circuit;
-//the passive itself only names them.  Made with OMalloc; Init adds it to its circuit, see CCircuitComponent.
+//the passive itself only names them.  Made with OPMalloc; Init adds it to its circuit, see CCircuitComponent.
 class CPassive : public CCircuitComponent, public CPortHolder
 {
 CONSTRUCTABLE(CPassive);

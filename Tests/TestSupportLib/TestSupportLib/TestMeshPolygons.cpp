@@ -329,7 +329,7 @@ void TestMeshPolygonsOnMesh(void)
 		CMeshModifierStack	cStack;
 		Ptr<CMesh>			pOutput;
 
-		pMesh = OMalloc<CMesh>();
+		pMesh = OPMalloc<CMesh>();
 		pMesh->AddCorner(0, 0, 0);
 		pMesh->AddCorner(1, 0, 0);
 		pMesh->AddCorner(1, 1, 0);
@@ -338,9 +338,9 @@ void TestMeshPolygonsOnMesh(void)
 		AssertFalse(pMesh->mcPolygons.InUse());
 		AssertLSize(0, pMesh->mcPolygons.mcPolygons.NumElements());
 
-		pMesh = OMalloc<CMesh>();
+		pMesh = OPMalloc<CMesh>();
 		pMesh->mcNormals.mbInUse = true;
-		pEditor = OMalloc<CMeshEditor>(pMesh);
+		pEditor = OPMalloc<CMeshEditor>(pMesh);
 		AssertTrue(pMesh->mcPolygons.InUse());
 		pEditor->AddCorner(0, 0, 0);
 		pEditor->AddCorner(1, 0, 0);
@@ -349,7 +349,7 @@ void TestMeshPolygonsOnMesh(void)
 		pEditor->AddQuad(0, 1, 2, 3, 7);
 		AssertInt(1, pEditor->NumPolygons());
 
-		pCopy = OMalloc<CMesh>();
+		pCopy = OPMalloc<CMesh>();
 		pCopy->CopyFrom(&pMesh);
 		AssertTrue(pCopy->mcPolygons.InUse());
 		AssertLSize(1, pCopy->mcPolygons.mcPolygons.NumElements());

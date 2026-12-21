@@ -30,7 +30,7 @@ void TestRootDistance(void)
 		AssertInt(ROOT_DIST_TO_ROOT, pRoot->GetDistToRoot());
 		AssertInt(ROOT_DIST_TO_ROOT + 1, pRoot->TestGetSet()->GetDistToRoot());
 
-		pTest1 = OMalloc<CTestObject>(&sKilled1);
+		pTest1 = OPMalloc<CTestObject>(&sKilled1);
 		AssertInt(UNATTACHED_DIST_TO_ROOT, pTest1->GetDistToRoot());
 
 		pRoot->Add(pTest1);
@@ -72,15 +72,15 @@ void TestRootStackPointers(void)
 		CObject* pcTest1;
 		CObject* pcTest3;
 
-		pTest1 = OMalloc<CTestObject>(&sKilled1);
-		pTest3 = OMalloc<CTestObject>(&sKilled3);
+		pTest1 = OPMalloc<CTestObject>(&sKilled1);
+		pTest3 = OPMalloc<CTestObject>(&sKilled3);
 
 		pRoot = ORoot();
 
 		pRoot->Add(pTest1);
 		pRoot->Add(pTest3);
 
-		pTest2 = OMalloc<CTestObject>(&sKilled2);
+		pTest2 = OPMalloc<CTestObject>(&sKilled2);
 
 		pTest1->mpTest = pTest2;
 		AssertInt(3, pTest2->GetDistToRoot());
@@ -174,13 +174,13 @@ void TestRootGraphRemoveSimple(void)
 
 		pRoot = ORoot();
 
-		pTest2 = OMalloc<CTestObject>(&sKilled2);
-		pTest3 = OMalloc<CTestObject>(&sKilled3);
-		pTest4 = OMalloc<CTestObject>(&sKilled4);
-		pTest5 = OMalloc<CTestObject>(&sKilled5);
-		pSet = OMalloc<CSetObject>(false);
-		pTop1 = OMalloc<CTestObject>(&sKilledTop1);
-		pTop2 = OMalloc<CTestObject>(&sKilledTop2);
+		pTest2 = OPMalloc<CTestObject>(&sKilled2);
+		pTest3 = OPMalloc<CTestObject>(&sKilled3);
+		pTest4 = OPMalloc<CTestObject>(&sKilled4);
+		pTest5 = OPMalloc<CTestObject>(&sKilled5);
+		pSet = OPMalloc<CSetObject>(false);
+		pTop1 = OPMalloc<CTestObject>(&sKilledTop1);
+		pTop2 = OPMalloc<CTestObject>(&sKilledTop2);
 
 
 		pSet->Add(pTop1);
@@ -471,13 +471,13 @@ void TestRootGraphRemoveComplex(void)
 
 		pRoot = ORoot();
 
-		pTest2 = OMalloc<CTestObject>(&sKilled2);
-		pTest3 = OMalloc<CTestObject>(&sKilled3);
-		pTest4 = OMalloc<CTestObject>(&sKilled4);
-		pTest5 = OMalloc<CTestObject>(&sKilled5);
-		pSet = OMalloc<CSetObject>(false);
-		pTop1 = OMalloc<CTestObject>(&sKilledTop1);
-		pTop2 = OMalloc<CTestObject>(&sKilledTop2);
+		pTest2 = OPMalloc<CTestObject>(&sKilled2);
+		pTest3 = OPMalloc<CTestObject>(&sKilled3);
+		pTest4 = OPMalloc<CTestObject>(&sKilled4);
+		pTest5 = OPMalloc<CTestObject>(&sKilled5);
+		pSet = OPMalloc<CSetObject>(false);
+		pTop1 = OPMalloc<CTestObject>(&sKilledTop1);
+		pTop2 = OPMalloc<CTestObject>(&sKilledTop2);
 
 		pRoot->Add(pSet);
 		pSet->Add(pTest4);
@@ -558,7 +558,7 @@ void TestRootGraphRemoveComplex(void)
 		//      Root(0)
 
 
-		pTest5 = OMalloc<CTestObject>(&sKilled5);
+		pTest5 = OPMalloc<CTestObject>(&sKilled5);
 		pTest4->mpTest = pTest5;
 		pTest5->mpTest = pTop1;
 		AssertSize(2, pTop1->NumHeapFroms());
@@ -645,14 +645,14 @@ void TestRootGraphRemoveUnbalancedLarge(void)
 
 		pRoot = ORoot();
 
-		pTest1 = OMalloc<CTestObject>(&sKilled1);
-		pTest2 = OMalloc<CTestObject>(&sKilled2);
-		pTest3 = OMalloc<CTestObject>(&sKilled3);
-		pTest4 = OMalloc<CTestObject>(&sKilled4);
-		pTest5 = OMalloc<CTestObject>(&sKilled5);
-		pSet = OMalloc<CSetObject>(false);
-		pTop1 = OMalloc<CTestObject>(&sKilledTop1);
-		pTop2 = OMalloc<CTestObject>(&sKilledTop2);
+		pTest1 = OPMalloc<CTestObject>(&sKilled1);
+		pTest2 = OPMalloc<CTestObject>(&sKilled2);
+		pTest3 = OPMalloc<CTestObject>(&sKilled3);
+		pTest4 = OPMalloc<CTestObject>(&sKilled4);
+		pTest5 = OPMalloc<CTestObject>(&sKilled5);
+		pSet = OPMalloc<CSetObject>(false);
+		pTop1 = OPMalloc<CTestObject>(&sKilledTop1);
+		pTop2 = OPMalloc<CTestObject>(&sKilledTop2);
 
 		pRoot->Add(pSet);
 		pSet->Add(pTest2);
@@ -771,14 +771,14 @@ void TestRootGraphRemoveUnbalancedSmall(void)
 
 		pRoot = ORoot();
 
-		pTest1 = OMalloc<CTestObject>(&sKilled1);
-		pTest2 = OMalloc<CTestObject>(&sKilled2);
-		pTest3 = OMalloc<CTestObject>(&sKilled3);
-		pTest4 = OMalloc<CTestObject>(&sKilled4);
-		pTest5 = OMalloc<CTestObject>(&sKilled5);
-		pSet = OMalloc<CSetObject>(false);
-		pTop1 = OMalloc<CTestObject>(&sKilledTop1);
-		pTop2 = OMalloc<CTestObject>(&sKilledTop2);
+		pTest1 = OPMalloc<CTestObject>(&sKilled1);
+		pTest2 = OPMalloc<CTestObject>(&sKilled2);
+		pTest3 = OPMalloc<CTestObject>(&sKilled3);
+		pTest4 = OPMalloc<CTestObject>(&sKilled4);
+		pTest5 = OPMalloc<CTestObject>(&sKilled5);
+		pSet = OPMalloc<CSetObject>(false);
+		pTop1 = OPMalloc<CTestObject>(&sKilledTop1);
+		pTop2 = OPMalloc<CTestObject>(&sKilledTop2);
 
 		pRoot->Add(pSet);
 		pSet->Add(pTest2);
@@ -896,15 +896,15 @@ void TestRootGraphRemoveMostlyBalanced(void)
 
 		pRoot = ORoot();
 
-		pTest1 = OMalloc<CTestObject>(&sKilled1);
-		pTest2 = OMalloc<CTestObject>(&sKilled2);
-		pTest3 = OMalloc<CTestObject>(&sKilled3);
-		pTest4 = OMalloc<CTestObject>(&sKilled4);
-		pTest5 = OMalloc<CTestObject>(&sKilled5);
-		pTest6 = OMalloc<CTestObject>(&sKilled6);
-		pSet = OMalloc<CSetObject>(false);
-		pTop1 = OMalloc<CTestObject>(&sKilledTop1);
-		pTop2 = OMalloc<CTestObject>(&sKilledTop2);
+		pTest1 = OPMalloc<CTestObject>(&sKilled1);
+		pTest2 = OPMalloc<CTestObject>(&sKilled2);
+		pTest3 = OPMalloc<CTestObject>(&sKilled3);
+		pTest4 = OPMalloc<CTestObject>(&sKilled4);
+		pTest5 = OPMalloc<CTestObject>(&sKilled5);
+		pTest6 = OPMalloc<CTestObject>(&sKilled6);
+		pSet = OPMalloc<CSetObject>(false);
+		pTop1 = OPMalloc<CTestObject>(&sKilledTop1);
+		pTop2 = OPMalloc<CTestObject>(&sKilledTop2);
 
 		pRoot->Add(pSet);
 		pSet->Add(pTest3);
@@ -1032,16 +1032,16 @@ void TestRootGraphRemoveErrorFromPointerRemapping(void)
 
 		pRoot = ORoot();
 
-		pTest1 = OMalloc<CTestObject>(&sFreedNotifier1);
-		pTest2 = OMalloc<CTestObject>(&sFreedNotifier2);
-		pTest3 = OMalloc<CTestObject>(&sFreedNotifier3);
-		pTest4 = OMalloc<CTestObject>(&sFreedNotifier4);
-		pTest5 = OMalloc<CTestObject>(&sFreedNotifier5);
-		pTest6 = OMalloc<CTestObject>(&sFreedNotifier6);
-		pTest7 = OMalloc<CTestObject>(&sFreedNotifier7);
-		pTest8 = OMalloc<CTestObject>(&sFreedNotifier8);
-		pTest9 = OMalloc<CTestObject>(&sFreedNotifier9);
-		pTest15 = OMalloc<CTestObject>(&sFreedNotifier15);
+		pTest1 = OPMalloc<CTestObject>(&sFreedNotifier1);
+		pTest2 = OPMalloc<CTestObject>(&sFreedNotifier2);
+		pTest3 = OPMalloc<CTestObject>(&sFreedNotifier3);
+		pTest4 = OPMalloc<CTestObject>(&sFreedNotifier4);
+		pTest5 = OPMalloc<CTestObject>(&sFreedNotifier5);
+		pTest6 = OPMalloc<CTestObject>(&sFreedNotifier6);
+		pTest7 = OPMalloc<CTestObject>(&sFreedNotifier7);
+		pTest8 = OPMalloc<CTestObject>(&sFreedNotifier8);
+		pTest9 = OPMalloc<CTestObject>(&sFreedNotifier9);
+		pTest15 = OPMalloc<CTestObject>(&sFreedNotifier15);
 
 		pRoot->Add(pTest1);
 		pTest1->mpObject = pTest2;
@@ -1180,18 +1180,18 @@ void TestRootGraphRemoveErrorFromObjectConverter(void)
 
 		cRoot = ORoot();
 
-		sz3 = OMalloc<CString>("End");
-		cDiamond = ONMalloc<CTestNamedString>("Diamond End", sz3, Null(), "1234");
+		sz3 = OPMalloc<CString>("End");
+		cDiamond = OPNMalloc<CTestNamedString>("Diamond End", sz3, Null(), "1234");
 
-		sz1 = OMalloc<CString>("World");
-		cNS1 = ONMalloc<CTestNamedString>("NamedString 1", sz1, cDiamond, "Hello");
+		sz1 = OPMalloc<CString>("World");
+		cNS1 = OPNMalloc<CTestNamedString>("NamedString 1", sz1, cDiamond, "Hello");
 
-		sz2 = OMalloc<CString>("World");
-		cNS2 = ONMalloc<CTestNamedString>("NamedString 2", sz2, cDiamond, "Hello");
+		sz2 = OPMalloc<CString>("World");
+		cNS2 = OPNMalloc<CTestNamedString>("NamedString 2", sz2, cDiamond, "Hello");
 
 
-		sz4 = OMalloc<CString>("Start");
-		cDouble = ONMalloc<CTestDoubleNamedString>("Double Start", sz4, cNS1, Null());
+		sz4 = OPMalloc<CString>("Start");
+		cDouble = OPNMalloc<CTestDoubleNamedString>("Double Start", sz4, cNS1, Null());
 
 		cRoot->Add(cDouble);
 
@@ -1228,9 +1228,9 @@ void TestRootSetRemoveAll(void)
 		CPointerContainer* pcContainer1;
 		CPointerContainer* pcContainer2;
 
-		pObject = OMalloc<CTestObject>(&sFreedNotifier1);
-		pContainer2 = OMalloc<CPointerContainer>(pObject);
-		pContainer1 = OMalloc<CPointerContainer>(pContainer2);
+		pObject = OPMalloc<CTestObject>(&sFreedNotifier1);
+		pContainer2 = OPMalloc<CPointerContainer>(pObject);
+		pContainer1 = OPMalloc<CPointerContainer>(pContainer2);
 		pRoot = ORoot();
 		pRoot->Add(pContainer1);
 
@@ -1281,16 +1281,16 @@ void TestRootGetByName(void)
 		size				i;
 
 		pRoot = ORoot();
-		pFirst = ONMalloc<CTestObject>("Root/First");
-		pHeld = ONMalloc<CTestObject>("Root/Held");
-		pNotInRoot = ONMalloc<CTestObject>("Root/NotInRoot");
-		pUnnamed = OMalloc<CTestObject>();
-		pHolders = OMalloc<CArrayObject>();
+		pFirst = OPNMalloc<CTestObject>("Root/First");
+		pHeld = OPNMalloc<CTestObject>("Root/Held");
+		pNotInRoot = OPNMalloc<CTestObject>("Root/NotInRoot");
+		pUnnamed = OPMalloc<CTestObject>();
+		pHolders = OPMalloc<CArrayObject>();
 		pRoot->Add(pFirst, pHeld, pUnnamed);
 		pRoot->Add(pHolders);
 		for (i = 0; i < HEAP_FROM_HUB_MIN_FROMS + 8; i++)
 		{
-			pHolder = OMalloc<CTestObject>();
+			pHolder = OPMalloc<CTestObject>();
 			pHolder->mpTest = pHeld;
 			pHolders->Add(pHolder);
 		}
@@ -1335,16 +1335,16 @@ void TestRootSetKillAll(void)
 		CPointerContainer* pcContainer2;
 		Ptr<CPointerContainer>		pTemp;
 
-		pObject = OMalloc<CTestObject>(&sFreedNotifier1);
-		pContainer2 = OMalloc<CPointerContainer>(pObject);
-		pContainer1 = OMalloc<CPointerContainer>(pContainer2);
+		pObject = OPMalloc<CTestObject>(&sFreedNotifier1);
+		pContainer2 = OPMalloc<CPointerContainer>(pObject);
+		pContainer1 = OPMalloc<CPointerContainer>(pContainer2);
 		pRoot = ORoot();
 		pRoot->Add(pContainer1);
 
 		pcObject = &pObject;
 		pcContainer2 = &pContainer2;
 
-		pTemp = OMalloc<CPointerContainer>(pContainer1);
+		pTemp = OPMalloc<CPointerContainer>(pContainer1);
 
 		AssertLong(6, gcObjects.NumMemoryIndexes());
 		AssertLong(6, gcUnknowns.NumElements());
@@ -1382,9 +1382,9 @@ void TestRootKillWithStackPointers(void)
 		Ptr<CTestObject>			pObject;
 		Ptr<CRoot>					pRoot;
 
-		pObject = OMalloc<CTestObject>(&sFreedNotifier1);
-		pContainer2 = OMalloc<CPointerContainer>(pObject);
-		pContainer1 = OMalloc<CPointerContainer>(pContainer2);
+		pObject = OPMalloc<CTestObject>(&sFreedNotifier1);
+		pContainer2 = OPMalloc<CPointerContainer>(pObject);
+		pContainer1 = OPMalloc<CPointerContainer>(pContainer2);
 		pRoot = ORoot();
 		pRoot->Add(pContainer1);
 
@@ -1426,9 +1426,9 @@ void TestRootKill(void)
 		AssertLong(0, gcObjects.NumMemoryIndexes());
 		AssertLong(0, gcUnknowns.NumElements());
 
-		pObject = OMalloc<CTestObject>(&sFreedNotifier1);
-		pContainer2 = OMalloc<CPointerContainer>(pObject);
-		pContainer1 = OMalloc<CPointerContainer>(pContainer2);
+		pObject = OPMalloc<CTestObject>(&sFreedNotifier1);
+		pContainer2 = OPMalloc<CPointerContainer>(pObject);
+		pContainer1 = OPMalloc<CPointerContainer>(pContainer2);
 		pRoot = ORoot();
 		pRoot->Add(pContainer1);
 

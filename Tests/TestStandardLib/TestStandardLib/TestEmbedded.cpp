@@ -90,7 +90,7 @@ void TestEmbeddedSharesContainerState(void)
 		Ptr<CEmbeddedComplex>	pComplex;
 		CEmbeddedTest*			pcDeep;
 
-		pComplex = OMalloc<CEmbeddedComplex>();
+		pComplex = OPMalloc<CEmbeddedComplex>();
 		ORoot()->Add(pComplex);
 		pcDeep = &pComplex->mcContainer.mcOne;
 		AssertInt(pComplex->GetDistToRoot(), pcDeep->GetDistToRoot());
@@ -127,12 +127,12 @@ void TestEmbeddedObjectAddDistToRoot(void)
 	ObjectsInit();
 
 	Ptr<CRoot>				pRoot = ORoot();
-	Ptr<CGameWorld>			pWorld = OMalloc<CGameWorld>();
+	Ptr<CGameWorld>			pWorld = OPMalloc<CGameWorld>();
 
 	pRoot->Add(pWorld);
 
-	Ptr<CClusterMissile>	pMissile = ONMalloc<CClusterMissile>("Frank", pWorld);
-	Ptr<CHarrier>			pHarrier = OMalloc<CHarrier>(pWorld);
+	Ptr<CClusterMissile>	pMissile = OPNMalloc<CClusterMissile>("Frank", pWorld);
+	Ptr<CHarrier>			pHarrier = OPMalloc<CHarrier>(pWorld);
 	
 	pWorld->AddPlayer(pHarrier);
 	AssertInt(3, pHarrier->GetDistToRoot());
@@ -161,13 +161,13 @@ void TestEmbeddedObjectRemoveDistToRoot(void)
 	ObjectsInit();
 
 	Ptr<CRoot>				pRoot = ORoot();
-	Ptr<CGameWorld>			pWorld = OMalloc<CGameWorld>();
+	Ptr<CGameWorld>			pWorld = OPMalloc<CGameWorld>();
 
 	pRoot->Add(pWorld);
 
-	Ptr<CClusterMissile>	pMissile = ONMalloc<CClusterMissile>("Frank", pWorld);
-	Ptr<CHarrier>			pHarrier = OMalloc<CHarrier>(pWorld);
-	Ptr<CMissile>			pHolder = OMalloc<CMissile>(pWorld);
+	Ptr<CClusterMissile>	pMissile = OPNMalloc<CClusterMissile>("Frank", pWorld);
+	Ptr<CHarrier>			pHarrier = OPMalloc<CHarrier>(pWorld);
+	Ptr<CMissile>			pHolder = OPMalloc<CMissile>(pWorld);
 	
 	pWorld->AddTickable(pHolder);
 	AssertInt(4, pHolder->GetDistToRoot());
@@ -175,7 +175,7 @@ void TestEmbeddedObjectRemoveDistToRoot(void)
 	pHolder->SetTarget(pHarrier);
 	AssertInt(5, pHarrier->GetDistToRoot());
 
-	Ptr<CClusterLauncher>	pLauncher = OMalloc<CClusterLauncher>();
+	Ptr<CClusterLauncher>	pLauncher = OPMalloc<CClusterLauncher>();
 
 	pRoot->Add(pLauncher);
 	AssertInt(2, pLauncher->GetDistToRoot());
@@ -221,17 +221,17 @@ void TestEmbeddedObjectKill(void)
 	ObjectsInit();
 
 	Ptr<CRoot> pRoot = ORoot();
-	Ptr<CGameWorld> pWorld = OMalloc<CGameWorld>();
+	Ptr<CGameWorld> pWorld = OPMalloc<CGameWorld>();
 
 	pRoot->Add(pWorld);
 
-	Ptr<CClusterMissile> pClusterMissile = ONMalloc<CClusterMissile>("Anna", pWorld);
+	Ptr<CClusterMissile> pClusterMissile = OPNMalloc<CClusterMissile>("Anna", pWorld);
 	pWorld = NULL;
 
-	Ptr<CPointerContainer> pPointerPointer = OMalloc<CPointerContainer>(&pClusterMissile->mcMissile1);
+	Ptr<CPointerContainer> pPointerPointer = OPMalloc<CPointerContainer>(&pClusterMissile->mcMissile1);
 	pRoot->Add(pPointerPointer);
 
-	Ptr<CPointerContainer> pPointerPointer2 = OMalloc<CPointerContainer>(&pClusterMissile);
+	Ptr<CPointerContainer> pPointerPointer2 = OPMalloc<CPointerContainer>(&pClusterMissile);
 	pRoot->Add(pPointerPointer2);
 
 	//The number of allocated object shouldn't change until all the froms are removed
@@ -319,7 +319,7 @@ void TestEmbeddedObjectContainerDehollowfication(void)
 	SetupEmbeddedObjectConstructors();
 
 	Ptr<CRoot> pRoot = ORoot();
-	Ptr<CEmbeddedComplex> pComplex = OMalloc<CEmbeddedComplex>();
+	Ptr<CEmbeddedComplex> pComplex = OPMalloc<CEmbeddedComplex>();
 	oiComplex = pComplex->GetIndex();
 
 	pRoot->Add(pComplex);
@@ -412,7 +412,7 @@ void TestEmbeddedObjectPointTo(void)
 	SetupEmbeddedObjectConstructors();
 
 	Ptr<CRoot> pRoot = ORoot();
-	Ptr<CEmbeddedComplex> pComplex = OMalloc<CEmbeddedComplex>();
+	Ptr<CEmbeddedComplex> pComplex = OPMalloc<CEmbeddedComplex>();
 
 	Ptr<CEmbeddedContainer> pContainer = &pComplex->mcContainer;
 	pRoot->Add(pContainer);
@@ -592,7 +592,7 @@ void TestEmbeddedOjectIsAllocatedInObjects()
 {
 	ObjectsInit();
 
-	Ptr<CClusterMissile> pClusterMissile = ONMalloc<CClusterMissile>("Gerbil", Null());
+	Ptr<CClusterMissile> pClusterMissile = OPNMalloc<CClusterMissile>("Gerbil", Null());
 	AssertTrue(pClusterMissile->IsAllocatedInObjects());
 	AssertTrue(pClusterMissile->mcMissile1.IsAllocatedInObjects());
 	AssertTrue(pClusterMissile->mcMissile2.IsAllocatedInObjects());
@@ -622,7 +622,7 @@ void TestEmbeddedObjectKillSanity(void)
 		Ptr<CEmbeddedTest>			pFieldOne;
 		Ptr<CEmbeddedTest>			pFieldTwo;
 
-		pContainer = OMalloc<CEmbeddedContainer>();
+		pContainer = OPMalloc<CEmbeddedContainer>();
 
 		pFieldOne = pContainer->GetOne();
 		pFieldTwo = pContainer->GetTwo();
@@ -656,7 +656,7 @@ void TestEmbeddedStackPointerPrint(void)
 		Ptr<CEmbeddedTest>			pFieldOne;
 		CChars						sz;
 
-		pContainer = OMalloc<CEmbeddedContainer>();
+		pContainer = OPMalloc<CEmbeddedContainer>();
 		pFieldOne = pContainer->GetOne();
 
 		sz.Init();
@@ -689,7 +689,7 @@ void TestEmbeddedPrintGraph(void)
 		CChars						sz;
 		char*						pszEmbedded;
 
-		pContainer = OMalloc<CEmbeddedContainer>();
+		pContainer = OPMalloc<CEmbeddedContainer>();
 		ORoot()->Add(pContainer);
 
 		sz.Init("Before\n");
@@ -736,9 +736,9 @@ void TestEmbeddedObjectKillFreesEmbedded(void)
 		CTestObject							cTestE;
 		CTestObject							cTestF;
 
-		pTestA = ONMalloc<CTestObject>("Aye", &sNotifierA);
-		pTestB = ONMalloc<CTestObject>("Bee", &sNotifierB);
-		pTestC = ONMalloc<CTestObject>("Sea", &sNotifierC);
+		pTestA = OPNMalloc<CTestObject>("Aye", &sNotifierA);
+		pTestB = OPNMalloc<CTestObject>("Bee", &sNotifierB);
+		pTestC = OPNMalloc<CTestObject>("Sea", &sNotifierC);
 
 		cContainer.Init(&sNotifierContainer,
 			NULL,
@@ -806,7 +806,7 @@ void TestEmbeddedObjectPointedToNoRemove(void)
 		Ptr<CTestObject>			pTestA;
 		CTestObject					cTestD;
 
-		pTestA = ONMalloc<CTestObject>("Aye", &sNotifierA);
+		pTestA = OPNMalloc<CTestObject>("Aye", &sNotifierA);
 		pTestA->mi = 0xA;
 
 		cTestD.Init(&sNotifierD);
@@ -882,11 +882,11 @@ void TestEmbeddedNestedCollectionHeldFromStack(void)
 	{
 		Ptr<CTestNestedCollectionOuter>	pOuter;
 
-		pOuter = OMalloc<CTestNestedCollectionOuter>();
+		pOuter = OPMalloc<CTestNestedCollectionOuter>();
 		{
 			Ptr<CTestObject>	pObject;
 
-			pObject = OMalloc<CTestObject>(&sNotifier);
+			pObject = OPMalloc<CTestObject>(&sNotifier);
 			pOuter->mcInner.maObjects.Add(pObject);
 		}
 		AssertFalse(sNotifier.bFreed);
@@ -969,10 +969,10 @@ void TestEmbeddedPointerTosListing(void)
 		Ptr<CMapObject>				pMap;
 		CArrayEmbeddedObjectPtr		apcTos;
 
-		pOuter = OMalloc<CTestEnumeratedOuter>();
-		pOwn = OMalloc<CTestObject>();
-		pA = OMalloc<CTestObject>();
-		pB = OMalloc<CTestObject>();
+		pOuter = OPMalloc<CTestEnumeratedOuter>();
+		pOwn = OPMalloc<CTestObject>();
+		pA = OPMalloc<CTestObject>();
+		pB = OPMalloc<CTestObject>();
 		pOuter->mpOwn = pOwn;
 		pOuter->mcInner.maObjects.Add(pA);
 		pOuter->mcInner.maObjects.Add(pNull);
@@ -1009,7 +1009,7 @@ void TestEmbeddedPointerTosListing(void)
 		AssertTrue(pOuter->mcInner.maObjects.ContainsPointerTo(&pA));
 		AssertFalse(pOuter->mcInner.maObjects.ContainsPointerTo(&pOwn));
 
-		pMap = OMalloc<CMapObject>();
+		pMap = OPMalloc<CMapObject>();
 		pMap->Put(pA, pNull);
 		pMap->Put(pB, pOwn);
 		apcTos.Init();
@@ -1082,8 +1082,8 @@ void TestEmbeddedNestedPointerValidated(void)
 		Ptr<CTestNestedCollectionOuter>	pOuter;
 		Ptr<CTestObject>				pObject;
 
-		pOuter = OMalloc<CTestNestedCollectionOuter>();
-		pObject = OMalloc<CTestObject>();
+		pOuter = OPMalloc<CTestNestedCollectionOuter>();
+		pObject = OPMalloc<CTestObject>();
 		pOuter->mcInner.maObjects.Add(pObject);
 
 		ValidateObjectsCapturingErrors(szErrors, sizeof(szErrors));
@@ -1125,13 +1125,13 @@ void TestEmbeddedHeapFromIteration(void)
 		SHeapFromIterator			sIter;
 		CArrayBaseObjectPtrE32		apcFroms;
 
-		pStrings = OMalloc<CTestEmbeddedStrings>();
+		pStrings = OPMalloc<CTestEmbeddedStrings>();
 		pcStrings = &pStrings;
 		AssertNull(pcStrings->StartHeapFromIteration(&sIter));
 
-		p1 = OMalloc<CPointerContainer>();
-		p2 = OMalloc<CPointerContainer>();
-		p3 = OMalloc<CPointerContainer>();
+		p1 = OPMalloc<CPointerContainer>();
+		p2 = OPMalloc<CPointerContainer>();
+		p3 = OPMalloc<CPointerContainer>();
 		p1->mp = pStrings;
 		p2->mp = &pStrings->mString3;
 		p3->mp = &pStrings->mString1;
@@ -1177,13 +1177,13 @@ void TestEmbeddedReplaceWithFewerEmbedded(void)
 		Ptr<CTestObject>			pReplacement;
 		Ptr<CTestObject>			pHeld;
 
-		pContainer = ONMalloc<CEmbeddedContainer>("Thing");
-		pHolder = OMalloc<CTestObject>();
+		pContainer = OPNMalloc<CEmbeddedContainer>("Thing");
+		pHolder = OPMalloc<CTestObject>();
 		ORoot()->Add(pHolder);
 		ORoot()->Add(pContainer);
 		pHolder->mpObject = pContainer->GetTwo();
 		pTwo = pContainer->GetTwo();
-		pHeld = OMalloc<CTestObject>();
+		pHeld = OPMalloc<CTestObject>();
 		pContainer->mcTwo.mpTest = pHeld;
 		AssertSize(3, pContainer->NumEmbedded());
 
@@ -1267,14 +1267,14 @@ void TestEmbeddedHollowMoreEmbeddedThanClass(bool bKeptFromHeap)
 		AssertNotNull(pcHollow);
 		AssertSize(4, pcHollow->NumEmbedded());
 
-		pHolder = OMalloc<CTestObject>();
+		pHolder = OPMalloc<CTestObject>();
 		ORoot()->Add(pHolder);
 		pHolder->mpObject = pcHollow->GetEmbeddedObject(3);
 		pOnStack = pcHollow->GetEmbeddedObject(3);
 		pKept = pcHollow->GetEmbeddedObject(1);
 		if (bKeptFromHeap)
 		{
-			pKeptHolder = OMalloc<CTestObject>();
+			pKeptHolder = OPMalloc<CTestObject>();
 			ORoot()->Add(pKeptHolder);
 			pKeptHolder->mpObject = pcHollow->GetEmbeddedObject(1);
 		}
@@ -1449,7 +1449,7 @@ void TestEmbeddedSetFlag(void)
 		uint16					uiOneFlags;
 		uint16					uiTwoFlags;
 
-		pContainer = OMalloc<CEmbeddedContainer>();
+		pContainer = OPMalloc<CEmbeddedContainer>();
 		uiContainerFlags = pContainer->GetFlags();
 		uiOneFlags = pContainer->mcOne.GetFlags();
 		uiTwoFlags = pContainer->mcTwo.GetFlags();

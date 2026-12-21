@@ -29,7 +29,7 @@ An application keeps one [`CDockManager`] (it is an object, held from the root),
 happens to them:
 
 ```{.cpp .no-check}
-pManager = OMalloc<CDockManager>(pWindow, pTheme, pTurnedFont);
+pManager = OTMalloc<CDockManager>(pWindow, pTheme, pTurnedFont);
 sPlace.BesideWell(DS_Left, 300);
 pManager->AddPane("SolutionExplorer", "Solution Explorer", pIcon, pTree, DPK_Tool, &sPlace);
 pManager->SetListener(&cListener);

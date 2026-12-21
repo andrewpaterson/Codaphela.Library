@@ -36,7 +36,7 @@ void CRoundedCornerCanvasDraw::Init(ARGB32 sColour, ERoundedCorner eCorner)
 	PreInit();
 
 	CCanvasDraw::Init();
-	OMallocHeld<CImageCanvasDraw>(mpCelDraw, Ptr<CImageCel>(), false);
+	OTMallocHeld<CImageCanvasDraw>(mpCelDraw, Ptr<CImageCel>(), false);
 	msColour = sColour;
 	meCorner = eCorner;
 	msCelSize.Init(-1, -1);
@@ -106,7 +106,7 @@ void CRoundedCornerCanvasDraw::MakeCel(Ptr<CCanvas> pCanvas, int32 iRadius)
 	SFloat64Vec2	sPoint;
 	float64			fRadius;
 
-	pImage = OMalloc<CImage>(iRadius, iRadius, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pImage = OTMalloc<CImage>(iRadius, iRadius, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	pImage->Black();
 
 	fRadius = iRadius;
@@ -130,7 +130,7 @@ void CRoundedCornerCanvasDraw::MakeCel(Ptr<CCanvas> pCanvas, int32 iRadius)
 	cPath.Kill();
 
 	pImage = CImageColourConverter::ConvertColour(Lifetime(), pImage, pCanvas->GetColourOrder());
-	mpCelDraw->SetCel(OMalloc<CImageCel>(pImage));
+	mpCelDraw->SetCel(OTMalloc<CImageCel>(pImage));
 }
 
 

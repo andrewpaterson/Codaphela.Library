@@ -79,7 +79,7 @@ void TestImageModifierDrawBox2(void)
 	CImageModifierStack		cStack;
 	Ptr<CImage>				pImage;
 
-	pImage = ONMalloc<CImage>("Picture", 32, 32);
+	pImage = OPNMalloc<CImage>("Picture", 32, 32);
 	pImage->Black();
 
 	cStack.Init(pImage);

@@ -63,8 +63,8 @@ void CChooserPopup::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFont> p
 	mcButtonClicked.Init();
 	mcClosed.Init();
 
-	OMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
-	OMallocHeld<CScrollPane>(mpScrollPane, pWindow, psLook->pcTheme);
+	OTMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
+	OTMallocHeld<CScrollPane>(mpScrollPane, pWindow, psLook->pcTheme);
 
 	PostInit();
 }
@@ -182,7 +182,7 @@ void CChooserPopup::AddFilter(void)
 	{
 		return;
 	}
-	OMallocHeld<CTextField>(mpField, mpWindow, mpsLook->pcTheme, "");
+	OTMallocHeld<CTextField>(mpField, mpWindow, mpsLook->pcTheme, "");
 	mpField->SetColumns(10);
 	mpField->SetAlignment(CSH_Stretch, CSV_Center);
 	mpField->GetChangeEvent()->Add(this, &CChooserPopup::Filter);
@@ -209,7 +209,7 @@ void CChooserPopup::AddPreview(Ptr<CFont> pTitleFont, Ptr<CFontFamily> pCodeFami
 	{
 		return;
 	}
-	OMallocHeld<CCodePreview>(mpPreview, mpWindow, mpsLook->pcTheme, pTitleFont, pCodeFamily);
+	OTMallocHeld<CCodePreview>(mpPreview, mpWindow, mpsLook->pcTheme, pTitleFont, pCodeFamily);
 	mpPreview->SetAlignment(CSH_Stretch, CSV_Stretch);
 }
 
@@ -227,7 +227,7 @@ void CChooserPopup::AddButton(const char* szCaption)
 	{
 		return;
 	}
-	OMallocHeld<CButton>(mpButton, mpWindow, mpsLook->pcTheme, szCaption);
+	OTMallocHeld<CButton>(mpButton, mpWindow, mpsLook->pcTheme, szCaption);
 	mpButton->SetAlignment(CSH_Left, CSV_Center);
 	mpButton->GetClickEvent()->Add(this, &CChooserPopup::ButtonClicked);
 }
@@ -428,12 +428,12 @@ void CChooserPopup::CreatePanel(void)
 	int					iRow;
 
 	iGap = mpsLook->pcTheme->GetMetric(TM_GoToGap);
-	OMallocHeld<CGridContainer>(mpPanel, mpWindow);
+	OTMallocHeld<CGridContainer>(mpPanel, mpWindow);
 	iRow = 0;
 
 	if (!mbDriven)
 	{
-		OMallocHeld<CLabel>(mpTitle, mpWindow, mpsLook->pcDimFont, mszTitle.Text());
+		OTMallocHeld<CLabel>(mpTitle, mpWindow, mpsLook->pcDimFont, mszTitle.Text());
 		mpTitle->SetAlignment(CSH_Left, CSV_Center);
 		mpPanel->AddComponent(mpTitle, 0, iRow, 1, 1, 1, 0);
 		iRow++;
@@ -450,7 +450,7 @@ void CChooserPopup::CreatePanel(void)
 	}
 
 	sInsets.Init(4, 0);
-	mpList->SetHighlightDraws(OMalloc<CRoundedBoxCanvasDraw>(mpsLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OMalloc<CRoundedBoxCanvasDraw>(mpsLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
+	mpList->SetHighlightDraws(OTMalloc<CRoundedBoxCanvasDraw>(mpsLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OTMalloc<CRoundedBoxCanvasDraw>(mpsLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
 	mpList->SetAlignment(CSH_Stretch, CSV_Top);
 	mpList->SetWrapAround(true);
 	mpList->GetSelectionEvent()->Add(this, &CChooserPopup::RowSelected);
@@ -463,7 +463,7 @@ void CChooserPopup::CreatePanel(void)
 	mpScrollPane->SetContent(mpList);
 	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	pRows = OMalloc<CGridContainer>(mpWindow);
+	pRows = OTMalloc<CGridContainer>(mpWindow);
 	pRows->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pRows->AddComponent(mpScrollPane, 0, 0, 1, 1, 0, 1);
 	if (mpPreview.IsNotNull())
@@ -485,7 +485,7 @@ void CChooserPopup::CreatePanel(void)
 
 	if (mbDriven)
 	{
-		OMallocHeld<CLabel>(mpNote, mpWindow, mpsLook->pcDimFont, mszNote.Text());
+		OTMallocHeld<CLabel>(mpNote, mpWindow, mpsLook->pcDimFont, mszNote.Text());
 		mpNote->SetAlignment(CSH_Left, CSV_Center);
 		mpPanel->AddComponent(mpNote, 0, iRow, 1, 1, 1, 0);
 	}

@@ -32,7 +32,7 @@ void CSash::Init(Ptr<CWindow> pWindow, bool bHorizontal, ARGB32 sColour)
 {
 	PreInit();
 
-	CCanvas::Init(pWindow, OMalloc<CClearCanvasDraw>(sColour));
+	CCanvas::Init(pWindow, OTMalloc<CClearCanvasDraw>(sColour));
 	mbDragging = false;
 	miPressed = 0;
 	mcMoved.Init();

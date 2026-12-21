@@ -177,7 +177,7 @@ void TestClassOnStackOutOfFrame(void)
 	AssertString("Pointer", pcPointerField->GetClass()->GetName());
 	AssertSize(sizeof(CPointer), pcPointerField->GetSizeOf());
 
-	pTestClass3 = OMalloc<CTestClass>();
+	pTestClass3 = OPMalloc<CTestClass>();
 	cTestClass.mpObject = pTestClass3;
 	pTestClass3->mDouble = 45648739045.0;
 

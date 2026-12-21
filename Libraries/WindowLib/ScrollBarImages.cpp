@@ -116,7 +116,7 @@ Ptr<CImage> CScrollBarImages::CreateImage(int32 iWidth, int32 iHeight)
 {
 	Ptr<CImage>	pImage;
 
-	pImage = OMalloc<CImage>(iWidth, iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pImage = OTMalloc<CImage>(iWidth, iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	pImage->Black();
 	return pImage;
 }
@@ -198,7 +198,7 @@ Ptr<CImageCel> CScrollBarImages::CreateCel(Ptr<CImage> pImage)
 	{
 		pImage = CImageColourConverter::ConvertColour(Lifetime(), pImage, meOrder);
 	}
-	return OMalloc<CImageCel>(pImage);
+	return OTMalloc<CImageCel>(pImage);
 }
 
 

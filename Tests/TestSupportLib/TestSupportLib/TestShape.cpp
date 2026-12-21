@@ -70,7 +70,7 @@ void TestShapeSphere(void)
 	SFloat32Bounds	sBounds;
 
 	sCenter.Init(1, 2, 3);
-	pSphere = OMalloc<CSphere>(&sCenter, 2.0f);
+	pSphere = OPMalloc<CSphere>(&sCenter, 2.0f);
 	ORoot()->Add(pSphere);
 
 	sTest.Init(1, 2, 8);
@@ -123,7 +123,7 @@ void TestShapeBox(void)
 	sCenter.Init(10, -5, 3);
 	sBox.Init(&sCenter, &asAxes[0], 4.0f, &asAxes[1], 2.0f, &asAxes[2], 1.0f);
 
-	pBox = OMalloc<CBox>(&sBox);
+	pBox = OPMalloc<CBox>(&sBox);
 	ORoot()->Add(pBox);
 
 	//Beyond the long axis's far face.
@@ -175,7 +175,7 @@ void TestShapeHalfSpace(void)
 	sNormal.Init(0, 3, 4);
 	sPoint.Init(0, 3, 4);
 	sPlane.Init(&sNormal, &sPoint);
-	pHalfSpace = OMalloc<CHalfSpace>(&sPlane);
+	pHalfSpace = OPMalloc<CHalfSpace>(&sPlane);
 	ORoot()->Add(pHalfSpace);
 
 	sTest.Init(7, 6, 8);
@@ -423,7 +423,7 @@ void TestShapeAddMesh(void)
 
 	sCentre.Init(1, -2, 3);
 	sAxis.Init(1.0f / 3.0f, 2.0f / 3.0f, 2.0f / 3.0f);
-	pShape = OMalloc<CSphere>(&sCentre, 2.0f);
+	pShape = OPMalloc<CSphere>(&sCentre, 2.0f);
 	AssertShapeAddsMesh(&pShape, 16);
 
 	asAxes[0].Init(2, 1, 2);
@@ -432,28 +432,28 @@ void TestShapeAddMesh(void)
 	asAxes[1] /= 3.0f;
 	Float32Vec3Cross(&asAxes[2], &asAxes[0], &asAxes[1]);
 	sBox.Init(&sCentre, &asAxes[0], 1.1f, &asAxes[1], 0.9f, &asAxes[2], 0.7f);
-	pShape = OMalloc<CBox>(&sBox);
+	pShape = OPMalloc<CBox>(&sBox);
 	AssertShapeAddsMesh(&pShape, 16);
 	asAxes[2] = -asAxes[2];
 	sBox.Init(&sCentre, &asAxes[0], 1.1f, &asAxes[1], 0.9f, &asAxes[2], 0.7f);
-	pShape = OMalloc<CBox>(&sBox);
+	pShape = OPMalloc<CBox>(&sBox);
 	AssertShapeAddsMesh(&pShape, 16);
 
-	pShape = OMalloc<CCylinder>(&sAxis, &sCentre, 2.0f, 5.0f);
+	pShape = OPMalloc<CCylinder>(&sAxis, &sCentre, 2.0f, 5.0f);
 	AssertShapeAddsMesh(&pShape, 24);
-	pShape = OMalloc<CCone>(&sAxis, &sCentre, 1.0f, 2.0f, 4.0f);
+	pShape = OPMalloc<CCone>(&sAxis, &sCentre, 1.0f, 2.0f, 4.0f);
 	AssertShapeAddsMesh(&pShape, 24);
-	pShape = OMalloc<CTube>(&sAxis, &sCentre, 1.0f, 2.0f, 3.0f);
+	pShape = OPMalloc<CTube>(&sAxis, &sCentre, 1.0f, 2.0f, 3.0f);
 	AssertShapeAddsMesh(&pShape, 24);
-	pShape = OMalloc<CTorus>(&sAxis, &sCentre, 3.0f, 1.0f);
+	pShape = OPMalloc<CTorus>(&sAxis, &sCentre, 3.0f, 1.0f);
 	AssertShapeAddsMesh(&pShape, 2);
 
 	cMesh.Init();
 	cEditor.Init(&cMesh);
-	pShape = OMalloc<CCapsule>(&sAxis, &sCentre, 1.0f, 3.0f);
+	pShape = OPMalloc<CCapsule>(&sAxis, &sCentre, 1.0f, 3.0f);
 	AssertFalse(pShape->AddMesh(&cEditor, 16));
 	sPlane.Init(&sAxis, &sCentre);
-	pShape = OMalloc<CHalfSpace>(&sPlane);
+	pShape = OPMalloc<CHalfSpace>(&sPlane);
 	AssertFalse(pShape->AddMesh(&cEditor, 16));
 	AssertInt(0, cMesh.NumFaces());
 	cEditor.Kill();

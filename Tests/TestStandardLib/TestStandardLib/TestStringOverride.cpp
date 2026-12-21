@@ -12,7 +12,7 @@
 //////////////////////////////////////////////////////////////////////////
 void TestStringOverrideCharPointerPlusDeconstructor(void)
 {
-	Ptr<CString>	pString1 = OMalloc<CString>("Hello ");
+	Ptr<CString>	pString1 = OPMalloc<CString>("Hello ");
 	Ptr<CString>	pString3 = NULL;
 	AssertLong(2, gcObjects.NumMemoryIndexes());
 
@@ -51,8 +51,8 @@ void TestStringOverrideCharPointerPlus(void)
 //////////////////////////////////////////////////////////////////////////
 void TestStringOverrideStringPlusDeconstructor(void)
 {
-	Ptr<CString>	pString1 = OMalloc<CString>("Hello ");
-	Ptr<CString>	pString2 = OMalloc<CString>(" World");
+	Ptr<CString>	pString1 = OPMalloc<CString>("Hello ");
+	Ptr<CString>	pString2 = OPMalloc<CString>(" World");
 	Ptr<CString>	pString3 = NULL;
 	AssertLong(2, gcObjects.NumMemoryIndexes());
 

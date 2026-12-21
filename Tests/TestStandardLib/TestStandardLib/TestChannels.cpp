@@ -401,7 +401,7 @@ void TestChannelsLoad(void)
 		CMultiFileObjectWriter		cWriter;
 		CFileUtil					cFileUtil;
 
-		pcChannels = ONMalloc<CChannels>("File");
+		pcChannels = OPNMalloc<CChannels>("File");
 		pcChannels.GetIndex();
 
 
@@ -603,7 +603,7 @@ void TestChannelsCopier16bitTo8bit(void)
 	Ptr<CChannels>		pcDest;
 	uint8*				pui8;
 
-	pcSource = ONMalloc<CChannels>("Source");
+	pcSource = OPNMalloc<CChannels>("Source");
 
 	pcSource->BeginChange();
 	pcSource->SetSize(4);
@@ -624,7 +624,7 @@ void TestChannelsCopier16bitTo8bit(void)
 	AssertShortHex((uint16)0x0000, pui16[2]);
 	AssertShortHex((uint16)0x2100, pui16[3]);
 
-	pcDest = ONMalloc<CChannels>("Dest");
+	pcDest = OPNMalloc<CChannels>("Dest");
 
 	pcDest->BeginChange();
 	pcDest->SetSize(4);
@@ -673,7 +673,7 @@ void TestChannelsCopier24bitTo8bit(void)
 	uint8*				pui8;
 	Ptr<CChannels>		pcDest;
 
-	pcSource = ONMalloc<CChannels>("Source");
+	pcSource = OPNMalloc<CChannels>("Source");
 
 	pcSource->BeginChange();
 	pcSource->SetSize(4);
@@ -704,7 +704,7 @@ void TestChannelsCopier24bitTo8bit(void)
 	ui8 = 0x20; pcAccessor2->Set(3, &ui8);
 	pcAccessor2->Kill();
 
-	pcDest = ONMalloc<CChannels>("Dest");
+	pcDest = OPNMalloc<CChannels>("Dest");
 
 	pcDest->BeginChange();
 	pcDest->SetSize(4);

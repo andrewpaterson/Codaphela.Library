@@ -116,17 +116,17 @@ void CNodeBox::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, const char* 
 	mapShelved.Init();
 	masSockets.Init();
 
-	OMallocHeld<CNodeBoxDraw>(mpDraw, this);
-	OMallocHeld<CCanvas>(mpBack, pWindow, mpDraw);
+	OTMallocHeld<CNodeBoxDraw>(mpDraw, this);
+	OTMallocHeld<CCanvas>(mpBack, pWindow, mpDraw);
 	mpBack->SetTransparent(true);
 	mpBack->SetAlignment(CSH_Stretch, CSV_Stretch);
 
 	//The rows are inside the body, clear of the sockets' dots.
-	OMallocHeld<CGridContainer>(mpRows, pWindow);
+	OTMallocHeld<CGridContainer>(mpRows, pWindow);
 	mpRows->SetAlignment(CSH_Stretch, CSV_Top);
 	mpRows->SetInsets(NODE_BOX_PADDING, 2 * NODE_BOX_SOCKET_RADIUS + NODE_BOX_PADDING, NODE_BOX_PADDING, 2 * NODE_BOX_SOCKET_RADIUS + NODE_BOX_PADDING);
 
-	OMallocHeld<CLabel>(mpTitle, pWindow, pTheme->GetFont(), szTitle);
+	OTMallocHeld<CLabel>(mpTitle, pWindow, pTheme->GetFont(), szTitle);
 	mpTitle->SetAlignment(CSH_Left, CSV_Center);
 	AddRow(mpTitle);
 
@@ -220,7 +220,7 @@ size CNodeBox::AddSocket(bool bInput, const char* szName, ARGB32 sColour, Ptr<CC
 	Ptr<CLabel>			pName;
 	SNodeBoxSocket*		psSocket;
 
-	pName = OMalloc<CLabel>(mpWindow, mpTheme->GetFont(), szName);
+	pName = OTMalloc<CLabel>(mpWindow, mpTheme->GetFont(), szName);
 	pName->SetAlignment(bInput ? CSH_Left : CSH_Right, CSV_Center);
 
 	psSocket = masSockets.Add();

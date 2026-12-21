@@ -36,13 +36,13 @@ void TestRefWindowCreation(void)
 		Ptr<CRoot>						pRoot;
 		CChars							szExpectedDirectory;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 96, 64, szDirectory);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 96, 64, szDirectory);
 
 		pRoot = ORoot();
 
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 10);
-		pDraw = OMalloc<CTestRefWindowCanvasDraw>(&cData);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pDraw, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 10);
+		pDraw = OTMalloc<CTestRefWindowCanvasDraw>(&cData);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pDraw, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 
 		pTestWindow->Show();
@@ -88,13 +88,13 @@ void TestRefWindowCanvasBorder(void)
 		SDataTestRefWindow				cData;
 		Ptr<CRoot>						pRoot;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 96, 64, szDirectory);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 96, 64, szDirectory);
 
 		pRoot = ORoot();
 
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pDraw = OMalloc<CBorderCanvasDraw>(Set32BitColour(1.0f, 0, 0));
-		pTestWindow = OMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pDraw, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pDraw = OTMalloc<CBorderCanvasDraw>(Set32BitColour(1.0f, 0, 0));
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pDraw, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pTestWindow->Show();
 
@@ -140,10 +140,10 @@ void TestRefWindowNoImagePath(void)
 		Ptr<CTickTestRefWindow>			pTick;
 		SDataTestRefWindow				cData;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 32, 16, aszPaths[i]);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 2);
-		pDraw = OMalloc<CTestRefWindowCanvasDraw>(&cData);
-		pTestWindow = OMallocHeldByRoot<CWindow>("No Image Path Window", &pNativeFactory, pTick, pDraw, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 32, 16, aszPaths[i]);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 2);
+		pDraw = OTMalloc<CTestRefWindowCanvasDraw>(&cData);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("No Image Path Window", &pNativeFactory, pTick, pDraw, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		AssertTrue(pTestWindow->Show());
 		ORoot()->Remove(pTestWindow);
 		pTestWindow = NULL;
@@ -230,9 +230,9 @@ void TestRefWindowFactoryOutlivesWindows(void)
 		SDataTestRefWindow					cData;
 		CPointer							pNull;
 
-		pFactory = OMalloc<CFreeCheckedRefWindowFactory>(&cCounting, &sFreed);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pWindow = OMallocHeldByRoot<CWindow>("Outlived Factory", &pFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFactory = OTMalloc<CFreeCheckedRefWindowFactory>(&cCounting, &sFreed);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pWindow = OTMallocHeldByRoot<CWindow>("Outlived Factory", &pFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		AssertTrue(cCounting.AllocatedUserSize() > 0);
 
 		pFactory = NULL;

@@ -252,7 +252,7 @@ void TestDistToRootUpdateChainShortcut(void)
 	{
 		for (i = 0; i < 30; i++)
 		{
-			apChain[i] = OMalloc<CTestObject>();
+			apChain[i] = OPMalloc<CTestObject>();
 			if (i > 0)
 			{
 				apChain[i - 1]->mpTest = apChain[i];
@@ -318,11 +318,11 @@ void BuildDistToRootTree(Ptr<CTestObject> pParent, size uiDepth, size uiBranchin
 	{
 		return;
 	}
-	pChildren = OMalloc<CArrayObject>();
+	pChildren = OPMalloc<CArrayObject>();
 	pParent->mpObject = pChildren;
 	for (i = 0; i < uiBranching; i++)
 	{
-		pChild = OMalloc<CTestObject>();
+		pChild = OPMalloc<CTestObject>();
 		pChild->mpTest = pParent;
 		pChildren->Add(pChild);
 		BuildDistToRootTree(pChild, uiDepth - 1, uiBranching, papcNodes);
@@ -344,10 +344,10 @@ void TestDistToRootUpdateFocusInTree(size uiDepth, size uiBranching, bool bValid
 	ObjectsInit();
 	apcNodes.Init();
 	{
-		pTop = OMalloc<CTestObject>();
+		pTop = OPMalloc<CTestObject>();
 		ORoot()->Add(pTop);
 		BuildDistToRootTree(pTop, uiDepth, uiBranching, &apcNodes);
-		pFocus = OMalloc<CTestObject>();
+		pFocus = OPMalloc<CTestObject>();
 		ORoot()->Add(pFocus);
 		AssertDistToRoot();
 
@@ -391,12 +391,12 @@ void TestDistToRootUpdateHub(void)
 
 	ObjectsInit();
 	{
-		pHub = OMalloc<CTestObject>();
-		pNodes = OMalloc<CArrayObject>();
+		pHub = OPMalloc<CTestObject>();
+		pNodes = OPMalloc<CArrayObject>();
 		pHub->mpObject = pNodes;
 		for (i = 0; i < 100; i++)
 		{
-			pNode = OMalloc<CTestObject>();
+			pNode = OPMalloc<CTestObject>();
 			pNode->mpObject = pHub;
 			pNode->mpTest = pPrevious;
 			pNodes->Add(pNode);
@@ -405,7 +405,7 @@ void TestDistToRootUpdateHub(void)
 		pNode = NULL;
 		pPrevious = NULL;
 		ORoot()->Add(pHub);
-		pFocus = OMalloc<CTestObject>();
+		pFocus = OPMalloc<CTestObject>();
 		ORoot()->Add(pFocus);
 		AssertDistToRoot();
 
@@ -446,10 +446,10 @@ void TestDistToRootUpdateEmbeddedCollections(void)
 
 	ObjectsInit();
 	{
-		pOuter = OMalloc<CDistToRootOuter>();
+		pOuter = OPMalloc<CDistToRootOuter>();
 		for (i = 0; i < 10; i++)
 		{
-			pObject = OMalloc<CTestObject>();
+			pObject = OPMalloc<CTestObject>();
 			pObject->mpTest = pDeep;
 			pOuter->mcInner.maObjects.Add(pObject);
 			pDeep = pObject;
@@ -459,7 +459,7 @@ void TestDistToRootUpdateEmbeddedCollections(void)
 		AssertDistToRoot();
 		AssertInt(3, pDeep->GetDistToRoot());
 
-		pFocus = OMalloc<CTestObject>();
+		pFocus = OPMalloc<CTestObject>();
 		pFocus->mpTest = pDeep;
 		pOuter->mpObject = pFocus;
 		AssertDistToRoot();
@@ -509,12 +509,12 @@ void TestDistToRootUpdateRandom(uint32 uiSeed, size uiSteps)
 	{
 		for (i = 0; i < DIST_TO_ROOT_RANDOM_OBJECTS; i++)
 		{
-			apObjects[i] = OMalloc<CTestObject>();
+			apObjects[i] = OPMalloc<CTestObject>();
 			abObjectRooted[i] = false;
 		}
 		for (i = 0; i < DIST_TO_ROOT_RANDOM_ARRAYS; i++)
 		{
-			apArrays[i] = OMalloc<CArrayObject>();
+			apArrays[i] = OPMalloc<CArrayObject>();
 			abArrayRooted[i] = false;
 		}
 
@@ -642,12 +642,12 @@ void TestDistToRootUpdateAlternatePaths(void)
 
 	ObjectsInit();
 	{
-		pShort = OMalloc<CTestObject>();
-		pSame = OMalloc<CTestObject>();
-		pLong1 = OMalloc<CTestObject>();
-		pLong2 = OMalloc<CTestObject>();
-		pTarget = OMalloc<CTestObject>();
-		pBelow = OMalloc<CTestObject>();
+		pShort = OPMalloc<CTestObject>();
+		pSame = OPMalloc<CTestObject>();
+		pLong1 = OPMalloc<CTestObject>();
+		pLong2 = OPMalloc<CTestObject>();
+		pTarget = OPMalloc<CTestObject>();
+		pBelow = OPMalloc<CTestObject>();
 		ORoot()->Add(pShort);
 		ORoot()->Add(pSame);
 		ORoot()->Add(pLong1);
@@ -725,11 +725,11 @@ void TestDistToRootUpdateBackPointersToHub(void)
 
 	ObjectsInit();
 	{
-		pHub = OMalloc<CTestTriPointerObject>();
+		pHub = OPMalloc<CTestTriPointerObject>();
 		ORoot()->Add(pHub);
 		for (i = 0; i < 12; i++)
 		{
-			apChain[i] = OMalloc<CTestTriPointerObject>();
+			apChain[i] = OPMalloc<CTestTriPointerObject>();
 			apChain[i]->mpObject2 = pHub;
 			if (i > 0)
 			{
@@ -919,17 +919,17 @@ void TestDistToRootUpdateRandomFreeing(uint32 uiSeed, size uiSteps)
 	uiWeakAdded = 0;
 	{
 		{
-			Ptr<CDistToRootWeakHolder>	pWeak = OMalloc<CDistToRootWeakHolder>();
+			Ptr<CDistToRootWeakHolder>	pWeak = OPMalloc<CDistToRootWeakHolder>();
 
 			ORoot()->Add(pWeak);
 			pcWeak = &pWeak;
 		}
 		{
-			Ptr<CArrayObject>	pArray1 = OMalloc<CArrayObject>();
-			Ptr<CArrayObject>	pArray2 = OMalloc<CArrayObject>();
-			Ptr<CSetObject>		pSet = OMalloc<CSetObject>();
-			Ptr<CIndexObject>	pIndex = OMalloc<CIndexObject>();
-			Ptr<CMapObject>		pMap = OMalloc<CMapObject>();
+			Ptr<CArrayObject>	pArray1 = OPMalloc<CArrayObject>();
+			Ptr<CArrayObject>	pArray2 = OPMalloc<CArrayObject>();
+			Ptr<CSetObject>		pSet = OPMalloc<CSetObject>();
+			Ptr<CIndexObject>	pIndex = OPMalloc<CIndexObject>();
+			Ptr<CMapObject>		pMap = OPMalloc<CMapObject>();
 
 			ORoot()->Add(pArray1, pArray2, pSet);
 			ORoot()->Add(pIndex, pMap);
@@ -971,7 +971,7 @@ void TestDistToRootUpdateRandomFreeing(uint32 uiSeed, size uiSteps)
 				Ptr<CTestObject>	pNew;
 
 				//A new object somewhere reachable (or not, then it is freed straight away).
-				pNew = OMalloc<CTestObject>();
+				pNew = OPMalloc<CTestObject>();
 				if (sLive.apcArrays.NumElements() > 0)
 				{
 					RandomElement(&cRandom, &sLive.apcArrays)->Add(pNew);
@@ -1084,7 +1084,7 @@ void TestDistToRootUpdateRandomFreeing(uint32 uiSeed, size uiSteps)
 					}
 					else
 					{
-						Ptr<CArrayObject>	pArray = OMalloc<CArrayObject>();
+						Ptr<CArrayObject>	pArray = OPMalloc<CArrayObject>();
 
 						ORoot()->Add(pArray);
 					}
@@ -1147,9 +1147,9 @@ void TestDistToRootUpdateUnattachedPointingAtHub(void)
 
 	ObjectsInit();
 	{
-		pHub = OMalloc<CTestTriPointerObject>();
-		pHubChild = OMalloc<CTestObject>();
-		pHubArray = OMalloc<CArrayObject>();
+		pHub = OPMalloc<CTestTriPointerObject>();
+		pHubChild = OPMalloc<CTestObject>();
+		pHubArray = OPMalloc<CArrayObject>();
 		ORoot()->Add(pHub);
 		pHub->mpObject1 = pHubChild;
 		pHub->mpObject2 = pHubArray;
@@ -1161,7 +1161,7 @@ void TestDistToRootUpdateUnattachedPointingAtHub(void)
 
 			for (i = 0; i < 8; i++)
 			{
-				apTemps[i] = OMalloc<CTestObject>(&asNotifiers[i]);
+				apTemps[i] = OPMalloc<CTestObject>(&asNotifiers[i]);
 				apTemps[i]->mpObject = pHub;
 				if (i > 0)
 				{
@@ -1194,7 +1194,7 @@ void TestDistToRootUpdateUnattachedPointingAtHub(void)
 
 			for (i = 0; i < 8; i++)
 			{
-				apTemps[i] = OMalloc<CTestObject>(&asNotifiers[i]);
+				apTemps[i] = OPMalloc<CTestObject>(&asNotifiers[i]);
 				apTemps[i]->mpObject = pHub;
 				if (i > 0)
 				{
@@ -1256,11 +1256,11 @@ void BuildDistToRootWindowTree(Ptr<CTestTriPointerObject> pWindow, Ptr<CTestTriP
 	{
 		return;
 	}
-	pChildren = OMalloc<CArrayObject>();
+	pChildren = OPMalloc<CArrayObject>();
 	pParent->mpObject3 = pChildren;
 	for (i = 0; i < uiBranching; i++)
 	{
-		pChild = OMalloc<CTestTriPointerObject>();
+		pChild = OPMalloc<CTestTriPointerObject>();
 		pChild->mpObject1 = pParent;
 		pChildren->Add(pChild);
 		BuildDistToRootWindowTree(pWindow, pChild, uiDepth - 1, uiBranching, papcNodes);
@@ -1291,13 +1291,13 @@ float TestDistToRootUpdateFocusInWindow(size uiDepth, size uiBranching, bool bVa
 		gcObjects.DisableValidation();
 	}
 	{
-		pWindow = OMalloc<CTestTriPointerObject>();
+		pWindow = OPMalloc<CTestTriPointerObject>();
 		ORoot()->Add(pWindow);
-		pTop = OMalloc<CTestTriPointerObject>();
+		pTop = OPMalloc<CTestTriPointerObject>();
 		pTop->mpObject1 = pWindow;
 		pWindow->mpObject1 = pTop;
 		BuildDistToRootWindowTree(pWindow, pTop, uiDepth, uiBranching, &apcNodes);
-		pFocus = OMalloc<CTestObject>();
+		pFocus = OPMalloc<CTestObject>();
 		pWindow->mpObject2 = pFocus;
 		AssertDistToRoot();
 
@@ -1411,8 +1411,8 @@ float TestDistToRootUpdateReattachTree(size uiDepth, size uiBranching, bool bVal
 		gcObjects.DisableValidation();
 	}
 	{
-		pWindow = OMalloc<CTestTriPointerObject>();
-		pTop = OMalloc<CTestTriPointerObject>();
+		pWindow = OPMalloc<CTestTriPointerObject>();
+		pTop = OPMalloc<CTestTriPointerObject>();
 		BuildDistToRootWindowTree(pWindow, pTop, uiDepth, uiBranching, &apcNodes);
 		pLeaf = (CTestTriPointerObject*)apcNodes.GetPtr(apcNodes.NumElements() - 1);
 		ORoot()->Add(pTop);
@@ -1493,24 +1493,24 @@ float TestDistToRootUpdateBuildUnrooted(size uiAttached, size uiBuilt, bool bVal
 		gcObjects.DisableValidation();
 	}
 	{
-		pHub = OMalloc<CTestObject>();
-		pAttached = OMalloc<CArrayObject>();
+		pHub = OPMalloc<CTestObject>();
+		pAttached = OPMalloc<CArrayObject>();
 		ORoot()->Add(pHub);
 		pHub->mpObject = pAttached;
 		for (i = 0; i < uiAttached; i++)
 		{
-			pObject = OMalloc<CTestObject>();
+			pObject = OPMalloc<CTestObject>();
 			pObject->mpObject = pHub;
 			pAttached->Add(pObject);
 		}
 
 		cTimer.Init();
-		pFirst = OMalloc<CTestObject>();
+		pFirst = OPMalloc<CTestObject>();
 		pFirst->mpObject = pHub;
 		pLast = pFirst;
 		for (i = 1; i < uiBuilt; i++)
 		{
-			pObject = OMalloc<CTestObject>();
+			pObject = OPMalloc<CTestObject>();
 			pObject->mpObject = pHub;
 			pLast->mpTest = pObject;
 			pLast = pObject;
@@ -1590,11 +1590,11 @@ float TestDistToRootUpdateBuildUnrootedTree(size uiDepth, size uiBranching, bool
 	{
 		Ptr<CTestTriPointerObject>	pWindow;
 
-		pWindow = OMalloc<CTestTriPointerObject>();
+		pWindow = OPMalloc<CTestTriPointerObject>();
 		ORoot()->Add(pWindow);
 
 		cTimer.Init();
-		pTop = OMalloc<CTestTriPointerObject>();
+		pTop = OPMalloc<CTestTriPointerObject>();
 		BuildDistToRootWindowTree(pWindow, pTop, uiDepth, uiBranching, &apcNodes);
 		cTimer.Update();
 		fMilliseconds = (float)cTimer.GetTotalTimeInMillieconds();
@@ -1701,9 +1701,9 @@ float TestDistToRootUpdateUnrootedHeapFromRemoved(size uiDepth, size uiBranching
 	{
 		Ptr<CTestTriPointerObject>	pWindow;
 
-		pWindow = OMalloc<CTestTriPointerObject>();
+		pWindow = OPMalloc<CTestTriPointerObject>();
 		ORoot()->Add(pWindow);
-		pTop = OMalloc<CTestTriPointerObject>();
+		pTop = OPMalloc<CTestTriPointerObject>();
 		BuildDistToRootWindowTree(pWindow, pTop, uiDepth, uiBranching, &apcNodes);
 		uiNodes = apcNodes.NumElements();
 		uiObjects = 3 + uiNodes + (uiNodes - 1) / uiBranching;
@@ -1802,9 +1802,9 @@ void TestDistToRootUpdateUnrootedHeapFromRemovedSpeed(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // An object whose Init builds under itself (CTestHeldBuilder), made by
-// OMalloc, is held only from the stack while Init runs: each pointer let
+// OPMalloc, is held only from the stack while Init runs: each pointer let
 // go inside it is an unrooted removal (RootedBuildPlan.txt).  Made by
-// OMallocHeld into a field of a rooted object, or by OMallocHeldByRoot,
+// OPMallocHeld into a field of a rooted object, or by OPMallocHeldByRoot,
 // it is attached before Init, and none are.  Either way it comes out
 // consistent and is freed with its holder.
 //
@@ -1816,12 +1816,12 @@ void TestDistToRootUpdateMallocHeld(void)
 		Ptr<CTestTriPointerObject>	pHolder;
 		Ptr<CTestHeldBuilder>		pBuilt;
 
-		pHolder = OMalloc<CTestTriPointerObject>();
+		pHolder = OPMalloc<CTestTriPointerObject>();
 		ORoot()->Add(pHolder);
 		AssertLong(3, gcObjects.NumMemoryIndexes());
 
 		gcObjects.SetCountUnrooted(true);
-		pBuilt = OMalloc<CTestHeldBuilder>((size)5);
+		pBuilt = OPMalloc<CTestHeldBuilder>((size)5);
 		AssertSize(5, gcObjects.NumUnrootedRemovals());
 		pHolder->mpObject1 = pBuilt;
 		pBuilt = NULL;
@@ -1830,7 +1830,7 @@ void TestDistToRootUpdateMallocHeld(void)
 		AssertLong(3, gcObjects.NumMemoryIndexes());
 
 		gcObjects.SetCountUnrooted(true);
-		pBuilt = OMallocHeld<CTestHeldBuilder>(pHolder->mpObject2, (size)5);
+		pBuilt = OPMallocHeld<CTestHeldBuilder>(pHolder->mpObject2, (size)5);
 		AssertSize(0, gcObjects.NumUnrootedRemovals());
 		AssertTrue(pBuilt->GetDistToRoot() > ROOT_DIST_TO_ROOT);
 		AssertLong(3 + 8, gcObjects.NumMemoryIndexes());
@@ -1841,7 +1841,7 @@ void TestDistToRootUpdateMallocHeld(void)
 		AssertLong(3, gcObjects.NumMemoryIndexes());
 
 		gcObjects.SetCountUnrooted(true);
-		pBuilt = OMallocHeldByRoot<CTestHeldBuilder>((size)5);
+		pBuilt = OPMallocHeldByRoot<CTestHeldBuilder>((size)5);
 		AssertSize(0, gcObjects.NumUnrootedRemovals());
 		AssertInt(ROOT_DIST_TO_ROOT + 2, pBuilt->GetDistToRoot());
 		AssertDistToRoot();
@@ -1881,12 +1881,12 @@ void TestDistToRootUpdateLongChain(size uiLength)
 	ObjectsInit();
 	gcObjects.DisableValidation();
 	{
-		pFirst = OMalloc<CTestObject>();
+		pFirst = OPMalloc<CTestObject>();
 		ORoot()->Add(pFirst);
 		pLast = pFirst;
 		for (i = 1; i < uiLength; i++)
 		{
-			pObject = OMalloc<CTestObject>((i == uiLength - 1) ? &sLastNotifier : NULL);
+			pObject = OPMalloc<CTestObject>((i == uiLength - 1) ? &sLastNotifier : NULL);
 			pLast->mpTest = pObject;
 			pLast = pObject;
 		}
@@ -1934,14 +1934,14 @@ float TestDistToRootUpdateFreeBatchChangingPointers(size uiHolders, bool bValida
 		gcObjects.DisableValidation();
 	}
 	{
-		pHolders = OMalloc<CArrayObject>();
+		pHolders = OPMalloc<CArrayObject>();
 		ORoot()->Add(pHolders);
-		pShared = OMalloc<CTestObject>(&sSharedNotifier);
+		pShared = OPMalloc<CTestObject>(&sSharedNotifier);
 		for (i = 0; i < uiHolders; i++)
 		{
 			Ptr<CDistToRootFreeingHolder>	pHolder;
 
-			pHolder = OMalloc<CDistToRootFreeingHolder>(pShared);
+			pHolder = OPMalloc<CDistToRootFreeingHolder>(pShared);
 			pHolders->Add(pHolder);
 		}
 		pShared = NULL;
@@ -2009,13 +2009,13 @@ float TestDistToRootUpdateKillHubWithBackPointers(size uiChildren, bool bValidat
 	{
 		ORoot();
 		uiRootOnly = gcObjects.NumMemoryIndexes();
-		pHub = OMalloc<CTestObject>();
-		pChildren = OMalloc<CArrayObject>();
+		pHub = OPMalloc<CTestObject>();
+		pChildren = OPMalloc<CArrayObject>();
 		ORoot()->Add(pHub);
 		pHub->mpObject = pChildren;
 		for (i = 0; i < uiChildren; i++)
 		{
-			pChild = OMalloc<CTestObject>();
+			pChild = OPMalloc<CTestObject>();
 			pChild->mpObject = pHub;
 			pChildren->Add(pChild);
 		}
@@ -2102,28 +2102,28 @@ float TestDistToRootUpdateKillCollectionMembers(ESpeedCollection eCollection, si
 		uiRootOnly = gcObjects.NumMemoryIndexes();
 		if (eCollection == SC_Array)
 		{
-			pArray = OMalloc<CArrayObject>();
+			pArray = OPMalloc<CArrayObject>();
 			ORoot()->Add(pArray);
 		}
 		else if (eCollection == SC_Set)
 		{
-			pSet = OMalloc<CSetObject>();
+			pSet = OPMalloc<CSetObject>();
 			ORoot()->Add(pSet);
 		}
 		else if (eCollection == SC_Map)
 		{
-			pMap = OMalloc<CMapObject>();
+			pMap = OPMalloc<CMapObject>();
 			ORoot()->Add(pMap);
 		}
 		else
 		{
-			pIndex = OMalloc<CIndexObject>();
+			pIndex = OPMalloc<CIndexObject>();
 			ORoot()->Add(pIndex);
 		}
 
 		for (i = 0; i < uiMembers; i++)
 		{
-			pMember = OMalloc<CTestObject>();
+			pMember = OPMalloc<CTestObject>();
 			if (eCollection == SC_Array)
 			{
 				pArray->Add(pMember);
@@ -2134,7 +2134,7 @@ float TestDistToRootUpdateKillCollectionMembers(ESpeedCollection eCollection, si
 			}
 			else if (eCollection == SC_Map)
 			{
-				pMap->Put(OMalloc<CTestObject>(), pMember);
+				pMap->Put(OPMalloc<CTestObject>(), pMember);
 			}
 			else
 			{
@@ -2196,13 +2196,13 @@ float TestDistToRootUpdateLetGoOfLivingHub(size uiHolders, bool bValidate)
 		Ptr<CArrayObject>		pHolders;
 		Ptr<CTestObject>		pHolder;
 
-		pHub = OMalloc<CTestObject>();
-		pHolders = OMalloc<CArrayObject>();
+		pHub = OPMalloc<CTestObject>();
+		pHolders = OPMalloc<CArrayObject>();
 		ORoot()->Add(pHub);
 		ORoot()->Add(pHolders);
 		for (i = 0; i < uiHolders; i++)
 		{
-			pHolder = OMalloc<CTestObject>();
+			pHolder = OPMalloc<CTestObject>();
 			pHolder->mpObject = pHub;
 			pHolders->Add(pHolder);
 			apcHolders.Add(pHolder.BaseObject());
@@ -2253,11 +2253,11 @@ float TestDistToRootUpdateFreeCollectionWithMembers(size uiMembers, bool bValida
 
 		ORoot();
 		uiRootOnly = gcObjects.NumMemoryIndexes();
-		pArray = OMalloc<CArrayObject>();
+		pArray = OPMalloc<CArrayObject>();
 		ORoot()->Add(pArray);
 		for (i = 0; i < uiMembers; i++)
 		{
-			pMember = OMalloc<CTestObject>();
+			pMember = OPMalloc<CTestObject>();
 			pArray->Add(pMember);
 		}
 		pMember = NULL;
@@ -2343,9 +2343,9 @@ void TestDistToRootUpdateHubFroms(void)
 		Ptr<CSetObject>				pSet;
 		Ptr<CTestTriPointerObject>	pHolder;
 
-		pHub = OMalloc<CTestObject>();
-		pHolders = OMalloc<CArrayObject>();
-		pSet = OMalloc<CSetObject>();
+		pHub = OPMalloc<CTestObject>();
+		pHolders = OPMalloc<CArrayObject>();
+		pSet = OPMalloc<CSetObject>();
 		ORoot()->Add(pHolders);
 		ORoot()->Add(pHub);
 		pHolders->Add(pSet);
@@ -2353,7 +2353,7 @@ void TestDistToRootUpdateHubFroms(void)
 		pSet->Add(pHub);
 		for (i = 0; i < 80; i++)
 		{
-			pHolder = OMalloc<CTestTriPointerObject>();
+			pHolder = OPMalloc<CTestTriPointerObject>();
 			pHolder->mpObject1 = pHub;
 			if (i % 5 == 0)
 			{

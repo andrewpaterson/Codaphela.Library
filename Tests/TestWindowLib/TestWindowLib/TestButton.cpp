@@ -62,7 +62,7 @@ Ptr<CButtonImages> ReadBlueButtonImages(CColourFormatHelper* pcFormat)
 		apStrips[i] = ReadSpaceImage("BlueButton", aszStates[i]);
 		apStrips[i] = CImageColourConverter::ConvertColour(LT_Transient, apStrips[i], pcFormat->meOrder);
 	}
-	return OMalloc<CButtonImages>(apStrips[BS_Normal], apStrips[BS_MouseOver], apStrips[BS_Focussed], apStrips[BS_Pushed], Set32BitColour((uint8)115, 151, 255));
+	return OTMalloc<CButtonImages>(apStrips[BS_Normal], apStrips[BS_MouseOver], apStrips[BS_Focussed], apStrips[BS_Pushed], Set32BitColour((uint8)115, 151, 255));
 }
 
 
@@ -119,9 +119,9 @@ void TestButtonInput(void)
 
 		szLog.Init();
 		cListener.Init(&szLog);
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 60, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Button Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 60, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Button Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTestWindow->GetColourFormat(&cHelper);
 		pFocus = pTestWindow->GetFocus();
 
@@ -130,11 +130,11 @@ void TestButtonInput(void)
 		AssertInt(8, pImages->GetTileSize());
 
 		pTheme = CreateButtonTheme(pFont, pImages, NULL);
-		pOK = OMalloc<CButton>(pTestWindow, pTheme, "OK");
-		pCancel = OMalloc<CButton>(pTestWindow, pTheme, "Cancel");
+		pOK = OTMalloc<CButton>(pTestWindow, pTheme, "OK");
+		pCancel = OTMalloc<CButton>(pTestWindow, pTheme, "Cancel");
 		pOK->GetClickEvent()->Add(&cListener, &CTestButtonListener::Clicked);
 		pCancel->GetClickEvent()->Add(&cListener, &CTestButtonListener::Clicked);
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
 		AssertTrue(pGrid->AddComponent(pOK, 0, 0, 1, 1, 1, 1));
 		AssertTrue(pGrid->AddComponent(pCancel, 1, 0, 1, 1, 1, 1));
@@ -353,9 +353,9 @@ void TestButtonDefault(void)
 
 		szLog.Init();
 		cListener.Init(&szLog);
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 60, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Default Button Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 60, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Default Button Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTestWindow->GetColourFormat(&cHelper);
 		pFocus = pTestWindow->GetFocus();
 
@@ -366,13 +366,13 @@ void TestButtonDefault(void)
 		AssertInt(Set32BitColour((uint8)0x36, 0x6A, 0xCE), pDefaultImages->GetFaceColour(BS_Pushed));
 
 		pTheme = CreateButtonTheme(pFont, pImages, pDefaultImages);
-		pOK = OMalloc<CButton>(pTestWindow, pTheme, "OK");
-		pCancel = OMalloc<CButton>(pTestWindow, pTheme, "Cancel");
-		pName = OMalloc<CLabel>(pTestWindow, pFont, "Name");
+		pOK = OTMalloc<CButton>(pTestWindow, pTheme, "OK");
+		pCancel = OTMalloc<CButton>(pTestWindow, pTheme, "Cancel");
+		pName = OTMalloc<CLabel>(pTestWindow, pFont, "Name");
 		pName->SetCanGetFocus(true);
 		pOK->GetClickEvent()->Add(&cListener, &CTestButtonListener::Clicked);
 		pCancel->GetClickEvent()->Add(&cListener, &CTestButtonListener::Clicked);
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
 		AssertTrue(pGrid->AddComponent(pOK, 0, 0, 1, 1, 1, 1));
 		AssertTrue(pGrid->AddComponent(pCancel, 1, 0, 1, 1, 1, 1));
@@ -564,24 +564,24 @@ void TestButtonStates(char* szName, Ptr<CButtonImages>(*ReadImages)(CColourForma
 		SInt32Vec2				sPosition;
 		SInt32Vec2				sSize;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 120, 60, szDirectory.Text());
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 120, 60, szDirectory.Text());
 		//The tick is allocated, not on the stack, because the window is rooted and stack objects can't be under the root.
-		pTick = OMalloc<CButtonStatesTick>(bReturnOver);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Button States", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(sBackground), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTick = OTMalloc<CButtonStatesTick>(bReturnOver);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Button States", &pNativeFactory, pTick, OTMalloc<CClearCanvasDraw>(sBackground), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTestWindow->GetColourFormat(&cHelper);
 
 		pFont = ReadLabelFont();
 		pImages = ReadImages(&cHelper);
 		if (ReadDefaultImages)
 		{
-			pButton = OMalloc<CButton>(pTestWindow, CreateButtonTheme(pFont, pImages, ReadDefaultImages(&cHelper)), "Press Me");
+			pButton = OTMalloc<CButton>(pTestWindow, CreateButtonTheme(pFont, pImages, ReadDefaultImages(&cHelper)), "Press Me");
 			pTestWindow->SetDefaultButton(pButton);
 		}
 		else
 		{
-			pButton = OMalloc<CButton>(pTestWindow, CreateButtonTheme(pFont, pImages, NULL), "Press Me");
+			pButton = OTMalloc<CButton>(pTestWindow, CreateButtonTheme(pFont, pImages, NULL), "Press Me");
 		}
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 		pFill->AddComponent(pButton);
 
@@ -657,9 +657,9 @@ void TestButtonIcons(void)
 		int32					iMoonWidth;
 		int32					iCaptionWidth;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 60, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Button Icons", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x1E, 0x1F, 0x22)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 60, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Button Icons", &pNativeFactory, pTick, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x1E, 0x1F, 0x22)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTestWindow->GetColourFormat(&cHelper);
 
 		pFont = ReadLabelFont();
@@ -670,13 +670,13 @@ void TestButtonIcons(void)
 		iMoonWidth = pMoon->GetSubImage()->GetFullWidth();
 
 		pTheme = CreateButtonTheme(pFont, pImages, NULL);
-		pBoth = OMalloc<CButton>(pTestWindow, pTheme, pWolf, "Open");
-		pIconOnly = OMalloc<CButton>(pTestWindow, pTheme, pMoon, (char*)NULL);
-		pCaptionOnly = OMalloc<CButton>(pTestWindow, pTheme, "Open");
+		pBoth = OTMalloc<CButton>(pTestWindow, pTheme, pWolf, "Open");
+		pIconOnly = OTMalloc<CButton>(pTestWindow, pTheme, pMoon, (char*)NULL);
+		pCaptionOnly = OTMalloc<CButton>(pTestWindow, pTheme, "Open");
 		pBoth->SetDesiredSize(100, -1);
 		pIconOnly->SetDesiredSize(100, -1);
 		pCaptionOnly->SetDesiredSize(100, -1);
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
 		pGrid->AddComponent(pBoth, 0, 0);
 		pGrid->AddComponent(pIconOnly, 1, 0);

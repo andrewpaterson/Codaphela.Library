@@ -40,18 +40,18 @@ void CCodePreview::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFon
 	mszTitle.Init();
 	mbCentred = true;
 
-	mpTitle = OMalloc<CLabel>(pWindow, pTitleFont, " ");  //Never empty, so its row keeps its height.
+	mpTitle = OTMalloc<CLabel>(pWindow, pTitleFont, " ");  //Never empty, so its row keeps its height.
 	mpTitle->SetAlignment(CSH_Left, CSV_Center);
 	AddComponent(mpTitle, 0, 0, 1, 1, 1, 0);
 
-	OMallocHeld<CCodeEditor>(mpEditor, pWindow, pTheme, pCodeFamily, "");
+	OTMallocHeld<CCodeEditor>(mpEditor, pWindow, pTheme, pCodeFamily, "");
 	mpEditor->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pCode = mpEditor->GetTextArea();
 	pCode->SetTiledText(true);
 	pCode->SetColour(pTheme->GetColour(TC_Text));
 	pCode->SetEditable(false);
 	pCode->SetCaretLine(true, pTheme->GetColour(TC_CaretLine));
-	OMallocHeld<CScrollPane>(mpScrollPane, pWindow, pTheme);
+	OTMallocHeld<CScrollPane>(mpScrollPane, pWindow, pTheme);
 	mpScrollPane->SetContent(mpEditor);
 	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	AddComponent(mpScrollPane, 0, 1, 1, 1, 1, 1);

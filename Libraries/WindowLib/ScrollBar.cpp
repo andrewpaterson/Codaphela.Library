@@ -52,8 +52,8 @@ void CScrollBar::Init(Ptr<CWindow> pWindow, Ptr<CScrollPane> pScrollPane, Ptr<CS
 	SetHitAsWhole(true);
 
 	//The marks are the first child, so the thumb is drawn over them.
-	OMallocHeld<CScrollBarMarksDraw>(mpMarksDraw, eOrientation == SBO_Horizontal);
-	OMallocHeld<CCanvas>(mpMarks, pWindow, mpMarksDraw);
+	OTMallocHeld<CScrollBarMarksDraw>(mpMarksDraw, eOrientation == SBO_Horizontal);
+	OTMallocHeld<CCanvas>(mpMarks, pWindow, mpMarksDraw);
 	mpMarks->SetTransparent(true);
 	AddComponent(mpMarks);
 
@@ -109,8 +109,8 @@ Ptr<CCanvas> CScrollBar::CreatePiece(Ptr<CWindow> pWindow, EScrollBarPiece ePiec
 	Ptr<CImageCanvasDraw>	pDraw;
 	Ptr<CCanvas>			pCanvas;
 
-	pDraw = OMalloc<CImageCanvasDraw>(mpImages->GetCel(meOrientation, ePiece), ePiece == SBP_Middle);
-	pCanvas = OMalloc<CCanvas>(pWindow, pDraw);
+	pDraw = OTMalloc<CImageCanvasDraw>(mpImages->GetCel(meOrientation, ePiece), ePiece == SBP_Middle);
+	pCanvas = OTMalloc<CCanvas>(pWindow, pDraw);
 	pCanvas->SetTransparent(true);
 	AddComponent(pCanvas);
 	return pCanvas;

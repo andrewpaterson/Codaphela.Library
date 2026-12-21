@@ -237,28 +237,28 @@ void CTable::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mbEnding = false;
 	SetSizedByContent(true);
 
-	OMallocHeld<CCanvas>(mpHeaderBackground, pWindow, OMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_Panel)));
+	OTMallocHeld<CCanvas>(mpHeaderBackground, pWindow, OTMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_Panel)));
 	mpHeaderBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
 	CContainer::AddComponent(mpHeaderBackground);
-	OMallocHeld<CCanvas>(mpHeaderLine, pWindow, OMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_Separator)));
+	OTMallocHeld<CCanvas>(mpHeaderLine, pWindow, OTMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_Separator)));
 	mpHeaderLine->SetAlignment(CSH_Stretch, CSV_Stretch);
 	CContainer::AddComponent(mpHeaderLine);
-	OMallocHeld<CTableList>(mpList, pWindow, pTheme, this);
+	OTMallocHeld<CTableList>(mpList, pWindow, pTheme, this);
 	mpList->SetAlignment(CSH_Stretch, CSV_Top);
-	OMallocHeld<CScrollPane>(mpScroll, pWindow, pTheme);
+	OTMallocHeld<CScrollPane>(mpScroll, pWindow, pTheme);
 	mpScroll->SetContent(mpList);
 	mpScroll->SetPolicy(SBO_Horizontal, SPP_Never);
 	mpScroll->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpScroll->GetScrollEvent()->Add(this, &CTable::Scrolled);
 	CContainer::AddComponent(mpScroll);
-	OMallocHeld<CCanvas>(mpCellMark, pWindow, OMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_Accent)));
+	OTMallocHeld<CCanvas>(mpCellMark, pWindow, OTMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_Accent)));
 	mpCellMark->SetAlignment(CSH_Stretch, CSV_Stretch);
 	CContainer::AddComponent(mpCellMark);
-	OMallocHeld<CCellField>(mpField, pWindow, pTheme, "");
+	OTMallocHeld<CCellField>(mpField, pWindow, pTheme, "");
 	mpField->GetEndedEvent()->Add(this, &CTable::FieldEnded);
 	mpField->SetAlignment(CSH_Stretch, CSV_Stretch);
 	CContainer::AddComponent(mpField);
-	OMallocHeld<CTableCombo>(mpCombo, pWindow, pTheme, this);
+	OTMallocHeld<CTableCombo>(mpCombo, pWindow, pTheme, this);
 	mpCombo->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpCombo->GetSelectionEvent()->Add(this, &CTable::ComboChosen);
 	CContainer::AddComponent(mpCombo);
@@ -367,9 +367,9 @@ int32 CTable::AddColumn(const char* szCaption, ETableColumn eKind, int iWidthWei
 	maiColumnWidths.Add(iWidthInCharacters);
 	maiColumnEditable.Add(1);
 
-	pPadding = OMalloc<CFillContainer>(mpWindow);
+	pPadding = OTMalloc<CFillContainer>(mpWindow);
 	pPadding->SetInsets(TABLE_CELL_PADDING_Y, mpTheme->GetMetric(TM_FieldPaddingX), TABLE_CELL_PADDING_Y, mpTheme->GetMetric(TM_FieldPaddingX));
-	pLabel = OMalloc<CLabel>(mpWindow, mpTheme->GetFont(), szCaption);
+	pLabel = OTMalloc<CLabel>(mpWindow, mpTheme->GetFont(), szCaption);
 	pLabel->SetAlignment(CSH_Left, CSV_Center);
 	pPadding->AddComponent(pLabel);
 	pPadding->SetAlignment(CSH_Stretch, CSV_Stretch);
@@ -695,12 +695,12 @@ Ptr<CComponent> CTable::CreateCell(int32 iRow, int32 iColumn)
 	Ptr<CFillContainer>	pPadding;
 	Ptr<CLabel>			pLabel;
 
-	pPadding = OMalloc<CFillContainer>(mpWindow);
+	pPadding = OTMalloc<CFillContainer>(mpWindow);
 	pPadding->SetAlignment(CSH_Stretch, CSV_Stretch);
 	if (GetColumnKind(iColumn) != TCK_Tick)
 	{
 		pPadding->SetInsets(TABLE_CELL_PADDING_Y, mpTheme->GetMetric(TM_FieldPaddingX), TABLE_CELL_PADDING_Y, mpTheme->GetMetric(TM_FieldPaddingX));
-		pLabel = OMalloc<CLabel>(mpWindow, mpTheme->GetFont(), GetCellText(iRow, iColumn));
+		pLabel = OTMalloc<CLabel>(mpWindow, mpTheme->GetFont(), GetCellText(iRow, iColumn));
 		pLabel->SetAlignment(CSH_Left, CSV_Center);
 		pPadding->AddComponent(pLabel);
 	}
@@ -728,7 +728,7 @@ void CTable::FillCell(Ptr<CComponent> pCell, int32 iRow, int32 iColumn)
 		pCell->RemoveAllComponents();
 		if (IsCellEditable(iRow, iColumn) || IsCellTicked(iRow, iColumn))
 		{
-			pCheckBox = OMalloc<CCheckBox>(mpWindow, mpTheme, "", IsCellTicked(iRow, iColumn));
+			pCheckBox = OTMalloc<CCheckBox>(mpWindow, mpTheme, "", IsCellTicked(iRow, iColumn));
 			pCheckBox->SetAlignment(CSH_Center, CSV_Center);
 			pCheckBox->SetCanGetFocus(false);
 			pCell->AddComponent(pCheckBox);

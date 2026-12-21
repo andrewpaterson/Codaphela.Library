@@ -44,8 +44,8 @@ A dialog is a window shown with [`CWindow::ShowModal`] over its owner.
 Everything in a window is a [`CComponent`]: it has a parent and children; the area it was laid out in
 ([`CComponent::GetActualBounds`]); a desired size and an alignment; the input actions it takes
 ([`CComponent::AddInputAction`]); and optionally a context menu, a tool tip and a pointer shape.  Components are
-StandardLib objects: made with [`OMalloc`], held by [`Ptr`], and freed when nothing points at them.  They aren't
-saved ([`CComponent::Save`] returns false).
+StandardLib objects: made with [`OTMalloc`], held by [`Ptr`], and freed when nothing points at them.  They are
+transient, never saved ([`CComponent::Class`] calls [`CBaseObject::Transient`]).
 
 A [`CContainer`] is a component that places its children.  It works out the size its children need (its required
 size), and is laid out into an area in which it lays them out in turn.  The kinds of container are on the

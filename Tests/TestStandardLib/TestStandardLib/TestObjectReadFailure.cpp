@@ -145,13 +145,13 @@ void TestReadFailureBuildDatabase(void)
 		Ptr<CString>				pKey;
 
 		pRoot = ORoot();
-		pHolder = ONMalloc<CTestSaveableObject2>("Fail/Holder", "Holder");
-		pShared = ONMalloc<CTestSaveableObject1>("Fail/Shared");
-		pOther = OMalloc<CString>("Other");
-		pContainer = ONMalloc<CEmbeddedContainer>("Fail/Container");
-		pArray = ONMalloc<CArrayObject>("Fail/Array");
-		pMap = ONMalloc<CMapObject>("Fail/Map");
-		pKey = ONMalloc<CString>("Fail/Key", "Key");
+		pHolder = OPNMalloc<CTestSaveableObject2>("Fail/Holder", "Holder");
+		pShared = OPNMalloc<CTestSaveableObject1>("Fail/Shared");
+		pOther = OPMalloc<CString>("Other");
+		pContainer = OPNMalloc<CEmbeddedContainer>("Fail/Container");
+		pArray = OPNMalloc<CArrayObject>("Fail/Array");
+		pMap = OPNMalloc<CMapObject>("Fail/Map");
+		pKey = OPNMalloc<CString>("Fail/Key", "Key");
 
 		pShared->miInt = 89;
 		pShared->mszString.Set("Shared");
@@ -790,7 +790,7 @@ void TestReadFailureReplacedByExternal(ETestReadFailure eFailure, bool bHolderLo
 	{
 		Ptr<CTestSaveableObject1>	pShared;
 
-		pShared = ONMalloc<CTestSaveableObject1>("Fail/Shared");
+		pShared = OPNMalloc<CTestSaveableObject1>("Fail/Shared");
 		pShared->miInt = 7;
 		pShared->mszString.Set("External");
 		cWriter.Init(READ_FAILURE_FILES, "");
@@ -866,7 +866,7 @@ void TestReadFailureReplacedByExternal(ETestReadFailure eFailure, bool bHolderLo
 		//Put it back as it was for the next tests.
 		pShared->miInt = 89;
 		pShared->mszString.Set("Shared");
-		pShared->mpObject = OMalloc<CString>("Other");
+		pShared->mpObject = OPMalloc<CString>("Other");
 		pShared->SetDirty(true);
 		ObjectsFlush();
 	}

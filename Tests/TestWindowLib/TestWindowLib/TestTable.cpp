@@ -58,10 +58,10 @@ static Ptr<CTable> CreateTestTable(Ptr<CWindow> pWindow, CTestTableListener* pcL
 	Ptr<CFillContainer>		pFill;
 	Ptr<CTable>				pTable;
 
-	pFill = OMalloc<CFillContainer>(pWindow);
+	pFill = OTMalloc<CFillContainer>(pWindow);
 	pFill->SetInsets(10, 10, 10, 10);
 	pWindow->SetContainer(pFill);
-	pTable = OMalloc<CTable>(pWindow, CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow)));
+	pTable = OTMalloc<CTable>(pWindow, CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow)));
 	pTable->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pFill->AddComponent(pTable);
 	AssertInt(0, pTable->AddColumn("Name", TCK_Text, 2));
@@ -112,8 +112,8 @@ void TestTableCells(void)
 
 		szLog.Init();
 		cListener.Init(&szLog);
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Table Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Table Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pTestWindow->GetFocus();
 		pTable = CreateTestTable(pTestWindow, &cListener);
 		AssertInt(3, pTable->NumColumns());
@@ -247,8 +247,8 @@ void TestTableEditing(void)
 
 		szLog.Init();
 		cListener.Init(&szLog);
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Table Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Table Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pTestWindow->GetFocus();
 		pTable = CreateTestTable(pTestWindow, &cListener);
 		pTable->AddRow();
@@ -413,8 +413,8 @@ void TestTableRows(void)
 
 		szLog.Init();
 		cListener.Init(&szLog);
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Table Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Table Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTable = CreateTestTable(pTestWindow, &cListener);
 		for (i = 0; i < 3; i++)
 		{

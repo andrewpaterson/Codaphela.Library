@@ -28,7 +28,7 @@ static Ptr<CImage> TextureGalleryImage(uint32* puiPixels)
 	uint8*		puiData;
 	int			i;
 
-	pImage = OMalloc<CImage>((uint32)TEXTURE_GALLERY_WIDTH, (uint32)TEXTURE_GALLERY_HEIGHT, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pImage = OPMalloc<CImage>((uint32)TEXTURE_GALLERY_WIDTH, (uint32)TEXTURE_GALLERY_HEIGHT, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	puiData = (uint8*)pImage->GetData();
 	for (i = 0; i < TEXTURE_GALLERY_WIDTH * TEXTURE_GALLERY_HEIGHT; i++)
 	{
@@ -50,7 +50,7 @@ static Ptr<CShape> TextureGallerySphere(void)
 	SFloat32Vec3	sCentre;
 
 	sCentre.Init(-1.05f, 0.0f, 0.0f);
-	return OMalloc<CSphere>(&sCentre, 1.0f);
+	return OPMalloc<CSphere>(&sCentre, 1.0f);
 }
 
 
@@ -82,10 +82,10 @@ Ptr<CShape> TextureGalleryShape(void)
 	Ptr<CShapeUnion>	pUnion;
 	SFloat32Box			sBox;
 
-	pUnion = OMalloc<CShapeUnion>();
+	pUnion = OPMalloc<CShapeUnion>();
 	TextureGalleryBox(&sBox);
 	pUnion->Add(TextureGallerySphere());
-	pUnion->Add(OMalloc<CBox>(&sBox));
+	pUnion->Add(OPMalloc<CBox>(&sBox));
 	return pUnion;
 }
 
@@ -133,10 +133,10 @@ void TextureGallery(const char* szName, Ptr<CSolidTexture> pTexture)
 	return;
 #endif
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	ShapeSceneAddTextured(pScene, TextureGallerySphere(), pTexture, TEXTURE_GALLERY_TEXELS);
 	TextureGalleryBox(&sBox);
-	ShapeSceneAddTextured(pScene, OMalloc<CBox>(&sBox), pTexture, TEXTURE_GALLERY_TEXELS);
+	ShapeSceneAddTextured(pScene, OPMalloc<CBox>(&sBox), pTexture, TEXTURE_GALLERY_TEXELS);
 
 	puiPixels = (uint32*)malloc(TEXTURE_GALLERY_WIDTH * TEXTURE_GALLERY_HEIGHT * sizeof(uint32));
 	sEye.Init(0.0f, 2.4f, 4.6f);

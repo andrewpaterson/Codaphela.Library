@@ -156,7 +156,7 @@ int32 AddNameRow(Ptr<CListContainer> pList, Ptr<CWindow> pWindow, SDialogLook* p
 	int32					iRow;
 
 	iRow = pList->AddRow(bEnabled);
-	pIconComponent = OMalloc<CIconComponent>(pWindow, pIcon, psLook->pcTheme->GetMetric(TM_GoToIconWidth), psLook->pcTheme->GetMetric(TM_GoToRowHeight));
+	pIconComponent = OTMalloc<CIconComponent>(pWindow, pIcon, psLook->pcTheme->GetMetric(TM_GoToIconWidth), psLook->pcTheme->GetMetric(TM_GoToRowHeight));
 	pIconComponent->SetCelAlignment(CSH_Center, CSV_Center);
 	pList->AddToRow(iRow, pIconComponent, 0);
 	if (bEnabled)
@@ -169,7 +169,7 @@ int32 AddNameRow(Ptr<CListContainer> pList, Ptr<CWindow> pWindow, SDialogLook* p
 	}
 	pList->AddToRow(iRow, CreateNameRowName(pWindow, psLook, pFont, pMatchFont, psItem->szName.Text(), &psItem->sMatch), 1);
 
-	pLocation = OMalloc<CLabel>(pWindow, psLook->pcDimFont, psItem->szLocation.Text());
+	pLocation = OTMalloc<CLabel>(pWindow, psLook->pcDimFont, psItem->szLocation.Text());
 	pLocation->SetAlignment(CSH_Left, CSV_Center);
 	pList->AddToRow(iRow, pLocation, 2, 1, 1);
 	return iRow;
@@ -196,7 +196,7 @@ Ptr<CComponent> CreateNameRowName(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr
 	int32					iWidth;
 	int32					iHeight;
 
-	pName = OMalloc<CGridContainer>(pWindow);
+	pName = OTMalloc<CGridContainer>(pWindow);
 	pName->SetAlignment(CSH_Left, CSV_Center);
 
 	uiLength = strlen(szName);
@@ -224,7 +224,7 @@ Ptr<CComponent> CreateNameRowName(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr
 		}
 		szPiece.Init();
 		szPiece.AppendSubString(szName, uiPosition, uiEnd);
-		pLabel = OMalloc<CLabel>(pWindow, (bMatched && pMatchFont.IsNotNull()) ? pMatchFont : pFont, szPiece.Text());
+		pLabel = OTMalloc<CLabel>(pWindow, (bMatched && pMatchFont.IsNotNull()) ? pMatchFont : pFont, szPiece.Text());
 		szPiece.Kill();
 		pLabel->SetAlignment(CSH_Left, CSV_Center);
 		pName->AddComponent(pLabel, iColumn, 0);

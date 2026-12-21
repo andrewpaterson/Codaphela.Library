@@ -67,7 +67,7 @@ Ptr<CLabel> CStatusBar::AddField(int32 iWidth)
 	Ptr<CLabel>	pLabel;
 
 	AddGap(mpTheme->GetMetric(TM_StatusFieldGap));
-	pLabel = OMalloc<CLabel>(mpWindow, mpFont, "");
+	pLabel = OTMalloc<CLabel>(mpWindow, mpFont, "");
 	pLabel->SetDesiredSize(iWidth, -1);
 	pLabel->SetAlignment(CSH_Left, CSV_Center);
 	Append(pLabel);
@@ -89,7 +89,7 @@ Ptr<CLabel> CStatusBar::AddMessageField(void)
 		return mpMessage;
 	}
 	AddGap(mpTheme->GetMetric(TM_StatusFieldGap));
-	OMallocHeld<CLabel>(mpMessage, mpWindow, mpFont, "");
+	OTMallocHeld<CLabel>(mpMessage, mpWindow, mpFont, "");
 	mpMessage->SetAlignment(CSH_Stretch, CSV_Center);
 	if (!AppendStretch(mpMessage))
 	{

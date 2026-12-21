@@ -38,7 +38,7 @@ struct SToolTipsTest
 //////////////////////////////////////////////////////////////////////////
 Ptr<CWinRefWindowFactory> SToolTipsTest::NewFactory(char* szImagePath)
 {
-	return OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, szImagePath);
+	return OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, szImagePath);
 }
 
 
@@ -50,24 +50,24 @@ void SToolTipsTest::Init(CWinRefWindowFactory* pcFactory)
 {
 	CPointer	pNull;
 
-	pWindow = OMallocHeldByRoot<CWindow>("Tool Tips Window", pcFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+	pWindow = OTMallocHeldByRoot<CWindow>("Tool Tips Window", pcFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 	pTheme = CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow));
 
-	pTipped = OMalloc<CCanvas>(pWindow, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)200, (uint8)0, (uint8)0)));
+	pTipped = OTMalloc<CCanvas>(pWindow, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)200, (uint8)0, (uint8)0)));
 	pTipped->SetToolTip("Tipped canvas");
-	pParent = OMalloc<CFillContainer>(pWindow);
+	pParent = OTMalloc<CFillContainer>(pWindow);
 	pParent->SetToolTip("Parent");
-	pChild = OMalloc<CCanvas>(pWindow, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0, (uint8)200, (uint8)0)));
+	pChild = OTMalloc<CCanvas>(pWindow, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0, (uint8)200, (uint8)0)));
 	pParent->AddComponent(pChild);
-	pPlain = OMalloc<CCanvas>(pWindow, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0, (uint8)0, (uint8)200)));
+	pPlain = OTMalloc<CCanvas>(pWindow, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0, (uint8)0, (uint8)200)));
 
-	pMain = OMalloc<CGridContainer>(pWindow);
+	pMain = OTMalloc<CGridContainer>(pWindow);
 	pMain->AddComponent(pTipped, 0, 0, 1, 1, 1, 1);
 	pMain->AddComponent(pParent, 1, 0, 1, 1, 1, 1);
 	pMain->AddComponent(pPlain, 2, 0, 1, 1, 1, 1);
 	pWindow->SetContainer(pMain);
 
-	pToolTips = OMalloc<CToolTips>(pWindow, pTheme);
+	pToolTips = OTMalloc<CToolTips>(pWindow, pTheme);
 	pWindow->SetToolTips(pToolTips);
 	pWindow->Layout();
 }

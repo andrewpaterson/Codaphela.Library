@@ -109,7 +109,7 @@ static void TestShapeSceneAdd(Ptr<CScene> pScene, Ptr<CShape> pShape, float32 fS
 {
 	Ptr<CMeshEditor>	pEditor;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshShapeEditor>(pShape, fSmallest, fLargest);
 	pEditor->AddModifier<CMeshFlatFaces>();
 	pEditor->AddModifier<CMeshMergeNormals>(MESH_SHAPE_SPLIT_ANGLE);
@@ -193,14 +193,14 @@ void TestShapeSceneDraw(void)
 	SFloat32Vec3		sStart;
 	SFloat32Vec3		sEye;
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 
 	sCentre.Init(-3.0f, 1.5f, 0.0f);
-	TestShapeSceneAdd(pScene, OMalloc<CSphere>(&sCentre, 1.0f), 0.1f, 1.0f);
+	TestShapeSceneAdd(pScene, OPMalloc<CSphere>(&sCentre, 1.0f), 0.1f, 1.0f);
 
 	sCentre.Init(3.0f, 1.5f, 0.0f);
 	sAxis.Init(0.3f, -0.4f, 1.0f);
-	TestShapeSceneAdd(pScene, OMalloc<CTorus>(&sAxis, &sCentre, 1.0f, 0.35f), 0.1f, 1.0f);
+	TestShapeSceneAdd(pScene, OPMalloc<CTorus>(&sAxis, &sCentre, 1.0f, 0.35f), 0.1f, 1.0f);
 
 	sCentre.Init(-1.2f, -1.0f, -0.4f);
 	asAxes[0].Init(1, 0, 0);
@@ -209,14 +209,14 @@ void TestShapeSceneDraw(void)
 	sBox.Init(&sCentre, &asAxes[0], 1.0f, &asAxes[1], 1.0f, &asAxes[2], 0.6f);
 	sAxis.Init(0, 0, 1);
 	sStart.Init(-1.2f, -1.0f, -0.5f);
-	pUnion = OMalloc<CShapeUnion>();
-	pUnion->Add(OMalloc<CBox>(&sBox));
-	pUnion->Add(OMalloc<CCylinder>(&sAxis, &sStart, 0.5f, 1.6f));
+	pUnion = OPMalloc<CShapeUnion>();
+	pUnion->Add(OPMalloc<CBox>(&sBox));
+	pUnion->Add(OPMalloc<CCylinder>(&sAxis, &sStart, 0.5f, 1.6f));
 	TestShapeSceneAdd(pScene, pUnion, 0.05f, 0.4f);
 
 	sCentre.Init(1.6f, -1.2f, 0.0f);
 	sStart.Init(2.4f, -0.8f, 0.3f);
-	TestShapeSceneAdd(pScene, OMalloc<CShapeSmoothUnion>(OMalloc<CSphere>(&sCentre, 0.8f), OMalloc<CSphere>(&sStart, 0.6f), 0.4f), 0.05f, 0.4f);
+	TestShapeSceneAdd(pScene, OPMalloc<CShapeSmoothUnion>(OPMalloc<CSphere>(&sCentre, 0.8f), OPMalloc<CSphere>(&sStart, 0.6f), 0.4f), 0.05f, 0.4f);
 
 	sEye.Init(1.5f, -9.0f, 6.0f);
 	TestShapeSceneRender(pScene, &sEye, 4, "ShapeScene", 1, TEST_SHAPE_SCENE_CHANNEL, 1);
@@ -251,25 +251,25 @@ void TestShapeSceneTextured(void)
 	SFloat32Vec3		sEye;
 	int					i;
 
-	pScene = OMalloc<CScene>();
-	pChecker = OMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)230, (uint8)220, (uint8)200), Set32BitColour((uint8)60, (uint8)90, (uint8)150));
+	pScene = OPMalloc<CScene>();
+	pChecker = OPMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)230, (uint8)220, (uint8)200), Set32BitColour((uint8)60, (uint8)90, (uint8)150));
 
 	sCentre.Init(-2.6f, 0.1f, 0.07f);
 	asAxes[0].Init(1, 0, 0);
 	asAxes[1].Init(0, 1, 0);
 	asAxes[2].Init(0, 0, 1);
 	sBox.Init(&sCentre, &asAxes[0], 1.0f, &asAxes[1], 1.0f, &asAxes[2], 1.0f);
-	ShapeSceneAddTextured(pScene, OMalloc<CBox>(&sBox), pChecker, 64.0f);
+	ShapeSceneAddTextured(pScene, OPMalloc<CBox>(&sBox), pChecker, 64.0f);
 
 	asCentres[0].Init(0.5f, 0.2f, 0.0f);
 	asCentres[1].Init(1.4f, -0.4f, 0.3f);
 	asCentres[2].Init(2.2f, 0.5f, -0.2f);
 	asCentres[3].Init(3.0f, -0.3f, 0.2f);
 	asCentres[4].Init(1.8f, 0.6f, 1.0f);
-	pSpheres = OMalloc<CSphere>(&asCentres[0], 0.8f);
+	pSpheres = OPMalloc<CSphere>(&asCentres[0], 0.8f);
 	for (i = 1; i < 5; i++)
 	{
-		pSpheres = OMalloc<CShapeSmoothUnion>(pSpheres, OMalloc<CSphere>(&asCentres[i], 0.7f), 0.4f);
+		pSpheres = OPMalloc<CShapeSmoothUnion>(pSpheres, OPMalloc<CSphere>(&asCentres[i], 0.7f), 0.4f);
 	}
 	ShapeSceneAddTextured(pScene, pSpheres, pChecker, 64.0f);
 

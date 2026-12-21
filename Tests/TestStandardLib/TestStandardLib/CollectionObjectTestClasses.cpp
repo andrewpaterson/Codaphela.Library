@@ -48,7 +48,7 @@ void CTestArrayObject::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CTestArrayObject::AllocateTest(void)
 {
-	maChildren.Add(OMalloc<CTestObject>());
+	maChildren.Add(OPMalloc<CTestObject>());
 }
 
 

@@ -60,7 +60,7 @@ void TestRasterMeshBuild(void)
 	psColourFace = cMesh.mcColours.mcFaces.Get(2);
 	psColourFace->aiCornerColours[0] = 1;
 
-	pRaster = OMalloc<CRasterMesh>();
+	pRaster = OPMalloc<CRasterMesh>();
 	BuildRasterMesh(&pRaster, &cMesh);
 	AssertFalse(cMesh.GetConnectivity()->IsGenerated());
 
@@ -117,7 +117,7 @@ void TestRasterMeshDifferentNormals(void)
 	cMesh.AddFace(0, 1, 2);
 	cMesh.AddFace(1, 0, 3);
 
-	pRaster = OMalloc<CRasterMesh>();
+	pRaster = OPMalloc<CRasterMesh>();
 	BuildRasterMesh(&pRaster, &cMesh);
 	AssertSize(6, pRaster->masVertices.NumElements());
 	AssertInt(16384, pRaster->masVertices.Get(0)->sNormal.z.miRaw);
@@ -135,7 +135,7 @@ void TestRasterMeshEmpty(void)
 	Ptr<CRasterMesh>	pRaster;
 
 	cMesh.Init();
-	pRaster = OMalloc<CRasterMesh>();
+	pRaster = OPMalloc<CRasterMesh>();
 	BuildRasterMesh(&pRaster, &cMesh);
 	AssertSize(0, pRaster->masVertices.NumElements());
 	AssertSize(0, pRaster->masOpaque.NumElements());
@@ -189,7 +189,7 @@ void TestRasterMeshBuildScaled(void)
 	cMesh.AddCorner(14.0f, 22.0f, 30.0f);
 	cMesh.AddFace(0, 1, 2);
 
-	pRaster = OMalloc<CRasterMesh>();
+	pRaster = OPMalloc<CRasterMesh>();
 	BuildRasterMesh(&pRaster, &cMesh, 100);
 	AssertSize(3, pRaster->masVertices.NumElements());
 	AssertInt(1000, pRaster->masVertices.Get(0)->sPosition.x);
@@ -223,7 +223,7 @@ void TestRasterMeshBuildRemovesDegenerate(void)
 	cMesh.AddFace(0, 1, 2);
 	cMesh.AddFace(0, 1, 3);
 
-	pRaster = OMalloc<CRasterMesh>();
+	pRaster = OPMalloc<CRasterMesh>();
 	BuildRasterMesh(&pRaster, &cMesh, 100);
 	AssertSize(4, pRaster->masVertices.NumElements());
 	AssertSize(1, pRaster->NumTriangles());
@@ -243,7 +243,7 @@ void TestRasterMeshRemoveDegenerate(void)
 {
 	Ptr<CRasterMesh>	pRaster;
 
-	pRaster = OMalloc<CRasterMesh>();
+	pRaster = OPMalloc<CRasterMesh>();
 	TestRasterAddVertex(&pRaster, 0, 0, 0);
 	TestRasterAddVertex(&pRaster, 100, 0, 0);
 	TestRasterAddVertex(&pRaster, 0, 100, 0);
@@ -278,7 +278,7 @@ void TestRasterMeshRemoveDegenerateRuns(void)
 	Ptr<CRasterMesh>	pRaster;
 	SRasterTextureRun*	psRun;
 
-	pRaster = OMalloc<CRasterMesh>();
+	pRaster = OPMalloc<CRasterMesh>();
 	TestRasterAddVertex(&pRaster, 0, 0, 0);
 	TestRasterAddVertex(&pRaster, 100, 0, 0);
 	TestRasterAddVertex(&pRaster, 0, 100, 0);
@@ -323,7 +323,7 @@ void TestRasterMeshPadding(void)
 	cMesh.AddCorner(0.0f, 1.0f, 0.0f);
 	cMesh.AddFace(0, 1, 2);
 
-	pRaster = OMalloc<CRasterMesh>();
+	pRaster = OPMalloc<CRasterMesh>();
 	for (i = 0; i < 3; i++)
 	{
 		psVertex = pRaster->masVertices.Add();
@@ -361,11 +361,11 @@ static void TestRasterMeshUnlitSquare(CMesh* pcMesh, bool bFirstUnlit, bool bSec
 	int				i;
 	int				k;
 
-	pImage = OMalloc<CImage>(1, 1, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pImage = OPMalloc<CImage>(1, 1, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	memcpy(pImage->GetData(), auiTexel, sizeof(auiTexel));
 	for (i = 0; i < 2; i++)
 	{
-		apMaterials[i] = OMalloc<CMaterial>();
+		apMaterials[i] = OPMalloc<CMaterial>();
 		apMaterials[i]->msProperties.mcDiffuseColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
 		apMaterials[i]->GetImage(MI_Diffuse)->mpImage = pImage;
 	}
@@ -424,7 +424,7 @@ void TestRasterMeshBuildUnlit(void)
 	int					k;
 
 	TestRasterMeshUnlitSquare(&cMesh, false, true);
-	pRaster = OMalloc<CRasterMesh>();
+	pRaster = OPMalloc<CRasterMesh>();
 	BuildRasterMesh(&pRaster, &cMesh);
 	AssertSize(7, pRaster->masVertices.NumElements());
 	AssertSize(7, pRaster->masUVs.NumElements());
@@ -484,12 +484,12 @@ void TestRasterMeshBuildTangents(void)
 	uint8				auiTexel[3] = { 128, 128, 255 };
 	size				i;
 
-	pBump = OMalloc<CImage>(1, 1, PT_uint8, IMAGE_NORMAL_X, IMAGE_NORMAL_Y, IMAGE_NORMAL_Z, CHANNEL_STOP);
+	pBump = OPMalloc<CImage>(1, 1, PT_uint8, IMAGE_NORMAL_X, IMAGE_NORMAL_Y, IMAGE_NORMAL_Z, CHANNEL_STOP);
 	memcpy(pBump->GetData(), auiTexel, sizeof(auiTexel));
 	TestRasterMeshUnlitSquare(&cMesh, false, true);
 	pMaterial = cMesh.mcMaterials.mapMaterials.Get(0);
 	pMaterial->GetImage(MI_Bump)->mpImage = pBump;
-	pRaster = OMalloc<CRasterMesh>();
+	pRaster = OPMalloc<CRasterMesh>();
 	BuildRasterMesh(&pRaster, &cMesh);
 
 	AssertSize(7, pRaster->masVertices.NumElements());
@@ -512,7 +512,7 @@ void TestRasterMeshBuildTangents(void)
 
 	cFileUtil.TouchDir("Output");
 	AssertTrue(pRaster->WriteFile("Output" _FS_ "Tangents.rastermesh", 7));
-	pLoaded = OMalloc<CRasterMesh>();
+	pLoaded = OPMalloc<CRasterMesh>();
 	AssertTrue(pLoaded->ReadFile("Output" _FS_ "Tangents.rastermesh", 7));
 	AssertSize(7, pLoaded->masTangents.NumElements());
 	for (i = 0; i < 7; i++)
@@ -546,7 +546,7 @@ void TestRasterMeshFile(void)
 	CFileUtil			cFileUtil;
 
 	cFileUtil.TouchDir("Output");
-	pRaster = OMalloc<CRasterMesh>();
+	pRaster = OPMalloc<CRasterMesh>();
 	TestRasterAddVertex(&pRaster, 1, 2, 3);
 	TestRasterAddVertex(&pRaster, 100, 0, 0);
 	TestRasterAddVertex(&pRaster, 0, 100, 0);
@@ -557,7 +557,7 @@ void TestRasterMeshFile(void)
 	pRaster->muiFirstUnlit = 2;
 	AssertTrue(pRaster->WriteFile("Output" _FS_ "Mesh.rastermesh", 0x1234567812345678ULL));
 
-	pLoaded = OMalloc<CRasterMesh>();
+	pLoaded = OPMalloc<CRasterMesh>();
 	AssertFalse(pLoaded->ReadFile("Output" _FS_ "NoSuchMesh.rastermesh", 0x1234567812345678ULL));
 	AssertFalse(pLoaded->ReadFile("Output" _FS_ "Mesh.rastermesh", 0x1234567812345679ULL));
 	AssertSize(0, pLoaded->masVertices.NumElements());

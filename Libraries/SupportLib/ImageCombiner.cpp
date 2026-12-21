@@ -508,7 +508,7 @@ bool CImageCombiner::CreateDestCels(ELifetime eLifetime, CArrayPackedRectangle* 
 		}
 		szName.Kill();
 
-		//ONMalloc fails if an object with the same name already exists.
+		//OPNMalloc fails if an object with the same name already exists.
 		if (pCelDest.IsNull())
 		{
 			mFileNameIndices.Kill();

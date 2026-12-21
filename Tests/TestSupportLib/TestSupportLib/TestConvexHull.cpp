@@ -111,7 +111,7 @@ void TestConvexHullCube(void)
 	asCorners[1].Init(1, 1, 1);
 	sBox.Init(asCorners, sizeof(SFloat32Vec3), 2);
 	uiNumPoints = TestConvexHullBoxPoints(asPoints, &sBox);
-	pHull = OMalloc<CConvexHull>(asPoints, sizeof(SFloat32Vec3), uiNumPoints);
+	pHull = OPMalloc<CConvexHull>(asPoints, sizeof(SFloat32Vec3), uiNumPoints);
 	ORoot()->Add(pHull);
 
 	AssertSize(6, pHull->NumPlanes());
@@ -166,7 +166,7 @@ void TestConvexHullTurnedBox(void)
 	sCenter.Init(10, -5, 3);
 	sBox.Init(&sCenter, &asAxes[0], 4.0f, &asAxes[1], 2.0f, &asAxes[2], 1.0f);
 	uiNumPoints = TestConvexHullBoxPoints(asPoints, &sBox);
-	pHull = OMalloc<CConvexHull>(asPoints, sizeof(SFloat32Vec3), uiNumPoints);
+	pHull = OPMalloc<CConvexHull>(asPoints, sizeof(SFloat32Vec3), uiNumPoints);
 	ORoot()->Add(pHull);
 
 	AssertSize(6, pHull->NumPlanes());

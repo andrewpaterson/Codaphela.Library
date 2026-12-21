@@ -73,12 +73,12 @@ void TestGridContainerLayout(char* szDirectory, int32 iWidth, int32 iHeight, siz
 
 		AssertTrue(uiNumComponents <= 9);
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, iWidth, iHeight, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Grid Container", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, iWidth, iHeight, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Grid Container", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTestWindow->GetColourFormat(&cHelper);
 
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
 
 		for (i = 0; i < uiNumComponents; i++)
@@ -86,14 +86,14 @@ void TestGridContainerLayout(char* szDirectory, int32 iWidth, int32 iHeight, siz
 			psComponent = &asComponents[i];
 			if (psComponent->szImage)
 			{
-				pDraw = OMalloc<CImageCanvasDraw>(ReadDarkForestCel(psComponent->szImage, &cHelper));
+				pDraw = OTMalloc<CImageCanvasDraw>(ReadDarkForestCel(psComponent->szImage, &cHelper));
 			}
 			else
 			{
 				sColour = Set32BitColour(cRandom.Next(0, 255) / 255.0f, cRandom.Next(0, 255) / 255.0f, cRandom.Next(0, 255) / 255.0f);
-				pDraw = OMalloc<CBorderCanvasDraw>(sColour);
+				pDraw = OTMalloc<CBorderCanvasDraw>(sColour);
 			}
-			apCanvas[i] = OMalloc<CCanvas>(pTestWindow, pDraw);
+			apCanvas[i] = OTMalloc<CCanvas>(pTestWindow, pDraw);
 			apCanvas[i]->SetDesiredSize(psComponent->sDesiredSize.x, psComponent->sDesiredSize.y);
 			if ((psComponent->eHorizontal != CSH_Unknown) || (psComponent->eVertical != CSV_Unknown))
 			{
@@ -537,7 +537,7 @@ Ptr<CCanvas> CreateGridTestCanvas(Ptr<CWindow> pWindow, int32 iWidth, int32 iHei
 {
 	Ptr<CCanvas>	pCanvas;
 
-	pCanvas = OMalloc<CCanvas>(pWindow, OMalloc<CBorderCanvasDraw>(Set32BitColour(1.0f, 0, 0)));
+	pCanvas = OTMalloc<CCanvas>(pWindow, OTMalloc<CBorderCanvasDraw>(Set32BitColour(1.0f, 0, 0)));
 	pCanvas->SetDesiredSize(iWidth, iHeight);
 	return pCanvas;
 }
@@ -570,10 +570,10 @@ void TestGridContainerAddAndRemove(void)
 		SInt32Vec2				sVec;
 		CPointer				pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 20, 20, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Grid Container", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 20, 20, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Grid Container", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
 
 		//A component can only be added to a grid with a cell, even through a pointer to it as a plain component.
@@ -675,17 +675,17 @@ void TestGridContainerNotAtOrigin(void)
 		SInt32Vec2				sVec;
 		CPointer				pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 30, 20, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Grid Container", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 30, 20, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Grid Container", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		//The grid is inside a fill container with insets, so it is laid out in the 25 x 17 area at 5, 3 and every cell must
 		//be offset by that.  A fixed 10 x 10 cell and a weighted cell that fills the rest of the width and the full height.
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		sInsets.Init(aiInsets);
 		pFill->SetInsets(&sInsets);
 		pTestWindow->SetContainer(pFill);
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pFill->AddComponent(pGrid);
 
 		pFixed = CreateGridTestCanvas(pTestWindow, 10, 10);
@@ -763,23 +763,23 @@ void TestGridContainerActualBounds(void)
 		SInt32Vec2				sVec;
 		CPointer				pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 30, 20, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Grid Container", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 30, 20, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Grid Container", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		//A container's actual bounds are the area its parent gave it, insets included and not clipped.  Its container
 		//bounds are the inset area its components are laid out in, clipped to its parent's container bounds.  The grid is
 		//40 x 10 at the top left of the fill's 25 x 17 inset area at 5, 3 so it hangs 15 pixels out of the right side.  The
 		//flow has no desired height and sits along the bottom of the inset area.
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		sInsets.Init(aiInsets);
 		pFill->SetInsets(&sInsets);
 		pTestWindow->SetContainer(pFill);
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pGrid->SetDesiredSize(40, 10);
 		pGrid->SetAlignment(CSH_Left, CSV_Top);
 		pFill->AddComponent(pGrid);
-		pFlow = OMalloc<CFlowContainer>(pTestWindow);
+		pFlow = OTMalloc<CFlowContainer>(pTestWindow);
 		pFlow->SetDesiredSize(-1, 4);
 		pFlow->SetAlignment(CSH_Center, CSV_Bottom);
 		pFill->AddComponent(pFlow);
@@ -845,10 +845,10 @@ void TestGridContainerRelayout(void)
 		SInt32Vec2				sVec;
 		CPointer				pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 40, 10, szDirectory);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Grid Container", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 40, 10, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Grid Container", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
 
 		//Each layout must come only from the grid as it is now, nothing left over from the layout before.
@@ -933,18 +933,18 @@ void TestGridContainerNestedGridHeight(void)
 		Ptr<CCanvas>			pTall;
 		SInt32Vec2				sVec;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Grid Container", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Grid Container", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pOuter = OMalloc<CGridContainer>(pTestWindow);
+		pOuter = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pOuter);
 		pTop = CreateGridTestCanvas(pTestWindow, -1, -1);
 		pTop->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pOuter->AddComponent(pTop, 0, 0, 1, 1, 1, 1);
 
 		//The inner grid's row is as tall as its tallest component.
-		pInner = OMalloc<CGridContainer>(pTestWindow);
+		pInner = OTMalloc<CGridContainer>(pTestWindow);
 		pInner->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pShort = CreateGridTestCanvas(pTestWindow, 30, 12);
 		pTall = CreateGridTestCanvas(pTestWindow, 40, 25);
@@ -1015,11 +1015,11 @@ void TestGridContainerAddGap(void)
 		SInt32Vec2				sLeft;
 		SInt32Vec2				sVec;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Grid Container", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Grid Container", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
 		pLeft = CreateGridTestCanvas(pTestWindow, 30, 12);
 		pRight = CreateGridTestCanvas(pTestWindow, 40, 12);
@@ -1075,18 +1075,18 @@ void TestGridContainerInsets(void)
 		CPointer				pNull;
 		SInt32Vec2				sVec;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 40, 30, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Grid Insets", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 40, 30, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Grid Insets", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pGrid->SetInsets(2, 3, 4, 5);
 		pTestWindow->SetContainer(pGrid);
-		pFixed = OMalloc<CCanvas>(pTestWindow, pNull);
+		pFixed = OTMalloc<CCanvas>(pTestWindow, pNull);
 		pFixed->SetDesiredSize(10, 10);
 		pFixed->SetAlignment(CSH_Left, CSV_Top);
 		pGrid->AddComponent(pFixed, 0, 0);
-		pWeighted = OMalloc<CCanvas>(pTestWindow, pNull);
+		pWeighted = OTMalloc<CCanvas>(pTestWindow, pNull);
 		pWeighted->SetDesiredSize(-1, -1);
 		pWeighted->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pGrid->AddComponent(pWeighted, 1, 0, 1, 1, 1, 1);

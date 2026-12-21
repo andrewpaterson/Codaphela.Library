@@ -38,7 +38,7 @@ along with Codaphela VulkanWindowLib.  If not, see <http://www.gnu.org/licenses/
 //////////////////////////////////////////////////////////////////////////
 void CVulkanWinGDIWindowFactory::Init(CMallocator* pcMallocator, HINSTANCE hInstance, HINSTANCE hPrevInstance, int iCmdShow, const char* szWindowClass)
 {
-	Init(pcMallocator, hInstance, hPrevInstance, iCmdShow, szWindowClass, OMalloc<CVulkanDevice>());
+	Init(pcMallocator, hInstance, hPrevInstance, iCmdShow, szWindowClass, OTMalloc<CVulkanDevice>());
 }
 
 
@@ -52,7 +52,7 @@ void CVulkanWinGDIWindowFactory::Init(CMallocator* pcMallocator, HINSTANCE hInst
 	PreInit();
 
 	CWinGDIWindowFactory::Init(pcMallocator, hInstance, hPrevInstance, iCmdShow, szWindowClass);
-	mpPainter = OMalloc<CVulkanCanvasPainter>(pDevice);
+	mpPainter = OTMalloc<CVulkanCanvasPainter>(pDevice);
 
 	PostInit();
 }
@@ -308,13 +308,13 @@ Ptr<CWinGDIWindowFactory> CreateVulkanOrGDIWindowFactory(bool bVulkan, CMallocat
 
 	if (bVulkan)
 	{
-		pVulkanFactory = OMalloc<CVulkanWinGDIWindowFactory>(pcMallocator, hInstance, hPrevInstance, nCmdShow, szWindowClass);
+		pVulkanFactory = OTMalloc<CVulkanWinGDIWindowFactory>(pcMallocator, hInstance, hPrevInstance, nCmdShow, szWindowClass);
 		if (pVulkanFactory->IsReady())
 		{
 			return pVulkanFactory;
 		}
 		gcLogger.Warning2(__METHOD__, " There's no Vulkan device that can present to a window: drawing with GDI windows.", NULL);
 	}
-	return OMalloc<CWinGDIWindowFactory>(pcMallocator, hInstance, hPrevInstance, nCmdShow, szWindowClass);
+	return OTMalloc<CWinGDIWindowFactory>(pcMallocator, hInstance, hPrevInstance, nCmdShow, szWindowClass);
 }
 

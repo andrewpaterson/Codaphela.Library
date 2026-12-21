@@ -37,7 +37,7 @@ along with Codaphela RenderLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //Particles as both renderers draw them: each a square facing the eye, its half side the particle's radius, two triangles in pcMesh,
-//which is empty (OMalloc'd for them).  psRight and psUp are the eye's right and up, units, so the squares are drawn front on.  Each
+//which is empty (OPMalloc'd for them).  psRight and psUp are the eye's right and up, units, so the squares are drawn front on.  Each
 //square's corners are the particle's colour times its intensity (white and one for those its set hasn't), and its UVs the whole
 //of pMaterial's diffuse image, the top of the image at the top of the square, or the particle's cell of it (mafCells).  Its faces are of pMaterial, which a renderer
 //draws as its opacity says: an additive one adds them (stars, sparks), others blend them by their alpha.  The renderers draw

@@ -75,7 +75,7 @@ void TestImageCelMaskCropBorders(void)
 	CImageCelMask*	pcRect2;
 
 	Ptr<CImage> pcImage = ReadImage(LT_Persistent, "Input" _FS_ "cel4.png");
-	Ptr<CImage> pcMask = OMalloc<CImage>();
+	Ptr<CImage> pcMask = OPMalloc<CImage>();
 
 	cDivider.Init(LT_Persistent, &pcImage);
 	cDivider.GenerateFromBorder(pcMask);
@@ -150,13 +150,13 @@ static Ptr<CArrayObject> MakeSavedCels(CSubImage* pcSubImage)
 
 	cBlack = 0x5a000000;
 	pImage = ReadImage(LT_Persistent, "Input" _FS_ "cel5.png");
-	pCel = OMalloc<CImageCel>(pImage, 1, 2, 10, 12, 3, 4, 5, 6, SUB_IMAGE_ALIGNMENT_RIGHT | SUB_IMAGE_ALIGNMENT_BOTTOM);
-	pMasked = OMalloc<CImageCelMask>(pImage, pImage, (uint16)2, true, 0, 0, 8, 8);
-	pTransparent = OMalloc<CImageCelTransparent>(pImage, (SImageColour*)&cBlack);
-	pGlyph = OMalloc<CGlyph>(pCel, (int16)7);
+	pCel = OPMalloc<CImageCel>(pImage, 1, 2, 10, 12, 3, 4, 5, 6, SUB_IMAGE_ALIGNMENT_RIGHT | SUB_IMAGE_ALIGNMENT_BOTTOM);
+	pMasked = OPMalloc<CImageCelMask>(pImage, pImage, (uint16)2, true, 0, 0, 8, 8);
+	pTransparent = OPMalloc<CImageCelTransparent>(pImage, (SImageColour*)&cBlack);
+	pGlyph = OPMalloc<CGlyph>(pCel, (int16)7);
 	*pcSubImage = *pCel->GetSubImage();
 
-	pCels = ONMalloc<CArrayObject>("Cels");
+	pCels = OPNMalloc<CArrayObject>("Cels");
 	pCels->Add(pCel);
 	pCels->Add(pMasked);
 	pCels->Add(pTransparent);

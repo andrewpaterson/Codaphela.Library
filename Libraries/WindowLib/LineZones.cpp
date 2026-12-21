@@ -165,7 +165,7 @@ bool CLineZones::Toggle(size uiLine)
 		return false;
 	}
 
-	pZone = OMalloc<CLineZone>(mpCodeEditor->GetWindow(), mpTheme, mpTitleFont, mpTextFamily, msBackground, msText);
+	pZone = OTMalloc<CLineZone>(mpCodeEditor->GetWindow(), mpTheme, mpTitleFont, mpTextFamily, msBackground, msText);
 	pZone->SetSource(mpcSource, uiLine);
 	mpCodeEditor->AddLineComponent(uiLine, pZone);
 	MarkLine(uiLine);

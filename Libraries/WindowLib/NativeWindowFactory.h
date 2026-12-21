@@ -36,7 +36,7 @@ class CClipboard;
 //Makes the host's side of windows, canvases and clipboards (CNativeWindow, CNativeCanvas, CNativeClipboard), allocated
 //with the mallocator it's given.  It's an object so the object system frees it after everything that uses what it made:
 //CWindow, CCanvas and CClipboard hold it (Nes), so it outlives them whatever order the app shuts down in, ObjectsKill
-//included.  The app makes it with OMalloc after ObjectsInit and roots it (or a test holds it on the stack), and lets go
+//included.  The app makes it with OTMalloc after ObjectsInit and roots it (or a test holds it on the stack), and lets go
 //of it rather than killing it.  It isn't saved.
 class CNativeWindowFactory : public CObject
 {

@@ -45,18 +45,18 @@ static Ptr<CMeshEditor> TestFrameAddInstance(Ptr<CScene> pScene, SFloat4x4* psWo
 	Ptr<CInstanceMesh>	pInstanceMesh;
 	Ptr<CConnection>	pConnection;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddCorner(0, 0, 0);
 	pEditor->AddCorner(1, 0, 0);
 	pEditor->AddCorner(0, 1, 0);
 	pEditor->AddFace(0, 1, 2);
 
-	pConnection = OMalloc<CConnection>();
+	pConnection = OPMalloc<CConnection>();
 	pConnection->msWorldMatrix = *psWorld;
 	pConnection->msLocalMatrix = *psWorld;
-	pInstanceMesh = OMalloc<CInstanceMesh>(pEditor);
+	pInstanceMesh = OPMalloc<CInstanceMesh>(pEditor);
 	pInstanceMesh->mapConnections.Add(pConnection);
-	pInstance = OMalloc<CInstance>();
+	pInstance = OPMalloc<CInstance>();
 	pInstance->mapConnections.Add(pConnection);
 	pInstance->mapMeshes.Add(pInstanceMesh);
 	pScene->mapInstances.Add(pInstance);
@@ -100,7 +100,7 @@ void TestRasterFrameInstances(void)
 	iOne = 1 << RASTER_AXIS_BITS;
 	cFactory.Init(TEST_FRAME_SCALE);
 	cRasteriser.Init();
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 
 	Float4x4RotationZ(&sWorld, 3.14159265f / 2.0f);
 	sWorld.pos.Init(2.0f, 0.0f, 0.0f, 1.0f);
@@ -120,8 +120,8 @@ void TestRasterFrameInstances(void)
 	pSkinned = TestFrameAddInstance(pScene, &sWorld);
 	pSkinned->mpMesh->mcSkin.mbInUse = true;
 
-	pRenderScene = OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent));
-	pFrame = OMalloc<CRasterFrame>(pRenderScene, Ptr<CCamera>());
+	pRenderScene = OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent));
+	pFrame = OPMalloc<CRasterFrame>(pRenderScene, Ptr<CCamera>());
 	pFrame->Extract(&cRasteriser, 64);
 	AssertSize(3, pFrame->NumInstances());
 
@@ -182,7 +182,7 @@ static Ptr<CInstance> TestFrameAddSkinned(Ptr<CScene> pScene, Ptr<CSkeleton> pSk
 	SSkinWeight*		psWeight;
 	SFloat4x4			sIdentity;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->mszName.Append("Skinned");
 	pcMesh = &pEditor->mpMesh;
 	pcMesh->mcSkin.mbInUse = true;
@@ -208,7 +208,7 @@ static Ptr<CInstance> TestFrameAddSkinned(Ptr<CScene> pScene, Ptr<CSkeleton> pSk
 	pcMesh->mcSkin.mapBones.Add(pSkeleton->GetBone(0));
 	pcMesh->mcSkin.mapBones.Add(pSkeleton->GetBone(1));
 
-	pInstance = OMalloc<CInstance>();
+	pInstance = OPMalloc<CInstance>();
 	pInstance->mszName.Append("Skinned");
 	pInstance->MakeBones(pSkeleton, NULL);
 	pInstance->AddMesh(pEditor);
@@ -266,8 +266,8 @@ void TestRasterFrameSkinned(void)
 	iOne = 1 << RASTER_AXIS_BITS;
 	cFactory.Init(TEST_FRAME_SCALE);
 	cRasteriser.Init();
-	pScene = OMalloc<CScene>();
-	pSkeleton = OMalloc<CSkeleton>();
+	pScene = OPMalloc<CScene>();
+	pSkeleton = OPMalloc<CSkeleton>();
 	sMatrix.Identity();
 	pSkeleton->AddBone("Root", NULL, &sMatrix);
 	pSkeleton->AddBone("Tip", NULL, &sMatrix);
@@ -280,7 +280,7 @@ void TestRasterFrameSkinned(void)
 	Float4x4RotationZ(&pTip->msLocalMatrix, 3.14159265f / 2.0f);
 	pScene->UpdateConnections();
 
-	pFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), Ptr<CCamera>());
+	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), Ptr<CCamera>());
 	pFrame->Extract(&cRasteriser, 64);
 	AssertSize(1, pFrame->NumInstances());
 	psInstance = &pFrame->GetInstances()[0];
@@ -317,10 +317,10 @@ void TestRasterFrameSkinned(void)
 	AssertSize(1, pFrame->NumInstances());
 
 	//Bound to an instance of another skeleton, it has no connections for its bones, which binding logs once.
-	pOther = OMalloc<CSkeleton>();
+	pOther = OPMalloc<CSkeleton>();
 	pOther->AddBone("Elsewhere", NULL, &sMatrix);
 	cLog.Start(true);
-	pInstance = OMalloc<CInstance>();
+	pInstance = OPMalloc<CInstance>();
 	pInstance->MakeBones(pOther, NULL);
 	pInstance->AddMesh(pScene->mapInstances.Get(0)->mapMeshes.Get(0)->mpEditor);
 	pScene->mapInstances.Add(pInstance);
@@ -446,12 +446,12 @@ void TestRasterFrameGoober(void)
 
 	cFactory.Init(TEST_GOOBER_SCALE);
 	cRasteriser.Init();
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	AssertTrue(pScene->ReadFile(TEST_GOOBER_FILE));
 	pInstance = pScene->mapInstances.Get(0);
-	pPlayer = OMalloc<CAnimationPlayer>(pScene->mapAnimations.Get(0), pInstance, true);
+	pPlayer = OPMalloc<CAnimationPlayer>(pScene->mapAnimations.Get(0), pInstance, true);
 	fDuration = pScene->mapAnimations.Get(0)->GetDuration();
-	pFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), Ptr<CCamera>());
+	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), Ptr<CCamera>());
 
 	fWorst = 0.0;
 	for (iTime = 0; iTime < 8; iTime++)
@@ -524,8 +524,8 @@ void TestRasterFrameLights(void)
 	cFactory.Init(TEST_FRAME_SCALE);
 	cRasteriser.Init();
 	pcLights = cRasteriser.GetLights();
-	pScene = OMalloc<CScene>();
-	pFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), Ptr<CCamera>());
+	pScene = OPMalloc<CScene>();
+	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), Ptr<CCamera>());
 
 	pcLights->Clear();
 	pFrame->Extract(&cRasteriser, 64);
@@ -533,34 +533,34 @@ void TestRasterFrameLights(void)
 	AssertSize(1, pcLights->masDirectional.NumElements());
 	AssertTrue(pcLights->masDirectional.Get(0)->bOnScreen);
 
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->meType = LT_Ambient;
 	pLight->mfIntensity = 0.25f;
 	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
 	pScene->mapLights.Add(pLight);
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->meType = LT_Ambient;
 	pLight->mfIntensity = 0.25f;
 	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
 	pScene->mapLights.Add(pLight);
 
 	//Turned a quarter around x, its +z is the old -y.
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->meType = LT_Directional;
 	pLight->mfIntensity = 0.5f;
 	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
-	pLight->mpConnection = OMalloc<CConnection>();
+	pLight->mpConnection = OPMalloc<CConnection>();
 	Float4x4RotationX(&pLight->mpConnection->msWorldMatrix, 3.14159265f / 2.0f);
 	pScene->mapLights.Add(pLight);
 
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->meType = LT_Omni;
 	pLight->mfIntensity = 1.0f;
 	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
 	pLight->meDecay = LDT_Linear;
 	pLight->mfDecayStart = 2.0f;
 	pLight->mfRange = 3.0f;
-	pLight->mpConnection = OMalloc<CConnection>();
+	pLight->mpConnection = OPMalloc<CConnection>();
 	Float4x4Translation(&sWorld, 1.0f, 2.0f, 3.0f);
 	pLight->mpConnection->msWorldMatrix = sWorld;
 	pScene->mapLights.Add(pLight);
@@ -639,18 +639,18 @@ void TestRasterFrameCamera(void)
 
 	cFactory.Init(TEST_FRAME_SCALE);
 	cRasteriser.Init();
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	sWorld.Identity();
 	TestFrameAddInstance(pScene, &sWorld);
 
-	pCamera = OMalloc<CCamera>();
+	pCamera = OPMalloc<CCamera>();
 	pCamera->mfFOV = 3.14159265f / 2.0f;
-	pCamera->mpConnection = OMalloc<CConnection>();
+	pCamera->mpConnection = OPMalloc<CConnection>();
 	Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.5f, 0.5f, 10.0f);
 	pCamera->mpConnection->msLocalMatrix = pCamera->mpConnection->msWorldMatrix;
 	pScene->mapCameras.Add(pCamera);
 
-	pFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), pCamera);
+	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), pCamera);
 	pFrame->Extract(&cRasteriser, 64);
 	pcCamera = pFrame->GetCamera();
 	AssertInt(32, pcCamera->GetFocalLength());
@@ -681,7 +681,7 @@ void TestRasterFrameCamera(void)
 	AssertFalse(Float4x4Equals(&sWritten, &sWorld));
 	AssertTrue(pCamera->mpConnection->msLocalMatrix.pos.z == sWritten.pos.z);
 
-	pOther = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), pCamera);
+	pOther = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), pCamera);
 	pOther->Extract(&cRasteriser, 64);
 	AssertTestFrameSameView(pFrame->GetCamera(), pOther->GetCamera());
 
@@ -722,17 +722,17 @@ static Ptr<CScene> TestFrameParticleScene(void)
 	Ptr<CCamera>	pCamera;
 	Ptr<CLight>		pLight;
 
-	pScene = OMalloc<CScene>();
-	pCamera = OMalloc<CCamera>();
+	pScene = OPMalloc<CScene>();
+	pCamera = OPMalloc<CCamera>();
 	pCamera->meCameraType = CAT_Perspective;
 	pCamera->mfFOV = 3.14159265f / 2.0f;
 	pCamera->mfNear = 0.1f;
 	pCamera->mfFar = 10.0f;
-	pCamera->mpConnection = OMalloc<CConnection>();
+	pCamera->mpConnection = OPMalloc<CConnection>();
 	Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.0f, 2.0f);
 	pScene->mapCameras.Add(pCamera);
 
-	pLight = OMalloc<CLight>();
+	pLight = OPMalloc<CLight>();
 	pLight->meType = LT_Ambient;
 	pLight->mfIntensity = 0.5f;
 	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
@@ -756,7 +756,7 @@ static void TestFrameDraw(Ptr<CScene> pScene, uint32* puiPixels)
 	cRasteriser.Init();
 	cTarget.Init(puiPixels, TEST_FRAME_SIZE, TEST_FRAME_SIZE, TEST_FRAME_SIZE);
 	cTarget.Clear(0xFF101010);
-	pFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), pScene->mapCameras.Get(0));
+	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), pScene->mapCameras.Get(0));
 	pFrame->Draw(&cRasteriser, &cTarget);
 	pFrame = NULL;
 	cTarget.Kill();
@@ -774,7 +774,7 @@ static void TestFrameAddParticle(Ptr<CScene> pScene, float32 x, float32 y, float
 {
 	Ptr<CSceneParticles>	pParticles;
 
-	pParticles = OMalloc<CSceneParticles>();
+	pParticles = OPMalloc<CSceneParticles>();
 	*pParticles->mafPositions.Add() = x;
 	*pParticles->mafPositions.Add() = y;
 	*pParticles->mafPositions.Add() = z;
@@ -805,7 +805,7 @@ static Ptr<CMaterial> TestFrameStripMaterial(void)
 	int				x;
 	int				y;
 
-	pImage = OMalloc<CImage>((uint32)16, (uint32)4, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pImage = OPMalloc<CImage>((uint32)16, (uint32)4, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	puiTexel = (uint8*)pImage->GetData();
 	for (y = 0; y < 4; y++)
 	{
@@ -818,7 +818,7 @@ static Ptr<CMaterial> TestFrameStripMaterial(void)
 			puiTexel += 4;
 		}
 	}
-	pMaterial = OMalloc<CMaterial>();
+	pMaterial = OPMalloc<CMaterial>();
 	pMaterial->mszName.Append("Strip");
 	pMaterial->msProperties.mcDiffuseColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
 	pMaterial->msProperties.meOpacity = MO_Translucent;
@@ -909,7 +909,7 @@ void TestRasterFrameParticlesAge(void)
 	cFactory.Init(1000);
 	cRasteriser.Init();
 	cTarget.Init(auiPixels, TEST_FRAME_SIZE, TEST_FRAME_SIZE, TEST_FRAME_SIZE);
-	pFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), pScene->mapCameras.Get(0));
+	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), pScene->mapCameras.Get(0));
 
 	//No cell: the whole strip, red at the left, white at the right.
 	cTarget.Clear(0xFF101010);
@@ -967,9 +967,9 @@ static void TestFrameAddPane(Ptr<CScene> pScene, float32 z, float32 r, float32 g
 	Ptr<CInstanceMesh>	pInstanceMesh;
 	Ptr<CConnection>	pConnection;
 
-	pMaterial = OMalloc<CMaterial>();
+	pMaterial = OPMalloc<CMaterial>();
 	pMaterial->msProperties.mcDiffuseColour.Init(0.5f, r, g, b);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->mpMesh->mcMaterials.mbInUse = true;
 	pEditor->mpMesh->mcMaterials.mapMaterials.Add(pMaterial);
 	pEditor->AddCorner(-1.0f, -1.0f, z);
@@ -981,10 +981,10 @@ static void TestFrameAddPane(Ptr<CScene> pScene, float32 z, float32 r, float32 g
 	pEditor->mpMesh->mcMaterials.mcFaces.SetValue(0, 0);
 	pEditor->mpMesh->mcMaterials.mcFaces.SetValue(1, 0);
 
-	pConnection = OMalloc<CConnection>();
-	pInstanceMesh = OMalloc<CInstanceMesh>(pEditor);
+	pConnection = OPMalloc<CConnection>();
+	pInstanceMesh = OPMalloc<CInstanceMesh>(pEditor);
 	pInstanceMesh->mapConnections.Add(pConnection);
-	pInstance = OMalloc<CInstance>();
+	pInstance = OPMalloc<CInstance>();
 	pInstance->mapConnections.Add(pConnection);
 	pInstance->mapMeshes.Add(pInstanceMesh);
 	pScene->mapInstances.Add(pInstance);
@@ -1084,14 +1084,14 @@ static int TestFrameFloorCovered(int iSegments)
 	sX.Init(20, 0, 0);
 	sY.Init(0, 0, -20);
 	sStart.Init(-10, -0.5f, 12);
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pEditor->AddModifier<CMeshPlaneEditor>(&sX, &sY, &sStart, iSegments, iSegments);
-	pConnection = OMalloc<CConnection>();
+	pConnection = OPMalloc<CConnection>();
 	pConnection->msWorldMatrix.Identity();
 	pConnection->msLocalMatrix.Identity();
-	pInstanceMesh = OMalloc<CInstanceMesh>(pEditor);
+	pInstanceMesh = OPMalloc<CInstanceMesh>(pEditor);
 	pInstanceMesh->mapConnections.Add(pConnection);
-	pInstance = OMalloc<CInstance>();
+	pInstance = OPMalloc<CInstance>();
 	pInstance->mapConnections.Add(pConnection);
 	pInstance->mapMeshes.Add(pInstanceMesh);
 	pScene->mapInstances.Add(pInstance);

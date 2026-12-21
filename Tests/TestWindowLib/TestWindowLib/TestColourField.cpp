@@ -38,11 +38,11 @@ void TestColourPickerFields(void)
 		CPointer				pNull;
 		float32*				pafColour;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 300, (char*)NULL);
-		pWindow = OMallocHeldByRoot<CWindow>("Colour Picker Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 300, (char*)NULL);
+		pWindow = OTMallocHeldByRoot<CWindow>("Colour Picker Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pWindow);
 		pWindow->SetContainer(pFill);
-		pPicker = OMalloc<CColourPicker>(pWindow, CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow)), 1.0f, 0.5f, 0.0f);
+		pPicker = OTMalloc<CColourPicker>(pWindow, CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow)), 1.0f, 0.5f, 0.0f);
 		pPicker->SetAlignment(CSH_Left, CSV_Top);
 		pFill->AddComponent(pPicker);
 		pWindow->Layout();
@@ -133,12 +133,12 @@ void TestColourFieldPicker(void)
 		STestColourFieldChanges		sChanges;
 		CPointer					pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 400, (char*)NULL);
-		pWindow = OMallocHeldByRoot<CWindow>("Colour Field Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pFill = OMalloc<CFillContainer>(pWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 400, (char*)NULL);
+		pWindow = OTMallocHeldByRoot<CWindow>("Colour Field Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFill = OTMalloc<CFillContainer>(pWindow);
 		pFill->SetInsets(10, 10, 10, 10);
 		pWindow->SetContainer(pFill);
-		pField = OMalloc<CColourField>(pWindow, CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow)), "Colour", 0.2f, 0.4f, 0.6f);
+		pField = OTMalloc<CColourField>(pWindow, CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow)), "Colour", 0.2f, 0.4f, 0.6f);
 		pField->SetDesiredSize(200, 24);
 		pField->SetAlignment(CSH_Left, CSV_Top);
 		pFill->AddComponent(pField);

@@ -42,9 +42,9 @@ void TestObjectReplaceNoPointers(void)
 		AssertSize(0, gcUnknowns.NumElements());
 
 		pRoot = ORoot();
-		pObject1 = ONMalloc<CTestObject>("Pavel", &sFreeNotifider1);
-		pObject2 = ONMalloc<CTestObject>("Meninski", &sFreeNotifider2);
-		pObject3 = ONMalloc<CTestObject>("Ned", &sFreeNotifider3);
+		pObject1 = OPNMalloc<CTestObject>("Pavel", &sFreeNotifider1);
+		pObject2 = OPNMalloc<CTestObject>("Meninski", &sFreeNotifider2);
+		pObject3 = OPNMalloc<CTestObject>("Ned", &sFreeNotifider3);
 		pRoot->Add(pObject1);
 		pRoot->Add(pObject2);
 		oi1 = pObject1->GetIndex();
@@ -109,11 +109,11 @@ void TestObjectReplaceWithHeapPointers(void)
 		AssertSize(0, gcUnknowns.NumElements());
 
 		pRoot = ORoot();
-		pObject1 = ONMalloc<CTestSaveableObject2>("Pavel", "Pavel");
-		pObject2 = ONMalloc<CTestSaveableObject1>("Meninski");
-		pObject3 = ONMalloc<CTestObject>("Ned", &sFreeNotifider3);
-		pObject4 = ONMalloc<CTestObject>("Jeff", &sFreeNotifider4);
-		pObject5 = OMalloc<CTestEmbeddedStrings>();
+		pObject1 = OPNMalloc<CTestSaveableObject2>("Pavel", "Pavel");
+		pObject2 = OPNMalloc<CTestSaveableObject1>("Meninski");
+		pObject3 = OPNMalloc<CTestObject>("Ned", &sFreeNotifider3);
+		pObject4 = OPNMalloc<CTestObject>("Jeff", &sFreeNotifider4);
+		pObject5 = OPMalloc<CTestEmbeddedStrings>();
 		pRoot->Add(pObject1);
 		pRoot->Add(pObject4);
 		pObject4->mpObject = pObject1;
@@ -229,11 +229,11 @@ void TestObjectReplaceWithStackPointers(void)
 		AssertSize(0, gcUnknowns.NumElements());
 
 		pRoot = ORoot();
-		pObject1 = ONMalloc<CTestSaveableObject2>("Pavel", "Pavel");
-		pObject2 = ONMalloc<CTestSaveableObject1>("Meninski");
-		pObject3 = ONMalloc<CTestObject>("Ned", &sFreeNotifider3);
-		pObject4 = ONMalloc<CTestObject>("Jeff", &sFreeNotifider4);
-		pObject5 = OMalloc<CTestEmbeddedStrings>();
+		pObject1 = OPNMalloc<CTestSaveableObject2>("Pavel", "Pavel");
+		pObject2 = OPNMalloc<CTestSaveableObject1>("Meninski");
+		pObject3 = OPNMalloc<CTestObject>("Ned", &sFreeNotifider3);
+		pObject4 = OPNMalloc<CTestObject>("Jeff", &sFreeNotifider4);
+		pObject5 = OPMalloc<CTestEmbeddedStrings>();
 		pRoot->Add(pObject1);
 		pRoot->Add(pObject4);
 		pObject4->mpObject = pObject1;

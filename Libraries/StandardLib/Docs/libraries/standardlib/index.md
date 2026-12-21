@@ -17,7 +17,7 @@ there (TestStandardLib65).
 
 ## The object system
 
-An object is a [`CObject`], made with [`OMalloc`] and pointed at by [`Ptr`]s.  Each object knows what points at it,
+An object is a [`CObject`], made with [`OPMalloc`] (or [`OTMalloc`], for one that is never saved) and pointed at by [`Ptr`]s.  Each object knows what points at it,
 and is freed the moment nothing reachable from the root ([`ORoot`]) or from the stack reaches it, in an order that
 lets each `Free` still use what it needs.  Collections of objects ([`CArrayObject`], [`CSetObject`], [`CMapObject`],
 [`CIndexObject`]) take part as pointer fields do.  Objects are saved to and loaded from the Codabase by index or by

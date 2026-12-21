@@ -183,9 +183,9 @@ static void TestShapeCombinationSpheres(Ptr<CSphere>& pSphere1, Ptr<CSphere>& pS
 	SFloat32Vec3	sCenter;
 
 	sCenter.Init(0, 0, 0);
-	pSphere1 = OMalloc<CSphere>(&sCenter, 1.0f);
+	pSphere1 = OPMalloc<CSphere>(&sCenter, 1.0f);
 	sCenter.Init(1.5f, 0, 0);
-	pSphere2 = OMalloc<CSphere>(&sCenter, 1.0f);
+	pSphere2 = OPMalloc<CSphere>(&sCenter, 1.0f);
 }
 
 
@@ -204,7 +204,7 @@ void TestShapeCombinationUnion(void)
 	SFloat32Bounds		sBounds;
 
 	TestShapeCombinationSpheres(pSphere1, pSphere2);
-	pUnion = OMalloc<CShapeUnion>();
+	pUnion = OPMalloc<CShapeUnion>();
 	ORoot()->Add(pUnion);
 	pUnion->Add(pSphere1);
 	pUnion->Add(pSphere2);
@@ -248,7 +248,7 @@ void TestShapeCombinationIntersection(void)
 	SFloat32Bounds			sBounds;
 
 	TestShapeCombinationSpheres(pSphere1, pSphere2);
-	pIntersection = OMalloc<CShapeIntersection>();
+	pIntersection = OPMalloc<CShapeIntersection>();
 	ORoot()->Add(pIntersection);
 	pIntersection->Add(pSphere1);
 	pIntersection->Add(pSphere2);
@@ -296,10 +296,10 @@ void TestShapeCombinationSubtraction(void)
 	asCorners[0].Init(-2, -2, -2);
 	asCorners[1].Init(2, 2, 2);
 	sBox.Init(asCorners, sizeof(SFloat32Vec3), 2);
-	pBox = OMalloc<CBox>(&sBox);
+	pBox = OPMalloc<CBox>(&sBox);
 	sCenter.Init(0, 0, 0);
-	pSphere = OMalloc<CSphere>(&sCenter, 1.0f);
-	pSubtraction = OMalloc<CShapeSubtraction>(pBox, pSphere);
+	pSphere = OPMalloc<CSphere>(&sCenter, 1.0f);
+	pSubtraction = OPMalloc<CShapeSubtraction>(pBox, pSphere);
 	ORoot()->Add(pSubtraction);
 	AssertFalse(pSubtraction->IsExact());
 
@@ -344,10 +344,10 @@ void TestShapeCombinationSmoothUnion(void)
 	SFloat32Bounds			sBounds;
 
 	sCenter.Init(0, 0, 0);
-	pSphere1 = OMalloc<CSphere>(&sCenter, 1.0f);
+	pSphere1 = OPMalloc<CSphere>(&sCenter, 1.0f);
 	sCenter.Init(2, 0, 0);
-	pSphere2 = OMalloc<CSphere>(&sCenter, 1.0f);
-	pSmooth = OMalloc<CShapeSmoothUnion>(pSphere1, pSphere2, 0.5f);
+	pSphere2 = OPMalloc<CSphere>(&sCenter, 1.0f);
+	pSmooth = OPMalloc<CShapeSmoothUnion>(pSphere1, pSphere2, 0.5f);
 	ORoot()->Add(pSmooth);
 	AssertFalse(pSmooth->IsExact());
 
@@ -393,7 +393,7 @@ void TestShapeCombinationTransform(void)
 	SFloat32Bounds			sBounds;
 
 	sCenter.Init(0, 0, 0);
-	pSphere = OMalloc<CSphere>(&sCenter, 1.0f);
+	pSphere = OPMalloc<CSphere>(&sCenter, 1.0f);
 
 	Float4x4Identity(&sScale);
 	sScale.x.x = 2.0f;
@@ -403,7 +403,7 @@ void TestShapeCombinationTransform(void)
 	Float4x4Translation(&sMove, 5, 0, 0);
 	Float4x4Multiply(&sMatrix, &sScale, &sTurn);
 	Float4x4Multiply(&sMatrix, &sMatrix, &sMove);
-	pTransform = OMalloc<CShapeTransform>(pSphere, &sMatrix);
+	pTransform = OPMalloc<CShapeTransform>(pSphere, &sMatrix);
 	ORoot()->Add(pTransform);
 	AssertTrue(pTransform->IsExact());
 	AssertFloat(2.0f, pTransform->mfScale, 4);
@@ -426,7 +426,7 @@ void TestShapeCombinationTransform(void)
 	Float4x4Identity(&sScale);
 	sScale.x.x = 2.0f;
 	Float4x4Multiply(&sMatrix, &sScale, &sMove);
-	pTransform = OMalloc<CShapeTransform>(pSphere, &sMatrix);
+	pTransform = OPMalloc<CShapeTransform>(pSphere, &sMatrix);
 	ORoot()->Add(pTransform);
 	AssertFalse(pTransform->IsExact());
 	AssertFloat(1.0f, pTransform->mfScale, 4);
@@ -483,12 +483,12 @@ void TestShapeCombinationGraph(void)
 		asCorners[0].Init(-2, -2, -2);
 		asCorners[1].Init(2, 2, 2);
 		sBox.Init(asCorners, sizeof(SFloat32Vec3), 2);
-		pBox = OMalloc<CBox>(&sBox);
+		pBox = OPMalloc<CBox>(&sBox);
 		sCenter.Init(0, 0, 0);
-		pSphere = OMalloc<CSphere>(&sCenter, 1.0f);
-		pSubtraction = OMalloc<CShapeSubtraction>(pBox, pSphere);
+		pSphere = OPMalloc<CSphere>(&sCenter, 1.0f);
+		pSubtraction = OPMalloc<CShapeSubtraction>(pBox, pSphere);
 		Float4x4Translation(&sMove, 5, 0, 0);
-		pTransform = OMalloc<CShapeTransform>(pSphere, &sMove);
+		pTransform = OPMalloc<CShapeTransform>(pSphere, &sMove);
 		pUnion = gcObjects.Malloc<CShapeUnion>(LT_Persistent, "Graph");
 		pUnion->Init();
 		pUnion->Add(pSubtraction);

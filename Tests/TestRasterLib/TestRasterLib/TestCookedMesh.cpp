@@ -17,7 +17,7 @@ static Ptr<CMaterial> TestCookedMaterial(float32 fAlpha, float32 fRed, float32 f
 {
 	Ptr<CMaterial>	pMaterial;
 
-	pMaterial = OMalloc<CMaterial>();
+	pMaterial = OPMalloc<CMaterial>();
 	pMaterial->msProperties.mcDiffuseColour.Init(fAlpha, fRed, 0.0f, fBlue);
 	return pMaterial;
 }
@@ -38,7 +38,7 @@ static Ptr<CMeshEditor> TestCookedSquare(void)
 	int					i;
 	int					k;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pcMesh = &pEditor->mpMesh;
 	pcMesh->mcUVs.mbInUse = true;
 	pcMesh->mcUVs.AddLayer(pcMesh->GetConnectivity());
@@ -95,7 +95,7 @@ void TestCookedMeshVerticesAndSubmeshes(void)
 	size				i;
 
 	pEditor = TestCookedSquare();
-	pCooked = OMalloc<CCookedMesh>();
+	pCooked = OPMalloc<CCookedMesh>();
 	cProgress.Init(&uiDone);
 	pCooked->Cook(&pEditor->mpMesh, true, &cProgress);
 	AssertInt(WORK_PROGRESS_WHOLE, uiDone);
@@ -134,7 +134,7 @@ void TestCookedMeshVerticesAndSubmeshes(void)
 	AssertInt(6, (int)psSubmesh->uiFirstIndex);
 	AssertTrue(&pCooked->mapMaterials.Get(1) == &pEditor->mpMesh->mcMaterials.mapMaterials.Get(1));
 
-	pRaster = OMalloc<CRasterMesh>();
+	pRaster = OPMalloc<CRasterMesh>();
 	BuildRasterMesh(&pRaster, &pCooked, 100);
 	AssertSize(6, pRaster->masVertices.NumElements());
 	AssertSize(2, pRaster->masOpaque.NumElements());
@@ -159,7 +159,7 @@ void TestCookedMeshColours(void)
 	CMesh*				pcMesh;
 	int					k;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pcMesh = &pEditor->mpMesh;
 	pcMesh->mcColours.mbInUse = true;
 	pEditor->AddCorner(0, 0, 0);
@@ -176,7 +176,7 @@ void TestCookedMeshColours(void)
 		pcMesh->mcColours.mcFaces.Get(1)->aiCornerColours[k] = 1;
 	}
 
-	pCooked = OMalloc<CCookedMesh>();
+	pCooked = OPMalloc<CCookedMesh>();
 	pCooked->Cook(pcMesh);
 	AssertTrue(pCooked->HasColours());
 	AssertSize(6, pCooked->NumVertices());
@@ -205,7 +205,7 @@ void TestCookedMeshSkin(void)
 	SCookedSkinVertex*	psSkin;
 	SFloat4x4			sIdentity;
 
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pcMesh = &pEditor->mpMesh;
 	pcMesh->mcSkin.mbInUse = true;
 	pEditor->AddCorner(0, 0, 0);
@@ -226,7 +226,7 @@ void TestCookedMeshSkin(void)
 	pcMesh->mcSkin.mcInverseSkinMatricies.Add(&sIdentity);
 	pcMesh->mcSkin.mcInverseSkinMatricies.Add(&sIdentity);
 
-	pCooked = OMalloc<CCookedMesh>();
+	pCooked = OPMalloc<CCookedMesh>();
 	pCooked->Cook(pcMesh);
 	AssertTrue(pCooked->IsSkinned());
 	AssertInt(3, (int)pCooked->muiNumMatrices);
@@ -260,7 +260,7 @@ static void AssertTestCookedLayer(EUVSource eSource, float32 fExpectedU)
 
 	pMaterial = TestCookedMaterial(1.0f, 1.0f, 1.0f);
 	pMaterial->GetImage(MI_Diffuse)->meUVSource = eSource;
-	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
 	pcMesh = &pEditor->mpMesh;
 	pcMesh->mcUVs.mbInUse = true;
 	pcMesh->mcUVs.AddLayer(pcMesh->GetConnectivity());
@@ -282,7 +282,7 @@ static void AssertTestCookedLayer(EUVSource eSource, float32 fExpectedU)
 		}
 	}
 
-	pCooked = OMalloc<CCookedMesh>();
+	pCooked = OPMalloc<CCookedMesh>();
 	pCooked->Cook(pcMesh);
 	AssertTrue(pCooked->HasUVs());
 	AssertSize(3, pCooked->NumVertices());
@@ -374,7 +374,7 @@ static Ptr<CMaterial> TestCookedBumpMaterial(EBumpSpace eSpace, bool bUnlit)
 	Ptr<CMaterial>	pMaterial;
 	Ptr<CImage>		pImage;
 
-	pImage = OMalloc<CImage>(1, 1, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pImage = OPMalloc<CImage>(1, 1, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	memset(pImage->GetData(), 128, 3);
 	pMaterial = TestCookedMaterial(1.0f, 1.0f, 1.0f);
 	pMaterial->GetImage(MI_Bump)->mpImage = pImage;
@@ -404,9 +404,9 @@ static void AssertTestCookedTangents(bool bTilted)
 	float32				fZ;
 	float32				fSide;
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	TestCookedMirroredStrip(&pMesh, TestCookedBumpMaterial(BS_Tangent, false), bTilted);
-	pCooked = OMalloc<CCookedMesh>();
+	pCooked = OPMalloc<CCookedMesh>();
 	pCooked->Cook(&pMesh);
 
 	AssertTrue(pCooked->HasTangents());
@@ -441,9 +441,9 @@ static void AssertTestCookedNoTangents(EBumpSpace eSpace, bool bUnlit, bool bTan
 	Ptr<CMesh>			pMesh;
 	Ptr<CCookedMesh>	pCooked;
 
-	pMesh = OMalloc<CMesh>();
+	pMesh = OPMalloc<CMesh>();
 	TestCookedMirroredStrip(&pMesh, TestCookedBumpMaterial(eSpace, bUnlit), false);
-	pCooked = OMalloc<CCookedMesh>();
+	pCooked = OPMalloc<CCookedMesh>();
 	pCooked->Cook(&pMesh, bTangents);
 	AssertFalse(pCooked->HasTangents());
 	AssertFalse(pCooked->masSubmeshes.Get(0)->bTangentBump);

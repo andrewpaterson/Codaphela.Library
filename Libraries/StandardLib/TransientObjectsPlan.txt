@@ -1,5 +1,6 @@
-Status: in progress 2026-12-20 — steps 1 to 6 and 3a built
-Next: step 7
+Status: in progress 2026-12-21 — steps 1 to 7 and 3a built
+Next: step 8, the sweep, then all seven repositories pushed together
+Waiting on the user: the push; questions 3 and 4
 
 Transient objects, the second part: the UI, and objects of saveable classes
 ===========================================================================
@@ -423,6 +424,17 @@ Steps
        breaks the naming fails there.
      - the pages that name them, 11 in CommonLibraries and 2 in HCP65-IDE, their compiled cpp examples among them,
        and CommonLibraries' CLAUDE.md.
+     Built 2026-12-21.  The script renamed 6,528 calls and 43 comments in 538 files of the five repositories, and 78
+     calls in 15 files of SFT65 and WindowInputTester, which build against CommonLibraries too and were renamed with
+     them (their five calls of step 4's helpers given LT_Transient as well).  By hand: Sculpt's CSculptPage::GetShape
+     makes its shapes persistent, as WeatherMaterial's graph keeps the shape (CSolidCavity) and the graph is the
+     document's, and SculptInstance its instance transient, the page's scene's.  The old names, OString and
+     LT_Unstated went, with step 2's test of them (TestStandardLib 83,813).  CThreadModel::IsObjectMalloc knows an
+     allocator by its name; TestThreadModelObjectMalloc makes a class through each of the fifteen, each template
+     making two classes so that only the name says which Init runs, and OPMallocNoI's Init isn't followed (the test
+     fails with the match turned off).  WindowLib's layout and text area pages lost two Not done items naming the
+     Save overrides step 5a removed, and its index page says components are transient.  Every solution built,
+     Release x64.
   8. The sweep, inside step 7's sitting before anything is pushed: all native suites, the IDE's checks, LogiCim's
      and Sculpt's builds and tests, and the 65 suites (decision 22's size measured again).
   9. objects.md: the per-object mark, the allocators, the field declarations, the rules (decisions 7 to 24);

@@ -70,12 +70,12 @@ void TestFillContainerPositions(char* szDirectory, int32 iWidth, int32 iHeight, 
 
 		AssertTrue(uiNumComponents <= 4);
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, iWidth, iHeight, szDirectory);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, iWidth, iHeight, szDirectory);
 
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		if (paiInsets)
 		{
 			sInsets.Init(paiInsets);
@@ -86,8 +86,8 @@ void TestFillContainerPositions(char* szDirectory, int32 iWidth, int32 iHeight, 
 		for (i = 0; i < uiNumComponents; i++)
 		{
 			psComponent = &asComponents[i];
-			pDraw = OMalloc<CBorderCanvasDraw>(Set32BitColour(1.0f, 0, 0));
-			apCanvas[i] = OMalloc<CCanvas>(pTestWindow, pDraw);
+			pDraw = OTMalloc<CBorderCanvasDraw>(Set32BitColour(1.0f, 0, 0));
+			apCanvas[i] = OTMalloc<CCanvas>(pTestWindow, pDraw);
 			pFill->AddComponent(apCanvas[i]);
 			apCanvas[i]->SetDesiredSize(psComponent->sDesiredSize.x, psComponent->sDesiredSize.y);
 			if ((psComponent->eHorizontal != CSH_Unknown) || (psComponent->eVertical != CSV_Unknown))
@@ -238,24 +238,24 @@ void TestFillContainerRequiredSize(void)
 		SInt32Vec2				sVec;
 		CPointer				pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 96, 30, szDirectory);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 96, 30, szDirectory);
 
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
-		pDraw = OMalloc<CBorderCanvasDraw>(Set32BitColour(1.0f, 0, 0));
-		pCanvas = OMalloc<CCanvas>(pTestWindow, pDraw);
+		pDraw = OTMalloc<CBorderCanvasDraw>(Set32BitColour(1.0f, 0, 0));
+		pCanvas = OTMalloc<CCanvas>(pTestWindow, pDraw);
 		pCanvas->SetDesiredSize(10, 5);
 		pFill->AddComponent(pCanvas);
-		pDraw = OMalloc<CBorderCanvasDraw>(Set32BitColour(0, 1.0f, 0));
-		pCanvas = OMalloc<CCanvas>(pTestWindow, pDraw);
+		pDraw = OTMalloc<CBorderCanvasDraw>(Set32BitColour(0, 1.0f, 0));
+		pCanvas = OTMalloc<CCanvas>(pTestWindow, pDraw);
 		pCanvas->SetDesiredSize(20, 8);
 		pFill->AddComponent(pCanvas);
-		pDraw = OMalloc<CBorderCanvasDraw>(Set32BitColour(0, 0, 1.0f));
-		pCanvas = OMalloc<CCanvas>(pTestWindow, pDraw);
+		pDraw = OTMalloc<CBorderCanvasDraw>(Set32BitColour(0, 0, 1.0f));
+		pCanvas = OTMalloc<CCanvas>(pTestWindow, pDraw);
 		pCanvas->SetDesiredSize(6, 12);
 		pFill->AddComponent(pCanvas);
 
@@ -265,8 +265,8 @@ void TestFillContainerRequiredSize(void)
 		AssertInt32Vec2(20, 12, &sVec);
 
 		//A component without a desired width adds nothing to the required width.
-		pDraw = OMalloc<CBorderCanvasDraw>(Set32BitColour(1.0f, 1.0f, 0));
-		pCanvas = OMalloc<CCanvas>(pTestWindow, pDraw);
+		pDraw = OTMalloc<CBorderCanvasDraw>(Set32BitColour(1.0f, 1.0f, 0));
+		pCanvas = OTMalloc<CCanvas>(pTestWindow, pDraw);
 		pCanvas->SetDesiredSize(-1, 15);
 		pFill->AddComponent(pCanvas);
 		pCanvas = NULL;
@@ -320,18 +320,18 @@ void TestFillContainerImageCanvasDesiredSize(void)
 		SInt32Vec2				sVec;
 		CPointer				pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 96, 30, szDirectory);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 96, 30, szDirectory);
 
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
-		pImage = OMalloc<CImage>(12, 7, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pCel = OMalloc<CImageCel>(pImage);
-		pDraw = OMalloc<CImageCanvasDraw>(pCel);
-		pCanvas = OMalloc<CCanvas>(pTestWindow, pDraw);
+		pImage = OPMalloc<CImage>(12, 7, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pCel = OPMalloc<CImageCel>(pImage);
+		pDraw = OTMalloc<CImageCanvasDraw>(pCel);
+		pCanvas = OTMalloc<CCanvas>(pTestWindow, pDraw);
 		pCanvas->SetAlignment(CSH_Left, CSV_Top);
 		pFill->AddComponent(pCanvas);
 
@@ -403,13 +403,13 @@ void TestFillContainerDarkForest(char* szDirectory, int32 iWidth, int32 iHeight,
 
 		AssertTrue(uiNumComponents <= 16);
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, iWidth, iHeight, szDirectory);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, iWidth, iHeight, szDirectory);
 
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTestWindow->GetColourFormat(&cHelper);
 
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		if (paiInsets)
 		{
 			sInsets.Init(paiInsets);
@@ -422,7 +422,7 @@ void TestFillContainerDarkForest(char* szDirectory, int32 iWidth, int32 iHeight,
 		{
 			psComponent = &asComponents[i];
 			pDraw = CreateDarkForestDraw(psComponent, &cHelper);
-			apCanvas[i] = OMalloc<CCanvas>(pTestWindow, pDraw);
+			apCanvas[i] = OTMalloc<CCanvas>(pTestWindow, pDraw);
 			apCanvas[i]->SetDesiredSize(psComponent->sDesiredSize.x, psComponent->sDesiredSize.y);
 			if ((psComponent->eHorizontal != CSH_Unknown) || (psComponent->eVertical != CSV_Unknown))
 			{
@@ -647,19 +647,19 @@ void TestFillContainerClipFindComponent(void)
 		SInt32Vec2				sVec;
 		CPointer				pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 42, 16, szDirectory);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 42, 16, szDirectory);
 
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		sInsets.Init(aiInsets);
 		pFill->SetInsets(&sInsets);
 		pTestWindow->SetContainer(pFill);
 
 		//The canvas is 10 high in the 8 high area inside the insets so it overflows one pixel into the top and bottom insets.
-		pDraw = OMalloc<CBorderCanvasDraw>(Set32BitColour(1.0f, 0, 0));
-		pCanvas = OMalloc<CCanvas>(pTestWindow, pDraw);
+		pDraw = OTMalloc<CBorderCanvasDraw>(Set32BitColour(1.0f, 0, 0));
+		pCanvas = OTMalloc<CCanvas>(pTestWindow, pDraw);
 		pCanvas->SetDesiredSize(10, 10);
 		pCanvas->SetAlignment(CSH_Left, CSV_Center);
 		pFill->AddComponent(pCanvas);
@@ -740,17 +740,17 @@ void TestFillContainerImageCanvasPartialDesiredSize(void)
 		SInt32Vec2				sVec;
 		CPointer				pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 30, 20, szDirectory);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 30, 20, szDirectory);
 
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTestWindow->GetColourFormat(&cHelper);
 
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
-		pDraw = OMalloc<CImageCanvasDraw>(ReadDarkForestCel("Wolf.png", &cHelper));
-		pCanvas = OMalloc<CCanvas>(pTestWindow, pDraw);
+		pDraw = OTMalloc<CImageCanvasDraw>(ReadDarkForestCel("Wolf.png", &cHelper));
+		pCanvas = OTMalloc<CCanvas>(pTestWindow, pDraw);
 		pCanvas->SetAlignment(CSH_Left, CSV_Top);
 		pFill->AddComponent(pCanvas);
 
@@ -814,19 +814,19 @@ void TestFillContainerHitAsWholeAndSizedByContent(void)
 		SInt32Vec2				sVec;
 		CPointer				pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 42, 16, (char*)NULL);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 42, 16, (char*)NULL);
 
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pOuter = OMalloc<CFillContainer>(pTestWindow);
+		pOuter = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pOuter);
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		sInsets.Init(2, 1);
 		pFill->SetInsets(&sInsets);
 		pFill->SetAlignment(CSH_Left, CSV_Top);
 		pOuter->AddComponent(pFill);
-		pCanvas = OMalloc<CCanvas>(pTestWindow, OMalloc<CClearCanvasDraw>(Set32BitColour(1.0f, 0, 0)));
+		pCanvas = OTMalloc<CCanvas>(pTestWindow, OTMalloc<CClearCanvasDraw>(Set32BitColour(1.0f, 0, 0)));
 		pCanvas->SetDesiredSize(10, 6);
 		pCanvas->SetAlignment(CSH_Left, CSV_Top);
 		pFill->AddComponent(pCanvas);
@@ -935,17 +935,17 @@ void TestFillContainerNestedGrid(void)
 		Ptr<CCanvas>			pTall;
 		SInt32Vec2				sVec;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Fill Container", &pNativeFactory, pTick, (CPointer)NULL, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Fill Container", &pNativeFactory, pTick, (CPointer)NULL, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pFill->SetInsets(1, 2, 3, 4);
 		pTestWindow->SetContainer(pFill);
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
-		pWide = OMalloc<CCanvas>(pTestWindow, OMalloc<CBoxFillCanvasDraw>(Set32BitColour(1.0f, 0, 0)));
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
+		pWide = OTMalloc<CCanvas>(pTestWindow, OTMalloc<CBoxFillCanvasDraw>(Set32BitColour(1.0f, 0, 0)));
 		pWide->SetDesiredSize(40, 10);
-		pTall = OMalloc<CCanvas>(pTestWindow, OMalloc<CBoxFillCanvasDraw>(Set32BitColour(0, 1.0f, 0)));
+		pTall = OTMalloc<CCanvas>(pTestWindow, OTMalloc<CBoxFillCanvasDraw>(Set32BitColour(0, 1.0f, 0)));
 		pTall->SetDesiredSize(15, 22);
 		pGrid->AddComponent(pWide, 0, 0);
 		pGrid->AddComponent(pTall, 0, 1);

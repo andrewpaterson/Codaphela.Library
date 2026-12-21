@@ -67,35 +67,35 @@ void CTabComponent::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CTa
 	msPressed.Init(0, 0);
 	SetCanGetFocus(true);
 
-	OMallocHeld<CClearCanvasDraw>(mpBackgroundDraw, pTheme->GetColour(TC_TabBar));
-	pBackground = OMalloc<CCanvas>(pWindow, mpBackgroundDraw);
+	OTMallocHeld<CClearCanvasDraw>(mpBackgroundDraw, pTheme->GetColour(TC_TabBar));
+	pBackground = OTMalloc<CCanvas>(pWindow, mpBackgroundDraw);
 	pBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
 	AddComponent(pBackground, 0, 0, TT_NumColumns, 4);
 
-	AddComponent(OMalloc<CIconComponent>(pWindow, Ptr<CImageCel>(), pTheme->GetMetric(TM_TabSideGap), pTheme->GetMetric(TM_TabTopGap)), TT_LeftGap, 0);
-	AddComponent(OMalloc<CIconComponent>(pWindow, Ptr<CImageCel>(), pTheme->GetMetric(TM_TabSideGap), pTheme->GetMetric(TM_TabBottomGap)), TT_RightGap, 2);
+	AddComponent(OTMalloc<CIconComponent>(pWindow, Ptr<CImageCel>(), pTheme->GetMetric(TM_TabSideGap), pTheme->GetMetric(TM_TabTopGap)), TT_LeftGap, 0);
+	AddComponent(OTMalloc<CIconComponent>(pWindow, Ptr<CImageCel>(), pTheme->GetMetric(TM_TabSideGap), pTheme->GetMetric(TM_TabBottomGap)), TT_RightGap, 2);
 
 	mpIcon = NULL;
 	if (pIcon)
 	{
-		OMallocHeld<CIconComponent>(mpIcon, pWindow, pIcon, pTheme->GetMetric(TM_TabIconSize), pTheme->GetMetric(TM_TabIconSize));
+		OTMallocHeld<CIconComponent>(mpIcon, pWindow, pIcon, pTheme->GetMetric(TM_TabIconSize), pTheme->GetMetric(TM_TabIconSize));
 		AddComponent(mpIcon, TT_Icon, 1);
-		AddComponent(OMalloc<CIconComponent>(pWindow, Ptr<CImageCel>(), pTheme->GetMetric(TM_TabGap), 1), TT_IconGap, 1);
+		AddComponent(OTMalloc<CIconComponent>(pWindow, Ptr<CImageCel>(), pTheme->GetMetric(TM_TabGap), 1), TT_IconGap, 1);
 	}
 
-	OMallocHeld<CLabel>(mpName, pWindow, pTheme->GetFont(), szName);
+	OTMallocHeld<CLabel>(mpName, pWindow, pTheme->GetFont(), szName);
 	AddComponent(mpName, TT_Name, 1);
 
 	mpClose = NULL;
 	if (bClosable && pTheme->IsImageSet(TI_TabClose))
 	{
-		OMallocHeld<CIconComponent>(mpClose, pWindow, pTheme->GetImage(TI_TabClose), pTheme->GetMetric(TM_TabIconSize), pTheme->GetMetric(TM_TabIconSize));
-		AddComponent(OMalloc<CIconComponent>(pWindow, Ptr<CImageCel>(), pTheme->GetMetric(TM_TabGap), 1), TT_CloseGap, 1);
+		OTMallocHeld<CIconComponent>(mpClose, pWindow, pTheme->GetImage(TI_TabClose), pTheme->GetMetric(TM_TabIconSize), pTheme->GetMetric(TM_TabIconSize));
+		AddComponent(OTMalloc<CIconComponent>(pWindow, Ptr<CImageCel>(), pTheme->GetMetric(TM_TabGap), 1), TT_CloseGap, 1);
 		AddComponent(mpClose, TT_Close, 1);
 	}
 
-	OMallocHeld<CClearCanvasDraw>(mpUnderlineDraw, pTheme->GetColour(TC_TabBar));
-	pUnderline = OMalloc<CCanvas>(pWindow, mpUnderlineDraw);
+	OTMallocHeld<CClearCanvasDraw>(mpUnderlineDraw, pTheme->GetColour(TC_TabBar));
+	pUnderline = OTMalloc<CCanvas>(pWindow, mpUnderlineDraw);
 	pUnderline->SetDesiredSize(-1, pTheme->GetMetric(TM_TabUnderline));
 	pUnderline->SetAlignment(CSH_Stretch, CSV_Stretch);
 	AddComponent(pUnderline, 0, 3, TT_NumColumns, 1);

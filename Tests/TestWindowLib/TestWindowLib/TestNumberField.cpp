@@ -37,10 +37,10 @@ static Ptr<CNumberField> CreateTestNumberField(Ptr<CWindow> pWindow, const char*
 	Ptr<CFillContainer>		pFill;
 	Ptr<CNumberField>		pField;
 
-	pFill = OMalloc<CFillContainer>(pWindow);
+	pFill = OTMalloc<CFillContainer>(pWindow);
 	pFill->SetInsets(10, 10, 10, 10);
 	pWindow->SetContainer(pFill);
-	pField = OMalloc<CNumberField>(pWindow, CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow)), szName, fValue);
+	pField = OTMalloc<CNumberField>(pWindow, CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow)), szName, fValue);
 	pField->SetDesiredSize(200, pField->GetDesiredSize().y);
 	pField->SetAlignment(CSH_Left, CSV_Top);
 	pFill->AddComponent(pField);
@@ -81,8 +81,8 @@ void TestNumberFieldDragged(void)
 		STestNumberFieldChanges		sChanges;
 		CPointer					pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
-		pWindow = OMallocHeldByRoot<CWindow>("Number Field Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
+		pWindow = OTMallocHeldByRoot<CWindow>("Number Field Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pField = CreateTestNumberField(pWindow, "Scale", 2.0);
 		sChanges.iChanges = 0;
 		sChanges.fLast = 0;
@@ -142,8 +142,8 @@ void TestNumberFieldRangeAndWhole(void)
 		STestNumberFieldChanges		sChanges;
 		CPointer					pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
-		pWindow = OMallocHeldByRoot<CWindow>("Number Field Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
+		pWindow = OTMallocHeldByRoot<CWindow>("Number Field Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pField = CreateTestNumberField(pWindow, "Amount", 5.0);
 		sChanges.iChanges = 0;
 		pField->GetChangeEvent()->Add(&sChanges, &STestNumberFieldChanges::Changed);
@@ -202,8 +202,8 @@ void TestNumberFieldTyped(void)
 		STestNumberFieldChanges		sChanges;
 		CPointer					pNull;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
-		pWindow = OMallocHeldByRoot<CWindow>("Number Field Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
+		pWindow = OTMallocHeldByRoot<CWindow>("Number Field Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pWindow->GetFocus();
 		pField = CreateTestNumberField(pWindow, "Scale", 2.0);
 		sChanges.iChanges = 0;

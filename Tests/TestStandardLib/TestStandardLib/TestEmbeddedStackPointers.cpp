@@ -22,7 +22,7 @@ void TestEmbeddedStackPointersKill(void)
 	cComplex.mai[0] = 1234;
 	cComplex.mai[1] = 7890;
 
-	cComplex.mpTest = OMalloc<CTestObject>(&sFreedNotifier);
+	cComplex.mpTest = OPMalloc<CTestObject>(&sFreedNotifier);
 	AssertSize(0, cComplex.NumStackFroms());
 	AssertSize(1, cComplex.mpTest->NumStackFroms());
 	AssertLong(1, gcObjects.NumMemoryIndexes());
@@ -103,7 +103,7 @@ void TestEmbeddedStackPointersEmbeddedDistPassThruPointer(void)
 
 	AssertFalse(cComplex.IsAllocatedInObjects());
 
-	pTest = OMalloc<CEmbeddedTest>();
+	pTest = OPMalloc<CEmbeddedTest>();
 
 	cComplex.mpTest = pTest;
 
@@ -149,7 +149,7 @@ void TestEmbeddedStackPointersEmbeddedDistDirect(void)
 
 	AssertFalse(cComplex.IsAllocatedInObjects());
 
-	cComplex.mpTest = OMalloc<CEmbeddedTest>();
+	cComplex.mpTest = OPMalloc<CEmbeddedTest>();
 	AssertSize(1, pComplex->mpTest->NumStackFroms());
 	AssertSize(1, cComplex.NumStackFroms());
 
@@ -194,8 +194,8 @@ void TestEmbeddedStackPointersComplex(void)
 		cComplexOnStack1.Init();
 		cComplexOnStack2.Init();
 
-		pTestObject1 = OMalloc<CTestObject>(&sFreedNotifier1);
-		pTestObject2 = OMalloc<CTestObject>(&sFreedNotifier2);
+		pTestObject1 = OPMalloc<CTestObject>(&sFreedNotifier1);
+		pTestObject2 = OPMalloc<CTestObject>(&sFreedNotifier2);
 
 		AssertFalse(cComplexOnStack1.IsAllocatedInObjects());
 		AssertSize(0, cComplexOnStack1.NumStackFroms());

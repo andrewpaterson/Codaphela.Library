@@ -168,7 +168,7 @@ static bool Shrink(char* szInput, char* szOutput, int iSize, int iTriangles, flo
 	bool		bResult;
 	size		i;
 
-	pScene = OMalloc<CScene>();
+	pScene = OPMalloc<CScene>();
 	ORoot()->Add(pScene);
 	bResult = pScene->ReadFile(szInput);
 	if (!bResult)

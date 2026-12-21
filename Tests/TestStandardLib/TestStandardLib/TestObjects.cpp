@@ -43,18 +43,18 @@ Ptr<CTestDoubleNamedString> SetupObjectsForDehollowfication(void)
 
 	pRoot = ORoot();
 
-	cS2 = OMalloc<CString>("CS2");
-	cDiamond = ONMalloc<CTestNamedString>("Diamond", cS2, Null(), "Diamond");
+	cS2 = OPMalloc<CString>("CS2");
+	cDiamond = OPNMalloc<CTestNamedString>("Diamond", cS2, Null(), "Diamond");
 
-	cS1 = OMalloc<CString>("CS1");
-	cNS1 = ONMalloc<CTestNamedString>("NS1", cS1, cDiamond, "NS1");
+	cS1 = OPMalloc<CString>("CS1");
+	cNS1 = OPNMalloc<CTestNamedString>("NS1", cS1, cDiamond, "NS1");
 
-	cNS2 = ONMalloc<CTestNamedString>("NS2", Null(), cDiamond, "NS2");
+	cNS2 = OPNMalloc<CTestNamedString>("NS2", Null(), cDiamond, "NS2");
 
-	cNS3 = ONMalloc<CTestNamedString>("NS3", Null(), cNS1, "NS3");
+	cNS3 = OPNMalloc<CTestNamedString>("NS3", Null(), cNS1, "NS3");
 
 
-	pDouble = ONMalloc<CTestDoubleNamedString>("Double", Null(), cNS2, cNS3);
+	pDouble = OPNMalloc<CTestDoubleNamedString>("Double", Null(), cNS2, cNS3);
 
 	pRoot->Add(pDouble);
 	return pDouble;
@@ -161,7 +161,7 @@ void TestObjectsObjectSave(void)
 	AssertLong(1, pcDatabase->NumDataCached(NamedIndexedHeaderSize(pDouble->GetName(), iSerialisedSize)));
 	AssertLong(1, pcDatabase->NumDataCached());
 	
-	pDouble->mszString = OMalloc<CString>("A String");
+	pDouble->mszString = OPMalloc<CString>("A String");
 	AssertTrue(pDouble.IsDirty());
 
 	AssertTrue(pDouble.BaseObject()->Flush());
@@ -171,7 +171,7 @@ void TestObjectsObjectSave(void)
 	AssertLong(1, pcDatabase->NumDataCached(NamedIndexedHeaderSize(pDouble->GetName(), iSerialisedSize)));
 	AssertLong(1, pcDatabase->NumDataCached());
 
-	pDouble->mszString = OMalloc<CString>("Different Object");
+	pDouble->mszString = OPMalloc<CString>("Different Object");
 
 	iSerialisedSize = pDouble->SerialisedSize();
 	AssertLSize(150, iSerialisedSize);
@@ -434,11 +434,11 @@ void TestObjectsObjectKillInGraph(void)
 
 	pRoot = ORoot();
 
-	cS1 = OMalloc<CString>("CS1");
-	cNS1 = ONMalloc<CTestNamedString>("NS1", cS1, Null(), "NS1");
+	cS1 = OPMalloc<CString>("CS1");
+	cNS1 = OPNMalloc<CTestNamedString>("NS1", cS1, Null(), "NS1");
 
-	cS2 = OMalloc<CString>("CS2");
-	cNS2 = ONMalloc<CTestNamedString>("NS2", cS2, cNS1, "NS2");
+	cS2 = OPMalloc<CString>("CS2");
+	cNS2 = OPNMalloc<CTestNamedString>("NS2", cS2, cNS1, "NS2");
 
 	pRoot->Add(cNS2);
 	
@@ -479,11 +479,11 @@ void TestObjectsArrayKillInGraph(void)
 
 	pRoot = ORoot();
 
-	cS1 = OMalloc<CString>("CS1");
-	cNS1 = ONMalloc<CTestNamedString>("NS1", cS1, Null(), "NS1");
+	cS1 = OPMalloc<CString>("CS1");
+	cNS1 = OPNMalloc<CTestNamedString>("NS1", cS1, Null(), "NS1");
 
-	cA1 = OMalloc<CArrayObject>();
-	cA2 = OMalloc<CArrayObject>();
+	cA1 = OPMalloc<CArrayObject>();
+	cA2 = OPMalloc<CArrayObject>();
 
 	cA1->Add(cNS1);
 	cA2->Add(cNS1);
@@ -524,11 +524,11 @@ void TestObjectsObjectKillInArrayInGraph(void)
 		
 	pRoot = ORoot();
 
-	cS1 = OMalloc<CString>("CS1");
-	cNS1 = ONMalloc<CTestNamedString>("NS1", cS1, Null(), "NS1");
+	cS1 = OPMalloc<CString>("CS1");
+	cNS1 = OPNMalloc<CTestNamedString>("NS1", cS1, Null(), "NS1");
 
-	cA1 = OMalloc<CArrayObject>();
-	cA2 = OMalloc<CArrayObject>();
+	cA1 = OPMalloc<CArrayObject>();
+	cA2 = OPMalloc<CArrayObject>();
 
 	cA1->Add(cNS1);
 	cA2->Add(cNS1);
@@ -665,7 +665,7 @@ void TestObjectsFlushClearGetByOid(void)
 	SetupObjectsConstructors();
 	
 	pRoot = ORoot();
-	pDouble = ONMalloc<CTestDoubleNamedString>("Double");
+	pDouble = OPNMalloc<CTestDoubleNamedString>("Double");
 	pRoot->Add(pDouble);
 	AssertLong(0, pcDatabase->NumIndices());
 	pObject = gcObjects.Get(3);
@@ -723,7 +723,7 @@ void TestObjectsFlushClearGetByName(void)
 	SetupObjectsConstructors();
 
 	pRoot = ORoot();
-	pDouble = ONMalloc<CTestDoubleNamedString>("Double");
+	pDouble = OPNMalloc<CTestDoubleNamedString>("Double");
 	pRoot->Add(pDouble);
 	AssertLong(0, pcDatabase->NumIndices());
 	AssertLong(0, pcDatabase->NumNames());
@@ -785,7 +785,7 @@ void TestObjectsFlushRemovesStackPointers(void)
 
 	AssertNull(&pRoot);
 
-	pDouble = ONMalloc<CTestDoubleNamedString>("Double");
+	pDouble = OPNMalloc<CTestDoubleNamedString>("Double");
 	AssertString("CTestDoubleNamedString", pDouble.ClassName());
 
 	pRoot = ORoot();
@@ -814,7 +814,7 @@ void TestObjectsWalkStampWrap(void)
 	ObjectsInit();
 
 	pRoot = ORoot();
-	pString = OMalloc<CString>("Walked");
+	pString = OPMalloc<CString>("Walked");
 	pRoot->Add(pString);
 
 	gcObjects.TestSetWalkStamp(0xFFFFFFF0);
@@ -938,7 +938,7 @@ void TestObjectsCallbacks(void)
 		guiTestObjectsAllocated = 0;
 		guiTestObjectsHollows = 0;
 		guiTestObjectsDestroyed = 0;
-		pObject = OMalloc<CTestObject>();
+		pObject = OPMalloc<CTestObject>();
 		pObject = NULL;
 		AssertSize(0, guiTestObjectsAllocated);
 		AssertSize(0, guiTestObjectsDestroyed);
@@ -947,7 +947,7 @@ void TestObjectsCallbacks(void)
 		gcObjects.SetHollowAllocationCallback(&TestObjectsHollowAllocated);
 		gcObjects.SetDestructionCallback(&TestObjectsDestroyed);
 
-		pObject = OMalloc<CTestObject>();
+		pObject = OPMalloc<CTestObject>();
 		AssertSize(1, guiTestObjectsAllocated);
 		AssertSize(0, guiTestObjectsHollows);
 		AssertSize(0, guiTestObjectsDestroyed);
@@ -974,7 +974,7 @@ void TestObjectsCallbacks(void)
 	{
 		Ptr<CTestObject>	pObject;
 
-		pObject = OMalloc<CTestObject>();
+		pObject = OPMalloc<CTestObject>();
 		AssertSize(2, guiTestObjectsAllocated);
 		pObject = NULL;
 		AssertSize(2, guiTestObjectsDestroyed);
@@ -1004,7 +1004,7 @@ void TestObjectsValidateEmpty(void)
 		StopCapturingLog(&cLog, &sLogConfig, szLogged, sizeof(szLogged));
 		AssertString("", szLogged);
 
-		pObject = OMalloc<CTestObject>();
+		pObject = OPMalloc<CTestObject>();
 		StartCapturingLog(&cLog, &sLogConfig);
 		gcObjects.ValidateEmpty();
 		StopCapturingLog(&cLog, &sLogConfig, szLogged, sizeof(szLogged));
@@ -1075,7 +1075,7 @@ void TestObjectsWriteAndReadFailuresNameTheObject(void)
 	{
 		Ptr<CTestSaveFails>	pObject;
 
-		pObject = ONMalloc<CTestSaveFails>("Unsaveable");
+		pObject = OPNMalloc<CTestSaveFails>("Unsaveable");
 
 		cMemory.Init();
 		cMemory.Open(EFM_ReadWrite_Create);
@@ -1154,7 +1154,7 @@ public:
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An object with an Init for each kind of argument OMalloc passes on.
+// An object with an Init for each kind of argument OPMalloc passes on.
 //
 //////////////////////////////////////////////////////////////////////////
 class CTestMallocArguments : public CObject
@@ -1210,7 +1210,7 @@ static int32 TestObjectsMallocGetValue(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// OMalloc and ONMalloc give Init the arguments they were given, not copies:
+// OPMalloc and OPNMalloc give Init the arguments they were given, not copies:
 // an Init taking a reference changes the caller's variable, a const
 // reference copies nothing, and a by value parameter is the one copy.  A
 // stack pointer's only other stack from is Init's parameter.
@@ -1228,32 +1228,32 @@ void TestObjectsMallocArgumentsNotCopied(void)
 		Ptr<CTestObject>			pObject;
 
 		guiTestMallocArgumentCopies = 0;
-		pMade = OMalloc<CTestMallocArguments>(cArgument);
+		pMade = OPMalloc<CTestMallocArguments>(cArgument);
 		AssertInt((int32)7, cArgument.miValue);
 		AssertInt((int32)7, pMade->miValue);
 		AssertSize(0, guiTestMallocArgumentCopies);
 
 		cArgument.miValue = 1;
-		pMade = ONMalloc<CTestMallocArguments>("Named", cArgument);
+		pMade = OPNMalloc<CTestMallocArguments>("Named", cArgument);
 		AssertInt((int32)7, cArgument.miValue);
 		AssertSize(0, guiTestMallocArgumentCopies);
 
-		pMade = OMalloc<CTestMallocArguments>(cConstArgument, (int32)10);
+		pMade = OPMalloc<CTestMallocArguments>(cConstArgument, (int32)10);
 		AssertInt((int32)15, pMade->miValue);
 		AssertSize(0, guiTestMallocArgumentCopies);
 
-		pMade = OMalloc<CTestMallocArguments>(cArgument, true);
+		pMade = OPMalloc<CTestMallocArguments>(cArgument, true);
 		AssertInt((int32)7, pMade->miValue);
 		AssertSize(1, guiTestMallocArgumentCopies);
 
-		pObject = OMalloc<CTestObject>();
+		pObject = OPMalloc<CTestObject>();
 		AssertSize(1, pObject.Object()->NumStackFroms());
-		pMade = OMalloc<CTestMallocArguments>(pObject);
+		pMade = OPMalloc<CTestMallocArguments>(pObject);
 		AssertSize(2, pMade->muiStackFromsInInit);
 		AssertSize(1, pObject.Object()->NumStackFroms());
 
 		//A temporary outlasts the call to Init, and is gone after it.
-		pMade = OMalloc<CTestMallocArguments>(OMalloc<CTestObject>(&sNotifier));
+		pMade = OPMalloc<CTestMallocArguments>(OPMalloc<CTestObject>(&sNotifier));
 		AssertSize(2, pMade->muiStackFromsInInit);
 		AssertTrue(sNotifier.bFreed);
 
@@ -1283,30 +1283,30 @@ void TestObjectsMallocArgumentsValues(void)
 		Ptr<CString>				pString;
 
 		i = 4;
-		pMade = OMalloc<CTestMallocArguments>(5, i + 2);
+		pMade = OPMalloc<CTestMallocArguments>(5, i + 2);
 		AssertInt((int32)506, pMade->miValue);
 
-		pMade = OMalloc<CTestMallocArguments>("AB");
+		pMade = OPMalloc<CTestMallocArguments>("AB");
 		AssertInt((int32)'B', pMade->miValue);
-		pMade = OMalloc<CTestMallocArguments>("CDEFG");
+		pMade = OPMalloc<CTestMallocArguments>("CDEFG");
 		AssertInt((int32)'D', pMade->miValue);
 
 		acChars[0] = 'Z';
 		acChars[1] = 'X';
-		pMade = OMalloc<CTestMallocArguments>(acChars);
+		pMade = OPMalloc<CTestMallocArguments>(acChars);
 		AssertInt((int32)2, pMade->miValue);
 		AssertInt((int32)'Y', (int32)acChars[0]);
 
 		aiValues[1] = 33;
-		pMade = OMalloc<CTestMallocArguments>(aiValues);
+		pMade = OPMalloc<CTestMallocArguments>(aiValues);
 		AssertInt((int32)33, pMade->miValue);
 
-		pMade = OMalloc<CTestMallocArguments>(TestObjectsMallocGetValue, true);
+		pMade = OPMalloc<CTestMallocArguments>(TestObjectsMallocGetValue, true);
 		AssertInt((int32)44, pMade->miValue);
 
-		pString = OString("Door");
+		pString = OPString("Door");
 		AssertString("Door", pString->Text());
-		pString = OString(pString);
+		pString = OPString(pString);
 		AssertString("Door", pString->Text());
 
 		gcObjects.ValidateObjectsConsistency();

@@ -218,7 +218,7 @@ void TestTileMapGenerator3x3ImageGenerate(void)
 
 		cRandom.Init(2345);
 		pRoot = ORoot();
-		pTileMapGenerator = OMalloc<CTileMapGenerator>(&cRandom);
+		pTileMapGenerator = OPMalloc<CTileMapGenerator>(&cRandom);
 		pRoot->Add(pTileMapGenerator);
 
 		pTileMapGenerator->AddTileGridSource("FloorPlan", pFloorPlanImage);
@@ -243,10 +243,10 @@ void TestTileMapGenerator3x3ImageGenerate(void)
 
 		pTileMap = pTileMapGenerator->Generate();
 
-		pDestImage = OMalloc<CImage>((uint32)(sMapSize.x * sCelSize.x), (uint32)(sMapSize.y * sCelSize.y), PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-		pBlitterCache = OMalloc<CImageCelBlitterCache>(pDestImage);
+		pDestImage = OPMalloc<CImage>((uint32)(sMapSize.x * sCelSize.x), (uint32)(sMapSize.y * sCelSize.y), PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pBlitterCache = OTMalloc<CImageCelBlitterCache>(pDestImage);
 
-		pMaps = OMalloc<CMaps>(pBlitterCache, pDestImage);;
+		pMaps = OPMalloc<CMaps>(pBlitterCache, pDestImage);;
 		pRoot->Add(pMaps);
 		pMaps->AddMap(pTileMap);
 
@@ -323,7 +323,7 @@ void TestTileMapGenerator40x40ImageGenerate(void)
 		cRandom.Init(2345);
 
 		pRoot = ORoot();
-		pTileMapGenerator = OMalloc<CTileMapGenerator>(&cRandom);
+		pTileMapGenerator = OPMalloc<CTileMapGenerator>(&cRandom);
 		pRoot->Add(pTileMapGenerator);
 
 		pTileMapGenerator->AddTileGridSource("FloorPlan", pFloorPlanImage);
@@ -352,11 +352,11 @@ void TestTileMapGenerator40x40ImageGenerate(void)
 		gcObjects.DisableValidation();
 		pTileMap = pTileMapGenerator->Generate();
 
-		pDestImage = OMalloc<CImage>((uint32)(sMapSize.x * sCelSize.x), (uint32)(sMapSize.y * sCelSize.y), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pDestImage = OPMalloc<CImage>((uint32)(sMapSize.x * sCelSize.x), (uint32)(sMapSize.y * sCelSize.y), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pDestImage->White();
-		pBlitterCache = OMalloc<CImageCelBlitterCache>(pDestImage);
+		pBlitterCache = OTMalloc<CImageCelBlitterCache>(pDestImage);
 		
-		pMaps = OMalloc<CMaps>(pBlitterCache, pDestImage);;
+		pMaps = OPMalloc<CMaps>(pBlitterCache, pDestImage);;
 		pRoot->Add(pMaps);
 		pMaps->AddMap(pTileMap);
 
@@ -432,7 +432,7 @@ void TestTileMapGenerator7x5StringGenerate(void)
 		cRandom.Init(2345);
 
 		pRoot = ORoot();
-		pTileMapGenerator = OMalloc<CTileMapGenerator>(&cRandom);
+		pTileMapGenerator = OPMalloc<CTileMapGenerator>(&cRandom);
 		pRoot->Add(pTileMapGenerator);
 
 		CArrayChars		aszArrayString;
@@ -467,11 +467,11 @@ void TestTileMapGenerator7x5StringGenerate(void)
 
 		pTileMap = pTileMapGenerator->Generate();
 
-		pDestImage = OMalloc<CImage>((uint32)(sMapSize.x * sCelSize.x), (uint32)(sMapSize.y * sCelSize.y), PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pDestImage = OPMalloc<CImage>((uint32)(sMapSize.x * sCelSize.x), (uint32)(sMapSize.y * sCelSize.y), PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		pDestImage->White();
-		pBlitterCache = OMalloc<CImageCelBlitterCache>(pDestImage);
+		pBlitterCache = OTMalloc<CImageCelBlitterCache>(pDestImage);
 		
-		pMaps = OMalloc<CMaps>(pBlitterCache, pDestImage);;
+		pMaps = OPMalloc<CMaps>(pBlitterCache, pDestImage);;
 		pRoot->Add(pMaps);
 		pMaps->AddMap(pTileMap);
 
@@ -575,7 +575,7 @@ void TestTileMapGenerator11x11StringGenerate(void)
 		cRandom.Init(2345);
 
 		pRoot = ORoot();
-		pTileMapGenerator = OMalloc<CTileMapGenerator>(&cRandom);
+		pTileMapGenerator = OPMalloc<CTileMapGenerator>(&cRandom);
 		pRoot->Add(pTileMapGenerator);
 
 		CArrayChars		aszArrayString;
@@ -647,11 +647,11 @@ void TestTileMapGenerator11x11StringGenerate(void)
 
 		asDoors.Kill();
 
-		pDestImage = OMalloc<CImage>((uint32)(sMapSize.x * sCelSize.x), (uint32)(sMapSize.y * sCelSize.y), PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pDestImage = OPMalloc<CImage>((uint32)(sMapSize.x * sCelSize.x), (uint32)(sMapSize.y * sCelSize.y), PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		pDestImage->White();
-		pBlitterCache = OMalloc<CImageCelBlitterCache>(pDestImage);
+		pBlitterCache = OTMalloc<CImageCelBlitterCache>(pDestImage);
 		
-		pMaps = OMalloc<CMaps>(pBlitterCache, pDestImage);;
+		pMaps = OPMalloc<CMaps>(pBlitterCache, pDestImage);;
 		pRoot->Add(pMaps);
 		pMaps->AddMap(pTileMap);
 

@@ -128,14 +128,14 @@ void TestGoToDialogSearch(void)
 		szResults.Init();
 		cSearcher.muiSearches = 0;
 		cSearcher.muiSelect = 0;
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Go To Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Go To Owner", &pNativeFactory, pTick, OTMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		sLook.Init(&pTheme, &pTheme->GetFont());
 
-		pDialog = OMallocHeldByRoot<CGoToDialog>(pTestWindow, &sLook, "Go to", &cSearcher, pTheme->GetFont());
-		pCommands = OMalloc<CCommandSet>();
+		pDialog = OTMallocHeldByRoot<CGoToDialog>(pTestWindow, &sLook, "Go to", &cSearcher, pTheme->GetFont());
+		pCommands = OTMalloc<CCommandSet>();
 		pCommands->Add("Go.Class", "Class...", "Control+N", Ptr<CImageCel>(), &cSearcher, &CTestGoToSearcher::Open);
 		pCommands->Add("Go.File", "File...", "Control+Shift+N", Ptr<CImageCel>(), &cSearcher, &CTestGoToSearcher::Open)->AddKeys("Control+Alt+Shift+N");
 		AssertSize(0, pDialog->AddTab("Classes", pCommands->Find("Go.Class")));
@@ -301,13 +301,13 @@ void TestGoToDialogPreview(void)
 
 		cSearcher.muiSearches = 0;
 		cSearcher.muiSelect = 0;
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Go To Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Go To Owner", &pNativeFactory, pTick, OTMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		sLook.Init(&pTheme, &pTheme->GetFont());
 
-		pDialog = OMallocHeldByRoot<CGoToDialog>(pTestWindow, &sLook, "Go to", &cSearcher, pTheme->GetFont());
+		pDialog = OTMallocHeldByRoot<CGoToDialog>(pTestWindow, &sLook, "Go to", &cSearcher, pTheme->GetFont());
 		pDialog->AddTab("Classes");
 		AssertTrue(pDialog->GetPreview().IsNull());
 		pDialog->AddPreview(pTheme->GetFont(), CreateMonoTextAreaFamily(14.0f));

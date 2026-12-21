@@ -27,7 +27,7 @@ void TestIsosurfaceOctreeSphere(void)
 	float32			fVolume;
 
 	sCentre.Init(0.1f, 0.2f, 0.3f);
-	pSphere = OMalloc<CSphere>(&sCentre, 2.0f);
+	pSphere = OPMalloc<CSphere>(&sCentre, 2.0f);
 	pMesh = OctreeMesh(&pSphere, 0.0625f, 1.0f, 0.005f, &iLeaves);
 	AssertInt(0, CountMeshOpenEdges(&pMesh));
 	AssertInt(2, MeshEulerCharacteristic(&pMesh));
@@ -72,7 +72,7 @@ void TestIsosurfaceOctreeBox(void)
 	asAxes[1] /= 3.0f;
 	Float32Vec3Cross(&asAxes[2], &asAxes[0], &asAxes[1]);
 	sBox.Init(&sCentre, &asAxes[0], 1.1f, &asAxes[1], 0.9f, &asAxes[2], 0.7f);
-	pBox = OMalloc<CBox>(&sBox);
+	pBox = OPMalloc<CBox>(&sBox);
 	pMesh = OctreeMesh(&pBox, 0.0625f, 1.0f, 0.005f, &iLeaves);
 	AssertInt(0, CountMeshOpenEdges(&pMesh));
 	AssertInt(2, MeshEulerCharacteristic(&pMesh));
@@ -123,7 +123,7 @@ void TestIsosurfaceOctreeNotch(void)
 	asAxes[2].Init(0, -0.70710678f, 0.70710678f);
 	sCentre.Init(0, 0.05f, 1.03f);
 	sCut.Init(&sCentre, &asAxes[0], 2.5f, &asAxes[1], 0.12f, &asAxes[2], 0.12f);
-	pNotched = OMalloc<CShapeSubtraction>(OMalloc<CBox>(&sBox), OMalloc<CBox>(&sCut));
+	pNotched = OPMalloc<CShapeSubtraction>(OPMalloc<CBox>(&sBox), OPMalloc<CBox>(&sCut));
 
 	pMesh = OctreeMesh(&pNotched, 0.0625f, 1.0f, 0.005f, &iLeaves);
 	AssertInt(0, CountMeshOpenEdges(&pMesh));
@@ -166,9 +166,9 @@ void TestIsosurfaceOctreeGyroid(void)
 	int						iFacingIn;
 
 	sCentre.Init(0.05f, -0.1f, 0.15f);
-	pSphere = OMalloc<CSphere>(&sCentre, 3.0f);
-	pGyroid = OMalloc<CTestGyroid>(2.0f);
-	pShape = OMalloc<CShapeIntersection>();
+	pSphere = OPMalloc<CSphere>(&sCentre, 3.0f);
+	pGyroid = OPMalloc<CTestGyroid>(2.0f);
+	pShape = OPMalloc<CShapeIntersection>();
 	pShape->Add(pSphere);
 	pShape->Add(pGyroid);
 	pMesh = OctreeMesh(&pShape, 0.05f, 0.8f, 0.01f, &iLeaves);

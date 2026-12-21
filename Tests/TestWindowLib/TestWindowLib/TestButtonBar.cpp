@@ -35,14 +35,14 @@ void TestButtonBarLayout(void)
 		CPointer				pNull;
 		SInt32Vec2				sVec;
 
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 60, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Button Bar Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 60, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Button Bar Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
 
-		pTop = OMalloc<CCanvas>(pTestWindow, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, (uint8)30, (uint8)30)));
-		pBar = OMalloc<CButtonBar>(pTestWindow);
+		pTop = OTMalloc<CCanvas>(pTestWindow, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, (uint8)30, (uint8)30)));
+		pBar = OTMalloc<CButtonBar>(pTestWindow);
 		pBar->SetAlignment(CSH_Stretch, CSV_Center);
 		AssertTrue(pGrid->AddComponent(pTop, 0, 0, 1, 1, 1, 1));
 		AssertTrue(pGrid->AddComponent(pBar, 0, 1));
@@ -53,9 +53,9 @@ void TestButtonBarLayout(void)
 		sVec = pBar->GetDesiredSize();
 		AssertInt32Vec2(16, 16, &sVec);
 
-		pA = OMalloc<CCanvas>(pTestWindow, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)200, (uint8)0, (uint8)0)));
+		pA = OTMalloc<CCanvas>(pTestWindow, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)200, (uint8)0, (uint8)0)));
 		pA->SetDesiredSize(40, 20);
-		pB = OMalloc<CCanvas>(pTestWindow, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0, (uint8)200, (uint8)0)));
+		pB = OTMalloc<CCanvas>(pTestWindow, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0, (uint8)200, (uint8)0)));
 		pB->SetDesiredSize(50, 24);
 		AssertTrue(pBar->AddComponent(pA));
 		AssertTrue(pBar->AddComponent(pB));

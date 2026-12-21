@@ -34,7 +34,7 @@ void CIconComponent::Init(Ptr<CWindow> pWindow, Ptr<CImageCel> pCel, int32 iWidt
 {
 	PreInit();
 
-	OMallocHeld<CImageCanvasDraw>(mpCelDraw, pCel);
+	OTMallocHeld<CImageCanvasDraw>(mpCelDraw, pCel);
 	mpCelDraw->SetCelAlignment(CSH_Center, CSV_Center);
 	CCanvas::Init(pWindow, mpCelDraw);
 	SetTransparent(true);

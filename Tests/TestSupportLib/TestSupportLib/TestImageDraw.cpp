@@ -33,7 +33,7 @@
 void TestImageDrawBox1(void)
 {
 	CImageDraw			cDraw;
-	Ptr<CImage>			pImage = OMalloc<CImage>(32, 32);
+	Ptr<CImage>			pImage = OPMalloc<CImage>(32, 32);
 	CImageColourRGB		cColour;
 
 	pImage->Black();
@@ -66,7 +66,7 @@ void TestImageDrawBox1(void)
 void TestImageDrawBox2(void)
 {
 	CImageDraw			cDraw;
-	Ptr<CImage>			pImage = OMalloc<CImage>(32, 32);
+	Ptr<CImage>			pImage = OPMalloc<CImage>(32, 32);
 	CImageColourRGB		cColour;
 	uint32				i;
 
@@ -98,7 +98,7 @@ void TestImageDrawBox2(void)
 void TestImageDrawLine(void)
 {
 	CImageDraw			cDraw;
-	Ptr<CImage>			pImage = OMalloc<CImage>(64, 32);
+	Ptr<CImage>			pImage = OPMalloc<CImage>(64, 32);
 	CImageColourRGB		cColour;
 
 	pImage->Black();
@@ -164,7 +164,7 @@ Ptr<CImage> DrawSemicircleImage(int iWidth, int iHeight, int x, int y, int iDiam
 	Ptr<CImage>			pImage;
 	CImageColourARGB	cColour;
 
-	pImage = OMalloc<CImage>(iWidth, iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pImage = OPMalloc<CImage>(iWidth, iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	pImage->Black();
 
 	cDraw.Init(&pImage);
@@ -212,7 +212,7 @@ void TestImageDrawBoxWholeImage(void)
 	CImageDraw		cDraw;
 	Ptr<CImage>		pImage;
 
-	pImage = OMalloc<CImage>(8, 6, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pImage = OPMalloc<CImage>(8, 6, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	pImage->Black();
 	cDraw.Init(&pImage);
 	cDraw.SetColour(Set32BitColour((uint8)255, (uint8)255, (uint8)255, (uint8)255));
@@ -418,7 +418,7 @@ void TestImageDrawSemicircle(void)
 	AssertInt(0, GetCircleChannel(pImage, 1, 3, 1));
 
 	//An image without opacity can't show the anti-aliased edge.
-	pImage = OMalloc<CImage>(4, 8, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pImage = OPMalloc<CImage>(4, 8, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	cDraw.Init(&pImage);
 	cColour.Init(1.0f, 1.0f, 1.0f);
 	cDraw.SetColour(&cColour);
@@ -443,7 +443,7 @@ void TestImageDrawSemicircle(void)
 void TestImageDrawLineExtents(void)
 {
 	CImageDraw			cDraw;
-	Ptr<CImage>			pImage = OMalloc<CImage>(16, 16);
+	Ptr<CImage>			pImage = OPMalloc<CImage>(16, 16);
 	CImageColourRGB		cColour1;
 	CImageColourRGB		cColour2;
 	int32				x;
@@ -502,7 +502,7 @@ Ptr<CImage> CreateDrawCelImage(int32 iWidth, int32 iHeight, EColourFormat eForma
 
 	//Every pixel is different so a pixel drawn in the wrong place is always noticed.
 	//With gaps the fourth byte is opacity in runs of two opaque and two transparent pixels that shift on each row.
-	pImage = OMalloc<CImage>(iWidth, iHeight, eFormat, CCO_RGB, CRGB_24bit, eAlphaBits);
+	pImage = OPMalloc<CImage>(iWidth, iHeight, eFormat, CCO_RGB, CRGB_24bit, eAlphaBits);
 	puiData = (uint8*)pImage->GetData();
 	for (y = 0; y < iHeight; y++)
 	{
@@ -622,7 +622,7 @@ Ptr<CImage> BeginShapeImage(CImageDraw* pcDraw, int iWidth, int iHeight)
 	Ptr<CImage>			pImage;
 	CImageColourARGB	cColour;
 
-	pImage = OMalloc<CImage>(iWidth, iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pImage = OPMalloc<CImage>(iWidth, iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	pImage->Black();
 
 	pcDraw->Init(&pImage);
@@ -824,7 +824,7 @@ void TestImageDrawShapes(void)
 	AssertTrue(SumShapeOpacity(pImage) == 0);
 
 	//An image without opacity can't show the anti-aliased edge.
-	pImage = OMalloc<CImage>(8, 8, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pImage = OPMalloc<CImage>(8, 8, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	cDraw.Init(&pImage);
 	sLogConfig = gcLogger.SetSilent();
 	AssertFalse(cDraw.DrawCircle(4, 4, 3));
@@ -851,8 +851,8 @@ void TestImageDrawCelClipping(void)
 
 	//The source is 6x4 and the destination 10x8 so the cel can hang off every edge and corner and fall right outside.
 	pSource = CreateDrawCelSourceImage(6, 4);
-	pCel = OMalloc<CImageCel>(pSource);
-	pDest = OMalloc<CImage>(10, 8, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+	pCel = OPMalloc<CImageCel>(pSource);
+	pDest = OPMalloc<CImage>(10, 8, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 	cDraw.Init(&pDest);
 	for (i = 0; i < 10; i++)
@@ -905,8 +905,8 @@ void TestImageDrawCelMismatchedFormat(void)
 
 	//A cel can only be drawn onto an image with the same colour order and colour bits.
 	pSource = CreateDrawCelSourceImage(6, 4);
-	pCel = OMalloc<CImageCel>(pSource);
-	pDest = OMalloc<CImage>(10, 8, CFT_RGB, CCO_BGR, CRGB_24bit, ARGB_None);
+	pCel = OPMalloc<CImageCel>(pSource);
+	pDest = OPMalloc<CImage>(10, 8, CFT_RGB, CCO_BGR, CRGB_24bit, ARGB_None);
 	pDest->Black();
 
 	cDraw.Init(&pDest);
@@ -941,8 +941,8 @@ void TestImageDrawCelClippingTransparentGaps(void)
 	//A cel with transparent gaps is blitted as several segments per row.  The narrow clips leave
 	//some segments of a row wholly outside the clip while others in the same row are drawn.
 	pSource = CreateDrawCelImage(9, 3, CFT_RGBA, ARGB_8bit, 4, true);
-	pCel = OMalloc<CImageCel>(pSource);
-	pDest = OMalloc<CImage>(10, 8, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+	pCel = OPMalloc<CImageCel>(pSource);
+	pDest = OPMalloc<CImage>(10, 8, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 	acClips[0].Init(3, 0, 6, 8);
 	acClips[1].Init(5, 0, 6, 8);
@@ -985,8 +985,8 @@ void TestImageDrawCelRGBX(void)
 
 	//RGBX has alpha bits for its ignored channel but no opacity channel and must still be drawable.
 	pSource = CreateDrawCelImage(6, 4, CFT_RGBX, ARGB_8bit, 4, false);
-	pCel = OMalloc<CImageCel>(pSource);
-	pDest = OMalloc<CImage>(10, 8, CFT_RGBX, CCO_RGB, CRGB_24bit, ARGB_8bit);
+	pCel = OPMalloc<CImageCel>(pSource);
+	pDest = OPMalloc<CImage>(10, 8, CFT_RGBX, CCO_RGB, CRGB_24bit, ARGB_8bit);
 
 	cDraw.Init(&pDest);
 
@@ -1035,8 +1035,8 @@ void TestImageDrawCelDestAlphaRowEnds(void)
 	//segment must also write that opacity.  Row 0 ends with an opaque segment and row 1 with a translucent one, and
 	//both kinds also appear in the middle of a row.  The same source pixel drawn over the same background must give
 	//the same result wherever its segment is in the row.
-	pSource = OMalloc<CImage>(8, 2, CFT_RGBA, CCO_RGB, CRGB_24bit, ARGB_8bit);
-	pDest = OMalloc<CImage>(8, 2, CFT_RGBA, CCO_RGB, CRGB_24bit, ARGB_8bit);
+	pSource = OPMalloc<CImage>(8, 2, CFT_RGBA, CCO_RGB, CRGB_24bit, ARGB_8bit);
+	pDest = OPMalloc<CImage>(8, 2, CFT_RGBA, CCO_RGB, CRGB_24bit, ARGB_8bit);
 	puiSource = (uint8*)pSource->GetData();
 	puiDest = (uint8*)pDest->GetData();
 	for (y = 0; y < 2; y++)
@@ -1047,7 +1047,7 @@ void TestImageDrawCelDestAlphaRowEnds(void)
 			memcpy(&puiDest[(x + y * 8) * 4], auiBackground, 4);
 		}
 	}
-	pCel = OMalloc<CImageCel>(pSource);
+	pCel = OPMalloc<CImageCel>(pSource);
 
 	cDraw.Init(&pDest);
 	AssertTrue(cDraw.DrawCel(0, 0, pCel));
@@ -1131,8 +1131,8 @@ void TestImageDrawCelOpaqueOntoDestOpacity(void)
 	//An RGB cel has no opacity of its own.  Drawn onto an RGBA image the colour must be copied unchanged and the
 	//destination opacity set to opaque, not written over one of the colours.
 	pSource = CreateDrawCelSourceImage(6, 4);
-	pCel = OMalloc<CImageCel>(pSource);
-	pDest = OMalloc<CImage>(10, 8, CFT_RGBA, CCO_RGB, CRGB_24bit, ARGB_8bit);
+	pCel = OPMalloc<CImageCel>(pSource);
+	pDest = OPMalloc<CImage>(10, 8, CFT_RGBA, CCO_RGB, CRGB_24bit, ARGB_8bit);
 
 	cDraw.Init(&pDest);
 
@@ -1202,7 +1202,7 @@ void TestImageDrawCelTranslucentBGROntoDestOpacity(void)
 	uint8			auiAlpha[4] = { 0, 64, 128, 255 };
 
 	//A font atlas is A,R,G,B.  Converted to the WinGDI order it is A,B,G,R and is drawn onto a B,G,R,A canvas.
-	pSource = OMalloc<CImage>(4, 1, PT_uint8, IMAGE_OPACITY, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pSource = OPMalloc<CImage>(4, 1, PT_uint8, IMAGE_OPACITY, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	puiData = (uint8*)pSource->GetData();
 	for (i = 0; i < 4; i++)
 	{
@@ -1212,9 +1212,9 @@ void TestImageDrawCelTranslucentBGROntoDestOpacity(void)
 		puiData[i * 4 + 3] = 50;
 	}
 
-	pDest = OMalloc<CImage>(4, 1, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pDest = OPMalloc<CImage>(4, 1, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	memset(pDest->GetData(), 0, pDest->GetByteSize());
-	pCel = OMalloc<CImageCel>(pSource);
+	pCel = OPMalloc<CImageCel>(pSource);
 	cDraw.Init(&pDest);
 	AssertTrue(cDraw.DrawCel(0, 0, pCel));
 	AssertDrawCelTranslucentPixels(pDest, 0, 1, 2, 3);
@@ -1222,9 +1222,9 @@ void TestImageDrawCelTranslucentBGROntoDestOpacity(void)
 
 	pConverted = CImageColourConverter::ConvertColour(LT_Persistent, pSource, CCO_BGR);
 	AssertInt(CCO_BGR, pConverted->GetColourOrder());
-	pDest = OMalloc<CImage>(4, 1, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_OPACITY, CHANNEL_STOP);
+	pDest = OPMalloc<CImage>(4, 1, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_OPACITY, CHANNEL_STOP);
 	memset(pDest->GetData(), 0, pDest->GetByteSize());
-	pCel = OMalloc<CImageCel>(pConverted);
+	pCel = OPMalloc<CImageCel>(pConverted);
 	cDraw.Init(&pDest);
 	AssertTrue(cDraw.DrawCel(0, 0, pCel));
 	AssertDrawCelTranslucentPixels(pDest, 2, 1, 0, 3);
@@ -1254,8 +1254,8 @@ void TestImageDrawCelAlignment(void)
 	//A cel aligned to its bottom right is drawn with its bottom right corner at the position given.  The cel must be
 	//both clipped and drawn where its alignment puts it, else it can be drawn outside the destination image.
 	pSource = CreateDrawCelSourceImage(6, 4);
-	pCel = OMalloc<CImageCel>(pSource, 0, 0, 6, 4, 0, 0, 0, 0, SUB_IMAGE_ALIGNMENT_RIGHT | SUB_IMAGE_ALIGNMENT_BOTTOM);
-	pDest = OMalloc<CImage>(10, 8, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+	pCel = OPMalloc<CImageCel>(pSource, 0, 0, 6, 4, 0, 0, 0, 0, SUB_IMAGE_ALIGNMENT_RIGHT | SUB_IMAGE_ALIGNMENT_BOTTOM);
+	pDest = OPMalloc<CImage>(10, 8, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 	cDraw.Init(&pDest);
 	for (i = 0; i < 6; i++)
@@ -1274,7 +1274,7 @@ void TestImageDrawCelAlignment(void)
 	}
 
 	//Centred, the middle of the cel is at the position given.
-	pCel = OMalloc<CImageCel>(pSource, 0, 0, 6, 4, 0, 0, 0, 0, SUB_IMAGE_ALIGNMENT_CENTER_HORIZONTAL | SUB_IMAGE_ALIGNMENT_CENTER_VERTICAL);
+	pCel = OPMalloc<CImageCel>(pSource, 0, 0, 6, 4, 0, 0, 0, 0, SUB_IMAGE_ALIGNMENT_CENTER_HORIZONTAL | SUB_IMAGE_ALIGNMENT_CENTER_VERTICAL);
 	pDest->Black();
 	AssertTrue(cDraw.DrawCel(5, 4, pCel));
 	AssertDrawCel(pDest, pSource, 2, 2, NULL);
@@ -1509,18 +1509,18 @@ void TestImageDrawCelSizedOpaque(void)
 
 	//The same layout with no destination opacity uses the contiguous blitter, which can only be used one for one.
 	pSource = CreateDrawCelSourceImage(6, 4);
-	pCel = OMalloc<CImageCel>(pSource);
-	pDest = OMalloc<CImage>(20, 16, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+	pCel = OPMalloc<CImageCel>(pSource);
+	pDest = OPMalloc<CImage>(20, 16, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 	AssertDrawCelSizes(pCel, 3, pDest, 3);
 
 	//Opaque onto a destination with opacity.
-	pDest = OMalloc<CImage>(20, 16, CFT_RGBA, CCO_RGB, CRGB_24bit, ARGB_8bit);
+	pDest = OPMalloc<CImage>(20, 16, CFT_RGBA, CCO_RGB, CRGB_24bit, ARGB_8bit);
 	AssertDrawCelSizes(pCel, 3, pDest, 4);
 
 	//Opaque segments between transparent gaps.  Shrinking can drop a segment entirely.
 	pSource = CreateDrawCelImage(6, 4, CFT_RGBA, ARGB_8bit, 4, true);
-	pCel = OMalloc<CImageCel>(pSource);
-	pDest = OMalloc<CImage>(20, 16, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+	pCel = OPMalloc<CImageCel>(pSource);
+	pDest = OPMalloc<CImage>(20, 16, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 	AssertDrawCelSizes(pCel, 4, pDest, 3);
 
 	pCel = NULL;
@@ -1541,12 +1541,12 @@ void TestImageDrawCelSizedTranslucent(void)
 
 	//Translucent and opaque segments, without and with destination opacity.
 	pSource = CreateDrawCelTranslucentImage(6, 4);
-	pCel = OMalloc<CImageCel>(pSource);
+	pCel = OPMalloc<CImageCel>(pSource);
 
-	pDest = OMalloc<CImage>(20, 16, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+	pDest = OPMalloc<CImage>(20, 16, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 	AssertDrawCelSizes(pCel, 4, pDest, 3);
 
-	pDest = OMalloc<CImage>(20, 16, CFT_RGBA, CCO_RGB, CRGB_24bit, ARGB_8bit);
+	pDest = OPMalloc<CImage>(20, 16, CFT_RGBA, CCO_RGB, CRGB_24bit, ARGB_8bit);
 	AssertDrawCelSizes(pCel, 4, pDest, 4);
 
 	pCel = NULL;
@@ -1568,11 +1568,11 @@ void TestImageDrawCelSizedBorders(void)
 	//The cel is the 4x3 part of the source at 1,1 with transparent borders of 1 left, 0 top, 1 right and 1 bottom,
 	//so the full cel is 6x4.  The borders are sized with the rest of the cel.
 	pSource = CreateDrawCelTranslucentImage(7, 5);
-	pCel = OMalloc<CImageCel>(pSource, 1, 1, 5, 4, 1, 0, 1, 1, SUB_IMAGE_ALIGNMENT_LEFT | SUB_IMAGE_ALIGNMENT_TOP);
+	pCel = OPMalloc<CImageCel>(pSource, 1, 1, 5, 4, 1, 0, 1, 1, SUB_IMAGE_ALIGNMENT_LEFT | SUB_IMAGE_ALIGNMENT_TOP);
 	AssertInt((int32)6, pCel->GetSubImage()->GetFullWidth());
 	AssertInt((int32)4, pCel->GetSubImage()->GetFullHeight());
 
-	pDest = OMalloc<CImage>(20, 16, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+	pDest = OPMalloc<CImage>(20, 16, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 	AssertDrawCelSizes(pCel, 4, pDest, 3);
 
 	pCel = NULL;
@@ -1596,8 +1596,8 @@ void TestImageDrawCelSizedAlignment(void)
 
 	//A centred 6x4 cel drawn 12x8 is centred on its position.
 	pSource = CreateDrawCelSourceImage(6, 4);
-	pCel = OMalloc<CImageCel>(pSource, 0, 0, 6, 4, 0, 0, 0, 0, SUB_IMAGE_ALIGNMENT_CENTER_HORIZONTAL | SUB_IMAGE_ALIGNMENT_CENTER_VERTICAL);
-	pDest = OMalloc<CImage>(20, 16, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+	pCel = OPMalloc<CImageCel>(pSource, 0, 0, 6, 4, 0, 0, 0, 0, SUB_IMAGE_ALIGNMENT_CENTER_HORIZONTAL | SUB_IMAGE_ALIGNMENT_CENTER_VERTICAL);
+	pDest = OPMalloc<CImage>(20, 16, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 	cDraw.Init(&pDest);
 
@@ -1610,7 +1610,7 @@ void TestImageDrawCelSizedAlignment(void)
 	AssertDrawCelSized(pDest, 3, auiBackground, pCel, 3, -5, 11, 12, 8, NULL);
 
 	//Aligned to its bottom right and shrunk to 3x2.
-	pCel = OMalloc<CImageCel>(pSource, 0, 0, 6, 4, 0, 0, 0, 0, SUB_IMAGE_ALIGNMENT_RIGHT | SUB_IMAGE_ALIGNMENT_BOTTOM);
+	pCel = OPMalloc<CImageCel>(pSource, 0, 0, 6, 4, 0, 0, 0, 0, SUB_IMAGE_ALIGNMENT_RIGHT | SUB_IMAGE_ALIGNMENT_BOTTOM);
 	cClip.Init(0, 0, 9, 7);
 	FillDrawCelBackground(pDest, 3, auiBackground);
 	AssertTrue(cDraw.DrawCel(10, 8, 3, 2, pCel, &cClip));
@@ -1639,9 +1639,9 @@ void TestImageDrawBlitterCacheOnImage(void)
 	//An image keeps the cache of blitters that draw onto it.  The same cache is returned until the image's size or
 	//format changes, then a new one is made because blitters only work for the image they were made for.
 	uiObjects = (uint32)gcObjects.NumMemoryIndexes();
-	pImage = OMalloc<CImage>(10, 8, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+	pImage = OPMalloc<CImage>(10, 8, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 	pSource = CreateDrawCelSourceImage(6, 4);
-	pCel = OMalloc<CImageCel>(pSource);
+	pCel = OPMalloc<CImageCel>(pSource);
 
 	pCache = pImage->GetBlitterCache();
 	AssertTrue(pCache.IsNotNull());
@@ -1679,7 +1679,7 @@ void TestImageDrawBlitterCacheOnImage(void)
 Ptr<CImageCel> CreateDrawCel(void)
 {
 	//A cel and its source image are two objects.
-	return OMalloc<CImageCel>(CreateDrawCelSourceImage(6, 4));
+	return OPMalloc<CImageCel>(CreateDrawCelSourceImage(6, 4));
 }
 
 
@@ -1689,7 +1689,7 @@ Ptr<CImageCel> CreateDrawCel(void)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CImage> CreateDrawDest(void)
 {
-	return OMalloc<CImage>(10, 8, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+	return OPMalloc<CImage>(10, 8, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 }
 
 
@@ -1841,7 +1841,7 @@ void TestImageDrawBlitterCacheFreedTogether(void)
 	//its image are all freed in the same kill in whatever order the objects system chooses.  Each must let go of the
 	//others without touching one that has already been freed.  A few cels make some be freed before the cache and some after.
 	uiStart = (uint32)gcObjects.NumMemoryIndexes();
-	pHolder = OMalloc<CArrayObject>();
+	pHolder = OPMalloc<CArrayObject>();
 	pDest = CreateDrawDest();
 	pHolder->Add(pDest);
 	for (i = 0; i < 4; i++)
@@ -1874,14 +1874,14 @@ void TestImageDrawSetColourARGB32(void)
 	CImageColourARGB	cColour;
 	uint8*				puiPixel;
 
-	pFromARGB32 = OMalloc<CImage>(4, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pFromARGB32 = OPMalloc<CImage>(4, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	pFromARGB32->Black();
 	cDraw.Init(&pFromARGB32);
 	cDraw.SetColour(Set32BitColour((uint8)0x30, (uint8)0x60, (uint8)0x90, (uint8)0xFF));
 	cDraw.DrawRectangle(1, 0, 3, 2);
 	cDraw.Kill();
 
-	pFromColour = OMalloc<CImage>(4, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pFromColour = OPMalloc<CImage>(4, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	pFromColour->Black();
 	cDraw.Init(&pFromColour);
 	cColour.Init(0xFF / 255.0f, 0x30 / 255.0f, 0x60 / 255.0f, 0x90 / 255.0f);
@@ -1945,7 +1945,7 @@ Ptr<CImage> PolylineTestImage(CImageDraw* pcDraw)
 {
 	Ptr<CImage>		pImage;
 
-	pImage = OMalloc<CImage>(40, 40, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pImage = OPMalloc<CImage>(40, 40, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	pcDraw->Init(&pImage);
 	pcDraw->SetColour(Set32BitColour((uint8)0, (uint8)0, (uint8)0, (uint8)255));
 	pcDraw->DrawBox(0, 0, 39, 39, true);
@@ -2161,7 +2161,7 @@ void TestImageDrawStrokePicture(void)
 	float64			fWidth;
 	CChars			szPath;
 
-	pImage = OMalloc<CImage>(160, 96, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pImage = OPMalloc<CImage>(160, 96, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	cDraw.Init(&pImage);
 	cDraw.SetColour(Set32BitColour((uint8)32, (uint8)32, (uint8)48, (uint8)255));
 	cDraw.DrawBox(0, 0, 159, 95, true);
@@ -2289,7 +2289,7 @@ void TestImageDrawBlitterCacheNotSaved(void)
 	ObjectsInit(pcDatabase, pcSequence);
 	gcObjects.AddConstructor<CImage>();
 
-	pImage = ONMalloc<CImage>("Image", 4, 4, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pImage = OPNMalloc<CImage>("Image", 4, 4, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	pImage->Black();
 	ORoot()->Add(pImage);
 	pCache = pImage->GetBlitterCache();
@@ -2299,7 +2299,7 @@ void TestImageDrawBlitterCacheNotSaved(void)
 
 	//A blitter made for the stored image points at it, but isn't saved among its holders: the image stays clean.
 	pSource = CreateDrawCelSourceImage(6, 4);
-	pCel = OMalloc<CImageCel>(pSource);
+	pCel = OPMalloc<CImageCel>(pSource);
 	pBlitter = pCache->CreateImageBlitter(pCel);
 	AssertTrue(pBlitter.IsNotNull());
 	AssertTrue(pBlitter->IsTransient());

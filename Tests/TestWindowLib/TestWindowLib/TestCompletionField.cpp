@@ -76,11 +76,11 @@ Ptr<CCompletionField> CreateTestCompletionField(Ptr<CWindow> pWindow)
 	SInsets					sInsets;
 	int						aiInsets[4] = { 10, 10, 10, 10 };
 
-	pFill = OMalloc<CFillContainer>(pWindow);
+	pFill = OTMalloc<CFillContainer>(pWindow);
 	sInsets.Init(aiInsets);
 	pFill->SetInsets(&sInsets);
 	pWindow->SetContainer(pFill);
-	pField = OMalloc<CCompletionField>(pWindow, CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow)), "");
+	pField = OTMalloc<CCompletionField>(pWindow, CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow)), "");
 	pField->SetAlignment(CSH_Left, CSV_Top);
 	pFill->AddComponent(pField);
 	return pField;
@@ -108,8 +108,8 @@ void TestCompletionFieldCompleting(void)
 
 		szLog.Init();
 		cListener.Init(&szLog);
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTestWindow = OMallocHeldByRoot<CWindow>("Completion Field Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Completion Field Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pTestWindow->GetFocus();
 		pField = CreateTestCompletionField(pTestWindow);
 		pMenu = pField->GetMenu();

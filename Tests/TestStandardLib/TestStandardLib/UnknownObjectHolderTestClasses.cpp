@@ -10,7 +10,7 @@ void CUnknownObjectHolder::Init(STestObjectFreedNotifier* psKilledNotifier)
 {
 	Ptr<CTestObject>	pTestObject;
 
-	pTestObject = OMalloc<CTestObject>();
+	pTestObject = OPMalloc<CTestObject>();
 	mpcTestObject = gcObjects.AddFreeObject<CTestObject>(pTestObject);
 	mpsFreedNotifier = psKilledNotifier;
 	if (mpsFreedNotifier)

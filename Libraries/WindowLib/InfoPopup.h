@@ -46,7 +46,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //as a press on anything that can't have them does, and the event is called before the press is given to anything: who
 //listens gives the keys back, and does what the press asks, afterwards (at its next tick), not in the event.
 //
-//It is an object: make it with OMalloc and keep it in the root, or an object that is, while it is used.
+//It is an object: make it with OTMalloc and keep it in the root, or an object that is, while it is used.
 class CInfoPopup;
 typedef CComponentValueEvent<CInfoPopup, size>	CInfoPopupPressEvent;  //The position of the character pressed, or MAX_SIZE.
 

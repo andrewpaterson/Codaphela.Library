@@ -54,9 +54,9 @@ void TestEmbeddedObjectRemapTosActual(void)
 		AssertPointer(pHollow.Object(), pHollow.Object()->GetEmbeddedObject(0));
 		AssertSize(3, pHollow.Object()->NumEmbedded());
 
-		Ptr<CPointerContainer>	pPointerHollow = OMalloc<CPointerContainer>(pHollow);
-		Ptr<CPointerContainer>	pPointerHollowEmbedded1 = OMalloc<CPointerContainer>(pHollowEmbedded1);
-		Ptr<CPointerContainer>	pPointerHollowEmbedded2 = OMalloc<CPointerContainer>(pHollowEmbedded2);
+		Ptr<CPointerContainer>	pPointerHollow = OPMalloc<CPointerContainer>(pHollow);
+		Ptr<CPointerContainer>	pPointerHollowEmbedded1 = OPMalloc<CPointerContainer>(pHollowEmbedded1);
+		Ptr<CPointerContainer>	pPointerHollowEmbedded2 = OPMalloc<CPointerContainer>(pHollowEmbedded2);
 
 		AssertSize(3, pHollow.Object()->NumHeapFroms());
 		AssertSize(1, pHollow.Object()->CEmbeddedObject::NumHeapFroms());
@@ -81,7 +81,7 @@ void TestEmbeddedObjectRemapTosActual(void)
 		AssertString("CHollowEmbeddedObject", pPointerHollowEmbedded1->mp.ClassName());
 		AssertString("CHollowEmbeddedObject", pPointerHollowEmbedded2->mp.ClassName());
 
-		Ptr<CPointerContainer>	pPointerObject = OMalloc<CPointerContainer>(pObject);
+		Ptr<CPointerContainer>	pPointerObject = OPMalloc<CPointerContainer>(pObject);
 
 		pHollow.MorphInto(&pObject);
 

@@ -45,7 +45,7 @@ extern const char*	gaszPowerUpStateNames[POWER_UP_STATES];
 //Logicim's CircuitSimulation, with its Simulation folded in: a circuit and the timeline it runs on.  Logicim's
 //Simulation only wraps the timeline; its GetTime, RunSimultaneous, RunToTime and RemoveEvent are here, and the events
 //that Logicim passes the Simulation are passed the timeline, whose context is the circuit simulation.  It owns both, its CSubcircuitTopSimulation, made in Init as Logicim's editor does, and the
-//CSubcircuitInstanceSimulations added to it.  It is a CObject: make it with OMalloc and keep it under the root.
+//CSubcircuitInstanceSimulations added to it.  It is a CObject: make it with OPMalloc and keep it under the root.
 //
 //The circuit is a CObject made in Init and kept by mpCircuit.  The circuit needs (Nes) the simulation, so the
 //simulation is freed after the circuit and its components, which take their events off its timeline as they are

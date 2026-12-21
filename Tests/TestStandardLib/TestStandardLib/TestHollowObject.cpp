@@ -50,9 +50,9 @@ void TestHollowObjectAllocation(void)
 	TestHollowObjectAddConstructors();
 
 	pRoot = ORoot();
-	pObject1 = ONMalloc<CTestObject>("Pavel");
-	pObject2 = ONMalloc<CTestObject>("Meninski");
-	pObject3 = ONMalloc<CTestObject>("Ned");
+	pObject1 = OPNMalloc<CTestObject>("Pavel");
+	pObject2 = OPNMalloc<CTestObject>("Meninski");
+	pObject3 = OPNMalloc<CTestObject>("Ned");
 	pRoot->Add(pObject1);
 	pObject1->mpTest = pObject2;
 	pObject2->mpTest = pObject3;
@@ -135,9 +135,9 @@ void TestHollowObjectMemoryIteration(void)
 	TestHollowObjectAddConstructors();
 
 	pRoot = ORoot();
-	pObject1 = ONMalloc<CTestObject>("Just", &sFreeNotifider1);
-	pObject2 = ONMalloc<CTestObject>("In", &sFreeNotifider2);
-	pObject3 = ONMalloc<CTestObject>("Time", &sFreeNotifider3);
+	pObject1 = OPNMalloc<CTestObject>("Just", &sFreeNotifider1);
+	pObject2 = OPNMalloc<CTestObject>("In", &sFreeNotifider2);
+	pObject3 = OPNMalloc<CTestObject>("Time", &sFreeNotifider3);
 	pRoot->Add(pObject1);
 	pObject1->mpTest = pObject2;
 	pObject2->mpTest = pObject3;
@@ -215,9 +215,9 @@ void TestHollowObjectGetLoads(void)
 		Ptr<CTestObject>	pMeninski;
 		Ptr<CTestObject>	pNed;
 
-		pPavel = ONMalloc<CTestObject>("Pavel");
-		pMeninski = ONMalloc<CTestObject>("Meninski");
-		pNed = ONMalloc<CTestObject>("Ned");
+		pPavel = OPNMalloc<CTestObject>("Pavel");
+		pMeninski = OPNMalloc<CTestObject>("Meninski");
+		pNed = OPNMalloc<CTestObject>("Ned");
 		ORoot()->Add(pPavel);
 		pPavel->mpTest = pMeninski;
 		pMeninski->mpTest = pNed;
@@ -356,7 +356,7 @@ void TestHollowObjectNamedHasDatabaseIndex(void)
 	{
 		Ptr<CTestObject>	pPavel;
 
-		pPavel = ONMalloc<CTestObject>("Pavel");
+		pPavel = OPNMalloc<CTestObject>("Pavel");
 		ORoot()->Add(pPavel);
 		oiPavel = pPavel.GetIndex();
 	}

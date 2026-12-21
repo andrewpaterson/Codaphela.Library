@@ -310,8 +310,8 @@ void TestMeshOBJReaderEditor(void)
 		Ptr<CMesh>			pMesh;
 		Ptr<CMeshEditor>	pEditor;
 
-		pMesh = OMalloc<CMesh>();
-		pEditor = OMalloc<CMeshEditor>(pMesh);
+		pMesh = OPMalloc<CMesh>();
+		pEditor = OPMalloc<CMeshEditor>(pMesh);
 
 		AssertTrue(LoadOBJ(pEditor, "Input/Shape/OBJReader.OBJ"));
 		AssertOBJReaderMesh(&pMesh);
@@ -391,8 +391,8 @@ void TestMeshOBJReaderPolygons(void)
 		cMesh.Kill();
 
 		//An editor sees each one as one polygon, with only the outside edges showing.
-		pMesh = OMalloc<CMesh>();
-		pEditor = OMalloc<CMeshEditor>(pMesh);
+		pMesh = OPMalloc<CMesh>();
+		pEditor = OPMalloc<CMeshEditor>(pMesh);
 		AssertTrue(LoadOBJ(pEditor, "Input/Shape/OBJPolygons.OBJ"));
 		AssertOBJPolygonsMesh(&pMesh);
 		AssertInt(4, pEditor->NumPolygons());

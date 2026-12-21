@@ -111,7 +111,7 @@ void CWindow::Init(const char* szTitle, CNativeWindowFactory* pcFactory, CNative
 	CComponent::Init(this);
 
 	mpWindowTick = pTick;
-	OMallocHeld<CCanvas>(mpCanvas, this, pDraw, pcFormat);
+	OTMallocHeld<CCanvas>(mpCanvas, this, pDraw, pcFormat);
 	AddComponent(mpCanvas);
 	mbTicking = false;
 	mbModal = false;
@@ -128,7 +128,7 @@ void CWindow::Init(const char* szTitle, CNativeWindowFactory* pcFactory, CNative
 	maPopups.Init();
 	if (pcSoundFactory)
 	{
-		OMallocHeld<CSoundMixer>(mpSoundMixer, pcSoundFactory, (uint32)SOUND_MIXER_DEFAULT_SAMPLE_RATE);
+		OTMallocHeld<CSoundMixer>(mpSoundMixer, pcSoundFactory, (uint32)SOUND_MIXER_DEFAULT_SAMPLE_RATE);
 	}
 	else
 	{
@@ -136,7 +136,7 @@ void CWindow::Init(const char* szTitle, CNativeWindowFactory* pcFactory, CNative
 	}
 
 	mcFocus.Init(this);
-	OMallocHeld<CClipboard>(mpClipboard, this);
+	OTMallocHeld<CClipboard>(mpClipboard, this);
 	mbContinuous = false;
 	mbRedraw = true;
 	mbLayoutDirty = true;
@@ -1455,7 +1455,7 @@ void CWindow::SetTextMenu(Ptr<CWindowTheme> pTheme)
 	{
 		return;
 	}
-	OMallocHeld<CContextMenu>(mpTextMenu, this, pTheme, true);
+	OTMallocHeld<CContextMenu>(mpTextMenu, this, pTheme, true);
 	pMenu = mpTextMenu->GetMenu();
 	for (i = 0; i < sizeof(asItems) / sizeof(asItems[0]); i++)
 	{
@@ -1628,7 +1628,7 @@ Ptr<CPopup> CWindow::OpenPopup(Ptr<CComponent> pContent, SInt32Vec2 sPosition, P
 	Ptr<CPopup>	pPopup;
 
 	InvalidateLayout();
-	pPopup = OMalloc<CPopup>(this, pContent, sPosition, pOwner);
+	pPopup = OTMalloc<CPopup>(this, pContent, sPosition, pOwner);
 	maPopups.Add(pPopup);
 	mpCanvas->AddComponent(pPopup);
 	pPopup->Layout(GetPosition(), GetActualSize());
@@ -2282,7 +2282,7 @@ void CWindow::PaintCaret(void)
 	{
 		//Made the first time a caret is drawn, in the window's colour format.
 		mpCanvas->GetColourFormat(&cFormat);
-		OMallocHeld<CCanvas>(mpCaretBacking, this, Ptr<CCanvasDraw>(), &cFormat);
+		OTMallocHeld<CCanvas>(mpCaretBacking, this, Ptr<CCanvasDraw>(), &cFormat);
 	}
 	if (!mpCaretBacking->PrepareNativeCanvas(SInt32Vec2(cCaret.GetWidth(), cCaret.GetHeight())))
 	{

@@ -136,7 +136,7 @@ void TestGroupGateArray(void)
 	size				i;
 
 	cBoard.Init();
-	pcGates = &OMalloc<CGateArray>(cBoard.mpcTop, "U1", OMalloc<CGateArrayPins>(4, 2, cBoard.mpcFamily), GF_Nand);
+	pcGates = &OPMalloc<CGateArray>(cBoard.mpcTop, "U1", OPMalloc<CGateArrayPins>(4, 2, cBoard.mpcFamily), GF_Nand);
 	pcPins = pcGates->GetGateArrayPins();
 	cBoard.Power(pcGates);
 	AssertString("1A", pcPins->GetInput(0, 0)->GetName());
@@ -190,7 +190,7 @@ void TestGroupRegister(void)
 
 	cBoard.Init();
 	uiRoles = CRegister::GetRoles(asRoles, 8, false);
-	pcRegister = &OMalloc<CRegister>(cBoard.mpcTop, "U1", OMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily), false);
+	pcRegister = &OPMalloc<CRegister>(cBoard.mpcTop, "U1", OPMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily), false);
 	cBoard.Power(pcRegister);
 	AssertString("D7", pcRegister->GetGroupPins()->GetPin(RR_Data, 0, 7)->GetName());
 	AssertString("CP", pcRegister->GetGroupPins()->GetPin(RR_Clock, 0)->GetName());
@@ -198,7 +198,7 @@ void TestGroupRegister(void)
 	AssertString(REGISTER_TYPE, pcRegister->GetType());
 
 	uiRoles = CRegister::GetRoles(asRoles, 8, true);
-	pcLatch = &OMalloc<CRegister>(cBoard.mpcTop, "U2", OMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily), true);
+	pcLatch = &OPMalloc<CRegister>(cBoard.mpcTop, "U2", OPMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily), true);
 	cBoard.Power(pcLatch);
 	AssertString("LE", pcLatch->GetGroupPins()->GetPin(RR_Clock, 0)->GetName());
 
@@ -276,7 +276,7 @@ void TestGroupBusBuffer(void)
 
 	cBoard.Init();
 	uiRoles = CBusBuffer::GetRoles(asRoles, 4, 1);
-	pcBuffer = &OMalloc<CBusBuffer>(cBoard.mpcTop, "U1", OMalloc<CGroupPins>(2, asRoles, uiRoles, cBoard.mpcFamily), false);
+	pcBuffer = &OPMalloc<CBusBuffer>(cBoard.mpcTop, "U1", OPMalloc<CGroupPins>(2, asRoles, uiRoles, cBoard.mpcFamily), false);
 	cBoard.Power(pcBuffer);
 	pcPins = pcBuffer->GetGroupPins();
 	AssertString("1A0", pcPins->GetPin(0, 0, 0)->GetName());
@@ -284,7 +284,7 @@ void TestGroupBusBuffer(void)
 	AssertString("2OE", pcPins->GetPin(2, 1)->GetName());
 
 	uiRoles = CBusBuffer::GetRoles(asRoles, 4, 2);
-	pcBuffer541 = &OMalloc<CBusBuffer>(cBoard.mpcTop, "U2", OMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily), true);
+	pcBuffer541 = &OPMalloc<CBusBuffer>(cBoard.mpcTop, "U2", OPMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily), true);
 	cBoard.Power(pcBuffer541);
 	AssertString("OE2", pcBuffer541->GetGroupPins()->GetPin(3, 0)->GetName());
 
@@ -345,7 +345,7 @@ void TestGroupBusTransceiver(void)
 
 	cBoard.Init();
 	uiRoles = CBusTransceiver::GetRoles(asRoles, 4);
-	pcTransceiver = &OMalloc<CBusTransceiver>(cBoard.mpcTop, "U1", OMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily));
+	pcTransceiver = &OPMalloc<CBusTransceiver>(cBoard.mpcTop, "U1", OPMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily));
 	cBoard.Power(pcTransceiver);
 	pcPins = pcTransceiver->GetGroupPins();
 	AssertString("A3", pcPins->GetPin(BTR_A, 0, 3)->GetName());
@@ -354,8 +354,8 @@ void TestGroupBusTransceiver(void)
 
 	//Each side's bus has a three state driver of its own, enabled when the transceiver isn't driving that side.
 	uiRoles = CBusBuffer::GetRoles(asRoles, 4, 1);
-	pcDriverA = &OMalloc<CBusBuffer>(cBoard.mpcTop, "DA", OMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily), false);
-	pcDriverB = &OMalloc<CBusBuffer>(cBoard.mpcTop, "DB", OMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily), false);
+	pcDriverA = &OPMalloc<CBusBuffer>(cBoard.mpcTop, "DA", OPMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily), false);
+	pcDriverB = &OPMalloc<CBusBuffer>(cBoard.mpcTop, "DB", OPMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily), false);
 	cBoard.Power(pcDriverA);
 	cBoard.Power(pcDriverB);
 	sValueA.Init(&cBoard, "VA", 0xA, 4);
@@ -428,7 +428,7 @@ void TestGroupMultiplexerAndDecoder(void)
 
 	cBoard.Init();
 	uiRoles = CMultiplexer::GetRoles(asRoles, 1, false);
-	pcMultiplexer = &OMalloc<CMultiplexer>(cBoard.mpcTop, "U1", OMalloc<CGroupPins>(4, asRoles, uiRoles, cBoard.mpcFamily), false);
+	pcMultiplexer = &OPMalloc<CMultiplexer>(cBoard.mpcTop, "U1", OPMalloc<CGroupPins>(4, asRoles, uiRoles, cBoard.mpcFamily), false);
 	cBoard.Power(pcMultiplexer);
 	pcPins = pcMultiplexer->GetGroupPins();
 	AssertString("1I0", pcPins->GetPin(MR_Input, 0, 0)->GetName());
@@ -452,7 +452,7 @@ void TestGroupMultiplexerAndDecoder(void)
 	pcProbe = cBoard.Probe(apcY, 4);
 
 	uiRoles = CDecoder::GetRoles(asRoles, 3, 3);
-	pcDecoder = &OMalloc<CDecoder>(cBoard.mpcTop, "U2", OMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily), 2);
+	pcDecoder = &OPMalloc<CDecoder>(cBoard.mpcTop, "U2", OPMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily), 2);
 	cBoard.Power(pcDecoder);
 	AssertString("E3", pcDecoder->GetGroupPins()->GetPin(DR_Enable + 2, 0)->GetName());
 	AssertString("Y7", pcDecoder->GetGroupPins()->GetPin(DR_Output, 0, 7)->GetName());
@@ -511,13 +511,13 @@ void TestGroupAdderAndComparator(void)
 
 	cBoard.Init();
 	uiRoles = CAdder::GetRoles(asRoles, 4);
-	pcAdder = &OMalloc<CAdder>(cBoard.mpcTop, "U1", OMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily));
+	pcAdder = &OPMalloc<CAdder>(cBoard.mpcTop, "U1", OPMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily));
 	cBoard.Power(pcAdder);
 	AssertString("S3", pcAdder->GetGroupPins()->GetPin(AR_Sum, 0, 3)->GetName());
 	AssertString("CO", pcAdder->GetGroupPins()->GetPin(AR_CarryOut, 0)->GetName());
 
 	uiRoles = CComparator::GetRoles(asRoles, 4);
-	pcComparator = &OMalloc<CComparator>(cBoard.mpcTop, "U2", OMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily));
+	pcComparator = &OPMalloc<CComparator>(cBoard.mpcTop, "U2", OPMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily));
 	cBoard.Power(pcComparator);
 	AssertString("EQ", pcComparator->GetGroupPins()->GetPin(CR_Equal, 0)->GetName());
 
@@ -586,7 +586,7 @@ void TestGroupFlipFlopArray(void)
 
 	cBoard.Init();
 	uiRoles = CFlipFlopArray::GetRoles(asRoles);
-	pcFlipFlops = &OMalloc<CFlipFlopArray>(cBoard.mpcTop, "U1", OMalloc<CGroupPins>(2, asRoles, uiRoles, cBoard.mpcFamily));
+	pcFlipFlops = &OPMalloc<CFlipFlopArray>(cBoard.mpcTop, "U1", OPMalloc<CGroupPins>(2, asRoles, uiRoles, cBoard.mpcFamily));
 	cBoard.Power(pcFlipFlops);
 	pcPins = pcFlipFlops->GetGroupPins();
 	AssertString("1CP", pcPins->GetPin(FFAR_Clock, 0)->GetName());
@@ -645,7 +645,7 @@ void TestGroupSynchronousCounter(void)
 	size				i;
 
 	cBoard.Init();
-	pcCounter = &OMalloc<CCounter>(cBoard.mpcTop, "U1", OMalloc<CCounterPins>(cBoard.mpcFamily, 4), 4, 15, true);
+	pcCounter = &OPMalloc<CCounter>(cBoard.mpcTop, "U1", OPMalloc<CCounterPins>(cBoard.mpcFamily, 4), 4, 15, true);
 	pcPins = pcCounter->GetCounterPins();
 	cBoard.Power(pcCounter);
 	AssertTrue(pcCounter->IsSynchronousLoad());

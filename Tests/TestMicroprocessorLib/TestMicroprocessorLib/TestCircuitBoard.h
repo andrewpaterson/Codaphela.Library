@@ -53,15 +53,15 @@ public:
 		mcStore.Load("Input/PropagationTimes.csv");
 		mpcFamily = mcStore.Get("LVC");
 
-		mpSimulation = OMalloc<CCircuitSimulation>("Board");
+		mpSimulation = OPMalloc<CCircuitSimulation>("Board");
 		ORoot()->Add(mpSimulation);
 		mpcTop = mpSimulation->GetSubcircuitTopSimulation();
 		mpcTimeline = mpSimulation->GetTimeline();
 		mpcVCC = NewTrace();
 		mpcGND = NewTrace();
-		mpcPower = &OMalloc<CPowerSource>(mpcTop, "VCC", 3.3f);
+		mpcPower = &OPMalloc<CPowerSource>(mpcTop, "VCC", 3.3f);
 		mpcPower->GetPowerOutPort()->Connect(mpcVCC);
-		pcPower = &OMalloc<CPowerSource>(mpcTop, "GND", 0.0f);
+		pcPower = &OPMalloc<CPowerSource>(mpcTop, "GND", 0.0f);
 		pcPower->GetPowerOutPort()->Connect(mpcGND);
 	}
 
@@ -90,7 +90,7 @@ public:
 		CConstant*		pcConstant;
 		size			i;
 
-		pcConstant = &OMalloc<CConstant>(mpcTop, szName, OMalloc<CConstantPins>(mpcFamily, uiBits), iValue);
+		pcConstant = &OPMalloc<CConstant>(mpcTop, szName, OPMalloc<CConstantPins>(mpcFamily, uiBits), iValue);
 		pcPins = pcConstant->GetConstantPins();
 		Power(pcConstant);
 		for (i = 0; i < uiBits; i++)
@@ -131,11 +131,11 @@ public:
 
 			if (eGate == G_And)
 			{
-				pcAnd = &OMalloc<CAndGate>(mpcTop, "", OMalloc<CAndGatePins>(uiInputs, mpcFamily));
+				pcAnd = &OPMalloc<CAndGate>(mpcTop, "", OPMalloc<CAndGatePins>(uiInputs, mpcFamily));
 			}
 			else
 			{
-				pcAnd = &OMalloc<CNandGate>(mpcTop, "", OMalloc<CAndGatePins>(uiInputs, mpcFamily));
+				pcAnd = &OPMalloc<CNandGate>(mpcTop, "", OPMalloc<CAndGatePins>(uiInputs, mpcFamily));
 			}
 			pcGate = pcAnd;
 			papcInputs = pcAnd->GetAndGatePins()->GetInputs();
@@ -147,11 +147,11 @@ public:
 
 			if (eGate == G_Or)
 			{
-				pcOr = &OMalloc<COrGate>(mpcTop, "", OMalloc<COrGatePins>(uiInputs, mpcFamily));
+				pcOr = &OPMalloc<COrGate>(mpcTop, "", OPMalloc<COrGatePins>(uiInputs, mpcFamily));
 			}
 			else
 			{
-				pcOr = &OMalloc<CNorGate>(mpcTop, "", OMalloc<COrGatePins>(uiInputs, mpcFamily));
+				pcOr = &OPMalloc<CNorGate>(mpcTop, "", OPMalloc<COrGatePins>(uiInputs, mpcFamily));
 			}
 			pcGate = pcOr;
 			papcInputs = pcOr->GetOrGatePins()->GetInputs();
@@ -163,11 +163,11 @@ public:
 
 			if (eGate == G_Xor)
 			{
-				pcXor = &OMalloc<CXorGate>(mpcTop, "", OMalloc<CXorGatePins>(uiInputs, mpcFamily));
+				pcXor = &OPMalloc<CXorGate>(mpcTop, "", OPMalloc<CXorGatePins>(uiInputs, mpcFamily));
 			}
 			else
 			{
-				pcXor = &OMalloc<CXnorGate>(mpcTop, "", OMalloc<CXorGatePins>(uiInputs, mpcFamily));
+				pcXor = &OPMalloc<CXnorGate>(mpcTop, "", OPMalloc<CXorGatePins>(uiInputs, mpcFamily));
 			}
 			pcGate = pcXor;
 			papcInputs = pcXor->GetXorGatePins()->GetInputs();
@@ -203,11 +203,11 @@ public:
 
 		if (bInvert)
 		{
-			pcBuffer = &OMalloc<CInverter>(mpcTop, "", OMalloc<CBufferPins>(1, mpcFamily));
+			pcBuffer = &OPMalloc<CInverter>(mpcTop, "", OPMalloc<CBufferPins>(1, mpcFamily));
 		}
 		else
 		{
-			pcBuffer = &OMalloc<CBuffer>(mpcTop, "", OMalloc<CBufferPins>(1, mpcFamily));
+			pcBuffer = &OPMalloc<CBuffer>(mpcTop, "", OPMalloc<CBufferPins>(1, mpcFamily));
 		}
 		Power(pcBuffer);
 		pcBuffer->GetBufferPins()->GetInput(0)->Connect(pcIn);
@@ -227,7 +227,7 @@ public:
 		CProbe*		pcProbe;
 		size		i;
 
-		pcProbe = &OMalloc<CProbe>(mpcTop, "", OMalloc<CProbePins>(mpcFamily, uiBits));
+		pcProbe = &OPMalloc<CProbe>(mpcTop, "", OPMalloc<CProbePins>(mpcFamily, uiBits));
 		pcPins = pcProbe->GetProbePins();
 		Power(pcProbe);
 		for (i = 0; i < uiBits; i++)

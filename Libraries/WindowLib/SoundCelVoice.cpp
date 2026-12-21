@@ -44,7 +44,7 @@ void CSoundCelVoice::Init(Ptr<CSoundCel> pCel)
 void CSoundCelVoice::Init(Ptr<CSound> pSound, lsize uiLoopFrame)
 {
 	PreInit();
-	PrivateInit(OMalloc<CSoundCel>(pSound, (lsize)0, pSound->GetNumFrames(), uiLoopFrame));
+	PrivateInit(OTMalloc<CSoundCel>(pSound, (lsize)0, pSound->GetNumFrames(), uiLoopFrame));
 	PostInit();
 }
 

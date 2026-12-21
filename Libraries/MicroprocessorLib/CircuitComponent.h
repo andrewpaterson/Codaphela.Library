@@ -29,7 +29,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 
 //Logicim's Component, with CircuitElement and Described: something on a CCircuit with ports, either a
 //CIntegratedCircuit or a CPassive.  It is made in a CSubcircuitSimulation, through which it reaches its circuit and
-//timeline.  A component is a CObject made with OMalloc; Init adds it to the circuit, whose pointer to it keeps it
+//timeline.  A component is a CObject made with OPMalloc; Init adds it to the circuit, whose pointer to it keeps it
 //alive.  Removing it from the circuit frees it, unless something else still points to it.
 //
 //Components are freed in batches (a circuit and everything in it) in no particular order, so Free only lets go of

@@ -59,19 +59,19 @@ void CDockTitleBar::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, const
 	SetDesiredSize(-1, mpManager->GetMetric(TM_DockTitleBarHeight));
 	SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	OMallocHeld<CClearCanvasDraw>(mpBackgroundDraw, pManager->GetColour(TC_DockTitleBar));
-	pBackground = OMalloc<CCanvas>(pWindow, mpBackgroundDraw);
+	OTMallocHeld<CClearCanvasDraw>(mpBackgroundDraw, pManager->GetColour(TC_DockTitleBar));
+	pBackground = OTMalloc<CCanvas>(pWindow, mpBackgroundDraw);
 	pBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
 	AddComponent(pBackground, 0, 0, DTB_NumButtons + 3, 1);
-	AddComponent(OMalloc<CIconComponent>(pWindow, Ptr<CImageCel>(), mpManager->GetMetric(TM_DockTitleGap), 1), 0, 0);
+	AddComponent(OTMalloc<CIconComponent>(pWindow, Ptr<CImageCel>(), mpManager->GetMetric(TM_DockTitleGap), 1), 0, 0);
 
-	OMallocHeld<CLabel>(mpTitle, pWindow, pManager->GetFont(), szTitle);
+	OTMallocHeld<CLabel>(mpTitle, pWindow, pManager->GetFont(), szTitle);
 	mpTitle->SetAlignment(CSH_Left, CSV_Center);
 	AddComponent(mpTitle, 1, 0, 1, 1, 1, 0);
 
-	mapButtons[DTB_Menu] = OMalloc<CIconComponent>(pWindow, pManager->GetTheme()->GetImage(TI_DownChevron), mpManager->GetMetric(TM_DockTitleButtonWidth), mpManager->GetMetric(TM_DockTitleBarHeight));
-	mapButtons[DTB_Pin] = OMalloc<CIconComponent>(pWindow, pManager->GetTheme()->GetImage(TI_Pin), mpManager->GetMetric(TM_DockTitleButtonWidth), mpManager->GetMetric(TM_DockTitleBarHeight));
-	mapButtons[DTB_Close] = OMalloc<CIconComponent>(pWindow, pManager->GetTheme()->GetImage(TI_Close), mpManager->GetMetric(TM_DockTitleButtonWidth), mpManager->GetMetric(TM_DockTitleBarHeight));
+	mapButtons[DTB_Menu] = OTMalloc<CIconComponent>(pWindow, pManager->GetTheme()->GetImage(TI_DownChevron), mpManager->GetMetric(TM_DockTitleButtonWidth), mpManager->GetMetric(TM_DockTitleBarHeight));
+	mapButtons[DTB_Pin] = OTMalloc<CIconComponent>(pWindow, pManager->GetTheme()->GetImage(TI_Pin), mpManager->GetMetric(TM_DockTitleButtonWidth), mpManager->GetMetric(TM_DockTitleBarHeight));
+	mapButtons[DTB_Close] = OTMalloc<CIconComponent>(pWindow, pManager->GetTheme()->GetImage(TI_Close), mpManager->GetMetric(TM_DockTitleButtonWidth), mpManager->GetMetric(TM_DockTitleBarHeight));
 	mabShown[DTB_Menu] = bMenu;
 	mabShown[DTB_Pin] = bPin;
 	mabShown[DTB_Close] = bClose;

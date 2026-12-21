@@ -68,9 +68,9 @@ void TestGeometryMapRectangles(void)
 		Ptr<CGeometryMap>	pMap;
 		CInt32Rect			cViewport;
 
-		pImage = OMalloc<CImage>(8, 6, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pImage = OPMalloc<CImage>(8, 6, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		pImage->Black();
-		pMap = OMalloc<CGeometryMap>();
+		pMap = OPMalloc<CGeometryMap>();
 		pMap->SetViewport(pImage);
 		AssertTrue(pMap->GetViewport() == pImage);
 
@@ -120,11 +120,11 @@ void TestGeometryMapOpacity(void)
 		Ptr<CGeometryMap>	pMap;
 		CInt32Rect			cViewport;
 
-		pImage = OMalloc<CImage>(4, 4, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+		pImage = OPMalloc<CImage>(4, 4, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 		pImage->Black();
 		AssertGeometryPixel(0, 0, 0, 0, pImage, 0, 0);
 
-		pMap = OMalloc<CGeometryMap>();
+		pMap = OPMalloc<CGeometryMap>();
 		pMap->SetViewport(pImage);
 		pMap->AddRectangle(0, 0, 2, 1, Set32BitColour((uint8)255, (uint8)0, (uint8)0));
 		pMap->AddRectangle(0, 1, 2, 1, Set32BitColour((uint8)255, (uint8)0, (uint8)0, (uint8)128));
@@ -160,9 +160,9 @@ void TestGeometryMapViewport(void)
 		Ptr<CGeometryMap>	pMap;
 		CInt32Rect			cViewport;
 
-		pImage = OMalloc<CImage>(8, 6, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pImage = OPMalloc<CImage>(8, 6, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		pImage->Black();
-		pMap = OMalloc<CGeometryMap>();
+		pMap = OPMalloc<CGeometryMap>();
 		pMap->SetViewport(pImage);
 		pMap->AddRectangle(3, 2, 1, 1, Set32BitColour((uint8)255, (uint8)255, (uint8)255));
 		pMap->AddRectangle(-20, -20, 5, 5, Set32BitColour((uint8)255, (uint8)255, (uint8)255));
@@ -199,10 +199,10 @@ void TestGeometryMapColourOrder(void)
 		CInt32Rect			cViewport;
 		uint8*				puiData;
 
-		pImage = OMalloc<CImage>(2, 1, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, CHANNEL_STOP);
+		pImage = OPMalloc<CImage>(2, 1, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, CHANNEL_STOP);
 		pImage->Black();
 		AssertInt(CCO_BGR, pImage->GetColourOrder());
-		pMap = OMalloc<CGeometryMap>();
+		pMap = OPMalloc<CGeometryMap>();
 		pMap->SetViewport(pImage);
 		pMap->AddRectangle(0, 0, 1, 1, Set32BitColour((uint8)255, (uint8)16, (uint8)0));
 		cViewport.Init(0, 0, 2, 1);
@@ -235,13 +235,13 @@ void TestGeometryMapInMaps(void)
 		Ptr<CGeometryMap>	pMap;
 		Ptr<CMaps>			pMaps;
 
-		pImage = OMalloc<CImage>(8, 6, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pImage = OPMalloc<CImage>(8, 6, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		pImage->Black();
-		pMap = OMalloc<CGeometryMap>();
+		pMap = OPMalloc<CGeometryMap>();
 		AssertTrue(pMap->GetBlockMap() == NULL);
 		pMap->AddRectangle(4, 3, 2, 1, Set32BitColour((uint8)0, (uint8)0, (uint8)255));
 
-		pMaps = OMalloc<CMaps>();
+		pMaps = OPMalloc<CMaps>();
 		pMaps->AddMap(pMap);
 		pMaps->SetCacheAndViewport(pImage->GetBlitterCache(), pImage);
 		AssertTrue(pMap->GetViewport() == pImage);
@@ -290,9 +290,9 @@ void TestGeometryMapLines(void)
 		int					x;
 		int					y;
 
-		pImage = OMalloc<CImage>(16, 12, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pImage = OPMalloc<CImage>(16, 12, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		pImage->Black();
-		pMap = OMalloc<CGeometryMap>();
+		pMap = OPMalloc<CGeometryMap>();
 		pMap->SetViewport(pImage);
 		sWhite = Set32BitColour((uint8)255, (uint8)255, (uint8)255);
 
@@ -407,9 +407,9 @@ void TestGeometryMapCircles(void)
 		int					x;
 		int					y;
 
-		pImage = OMalloc<CImage>(24, 12, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pImage = OPMalloc<CImage>(24, 12, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		pImage->Black();
-		pMap = OMalloc<CGeometryMap>();
+		pMap = OPMalloc<CGeometryMap>();
 		pMap->SetViewport(pImage);
 		sWhite = Set32BitColour((uint8)255, (uint8)255, (uint8)255);
 
@@ -487,9 +487,9 @@ void TestGeometryMapShapeOpacityAndViewport(void)
 		Ptr<CGeometryMap>	pMap;
 		CInt32Rect			cViewport;
 
-		pImage = OMalloc<CImage>(8, 8, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+		pImage = OPMalloc<CImage>(8, 8, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 		pImage->Black();
-		pMap = OMalloc<CGeometryMap>();
+		pMap = OPMalloc<CGeometryMap>();
 		pMap->SetViewport(pImage);
 		pMap->AddLine(10, 11, 14, 11, 1, Set32BitColour((uint8)255, (uint8)0, (uint8)0, (uint8)128));
 		pMap->AddFilledCircle(13, 14, 1.5, Set32BitColour((uint8)0, (uint8)0, (uint8)255));
@@ -529,9 +529,9 @@ void TestGeometryMapPolygons(void)
 		int					x;
 		int					y;
 
-		pImage = OMalloc<CImage>(16, 8, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pImage = OPMalloc<CImage>(16, 8, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		pImage->Black();
-		pMap = OMalloc<CGeometryMap>();
+		pMap = OPMalloc<CGeometryMap>();
 		pMap->SetViewport(pImage);
 		sWhite = Set32BitColour((uint8)255, (uint8)255, (uint8)255);
 
@@ -599,9 +599,9 @@ void TestGeometryMapPolylines(void)
 		int					x;
 		int					y;
 
-		pImage = OMalloc<CImage>(24, 12, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pImage = OPMalloc<CImage>(24, 12, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		pImage->Black();
-		pMap = OMalloc<CGeometryMap>();
+		pMap = OPMalloc<CGeometryMap>();
 		pMap->SetViewport(pImage);
 		sWhite = Set32BitColour((uint8)255, (uint8)255, (uint8)255);
 		sGrey = Set32BitColour((uint8)255, (uint8)255, (uint8)255, (uint8)128);
@@ -699,9 +699,9 @@ static Ptr<CImageCel> MakeTestSprite(void)
 	Ptr<CGeometryMap>	pMap;
 	CInt32Rect			cViewport;
 
-	pAtlas = OMalloc<CImage>(6, 3, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pAtlas = OPMalloc<CImage>(6, 3, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	pAtlas->Black();
-	pMap = OMalloc<CGeometryMap>();
+	pMap = OPMalloc<CGeometryMap>();
 	pMap->SetViewport(pAtlas);
 	cViewport.Init(0, 0, 6, 3);
 	pMap->AddRectangle(0, 0, 6, 1, Set32BitColour((uint8)255, (uint8)255, (uint8)255));
@@ -715,7 +715,7 @@ static Ptr<CImageCel> MakeTestSprite(void)
 	AssertGeometryPixel(128, 0, 0, 128, pAtlas, 3, 1);
 	AssertGeometryPixel(0, 0, 0, 0, pAtlas, 4, 1);
 	AssertGeometryPixel(255, 255, 255, 255, pAtlas, 1, 1);
-	return OMalloc<CImageCel>(pAtlas, 2, 1, 5, 2);
+	return OPMalloc<CImageCel>(pAtlas, 2, 1, 5, 2);
 }
 
 
@@ -739,8 +739,8 @@ void TestGeometryMapSprites(void)
 		pSprite = MakeTestSprite();
 
 		//Onto an opaque viewport without opacity: 128 + 10 * 127 / 255 and so on, rounded.
-		pImage = OMalloc<CImage>(6, 3, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-		pMap = OMalloc<CGeometryMap>();
+		pImage = OPMalloc<CImage>(6, 3, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pMap = OPMalloc<CGeometryMap>();
 		pMap->SetViewport(pImage);
 		pMap->AddRectangle(0, 0, 6, 3, Set32BitColour((uint8)10, (uint8)20, (uint8)30));
 		pMap->AddSprite(&pSprite, 1, 1);
@@ -771,9 +771,9 @@ void TestGeometryMapSprites(void)
 		AssertGeometryPixel(0, 255, 0, 255, pImage, 0, 0);
 
 		//Onto a transparent viewport with opacity the sprite is copied, and over half blue its opacity is added.
-		pImage = OMalloc<CImage>(3, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+		pImage = OPMalloc<CImage>(3, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 		pImage->Black();
-		pMap = OMalloc<CGeometryMap>();
+		pMap = OPMalloc<CGeometryMap>();
 		pMap->SetViewport(pImage);
 		pMap->AddRectangle(1, 1, 1, 1, Set32BitColour((uint8)0, (uint8)0, (uint8)255, (uint8)128));
 		pMap->AddSprite(&pSprite, 0, 0);
@@ -786,8 +786,8 @@ void TestGeometryMapSprites(void)
 		AssertGeometryPixel(128, 0, 64, 192, pImage, 1, 1);
 
 		//Through a viewport rectangle that isn't at the image's top left.
-		pImage = OMalloc<CImage>(2, 1, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-		pMap = OMalloc<CGeometryMap>();
+		pImage = OPMalloc<CImage>(2, 1, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pMap = OPMalloc<CGeometryMap>();
 		pMap->SetViewport(pImage);
 		pMap->AddRectangle(10, 5, 2, 1, Set32BitColour((uint8)0, (uint8)0, (uint8)0));
 		pMap->AddSprite(&pSprite, 10, 5);
@@ -797,9 +797,9 @@ void TestGeometryMapSprites(void)
 		AssertGeometryPixel(128, 0, 0, 255, pImage, 1, 0);
 
 		//A cel's top left offset moves it, as a sprite map draws it.
-		pOffset = OMalloc<CImageCel>(&pSprite->GetSourceImage(), 2, 1, 5, 2, 1, 1, 0, 0);
-		pImage = OMalloc<CImage>(4, 3, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-		pMap = OMalloc<CGeometryMap>();
+		pOffset = OPMalloc<CImageCel>(&pSprite->GetSourceImage(), 2, 1, 5, 2, 1, 1, 0, 0);
+		pImage = OPMalloc<CImage>(4, 3, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pMap = OPMalloc<CGeometryMap>();
 		pMap->SetViewport(pImage);
 		pMap->AddRectangle(0, 0, 4, 3, Set32BitColour((uint8)0, (uint8)0, (uint8)0));
 		pMap->AddSprite(&pOffset, 0, 0);
@@ -842,9 +842,9 @@ void TestGeometryMapTiles(void)
 		SLogConfig			sLogConfig;
 
 		//Green, half red (translucent: copied as it is), on rows of white and blue.
-		pTileImage = OMalloc<CImage>(4, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+		pTileImage = OPMalloc<CImage>(4, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 		pTileImage->Black();
-		pMap = OMalloc<CGeometryMap>();
+		pMap = OPMalloc<CGeometryMap>();
 		pMap->SetViewport(pTileImage);
 		pMap->AddRectangle(0, 0, 4, 1, Set32BitColour((uint8)255, (uint8)255, (uint8)255));
 		pMap->AddRectangle(0, 1, 4, 1, Set32BitColour((uint8)0, (uint8)0, (uint8)255));
@@ -856,12 +856,12 @@ void TestGeometryMapTiles(void)
 		AssertTrue(pMap->Blit(&cViewport, false));
 		AssertGeometryPixel(0, 255, 0, 255, pTileImage, 1, 0);
 		AssertGeometryPixel(255, 127, 127, 255, pTileImage, 2, 0);
-		pTile = OMalloc<CImageCel>(pTileImage, 1, 0, 3, 2);
+		pTile = OPMalloc<CImageCel>(pTileImage, 1, 0, 3, 2);
 
 		//The same layout, with opacity: whole rows, clipped at the edges.
-		pImage = OMalloc<CImage>(5, 3, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+		pImage = OPMalloc<CImage>(5, 3, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 		pImage->Black();
-		pMap = OMalloc<CGeometryMap>();
+		pMap = OPMalloc<CGeometryMap>();
 		pMap->SetViewport(pImage);
 		pMap->AddTile(&pTile, 1, 1);
 		pMap->AddTile(&pTile, -1, 0);
@@ -885,8 +885,8 @@ void TestGeometryMapTiles(void)
 		AssertGeometryPixel(9, 9, 9, 255, pImage, 2, 0);
 
 		//Another layout, without opacity and blue first: a pixel at a time.
-		pImage = OMalloc<CImage>(2, 2, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, CHANNEL_STOP);
-		pMap = OMalloc<CGeometryMap>();
+		pImage = OPMalloc<CImage>(2, 2, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, CHANNEL_STOP);
+		pMap = OPMalloc<CGeometryMap>();
 		pMap->SetViewport(pImage);
 		pMap->AddTile(&pTile, 0, 0);
 		cViewport.Init(0, 0, 2, 2);
@@ -896,16 +896,16 @@ void TestGeometryMapTiles(void)
 		AssertGeometryPixel(0, 0, 255, 255, pImage, 0, 1);
 
 		//A tile whose colours aren't bytes, and a sprite without opacity, aren't drawn: the blit fails.
-		pWide = OMalloc<CImage>(2, 1, PT_uint16, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pWide = OPMalloc<CImage>(2, 1, PT_uint16, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		pWide->Black();
-		pWideCel = OMalloc<CImageCel>(pWide, 0, 0, 2, 1);
+		pWideCel = OPMalloc<CImageCel>(pWide, 0, 0, 2, 1);
 		pMap->Clear();
 		pMap->AddTile(&pWideCel, 0, 0);
 		sLogConfig = gcLogger.SetSilent();
 		AssertFalse(pMap->Blit(&cViewport, false));
-		pOpaque = OMalloc<CImage>(2, 1, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pOpaque = OPMalloc<CImage>(2, 1, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		pOpaque->Black();
-		pOpaqueCel = OMalloc<CImageCel>(pOpaque, 0, 0, 2, 1);
+		pOpaqueCel = OPMalloc<CImageCel>(pOpaque, 0, 0, 2, 1);
 		pMap->Clear();
 		pMap->AddSprite(&pOpaqueCel, 0, 0);
 		AssertFalse(pMap->Blit(&cViewport, false));
@@ -941,7 +941,7 @@ void TestGeometryMapBoundsAndKey(void)
 		CArrayTemplate<uint8>	auiKey;
 		CArrayTemplate<uint8>	auiSameKey;
 
-		pMap = OMalloc<CGeometryMap>();
+		pMap = OPMalloc<CGeometryMap>();
 		AssertFalse(pMap->GetBounds(&cBounds));
 		auiKey.Init();
 		pMap->AppendKey(&auiKey);
@@ -955,7 +955,7 @@ void TestGeometryMapBoundsAndKey(void)
 		AssertLong(6, cBounds.msBottomRight.x);
 		AssertLong(13, cBounds.msBottomRight.y);
 
-		pSame = OMalloc<CGeometryMap>();
+		pSame = OPMalloc<CGeometryMap>();
 		pSame->AddRectangle(2, 3, 4, 1, Set32BitColour((uint8)255, (uint8)0, (uint8)0));
 		pSame->AddFilledCircle(-1.0, 10.0, 2.0, Set32BitColour((uint8)0, (uint8)255, (uint8)0));
 		pMap->AppendKey(&auiKey);
@@ -1015,8 +1015,8 @@ void TestGeometryMapStrokePicture(void)
 		EGeometryLineCap	eCap;
 		CChars				szPath;
 
-		pImage = OMalloc<CImage>(160, 96, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-		pMap = OMalloc<CGeometryMap>();
+		pImage = OPMalloc<CImage>(160, 96, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pMap = OPMalloc<CGeometryMap>();
 		pMap->SetViewport(pImage);
 		sWhite = Set32BitColour((uint8)255, (uint8)255, (uint8)255);
 		sTranslucent = Set32BitColour((uint8)255, (uint8)224, (uint8)0, (uint8)128);
@@ -1097,8 +1097,8 @@ void TestGeometryMapHoldsCels(void)
 		CInt32Rect			cViewport;
 
 		pSprite = MakeTestSprite();
-		pOther = OMalloc<CImageCel>(&pSprite->GetSourceImage(), 0, 0, 1, 1);
-		pMap = OMalloc<CGeometryMap>();
+		pOther = OPMalloc<CImageCel>(&pSprite->GetSourceImage(), 0, 0, 1, 1);
+		pMap = OPMalloc<CGeometryMap>();
 		AssertSize(0, pSprite->NumHeapFroms());
 
 		pMap->AddRectangle(0, 0, 1, 1, Set32BitColour((uint8)10, (uint8)20, (uint8)30));
@@ -1117,7 +1117,7 @@ void TestGeometryMapHoldsCels(void)
 		//The caller's pointers gone, the map's cels still draw.
 		pSprite = NULL;
 		pOther = NULL;
-		pImage = OMalloc<CImage>(3, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pImage = OPMalloc<CImage>(3, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 		pImage->Black();
 		pMap->SetViewport(pImage);
 		cViewport.Init(0, 0, 3, 2);

@@ -51,23 +51,23 @@ void TestSplitContainerShares(void)
 		int32						iRoom;
 
 		cListener.miChanges = 0;
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pWindow = OMallocHeldByRoot<CWindow>("Split Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pWindow = OTMallocHeldByRoot<CWindow>("Split Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow));
 		iSash = pTheme->GetMetric(TM_SplitSashSize);
 		iRoom = 300 - iSash;
 
-		pRoot = OMalloc<CFillContainer>(pWindow);
+		pRoot = OTMalloc<CFillContainer>(pWindow);
 		pWindow->SetContainer(pRoot);
 
-		pSplit = OMalloc<CSplitContainer>(pWindow, pTheme, true);
+		pSplit = OTMalloc<CSplitContainer>(pWindow, pTheme, true);
 		pSplit->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pSplit->GetShareEvent()->Add(&cListener, &CTestSplitListener::ShareChanged);
-		pFirst = OMalloc<CFillContainer>(pWindow);
-		pSecond = OMalloc<CFillContainer>(pWindow);
+		pFirst = OTMalloc<CFillContainer>(pWindow);
+		pSecond = OTMalloc<CFillContainer>(pWindow);
 		pSplit->SetComponents(pFirst, pSecond);
-		AssertFalse(pSplit->AddComponent(OMalloc<CFillContainer>(pWindow)));
+		AssertFalse(pSplit->AddComponent(OTMalloc<CFillContainer>(pWindow)));
 		AssertTrue(pSplit->GetFirst() == pFirst);
 		AssertTrue(pSplit->GetSecond() == pSecond);
 		AssertTrue(pSplit->IsHorizontal());
@@ -148,9 +148,9 @@ void TestSplitContainerShares(void)
 
 		//One above the other.
 		iRoom = 100 - iSash;
-		pSplit = OMalloc<CSplitContainer>(pWindow, pTheme, false);
-		pFirst = OMalloc<CFillContainer>(pWindow);
-		pSecond = OMalloc<CFillContainer>(pWindow);
+		pSplit = OTMalloc<CSplitContainer>(pWindow, pTheme, false);
+		pFirst = OTMalloc<CFillContainer>(pWindow);
+		pSecond = OTMalloc<CFillContainer>(pWindow);
 		pSplit->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pSplit->SetComponents(pFirst, pSecond);
 		pRoot->AddComponent(pSplit);

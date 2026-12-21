@@ -24,13 +24,13 @@ void TestPointerNegation(void)
 	Ptr<CTestObject>	pcObject;
 	CPointer			pcBase;
 
-	pcObject = OMalloc<CTestObject>();
+	pcObject = OPMalloc<CTestObject>();
 	AssertFalse(!pcObject);
 
 	pcObject = NULL;
 	AssertTrue(!pcObject);
 
-	pcBase = OMalloc<CTestObject>();
+	pcBase = OPMalloc<CTestObject>();
 	AssertFalse(!pcBase);
 
 	pcBase = NULL;
@@ -71,7 +71,7 @@ void TestPointerDestructorDestruct(STestObjectFreedNotifier* psFreedNotifier)
 	AssertLong(0, gcObjects.NumMemoryIndexes());
 
 	cTestObject.Init(NULL);
-	cTestObject.mpTest = OMalloc<CTestObject>(psFreedNotifier);
+	cTestObject.mpTest = OPMalloc<CTestObject>(psFreedNotifier);
 
 	AssertLong(1, gcObjects.NumMemoryIndexes());
 	//cTestObject Destructor called here.  It causes the allocated object it points to to be destroyed too.
@@ -105,7 +105,7 @@ void TestPointerDestructor(void)
 void TestPointerStackToEmbeddedDestruct(void)
 {
 	AssertLong(0, gcObjects.NumMemoryIndexes());
-	Ptr<CEmbeddedContainer> pMissile = OMalloc<CEmbeddedContainer>();
+	Ptr<CEmbeddedContainer> pMissile = OPMalloc<CEmbeddedContainer>();
 
 	AssertLong(1, gcObjects.NumMemoryIndexes());
 }
@@ -135,7 +135,7 @@ void TestPointerAssignmentSimple()
 {
 	ObjectsInit();
 
-	Ptr<CTestWithArray>	pcObject1 = ONMalloc<CTestWithArray>("Urgle-burgle", "Warning", 17);
+	Ptr<CTestWithArray>	pcObject1 = OPNMalloc<CTestWithArray>("Urgle-burgle", "Warning", 17);
 
 	AssertNotNull(&pcObject1);
 	AssertLong(2, gcObjects.NumMemoryIndexes());
@@ -158,8 +158,8 @@ void TestPointerAssignmentStackToObjectPointer()
 {
 	ObjectsInit();
 
-	Ptr<CTestInteger>		pInteger = OMalloc<CTestInteger>(6, 7, 6);
-	Ptr<CTestNamedString>	pObject = ONMalloc<CTestNamedString>("Urgle-burgle", Null(), pInteger, "Embedded");
+	Ptr<CTestInteger>		pInteger = OPMalloc<CTestInteger>(6, 7, 6);
+	Ptr<CTestNamedString>	pObject = OPNMalloc<CTestNamedString>("Urgle-burgle", Null(), pInteger, "Embedded");
 
 	AssertLong(2, gcObjects.GetStackPointers()->NumElements());
 
@@ -184,8 +184,8 @@ void TestPointerAssignmentObjectToObjectPointer()
 {
 	ObjectsInit();
 
-	Ptr<CTestInteger>		pInteger = OMalloc<CTestInteger>(6, 7, 6);
-	Ptr<CTestNamedString>	pObject = ONMalloc<CTestNamedString>("Urgle-burgle", Null(), pInteger, "Embedded");
+	Ptr<CTestInteger>		pInteger = OPMalloc<CTestInteger>(6, 7, 6);
+	Ptr<CTestNamedString>	pObject = OPNMalloc<CTestNamedString>("Urgle-burgle", Null(), pInteger, "Embedded");
 
 	AssertLong(2, gcObjects.GetStackPointers()->NumElements());
 
@@ -215,8 +215,8 @@ void TestPointerHeapNotInGraphFreeStack(void)
 	CTestObject*				pcTest1;
 	CTestObject*				pcTest2;
 
-	Ptr<CTestObject> pTest1 = OMalloc<CTestObject>(&sNotifier1);
-	Ptr<CTestObject> pTest2 = OMalloc<CTestObject>(&sNotifier2);
+	Ptr<CTestObject> pTest1 = OPMalloc<CTestObject>(&sNotifier1);
+	Ptr<CTestObject> pTest2 = OPMalloc<CTestObject>(&sNotifier2);
 
 	AssertSize(0, pTest1->NumHeapFroms());
 	AssertSize(1, pTest1->NumStackFroms());
@@ -295,9 +295,9 @@ void TestPointerStackWalkList(void)
 		Ptr<CTestObject>	pTest2;
 		Ptr<CTestObject>	pTest3;
 
-		pTest = OMalloc<CTestObject>(&sNotifier1);
-		pTest2 = OMalloc<CTestObject>(&sNotifier2);
-		pTest3 = OMalloc<CTestObject>(&sNotifier3);
+		pTest = OPMalloc<CTestObject>(&sNotifier1);
+		pTest2 = OPMalloc<CTestObject>(&sNotifier2);
+		pTest3 = OPMalloc<CTestObject>(&sNotifier3);
 		pTest->mpTest = pTest2;
 		pTest2->mpTest = pTest3;
 		pTest2 = NULL;
@@ -350,7 +350,7 @@ void TestPointerReturn(void)
 		AssertTrue(pTest.IsNull());
 
 		//Returning an Object removes the Pointer's stack from without freeing the Object.
-		pTest = OMalloc<CTestObject>(&sNotifier);
+		pTest = OPMalloc<CTestObject>(&sNotifier);
 		pcTest = (CTestObject*)pTest.Return();
 		AssertNotNull(pcTest);
 		AssertTrue(pTest.IsNull());
@@ -392,15 +392,15 @@ void TestPointerValidatePtr(void)
 		CPointer				pSaveable;
 
 		AssertTrue(pTest.IsInstanceOfTemplateClass());
-		pTest = OMalloc<CTestObject>();
+		pTest = OPMalloc<CTestObject>();
 		AssertTrue(pTest.IsInstanceOfTemplateClass());
 
-		pVehicle = OMalloc<CJeep>(Ptr<CGameWorld>());
+		pVehicle = OPMalloc<CJeep>(Ptr<CGameWorld>());
 		AssertTrue(pVehicle.IsInstanceOfTemplateClass());
 		AssertString("CPlayerVehicle", pVehicle.TemplateClassName());
 		AssertString("CJeep", pVehicle->ClassName());
 
-		pSaveable = OMalloc<CTestSaveableObject1>();
+		pSaveable = OPMalloc<CTestSaveableObject1>();
 		pWrong = pSaveable;
 		AssertFalse(pWrong.IsInstanceOfTemplateClass());
 		AssertString("CTestObject", pWrong.TemplateClassName());
@@ -481,7 +481,7 @@ void TestPointerMoved(void)
 
 	//A stack pointer (one that isn't a field of an object) in memory that doesn't move.
 	pp = new (acHolder) Ptr<CTestObject>();
-	*pp = OMalloc<CTestObject>(&sNotifier);
+	*pp = OPMalloc<CTestObject>(&sNotifier);
 	TestPointerMovedLogsError(szErrors, sizeof(szErrors));
 	AssertString("", szErrors);
 
@@ -515,7 +515,7 @@ void TestPointerNullDoesNothing(void)
 		Ptr<CTestObject>	pObject;
 
 		AssertInt((int32)UNATTACHED_DIST_TO_ROOT, (int32)pNull.GetDistToRoot());
-		pObject = OMalloc<CTestObject>();
+		pObject = OPMalloc<CTestObject>();
 		AssertInt((int32)UNATTACHED_DIST_TO_ROOT, (int32)pObject.GetDistToRoot());
 
 		pNull.LogicalDirty();

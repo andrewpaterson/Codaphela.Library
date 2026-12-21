@@ -52,15 +52,15 @@ void TestMapObjectPut(void)
 		Ptr<CTestObject>			pValue3;
 
 		pRoot = ORoot();
-		pMap = OMalloc<CMapObject>();
+		pMap = OPMalloc<CMapObject>();
 		pRoot->Add(pMap);
 
-		pKey1 = ONMalloc<CTestObject>("shnork", &sNotifier4);
-		pKey2 = ONMalloc<CTestObject>("shnerp", &sNotifier5);
-		pKey3 = ONMalloc<CTestObject>("booger", &sNotifier6);
-		pMap->Put(pKey1, OMalloc<CTestObject>(&sNotifier1));
-		pMap->Put(pKey2, OMalloc<CTestObject>(&sNotifier2));
-		pMap->Put(pKey3, OMalloc<CTestObject>(&sNotifier3));
+		pKey1 = OPNMalloc<CTestObject>("shnork", &sNotifier4);
+		pKey2 = OPNMalloc<CTestObject>("shnerp", &sNotifier5);
+		pKey3 = OPNMalloc<CTestObject>("booger", &sNotifier6);
+		pMap->Put(pKey1, OPMalloc<CTestObject>(&sNotifier1));
+		pMap->Put(pKey2, OPMalloc<CTestObject>(&sNotifier2));
+		pMap->Put(pKey3, OPMalloc<CTestObject>(&sNotifier3));
 
 		AssertSize(3, pMap->NumElements());
 		AssertSize(9, gcObjects.NumMemoryIndexes());
@@ -100,12 +100,12 @@ void TestMapObjectDetachInHeap(void)
 		Ptr<CMapObject>				pMap;
 
 		pRoot = ORoot();
-		pMap = OMalloc<CMapObject>();
+		pMap = OPMalloc<CMapObject>();
 		pRoot->Add(pMap);
 
-		pMap->Put(ONMalloc<CTestObject>("shnork", &sNotifier4), OMalloc<CTestObject>(&sNotifier1));
-		pMap->Put(ONMalloc<CTestObject>("shnerp", &sNotifier5), OMalloc<CTestObject>(&sNotifier2));
-		pMap->Put(ONMalloc<CTestObject>("booger", &sNotifier6), OMalloc<CTestObject>(&sNotifier3));
+		pMap->Put(OPNMalloc<CTestObject>("shnork", &sNotifier4), OPMalloc<CTestObject>(&sNotifier1));
+		pMap->Put(OPNMalloc<CTestObject>("shnerp", &sNotifier5), OPMalloc<CTestObject>(&sNotifier2));
+		pMap->Put(OPNMalloc<CTestObject>("booger", &sNotifier6), OPMalloc<CTestObject>(&sNotifier3));
 		AssertFalse(sNotifier1.bFreed);
 		AssertFalse(sNotifier2.bFreed);
 		AssertFalse(sNotifier3.bFreed);
@@ -149,9 +149,9 @@ void TestMapObjectKillOnStack(void)
 		CMapObject					cMap;
 
 		cMap.Init();
-		cMap.Put(ONMalloc<CTestObject>("shnork", &sNotifier4), OMalloc<CTestObject>(&sNotifier1));
-		cMap.Put(ONMalloc<CTestObject>("shnerp", &sNotifier5), OMalloc<CTestObject>(&sNotifier2));
-		cMap.Put(ONMalloc<CTestObject>("booger", &sNotifier6), OMalloc<CTestObject>(&sNotifier3));
+		cMap.Put(OPNMalloc<CTestObject>("shnork", &sNotifier4), OPMalloc<CTestObject>(&sNotifier1));
+		cMap.Put(OPNMalloc<CTestObject>("shnerp", &sNotifier5), OPMalloc<CTestObject>(&sNotifier2));
+		cMap.Put(OPNMalloc<CTestObject>("booger", &sNotifier6), OPMalloc<CTestObject>(&sNotifier3));
 		AssertFalse(sNotifier1.bFreed);
 		AssertFalse(sNotifier2.bFreed);
 		AssertFalse(sNotifier3.bFreed);
@@ -183,8 +183,8 @@ CMapEntry TestMapObjectReturnMapEntry(STestObjectFreedNotifier* psNotifier3, STe
 	Ptr<CTestObject>	pValue3;
 	Ptr<CTestObject>	pKey1;
 
-	pValue3 = OMalloc<CTestObject>(psNotifier3);
-	pKey1 = ONMalloc<CTestObject>("shnork", psNotifier4);
+	pValue3 = OPMalloc<CTestObject>(psNotifier3);
+	pKey1 = OPNMalloc<CTestObject>("shnork", psNotifier4);
 
 	cEntry2.Init(pKey1, pValue3);
 	AssertTrue(cEntry2.ValidatePointersEmbedded());
@@ -255,17 +255,17 @@ void TestMapObjectIterate(void)
 		const char*					szName;
 
 		pRoot = ORoot();
-		pMap = OMalloc<CMapObject>();
+		pMap = OPMalloc<CMapObject>();
 		pRoot->Add(pMap);
 
-		pValue3 = OMalloc<CTestObject>(&sNotifier1);
-		pValue2 = OMalloc<CTestObject>(&sNotifier2);
-		pValue1 = OMalloc<CTestObject>(&sNotifier3);
-		pKey1 = ONMalloc<CTestObject>("shnork", &sNotifier4);
-		pKey2 = ONMalloc<CTestObject>("shniqu", &sNotifier5);
-		pKey3 = ONMalloc<CTestObject>("shnerp", &sNotifier6);
-		pKey4 = ONMalloc<CTestObject>("booger", &sNotifier7);
-		pKey5 = ONMalloc<CTestObject>("bozzul", &sNotifier8);
+		pValue3 = OPMalloc<CTestObject>(&sNotifier1);
+		pValue2 = OPMalloc<CTestObject>(&sNotifier2);
+		pValue1 = OPMalloc<CTestObject>(&sNotifier3);
+		pKey1 = OPNMalloc<CTestObject>("shnork", &sNotifier4);
+		pKey2 = OPNMalloc<CTestObject>("shniqu", &sNotifier5);
+		pKey3 = OPNMalloc<CTestObject>("shnerp", &sNotifier6);
+		pKey4 = OPNMalloc<CTestObject>("booger", &sNotifier7);
+		pKey5 = OPNMalloc<CTestObject>("bozzul", &sNotifier8);
 		pMap->Put(pKey1, pValue3);
 		pMap->Put(pKey2, Null<CObject>());
 		pMap->Put(pKey3, pValue2);
@@ -344,15 +344,15 @@ void TestMapObjectRemove(void)
 		Ptr<CTestObject>			pValue3;
 
 		pRoot = ORoot();
-		pMap = OMalloc<CMapObject>();
+		pMap = OPMalloc<CMapObject>();
 		pRoot->Add(pMap);
 
-		pKey1 = ONMalloc<CTestObject>("shnork", &sNotifier4);
-		pKey2 = ONMalloc<CTestObject>("shnerp", &sNotifier5);
-		pKey3 = ONMalloc<CTestObject>("booger", &sNotifier6);
-		pMap->Put(pKey1, OMalloc<CTestObject>(&sNotifier3));
-		pMap->Put(pKey2, OMalloc<CTestObject>(&sNotifier2));
-		pMap->Put(pKey3, OMalloc<CTestObject>(&sNotifier1));
+		pKey1 = OPNMalloc<CTestObject>("shnork", &sNotifier4);
+		pKey2 = OPNMalloc<CTestObject>("shnerp", &sNotifier5);
+		pKey3 = OPNMalloc<CTestObject>("booger", &sNotifier6);
+		pMap->Put(pKey1, OPMalloc<CTestObject>(&sNotifier3));
+		pMap->Put(pKey2, OPMalloc<CTestObject>(&sNotifier2));
+		pMap->Put(pKey3, OPMalloc<CTestObject>(&sNotifier1));
 
 		AssertSize(3, pMap->NumElements());
 		AssertSize(9, gcObjects.NumMemoryIndexes());
@@ -410,9 +410,9 @@ void TestMapObjectDetachOnStack(void)
 			CMapObject			cMap;
 
 			cMap.Init();
-			cMap.Put(ONMalloc<CTestObject>("shnork", &sNotifier4), OMalloc<CTestObject>(&sNotifier1));
-			cMap.Put(ONMalloc<CTestObject>("shnerp", &sNotifier5), OMalloc<CTestObject>(&sNotifier2));
-			cMap.Put(ONMalloc<CTestObject>("booger", &sNotifier6), OMalloc<CTestObject>(&sNotifier3));
+			cMap.Put(OPNMalloc<CTestObject>("shnork", &sNotifier4), OPMalloc<CTestObject>(&sNotifier1));
+			cMap.Put(OPNMalloc<CTestObject>("shnerp", &sNotifier5), OPMalloc<CTestObject>(&sNotifier2));
+			cMap.Put(OPNMalloc<CTestObject>("booger", &sNotifier6), OPMalloc<CTestObject>(&sNotifier3));
 			AssertFalse(sNotifier1.bFreed);
 			AssertFalse(sNotifier2.bFreed);
 			AssertFalse(sNotifier3.bFreed);
@@ -474,17 +474,17 @@ void TestMapObjectGetPointerTos(void)
 		CArrayEmbeddedObjectPtr		apcTos;
 
 		pRoot = ORoot();
-		pMap = OMalloc<CMapObject>();
+		pMap = OPMalloc<CMapObject>();
 		pRoot->Add(pMap);
 
-		pValue3 = OMalloc<CTestObject>(&sNotifier1);
-		pValue2 = OMalloc<CTestObject>(&sNotifier2);
-		pValue1 = OMalloc<CTestObject>(&sNotifier3);
-		pKey1 = ONMalloc<CTestObject>("shnork", &sNotifier4);
-		pKey2 = ONMalloc<CTestObject>("shniqu", &sNotifier5);
-		pKey3 = ONMalloc<CTestObject>("shnerp", &sNotifier6);
-		pKey4 = ONMalloc<CTestObject>("booger", &sNotifier7);
-		pKey5 = ONMalloc<CTestObject>("bozzul", &sNotifier8);
+		pValue3 = OPMalloc<CTestObject>(&sNotifier1);
+		pValue2 = OPMalloc<CTestObject>(&sNotifier2);
+		pValue1 = OPMalloc<CTestObject>(&sNotifier3);
+		pKey1 = OPNMalloc<CTestObject>("shnork", &sNotifier4);
+		pKey2 = OPNMalloc<CTestObject>("shniqu", &sNotifier5);
+		pKey3 = OPNMalloc<CTestObject>("shnerp", &sNotifier6);
+		pKey4 = OPNMalloc<CTestObject>("booger", &sNotifier7);
+		pKey5 = OPNMalloc<CTestObject>("bozzul", &sNotifier8);
 
 		pMap->Put(pKey1, pValue3);
 		pMap->Put(pKey2, Null<CObject>());
@@ -542,15 +542,15 @@ void TestMapObjectPointerFromsHeap(void)
 		Ptr<CTestObject>			pValue3;
 
 		pRoot = ORoot();
-		pMap = OMalloc<CMapObject>();
+		pMap = OPMalloc<CMapObject>();
 		pRoot->Add(pMap);
 
-		pValue3 = OMalloc<CTestObject>(&sNotifier1);
-		pValue2 = OMalloc<CTestObject>(&sNotifier2);
-		pValue1 = OMalloc<CTestObject>(&sNotifier3);
-		pKey1 = ONMalloc<CTestObject>("shnork", &sNotifier4);
-		pKey2 = ONMalloc<CTestObject>("shnerp", &sNotifier5);
-		pKey3 = ONMalloc<CTestObject>("booger", &sNotifier6);
+		pValue3 = OPMalloc<CTestObject>(&sNotifier1);
+		pValue2 = OPMalloc<CTestObject>(&sNotifier2);
+		pValue1 = OPMalloc<CTestObject>(&sNotifier3);
+		pKey1 = OPNMalloc<CTestObject>("shnork", &sNotifier4);
+		pKey2 = OPNMalloc<CTestObject>("shnerp", &sNotifier5);
+		pKey3 = OPNMalloc<CTestObject>("booger", &sNotifier6);
 		pMap->Put(pKey1, pValue1);
 		pMap->Put(pKey2, pValue2);
 		pMap->Put(pKey3, pValue3);
@@ -580,7 +580,7 @@ void TestMapObjectPointerFromsHeap(void)
 		AssertSize(0, pKey3->NumHeapFroms());
 		AssertSize(0, pMap->NumElements());
 
-		pKey4 = ONMalloc<CTestObject>("abcde", &sNotifier7);
+		pKey4 = OPNMalloc<CTestObject>("abcde", &sNotifier7);
 		pMap->Put(pKey4, pValue1);
 		AssertSize(1, pValue1->NumHeapFroms());
 		AssertSize(0, pValue2->NumHeapFroms());
@@ -588,7 +588,7 @@ void TestMapObjectPointerFromsHeap(void)
 		AssertSize(1, pKey4->NumHeapFroms());
 		AssertSize(1, pMap->NumElements());
 
-		pKey5 = ONMalloc<CTestObject>("abcdf", &sNotifier8);
+		pKey5 = OPNMalloc<CTestObject>("abcdf", &sNotifier8);
 		pMap->Put(pKey5, pValue1);
 		AssertSize(2, pValue1->NumHeapFroms());
 		AssertSize(0, pValue2->NumHeapFroms());
@@ -648,12 +648,12 @@ void TestMapObjectPointerFromsStack(void)
 		SStackPointer*				psStack;
 
 		cMap.Init();
-		pValue3 = OMalloc<CTestObject>(&sNotifier1);
-		pValue2 = OMalloc<CTestObject>(&sNotifier2);
-		pValue1 = OMalloc<CTestObject>(&sNotifier3);
-		pKey1 = ONMalloc<CTestObject>("shnork", &sNotifier4);
-		pKey2 = ONMalloc<CTestObject>("shnerp", &sNotifier5);
-		pKey3 = ONMalloc<CTestObject>("booger", &sNotifier6);
+		pValue3 = OPMalloc<CTestObject>(&sNotifier1);
+		pValue2 = OPMalloc<CTestObject>(&sNotifier2);
+		pValue1 = OPMalloc<CTestObject>(&sNotifier3);
+		pKey1 = OPNMalloc<CTestObject>("shnork", &sNotifier4);
+		pKey2 = OPNMalloc<CTestObject>("shnerp", &sNotifier5);
+		pKey3 = OPNMalloc<CTestObject>("booger", &sNotifier6);
 		cMap.Put(pKey1, pValue1);
 		cMap.Put(pKey2, pValue2);
 		cMap.Put(pKey3, pValue3);
@@ -692,7 +692,7 @@ void TestMapObjectPointerFromsStack(void)
 		AssertSize(1, pKey3->NumStackFroms());
 		AssertSize(0, cMap.NumElements());
 
-		pKey4 = ONMalloc<CTestObject>("abcde", &sNotifier7);
+		pKey4 = OPNMalloc<CTestObject>("abcde", &sNotifier7);
 		cMap.Put(pKey4, pValue1);
 		AssertSize(2, pValue1->NumStackFroms());
 		AssertSize(1, pValue2->NumStackFroms());
@@ -700,7 +700,7 @@ void TestMapObjectPointerFromsStack(void)
 		AssertSize(2, pKey4->NumStackFroms());
 		AssertSize(1, cMap.NumElements());
 
-		pKey5 = ONMalloc<CTestObject>("abcdf", &sNotifier8);
+		pKey5 = OPNMalloc<CTestObject>("abcdf", &sNotifier8);
 		cMap.Put(pKey5, pValue1);
 		AssertSize(3, pValue1->NumStackFroms());
 		AssertSize(1, pValue2->NumStackFroms());
@@ -750,12 +750,12 @@ void TestMapObjectPutOverwrite(void)
 		bool						bResult;
 
 		pRoot = ORoot();
-		pMap = OMalloc<CMapObject>();
+		pMap = OPMalloc<CMapObject>();
 		pRoot->Add(pMap);
 
-		pKey1 = ONMalloc<CTestObject>("1", &sNotifier3);
-		pValue2 = OMalloc<CTestObject>(&sNotifier2);
-		pValue1 = OMalloc<CTestObject>(&sNotifier1);
+		pKey1 = OPNMalloc<CTestObject>("1", &sNotifier3);
+		pValue2 = OPMalloc<CTestObject>(&sNotifier2);
+		pValue1 = OPMalloc<CTestObject>(&sNotifier1);
 		bResult = pMap->Put(pKey1, pValue2);
 		gcObjects.ValidateObjectsConsistency();
 		AssertTrue(bResult);
@@ -795,12 +795,12 @@ void TestMapObjectPutSameKeyAgain(void)
 		Ptr<CTestObject>			pValue1;
 		Ptr<CTestObject>			pValue2;
 
-		pMap = OMalloc<CMapObject>();
+		pMap = OPMalloc<CMapObject>();
 		ORoot()->Add(pMap);
 
-		pKey = OMalloc<CTestObject>(&sKeyNotifier);
-		pValue1 = OMalloc<CTestObject>(&sValue1Notifier);
-		pValue2 = OMalloc<CTestObject>(&sValue2Notifier);
+		pKey = OPMalloc<CTestObject>(&sKeyNotifier);
+		pValue1 = OPMalloc<CTestObject>(&sValue1Notifier);
+		pValue2 = OPMalloc<CTestObject>(&sValue2Notifier);
 
 		AssertTrue(pMap->Put(pKey, pValue1));
 		AssertTrue(pMap->Put(pKey, pValue2));
@@ -850,10 +850,10 @@ void TestMapObjectPutSameValueFromItsOwnPointer(void)
 		Ptr<CTestObject>			pValue;
 		CTestObject*				pcValue;
 
-		pMap = OMalloc<CMapObject>();
+		pMap = OPMalloc<CMapObject>();
 		ORoot()->Add(pMap);
-		pKey = OMalloc<CTestObject>(&sKeyNotifier);
-		pValue = OMalloc<CTestObject>(&sValueNotifier);
+		pKey = OPMalloc<CTestObject>(&sKeyNotifier);
+		pValue = OPMalloc<CTestObject>(&sValueNotifier);
 		pValue->mpTest = pValue;
 		AssertTrue(pMap->Put(pKey, pValue));
 		pcValue = &pValue;
@@ -903,14 +903,14 @@ void TestMapObjectExternalSerialisation()
 		CExternalObjectDeserialiser		cDeserialiser;
 		CChunkFileSystemObjectReader 	cReader;
 
-		pObject = OMalloc<CTestObject>();
-		pContainer2 = OMalloc<CPointerContainer>(pObject);
-		pContainer1 = OMalloc<CPointerContainer>(pContainer2);
-		pContainer3 = OMalloc<CPointerContainer>(Null());
-		pMapObject = ONMalloc<CMapObject>("Orbis");
-		pMapObject->Put(OMalloc<CString>("Hun"), pContainer1);
-		pMapObject->Put(OMalloc<CString>("Koya"), pContainer2);
-		pMapObject->Put(OMalloc<CString>("Tokka"), pContainer3);
+		pObject = OPMalloc<CTestObject>();
+		pContainer2 = OPMalloc<CPointerContainer>(pObject);
+		pContainer1 = OPMalloc<CPointerContainer>(pContainer2);
+		pContainer3 = OPMalloc<CPointerContainer>(Null());
+		pMapObject = OPNMalloc<CMapObject>("Orbis");
+		pMapObject->Put(OPMalloc<CString>("Hun"), pContainer1);
+		pMapObject->Put(OPMalloc<CString>("Koya"), pContainer2);
+		pMapObject->Put(OPMalloc<CString>("Tokka"), pContainer3);
 
 		AssertLong(8, gcObjects.NumMemoryIndexes());
 		AssertSize(3, pMapObject->NumElements());
@@ -1090,24 +1090,24 @@ void TestMapObjectMorphInto(void)
 		size						uiRemapped;
 
 		pRoot = ORoot();
-		pMap1 = OMalloc<CMapObject>();
+		pMap1 = OPMalloc<CMapObject>();
 		pRoot->Add(pMap1);
 
-		pValue1 = OMalloc<CTestObject>(&sNotifier1);
-		pValue2 = OMalloc<CTestTriPointerObject>(&sNotifier2);
-		pValue3 = OMalloc<CTestObject>(&sNotifier3);
-		pValue4 = OMalloc<CTestTriPointerObject>(&sNotifier4);
-		pKey1 = ONMalloc<CTestObject>("1", &sNotifier5);
-		pKey2 = ONMalloc<CTestObject>("2", &sNotifier6);
+		pValue1 = OPMalloc<CTestObject>(&sNotifier1);
+		pValue2 = OPMalloc<CTestTriPointerObject>(&sNotifier2);
+		pValue3 = OPMalloc<CTestObject>(&sNotifier3);
+		pValue4 = OPMalloc<CTestTriPointerObject>(&sNotifier4);
+		pKey1 = OPNMalloc<CTestObject>("1", &sNotifier5);
+		pKey2 = OPNMalloc<CTestObject>("2", &sNotifier6);
 		bResult = pMap1->Put(pKey1, pValue1);
 		AssertTrue(bResult);
 		bResult = pMap1->Put(pKey2, pValue2);
 		
 		CMapObject		cMap2;
 
-		pKey3 = ONMalloc<CTestObject>("3", &sNotifier7);
-		pKey4 = ONMalloc<CTestObject>("4", &sNotifier8);
-		pKey5 = ONMalloc<CTestObject>("5", &sNotifier9);
+		pKey3 = OPNMalloc<CTestObject>("3", &sNotifier7);
+		pKey4 = OPNMalloc<CTestObject>("4", &sNotifier8);
+		pKey5 = OPNMalloc<CTestObject>("5", &sNotifier9);
 
 		cMap2.Init();
 		cMap2.Put(pKey3, pValue2);
@@ -1122,7 +1122,7 @@ void TestMapObjectMorphInto(void)
 		Ptr<CTestObjectWithFields>	pValue5;
 		CPointer					pPtr;
 
-		pValue5 = OMalloc<CTestObjectWithFields>();
+		pValue5 = OPMalloc<CTestObjectWithFields>();
 
 		AssertFalse(sNotifier2.bFreed);
 		uiRemapped = pValue2.MorphInto(&pValue5);
@@ -1185,7 +1185,7 @@ void TestMapObjectInternalSerialisation(size uiNumMapItems)
 		CMapEntry					cEntry;
 
 		pRoot = ORoot();
-		pMap = ONMalloc<CMapObject>("Map");
+		pMap = OPNMalloc<CMapObject>("Map");
 		pRoot->Add(pMap);
 
 		gcObjects.DisableValidation();
@@ -1197,17 +1197,17 @@ void TestMapObjectInternalSerialisation(size uiNumMapItems)
 			{
 				pValue3 = pValue2;
 				pValue2 = pValue1;
-				pValue1 = OMalloc<CTestObject>();
+				pValue1 = OPMalloc<CTestObject>();
 			}
 			else
 			{
-				pValue5 = OMalloc<CTestTriPointerObject>();
+				pValue5 = OPMalloc<CTestTriPointerObject>();
 				pValue5->mpObject1 = pValue1;
 				pValue5->mpObject2 = pValue2;
 				pValue5->mpObject2 = pValue3;
 
 			}
-			pKey = ONMalloc<CTestObject>(SizeToString(ui));
+			pKey = OPNMalloc<CTestObject>(SizeToString(ui));
 			bResult = pMap->Put(pKey, pValue1);
 			if (!bResult)
 			{
@@ -1346,10 +1346,10 @@ void TestMapObjectEmbeddedOnHeapKill(void)
 		Ptr<CTestObject>			pKey1;
 		Ptr<CTestObject>			pKey2;
 
-		pEmbedded = OMalloc<CTestEmbeddedMap>(&sFreedNotifier1);
-		pTest = OMalloc<CTestObject>(&sFreedNotifier2);
-		pKey1 = OMalloc<CTestObject>(&sFreedNotifier3);
-		pKey2 = OMalloc<CTestObject>(&sFreedNotifier4);
+		pEmbedded = OPMalloc<CTestEmbeddedMap>(&sFreedNotifier1);
+		pTest = OPMalloc<CTestObject>(&sFreedNotifier2);
+		pKey1 = OPMalloc<CTestObject>(&sFreedNotifier3);
+		pKey2 = OPMalloc<CTestObject>(&sFreedNotifier4);
 		pEmbedded->mcMap.Put(pKey1, pTest);
 		pEmbedded->mcMap.Put(pKey2, pTest);
 
@@ -1392,9 +1392,9 @@ void TestMapObjectEmbeddedOnStackKill(void)
 		Ptr<CTestObject>		pKey2;
 
 		cEmbedded.Init(&sFreedNotifier1);
-		pTest = OMalloc<CTestObject>(&sFreedNotifier2);
-		pKey1 = OMalloc<CTestObject>(&sFreedNotifier3);
-		pKey2 = OMalloc<CTestObject>(&sFreedNotifier4);
+		pTest = OPMalloc<CTestObject>(&sFreedNotifier2);
+		pKey1 = OPMalloc<CTestObject>(&sFreedNotifier3);
+		pKey2 = OPMalloc<CTestObject>(&sFreedNotifier4);
 		cEmbedded.mcMap.Put(pKey1, pTest);
 		cEmbedded.mcMap.Put(pKey2, pTest);
 
@@ -1438,11 +1438,11 @@ void TestMapObjectEmbeddedInObjectsKill(void)
 	Ptr<CRoot>					pRoot;
 
 	pRoot = ORoot();
-	pEmbedded = OMalloc<CTestEmbeddedMap>(&sFreedNotifier1);
+	pEmbedded = OPMalloc<CTestEmbeddedMap>(&sFreedNotifier1);
 	pRoot->Add(pEmbedded);
-	pTest = OMalloc<CTestObject>(&sFreedNotifier2);
-	pKey1 = OMalloc<CTestObject>(&sFreedNotifier3);
-	pKey2 = OMalloc<CTestObject>(&sFreedNotifier4);
+	pTest = OPMalloc<CTestObject>(&sFreedNotifier2);
+	pKey1 = OPMalloc<CTestObject>(&sFreedNotifier3);
+	pKey2 = OPMalloc<CTestObject>(&sFreedNotifier4);
 	pEmbedded->mcMap.Put(pKey1, pTest);
 	pEmbedded->mcMap.Put(pKey2, pTest);
 
@@ -1486,10 +1486,10 @@ void TestMapObjectOnStackKillContained(void)
 		Ptr<CTestObject>	pValue2;
 
 		cMap.Init();
-		pKey1 = OMalloc<CTestObject>(&sNotifierKey1);
-		pValue1 = OMalloc<CTestObject>(&sNotifierValue1);
-		pKey2 = OMalloc<CTestObject>(&sNotifierKey2);
-		pValue2 = OMalloc<CTestObject>(&sNotifierValue2);
+		pKey1 = OPMalloc<CTestObject>(&sNotifierKey1);
+		pValue1 = OPMalloc<CTestObject>(&sNotifierValue1);
+		pKey2 = OPMalloc<CTestObject>(&sNotifierKey2);
+		pValue2 = OPMalloc<CTestObject>(&sNotifierValue2);
 		cMap.Put(pKey1, pValue1);
 		cMap.Put(pKey2, pValue2);
 		AssertSize(2, cMap.NumElements());
@@ -1543,13 +1543,13 @@ void TestMapObjectKillAllWithNull(void)
 		Ptr<CTestObject>	pNull;
 
 		pRoot = ORoot();
-		pMap = OMalloc<CMapObject>();
+		pMap = OPMalloc<CMapObject>();
 		pRoot->Add(pMap);
 
-		pKey = OMalloc<CTestObject>(&sNotifierKey1);
-		pValue = OMalloc<CTestObject>(&sNotifierValue1);
+		pKey = OPMalloc<CTestObject>(&sNotifierKey1);
+		pValue = OPMalloc<CTestObject>(&sNotifierValue1);
 		pMap->Put(pKey, pValue);
-		pKey = OMalloc<CTestObject>(&sNotifierKey2);
+		pKey = OPMalloc<CTestObject>(&sNotifierKey2);
 		pMap->Put(pKey, pNull);
 		pKey = NULL;
 		pValue = NULL;
@@ -1597,16 +1597,16 @@ void TestMapObjectKillContainedHeap(void)
 		Ptr<CTestObject>	pBoth;
 
 		pRoot = ORoot();
-		pMap = OMalloc<CMapObject>();
+		pMap = OPMalloc<CMapObject>();
 		pRoot->Add(pMap);
 
-		pKey1 = OMalloc<CTestObject>(&sNotifierKey1);
-		pValue1 = OMalloc<CTestObject>(&sNotifierValue1);
-		pKey2 = OMalloc<CTestObject>(&sNotifierKey2);
-		pValue2 = OMalloc<CTestObject>(&sNotifierValue2);
-		pKey3 = OMalloc<CTestObject>(&sNotifierKey3);
-		pValue3 = OMalloc<CTestObject>(&sNotifierValue3);
-		pBoth = OMalloc<CTestObject>(&sNotifierBoth);
+		pKey1 = OPMalloc<CTestObject>(&sNotifierKey1);
+		pValue1 = OPMalloc<CTestObject>(&sNotifierValue1);
+		pKey2 = OPMalloc<CTestObject>(&sNotifierKey2);
+		pValue2 = OPMalloc<CTestObject>(&sNotifierValue2);
+		pKey3 = OPMalloc<CTestObject>(&sNotifierKey3);
+		pValue3 = OPMalloc<CTestObject>(&sNotifierValue3);
+		pBoth = OPMalloc<CTestObject>(&sNotifierBoth);
 
 		pMap->Put(pKey1, pValue1);
 		pMap->Put(pKey2, pValue2);
@@ -1672,22 +1672,22 @@ void TestMapObjectMemberLocations(void)
 
 		ORoot();
 		uiRootOnly = gcObjects.NumMemoryIndexes();
-		pMap = OMalloc<CMapObject>();
+		pMap = OPMalloc<CMapObject>();
 		ORoot()->Add(pMap);
-		pShared = OMalloc<CTestObject>();
+		pShared = OPMalloc<CTestObject>();
 		for (i = 0; i < 100; i++)
 		{
-			pKey = OMalloc<CTestObject>();
+			pKey = OPMalloc<CTestObject>();
 			if (i < 3)
 			{
 				pMap->Put(pKey, pShared);
 			}
 			else
 			{
-				pMap->Put(pKey, OMalloc<CTestObject>());
+				pMap->Put(pKey, OPMalloc<CTestObject>());
 			}
 		}
-		pSelf = OMalloc<CTestObject>();
+		pSelf = OPMalloc<CTestObject>();
 		pMap->Put(pSelf, pSelf);
 		pcShared = pShared.BaseObject();
 		pcKey = pKey.BaseObject();
@@ -1714,9 +1714,9 @@ void TestMapObjectMemberLocations(void)
 		ValidateObjectsCapturingErrors(szErrors, sizeof(szErrors));
 		AssertString("", szErrors);
 
-		pKey = OMalloc<CTestObject>();
-		pMap->Put(pKey, OMalloc<CTestObject>());
-		pMap->Put(pKey, OMalloc<CTestObject>());
+		pKey = OPMalloc<CTestObject>();
+		pMap->Put(pKey, OPMalloc<CTestObject>());
+		pMap->Put(pKey, OPMalloc<CTestObject>());
 		ValidateObjectsCapturingErrors(szErrors, sizeof(szErrors));
 		AssertString("", szErrors);
 		AssertTrue(pMap->Remove(pKey));
@@ -1759,16 +1759,16 @@ void TestMapObjectMemberLocationsReplacedNamed(void)
 		Ptr<CTestNamedObject>	pSelf;
 		Ptr<CTestNamedObject>	pReplaced;
 
-		pMap = OMalloc<CMapObject>();
+		pMap = OPMalloc<CMapObject>();
 		ORoot()->Add(pMap);
 		for (i = 0; i < 100; i++)
 		{
-			pMap->Put(OMalloc<CTestObject>(), OMalloc<CTestObject>());
+			pMap->Put(OPMalloc<CTestObject>(), OPMalloc<CTestObject>());
 		}
-		pValue = OMalloc<CTestObject>();
-		pNamedKey = ONMalloc<CTestNamedObject>("Key", 1);
-		pSelf = ONMalloc<CTestNamedObject>("Self", 1);
-		pKey = OMalloc<CTestObject>();
+		pValue = OPMalloc<CTestObject>();
+		pNamedKey = OPNMalloc<CTestNamedObject>("Key", 1);
+		pSelf = OPNMalloc<CTestNamedObject>("Self", 1);
+		pKey = OPMalloc<CTestObject>();
 		pMap->Put(pNamedKey, pValue);
 		pMap->Put(pKey, pNamedKey);
 		pMap->Put(pSelf, pSelf);
@@ -1777,7 +1777,7 @@ void TestMapObjectMemberLocationsReplacedNamed(void)
 		pSelf = NULL;
 
 		//Killing a value makes the map keep where its values are.
-		pValue = OMalloc<CTestObject>();
+		pValue = OPMalloc<CTestObject>();
 		pMap->Put(pKey, pValue);
 		pValue->Kill();
 		pMap->Put(pKey, gcObjects.Get("Key"));
@@ -1830,14 +1830,14 @@ void TestMapObjectRemapSelfEntry(size uiNumEntries)
 		Ptr<CTestObject>			pSelf;
 		Ptr<CTestObject>			pOther;
 
-		pMap = OMalloc<CTestRemapMapObject>();
+		pMap = OPMalloc<CTestRemapMapObject>();
 		ORoot()->Add(pMap);
 		for (i = 0; i < uiNumEntries; i++)
 		{
-			pMap->Put(OMalloc<CTestObject>(), OMalloc<CTestObject>());
+			pMap->Put(OPMalloc<CTestObject>(), OPMalloc<CTestObject>());
 		}
-		pSelf = OMalloc<CTestObject>();
-		pOther = OMalloc<CTestObject>();
+		pSelf = OPMalloc<CTestObject>();
+		pOther = OPMalloc<CTestObject>();
 		pMap->Put(pSelf, pSelf);
 		pcSelf = pSelf.Object();
 		pcOther = pOther.Object();
@@ -1877,10 +1877,10 @@ void TestMapObjectPutReplaces(void)
 		Ptr<CTestObject>	pNull;
 		Ptr<CTestObject>	pFound;
 
-		pMap = OMalloc<CMapObject>();
+		pMap = OPMalloc<CMapObject>();
 		ORoot()->Add(pMap);
-		pKey = OMalloc<CTestObject>();
-		AssertTrue(pMap->Put(pKey, OMalloc<CTestObject>(&sNotifierOne)));
+		pKey = OPMalloc<CTestObject>();
+		AssertTrue(pMap->Put(pKey, OPMalloc<CTestObject>(&sNotifierOne)));
 		gcObjects.ValidateObjectsConsistency();
 
 		AssertTrue(pMap->Put(pKey, pNull));
@@ -1890,7 +1890,7 @@ void TestMapObjectPutReplaces(void)
 		AssertTrue(pFound.IsNull());
 		gcObjects.ValidateObjectsConsistency();
 
-		AssertTrue(pMap->Put(pKey, OMalloc<CTestObject>()));
+		AssertTrue(pMap->Put(pKey, OPMalloc<CTestObject>()));
 		pFound = pMap->Get(pKey);
 		AssertTrue(pFound.IsNotNull());
 		AssertSize(1, pMap->NumElements());
@@ -1919,11 +1919,11 @@ void TestMapObjectConstKeys(void)
 		Ptr<CTestObject>	pFound;
 
 		pRoot = ORoot();
-		pMap = OMalloc<CMapObject>();
+		pMap = OPMalloc<CMapObject>();
 		pRoot->Add(pMap);
-		pKey = OMalloc<CTestObject>();
-		pValue = OMalloc<CTestObject>();
-		pMissing = OMalloc<CTestObject>();
+		pKey = OPMalloc<CTestObject>();
+		pValue = OPMalloc<CTestObject>();
+		pMissing = OPMalloc<CTestObject>();
 		AssertTrue(pMap->Put(pKey, pValue));
 
 		const Ptr<CTestObject>&	pConstKey = pKey;
@@ -1980,19 +1980,19 @@ void TestMapObjectLoadKeepsOrder(size uiNumKeys)
 		Ptr<CTestObject>	pKey;
 		Ptr<CTestObject>	pValue;
 
-		pMap = ONMalloc<CMapObject>("Map");
-		pKeys = ONMalloc<CArrayObject>("Keys");
+		pMap = OPNMalloc<CMapObject>("Map");
+		pKeys = OPNMalloc<CArrayObject>("Keys");
 		ORoot()->Add(pMap);
 		ORoot()->Add(pKeys);
 		for (i = 0; i < uiNumKeys; i++)
 		{
-			pKey = OMalloc<CTestObject>();
+			pKey = OPMalloc<CTestObject>();
 			pKeys->Add(pKey);
 		}
 		for (i = uiNumKeys; i > 0; i--)
 		{
 			pKey = pKeys->Get(i - 1);
-			pValue = OMalloc<CTestObject>();
+			pValue = OPMalloc<CTestObject>();
 			pMap->Put(pKey, pValue);
 		}
 		AssertSize(uiNumKeys, pMap->NumElements());

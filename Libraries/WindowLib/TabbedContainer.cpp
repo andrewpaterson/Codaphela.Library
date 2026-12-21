@@ -56,19 +56,19 @@ void CTabbedContainer::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mpOverflow = NULL;
 	mpOverflowMenu = NULL;
 
-	OMallocHeld<CCanvas>(mpBarBackground, pWindow, OMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_TabBar)));
+	OTMallocHeld<CCanvas>(mpBarBackground, pWindow, OTMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_TabBar)));
 	mpBarBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	OMallocHeld<CGridContainer>(mpBar, pWindow);
+	OTMallocHeld<CGridContainer>(mpBar, pWindow);
 	SetBarFit(false);
-	OMallocHeld<CComponent>(mpFiller, pWindow);
+	OTMallocHeld<CComponent>(mpFiller, pWindow);
 	mpFiller->SetDesiredSize(0, 0);
 
-	OMallocHeld<CCanvas>(mpSeparator, pWindow, OMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_TabSeparator)));
+	OTMallocHeld<CCanvas>(mpSeparator, pWindow, OTMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_TabSeparator)));
 	mpSeparator->SetDesiredSize(-1, 1);
 	mpSeparator->SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	OMallocHeld<CFillContainer>(mpPage, pWindow);
+	OTMallocHeld<CFillContainer>(mpPage, pWindow);
 	mpPage->SetAlignment(CSH_Stretch, CSV_Stretch);
 
 	PlaceTabs();
@@ -247,7 +247,7 @@ Ptr<CTabComponent> CTabbedContainer::InsertTab(size uiIndex, const char* szName,
 {
 	Ptr<CTabComponent>	pTab;
 
-	pTab = OMalloc<CTabComponent>(mpWindow, mpTheme, Ptr<CTabbedContainer>(this), szName, pIcon, bClosable);
+	pTab = OTMalloc<CTabComponent>(mpWindow, mpTheme, Ptr<CTabbedContainer>(this), szName, pIcon, bClosable);
 	if (uiIndex > maTabs.NumElements())
 	{
 		uiIndex = maTabs.NumElements();
@@ -494,10 +494,10 @@ void CTabbedContainer::SetOverflowMenu(bool bOverflow)
 	if (bOverflow)
 	{
 		mpWindow->GetColourFormat(&cFormat);
-		OMallocHeld<CIconComponent>(mpOverflow, mpWindow, CJewelImageGenerator::CreateDownChevron(mpTheme->GetColour(TC_Caret), &cFormat), 24, -1);
+		OTMallocHeld<CIconComponent>(mpOverflow, mpWindow, CJewelImageGenerator::CreateDownChevron(mpTheme->GetColour(TC_Caret), &cFormat), 24, -1);
 		mpOverflow->SetCanGetFocus(true);
 		mpOverflow->AddInputAction(CIC_ActivateComponent, this, &CTabbedContainer::OverflowPressed);
-		OMallocHeld<CMenuContainer>(mpOverflowMenu, mpWindow, mpTheme);
+		OTMallocHeld<CMenuContainer>(mpOverflowMenu, mpWindow, mpTheme);
 		mpOverflowMenu->GetItemClickEvent()->Add(this, &CTabbedContainer::OverflowItemClicked);
 	}
 	else

@@ -96,11 +96,11 @@ void CRichView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFontFa
 
 	mpBack = MakeFill(msColours.sBackground, -1, -1);
 	AddComponent(mpBack);
-	OMallocHeld<CGridContainer>(mpBody, pWindow);
+	OTMallocHeld<CGridContainer>(mpBody, pWindow);
 	mpBody->SetAlignment(CSH_Stretch, CSV_Top);
 	mpBody->SetInsets(RICH_VIEW_MARGIN, RICH_VIEW_MARGIN, RICH_VIEW_MARGIN, RICH_VIEW_MARGIN);
 	mpBody->SetSizedByContent(true);
-	OMallocHeld<CScrollPane>(mpScrollPane, pWindow, pTheme);
+	OTMallocHeld<CScrollPane>(mpScrollPane, pWindow, pTheme);
 	mpScrollPane->SetContent(mpBody);
 	mpScrollPane->SetPolicy(SBO_Horizontal, SPP_Never);  //The text wraps to the view's width; a code block scrolls sideways itself.
 	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
@@ -191,7 +191,7 @@ size CRichView::NumBuilds(void) const { return muiBuilds; }
 void CRichView::SetColours(SRichViewColours* psColours)
 {
 	msColours = *psColours;
-	mpBack->SetCanvasDraw(OMalloc<CClearCanvasDraw>(msColours.sBackground));
+	mpBack->SetCanvasDraw(OTMalloc<CClearCanvasDraw>(msColours.sBackground));
 	Rebuild();
 }
 
@@ -270,7 +270,7 @@ void CRichView::Rebuild(void)
 			{
 				continue;
 			}
-			pGap = OMalloc<CFillContainer>(mpWindow);
+			pGap = OTMalloc<CFillContainer>(mpWindow);
 			pGap->SetAlignment(CSH_Stretch, CSV_Top);
 			pGap->SetInsets((pcBlock->eKind == RBK_Heading) && (i > 0) ? RICH_VIEW_GAP : 0, 0, RICH_VIEW_GAP, 0);
 			pGap->AddComponent(pComponent);
@@ -393,7 +393,7 @@ Ptr<CGridContainer> CRichView::MakeStack(CRichBlock* pcParent, int32 iDepth)
 	size				i;
 	int					iRow;
 
-	pStack = OMalloc<CGridContainer>(mpWindow);
+	pStack = OTMalloc<CGridContainer>(mpWindow);
 	pStack->SetAlignment(CSH_Stretch, CSV_Top);
 	iRow = 0;
 	for (i = 0; i < pcParent->NumChildren(); i++)
@@ -403,7 +403,7 @@ Ptr<CGridContainer> CRichView::MakeStack(CRichBlock* pcParent, int32 iDepth)
 		{
 			continue;
 		}
-		pGap = OMalloc<CFillContainer>(mpWindow);
+		pGap = OTMalloc<CFillContainer>(mpWindow);
 		pGap->SetAlignment(CSH_Stretch, CSV_Top);
 		pGap->SetInsets(0, 0, (i + 1 < pcParent->NumChildren()) ? RICH_VIEW_GAP / 2 : 0, 0);
 		pGap->AddComponent(pComponent);
@@ -429,7 +429,7 @@ Ptr<CTextArea> CRichView::MakeText(CRichBlock* pcBlock, STextStyle* psStyle, boo
 	size				i;
 	bool				bLinks;
 
-	pArea = OMalloc<CTextArea>(mpWindow, mpTheme, mpFamily, pcBlock->szText.Text());
+	pArea = OTMalloc<CTextArea>(mpWindow, mpTheme, mpFamily, pcBlock->szText.Text());
 	pArea->SetStyle(psStyle);
 	pArea->SetWordWrap(bWrap);
 	pArea->SetEditable(false);
@@ -511,7 +511,7 @@ Ptr<CComponent> CRichView::MakeList(CRichBlock* pcBlock, int32 iDepth)
 	size				i;
 	int					iRow;
 
-	pGrid = OMalloc<CGridContainer>(mpWindow);
+	pGrid = OTMalloc<CGridContainer>(mpWindow);
 	pGrid->SetAlignment(CSH_Stretch, CSV_Top);
 	iRow = 0;
 	for (i = 0; i < pcBlock->NumChildren(); i++)
@@ -527,7 +527,7 @@ Ptr<CComponent> CRichView::MakeList(CRichBlock* pcBlock, int32 iDepth)
 		{
 			szMarker.Append((iDepth % 2) == 0 ? ChooseSymbol("\xE2\x80\xA2", "*") : ChooseSymbol("\xE2\x97\xA6", "-"));
 		}
-		pMarker = OMalloc<CTextArea>(mpWindow, mpTheme, mpFamily, szMarker.Text());
+		pMarker = OTMalloc<CTextArea>(mpWindow, mpTheme, mpFamily, szMarker.Text());
 		szMarker.Kill();
 		pMarker->SetColour(msColours.sText);
 		pMarker->SetEditable(false);
@@ -612,7 +612,7 @@ Ptr<CComponent> CRichView::MakeTable(CRichBlock* pcBlock, int32 iDepth)
 		}
 	}
 
-	pGrid = OMalloc<CGridContainer>(mpWindow);
+	pGrid = OTMalloc<CGridContainer>(mpWindow);
 	//A table of short columns only is as wide as they are, at the left (a grid without weights centres its columns).
 	if (GetColumnWeight(&aiWeights, 0, (int)aiWeights.NumElements()) > 0)
 	{
@@ -631,7 +631,7 @@ Ptr<CComponent> CRichView::MakeTable(CRichBlock* pcBlock, int32 iDepth)
 		{
 			pcCell = pcRow->GetChild(uiCell);
 			iSpan = (pcCell->iLevel > 1) ? pcCell->iLevel : 1;
-			pCell = OMalloc<CFillContainer>(mpWindow);
+			pCell = OTMalloc<CFillContainer>(mpWindow);
 			pCell->SetAlignment(CSH_Stretch, CSV_Stretch);
 			pCell->SetInsets(RICH_VIEW_CELL_PADDING, RICH_VIEW_CELL_PADDING * 2, RICH_VIEW_CELL_PADDING, RICH_VIEW_CELL_PADDING);
 			sStyle.Init(pcRow->bHeader, false, 0.0f, pcRow->bHeader ? msColours.sHeading : msColours.sText);
@@ -696,7 +696,7 @@ Ptr<CComponent> CRichView::MakeCode(CRichBlock* pcBlock)
 	size				i;
 	int32				iHeight;
 
-	pCode = OMalloc<CTextArea>(mpWindow, mpTheme, mpCodeFamily, pcBlock->szText.Text());
+	pCode = OTMalloc<CTextArea>(mpWindow, mpTheme, mpCodeFamily, pcBlock->szText.Text());
 	pCode->SetColour(msColours.sCodeText);
 	pCode->SetEditable(false);
 	pCode->SetTiledText(true);
@@ -712,19 +712,19 @@ Ptr<CComponent> CRichView::MakeCode(CRichBlock* pcBlock)
 	psArea->pcBlock = pcBlock;
 	psArea->bToggle = false;
 
-	pScroll = OMalloc<CScrollPane>(mpWindow, mpTheme);
+	pScroll = OTMalloc<CScrollPane>(mpWindow, mpTheme);
 	pScroll->SetContent(pCode);
 	pScroll->SetPolicy(SBO_Vertical, SPP_Never);
 	iHeight = pCode->GetTextSize().y;
 	pScroll->SetDesiredSize(-1, iHeight);
 	pScroll->SetAlignment(CSH_Stretch, CSV_Top);
 
-	pInside = OMalloc<CFillContainer>(mpWindow);
+	pInside = OTMalloc<CFillContainer>(mpWindow);
 	pInside->SetAlignment(CSH_Stretch, CSV_Top);
 	pInside->SetInsets(RICH_VIEW_PADDING, RICH_VIEW_PADDING, RICH_VIEW_PADDING, RICH_VIEW_PADDING);
 	pInside->AddComponent(pScroll);
 
-	pBox = OMalloc<CFillContainer>(mpWindow);
+	pBox = OTMalloc<CFillContainer>(mpWindow);
 	pBox->SetAlignment(CSH_Stretch, CSV_Top);
 	pBox->AddComponent(MakeFill(msColours.sCodeBackground, -1, -1));
 	pBox->AddComponent(pInside);
@@ -743,7 +743,7 @@ Ptr<CComponent> CRichView::MakeQuote(CRichBlock* pcBlock, int32 iDepth)
 	Ptr<CGridContainer>	pStack;
 	Ptr<CCanvas>		pBar;
 
-	pGrid = OMalloc<CGridContainer>(mpWindow);
+	pGrid = OTMalloc<CGridContainer>(mpWindow);
 	pGrid->SetAlignment(CSH_Stretch, CSV_Top);
 	pBar = MakeFill(msColours.sQuoteBar, RICH_VIEW_BAR, -1);
 	pBar->SetAlignment(CSH_Left, CSV_Stretch);
@@ -777,16 +777,16 @@ Ptr<CComponent> CRichView::MakeBox(CRichBlock* pcBlock, int32 iDepth)
 
 	bShown = (pcBlock->eKind == RBK_Box) || pcBlock->bOpen;
 
-	pGrid = OMalloc<CGridContainer>(mpWindow);
+	pGrid = OTMalloc<CGridContainer>(mpWindow);
 	pGrid->SetAlignment(CSH_Stretch, CSV_Top);
 	pBar = MakeFill(msColours.sBoxBar, RICH_VIEW_BAR, -1);
 	pBar->SetAlignment(CSH_Left, CSV_Stretch);
 	pGrid->AddComponent(pBar, 0, 0, 1, 1, 0, 0);
 
-	pFace = OMalloc<CFillContainer>(mpWindow);
+	pFace = OTMalloc<CFillContainer>(mpWindow);
 	pFace->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pFace->AddComponent(MakeFill(msColours.sBoxBackground, -1, -1));
-	pInside = OMalloc<CGridContainer>(mpWindow);
+	pInside = OTMalloc<CGridContainer>(mpWindow);
 	pInside->SetAlignment(CSH_Stretch, CSV_Top);
 	pInside->SetInsets(RICH_VIEW_PADDING, RICH_VIEW_PADDING, RICH_VIEW_PADDING, RICH_VIEW_PADDING);
 
@@ -803,7 +803,7 @@ Ptr<CComponent> CRichView::MakeBox(CRichBlock* pcBlock, int32 iDepth)
 	{
 		szTitle.Append(&pcBlock->szKind);
 	}
-	pTitle = OMalloc<CTextArea>(mpWindow, mpTheme, mpFamily, szTitle.Text());
+	pTitle = OTMalloc<CTextArea>(mpWindow, mpTheme, mpFamily, szTitle.Text());
 	sStyle.Init(true, false, 0.0f, msColours.sHeading);
 	pTitle->SetStyle(&sStyle);
 	pTitle->SetWordWrap(true);
@@ -855,8 +855,8 @@ Ptr<CComponent> CRichView::MakeImage(CRichBlock* pcBlock)
 		sStyle.Init(false, true, 0.0f, msColours.sText);
 		return MakeText(pcBlock, &sStyle, true);
 	}
-	pCel = OMalloc<CImageCel>(pImage);
-	pCanvas = OMalloc<CCanvas>(mpWindow, OMalloc<CImageCanvasDraw>(pCel, false));
+	pCel = OTMalloc<CImageCel>(pImage);
+	pCanvas = OTMalloc<CCanvas>(mpWindow, OTMalloc<CImageCanvasDraw>(pCel, false));
 	pCanvas->SetAlignment(CSH_Left, CSV_Top);
 	return pCanvas;
 }
@@ -892,7 +892,7 @@ Ptr<CComponent> CRichView::MakeDiagram(CRichBlock* pcBlock)
 	sColours.sCentre = msColours.sDiagramCentre;
 	sColours.sMinor = msColours.sDiagramMinor;
 	sColours.sFolded = msColours.sDiagramFolded;
-	pChart = OMalloc<CRichDiagram>(mpWindow, mpcDiagramFonts, pcBlock->eDirection, pcBlock->pcDiagram == NULL, &sColours, mpFamily->GetDefaultPixelSize());
+	pChart = OTMalloc<CRichDiagram>(mpWindow, mpcDiagramFonts, pcBlock->eDirection, pcBlock->pcDiagram == NULL, &sColours, mpFamily->GetDefaultPixelSize());
 	pChart->SetAlignment(CSH_Left, CSV_Top);
 	if (pcBlock->pcDiagram != NULL)
 	{
@@ -908,7 +908,7 @@ Ptr<CComponent> CRichView::MakeDiagram(CRichBlock* pcBlock)
 		pChart->AddEdge((size)psEdge->iFrom, (size)psEdge->iTo);
 	}
 
-	pScroll = OMalloc<CScrollPane>(mpWindow, mpTheme);
+	pScroll = OTMalloc<CScrollPane>(mpWindow, mpTheme);
 	pScroll->SetContent(pChart);
 	pScroll->SetPolicy(SBO_Vertical, SPP_Never);
 	pScroll->SetDesiredSize(-1, pChart->GetDesiredOrRequiredSize().y);
@@ -927,7 +927,7 @@ Ptr<CCanvas> CRichView::MakeFill(ARGB32 sColour, int32 iWidth, int32 iHeight)
 {
 	Ptr<CCanvas>	pCanvas;
 
-	pCanvas = OMalloc<CCanvas>(mpWindow, OMalloc<CClearCanvasDraw>(sColour));
+	pCanvas = OTMalloc<CCanvas>(mpWindow, OTMalloc<CClearCanvasDraw>(sColour));
 	pCanvas->SetDesiredSize(iWidth, iHeight);
 	pCanvas->SetAlignment(CSH_Stretch, CSV_Stretch);
 	return pCanvas;

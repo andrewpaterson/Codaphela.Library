@@ -23,11 +23,11 @@ static Ptr<CImage> TestQuantiseImage(uint16 uiWidth, uint16 uiHeight, bool bOpac
 
 	if (bOpacity)
 	{
-		pImage = OMalloc<CImage>(uiWidth, uiHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+		pImage = OPMalloc<CImage>(uiWidth, uiHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	}
 	else
 	{
-		pImage = OMalloc<CImage>(uiWidth, uiHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pImage = OPMalloc<CImage>(uiWidth, uiHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	}
 	memcpy(pImage->GetData(), puiPixels, (size)uiWidth * uiHeight * (bOpacity ? 4 : 3));
 	return pImage;
@@ -279,7 +279,7 @@ void TestImageSFTQuantiseEdges(void)
 	cQuantised.Kill();
 	acImages.Kill();
 
-	pGrey = OMalloc<CImage>(2, 2, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	pGrey = OPMalloc<CImage>(2, 2, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
 	acImages.Init();
 	acImages.Add(pGrey);
 	AssertFalse(QuantiseSFT(&acImages, 16, &cQuantised));
