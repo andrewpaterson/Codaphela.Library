@@ -78,7 +78,8 @@ typedef CComponentValueEvent<CTextArea, size>				CTextAreaLinkEvent;  //The posi
 //Colours can be drawn under the text, under the selection too: over ranges of the text (AddBackground), whole lines
 //across the text area's width (AddLineBackground) and thin lines between lines (AddLineBoundary), each drawn over the
 //ones added before it.  A range can be a circle, a diamond or an arrow in its box instead, filled or outlined
-//(AddBackgroundShape), as a code editor's gutter marks a breakpoint and the line a debugger is stopped at.  Line backgrounds don't cover the gaps below lines.  Ranges move with the text and grow with
+//(AddBackgroundShape), as a code editor's gutter marks a breakpoint and the line a debugger is stopped at, or an
+//image (AddBackgroundCel), as its gutter's icons.  Line backgrounds don't cover the gaps below lines.  Ranges move with the text and grow with
 //text put strictly inside them; line backgrounds and boundaries stay with their lines as gaps do.  Setting the text
 //removes them.
 //
@@ -95,6 +96,7 @@ protected:
 	Ptr<CMaps>				mpMaps;  //The backgrounds, selection, text and the lines along it, in that order.
 	Ptr<CGeometryMap>		mpBackgroundMap;  //Under the selection.
 	CTextBackgrounds		mcBackgrounds;  //The colours under the text (AddBackground).
+	CArray<CImageCel>		maBackgroundCels;  //The images of the backgrounds that are cels (AddBackgroundCel), each once.
 	bool					mbBackgroundsDirty;  //The backgrounds or the layout changed since the map was drawn.
 	int32					miBackgroundWidth;  //The width the map was drawn across.
 	Ptr<CGeometryMap>		mpSelectionMap;  //Under the text.
@@ -198,6 +200,7 @@ public:
 	size					NumSpans(void);
 	bool					AddBackground(size uiStart, size uiEnd, ARGB32 sColour);
 	bool					AddBackgroundShape(size uiStart, size uiEnd, ETextAreaShape eShape, int32 iThickness, ARGB32 sColour);
+	bool					AddBackgroundCel(size uiStart, size uiEnd, Ptr<CImageCel> pCel);
 	bool					AddLineBackground(size uiStartLine, size uiEndLine, ARGB32 sColour);
 	void					AddDocumentListener(CTextDocumentListener* pcListener);
 	void					RemoveDocumentListener(CTextDocumentListener* pcListener);

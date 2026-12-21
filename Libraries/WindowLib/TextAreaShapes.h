@@ -22,6 +22,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __TEXT_AREA_SHAPES_H__
 #include "BaseLib/TextDocument.h"
 #include "SupportLib/GeometryMap.h"
+#include "SupportLib/ImageCel.h"
 #include "TextBackgrounds.h"
 
 
@@ -40,7 +41,7 @@ public:
 	void	Init(CTextAreaLayout* pcLayout, CTextDocument* pcDocument);
 	void	Kill(void);
 
-	void	AddBackgrounds(Ptr<CGeometryMap> pMap, CTextBackgrounds* pcBackgrounds, int32 iWidth);
+	void	AddBackgrounds(Ptr<CGeometryMap> pMap, CTextBackgrounds* pcBackgrounds, CArrayImageCel* paCels, int32 iWidth);
 	void	AddRange(Ptr<CGeometryMap> pMap, size uiStart, size uiEnd, ARGB32 sColour, int32 iUnderline = 0);
 	void	AddBox(Ptr<CGeometryMap> pMap, size uiTopRow, size uiBottomRow, int32 iLeft, int32 iRight, ARGB32 sColour);
 	void	AddLine(Ptr<CGeometryMap> pMap, size uiLine, ARGB32 sColour, int32 iWidth);
@@ -49,6 +50,7 @@ protected:
 	void	AddLines(Ptr<CGeometryMap> pMap, STextAreaBackground* psBackground, int32 iWidth);
 	void	AddBoundary(Ptr<CGeometryMap> pMap, STextAreaBackground* psBackground, int32 iWidth);
 	void	AddShape(Ptr<CGeometryMap> pMap, STextAreaBackground* psBackground);
+	void	AddCel(Ptr<CGeometryMap> pMap, STextAreaBackground* psBackground, CArrayImageCel* paCels);
 };
 
 

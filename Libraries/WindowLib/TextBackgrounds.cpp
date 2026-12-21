@@ -61,6 +61,7 @@ void CTextBackgrounds::Add(ETextAreaBackground eType, size uiStart, size uiEnd, 
 	psBackground->iThickness = iThickness;
 	psBackground->sColour = sColour;
 	psBackground->eShape = eShape;
+	psBackground->uiCel = 0;
 }
 
 

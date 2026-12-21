@@ -6,6 +6,7 @@
 #include "WindowLib/FillContainer.h"
 #include "WindowLib/TextArea.h"
 #include "WindowLib/ClearCanvasDraw.h"
+#include "SupportLib/ImageDraw.h"
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "TestLib/AssertFile.h"
 #include "TickTestRefWindow.h"
@@ -31,10 +32,10 @@ void AssertTextAreaBackground(ETextAreaBackground eType, size uiStart, size uiEn
 //////////////////////////////////////////////////////////////////////////
 //
 // Draws a tiled text area of szText in Cascadia Mono with the backgrounds
-// fAddBackgrounds adds, and compares the frame with the expected one.
+// fAddBackgrounds adds into szDirectory, made empty first.
 //
 //////////////////////////////////////////////////////////////////////////
-void AssertTextAreaBackgroundsDrawn(char* szDirectory, const char* szText, void(*fAddBackgrounds)(Ptr<CTextArea> pTextArea))
+void DrawTextAreaBackgrounds(char* szDirectory, const char* szText, void(*fAddBackgrounds)(Ptr<CTextArea> pTextArea))
 {
 	Ptr<CWinRefWindowFactory>	pNativeFactory;
 	CFileUtil					cFileUtil;
@@ -48,7 +49,6 @@ void AssertTextAreaBackgroundsDrawn(char* szDirectory, const char* szText, void(
 		Ptr<CTextArea>			pTextArea;
 		Ptr<CTickTestRefWindow>	pTick;
 		SDataTestRefWindow		cData;
-		CChars					szExpectedDirectory;
 
 		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 320, 140, szDirectory);
 		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
@@ -71,14 +71,28 @@ void AssertTextAreaBackgroundsDrawn(char* szDirectory, const char* szText, void(
 		pTestWindow = NULL;
 		pTick = NULL;
 		pBackground = NULL;
-
-		szExpectedDirectory.Init(szDirectory);
-		szExpectedDirectory.Replace("Output", "Input");
-		AssertDirectory(szExpectedDirectory.Text(), szDirectory);
-		szExpectedDirectory.Kill();
 	}
 	pNativeFactory = NULL;
 	AssertLabelObjectsRemoved();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Draws the text area as DrawTextAreaBackgrounds does and compares the
+// frame with the expected one.
+//
+//////////////////////////////////////////////////////////////////////////
+void AssertTextAreaBackgroundsDrawn(char* szDirectory, const char* szText, void(*fAddBackgrounds)(Ptr<CTextArea> pTextArea))
+{
+	CFileUtil	cFileUtil;
+	CChars		szExpectedDirectory;
+
+	DrawTextAreaBackgrounds(szDirectory, szText, fAddBackgrounds);
+	szExpectedDirectory.Init(szDirectory);
+	szExpectedDirectory.Replace("Output", "Input");
+	AssertDirectory(szExpectedDirectory.Text(), szDirectory);
+	szExpectedDirectory.Kill();
 	cFileUtil.RemoveDir(szDirectory);
 }
 
@@ -144,6 +158,139 @@ void AddShapeBackgrounds(Ptr<CTextArea> pTextArea)
 }
 
 
+#define TEST_CEL_COLOUR		Set32BitColour((uint8)0xD0, (uint8)0x40, (uint8)0xA0)
+#define TEST_CEL_INSET		3
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A cel iWidth by iHeight, clear but for a block of the test colour
+// iInset in from each edge.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImageCel> CreateTestBackgroundCel(int32 iWidth, int32 iHeight, int32 iInset)
+{
+	Ptr<CImage>		pImage;
+	CImageDraw		cDraw;
+
+	pImage = OTMalloc<CImage>(iWidth, iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pImage->Black();
+	cDraw.Init(&pImage);
+	cDraw.SetColour(TEST_CEL_COLOUR);
+	cDraw.DrawBox(iInset, iInset, iWidth - 1 - iInset, iHeight - 1 - iInset, true);
+	cDraw.Kill();
+	return OTMalloc<CImageCel>(pImage);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The size of the box of two of the text area's characters on a row.
+//
+//////////////////////////////////////////////////////////////////////////
+SInt32Vec2 GetTestCelBox(Ptr<CTextArea> pTextArea)
+{
+	SInt32Vec2	sBox;
+
+	sBox.Init((int32)pTextArea->GetFont()->CalculateWidth("ab"), pTextArea->GetFont()->GetLineHeight());
+	return sBox;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first two characters of each line coloured as a range is.
+//
+//////////////////////////////////////////////////////////////////////////
+void AddCelBoxRanges(Ptr<CTextArea> pTextArea)
+{
+	AssertTrue(pTextArea->AddBackground(0, 2, TEST_CEL_COLOUR));
+	AssertTrue(pTextArea->AddBackground(5, 7, TEST_CEL_COLOUR));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The same as cels the size of their boxes, one cel under both.
+//
+//////////////////////////////////////////////////////////////////////////
+void AddCelBoxCels(Ptr<CTextArea> pTextArea)
+{
+	SInt32Vec2		sBox;
+	Ptr<CImageCel>	pCel;
+
+	sBox = GetTestCelBox(pTextArea);
+	pCel = CreateTestBackgroundCel(sBox.x, sBox.y, 0);
+	AssertTrue(pTextArea->AddBackgroundCel(0, 2, pCel));
+	AssertTrue(pTextArea->AddBackgroundCel(5, 7, pCel));
+	AssertSize(2, pTextArea->NumBackgrounds());
+	AssertInt(TAS_Cel, pTextArea->GetBackground(0)->eShape);
+	AssertSize(0, pTextArea->GetBackground(0)->uiCel);
+	AssertSize(0, pTextArea->GetBackground(1)->uiCel);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Cels the size of their boxes, a block inset in them.
+//
+//////////////////////////////////////////////////////////////////////////
+void AddInsetCels(Ptr<CTextArea> pTextArea)
+{
+	SInt32Vec2		sBox;
+
+	sBox = GetTestCelBox(pTextArea);
+	AssertTrue(pTextArea->AddBackgroundCel(0, 2, CreateTestBackgroundCel(sBox.x, sBox.y, TEST_CEL_INSET)));
+	AssertTrue(pTextArea->AddBackgroundCel(5, 7, CreateTestBackgroundCel(sBox.x, sBox.y, TEST_CEL_INSET)));
+	AssertSize(1, pTextArea->GetBackground(1)->uiCel);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The blocks alone as smaller cels, which are centred in their boxes.
+//
+//////////////////////////////////////////////////////////////////////////
+void AddSmallCels(Ptr<CTextArea> pTextArea)
+{
+	SInt32Vec2		sBox;
+	Ptr<CImageCel>	pCel;
+
+	sBox = GetTestCelBox(pTextArea);
+	pCel = CreateTestBackgroundCel(sBox.x - 2 * TEST_CEL_INSET, sBox.y - 2 * TEST_CEL_INSET, 0);
+	AssertTrue(pTextArea->AddBackgroundCel(0, 2, pCel));
+	AssertTrue(pTextArea->AddBackgroundCel(5, 7, pCel));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A cel background is drawn at its own size centred in its range's box:
+// one the box's size covers it as a range background does, and a smaller
+// one sits as far in from each side.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextAreaBackgroundsCels(void)
+{
+	CFileUtil	cFileUtil;
+	char		szRanges[] = "Output" _FS_ "TextAreaCelRanges";
+	char		szBoxes[] = "Output" _FS_ "TextAreaCelBoxes";
+	char		szInset[] = "Output" _FS_ "TextAreaCelInset";
+	char		szSmall[] = "Output" _FS_ "TextAreaCelSmall";
+
+	DrawTextAreaBackgrounds(szRanges, "ab c\nab d", AddCelBoxRanges);
+	DrawTextAreaBackgrounds(szBoxes, "ab c\nab d", AddCelBoxCels);
+	AssertFile("Output" _FS_ "TextAreaCelRanges" _FS_ "Frame0.png", "Output" _FS_ "TextAreaCelBoxes" _FS_ "Frame0.png");
+	DrawTextAreaBackgrounds(szInset, "ab c\nab d", AddInsetCels);
+	DrawTextAreaBackgrounds(szSmall, "ab c\nab d", AddSmallCels);
+	AssertFile("Output" _FS_ "TextAreaCelInset" _FS_ "Frame0.png", "Output" _FS_ "TextAreaCelSmall" _FS_ "Frame0.png");
+	cFileUtil.RemoveDir(szRanges);
+	cFileUtil.RemoveDir(szBoxes);
+	cFileUtil.RemoveDir(szInset);
+	cFileUtil.RemoveDir(szSmall);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -202,6 +349,18 @@ void TestTextAreaBackgroundsAdd(void)
 		AssertNull(pTextArea->GetBackground(3));
 		pTestWindow->Layout();
 
+		pTextArea->ClearBackgrounds();
+		AssertSize(0, pTextArea->NumBackgrounds());
+
+		//A cel is refused out of the text or with none; nothing at all is accepted and ignored.
+		AssertFalse(pTextArea->AddBackgroundCel(5, 4, CreateTestBackgroundCel(4, 4, 0)));
+		AssertFalse(pTextArea->AddBackgroundCel(0, 8, CreateTestBackgroundCel(4, 4, 0)));
+		AssertFalse(pTextArea->AddBackgroundCel(0, 1, Ptr<CImageCel>()));
+		AssertTrue(pTextArea->AddBackgroundCel(1, 1, CreateTestBackgroundCel(4, 4, 0)));
+		AssertSize(0, pTextArea->NumBackgrounds());
+		AssertTrue(pTextArea->AddBackgroundCel(0, 1, CreateTestBackgroundCel(4, 4, 0)));
+		AssertTextAreaBackground(TAB_Range, 0, 1, pTextArea->GetBackground(0));
+		pTestWindow->Layout();
 		pTextArea->ClearBackgrounds();
 		AssertSize(0, pTextArea->NumBackgrounds());
 
@@ -484,6 +643,7 @@ void TestTextAreaBackgrounds(void)
 	ObjectsInit();
 
 	TestTextAreaBackgroundsDraw();
+	TestTextAreaBackgroundsCels();
 	TestTextAreaBackgroundsAdd();
 	TestTextAreaBackgroundsEdit();
 	TestTextAreaBackgroundsCaretLine();

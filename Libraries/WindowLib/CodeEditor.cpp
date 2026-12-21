@@ -51,6 +51,7 @@ void CCodeEditor::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFont
 	muiIconChars = 0;
 	muiClickedColumn = 0;
 	masIcons.Init();
+	maIconCels.Init();
 	mcIconClicked.Init();
 	msBandNumberColour = pTheme->GetColour(TC_LineNumberActive);
 	mcGutterClicked.Init();
@@ -158,6 +159,7 @@ void CCodeEditor::Class(void)
 	U_Size(muiIconChars);
 	U_Size(muiClickedColumn);
 	U_Unknown(CArrayCodeEditorGlyphs, masIcons);
+	M_Embedded(maIconCels);
 	U_Unknown(CGutterIconClickEvent, mcIconClicked);
 	U_UInt32(msBandNumberColour);
 	U_Unknown(CGutterClickEvent, mcGutterClicked);
@@ -579,7 +581,8 @@ void CCodeEditor::UpdateGutter(void)
 			}
 			for (uiColumn = 0; uiColumn < muiIconColumns; uiColumn++)
 			{
-				cMark = GetLineIcon(uiColumn, uiLine) ? GetLineIcon(uiColumn, uiLine)->cGlyph : '\0';
+				//An icon drawn as an image has a space for its character.
+				cMark = (GetLineIcon(uiColumn, uiLine) && (GetLineIcon(uiColumn, uiLine)->iCel < 0)) ? GetLineIcon(uiColumn, uiLine)->cGlyph : '\0';
 				szRows.Append((cMark != '\0') ? cMark : ' ');
 				szRows.Append(' ', (int)(mauiIconWidths.GetValue(uiColumn) - 1));
 			}
@@ -999,6 +1002,7 @@ void CCodeEditor::SetLineGlyph(size uiLine, char cGlyph, ARGB32 sColour, ARGB32 
 		psGlyph->eShape = TAS_Rectangle;
 		psGlyph->iThickness = 0;
 		psGlyph->bArrow = false;
+		psGlyph->iCel = -1;
 	}
 	psGlyph = masGlyphs.Get(uiLine);
 	psGlyph->cGlyph = cGlyph;
@@ -1089,8 +1093,13 @@ void CCodeEditor::DrawGlyphs(void)
 			psGlyph = GetLineIcon(uiColumn, uiLine);
 			if (psGlyph)
 			{
-				//A cell is the character's alone; a shape is centred in the whole column.
+				//A cell is the character's alone; a shape or an image is centred in the whole column.
 				uiStart = mpGutter->GetLineStart(uiLine) + GetIconColumnStart(uiColumn);
+				if ((psGlyph->iCel >= 0) && ((size)psGlyph->iCel < maIconCels.NumElements()))
+				{
+					mpGutter->AddBackgroundCel(uiStart, uiStart + mauiIconWidths.GetValue(uiColumn), maIconCels.Get((size)psGlyph->iCel));
+					continue;
+				}
 				if (psGlyph->bBackground && (psGlyph->eShape == TAS_Rectangle))
 				{
 					mpGutter->AddBackground(uiStart, uiStart + 1, psGlyph->sBackground);
@@ -1141,7 +1150,7 @@ void CCodeEditor::SetIconColumns(size uiColumns)
 //////////////////////////////////////////////////////////////////////////
 void CCodeEditor::SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sColour)
 {
-	SetLineIcon(uiColumn, uiLine, cIcon, sColour, 0, false, TAS_Rectangle);
+	SetLineIcon(uiColumn, uiLine, cIcon, sColour, 0, false, TAS_Rectangle, -1);
 }
 
 
@@ -1151,7 +1160,7 @@ void CCodeEditor::SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sCo
 //////////////////////////////////////////////////////////////////////////
 void CCodeEditor::SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sColour, ARGB32 sBackground)
 {
-	SetLineIcon(uiColumn, uiLine, cIcon, sColour, sBackground, true, TAS_Rectangle);
+	SetLineIcon(uiColumn, uiLine, cIcon, sColour, sBackground, true, TAS_Rectangle, -1);
 }
 
 
@@ -1163,7 +1172,38 @@ void CCodeEditor::SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sCo
 //////////////////////////////////////////////////////////////////////////
 void CCodeEditor::SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sColour, ARGB32 sBackground, ETextAreaShape eShape)
 {
-	SetLineIcon(uiColumn, uiLine, cIcon, sColour, sBackground, true, eShape);
+	SetLineIcon(uiColumn, uiLine, cIcon, sColour, sBackground, true, eShape, -1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The icon drawn as the image pCel, centred in its column, as IntelliJ
+// IDEA's gutter icons are.  cIcon says what it is (GetLineIcon gives it)
+// but isn't drawn.  The editor keeps each image it is given.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodeEditor::SetLineIconCel(size uiColumn, size uiLine, char cIcon, Ptr<CImageCel> pCel)
+{
+	size	uiCel;
+
+	if (pCel.IsNull())
+	{
+		SetLineIcon(uiColumn, uiLine, cIcon, 0, 0, false, TAS_Rectangle, -1);
+		return;
+	}
+	for (uiCel = 0; uiCel < maIconCels.NumElements(); uiCel++)
+	{
+		if (maIconCels.Get(uiCel) == pCel)
+		{
+			break;
+		}
+	}
+	if (uiCel == maIconCels.NumElements())
+	{
+		maIconCels.Add(pCel);
+	}
+	SetLineIcon(uiColumn, uiLine, cIcon, 0, 0, false, TAS_Rectangle, (int32)uiCel);
 }
 
 
@@ -1171,7 +1211,7 @@ void CCodeEditor::SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sCo
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CCodeEditor::SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sColour, ARGB32 sBackground, bool bBackground, ETextAreaShape eShape)
+void CCodeEditor::SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sColour, ARGB32 sBackground, bool bBackground, ETextAreaShape eShape, int32 iCel)
 {
 	SCodeEditorGlyph*	psGlyph;
 	size				uiIndex;
@@ -1181,7 +1221,7 @@ void CCodeEditor::SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sCo
 		return;
 	}
 	psGlyph = GetLineIcon(uiColumn, uiLine);
-	if (psGlyph && (psGlyph->cGlyph == cIcon) && (psGlyph->sColour == sColour) && (psGlyph->bBackground == bBackground) && (!bBackground || ((psGlyph->sBackground == sBackground) && (psGlyph->eShape == eShape))))
+	if (psGlyph && (psGlyph->cGlyph == cIcon) && (psGlyph->sColour == sColour) && (psGlyph->iCel == iCel) && (psGlyph->bBackground == bBackground) && (!bBackground || ((psGlyph->sBackground == sBackground) && (psGlyph->eShape == eShape))))
 	{
 		return;
 	}
@@ -1200,6 +1240,7 @@ void CCodeEditor::SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sCo
 		psGlyph->eShape = TAS_Rectangle;
 		psGlyph->iThickness = 0;
 		psGlyph->bArrow = false;
+		psGlyph->iCel = -1;
 	}
 	psGlyph = masIcons.Get(uiIndex);
 	psGlyph->cGlyph = cIcon;
@@ -1207,6 +1248,7 @@ void CCodeEditor::SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sCo
 	psGlyph->sBackground = sBackground;
 	psGlyph->bBackground = bBackground;
 	psGlyph->eShape = eShape;
+	psGlyph->iCel = iCel;
 	mbMarksChanged = true;
 	LayoutChanged();
 }

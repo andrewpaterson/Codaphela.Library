@@ -35,14 +35,15 @@ enum ETextAreaBackground
 
 //What a range background is drawn as.  A circle, a diamond or an arrow fills the box of the range's first row, as wide
 //as the box is wide or high, whichever is less: filled, or an outline iThickness thick.  A bookmark is as wide as the
-//box, less two pixels each side, and taller than it is wide.
+//box, less two pixels each side, and taller than it is wide.  A cel is an image centred in the box, its own size.
 enum ETextAreaShape
 {
 	TAS_Rectangle,  //The range on each row, as the selection is.
 	TAS_Circle,
 	TAS_Diamond,
 	TAS_Arrow,  //Pointing right, a shaft and a head, as a debugger marks the line it is stopped at.
-	TAS_Bookmark  //A ribbon with a fork cut into its bottom, as IntelliJ IDEA marks a bookmarked line.
+	TAS_Bookmark,  //A ribbon with a fork cut into its bottom, as IntelliJ IDEA marks a bookmarked line.
+	TAS_Cel  //An image, as IntelliJ IDEA's gutter icons (CTextArea::AddBackgroundCel).
 };
 
 
@@ -55,6 +56,7 @@ struct STextAreaBackground
 	int32				iThickness;  //A boundary's height; a shape's outline, 0 if it is filled.
 	ARGB32				sColour;
 	ETextAreaShape		eShape;  //A range's.
+	size				uiCel;  //A cel's (TAS_Cel) index in its text area's cels.
 };
 
 

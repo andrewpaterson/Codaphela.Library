@@ -71,6 +71,7 @@ void CTextArea::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFontFa
 	OTMallocHeld<CTextAreaLayout>(mpLayout, &mcDocument, pFamily);
 	OTMallocHeld<CGeometryMap>(mpBackgroundMap);
 	mcBackgrounds.Init();
+	maBackgroundCels.Init();
 	mcShapes.Init(&mpLayout, &mcDocument);
 	mbBackgroundsDirty = false;
 	miBackgroundWidth = 0;
@@ -181,6 +182,7 @@ void CTextArea::Class(void)
 	M_Pointer(mpMaps);
 	M_Pointer(mpBackgroundMap);
 	U_Unknown(CTextBackgrounds, mcBackgrounds);
+	M_Embedded(maBackgroundCels);
 	U_Unknown(CTextAreaShapes, mcShapes);
 	U_Bool(mbBackgroundsDirty);
 	U_Int32(miBackgroundWidth);
@@ -212,6 +214,7 @@ void CTextArea::SetText(const char* szText)
 	mcDocument.SetText(szText);
 	mcOccurrences.TextSet();
 	mcBackgrounds.Clear();
+	maBackgroundCels.RemoveEnd(0);
 	mcEditing.Reset();
 	if (mbLayoutPending)
 	{
@@ -435,6 +438,46 @@ bool CTextArea::AddBackgroundShape(size uiStart, size uiEnd, ETextAreaShape eSha
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The cel pCel under bytes uiStart to uiEnd of the UTF8 text, centred in
+// the box of their first row at its own size, as a code editor's gutter
+// icons are.  It moves with the text as a range background does, and the
+// text area holds the cel while it is one.  False if the range isn't in
+// the text; an empty range is ignored.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTextArea::AddBackgroundCel(size uiStart, size uiEnd, Ptr<CImageCel> pCel)
+{
+	size	uiCel;
+
+	if ((uiStart > uiEnd) || (uiEnd > mcDocument.Length()) || pCel.IsNull())
+	{
+		return false;
+	}
+	if (uiStart == uiEnd)
+	{
+		return true;
+	}
+
+	for (uiCel = 0; uiCel < maBackgroundCels.NumElements(); uiCel++)
+	{
+		if (maBackgroundCels.Get(uiCel) == pCel)
+		{
+			break;
+		}
+	}
+	if (uiCel == maBackgroundCels.NumElements())
+	{
+		maBackgroundCels.Add(pCel);
+	}
+	mcBackgrounds.Add(TAB_Range, uiStart, uiEnd, 0, 0, TAS_Cel);
+	mcBackgrounds.Get(mcBackgrounds.NumBackgrounds() - 1)->uiCel = uiCel;
+	BackgroundsChanged();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Colours lines uiStartLine to uiEndLine across the text area's whole
 // width, not the gaps below them.  False if they aren't lines of the text;
 // no lines are ignored.
@@ -495,6 +538,7 @@ bool CTextArea::AddLineBoundary(size uiLine, int32 iThickness, ARGB32 sColour)
 //////////////////////////////////////////////////////////////////////////
 void CTextArea::ClearBackgrounds(void)
 {
+	maBackgroundCels.RemoveEnd(0);
 	if (mcBackgrounds.Clear())
 	{
 		BackgroundsChanged();
@@ -2335,7 +2379,7 @@ void CTextArea::UpdateBackgrounds(void)
 	{
 		mcShapes.AddLine(mpBackgroundMap, muiCaretLine, msCaretLineColour, miBackgroundWidth);
 	}
-	mcShapes.AddBackgrounds(mpBackgroundMap, &mcBackgrounds, miBackgroundWidth);
+	mcShapes.AddBackgrounds(mpBackgroundMap, &mcBackgrounds, &maBackgroundCels, miBackgroundWidth);
 }
 
 

@@ -50,7 +50,7 @@ void CTextAreaShapes::Kill(void)
 // are across the text area.  Ranges need the text to have rows.
 //
 //////////////////////////////////////////////////////////////////////////
-void CTextAreaShapes::AddBackgrounds(Ptr<CGeometryMap> pMap, CTextBackgrounds* pcBackgrounds, int32 iWidth)
+void CTextAreaShapes::AddBackgrounds(Ptr<CGeometryMap> pMap, CTextBackgrounds* pcBackgrounds, CArrayImageCel* paCels, int32 iWidth)
 {
 	size					i;
 	STextAreaBackground*	psBackground;
@@ -66,6 +66,10 @@ void CTextAreaShapes::AddBackgrounds(Ptr<CGeometryMap> pMap, CTextBackgrounds* p
 			else if (psBackground->eShape == TAS_Rectangle)
 			{
 				AddRange(pMap, psBackground->uiStart, psBackground->uiEnd, psBackground->sColour);
+			}
+			else if (psBackground->eShape == TAS_Cel)
+			{
+				AddCel(pMap, psBackground, paCels);
 			}
 			else
 			{
@@ -287,6 +291,37 @@ void CTextAreaShapes::AddShape(Ptr<CGeometryMap> pMap, STextAreaBackground* psBa
 	{
 		pMap->AddPolyline(asPoints, uiPoints, true, psBackground->iThickness, psBackground->sColour);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A cel background drawn centred in the box of its range's first row, at
+// its own size, cut by nothing but the map.  The text must have rows.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextAreaShapes::AddCel(Ptr<CGeometryMap> pMap, STextAreaBackground* psBackground, CArrayImageCel* paCels)
+{
+	size				uiRow;
+	STextLayoutLine*	psLine;
+	int32				iLeft;
+	int32				iRight;
+	Ptr<CImageCel>		pCel;
+	int32				iWidth;
+	int32				iHeight;
+
+	if (psBackground->uiCel >= paCels->NumElements())
+	{
+		return;
+	}
+	pCel = paCels->Get(psBackground->uiCel);
+	uiRow = mpcLayout->FindRow(psBackground->uiStart, false);
+	psLine = mpcLayout->GetLayoutLine(uiRow);
+	iLeft = mpcLayout->GetPositionX(psBackground->uiStart, false);
+	iRight = (mpcLayout->FindRow(psBackground->uiEnd, true) == uiRow) ? mpcLayout->GetPositionX(psBackground->uiEnd, true) : mpcLayout->GetRowRight(uiRow);
+	iWidth = pCel->GetSubImage()->GetFullWidth();
+	iHeight = pCel->GetSubImage()->GetFullHeight();
+	pMap->AddSprite(&pCel, iLeft + (iRight - iLeft - iWidth) / 2, psLine->iTop + (psLine->iHeight - iHeight) / 2);
 }
 
 

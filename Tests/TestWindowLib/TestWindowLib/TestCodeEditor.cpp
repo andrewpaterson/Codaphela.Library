@@ -1129,6 +1129,7 @@ void TestCodeEditorGlyphs(void)
 		int32						iCell;
 		int32						iTop;
 		int32						iLeft;
+		size						uiBackground;
 
 		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
 		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
@@ -1302,6 +1303,23 @@ void TestCodeEditorGlyphs(void)
 		pTestWindow->InputCommand(CIC_ActivateComponent, true);
 		AssertSize(5, cIcons.muiClicks);
 		AssertSize(1, cIcons.muiColumn);
+
+		//An image: its character says what it is but isn't drawn, the image is a cel under the column, and a press on it
+		//says it.
+		pEditor->SetLineIconCel(0, 2, 'O', CreateTestBackgroundCel(6, 6, 0));
+		pTestWindow->Layout();
+		AssertString("    1 \nB ^ 2 \n  v+3 ", pGutter->GetText());
+		AssertChar('O', pEditor->GetLineIcon(0, 2)->cGlyph);
+		AssertInt(0, pEditor->GetLineIcon(0, 2)->iCel);
+		for (uiBackground = 0; (uiBackground < pGutter->NumBackgrounds()) && (pGutter->GetBackground(uiBackground)->eShape != TAS_Cel); uiBackground++)
+		{
+		}
+		AssertTextAreaBackground(TAB_Range, pGutter->GetLineStart(2), pGutter->GetLineStart(2) + 2, pGutter->GetBackground(uiBackground));
+		pTestWindow->PointerMoved(iLeft + iCell + iCell / 2, iTop + 2 * iLine + iLine / 2);
+		pTestWindow->InputCommand(CIC_ActivateComponent, true);
+		AssertSize(6, cIcons.muiClicks);
+		AssertSize(0, cIcons.muiColumn);
+		AssertSize(2, cIcons.muiLine);
 		pEditor->SetLineIcon(0, 2, '\0', 0);
 		pEditor->SetIconColumnWidth(0, 1);
 		pTestWindow->Layout();

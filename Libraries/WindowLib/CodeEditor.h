@@ -56,7 +56,7 @@ typedef CArrayTemplate<SCodeEditorChangeBar>	CArrayCodeEditorChangeBars;
 //sColour, or an arrow in sColour when bArrow (SetLineArrow), on a cell of sBackground when bBackground.  The background
 //is the whole cell, or a circle or a diamond in it (eShape), filled or an outline iThickness thick.  A cGlyph of '\0'
 //is none.  An icon (SetLineIcon) is a character on a cell, or on a shape (a bookmark's ribbon), the same struct
-//without an arrow.
+//without an arrow; or an image (SetLineIconCel, iCel its index in the editor's icon cels), its character not drawn.
 struct SCodeEditorGlyph
 {
 	char			cGlyph;
@@ -66,6 +66,7 @@ struct SCodeEditorGlyph
 	ETextAreaShape	eShape;
 	int32			iThickness;
 	bool			bArrow;
+	int32			iCel;  //An icon's image's index (SetLineIconCel), -1 if it has none.
 };
 
 
@@ -170,6 +171,7 @@ protected:
 	CArraySize						mauiIconWidths;  //Each icon column's characters: 1 unless SetIconColumnWidth.
 	size							muiIconChars;  //All the icon columns' characters.
 	CArrayCodeEditorGlyphs			masIcons;  //A line's are together: line times the columns, and the column.
+	CArray<CImageCel>				maIconCels;  //The icons' images (SetLineIconCel), each once, kept while the editor is.
 	CGutterIconClickEvent			mcIconClicked;
 	size							muiClickedColumn;  //The gutter's column the last press looked at was in.
 	ARGB32							msBandNumberColour;  //Line numbers on a change band.
@@ -243,6 +245,7 @@ public:
 	void					SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sColour);
 	void					SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sColour, ARGB32 sBackground);
 	void					SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sColour, ARGB32 sBackground, ETextAreaShape eShape);
+	void					SetLineIconCel(size uiColumn, size uiLine, char cIcon, Ptr<CImageCel> pCel);
 	SCodeEditorGlyph*		GetLineIcon(size uiColumn, size uiLine);
 	void					ClearLineIcons(size uiColumn);
 	CGutterIconClickEvent*	GetIconClickEvent(void);
@@ -274,7 +277,7 @@ protected:
 	void				ChangeBarsChanged(void);
 	void				DrawGlyphs(void);
 	void				SetLineGlyph(size uiLine, char cGlyph, ARGB32 sColour, ARGB32 sBackground, bool bBackground, ETextAreaShape eShape, int32 iThickness, bool bArrow);
-	void				SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sColour, ARGB32 sBackground, bool bBackground, ETextAreaShape eShape);
+	void				SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sColour, ARGB32 sBackground, bool bBackground, ETextAreaShape eShape, int32 iCel);
 	size				GetMarkColumn(void) const;
 	size				GetAnnotationWidth(void);
 	void				DrawAnnotations(void);

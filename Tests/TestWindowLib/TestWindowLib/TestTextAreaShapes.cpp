@@ -117,7 +117,7 @@ void TestTextAreaShapesBackgrounds(void)
 	cBackgrounds.Add(TAB_Boundary, 1, 1, 4, Set32BitColour(0, 1.0f, 0));
 	cBackgrounds.Add(TAB_Boundary, 3, 3, 4, Set32BitColour(0, 1.0f, 0));
 	cBackgrounds.Add(TAB_Range, 0, 1, 0, Set32BitColour(0, 0, 1.0f));
-	cShapes.AddBackgrounds(pMap, &cBackgrounds, 100);
+	cShapes.AddBackgrounds(pMap, &cBackgrounds, NULL, 100);
 
 	AssertSize(5, pMap->NumCommands());
 	AssertShape(0, aiTops[0], 100, aiBottoms[0] - aiTops[0], pMap->GetCommand(0));
