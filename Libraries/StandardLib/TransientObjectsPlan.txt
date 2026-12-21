@@ -1,6 +1,6 @@
-Status: in progress 2026-12-21 — steps 1 to 7 and 3a built
-Next: step 8, the sweep, then all seven repositories pushed together
-Waiting on the user: the push; question 4
+Status: in progress 2026-12-21 — steps 1 to 8 and 3a built
+Next: all seven repositories pushed together, then step 9
+Waiting on the user: the push
 
 Transient objects, the second part: the UI, and objects of saveable classes
 ===========================================================================
@@ -434,9 +434,24 @@ Steps
      making two classes so that only the name says which Init runs, and OPMallocNoI's Init isn't followed (the test
      fails with the match turned off).  WindowLib's layout and text area pages lost two Not done items naming the
      Save overrides step 5a removed, and its index page says components are transient.  Every solution built,
-     Release x64.
+     Release x64.  The script had read only files naming an allocator or Class, so three TestWindowLib classes
+     declared in headers without either (CTickTestRefWindow among them) read as persistent: a second pass made their
+     192 calls OT, found by the sweep's Debug run.
   8. The sweep, inside step 7's sitting before anything is pushed: all native suites, the IDE's checks, LogiCim's
      and Sculpt's builds and tests, and the 65 suites (decision 22's size measured again).
+     Built 2026-12-21.  HCP65's Sweep.py, 87 items: 13 failed, and all but one pass after their fixes, run again.
+     The Debug runs break on an error logged outside a capture: TestTransientObjects' own two (its root test's second
+     Remove, its memory file killed open), and expected errors of Sculpt's and SFT65's tests from before, now with the
+     logger silent; TestWindowLib's were the classes the second pass fixed.  TestSFTLib's Debug run then stopped on
+     the run-time check of CDebugServer::Stop, which gave LogStop a data address and write flag only a data
+     breakpoint set (fixed).  Five Win32 warnings from earlier commits (C4018 and C4703, errors there) are fixed;
+     TestEmulatorLib's one failed run passed five times running.  The one left: TestWindowLib65's TestFileChooser
+     doesn't finish on the 65C64, stopped in CTrueMallocator::FindFree; it does the same from the commit before
+     step 7, to the cycle within 0.00001% at 30,000 million instructions, so isn't this plan's.  The IDE's checks:
+     849 of 852 pass; analyse-edit-cancel passes alone, and testbaselib-run and testbaselib-breakpoint time out as
+     before this plan.  Decision 22's size: TestStandardLib65's programs are 3,210 bytes smaller on the 65C64 and
+     3,139 on the W65C816 after step 7 than before it (each 2 to 80 bytes, CPointer::Load's deletion among them):
+     the OP and OT names cost what the old ones did.
   9. objects.md: the per-object mark, the allocators, the field declarations, the rules (decisions 7 to 24);
      WindowLib's pages say the UI is transient.
 
@@ -465,6 +480,9 @@ Questions for the user
   4. (Step 5.)  The spheres a step of Sculpt's history holds after a Clear or an undo are persistent and held only by
      the transient steps: a flush would report them were a Codabase kept.  (a) Leave it until Sculpt keeps a
      Codabase.  (b) Make the history's spheres with the step's lifetime now.
+     Answered 2026-12-21: (b), built (HCP65-Sculpt b453681): the page's spheres are transient, as the steps sharing
+     them are, and the document keeps a persistent copy of the step shown's (CSculptPage::KeepDocument), which
+     GetShape gives, as a weathered material's graph keeps the shape.
 
 
 Not covered
