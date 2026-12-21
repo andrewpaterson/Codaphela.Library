@@ -47,6 +47,7 @@ void CDockState::Init(Ptr<CWindow> pWindow)
 	mpcListener = NULL;
 	mcLayoutWindow.Init(0, 0, 0, 0);
 	mbLayoutWindow = false;
+	mbReadingLayout = false;
 	mpDrag = NULL;
 	mpFocus = NULL;
 	mpMenuPane = NULL;
@@ -72,6 +73,7 @@ void CDockState::Class(void)
 	U_Pointer(mpcListener);
 	U_Data(CInt32Rect, mcLayoutWindow);
 	U_Bool(mbLayoutWindow);
+	U_Bool(mbReadingLayout);
 	M_Pointer(mpDrag);
 	M_Pointer(mpFocus);
 	M_Pointer(mpMenuPane);
@@ -135,6 +137,14 @@ int32 CDockState::TakeGroupID(int32 iID)
 //
 // The main window's client area on the screen in the last layout read,
 // false if there wasn't one.  pcRectangle NULL for none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDockState::IsReadingLayout(void) const { return mbReadingLayout; }
+void CDockState::SetReadingLayout(bool bReading) { mbReadingLayout = bReading; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CDockState::GetLayoutWindow(CInt32Rect* pcDest)

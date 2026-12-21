@@ -55,6 +55,7 @@ void CTabbedContainer::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	msDoubleClick.Init();
 	mpOverflow = NULL;
 	mpOverflowMenu = NULL;
+	mpBarEnd = NULL;
 
 	OTMallocHeld<CCanvas>(mpBarBackground, pWindow, OTMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_TabBar)));
 	mpBarBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
@@ -93,6 +94,7 @@ void CTabbedContainer::Class(void)
 	M_Pointer(mpSeparator);
 	M_Pointer(mpOverflow);
 	M_Pointer(mpOverflowMenu);
+	M_Pointer(mpBarEnd);
 	M_Pointer(mpPage);
 	M_Embedded(maTabs);
 	M_Embedded(maPages);
@@ -212,9 +214,13 @@ void CTabbedContainer::PlaceTabs(void)
 		}
 	}
 	mpBar->AddComponent(mpFiller, (int)uiShown, 0, 1, 1, 1, 0);
+	if (mpBarEnd.IsNotNull())
+	{
+		mpBar->AddComponent(mpBarEnd, (int)uiShown + 1, 0, 1, 1, 0, 0);
+	}
 	if (mpOverflow.IsNotNull())
 	{
-		mpBar->AddComponent(mpOverflow, (int)uiShown + 1, 0, 1, 1, 0, 0);
+		mpBar->AddComponent(mpOverflow, (int)uiShown + 2, 0, 1, 1, 0, 0);
 	}
 	if (iHeight > mpBar->GetDesiredSize().y)
 	{
@@ -480,6 +486,23 @@ void CTabbedContainer::SetHideSingleTab(bool bHide)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// pComponent goes at the bar's right, before the overflow chevron, and
+// the tabs have the room left of it; NULL takes it away.  It is the
+// owner's: the container shows it but doesn't make or free it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTabbedContainer::SetBarEnd(Ptr<CComponent> pComponent)
+{
+	if (mpBarEnd != pComponent)
+	{
+		mpBarEnd = pComponent;
+		PlaceTabs();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A chevron at the bar's right opens a list of every tab.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -683,6 +706,7 @@ ETabSide CTabbedContainer::GetTabSide(void) const { return meTabSide; }
 bool CTabbedContainer::IsBarShown(void) const { return mbBarShown; }
 bool CTabbedContainer::IsPointInBar(int x, int y) { return mbBarShown && mpBar->IsPointIn(x, y); }  //x and y are in window client space.
 Ptr<CMenuContainer> CTabbedContainer::GetOverflowMenu(void) const { return mpOverflowMenu; }
+Ptr<CComponent> CTabbedContainer::GetBarEnd(void) const { return mpBarEnd; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -844,7 +868,7 @@ void CTabbedContainer::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 
 	if (mpOverflow.IsNotNull() && mbBarShown)
 	{
-		iAvailable = sAreaSize.x - mpOverflow->GetDesiredSize().x;
+		iAvailable = sAreaSize.x - mpOverflow->GetDesiredSize().x - (mpBarEnd.IsNotNull() ? mpBarEnd->GetDesiredSize().x : 0);
 		uiShown = 0;
 		iUsed = 0;
 		for (i = 0; i < maTabs.NumElements(); i++)

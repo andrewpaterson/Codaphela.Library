@@ -115,12 +115,14 @@ because the tabbed container moves tabs itself.
 
 A tool group's [`CDockTitleBar`] shows the selected pane's title, highlighted while the active pane is in the group,
 and four buttons: the padlock ([Locking](#locking)), the window position menu's chevron, the pin (auto hide) and the
-close cross (hide).  The window
-position menu ([`EDockMenuItem`]) has Float, Dock, Dock as Tabbed Document, Auto Hide and Hide for a tool; Float, Dock,
-Close and the Close Multiple sub menu for a document.  The same menu is every tab's context menu.  A group has one
-menu for its documents' tabs and one for its tools' (a document group can hold tools); the pane it acts on is the
-menu's opener ([`CMenuContainer::GetOpener`]), valid only while the menu opens, so the menu holds no tab alive.  Items
-are told apart by tag, not text.  [`CDockManagerListener::DocumentMenuCreated`] lets the application add its own items
+close cross (hide).  The title is shortened with an ellipsis rather than drawn over the buttons in a narrow group.  A
+document group has its padlock at its tab bar's right instead.
+
+The window position menu ([`EDockMenuItem`]) has Float, Dock, Dock as Tabbed Document, Auto Hide and Hide for a tool;
+Float, Dock, Close and the Close Multiple sub menu for a document.  The same menu is every tab's context menu.  A group
+has one menu for its documents' tabs and one for its tools' (a document group can hold tools); the pane it acts on is
+the menu's opener ([`CMenuContainer::GetOpener`]), valid only while the menu opens, so the menu holds no tab alive.
+Items are told apart by tag, not text.  [`CDockManagerListener::DocumentMenuCreated`] lets the application add its own items
 to the documents' menu.
 
 Titles and icons follow the pane ([`CDockPane::SetTitle`]), so a renamed file's tab and title change with it.
@@ -164,22 +166,31 @@ metrics.
 
 ### Locking
 
-A sash is only [`TM_DockSashSize`] (5) pixels wide, and the title bar of the group beside it starts where it ends, so
-a press meant for the sash can land on the title bar and pull the group off.  A tool group's padlock locks its panes
-in their places to stop that ([`CDockGroup::LockButtonPressed`], [`CDockPane::SetLocked`]).  While a pane is docked
-and locked:
+A sash is only [`TM_DockSashSize`] (5) pixels wide, and the title bar or tab bar of the group beside it starts where
+it ends, so a press meant for the sash can land there and pull a pane off.  A padlock locks a group's panes in their
+places to stop that ([`CDockPane::SetLocked`]):
+
+- a tool group's is on its title bar, before the window position menu's chevron
+  ([`CDockGroup::LockButtonPressed`]);
+- a document group's is at its tab bar's right, before the overflow chevron ([`CDockGroup::TabLockPressed`],
+  [`CTabbedContainer::SetBarEnd`]), and locks its documents and any tools among them.
+
+While a pane is docked and locked:
 
 - pulling its tab doesn't float it, nor does double clicking the tab;
-- pulling or double clicking the group's title bar doesn't float the group, if any of its panes is locked.
+- pulling or double clicking its group's title bar doesn't float the group, if any of the group's panes is locked.
 
 What is chosen on purpose still moves a locked pane: the window position menu's Float, Dock as Tabbed Document and
-Auto Hide, the pin, and the manager's calls.  A locked pane keeps its lock wherever it goes; floating or auto hidden
-it can be moved as any other, and docked again it is held again.  An unlocked pane docked into a locked group can
-still be pulled off by its tab.
+Auto Hide, the pin, and the manager's calls.  Closing a document or hiding a tool isn't stopped either.  A locked pane
+keeps its lock wherever it goes; floating or auto hidden it can be moved as any other, and docked again it is held
+again.
 
 The padlock is closed while any of the group's panes is locked; pressing it then unlocks them all, and otherwise locks
-them all.  A pane is locked per pane, not per group, because groups are made and taken apart as panes move, while a
-pane's lock is kept in the layout file ([`CDockLayoutWriter::WriteRestore`], `Locked="true"`).  Panes start unlocked.
+them all.  A pane put in a locked group is locked with it, so a file opened among locked documents, or a tool docked
+into a locked group, is held as the others are; an empty group has no lock to pass on.  A pane is locked per pane, not
+per group, because groups are made and taken apart as panes move, while a pane's lock is kept in the layout file
+([`CDockLayoutWriter::WriteRestore`], `Locked="true"`).  The groups a layout makes don't pass a lock on
+([`CDockState::IsReadingLayout`]): each pane has the lock the file gives it.  Panes start unlocked.
 
 ### Floating windows
 

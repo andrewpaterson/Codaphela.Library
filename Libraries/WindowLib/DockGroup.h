@@ -62,7 +62,8 @@ enum EDockMenuItem
 //A tool group's padlock locks its panes in their places (CDockPane::SetLocked): while docked, a locked pane's tab
 //pulled or double clicked doesn't undock it, nor does the title bar pulled or double clicked while any of the group's
 //panes is locked, so a press that misses a sash only resizes or does nothing.  The window position menu and the pin
-//still move them.
+//still move them.  A document group has its padlock at its tab bar's right instead, and it locks the documents as well
+//as any tools among them.  A pane put in a locked group is locked with it.
 //
 //A group is one of IntelliJ IDEA's islands: it has a background of its own (TC_DockIsland), as its panes' contents
 //need not fill them, and its corners are rounded over whatever it shows, in the dock area's background colour
@@ -79,6 +80,7 @@ protected:
 	Ptr<CDockTitleBar>		mpTitleBar;  //NULL for a document group.
 	Ptr<CTabbedContainer>	mpTabs;
 	Ptr<CRoundedCorners>	mpCorners;  //Over the title bar and the tabs.
+	Ptr<CIconComponent>		mpTabLock;  //A document group's padlock at its tab bar's right; NULL for a tool group.
 	CArray<CDockPane>		maPanes;  //Not in tab order: the tabbed container moves tabs itself.  GetPane is by tab.
 	Ptr<CMenuContainer>		mpDocumentMenu;  //The window position menu of the documents' tabs, NULL until one is added.
 	Ptr<CMenuContainer>		mpToolMenu;  //And of the tools'.
@@ -128,6 +130,7 @@ public:
 	void					MenuButtonPressed(CDockTitleBar* pcTitleBar);
 	void					PinButtonPressed(CDockTitleBar* pcTitleBar);
 	void					LockButtonPressed(CDockTitleBar* pcTitleBar);
+	void					TabLockPressed(int x, int y);
 	void					CloseButtonPressed(CDockTitleBar* pcTitleBar);
 	void					MenuOpening(CMenuContainer* pcMenu);
 	void					MenuItemClicked(CMenuItem* pcItem);
@@ -142,6 +145,7 @@ protected:
 	Ptr<CDockPane>			GetTabPane(CTabComponent* pcTab);
 	void					UpdateTitle(void);
 	bool					IsLockedDocked(void);
+	void					UpdateTabLock(void);
 };
 
 

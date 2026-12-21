@@ -575,6 +575,8 @@ bool CDockLayoutReader::Read(CMarkupTag* pcRoot)
 	mpcState->SetNextGroupID((iNextGroup > 0) ? iNextGroup : 1);
 	mpcState->GetArea()->SetRoot(NULL);
 
+	//The panes' locks are read first; the groups made after don't pass a lock on to the panes put in them.
+	mpcState->SetReadingLayout(true);
 	aMentioned.Init();
 	aHidden.Init();
 	ReadPaneStates(pcRoot->GetTag("Panes", (STagIterator*)NULL), &aMentioned, &aHidden);
@@ -584,6 +586,7 @@ bool CDockLayoutReader::Read(CMarkupTag* pcRoot)
 	PlaceTheRest(&aMentioned, &aHidden);
 	aHidden.Kill();
 	aMentioned.Kill();
+	mpcState->SetReadingLayout(false);
 	mpcManager->LayoutChanged();
 	if (mpcState->GetListener())
 	{

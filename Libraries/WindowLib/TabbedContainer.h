@@ -59,7 +59,9 @@ class CMenuItem;
 //the container's right edge, and a selected one is moved to the front too.  A tab pulled a few
 //pixels along while pressed calls the drag event, once, with the tab: a dock group listens to it to tear the tab off.
 //The drag event's listener takes over the rest of the drag (see CFocus::HandOverDrag).  While something listens to the
-//close request event a tab's cross calls it instead of removing the tab, so the listener can decide.
+//close request event a tab's cross calls it instead of removing the tab, so the listener can decide.  A component of
+//the owner's can sit at the bar's right, before the overflow chevron (SetBarEnd), as a dock group's padlock does; the
+//tabs have the room left of it.
 class CTabbedContainer : public CGridContainer
 {
 CONSTRUCTABLE(CTabbedContainer);
@@ -72,6 +74,7 @@ protected:
 	Ptr<CCanvas>					mpSeparator;
 	Ptr<CIconComponent>				mpOverflow;  //The chevron opening the list of tabs, NULL without the overflow menu.
 	Ptr<CMenuContainer>				mpOverflowMenu;
+	Ptr<CComponent>					mpBarEnd;  //The owner's, at the bar's right before the chevron; NULL for none.
 	Ptr<CFillContainer>				mpPage;
 	CArray<CTabComponent>			maTabs;
 	CArray<CComponent>				maPages;  //By tab.
@@ -105,6 +108,8 @@ public:
 	void							SetOverflowMenu(bool bOverflow);
 	void							OpenOverflowMenu(void);
 	Ptr<CMenuContainer>				GetOverflowMenu(void) const;
+	void							SetBarEnd(Ptr<CComponent> pComponent);
+	Ptr<CComponent>					GetBarEnd(void) const;
 	size							IndexOf(Ptr<CTabComponent> pTab);
 	size							IndexOfPage(Ptr<CComponent> pPage);
 	Ptr<CTabComponent>				FindTabAt(int x, int y);

@@ -48,6 +48,7 @@ void CDockGroup::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, int32 iI
 	mpDocumentMenu = NULL;
 	mpToolMenu = NULL;
 	mpMenuPane = NULL;
+	mpTabLock = NULL;
 
 	OTMallocHeld<CCanvas>(mpBackground, pWindow, OTMalloc<CClearCanvasDraw>(pManager->GetColour(TC_DockIsland)));
 	mpBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
@@ -60,6 +61,10 @@ void CDockGroup::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, int32 iI
 		mpTabs->SetTabSide(TS_Top);
 		mpTabs->SetOverflowMenu(true);
 		mpTitleBar = NULL;
+		OTMallocHeld<CIconComponent>(mpTabLock, pWindow, pManager->GetTheme()->GetImage(TI_Unlock), pManager->GetMetric(TM_DockTitleButtonWidth), -1);
+		mpTabLock->SetCanGetFocus(true);
+		mpTabLock->AddInputAction(CIC_ActivateComponent, this, &CDockGroup::TabLockPressed);
+		mpTabs->SetBarEnd(&mpTabLock);
 	}
 	else
 	{
@@ -103,6 +108,7 @@ void CDockGroup::Class(void)
 	M_Pointer(mpTitleBar);
 	M_Pointer(mpTabs);
 	M_Pointer(mpCorners);
+	M_Pointer(mpTabLock);
 	M_Embedded(maPanes);
 	M_Pointer(mpDocumentMenu);
 	M_Pointer(mpToolMenu);
@@ -237,6 +243,11 @@ void CDockGroup::AddPane(Ptr<CDockPane> pPane, size uiIndex)
 		uiIndex = maPanes.NumElements();
 	}
 	bClosable = mbDocuments && pPane->IsClosable();
+	if (IsLocked() && !pPane->IsLocked() && !mpManager->GetState()->IsReadingLayout())
+	{
+		//A pane put in a locked group is locked with it, as a file opened among locked documents.
+		pPane->SetLocked(true);
+	}
 	maPanes.Add(pPane);
 	pPane->SetGroup(this);
 	pTab = mpTabs->InsertTab(uiIndex, pPane->GetTitle(), pPane->GetContent(), pPane->GetIcon(), bClosable);
@@ -423,6 +434,7 @@ void CDockGroup::UpdateTitle(void)
 
 	if (mpTitleBar.IsNull())
 	{
+		UpdateTabLock();
 		return;
 	}
 	pPane = GetSelectedPane();
@@ -778,6 +790,33 @@ void CDockGroup::TitleDoubleClicked(CDockTitleBar* pcTitleBar)
 void CDockGroup::LockButtonPressed(CDockTitleBar* pcTitleBar)
 {
 	mpManager->SetGroupLocked(this, !IsLocked());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A document group's padlock locks its panes, or unlocks them all if any
+// is locked.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDockGroup::TabLockPressed(int x, int y)
+{
+	mpManager->SetGroupLocked(this, !IsLocked());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A document group's padlock, at its tab bar's right, is closed while any
+// of its panes is locked.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDockGroup::UpdateTabLock(void)
+{
+	if (mpTabLock.IsNotNull())
+	{
+		mpTabLock->SetCel(mpManager->GetTheme()->GetImage(IsLocked() ? TI_Lock : TI_Unlock));
+	}
 }
 
 

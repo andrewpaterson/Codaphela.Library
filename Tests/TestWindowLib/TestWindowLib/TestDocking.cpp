@@ -2697,7 +2697,9 @@ static SInt32Vec2 DockButtonCentre(Ptr<CDockGroup> pGroup, EDockTitleButton eBut
 //
 // A tool group's padlock locks its panes in their places: pulling or
 // double clicking the title bar, or a locked pane's tab, leaves them
-// docked, while an unlocked pane's tab still pulls off.  The window
+// docked, while an unlocked pane's tab still pulls off, and a pane docked
+// into a locked group is locked with it.  A document group's padlock is
+// on its tab bar.  The window
 // position menu's Float and Dock still move a locked pane, and it keeps
 // its lock.  The lock is saved in the layout file and read back, and the
 // padlock unlocks the group again.
@@ -2713,6 +2715,7 @@ void TestDockingLocked(void)
 		SDockTest				sTest;
 		Ptr<CDockGroup>			pExplorerGroup;
 		Ptr<CDockGroup>			pOutputGroup;
+		Ptr<CDockGroup>			pDocGroup;
 		CInt32Rect				cBounds;
 		SInt32Vec2				sStart;
 		SInt32Vec2				sButton;
@@ -2789,7 +2792,52 @@ void TestDockingLocked(void)
 		AssertTrue(sTest.pManager->IsDragging());
 		DockRelease(sTest.pWindow);
 		AssertInt(DPS_Floating, sTest.pErrors->GetState());
+		AssertFalse(sTest.pErrors->IsLocked());
+
+		//Docked back into the locked group, it is locked with it.
 		sTest.pManager->Dock(sTest.pErrors);
+		sTest.pWindow->Layout();
+		AssertTrue(sTest.pErrors->GetGroup() == pOutputGroup);
+		AssertTrue(sTest.pErrors->IsLocked());
+		sTest.pManager->SetLocked(sTest.pErrors, false);
+
+		//A document group's padlock, at its tab bar's right, locks its documents: their tabs don't pull off.  A tool
+		//docked among them is locked with them.  Unlocked, a document's tab pulls off again.
+		pDocGroup = sTest.pFirstDoc->GetGroup();
+		AssertTrue(pDocGroup->GetTabs()->GetBarEnd().IsNotNull());
+		pDocGroup->GetTabs()->GetBarEnd()->GetActualBounds(&cBounds);
+		sButton.Init(cBounds.GetLeft() + cBounds.GetWidth() / 2, cBounds.GetTop() + cBounds.GetHeight() / 2);
+		DockClick(sTest.pWindow, sButton.x, sButton.y);
+		AssertTrue(sTest.pFirstDoc->IsLocked());
+		AssertTrue(sTest.pSecondDoc->IsLocked());
+		AssertTrue(pDocGroup->IsLocked());
+		pDocGroup->GetTab(sTest.pFirstDoc)->GetActualBounds(&cBounds);
+		sStart.Init(cBounds.GetLeft() + cBounds.GetWidth() / 2, cBounds.GetTop() + cBounds.GetHeight() / 2);
+		DockPress(sTest.pWindow, sStart.x, sStart.y);
+		DockMove(sTest.pWindow, sStart.x + 30, sStart.y + 30);
+		AssertFalse(sTest.pManager->IsDragging());
+		DockRelease(sTest.pWindow);
+		AssertTrue(sTest.pFirstDoc->GetGroup() == pDocGroup);
+		sTest.pManager->DockAsDocument(sTest.pProperties);
+		sTest.pWindow->Layout();
+		AssertTrue(sTest.pProperties->GetGroup() == pDocGroup);
+		AssertTrue(sTest.pProperties->IsLocked());
+		pDocGroup->GetTabs()->GetBarEnd()->GetActualBounds(&cBounds);
+		sButton.Init(cBounds.GetLeft() + cBounds.GetWidth() / 2, cBounds.GetTop() + cBounds.GetHeight() / 2);
+		DockClick(sTest.pWindow, sButton.x, sButton.y);
+		AssertFalse(sTest.pFirstDoc->IsLocked());
+		AssertFalse(sTest.pProperties->IsLocked());
+		pDocGroup->GetTab(sTest.pFirstDoc)->GetActualBounds(&cBounds);
+		sStart.Init(cBounds.GetLeft() + cBounds.GetWidth() / 2, cBounds.GetTop() + cBounds.GetHeight() / 2);
+		DockPress(sTest.pWindow, sStart.x, sStart.y);
+		DockMove(sTest.pWindow, sStart.x + 30, sStart.y + 30);
+		AssertTrue(sTest.pManager->IsDragging());
+		sTest.pManager->SetDragNoDock(true);
+		DockMove(sTest.pWindow, 400, 300);
+		DockRelease(sTest.pWindow);
+		AssertInt(DPS_Floating, sTest.pFirstDoc->GetState());
+		sTest.pManager->Dock(sTest.pFirstDoc);
+		sTest.pManager->Dock(sTest.pProperties);
 		sTest.pWindow->Layout();
 
 		//The locks are in the layout file and read back.
@@ -2822,6 +2870,7 @@ void TestDockingLocked(void)
 
 		pExplorerGroup = NULL;
 		pOutputGroup = NULL;
+		pDocGroup = NULL;
 		sTest.Kill();
 	}
 

@@ -59,6 +59,7 @@ protected:
 	CDockManagerListener*		mpcListener;
 	CInt32Rect					mcLayoutWindow;  //The main window's client area on the screen, from the last layout read.
 	bool						mbLayoutWindow;
+	bool						mbReadingLayout;  //A layout is being read: panes keep the locks it gives them as groups are made.
 
 	Ptr<CDockDrag>				mpDrag;
 	Ptr<CDockFocus>				mpFocus;  //The active pane and document, and the flyout.
@@ -88,6 +89,8 @@ public:
 	void							SetListener(CDockManagerListener* pcListener);
 	bool							GetLayoutWindow(CInt32Rect* pcDest);
 	void							SetLayoutWindow(CInt32Rect* pcRectangle);
+	bool							IsReadingLayout(void) const;
+	void							SetReadingLayout(bool bReading);
 
 	Ptr<CDockDrag>				GetDrag(void) const;
 	Ptr<CDockFocus>				GetFocus(void) const;
