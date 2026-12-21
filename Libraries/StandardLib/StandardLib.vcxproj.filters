@@ -79,9 +79,6 @@
     <Filter Include="Source\Object\Object\Source\Native">
       <UniqueIdentifier>{4e548420-22fe-4037-b223-8ce34e9f42f6}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Object\Object\IO\Common">
-      <UniqueIdentifier>{0eb65bc5-a348-49f9-926b-5ff4d16c4924}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Object\Object\Serialisation">
       <UniqueIdentifier>{2f3471e7-66c0-4e70-8671-64a056f51b83}</UniqueIdentifier>
     </Filter>
@@ -124,7 +121,7 @@
     <Filter Include="Source\Object\Object\Collection\Array">
       <UniqueIdentifier>{2f3fe29a-dbf3-4f94-9964-30d1a99b9bf3}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Object\Object\Collection\Common">
+    <Filter Include="Source\Object\Object\Collection\Base">
       <UniqueIdentifier>{c36036e3-a9f4-4d63-8360-adf787463e9b}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Object\Unknown\Collection">
@@ -139,7 +136,7 @@
     <Filter Include="Source\Object\Unknown\Collection\Map">
       <UniqueIdentifier>{0e90f5d5-f4a4-45e3-afaa-4a0ebc6ac6e2}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Object\Unknown\Collection\Common">
+    <Filter Include="Source\Object\Unknown\Collection\Base">
       <UniqueIdentifier>{59f74b6a-bde7-4beb-ae5b-64832f6da672}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Object\Object\Collection\Map">
@@ -159,6 +156,12 @@
     </Filter>
     <Filter Include="Source\Object\Object\Remove">
       <UniqueIdentifier>{91203c77-92dc-4aaf-b2d9-7eeaff747cb7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Object\Object\IO\External">
+      <UniqueIdentifier>{e4e57b17-9bfd-4065-b7ac-2812cba04d38}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Object\Object\System">
+      <UniqueIdentifier>{8eb8a9ac-6769-4674-af30-875921a646c4}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -184,7 +187,7 @@
       <Filter>Source\Object\Unknown\Collection\Map</Filter>
     </ClInclude>
     <ClInclude Include="ArrayCommonUnknown.h">
-      <Filter>Source\Object\Unknown\Collection\Common</Filter>
+      <Filter>Source\Object\Unknown\Collection\Base</Filter>
     </ClInclude>
     <ClInclude Include="Iterables.h">
       <Filter>Source\Object\Unknown\Allocation</Filter>
@@ -199,22 +202,22 @@
       <Filter>Source\Object\Object</Filter>
     </ClInclude>
     <ClInclude Include="Objects.h">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\System</Filter>
     </ClInclude>
     <ClInclude Include="ObjectsLock.h">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\System</Filter>
     </ClInclude>
     <ClInclude Include="ObjectsWorker.h">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\System</Filter>
     </ClInclude>
     <ClInclude Include="ObjectsThreads.h">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\System</Filter>
     </ClInclude>
     <ClInclude Include="Root.h">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\System</Filter>
     </ClInclude>
     <ClInclude Include="ArrayCommonObject.h">
-      <Filter>Source\Object\Object\Collection\Common</Filter>
+      <Filter>Source\Object\Object\Collection\Base</Filter>
     </ClInclude>
     <ClInclude Include="Pointer.h">
       <Filter>Source\Object\Object\Pointer</Filter>
@@ -316,16 +319,16 @@
       <Filter>Source\Object\Object\Source\Native</Filter>
     </ClInclude>
     <ClInclude Include="ObjectFileGeneral.h">
-      <Filter>Source\Object\Object\IO\Common</Filter>
+      <Filter>Source\Object\Object\IO</Filter>
     </ClInclude>
     <ClInclude Include="ObjectHeader.h">
       <Filter>Source\Object\Object\Serialisation</Filter>
     </ClInclude>
     <ClInclude Include="ExternalObjectWriter.h">
-      <Filter>Source\Object\Object\IO\Common</Filter>
+      <Filter>Source\Object\Object\IO\External</Filter>
     </ClInclude>
     <ClInclude Include="ExternalObjectReader.h">
-      <Filter>Source\Object\Object\IO\Common</Filter>
+      <Filter>Source\Object\Object\IO\External</Filter>
     </ClInclude>
     <ClInclude Include="MultiFileObjectWriter.h">
       <Filter>Source\Object\Object\IO\File</Filter>
@@ -337,7 +340,7 @@
       <Filter>Source\Object\Object\IO\ChunkFile</Filter>
     </ClInclude>
     <ClInclude Include="ObjectIO.h">
-      <Filter>Source\Object\Object\IO\Common</Filter>
+      <Filter>Source\Object\Object\IO</Filter>
     </ClInclude>
     <ClInclude Include="IndexNewOld.h">
       <Filter>Source\Object\Object\Serialisation</Filter>
@@ -391,7 +394,7 @@
       <Filter>Source\Object\Object\Pointer</Filter>
     </ClInclude>
     <ClInclude Include="ObjectRemapFrom.h">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\System</Filter>
     </ClInclude>
     <ClInclude Include="ObjectPointerArrays.h">
       <Filter>Source\Object\Object</Filter>
@@ -508,10 +511,10 @@
       <Filter>Source\Channels</Filter>
     </ClInclude>
     <ClInclude Include="SetIterator.h">
-      <Filter>Source\Object\Unknown\Collection\Common</Filter>
+      <Filter>Source\Object\Unknown\Collection\Base</Filter>
     </ClInclude>
     <ClInclude Include="Collection.h">
-      <Filter>Source\Object\Object\Collection\Common</Filter>
+      <Filter>Source\Object\Object\Collection\Base</Filter>
     </ClInclude>
     <ClInclude Include="MapObject.h">
       <Filter>Source\Object\Object\Collection\Map</Filter>
@@ -577,16 +580,16 @@
       <Filter>Source\Object\Object\Remove</Filter>
     </ClInclude>
     <ClInclude Include="WeakFroms.h">
-      <Filter>Source\Object\Object\Remove</Filter>
+      <Filter>Source\Object\Object\Pointer</Filter>
     </ClInclude>
     <ClInclude Include="WeakPointer.h">
-      <Filter>Source\Object\Object\Remove</Filter>
+      <Filter>Source\Object\Object\Pointer</Filter>
     </ClInclude>
     <ClInclude Include="WeakPointerField.h">
-      <Filter>Source\Object\Object\Remove</Filter>
+      <Filter>Source\Object\Object\Pointer</Filter>
     </ClInclude>
     <ClInclude Include="ArrayWeakObject.h">
-      <Filter>Source\Object\Object\Remove</Filter>
+      <Filter>Source\Object\Object\Pointer</Filter>
     </ClInclude>
     <ClInclude Include="NamedObjectFile.h">
       <Filter>Source\Object\Object\IO\ChunkFile</Filter>
@@ -615,7 +618,7 @@
       <Filter>Source\Object\Unknown\Collection\Map</Filter>
     </ClCompile>
     <ClCompile Include="ArrayCommonUnknown.cpp">
-      <Filter>Source\Object\Unknown\Collection\Common</Filter>
+      <Filter>Source\Object\Unknown\Collection\Base</Filter>
     </ClCompile>
     <ClCompile Include="Iterables.cpp">
       <Filter>Source\Object\Unknown\Allocation</Filter>
@@ -636,31 +639,31 @@
       <Filter>Source\Object\Object</Filter>
     </ClCompile>
     <ClCompile Include="Objects.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\System</Filter>
     </ClCompile>
     <ClCompile Include="ObjectsLock.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\System</Filter>
     </ClCompile>
     <ClCompile Include="ObjectsWorker.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\System</Filter>
     </ClCompile>
     <ClCompile Include="ObjectsAdopt.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\System</Filter>
     </ClCompile>
     <ClCompile Include="ObjectsThreads.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\System</Filter>
     </ClCompile>
     <ClCompile Include="ObjectsPrint.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\System</Filter>
     </ClCompile>
     <ClCompile Include="ObjectsValidate.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\System</Filter>
     </ClCompile>
     <ClCompile Include="Root.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\System</Filter>
     </ClCompile>
     <ClCompile Include="ArrayCommonObject.cpp">
-      <Filter>Source\Object\Object\Collection\Common</Filter>
+      <Filter>Source\Object\Object\Collection\Base</Filter>
     </ClCompile>
     <ClCompile Include="PointerObject.cpp">
       <Filter>Source\Object\Object\Pointer</Filter>
@@ -759,10 +762,10 @@
       <Filter>Source\Object\Object\Serialisation</Filter>
     </ClCompile>
     <ClCompile Include="ExternalObjectWriter.cpp">
-      <Filter>Source\Object\Object\IO\Common</Filter>
+      <Filter>Source\Object\Object\IO\External</Filter>
     </ClCompile>
     <ClCompile Include="ExternalObjectReader.cpp">
-      <Filter>Source\Object\Object\IO\Common</Filter>
+      <Filter>Source\Object\Object\IO\External</Filter>
     </ClCompile>
     <ClCompile Include="MultiFileObjectWriter.cpp">
       <Filter>Source\Object\Object\IO\File</Filter>
@@ -774,7 +777,7 @@
       <Filter>Source\Object\Object\IO\ChunkFile</Filter>
     </ClCompile>
     <ClCompile Include="ObjectIO.cpp">
-      <Filter>Source\Object\Object\IO\Common</Filter>
+      <Filter>Source\Object\Object\IO</Filter>
     </ClCompile>
     <ClCompile Include="IndexNewOld.cpp">
       <Filter>Source\Object\Object\Serialisation</Filter>
@@ -795,7 +798,7 @@
       <Filter>Source\Object\Object\Serialisation\Graph</Filter>
     </ClCompile>
     <ClCompile Include="Null.cpp">
-      <Filter>Source\Object\Object\Source</Filter>
+      <Filter>Source\Object\Object</Filter>
     </ClCompile>
     <ClCompile Include="DependentReadObjects.cpp">
       <Filter>Source\Object\Object\Serialisation</Filter>
@@ -822,7 +825,7 @@
       <Filter>Source\Object\Object\Pointer</Filter>
     </ClCompile>
     <ClCompile Include="ObjectRemapFrom.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\System</Filter>
     </ClCompile>
     <ClCompile Include="DistToRoot.cpp">
       <Filter>Source\Object\Object\Distance\Heap</Filter>
@@ -927,7 +930,7 @@
       <Filter>Source\Object\Object\Pointer</Filter>
     </ClCompile>
     <ClCompile Include="Collection.cpp">
-      <Filter>Source\Object\Object\Collection\Common</Filter>
+      <Filter>Source\Object\Object\Collection\Base</Filter>
     </ClCompile>
     <ClCompile Include="MapObject.cpp">
       <Filter>Source\Object\Object\Collection\Map</Filter>
@@ -984,16 +987,16 @@
       <Filter>Source\Object\Object\Remove</Filter>
     </ClCompile>
     <ClCompile Include="WeakFroms.cpp">
-      <Filter>Source\Object\Object\Remove</Filter>
+      <Filter>Source\Object\Object\Pointer</Filter>
     </ClCompile>
     <ClCompile Include="WeakPointer.cpp">
-      <Filter>Source\Object\Object\Remove</Filter>
+      <Filter>Source\Object\Object\Pointer</Filter>
     </ClCompile>
     <ClCompile Include="WeakPointerField.cpp">
-      <Filter>Source\Object\Object\Remove</Filter>
+      <Filter>Source\Object\Object\Pointer</Filter>
     </ClCompile>
     <ClCompile Include="ArrayWeakObject.cpp">
-      <Filter>Source\Object\Object\Remove</Filter>
+      <Filter>Source\Object\Object\Pointer</Filter>
     </ClCompile>
     <ClCompile Include="NamedObjectFile.cpp">
       <Filter>Source\Object\Object\IO\ChunkFile</Filter>

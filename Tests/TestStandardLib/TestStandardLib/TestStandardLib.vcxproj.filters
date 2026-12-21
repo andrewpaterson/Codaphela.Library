@@ -13,10 +13,10 @@
     <Filter Include="Source\Compression">
       <UniqueIdentifier>{2f077dcb-ec3a-421d-97c8-9ae1a5680d15}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Channel">
+    <Filter Include="Source\Channels">
       <UniqueIdentifier>{bda71b34-5714-4e56-813b-07ad4e201bc1}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Events">
+    <Filter Include="Source\Action">
       <UniqueIdentifier>{d7743630-c7ac-42ce-a13c-1d66e1a4ebc2}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Object">
@@ -34,16 +34,16 @@
     <Filter Include="Source\Object\Unknown">
       <UniqueIdentifier>{f30d18fe-ce3c-4b08-a096-4ee4d2668631}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Object\Unknown\Collections">
+    <Filter Include="Source\Object\Unknown\Collection">
       <UniqueIdentifier>{d03a9bcb-19ec-4ac2-b84b-e6e79d520e8f}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Object\Unknown\Collections\Array">
+    <Filter Include="Source\Object\Unknown\Collection\Array">
       <UniqueIdentifier>{821216be-f04b-4105-81dd-b25b9571f81e}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Object\Unknown\Collections\Set">
+    <Filter Include="Source\Object\Unknown\Collection\Set">
       <UniqueIdentifier>{7c5083ac-45fe-4b4a-801b-2f43de97bd33}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Object\Unknown\Collections\Map">
+    <Filter Include="Source\Object\Unknown\Collection\Map">
       <UniqueIdentifier>{70a210e2-6ce8-432d-912d-c741299b97ce}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Object\Object\Source">
@@ -58,7 +58,7 @@
     <Filter Include="Source\Object\Object\Serialisation\Graph">
       <UniqueIdentifier>{46a81763-5ffd-4dec-9270-8f6ea7f34c37}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Object\Object\IO\Chunked">
+    <Filter Include="Source\Object\Object\IO\ChunkFile">
       <UniqueIdentifier>{7bc16bbe-a25f-472e-a6ed-52717855b07c}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Object\Object\IO\Simple">
@@ -67,7 +67,7 @@
     <Filter Include="Source\Object\Object\Collection">
       <UniqueIdentifier>{3d0ea913-1f78-4626-b4db-803d877cd650}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Object\Object\Collection\Common">
+    <Filter Include="Source\Object\Object\Collection\Base">
       <UniqueIdentifier>{09217f32-ea61-4b1e-a5cc-9d6bd6bb9500}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Object\Object\Collection\Array">
@@ -94,7 +94,7 @@
     <Filter Include="Source\Object\Object\Collection\Map">
       <UniqueIdentifier>{30ea6e21-91ac-417e-b8ce-45c15583f4ea}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Object\Unknown\Index">
+    <Filter Include="Source\Object\Unknown\Collection\Index">
       <UniqueIdentifier>{bd62e0d1-ae99-44e4-b1d6-e4836e337936}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Object\Object\Collection\Index">
@@ -112,34 +112,55 @@
     <Filter Include="Resources">
       <UniqueIdentifier>{ac356f88-2cb5-42e4-8c9e-49b7b8091d05}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Channels\Accessor">
+      <UniqueIdentifier>{0224086c-f1d6-4ce3-b1da-67b4588fd93c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Channels\Accessor\Single">
+      <UniqueIdentifier>{8e4dfe52-b274-4c83-a306-23f70063c827}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Object\Object\System">
+      <UniqueIdentifier>{14055cec-d952-426e-8816-037ba1b65c09}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Object\Object\Distance\Heap">
+      <UniqueIdentifier>{dba7b754-c57e-4d38-94d6-5b8813069fed}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Object\Object\Distance\Stack">
+      <UniqueIdentifier>{32d64349-7b69-4f98-9f24-aa804335b5ef}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Object\Object\Indexed">
+      <UniqueIdentifier>{ec8773f7-fd72-4bf8-93f0-8ad4e0af2397}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Diff">
+      <UniqueIdentifier>{d7e8257a-1a8b-4667-b5d0-ad44079be572}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestStandardLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="TestChannelAccessor.cpp">
-      <Filter>Source\Channel</Filter>
+      <Filter>Source\Channels\Accessor</Filter>
     </ClCompile>
     <ClCompile Include="TestChannelPadder.cpp">
-      <Filter>Source\Channel</Filter>
+      <Filter>Source\Channels</Filter>
     </ClCompile>
     <ClCompile Include="TestChannels.cpp">
-      <Filter>Source\Channel</Filter>
+      <Filter>Source\Channels</Filter>
     </ClCompile>
     <ClCompile Include="TestExternalChannels.cpp">
-      <Filter>Source\Channel</Filter>
+      <Filter>Source\Channels</Filter>
     </ClCompile>
     <ClCompile Include="TestSingleChannelAccessor.cpp">
-      <Filter>Source\Channel</Filter>
+      <Filter>Source\Channels\Accessor\Single</Filter>
     </ClCompile>
     <ClCompile Include="TestCompressionZLib.cpp">
       <Filter>Source\Compression</Filter>
     </ClCompile>
     <ClCompile Include="TestActionEvent.cpp">
-      <Filter>Source\Events</Filter>
+      <Filter>Source\Action</Filter>
     </ClCompile>
     <ClCompile Include="TestMemberCalls.cpp">
-      <Filter>Source\Events</Filter>
+      <Filter>Source\Action</Filter>
     </ClCompile>
     <ClCompile Include="TestParameters.cpp">
       <Filter>Source\Object\Parameters</Filter>
@@ -151,7 +172,7 @@
       <Filter>Source\Object\Object</Filter>
     </ClCompile>
     <ClCompile Include="TestRoot.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\System</Filter>
     </ClCompile>
     <ClCompile Include="TestUnknowns.cpp">
       <Filter>Source\Object\Unknown</Filter>
@@ -163,22 +184,22 @@
       <Filter>Source\Object\Unknown</Filter>
     </ClCompile>
     <ClCompile Include="TestArrayType.cpp">
-      <Filter>Source\Object\Unknown\Collections\Array</Filter>
+      <Filter>Source\Object\Unknown\Collection\Array</Filter>
     </ClCompile>
     <ClCompile Include="TestArrayUnknown.cpp">
-      <Filter>Source\Object\Unknown\Collections\Array</Filter>
+      <Filter>Source\Object\Unknown\Collection\Array</Filter>
     </ClCompile>
     <ClCompile Include="TestSetType.cpp">
-      <Filter>Source\Object\Unknown\Collections\Set</Filter>
+      <Filter>Source\Object\Unknown\Collection\Set</Filter>
     </ClCompile>
     <ClCompile Include="TestSetUnknown.cpp">
-      <Filter>Source\Object\Unknown\Collections\Set</Filter>
+      <Filter>Source\Object\Unknown\Collection\Set</Filter>
     </ClCompile>
     <ClCompile Include="TestMapStringUnknown.cpp">
-      <Filter>Source\Object\Unknown\Collections\Map</Filter>
+      <Filter>Source\Object\Unknown\Collection\Map</Filter>
     </ClCompile>
     <ClCompile Include="TestObjects.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\System</Filter>
     </ClCompile>
     <ClCompile Include="TestObjectConverter.cpp">
       <Filter>Source\Object\Object\Source</Filter>
@@ -187,13 +208,13 @@
       <Filter>Source\Object\Object\Pointer</Filter>
     </ClCompile>
     <ClCompile Include="ChunkFileObjectWriterTestClasses.cpp">
-      <Filter>Source\Object\Object\IO\Chunked</Filter>
+      <Filter>Source\Object\Object\IO\ChunkFile</Filter>
     </ClCompile>
     <ClCompile Include="TestObjectWriterChunked.cpp">
-      <Filter>Source\Object\Object\IO\Chunked</Filter>
+      <Filter>Source\Object\Object\IO\ChunkFile</Filter>
     </ClCompile>
     <ClCompile Include="TestObjectReaderChunked.cpp">
-      <Filter>Source\Object\Object\IO\Chunked</Filter>
+      <Filter>Source\Object\Object\IO\ChunkFile</Filter>
     </ClCompile>
     <ClCompile Include="TestObjectGraphSerialiser.cpp">
       <Filter>Source\Object\Object\Serialisation\Graph</Filter>
@@ -208,16 +229,16 @@
       <Filter>Source\Object\Object\Serialisation\Graph</Filter>
     </ClCompile>
     <ClCompile Include="TestCollectionDirty.cpp">
-      <Filter>Source\Object\Object\Collection\Common</Filter>
+      <Filter>Source\Object\Object\Collection\Base</Filter>
     </ClCompile>
     <ClCompile Include="TestObjectReaderSimple.cpp">
       <Filter>Source\Object\Object\IO\Simple</Filter>
     </ClCompile>
     <ClCompile Include="TestArrayCommonObject.cpp">
-      <Filter>Source\Object\Object\Collection\Common</Filter>
+      <Filter>Source\Object\Object\Collection\Base</Filter>
     </ClCompile>
     <ClCompile Include="TestObjectsSimple.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\System</Filter>
     </ClCompile>
     <ClCompile Include="TestLayeredObjects.cpp">
       <Filter>Source\Object\Object</Filter>
@@ -235,7 +256,7 @@
       <Filter>Source\Object\Object</Filter>
     </ClCompile>
     <ClCompile Include="TestObjectSchema.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\IO</Filter>
     </ClCompile>
     <ClCompile Include="NamedObjectTestClasses.cpp">
       <Filter>Source\Object\Object</Filter>
@@ -277,22 +298,22 @@
       <Filter>Source\Object\Object\Pointer</Filter>
     </ClCompile>
     <ClCompile Include="TestDistToRootCalculator.cpp">
-      <Filter>Source\Object\Object\Distance</Filter>
+      <Filter>Source\Object\Object\Distance\Heap</Filter>
     </ClCompile>
     <ClCompile Include="TestDistToRootUpdate.cpp">
-      <Filter>Source\Object\Object\Distance</Filter>
+      <Filter>Source\Object\Object\Distance\Heap</Filter>
     </ClCompile>
     <ClCompile Include="TestObjectsSpeed.cpp">
-      <Filter>Source\Object\Object\Distance</Filter>
+      <Filter>Source\Object\Object\System</Filter>
     </ClCompile>
     <ClCompile Include="TestObjectsThreads.cpp">
-      <Filter>Source\Object\Object\Distance</Filter>
+      <Filter>Source\Object\Object\System</Filter>
     </ClCompile>
     <ClCompile Include="TestPointerLocations.cpp">
-      <Filter>Source\Object\Object\Distance</Filter>
+      <Filter>Source\Object\Object\Distance\Heap</Filter>
     </ClCompile>
     <ClCompile Include="TestDistToStackCalculator.cpp">
-      <Filter>Source\Object\Object\Distance</Filter>
+      <Filter>Source\Object\Object\Distance\Stack</Filter>
     </ClCompile>
     <ClCompile Include="TestObjectStack.cpp">
       <Filter>Source\Object\Object</Filter>
@@ -301,7 +322,7 @@
       <Filter>Source\Object\Object</Filter>
     </ClCompile>
     <ClCompile Include="TestObjectsEvictVsKill.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\System</Filter>
     </ClCompile>
     <ClCompile Include="TestObjectDirty.cpp">
       <Filter>Source\Object\Object</Filter>
@@ -319,7 +340,7 @@
       <Filter>Source\Object\Object\Hollow</Filter>
     </ClCompile>
     <ClCompile Include="TestReplaceAndRemap.cpp">
-      <Filter>Source\Object\Object\Hollow</Filter>
+      <Filter>Source\Object\Object\System</Filter>
     </ClCompile>
     <ClCompile Include="TestStringOverride.cpp">
       <Filter>Source\Object\Object\String</Filter>
@@ -328,7 +349,7 @@
       <Filter>Source\IndexTreeMemory</Filter>
     </ClCompile>
     <ClCompile Include="TestIndexedObjects.cpp">
-      <Filter>Source\IndexTreeMemory</Filter>
+      <Filter>Source\Object\Object\Indexed</Filter>
     </ClCompile>
     <ClCompile Include="TestStackEmbeddedReInit.cpp">
       <Filter>Source\Object\Object</Filter>
@@ -340,10 +361,10 @@
       <Filter>Source\Object\Object</Filter>
     </ClCompile>
     <ClCompile Include="TestMapUnknownUnknown.cpp">
-      <Filter>Source\Object\Unknown\Collections\Map</Filter>
+      <Filter>Source\Object\Unknown\Collection\Map</Filter>
     </ClCompile>
     <ClCompile Include="TestIndexUnknown.cpp">
-      <Filter>Source\Object\Unknown\Index</Filter>
+      <Filter>Source\Object\Unknown\Collection\Index</Filter>
     </ClCompile>
     <ClCompile Include="TestMapObject.cpp">
       <Filter>Source\Object\Object\Collection\Map</Filter>
@@ -364,7 +385,7 @@
       <Filter>Source\Object\Object\Free</Filter>
     </ClCompile>
     <ClCompile Include="TestTextDiff.cpp">
-      <Filter>Source\Dependency</Filter>
+      <Filter>Source\Diff</Filter>
     </ClCompile>
     <ClCompile Include="TestOrderer.cpp">
       <Filter>Source\Dependency</Filter>
@@ -373,7 +394,7 @@
       <Filter>Source\Object\Object\Free</Filter>
     </ClCompile>
     <ClCompile Include="TestWeakPointer.cpp">
-      <Filter>Source\Object\Object\Free</Filter>
+      <Filter>Source\Object\Object\Pointer</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -393,7 +414,7 @@
       <Filter>Source\Object\Unknown</Filter>
     </ClInclude>
     <ClInclude Include="ChunkFileObjectWriterTestClasses.h">
-      <Filter>Source\Object\Object\IO\Chunked</Filter>
+      <Filter>Source\Object\Object\IO\ChunkFile</Filter>
     </ClInclude>
     <ClInclude Include="NamedObjectTestClasses.h">
       <Filter>Source\Object\Object</Filter>
