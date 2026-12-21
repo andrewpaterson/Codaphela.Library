@@ -208,23 +208,25 @@ void CObjects::Init(CUnknowns* pcUnknownsAllocatingFrom, CStackPointers* pcStack
 //
 // The store's schema, read as this is made, before any class is
 // registered, so each class is given the store's number.  A store with
-// none is new.  In a stack of layers it is the highest layer's that holds
+// none is new, or refused if it holds objects.  In a stack of layers it is the highest layer's that holds
 // one, and each layer below has its own read too, the numbers its
 // records were written with.
 //
 //////////////////////////////////////////////////////////////////////////
 void CObjects::ReadSchema(void)
 {
-	size			uiLayers;
-	size			i;
-	CDataReader*	pcLayer;
-	CObjectSchema*	pcLayerSchema;
+	size					uiLayers;
+	size					i;
+	CDataReader*			pcLayer;
+	CObjectSchema*			pcLayerSchema;
+	SIndexTreeFileIterator	sIter;
 
 	mcSchema.Init();
 	mapcLayerSchemas.Init();
 	mbSchemaChanged = false;
 	mbSchemaStored = false;
 	mbSchemaUnreadable = false;
+	mbSchemaMissing = false;
 	meSchemaCheck = (mpcDataConnection == NULL) ? SC_Passed : SC_Unchecked;
 	mszSchemaName.Init();
 	muiMajorVersion = 0;
@@ -242,6 +244,10 @@ void CObjects::ReadSchema(void)
 			mbSchemaUnreadable = true;
 			gcLogger.Error2(__METHOD__, " The store's schema, its record at index [", IndexToString(SCHEMA_O_INDEX), "], can't be read.", NULL);
 		}
+	}
+	else
+	{
+		mbSchemaMissing = (mpcDataConnection->StartIndexIteration(&sIter, NULL, NULL, 0) != INVALID_O_INDEX);
 	}
 
 	uiLayers = mpcDataConnection->NumLayers();
@@ -447,11 +453,11 @@ void CObjects::CheckLayerSchemas(CChars* pszFailure)
 //////////////////////////////////////////////////////////////////////////
 //
 // The check at open, made before the store's first read or write, once
-// every class it holds can have been registered: the schema's name, the
-// build's sizes, the major version, then every class.  What fails is
-// named, logged once, and the store refused from then.  A new store takes
-// the program's name and versions; one this program will write to, its
-// minor version.
+// every class it holds can have been registered: a schema that can't be
+// read or a store of objects with none, then as CheckSchemaAgainstProgram
+// says, then each layer below a stack's top.  What fails is named, logged
+// once, and the store refused from then.  A new store takes the program's
+// name and versions; one this program will write to, its minor version.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CObjects::CheckSchema(void)
@@ -462,7 +468,7 @@ bool CObjects::CheckSchema(void)
 	{
 		return meSchemaCheck == SC_Passed;
 	}
-	if (!mbSchemaStored)
+	if (!mbSchemaStored && !mbSchemaMissing)
 	{
 		mcSchema.SetIdentity(mszSchemaName.Text(), muiMajorVersion, muiMinorVersion);
 		meSchemaCheck = SC_Passed;
@@ -473,6 +479,10 @@ bool CObjects::CheckSchema(void)
 	if (mbSchemaUnreadable)
 	{
 		szFailure.Append("its schema can't be read");
+	}
+	else if (mbSchemaMissing)
+	{
+		szFailure.Append("it holds objects but no schema: it was written before stores held one");
 	}
 	else
 	{

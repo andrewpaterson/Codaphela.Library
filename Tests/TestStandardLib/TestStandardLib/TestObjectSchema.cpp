@@ -11,6 +11,7 @@
 #include "StandardLib/Root.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/ObjectSchema.h"
+#include "StandardLib/NamedObjectFile.h"
 #include "TestLib/Assert.h"
 #include "DescribedObjectTestClasses.h"
 
@@ -389,7 +390,8 @@ void TestObjectSchemaStore(void)
 //
 // A session of the store in szDirectory as the program named szName at
 // major version uiMajor and minor version uiMinor has it: with the leaf
-// as stored, as it is with a field gained, or without it.  Each session
+// as stored (1), as it is with a field gained (2) or saving a later
+// version of its block (3), or without it (0).  Each session
 // has its own memory, so its constructors are only those it adds.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -410,6 +412,10 @@ static void TestObjectSchemaOpen(const char* szDirectory, CCodabase** ppcDatabas
 	else if (iLeaf == 2)
 	{
 		gcObjects.AddConstructor<CDescribedLeafGained>();
+	}
+	else if (iLeaf == 3)
+	{
+		gcObjects.AddConstructor<CDescribedLeafLater>();
 	}
 	gcObjects.AddConstructor<CDescribedBase>();
 	gcObjects.AddConstructor<CDescribedMiddle>();
@@ -462,10 +468,84 @@ static bool TestObjectSchemaOpens(const char* szDirectory, const char* szName, u
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The schema's record of the store in szDirectory, read into pvRecord
+// straight from its Codabase; its size, 0 if it has none.
+//
+//////////////////////////////////////////////////////////////////////////
+static lsize TestObjectSchemaGetRecord(const char* szDirectory, char* pvRecord, lsize uiMaxSize)
+{
+	CCodabase*	pcDatabase;
+	lsize		uiSize;
+
+	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	AssertTrue(pcDatabase->Open());
+	uiSize = 0;
+	if (!pcDatabase->Get(SCHEMA_O_INDEX, &uiSize, pvRecord, uiMaxSize) || (uiSize > uiMaxSize))
+	{
+		uiSize = 0;
+	}
+	AssertTrue(pcDatabase->Close());
+	SafeKill(pcDatabase);
+	return uiSize;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The schema's record of the store in szDirectory replaced with
+// pvRecord, or removed for a size of 0, straight in its Codabase.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestObjectSchemaPutRecord(const char* szDirectory, char* pvRecord, lsize uiSize)
+{
+	CCodabase*	pcDatabase;
+
+	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	AssertTrue(pcDatabase->Open());
+	if (uiSize == 0)
+	{
+		AssertTrue(pcDatabase->Remove(SCHEMA_O_INDEX));
+	}
+	else
+	{
+		AssertTrue(pcDatabase->Put(SCHEMA_O_INDEX, SCHEMA_OBJECT_NAME, pvRecord, uiSize));
+	}
+	AssertTrue(pcDatabase->Close());
+	SafeKill(pcDatabase);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first place in pvRecord the uiCount numbers in auiNumbers are, one
+// after another; -1 if they aren't.
+//
+//////////////////////////////////////////////////////////////////////////
+static int64 TestObjectSchemaFind(char* pvRecord, lsize uiSize, uint32* auiNumbers, size uiCount)
+{
+	lsize	i;
+	lsize	uiLength;
+
+	uiLength = uiCount * sizeof(uint32);
+	for (i = 0; i + uiLength <= uiSize; i++)
+	{
+		if (memcmp(&pvRecord[i], auiNumbers, uiLength) == 0)
+		{
+			return (int64)i;
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The check before a store's first use: it opens only in a program of
-// its schema's name, at its major version, with every class it holds as
-// stored, and not while an evolution of it is unfinished.  The minor
-// version is the last writer's.
+// its schema's name, at its major version, built with the same sizes,
+// with every class it holds as stored, and not while an evolution of it
+// is unfinished; a store holding objects but no schema is refused.  The
+// minor version is the last writer's.  A file read beside it leaves its
+// schema as it was.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectSchemaCheck(void)
@@ -474,7 +554,15 @@ void TestObjectSchemaCheck(void)
 	CCodabase*				pcDatabase;
 	CSequence*				pcSequence;
 	Ptr<CDescribedDerived>	pDerived;
+	Ptr<CDescribedLeaf>		pLeaf;
 	char					szDirectory[] = "Output" _FS_ "ObjectSchema" _FS_ "Check";
+	char					szFile[] = "Output" _FS_ "ObjectSchema" _FS_ "Check" _FS_ "Leaf";
+	char					acRecord[4096];
+	char					acChanged[4096];
+	lsize					uiSize;
+	uint32					auiSizes[5];
+	int64					iSizes;
+	size					uiClasses;
 
 	cFileUtil.RemoveDir(szDirectory);
 	cFileUtil.TouchDir(szDirectory);
@@ -509,10 +597,45 @@ void TestObjectSchemaCheck(void)
 	pDerived = NULL;
 	TestObjectSchemaClose(pcDatabase, pcSequence);
 
+	AssertFalse(TestObjectSchemaOpens(szDirectory, "Test", 2, 1, 3));  //A leaf whose Save writes a later block.
+
+	//Written by a build of other sizes: the record's sizes changed.  Then with no schema at all.
+	uiSize = TestObjectSchemaGetRecord(szDirectory, acRecord, sizeof(acRecord));
+	AssertTrue(uiSize > 0);
+	memcpy(acChanged, acRecord, (size)uiSize);
+	auiSizes[0] = 2;
+	auiSizes[1] = 5;
+	auiSizes[2] = (uint32)sizeof(int);
+	auiSizes[3] = (uint32)sizeof(size);
+	auiSizes[4] = (uint32)sizeof(void*);
+	iSizes = TestObjectSchemaFind(acChanged, uiSize, auiSizes, 5);
+	AssertTrue(iSizes >= 0);
+	auiSizes[3] = 3;
+	memcpy(&acChanged[iSizes], auiSizes, sizeof(auiSizes));
+	TestObjectSchemaPutRecord(szDirectory, acChanged, uiSize);
+	AssertFalse(TestObjectSchemaOpens(szDirectory, "Test", 2, 1, 1));
+	TestObjectSchemaPutRecord(szDirectory, NULL, 0);
+	AssertFalse(TestObjectSchemaOpens(szDirectory, "Test", 2, 1, 1));
+	TestObjectSchemaPutRecord(szDirectory, acRecord, uiSize);
+	AssertTrue(TestObjectSchemaOpens(szDirectory, "Test", 2, 1, 1));
+
 	TestObjectSchemaOpen(szDirectory, &pcDatabase, &pcSequence, "Test", 2, 1, 1);
 	AssertInt(5, gcObjects.GetSchema()->GetMinorVersion());
 	pDerived = gcObjects.Get("Derived");
 	AssertInt(9, pDerived->mj);
+
+	//A file written and read in the session: its schema is its own, and the store's stays.
+	uiClasses = gcObjects.GetSchema()->NumClasses();
+	pLeaf = OPNMalloc<CDescribedLeaf>("FileLeaf", 12);
+	AssertTrue(WriteNamedObjectFile(&pLeaf, szFile));
+	pLeaf = NULL;
+	pLeaf = ReadNamedObjectFile(szFile, "FileLeaf");
+	AssertTrue(pLeaf.IsNotNull());
+	AssertInt(12, pLeaf->mi);
+	pLeaf = NULL;
+	AssertString("Test", gcObjects.GetSchema()->GetName());
+	AssertSize(uiClasses, gcObjects.GetSchema()->NumClasses());
+	AssertInt(SC_Passed, gcObjects.GetSchemaCheck());
 
 	//An evolution started and not finished: the schema marked, written with a class new to it.
 	gcObjects.GetSchema()->MarkEvolving(2, 3);

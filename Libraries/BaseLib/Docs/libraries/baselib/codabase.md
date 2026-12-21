@@ -113,8 +113,8 @@ A program names the schema its stores are of, and its classes' major and minor v
 ([`CObjects::SetSchemaIdentity`]).  Before the store's first read or write, [`CObjects::CheckSchema`] checks its schema
 against the program, in this order: an evolution started and not finished, the schema's name, the build's sizes, the
 major version, then every class the store holds, described as an object of it is now.  What fails is logged once and
-the store refused from then.  A new store takes the program's name and versions, and a store written to takes its
-minor version.  Object files hold a schema too, checked the same way before they're read
+the store refused from then.  A store that holds objects but no schema was written before stores held one, and is
+refused too.  A new store takes the program's name and versions, and a store written to takes its minor version.  Object files hold a schema too, checked the same way before they're read
 ([Objects](../standardlib/objects.md#files-hold-their-schema)).
 
 In a stack of layers ([`CLayeredConnection`]) every layer's schema record is at the same index, so the stack's schema

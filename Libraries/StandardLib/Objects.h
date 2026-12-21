@@ -140,6 +140,7 @@ protected:
 	bool					mbSchemaChanged;  //A class was added to mcSchema since it was last written, or its minor version changed.
 	bool					mbSchemaStored;  //The store held a schema: it isn't new.
 	bool					mbSchemaUnreadable;  //Its schema's record didn't read.
+	bool					mbSchemaMissing;  //It holds objects but no schema: it was written before stores held one.
 	CArrayTemplatePtr<CObjectSchema>	mapcLayerSchemas;  //Of each layer below a stack's top, NULL for one holding none: its records' numbers.
 	ESchemaCheck			meSchemaCheck;
 	CChars					mszSchemaName;  //The program's: the schema its stores are of (SetSchemaIdentity).
