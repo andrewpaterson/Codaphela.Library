@@ -14,10 +14,13 @@
 #include "WindowLib/EditCommands.h"
 #include "WindowLib/KeyCaptureField.h"
 #include "WindowLib/KeyGiver.h"
+#include "WindowLib/KeymapPage.h"
 #include "WindowLib/JewelTheme.h"
+#include "WindowLib/JewelColours.h"
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "TestLib/Assert.h"
 #include "TickTestRefWindow.h"
+#include "TestWindow.h"
 #include "DataTestRefWindow.h"
 #include "ScriptFramesTick.h"
 #include "TestMenu.h"
@@ -1593,6 +1596,84 @@ void TestKeymapFile(void)
 }
 
 
+//Allows any keys Add Shortcut captures.
+class CKeymapTestDescriber : public CKeyCaptureDescriber
+{
+public:
+	bool DescribeCapturedKeys(const char* szContext, const char* szKeys, CChars* pszMessage) override { return true; }
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Add Shortcut for a command with keys in more than one context has a
+// Where combo box, left aligned in its row at its own width, as the
+// Shortcut field above it starts; one context has none.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKeymapCaptureWhere(void)
+{
+	STestWindow		cWindow;
+
+	{
+		CChars						szLog;
+		CKeymapTestCommands			cRun;
+		CKeymapTestDescriber		cDescriber;
+		Ptr<CCommandSet>			pCommands;
+		Ptr<CCommand>				pRotate;
+		Ptr<CCommand>				pClock;
+		Ptr<CWindowTheme>			pTheme;
+		SDialogLook					sLook;
+		Ptr<CKeyCaptureDialog>		pCapture;
+		Ptr<CWindow>				pDialogWindow;
+		Ptr<CComboBox>				pWhere;
+		CInt32Rect					cField;
+		CInt32Rect					cWhere;
+
+		szLog.Init();
+		cRun.mpszLog = &szLog;
+		cWindow.Init("Add Shortcut Owner", 300, 200, OTMalloc<CClearCanvasDraw>(JEWEL_EDITOR));
+		pCommands = OTMalloc<CCommandSet>();
+		pRotate = pCommands->Add("Edit.Rotate", "Rotate", NULL, Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Run);
+		pRotate->AllowContext("Circuit");
+		pClock = pCommands->Add("Place.Clock", "Clock", NULL, Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Run);
+		pClock->SetContext("Circuit");
+		pTheme = CJewelTheme::CreateDarkTheme(cWindow.pWindow, GenerateMenuFont(cWindow.pWindow));
+		sLook.Init(&pTheme, &pTheme->GetFont());
+
+		pCapture = OTMallocHeldByRoot<CKeyCaptureDialog>(cWindow.pWindow, &sLook, &cDescriber, &pRotate, "Circuit");
+		pDialogWindow = pCapture->GetDialog()->GetWindow();
+		pDialogWindow->SetWindowSize(600, 200);
+		pDialogWindow->Layout();
+		pWhere = pCapture->GetWhere();
+		AssertTrue(pWhere.IsNotNull());
+		AssertString("Circuit", pCapture->GetContext());
+		pCapture->GetField()->GetActualBounds(&cField);
+		pWhere->GetActualBounds(&cWhere);
+		AssertInt(cField.GetLeft(), cWhere.GetLeft());
+		AssertTrue(cWhere.GetWidth() > 0);
+		AssertTrue(cWhere.GetWidth() < cField.GetWidth());
+		ORoot()->Remove(pCapture);
+
+		pCapture = OTMallocHeldByRoot<CKeyCaptureDialog>(cWindow.pWindow, &sLook, &cDescriber, &pClock, "Circuit");
+		AssertTrue(pCapture->GetWhere().IsNull());
+		ORoot()->Remove(pCapture);
+
+		pCapture = NULL;
+		pDialogWindow = NULL;
+		pWhere = NULL;
+		sLook.Kill();
+		pTheme = NULL;
+		pRotate = NULL;
+		pClock = NULL;
+		pCommands = NULL;
+		szLog.Kill();
+	}
+
+	cWindow.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The field has every key and chord before it can do anything else, and
@@ -2014,6 +2095,7 @@ void TestKeymap(void)
 	TestKeymapEditCommandsStandard();
 	TestKeymapFile();
 	TestKeymapCapture();
+	TestKeymapCaptureWhere();
 	TestKeymapKeyQueries();
 
 	ObjectsFlush();

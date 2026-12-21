@@ -109,6 +109,7 @@ void CKeyCaptureDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, CKeyCaptu
 			mpWhere->Select(0);
 		}
 		mpWhere->GetSelectionEvent()->Add(this, &CKeyCaptureDialog::KeysCaptured);
+		mpWhere->SetAlignment(CSH_Left, CSV_Center);
 		mpDialog->AddEditor("Where", mpWhere);
 	}
 	mpDialog->AddEditor("", mpMessage);
@@ -157,6 +158,8 @@ bool CKeyCaptureDialog::Show(void) { return mpDialog->Show(KEYMAP_CAPTURE_WIDTH)
 const char* CKeyCaptureDialog::GetKeys(void) { return mpField->GetKeys(); }
 void CKeyCaptureDialog::SetKeys(const char* szKeys) { mpField->SetKeys(szKeys); }
 Ptr<CDialog> CKeyCaptureDialog::GetDialog(void) const { return mpDialog; }
+Ptr<CKeyCaptureField> CKeyCaptureDialog::GetField(void) const { return mpField; }
+Ptr<CComboBox> CKeyCaptureDialog::GetWhere(void) const { return mpWhere; }
 
 
 //////////////////////////////////////////////////////////////////////////

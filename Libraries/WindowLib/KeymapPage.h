@@ -82,19 +82,21 @@ protected:
 	CCommand*				mpcCommand;  //Not held.
 
 public:
-	void			Init(Ptr<CWindow> pOwner, SDialogLook* psLook, CKeyCaptureDescriber* pcDescriber, CCommand* pcCommand, const char* szContext);
-	void			Class(void) override;
-	void			Free(void) override;
+	void					Init(Ptr<CWindow> pOwner, SDialogLook* psLook, CKeyCaptureDescriber* pcDescriber, CCommand* pcCommand, const char* szContext);
+	void					Class(void) override;
+	void					Free(void) override;
 
-	bool			Show(void);
-	const char*		GetKeys(void);
-	void			SetKeys(const char* szKeys);
-	Ptr<CDialog>	GetDialog(void) const;
-	const char*		GetContext(void);
-	bool			Approve(void);
+	bool					Show(void);
+	const char*				GetKeys(void);
+	void					SetKeys(const char* szKeys);
+	Ptr<CDialog>			GetDialog(void) const;
+	Ptr<CKeyCaptureField>	GetField(void) const;
+	Ptr<CComboBox>			GetWhere(void) const;
+	const char*				GetContext(void);
+	bool					Approve(void);
 
 protected:
-	void			KeysCaptured(void);
+	void					KeysCaptured(void);
 };
 
 

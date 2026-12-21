@@ -409,10 +409,11 @@ Shortcut, Remove, Reset and Reset All change the copies, and OK keeps them ([`CK
 as they are added, so a clash asks then, not at OK.
 
 Add Shortcut is a [`CKeyCaptureDialog`]: a [`CKeyCaptureField`], which shows the keys pressed in it rather than typing
-them; a Where combo box for a command that may have keys in more than one context; and what giving them would mean,
-from its [`CKeyCaptureDescriber`].  The field has the keys before they can mean anything else, so a command bound to
-them doesn't run; plain Escape and Enter go on to Cancel and OK; the middle and right buttons pressed in it are
-captured, the left button and the wheel aren't.  OK isn't allowed for keys that can't be given.
+them; a Where combo box, left aligned at its own width, for a command that may have keys in more than one context; and
+what giving them would mean, from its [`CKeyCaptureDescriber`].  The field has the keys before they can mean anything
+else, so a command bound to them doesn't run; plain Escape and Enter go on to Cancel and OK; the middle and right
+buttons pressed in it are captured, the left button and the wheel aren't.  OK isn't allowed for keys that can't be
+given.
 
 For the checks, [`CKeymapPage::ApplyEdits`] does what a user would, given as edits separated by semicolons:
 `select:<name>`, `add:<keys>` or `add:<context>:<keys>`, `capture:<keys>` (through Add Shortcut), `#!text remove`,
@@ -556,7 +557,6 @@ editor-paste-history), with a detached clipboard; LogiCim's checks test which co
 
 - A subcircuit's keys following its rename isn't checked by LogiCim's checks (the keys are on the circuit, so they
   should).
-- Add Shortcut's Where combo box is centred in its row rather than left aligned.
 - LogiCim's component chooser can't disable its Add Shortcut and Remove buttons on a library's row: buttons have no
   disabled look yet ([Components](components.md)).
 - The first capital typed after Shift lays the window out once, as the Shift press held back for a chord isn't a
