@@ -54,7 +54,7 @@ public:
 	static Ptr<CImageCel>		CreateRefresh(ARGB32 sColour, CColourFormatHelper* pcFormat);  //Two curved arrows chasing round, 16 x 16.
 	static Ptr<CImageCel>		CreateEye(ARGB32 sColour, CColourFormatHelper* pcFormat);  //An outlined eye, 16 x 16.
 	static Ptr<CImageCel>		CreatePin(ARGB32 sColour, bool bPinned, CColourFormatHelper* pcFormat);  //A push pin, upright when pinned, on its side when not, 16 x 16.
-	static Ptr<CImageCel>		CreateLock(ARGB32 sColour, bool bLocked, CColourFormatHelper* pcFormat);  //A padlock, its shackle closed when locked, raised and open on the right when not, 16 x 16.
+	static Ptr<CImageCel>		CreateLock(ARGB32 sColour, bool bLocked, CColourFormatHelper* pcFormat);  //An outlined padlock, its shackle closed when locked, raised and open on the right when not, 16 x 16.
 	static Ptr<CCheckBoxImages>	CreateCheckBoxImages(CColourFormatHelper* pcFormat);  //Each box is 20 x 20.
 
 protected:

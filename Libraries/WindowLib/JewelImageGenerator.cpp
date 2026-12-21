@@ -976,31 +976,53 @@ Ptr<CImageCel> CJewelImageGenerator::CreatePin(ARGB32 sColour, bool bPinned, CCo
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A padlock: a solid body and a shackle over it.  Locked, both of the
-// shackle's legs go into the body; unlocked, it is raised and only its
-// left leg does, so it shows open on the right.
+// A padlock in the style of the New UI's outlined icons: a body with a
+// one pixel border, corners round, and a keyhole, under a one pixel
+// shackle.  Locked, both of the shackle's legs go into the body;
+// unlocked, it is raised and only its left leg does, so it shows open on
+// the right.  The shackle's parts and the body only meet edge to edge, so
+// none is blended twice.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CImageCel> CJewelImageGenerator::CreateLock(ARGB32 sColour, bool bLocked, CColourFormatHelper* pcFormat)
 {
 	Ptr<CImage>		pImage;
 	CImageDraw		cDraw;
+	CVectorPath		cPath;
+	SFloat64Vec2	sMinimum;
+	SFloat64Vec2	sMaximum;
 	float64			fTop;
 
 	pImage = CreateClearImage(16, 16);
+
+	cPath.Init();
+	cPath.BeginPart(true);
+	sMinimum.Init(3, 7);
+	sMaximum.Init(13, 14);
+	AddVectorRoundedRectangle(&cPath, &sMinimum, &sMaximum, 1.5);
+	cPath.BeginPart(false);
+	sMinimum.Init(4, 8);
+	sMaximum.Init(12, 13);
+	AddVectorRoundedRectangle(&cPath, &sMinimum, &sMaximum, 0.5);
+	cPath.BeginPart(true);
+	sMinimum.Init(7, 10);
+	sMaximum.Init(9, 11);
+	AddVectorRectangle(&cPath, &sMinimum, &sMaximum);
+
 	cDraw.Init(&pImage);
 	cDraw.SetColour(sColour);
-	cDraw.DrawRoundedRectangle(3, 7.5, 13, 14.5, 1.5);
+	cDraw.DrawPath(&cPath);
 
 	//The shackle: the top half of a ring and its legs down to the body.
-	fTop = bLocked ? 6.0 : 4.0;
-	cDraw.DrawRing(8, fTop, 4, 2.5, 0, 180);
-	cDraw.DrawRectangle(4, fTop, 5.5, 7.5);
+	fTop = bLocked ? 5.0 : 3.0;
+	cDraw.DrawRing(8, fTop, 3, 2, 0, 180);
+	cDraw.DrawRectangle(5, fTop, 6, 7);
 	if (bLocked)
 	{
-		cDraw.DrawRectangle(10.5, fTop, 12, 7.5);
+		cDraw.DrawRectangle(10, fTop, 11, 7);
 	}
 	cDraw.Kill();
+	cPath.Kill();
 
 	return FinishCel(pImage, pcFormat);
 }
