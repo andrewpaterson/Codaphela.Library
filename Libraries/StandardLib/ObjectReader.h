@@ -42,12 +42,14 @@ protected:
 	CDependentReadObjects*	mpcDependents;
 	CFileBasic				mcFile;
 	CObjectDescriptions*	mpcDescriptions;  //The file's, NULL for a file without them.
+	CObjectSchema*			mpcSchema;  //The store's, which names the class whose number a record's header holds; NULL for a file.
 	uint32					muiBlockVersion;  //Of the block being read.
 
 public:
 	bool					Init(CAbstractFile* pcFile, CDependentReadObjects* pcDependents);
 	void					Kill(void);
 	void					SetDescriptions(CObjectDescriptions* pcDescriptions);
+	void					SetSchema(CObjectSchema* pcSchema);
 	bool					IsDescribed(void) const;
 	uint32					GetBlockVersion(void) const;
 	uint32					SetBlockVersion(uint32 uiVersion);

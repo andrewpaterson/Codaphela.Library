@@ -121,5 +121,8 @@ protected:
 };
 
 
+void FreeClassDescriptions(CArrayTemplatePtr<CObjectClassDescription>* papcClasses);
+
+
 #endif // __OBJECT_DESCRIPTIONS_H__
 

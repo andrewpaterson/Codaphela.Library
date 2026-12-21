@@ -173,6 +173,7 @@ void CObjectHeader::Init(void)
 {
 	CObjectIdentifier::Init();
 	mszClassName._Init();
+	muiClassType = 0;
 }
 
 

@@ -396,18 +396,30 @@ void CObjectDescriptions::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CObjectDescriptions::Clear(void)
 {
+	FreeClassDescriptions(&mapcClasses);
+	mcIndices.Kill();
+	mcIndices.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Frees each description in papcClasses, leaving it initialised and
+// empty.
+//
+//////////////////////////////////////////////////////////////////////////
+void FreeClassDescriptions(CArrayTemplatePtr<CObjectClassDescription>* papcClasses)
+{
 	size						i;
 	CObjectClassDescription*	pcClass;
 
-	for (i = 0; i < mapcClasses.NumElements(); i++)
+	for (i = 0; i < papcClasses->NumElements(); i++)
 	{
-		pcClass = mapcClasses.GetPtr(i);
+		pcClass = papcClasses->GetPtr(i);
 		SafeKill(pcClass);
 	}
-	mapcClasses.Kill();
-	mapcClasses.Init();
-	mcIndices.Kill();
-	mcIndices.Init();
+	papcClasses->Kill();
+	papcClasses->Init();
 }
 
 

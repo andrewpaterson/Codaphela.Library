@@ -1116,6 +1116,7 @@ bool CArrayChars::RemoveTail(void)
 // Writes how many strings it holds, then each by CChars::WriteString.	//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: an array's loop of WriteSize and each element's write, as WriteRecords's is; a CChars is written by WriteString, not Write.
 bool CArrayChars::Write(CFileWriter* pcFile)
 {
 	size	i;

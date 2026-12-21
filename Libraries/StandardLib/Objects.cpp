@@ -217,6 +217,7 @@ void CObjects::ReadSchema(void)
 		cMemory.Init(pvRecord, uiDataSize);
 		cMemory.Open(EFM_Read);
 		cReader.Init(&cMemory, NULL);
+		cReader.SetSchema(&mcSchema);
 		bResult = cReader.ReadSchema(&mcSchema);
 		cMemory.Close();
 		cReader.Kill();
@@ -280,6 +281,7 @@ bool CObjects::WriteSchema(void)
 	cMemory.Init();
 	cMemory.Open(EFM_ReadWrite_Create);
 	cWriter.Init(&cMemory, NULL);
+	cWriter.SetSchema(&mcSchema);
 	bResult = cWriter.WriteSchema(&mcSchema);
 	bResult = bResult && mpcDataConnection->Put(SCHEMA_O_INDEX, SCHEMA_OBJECT_NAME, cMemory.GetBufferPointer(), cMemory.GetBufferSize());
 	cMemory.Close();
@@ -2003,7 +2005,7 @@ bool CObjects::ForceSave(CBaseObject* pcObject)
 		ReturnOnFalse(WriteSchema());
 	}
 
-	cSerialiser.Init(mpcDataConnection);
+	cSerialiser.Init(mpcDataConnection, &mcSchema);
 	bResult = cSerialiser.Write(pcEmbeddingContainer);
 	cSerialiser.Kill();
 

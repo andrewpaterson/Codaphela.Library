@@ -256,6 +256,28 @@ void TestObjectSchemaWriteRead(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the uiSize bytes at pvData hold the text sz.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestObjectSchemaContains(void* pvData, lsize uiSize, const char* sz)
+{
+	lsize	i;
+	size	uiLength;
+
+	uiLength = (size)strlen(sz);
+	for (i = 0; i + uiLength <= uiSize; i++)
+	{
+		if (memcmp((char*)pvData + i, sz, uiLength) == 0)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A database's schema: each class joins it as its first object is
 // stored, under the number it was given, and is numbered from it in the
 // next session whatever order the classes are registered in; a class new
@@ -274,6 +296,8 @@ void TestObjectSchemaStore(void)
 	uint32					uiLeafType;
 	uint32					uiNextType;
 	size					uiNumClasses;
+	lsize					uiRecordSize;
+	char					acRecord[256];
 	char					szDirectory[] = "Output" _FS_ "ObjectSchema" _FS_ "Store";
 
 	cFileUtil.RemoveDir(szDirectory);
@@ -313,6 +337,12 @@ void TestObjectSchemaStore(void)
 	uiNumClasses = pcSchema->NumClasses();
 	uiNextType = pcSchema->GetNextClassType();
 	AssertLong(2, gcObjects.NumDatabaseNames());  //The root and Derived: the schema's record isn't counted.
+
+	//Derived's record holds its class's number, not its name.
+	AssertTrue(pcDatabase->Get("Derived", &uiRecordSize, acRecord, sizeof(acRecord)));
+	AssertTrue(uiRecordSize < sizeof(acRecord));
+	AssertFalse(TestObjectSchemaContains(acRecord, uiRecordSize, "CDescribedDerived"));
+	AssertTrue(TestObjectSchemaContains(acRecord, uiRecordSize, "Derived"));
 
 	pDerived = NULL;
 	pcDatabase->Close();

@@ -1,5 +1,5 @@
 Status: in progress 2026-12-21 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the user, 2026-12-21: "Build all of the schema steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  Building the schema's steps, 1 to 15 of the build order (below); the evolver's, 16 to 30, aren't started
-Next: build order step 8, a record's header holding its class's number
+Next: build order steps 10 and 11, the program's schema name and versions, and the check at open
 Waiting on the user: the questions from the build (B1 on, at the end) as they come
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
@@ -390,7 +390,12 @@ The schema, in StandardLib:
    class is registered; CClasses::Add numbers a program's class from it, a class new to the store taking the schema's
    next number (CObjects::GetClassTypeFor), so a number taken by a class never stored is a gap.  A worker's object
    system, with no store, numbers from FIRST_PROGRAM_CLASS_TYPE as before]
-8. A record's header holding its class's number in place of its name (S4b).
+8. A record's header holding its class's number in place of its name (S4b).  [built: in a store's records, 2 bytes
+   (CObjectWriter and CObjectReader given the store's schema, SetSchema); a file's still hold names until 12.  The
+   schema's own record holds BCT_ObjectSchema, read without the schema.  A record whose number the schema doesn't hold
+   fails to load, logged.  Records are 25 bytes smaller in the flush test; its expected database files are
+   regenerated, the schema's record left out of the comparison as it holds the build's sizes.  No program keeps a
+   database on disk, so none is stranded]
 9. CObjects writing the schema object as it makes a database and adding classes as they are first saved; the minor
    version the last writer's (S2, R9).  [built, the minor version with 10: CObjects::ForceSave adds the object's class
    and its embedded objects' classes to the schema (AddToSchema; a transient or deprecated class isn't, its save

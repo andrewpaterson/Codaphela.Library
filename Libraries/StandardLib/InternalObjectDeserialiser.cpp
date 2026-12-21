@@ -137,6 +137,7 @@ CBaseObject* CInternalObjectDeserialiser::ReadSerialised(CSerialisedObject* pcSe
 	cMemoryFile.Init(pcSerialised, iSize);
 	cMemoryFile.Open(EFM_Read);
 	cReader.Init(&cMemoryFile, this);
+	cReader.SetSchema(mpcObjects->GetSchema());
 	pcBaseObject = cReader.Read();
 
 	if (!pcBaseObject)

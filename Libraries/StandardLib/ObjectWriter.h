@@ -40,12 +40,14 @@ protected:
 	CFileBasic					mcFile;
 	CDependentWriteObjects*		mpcDependentObjects;
 	CObjectDescriptions*		mpcDescriptions;  //The file's, NULL for a file without them.
+	CObjectSchema*				mpcSchema;  //The store's, whose numbers its records' headers hold; NULL for a file, whose records hold class names.
 	bool						mbTransientAllowed;  //Saving a collection declared M_TransientEmbedded: its transient members are NULL.
 
 public:
 	bool			Init(CAbstractFile* pcFile, CDependentWriteObjects* pcDependentObjects);
 	void			Kill(void);
 	void			SetDescriptions(CObjectDescriptions* pcDescriptions);
+	void			SetSchema(CObjectSchema* pcSchema);
 	bool			IsDescribed(void) const;
 	bool			BeginBlock(uint32 uiVersion, filePos* piStart);
 	bool			EndBlock(filePos iStart);

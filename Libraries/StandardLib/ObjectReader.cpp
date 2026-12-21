@@ -39,6 +39,7 @@ bool CObjectReader::Init(CAbstractFile* pcFile, CDependentReadObjects* pcDepende
 {
 	mpcDependents = pcDependents;
 	mpcDescriptions = NULL;
+	mpcSchema = NULL;
 	muiBlockVersion = 0;
 	mcFile.Init(pcFile);
 	return true;
@@ -65,6 +66,18 @@ void CObjectReader::Kill(void)
 void CObjectReader::SetDescriptions(CObjectDescriptions* pcDescriptions)
 {
 	mpcDescriptions = pcDescriptions;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The store's schema, by which a record's class number is its class's
+// name; NULL, the default, for records that hold names.
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjectReader::SetSchema(CObjectSchema* pcSchema)
+{
+	mpcSchema = pcSchema;
 }
 
 
@@ -406,9 +419,31 @@ bool CObjectReader::ReadSchema(CObjectSchema* pcSchema)
 //////////////////////////////////////////////////////////////////////////
 bool CObjectReader::ReadObjectHeader(CObjectHeader* pcObjectHeader)
 {
+	uint16		uiClassType;
+	const char*	szClassName;
+
 	pcObjectHeader->Init();
 	ReturnOnFalse(ReadIdentifier(pcObjectHeader));
-	ReturnOnFalse(pcObjectHeader->mszClassName.ReadChars(this));
+	if (mpcSchema == NULL)
+	{
+		return pcObjectHeader->mszClassName.ReadChars(this);
+	}
+
+	ReturnOnFalse(ReadInt16(&uiClassType));
+	pcObjectHeader->muiClassType = uiClassType;
+	if (uiClassType == BCT_ObjectSchema)
+	{
+		szClassName = CObjectSchema::StaticClassName();
+	}
+	else
+	{
+		szClassName = mpcSchema->GetClassName(uiClassType);
+		if (szClassName == NULL)
+		{
+			return gcLogger.Error2(__METHOD__, " The record of index [", IndexToString(pcObjectHeader->moi), "] is of class number [", IntToString((int32)uiClassType), "], which the store's schema doesn't hold.", NULL);
+		}
+	}
+	pcObjectHeader->mszClassName.Init(szClassName);
 	return true;
 }
 

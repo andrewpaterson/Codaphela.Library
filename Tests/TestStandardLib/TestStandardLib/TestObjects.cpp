@@ -150,7 +150,7 @@ void TestObjectsObjectSave(void)
 	AssertLong(9, gcObjects.NumMemoryIndexes());
 	AssertLong(6, gcObjects.NumMemoryNames());
 	iSerialisedSize = pDouble->SerialisedSize();
-	AssertLSize(138, pDouble->SerialisedSize());
+	AssertLSize(113, pDouble->SerialisedSize());
 	AssertLong(1, pcDatabase->NumDataCached(NamedIndexedHeaderSize(pDouble->GetName(), iSerialisedSize)));
 	AssertLong(2, pcDatabase->NumDataCached());
 	Pass();
@@ -158,7 +158,7 @@ void TestObjectsObjectSave(void)
 	AssertTrue(pDouble.BaseObject()->Flush());
 	AssertLong(2, pcDatabase->NumIndices());
 	iSerialisedSize = pDouble->SerialisedSize();
-	AssertLSize(138, iSerialisedSize);
+	AssertLSize(113, iSerialisedSize);
 	AssertLong(1, pcDatabase->NumDataCached(NamedIndexedHeaderSize(pDouble->GetName(), iSerialisedSize)));
 	AssertLong(2, pcDatabase->NumDataCached());
 	
@@ -168,18 +168,18 @@ void TestObjectsObjectSave(void)
 	AssertTrue(pDouble.BaseObject()->Flush());
 	AssertLong(2, pcDatabase->NumIndices());
 	iSerialisedSize = pDouble->SerialisedSize();
-	AssertLSize(150, iSerialisedSize);
+	AssertLSize(125, iSerialisedSize);
 	AssertLong(1, pcDatabase->NumDataCached(NamedIndexedHeaderSize(pDouble->GetName(), iSerialisedSize)));
 	AssertLong(2, pcDatabase->NumDataCached());
 
 	pDouble->mszString = OPMalloc<CString>("Different Object");
 
 	iSerialisedSize = pDouble->SerialisedSize();
-	AssertLSize(150, iSerialisedSize);
+	AssertLSize(125, iSerialisedSize);
 	AssertTrue(pDouble.BaseObject()->Flush());
 	AssertLong(2, pcDatabase->NumIndices());
 	iSerialisedSize = pDouble->SerialisedSize();
-	AssertLSize(150, iSerialisedSize);
+	AssertLSize(125, iSerialisedSize);
 	AssertLong(1, pcDatabase->NumDataCached(NamedIndexedHeaderSize(pDouble->GetName(), iSerialisedSize)));
 	AssertLong(2, pcDatabase->NumDataCached());
 
@@ -276,16 +276,17 @@ void TestObjectsFlushDurable(void)
 	ObjectsKill(false);
 
 
-	//The index files left out (Index/38_0.IDAT, Index/Files.IDX, Index/Index.IDX and Names/Index.IDX) hold sizes as wide as the build.
+	//The index files left out (Index/38_0.IDAT, Index/Files.IDX, Index/Index.IDX and Names/Index.IDX) hold sizes as wide as the build, and
+	//the schema's record (Index/1650_0.DAT) the build's sizes.
+	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "82_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "82_0.DAT");
+	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "86_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "86_0.DAT");
 	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "90_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "90_0.DAT");
-	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "96_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "96_0.DAT");
-	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "100_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "100_0.DAT");
-	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "123_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "123_0.DAT");
-	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "148_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "148_0.DAT");
-	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "149_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "149_0.DAT");
-	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "152_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "152_0.DAT");
-	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "161_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "161_0.DAT");
-	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "173_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "173_0.DAT");
+	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "110_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "110_0.DAT");
+	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "124_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "124_0.DAT");
+	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "129_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "129_0.DAT");
+	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "133_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "133_0.DAT");
+	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "142_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "142_0.DAT");
+	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "154_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "154_0.DAT");
 	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "22_0.IDAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "22_0.IDAT");
 	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "86_0.IDAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "86_0.IDAT");
 	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "2062_0.IDAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "2062_0.IDAT");

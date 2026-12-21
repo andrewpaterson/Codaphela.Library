@@ -977,6 +977,7 @@ lsize CBaseObject::SerialisedSize(void)
 	cMemory.Init();
 	cMemory.Open(EFM_ReadWrite_Create);
 	cWriter.Init(&cMemory, NULL);
+	cWriter.SetSchema(GetObjectsThisIn()->GetSchema());  //As its store's record: its class a number.
 	cWriter.Write(this);
 	cWriter.WriteHeapFroms(this);
 	iLength = cMemory.GetBufferSize();

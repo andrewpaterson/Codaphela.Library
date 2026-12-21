@@ -78,16 +78,7 @@ void CObjectSchema::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CObjectSchema::Clear(void)
 {
-	size						i;
-	CObjectClassDescription*	pcClass;
-
-	for (i = 0; i < mapcClasses.NumElements(); i++)
-	{
-		pcClass = mapcClasses.GetPtr(i);
-		SafeKill(pcClass);
-	}
-	mapcClasses.Kill();
-	mapcClasses.Init();
+	FreeClassDescriptions(&mapcClasses);
 	mauiClassTypes.Kill();
 	mauiClassTypes.Init();
 	mcIndices.Kill();
@@ -282,6 +273,7 @@ bool CObjectSchema::HasThisBuildsSizes(void)
 // The sizes recorded, as "int [4], size [8], pointer [8]".
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: a run of Appends, which other messages are too.
 void CObjectSchema::AppendSizes(CChars* psz)
 {
 	psz->Append("int [");

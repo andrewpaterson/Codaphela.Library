@@ -22,6 +22,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ObjectsLock.h"
 #include "PointerObject.h"
 #include "Object.h"
+#include "Classes.h"
 #include "ObjectSchema.h"
 #include "ObjectWriter.h"
 
@@ -34,6 +35,7 @@ bool CObjectWriter::Init(CAbstractFile* pcFile, CDependentWriteObjects* pcDepend
 {
 	mpcDependentObjects = pcDependentObjects;
 	mpcDescriptions = NULL;
+	mpcSchema = NULL;
 	mbTransientAllowed = false;
 
 	mcFile.Init(pcFile);
@@ -50,6 +52,19 @@ bool CObjectWriter::Init(CAbstractFile* pcFile, CDependentWriteObjects* pcDepend
 void CObjectWriter::SetDescriptions(CObjectDescriptions* pcDescriptions)
 {
 	mpcDescriptions = pcDescriptions;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The store's schema: a record's header then holds its class's number,
+// the class's in the store and in memory alike, in place of its name.
+// NULL, the default, writes names.
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjectWriter::SetSchema(CObjectSchema* pcSchema)
+{
+	mpcSchema = pcSchema;
 }
 
 
@@ -141,6 +156,7 @@ bool CObjectWriter::Write(CBaseObject* pcThis)
 	}
 
 	InitObjectHeader(&sHeader, pcThis);
+	sHeader.muiClassType = (uint32)pcThis->GetClass()->GetType();
 	if (!WriteObjectHeader(&sHeader))
 	{
 		return gcLogger.Error2(__METHOD__, " Could not write object header saving object [", ObjectToString(pcThis), "].", NULL);
@@ -366,6 +382,7 @@ bool CObjectWriter::WriteSchema(CObjectSchema* pcSchema)
 	ReturnOnFalse(mcFile.WriteInt32(OBJECT_DATA));
 	sHeader.CObjectIdentifier::Init(SCHEMA_OBJECT_NAME, SCHEMA_O_INDEX);
 	sHeader.mszClassName.Fake(CObjectSchema::StaticClassName());
+	sHeader.muiClassType = BCT_ObjectSchema;
 	ReturnOnFalse(WriteObjectHeader(&sHeader));
 	ReturnOnFalse(pcSchema->Write(this));
 
@@ -434,7 +451,15 @@ void CObjectWriter::InitIdentifier(CObjectIdentifier* pcObjectIdentifier, CBaseO
 bool CObjectWriter::WriteObjectHeader(CObjectHeader* pcHeader)
 {
 	ReturnOnFalse(WriteIdentifier(pcHeader));
-	return WriteString(pcHeader->mszClassName.Text());
+	if (mpcSchema == NULL)
+	{
+		return WriteString(pcHeader->mszClassName.Text());
+	}
+	if (pcHeader->muiClassType > MAX_UINT16)
+	{
+		return gcLogger.Error2(__METHOD__, " Class [", pcHeader->mszClassName.Text(), "]'s number [", IntToString((int32)pcHeader->muiClassType), "] doesn't fit a record's header.", NULL);
+	}
+	return WriteInt16((uint16)pcHeader->muiClassType);
 }
 
 

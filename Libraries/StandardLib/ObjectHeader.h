@@ -51,6 +51,7 @@ class CObjectHeader : public CObjectIdentifier
 {
 public:
 	CChars	mszClassName;
+	uint32	muiClassType;  //Written in place of the name in a store's record, which its schema names.
 
 	void	Init(void);
 	void	Kill(void);

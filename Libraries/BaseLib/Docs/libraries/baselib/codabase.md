@@ -98,10 +98,16 @@ A record ([`CSerialisedObject`] maps onto its start) is:
 |---|---|
 | Length | 4 bytes, the length of the object's part |
 | [`OBJECT_DATA`] | Magic |
-| Header | The identifier (type, [`OIndex`], and the name if it is named) and the class name |
+| Header | The identifier (type, [`OIndex`], and the name if it is named) and the class's number, 2 bytes, which the store's schema names |
 | Fields | What the class's Save writes ([`CBaseObject::SaveManaged`]).  A pointer is the identifier of the object it points into, the number of objects embedded in that object and which of them it points to; NULL is a NULL identifier. |
 | Length, [`OBJECT_FROM_HEAP`] | The froms part |
 | Froms | Each embedded object's froms, then the number of holders and each holder's identifier ([`CBaseObject::SaveHeapFroms`]) |
+
+The store's schema ([`CObjectSchema`]) is a record of its own, laid out as an object's, at [`SCHEMA_O_INDEX`] and
+named `@Schema`: it holds every class the store has stored, each with its number and its description.  [`CObjects`]
+reads it as it is made, before any class is registered, so a class has the store's number in memory too; a class
+new to the store joins the schema as its first object is saved, and the schema's record is put before that object's
+([`CObjects::ForceSave`]).  [`CObjects::NumDatabaseIndexes`] and [`CObjects::NumDatabaseNames`] don't count it.
 
 A pointer to a transient object ([Transient objects](../standardlib/objects.md#transient-objects)) is written as NULL:
 such an object is never saved.  Distances to the root are not saved: they describe objects in memory and are worked
