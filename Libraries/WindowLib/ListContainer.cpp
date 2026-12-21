@@ -931,11 +931,14 @@ void CListContainer::Space(void)
 	{
 		FindType(' ');
 	}
-	else
+	else if (!TakeSpace())
 	{
 		Activate();
 	}
 }
+
+
+bool CListContainer::TakeSpace(void) { return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

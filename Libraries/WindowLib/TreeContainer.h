@@ -47,6 +47,8 @@ struct STreeNode
 	int32	iWidth;			//What its row needs across, -1 until it is worked out (GetNodeWidth).
 	bool	bExpanded;
 	bool	bStruck;		//Its name is struck through (SetNodeStruck).
+	bool	bCheckable;		//It has a check box (SetNodeChecked),
+	bool	bChecked;		//ticked or not.
 	bool	bShown;			//Its row has been made at least once (the showing event was called).
 };
 
@@ -102,6 +104,10 @@ typedef CArrayTemplate<STreeNodeRange>	CArrayTreeNodeRange;
 //A tree can have columns after its nodes' names (SetNumColumns, before any node is added), as a tree table's Value and
 //Type: each node has a cell in each, text in a font of its own if it is given one (SetCellFont).  Where the columns
 //are is its owner's (SetColumnBounds); the name is cut off at the first's left, and the tree is as wide as its columns.
+//
+//A node can have a check box, between its chevron and its icon (SetNodeChecked), as Visual Studio's Breakpoints window
+//has for each breakpoint.  A press on the box, or space on the selected node, ticks it or clears it and tells the
+//listeners to the checked event; setting it from code doesn't.
 class CTreeContainer : public CListContainer
 {
 CONSTRUCTABLE(CTreeContainer);
@@ -127,11 +133,13 @@ protected:
 	int32				miRowsWidth;	//What the widest row needs across.
 	int32				miIndent;		//How far each depth is in.
 	int32				miRowHeight;
+	int32				miCheckWidth;	//A check box's and the gap after it.
 	bool				mbRowsDirty;	//Nodes changed since the rows were made.
 	bool				mbRowsBound;	//The rows' components show their nodes as they are now.
 	bool				mbLaidOut;
 	CTreeNodeEvent		mcExpanded;		//Called when a node is opened (SetExpanded, a chevron's press), with the node.
 	CTreeNodeEvent		mcShowing;		//Called the first time a node's row is made, with the node.
+	CTreeNodeEvent		mcChecked;		//Called when a press or space ticks or clears a node's check box, with the node.
 	bool				mbShowingNode;	//In the showing event: its range changes don't lay the tree out again.
 	bool				mbActivationToggles;	//A double click or enter on a node with children opens or closes it.
 
@@ -155,6 +163,12 @@ public:
 	Ptr<CFont>		GetNodeRangeFont(int32 iNode, size uiIndex);
 	void			SetNodeStruck(int32 iNode, bool bStruck);
 	bool			IsNodeStruck(int32 iNode);
+	void			SetNodeChecked(int32 iNode, bool bChecked);
+	void			RemoveNodeCheck(int32 iNode);
+	bool			IsNodeCheckable(int32 iNode);
+	bool			IsNodeChecked(int32 iNode);
+	bool			ToggleNodeChecked(int32 iNode);
+	CTreeNodeEvent*	GetCheckedEvent(void);
 	int32			GetNodeParent(int32 iNode);
 	int32			GetNodeDepth(int32 iNode);
 	int32			GetNameLeft(int32 iNode);
@@ -198,6 +212,8 @@ public:
 	void			Left(void);
 	void			Right(void);
 	bool			IsOverChevron(int32 iRow, int x);
+	bool			IsOverCheck(int32 iRow, int x);
+	bool			TakeSpace(void) override;
 
 protected:
 	void			RowActivated(int32 iRow) override;
@@ -211,6 +227,7 @@ protected:
 	void			LayoutRows(SInt32Vec2 sOrigin, SInt32Vec2 sArea);
 	void			BindRow(Ptr<CTreeRow> pRow, int32 iNode);
 	void			CellChanged(int32 iNode);
+	void			NodeLookChanged(int32 iNode, bool bWidth);
 };
 
 

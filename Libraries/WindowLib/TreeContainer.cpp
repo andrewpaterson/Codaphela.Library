@@ -64,9 +64,15 @@ void CTreeContainer::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	miIndent = pTheme->GetMetric(TM_TreeIndent);
 	pFont = pTheme->GetFont();
 	miRowHeight = (pFont.IsNotNull() ? pFont->GetLineHeight() : 16) + pTheme->GetMetric(TM_TreeRowPadding);
+	miCheckWidth = 0;
+	if (pTheme->GetCheckBoxImages().IsNotNull())
+	{
+		miCheckWidth = pTheme->GetCheckBoxImages()->GetCel(false, CBS_Normal)->GetSubImage()->GetFullWidth() + pTheme->GetMetric(TM_CheckBoxGap);
+	}
 	mbRowsDirty = false;
 	mcExpanded.Init();
 	mcShowing.Init();
+	mcChecked.Init();
 	mbShowingNode = false;
 	mbActivationToggles = true;
 	SetDoubleClickActivates(true);
@@ -104,11 +110,13 @@ void CTreeContainer::Class(void)
 	U_Int32(miRowsWidth);
 	U_Int32(miIndent);
 	U_Int32(miRowHeight);
+	U_Int32(miCheckWidth);
 	U_Bool(mbRowsDirty);
 	U_Bool(mbRowsBound);
 	U_Bool(mbLaidOut);
 	U_Unknown(CTreeNodeEvent, mcExpanded);
 	U_Unknown(CTreeNodeEvent, mcShowing);
+	U_Unknown(CTreeNodeEvent, mcChecked);
 	U_Bool(mbShowingNode);
 	U_Bool(mbActivationToggles);
 }
@@ -120,6 +128,7 @@ void CTreeContainer::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CTreeContainer::Free(void)
 {
+	mcChecked.Kill();
 	mcShowing.Kill();
 	mcExpanded.Kill();
 	maiColumnWidths.Kill();
@@ -167,6 +176,8 @@ int32 CTreeContainer::AddNode(int32 iParent, const char* szText, Ptr<CImageCel> 
 	psNode->iWidth = -1;
 	psNode->bExpanded = false;
 	psNode->bStruck = false;
+	psNode->bCheckable = false;
+	psNode->bChecked = false;
 	psNode->bShown = false;
 	mszTexts.Append(szText);
 	maIcons.Add(pIcon);
@@ -687,7 +698,7 @@ Ptr<CFont> CTreeContainer::GetPieceFont(int32 iNode, STreeNodePiece* psPiece)
 //////////////////////////////////////////////////////////////////////////
 //
 // Where the node's name starts across its row: after its indent, its
-// chevron and its icon (CTreeRow::Layout).
+// chevron, its check box and its icon (CTreeRow::Layout).
 //
 //////////////////////////////////////////////////////////////////////////
 int32 CTreeContainer::GetNameLeft(int32 iNode)
@@ -695,6 +706,10 @@ int32 CTreeContainer::GetNameLeft(int32 iNode)
 	int32	iLeft;
 
 	iLeft = masNodes.Get(iNode)->iDepth * miIndent + mpTheme->GetMetric(TM_TreeChevronWidth);
+	if (masNodes.Get(iNode)->bCheckable)
+	{
+		iLeft += miCheckWidth;
+	}
 	if (maIcons.Get(iNode).IsNotNull())
 	{
 		iLeft += mpTheme->GetMetric(TM_TreeIconWidth);
@@ -811,7 +826,7 @@ void CTreeContainer::LayoutRows(SInt32Vec2 sOrigin, SInt32Vec2 sArea)
 	{
 		for (i = 0; i < TREE_ROW_COMPONENTS_STEP; i++)
 		{
-			pRow = OTMalloc<CTreeRow>(mpWindow, mpTheme->GetMetric(TM_TreeChevronWidth), mpTheme->GetMetric(TM_TreeIconWidth), miRowHeight);
+			pRow = OTMalloc<CTreeRow>(mpWindow, mpTheme->GetMetric(TM_TreeChevronWidth), miCheckWidth, mpTheme->GetMetric(TM_TreeIconWidth), miRowHeight);
 			maRows.Add(pRow);
 			CGridContainer::AddComponent(pRow, 0, 0);
 		}
@@ -877,6 +892,7 @@ void CTreeContainer::BindRow(Ptr<CTreeRow> pRow, int32 iNode)
 		pChevron = mpTheme->GetImage(psNode->bExpanded ? TI_DownChevron : TI_Chevron);
 	}
 	pRow->SetChevron(pChevron);
+	pRow->SetCheck((psNode->bCheckable && mpTheme->GetCheckBoxImages().IsNotNull()) ? mpTheme->GetCheckBoxImages()->GetCel(psNode->bChecked, CBS_Normal) : Ptr<CImageCel>());
 	pRow->SetIcon(maIcons.Get(iNode));
 
 	uiNumLabels = 0;
@@ -1201,6 +1217,163 @@ bool CTreeContainer::IsNodeStruck(int32 iNode)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Gives the node a check box, ticked or not.  The listeners to the
+// checked event aren't told: only a press or space tells them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeContainer::SetNodeChecked(int32 iNode, bool bChecked)
+{
+	STreeNode*	psNode;
+	bool		bWidth;
+
+	if ((iNode < 0) || (iNode >= NumNodes()))
+	{
+		return;
+	}
+	psNode = masNodes.Get(iNode);
+	if (psNode->bCheckable && (psNode->bChecked == bChecked))
+	{
+		return;
+	}
+	bWidth = !psNode->bCheckable;
+	if (bWidth)
+	{
+		psNode->bCheckable = true;
+		psNode->iWidth = -1;
+	}
+	psNode->bChecked = bChecked;
+	NodeLookChanged(iNode, bWidth);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Takes the node's check box away.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeContainer::RemoveNodeCheck(int32 iNode)
+{
+	STreeNode*	psNode;
+
+	if ((iNode < 0) || (iNode >= NumNodes()))
+	{
+		return;
+	}
+	psNode = masNodes.Get(iNode);
+	if (psNode->bCheckable)
+	{
+		psNode->bCheckable = false;
+		psNode->bChecked = false;
+		psNode->iWidth = -1;
+		NodeLookChanged(iNode, true);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the node has a check box, and whether it is ticked; false for
+// a node that isn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTreeContainer::IsNodeCheckable(int32 iNode)
+{
+	if ((iNode < 0) || (iNode >= NumNodes()))
+	{
+		return false;
+	}
+	return masNodes.Get(iNode)->bCheckable;
+}
+
+
+bool CTreeContainer::IsNodeChecked(int32 iNode)
+{
+	if ((iNode < 0) || (iNode >= NumNodes()))
+	{
+		return false;
+	}
+	return masNodes.Get(iNode)->bChecked;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Ticks the node's check box, or clears it, as a press on it does, and
+// tells the listeners to the checked event.  False if it has none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTreeContainer::ToggleNodeChecked(int32 iNode)
+{
+	if (!IsNodeCheckable(iNode))
+	{
+		return false;
+	}
+	SetNodeChecked(iNode, !IsNodeChecked(iNode));
+	mcChecked.Call(this, iNode);
+	return true;
+}
+
+
+CTreeNodeEvent* CTreeContainer::GetCheckedEvent(void) { return &mcChecked; }  //Called when a press or space ticks or clears a node's check box, with the node.
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The node's row is shown again, if it can be seen, and the tree laid
+// out; measured again too if its width changed (bWidth).
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeContainer::NodeLookChanged(int32 iNode, bool bWidth)
+{
+	if (IsNodeVisible(iNode))
+	{
+		mbRowsDirty |= bWidth;
+		mbRowsBound = false;
+		LayoutChanged();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The x (from the tree's left) is over the row's check box.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTreeContainer::IsOverCheck(int32 iRow, int x)
+{
+	int32		iNode;
+	STreeNode*	psNode;
+	int			iLeft;
+
+	iNode = GetRowNode(iRow);
+	if (iNode == TREE_NO_NODE)
+	{
+		return false;
+	}
+	psNode = masNodes.Get(iNode);
+	if (!psNode->bCheckable)
+	{
+		return false;
+	}
+	iLeft = psNode->iDepth * miIndent + mpTheme->GetMetric(TM_TreeChevronWidth);
+	return (x >= iLeft) && (x < iLeft + miCheckWidth);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Space ticks the selected node's check box, or clears it; on a node
+// without one it activates the node, as in a list.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTreeContainer::TakeSpace(void)
+{
+	return ToggleNodeChecked(GetSelectedNode());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The x (from the tree's left) is over the row's chevron.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1227,7 +1400,8 @@ bool CTreeContainer::IsOverChevron(int32 iRow, int x)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A press selects the row; on a chevron it also opens or closes its node.
+// A press selects the row; on a chevron it also opens or closes its node,
+// and on a check box ticks or clears it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CTreeContainer::ActivateComponent(int x, int y)
@@ -1241,6 +1415,10 @@ void CTreeContainer::ActivateComponent(int x, int y)
 	if ((iRow >= 0) && IsOverChevron(iRow, x))
 	{
 		Toggle(GetRowNode(iRow));
+	}
+	else if ((iRow >= 0) && IsOverCheck(iRow, x))
+	{
+		ToggleNodeChecked(GetRowNode(iRow));
 	}
 }
 

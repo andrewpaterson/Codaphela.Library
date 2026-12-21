@@ -198,6 +198,7 @@ public:
 protected:
 	virtual void	RowSelected(int32 iRow);  //Called before the listeners are told, iRow is -1 when the selection is cleared.
 	virtual void	RowActivated(int32 iRow);  //Called before the listeners are told.
+	virtual bool	TakeSpace(void);  //Space does this instead of activating the row, if it answers true (a tree's check box).
 	virtual int32	FindRowAtY(int32 y);
 	void			SetNumRows(int32 iNumRows);
 

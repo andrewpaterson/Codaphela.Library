@@ -32,7 +32,8 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #define TREE_NO_NODE	-1
 
 
-//What shows one row of a tree: the chevron (a gap for a node without children), the icon if the node has one, and
+//What shows one row of a tree: the chevron (a gap for a node without children), the check box if the node has one
+//(CTreeContainer::SetNodeChecked), the icon if the node has one, and
 //the name in a label, or with parts in fonts of their own a label for each part.  They are laid out from the left,
 //the chevron as far in as the node is deep, each across the row's middle.
 //
@@ -52,6 +53,7 @@ CONSTRUCTABLE(CTreeRow);
 DESTRUCTABLE(CTreeRow);
 protected:
 	Ptr<CIconComponent>	mpChevron;
+	Ptr<CIconComponent>	mpCheck;
 	Ptr<CIconComponent>	mpIcon;
 	CArray<CLabel>		maLabels;		//As many as any node shown has needed: the first muiNumLabels are the node's.
 	size				muiNumLabels;
@@ -63,20 +65,23 @@ protected:
 	int32				miNode;			//The node shown, TREE_NO_NODE for none.
 	int32				miIndent;		//How far in the chevron is.
 	int32				miChevronWidth;
+	int32				miCheckWidth;
 	int32				miIconWidth;
 	int32				miRowHeight;
 	bool				mbChevron;		//The node has children.
+	bool				mbCheck;
 	bool				mbIcon;
 	bool				mbStruck;		//The node's name is struck through.
 
 public:
-	void			Init(Ptr<CWindow> pWindow, int32 iChevronWidth, int32 iIconWidth, int32 iRowHeight);
+	void			Init(Ptr<CWindow> pWindow, int32 iChevronWidth, int32 iCheckWidth, int32 iIconWidth, int32 iRowHeight);
 	void			Class(void) override;
 	void			Free(void) override;
 
 	void			SetNode(int32 iNode, int32 iIndent);
 	int32			GetNode(void) const;
 	void			SetChevron(Ptr<CImageCel> pCel);
+	void			SetCheck(Ptr<CImageCel> pCel);
 	void			SetIcon(Ptr<CImageCel> pCel);
 	void			SetLabel(size uiIndex, Ptr<CFont> pFont, const char* szText);
 	void			SetNumLabels(size uiNumLabels);
@@ -89,6 +94,7 @@ public:
 	Ptr<CLabel>		GetCell(size uiIndex);
 	void			SetColumns(int32 iNameWidth, CArrayInt* paiLefts, CArrayInt* paiWidths);
 	bool			HasChevron(void) const;
+	bool			HasCheck(void) const;
 	bool			HasIcon(void) const;
 
 	void			SetRequiredSize(void) override;

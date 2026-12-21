@@ -6,6 +6,7 @@
 #include "WindowLib/TreeContainer.h"
 #include "WindowLib/ScrollPane.h"
 #include "WindowLib/JewelTheme.h"
+#include "WindowLib/JewelImageGenerator.h"
 #include "WindowLib/ClearCanvasDraw.h"
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "TickTestRefWindow.h"
@@ -54,6 +55,13 @@ public:
 		{
 			pcTree->AddNode(iNode, "Found");
 		}
+	}
+
+	void NodeChecked(CTreeContainer* pcTree, int32 iNode)
+	{
+		mpszLog->Append("Checked ");
+		mpszLog->Append(iNode);
+		mpszLog->Append(';');
 	}
 
 	void NodeShowing(CTreeContainer* pcTree, int32 iNode)
@@ -1018,6 +1026,134 @@ void TestTreeExpandedEvent(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A node can have a check box, between its chevron and its icon, which
+// moves its name along.  A press on the box or space on the selected node
+// ticks or clears it and tells the checked event's listeners; setting it
+// from code doesn't tell them, and space on a node without a box
+// activates it as in a list.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTreeCheckBoxes(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>			pTestWindow;
+		Ptr<CTreeContainer>		pTree;
+		Ptr<CTreeRow>			pRow;
+		Ptr<CTickTestRefWindow>	pTick;
+		SDataTestRefWindow		cData;
+		CTestTreeListener		cListener;
+		CPointer				pNull;
+		CChars					szLog;
+		Ptr<CWindowTheme>		pTheme;
+		CColourFormatHelper		cFormat;
+		SInt32Vec2				sPosition;
+		int32					iFile;
+		int32					iFirst;
+		int32					iSecond;
+		int32					iNameLeft;
+		int32					iWidth;
+		int32					iBox;
+		int32					iTop;
+		int32					iHeight;
+
+		szLog.Init();
+		cListener.Init(&szLog);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Tree Check Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+
+		pTheme = CreateTestTheme(ReadLabelFont());
+		CJewelTheme::SetImages(pTheme, pTestWindow);
+		pTestWindow->GetColourFormat(&cFormat);
+		pTheme->SetCheckBoxImages(CJewelImageGenerator::CreateCheckBoxImages(&cFormat));
+		pTree = OTMalloc<CTreeContainer>(pTestWindow, pTheme);
+		pTree->GetCheckedEvent()->Add(&cListener, &CTestTreeListener::NodeChecked);
+		pTree->GetActivationEvent()->Add(&cListener, &CTestTreeListener::ItemActivated);
+		pTestWindow->SetContainer(pTree);
+
+		iFile = pTree->AddNode(TREE_NO_NODE, "Shapes.cpp");
+		iFirst = pTree->AddNode(iFile, "12: Draw();");
+		iSecond = pTree->AddNode(iFile, "40: Fill();");
+		pTree->SetExpanded(iFile, true);
+		pTestWindow->Layout();
+		iNameLeft = pTree->GetNameLeft(iFirst);
+		iWidth = pTree->GetDesiredSize().x;
+		AssertFalse(pTree->IsNodeCheckable(iFirst));
+		AssertFalse(pTree->IsNodeChecked(iFirst));
+
+		//Given boxes, set from code: no one is told, the names move along by the box and its gap.
+		iBox = pTheme->GetCheckBoxImages()->GetCel(false, CBS_Normal)->GetSubImage()->GetFullWidth() + pTheme->GetMetric(TM_CheckBoxGap);
+		pTree->SetNodeChecked(iFirst, true);
+		pTree->SetNodeChecked(iSecond, false);
+		pTestWindow->Layout();
+		AssertString("", szLog.Text());
+		AssertTrue(pTree->IsNodeCheckable(iFirst));
+		AssertTrue(pTree->IsNodeChecked(iFirst));
+		AssertTrue(pTree->IsNodeCheckable(iSecond));
+		AssertFalse(pTree->IsNodeChecked(iSecond));
+		AssertFalse(pTree->IsNodeCheckable(iFile));
+		AssertInt(iNameLeft + iBox, pTree->GetNameLeft(iFirst));
+		AssertInt(iWidth + iBox, pTree->GetDesiredSize().x);
+		pRow = pTree->GetRowComponent(1);
+		AssertInt(iFirst, pRow->GetNode());
+		AssertTrue(pRow->HasCheck());
+		AssertFalse(pTree->GetRowComponent(0)->HasCheck());
+		AssertInt(pTree->GetNameLeft(iFirst), pRow->GetLabel(0)->GetPosition().x - pTree->GetPosition().x);
+
+		//A press on the second's box ticks it and tells; a press on its name only selects.
+		sPosition = pTree->GetPosition();
+		AssertTrue(pTree->GetRowBounds(2, &iTop, &iHeight));
+		AssertFalse(pTree->IsOverCheck(0, 16 + 16 + 2));
+		AssertTrue(pTree->IsOverCheck(2, 16 + 16 + 2));
+		AssertFalse(pTree->IsOverCheck(2, 16 + 2));
+		pTree->ActivateComponent(16 + 16 + 2, iTop - sPosition.y + 2);
+		AssertTrue(pTree->IsNodeChecked(iSecond));
+		AssertInt(iSecond, pTree->GetSelectedNode());
+		AssertString("Checked 2;", szLog.Text());
+		pTree->ActivateComponent(200, iTop - sPosition.y + 2);
+		AssertTrue(pTree->IsNodeChecked(iSecond));
+		AssertString("Checked 2;", szLog.Text());
+
+		//Space clears the selected node's box; on the file's row, with none, it activates it.
+		pTestWindow->GetFocus()->SetFocus(pTree);
+		szLog.Clear();
+		pTestWindow->InputCommand(CIC_Space, true);
+		AssertFalse(pTree->IsNodeChecked(iSecond));
+		AssertString("Checked 2;", szLog.Text());
+		pTree->SelectNode(iFile);
+		szLog.Clear();
+		pTestWindow->InputCommand(CIC_Space, true);
+		AssertString("Activated;", szLog.Text());
+
+		//Taken away, the name goes back.
+		pTree->RemoveNodeCheck(iFirst);
+		pTestWindow->Layout();
+		AssertFalse(pTree->IsNodeCheckable(iFirst));
+		AssertFalse(pTree->IsNodeChecked(iFirst));
+		AssertInt(iNameLeft, pTree->GetNameLeft(iFirst));
+		AssertFalse(pTree->ToggleNodeChecked(iFirst));
+		AssertTrue(pTree->ToggleNodeChecked(iSecond));
+		AssertTrue(pTree->IsNodeChecked(iSecond));
+
+		pTree->GetActivationEvent()->Remove(&cListener);
+		pTree->GetCheckedEvent()->Remove(&cListener);
+		szLog.Kill();
+		pRow = NULL;
+		pTheme = NULL;
+		pTree = NULL;
+		pTick = NULL;
+		pTestWindow = NULL;
+	}
+
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTree(void)
@@ -1034,6 +1170,7 @@ void TestTree(void)
 	TestTreeTypeToFind();
 	TestTreeExpandedEvent();
 	TestTreeShowingEvent();
+	TestTreeCheckBoxes();
 
 	ObjectsFlush();
 	ObjectsKill();

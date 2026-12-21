@@ -29,12 +29,13 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The chevron and the icon are each as wide as the theme says and as tall
-// as the row, their images in the middle (the icon's at the left).  The
-// row shows no node until it is given one.
+// The chevron, the check box and the icon are each as wide as the tree
+// says and as tall as the row, their images in the middle (the check
+// box's and the icon's at the left).  The row shows no node until it is
+// given one.
 //
 //////////////////////////////////////////////////////////////////////////
-void CTreeRow::Init(Ptr<CWindow> pWindow, int32 iChevronWidth, int32 iIconWidth, int32 iRowHeight)
+void CTreeRow::Init(Ptr<CWindow> pWindow, int32 iChevronWidth, int32 iCheckWidth, int32 iIconWidth, int32 iRowHeight)
 {
 	PreInit();
 
@@ -49,15 +50,20 @@ void CTreeRow::Init(Ptr<CWindow> pWindow, int32 iChevronWidth, int32 iIconWidth,
 	miNode = TREE_NO_NODE;
 	miIndent = 0;
 	miChevronWidth = iChevronWidth;
+	miCheckWidth = iCheckWidth;
 	miIconWidth = iIconWidth;
 	miRowHeight = iRowHeight;
 	mbChevron = false;
+	mbCheck = false;
 	mbIcon = false;
 	mbStruck = false;
 
 	OTMallocHeld<CIconComponent>(mpChevron, pWindow, Ptr<CImageCel>(), iChevronWidth, iRowHeight);
 	mpChevron->SetCelAlignment(CSH_Center, CSV_Center);
 	CContainer::AddComponent(mpChevron);
+	OTMallocHeld<CIconComponent>(mpCheck, pWindow, Ptr<CImageCel>(), iCheckWidth, iRowHeight);
+	mpCheck->SetCelAlignment(CSH_Left, CSV_Center);
+	CContainer::AddComponent(mpCheck);
 	OTMallocHeld<CIconComponent>(mpIcon, pWindow, Ptr<CImageCel>(), iIconWidth, iRowHeight);
 	mpIcon->SetCelAlignment(CSH_Left, CSV_Center);
 	CContainer::AddComponent(mpIcon);
@@ -74,6 +80,7 @@ void CTreeRow::Class(void)
 {
 	CContainer::Class();
 	M_Pointer(mpChevron);
+	M_Pointer(mpCheck);
 	M_Pointer(mpIcon);
 	M_Embedded(maLabels);
 	U_Size(muiNumLabels);
@@ -85,9 +92,11 @@ void CTreeRow::Class(void)
 	U_Int32(miNode);
 	U_Int32(miIndent);
 	U_Int32(miChevronWidth);
+	U_Int32(miCheckWidth);
 	U_Int32(miIconWidth);
 	U_Int32(miRowHeight);
 	U_Bool(mbChevron);
+	U_Bool(mbCheck);
 	U_Bool(mbIcon);
 	U_Bool(mbStruck);
 }
@@ -129,6 +138,22 @@ void CTreeRow::SetChevron(Ptr<CImageCel> pCel)
 	if (mbChevron && (mpChevron->GetCel() != pCel))
 	{
 		mpChevron->SetCel(pCel);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The node's check box, ticked or not; NULL for a node without one: its
+// icon starts where the box would.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeRow::SetCheck(Ptr<CImageCel> pCel)
+{
+	mbCheck = pCel.IsNotNull();
+	if (mbCheck && (mpCheck->GetCel() != pCel))
+	{
+		mpCheck->SetCel(pCel);
 	}
 }
 
@@ -293,15 +318,16 @@ Ptr<CLabel> CTreeRow::GetLabel(size uiIndex)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What the node shown needs: its indent, the chevron's width, the icon's
-// if it has one, and its labels' widths, by the row's height.
+// What the node shown needs: its indent, the chevron's width, the check
+// box's and the icon's if it has them, and its labels' widths, by the
+// row's height.
 //
 //////////////////////////////////////////////////////////////////////////
 void CTreeRow::SetRequiredSize(void)
 {
 	size	i;
 
-	msRequiredSize.Init(miIndent + miChevronWidth + (mbIcon ? miIconWidth : 0), miRowHeight);
+	msRequiredSize.Init(miIndent + miChevronWidth + (mbCheck ? miCheckWidth : 0) + (mbIcon ? miIconWidth : 0), miRowHeight);
 	for (i = 0; i < muiNumLabels; i++)
 	{
 		msRequiredSize.x += maLabels.Get(i)->GetDesiredSize().x;
@@ -316,9 +342,9 @@ void CTreeRow::SetRequiredSize(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// From the left: the indent, the chevron, the icon, then each label as
-// wide as its text.  What doesn't fit across the row is cut off at its
-// right.
+// From the left: the indent, the chevron, the check box, the icon, then
+// each label as wide as its text.  What doesn't fit across the row is cut
+// off at its right.
 //
 //////////////////////////////////////////////////////////////////////////
 void CTreeRow::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
@@ -339,6 +365,13 @@ void CTreeRow::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 	sCellSize.Init(miChevronWidth, sArea.y);
 	LayoutComponentInArea(mpChevron, sCellPosition, sCellSize);
 	sCellPosition.x += miChevronWidth;
+
+	sCellSize.x = miCheckWidth;
+	LayoutComponentInArea(mpCheck, sCellPosition, sCellSize);
+	if (mbCheck)
+	{
+		sCellPosition.x += miCheckWidth;
+	}
 
 	sCellSize.x = miIconWidth;
 	LayoutComponentInArea(mpIcon, sCellPosition, sCellSize);
@@ -442,9 +475,9 @@ bool CTreeRow::IsDrawn(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The chevron and the icon only if the node shown has them, and only the
-// labels that are its.  Asked for each child on every paint, so it looks
-// at plain pointers (&Get(i) makes a Ptr).
+// The chevron, the check box and the icon only if the node shown has
+// them, and only the labels that are its.  Asked for each child on every
+// paint, so it looks at plain pointers (&Get(i) makes a Ptr).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CTreeRow::IsChildDrawn(CComponent* pcChild)
@@ -454,6 +487,10 @@ bool CTreeRow::IsChildDrawn(CComponent* pcChild)
 	if (pcChild == &mpChevron)
 	{
 		return mbChevron;
+	}
+	if (pcChild == &mpCheck)
+	{
+		return mbCheck;
 	}
 	if (pcChild == &mpIcon)
 	{
@@ -484,6 +521,7 @@ bool CTreeRow::IsChildDrawn(CComponent* pcChild)
 int32 CTreeRow::GetNode(void) const { return miNode; }
 size CTreeRow::NumLabels(void) const { return muiNumLabels; }
 bool CTreeRow::HasChevron(void) const { return mbChevron; }
+bool CTreeRow::HasCheck(void) const { return mbCheck; }
 bool CTreeRow::HasIcon(void) const { return mbIcon; }
 bool CTreeRow::IsStruck(void) const { return mbStruck; }
 
