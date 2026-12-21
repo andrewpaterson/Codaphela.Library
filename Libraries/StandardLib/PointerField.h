@@ -20,6 +20,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __POINTER_FIELD_H__
 #define __POINTER_FIELD_H__
+#include "BaseLib/Chars.h"
 #include "Field.h"
 
 
@@ -31,6 +32,7 @@ CONSTRUCTABLE(CPointerField)
 protected:
 	bool		mbDoNoFreePointedTo;
 	bool		mbTransient;  //Declared M_TransientPointer: may point at a transient object, saved as NULL.
+	CChars		mszPointedClass;  //The class it's declared to point to, in full (SFullClassName); empty for a CPointer.
 
 public:
 	void		Init(ptrdiff_t iOffset, CClass* pcContainingClass, const char* szName);
@@ -44,6 +46,8 @@ public:
 	bool		IsDoNotFreePointedTo(void) const;
 	void		Transient(void);
 	bool		IsTransient(void) const;
+	const char*	GetPointedClass(void);
+	CChars*		GetPointedClassChars(void);
 };
 
 

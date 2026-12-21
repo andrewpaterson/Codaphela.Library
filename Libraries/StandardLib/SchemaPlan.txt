@@ -1,5 +1,5 @@
 Status: in progress 2026-12-21 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the user, 2026-12-21: "Build all of the schema steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  Building the schema's steps, 1 to 15 of the build order (below); the evolver's, 16 to 30, aren't started
-Next: build order step 3, the built-in classes' fixed numbers
+Next: build order steps 1 and 2, the schema object's class (CObjectSchema) and its reserved index
 Waiting on the user: the questions from the build (B1 on, at the end) as they come
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
@@ -366,10 +366,15 @@ The schema, in StandardLib:
    classes' table (S1, Q7, R14, R15, R34).
 2. Its object index reserved and its fixed name (S1, R1).
 3. The built-in classes' fixed numbers, 0x80 to 0xFF, the schema object's class among them; a program's classes from
-   0x100 (S4b, R2).
-4. Each Class() says which class it is of (R19, R30).
+   0x100 (S4b, R2).  [built, 097209a72: BCT_Pointer to BCT_ObjectSchema in Classes.h]
+4. Each Class() says which class it is of (R19, R30).  [built with 5: no Class() is edited; each field macro says
+   whose Class() declares it, DeclaredBy(StaticClassName()) in ClassDefines.h, so a base declaring no field is unseen
+   (B1)]
 5. A class's description gains its bases nearest first, each field's declaring class and a pointer field's full
-   template name; the block version it has (R30, R19, Q15, E36).
+   template name; the block version it has (R30, R19, Q15, E36).  [built, the commit after 097209a72: CClass::NumBases
+   and GetBase, CField::GetDeclaringClass, CPointerField::GetPointedClass (FullClassName.h's SFullClassName gives
+   Ptr<CArray<CFoo>> as "CArray<CFoo>"), and the description's maszBases and szDeclaringClass, each differing when
+   changed]
 6. Deprecated() in Class(), and saving an object of a deprecated class failing (R20).
 7. CClasses numbering a class from the schema as it is registered; a class new to the store joining it as it is first
    stored (S4b, Q3).
@@ -987,3 +992,16 @@ Questions from the build (2026-12-21 on)
 ----------------------------------------
 Put to the user when they come back to it, each with what was built meanwhile.
 
+B1. A base that declares no field (R30), asked 2026-12-21.  R30's answer has each class's description list its bases,
+    at the cost put then of a line in each of about 230 Class() bodies.  As built (step 5), each field macro names the
+    class whose Class() declares the field (DeclaredBy(StaticClassName()) in ClassDefines.h), and a class's bases are
+    the other classes that declared its fields, nearest first: no Class() was edited.  A base seen this way is one
+    that declares a field, so a base whose Class() declares none, or that has no Class() of its own, isn't listed.
+    Counted: 623 Class() bodies in the five repositories (453 in CommonLibraries, 129 in HCP65-IDE, 16 in
+    HCP65-Sculpt, 13 in HCP65, 12 in LogiCim), of which 28 declare no field (17, 10 in HCP65-IDE, 1 in HCP65); classes
+    with no Class() of their own weren't counted.  (a) Leave it as built: a rule for a base that declares no field
+    serves nothing, and the evolver's checks before the first batch could refuse such a rule.  (b) A line in each of
+    the 28 (a macro, M_Class() say, calling DeclaredBy), and in the Class() a class with none would need.  (c) A line
+    in every Class(), all 623.  Recommended: (b).  Also seen: StaticClassName gives the declaring class only where the
+    class declares its own name (CONSTRUCTABLE); a few in HCP65-IDE (CButton, CPanel and others) may not, to check,
+    and would give their base's.

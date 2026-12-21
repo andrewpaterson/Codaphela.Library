@@ -567,6 +567,9 @@
     <ClInclude Include="FreeObjects.h">
       <Filter>Source\Object\Object\Free</Filter>
     </ClInclude>
+    <ClInclude Include="FullClassName.h">
+      <Filter>Source\Object\Object\Pointer</Filter>
+    </ClInclude>
     <ClInclude Include="ObjectsRemovalContext.h">
       <Filter>Source\Object\Object\Remove</Filter>
     </ClInclude>

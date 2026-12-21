@@ -2,6 +2,7 @@
 #define __DESCRIBED_OBJECT_TEST_CLASSES_H__
 #include "StandardLib/Object.h"
 #include "StandardLib/Pointer.h"
+#include "StandardLib/Array.h"
 #include "StandardLib/Integer.h"
 #include "StandardLib/Float.h"
 
@@ -164,6 +165,45 @@ public:
 	uint32	SaveVersion(void) const override;
 	bool	Save(CObjectWriter* pcFile) override;
 	bool	Load(CObjectReader* pcFile) override;
+};
+
+
+
+//A base, a class derived from it that declares no field, and one derived from that: which class declares each field,
+//and the classes pointer fields are declared to point to (SchemaPlan.txt R19, R30 and Q15).
+class CDescribedBase : public CObject
+{
+CONSTRUCTABLE(CDescribedBase)
+DESTRUCTABLE(CDescribedBase)
+public:
+	int32							mi;
+	Ptr<CDescribedLeaf>				mpLeaf;
+	Ptr<CArray<CDescribedLeaf>>		mpLeaves;
+	CPointer						mpAny;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+class CDescribedMiddle : public CDescribedBase
+{
+CONSTRUCTABLE(CDescribedMiddle)
+DESTRUCTABLE(CDescribedMiddle)
+public:
+	void	Class(void) override;
+};
+
+
+class CDescribedDerived : public CDescribedMiddle
+{
+CONSTRUCTABLE(CDescribedDerived)
+DESTRUCTABLE(CDescribedDerived)
+public:
+	int32	mj;
+
+	void	Class(void) override;
 };
 
 

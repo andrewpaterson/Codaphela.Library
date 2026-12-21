@@ -258,6 +258,26 @@ void TestDescribedObjectDifferences(void)
 	AssertString("its Save wrote version [0] and writes version [1] now", szDifference.Text());
 	cNow.muiSaveVersion = 0;
 
+	//A pointer field declared to point at another class, a field moved to a base, and the bases themselves
+	//(SchemaPlan.txt Q15, R19 and R30).
+	szDifference.Clear();
+	cNow.macPointers.Get(0)->szClass.Set("CArray<CLeaf>");
+	AssertTrue(cWritten.Differs(&cNow, &szDifference));
+	AssertString("the field [mp] has changed in kind", szDifference.Text());
+	cNow.macPointers.Get(0)->szClass.Set("");
+	szDifference.Clear();
+	cNow.macUnmanaged.Get(0)->szDeclaringClass.Set("CBase");
+	AssertTrue(cWritten.Differs(&cNow, &szDifference));
+	AssertString("the field [miA] has changed in kind", szDifference.Text());
+	cNow.macUnmanaged.Get(0)->szDeclaringClass.Set("");
+	szDifference.Clear();
+	cNow.maszBases.Add("CBase");
+	cNow.maszBases.Add("CBaseOfBase");
+	AssertTrue(cWritten.Differs(&cNow, &szDifference));
+	AssertString("its bases were [] and are [CBase, CBaseOfBase] now", szDifference.Text());
+	cNow.maszBases.Kill();
+	cNow.maszBases.Init();
+
 	szDifference.Clear();
 	AssertFalse(cWritten.Differs(&cNow, &szDifference));
 
@@ -498,6 +518,61 @@ void TestDescribedObjectDescriptions(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each field's description says which class's Class() declares it, a
+// class's says the bases that declare its fields, nearest first, and a
+// pointer field's the class it's declared to point to in full.  A base
+// that declares no field isn't among them (SchemaPlan.txt B1).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDescribedObjectDeclaringClasses(void)
+{
+	Ptr<CDescribedDerived>		pDerived;
+	CObjectClassDescription		cDescription;
+	SObjectFieldDescription*	psField;
+	CClass*						pcClass;
+
+	TestDescribedObjectBegin<CDescribedDerived, CDescribedBase>();
+	pDerived = OPMalloc<CDescribedDerived>();
+	pDerived->Init();
+
+	pcClass = pDerived->GetClass();
+	AssertSize(1, pcClass->NumBases());
+	AssertString("CDescribedBase", pcClass->GetBase(0));
+	AssertNull(pcClass->GetBase(1));
+
+	cDescription.Init(&pDerived);
+	AssertString("CDescribedDerived", cDescription.mszName.Text());
+	AssertSize(1, cDescription.maszBases.NumElements());
+	AssertString("CDescribedBase", cDescription.maszBases.Get(0)->Text());
+
+	AssertSize(3, cDescription.macPointers.NumElements());
+	psField = cDescription.macPointers.Get(0);
+	AssertString("mpLeaf", psField->szName.Text());
+	AssertString("CDescribedLeaf", psField->szClass.Text());
+	AssertString("CDescribedBase", psField->szDeclaringClass.Text());
+	psField = cDescription.macPointers.Get(1);
+	AssertString("mpLeaves", psField->szName.Text());
+	AssertString("CArray<CDescribedLeaf>", psField->szClass.Text());
+	psField = cDescription.macPointers.Get(2);
+	AssertString("mpAny", psField->szName.Text());
+	AssertString("", psField->szClass.Text());
+
+	AssertSize(2, cDescription.macUnmanaged.NumElements());
+	psField = cDescription.macUnmanaged.Get(0);
+	AssertString("mi", psField->szName.Text());
+	AssertString("CDescribedBase", psField->szDeclaringClass.Text());
+	psField = cDescription.macUnmanaged.Get(1);
+	AssertString("mj", psField->szName.Text());
+	AssertString("CDescribedDerived", psField->szDeclaringClass.Text());
+	cDescription.Kill();
+
+	pDerived = NULL;
+	TestDescribedObjectEnd();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDescribedObject(void)
@@ -508,6 +583,7 @@ void TestDescribedObject(void)
 
 	TestDescribedObjectDescriptions();
 	TestDescribedObjectDifferences();
+	TestDescribedObjectDeclaringClasses();
 	TestDescribedObjectChangedClass();
 	TestDescribedObjectChangedLeaf<CDescribedLeafGained>("LeafGained");
 	TestDescribedObjectChangedLeaf<CDescribedLeafLater>("LeafLater");

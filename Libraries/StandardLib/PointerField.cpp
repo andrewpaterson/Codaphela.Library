@@ -38,6 +38,7 @@ void CPointerField::Init(ptrdiff_t iOffset, CClass* pcContainingClass, const cha
 
 	mbDoNoFreePointedTo = false;
 	mbTransient = false;
+	mszPointedClass.Init();
 }
 
 
@@ -47,7 +48,31 @@ void CPointerField::Init(ptrdiff_t iOffset, CClass* pcContainingClass, const cha
 //////////////////////////////////////////////////////////////////////////
 void CPointerField::Kill(void)
 {
+	mszPointedClass.Kill();
 	CField::Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class the field is declared to point to, its template arguments
+// included: CArray<CFoo> for a Ptr<CArray<CFoo>> (SchemaPlan.txt Q15).
+// Empty for a field declared as a CPointer, which points to any object.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CPointerField::GetPointedClass(void)
+{
+	return mszPointedClass.Text();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CChars* CPointerField::GetPointedClassChars(void)
+{
+	return &mszPointedClass;
 }
 
 

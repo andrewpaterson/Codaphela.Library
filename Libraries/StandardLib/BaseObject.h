@@ -23,6 +23,8 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/IndexedGeneral.h"
 #include "EmbeddedObject.h"
 #include "Class.h"
+#include "PointerField.h"
+#include "FullClassName.h"
 
 
 class CObjectsFieldsLock;
@@ -119,6 +121,7 @@ class CObjectRemapFrom;
 class CWeakPointer;
 class CWeakPointerField;
 class CObjectClassDescription;
+template<class M> class Ptr;
 class CObjectDescriptions;
 class CBaseObject : public CEmbeddedObject
 {
@@ -326,7 +329,12 @@ protected:
 			void					Nes(CPointerField* pcField);
 			void					Transient(void);
 
+			void					DeclaredBy(const char* szClassName);
 			CPointerField*			Pointer(CPointer* ppPointer, const char* szFieldName);
+			CPointerField*			DeclaredPointer(CPointer& pPointer, const char* szFieldName);
+	template<class M>	CPointerField*	DeclaredPointer(Ptr<M>& pPointer, const char* szFieldName);
+			void					DeclaredTransientPointer(CPointer& pPointer, const char* szFieldName);
+	template<class M>	void			DeclaredTransientPointer(Ptr<M>& pPointer, const char* szFieldName);
 			CWeakPointerField*		WeakPointer(CWeakPointer* pcPointer, const char* szFieldName);
 			CEmbeddedObjectField*	Embedded(CBaseObject* pcObject, const char* szFieldName);
 			void					TransientPointer(CPointer* ppPointer, const char* szFieldName);
@@ -411,6 +419,44 @@ protected:
 private:
 			bool					ClipName(void);
 };
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A pointer field declared in Class() by M_Pointer, its description
+// holding the class it points to in full (SchemaPlan.txt Q15).
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M>
+CPointerField* CBaseObject::DeclaredPointer(Ptr<M>& pPointer, const char* szFieldName)
+{
+	CPointerField*	pcField;
+
+	pcField = Pointer(pPointer.This(), szFieldName);
+	if (pcField)
+	{
+		SFullClassName<M>::Append(pcField->GetPointedClassChars());
+	}
+	return pcField;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M>
+void CBaseObject::DeclaredTransientPointer(Ptr<M>& pPointer, const char* szFieldName)
+{
+	CPointerField*	pcField;
+
+	pcField = DeclaredPointer(pPointer, szFieldName);
+	if (pcField)
+	{
+		pcField->Transient();
+	}
+}
+
 
 
 #endif // __BASE_OBJECT_H__

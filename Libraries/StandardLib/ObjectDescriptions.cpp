@@ -36,10 +36,11 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void SObjectFieldDescription::Init(const char* szFieldName, const char* szClassName, EPrimitiveType eFieldType, uint32 uiFieldElementSize, uint32 uiFieldLength)
+void SObjectFieldDescription::Init(const char* szFieldName, const char* szClassName, EPrimitiveType eFieldType, uint32 uiFieldElementSize, uint32 uiFieldLength, const char* szDeclaringClassName)
 {
 	szName.Init(szFieldName);
 	szClass.Init(szClassName);
+	szDeclaringClass.Init(szDeclaringClassName);
 	eType = eFieldType;
 	uiElementSize = uiFieldElementSize;
 	uiLength = uiFieldLength;
@@ -52,6 +53,7 @@ void SObjectFieldDescription::Init(const char* szFieldName, const char* szClassN
 //////////////////////////////////////////////////////////////////////////
 void SObjectFieldDescription::Kill(void)
 {
+	szDeclaringClass.Kill();
 	szClass.Kill();
 	szName.Kill();
 }
@@ -65,6 +67,7 @@ bool SObjectFieldDescription::Write(CFileWriter* pcFile)
 {
 	ReturnOnFalse(szName.WriteString(pcFile));
 	ReturnOnFalse(szClass.WriteString(pcFile));
+	ReturnOnFalse(szDeclaringClass.WriteString(pcFile));
 	ReturnOnFalse(pcFile->WriteInt32((int32)eType));
 	ReturnOnFalse(pcFile->WriteInt32(uiElementSize));
 	return pcFile->WriteInt32(uiLength);
@@ -89,11 +92,18 @@ bool SObjectFieldDescription::Read(CFileReader* pcFile)
 	{
 		szName.Init();
 		szClass.Init();
+		szDeclaringClass.Init();
 		return false;
 	}
 	if (!szClass.ReadString(pcFile))
 	{
 		szClass.Init();
+		szDeclaringClass.Init();
+		return false;
+	}
+	if (!szDeclaringClass.ReadString(pcFile))
+	{
+		szDeclaringClass.Init();
 		return false;
 	}
 	ReturnOnFalse(pcFile->ReadInt32(&iType));
@@ -110,7 +120,7 @@ bool SObjectFieldDescription::Read(CFileReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool SObjectFieldDescription::Equals(SObjectFieldDescription* psOther)
 {
-	return szName.Equals(psOther->szName) && szClass.Equals(psOther->szClass) && (eType == psOther->eType) &&
+	return szName.Equals(psOther->szName) && szClass.Equals(psOther->szClass) && szDeclaringClass.Equals(psOther->szDeclaringClass) && (eType == psOther->eType) &&
 		(uiElementSize == psOther->uiElementSize) && (uiLength == psOther->uiLength);
 }
 
@@ -125,6 +135,7 @@ void CObjectClassDescription::Init(const char* szName)
 	meMatch = OCM_Unchecked;
 	muiSaveVersion = 0;
 	mszName.Init(szName);
+	maszBases.Init();
 	macEmbedded.Init();
 	macPointers.Init();
 	macPrimitives.Init();
@@ -146,35 +157,40 @@ void CObjectClassDescription::Init(CBaseObject* pcObject)
 	CArrayVoidPtr*		papv;
 	CField*				pcField;
 	CUnmanagedField*	pcUnmanaged;
+	CPointerField*		pcPointer;
 	size				i;
 
 	pcClass = pcObject->GetClass();
 	Init(pcClass->GetName());
 	muiSaveVersion = pcObject->SaveVersion();
+	for (i = 0; i < pcClass->NumBases(); i++)
+	{
+		maszBases.Add(pcClass->GetBase(i));
+	}
 
 	papv = pcClass->GetEmbeddedObjectFields();
 	for (i = 0; i < papv->NumElements(); i++)
 	{
 		pcField = (CField*)papv->GetPtr(i);
-		macEmbedded.Add()->Init(pcField->GetName(), pcObject->GetEmbeddedField(i)->GetClass()->GetName(), PT_Undefined, 0, 0);
+		macEmbedded.Add()->Init(pcField->GetName(), pcObject->GetEmbeddedField(i)->GetClass()->GetName(), PT_Undefined, 0, 0, pcField->GetDeclaringClass());
 	}
 	papv = pcClass->GetPointerFields();
 	for (i = 0; i < papv->NumElements(); i++)
 	{
-		pcField = (CField*)papv->GetPtr(i);
-		macPointers.Add()->Init(pcField->GetName(), "", PT_Undefined, 0, 0);
+		pcPointer = (CPointerField*)papv->GetPtr(i);
+		macPointers.Add()->Init(pcPointer->GetName(), pcPointer->GetPointedClass(), PT_Undefined, 0, 0, pcPointer->GetDeclaringClass());
 	}
 	papv = pcClass->GetPrimitiveFields();
 	for (i = 0; i < papv->NumElements(); i++)
 	{
 		pcField = (CField*)papv->GetPtr(i);
-		macPrimitives.Add()->Init(pcField->GetName(), pcField->GetClass()->GetName(), PT_Undefined, 0, 0);
+		macPrimitives.Add()->Init(pcField->GetName(), pcField->GetClass()->GetName(), PT_Undefined, 0, 0, pcField->GetDeclaringClass());
 	}
 	papv = pcClass->GetUnmanagedFields();
 	for (i = 0; i < papv->NumElements(); i++)
 	{
 		pcUnmanaged = (CUnmanagedField*)papv->GetPtr(i);
-		macUnmanaged.Add()->Init(pcUnmanaged->GetName(), "", pcUnmanaged->GetType(), (uint32)pcUnmanaged->GetSizeOf(), (uint32)pcUnmanaged->GetLength());
+		macUnmanaged.Add()->Init(pcUnmanaged->GetName(), "", pcUnmanaged->GetType(), (uint32)pcUnmanaged->GetSizeOf(), (uint32)pcUnmanaged->GetLength(), pcUnmanaged->GetDeclaringClass());
 	}
 }
 
@@ -189,8 +205,75 @@ void CObjectClassDescription::Kill(void)
 	KillRecords(&macPrimitives);
 	KillRecords(&macPointers);
 	KillRecords(&macEmbedded);
+	maszBases.Kill();
 	mszName.Kill();
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A description's bases: how many, then each name.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool WriteBases(CFileWriter* pcFile, CArrayChars* paszBases)
+{
+	size	i;
+
+	ReturnOnFalse(pcFile->WriteInt32((int32)paszBases->NumElements()));
+	for (i = 0; i < paszBases->NumElements(); i++)
+	{
+		ReturnOnFalse(paszBases->Get(i)->WriteString(pcFile));
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The reverse of WriteBases, into an initialised array.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool ReadBases(CFileReader* pcFile, CArrayChars* paszBases)
+{
+	int32	iNumBases;
+	int32	i;
+	CChars	szBase;
+
+	ReturnOnFalse(pcFile->ReadInt32(&iNumBases));
+	if (iNumBases < 0)
+	{
+		return false;
+	}
+	for (i = 0; i < iNumBases; i++)
+	{
+		ReturnOnFalse(szBase.ReadString(pcFile));
+		paszBases->Add(&szBase);
+		szBase.Kill();
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bases, a comma between each, added to *psz.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AppendBases(CChars* psz, CArrayChars* paszBases)
+{
+	size	i;
+
+	for (i = 0; i < paszBases->NumElements(); i++)
+	{
+		if (i > 0)
+		{
+			psz->Append(", ");
+		}
+		psz->Append(paszBases->Get(i));
+	}
+}
+
+
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -201,6 +284,7 @@ bool CObjectClassDescription::Write(CFileWriter* pcFile)
 {
 	ReturnOnFalse(mszName.WriteString(pcFile));
 	ReturnOnFalse(pcFile->WriteInt32(muiSaveVersion));
+	ReturnOnFalse(WriteBases(pcFile, &maszBases));
 	ReturnOnFalse(WriteRecords(pcFile, &macEmbedded));
 	ReturnOnFalse(WriteRecords(pcFile, &macPointers));
 	ReturnOnFalse(WriteRecords(pcFile, &macPrimitives));
@@ -227,6 +311,7 @@ bool CObjectClassDescription::Read(CFileReader* pcFile)
 	szName.Kill();
 
 	bResult = pcFile->ReadInt32(&muiSaveVersion);
+	bResult = bResult && ReadBases(pcFile, &maszBases);
 	bResult = bResult && ReadRecords(pcFile, &macEmbedded);
 	bResult = bResult && ReadRecords(pcFile, &macPointers);
 	bResult = bResult && ReadRecords(pcFile, &macPrimitives);
@@ -307,6 +392,15 @@ bool CObjectClassDescription::Differs(CObjectClassDescription* pcNow, CChars* ps
 		pszDifference->Append(muiSaveVersion);
 		pszDifference->Append("] and writes version [");
 		pszDifference->Append(pcNow->muiSaveVersion);
+		pszDifference->Append("] now");
+		return true;
+	}
+	if (!maszBases.Equals(&pcNow->maszBases))
+	{
+		pszDifference->Append("its bases were [");
+		AppendBases(pszDifference, &maszBases);
+		pszDifference->Append("] and are [");
+		AppendBases(pszDifference, &pcNow->maszBases);
 		pszDifference->Append("] now");
 		return true;
 	}

@@ -57,6 +57,7 @@ TField* CClass::NewField(CArrayVoidPtr* papcFields, const char* szName)
 
 	pcField = (TField*)AddField(sizeof(TField), szName);
 	PostMalloc<TField>(pcField);
+	pcField->SetDeclaringClass(DeclaringNow());
 	papcFields->Add(pcField);
 	return pcField;
 }
@@ -82,6 +83,9 @@ void CClass::Init(const char* szClassName, size uiSize, EPrimitiveType eType, CC
 	mapcEmbeddedObjects.Init();
 	mapcPrimitives.Init();
 	mapcUnmanaged.Init();
+
+	mszDeclaring = NULL;
+	mapszDeclaring.Init();
 }
 
 
@@ -94,6 +98,9 @@ void CClass::Kill(void)
 	size		i;
 	CField*		pcField;
 	size		uiFields;
+
+	mapszDeclaring.Kill();
+	mszDeclaring = NULL;
 
 	mapcUnmanaged.Kill();
 	mapcPrimitives.Kill();
@@ -115,6 +122,96 @@ void CClass::Kill(void)
 
 	mszClassName.Kill();
 	mpcClassesThisIn = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CClass::DeclaredBy(const char* szClassName)
+{
+	size	i;
+
+	if ((mszDeclaring != NULL) && (StringCompare(mszDeclaring, szClassName) == 0))
+	{
+		return;
+	}
+	mszDeclaring = szClassName;
+	for (i = 0; i < mapszDeclaring.NumElements(); i++)
+	{
+		if (StringCompare((const char*)mapszDeclaring.GetPtr(i), szClassName) == 0)
+		{
+			return;
+		}
+	}
+	mapszDeclaring.Add((void*)szClassName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class a field made now is declared by: the last DeclaredBy, or the
+// class itself for a field made without one (a primitive class's value).
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CClass::DeclaringNow(void)
+{
+	if (mszDeclaring != NULL)
+	{
+		return mszDeclaring;
+	}
+	return mszClassName.Text();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many of the classes it derives from declare a field of it.  A base
+// that declares none isn't seen (SchemaPlan.txt B1).
+//
+//////////////////////////////////////////////////////////////////////////
+size CClass::NumBases(void)
+{
+	size	i;
+	size	uiBases;
+
+	uiBases = 0;
+	for (i = 0; i < mapszDeclaring.NumElements(); i++)
+	{
+		if (!mszClassName.Equals((const char*)mapszDeclaring.GetPtr(i)))
+		{
+			uiBases++;
+		}
+	}
+	return uiBases;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bases that declare its fields, the nearest first: 0 is the class
+// it derives from, if that declares a field.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CClass::GetBase(size uiIndex)
+{
+	size		i;
+	const char*	szClassName;
+
+	for (i = mapszDeclaring.NumElements(); i > 0; i--)
+	{
+		szClassName = (const char*)mapszDeclaring.GetPtr(i - 1);
+		if (!mszClassName.Equals(szClassName))
+		{
+			if (uiIndex == 0)
+			{
+				return szClassName;
+			}
+			uiIndex--;
+		}
+	}
+	return NULL;
 }
 
 

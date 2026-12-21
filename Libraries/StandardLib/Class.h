@@ -74,9 +74,15 @@ protected:
 	CArrayVoidPtr		mapcPrimitives;
 	CArrayVoidPtr		mapcUnmanaged;
 
+	const char*			mszDeclaring;  //The class whose Class() is declaring fields now (DeclaredBy), NULL before any.
+	CArrayVoidPtr		mapszDeclaring;  //Each class that declared a field, as const char*, in the order they did: bases first.
+
 public:
 	void					Init(const char* szClassName, size uiSize, EPrimitiveType eType, CClasses* pcClasses);
 	void					Kill(void);
+	void					DeclaredBy(const char* szClassName);
+	size					NumBases(void);
+	const char*				GetBase(size uiIndex);
 
 	void					Complete(void);
 
@@ -197,6 +203,7 @@ public:
 protected:
 	bool					FieldOffset(CBaseObject* pcThis, void* pvField, const char* szFieldName, ptrdiff_t* piOffset);
 	CField*					AddField(size uiFieldSize, const char* szName);
+	const char*				DeclaringNow(void);
 	template<class TField>
 	TField*					NewField(CArrayVoidPtr* papcFields, const char* szName);
 	void					Unmanaged(CBaseObject* pcThis, EPrimitiveType eType, void* pv, const char* szFieldName);

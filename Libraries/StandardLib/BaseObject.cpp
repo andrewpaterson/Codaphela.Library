@@ -2379,6 +2379,44 @@ void CBaseObject::Transient(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CBaseObject::DeclaredBy(const char* szClassName)
+{
+	if (mpcClass == NULL)
+	{
+		FailHasClassField(__METHOD__);
+		return;
+	}
+	mpcClass->DeclaredBy(szClassName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A field declared as a CPointer, which points to any object: it has no
+// class it's declared to point to (M_Pointer on a Ptr<M> is the template
+// one, in Pointer.h).
+//
+//////////////////////////////////////////////////////////////////////////
+CPointerField* CBaseObject::DeclaredPointer(CPointer& pPointer, const char* szFieldName)
+{
+	return Pointer(pPointer.This(), szFieldName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CBaseObject::DeclaredTransientPointer(CPointer& pPointer, const char* szFieldName)
+{
+	TransientPointer(pPointer.This(), szFieldName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 CPointerField* CBaseObject::Pointer(CPointer* ppPointer, const char* szFieldName)
 {
 	if (mpcClass == NULL)

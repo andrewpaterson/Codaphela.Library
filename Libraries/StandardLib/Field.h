@@ -35,6 +35,7 @@ protected:
 	size		muiOffset;
 	CClass*		mpcFieldClass;
 	CClass*		mpcContainingClass;
+	const char*	mszDeclaringClass;  //The class whose Class() declares it, a base's or the containing class's own.
 
 public:
 			void		Init(CClass* pcFieldClass, size uiOffset, CClass* pcContainingClass, const char* szName);
@@ -43,6 +44,8 @@ public:
 			CClasses*	GetClasses(void) const;
 			char*		GetName(void);
 			CClass*		GetClass(void) const;
+			const char*	GetDeclaringClass(void) const;
+			void		SetDeclaringClass(const char* szClassName);
 	virtual	size		GetSizeOf(void) const =0;
 
 	virtual	bool		IsArray(void) const;
