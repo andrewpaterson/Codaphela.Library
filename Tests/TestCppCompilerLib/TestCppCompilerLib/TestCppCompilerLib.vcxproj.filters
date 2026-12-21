@@ -20,6 +20,42 @@
     <Filter Include="Output">
       <UniqueIdentifier>{903892b3-2ba0-4fec-a658-1c7ec5220623}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Tokeniser">
+      <UniqueIdentifier>{717d5ac5-4061-4321-a0b5-50f98c5617b7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\General">
+      <UniqueIdentifier>{2ad57c91-296e-4308-a285-172b6a24e45a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\IR">
+      <UniqueIdentifier>{c62e560a-a9a1-4dc5-88f6-e4e0e738bbf4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\IR\Optimiser">
+      <UniqueIdentifier>{b45d645b-3f3f-4e7f-b2f1-b4644999bbc1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\IR\Interpreter">
+      <UniqueIdentifier>{620fa8d6-3227-4781-84ce-f04ba4a90e02}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Preprocessor\Define">
+      <UniqueIdentifier>{35653038-7e8f-4346-8e26-5c15a084e958}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Semantic">
+      <UniqueIdentifier>{031f72a7-d310-4369-9bce-cd681f01cc44}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Semantic\Classes">
+      <UniqueIdentifier>{50ba5d69-ffd3-44e0-bee4-981814698e83}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Syntax">
+      <UniqueIdentifier>{95628dd5-bbca-4d48-8596-1d05854a6ec2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Syntax\Statements">
+      <UniqueIdentifier>{e33b582d-0d02-45bf-8580-0efecd58be4d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Highlighter">
+      <UniqueIdentifier>{7d45cc01-538a-4b5f-9a93-9a1982019854}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Index">
+      <UniqueIdentifier>{e02e77df-cdc6-4915-b35f-3de213241c04}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestCppCompilerLib.cpp">
@@ -38,46 +74,46 @@
       <Filter>Source\Project</Filter>
     </ClCompile>
     <ClCompile Include="TestCppTokeniser.cpp">
-      <Filter>Source\Parser</Filter>
+      <Filter>Source\Tokeniser</Filter>
     </ClCompile>
     <ClCompile Include="TestCppErrors.cpp">
-      <Filter>Source\Parser</Filter>
+      <Filter>Source\General</Filter>
     </ClCompile>
     <ClCompile Include="TestIR.cpp">
-      <Filter>Source\Parser</Filter>
+      <Filter>Source\IR</Filter>
     </ClCompile>
     <ClCompile Include="TestIRInterprocedural.cpp">
-      <Filter>Source\Parser</Filter>
+      <Filter>Source\IR\Optimiser</Filter>
     </ClCompile>
     <ClCompile Include="TestIRInterpreter.cpp">
-      <Filter>Source\Parser</Filter>
+      <Filter>Source\IR\Interpreter</Filter>
     </ClCompile>
     <ClCompile Include="TestIRImportsTurns.cpp">
-      <Filter>Source\Parser</Filter>
+      <Filter>Source\IR</Filter>
     </ClCompile>
     <ClCompile Include="TestDefineMap.cpp">
-      <Filter>Source\Parser</Filter>
+      <Filter>Source\Preprocessor\Define</Filter>
     </ClCompile>
     <ClCompile Include="TestCPPClassLayout.cpp">
-      <Filter>Source\Parser</Filter>
+      <Filter>Source\Semantic\Classes</Filter>
     </ClCompile>
     <ClCompile Include="TestCPPContext.cpp">
-      <Filter>Source\Parser</Filter>
+      <Filter>Source\Semantic</Filter>
     </ClCompile>
     <ClCompile Include="TestPreprocessorHeaderCache.cpp">
-      <Filter>Source\Parser</Filter>
+      <Filter>Source\Preprocessor</Filter>
     </ClCompile>
     <ClCompile Include="TestCppParser.cpp">
       <Filter>Source\Parser</Filter>
     </ClCompile>
     <ClCompile Include="TestCPPSyntaxBlock.cpp">
-      <Filter>Source\Parser</Filter>
+      <Filter>Source\Syntax\Statements</Filter>
     </ClCompile>
     <ClCompile Include="TestCppHighlighter.cpp">
-      <Filter>Source\Parser</Filter>
+      <Filter>Source\Highlighter</Filter>
     </ClCompile>
     <ClCompile Include="TestCppIndex.cpp">
-      <Filter>Source\Parser</Filter>
+      <Filter>Source\Index</Filter>
     </ClCompile>
     <ClCompile Include="TestUnit3.cpp">
       <Filter>Source\Project</Filter>
