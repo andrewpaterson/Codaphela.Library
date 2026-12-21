@@ -23,6 +23,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/DiskFile.h"
 #include "ObjectFileGeneral.h"
 #include "SerialisedObject.h"
+#include "ObjectSchema.h"
 #include "MultiFileObjectWriter.h"
 
 
@@ -33,6 +34,8 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 void CMultiFileObjectWriter::Init(const char* szDirectory, const char* szBaseName)
 {
 	CExternalObjectWriter::Init(szDirectory, szBaseName);
+	maszFolders.Init();
+	maszFolders.Add(szDirectory);
 }
 
 
@@ -42,6 +45,7 @@ void CMultiFileObjectWriter::Init(const char* szDirectory, const char* szBaseNam
 //////////////////////////////////////////////////////////////////////////
 void CMultiFileObjectWriter::Kill(void)
 {
+	maszFolders.Kill();
 	CExternalObjectWriter::Kill();
 }
 
@@ -97,6 +101,7 @@ bool CMultiFileObjectWriter::Write(CSerialisedObject* pcSerialised)
 	}
 
 	cFileUtil.MakeDir(szDirectory.Text());
+	maszFolders.AddIfUnique(szDirectory.Text());
 	cFile.Init(DiskFile(szFilename.Text()));
 	szFilename.Kill();
 	szDirectory.Kill();
@@ -119,3 +124,51 @@ bool CMultiFileObjectWriter::Write(CSerialisedObject* pcSerialised)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMultiFileObjectWriter::HoldsSchema(void)
+{
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// To OBJECT_SCHEMA_FILE in the directory and in each folder an object
+// was written into, so the schema is beside each file that a reader of
+// one file reads (CFileObjectReader::ReadSchema): the object file
+// extension, then the schema.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMultiFileObjectWriter::WriteSchema(CObjectSchema* pcSchema)
+{
+	CFileUtil	cFileUtil;
+	CChars		szFilename;
+	CFileBasic	cFile;
+	size		i;
+	bool		bResult;
+
+	bResult = true;
+	for (i = 0; bResult && (i < maszFolders.NumElements()); i++)
+	{
+		szFilename.Init(maszFolders.GetText(i));
+		cFileUtil.MakeDir(szFilename.Text());
+		cFileUtil.AppendToPath(&szFilename, OBJECT_SCHEMA_FILE);
+		cFile.Init(DiskFile(szFilename.Text()));
+		szFilename.Kill();
+
+		if (!cFile.Open(EFM_Write_Replace))
+		{
+			gcLogger.Error2(__METHOD__, " Could not open file [", cFile.GetFilename(), "] for writing.", NULL);
+			cFile.Kill();
+			return false;
+		}
+		bResult = cFile.WriteData(OBJECT_FILE_EXTENSION, 4);
+		bResult = bResult && pcSchema->Write(&cFile);
+		cFile.Close();
+		cFile.Kill();
+	}
+	return bResult;
+}

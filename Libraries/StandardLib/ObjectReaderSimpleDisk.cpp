@@ -73,3 +73,13 @@ CSerialisedObject* CObjectReaderSimpleDisk::Read(const char* szObjectName)
 	return pcSerialised;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// From the schema file in the directory read from.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectReaderSimpleDisk::ReadSchema(CObjectSchema* pcSchema)
+{
+	return ReadSchemaFile(mszFullDirectory.Text(), pcSchema);
+}

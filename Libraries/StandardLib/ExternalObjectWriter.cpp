@@ -103,8 +103,8 @@ bool CExternalObjectWriter::End(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether the writer's files hold a schema, written after their objects
-// (WriteSchema).  A writer whose files can't, one object a file, writes
-// none, and its files are read without a check.
+// (WriteSchema).  One whose files don't writes none, and its files are
+// read without a check.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CExternalObjectWriter::HoldsSchema(void)

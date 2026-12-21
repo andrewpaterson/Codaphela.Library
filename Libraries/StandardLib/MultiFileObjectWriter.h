@@ -21,19 +21,27 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __MULTI_FILE_OBJECT_WRITER_SIMPLE_H__
 #define __MULTI_FILE_OBJECT_WRITER_SIMPLE_H__
 #include "BaseLib/Chars.h"
+#include "BaseLib/ArrayChars.h"
 #include "ObjectIO.h"
 #include "ExternalObjectWriter.h"
 
 
+//Writes each object to a file of its own, and their schema to OBJECT_SCHEMA_FILE in the directory and in each folder an
+//object is written into.
 class CMultiFileObjectWriter : public CExternalObjectWriter, public CObjectIO
 {
 CONSTRUCTABLE(CMultiFileObjectWriter)
+protected:
+	CArrayChars	maszFolders;  //The directory and each folder an object has been written into.
+
 public:
 	void	Init(const char* szDirectory, const char* szBaseName);
 	void	Kill(void) override;
 
 	bool	Begin(void) override;
 	bool	Write(CSerialisedObject* pcSerialised) override;
+	bool	HoldsSchema(void) override;
+	bool	WriteSchema(CObjectSchema* pcSchema) override;
 	bool	End(void) override;
 };
 

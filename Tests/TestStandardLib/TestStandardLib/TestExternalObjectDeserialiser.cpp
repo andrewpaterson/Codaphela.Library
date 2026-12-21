@@ -34,6 +34,7 @@
 
 #define EXTERNAL_DIRECTORY			"Output" _FS_ "ExternalDeserialiser"
 #define EXTERNAL_FILES_DIRECTORY	EXTERNAL_DIRECTORY _FS_ "Files"
+#define EXTERNAL_PLAIN_DIRECTORY	EXTERNAL_DIRECTORY _FS_ "PlainFiles"
 #define EXTERNAL_WRITE_DATABASE		EXTERNAL_DIRECTORY _FS_ "WriteDatabase"
 #define EXTERNAL_READ_DATABASE		EXTERNAL_DIRECTORY _FS_ "ReadDatabase"
 #define EXTERNAL_CHUNK_FILE			"Graph"
@@ -42,7 +43,8 @@
 //////////////////////////////////////////////////////////////////////////
 //
 // Counts Begins and Ends, so a Read can be checked to have ended what it
-// began, however it went.  Begin can be made to fail.
+// began, however it went.  Begin can be made to fail, and the files can
+// be read as files without a schema.
 //
 //////////////////////////////////////////////////////////////////////////
 class CTestCountingObjectReader : public CObjectReaderSimpleDisk
@@ -53,6 +55,7 @@ public:
 	size	muiEnds;
 	bool	mbFailBegin;
 	bool	mbFailEnd;
+	bool	mbWithoutSchema;
 
 	void Init(const char* szDirectory)
 	{
@@ -61,6 +64,12 @@ public:
 		muiEnds = 0;
 		mbFailBegin = false;
 		mbFailEnd = false;
+		mbWithoutSchema = false;
+	}
+
+	bool HoldsSchema(void) override
+	{
+		return !mbWithoutSchema;
 	}
 
 	bool Begin(void) override
@@ -78,6 +87,15 @@ public:
 		muiEnds++;
 		return CObjectReaderSimpleDisk::End() && !mbFailEnd;
 	}
+};
+
+
+//A writer of files of one object that holds no schema, as a writer whose files can't hold one.
+class CMultiFileObjectWriterWithoutSchema : public CMultiFileObjectWriter
+{
+CONSTRUCTABLE(CMultiFileObjectWriterWithoutSchema)
+public:
+	bool HoldsSchema(void) override { return false; }
 };
 
 
@@ -247,6 +265,7 @@ void TestExternalObjectDeserialiserClean(void)
 
 	cFileUtil.RemoveDir(EXTERNAL_DIRECTORY);
 	AssertTrue(cFileUtil.TouchDir(EXTERNAL_FILES_DIRECTORY));
+	AssertTrue(cFileUtil.TouchDir(EXTERNAL_PLAIN_DIRECTORY));
 	AssertTrue(cFileUtil.TouchDir(EXTERNAL_WRITE_DATABASE));
 	AssertTrue(cFileUtil.TouchDir(EXTERNAL_READ_DATABASE));
 }
@@ -1332,9 +1351,11 @@ void TestExternalObjectDeserialiserInternalEmbeddedIndex(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An object whose Load fails, or reads less than was saved, isn't read:
-// the error names it (and the lengths, for the short read), and it is
-// read when its Load works.
+// An object whose Load fails isn't read, and the error names it.  One
+// whose Load reads less than was saved is read from a file holding a
+// schema, the rest of its block passed over; from one without, it isn't,
+// and the error names it and the lengths.  It is read when its Load
+// works.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestExternalObjectDeserialiserBadLoad(void)
@@ -1342,9 +1363,11 @@ void TestExternalObjectDeserialiserBadLoad(void)
 	CCodabase*					pcDatabase;
 	CSequence*					pcSequence;
 	CExternalObjectSerialiser	cSerialiser;
-	CMultiFileObjectWriter		cWriter;
-	CTestCountingObjectReader	cReader;
-	CExternalObjectDeserialiser	cDeserialiser;
+	CMultiFileObjectWriter				cWriter;
+	CMultiFileObjectWriterWithoutSchema	cPlainWriter;
+	CTestCountingObjectReader			cReader;
+	CTestCountingObjectReader			cPlainReader;
+	CExternalObjectDeserialiser			cDeserialiser;
 	CMemoryFile					cLog;
 	SLogConfig					sLogConfig;
 	char						szLog[1024];
@@ -1360,6 +1383,11 @@ void TestExternalObjectDeserialiserBadLoad(void)
 		AssertTrue(cSerialiser.Write(&pBad));
 		cSerialiser.Kill();
 		cWriter.Kill();
+		cPlainWriter.Init(EXTERNAL_PLAIN_DIRECTORY, "");
+		cSerialiser.Init(&cPlainWriter);
+		AssertTrue(cSerialiser.Write(&pBad));
+		cSerialiser.Kill();
+		cPlainWriter.Kill();
 		ObjectsFlush();
 	}
 	TestExternalObjectDeserialiserClose(&pcDatabase, &pcSequence);
@@ -1369,6 +1397,8 @@ void TestExternalObjectDeserialiserBadLoad(void)
 		Ptr<CTestBadLoadObject>	pBad;
 
 		cReader.Init(EXTERNAL_FILES_DIRECTORY);
+		cPlainReader.Init(EXTERNAL_PLAIN_DIRECTORY);
+		cPlainReader.mbWithoutSchema = true;
 
 		geTestBadLoad = TBL_Fails;
 		cDeserialiser.Init(&cReader, false, &gcObjects);
@@ -1381,6 +1411,14 @@ void TestExternalObjectDeserialiserBadLoad(void)
 
 		geTestBadLoad = TBL_ReadsShort;
 		cDeserialiser.Init(&cReader, false, &gcObjects);
+		pBad = cDeserialiser.Read("Ext/Bad");
+		cDeserialiser.Kill();
+		AssertTrue(pBad.IsNotNull());
+		AssertInt((int32)5, pBad->miFirst);
+		pBad = NULL;
+		ObjectsFlush();
+
+		cDeserialiser.Init(&cPlainReader, false, &gcObjects);
 		StartCapturingLog(&cLog, &sLogConfig);
 		pBad = cDeserialiser.Read("Ext/Bad");
 		StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
@@ -1398,6 +1436,7 @@ void TestExternalObjectDeserialiserBadLoad(void)
 		AssertInt((int32)5, pBad->miFirst);
 		AssertInt((int32)6, pBad->miSecond);
 		cReader.Kill();
+		cPlainReader.Kill();
 
 		pBad = NULL;
 		ObjectsFlush();
@@ -1439,6 +1478,50 @@ void TestExternalObjectDeserialiserEndFails(void)
 
 		AssertNotNull(strstr(szLogged, "Could not end reading [Ext/Start]."));
 		TestExternalObjectDeserialiserAssertGraph(pStart);
+		ObjectsFlush();
+	}
+	TestExternalObjectDeserialiserClose(&pcDatabase, &pcSequence);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Files of one object are read with the schema beside them; with none
+// there, nothing is read and the deserialiser says it was refused.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestExternalObjectDeserialiserSchemaFile(void)
+{
+	CCodabase*					pcDatabase;
+	CSequence*					pcSequence;
+	CTestCountingObjectReader	cReader;
+	CExternalObjectDeserialiser	cDeserialiser;
+	CFileUtil					cFileUtil;
+	CMemoryFile					cLog;
+	SLogConfig					sLogConfig;
+	char						szLogged[1024];
+
+	TestExternalObjectDeserialiserClean();
+	TestExternalObjectDeserialiserWriteGraph(false);
+	AssertTrue(cFileUtil.Exists(EXTERNAL_FILES_DIRECTORY _FS_ OBJECT_SCHEMA_FILE));
+	AssertTrue(cFileUtil.Delete(EXTERNAL_FILES_DIRECTORY _FS_ OBJECT_SCHEMA_FILE));
+
+	TestExternalObjectDeserialiserOpen(EXTERNAL_READ_DATABASE, &pcDatabase, &pcSequence);
+	{
+		Ptr<CTestSaveableObject2>	pStart;
+
+		cReader.Init(EXTERNAL_FILES_DIRECTORY);
+		cDeserialiser.Init(&cReader, false, &gcObjects);
+		StartCapturingLog(&cLog, &sLogConfig);
+		pStart = cDeserialiser.Read("Ext/Start");
+		StopCapturingLog(&cLog, &sLogConfig, szLogged, sizeof(szLogged));
+		AssertTrue(pStart.IsNull());
+		AssertTrue(cDeserialiser.IsRefused());
+		AssertNotNull(strstr(szLogged, "The file of [Ext/Start] can't be read: it holds no schema that can be read."));
+		AssertSize(1, cReader.muiBegins);
+		AssertSize(1, cReader.muiEnds);
+		cDeserialiser.Kill();
+		cReader.Kill();
 		ObjectsFlush();
 	}
 	TestExternalObjectDeserialiserClose(&pcDatabase, &pcSequence);
@@ -1650,6 +1733,7 @@ void TestExternalObjectDeserialiser(void)
 	TestExternalObjectDeserialiserBadLoad();
 	TestExternalObjectDeserialiserBeginFails();
 	TestExternalObjectDeserialiserEndFails();
+	TestExternalObjectDeserialiserSchemaFile();
 	TestExternalObjectDeserialiserWriteFailsEnds();
 	TestExternalObjectDeserialiserDependentWithoutIndex();
 	TestExternalObjectDeserialiserShortLength();

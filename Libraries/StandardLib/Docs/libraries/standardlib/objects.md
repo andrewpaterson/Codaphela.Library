@@ -468,7 +468,7 @@ share these rules:
 
 ## Files hold their schema
 
-A chunk file of objects holds its schema, as a store does ([`CObjectSchema`]; [Codabase](../baselib/codabase.md)): each
+A file of objects holds its schema, as a store does ([`CObjectSchema`]; [Codabase](../baselib/codabase.md)): each
 class of its objects described, its fields by name and kind and the version of what its Save writes
 ([`CObjectClassDescription`]), with the writing program's schema name, major and minor version and the build's sizes.
 The schema is per file, not with every object, so an object's record is as it is in a store but for its class, which a
@@ -484,14 +484,17 @@ own).
   ([`CObjects::IdentifyFileSchema`]).  Each object's class, and the classes of the objects embedded in it, are added as
   they're first met ([`CObjectSchema::AddObjectClasses`]).  The schema goes after every object, in a chunk of its own,
   [`OBJECT_SCHEMA_CHUNK`] ([`CExternalObjectWriter::WriteSchema`]).
-- A writer whose files can't hold a schema, one object a file ([`CMultiFileObjectWriter`]), writes none
-  ([`CExternalObjectWriter::HoldsSchema`]), and its files are read without a check.
+- Files of one object each ([`CMultiFileObjectWriter`]) have no single place for it, so their schema goes in a file,
+  [`OBJECT_SCHEMA_FILE`], in the directory written to and in each folder an object was written into
+  ([`CMultiFileObjectWriter::WriteSchema`]).  A reader of one file reads the copy beside it
+  ([`CFileObjectReader::ReadSchema`]), and a reader of the directory the copy in it.  A writer whose files hold no
+  schema ([`CExternalObjectWriter::HoldsSchema`]) writes none, and its files are read without a check.
 - Reading, [`CExternalObjectDeserialiser`] reads the schema first ([`CExternalObjectReader::ReadSchema`]) and checks it
   against the program ([`CObjects::CheckFileSchema`]), as a store's is checked before its first use.  Each class is
   looked at in an object of it made for that and let go of, never in memory.  Its fields must be the same, field for
   field and in order, and its Save's version the same ([`CObjectClassDescription::Differs`] says the first
   difference).  A class only ever embedded is checked through the objects holding it.
-- A file refused, or a chunk file holding no schema (written before files held theirs), is read with nothing read; the
+- A file refused, or one holding no schema (written before files held theirs), is read with nothing read; the
   failure is logged and [`ReadNamedObjectFile`]'s `pbRefused` says so.  Otherwise each object is read
   ([`CBaseObject::LoadManaged`]), its fields being as written.
 - What a class's own `Save` writes is a block in a file: its length and the version the class gives,
@@ -509,7 +512,9 @@ of a class refused by another, and one whose root class matches but an object it
 a field or saves a later version, refused with nothing left in memory and read again with the classes as they were; a
 file without a schema refused, and one refused for another schema name or major version but read at another minor
 version; each kind of file told apart without its objects being read.  The chunk file tests compare a file with the
-one kept in `Input` byte for byte (a 32-bit build's is its own, its schema holding the build's sizes).
+one kept in `Input` byte for byte (a 32-bit build's is its own, its schema holding the build's sizes).  In
+[`TestStandardLib/TestObjectGraphSerialiser.cpp`] files of one object are written with a schema file in each folder,
+and in [`TestStandardLib/TestExternalObjectDeserialiser.cpp`] a directory whose schema file is gone is refused.
 
 ## Validation and tests
 

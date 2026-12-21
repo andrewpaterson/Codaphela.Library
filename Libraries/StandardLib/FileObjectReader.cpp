@@ -19,6 +19,8 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/DiskFile.h"
+#include "BaseLib/FileUtil.h"
+#include "ObjectSchema.h"
 #include "FileObjectReader.h"
 #include "ObjectFileGeneral.h"
 
@@ -100,3 +102,65 @@ CSerialisedObject* CFileObjectReader::ReadOpenedFile(CFileBasic* pcFile)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFileObjectReader::HoldsSchema(void)
+{
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// From the schema file beside the file (CMultiFileObjectWriter::
+// WriteSchema); false if there is none, or it can't be read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFileObjectReader::ReadSchema(CObjectSchema* pcSchema)
+{
+	CFileUtil	cFileUtil;
+	CChars		szName;
+	CChars		szFolder;
+	bool		bResult;
+
+	szName.Init();
+	szFolder.Init();
+	cFileUtil.SplitPath(mpcFile->GetFilename(), &szName, &szFolder);
+	bResult = ReadSchemaFile(szFolder.Text(), pcSchema);
+	szFolder.Kill();
+	szName.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The schema in szFolder's OBJECT_SCHEMA_FILE; false if it has none, or
+// it can't be read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFileObjectReader::ReadSchemaFile(const char* szFolder, CObjectSchema* pcSchema)
+{
+	CFileUtil	cFileUtil;
+	CChars		szFilename;
+	CFileBasic	cFile;
+	char		szExtension[4];
+	bool		bResult;
+
+	szFilename.Init(szFolder);
+	cFileUtil.AppendToPath(&szFilename, OBJECT_SCHEMA_FILE);
+	cFile.Init(DiskFile(szFilename.Text()));
+	szFilename.Kill();
+	if (!cFile.Open(EFM_Read))
+	{
+		cFile.Kill();
+		return false;
+	}
+	bResult = cFile.ReadData(szExtension, 4) && (memcmp(szExtension, OBJECT_FILE_EXTENSION, 4) == 0);
+	bResult = bResult && pcSchema->Read(&cFile);
+	cFile.Close();
+	cFile.Kill();
+	return bResult;
+}

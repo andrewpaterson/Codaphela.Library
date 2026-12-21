@@ -35,6 +35,7 @@ public:
 	void				Kill(void) override;
 
 	CSerialisedObject*  Read(const char* szObjectName) override;
+	bool				ReadSchema(CObjectSchema* pcSchema) override;
 };
 
 

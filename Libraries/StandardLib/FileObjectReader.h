@@ -36,9 +36,12 @@ public:
 
 	CSerialisedObject*	Read(const char* szObjectName) override;
 	CSerialisedObject*	Read(OIndex oi) override;
+	bool				HoldsSchema(void) override;
+	bool				ReadSchema(CObjectSchema* pcSchema) override;
 
 protected:
 	CSerialisedObject*	ReadOpenedFile(CFileBasic* pcFile);
+	bool				ReadSchemaFile(const char* szFolder, CObjectSchema* pcSchema);
 };
 
 

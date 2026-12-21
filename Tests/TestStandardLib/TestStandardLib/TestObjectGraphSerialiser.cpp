@@ -7,6 +7,7 @@
 #include "StandardLib/Objects.h"
 #include "StandardLib/ExternalObjectSerialiser.h"
 #include "StandardLib/MultiFileObjectWriter.h"
+#include "StandardLib/ObjectFileGeneral.h"
 #include "StandardLib/ObjectWriter.h"
 #include "StandardLib/DependentWriteObjects.h"
 #include "StandardLib/SerialisedObject.h"
@@ -90,6 +91,12 @@ void TestObjectGraphSerialiserReachability(void)
 	AssertFile("Input" _FS_ "OneC.DRG", "Output" _FS_ "GraphWriter" _FS_ "Data" _FS_ "Test1" _FS_ "Miscellaneous" _FS_ "OneC.DRG");
 	AssertFile("Input" _FS_ "TwoAye.DRG", "Output" _FS_ "GraphWriter" _FS_ "Data" _FS_ "Test2" _FS_ "TwoAye.DRG");
 	AssertFile("Input" _FS_ "TowBee.DRG", "Output" _FS_ "GraphWriter" _FS_ "Data" _FS_ "Test2" _FS_ "TowBee.DRG");
+
+	//Their schema is in the directory and beside each of them.
+	AssertTrue(cFileUtil.Exists("Output" _FS_ "GraphWriter" _FS_ "Data" _FS_ OBJECT_SCHEMA_FILE));
+	AssertTrue(cFileUtil.Exists("Output" _FS_ "GraphWriter" _FS_ "Data" _FS_ "Test1" _FS_ OBJECT_SCHEMA_FILE));
+	AssertTrue(cFileUtil.Exists("Output" _FS_ "GraphWriter" _FS_ "Data" _FS_ "Test1" _FS_ "Miscellaneous" _FS_ OBJECT_SCHEMA_FILE));
+	AssertTrue(cFileUtil.Exists("Output" _FS_ "GraphWriter" _FS_ "Data" _FS_ "Test2" _FS_ OBJECT_SCHEMA_FILE));
 
 	cFileUtil.RemoveDir(szDirectory);
 }

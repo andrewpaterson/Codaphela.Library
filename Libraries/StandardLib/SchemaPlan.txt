@@ -1,6 +1,6 @@
 Status: in progress 2026-12-21 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the user, 2026-12-21: "Build all of the schema steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  The schema's steps, 1 to 15 of the build order (below), are built; the evolver's, 16 to 30, aren't started
 Next: the evolver, build order steps 16 to 30, when the user says to build them
-Waiting on the user: a go to build B3's answer, and for the evolver
+Waiting on the user: a go for the evolver
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
 =====================================================================================
@@ -1077,4 +1077,9 @@ B3. Files of one object each, asked 2026-12-21.  CMultiFileObjectWriter writes e
     as built.  (b) A schema file in the directory, "@Schema.DRG", written last and read first.  (c) Retire the writer
     and its reader.  Recommended: (a) while only tests use it.
     Answered 2026-12-21: (b), a schema file in the directory, "@Schema.DRG", written last and read first, so these
-    files are checked as chunk files are.  Not built yet.
+    files are checked as chunk files are.  [built 2026-12-21: CMultiFileObjectWriter writes OBJECT_SCHEMA_FILE,
+    "@Schema.DRG" (the extension, then the schema), into the directory and each folder it wrote an object into, after
+    the objects, as a chunk file's goes after its objects; CFileObjectReader reads the copy beside its file and
+    CObjectReaderSimpleDisk the one in its directory.  So these files now carry their Save blocks too, and a Load that
+    reads short of its block is read, the rest passed over, as in a chunk file; the five Input files of
+    TestObjectGraphSerialiser are written again, the same on 32 and 64 bits]
