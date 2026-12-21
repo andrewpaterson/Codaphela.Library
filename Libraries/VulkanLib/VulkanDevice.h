@@ -162,6 +162,7 @@ protected:
 	bool							CreateDevice(void);
 	SVulkanTimeline*				FindTimeline(VkSemaphore hTimeline);
 	void							DestroyLater(SVulkanLater* psLater);
+	SVulkanLater*					AddLater(SVulkanMark* psMark);
 };
 
 

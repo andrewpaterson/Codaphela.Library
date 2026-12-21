@@ -653,9 +653,12 @@ void CVulkanDevice::DestroyBufferAfter(SVulkanBuffer* psBuffer, SVulkanMark* psM
 		DestroyBuffer(psBuffer);
 		return;
 	}
-	psLater = masLater.Add();
-	memset(psLater, 0, sizeof(SVulkanLater));
-	psLater->sMark = *psMark;
+	psLater = AddLater(psMark);
+	if (psLater == NULL)
+	{
+		ClearVulkanBuffer(psBuffer);
+		return;
+	}
 	psLater->sBuffer = *psBuffer;
 	ClearVulkanBuffer(psBuffer);
 }
@@ -679,9 +682,12 @@ void CVulkanDevice::DestroyImageAfter(SVulkanImage* psImage, SVulkanMark* psMark
 		DestroyImage(psImage);
 		return;
 	}
-	psLater = masLater.Add();
-	memset(psLater, 0, sizeof(SVulkanLater));
-	psLater->sMark = *psMark;
+	psLater = AddLater(psMark);
+	if (psLater == NULL)
+	{
+		ClearVulkanImage(psImage);
+		return;
+	}
 	psLater->sImage = *psImage;
 	ClearVulkanImage(psImage);
 }
@@ -715,9 +721,11 @@ void CVulkanDevice::DestroyPoolAfter(VkDescriptorPool hPool, SVulkanMark* psMark
 		mcVulkan.vkDestroyDescriptorPool(mhDevice, hPool, NULL);
 		return;
 	}
-	psLater = masLater.Add();
-	memset(psLater, 0, sizeof(SVulkanLater));
-	psLater->sMark = *psMark;
+	psLater = AddLater(psMark);
+	if (psLater == NULL)
+	{
+		return;
+	}
 	psLater->hPool = hPool;
 }
 
@@ -741,11 +749,36 @@ void CVulkanDevice::FreeSetAfter(VkDescriptorPool hPool, VkDescriptorSet hSet, S
 		mcVulkan.vkFreeDescriptorSets(mhDevice, hPool, 1, &hSet);
 		return;
 	}
-	psLater = masLater.Add();
-	memset(psLater, 0, sizeof(SVulkanLater));
-	psLater->sMark = *psMark;
+	psLater = AddLater(psMark);
+	if (psLater == NULL)
+	{
+		return;
+	}
 	psLater->hSetPool = hPool;
 	psLater->hSet = hSet;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A cleared entry waiting for psMark, or NULL, logged, if masLater can't
+// grow: then what was to wait is left undestroyed, as the GPU may still be
+// using it.
+//
+//////////////////////////////////////////////////////////////////////////
+SVulkanLater* CVulkanDevice::AddLater(SVulkanMark* psMark)
+{
+	SVulkanLater*	psLater;
+
+	psLater = masLater.Add();
+	if (psLater == NULL)
+	{
+		gcLogger.Error2(__METHOD__, " Could not keep what's to be destroyed after its mark: it is left undestroyed.", NULL);
+		return NULL;
+	}
+	memset(psLater, 0, sizeof(SVulkanLater));
+	psLater->sMark = *psMark;
+	return psLater;
 }
 
 
