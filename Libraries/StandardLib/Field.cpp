@@ -39,7 +39,7 @@ void CField::Init(CClass* pcFieldClass, size uiOffset, CClass* pcContainingClass
 //////////////////////////////////////////////////////////////////////////
 //
 // Which class's Class() declared this: a field of a base class is its
-// base's (SchemaPlan.txt R19).  CClass sets it as the field is made.
+// base's.  CClass sets it as the field is made.
 //
 //////////////////////////////////////////////////////////////////////////
 const char* CField::GetDeclaringClass(void) const

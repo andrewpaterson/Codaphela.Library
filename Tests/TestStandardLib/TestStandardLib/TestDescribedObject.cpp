@@ -258,8 +258,7 @@ void TestDescribedObjectDifferences(void)
 	AssertString("its Save wrote version [0] and writes version [1] now", szDifference.Text());
 	cNow.muiSaveVersion = 0;
 
-	//A pointer field declared to point at another class, a field moved to a base, and the bases themselves
-	//(SchemaPlan.txt Q15, R19 and R30).
+	//A pointer field declared to point at another class, a field moved to a base, and the bases themselves.
 	szDifference.Clear();
 	cNow.macPointers.Get(0)->szClass.Set("CArray<CLeaf>");
 	AssertTrue(cWritten.Differs(&cNow, &szDifference));
@@ -521,7 +520,7 @@ void TestDescribedObjectDescriptions(void)
 // Each field's description says which class's Class() declares it, a
 // class's says the bases that declare its fields, nearest first, and a
 // pointer field's the class it's declared to point to in full.  A base
-// that declares no field isn't among them (SchemaPlan.txt B1).
+// that declares no field isn't among them.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDescribedObjectDeclaringClasses(void)

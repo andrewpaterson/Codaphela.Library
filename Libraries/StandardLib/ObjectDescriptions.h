@@ -40,7 +40,7 @@ struct SObjectFieldDescription
 {
 	CChars			szName;
 	CChars			szClass;  //An embedded object's class, a primitive's ("Int32"), or the class a pointer is declared to point to in full ("CArray<CFoo>"); empty for the rest.
-	CChars			szDeclaringClass;  //The class whose Class() declares it: a base's or the class's own (SchemaPlan.txt R19).
+	CChars			szDeclaringClass;  //The class whose Class() declares it: a base's or the class's own.
 	EPrimitiveType	eType;  //An unmanaged field's type,
 	uint32			uiElementSize;  //its element's size,
 	uint32			uiLength;  //and how many elements.
@@ -75,7 +75,7 @@ class CObjectClassDescription
 public:
 	CChars							mszName;
 	uint32							muiSaveVersion;
-	CArrayChars						maszBases;  //The classes it derives from that declare its fields, the nearest first (SchemaPlan.txt R30).
+	CArrayChars						maszBases;  //The classes it derives from that declare its fields, the nearest first.
 	CArrayObjectFieldDescription	macEmbedded;
 	CArrayObjectFieldDescription	macPointers;
 	CArrayObjectFieldDescription	macPrimitives;

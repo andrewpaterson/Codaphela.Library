@@ -168,7 +168,7 @@ const char* CClass::DeclaringNow(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // How many of the classes it derives from declare a field of it.  A base
-// that declares none isn't seen (SchemaPlan.txt B1).
+// that declares none isn't seen.
 //
 //////////////////////////////////////////////////////////////////////////
 size CClass::NumBases(void)

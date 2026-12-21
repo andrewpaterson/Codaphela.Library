@@ -25,7 +25,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //A class's name with its template arguments, each in full: CArray<CFoo> for CArray<CFoo>, which StaticClassName gives
 //as CArray alone.  Made of the classes' StaticClassNames, so it's the same in every build and compiler; a pointer
-//field's description holds it (SchemaPlan.txt Q15).  A template whose arguments aren't all classes with a
+//field's description holds it, so pointing a field at another class changes its class's description.  A template whose arguments aren't all classes with a
 //StaticClassName (a number, an int) needs a specialisation of its own.
 template<class T>
 struct SFullClassName

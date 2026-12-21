@@ -586,7 +586,7 @@ void TestClassPrimitiveTooFarIntoObject(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The object system's own classes have the same numbers in every program
-// and store (SchemaPlan.txt R2), and a program's are numbered after them.
+// and store, and a program's are numbered after them.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestClassBuiltInTypes(void)

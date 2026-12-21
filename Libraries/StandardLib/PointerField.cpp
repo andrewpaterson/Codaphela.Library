@@ -56,7 +56,7 @@ void CPointerField::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The class the field is declared to point to, its template arguments
-// included: CArray<CFoo> for a Ptr<CArray<CFoo>> (SchemaPlan.txt Q15).
+// included: CArray<CFoo> for a Ptr<CArray<CFoo>>.
 // Empty for a field declared as a CPointer, which points to any object.
 //
 //////////////////////////////////////////////////////////////////////////

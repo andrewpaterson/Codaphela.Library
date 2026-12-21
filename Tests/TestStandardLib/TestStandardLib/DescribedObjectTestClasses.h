@@ -170,7 +170,7 @@ public:
 
 
 //A base, a class derived from it that declares no field, and one derived from that: which class declares each field,
-//and the classes pointer fields are declared to point to (SchemaPlan.txt R19, R30 and Q15).
+//and the classes pointer fields are declared to point to.
 class CDescribedBase : public CObject
 {
 CONSTRUCTABLE(CDescribedBase)

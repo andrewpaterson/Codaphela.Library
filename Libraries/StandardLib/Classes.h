@@ -22,7 +22,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __CLASSES_H__
 #include "BaseLib/MapStringTemplate.h"
 #include "BaseLib/MapIntTemplate.h"
-#include "BaseLib/MapStringInt.h"
+#include "BaseLib/HashMapString.h"
 #include "BaseLib/FreeList.h"
 #include "UnmanagedClasses.h"
 #include "PrimitiveClasses.h"
@@ -30,8 +30,8 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/GlobalDataTypesIO.h"
 
 
-//The type numbers of the classes the object system has itself, the same in every program and every store (SchemaPlan.txt
-//R2): a record holds its class's number, and these are read before any store's schema is.  Only ever added to at the
+//The type numbers of the classes the object system has itself, the same in every program and every store: a record
+//holds its class's number, and these classes are registered before any store's schema can be read to number them.  Only ever added to at the
 //end, never renumbered; at most 0x80 of them, below FIRST_PROGRAM_CLASS_TYPE.
 enum EBuiltInClassType
 {
@@ -75,6 +75,7 @@ enum EBuiltInClassType
 
 
 typedef CMapStringTemplate<CClass*> CMapClassesByName;
+typedef CHashMapString<int32> CMapBuiltInTypes;
 typedef CMapIntTemplate<CClass*>	CMapClassesByType;
 
 
@@ -84,7 +85,7 @@ class CClasses
 protected:
 	CMapClassesByName	mmcpClassesByName;
 	CMapClassesByType	mmcpClassesByType;
-	CMapStringInt		mmiBuiltInTypes;  //Each built-in class's EBuiltInClassType, by its name.
+	CMapBuiltInTypes	mcBuiltInTypes;  //Each built-in class's EBuiltInClassType, by its name.
 	CFreeList			maClasses;
 
 	CUnmanagedClasses	mcUnmanaged;
@@ -123,6 +124,7 @@ public:
 
 protected:
 	void				AddBuiltInTypes(void);
+	void				PutBuiltInType(const char* szClassName, EBuiltInClassType eType);
 	uint32				GetNextClassType(void);
 };
 
