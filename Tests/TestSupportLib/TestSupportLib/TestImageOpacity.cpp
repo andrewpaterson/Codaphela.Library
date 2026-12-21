@@ -405,6 +405,49 @@ void TestImageOpacityPremultipliedBlend(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A cel premultiplied is a copy: each colour byte times its pixel's
+// opacity, rounded, the opacity kept, the cel's part of the image the
+// same, and the cel given untouched.  An image without opacity can't be.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestImageOpacityPremultiplyCel(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CImage>		pImage;
+		Ptr<CImage>		pOpaque;
+		Ptr<CImageCel>	pCel;
+		Ptr<CImageCel>	pPremultiplied;
+		uint8			auiPixels[16] = { 200, 100, 50, 255,  200, 100, 50, 128,  200, 100, 50, 0,  10, 20, 30, 64 };
+		uint8*			puiData;
+		CInt32Rect		cBounds;
+
+		pImage = OTMalloc<CImage>(4, 1, CFT_RGBA, CCO_RGB, CRGB_24bit, ARGB_8bit);
+		memcpy(pImage->GetData(), auiPixels, 16);
+		pCel = OTMalloc<CImageCel>(pImage, 1, 0, 4, 1);
+
+		pPremultiplied = PremultiplyImageCel(pCel);
+		AssertTrue(pPremultiplied.IsNotNull());
+		AssertFalse(pPremultiplied->GetSourceImage() == pImage);
+		puiData = (uint8*)pPremultiplied->GetSourceImage()->GetData();
+		AssertRGBAPixel(200, 100, 50, 255, &puiData[0]);
+		AssertRGBAPixel(100, 50, 25, 128, &puiData[4]);
+		AssertRGBAPixel(0, 0, 0, 0, &puiData[8]);
+		AssertRGBAPixel(3, 5, 8, 64, &puiData[12]);
+		AssertRGBAPixel(200, 100, 50, 128, &((uint8*)pImage->GetData())[4]);
+		pPremultiplied->GetImageSourceBounds(&cBounds);
+		AssertInt(1, cBounds.GetLeft());
+		AssertInt(3, cBounds.GetWidth());
+
+		pOpaque = OTMalloc<CImage>(1, 1, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		AssertTrue(PremultiplyImageCel(OTMalloc<CImageCel>(pOpaque)).IsNull());
+	}
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A byte the way blending a premultiplied pixel gives it, written out
 // from the formula: uiSource + uiDest * (255 - uiAlpha) / 255, rounded,
 // no more than 255.
@@ -596,6 +639,7 @@ void TestImageOpacity(void)
 	TestImageOpacityTranslucentSizingBlitter();
 	TestImageOpacityPremultipliedBlend();
 	TestImageOpacityPremultipliedBlendEveryPixel();
+	TestImageOpacityPremultiplyCel();
 	TestImageOpacityByteFormat();
 
 	DataIOKill();

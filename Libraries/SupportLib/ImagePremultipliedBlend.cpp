@@ -145,3 +145,54 @@ bool BlendPremultipliedImage(Ptr<CImage> pSource, Ptr<CImage> pDest, int32 iDest
 	}
 	return true;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImageCel> PremultiplyImageCel(Ptr<CImageCel> pCel)
+{
+	Ptr<CImage>				pSource;
+	Ptr<CImage>				pImage;
+	Ptr<CImageCel>			pPremultiplied;
+	CColourFormatHelper		cFormatHelper;
+	CImageBlitterContext	cContext;
+	uint8*					puiData;
+	uint8*					puiPixel;
+	uint8*					puiColour;
+	size					uiAlpha;
+	uint32					x;
+	uint32					y;
+	size					i;
+
+	pSource = pCel->GetSourceImage();
+	if (pSource.IsNull() || (pSource->GetColourBits() != CRGB_24bit) || (pSource->GetAlphaBits() != ARGB_8bit) || !pSource->HasChannel(IMAGE_OPACITY))
+	{
+		return NULL;
+	}
+
+	pImage = OLMallocNoI<CImage>(LT_Transient);
+	pImage->Copy(pSource);
+	cFormatHelper.Init(pImage->GetColourFormat(), pImage->GetColourOrder(), pImage->GetColourBits(), pImage->GetAlphaBits());
+	cContext.Init(pImage, pImage, &cFormatHelper, &cFormatHelper);
+	puiData = (uint8*)pImage->GetData();
+	for (y = 0; y < pImage->GetHeight(); y++)
+	{
+		for (x = 0; x < pImage->GetWidth(); x++)
+		{
+			puiPixel = &puiData[y * cContext.miSourceRowStride + x * cContext.miSourcePixelStride];
+			uiAlpha = puiPixel[cContext.muiSourceAlphaOffset];
+			puiColour = &puiPixel[cContext.muiSourceColourOffset];
+			for (i = 0; i < 3; i++)
+			{
+				puiColour[i] = (uint8)((puiColour[i] * uiAlpha + 127) / 255);
+			}
+		}
+	}
+	pImage->Changed();
+
+	pPremultiplied = OTMalloc<CImageCel>(pImage);
+	pPremultiplied->SetSubImage(pCel->GetSubImage());
+	return pPremultiplied;
+}
