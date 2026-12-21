@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="Source Files">
+    <Filter Include="Source">
       <UniqueIdentifier>{f15e3297-597a-4601-83e0-c8980bdfcedc}</UniqueIdentifier>
     </Filter>
     <Filter Include="XML">
@@ -43,36 +43,36 @@
     <Filter Include="XML\Devices\XInput">
       <UniqueIdentifier>{b3419e4b-bdfe-4b4b-b4fe-b8f58c4f2ca1}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source Files\Windows">
+    <Filter Include="Source\Windows">
       <UniqueIdentifier>{ef55821a-cf29-4337-82ae-55fee6966b53}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="WinDirectInput.cpp">
-      <Filter>Source Files\Windows</Filter>
+      <Filter>Source\Windows</Filter>
     </ClCompile>
     <ClCompile Include="WinInput.cpp">
-      <Filter>Source Files\Windows</Filter>
+      <Filter>Source\Windows</Filter>
     </ClCompile>
     <ClCompile Include="WinRaw.cpp">
-      <Filter>Source Files\Windows</Filter>
+      <Filter>Source\Windows</Filter>
     </ClCompile>
     <ClCompile Include="WinXInput.cpp">
-      <Filter>Source Files\Windows</Filter>
+      <Filter>Source\Windows</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="WinDirectInput.h">
-      <Filter>Source Files\Windows</Filter>
+      <Filter>Source\Windows</Filter>
     </ClInclude>
     <ClInclude Include="WinInput.h">
-      <Filter>Source Files\Windows</Filter>
+      <Filter>Source\Windows</Filter>
     </ClInclude>
     <ClInclude Include="WinRaw.h">
-      <Filter>Source Files\Windows</Filter>
+      <Filter>Source\Windows</Filter>
     </ClInclude>
     <ClInclude Include="WinXInput.h">
-      <Filter>Source Files\Windows</Filter>
+      <Filter>Source\Windows</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
