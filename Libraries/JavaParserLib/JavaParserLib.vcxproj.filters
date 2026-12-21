@@ -25,7 +25,7 @@
     <Filter Include="Source\Syntax\Elements\Control">
       <UniqueIdentifier>{ae8460be-8876-4449-bd81-4f3fb29fc094}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Syntax\Elements\Common">
+    <Filter Include="Source\Syntax\Elements\Types">
       <UniqueIdentifier>{b055be43-d6fa-4b03-ba3d-2d6e789e6189}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Syntax\Elements\Behaviour\Expression">
@@ -145,19 +145,19 @@
       <Filter>Source\Syntax\Elements\Control</Filter>
     </ClCompile>
     <ClCompile Include="JavaSyntaxExtent.cpp">
-      <Filter>Source\Syntax\Elements\Common</Filter>
+      <Filter>Source\Syntax\Elements\Types</Filter>
     </ClCompile>
     <ClCompile Include="JavaSyntaxGeneric.cpp">
-      <Filter>Source\Syntax\Elements\Common</Filter>
+      <Filter>Source\Syntax\Elements\Types</Filter>
     </ClCompile>
     <ClCompile Include="JavaSyntaxType.cpp">
-      <Filter>Source\Syntax\Elements\Common</Filter>
+      <Filter>Source\Syntax\Elements\Types</Filter>
     </ClCompile>
     <ClCompile Include="JavaSyntaxTypeCommon.cpp">
-      <Filter>Source\Syntax\Elements\Common</Filter>
+      <Filter>Source\Syntax\Elements\Types</Filter>
     </ClCompile>
     <ClCompile Include="JavaSyntaxVariableCommon.cpp">
-      <Filter>Source\Syntax\Elements\Common</Filter>
+      <Filter>Source\Syntax\Elements\Types</Filter>
     </ClCompile>
     <ClCompile Include="JavaModifiers.cpp">
       <Filter>Source\Syntax</Filter>
@@ -306,19 +306,19 @@
       <Filter>Source\Syntax\Elements\Control</Filter>
     </ClInclude>
     <ClInclude Include="JavaSyntaxExtent.h">
-      <Filter>Source\Syntax\Elements\Common</Filter>
+      <Filter>Source\Syntax\Elements\Types</Filter>
     </ClInclude>
     <ClInclude Include="JavaSyntaxGeneric.h">
-      <Filter>Source\Syntax\Elements\Common</Filter>
+      <Filter>Source\Syntax\Elements\Types</Filter>
     </ClInclude>
     <ClInclude Include="JavaSyntaxType.h">
-      <Filter>Source\Syntax\Elements\Common</Filter>
+      <Filter>Source\Syntax\Elements\Types</Filter>
     </ClInclude>
     <ClInclude Include="JavaSyntaxTypeCommon.h">
-      <Filter>Source\Syntax\Elements\Common</Filter>
+      <Filter>Source\Syntax\Elements\Types</Filter>
     </ClInclude>
     <ClInclude Include="JavaSyntaxVariableCommon.h">
-      <Filter>Source\Syntax\Elements\Common</Filter>
+      <Filter>Source\Syntax\Elements\Types</Filter>
     </ClInclude>
     <ClInclude Include="JavaModifiers.h">
       <Filter>Source\Syntax</Filter>

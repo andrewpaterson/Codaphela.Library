@@ -13,9 +13,6 @@
     <Filter Include="Source">
       <UniqueIdentifier>{3185b6c8-34a7-420f-ba0b-e2177c163239}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Common">
-      <UniqueIdentifier>{511445c3-a021-4ea9-aa90-5e1da53712a1}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Interpreter">
       <UniqueIdentifier>{c805555d-77f7-4dd5-af65-131ffb5ed617}</UniqueIdentifier>
     </Filter>
@@ -34,14 +31,20 @@
     <Filter Include="Source\Parser">
       <UniqueIdentifier>{704c5f55-f0b6-4db7-b8b4-5aef73119587}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Common\Command">
+    <Filter Include="Source\Command">
       <UniqueIdentifier>{0c8491df-5781-4193-8d18-eb16e5fa6ef5}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Common\ApertureMacro">
+    <Filter Include="Source\Command\ApertureMacro">
       <UniqueIdentifier>{0df4262f-1ce1-4479-b01f-bc4fb016209c}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Common\Expression">
+    <Filter Include="Source\Expression">
       <UniqueIdentifier>{f17c9a3c-047e-4d40-a189-d4d78b435dde}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Panel">
+      <UniqueIdentifier>{c4388113-62b1-4025-9fc1-7943df4d85f4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Board">
+      <UniqueIdentifier>{a01d35f1-633c-481d-9bc7-9c558d8adc96}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -145,154 +148,154 @@
       <Filter>Source\Parser</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommandComment.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommandMeasurementMode.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommands.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberLayerFile.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClCompile>
     <ClCompile Include="GerberDrillFile.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClCompile>
     <ClCompile Include="GerberFileSet.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClCompile>
     <ClCompile Include="GerberFileSets.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClCompile>
     <ClCompile Include="GerberOutlineBounds.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClCompile>
     <ClCompile Include="GerberPanel.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClCompile>
     <ClCompile Include="GerberLayerMerger.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClCompile>
     <ClCompile Include="ExcellonDrillMerger.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClCompile>
     <ClCompile Include="GerberPanelOutlines.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClCompile>
     <ClCompile Include="GerberPanelTabs.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClCompile>
     <ClCompile Include="GerberPanelEdgeCuts.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClCompile>
     <ClCompile Include="GerberPanelFiles.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClCompile>
     <ClCompile Include="GerberBoardRenderer.cpp">
       <Filter>Source\Raster</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommandFileAttribute.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberIdentifier.cpp">
       <Filter>Source\Parser</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommandFormatSpecifier.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommandLoadPolarity.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommand.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommandPlotMode.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommandApertureMacro.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberApertureMacroComment.cpp">
-      <Filter>Source\Common\ApertureMacro</Filter>
+      <Filter>Source\Command\ApertureMacro</Filter>
     </ClCompile>
     <ClCompile Include="GerberApertureMacroCircle.cpp">
-      <Filter>Source\Common\ApertureMacro</Filter>
+      <Filter>Source\Command\ApertureMacro</Filter>
     </ClCompile>
     <ClCompile Include="GerberApertureMacro.cpp">
-      <Filter>Source\Common\ApertureMacro</Filter>
+      <Filter>Source\Command\ApertureMacro</Filter>
     </ClCompile>
     <ClCompile Include="GerberApertureMacroVectorLine.cpp">
-      <Filter>Source\Common\ApertureMacro</Filter>
+      <Filter>Source\Command\ApertureMacro</Filter>
     </ClCompile>
     <ClCompile Include="GerberApertureMacroCenterLine.cpp">
-      <Filter>Source\Common\ApertureMacro</Filter>
+      <Filter>Source\Command\ApertureMacro</Filter>
     </ClCompile>
     <ClCompile Include="GerberApertureMacroOutline.cpp">
-      <Filter>Source\Common\ApertureMacro</Filter>
+      <Filter>Source\Command\ApertureMacro</Filter>
     </ClCompile>
     <ClCompile Include="GerberApertureMacroPolygon.cpp">
-      <Filter>Source\Common\ApertureMacro</Filter>
+      <Filter>Source\Command\ApertureMacro</Filter>
     </ClCompile>
     <ClCompile Include="GerberExpression.cpp">
-      <Filter>Source\Common\Expression</Filter>
+      <Filter>Source\Expression</Filter>
     </ClCompile>
     <ClCompile Include="GerberExpressionPosition.cpp">
-      <Filter>Source\Common\Expression</Filter>
+      <Filter>Source\Expression</Filter>
     </ClCompile>
     <ClCompile Include="GerberApertureMacroThermal.cpp">
-      <Filter>Source\Common\ApertureMacro</Filter>
+      <Filter>Source\Command\ApertureMacro</Filter>
     </ClCompile>
     <ClCompile Include="GerberApertureMacroVariableDefinition.cpp">
-      <Filter>Source\Common\ApertureMacro</Filter>
+      <Filter>Source\Command\ApertureMacro</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommandEndOfFile.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommandLoadMirroring.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommandLoadRotation.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommandLoadScaling.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommandDeleteAttribute.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommandApertureDefine.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommandSetAperture.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommandOperation.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommandQuadrantMode.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommandCompound.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommandRegion.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommandApertureBlock.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommandStepAndRepeat.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommandApertureAttribute.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommandAttribute.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberCommandObjectAttribute.cpp">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -396,49 +399,49 @@
       <Filter>Source\Interpreter</Filter>
     </ClInclude>
     <ClInclude Include="GerberBoardLayer.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Board</Filter>
     </ClInclude>
     <ClInclude Include="GerberLayerFile.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClInclude>
     <ClInclude Include="GerberDrillFile.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClInclude>
     <ClInclude Include="GerberFileSet.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClInclude>
     <ClInclude Include="GerberFileSets.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClInclude>
     <ClInclude Include="GerberOutlineBounds.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClInclude>
     <ClInclude Include="GerberPanel.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClInclude>
     <ClInclude Include="GerberLayerMerger.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClInclude>
     <ClInclude Include="ExcellonDrillMerger.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClInclude>
     <ClInclude Include="GerberPanelOutlines.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClInclude>
     <ClInclude Include="GerberPanelTabs.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClInclude>
     <ClInclude Include="GerberPanelEdgeCuts.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClInclude>
     <ClInclude Include="GerberPanelFiles.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Panel</Filter>
     </ClInclude>
     <ClInclude Include="GerberBoardRenderer.h">
       <Filter>Source\Raster</Filter>
     </ClInclude>
     <ClInclude Include="GerberBoardSide.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Board</Filter>
     </ClInclude>
     <ClInclude Include="GerberString.h">
       <Filter>Source\Parser</Filter>
@@ -447,118 +450,118 @@
       <Filter>Source\Parser</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandEnum.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommand.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandComment.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandMeasurementMode.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommands.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandFileAttribute.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberIdentifier.h">
       <Filter>Source\Parser</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandFormatSpecifier.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandLoadPolarity.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandPlotMode.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandApertureMacro.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberApertureMacroComment.h">
-      <Filter>Source\Common\ApertureMacro</Filter>
+      <Filter>Source\Command\ApertureMacro</Filter>
     </ClInclude>
     <ClInclude Include="GerberApertureMacro.h">
-      <Filter>Source\Common\ApertureMacro</Filter>
+      <Filter>Source\Command\ApertureMacro</Filter>
     </ClInclude>
     <ClInclude Include="GerberApertureMacroCircle.h">
-      <Filter>Source\Common\ApertureMacro</Filter>
+      <Filter>Source\Command\ApertureMacro</Filter>
     </ClInclude>
     <ClInclude Include="GerberApertureMacroVectorLine.h">
-      <Filter>Source\Common\ApertureMacro</Filter>
+      <Filter>Source\Command\ApertureMacro</Filter>
     </ClInclude>
     <ClInclude Include="GerberApertureMacroCenterLine.h">
-      <Filter>Source\Common\ApertureMacro</Filter>
+      <Filter>Source\Command\ApertureMacro</Filter>
     </ClInclude>
     <ClInclude Include="GerberApertureMacroOutline.h">
-      <Filter>Source\Common\ApertureMacro</Filter>
+      <Filter>Source\Command\ApertureMacro</Filter>
     </ClInclude>
     <ClInclude Include="GerberApertureMacroPolygon.h">
-      <Filter>Source\Common\ApertureMacro</Filter>
+      <Filter>Source\Command\ApertureMacro</Filter>
     </ClInclude>
     <ClInclude Include="GerberExpression.h">
-      <Filter>Source\Common\Expression</Filter>
+      <Filter>Source\Expression</Filter>
     </ClInclude>
     <ClInclude Include="GerberExpressionPosition.h">
-      <Filter>Source\Common\Expression</Filter>
+      <Filter>Source\Expression</Filter>
     </ClInclude>
     <ClInclude Include="GerberApertureMacroThermal.h">
-      <Filter>Source\Common\ApertureMacro</Filter>
+      <Filter>Source\Command\ApertureMacro</Filter>
     </ClInclude>
     <ClInclude Include="GerberApertureMacroVariableDefinition.h">
-      <Filter>Source\Common\ApertureMacro</Filter>
+      <Filter>Source\Command\ApertureMacro</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandEndOfFile.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandLoadMirroring.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandLoadRotation.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandLoadScaling.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandDeleteAttribute.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandApertureDefine.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandSetAperture.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandOperation.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandQuadrantMode.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandCompound.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandRegion.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandApertureBlock.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandStepAndRepeat.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandApertureAttribute.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandAttribute.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
     <ClInclude Include="GerberCommandObjectAttribute.h">
-      <Filter>Source\Common\Command</Filter>
+      <Filter>Source\Command</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

@@ -155,7 +155,7 @@
       <Filter>XML\Devices\WinRaw\Keyboards</Filter>
     </None>
     <None Include="xml\WinRawStd3ButtonMouse.xml">
-      <Filter>XML\Devices\WinRaw\Keyboards</Filter>
+      <Filter>XML\Devices\WinRaw\Mouses</Filter>
     </None>
     <None Include="xml\WinRawTerminalServerKeyboard.xml">
       <Filter>XML\Devices\WinRaw\Keyboards</Filter>
