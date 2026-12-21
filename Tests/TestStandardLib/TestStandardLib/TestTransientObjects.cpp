@@ -1319,8 +1319,8 @@ void TestTransientObjectsRoot(void)
 // error and its own Save or Load not called: one of a transient class,
 // which needs no Save of its own (CTestTransientCache has none), one
 // OTMalloc'd of a class with its own, and one embedded in a transient
-// object.  Nothing is written.  CPointer::Load refuses one too.  The same
-// class made persistent saves and loads.
+// object.  Nothing is written.  The same class made persistent saves and
+// loads.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTransientObjectsSaveManaged(void)
@@ -1384,10 +1384,8 @@ void TestTransientObjectsSaveManaged(void)
 
 	StartCapturingLog(&cLog, &sLogConfig);
 	AssertFalse(CTestTransientManaged::CallLoad(&pCache, &cReader));
-	AssertFalse(pTransient.Load(&cReader));
 	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
 	AssertTrue(strstr(szLog, "} of class [CTestTransientCache]: it is transient.") != NULL);
-	AssertTrue(strstr(szLog, "CPointer::Load") != NULL);
 	AssertInt(0, CTestTransientSaver::siLoads);
 
 	pPersistent->miValue = 0;

@@ -1,6 +1,6 @@
 Status: in progress 2026-12-21 — steps 1 to 7 and 3a built
 Next: step 8, the sweep, then all seven repositories pushed together
-Waiting on the user: the push; questions 3 and 4
+Waiting on the user: the push; question 4
 
 Transient objects, the second part: the UI, and objects of saveable classes
 ===========================================================================
@@ -461,6 +461,7 @@ Questions for the user
      Answered 2026-12-20: (a).
   3. (Step 5a.)  CPointer::Load has no callers anywhere: it has the transient test now.  (a) Delete it, as dead
      code.  (b) Keep it with the test.
+     Answered 2026-12-21: (a), deleted.
   4. (Step 5.)  The spheres a step of Sculpt's history holds after a Clear or an undo are persistent and held only by
      the transient steps: a flush would report them were a Codabase kept.  (a) Leave it until Sculpt keeps a
      Codabase.  (b) Make the history's spheres with the step's lifetime now.

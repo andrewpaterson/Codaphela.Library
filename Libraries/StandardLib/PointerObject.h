@@ -49,7 +49,6 @@ extern bool gbLogPointer;
 
 class CEmbeddedObject;
 class CObject;
-class CObjectReader;
 
 class CPointer
 {
@@ -94,7 +93,6 @@ public:
 	size				MorphInto(CEmbeddedObject* pcNew);
 
 	bool				IsHollow(void) const;
-	bool				Load(CObjectReader* pcFile);
 	int					GetDistToRoot(void) const;
 	OIndex				GetIndex(void) const;
 	const char*			GetName(void) const;
