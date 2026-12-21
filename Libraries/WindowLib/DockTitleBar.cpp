@@ -66,8 +66,11 @@ void CDockTitleBar::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, const
 	AddComponent(pBackground, 0, 0, DTB_NumButtons + 3, 1);
 	AddComponent(OTMalloc<CIconComponent>(pWindow, Ptr<CImageCel>(), mpManager->GetMetric(TM_DockTitleGap), 1), 0, 0);
 
+	//The title stretches across its cell, the buttons' columns keeping their widths: in a narrow window it is shortened
+	//with an ellipsis rather than drawn over the buttons.
 	OTMallocHeld<CLabel>(mpTitle, pWindow, pManager->GetFont(), szTitle);
-	mpTitle->SetAlignment(CSH_Left, CSV_Center);
+	mpTitle->SetAlignment(CSH_Stretch, CSV_Center);
+	mpTitle->SetShortens(true);
 	AddComponent(mpTitle, 1, 0, 1, 1, 1, 0);
 
 	mapButtons[DTB_Lock] = OTMalloc<CIconComponent>(pWindow, pManager->GetTheme()->GetImage(TI_Unlock), mpManager->GetMetric(TM_DockTitleButtonWidth), mpManager->GetMetric(TM_DockTitleBarHeight));
