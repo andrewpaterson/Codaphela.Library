@@ -44,7 +44,7 @@
       <Filter>Source\TextParser</Filter>
     </ClCompile>
     <ClCompile Include="JavaTokenAssert.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Java\Token</Filter>
     </ClCompile>
     <ClCompile Include="TestJavaProjectTokenParser.cpp">
       <Filter>Source\Java\Token</Filter>
@@ -72,7 +72,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="JavaTokenAssert.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Java\Token</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

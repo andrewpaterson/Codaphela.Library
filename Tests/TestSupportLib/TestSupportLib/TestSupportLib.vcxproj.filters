@@ -65,13 +65,16 @@
     <Filter Include="Output">
       <UniqueIdentifier>{e98ebe3e-fe6f-43b0-8934-cdae1ac0e792}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Lifetime">
+      <UniqueIdentifier>{c591e693-8b95-4d07-99e0-9c3d78f9b666}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestSupportLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="TestTransientTools.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Lifetime</Filter>
     </ClCompile>
     <ClCompile Include="TestImage.cpp">
       <Filter>Source\Image</Filter>
@@ -356,7 +359,7 @@
       <Filter>Source\Image\Font</Filter>
     </ClCompile>
     <ClCompile Include="TestTransientChildren.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Lifetime</Filter>
     </ClCompile>
     <ClCompile Include="TestTextMarkupParser.cpp">
       <Filter>Source\Image\Font</Filter>

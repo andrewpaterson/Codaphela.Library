@@ -20,6 +20,15 @@
     <Filter Include="Source\Component\Drawing">
       <UniqueIdentifier>{6732870f-ae3b-4640-97b9-25d5a7c76686}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Sound">
+      <UniqueIdentifier>{05a48024-f3f6-480d-aad3-8a7942668af2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Image">
+      <UniqueIdentifier>{c4aa4637-4893-4e36-bb0d-adbac8ffab0b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Image\Canvas">
+      <UniqueIdentifier>{5ea2cf54-644f-497d-95e8-588e23532124}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestWindowLib.cpp">
@@ -194,13 +203,13 @@
       <Filter>Source\Component\Drawing</Filter>
     </ClCompile>
     <ClCompile Include="TestSoundMixer.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Sound</Filter>
     </ClCompile>
     <ClCompile Include="TestWindowRedraw.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Component\Window</Filter>
     </ClCompile>
     <ClCompile Include="TestWinGDICanvas.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Image\Canvas</Filter>
     </ClCompile>
     <ClCompile Include="WaitTestRefWindow.cpp">
       <Filter>Source\TestCommon</Filter>

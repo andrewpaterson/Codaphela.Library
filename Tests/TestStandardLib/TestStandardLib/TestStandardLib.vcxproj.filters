@@ -109,6 +109,9 @@
     <Filter Include="Output">
       <UniqueIdentifier>{46987f75-a227-4bee-bb90-962b8c74702e}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Resources">
+      <UniqueIdentifier>{ac356f88-2cb5-42e4-8c9e-49b7b8091d05}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestStandardLib.cpp">
@@ -433,7 +436,9 @@
     <None Include="Log.txt">
       <Filter>Output</Filter>
     </None>
-    <None Include="DebugDefines.txt" />
+    <None Include="DebugDefines.txt">
+      <Filter>Resources</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <None Include="Kill.txt">

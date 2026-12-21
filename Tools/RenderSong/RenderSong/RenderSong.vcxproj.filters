@@ -1,9 +1,21 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <ClCompile Include="RenderSong.cpp" />
+    <Filter Include="Source">
+      <UniqueIdentifier>{9cbdfc6d-d2c1-4402-b111-d34ad0703ce4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tools">
+      <UniqueIdentifier>{933a4b78-0982-4054-9987-913129f50ccb}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
-    <None Include="CompareXM.py" />
+    <ClCompile Include="RenderSong.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="CompareXM.py">
+      <Filter>Tools</Filter>
+    </None>
   </ItemGroup>
 </Project>
