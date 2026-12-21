@@ -339,7 +339,8 @@ ECPPHighlight CCPPHighlighter::GetIdentifierKind(CCPPTokeniser* pcTokeniser, CCP
 	case CPPSK_Enum:				return CPPH_Enum;
 	case CPPSK_Typedef:
 	case CPPSK_AliasTemplate:		return CPPH_Typedef;
-	case CPPSK_TypeParameter:		return CPPH_TypeParameter;
+	case CPPSK_TypeParameter:
+	case CPPSK_TemplateTemplateParameter:	return CPPH_TypeParameter;  //C in template<template<class> class C>: a parameter, coloured as T is.
 	case CPPSK_BuiltinType:			return CPPH_BuiltinType;
 	case CPPSK_Function:
 	case CPPSK_FunctionTemplate:	return CPPH_Function;

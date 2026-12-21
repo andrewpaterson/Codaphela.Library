@@ -395,7 +395,26 @@ void TestCppHighlighterNames(void)
 8:5 8 variable declaration\n\
 8:14 1 operator\n\
 8:16 1 number\n\
-8:17 1 operator\n", HighlightText("\
+8:17 1 operator\n\
+9:1 8 keyword\n\
+9:9 1 operator\n\
+9:10 8 keyword\n\
+9:18 1 operator\n\
+9:19 5 keyword\n\
+9:24 1 operator\n\
+9:26 5 keyword\n\
+9:32 1 type parameter declaration\n\
+9:33 1 operator\n\
+9:35 1 type parameter\n\
+9:36 1 operator\n\
+9:37 3 keyword\n\
+9:40 1 operator\n\
+9:41 1 operator\n\
+9:43 4 function declaration\n\
+9:47 1 operator\n\
+9:48 4 keyword\n\
+9:52 1 operator\n\
+9:53 1 operator\n", HighlightText("\
 namespace NS { typedef int INT; }\n\
 template<class M> M Max(M a) { return a; }\n\
 __int128 giWide;\n\
@@ -403,7 +422,8 @@ NS::INT giValue;\n\
 struct CBase { virtual void Run(void); };\n\
 struct CLeaf final : CBase { void Run(void) override final; };\n\
 [[nodiscard]] int Get(void);\n\
-int override = 1;\n", &sz));
+int override = 1;\n\
+template<template<class> class C> C<int>* Make(void);\n", &sz));
 	sz.Kill();
 }
 
