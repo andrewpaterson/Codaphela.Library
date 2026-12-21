@@ -440,7 +440,8 @@ bool CTextArea::AddBackgroundShape(size uiStart, size uiEnd, ETextAreaShape eSha
 //
 // The cel pCel under bytes uiStart to uiEnd of the UTF8 text, centred in
 // the box of their first row at its own size, as a code editor's gutter
-// icons are.  It moves with the text as a range background does, and the
+// icons are.  Its colours are premultiplied by its opacity, as a map's
+// sprites are (PremultiplyImageCel makes such a copy of a cel).  It moves with the text as a range background does, and the
 // text area holds the cel while it is one.  False if the range isn't in
 // the text; an empty range is ignored.
 //

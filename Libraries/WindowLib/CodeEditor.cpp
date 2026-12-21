@@ -22,6 +22,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 #include "StandardLib/ClassDefines.h"
 #include "Window.h"
+#include "SupportLib/ImagePremultipliedBlend.h"
 #include "CodeEditor.h"
 
 
@@ -51,6 +52,7 @@ void CCodeEditor::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFont
 	muiIconChars = 0;
 	muiClickedColumn = 0;
 	masIcons.Init();
+	maIconCelSources.Init();
 	maIconCels.Init();
 	mcIconClicked.Init();
 	msBandNumberColour = pTheme->GetColour(TC_LineNumberActive);
@@ -159,6 +161,7 @@ void CCodeEditor::Class(void)
 	U_Size(muiIconChars);
 	U_Size(muiClickedColumn);
 	U_Unknown(CArrayCodeEditorGlyphs, masIcons);
+	M_Embedded(maIconCelSources);
 	M_Embedded(maIconCels);
 	U_Unknown(CGutterIconClickEvent, mcIconClicked);
 	U_UInt32(msBandNumberColour);
@@ -1179,29 +1182,34 @@ void CCodeEditor::SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sCo
 //////////////////////////////////////////////////////////////////////////
 //
 // The icon drawn as the image pCel, centred in its column, as IntelliJ
-// IDEA's gutter icons are.  cIcon says what it is (GetLineIcon gives it)
-// but isn't drawn.  The editor keeps each image it is given.
+// IDEA's gutter icons are; its opacity is straight, as a canvas draws a
+// cel.  cIcon says what it is (GetLineIcon gives it) but isn't drawn.
+// The editor keeps each image it is given, and a premultiplied copy the
+// gutter draws.  An image that can't be premultiplied is drawn as given.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCodeEditor::SetLineIconCel(size uiColumn, size uiLine, char cIcon, Ptr<CImageCel> pCel)
 {
-	size	uiCel;
+	size			uiCel;
+	Ptr<CImageCel>	pPremultiplied;
 
 	if (pCel.IsNull())
 	{
 		SetLineIcon(uiColumn, uiLine, cIcon, 0, 0, false, TAS_Rectangle, -1);
 		return;
 	}
-	for (uiCel = 0; uiCel < maIconCels.NumElements(); uiCel++)
+	for (uiCel = 0; uiCel < maIconCelSources.NumElements(); uiCel++)
 	{
-		if (maIconCels.Get(uiCel) == pCel)
+		if (maIconCelSources.Get(uiCel) == pCel)
 		{
 			break;
 		}
 	}
-	if (uiCel == maIconCels.NumElements())
+	if (uiCel == maIconCelSources.NumElements())
 	{
-		maIconCels.Add(pCel);
+		pPremultiplied = PremultiplyImageCel(pCel);
+		maIconCelSources.Add(pCel);
+		maIconCels.Add(pPremultiplied.IsNotNull() ? pPremultiplied : pCel);
 	}
 	SetLineIcon(uiColumn, uiLine, cIcon, 0, 0, false, TAS_Rectangle, (int32)uiCel);
 }

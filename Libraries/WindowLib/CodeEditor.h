@@ -171,7 +171,8 @@ protected:
 	CArraySize						mauiIconWidths;  //Each icon column's characters: 1 unless SetIconColumnWidth.
 	size							muiIconChars;  //All the icon columns' characters.
 	CArrayCodeEditorGlyphs			masIcons;  //A line's are together: line times the columns, and the column.
-	CArray<CImageCel>				maIconCels;  //The icons' images (SetLineIconCel), each once, kept while the editor is.
+	CArray<CImageCel>				maIconCelSources;  //The icons' images as given (SetLineIconCel), each once, kept while the editor is,
+	CArray<CImageCel>				maIconCels;  //and each premultiplied, as the gutter's map draws them.
 	CGutterIconClickEvent			mcIconClicked;
 	size							muiClickedColumn;  //The gutter's column the last press looked at was in.
 	ARGB32							msBandNumberColour;  //Line numbers on a change band.

@@ -105,6 +105,11 @@ Copying a transparent canvas into the window blends it; the blend ([`BlendPremul
 pixel and skips an empty one rather than blending them, which gives the same bytes.  An opaque canvas drawn in one
 colour ([`CClearCanvasDraw`]) fills its part of the window itself, with no native canvas to fill and copy.
 
+Cels have two kinds of opacity.  A canvas draws a cel ([`CCanvas::DrawCel`]) with straight opacity: its colour
+blended towards the cel's by the opacity.  A map's sprites ([`CGeometryMap::AddSprite`], a font's glyphs) have
+their colours already multiplied by their opacity.  A straight cel drawn as a sprite has its soft edges too bright,
+so a code editor's gutter draws a premultiplied copy of each icon image it is given ([`PremultiplyImageCel`]).
+
 ### Rows of a text area
 
 A text area doesn't track its edits to find what to redraw.  At each paint [`CTextArea::PrepareArea`] lays out what

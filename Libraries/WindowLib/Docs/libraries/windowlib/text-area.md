@@ -230,7 +230,7 @@ The maps are drawn in this order, each over the one before:
 
 | Map | Holds |
 |---|---|
-| Backgrounds | The caret's line ([`CTextArea::SetCaretLine`]), then [`CTextArea::AddBackground`] ranges, [`CTextArea::AddBackgroundShape`] circles, diamonds and arrows in a range's first row, [`CTextArea::AddBackgroundCel`] images centred there at their own size (the text area holds them until the backgrounds are cleared), [`CTextArea::AddLineBackground`] bands across the whole width and [`CTextArea::AddLineBoundary`] thin lines between lines, in the order added.  Line backgrounds don't cover gaps. |
+| Backgrounds | The caret's line ([`CTextArea::SetCaretLine`]), then [`CTextArea::AddBackground`] ranges, [`CTextArea::AddBackgroundShape`] circles, diamonds and arrows in a range's first row, [`CTextArea::AddBackgroundCel`] images centred there at their own size, their colours premultiplied by their opacity as a map's sprites are (the text area holds them until the backgrounds are cleared), [`CTextArea::AddLineBackground`] bands across the whole width and [`CTextArea::AddLineBoundary`] thin lines between lines, in the order added.  Line backgrounds don't cover gaps. |
 | Selection | Highlight layers, found occurrences, then the selection or box; ranges given by [`CTextArea::SetOccurrenceRanges`] while nothing is selected. |
 | Sprites | The glyphs, when not tiled. |
 | Tiles | The glyphs, when tiled. |
@@ -274,7 +274,7 @@ The gutter's row for each line is made of columns, left to right:
 | Column | Set with | By |
 |---|---|---|
 | Glyph (optional) | [`CCodeEditor::SetGlyphColumn`], [`CCodeEditor::SetLineGlyph`], [`CCodeEditor::SetLineArrow`] | A breakpoint or the current line, as Visual Studio's margin: two characters wide, so a circle or a diamond under the glyph is as big as Visual Studio's; the current line's arrow is drawn, outlined in black, over it. |
-| Icons (optional) | [`CCodeEditor::SetIconColumns`], [`CCodeEditor::SetIconColumnWidth`], [`CCodeEditor::SetLineIcon`], [`CCodeEditor::SetLineIconCel`] | One column per kind of mark: a bookmark, an override.  A column can be wider than a character, for a shape such as a bookmark's ribbon or an image such as IntelliJ's override icons.  An image icon keeps a character saying what it is, which isn't drawn; the editor keeps each image it is given. |
+| Icons (optional) | [`CCodeEditor::SetIconColumns`], [`CCodeEditor::SetIconColumnWidth`], [`CCodeEditor::SetLineIcon`], [`CCodeEditor::SetLineIconCel`] | One column per kind of mark: a bookmark, an override.  A column can be wider than a character, for a shape such as a bookmark's ribbon or an image such as IntelliJ's override icons.  An image icon keeps a character saying what it is, which isn't drawn; the editor keeps each image it is given, with straight opacity as a canvas draws it, and a premultiplied copy ([`PremultiplyImageCel`]) for the gutter. |
 | Annotation (optional) | [`CCodeEditor::SetLineAnnotation`] | Short text per line, left aligned, each on a background of its own if wanted and with a tool tip of its own: the IDE's Annotate with Git Blame shows each line's date and author, shaded by age.  The column is there from the first annotation set until [`CCodeEditor::ClearAnnotations`]. |
 | Mark | [`CCodeEditor::SetLineMark`] | One character per line, a space unless set. |
 | Number | | The line number from 1, right aligned. |

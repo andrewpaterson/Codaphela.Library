@@ -7,6 +7,8 @@
 #include "WindowLib/TextArea.h"
 #include "WindowLib/ClearCanvasDraw.h"
 #include "SupportLib/ImageDraw.h"
+#include "SupportLib/ImagePremultipliedBlend.h"
+#include "SupportLib/ColourBlend.h"
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "TestLib/AssertFile.h"
 #include "TickTestRefWindow.h"
@@ -170,13 +172,24 @@ void AddShapeBackgrounds(Ptr<CTextArea> pTextArea)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CImageCel> CreateTestBackgroundCel(int32 iWidth, int32 iHeight, int32 iInset)
 {
+	return CreateTestBackgroundCel(iWidth, iHeight, iInset, TEST_CEL_COLOUR);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The same in sColour, its opacity as it is: straight, not premultiplied.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImageCel> CreateTestBackgroundCel(int32 iWidth, int32 iHeight, int32 iInset, ARGB32 sColour)
+{
 	Ptr<CImage>		pImage;
 	CImageDraw		cDraw;
 
 	pImage = OTMalloc<CImage>(iWidth, iHeight, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
 	pImage->Black();
 	cDraw.Init(&pImage);
-	cDraw.SetColour(TEST_CEL_COLOUR);
+	cDraw.SetColour(sColour);
 	cDraw.DrawBox(iInset, iInset, iWidth - 1 - iInset, iHeight - 1 - iInset, true);
 	cDraw.Kill();
 	return OTMalloc<CImageCel>(pImage);
@@ -265,9 +278,49 @@ void AddSmallCels(Ptr<CTextArea> pTextArea)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Cels the size of their boxes, the test colour half opaque, premultiplied.
+//
+//////////////////////////////////////////////////////////////////////////
+void AddHalfOpaqueCels(Ptr<CTextArea> pTextArea)
+{
+	SInt32Vec2		sBox;
+	Ptr<CImageCel>	pCel;
+
+	sBox = GetTestCelBox(pTextArea);
+	pCel = PremultiplyImageCel(CreateTestBackgroundCel(sBox.x, sBox.y, 0, Set32BitColour((uint8)0xD0, (uint8)0x40, (uint8)0xA0, (uint8)0x80)));
+	AssertTrue(pCel.IsNotNull());
+	AssertTrue(pTextArea->AddBackgroundCel(0, 2, pCel));
+	AssertTrue(pTextArea->AddBackgroundCel(5, 7, pCel));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Opaque cels of what the half opaque ones blend to over the window's
+// background (30, 31, 34), as a premultiplied blend works it out.
+//
+//////////////////////////////////////////////////////////////////////////
+void AddBlendedCels(Ptr<CTextArea> pTextArea)
+{
+	SInt32Vec2		sBox;
+	Ptr<CImageCel>	pCel;
+	ARGB32			sBlended;
+
+	sBox = GetTestCelBox(pTextArea);
+	sBlended = Set32BitColour(BlendPremultipliedByte((0xD0 * 0x80 + 127) / 255, 30, 0x7F), BlendPremultipliedByte((0x40 * 0x80 + 127) / 255, 31, 0x7F), BlendPremultipliedByte((0xA0 * 0x80 + 127) / 255, 34, 0x7F));
+	pCel = CreateTestBackgroundCel(sBox.x, sBox.y, 0, sBlended);
+	AssertTrue(pTextArea->AddBackgroundCel(0, 2, pCel));
+	AssertTrue(pTextArea->AddBackgroundCel(5, 7, pCel));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A cel background is drawn at its own size centred in its range's box:
 // one the box's size covers it as a range background does, and a smaller
-// one sits as far in from each side.
+// one sits as far in from each side.  A cel premultiplied by its opacity
+// blends as that opacity says: a half opaque one as the colour it makes
+// (under spaces: text drawn over it may round a step differently).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextAreaBackgroundsCels(void)
@@ -277,6 +330,8 @@ void TestTextAreaBackgroundsCels(void)
 	char		szBoxes[] = "Output" _FS_ "TextAreaCelBoxes";
 	char		szInset[] = "Output" _FS_ "TextAreaCelInset";
 	char		szSmall[] = "Output" _FS_ "TextAreaCelSmall";
+	char		szHalf[] = "Output" _FS_ "TextAreaCelHalf";
+	char		szBlended[] = "Output" _FS_ "TextAreaCelBlended";
 
 	DrawTextAreaBackgrounds(szRanges, "ab c\nab d", AddCelBoxRanges);
 	DrawTextAreaBackgrounds(szBoxes, "ab c\nab d", AddCelBoxCels);
@@ -284,6 +339,11 @@ void TestTextAreaBackgroundsCels(void)
 	DrawTextAreaBackgrounds(szInset, "ab c\nab d", AddInsetCels);
 	DrawTextAreaBackgrounds(szSmall, "ab c\nab d", AddSmallCels);
 	AssertFile("Output" _FS_ "TextAreaCelInset" _FS_ "Frame0.png", "Output" _FS_ "TextAreaCelSmall" _FS_ "Frame0.png");
+	DrawTextAreaBackgrounds(szHalf, "   c\n   d", AddHalfOpaqueCels);
+	DrawTextAreaBackgrounds(szBlended, "   c\n   d", AddBlendedCels);
+	AssertFile("Output" _FS_ "TextAreaCelBlended" _FS_ "Frame0.png", "Output" _FS_ "TextAreaCelHalf" _FS_ "Frame0.png");
+	cFileUtil.RemoveDir(szHalf);
+	cFileUtil.RemoveDir(szBlended);
 	cFileUtil.RemoveDir(szRanges);
 	cFileUtil.RemoveDir(szBoxes);
 	cFileUtil.RemoveDir(szInset);
