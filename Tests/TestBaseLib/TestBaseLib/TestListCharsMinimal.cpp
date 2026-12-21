@@ -38,6 +38,11 @@ void TestListCharsMinimalStuff(void)
 	AssertString(sz2, pcListChars->Get(1));
 	AssertString(sz3, pcListChars->Get(2));
 
+	//A full list adds nothing.
+	pcListChars->Add(sz1, iLen1);
+	AssertSize(3, pcListChars->NumElements());
+	AssertString(sz3, pcListChars->Get(2));
+
 	pcListChars->Kill();
 	free(pcListChars);
 }
@@ -57,30 +62,41 @@ void TestListTemplateMinimal(void)
 	size							uiSize;
 	size							uiRowLength;
 
-	uiRowLength = sizeof(ai1) + sizeof(ai2) + sizeof(ai3);
+	//Room for the three elements and four bytes more.
+	uiRowLength = sizeof(ai1) + sizeof(ai2) + sizeof(ai3) + 4;
 	pcList = (CListTemplateMinimal<int32>*)malloc(CListTemplateMinimal<int32>::TotalSize(3, uiRowLength));
 	pcList->Init(3, uiRowLength);
 	AssertSize(0, pcList->NumElements());
 	AssertSize(3, pcList->AllocatedElements());
+	AssertNull(pcList->Get(0));
 
 	pi = pcList->Add(ai1, sizeof(ai1));
 	AssertSize(1, pcList->NumElements());
 	AssertInt(1, pi[0]);
 	AssertInt(3, pi[2]);
+	AssertFalse(pi == ai1);
+
+	//An element's size is right before the list is full, and an index past the elements added has none.
+	pi = pcList->Get(0, &uiSize);
+	AssertSize(sizeof(ai1), uiSize);
+	AssertNull(pcList->Get(1));
+	AssertNull(pcList->Get(1, &uiSize));
+	AssertSize(0, uiSize);
+
 	pcList->Add(ai2, sizeof(ai2));
+	pi = pcList->Get(1, &uiSize);
+	AssertSize(sizeof(ai2), uiSize);
+	AssertInt(40, pi[0]);
+	pcList->Get(0, &uiSize);
+	AssertSize(sizeof(ai1), uiSize);
+
 	pcList->Add(ai3, sizeof(ai3));
 	AssertSize(3, pcList->NumElements());
-
-	//Each element is a copy, its size the bytes added.
 	pi = pcList->Get(0, &uiSize);
 	AssertSize(sizeof(ai1), uiSize);
 	AssertInt(1, pi[0]);
 	AssertInt(2, pi[1]);
 	AssertInt(3, pi[2]);
-	AssertFalse(pi == ai1);
-	pi = pcList->Get(1, &uiSize);
-	AssertSize(sizeof(ai2), uiSize);
-	AssertInt(40, pi[0]);
 	pi = pcList->Get(2, &uiSize);
 	AssertSize(sizeof(ai3), uiSize);
 	AssertInt(500, pi[0]);
@@ -90,8 +106,22 @@ void TestListTemplateMinimal(void)
 	AssertPointer(pcList->Get(0) + 3, pcList->Get(1));
 	AssertPointer(pcList->Get(1) + 1, pcList->Get(2));
 
+	//A full list adds nothing, though its row has room.
+	AssertNull(pcList->Add(ai2, sizeof(ai2)));
+	AssertSize(3, pcList->NumElements());
+
 	pcList->Kill();
 	AssertSize(0, pcList->NumElements());
+	free(pcList);
+
+	//Nor does a list whose row hasn't room for the element.
+	pcList = (CListTemplateMinimal<int32>*)malloc(CListTemplateMinimal<int32>::TotalSize(3, 10));
+	pcList->Init(3, 10);
+	AssertNull(pcList->Add(ai1, sizeof(ai1)));
+	AssertNotNull(pcList->Add(ai2, sizeof(ai2)));
+	AssertNull(pcList->Add(ai3, sizeof(ai3)));
+	AssertSize(1, pcList->NumElements());
+	pcList->Kill();
 	free(pcList);
 }
 

@@ -79,6 +79,10 @@ void CListTemplateMinimal<M>::Kill(void)
 template<class M>
 M* CListTemplateMinimal<M>::Get(size iIndex)
 {
+	if (iIndex >= miUsedElements)
+	{
+		return NULL;
+	}
 	return (M*)RemapSinglePointer(this, maiFieldOffsets[iIndex]);
 }
 
@@ -90,14 +94,24 @@ M* CListTemplateMinimal<M>::Get(size iIndex)
 template<class M>
 M* CListTemplateMinimal<M>::Get(size iIndex, size* piSize)
 {
-	if (iIndex < miNumElements - 1)
+	size	uiEnd;
+
+	if (iIndex >= miUsedElements)
 	{
-		*piSize = maiFieldOffsets[iIndex + 1] - maiFieldOffsets[iIndex];
+		*piSize = 0;
+		return NULL;
+	}
+
+	//An element ends where the next one starts, the last where the bytes added end.
+	if (iIndex + 1 < miUsedElements)
+	{
+		uiEnd = maiFieldOffsets[iIndex + 1];
 	}
 	else
 	{
-		*piSize = miTotalSize - maiFieldOffsets[iIndex];
+		uiEnd = maiFieldOffsets[0] + miUsedLength;
 	}
+	*piSize = uiEnd - maiFieldOffsets[iIndex];
 	return (M*)RemapSinglePointer(this, maiFieldOffsets[iIndex]);
 }
 
@@ -111,6 +125,12 @@ M* CListTemplateMinimal<M>::Add(const M* pv, size iSize)
 {
 	size	iStringStart;
 	M*		pvDest;
+
+	//Init sized the list for miNumElements elements and miRowLength bytes: nothing more is added.
+	if ((miUsedElements >= miNumElements) || (iSize > miRowLength - miUsedLength))
+	{
+		return NULL;
+	}
 
 	iStringStart = (int)maiFieldOffsets[0];
 

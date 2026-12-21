@@ -18,8 +18,8 @@ size CListCharsMinimal::TotalSize(size iNumElements, size iRowLength)
 //////////////////////////////////////////////////////////////////////////
 void CListCharsMinimal::Init(size iNumElements, size iRowLength)
 {
-	__CListCharsMinimal::Init(iNumElements, iRowLength);
-	miTotalSize = TotalSize(iNumElements, iRowLength);
+	//Each string's terminator is in the row too.
+	__CListCharsMinimal::Init(iNumElements, iRowLength + iNumElements);
 }
 
 
@@ -61,6 +61,9 @@ void CListCharsMinimal::Add(const char* sz, size iSize)
 	char*	szDest;
 
 	szDest = __CListCharsMinimal::Add(sz, iSize + 1);
-	szDest[iSize] = 0;
+	if (szDest)
+	{
+		szDest[iSize] = 0;
+	}
 }
 
