@@ -47,6 +47,8 @@ void CCodeEditor::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFont
 	masGlyphs.Init();
 	mcGlyphClicked.Init();
 	muiIconColumns = 0;
+	mauiIconWidths.Init();
+	muiIconChars = 0;
 	muiClickedColumn = 0;
 	masIcons.Init();
 	mcIconClicked.Init();
@@ -107,6 +109,7 @@ void CCodeEditor::Free(void)
 	mcChangeBarClicked.Kill();
 	mcIconClicked.Kill();
 	masIcons.Kill();
+	mauiIconWidths.Kill();
 	mcGlyphClicked.Kill();
 	masGlyphs.Kill();
 	masChangeBars.Kill();
@@ -140,6 +143,8 @@ void CCodeEditor::Class(void)
 	U_Unknown(CArrayCodeEditorGlyphs, masGlyphs);
 	U_Unknown(CGutterClickEvent, mcGlyphClicked);
 	U_Size(muiIconColumns);
+	U_Unknown(CArraySize, mauiIconWidths);
+	U_Size(muiIconChars);
 	U_Size(muiClickedColumn);
 	U_Unknown(CArrayCodeEditorGlyphs, masIcons);
 	U_Unknown(CGutterIconClickEvent, mcIconClicked);
@@ -558,6 +563,7 @@ void CCodeEditor::UpdateGutter(void)
 			{
 				cMark = GetLineIcon(uiColumn, uiLine) ? GetLineIcon(uiColumn, uiLine)->cGlyph : '\0';
 				szRows.Append((cMark != '\0') ? cMark : ' ');
+				szRows.Append(' ', (int)(mauiIconWidths.GetValue(uiColumn) - 1));
 			}
 			cMark = GetLineMark(uiLine);
 			szRows.Append((cMark != '\0') ? cMark : ' ');
@@ -1058,10 +1064,15 @@ void CCodeEditor::DrawGlyphs(void)
 			psGlyph = GetLineIcon(uiColumn, uiLine);
 			if (psGlyph)
 			{
-				uiStart = mpGutter->GetLineStart(uiLine) + (mbGlyphColumn ? CODE_EDITOR_GLYPH_WIDTH : 0) + uiColumn;
-				if (psGlyph->bBackground)
+				//A cell is the character's alone; a shape is centred in the whole column.
+				uiStart = mpGutter->GetLineStart(uiLine) + GetIconColumnStart(uiColumn);
+				if (psGlyph->bBackground && (psGlyph->eShape == TAS_Rectangle))
 				{
 					mpGutter->AddBackground(uiStart, uiStart + 1, psGlyph->sBackground);
+				}
+				else if (psGlyph->bBackground)
+				{
+					mpGutter->AddBackgroundShape(uiStart, uiStart + mauiIconWidths.GetValue(uiColumn), psGlyph->eShape, 0, psGlyph->sBackground);
 				}
 				mpGutter->AddSpan(uiStart, 1, psGlyph->sColour);
 			}
@@ -1072,15 +1083,24 @@ void CCodeEditor::DrawGlyphs(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// How many columns of icons the gutter has, after the glyphs' column.
-// Changing it forgets the icons there were.
+// How many columns of icons the gutter has, after the glyphs' column,
+// each a character wide.  Changing it forgets the icons there were and
+// the columns' widths.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCodeEditor::SetIconColumns(size uiColumns)
 {
+	size	i;
+
 	if (muiIconColumns != uiColumns)
 	{
 		muiIconColumns = uiColumns;
+		mauiIconWidths.ReInit();
+		for (i = 0; i < uiColumns; i++)
+		{
+			mauiIconWidths.Add(1);
+		}
+		muiIconChars = uiColumns;
 		masIcons.ReInit();
 		mbMarksChanged = true;
 		LayoutChanged();
@@ -1096,7 +1116,7 @@ void CCodeEditor::SetIconColumns(size uiColumns)
 //////////////////////////////////////////////////////////////////////////
 void CCodeEditor::SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sColour)
 {
-	SetLineIcon(uiColumn, uiLine, cIcon, sColour, 0, false);
+	SetLineIcon(uiColumn, uiLine, cIcon, sColour, 0, false, TAS_Rectangle);
 }
 
 
@@ -1106,7 +1126,19 @@ void CCodeEditor::SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sCo
 //////////////////////////////////////////////////////////////////////////
 void CCodeEditor::SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sColour, ARGB32 sBackground)
 {
-	SetLineIcon(uiColumn, uiLine, cIcon, sColour, sBackground, true);
+	SetLineIcon(uiColumn, uiLine, cIcon, sColour, sBackground, true, TAS_Rectangle);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The icon's character on eShape (TAS_Bookmark, a bookmark's ribbon) in
+// sBackground, rather than on the whole cell.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodeEditor::SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sColour, ARGB32 sBackground, ETextAreaShape eShape)
+{
+	SetLineIcon(uiColumn, uiLine, cIcon, sColour, sBackground, true, eShape);
 }
 
 
@@ -1114,7 +1146,7 @@ void CCodeEditor::SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sCo
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CCodeEditor::SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sColour, ARGB32 sBackground, bool bBackground)
+void CCodeEditor::SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sColour, ARGB32 sBackground, bool bBackground, ETextAreaShape eShape)
 {
 	SCodeEditorGlyph*	psGlyph;
 	size				uiIndex;
@@ -1124,7 +1156,7 @@ void CCodeEditor::SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sCo
 		return;
 	}
 	psGlyph = GetLineIcon(uiColumn, uiLine);
-	if (psGlyph && (psGlyph->cGlyph == cIcon) && (psGlyph->sColour == sColour) && (psGlyph->bBackground == bBackground) && (!bBackground || (psGlyph->sBackground == sBackground)))
+	if (psGlyph && (psGlyph->cGlyph == cIcon) && (psGlyph->sColour == sColour) && (psGlyph->bBackground == bBackground) && (!bBackground || ((psGlyph->sBackground == sBackground) && (psGlyph->eShape == eShape))))
 	{
 		return;
 	}
@@ -1149,6 +1181,7 @@ void CCodeEditor::SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sCo
 	psGlyph->sColour = sColour;
 	psGlyph->sBackground = sBackground;
 	psGlyph->bBackground = bBackground;
+	psGlyph->eShape = eShape;
 	mbMarksChanged = true;
 	LayoutChanged();
 }
@@ -1207,7 +1240,70 @@ void CCodeEditor::ClearLineIcons(size uiColumn)
 //////////////////////////////////////////////////////////////////////////
 size CCodeEditor::GetMarkColumn(void) const
 {
-	return (mbGlyphColumn ? CODE_EDITOR_GLYPH_WIDTH : 0) + muiIconColumns;
+	return (mbGlyphColumn ? CODE_EDITOR_GLYPH_WIDTH : 0) + muiIconChars;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many characters wide the icon column uiColumn is (a shape as big
+// as a glyph's wants CODE_EDITOR_GLYPH_WIDTH).  Its icons' characters are
+// in its first.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodeEditor::SetIconColumnWidth(size uiColumn, size uiWidth)
+{
+	if ((uiColumn >= muiIconColumns) || (uiWidth == 0) || (mauiIconWidths.GetValue(uiColumn) == uiWidth))
+	{
+		return;
+	}
+	muiIconChars = muiIconChars - mauiIconWidths.GetValue(uiColumn) + uiWidth;
+	mauiIconWidths.SetValue(uiColumn, uiWidth);
+	mbMarksChanged = true;
+	LayoutChanged();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The gutter's character the icon column uiColumn starts at.
+//
+//////////////////////////////////////////////////////////////////////////
+size CCodeEditor::GetIconColumnStart(size uiColumn)
+{
+	size	uiStart;
+	size	i;
+
+	uiStart = mbGlyphColumn ? CODE_EDITOR_GLYPH_WIDTH : 0;
+	for (i = 0; i < uiColumn; i++)
+	{
+		uiStart += mauiIconWidths.GetValue(i);
+	}
+	return uiStart;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The icon column the gutter's character uiCharacter is in, which must
+// be one of theirs.
+//
+//////////////////////////////////////////////////////////////////////////
+size CCodeEditor::FindIconColumn(size uiCharacter)
+{
+	size	uiColumn;
+	size	uiEnd;
+
+	uiEnd = mbGlyphColumn ? CODE_EDITOR_GLYPH_WIDTH : 0;
+	for (uiColumn = 0; uiColumn + 1 < muiIconColumns; uiColumn++)
+	{
+		uiEnd += mauiIconWidths.GetValue(uiColumn);
+		if (uiCharacter < uiEnd)
+		{
+			break;
+		}
+	}
+	return uiColumn;
 }
 
 
@@ -1350,7 +1446,7 @@ void CCodeEditor::ClickAction(SComponentInputEvent* psEvent)
 		mcGlyphClicked.Call(this, uiLine);
 		break;
 	case CEGC_Icon:
-		sIcon.Init((int32)(muiClickedColumn - (mbGlyphColumn ? CODE_EDITOR_GLYPH_WIDTH : 0)), (int32)uiLine);
+		sIcon.Init((int32)FindIconColumn(muiClickedColumn), (int32)uiLine);
 		mcIconClicked.Call(this, sIcon);
 		break;
 	case CEGC_ChangeBar:

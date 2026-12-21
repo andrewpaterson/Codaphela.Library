@@ -1120,6 +1120,26 @@ void TestCodeEditorGlyphs(void)
 		pEditor->SetGlyphColumn(false);
 		pEditor->ClearLineGlyphs();
 
+		//A column two characters wide: its icon in its first, a shape in both, and a press on either says it.
+		pEditor->SetIconColumnWidth(0, 2);
+		pTestWindow->Layout();
+		AssertString("    1 \nB ^ 2 \n  v+3 ", pGutter->GetText());
+		pEditor->SetLineIcon(0, 2, ' ', 0, TEST_CHANGE_ADDED, TAS_Bookmark);
+		AssertInt(TAS_Bookmark, pEditor->GetLineIcon(0, 2)->eShape);
+		pTestWindow->PointerMoved(iLeft + iCell + iCell / 2, iTop + 2 * iLine + iLine / 2);
+		pTestWindow->InputCommand(CIC_ActivateComponent, true);
+		AssertSize(4, cIcons.muiClicks);
+		AssertSize(0, cIcons.muiColumn);
+		AssertSize(2, cIcons.muiLine);
+		pTestWindow->PointerMoved(iLeft + 2 * iCell + iCell / 2, iTop + 2 * iLine + iLine / 2);
+		pTestWindow->InputCommand(CIC_ActivateComponent, true);
+		AssertSize(5, cIcons.muiClicks);
+		AssertSize(1, cIcons.muiColumn);
+		pEditor->SetLineIcon(0, 2, '\0', 0);
+		pEditor->SetIconColumnWidth(0, 1);
+		pTestWindow->Layout();
+		AssertString("   1 \nB^ 2 \n v+3 ", pGutter->GetText());
+
 		//A column cleared, an icon taken off, and the columns gone.
 		pEditor->ClearLineIcons(1);
 		pTestWindow->Layout();

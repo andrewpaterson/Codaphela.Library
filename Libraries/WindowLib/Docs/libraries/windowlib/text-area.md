@@ -274,7 +274,7 @@ The gutter's row for each line is made of columns, left to right:
 | Column | Set with | By |
 |---|---|---|
 | Glyph (optional) | [`CCodeEditor::SetGlyphColumn`], [`CCodeEditor::SetLineGlyph`], [`CCodeEditor::SetLineArrow`] | A breakpoint or the current line, as Visual Studio's margin: two characters wide, so a circle or a diamond under the glyph is as big as Visual Studio's; the current line's arrow is drawn, outlined in black, over it. |
-| Icons (optional) | [`CCodeEditor::SetIconColumns`], [`CCodeEditor::SetLineIcon`] | One column per kind of mark: a bookmark, an override. |
+| Icons (optional) | [`CCodeEditor::SetIconColumns`], [`CCodeEditor::SetIconColumnWidth`], [`CCodeEditor::SetLineIcon`] | One column per kind of mark: a bookmark, an override.  A column can be wider than a character, for a shape such as a bookmark's ribbon. |
 | Mark | [`CCodeEditor::SetLineMark`] | One character per line, a space unless set. |
 | Number | | The line number from 1, right aligned. |
 | Change bar | [`CCodeEditor::AddChangeBar`] | Lines changed since a commit; a line between rows where lines were removed. |

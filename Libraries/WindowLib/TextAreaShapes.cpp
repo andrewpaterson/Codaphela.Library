@@ -186,9 +186,12 @@ void CTextAreaShapes::AddBoundary(Ptr<CGeometryMap> pMap, STextAreaBackground* p
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A range background drawn as a circle, a diamond or an arrow: centred in the box
-// of its first row, as wide as the box is wide or high, whichever is
-// less, less a pixel so neighbours don't touch.  Filled, or an outline
+// A range background drawn as a circle, a diamond, an arrow or a
+// bookmark: centred in the box of its first row, as wide as the box is
+// wide or high, whichever is less, less a pixel so neighbours don't
+// touch.  A bookmark is as wide as the box less two pixels each side,
+// and a third as tall again (as tall as the row allows), as IntelliJ
+// IDEA's is.  Filled, or an outline
 // iThickness thick inside that size.  The text must have rows.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -204,6 +207,8 @@ void CTextAreaShapes::AddShape(Ptr<CGeometryMap> pMap, STextAreaBackground* psBa
 	float64				y;
 	SFloat64Vec2		asPoints[7];
 	size				uiPoints;
+	float64				fHalfWidth;
+	float64				fHalfHeight;
 
 	uiRow = mpcLayout->FindRow(psBackground->uiStart, false);
 	psLine = mpcLayout->GetLayoutLine(uiRow);
@@ -233,7 +238,27 @@ void CTextAreaShapes::AddShape(Ptr<CGeometryMap> pMap, STextAreaBackground* psBa
 	//An outline is centred on the edges, so it is brought in to keep it inside the size: by half its thickness across
 	//an edge, which is that times the square root of two along a diamond's diagonals.
 	fInset = (psBackground->iThickness == 0) ? 0 : psBackground->iThickness * 0.70710678;
-	if (psBackground->eShape == TAS_Diamond)
+	if (psBackground->eShape == TAS_Bookmark)
+	{
+		//The fork goes half way up from the bottom.
+		fHalfWidth = (iRight - iLeft) / 2.0 - 2.0 - fInset;
+		fHalfHeight = fHalfWidth * 1.3;
+		if (fHalfHeight > psLine->iHeight / 2.0 - 1.0 - fInset)
+		{
+			fHalfHeight = psLine->iHeight / 2.0 - 1.0 - fInset;
+		}
+		if ((fHalfWidth <= 0) || (fHalfHeight <= 0))
+		{
+			return;
+		}
+		asPoints[0].Init(x - fHalfWidth, y - fHalfHeight);
+		asPoints[1].Init(x + fHalfWidth, y - fHalfHeight);
+		asPoints[2].Init(x + fHalfWidth, y + fHalfHeight);
+		asPoints[3].Init(x, y + fHalfHeight - fHalfWidth);
+		asPoints[4].Init(x - fHalfWidth, y + fHalfHeight);
+		uiPoints = 5;
+	}
+	else if (psBackground->eShape == TAS_Diamond)
 	{
 		asPoints[0].Init(x, y - fRadius + fInset);
 		asPoints[1].Init(x + fRadius - fInset, y);

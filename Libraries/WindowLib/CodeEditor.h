@@ -21,6 +21,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __CODE_EDITOR_H__
 #define __CODE_EDITOR_H__
 #include "BaseLib/ArrayChars.h"
+#include "BaseLib/ArraySize.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "SupportLib/FontFamily.h"
 #include "Container.h"
@@ -53,7 +54,8 @@ typedef CArrayTemplate<SCodeEditorChangeBar>	CArrayCodeEditorChangeBars;
 //A line's glyph in the gutter's glyph column (SetGlyphColumn), such as a debugger's breakpoint: a character in
 //sColour, or an arrow in sColour when bArrow (SetLineArrow), on a cell of sBackground when bBackground.  The background
 //is the whole cell, or a circle or a diamond in it (eShape), filled or an outline iThickness thick.  A cGlyph of '\0'
-//is none.  An icon (SetLineIcon) is a character on a cell, the same struct without a shape or an arrow.
+//is none.  An icon (SetLineIcon) is a character on a cell, or on a shape (a bookmark's ribbon), the same struct
+//without an arrow.
 struct SCodeEditorGlyph
 {
 	char			cGlyph;
@@ -123,9 +125,10 @@ typedef CComponentValueEvent<CCodeEditor, SInt32Vec2>	CGutterIconClickEvent;
 //Clicking the glyph column calls the glyph click event with the line, not the gutter click event.
 //
 //After the glyphs the gutter can have columns of icons (SetIconColumns): each a character for each line, in a colour
-//and on a cell of another if wanted (SetLineIcon), a column for each kind of thing that marks lines, so a line can
-//have one of each: a bookmark and an override mark, say.  They are by line number, as glyphs are.  Clicking one calls
-//the icon click event with its column and line.
+//and on a cell or a shape of another if wanted (SetLineIcon), a column for each kind of thing that marks lines, so a
+//line can have one of each: a bookmark and an override mark, say.  A column is a character wide, or wider for a shape
+//as big as a glyph's (SetIconColumnWidth); its character is in its first.  They are by line number, as glyphs are.  Clicking
+//one calls the icon click event with its column and line.
 //
 //A line can have a note after its number (SetLineNote), as IntelliJ IDEA's profiler shows each line's time: the notes
 //are right aligned in a column as wide as the longest, in their own colour (SetNoteColour), after the change bar
@@ -151,6 +154,8 @@ protected:
 	CArrayCodeEditorGlyphs			masGlyphs;  //By line, as the marks are.
 	CGutterClickEvent				mcGlyphClicked;
 	size							muiIconColumns;  //After the glyphs' column, before the marks'.
+	CArraySize						mauiIconWidths;  //Each icon column's characters: 1 unless SetIconColumnWidth.
+	size							muiIconChars;  //All the icon columns' characters.
 	CArrayCodeEditorGlyphs			masIcons;  //A line's are together: line times the columns, and the column.
 	CGutterIconClickEvent			mcIconClicked;
 	size							muiClickedColumn;  //The gutter's column the last press looked at was in.
@@ -204,8 +209,10 @@ public:
 	void					ClearLineGlyphs(void);
 	void					SetIconColumns(size uiColumns);
 	size					NumIconColumns(void) const;
+	void					SetIconColumnWidth(size uiColumn, size uiWidth);
 	void					SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sColour);
 	void					SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sColour, ARGB32 sBackground);
+	void					SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sColour, ARGB32 sBackground, ETextAreaShape eShape);
 	SCodeEditorGlyph*		GetLineIcon(size uiColumn, size uiLine);
 	void					ClearLineIcons(size uiColumn);
 	CGutterIconClickEvent*	GetIconClickEvent(void);
@@ -236,8 +243,10 @@ protected:
 	void				ChangeBarsChanged(void);
 	void				DrawGlyphs(void);
 	void				SetLineGlyph(size uiLine, char cGlyph, ARGB32 sColour, ARGB32 sBackground, bool bBackground, ETextAreaShape eShape, int32 iThickness, bool bArrow);
-	void				SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sColour, ARGB32 sBackground, bool bBackground);
+	void				SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sColour, ARGB32 sBackground, bool bBackground, ETextAreaShape eShape);
 	size				GetMarkColumn(void) const;
+	size				GetIconColumnStart(size uiColumn);
+	size				FindIconColumn(size uiCharacter);
 	bool				IsChangeBarAt(size uiLine);
 	ECodeEditorGutterColumn	FindGutterColumn(int32 x, int32 y, size* puiLine);
 	void				StartLineDrag(SComponentInputEvent* psEvent, bool bExtend);
