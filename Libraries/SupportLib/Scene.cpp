@@ -96,19 +96,32 @@ static uint16 SceneFileShare(size uiDone, size uiTotal)
 }
 
 
-//A file's lists, as a scene's objects hold them.  This holds Ptrs, so it's an object.
-class CSceneFileLoad : public CObject
+//A scene file's lists, as a scene's objects hold them: what is read or written, in the order the file has it.  A
+//file refers to each by its place in these.  This holds Ptrs, so it's an object.
+class CSceneFileLists : public CObject
 {
-CONSTRUCTABLE(CSceneFileLoad);
-DESTRUCTABLE(CSceneFileLoad);
+CONSTRUCTABLE(CSceneFileLists);
+DESTRUCTABLE(CSceneFileLists);
 public:
-	CSceneFileReader	mcReader;
 	CArray<CSkeleton>	mapSkeletons;
 	CArray<CConnection>	mapConnections;
 	CArray<CImage>		mapImages;
 	CArrayChars			maszImageNames;
 	CArrayMaterial		mapMaterials;
 	CArray<CMeshEditor>	mapEditors;
+
+	void	Init(void);
+	void	Free(void) override;
+	void	Class(void) override;
+};
+
+
+class CSceneFileLoad : public CSceneFileLists
+{
+CONSTRUCTABLE(CSceneFileLoad);
+DESTRUCTABLE(CSceneFileLoad);
+public:
+	CSceneFileReader	mcReader;
 	ELifetime			meLifetime;  //The scene's: what is read is made as the scene is.
 
 	void	Init(ELifetime eLifetime, const char* szFilename);
@@ -135,19 +148,13 @@ protected:
 };
 
 
-//What's written, in the order it's found in the scene: a file refers to each by its place in these.
-class CSceneFileSave : public CObject
+//What's written, in the order it's found in the scene.
+class CSceneFileSave : public CSceneFileLists
 {
 CONSTRUCTABLE(CSceneFileSave);
 DESTRUCTABLE(CSceneFileSave);
 public:
 	CSceneFileWriter	mcWriter;
-	CArray<CSkeleton>	mapSkeletons;
-	CArray<CConnection>	mapConnections;
-	CArray<CImage>		mapImages;
-	CArrayChars			maszImageNames;
-	CArrayMaterial		mapMaterials;
-	CArray<CMeshEditor>	mapEditors;
 
 	void	Init(const char* szFilename);
 	void	Free(void) override;
@@ -234,12 +241,10 @@ static void SceneFileColourFromARGB(float32* pafRGBA, CImageColourARGB* pcSource
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSceneFileLoad::Init(ELifetime eLifetime, const char* szFilename)
+void CSceneFileLists::Init(void)
 {
 	PreInit();
 
-	meLifetime = eLifetime;
-	mcReader.Init(szFilename);
 	mapSkeletons.Init();
 	mapConnections.Init();
 	mapImages.Init();
@@ -255,10 +260,51 @@ void CSceneFileLoad::Init(ELifetime eLifetime, const char* szFilename)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSceneFileLoad::Free(void)
+void CSceneFileLists::Free(void)
 {
 	maszImageNames.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneFileLists::Class(void)
+{
+	Transient();  //A scene file's lists while it is read or written: never saved.
+	M_Embedded(mapSkeletons);
+	M_Embedded(mapConnections);
+	M_Embedded(mapImages);
+	M_Embedded(mapMaterials);
+	M_Embedded(mapEditors);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneFileLoad::Init(ELifetime eLifetime, const char* szFilename)
+{
+	PreInit();
+
+	CSceneFileLists::Init();
+	meLifetime = eLifetime;
+	mcReader.Init(szFilename);
+
+	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneFileLoad::Free(void)
+{
 	mcReader.Kill();
+	CSceneFileLists::Free();
 }
 
 
@@ -268,12 +314,7 @@ void CSceneFileLoad::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CSceneFileLoad::Class(void)
 {
-	Transient();  //A scene file's lists while it is read: never saved.
-	M_Embedded(mapSkeletons);
-	M_Embedded(mapConnections);
-	M_Embedded(mapImages);
-	M_Embedded(mapMaterials);
-	M_Embedded(mapEditors);
+	CSceneFileLists::Class();
 	U_Enum(meLifetime);
 }
 
@@ -894,13 +935,8 @@ void CSceneFileSave::Init(const char* szFilename)
 {
 	PreInit();
 
+	CSceneFileLists::Init();
 	mcWriter.Init(szFilename);
-	mapSkeletons.Init();
-	mapConnections.Init();
-	mapImages.Init();
-	maszImageNames.Init();
-	mapMaterials.Init();
-	mapEditors.Init();
 
 	PostInit();
 }
@@ -912,8 +948,8 @@ void CSceneFileSave::Init(const char* szFilename)
 //////////////////////////////////////////////////////////////////////////
 void CSceneFileSave::Free(void)
 {
-	maszImageNames.Kill();
 	mcWriter.Kill();
+	CSceneFileLists::Free();
 }
 
 
@@ -923,12 +959,7 @@ void CSceneFileSave::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CSceneFileSave::Class(void)
 {
-	Transient();  //A scene file's lists while it is written: never saved.
-	M_Embedded(mapSkeletons);
-	M_Embedded(mapConnections);
-	M_Embedded(mapImages);
-	M_Embedded(mapMaterials);
-	M_Embedded(mapEditors);
+	CSceneFileLists::Class();
 }
 
 

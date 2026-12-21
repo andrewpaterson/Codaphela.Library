@@ -43,6 +43,7 @@ void CTileMapGenerator::Init(ELifetime eMapLifetime, CRandom* pcRandom)
 	mllcTileSources.Init();
 	maTileCelGenerators.Init();
 	mpMap = OLMalloc<CTileMap>(eMapLifetime);
+	mpcEdgeSource = NULL;
 	msCelSize.Init(0, 0);
 	if (pcRandom)
 	{
