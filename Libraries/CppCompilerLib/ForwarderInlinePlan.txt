@@ -1,0 +1,78 @@
+Status: waiting 2026-12-21 — steps 0 and 1 done (measured, the cause found); nothing built
+Next: step 2, as question 1's answer says
+Waiting on the user: question 1 (the premise changed: the saving is 0.06% on the 65C64 and 0.008% on the W65C816)
+
+CppCompilerLib: the OP and OT allocators on the 65 targets
+==========================================================
+
+TransientObjectsPlan.txt question 1 was answered (b) on 2026-12-20: teach the 65 compilers' inliner to inline a
+function whose body only calls another and returns its result, so the OP and OT allocators (one-line wrappers
+over the OL ones, decision 22 there) cost no code.  The question said the wrappers cost 0.2 to 0.3% of
+TestStandardLib65's code.  On 2026-12-21 I was asked to write this plan and build it now.
+
+
+The rules (OptimiserPlan.txt's)
+
+  1. A step that changes the code: every program of the three *65 suites still passes on both processors, and
+     no suite's total of cycles or of bytes gets worse on either.
+  2. Measure before and after: TestStandardLib65 on both processors (HCP65/Tests/CompilerMeasure.py --only
+     TestStandardLib65), and TestCppCompiler65Lib.
+
+
+Steps
+
+  0. Measure what the wrappers cost: TestStandardLib65 at HEAD (CommonLibraries cae66e8fb, HCP65 HEAD), against
+     the same snapshot with each of the 14 OP and OT allocators written out in full, its OL allocator's body with
+     the lifetime it passes in place of eLifetime.  The difference is the most any change could save.
+     Done 2026-12-21, Release x64, every program passing on both sides:
+
+		              wrappers (HEAD)                written out             difference
+		65C64        29,601,933 bytes    29,584,171 bytes    -17,762 (-0.060%)
+		             14,045,330,480 cycles  14,046,009,157   +678,677 (+0.005%)
+		W65C816      71,246,345 bytes    71,240,792 bytes     -5,553 (-0.008%)
+		             23,054,322,570 cycles  23,054,287,289    -35,281 (-0.0002%)
+
+     So the 0.2 to 0.3% TransientObjectsPlan's step 2 measured was mostly its other code (the lifetime check,
+     ValidateLifetime, the transient names), not the wrappers.  Half of the 65C64's difference is in two programs,
+     TestDistToRootUpdate (6,108 bytes) and TestDehollowfication (4,679).
+
+  1. Find where the bytes go.  Done 2026-12-21, from the listings of TestDistToRootUpdate on the 65C64
+     (TEST_PROJECT65_LISTINGS) on both sides:
+     - The wrappers are inlined already.  On the 65C64 nearly every call of OPMalloc<X> is a call of OLMalloc<X>
+       with LT_Persistent (5 calls of the wrapper are left in that unit).  On the W65C816 OLMalloc<X> is copied
+       into OPMalloc<X> instead (the constant is one OLMalloc compares, so IR_INLINE_CONSTANT_BONUS lets the
+       forwarder take it), and OPMalloc<X> is the allocator.
+     - The bytes are copies made at the call sites.  Once the wrapper's copy is in a caller, the caller passes a
+       constant (the lifetime) that the OL allocator compares, so the constant bonus lets the inliner copy the
+       allocator itself into the caller, CObjects::Malloc and its checks with it.  Test functions that allocate a
+       lot grow by 200 to 600 instructions (TestDehollowficationLoadMapMembers 619, TestRootGetByName 503,
+       TestDistToRootUpdateKillHubWithBackPointers 500).  Written out, the constant is inside the allocator, no
+       caller passes one, and the allocator stays a call.
+     - So the thing to change isn't the inlining of forwarders: it is the constant bonus, when the constant was
+       put there by a forwarder's copy rather than written at the call.
+
+  2. The change, by question 1's answer:
+     (a) none: the plan is closed with step 0's numbers recorded.
+     (b) in CIRInliner::CanInline, a constant argument that came from a forwarder's copy (the call's argument is
+         one the forwarder passed as a constant, not one the caller wrote) earns no IR_INLINE_CONSTANT_BONUS unless
+         the call is hot.  It changes every program's code, so rule 1 applies in full: the three *65 suites on
+         both processors, bytes and cycles, and TestCppCompiler65Lib.  The bonus exists for speed (the folded
+         comparisons), so cycles may get worse somewhere; if they do, the step isn't kept.
+     (c) StandardLib, not the compiler: the 14 OP and OT allocators written out in full, as step 0's "written
+         out" side (TransientObjectsPlan.txt question 1's option (c), giving up decision 22).  Step 0 measured it:
+         smaller on both processors and passing everywhere.  The cost is seven allocator bodies written three
+         times in Objects.h, which decision 22 was made to avoid; the 65 code is smaller, not larger, because a
+         body each lifetime's callers share is what stops the call-site copies.
+
+
+Questions for the user
+
+  1. Step 0 changed the premise of TransientObjectsPlan.txt question 1 (b): the wrappers cost 0.060% of
+     TestStandardLib65's bytes on the 65C64 and 0.008% on the W65C816, not 0.2 to 0.3%, and the bytes are copies
+     of the allocator made at call sites by the constant bonus (step 1), not the wrappers themselves.  Which change
+     (step 2)?
+     (a) None: record the numbers and close the plan.
+     (b) The inliner: no constant bonus for a constant a forwarder's copy passed (step 2 (b)), kept only if no
+         suite's bytes or cycles get worse on either processor.
+     (c) StandardLib: write the 14 OP and OT allocators out in full (step 2 (c)), already measured smaller on
+         both processors.

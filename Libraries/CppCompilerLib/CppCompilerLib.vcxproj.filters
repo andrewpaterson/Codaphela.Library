@@ -2018,6 +2018,9 @@
     <None Include="LabelsPlan.txt">
       <Filter>Plans</Filter>
     </None>
+    <None Include="ForwarderInlinePlan.txt">
+      <Filter>Plans</Filter>
+    </None>
     <None Include="TailCallPlan.txt">
       <Filter>Plans</Filter>
     </None>
