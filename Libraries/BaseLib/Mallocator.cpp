@@ -1,5 +1,7 @@
+#include <stdio.h>
 #include "ArrayVoidPtr.h"
 #include "Numbers.h"
+#include "DebugOutput.h"
 #include "Mallocator.h"
 
 
@@ -60,6 +62,27 @@ void InitAllocatorDebug(lsize uiMaxDebugAllocatorSize)
 void KillAllocatorDebug(void)
 {
 	guiMaxDebugAllocatorSize = MAX_LSIZE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Writes, before an allocator breaks on it, that an allocation of uiSize
+// bytes is over the limit InitAllocatorDebug set, through EngineError so
+// a run the break ends still shows it.  It allocates nothing, as an
+// allocator calls it.
+//
+//////////////////////////////////////////////////////////////////////////
+void DebugAllocatorTooLarge(lsize uiSize)
+{
+#ifndef __LIBC65__
+	char	sz[160];
+
+	snprintf(sz, sizeof(sz), "Allocation of [%llu] bytes is over the debug allocator's limit of [%llu] bytes (InitAllocatorDebug).\n", (unsigned long long)uiSize, (unsigned long long)guiMaxDebugAllocatorSize);
+	EngineError(sz);
+#else
+	(void)uiSize;
+#endif // !__LIBC65__
 }
 
 

@@ -46,6 +46,7 @@ void* CSystemAllocator::Malloc(lsize uiSize)
 #ifdef _DEBUG
 	if (uiSize > guiMaxDebugAllocatorSize)
 	{
+		DebugAllocatorTooLarge(uiSize);
 		BREAK();
 	}
 #endif // _DEBUG
@@ -81,6 +82,7 @@ void* CSystemAllocator::Realloc(void* pv, lsize uiSize)
 #ifdef _DEBUG
 	if (uiSize > guiMaxDebugAllocatorSize)
 	{
+		DebugAllocatorTooLarge(uiSize);
 		BREAK();
 	}
 #endif // _DEBUG

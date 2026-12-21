@@ -38,6 +38,7 @@ extern lsize guiMaxDebugAllocatorSize;
 
 void InitAllocatorDebug(lsize uiMaxDebugAllocatorSize);
 void KillAllocatorDebug(void);
+void DebugAllocatorTooLarge(lsize uiSize);
 
 //Read and write a Mallocator through gcMallocators without including GlobalMemory.h (which would be a circular include from the template headers).
 CMallocator*	ReadMallocator(CFileReader* pcFileReader);

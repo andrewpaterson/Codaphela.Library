@@ -24,6 +24,7 @@ void* CGlobalMemoryAllocator::Malloc(lsize uiSize)
 #ifdef _DEBUG
 	if (uiSize > guiMaxDebugAllocatorSize)
 	{
+		DebugAllocatorTooLarge(uiSize);
 		BREAK();
 	}
 #endif // _DEBUG
@@ -43,6 +44,7 @@ void* CGlobalMemoryAllocator::Realloc(void* pv, lsize uiSize)
 #ifdef _DEBUG
 	if (uiSize > guiMaxDebugAllocatorSize)
 	{
+		DebugAllocatorTooLarge(uiSize);
 		BREAK();
 	}
 #endif // _DEBUG
