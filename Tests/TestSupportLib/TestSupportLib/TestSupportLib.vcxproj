@@ -88,6 +88,7 @@
     <ClCompile Include="TestMapViewport.cpp" />
     <ClCompile Include="TestReadImage.cpp" />
     <ClCompile Include="TestSupportLib.cpp" />
+    <ClCompile Include="TestTransientTools.cpp" />
     <ClCompile Include="TestBumpMapper.cpp" />
     <ClCompile Include="TestImage.cpp" />
     <ClCompile Include="TestImageCel.cpp" />

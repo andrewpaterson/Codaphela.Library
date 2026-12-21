@@ -24,6 +24,7 @@ void TestRasterLights(void);
 void TestRenderScene(void);
 void TestRasterFrame(void);
 void TestRasterFrameGoober(void);
+void TestTransientTools(void);
 
 
 int __cdecl main(void)
@@ -50,6 +51,7 @@ int __cdecl main(void)
 	TestRenderScene();
 	TestRasterFrame();
 	TestRasterFrameGoober();
+	TestTransientTools();
 
 	MemoryKill();
 	TypeConverterKill();

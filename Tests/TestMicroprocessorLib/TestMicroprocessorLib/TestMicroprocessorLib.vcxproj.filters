@@ -28,6 +28,9 @@
     <ClCompile Include="TestMicroprocessorLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestTransientTools.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="TestW65C816Reset.cpp">
       <Filter>Source\wdc\W65C816</Filter>
     </ClCompile>

@@ -71,6 +71,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ClCompile Include="TestRasterLib.cpp" />
+    <ClCompile Include="TestTransientTools.cpp" />
     <ClCompile Include="TestCookedMesh.cpp" />
     <ClCompile Include="TestRasterMesh.cpp" />
     <ClCompile Include="TestRasterPosed.cpp" />

@@ -81,6 +81,7 @@
     <ClCompile Include="TestInputDevicesReader.cpp" />
     <ClCompile Include="TestKeyboardKeyList.cpp" />
     <ClCompile Include="TestInputLib.cpp" />
+    <ClCompile Include="TestTransientTools.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Player.h" />

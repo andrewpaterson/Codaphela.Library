@@ -14,6 +14,7 @@
 void TestVulkanFrame(void);
 void TestVulkanFrameVirtual(void);
 void TestVulkanSubmitter(void);
+void TestTransientTools(void);
 
 
 int __cdecl main(void)
@@ -30,6 +31,7 @@ int __cdecl main(void)
 	TestVulkanSubmitter();
 	TestVulkanFrame();
 	TestVulkanFrameVirtual();
+	TestTransientTools();
 
 	MemoryKill();
 	TypeConverterKill();

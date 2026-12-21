@@ -7,6 +7,7 @@ void TestInputChordCriteria(void);
 void TestInputClock(void);
 void TestKeyboardKeyList(void);
 void TestInputDevicesReader(void);
+void TestTransientTools(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -22,6 +23,7 @@ int __cdecl main(int argc, char* argv[])
 	TestInputClock();
 	TestKeyboardKeyList();
 	TestInputDevicesReader();
+	TestTransientTools();
 
 	return TestTotalStatistics();
 }

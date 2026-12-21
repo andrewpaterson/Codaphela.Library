@@ -9,6 +9,9 @@
     <ClCompile Include="TestVulkanLib.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestTransientTools.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestVulkanFrame.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

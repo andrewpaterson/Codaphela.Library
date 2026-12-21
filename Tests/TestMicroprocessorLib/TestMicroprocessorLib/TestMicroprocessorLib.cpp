@@ -47,6 +47,7 @@ void TestRCFilter(void);
 void TestStandardIntegratedCircuits(void);
 void TestGroupIntegratedCircuits(void);
 void TestProcessorChips(void);
+void TestTransientTools(void);
 
 
 int __cdecl main(void)
@@ -100,6 +101,7 @@ int __cdecl main(void)
 	TestStandardIntegratedCircuits();
 	TestGroupIntegratedCircuits();
 	TestProcessorChips();
+	TestTransientTools();
 
 	ObjectsDiscard();
 	ObjectsKill();

@@ -70,6 +70,9 @@
     <ClCompile Include="TestSupportLib.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestTransientTools.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestImage.cpp">
       <Filter>Source Files\Image</Filter>
     </ClCompile>

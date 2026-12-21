@@ -1,8 +1,4 @@
-#include <string.h>
 #include "BaseLib/Chars.h"
-#include "BaseLib/Logger.h"
-#include "BaseLib/MemoryFile.h"
-#include "BaseLib/FileBasic.h"
 #include "StandardLib/Objects.h"
 #include "WindowLib/ButtonImages.h"
 #include "WindowLib/ClearCanvasDraw.h"
@@ -47,6 +43,7 @@
 #include "WindowLib/WindowInputSource.h"
 #include "WindowLib/WindowTheme.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertTransient.h"
 
 
 //The sound factory's stand-in: no library TestWindowLib links has a concrete one.
@@ -59,53 +56,6 @@ public:
 		return NULL;
 	}
 };
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// An object of class M made as persistent, but not initialised: it is
-// transient all the same, as its class is, and the allocation is the
-// logged error (CObjects::ValidateLifetime).  szClass appended to
-// pszWrong if either isn't so.
-//
-//////////////////////////////////////////////////////////////////////////
-template<class M>
-static void TestTransientClass(const char* szClass, CChars* pszWrong)
-{
-	Ptr<M>		pObject;
-	SLogConfig	sLogConfig;
-	CMemoryFile	cLog;
-	CFileBasic	cBasicLog;
-	char		szLog[1024];
-	CChars		szError;
-
-	memset(szLog, 0, 1024);
-	sLogConfig = gcLogger.SetSilent();
-	cLog.Init();
-	gcLogger.AddOutput(&cLog);
-	pObject = OPMallocNoI<M>();
-	gcLogger.RemoveOutput(&cLog);
-	gcLogger.SetConfig(&sLogConfig);
-	cLog.Open(EFM_Read);
-	cBasicLog.Init(&cLog);
-	if (cBasicLog.Size() > 0)
-	{
-		cBasicLog.ReadStringChars(szLog, (size)((cBasicLog.Size() < 1023) ? cBasicLog.Size() : 1023));
-	}
-	cLog.Close();
-	cLog.Kill();
-
-	szError.Init("Object of transient class [");
-	szError.Append(szClass);
-	szError.Append("] allocated as persistent.");
-	if (pObject.IsNull() || !pObject->IsTransient() || (strstr(szLog, szError.Text()) == NULL))
-	{
-		pszWrong->Append(" ");
-		pszWrong->Append(szClass);
-	}
-	szError.Kill();
-	pObject = NULL;
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -124,50 +74,50 @@ void TestTransientClasses(void)
 	ObjectsInit();
 
 	szWrong.Init();
-	TestTransientClass<CButtonImages>("CButtonImages", &szWrong);
-	TestTransientClass<CClearCanvasDraw>("CClearCanvasDraw", &szWrong);  //CCanvasDraw is abstract.
-	TestTransientClass<CCheckBoxImages>("CCheckBoxImages", &szWrong);
-	TestTransientClass<CChooserPopup>("CChooserPopup", &szWrong);
-	TestTransientClass<CClipboard>("CClipboard", &szWrong);
-	TestTransientClass<CClipboardHistory>("CClipboardHistory", &szWrong);
-	TestTransientClass<CCommand>("CCommand", &szWrong);
-	TestTransientClass<CCommandSet>("CCommandSet", &szWrong);
-	TestTransientClass<CComponent>("CComponent", &szWrong);
-	TestTransientClass<CContextMenu>("CContextMenu", &szWrong);
-	TestTransientClass<CDialog>("CDialog", &szWrong);
-	TestTransientClass<CDockDrag>("CDockDrag", &szWrong);
-	TestTransientClass<CDockFloatingWindow>("CDockFloatingWindow", &szWrong);
-	TestTransientClass<CDockFocus>("CDockFocus", &szWrong);
-	TestTransientClass<CDockManager>("CDockManager", &szWrong);
-	TestTransientClass<CDockPane>("CDockPane", &szWrong);
-	TestTransientClass<CDockState>("CDockState", &szWrong);
-	TestTransientClass<CEditCommands>("CEditCommands", &szWrong);
-	TestTransientClass<CFileChooser>("CFileChooser", &szWrong);
-	TestTransientClass<CFindInFilesDialog>("CFindInFilesDialog", &szWrong);
-	TestTransientClass<CFocus>("CFocus", &szWrong);
-	TestTransientClass<CGoToDialog>("CGoToDialog", &szWrong);
-	TestTransientClass<CInfoPopup>("CInfoPopup", &szWrong);
-	TestTransientClass<CInputAction>("CInputAction", &szWrong);
-	TestTransientClass<CKeyCaptureDialog>("CKeyCaptureDialog", &szWrong);
-	TestTransientClass<CLineZones>("CLineZones", &szWrong);
-	TestTransientClass<CMenuStyle>("CMenuStyle", &szWrong);
-	TestTransientClass<CMessageDialog>("CMessageDialog", &szWrong);
-	TestTransientClass<CTestTransientSoundFactory>("CTestTransientSoundFactory", &szWrong);  //CNativeSoundFactory is abstract.
-	TestTransientClass<CWinRefWindowFactory>("CWinRefWindowFactory", &szWrong);  //CNativeWindowFactory is abstract.
-	TestTransientClass<CPasteHistoryDialog>("CPasteHistoryDialog", &szWrong);
-	TestTransientClass<CProgressDialog>("CProgressDialog", &szWrong);
-	TestTransientClass<CPromptPopup>("CPromptPopup", &szWrong);
-	TestTransientClass<CScrollBarImages>("CScrollBarImages", &szWrong);
-	TestTransientClass<CSettingsDialog>("CSettingsDialog", &szWrong);
-	TestTransientClass<CSettingsPage>("CSettingsPage", &szWrong);
-	TestTransientClass<CSoundMixer>("CSoundMixer", &szWrong);
-	TestTransientClass<CSoundCelVoice>("CSoundCelVoice", &szWrong);  //CSoundVoice is abstract.
-	TestTransientClass<CTextAreaLayout>("CTextAreaLayout", &szWrong);
-	TestTransientClass<CTextAreaTiles>("CTextAreaTiles", &szWrong);
-	TestTransientClass<CToolTips>("CToolTips", &szWrong);
-	TestTransientClass<CWindowInputSource>("CWindowInputSource", &szWrong);
-	TestTransientClass<CWindowTheme>("CWindowTheme", &szWrong);
-	TestTransientClass<CDialogTick>("CDialogTick", &szWrong);  //CWindowTick is abstract.
+	CheckTransientClass<CButtonImages>("CButtonImages", &szWrong);
+	CheckTransientClass<CClearCanvasDraw>("CClearCanvasDraw", &szWrong);  //CCanvasDraw is abstract.
+	CheckTransientClass<CCheckBoxImages>("CCheckBoxImages", &szWrong);
+	CheckTransientClass<CChooserPopup>("CChooserPopup", &szWrong);
+	CheckTransientClass<CClipboard>("CClipboard", &szWrong);
+	CheckTransientClass<CClipboardHistory>("CClipboardHistory", &szWrong);
+	CheckTransientClass<CCommand>("CCommand", &szWrong);
+	CheckTransientClass<CCommandSet>("CCommandSet", &szWrong);
+	CheckTransientClass<CComponent>("CComponent", &szWrong);
+	CheckTransientClass<CContextMenu>("CContextMenu", &szWrong);
+	CheckTransientClass<CDialog>("CDialog", &szWrong);
+	CheckTransientClass<CDockDrag>("CDockDrag", &szWrong);
+	CheckTransientClass<CDockFloatingWindow>("CDockFloatingWindow", &szWrong);
+	CheckTransientClass<CDockFocus>("CDockFocus", &szWrong);
+	CheckTransientClass<CDockManager>("CDockManager", &szWrong);
+	CheckTransientClass<CDockPane>("CDockPane", &szWrong);
+	CheckTransientClass<CDockState>("CDockState", &szWrong);
+	CheckTransientClass<CEditCommands>("CEditCommands", &szWrong);
+	CheckTransientClass<CFileChooser>("CFileChooser", &szWrong);
+	CheckTransientClass<CFindInFilesDialog>("CFindInFilesDialog", &szWrong);
+	CheckTransientClass<CFocus>("CFocus", &szWrong);
+	CheckTransientClass<CGoToDialog>("CGoToDialog", &szWrong);
+	CheckTransientClass<CInfoPopup>("CInfoPopup", &szWrong);
+	CheckTransientClass<CInputAction>("CInputAction", &szWrong);
+	CheckTransientClass<CKeyCaptureDialog>("CKeyCaptureDialog", &szWrong);
+	CheckTransientClass<CLineZones>("CLineZones", &szWrong);
+	CheckTransientClass<CMenuStyle>("CMenuStyle", &szWrong);
+	CheckTransientClass<CMessageDialog>("CMessageDialog", &szWrong);
+	CheckTransientClass<CTestTransientSoundFactory>("CTestTransientSoundFactory", &szWrong);  //CNativeSoundFactory is abstract.
+	CheckTransientClass<CWinRefWindowFactory>("CWinRefWindowFactory", &szWrong);  //CNativeWindowFactory is abstract.
+	CheckTransientClass<CPasteHistoryDialog>("CPasteHistoryDialog", &szWrong);
+	CheckTransientClass<CProgressDialog>("CProgressDialog", &szWrong);
+	CheckTransientClass<CPromptPopup>("CPromptPopup", &szWrong);
+	CheckTransientClass<CScrollBarImages>("CScrollBarImages", &szWrong);
+	CheckTransientClass<CSettingsDialog>("CSettingsDialog", &szWrong);
+	CheckTransientClass<CSettingsPage>("CSettingsPage", &szWrong);
+	CheckTransientClass<CSoundMixer>("CSoundMixer", &szWrong);
+	CheckTransientClass<CSoundCelVoice>("CSoundCelVoice", &szWrong);  //CSoundVoice is abstract.
+	CheckTransientClass<CTextAreaLayout>("CTextAreaLayout", &szWrong);
+	CheckTransientClass<CTextAreaTiles>("CTextAreaTiles", &szWrong);
+	CheckTransientClass<CToolTips>("CToolTips", &szWrong);
+	CheckTransientClass<CWindowInputSource>("CWindowInputSource", &szWrong);
+	CheckTransientClass<CWindowTheme>("CWindowTheme", &szWrong);
+	CheckTransientClass<CDialogTick>("CDialogTick", &szWrong);  //CWindowTick is abstract.
 	AssertString("", szWrong.Text());
 	szWrong.Kill();
 

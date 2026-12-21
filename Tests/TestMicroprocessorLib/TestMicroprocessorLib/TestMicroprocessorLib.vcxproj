@@ -74,6 +74,7 @@
   <ItemGroup>
     <ClCompile Include="TestArithmetic.cpp" />
     <ClCompile Include="TestMicroprocessorLib.cpp" />
+    <ClCompile Include="TestTransientTools.cpp" />
     <ClCompile Include="TestW65C816Add.cpp" />
     <ClCompile Include="TestW65C816Context.cpp" />
     <ClCompile Include="TestW65C02.cpp" />

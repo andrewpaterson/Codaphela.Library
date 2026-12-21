@@ -87,6 +87,7 @@
     <ClInclude Include="AssertGeometric.h" />
     <ClInclude Include="AssertStatistics.h" />
     <ClInclude Include="AssertStringHelper.h" />
+    <ClInclude Include="AssertTransient.h" />
     <ClInclude Include="TestFiles.h" />
     <ClInclude Include="TextEditingTest.h" />
     <ClInclude Include="Words.h" />

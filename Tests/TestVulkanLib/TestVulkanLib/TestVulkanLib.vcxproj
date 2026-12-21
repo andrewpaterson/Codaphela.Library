@@ -75,6 +75,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ClCompile Include="TestVulkanLib.cpp" />
+    <ClCompile Include="TestTransientTools.cpp" />
     <ClCompile Include="TestVulkanFrame.cpp" />
     <ClCompile Include="TestVulkanFrameVirtual.cpp" />
     <ClCompile Include="TestVulkanSubmitter.cpp" />

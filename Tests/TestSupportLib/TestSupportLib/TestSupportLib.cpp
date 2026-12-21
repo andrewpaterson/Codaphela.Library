@@ -113,6 +113,7 @@ void TestSoundResampler(void);
 void TestSoundCel(void);
 void TestModPlayer(void);
 void TestXMPlayer(void);
+void TestTransientTools(void);
 
 
 int __cdecl main(void)
@@ -263,6 +264,7 @@ int __cdecl main(void)
 #ifndef NO_65X	//Over the 4G instructions a 65 suite gives it: 9.8G on the 65C64; passes given longer.
 	TestModPlayer();
 	TestXMPlayer();
+	TestTransientTools();
 #endif
 
 	cFileUtil.RemoveDir("Output");

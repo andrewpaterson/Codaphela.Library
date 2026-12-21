@@ -1,6 +1,6 @@
-Status: in progress 2026-12-21 — steps 1 to 6 built; the user asked for steps 1 to 7 to be built (2026-12-21)
-Next: step 7, a test that lists them
-Waiting on the user: the questions at the end, as they come
+Status: in progress 2026-12-21 — steps 1 to 7 built, as the user asked (2026-12-21); 8 and 9 not started
+Next: step 8, the sweep, when the user asks for it
+Waiting on the user: question 1 at the end, where the transient check lives
 
 Transient tools: marking the survey's group 1 transient
 =======================================================
@@ -95,6 +95,13 @@ Steps
      7.1. As TestTransientClasses does for WindowLib: each top class made, found transient, and an OP allocation of it
           reported.
      7.2. Commit.
+     Built 2026-12-21: TestTransientTools in TestInputLib, TestSupportLib, TestRasterLib, TestVulkanLib,
+     TestMicroprocessorLib and TestSculptLib, 50 classes in all; an abstract top is checked through a class under it,
+     and the scene file's loader and saver, which only Scene.cpp declares, through TestSceneReadLifetime.  The check is
+     TestLib's AssertTransient.h (CheckTransientClass), TestWindowLib's TestTransientClass moved there, and
+     TestTransientClasses uses it (question 1).  TestInputLib 487, TestSupportLib 109,780, TestRasterLib 92,661,
+     TestVulkanLib 116,080, TestMicroprocessorLib 9,506, TestWindowLib 26,975 and TestSculptLib 1,169 pass, Release
+     x64; the lifetime errors each logs are its test's deliberate OP allocations, one a class.
   8. The sweep.
      8.1. Every native suite, and the IDE's checks.
      8.2. The programs built Release x64, and the HCP65C816 programs built with hcp65build.  No 65 suites.
@@ -123,4 +130,10 @@ Answered (2026-12-21)
 
 Questions for the user
 ----------------------
-  (None yet.  Each is added as it comes up, with how it is done meanwhile.)
+  1. Step 7's check, that a class is transient and its OP allocation the logged error, was TestWindowLib's own
+     template.  Six more suites need it, so it is now TestLib's AssertTransient.h (CheckTransientClass), which
+     TestWindowLib uses too.  That header includes StandardLib's Objects.h: TestLib's first.  It is a template only, so
+     TestLib's library still links nothing of StandardLib, and only suites that link StandardLib include it.
+       (a) Keep it in TestLib.  (Done meanwhile.)
+       (b) Put it in StandardLib, as test support beside the objects it checks.
+       (c) A copy in each of the seven suites, as TestWindowLib had: no new dependency, seven copies.
