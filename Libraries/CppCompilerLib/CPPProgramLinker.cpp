@@ -518,7 +518,7 @@ void CCPPProgramLinker::GetMissingNames(CChars* pszDest)
 //////////////////////////////////////////////////////////////////////////
 void CCPPProgramLinker::ForbidFloats(void)
 {
-	static const char*	aszFloatUnits[] = { "softfloatW65C816.asm", "softfloat.asm", "softfloat.cpp", "math.cpp", NULL };
+	static const char*	aszFloatUnits[] = { "softfloatW65C816.asm", "softfloat65C64.asm", "softfloat.cpp", "math.cpp", NULL };
 	size				i;
 
 	if (!mpcLinker)

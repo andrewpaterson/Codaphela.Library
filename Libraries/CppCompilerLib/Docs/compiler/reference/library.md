@@ -662,7 +662,7 @@ byte class, is refused where it is used, as its `load()` is `#!case TestCPPLibra
 Every `ATOMIC_..._LOCK_FREE` macro is 2, and `is_lock_free()` is true for every object
 ([atomics.lockfree] p1, p2): nothing takes a lock.  A load or a store of 1 or 2 bytes is one
 instruction, which an interrupt can't come into.  Every other operation is a routine of Libc65's
-for the object's size (`atomic.asm` on the 65C64, `atomicW65C816.asm` on the W65C816) that holds
+for the object's size (`atomic65C64.asm` on the 65C64, `atomicW65C816.asm` on the W65C816) that holds
 the interrupts off only while it reads and writes the object, then puts them back as they were: so
 a routine called with interrupts off leaves them off, and a handler may call one.  A routine
 takes one argument, a pointer to a block of four pointers: the object, the expected value, the
