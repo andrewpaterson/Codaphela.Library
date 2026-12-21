@@ -960,6 +960,7 @@ void CSceneFileSave::Free(void)
 void CSceneFileSave::Class(void)
 {
 	CSceneFileLists::Class();
+	M_Class();
 }
 
 
