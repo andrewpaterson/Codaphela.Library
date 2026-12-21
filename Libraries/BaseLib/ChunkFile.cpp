@@ -265,6 +265,10 @@ bool CChunkFile::WriteChunkBegin(void)
 	}
 
 	psElement = mcChunkStack.Push();
+	if (psElement == NULL)
+	{
+		return gcLogger.Error2(__METHOD__, " Could not write chunk file [", GetFilename(), "] chunk: its stack could not grow.", NULL);
+	}
 	psElement->Init(iFilePos);
 	if (!WriteBasic(&psElement->sHeader, sizeof(CChunkHeader)))  //This write is ignored from a hashing point of view.
 	{
