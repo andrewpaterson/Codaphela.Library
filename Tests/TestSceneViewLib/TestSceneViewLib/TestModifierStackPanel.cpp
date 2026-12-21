@@ -492,7 +492,7 @@ void TestModifierStackPanelFixed(void)
 		AssertTrue(cWindow.pPanel->GetEnabledBox(0).IsNull());
 		AssertFalse(pEditor->mcModifiers.IsAlwaysShown(0));
 		AssertTrue(pEditor->mcModifiers.IsAlwaysShown(1));
-		AssertTrue(pEditor->GetOutput()->NumFaces() < uiFaces);
+		AssertTrue((size)pEditor->GetOutput()->NumFaces() < uiFaces);
 
 		//The base row's rollout is Quantise's; it can't be removed or moved.
 		AssertTrue(cWindow.pPanel->GetParameterField(0).IsNotNull());
@@ -524,7 +524,7 @@ void TestModifierStackPanelFixed(void)
 		cWindow.pPanel->Select(-1);
 		cWindow.pPanel->SetShowEndResult(false);
 		AssertInt(1, pEditor->mcModifiers.GetShown());
-		AssertTrue(pEditor->GetOutput()->NumFaces() < uiFaces);
+		AssertTrue((size)pEditor->GetOutput()->NumFaces() < uiFaces);
 		pEditor->mcModifiers.SetEnabled(3, false);
 		AssertSize(uiFaces, pEditor->GetOutput()->NumFaces());
 		pEditor->mcModifiers.SetEnabled(3, true);
