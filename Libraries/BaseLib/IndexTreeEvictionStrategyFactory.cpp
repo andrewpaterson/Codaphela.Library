@@ -1,4 +1,5 @@
 #include "LifeCycle.h"
+#include "AccessDataOrderer.h"
 #include "ModificationDataOrderer.h"
 #include "CreationDataOrderer.h"
 #include "IndexTreeEvictionStrategyFactory.h"
@@ -22,12 +23,12 @@ CLifeInit<CIndexTreeEvictionStrategy> CIndexTreeEvictionStrategyFactory::Create(
 	}
 	else if (eType == ITESST_Modification)
 	{
-		CLifeInit<CIndexTreeDataOrderer> cLifeDataOrderer = LifeAlloc<CCreationDataOrderer, CIndexTreeDataOrderer>();
+		CLifeInit<CIndexTreeDataOrderer> cLifeDataOrderer = LifeAlloc<CModificationDataOrderer, CIndexTreeDataOrderer>();
 		return LifeAlloc<CIndexTreeEvictionStrategyDataOrderer, CIndexTreeEvictionStrategy>(cLifeDataOrderer);
 	}
 	else if (eType == ITESST_Access)
 	{
-		CLifeInit<CIndexTreeDataOrderer> cLifeDataOrderer = LifeAlloc<CCreationDataOrderer, CIndexTreeDataOrderer>();
+		CLifeInit<CIndexTreeDataOrderer> cLifeDataOrderer = LifeAlloc<CAccessDataOrderer, CIndexTreeDataOrderer>();
 		return LifeAlloc<CIndexTreeEvictionStrategyDataOrderer, CIndexTreeEvictionStrategy>(cLifeDataOrderer);
 	}
 	else
