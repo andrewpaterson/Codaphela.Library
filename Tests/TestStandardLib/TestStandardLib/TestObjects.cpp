@@ -145,42 +145,43 @@ void TestObjectsObjectSave(void)
 	AssertTrue(pDouble.BaseObject()->Flush());
 	AssertFalse(pDouble.IsDirty());
 
-	AssertLong(1, pcDatabase->NumIndices());
+	//The store's counts include its schema's record.
+	AssertLong(2, pcDatabase->NumIndices());
 	AssertLong(9, gcObjects.NumMemoryIndexes());
 	AssertLong(6, gcObjects.NumMemoryNames());
 	iSerialisedSize = pDouble->SerialisedSize();
 	AssertLSize(138, pDouble->SerialisedSize());
 	AssertLong(1, pcDatabase->NumDataCached(NamedIndexedHeaderSize(pDouble->GetName(), iSerialisedSize)));
-	AssertLong(1, pcDatabase->NumDataCached());
+	AssertLong(2, pcDatabase->NumDataCached());
 	Pass();
 
 	AssertTrue(pDouble.BaseObject()->Flush());
-	AssertLong(1, pcDatabase->NumIndices());
+	AssertLong(2, pcDatabase->NumIndices());
 	iSerialisedSize = pDouble->SerialisedSize();
 	AssertLSize(138, iSerialisedSize);
 	AssertLong(1, pcDatabase->NumDataCached(NamedIndexedHeaderSize(pDouble->GetName(), iSerialisedSize)));
-	AssertLong(1, pcDatabase->NumDataCached());
+	AssertLong(2, pcDatabase->NumDataCached());
 	
 	pDouble->mszString = OPMalloc<CString>("A String");
 	AssertTrue(pDouble.IsDirty());
 
 	AssertTrue(pDouble.BaseObject()->Flush());
-	AssertLong(1, pcDatabase->NumIndices());
+	AssertLong(2, pcDatabase->NumIndices());
 	iSerialisedSize = pDouble->SerialisedSize();
 	AssertLSize(150, iSerialisedSize);
 	AssertLong(1, pcDatabase->NumDataCached(NamedIndexedHeaderSize(pDouble->GetName(), iSerialisedSize)));
-	AssertLong(1, pcDatabase->NumDataCached());
+	AssertLong(2, pcDatabase->NumDataCached());
 
 	pDouble->mszString = OPMalloc<CString>("Different Object");
 
 	iSerialisedSize = pDouble->SerialisedSize();
 	AssertLSize(150, iSerialisedSize);
 	AssertTrue(pDouble.BaseObject()->Flush());
-	AssertLong(1, pcDatabase->NumIndices());
+	AssertLong(2, pcDatabase->NumIndices());
 	iSerialisedSize = pDouble->SerialisedSize();
 	AssertLSize(150, iSerialisedSize);
 	AssertLong(1, pcDatabase->NumDataCached(NamedIndexedHeaderSize(pDouble->GetName(), iSerialisedSize)));
-	AssertLong(1, pcDatabase->NumDataCached());
+	AssertLong(2, pcDatabase->NumDataCached());
 
 	ObjectsFlush(); //ObjectsFlush flushed dirty objects into the databsase.
 	pcDatabase->Close();
@@ -222,8 +223,8 @@ void TestObjectsFlushNoClear(void)
 	bResult = ObjectsFlush();
 	AssertTrue(bResult);
 
-	AssertLong(9, pcDatabase->NumIndices());
-	AssertLong(6, pcDatabase->NumNames());
+	AssertLong(10, pcDatabase->NumIndices());
+	AssertLong(7, pcDatabase->NumNames());
 	AssertLong(9, gcObjects.NumMemoryIndexes());
 	AssertLong(6, gcObjects.NumMemoryNames());
 
@@ -264,8 +265,8 @@ void TestObjectsFlushDurable(void)
 	bResult = ObjectsFlush();
 	AssertTrue(bResult);
 
-	AssertLong(9, pcDatabase->NumIndices());
-	AssertLong(6, pcDatabase->NumNames());
+	AssertLong(10, pcDatabase->NumIndices());
+	AssertLong(7, pcDatabase->NumNames());
 	AssertLong(9, gcObjects.NumMemoryIndexes());
 	AssertLong(6, gcObjects.NumMemoryNames());
 
@@ -328,8 +329,8 @@ void TestObjectsEvict(void)
 	bResult = ObjectsFlush();
 	AssertTrue(bResult);
 
-	AssertLong(9, pcDatabase->NumIndices());
-	AssertLong(9, pcDatabase->NumIndicesCached());
+	AssertLong(10, pcDatabase->NumIndices());
+	AssertLong(10, pcDatabase->NumIndicesCached());
 	AssertLong(9, gcObjects.NumMemoryIndexes());
 	AssertLong(6, gcObjects.NumMemoryNames());
 
@@ -351,8 +352,8 @@ void TestObjectsEvict(void)
 	bResult = ObjectsFlush();
 	AssertTrue(bResult);
 
-	AssertLong(9, pcDatabase->NumIndicesCached());
-	AssertLong(9, pcDatabase->NumIndices());
+	AssertLong(10, pcDatabase->NumIndicesCached());
+	AssertLong(10, pcDatabase->NumIndices());
 	AssertLong(9, gcObjects.NumMemoryIndexes());
 	AssertLong(6, gcObjects.NumMemoryNames());
 
@@ -375,9 +376,9 @@ void TestObjectsEvict(void)
 	AssertTrue(bResult);
 	AssertLong(9, gcObjects.NumMemoryIndexes());
 	AssertLong(6, gcObjects.NumMemoryNames());
-	AssertLong(9, pcDatabase->NumIndices());
-	AssertLong(6, pcDatabase->NumNames());
-	AssertLong(9, pcDatabase->NumIndicesCached());
+	AssertLong(10, pcDatabase->NumIndices());
+	AssertLong(7, pcDatabase->NumNames());
+	AssertLong(10, pcDatabase->NumIndicesCached());
 
 	bResult = gcObjects.UnloadAll();
 	AssertTrue(bResult);
@@ -405,7 +406,7 @@ void TestObjectsEvict(void)
 	AssertTrue(bResult);
 
 	//AssertLong(0, pcDatabase->NumIndicesCached());
-	AssertLong(9, pcDatabase->NumIndices());
+	AssertLong(10, pcDatabase->NumIndices());
 	AssertLong(0, gcObjects.NumMemoryIndexes());
 	AssertLong(0, gcObjects.NumMemoryNames());
 
@@ -590,7 +591,7 @@ void TestObjectDehollowfication(void)
 	bResult = gcObjects.UnloadAll();
 	AssertTrue(bResult);
 
-	AssertLong(9, pcDatabase->NumIndices());
+	AssertLong(10, pcDatabase->NumIndices());
 	pcDatabase->Close();
 	SafeKill(pcDatabase);
 	SafeKill(pcSequence);
@@ -601,7 +602,7 @@ void TestObjectDehollowfication(void)
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 	SetupObjectsConstructors();
-	AssertLong(9, pcDatabase->NumIndices());
+	AssertLong(10, pcDatabase->NumIndices());
 
 	AssertTrue(gcObjects.Contains("Double"));
 
@@ -676,7 +677,7 @@ void TestObjectsFlushClearGetByOid(void)
 	AssertTrue(bResult);
 	bResult = gcObjects.UnloadAll();
 	AssertTrue(bResult);
-	AssertLong(3, pcDatabase->NumIndices());
+	AssertLong(4, pcDatabase->NumIndices());
 
 	pObject = gcObjects.Get(3);
 	AssertNotNull(pObject.Object());
@@ -735,8 +736,8 @@ void TestObjectsFlushClearGetByName(void)
 	AssertTrue(bResult);
 	bResult = gcObjects.UnloadAll();
 	AssertTrue(bResult);
-	AssertLong(3, pcDatabase->NumIndices());
-	AssertLong(2, pcDatabase->NumNames());
+	AssertLong(4, pcDatabase->NumIndices());
+	AssertLong(3, pcDatabase->NumNames());
 
 	pObject = gcObjects.Get("Double");
 	AssertNotNull(pObject.Object());
@@ -781,7 +782,7 @@ void TestObjectsFlushRemovesStackPointers(void)
 	AssertTrue(bResult);
 	bResult = gcObjects.UnloadAll();
 	AssertTrue(bResult);
-	AssertLong(2, pcDatabase->NumIndices());
+	AssertLong(3, pcDatabase->NumIndices());
 
 	AssertNull(&pRoot);
 

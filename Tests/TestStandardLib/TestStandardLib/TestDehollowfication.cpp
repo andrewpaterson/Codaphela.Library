@@ -240,9 +240,10 @@ void TestDehollowficationFromDatabaseComplex(void)
 
 	AssertLong(0, gcObjects.NumMemoryIndexes());
 	AssertLong(0, gcObjects.NumMemoryNames());
-	AssertLong(0, pcDatabase->NumIndicesCached());
-	AssertLong(11, pcDatabase->NumIndices());
-	AssertLong(6, pcDatabase->NumNames());
+	//The store's counts include its schema's record.
+	AssertLong(1, pcDatabase->NumIndicesCached());
+	AssertLong(12, pcDatabase->NumIndices());
+	AssertLong(7, pcDatabase->NumNames());
 	Pass();
 
 	ObjectsFlush();
@@ -264,8 +265,8 @@ void TestDehollowficationFromDatabaseComplex(void)
 	AssertLong(2, gcUnknowns.NumElements());
 	AssertLong(2, gcObjects.NumMemoryIndexes());
 	AssertLong(1, gcObjects.NumMemoryNames());
-	AssertLong(1, pcDatabase->NumIndicesCached());
-	AssertLong(6, pcDatabase->NumNames());
+	AssertLong(2, pcDatabase->NumIndicesCached());
+	AssertLong(7, pcDatabase->NumNames());
 	AssertSize(1, gcObjects.GetStackPointers()->NumElements());
 	Pass();
 
@@ -322,7 +323,7 @@ void TestDehollowficationFromDatabaseComplex(void)
 	AssertLong(10LL, gcUnknowns.NumElements());
 	AssertLong(10LL, gcObjects.NumMemoryIndexes());
 	AssertLong(6LL, gcObjects.NumMemoryNames());
-	AssertLong(6LL, pcDatabase->NumNames());
+	AssertLong(7LL, pcDatabase->NumNames());
 	Pass();
 
 	AssertTrue(pDouble->mpSplit2.IsHollow());
@@ -337,7 +338,7 @@ void TestDehollowficationFromDatabaseComplex(void)
 
 	AssertLong(11, gcObjects.NumMemoryIndexes());
 	AssertLong(6, gcObjects.NumMemoryNames());
-	AssertLong(6, pcDatabase->NumNames());
+	AssertLong(7, pcDatabase->NumNames());
 	Pass();
 
 	Ptr<CTestNamedString> pRandom = pRoot->Get<CTestNamedString>("NamedString 3");
@@ -356,7 +357,7 @@ void TestDehollowficationFromDatabaseComplex(void)
 	AssertPointer(pRandom->mszString.Object(), pDouble->mpSplit2->mszString.Object());
 	Pass();
 
-	AssertLong(11, pcDatabase->NumIndices());
+	AssertLong(12, pcDatabase->NumIndices());
 	Pass();
 
 	ObjectsFlush();

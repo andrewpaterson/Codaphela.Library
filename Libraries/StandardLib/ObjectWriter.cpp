@@ -22,6 +22,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ObjectsLock.h"
 #include "PointerObject.h"
 #include "Object.h"
+#include "ObjectSchema.h"
 #include "ObjectWriter.h"
 
 
@@ -344,6 +345,33 @@ bool CObjectWriter::WriteDependent(CEmbeddedObject* pcDependent, bool bTransient
 		bResult = WriteIdentifier(&sIdentifier);
 		return bResult;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The store's schema as a record: laid out as an object's, at its
+// reserved index and under its name, its class the schema's own, then
+// what CObjectSchema::Write writes.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectWriter::WriteSchema(CObjectSchema* pcSchema)
+{
+	filePos			iStart;
+	filePos			iLength;
+	CObjectHeader	sHeader;
+
+	iStart = mcFile.GetFilePos();
+	ReturnOnFalse(WriteSize((lsize)0));
+	ReturnOnFalse(mcFile.WriteInt32(OBJECT_DATA));
+	sHeader.CObjectIdentifier::Init(SCHEMA_OBJECT_NAME, SCHEMA_O_INDEX);
+	sHeader.mszClassName.Fake(CObjectSchema::StaticClassName());
+	ReturnOnFalse(WriteObjectHeader(&sHeader));
+	ReturnOnFalse(pcSchema->Write(this));
+
+	iLength = mcFile.GetFilePos();
+	ReturnOnFalse(mcFile.Seek(iStart) && WriteSize((lsize)(iLength - iStart)));
+	return mcFile.Seek(iLength);
 }
 
 

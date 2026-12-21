@@ -1237,7 +1237,8 @@ void TestMapObjectInternalSerialisation(size uiNumMapItems)
 	bResult = gcObjects.UnloadAll();
 	AssertTrue(bResult);
 
-	AssertLong(uiNumMapItems + uiNumMapItems / 2 + 3, pcDatabase->NumIndices());
+	//The store's counts include its schema's record.
+	AssertLong(uiNumMapItems + uiNumMapItems / 2 + 4, pcDatabase->NumIndices());
 	pcDatabase->Close();
 	SafeKill(pcDatabase);
 	SafeKill(pcSequence);
@@ -1265,7 +1266,7 @@ void TestMapObjectInternalSerialisation(size uiNumMapItems)
 		AssertSize(uiNumMapItems, aiKeyNames.NumElements());
 		
 		TestMapObjectAddConstructors();
-		AssertLong(uiNumMapItems + uiNumMapItems / 2 + 3, pcDatabase->NumIndices());
+		AssertLong(uiNumMapItems + uiNumMapItems / 2 + 4, pcDatabase->NumIndices());
 
 		AssertTrue(gcObjects.Contains("Map"));
 

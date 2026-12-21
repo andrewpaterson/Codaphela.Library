@@ -28,6 +28,9 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ObjectDescriptions.h"
 
 
+class CObjectSchema;
+
+
 //Writes one object's stream: its header, then its fields and its own stream (CBaseObject::SaveManaged).  Given a file's
 //field descriptions (SetDescriptions) the object is written for a file with them: its class's index among them follows
 //its header, and its own stream, its Save's, is a block with its length and its class's version (BeginBlock, EndBlock).
@@ -49,6 +52,7 @@ public:
 
 	bool			Write(CBaseObject* pcThis);
 	bool			WriteHeapFroms(CBaseObject* pcThis);
+	bool			WriteSchema(CObjectSchema* pcSchema);
 
 	bool			WritePointer(CPointer& pObject);
 	bool			WritePointer(CPointer* ppObject);

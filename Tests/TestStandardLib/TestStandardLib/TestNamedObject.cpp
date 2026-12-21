@@ -116,8 +116,9 @@ void TestNamedObjectName(void)
 	pcDatabase->Open();
 	ObjectsInit(pcDatabase, pcSequence);
 
-	AssertLong(3, pcDatabase->NumNames());
-	AssertLong(5, pcDatabase->NumIndices());
+	//The store's counts include its schema's record.
+	AssertLong(4, pcDatabase->NumNames());
+	AssertLong(6, pcDatabase->NumIndices());
 	AssertLong(0, gcObjects.NumMemoryNames());
 	AssertLong(0, gcObjects.NumMemoryIndexes());
 

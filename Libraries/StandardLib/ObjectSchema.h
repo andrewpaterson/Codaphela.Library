@@ -22,6 +22,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __OBJECT_SCHEMA_H__
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayTemplatePtr.h"
+#include "BaseLib/MapIntTemplate.h"
 #include "BaseLib/IndexedGeneral.h"
 #include "ObjectFileGeneral.h"
 #include "ObjectDescriptions.h"
@@ -63,6 +64,7 @@ protected:
 	CArrayTemplatePtr<CObjectClassDescription>	mapcClasses;
 	CArrayTemplate<uint32>						mauiClassTypes;  //Each of mapcClasses' numbers.
 	CHashMapString<int32>						mcIndices;  //Of each class in mapcClasses, by its name.
+	CMapIntTemplate<int32>						mcIndicesByType;  //And by its number.
 
 public:
 	void						Init(void);
@@ -95,6 +97,8 @@ public:
 	CObjectClassDescription*	GetClass(size uiIndex);
 	CObjectClassDescription*	GetClass(const char* szClassName);
 	uint32						GetClassTypeAt(size uiIndex);
+	const char*					GetClassName(uint32 uiClassType);
+	static const char*			StaticClassName(void);
 	bool						AddClass(uint32 uiClassType, CObjectClassDescription* pcDescription);
 
 protected:

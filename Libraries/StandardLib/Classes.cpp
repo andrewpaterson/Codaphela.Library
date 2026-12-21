@@ -46,6 +46,7 @@ void CClasses::Init(CObjects* pcObjects)
 	DataIOValidate();
 	TypesValidate();
 
+	mpcObjects = pcObjects;
 	muiCurrentClassType = 0;
 	mpcPointer = NULL;
 
@@ -142,6 +143,10 @@ CClass* CClasses::Add(const char* szClassName, size uiSize)
 	if (piBuiltIn != NULL)
 	{
 		return Add(szClassName, uiSize, (EPrimitiveType)*piBuiltIn);
+	}
+	if (mpcObjects != NULL)
+	{
+		return Add(szClassName, uiSize, (EPrimitiveType)mpcObjects->GetClassTypeFor(szClassName));
 	}
 	return Add(szClassName, uiSize, (EPrimitiveType)GetNextClassType());
 }

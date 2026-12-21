@@ -157,7 +157,8 @@ void TestKillBestPractice(void)
 
 	pRoot = ORoot();
 
-	AssertLong(1, pcDatabase->NumNames());
+	//The store's counts include its schema's record.
+	AssertLong(2, pcDatabase->NumNames());
 	pWorld = OPMalloc<CGameWorld>();
 	gcObjects.ValidateObjectsConsistency();
 
@@ -198,8 +199,8 @@ void TestKillBestPractice(void)
 	AssertString("Kill not called", sMaverickAfter.cPicture.mszPretenedImAPicture);
 	AssertLong(12, gcObjects.NumMemoryIndexes());
 	AssertLong(5, gcObjects.NumMemoryNames());
-	AssertLong(12, pcDatabase->NumIndices());  //Write-through: the arrays are written as their members change (CCollection::MembersChanged).
-	AssertLong(5, pcDatabase->NumNames());
+	AssertLong(13, pcDatabase->NumIndices());  //Write-through: the arrays are written as their members change (CCollection::MembersChanged).
+	AssertLong(6, pcDatabase->NumNames());
 	AssertInt(2, pWorld.GetDistToRoot());
 	AssertInt(3, pHarrier.GetDistToRoot());
 	AssertInt(3, pJeep.GetDistToRoot());
@@ -222,8 +223,8 @@ void TestKillBestPractice(void)
 	AssertString("Kill not called", sMaverickAfter.cPicture.mszPretenedImAPicture);
 	AssertLong(11, gcObjects.NumMemoryIndexes());
 	AssertLong(5, gcObjects.NumMemoryNames());
-	AssertLong(11, pcDatabase->NumIndices());
-	AssertLong(5, pcDatabase->NumNames());
+	AssertLong(12, pcDatabase->NumIndices());
+	AssertLong(6, pcDatabase->NumNames());
 	AssertInt(2, pWorld.GetDistToRoot());
 	AssertInt(3, pHarrier.GetDistToRoot());
 	AssertInt(3, pJeep.GetDistToRoot());
@@ -248,8 +249,8 @@ void TestKillBestPractice(void)
 	AssertTrue(pTarget2.IsNull());
 	AssertLong(10, gcObjects.NumMemoryIndexes());
 	AssertLong(4, gcObjects.NumMemoryNames());
-	AssertLong(10, pcDatabase->NumIndices());  //Goose is destroyed: its record and name are deleted.
-	AssertLong(4, pcDatabase->NumNames());
+	AssertLong(11, pcDatabase->NumIndices());  //Goose is destroyed: its record and name are deleted.
+	AssertLong(5, pcDatabase->NumNames());
 	AssertInt(2, pWorld.GetDistToRoot());
 	AssertInt(3, pHarrier.GetDistToRoot());
 	AssertInt(3, pJeep.GetDistToRoot());
@@ -283,8 +284,8 @@ void TestKillBestPractice(void)
 
 	AssertLong(2, gcObjects.NumMemoryIndexes());
 	AssertLong(1, gcObjects.NumMemoryNames());
-	AssertLong(8, pcDatabase->NumIndices());  //Missiles 1 and 2 are destroyed too.
-	AssertLong(4, pcDatabase->NumNames());
+	AssertLong(9, pcDatabase->NumIndices());  //Missiles 1 and 2 are destroyed too.
+	AssertLong(5, pcDatabase->NumNames());
 
 	AssertInt('X', sHarrierBefore.sPoint.x);
 	AssertInt('Y', sHarrierBefore.sPoint.y);
@@ -412,8 +413,8 @@ void TestKillCanFindRoot(void)
 	AssertInt(-1, pWorld->GetTickables()->GetDistToRoot());
 	AssertLong(9, gcObjects.NumMemoryIndexes());
 	AssertLong(5, gcObjects.NumMemoryNames());
-	AssertLong(9, pcDatabase->NumIndices());
-	AssertLong(5, pcDatabase->NumNames());
+	AssertLong(10, pcDatabase->NumIndices());
+	AssertLong(6, pcDatabase->NumNames());
 
 
 	pJeep = NULL;

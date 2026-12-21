@@ -37,6 +37,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ObjectsRemovalContext.h"
 #include "WeakFroms.h"
 #include "ObjectsLock.h"
+#include "ObjectSchema.h"
 
 
 #define ROOT_NAME					"GraphRoot"
@@ -128,6 +129,8 @@ protected:
 
 	CDataConnection*		mpcDataConnection;
 	CSequenceConnection*	mpcSequenceConnection;
+	CObjectSchema			mcSchema;  //The data connection's store's, read as this is made, or a new store's; numbers every class.
+	bool					mbSchemaChanged;  //A class was added to mcSchema since it was last written.
 	CSpinLock				mcIndexLock;  //Over the sequence while the locking is on (ReserveIndexes), not the object system's lock.
 
 	ObjectCallback			mAllocationCallback;
@@ -225,6 +228,8 @@ public:
 						CStackPointers*			GetStackPointers(void) const;
 						CClasses*				GetClasses(void);
 						CConstructors*			GetConstructors(void) const;
+						CObjectSchema*			GetSchema(void);
+						uint32					GetClassTypeFor(const char* szClassName);
 						CUnknowns*				GetUnknowns(void) const;
 
 						OIndex					StartMemoryIteration(SIndexesIterator* psIter);
@@ -352,6 +357,9 @@ public:
 
 protected:
 						CBaseObject*			AllocateForInternalDeserialisation(const char* szClassName, const char* szObjectName, OIndex oi);
+						void					ReadSchema(void);
+						bool					AddToSchema(CBaseObject* pcObject);
+						bool					WriteSchema(void);
 };
 
 

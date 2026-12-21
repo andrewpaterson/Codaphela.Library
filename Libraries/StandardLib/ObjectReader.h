@@ -25,6 +25,9 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ObjectDescriptions.h"
 
 
+class CObjectSchema;
+
+
 class CAbstractFile;
 class CObjectHeader;
 class CObjectIdentifier;
@@ -54,6 +57,7 @@ public:
 	CBaseObject*	Read(void);
 
 	bool			ReadHeapFroms(CBaseObject* pcThis);
+	bool			ReadSchema(CObjectSchema* pcSchema);
 	bool			ReadStoredHeapFroms(CBaseObject* pcThis);
 
 	bool			ReadPointer(CPointer* ppObject);

@@ -27,6 +27,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ObjectHeader.h"
 #include "Objects.h"
 #include "ExternalObjectDeserialiser.h"
+#include "ObjectSchema.h"
 #include "ObjectReader.h"
 
 
@@ -367,6 +368,35 @@ bool CObjectReader::ReadIdentifier(CObjectIdentifier* pcObjectIdentifier)
 		ReturnOnFalse(pcObjectIdentifier->mszObjectName.ReadChars(this));
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The reverse of CObjectWriter::WriteSchema, into an initialised schema;
+// false if the record isn't a schema's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectReader::ReadSchema(CObjectSchema* pcSchema)
+{
+	lsize			iLength;
+	int32			iMagic;
+	CObjectHeader	sHeader;
+	bool			bResult;
+
+	ReturnOnFalse(ReadSize(&iLength));
+	if (!mcFile.ReadInt32(&iMagic) || (iMagic != OBJECT_DATA))
+	{
+		return false;
+	}
+	if (!ReadObjectHeader(&sHeader))
+	{
+		sHeader.Kill();
+		return false;
+	}
+	bResult = (sHeader.moi == SCHEMA_O_INDEX) && sHeader.mszClassName.Equals(CObjectSchema::StaticClassName());
+	sHeader.Kill();
+	return bResult && pcSchema->Read(this);
 }
 
 

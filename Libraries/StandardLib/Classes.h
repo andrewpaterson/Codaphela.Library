@@ -94,6 +94,7 @@ protected:
 	uint32				muiCurrentClassType;
 
 	CClass*				mpcPointer;
+	CObjects*			mpcObjects;  //Whose store's schema numbers a program's classes; NULL numbers them in turn from FIRST_PROGRAM_CLASS_TYPE.
 
 public:
 	void				Init(CObjects* pcObjects);

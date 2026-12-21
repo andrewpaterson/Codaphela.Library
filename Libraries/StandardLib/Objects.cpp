@@ -29,6 +29,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ObjectSource.h"
 #include "ObjectRemapFrom.h"
 #include "ObjectReader.h"
+#include "ObjectWriter.h"
 #include "BaseLib/MemoryFile.h"
 #include "HollowObject.h"
 #include "HollowEmbeddedObject.h"
@@ -163,6 +164,7 @@ void CObjects::Init(CUnknowns* pcUnknownsAllocatingFrom, CStackPointers* pcStack
 
 	mpcDataConnection = pcDataConnection;
 	mpcSequenceConnection = pcSequenceConnection;
+	ReadSchema();
 
 	mAllocationCallback = &ObjectCallbackNotSet;
 	mHollowAllocationCallback = &ObjectCallbackNotSet;
@@ -181,6 +183,144 @@ void CObjects::Init(CUnknowns* pcUnknownsAllocatingFrom, CStackPointers* pcStack
 	muiForwardersMarked = 0;
 	mbWorker = false;
 	mcDistCalculators.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The data connection's store's schema, read before any class is
+// registered so that every class is numbered from it.  A store without
+// one is new; one whose schema doesn't read is logged, and its schema
+// left empty.
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjects::ReadSchema(void)
+{
+	lsize			uiDataSize;
+	CRecordMemory	cRecord;
+	void*			pvRecord;
+	CMemoryFile		cMemory;
+	CObjectReader	cReader;
+	bool			bResult;
+
+	mcSchema.Init();
+	mbSchemaChanged = false;
+	if ((mpcDataConnection == NULL) || !mpcDataConnection->Contains(SCHEMA_O_INDEX))
+	{
+		return;
+	}
+
+	pvRecord = CInternalObjectDeserialiser::GetRecord(mpcDataConnection, SCHEMA_O_INDEX, &cRecord, &uiDataSize);
+	bResult = (pvRecord != NULL);
+	if (bResult)
+	{
+		cMemory.Init(pvRecord, uiDataSize);
+		cMemory.Open(EFM_Read);
+		cReader.Init(&cMemory, NULL);
+		bResult = cReader.ReadSchema(&mcSchema);
+		cMemory.Close();
+		cReader.Kill();
+		cMemory.Kill();
+		cRecord.Kill();
+	}
+	if (!bResult)
+	{
+		gcLogger.Error2(__METHOD__, " The store's schema, its record at index [", IndexToString(SCHEMA_O_INDEX), "], can't be read.", NULL);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcObject's class and the classes of the objects embedded in it, each
+// one new to the store added to its schema under the number the class
+// has.  A transient or deprecated class isn't: saving its object fails.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::AddToSchema(CBaseObject* pcObject)
+{
+	CClass*						pcClass;
+	CObjectClassDescription*	pcDescription;
+	size						i;
+
+	pcClass = pcObject->GetClass();
+	if ((pcClass == NULL) || pcClass->IsTransient() || pcClass->IsDeprecated() || (mcSchema.GetClassType(pcClass->GetName()) != SCHEMA_NO_CLASS_TYPE))
+	{
+		return true;
+	}
+
+	pcDescription = NewMalloc<CObjectClassDescription>();
+	pcDescription->Init(pcObject);
+	if (!mcSchema.AddClass((uint32)pcClass->GetType(), pcDescription))
+	{
+		SafeKill(pcDescription);
+		return gcLogger.Error2(__METHOD__, " Cannot add class [", pcClass->GetName(), "] to the store's schema under number [", IntToString((int32)pcClass->GetType()), "]: [", mcSchema.GetClassName((uint32)pcClass->GetType()), "] has it.", NULL);
+	}
+	mbSchemaChanged = true;
+
+	for (i = 0; i < pcObject->NumEmbeddedFields(); i++)
+	{
+		ReturnOnFalse(AddToSchema(pcObject->GetEmbeddedField(i)));
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The schema put to the data connection as a record of its own.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::WriteSchema(void)
+{
+	CMemoryFile		cMemory;
+	CObjectWriter	cWriter;
+	bool			bResult;
+
+	cMemory.Init();
+	cMemory.Open(EFM_ReadWrite_Create);
+	cWriter.Init(&cMemory, NULL);
+	bResult = cWriter.WriteSchema(&mcSchema);
+	bResult = bResult && mpcDataConnection->Put(SCHEMA_O_INDEX, SCHEMA_OBJECT_NAME, cMemory.GetBufferPointer(), cMemory.GetBufferSize());
+	cMemory.Close();
+	cWriter.Kill();
+	cMemory.Kill();
+	if (!bResult)
+	{
+		return gcLogger.Error2(__METHOD__, " Could not write the store's schema.", NULL);
+	}
+	mbSchemaChanged = false;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CObjectSchema* CObjects::GetSchema(void)
+{
+	return &mcSchema;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The number a program's class szClassName has: the store's, or, for a
+// class new to it, the next, which the class takes into the schema when
+// its first object is stored.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CObjects::GetClassTypeFor(const char* szClassName)
+{
+	uint32	uiClassType;
+
+	uiClassType = mcSchema.GetClassType(szClassName);
+	if (uiClassType == SCHEMA_NO_CLASS_TYPE)
+	{
+		uiClassType = mcSchema.TakeNextClassType();
+	}
+	return uiClassType;
 }
 
 
@@ -226,6 +366,7 @@ void CObjects::Kill(void)
 	mpcSequenceConnection = NULL;
 
 	mcClasses.Kill();
+	mcSchema.Kill();
 	mcSource.Kill();
 	mcMemory.Kill();
 	mcDistCalculators.Kill();
@@ -1855,6 +1996,13 @@ bool CObjects::ForceSave(CBaseObject* pcObject)
 
 	pcEmbeddingContainer = pcObject->GetEmbeddingContainer();
 
+	//A class new to the store joins its schema, which is written before the first record that needs it.
+	ReturnOnFalse(AddToSchema(pcEmbeddingContainer));
+	if (mbSchemaChanged)
+	{
+		ReturnOnFalse(WriteSchema());
+	}
+
 	cSerialiser.Init(mpcDataConnection);
 	bResult = cSerialiser.Write(pcEmbeddingContainer);
 	cSerialiser.Kill();
@@ -2613,7 +2761,10 @@ int64 CObjects::NumDatabaseIndexes(void) const
 	oi = mpcDataConnection->StartIndexIteration(&sIter, NULL, NULL, 0);
 	while (oi != INVALID_O_INDEX)
 	{
-		iCount++;
+		if (oi != SCHEMA_O_INDEX)
+		{
+			iCount++;
+		}
 		oi = mpcDataConnection->IndexIterate(&sIter, NULL, NULL, 0);
 	}
 
@@ -2642,7 +2793,10 @@ int64 CObjects::NumDatabaseNames(void) const
 	mpcDataConnection->StartNameIteration(&sIter, NULL, &oi);
 	while (oi != INVALID_O_INDEX)
 	{
-		iCount++;
+		if (oi != SCHEMA_O_INDEX)
+		{
+			iCount++;
+		}
 		mpcDataConnection->NameIterate(&sIter, NULL, &oi);
 	}
 

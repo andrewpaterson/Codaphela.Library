@@ -1,5 +1,5 @@
 Status: in progress 2026-12-21 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the user, 2026-12-21: "Build all of the schema steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  Building the schema's steps, 1 to 15 of the build order (below); the evolver's, 16 to 30, aren't started
-Next: build order step 7, CClasses numbering a class from the schema
+Next: build order step 8, a record's header holding its class's number
 Waiting on the user: the questions from the build (B1 on, at the end) as they come
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
@@ -386,10 +386,18 @@ The schema, in StandardLib:
    and databases alike.  A subclass whose Class() calls its base's is deprecated too, as it can't outlive its base.
    The flag isn't in the description, so a store written before the class was deprecated still loads]
 7. CClasses numbering a class from the schema as it is registered; a class new to the store joining it as it is first
-   stored (S4b, Q3).
+   stored (S4b, Q3).  [built: CObjects reads its connection's schema record as it is made (ReadSchema), before any
+   class is registered; CClasses::Add numbers a program's class from it, a class new to the store taking the schema's
+   next number (CObjects::GetClassTypeFor), so a number taken by a class never stored is a gap.  A worker's object
+   system, with no store, numbers from FIRST_PROGRAM_CLASS_TYPE as before]
 8. A record's header holding its class's number in place of its name (S4b).
 9. CObjects writing the schema object as it makes a database and adding classes as they are first saved; the minor
-   version the last writer's (S2, R9).
+   version the last writer's (S2, R9).  [built, the minor version with 10: CObjects::ForceSave adds the object's class
+   and its embedded objects' classes to the schema (AddToSchema; a transient or deprecated class isn't, its save
+   failing) and puts the schema record first when one was added (WriteSchema).  Its record is laid out as an object's,
+   its class CObjectSchema::StaticClassName (CObjectWriter::WriteSchema, CObjectReader::ReadSchema).
+   NumDatabaseIndexes and NumDatabaseNames don't count it; a store's own counts do, so tests' counts of records rose
+   by one]
 10. A program giving CObjects the schema's name and versions (R14).
 11. The check at open: the name, the sizes, the major version, then every class; a store marked as being evolved
     refused; what fails named (S3, Q2, R4, R13).

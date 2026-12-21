@@ -4,6 +4,11 @@
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/FileBasic.h"
 #include "BaseLib/Sequence.h"
+#include "BaseLib/FileUtil.h"
+#include "BaseLib/Codabase.h"
+#include "BaseLib/CodabaseFactory.h"
+#include "BaseLib/SequenceFactory.h"
+#include "StandardLib/Root.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/ObjectSchema.h"
 #include "TestLib/Assert.h"
@@ -251,6 +256,107 @@ void TestObjectSchemaWriteRead(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A database's schema: each class joins it as its first object is
+// stored, under the number it was given, and is numbered from it in the
+// next session whatever order the classes are registered in; a class new
+// to the store takes a number none of them has.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectSchemaStore(void)
+{
+	CFileUtil				cFileUtil;
+	CCodabase*				pcDatabase;
+	CSequence*				pcSequence;
+	Ptr<CDescribedDerived>	pDerived;
+	Ptr<CDescribedMiddle>	pMiddle;
+	CObjectSchema*			pcSchema;
+	uint32					uiDerivedType;
+	uint32					uiLeafType;
+	uint32					uiNextType;
+	size					uiNumClasses;
+	char					szDirectory[] = "Output" _FS_ "ObjectSchema" _FS_ "Store";
+
+	cFileUtil.RemoveDir(szDirectory);
+	cFileUtil.TouchDir(szDirectory);
+
+	MemoryInit();
+	TypesInit();
+	DataIOInit();
+	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase->Open();
+	ObjectsInit(pcDatabase, pcSequence);
+	gcObjects.AddConstructor<CDescribedLeaf>();
+	gcObjects.AddConstructor<CDescribedBase>();
+	gcObjects.AddConstructor<CDescribedMiddle>();
+	gcObjects.AddConstructor<CDescribedDerived>();
+
+	pcSchema = gcObjects.GetSchema();
+	AssertSize(0, pcSchema->NumClasses());
+	pDerived = OPNMalloc<CDescribedDerived>("Derived");
+	pDerived->mpLeaf = OPMalloc<CDescribedLeaf>(7);
+	ORoot()->Add(pDerived);
+	uiDerivedType = (uint32)pDerived->GetClass()->GetType();
+	uiLeafType = (uint32)pDerived->mpLeaf->GetClass()->GetType();
+	AssertInt(FIRST_PROGRAM_CLASS_TYPE, uiDerivedType);
+	AssertInt(FIRST_PROGRAM_CLASS_TYPE + 1, uiLeafType);
+	AssertSize(0, pcSchema->NumClasses());
+	AssertFalse(pcDatabase->Contains(SCHEMA_O_INDEX));
+
+	ObjectsFlush();
+	AssertTrue(pcDatabase->Contains(SCHEMA_O_INDEX));
+	AssertInt(uiDerivedType, pcSchema->GetClassType("CDescribedDerived"));
+	AssertInt(uiLeafType, pcSchema->GetClassType("CDescribedLeaf"));
+	AssertInt(BCT_Root, pcSchema->GetClassType("CRoot"));
+	AssertInt(SCHEMA_NO_CLASS_TYPE, pcSchema->GetClassType("CDescribedMiddle"));
+	AssertString("CDescribedBase", pcSchema->GetClass("CDescribedDerived")->maszBases.Get(0)->Text());
+	uiNumClasses = pcSchema->NumClasses();
+	uiNextType = pcSchema->GetNextClassType();
+	AssertLong(2, gcObjects.NumDatabaseNames());  //The root and Derived: the schema's record isn't counted.
+
+	pDerived = NULL;
+	pcDatabase->Close();
+	SafeKill(pcDatabase);
+	SafeKill(pcSequence);
+	ObjectsKill(false);
+
+	//The next session: a class new to the store is registered first.
+	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase->Open();
+	ObjectsInit(pcDatabase, pcSequence);
+	gcObjects.AddConstructor<CDescribedLeaf>();
+	gcObjects.AddConstructor<CDescribedBase>();
+	gcObjects.AddConstructor<CDescribedMiddle>();
+	gcObjects.AddConstructor<CDescribedDerived>();
+
+	pcSchema = gcObjects.GetSchema();
+	AssertSize(uiNumClasses, pcSchema->NumClasses());
+	AssertInt(uiDerivedType, pcSchema->GetClassType("CDescribedDerived"));
+	pMiddle = OPMalloc<CDescribedMiddle>();
+	AssertInt(uiNextType, (uint32)pMiddle->GetClass()->GetType());
+	pDerived = gcObjects.Get("Derived");
+	AssertTrue(pDerived.IsNotNull());
+	AssertInt(uiDerivedType, (uint32)pDerived->GetClass()->GetType());
+	AssertInt(7, pDerived->mpLeaf->mi);
+	AssertInt(uiLeafType, (uint32)pDerived->mpLeaf->GetClass()->GetType());
+
+	pMiddle = NULL;
+	pDerived = NULL;
+	pcDatabase->Close();
+	SafeKill(pcDatabase);
+	SafeKill(pcSequence);
+	ObjectsKill(false);
+	DataIOKill();
+	TypesKill();
+	MemoryKill();
+
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectSchema(void)
@@ -262,6 +368,7 @@ void TestObjectSchema(void)
 	TestObjectSchemaClasses();
 	MemoryKill();
 	TestObjectSchemaWriteRead();
+	TestObjectSchemaStore();
 
 	TestStatistics();
 }

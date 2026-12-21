@@ -716,7 +716,8 @@ void TestSetObjectObjectInternalSerialisation(size uiNumSetItems)
 	bResult = gcObjects.UnloadAll();
 	AssertTrue(bResult);
 
-	AssertLong(uiNumSetItems + 3LL, pcDatabase->NumIndices());
+	//The store's counts include its schema's record.
+	AssertLong(uiNumSetItems + 4LL, pcDatabase->NumIndices());
 	pcDatabase->Close();
 	SafeKill(pcDatabase);
 	SafeKill(pcSequence);
@@ -728,7 +729,7 @@ void TestSetObjectObjectInternalSerialisation(size uiNumSetItems)
 	ObjectsInit(pcDatabase, pcSequence);
 	{
 		TestSetObjectAddConstructors();
-		AssertLong(uiNumSetItems + 3LL, pcDatabase->NumIndices());
+		AssertLong(uiNumSetItems + 4LL, pcDatabase->NumIndices());
 
 		AssertTrue(gcObjects.Contains("Set"));
 

@@ -52,6 +52,7 @@ void CObjectSchema::Init(const char* szName, uint32 uiMajorVersion, uint32 uiMin
 	mapcClasses.Init();
 	mauiClassTypes.Init();
 	mcIndices.Init();
+	mcIndicesByType.Init();
 }
 
 
@@ -62,6 +63,7 @@ void CObjectSchema::Init(const char* szName, uint32 uiMajorVersion, uint32 uiMin
 void CObjectSchema::Kill(void)
 {
 	Clear();
+	mcIndicesByType.Kill();
 	mcIndices.Kill();
 	mauiClassTypes.Kill();
 	mapcClasses.Kill();
@@ -90,6 +92,8 @@ void CObjectSchema::Clear(void)
 	mauiClassTypes.Init();
 	mcIndices.Kill();
 	mcIndices.Init();
+	mcIndicesByType.Kill();
+	mcIndicesByType.Init();
 }
 
 
@@ -462,6 +466,37 @@ uint32 CObjectSchema::GetClassTypeAt(size uiIndex)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The name of the class the store numbers uiClassType, NULL if it holds
+// none of that number.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CObjectSchema::GetClassName(uint32 uiClassType)
+{
+	int32*	piIndex;
+
+	piIndex = mcIndicesByType.Get((int)uiClassType);
+	if (piIndex == NULL)
+	{
+		return NULL;
+	}
+	return mapcClasses.GetPtr((size)*piIndex)->mszName.Text();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The name a record of the schema has as its class's (BCT_ObjectSchema),
+// though no CClass has it.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CObjectSchema::StaticClassName(void)
+{
+	return "CObjectSchema";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Adds the class pcDescription describes under the number uiClassType,
 // the schema then owning pcDescription; false, leaving it the caller's,
 // if the schema holds the name or the number already, or the number is
@@ -471,25 +506,22 @@ uint32 CObjectSchema::GetClassTypeAt(size uiIndex)
 //////////////////////////////////////////////////////////////////////////
 bool CObjectSchema::AddClass(uint32 uiClassType, CObjectClassDescription* pcDescription)
 {
-	size	i;
 	int32	iIndex;
 
 	if ((uiClassType == SCHEMA_NO_CLASS_TYPE) || (mcIndices.Get(pcDescription->mszName.Text()) != NULL))
 	{
 		return false;
 	}
-	for (i = 0; i < mauiClassTypes.NumElements(); i++)
+	if (mcIndicesByType.Get((int)uiClassType) != NULL)
 	{
-		if (*mauiClassTypes.Get(i) == uiClassType)
-		{
-			return false;
-		}
+		return false;
 	}
 
 	iIndex = (int32)mapcClasses.NumElements();
 	mapcClasses.Add(pcDescription);
 	mauiClassTypes.Add(&uiClassType);
 	mcIndices.Put(pcDescription->mszName.Text(), &iIndex);
+	mcIndicesByType.Put((int)uiClassType, &iIndex);
 	if (uiClassType >= muiNextClassType)
 	{
 		muiNextClassType = uiClassType + 1;
