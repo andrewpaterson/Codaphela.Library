@@ -49,9 +49,6 @@
     <Filter Include="Source\File\CSV">
       <UniqueIdentifier>{5c9d020c-6a23-4f38-8d02-7425b9912ff9}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Memory\FreeList">
-      <UniqueIdentifier>{d8e0b5f5-3d04-4b8a-adea-b9102cc078c9}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Memory\Cache">
       <UniqueIdentifier>{052276fa-dd6f-40f9-9b73-3e5300c88e9c}</UniqueIdentifier>
     </Filter>
@@ -94,17 +91,11 @@
     <Filter Include="Source\Data\List\Minimal">
       <UniqueIdentifier>{b3c55a73-adf4-4cb8-95fe-52d4b5b430af}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Data\List\Minimal\Specific">
-      <UniqueIdentifier>{dd29202e-ad4c-4547-9581-101803d03b58}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Data\Array\Basic">
       <UniqueIdentifier>{eb5ee618-1971-466f-a5d8-c1baf42613fb}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Data\Array\Primitive">
       <UniqueIdentifier>{5564e44e-46f1-476c-8a5e-9e02a3f176bf}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Data\Array\Basic\Specific">
-      <UniqueIdentifier>{0d4cd219-a6fe-4ac5-bbdb-5c9e5600efd5}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Data\Array\Bit">
       <UniqueIdentifier>{d9d2368e-e4c6-4128-a8bd-8cf685ce9d14}</UniqueIdentifier>
@@ -148,9 +139,6 @@
     <Filter Include="Source\Math\Primitive">
       <UniqueIdentifier>{3f103a76-5fdd-4795-a27a-075c7ee8321b}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Math\Numbers">
-      <UniqueIdentifier>{94aa2c89-b3f9-419c-9ecc-0834cf7a38d2}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Data\Map\Index\String">
       <UniqueIdentifier>{9a764bed-4cdf-40f1-ac5b-c40525c594ce}</UniqueIdentifier>
     </Filter>
@@ -193,17 +181,11 @@
     <Filter Include="Source\File\Indexed\Named">
       <UniqueIdentifier>{b6fba6c0-b21c-4582-9e3b-0fff5b46d58e}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\File\Indexed\Index\DataOrderer">
-      <UniqueIdentifier>{fdd1e6a8-4b7d-4361-be11-8a352dc87d56}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\File\Indexed\Index\Diagnostic">
       <UniqueIdentifier>{d84d5a8b-05b6-4b6b-8a65-c8eb0ac903b5}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Database">
       <UniqueIdentifier>{e688fdf5-a5e8-4326-9b66-050afb9f34c2}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\File\Indexed\Sequence">
-      <UniqueIdentifier>{e11fed26-2343-4c4c-ba2e-1760e53f7ddf}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\FileSystem">
       <UniqueIdentifier>{3ad80492-6538-43ad-a489-b23a360a7c5f}</UniqueIdentifier>
@@ -220,34 +202,115 @@
     <Filter Include="Source\Calculator">
       <UniqueIdentifier>{2194bd06-1f6e-43f6-baae-085a5a72416f}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Data\Geometric\Vec2">
+    <Filter Include="Source\Data\Geometric\Vector2">
       <UniqueIdentifier>{badb46ba-cf50-418e-ad6f-352b6f2f343c}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Data\Geometric\Vec3">
+    <Filter Include="Source\Data\Geometric\Vector3">
       <UniqueIdentifier>{181516b8-a5c2-4558-8194-6a5ed2847d66}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Data\Geometric\Vec4">
+    <Filter Include="Source\Data\Geometric\Vector4">
       <UniqueIdentifier>{3aa55e09-bfec-4d7c-940f-a02fdae8ec57}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Data\Set">
       <UniqueIdentifier>{447c2301-83a6-408d-a2c3-0eaa38d797f8}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Data\Common">
-      <UniqueIdentifier>{b7cac390-cea3-439d-a3c4-b86c776e2e9e}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Output">
       <UniqueIdentifier>{39923292-7f0d-49f1-937a-a48528c8dc4d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Memory\Mallocator">
+      <UniqueIdentifier>{ea2b719d-4e17-49fb-a951-21d4ddc9fe9a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Memory\Freelist">
+      <UniqueIdentifier>{f7828e82-cf81-43c6-a8de-f474d073acd8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Text\Editor">
+      <UniqueIdentifier>{ac15a7fe-e6c6-4290-81f3-189c8a23b078}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Data\Geometric\Line">
+      <UniqueIdentifier>{b1bff2b9-8732-4e93-b2c5-a03d94722a04}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\File\Chains">
+      <UniqueIdentifier>{4b94f98c-1a23-49bf-a66a-078f68a63992}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\File\Utils">
+      <UniqueIdentifier>{0f2c1a49-d64b-4b72-8dcf-563be54612ce}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\File\Watcher">
+      <UniqueIdentifier>{919ce874-d809-4b26-aeae-4253f4a97339}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\File\Text">
+      <UniqueIdentifier>{a6a3f5bf-b2bd-4bd4-924d-a64400ee5c50}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\File\MD5">
+      <UniqueIdentifier>{5d840e73-687b-420f-afd3-ed4a2271528a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Text\Parser">
+      <UniqueIdentifier>{b939f779-48a7-45f7-9b47-13436f93c4eb}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Data\Types\Parser">
+      <UniqueIdentifier>{a5fb8f76-cbca-441e-9bc2-6870db5fe378}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Data\List\Minimal\Typed">
+      <UniqueIdentifier>{5a32ecc4-6f28-4b3a-bb00-f85a254b12f1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Data\Array\Primitive\Typed">
+      <UniqueIdentifier>{8b010c7e-654f-4a5f-97de-5cc4f8b059dc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Data\Array\Basic\Typed">
+      <UniqueIdentifier>{22d21f0a-f8da-4cf9-9325-34c2369967f3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Thread\Synchronisation">
+      <UniqueIdentifier>{ffd6cea7-505e-4523-b034-8d0eb4c44f14}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\SharedLibrary">
+      <UniqueIdentifier>{16347c1e-9ba4-4f59-a88e-a4f1c2582d63}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Data\Index\DataOrder">
+      <UniqueIdentifier>{d64de20a-9615-4e94-af99-d624c909fb7b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Data\Index\Config">
+      <UniqueIdentifier>{9b8127fe-63ab-405b-9363-09d6888cf241}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Data\Map\Hash">
+      <UniqueIdentifier>{5d5ae834-f64f-4dee-bdc5-936a6ce72bb1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Math\Number">
+      <UniqueIdentifier>{5506b460-e841-4cac-8bf8-5aadbace5f17}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Text\XML">
+      <UniqueIdentifier>{2322e04f-4670-4b39-97f1-12374b647400}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Text\JSON">
+      <UniqueIdentifier>{97286bdc-e298-45e1-9b20-2dcb670eac35}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Text\YAML">
+      <UniqueIdentifier>{bb1834e6-a380-421b-ac5c-1aa2d619a60c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Text\Encoding">
+      <UniqueIdentifier>{72482eb3-9238-436e-a981-fdd1a7892039}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Database\Codabase">
+      <UniqueIdentifier>{226491e5-4642-4816-b0f4-dc08341e6499}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Sequence">
+      <UniqueIdentifier>{3e2d0f89-3ace-4363-a058-720d8fbf549b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Sort">
+      <UniqueIdentifier>{3e88bc64-f3d5-40cc-b894-c1bc8860a81a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\TestLib">
+      <UniqueIdentifier>{bd209c74-d550-4cb4-855d-95953f4e13a7}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestBankMallocator.cpp">
-      <Filter>Source\Memory\FreeList</Filter>
+      <Filter>Source\Memory\Mallocator</Filter>
     </ClCompile>
     <ClCompile Include="TestBaseLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="TestSorting.cpp">
-      <Filter>Source\Data</Filter>
+      <Filter>Source\Sort</Filter>
     </ClCompile>
     <ClCompile Include="TestDenseArrayTemplate.cpp">
       <Filter>Source\Data\Array\Tree</Filter>
@@ -256,37 +319,37 @@
       <Filter>Source\Data\Array\Tree</Filter>
     </ClCompile>
     <ClCompile Include="TestRedBlackTree.cpp">
-      <Filter>Source\Data\Array\Tree</Filter>
+      <Filter>Source\Data\Tree</Filter>
     </ClCompile>
     <ClCompile Include="TestUndoStack.cpp">
-      <Filter>Source\Data\Array\Tree</Filter>
+      <Filter>Source\Text\Editor</Filter>
     </ClCompile>
     <ClCompile Include="TestTextUndo.cpp">
-      <Filter>Source\Data\Array\Tree</Filter>
+      <Filter>Source\Text\Editor</Filter>
     </ClCompile>
     <ClCompile Include="TestTextDocument.cpp">
-      <Filter>Source\Data\Array\Tree</Filter>
+      <Filter>Source\Text\Editor</Filter>
     </ClCompile>
     <ClCompile Include="TestTextEditing.cpp">
-      <Filter>Source\Data\Array\Tree</Filter>
+      <Filter>Source\Text\Editor</Filter>
     </ClCompile>
     <ClCompile Include="TestTextNavigation.cpp">
-      <Filter>Source\Data\Array\Tree</Filter>
+      <Filter>Source\Text\Editor</Filter>
     </ClCompile>
     <ClCompile Include="TestNameMatcher.cpp">
-      <Filter>Source\Data\Array\Tree</Filter>
+      <Filter>Source\Text</Filter>
     </ClCompile>
     <ClCompile Include="TestRegex.cpp">
-      <Filter>Source\Data\Array\Tree</Filter>
+      <Filter>Source\Text</Filter>
     </ClCompile>
     <ClCompile Include="TestTextSearch.cpp">
-      <Filter>Source\Data\Array\Tree</Filter>
+      <Filter>Source\Text</Filter>
     </ClCompile>
     <ClCompile Include="TestLine.cpp">
-      <Filter>Source\Data\Geometric\Vec2</Filter>
+      <Filter>Source\Data\Geometric\Line</Filter>
     </ClCompile>
     <ClCompile Include="TestAssert.cpp">
-      <Filter>Source\Data\String</Filter>
+      <Filter>Source\TestLib</Filter>
     </ClCompile>
     <ClCompile Include="TestStringHelper.cpp">
       <Filter>Source\Data\String</Filter>
@@ -295,31 +358,31 @@
       <Filter>Source\Data\Time</Filter>
     </ClCompile>
     <ClCompile Include="TestBufferedFile.cpp">
-      <Filter>Source\File</Filter>
+      <Filter>Source\File\Chains</Filter>
     </ClCompile>
     <ClCompile Include="TestDiskFile.cpp">
-      <Filter>Source\File</Filter>
+      <Filter>Source\File\Chains</Filter>
     </ClCompile>
     <ClCompile Include="TestFileFinder.cpp">
       <Filter>Source\File</Filter>
     </ClCompile>
     <ClCompile Include="TestFileUtil.cpp">
-      <Filter>Source\File</Filter>
+      <Filter>Source\File\Utils</Filter>
     </ClCompile>
     <ClCompile Include="TestDirectoryWatcher.cpp">
-      <Filter>Source\File</Filter>
+      <Filter>Source\File\Watcher</Filter>
     </ClCompile>
     <ClCompile Include="TestTextFile.cpp">
-      <Filter>Source\File</Filter>
+      <Filter>Source\File\Text</Filter>
     </ClCompile>
     <ClCompile Include="TestIntelHex.cpp">
-      <Filter>Source\File</Filter>
+      <Filter>Source\File\Text</Filter>
     </ClCompile>
     <ClCompile Include="TestMD5File.cpp">
-      <Filter>Source\File</Filter>
+      <Filter>Source\File\MD5</Filter>
     </ClCompile>
     <ClCompile Include="TestMemoryFile.cpp">
-      <Filter>Source\File</Filter>
+      <Filter>Source\File\Chains</Filter>
     </ClCompile>
     <ClCompile Include="TestChunkFile.cpp">
       <Filter>Source\File\Chunk</Filter>
@@ -337,7 +400,7 @@
       <Filter>Source\File\CSV</Filter>
     </ClCompile>
     <ClCompile Include="TestFreeList.cpp">
-      <Filter>Source\Memory\FreeList</Filter>
+      <Filter>Source\Memory\Freelist</Filter>
     </ClCompile>
     <ClCompile Include="TestMemoryCache.cpp">
       <Filter>Source\Memory\Cache</Filter>
@@ -388,22 +451,22 @@
       <Filter>Source\Memory\ScratchPad</Filter>
     </ClCompile>
     <ClCompile Include="TestFreeListAllocator.cpp">
-      <Filter>Source\Memory\FreeList</Filter>
+      <Filter>Source\Memory\Freelist</Filter>
     </ClCompile>
     <ClCompile Include="TestTrueMallocator.cpp">
-      <Filter>Source\Memory\FreeList</Filter>
+      <Filter>Source\Memory\Mallocator</Filter>
     </ClCompile>
     <ClCompile Include="TestThreadMallocator.cpp">
-      <Filter>Source\Memory\FreeList</Filter>
+      <Filter>Source\Memory\Mallocator</Filter>
     </ClCompile>
     <ClCompile Include="TestThreadMallocatorSpeed.cpp">
-      <Filter>Source\Memory\FreeList</Filter>
+      <Filter>Source\Memory\Mallocator</Filter>
     </ClCompile>
     <ClCompile Include="TestTrackingAllocator.cpp">
       <Filter>Source\Memory\Manager</Filter>
     </ClCompile>
     <ClCompile Include="TestReuseAllocator.cpp">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\Allocator</Filter>
     </ClCompile>
     <ClCompile Include="TestTemporaryMemory.cpp">
       <Filter>Source\Memory\Temporary</Filter>
@@ -424,13 +487,13 @@
       <Filter>Source\Data\Index</Filter>
     </ClCompile>
     <ClCompile Include="TestTextParser.cpp">
-      <Filter>Source\Text</Filter>
+      <Filter>Source\Text\Parser</Filter>
     </ClCompile>
     <ClCompile Include="TestTypeParser.cpp">
-      <Filter>Source\Text</Filter>
+      <Filter>Source\Data\Types\Parser</Filter>
     </ClCompile>
     <ClCompile Include="TestListCharsMinimal.cpp">
-      <Filter>Source\Data\List\Minimal\Specific</Filter>
+      <Filter>Source\Data\List\Minimal\Typed</Filter>
     </ClCompile>
     <ClCompile Include="TestCSVFileImmutable.cpp">
       <Filter>Source\File\CSV</Filter>
@@ -460,13 +523,13 @@
       <Filter>Source\Data\Array</Filter>
     </ClCompile>
     <ClCompile Include="TestArrayInt.cpp">
-      <Filter>Source\Data\Array\Primitive</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClCompile>
     <ClCompile Include="TestArrayLong.cpp">
-      <Filter>Source\Data\Array\Primitive</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClCompile>
     <ClCompile Include="TestArrayInt2D.cpp">
-      <Filter>Source\Data\Array\Basic\Specific</Filter>
+      <Filter>Source\Data\Array\Basic\Typed</Filter>
     </ClCompile>
     <ClCompile Include="TestArrayTemplatePrimitive.cpp">
       <Filter>Source\Data\Array\Primitive</Filter>
@@ -475,7 +538,7 @@
       <Filter>Source\Data\Array\Basic</Filter>
     </ClCompile>
     <ClCompile Include="TestArrayVoidPtr.cpp">
-      <Filter>Source\Data\Array\Basic\Specific</Filter>
+      <Filter>Source\Data\Array\Basic\Typed</Filter>
     </ClCompile>
     <ClCompile Include="TestArrayBit.cpp">
       <Filter>Source\Data\Array\Bit</Filter>
@@ -508,31 +571,31 @@
       <Filter>Source\Data\LinkedList</Filter>
     </ClCompile>
     <ClCompile Include="TestMutex.cpp">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\Thread\Synchronisation</Filter>
     </ClCompile>
     <ClCompile Include="TestSpinLock.cpp">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\Thread\Synchronisation</Filter>
     </ClCompile>
     <ClCompile Include="TestSharedMutex.cpp">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\Thread\Synchronisation</Filter>
     </ClCompile>
     <ClCompile Include="TestRecursiveLock.cpp">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\Thread\Synchronisation</Filter>
     </ClCompile>
     <ClCompile Include="TestSharedLibrary.cpp">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\SharedLibrary</Filter>
     </ClCompile>
     <ClCompile Include="TestIndexTreeMemory.cpp">
       <Filter>Source\Data\Index</Filter>
     </ClCompile>
     <ClCompile Include="TestIndexTreeDataOrderer.cpp">
-      <Filter>Source\Data\Index</Filter>
+      <Filter>Source\Data\Index\DataOrder</Filter>
     </ClCompile>
     <ClCompile Include="TestCharsHelper.cpp">
       <Filter>Source\Data\String</Filter>
     </ClCompile>
     <ClCompile Include="TestIndexTreeConfig.cpp">
-      <Filter>Source\Data\Index</Filter>
+      <Filter>Source\Data\Index\Config</Filter>
     </ClCompile>
     <ClCompile Include="TestMemoryQueue.cpp">
       <Filter>Source\Memory\Cache</Filter>
@@ -550,22 +613,22 @@
       <Filter>Source\Data\Map\Map</Filter>
     </ClCompile>
     <ClCompile Include="TestHashMap.cpp">
-      <Filter>Source\Data\Map\Map</Filter>
+      <Filter>Source\Data\Map\Hash</Filter>
     </ClCompile>
     <ClCompile Include="TestQueue.cpp">
-      <Filter>Source\Data\Map\Map</Filter>
+      <Filter>Source\Data\Array\Basic</Filter>
     </ClCompile>
     <ClCompile Include="TestUnionFind.cpp">
-      <Filter>Source\Data\Map\Map</Filter>
+      <Filter>Source\Data\Set</Filter>
     </ClCompile>
     <ClCompile Include="TestWorkProgress.cpp">
       <Filter>Source\Thread</Filter>
     </ClCompile>
     <ClCompile Include="TestBinaryHeap.cpp">
-      <Filter>Source\Data\Map\Map</Filter>
+      <Filter>Source\Data\Array\Basic</Filter>
     </ClCompile>
     <ClCompile Include="TestArrayGrowFails.cpp">
-      <Filter>Source\Data\Map\Map</Filter>
+      <Filter>Source\Data\Array\Basic</Filter>
     </ClCompile>
     <ClCompile Include="TestMapBlock.cpp">
       <Filter>Source\Data\Map\Map</Filter>
@@ -592,7 +655,7 @@
       <Filter>Source\Math\Primitive</Filter>
     </ClCompile>
     <ClCompile Include="TestNumbers.cpp">
-      <Filter>Source\Math\Numbers</Filter>
+      <Filter>Source\Math\Primitive</Filter>
     </ClCompile>
     <ClCompile Include="TestFloatHelper.cpp">
       <Filter>Source\Math\Primitive</Filter>
@@ -613,7 +676,7 @@
       <Filter>Source\Text</Filter>
     </ClCompile>
     <ClCompile Include="TestTextPosition.cpp">
-      <Filter>Source\Text</Filter>
+      <Filter>Source\Text\Parser</Filter>
     </ClCompile>
     <ClCompile Include="TestArrayTemplateEmbeddedPtr.cpp">
       <Filter>Source\Data\Array\Embedded</Filter>
@@ -649,10 +712,10 @@
       <Filter>Source\Function</Filter>
     </ClCompile>
     <ClCompile Include="TestNumber.cpp">
-      <Filter>Source\Math</Filter>
+      <Filter>Source\Math\Number</Filter>
     </ClCompile>
     <ClCompile Include="TestXMLParser.cpp">
-      <Filter>Source\Text</Filter>
+      <Filter>Source\Text\XML</Filter>
     </ClCompile>
     <ClCompile Include="TestFiles.cpp">
       <Filter>Source\File\Files</Filter>
@@ -661,7 +724,7 @@
       <Filter>Source\File\Log</Filter>
     </ClCompile>
     <ClCompile Include="TestPackFilesPacker.cpp">
-      <Filter>Source\File\Files</Filter>
+      <Filter>Source\File\Pack</Filter>
     </ClCompile>
     <ClCompile Include="TestPropertiesFile.cpp">
       <Filter>Source\File\Properties</Filter>
@@ -709,7 +772,7 @@
       <Filter>Source\File\Indexed\Named</Filter>
     </ClCompile>
     <ClCompile Include="TestIndexTreeFileDataOrderer.cpp">
-      <Filter>Source\File\Indexed\Index\DataOrderer</Filter>
+      <Filter>Source\File\Indexed\Index</Filter>
     </ClCompile>
     <ClCompile Include="TestIndexTreeFileIterator.cpp">
       <Filter>Source\File\Indexed\Index</Filter>
@@ -721,31 +784,31 @@
       <Filter>Source\File\Indexed\Index\Diagnostic</Filter>
     </ClCompile>
     <ClCompile Include="TestCodabase.cpp">
-      <Filter>Source\Database</Filter>
+      <Filter>Source\Database\Codabase</Filter>
     </ClCompile>
     <ClCompile Include="TestLayeredConnection.cpp">
-      <Filter>Source\Database</Filter>
+      <Filter>Source\Database\Codabase</Filter>
     </ClCompile>
     <ClCompile Include="TestWriteTransaction.cpp">
-      <Filter>Source\Database</Filter>
+      <Filter>Source\Database\Codabase</Filter>
     </ClCompile>
     <ClCompile Include="TestReadTransaction.cpp">
-      <Filter>Source\Database</Filter>
+      <Filter>Source\Database\Codabase</Filter>
     </ClCompile>
     <ClCompile Include="TestTransactionConcurrency.cpp">
-      <Filter>Source\Database</Filter>
+      <Filter>Source\Database\Codabase</Filter>
     </ClCompile>
     <ClCompile Include="TestTransactionHelper.cpp">
-      <Filter>Source\Database</Filter>
+      <Filter>Source\Database\Codabase</Filter>
     </ClCompile>
     <ClCompile Include="TestSequence.cpp">
-      <Filter>Source\File\Indexed\Sequence</Filter>
+      <Filter>Source\Sequence</Filter>
     </ClCompile>
     <ClCompile Include="TestCalculator.cpp">
       <Filter>Source\Calculator</Filter>
     </ClCompile>
     <ClCompile Include="TestFloatPrinter.cpp">
-      <Filter>Source\Math</Filter>
+      <Filter>Source\Math\Primitive</Filter>
     </ClCompile>
     <ClCompile Include="TestFat32.cpp">
       <Filter>Source\FileSystem\Fat32</Filter>
@@ -757,7 +820,7 @@
       <Filter>Source\FileSystem\Fat32</Filter>
     </ClCompile>
     <ClCompile Include="TestImageFileDrive.cpp">
-      <Filter>Source\FileSystem\Fat32</Filter>
+      <Filter>Source\FileSystem\Underlying</Filter>
     </ClCompile>
     <ClCompile Include="TestMemoryDrive.cpp">
       <Filter>Source\FileSystem\Underlying</Filter>
@@ -784,13 +847,13 @@
       <Filter>Source\Calculator</Filter>
     </ClCompile>
     <ClCompile Include="TestJSONParser.cpp">
-      <Filter>Source\Text</Filter>
+      <Filter>Source\Text\JSON</Filter>
     </ClCompile>
     <ClCompile Include="TestYAMLParser.cpp">
-      <Filter>Source\Text</Filter>
+      <Filter>Source\Text\YAML</Filter>
     </ClCompile>
     <ClCompile Include="TestBaseParser.cpp">
-      <Filter>Source\Text</Filter>
+      <Filter>Source\Text\Parser</Filter>
     </ClCompile>
     <ClCompile Include="TestMapStringIntAndPointer.cpp">
       <Filter>Source\Data\Map\Map\String</Filter>
@@ -799,37 +862,37 @@
       <Filter>Source\Data\String</Filter>
     </ClCompile>
     <ClCompile Include="TestUTF8.cpp">
-      <Filter>Source\Text</Filter>
+      <Filter>Source\Text\Encoding</Filter>
     </ClCompile>
     <ClCompile Include="TestIndexPtr.cpp">
       <Filter>Source\Data\Map\Index</Filter>
     </ClCompile>
     <ClCompile Include="TestUTF16.cpp">
-      <Filter>Source\Text</Filter>
+      <Filter>Source\Text\Encoding</Filter>
     </ClCompile>
     <ClCompile Include="TestUnicode.cpp">
-      <Filter>Source\Text</Filter>
+      <Filter>Source\Text\Encoding</Filter>
     </ClCompile>
     <ClCompile Include="TestUnicodeWriter.cpp">
-      <Filter>Source\Text</Filter>
+      <Filter>Source\Text\Encoding</Filter>
     </ClCompile>
     <ClCompile Include="TestFloat32Vec2.cpp">
-      <Filter>Source\Data\Geometric\Vec2</Filter>
+      <Filter>Source\Data\Geometric\Vector2</Filter>
     </ClCompile>
     <ClCompile Include="TestFloat64Vec2.cpp">
-      <Filter>Source\Data\Geometric\Vec2</Filter>
+      <Filter>Source\Data\Geometric\Vector2</Filter>
     </ClCompile>
     <ClCompile Include="TestInt16Vec2.cpp">
-      <Filter>Source\Data\Geometric\Vec2</Filter>
+      <Filter>Source\Data\Geometric\Vector2</Filter>
     </ClCompile>
     <ClCompile Include="TestInt32Vec2.cpp">
-      <Filter>Source\Data\Geometric\Vec2</Filter>
+      <Filter>Source\Data\Geometric\Vector2</Filter>
     </ClCompile>
     <ClCompile Include="TestInt64Vec2.cpp">
-      <Filter>Source\Data\Geometric\Vec2</Filter>
+      <Filter>Source\Data\Geometric\Vector2</Filter>
     </ClCompile>
     <ClCompile Include="TestIntVec2.cpp">
-      <Filter>Source\Data\Geometric\Vec2</Filter>
+      <Filter>Source\Data\Geometric\Vector2</Filter>
     </ClCompile>
     <ClCompile Include="TestFloat32Bounds.cpp">
       <Filter>Source\Data\Geometric</Filter>
@@ -850,40 +913,40 @@
       <Filter>Source\Data\Geometric</Filter>
     </ClCompile>
     <ClCompile Include="TestFloat32Vec3.cpp">
-      <Filter>Source\Data\Geometric\Vec3</Filter>
+      <Filter>Source\Data\Geometric\Vector3</Filter>
     </ClCompile>
     <ClCompile Include="TestFloat64Vec3.cpp">
-      <Filter>Source\Data\Geometric\Vec3</Filter>
+      <Filter>Source\Data\Geometric\Vector3</Filter>
     </ClCompile>
     <ClCompile Include="TestInt16Vec3.cpp">
-      <Filter>Source\Data\Geometric\Vec3</Filter>
+      <Filter>Source\Data\Geometric\Vector3</Filter>
     </ClCompile>
     <ClCompile Include="TestInt32Vec3.cpp">
-      <Filter>Source\Data\Geometric\Vec3</Filter>
+      <Filter>Source\Data\Geometric\Vector3</Filter>
     </ClCompile>
     <ClCompile Include="TestInt64Vec3.cpp">
-      <Filter>Source\Data\Geometric\Vec3</Filter>
+      <Filter>Source\Data\Geometric\Vector3</Filter>
     </ClCompile>
     <ClCompile Include="TestIntVec3.cpp">
-      <Filter>Source\Data\Geometric\Vec3</Filter>
+      <Filter>Source\Data\Geometric\Vector3</Filter>
     </ClCompile>
     <ClCompile Include="TestInt32Vec4.cpp">
-      <Filter>Source\Data\Geometric\Vec4</Filter>
+      <Filter>Source\Data\Geometric\Vector4</Filter>
     </ClCompile>
     <ClCompile Include="TestFloat32Vec4.cpp">
-      <Filter>Source\Data\Geometric\Vec4</Filter>
+      <Filter>Source\Data\Geometric\Vector4</Filter>
     </ClCompile>
     <ClCompile Include="TestFloat64Vec4.cpp">
-      <Filter>Source\Data\Geometric\Vec4</Filter>
+      <Filter>Source\Data\Geometric\Vector4</Filter>
     </ClCompile>
     <ClCompile Include="TestInt16Vec4.cpp">
-      <Filter>Source\Data\Geometric\Vec4</Filter>
+      <Filter>Source\Data\Geometric\Vector4</Filter>
     </ClCompile>
     <ClCompile Include="TestInt64Vec4.cpp">
-      <Filter>Source\Data\Geometric\Vec4</Filter>
+      <Filter>Source\Data\Geometric\Vector4</Filter>
     </ClCompile>
     <ClCompile Include="TestIntVec4.cpp">
-      <Filter>Source\Data\Geometric\Vec4</Filter>
+      <Filter>Source\Data\Geometric\Vector4</Filter>
     </ClCompile>
     <ClCompile Include="TestSetBlock.cpp">
       <Filter>Source\Data\Set</Filter>
@@ -892,7 +955,7 @@
       <Filter>Source\Data\Set</Filter>
     </ClCompile>
     <ClCompile Include="WordKey.cpp">
-      <Filter>Source\Data\Common</Filter>
+      <Filter>Source\Data\Map</Filter>
     </ClCompile>
     <ClCompile Include="TestCircularMemoryList.cpp">
       <Filter>Source\Memory\Cache</Filter>
@@ -910,7 +973,7 @@
       <Filter>Source\FileSystem\Fat32</Filter>
     </ClCompile>
     <ClCompile Include="TestFloat32Symmetric3x3.cpp">
-      <Filter>Source\FileSystem\Fat32</Filter>
+      <Filter>Source\Data\Geometric</Filter>
     </ClCompile>
     <ClCompile Include="TestFloat64SparseMatrix.cpp">
       <Filter>Source\Math</Filter>
@@ -936,7 +999,7 @@
       <Filter>Source\Constructor</Filter>
     </ClInclude>
     <ClInclude Include="TestTransactionHelper.h">
-      <Filter>Source\Database</Filter>
+      <Filter>Source\Database\Codabase</Filter>
     </ClInclude>
     <ClInclude Include="ConstructorCallTestClasses.h">
       <Filter>Source\Constructor</Filter>
@@ -972,7 +1035,7 @@
       <Filter>Source\Calculator</Filter>
     </ClInclude>
     <ClInclude Include="WordKey.h">
-      <Filter>Source\Data\Common</Filter>
+      <Filter>Source\Data\Map</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

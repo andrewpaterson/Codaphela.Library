@@ -85,9 +85,6 @@
     <Filter Include="Source\File\MD5">
       <UniqueIdentifier>{7af67dba-66d5-4cfb-9d2c-cd5dd56bafc8}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\File\Common">
-      <UniqueIdentifier>{cb53643c-0938-42e3-82da-a71da030ec72}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\File\Names">
       <UniqueIdentifier>{89f82f63-6d89-4f9d-ae67-393aa2773f77}</UniqueIdentifier>
     </Filter>
@@ -148,10 +145,10 @@
     <Filter Include="Source\Data\Array\Basic">
       <UniqueIdentifier>{c3884b9c-7a91-41df-adb9-7e7ec5507ca4}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Data\Array\Primitive\Specific">
+    <Filter Include="Source\Data\Array\Primitive\Typed">
       <UniqueIdentifier>{8e62ab87-bd86-4e0a-b616-b1ccdd605d85}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Data\Array\Basic\Specific">
+    <Filter Include="Source\Data\Array\Basic\Typed">
       <UniqueIdentifier>{83449a31-83b1-4279-b615-edc6e292db70}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Memory\Allocator">
@@ -187,7 +184,7 @@
     <Filter Include="Source\Data\List\Minimal">
       <UniqueIdentifier>{937b36a0-a2c9-43cd-96c2-3f4664ec0db2}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Data\List\Minimal\Specific">
+    <Filter Include="Source\Data\List\Minimal\Typed">
       <UniqueIdentifier>{40587235-3dae-4501-817f-2ac8ea9e6eaa}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Math\Primitive">
@@ -207,9 +204,6 @@
     </Filter>
     <Filter Include="Source\Data\Index\DataOrder">
       <UniqueIdentifier>{39b692d9-ae69-4184-8af8-ecac75dfa2c2}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Data\Types\Tree">
-      <UniqueIdentifier>{4cd9ae6e-01e1-4483-a044-dd7486b0ac0b}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Data\Index\Config">
       <UniqueIdentifier>{c1e708a4-821d-4ea7-b54d-59335c8299f2}</UniqueIdentifier>
@@ -265,10 +259,7 @@
     <Filter Include="Source\Text\Editor">
       <UniqueIdentifier>{9307b93b-595f-4a74-8b5a-cbb26416f201}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Windows">
-      <UniqueIdentifier>{c8232931-5910-4dcf-ac28-1ab6a236d3dd}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Windows\Socket">
+    <Filter Include="Source\Socket">
       <UniqueIdentifier>{41d9d9c5-db02-4c62-a8f1-07566756a01a}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Function">
@@ -367,9 +358,6 @@
     <Filter Include="Source\Calculator\Parser">
       <UniqueIdentifier>{c0389c4d-6f6f-405c-b014-feeb1af3fe74}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Error\Hex">
-      <UniqueIdentifier>{8b2ec7ed-be69-4b5d-9983-1f0a813f16e2}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Text\JSON">
       <UniqueIdentifier>{39a8feb6-cc80-47be-b816-8019d738d212}</UniqueIdentifier>
     </Filter>
@@ -400,10 +388,37 @@
     <Filter Include="Source\Memory\Debug">
       <UniqueIdentifier>{5d5b8e1d-fd39-4f7d-81c2-bd5ea4c4d465}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\SharedLibrary">
+      <UniqueIdentifier>{b26baacc-5103-4ed3-856d-bd807c668325}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Thread\Synchronisation">
+      <UniqueIdentifier>{fec4b88f-7604-49f9-a897-de4384a826fe}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\File\Watcher">
+      <UniqueIdentifier>{cb235908-ef3a-410c-ae55-719e93ae8d16}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Memory\System">
+      <UniqueIdentifier>{c451d814-13b8-427c-a75c-bd8d2641451b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Memory\Mallocator">
+      <UniqueIdentifier>{b9983aa4-2623-466b-a8eb-bdd8a5ea2892}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Data\Tree">
+      <UniqueIdentifier>{30256db0-50cd-4516-9282-4a663530a190}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Data\Map\Hash">
+      <UniqueIdentifier>{76ac8a31-38b2-4fb4-8033-356b385498e0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\File\Header">
+      <UniqueIdentifier>{14563600-e5a6-45b6-b517-ef0c7381470f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Timer">
+      <UniqueIdentifier>{4ed25c8f-fdc3-4b0b-9d68-6a4cb3e6af33}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="BankMallocator.h">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\Mallocator</Filter>
     </ClInclude>
     <ClInclude Include="DataMacro.h">
       <Filter>Source\Data</Filter>
@@ -415,7 +430,7 @@
       <Filter>Source\Data\Array\Tree</Filter>
     </ClInclude>
     <ClInclude Include="RedBlackTree.h">
-      <Filter>Source\Data\Array\Tree</Filter>
+      <Filter>Source\Data\Tree</Filter>
     </ClInclude>
     <ClInclude Include="Line.h">
       <Filter>Source\Data\Geometric\Line</Filter>
@@ -442,10 +457,10 @@
       <Filter>Source\Data\Geometric\Line</Filter>
     </ClInclude>
     <ClInclude Include="TreeBlock.h">
-      <Filter>Source\Data\Types\Tree</Filter>
+      <Filter>Source\Data\Tree</Filter>
     </ClInclude>
     <ClInclude Include="TreeTemplate.h">
-      <Filter>Source\Data\Types\Tree</Filter>
+      <Filter>Source\Data\Tree</Filter>
     </ClInclude>
     <ClInclude Include="Chars.h">
       <Filter>Source\Data\String</Filter>
@@ -592,10 +607,10 @@
       <Filter>Source\File\MD5</Filter>
     </ClInclude>
     <ClInclude Include="FileHeader.h">
-      <Filter>Source\File\Common</Filter>
+      <Filter>Source\File\Header</Filter>
     </ClInclude>
     <ClInclude Include="FileMode.h">
-      <Filter>Source\File\Common</Filter>
+      <Filter>Source\File\Basic</Filter>
     </ClInclude>
     <ClInclude Include="Filenames.h">
       <Filter>Source\File\Names</Filter>
@@ -697,13 +712,13 @@
       <Filter>Source\Data\Array\Bit</Filter>
     </ClInclude>
     <ClInclude Include="ArrayVoidPtr.h">
-      <Filter>Source\Data\Array\Basic\Specific</Filter>
+      <Filter>Source\Data\Array\Basic\Typed</Filter>
     </ClInclude>
     <ClInclude Include="ArrayIntAndPointer.h">
-      <Filter>Source\Data\Array\Basic\Specific</Filter>
+      <Filter>Source\Data\Array\Basic\Typed</Filter>
     </ClInclude>
     <ClInclude Include="ArrayInt2D.h">
-      <Filter>Source\Data\Array\Basic\Specific</Filter>
+      <Filter>Source\Data\Array\Basic\Typed</Filter>
     </ClInclude>
     <ClInclude Include="ArrayTemplate.h">
       <Filter>Source\Data\Array\Basic</Filter>
@@ -715,19 +730,19 @@
       <Filter>Source\Data\Array\Basic</Filter>
     </ClInclude>
     <ClInclude Include="ArrayInt64.h">
-      <Filter>Source\Data\Array\Primitive\Specific</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClInclude>
     <ClInclude Include="ArrayChar.h">
-      <Filter>Source\Data\Array\Primitive\Specific</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClInclude>
     <ClInclude Include="ArrayFloat64.h">
-      <Filter>Source\Data\Array\Primitive\Specific</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClInclude>
     <ClInclude Include="ArrayFloat32.h">
-      <Filter>Source\Data\Array\Primitive\Specific</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClInclude>
     <ClInclude Include="ArrayInt.h">
-      <Filter>Source\Data\Array\Primitive\Specific</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClInclude>
     <ClInclude Include="ArrayBlock.h">
       <Filter>Source\Data\Array\Basic</Filter>
@@ -736,28 +751,28 @@
       <Filter>Source\Data\LinkedList</Filter>
     </ClInclude>
     <ClInclude Include="Mutex.h">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\Thread\Synchronisation</Filter>
     </ClInclude>
     <ClInclude Include="KernalThreads_W65C816.h">
       <Filter>Source\Thread</Filter>
     </ClInclude>
     <ClInclude Include="SharedMutex.h">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\Thread\Synchronisation</Filter>
     </ClInclude>
     <ClInclude Include="ConditionVariable.h">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\Thread\Synchronisation</Filter>
     </ClInclude>
     <ClInclude Include="WorkProgress.h">
       <Filter>Source\Thread</Filter>
     </ClInclude>
     <ClInclude Include="SharedLibrary.h">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\SharedLibrary</Filter>
     </ClInclude>
     <ClInclude Include="NativeThread.h">
       <Filter>Source\Thread</Filter>
     </ClInclude>
     <ClInclude Include="DirectoryWatcher.h">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\File\Watcher</Filter>
     </ClInclude>
     <ClInclude Include="ThreadRole.h">
       <Filter>Source\Thread</Filter>
@@ -811,25 +826,25 @@
       <Filter>Source\Data\Array\Primitive</Filter>
     </ClInclude>
     <ClInclude Include="Mallocators.h">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\Mallocator</Filter>
     </ClInclude>
     <ClInclude Include="TrueMallocator.h">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\Mallocator</Filter>
     </ClInclude>
     <ClInclude Include="ThreadMallocator.h">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\Mallocator</Filter>
     </ClInclude>
     <ClInclude Include="Atomic.h">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Thread\Synchronisation</Filter>
     </ClInclude>
     <ClInclude Include="SpinLock.h">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Thread\Synchronisation</Filter>
     </ClInclude>
     <ClInclude Include="RecursiveLock.h">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Thread\Synchronisation</Filter>
     </ClInclude>
     <ClInclude Include="SystemMemory.h">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\System</Filter>
     </ClInclude>
     <ClInclude Include="PackFilePacker.h">
       <Filter>Source\File\Pack\Util</Filter>
@@ -904,22 +919,22 @@
       <Filter>Source\Text</Filter>
     </ClInclude>
     <ClInclude Include="UndoLog.h">
-      <Filter>Source\Data</Filter>
+      <Filter>Source\Text\Editor</Filter>
     </ClInclude>
     <ClInclude Include="UndoStack.h">
-      <Filter>Source\Data</Filter>
+      <Filter>Source\Text\Editor</Filter>
     </ClInclude>
     <ClInclude Include="TextDocument.h">
-      <Filter>Source\Data</Filter>
+      <Filter>Source\Text\Editor</Filter>
     </ClInclude>
     <ClInclude Include="TextEditing.h">
-      <Filter>Source\Data</Filter>
+      <Filter>Source\Text\Editor</Filter>
     </ClInclude>
     <ClInclude Include="TextNavigation.h">
-      <Filter>Source\Data</Filter>
+      <Filter>Source\Text\Editor</Filter>
     </ClInclude>
     <ClInclude Include="TextUndo.h">
-      <Filter>Source\Data</Filter>
+      <Filter>Source\Text\Editor</Filter>
     </ClInclude>
     <ClInclude Include="TypeParser.h">
       <Filter>Source\Data\Types\Parser</Filter>
@@ -937,13 +952,13 @@
       <Filter>Source\Data\Index</Filter>
     </ClInclude>
     <ClInclude Include="ArrayChars.h">
-      <Filter>Source\Data\Array\Basic\Specific</Filter>
+      <Filter>Source\Data\Array\Basic\Typed</Filter>
     </ClInclude>
     <ClInclude Include="ListTemplateMinimal.h">
       <Filter>Source\Data\List\Minimal</Filter>
     </ClInclude>
     <ClInclude Include="ListCharsMinimal.h">
-      <Filter>Source\Data\List\Minimal\Specific</Filter>
+      <Filter>Source\Data\List\Minimal\Typed</Filter>
     </ClInclude>
     <ClInclude Include="StackMemory.h">
       <Filter>Source\Memory\Temporary</Filter>
@@ -1111,34 +1126,34 @@
       <Filter>Source\Data\Map\Map</Filter>
     </ClInclude>
     <ClInclude Include="HashBlock.h">
-      <Filter>Source\Data\Map\Map</Filter>
+      <Filter>Source\Data\Map\Hash</Filter>
     </ClInclude>
     <ClInclude Include="UnionFind.h">
-      <Filter>Source\Data\Map\Map</Filter>
+      <Filter>Source\Data\Set</Filter>
     </ClInclude>
     <ClInclude Include="HashMapString.h">
-      <Filter>Source\Data\Map\Map</Filter>
+      <Filter>Source\Data\Map\Hash</Filter>
     </ClInclude>
     <ClInclude Include="HashSetString.h">
-      <Filter>Source\Data\Map\Map</Filter>
+      <Filter>Source\Data\Map\Hash</Filter>
     </ClInclude>
     <ClInclude Include="HashStringBase.h">
-      <Filter>Source\Data\Map\Map</Filter>
+      <Filter>Source\Data\Map\Hash</Filter>
     </ClInclude>
     <ClInclude Include="HashMapTemplate.h">
-      <Filter>Source\Data\Map\Map</Filter>
+      <Filter>Source\Data\Map\Hash</Filter>
     </ClInclude>
     <ClInclude Include="HashMapPrimitiveTemplate.h">
-      <Filter>Source\Data\Map\Map</Filter>
+      <Filter>Source\Data\Map\Hash</Filter>
     </ClInclude>
     <ClInclude Include="HashOf.h">
-      <Filter>Source\Data\Map\Map</Filter>
+      <Filter>Source\Data\Map\Hash</Filter>
     </ClInclude>
     <ClInclude Include="HashSetTemplate.h">
-      <Filter>Source\Data\Map\Map</Filter>
+      <Filter>Source\Data\Map\Hash</Filter>
     </ClInclude>
     <ClInclude Include="HashText.h">
-      <Filter>Source\Data\Map\Map</Filter>
+      <Filter>Source\Data\Map\Hash</Filter>
     </ClInclude>
     <ClInclude Include="MapHelper.h">
       <Filter>Source\Data\Map</Filter>
@@ -1330,25 +1345,25 @@
       <Filter>Source\Text\XML</Filter>
     </ClInclude>
     <ClInclude Include="Timer.h">
-      <Filter>Source\Windows</Filter>
+      <Filter>Source\Timer</Filter>
     </ClInclude>
     <ClInclude Include="ConnectSocket.h">
-      <Filter>Source\Windows\Socket</Filter>
+      <Filter>Source\Socket</Filter>
     </ClInclude>
     <ClInclude Include="ListenSocket.h">
-      <Filter>Source\Windows\Socket</Filter>
+      <Filter>Source\Socket</Filter>
     </ClInclude>
     <ClInclude Include="Socket.h">
-      <Filter>Source\Windows\Socket</Filter>
+      <Filter>Source\Socket</Filter>
     </ClInclude>
     <ClInclude Include="Socket_Linux.h">
-      <Filter>Source\Windows\Socket</Filter>
+      <Filter>Source\Socket</Filter>
     </ClInclude>
     <ClInclude Include="Files.h">
       <Filter>Source\File\Files</Filter>
     </ClInclude>
     <ClInclude Include="PackFileOffset.h">
-      <Filter>Source\File\Files</Filter>
+      <Filter>Source\File\Pack</Filter>
     </ClInclude>
     <ClInclude Include="IndexedDataDescriptor.h">
       <Filter>Source\File\Indexed\Descriptors</Filter>
@@ -1567,7 +1582,7 @@
       <Filter>Source\FileSystem\Fat32</Filter>
     </ClInclude>
     <ClInclude Include="ImageFileDrive.h">
-      <Filter>Source\FileSystem\Fat32</Filter>
+      <Filter>Source\FileSystem\Underlying</Filter>
     </ClInclude>
     <ClInclude Include="FatFormat.h">
       <Filter>Source\FileSystem\Fat32</Filter>
@@ -1660,7 +1675,7 @@
       <Filter>Source\Calculator</Filter>
     </ClInclude>
     <ClInclude Include="HexString.h">
-      <Filter>Source\Error\Hex</Filter>
+      <Filter>Source\Data\String</Filter>
     </ClInclude>
     <ClInclude Include="Refered.h">
       <Filter>Source\Constructor</Filter>
@@ -1702,7 +1717,7 @@
       <Filter>Source\Text\Parser</Filter>
     </ClInclude>
     <ClInclude Include="ArrayNameIntAndPointer.h">
-      <Filter>Source\Data\Array\Basic\Specific</Filter>
+      <Filter>Source\Data\Array\Basic\Typed</Filter>
     </ClInclude>
     <ClInclude Include="CharsImmutable.h">
       <Filter>Source\Data\String</Filter>
@@ -1729,25 +1744,25 @@
       <Filter>Source\Text\Encoding</Filter>
     </ClInclude>
     <ClInclude Include="ArrayUint16.h">
-      <Filter>Source\Data\Array\Primitive\Specific</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClInclude>
     <ClInclude Include="UnicodeReader.h">
       <Filter>Source\Text\Encoding</Filter>
     </ClInclude>
     <ClInclude Include="ArrayUint8.h">
-      <Filter>Source\Data\Array\Primitive\Specific</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClInclude>
     <ClInclude Include="ArrayUint32.h">
-      <Filter>Source\Data\Array\Primitive\Specific</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClInclude>
     <ClInclude Include="ArrayInt32.h">
-      <Filter>Source\Data\Array\Primitive\Specific</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClInclude>
     <ClInclude Include="ArrayUint.h">
-      <Filter>Source\Data\Array\Primitive\Specific</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClInclude>
     <ClInclude Include="ArraySize.h">
-      <Filter>Source\Data\Array\Primitive\Specific</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClInclude>
     <ClInclude Include="UnicodeWriter.h">
       <Filter>Source\Text\Encoding</Filter>
@@ -1861,7 +1876,7 @@
       <Filter>Source\Memory\Debug</Filter>
     </ClInclude>
     <ClInclude Include="Float32Symmetric3x3.h">
-      <Filter>Source\Memory\Debug</Filter>
+      <Filter>Source\Data\Geometric</Filter>
     </ClInclude>
     <ClInclude Include="Float64SparseMatrix.h">
       <Filter>Source\Math</Filter>
@@ -1875,10 +1890,10 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="BankMallocator.cpp">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\Mallocator</Filter>
     </ClCompile>
     <ClCompile Include="TreeBlock.cpp">
-      <Filter>Source\Data\Types\Tree</Filter>
+      <Filter>Source\Data\Tree</Filter>
     </ClCompile>
     <ClCompile Include="Chars.cpp">
       <Filter>Source\Data\String</Filter>
@@ -2028,7 +2043,7 @@
       <Filter>Source\File\MD5</Filter>
     </ClCompile>
     <ClCompile Include="FileHeader.cpp">
-      <Filter>Source\File\Common</Filter>
+      <Filter>Source\File\Header</Filter>
     </ClCompile>
     <ClCompile Include="FileNodeFileSystem.cpp">
       <Filter>Source\File\System</Filter>
@@ -2079,28 +2094,28 @@
       <Filter>Source\Memory\Manager</Filter>
     </ClCompile>
     <ClCompile Include="FileMode.cpp">
-      <Filter>Source\File\Common</Filter>
+      <Filter>Source\File\Basic</Filter>
     </ClCompile>
     <ClCompile Include="LogString.cpp">
       <Filter>Source\Error</Filter>
     </ClCompile>
     <ClCompile Include="ChunkStack.cpp">
-      <Filter>Source\File\Chunk\File</Filter>
+      <Filter>Source\File\Chunk</Filter>
     </ClCompile>
     <ClCompile Include="ArrayBit.cpp">
       <Filter>Source\Data\Array\Bit</Filter>
     </ClCompile>
     <ClCompile Include="ArrayIntAndPointer.cpp">
-      <Filter>Source\Data\Array\Basic\Specific</Filter>
+      <Filter>Source\Data\Array\Basic\Typed</Filter>
     </ClCompile>
     <ClCompile Include="ArrayInt2D.cpp">
-      <Filter>Source\Data\Array\Basic\Specific</Filter>
+      <Filter>Source\Data\Array\Basic\Typed</Filter>
     </ClCompile>
     <ClCompile Include="ArrayInt.cpp">
-      <Filter>Source\Data\Array\Primitive\Specific</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClCompile>
     <ClCompile Include="ArrayInt64.cpp">
-      <Filter>Source\Data\Array\Primitive\Specific</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClCompile>
     <ClCompile Include="ArrayBlock.cpp">
       <Filter>Source\Data\Array\Basic</Filter>
@@ -2109,52 +2124,52 @@
       <Filter>Source\Data\LinkedList</Filter>
     </ClCompile>
     <ClCompile Include="Mutex_Windows.cpp">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\Thread\Synchronisation</Filter>
     </ClCompile>
     <ClCompile Include="Mutex_Linux.cpp">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\Thread\Synchronisation</Filter>
     </ClCompile>
     <ClCompile Include="Mutex_65C64.cpp">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\Thread\Synchronisation</Filter>
     </ClCompile>
     <ClCompile Include="Mutex_W65C816.cpp">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\Thread\Synchronisation</Filter>
     </ClCompile>
     <ClCompile Include="SharedMutex_Windows.cpp">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\Thread\Synchronisation</Filter>
     </ClCompile>
     <ClCompile Include="SharedMutex_Linux.cpp">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\Thread\Synchronisation</Filter>
     </ClCompile>
     <ClCompile Include="SharedMutex_65C64.cpp">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\Thread\Synchronisation</Filter>
     </ClCompile>
     <ClCompile Include="SharedMutex_W65C816.cpp">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\Thread\Synchronisation</Filter>
     </ClCompile>
     <ClCompile Include="ConditionVariable_Windows.cpp">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\Thread\Synchronisation</Filter>
     </ClCompile>
     <ClCompile Include="WorkProgress.cpp">
       <Filter>Source\Thread</Filter>
     </ClCompile>
     <ClCompile Include="ConditionVariable_Linux.cpp">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\Thread\Synchronisation</Filter>
     </ClCompile>
     <ClCompile Include="ConditionVariable_65C64.cpp">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\Thread\Synchronisation</Filter>
     </ClCompile>
     <ClCompile Include="ConditionVariable_W65C816.cpp">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\Thread\Synchronisation</Filter>
     </ClCompile>
     <ClCompile Include="SharedLibrary_Windows.cpp">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\SharedLibrary</Filter>
     </ClCompile>
     <ClCompile Include="SharedLibrary_Linux.cpp">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\SharedLibrary</Filter>
     </ClCompile>
     <ClCompile Include="SharedLibrary_65C64.cpp">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\SharedLibrary</Filter>
     </ClCompile>
     <ClCompile Include="NativeThread.cpp">
       <Filter>Source\Thread</Filter>
@@ -2175,13 +2190,13 @@
       <Filter>Source\Thread</Filter>
     </ClCompile>
     <ClCompile Include="DirectoryWatcher.cpp">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\File\Watcher</Filter>
     </ClCompile>
     <ClCompile Include="DirectoryWatcher_Windows.cpp">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\File\Watcher</Filter>
     </ClCompile>
     <ClCompile Include="DirectoryWatcher_Linux.cpp">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\File\Watcher</Filter>
     </ClCompile>
     <ClCompile Include="SafeArrayBlock.cpp">
       <Filter>Source\Data\Array\Basic</Filter>
@@ -2229,22 +2244,22 @@
       <Filter>Source\Memory\Manager</Filter>
     </ClCompile>
     <ClCompile Include="Mallocators.cpp">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\Mallocator</Filter>
     </ClCompile>
     <ClCompile Include="TrueMallocator.cpp">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\Mallocator</Filter>
     </ClCompile>
     <ClCompile Include="ThreadMallocator.cpp">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\Mallocator</Filter>
     </ClCompile>
     <ClCompile Include="SpinLock.cpp">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Thread\Synchronisation</Filter>
     </ClCompile>
     <ClCompile Include="SystemMemory_Linux.cpp">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\System</Filter>
     </ClCompile>
     <ClCompile Include="SystemMemory_Windows.cpp">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\System</Filter>
     </ClCompile>
     <ClCompile Include="PackFilePacker.cpp">
       <Filter>Source\File\Pack\Util</Filter>
@@ -2253,7 +2268,7 @@
       <Filter>Source\Data\Array\Sorted</Filter>
     </ClCompile>
     <ClCompile Include="RedBlackTree.cpp">
-      <Filter>Source\Data\Array\Tree</Filter>
+      <Filter>Source\Data\Tree</Filter>
     </ClCompile>
     <ClCompile Include="Line.cpp">
       <Filter>Source\Data\Geometric\Line</Filter>
@@ -2337,22 +2352,22 @@
       <Filter>Source\Text</Filter>
     </ClCompile>
     <ClCompile Include="UndoLog.cpp">
-      <Filter>Source\Data</Filter>
+      <Filter>Source\Text\Editor</Filter>
     </ClCompile>
     <ClCompile Include="UndoStack.cpp">
-      <Filter>Source\Data</Filter>
+      <Filter>Source\Text\Editor</Filter>
     </ClCompile>
     <ClCompile Include="TextDocument.cpp">
-      <Filter>Source\Data</Filter>
+      <Filter>Source\Text\Editor</Filter>
     </ClCompile>
     <ClCompile Include="TextEditing.cpp">
-      <Filter>Source\Data</Filter>
+      <Filter>Source\Text\Editor</Filter>
     </ClCompile>
     <ClCompile Include="TextNavigation.cpp">
-      <Filter>Source\Data</Filter>
+      <Filter>Source\Text\Editor</Filter>
     </ClCompile>
     <ClCompile Include="TextUndo.cpp">
-      <Filter>Source\Data</Filter>
+      <Filter>Source\Text\Editor</Filter>
     </ClCompile>
     <ClCompile Include="TypeParser.cpp">
       <Filter>Source\Data\Types\Parser</Filter>
@@ -2370,10 +2385,10 @@
       <Filter>Source\Data\Index</Filter>
     </ClCompile>
     <ClCompile Include="ArrayChars.cpp">
-      <Filter>Source\Data\Array\Basic\Specific</Filter>
+      <Filter>Source\Data\Array\Basic\Typed</Filter>
     </ClCompile>
     <ClCompile Include="ListCharsMinimal.cpp">
-      <Filter>Source\Data\List\Minimal\Specific</Filter>
+      <Filter>Source\Data\List\Minimal\Typed</Filter>
     </ClCompile>
     <ClCompile Include="MemoryFreeListParams.cpp">
       <Filter>Source\Memory\Manager</Filter>
@@ -2502,10 +2517,10 @@
       <Filter>Source\Data\Map\Map</Filter>
     </ClCompile>
     <ClCompile Include="HashBlock.cpp">
-      <Filter>Source\Data\Map\Map</Filter>
+      <Filter>Source\Data\Map\Hash</Filter>
     </ClCompile>
     <ClCompile Include="UnionFind.cpp">
-      <Filter>Source\Data\Map\Map</Filter>
+      <Filter>Source\Data\Set</Filter>
     </ClCompile>
     <ClCompile Include="MapHelper.cpp">
       <Filter>Source\Data\Map</Filter>
@@ -2652,40 +2667,40 @@
       <Filter>Source\Text\XML</Filter>
     </ClCompile>
     <ClCompile Include="Timer.cpp">
-      <Filter>Source\Windows</Filter>
+      <Filter>Source\Timer</Filter>
     </ClCompile>
     <ClCompile Include="Timer_Windows.cpp">
-      <Filter>Source\Windows</Filter>
+      <Filter>Source\Timer</Filter>
     </ClCompile>
     <ClCompile Include="Timer_Linux.cpp">
-      <Filter>Source\Windows</Filter>
+      <Filter>Source\Timer</Filter>
     </ClCompile>
     <ClCompile Include="Timer_65C64.cpp">
-      <Filter>Source\Windows</Filter>
+      <Filter>Source\Timer</Filter>
     </ClCompile>
     <ClCompile Include="ConnectSocket_Windows.cpp">
-      <Filter>Source\Windows\Socket</Filter>
+      <Filter>Source\Socket</Filter>
     </ClCompile>
     <ClCompile Include="ConnectSocket_Linux.cpp">
-      <Filter>Source\Windows\Socket</Filter>
+      <Filter>Source\Socket</Filter>
     </ClCompile>
     <ClCompile Include="ListenSocket_Windows.cpp">
-      <Filter>Source\Windows\Socket</Filter>
+      <Filter>Source\Socket</Filter>
     </ClCompile>
     <ClCompile Include="ListenSocket_Linux.cpp">
-      <Filter>Source\Windows\Socket</Filter>
+      <Filter>Source\Socket</Filter>
     </ClCompile>
     <ClCompile Include="Socket_Windows.cpp">
-      <Filter>Source\Windows\Socket</Filter>
+      <Filter>Source\Socket</Filter>
     </ClCompile>
     <ClCompile Include="Socket_Linux.cpp">
-      <Filter>Source\Windows\Socket</Filter>
+      <Filter>Source\Socket</Filter>
     </ClCompile>
     <ClCompile Include="Files.cpp">
       <Filter>Source\File\Files</Filter>
     </ClCompile>
     <ClCompile Include="PackFileOffset.cpp">
-      <Filter>Source\File\Files</Filter>
+      <Filter>Source\File\Pack</Filter>
     </ClCompile>
     <ClCompile Include="IndexedDataDescriptor.cpp">
       <Filter>Source\File\Indexed\Descriptors</Filter>
@@ -2880,7 +2895,7 @@
       <Filter>Source\FileSystem\Fat32</Filter>
     </ClCompile>
     <ClCompile Include="ImageFileDrive.cpp">
-      <Filter>Source\FileSystem\Fat32</Filter>
+      <Filter>Source\FileSystem\Underlying</Filter>
     </ClCompile>
     <ClCompile Include="FatTime.cpp">
       <Filter>Source\FileSystem\Fat32</Filter>
@@ -2907,7 +2922,7 @@
       <Filter>Source\Memory\Manager</Filter>
     </ClCompile>
     <ClCompile Include="ArrayChar.cpp">
-      <Filter>Source\Data\Array\Primitive\Specific</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClCompile>
     <ClCompile Include="BinarySearch.cpp">
       <Filter>Source\Search</Filter>
@@ -2970,7 +2985,7 @@
       <Filter>Source\Calculator</Filter>
     </ClCompile>
     <ClCompile Include="HexString.cpp">
-      <Filter>Source\Error\Hex</Filter>
+      <Filter>Source\Data\String</Filter>
     </ClCompile>
     <ClCompile Include="Refered.cpp">
       <Filter>Source\Constructor</Filter>
@@ -3012,7 +3027,7 @@
       <Filter>Source\Text\Parser</Filter>
     </ClCompile>
     <ClCompile Include="ArrayNameIntAndPointer.cpp">
-      <Filter>Source\Data\Array\Basic\Specific</Filter>
+      <Filter>Source\Data\Array\Basic\Typed</Filter>
     </ClCompile>
     <ClCompile Include="CharsImmutable.cpp">
       <Filter>Source\Data\String</Filter>
@@ -3033,31 +3048,31 @@
       <Filter>Source\Text\Encoding</Filter>
     </ClCompile>
     <ClCompile Include="ArrayUint16.cpp">
-      <Filter>Source\Data\Array\Primitive\Specific</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClCompile>
     <ClCompile Include="UnicodeReader.cpp">
       <Filter>Source\Text\Encoding</Filter>
     </ClCompile>
     <ClCompile Include="ArrayUint8.cpp">
-      <Filter>Source\Data\Array\Primitive\Specific</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClCompile>
     <ClCompile Include="ArrayFloat32.cpp">
-      <Filter>Source\Data\Array\Primitive\Specific</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClCompile>
     <ClCompile Include="ArrayFloat64.cpp">
-      <Filter>Source\Data\Array\Primitive\Specific</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClCompile>
     <ClCompile Include="ArrayUint32.cpp">
-      <Filter>Source\Data\Array\Primitive\Specific</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClCompile>
     <ClCompile Include="ArrayInt32.cpp">
-      <Filter>Source\Data\Array\Primitive\Specific</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClCompile>
     <ClCompile Include="ArrayUint.cpp">
-      <Filter>Source\Data\Array\Primitive\Specific</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClCompile>
     <ClCompile Include="ArraySize.cpp">
-      <Filter>Source\Data\Array\Primitive\Specific</Filter>
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
     </ClCompile>
     <ClCompile Include="UnicodeWriter.cpp">
       <Filter>Source\Text\Encoding</Filter>
@@ -3162,7 +3177,7 @@
       <Filter>Source\Memory\Debug</Filter>
     </ClCompile>
     <ClCompile Include="Float32Symmetric3x3.cpp">
-      <Filter>Source\Memory\Debug</Filter>
+      <Filter>Source\Data\Geometric</Filter>
     </ClCompile>
     <ClCompile Include="Float64SparseMatrix.cpp">
       <Filter>Source\Math</Filter>
@@ -3447,7 +3462,7 @@
       <Filter>Source\File\Pack</Filter>
     </None>
     <None Include="PackFileOffset.md">
-      <Filter>Source\File\Files</Filter>
+      <Filter>Source\File\Pack</Filter>
     </None>
     <None Include="PackFilePacker.md">
       <Filter>Source\File\Pack\Util</Filter>
@@ -3462,7 +3477,7 @@
       <Filter>Source\File\XML</Filter>
     </None>
     <None Include="SharedLibrary.md">
-      <Filter>Source\Thread</Filter>
+      <Filter>Source\SharedLibrary</Filter>
     </None>
     <None Include="StdErrFile.md">
       <Filter>Source\File\Chains</Filter>
