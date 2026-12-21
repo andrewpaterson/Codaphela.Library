@@ -290,7 +290,8 @@ the code.
 The gutter can have a context menu of its own ([`CCodeEditor::SetGutterContextMenu`]), apart from the code's.  The
 gutter can't have the keys, so the right button there focusses the editor, whose [`CCodeEditor::GutterMenuAction`]
 gives the keys to the code and opens the menu; the caret stays where it is.  Whoever fills the menu asks which line
-it is for with [`CCodeEditor::FindPointerLine`] as it opens.
+it is for with [`CCodeEditor::FindPointerLine`] as it opens, and which column with [`CCodeEditor::FindPointerColumn`]:
+the IDE's menu on an annotation is Close Annotations, as IntelliJ IDEA's.
 
 An annotation's tool tip is the editor's own ([`CCodeEditor::GetToolTip`]): the tip of the annotation under the
 pointer, if any.  The tool tips wait for a new tip when the text changes as the pointer moves down the column, as

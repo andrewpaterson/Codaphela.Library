@@ -133,8 +133,8 @@ typedef CComponentValueEvent<CCodeEditor, SInt32Vec2>	CGutterIconClickEvent;
 //Clicking one calls the icon click event with its column and line.
 //
 //The gutter can have a context menu of its own (SetGutterContextMenu), apart from the code's, for the line the right
-//button was pressed on, as IntelliJ IDEA's has: whoever fills it asks which line that is (FindPointerLine) as it
-//opens.
+//button was pressed on, as IntelliJ IDEA's has: whoever fills it asks which line that is (FindPointerLine), and which
+//column (FindPointerColumn), as it opens.
 //
 //After the icon columns, before the marks, the gutter can have an annotation for each line (SetLineAnnotation), as
 //IntelliJ IDEA's Annotate with Git Blame shows each line's date and author: left aligned in a column as wide as the
@@ -198,6 +198,7 @@ public:
 	int32				GetGutterWidth(void);
 	void				SetGutterContextMenu(Ptr<CMenuContainer> pMenu);
 	bool				FindPointerLine(size* puiLine);
+	ECodeEditorGutterColumn	FindPointerColumn(size* puiLine);
 
 	bool				AddLineComponent(size uiLine, Ptr<CComponent> pComponent);
 	bool				RemoveLineComponent(Ptr<CComponent> pComponent);

@@ -277,6 +277,7 @@ void TestCodeEditorAnnotations(void)
 		int32						iTop;
 		int32						iLeft;
 		int64						iNow;
+		size						uiLine;
 
 		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 200, (char*)NULL);
 		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
@@ -335,12 +336,15 @@ void TestCodeEditorAnnotations(void)
 		//The tip of the line under the pointer, and none off the column or on a line without one.
 		szTip.Init();
 		pTestWindow->PointerMoved(iLeft + 3 * iCell, iTop + iLine / 2);
+		AssertInt(CEGC_Annotation, pEditor->FindPointerColumn(&uiLine));
+		AssertSize(0, uiLine);
 		AssertTrue(pEditor->GetToolTip(&szTip));
 		AssertString("abc123 Ann\nFirst", szTip.Text());
 		szTip.Clear();
 		pTestWindow->PointerMoved(iLeft + 3 * iCell, iTop + iLine + iLine / 2);
 		AssertFalse(pEditor->GetToolTip(&szTip));
 		pTestWindow->PointerMoved(iLeft + 17 * iCell, iTop + iLine / 2);
+		AssertInt(CEGC_Number, pEditor->FindPointerColumn(&uiLine));
 		AssertFalse(pEditor->GetToolTip(&szTip));
 
 		//Shown as a tool tip: moving to another line's waits for its own.

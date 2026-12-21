@@ -1719,10 +1719,22 @@ void CCodeEditor::GutterMenuAction(SComponentInputEvent* psEvent)
 //////////////////////////////////////////////////////////////////////////
 bool CCodeEditor::FindPointerLine(size* puiLine)
 {
+	return FindPointerColumn(puiLine) != CEGC_None;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The gutter's column under the window's pointer, and the line, from 0,
+// of its row.  CEGC_None if the pointer isn't over the gutter.
+//
+//////////////////////////////////////////////////////////////////////////
+ECodeEditorGutterColumn CCodeEditor::FindPointerColumn(size* puiLine)
+{
 	SInt32Vec2	sPointer;
 
 	sPointer = mpWindow->GetFocus()->GetPointer();
-	return FindGutterColumn(sPointer.x - GetPosition().x, sPointer.y - GetPosition().y, puiLine) != CEGC_None;
+	return FindGutterColumn(sPointer.x - GetPosition().x, sPointer.y - GetPosition().y, puiLine);
 }
 size CCodeEditor::NumLineComponents(void) { return maLineComponents.NumElements(); }
 Ptr<CComponent> CCodeEditor::GetLineComponent(size uiIndex) { return maLineComponents.Get(uiIndex); }
@@ -1878,8 +1890,7 @@ void CCodeEditor::DrawAnnotations(void)
 //////////////////////////////////////////////////////////////////////////
 bool CCodeEditor::GetToolTip(CChars* pszDest)
 {
-	SInt32Vec2	sPointer;
-	size		uiLine;
+	size	uiLine;
 
 	if (CContainer::GetToolTip(pszDest))
 	{
@@ -1889,8 +1900,7 @@ bool CCodeEditor::GetToolTip(CChars* pszDest)
 	{
 		return false;
 	}
-	sPointer = mpWindow->GetFocus()->GetPointer();
-	if (FindGutterColumn(sPointer.x - GetPosition().x, sPointer.y - GetPosition().y, &uiLine) != CEGC_Annotation)
+	if (FindPointerColumn(&uiLine) != CEGC_Annotation)
 	{
 		return false;
 	}
