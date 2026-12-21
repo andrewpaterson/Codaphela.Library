@@ -111,7 +111,7 @@ public:
 	virtual const char*	GetAssemblyUnitSuffix(void);	//What that unit is called after X: "W65C816.asm".
 	virtual const char**	GetLibc65Units(void);			//Libc65's units for the target, ended by NULL, or NULL for none.
 	virtual const char**	GetRuntimeUnits(bool bMathTables);	//The back end's runtime routines' units in Libc65, or NULL.
-	virtual const char**	GetMathTableUnits(void);		//The maths tables' units in Libc65/MathTbls, or NULL.
+	virtual const char**	GetMathTableUnits(void);		//The maths tables' units in Libc65/MathTables, or NULL.
 	virtual int			GetStubOpcode(void);			//The one byte a missing label's stub is, or -1 for the linker's own.
 	virtual const char*	GetRuntimePrefix(void);			//What the names of the runtime routines that must be linked start with, or NULL.
 };

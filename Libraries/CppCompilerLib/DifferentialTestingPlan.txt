@@ -342,7 +342,7 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
     With question 43's 20 s test (HCP65 2d2bcd27), g-cpp-98328 reduced from 732 lines to 28 in its hour, the nested
     conversions and comparisons round a constexpr call that finding 44 is (2026-12-16/s43): e is met.
 14. Room on the W65C816 for the bigger programs (question 42; planned and built 2026-12-16).  A W65C816 program in
-    the simulator links Garth Wilson's maths tables into itself (CPP65Builder's AddRuntime, Libc65/MathTbls):
+    the simulator links Garth Wilson's maths tables into itself (CPP65Builder's AddRuntime, Libc65/MathTables):
     MathMult, 128 KB, and MathInvert's upper half, 128 KB, 256 KB of the 448 KB between CPP65_PROGRAM_ADDRESS
     (0x10000) and the heap (CPP65_HEAP_ADDRESS, 0x80000).  On the HCP65 a program doesn't carry them: the kernal
     maps them into every process at 0xFB0000 and 0xFD0000 (UserLib's UserMathTables.asm).  So the 2026-12-15 night
@@ -358,7 +358,7 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
        measured yet: how many fit is this count).
     c. A function bigger than a bank ("Code is bigger than a bank", 4 of Csmith's that night) is the W65C816's own
        limit (a function's code is in one bank) and stays counted as too big.
-    Built 2026-12-16, HCP65 6e84bb92: Libc65/MathTbls/MathTablesLoaded.asm gives MathMult 0x100000 and
+    Built 2026-12-16, HCP65 6e84bb92: Libc65/MathTables/MathTablesLoaded.asm gives MathMult 0x100000 and
     MathInvertHigh 0x120000, banks 0x10 to 0x13 above the heap; the W65C816's stack is in bank 0, below 0xEFFF
     (CCPPTargetW65C816::GetStackTop: CPP65_STACK_TOP is the 65C64's), so nothing else uses them.  The runner reads
     MULT.HEX and INVERT.HEX's upper half into memory there (DifferentialLoadTable), refusing the program if it
@@ -760,7 +760,7 @@ Status
     test's folder (2.2 MB) is deleted at the end.  An 8 hour night at this rate is about 250,000 programs and
     40,000 on the targets, a few MB of results; the snapshot and its build (step 9) are most of the disk.
   - The W65C816's size (CAsm65Output::NumBytes, step 1's open point) counts Garth Wilson's maths tables
-    (Libc65/MathTbls: MathMult.asm, 128 KB, and MathInvert.asm) when linked: a program's own size is the difference
+    (Libc65/MathTables: MathMult.asm, 128 KB, and MathInvert.asm) when linked: a program's own size is the difference
     from a program that links them, so sizes are compared within a target only.
 2026-12-08: I asked: "Build step 6.  Clean up and commit as you build.  Keep a list of questions for me as
   necessary."  Built: Tests/TestCppCompilerLib/Differential/reduce.py (README.md says how to run it), with

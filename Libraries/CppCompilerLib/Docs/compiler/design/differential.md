@@ -111,7 +111,7 @@ statement, its numbers and its names' numbers left out.  44 programs of one tria
 |---|---|---|
 | a | The program's: undefined or implementation-defined behaviour Csmith let through | The host compilers or the sanitizers disagree, or the program depends on the width of `int` or on signed narrowing. |
 | b | gcc's | gcc `-O0` and `-O2`, or gcc and clang, disagree on a defined program. |
-| c | Nobody's: the program doesn't fit | It needs more memory, stack or code than a processor has: more than a W65C816 bank of code in one function, or code and data past the 448 KB below Libc65's heap.  The W65C816's maths tables, 256 KB, aren't counted: the runner loads them outside the program, as the HCP65's kernal does (`Libc65/MathTbls/MathTablesLoaded.asm`). |
+| c | Nobody's: the program doesn't fit | It needs more memory, stack or code than a processor has: more than a W65C816 bank of code in one function, or code and data past the 448 KB below Libc65's heap.  The W65C816's maths tables, 256 KB, aren't counted: the runner loads them outside the program, as the HCP65's kernal does (`Libc65/MathTables/MathTablesLoaded.asm`). |
 | d | This compiler's | None of the above.  Triage then rebuilds the program with passes switched off (the optimiser, inlining, tail calls, stack arguments) to say which part of the compiler it is in. |
 
 Only the runner loads the W65C816's maths tables outside the program; the 65 suites' programs still link them in.
