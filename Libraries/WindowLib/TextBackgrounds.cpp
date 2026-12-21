@@ -46,10 +46,11 @@ void CTextBackgrounds::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A background added over those before it: for a range uiStart to uiEnd
-// are bytes, for lines they are lines, for a boundary both are its line.
+// are bytes, drawn as eShape; for lines they are lines, for a boundary
+// both are its line.
 //
 //////////////////////////////////////////////////////////////////////////
-void CTextBackgrounds::Add(ETextAreaBackground eType, size uiStart, size uiEnd, int32 iThickness, ARGB32 sColour)
+void CTextBackgrounds::Add(ETextAreaBackground eType, size uiStart, size uiEnd, int32 iThickness, ARGB32 sColour, ETextAreaShape eShape)
 {
 	STextAreaBackground*	psBackground;
 
@@ -59,6 +60,7 @@ void CTextBackgrounds::Add(ETextAreaBackground eType, size uiStart, size uiEnd, 
 	psBackground->uiEnd = uiEnd;
 	psBackground->iThickness = iThickness;
 	psBackground->sColour = sColour;
+	psBackground->eShape = eShape;
 }
 
 

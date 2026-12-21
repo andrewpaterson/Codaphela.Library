@@ -48,6 +48,7 @@ public:
 protected:
 	void	AddLines(Ptr<CGeometryMap> pMap, STextAreaBackground* psBackground, int32 iWidth);
 	void	AddBoundary(Ptr<CGeometryMap> pMap, STextAreaBackground* psBackground, int32 iWidth);
+	void	AddShape(Ptr<CGeometryMap> pMap, STextAreaBackground* psBackground);
 };
 
 

@@ -409,6 +409,32 @@ bool CTextArea::AddBackground(size uiStart, size uiEnd, ARGB32 sColour)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A circle, a diamond or an arrow (eShape) under bytes uiStart to uiEnd of the UTF8
+// text, in the box of their first row: filled if iThickness is 0, else an
+// outline that thick.  It moves with the text as a range background does.
+// False if the range isn't in the text or the thickness is less than 0;
+// an empty range is ignored.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTextArea::AddBackgroundShape(size uiStart, size uiEnd, ETextAreaShape eShape, int32 iThickness, ARGB32 sColour)
+{
+	if ((uiStart > uiEnd) || (uiEnd > mcDocument.Length()) || (iThickness < 0))
+	{
+		return false;
+	}
+	if (uiStart == uiEnd)
+	{
+		return true;
+	}
+
+	mcBackgrounds.Add(TAB_Range, uiStart, uiEnd, iThickness, sColour, eShape);
+	BackgroundsChanged();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Colours lines uiStartLine to uiEndLine across the text area's whole
 // width, not the gaps below them.  False if they aren't lines of the text;
 // no lines are ignored.

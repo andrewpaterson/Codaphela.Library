@@ -60,9 +60,16 @@ void CTextAreaShapes::AddBackgrounds(Ptr<CGeometryMap> pMap, CTextBackgrounds* p
 		psBackground = pcBackgrounds->Get(i);
 		if (psBackground->eType == TAB_Range)
 		{
-			if (mpcLayout->HasRows())
+			if (!mpcLayout->HasRows())
+			{
+			}
+			else if (psBackground->eShape == TAS_Rectangle)
 			{
 				AddRange(pMap, psBackground->uiStart, psBackground->uiEnd, psBackground->sColour);
+			}
+			else
+			{
+				AddShape(pMap, psBackground);
 			}
 		}
 		else if (psBackground->eType == TAB_Lines)
@@ -174,6 +181,87 @@ void CTextAreaShapes::AddBoundary(Ptr<CGeometryMap> pMap, STextAreaBackground* p
 		y = 0;
 	}
 	pMap->AddRectangle(0, y, iWidth, psBackground->iThickness, psBackground->sColour);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A range background drawn as a circle, a diamond or an arrow: centred in the box
+// of its first row, as wide as the box is wide or high, whichever is
+// less, less a pixel so neighbours don't touch.  Filled, or an outline
+// iThickness thick inside that size.  The text must have rows.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextAreaShapes::AddShape(Ptr<CGeometryMap> pMap, STextAreaBackground* psBackground)
+{
+	size				uiRow;
+	STextLayoutLine*	psLine;
+	int32				iLeft;
+	int32				iRight;
+	float64				fRadius;
+	float64				fInset;
+	float64				x;
+	float64				y;
+	SFloat64Vec2		asPoints[7];
+	size				uiPoints;
+
+	uiRow = mpcLayout->FindRow(psBackground->uiStart, false);
+	psLine = mpcLayout->GetLayoutLine(uiRow);
+	iLeft = mpcLayout->GetPositionX(psBackground->uiStart, false);
+	iRight = (mpcLayout->FindRow(psBackground->uiEnd, true) == uiRow) ? mpcLayout->GetPositionX(psBackground->uiEnd, true) : mpcLayout->GetRowRight(uiRow);
+	fRadius = (((iRight - iLeft) < psLine->iHeight) ? (iRight - iLeft) : psLine->iHeight) / 2.0 - 0.5;
+	if (fRadius <= 0)
+	{
+		return;
+	}
+	x = (iLeft + iRight) / 2.0;
+	y = psLine->iTop + psLine->iHeight / 2.0;
+
+	if (psBackground->eShape == TAS_Circle)
+	{
+		if (psBackground->iThickness == 0)
+		{
+			pMap->AddFilledCircle(x, y, fRadius, psBackground->sColour);
+		}
+		else
+		{
+			pMap->AddCircle(x, y, fRadius - psBackground->iThickness / 2.0, psBackground->iThickness, psBackground->sColour);
+		}
+		return;
+	}
+
+	//An outline is centred on the edges, so it is brought in to keep it inside the size: by half its thickness across
+	//an edge, which is that times the square root of two along a diamond's diagonals.
+	fInset = (psBackground->iThickness == 0) ? 0 : psBackground->iThickness * 0.70710678;
+	if (psBackground->eShape == TAS_Diamond)
+	{
+		asPoints[0].Init(x, y - fRadius + fInset);
+		asPoints[1].Init(x + fRadius - fInset, y);
+		asPoints[2].Init(x, y + fRadius - fInset);
+		asPoints[3].Init(x - fRadius + fInset, y);
+		uiPoints = 4;
+	}
+	else
+	{
+		//A shaft half as high as the head, the head from just right of the middle to the right.
+		fRadius -= fInset;
+		asPoints[0].Init(x - fRadius, y - fRadius * 0.35);
+		asPoints[1].Init(x + fRadius * 0.05, y - fRadius * 0.35);
+		asPoints[2].Init(x + fRadius * 0.05, y - fRadius * 0.8);
+		asPoints[3].Init(x + fRadius, y);
+		asPoints[4].Init(x + fRadius * 0.05, y + fRadius * 0.8);
+		asPoints[5].Init(x + fRadius * 0.05, y + fRadius * 0.35);
+		asPoints[6].Init(x - fRadius, y + fRadius * 0.35);
+		uiPoints = 7;
+	}
+	if (psBackground->iThickness == 0)
+	{
+		pMap->AddPolygon(asPoints, uiPoints, psBackground->sColour);
+	}
+	else
+	{
+		pMap->AddPolyline(asPoints, uiPoints, true, psBackground->iThickness, psBackground->sColour);
+	}
 }
 
 

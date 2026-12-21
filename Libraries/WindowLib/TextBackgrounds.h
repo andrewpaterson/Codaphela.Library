@@ -33,14 +33,26 @@ enum ETextAreaBackground
 };
 
 
+//What a range background is drawn as.  A circle, a diamond or an arrow fills the box of the range's first row, as wide
+//as the box is wide or high, whichever is less: filled, or an outline iThickness thick.
+enum ETextAreaShape
+{
+	TAS_Rectangle,  //The range on each row, as the selection is.
+	TAS_Circle,
+	TAS_Diamond,
+	TAS_Arrow  //Pointing right, a shaft and a head, as a debugger marks the line it is stopped at.
+};
+
+
 //A colour drawn under the text (see AddBackground, AddLineBackground and AddLineBoundary).
 struct STextAreaBackground
 {
 	ETextAreaBackground	eType;
 	size				uiStart;
 	size				uiEnd;
-	int32				iThickness;
+	int32				iThickness;  //A boundary's height; a shape's outline, 0 if it is filled.
 	ARGB32				sColour;
+	ETextAreaShape		eShape;  //A range's.
 };
 
 
@@ -60,7 +72,7 @@ public:
 	void					Init(void);
 	void					Kill(void);
 
-	void					Add(ETextAreaBackground eType, size uiStart, size uiEnd, int32 iThickness, ARGB32 sColour);
+	void					Add(ETextAreaBackground eType, size uiStart, size uiEnd, int32 iThickness, ARGB32 sColour, ETextAreaShape eShape = TAS_Rectangle);
 	bool					Clear(void);
 	size					NumBackgrounds(void) const;
 	STextAreaBackground*	Get(size uiIndex);

@@ -120,15 +120,43 @@ void AddEmptyBackgrounds(Ptr<CTextArea> pTextArea)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Shapes in the first two characters of each line, as a code editor's
+// glyph column draws breakpoints: a filled circle, an outlined one, a
+// filled diamond, an outlined one, and a yellow arrow outlined in black
+// over a filled circle.  A shape with a negative outline isn't added.
+//
+//////////////////////////////////////////////////////////////////////////
+void AddShapeBackgrounds(Ptr<CTextArea> pTextArea)
+{
+	ARGB32	sRed;
+
+	sRed = Set32BitColour((uint8)0xE5, (uint8)0x51, (uint8)0x4F);
+	AssertTrue(pTextArea->AddBackgroundShape(0, 2, TAS_Circle, 0, sRed));
+	AssertTrue(pTextArea->AddBackgroundShape(4, 6, TAS_Circle, 1, sRed));
+	AssertTrue(pTextArea->AddBackgroundShape(8, 10, TAS_Diamond, 0, sRed));
+	AssertTrue(pTextArea->AddBackgroundShape(12, 14, TAS_Diamond, 1, sRed));
+	AssertTrue(pTextArea->AddBackgroundShape(16, 18, TAS_Circle, 0, sRed));
+	AssertTrue(pTextArea->AddBackgroundShape(16, 18, TAS_Arrow, 0, Set32BitColour((uint8)0xFF, (uint8)0xD8, (uint8)0x00)));
+	AssertTrue(pTextArea->AddBackgroundShape(16, 18, TAS_Arrow, 1, Set32BitColour((uint8)0, (uint8)0, (uint8)0)));
+	AssertFalse(pTextArea->AddBackgroundShape(0, 2, TAS_Circle, -1, sRed));
+	AssertFalse(pTextArea->AddBackgroundShape(18, 30, TAS_Circle, 0, sRed));
+	AssertSize(7, pTextArea->NumBackgrounds());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextAreaBackgroundsDraw(void)
 {
 	char	szCode[] = "Output" _FS_ "TextAreaBackgrounds";
 	char	szEmpty[] = "Output" _FS_ "TextAreaBackgroundsEmpty";
+	char	szShapes[] = "Output" _FS_ "TextAreaBackgroundShapes";
 
 	AssertTextAreaBackgroundsDrawn(szCode, "int Sum(int* aiValues, int iCount)\n{\n    int iTotal = 0;\n    return iTotal;\n}", AddCodeBackgrounds);
 	AssertTextAreaBackgroundsDrawn(szEmpty, "", AddEmptyBackgrounds);
+	AssertTextAreaBackgroundsDrawn(szShapes, "  a\n  b\n  c\n  d\n  e", AddShapeBackgrounds);
 }
 
 
