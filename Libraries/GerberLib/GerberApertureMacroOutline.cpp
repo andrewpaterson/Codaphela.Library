@@ -104,6 +104,7 @@ bool CGerberApertureMacroOutline::Evaluate(CGerberMacroVariables* pcVariables, C
 {
 	CGerberEvaluatedPrimitive*	pcPrimitive;
 	CGerberExpressionPosition*	pcPosition;
+	CNumber*					pcCount;
 	size						i;
 	size						uiNumPositions;
 
@@ -120,7 +121,12 @@ bool CGerberApertureMacroOutline::Evaluate(CGerberMacroVariables* pcVariables, C
 	{
 		return false;
 	}
-	pcPrimitive->AddValue()->Init((int32)(uiNumPositions - 1));
+	pcCount = pcPrimitive->AddValue();
+	if (pcCount == NULL)
+	{
+		return false;
+	}
+	pcCount->Init((int32)(uiNumPositions - 1));
 
 	for (i = 0; i < uiNumPositions; i++)
 	{

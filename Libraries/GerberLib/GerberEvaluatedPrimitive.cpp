@@ -1,3 +1,4 @@
+#include "BaseLib/Logger.h"
 #include "GerberEvaluatedPrimitive.h"
 
 
@@ -31,6 +32,11 @@ CNumber* CGerberEvaluatedPrimitive::AddValue(void)
 	CNumber*	pcValue;
 
 	pcValue = macValues.Add();
+	if (pcValue == NULL)
+	{
+		gcLogger.Error2(__METHOD__, " Could not add a value: the primitive's values could not grow.", NULL);
+		return NULL;
+	}
 	pcValue->Zero();
 	return pcValue;
 }

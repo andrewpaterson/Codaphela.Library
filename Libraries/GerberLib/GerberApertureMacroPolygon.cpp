@@ -122,7 +122,7 @@ bool CGerberApertureMacroPolygon::Evaluate(CGerberMacroVariables* pcVariables, C
 
 	//3 to 12 vertices.  4.5.1.7
 	pcVertices = pcPrimitive->AddValue();
-	if (!mcNumberOfVertices.Evaluate(pcVariables, pcVertices))
+	if ((pcVertices == NULL) || !mcNumberOfVertices.Evaluate(pcVariables, pcVertices))
 	{
 		return false;
 	}

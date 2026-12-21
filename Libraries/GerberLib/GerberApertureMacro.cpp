@@ -112,7 +112,14 @@ bool CGerberApertureMacro::Evaluate(CGerberMacroVariables* pcVariables, CGerberE
 //////////////////////////////////////////////////////////////////////////
 bool CGerberApertureMacro::EvaluateExpression(CGerberExpression* pcExpression, CGerberMacroVariables* pcVariables, CGerberEvaluatedPrimitive* pcPrimitive)
 {
-	return pcExpression->Evaluate(pcVariables, pcPrimitive->AddValue());
+	CNumber*	pcValue;
+
+	pcValue = pcPrimitive->AddValue();
+	if (pcValue == NULL)
+	{
+		return false;
+	}
+	return pcExpression->Evaluate(pcVariables, pcValue);
 }
 
 
@@ -127,7 +134,7 @@ bool CGerberApertureMacro::EvaluateExposure(CGerberExpression* pcExpression, CGe
 
 	//Exposure is 0 (off) or 1 (on).  4.5.1
 	pcExposure = pcPrimitive->AddValue();
-	if (!pcExpression->Evaluate(pcVariables, pcExposure))
+	if ((pcExposure == NULL) || !pcExpression->Evaluate(pcVariables, pcExposure))
 	{
 		return false;
 	}
