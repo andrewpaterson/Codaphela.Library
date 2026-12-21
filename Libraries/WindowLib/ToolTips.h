@@ -32,7 +32,8 @@ class CWindow;
 
 
 //A window's tool tips: the pointer resting on a component (CComponent::GetToolTip, or its nearest parent's when it
-//has none) for a while shows the tip under the pointer, in a popup the pointer passes through.  The tip goes when the
+//has none) for a while shows the tip under the pointer, in a popup the pointer passes through, a line for each of its
+//line feeds.  The tip goes when the
 //pointer leaves the component, or when its tip changes as the pointer moves over it (a code editor's annotations give
 //each line's own), which is waited for as another component's would be; a press, key or the wheel takes it away until
 //the pointer moves onto another component or another tip.

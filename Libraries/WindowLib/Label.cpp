@@ -47,6 +47,7 @@ void CLabel::Init(Ptr<CWindow> pWindow, Ptr<CFont> pFont, const char* szText)
 	mpMaps->SetViewportPosition(0, 0);
 	msRequiredSize.Init(0, 0);
 	mbShortens = false;
+	mbMultiLine = false;
 	mszShown.Init();
 	miShortenedFor = -1;
 
@@ -90,6 +91,7 @@ void CLabel::Class(void)
 	M_Pointer(mpMaps);
 	U_2Int32(msRequiredSize);
 	U_Bool(mbShortens);
+	U_Bool(mbMultiLine);
 	U_String(mszShown);
 	U_Int32(miShortenedFor);
 }
@@ -170,12 +172,15 @@ void CLabel::SetFontAndText(Ptr<CFont> pFont, const char* szText)
 //////////////////////////////////////////////////////////////////////////
 void CLabel::LayoutText(void)
 {
+	size	uiLines;
+
 	msRequiredSize.x = LayoutGlyphs(mszText.Text());
 	mszShown.Set(mszText);
 	miShortenedFor = -1;
 
-	//Even a label with no text is a line high.
-	msRequiredSize.y = mpFont->GetLineHeight();
+	//Even a label with no text is a line high; a multi-line one is a line high for each.
+	uiLines = mbMultiLine ? (size)mszText.Occurrences('\n') + 1 : 1;
+	msRequiredSize.y = mpFont->GetLineHeight() * (int32)uiLines;
 }
 
 
@@ -193,7 +198,7 @@ int32 CLabel::LayoutGlyphs(const char* szText)
 
 	cUTF8.Init(szText);
 	cReader.Init(&mpFont);
-	mpText = cReader.Read(Lifetime(), &cUTF8, false);
+	mpText = cReader.Read(Lifetime(), &cUTF8, mbMultiLine);
 	cReader.Kill();
 	cUTF8.Kill();
 
@@ -383,7 +388,7 @@ SInt32Vec2 CLabel::GetDesiredSize(void)
 void CLabel::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 {
 	CCanvas::Layout(sPosition, sAreaSize);
-	if (mbShortens)
+	if (mbShortens && !mbMultiLine)
 	{
 		Shorten(sAreaSize.x);
 	}
@@ -409,6 +414,24 @@ void CLabel::SetShortens(bool bShortens)
 
 
 bool CLabel::IsShortens(void) const { return mbShortens; }
+bool CLabel::IsMultiLine(void) const { return mbMultiLine; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Multi-line, a line feed starts a new line; otherwise line feeds are
+// left out.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLabel::SetMultiLine(bool bMultiLine)
+{
+	if (mbMultiLine != bMultiLine)
+	{
+		mbMultiLine = bMultiLine;
+		LayoutText();
+		InvalidateLayout();
+	}
+}
 const char* CLabel::GetShownText(void) const { return mszShown.Text(); }
 const char* CLabel::GetText(void) const { return mszText.Text(); }
 Ptr<CFont> CLabel::GetFont(void) const { return mpFont; }

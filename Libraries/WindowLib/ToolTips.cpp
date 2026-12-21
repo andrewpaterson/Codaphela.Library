@@ -36,6 +36,7 @@ void CToolTips::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mpWindow = pWindow;
 	mpTheme = pTheme;
 	OTMallocHeld<CLabel>(mpLabel, pWindow, pTheme->GetFont(), "");
+	mpLabel->SetMultiLine(true);
 	mpTipped = NULL;
 	mszTip.Init();
 	miRestTime = 0;

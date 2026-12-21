@@ -41,10 +41,11 @@ container placed before it is filled, didn't help: 418M.
 
 ## Labels
 
-A [`CLabel`] is one line of text in one font.  It is a [`CCanvas`], not a bare component, because the text is drawn
+A [`CLabel`] is one line of text in one font, or several ([`CLabel::SetMultiLine`]).  It is a [`CCanvas`], not a bare component, because the text is drawn
 by a [`CMapsCanvasDraw`], which draws onto a canvas.  Its required size is the laid out text's width by the font's
 line height; a desired size set on an axis wins on that axis ([`CLabel::GetDesiredSize`]).  Line feeds in the text
-are dropped.  New text ([`CLabel::SetText`]) asks for a paint, and a layout only if the label's size changed or it
+are dropped, unless it is multi-line: then each starts a line, the label is a line high for each, and it doesn't
+shorten.  New text ([`CLabel::SetText`]) asks for a paint, and a layout only if the label's size changed or it
 shortens; the text it has already does nothing.
 
 The text is always drawn at the label's top left.  A label has no alignment of its own: put it in a
@@ -431,7 +432,7 @@ drive them.  Its sizes are [`TM_StatusBarHeight`], [`TM_StatusFieldGap`] and [`T
 A window shows no tool tips until it is given a [`CToolTips`] ([`CWindow::SetToolTips`]).  When the pointer rests
 [`TOOL_TIPS_DELAY`] (700) milliseconds on a component with a tip ([`CComponent::SetToolTip`], or an override of
 [`CComponent::GetToolTip`] as [`CButton`]'s), or on one whose nearest parent has one, the tip shows under the pointer
-([`TM_ToolTipOffset`]) in a popup the pointer passes through.  It goes when the pointer leaves the component, or when the component's tip
+([`TM_ToolTipOffset`]) in a popup the pointer passes through, a line for each of its line feeds.  It goes when the pointer leaves the component, or when the component's tip
 changes as the pointer moves over it (a code editor's annotations each have their own), and the new one is waited for as
 another component's would be.  A press, a key or the wheel takes it away until the pointer moves onto another component
 or another tip.  A component removed from the window

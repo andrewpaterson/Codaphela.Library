@@ -124,6 +124,18 @@ void TestLabelRequiredSize(void)
 		sSize = pLabel->GetRequiredSize();
 		AssertInt32Vec2((int)pFont->CalculateWidth("HelloWorld"), 24, &sSize);
 
+		//Multi-line, each line feed starts a line: as wide as the widest, a line high for each, an empty one too.
+		AssertFalse(pLabel->IsMultiLine());
+		pLabel->SetMultiLine(true);
+		AssertTrue(pLabel->IsMultiLine());
+		sSize = pLabel->GetRequiredSize();
+		AssertInt32Vec2((int)pFont->CalculateWidth("World"), 48, &sSize);
+		pLabel->SetText("Hi\n\nWorld");
+		sSize = pLabel->GetRequiredSize();
+		AssertInt32Vec2((int)pFont->CalculateWidth("World"), 72, &sSize);
+		pLabel->SetMultiLine(false);
+		pLabel->SetText("Hello\nWorld");
+
 		//Even with no text a label is a line high.
 		pLabel->SetText("");
 		sSize = pLabel->GetRequiredSize();
@@ -668,6 +680,95 @@ void TestLabelShortens(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A window drawn into szDirectory with "Top\nBottom" in one multi-line
+// label in a grid, or with bStacked each line a label of its own in the
+// grid's rows; the grid is placed alike in both.
+//
+//////////////////////////////////////////////////////////////////////////
+void DrawMultiLineLabel(char* szDirectory, bool bStacked)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>			pTestWindow;
+		Ptr<CFont>				pFont;
+		Ptr<CFillContainer>		pFill;
+		Ptr<CGridContainer>		pGrid;
+		Ptr<CClearCanvasDraw>	pBackground;
+		Ptr<CLabel>				pLabel;
+		Ptr<CTickTestRefWindow>	pTick;
+		SDataTestRefWindow		cData;
+		CPointer				pNull;
+
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 120, 80, szDirectory);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pBackground = OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)40, 60, 110));
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Label Window", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pFont = ReadLabelFont();
+		pGrid = OTMalloc<CGridContainer>(pTestWindow);
+		if (bStacked)
+		{
+			pLabel = OTMalloc<CLabel>(pTestWindow, pFont, "Top");
+			pLabel->SetAlignment(CSH_Left, CSV_Top);
+			pGrid->AddComponent(pLabel, 0, 0);
+			pLabel = OTMalloc<CLabel>(pTestWindow, pFont, "Bottom");
+			pLabel->SetAlignment(CSH_Left, CSV_Top);
+			pGrid->AddComponent(pLabel, 0, 1);
+		}
+		else
+		{
+			pLabel = OTMalloc<CLabel>(pTestWindow, pFont, "Top\nBottom");
+			pLabel->SetMultiLine(true);
+			pLabel->SetAlignment(CSH_Left, CSV_Top);
+			pGrid->AddComponent(pLabel, 0, 0);
+		}
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
+		pFill->AddComponent(pGrid);
+		pTestWindow->SetContainer(pFill);
+		pTestWindow->Show();
+
+		pLabel = NULL;
+		pGrid = NULL;
+		pFont = NULL;
+		pFill = NULL;
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+		pTick = NULL;
+		pBackground = NULL;
+	}
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A multi-line label draws each line a line below the last, as labels of
+// each line stacked do.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLabelMultiLineDrawn(void)
+{
+	CFileUtil	cFileUtil;
+	char		szMulti[] = "Output" _FS_ "LabelMultiLine";
+	char		szStacked[] = "Output" _FS_ "LabelStacked";
+
+	cFileUtil.RemoveDir(szMulti);
+	cFileUtil.MakeDir(szMulti);
+	cFileUtil.RemoveDir(szStacked);
+	cFileUtil.MakeDir(szStacked);
+
+	DrawMultiLineLabel(szMulti, false);
+	DrawMultiLineLabel(szStacked, true);
+	AssertFile("Output" _FS_ "LabelStacked" _FS_ "Frame0.png", "Output" _FS_ "LabelMultiLine" _FS_ "Frame0.png");
+	AssertLabelObjectsRemoved();
+
+	cFileUtil.RemoveDir(szMulti);
+	cFileUtil.RemoveDir(szStacked);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLabel(void)
@@ -678,6 +779,7 @@ void TestLabel(void)
 	TestLabelRequiredSize();
 	TestLabelFillContainerAlignments();
 	TestLabelRedraw();
+	TestLabelMultiLineDrawn();
 	TestLabelShortens();
 	TestLabelSetTextLayout();
 	TestLabelSetTextPaintsItself();
