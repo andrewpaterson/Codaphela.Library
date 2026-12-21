@@ -293,7 +293,7 @@ its list, a row that takes the height, and its gaps of 8 would bend it.
   breakouts); it can be put on and taken off ([`CForm::RemovePair`]) while the form is shown.  An editor that doesn't
   stretch keeps its width when a pair with a label follows it, so that pair follows it.
 - Rows are [`TM_DialogRowGap`] apart, or a gap the form is given ([`CForm::SetRowGap`]; a settings page's is
-  [`SETTINGS_PAGE_ROW_GAP`]).  A divider ([`CForm::AddDivider`]) has [`TM_DialogDividerGap`] more above it.
+  [`SETTINGS_PAGE_ROW_GAP`], which [`CSettingsPage::CreateForm`] gives it).  A divider ([`CForm::AddDivider`]) has [`TM_DialogDividerGap`] more above it.
 - [`CForm::AddTextField`], [`CForm::AddCheckBox`] and [`CForm::AddComboBox`] make the editor; [`CForm::AddText`] is a row
   that is a line of text in the editors' column (an error line), and [`CForm::CreateLabel`] makes a label like the
   form's, for putting somewhere by hand.
@@ -313,6 +313,12 @@ while it is shown.  It draws with an [`SDialogLook`], made once by its owner.  I
 [`CDialog::AddEditor`] and [`CDialog::AddDivider`] are the form's.  [`CDialog::SetBody`] puts a body of the dialog's own
 in the form's place.  The form's first editor that can take the focus has it when the dialog is shown, unless
 [`CDialog::SetFirstEditor`] or the body says otherwise.
+
+A body's owner lays it out itself, from parts made in the dialog's look: a field ([`CDialog::CreateField`]), a table
+([`CDialog::CreateTable`]) and a button kept at its cell's left ([`CDialog::CreateButton`]).  The layouts every list
+dialog has are made for it too.  [`CDialog::CreateButtonRow`] is a row of two to four buttons, kept on the row's left.
+[`CDialog::CreateAboveButtons`] puts a list or a table over such a row and gives it the height left.
+[`CDialog::CreateAtTop`] keeps a form at the top of the space beside a list.
 
 OK is the default button, Cancel the cancel button.  [`CDialog::SetOKCaption`] renames OK (Open, Refactor), which still
 closes the dialog as OK; with NULL there is no OK and no default button, so only what the dialog waits for closes it

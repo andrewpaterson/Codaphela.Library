@@ -220,6 +220,116 @@ Ptr<CTextField> CDialog::CreateField(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An empty table in the dialog's look, for a body its owner lays out:
+// the caller adds its columns.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CTable> CDialog::CreateTable(void)
+{
+	return OTMalloc<CTable>(GetWindow(), GetLook()->pcTheme);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A button in the dialog's look, kept at the left of its cell and centred
+// in its height: for a row of buttons in a body (CreateButtonRow), not
+// the dialog's own OK and Cancel.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CButton> CDialog::CreateButton(const char* szCaption)
+{
+	Ptr<CButton>	pButton;
+
+	pButton = OTMalloc<CButton>(GetWindow(), GetLook()->pcTheme, szCaption);
+	pButton->SetAlignment(CSH_Left, CSV_Center);
+	return pButton;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pButton added to pRow at *piColumn, after a gap of iGap pixels if a
+// button is before it, and *piColumn moved past it.  Nothing for NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddButtonToRow(Ptr<CGridContainer> pRow, Ptr<CButton> pButton, int32 iGap, int32* piColumn)
+{
+	if (pButton.IsNull())
+	{
+		return;
+	}
+	if (*piColumn > 0)
+	{
+		pRow->AddGap(*piColumn, 0, iGap, 1);
+		(*piColumn)++;
+	}
+	pRow->AddComponent(pButton, *piColumn, 0);
+	(*piColumn)++;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A row of two to four buttons under a list or a table (an Add and a
+// Remove): pButton1 first, iGap pixels between each, the row stretched
+// across its cell and the buttons kept on its left.  pButton3 and
+// pButton4 may be NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CGridContainer> CDialog::CreateButtonRow(int32 iGap, Ptr<CButton> pButton1, Ptr<CButton> pButton2, Ptr<CButton> pButton3, Ptr<CButton> pButton4)
+{
+	Ptr<CGridContainer>	pRow;
+	int32				iColumn;
+
+	pRow = OTMalloc<CGridContainer>(GetWindow(), CSH_Stretch, CSV_Top);
+	iColumn = 0;
+	AddButtonToRow(pRow, pButton1, iGap, &iColumn);
+	AddButtonToRow(pRow, pButton2, iGap, &iColumn);
+	AddButtonToRow(pRow, pButton3, iGap, &iColumn);
+	AddButtonToRow(pRow, pButton4, iGap, &iColumn);
+	pRow->AddComponent(OTMalloc<CFillContainer>(GetWindow()), iColumn, 0, 1, 1, 1, 0);  //Keeps the buttons on the left.
+	return pRow;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pContent over a row of buttons (CreateButtonRow), iGap pixels between
+// them: pContent takes the height the row doesn't, and both the width.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CGridContainer> CDialog::CreateAboveButtons(Ptr<CComponent> pContent, Ptr<CGridContainer> pButtons, int32 iGap)
+{
+	Ptr<CGridContainer>	pGrid;
+
+	pGrid = OTMalloc<CGridContainer>(GetWindow(), CSH_Stretch, CSV_Stretch);
+	pGrid->AddComponent(pContent, 0, 0, 1, 1, 1, 1);
+	pGrid->AddGap(0, 1, 1, iGap);
+	pGrid->AddComponent(pButtons, 0, 2, 1, 1, 1, 0);
+	return pGrid;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pTop kept at the top of the space it's given, a fill taking the height
+// under it: a form beside a list.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CGridContainer> CDialog::CreateAtTop(Ptr<CComponent> pTop)
+{
+	Ptr<CGridContainer>	pGrid;
+
+	pGrid = OTMalloc<CGridContainer>(GetWindow());
+	pGrid->AddComponent(pTop, 0, 0, 1, 1, 1, 0);
+	pGrid->AddComponent(OTMalloc<CFillContainer>(GetWindow()), 0, 1, 1, 1, 1, 1);
+	return pGrid;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A check box is its own label, it sits in the editor's column.
 //
 //////////////////////////////////////////////////////////////////////////

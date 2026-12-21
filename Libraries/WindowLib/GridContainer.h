@@ -50,6 +50,7 @@ protected:
 
 public:
 	void		Init(Ptr<CWindow> pWindow);
+	void		Init(Ptr<CWindow> pWindow, EContainerStyleHorizontal eHorizontal, EContainerStyleVertical eVertical);
 	void		Free(void) override;
 	void		Class(void) override;
 

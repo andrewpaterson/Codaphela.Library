@@ -55,6 +55,19 @@ void CSettingsPage::Keep(void) {}
 
 //////////////////////////////////////////////////////////////////////////
 //
+// pForm, the page's field for its body, made a form in psLook with its
+// rows SETTINGS_PAGE_ROW_GAP apart: held by the page from the start.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSettingsPage::CreateForm(Ptr<CForm>& pForm, Ptr<CWindow> pWindow, SDialogLook* psLook)
+{
+	OTMallocHeld<CForm>(pForm, pWindow, psLook);
+	pForm->SetRowGap(SETTINGS_PAGE_ROW_GAP);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CSettingsDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook)

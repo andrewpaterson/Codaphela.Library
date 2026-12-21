@@ -46,6 +46,9 @@ public:
 	virtual Ptr<CComponent>	GetBody(void) const;
 	virtual Ptr<CComponent>	GetFirstEditor(void) const;
 	virtual void			Keep(void);
+
+protected:
+	void					CreateForm(Ptr<CForm>& pForm, Ptr<CWindow> pWindow, SDialogLook* psLook);
 };
 
 

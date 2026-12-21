@@ -32,6 +32,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ComboBox.h"
 #include "WindowTheme.h"
 #include "Form.h"
+#include "Table.h"
 
 
 //Ticks a dialog, calling its ticker if it has one: a member function called each tick, outside of the dialog's input,
@@ -98,6 +99,11 @@ public:
 
 	Ptr<CTextField>		AddTextField(const char* szLabel, const char* szText);
 	Ptr<CTextField>		CreateField(void);
+	Ptr<CTable>			CreateTable(void);
+	Ptr<CButton>		CreateButton(const char* szCaption);
+	Ptr<CGridContainer>	CreateButtonRow(int32 iGap, Ptr<CButton> pButton1, Ptr<CButton> pButton2, Ptr<CButton> pButton3 = NULL, Ptr<CButton> pButton4 = NULL);
+	Ptr<CGridContainer>	CreateAboveButtons(Ptr<CComponent> pContent, Ptr<CGridContainer> pButtons, int32 iGap);
+	Ptr<CGridContainer>	CreateAtTop(Ptr<CComponent> pTop);
 	Ptr<CCheckBox>		AddCheckBox(const char* szLabel, bool bTicked);
 	Ptr<CComboBox>		AddComboBox(const char* szLabel, const char** aszItems, size iNumItems, int iSelected);
 	void				AddEditor(const char* szLabel, Ptr<CComponent> pEditor);
