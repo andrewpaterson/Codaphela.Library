@@ -171,6 +171,7 @@ Ptr<CFont> CFontFactory::Generate(CFontImportParameters* pcImportParams, CFontCr
 		ui++;
 		uiElementLength = cUTF8.PeekUTFBytes();
 	}
+	cUTF8.Kill();
 	cCels.Kill();
 	szCharacters.Kill();
 
