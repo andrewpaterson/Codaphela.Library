@@ -26,9 +26,6 @@ public:
 	void				Free(void) override;
 	void				Class(void) override;
 
-	bool				Load(CObjectReader* pcFile) override;
-	bool				Save(CObjectWriter* pcFile) override;
-
 	bool				IsFor(size iCelType, char* szPatternConstantName);
 	Ptr<CImageCel>		GetCel(void) const;
 	size				GetWeight(void) const;

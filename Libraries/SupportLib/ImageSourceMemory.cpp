@@ -43,7 +43,7 @@ void CImageSourceMemory::Init(Ptr<CImage> pImage)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CImageSourceMemory::LoadImage(void)
+bool CImageSourceMemory::LoadImage(ELifetime eLifetime)
 {
 	return true;
 }

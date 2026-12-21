@@ -18,9 +18,6 @@ public:
 			void		Free(void) override;
 			void		Class(void) override;
 
-			bool		Load(CObjectReader* pcFile) override;
-			bool		Save(CObjectWriter* pcFile) override;
-
 	virtual	bool		StartGeneration(void) =0;
 	virtual	void		StopGeneration(void) =0;
 

@@ -23,9 +23,6 @@ public:
 	bool			StartGeneration(void) override;
 	void			StopGeneration(void) override;
 
-	bool			Load(CObjectReader* pcFile) override;
-	bool			Save(CObjectWriter* pcFile) override;
-
 	Ptr<CImage>		GetImage(void) const;
 	ARGB32			GetColour(int x, int y);
 

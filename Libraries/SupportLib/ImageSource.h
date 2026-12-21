@@ -41,10 +41,7 @@ public:
 			void			Class(void) override;
 			void			Free(void) override;
 
-			bool			Save(CObjectWriter* pcFile) override;
-			bool			Load(CObjectReader* pcFile) override;
-
-	virtual	bool			LoadImage(void) =0;
+	virtual	bool			LoadImage(ELifetime eLifetime) =0;  //eLifetime: the image read's, if one is.
 	virtual	char*			GetFileName(void);  //NULL if the image does not come from a file.
 			Ptr<CImage>		GetImage(void) const;
 			void			SetImage(Ptr<CImage> pImage);

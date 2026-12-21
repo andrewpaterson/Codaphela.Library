@@ -13,6 +13,9 @@
 #include "SupportLib/ImageColourConverter.h"
 #include "SupportLib/ImageDivider.h"
 #include "SupportLib/ImageChannel.h"
+#include "SupportLib/ImageCelsSource.h"
+#include "SupportLib/ImageCelSourceBorders.h"
+#include "SupportLib/TileMapGenerator.h"
 #include "TestLib/Assert.h"
 
 
@@ -180,6 +183,55 @@ void TestTransientChildrenHelpers(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A tool is transient but makes what its caller tells it: a cels source's
+// images and cels, and a tile map generator's map and its layers.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTransientChildrenTools(ELifetime eLifetime)
+{
+	ObjectsInit();
+	ImageChannelDescriptorInit();
+	{
+		Ptr<CImageCelsSource>	pSource;
+		CImageCelSourceBorders	cBorder;
+		Ptr<CArrayImageCel>		pCels;
+		Ptr<CTileMapGenerator>	pGenerator;
+		Ptr<CImage>				pPlan;
+		bool					bTransient;
+
+		bTransient = eLifetime == LT_Transient;
+		cBorder.Init();
+		pSource = OTMalloc<CImageCelsSource>(false);
+		AssertTrue(pSource->IsTransient());
+		pSource->AddDiskFileSource("Input" _FS_ "cel4.png", NULL, &cBorder);
+		AssertTrue(pSource->Load(eLifetime));
+		AssertSize(1, pSource->GetImages()->NumElements());
+		AssertBool(bTransient, pSource->GetImages()->Get(0)->IsTransient());
+		pCels = pSource->GetImageCels();
+		AssertSize(2, pCels->NumElements());
+		AssertBool(bTransient, pCels->Get(0)->IsTransient());
+		AssertBool(bTransient, pCels->Get(1)->IsTransient());
+		pCels = NULL;
+		pSource = NULL;
+		cBorder.Kill();
+
+		pGenerator = OTMalloc<CTileMapGenerator>(eLifetime);
+		AssertTrue(pGenerator->IsTransient());
+		AssertBool(bTransient, pGenerator->GetMap()->IsTransient());
+		pPlan = ReadImage(LT_Transient, "Input" _FS_ "Tiny.png");
+		AssertTrue(pGenerator->AddTileGridSource("Plan", pPlan));
+		AssertTrue(pGenerator->AddTileGenerator("Plan", 0, 0, pGenerator->AddColourSource(0, 0, 0)));
+		AssertTrue(pGenerator->GetMap()->GetTileLayer(0).IsNotNull());
+		AssertBool(bTransient, pGenerator->GetMap()->GetTileLayer(0)->IsTransient());
+	}
+	ImageChannelDescriptorKill();
+	ObjectsFlush();
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A copy function makes the copy its caller asks for, not as its source
 // is: a database object's modifier copied for a preview is transient.
 //
@@ -217,6 +269,8 @@ void TestTransientChildren(void)
 	TestTransientChildrenModifierStack(LT_Persistent);
 	TestTransientChildrenNotWritten();
 	TestTransientChildrenHelpers();
+	TestTransientChildrenTools(LT_Transient);
+	TestTransientChildrenTools(LT_Persistent);
 	TestTransientChildrenCopy();
 
 	DataIOKill();

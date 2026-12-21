@@ -37,13 +37,10 @@ protected:
 	CRandom*					mpcRandom;
 
 public:
-	void					Init(void);
-	void					Init(CRandom* pcRandom);
+	void					Init(ELifetime eMapLifetime);
+	void					Init(ELifetime eMapLifetime, CRandom* pcRandom);  //eMapLifetime: the map it generates.
 	void					Free(void) override;
 	void					Class(void) override;
-
-	bool					Load(CObjectReader* pcFile) override;
-	bool					Save(CObjectWriter* pcFile) override;
 
 	bool					AddTileGenerator(char* szTileGridSource, int iMapLayer, int iCelType, CTileCelSource* pcSource);
 

@@ -23,9 +23,6 @@ public:
 	void					Free(void) override;
 	void					Class(void) override;
 
-	bool					Load(CObjectReader* pcFile) override;
-	bool					Save(CObjectWriter* pcFile) override;
-
 	Ptr<CTileGridSource>	GetTileGridSource(void) const;
 	Ptr<CTileLayer>			GetTileLayer(void) const;
 	int						GetCelType(void) const;

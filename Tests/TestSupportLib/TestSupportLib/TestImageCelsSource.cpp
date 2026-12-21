@@ -70,7 +70,7 @@ void TestImageCelsSourceStarControl(void)
 	cSource.AddDiskFileSources("C:" _FS_ "Work" _FS_ "Star Control" _FS_ "Frames" _FS_ "Yehat Terminator", "frame", NULL, &cSingle);
 	cSource.AddDiskFileSources("C:" _FS_ "Work" _FS_ "Star Control" _FS_ "Frames" _FS_ "Yehat Terminator Shield", "frame", NULL, &cSingle);
 
-	cSource.Load();
+	cSource.Load(LT_Persistent);
 
 	cCombiner.Init(ICL_Best, ICS_Arbitrary, ICC_FromCels);
 	cCombiner.AddCels(cSource.GetImageCels());
@@ -123,7 +123,7 @@ void TestImageCelGroupSourceCombine(void)
 
 	gcObjects.DisableValidation();
 
-	cSource.Load();
+	cSource.Load(LT_Persistent);
 
 	cCombiner.Init(ICL_Best, ICS_Arbitrary, ICC_FromCels);
 	cCombiner.AddCels(cSource.GetImageCels());
@@ -174,7 +174,7 @@ void TestImageCelsSourceBorderMasks(void)
 
 	cSource.Init(false);
 	cSource.AddDiskFileSource("Input" _FS_ "cel4.png", "Cel 4", &cBorder);
-	AssertTrue(cSource.Load());
+	AssertTrue(cSource.Load(LT_Persistent));
 
 	AssertSize(1, cSource.GetImages()->NumElements());
 	pCels = cSource.GetImageCels();
@@ -227,7 +227,7 @@ void TestImageCelsSourceBorderMasksPackOnLoad(void)
 
 	cSource.Init(true);
 	cSource.AddDiskFileSource("Input" _FS_ "cel4.png", "Cel 4", &cBorder);
-	AssertTrue(cSource.Load());
+	AssertTrue(cSource.Load(LT_Persistent));
 
 	AssertSize(1, cSource.GetImages()->NumElements());
 	pCels = cSource.GetImageCels();
@@ -271,7 +271,7 @@ void TestImageCelsSourceModifier(void)
 	cSource.Init(false);
 	cSource.AddDiskFileSource("Input" _FS_ "cel4.png", "Cel 4", &cSingle);
 	cSource.AddModifier(OPMalloc<CImageRGBToGrey>(RGBTGS_UseRed));
-	AssertTrue(cSource.Load());
+	AssertTrue(cSource.Load(LT_Persistent));
 
 	AssertSize(1, cSource.GetImages()->NumElements());
 	pImage = cSource.GetImages()->Get(0);
@@ -311,7 +311,7 @@ void TestImageCelsSourceMemory(void)
 	cSingle.Init();
 	cSource.Init(false);
 	cSource.AddMemorySource(pImage, &cSingle);
-	AssertTrue(cSource.Load());
+	AssertTrue(cSource.Load(LT_Persistent));
 
 	AssertSize(1, cSource.GetImages()->NumElements());
 	AssertTrue(cSource.GetImages()->Get(0).Object() == pImage.Object());
@@ -349,7 +349,7 @@ void TestImageCelsSourceMissingFile(void)
 	cSource.AddDiskFileSource("Input" _FS_ "DoesNotExist.png", "Missing", &cSingle);
 
 	sLogConfig = gcLogger.SetSilent();
-	bResult = cSource.Load();
+	bResult = cSource.Load(LT_Persistent);
 	gcLogger.SetConfig(&sLogConfig);
 
 	AssertFalse(bResult);

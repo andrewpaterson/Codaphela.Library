@@ -218,7 +218,7 @@ void TestTileMapGenerator3x3ImageGenerate(void)
 
 		cRandom.Init(2345);
 		pRoot = ORoot();
-		pTileMapGenerator = OPMalloc<CTileMapGenerator>(&cRandom);
+		pTileMapGenerator = OTMalloc<CTileMapGenerator>(LT_Persistent, &cRandom);
 		pRoot->Add(pTileMapGenerator);
 
 		pTileMapGenerator->AddTileGridSource("FloorPlan", pFloorPlanImage);
@@ -323,7 +323,7 @@ void TestTileMapGenerator40x40ImageGenerate(void)
 		cRandom.Init(2345);
 
 		pRoot = ORoot();
-		pTileMapGenerator = OPMalloc<CTileMapGenerator>(&cRandom);
+		pTileMapGenerator = OTMalloc<CTileMapGenerator>(LT_Persistent, &cRandom);
 		pRoot->Add(pTileMapGenerator);
 
 		pTileMapGenerator->AddTileGridSource("FloorPlan", pFloorPlanImage);
@@ -432,7 +432,7 @@ void TestTileMapGenerator7x5StringGenerate(void)
 		cRandom.Init(2345);
 
 		pRoot = ORoot();
-		pTileMapGenerator = OPMalloc<CTileMapGenerator>(&cRandom);
+		pTileMapGenerator = OTMalloc<CTileMapGenerator>(LT_Persistent, &cRandom);
 		pRoot->Add(pTileMapGenerator);
 
 		CArrayChars		aszArrayString;
@@ -575,7 +575,7 @@ void TestTileMapGenerator11x11StringGenerate(void)
 		cRandom.Init(2345);
 
 		pRoot = ORoot();
-		pTileMapGenerator = OPMalloc<CTileMapGenerator>(&cRandom);
+		pTileMapGenerator = OTMalloc<CTileMapGenerator>(LT_Persistent, &cRandom);
 		pRoot->Add(pTileMapGenerator);
 
 		CArrayChars		aszArrayString;

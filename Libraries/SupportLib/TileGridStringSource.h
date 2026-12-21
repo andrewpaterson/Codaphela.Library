@@ -22,9 +22,6 @@ public:
 	bool				StartGeneration(void) override;
 	void				StopGeneration(void) override;
 
-	bool				Load(CObjectReader* pcFile) override;
-	bool				Save(CObjectWriter* pcFile) override;
-
 	const CArrayChars*	GetStrings(void) const;
 
 	bool				Matches(CTileCelSource* pcTileCelSource, int x, int y) override;

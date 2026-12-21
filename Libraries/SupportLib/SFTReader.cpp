@@ -344,7 +344,7 @@ Ptr<CImage> LoadSFTContainer(ELifetime eLifetime, CFileBasic* pcFile, bool bAddD
 
 	if (bResult && (uiImages > 0))
 	{
-		cSource.Load();
+		cSource.Load(LT_Transient);  //Only for the combiner, which makes the image as eLifetime.
 		cCombiner.Init(ICL_Best, ICS_PowerOf2, ICC_FromCels);
 		cCombiner.AddCels(cSource.GetImageCels());
 		pDestImage = cCombiner.Combine(eLifetime);

@@ -50,6 +50,7 @@ void CImageSourceWithCelSources::Init(Ptr<CImageSource> pImageSource, CImageCelS
 //////////////////////////////////////////////////////////////////////////
 void CImageSourceWithCelSources::Class(void)
 {
+	Transient();  //Reads an image while it is loaded: never saved.
 	M_Pointer(mpImageSource);
 	U_Pointer(mpcCelsSource);
 }
@@ -61,26 +62,6 @@ void CImageSourceWithCelSources::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CImageSourceWithCelSources::Free(void)
 {
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CImageSourceWithCelSources::Save(CObjectWriter* pcFile)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CImageSourceWithCelSources::Load(CObjectReader* pcFile)
-{
-	return false;
 }
 
 
@@ -132,6 +113,7 @@ void CImageCelsSource::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CImageCelsSource::Class(void)
 {
+	Transient();  //Reads and cuts up images while they are loaded: never saved.
 	U_Bool(mbPackOnLoad);
 	M_Embedded(maImageSources);
 	M_Embedded(mcModifiers);
@@ -147,31 +129,11 @@ void CImageCelsSource::Class(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CImageCelsSource::Save(CObjectWriter* pcFile)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CImageCelsSource::Load(CObjectReader* pcFile)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CImageCelsSource::AddSource(Ptr<CImageSource> pImageSource, CImageCelSource* pcCelSource)
 {
 	Ptr<CImageSourceWithCelSources>	pSource;
 
-	pSource = OLMalloc<CImageSourceWithCelSources>(Lifetime(), pImageSource, pcCelSource);
+	pSource = OTMalloc<CImageSourceWithCelSources>(pImageSource, pcCelSource);
 	maImageSources.Add(pSource);
 }
 
@@ -199,13 +161,13 @@ void CImageCelsSource::AddDiskFileSource(char* szFilename, char* szImageName, CI
 
 	if (szImageName)
 	{
-		pDiskFile = OLMalloc<CImageSourceDiskFile>(Lifetime(), szFilename, szImageName);
+		pDiskFile = OTMalloc<CImageSourceDiskFile>(szFilename, szImageName);
 	}
 	else
 	{
 		szNewName.Init(szFilename);
 		cFileUtil.RemovePath(&szNewName);
-		pDiskFile = OLMalloc<CImageSourceDiskFile>(Lifetime(), szFilename, szNewName.Text());
+		pDiskFile = OTMalloc<CImageSourceDiskFile>(szFilename, szNewName.Text());
 		szNewName.Kill();
 	}
 	AddSource(pDiskFile, pcCelSource);
@@ -256,12 +218,12 @@ void CImageCelsSource::AddDiskFileSources(char* szPathName, char* szFileNameCont
 			szNiceName.RemoveFromStart(iIndex);
 			szNiceName.Insert(0, szImageName);
 
-			pDiskFile = OLMalloc<CImageSourceDiskFile>(Lifetime(), pszName->Text(), szNiceName.Text());
+			pDiskFile = OTMalloc<CImageSourceDiskFile>(pszName->Text(), szNiceName.Text());
 			szNiceName.Kill();
 		}
 		else
 		{
-			pDiskFile = OLMalloc<CImageSourceDiskFile>(Lifetime(), pszName->Text());
+			pDiskFile = OTMalloc<CImageSourceDiskFile>(pszName->Text());
 		}
 		AddSource(pDiskFile, pcCelSource);
 	}
@@ -278,7 +240,7 @@ void CImageCelsSource::AddMemorySource(Ptr<CImage> pImage, CImageCelSource* pcCe
 {
 	Ptr<CImageSourceMemory>	pMemory;
 
-	pMemory = OLMalloc<CImageSourceMemory>(Lifetime(), pImage);
+	pMemory = OTMalloc<CImageSourceMemory>(pImage);
 	AddSource(pMemory, pcCelSource);
 }
 
@@ -297,7 +259,7 @@ void CImageCelsSource::AddModifier(Ptr<CImageModifier> pModifier)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CImageCelsSource::Load(void)
+bool CImageCelsSource::Load(ELifetime eLifetime)
 {
 	size							i;
 	Ptr<CImageSourceWithCelSources>	pSource;
@@ -320,7 +282,7 @@ bool CImageCelsSource::Load(void)
 			pImageSource = pSource->GetImageSource();
 			pcCelsSource = pSource->GetCelsSource();
 
-			bResult = pImageSource->LoadImage();
+			bResult = pImageSource->LoadImage(eLifetime);
 			if (!bResult)
 			{
 				return false;
@@ -331,15 +293,15 @@ bool CImageCelsSource::Load(void)
 
 			if (pcCelsSource->NeedsMask())
 			{
-				pMask = OLMalloc<CImage>(Lifetime());
+				pMask = OLMalloc<CImage>(eLifetime);
 				maFillMasks.Add(pMask);
 			}
 			iFirstCelIndex = (int)maImageCels.NumElements();
-			pcCelsSource->Divide(Lifetime(), (CImage*)pImageSource->GetImage().Object(), &maImageCels, (CImage*)pMask.Object());
+			pcCelsSource->Divide(eLifetime, (CImage*)pImageSource->GetImage().Object(), &maImageCels, (CImage*)pMask.Object());
 
 			if (mbPackOnLoad)
 			{
-				pCombined = Combine(Lifetime(), iFirstCelIndex);
+				pCombined = Combine(eLifetime, iFirstCelIndex);
 				pImageSource->GetImage()->Kill();
 				pImageSource->SetImage(pCombined);
 				if (pMask.IsNotNull())

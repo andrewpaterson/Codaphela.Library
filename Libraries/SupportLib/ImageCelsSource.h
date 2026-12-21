@@ -46,9 +46,6 @@ public:
 	void				Class(void) override;
 	void				Free(void) override;
 
-	bool				Save(CObjectWriter* pcFile) override;
-	bool				Load(CObjectReader* pcFile) override;
-
 	Ptr<CImageSource>	GetImageSource(void) const;
 	CImageCelSource*	GetCelsSource(void) const;
 };
@@ -81,9 +78,6 @@ public:
 	void					Class(void) override;
 	void					Free(void) override;
 
-	bool					Save(CObjectWriter* pcFile) override;
-	bool					Load(CObjectReader* pcFile) override;
-
 	void					AddSource(Ptr<CImageSource> pImageSource, CImageCelSource* pcCelSource);
 	void					AddDiskFileSources(char* szPathName, char* szFileNameContains, char* szImageName, CImageCelSource* pcCelSource);
 	void					AddDiskFileSource(char* szFilename, char* szImageName, CImageCelSource* pcCelSource);
@@ -91,7 +85,7 @@ public:
 
 	void					AddModifier(Ptr<CImageModifier> pModifier);
 
-	bool					Load(void);
+	bool					Load(ELifetime eLifetime);  //eLifetime: the images, masks and cels it makes.
 
 	Ptr<CArrayImage>		GetImages(void);
 	Ptr<CArrayImageCel>		GetImageCels(void);

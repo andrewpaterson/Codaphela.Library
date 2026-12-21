@@ -63,7 +63,7 @@ void TestImageCombinerMask(void)
 	cSource.AddDiskFileSource("Input" _FS_ "cel4.png", "Cel 4", &cBorder);
 	cSource.AddDiskFileSource("Input" _FS_ "cel6.png", "Cel 6", &cBorder);
 
-	cSource.Load();
+	cSource.Load(LT_Persistent);
 
 	cCombiner.Init(ICL_Best, ICS_Arbitrary, ICC_FromCels);
 	cCombiner.AddCels(cSource.GetImageCels());
@@ -107,7 +107,7 @@ void TestImageCombinerStarControl(void)
 
 	//The objects are rooted so that pointing to them doesn't make the objects work out again which are on the stack.
 	cSingle.Init();
-	pSource = OPMalloc<CImageCelsSource>(true);
+	pSource = OTMalloc<CImageCelsSource>(true);
 	ORoot()->Add(pSource);
 
 	aszDirectories.Init();
@@ -120,12 +120,12 @@ void TestImageCombinerStarControl(void)
 	}
 	aszDirectories.Kill();
 
-	pSource->Load();
+	pSource->Load(LT_Persistent);
 	AssertSize(360, pSource->GetImageCels()->NumElements());
 
 	AssertSize(360, pSource->GetCelFileNames()->NumElements());
 
-	pCombiner = OPMalloc<CImageCombiner>(ICL_Best, ICS_Arbitrary, ICC_FromCels, 0, 0, true);
+	pCombiner = OTMalloc<CImageCombiner>(ICL_Best, ICS_Arbitrary, ICC_FromCels, 0, 0, true);
 	ORoot()->Add(pCombiner);
 	pCombiner->AddCels(pSource->GetImageCels(), pSource->GetCelFileNames());
 	pcImage = pCombiner->Combine(LT_Persistent);

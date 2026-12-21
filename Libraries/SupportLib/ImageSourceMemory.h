@@ -34,7 +34,7 @@ DESTRUCTABLE(CImageSourceMemory);
 public:
 	void	Init(Ptr<CImage> pImage);
 
-	bool	LoadImage(void) override;
+	bool	LoadImage(ELifetime eLifetime) override;
 };
 
 

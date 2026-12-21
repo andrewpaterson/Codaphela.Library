@@ -38,7 +38,7 @@ public:
 	void	Class(void) override;
 	void	Free(void) override;
 
-	bool	LoadImage(void) override;
+	bool	LoadImage(ELifetime eLifetime) override;
 	char*	GetFileName(void) override;
 };
 

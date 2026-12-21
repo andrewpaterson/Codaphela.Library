@@ -80,9 +80,6 @@ public:
 	void					Class(void) override;
 	void					Free(void) override;
 
-	bool					Save(CObjectWriter* pcFile) override;
-	bool					Load(CObjectReader* pcFile) override;
-
 	void					AddCel(Ptr<CImageCel> pCel, char* szFileName = NULL);
 	void					AddCels(Ptr<CArrayImageCel> pCels, CArrayChars* paszFileNames = NULL);  //paszFileNames has one file name for each cel.
 	void					AddChannel(EChannel eChannel, EPrimitiveType eType);

@@ -85,7 +85,7 @@ void TestCanvasWriteImageRGB(void)
 		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
-		pTileMapGenerator = OPMallocHeldByRoot<CTileMapGenerator>(&cRandom);
+		pTileMapGenerator = OTMallocHeldByRoot<CTileMapGenerator>(LT_Persistent, &cRandom);
 
 		gcObjects.DisableValidation();
 
@@ -180,7 +180,7 @@ void TestCanvasWriteImageBGRX(void)
 		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
-		pTileMapGenerator = OPMallocHeldByRoot<CTileMapGenerator>(&cRandom);
+		pTileMapGenerator = OTMallocHeldByRoot<CTileMapGenerator>(LT_Persistent, &cRandom);
 
 		gcObjects.DisableValidation();
 
@@ -274,7 +274,7 @@ void TestCanvasImageConvert2(void)
 		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
-		pTileMapGenerator = OPMallocHeldByRoot<CTileMapGenerator>(&cRandom);
+		pTileMapGenerator = OTMallocHeldByRoot<CTileMapGenerator>(LT_Persistent, &cRandom);
 
 		gcObjects.DisableValidation();
 
@@ -345,7 +345,7 @@ void TestCanvasImageConvert(void)
 		pRoot = ORoot();
 
 
-		pTileMapGenerator = OPMallocHeldByRoot<CTileMapGenerator>();
+		pTileMapGenerator = OTMallocHeldByRoot<CTileMapGenerator>(LT_Persistent);
 
 		gcObjects.DisableValidation();
 
@@ -424,7 +424,7 @@ void RenderCanvasDrawFrames(char* szDirectory, size uiNumFrames, SInt32Vec2* asM
 		pFill = OTMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 
-		pTileMapGenerator = OPMallocHeldByRoot<CTileMapGenerator>(&cRandom);
+		pTileMapGenerator = OTMallocHeldByRoot<CTileMapGenerator>(LT_Persistent, &cRandom);
 
 		gcObjects.DisableValidation();
 

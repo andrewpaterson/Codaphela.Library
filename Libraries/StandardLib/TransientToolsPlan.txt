@@ -1,5 +1,5 @@
-Status: in progress 2026-12-21 — steps 1 and 2 built; the user asked for steps 1 to 7 to be built (2026-12-21)
-Next: step 3, image reading and tile generation
+Status: in progress 2026-12-21 — steps 1 to 3 built; the user asked for steps 1 to 7 to be built (2026-12-21)
+Next: step 4, scene tools
 Waiting on the user: the questions at the end, as they come
 
 Transient tools: marking the survey's group 1 transient
@@ -55,6 +55,14 @@ Steps
      3.1. Mark CImageCelsSource, CImageSource, CImageSourceWithCelSources, CImageCombiner, CImageDivider,
           CTileMapGenerator, CTileCelGenerator, CTileCelBrush, CTileGridSource.
      3.2. Run TestSupportLib; commit.
+     Built 2026-12-21: the nine marked, 22 Save and Load overrides deleted, 21 OP allocations made OT.  Three of them
+     made what they hand out with their own Lifetime(), which would have made it transient: they now take its
+     lifetime from the caller, as objects.md says a function making an object for its caller does.
+     CImageCelsSource::Load and CImageSource::LoadImage take the lifetime of the images, masks and cels made;
+     CTileMapGenerator::Init that of the map, whose layers are made as the map is.  SFTReader loads its cels
+     transient (only its combiner, making the image as its caller says, uses them); the tests pass LT_Persistent, as
+     they made them before.  TestTransientChildrenTools checks a cels source's images and cels and a generator's map
+     and layer are as told, both ways.  TestSupportLib 109,767 and TestWindowLib 26,975 pass, Release x64.
   4. Scene tools (4 classes).
      4.1. Mark CSceneFileLoad, CSceneFileSave, CScenePick, CScenePickMesh.
      4.2. Run TestSupportLib and TestSceneViewLib; commit.

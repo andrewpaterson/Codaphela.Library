@@ -21,9 +21,9 @@ static char* FindName(CArrayChars* paszNames, const char* szName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CTileMapGenerator::Init(void)
+void CTileMapGenerator::Init(ELifetime eMapLifetime)
 {
-	Init(NULL);
+	Init(eMapLifetime, NULL);
 }
 
 
@@ -31,7 +31,7 @@ void CTileMapGenerator::Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CTileMapGenerator::Init(CRandom* pcRandom)
+void CTileMapGenerator::Init(ELifetime eMapLifetime, CRandom* pcRandom)
 {
 	PreInit();
 	macTileMapPatterns.Init();
@@ -42,7 +42,7 @@ void CTileMapGenerator::Init(CRandom* pcRandom)
 	maTileGridSources.Init();
 	mllcTileSources.Init();
 	maTileCelGenerators.Init();
-	mpMap = OLMalloc<CTileMap>(Lifetime());
+	mpMap = OLMalloc<CTileMap>(eMapLifetime);
 	msCelSize.Init(0, 0);
 	if (pcRandom)
 	{
@@ -113,6 +113,7 @@ void CTileMapGenerator::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CTileMapGenerator::Class(void)
 {
+	Transient();  //Generates a tile map once: never saved.  The map it makes saves.
 	U_Unknown(CArrayTileMapPattern, macTileMapPatterns);
 	M_Embedded(maTileCelBrushes);
 	U_Unknown(CArrayChars, maszPatternNames);
@@ -126,26 +127,6 @@ void CTileMapGenerator::Class(void)
 	U_Pointer(mpcEdgeSource);
 	U_Data(CRandom, mcRandom);
 	U_Pointer(mpcRandom);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CTileMapGenerator::Load(CObjectReader* pcFile)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CTileMapGenerator::Save(CObjectWriter* pcFile)
-{
-	return false;
 }
 
 
@@ -180,7 +161,7 @@ bool CTileMapGenerator::AddTileGenerator(char* szTileGridSource, int iMapLayer, 
 		}
 	}
 
-	pCelGenerator = OLMalloc<CTileCelGenerator>(Lifetime(), pTileGridSource, pTileLayer, iCelType, pcSource);
+	pCelGenerator = OTMalloc<CTileCelGenerator>(pTileGridSource, pTileLayer, iCelType, pcSource);
 	if (pCelGenerator.IsNull())
 	{
 		return false;
@@ -212,7 +193,7 @@ bool CTileMapGenerator::AddTileGridSource(char* szSourceName, Ptr<CImage> pSourc
 		return false;
 	}
 
-	pSource = OLMalloc<CTileGridImageSource>(Lifetime(), szSourceConstantName, pSourceImage);
+	pSource = OTMalloc<CTileGridImageSource>(szSourceConstantName, pSourceImage);
 	if (pSource.IsNotNull())
 	{
 		maTileGridSources.Add(pSource);
@@ -246,7 +227,7 @@ bool CTileMapGenerator::AddTileGridSource(char* szSourceName, CArrayChars* pszSo
 		return false;
 	}
 
-	pSource = OLMalloc<CTileGridStringSource>(Lifetime(), szSourceConstantName, pszSourceString);
+	pSource = OTMalloc<CTileGridStringSource>(szSourceConstantName, pszSourceString);
 	if (pSource.IsNotNull())
 	{
 		maTileGridSources.Add(pSource);
@@ -352,7 +333,7 @@ bool CTileMapGenerator::AddTileBrush(Ptr<CArrayImageCel> pCels, size iCelIndex, 
 		Ptr<CImageCel> pCel = pCels->Get(iCelIndex);
 		if (pCel.IsNotNull())
 		{
-			Ptr<CTileCelBrush> pBrush = OLMalloc<CTileCelBrush>(Lifetime(), pCel, (size)iCelType, pcPattern->GetConstantName(), iWeight);
+			Ptr<CTileCelBrush> pBrush = OTMalloc<CTileCelBrush>(pCel, (size)iCelType, pcPattern->GetConstantName(), iWeight);
 			if (pBrush.IsNotNull())
 			{
 				pcSubImage = pCel->GetSubImage();
@@ -659,7 +640,7 @@ Ptr<CTileLayer> CTileMapGenerator::AddTileLayer(CPointer pTileMap, const char* s
 	sCelSize = GetCelSize();
 
 
-	pTileLayer = OLMalloc<CTileLayerCel>(Lifetime(), pTileMap, szTileType, sMapSize, sCelSize, iIdentifier, sOffset);
+	pTileLayer = OLMalloc<CTileLayerCel>(mpMap->Lifetime(), pTileMap, szTileType, sMapSize, sCelSize, iIdentifier, sOffset);
 	if (pTileLayer.IsNotNull())
 	{
 		mpMap->AddLayer(pTileLayer);

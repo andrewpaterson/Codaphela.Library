@@ -51,9 +51,6 @@ public:
 	void					Class(void) override;
 	void					Free(void) override;
 
-	bool					Save(CObjectWriter* pcFile) override;
-	bool					Load(CObjectReader* pcFile) override;
-
 	void					GenerateFromBorder(Ptr<CImage> pFillMask);  //Use the pixel colour RGB (+A if available) in the top left corner to mask out rectangles.
 	void					GenerateFromNumbers(CImageDividerNumbers* pcNumbers);
 	void					GenerateFromRectangles(CArrayInt32Rect* pacRectangles);
