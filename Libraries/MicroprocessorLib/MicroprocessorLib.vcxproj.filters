@@ -10,9 +10,6 @@
     <Filter Include="Source">
       <UniqueIdentifier>{3185b6c8-34a7-420f-ba0b-e2177c163239}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Common">
-      <UniqueIdentifier>{83973da1-d22a-48bc-be9b-dfb19847226c}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Meta">
       <UniqueIdentifier>{1434093c-1795-4898-88ac-ab597c79f3db}</UniqueIdentifier>
     </Filter>
@@ -178,7 +175,7 @@
       <Filter>Source\Microprocessor\WDC\W65C816\Instruction\Address</Filter>
     </ClCompile>
     <ClCompile Include="W65InstructionCycles.cpp">
-      <Filter>Source\Microprocessor\WDC\W65C816\Instruction\Address</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816\Instruction</Filter>
     </ClCompile>
     <ClCompile Include="W65InterruptAddress.cpp">
       <Filter>Source\Microprocessor\WDC\W65C816\Instruction\Address</Filter>
@@ -385,7 +382,7 @@
       <Filter>Source\Wire</Filter>
     </ClCompile>
     <ClCompile Include="Timeline.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline</Filter>
     </ClCompile>
     <ClCompile Include="W65C816Pins.cpp">
       <Filter>Source\Microprocessor\WDC\W65C816</Filter>
@@ -517,196 +514,196 @@
       <Filter>Source\Microprocessor\Codaphela\65C64\Instruction\Operation</Filter>
     </ClCompile>
     <ClCompile Include="LongTime.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline</Filter>
     </ClCompile>
     <ClCompile Include="Event.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline</Filter>
     </ClCompile>
     <ClCompile Include="SimultaneousEvents.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline</Filter>
     </ClCompile>
     <ClCompile Include="Voltage.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Voltage</Filter>
     </ClCompile>
     <ClCompile Include="VoltageConfiguration.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Voltage</Filter>
     </ClCompile>
     <ClCompile Include="FamilyVoltageConfiguration.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Voltage</Filter>
     </ClCompile>
     <ClCompile Include="FixedVoltageConfiguration.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Voltage</Filter>
     </ClCompile>
     <ClCompile Include="VoltagePropagationTimeRow.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Voltage</Filter>
     </ClCompile>
     <ClCompile Include="FamilyVoltageConfigurationStore.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Voltage</Filter>
     </ClCompile>
     <ClCompile Include="Port.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Port</Filter>
     </ClCompile>
     <ClCompile Include="PortHolder.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Port</Filter>
     </ClCompile>
     <ClCompile Include="PowerInPort.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Port</Filter>
     </ClCompile>
     <ClCompile Include="PowerOutPort.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Port</Filter>
     </ClCompile>
     <ClCompile Include="PowerStepEvent.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline\Events</Filter>
     </ClCompile>
     <ClCompile Include="PullPort.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Power\Pull</Filter>
     </ClCompile>
     <ClCompile Include="Pull.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Power\Pull</Filter>
     </ClCompile>
     <ClCompile Include="PortOutput.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Port</Filter>
     </ClCompile>
     <ClCompile Include="LogicPort.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Port</Filter>
     </ClCompile>
     <ClCompile Include="PortEvent.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline\Events</Filter>
     </ClCompile>
     <ClCompile Include="DriveEvent.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline\Events</Filter>
     </ClCompile>
     <ClCompile Include="SlewEvent.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline\Events</Filter>
     </ClCompile>
     <ClCompile Include="TransitionEvent.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline\Events</Filter>
     </ClCompile>
     <ClCompile Include="Pins.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Pin</Filter>
     </ClCompile>
     <ClCompile Include="IntegratedCircuit.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\IntegratedCircuit</Filter>
     </ClCompile>
     <ClCompile Include="StateXMLFields.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\IntegratedCircuit</Filter>
     </ClCompile>
     <ClCompile Include="IntegratedCircuitEvent.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline\Events</Filter>
     </ClCompile>
     <ClCompile Include="TickEvent.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline\Events</Filter>
     </ClCompile>
     <ClCompile Include="LogicPortBus.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Port</Filter>
     </ClCompile>
     <ClCompile Include="CircuitSimulation.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Circuit</Filter>
     </ClCompile>
     <ClCompile Include="Passive.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Passive</Filter>
     </ClCompile>
     <ClCompile Include="PowerSource.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Power\PowerSource</Filter>
     </ClCompile>
     <ClCompile Include="Pin.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Pin</Filter>
     </ClCompile>
     <ClCompile Include="Splitter.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Splitter</Filter>
     </ClCompile>
     <ClCompile Include="OrGatePins.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\OrGate</Filter>
     </ClCompile>
     <ClCompile Include="OrGate.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\OrGate</Filter>
     </ClCompile>
     <ClCompile Include="GateArray.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\GateArray</Filter>
     </ClCompile>
     <ClCompile Include="FlipFlopArray.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\FlipFlopArray</Filter>
     </ClCompile>
     <ClCompile Include="Comparator.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\Comparator</Filter>
     </ClCompile>
     <ClCompile Include="Decoder.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\Decoder</Filter>
     </ClCompile>
     <ClCompile Include="Multiplexer.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\Multiplexer</Filter>
     </ClCompile>
     <ClCompile Include="Register.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\Register</Filter>
     </ClCompile>
     <ClCompile Include="GroupPins.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Pin</Filter>
     </ClCompile>
     <ClCompile Include="GateArrayPins.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\GateArray</Filter>
     </ClCompile>
     <ClCompile Include="ConstantPins.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Constant</Filter>
     </ClCompile>
     <ClCompile Include="Constant.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Constant</Filter>
     </ClCompile>
     <ClCompile Include="ProbePins.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Probe</Filter>
     </ClCompile>
     <ClCompile Include="Probe.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Probe</Filter>
     </ClCompile>
     <ClCompile Include="ResetSupervisorPins.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Power\ResetSupervisor</Filter>
     </ClCompile>
     <ClCompile Include="ResetSupervisor.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Power\ResetSupervisor</Filter>
     </ClCompile>
     <ClCompile Include="AnalogInPort.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Port</Filter>
     </ClCompile>
     <ClCompile Include="RCFilterPins.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Analog\RCFilter</Filter>
     </ClCompile>
     <ClCompile Include="RCFilter.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Analog\RCFilter</Filter>
     </ClCompile>
     <ClCompile Include="AnalogComparatorInPort.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Analog\AnalogComparator</Filter>
     </ClCompile>
     <ClCompile Include="AnalogComparatorPins.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Analog\AnalogComparator</Filter>
     </ClCompile>
     <ClCompile Include="AnalogComparator.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Analog\AnalogComparator</Filter>
     </ClCompile>
     <ClCompile Include="SchmittThresholds.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Voltage</Filter>
     </ClCompile>
     <ClCompile Include="ClockOscillatorPins.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\ClockOscillator</Filter>
     </ClCompile>
     <ClCompile Include="ClockOscillator.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\ClockOscillator</Filter>
     </ClCompile>
     <ClCompile Include="DTypeFlipFlopPins.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\DTypeFlipFlop</Filter>
     </ClCompile>
     <ClCompile Include="DTypeFlipFlop.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\DTypeFlipFlop</Filter>
     </ClCompile>
     <ClCompile Include="CounterPins.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\Counter</Filter>
     </ClCompile>
     <ClCompile Include="Counter.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\Counter</Filter>
     </ClCompile>
     <ClCompile Include="OscilloscopePins.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Oscilloscope</Filter>
     </ClCompile>
     <ClCompile Include="Oscilloscope.cpp">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Oscilloscope</Filter>
     </ClCompile>
     <ClCompile Include="65C64Chip.cpp">
       <Filter>Source\Microprocessor\Codaphela\65C64</Filter>
@@ -867,7 +864,7 @@
       <Filter>Source\Microprocessor\WDC\W65C816\Instruction\Address</Filter>
     </ClInclude>
     <ClInclude Include="W65InstructionCycles.h">
-      <Filter>Source\Microprocessor\WDC\W65C816\Instruction\Address</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816\Instruction</Filter>
     </ClInclude>
     <ClInclude Include="W65InterruptAddress.h">
       <Filter>Source\Microprocessor\WDC\W65C816\Instruction\Address</Filter>
@@ -1086,10 +1083,10 @@
       <Filter>Source\Wire</Filter>
     </ClInclude>
     <ClInclude Include="ArrayOwnedPtr.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Containers</Filter>
     </ClInclude>
     <ClInclude Include="Timeline.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline</Filter>
     </ClInclude>
     <ClInclude Include="W65C816Pins.h">
       <Filter>Source\Microprocessor\WDC\W65C816</Filter>
@@ -1227,220 +1224,220 @@
       <Filter>Source\Microprocessor\Codaphela\65C64\Instruction\Operation</Filter>
     </ClInclude>
     <ClInclude Include="LongTime.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline</Filter>
     </ClInclude>
     <ClInclude Include="Event.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline</Filter>
     </ClInclude>
     <ClInclude Include="SimultaneousEvents.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline</Filter>
     </ClInclude>
     <ClInclude Include="Units.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline</Filter>
     </ClInclude>
     <ClInclude Include="Voltage.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Voltage</Filter>
     </ClInclude>
     <ClInclude Include="VoltageConfigurationSource.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Voltage</Filter>
     </ClInclude>
     <ClInclude Include="VoltageConfiguration.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Voltage</Filter>
     </ClInclude>
     <ClInclude Include="FamilyVoltageConfiguration.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Voltage</Filter>
     </ClInclude>
     <ClInclude Include="FixedVoltageConfiguration.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Voltage</Filter>
     </ClInclude>
     <ClInclude Include="VoltagePropagationTimeRow.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Voltage</Filter>
     </ClInclude>
     <ClInclude Include="FamilyVoltageConfigurationStore.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Voltage</Filter>
     </ClInclude>
     <ClInclude Include="LogicSignal.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Port</Filter>
     </ClInclude>
     <ClInclude Include="LogicBus.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Port</Filter>
     </ClInclude>
     <ClInclude Include="PortType.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Port</Filter>
     </ClInclude>
     <ClInclude Include="Port.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Port</Filter>
     </ClInclude>
     <ClInclude Include="PortHolder.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Port</Filter>
     </ClInclude>
     <ClInclude Include="PowerInPort.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Port</Filter>
     </ClInclude>
     <ClInclude Include="PowerOutPort.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Port</Filter>
     </ClInclude>
     <ClInclude Include="PowerStepEvent.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline\Events</Filter>
     </ClInclude>
     <ClInclude Include="PullPort.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Power\Pull</Filter>
     </ClInclude>
     <ClInclude Include="Pull.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Power\Pull</Filter>
     </ClInclude>
     <ClInclude Include="PortOutput.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Port</Filter>
     </ClInclude>
     <ClInclude Include="LogicPort.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Port</Filter>
     </ClInclude>
     <ClInclude Include="PortEvent.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline\Events</Filter>
     </ClInclude>
     <ClInclude Include="PortInputEvent.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline\Events</Filter>
     </ClInclude>
     <ClInclude Include="PortOutputEvent.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline\Events</Filter>
     </ClInclude>
     <ClInclude Include="DriveEvent.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline\Events</Filter>
     </ClInclude>
     <ClInclude Include="SlewEvent.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline\Events</Filter>
     </ClInclude>
     <ClInclude Include="TransitionEvent.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline\Events</Filter>
     </ClInclude>
     <ClInclude Include="Pins.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Pin</Filter>
     </ClInclude>
     <ClInclude Include="IntegratedCircuit.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\IntegratedCircuit</Filter>
     </ClInclude>
     <ClInclude Include="StateXMLFields.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\IntegratedCircuit</Filter>
     </ClInclude>
     <ClInclude Include="IntegratedCircuitEvent.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline\Events</Filter>
     </ClInclude>
     <ClInclude Include="TickEvent.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Timeline\Events</Filter>
     </ClInclude>
     <ClInclude Include="LogicPortBus.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Port</Filter>
     </ClInclude>
     <ClInclude Include="CircuitSimulation.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Circuit</Filter>
     </ClInclude>
     <ClInclude Include="PowerPinNames.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Port</Filter>
     </ClInclude>
     <ClInclude Include="Passive.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Passive</Filter>
     </ClInclude>
     <ClInclude Include="PowerSource.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Power\PowerSource</Filter>
     </ClInclude>
     <ClInclude Include="Pin.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Pin</Filter>
     </ClInclude>
     <ClInclude Include="Splitter.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Splitter</Filter>
     </ClInclude>
     <ClInclude Include="OrGatePins.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\OrGate</Filter>
     </ClInclude>
     <ClInclude Include="OrGate.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\OrGate</Filter>
     </ClInclude>
     <ClInclude Include="GateArray.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\GateArray</Filter>
     </ClInclude>
     <ClInclude Include="FlipFlopArray.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\FlipFlopArray</Filter>
     </ClInclude>
     <ClInclude Include="Comparator.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\Comparator</Filter>
     </ClInclude>
     <ClInclude Include="Decoder.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\Decoder</Filter>
     </ClInclude>
     <ClInclude Include="Multiplexer.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\Multiplexer</Filter>
     </ClInclude>
     <ClInclude Include="Register.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\Register</Filter>
     </ClInclude>
     <ClInclude Include="GroupPins.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Pin</Filter>
     </ClInclude>
     <ClInclude Include="GateArrayPins.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\GateArray</Filter>
     </ClInclude>
     <ClInclude Include="ConstantPins.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Constant</Filter>
     </ClInclude>
     <ClInclude Include="Constant.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Constant</Filter>
     </ClInclude>
     <ClInclude Include="ProbePins.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Probe</Filter>
     </ClInclude>
     <ClInclude Include="Probe.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Probe</Filter>
     </ClInclude>
     <ClInclude Include="ResetSupervisorPins.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Power\ResetSupervisor</Filter>
     </ClInclude>
     <ClInclude Include="ResetSupervisor.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Power\ResetSupervisor</Filter>
     </ClInclude>
     <ClInclude Include="AnalogInPort.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Port</Filter>
     </ClInclude>
     <ClInclude Include="RCFilterPins.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Analog\RCFilter</Filter>
     </ClInclude>
     <ClInclude Include="RCFilter.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Analog\RCFilter</Filter>
     </ClInclude>
     <ClInclude Include="AnalogComparatorInPort.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Analog\AnalogComparator</Filter>
     </ClInclude>
     <ClInclude Include="AnalogComparatorPins.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Analog\AnalogComparator</Filter>
     </ClInclude>
     <ClInclude Include="AnalogComparator.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Analog\AnalogComparator</Filter>
     </ClInclude>
     <ClInclude Include="SchmittThresholds.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Voltage</Filter>
     </ClInclude>
     <ClInclude Include="ClockOscillatorPins.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\ClockOscillator</Filter>
     </ClInclude>
     <ClInclude Include="ClockOscillator.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\ClockOscillator</Filter>
     </ClInclude>
     <ClInclude Include="DTypeFlipFlopPins.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\DTypeFlipFlop</Filter>
     </ClInclude>
     <ClInclude Include="DTypeFlipFlop.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\DTypeFlipFlop</Filter>
     </ClInclude>
     <ClInclude Include="CounterPins.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\Counter</Filter>
     </ClInclude>
     <ClInclude Include="Counter.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Generic\Counter</Filter>
     </ClInclude>
     <ClInclude Include="OscilloscopePins.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Oscilloscope</Filter>
     </ClInclude>
     <ClInclude Include="Oscilloscope.h">
-      <Filter>Source\Common</Filter>
+      <Filter>Source\Components\Oscilloscope</Filter>
     </ClInclude>
     <ClInclude Include="65C64Chip.h">
       <Filter>Source\Microprocessor\Codaphela\65C64</Filter>
@@ -1526,6 +1523,90 @@
     </Filter>
     <Filter Include="Docs\65c64">
       <UniqueIdentifier>{c5000d30-baa1-4937-a751-e5ae1728fbf8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\OrGate">
+      <UniqueIdentifier>{ee6177ae-82b3-463c-89e5-b58e20b455bf}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\GateArray">
+      <UniqueIdentifier>{d18b6b00-8923-4c60-a44b-15077e38bded}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\Comparator">
+      <UniqueIdentifier>{7d4e26f1-c7fe-4328-982b-b28b47df77f7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\Decoder">
+      <UniqueIdentifier>{d7075b6f-4e5f-40eb-adf3-281f718be2b5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\Multiplexer">
+      <UniqueIdentifier>{978ba4cf-60c0-4757-8ae5-ae9745f24187}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\Register">
+      <UniqueIdentifier>{cf038d2f-2ff9-4ae3-bbe9-0583412a79c6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\FlipFlopArray">
+      <UniqueIdentifier>{363f0e98-1a66-4644-b2d6-eb8f13d1ba9f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\Counter">
+      <UniqueIdentifier>{04af3c83-bce8-48d1-a2fe-85219ff98a39}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\DTypeFlipFlop">
+      <UniqueIdentifier>{bddb9c4d-13b0-40a5-afe1-042c0eb76a8f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Analog">
+      <UniqueIdentifier>{ef4dff8e-5713-4a9e-a507-012d5677c55b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Analog\AnalogComparator">
+      <UniqueIdentifier>{0063d482-1e40-4813-94a5-121d94d877bd}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Analog\RCFilter">
+      <UniqueIdentifier>{a1116135-d321-4cfd-86b0-c5fa403246c6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Power">
+      <UniqueIdentifier>{da9d79f5-807a-41eb-a15b-7465ff6739f4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Power\PowerSource">
+      <UniqueIdentifier>{d8287df0-33ec-4713-940d-a28089ffefd8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Power\ResetSupervisor">
+      <UniqueIdentifier>{c7d8648e-ffae-47e8-a320-d874cd4fef23}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Power\Pull">
+      <UniqueIdentifier>{67a04632-ca39-431f-bb23-69113c63d1d1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\ClockOscillator">
+      <UniqueIdentifier>{f7306858-46c2-4c18-baf1-34fe6e16fbde}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Oscilloscope">
+      <UniqueIdentifier>{d53da380-a32d-4bb8-8282-d26d683d64f0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Probe">
+      <UniqueIdentifier>{232f9e77-b0f7-4398-9d37-c9a39981329c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Constant">
+      <UniqueIdentifier>{8ecf1c49-5746-475d-983b-d4fa69829227}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Splitter">
+      <UniqueIdentifier>{a8da7f59-e305-4c86-861a-6b6bb8c47351}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Passive">
+      <UniqueIdentifier>{79d427c0-a714-4daa-8e2f-26aa9fbc65a3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\IntegratedCircuit">
+      <UniqueIdentifier>{207cdad4-ea7b-47a2-b535-1a5101b646da}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Port">
+      <UniqueIdentifier>{a555a69d-8a2f-40ca-a4d7-caebd7cc9ce8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Timeline">
+      <UniqueIdentifier>{10e6b690-1394-4440-bbe5-b012ee8fe6d3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Timeline\Events">
+      <UniqueIdentifier>{a4d592ca-8fbd-4155-b06b-51bdc7e905bd}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Voltage">
+      <UniqueIdentifier>{00eca78d-a3f3-4c50-b163-e66d69461090}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Containers">
+      <UniqueIdentifier>{ecc10a3e-996f-42b5-a374-36645debcbba}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>

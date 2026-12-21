@@ -9,23 +9,59 @@
     <Filter Include="Source">
       <UniqueIdentifier>{d5c00f06-eaad-4b95-aeb3-14fd10974709}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\wdc">
+    <Filter Include="Source\Microprocessor\WDC">
       <UniqueIdentifier>{5abe8ae0-e04c-429b-8e84-9335e6bd6462}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\wdc\W65C816">
+    <Filter Include="Source\Microprocessor\WDC\W65C816">
       <UniqueIdentifier>{a311156c-7650-4e00-b585-41ced89298f5}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\wdc\W65C816\Context">
+    <Filter Include="Source\Microprocessor\WDC\W65C816\Context">
       <UniqueIdentifier>{fe3d0591-37c3-4e1f-b036-f6bcee5a6aed}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Codaphela">
+    <Filter Include="Source\Microprocessor\Codaphela">
       <UniqueIdentifier>{60628a9e-5aab-4070-981f-1f34a5815077}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Codaphela\65C64">
+    <Filter Include="Source\Microprocessor\Codaphela\65C64">
       <UniqueIdentifier>{28d98927-4a18-456d-9782-9f65e85d3d00}</UniqueIdentifier>
     </Filter>
     <Filter Include="Output">
       <UniqueIdentifier>{4e1953b3-df0a-4e87-a097-a942f3e5ac36}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Circuit">
+      <UniqueIdentifier>{ed3e4e3e-1e0f-49da-b0c1-e279a06184ce}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components">
+      <UniqueIdentifier>{8be7736a-6668-498a-8744-1e83ab4040e6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic">
+      <UniqueIdentifier>{ee3cc675-f7fe-41b8-b810-9e26b4db395f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Port">
+      <UniqueIdentifier>{e665b2e7-1ed8-41d0-93d7-92c47af9a36b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Passive">
+      <UniqueIdentifier>{399df674-1e59-4621-8abe-c52981d3c202}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Power">
+      <UniqueIdentifier>{a868fa7c-5100-4255-995b-047ed9ddfaae}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Analog">
+      <UniqueIdentifier>{06f3c67c-16ac-47b6-abe0-bf5eb9f59767}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Microprocessor">
+      <UniqueIdentifier>{a63e34fc-c6c2-44eb-bf82-ddb555ebe923}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Timeline">
+      <UniqueIdentifier>{f4470840-a981-41c3-b28f-7b12fec71b1a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Lifetime">
+      <UniqueIdentifier>{ec60d053-248d-4d5c-b1f0-5b1aef1b92fc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Voltage">
+      <UniqueIdentifier>{515840fa-cd87-4abe-95f7-0821a8f2e6d6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Microprocessor\WDC\W65C02">
+      <UniqueIdentifier>{0ea69d4e-9782-4d3a-a4c8-94339a785b90}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -33,141 +69,141 @@
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="TestTransientTools.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Lifetime</Filter>
     </ClCompile>
     <ClCompile Include="TestW65C816Reset.cpp">
-      <Filter>Source\wdc\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
     </ClCompile>
     <ClCompile Include="TestW65C816Add.cpp">
-      <Filter>Source\wdc\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
     </ClCompile>
     <ClCompile Include="TestW65C816Context.cpp">
-      <Filter>Source\wdc\W65C816\Context</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816\Context</Filter>
     </ClCompile>
     <ClCompile Include="TestW65C816Subtract.cpp">
-      <Filter>Source\wdc\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
     </ClCompile>
     <ClCompile Include="TestArithmetic.cpp">
-      <Filter>Source\wdc\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
     </ClCompile>
     <ClCompile Include="TestW65C816Load.cpp">
-      <Filter>Source\wdc\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
     </ClCompile>
     <ClCompile Include="TestW65C02.cpp">
-      <Filter>Source\wdc\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C02</Filter>
     </ClCompile>
     <ClCompile Include="TestW65C02SingleStep.cpp">
-      <Filter>Source\wdc\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C02</Filter>
     </ClCompile>
     <ClCompile Include="TestSingleStep.cpp">
-      <Filter>Source\wdc\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
     </ClCompile>
     <ClCompile Include="TestW65C816SingleStep.cpp">
-      <Filter>Source\wdc\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
     </ClCompile>
     <ClCompile Include="TestFastW65C816.cpp">
-      <Filter>Source\wdc\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
     </ClCompile>
     <ClCompile Include="TestW65C816Timing.cpp">
-      <Filter>Source\wdc\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
     </ClCompile>
     <ClCompile Include="TestW65C816Decimal.cpp">
-      <Filter>Source\wdc\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
     </ClCompile>
     <ClCompile Include="TestW65C816DirectPage.cpp">
-      <Filter>Source\wdc\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
     </ClCompile>
     <ClCompile Include="TestW65C816BlockMove.cpp">
-      <Filter>Source\wdc\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
     </ClCompile>
     <ClCompile Include="TestW65C816Interrupt.cpp">
-      <Filter>Source\wdc\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
     </ClCompile>
     <ClCompile Include="TestW65C816Branch.cpp">
-      <Filter>Source\wdc\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
     </ClCompile>
     <ClCompile Include="TestW65C816Stack.cpp">
-      <Filter>Source\wdc\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
     </ClCompile>
     <ClCompile Include="TestW65C816Mode.cpp">
-      <Filter>Source\wdc\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
     </ClCompile>
     <ClCompile Include="TestW65C816Logic.cpp">
-      <Filter>Source\wdc\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
     </ClCompile>
     <ClCompile Include="Test65C64.cpp">
-      <Filter>Source\Codaphela\65C64</Filter>
+      <Filter>Source\Microprocessor\Codaphela\65C64</Filter>
     </ClCompile>
     <ClCompile Include="Test65C64Context.cpp">
-      <Filter>Source\Codaphela\65C64</Filter>
+      <Filter>Source\Microprocessor\Codaphela\65C64</Filter>
     </ClCompile>
     <ClCompile Include="Test65C64Interrupt.cpp">
-      <Filter>Source\Codaphela\65C64</Filter>
+      <Filter>Source\Microprocessor\Codaphela\65C64</Filter>
     </ClCompile>
     <ClCompile Include="Test65C64MultiplyDivide.cpp">
-      <Filter>Source\Codaphela\65C64</Filter>
+      <Filter>Source\Microprocessor\Codaphela\65C64</Filter>
     </ClCompile>
     <ClCompile Include="Test65C64Subcopy.cpp">
-      <Filter>Source\Codaphela\65C64</Filter>
+      <Filter>Source\Microprocessor\Codaphela\65C64</Filter>
     </ClCompile>
     <ClCompile Include="Test65C64Bits.cpp">
-      <Filter>Source\Codaphela\65C64</Filter>
+      <Filter>Source\Microprocessor\Codaphela\65C64</Filter>
     </ClCompile>
     <ClCompile Include="Test65C64Operand.cpp">
-      <Filter>Source\Codaphela\65C64</Filter>
+      <Filter>Source\Microprocessor\Codaphela\65C64</Filter>
     </ClCompile>
     <ClCompile Include="Test65C64Block.cpp">
-      <Filter>Source\Codaphela\65C64</Filter>
+      <Filter>Source\Microprocessor\Codaphela\65C64</Filter>
     </ClCompile>
     <ClCompile Include="Test65C64Vector.cpp">
-      <Filter>Source\Codaphela\65C64</Filter>
+      <Filter>Source\Microprocessor\Codaphela\65C64</Filter>
     </ClCompile>
     <ClCompile Include="TestFast65C64.cpp">
-      <Filter>Source\Codaphela\65C64</Filter>
+      <Filter>Source\Microprocessor\Codaphela\65C64</Filter>
     </ClCompile>
     <ClCompile Include="TestTimeline.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Timeline</Filter>
     </ClCompile>
     <ClCompile Include="TestVoltageConfiguration.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Voltage</Filter>
     </ClCompile>
     <ClCompile Include="TestLogicPort.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Port</Filter>
     </ClCompile>
     <ClCompile Include="TestPassive.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Components\Passive</Filter>
     </ClCompile>
     <ClCompile Include="TestPower.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Components\Power</Filter>
     </ClCompile>
     <ClCompile Include="TestPull.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Components\Power</Filter>
     </ClCompile>
     <ClCompile Include="TestRCFilter.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Components\Analog</Filter>
     </ClCompile>
     <ClCompile Include="TestStandardIntegratedCircuits.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Components\Generic</Filter>
     </ClCompile>
     <ClCompile Include="TestGroupIntegratedCircuits.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Components\Generic</Filter>
     </ClCompile>
     <ClCompile Include="TestProcessorChips.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Microprocessor</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="TestW65C816Context.h">
-      <Filter>Source\wdc\W65C816\Context</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816\Context</Filter>
     </ClInclude>
     <ClInclude Include="TestSingleStep.h">
-      <Filter>Source\wdc\W65C816\Context</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816\Context</Filter>
     </ClInclude>
     <ClInclude Include="Test65C64Context.h">
-      <Filter>Source\Codaphela\65C64</Filter>
+      <Filter>Source\Microprocessor\Codaphela\65C64</Filter>
     </ClInclude>
     <ClInclude Include="TestCircuitBoard.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Circuit</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>
