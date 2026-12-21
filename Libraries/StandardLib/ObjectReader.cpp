@@ -40,6 +40,7 @@ bool CObjectReader::Init(CAbstractFile* pcFile, CDependentReadObjects* pcDepende
 	mpcDependents = pcDependents;
 	mpcFileSchema = NULL;
 	mpcSchema = NULL;
+	mpcStoreObjects = NULL;
 	muiBlockVersion = 0;
 	mcFile.Init(pcFile);
 	return true;
@@ -79,6 +80,20 @@ void CObjectReader::SetFileSchema(CObjectSchema* pcFileSchema)
 void CObjectReader::SetSchema(CObjectSchema* pcSchema)
 {
 	mpcSchema = pcSchema;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The object system whose store the record is from: its header's class
+// number is read by the schema of the layer that holds the record
+// (CObjects::GetSchemaOfRecord), the store's own for a store of one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjectReader::SetStoreObjects(CObjects* pcObjects)
+{
+	mpcStoreObjects = pcObjects;
+	mpcSchema = pcObjects->GetSchema();
 }
 
 
@@ -401,8 +416,9 @@ bool CObjectReader::ReadSchema(CObjectSchema* pcSchema)
 //////////////////////////////////////////////////////////////////////////
 bool CObjectReader::ReadObjectHeader(CObjectHeader* pcObjectHeader)
 {
-	uint16		uiClassType;
-	const char*	szClassName;
+	uint16			uiClassType;
+	const char*		szClassName;
+	CObjectSchema*	pcSchema;
 
 	pcObjectHeader->Init();
 	ReturnOnFalse(ReadIdentifier(pcObjectHeader));
@@ -419,7 +435,8 @@ bool CObjectReader::ReadObjectHeader(CObjectHeader* pcObjectHeader)
 	}
 	else
 	{
-		szClassName = mpcSchema->GetClassName(uiClassType);
+		pcSchema = (mpcStoreObjects != NULL) ? mpcStoreObjects->GetSchemaOfRecord(pcObjectHeader->moi) : mpcSchema;
+		szClassName = pcSchema->GetClassName(uiClassType);
 		if (szClassName == NULL)
 		{
 			return gcLogger.Error2(__METHOD__, " The record of index [", IndexToString(pcObjectHeader->moi), "] is of class number [", IntToString((int32)uiClassType), "], which the store's schema doesn't hold.", NULL);

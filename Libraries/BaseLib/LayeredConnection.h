@@ -35,7 +35,9 @@ public:
 	void			Kill(void) override;
 
 	CSequence*		GetSequence(void) const;
-	size			NumLayers(void) const;
+	size			NumLayers(void) const override;
+	CDataReader*	GetLayer(size uiLayer) override;
+	size			LayerOf(OIndex oi) override;
 
 	bool	Add(OIndex oi, void* pvData, lsize uiDataSize) override;
 	bool	Add(OIndex oi, const char* szName, void* pvData, lsize uiDataSize) override;

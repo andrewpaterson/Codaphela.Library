@@ -5,10 +5,15 @@
 #include "IndexedGeneral.h"
 
 
-//Reading objects by index or name.  CDataConnection adds writing.
+//Reading objects by index or name.  CDataConnection adds writing.  A reader may be a stack of layers, each a reader of
+//its own (CLayeredConnection): NumLayers, GetLayer and LayerOf say so, a reader of one store being its only layer.
 class CDataReader
 {
 public:
+	virtual size			NumLayers(void) const;
+	virtual CDataReader*	GetLayer(size uiLayer);
+	virtual size			LayerOf(OIndex oi);
+
 	virtual void	Kill(void) =0;
 
 	virtual bool	Get(OIndex oi, void* pvData) =0;
@@ -32,6 +37,39 @@ public:
 	virtual bool	StartNameIteration(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi) =0;
 	virtual bool	NameIterate(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi) =0;
 };
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+inline size CDataReader::NumLayers(void) const
+{
+	return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The reader of layer uiLayer, the top being 0; NULL past the last.
+//
+//////////////////////////////////////////////////////////////////////////
+inline CDataReader* CDataReader::GetLayer(size uiLayer)
+{
+	return (uiLayer == 0) ? this : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The layer whose record of oi is the one read, the top being 0;
+// ARRAY_ELEMENT_NOT_FOUND if none holds it.
+//
+//////////////////////////////////////////////////////////////////////////
+inline size CDataReader::LayerOf(OIndex oi)
+{
+	return Contains(oi) ? 0 : ARRAY_ELEMENT_NOT_FOUND;
+}
 
 
 #endif // __DATA_READER_H__

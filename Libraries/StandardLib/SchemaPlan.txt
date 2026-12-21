@@ -1,5 +1,5 @@
 Status: in progress 2026-12-21 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the user, 2026-12-21: "Build all of the schema steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  Building the schema's steps, 1 to 15 of the build order (below); the evolver's, 16 to 30, aren't started
-Next: build order step 13, layers: each layer's schema read before it joins, and a table a layer
+Next: build order step 15, the schema's docs and tests (S5)
 Waiting on the user: the questions from the build (B1 on, at the end) as they come
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
@@ -423,11 +423,15 @@ The schema, in StandardLib:
     none (B3).  ProceduralLib's material files and HCP65-Sculpt's follow; the chunk file test's Input has a 32-bit
     twin, as the schema holds the build's sizes]
 13. Layers: each layer's schema read on its own, a table of numbers a layer, the connection saying which layer a
-    record came from (S4, Q8).
+    record came from (S4, Q8).  [built: CDataReader gains NumLayers, GetLayer and LayerOf (CLayeredConnection's from
+    FindLayer); CObjects::ReadSchema reads each layer below the top on its own and keeps its schema, CheckSchema
+    checks each, and a record is read by the schema of the layer it comes from (CObjects::GetSchemaOfRecord, through
+    CObjectReader::SetStoreObjects).  The layer's schema is the table: a number is read as its name there.  Records
+    are written with the stack's numbers.  Tested with a level and an asset store numbered apart]
 14. The refusals naming major versions; the per-class block versions kept in the descriptions (S7).  [built for stores
     with 11 ("its classes are at major version [2], and this program's are at [3]: it is evolved first"); a
-    description already holds its class's block version (muiSaveVersion), and Differs compares it.  Files' refusals
-    come with 12]
+    description already holds its class's block version (muiSaveVersion), and Differs compares it.  Files' refusals,
+    the same check's, came with 12]
 15. Docs and tests of the schema (S5).
 The evolver, not started: 16 its program, one a schema, built for its stores' machine (S6, Q10, R5, R31); 17 the rule
 table (Q10, Q16, R5); 18 renames to every name in the old schema (R26, R29); 19 the checks before the first batch

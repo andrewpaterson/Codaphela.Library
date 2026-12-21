@@ -83,12 +83,12 @@ CBaseObject* CInternalObjectDeserialiser::Read(OIndex oi)
 // The caller kills pcMemory.
 //
 //////////////////////////////////////////////////////////////////////////
-void* CInternalObjectDeserialiser::GetRecord(CDataConnection* pcDataConnection, OIndex oi, CRecordMemory* pcMemory, lsize* puiDataSize)
+void* CInternalObjectDeserialiser::GetRecord(CDataReader* pcDataReader, OIndex oi, CRecordMemory* pcMemory, lsize* puiDataSize)
 {
 	void*	pvRecord;
 
 	pvRecord = pcMemory->Init();
-	if (!pcDataConnection->Get(oi, puiDataSize, pvRecord, pcMemory->GetStackSize()))
+	if (!pcDataReader->Get(oi, puiDataSize, pvRecord, pcMemory->GetStackSize()))
 	{
 		pcMemory->Kill();
 		return NULL;
@@ -96,7 +96,7 @@ void* CInternalObjectDeserialiser::GetRecord(CDataConnection* pcDataConnection, 
 	if (*puiDataSize > pcMemory->GetStackSize())
 	{
 		pvRecord = pcMemory->Init(*puiDataSize);
-		if (!pcDataConnection->Get(oi, pvRecord))
+		if (!pcDataReader->Get(oi, pvRecord))
 		{
 			pcMemory->Kill();
 			return NULL;
@@ -137,7 +137,7 @@ CBaseObject* CInternalObjectDeserialiser::ReadSerialised(CSerialisedObject* pcSe
 	cMemoryFile.Init(pcSerialised, iSize);
 	cMemoryFile.Open(EFM_Read);
 	cReader.Init(&cMemoryFile, this);
-	cReader.SetSchema(mpcObjects->GetSchema());
+	cReader.SetStoreObjects(mpcObjects);
 	pcBaseObject = cReader.Read();
 
 	if (!pcBaseObject)

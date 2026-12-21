@@ -9,6 +9,8 @@
 #include "StandardLib/Objects.h"
 #include "StandardLib/String.h"
 #include "StandardLib/Root.h"
+#include "StandardLib/ObjectSchema.h"
+#include "BaseLib/Logger.h"
 #include "TestLib/Assert.h"
 #include "ChunkFileObjectWriterTestClasses.h"
 
@@ -19,6 +21,8 @@
 #define LAYERED_WRITABLE			LAYERED_OBJECTS_DIRECTORY _FS_ "Writable"
 #define LAYERED_REMOVED				LAYERED_OBJECTS_DIRECTORY _FS_ "Removed"
 #define LAYERED_GAME_SEQUENCE		LAYERED_OBJECTS_DIRECTORY _FS_ "GameSequence"
+#define LAYERED_ASSETS				LAYERED_OBJECTS_DIRECTORY _FS_ "Assets"
+#define LAYERED_ASSETS_SEQUENCE		LAYERED_OBJECTS_DIRECTORY _FS_ "AssetsSequence"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -343,6 +347,162 @@ void TestLayeredObjectsDestroy(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A store of a Count and a Sign written on its own, its classes numbered
+// in the order given, its indices from uiFirstIndex on so they don't
+// meet another layer's, and its classes at major version uiMajor.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestLayeredObjectsWriteApart(const char* szDirectory, const char* szSequence, OIndex oiFirst, bool bIntegerFirst, uint32 uiMajor)
+{
+	CCodabase*				pcStore;
+	CSequence*				pcSequence;
+	Ptr<CTestInteger>		pCount;
+	Ptr<CTestNamedString>	pSign;
+	Ptr<CRoot>				pRoot;
+
+	pcSequence = CSequenceFactory::Create(szSequence, DS_No);
+	while (pcSequence->PeekNext() < oiFirst)
+	{
+		pcSequence->GetNext();
+	}
+	pcStore = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	AssertTrue(pcStore->Open());
+	ObjectsInit(pcStore, pcSequence);
+	gcObjects.SetSchemaIdentity("", uiMajor, 0);
+	gcObjects.AddConstructor<CTestInteger>();
+	gcObjects.AddConstructor<CTestNamedString>();
+
+	pRoot = ORoot();
+	if (bIntegerFirst)
+	{
+		pCount = OPNMalloc<CTestInteger>("Count", 7, 8, 9);
+		pSign = OPNMalloc<CTestNamedString>("Holder", Null(), Null(), "level");
+	}
+	else
+	{
+		pSign = OPNMalloc<CTestNamedString>("Sign", Null(), Null(), "assets");
+		pCount = OPNMalloc<CTestInteger>("Score", 70, 80, 90);
+	}
+	pRoot->Add(pCount);
+	pRoot->Add(pSign);
+	pCount = NULL;
+	pSign = NULL;
+	pRoot = NULL;
+	AssertTrue(ObjectsFlush());
+	ObjectsKill(false);
+	AssertTrue(pcStore->Close());
+	SafeKill(pcStore);
+	SafeKill(pcSequence);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A level and an asset store made apart, so their classes are numbered
+// otherwise, stacked under a game: each record is read by the numbers of
+// the layer holding it, and a record copied up is written with the
+// game's.  An asset store of another major version refuses the stack.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLayeredObjectsNumberedApart(void)
+{
+	CFileUtil				cFileUtil;
+	STestLayeredGame		sGame;
+	CCodabase*				pcAssets;
+	CSequence*				pcAssetsSequence;
+	Ptr<CTestInteger>		pCount;
+	Ptr<CTestInteger>		pScore;
+	Ptr<CTestNamedString>	pSign;
+	OIndex					oiScore;
+	SLogConfig				sLogConfig;
+	int						iMajor;
+
+	for (iMajor = 0; iMajor <= 1; iMajor++)
+	{
+		cFileUtil.RemoveDir(LAYERED_OBJECTS_DIRECTORY);
+		TestLayeredObjectsWriteApart(LAYERED_LEVEL, LAYERED_LEVEL_SEQUENCE, 0, true, 0);
+		TestLayeredObjectsWriteApart(LAYERED_ASSETS, LAYERED_ASSETS_SEQUENCE, 100, false, (uint32)iMajor);
+
+		pcAssetsSequence = CSequenceFactory::Create(LAYERED_ASSETS_SEQUENCE, DS_No);
+		pcAssets = CCodabaseFactory::Create(LAYERED_ASSETS, IWT_No, DS_No);
+		sGame.pcLevelSequence = CSequenceFactory::Create(LAYERED_LEVEL_SEQUENCE, DS_No);
+		sGame.pcLevel = CCodabaseFactory::Create(LAYERED_LEVEL, IWT_No, DS_No);
+		sGame.pcWritable = CCodabaseFactory::Create(LAYERED_WRITABLE, IWT_No, DS_No);
+		sGame.pcRemoved = CCodabaseFactory::CreateSmall(LAYERED_REMOVED, IWT_No, DS_No);
+		sGame.pcGameSequence = CSequenceFactory::Create(LAYERED_GAME_SEQUENCE, DS_No);
+		AssertTrue(sGame.pcWritable->Open());
+		AssertTrue(sGame.pcRemoved->Open());
+		sGame.cLayered.Init(sGame.pcWritable, sGame.pcRemoved, sGame.pcGameSequence);
+		AssertTrue(sGame.cLayered.AddReadOnly(sGame.pcLevel, sGame.pcLevelSequence));
+		AssertTrue(sGame.cLayered.AddReadOnly(pcAssets, pcAssetsSequence));
+		ObjectsInit(&sGame.cLayered, sGame.cLayered.GetSequence());
+		gcObjects.AddConstructor<CTestInteger>();
+		gcObjects.AddConstructor<CTestNamedString>();
+
+		AssertSize(3, sGame.cLayered.NumLayers());
+		AssertTrue(sGame.cLayered.GetLayer(2) == pcAssets);
+		AssertNull(sGame.cLayered.GetLayer(3));
+		AssertSize(2, sGame.cLayered.LayerOf(pcAssets->GetIndex("Sign")));
+
+		if (iMajor == 0)
+		{
+			//The level's numbers are the stack's; the asset store's aren't.
+			AssertInt(gcObjects.GetSchema()->GetClassType("CTestInteger"), gcObjects.GetSchemaOfRecord(sGame.pcLevel->GetIndex("Count"))->GetClassType("CTestInteger"));
+			AssertFalse(gcObjects.GetSchema()->GetClassType("CTestInteger") == gcObjects.GetSchemaOfRecord(pcAssets->GetIndex("Score"))->GetClassType("CTestInteger"));
+
+			pCount = gcObjects.Get<CTestInteger>("Count");
+			AssertTrue(pCount.IsNotNull());
+			AssertInt(7, pCount->mx);
+			pSign = gcObjects.Get<CTestNamedString>("Sign");
+			AssertTrue(pSign.IsNotNull());
+			AssertString("assets", pSign->mszEmbedded.Text());
+			pScore = gcObjects.Get<CTestInteger>("Score");
+			AssertTrue(pScore.IsNotNull());
+			AssertInt(70, pScore->mx);
+			AssertInt(80, pScore->my);
+			oiScore = pScore->GetIndex();
+
+			//Changed, the asset store's Score is copied up with the game's numbers.
+			pScore->mx = 71;
+			pScore->SetDirty(true);
+			pCount = NULL;
+			pSign = NULL;
+			pScore = NULL;
+			AssertTrue(ObjectsFlush());
+			AssertTrue(sGame.pcWritable->Contains(oiScore));
+			AssertSize(0, sGame.cLayered.LayerOf(oiScore));
+			ObjectsKill(false);
+			ObjectsInit(&sGame.cLayered, sGame.cLayered.GetSequence());
+			gcObjects.AddConstructor<CTestInteger>();
+			gcObjects.AddConstructor<CTestNamedString>();
+			pScore = gcObjects.Get<CTestInteger>("Score");
+			AssertInt(71, pScore->mx);
+			AssertInt(80, pScore->my);
+			pSign = gcObjects.Get<CTestNamedString>("Sign");
+			AssertString("assets", pSign->mszEmbedded.Text());
+			AssertInt(SC_Passed, gcObjects.GetSchemaCheck());
+			pScore = NULL;
+			pSign = NULL;
+		}
+		else
+		{
+			sLogConfig = gcLogger.SetSilent();
+			pCount = gcObjects.Get<CTestInteger>("Count");
+			gcLogger.SetConfig(&sLogConfig);
+			AssertTrue(pCount.IsNull());
+			AssertInt(SC_Refused, gcObjects.GetSchemaCheck());
+		}
+
+		sGame.Kill();
+		SafeKill(pcAssets);
+		SafeKill(pcAssetsSequence);
+	}
+	cFileUtil.RemoveDir(LAYERED_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLayeredObjects(void)
@@ -354,6 +514,7 @@ void TestLayeredObjects(void)
 
 	TestLayeredObjectsGame();
 	TestLayeredObjectsDestroy();
+	TestLayeredObjectsNumberedApart();
 
 	DataIOKill();
 	TypesKill();

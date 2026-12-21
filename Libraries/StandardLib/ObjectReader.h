@@ -26,6 +26,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CObjectSchema;
+class CObjects;
 
 
 class CAbstractFile;
@@ -42,6 +43,7 @@ protected:
 	CFileBasic				mcFile;
 	CObjectSchema*			mpcFileSchema;  //The file's, NULL for a store's record or a file without one.
 	CObjectSchema*			mpcSchema;  //The store's, which names the class whose number a record's header holds; NULL for a file.
+	CObjects*				mpcStoreObjects;  //Whose store the record is from, which gives the schema of the layer holding it.
 	uint32					muiBlockVersion;  //Of the block being read.
 
 public:
@@ -49,6 +51,7 @@ public:
 	void					Kill(void);
 	void					SetFileSchema(CObjectSchema* pcFileSchema);
 	void					SetSchema(CObjectSchema* pcSchema);
+	void					SetStoreObjects(CObjects* pcObjects);
 	bool					IsDescribed(void) const;
 	uint32					GetBlockVersion(void) const;
 	uint32					SetBlockVersion(uint32 uiVersion);

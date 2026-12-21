@@ -140,6 +140,7 @@ protected:
 	bool					mbSchemaChanged;  //A class was added to mcSchema since it was last written, or its minor version changed.
 	bool					mbSchemaStored;  //The store held a schema: it isn't new.
 	bool					mbSchemaUnreadable;  //Its schema's record didn't read.
+	CArrayTemplatePtr<CObjectSchema>	mapcLayerSchemas;  //Of each layer below a stack's top, NULL for one holding none: its records' numbers.
 	ESchemaCheck			meSchemaCheck;
 	CChars					mszSchemaName;  //The program's: the schema its stores are of (SetSchemaIdentity).
 	uint32					muiMajorVersion;  //Of the program's classes, raised by hand when one changes.
@@ -242,6 +243,7 @@ public:
 						CClasses*				GetClasses(void);
 						CConstructors*			GetConstructors(void) const;
 						CObjectSchema*			GetSchema(void);
+						CObjectSchema*			GetSchemaOfRecord(OIndex oi);
 						uint32					GetClassTypeFor(const char* szClassName);
 						void					SetSchemaIdentity(const char* szSchemaName, uint32 uiMajorVersion, uint32 uiMinorVersion);
 						ESchemaCheck			GetSchemaCheck(void);
@@ -374,6 +376,9 @@ public:
 protected:
 						CBaseObject*			AllocateForInternalDeserialisation(const char* szClassName, const char* szObjectName, OIndex oi);
 						void					ReadSchema(void);
+						bool					ReadStoreSchema(CDataReader* pcReader, CObjectSchema* pcSchema);
+						void					FreeLayerSchemas(void);
+						void					CheckLayerSchemas(CChars* pszFailure);
 						bool					WriteSchema(void);
 						bool					CheckSchema(void);
 						void					CheckSchemaAgainstProgram(CObjectSchema* pcSchema, CChars* pszFailure);

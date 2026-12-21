@@ -157,6 +157,24 @@ CObjects::CObjects()
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CObjects::FreeLayerSchemas(void)
+{
+	size			i;
+	CObjectSchema*	pcLayerSchema;
+
+	for (i = 0; i < mapcLayerSchemas.NumElements(); i++)
+	{
+		pcLayerSchema = mapcLayerSchemas.GetPtr(i);
+		SafeKill(pcLayerSchema);
+	}
+	mapcLayerSchemas.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CObjects::Init(CUnknowns* pcUnknownsAllocatingFrom, CStackPointers* pcStackPointers, CDataConnection* pcDataConnection, CSequenceConnection* pcSequenceConnection)
 {
 	mpcUnknownsAllocatingFrom = pcUnknownsAllocatingFrom;
@@ -188,13 +206,71 @@ void CObjects::Init(CUnknowns* pcUnknownsAllocatingFrom, CStackPointers* pcStack
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The data connection's store's schema, read before any class is
-// registered so that every class is numbered from it.  A store without
-// one is new; one whose schema doesn't read is logged, and its schema
-// left empty.
+// The store's schema, read as this is made, before any class is
+// registered, so each class is given the store's number.  A store with
+// none is new.  In a stack of layers it is the highest layer's that holds
+// one, and each layer below has its own read too, the numbers its
+// records were written with.
 //
 //////////////////////////////////////////////////////////////////////////
 void CObjects::ReadSchema(void)
+{
+	size			uiLayers;
+	size			i;
+	CDataReader*	pcLayer;
+	CObjectSchema*	pcLayerSchema;
+
+	mcSchema.Init();
+	mapcLayerSchemas.Init();
+	mbSchemaChanged = false;
+	mbSchemaStored = false;
+	mbSchemaUnreadable = false;
+	meSchemaCheck = (mpcDataConnection == NULL) ? SC_Passed : SC_Unchecked;
+	mszSchemaName.Init();
+	muiMajorVersion = 0;
+	muiMinorVersion = 0;
+	if (mpcDataConnection == NULL)
+	{
+		return;
+	}
+
+	if (mpcDataConnection->Contains(SCHEMA_O_INDEX))
+	{
+		mbSchemaStored = true;
+		if (!ReadStoreSchema(mpcDataConnection, &mcSchema))
+		{
+			mbSchemaUnreadable = true;
+			gcLogger.Error2(__METHOD__, " The store's schema, its record at index [", IndexToString(SCHEMA_O_INDEX), "], can't be read.", NULL);
+		}
+	}
+
+	uiLayers = mpcDataConnection->NumLayers();
+	for (i = 1; i < uiLayers; i++)
+	{
+		pcLayer = mpcDataConnection->GetLayer(i);
+		pcLayerSchema = NULL;
+		if (pcLayer->Contains(SCHEMA_O_INDEX))
+		{
+			pcLayerSchema = NewMalloc<CObjectSchema>();
+			pcLayerSchema->Init();
+			if (!ReadStoreSchema(pcLayer, pcLayerSchema))
+			{
+				mbSchemaUnreadable = true;
+				gcLogger.Error2(__METHOD__, " The schema of the store's layer [", SizeToString(i), "] can't be read.", NULL);
+			}
+		}
+		mapcLayerSchemas.Add(pcLayerSchema);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The schema record of the store pcReader reads into pcSchema; false if
+// it can't be read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::ReadStoreSchema(CDataReader* pcReader, CObjectSchema* pcSchema)
 {
 	lsize			uiDataSize;
 	CRecordMemory	cRecord;
@@ -203,39 +279,47 @@ void CObjects::ReadSchema(void)
 	CObjectReader	cReader;
 	bool			bResult;
 
-	mcSchema.Init();
-	mbSchemaChanged = false;
-	mbSchemaStored = false;
-	mbSchemaUnreadable = false;
-	meSchemaCheck = (mpcDataConnection == NULL) ? SC_Passed : SC_Unchecked;
-	mszSchemaName.Init();
-	muiMajorVersion = 0;
-	muiMinorVersion = 0;
-	if ((mpcDataConnection == NULL) || !mpcDataConnection->Contains(SCHEMA_O_INDEX))
+	pvRecord = CInternalObjectDeserialiser::GetRecord(pcReader, SCHEMA_O_INDEX, &cRecord, &uiDataSize);
+	if (pvRecord == NULL)
 	{
-		return;
+		return false;
 	}
-	mbSchemaStored = true;
+	cMemory.Init(pvRecord, uiDataSize);
+	cMemory.Open(EFM_Read);
+	cReader.Init(&cMemory, NULL);
+	cReader.SetSchema(pcSchema);
+	bResult = cReader.ReadSchema(pcSchema);
+	cMemory.Close();
+	cReader.Kill();
+	cMemory.Kill();
+	cRecord.Kill();
+	return bResult;
+}
 
-	pvRecord = CInternalObjectDeserialiser::GetRecord(mpcDataConnection, SCHEMA_O_INDEX, &cRecord, &uiDataSize);
-	bResult = (pvRecord != NULL);
-	if (bResult)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The schema whose numbers the record of oi was written with: that of
+// the layer it is read from, if it is a layer below the top with a schema
+// of its own, else the store's.
+//
+//////////////////////////////////////////////////////////////////////////
+CObjectSchema* CObjects::GetSchemaOfRecord(OIndex oi)
+{
+	size			uiLayer;
+	CObjectSchema*	pcLayerSchema;
+
+	if (mapcLayerSchemas.NumElements() == 0)
 	{
-		cMemory.Init(pvRecord, uiDataSize);
-		cMemory.Open(EFM_Read);
-		cReader.Init(&cMemory, NULL);
-		cReader.SetSchema(&mcSchema);
-		bResult = cReader.ReadSchema(&mcSchema);
-		cMemory.Close();
-		cReader.Kill();
-		cMemory.Kill();
-		cRecord.Kill();
+		return &mcSchema;
 	}
-	if (!bResult)
+	uiLayer = mpcDataConnection->LayerOf(oi);
+	if ((uiLayer == 0) || (uiLayer > mapcLayerSchemas.NumElements()))
 	{
-		mbSchemaUnreadable = true;
-		gcLogger.Error2(__METHOD__, " The store's schema, its record at index [", IndexToString(SCHEMA_O_INDEX), "], can't be read.", NULL);
+		return &mcSchema;
 	}
+	pcLayerSchema = mapcLayerSchemas.GetPtr(uiLayer - 1);
+	return (pcLayerSchema != NULL) ? pcLayerSchema : &mcSchema;
 }
 
 
@@ -329,6 +413,39 @@ ESchemaCheck CObjects::GetSchemaCheck(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The schema of each layer below the top that holds one, checked as the
+// store's is, unless something has failed already: every layer must be
+// of the program's schema and classes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjects::CheckLayerSchemas(CChars* pszFailure)
+{
+	size			i;
+	CObjectSchema*	pcLayerSchema;
+	CChars			szLayerFailure;
+
+	for (i = 0; (i < mapcLayerSchemas.NumElements()) && pszFailure->Empty(); i++)
+	{
+		pcLayerSchema = mapcLayerSchemas.GetPtr(i);
+		if (pcLayerSchema != NULL)
+		{
+			szLayerFailure.Init();
+			CheckSchemaAgainstProgram(pcLayerSchema, &szLayerFailure);
+			if (!szLayerFailure.Empty())
+			{
+				pszFailure->Append("of its layer [");
+				pszFailure->Append(i + 1);
+				pszFailure->Append("], ");
+				pszFailure->Append(szLayerFailure);
+			}
+			szLayerFailure.Kill();
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The check at open, made before the store's first read or write, once
 // every class it holds can have been registered: the schema's name, the
 // build's sizes, the major version, then every class.  What fails is
@@ -360,6 +477,7 @@ bool CObjects::CheckSchema(void)
 	else
 	{
 		CheckSchemaAgainstProgram(&mcSchema, &szFailure);
+		CheckLayerSchemas(&szFailure);
 	}
 
 	if (!szFailure.Empty())
@@ -607,6 +725,7 @@ void CObjects::Kill(void)
 
 	mcClasses.Kill();
 	mszSchemaName.Kill();
+	FreeLayerSchemas();
 	mcSchema.Kill();
 	mcSource.Kill();
 	mcMemory.Kill();

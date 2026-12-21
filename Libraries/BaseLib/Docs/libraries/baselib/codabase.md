@@ -117,6 +117,14 @@ the store refused from then.  A new store takes the program's name and versions,
 minor version.  Object files hold a schema too, checked the same way before they're read
 ([Objects](../standardlib/objects.md#files-hold-their-schema)).
 
+In a stack of layers ([`CLayeredConnection`]) every layer's schema record is at the same index, so the stack's schema
+is the highest layer's that holds one, and the writable layer writes its own there.  [`CObjects::ReadSchema`] also
+reads each layer below the top on its own ([`CDataReader::GetLayer`]), and [`CObjects::CheckSchema`] checks each of
+them as it checks the store's.  A layer made apart, such as an asset store written by another process, may have
+numbered its classes otherwise: a record is read by the numbers of the layer it comes from
+([`CDataReader::LayerOf`], [`CObjects::GetSchemaOfRecord`]), and written with the stack's.  A game made over its level
+starts from the level's numbers, so their records agree.
+
 A pointer to a transient object ([Transient objects](../standardlib/objects.md#transient-objects)) is written as NULL:
 such an object is never saved.  Distances to the root are not saved: they describe objects in memory and are worked
 out there.  The holders saved are

@@ -48,7 +48,7 @@ public:
 	CBaseObject*	Read(OIndex oi);
 	CBaseObject*	Read(const char* szObjectName);
 
-	static void*	GetRecord(CDataConnection* pcDataConnection, OIndex oi, CRecordMemory* pcMemory, lsize* puiDataSize);
+	static void*	GetRecord(CDataReader* pcDataReader, OIndex oi, CRecordMemory* pcMemory, lsize* puiDataSize);
 
 	CBaseObject*	AllocateForDeserialisation(CObjectHeader* pcHeader) override;
 

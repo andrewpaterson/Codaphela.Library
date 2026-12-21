@@ -78,6 +78,33 @@ size CLayeredConnection::NumLayers(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The reader of layer uiLayer, the writable one being 0; NULL past the
+// last.
+//
+//////////////////////////////////////////////////////////////////////////
+CDataReader* CLayeredConnection::GetLayer(size uiLayer)
+{
+	if (uiLayer >= mapcLayers.NumElements())
+	{
+		return NULL;
+	}
+	return mapcLayers.GetPtr(uiLayer);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The layer an object of index oi is read from (FindLayer).
+//
+//////////////////////////////////////////////////////////////////////////
+size CLayeredConnection::LayerOf(OIndex oi)
+{
+	return FindLayer(oi);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The highest layer holding oi, or ARRAY_ELEMENT_NOT_FOUND if none does
 // or it was removed.  The writable layer never holds a removed OIndex.
 //
