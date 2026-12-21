@@ -207,6 +207,7 @@ void CDockPane::Init(const char* szID, const char* szTitle, Ptr<CImageCel> pIcon
 	mpFocusTarget = NULL;
 	meKind = eKind;
 	mbClosable = true;
+	mbLocked = false;
 	meState = DPS_Removed;
 	mpGroup = NULL;
 	mpManager = NULL;
@@ -259,6 +260,7 @@ void CDockPane::Class(void)
 	M_Pointer(mpFocusTarget);
 	U_Enum(meKind);
 	U_Bool(mbClosable);
+	U_Bool(mbLocked);
 	U_Enum(meState);
 	M_Pointer(mpGroup);
 	M_Pointer(mpManager);
@@ -429,6 +431,23 @@ bool				CDockPane::IsDocument(void) const { return meKind == DPK_Document; }
 bool				CDockPane::IsTool(void) const { return meKind == DPK_Tool; }
 bool				CDockPane::IsClosable(void) const { return mbClosable; }
 void				CDockPane::SetClosable(bool bClosable) { mbClosable = bClosable; }
+bool				CDockPane::IsLocked(void) const { return mbLocked; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// While locked, pulling or double clicking its tab or its group's title
+// bar doesn't undock it.  Its group's padlock shows it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDockPane::SetLocked(bool bLocked)
+{
+	if (mbLocked != bLocked)
+	{
+		mbLocked = bLocked;
+		Changed();
+	}
+}
 EDockPaneState		CDockPane::GetState(void) const { return meState; }
 void				CDockPane::SetState(EDockPaneState eState) { meState = eState; }
 Ptr<CDockGroup>		CDockPane::GetGroup(void) const { return mpGroup; }

@@ -269,6 +269,8 @@ void CJewelTheme::SetImages(Ptr<CWindowTheme> pTheme, Ptr<CWindow> pWindow)
 	pTheme->SetImage(TI_DownChevron, CJewelImageGenerator::CreateDownChevron(JEWEL_ICON, &cFormat));
 	pTheme->SetImage(TI_Pin, CJewelImageGenerator::CreatePin(JEWEL_ICON, true, &cFormat));
 	pTheme->SetImage(TI_Unpin, CJewelImageGenerator::CreatePin(JEWEL_ICON, false, &cFormat));
+	pTheme->SetImage(TI_Lock, CJewelImageGenerator::CreateLock(JEWEL_ICON, true, &cFormat));
+	pTheme->SetImage(TI_Unlock, CJewelImageGenerator::CreateLock(JEWEL_ICON, false, &cFormat));
 	pTheme->SetImage(TI_Close, CJewelImageGenerator::CreateCross(JEWEL_ICON, &cFormat));
 	pTheme->SetImage(TI_TabClose, CJewelImageGenerator::CreateCross(JEWEL_BORDER_PUSHED, &cFormat));
 	pTheme->SetImage(TI_TabCloseHover, CJewelImageGenerator::CreateCross(JEWEL_TEXT, &cFormat));

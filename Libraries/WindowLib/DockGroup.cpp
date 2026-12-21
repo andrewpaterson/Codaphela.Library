@@ -71,6 +71,8 @@ void CDockGroup::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, int32 iI
 		mpTitleBar->GetButtonEvent(DTB_Menu)->Add(this, &CDockGroup::MenuButtonPressed);
 		mpTitleBar->GetButtonEvent(DTB_Pin)->Add(this, &CDockGroup::PinButtonPressed);
 		mpTitleBar->GetButtonEvent(DTB_Close)->Add(this, &CDockGroup::CloseButtonPressed);
+		mpTitleBar->GetButtonEvent(DTB_Lock)->Add(this, &CDockGroup::LockButtonPressed);
+		mpTitleBar->ShowButton(DTB_Lock, true);
 		AddComponent(mpTitleBar);
 	}
 	AddComponent(mpTabs);
@@ -426,6 +428,28 @@ void CDockGroup::UpdateTitle(void)
 	pPane = GetSelectedPane();
 	mpTitleBar->SetTitle(pPane.IsNotNull() ? pPane->GetTitle() : "");
 	mpTitleBar->ShowButton(DTB_Close, pPane.IsNotNull() && pPane->IsClosable());
+	mpTitleBar->SetLocked(IsLocked());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether any of its panes is locked: its padlock shows closed and its
+// title bar doesn't undock it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDockGroup::IsLocked(void)
+{
+	size	i;
+
+	for (i = 0; i < NumPanes(); i++)
+	{
+		if (GetPane(i)->IsLocked())
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 
@@ -676,7 +700,7 @@ void CDockGroup::TabDragged(CTabComponent* pcTab)
 	Ptr<CDockPane>	pPane;
 
 	pPane = GetTabPane(pcTab);
-	if (pPane.IsNotNull())
+	if (pPane.IsNotNull() && !(pPane->IsLocked() && (pPane->GetState() == DPS_Docked)))
 	{
 		mpManager->BeginPaneDrag(pPane);
 	}
@@ -685,7 +709,7 @@ void CDockGroup::TabDragged(CTabComponent* pcTab)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A docked pane floats, a floating one docks back.
+// A docked pane floats, unless it is locked; a floating one docks back.
 //
 //////////////////////////////////////////////////////////////////////////
 void CDockGroup::TabDoubleClicked(CTabComponent* pcTab)
@@ -693,7 +717,7 @@ void CDockGroup::TabDoubleClicked(CTabComponent* pcTab)
 	Ptr<CDockPane>	pPane;
 
 	pPane = GetTabPane(pcTab);
-	if (pPane.IsNotNull())
+	if (pPane.IsNotNull() && !(pPane->IsLocked() && (pPane->GetState() == DPS_Docked)))
 	{
 		mpManager->ToggleFloat(pPane);
 	}
@@ -719,21 +743,53 @@ void CDockGroup::TabCloseRequested(CTabComponent* pcTab)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The group is dragged, unless it is docked and locked.
 //
 //////////////////////////////////////////////////////////////////////////
 void CDockGroup::TitleDragged(CDockTitleBar* pcTitleBar)
 {
-	mpManager->BeginGroupDrag(this);
+	if (!IsLockedDocked())
+	{
+		mpManager->BeginGroupDrag(this);
+	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A docked group floats, unless it is locked; a floating one docks back.
 //
 //////////////////////////////////////////////////////////////////////////
 void CDockGroup::TitleDoubleClicked(CDockTitleBar* pcTitleBar)
 {
-	mpManager->ToggleFloatGroup(this);
+	if (!IsLockedDocked())
+	{
+		mpManager->ToggleFloatGroup(this);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The padlock locks every pane of the group, or unlocks them all if any is
+// locked.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDockGroup::LockButtonPressed(CDockTitleBar* pcTitleBar)
+{
+	mpManager->SetGroupLocked(this, !IsLocked());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the group is docked with a locked pane, so its title bar
+// doesn't undock it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDockGroup::IsLockedDocked(void)
+{
+	return IsLocked() && (NumPanes() > 0) && (GetPane(0)->GetState() == DPS_Docked);
 }
 
 

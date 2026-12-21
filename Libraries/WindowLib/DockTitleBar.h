@@ -33,6 +33,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 enum EDockTitleButton
 {
+	DTB_Lock,	//Locks the window in its place: pulls and double clicks don't undock it.  Hidden unless shown.
 	DTB_Menu,	//The window position menu.
 	DTB_Pin,	//Auto hide.
 	DTB_Close,
@@ -45,7 +46,8 @@ class CDockManager;
 
 
 //A tool window's title bar, as Visual Studio draws it: the title on the left and the window position menu's chevron,
-//the push pin and the close cross on the right, highlighted while its window is active.  It is hit as a whole.
+//the push pin and the close cross on the right, highlighted while its window is active.  A docked tool group's has a
+//padlock before them (DTB_Lock), closed while the group is locked.  It is hit as a whole.
 //Pressing a button calls its event; pulling the bar a few pixels while pressed calls the drag event, once, whose
 //listener takes over the rest of the drag (CFocus::HandOverDrag); a double click calls the double click event.
 class CDockTitleBar : public CGridContainer
@@ -60,6 +62,7 @@ protected:
 	bool							mabShown[DTB_NumButtons];
 	bool							mbActive;
 	bool							mbPinned;
+	bool							mbLocked;
 	bool							mbPressed;  //Pressed off the buttons, and not dragged yet.
 	SInt32Vec2						msPressed;  //Where, relative to the bar.
 	EDockTitleButton				mePressedButton;
@@ -79,6 +82,8 @@ public:
 	bool				IsActive(void) const;
 	void				SetPinned(bool bPinned);
 	bool				IsPinned(void) const;
+	void				SetLocked(bool bLocked);
+	bool				IsLocked(void) const;
 	void				ShowButton(EDockTitleButton eButton, bool bShow);
 	Ptr<CIconComponent>	GetButton(EDockTitleButton eButton);
 

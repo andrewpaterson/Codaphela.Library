@@ -148,6 +148,8 @@ public:
 	void						AutoHideGroup(Ptr<CDockGroup> pGroup);
 	void						ToggleFloat(Ptr<CDockPane> pPane);
 	void						ToggleFloatGroup(Ptr<CDockGroup> pGroup);
+	void						SetLocked(Ptr<CDockPane> pPane, bool bLocked);
+	void						SetGroupLocked(Ptr<CDockGroup> pGroup, bool bLocked);
 	void						DockFloating(Ptr<CDockFloatingWindow> pFloating);
 	void						CloseFloating(Ptr<CDockFloatingWindow> pFloating);
 	bool						DockPaneAt(Ptr<CDockPane> pPane, SDockTarget* psTarget);

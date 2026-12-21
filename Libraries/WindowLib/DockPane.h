@@ -92,7 +92,8 @@ struct SDockRestore
 //One dockable thing: a component (its content), an ID unique in its manager, a title and an icon.  A tool pane or a
 //document pane.  The content is shown by whichever group, flyout or floating window it is in; it is never in two
 //places.  When a docked pane leaves its group, to float, to auto hide or to be hidden, it remembers where it was so
-//Dock and Show put it back (see CDockRestorer::Restore).
+//Dock and Show put it back (see CDockRestorer::Restore).  A locked pane isn't undocked by pulling or double clicking its
+//tab or its group's title bar; the manager's calls still move it.
 class CDockPane : public CObject
 {
 CONSTRUCTABLE(CDockPane);
@@ -106,6 +107,7 @@ protected:
 	Ptr<CComponent>		mpFocusTarget;  //What has the keys when the pane is activated, NULL for its first focusable component.
 	EDockPaneKind		meKind;
 	bool				mbClosable;
+	bool				mbLocked;  //Pulls and double clicks don't undock it while it is docked.
 	EDockPaneState		meState;
 	Ptr<CDockGroup>		mpGroup;  //While docked or floating.
 	Ptr<CDockManager>	mpManager;  //Told when the title or icon changes.
@@ -146,6 +148,8 @@ public:
 	bool				IsTool(void) const;
 	bool				IsClosable(void) const;
 	void				SetClosable(bool bClosable);
+	bool				IsLocked(void) const;
+	void				SetLocked(bool bLocked);
 	EDockPaneState		GetState(void) const;
 	void				SetState(EDockPaneState eState);
 	Ptr<CDockGroup>		GetGroup(void) const;

@@ -44,6 +44,7 @@ void CDockTitleBar::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, const
 	mpManager = pManager;
 	mbActive = false;
 	mbPinned = true;
+	mbLocked = false;
 	mbPressed = false;
 	msPressed.Init(0, 0);
 	mePressedButton = DTB_None;
@@ -69,9 +70,11 @@ void CDockTitleBar::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, const
 	mpTitle->SetAlignment(CSH_Left, CSV_Center);
 	AddComponent(mpTitle, 1, 0, 1, 1, 1, 0);
 
+	mapButtons[DTB_Lock] = OTMalloc<CIconComponent>(pWindow, pManager->GetTheme()->GetImage(TI_Unlock), mpManager->GetMetric(TM_DockTitleButtonWidth), mpManager->GetMetric(TM_DockTitleBarHeight));
 	mapButtons[DTB_Menu] = OTMalloc<CIconComponent>(pWindow, pManager->GetTheme()->GetImage(TI_DownChevron), mpManager->GetMetric(TM_DockTitleButtonWidth), mpManager->GetMetric(TM_DockTitleBarHeight));
 	mapButtons[DTB_Pin] = OTMalloc<CIconComponent>(pWindow, pManager->GetTheme()->GetImage(TI_Pin), mpManager->GetMetric(TM_DockTitleButtonWidth), mpManager->GetMetric(TM_DockTitleBarHeight));
 	mapButtons[DTB_Close] = OTMalloc<CIconComponent>(pWindow, pManager->GetTheme()->GetImage(TI_Close), mpManager->GetMetric(TM_DockTitleButtonWidth), mpManager->GetMetric(TM_DockTitleBarHeight));
+	mabShown[DTB_Lock] = false;
 	mabShown[DTB_Menu] = bMenu;
 	mabShown[DTB_Pin] = bPin;
 	mabShown[DTB_Close] = bClose;
@@ -97,12 +100,14 @@ void CDockTitleBar::Class(void)
 	M_Pointer(mpManager);
 	M_Pointer(mpBackgroundDraw);
 	M_Pointer(mpTitle);
+	M_Pointer(mapButtons[DTB_Lock]);
 	M_Pointer(mapButtons[DTB_Menu]);
 	M_Pointer(mapButtons[DTB_Pin]);
 	M_Pointer(mapButtons[DTB_Close]);
 	U_BoolArray(mabShown, DTB_NumButtons);
 	U_Bool(mbActive);
 	U_Bool(mbPinned);
+	U_Bool(mbLocked);
 	U_Bool(mbPressed);
 	U_2Int32(msPressed);
 	U_Enum(mePressedButton);
@@ -215,12 +220,28 @@ void CDockTitleBar::SetPinned(bool bPinned)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The padlock is closed while the window is locked in its place.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDockTitleBar::SetLocked(bool bLocked)
+{
+	if (mbLocked != bLocked)
+	{
+		mbLocked = bLocked;
+		UpdateLook();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CDockTitleBar::UpdateLook(void)
 {
 	mpBackgroundDraw->SetColour(mpManager->GetColour(mbActive ? TC_DockActiveTitleBar : TC_DockTitleBar));
 	mapButtons[DTB_Pin]->SetCel(mpManager->GetTheme()->GetImage(mbPinned ? TI_Pin : TI_Unpin));
+	mapButtons[DTB_Lock]->SetCel(mpManager->GetTheme()->GetImage(mbLocked ? TI_Lock : TI_Unlock));
 	Invalidate();
 }
 
@@ -340,6 +361,7 @@ void CDockTitleBar::StopDragSelect(int x, int y)
 const char*			CDockTitleBar::GetTitle(void) { return mpTitle->GetText(); }
 bool				CDockTitleBar::IsActive(void) const { return mbActive; }
 bool				CDockTitleBar::IsPinned(void) const { return mbPinned; }
+bool				CDockTitleBar::IsLocked(void) const { return mbLocked; }
 Ptr<CIconComponent>	CDockTitleBar::GetButton(EDockTitleButton eButton) { return mapButtons[eButton]; }
 CComponentEvent<CDockTitleBar>*	CDockTitleBar::GetDragEvent(void) { return &mcDragged; }
 CComponentEvent<CDockTitleBar>*	CDockTitleBar::GetDoubleClickEvent(void) { return &mcDoubleClicked; }

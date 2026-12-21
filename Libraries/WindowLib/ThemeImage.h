@@ -46,6 +46,8 @@ enum EThemeImage
 	TI_Tick,				//A menu item with no icon whose command is on.
 	TI_Folder,				//A folder, as a file chooser lists it.
 	TI_File,				//A file, as a file chooser lists it.
+	TI_Lock,				//A closed padlock: a tool window locked in its place.
+	TI_Unlock,				//An open padlock: a tool window that can be pulled out.
 
 	TI_NumImages,
 };

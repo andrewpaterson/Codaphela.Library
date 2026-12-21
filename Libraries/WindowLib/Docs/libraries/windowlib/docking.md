@@ -56,6 +56,7 @@ and the application all do the same things:
 | [`CDockManager::DockAsDocument`] | Puts a tool in the document well as a tab. |
 | [`CDockManager::AutoHide`], [`CDockManager::AutoHideGroup`] | Collapses a pane, or a group, to the edge of the main area nearest its group. |
 | [`CDockManager::DockPaneAt`] | Docks at a target ([`SDockTarget`]): an area's edge, beside or into a group, beside or into the well. |
+| [`CDockManager::SetLocked`], [`CDockManager::SetGroupLocked`] | Locks a pane, or a group's panes, in their places: pulls and double clicks don't undock them ([Locking](#locking)). |
 | [`CDockManager::SaveLayout`], [`CDockManager::LoadLayout`] | Writes and reads the layout file. |
 | [`CDockManager::ResetLayout`] | Every pane back to its default place; floating windows close. |
 
@@ -113,7 +114,8 @@ to the overflow menu, and a selected tab that doesn't fit moves to the front.  T
 because the tabbed container moves tabs itself.
 
 A tool group's [`CDockTitleBar`] shows the selected pane's title, highlighted while the active pane is in the group,
-and three buttons: the window position menu's chevron, the pin (auto hide) and the close cross (hide).  The window
+and four buttons: the padlock ([Locking](#locking)), the window position menu's chevron, the pin (auto hide) and the
+close cross (hide).  The window
 position menu ([`EDockMenuItem`]) has Float, Dock, Dock as Tabbed Document, Auto Hide and Hide for a tool; Float, Dock,
 Close and the Close Multiple sub menu for a document.  The same menu is every tab's context menu.  A group has one
 menu for its documents' tabs and one for its tools' (a document group can hold tools); the pane it acts on is the
@@ -159,6 +161,25 @@ size back when it is away from them or let go there.  The other ways were a tran
 compositor on Linux, and guides in top-level windows of their own.  The guides are drawn in code
 ([`CDockGuides::DrawGuides`]) in the theme's [`TC_DockGuide`] colours, at the sizes of the [`TM_DockGuideSize`]
 metrics.
+
+### Locking
+
+A sash is only [`TM_DockSashSize`] (5) pixels wide, and the title bar of the group beside it starts where it ends, so
+a press meant for the sash can land on the title bar and pull the group off.  A tool group's padlock locks its panes
+in their places to stop that ([`CDockGroup::LockButtonPressed`], [`CDockPane::SetLocked`]).  While a pane is docked
+and locked:
+
+- pulling its tab doesn't float it, nor does double clicking the tab;
+- pulling or double clicking the group's title bar doesn't float the group, if any of its panes is locked.
+
+What is chosen on purpose still moves a locked pane: the window position menu's Float, Dock as Tabbed Document and
+Auto Hide, the pin, and the manager's calls.  A locked pane keeps its lock wherever it goes; floating or auto hidden
+it can be moved as any other, and docked again it is held again.  An unlocked pane docked into a locked group can
+still be pulled off by its tab.
+
+The padlock is closed while any of the group's panes is locked; pressing it then unlocks them all, and otherwise locks
+them all.  A pane is locked per pane, not per group, because groups are made and taken apart as panes move, while a
+pane's lock is kept in the layout file ([`CDockLayoutWriter::WriteRestore`], `Locked="true"`).  Panes start unlocked.
 
 ### Floating windows
 
@@ -249,7 +270,7 @@ It has only layout:
 - auto hidden panes;
 - in `<Panes>`, every pane's state, where it goes back to, where it last floated, and its auto hide edge and size.  A
   hidden pane's `RestoreState` is what it was when it was hidden (`Floating` or `AutoHidden`, left out for docked),
-  and its `RestoreFloatNeighbour` a pane of the floating window it was in.
+  and its `RestoreFloatNeighbour` a pane of the floating window it was in.  `Locked="true"` is a locked pane.
 
 A node's size is its dock size along its parent split, left out when 0.  Positions are screen pixels of client areas.
 The comment at the top of [`WindowLib/DockLayoutFile.cpp`] is the format's reference.
@@ -295,7 +316,7 @@ Every colour and size is the window theme's ([`CWindowTheme::GetColour`] with th
 [`TestWindowLib/TestDocking.cpp`] drives the API, compares the layout files written, and feeds drags in as pointer
 events: defaults; hide, float and auto hide; drags onto every kind of guide; the shrunk window over guides; splits
 merged; menus; keys; a dialog over a floating window; moving content between windows; the layout file; Close Multiple;
-docking a floated group back; and the islands' gaps and corners (with partial redraw verified).  Its tests set the
+docking a floated group back; locking; and the islands' gaps and corners (with partial redraw verified).  Its tests set the
 island margin to 0 so older position checks hold, except the islands test.  Real drags were checked on 2026-11-08 in
 the HCP65 IDE under Xephyr driven by XTest, with no window manager: tearing off tabs and title bars; the floating
 window following the pointer out of the main window and back; drops on edge markers, compass arms and centres, and

@@ -668,6 +668,43 @@ void CDockManager::ToggleFloatGroup(Ptr<CDockGroup> pGroup)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Locks the pane in its place, or unlocks it: while it is docked, pulling
+// or double clicking its tab or its group's title bar doesn't undock it.
+// The layout is saved with it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDockManager::SetLocked(Ptr<CDockPane> pPane, bool bLocked)
+{
+	if (pPane.IsNotNull() && (pPane->IsLocked() != bLocked))
+	{
+		pPane->SetLocked(bLocked);
+		LayoutChanged();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Locks or unlocks every pane of the group, as its padlock does.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDockManager::SetGroupLocked(Ptr<CDockGroup> pGroup, bool bLocked)
+{
+	size	i;
+
+	if (pGroup.IsNull())
+	{
+		return;
+	}
+	for (i = 0; i < pGroup->NumPanes(); i++)
+	{
+		SetLocked(pGroup->GetPane(i), bLocked);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Everything in the floating window docks back where it was.
 //
 //////////////////////////////////////////////////////////////////////////

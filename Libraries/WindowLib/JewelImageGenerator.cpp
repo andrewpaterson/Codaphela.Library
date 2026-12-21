@@ -973,3 +973,35 @@ Ptr<CImageCel> CJewelImageGenerator::CreatePin(ARGB32 sColour, bool bPinned, CCo
 	return FinishCel(pImage, pcFormat);
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A padlock: a solid body and a shackle over it.  Locked, both of the
+// shackle's legs go into the body; unlocked, it is raised and only its
+// left leg does, so it shows open on the right.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImageCel> CJewelImageGenerator::CreateLock(ARGB32 sColour, bool bLocked, CColourFormatHelper* pcFormat)
+{
+	Ptr<CImage>		pImage;
+	CImageDraw		cDraw;
+	float64			fTop;
+
+	pImage = CreateClearImage(16, 16);
+	cDraw.Init(&pImage);
+	cDraw.SetColour(sColour);
+	cDraw.DrawRoundedRectangle(3, 7.5, 13, 14.5, 1.5);
+
+	//The shackle: the top half of a ring and its legs down to the body.
+	fTop = bLocked ? 6.0 : 4.0;
+	cDraw.DrawRing(8, fTop, 4, 2.5, 0, 180);
+	cDraw.DrawRectangle(4, fTop, 5.5, 7.5);
+	if (bLocked)
+	{
+		cDraw.DrawRectangle(10.5, fTop, 12, 7.5);
+	}
+	cDraw.Kill();
+
+	return FinishCel(pImage, pcFormat);
+}
+

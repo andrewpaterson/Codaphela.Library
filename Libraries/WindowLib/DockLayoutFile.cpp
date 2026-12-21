@@ -72,6 +72,7 @@ static const char* gaszRectangleParts[4] = { "X", "Y", "Width", "Height" };
 //A node's Size is its dock size along its parent split, left out when 0.  <Panes> has every pane's state and where it
 //goes back to, where it last floated and its auto hide edge and size; a hidden pane's RestoreState is what it was when
 //it was hidden (Floating or AutoHidden; left out for Docked), its RestoreFloatNeighbour a pane of its floating window.
+//Locked="true" is a pane locked in its place (CDockPane::SetLocked), left out when it isn't.
 //The application's own tags (CDockManagerListener::LayoutWriting) come last.  Positions are screen pixels of client
 //areas.
 
@@ -468,6 +469,10 @@ void CDockLayoutWriter::WriteRestore(CXMLWriter* pcWriter, Ptr<CDockPane> pPane)
 	{
 		pcWriter->Attribute("AutoHideSide", DockSideToString(pPane->GetAutoHideSide()));
 		pcWriter->Attribute("AutoHideSize", (int32)pPane->GetAutoHideSize());
+	}
+	if (pPane->IsLocked())
+	{
+		pcWriter->Attribute("Locked", true);
 	}
 	pcWriter->End();
 }
@@ -1055,6 +1060,7 @@ void CDockLayoutReader::ReadRestore(CMarkupTag* pcTag, Ptr<CDockPane> pPane)
 	EDockSide		eSide;
 	int32			iSize;
 	CInt32Rect		cRect;
+	bool			bLocked;
 
 	sRestore.Init();
 	ReadDockRestore(pcTag, &sRestore);
@@ -1068,6 +1074,9 @@ void CDockLayoutReader::ReadRestore(CMarkupTag* pcTag, Ptr<CDockPane> pPane)
 	iSize = 0;
 	pcTag->GetInt32Attribute("AutoHideSize", &iSize);
 	pPane->SetAutoHide(eSide, iSize);
+	bLocked = false;
+	pcTag->GetBoolAttribute("Locked", &bLocked);
+	pPane->SetLocked(bLocked);
 }
 
 
