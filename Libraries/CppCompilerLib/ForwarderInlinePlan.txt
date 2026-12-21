@@ -1,6 +1,4 @@
-Status: waiting 2026-12-21 — steps 0 and 1 done (measured, the cause found); nothing built
-Next: step 2, as question 1's answer says
-Waiting on the user: question 1 (the premise changed: the saving is 0.06% on the 65C64 and 0.008% on the W65C816)
+Status: won't do 2026-12-21 — measured (steps 0 and 1) and closed by question 1's answer (a); nothing built, kept as the record of the numbers
 
 CppCompilerLib: the OP and OT allocators on the 65 targets
 ==========================================================
@@ -76,3 +74,5 @@ Questions for the user
          suite's bytes or cycles get worse on either processor.
      (c) StandardLib: write the 14 OP and OT allocators out in full (step 2 (c)), already measured smaller on
          both processors.
+     Answered 2026-12-21: (a).  The saving is too small for a change to the inliner's heuristics or for giving up
+     decision 22; the wrappers stay as they are.

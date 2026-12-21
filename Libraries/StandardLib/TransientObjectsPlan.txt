@@ -464,6 +464,9 @@ Questions for the user
      result (CppCompilerLib work, its own plan).  (c) Write each OP and OT allocator's body out in full, as the OL
      one is, giving up decision 22 (three times the template code on every target).
      Answered 2026-12-20: (b).  The inliner is CppCompilerLib's own plan, not this one's; step 7 doesn't wait for it.
+     CppCompilerLib/ForwarderInlinePlan.txt measured it on 2026-12-21: the wrappers cost 0.060% of TestStandardLib65's
+     bytes on the 65C64 and 0.008% on the W65C816, from the constant bonus copying the OL allocator into callers, not
+     from the wrappers.  Answered there (a): nothing changed.
   2. (Step 5, decision 24.)  How Sculpt's database object reaches the root.  Today the material's graph, the shapes
      dropped and the user's modifiers are held only by transient objects (the node editor, the page, the history's
      steps), and a CSculptDocument is made only while a file is written or read.  Nothing is reported now, as no
