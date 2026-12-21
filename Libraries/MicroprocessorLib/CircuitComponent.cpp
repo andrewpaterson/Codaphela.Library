@@ -45,6 +45,7 @@ void CCircuitComponent::Init(CSubcircuitSimulation* pcContainingSubcircuitSimula
 //////////////////////////////////////////////////////////////////////////
 void CCircuitComponent::Class(void)
 {
+	Transient();  //Built with its simulation: never saved.  Its state saves as XML.
 	U_Pointer(mpcContainingSubcircuitSimulation);
 	U_String(mszName);
 }
@@ -58,26 +59,6 @@ void CCircuitComponent::Class(void)
 void CCircuitComponent::Free(void)
 {
 	mszName.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCircuitComponent::Save(CObjectWriter* pcFile)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCircuitComponent::Load(CObjectReader* pcFile)
-{
-	return false;
 }
 
 

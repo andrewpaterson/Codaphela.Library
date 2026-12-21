@@ -1,5 +1,5 @@
-Status: in progress 2026-12-21 — steps 1 to 5 built; the user asked for steps 1 to 7 to be built (2026-12-21)
-Next: step 6, the circuit simulation
+Status: in progress 2026-12-21 — steps 1 to 6 built; the user asked for steps 1 to 7 to be built (2026-12-21)
+Next: step 7, a test that lists them
 Waiting on the user: the questions at the end, as they come
 
 Transient tools: marking the survey's group 1 transient
@@ -87,6 +87,10 @@ Steps
      6.2. LogiCim's views and the KiCad importer change their OP allocations to OT (today the views make each
           component with OPMalloc while the editor makes the simulation holding them with OTMalloc).
      6.3. Run TestMicroprocessorLib and TestLogicimLib; build LogiCim; commit.
+     Built 2026-12-21: the four marked, and the 52 classes under them through their Class(); 8 Save and Load overrides
+     deleted, 293 OP allocations made OT (280 found by the script, and 13 of TestMicroprocessorLib's own test chips
+     and pins, which the script's scan of the libraries doesn't see).  TestMicroprocessorLib 9,505, TestLogicimLib
+     18,223 and TestKicadImporterLib 2,139 pass, with no lifetime errors, Release x64; LogiCim builds.
   7. A test that lists them.
      7.1. As TestTransientClasses does for WindowLib: each top class made, found transient, and an OP allocation of it
           reported.

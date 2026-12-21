@@ -57,9 +57,6 @@ public:
 			void					Class(void) override;
 			void					Free(void) override;
 
-			bool					Save(CObjectWriter* pcFile) override;
-			bool					Load(CObjectReader* pcFile) override;
-
 	virtual const char*				GetType(void) =0;
 	virtual void					Disconnect(CTimeline* pcTimeline) =0;
 	virtual void					SimulationStarted(CTimeline* pcTimeline) =0;

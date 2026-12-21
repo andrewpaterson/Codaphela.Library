@@ -55,7 +55,7 @@ void CCircuitSimulation::Init(int64 iID, const char* szName)
 
 	mszName.Init(szName);
 	mcTimeline.Init(this);
-	mpCircuit = OLMalloc<CCircuit>(Lifetime(), Ptr<CCircuitSimulation>(this));
+	mpCircuit = OTMalloc<CCircuit>(Ptr<CCircuitSimulation>(this));
 
 	miID = iID;
 	if (iID >= giNextCircuitSimulationID)
@@ -80,6 +80,7 @@ void CCircuitSimulation::Init(int64 iID, const char* szName)
 //////////////////////////////////////////////////////////////////////////
 void CCircuitSimulation::Class(void)
 {
+	Transient();  //Built from a circuit's views or by code each run: never saved.  Its state saves as XML.
 	M_Pointer(mpCircuit);
 	U_Unknown(CTimeline, mcTimeline);
 	U_Int64(miID);
@@ -114,28 +115,6 @@ void CCircuitSimulation::Free(void)
 
 	mcTimeline.Kill();
 	mszName.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A simulation is saved by LogicimLib's simulation state XML, not as an
-// object.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCircuitSimulation::Save(CObjectWriter* pcFile)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCircuitSimulation::Load(CObjectReader* pcFile)
-{
-	return false;
 }
 
 

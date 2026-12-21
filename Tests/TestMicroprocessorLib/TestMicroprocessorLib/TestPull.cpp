@@ -13,7 +13,7 @@ CPull* TestPullAdd(CTestBoard* pcBoard, CTrace* pcSupply, CTrace* pcSignal, floa
 {
 	CPull*	pcPull;
 
-	pcPull = &OPMalloc<CPull>(pcBoard->mpcTop, "R1", fResistance);
+	pcPull = &OTMalloc<CPull>(pcBoard->mpcTop, "R1", fResistance);
 	pcPull->GetSupplyPort()->Connect(pcSupply);
 	pcPull->GetSignalPort()->Connect(pcSignal);
 	return pcPull;
@@ -188,7 +188,7 @@ void TestPullRamp(void)
 
 	cBoard.Init();
 	pcRail = cBoard.NewTrace();
-	pcRamp = &OPMalloc<CPowerSource>(cBoard.mpcTop, "Ramp", 3.3f);
+	pcRamp = &OTMalloc<CPowerSource>(cBoard.mpcTop, "Ramp", 3.3f);
 	pcRamp->SetRiseTime(NanosecondsToTime((int64)3300));
 	pcRamp->GetPowerOutPort()->Connect(pcRail);
 	pcLine = cBoard.NewTrace();

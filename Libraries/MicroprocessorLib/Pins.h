@@ -47,9 +47,6 @@ public:
 			void				Class(void) override;
 			void				Free(void) override;
 
-			bool				Save(CObjectWriter* pcFile) override;
-			bool				Load(CObjectReader* pcFile) override;
-
 			void				SetIntegratedCircuit(CIntegratedCircuit* pcIntegratedCircuit);
 			CIntegratedCircuit*	GetIntegratedCircuit(void) const;
 			CPowerInPort*		GetVoltageCommon(void) const;
