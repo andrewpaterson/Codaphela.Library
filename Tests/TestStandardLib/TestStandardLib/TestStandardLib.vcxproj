@@ -117,6 +117,7 @@
     <ClCompile Include="TestKill.cpp" />
     <ClCompile Include="TestNamedObject.cpp" />
     <ClCompile Include="TestDescribedObject.cpp" />
+    <ClCompile Include="TestObjectSchema.cpp" />
     <ClCompile Include="TestObjectAllocator.cpp" />
     <ClCompile Include="TestObjectConverter.cpp" />
     <ClCompile Include="TestObjectDirty.cpp" />

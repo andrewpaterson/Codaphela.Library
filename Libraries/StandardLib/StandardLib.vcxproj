@@ -232,6 +232,7 @@
     <ClInclude Include="ArrayWeakObject.h" />
     <ClInclude Include="NamedObjectFile.h" />
     <ClInclude Include="ObjectDescriptions.h" />
+    <ClInclude Include="ObjectSchema.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="ChannelDebugDescriptor.cpp" />
@@ -368,6 +369,7 @@
     <ClCompile Include="ArrayWeakObject.cpp" />
     <ClCompile Include="NamedObjectFile.cpp" />
     <ClCompile Include="ObjectDescriptions.cpp" />
+    <ClCompile Include="ObjectSchema.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Docs\libraries\standardlib\index.md" />

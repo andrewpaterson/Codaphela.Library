@@ -532,7 +532,6 @@ void TestDescribedObjectDeclaringClasses(void)
 
 	TestDescribedObjectBegin<CDescribedDerived, CDescribedBase>();
 	pDerived = OPMalloc<CDescribedDerived>();
-	pDerived->Init();
 
 	pcClass = pDerived->GetClass();
 	AssertSize(1, pcClass->NumBases());

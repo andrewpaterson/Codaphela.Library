@@ -1,5 +1,5 @@
 Status: in progress 2026-12-21 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the user, 2026-12-21: "Build all of the schema steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  Building the schema's steps, 1 to 15 of the build order (below); the evolver's, 16 to 30, aren't started
-Next: build order steps 1 and 2, the schema object's class (CObjectSchema) and its reserved index
+Next: build order step 6, Deprecated() in Class()
 Waiting on the user: the questions from the build (B1 on, at the end) as they come
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
@@ -363,15 +363,21 @@ The steps above, and what the answers added, as single steps in the order they a
 The schema, in StandardLib:
 1. The schema object's class, its format frozen and hand-written with a format number of its own: the schema's name,
    the major and minor versions, the build's sizes, the next class number, the mark of an evolution under way and the
-   classes' table (S1, Q7, R14, R15, R34).
-2. Its object index reserved and its fixed name (S1, R1).
+   classes' table (S1, Q7, R14, R15, R34).  [built: CObjectSchema in ObjectSchema.h, a plain class that writes and
+   reads itself (Write, Read: the magic OBJECT_SCHEMA, then OBJECT_SCHEMA_FORMAT, 1), never an object in memory a
+   program can reach (R1's proposal); CObjects will write it as a record (9), its header holding BCT_ObjectSchema (8).
+   The classes' table is a number and a description each, the next number moved past any number added]
+2. Its object index reserved and its fixed name (S1, R1).  [built: SCHEMA_O_INDEX is MAX_O_INDEX, the index sequence's
+   end, which it never hands out, so no sequence changes and no test is renumbered (index 0 isn't usable and 1 would
+   renumber every test); S1's "indices from above the reserved one" is so turned round.  SCHEMA_OBJECT_NAME is
+   "@Schema", as the descriptions chunk's '@' name is]
 3. The built-in classes' fixed numbers, 0x80 to 0xFF, the schema object's class among them; a program's classes from
    0x100 (S4b, R2).  [built, 097209a72: BCT_Pointer to BCT_ObjectSchema in Classes.h]
 4. Each Class() says which class it is of (R19, R30).  [built with 5: no Class() is edited; each field macro says
    whose Class() declares it, DeclaredBy(StaticClassName()) in ClassDefines.h, so a base declaring no field is unseen
    (B1)]
 5. A class's description gains its bases nearest first, each field's declaring class and a pointer field's full
-   template name; the block version it has (R30, R19, Q15, E36).  [built, the commit after 097209a72: CClass::NumBases
+   template name; the block version it has (R30, R19, Q15, E36).  [built, 32f234bf7 and 3e1e40173: CClass::NumBases
    and GetBase, CField::GetDeclaringClass, CPointerField::GetPointedClass (FullClassName.h's SFullClassName gives
    Ptr<CArray<CFoo>> as "CArray<CFoo>"), and the description's maszBases and szDeclaringClass, each differing when
    changed]

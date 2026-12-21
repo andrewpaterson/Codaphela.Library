@@ -1,0 +1,107 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela StandardLib
+
+Codaphela StandardLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela StandardLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __OBJECT_SCHEMA_H__
+#define __OBJECT_SCHEMA_H__
+#include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/ArrayTemplatePtr.h"
+#include "BaseLib/IndexedGeneral.h"
+#include "ObjectFileGeneral.h"
+#include "ObjectDescriptions.h"
+
+
+//The schema object's record: in every store at the same index and under the same name, so that layers' schemas are
+//one object as any index they share is.  The index is the largest there is, which the index sequence stops short of;
+//no object's name starts with '@'.
+#define SCHEMA_O_INDEX			MAX_O_INDEX
+#define SCHEMA_OBJECT_NAME		"@Schema"
+
+//What the schema object's own data starts with, and the version of its layout, which is frozen: a later layout is a
+//new number, and the old ones are still read.
+#define OBJECT_SCHEMA			OBJECT_FILE_MAGIC('S', 'C', 'H')
+#define OBJECT_SCHEMA_FORMAT	1
+
+//A store holds no class of this number: GetClassType's answer for a class it doesn't hold.
+#define SCHEMA_NO_CLASS_TYPE	0
+
+
+//Design page: Docs/libraries/standardlib/objects.md
+//A store's schema: the name of the schema whose store it is, its classes' major version and the minor
+//version of the program that last wrote to it, the sizes of the build that wrote it, the next class number it gives,
+//the mark of an evolution under way, and the description and number of every class stored in it.  It writes and reads
+//itself by hand in a layout that is never checked against a schema (Write, Read).
+class CObjectSchema
+{
+protected:
+	CChars										mszName;
+	uint32										muiMajorVersion;
+	uint32										muiMinorVersion;
+	uint32										muiIntSize;  //The build's sizes, a store opening only in a build of its own: of an int,
+	uint32										muiSizeSize;  //a size,
+	uint32										muiPointerSize;  //and a pointer.
+	uint32										muiNextClassType;  //The number the next class new to the store takes.
+	bool										mbEvolving;  //Marked by the evolver's first batch, from muiEvolvingFrom to muiEvolvingTo.
+	uint32										muiEvolvingFrom;
+	uint32										muiEvolvingTo;
+	CArrayTemplatePtr<CObjectClassDescription>	mapcClasses;
+	CArrayTemplate<uint32>						mauiClassTypes;  //Each of mapcClasses' numbers.
+	CHashMapString<int32>						mcIndices;  //Of each class in mapcClasses, by its name.
+
+public:
+	void						Init(void);
+	void						Init(const char* szName, uint32 uiMajorVersion, uint32 uiMinorVersion);
+	void						Kill(void);
+
+	bool						Write(CFileWriter* pcFile);
+	bool						Read(CFileReader* pcFile);
+
+	const char*					GetName(void);
+	uint32						GetMajorVersion(void);
+	uint32						GetMinorVersion(void);
+	void						SetIdentity(const char* szName, uint32 uiMajorVersion, uint32 uiMinorVersion);
+	void						SetMinorVersion(uint32 uiMinorVersion);
+
+	bool						HasThisBuildsSizes(void);
+	void						AppendSizes(CChars* psz);
+	static void					AppendThisBuildsSizes(CChars* psz);
+
+	bool						IsEvolving(void);
+	uint32						GetEvolvingFrom(void);
+	uint32						GetEvolvingTo(void);
+	void						MarkEvolving(uint32 uiFromMajorVersion, uint32 uiToMajorVersion);
+	void						ClearEvolving(void);
+
+	uint32						GetClassType(const char* szClassName);
+	uint32						TakeNextClassType(void);
+	uint32						GetNextClassType(void);
+	size						NumClasses(void);
+	CObjectClassDescription*	GetClass(size uiIndex);
+	CObjectClassDescription*	GetClass(const char* szClassName);
+	uint32						GetClassTypeAt(size uiIndex);
+	bool						AddClass(uint32 uiClassType, CObjectClassDescription* pcDescription);
+
+protected:
+	void						Clear(void);
+	void						SetThisBuildsSizes(void);
+};
+
+
+#endif // __OBJECT_SCHEMA_H__
+

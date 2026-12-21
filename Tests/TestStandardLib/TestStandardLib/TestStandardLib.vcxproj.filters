@@ -228,6 +228,9 @@
     <ClCompile Include="TestDescribedObject.cpp">
       <Filter>Source\Object\Object</Filter>
     </ClCompile>
+    <ClCompile Include="TestObjectSchema.cpp">
+      <Filter>Source\Object\Object</Filter>
+    </ClCompile>
     <ClCompile Include="NamedObjectTestClasses.cpp">
       <Filter>Source\Object\Object</Filter>
     </ClCompile>
