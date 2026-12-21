@@ -409,6 +409,11 @@ SGeometryCommand* CGeometryMap::AddCel(EGeometryCommand eType, CImageCel* pcCel,
 	iTop = y + pcSubImage->msOffsetTopLeft.y;
 
 	psCommand = masCommands.Add();
+	if (psCommand == NULL)
+	{
+		gcLogger.Error2(__METHOD__, " Could not add a cel's command: the map's commands could not grow.", NULL);
+		return NULL;
+	}
 	memset(psCommand, 0, sizeof(SGeometryCommand));
 	psCommand->eType = eType;
 	psCommand->cBounds.Init(iLeft, iTop, iLeft + pcSubImage->GetImageWidth(), iTop + pcSubImage->GetImageHeight());
