@@ -34,8 +34,8 @@ class CRenderFactory : public CConstructable
 {
 CONSTRUCTABLE(CRenderFactory);
 public:
-	virtual Ptr<CRenderer>		CreateRenderer(ELifetime eLifetime) =0;
-	virtual Ptr<CRenderMesh>	CreateMesh(ELifetime eLifetime, Ptr<CRenderer> pRenderer, CCookedMesh* pcCooked) =0;
+	virtual Ptr<CRenderer>		CreateRenderer(void) =0;
+	virtual Ptr<CRenderMesh>	CreateMesh(Ptr<CRenderer> pRenderer, CCookedMesh* pcCooked) =0;
 };
 
 

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-21 — steps 1 to 4 built; the user asked for steps 1 to 7 to be built (2026-12-21)
-Next: step 5, renderers and the bake thread
+Status: in progress 2026-12-21 — steps 1 to 5 built; the user asked for steps 1 to 7 to be built (2026-12-21)
+Next: step 6, the circuit simulation
 Waiting on the user: the questions at the end, as they come
 
 Transient tools: marking the survey's group 1 transient
@@ -76,6 +76,12 @@ Steps
           CRasterFrame, CVulkanDevice, CVulkanFrame, CVulkanTexture, CVulkanVirtual, CSculptBaker.
      5.2. CSculptBake::mpCooked becomes M_TransientPointer, made again after a load.
      5.3. Run the renderers' suites, TestSceneViewLib and Sculpt's tests; build DRGView; commit.
+     Built 2026-12-21: the thirteen marked, 4 Save and Load overrides deleted, 143 OP allocations made OT.  The render
+     factories' CreateRenderer and CreateMesh, and MakeRasterTexture, lost their ELifetime parameter: what they make
+     is transient.  CSculptBake::mpCooked is M_TransientPointer; after a load the draw cooks the mesh itself
+     (CRenderSceneMesh::TakeCooked finds none).  MakeParticleMaterial keeps its parameter, as it makes a material.
+     TestRasterLib 92,660, TestVulkanLib 116,079, TestProceduralLib 3,356, TestSceneViewLib 535 and TestSculptLib
+     1,168 pass, Release x64; Sculpt, the emulator and DRGView build, DRGView for the HCP65C816 too (hcp65build).
   6. The circuit simulation (56 classes).
      6.1. Mark CCircuitSimulation, CCircuit, CCircuitComponent, CPins.
      6.2. LogiCim's views and the KiCad importer change their OP allocations to OT (today the views make each

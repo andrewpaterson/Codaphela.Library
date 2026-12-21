@@ -42,8 +42,6 @@ public:
 	void			Init(Ptr<CVulkanRenderer> pRenderer, OIndex oiImage, SVulkanTexture* psTexture);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	VkDescriptorSet	GetSet(void) const;
 	OIndex			GetImageIndex(void) const;

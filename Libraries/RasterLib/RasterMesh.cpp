@@ -109,6 +109,7 @@ void CRasterMesh::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CRasterMesh::Class(void)
 {
+	Transient();  //Built from a cooked mesh for the raster renderer: never saved.
 	U_Unknown(CArrayRasterVertex, masVertices);
 	U_Unknown(CArrayRasterTriangle, masOpaque);
 	U_Unknown(CArrayRasterTriangle, masTransparent);

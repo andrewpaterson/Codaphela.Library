@@ -113,7 +113,7 @@ size ShapeSceneDraw(Ptr<CScene> pScene, SFloat32Vec3* psEye, uint32* puiPixels, 
 
 	cFactory.Init(SHAPE_SCENE_SCALE);
 	cRasteriser.Init();
-	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), pCamera);
+	pFrame = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer()), pCamera);
 
 	cTarget.Init(puiPixels, iWidth, iHeight, iWidth);
 	cTarget.Clear(0xFF000000);

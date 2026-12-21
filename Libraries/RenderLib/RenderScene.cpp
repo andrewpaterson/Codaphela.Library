@@ -51,6 +51,7 @@ void CRenderSceneMesh::Init(Ptr<CMeshEditor> pEditor)
 //////////////////////////////////////////////////////////////////////////
 void CRenderSceneMesh::Class(void)
 {
+	Transient();  //Made again from its editor's output: never saved.
 	M_Pointer(mpEditor);
 	M_Pointer(mpMesh);
 	U_Size(muiStructureChanges);
@@ -154,6 +155,7 @@ void CRenderScene::Init(Ptr<CScene> pScene, CRenderFactory* pcFactory, Ptr<CRend
 //////////////////////////////////////////////////////////////////////////
 void CRenderScene::Class(void)
 {
+	Transient();  //What a renderer has made for a scene, made again from it: never saved.
 	M_Pointer(mpScene);
 	M_Pointer(mpRenderer);
 	U_Pointer(mpcFactory);
@@ -266,13 +268,13 @@ void CRenderScene::UpdateEditor(Ptr<CMeshEditor> pEditor)
 		if (pCooked.IsNull())
 		{
 			pOutput = pEditor->GetOutput();
-			pCooked = OLMalloc<CCookedMesh>(Lifetime());
+			pCooked = OTMalloc<CCookedMesh>();
 			pCooked->Cook(&pOutput);
 			UseVirtualTexture(&pEditor, &pOutput, &pCooked);
 			pOutput = NULL;
 		}
 		pEditor->ClearOutput();
-		pSceneMesh->Made(mpcFactory->CreateMesh(Lifetime(), mpRenderer, &pCooked));
+		pSceneMesh->Made(mpcFactory->CreateMesh(mpRenderer, &pCooked));
 	}
 }
 
@@ -334,7 +336,7 @@ Ptr<CRenderSceneMesh> CRenderScene::FindOrAddMesh(Ptr<CMeshEditor> pEditor)
 	pSceneMesh = FindMesh(pEditor);
 	if (pSceneMesh.IsNull())
 	{
-		pSceneMesh = OLMalloc<CRenderSceneMesh>(Lifetime(), pEditor);
+		pSceneMesh = OTMalloc<CRenderSceneMesh>(pEditor);
 		mapMeshes.Add(pSceneMesh);
 	}
 	return pSceneMesh;

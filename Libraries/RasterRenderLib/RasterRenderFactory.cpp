@@ -47,9 +47,9 @@ void CRasterRenderFactory::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CRenderer> CRasterRenderFactory::CreateRenderer(ELifetime eLifetime)
+Ptr<CRenderer> CRasterRenderFactory::CreateRenderer(void)
 {
-	return OLMalloc<CRasterRenderer>(eLifetime, miScale);
+	return OTMalloc<CRasterRenderer>(miScale);
 }
 
 
@@ -57,8 +57,8 @@ Ptr<CRenderer> CRasterRenderFactory::CreateRenderer(ELifetime eLifetime)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CRenderMesh> CRasterRenderFactory::CreateMesh(ELifetime eLifetime, Ptr<CRenderer> pRenderer, CCookedMesh* pcCooked)
+Ptr<CRenderMesh> CRasterRenderFactory::CreateMesh(Ptr<CRenderer> pRenderer, CCookedMesh* pcCooked)
 {
-	return OLMalloc<CRasterRenderMesh>(eLifetime, Ptr<CRasterRenderer>(pRenderer), pcCooked);
+	return OTMalloc<CRasterRenderMesh>(Ptr<CRasterRenderer>(pRenderer), pcCooked);
 }
 

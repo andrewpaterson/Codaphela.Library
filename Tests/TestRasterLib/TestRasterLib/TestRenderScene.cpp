@@ -62,7 +62,7 @@ void TestRenderSceneCreate(void)
 	pEditor = TestRenderSceneEditor();
 	TestRenderSceneAddInstance(pScene, pEditor);
 	TestRenderSceneAddInstance(pScene, pEditor);
-	pRenderScene = OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent));
+	pRenderScene = OTMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer());
 	AssertTrue(pRenderScene->GetMesh(pEditor).IsNull());
 
 	pRenderScene->Update();
@@ -104,7 +104,7 @@ void TestRenderSceneReplace(void)
 	pScene = OPMalloc<CScene>();
 	pEditor = TestRenderSceneEditor();
 	TestRenderSceneAddInstance(pScene, pEditor);
-	pRenderScene = OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent));
+	pRenderScene = OTMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer());
 	pRenderScene->Update();
 	pOld = pRenderScene->GetMesh(pEditor);
 
@@ -161,7 +161,7 @@ void TestRenderSceneUnused(void)
 	pGone = TestRenderSceneEditor();
 	TestRenderSceneAddInstance(pScene, pKept);
 	TestRenderSceneAddInstance(pScene, pGone);
-	pRenderScene = OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent));
+	pRenderScene = OTMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer());
 	pRenderScene->Update();
 	AssertSize(2, pRenderScene->NumMeshes());
 
@@ -203,14 +203,14 @@ void TestRenderSceneMadeElsewhere(void)
 	pScene = OPMalloc<CScene>();
 	pEditor = TestRenderSceneEditor();
 	TestRenderSceneAddInstance(pScene, pEditor);
-	pRenderScene = OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent));
+	pRenderScene = OTMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer());
 	AssertTrue(pRenderScene->GetFactory() == &cFactory);
 
 	//Two triangles, cooked here as another thread would cook them.
 	pOther = TestRenderSceneEditor();
 	pOther->AddCorner(0, 0, 1);
 	pOther->AddFace(0, 1, 3);
-	pCooked = OPMalloc<CCookedMesh>();
+	pCooked = OTMalloc<CCookedMesh>();
 	pCooked->Cook(&pOther->GetOutput());
 
 	pRenderScene->SetCooked(pEditor, pCooked);
@@ -230,7 +230,7 @@ void TestRenderSceneMadeElsewhere(void)
 	AssertSize(3, pMesh->GetRasterMesh()->NumTriangles());
 
 	//A render mesh made elsewhere, of the two triangles.
-	pMade = cFactory.CreateMesh(LT_Persistent, pRenderScene->GetRenderer(), &pCooked);
+	pMade = cFactory.CreateMesh(pRenderScene->GetRenderer(), &pCooked);
 	pRenderScene->SetMesh(pEditor, pMade);
 	AssertTrue(pRenderScene->GetMesh(pEditor) == pMade);
 	pRenderScene->Update();

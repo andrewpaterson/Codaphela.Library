@@ -135,7 +135,7 @@ static uint32 TestRasterLightsPixel(CRasteriser* pcRasteriser, int32 iOffsetZ)
 	uint32				uiInstance;
 	int					i;
 
-	pRaster = OPMalloc<CRasterMesh>();
+	pRaster = OTMalloc<CRasterMesh>();
 	for (i = 0; i < 4; i++)
 	{
 		psVertex = pRaster->masVertices.Add();

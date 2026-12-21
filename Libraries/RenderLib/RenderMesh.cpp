@@ -42,6 +42,7 @@ void CRenderMesh::Init(Ptr<CRenderer> pRenderer)
 //////////////////////////////////////////////////////////////////////////
 void CRenderMesh::Class(void)
 {
+	Transient();  //Made by a renderer from a mesh: never saved.
 	Nes(M_Pointer(mpRenderer));
 }
 

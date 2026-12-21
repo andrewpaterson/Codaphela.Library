@@ -88,6 +88,7 @@ void CVulkanFrame::Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera)
 //////////////////////////////////////////////////////////////////////////
 void CVulkanFrame::Class(void)
 {
+	Transient();  //A frame being drawn: never saved.
 	M_Pointer(mpRenderScene);
 	M_Pointer(mpCamera);
 	U_Unknown(CArrayVulkanFrameInstance, masInstances);
@@ -321,9 +322,9 @@ Ptr<CVulkanRenderMesh> CVulkanFrame::GetParticleMesh(size uiSet, CSceneParticles
 
 	pMesh = OLMalloc<CMesh>(Lifetime());
 	MakeParticleQuads(&pMesh, pcParticles, psRight, psUp, pMaterial, psEye, psForward, fMinPerDepth);
-	pCooked = OLMalloc<CCookedMesh>(Lifetime());
+	pCooked = OTMalloc<CCookedMesh>();
 	pCooked->Cook(&pMesh);
-	pRenderMesh = OLMalloc<CVulkanRenderMesh>(Lifetime(), mpRenderScene->GetRenderer(), &pCooked);
+	pRenderMesh = OTMalloc<CVulkanRenderMesh>(mpRenderScene->GetRenderer(), &pCooked);
 	pRenderMesh->KeepCorners(&pCooked, (size)pMesh->NumCorners());
 	mapParticleMeshes.Set(uiSet, pRenderMesh);
 	mapParticleSets.Set(uiSet, mpRenderScene->GetScene()->mapParticles.Get(uiSet));
@@ -946,7 +947,7 @@ bool CVulkanFrame::PrepareVirtual(void)
 	if (mpVirtual.IsNull())
 	{
 		pRenderer = mpRenderScene->GetRenderer();
-		mpVirtual = OLMalloc<CVulkanVirtual>(Lifetime(), pRenderer, pTexture->miPages, miVirtualSlots, mbVirtualDecoded);
+		mpVirtual = OTMalloc<CVulkanVirtual>(pRenderer, pTexture->miPages, miVirtualSlots, mbVirtualDecoded);
 	}
 	if (!mpVirtual->IsMade())
 	{

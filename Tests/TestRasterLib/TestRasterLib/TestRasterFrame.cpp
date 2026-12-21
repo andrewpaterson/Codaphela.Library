@@ -120,8 +120,8 @@ void TestRasterFrameInstances(void)
 	pSkinned = TestFrameAddInstance(pScene, &sWorld);
 	pSkinned->mpMesh->mcSkin.mbInUse = true;
 
-	pRenderScene = OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent));
-	pFrame = OPMalloc<CRasterFrame>(pRenderScene, Ptr<CCamera>());
+	pRenderScene = OTMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer());
+	pFrame = OTMalloc<CRasterFrame>(pRenderScene, Ptr<CCamera>());
 	pFrame->Extract(&cRasteriser, 64);
 	AssertSize(3, pFrame->NumInstances());
 
@@ -280,7 +280,7 @@ void TestRasterFrameSkinned(void)
 	Float4x4RotationZ(&pTip->msLocalMatrix, 3.14159265f / 2.0f);
 	pScene->UpdateConnections();
 
-	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), Ptr<CCamera>());
+	pFrame = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer()), Ptr<CCamera>());
 	pFrame->Extract(&cRasteriser, 64);
 	AssertSize(1, pFrame->NumInstances());
 	psInstance = &pFrame->GetInstances()[0];
@@ -451,7 +451,7 @@ void TestRasterFrameGoober(void)
 	pInstance = pScene->mapInstances.Get(0);
 	pPlayer = OPMalloc<CAnimationPlayer>(pScene->mapAnimations.Get(0), pInstance, true);
 	fDuration = pScene->mapAnimations.Get(0)->GetDuration();
-	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), Ptr<CCamera>());
+	pFrame = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer()), Ptr<CCamera>());
 
 	fWorst = 0.0;
 	for (iTime = 0; iTime < 8; iTime++)
@@ -525,7 +525,7 @@ void TestRasterFrameLights(void)
 	cRasteriser.Init();
 	pcLights = cRasteriser.GetLights();
 	pScene = OPMalloc<CScene>();
-	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), Ptr<CCamera>());
+	pFrame = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer()), Ptr<CCamera>());
 
 	pcLights->Clear();
 	pFrame->Extract(&cRasteriser, 64);
@@ -650,7 +650,7 @@ void TestRasterFrameCamera(void)
 	pCamera->mpConnection->msLocalMatrix = pCamera->mpConnection->msWorldMatrix;
 	pScene->mapCameras.Add(pCamera);
 
-	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), pCamera);
+	pFrame = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer()), pCamera);
 	pFrame->Extract(&cRasteriser, 64);
 	pcCamera = pFrame->GetCamera();
 	AssertInt(32, pcCamera->GetFocalLength());
@@ -681,7 +681,7 @@ void TestRasterFrameCamera(void)
 	AssertFalse(Float4x4Equals(&sWritten, &sWorld));
 	AssertTrue(pCamera->mpConnection->msLocalMatrix.pos.z == sWritten.pos.z);
 
-	pOther = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), pCamera);
+	pOther = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer()), pCamera);
 	pOther->Extract(&cRasteriser, 64);
 	AssertTestFrameSameView(pFrame->GetCamera(), pOther->GetCamera());
 
@@ -756,7 +756,7 @@ static void TestFrameDraw(Ptr<CScene> pScene, uint32* puiPixels)
 	cRasteriser.Init();
 	cTarget.Init(puiPixels, TEST_FRAME_SIZE, TEST_FRAME_SIZE, TEST_FRAME_SIZE);
 	cTarget.Clear(0xFF101010);
-	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), pScene->mapCameras.Get(0));
+	pFrame = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer()), pScene->mapCameras.Get(0));
 	pFrame->Draw(&cRasteriser, &cTarget);
 	pFrame = NULL;
 	cTarget.Kill();
@@ -909,7 +909,7 @@ void TestRasterFrameParticlesAge(void)
 	cFactory.Init(1000);
 	cRasteriser.Init();
 	cTarget.Init(auiPixels, TEST_FRAME_SIZE, TEST_FRAME_SIZE, TEST_FRAME_SIZE);
-	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer(LT_Persistent)), pScene->mapCameras.Get(0));
+	pFrame = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer()), pScene->mapCameras.Get(0));
 
 	//No cell: the whole strip, red at the left, white at the right.
 	cTarget.Clear(0xFF101010);

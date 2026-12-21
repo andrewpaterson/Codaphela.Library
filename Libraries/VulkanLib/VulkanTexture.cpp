@@ -43,6 +43,7 @@ void CVulkanTexture::Init(Ptr<CVulkanRenderer> pRenderer, OIndex oiImage, SVulka
 //////////////////////////////////////////////////////////////////////////
 void CVulkanTexture::Class(void)
 {
+	Transient();  //On the GPU: never saved.
 	Nes(M_Pointer(mpRenderer));
 	U_Data(SVulkanTexture, msTexture);
 	U_Int64(moiImage);
@@ -63,26 +64,6 @@ void CVulkanTexture::Free(void)
 		pRenderer->DestroyTexture(&msTexture);
 	}
 	memset(&msTexture, 0, sizeof(SVulkanTexture));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CVulkanTexture::Save(CObjectWriter* pcFile)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CVulkanTexture::Load(CObjectReader* pcFile)
-{
-	return false;
 }
 
 

@@ -106,6 +106,7 @@ void CCookedMesh::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CCookedMesh::Class(void)
 {
+	Transient();  //Cooked from a mesh when a renderer wants it, and let go: never saved.
 	U_Unknown(CArrayCookedVec3, masPositions);
 	U_Unknown(CArrayCookedVec3, masNormals);
 	U_Unknown(CArrayCookedVec2, masUVs);

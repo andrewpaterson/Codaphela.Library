@@ -249,14 +249,14 @@ static void TestVulkanFrameVirtualLikeRaster(CVulkanRenderFactory* pcFactory, bo
 	cRasteriser.Init();
 	cRasteriser.SetFilter(RF_Bilinear);
 	cTarget.Init(puiRaster, TEST_VULKAN_VIRTUAL_SIZE, TEST_VULKAN_VIRTUAL_SIZE, TEST_VULKAN_VIRTUAL_SIZE);
-	pRasterRenderer = cRasterFactory.CreateRenderer(LT_Persistent);
+	pRasterRenderer = cRasterFactory.CreateRenderer();
 	pRasterRenderer->SetBumps(eBumps);
-	pRasterFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cRasterFactory, pRasterRenderer), pScene->mapCameras.Get(0));
+	pRasterFrame = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(pScene, &cRasterFactory, pRasterRenderer), pScene->mapCameras.Get(0));
 	pRasterFrame->SetVirtualCache(RASTER_FRAME_VIRTUAL_SLOTS, TEST_VULKAN_VIRTUAL_PAGES_A_FRAME);
 
-	pVulkanRenderer = pcFactory->CreateRenderer(LT_Persistent);
+	pVulkanRenderer = pcFactory->CreateRenderer();
 	pVulkanRenderer->SetBumps(eBumps);
-	pVulkanFrame = OPMalloc<CVulkanFrame>(OPMalloc<CRenderScene>(pScene, pcFactory, pVulkanRenderer), pScene->mapCameras.Get(0));
+	pVulkanFrame = OTMalloc<CVulkanFrame>(OTMalloc<CRenderScene>(pScene, pcFactory, pVulkanRenderer), pScene->mapCameras.Get(0));
 	pVulkanFrame->SetVirtualCache(VULKAN_FRAME_VIRTUAL_SLOTS, TEST_VULKAN_VIRTUAL_PAGES_A_FRAME, bDecoded);
 
 	iFirstCovered = 0;
@@ -400,17 +400,17 @@ void TestVulkanFrameVirtualMoving(void)
 	ORoot()->Add(pScene);
 
 	cFactory.Init();
-	pRenderer = cFactory.CreateRenderer(LT_Persistent);
+	pRenderer = cFactory.CreateRenderer();
 	pRenderer->SetBumps(REB_None);
-	pFrame = OPMalloc<CVulkanFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
+	pFrame = OTMalloc<CVulkanFrame>(OTMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
 	pFrame->SetVirtualCache(3, 2);
 
 	cRasterFactory.Init(TEST_VULKAN_VIRTUAL_SCALE);
 	cRasteriser.Init();
 	cTarget.Init(puiRaster, TEST_VULKAN_VIRTUAL_SIZE, TEST_VULKAN_VIRTUAL_SIZE, TEST_VULKAN_VIRTUAL_SIZE);
-	pRasterRenderer = cRasterFactory.CreateRenderer(LT_Persistent);
+	pRasterRenderer = cRasterFactory.CreateRenderer();
 	pRasterRenderer->SetBumps(REB_None);
-	pRasterFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cRasterFactory, pRasterRenderer), pScene->mapCameras.Get(0));
+	pRasterFrame = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(pScene, &cRasterFactory, pRasterRenderer), pScene->mapCameras.Get(0));
 	pRasterFrame->SetVirtualCache(3, 2);
 	pEye = pScene->mapCameras.Get(0)->mpConnection;
 
@@ -496,7 +496,7 @@ void TestVulkanFrameVirtual(void)
 	ObjectsInit();
 
 	cFactory.Init();
-	pRenderer = cFactory.CreateRenderer(LT_Persistent);
+	pRenderer = cFactory.CreateRenderer();
 	bReady = pRenderer->IsReady();
 	if (!bReady)
 	{

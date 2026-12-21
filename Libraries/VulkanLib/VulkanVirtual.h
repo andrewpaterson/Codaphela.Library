@@ -117,8 +117,6 @@ public:
 	void			Init(Ptr<CVulkanRenderer> pRenderer, int32 iPages, int32 iSlots, bool bDecoded);
 	void			Class(void) override;
 	void			Free(void) override;
-	bool			Save(CObjectWriter* pcFile) override;
-	bool			Load(CObjectReader* pcFile) override;
 
 	bool			IsMade(void) const;
 	bool			IsBC7(void) const;

@@ -191,6 +191,7 @@ void CRasterFrame::Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera)
 //////////////////////////////////////////////////////////////////////////
 void CRasterFrame::Class(void)
 {
+	Transient();  //A frame being drawn: never saved.
 	M_Pointer(mpRenderScene);
 	M_Pointer(mpCamera);
 	U_Unknown(CArrayRasterInstance, masInstances);
@@ -729,9 +730,9 @@ void CRasterFrame::ExtractParticles(int32 iWidth, int32 iScale)
 
 		pMesh = OLMalloc<CMesh>(Lifetime());
 		MakeParticleQuads(&pMesh, &pParticles, &sRight, &sUp, pMaterial, &sEye, &sForward, fMinPerDepth);
-		pCooked = OLMalloc<CCookedMesh>(Lifetime());
+		pCooked = OTMalloc<CCookedMesh>();
 		pCooked->Cook(&pMesh);
-		pRasterMesh = OLMalloc<CRasterMesh>(Lifetime());
+		pRasterMesh = OTMalloc<CRasterMesh>();
 		BuildRasterMesh(&pRasterMesh, &pCooked, iScale, &pRenderer);
 		mapMeshes.Add(pRasterMesh);
 		psInstance = masInstances.Add();

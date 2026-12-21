@@ -336,7 +336,7 @@ void TestRasteriserMesh(void)
 	cMesh.AddFace(5, 4, 7);
 	cMesh.AddFace(5, 7, 6);
 
-	pRaster = OPMalloc<CRasterMesh>();
+	pRaster = OTMalloc<CRasterMesh>();
 	BuildRasterMesh(&pRaster, &cMesh);
 
 	puiFirst = (uint32*)malloc(64 * 64 * sizeof(uint32));
@@ -491,7 +491,7 @@ void TestRasteriserInstances(void)
 	cMesh.AddFace(0, 1, 2);
 	cMesh.AddFace(0, 2, 3);
 
-	pRaster = OPMalloc<CRasterMesh>();
+	pRaster = OTMalloc<CRasterMesh>();
 	BuildRasterMesh(&pRaster, &cMesh, 1 << 20);
 
 	puiFirst = (uint32*)malloc(64 * 64 * sizeof(uint32));
@@ -797,9 +797,9 @@ void TestRasteriserInstancesTransparent(void)
 
 	for (i = 0; i < 2; i++)
 	{
-		apWhole[i] = OPMalloc<CRasterMesh>();
-		apOpaque[i] = OPMalloc<CRasterMesh>();
-		apTransparent[i] = OPMalloc<CRasterMesh>();
+		apWhole[i] = OTMalloc<CRasterMesh>();
+		apOpaque[i] = OTMalloc<CRasterMesh>();
+		apTransparent[i] = OTMalloc<CRasterMesh>();
 	}
 
 	//A mesh with more vertices first, so that the second's vertices aren't where the first's are.
@@ -895,7 +895,7 @@ void TestRasteriserTurnedAway(void)
 	int						iCull;
 	bool					bSame;
 
-	pRaster = OPMalloc<CRasterMesh>();
+	pRaster = OTMalloc<CRasterMesh>();
 	uiRandom = 777;
 	for (i = 0; i < 400; i++)
 	{
@@ -1032,7 +1032,7 @@ void TestRasteriserInstanceTurns(void)
 	int				i;
 	bool			bSame;
 
-	pRaster = OPMalloc<CRasterMesh>();
+	pRaster = OTMalloc<CRasterMesh>();
 	uiRandom = 4242;
 	for (i = 0; i < 300; i++)
 	{
@@ -1066,7 +1066,7 @@ void TestRasteriserInstanceTurns(void)
 
 	for (iTurn = 0; iTurn < 6; iTurn++)
 	{
-		pTurned = OPMalloc<CRasterMesh>();
+		pTurned = OTMalloc<CRasterMesh>();
 		sInstance.Init(&pRaster);
 		sInstance.sOffset.Init(1 << 15, -(1 << 16), 1 << 14);
 		for (iAxis = 0; iAxis < 3; iAxis++)
@@ -1111,7 +1111,7 @@ void TestRasteriserInstanceTurns(void)
 	sInstance.asAxes[1].Init(32768, 56756, 0);
 	sInstance.asAxes[2].Init(0, 0, 65536);
 	sInstance.OnlyTurns();
-	pTurned = OPMalloc<CRasterMesh>();
+	pTurned = OTMalloc<CRasterMesh>();
 	for (i = 0; i < 300; i++)
 	{
 		psFrom = pRaster->masVertices.Get(i);
@@ -1181,7 +1181,7 @@ static void TestRasterAddTextureRuns(CRasterMesh* pcRaster, uint32* puiRandom)
 
 	for (k = 0; k < 2; k++)
 	{
-		pTexture = OPMalloc<CRasterTexture>((k == 0) ? 16 : 12, 8, (uint64)k);
+		pTexture = OTMalloc<CRasterTexture>((k == 0) ? 16 : 12, 8, (uint64)k);
 		for (i = 0; i < (size)(pTexture->GetWidth() * pTexture->GetHeight()); i++)
 		{
 			*puiRandom = *puiRandom * 1103515245 + 12345;
@@ -1244,7 +1244,7 @@ static void TestRasterAddBumps(CRasterMesh* pcRaster, uint32* puiRandom)
 	int32				iBump;
 	size				i;
 
-	pBump = OPMalloc<CRasterTexture>(8, 8, (uint64)7);
+	pBump = OTMalloc<CRasterTexture>(8, 8, (uint64)7);
 	for (i = 0; i < 64; i++)
 	{
 		*puiRandom = *puiRandom * 1103515245 + 12345;
@@ -1302,7 +1302,7 @@ void TestRasteriserJobs(void)
 	{
 		iNumVertices = (iMesh == 0) ? 70000 : 300;
 		iNumTriangles = (iMesh == 0) ? 80000 : 500;
-		apRaster[iMesh] = OPMalloc<CRasterMesh>();
+		apRaster[iMesh] = OTMalloc<CRasterMesh>();
 		for (i = 0; i < iNumVertices; i++)
 		{
 			psVertex = apRaster[iMesh]->masVertices.Add();
@@ -1482,7 +1482,7 @@ void TestRasteriserNearCut(void)
 	bool				bSame;
 
 	iHalf = RASTER_MESH_HALF_EXTENT;
-	pMesh = OPMalloc<CRasterMesh>();
+	pMesh = OTMalloc<CRasterMesh>();
 	for (i = 0; i < 4; i++)
 	{
 		psVertex = pMesh->masVertices.Add();
@@ -1527,7 +1527,7 @@ void TestRasteriserNearCut(void)
 	{
 		if (iPass == 1)
 		{
-			pTexture = OPMalloc<CRasterTexture>(16, 16, (uint64)1);
+			pTexture = OTMalloc<CRasterTexture>(16, 16, (uint64)1);
 			for (i = 0; i < 256; i++)
 			{
 				uiRandom = uiRandom * 1103515245 + 12345;
@@ -1539,7 +1539,7 @@ void TestRasteriserNearCut(void)
 		}
 		else if (iPass == 2)
 		{
-			pBump = OPMalloc<CRasterTexture>(8, 8, (uint64)2);
+			pBump = OTMalloc<CRasterTexture>(8, 8, (uint64)2);
 			for (i = 0; i < 64; i++)
 			{
 				uiRandom = uiRandom * 1103515245 + 12345;
@@ -1646,14 +1646,14 @@ void TestRasteriserMirroredAndScaled(void)
 	cCamera.Fit(64, 64);
 
 	//Off the middle, with its normals leaning across, so that a mirror moves it and changes its shade.
-	pRaster = OPMalloc<CRasterMesh>();
+	pRaster = OTMalloc<CRasterMesh>();
 	TestRasterAddSquare(&pRaster, &pRaster->masOpaque, 1 << 18, 1 << 17, 0, 1 << 18, 0xFF80C040);
 	for (i = 0; i < pRaster->masVertices.NumElements(); i++)
 	{
 		pRaster->masVertices.Get(i)->sNormal.Init(SRasterUnit::FromFloat(0.6f), SRasterUnit::FromRaw(0), SRasterUnit::FromFloat(0.8f));
 	}
 
-	pMade = OPMalloc<CRasterMesh>();
+	pMade = OTMalloc<CRasterMesh>();
 	for (i = 0; i < pRaster->masVertices.NumElements(); i++)
 	{
 		psVertex = pMade->masVertices.Add();
@@ -1679,7 +1679,7 @@ void TestRasteriserMirroredAndScaled(void)
 	sInstance.sOffset.Init(0, 0, 0);
 	AssertTestRasterDrawsAsMade(&sInstance, &pMade, &cCamera, &cRasteriser);
 
-	pMade = OPMalloc<CRasterMesh>();
+	pMade = OTMalloc<CRasterMesh>();
 	for (i = 0; i < pRaster->masVertices.NumElements(); i++)
 	{
 		psVertex = pMade->masVertices.Add();
@@ -1700,7 +1700,7 @@ void TestRasteriserMirroredAndScaled(void)
 	AssertTestRasterDrawsAsMade(&sInstance, &pMade, &cCamera, &cRasteriser);
 
 	//A normal too long, facing the light, would shade past the most.
-	pRaster = OPMalloc<CRasterMesh>();
+	pRaster = OTMalloc<CRasterMesh>();
 	TestRasterAddSquare(&pRaster, &pRaster->masOpaque, 0, 0, 0, 1 << 18, 0xFFFFFFFF);
 	for (i = 0; i < pRaster->masVertices.NumElements(); i++)
 	{

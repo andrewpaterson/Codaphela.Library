@@ -30,7 +30,7 @@ static Ptr<CRasterTexture> TestTextureOfCoordinates(void)
 	int32				x;
 	int32				y;
 
-	pTexture = OPMalloc<CRasterTexture>(TEST_TEXTURE_SIZE, TEST_TEXTURE_SIZE, (uint64)1);
+	pTexture = OTMalloc<CRasterTexture>(TEST_TEXTURE_SIZE, TEST_TEXTURE_SIZE, (uint64)1);
 	for (y = 0; y < TEST_TEXTURE_SIZE; y++)
 	{
 		for (x = 0; x < TEST_TEXTURE_SIZE; x++)
@@ -50,7 +50,7 @@ static Ptr<CRasterTexture> TestTextureOfOne(uint32 uiTexel)
 {
 	Ptr<CRasterTexture>	pTexture;
 
-	pTexture = OPMalloc<CRasterTexture>(1, 1, (uint64)uiTexel);
+	pTexture = OTMalloc<CRasterTexture>(1, 1, (uint64)uiTexel);
 	pTexture->GetTexels()[0] = uiTexel;
 	return pTexture;
 }
@@ -126,7 +126,7 @@ static Ptr<CRasterMesh> TestTextureTiltedSquare(int32 iCells)
 	SInt32Vec3			sAcross;
 	SInt32Vec3			sUp;
 
-	pMesh = OPMalloc<CRasterMesh>();
+	pMesh = OTMalloc<CRasterMesh>();
 	pMesh->AddTexture(TestTextureOfCoordinates());
 	sCorner.Init(-TEST_TEXTURE_HALF, -TEST_TEXTURE_HALF, TEST_TEXTURE_HALF * 3 / 2);
 	sAcross.Init(TEST_TEXTURE_HALF * 2, 0, 0);
@@ -159,7 +159,7 @@ void TestRasterTextureSample(void)
 	Ptr<CRasterTexture>	pTexture;
 	int32				i;
 
-	pTexture = OPMalloc<CRasterTexture>(4, 4, (uint64)7);
+	pTexture = OTMalloc<CRasterTexture>(4, 4, (uint64)7);
 	AssertInt(4, pTexture->GetWidth());
 	AssertLong(7, pTexture->GetSource());
 	AssertIntHex((int32)0xFFFFFFFF, (int32)pTexture->GetTexels()[5]);
@@ -175,7 +175,7 @@ void TestRasterTextureSample(void)
 	AssertInt(12, (int32)pTexture->Sample(0, -1));
 	AssertInt(6, (int32)pTexture->Sample(RASTER_UV_ONE * 5 + RASTER_UV_ONE / 2, -RASTER_UV_ONE * 3 + RASTER_UV_ONE / 4));
 
-	pTexture = OPMalloc<CRasterTexture>(3, 5, (uint64)0);
+	pTexture = OTMalloc<CRasterTexture>(3, 5, (uint64)0);
 	for (i = 0; i < 15; i++)
 	{
 		pTexture->GetTexels()[i] = (uint32)i;
@@ -232,7 +232,7 @@ void TestRasterTextureFlat(void)
 	int32				iDrawn;
 	int32				iWorst;
 
-	pMesh = OPMalloc<CRasterMesh>();
+	pMesh = OTMalloc<CRasterMesh>();
 	pMesh->AddTexture(TestTextureOfCoordinates());
 	sCorner.Init(-TEST_TEXTURE_HALF, -TEST_TEXTURE_HALF, 0);
 	sAcross.Init(TEST_TEXTURE_HALF * 2, 0, 0);
@@ -426,7 +426,7 @@ static uint32 TestTextureMiddle(uint32 uiTexel, uint32 uiColour, bool bTranspare
 	uint32*				puiPixels;
 	uint32				uiMiddle;
 
-	pMesh = OPMalloc<CRasterMesh>();
+	pMesh = OTMalloc<CRasterMesh>();
 	pMesh->AddTexture(TestTextureOfOne(uiTexel));
 	sCorner.Init(-TEST_TEXTURE_HALF, -TEST_TEXTURE_HALF, 0);
 	sAcross.Init(TEST_TEXTURE_HALF * 2, 0, 0);
@@ -505,7 +505,7 @@ void TestRasterTextureRuns(void)
 	int32				i;
 	int32				aiTexture[6];
 
-	pMesh = OPMalloc<CRasterMesh>();
+	pMesh = OTMalloc<CRasterMesh>();
 	AssertFalse(pMesh->IsTextured());
 	pFirst = TestTextureOfOne(1);
 	pSecond = TestTextureOfOne(2);
@@ -555,7 +555,7 @@ void TestRasterTextureRuns(void)
 	cFileUtil.RemoveDir("Output" _FS_ "RasterTexture");
 	cFileUtil.MakeDir("Output" _FS_ "RasterTexture");
 	AssertTrue(pMesh->WriteFile("Output" _FS_ "RasterTexture" _FS_ "Runs.rastermesh", 99));
-	pRead = OPMalloc<CRasterMesh>();
+	pRead = OTMalloc<CRasterMesh>();
 	AssertTrue(pRead->ReadFile("Output" _FS_ "RasterTexture" _FS_ "Runs.rastermesh", 99));
 	AssertSize(4, pRead->masUVs.NumElements());
 	AssertInt(-3000, pRead->masUVs.Get(3)->y);
@@ -592,7 +592,7 @@ void TestRasterTextureMirrored(void)
 	bool				bSame;
 
 	pMesh = TestTextureTiltedSquare(3);
-	pMade = OPMalloc<CRasterMesh>();
+	pMade = OTMalloc<CRasterMesh>();
 	pMade->AddTexture(pMesh->mapTextures.Get(0));
 	for (i = 0; i < pMesh->masVertices.NumElements(); i++)
 	{

@@ -66,6 +66,7 @@ void CVulkanDevice::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CVulkanDevice::Class(void)
 {
+	Transient();  //A device on the GPU, opened each run: never saved.
 	U_Data(CVulkanFunctions, mcVulkan);
 	U_Pointer(mhInstance);
 	U_Pointer(mhPhysicalDevice);

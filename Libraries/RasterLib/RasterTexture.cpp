@@ -59,6 +59,7 @@ void CRasterTexture::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CRasterTexture::Class(void)
 {
+	Transient();  //Made from an image for the raster renderer: never saved.
 	U_Unknown(CArrayRasterTexel, mauiTexels);
 	U_Unknown(CArrayRasterTextureLevel, masLevels);
 	U_UInt64(muiSource);

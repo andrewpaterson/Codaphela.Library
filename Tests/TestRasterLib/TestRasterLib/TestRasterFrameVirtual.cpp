@@ -263,10 +263,10 @@ void TestRasterFrameVirtualAsImages(void)
 	cFactory.Init(1000);
 	cRasteriser.Init();
 	cTarget.Init(puiVirtual, TEST_VIRTUAL_FRAME_SIZE, TEST_VIRTUAL_FRAME_SIZE, TEST_VIRTUAL_FRAME_SIZE);
-	pRenderer = cFactory.CreateRenderer(LT_Persistent);
+	pRenderer = cFactory.CreateRenderer();
 	pRenderer->SetBumps(REB_None);
 	pScene = TestVirtualFrameScene(&pChecker, true);
-	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
+	pFrame = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
 
 	cTarget.Clear(TEST_VIRTUAL_FRAME_BACKGROUND);
 	pFrame->Draw(&cRasteriser, &cTarget);
@@ -293,7 +293,7 @@ void TestRasterFrameVirtualAsImages(void)
 	cTarget.Init(puiImages, TEST_VIRTUAL_FRAME_SIZE, TEST_VIRTUAL_FRAME_SIZE, TEST_VIRTUAL_FRAME_SIZE);
 	cTarget.Clear(TEST_VIRTUAL_FRAME_BACKGROUND);
 	pScene = TestVirtualFrameScene(&pChecker, false);
-	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
+	pFrame = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
 	pFrame->Draw(&cRasteriser, &cTarget);
 	pFrame = NULL;
 	cTarget.Kill();
@@ -368,9 +368,9 @@ void TestRasterFrameVirtualMoving(void)
 	cFactory.Init(1000);
 	cRasteriser.Init();
 	cTarget.Init(puiPixels, TEST_VIRTUAL_FRAME_SIZE, TEST_VIRTUAL_FRAME_SIZE, TEST_VIRTUAL_FRAME_SIZE);
-	pRenderer = cFactory.CreateRenderer(LT_Persistent);
+	pRenderer = cFactory.CreateRenderer();
 	pRenderer->SetBumps(REB_None);
-	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
+	pFrame = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
 	pFrame->SetVirtualCache(3, 2);
 	pEye = pScene->mapCameras.Get(0)->mpConnection;
 
@@ -446,9 +446,9 @@ static void TestVirtualFrameUntilDone(Ptr<CScene> pScene, uint32* puiPixels, CTe
 	cFactory.Init(1000);
 	cRasteriser.Init();
 	cTarget.Init(puiPixels, TEST_VIRTUAL_FRAME_SIZE, TEST_VIRTUAL_FRAME_SIZE, TEST_VIRTUAL_FRAME_SIZE);
-	pRenderer = cFactory.CreateRenderer(LT_Persistent);
+	pRenderer = cFactory.CreateRenderer();
 	pRenderer->SetBumps(REB_None);
-	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
+	pFrame = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
 	iQuiet = 0;
 	for (iFrame = 0; (iFrame < 2000) && (iQuiet < 3); iFrame++)
 	{
@@ -515,9 +515,9 @@ void TestRasterFrameVirtualBackground(void)
 	cFactory.Init(1000);
 	cRasteriser.Init();
 	cTarget.Init(puiPixels, TEST_VIRTUAL_FRAME_SIZE, TEST_VIRTUAL_FRAME_SIZE, TEST_VIRTUAL_FRAME_SIZE);
-	pRenderer = cFactory.CreateRenderer(LT_Persistent);
+	pRenderer = cFactory.CreateRenderer();
 	pRenderer->SetBumps(REB_None);
-	pFrame = OPMalloc<CRasterFrame>(OPMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
+	pFrame = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
 	cTarget.Clear(TEST_VIRTUAL_FRAME_BACKGROUND);
 	pFrame->Draw(&cRasteriser, &cTarget);
 	AssertSize(1, pFrame->NumPagesLoaded());

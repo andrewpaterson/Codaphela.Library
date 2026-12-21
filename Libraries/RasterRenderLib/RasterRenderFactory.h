@@ -34,8 +34,8 @@ public:
 	void				Init(int32 iScale);
 	void				Kill(void);
 
-	Ptr<CRenderer>		CreateRenderer(ELifetime eLifetime) override;
-	Ptr<CRenderMesh>	CreateMesh(ELifetime eLifetime, Ptr<CRenderer> pRenderer, CCookedMesh* pcCooked) override;
+	Ptr<CRenderer>		CreateRenderer(void) override;
+	Ptr<CRenderMesh>	CreateMesh(Ptr<CRenderer> pRenderer, CCookedMesh* pcCooked) override;
 };
 
 

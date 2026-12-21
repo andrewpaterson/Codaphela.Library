@@ -59,7 +59,7 @@ static Ptr<CRasterTexture> TestMipmapTexture(int32 iSize)
 	int32				iLevel;
 	int32				i;
 
-	pTexture = OPMalloc<CRasterTexture>(iSize, iSize, (uint64)iSize);
+	pTexture = OTMalloc<CRasterTexture>(iSize, iSize, (uint64)iSize);
 	puiTexels = pTexture->GetTexels(0);
 	for (iLevel = 0; ; iLevel++)
 	{
@@ -88,7 +88,7 @@ void TestRasterMipmapLevels(void)
 {
 	Ptr<CRasterTexture>	pTexture;
 
-	pTexture = OPMalloc<CRasterTexture>(4, 3, (uint64)0);
+	pTexture = OTMalloc<CRasterTexture>(4, 3, (uint64)0);
 	AssertInt(1, pTexture->NumLevels());
 	pTexture->AddLevel(2, 2)[3] = 0x12345678;
 	pTexture->AddLevel(1, 1)[0] = 0xFF00FF00;
@@ -119,7 +119,7 @@ void TestRasterMipmapFilters(void)
 	Ptr<CRasterTexture>	pTexture;
 	uint32*				puiTexels;
 
-	pTexture = OPMalloc<CRasterTexture>(2, 1, (uint64)0);
+	pTexture = OTMalloc<CRasterTexture>(2, 1, (uint64)0);
 	puiTexels = pTexture->GetTexels(0);
 	puiTexels[0] = 0xFF000000;
 	puiTexels[1] = 0xFFFFFFFF;
@@ -129,7 +129,7 @@ void TestRasterMipmapFilters(void)
 	AssertIntHex((int32)0xFF7F7F7F, (int32)pTexture->SampleBilinear(0, 0, 0));
 	AssertIntHex((int32)0xFF3F3F3F, (int32)pTexture->SampleBilinear(RASTER_UV_ONE * 3 / 8, 0, 0));
 
-	pTexture = OPMalloc<CRasterTexture>(2, 2, (uint64)0);
+	pTexture = OTMalloc<CRasterTexture>(2, 2, (uint64)0);
 	puiTexels = pTexture->GetTexels(0);
 	puiTexels[0] = 0xFF000000;
 	puiTexels[1] = 0xFF000000;
@@ -159,7 +159,7 @@ static Ptr<CRasterMesh> TestMipmapSquare(SInt32Vec3* psCorner, SInt32Vec3* psAcr
 	int32				k;
 	int32				aiCorner[4];
 
-	pMesh = OPMalloc<CRasterMesh>();
+	pMesh = OTMalloc<CRasterMesh>();
 	pMesh->AddTexture(pTexture);
 	for (j = 0; j <= iCells; j++)
 	{
@@ -459,7 +459,7 @@ void TestRasterMipmapTexturesFreed(void)
 	OIndex					oiFirst;
 	int						i;
 
-	pRenderer = OPMalloc<CRasterRenderer>(1000);
+	pRenderer = OTMalloc<CRasterRenderer>(1000);
 	pImage = TestMipmapMaterialImage(4);
 	pFirst = pRenderer->GetTexture(&pImage);
 	pSecond = pRenderer->GetTexture(&pImage);
@@ -468,7 +468,7 @@ void TestRasterMipmapTexturesFreed(void)
 	AssertSize(1, pRenderer->NumTextures());
 	AssertInt(3, pFirst->NumLevels());
 
-	pMesh = OPMalloc<CRasterMesh>();
+	pMesh = OTMalloc<CRasterMesh>();
 	pMesh->AddTexture(pFirst);
 	oiFirst = pFirst->GetIndex();
 	pFirst = NULL;
@@ -486,7 +486,7 @@ void TestRasterMipmapTexturesFreed(void)
 		Ptr<CRasterMesh>	pNext;
 
 		pImage = TestMipmapMaterialImage(8);
-		pNext = OPMalloc<CRasterMesh>();
+		pNext = OTMalloc<CRasterMesh>();
 		pNext->AddTexture(pRenderer->GetTexture(&pImage));
 		pMesh = pNext;
 		AssertSize(1, pRenderer->NumTextures());

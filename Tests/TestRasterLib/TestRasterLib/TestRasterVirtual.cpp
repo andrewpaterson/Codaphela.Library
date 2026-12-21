@@ -225,7 +225,7 @@ void TestRasterVirtualDraw(void)
 
 	//The whole mesh's extent, as the camera fits it; UVs from the top left.
 	iHalf = RASTER_MESH_HALF_EXTENT;
-	pMesh = OPMalloc<CRasterMesh>();
+	pMesh = OTMalloc<CRasterMesh>();
 	pMesh->mbVirtual = true;
 	for (i = 0; i < 4; i++)
 	{

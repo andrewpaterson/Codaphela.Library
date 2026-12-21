@@ -41,6 +41,7 @@ void CRenderer::Init(ERenderBumps eBumps)
 //////////////////////////////////////////////////////////////////////////
 void CRenderer::Class(void)
 {
+	Transient();  //A device that draws, made each run: never saved.
 	U_Enum(meBumps);
 }
 
