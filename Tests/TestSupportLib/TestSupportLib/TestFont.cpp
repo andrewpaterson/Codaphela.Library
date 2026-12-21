@@ -542,15 +542,16 @@ void TestFontMapFontViewportLayout(void)
 				iFastest = iMilliseconds;
 			}
 		}
-#ifndef __SANITIZE_THREAD__
-		//Not under ThreadSanitizer or valgrind, which run everything several (valgrind, many) times slower.
+#if !defined(__SANITIZE_THREAD__) && !defined(_DEBUG)
+		//Not in a Debug build, nor under ThreadSanitizer or valgrind, which run everything several (valgrind, many) times
+		//slower: a Debug blit takes about 1 ms on a quiet machine, but over 10 ms beside a sweep's other runs.
 		if (!TEST_FONT_UNDER_VALGRIND)
 		{
 			AssertTrue(iFastest < 10);
 		}
 #else
 		(void)iFastest;
-#endif // !__SANITIZE_THREAD__
+#endif // !__SANITIZE_THREAD__ && !_DEBUG
 
 		gcObjects.EnableValidation();
 		gcObjects.ValidateObjectsConsistency();
