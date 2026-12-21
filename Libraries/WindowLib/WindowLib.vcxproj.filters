@@ -91,16 +91,16 @@
     <Filter Include="Source\Component\Widgets\Toolbar">
       <UniqueIdentifier>{8580cb25-3f47-48b3-88ee-3e4d6717a85e}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Component\Widgets\Status Bar">
+    <Filter Include="Source\Component\Widgets\StatusBar">
       <UniqueIdentifier>{2b391694-016e-441b-a196-3a67c7c9492b}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Component\Widgets\Tool Tips">
+    <Filter Include="Source\Component\Widgets\ToolTips">
       <UniqueIdentifier>{52833693-1f09-4ec4-8dd5-1752cbb54b56}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Component\Container\Bar">
       <UniqueIdentifier>{c982caf6-6c20-4f3f-a4f3-4d6e9aed1923}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Component\Widgets\Progress Bar">
+    <Filter Include="Source\Component\Widgets\ProgressBar">
       <UniqueIdentifier>{57e217e9-6c65-4a1e-880d-adadf92c3cb4}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Component\Widgets\TextArea">
@@ -118,14 +118,41 @@
     <Filter Include="Source\Sound">
       <UniqueIdentifier>{22ed8e8e-291a-4ec6-ba8e-ff4a40717aca}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Component\Widgets\Number Field">
+    <Filter Include="Source\Component\Widgets\NumberField">
       <UniqueIdentifier>{091c81c0-5672-47df-be56-41bdbcaf49a0}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Component\Widgets\Node Editor">
+    <Filter Include="Source\Component\Widgets\NodeEditor">
       <UniqueIdentifier>{d5b393ea-f8d6-4673-a84e-1b32d4e71871}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Component\Widgets\Colour Field">
+    <Filter Include="Source\Component\Widgets\ColourField">
       <UniqueIdentifier>{8ffd5c68-b18f-4dd7-914a-f05a0532f0ea}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Component\Widgets\CheckBox">
+      <UniqueIdentifier>{deca043b-4ceb-4783-a1d5-30e9be015ee6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Component\Container\Split">
+      <UniqueIdentifier>{ae23f2cb-7b8e-4efe-81fd-468784800f6d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Component\Widgets\Popup">
+      <UniqueIdentifier>{5246836f-8c7b-43a4-b998-5e6363e6c686}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Component\Widgets\Table">
+      <UniqueIdentifier>{4c5dc64d-0d96-4d73-8b4e-bd455a8ae2bd}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Component\Widgets\Diff">
+      <UniqueIdentifier>{462634f1-a672-488f-af40-8de53b692660}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Component\Widgets\RichView">
+      <UniqueIdentifier>{5f54d0d3-a608-447d-97a1-2e0d7254548f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Component\Widgets\CodeEditor">
+      <UniqueIdentifier>{ea077645-b4a7-49cc-9b16-ecae86231736}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Event\Input">
+      <UniqueIdentifier>{dc0c76a7-01ea-46fd-a3e2-61c3936bf8c9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Event\Commands">
+      <UniqueIdentifier>{7b7f3761-9423-4232-8cfd-e83e73cdae48}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -181,52 +208,52 @@
       <Filter>Source\Component\Window</Filter>
     </ClInclude>
     <ClInclude Include="ComponentInput.h">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Input</Filter>
     </ClInclude>
     <ClInclude Include="ComponentInputDevice.h">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Input</Filter>
     </ClInclude>
     <ClInclude Include="ComponentInputKey.h">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Input</Filter>
     </ClInclude>
     <ClInclude Include="WindowInputSource.h">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Input</Filter>
     </ClInclude>
     <ClInclude Include="ComponentInputEvent.h">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Input</Filter>
     </ClInclude>
     <ClInclude Include="InputAction.h">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Input</Filter>
     </ClInclude>
     <ClInclude Include="Command.h">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Commands</Filter>
     </ClInclude>
     <ClInclude Include="CommandSet.h">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Commands</Filter>
     </ClInclude>
     <ClInclude Include="KeyGiver.h">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Input</Filter>
     </ClInclude>
     <ClInclude Include="RevealingUndo.h">
       <Filter>Source\Event</Filter>
     </ClInclude>
     <ClInclude Include="EditCommands.h">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Commands</Filter>
     </ClInclude>
     <ClInclude Include="ComponentEvent.h">
       <Filter>Source\Event</Filter>
     </ClInclude>
     <ClInclude Include="ComponentInputNumKey.h">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Input</Filter>
     </ClInclude>
     <ClInclude Include="ComponentInputPrintable.h">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Input</Filter>
     </ClInclude>
     <ClInclude Include="ComponentInputCommand.h">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Input</Filter>
     </ClInclude>
     <ClInclude Include="DoubleClick.h">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Input</Filter>
     </ClInclude>
     <ClInclude Include="Insets.h">
       <Filter>Source\Component\Inset</Filter>
@@ -253,49 +280,49 @@
       <Filter>Source\Component\Window</Filter>
     </ClInclude>
     <ClInclude Include="ListContainer.h">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Container</Filter>
     </ClInclude>
     <ClInclude Include="CellField.h">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Widgets\Table</Filter>
     </ClInclude>
     <ClInclude Include="Table.h">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Widgets\Table</Filter>
     </ClInclude>
     <ClInclude Include="TreeContainer.h">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Container</Filter>
     </ClInclude>
     <ClInclude Include="TreeTable.h">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Widgets\Table</Filter>
     </ClInclude>
     <ClInclude Include="TreeRow.h">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Widgets\Table</Filter>
     </ClInclude>
     <ClInclude Include="Popup.h">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Widgets\Popup</Filter>
     </ClInclude>
     <ClInclude Include="DamageArea.h">
       <Filter>Source\Component</Filter>
     </ClInclude>
     <ClInclude Include="ContextMenu.h">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Widgets\Menu</Filter>
     </ClInclude>
     <ClInclude Include="RoundedBoxCanvasDraw.h">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Drawing</Filter>
     </ClInclude>
     <ClInclude Include="RoundedCornerCanvasDraw.h">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Drawing</Filter>
     </ClInclude>
     <ClInclude Include="RoundedCorners.h">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Drawing</Filter>
     </ClInclude>
     <ClInclude Include="DiffDividerDraw.h">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Widgets\Diff</Filter>
     </ClInclude>
     <ClInclude Include="DiffViewColours.h">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Widgets\Diff</Filter>
     </ClInclude>
     <ClInclude Include="DiffView.h">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Widgets\Diff</Filter>
     </ClInclude>
     <ClInclude Include="MapsCanvasDraw.h">
       <Filter>Source\Image\Canvas</Filter>
@@ -328,7 +355,7 @@
       <Filter>Source\Component\Container\Grid</Filter>
     </ClInclude>
     <ClInclude Include="ImageBorderContainer.h">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Container</Filter>
     </ClInclude>
     <ClInclude Include="TextBackgrounds.h">
       <Filter>Source\Component\Widgets\TextArea</Filter>
@@ -385,7 +412,7 @@
       <Filter>Source\Component\Widgets\Button</Filter>
     </ClInclude>
     <ClInclude Include="CheckBox.h">
-      <Filter>Source\Component\Widgets\ComboBox</Filter>
+      <Filter>Source\Component\Widgets\CheckBox</Filter>
     </ClInclude>
     <ClInclude Include="ComboBox.h">
       <Filter>Source\Component\Widgets\ComboBox</Filter>
@@ -418,13 +445,13 @@
       <Filter>Source\Component\Widgets\Dialog</Filter>
     </ClInclude>
     <ClInclude Include="ChooserPopup.h">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Widgets\Popup</Filter>
     </ClInclude>
     <ClInclude Include="InfoPopup.h">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Widgets\Popup</Filter>
     </ClInclude>
     <ClInclude Include="PromptPopup.h">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Widgets\Popup</Filter>
     </ClInclude>
     <ClInclude Include="PasteHistoryDialog.h">
       <Filter>Source\Component\Widgets\Dialog</Filter>
@@ -433,10 +460,10 @@
       <Filter>Source\Component\Widgets\Dialog</Filter>
     </ClInclude>
     <ClInclude Include="Sash.h">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Container\Split</Filter>
     </ClInclude>
     <ClInclude Include="SplitContainer.h">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Container\Split</Filter>
     </ClInclude>
     <ClInclude Include="FindInFilesDialog.h">
       <Filter>Source\Component\Widgets\Dialog</Filter>
@@ -445,7 +472,7 @@
       <Filter>Source\Component\Widgets\TextField</Filter>
     </ClInclude>
     <ClInclude Include="KeymapPage.h">
-      <Filter>Source\Component\Widgets\TextField</Filter>
+      <Filter>Source\Component\Widgets\Dialog</Filter>
     </ClInclude>
     <ClInclude Include="TextField.h">
       <Filter>Source\Component\Widgets\TextField</Filter>
@@ -544,49 +571,49 @@
       <Filter>Source\Component\Widgets\Toolbar</Filter>
     </ClInclude>
     <ClInclude Include="StatusBar.h">
-      <Filter>Source\Component\Widgets\Status Bar</Filter>
+      <Filter>Source\Component\Widgets\StatusBar</Filter>
     </ClInclude>
     <ClInclude Include="ToolTips.h">
-      <Filter>Source\Component\Widgets\Tool Tips</Filter>
+      <Filter>Source\Component\Widgets\ToolTips</Filter>
     </ClInclude>
     <ClInclude Include="BarContainer.h">
       <Filter>Source\Component\Container\Bar</Filter>
     </ClInclude>
     <ClInclude Include="ProgressBar.h">
-      <Filter>Source\Component\Widgets\Progress Bar</Filter>
+      <Filter>Source\Component\Widgets\ProgressBar</Filter>
     </ClInclude>
     <ClInclude Include="ProgressBarDraw.h">
-      <Filter>Source\Component\Widgets\Progress Bar</Filter>
+      <Filter>Source\Component\Widgets\ProgressBar</Filter>
     </ClInclude>
     <ClInclude Include="TextArea.h">
       <Filter>Source\Component\Widgets\TextArea</Filter>
     </ClInclude>
     <ClInclude Include="RichDocument.h">
-      <Filter>Source\Component\Widgets\TextArea</Filter>
+      <Filter>Source\Component\Widgets\RichView</Filter>
     </ClInclude>
     <ClInclude Include="RichView.h">
-      <Filter>Source\Component\Widgets\TextArea</Filter>
+      <Filter>Source\Component\Widgets\RichView</Filter>
     </ClInclude>
     <ClInclude Include="RichDiagram.h">
-      <Filter>Source\Component\Widgets\TextArea</Filter>
+      <Filter>Source\Component\Widgets\RichView</Filter>
     </ClInclude>
     <ClInclude Include="CodeEditor.h">
-      <Filter>Source\Component\Widgets\TextArea</Filter>
+      <Filter>Source\Component\Widgets\CodeEditor</Filter>
     </ClInclude>
     <ClInclude Include="LineZone.h">
-      <Filter>Source\Component\Widgets\TextArea</Filter>
+      <Filter>Source\Component\Widgets\CodeEditor</Filter>
     </ClInclude>
     <ClInclude Include="LineZones.h">
-      <Filter>Source\Component\Widgets\TextArea</Filter>
+      <Filter>Source\Component\Widgets\CodeEditor</Filter>
     </ClInclude>
     <ClInclude Include="LineZoneSource.h">
-      <Filter>Source\Component\Widgets\TextArea</Filter>
+      <Filter>Source\Component\Widgets\CodeEditor</Filter>
     </ClInclude>
     <ClInclude Include="ButtonImages.h">
       <Filter>Source\Component\Widgets\Button</Filter>
     </ClInclude>
     <ClInclude Include="CheckBoxImages.h">
-      <Filter>Source\Component\Widgets\ComboBox</Filter>
+      <Filter>Source\Component\Widgets\CheckBox</Filter>
     </ClInclude>
     <ClInclude Include="JewelTheme.h">
       <Filter>Source\Theme\Jewel</Filter>
@@ -601,22 +628,22 @@
       <Filter>Source\Component\Widgets\ScrollPane</Filter>
     </ClInclude>
     <ClInclude Include="NumberField.h">
-      <Filter>Source\Component\Widgets\Number Field</Filter>
+      <Filter>Source\Component\Widgets\NumberField</Filter>
     </ClInclude>
     <ClInclude Include="CelCanvasDraw.h">
       <Filter>Source\Image\Canvas</Filter>
     </ClInclude>
     <ClInclude Include="NodeBox.h">
-      <Filter>Source\Component\Widgets\Node Editor</Filter>
+      <Filter>Source\Component\Widgets\NodeEditor</Filter>
     </ClInclude>
     <ClInclude Include="NodeEditor.h">
-      <Filter>Source\Component\Widgets\Node Editor</Filter>
+      <Filter>Source\Component\Widgets\NodeEditor</Filter>
     </ClInclude>
     <ClInclude Include="ColourField.h">
-      <Filter>Source\Component\Widgets\Colour Field</Filter>
+      <Filter>Source\Component\Widgets\ColourField</Filter>
     </ClInclude>
     <ClInclude Include="ColourRampBar.h">
-      <Filter>Source\Component\Widgets\Colour Field</Filter>
+      <Filter>Source\Component\Widgets\ColourField</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -657,43 +684,43 @@
       <Filter>Source\Component</Filter>
     </ClCompile>
     <ClCompile Include="ComponentInput.cpp">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Input</Filter>
     </ClCompile>
     <ClCompile Include="ComponentInputCommand.cpp">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Input</Filter>
     </ClCompile>
     <ClCompile Include="ComponentInputDevice.cpp">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Input</Filter>
     </ClCompile>
     <ClCompile Include="ComponentInputKey.cpp">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Input</Filter>
     </ClCompile>
     <ClCompile Include="WindowInputSource.cpp">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Input</Filter>
     </ClCompile>
     <ClCompile Include="InputAction.cpp">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Input</Filter>
     </ClCompile>
     <ClCompile Include="Command.cpp">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Commands</Filter>
     </ClCompile>
     <ClCompile Include="CommandSet.cpp">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Commands</Filter>
     </ClCompile>
     <ClCompile Include="KeyGiver.cpp">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Input</Filter>
     </ClCompile>
     <ClCompile Include="RevealingUndo.cpp">
       <Filter>Source\Event</Filter>
     </ClCompile>
     <ClCompile Include="EditCommands.cpp">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Commands</Filter>
     </ClCompile>
     <ClCompile Include="ComponentInputNumKey.cpp">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Input</Filter>
     </ClCompile>
     <ClCompile Include="ComponentInputPrintable.cpp">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Input</Filter>
     </ClCompile>
     <ClCompile Include="Component.cpp">
       <Filter>Source\Component</Filter>
@@ -708,7 +735,7 @@
       <Filter>Source\Component\Window</Filter>
     </ClCompile>
     <ClCompile Include="DoubleClick.cpp">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Event\Input</Filter>
     </ClCompile>
     <ClCompile Include="Insets.cpp">
       <Filter>Source\Component\Inset</Filter>
@@ -720,49 +747,49 @@
       <Filter>Source\Component\Drawing\Canvas</Filter>
     </ClCompile>
     <ClCompile Include="ListContainer.cpp">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Container</Filter>
     </ClCompile>
     <ClCompile Include="CellField.cpp">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Widgets\Table</Filter>
     </ClCompile>
     <ClCompile Include="Table.cpp">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Widgets\Table</Filter>
     </ClCompile>
     <ClCompile Include="TreeContainer.cpp">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Container</Filter>
     </ClCompile>
     <ClCompile Include="TreeTable.cpp">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Widgets\Table</Filter>
     </ClCompile>
     <ClCompile Include="TreeRow.cpp">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Widgets\Table</Filter>
     </ClCompile>
     <ClCompile Include="Popup.cpp">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Widgets\Popup</Filter>
     </ClCompile>
     <ClCompile Include="DamageArea.cpp">
       <Filter>Source\Component</Filter>
     </ClCompile>
     <ClCompile Include="ContextMenu.cpp">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Widgets\Menu</Filter>
     </ClCompile>
     <ClCompile Include="RoundedBoxCanvasDraw.cpp">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Drawing</Filter>
     </ClCompile>
     <ClCompile Include="RoundedCornerCanvasDraw.cpp">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Drawing</Filter>
     </ClCompile>
     <ClCompile Include="RoundedCorners.cpp">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Drawing</Filter>
     </ClCompile>
     <ClCompile Include="DiffDividerDraw.cpp">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Widgets\Diff</Filter>
     </ClCompile>
     <ClCompile Include="DiffViewColours.cpp">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Widgets\Diff</Filter>
     </ClCompile>
     <ClCompile Include="DiffView.cpp">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Widgets\Diff</Filter>
     </ClCompile>
     <ClCompile Include="CanvasDraw.cpp">
       <Filter>Source\Component\Drawing\Canvas</Filter>
@@ -810,7 +837,7 @@
       <Filter>Source\Component\Container\Grid</Filter>
     </ClCompile>
     <ClCompile Include="ImageBorderContainer.cpp">
-      <Filter>Source\Component</Filter>
+      <Filter>Source\Component\Container</Filter>
     </ClCompile>
     <ClCompile Include="TextBackgrounds.cpp">
       <Filter>Source\Component\Widgets\TextArea</Filter>
@@ -867,7 +894,7 @@
       <Filter>Source\Component\Widgets\Button</Filter>
     </ClCompile>
     <ClCompile Include="CheckBox.cpp">
-      <Filter>Source\Component\Widgets\ComboBox</Filter>
+      <Filter>Source\Component\Widgets\CheckBox</Filter>
     </ClCompile>
     <ClCompile Include="ComboBox.cpp">
       <Filter>Source\Component\Widgets\ComboBox</Filter>
@@ -900,13 +927,13 @@
       <Filter>Source\Component\Widgets\Dialog</Filter>
     </ClCompile>
     <ClCompile Include="ChooserPopup.cpp">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Widgets\Popup</Filter>
     </ClCompile>
     <ClCompile Include="InfoPopup.cpp">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Widgets\Popup</Filter>
     </ClCompile>
     <ClCompile Include="PromptPopup.cpp">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Widgets\Popup</Filter>
     </ClCompile>
     <ClCompile Include="PasteHistoryDialog.cpp">
       <Filter>Source\Component\Widgets\Dialog</Filter>
@@ -915,10 +942,10 @@
       <Filter>Source\Component\Widgets\Dialog</Filter>
     </ClCompile>
     <ClCompile Include="Sash.cpp">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Container\Split</Filter>
     </ClCompile>
     <ClCompile Include="SplitContainer.cpp">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Container\Split</Filter>
     </ClCompile>
     <ClCompile Include="FindInFilesDialog.cpp">
       <Filter>Source\Component\Widgets\Dialog</Filter>
@@ -927,7 +954,7 @@
       <Filter>Source\Component\Widgets\TextField</Filter>
     </ClCompile>
     <ClCompile Include="KeymapPage.cpp">
-      <Filter>Source\Component\Widgets\TextField</Filter>
+      <Filter>Source\Component\Widgets\Dialog</Filter>
     </ClCompile>
     <ClCompile Include="TextField.cpp">
       <Filter>Source\Component\Widgets\TextField</Filter>
@@ -1014,46 +1041,46 @@
       <Filter>Source\Component\Widgets\Toolbar</Filter>
     </ClCompile>
     <ClCompile Include="StatusBar.cpp">
-      <Filter>Source\Component\Widgets\Status Bar</Filter>
+      <Filter>Source\Component\Widgets\StatusBar</Filter>
     </ClCompile>
     <ClCompile Include="ToolTips.cpp">
-      <Filter>Source\Component\Widgets\Tool Tips</Filter>
+      <Filter>Source\Component\Widgets\ToolTips</Filter>
     </ClCompile>
     <ClCompile Include="BarContainer.cpp">
       <Filter>Source\Component\Container\Bar</Filter>
     </ClCompile>
     <ClCompile Include="ProgressBar.cpp">
-      <Filter>Source\Component\Widgets\Progress Bar</Filter>
+      <Filter>Source\Component\Widgets\ProgressBar</Filter>
     </ClCompile>
     <ClCompile Include="ProgressBarDraw.cpp">
-      <Filter>Source\Component\Widgets\Progress Bar</Filter>
+      <Filter>Source\Component\Widgets\ProgressBar</Filter>
     </ClCompile>
     <ClCompile Include="TextArea.cpp">
       <Filter>Source\Component\Widgets\TextArea</Filter>
     </ClCompile>
     <ClCompile Include="RichDocument.cpp">
-      <Filter>Source\Component\Widgets\TextArea</Filter>
+      <Filter>Source\Component\Widgets\RichView</Filter>
     </ClCompile>
     <ClCompile Include="RichView.cpp">
-      <Filter>Source\Component\Widgets\TextArea</Filter>
+      <Filter>Source\Component\Widgets\RichView</Filter>
     </ClCompile>
     <ClCompile Include="RichDiagram.cpp">
-      <Filter>Source\Component\Widgets\TextArea</Filter>
+      <Filter>Source\Component\Widgets\RichView</Filter>
     </ClCompile>
     <ClCompile Include="CodeEditor.cpp">
-      <Filter>Source\Component\Widgets\TextArea</Filter>
+      <Filter>Source\Component\Widgets\CodeEditor</Filter>
     </ClCompile>
     <ClCompile Include="LineZone.cpp">
-      <Filter>Source\Component\Widgets\TextArea</Filter>
+      <Filter>Source\Component\Widgets\CodeEditor</Filter>
     </ClCompile>
     <ClCompile Include="LineZones.cpp">
-      <Filter>Source\Component\Widgets\TextArea</Filter>
+      <Filter>Source\Component\Widgets\CodeEditor</Filter>
     </ClCompile>
     <ClCompile Include="ButtonImages.cpp">
       <Filter>Source\Component\Widgets\Button</Filter>
     </ClCompile>
     <ClCompile Include="CheckBoxImages.cpp">
-      <Filter>Source\Component\Widgets\ComboBox</Filter>
+      <Filter>Source\Component\Widgets\CheckBox</Filter>
     </ClCompile>
     <ClCompile Include="JewelImageGenerator.cpp">
       <Filter>Source\Theme\Jewel</Filter>
@@ -1065,22 +1092,22 @@
       <Filter>Source\Component\Widgets\ScrollPane</Filter>
     </ClCompile>
     <ClCompile Include="NumberField.cpp">
-      <Filter>Source\Component\Widgets\Number Field</Filter>
+      <Filter>Source\Component\Widgets\NumberField</Filter>
     </ClCompile>
     <ClCompile Include="CelCanvasDraw.cpp">
       <Filter>Source\Image\Canvas</Filter>
     </ClCompile>
     <ClCompile Include="NodeBox.cpp">
-      <Filter>Source\Component\Widgets\Node Editor</Filter>
+      <Filter>Source\Component\Widgets\NodeEditor</Filter>
     </ClCompile>
     <ClCompile Include="NodeEditor.cpp">
-      <Filter>Source\Component\Widgets\Node Editor</Filter>
+      <Filter>Source\Component\Widgets\NodeEditor</Filter>
     </ClCompile>
     <ClCompile Include="ColourField.cpp">
-      <Filter>Source\Component\Widgets\Colour Field</Filter>
+      <Filter>Source\Component\Widgets\ColourField</Filter>
     </ClCompile>
     <ClCompile Include="ColourRampBar.cpp">
-      <Filter>Source\Component\Widgets\Colour Field</Filter>
+      <Filter>Source\Component\Widgets\ColourField</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
