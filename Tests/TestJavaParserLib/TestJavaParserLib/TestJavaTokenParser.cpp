@@ -257,6 +257,7 @@ void TestJavaTokenParserLiterals(void)
 	pcToken = AssertLiteral(&cTokenDefinitions, pcToken, (char16)4130);
 	pcToken = AssertSeparator(&cTokenDefinitions, pcToken, JS_Semicolon);
 	pcToken = AssertKeyword(&cTokenDefinitions, pcToken, JK_return);
+	AssertString("Literal (string8)", pcToken->GetType());
 	pcToken = AssertLiteral(&cTokenDefinitions, pcToken, "AND Gate");
 	pcToken = AssertSeparator(&cTokenDefinitions, pcToken, JS_Semicolon);
 	pcToken = AssertSeparator(&cTokenDefinitions, pcToken, JS_CurlyBracketRight);

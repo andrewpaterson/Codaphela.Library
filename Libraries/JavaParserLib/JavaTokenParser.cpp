@@ -1206,7 +1206,7 @@ ETristate CJavaTokenParser::ParseCharacter(CJavaToken** ppcCurrent)
 			*ppcCurrent = mpcTokens->CreateCharacter(&sPos, (char)c);
 			return TRITRUE;;
 		}
-		else if (iWidth = 2)
+		else if (iWidth == 2)
 		{
 			*ppcCurrent = mpcTokens->CreateCharacter(&sPos, (char16)c);
 			return TRITRUE;;

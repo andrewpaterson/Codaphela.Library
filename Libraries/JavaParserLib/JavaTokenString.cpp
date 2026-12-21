@@ -48,13 +48,13 @@ void CJavaTokenString::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 char* CJavaTokenString::GetType(void)
 {
-	if (meType == JCT_char8)
+	if (meType == JST_string8)
 	{
-		return "Literal (char8)";
+		return "Literal (string8)";
 	}
-	else if (meType == JCT_char16)
+	else if (meType == JST_string16)
 	{
-		return "Literal (char16)";
+		return "Literal (string16)";
 	}
 	else
 	{
