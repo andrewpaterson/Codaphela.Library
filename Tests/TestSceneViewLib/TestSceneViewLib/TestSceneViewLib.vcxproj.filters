@@ -7,19 +7,25 @@
     <Filter Include="Output">
       <UniqueIdentifier>{46ed33a1-9093-49c4-bd10-357af86df0dc}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\View">
+      <UniqueIdentifier>{b9dc8471-f618-4881-be35-75b25207726a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Panels">
+      <UniqueIdentifier>{dfd5b07e-f004-4bff-ab60-eed91988c164}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestSceneViewLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="TestModifierStackPanel.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Panels</Filter>
     </ClCompile>
     <ClCompile Include="TestTurntable.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\View</Filter>
     </ClCompile>
     <ClCompile Include="TestSceneView.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\View</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

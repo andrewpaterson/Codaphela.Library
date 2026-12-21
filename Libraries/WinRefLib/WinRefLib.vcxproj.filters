@@ -4,51 +4,66 @@
     <Filter Include="Source">
       <UniqueIdentifier>{f15e3297-597a-4601-83e0-c8980bdfcedc}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Canvas">
+      <UniqueIdentifier>{618603db-10f6-4b28-8489-d330ef13a904}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Clipboard">
+      <UniqueIdentifier>{de4ef551-8e9e-4a53-80d6-c5cc9fc58708}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Input">
+      <UniqueIdentifier>{5bf60c6f-6881-4830-8a17-3a0bdc17088c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Screen">
+      <UniqueIdentifier>{bdae7ea8-4dc0-4860-a560-e69fa424030b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Window">
+      <UniqueIdentifier>{b98566f1-ac73-47f6-a81f-38e4ad314674}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="WinRefCanvas.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Canvas</Filter>
     </ClInclude>
     <ClInclude Include="WinRefClipboard.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Clipboard</Filter>
     </ClInclude>
     <ClInclude Include="WinRefInput.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Input</Filter>
     </ClInclude>
     <ClInclude Include="WinRefPixels.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Screen</Filter>
     </ClInclude>
     <ClInclude Include="WinRefScreen.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Screen</Filter>
     </ClInclude>
     <ClInclude Include="WinRefWindow.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClInclude>
     <ClInclude Include="WinRefWindowFactory.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="WinRefCanvas.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Canvas</Filter>
     </ClCompile>
     <ClCompile Include="WinRefClipboard.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Clipboard</Filter>
     </ClCompile>
     <ClCompile Include="WinRefInput.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Input</Filter>
     </ClCompile>
     <ClCompile Include="WinRefPixels.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Screen</Filter>
     </ClCompile>
     <ClCompile Include="WinRefScreen.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Screen</Filter>
     </ClCompile>
     <ClCompile Include="WinRefWindow.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="WinRefWindowFactory.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

@@ -4,57 +4,66 @@
     <Filter Include="Source">
       <UniqueIdentifier>{6d0f3b52-8a1c-4e7d-b94f-20c5a7e1d683}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Screen">
+      <UniqueIdentifier>{39b60609-5a9f-4ffa-9922-30596163148c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Runner">
+      <UniqueIdentifier>{a486dab9-6c6e-4b4a-9bf9-1d6769b303c7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Controller">
+      <UniqueIdentifier>{a8d355c1-f1f2-46a1-9f81-ade2ae0d5e49}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="EmulatorFont.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Screen</Filter>
     </ClCompile>
     <ClCompile Include="EmulatorRunner.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Runner</Filter>
     </ClCompile>
     <ClCompile Include="EmulatorScreenDraw.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Screen</Filter>
     </ClCompile>
     <ClCompile Include="SNESControllerDraw.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Controller</Filter>
     </ClCompile>
     <ClCompile Include="SNESKeyField.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Controller</Filter>
     </ClCompile>
     <ClCompile Include="SNESKeys.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Controller</Filter>
     </ClCompile>
     <ClCompile Include="SNESMappingDialog.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Controller</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="EmulatorFont.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Screen</Filter>
     </ClInclude>
     <ClInclude Include="EmulatorRunner.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Runner</Filter>
     </ClInclude>
     <ClInclude Include="EmulatorScreen.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Screen</Filter>
     </ClInclude>
     <ClInclude Include="EmulatorScreenDraw.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Screen</Filter>
     </ClInclude>
     <ClInclude Include="SNESControllerDraw.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Controller</Filter>
     </ClInclude>
     <ClInclude Include="SNESControllers.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Controller</Filter>
     </ClInclude>
     <ClInclude Include="SNESKeyField.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Controller</Filter>
     </ClInclude>
     <ClInclude Include="SNESKeys.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Controller</Filter>
     </ClInclude>
     <ClInclude Include="SNESMappingDialog.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Controller</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

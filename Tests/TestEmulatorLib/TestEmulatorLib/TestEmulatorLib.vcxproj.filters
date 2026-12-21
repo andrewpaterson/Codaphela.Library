@@ -4,19 +4,28 @@
     <Filter Include="Source">
       <UniqueIdentifier>{b1e94c07-52da-4f38-8c6b-7f3d0a91e245}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Screen">
+      <UniqueIdentifier>{304a7229-4f6b-4866-90b1-da5b8de8e0d0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Runner">
+      <UniqueIdentifier>{70094843-296e-404e-a92e-034ab31e704e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Controller">
+      <UniqueIdentifier>{efe2554f-f646-4ca2-85a3-2717f6de1946}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestEmulatorLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="TestEmulatorRunner.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Runner</Filter>
     </ClCompile>
     <ClCompile Include="TestEmulatorScreenDraw.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Screen</Filter>
     </ClCompile>
     <ClCompile Include="TestSNESKeys.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Controller</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

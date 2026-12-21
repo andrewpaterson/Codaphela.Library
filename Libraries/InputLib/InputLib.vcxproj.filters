@@ -40,13 +40,19 @@
     <Filter Include="Source\Native\Program">
       <UniqueIdentifier>{bf695178-aa39-49db-a453-f05991c247d0}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Input">
+      <UniqueIdentifier>{f8e0e07c-2f7b-46c3-abb4-966c5252dae5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Keyboard">
+      <UniqueIdentifier>{8c60c078-d250-495a-ad16-2e5c5b848b2f}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Input.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Input</Filter>
     </ClCompile>
     <ClCompile Include="KeyboardKeyList.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Keyboard</Filter>
     </ClCompile>
     <ClCompile Include="InputActions.cpp">
       <Filter>Source\Actions</Filter>
@@ -183,10 +189,10 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Input.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Input</Filter>
     </ClInclude>
     <ClInclude Include="KeyboardKeyList.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Keyboard</Filter>
     </ClInclude>
     <ClInclude Include="InputActions.h">
       <Filter>Source\Actions</Filter>

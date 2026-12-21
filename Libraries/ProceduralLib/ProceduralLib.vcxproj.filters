@@ -16,171 +16,189 @@
     <Filter Include="Source">
       <UniqueIdentifier>{1adb7826-1b30-4a3c-8fc0-ac28d3f05e9b}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Isosurface">
+      <UniqueIdentifier>{5574a431-d998-4db0-b97b-8d4449d2dcbf}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Shape">
+      <UniqueIdentifier>{a3d68ace-4def-4417-b9f3-2763d266ee84}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Solid">
+      <UniqueIdentifier>{8c549b70-c212-425c-87b8-c0857521b6a8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Solid\Generators">
+      <UniqueIdentifier>{8668392e-2d37-4c11-8a2a-519aaf82916e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Solid\Operators">
+      <UniqueIdentifier>{ae373903-3bbe-41ed-8b2e-9b5b5a1cea13}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Solid\Materials">
+      <UniqueIdentifier>{b2565e04-3d9c-4a07-9ccc-ab3d3b471b67}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="IsosurfaceGrid.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Isosurface</Filter>
     </ClCompile>
     <ClCompile Include="MarchingCubes.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Isosurface</Filter>
     </ClCompile>
     <ClCompile Include="IsosurfaceFit.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Isosurface</Filter>
     </ClCompile>
     <ClCompile Include="DualContouring.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Isosurface</Filter>
     </ClCompile>
     <ClCompile Include="IsosurfaceOctree.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Isosurface</Filter>
     </ClCompile>
     <ClCompile Include="MeshShapeEditor.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Shape</Filter>
     </ClCompile>
     <ClCompile Include="MeshShapeNormals.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Shape</Filter>
     </ClCompile>
     <ClCompile Include="ShapeDisplaced.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Shape</Filter>
     </ClCompile>
     <ClCompile Include="SolidColour.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Generators</Filter>
     </ClCompile>
     <ClCompile Include="SolidValue.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Generators</Filter>
     </ClCompile>
     <ClCompile Include="SolidFlat.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Generators</Filter>
     </ClCompile>
     <ClCompile Include="SolidGradient.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Generators</Filter>
     </ClCompile>
     <ClCompile Include="SolidNoise.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Generators</Filter>
     </ClCompile>
     <ClCompile Include="SolidCells.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Generators</Filter>
     </ClCompile>
     <ClCompile Include="SolidOperator.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Operators</Filter>
     </ClCompile>
     <ClCompile Include="SolidRamp.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Operators</Filter>
     </ClCompile>
     <ClCompile Include="SolidAdjust.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Operators</Filter>
     </ClCompile>
     <ClCompile Include="SolidMerge.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Operators</Filter>
     </ClCompile>
     <ClCompile Include="SolidMask.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Operators</Filter>
     </ClCompile>
     <ClCompile Include="SolidWarp.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Operators</Filter>
     </ClCompile>
     <ClCompile Include="SolidMaterials.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Materials</Filter>
     </ClCompile>
     <ClCompile Include="SolidBricks.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Generators</Filter>
     </ClCompile>
     <ClCompile Include="SolidSlope.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Generators</Filter>
     </ClCompile>
     <ClCompile Include="SolidCavity.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Generators</Filter>
     </ClCompile>
     <ClCompile Include="SolidChannel.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Operators</Filter>
     </ClCompile>
     <ClCompile Include="SolidCombine.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Operators</Filter>
     </ClCompile>
     <ClCompile Include="SolidMaterialFile.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Materials</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="IsosurfaceGrid.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Isosurface</Filter>
     </ClInclude>
     <ClInclude Include="MarchingCubes.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Isosurface</Filter>
     </ClInclude>
     <ClInclude Include="IsosurfaceFit.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Isosurface</Filter>
     </ClInclude>
     <ClInclude Include="DualContouring.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Isosurface</Filter>
     </ClInclude>
     <ClInclude Include="IsosurfaceOctree.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Isosurface</Filter>
     </ClInclude>
     <ClInclude Include="MeshShapeEditor.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Shape</Filter>
     </ClInclude>
     <ClInclude Include="MeshShapeNormals.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Shape</Filter>
     </ClInclude>
     <ClInclude Include="ShapeDisplaced.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Shape</Filter>
     </ClInclude>
     <ClInclude Include="SolidColour.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Generators</Filter>
     </ClInclude>
     <ClInclude Include="SolidValue.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Generators</Filter>
     </ClInclude>
     <ClInclude Include="SolidFlat.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Generators</Filter>
     </ClInclude>
     <ClInclude Include="SolidGradient.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Generators</Filter>
     </ClInclude>
     <ClInclude Include="SolidNoise.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Generators</Filter>
     </ClInclude>
     <ClInclude Include="SolidCells.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Generators</Filter>
     </ClInclude>
     <ClInclude Include="SolidOperator.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Operators</Filter>
     </ClInclude>
     <ClInclude Include="SolidRamp.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Operators</Filter>
     </ClInclude>
     <ClInclude Include="SolidAdjust.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Operators</Filter>
     </ClInclude>
     <ClInclude Include="SolidMerge.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Operators</Filter>
     </ClInclude>
     <ClInclude Include="SolidMask.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Operators</Filter>
     </ClInclude>
     <ClInclude Include="SolidWarp.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Operators</Filter>
     </ClInclude>
     <ClInclude Include="SolidMaterials.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Materials</Filter>
     </ClInclude>
     <ClInclude Include="SolidBricks.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Generators</Filter>
     </ClInclude>
     <ClInclude Include="SolidSlope.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Generators</Filter>
     </ClInclude>
     <ClInclude Include="SolidCavity.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Generators</Filter>
     </ClInclude>
     <ClInclude Include="SolidChannel.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Operators</Filter>
     </ClInclude>
     <ClInclude Include="SolidCombine.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Operators</Filter>
     </ClInclude>
     <ClInclude Include="SolidMaterialFile.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Materials</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

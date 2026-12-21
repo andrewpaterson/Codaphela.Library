@@ -8,36 +8,51 @@
     <Filter Include="Output">
       <UniqueIdentifier>{C3549415-55E2-4947-8450-FA81AA5EC176}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Actions">
+      <UniqueIdentifier>{393ED42D-3771-4800-B163-8576C4026D17}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Values">
+      <UniqueIdentifier>{32BF5419-201F-4193-9186-C59FD1DBC6E4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Device">
+      <UniqueIdentifier>{4A0CE68B-EC2C-41C8-BAF0-791114307881}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Keyboard">
+      <UniqueIdentifier>{25E367BC-3384-4025-B1A4-BA6B26670A20}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Lifetime">
+      <UniqueIdentifier>{870748CA-A082-413F-9314-DB43B6EB4178}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Player.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Actions</Filter>
     </ClCompile>
     <ClCompile Include="TestInputChords.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Actions</Filter>
     </ClCompile>
     <ClCompile Include="TestInputChordCriteria.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Actions</Filter>
     </ClCompile>
     <ClCompile Include="TestInputClock.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Values</Filter>
     </ClCompile>
     <ClCompile Include="TestInputDevicesReader.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Device</Filter>
     </ClCompile>
     <ClCompile Include="TestKeyboardKeyList.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Keyboard</Filter>
     </ClCompile>
     <ClCompile Include="TestInputLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="TestTransientTools.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Lifetime</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Player.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Actions</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

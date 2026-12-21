@@ -16,78 +16,87 @@
     <Filter Include="Plans">
       <UniqueIdentifier>{7f044bb8-617e-4709-adeb-4f09a4d235a3}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Toolchain">
+      <UniqueIdentifier>{3f10802c-f2ee-4b3c-96c8-3c41fdeab523}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Debug">
+      <UniqueIdentifier>{cd6cdf60-f36a-4599-bfee-9cee333408a6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Profile">
+      <UniqueIdentifier>{433973f4-2aaf-472c-a5ee-5ed64c3bebec}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="AsmAssembler.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Toolchain</Filter>
     </ClInclude>
     <ClInclude Include="AsmChunks.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Debug</Filter>
     </ClInclude>
     <ClInclude Include="AsmDebugInfo.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Debug</Filter>
     </ClInclude>
     <ClInclude Include="AsmDebugProcessor.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Debug</Filter>
     </ClInclude>
     <ClInclude Include="AsmDebugRecords.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Debug</Filter>
     </ClInclude>
     <ClInclude Include="AsmErrors.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Toolchain</Filter>
     </ClInclude>
     <ClInclude Include="AsmLibrary.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Toolchain</Filter>
     </ClInclude>
     <ClInclude Include="AsmLineTable.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Debug</Filter>
     </ClInclude>
     <ClInclude Include="AsmLinker.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Toolchain</Filter>
     </ClInclude>
     <ClInclude Include="AsmObject.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Toolchain</Filter>
     </ClInclude>
     <ClInclude Include="AsmProfile.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Profile</Filter>
     </ClInclude>
     <ClInclude Include="AsmProfileCounter.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Profile</Filter>
     </ClInclude>
     <ClInclude Include="AsmSource.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Toolchain</Filter>
     </ClInclude>
     <ClInclude Include="AsmStackFrame.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Debug</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="AsmChunks.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Debug</Filter>
     </ClCompile>
     <ClCompile Include="AsmDebugInfo.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Debug</Filter>
     </ClCompile>
     <ClCompile Include="AsmDebugRecords.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Debug</Filter>
     </ClCompile>
     <ClCompile Include="AsmErrors.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Toolchain</Filter>
     </ClCompile>
     <ClCompile Include="AsmLineTable.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Debug</Filter>
     </ClCompile>
     <ClCompile Include="AsmProfile.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Profile</Filter>
     </ClCompile>
     <ClCompile Include="AsmProfileCounter.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Profile</Filter>
     </ClCompile>
     <ClCompile Include="AsmSource.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Toolchain</Filter>
     </ClCompile>
     <ClCompile Include="AsmStackFrame.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Debug</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

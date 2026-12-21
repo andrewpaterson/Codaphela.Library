@@ -7,16 +7,22 @@
     <Filter Include="Output">
       <UniqueIdentifier>{d133db2a-cb59-439c-a3e1-238fc687eaa4}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Converter">
+      <UniqueIdentifier>{cbc22f76-2ec4-43a6-aa4b-ece4aa12380b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Reader">
+      <UniqueIdentifier>{80d2385c-0d27-4859-95b3-c533b8249906}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestOldDragonLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="TestOldDragonConverter.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Converter</Filter>
     </ClCompile>
     <ClCompile Include="TestOldDragonReader.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Reader</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

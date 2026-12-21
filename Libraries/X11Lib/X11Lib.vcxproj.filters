@@ -4,39 +4,51 @@
     <Filter Include="Source">
       <UniqueIdentifier>{b239338f-2086-423a-8abf-7f37cd258189}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Canvas">
+      <UniqueIdentifier>{6198fb46-a4c1-4962-8b6a-fb1f1d6fa18c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Clipboard">
+      <UniqueIdentifier>{24c6f336-69d5-4c32-9369-6be1ee781469}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Input">
+      <UniqueIdentifier>{f9927a64-f3a3-48eb-b052-f64827fa4ea8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Window">
+      <UniqueIdentifier>{44895166-273e-4f23-9625-dc5b092d04d7}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="X11Canvas.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Canvas</Filter>
     </ClInclude>
     <ClInclude Include="X11Clipboard.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Clipboard</Filter>
     </ClInclude>
     <ClInclude Include="X11Input.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Input</Filter>
     </ClInclude>
     <ClInclude Include="X11Window.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClInclude>
     <ClInclude Include="X11WindowFactory.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="X11Canvas.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Canvas</Filter>
     </ClCompile>
     <ClCompile Include="X11Clipboard.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Clipboard</Filter>
     </ClCompile>
     <ClCompile Include="X11Input.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Input</Filter>
     </ClCompile>
     <ClCompile Include="X11Window.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="X11WindowFactory.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

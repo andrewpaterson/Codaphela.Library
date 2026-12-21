@@ -7,49 +7,73 @@
     <Filter Include="Output">
       <UniqueIdentifier>{F1F253A2-BF8F-4FEA-97F3-71358C7A0134}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Rasteriser">
+      <UniqueIdentifier>{171EBEB0-414B-4D72-B4A6-A70C555F2464}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Camera">
+      <UniqueIdentifier>{76A739EC-C2CC-456E-A051-6CB9D3B3DC44}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Lighting">
+      <UniqueIdentifier>{5D4DDAF1-D32A-4FBC-B42C-60E76BFBD25D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Mesh">
+      <UniqueIdentifier>{16B87DC7-9882-47D6-ADDB-C388638478B0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Texture">
+      <UniqueIdentifier>{20B20398-19F2-4713-AAC0-77FACE1477FD}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Frame">
+      <UniqueIdentifier>{DBBAAA4F-0616-4578-9ECF-3A85F7D63082}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Scene">
+      <UniqueIdentifier>{072F5A36-5D68-4793-A064-DDCDE089798F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Lifetime">
+      <UniqueIdentifier>{ACD827B6-EBA8-4CE0-A55B-8CACEE5E72A3}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestRasterLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="TestTransientTools.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Lifetime</Filter>
     </ClCompile>
     <ClCompile Include="TestCookedMesh.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Mesh</Filter>
     </ClCompile>
     <ClCompile Include="TestRasterMesh.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Mesh</Filter>
     </ClCompile>
     <ClCompile Include="TestRasterPosed.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Mesh</Filter>
     </ClCompile>
     <ClCompile Include="TestRasterCamera.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Camera</Filter>
     </ClCompile>
     <ClCompile Include="TestRasteriser.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Rasteriser</Filter>
     </ClCompile>
     <ClCompile Include="TestRasterTexture.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Texture</Filter>
     </ClCompile>
     <ClCompile Include="TestRasterLights.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Lighting</Filter>
     </ClCompile>
     <ClCompile Include="TestRenderScene.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Scene</Filter>
     </ClCompile>
     <ClCompile Include="TestRasterFrame.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Frame</Filter>
     </ClCompile>
     <ClCompile Include="TestRasterMipmap.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Texture</Filter>
     </ClCompile>
     <ClCompile Include="TestRasterVirtual.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Texture</Filter>
     </ClCompile>
     <ClCompile Include="TestRasterFrameVirtual.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Frame</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

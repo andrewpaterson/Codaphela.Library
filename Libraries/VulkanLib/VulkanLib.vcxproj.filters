@@ -7,78 +7,93 @@
     <Filter Include="Shaders">
       <UniqueIdentifier>{9B4E2F17-6C8A-4D31-B5E0-2A7F1D9C3E64}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Device">
+      <UniqueIdentifier>{5D196572-668F-497E-8558-3E2451F518B6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Submission">
+      <UniqueIdentifier>{6AE744D5-02E3-4DAA-A369-7AFD94D3E874}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Renderer">
+      <UniqueIdentifier>{C8C8C276-B9B1-4AC3-949E-296989560327}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Mesh">
+      <UniqueIdentifier>{BC490002-74BC-4571-9C76-C15300B84FBA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Texture">
+      <UniqueIdentifier>{94543112-2A8E-42B9-8CF4-289F75409996}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="VulkanFrame.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Renderer</Filter>
     </ClCompile>
     <ClCompile Include="VulkanFunctions.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Device</Filter>
     </ClCompile>
     <ClCompile Include="VulkanDevice.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Device</Filter>
     </ClCompile>
     <ClCompile Include="VulkanStaging.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Submission</Filter>
     </ClCompile>
     <ClCompile Include="VulkanSubmitter.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Submission</Filter>
     </ClCompile>
     <ClCompile Include="VulkanRenderer.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Renderer</Filter>
     </ClCompile>
     <ClCompile Include="VulkanRenderFactory.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Renderer</Filter>
     </ClCompile>
     <ClCompile Include="VulkanRenderMesh.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Mesh</Filter>
     </ClCompile>
     <ClCompile Include="VulkanTexture.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Texture</Filter>
     </ClCompile>
     <ClCompile Include="VulkanVirtual.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Texture</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="VulkanFrame.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Renderer</Filter>
     </ClInclude>
     <ClInclude Include="VulkanFunctions.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Device</Filter>
     </ClInclude>
     <ClInclude Include="VulkanDevice.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Device</Filter>
     </ClInclude>
     <ClInclude Include="VulkanRenderer.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Renderer</Filter>
     </ClInclude>
     <ClInclude Include="VulkanRenderFactory.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Renderer</Filter>
     </ClInclude>
     <ClInclude Include="VulkanRenderMesh.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Mesh</Filter>
     </ClInclude>
     <ClInclude Include="VulkanShaders.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Renderer</Filter>
     </ClInclude>
     <ClInclude Include="VulkanDeviceSource.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Device</Filter>
     </ClInclude>
     <ClInclude Include="VulkanStaging.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Submission</Filter>
     </ClInclude>
     <ClInclude Include="VulkanSubmitter.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Submission</Filter>
     </ClInclude>
     <ClInclude Include="VulkanTarget.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Renderer</Filter>
     </ClInclude>
     <ClInclude Include="VulkanTexture.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Texture</Filter>
     </ClInclude>
     <ClInclude Include="VulkanVirtual.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Texture</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

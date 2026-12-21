@@ -4,168 +4,186 @@
     <Filter Include="Source">
       <UniqueIdentifier>{b1f9464d-dd2f-47fd-b8d9-ae4761b5dde6}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Parser">
+      <UniqueIdentifier>{cba6bb6b-a082-4711-a594-f5cf76335323}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\File">
+      <UniqueIdentifier>{3fe89f00-6c85-4698-824c-8e437c6c92be}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Symbols">
+      <UniqueIdentifier>{89aaf35f-930a-4177-8431-2a676c4aa5ee}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Sheets">
+      <UniqueIdentifier>{73abd553-4073-450a-894a-a3570c9759ac}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Wiring">
+      <UniqueIdentifier>{9b829087-1ede-4fd7-bbfb-acf0d86ebf21}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Netlist">
+      <UniqueIdentifier>{2b2db2fe-6587-4859-8b2e-8335a402fc14}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="KicadPathVariables.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\File</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemBus.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Wiring</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemBusEntry.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Wiring</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemExpression.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Parser</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemExpressions.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Parser</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemFile.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\File</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemImporter.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\File</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemJunction.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Wiring</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemLabel.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Wiring</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemLibPin.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Symbols</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemLibSymbol.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Symbols</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemNet.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Netlist</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemNetlist.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Netlist</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemNoConnect.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Wiring</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemParser.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Parser</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemPinType.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Symbols</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemProperties.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Symbols</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemProperty.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Symbols</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemSheet.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Sheets</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemSheetPin.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Sheets</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemSubnet.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Netlist</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemSubnetGraph.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Netlist</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemSymbol.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Symbols</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemSymbolInstance.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Symbols</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemTransform.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Symbols</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemWire.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Wiring</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="KicadPathVariables.h">
-      <Filter>Source</Filter>
+      <Filter>Source\File</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemBus.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Wiring</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemBusEntry.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Wiring</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemExpression.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Parser</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemExpressions.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Parser</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemFile.h">
-      <Filter>Source</Filter>
+      <Filter>Source\File</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemImporter.h">
-      <Filter>Source</Filter>
+      <Filter>Source\File</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemJunction.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Wiring</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemLabel.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Wiring</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemLibPin.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Symbols</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemLibSymbol.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Symbols</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemNet.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Netlist</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemNetlist.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Netlist</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemNoConnect.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Wiring</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemParser.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Parser</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemPinType.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Symbols</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemPoint.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Wiring</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemProperties.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Symbols</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemProperty.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Symbols</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemSheet.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Sheets</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemSheetPin.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Sheets</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemSubnet.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Netlist</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemSubnetGraph.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Netlist</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemSymbol.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Symbols</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemSymbolInstance.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Symbols</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemTransform.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Symbols</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemWire.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Wiring</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

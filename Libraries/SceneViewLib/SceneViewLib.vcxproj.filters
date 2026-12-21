@@ -7,33 +7,39 @@
     <Filter Include="Plans">
       <UniqueIdentifier>{3c8e5a1d-7b42-4f6e-9a0d-5e2b8c4f1a67}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\View">
+      <UniqueIdentifier>{d7c77d05-b450-4905-9ee2-95af9db59b59}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Panels">
+      <UniqueIdentifier>{7ae882dc-d26d-49c7-992a-8f0920b7864a}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Turntable.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\View</Filter>
     </ClCompile>
     <ClCompile Include="SceneCanvasDraw.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\View</Filter>
     </ClCompile>
     <ClCompile Include="SceneView.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\View</Filter>
     </ClCompile>
     <ClCompile Include="ModifierStackPanel.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Panels</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Turntable.h">
-      <Filter>Source</Filter>
+      <Filter>Source\View</Filter>
     </ClInclude>
     <ClInclude Include="SceneCanvasDraw.h">
-      <Filter>Source</Filter>
+      <Filter>Source\View</Filter>
     </ClInclude>
     <ClInclude Include="SceneView.h">
-      <Filter>Source</Filter>
+      <Filter>Source\View</Filter>
     </ClInclude>
     <ClInclude Include="ModifierStackPanel.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Panels</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

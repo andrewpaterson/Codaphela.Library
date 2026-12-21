@@ -4,66 +4,78 @@
     <Filter Include="Source">
       <UniqueIdentifier>{e994dfae-f558-457e-9266-e340d1124868}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\File">
+      <UniqueIdentifier>{fe96f8a6-7a66-4887-9d67-34ae12c3e110}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Reader">
+      <UniqueIdentifier>{530613ac-272b-4680-b7b5-4cd8b16c6d16}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Scene">
+      <UniqueIdentifier>{4f68a402-b980-4589-9c2c-354da2b690ae}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Converter">
+      <UniqueIdentifier>{efdc0997-fa47-4a8d-8317-1a1fc0690910}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="OldDragon2009Reader.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Reader</Filter>
     </ClCompile>
     <ClCompile Include="OldDragonConverter.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Converter</Filter>
     </ClCompile>
     <ClCompile Include="OldDragonCursor.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\File</Filter>
     </ClCompile>
     <ClCompile Include="OldDragonFile.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\File</Filter>
     </ClCompile>
     <ClCompile Include="OldDragonIOXReader.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Reader</Filter>
     </ClCompile>
     <ClCompile Include="OldDragonImageReader.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Reader</Filter>
     </ClCompile>
     <ClCompile Include="OldDragonMaxReader.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Reader</Filter>
     </ClCompile>
     <ClCompile Include="OldDragonMaxScene.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Reader</Filter>
     </ClCompile>
     <ClCompile Include="OldDragonOle.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\File</Filter>
     </ClCompile>
     <ClCompile Include="OldDragonParticles.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Reader</Filter>
     </ClCompile>
     <ClCompile Include="OldDragonReader.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Reader</Filter>
     </ClCompile>
     <ClCompile Include="OldDragonScene.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Scene</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="OldDragonConverter.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Converter</Filter>
     </ClInclude>
     <ClInclude Include="OldDragonCursor.h">
-      <Filter>Source</Filter>
+      <Filter>Source\File</Filter>
     </ClInclude>
     <ClInclude Include="OldDragonFile.h">
-      <Filter>Source</Filter>
+      <Filter>Source\File</Filter>
     </ClInclude>
     <ClInclude Include="OldDragonImageReader.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Reader</Filter>
     </ClInclude>
     <ClInclude Include="OldDragonOle.h">
-      <Filter>Source</Filter>
+      <Filter>Source\File</Filter>
     </ClInclude>
     <ClInclude Include="OldDragonReader.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Reader</Filter>
     </ClInclude>
     <ClInclude Include="OldDragonScene.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Scene</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

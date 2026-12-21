@@ -5,57 +5,66 @@
       <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
       <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
     </Filter>
+    <Filter Include="Source\Assert">
+      <UniqueIdentifier>{52C00CDF-D988-41CF-A57D-901A011BC8EC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Running">
+      <UniqueIdentifier>{4D8DA85F-ECA4-4CB2-A2BC-A6B6F4534594}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Fixtures">
+      <UniqueIdentifier>{9BD2BE08-56D5-4C33-AE08-1ED4D1373DC9}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Assert.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Assert</Filter>
     </ClCompile>
     <ClCompile Include="TestFiles.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Running</Filter>
     </ClCompile>
     <ClCompile Include="Words.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Fixtures</Filter>
     </ClCompile>
     <ClCompile Include="AssertFile.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Assert</Filter>
     </ClCompile>
     <ClCompile Include="AssertGeometric.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Assert</Filter>
     </ClCompile>
     <ClCompile Include="AssertStringHelper.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Assert</Filter>
     </ClCompile>
     <ClCompile Include="AssertStatistics.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Assert</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Assert.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Assert</Filter>
     </ClInclude>
     <ClInclude Include="TestFiles.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Running</Filter>
     </ClInclude>
     <ClInclude Include="Words.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Fixtures</Filter>
     </ClInclude>
     <ClInclude Include="TextEditingTest.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Fixtures</Filter>
     </ClInclude>
     <ClInclude Include="AssertFile.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Assert</Filter>
     </ClInclude>
     <ClInclude Include="AssertGeometric.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Assert</Filter>
     </ClInclude>
     <ClInclude Include="AssertStringHelper.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Assert</Filter>
     </ClInclude>
     <ClInclude Include="AssertTransient.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Assert</Filter>
     </ClInclude>
     <ClInclude Include="AssertStatistics.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Assert</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

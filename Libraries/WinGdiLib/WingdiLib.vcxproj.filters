@@ -4,39 +4,48 @@
     <Filter Include="Source">
       <UniqueIdentifier>{f15e3297-597a-4601-83e0-c8980bdfcedc}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Canvas">
+      <UniqueIdentifier>{9e7500c8-128a-432f-8d92-81e96f8ab749}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Clipboard">
+      <UniqueIdentifier>{bf77c282-857e-49f1-aaa2-066a5833300a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Window">
+      <UniqueIdentifier>{fcfac595-4c11-49cb-b198-29a61e465554}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="WinGDIWindow.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClInclude>
     <ClInclude Include="WinGDIWindowFactory.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClInclude>
     <ClInclude Include="WinGDICanvas.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Canvas</Filter>
     </ClInclude>
     <ClInclude Include="WinGDIClipboard.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Clipboard</Filter>
     </ClInclude>
     <ClInclude Include="WinGDIHelper.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="WinGDIWindow.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="WinGDIWindowFactory.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="WinGDICanvas.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Canvas</Filter>
     </ClCompile>
     <ClCompile Include="WinGDIClipboard.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Clipboard</Filter>
     </ClCompile>
     <ClCompile Include="WinGDIHelper.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

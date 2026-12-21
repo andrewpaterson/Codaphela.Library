@@ -7,48 +7,57 @@
     <Filter Include="Shaders">
       <UniqueIdentifier>{C50C7FEF-CB25-4B26-B5BD-1EA22D3B7B27}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Canvas">
+      <UniqueIdentifier>{AD2210E4-0BF7-4D24-A56B-D0B04C1728DF}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Swapchain">
+      <UniqueIdentifier>{59C1260B-4A92-42E5-901D-4181CA3C4D34}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Window">
+      <UniqueIdentifier>{0596925C-F112-4BA9-AE75-74137BAB68DC}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="VulkanCanvas.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Canvas</Filter>
     </ClCompile>
     <ClCompile Include="VulkanCanvasPainter.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Canvas</Filter>
     </ClCompile>
     <ClCompile Include="VulkanRefWindowFactory.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="VulkanSwapchain.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Swapchain</Filter>
     </ClCompile>
     <ClCompile Include="VulkanWinGDIWindowFactory.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
     <ClCompile Include="VulkanX11WindowFactory.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="VulkanCanvas.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Canvas</Filter>
     </ClInclude>
     <ClInclude Include="VulkanCanvasPainter.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Canvas</Filter>
     </ClInclude>
     <ClInclude Include="VulkanCanvasShaders.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Canvas</Filter>
     </ClInclude>
     <ClInclude Include="VulkanRefWindowFactory.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClInclude>
     <ClInclude Include="VulkanSwapchain.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Swapchain</Filter>
     </ClInclude>
     <ClInclude Include="VulkanWinGDIWindowFactory.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClInclude>
     <ClInclude Include="VulkanX11WindowFactory.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Window</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

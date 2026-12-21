@@ -4,39 +4,48 @@
     <Filter Include="Source">
       <UniqueIdentifier>{5d3a9c71-e2b8-4f46-8a1c-96f0b7d4e253}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Renderer">
+      <UniqueIdentifier>{6aff51f0-6442-4613-9322-3719a972b7d9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Mesh">
+      <UniqueIdentifier>{910c3989-e810-490a-aff6-e0905b648f34}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Frame">
+      <UniqueIdentifier>{35e76240-4a45-4f71-ad4e-ec89af17d474}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="RasterFrame.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Frame</Filter>
     </ClCompile>
     <ClCompile Include="RasterMeshBuild.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Mesh</Filter>
     </ClCompile>
     <ClCompile Include="RasterRenderer.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Renderer</Filter>
     </ClCompile>
     <ClCompile Include="RasterRenderFactory.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Renderer</Filter>
     </ClCompile>
     <ClCompile Include="RasterRenderMesh.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Mesh</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="RasterFrame.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Frame</Filter>
     </ClInclude>
     <ClInclude Include="RasterMeshBuild.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Mesh</Filter>
     </ClInclude>
     <ClInclude Include="RasterRenderer.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Renderer</Filter>
     </ClInclude>
     <ClInclude Include="RasterRenderFactory.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Renderer</Filter>
     </ClInclude>
     <ClInclude Include="RasterRenderMesh.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Mesh</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

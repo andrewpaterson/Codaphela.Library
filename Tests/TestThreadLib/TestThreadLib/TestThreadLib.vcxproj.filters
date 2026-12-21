@@ -28,6 +28,9 @@
     <Filter Include="Source\SharedMemory">
       <UniqueIdentifier>{99ca84f6-de3c-4757-a5c7-34e226864629}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Language">
+      <UniqueIdentifier>{e133719f-dd36-47ef-ae50-4dd66ea7aec7}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestThreadLib.cpp">
@@ -40,7 +43,7 @@
       <Filter>Source\Data\Array\Basic</Filter>
     </ClCompile>
     <ClCompile Include="TestReferences.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Language</Filter>
     </ClCompile>
     <ClCompile Include="TestThread.cpp">
       <Filter>Source\Thread</Filter>

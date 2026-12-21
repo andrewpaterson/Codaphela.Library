@@ -7,90 +7,111 @@
     <Filter Include="Output">
       <UniqueIdentifier>{DB516EEC-669A-4449-BB68-B930436F62D1}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Isosurface">
+      <UniqueIdentifier>{AA8FE7F0-0634-4A8A-804E-2DF589BB1F1B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Shape">
+      <UniqueIdentifier>{656DB469-8D68-4751-8C38-D94DCD2A43C4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Solid">
+      <UniqueIdentifier>{3D08EE8D-B6C4-4745-94AF-380A82C37FA5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Solid\Generators">
+      <UniqueIdentifier>{FF2F7315-6969-4BD2-B95A-1C242B750E0C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Solid\Operators">
+      <UniqueIdentifier>{290295DA-87D8-4C28-8100-F7A3F33EFC6F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Solid\Materials">
+      <UniqueIdentifier>{5F64B7AA-3445-416A-A813-3D6E53C567EB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Solid\Filtering">
+      <UniqueIdentifier>{0EE759FC-8076-4B3C-B87C-5003442D7095}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestProceduralLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="MeshMeasures.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Isosurface</Filter>
     </ClCompile>
     <ClCompile Include="TestMeshMeasures.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Isosurface</Filter>
     </ClCompile>
     <ClCompile Include="TestIsosurfaceGrid.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Isosurface</Filter>
     </ClCompile>
     <ClCompile Include="TestMarchingCubes.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Isosurface</Filter>
     </ClCompile>
     <ClCompile Include="TestIsosurfaceFit.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Isosurface</Filter>
     </ClCompile>
     <ClCompile Include="IsosurfaceMeshes.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Isosurface</Filter>
     </ClCompile>
     <ClCompile Include="TestDualContouring.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Isosurface</Filter>
     </ClCompile>
     <ClCompile Include="TestIsosurfaceOctree.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Isosurface</Filter>
     </ClCompile>
     <ClCompile Include="TestMeshShapeEditor.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Shape</Filter>
     </ClCompile>
     <ClCompile Include="TestShapeDisplaced.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Shape</Filter>
     </ClCompile>
     <ClCompile Include="TestShapeScene.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Shape</Filter>
     </ClCompile>
     <ClCompile Include="TestMeshShapeNormals.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Shape</Filter>
     </ClCompile>
     <ClCompile Include="ShapeSceneHelper.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Shape</Filter>
     </ClCompile>
     <ClCompile Include="TextureGallery.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Filtering</Filter>
     </ClCompile>
     <ClCompile Include="TestSolidGenerators.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Generators</Filter>
     </ClCompile>
     <ClCompile Include="TestSolidOperators.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Operators</Filter>
     </ClCompile>
     <ClCompile Include="TestSolidMaterials.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Materials</Filter>
     </ClCompile>
     <ClCompile Include="TestSolidFiltering.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Filtering</Filter>
     </ClCompile>
     <ClCompile Include="TestSolidSurface.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Generators</Filter>
     </ClCompile>
     <ClCompile Include="SolidSampling.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Filtering</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="MeshMeasures.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Isosurface</Filter>
     </ClInclude>
     <ClInclude Include="TestGyroid.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Isosurface</Filter>
     </ClInclude>
     <ClInclude Include="IsosurfaceMeshes.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Isosurface</Filter>
     </ClInclude>
     <ClInclude Include="ShapeSceneHelper.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Shape</Filter>
     </ClInclude>
     <ClInclude Include="TextureGallery.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Filtering</Filter>
     </ClInclude>
     <ClInclude Include="SolidSampling.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Solid\Filtering</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

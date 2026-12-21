@@ -7,13 +7,16 @@
     <Filter Include="Output">
       <UniqueIdentifier>{397B5C4E-6189-4126-B47D-198BA19503A4}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Canvas">
+      <UniqueIdentifier>{CFEF75CF-1491-4031-A972-32B13D34846F}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestVulkanWindowLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="TestVulkanCanvas.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Canvas</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

@@ -4,60 +4,75 @@
     <Filter Include="Source">
       <UniqueIdentifier>{7f2b6a1e-3c54-4d0a-9a51-2c8e6d1b4f70}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Rasteriser">
+      <UniqueIdentifier>{efafe721-20f9-498f-8426-325f0059b84d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Camera">
+      <UniqueIdentifier>{614ed22b-eede-423c-b39e-7a59fd3d2a3f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Lighting">
+      <UniqueIdentifier>{09c8456b-9027-428d-a32f-753a5f6ae051}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Mesh">
+      <UniqueIdentifier>{04029fe0-4351-455f-8e8a-9e6f1caea7cf}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Texture">
+      <UniqueIdentifier>{c3325903-32dd-4c2d-afc0-710cc4dabb55}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="RasterMesh.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Mesh</Filter>
     </ClCompile>
     <ClCompile Include="RasterPosed.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Mesh</Filter>
     </ClCompile>
     <ClCompile Include="RasterCamera.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Camera</Filter>
     </ClCompile>
     <ClCompile Include="RasterLights.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Lighting</Filter>
     </ClCompile>
     <ClCompile Include="RasterTarget.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Rasteriser</Filter>
     </ClCompile>
     <ClCompile Include="RasterTexture.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Texture</Filter>
     </ClCompile>
     <ClCompile Include="RasterVirtual.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Texture</Filter>
     </ClCompile>
     <ClCompile Include="Rasteriser.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Rasteriser</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="RasterMesh.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Mesh</Filter>
     </ClInclude>
     <ClInclude Include="RasterPosed.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Mesh</Filter>
     </ClInclude>
     <ClInclude Include="RasterCamera.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Camera</Filter>
     </ClInclude>
     <ClInclude Include="RasterDivide.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Rasteriser</Filter>
     </ClInclude>
     <ClInclude Include="RasterLights.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Lighting</Filter>
     </ClInclude>
     <ClInclude Include="RasterTarget.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Rasteriser</Filter>
     </ClInclude>
     <ClInclude Include="RasterTexture.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Texture</Filter>
     </ClInclude>
     <ClInclude Include="RasterVirtual.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Texture</Filter>
     </ClInclude>
     <ClInclude Include="Rasteriser.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Rasteriser</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

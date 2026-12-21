@@ -7,22 +7,31 @@
     <Filter Include="Output">
       <UniqueIdentifier>{34DD6511-E85D-4EC7-A6A7-EEE97BA09411}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Renderer">
+      <UniqueIdentifier>{7ADECB03-069C-46B7-B954-ABEB183800CE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Submission">
+      <UniqueIdentifier>{B15720B1-0E75-426C-9799-971BEA7479E1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Lifetime">
+      <UniqueIdentifier>{C99AE2F2-09F9-41D6-BEE4-7BA4D0A58137}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestVulkanLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="TestTransientTools.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Lifetime</Filter>
     </ClCompile>
     <ClCompile Include="TestVulkanFrame.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Renderer</Filter>
     </ClCompile>
     <ClCompile Include="TestVulkanFrameVirtual.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Renderer</Filter>
     </ClCompile>
     <ClCompile Include="TestVulkanSubmitter.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Submission</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

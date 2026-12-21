@@ -4,93 +4,111 @@
     <Filter Include="Source">
       <UniqueIdentifier>{865ea844-3270-4144-9a2a-a1cc8756898c}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Protocol">
+      <UniqueIdentifier>{c73a73b1-981f-4355-a8e5-9507d59412ce}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Client">
+      <UniqueIdentifier>{4ede34ec-f556-42fe-8286-3fa379b94c59}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Server">
+      <UniqueIdentifier>{08215558-8aac-46cc-88ec-e05cb161fec0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Target">
+      <UniqueIdentifier>{33909fb9-99d4-47b0-b0d6-69828e556b26}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Decoder">
+      <UniqueIdentifier>{0236e3db-7090-479b-9898-570ef6999bd7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Profiler">
+      <UniqueIdentifier>{d6e98dca-6717-4a35-a682-d51bf97a9f66}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="DebugClient.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Client</Filter>
     </ClCompile>
     <ClCompile Include="DebugMemoryCache.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Client</Filter>
     </ClCompile>
     <ClCompile Include="DebugFormat.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Protocol</Filter>
     </ClCompile>
     <ClCompile Include="DebugProtocol.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Protocol</Filter>
     </ClCompile>
     <ClCompile Include="Fast65C64DebugDecoder.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Decoder</Filter>
     </ClCompile>
     <ClCompile Include="W65C816DebugDecoder.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Decoder</Filter>
     </ClCompile>
     <ClCompile Include="EmulatorDebugger.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Server</Filter>
     </ClCompile>
     <ClCompile Include="DebugServer.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Server</Filter>
     </ClCompile>
     <ClCompile Include="DebugTarget.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Target</Filter>
     </ClCompile>
     <ClCompile Include="DebugLaunch.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Server</Filter>
     </ClCompile>
     <ClCompile Include="DebugProfiler.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Profiler</Filter>
     </ClCompile>
     <ClCompile Include="Flat65C64DebugTarget.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Target</Filter>
     </ClCompile>
     <ClCompile Include="FlatW65C816DebugTarget.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Target</Filter>
     </ClCompile>
     <ClCompile Include="W65C816DebugRegisters.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Target</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="DebugClient.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Client</Filter>
     </ClInclude>
     <ClInclude Include="DebugMemoryCache.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Client</Filter>
     </ClInclude>
     <ClInclude Include="DebugFormat.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Protocol</Filter>
     </ClInclude>
     <ClInclude Include="DebugLaunch.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Server</Filter>
     </ClInclude>
     <ClInclude Include="DebugProfiler.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Profiler</Filter>
     </ClInclude>
     <ClInclude Include="Fast65C64DebugDecoder.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Decoder</Filter>
     </ClInclude>
     <ClInclude Include="W65C816DebugDecoder.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Decoder</Filter>
     </ClInclude>
     <ClInclude Include="DebugProtocol.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Protocol</Filter>
     </ClInclude>
     <ClInclude Include="EmulatorDebugger.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Server</Filter>
     </ClInclude>
     <ClInclude Include="DebugServer.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Server</Filter>
     </ClInclude>
     <ClInclude Include="DebugTarget.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Target</Filter>
     </ClInclude>
     <ClInclude Include="Flat65C64DebugTarget.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Target</Filter>
     </ClInclude>
     <ClInclude Include="FlatW65C816DebugTarget.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Target</Filter>
     </ClInclude>
     <ClInclude Include="W65C816DebugRegisters.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Target</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

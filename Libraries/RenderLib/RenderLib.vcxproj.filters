@@ -4,54 +4,69 @@
     <Filter Include="Source">
       <UniqueIdentifier>{e94c1a7b-6d25-4b38-8f0e-3a5d9c2b7e14}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Renderer">
+      <UniqueIdentifier>{d942aef7-3aef-4a6e-a380-50a98f4c9935}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Mesh">
+      <UniqueIdentifier>{1a09ee32-4816-40c3-95e0-82805e872ee0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Texture">
+      <UniqueIdentifier>{71dfa93b-7012-4c52-9265-b4ee081fbc96}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Particles">
+      <UniqueIdentifier>{6eafed54-c90f-4c96-93a6-efa7a1bb8a4f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Scene">
+      <UniqueIdentifier>{05f2d09f-e91e-4cbb-92bf-61f306eac674}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Renderer.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Renderer</Filter>
     </ClCompile>
     <ClCompile Include="CookedMesh.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Mesh</Filter>
     </ClCompile>
     <ClCompile Include="RenderMesh.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Mesh</Filter>
     </ClCompile>
     <ClCompile Include="RenderScene.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Scene</Filter>
     </ClCompile>
     <ClCompile Include="ImageTexels.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Texture</Filter>
     </ClCompile>
     <ClCompile Include="ParticleQuads.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Particles</Filter>
     </ClCompile>
     <ClCompile Include="TextureLevels.cpp">
-      <Filter>Source</Filter>
+      <Filter>Source\Texture</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="RenderFactory.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Renderer</Filter>
     </ClInclude>
     <ClInclude Include="Renderer.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Renderer</Filter>
     </ClInclude>
     <ClInclude Include="CookedMesh.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Mesh</Filter>
     </ClInclude>
     <ClInclude Include="RenderMesh.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Mesh</Filter>
     </ClInclude>
     <ClInclude Include="RenderScene.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Scene</Filter>
     </ClInclude>
     <ClInclude Include="ImageTexels.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Texture</Filter>
     </ClInclude>
     <ClInclude Include="ParticleQuads.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Particles</Filter>
     </ClInclude>
     <ClInclude Include="TextureLevels.h">
-      <Filter>Source</Filter>
+      <Filter>Source\Texture</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>
