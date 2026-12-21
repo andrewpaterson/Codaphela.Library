@@ -7,6 +7,7 @@
 #include "WindowLib/ScrollPane.h"
 #include "WindowLib/JewelTheme.h"
 #include "WindowLib/CodeEditor.h"
+#include "WindowLib/MenuContainer.h"
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertFile.h"
@@ -1301,6 +1302,95 @@ void TestCodeEditorClickBeyondText(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The right button in the gutter opens the gutter's menu, not the
+// code's, and the line under the pointer is the one it is for; the caret
+// stays where it was.  In the code it opens the code's menu.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCodeEditorGutterMenu(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>				pTestWindow;
+		Ptr<CTickTestRefWindow>		pTick;
+		SDataTestRefWindow			cData;
+		CPointer					pNull;
+		Ptr<CScrollPane>			pScroll;
+		Ptr<CCodeEditor>			pEditor;
+		Ptr<CTextArea>				pTextArea;
+		Ptr<CMenuContainer>			pGutterMenu;
+		Ptr<CMenuContainer>			pCodeMenu;
+		Ptr<CWindowTheme>			pTheme;
+		int32						iLine;
+		int32						iTop;
+		int32						iLeft;
+		size						uiLine;
+
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont());
+		pScroll = OTMalloc<CScrollPane>(pTestWindow, pTheme);
+		pTestWindow->SetContainer(pScroll);
+		pEditor = OTMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "ab\ncdef\ngh");
+		pEditor->SetAlignment(CSH_Stretch, CSV_Stretch);
+		pScroll->SetContent(pEditor);
+		pTextArea = pEditor->GetTextArea();
+		pGutterMenu = OTMalloc<CMenuContainer>(pTestWindow, pTheme);
+		pGutterMenu->AddItem("Add Bookmark");
+		pCodeMenu = OTMalloc<CMenuContainer>(pTestWindow, pTheme);
+		pCodeMenu->AddItem("Copy");
+		pEditor->SetGutterContextMenu(pGutterMenu);
+		pTextArea->SetContextMenu(pCodeMenu);
+		pTestWindow->Layout();
+		pTestWindow->GetFocus()->SetFocus(pTextArea);
+		pTextArea->SetCaretPosition(1);
+		iLine = pTextArea->GetFont()->GetLineHeight();
+		iTop = pEditor->GetPosition().y;
+		iLeft = pEditor->GetGutter()->GetPosition().x;
+
+		//Over line 3's number: the gutter's menu, for line 3 (2 from 0).
+		pTestWindow->PointerMoved(iLeft + 2, iTop + 2 * iLine + iLine / 2);
+		AssertTrue(pEditor->FindPointerLine(&uiLine));
+		AssertSize(2, uiLine);
+		pTestWindow->InputCommand(CIC_ContextMenu, true);
+		AssertTrue(pGutterMenu->IsOpen());
+		AssertFalse(pCodeMenu->IsOpen());
+		AssertSize(1, pTextArea->GetCaretPosition());
+		pTestWindow->InputCommand(CIC_ClearSelection, true);
+		AssertFalse(pGutterMenu->IsOpen());
+		AssertTrue(pTestWindow->GetFocus()->GetFocussedComponent() == pTextArea);
+
+		//Over the code: the code's menu, and no gutter line.
+		pTestWindow->PointerMoved(pTextArea->GetPosition().x + 20, iTop + iLine / 2);
+		AssertFalse(pEditor->FindPointerLine(&uiLine));
+		pTestWindow->InputCommand(CIC_ContextMenu, true);
+		AssertTrue(pCodeMenu->IsOpen());
+		AssertFalse(pGutterMenu->IsOpen());
+		pTestWindow->InputCommand(CIC_ClearSelection, true);
+
+		pEditor->SetGutterContextMenu(NULL);
+		pTextArea->SetContextMenu(NULL);
+		pGutterMenu = NULL;
+		pCodeMenu = NULL;
+		pTheme = NULL;
+		pTextArea = NULL;
+		pEditor = NULL;
+		pScroll = NULL;
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+		pTick = NULL;
+	}
+
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Pressing a line's number selects the line with its line feed and
 // dragging on selects by whole lines, in the gutter or into the code.  A
 // shift press extends the selection from its anchor to the whole line.
@@ -1484,6 +1574,7 @@ void TestCodeEditor(void)
 	TestCodeEditorGutterMarks();
 	TestCodeEditorScrolledSideways();
 	TestCodeEditorClickBeyondText();
+	TestCodeEditorGutterMenu();
 	TestCodeEditorChangeBars();
 	TestCodeEditorChangeBarsPainted();
 	TestCodeEditorChangeBarClicks();

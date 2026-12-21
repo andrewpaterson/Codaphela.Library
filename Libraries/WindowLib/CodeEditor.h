@@ -127,8 +127,12 @@ typedef CComponentValueEvent<CCodeEditor, SInt32Vec2>	CGutterIconClickEvent;
 //After the glyphs the gutter can have columns of icons (SetIconColumns): each a character for each line, in a colour
 //and on a cell or a shape of another if wanted (SetLineIcon), a column for each kind of thing that marks lines, so a
 //line can have one of each: a bookmark and an override mark, say.  A column is a character wide, or wider for a shape
-//as big as a glyph's (SetIconColumnWidth); its character is in its first.  They are by line number, as glyphs are.  Clicking
-//one calls the icon click event with its column and line.
+//as big as a glyph's (SetIconColumnWidth); its character is in its first.  They are by line number, as glyphs are.
+//Clicking one calls the icon click event with its column and line.
+//
+//The gutter can have a context menu of its own (SetGutterContextMenu), apart from the code's, for the line the right
+//button was pressed on, as IntelliJ IDEA's has: whoever fills it asks which line that is (FindPointerLine) as it
+//opens.
 //
 //A line can have a note after its number (SetLineNote), as IntelliJ IDEA's profiler shows each line's time: the notes
 //are right aligned in a column as wide as the longest, in their own colour (SetNoteColour), after the change bar
@@ -177,6 +181,8 @@ public:
 	void				SetGutterColour(ARGB32 sColour);
 	void				SetGutterBackground(ARGB32 sColour);
 	int32				GetGutterWidth(void);
+	void				SetGutterContextMenu(Ptr<CMenuContainer> pMenu);
+	bool				FindPointerLine(size* puiLine);
 
 	bool				AddLineComponent(size uiLine, Ptr<CComponent> pComponent);
 	bool				RemoveLineComponent(Ptr<CComponent> pComponent);
@@ -222,6 +228,7 @@ public:
 	CGutterClickEvent*				GetGlyphClickEvent(void);
 	CComponentEvent<CCodeEditor>*	GetChangeEvent(void);
 	void							ClickAction(SComponentInputEvent* psEvent);
+	void							GutterMenuAction(SComponentInputEvent* psEvent);
 	void							StartDragSelectAction(SComponentInputEvent* psEvent);
 
 	void				SetRequiredSize(void) override;

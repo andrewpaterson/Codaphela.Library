@@ -286,6 +286,11 @@ Marks, glyphs, icons, notes and change bars are by line number: they don't move 
 mark, change bar); a press on a number selects its line, and dragging on selects whole lines, in the gutter or into
 the code.
 
+The gutter can have a context menu of its own ([`CCodeEditor::SetGutterContextMenu`]), apart from the code's.  The
+gutter can't have the keys, so the right button there focusses the editor, whose [`CCodeEditor::GutterMenuAction`]
+gives the keys to the code and opens the menu; the caret stays where it is.  Whoever fills the menu asks which line
+it is for with [`CCodeEditor::FindPointerLine`] as it opens.
+
 Line components ([`CCodeEditor::AddLineComponent`]) are shown under lines, each in a gap the code leaves below its
 line, as wide as the code and as high as the component wants.  They stay with their lines as the code is edited and
 go when their line is deleted.  [`CLineZones`] uses them to show a build's listing pages under the lines they came

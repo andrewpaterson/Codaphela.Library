@@ -88,6 +88,7 @@ void CCodeEditor::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFont
 	SetCanGetFocus(true);
 	AddInputAction(CIC_ActivateComponent, this, &CCodeEditor::ClickAction);
 	AddInputAction(CIC_StartDragSelect, this, &CCodeEditor::StartDragSelectAction);
+	AddInputAction(CIC_ContextMenu, this, &CCodeEditor::GutterMenuAction);
 
 	PostInit();
 }
@@ -1625,6 +1626,59 @@ CComponentEvent<CCodeEditor>* CCodeEditor::GetChangeEvent(void)
 
 Ptr<CTextArea> CCodeEditor::GetTextArea(void) const { return mpTextArea; }
 Ptr<CTextArea> CCodeEditor::GetGutter(void) const { return mpGutter; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The gutter's context menu, opened by the right button anywhere in it,
+// apart from the code's; NULL for none.  Its opener (CMenuContainer::
+// GetOpener, while its opening event is called) is the gutter.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodeEditor::SetGutterContextMenu(Ptr<CMenuContainer> pMenu)
+{
+	mpGutter->SetContextMenu(pMenu);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The right button on the gutter, which can't have the keys, so the
+// press focussed the code editor: the code is given them, as a left
+// press gives them, and the gutter's context menu opens at the pointer,
+// giving them back to the code when it closes.  The caret stays where it
+// is.  Without a gutter menu, or elsewhere, the press goes on to the
+// editor's parents.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodeEditor::GutterMenuAction(SComponentInputEvent* psEvent)
+{
+	size	uiLine;
+
+	if (mpGutter->GetContextMenu().IsNull() || (FindGutterColumn(psEvent->x, psEvent->y, &uiLine) == CEGC_None))
+	{
+		psEvent->bPass = true;
+		return;
+	}
+	mpWindow->GetFocus()->SetFocus(mpTextArea);
+	mpGutter->OpenContextMenu(SInt32Vec2(GetPosition().x + psEvent->x, GetPosition().y + psEvent->y));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The line, from 0, of the gutter's row under the window's pointer: the
+// line a gutter context menu opening now is for.  False if the pointer
+// isn't over the gutter.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCodeEditor::FindPointerLine(size* puiLine)
+{
+	SInt32Vec2	sPointer;
+
+	sPointer = mpWindow->GetFocus()->GetPointer();
+	return FindGutterColumn(sPointer.x - GetPosition().x, sPointer.y - GetPosition().y, puiLine) != CEGC_None;
+}
 size CCodeEditor::NumLineComponents(void) { return maLineComponents.NumElements(); }
 Ptr<CComponent> CCodeEditor::GetLineComponent(size uiIndex) { return maLineComponents.Get(uiIndex); }
 
