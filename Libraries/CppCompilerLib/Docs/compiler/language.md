@@ -129,6 +129,7 @@ W65C816 [`memcpy`], [`malloc`], [`fread`] and the others called with an [`lsize`
 | `__W65C816__` | Compiling for the W65C816. |
 | `__65C64__` | Compiling for the 65C64. |
 | `__LIBC65__` | Either: the program is built against Libc65. |
+| `__HCP65__`, `__SFT65__` | The machine the build is for, the HCP65 or the SFT board, defined by the build from its platform ([Building](building.md#the-projects-hcp65-settings)). |
 | `__W65C816_ASSEMBLY__` | The W65C816 build uses the hand written assembly units beside their C++. |
 | `__cpp_exceptions` | The program is built with exceptions. |
 

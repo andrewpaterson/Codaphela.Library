@@ -1180,6 +1180,10 @@ values, and `__COUNTER__`'s.
   built against Libc65's headers), and `__W65C816_ASSEMBLY__` when the W65C816 build uses the
   hand written assembly units in place of their C++
   ([Compile Options](options.md#assembly-units-and-the-soft-float)).
+- **The machine's**: `__HCP65__` or `__SFT65__`, `1`, isn't the compiler's but the build's, which defines the
+  one its platform's machine is (HCP65-IDE's and `hcp65build`'s
+  [platforms](../building.md#the-projects-hcp65-settings)): the HCP65 for `HCP65C816` and `HCP65C64`, the SFT board
+  for `SFT65C816`.
 - **`__STDC__`** is `1` on both processors, as g++ and clang define it in C++ too, so C code that
   tests it takes the branch it takes with them `#!case TestCPP65TargetsStdc`.
 
