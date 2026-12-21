@@ -1233,6 +1233,7 @@ void TestTransientObjectsRoot(void)
 	Ptr<CString>					pSaved;
 	Ptr<CString>					pTransient;
 	Ptr<CString>					pGot;
+	Ptr<CString>					pMore;
 	SLogConfig						sLogConfig;
 	CMemoryFile						cLog;
 	char							szLog[1024];
@@ -1301,7 +1302,9 @@ void TestTransientObjectsRoot(void)
 	pGot = NULL;
 	AssertTrue(pRoot->GetAllTransient().IsNull());
 	AssertSize(2, gcObjects.NumMemoryIndexes());
-	pRoot->Add(OTMalloc<CString>("more"));
+	pMore = OTMalloc<CString>("more");
+	pRoot->Add(pMore);
+	pMore = NULL;
 	AssertSize(1, pRoot->GetAllTransient()->NumElements());
 	AssertTrue(pRoot->RemoveAll());
 
