@@ -51,13 +51,18 @@ typedef CArrayTemplate<SCodeEditorChangeBar>	CArrayCodeEditorChangeBars;
 
 
 //A line's glyph in the gutter's glyph column (SetGlyphColumn), such as a debugger's breakpoint: a character in
-//sColour, on a cell of sBackground when bBackground.  A cGlyph of '\0' is none.
+//sColour, or an arrow in sColour when bArrow (SetLineArrow), on a cell of sBackground when bBackground.  The background
+//is the whole cell, or a circle or a diamond in it (eShape), filled or an outline iThickness thick.  A cGlyph of '\0'
+//is none.  An icon (SetLineIcon) is a character on a cell, the same struct without a shape or an arrow.
 struct SCodeEditorGlyph
 {
-	char	cGlyph;
-	ARGB32	sColour;
-	ARGB32	sBackground;
-	bool	bBackground;
+	char			cGlyph;
+	ARGB32			sColour;
+	ARGB32			sBackground;
+	bool			bBackground;
+	ETextAreaShape	eShape;
+	int32			iThickness;
+	bool			bArrow;
 };
 
 
@@ -65,6 +70,7 @@ typedef CArrayTemplate<SCodeEditorGlyph>	CArrayCodeEditorGlyphs;
 
 
 #define CODE_EDITOR_REMOVED_THICKNESS	2
+#define CODE_EDITOR_GLYPH_WIDTH			2	//The glyph column's characters: room for a breakpoint's circle as big as Visual Studio's.
 
 
 //The gutter's columns a press can be in.
@@ -110,8 +116,10 @@ typedef CComponentValueEvent<CCodeEditor, SInt32Vec2>	CGutterIconClickEvent;
 //or line components lays the editor out again without drawing all of it (LayoutChanged): its text areas draw again
 //only the rows that changed.
 //
-//With a glyph column (SetGlyphColumn) the gutter's first column is a glyph for each line (SetLineGlyph), as Visual
-//Studio's margin shows breakpoints and the current line, and the marks are the second.  Glyphs are by line number too.
+//With a glyph column (SetGlyphColumn) the gutter's first column, two characters wide, is a glyph for each line
+//(SetLineGlyph), as Visual Studio's margin shows breakpoints and the current line, and the marks come after it.  A glyph
+//can stand on a circle or a diamond, filled or outlined, as a breakpoint does, and can be an arrow instead of a
+//character (SetLineArrow), as the current line is.  Glyphs are by line number too.
 //Clicking the glyph column calls the glyph click event with the line, not the gutter click event.
 //
 //After the glyphs the gutter can have columns of icons (SetIconColumns): each a character for each line, in a colour
@@ -190,6 +198,8 @@ public:
 	bool					HasGlyphColumn(void) const;
 	void					SetLineGlyph(size uiLine, char cGlyph, ARGB32 sColour);
 	void					SetLineGlyph(size uiLine, char cGlyph, ARGB32 sColour, ARGB32 sBackground);
+	void					SetLineGlyph(size uiLine, char cGlyph, ARGB32 sColour, ARGB32 sBackground, ETextAreaShape eShape, int32 iThickness);
+	void					SetLineArrow(size uiLine, ARGB32 sColour);
 	SCodeEditorGlyph*		GetLineGlyph(size uiLine);
 	void					ClearLineGlyphs(void);
 	void					SetIconColumns(size uiColumns);
@@ -225,7 +235,7 @@ protected:
 	void				DrawChangeBars(size uiDigits);
 	void				ChangeBarsChanged(void);
 	void				DrawGlyphs(void);
-	void				SetLineGlyph(size uiLine, char cGlyph, ARGB32 sColour, ARGB32 sBackground, bool bBackground);
+	void				SetLineGlyph(size uiLine, char cGlyph, ARGB32 sColour, ARGB32 sBackground, bool bBackground, ETextAreaShape eShape, int32 iThickness, bool bArrow);
 	void				SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sColour, ARGB32 sBackground, bool bBackground);
 	size				GetMarkColumn(void) const;
 	bool				IsChangeBarAt(size uiLine);

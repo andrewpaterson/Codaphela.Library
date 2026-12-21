@@ -985,7 +985,7 @@ void TestCodeEditorGlyphs(void)
 		pEditor->AddChangeBar(1, 2, TEST_CHANGE_MODIFIED);
 		pTestWindow->Layout();
 		AssertTrue(pEditor->HasGlyphColumn());
-		AssertString("* 1 \n  2 \no+3 ", pGutter->GetText());
+		AssertString("*  1 \n   2 \no +3 ", pGutter->GetText());
 		psGlyph = pEditor->GetLineGlyph(0);
 		AssertTrue(psGlyph != NULL);
 		AssertInt('*', psGlyph->cGlyph);
@@ -995,6 +995,27 @@ void TestCodeEditorGlyphs(void)
 		AssertFalse(pEditor->GetLineGlyph(2)->bBackground);
 		AssertTrue(pEditor->GetLineGlyph(1) == NULL);
 		AssertTrue(pEditor->GetLineGlyph(9) == NULL);
+
+		//A glyph on a shape, as a breakpoint is, then an arrow over it in place of its character, keeping the shape.
+		pEditor->SetLineGlyph(1, ' ', TEST_CHANGE_ADDED, TEST_CHANGE_REMOVED, TAS_Diamond, 1);
+		pEditor->SetLineArrow(1, TEST_CHANGE_MODIFIED);
+		pTestWindow->Layout();
+		AssertString("*  1 \n   2 \no +3 ", pGutter->GetText());
+		psGlyph = pEditor->GetLineGlyph(1);
+		AssertTrue(psGlyph->bArrow);
+		AssertInt(TEST_CHANGE_MODIFIED, psGlyph->sColour);
+		AssertTrue(psGlyph->bBackground);
+		AssertInt(TEST_CHANGE_REMOVED, psGlyph->sBackground);
+		AssertInt(TAS_Diamond, psGlyph->eShape);
+		AssertInt(1, psGlyph->iThickness);
+		AssertFalse(pEditor->GetLineGlyph(0)->bArrow);
+		AssertInt(TAS_Rectangle, pEditor->GetLineGlyph(0)->eShape);
+		pEditor->SetLineArrow(1, TEST_CHANGE_MODIFIED);
+		pEditor->SetLineGlyph(1, '\0', 0);
+		pEditor->SetLineArrow(1, TEST_CHANGE_ADDED);
+		AssertFalse(pEditor->GetLineGlyph(1)->bBackground);
+		pEditor->SetLineGlyph(1, '\0', 0);
+		AssertTrue(pEditor->GetLineGlyph(1) == NULL);
 
 		iLine = pGutter->GetFont()->GetLineHeight();
 		iCell = (int32)pGutter->GetFont()->GetAverageWidth();
@@ -1007,27 +1028,27 @@ void TestCodeEditorGlyphs(void)
 		pEditor->GetGlyphClickEvent()->Add(&cGlyphs, &CTestCodeEditorListener::GutterClicked);
 		pEditor->GetChangeBarClickEvent()->Add(&cBars, &CTestCodeEditorListener::GutterClicked);
 
-		//Rows are "o+3 ": the glyph, the mark, the number and the bar.
+		//Rows are "o +3 ": the glyph's two characters, the mark, the number and the bar.
 		pTestWindow->PointerMoved(iLeft + iCell / 2, iTop + 2 * iLine + iLine / 2);
 		pTestWindow->InputCommand(CIC_ActivateComponent, true);
 		AssertSize(1, cGlyphs.muiClicks);
 		AssertSize(2, cGlyphs.muiLine);
 		AssertSize(0, cGutter.muiClicks);
-		//The glyph's whole cell is the glyph's, its right half too.
-		pTestWindow->PointerMoved(iLeft + iCell - 2, iTop + iLine + iLine / 2);
+		//The glyph's whole cell is the glyph's, its second character too.
+		pTestWindow->PointerMoved(iLeft + 2 * iCell - 2, iTop + iLine + iLine / 2);
 		pTestWindow->InputCommand(CIC_ActivateComponent, true);
 		AssertSize(2, cGlyphs.muiClicks);
 		AssertSize(1, cGlyphs.muiLine);
-		pTestWindow->PointerMoved(iLeft + iCell + iCell / 2, iTop + iLine + iLine / 2);
+		pTestWindow->PointerMoved(iLeft + 2 * iCell + iCell / 2, iTop + iLine + iLine / 2);
 		pTestWindow->InputCommand(CIC_ActivateComponent, true);
 		AssertSize(1, cGutter.muiClicks);
 		AssertSize(1, cGutter.muiLine);
-		pTestWindow->PointerMoved(iLeft + 2 * iCell + iCell / 2, iTop + iLine + iLine / 2);
+		pTestWindow->PointerMoved(iLeft + 3 * iCell + iCell / 2, iTop + iLine + iLine / 2);
 		pTestWindow->InputCommand(CIC_ActivateComponent, true);
 		pTestWindow->InputCommand(CIC_ExecuteComponent, true);
 		AssertSize(1, cGutter.muiClicks);
 		AssertCodeEditorSelection(pEditor, 2, 4, 4);
-		pTestWindow->PointerMoved(iLeft + 3 * iCell + iCell / 2, iTop + iLine + iLine / 2);
+		pTestWindow->PointerMoved(iLeft + 4 * iCell + iCell / 2, iTop + iLine + iLine / 2);
 		pTestWindow->InputCommand(CIC_ActivateComponent, true);
 		AssertSize(1, cBars.muiClicks);
 		AssertSize(1, cBars.muiLine);
@@ -1035,10 +1056,10 @@ void TestCodeEditorGlyphs(void)
 
 		pEditor->SetLineGlyph(2, '\0', 0);
 		pTestWindow->Layout();
-		AssertString("* 1 \n  2 \n +3 ", pGutter->GetText());
+		AssertString("*  1 \n   2 \n  +3 ", pGutter->GetText());
 		pEditor->ClearLineGlyphs();
 		pTestWindow->Layout();
-		AssertString("  1 \n  2 \n +3 ", pGutter->GetText());
+		AssertString("   1 \n   2 \n  +3 ", pGutter->GetText());
 		pEditor->SetGlyphColumn(false);
 		pTestWindow->Layout();
 		AssertString(" 1 \n 2 \n+3 ", pGutter->GetText());
@@ -1090,8 +1111,8 @@ void TestCodeEditorGlyphs(void)
 		pEditor->SetGlyphColumn(true);
 		pEditor->SetLineGlyph(1, 'o', TEST_CHANGE_MODIFIED);
 		pTestWindow->Layout();
-		AssertString("    1 \noB^ 2 \n  v+3 ", pGutter->GetText());
-		pTestWindow->PointerMoved(iLeft + iCell + iCell / 2, iTop + iLine + iLine / 2);
+		AssertString("     1 \no B^ 2 \n   v+3 ", pGutter->GetText());
+		pTestWindow->PointerMoved(iLeft + 2 * iCell + iCell / 2, iTop + iLine + iLine / 2);
 		pTestWindow->InputCommand(CIC_ActivateComponent, true);
 		AssertSize(3, cIcons.muiClicks);
 		AssertSize(0, cIcons.muiColumn);

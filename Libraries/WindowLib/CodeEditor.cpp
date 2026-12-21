@@ -550,8 +550,9 @@ void CCodeEditor::UpdateGutter(void)
 		{
 			if (mbGlyphColumn)
 			{
-				cMark = GetLineGlyph(uiLine) ? GetLineGlyph(uiLine)->cGlyph : '\0';
+				cMark = (GetLineGlyph(uiLine) && !GetLineGlyph(uiLine)->bArrow) ? GetLineGlyph(uiLine)->cGlyph : '\0';
 				szRows.Append((cMark != '\0') ? cMark : ' ');
+				szRows.Append(' ', CODE_EDITOR_GLYPH_WIDTH - 1);
 			}
 			for (uiColumn = 0; uiColumn < muiIconColumns; uiColumn++)
 			{
@@ -867,7 +868,8 @@ void CCodeEditor::DrawNotes(size uiDigits)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the gutter's first column is the lines' glyphs (SetLineGlyph).
+// Whether the gutter's first column, two characters wide, is the lines'
+// glyphs (SetLineGlyph).
 //
 //////////////////////////////////////////////////////////////////////////
 void CCodeEditor::SetGlyphColumn(bool bGlyphColumn)
@@ -889,7 +891,7 @@ void CCodeEditor::SetGlyphColumn(bool bGlyphColumn)
 //////////////////////////////////////////////////////////////////////////
 void CCodeEditor::SetLineGlyph(size uiLine, char cGlyph, ARGB32 sColour)
 {
-	SetLineGlyph(uiLine, cGlyph, sColour, 0, false);
+	SetLineGlyph(uiLine, cGlyph, sColour, 0, false, TAS_Rectangle, 0, false);
 }
 
 
@@ -899,7 +901,43 @@ void CCodeEditor::SetLineGlyph(size uiLine, char cGlyph, ARGB32 sColour)
 //////////////////////////////////////////////////////////////////////////
 void CCodeEditor::SetLineGlyph(size uiLine, char cGlyph, ARGB32 sColour, ARGB32 sBackground)
 {
-	SetLineGlyph(uiLine, cGlyph, sColour, sBackground, true);
+	SetLineGlyph(uiLine, cGlyph, sColour, sBackground, true, TAS_Rectangle, 0, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// cGlyph in sColour on a circle or a diamond (eShape) of sBackground in
+// its cell: filled if iThickness is 0, else an outline that thick.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodeEditor::SetLineGlyph(size uiLine, char cGlyph, ARGB32 sColour, ARGB32 sBackground, ETextAreaShape eShape, int32 iThickness)
+{
+	SetLineGlyph(uiLine, cGlyph, sColour, sBackground, true, eShape, iThickness, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An arrow pointing right in sColour in line uiLine's glyph cell, as a
+// debugger marks the line it is stopped at, over the background of the
+// glyph the line had (a breakpoint's circle, say), in place of its
+// character.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodeEditor::SetLineArrow(size uiLine, ARGB32 sColour)
+{
+	SCodeEditorGlyph*	psGlyph;
+
+	psGlyph = GetLineGlyph(uiLine);
+	if (psGlyph)
+	{
+		SetLineGlyph(uiLine, '>', sColour, psGlyph->sBackground, psGlyph->bBackground, psGlyph->eShape, psGlyph->iThickness, true);
+	}
+	else
+	{
+		SetLineGlyph(uiLine, '>', sColour, 0, false, TAS_Rectangle, 0, true);
+	}
 }
 
 
@@ -907,12 +945,12 @@ void CCodeEditor::SetLineGlyph(size uiLine, char cGlyph, ARGB32 sColour, ARGB32 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CCodeEditor::SetLineGlyph(size uiLine, char cGlyph, ARGB32 sColour, ARGB32 sBackground, bool bBackground)
+void CCodeEditor::SetLineGlyph(size uiLine, char cGlyph, ARGB32 sColour, ARGB32 sBackground, bool bBackground, ETextAreaShape eShape, int32 iThickness, bool bArrow)
 {
 	SCodeEditorGlyph*	psGlyph;
 
 	psGlyph = GetLineGlyph(uiLine);
-	if (psGlyph && (psGlyph->cGlyph == cGlyph) && (psGlyph->sColour == sColour) && (psGlyph->bBackground == bBackground) && (!bBackground || (psGlyph->sBackground == sBackground)))
+	if (psGlyph && (psGlyph->cGlyph == cGlyph) && (psGlyph->sColour == sColour) && (psGlyph->bArrow == bArrow) && (psGlyph->bBackground == bBackground) && (!bBackground || ((psGlyph->sBackground == sBackground) && (psGlyph->eShape == eShape) && (psGlyph->iThickness == iThickness))))
 	{
 		return;
 	}
@@ -927,12 +965,18 @@ void CCodeEditor::SetLineGlyph(size uiLine, char cGlyph, ARGB32 sColour, ARGB32 
 		psGlyph->sColour = 0;
 		psGlyph->sBackground = 0;
 		psGlyph->bBackground = false;
+		psGlyph->eShape = TAS_Rectangle;
+		psGlyph->iThickness = 0;
+		psGlyph->bArrow = false;
 	}
 	psGlyph = masGlyphs.Get(uiLine);
 	psGlyph->cGlyph = cGlyph;
 	psGlyph->sColour = sColour;
 	psGlyph->sBackground = sBackground;
 	psGlyph->bBackground = bBackground;
+	psGlyph->eShape = eShape;
+	psGlyph->iThickness = iThickness;
+	psGlyph->bArrow = bArrow;
 	mbMarksChanged = true;
 	LayoutChanged();
 }
@@ -985,11 +1029,24 @@ void CCodeEditor::DrawGlyphs(void)
 		if (psGlyph)
 		{
 			uiStart = mpGutter->GetLineStart(uiLine);
-			if (psGlyph->bBackground)
+			if (psGlyph->bBackground && (psGlyph->eShape == TAS_Rectangle))
 			{
-				mpGutter->AddBackground(uiStart, uiStart + 1, psGlyph->sBackground);
+				mpGutter->AddBackground(uiStart, uiStart + CODE_EDITOR_GLYPH_WIDTH, psGlyph->sBackground);
 			}
-			mpGutter->AddSpan(uiStart, 1, psGlyph->sColour);
+			else if (psGlyph->bBackground)
+			{
+				mpGutter->AddBackgroundShape(uiStart, uiStart + CODE_EDITOR_GLYPH_WIDTH, psGlyph->eShape, psGlyph->iThickness, psGlyph->sBackground);
+			}
+			if (psGlyph->bArrow)
+			{
+				//Filled, with a black edge as Visual Studio's has, so it shows on a breakpoint's red and on the gutter.
+				mpGutter->AddBackgroundShape(uiStart, uiStart + CODE_EDITOR_GLYPH_WIDTH, TAS_Arrow, 0, psGlyph->sColour);
+				mpGutter->AddBackgroundShape(uiStart, uiStart + CODE_EDITOR_GLYPH_WIDTH, TAS_Arrow, 1, Set32BitColour((uint8)0, (uint8)0, (uint8)0));
+			}
+			else
+			{
+				mpGutter->AddSpan(uiStart, 1, psGlyph->sColour);
+			}
 		}
 	}
 
@@ -1001,7 +1058,7 @@ void CCodeEditor::DrawGlyphs(void)
 			psGlyph = GetLineIcon(uiColumn, uiLine);
 			if (psGlyph)
 			{
-				uiStart = mpGutter->GetLineStart(uiLine) + (mbGlyphColumn ? 1 : 0) + uiColumn;
+				uiStart = mpGutter->GetLineStart(uiLine) + (mbGlyphColumn ? CODE_EDITOR_GLYPH_WIDTH : 0) + uiColumn;
 				if (psGlyph->bBackground)
 				{
 					mpGutter->AddBackground(uiStart, uiStart + 1, psGlyph->sBackground);
@@ -1083,6 +1140,9 @@ void CCodeEditor::SetLineIcon(size uiColumn, size uiLine, char cIcon, ARGB32 sCo
 		psGlyph->sColour = 0;
 		psGlyph->sBackground = 0;
 		psGlyph->bBackground = false;
+		psGlyph->eShape = TAS_Rectangle;
+		psGlyph->iThickness = 0;
+		psGlyph->bArrow = false;
 	}
 	psGlyph = masIcons.Get(uiIndex);
 	psGlyph->cGlyph = cIcon;
@@ -1147,7 +1207,7 @@ void CCodeEditor::ClearLineIcons(size uiColumn)
 //////////////////////////////////////////////////////////////////////////
 size CCodeEditor::GetMarkColumn(void) const
 {
-	return (mbGlyphColumn ? 1 : 0) + muiIconColumns;
+	return (mbGlyphColumn ? CODE_EDITOR_GLYPH_WIDTH : 0) + muiIconColumns;
 }
 
 
@@ -1290,7 +1350,7 @@ void CCodeEditor::ClickAction(SComponentInputEvent* psEvent)
 		mcGlyphClicked.Call(this, uiLine);
 		break;
 	case CEGC_Icon:
-		sIcon.Init((int32)(muiClickedColumn - (mbGlyphColumn ? 1 : 0)), (int32)uiLine);
+		sIcon.Init((int32)(muiClickedColumn - (mbGlyphColumn ? CODE_EDITOR_GLYPH_WIDTH : 0)), (int32)uiLine);
 		mcIconClicked.Call(this, sIcon);
 		break;
 	case CEGC_ChangeBar:
@@ -1349,9 +1409,9 @@ void CCodeEditor::StartLineDrag(SComponentInputEvent* psEvent, bool bExtend)
 //
 // The gutter's column the press at x, y (relative to the code editor) is
 // in, and the line it is next to.  The gutter's rows are the code's, and
-// so are its lines.  The first column is the glyphs' when there are
-// glyphs, then the icons' columns, then the marks', the number and last
-// the change bars'.  Past a row's end is its last column.
+// so are its lines.  The first two columns are the glyphs' when there
+// are glyphs, then the icons' columns, then the marks', the number and
+// last the change bars'.  Past a row's end is its last column.
 //
 //////////////////////////////////////////////////////////////////////////
 ECodeEditorGutterColumn CCodeEditor::FindGutterColumn(int32 x, int32 y, size* puiLine)
@@ -1376,7 +1436,7 @@ ECodeEditorGutterColumn CCodeEditor::FindGutterColumn(int32 x, int32 y, size* pu
 	uiColumn = bCharacter ? uiPosition - mpGutter->GetLineStart(*puiLine) : uiBarColumn;
 
 	muiClickedColumn = uiColumn;
-	if (mbGlyphColumn && (uiColumn == 0))
+	if (mbGlyphColumn && (uiColumn < CODE_EDITOR_GLYPH_WIDTH))
 	{
 		return CEGC_Glyph;
 	}
