@@ -1,13 +1,12 @@
-Status: in progress 2026-12-05 — steps 0-4 and 7 built (W65C816 tail calls off by default); step 6 built but DebugLib's stack walk; step 5 not planned
-Next: step 6: DebugLib's stack walk after a tail call
-Waiting on the user: step 5 (pushed arguments): not planned, waits on step 0's numbers and a go-ahead
+Status: finished 2026-12-22 — steps 0-4, 6 and 7 built (W65C816 tail calls off by default); step 5 won't do; kept as the record the design page and tests cite
 
 Tail calls (2026-12-05)
 =======================
 
 A call that is the last thing its function does needn't come back to it: the function's frame can go first and the
 call be a jump, the callee returning to the function's caller.  The plan I was given on 2026-12-05 had steps 0 to
-7; I chose to build steps 0 to 4 ("Do steps 0 to 4").  Step 5 (pushed arguments) waits on step 0's numbers.
+7; I chose to build steps 0 to 4 ("Do steps 0 to 4").  Step 5 (pushed arguments) waited on step 0's numbers, and
+won't be done.
 Design: Docs/compiler/design/ir.md (Tail calls), 65c64.md (the passes over the code), w65c816.md (Calls, Tail
 calls), Docs/compiler/optimiser.md (EliminateTailRecursion).
 
@@ -69,13 +68,19 @@ Step 4.  W65C816: CIRW65C816Backend::TailCalls, after DropFrame.  A call noted i
 	Measured so (all passing): the 65C64's as with them on; the W65C816's against before tail calls, TestBaseLib65
 	-0.013% cycles (the loops), TestStandardLib65 -0.0001%, TestSupportLib65 the same to the cycle and byte.
 
-Step 5.  (Not planned.)  Pushed arguments: the callee's words written over the function's own arguments when they fit,
-	the caller still removing what it pushed; the register stubs that push again could jump too.
+Step 5.  (Won't do, 2026-12-22.)  Pushed arguments: the callee's words written over the function's own
+	arguments when they fit, the caller still removing what it pushed; the register stubs that push again could jump
+	too.
+	Not worth it by step 0's numbers: 7% to 10% of the 65C64's calls run as jumps saved it at most 0.25% of its
+	cycles.  How many more calls this step would make jumps wasn't measured.
 
 Step 6.  Tools.  Built so far: the stack walkers (CAsm65C64StackWalker, CAsmW65C816StackWalker) read a jmp or jml
 	out of a function as the end of its exit, as a ret or rtl (the frame checks TestCppCompilerLib's programs run
-	under found the exits the tail calls moved).  A Release call stack skips the frames a tail call removed.  Not
-	looked at: DebugLib's stack walk.
+	under found the exits the tail calls moved).  A Release call stack skips the frames a tail call removed.
+	DebugLib's stack walk, left here as not looked at, never was: DebugLib was one header, the kernal's messages to
+	the emulator (HCP65's Kernal/HCP65DebugMessage.h since 2026-12-21).  The debugger's call stack is the IDE's
+	(CIDEDebugStop::Walk), by the walkers above.  TestAsm65StackWalker's TailCalls tests (2026-12-22) walk each
+	processor's stack at every step of such exits.
 
 Step 7.  Verification and documentation, for steps 1 to 4: TestCppCompilerLib (TestIROptimiserTailRecursion,
 	TestIR816BackendTailCalls), the 65 suites on both processors, TestLibc65; the design pages.
