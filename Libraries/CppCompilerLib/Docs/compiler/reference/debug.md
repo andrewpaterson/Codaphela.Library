@@ -25,7 +25,7 @@ pushes.
 <!-- tests TestCPP65DebugMarkersChangeNoCode TestCPPDebugLineTableChangesNoCode TestCPP65DebugNoLineTable -->
 
 A unit is compiled with its debug information when the build has a line table
-([`CCPP65Builder`]'s `SetLineTable`).  `hcp65build`, and so the IDE, always sets it, for every
+([`CCPP65Builder::SetLineTable`]).  `hcp65build`, and so the IDE, always sets it, for every
 configuration, Release too: every program it builds has its `.debug` file.  Without it the unit's
 assembly has none of the directives on this page.
 

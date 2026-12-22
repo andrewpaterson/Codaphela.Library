@@ -1,10 +1,10 @@
 # Supported C++
 
-The compiler takes C++14 as far as the tables below go.  The preprocessor and tokeniser go
-further, most of the way to C++17; the gaps are in the code generation.  How much C++ works is
-measured by the project's own libraries: BaseLib, StandardLib, SupportLib and WindowLib compile for
-both processors and their test suites run on the emulators, bit for bit against the same tests
-built natively.
+The compiler takes C++14 as far as the tables below go, and [What isn't supported
+yet](#what-isnt-supported-yet) lists what it lacks.  The preprocessor and tokeniser go further,
+most of the way to C++17.  How much C++ works is measured by the project's own libraries:
+BaseLib, StandardLib, SupportLib and WindowLib compile for both processors and their test suites
+run on the emulators, bit for bit against the same tests built natively.
 
 The preprocessor defines `__cplusplus` as `201402L`.
 

@@ -314,7 +314,8 @@ Lifetimes: a render mesh holds a Nes pointer to its [`CRenderer`], so every mesh
 pointer is still valid in the mesh's Free (only a cycle made entirely of Nes pointers can't be ordered; see
 [`TestStandardLib/TestStandardLib/TestObjectFreeOrdering.cpp`]).  The factory ([`CRenderFactory`]) isn't an object in
 the graph: what draws holds it as a plain field ([`CSceneCanvasDraw`] holds one of each), and it outlives
-everything it makes.  A mesh's Free shouldn't read a collection on the renderer: after an explicit Kill only pointer
+everything it makes: [`CSceneCanvasDraw::Free`] lets go of its frames and renderer, and with them the render scenes
+and meshes, before it kills the factories.  A mesh's Free shouldn't read a collection on the renderer: after an explicit Kill only pointer
 fields are put back for it.  Textures are held by the meshes drawn with them and found by their renderer weakly, so a
 texture is freed with the last mesh that uses it ([Weak references](../standardlib/weak-references.md)).
 

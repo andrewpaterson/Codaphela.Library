@@ -23,6 +23,10 @@ processor and on what runs the program:
 | 65C64 | Libc65's `Start65C64.asm`, listed with the project's sources | `Start` |
 | W65C816, run by the HCP65 kernal | HCP65/User's `UserStart.asm` | `UserStart` |
 | W65C816, run from reset without the kernal | The compiler's own | `Start` |
+| W65C816, a coprocessor's program | HCP65/Coprocessor's `CoprocStart.asm` | `CoprocStart` |
+
+A coprocessor's program, and how its start-up tells the main processor it is ready, is on
+[Coprocessors](../../hcp65/coprocessors.md).
 
 The compiler writes a start-up for each processor ([`CCPPTarget65C64::AppendStartUp`] and
 [`CCPPTargetW65C816::AppendStartUp`]); a program built by [`CCPP65Builder`], as the compiler's and
@@ -50,14 +54,14 @@ ends the program through the kernal.
 
 ### What it sets up
 
-| | 65C64 | W65C816 from reset | W65C816 under the kernal |
-|---|---|---|---|
-| Registers | A, B, X and Y 32 bits | native mode, 16 bits | 16 bits |
-| Stack | S = `001F:FFFF` | S = `$EFFF` in bank 0 | S = `$EFFF` in the process's bank 0 |
-| Direct page | W = 0 | D = 0 | D = `$0100` |
-| Globals with no initialiser | in the data, as zeros | in the bss, cleared | in the bss, cleared |
-| Maths tables | none | none | loaded by the kernal if linked |
-| Heap | not set up | not set up | not set up |
+| | 65C64 | W65C816 from reset | W65C816 under the kernal | W65C816 coprocessor |
+|---|---|---|---|---|
+| Registers | A, B, X and Y 32 bits | native mode, 16 bits | 16 bits | native mode, 16 bits |
+| Stack | S = `001F:FFFF` | S = `$EFFF` in bank 0 | S = `$EFFF` in the process's bank 0 | S = `$EFFF` in bank 0 |
+| Direct page | W = 0 | D = 0 | D = `$0100` | D = `$0100` |
+| Globals with no initialiser | in the data, as zeros | in the bss, cleared | in the bss, cleared | in the bss, cleared |
+| Maths tables | none | none | loaded by the kernal if linked | copied in by the main processor's driver if linked |
+| Heap | not set up | not set up | not set up | Libc65's, if [`malloc`] is linked: from the program's end to the maths tables or bank `$0F` |
 
 On the 65C64 the first 4 bytes pushed are at `001F:FFFC`, and W = 0 puts the pseudo registers at
 `0000:0000`.  Under the kernal the direct page is above the kernal's canary at `$0000`, and the data
@@ -146,9 +150,9 @@ For `S gs(4);` the W65C816 writes:
 _gs:
 		.byte 0
 		.byte 0
-		.section init.R_Initialise1, associated data._gs
+		.section init.R_Initialise0, associated data._gs
 		.align 4
-		.long R_Initialise1
+		.long R_Initialise0
 		.section bss._gs__ExitNode, associated data._gs
 		.align 4
 _gs__ExitNode:
@@ -276,8 +280,9 @@ compiler accepts both.  A program the HCP65 kernal runs gets its command line: i
 no parameters is called the same way ([Kernel Calls](../../hcp65/kernel-calls.md#programs)).  The
 compiler's own start-ups give no arguments: there is no command line.  A `main` with parameters
 there reads them from above the start-up's return address, past the stack's top.  On the W65C816
-that is bank 0 from `$F000`, which holds zeros in the compiler's tests, so `argc` is 0 and `argv` is
-null there; on the 65C64 it is past `001F:FFFF`, outside the memory the simulator gives a program.
+that is bank 0 from `$F000`, and on the 65C64 past `001F:FFFF`, outside the memory the simulator
+gives a program.  Both read as zeros in the compiler's tests, so there `argc` is 0 and `argv` is
+null on both processors.
 
 ### The forms refused and accepted
 
