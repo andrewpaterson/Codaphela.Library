@@ -49,7 +49,14 @@ void CChannelAccessor::Init(size iAccessByteSize, size iAccessBitSize, EPrimitiv
 void CChannelAccessor::GetNative(void* pvBase, void* pvDest)
 {
 	pvBase = RemapSinglePointer(pvBase, miChannelByteOffset);
-	memcpy(pvDest, pvBase, miChannelByteSize);
+	if (miChannelByteSize == 1)
+	{
+		*(uint8*)pvDest = *(uint8*)pvBase;
+	}
+	else
+	{
+		memcpy(pvDest, pvBase, miChannelByteSize);
+	}
 }
 
 
@@ -110,7 +117,14 @@ void CChannelAccessor::GetBits(void* pvBase, lsize iBitOffset, size iNumBits, vo
 void CChannelAccessor::SetNative(void* pvBase, void* pvSource)
 {
 	pvBase = RemapSinglePointer(pvBase, miChannelByteOffset);
-	memcpy(pvBase, pvSource, miChannelByteSize);
+	if (miChannelByteSize == 1)
+	{
+		*(uint8*)pvBase = *(uint8*)pvSource;
+	}
+	else
+	{
+		memcpy(pvBase, pvSource, miChannelByteSize);
+	}
 }
 
 
