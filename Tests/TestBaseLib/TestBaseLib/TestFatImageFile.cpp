@@ -179,8 +179,8 @@ void TestFatImageFilePut(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A file written on a FAT16 volume is there once it is unmounted and
-// mounted again: Unmount writes the cached root directory sector.
+// A file written on a FAT16 volume is there, with what was written, once
+// it is unmounted and mounted again: Unmount writes the cached root directory sector.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFatImageFileRemount(void)
@@ -189,6 +189,8 @@ void TestFatImageFileRemount(void)
 	CFatVolume		cVolume;
 	CFatFile		cFile;
 	uint8			auiData[100];
+	uint8			auiRead[200];
+	lsize			uiRead;
 
 	memset(auiData, 0x5A, sizeof(auiData));
 	cDrive.Init((uint64)TEST_FAT_IMAGE_SECTORS * 512, 512);
@@ -205,6 +207,10 @@ void TestFatImageFileRemount(void)
 	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
 	cFile.Init(&cVolume);
 	AssertInt(FAT_SUCCESS, cFile.Open("\\boot.exe", FAT_FILE_ACCESS_READ));
+	uiRead = 0;
+	AssertInt(FAT_SUCCESS, cFile.Read(auiRead, sizeof(auiRead), &uiRead));
+	AssertLong(sizeof(auiData), (int64)uiRead);
+	AssertMemory(auiData, auiRead, sizeof(auiData));
 	AssertInt(FAT_SUCCESS, cFile.Close());
 	AssertInt(FAT_SUCCESS, cVolume.Unmount());
 	cDrive.Kill();
