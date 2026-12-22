@@ -26,7 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "FileNode.h"
 
 
-//A tree of file and directory names, each file holding an object of type M, the template's parameter.
+//A tree of file and directory names, each file holding an object of type M.
 template <class M>
 class CFilenames
 {
