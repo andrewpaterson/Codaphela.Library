@@ -103,6 +103,7 @@ protected:
 	bool					IsDefinedWhereDeclared(CCPPSyntaxName* pcName);
 	bool					CheckAllocationFunction(SCPPSignature* psSignature);
 	bool					CheckOperatorSignature(SCPPSignature* psSignature);
+	bool					OperatorOperands(int64 lliName, size* puiFewest, size* puiMost);
 	bool					CheckAbstract(SCPP65Type* psReturn, CArrayCPP65Types* papsParameters, CCPPSyntax* pcNode);
 	bool					OperatorError(CCPPClass* pcClass, CCPPSyntax* pcNode, const char* szMessage);
 	void					CheckDefaultsFollow(CCPPFunction* pcFunction, CCPPSyntax* pcNode);

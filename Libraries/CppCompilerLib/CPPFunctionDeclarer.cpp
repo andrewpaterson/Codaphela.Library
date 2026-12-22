@@ -914,6 +914,9 @@ bool CCPPFunctionDeclarer::CheckOperatorSignature(SCPPSignature* psSignature)
 	SCPP65Type*			psType;
 	SCPP65Type*			psFirst;
 	size				i;
+	size				uiFewest;
+	size				uiMost;
+	size				uiOperands;
 	bool				bClass;
 
 	papsParameters = &psSignature->apsParameters;
@@ -953,6 +956,20 @@ bool CCPPFunctionDeclarer::CheckOperatorSignature(SCPPSignature* psSignature)
 			}
 		}
 	}
+	if (pcClass && psSignature->Says(CPPDS_STATIC))
+	{
+		//[over.oper] 6
+		return OperatorError(pcClass, pcNode, "An operator function that is a class's member can't be static (but operator new and delete)");
+	}
+	if (OperatorOperands(lliName, &uiFewest, &uiMost))
+	{
+		//[over.oper] 8, [over.unary] 1, [over.binary] 1, [over.inc] 1
+		uiOperands = papsParameters->NumElements() + (pcClass ? 1 : 0);
+		if (psSignature->bVariadic || (uiOperands < uiFewest) || (uiOperands > uiMost))
+		{
+			return OperatorError(pcClass, pcNode, "An operator function has as many parameters as its operator has operands, a member's object being the first");
+		}
+	}
 	if (!pcClass)
 	{
 		bClass = false;
@@ -970,6 +987,41 @@ bool CCPPFunctionDeclarer::CheckOperatorSignature(SCPPSignature* psSignature)
 		!papsParameters->GetPtr(papsParameters->NumElements() - 1)->Unqualified()->Equals(&mpcTypes->msInt))
 	{
 		return OperatorError(pcClass, pcNode, "A postfix ++ or --'s second parameter is an int");
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many operands the operator an operator function is named for takes,
+// a member's object counted: *puiFewest to *puiMost.  + - * and & are unary
+// or binary, ++ and -- prefix or postfix (the postfix's int the second
+// operand), -> has its object alone.  False for operator(), which takes
+// any number, and for a name that isn't an operator's (operator new, a
+// conversion function).  [over.oper] 8, [over.unary] 1, [over.binary] 1,
+// [over.ref] 1, [over.inc] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPFunctionDeclarer::OperatorOperands(int64 lliName, size* puiFewest, size* puiMost)
+{
+	int64	lliToken;
+
+	lliToken = -2 - lliName;
+	if ((lliToken < 0) || (lliToken >= (int64)NUM_CPP_TOKENS) || (lliToken == CT_OpenRoundBracket))
+	{
+		return false;
+	}
+	*puiFewest = 2;
+	*puiMost = 2;
+	if ((lliToken == CT_LogicalNot) || (lliToken == CT_BitwiseNot) || (lliToken == CT_MemberByPointer))
+	{
+		*puiFewest = 1;
+		*puiMost = 1;
+	}
+	else if ((lliToken == CT_Add) || (lliToken == CT_Subtract) || (lliToken == CT_Multiply) || (lliToken == CT_BitwiseAnd) || (lliToken == CT_Increment) || (lliToken == CT_Decrement))
+	{
+		*puiFewest = 1;
 	}
 	return true;
 }

@@ -717,7 +717,8 @@ the type must be the overload's exactly (p7).
 ## Overloaded operators
 
 <!-- tests TestCppParserOperatorNames TestCppParserOperators OverOperatorNoClassOperandRefused
-OverOperatorDefaultArgumentRefused OverOperatorArityRefused OverOperatorInherited
+OverOperatorDefaultArgumentRefused OverOperatorArityRefused OverOperatorArityUnusedRefused
+OverOperatorArityNonMemberRefused OverOperatorStaticMemberRefused OverOperatorInherited
 OverOperatorImplicitAssignmentByName Operators OperatorChain -->
 
 A function named `operator@` is an *operator function*, and a function template so named is an
@@ -750,12 +751,21 @@ no default arguments, but for `operator()` `#!case OverOperatorDefaultArgumentRe
 many parameters as its operator has operands, less one for a member (p8): a member
 `operator+(int, int)` is refused `#!case OverOperatorArityRefused`.
 
-[`CCPPFunctionDeclarer::CheckOperatorSignature`] checks some of these where the function is
-declared: that it has no default arguments, that one that isn't a member has a parameter of a class
-or enumeration, and that a postfix `++` or `--` has an `int` as its extra parameter.  It doesn't
-check the number of parameters, or that a member isn't `static`.  A member `operator+(int, int)` is
-refused only where it is used, as no candidate then takes the operands; one that is never used, and
-a `static` member `operator+`, are accepted (tried).
+[`CCPPFunctionDeclarer::CheckOperatorSignature`] checks these where the function is declared:
+
+- It has no default arguments.
+- It has as many parameters as its operator has operands, a member's object being the first
+  ([`CCPPFunctionDeclarer::OperatorOperands`]).  A member `operator+(int, int)` that nothing uses
+  is refused `#!case OverOperatorArityUnusedRefused`, and so is an `operator!` of two parameters
+  that isn't a member `#!case OverOperatorArityNonMemberRefused`.
+- A member isn't `static` (p6): `static int operator-(S)` in a class is refused
+  `#!case OverOperatorStaticMemberRefused`.  `operator new` and `operator delete` are static
+  members by their nature and aren't operator functions here.
+- One that isn't a member has a parameter of a class or enumeration.
+- A postfix `++` or `--` has an `int` as its extra parameter.
+
+A function that isn't a member is checked when it is first defined or used, so an operator function
+only declared at namespace scope, which nothing calls, isn't looked at.
 
 `#!case Operators` defines `+`, `+=`, `==`, `[]` and unary `-` as members and `*` as a function that
 isn't a member, and uses each; `s << 2 << 3` chains a member `operator<<` returning `S&`
@@ -1022,8 +1032,8 @@ The compiler accepts these, which C++14 refuses:
   ([The best viable function](#the-best-viable-function)).
 - Literal operators declared with a default argument, as members, `extern "C"`, or as templates of
   the wrong form ([User-defined literals](#user-defined-literals)).
-- An operator function with the wrong number of parameters that is never used, and a `static`
-  member operator function ([Overloaded operators](#overloaded-operators)).
+- An operator function that isn't a member, declared with the wrong number of parameters and
+  never defined or used ([Overloaded operators](#overloaded-operators)).
 
 It refuses these, which C++14 takes:
 

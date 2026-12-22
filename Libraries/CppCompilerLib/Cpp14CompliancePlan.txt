@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B12, B17, B20, B21, B25, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B13-B16, B18, B19, B22-B24 and B26 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B13-B16, B18, B19, B22-B24 and B26 (I asked 2026-12-22: "Build all the B items, commit as you go")
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B13, B17, B20, B21, B25, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B14-B16, B18, B19, B22-B24, B26 and B27 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B14-B16, B18, B19, B22-B24, B26 and B27 (I asked 2026-12-22: "Build all the B items, commit as you go")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -604,9 +604,10 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       cases are built without exceptions); the others are StmtForConditionObjectBreak and
       StmtForConditionObjectStepTemporary in Clause06.txt.  g++ 13 differs on StmtConditionObjectLifetimes (3) and
       StmtForConditionObjectStepTemporary (0), as their headers say; MSVC agrees with all four.
-  13. Not built (added 2026-12-20; I asked: "We need to fix those two compiler issues", found checking
-      overloading.md's long paragraphs, DocsPlan J9b): an operator function C++14 refuses is accepted where it is
-      declared.  [`CCPPFunctionDeclarer::CheckOperatorSignature`] checks only that there are no default arguments
+  13. Built 2026-12-22 (added 2026-12-20; I asked: "We need to fix those two compiler issues", found checking
+      overloading.md's long paragraphs, DocsPlan J9b; and 2026-12-22: "Build all the B items, commit as you go"): an
+      operator function C++14 refuses was accepted where it is
+      declared.  [`CCPPFunctionDeclarer::CheckOperatorSignature`] checked only that there are no default arguments
       (but operator()'s), that one that isn't a member has a class or enumeration parameter, and that postfix ++'s
       and --'s extra parameter is an int.  It doesn't check:
         - the number of parameters ([over.oper] 8, [over.unary] 1, [over.binary] 1): a member operator+(int, int)
@@ -621,6 +622,12 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         c. overloading.md's paragraph rewritten to say what is checked where.
         d. Checks: the whole TestCppCompilerLib, the 65 suites (BaseLib's and the libraries' operators compiled for
            both processors must still compile), the IDE's checker over the solutions (it shares the declarer).
+      Built as planned: CheckOperatorSignature refuses a static member operator function, and one whose parameters,
+      with a member's object, aren't as many as its operator's operands (CCPPFunctionDeclarer::OperatorOperands: one
+      for ! ~ and ->, one or two for + - * & ++ and --, two for the rest, any for ()); C's ... is refused too.  Cases:
+      OverOperatorArityUnusedRefused, OverOperatorArityNonMemberRefused and OverOperatorStaticMemberRefused (Clause13),
+      g++ 13 agreeing; every valid form in one program still gives what g++ gives.  BaseLib, StandardLib and SupportLib
+      compile on both processors with nothing new said.  Found with it: item 27.
   14. Not built (added 2026-12-20 with 13, the user's ruling on special.md's question): the copy constructor and
       copy assignment the compiler writes are deleted in fewer cases than C++14's ([class.copy] p11, p23), and in
       one case in more:
@@ -851,6 +858,20 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            class aligned to 8 or less still made by new.
         c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions;
            casts-and-memory.md's Alignment.
+  27. Not built (added 2026-12-22, the user's standing rule; found building B13): invalid code accepted.  A function
+      declared at namespace scope that nothing defines or uses isn't given the checks a function gets when it is
+      first defined or used (CCPPFunctionDeclarer), so what its declaration gets wrong is never said.  Each of these
+      alone in a program is accepted on both processors and by the IDE's check, and refused by g++ 13 (tried):
+          struct S { int v; };  bool operator!(S a, S b);      // an operator ! of two operands
+          int operator+(int, int);                             // no parameter of a class or enumeration
+          void f(int a = 1, int b);                            // no default argument after one that has one
+      Declared again with another return type (int f(int); char f(int);) is refused, so the declaration is seen.
+        a. Find what a declaration alone is given (CCPPGlobals::GlobalDeclaration) and give it the declarer's checks
+           of a signature without making the function: measure first what BaseLib's and the libraries' headers then
+           say, as every prototype a unit never uses would be looked at.
+        b. Cases: the three programs above refused; each with the declaration right still taken.
+        c. overloading.md's and declarators.md's items under "Where the compiler differs" taken out; the whole
+           TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
 
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln

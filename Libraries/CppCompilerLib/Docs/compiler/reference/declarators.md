@@ -920,6 +920,9 @@ The compiler accepts these, which C++14 refuses:
 - A class defined in a parameter's type, `int f(struct T { int a; } t)` ([dcl.fct] p9; tried).
 - A default argument on a pointer to a function's parameter
   ([Default arguments](#default-arguments)).
+- A function declared at namespace scope that nothing defines or calls, whatever its declaration
+  gets wrong: `void f(int a = 1, int b);` alone is accepted (tried).  It is checked when it is
+  first defined or used.
 - A scoped enumerator as an array's bound, `int a[E::B]`, and a pointer to an array of an abstract
   class, `A (*q)[2]` ([dcl.array] p1; tried).
 
