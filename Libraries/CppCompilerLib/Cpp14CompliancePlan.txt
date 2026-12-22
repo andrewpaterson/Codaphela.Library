@@ -69,7 +69,8 @@ A. The clause sweep (agreed 2026-11-20: measured first, shown as a list, then wh
      first (clauses.py check); run them through the compiler on both targets; give me the list of what differs, worst
      first (wrong code, valid code refused, invalid code accepted), each with its paragraph.  Going by those three
      clauses, expect more from this than from everything in B.
-   - A clause's cases go in Tests/TestCppCompilerLib/Conformance/Clauses/ClauseNN.txt ("How the cases are kept").
+   - A clause's cases go in HCP65's Tests/TestCppCompiler65Lib/Conformance/Clauses/ClauseNN.txt ("How the cases are
+     kept").
 
    - Clause 3, measured 2026-11-20 (a5c2a7c15): 50 of 85 on the 65C64, 49 on the W65C816, and one case held out
      because it crashed the compiler.  I asked, 2026-11-21: "Plan fixes for 1 to 23 then implement that plan in the
@@ -810,7 +811,7 @@ C. Checks that are owed.
           a member found by several paths named ambiguous, a template defined later whose default arguments use its
           first declaration's parameter names, a member variable template partially specialised outside its class
           with another parameter name, and the Exceptions group's known ones (its comment).
-      The run: TEST_CPP_CONFORMANCE_EXPORT=<dir> TestCppCompilerLib -only TestCPPConformance -part 0/100 (it
+      The run: TEST_CPP_CONFORMANCE_EXPORT=<dir> TestCppCompiler65Lib -only TestCPPConformance -part 0/100 (it
       exports before it runs), then python3 hostcheck.py <dir> (about 15 minutes for all, 12 at once).
    3. Done 2026-12-05 (I asked: "Do C3 in Xephyr"): the IDE's build configurations dialog, the rows for the three
       build switches (the string literal warning, multi word casts, C conversions), looked at in Xephyr: each shows its
@@ -1025,12 +1026,12 @@ E. Small things noted long ago and not looked at again (2026-10-21 to 2026-11-08
 How the cases are kept
 ----------------------
 
-Tests/TestCppCompilerLib/Conformance has the tools:
+HCP65's Tests/TestCppCompiler65Lib/Conformance has the tools:
   - Clauses/ClauseNN.txt (Clause05a.txt to Clause05f.txt for clause 5; new clause 5 cases go in Clause05f.txt): the
     clause cases as they are written.  A case is "### Name | expect | reference" and then its source: expect is what
     main returns (the same on both targets and on the host: compare with sizeof, never return one) or REFUSED.
   - clauses.py check: every case through g++.  A case is checked before the compiler is asked to agree with it.
-    clauses.py header: writes the cases into TestCppCompilerLib/TestCPPConformanceClauseCases.h, which is generated:
+    clauses.py header: writes the cases into Conformance/TestCPPConformanceClauseCases.h, which is generated:
     don't edit it.  A clause new to the test also needs its CONFORMANCE_GROUP line in TestCPPConformance.cpp.
   - lists.py (-why, -write): which cases the compiler doesn't do, and writes that into TestCPPConformance.cpp's
     lists.  Read what changed before committing it: a list that grows is a regression.  (On 2026-11-20 six cases
