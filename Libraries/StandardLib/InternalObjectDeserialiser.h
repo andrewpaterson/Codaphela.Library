@@ -27,9 +27,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SerialisedObject.h"
 
 
-class CSerialisedObject;
-
-
 //A record read from the database: most fit on the stack.
 typedef CStackMemory<2 KB>	CRecordMemory;
 
