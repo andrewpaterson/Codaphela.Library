@@ -73,16 +73,16 @@
       <Filter>Source\Build</Filter>
     </ClCompile>
     <ClCompile Include="CPPProofDump.cpp">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Build\Unit</Filter>
     </ClCompile>
     <ClCompile Include="CPPProgramLinker.cpp">
       <Filter>Source\Build</Filter>
     </ClCompile>
     <ClCompile Include="CPPUnitSchedule.cpp">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Build\Unit</Filter>
     </ClCompile>
     <ClCompile Include="CPPUnitCompiler.cpp">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Build\Unit</Filter>
     </ClCompile>
     <ClCompile Include="CPP65DebugWriter.cpp">
       <Filter>Source\Generator65</Filter>
@@ -91,22 +91,22 @@
       <Filter>Source\Generator65</Filter>
     </ClCompile>
     <ClCompile Include="SpillStore.cpp">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Build\Unit</Filter>
     </ClCompile>
     <ClCompile Include="CPP65Assembly.cpp">
       <Filter>Source\Generator65</Filter>
     </ClCompile>
     <ClCompile Include="CPPTarget.cpp">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Build\Target</Filter>
     </ClCompile>
     <ClCompile Include="CPPCompileOptions.cpp">
       <Filter>Source\Build</Filter>
     </ClCompile>
     <ClCompile Include="CPPTargetHost.cpp">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Build\Target</Filter>
     </ClCompile>
     <ClCompile Include="CPPCompileStatistics.cpp">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Build\Unit</Filter>
     </ClCompile>
     <ClCompile Include="CPPTokenMarks.cpp">
       <Filter>Source\Semantic</Filter>
@@ -115,13 +115,13 @@
       <Filter>Source\Build</Filter>
     </ClCompile>
     <ClCompile Include="CPPUnit.cpp">
-      <Filter>Source\Semantic</Filter>
+      <Filter>Source\Semantic\Unit</Filter>
     </ClCompile>
     <ClCompile Include="CPPClassesBases.cpp">
       <Filter>Source\Semantic\Classes</Filter>
     </ClCompile>
     <ClCompile Include="CPPUnitLabels.cpp">
-      <Filter>Source\Semantic</Filter>
+      <Filter>Source\Semantic\Unit</Filter>
     </ClCompile>
     <ClCompile Include="CPPInstantiatorPacks.cpp">
       <Filter>Source\Semantic\Templates</Filter>
@@ -148,7 +148,7 @@
       <Filter>Source\Semantic\Classes</Filter>
     </ClCompile>
     <ClCompile Include="CPPMangler.cpp">
-      <Filter>Source\Semantic</Filter>
+      <Filter>Source\Semantic\Unit</Filter>
     </ClCompile>
     <ClCompile Include="CPPContext.cpp">
       <Filter>Source\Semantic</Filter>
@@ -160,10 +160,10 @@
       <Filter>Source\Semantic\Constants</Filter>
     </ClCompile>
     <ClCompile Include="CPPUnitData.cpp">
-      <Filter>Source\Semantic</Filter>
+      <Filter>Source\Semantic\Unit</Filter>
     </ClCompile>
     <ClCompile Include="CPPUnitObserver.cpp">
-      <Filter>Source\Semantic</Filter>
+      <Filter>Source\Semantic\Unit</Filter>
     </ClCompile>
     <ClCompile Include="CPPWarnings.cpp">
       <Filter>Source\Semantic</Filter>
@@ -298,40 +298,40 @@
       <Filter>Source\IR\Backend</Filter>
     </ClCompile>
     <ClCompile Include="IRBranchPasses.cpp">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Backend</Filter>
     </ClCompile>
     <ClCompile Include="IRHeldValues.cpp">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Backend</Filter>
     </ClCompile>
     <ClCompile Include="IRSourceMarkers.cpp">
       <Filter>Source\IR</Filter>
     </ClCompile>
     <ClCompile Include="IRDebugPlaces.cpp">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Backend</Filter>
     </ClCompile>
     <ClCompile Include="IRBlock.cpp">
       <Filter>Source\IR</Filter>
     </ClCompile>
     <ClCompile Include="IRDominators.cpp">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Analysis\Flow</Filter>
     </ClCompile>
     <ClCompile Include="IRAddresses.cpp">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Analysis\Values</Filter>
     </ClCompile>
     <ClCompile Include="IRBlockCopier.cpp">
       <Filter>Source\IR</Filter>
     </ClCompile>
     <ClCompile Include="IRDefinitions.cpp">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Analysis\Liveness</Filter>
     </ClCompile>
     <ClCompile Include="IRRanges.cpp">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Analysis\Values</Filter>
     </ClCompile>
     <ClCompile Include="IRMost.cpp">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Analysis\Values</Filter>
     </ClCompile>
     <ClCompile Include="IRLoops.cpp">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Analysis\Flow</Filter>
     </ClCompile>
     <ClCompile Include="IRSSAUpdater.cpp">
       <Filter>Source\IR\Optimiser</Filter>
@@ -343,19 +343,19 @@
       <Filter>Source\IR</Filter>
     </ClCompile>
     <ClCompile Include="IRInliner.cpp">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Interprocedural</Filter>
     </ClCompile>
     <ClCompile Include="IRInterpreter.cpp">
       <Filter>Source\IR\Interpreter</Filter>
     </ClCompile>
     <ClCompile Include="IRInterprocedural.cpp">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Interprocedural</Filter>
     </ClCompile>
     <ClCompile Include="IRLiveness.cpp">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Analysis\Liveness</Filter>
     </ClCompile>
     <ClCompile Include="IRLiveSets.cpp">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Analysis\Liveness</Filter>
     </ClCompile>
     <ClCompile Include="IROptimiser.cpp">
       <Filter>Source\IR\Optimiser</Filter>
@@ -367,34 +367,34 @@
       <Filter>Source\IR\Optimiser</Filter>
     </ClCompile>
     <ClCompile Include="IROptimiserAddresses.cpp">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Passes</Filter>
     </ClCompile>
     <ClCompile Include="IROptimiserBlocks.cpp">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Passes</Filter>
     </ClCompile>
     <ClCompile Include="IROptimiserCounters.cpp">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Passes</Filter>
     </ClCompile>
     <ClCompile Include="IROptimiserDivisions.cpp">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Passes</Filter>
     </ClCompile>
     <ClCompile Include="IROptimiserFolding.cpp">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Passes</Filter>
     </ClCompile>
     <ClCompile Include="IROptimiserIdioms.cpp">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Passes</Filter>
     </ClCompile>
     <ClCompile Include="IROptimiserLoops.cpp">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Passes</Filter>
     </ClCompile>
     <ClCompile Include="IROptimiserMemory.cpp">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Passes</Filter>
     </ClCompile>
     <ClCompile Include="IROptimiserPromotion.cpp">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Passes</Filter>
     </ClCompile>
     <ClCompile Include="IROptimiserRanges.cpp">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Passes</Filter>
     </ClCompile>
     <ClCompile Include="IRModule.cpp">
       <Filter>Source\IR</Filter>
@@ -412,10 +412,10 @@
       <Filter>Source\IR</Filter>
     </ClCompile>
     <ClCompile Include="IRTailCalls.cpp">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Analysis\Flow</Filter>
     </ClCompile>
     <ClCompile Include="IRThrows.cpp">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Analysis\Flow</Filter>
     </ClCompile>
     <ClCompile Include="IRVerifier.cpp">
       <Filter>Source\IR</Filter>
@@ -475,37 +475,37 @@
       <Filter>Source\Syntax</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxWhileStatement.cpp">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Iteration</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxUsingDirective.cpp">
-      <Filter>Source\Syntax\Declarations</Filter>
+      <Filter>Source\Syntax\Namespaces</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxUsingDeclaration.cpp">
-      <Filter>Source\Syntax\Declarations</Filter>
+      <Filter>Source\Syntax\Namespaces</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxUnaryExpression.cpp">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Unary</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxTypeidExpression.cpp">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Postfix</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxLambdaExpression.cpp">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Primary</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxLambdaCapture.cpp">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Primary</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxTypeTraitExpression.cpp">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Unary</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxTypeParameter.cpp">
-      <Filter>Source\Syntax\Declarators</Filter>
+      <Filter>Source\Syntax\Templates</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxTypeId.cpp">
       <Filter>Source\Syntax\Declarators</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxTryStatement.cpp">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Try</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxTranslationUnit.cpp">
       <Filter>Source\Syntax</Filter>
@@ -514,49 +514,49 @@
       <Filter>Source\Syntax\Expressions</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxThisExpression.cpp">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Primary</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxTemplateDeclaration.cpp">
-      <Filter>Source\Syntax\Declarations</Filter>
+      <Filter>Source\Syntax\Templates</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxSwitchStatement.cpp">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Selection</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxSubscriptExpression.cpp">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Postfix</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxStringExpression.cpp">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Primary</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxStaticAssert.cpp">
       <Filter>Source\Syntax\Declarations</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxSkippedStatement.cpp">
-      <Filter>Source\Syntax</Filter>
+      <Filter>Source\Syntax\Statements</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxSkippedDeclaration.cpp">
-      <Filter>Source\Syntax</Filter>
+      <Filter>Source\Syntax\Declarations</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxSizeofExpression.cpp">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Unary</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxSimpleDeclaration.cpp">
       <Filter>Source\Syntax\Declarations</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxReturnStatement.cpp">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Jump</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxRangeForStatement.cpp">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Iteration</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxPointerOperator.cpp">
       <Filter>Source\Syntax\Declarators</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxParenthesisedInitializer.cpp">
-      <Filter>Source\Syntax\Declarators</Filter>
+      <Filter>Source\Syntax\Initialisers</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxParenthesisedExpression.cpp">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Primary</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxParameter.cpp">
       <Filter>Source\Syntax\Declarators</Filter>
@@ -565,43 +565,43 @@
       <Filter>Source\Syntax\Expressions</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxNoexceptExpression.cpp">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Unary</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxNewExpression.cpp">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Unary</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxNamespace.cpp">
-      <Filter>Source\Syntax\Declarations</Filter>
+      <Filter>Source\Syntax\Namespaces</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxNamedTypeSpecifier.cpp">
       <Filter>Source\Syntax\Specifiers</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxNamedCastExpression.cpp">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Postfix</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxNameComponent.cpp">
-      <Filter>Source\Syntax</Filter>
+      <Filter>Source\Syntax\Names</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxName.cpp">
-      <Filter>Source\Syntax</Filter>
+      <Filter>Source\Syntax\Names</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxMemberInitializer.cpp">
-      <Filter>Source\Syntax\Declarators</Filter>
+      <Filter>Source\Syntax\Initialisers</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxMemberExpression.cpp">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Postfix</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxImplicitArgument.cpp">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Postfix</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxLiteralExpression.cpp">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Primary</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxLinkageSpecification.cpp">
       <Filter>Source\Syntax\Declarations</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxLabelStatement.cpp">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Labeled</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxAttributedStatement.cpp">
       <Filter>Source\Syntax\Statements</Filter>
@@ -610,31 +610,31 @@
       <Filter>Source\Syntax\Specifiers</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxInitializerList.cpp">
-      <Filter>Source\Syntax\Declarators</Filter>
+      <Filter>Source\Syntax\Initialisers</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxInitDeclarator.cpp">
       <Filter>Source\Syntax\Declarators</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxIfStatement.cpp">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Selection</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxIdExpression.cpp">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Primary</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxGotoStatement.cpp">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Jump</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxFunctionSuffix.cpp">
       <Filter>Source\Syntax\Declarators</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxLazyDeclaration.cpp">
-      <Filter>Source\Syntax</Filter>
+      <Filter>Source\Syntax\Declarations</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxFunctionDefinition.cpp">
       <Filter>Source\Syntax\Declarations</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxForStatement.cpp">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Iteration</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxExpressionStatement.cpp">
       <Filter>Source\Syntax\Statements</Filter>
@@ -643,10 +643,10 @@
       <Filter>Source\Syntax\Declarators</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxEnumerator.cpp">
-      <Filter>Source\Syntax\Declarations</Filter>
+      <Filter>Source\Syntax\Enums</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxEnumSpecifier.cpp">
-      <Filter>Source\Syntax\Specifiers</Filter>
+      <Filter>Source\Syntax\Enums</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxEmptyDeclaration.cpp">
       <Filter>Source\Syntax\Declarations</Filter>
@@ -655,10 +655,10 @@
       <Filter>Source\Syntax\Specifiers</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxDoStatement.cpp">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Iteration</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxDeleteExpression.cpp">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Unary</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxDecltypeSpecifier.cpp">
       <Filter>Source\Syntax\Specifiers</Filter>
@@ -673,10 +673,10 @@
       <Filter>Source\Syntax\Specifiers</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxContinueStatement.cpp">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Jump</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxConstructExpression.cpp">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Postfix</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxConditionalExpression.cpp">
       <Filter>Source\Syntax\Expressions</Filter>
@@ -685,22 +685,22 @@
       <Filter>Source\Syntax\Statements</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxClassSpecifier.cpp">
-      <Filter>Source\Syntax\Specifiers</Filter>
+      <Filter>Source\Syntax\Classes</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxCatchHandler.cpp">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Try</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxCastExpression.cpp">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Unary</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxCaseStatement.cpp">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Labeled</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxCallExpression.cpp">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Postfix</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxBreakStatement.cpp">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Jump</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxBinaryExpression.cpp">
       <Filter>Source\Syntax\Expressions</Filter>
@@ -712,7 +712,7 @@
       <Filter>Source\Syntax</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxBaseSpecifier.cpp">
-      <Filter>Source\Syntax\Declarators</Filter>
+      <Filter>Source\Syntax\Classes</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxAttribute.cpp">
       <Filter>Source\Syntax\Specifiers</Filter>
@@ -727,22 +727,22 @@
       <Filter>Source\Syntax\Declarations</Filter>
     </ClCompile>
     <ClCompile Include="CPPSyntaxAccessSpecifier.cpp">
-      <Filter>Source\Syntax\Specifiers</Filter>
+      <Filter>Source\Syntax\Classes</Filter>
     </ClCompile>
     <ClCompile Include="ConditionalStack.cpp">
-      <Filter>Source\Preprocessor</Filter>
+      <Filter>Source\Preprocessor\Directives</Filter>
     </ClCompile>
     <ClCompile Include="NameSet.cpp">
-      <Filter>Source\Preprocessor</Filter>
+      <Filter>Source\Preprocessor\Define</Filter>
     </ClCompile>
     <ClCompile Include="PPHeaderCache.cpp">
-      <Filter>Source\Preprocessor</Filter>
+      <Filter>Source\Preprocessor\Headers</Filter>
     </ClCompile>
     <ClCompile Include="CPPPreprocessor.cpp">
       <Filter>Source\Preprocessor</Filter>
     </ClCompile>
     <ClCompile Include="PreprocessorHeaderCache.cpp">
-      <Filter>Source\Preprocessor</Filter>
+      <Filter>Source\Preprocessor\Headers</Filter>
     </ClCompile>
     <ClCompile Include="CPPPreprocessor_Linux.cpp">
       <Filter>Source\Preprocessor</Filter>
@@ -892,25 +892,25 @@
       <Filter>Source\Preprocessor\ASCII</Filter>
     </ClCompile>
     <ClCompile Include="PreprocessorDirective.cpp">
-      <Filter>Source\Preprocessor</Filter>
+      <Filter>Source\Preprocessor\Directives</Filter>
     </ClCompile>
     <ClCompile Include="PreprocessorExpression.cpp">
-      <Filter>Source\Preprocessor</Filter>
+      <Filter>Source\Preprocessor\Directives</Filter>
     </ClCompile>
     <ClCompile Include="LiteralHelper.cpp">
-      <Filter>Source\Preprocessor</Filter>
+      <Filter>Source\Preprocessor\Tokeniser</Filter>
     </ClCompile>
     <ClCompile Include="PreprocessedTokens.cpp">
       <Filter>Source\Preprocessor</Filter>
     </ClCompile>
     <ClCompile Include="Punctuators.cpp">
-      <Filter>Source\Preprocessor</Filter>
+      <Filter>Source\Preprocessor\Tokeniser</Filter>
     </ClCompile>
     <ClCompile Include="CPPNameCharacters.cpp">
-      <Filter>Source\Preprocessor</Filter>
+      <Filter>Source\Preprocessor\Tokeniser</Filter>
     </ClCompile>
     <ClCompile Include="DirectiveMap.cpp">
-      <Filter>Source\Preprocessor</Filter>
+      <Filter>Source\Preprocessor\Directives</Filter>
     </ClCompile>
     <ClCompile Include="SpecialOperatorMap.cpp">
       <Filter>Source\Preprocessor\Define</Filter>
@@ -942,16 +942,16 @@
       <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="CPPProofDump.h">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Build\Unit</Filter>
     </ClInclude>
     <ClInclude Include="CPPProgramLinker.h">
       <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="CPPUnitSchedule.h">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Build\Unit</Filter>
     </ClInclude>
     <ClInclude Include="CPPUnitCompiler.h">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Build\Unit</Filter>
     </ClInclude>
     <ClInclude Include="CPP65DebugWriter.h">
       <Filter>Source\Generator65</Filter>
@@ -960,22 +960,22 @@
       <Filter>Source\Generator65</Filter>
     </ClInclude>
     <ClInclude Include="SpillStore.h">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Build\Unit</Filter>
     </ClInclude>
     <ClInclude Include="CPP65Assembly.h">
       <Filter>Source\Generator65</Filter>
     </ClInclude>
     <ClInclude Include="CPPTarget.h">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Build\Target</Filter>
     </ClInclude>
     <ClInclude Include="CPPCompileOptions.h">
       <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="CPPTargetHost.h">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Build\Target</Filter>
     </ClInclude>
     <ClInclude Include="CPPCompileStatistics.h">
-      <Filter>Source\Build</Filter>
+      <Filter>Source\Build\Unit</Filter>
     </ClInclude>
     <ClInclude Include="CPPTokenMarks.h">
       <Filter>Source\Semantic</Filter>
@@ -984,7 +984,7 @@
       <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="CPPUnit.h">
-      <Filter>Source\Semantic</Filter>
+      <Filter>Source\Semantic\Unit</Filter>
     </ClInclude>
     <ClInclude Include="CPP65Type.h">
       <Filter>Source\Generator65</Filter>
@@ -1008,7 +1008,7 @@
       <Filter>Source\Semantic\Classes</Filter>
     </ClInclude>
     <ClInclude Include="CPPMangler.h">
-      <Filter>Source\Semantic</Filter>
+      <Filter>Source\Semantic\Unit</Filter>
     </ClInclude>
     <ClInclude Include="CPPContext.h">
       <Filter>Source\Semantic</Filter>
@@ -1023,10 +1023,10 @@
       <Filter>Source\Semantic\Classes</Filter>
     </ClInclude>
     <ClInclude Include="CPPUnitData.h">
-      <Filter>Source\Semantic</Filter>
+      <Filter>Source\Semantic\Unit</Filter>
     </ClInclude>
     <ClInclude Include="CPPUnitObserver.h">
-      <Filter>Source\Semantic</Filter>
+      <Filter>Source\Semantic\Unit</Filter>
     </ClInclude>
     <ClInclude Include="CPPWarnings.h">
       <Filter>Source\Semantic</Filter>
@@ -1137,46 +1137,46 @@
       <Filter>Source\IR\Backend</Filter>
     </ClInclude>
     <ClInclude Include="IRBranchPasses.h">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Backend</Filter>
     </ClInclude>
     <ClInclude Include="IRHeldValues.h">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Backend</Filter>
     </ClInclude>
     <ClInclude Include="IRSourceMarkers.h">
       <Filter>Source\IR</Filter>
     </ClInclude>
     <ClInclude Include="IRDebugPlaces.h">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Backend</Filter>
     </ClInclude>
     <ClInclude Include="IRBlock.h">
       <Filter>Source\IR</Filter>
     </ClInclude>
     <ClInclude Include="IRDivisionCosts.h">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Analysis\Values</Filter>
     </ClInclude>
     <ClInclude Include="IRDominators.h">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Analysis\Flow</Filter>
     </ClInclude>
     <ClInclude Include="IRAddresses.h">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Analysis\Values</Filter>
     </ClInclude>
     <ClInclude Include="IRBlockCopier.h">
       <Filter>Source\IR</Filter>
     </ClInclude>
     <ClInclude Include="IRDefinitions.h">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Analysis\Liveness</Filter>
     </ClInclude>
     <ClInclude Include="IRPassAnalysis.h">
       <Filter>Source\IR\Optimiser</Filter>
     </ClInclude>
     <ClInclude Include="IRRanges.h">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Analysis\Values</Filter>
     </ClInclude>
     <ClInclude Include="IRMost.h">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Analysis\Values</Filter>
     </ClInclude>
     <ClInclude Include="IRLoops.h">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Analysis\Flow</Filter>
     </ClInclude>
     <ClInclude Include="IRSSAUpdater.h">
       <Filter>Source\IR\Optimiser</Filter>
@@ -1188,52 +1188,52 @@
       <Filter>Source\IR</Filter>
     </ClInclude>
     <ClInclude Include="IRInliner.h">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Interprocedural</Filter>
     </ClInclude>
     <ClInclude Include="IRInterpreter.h">
       <Filter>Source\IR\Interpreter</Filter>
     </ClInclude>
     <ClInclude Include="IRInterprocedural.h">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Interprocedural</Filter>
     </ClInclude>
     <ClInclude Include="IRLiveness.h">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Analysis\Liveness</Filter>
     </ClInclude>
     <ClInclude Include="IRLiveSets.h">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Analysis\Liveness</Filter>
     </ClInclude>
     <ClInclude Include="IROptimiser.h">
       <Filter>Source\IR\Optimiser</Filter>
     </ClInclude>
     <ClInclude Include="IROptimiserRanges.h">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Passes</Filter>
     </ClInclude>
     <ClInclude Include="IROptimiserPromotion.h">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Passes</Filter>
     </ClInclude>
     <ClInclude Include="IROptimiserMemory.h">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Passes</Filter>
     </ClInclude>
     <ClInclude Include="IROptimiserLoops.h">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Passes</Filter>
     </ClInclude>
     <ClInclude Include="IROptimiserIdioms.h">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Passes</Filter>
     </ClInclude>
     <ClInclude Include="IROptimiserFolding.h">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Passes</Filter>
     </ClInclude>
     <ClInclude Include="IROptimiserDivisions.h">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Passes</Filter>
     </ClInclude>
     <ClInclude Include="IROptimiserCounters.h">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Passes</Filter>
     </ClInclude>
     <ClInclude Include="IROptimiserBlocks.h">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Passes</Filter>
     </ClInclude>
     <ClInclude Include="IROptimiserAddresses.h">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Passes</Filter>
     </ClInclude>
     <ClInclude Include="IRPasses.h">
       <Filter>Source\IR\Optimiser</Filter>
@@ -1260,10 +1260,10 @@
       <Filter>Source\IR</Filter>
     </ClInclude>
     <ClInclude Include="IRTailCalls.h">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Analysis\Flow</Filter>
     </ClInclude>
     <ClInclude Include="IRThrows.h">
-      <Filter>Source\IR\Analysis</Filter>
+      <Filter>Source\IR\Analysis\Flow</Filter>
     </ClInclude>
     <ClInclude Include="IRVerifier.h">
       <Filter>Source\IR</Filter>
@@ -1320,37 +1320,37 @@
       <Filter>Source\Syntax</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxWhileStatement.h">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Iteration</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxUsingDirective.h">
-      <Filter>Source\Syntax\Declarations</Filter>
+      <Filter>Source\Syntax\Namespaces</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxUsingDeclaration.h">
-      <Filter>Source\Syntax\Declarations</Filter>
+      <Filter>Source\Syntax\Namespaces</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxUnaryExpression.h">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Unary</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxTypeidExpression.h">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Postfix</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxLambdaExpression.h">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Primary</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxLambdaCapture.h">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Primary</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxTypeTraitExpression.h">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Unary</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxTypeParameter.h">
-      <Filter>Source\Syntax\Declarators</Filter>
+      <Filter>Source\Syntax\Templates</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxTypeId.h">
       <Filter>Source\Syntax\Declarators</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxTryStatement.h">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Try</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxTranslationUnit.h">
       <Filter>Source\Syntax</Filter>
@@ -1359,49 +1359,49 @@
       <Filter>Source\Syntax\Expressions</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxThisExpression.h">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Primary</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxTemplateDeclaration.h">
-      <Filter>Source\Syntax\Declarations</Filter>
+      <Filter>Source\Syntax\Templates</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxSwitchStatement.h">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Selection</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxSubscriptExpression.h">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Postfix</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxStringExpression.h">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Primary</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxStaticAssert.h">
       <Filter>Source\Syntax\Declarations</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxSkippedStatement.h">
-      <Filter>Source\Syntax</Filter>
+      <Filter>Source\Syntax\Statements</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxSkippedDeclaration.h">
-      <Filter>Source\Syntax</Filter>
+      <Filter>Source\Syntax\Declarations</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxSizeofExpression.h">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Unary</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxSimpleDeclaration.h">
       <Filter>Source\Syntax\Declarations</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxReturnStatement.h">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Jump</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxRangeForStatement.h">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Iteration</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxPointerOperator.h">
       <Filter>Source\Syntax\Declarators</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxParenthesisedInitializer.h">
-      <Filter>Source\Syntax\Declarators</Filter>
+      <Filter>Source\Syntax\Initialisers</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxParenthesisedExpression.h">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Primary</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxParameter.h">
       <Filter>Source\Syntax\Declarators</Filter>
@@ -1410,43 +1410,43 @@
       <Filter>Source\Syntax\Expressions</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxNoexceptExpression.h">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Unary</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxNewExpression.h">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Unary</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxNamespace.h">
-      <Filter>Source\Syntax\Declarations</Filter>
+      <Filter>Source\Syntax\Namespaces</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxNamedTypeSpecifier.h">
       <Filter>Source\Syntax\Specifiers</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxNamedCastExpression.h">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Postfix</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxNameComponent.h">
-      <Filter>Source\Syntax</Filter>
+      <Filter>Source\Syntax\Names</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxName.h">
-      <Filter>Source\Syntax</Filter>
+      <Filter>Source\Syntax\Names</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxMemberInitializer.h">
-      <Filter>Source\Syntax\Declarators</Filter>
+      <Filter>Source\Syntax\Initialisers</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxMemberExpression.h">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Postfix</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxImplicitArgument.h">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Postfix</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxLiteralExpression.h">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Primary</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxLinkageSpecification.h">
       <Filter>Source\Syntax\Declarations</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxLabelStatement.h">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Labeled</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxAttributedStatement.h">
       <Filter>Source\Syntax\Statements</Filter>
@@ -1458,31 +1458,31 @@
       <Filter>Source\Syntax\Specifiers</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxInitializerList.h">
-      <Filter>Source\Syntax\Declarators</Filter>
+      <Filter>Source\Syntax\Initialisers</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxInitDeclarator.h">
       <Filter>Source\Syntax\Declarators</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxIfStatement.h">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Selection</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxIdExpression.h">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Primary</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxGotoStatement.h">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Jump</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxFunctionSuffix.h">
       <Filter>Source\Syntax\Declarators</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxLazyDeclaration.h">
-      <Filter>Source\Syntax</Filter>
+      <Filter>Source\Syntax\Declarations</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxFunctionDefinition.h">
       <Filter>Source\Syntax\Declarations</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxForStatement.h">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Iteration</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxExpressionStatement.h">
       <Filter>Source\Syntax\Statements</Filter>
@@ -1491,10 +1491,10 @@
       <Filter>Source\Syntax\Declarators</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxEnumerator.h">
-      <Filter>Source\Syntax\Declarations</Filter>
+      <Filter>Source\Syntax\Enums</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxEnumSpecifier.h">
-      <Filter>Source\Syntax\Specifiers</Filter>
+      <Filter>Source\Syntax\Enums</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxEmptyDeclaration.h">
       <Filter>Source\Syntax\Declarations</Filter>
@@ -1503,10 +1503,10 @@
       <Filter>Source\Syntax\Specifiers</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxDoStatement.h">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Iteration</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxDeleteExpression.h">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Unary</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxDecltypeSpecifier.h">
       <Filter>Source\Syntax\Specifiers</Filter>
@@ -1521,10 +1521,10 @@
       <Filter>Source\Syntax\Specifiers</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxContinueStatement.h">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Jump</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxConstructExpression.h">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Postfix</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxConditionalExpression.h">
       <Filter>Source\Syntax\Expressions</Filter>
@@ -1533,22 +1533,22 @@
       <Filter>Source\Syntax\Statements</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxClassSpecifier.h">
-      <Filter>Source\Syntax\Specifiers</Filter>
+      <Filter>Source\Syntax\Classes</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxCatchHandler.h">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Try</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxCastExpression.h">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Unary</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxCaseStatement.h">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Labeled</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxCallExpression.h">
-      <Filter>Source\Syntax\Expressions</Filter>
+      <Filter>Source\Syntax\Expressions\Postfix</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxBreakStatement.h">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax\Statements\Jump</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxBinaryExpression.h">
       <Filter>Source\Syntax\Expressions</Filter>
@@ -1560,7 +1560,7 @@
       <Filter>Source\Syntax</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxBaseSpecifier.h">
-      <Filter>Source\Syntax\Declarators</Filter>
+      <Filter>Source\Syntax\Classes</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxAttribute.h">
       <Filter>Source\Syntax\Specifiers</Filter>
@@ -1575,16 +1575,16 @@
       <Filter>Source\Syntax\Declarations</Filter>
     </ClInclude>
     <ClInclude Include="CPPSyntaxAccessSpecifier.h">
-      <Filter>Source\Syntax\Specifiers</Filter>
+      <Filter>Source\Syntax\Classes</Filter>
     </ClInclude>
     <ClInclude Include="ConditionalStack.h">
-      <Filter>Source\Preprocessor</Filter>
+      <Filter>Source\Preprocessor\Directives</Filter>
     </ClInclude>
     <ClInclude Include="NameSet.h">
-      <Filter>Source\Preprocessor</Filter>
+      <Filter>Source\Preprocessor\Define</Filter>
     </ClInclude>
     <ClInclude Include="PPHeaderCache.h">
-      <Filter>Source\Preprocessor</Filter>
+      <Filter>Source\Preprocessor\Headers</Filter>
     </ClInclude>
     <ClInclude Include="CPPPreprocessor.h">
       <Filter>Source\Preprocessor</Filter>
@@ -1740,28 +1740,28 @@
       <Filter>Source\Preprocessor\ASCII</Filter>
     </ClInclude>
     <ClInclude Include="DirectiveMap.h">
-      <Filter>Source\Preprocessor</Filter>
+      <Filter>Source\Preprocessor\Directives</Filter>
     </ClInclude>
     <ClInclude Include="PreprocessorDirective.h">
-      <Filter>Source\Preprocessor</Filter>
+      <Filter>Source\Preprocessor\Directives</Filter>
     </ClInclude>
     <ClInclude Include="PreprocessorExpression.h">
-      <Filter>Source\Preprocessor</Filter>
+      <Filter>Source\Preprocessor\Directives</Filter>
     </ClInclude>
     <ClInclude Include="LiteralHelper.h">
-      <Filter>Source\Preprocessor</Filter>
+      <Filter>Source\Preprocessor\Tokeniser</Filter>
     </ClInclude>
     <ClInclude Include="PreprocessedTokens.h">
       <Filter>Source\Preprocessor</Filter>
     </ClInclude>
     <ClInclude Include="Punctuators.h">
-      <Filter>Source\Preprocessor</Filter>
+      <Filter>Source\Preprocessor\Tokeniser</Filter>
     </ClInclude>
     <ClInclude Include="CPPNameCharacters.h">
-      <Filter>Source\Preprocessor</Filter>
+      <Filter>Source\Preprocessor\Tokeniser</Filter>
     </ClInclude>
     <ClInclude Include="CPPPunctuatorList.h">
-      <Filter>Source\Preprocessor</Filter>
+      <Filter>Source\Preprocessor\Tokeniser</Filter>
     </ClInclude>
     <ClInclude Include="SpecialOperatorMap.h">
       <Filter>Source\Preprocessor\Define</Filter>
@@ -1874,6 +1874,75 @@
     </Filter>
     <Filter Include="Source\Syntax\Expressions">
       <UniqueIdentifier>{5704f1fd-e2e9-40eb-b613-e55aac5ed022}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Syntax\Expressions\Primary">
+      <UniqueIdentifier>{40dbde56-b881-46b1-b054-091203be9fda}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Syntax\Expressions\Postfix">
+      <UniqueIdentifier>{e4b57a44-8833-4713-b1c5-8c7c9eb48cf7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Syntax\Expressions\Unary">
+      <UniqueIdentifier>{f423f28f-f7b4-4580-829e-177cbfd2fef0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Syntax\Statements\Labeled">
+      <UniqueIdentifier>{30c7d384-a37b-4621-a00f-1025f8b67f75}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Syntax\Statements\Selection">
+      <UniqueIdentifier>{f1f09cb1-bd20-48c1-9f0d-e87484f20fa4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Syntax\Statements\Iteration">
+      <UniqueIdentifier>{8579fa0d-f8d9-4f12-a692-0996432a381e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Syntax\Statements\Jump">
+      <UniqueIdentifier>{d731a09e-5bbe-4e88-8c67-ea7659c5afc1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Syntax\Statements\Try">
+      <UniqueIdentifier>{81e05866-5eff-4c36-8704-00170b420809}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Syntax\Classes">
+      <UniqueIdentifier>{96838cf3-077f-4661-a496-7551119b6141}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Syntax\Enums">
+      <UniqueIdentifier>{29b9cf20-b4f0-4de1-9db7-a1707639068b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Syntax\Templates">
+      <UniqueIdentifier>{29a2c408-892e-45de-b466-e48ec164727b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Syntax\Namespaces">
+      <UniqueIdentifier>{fe1a8bae-c9ad-4e61-a434-8a367b13e7f2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Syntax\Initialisers">
+      <UniqueIdentifier>{a07a1f28-eca9-47e2-8b44-c05b93c88067}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Syntax\Names">
+      <UniqueIdentifier>{07174717-d291-46ee-b622-348872cef7ca}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\IR\Optimiser\Passes">
+      <UniqueIdentifier>{7eb61737-1074-4adf-8037-cc9c97784df7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\IR\Optimiser\Interprocedural">
+      <UniqueIdentifier>{48d3a523-645c-4c24-bb3b-d25adefc7ee9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\IR\Analysis\Flow">
+      <UniqueIdentifier>{71e48d33-e5c7-4b6c-8727-dffb4612e060}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\IR\Analysis\Liveness">
+      <UniqueIdentifier>{6a4db8d0-f05a-470d-b262-0d6397b14268}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\IR\Analysis\Values">
+      <UniqueIdentifier>{571ce483-da2a-43e2-ad7b-425c9a5f8e45}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Preprocessor\Directives">
+      <UniqueIdentifier>{8a4a9c1f-52ae-4d1f-9b1f-e04a50ae2d39}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Build\Unit">
+      <UniqueIdentifier>{14428e43-a20a-40f9-a46a-ac7500185f60}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Build\Target">
+      <UniqueIdentifier>{0ef88b9d-93fb-4552-9175-db892d65cb61}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Semantic\Unit">
+      <UniqueIdentifier>{17d4197c-846f-495f-8cf7-8bf0cb2ec95a}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>

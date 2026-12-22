@@ -56,6 +56,12 @@
     <Filter Include="Source\Index">
       <UniqueIdentifier>{e02e77df-cdc6-4915-b35f-3de213241c04}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\IR\Optimiser\Interprocedural">
+      <UniqueIdentifier>{c234a861-63a0-4f16-8d32-10e7ecd5506b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Preprocessor\Headers">
+      <UniqueIdentifier>{fd00bdfd-f3a5-4cff-8f4b-ac726f138f66}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestCppCompilerLib.cpp">
@@ -83,7 +89,7 @@
       <Filter>Source\IR</Filter>
     </ClCompile>
     <ClCompile Include="TestIRInterprocedural.cpp">
-      <Filter>Source\IR\Optimiser</Filter>
+      <Filter>Source\IR\Optimiser\Interprocedural</Filter>
     </ClCompile>
     <ClCompile Include="TestIRInterpreter.cpp">
       <Filter>Source\IR\Interpreter</Filter>
@@ -101,7 +107,7 @@
       <Filter>Source\Semantic</Filter>
     </ClCompile>
     <ClCompile Include="TestPreprocessorHeaderCache.cpp">
-      <Filter>Source\Preprocessor</Filter>
+      <Filter>Source\Preprocessor\Headers</Filter>
     </ClCompile>
     <ClCompile Include="TestCppParser.cpp">
       <Filter>Source\Parser</Filter>

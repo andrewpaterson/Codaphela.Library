@@ -301,6 +301,21 @@
     <Filter Include="Source\TestLib">
       <UniqueIdentifier>{bd209c74-d550-4cb4-855d-95953f4e13a7}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Memory\Manager\Allocator">
+      <UniqueIdentifier>{a082630d-83f8-4f5b-a283-a198977fa1a0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Data\Index\Node">
+      <UniqueIdentifier>{f4d7621a-c07e-4b29-b75b-f30e5ef614f7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Data\Index\Iterator">
+      <UniqueIdentifier>{c5b66b2a-6b77-4bd7-9f7d-a53d5465a543}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Data\Geometric\Matrix">
+      <UniqueIdentifier>{a574b5e1-5b1b-40c9-9941-98d7b84ca932}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Data\Geometric\Shape">
+      <UniqueIdentifier>{5781b198-c867-434f-b782-e729f14a6477}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestBankMallocator.cpp">
@@ -445,7 +460,7 @@
       <Filter>Source\Constructor</Filter>
     </ClCompile>
     <ClCompile Include="TestMemoryAllocator.cpp">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\Manager\Allocator</Filter>
     </ClCompile>
     <ClCompile Include="TestScratchPadAllocator.cpp">
       <Filter>Source\Memory\ScratchPad</Filter>
@@ -463,7 +478,7 @@
       <Filter>Source\Memory\Mallocator</Filter>
     </ClCompile>
     <ClCompile Include="TestTrackingAllocator.cpp">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\Manager\Allocator</Filter>
     </ClCompile>
     <ClCompile Include="TestReuseAllocator.cpp">
       <Filter>Source\Memory\Allocator</Filter>
@@ -472,7 +487,7 @@
       <Filter>Source\Memory\Temporary</Filter>
     </ClCompile>
     <ClCompile Include="TestIndexTreeNodeMemory.cpp">
-      <Filter>Source\Data\Index</Filter>
+      <Filter>Source\Data\Index\Node</Filter>
     </ClCompile>
     <ClCompile Include="TestChars.cpp">
       <Filter>Source\Data\String</Filter>
@@ -484,7 +499,7 @@
       <Filter>Source\Data\List</Filter>
     </ClCompile>
     <ClCompile Include="TestIndexTreeIterator.cpp">
-      <Filter>Source\Data\Index</Filter>
+      <Filter>Source\Data\Index\Iterator</Filter>
     </ClCompile>
     <ClCompile Include="TestTextParser.cpp">
       <Filter>Source\Text\Parser</Filter>
@@ -550,7 +565,7 @@
       <Filter>Source\Data\Array</Filter>
     </ClCompile>
     <ClCompile Include="TestCountingAllocator.cpp">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\Manager\Allocator</Filter>
     </ClCompile>
     <ClCompile Include="TestMapString.cpp">
       <Filter>Source\Data\Map\Map\String</Filter>
@@ -706,7 +721,7 @@
       <Filter>Source\File\XML</Filter>
     </ClCompile>
     <ClCompile Include="TestQuaternion.cpp">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Matrix</Filter>
     </ClCompile>
     <ClCompile Include="TestFunctionCaller.cpp">
       <Filter>Source\Function</Filter>
@@ -895,22 +910,22 @@
       <Filter>Source\Data\Geometric\Vector2</Filter>
     </ClCompile>
     <ClCompile Include="TestFloat32Bounds.cpp">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Shape</Filter>
     </ClCompile>
     <ClCompile Include="TestFloat32Box.cpp">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Shape</Filter>
     </ClCompile>
     <ClCompile Include="TestFloat32Plane.cpp">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Shape</Filter>
     </ClCompile>
     <ClCompile Include="TestFloat32Sphere.cpp">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Shape</Filter>
     </ClCompile>
     <ClCompile Include="TestFloat32Ray.cpp">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Shape</Filter>
     </ClCompile>
     <ClCompile Include="TestFloat32Triangle.cpp">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Shape</Filter>
     </ClCompile>
     <ClCompile Include="TestFloat32Vec3.cpp">
       <Filter>Source\Data\Geometric\Vector3</Filter>
@@ -973,7 +988,7 @@
       <Filter>Source\FileSystem\Fat32</Filter>
     </ClCompile>
     <ClCompile Include="TestFloat32Symmetric3x3.cpp">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Matrix</Filter>
     </ClCompile>
     <ClCompile Include="TestFloat64SparseMatrix.cpp">
       <Filter>Source\Math</Filter>

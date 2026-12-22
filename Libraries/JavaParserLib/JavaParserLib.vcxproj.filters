@@ -31,6 +31,9 @@
     <Filter Include="Source\Syntax\Elements\Behaviour\Expression">
       <UniqueIdentifier>{9acdb5e6-8f4c-4f65-bb10-31ea53a909a1}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Token\Elements\Literal">
+      <UniqueIdentifier>{abc41c89-0692-42b9-90a4-030078ee10ba}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="JavaSyntax.cpp">
@@ -46,13 +49,13 @@
       <Filter>Source\Token\Elements</Filter>
     </ClCompile>
     <ClCompile Include="JavaTokenBoolean.cpp">
-      <Filter>Source\Token\Elements</Filter>
+      <Filter>Source\Token\Elements\Literal</Filter>
     </ClCompile>
     <ClCompile Include="JavaTokenCharacter.cpp">
-      <Filter>Source\Token\Elements</Filter>
+      <Filter>Source\Token\Elements\Literal</Filter>
     </ClCompile>
     <ClCompile Include="JavaTokenFloat.cpp">
-      <Filter>Source\Token\Elements</Filter>
+      <Filter>Source\Token\Elements\Literal</Filter>
     </ClCompile>
     <ClCompile Include="JavaTokenScope.cpp">
       <Filter>Source\Token\Elements</Filter>
@@ -61,16 +64,16 @@
       <Filter>Source\Token\Elements</Filter>
     </ClCompile>
     <ClCompile Include="JavaTokenInteger.cpp">
-      <Filter>Source\Token\Elements</Filter>
+      <Filter>Source\Token\Elements\Literal</Filter>
     </ClCompile>
     <ClCompile Include="JavaTokenKeyword.cpp">
       <Filter>Source\Token\Elements</Filter>
     </ClCompile>
     <ClCompile Include="JavaTokenLiteral.cpp">
-      <Filter>Source\Token\Elements</Filter>
+      <Filter>Source\Token\Elements\Literal</Filter>
     </ClCompile>
     <ClCompile Include="JavaTokenNull.cpp">
-      <Filter>Source\Token\Elements</Filter>
+      <Filter>Source\Token\Elements\Literal</Filter>
     </ClCompile>
     <ClCompile Include="JavaTokenOperator.cpp">
       <Filter>Source\Token\Elements</Filter>
@@ -79,7 +82,7 @@
       <Filter>Source\Token\Elements</Filter>
     </ClCompile>
     <ClCompile Include="JavaTokenString.cpp">
-      <Filter>Source\Token\Elements</Filter>
+      <Filter>Source\Token\Elements\Literal</Filter>
     </ClCompile>
     <ClCompile Include="JavaToken.cpp">
       <Filter>Source\Token\Elements</Filter>
@@ -207,13 +210,13 @@
       <Filter>Source\Token\Elements</Filter>
     </ClInclude>
     <ClInclude Include="JavaTokenBoolean.h">
-      <Filter>Source\Token\Elements</Filter>
+      <Filter>Source\Token\Elements\Literal</Filter>
     </ClInclude>
     <ClInclude Include="JavaTokenCharacter.h">
-      <Filter>Source\Token\Elements</Filter>
+      <Filter>Source\Token\Elements\Literal</Filter>
     </ClInclude>
     <ClInclude Include="JavaTokenFloat.h">
-      <Filter>Source\Token\Elements</Filter>
+      <Filter>Source\Token\Elements\Literal</Filter>
     </ClInclude>
     <ClInclude Include="JavaTokenScope.h">
       <Filter>Source\Token\Elements</Filter>
@@ -222,16 +225,16 @@
       <Filter>Source\Token\Elements</Filter>
     </ClInclude>
     <ClInclude Include="JavaTokenInteger.h">
-      <Filter>Source\Token\Elements</Filter>
+      <Filter>Source\Token\Elements\Literal</Filter>
     </ClInclude>
     <ClInclude Include="JavaTokenKeyword.h">
       <Filter>Source\Token\Elements</Filter>
     </ClInclude>
     <ClInclude Include="JavaTokenLiteral.h">
-      <Filter>Source\Token\Elements</Filter>
+      <Filter>Source\Token\Elements\Literal</Filter>
     </ClInclude>
     <ClInclude Include="JavaTokenNull.h">
-      <Filter>Source\Token\Elements</Filter>
+      <Filter>Source\Token\Elements\Literal</Filter>
     </ClInclude>
     <ClInclude Include="JavaTokenOperator.h">
       <Filter>Source\Token\Elements</Filter>
@@ -240,7 +243,7 @@
       <Filter>Source\Token\Elements</Filter>
     </ClInclude>
     <ClInclude Include="JavaTokenString.h">
-      <Filter>Source\Token\Elements</Filter>
+      <Filter>Source\Token\Elements\Literal</Filter>
     </ClInclude>
     <ClInclude Include="JavaToken.h">
       <Filter>Source\Token\Elements</Filter>

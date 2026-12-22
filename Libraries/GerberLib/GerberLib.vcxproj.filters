@@ -61,40 +61,49 @@
     <Filter Include="Source\Command\Mode">
       <UniqueIdentifier>{ea717d27-0d0b-4fd7-8075-f2517fb7afd5}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Excellon\Command">
+      <UniqueIdentifier>{d7af2736-cd90-4145-bec8-2d477a6a5ccd}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\FileSet">
+      <UniqueIdentifier>{2bc388e9-9a7e-4e82-b977-7dfa8b959dab}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Panel\Merge">
+      <UniqueIdentifier>{242fd897-9385-44f6-a7c0-f4170b9c9c94}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="ExcellonCommand.cpp">
-      <Filter>Source\Excellon</Filter>
+      <Filter>Source\Excellon\Command</Filter>
     </ClCompile>
     <ClCompile Include="ExcellonCommandAttribute.cpp">
-      <Filter>Source\Excellon</Filter>
+      <Filter>Source\Excellon\Command</Filter>
     </ClCompile>
     <ClCompile Include="ExcellonCommandCode.cpp">
-      <Filter>Source\Excellon</Filter>
+      <Filter>Source\Excellon\Command</Filter>
     </ClCompile>
     <ClCompile Include="ExcellonCommandComment.cpp">
-      <Filter>Source\Excellon</Filter>
+      <Filter>Source\Excellon\Command</Filter>
     </ClCompile>
     <ClCompile Include="ExcellonCommandFormat.cpp">
-      <Filter>Source\Excellon</Filter>
+      <Filter>Source\Excellon\Command</Filter>
     </ClCompile>
     <ClCompile Include="ExcellonCommandCoordinate.cpp">
-      <Filter>Source\Excellon</Filter>
+      <Filter>Source\Excellon\Command</Filter>
     </ClCompile>
     <ClCompile Include="ExcellonCommandSlot.cpp">
-      <Filter>Source\Excellon</Filter>
+      <Filter>Source\Excellon\Command</Filter>
     </ClCompile>
     <ClCompile Include="ExcellonCommandToolDefine.cpp">
-      <Filter>Source\Excellon</Filter>
+      <Filter>Source\Excellon\Command</Filter>
     </ClCompile>
     <ClCompile Include="ExcellonCommandToolSelect.cpp">
-      <Filter>Source\Excellon</Filter>
+      <Filter>Source\Excellon\Command</Filter>
     </ClCompile>
     <ClCompile Include="ExcellonCommandUnit.cpp">
-      <Filter>Source\Excellon</Filter>
+      <Filter>Source\Excellon\Command</Filter>
     </ClCompile>
     <ClCompile Include="ExcellonCommands.cpp">
-      <Filter>Source\Excellon</Filter>
+      <Filter>Source\Excellon\Command</Filter>
     </ClCompile>
     <ClCompile Include="ExcellonInterpreter.cpp">
       <Filter>Source\Excellon</Filter>
@@ -172,16 +181,16 @@
       <Filter>Source\Command</Filter>
     </ClCompile>
     <ClCompile Include="GerberLayerFile.cpp">
-      <Filter>Source\Panel</Filter>
+      <Filter>Source\FileSet</Filter>
     </ClCompile>
     <ClCompile Include="GerberDrillFile.cpp">
-      <Filter>Source\Panel</Filter>
+      <Filter>Source\FileSet</Filter>
     </ClCompile>
     <ClCompile Include="GerberFileSet.cpp">
-      <Filter>Source\Panel</Filter>
+      <Filter>Source\FileSet</Filter>
     </ClCompile>
     <ClCompile Include="GerberFileSets.cpp">
-      <Filter>Source\Panel</Filter>
+      <Filter>Source\FileSet</Filter>
     </ClCompile>
     <ClCompile Include="GerberOutlineBounds.cpp">
       <Filter>Source\Panel</Filter>
@@ -190,10 +199,10 @@
       <Filter>Source\Panel</Filter>
     </ClCompile>
     <ClCompile Include="GerberLayerMerger.cpp">
-      <Filter>Source\Panel</Filter>
+      <Filter>Source\Panel\Merge</Filter>
     </ClCompile>
     <ClCompile Include="ExcellonDrillMerger.cpp">
-      <Filter>Source\Panel</Filter>
+      <Filter>Source\Panel\Merge</Filter>
     </ClCompile>
     <ClCompile Include="GerberPanelOutlines.cpp">
       <Filter>Source\Panel</Filter>
@@ -315,40 +324,40 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="ExcellonCommand.h">
-      <Filter>Source\Excellon</Filter>
+      <Filter>Source\Excellon\Command</Filter>
     </ClInclude>
     <ClInclude Include="ExcellonCommandAttribute.h">
-      <Filter>Source\Excellon</Filter>
+      <Filter>Source\Excellon\Command</Filter>
     </ClInclude>
     <ClInclude Include="ExcellonCommandCode.h">
-      <Filter>Source\Excellon</Filter>
+      <Filter>Source\Excellon\Command</Filter>
     </ClInclude>
     <ClInclude Include="ExcellonCommandComment.h">
-      <Filter>Source\Excellon</Filter>
+      <Filter>Source\Excellon\Command</Filter>
     </ClInclude>
     <ClInclude Include="ExcellonCommandEnum.h">
-      <Filter>Source\Excellon</Filter>
+      <Filter>Source\Excellon\Command</Filter>
     </ClInclude>
     <ClInclude Include="ExcellonCommandFormat.h">
-      <Filter>Source\Excellon</Filter>
+      <Filter>Source\Excellon\Command</Filter>
     </ClInclude>
     <ClInclude Include="ExcellonCommandCoordinate.h">
-      <Filter>Source\Excellon</Filter>
+      <Filter>Source\Excellon\Command</Filter>
     </ClInclude>
     <ClInclude Include="ExcellonCommandSlot.h">
-      <Filter>Source\Excellon</Filter>
+      <Filter>Source\Excellon\Command</Filter>
     </ClInclude>
     <ClInclude Include="ExcellonCommandToolDefine.h">
-      <Filter>Source\Excellon</Filter>
+      <Filter>Source\Excellon\Command</Filter>
     </ClInclude>
     <ClInclude Include="ExcellonCommandToolSelect.h">
-      <Filter>Source\Excellon</Filter>
+      <Filter>Source\Excellon\Command</Filter>
     </ClInclude>
     <ClInclude Include="ExcellonCommandUnit.h">
-      <Filter>Source\Excellon</Filter>
+      <Filter>Source\Excellon\Command</Filter>
     </ClInclude>
     <ClInclude Include="ExcellonCommands.h">
-      <Filter>Source\Excellon</Filter>
+      <Filter>Source\Excellon\Command</Filter>
     </ClInclude>
     <ClInclude Include="ExcellonInterpreter.h">
       <Filter>Source\Excellon</Filter>
@@ -417,16 +426,16 @@
       <Filter>Source\Board</Filter>
     </ClInclude>
     <ClInclude Include="GerberLayerFile.h">
-      <Filter>Source\Panel</Filter>
+      <Filter>Source\FileSet</Filter>
     </ClInclude>
     <ClInclude Include="GerberDrillFile.h">
-      <Filter>Source\Panel</Filter>
+      <Filter>Source\FileSet</Filter>
     </ClInclude>
     <ClInclude Include="GerberFileSet.h">
-      <Filter>Source\Panel</Filter>
+      <Filter>Source\FileSet</Filter>
     </ClInclude>
     <ClInclude Include="GerberFileSets.h">
-      <Filter>Source\Panel</Filter>
+      <Filter>Source\FileSet</Filter>
     </ClInclude>
     <ClInclude Include="GerberOutlineBounds.h">
       <Filter>Source\Panel</Filter>
@@ -435,10 +444,10 @@
       <Filter>Source\Panel</Filter>
     </ClInclude>
     <ClInclude Include="GerberLayerMerger.h">
-      <Filter>Source\Panel</Filter>
+      <Filter>Source\Panel\Merge</Filter>
     </ClInclude>
     <ClInclude Include="ExcellonDrillMerger.h">
-      <Filter>Source\Panel</Filter>
+      <Filter>Source\Panel\Merge</Filter>
     </ClInclude>
     <ClInclude Include="GerberPanelOutlines.h">
       <Filter>Source\Panel</Filter>

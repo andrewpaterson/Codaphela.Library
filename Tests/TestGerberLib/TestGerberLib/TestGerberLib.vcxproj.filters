@@ -15,45 +15,69 @@
     <Filter Include="Output">
       <UniqueIdentifier>{c0341445-6b4b-4edc-8f4c-453c01bac4ae}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Excellon">
+      <UniqueIdentifier>{20dffca2-c8d7-4ea6-bd9b-190a5ba64253}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Interpreter">
+      <UniqueIdentifier>{f796328c-9077-4b66-b1f4-dd5dacde2a4a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Raster">
+      <UniqueIdentifier>{6a53faae-1a24-4651-9585-7d4294cfb10a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\FileSet">
+      <UniqueIdentifier>{9dca6397-98c5-448b-a4c9-5e29ce746ba5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Panel">
+      <UniqueIdentifier>{4f70b393-b724-4443-8135-ee3b9ce1beaa}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Panel\Merge">
+      <UniqueIdentifier>{e1ca74a8-5af8-46ce-9a43-ca34d94064d5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Vector">
+      <UniqueIdentifier>{3c8eeb05-928e-4bac-8c20-8f8f8b69bd33}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Writer">
+      <UniqueIdentifier>{00837127-e5ce-45a4-b647-a19076600a60}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestGerberLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="TestExcellon.cpp">
-      <Filter>Source\Parser</Filter>
+      <Filter>Source\Excellon</Filter>
     </ClCompile>
     <ClCompile Include="TestGerberInterpreter.cpp">
-      <Filter>Source\Parser</Filter>
+      <Filter>Source\Interpreter</Filter>
     </ClCompile>
     <ClCompile Include="TestGerberParser.cpp">
       <Filter>Source\Parser</Filter>
     </ClCompile>
     <ClCompile Include="TestGerberRaster.cpp">
-      <Filter>Source\Parser</Filter>
+      <Filter>Source\Raster</Filter>
     </ClCompile>
     <ClCompile Include="TestGerberFileSet.cpp">
-      <Filter>Source\Parser</Filter>
+      <Filter>Source\FileSet</Filter>
     </ClCompile>
     <ClCompile Include="TestGerberPanel.cpp">
-      <Filter>Source\Parser</Filter>
+      <Filter>Source\Panel</Filter>
     </ClCompile>
     <ClCompile Include="TestGerberPanelMerge.cpp">
-      <Filter>Source\Parser</Filter>
+      <Filter>Source\Panel\Merge</Filter>
     </ClCompile>
     <ClCompile Include="TestGerberVector.cpp">
-      <Filter>Source\Parser</Filter>
+      <Filter>Source\Vector</Filter>
     </ClCompile>
     <ClCompile Include="TestGerberWriter.cpp">
-      <Filter>Source\Parser</Filter>
+      <Filter>Source\Writer</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="TestGerberVector.h">
-      <Filter>Source\Parser</Filter>
+      <Filter>Source\Vector</Filter>
     </ClInclude>
     <ClInclude Include="TestExcellon.h">
-      <Filter>Source\Parser</Filter>
+      <Filter>Source\Excellon</Filter>
     </ClInclude>
     <ClInclude Include="TestGerberParser.h">
       <Filter>Source\Parser</Filter>

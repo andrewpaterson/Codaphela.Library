@@ -128,6 +128,9 @@
     <Filter Include="Source\Component\Widgets\ColourField">
       <UniqueIdentifier>{5cac94d7-38fe-4248-9b86-9d8939c75164}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Component\Widgets\Dialog\Search">
+      <UniqueIdentifier>{6c83a05d-1491-449c-9114-459cbce79875}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestWindowLib.cpp">
@@ -341,7 +344,7 @@
       <Filter>Source\Component\Widgets\Dialog</Filter>
     </ClCompile>
     <ClCompile Include="TestGoToDialog.cpp">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Widgets\Dialog\Search</Filter>
     </ClCompile>
     <ClCompile Include="TestChooserPopup.cpp">
       <Filter>Source\Component\Widgets\Popup</Filter>
@@ -350,7 +353,7 @@
       <Filter>Source\Component\Container\Split</Filter>
     </ClCompile>
     <ClCompile Include="TestFindInFilesDialog.cpp">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Widgets\Dialog\Search</Filter>
     </ClCompile>
     <ClCompile Include="TestCaretBlink.cpp">
       <Filter>Source\Component\Widgets\TextArea</Filter>

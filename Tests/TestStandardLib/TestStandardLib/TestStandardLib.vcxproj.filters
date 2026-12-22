@@ -133,6 +133,9 @@
     <Filter Include="Source\Diff">
       <UniqueIdentifier>{d7e8257a-1a8b-4667-b5d0-ad44079be572}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Object\Object\TestClasses">
+      <UniqueIdentifier>{1cfa91d8-5687-4522-81de-2a8d9b482bb6}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestStandardLib.cpp">
@@ -166,7 +169,7 @@
       <Filter>Source\Object\Parameters</Filter>
     </ClCompile>
     <ClCompile Include="ObjectTestClasses.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\TestClasses</Filter>
     </ClCompile>
     <ClCompile Include="TestObject.cpp">
       <Filter>Source\Object\Object</Filter>
@@ -241,10 +244,10 @@
       <Filter>Source\Object\Object\System</Filter>
     </ClCompile>
     <ClCompile Include="TestLayeredObjects.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\IO</Filter>
     </ClCompile>
     <ClCompile Include="TestStoredObjects.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\IO</Filter>
     </ClCompile>
     <ClCompile Include="TestTransientObjects.cpp">
       <Filter>Source\Object\Object</Filter>
@@ -253,19 +256,19 @@
       <Filter>Source\Object\Object</Filter>
     </ClCompile>
     <ClCompile Include="TestDescribedObject.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\IO</Filter>
     </ClCompile>
     <ClCompile Include="TestObjectSchema.cpp">
       <Filter>Source\Object\Object\IO</Filter>
     </ClCompile>
     <ClCompile Include="NamedObjectTestClasses.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\TestClasses</Filter>
     </ClCompile>
     <ClCompile Include="DescribedObjectTestClasses.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\TestClasses</Filter>
     </ClCompile>
     <ClCompile Include="TestDehollowfication.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\Hollow</Filter>
     </ClCompile>
     <ClCompile Include="TestObjectAllocator.cpp">
       <Filter>Source\Object\Object</Filter>
@@ -289,7 +292,7 @@
       <Filter>Source\Object</Filter>
     </ClCompile>
     <ClCompile Include="TestEmbeddedObjectRemapTos.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\Embedded</Filter>
     </ClCompile>
     <ClCompile Include="TestObjectStackPointers.cpp">
       <Filter>Source\Object\Object\Pointer</Filter>
@@ -316,10 +319,10 @@
       <Filter>Source\Object\Object\Distance\Stack</Filter>
     </ClCompile>
     <ClCompile Include="TestObjectStack.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\Pointer</Filter>
     </ClCompile>
     <ClCompile Include="TestEmbeddedStackPointers.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\Embedded</Filter>
     </ClCompile>
     <ClCompile Include="TestObjectsEvictVsKill.cpp">
       <Filter>Source\Object\Object\System</Filter>
@@ -328,7 +331,7 @@
       <Filter>Source\Object\Object</Filter>
     </ClCompile>
     <ClCompile Include="TestObjectGraphWriting.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\Serialisation\Graph</Filter>
     </ClCompile>
     <ClCompile Include="TestString.cpp">
       <Filter>Source\Object\Object\String</Filter>
@@ -352,13 +355,13 @@
       <Filter>Source\Object\Object\Indexed</Filter>
     </ClCompile>
     <ClCompile Include="TestStackEmbeddedReInit.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\Embedded</Filter>
     </ClCompile>
     <ClCompile Include="TestObjectFree.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\Free</Filter>
     </ClCompile>
     <ClCompile Include="CollectionObjectTestClasses.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\TestClasses</Filter>
     </ClCompile>
     <ClCompile Include="TestMapUnknownUnknown.cpp">
       <Filter>Source\Object\Unknown\Collection\Map</Filter>
@@ -379,7 +382,7 @@
       <Filter>Source\Object\Object\Embedded</Filter>
     </ClCompile>
     <ClCompile Include="TestObjectFreeOrdering.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\Free</Filter>
     </ClCompile>
     <ClCompile Include="TestFreeObjects.cpp">
       <Filter>Source\Object\Object\Free</Filter>
@@ -402,10 +405,10 @@
       <Filter>Source\Object\Object\Embedded</Filter>
     </ClInclude>
     <ClInclude Include="TestObjectFreeOrdering.h">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\Free</Filter>
     </ClInclude>
     <ClInclude Include="ObjectTestClasses.h">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\TestClasses</Filter>
     </ClInclude>
     <ClInclude Include="UnknownKillList.h">
       <Filter>Source\Object\Unknown</Filter>
@@ -417,10 +420,10 @@
       <Filter>Source\Object\Object\IO\ChunkFile</Filter>
     </ClInclude>
     <ClInclude Include="NamedObjectTestClasses.h">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\TestClasses</Filter>
     </ClInclude>
     <ClInclude Include="DescribedObjectTestClasses.h">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\TestClasses</Filter>
     </ClInclude>
     <ClInclude Include="ObjectTestSetup.h">
       <Filter>Source\Object</Filter>
@@ -432,10 +435,10 @@
       <Filter>Source\Object\Class</Filter>
     </ClInclude>
     <ClInclude Include="TestBaseObject.h">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\TestClasses</Filter>
     </ClInclude>
     <ClInclude Include="CollectionObjectTestClasses.h">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\TestClasses</Filter>
     </ClInclude>
     <ClInclude Include="TestArrayObject.h">
       <Filter>Source\Object\Object\Collection\Array</Filter>

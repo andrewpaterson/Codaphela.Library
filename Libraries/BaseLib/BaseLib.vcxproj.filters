@@ -415,6 +415,27 @@
     <Filter Include="Source\Timer">
       <UniqueIdentifier>{4ed25c8f-fdc3-4b0b-9d68-6a4cb3e6af33}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\FileSystem\Fat32\W65C816">
+      <UniqueIdentifier>{cff1dfdc-23f2-442d-83d3-a88b35ec1d4a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\FileSystem\Fat32\Cache">
+      <UniqueIdentifier>{f08aa6c7-b2a2-4096-acbf-8361b26b2254}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Memory\Manager\Allocator">
+      <UniqueIdentifier>{8c90f480-b257-4172-afa8-8421f2547ad4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Data\Geometric\Matrix">
+      <UniqueIdentifier>{534f0d98-8b5d-44f7-b5a8-17182102bc60}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Data\Geometric\Shape">
+      <UniqueIdentifier>{e8028e8b-f5e0-4829-b3aa-ccafcc95a3a8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Data\Index\Node">
+      <UniqueIdentifier>{8564dd4a-1399-4dd3-9544-edd7523feb09}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Data\Index\Iterator">
+      <UniqueIdentifier>{bf8e73de-8de1-4f2e-b7a7-55f23a9348a3}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="BankMallocator.h">
@@ -505,13 +526,13 @@
       <Filter>Source\Data\Markup</Filter>
     </ClInclude>
     <ClInclude Include="Float4x4.h">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Matrix</Filter>
     </ClInclude>
     <ClInclude Include="GeometricTypes.h">
       <Filter>Source\Data\Geometric</Filter>
     </ClInclude>
     <ClInclude Include="Quaternion.h">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Matrix</Filter>
     </ClInclude>
     <ClInclude Include="DebugOutput.h">
       <Filter>Source\Error</Filter>
@@ -814,7 +835,7 @@
       <Filter>Source\Memory\Allocator</Filter>
     </ClInclude>
     <ClInclude Include="MemoryAllocator.h">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\Manager\Allocator</Filter>
     </ClInclude>
     <ClInclude Include="GlobalMemory.h">
       <Filter>Source\Memory\Manager</Filter>
@@ -868,16 +889,16 @@
       <Filter>Source\Constructor</Filter>
     </ClInclude>
     <ClInclude Include="GlobalMemoryAllocator.h">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\Manager\Allocator</Filter>
     </ClInclude>
     <ClInclude Include="ScratchPadAllocator.h">
       <Filter>Source\Memory\ScratchPad</Filter>
     </ClInclude>
     <ClInclude Include="TrackingAllocator.h">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\Manager\Allocator</Filter>
     </ClInclude>
     <ClInclude Include="IndexTreeNodeMemory.h">
-      <Filter>Source\Data\Index</Filter>
+      <Filter>Source\Data\Index\Node</Filter>
     </ClInclude>
     <ClInclude Include="TemporaryMemory.h">
       <Filter>Source\Memory\Temporary</Filter>
@@ -889,7 +910,7 @@
       <Filter>Source\File\Basic</Filter>
     </ClInclude>
     <ClInclude Include="IndexTreeNode.h">
-      <Filter>Source\Data\Index</Filter>
+      <Filter>Source\Data\Index\Node</Filter>
     </ClInclude>
     <ClInclude Include="IndexTree.h">
       <Filter>Source\Data\Index</Filter>
@@ -949,7 +970,7 @@
       <Filter>Source\Text</Filter>
     </ClInclude>
     <ClInclude Include="IndexTreeRecursor.h">
-      <Filter>Source\Data\Index</Filter>
+      <Filter>Source\Data\Index\Iterator</Filter>
     </ClInclude>
     <ClInclude Include="ArrayChars.h">
       <Filter>Source\Data\Array\Basic\Typed</Filter>
@@ -991,7 +1012,7 @@
       <Filter>Source\Data\Array</Filter>
     </ClInclude>
     <ClInclude Include="CountingAllocator.h">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\Manager\Allocator</Filter>
     </ClInclude>
     <ClInclude Include="MersenneTwister.h">
       <Filter>Source\Math\Random</Filter>
@@ -1030,7 +1051,7 @@
       <Filter>Source\Data\LinkedList</Filter>
     </ClInclude>
     <ClInclude Include="IndexTreeDataNode.h">
-      <Filter>Source\Data\Index</Filter>
+      <Filter>Source\Data\Index\Node</Filter>
     </ClInclude>
     <ClInclude Include="IndexTreeDataOrderer.h">
       <Filter>Source\Data\Index\DataOrder</Filter>
@@ -1045,13 +1066,13 @@
       <Filter>Source\Data\Index\DataOrder</Filter>
     </ClInclude>
     <ClInclude Include="IndexTreeNodeDebug.h">
-      <Filter>Source\Data\Index</Filter>
+      <Filter>Source\Data\Index\Node</Filter>
     </ClInclude>
     <ClInclude Include="IndexTreeMemoryIterator.h">
-      <Filter>Source\Data\Index</Filter>
+      <Filter>Source\Data\Index\Iterator</Filter>
     </ClInclude>
     <ClInclude Include="IndexTreeIterator.h">
-      <Filter>Source\Data\Index</Filter>
+      <Filter>Source\Data\Index\Iterator</Filter>
     </ClInclude>
     <ClInclude Include="IndexTreeConfig.h">
       <Filter>Source\Data\Index\Config</Filter>
@@ -1183,7 +1204,7 @@
       <Filter>Source\Data\Map\Map</Filter>
     </ClInclude>
     <ClInclude Include="IndexMapIterator.h">
-      <Filter>Source\Data\Index</Filter>
+      <Filter>Source\Data\Index\Iterator</Filter>
     </ClInclude>
     <ClInclude Include="IndexBlock.h">
       <Filter>Source\Data\Map\Index</Filter>
@@ -1198,7 +1219,7 @@
       <Filter>Source\Data\Types\File</Filter>
     </ClInclude>
     <ClInclude Include="Double4x4.h">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Matrix</Filter>
     </ClInclude>
     <ClInclude Include="DataIO.h">
       <Filter>Source\Data\Types\File</Filter>
@@ -1591,13 +1612,13 @@
       <Filter>Source\FileSystem\Fat32</Filter>
     </ClInclude>
     <ClInclude Include="FatClusterCache.h">
-      <Filter>Source\FileSystem\Fat32</Filter>
+      <Filter>Source\FileSystem\Fat32\Cache</Filter>
     </ClInclude>
     <ClInclude Include="FatDebug.h">
       <Filter>Source\FileSystem\Fat32</Filter>
     </ClInclude>
     <ClInclude Include="FatInfoSectorCache.h">
-      <Filter>Source\FileSystem\Fat32</Filter>
+      <Filter>Source\FileSystem\Fat32\Cache</Filter>
     </ClInclude>
     <ClInclude Include="FatVolume.h">
       <Filter>Source\FileSystem\Fat32</Filter>
@@ -1705,7 +1726,7 @@
       <Filter>Source\Text\Parser</Filter>
     </ClInclude>
     <ClInclude Include="DataMemoryAllocator.h">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\Manager\Allocator</Filter>
     </ClInclude>
     <ClInclude Include="MapStringIntAndPointer.h">
       <Filter>Source\Data\Map\Map\String</Filter>
@@ -1789,22 +1810,22 @@
       <Filter>Source\Data\Geometric\Vector2</Filter>
     </ClInclude>
     <ClInclude Include="Float32Bounds.h">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Shape</Filter>
     </ClInclude>
     <ClInclude Include="Float32Box.h">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Shape</Filter>
     </ClInclude>
     <ClInclude Include="Float32Plane.h">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Shape</Filter>
     </ClInclude>
     <ClInclude Include="Float32Ray.h">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Shape</Filter>
     </ClInclude>
     <ClInclude Include="Float32Sphere.h">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Shape</Filter>
     </ClInclude>
     <ClInclude Include="Float32Triangle.h">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Shape</Filter>
     </ClInclude>
     <ClInclude Include="Float32Vec3.h">
       <Filter>Source\Data\Geometric\Vector3</Filter>
@@ -1876,7 +1897,7 @@
       <Filter>Source\Memory\Debug</Filter>
     </ClInclude>
     <ClInclude Include="Float32Symmetric3x3.h">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Matrix</Filter>
     </ClInclude>
     <ClInclude Include="Float64SparseMatrix.h">
       <Filter>Source\Math</Filter>
@@ -1932,13 +1953,13 @@
       <Filter>Source\Data\Markup</Filter>
     </ClCompile>
     <ClCompile Include="Float4x4.cpp">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Matrix</Filter>
     </ClCompile>
     <ClCompile Include="GeometricTypes.cpp">
       <Filter>Source\Data\Geometric</Filter>
     </ClCompile>
     <ClCompile Include="Quaternion.cpp">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Matrix</Filter>
     </ClCompile>
     <ClCompile Include="ErrorHandler.cpp">
       <Filter>Source\Error</Filter>
@@ -2238,7 +2259,7 @@
       <Filter>Source\Memory\Allocator</Filter>
     </ClCompile>
     <ClCompile Include="MemoryAllocator.cpp">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\Manager\Allocator</Filter>
     </ClCompile>
     <ClCompile Include="GlobalMemory.cpp">
       <Filter>Source\Memory\Manager</Filter>
@@ -2307,16 +2328,16 @@
       <Filter>Source\Constructor</Filter>
     </ClCompile>
     <ClCompile Include="GlobalMemoryAllocator.cpp">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\Manager\Allocator</Filter>
     </ClCompile>
     <ClCompile Include="ScratchPadAllocator.cpp">
       <Filter>Source\Memory\ScratchPad</Filter>
     </ClCompile>
     <ClCompile Include="TrackingAllocator.cpp">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\Manager\Allocator</Filter>
     </ClCompile>
     <ClCompile Include="IndexTreeNodeMemory.cpp">
-      <Filter>Source\Data\Index</Filter>
+      <Filter>Source\Data\Index\Node</Filter>
     </ClCompile>
     <ClCompile Include="TemporaryMemory.cpp">
       <Filter>Source\Memory\Temporary</Filter>
@@ -2325,7 +2346,7 @@
       <Filter>Source\File\Basic</Filter>
     </ClCompile>
     <ClCompile Include="IndexTreeNode.cpp">
-      <Filter>Source\Data\Index</Filter>
+      <Filter>Source\Data\Index\Node</Filter>
     </ClCompile>
     <ClCompile Include="IndexTree.cpp">
       <Filter>Source\Data\Index</Filter>
@@ -2382,7 +2403,7 @@
       <Filter>Source\Text</Filter>
     </ClCompile>
     <ClCompile Include="IndexTreeRecursor.cpp">
-      <Filter>Source\Data\Index</Filter>
+      <Filter>Source\Data\Index\Iterator</Filter>
     </ClCompile>
     <ClCompile Include="ArrayChars.cpp">
       <Filter>Source\Data\Array\Basic\Typed</Filter>
@@ -2412,7 +2433,7 @@
       <Filter>Source\Data\Array</Filter>
     </ClCompile>
     <ClCompile Include="CountingAllocator.cpp">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\Manager\Allocator</Filter>
     </ClCompile>
     <ClCompile Include="MersenneTwister.cpp">
       <Filter>Source\Math\Random</Filter>
@@ -2439,7 +2460,7 @@
       <Filter>Source\Data\LinkedList</Filter>
     </ClCompile>
     <ClCompile Include="IndexTreeDataNode.cpp">
-      <Filter>Source\Data\Index</Filter>
+      <Filter>Source\Data\Index\Node</Filter>
     </ClCompile>
     <ClCompile Include="IndexTreeDataOrderer.cpp">
       <Filter>Source\Data\Index\DataOrder</Filter>
@@ -2454,13 +2475,13 @@
       <Filter>Source\Data\Index\DataOrder</Filter>
     </ClCompile>
     <ClCompile Include="IndexTreeNodeDebug.cpp">
-      <Filter>Source\Data\Index</Filter>
+      <Filter>Source\Data\Index\Node</Filter>
     </ClCompile>
     <ClCompile Include="IndexTreeMemoryIterator.cpp">
-      <Filter>Source\Data\Index</Filter>
+      <Filter>Source\Data\Index\Iterator</Filter>
     </ClCompile>
     <ClCompile Include="IndexTreeIterator.cpp">
-      <Filter>Source\Data\Index</Filter>
+      <Filter>Source\Data\Index\Iterator</Filter>
     </ClCompile>
     <ClCompile Include="IndexTreeConfig.cpp">
       <Filter>Source\Data\Index\Config</Filter>
@@ -2547,7 +2568,7 @@
       <Filter>Source\Data\Map\Map</Filter>
     </ClCompile>
     <ClCompile Include="IndexMapIterator.cpp">
-      <Filter>Source\Data\Index</Filter>
+      <Filter>Source\Data\Index\Iterator</Filter>
     </ClCompile>
     <ClCompile Include="IndexBlock.cpp">
       <Filter>Source\Data\Map\Index</Filter>
@@ -2559,7 +2580,7 @@
       <Filter>Source\Data\Types\File</Filter>
     </ClCompile>
     <ClCompile Include="Double4x4.cpp">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Matrix</Filter>
     </ClCompile>
     <ClCompile Include="ChunkFileFileSystem.cpp">
       <Filter>Source\File\Chunk</Filter>
@@ -2901,7 +2922,7 @@
       <Filter>Source\FileSystem\Fat32</Filter>
     </ClCompile>
     <ClCompile Include="FatClusterCache.cpp">
-      <Filter>Source\FileSystem\Fat32</Filter>
+      <Filter>Source\FileSystem\Fat32\Cache</Filter>
     </ClCompile>
     <ClCompile Include="FatCommon.cpp">
       <Filter>Source\FileSystem\Fat32</Filter>
@@ -2910,7 +2931,7 @@
       <Filter>Source\FileSystem\Fat32</Filter>
     </ClCompile>
     <ClCompile Include="FatInfoSectorCache.cpp">
-      <Filter>Source\FileSystem\Fat32</Filter>
+      <Filter>Source\FileSystem\Fat32\Cache</Filter>
     </ClCompile>
     <ClCompile Include="FatVolume.cpp">
       <Filter>Source\FileSystem\Fat32</Filter>
@@ -3015,7 +3036,7 @@
       <Filter>Source\Text\Parser</Filter>
     </ClCompile>
     <ClCompile Include="DataMemoryAllocator.cpp">
-      <Filter>Source\Memory\Manager</Filter>
+      <Filter>Source\Memory\Manager\Allocator</Filter>
     </ClCompile>
     <ClCompile Include="Killable.cpp">
       <Filter>Source\Constructor</Filter>
@@ -3099,22 +3120,22 @@
       <Filter>Source\Data\Geometric\Vector2</Filter>
     </ClCompile>
     <ClCompile Include="Float32Bounds.cpp">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Shape</Filter>
     </ClCompile>
     <ClCompile Include="Float32Box.cpp">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Shape</Filter>
     </ClCompile>
     <ClCompile Include="Float32Plane.cpp">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Shape</Filter>
     </ClCompile>
     <ClCompile Include="Float32Sphere.cpp">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Shape</Filter>
     </ClCompile>
     <ClCompile Include="Float32Ray.cpp">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Shape</Filter>
     </ClCompile>
     <ClCompile Include="Float32Triangle.cpp">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Shape</Filter>
     </ClCompile>
     <ClCompile Include="Float32Vec3.cpp">
       <Filter>Source\Data\Geometric\Vector3</Filter>
@@ -3177,7 +3198,7 @@
       <Filter>Source\Memory\Debug</Filter>
     </ClCompile>
     <ClCompile Include="Float32Symmetric3x3.cpp">
-      <Filter>Source\Data\Geometric</Filter>
+      <Filter>Source\Data\Geometric\Matrix</Filter>
     </ClCompile>
     <ClCompile Include="Float64SparseMatrix.cpp">
       <Filter>Source\Math</Filter>
@@ -3200,22 +3221,22 @@
       <Filter>Source\Database\Codabase</Filter>
     </None>
     <None Include="FatW65C816.inc">
-      <Filter>Source\FileSystem\Fat32</Filter>
+      <Filter>Source\FileSystem\Fat32\W65C816</Filter>
     </None>
     <None Include="FatClusterCacheW65C816.asm">
-      <Filter>Source\FileSystem\Fat32</Filter>
+      <Filter>Source\FileSystem\Fat32\W65C816</Filter>
     </None>
     <None Include="FatFileW65C816.asm">
-      <Filter>Source\FileSystem\Fat32</Filter>
+      <Filter>Source\FileSystem\Fat32\W65C816</Filter>
     </None>
     <None Include="FatFilenameHelperW65C816.asm">
-      <Filter>Source\FileSystem\Fat32</Filter>
+      <Filter>Source\FileSystem\Fat32\W65C816</Filter>
     </None>
     <None Include="FatInfoSectorCacheW65C816.asm">
-      <Filter>Source\FileSystem\Fat32</Filter>
+      <Filter>Source\FileSystem\Fat32\W65C816</Filter>
     </None>
     <None Include="FatVolumeW65C816.asm">
-      <Filter>Source\FileSystem\Fat32</Filter>
+      <Filter>Source\FileSystem\Fat32\W65C816</Filter>
     </None>
     <None Include="TimSort.inl">
       <Filter>Source\Sort</Filter>
@@ -3282,7 +3303,7 @@
       <Filter>Source\FileSystem\Fat32</Filter>
     </None>
     <None Include="FatInfoSectorCache.md">
-      <Filter>Source\FileSystem\Fat32</Filter>
+      <Filter>Source\FileSystem\Fat32\Cache</Filter>
     </None>
     <None Include="FileCompare.md">
       <Filter>Source\File\Compare</Filter>

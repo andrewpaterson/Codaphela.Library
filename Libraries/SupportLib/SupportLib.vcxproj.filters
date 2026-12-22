@@ -280,6 +280,12 @@
     <Filter Include="Source\Shape\Line">
       <UniqueIdentifier>{a6475605-e56d-41ab-b99b-9733af3fa190}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Map\Generator\Cel">
+      <UniqueIdentifier>{783b5116-7221-423a-8bd4-235f36ec9dee}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Map\Generator\Grid">
+      <UniqueIdentifier>{f606f510-f689-4b25-a098-e9f405c23100}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="CopyPaste.h">
@@ -988,31 +994,31 @@
       <Filter>Source\Map\Generator</Filter>
     </ClInclude>
     <ClInclude Include="TileCelBrush.h">
-      <Filter>Source\Map\Generator</Filter>
+      <Filter>Source\Map\Generator\Cel</Filter>
     </ClInclude>
     <ClInclude Include="TileCelType.h">
-      <Filter>Source\Map\Generator</Filter>
+      <Filter>Source\Map\Generator\Cel</Filter>
     </ClInclude>
     <ClInclude Include="TileCelColourSource.h">
-      <Filter>Source\Map\Generator</Filter>
+      <Filter>Source\Map\Generator\Cel</Filter>
     </ClInclude>
     <ClInclude Include="TileGridSource.h">
-      <Filter>Source\Map\Generator</Filter>
+      <Filter>Source\Map\Generator\Grid</Filter>
     </ClInclude>
     <ClInclude Include="TileCelGenerator.h">
-      <Filter>Source\Map\Generator</Filter>
+      <Filter>Source\Map\Generator\Cel</Filter>
     </ClInclude>
     <ClInclude Include="TileGridImageSource.h">
-      <Filter>Source\Map\Generator</Filter>
+      <Filter>Source\Map\Generator\Grid</Filter>
     </ClInclude>
     <ClInclude Include="TileGridStringSource.h">
-      <Filter>Source\Map\Generator</Filter>
+      <Filter>Source\Map\Generator\Grid</Filter>
     </ClInclude>
     <ClInclude Include="TileCelCharSource.h">
-      <Filter>Source\Map\Generator</Filter>
+      <Filter>Source\Map\Generator\Cel</Filter>
     </ClInclude>
     <ClInclude Include="TileCelSource.h">
-      <Filter>Source\Map\Generator</Filter>
+      <Filter>Source\Map\Generator\Cel</Filter>
     </ClInclude>
     <ClInclude Include="ImageColourConverter.h">
       <Filter>Source\Image\Copier</Filter>
@@ -1878,28 +1884,28 @@
       <Filter>Source\Map\Generator</Filter>
     </ClCompile>
     <ClCompile Include="TileCelBrush.cpp">
-      <Filter>Source\Map\Generator</Filter>
+      <Filter>Source\Map\Generator\Cel</Filter>
     </ClCompile>
     <ClCompile Include="TileCelType.cpp">
-      <Filter>Source\Map\Generator</Filter>
+      <Filter>Source\Map\Generator\Cel</Filter>
     </ClCompile>
     <ClCompile Include="TileCelColourSource.cpp">
-      <Filter>Source\Map\Generator</Filter>
+      <Filter>Source\Map\Generator\Cel</Filter>
     </ClCompile>
     <ClCompile Include="TileGridSource.cpp">
-      <Filter>Source\Map\Generator</Filter>
+      <Filter>Source\Map\Generator\Grid</Filter>
     </ClCompile>
     <ClCompile Include="TileCelGenerator.cpp">
-      <Filter>Source\Map\Generator</Filter>
+      <Filter>Source\Map\Generator\Cel</Filter>
     </ClCompile>
     <ClCompile Include="TileGridStringSource.cpp">
-      <Filter>Source\Map\Generator</Filter>
+      <Filter>Source\Map\Generator\Grid</Filter>
     </ClCompile>
     <ClCompile Include="TileGridImageSource.cpp">
-      <Filter>Source\Map\Generator</Filter>
+      <Filter>Source\Map\Generator\Grid</Filter>
     </ClCompile>
     <ClCompile Include="TileCelCharSource.cpp">
-      <Filter>Source\Map\Generator</Filter>
+      <Filter>Source\Map\Generator\Cel</Filter>
     </ClCompile>
     <ClCompile Include="ImageColourConverter.cpp">
       <Filter>Source\Image\Copier</Filter>

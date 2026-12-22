@@ -154,6 +154,27 @@
     <Filter Include="Source\Event\Commands">
       <UniqueIdentifier>{7b7f3761-9423-4232-8cfd-e83e73cdae48}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Component\Docking\AutoHide">
+      <UniqueIdentifier>{b6e1e7f4-99e7-4319-8e01-69aa715edf3c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Component\Docking\Tree">
+      <UniqueIdentifier>{0e2c9f64-8c55-4bbc-b898-41e8ba7fa1a9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Component\Docking\Drag">
+      <UniqueIdentifier>{f4308a0c-58df-46bd-a6d0-6d86eb61ebca}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Component\Docking\Layout">
+      <UniqueIdentifier>{013bdd71-1603-4d2c-bf91-de8f072c6969}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Component\Widgets\Dialog\Search">
+      <UniqueIdentifier>{425922fc-1d96-49ae-9b4f-70c18ecbaaf5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Component\Widgets\Dialog\Settings">
+      <UniqueIdentifier>{f47079aa-77dc-44e7-9f7e-5fd0dd5e58da}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Event\Input\Component">
+      <UniqueIdentifier>{31aabecd-a34d-4eee-bd3c-457098098854}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="NativeSoundFactory.h">
@@ -208,19 +229,19 @@
       <Filter>Source\Component\Window</Filter>
     </ClInclude>
     <ClInclude Include="ComponentInput.h">
-      <Filter>Source\Event\Input</Filter>
+      <Filter>Source\Event\Input\Component</Filter>
     </ClInclude>
     <ClInclude Include="ComponentInputDevice.h">
-      <Filter>Source\Event\Input</Filter>
+      <Filter>Source\Event\Input\Component</Filter>
     </ClInclude>
     <ClInclude Include="ComponentInputKey.h">
-      <Filter>Source\Event\Input</Filter>
+      <Filter>Source\Event\Input\Component</Filter>
     </ClInclude>
     <ClInclude Include="WindowInputSource.h">
       <Filter>Source\Event\Input</Filter>
     </ClInclude>
     <ClInclude Include="ComponentInputEvent.h">
-      <Filter>Source\Event\Input</Filter>
+      <Filter>Source\Event\Input\Component</Filter>
     </ClInclude>
     <ClInclude Include="InputAction.h">
       <Filter>Source\Event\Input</Filter>
@@ -244,13 +265,13 @@
       <Filter>Source\Event</Filter>
     </ClInclude>
     <ClInclude Include="ComponentInputNumKey.h">
-      <Filter>Source\Event\Input</Filter>
+      <Filter>Source\Event\Input\Component</Filter>
     </ClInclude>
     <ClInclude Include="ComponentInputPrintable.h">
-      <Filter>Source\Event\Input</Filter>
+      <Filter>Source\Event\Input\Component</Filter>
     </ClInclude>
     <ClInclude Include="ComponentInputCommand.h">
-      <Filter>Source\Event\Input</Filter>
+      <Filter>Source\Event\Input\Component</Filter>
     </ClInclude>
     <ClInclude Include="DoubleClick.h">
       <Filter>Source\Event\Input</Filter>
@@ -427,7 +448,7 @@
       <Filter>Source\Component\Widgets\Dialog</Filter>
     </ClInclude>
     <ClInclude Include="SettingsDialog.h">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Widgets\Dialog\Settings</Filter>
     </ClInclude>
     <ClInclude Include="MessageDialog.h">
       <Filter>Source\Component\Widgets\Dialog</Filter>
@@ -439,10 +460,10 @@
       <Filter>Source\Component\Widgets\Dialog</Filter>
     </ClInclude>
     <ClInclude Include="GoToDialog.h">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Widgets\Dialog\Search</Filter>
     </ClInclude>
     <ClInclude Include="NameRow.h">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Widgets\Dialog\Search</Filter>
     </ClInclude>
     <ClInclude Include="ChooserPopup.h">
       <Filter>Source\Component\Widgets\Popup</Filter>
@@ -457,7 +478,7 @@
       <Filter>Source\Component\Widgets\Dialog</Filter>
     </ClInclude>
     <ClInclude Include="CodePreview.h">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Widgets\Dialog\Search</Filter>
     </ClInclude>
     <ClInclude Include="Sash.h">
       <Filter>Source\Component\Container\Split</Filter>
@@ -466,13 +487,13 @@
       <Filter>Source\Component\Container\Split</Filter>
     </ClInclude>
     <ClInclude Include="FindInFilesDialog.h">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Widgets\Dialog\Search</Filter>
     </ClInclude>
     <ClInclude Include="KeyCaptureField.h">
       <Filter>Source\Component\Widgets\TextField</Filter>
     </ClInclude>
     <ClInclude Include="KeymapPage.h">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Widgets\Dialog\Settings</Filter>
     </ClInclude>
     <ClInclude Include="TextField.h">
       <Filter>Source\Component\Widgets\TextField</Filter>
@@ -487,13 +508,13 @@
       <Filter>Source\Component\Widgets\ScrollPane</Filter>
     </ClInclude>
     <ClInclude Include="AutoHide.h">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\AutoHide</Filter>
     </ClInclude>
     <ClInclude Include="AutoHideFlyout.h">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\AutoHide</Filter>
     </ClInclude>
     <ClInclude Include="DockArea.h">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Tree</Filter>
     </ClInclude>
     <ClInclude Include="ThemeColour.h">
       <Filter>Source\Component\Theme</Filter>
@@ -505,40 +526,40 @@
       <Filter>Source\Component\Theme</Filter>
     </ClInclude>
     <ClInclude Include="DockDrag.h">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Drag</Filter>
     </ClInclude>
     <ClInclude Include="DockEdge.h">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Drag</Filter>
     </ClInclude>
     <ClInclude Include="DockFloatingWindow.h">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Drag</Filter>
     </ClInclude>
     <ClInclude Include="DockGroup.h">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Tree</Filter>
     </ClInclude>
     <ClInclude Include="DockGuides.h">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Drag</Filter>
     </ClInclude>
     <ClInclude Include="DockLayoutFile.h">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Layout</Filter>
     </ClInclude>
     <ClInclude Include="DockManager.h">
       <Filter>Source\Component\Docking</Filter>
     </ClInclude>
     <ClInclude Include="DockNode.h">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Tree</Filter>
     </ClInclude>
     <ClInclude Include="DockPane.h">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Tree</Filter>
     </ClInclude>
     <ClInclude Include="DockSplit.h">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Tree</Filter>
     </ClInclude>
     <ClInclude Include="DockTree.h">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Tree</Filter>
     </ClInclude>
     <ClInclude Include="DockRestorer.h">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Layout</Filter>
     </ClInclude>
     <ClInclude Include="DockState.h">
       <Filter>Source\Component\Docking</Filter>
@@ -550,10 +571,10 @@
       <Filter>Source\Component\Docking</Filter>
     </ClInclude>
     <ClInclude Include="DockTitleBar.h">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Tree</Filter>
     </ClInclude>
     <ClInclude Include="DocumentWell.h">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Tree</Filter>
     </ClInclude>
     <ClInclude Include="NativeCursor.h">
       <Filter>Source\Component\Window</Filter>
@@ -684,16 +705,16 @@
       <Filter>Source\Component</Filter>
     </ClCompile>
     <ClCompile Include="ComponentInput.cpp">
-      <Filter>Source\Event\Input</Filter>
+      <Filter>Source\Event\Input\Component</Filter>
     </ClCompile>
     <ClCompile Include="ComponentInputCommand.cpp">
-      <Filter>Source\Event\Input</Filter>
+      <Filter>Source\Event\Input\Component</Filter>
     </ClCompile>
     <ClCompile Include="ComponentInputDevice.cpp">
-      <Filter>Source\Event\Input</Filter>
+      <Filter>Source\Event\Input\Component</Filter>
     </ClCompile>
     <ClCompile Include="ComponentInputKey.cpp">
-      <Filter>Source\Event\Input</Filter>
+      <Filter>Source\Event\Input\Component</Filter>
     </ClCompile>
     <ClCompile Include="WindowInputSource.cpp">
       <Filter>Source\Event\Input</Filter>
@@ -717,10 +738,10 @@
       <Filter>Source\Event\Commands</Filter>
     </ClCompile>
     <ClCompile Include="ComponentInputNumKey.cpp">
-      <Filter>Source\Event\Input</Filter>
+      <Filter>Source\Event\Input\Component</Filter>
     </ClCompile>
     <ClCompile Include="ComponentInputPrintable.cpp">
-      <Filter>Source\Event\Input</Filter>
+      <Filter>Source\Event\Input\Component</Filter>
     </ClCompile>
     <ClCompile Include="Component.cpp">
       <Filter>Source\Component</Filter>
@@ -909,7 +930,7 @@
       <Filter>Source\Component\Widgets\Dialog</Filter>
     </ClCompile>
     <ClCompile Include="SettingsDialog.cpp">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Widgets\Dialog\Settings</Filter>
     </ClCompile>
     <ClCompile Include="MessageDialog.cpp">
       <Filter>Source\Component\Widgets\Dialog</Filter>
@@ -921,10 +942,10 @@
       <Filter>Source\Component\Widgets\Dialog</Filter>
     </ClCompile>
     <ClCompile Include="GoToDialog.cpp">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Widgets\Dialog\Search</Filter>
     </ClCompile>
     <ClCompile Include="NameRow.cpp">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Widgets\Dialog\Search</Filter>
     </ClCompile>
     <ClCompile Include="ChooserPopup.cpp">
       <Filter>Source\Component\Widgets\Popup</Filter>
@@ -939,7 +960,7 @@
       <Filter>Source\Component\Widgets\Dialog</Filter>
     </ClCompile>
     <ClCompile Include="CodePreview.cpp">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Widgets\Dialog\Search</Filter>
     </ClCompile>
     <ClCompile Include="Sash.cpp">
       <Filter>Source\Component\Container\Split</Filter>
@@ -948,13 +969,13 @@
       <Filter>Source\Component\Container\Split</Filter>
     </ClCompile>
     <ClCompile Include="FindInFilesDialog.cpp">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Widgets\Dialog\Search</Filter>
     </ClCompile>
     <ClCompile Include="KeyCaptureField.cpp">
       <Filter>Source\Component\Widgets\TextField</Filter>
     </ClCompile>
     <ClCompile Include="KeymapPage.cpp">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Widgets\Dialog\Settings</Filter>
     </ClCompile>
     <ClCompile Include="TextField.cpp">
       <Filter>Source\Component\Widgets\TextField</Filter>
@@ -969,49 +990,49 @@
       <Filter>Source\Component\Widgets\ScrollPane</Filter>
     </ClCompile>
     <ClCompile Include="AutoHide.cpp">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\AutoHide</Filter>
     </ClCompile>
     <ClCompile Include="AutoHideFlyout.cpp">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\AutoHide</Filter>
     </ClCompile>
     <ClCompile Include="DockArea.cpp">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Tree</Filter>
     </ClCompile>
     <ClCompile Include="DockDrag.cpp">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Drag</Filter>
     </ClCompile>
     <ClCompile Include="DockEdge.cpp">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Drag</Filter>
     </ClCompile>
     <ClCompile Include="DockFloatingWindow.cpp">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Drag</Filter>
     </ClCompile>
     <ClCompile Include="DockGroup.cpp">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Tree</Filter>
     </ClCompile>
     <ClCompile Include="DockGuides.cpp">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Drag</Filter>
     </ClCompile>
     <ClCompile Include="DockLayoutFile.cpp">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Layout</Filter>
     </ClCompile>
     <ClCompile Include="DockManager.cpp">
       <Filter>Source\Component\Docking</Filter>
     </ClCompile>
     <ClCompile Include="DockNode.cpp">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Tree</Filter>
     </ClCompile>
     <ClCompile Include="DockPane.cpp">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Tree</Filter>
     </ClCompile>
     <ClCompile Include="DockSplit.cpp">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Tree</Filter>
     </ClCompile>
     <ClCompile Include="DockTree.cpp">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Tree</Filter>
     </ClCompile>
     <ClCompile Include="DockRestorer.cpp">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Layout</Filter>
     </ClCompile>
     <ClCompile Include="DockState.cpp">
       <Filter>Source\Component\Docking</Filter>
@@ -1023,10 +1044,10 @@
       <Filter>Source\Component\Docking</Filter>
     </ClCompile>
     <ClCompile Include="DockTitleBar.cpp">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Tree</Filter>
     </ClCompile>
     <ClCompile Include="DocumentWell.cpp">
-      <Filter>Source\Component\Docking</Filter>
+      <Filter>Source\Component\Docking\Tree</Filter>
     </ClCompile>
     <ClCompile Include="TabbedContainer.cpp">
       <Filter>Source\Component\Widgets\TabbedPane</Filter>
