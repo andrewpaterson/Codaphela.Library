@@ -85,16 +85,10 @@ void CKicadSymbolLibraries::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 bool CKicadSymbolLibraries::LoadGlobalTable(void)
 {
-	CChars		szFileName;
-	CFileUtil	cFileUtil;
-	bool		bResult;
+	CChars	szFileName;
+	bool	bResult;
 
-	bResult = false;
-	if (mpcVariables->GetSettingsDirectory(&szFileName))
-	{
-		cFileUtil.AppendToPath(&szFileName, KICAD_SYMBOL_LIBRARY_TABLE);
-		bResult = LoadGlobalTable(szFileName.Text());
-	}
+	bResult = mpcVariables->GetSettingsFile(&szFileName, KICAD_SYMBOL_LIBRARY_TABLE) && LoadGlobalTable(szFileName.Text());
 	szFileName.Kill();
 	return bResult;
 }

@@ -19,6 +19,7 @@ along with Codaphela KicadLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "KicadSchemLibPin.h"
+#include "KicadSchemLibSymbol.h"
 #include "KicadSchemSymbol.h"
 
 
@@ -274,6 +275,29 @@ int32 CKicadSchemSymbol::GetBodyStyle(void) const
 bool CKicadSchemSymbol::IsUnitPin(CKicadSchemLibPin* pcPin)
 {
 	return pcPin->IsOn(miUnit, miBodyStyle);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many of the library symbol's pins are this symbol's (IsUnitPin),
+// hidden ones too.
+//
+//////////////////////////////////////////////////////////////////////////
+size CKicadSchemSymbol::NumUnitPins(CKicadSchemLibSymbol* pcLibSymbol)
+{
+	size	i;
+	size	uiNumPins;
+
+	uiNumPins = 0;
+	for (i = 0; i < pcLibSymbol->NumPins(); i++)
+	{
+		if (IsUnitPin(pcLibSymbol->GetPin(i)))
+		{
+			uiNumPins++;
+		}
+	}
+	return uiNumPins;
 }
 
 

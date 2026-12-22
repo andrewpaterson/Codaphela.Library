@@ -211,25 +211,36 @@ bool CKicadPathVariables::GetSettingsDirectory(CChars* pszDirectory)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The kicad_common.json of KiCad's settings directory (see
-// GetSettingsDirectory).  False if there's none.
+// The file with the name in KiCad's settings directory (see
+// GetSettingsDirectory), in pszFileName, which this initialises.  False
+// if there's no such directory or no such file in it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadPathVariables::GetSettingsFile(CChars* pszFileName, const char* szName)
+{
+	CFileUtil	cFileUtil;
+
+	if (!GetSettingsDirectory(pszFileName))
+	{
+		return false;
+	}
+	cFileUtil.AppendToPath(pszFileName, szName);
+	return cFileUtil.Exists(pszFileName->Text());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The kicad_common.json of KiCad's settings directory.  False if there's
+// none.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CKicadPathVariables::LoadKicadCommon(void)
 {
-	CChars		szFileName;
-	CFileUtil	cFileUtil;
-	bool		bResult;
+	CChars	szFileName;
+	bool	bResult;
 
-	bResult = false;
-	if (GetSettingsDirectory(&szFileName))
-	{
-		cFileUtil.AppendToPath(&szFileName, "kicad_common.json");
-		if (cFileUtil.Exists(szFileName.Text()))
-		{
-			bResult = LoadKicadCommon(szFileName.Text());
-		}
-	}
+	bResult = GetSettingsFile(&szFileName, "kicad_common.json") && LoadKicadCommon(szFileName.Text());
 	szFileName.Kill();
 	return bResult;
 }

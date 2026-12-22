@@ -28,6 +28,7 @@ along with Codaphela KicadLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CKicadSchemLibPin;
+class CKicadSchemLibSymbol;
 
 
 //A symbol placed on the sheet: one unit of a library symbol at a position, angle and mirror.  The library symbol is
@@ -75,6 +76,7 @@ public:
 	int32						GetUnit(void) const;
 	int32						GetBodyStyle(void) const;
 	bool						IsUnitPin(CKicadSchemLibPin* pcPin);
+	size						NumUnitPins(CKicadSchemLibSymbol* pcLibSymbol);
 	bool						IsInBom(void) const;
 	bool						IsOnBoard(void) const;
 	bool						IsDoNotPopulate(void) const;

@@ -41,6 +41,7 @@ public:
 
 	void		Set(const char* szName, const char* szValue);
 	bool		GetSettingsDirectory(CChars* pszDirectory);
+	bool		GetSettingsFile(CChars* pszFileName, const char* szName);
 	bool		LoadKicadCommon(void);
 	bool		LoadKicadCommon(const char* szFileName);
 	bool		ReadKicadCommon(const char* szJSON);
