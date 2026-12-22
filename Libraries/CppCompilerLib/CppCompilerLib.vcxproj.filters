@@ -747,7 +747,7 @@
     <ClCompile Include="PPToken.cpp">
       <Filter>Source\Preprocessor\Tokens</Filter>
     </ClCompile>
-    <ClCompile Include="PPWhitespace.cpp">
+    <ClCompile Include="PPWhiteSpace.cpp">
       <Filter>Source\Preprocessor\Tokens</Filter>
     </ClCompile>
     <ClCompile Include="PPConditional.cpp">
@@ -819,10 +819,10 @@
     <ClCompile Include="Project.cpp">
       <Filter>Source\Library</Filter>
     </ClCompile>
-    <ClCompile Include="CPPTokeniser.cpp">
+    <ClCompile Include="CppTokeniser.cpp">
       <Filter>Source\Tokeniser</Filter>
     </ClCompile>
-    <ClCompile Include="CPPToken.cpp">
+    <ClCompile Include="CppToken.cpp">
       <Filter>Source\Tokeniser\Tokens</Filter>
     </ClCompile>
     <ClCompile Include="CTBoolean.cpp">
@@ -1589,7 +1589,7 @@
     <ClInclude Include="PPToken.h">
       <Filter>Source\Preprocessor\Tokens</Filter>
     </ClInclude>
-    <ClInclude Include="PPWhitespace.h">
+    <ClInclude Include="PPWhiteSpace.h">
       <Filter>Source\Preprocessor\Tokens</Filter>
     </ClInclude>
     <ClInclude Include="PPConditional.h">
@@ -1661,7 +1661,7 @@
     <ClInclude Include="Project.h">
       <Filter>Source\Library</Filter>
     </ClInclude>
-    <ClInclude Include="CPPTokeniser.h">
+    <ClInclude Include="CppTokeniser.h">
       <Filter>Source\Tokeniser</Filter>
     </ClInclude>
     <ClInclude Include="CppToken.h">

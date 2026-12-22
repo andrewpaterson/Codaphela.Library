@@ -349,8 +349,8 @@
     <ClCompile Include="Config.cpp" />
     <ClCompile Include="Library.cpp" />
     <ClCompile Include="Project.cpp" />
-    <ClCompile Include="CPPTokeniser.cpp" />
-    <ClCompile Include="CPPToken.cpp" />
+    <ClCompile Include="CppTokeniser.cpp" />
+    <ClCompile Include="CppToken.cpp" />
     <ClCompile Include="CTBoolean.cpp" />
     <ClCompile Include="CTChar.cpp" />
     <ClCompile Include="CTIdentifier.cpp" />
@@ -633,7 +633,7 @@
     <ClInclude Include="Config.h" />
     <ClInclude Include="Library.h" />
     <ClInclude Include="Project.h" />
-    <ClInclude Include="CPPTokeniser.h" />
+    <ClInclude Include="CppTokeniser.h" />
     <ClInclude Include="CppTokens.h" />
     <ClInclude Include="CppToken.h" />
     <ClInclude Include="CTBoolean.h" />

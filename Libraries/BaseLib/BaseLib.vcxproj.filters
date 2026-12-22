@@ -642,7 +642,7 @@
     <ClInclude Include="FileMode.h">
       <Filter>Source\File\Basic</Filter>
     </ClInclude>
-    <ClInclude Include="Filenames.h">
+    <ClInclude Include="FileNames.h">
       <Filter>Source\File\Names</Filter>
     </ClInclude>
     <ClInclude Include="FileNode.h">
