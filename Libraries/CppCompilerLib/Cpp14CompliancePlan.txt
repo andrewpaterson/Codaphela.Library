@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B12, B17, B20, B21, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B13-B16, B18, B19, B22 and B23 not built; D2 is left
-Next: B13-B16, B18, B19, B22 and B23, when the user says to build them
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B12, B17, B20, B21, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B13-B16, B18, B19 and B22-B26 not built; D2 is left
+Next: B13-B16, B18, B19 and B22-B26, when the user says to build them
 Waiting on the user: D2: how the standard libraries are come by (not planned; don't start unasked)
 
 C++14 compliance: where it stands and what is left
@@ -790,6 +790,52 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            declaration's defaults (5a7b88b7c) is looked at a second time (CCPPInstantiator::NoDefaultArguments).
         b. Cases: the reduced program, on both processors.
         c. Checks: TestStandardLibHCP65 builds; the whole TestCppCompilerLib, the 65 suites, the IDE's checker.
+  24. Not built (added 2026-12-22, the user's standing rule that a compiler issue goes here; found by the website
+      review's probes of the reference pages, which already say each): valid code refused.  Each tried on both
+      processors, and g++ 13 with -std=c++14 gives the number after it:
+          int main() { const int& r = static_cast<const int&>(5); return r; }
+              -> (5; static_cast<int&&>(6), 6)
+          struct E { explicit operator bool() const { return true; } };
+          int main() { E e; bool t(e); return t ? 1 : 2; }
+              -> (1; int i(e), 7)
+          template<class... T, class U> int F(U u) { return (int)sizeof...(T) * 10 + (int)u; }
+          int main() { return F<int, char>(1L); }
+              -> (21)
+          struct P { int m; };
+          template<class T> int F(T t, decltype(t.m)* = 0) { return 3; }
+          int main() { P p; p.m = 0; return F(p); }
+              -> (3)
+      and a range-based for whose range makes another temporary with a destructor, for (int x : Make().Self()), which
+      is refused as not supported yet (6).  The decltype one is refused with "A local class can't use an automatic
+      variable of the function it is in", which says nothing of what is wrong.
+        a. static_cast to a reference of a prvalue of a non-class type binds a temporary ([expr.static.cast] p4);
+           a direct initialisation of a non-class type takes an explicit conversion function ([over.match.conv] p1);
+           a function template's parameter after a pack is deduced from the call ([temp.param] p11); a parameter's
+           name is in scope in a later parameter's type ([basic.scope.pdecl]); the range's other temporaries live
+           to the end of its full-expression ([class.temporary] p5).
+        b. Cases: the programs above in the clause cases (both processors) and the checker.
+        c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions; the reference
+           pages that list these (conversions.md, casts-and-memory.md, statements.md, templates.md) brought up to
+           date.
+  25. Not built (added 2026-12-22 with 24): invalid code accepted.  static_cast<int (*)()>(v) of a void* v is
+      accepted on both processors, which C++14 refuses ([expr.static.cast] p13 converts a void* to an object
+      pointer only); g++ refuses it.  The other invalid casts casts-and-memory.md lists, (short)p,
+      reinterpret_cast<char>(nullptr) and const_cast<int*>(nullptr), weren't probed again.
+        a. CCPPTypeChecker's static_cast refuses void* to a function pointer.
+        b. Cases: the program above refused; void* to int* still taken.
+        c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+  26. Not built (added 2026-12-22 with 24): an object of a class aligned more than 8 isn't, made by new.  With
+      struct alignas(16) A { int x; }, 4 of 8 new A gave an address that isn't a multiple of 16, on both processors;
+      new B[2] of an alignas(8) class with a destructor gave a multiple of 4 only (the count's 4 bytes before the
+      elements).  g++ gives 0 misaligned for each.  C++14 makes an alignment the allocation can't give a failure to
+      allocate ([basic.align] p9), so a program may refuse alignas beyond 8 on a class made by new, or new may
+      align it.
+        a. Either: new of a class aligned more than the allocation's 8 asks for more and aligns the address (and
+           delete finds the block again), and an array's count is padded to the elements' alignment; or such a new
+           is refused.  Which is the user's to choose.
+        b. Cases: the two programs above.
+        c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions;
+           casts-and-memory.md's Alignment.
 
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln
