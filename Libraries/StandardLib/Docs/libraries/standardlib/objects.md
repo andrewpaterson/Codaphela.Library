@@ -512,7 +512,8 @@ of a class refused by another, and one whose root class matches but an object it
 a field or saves a later version, refused with nothing left in memory and read again with the classes as they were; a
 file without a schema refused, and one refused for another schema name or major version but read at another minor
 version; each kind of file told apart without its objects being read.  The chunk file tests compare a file with the
-one kept in `Input` byte for byte (a 32-bit build's is its own, its schema holding the build's sizes).  In
+one kept in `Input` byte for byte, but for the build's sizes in its schema: the file was written by a 64-bit build,
+and every build's is the same apart from them.  In
 [`TestStandardLib/TestObjectGraphSerialiser.cpp`] files of one object are written with a schema file in each folder,
 and in [`TestStandardLib/TestExternalObjectDeserialiser.cpp`] a directory whose schema file is gone is refused.
 

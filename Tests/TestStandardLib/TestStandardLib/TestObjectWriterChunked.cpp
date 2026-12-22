@@ -16,11 +16,45 @@
 #include "ChunkFileObjectWriterTestClasses.h"
 
 
-#ifdef BUILD_64
-#define TEST_CHUNK_FILE_INPUT	"Input" _FS_ "ChunkFile.DRG"
-#else
-#define TEST_CHUNK_FILE_INPUT	"Input" _FS_ "ChunkFile32.DRG"
-#endif
+#define TEST_CHUNK_FILE_INPUT	"Input" _FS_ "ChunkFile.DRG"  //Written by a 64-bit build: its schema says int 4, size 8 and pointer 8.
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where the 64-bit build's sizes are in the schema of the file in
+// pcInput, the first three uint32s 4, 8 and 8 after the schema's magic;
+// -1 if they aren't there.
+//
+//////////////////////////////////////////////////////////////////////////
+static int64 TestObjectWriterChunkedFindSizes(CNaiveFile* pcInput)
+{
+	char*	pc;
+	lsize	uiSize;
+	lsize	i;
+	int32	iMagic;
+	uint32	auiSizes[3];
+	bool	bSchema;
+
+	pc = (char*)pcInput->Get();
+	uiSize = (lsize)pcInput->Size();
+	iMagic = OBJECT_SCHEMA;
+	auiSizes[0] = 4;
+	auiSizes[1] = 8;
+	auiSizes[2] = 8;
+	bSchema = false;
+	for (i = 0; i + sizeof(auiSizes) <= uiSize; i++)
+	{
+		if (!bSchema)
+		{
+			bSchema = memcmp(&pc[i], &iMagic, sizeof(iMagic)) == 0;
+		}
+		else if (memcmp(&pc[i], auiSizes, sizeof(auiSizes)) == 0)
+		{
+			return (int64)i;
+		}
+	}
+	return -1;
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -89,8 +123,11 @@ void TestChunkFileObjectWriterSerialised(void)
 		CNaiveFile			cOutputFile;
 		SChunkFileHeader* psInputHeader;
 		SChunkFileHeader* psOutputHeader;
+		int64				iSizes;
+		char*				pcSizes;
+		uint32				auiSizes[3];
 
-		//The file holds its schema, which holds the build's sizes: a 32-bit build's file is its own, the sizes aside the same.
+		//The file holds its schema, which holds the build's sizes: every build's file is the 64-bit build's but for them.
 		AssertTrue(cInputFile.Init()->Read(TEST_CHUNK_FILE_INPUT));
 		AssertTrue(cOutputFile.Init()->Read("Output" _FS_ "ChunkFileObjectWriter" _FS_ "Test" _FS_ "Base" _FS_ "Level 1" _FS_ "ChunkFile.DRG"));
 
@@ -101,8 +138,15 @@ void TestChunkFileObjectWriterSerialised(void)
 		AssertInt(CHUNK_HEADER_MAGIC, psInputHeader->muiMagic);
 		AssertInt(CHUNK_HEADER_MAGIC, psOutputHeader->muiMagic);
 
-		AssertFile(TEST_CHUNK_FILE_INPUT, "Output" _FS_ "ChunkFileObjectWriter" _FS_ "Test" _FS_ "Base" _FS_ "Level 1" _FS_ "ChunkFile.DRG");
-		Pass();
+		iSizes = TestObjectWriterChunkedFindSizes(&cInputFile);
+		AssertTrue(iSizes > 0);
+		pcSizes = &((char*)cOutputFile.Get())[iSizes];
+		memcpy(auiSizes, pcSizes, sizeof(auiSizes));
+		AssertInt((uint32)sizeof(int), auiSizes[0]);
+		AssertInt((uint32)sizeof(size), auiSizes[1]);
+		AssertInt((uint32)sizeof(void*), auiSizes[2]);
+		memcpy(pcSizes, &((char*)cInputFile.Get())[iSizes], sizeof(auiSizes));
+		AssertMemory(cInputFile.Get(), cOutputFile.Get(), (size)cInputFile.Size());
 
 		cOutputFile.Kill();
 		cInputFile.Kill();
