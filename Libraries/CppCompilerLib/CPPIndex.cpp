@@ -872,10 +872,11 @@ void CCPPIndex::GatherSuppressions(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* p
 //////////////////////////////////////////////////////////////////////////
 //
 // The names of a "//noinspection A, B" comment, joined by commas, in
-// *pszDest.  False if the comment isn't one.
+// *pszDest, and in *piEnd, if given, the offset after the last of them,
+// where another could be added.  False if the comment isn't one.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPIndex::ReadSuppressedNames(const char* szComment, int32 iLength, CChars* pszDest)
+bool CCPPIndex::ReadSuppressedNames(const char* szComment, int32 iLength, CChars* pszDest, int32* piEnd)
 {
 	int32	i;
 	int32	iName;
@@ -914,6 +915,10 @@ bool CCPPIndex::ReadSuppressedNames(const char* szComment, int32 iLength, CChars
 			pszDest->Append(',');
 		}
 		pszDest->Append(&szComment[iName], i - iName);
+		if (piEnd)
+		{
+			*piEnd = i;
+		}
 		while ((i < iLength) && ((szComment[i] == ' ') || (szComment[i] == '\t')))
 		{
 			i++;

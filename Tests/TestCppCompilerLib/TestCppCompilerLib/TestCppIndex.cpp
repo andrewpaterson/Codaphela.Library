@@ -3055,6 +3055,33 @@ int Offsets(void) { return (int)__builtin_offsetof(SOuter, iTop) + (int)__builti
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The names in a //noinspection comment, and where they end: before its
+// reason, after which another could be added.  Not another comment.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppIndexSuppressedNames(void)
+{
+	CChars	sz;
+	int32	iEnd;
+
+	sz.Init();
+	AssertTrue(CCPPIndex::ReadSuppressedNames("//noinspection StubBody", 23, &sz, &iEnd));
+	AssertString("StubBody", sz.Text());
+	AssertInt(23, iEnd);
+	sz.Clear();
+	AssertTrue(CCPPIndex::ReadSuppressedNames("// noinspection StubBody, UnusedLocal : its reason.", 51, &sz, &iEnd));
+	AssertString("StubBody,UnusedLocal", sz.Text());
+	AssertInt(37, iEnd);
+	sz.Clear();
+	AssertFalse(CCPPIndex::ReadSuppressedNames("//noinspection", 14, &sz));
+	AssertFalse(CCPPIndex::ReadSuppressedNames("//No inspection StubBody", 24, &sz));
+	AssertString("", sz.Text());
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A "//noinspection" comment applies to the outermost declaration or
 // statement whose first token is the next: the comments between and the
 // blank lines don't matter, and one at the end of a line applies to the
@@ -3435,6 +3462,7 @@ void TestCppIndex(void)
 	TestCppIndexPrivateMember();
 	TestCppIndexWriteRead();
 	TestCppIndexSuppressions();
+	TestCppIndexSuppressedNames();
 	TestCppIndexThreadMarks();
 	TestCppIndexThreadResumes();
 	TestCppIndexBodies();
