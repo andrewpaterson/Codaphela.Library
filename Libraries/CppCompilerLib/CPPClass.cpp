@@ -62,6 +62,7 @@ void CCPPClass::Init(CCPPSymbol* pcSymbol, int64 lliName)
 	mpcTemplate = NULL;
 	mpcEnclosing = NULL;
 	mpcLocalFunction = NULL;
+	mpcTypedef = NULL;
 	mpcBindings = NULL;
 	mpcPrimaryBindings = NULL;
 	mszArguments.Init();
@@ -949,7 +950,7 @@ bool CCPPClass::IsUnnamed(void) const { return mlliName < 0; }
 //
 // Whether the class is the unit's own, another unit's of the same name
 // being another type, so that its vtable, its type info and its functions
-// have labels local to the object: one without a name, a closure whose
+// have labels local to the object: one without a name for linkage, a closure whose
 // lambda isn't in a function every unit may write, one in a namespace
 // without a name or in a class that is the unit's own, one local to a
 // function that is, and a template's instance with an argument that is.
@@ -958,13 +959,15 @@ bool CCPPClass::IsUnnamed(void) const { return mlliName < 0; }
 //////////////////////////////////////////////////////////////////////////
 bool CCPPClass::IsUnitClass(void) const
 {
-	CCPPTemplateArguments*	pcArguments;
-
 	if (mpsLambda)
 	{
 		return mpsLambda->szName.Empty();
 	}
-	if (IsUnnamed() || (mpcSymbol && mpcSymbol->mpcScope && mpcSymbol->mpcScope->IsInUnnamedNamespace()))
+	if (IsUnnamed())
+	{
+		return !mpcTypedef || mpcTypedef->mpcScope->IsInUnnamedNamespace();
+	}
+	if ((mpcSymbol && mpcSymbol->mpcScope && mpcSymbol->mpcScope->IsInUnnamedNamespace()))
 	{
 		return true;
 	}
@@ -980,7 +983,18 @@ bool CCPPClass::IsUnitClass(void) const
 	{
 		return true;
 	}
-	//A specialisation's own bindings are of its parameters: the arguments are the primary's.
-	pcArguments = mpcPrimaryBindings ? mpcPrimaryBindings : mpcBindings;
-	return pcArguments && pcArguments->HasUnitArgument();
+	return TemplateArguments() && TemplateArguments()->HasUnitArgument();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The arguments a class template's instance is made for, the primary
+// template's: a specialisation's own bindings are of its parameters
+// (A<int*>'s T is int where A<T*> is used).
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTemplateArguments* CCPPClass::TemplateArguments(void) const
+{
+	return mpcPrimaryBindings ? mpcPrimaryBindings : mpcBindings;
 }

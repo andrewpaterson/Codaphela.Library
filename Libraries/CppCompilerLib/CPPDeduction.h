@@ -129,6 +129,8 @@ protected:
 	bool					MatchPattern(CArraySyntax* papcPattern, CCPPTemplateArguments* pcArguments);
 	bool					MatchArguments(CArraySyntax* papcPattern, CArrayCPPBindings* pasArguments);
 	bool					MatchType(CCPPSyntax* pcPattern, SCPP65Type* psArgument);
+	bool					MatchTemplate(CCPPSyntax* pcPattern, SCPPBinding* psArgument);
+	bool					DeduceTemplate(SCPPBinding* psBinding, CCPPTemplate* pcTemplate, CCPPSymbol* pcAlias);
 	bool					MatchDeclarator(CCPPSyntaxDeclarator* pcDeclarator, SCPP65Type** ppsType);
 	bool					MatchPointer(CCPPSyntaxPointerOperator* pcOperator, SCPP65Type* psType);
 	bool					MatchClass(CCPPSyntaxName* pcName, CCPPClass* pcClass);

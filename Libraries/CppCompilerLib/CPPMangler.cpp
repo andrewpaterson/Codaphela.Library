@@ -497,8 +497,8 @@ void CCPPMangler::AppendVtableEntryLabel(CChars* psz, CCPPFunction* pcFunction, 
 //
 // Class, or Class__T and the template arguments, after the classes and
 // namespaces it is in (Outer__Class), or for a member class template's
-// instance after the class that has it.  A class without a name is the unit,
-// Unnamed and its number.
+// instance after the class that has it.  A class without a name is the
+// typedef's that names it for linkage, or else _Unnamed and its number.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPMangler::AppendClassName(CChars* psz, CCPPClass* pcClass)
@@ -510,6 +510,13 @@ void CCPPMangler::AppendClassName(CChars* psz, CCPPClass* pcClass)
 	{
 		//The closure of a lambda in a function every unit may write: named for the function.
 		psz->Append(&pcClass->mpsLambda->szName);
+		return;
+	}
+	if (pcClass->mpcTypedef)
+	{
+		AppendScopeNames(psz, pcClass->mpcTypedef->mpcScope);
+		szName = mpcTokeniser->GetIdentifier(pcClass->mpcTypedef->mlliName, &iLength);
+		psz->Append(szName, iLength);
 		return;
 	}
 	if (pcClass->IsUnnamed())
@@ -528,7 +535,8 @@ void CCPPMangler::AppendClassName(CChars* psz, CCPPClass* pcClass)
 	}
 	else if (pcClass->mpcEnclosing)
 	{
-		//A class template's instance's member class is its instance's (P<char>::Inner).
+		//A class template's instance's member class is its instance's (P<char>::Inner), and one in a class without a name
+		//or a local class is that class's.
 		AppendClassName(psz, pcClass->mpcEnclosing);
 		psz->Append("__");
 	}

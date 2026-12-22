@@ -1167,6 +1167,17 @@ CCPPFunction* CCPPClosures::LocalFunction(CCPPSyntax* pcDeclaration)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a class or an enum is declared in a function.  [class.local]
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClosures::IsLocal(CCPPSymbol* pcSymbol)
+{
+	return pcSymbol && pcSymbol->mpcScope && ((pcSymbol->mpcScope->meKind == CPPSC_Function) || (pcSymbol->mpcScope->meKind == CPPSC_Block));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether pcSymbol (a class or an enum) is local to a function (pbLocal),
 // and if so the bindings of the instance it is each instance's own in: in
 // a template, the function being written's (a class template's member
@@ -1179,7 +1190,7 @@ CCPPTemplateArguments* CCPPClosures::LocalBindings(CCPPSymbol* pcSymbol, bool* p
 {
 	CCPPFunction*	pcFunction;
 
-	*pbLocal = pcSymbol && pcSymbol->mpcScope && ((pcSymbol->mpcScope->meKind == CPPSC_Function) || (pcSymbol->mpcScope->meKind == CPPSC_Block));
+	*pbLocal = IsLocal(pcSymbol);
 	if (!*pbLocal || CCPPEnums::IsOutsideTemplates(pcSymbol->mpcDeclaration))
 	{
 		return NULL;

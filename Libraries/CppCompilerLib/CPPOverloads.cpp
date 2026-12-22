@@ -2978,7 +2978,7 @@ void CCPPOverloads::MostSpecialised(CArrayCPPTemplates* papcTemplates, size uiAr
 // True if pcFirst is at least as specialised as pcSecond for a call's
 // first uiArguments parameters: pcSecond's template parameters can be
 // deduced from pcFirst's parameter types, with pcFirst's own template
-// parameters standing for types of their own (BindAsItself), so that
+// parameters standing for types and templates of their own (BindAsItself), so that
 // pcSecond's parameters are then those types.  A pack of pcFirst's
 // parameters deduces no parameter of pcSecond's that isn't one (f(T)
 // before f(T...)).  Of two references deduced from each other, an lvalue
@@ -3006,7 +3006,7 @@ bool CCPPOverloads::AtLeastAsSpecialised(CCPPTemplate* pcFirst, CCPPTemplate* pc
 	apsFirst.Init();
 	apsSecond.Init();
 	szArguments.Init();
-	pcBindings = mpcUnit->GetInstantiator()->BindAsItself(pcFirst->mpcDeclaration, &szArguments, pcNode);
+	pcBindings = mpcUnit->GetInstantiator()->BindAsItself(pcFirst->mpcDeclaration, &szArguments, pcNode, true);
 	bResult = pcBindings && TemplateParameterTypes(pcFirst, pcBindings, uiArguments, &apsFirst);
 	szArguments.Clear();
 	if (bResult)

@@ -61,6 +61,7 @@ public:
 	CCPPClass*				NewClass(CCPPSymbol* pcSymbol, int64 lliName);
 	CCPPClass*				GetClass(CCPPSymbol* pcSymbol, CCPPSyntax* pcNode, CCPPClass* pcEnclosing = NULL);
 	CCPPClass*				GetUnnamedClass(CCPPSyntaxClassSpecifier* pcSpecifier);
+	CCPPSymbol*				LinkageTypedef(CCPPSyntaxClassSpecifier* pcSpecifier);
 	CCPPClass*				FindClass(int64 lliName, CCPPScope* pcLookup);
 	bool					CompleteClass(CCPPClass* pcClass, CCPPSyntax* pcNode);
 	bool					CompleteObjectClass(CCPPClass* pcClass, CCPPSyntax* pcNode);

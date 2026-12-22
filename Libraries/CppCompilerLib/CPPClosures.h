@@ -100,6 +100,7 @@ public:
 	SCPPLambdaCapture*		FindCapture(CCPPSymbol* pcSymbol);
 	CCPPFunction*			OuterFunction(void);
 	CCPPFunction*			LocalFunction(CCPPSyntax* pcDeclaration);
+	static bool				IsLocal(CCPPSymbol* pcSymbol);
 	CCPPTemplateArguments*	LocalBindings(CCPPSymbol* pcSymbol, bool* pbLocal);
 	CCPPClass*				ThisClass(void);
 	SCPP65Type*				LambdaType(CCPPSyntaxLambdaExpression* pcSyntax);

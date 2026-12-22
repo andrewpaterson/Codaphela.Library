@@ -403,9 +403,9 @@ CCPPClass* CCPPNames::FindBaseInstance(CCPPClass* pcClass, CCPPTemplate* pcTempl
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The class template's instance, the member class of one or the local class
-// of a function template's instance (its bindings), that a symbol is a member
-// of with the bindings in use, or NULL if it is a member of none.
+// The class template's instance, the member class of one, the local class or
+// the class without a name (UnnamedScopeClass) that a symbol is a member of
+// with the bindings in use, or NULL if it is a member of none.
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPClass* CCPPNames::EnclosingInstance(CCPPSymbol* pcSymbol)
@@ -413,7 +413,47 @@ CCPPClass* CCPPNames::EnclosingInstance(CCPPSymbol* pcSymbol)
 	CCPPClass*	pcClass;
 
 	pcClass = MemberScopeClass(pcSymbol);
-	return (pcClass && (pcClass->mpcTemplate || pcClass->mpcEnclosing || pcClass->mpcBindings)) ? pcClass : NULL;
+	if (!pcClass)
+	{
+		return UnnamedScopeClass(pcSymbol);
+	}
+	return (pcClass->mpcTemplate || pcClass->mpcEnclosing || pcClass->mpcBindings || CCPPClosures::IsLocal(pcClass->mpcSymbol)) ? pcClass : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class without a name a class or an enum is declared in: it is found
+// by its definition, as it has no symbol.  NULL if it is in none, or in an
+// anonymous union, whose members are the class's around it.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPClass* CCPPNames::UnnamedScopeClass(CCPPSymbol* pcSymbol)
+{
+	CCPPSyntax*	pcParent;
+	CCPPSyntax*	pcDeclaration;
+
+	if (!pcSymbol || !pcSymbol->mpcScope || (pcSymbol->mpcScope->meKind != CPPSC_Class) || pcSymbol->mpcScope->mpcOwner)
+	{
+		return NULL;
+	}
+	for (pcParent = pcSymbol->mpcDeclaration; pcParent; pcParent = pcParent->mpcParent)
+	{
+		if ((pcParent->GetKind() == CPPS_ClassSpecifier) && (((CCPPSyntaxClassSpecifier*)pcParent)->mpcScope == pcSymbol->mpcScope))
+		{
+			break;
+		}
+	}
+	if (!pcParent || ((CCPPSyntaxClassSpecifier*)pcParent)->mpcSymbol)
+	{
+		return NULL;
+	}
+	pcDeclaration = pcParent->mpcParent ? pcParent->mpcParent->mpcParent : NULL;
+	if (pcDeclaration && (pcDeclaration->GetKind() == CPPS_SimpleDeclaration) && (((CCPPSyntaxSimpleDeclaration*)pcDeclaration)->macpDeclarators.NumElements() == 0))
+	{
+		return NULL;
+	}
+	return mpcUnit->GetClasses()->GetUnnamedClass((CCPPSyntaxClassSpecifier*)pcParent);
 }
 
 
@@ -507,6 +547,7 @@ CCPPSymbol* CCPPNames::QualifiedMember(CCPPSyntaxName* pcName, ECPPSymbolKind eK
 		case CPPSK_ClassTemplate:
 		case CPPSK_Typedef:
 		case CPPSK_TypeParameter:
+		case CPPSK_TemplateTemplateParameter:
 			break;
 		default:
 			return NULL;

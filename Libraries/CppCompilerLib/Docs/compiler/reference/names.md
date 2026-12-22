@@ -382,7 +382,8 @@ The global `main` is `_main`, but a function named `main` in a namespace is an o
 
 ## Nested and local classes
 
-<!-- tests TestCPPNamesLocalClasses -->
+<!-- tests TestCPPNamesLocalClasses TestCPPBasicTypedefNameAcrossUnits ClassNestedInUnnamedClasses
+ClassNestedInLocalClasses ClassNestedInUnnamedClassOfTemplate -->
 
 A class's name in a label is its own name after its enclosing classes, each followed by `__`:
 `struct CA { struct CIn { int Get(); }; }` has `_CA__CIn__Get`, apart from `CB::CIn`'s
@@ -407,9 +408,19 @@ function.  The first has no number and the numbers go up in twos: the classes `L
 `enum K` is `N13_F__Fv__D2__K` (`#!case TestCPPNamesLocalClasses`).  The numbering is the same in
 every unit, so a local class of an inline function is one class in all of them.
 
-A class without a name, `typedef struct { int Get(); } Anon;`, is `_Unnamed` and its place among
-the unit's classes, `__Unnamed5__Get`: its labels are local to the unit's object, as a typedef
-name doesn't name it for linkage here.
+A class without a name that a `typedef` names has the typedef's name in its labels
+([dcl.typedef] p9): `typedef struct { int Get(); } Anon;` has `_Anon__Get`, and a function that takes
+one in one unit is joined to its definition in another
+(`#!case TestCPPBasicTypedefNameAcrossUnits`).  Any other class without a name, such as that of
+`struct { int v; } a;`, is `_Unnamed` and its place among the unit's classes, `__Unnamed5`, and its
+labels are local to the unit's object.
+
+A named class inside a class without a name is named after it as after any other class: the two
+classes `Inner` of `struct { struct Inner { ... } i; } a;` and `struct { struct Inner { ... } i; } b;`
+have labels, functions and tables of their own, however deep they are nested
+(`#!case ClassNestedInUnnamedClasses`).  So has one inside a local class
+(`#!case ClassNestedInLocalClasses`), and one inside an unnamed class of a class template's instance
+(`#!case ClassNestedInUnnamedClassOfTemplate`).
 
 A named class inside a class without a name is labelled as if it weren't nested, which is wrong
 code, not fixed yet.  In `struct { struct Inner { virtual int F() { return 1; } } i; } a;` and a

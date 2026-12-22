@@ -96,7 +96,8 @@ SCPP65Type* CCPPEnums::EnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier* pcS
 	}
 	if (pcEnum && psType)
 	{
-		psType->pcEnumClass = pcClass;
+		//One outside templates has no instance, but is named for the local class or class without a name it is in.
+		psType->pcEnumClass = pcClass ? pcClass : mpcUnit->GetNames()->EnclosingInstance(pcEnum);
 		if (pcEnum->mpcScope && ((pcEnum->mpcScope->meKind == CPPSC_Function) || (pcEnum->mpcScope->meKind == CPPSC_Block)) && !psType->pcEnumFunction)
 		{
 			//A local enum is named for its function (CCPPMangler::AppendType).

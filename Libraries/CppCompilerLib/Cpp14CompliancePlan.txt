@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B12, B17, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B13-B16, B18-B21 not built (B20 and B21 miscompile); D2 is left
-Next: B20 and B21, then B13-B16, B18 and B19, when the user says to build them
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B12, B17, B20, B21, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B13-B16, B18, B19, B22 and B23 not built; D2 is left
+Next: B13-B16, B18, B19, B22 and B23, when the user says to build them
 Waiting on the user: D2: how the standard libraries are come by (not planned; don't start unasked)
 
 C++14 compliance: where it stands and what is left
@@ -733,7 +733,7 @@ B. Gaps that are known.  Each was probed against g++; none is common.
           template<template<class...> class T, class... A> int S<T<A...>>::F() { return T<A...>::G(); }
           template<class... A> struct W { static int G() { return 2; } };
           int main() { return S<W<int>>::F(); }
-      A valid program refused.  FullClassName.h no longer has the form: it has no template template parameter (B20).
+      A valid program refused.  FullClassName.h names its parameter C for this.
         a. Find where the definition's template parameters are brought into scope for its body, and why the primary
            template's are found first only on the pack path (the parser's lookup of a name followed by < when what
            follows is a pack expansion).
@@ -741,43 +741,55 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            single-argument and inline-body forms, which pass now.
         c. FullClassName.h's parameter back to T and its comment gone; the whole TestCppCompilerLib, the 65 suites,
            the IDE's checker over the solutions.
-  20. Not built (added 2026-12-22, the user's standing rule that a compiler issue goes here; found by the rerun of
-      the 2026-12-21 sweep's failed runs, TestStandardLib65 on both processors): a class template's partial
-      specialisation on a template template parameter, template<template<class...> class C, class... A> struct
-      S<C<A...>>, or the same without packs, is never chosen: S<W<int>> is the primary template.  Silently, so a
-      valid program is built wrong.  The partial ordering of two function templates, one taking T* and one C<A>*
-      with C a template template parameter, is refused as ambiguous for a W<int>*.  A specialisation naming the
-      template, template<class A> struct S<W<A>>, is chosen.  g++ 13 with -std=c++14 compiles, and gives 4 for
-      (tried; every V and F is 2 there, 1 or refused here):
-          template<class M> struct WOne { };
-          template<class... M> struct WPack { };
-          template<class T> struct P1 { static int V() { return 1; } };
-          template<template<class...> class C, class... A> struct P1<C<A...>> { static int V() { return 2; } };
-          template<class T> struct P2 { static int V() { return 1; } };
-          template<template<class> class C, class A> struct P2<C<A>> { static int V() { return 2; } };
-          template<class T> int F(T* p) { return 1; }
-          template<template<class> class C, class A> int F(C<A>* p) { return 2; }
-          int main() { return 100 * P1<WOne<int>>::V() + 10 * P1<WPack<int>>::V() + P2<WOne<int>>::V()
-              + F((WOne<int>*)0) - 220; }
-      StandardLib's FullClassName.h, which named any template's arguments through such a specialisation, names
-      them for CArray, CIndex and CSet, a specialisation each, until this is fixed (it says why).
-        a. Deduction of a template template parameter from a template-id argument, in a partial specialisation's
-           match and in partial ordering ([temp.class.spec.match], [temp.deduct.type] p8, p9): a pack template
-           template parameter matching a template of one parameter as well as a pack.
-        b. Cases: the program above in the 65 suites (both processors) and the checker; a pack and a single
-           template template parameter; the more specialised function template chosen.
-           Also W with a default argument, and a W with a value parameter still not matched.
-        c. FullClassName.h back to one specialisation for any template; the whole TestCppCompilerLib, the 65
-           suites, the IDE's checker over the solutions.
-  21. Not built (added 2026-12-22, the user's standing rule; found building B17): wrong code.  A named class nested
-      in a class without a name is labelled as if it were not nested, so two such classes in one unit share their
-      functions and tables.  Tried on both processors, 11 for 12:
-          struct { struct Inner { virtual int F() { return 1; } } i; } a;
-          struct { struct Inner { virtual int F() { return 2; } } i; } b;
-          int main() { return a.i.F() * 10 + b.i.F(); }
-        a. CCPPMangler's class name takes the enclosing class's _Unnamed<n>.
-        b. Cases: the program above, and one nested two deep.
-        c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+  20. Done 2026-12-22 (found by the 2026-12-21 sweep's rerun, TestStandardLib65 on both processors): a class
+      template's partial specialisation on a template template parameter, template<template<class...> class C,
+      class... A> struct S<C<A...>>, or the same without packs, was never chosen: S<W<int>> was the primary template,
+      silently.  The matcher took C for a type parameter, so no instance fitted.  What was built:
+        a. CCPPPatternMatch deduces a template template parameter, from an instance (S<C<A...>>) and from a template
+           given as an argument (S<C, T*>, S<W, T>), checking the template's parameters against its own
+           ([temp.arg.template] 3) and using the primary template's arguments of an instance made from a
+           specialisation.  S<W<T>> is before S<C<T>>, and S<C<T>> before S<C<A...>>.
+        b. Two function templates, one taking T* and one C<A>*, are ordered: a template template parameter stands for
+           itself as a template of its own (CCPPInstantiator::PlaceholderTemplate).
+        c. Found behind it: C<A>::V, a static data member or enumerator through the parameter, was refused in every
+           template (CCPPNames::QualifiedMember); and a member of a specialisation for T, R... of a template with
+           only a pack, defined outside it, was taken for the primary's (OutsideMemberOwner), so it wasn't found
+           when linking.
+        d. FullClassName.h is back to one specialisation for any template (its parameter still C, for item 19).
+      Cases: TempSpecialisationOfAny..., TempSpecialisationForTemplateArgument, TempSpecialisationOfSpecialisedInstance,
+      TempSpecialisationOfPackMemberDefinedOutside, TempTemplateParameterStaticMember and
+      TempFunctionPartialOrderingTemplateTemplate, each agreed with by g++ 15.
+  21. Done 2026-12-22 (found building B17): a named class nested in a class without a name was labelled as if it were
+      not nested, so two such classes in one unit shared their functions and tables: wrong code.  A class nested in a
+      local class had the same fault, and one in an unnamed class of a class template was refused.  A class's
+      enclosing class is now found for all three (CCPPNames::EnclosingInstance), and the label has it.
+      With it, a fault B17 made: a class only a typedef names, typedef struct { ... } T;, had been taken for the
+      unit's own, so a function taking one in one unit wasn't joined to its definition in another.  It has the
+      typedef's name for linkage and in its labels ([dcl.typedef] 9; CCPPClass::mpcTypedef).
+      Cases: ClassNestedInUnnamedClasses, ClassNestedInLocalClasses, ClassNestedInUnnamedClassOfTemplate and
+      TestCPPBasicTypedefNameAcrossUnits.
+  22. Not built (added 2026-12-22, the user's standing rule; found building B20, and older than it): two members of a
+      partial specialisation defined outside it, both valid programs refused, on both processors.  g++ 15 with
+      -std=c++14 compiles both.
+          template<class T> struct A { };
+          template<class T> struct A<T*> { static const int n; struct In { int G(); }; };
+          template<class T> const int A<T*>::n = 1 + sizeof(T);          // the linker: _A__T_Pc__n is missing
+          template<class T> int A<T*>::In::G() { return sizeof(T); }     // "no member function of that name"
+          int main() { return A<char*>::n * 10 + A<char*>::In().G(); }   // 21
+        a. The static data member's definition is matched with its specialisation as a member function's is
+           (CCPPInstantiator::OutsideMemberOwner), and the member class's function with the specialisation's class.
+        b. Cases: the program above, and the same with a pack, struct A<T, R...>.
+        c. templates.md's item under "It refuses these" taken out; the whole TestCppCompilerLib, the 65 suites, the
+           IDE's checker over the solutions.
+  23. Not built (added 2026-12-22, the user's standing rule; found checking B20, and in the compiler before it):
+      TestStandardLibHCP65 doesn't build, "A template's member is given its default arguments in its class", said
+      twice, of the NULLs in IndexObject.h's own class (lines 67 and 69, the member templates StartIteration and
+      Iterate), which is where they belong.  The same files compile in TestStandardLib65.  The program built earlier the
+      same day, before the unneeded #includes were removed (857c65e42) and the evolver came in.  Not reduced.
+        a. Reduce it: which unit says it, and whether a definition outside the class that has been given its
+           declaration's defaults (5a7b88b7c) is looked at a second time (CCPPInstantiator::NoDefaultArguments).
+        b. Cases: the reduced program, on both processors.
+        c. Checks: TestStandardLibHCP65 builds; the whole TestCppCompilerLib, the 65 suites, the IDE's checker.
 
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln

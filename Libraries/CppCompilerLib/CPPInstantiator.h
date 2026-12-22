@@ -168,6 +168,7 @@ protected:
 	CArrayCPPExpandedArgumentLists	masExpandedArguments;	//Argument lists with their packs expanded (ExpandArguments).
 	size							muiRefusedArguments;	//Template arguments whose values weren't of their parameters' types (ValueArgumentFits), all told.
 	CArrayCPPTemplates				mapcTemplates;			//Every template of the unit, primaries and specialisations (CCPPUnit::GetTemplates).
+	CArrayCPPTemplates				mapcPlaceholders;		//The templates that stand for template template parameters (PlaceholderTemplate).
 	CArrayCPPTemplateArguments		mapcAllBindings;		//Every bindings made (NewBindings), killed with the instantiator.
 	CHashMapLongTemplate<char>		mcExplicitInstances;	//The classes and functions explicitly instantiated (ExplicitlyInstantiatedOnce).
 	CArrayCPPVariables				mapcVariableInstances;	//Variable templates' instances (VariableInstance), in the unit's globals too.
@@ -253,7 +254,8 @@ public:
 	CCPPClass*				InstantiateClass(CCPPTemplate* pcTemplate, CArraySyntax* papcArguments, CCPPSyntax* pcNode);
 	CCPPClass*				InstanceOfClass(CCPPTemplate* pcTemplate, CCPPTemplateArguments* pcBindings, CChars* pszArguments, CCPPSyntax* pcNode);
 	CCPPClass*				PlaceholderClass(CCPPSymbol* pcParameter);
-	CCPPTemplateArguments*	BindAsItself(CCPPSyntaxTemplateDeclaration* pcDeclaration, CChars* pszArguments, CCPPSyntax* pcNode);
+	CCPPTemplate*			PlaceholderTemplate(CCPPSyntaxTypeParameter* pcParameter);
+	CCPPTemplateArguments*	BindAsItself(CCPPSyntaxTemplateDeclaration* pcDeclaration, CChars* pszArguments, CCPPSyntax* pcNode, bool bTemplates = false);
 	CCPPClass*				InstantiateClassAsItself(CCPPTemplate* pcTemplate);
 	CCPPFunction*			InstantiateFunctionAsItself(CCPPTemplate* pcTemplate);
 	CCPPClass*				UndefinedInstance(CCPPSymbol* pcSymbol, CArraySyntax* papcArguments, CCPPSyntax* pcNode);

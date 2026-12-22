@@ -793,16 +793,11 @@ CCPPTemplateArguments* CCPPDeduction::ArgumentsFor(CCPPSymbol* pcTemplate, SCPP6
 	{
 		return NULL;
 	}
-	if (pcInstance->mpcTemplate->mpcPrimary != pcInstance->mpcTemplate)
-	{
-		//A partial specialisation's instance.
-		return (pcTemplate->meKind == CPPSK_TemplateTemplateParameter) ? NULL : pcInstance->mpcPrimaryBindings;
-	}
 	if (pcTemplate->meKind == CPPSK_TemplateTemplateParameter)
 	{
 		DeduceType(pcTemplate, pcInstance->mpsType);
 	}
-	return pcInstance->mpcBindings;
+	return pcInstance->TemplateArguments();
 }
 
 
@@ -1162,7 +1157,7 @@ bool CCPPPatternMatch::MatchParameter(CCPPSyntaxParameter* pcParameter, SCPP65Ty
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether every type parameter was deduced, and the types the parameters
+// Whether every parameter for a type or a template was deduced, and the types the parameters
 // are only used in (left until they were known: MatchDeferred) are their
 // arguments'.
 //
@@ -1177,7 +1172,7 @@ bool CCPPPatternMatch::IsDeduced(void)
 	{
 		psBinding = mpcDeduced->macBindings.Get(i);
 		pcSymbol = psBinding->pcParameter;
-		if (pcSymbol && (pcSymbol->meKind != CPPSK_ValueParameter) && !psBinding->psType && !psBinding->IsPack())
+		if (pcSymbol && (pcSymbol->meKind != CPPSK_ValueParameter) && !psBinding->psType && !psBinding->IsPack() && !psBinding->pcTemplate && !psBinding->pcAlias)
 		{
 			return false;
 		}
@@ -1240,6 +1235,14 @@ bool CCPPPatternMatch::MatchArguments(CArraySyntax* papcPattern, CArrayCPPBindin
 			return false;
 		}
 		psArgument = pasArguments->Get(k++);
+		if (psArgument->pcTemplate || psArgument->pcAlias)
+		{
+			if (!MatchTemplate(pcPattern, psArgument))
+			{
+				return false;
+			}
+			continue;
+		}
 		if (psArgument->psType)
 		{
 			if (!MatchType(pcPattern, psArgument->psType))
@@ -1470,7 +1473,8 @@ bool CCPPPatternMatch::MatchBound(CCPPSyntax* pcSize, int iCount)
 //
 // Whether a pattern for a type matches a type argument: T, const T,
 // volatile T, const volatile T, a
-// class template's instance X<T>, and what a declarator makes of one (T*,
+// class template's instance X<T>, an instance C<T> of a template the
+// specialisation has for a parameter, and what a declarator makes of one (T*,
 // T&, T[N], T[], R(A...), R (*)(A), M C::*, R (C::*)(A...) const), each of
 // the parameters taking what stands where it is written.
 // A type that names none of them where one can be deduced from (int,
@@ -1487,6 +1491,7 @@ bool CCPPPatternMatch::MatchType(CCPPSyntax* pcPattern, SCPP65Type* psArgument)
 	SCPPBinding*					psBinding;
 	SCPPDeferredPattern*			psDeferred;
 	CCPPTemplate*					pcTemplate;
+	CArraySyntax*					papcArguments;
 	SCPP65Type*						psType;
 
 	psType = psArgument;
@@ -1519,6 +1524,24 @@ bool CCPPPatternMatch::MatchType(CCPPSyntax* pcPattern, SCPP65Type* psArgument)
 	//T takes the type.
 	pcNamed = NamedType(pcSpecifiers);
 	psBinding = pcNamed ? mpcDeduced->FindOwn(pcNamed->mpcName->mpcSymbol) : NULL;
+	if (psBinding && (psBinding->pcParameter->meKind == CPPSK_TemplateTemplateParameter))
+	{
+		//C<T> or C<T...> matches an instance of any class template C can be, which C takes, its arguments matching.  It
+		//says less than X<T> (a score of 1 more), and a list with a pack less than one without: a parameter for a template
+		//can't stand for itself (CCPPInstantiator::BindAsItself), so the scores order the specialisations.
+		if (!pcNamed->mpcName->GetLast()->mbTemplateArguments || !psType->IsClass() || !psType->pcClass->mpcTemplate || psType->bConst || psType->bVolatile ||
+			!DeduceTemplate(psBinding, psType->pcClass->mpcTemplate->mpcPrimary, NULL))
+		{
+			return false;
+		}
+		psBinding->psType = psType;
+		papcArguments = &pcNamed->mpcName->GetLast()->macpTemplateArguments;
+		if ((papcArguments->NumElements() > 0) && IsPackExpansion(papcArguments->GetPtr(papcArguments->NumElements() - 1)))
+		{
+			miScore--;
+		}
+		return MatchPattern(papcArguments, psType->pcClass->TemplateArguments());
+	}
 	if (psBinding)
 	{
 		return Deduce(psBinding, psType);
@@ -1529,18 +1552,76 @@ bool CCPPPatternMatch::MatchType(CCPPSyntax* pcPattern, SCPP65Type* psArgument)
 	pcTemplate = (pcComponent && pcComponent->mbTemplateArguments && pcComponent->mpcSymbol && (pcComponent->mpcSymbol->meKind == CPPSK_ClassTemplate)) ? mpcUnit->GetInstantiator()->GetTemplate(pcComponent->mpcSymbol) : NULL;
 	if (pcTemplate)
 	{
-		if (!psType->IsClass() || !psType->pcClass->mpcTemplate || (psType->pcClass->mpcTemplate->mpcPrimary != pcTemplate))
+		if (!psType->IsClass() || !psType->pcClass->mpcTemplate || (psType->pcClass->mpcTemplate->mpcPrimary != pcTemplate) || psType->bConst || psType->bVolatile)
 		{
 			return false;
 		}
 		miScore++;
-		return MatchPattern(&pcComponent->macpTemplateArguments, psType->pcClass->mpcBindings);
+		return MatchPattern(&pcComponent->macpTemplateArguments, psType->pcClass->TemplateArguments());
 	}
 
 	psDeferred = masDeferred.Add();
 	psDeferred->pcPattern = pcPattern;
 	psDeferred->psArgument = psArgument;
 	miScore += 2;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a pattern matches an argument that is a template (S<C, int>'s C):
+// one of the parameters takes it, or it is the class or alias template the
+// pattern names.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPPatternMatch::MatchTemplate(CCPPSyntax* pcPattern, SCPPBinding* psArgument)
+{
+	CCPPSyntaxDeclSpecifiers*		pcSpecifiers;
+	CCPPSyntaxDeclarator*			pcDeclarator;
+	CCPPSyntaxNamedTypeSpecifier*	pcNamed;
+	CCPPSymbol*						pcSymbol;
+	SCPPBinding*					psBinding;
+
+	pcNamed = PatternParts(pcPattern, &pcSpecifiers, &pcDeclarator) ? NamedType(pcSpecifiers) : NULL;
+	pcSymbol = (pcNamed && !pcNamed->mpcName->GetLast()->mbTemplateArguments) ? pcNamed->mpcName->mpcSymbol : NULL;
+	if (!pcSymbol)
+	{
+		return false;
+	}
+	psBinding = mpcDeduced->FindOwn(pcSymbol);
+	if (psBinding)
+	{
+		return (pcSymbol->meKind == CPPSK_TemplateTemplateParameter) && DeduceTemplate(psBinding, psArgument->pcTemplate, psArgument->pcAlias);
+	}
+	miScore++;
+	return psArgument->pcTemplate ? (psArgument->pcTemplate->mpcSymbol == pcSymbol) : (psArgument->pcAlias == pcSymbol);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One of the parameters for a template takes the class template, or the
+// alias template, which every place it is written must agree on, if its
+// parameters are ones the parameter takes.  [temp.arg.template] 3
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPPatternMatch::DeduceTemplate(SCPPBinding* psBinding, CCPPTemplate* pcTemplate, CCPPSymbol* pcAlias)
+{
+	CCPPSyntax*	pcParameter;
+
+	if (psBinding->pcTemplate || psBinding->pcAlias)
+	{
+		return (psBinding->pcTemplate == pcTemplate) && (psBinding->pcAlias == pcAlias);
+	}
+	pcParameter = psBinding->pcParameter->mpcDeclaration;
+	if (pcTemplate && pcTemplate->mpcDeclaration && pcParameter && (pcParameter->GetKind() == CPPS_TypeParameter) &&
+		!mpcUnit->GetInstantiator()->TemplateParametersMatch(((CCPPSyntaxTypeParameter*)pcParameter)->mpcTemplate, pcTemplate->mpcDeclaration))
+	{
+		return false;
+	}
+	psBinding->pcTemplate = pcTemplate;
+	psBinding->pcAlias = pcAlias;
 	return true;
 }
 

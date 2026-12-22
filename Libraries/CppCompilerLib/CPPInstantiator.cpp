@@ -52,6 +52,7 @@ void CCPPInstantiator::Init(CCPPUnit* pcUnit)
 	masPackElements.Init();
 	masExpandedArguments.Init();
 	mapcTemplates.Init();
+	mapcPlaceholders.Init();
 	mapcAllBindings.Init();
 	mcExplicitInstances.Init();
 	mapcVariableInstances.Init();
@@ -262,6 +263,12 @@ void CCPPInstantiator::Kill(void)
 		free(mapcTemplates.GetPtr(i));
 	}
 	mapcTemplates.Kill();
+	for (i = 0; i < mapcPlaceholders.NumElements(); i++)
+	{
+		mapcPlaceholders.GetPtr(i)->Kill();
+		free(mapcPlaceholders.GetPtr(i));
+	}
+	mapcPlaceholders.Kill();
 	masOutsideDefinitions.Kill();
 	for (i = 0; i < mapapsPacks.NumElements(); i++)
 	{
@@ -1596,7 +1603,8 @@ CCPPTemplate* CCPPInstantiator::Specialisation(CCPPSymbol* pcSymbol, CCPPSyntaxT
 //
 // The class template a member function defined outside it belongs to: the primary
 // when the class's arguments are the declaration's parameters in order
-// (CArrayTemplate<M>), else the partial specialisation with the same arguments
+// (CArrayTemplate<M>) and the primary has as many, a pack where they have
+// one (Args<F, R...> isn't template<class... A> struct Args's), else the partial specialisation with the same arguments
 // written the same way (SAlign<T*>).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1616,9 +1624,14 @@ CCPPTemplate* CCPPInstantiator::OutsideMemberOwner(CCPPTemplate* pcPrimary, CCPP
 	{
 		return pcPrimary;
 	}
-	bPrimary = pcClass->macpTemplateArguments.NumElements() == pcDeclaration->macpParameters.NumElements();
+	bPrimary = (pcClass->macpTemplateArguments.NumElements() == pcDeclaration->macpParameters.NumElements()) && (pcDeclaration->macpParameters.NumElements() == pcPrimary->mpcDeclaration->macpParameters.NumElements());
 	for (i = 0; bPrimary && (i < pcClass->macpTemplateArguments.NumElements()); i++)
 	{
+		if (IsPackParameter(pcDeclaration, i) != IsPackParameter(pcPrimary->mpcDeclaration, i))
+		{
+			bPrimary = false;
+			break;
+		}
 		pcArgument = pcClass->macpTemplateArguments.GetPtr(i);
 		pcParameter = pcDeclaration->macpParameters.GetPtr(i);
 		pcSymbol = NULL;
@@ -2971,6 +2984,13 @@ CCPPClass* CCPPInstantiator::InstanceOfClass(CCPPTemplate* pcTemplate, CCPPTempl
 	pcClass->mpcPrimaryBindings = pcPrimary;
 	pcBindings->mpcClass = pcClass;
 	pcClass->mszArguments.Append(pszArguments);
+	if (!pcTemplate->mpcDefinition)
+	{
+		//C<A>, C standing for itself (PlaceholderTemplate): a class with nothing in it, as A's is.
+		pcClass->mbEmpty = true;
+		pcClass->meState = CPPCS_Complete;
+		mpcTypes->SetClassBytes(pcClass->mpsType, 1);
+	}
 	return pcClass;
 }
 
@@ -3009,13 +3029,45 @@ CCPPClass* CCPPInstantiator::PlaceholderClass(CCPPSymbol* pcParameter)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A template's parameters bound to themselves: each type parameter to
-// its placeholder class, each value parameter to a value that isn't
-// known (it is 1 where one is needed), a pack to nothing.  NULL if the
-// template has a parameter that can't be (a template for a parameter).
+// The class template that stands for a template template parameter where
+// function templates are ordered (BindAsItself): one for each parameter,
+// with the parameter's own parameters and no definition.  The parameter's
+// PlaceholderClass is given as an instance of it, as a template is deduced
+// from an instance (BindArguments).
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPTemplateArguments* CCPPInstantiator::BindAsItself(CCPPSyntaxTemplateDeclaration* pcDeclaration, CChars* pszArguments, CCPPSyntax* pcNode)
+CCPPTemplate* CCPPInstantiator::PlaceholderTemplate(CCPPSyntaxTypeParameter* pcParameter)
+{
+	CCPPTemplate*	pcTemplate;
+	size			i;
+
+	for (i = 0; i < mapcPlaceholders.NumElements(); i++)
+	{
+		pcTemplate = mapcPlaceholders.GetPtr(i);
+		if (pcTemplate->mpcSymbol == pcParameter->mpcSymbol)
+		{
+			return pcTemplate;
+		}
+	}
+	pcTemplate = NewMalloc<CCPPTemplate>();
+	pcTemplate->Init(pcParameter->mpcSymbol, pcParameter->mpcTemplate, NULL, false, mpcContext->GetNamespace());
+	mapcPlaceholders.Add(pcTemplate);
+	PlaceholderClass(pcParameter->mpcSymbol)->mpcTemplate = pcTemplate;
+	return pcTemplate;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A template's parameters bound to themselves: each type parameter to
+// its placeholder class, each value parameter to a value that isn't
+// known (it is 1 where one is needed), a pack to nothing.  A template for
+// a parameter is bound to its PlaceholderTemplate if bTemplates, for a
+// template whose types are compared but whose body isn't looked at.  NULL
+// if the template has a parameter that can't be.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTemplateArguments* CCPPInstantiator::BindAsItself(CCPPSyntaxTemplateDeclaration* pcDeclaration, CChars* pszArguments, CCPPSyntax* pcNode, bool bTemplates)
 {
 	CCPPTemplateArguments*		pcBindings;
 	CArrayCPP65Types			apsTypes;
@@ -3038,9 +3090,13 @@ CCPPTemplateArguments* CCPPInstantiator::BindAsItself(CCPPSyntaxTemplateDeclarat
 			{
 				break;
 			}
-			bBound = pcType->mpcSymbol && !pcType->mpcTemplate;
+			bBound = pcType->mpcSymbol && (!pcType->mpcTemplate || bTemplates);
 			if (bBound)
 			{
+				if (pcType->mpcTemplate)
+				{
+					PlaceholderTemplate(pcType);
+				}
 				apsTypes.Add(PlaceholderClass(pcType->mpcSymbol)->mpsType);
 				alliValues.Add(0);
 			}

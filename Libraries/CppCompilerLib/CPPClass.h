@@ -168,8 +168,9 @@ public:
 	CCPPFunction*				mpcDestructor;
 	CCPPSyntaxClassSpecifier*	mpcSpecifier;		//The definition, NULL until it is seen.
 	CCPPTemplate*				mpcTemplate;		//The class template this is an instance of.
-	CCPPClass*					mpcEnclosing;		//A member class of a class template's instance (or of a member class of one): the class it is in.  Each instance has its own.  [temp.mem.class]
+	CCPPClass*					mpcEnclosing;		//A member class of a class template's instance (or of a member class of one), of a class without a name or of a local one: the class it is in.  Each instance has its own.  [temp.mem.class]
 	CCPPFunction*				mpcLocalFunction;	//A local class: the function it is in (in a template, each instance of it has its own), which names it.  [class.local]
+	CCPPSymbol*					mpcTypedef;			//A class without a name that a typedef gives one for linkage (typedef struct { ... } Name;): the typedef, else NULL.  [dcl.typedef] 9
 	CCPPTemplateArguments*		mpcBindings;
 	CCPPTemplateArguments*		mpcPrimaryBindings;	//The primary template's arguments, where mpcBindings are a partial specialisation's (A<int*>'s int* where A<T*>'s T is int), else NULL.
 	CChars						mszArguments;		//The instance's template arguments, mangled for its label.
@@ -194,6 +195,7 @@ public:
 
 	bool			IsUnnamed(void) const;
 	bool			IsUnitClass(void) const;	//Its labels are the unit's own.
+	CCPPTemplateArguments*	TemplateArguments(void) const;
 	bool			IsComplete(void) const;
 	bool			IsBeingMade(void) const;
 	bool			IsLayingOut(void) const;

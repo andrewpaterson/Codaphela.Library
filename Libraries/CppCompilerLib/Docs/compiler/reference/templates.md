@@ -229,7 +229,8 @@ different arguments ([Names](names.md#templates)).
 
 ### Template template arguments
 
-<!-- tests TempTemplateTemplateArguments TempTemplateTemplateDefaultMismatchRefused -->
+<!-- tests TempTemplateTemplateArguments TempTemplateTemplateDefaultMismatchRefused
+TempTemplateParameterStaticMember -->
 
 A template template parameter takes the name of a class template or an alias template
 ([temp.arg.template] p1): `Size<Box>()` and `Size<Ptr>()` with `template<class T> using Ptr = T*`
@@ -239,6 +240,9 @@ exactly, kind for kind, a pack in the parameter matching any number of the argum
 parameters.  A template with a second parameter that has a default isn't a `template<class> class`:
 `Size<Pair>()` is refused `#!case TempTemplateTemplateDefaultMismatchRefused`.  C++17 relaxes this;
 the compiler keeps C++14's rule.
+
+An instance of the parameter is a class like any other: `C<A>::V` is its static data member, its
+enumerator or its typedef `#!case TempTemplateParameterStaticMember`.
 
 ## Type equivalence
 
@@ -468,7 +472,9 @@ and is never chosen ([Where the compiler differs](#where-the-compiler-differs)).
 <!-- tests TempPartialSpecialisations TemplatePointerSpecialisation ConstSpecialisation
 RvalueSpecialisations ArraySpecialisation TempSpecialisationFunctionTypes
 TempSpecialisationNonDeduced TempPartialSpecialisationCv TempPartialPointerQualifiers
-TestCPPSpecialisationMatch TestCPP65GeneratorSpecialisation -->
+TestCPPSpecialisationMatch TestCPP65GeneratorSpecialisation
+TempSpecialisationOfAnyTemplatesInstance TempSpecialisationForTemplateArgument
+TempSpecialisationOfSpecialisedInstance -->
 
 When an instance of a class template is needed, its arguments are matched against each partial
 specialisation: one matches when its parameters can be deduced from the arguments, so that the
@@ -492,10 +498,13 @@ type](#deduction-from-a-type)):
 | `Box<T>`, `SBox<T>` | an instance of a class template | `#!case TestCPP65GeneratorSpecialisation` |
 | `I, 0` | a value | `#!case TempPartialSpecialisations` |
 
-A pattern that is an instance of a template template parameter, `S<C<A...>>` or `S<C<A>>`, never
-matches: an instance of it is made from the primary template
-([Where the compiler differs](#where-the-compiler-differs)).  One that names the template,
-`template<class A> struct S<W<A>>`, matches.
+A pattern that is an instance of a template template parameter, `S<C<A...>>` or `S<C<A>>`, matches an
+instance of any class template that the parameter can stand for: `C` is the template and `A` its
+arguments, those that come from defaults included `#!case TempSpecialisationOfAnyTemplatesInstance`.
+The arguments are the ones the instance was named with, even when the instance is itself made from a
+specialisation `#!case TempSpecialisationOfSpecialisedInstance`.  A template given as an argument is
+matched too, `S<C, T*>` or `S<W, T>` for the one template `W`
+`#!case TempSpecialisationForTemplateArgument`.
 
 `const T` matches only a `const` type: `const int*` is a pointer that isn't itself `const`, so
 matches `T*` and not `const T`, and `int* const` matches `T* const` and not `T*`
@@ -513,7 +522,8 @@ specialisation end a recursion (`SAlign<T*>::Base` uses `SAlign<T>`; `SFactorial
 
 ### Ordering
 
-<!-- tests TempPartialSpecialisationAmbiguousRefused TempPartialOrderingPackLast -->
+<!-- tests TempPartialSpecialisationAmbiguousRefused TempPartialOrderingPackLast
+TempSpecialisationOfAnyTemplateOrder -->
 
 Of the partial specialisations that match, the one more specialised than every other is used
 ([temp.class.spec.match] p1).  One is at least as specialised as another when the other's pattern
@@ -524,7 +534,8 @@ p1).  So `A<T*, T*>` is more specialised than `A<T*, U>`, `const T*` than `T*`, 
 
 A pattern that ends in a pack is less specialised than one that matches the same arguments without
 it: `N<true, T>` is chosen before `N<true, T, Args...>` ([temp.deduct.type] p9,
-`#!case TempPartialOrderingPackLast`).
+`#!case TempPartialOrderingPackLast`).  `S<W<T>>`, for one template, is more specialised than
+`S<C<T>>`, for any `#!case TempSpecialisationOfAnyTemplateOrder`.
 
 When two match and neither is more specialised, the program is refused: `A<int, int>` with
 `A<T, T>` and `A<T, int>`, "More than one specialisation of the template matches, and none is more
@@ -532,13 +543,21 @@ specialised" `#!case TempPartialSpecialisationAmbiguousRefused`.
 
 ### Members of partial specialisations
 
-<!-- tests TempPartialSpecialisationMembers TempPartialSpecialisationNoPrimaryMemberRefused -->
+<!-- tests TempPartialSpecialisationMembers TempPartialSpecialisationNoPrimaryMemberRefused
+TempSpecialisationOfAnyTemplateDefinedOutside TempSpecialisationOfPackMemberDefinedOutside -->
 
 A partial specialisation is a class template of its own: its members are the ones it declares,
 none of the primary template's, and one defined outside it has its parameter list,
 `template<class T> int A<T*>::G() { ... }` ([temp.class.spec.mfunc] p1,
 `#!case TempPartialSpecialisationMembers`).  Calling a primary template's member on an instance
 that uses the specialisation is refused `#!case TempPartialSpecialisationNoPrimaryMemberRefused`.
+
+A member defined outside belongs to the primary template when the class's arguments are the
+declaration's parameters in order and the primary has as many, a pack where they have one; else to the
+partial specialisation written the same way.  So with `template<class... A> struct Args`,
+`template<class T, class... R> int Args<T, R...>::F() { ... }` is the member of the specialisation for
+`T, R...` `#!case TempSpecialisationOfPackMemberDefinedOutside`, and `S<C<A...>>::F` that of the one for
+any template's instance `#!case TempSpecialisationOfAnyTemplateDefinedOutside`.
 
 ## Function templates
 
@@ -568,7 +587,8 @@ refused as one template defined twice ([Where the compiler differs](#where-the-c
 ### Partial ordering
 
 <!-- tests TempFunctionPartialOrdering TempFunctionPartialOrderingVariadic
-TempFunctionOrderingAmbiguousRefused PartialOrdering TestCPP65GeneratorTemplateOverloads -->
+TempFunctionOrderingAmbiguousRefused PartialOrdering TestCPP65GeneratorTemplateOverloads
+TempFunctionPartialOrderingTemplateTemplate -->
 
 When two function templates' instances fit a call equally well, the more specialised template is
 chosen ([temp.func.order] p2, [over.match.best] p1).  A template is at least as specialised as
@@ -579,7 +599,9 @@ unique type ([temp.func.order] p3, p4, [temp.deduct.partial] p2).  So these are 
 - `T*` than `T`;
 - `const T*` than `T*`;
 - `const T&` than `T&`, for a `const` argument;
-- `(T, T)` than `(T, U)`.
+- `(T, T)` than `(T, U)`;
+- `C<A>*`, with `C` a template template parameter, than `T*`, and `W<T>*` than `C<A>*`
+  `#!case TempFunctionPartialOrderingTemplateTemplate`.
 
 A template without a pack is more specialised than one with: `K(1)` calls
 `template<class T> int K(T)`, and `K(1, 2)` and `K()` call the variadic `K`
@@ -1190,9 +1212,10 @@ It refuses these, which C++14 takes:
   ([Variable templates](#variable-templates)).
 - A class template's member enumeration declared in the class and defined outside it
   ([temp.mem.enum] p1, [Class templates](#class-templates)).
-- A call that two function templates fit, one taking `T*` and one `C<A>*` with `C` a template
-  template parameter: given a `W<int>*` it is refused as ambiguous, where C++14 calls the second,
-  the more specialised ([temp.deduct.type] p8, p9).
+- A static data member of a partial specialisation defined outside it,
+  `template<class T> const int A<T*>::n = 1;`, which the linker then doesn't find, and a member function
+  of its member class defined outside, `template<class T> int A<T*>::In::G() { ... }`, "The class has no
+  member function of that name" ([temp.class.spec.mfunc] p1).
 - `T<A...>` in an expression, in the definition outside its class of a member of a partial
   specialisation, where `T` is a template template parameter of the same name as the primary
   template's parameter: `return T<A...>::G();` in `S<T<A...>>::F()` is refused, "Expected ')'",
@@ -1200,10 +1223,6 @@ It refuses these, which C++14 takes:
   `T<A>`, or with the primary template's parameter named otherwise, it is read.
 
 It gives a wrong answer here:
-
-- A partial specialisation whose pattern is an instance of a template template parameter,
-  `template<template<class...> class C, class... A> struct S<C<A...>>`, or the same without packs,
-  is never chosen: `S<W<int>>` is made from the primary template ([temp.class.spec.match] p2).
 
 - A partial specialisation of a member class template of a class template is ignored, in its
   class or defined outside, `template<class T> template<class U> struct A<T>::B<U*>`, as is one

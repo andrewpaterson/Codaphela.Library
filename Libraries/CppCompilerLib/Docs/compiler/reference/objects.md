@@ -361,7 +361,8 @@ The comparisons use those addresses (`#!case TestCPPObjectsTypeInfoOrder`):
 Some classes are the unit's own: another unit's class of the same name is another type
 ([basic.link] p4, p8).  [`CCPPClass::IsUnitClass`] says which:
 
-- a class without a name;
+- a class without a name, unless a `typedef` names it in a scope that isn't the unit's own
+  ([Names](names.md#nested-and-local-classes));
 - a lambda's closure, unless the lambda is in a function that units share;
 - a class in an unnamed namespace, or nested in a class that is the unit's own;
 - a class local to a function that is the unit's own, a `static` one say;

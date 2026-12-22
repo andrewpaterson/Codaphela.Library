@@ -25,10 +25,8 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //A class's name with its template arguments, each in full: CArray<CFoo> for CArray<CFoo>, which StaticClassName gives
 //as CArray alone.  Made of the classes' StaticClassNames, so it's the same in every build and compiler; a pointer
-//field's description holds it, so pointing a field at another class changes its class's description.  The object class
-//templates, CArray, CIndex and CSet, each have a specialisation naming their argument; another class template needs
-//one of its own.  Not one for any template, through a template template parameter: the HCP65 compiler never chooses
-//such a specialisation, and would give the template's name alone.
+//field's description holds it, so pointing a field at another class changes its class's description.  A template
+//whose arguments aren't all classes with a StaticClassName (a number, an int) needs a specialisation of its own.
 template<class T>
 struct SFullClassName
 {
@@ -36,40 +34,29 @@ struct SFullClassName
 };
 
 
-//A class template T's name, then its argument M in full.
-template<class T, class M>
-struct SFullClassNameOfTemplate
+template<class... A>
+struct SFullClassNameArguments;
+
+
+template<>
+struct SFullClassNameArguments<>
+{
+	static void	Append(CChars* psz, bool bFirst) {}
+};
+
+
+template<class F, class... R>
+struct SFullClassNameArguments<F, R...>
+{
+	static void	Append(CChars* psz, bool bFirst);
+};
+
+
+//C, not T: the HCP65 compiler takes a T<A...> in the member's body for the primary template's T.
+template<template<class...> class C, class... A>
+struct SFullClassName<C<A...>>
 {
 	static void	Append(CChars* psz);
-};
-
-
-template<class M>
-class CArray;
-template<class M>
-class CIndex;
-template<class M>
-class CSet;
-
-
-template<class M>
-struct SFullClassName<CArray<M>>
-{
-	static void	Append(CChars* psz) { SFullClassNameOfTemplate<CArray<M>, M>::Append(psz); }
-};
-
-
-template<class M>
-struct SFullClassName<CIndex<M>>
-{
-	static void	Append(CChars* psz) { SFullClassNameOfTemplate<CIndex<M>, M>::Append(psz); }
-};
-
-
-template<class M>
-struct SFullClassName<CSet<M>>
-{
-	static void	Append(CChars* psz) { SFullClassNameOfTemplate<CSet<M>, M>::Append(psz); }
 };
 
 
@@ -88,12 +75,28 @@ void SFullClassName<T>::Append(CChars* psz)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-template<class T, class M>
-void SFullClassNameOfTemplate<T, M>::Append(CChars* psz)
+template<class F, class... R>
+void SFullClassNameArguments<F, R...>::Append(CChars* psz, bool bFirst)
 {
-	psz->Append(T::StaticClassName());
+	if (!bFirst)
+	{
+		psz->Append(", ");
+	}
+	SFullClassName<F>::Append(psz);
+	SFullClassNameArguments<R...>::Append(psz, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<template<class...> class C, class... A>
+void SFullClassName<C<A...>>::Append(CChars* psz)
+{
+	psz->Append(C<A...>::StaticClassName());
 	psz->Append('<');
-	SFullClassName<M>::Append(psz);
+	SFullClassNameArguments<A...>::Append(psz, true);
 	psz->Append('>');
 }
 
