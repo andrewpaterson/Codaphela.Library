@@ -166,6 +166,36 @@ static void TestFatFormatPartitionedAndWhole(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A partition that ends on the drive's last sector is mounted, and one
+// that ends a sector past it isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestFatFormatPartitionToLastSector(void)
+{
+	CFatTestDrive		cDrive;
+	CFatVolume			cVolume;
+	SFatPartitionEntry	sEntry;
+	uint64				uiEnd;
+
+	cDrive.Init(TEST_FAT_FORMAT_FAT16_SECTORS);
+	AssertInt(FAT_SUCCESS, FatFormatPartitioned(FAT_FS_TYPE_FAT16, "Parted", 1, &cDrive));
+	TestFatFormatPartitionTable(&cDrive, FAT_PARTITION_TYPE_FAT16_LBA, &sEntry);
+	uiEnd = (uint64)sEntry.uiLBAFirstSector + sEntry.uiTotalSectors;
+
+	cDrive.SetMaxSectorForTesting(uiEnd);
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	AssertString("PARTED", cVolume.GetLabel());
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+
+	cDrive.SetMaxSectorForTesting(uiEnd - 1);
+	AssertInt(FAT_INVALID_FAT_VOLUME, cVolume.Mount(&cDrive));
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	cDrive.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A drive too small for the volume asked for, with a partition table
 // before it, isn't written to.
 //
@@ -207,6 +237,7 @@ void TestFatFormat(void)
 	TestFatFormatPartition(TEST_FAT_FORMAT_LARGE_SECTORS, FAT_FS_TYPE_FAT32, 0, FAT_PARTITION_TYPE_FAT32_LBA, TEST_FAT_FORMAT_LARGE_ALIGNMENT);
 #endif
 	TestFatFormatPartitionedAndWhole();
+	TestFatFormatPartitionToLastSector();
 	TestFatFormatPartitionTooSmall();
 
 	TestStatistics();

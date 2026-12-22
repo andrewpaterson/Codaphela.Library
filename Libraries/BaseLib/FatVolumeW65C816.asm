@@ -2251,7 +2251,7 @@ FindBPBThisPartition:
 		lda [[D + M_PARTITION]:24 + Y]
 		sta [D + M_HIDDEN + 2]
 		sta [D + F_SECTOR + 2]
-		; It must be on the device: first + total <= GetTotalSectors() (muiMaxSector - 1), in 32 bits as the C++.
+		; It must be on the device: first + total <= muiMaxSector (GetTotalSectors() + 1), in 32 bits as the C++.
 		ldy SFatPartitionEntry_uiTotalSectors
 		lda [[D + M_PARTITION]:24 + Y]
 		clc
@@ -2273,13 +2273,10 @@ FindBPBThisPartition:
 		bne FindBPBOnDevice
 		ldy CFileDrive_muiMaxSector
 		lda [[D + F_POINTER]:24 + Y]
-		sec
-		sbc 1
 		sta [D + F_WORK2]
 		iny
 		iny
 		lda [[D + F_POINTER]:24 + Y]
-		sbc 0
 		cmp [D + F_WORK + 2]
 		bne FindBPBDeviceCompared
 		lda [D + F_WORK2]

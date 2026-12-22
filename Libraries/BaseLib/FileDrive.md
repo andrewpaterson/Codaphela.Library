@@ -59,10 +59,10 @@ and [`CFatVolume::InitializeDirectoryCluster`] erase a cluster's sectors this wa
 
 Returns muiMaxSector less one, which is the last sector's number, not how many sectors there are.  [`FatFormat`]
 and [`FatFormatPartitioned`] take it as the drive's size, so a volume they format leaves the last sector unused.
-[`CFatVolume::FindBiosParameterBlock`] skips a partition that would reach past it, so one that ends on the drive's last sector is skipped.  HCP65's kernal
-adds the one back to show a card's sectors ([`KernalStartUp`]), and TestImageFileDrive checks for the last sector's
-number, so the one less is known; whether FatFormat and the partition check mean to use it the code doesn't say.  On a
-drive with no sectors it wraps round to the largest uint64.
+[`CFatVolume::FindBiosParameterBlock`] adds the one back to skip a partition that would reach past the drive's end, and
+HCP65's kernal to show a card's sectors ([`KernalStartUp`]).  TestImageFileDrive checks for the last sector's number, so
+the one less is known; whether FatFormat means to leave the last sector the code doesn't say.  On a drive with no
+sectors it wraps round to the largest uint64.
 
 ### [`CFileDrive::GetSectorSize`]
 
