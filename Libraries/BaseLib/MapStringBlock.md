@@ -1,6 +1,6 @@
 ## [`CMapStringBlock`]
 
-The sorted map with text keys under the CMapString classes; values any size.  It is a [`CMapBlock`] whose keys are
+The sorted map with text keys under CMapStringInt and the like; values any size.  It is a [`CMapBlock`] whose keys are
 texts: each call takes a text, and passes it on with its length and terminator as the key's bytes.  The keys are
 compared by [`StringCompare`], or by [`StringInsensitiveCompare`] if Init says, so they sort as texts.  Each key and
 its value are copied into one node from the map's allocator; a key may be at most [`MAX_KEY_SIZE`] bytes, its
