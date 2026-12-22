@@ -367,7 +367,7 @@ function(codaphela_solution SOLUTION)
 			set(REFERENCE_AS "${SOLUTION_Reference_${PROJECT_NAME}_AS}")
 			vcxproj_sources(REFERENCE_SOURCES "${SOLUTION_${PROJECT_NAME}_FILE}" CONFIGURATION "${REFERENCE_AS}")
 			codaphela_shared_sources(SHARED_SOURCES PROGRAM_OWN REFERENCE_OWN "${PROGRAM_SOURCES}" "${REFERENCE_SOURCES}")
-			# <Project>Lib, or <Project>Shared where a library has that name (Battle's BattleLib).
+			# <Project>Lib, or <Project>Shared where a library has that name (Melee's MeleeLib).
 			set(SHARED_NAME "${PROJECT_NAME}Lib")
 			if(TARGET ${SHARED_NAME})
 				set(SHARED_NAME "${PROJECT_NAME}Shared")
