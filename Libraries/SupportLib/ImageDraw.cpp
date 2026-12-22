@@ -511,6 +511,8 @@ bool CImageDraw::BlendCoverage(void)
 	size					y;
 	int						iWidth;
 	size					uiCoverage;
+	CChannelsAccessor*		pcChannels;
+	lsize					uiRow;
 
 	auiSource[0] = (uint8)(mfOpacity * 255.0f + 0.5f);
 	auiSource[1] = (uint8)(mfRed * 255.0f + 0.5f);
@@ -524,18 +526,23 @@ bool CImageDraw::BlendCoverage(void)
 		mpcBlendAccessor = cCreator.CreateAndKill();
 	}
 
+	//A pixel's four bytes are reached by its position in the image's channels, a row's first worked out once: the
+	//accessor's own Get(x, y) and Set(x, y) work it out twice a pixel (its pixels aren't one byte, so it is never
+	//CImageAccessorByte, whose differ).
+	pcChannels = mpcBlendAccessor->GetAccessor();
 	puiCoverage = mcRasteriser.GetCoverage();
 	iWidth = mcRasteriser.GetWidth();
 	for (y = 0; y < (size)mcRasteriser.GetHeight(); y++)
 	{
+		uiRow = (lsize)(mcRasteriser.GetTop() + (int)y) * mpcBlendAccessor->GetWidth() + mcRasteriser.GetLeft();
 		for (x = 0; x < (size)iWidth; x++)
 		{
 			uiCoverage = puiCoverage[(lsize)y * iWidth + x];
 			if (uiCoverage > 0)
 			{
-				puiDest = (uint8*)mpcBlendAccessor->Get(mcRasteriser.GetLeft() + (int)x, mcRasteriser.GetTop() + (int)y);
+				puiDest = (uint8*)pcChannels->Get(uiRow + x);
 				BlendStraightOverPixel(puiDest, auiSource, uiCoverage);
-				mpcBlendAccessor->Set(mcRasteriser.GetLeft() + (int)x, mcRasteriser.GetTop() + (int)y, puiDest);
+				pcChannels->Set(uiRow + x, puiDest);
 			}
 		}
 	}
