@@ -195,7 +195,6 @@ constants, and the test fails when the generated file no longer matches the one 
 | TestDirectoryWatcher | both | Watches the host's notifications of folders changing, which the 65s don't have. |
 | TestTemporaryMemory | both | Expects a bigger block allocated after a [`free`] to be somewhere else, as MSVC and glibc give it; Libc65 joins the freed block to the free memory after it, so the bigger block starts in the same place. |
 | TestListVariable | W65C816 | Allocates more than 16MB. |
-| TestMapStringIntAndPointer | W65C816 | Over 4G instructions; passes given longer. |
 
 ### TestStandardLib65
 
@@ -205,7 +204,6 @@ constants, and the test fails when the generated file no longer matches the one 
 | TestCompressionZLib | W65C816 | Over 6G instructions (2026-12-22); 5.1G on the 65C64, where it runs. |
 | TestObjectsSpeed | both | Times the host's object system, and reads how long to run from the environment. |
 | TestObjectsThreads | both | Threads. |
-| TestSetUnknown, TestMapUnknownUnknown | W65C816 | Over 4G instructions (TestSetUnknown is 3.4G on the 65C64); pass given longer. |
 
 TestSetUnknown was 5.0G on the 65C64 when the suite was made.  Rather than leave it out,
 [`CFreeList::FindNextAllocatedElement`] was made to scan its bit array a word at a time (2026-10-24: 4.77G to
@@ -222,7 +220,6 @@ library is made faster rather than the test left out.
 | TestDiagramRings | both | 193G cycles on the 65C64 (it passes), over 200G on the W65C816. |
 | TestBC7, TestVirtualTexture | both | The BC7 encoder and decoder, and the pages baked and encoded with them, are only needed on the host. |
 | TestImageCombiner | both | Its 18MB combined image doesn't fit in the 48MB heap: [`SavePNG`] can't allocate the memory to write it, after 51.6G instructions. |
-| TestImageSFTWriter, TestRectangleBestPackerWithRotation | W65C816 | Over 4G instructions: 17.3G and 18.6G cycles; they pass given longer. |
 | TestSceneGoober, TestSceneGooberResave | W65C816 | Their images are 33MB, more than 16MB. |
 
 TestModPlayer passes on the W65C816 too, in 76.3G cycles (2026-11-06), since [`CModPlayer::RenderSong`] renders

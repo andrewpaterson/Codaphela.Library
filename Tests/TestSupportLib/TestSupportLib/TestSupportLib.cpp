@@ -156,9 +156,7 @@ int __cdecl main(void)
 	TestRectangleBestPacker();
 	TestRectanglePow2Packer();
 	TestRectangleLinePacker();
-#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816: 18.6G cycles; passes given longer.
 	TestRectangleBestPackerWithRotation();
-#endif
 	TestImageModifierStack();
 #ifndef NO_65X	//Over the 4G instructions a 65 suite gives it: 24.0G on the 65C64; passes given longer.
 	TestImageResampler();
@@ -174,9 +172,7 @@ int __cdecl main(void)
 	TestImageCombiner();
 #endif
 	TestImageToR3G3B2A();
-#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816: 17.3G cycles; passes given longer.
 	TestImageSFTWriter();
-#endif
 	TestImageSFTQuantise();
 	TestImageCelsFile();
 	TestMaps();

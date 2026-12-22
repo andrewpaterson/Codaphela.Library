@@ -288,9 +288,7 @@ int __cdecl main(void)
 	TestFloat64Vec4();
 	TestMapBlock();
 	TestMapString();
-#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816; passes given longer.
 	TestMapStringIntAndPointer();
-#endif
 	TestMapInt();
 	TestMapLong();
 	TestMapPtrPtr();

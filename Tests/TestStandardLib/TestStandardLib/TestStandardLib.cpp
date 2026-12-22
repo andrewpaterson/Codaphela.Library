@@ -96,15 +96,11 @@ void TestStandardLibCalls(void)
 	TEST_PART(TestIndexedObjects());
 	TEST_PART(TestUnknowns());
 	TEST_PART(TestArrayUnknown());
-#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816 (3.4G on the 65C64).
 	TEST_PART(TestSetUnknown());
-#endif
 	TEST_PART(TestArrayType());
 	TEST_PART(TestSetType());
 	TEST_PART(TestMapStringUnknown());
-#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816; passes given longer.
 	TEST_PART(TestMapUnknownUnknown());
-#endif
 	TEST_PART(TestIndexUnknown());
 	TEST_PART(TestMemberCalls());
 	TEST_PART(TestActionEvent());
