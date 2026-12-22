@@ -220,9 +220,7 @@ int __cdecl main(void)
 		TestCanvas();
 #endif
 		TestLabel();
-#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816: 24.7G cycles; passes given longer.
 		TestTextArea();
-#endif
 		TestTextAreaBackgrounds();
 #ifndef NO_65X	//Over a 65 suite's 4G instructions: 12.3G on the 65C64, 37.2G cycles on the W65C816; passes given longer.
 		TestTextAreaEdit();
@@ -236,18 +234,14 @@ int __cdecl main(void)
 		TestTextEditingInput();
 		TestCodeEditor();
 		TestDiffView();
-#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816: 18.7G cycles; passes given longer.
 		TestRichView();
-#endif
 		TestLineZones();
 		TestScrollPane();
 		TestProgressBar();
 		TestNumberField();
 		TestColourField();
 		TestColourRampBar();
-#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816: 20.7G cycles; passes given longer.
 		TestNodeEditor();
-#endif
 		TestSplitContainer();
 		TestToolbar();
 		TestStatusBar();
@@ -272,7 +266,7 @@ int __cdecl main(void)
 		TestTable();
 		TestTree();
 		TestTreeTable();
-#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816: 35.7G cycles; passes given longer.
+#ifndef NO_816	//Over the 6G instructions a 65 suite gives it on the W65C816 (2026-12-22): 35.7G cycles; passes given longer.
 		TestMenu();
 #endif
 		TestTextField();
@@ -281,9 +275,7 @@ int __cdecl main(void)
 		TestCheckBox();
 		TestComboBox();
 		TestCompletionField();
-#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816: 27.6G cycles; passes given longer.
 		TestDialog();
-#endif
 		TestForm();
 		TestFileChooser();
 		TestGoToDialog();
