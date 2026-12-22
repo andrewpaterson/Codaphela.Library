@@ -1,6 +1,7 @@
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "BaseLib/TypeNames.h"
+#include "BaseLib/ErrorTypes.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/Sequence.h"
 #include "BaseLib/FileUtil.h"

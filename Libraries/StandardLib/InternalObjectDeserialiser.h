@@ -36,6 +36,7 @@ typedef CStackMemory<2 KB>	CRecordMemory;
 //  The name in the header is assumed to match the database name key.
 
 
+class CSerialisedObject;
 class CInternalObjectDeserialiser : public CDependentReadObjects
 {
 protected:
