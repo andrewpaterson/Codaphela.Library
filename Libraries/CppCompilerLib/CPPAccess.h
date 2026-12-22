@@ -46,8 +46,8 @@ class CCPPDiagnostics;
 //of that class which the use may itself reach.  [class.access.base] 5
 //
 //The instances of a class template are one class here (they have one definition), so an instance may name the
-//private members of another: more than the language allows.  Nor is a protected member refused for being taken
-//from an object of a base class ([class.protected]).
+//private members of another: more than the language allows.  A base's protected member that isn't static is
+//refused when it is taken from an object of the base ([class.protected] 1, CheckProtectedObject).
 //
 //That a member may not be named is an error where it is, whatever is being tried around it (it doesn't change
 //what the name means), and is reported once for each place.

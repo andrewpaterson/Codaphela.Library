@@ -144,7 +144,7 @@ int __cdecl main(void)
 	TestImagePNG();
 	TestObjectConverterImage();
 	TestCompressionRLE();
-#ifndef NO_65X	//The BC7 encoder and decoder are only needed on the host (SupportLib's unwrapping.md, decision 13).
+#ifndef NO_65X	//The BC7 encoder and decoder are only needed on the host (SupportLib's unwrapping.md, "The BC7 codec").
 	TestBC7();
 #endif
 	TestImageGreyToRGB();

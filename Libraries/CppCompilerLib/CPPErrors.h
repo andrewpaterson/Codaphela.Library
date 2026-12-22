@@ -29,7 +29,7 @@ class CCPPCompileStatistics;
 
 //Where an error is.  Lines and columns are 0 based; -1 if not known.  iToken is the index of the token in the
 //stage's own tokens (preprocessed tokens for the preprocessor and tokeniser, C++ tokens for the parser and the
-//65C64 generator), -1 if there isn't one.
+//stages after it), -1 if there isn't one.
 struct SCPPErrorPosition
 {
 	int32	iLine;
@@ -42,7 +42,7 @@ struct SCPPErrorPosition
 typedef CArrayTemplate<SCPPErrorPosition>	CArrayCPPErrorPositions;
 
 
-//The errors one stage (the preprocessor, tokeniser, parser or 65C64 generator) found in the source, in the order
+//The errors one stage (the preprocessor, tokeniser, parser or a stage after it) found in the source, in the order
 //found.  Each is a "File (line, column): message [token]" line.
 class CCPPErrors
 {
