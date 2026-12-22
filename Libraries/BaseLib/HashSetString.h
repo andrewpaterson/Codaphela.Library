@@ -24,8 +24,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "HashStringBase.h"
 
 
-//A set of text by a hash of it (HASH: SHashOfText, or SHashOfTextIgnoreCase or SHashOfFileName), which keeps its own
-//copy of each (see CHashStringBase): text interned, each an index (FindOrAddIndex) and its text again (GetKey).
+//A hash set of texts, which keeps its own copy of each and numbers them.
 template<class SIZE = SArrayNaturalSize, class HASH = SHashOfText>
 class CHashSetString : public CHashStringBase<CHashSetTemplate<SHashText, HASH, SIZE>, SIZE>
 {

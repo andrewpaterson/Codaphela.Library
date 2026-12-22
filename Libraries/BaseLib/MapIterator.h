@@ -4,6 +4,7 @@
 #include "PrimitiveTypes.h"
 
 
+//A walk over a map's values, whichever kind of map made it.
 class CMapIterator : public CKillable
 {
 public:

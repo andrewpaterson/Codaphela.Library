@@ -5,6 +5,7 @@
 
 
 class CMapBlock;
+//The header of a CMapBlock node: its key and its value follow it in one block.
 struct SMNode
 {
 	size			iKeySize;

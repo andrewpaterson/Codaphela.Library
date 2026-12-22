@@ -23,8 +23,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "HashOf.h"
 
 
-//A key that is text kept somewhere else: the map keeps only where it is, so the text must last as long as the map.
-//It needn't be NULL terminated.
+//A hash map key that is text kept somewhere else: a pointer and a length.
 struct SHashText
 {
 	const char*		sz;
@@ -44,8 +43,7 @@ struct SHashOfText
 };
 
 
-//How SHashOfFoldedText sees a character: SFoldCase sees an ASCII letter in either case as the same (as
-//StringInsensitiveCompare does), SFoldFileName that and either slash as the same.
+//Folds a character for SHashOfFoldedText: ASCII letters in either case alike.
 struct SFoldCase
 {
 	static char Fold(char c)
@@ -55,6 +53,7 @@ struct SFoldCase
 };
 
 
+//Folds a character for SHashOfFoldedText: as SFoldCase, and either slash alike.
 struct SFoldFileName
 {
 	static char Fold(char c)
@@ -64,7 +63,7 @@ struct SFoldFileName
 };
 
 
-//SHashText's HASH with each character seen as FOLD folds it: texts are equal when their folded characters are.
+//SHashText's HASH with each character folded by FOLD before it is used.
 template<class FOLD>
 struct SHashOfFoldedText
 {

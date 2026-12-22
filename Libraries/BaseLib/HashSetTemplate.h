@@ -23,7 +23,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "HashMapTemplate.h"
 
 
-//A set of K by a hash of each (HASH: see SHashOf), kept in the order added: CHashMapTemplate with no value.
+//A hash set of K, kept in the order added: CHashMapTemplate with no value.
 template<class K, class HASH = SHashOf<K>, class SIZE = SArrayNaturalSize>
 class CHashSetTemplate
 {

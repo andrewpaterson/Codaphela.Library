@@ -3353,8 +3353,35 @@
     <None Include="FileSystemIterator.md">
       <Filter>Source\File\System</Filter>
     </None>
+    <None Include="HashBlock.md">
+      <Filter>Source\Data\Map\Hash</Filter>
+    </None>
     <None Include="HashFile.md">
       <Filter>Source\File\Chains</Filter>
+    </None>
+    <None Include="HashMapPrimitiveTemplate.md">
+      <Filter>Source\Data\Map\Hash</Filter>
+    </None>
+    <None Include="HashMapString.md">
+      <Filter>Source\Data\Map\Hash</Filter>
+    </None>
+    <None Include="HashMapTemplate.md">
+      <Filter>Source\Data\Map\Hash</Filter>
+    </None>
+    <None Include="HashOf.md">
+      <Filter>Source\Data\Map\Hash</Filter>
+    </None>
+    <None Include="HashSetString.md">
+      <Filter>Source\Data\Map\Hash</Filter>
+    </None>
+    <None Include="HashSetTemplate.md">
+      <Filter>Source\Data\Map\Hash</Filter>
+    </None>
+    <None Include="HashStringBase.md">
+      <Filter>Source\Data\Map\Hash</Filter>
+    </None>
+    <None Include="HashText.md">
+      <Filter>Source\Data\Map\Hash</Filter>
     </None>
     <None Include="IndexedCacheResult.md">
       <Filter>Source\File\Indexed\Cache</Filter>
@@ -3463,6 +3490,24 @@
     </None>
     <None Include="LogToMemory.md">
       <Filter>Source\Error</Filter>
+    </None>
+    <None Include="MapBlock.md">
+      <Filter>Source\Data\Map\Map</Filter>
+    </None>
+    <None Include="MapIntTemplate.md">
+      <Filter>Source\Data\Map\Map\Primitive</Filter>
+    </None>
+    <None Include="MapIterator.md">
+      <Filter>Source\Data\Map</Filter>
+    </None>
+    <None Include="MapNode.md">
+      <Filter>Source\Data\Map\Map</Filter>
+    </None>
+    <None Include="MapStringInt.md">
+      <Filter>Source\Data\Map\Map\String</Filter>
+    </None>
+    <None Include="MapStringTemplate.md">
+      <Filter>Source\Data\Map\Map\String</Filter>
     </None>
     <None Include="MD5.md">
       <Filter>Source\File\MD5</Filter>

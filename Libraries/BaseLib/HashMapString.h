@@ -24,9 +24,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "HashStringBase.h"
 
 
-//A map from text to V by a hash of the text (HASH: SHashOfText, or SHashOfTextIgnoreCase or SHashOfFileName), which
-//keeps its own copy of each key (see CHashStringBase).  Otherwise as CHashMapTemplate: the order added, pointers to
-//values lasting until the next Put or Remove.
+//A hash map from text to a V, which keeps its own copy of each key.
 template<class V, class SIZE = SArrayNaturalSize, class HASH = SHashOfText>
 class CHashMapString : public CHashStringBase<CHashMapTemplate<SHashText, V, HASH, SIZE>, SIZE>
 {

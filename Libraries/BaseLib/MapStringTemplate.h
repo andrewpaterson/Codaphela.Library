@@ -25,8 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "MapStringBlock.h"
 
 
-//A sorted map from text to a D, each value stored in the map.  Not for new code: CHashMapString<D> (Collection
-//Choice).
+//A sorted map from text to a D by value, not for new code (Collection Choice).
 template<class D>
 class CMapStringTemplate : public CMapStringBlock
 {

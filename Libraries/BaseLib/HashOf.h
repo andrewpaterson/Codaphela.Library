@@ -59,12 +59,7 @@ inline uint32 HashBytes(const void* pv, size uiLength)
 }
 
 
-//A hash map's or set's HASH: what a key hashes to, and how two keys are compared.  This, the default, is for a key
-//whose bytes are all it is: an integer, a pointer, an enum, or a struct with no padding (padding isn't cleared, so a
-//struct with any needs a HASH of its own, as does a key that points at what it means, like SHashText).
-//
-//  static uint32       Hash(const K* pKey);
-//  static HashEquals   Equals(void);       //NULL: equal when the bytes are.
+//The default HASH of a hash map or set: for a key whose bytes are all it is.
 template<class K>
 struct SHashOf
 {

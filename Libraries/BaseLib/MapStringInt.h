@@ -25,8 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "MapStringPrimitive.h"
 
 
-//A sorted map from text to int32.  Not for new code: CHashMapString<int32> finds a key without a binary search
-//and allocates no key apart (Collection Choice); kept where the keys are walked in order.
+//A sorted map from text to int32, not for new code (Collection Choice).
 class CMapStringInt : public CMapStringPrimitive<int32>
 {
 };

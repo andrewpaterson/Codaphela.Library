@@ -23,8 +23,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "HashMapTemplate.h"
 
 
-//CHashMapTemplate with its key given by value: an integer, an enum or a pointer (as CMapPrimitiveTemplate is to
-//CMapTemplateTemplate).
+//CHashMapTemplate with its key given by value: an integer, enum or pointer.
 template<class K, class V, class HASH = SHashOf<K>, class SIZE = SArrayNaturalSize>
 class CHashMapPrimitiveTemplate : public CHashMapTemplate<K, V, HASH, SIZE>
 {
@@ -43,12 +42,11 @@ public:
 };
 
 
-//The drop ins for CMapIntTemplate<V> and CMapLongTemplate<V>: int32 and int64 keys.
+//A hash map from an int32 key to a V, in place of CMapIntTemplate.
 template<class V>
 class CHashMapIntTemplate : public CHashMapPrimitiveTemplate<int32, V> {};
 
-//A hash map from an int64 key to a V (CHashMapPrimitiveTemplate): two numbers packed into one key (file << 32 |
-//line) make a key with no text built.
+//A hash map from an int64 key to a V, in place of CMapLongTemplate.
 template<class V>
 class CHashMapLongTemplate : public CHashMapPrimitiveTemplate<int64, V> {};
 

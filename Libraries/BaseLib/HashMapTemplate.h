@@ -25,7 +25,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "HashBlock.h"
 
 
-//Where a hash table entry's key goes: after the hash (a uint32), at its own alignment.
+//Where a hash set entry's key goes: after the hash, at its own alignment.
 template<class K>
 struct SHashSetLayout
 {
@@ -49,7 +49,7 @@ struct SHashSetLayout
 };
 
 
-//And its value: after the key, at its own alignment.
+//Where a hash map entry's key and value go: each after the last, aligned.
 template<class K, class V>
 struct SHashMapLayout
 {
@@ -82,11 +82,7 @@ struct SHashMapLayout
 };
 
 
-//A map from K to V by a hash of the key (HASH: see SHashOf), the entries kept in the order they were added (see
-//CHashBlockBase for what that means after a Remove).  A pointer to a key or a value lasts only until the next Put or
-//Remove: something that must last is kept as a pointer.  A new value is zeroed (and given its virtual function table
-//if it has one); nothing is constructed or destructed otherwise.  SIZE is SArrayNaturalSize (counted in size) or
-//SArrayLargeSize (lsize).
+//A hash map from a K to a V, its entries kept in the order they were added.
 template<class K, class V, class HASH = SHashOf<K>, class SIZE = SArrayNaturalSize>
 class CHashMapTemplate : protected CPostMalloc<V>
 {

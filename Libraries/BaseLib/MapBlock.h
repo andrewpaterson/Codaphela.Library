@@ -8,14 +8,13 @@
 #include "ArrayBlockSorted.h"
 
 
-//Where a walk of a CMapBlock (and the CMap classes over it) has got to, in the keys' order.
+//Where a walk of a CMapBlock, or of a map over it, has got to.
 struct SMapIterator : SArraySortedIterator
 {
 };
 
 
-//The sorted map under the CMap classes: keys and values of any size, each pair a node, the nodes in a sorted
-//array.  A new map is a hash map (Collection Choice).
+//The sorted map under the CMap classes: keys and values of any size.
 class CMapBlock : public CMalloc, public CDataIO
 {
 friend struct SMNode;

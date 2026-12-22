@@ -143,10 +143,15 @@ consistent order; [`CMapUnknownUnknown`] doesn't need one either, and is left as
 | [`CHashSetString`]`<SIZE, HASH>` | text, copied: interning, an index for each | none |
 
 The templates are inline: they hash the key with `HASH::Hash` and pass the hash in, so the hash is inlined and the
-block makes one indirect call, to `HASH::Equals`, only when two hashes match.  [`CHashMapIntTemplate`] and
-[`CHashMapLongTemplate`] are drop-ins for [`CMapIntTemplate`] and [`CMapLongTemplate`].  The text maps keep their
-copies in a [`CMemoryStackExtended`] ([`CHashStringBase`]); a key's text lasts until the map is killed, even after
-the key is removed.
+block makes one indirect call, to `HASH::Equals`, only when two hashes match.
+
+[`CHashMapIntTemplate`] and [`CHashMapLongTemplate`] take the place of [`CMapIntTemplate`] and
+[`CMapLongTemplate`], with the same Put, Get and Remove.  They aren't the same in everything: their Init has no
+overwrite option, a new value is zeroed, a walk is by index in the order added and not in the keys' order, a pointer
+to a value lasts only until the next Put or Remove, and their files are in another format.
+
+The text maps keep their copies in a [`CMemoryStackExtended`] ([`CHashStringBase`]).  A key's text lasts until the
+map is killed or initialised again, even after the key is removed.
 
 A `HASH` says what a key hashes to and how two are compared:
 

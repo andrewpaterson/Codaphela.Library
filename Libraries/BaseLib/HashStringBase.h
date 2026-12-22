@@ -28,10 +28,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 #define HASH_MAP_STRING_CHUNK	2048
 
 
-//What CHashMapString and CHashSetString share: text keys, of which it keeps its own copies (NULL terminated, so GetKey
-//gives a C string).  A key's text lasts until it is killed or re-initialised, even after the key is removed.  Keys
-//needn't be NULL terminated where a length is given.  The order added, as CHashMapTemplate's; an entry's index is its
-//own until something is removed.  MAP is a CHashMapTemplate or CHashSetTemplate keyed by SHashText.
+//What CHashMapString and CHashSetString share: text keys copied into the map.
 template<class MAP, class SIZE>
 class CHashStringBase
 {

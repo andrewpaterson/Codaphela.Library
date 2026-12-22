@@ -25,24 +25,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "HashOf.h"
 
 
-//A hash table of entries of one size, knowing nothing of what is in them but where the key and the value are (see
-//BaseLib's design page Docs/libraries/baselib/collections.md).  Each entry is its hash (a uint32, first), its key and its value.
-//
-//  - The entries are kept in an array in the order they were added: iterating is indexing it from 0 to
-//    NumElements(), and an entry's index is its own until something is removed.
-//  - The table holds only an entry's index + 1 (0 an empty slot), found by linear probing from the hash's low bits.
-//    It is kept at most half full and doubles when it would be fuller; growing uses the hashes kept, so no key is
-//    hashed or read again.
-//  - Removing an entry shifts the table's following slots back (nothing is left behind) and moves the last entry
-//    into its place: the order is the order added until something is removed, and then the last entry's index
-//    changes to the removed one's.
-//  - A pointer to an entry, its key or its value lasts only until the next Put or Remove (the array may move).
-//  - The entries' memory doubles as it fills (no more than MAX_SIZE bytes where size is 16 bits).  When it can't, the
-//    Put fails and the map is as it was.  It is given back by ReInit and Kill, not as entries are removed.
-//
-//The caller hashes (CHashMapTemplate and CHashSetTemplate do, inline) and gives the hash in.  Keys are compared by
-//their bytes unless the block is given a HashEquals, which is called only for an entry whose hash is the same.
-//Counted in size (CHashBlock, holding at most MAX_SIZE bytes of entries on the W65C816) or lsize (CHashLargeBlock).
+//A hash table of entries of one size, kept in the order they were added.
 template<class SIZE>
 class CHashBlockBase : public CMalloc
 {
@@ -110,8 +93,9 @@ extern template class CHashBlockBase<SArrayNaturalSize>;
 extern template class CHashBlockBase<SArrayLargeSize>;
 
 
-//Classes, not typedefs, so that they can be declared ahead.
+//A CHashBlockBase counted in size, as a class that can be declared ahead.
 class CHashBlock : public CHashBlockBase<SArrayNaturalSize> {};
+//A CHashBlockBase counted in lsize, as a class that can be declared ahead.
 class CHashLargeBlock : public CHashBlockBase<SArrayLargeSize> {};
 
 

@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "IntegerHelper.h"
 
 
+//A sorted map from an int key to a D, the keys compared as numbers.
 template<class D>
 class CMapIntTemplate : public CMapPrimitiveTemplate<int, D>
 {
