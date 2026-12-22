@@ -3,6 +3,7 @@
 #include "IndexBlock.h"
 
 
+//CIndexBlock with keys of bytes and values of type D.
 template<class D>
 class CIndexTemplate : public CIndexBlock
 {

@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ArrayTemplateEmbeddedPrimitive.h"
 
 
+//Up to four ints held inside the object, and an array past that.
 class CArrayEmbeddedInt : public CArrayTemplateEmbeddedPrimitive<int, 4>
 {
 public:

@@ -4,6 +4,7 @@
 #include "IndexTree.h"
 
 
+//An iterator over an index tree's keys and their data, for CIndexAccess.
 class CIndexTreeIterator
 {
 protected:

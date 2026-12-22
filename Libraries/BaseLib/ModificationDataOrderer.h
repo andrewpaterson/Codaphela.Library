@@ -5,6 +5,7 @@
 #include "LifeCycle.h"
 
 
+//Orders an index tree's data by when it was last put, newest first.
 class CModificationDataOrderer : public CIndexTreeDataOrderer
 {
 CONSTRUCTABLE(CModificationDataOrderer)

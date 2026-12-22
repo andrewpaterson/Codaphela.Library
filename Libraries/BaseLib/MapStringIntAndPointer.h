@@ -7,6 +7,7 @@
 typedef CMapStringTemplate<SIntAndPointer> __CMapStringIntAndPointer;
 
 
+//A sorted map from text to a pointer and a number saying its type.
 class CMapStringIntAndPointer : public __CMapStringIntAndPointer
 {
 public:

@@ -3524,6 +3524,207 @@
     <None Include="XMLProlog.md">
       <Filter>Source\Text\XML</Filter>
     </None>
+    <None Include="AccessDataOrderer.md">
+      <Filter>Source\Data\Index\DataOrder</Filter>
+    </None>
+    <None Include="ArrayBlockSorted.md">
+      <Filter>Source\Data\Array\Sorted</Filter>
+    </None>
+    <None Include="ArrayChar.md">
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
+    </None>
+    <None Include="ArrayEmbeddedInt.md">
+      <Filter>Source\Data\Array\Embedded</Filter>
+    </None>
+    <None Include="ArrayFloat32.md">
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
+    </None>
+    <None Include="ArrayFloat64.md">
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
+    </None>
+    <None Include="ArrayInt2D.md">
+      <Filter>Source\Data\Array\Basic\Typed</Filter>
+    </None>
+    <None Include="ArrayInt32.md">
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
+    </None>
+    <None Include="ArrayTemplate.md">
+      <Filter>Source\Data\Array\Basic</Filter>
+    </None>
+    <None Include="ArrayTemplateEmbeddedPtr.md">
+      <Filter>Source\Data\Array\Embedded</Filter>
+    </None>
+    <None Include="ArrayUint.md">
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
+    </None>
+    <None Include="ArrayUint16.md">
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
+    </None>
+    <None Include="BaseLinkedListBlock.md">
+      <Filter>Source\Data\LinkedList</Filter>
+    </None>
+    <None Include="CreationDataOrderer.md">
+      <Filter>Source\Data\Index\DataOrder</Filter>
+    </None>
+    <None Include="DataOrderers.md">
+      <Filter>Source\Data\Index\DataOrder</Filter>
+    </None>
+    <None Include="IndexAccess.md">
+      <Filter>Source\Data\Map\Access</Filter>
+    </None>
+    <None Include="IndexBlock.md">
+      <Filter>Source\Data\Map\Index</Filter>
+    </None>
+    <None Include="IndexMapAccess.md">
+      <Filter>Source\Data\Index\Access</Filter>
+    </None>
+    <None Include="IndexMapIterator.md">
+      <Filter>Source\Data\Index\Iterator</Filter>
+    </None>
+    <None Include="IndexPrimitiveBlock.md">
+      <Filter>Source\Data\Map\Index\Primitive</Filter>
+    </None>
+    <None Include="IndexPrimitiveTemplate.md">
+      <Filter>Source\Data\Map\Index\Primitive</Filter>
+    </None>
+    <None Include="IndexPtr.md">
+      <Filter>Source\Data\Map\Index</Filter>
+    </None>
+    <None Include="IndexStringBlock.md">
+      <Filter>Source\Data\Map\Index\String</Filter>
+    </None>
+    <None Include="IndexStringInt.md">
+      <Filter>Source\Data\Map\Index\String</Filter>
+    </None>
+    <None Include="IndexStringPrimitive.md">
+      <Filter>Source\Data\Map\Index\String</Filter>
+    </None>
+    <None Include="IndexStringTemplate.md">
+      <Filter>Source\Data\Map\Index\String</Filter>
+    </None>
+    <None Include="IndexTemplate.md">
+      <Filter>Source\Data\Map\Index</Filter>
+    </None>
+    <None Include="IndexTemplateTemplate.md">
+      <Filter>Source\Data\Map\Index</Filter>
+    </None>
+    <None Include="IndexTreeConfig.md">
+      <Filter>Source\Data\Index\Config</Filter>
+    </None>
+    <None Include="IndexTreeDataNode.md">
+      <Filter>Source\Data\Index\Node</Filter>
+    </None>
+    <None Include="IndexTreeIterator.md">
+      <Filter>Source\Data\Index\Iterator</Filter>
+    </None>
+    <None Include="IndexTreeMemoryAccess.md">
+      <Filter>Source\Data\Index\Access</Filter>
+    </None>
+    <None Include="IndexTreeMemoryConfig.md">
+      <Filter>Source\Data\Index\Config</Filter>
+    </None>
+    <None Include="IndexTreeMemoryIterator.md">
+      <Filter>Source\Data\Index\Iterator</Filter>
+    </None>
+    <None Include="IndexTreeNodeDebug.md">
+      <Filter>Source\Data\Index\Node</Filter>
+    </None>
+    <None Include="IndexTreeNodeMemory.md">
+      <Filter>Source\Data\Index\Node</Filter>
+    </None>
+    <None Include="LinkedList.md">
+      <Filter>Source\Data\LinkedList</Filter>
+    </None>
+    <None Include="LinkedListBlock.md">
+      <Filter>Source\Data\LinkedList</Filter>
+    </None>
+    <None Include="LinkedListBlockAligned.md">
+      <Filter>Source\Data\LinkedList</Filter>
+    </None>
+    <None Include="LinkedListTemplate.md">
+      <Filter>Source\Data\LinkedList</Filter>
+    </None>
+    <None Include="ListBlock.md">
+      <Filter>Source\Data\List</Filter>
+    </None>
+    <None Include="ListCharsMinimal.md">
+      <Filter>Source\Data\List\Minimal\Typed</Filter>
+    </None>
+    <None Include="ListTemplate.md">
+      <Filter>Source\Data\List</Filter>
+    </None>
+    <None Include="ListVariable.md">
+      <Filter>Source\Data\List</Filter>
+    </None>
+    <None Include="MapAccess.md">
+      <Filter>Source\Data\Map\Access</Filter>
+    </None>
+    <None Include="MapIndexAccess.md">
+      <Filter>Source\Data\Map\Map\Access</Filter>
+    </None>
+    <None Include="MapIntInt.md">
+      <Filter>Source\Data\Map\Map\Primitive</Filter>
+    </None>
+    <None Include="MapIntString.md">
+      <Filter>Source\Data\Map\Map\Primitive</Filter>
+    </None>
+    <None Include="MapLongLong.md">
+      <Filter>Source\Data\Map\Map\Primitive</Filter>
+    </None>
+    <None Include="MapLongTemplate.md">
+      <Filter>Source\Data\Map\Map\Primitive</Filter>
+    </None>
+    <None Include="MapMapAccess.md">
+      <Filter>Source\Data\Map\Map\Access</Filter>
+    </None>
+    <None Include="MapMapIterator.md">
+      <Filter>Source\Data\Map\Map</Filter>
+    </None>
+    <None Include="MapPrimitiveTemplate.md">
+      <Filter>Source\Data\Map\Map\Primitive</Filter>
+    </None>
+    <None Include="MapPtrPtr.md">
+      <Filter>Source\Data\Map\Map</Filter>
+    </None>
+    <None Include="MapStringBlock.md">
+      <Filter>Source\Data\Map\Map\String</Filter>
+    </None>
+    <None Include="MapStringIntAndPointer.md">
+      <Filter>Source\Data\Map\Map\String</Filter>
+    </None>
+    <None Include="MapStringPrimitive.md">
+      <Filter>Source\Data\Map\Map\String</Filter>
+    </None>
+    <None Include="MapStringString.md">
+      <Filter>Source\Data\Map\Map\String</Filter>
+    </None>
+    <None Include="MapTemplateTemplate.md">
+      <Filter>Source\Data\Map\Map</Filter>
+    </None>
+    <None Include="ModificationDataOrderer.md">
+      <Filter>Source\Data\Index\DataOrder</Filter>
+    </None>
+    <None Include="RedBlackTree.md">
+      <Filter>Source\Data\Tree</Filter>
+    </None>
+    <None Include="SafeArrayBlock.md">
+      <Filter>Source\Data\Array\Basic</Filter>
+    </None>
+    <None Include="SafeLinkedListBlock.md">
+      <Filter>Source\Data\LinkedList</Filter>
+    </None>
+    <None Include="SetBlock.md">
+      <Filter>Source\Data\Set</Filter>
+    </None>
+    <None Include="SetString.md">
+      <Filter>Source\Data\Set\String</Filter>
+    </None>
+    <None Include="SetTemplate.md">
+      <Filter>Source\Data\Set</Filter>
+    </None>
+    <None Include="TreeBlock.md">
+      <Filter>Source\Data\Tree</Filter>
+    </None>
     <None Include="Docs\libraries\baselib\index.md">
       <Filter>Docs\libraries\baselib</Filter>
     </None>

@@ -4,6 +4,7 @@
 #include "LinkedList.h"
 
 
+//The head of an index tree node's data: its size and its place in the order.
 class CIndexTreeDataNode
 {
 protected:

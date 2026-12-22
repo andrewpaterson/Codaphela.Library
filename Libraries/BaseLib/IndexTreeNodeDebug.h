@@ -4,6 +4,7 @@
 #include "IndexTreeNode.h"
 
 
+//Text of a bad node and its key, for the errors an index tree's checks log.
 class CIndexTreeNodeDebug
 {
 protected:

@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "MapStringTemplate.h"
 
 
+//A sorted map from text to text, both copied into the map.
 class CMapStringString : public CMapStringBlock
 {
 public:

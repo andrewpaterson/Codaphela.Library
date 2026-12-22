@@ -3,6 +3,7 @@
 #include "IndexStringPrimitive.h"
 
 
+//CIndexBlock with keys of text and int values.
 class CIndexStringInt : public CIndexStringPrimitive<int>
 {
 };

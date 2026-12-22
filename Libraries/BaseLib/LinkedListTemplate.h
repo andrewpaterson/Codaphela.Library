@@ -27,6 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "SystemAllocator.h"
 
 
+//A linked list of Ms, each allocated apart, that stay where they are.
 template<class M>
 class CLinkedListTemplate : public CBaseLinkedListBlock, public CPostMalloc<M>
 {

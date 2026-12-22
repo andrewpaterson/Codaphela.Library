@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "TreeTemplate.h"
 
 
+//The header before a CTreeBlock node's data: its size and the tree links.
 struct STUNode
 {
 	size	iSize;
@@ -33,6 +34,7 @@ struct STUNode
 
 
 typedef CTreeTemplate<void> __CTreeBlock;
+//A tree of parents and children whose nodes each hold data of their own size.
 class CTreeBlock : public __CTreeBlock
 {
 public:

@@ -4,6 +4,7 @@
 #include "Mutex.h"
 
 
+//A CLinkedListBlock that locks a mutex around each call.
 class CSafeLinkedListBlock
 {
 private:

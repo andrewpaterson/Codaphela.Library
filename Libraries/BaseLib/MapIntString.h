@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "DataMemory.h"
 
 
+//A sorted map from int to text, each text copied into the map's own memory.
 class CMapIntString : public CMapIntTemplate<char*>
 {
 protected:

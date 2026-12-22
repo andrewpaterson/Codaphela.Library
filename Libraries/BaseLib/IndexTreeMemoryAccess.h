@@ -4,6 +4,7 @@
 #include "IndexAccess.h"
 #include "IndexTreeIterator.h"
 
+//The typed keys and values of CIndexAccess over a CIndexTreeMemory.
 class CIndexTreeMemoryAccess : public CIndexAccess
 {
 private:

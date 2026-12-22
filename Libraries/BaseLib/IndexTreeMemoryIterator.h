@@ -7,6 +7,7 @@
 #define INDEX_TREE_MEMORY_ITERATOR_TYPE 0x46782234
 
 
+//An iterator over a CIndexTreeMemory's keys and their data, for CIndexAccess.
 class CIndexTreeMemoryIterator : public CIndexTreeIterator
 {
 protected:

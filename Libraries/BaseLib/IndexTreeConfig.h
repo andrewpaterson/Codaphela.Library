@@ -5,6 +5,7 @@
 #include "AccessDataOrderer.h"
 
 
+//An index tree's settings: its mallocator, key order, sizes and data orderer.
 class CIndexTreeConfig
 {
 protected:

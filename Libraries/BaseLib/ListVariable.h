@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "DataMemory.h"
 
 
+//Where a CListVariable element is and how many bytes it has.
 struct SPointerAndSize
 {
 	void*	pvData;
@@ -35,8 +36,7 @@ struct SPointerAndSize
 typedef CArrayTemplate<SPointerAndSize> CArrayTypedPointerAndSize;
 
 
-//Remember this class is an *ordered* array.  mcArray is an array of pointers into the freelists.  This is *not* a general memory manager.
-//mcArray is the intended method of access into the array, not mcFreeLists.
+//Elements of different sizes in order, each allocated apart, found by index.
 class CListVariable
 {
 private:

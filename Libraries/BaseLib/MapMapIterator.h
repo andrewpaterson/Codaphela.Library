@@ -4,6 +4,7 @@
 #include "MapIterator.h"
 
 
+//The CMapIterator a CMapMapAccess makes: walks a CMapBlock's keys and values.
 class CMapMapIterator : public CMapIterator
 {
 protected:

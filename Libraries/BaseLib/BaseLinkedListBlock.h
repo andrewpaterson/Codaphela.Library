@@ -34,6 +34,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define LINKED_LIST_BLOCK_FILE_NODE_SIZE	12	//sizeof(SLLBlockNode)
 
 
+//The count and node size a CLinkedListBlock writes before its elements.
 struct SLinkedListBlockDesc
 {
 	size	iNumElements;
@@ -45,6 +46,7 @@ struct SLinkedListBlockDesc
 };
 
 
+//The header CLinkedListTemplate writes before its elements.
 struct SLinkedListTemplateDesc
 {
 	size	iNumElements;
@@ -57,6 +59,7 @@ struct SLinkedListTemplateDesc
 };
 
 
+//A linked list that allocates each element with its node header in front.
 class CBaseLinkedListBlock : public CMalloc
 {
 protected:

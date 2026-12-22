@@ -31,6 +31,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define RED_BLACK_BLACK		1
 
 
+//A node of a CRedBlackTree: its links and colour, its element just after it.
 struct SRedBlackNode
 {
 	SRedBlackNode*	psParent;
@@ -47,6 +48,7 @@ struct SRedBlackNode
 };
 
 
+//Where a walk of a CRedBlackTree is, and the key it stops after.
 struct SRedBlackTreeIterator
 {
 	SRedBlackNode*	psCurrent;  //NULL when there is nothing left.
@@ -54,13 +56,7 @@ struct SRedBlackTreeIterator
 };
 
 
-//A red-black tree of fixed size elements, smallest key first, like Logicim's RedBlackTree.  Each element holds its own
-//key (Logicim's TreeItem.getTreeKey) at miKeyOffset and fCompare compares two keys.  Keys are unique.
-//
-//Elements are copied into the tree and stay at the same address until they are removed; rebalancing relinks nodes
-//rather than moving element data between them.  Removing an element other than the one being iterated doesn't
-//disturb an iteration, and elements added after the current one are iterated if they are in range.  An iteration
-//with an end key keeps a pointer to it, so the key must outlive the iteration.
+//A red-black tree of fixed size elements, smallest key first.
 class CRedBlackTree
 {
 protected:
@@ -120,6 +116,7 @@ protected:
 };
 
 
+//A CRedBlackTree of elements of type M, its calls typed.
 template<class M>
 class CRedBlackTreeTemplate : public CRedBlackTree
 {

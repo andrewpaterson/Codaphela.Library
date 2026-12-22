@@ -4,6 +4,7 @@
 
 
 class CIndexTreeDataOrderer;
+//A node of the index tree in memory: its children and its data.
 class CIndexTreeNodeMemory : public CIndexTreeNode
 {
 public:

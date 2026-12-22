@@ -4,6 +4,7 @@
 #include "MapIterator.h"
 
 
+//The CMapIterator a CIndexMapAccess makes: walks its CIndexBlock in key order.
 class CIndexMapIterator : public CMapIterator
 {
 protected:

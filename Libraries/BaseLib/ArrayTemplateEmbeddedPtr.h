@@ -5,6 +5,7 @@
 #include "ArrayTemplateEmbedded.h"
 
 
+//Pointers to M: up to I held inside the object, and an array past that.
 template<class M, int8 I>
 class CArrayTemplateEmbeddedPtr : public CArrayTemplateEmbedded<M*, I>
 {

@@ -27,6 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "MapBlock.h"
 
 
+//A sorted map from an M to a D, both copied in, each key given by pointer.
 template<class M, class D>
 class CMapTemplateTemplate : public CMapBlock
 {

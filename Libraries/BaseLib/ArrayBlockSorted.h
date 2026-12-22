@@ -9,6 +9,7 @@
 typedef CArrayTemplate<CArrayBlock> CArrayArrayBlock;
 
 
+//Where a walk of a CArrayBlockSorted is: which of its arrays, and where in it.
 struct SArraySortedIterator
 {
 	size	iArrayBlock;
@@ -17,6 +18,7 @@ struct SArraySortedIterator
 
 
 class CChars;
+//A sorted array whose adds go to small sorted holding arrays, merged in later.
 class CArrayBlockSorted : public CMalloc
 {
 protected:

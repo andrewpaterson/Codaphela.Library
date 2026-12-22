@@ -4,8 +4,7 @@
 #include "FreeList.h"
 
 
-//Elements in an CListBlock are always of the same size.  List elements are indexed from the start of the list.
-//Elements in a CListVariable can be different sizes.  List elements are indexed from the start of the list.
+//Elements of one size that stay where they are, found by index.
 class CListBlock
 {
 protected:

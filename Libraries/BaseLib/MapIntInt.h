@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "MapIntTemplate.h"
 
 
+//A sorted map from int to int, Put given the value itself.
 class CMapIntInt : public CMapIntTemplate<int>
 {
 public:

@@ -27,6 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "IntegerHelper.h"
 
 
+//A sorted map from an int64 key to a D, the keys compared as numbers.
 template<class D>
 class CMapLongTemplate : public CMapPrimitiveTemplate<int64, D>
 {

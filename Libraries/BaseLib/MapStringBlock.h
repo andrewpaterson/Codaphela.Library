@@ -29,6 +29,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 
+//The sorted map with text keys under the CMapString classes; values any size.
 class CMapStringBlock : public CMapBlock
 {
 public:

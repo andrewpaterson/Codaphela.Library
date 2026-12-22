@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "MapTemplateTemplate.h"
 
 
+//CMapTemplateTemplate with its key given by value: an integer, enum or pointer.
 template<class M, class D>
 class CMapPrimitiveTemplate : public CMapTemplateTemplate<M , D>
 {

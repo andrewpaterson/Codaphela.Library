@@ -5,6 +5,7 @@
 #include "Constructors.h"
 
 
+//The data orderer classes by name, so an index tree's config can name its own.
 class CDataOrderers
 {
 protected:

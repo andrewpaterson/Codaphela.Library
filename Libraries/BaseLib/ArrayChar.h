@@ -25,8 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ArrayTemplatePrimitive.h"
 
 
-//CArrayChar (characters counted in size, a CArrayTemplatePrimitive<char>) and CArrayLargeChar (counted in lsize, a
-//CArrayLargeTemplatePrimitive<char>) are this, written once: PRIMITIVE is the class each derives from.
+//What CArrayChar and CArrayLargeChar add to their arrays: AddList for char.
 template<class PRIMITIVE>
 class CArrayCharBase : public PRIMITIVE
 {
@@ -40,8 +39,9 @@ extern template class CArrayCharBase<CArrayTemplatePrimitive<char> >;
 extern template class CArrayCharBase<CArrayLargeTemplatePrimitive<char> >;
 
 
-//The names the arrays are known by: a CArrayChar is a CArrayTemplatePrimitive<char>.
+//An array of char counted in size: the characters of a CChars.
 class CArrayChar : public CArrayCharBase<CArrayTemplatePrimitive<char> > {};
+//An array of char counted in lsize: the characters of a CLargeChars.
 class CArrayLargeChar : public CArrayCharBase<CArrayLargeTemplatePrimitive<char> > {};
 
 

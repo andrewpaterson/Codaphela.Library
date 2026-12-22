@@ -3,6 +3,7 @@
 #include "IndexBlock.h"
 
 
+//Meant as CIndexBlock with keys of type M and values of type D; unfinished.
 template<class M, class D>
 class CIndexTemplateTemplate : public CIndexBlock
 {

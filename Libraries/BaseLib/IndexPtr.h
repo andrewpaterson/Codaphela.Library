@@ -3,6 +3,7 @@
 #include "IndexTemplate.h"
 
 
+//CIndexBlock with keys of bytes and pointers as values.
 class CIndexPtr : public CIndexTemplate<void*>
 {
 public:

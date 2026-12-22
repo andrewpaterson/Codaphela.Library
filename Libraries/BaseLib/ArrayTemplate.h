@@ -26,8 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ArrayBlock.h"
 
 
-//CArrayTemplate<M> (an array of M counted in size, a CArrayBlock) and CArrayLargeTemplate<M> (counted in lsize, a
-//CArrayLargeBlock) are this, written once: BLOCK is the class each derives from.
+//An array of M in one block; BLOCK is CArrayBlock or CArrayLargeBlock.
 template<class M, class BLOCK>
 class CArrayTemplateBase : public BLOCK, protected CPostMalloc<M>
 {
@@ -417,8 +416,9 @@ typename BLOCK::Count CArrayTemplateBase<M, BLOCK>::RemoveArrayFromSorted(CArray
 }
 
 
-//The names the arrays are known by: each is the array of its block, so a CArrayTemplate<M> is a CArrayBlock.
+//An array of M counted in size, a CArrayBlock whose elements are M.
 template<class M> class CArrayTemplate : public CArrayTemplateBase<M, CArrayBlock> {};
+//An array of M counted in lsize, to pass 64KB where size is 16 bits.
 template<class M> class CArrayLargeTemplate : public CArrayTemplateBase<M, CArrayLargeBlock> {};
 
 

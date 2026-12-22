@@ -4,6 +4,7 @@
 #include "LifeCycle.h"
 
 
+//Orders an index tree's data by use: each put, get or key check moves it first.
 class CAccessDataOrderer : public CIndexTreeDataOrderer
 {
 CONSTRUCTABLE(CAccessDataOrderer)

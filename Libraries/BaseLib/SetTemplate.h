@@ -27,6 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "SetBlock.h"
 
 
+//A sorted set of elements of type M, its calls typed.
 template<class M>
 class CSetTemplate : public CSetBlock
 {

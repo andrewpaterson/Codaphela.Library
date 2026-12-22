@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ArrayTemplatePrimitive.h"
 
 
+//An array of uint numbers, with a Dump and FindUnusedInSorted.
 class CArrayUint : public CArrayTemplatePrimitive<uint>
 {
 public:

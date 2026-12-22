@@ -3,6 +3,7 @@
 #include "IndexTreeConfig.h"
 
 
+//The settings of a CIndexTreeMemory, as its file starts with them.
 class CIndexTreeMemoryConfig : public CIndexTreeConfig
 {
 public:

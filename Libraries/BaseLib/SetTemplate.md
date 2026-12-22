@@ -1,0 +1,42 @@
+## [`CSetTemplate`]
+
+A sorted set of elements of type M, its calls typed.  It is a [`CSetBlock`] whose elements are all sizeof(M) bytes:
+each function passes that size to CSetBlock's.  It is initialised, walked, written and killed through CSetBlock's
+functions.  Init with a compare function compares two Ms with it; Init without one compares their bytes, which for an
+M with padding compares the padding too.
+
+Each M is copied with `#!text memcpy` into a node of its own, which the set owns: nothing is called on it when it is
+copied in or freed, so M is a plain struct or number.  Put overwrites by default, replacing the copy that was there.
+
+A walk is in key order only once nothing is held outside the sorted array ([`CSetBlock::Pack`]).  For a set that is
+not walked in order, [`CHashSetTemplate`] is the one to use.  Nothing outside BaseLib's tests uses it (TestSet.cpp,
+a set of ints compared by [`CompareInt`]).
+
+### [`CSetTemplate::Get`]
+
+Finds the element equal to psKey.
+
+- Returns: the copy in the set, or NULL if it isn't there.
+
+### [`CSetTemplate::Put`]
+
+Copies psKey into the set ([`CSetBlock::Put`]).  An overwriting set replaces a copy already there with a new one.
+
+- Returns: the copy in the set; NULL if it is already there in a set that doesn't overwrite.
+
+### [`CSetTemplate::HasKey`]
+
+Whether an element equal to psKey is in the set.
+
+### [`CSetTemplate::Remove`]
+
+Takes the element equal to psKey out of the set and frees its copy.
+
+- Returns: false if it wasn't there.
+
+### [`CSetTemplate::PutInSorted`]
+
+Allocates a node for an M at iIndex of the sorted array, over the pointer there, for the caller to fill through
+ppsKey ([`CSetBlock::PutInSorted`]).  The node replaced isn't freed and the order isn't checked.
+
+- Returns: false if iIndex is past the end of the sorted array.

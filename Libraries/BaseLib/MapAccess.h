@@ -7,6 +7,7 @@
 class CMapIterator;
 
 
+//Typed keys and values over a map, PutIntInt and the rest; values not copied.
 class CMapAccess : public CKillable
 {
 public:

@@ -8,11 +8,13 @@
 #include "ArrayBlockSorted.h"
 
 
+//Where a walk of a CSetBlock is: which of its arrays, and the index in it.
 struct SSetBlockIterator : SArraySortedIterator
 {
 };
 
 
+//A sorted set of elements of any size, each copied into a node of its own.
 class CSetBlock : public CMalloc, public CDataIO
 {
 friend struct SSNode;

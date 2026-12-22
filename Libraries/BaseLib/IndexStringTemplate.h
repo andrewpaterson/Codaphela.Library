@@ -3,6 +3,7 @@
 #include "IndexStringBlock.h"
 
 
+//CIndexBlock with keys of text and values of type D.
 template<class D>
 class CIndexStringTemplate : public CIndexStringBlock
 {

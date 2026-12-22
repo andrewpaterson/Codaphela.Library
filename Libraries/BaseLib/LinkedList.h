@@ -4,6 +4,7 @@
 #include "DataCompare.h"
 
 
+//The two links a node of a CLinkedList starts with.
 struct SLLNode
 {
 	SLLNode*	psNext;
@@ -11,7 +12,7 @@ struct SLLNode
 };
 
 
-//This is not the class you're looking for.  You want CLinkedListBlock.
+//A doubly linked list of nodes its caller allocates; it allocates nothing.
 class CLinkedList
 {
 protected:

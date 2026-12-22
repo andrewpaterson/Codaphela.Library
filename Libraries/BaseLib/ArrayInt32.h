@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ArrayTemplatePrimitive.h"
 
 
+//An array of int32 numbers, with a Dump.
 class CArrayInt32 : public CArrayTemplatePrimitive<int32>
 {
 public:

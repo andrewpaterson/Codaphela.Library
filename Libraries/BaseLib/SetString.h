@@ -30,6 +30,7 @@ class CChars;
 class CFileReader;
 
 
+//A sorted set of strings, compared with or without regard to case.
 class CSetString : public CSetBlock
 {
 public:

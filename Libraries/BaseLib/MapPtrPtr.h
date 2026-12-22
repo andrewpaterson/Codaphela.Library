@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "MapTemplateTemplate.h"
 
 
+//A sorted map from pointer to pointer, ordered by address unless Init says.
 class CMapPtrPtr : public CMapTemplateTemplate<void*, void*>
 {
 public:

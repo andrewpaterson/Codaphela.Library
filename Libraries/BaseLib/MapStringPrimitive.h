@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "MapStringTemplate.h"
 
 
+//A sorted map from text to a value compared with ==, Get returning a copy.
 template<class D>
 class CMapStringPrimitive : public CMapStringTemplate<D>
 {

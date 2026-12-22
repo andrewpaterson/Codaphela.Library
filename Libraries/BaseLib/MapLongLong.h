@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "MapLongTemplate.h"
 
 
+//A sorted map from int64 to int64, Put given the value itself.
 class CMapLongLong : public CMapLongTemplate<int64>
 {
 public:

@@ -5,6 +5,7 @@
 #include "IndexTreeIterator.h"
 
 
+//Typed keys and values over an index, PutIntInt and the rest; values copied.
 class CIndexAccess
 {
 public:

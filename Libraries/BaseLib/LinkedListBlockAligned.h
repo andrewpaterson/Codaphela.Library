@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "LinkedListBlock.h"
 
 
+//Where an aligned element's allocation starts, and how it was aligned.
 struct SAlignedData
 {
 	lsize	uiSize;
@@ -34,6 +35,7 @@ struct SAlignedData
 };
 
 
+//An aligned element's size and alignment as CLinkedListBlockAligned writes it.
 struct SAlignedDataDesc
 {
 	lsize	uiSize;
@@ -46,7 +48,7 @@ struct SAlignedDataDesc
 };
 
 
-//Remember there is still space above this node which pvAlloc points to.
+//A CLinkedListBlockAligned element's header: how it was aligned, then its link.
 struct SLLAlignedNode
 {
 	SAlignedData	sAligned;
@@ -54,6 +56,7 @@ struct SLLAlignedNode
 };
 
 
+//A linked list of elements each allocated apart at a given alignment.
 class CLinkedListBlockAligned : public CBaseLinkedListBlock
 {
 public:

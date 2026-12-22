@@ -4,6 +4,7 @@
 
 
 class CMapBlock;
+//The typed keys and values of CIndexAccess over a CMapBlock.
 class CMapIndexAccess : public CIndexAccess
 {
 protected:

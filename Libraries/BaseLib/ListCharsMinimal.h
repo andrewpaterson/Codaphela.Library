@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 typedef CListTemplateMinimal<char> __CListCharsMinimal;
+//A fixed number of strings packed into one block the caller allocates.
 template class CListTemplateMinimal<char>;
 class CListCharsMinimal : public __CListCharsMinimal
 {

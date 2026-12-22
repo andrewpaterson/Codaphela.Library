@@ -25,12 +25,14 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "BaseLinkedListBlock.h"
 
 
+//A CLinkedListBlock element's header: its links and its size.
 struct SLLBlockNode : public SLLNode
 {
 	lsize	uiSize;
 };
 
 
+//A linked list of elements of any size, each allocated apart.
 class CLinkedListBlock : public CBaseLinkedListBlock
 {
 public:

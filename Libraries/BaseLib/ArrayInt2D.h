@@ -25,7 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ArrayInt.h"
 
 
-//Make this inherit from CArrayTemplate2D<int>... After writing CArrayTemplate2D of course.
+//A grid of ints, row after row in one array; rows and columns can be inserted.
 class CArrayInt2D
 {
 public:

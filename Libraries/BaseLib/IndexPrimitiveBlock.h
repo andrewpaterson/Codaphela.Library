@@ -3,6 +3,7 @@
 #include "IndexBlock.h"
 
 
+//CIndexBlock with keys of type M, each key's value a block of any size.
 template<class M>
 class CIndexPrimitiveBlock : public CIndexBlock
 {

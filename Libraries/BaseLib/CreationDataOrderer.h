@@ -5,6 +5,7 @@
 #include "LifeCycle.h"
 
 
+//Orders an index tree's data by when its key got data, newest first.
 class CCreationDataOrderer : public CIndexTreeDataOrderer
 {
 CONSTRUCTABLE(CCreationDataOrderer)

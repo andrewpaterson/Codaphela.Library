@@ -5,6 +5,7 @@
 
 
 class CIndexBlock;
+//A CMapAccess over a CIndexBlock.
 class CIndexMapAccess : public CMapAccess
 {
 protected:

@@ -5,6 +5,7 @@
 #include "Mutex.h"
 
 
+//A CArrayBlock any thread may use: each call that changes it takes a mutex.
 class CSafeArrayBlock
 {
 private:

@@ -3,6 +3,7 @@
 #include "IndexBlock.h"
 
 
+//CIndexBlock with keys of text and values of any size.
 class CIndexStringBlock : public CIndexBlock
 {
 public:

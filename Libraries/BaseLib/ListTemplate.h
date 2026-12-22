@@ -4,6 +4,7 @@
 #include "ListBlock.h"
 
 
+//CListBlock typed: Ms that stay where they are, found by index.
 template<class M>
 class CListTemplate : public CListBlock, protected CPostMalloc<M>
 {

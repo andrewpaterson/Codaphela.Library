@@ -5,6 +5,7 @@
 #include "IndexTreeMemory.h"
 
 
+//What CIndexBlock's trie keeps for a key: its value's block and its size.
 struct SIndexBlockNode
 {
 	void*	pvData;
@@ -12,6 +13,7 @@ struct SIndexBlockNode
 };
 
 
+//A trie from keys of bytes to values of any size, each in a block of its own.
 class CIndexBlock : public CDataIO, public CIndexTreeDataSize, public CDataFree
 {
 friend class CIndexBlockDataFree;

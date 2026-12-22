@@ -4,6 +4,7 @@
 #include "IndexStringTemplate.h"
 
 
+//CIndexBlock with keys of text and values of type D, returned by value.
 template<class D>
 class CIndexStringPrimitive : public CIndexStringTemplate<D>
 {

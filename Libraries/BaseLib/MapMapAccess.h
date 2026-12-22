@@ -5,6 +5,7 @@
 
 
 class CMapBlock;
+//The typed keys and values of CMapAccess over a CMapBlock.
 class CMapMapAccess : public CMapAccess
 {
 protected:
