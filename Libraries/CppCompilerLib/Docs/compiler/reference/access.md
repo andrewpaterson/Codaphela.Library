@@ -116,7 +116,10 @@ refuses both ([where the compiler differs](#where-the-compiler-differs)).
 
 <!-- tests AccessPublicBase AccessProtectedBaseRefused AccessPrivateBaseRefused
 AccessPrivateBaseInside AccessStructBasePublic AccessClassBasePrivateRefused
-AccessPrivateBaseFromGrandchildRefused PrivateBaseMember PrivateFromDerived -->
+AccessPrivateBaseFromGrandchildRefused PrivateBaseMember PrivateFromDerived
+AccessPrivateBaseMembersRefused AccessPrivateBaseStaticRefused AccessPrivateBaseTypeRefused
+AccessPrivateBaseEnumeratorRefused AccessBaseMembersByDerivedName
+AccessProtectedThroughDerivedByFriend -->
 
 A base is written `public`, `protected` or `private`, and its members are members of the derived
 class with no more access than the base gives ([class.access.base] p1):
@@ -148,16 +151,24 @@ the naming class, it is public; or private, and the use is in a member or friend
 protected, and the use is in a member or friend of that class or of a class derived from it; or if
 the naming class has a base that is accessible there in which the member may be named.
 
-The compiler checks fields and member functions this way, through every base.  Types, static data
-members and enumerators that a class has from a base are checked as members of the class that
-declares them, ignoring the bases between: with `class D : private B`, `D::T` of `B`'s public type,
-`D::s` of its public static member and `D::K` of its enumerator are taken outside `D`, and a class
-derived from `D` names `s` alone.  C++14 refuses them ([class.access.base] p3).  Through an object,
-`d.s`, the static member is refused as C++14 refuses it.
+The compiler checks every member this way, through every base
+([`CCPPAccess::IsAccessible`]).  For a type, a static data member or an enumerator named
+`D::T`, the naming class is the one before `::` ([`CCPPBinder::NamingClass`]): with
+`class D : private B`, `D::s` of `B`'s public static member is refused outside `D`
+`#!case AccessPrivateBaseStaticRefused`, and so are `D::T` of its type
+`#!case AccessPrivateBaseTypeRefused` and `D::K` of its enumerator
+`#!case AccessPrivateBaseEnumeratorRefused` `#!case AccessPrivateBaseMembersRefused`
+([class.access.base] p3).  `D`'s members and friends name them so, a public base's are named so
+anywhere, and `B::s` names the member as `B`'s `#!case AccessBaseMembersByDerivedName`.  A friend
+of a class reaches what the class has from a protected base two levels up, through an object and
+by the class's name `#!case AccessProtectedThroughDerivedByFriend`.  A name alone, `s` in a class
+derived from `D`, is still checked as a member of the class that declares it, so it is taken where
+C++14 refuses it.
 
 ### Converting to a base
 
-<!-- tests AccessInaccessibleBaseConversionRefused AccessBaseConversionInside
+<!-- tests AccessProtectedBaseFriendOfDerived AccessProtectedBaseFriendOfUnrelatedRefused
+AccessInaccessibleBaseConversionRefused AccessBaseConversionInside
 AccessPrivateBaseReferenceRefused AccessPrivateBaseStaticCastRefused
 AccessPrivateBaseMemberPointerRefused AccessCastNotationInaccessibleBase
 AccessDynamicCastPrivateBaseNull PrivateBaseHandlerSkipped -->
@@ -167,7 +178,9 @@ derived class ([class.access.base] p4):
 
 - a public base everywhere;
 - a private or protected base in the derived class's members and friends;
-- a protected base also in the members and friends of classes derived from it;
+- a protected base also in the members and friends of classes derived from it, a friend of a class
+  derived further too `#!case AccessProtectedBaseFriendOfDerived`, and not in a friend of a class
+  that isn't derived from it `#!case AccessProtectedBaseFriendOfUnrelatedRefused`;
 - a base of an accessible base where it is accessible in turn.
 
 A pointer or reference to a class converts to one to a base only where the base is accessible
@@ -284,7 +297,10 @@ make no friend, so their uses are refused.  C++14 makes the class a friend in bo
 
 <!-- tests AccessProtectedThroughDerived AccessProtectedRulesKept AccessProtectedQualifiedAndFriend
 AccessProtectedThroughBaseRefused AccessProtectedThroughSiblingRefused AccessProtectedMemberPointer
-AccessProtectedMemberPointerBaseRefused AccessProtectedExampleKept -->
+AccessProtectedMemberPointerBaseRefused AccessProtectedExampleKept
+AccessProtectedNamedByFriendOfDerived AccessProtectedFriendThroughBaseRefused
+AccessProtectedFriendThroughSiblingRefused
+AccessProtectedFriendOfFurtherDerivedThroughMiddleRefused -->
 
 A class derived from `B` may name `B`'s protected members, but a non-static field or member function
 only through an object of its own class or one derived from it ([class.protected] p1).  The use is
@@ -312,7 +328,14 @@ type or enumerator is named as any protected member, `B::s` in a member of `D`
 constructor is called by `D`'s constructor to make its base `#!case AccessProtectedRulesKept`.
 
 A friend of `D` has `D`'s rights: `p->v` with `p` a `D*` is taken
-`#!case AccessProtectedQualifiedAndFriend`, and through a `B*` or a sibling's pointer refused.  A
+`#!case AccessProtectedQualifiedAndFriend`, and through a `B*`
+`#!case AccessProtectedFriendThroughBaseRefused` or a sibling's pointer
+`#!case AccessProtectedFriendThroughSiblingRefused` refused; a friend of `E`, derived from `D`,
+reaches the field through an `E` and not through a `D`
+`#!case AccessProtectedFriendOfFurtherDerivedThroughMiddleRefused`.  The friend names `B`'s
+protected static members, member functions, types and enumerators as `D::s` and as `B::s`
+`#!case AccessProtectedNamedByFriendOfDerived`: [`CCPPAccess::IsInDerivedFrom`] asks each class
+derived from `B` whether the use is in a member or a friend of it.  A
 `using` declaration in `D` naming the protected member gives it `D`'s access for that part, so
 `using B::Get;` in a `struct` makes `d.Get()` callable anywhere `#!case AccessProtectedRulesKept`.
 
@@ -333,13 +356,11 @@ struct Square : Shape
 };
 ```
 
-The compiler differs in four places ([where the compiler differs](#where-the-compiler-differs)):
+The compiler differs in three places ([where the compiler differs](#where-the-compiler-differs)):
 
 - `&B::F` of a protected member function is taken in `D` (the pointer to a field is checked).
 - `B b;` in a member of `D`, with `B`'s default constructor protected, is taken; C++14 refuses it,
   as the object made is a `B`.
-- A friend function of `D` can't name `B`'s protected static members: `B::j` and `D::j` are refused,
-  where N4140's own example takes both.
 - `&D::v` has the type `int D::*` rather than `int B::*` ([expr.unary.op] p3), so N4140's
   `int B::* p = &D2::i;` is refused, "int D2::* becomes int B::* only by a cast".
 
@@ -419,8 +440,8 @@ access are laid out is left open by [class.mem] p13, and given on [Classes](clas
 
 ## Where the compiler differs
 
-<!-- tests AccessFriendByNameOnlyRefused AccessPrivateBaseMembersRefused
-AccessMemberPointerPrivateRefused AccessPrivateTypeInMemberDefinitions -->
+<!-- tests AccessFriendByNameOnlyRefused AccessMemberPointerPrivateRefused
+AccessPrivateTypeInMemberDefinitions -->
 
 Each has a case giving what C++14 asks, which the compiler doesn't pass yet.
 
@@ -432,7 +453,7 @@ The compiler accepts these, which C++14 refuses:
   ([How the compiler knows a friend](#how-the-compiler-knows-a-friend),
   `#!case AccessFriendByNameOnlyRefused`).
 - A type, static data member or enumerator that a class has from a private or protected base,
-  named through the class ([Base classes](#base-classes), `#!case AccessPrivateBaseMembersRefused`).
+  named alone in a class derived from that class ([Base classes](#base-classes)).
 - The address of a private or protected member function, `&C::F`, and a private conversion
   function used for an implicit conversion ([Names, not entities](#names-not-entities),
   `#!case AccessMemberPointerPrivateRefused`).
@@ -455,13 +476,6 @@ It refuses these, which C++14 takes:
   `#!case AccessPrivateTypeInMemberDefinitions`).
 - The uses a friend `typedef` of a class or a friend template parameter would allow
   ([class.friend] p3).
-- A base's protected static member named by a friend function of the derived class
-  ([class.protected] p1).
-- A protected base reached in a friend of a class derived from the class that has it: with
-  `struct D : protected B` and `struct E : D`, a friend of `E` converting an `E*` to a `B*`
-  ([class.access.base] p4).  [`CCPPAccess::IsInDerivedFrom`] asks only whether the function being
-  written is a member of a derived class.  This is read from the code: no test case compiles it to
-  show the refusal.
 - `int B::* p = &D::v;`, as `&D::v` has the derived class's type ([expr.unary.op] p3).
 
 ## Not supported

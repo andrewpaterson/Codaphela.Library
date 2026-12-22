@@ -347,7 +347,7 @@ bool CCPPAccess::IsAccessible(CCPPClass* pcClass, CCPPSyntaxClassSpecifier* pcDe
 	for (i = 0; i < pcClass->macBases.NumElements(); i++)
 	{
 		psBase = pcClass->macBases.Get(i);
-		bReached = (psBase->eAccess == CPPA_Public) || IsInClass(pcClass->mpcSpecifier, pcNode) || ((psBase->eAccess == CPPA_Protected) && IsInDerivedFrom(pcClass->mpcSpecifier));
+		bReached = (psBase->eAccess == CPPA_Public) || IsInClass(pcClass->mpcSpecifier, pcNode) || ((psBase->eAccess == CPPA_Protected) && IsInDerivedFrom(pcClass->mpcSpecifier, pcNode));
 		if (bReached && IsAccessible(psBase->pcClass, pcDeclaring, iDeclared, pcNode))
 		{
 			return true;
@@ -370,7 +370,7 @@ bool CCPPAccess::IsAllowed(int iAccess, CCPPSyntaxClassSpecifier* pcClass, CCPPS
 	case CPPA_Public:
 		return true;
 	case CPPA_Protected:
-		return IsInClass(pcClass, pcNode) || IsInDerivedFrom(pcClass);
+		return IsInClass(pcClass, pcNode) || IsInDerivedFrom(pcClass, pcNode);
 	case CPPA_Private:
 		return IsInClass(pcClass, pcNode);
 	default:
@@ -602,10 +602,10 @@ bool CCPPAccess::CheckProtectedObject(CCPPSymbol* pcSymbol, CCPPClass* pcObjectC
 // Whether a protected member that isn't static, of pcDeclaring, may be
 // reached through an object of pcNaming at pcNode: in pcDeclaring's own
 // members and friends it may, and in pcNaming's (the object is of their
-// class); in a member of another class derived from pcDeclaring, only
-// through that class or one derived from it.  A constructor or destructor,
-// a static member, a type and an enumerator may be reached through any.
-// [class.protected] 1
+// class); in a member or friend of another class derived from pcDeclaring,
+// only through that class or one derived from it.  A constructor or
+// destructor, a static member, a type and an enumerator may be reached
+// through any.  [class.protected] 1
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPAccess::IsThroughDerived(CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpecifier* pcDeclaring, CCPPClass* pcNaming, CCPPSyntax* pcNode)
@@ -616,6 +616,11 @@ bool CCPPAccess::IsThroughDerived(CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpec
 	CCPPSyntax*					pcParent;
 	CCPPSyntaxDeclSpecifiers*	pcSpecifiers;
 	CCPPFunction*				pcFunction;
+	CArrayCPPClasses*			papcClasses;
+	CCPPClass*					pcDerived;
+	CCPPClass*					pcIn;
+	size						i;
+	bool						bFriend;
 
 	if (pcDeclaration && (pcDeclaration->GetKind() == CPPS_InitDeclarator))
 	{
@@ -651,26 +656,62 @@ bool CCPPAccess::IsThroughDerived(CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpec
 		return true;
 	}
 	pcFunction = mpcUnit->GetClosures()->OuterFunction();
-	if (!pcFunction || !pcFunction->mpcClass || !pcFunction->mpcClass->mpcSpecifier)
+	pcIn = (pcFunction && pcFunction->mpcClass && pcFunction->mpcClass->mpcSpecifier) ? pcFunction->mpcClass : NULL;
+	if (pcIn && ((pcNaming == pcIn) || HasBase(pcNaming, pcIn->mpcSpecifier)))
 	{
 		return true;
 	}
-	return (pcNaming == pcFunction->mpcClass) || HasBase(pcNaming, pcFunction->mpcClass->mpcSpecifier);
+
+	//In a friend of a class derived from pcDeclaring, through that class or one derived from it.
+	bFriend = false;
+	papcClasses = mpcUnit->GetClasses()->GetClassList();
+	for (i = 0; i < papcClasses->NumElements(); i++)
+	{
+		pcDerived = papcClasses->GetPtr(i);
+		if ((pcDerived != pcIn) && pcDerived->mpcSpecifier && HasBase(pcDerived, pcDeclaring) && IsInFriendOf(pcDerived->mpcSpecifier, pcNode))
+		{
+			if ((pcNaming == pcDerived) || HasBase(pcNaming, pcDerived->mpcSpecifier))
+			{
+				return true;
+			}
+			bFriend = true;
+		}
+	}
+	return !pcIn && !bFriend;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the function being written is a member of a class derived from
-// the class: its members may name the class's protected ones.
+// Whether pcNode is in a member or a friend of a class derived from the
+// class: they may name the class's protected members.  The function being
+// written is most often such a class's member; if not, each class of the
+// unit derived from the class is asked whether pcNode is in a member or a
+// friend of it.  [class.access.base] 5
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPAccess::IsInDerivedFrom(CCPPSyntaxClassSpecifier* pcClass)
+bool CCPPAccess::IsInDerivedFrom(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode)
 {
-	CCPPFunction*	pcFunction;
+	CCPPFunction*		pcFunction;
+	CArrayCPPClasses*	papcClasses;
+	CCPPClass*			pcDerived;
+	size				i;
 
 	pcFunction = mpcUnit->GetClosures()->OuterFunction();
-	return pcFunction && pcFunction->mpcClass && HasBase(pcFunction->mpcClass, pcClass);
+	if (pcFunction && pcFunction->mpcClass && HasBase(pcFunction->mpcClass, pcClass))
+	{
+		return true;
+	}
+	papcClasses = mpcUnit->GetClasses()->GetClassList();
+	for (i = 0; i < papcClasses->NumElements(); i++)
+	{
+		pcDerived = papcClasses->GetPtr(i);
+		if (pcDerived->mpcSpecifier && HasBase(pcDerived, pcClass) && IsInClass(pcDerived->mpcSpecifier, pcNode))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 

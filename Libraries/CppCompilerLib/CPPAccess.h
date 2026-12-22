@@ -79,7 +79,7 @@ protected:
 	bool	IsInClass(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode);
 	bool	IsInMemberOf(CCPPSymbol* pcClass, CCPPSyntax* pcNode);
 	bool	IsInFriendOf(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode);
-	bool	IsInDerivedFrom(CCPPSyntaxClassSpecifier* pcClass);
+	bool	IsInDerivedFrom(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode);
 	bool	IsFriendFunction(CCPPSyntaxDeclarator* pcDeclarator);
 	bool	HasBase(CCPPClass* pcClass, CCPPSyntaxClassSpecifier* pcBase);
 };

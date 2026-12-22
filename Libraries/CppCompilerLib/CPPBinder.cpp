@@ -1969,7 +1969,7 @@ void CCPPBinder::BindName(CCPPSyntaxIdExpression* pcId, CCPPBoundName* pcBound)
 	ResolveName(pcId, pcBound);
 	if ((pcBound->meWhat != CPPBN_Nothing) && (pcBound->meWhat != CPPBN_FunctionName))
 	{
-		mcAccess.CheckSymbol(pcBound->mpcSymbol, pcBound->mpcClass, pcId);
+		mcAccess.CheckSymbol(pcBound->mpcSymbol, pcBound->mpcClass ? pcBound->mpcClass : NamingClass(pcId->mpcName, pcId), pcId);
 	}
 	if ((pcBound->meWhat != CPPBN_Nothing) && (pcBound->meWhat != CPPBN_FunctionName) && (pcBound->meWhat != CPPBN_Field))
 	{
@@ -2782,12 +2782,49 @@ CCPPFunction* CCPPBinder::FindIntegerConversion(CCPPClass* pcClass, CCPPSyntax* 
 //
 // A type named in a declaration (Class::Nested, or a name alone): if it is
 // a class's member (a nested class or enum, or a typedef) it must be one
-// that may be named there.
+// that may be named there, as a member of the class before :: if there is
+// one.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPBinder::CheckTypeName(CCPPSymbol* pcSymbol, CCPPSyntax* pcNode)
+void CCPPBinder::CheckTypeName(CCPPSymbol* pcSymbol, CCPPSyntaxName* pcName)
 {
-	mcAccess.CheckSymbol(pcSymbol, NULL, pcNode);
+	mcAccess.CheckSymbol(pcSymbol, NamingClass(pcName, pcName), pcName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class a qualified name names its member in, E in E::s: the naming
+// class its access is asked of, so a member or friend of E names what E
+// reaches of its bases' as E::s.  NULL for a name that no class qualifies.
+// [class.access.base] 5
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPClass* CCPPBinder::NamingClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode)
+{
+	CCPPSyntaxNameComponent*	pcQualifier;
+	CCPPClass*					pcClass;
+
+	pcQualifier = (pcName && (pcName->macpComponents.NumElements() >= 2)) ? pcName->GetQualifier() : NULL;
+	if (!pcQualifier || !pcQualifier->mpcSymbol)
+	{
+		return NULL;
+	}
+	switch (pcQualifier->mpcSymbol->meKind)
+	{
+	case CPPSK_Class:
+	case CPPSK_ClassTemplate:
+	case CPPSK_Typedef:
+	case CPPSK_TypeParameter:
+	case CPPSK_TemplateTemplateParameter:
+		break;
+	default:
+		return NULL;
+	}
+	mpcDiagnostics->BeginSilent();
+	pcClass = mcNames.NameQualifierClass(pcName, pcNode);
+	mpcDiagnostics->EndSilent();
+	return pcClass;
 }
 
 

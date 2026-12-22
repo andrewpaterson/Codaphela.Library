@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B13, B17, B19-B23, B25, B26, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B14-B16, B18, B24, B27 and B28 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B14-B16, B18, B24, B27 and B28 (I asked 2026-12-22: "Build all the B items, commit as you go")
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B13, B17-B23, B25, B26, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B14-B16, B24, B27 and B28 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B14-B16, B24, B27 and B28 (I asked 2026-12-22: "Build all the B items, commit as you go")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -709,8 +709,9 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       All ask one question now, CCPPClass::IsUnitClass, with SCPP65Type::IsUnitType and
       CCPPTemplateArguments::HasUnitArgument beside it; IsUnnamed is left to the names.  The case is
       TestCPPBasicUnnamedNamespaceAcrossUnits (TestCppCompiler65Lib, both processors).
-  18. Not built (added 2026-12-20; I asked: "Everything that is a compiler issue, add it to the compliance plan",
-      found checking access.md's long paragraphs): a protected base is reached from the members and friends of the
+  18. Built 2026-12-22 (added 2026-12-20; I asked: "Everything that is a compiler issue, add it to the compliance
+      plan", found checking access.md's long paragraphs; I asked 2026-12-22: "Build all the B items, commit as you
+      go"): a protected base is reached from the members and friends of the
       classes derived from it ([class.access.base] p4), but CCPPAccess::IsInDerivedFrom asks only whether the
       function being written is a member of a derived class.  So a friend of a further-derived class is refused the
       conversion to the base and the base's members; a friend of the class itself passes (IsInClass asks
@@ -729,6 +730,23 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            a protected member through the derived class.
         c. access.md's "It refuses these" item taken out (added 2026-12-20, as read in the code).
         d. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+      Built: compiled, the program above was taken and gave 21: the conversion to the base goes by
+      CCPPAccess::CheckBase, which asks the friends of each class on the way.  What was refused was beside it: a
+      friend of a derived class naming the base's protected static member, member function, type or enumerator, as
+      E::s and as B::s (g++ takes both; access.md had it under "It refuses these" too).  Two causes.  A qualified
+      name of a static member, type or enumerator was checked as a member of the class that declares it, never of
+      the class before :: (CCPPBinder::NamingClass gives that now); and IsInDerivedFrom asked only whether the
+      function being written is a member of a derived class (it asks each class of the unit derived from the class
+      whether the use is in a member or a friend of it).  With that a friend could reach a protected field through
+      an object of the base or of a sibling, so IsThroughDerived asks the same of a friend as of a member
+      ([class.protected] p1).  Wider than the item, and a new refusal: with class D : private B, D::s, D::T and D::K
+      of B's public members are refused outside D, as C++14 and g++ refuse them (accepted before:
+      AccessPrivateBaseMembersRefused is done now, on both processors and in the checker).  Cases, g++ checked, in
+      Clause11u: AccessProtectedBaseFriendOfDerived (the item's program), AccessProtectedBaseFriendOfUnrelatedRefused,
+      AccessProtectedThroughDerivedByFriend, AccessProtectedNamedByFriendOfDerived,
+      AccessProtectedFriendThroughBaseRefused, AccessProtectedFriendThroughSiblingRefused,
+      AccessProtectedFriendOfFurtherDerivedThroughMiddleRefused, AccessPrivateBaseStaticRefused,
+      AccessPrivateBaseTypeRefused, AccessPrivateBaseEnumeratorRefused and AccessBaseMembersByDerivedName.
   19. Built 2026-12-22 (added 2026-12-22, the user's standing rule that a compiler issue goes here; found by the
       2026-12-21 sweep, whose 65 suites failed to compile StandardLib's FullClassName.h; I asked: "Build all the B
       items, commit as you go"): in the out-of-class definition of a
