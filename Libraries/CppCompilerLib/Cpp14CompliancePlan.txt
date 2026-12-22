@@ -1,6 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B12, B17, B20, B21, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B13-B16, B18, B19 and B22-B26 not built; D2 is left
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B12, B17, B20, B21, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B13-B16, B18, B19 and B22-B26 not built (B26's question answered 2026-12-22); D2 won't do (2026-12-22: it stays freestanding)
 Next: B13-B16, B18, B19 and B22-B26, when the user says to build them
-Waiting on the user: D2: how the standard libraries are come by (not planned; don't start unasked)
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -16,6 +15,7 @@ What is aimed at
 My rulings, which govern everything below:
   - The compiler (CppCompilerLib: both targets, the 65C64 and the W65C816) is to compile C++14.  "We're aiming for a
     freestanding C++14 implementation first, then the standard libaries afterwards" (2026-11-19).
+    The libraries afterwards: won't do (2026-12-22, D 2): it stays a freestanding implementation.
   - The library: "I don't use the C++ Std Libs, and don't want to include the library with their source code in any
     of my projects.  The problem is LibC already exists and has useful intrinsic (or close to intrinsic methods)."
     So nobody else's library source comes in, and Libc65 is where what is written goes.
@@ -839,7 +839,12 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         a. Either: new of a class aligned more than the allocation's 8 asks for more and aligns the address (and
            delete finds the block again), and an array's count is padded to the elements' alignment; or such a new
            is refused.  Which is the user's to choose.
-        b. Cases: the two programs above.
+           Answered 2026-12-22, asked as two questions: new of a class aligned more than 8 is refused where it is
+           written (not aligned, and not left as it is); alignas(16) on a global, a local or a member is as before.
+           An array's count is padded for elements aligned to 8, so they start on a multiple of 8 (not refused):
+           4 more bytes for such an array, every other array unchanged.
+        b. Cases: the first program above refused, new[] of such a class too; the second program aligned to 8; a
+           class aligned to 8 or less still made by new.
         c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions;
            casts-and-memory.md's Alignment.
 
@@ -1060,6 +1065,9 @@ D. Waiting for my word.  Don't start either unasked (1 is planned, 2026-11-22, a
         9).  Checked the same way.  Nothing in D1 is left open.
    2. The standard libraries after that.  How they are come by isn't decided (see the library ruling above).  Decided
       2026-11-22: not planned this week; finish the freestanding headers first.
+      Won't do (decided 2026-12-22; asked: own code as it is needed, own code for the whole library, someone else's
+      kept apart, or none): "None: stay freestanding".  The compiler is a freestanding C++14 implementation and
+      stops there; BaseLib and StandardLib are the library.  Don't list it as left or offer it again.
 
 E. Small things noted long ago and not looked at again (2026-10-21 to 2026-11-08; check each against the code before
    believing it).
