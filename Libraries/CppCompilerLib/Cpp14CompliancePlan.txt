@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B13, B17, B20, B21, B25, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B14-B16, B18, B19, B22-B24, B26 and B27 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B14-B16, B18, B19, B22-B24, B26 and B27 (I asked 2026-12-22: "Build all the B items, commit as you go")
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B13, B17, B20, B21, B23, B25, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B14-B16, B18, B19, B22, B24, B26 and B27 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B14-B16, B18, B19, B22, B24, B26 and B27 (I asked 2026-12-22: "Build all the B items, commit as you go")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -790,15 +790,19 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: the program above, and the same with a pack, struct A<T, R...>.
         c. templates.md's item under "It refuses these" taken out; the whole TestCppCompilerLib, the 65 suites, the
            IDE's checker over the solutions.
-  23. Not built (added 2026-12-22, the user's standing rule; found checking B20, and in the compiler before it):
-      TestStandardLibHCP65 doesn't build, "A template's member is given its default arguments in its class", said
-      twice, of the NULLs in IndexObject.h's own class (lines 67 and 69, the member templates StartIteration and
-      Iterate), which is where they belong.  The same files compile in TestStandardLib65.  The program built earlier the
-      same day, before the unneeded #includes were removed (857c65e42) and the evolver came in.  Not reduced.
-        a. Reduce it: which unit says it, and whether a definition outside the class that has been given its
-           declaration's defaults (5a7b88b7c) is looked at a second time (CCPPInstantiator::NoDefaultArguments).
-        b. Cases: the reduced program, on both processors.
-        c. Checks: TestStandardLibHCP65 builds; the whole TestCppCompilerLib, the 65 suites, the IDE's checker.
+  23. Done 2026-12-22 (found checking B20, and in the compiler before it): TestStandardLibHCP65 didn't build, "A
+      template's member is given its default arguments in its class", said of the NULLs in IndexObject.h's own class.
+      A unit that missed a function another unit exported while it inlined is generated again from the same syntax tree
+      (CCPPUnitCompiler::Restart and Continue), in which each template's definition had by then been given its
+      declaration's default arguments (DeclaredDefaultArguments).  So it came and went with the units' timing, and only
+      in builds of units, never in AddSource's.
+        a. A default argument copied to a definition is marked (CCPPSyntaxParameter::mbDeclaredDefault), and
+           NoDefaultArguments leaves it be.
+        b. Found behind it, with every conformance case generated twice: a function template declared with a default
+           argument and then defined became two templates the second time, its calls ambiguous.  CCPPSymbolKey ended the
+           parameter's text at the default argument's tokens, which for a copied one are the declaration's.  The same
+           was so the first time of one declared again after its definition: a valid program refused.
+      Cases: TestCPP65JobsAgainDefaultArguments (both processors) and TempFunctionTemplateDeclaredAfterDefinition.
   24. Not built (added 2026-12-22, the user's standing rule that a compiler issue goes here; found by the website
       review's probes of the reference pages, which already say each): valid code refused.  Each tried on both
       processors, and g++ 13 with -std=c++14 gives the number after it:

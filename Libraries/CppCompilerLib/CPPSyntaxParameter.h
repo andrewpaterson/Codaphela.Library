@@ -34,6 +34,7 @@ public:
 	CCPPSyntaxDeclarator*		mpcDeclarator;
 	CCPPSyntax*					mpcDefault;
 	CCPPSymbol*					mpcSymbol;
+	bool						mbDeclaredDefault;	//mpcDefault isn't written here: it was copied from the declaration (CCPPInstantiator::DeclaredDefaultArguments).  Not one of VisitFields' fields: it isn't of the source.
 
 	void						Init(CCPPSyntaxTree* pcTree, CCPPSyntax* pcParent) override;
 	CPP_SYNTAX_NODE(Parameter)

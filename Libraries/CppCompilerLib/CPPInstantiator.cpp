@@ -1334,8 +1334,10 @@ void CCPPInstantiator::DefineFunctionTemplate(CCPPTemplate* pcTemplate, CCPPSynt
 //
 // A declaration that may give no default argument (a template's after its
 // first, a template's member's outside its class, an explicit
-// specialisation's): szError at each it gives.  [dcl.fct.default] 4 and 6,
-// [temp.expl.spec] 21
+// specialisation's): szError at each it gives.  One that was copied to it
+// (DeclaredDefaultArguments) isn't its own: a unit generated again
+// (CCPPUnitCompiler::Restart) has the syntax tree the first time left.
+// [dcl.fct.default] 4 and 6, [temp.expl.spec] 21
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPInstantiator::NoDefaultArguments(CCPPSyntaxDeclarator* pcDeclarator, const char* szError)
@@ -1348,7 +1350,7 @@ void CCPPInstantiator::NoDefaultArguments(CCPPSyntaxDeclarator* pcDeclarator, co
 	for (i = 0; pcSuffix && (i < pcSuffix->macpParameters.NumElements()); i++)
 	{
 		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
-		if ((pcParameter->GetKind() == CPPS_Parameter) && pcParameter->mpcDefault)
+		if ((pcParameter->GetKind() == CPPS_Parameter) && pcParameter->mpcDefault && !pcParameter->mbDeclaredDefault)
 		{
 			mpcDiagnostics->Error(pcParameter->mpcDefault, szError);
 		}
@@ -1395,6 +1397,7 @@ void CCPPInstantiator::DeclaredDefaultArguments(CCPPSyntaxTemplateDeclaration* p
 			cCopier.Substitute(pcDeclared->ParameterSymbol(j), pcDefined->ParameterSymbol(j));
 		}
 		pcToParameter->mpcDefault = cCopier.Copy(pcFromParameter->mpcDefault, pcToParameter);
+		pcToParameter->mbDeclaredDefault = true;
 		cCopier.Kill();
 	}
 }

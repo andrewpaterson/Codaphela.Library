@@ -32,6 +32,7 @@ void CCPPSyntaxParameter::Init(CCPPSyntaxTree* pcTree, CCPPSyntax* pcParent)
 	mpcDeclarator = NULL;
 	mpcDefault = NULL;
 	mpcSymbol = NULL;
+	mbDeclaredDefault = false;
 }
 
 

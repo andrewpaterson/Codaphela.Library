@@ -244,9 +244,10 @@ void CCPPSymbolKey::AppendParameter(CCPPSyntaxParameter* pcParameter, CChars* ps
 	}
 
 	iLast = pcParameter->miLastToken;
-	if (pcParameter->mpcDefault)
+	if (pcParameter->mpcDefault && !pcParameter->mbDeclaredDefault)
 	{
-		//The '=' before the default argument.
+		//The '=' before the default argument.  (One copied from the declaration is written there, not after this
+		//parameter.)
 		iLast = pcParameter->mpcDefault->miFirstToken - 2;
 	}
 
