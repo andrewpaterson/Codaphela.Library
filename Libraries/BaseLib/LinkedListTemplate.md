@@ -3,7 +3,7 @@
 A linked list of Ms, each allocated apart, that stay where they are.  M is the class template's parameter.  It is a
 [`CBaseLinkedListBlock`] whose header is an [`SLLNode`]: each element is one allocation, the two links and then an M.
 Elements can be added and removed anywhere in the list while pointers to the others are held, which is what Choosing
-a Container names it for; the cost is two pointers and an allocation for each element.
+a Collection names it for; the cost is two pointers and an allocation for each element.
 
 Many classes keep a list of their parts in one: [`CGeneralMemory`] and [`CDataMemory`] their free lists
 ([`CLinkListFreeList`]), the compiler its translation units, libraries, configurations and header files

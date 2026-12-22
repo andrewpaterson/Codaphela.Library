@@ -1180,7 +1180,7 @@
     <None Include="Docs\libraries\baselib\index.md" />
     <None Include="Docs\libraries\facilities.md" />
     <None Include="Docs\libraries\baselib\choosing.md" />
-    <None Include="Docs\libraries\baselib\containers.md" />
+    <None Include="Docs\libraries\baselib\collections.md" />
     <None Include="Docs\libraries\baselib\memory.md" />
     <None Include="Docs\libraries\baselib\numbers-and-lines.md" />
     <None Include="Docs\libraries\baselib\parsers-and-markup.md" />

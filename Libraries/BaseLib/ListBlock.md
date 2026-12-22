@@ -11,7 +11,7 @@ element's place back to the free list, which frees a chunk once it is empty, kee
 
 It is untyped: the caller gives the element size, and gets and gives element addresses.  [`CListTemplate`] is it
 typed, and the only way it is used outside its tests: [`CIndexedFiles`] keeps its [`CIndexedFile`]s in a
-[`CListIndexedFile`].  Choosing a Container names the two for elements that must stay at their address.
+[`CListIndexedFile`].  Choosing a Collection names the two for elements that must stay at their address.
 
 What it doesn't do:
 

@@ -3734,7 +3734,7 @@
     <None Include="Docs\libraries\baselib\choosing.md">
       <Filter>Docs\libraries\baselib</Filter>
     </None>
-    <None Include="Docs\libraries\baselib\containers.md">
+    <None Include="Docs\libraries\baselib\collections.md">
       <Filter>Docs\libraries\baselib</Filter>
     </None>
     <None Include="Docs\libraries\baselib\memory.md">

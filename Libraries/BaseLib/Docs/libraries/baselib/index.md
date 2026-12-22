@@ -1,6 +1,6 @@
 # BaseLib
 
-BaseLib is the library every other Codaphela library is built on: containers, strings, memory allocators, files and
+BaseLib is the library every other Codaphela library is built on: collections, strings, memory allocators, files and
 file systems, text parsers, numbers, the line geometry ported from Logicim, logging, threads and the Codabase
 database.  It depends on nothing but the C runtime and the platform's headers.  The same sources build for Windows
 (MSVC, Win32 and x64), Linux (g++, 32 and 64 bit) and the HCP65's two processors, the 65C64 and the W65C816, through
@@ -14,8 +14,8 @@ a template written once and compiled once where it can be.
 
 | Page | Covers |
 |---|---|
-| [Choosing a Container](choosing.md) | which container for which need and what each costs, a row for every container class: read it before writing or picking one |
-| [Containers](containers.md) | the array templates and their size policies; strings; hash maps and sets; the queue, heap, union-find and red-black tree |
+| [Choosing a Collection](choosing.md) | which collection for which need and what each costs, a row for every collection class: read it before writing or picking one |
+| [Collections](collections.md) | the array templates and their size policies; strings; hash maps and sets; the queue, heap, union-find and red-black tree |
 | [Memory](memory.md) | mallocators; the general and data memories; free lists and slabs; the TLSF allocator; what profiling found |
 | [Numbers and Lines](numbers-and-lines.md) | [`CNumber`] in packed BCD, and the line geometry from Logicim |
 | [Parsers and Markup](parsers-and-markup.md) | the text parser; the XML, JSON and YAML parsers; the markup tree |
@@ -30,7 +30,7 @@ finely, under names of its own (Data, File, Memory, Text, Thread and the rest).
 | Part | What is in it |
 |---|---|
 | Primitive types | [`PrimitiveTypes.h`], strings ([`CChars`], immutable and external strings), dates, GUIDs, type names and conversion, pointer remapping. |
-| Collections | Arrays ([`CArrayTemplate`], primitive, embedded, bit, sorted, sparse and dense); lists and linked lists; the index trees; sorted maps ([`CMapBlock`]) and sets; hash maps and sets ([`CHashMapTemplate`]); a queue ([`CQueueTemplate`]); a binary heap ([`BinaryHeapPush`]); a union-find ([`CUnionFind`]); a red-black tree ([`CRedBlackTree`]); searching and sorting.  See [Containers](containers.md). |
+| Collections | Arrays ([`CArrayTemplate`], primitive, embedded, bit, sorted, sparse and dense); lists and linked lists; the index trees; sorted maps ([`CMapBlock`]) and sets; hash maps and sets ([`CHashMapTemplate`]); a queue ([`CQueueTemplate`]); a binary heap ([`BinaryHeapPush`]); a union-find ([`CUnionFind`]); a red-black tree ([`CRedBlackTree`]); searching and sorting.  See [Collections](collections.md). |
 | Geometry | Vectors in each primitive width, 4x4 matrices, quaternions; lines on an integer grid ([`CLine`]).  See [Numbers and Lines](numbers-and-lines.md). |
 | Memory | Mallocators; the general and data memories; free lists; slabs; the TLSF allocator ([`CTrueMallocator`]) and the allocators built on it; memory caches; leak tracking.  See [Memory](memory.md). |
 | Object life cycle | Constructors, [`CKillable`], life cycles. |
@@ -80,7 +80,7 @@ Counts and sizes are written in two types from [`PrimitiveTypes.h`]:
 
 The W65C816's size model is checked on the host by the `BASELIB_SIZE16` build: 32 bit g++ with [`size`] 16 bits and
 `-Wconversion`, which warns of every [`lsize`] narrowed to a [`size`].  Arrays, strings and hash maps come in a
-natural form counted in [`size`] and a large one counted in [`lsize`] for this reason ([Containers](containers.md)).
+natural form counted in [`size`] and a large one counted in [`lsize`] for this reason ([Collections](collections.md)).
 
 [`BUILD_64`] is defined when pointers are 8 bytes (`_WIN64` or `__LP64__`); `LINUX_GNU` on Linux.  g++ in 32 bit
 aligns 64 bit types to 4 bytes in structs and MSVC to 8, so [`ALIGN_64`] and [`MSVC_ALIGN`] make g++ match MSVC: structs
@@ -90,7 +90,7 @@ New code stays 64 bit clean: [`size`] for sizes and counts, and explicit casts t
 fields.  MSVC x64 treats narrowing a [`size_t`] (C4267) as an error, where Win32 only warns at level 4.
 
 Files are the same in 32 and 64 bit builds.  [`CFileWriter::WriteSize`] writes four bytes, and
-[`CFileReader::ReadSize(lsize*)`] sign extends them, so all ones reads back as [`MAX_SIZE`].  Container headers are
+[`CFileReader::ReadSize(lsize*)`] sign extends them, so all ones reads back as [`MAX_SIZE`].  Collection headers are
 written field by field in the 32 bit layout ([`ARRAY_FILE_POINTER_SIZE`] for an array of pointers' element size,
 [`LINKED_LIST_FILE_NODE_SIZE`] and [`LINKED_LIST_BLOCK_FILE_NODE_SIZE`] for linked list nodes); element payloads are
 written as their raw bytes.

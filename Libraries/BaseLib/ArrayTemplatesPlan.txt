@@ -1,4 +1,4 @@
-Status: finished 2026-12-07 — steps 0 to 5 built 2026-11-15, the MSVC build and sizes checked 2026-12-06 and 07; design page Docs/libraries/baselib/containers.md
+Status: finished 2026-12-07 — steps 0 to 5 built 2026-11-15, the MSVC build and sizes checked 2026-12-06 and 07; design page Docs/libraries/baselib/collections.md
 
 The macro-made array classes as templates (plan, 2026-11-15; my answers the same day)
 ==============================================================================================
@@ -338,5 +338,5 @@ What the session that does this needs to know
     code, which is what this is: this conversion is by hand.
 
 Finished (2026-11-26, HCP65/Website/DocsPlan.txt G4).  Its design, decisions and open items are now the design
-page Docs/libraries/baselib/containers.md; this file is kept only as the record code, tests and other plans cite.  Don't add to it:
+page Docs/libraries/baselib/collections.md; this file is kept only as the record code, tests and other plans cite.  Don't add to it:
 change the page.

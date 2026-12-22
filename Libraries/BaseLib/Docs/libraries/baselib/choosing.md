@@ -1,8 +1,8 @@
-# Choosing a Container
+# Choosing a Collection
 
-This page is read before a container is written or picked: before declaring a struct that points at its own type, a
+This page is read before a collection is written or picked: before declaring a struct that points at its own type, a
 pointer kept with a count, a loop that looks for a key, or anything from `std::`.  It is by need, not by class;
-[Containers](containers.md) says how the classes are built.  What isn't a container (memory kept from use to use,
+[Collections](collections.md) says how the classes are built.  What isn't a collection (memory kept from use to use,
 text parsing, files, threads) is on [Existing Facilities](../facilities.md).
 
 The costs here were read from the code, not measured: they say what an operation allocates, copies and compares.
@@ -13,7 +13,7 @@ The costs here were read from the code, not measured: they say what an operation
 
 | Need | Use | Costs | Not |
 |---|---|---|---|
-| Elements added at the end, read by index | [`CArrayTemplate`]`<M>`; for a number type the named ones ([`CArrayInt`], [`CArrayUint8`], [`CArraySize`] and the rest), which also compare by value | One block, grown by a chunk that gets larger with the array ([Growing and shrinking](containers.md#growing-and-shrinking)).  An insert or remove in the middle moves what follows.  A pointer to an element lasts until the array next changes. | `std::vector`; a pointer with a count |
+| Elements added at the end, read by index | [`CArrayTemplate`]`<M>`; for a number type the named ones ([`CArrayInt`], [`CArrayUint8`], [`CArraySize`] and the rest), which also compare by value | One block, grown by a chunk that gets larger with the array ([Growing and shrinking](collections.md#growing-and-shrinking)).  An insert or remove in the middle moves what follows.  A pointer to an element lasts until the array next changes. | `std::vector`; a pointer with a count |
 | Pointers to things owned elsewhere | [`CArrayTemplatePtr`]`<M>` | As the array; an element is a pointer. | |
 | Structs kept by value, each with its own Kill (and Write and Read) | [`CArrayTemplate`]`<M>` with [`KillRecords`], [`WriteRecords`] and [`ReadRecords`] ([`ArrayRecords.h`]) | As the array. | A loop killing, writing or reading each, written again for each array |
 | Usually a few elements, sometimes many | [`CArrayTemplateEmbedded`]`<M, I>`, [`CArrayTemplateEmbeddedPtr`], [`CArrayEmbeddedInt`] | No allocation while it holds `I` or fewer; an array after. | A fixed array with a count and an overflow test |
@@ -47,15 +47,15 @@ build to build may walk one; it need not be a sorted map for that.
 
 ### On the W65C816
 
-[`size`] is 16 bits there, so a natural container holds at most 64KB and counts to 65,535; past that the large
-forms are needed ([`CArrayLargeTemplate`], [Size policies](containers.md#size-policies)).  A hash table's slot is
+[`size`] is 16 bits there, so a natural collection holds at most 64KB and counts to 65,535; past that the large
+forms are needed ([`CArrayLargeTemplate`], [Size policies](collections.md#size-policies)).  A hash table's slot is
 2 bytes.  Memory is the limit before speed: the trie and a sorted map's allocation for each entry cost the most.
 
 ## What is most often got wrong
 
 | Written | Use | Why |
 |---|---|---|
-| A loop of string compares over a fixed list of words ("is this a keyword", "which enumerator is this name") | [`IsStringInList`] (whether), [`FindStringInList`] (which), [`FindPrefixInList`], [`FindSuffixInList`], [`FindStringInTable`] ([`StringHelper.h`]) | One call that says what it does.  Not a container: the list is a `static const char*` array, or a field of a table's rows. |
+| A loop of string compares over a fixed list of words ("is this a keyword", "which enumerator is this name") | [`IsStringInList`] (whether), [`FindStringInList`] (which), [`FindPrefixInList`], [`FindSuffixInList`], [`FindStringInTable`] ([`StringHelper.h`]) | One call that says what it does.  Not a collection: the list is a `static const char*` array, or a field of a table's rows. |
 | A [`CMapStringInt`] (or [`CMapStringString`], [`CMapStringTemplate`]) | [`CHashMapString`]`<V>`; [`CHashSetString`] when the value is only "seen" | The sorted map allocates each key apart and finds one by a binary search of string compares through a function pointer; the hash map hashes once and compares once. |
 | [`CArrayChars::AddIfUnique`] in a loop, to gather distinct names | [`CHashSetString`]; its entries are in the order added and each has an index | AddIfUnique compares the new text with every text held: gathering n names costs n² / 2 compares. |
 | Numbers made into text ("file:line") to be a string map's key | [`CHashMapLongTemplate`]`<V>`, the numbers packed into the key (`(file << 32) | line`) | No text is built, allocated or compared for each lookup. |
@@ -66,10 +66,10 @@ forms are needed ([`CArrayLargeTemplate`], [Size policies](containers.md#size-po
 
 The project's own loops of string compares over a fixed list call the word-in-a-list helpers now.
 
-## Every container class
+## Every collection class
 
 Every class declared in a BaseLib header whose name starts Array, Map, Hash, Index, List, LinkedList, Set, Tree or
-Queue has a row, and the site's checks fail when one hasn't (`tools/check_containers.py`): a new container gets its
+Queue has a row, and the site's checks fail when one hasn't (`tools/check_collections.py`): a new collection gets its
 row, and its place above, when it is written.
 
 - **Use**: for the need given.
@@ -78,7 +78,7 @@ row, and its place above, when it is written.
 - **Not for new code**: what to use is named.  Code that has one keeps it until it is changed for a reason:
   InspectionLib's sorted string maps (52 on 2026-12-13) stay until their change is asked for.
 - **Part**: a base, a node or a wrapper of another class; not declared on its own.
-- **Storage**: the Codabase's files ([The Codabase](codabase.md)); not a container to choose.
+- **Storage**: the Codabase's files ([The Codabase](codabase.md)); not a collection to choose.
 - **Unused**: nothing outside BaseLib and its tests uses it (2026-12-13).  Ask before building on it: it has had
   no caller to keep it right.
 
@@ -112,7 +112,7 @@ row, and its place above, when it is written.
 | [`CArrayUint32`] | Use | a [`CArrayTemplatePrimitive`] of its type |
 | [`CArrayUint8`] | Use | a [`CArrayTemplatePrimitive`] of its type |
 | [`CHashBlockBase`] | Part | the untyped table under the hash maps and sets |
-| [`CHashFile`] | Part | not a container: a file in a chain that hashes what passes through it |
+| [`CHashFile`] | Part | not a collection: a file in a chain that hashes what passes through it |
 | [`CHashMapPrimitiveTemplate`] | Use | a key that is an integer, an enum or a pointer |
 | [`CHashMapString`] | Use | a key that is text |
 | [`CHashMapTemplate`] | Use | a key that is a struct, or text kept elsewhere ([`SHashText`]) |

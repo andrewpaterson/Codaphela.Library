@@ -1,6 +1,6 @@
 # StandardLib
 
-StandardLib is the project's object system and what is built on it.  It sits on BaseLib (containers, text, files and
+StandardLib is the project's object system and what is built on it.  It sits on BaseLib (collections, text, files and
 the [Codabase](../baselib/codabase.md), the database that objects are stored in) and under everything else that keeps
 a graph of objects: SupportLib's images, fonts and meshes, WindowLib's windows and components, MicroprocessorLib's
 circuits, the HCP65 IDE, LogiCim and HCP65-Sculpt.  It compiles for the 65C64 and the W65C816 too, and its tests run

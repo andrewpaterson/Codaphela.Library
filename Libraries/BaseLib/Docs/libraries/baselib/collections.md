@@ -1,6 +1,6 @@
-# Containers
+# Collections
 
-BaseLib's containers are written once and compiled once.  A family of classes is a template over what varies (a size
+BaseLib's collections are written once and compiled once.  A family of classes is a template over what varies (a size
 policy, an element type, the class it derives from); its code is instantiated in one `.cpp` and declared
 `extern template` in its header, so no other unit compiles it.  The classes people use are thin: a typed template
 inlined into its caller over a block class that knows only sizes and offsets.  This keeps the W65C816's code small

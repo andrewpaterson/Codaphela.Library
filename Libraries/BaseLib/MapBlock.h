@@ -15,7 +15,7 @@ struct SMapIterator : SArraySortedIterator
 
 
 //The sorted map under the CMap classes: keys and values of any size, each pair a node, the nodes in a sorted
-//array.  A new map is a hash map (Choosing a Container).
+//array.  A new map is a hash map (Choosing a Collection).
 class CMapBlock : public CMalloc, public CDataIO
 {
 friend struct SMNode;

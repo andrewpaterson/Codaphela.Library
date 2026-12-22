@@ -36,7 +36,7 @@ The type's Load, cast to a pointer to [`SDataTypeIO::Load`].  [`CDatasIO::Add`] 
 
 ## [`CDataIO`]
 
-The writer and reader of a container's elements, which its holder can replace.  A container keeps a CDataIO pointer
+The writer and reader of a collection's elements, which its holder can replace.  A collection keeps a CDataIO pointer
 and writes and reads each element through it:
 
 - [`CMapBlock`] and [`CSetBlock`] derive from CDataIO, and their pointer starts as themselves: their own WriteData and
@@ -44,22 +44,22 @@ and writes and reads each element through it:
 - [`CIndexTreeMemory`] derives from it too, but is given its pointer in Init.  [`CIndexBlock`], a CDataIO itself,
   gives its tree itself.
 
-A class holding one of them that needs its elements written another way gives the container itself instead
-(SetDataIOCallback, or the CDataIO argument of the container's Read).  StandardLib's maps and indices of objects do
+A class holding one of them that needs its elements written another way gives the collection itself instead
+(SetDataIOCallback, or the CDataIO argument of the collection's Read).  StandardLib's maps and indices of objects do
 this ([`CMapCommonUnknown`] and [`CIndexUnknown`]): an element there is a pointer to an object, which is saved and
 loaded as the object, not as the pointer ([`CUnknowns::SaveUnknown`]).
 
-What pvData points at is the container's: a map's node, whose key and value [`CMapBlock::WriteData`] writes; a set's
+What pvData points at is the collection's: a map's node, whose key and value [`CMapBlock::WriteData`] writes; a set's
 element; an index tree's value, as an [`SIndexIOElement`], the tree writing the key itself.
 
 ### [`CDataIO::WriteData`]
 
 Writes the element pvData points at to pcFileWriter.
 
-- Returns: false if it couldn't be written, which stops the container's Write.
+- Returns: false if it couldn't be written, which stops the collection's Write.
 
 ### [`CDataIO::ReadData`]
 
-Reads an element from pcFileReader into the space pvData points at, which the container has allocated.
+Reads an element from pcFileReader into the space pvData points at, which the collection has allocated.
 
-- Returns: false if it couldn't be read, which stops the container's Read.
+- Returns: false if it couldn't be read, which stops the collection's Read.

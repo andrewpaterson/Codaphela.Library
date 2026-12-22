@@ -1,20 +1,20 @@
 # Memory
 
 Everything in BaseLib that allocates does it through a [`CMallocator`], given to it when it is initialised: an
-array, a map or a list holds one in its [`CMalloc`] base and never calls [`malloc`] itself.  So a container can be
-pointed at a pool, a counting or tracking allocator, a scratch pad, or a memory that knows the container's
+array, a map or a list holds one in its [`CMalloc`] base and never calls [`malloc`] itself.  So a collection can be
+pointed at a pool, a counting or tracking allocator, a scratch pad, or a memory that knows the collection's
 allocation pattern, without changing its code.
 
 ## Mallocators
 
-A [`CMallocator`] has Malloc, Realloc and Free, a short name, and says whether it is local: one owned by a container
+A [`CMallocator`] has Malloc, Realloc and Free, a short name, and says whether it is local: one owned by a collection
 ([`CLocalMallocator`], which can write and read its settings) or a global one.  [`CMallocators`] ([`gcMallocators`])
-registers them by short name, so a container written to a file names its mallocator and gets the same one back when
+registers them by short name, so a collection written to a file names its mallocator and gets the same one back when
 it is read ([`CMallocators::Write`], [`CMallocators::Read`]).
 
 | Mallocator | What it is |
 |---|---|
-| [`CSystemAllocator`] ([`gcSystemAllocator`]) | The default for every container.  On the hosts [`CThreadMallocator`]; on the 65C64 and the W65C816 Libc65's [`malloc`]; and [`malloc`] in an AddressSanitizer build, so that ASan and LeakSanitizer see the blocks (or when `SYSTEM_ALLOCATOR_USES_MALLOC` is defined, to run under valgrind). |
+| [`CSystemAllocator`] ([`gcSystemAllocator`]) | The default for every collection.  On the hosts [`CThreadMallocator`]; on the 65C64 and the W65C816 Libc65's [`malloc`]; and [`malloc`] in an AddressSanitizer build, so that ASan and LeakSanitizer see the blocks (or when `SYSTEM_ALLOCATOR_USES_MALLOC` is defined, to run under valgrind). |
 | [`CGlobalMemoryAllocator`] ([`gcMemoryAllocator`]) | The global [`CGeneralMemory`], [`gcMemory`], set up by [`MemoryInit`]. |
 | [`CMemoryAllocator`] | A [`CGeneralMemory`] of its own. |
 | [`CDataMemoryAllocator`] | A [`CDataMemory`] of its own (each [`CMarkup`] has one). |

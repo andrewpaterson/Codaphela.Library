@@ -67,12 +67,12 @@ the natural width keeps counts cheap, and what can pass 64KB says so with [`lsiz
 
 To run at all:
 
-1. **Natural containers stop at 64KB.**  [`size`] is 16 bits on the W65C816 and a natural array holds 64KB of bytes
+1. **Natural collections stop at 64KB.**  [`size`] is 16 bits on the W65C816 and a natural array holds 64KB of bytes
 at most.  The preprocessor's [`CArrayPreprocessedTokens`] is a natural [`CArrayTemplate`] of 28 byte tokens, about
 2,300 of them, where real units have 30,000 to 380,000; the parser's token pointers ([`CCTArrayTokens`]) stop at
 about 16,000, maps at about 16,000 entries, and the units' declaration arrays, symbol tables, the assembler's token
 arrays and its segments' bytes are likely past it too.  They need the large arrays ([`CArrayLargeTemplate`] and the
-others) or containers in chunks.  This is needed whatever else is decided.
+others) or collections in chunks.  This is needed whatever else is decided.
 2. **A small gap**: [`CCPPPreprocessor::InitPlatformSpecific`] is defined only for Windows and Linux hosts, so a
 W65C816 build of the preprocessor has none.  (Libc65 has had the [`sscanf`] that [`CAsmProfile::Read`] uses since
 2026-12-11.)

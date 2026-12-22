@@ -6,7 +6,7 @@ what meaning it likes ([`SIntAndPointer`] says it needn't be a registered type).
 apart, and give [`PT_Undefined`] as the type for a key not there.  The map copies the pointer only: what it points
 to is the caller's.
 
-Only TestBaseLib uses it.  Choosing a Container lists it as not for new code: a new map is a
+Only TestBaseLib uses it.  Choosing a Collection lists it as not for new code: a new map is a
 [`CHashMapString`]`<`[`SIntAndPointer`]`>`.
 
 A walk is in the keys' order only while every key is in one of the map's arrays, as [`CMapTemplateTemplate`] says.

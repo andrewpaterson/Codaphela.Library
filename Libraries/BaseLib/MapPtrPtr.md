@@ -15,7 +15,7 @@ StandardLib loads an object that was a hollow, it rewrites, where they are, the 
 hollow, so a reader on another thread reads each word whole (StandardLib's `ThreadSafetyPlan.txt`, step 24d).  Put
 copies with a plain copy.
 
-Choosing a Container lists it as a map for keys walked in order; anything else is a [`CHashMapPrimitiveTemplate`].
+Choosing a Collection lists it as a map for keys walked in order; anything else is a [`CHashMapPrimitiveTemplate`].
 A walk is in the keys' order only while every key is in one of the map's arrays, as [`CMapTemplateTemplate`] says.
 
 ### [`CMapPtrPtr::Init(void)`]

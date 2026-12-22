@@ -26,7 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 //A sorted map from text to int32.  Not for new code: CHashMapString<int32> finds a key without a binary search
-//and allocates no key apart (Choosing a Container); kept where the keys are walked in order.
+//and allocates no key apart (Choosing a Collection); kept where the keys are walked in order.
 class CMapStringInt : public CMapStringPrimitive<int32>
 {
 };

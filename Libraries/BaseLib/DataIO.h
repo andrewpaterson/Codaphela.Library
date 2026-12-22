@@ -23,7 +23,7 @@ struct SDataIO
 };
 
 
-//The writer and reader of a container's elements, which its holder can replace.
+//The writer and reader of a collection's elements, which its holder can replace.
 class CDataIO
 {
 public:

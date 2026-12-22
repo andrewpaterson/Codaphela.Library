@@ -2,8 +2,8 @@
 
 This page is read before something is written that might already exist: an allocator, a pool, a buffer that is
 kept, a scan over text, a path joined by hand, a thread or a lock.  It is an index by what a facility does, a line
-for each, across the libraries of every repository; the class's own header comment says the rest.  Containers have
-their own page, [Choosing a Container](baselib/choosing.md).
+for each, across the libraries of every repository; the class's own header comment says the rest.  Collections have
+their own page, [Choosing a Collection](baselib/choosing.md).
 
 It is a start, made from what a survey found written twice (CommonLibraries' `ExistingFacilitiesPlan.txt`,
 2026-12-13), and it grows: a facility found written again is added here when it is found.
@@ -101,7 +101,7 @@ out again more often than anything else (an empty test, a quoted append, a text 
 | A binary search | [`CArrayBlockBase::FindInSorted`] | BaseLib |
 | A value put in its place in a sorted array; an array kept sorted as it is filled | [`CArrayBlockBase::InsertIntoSorted`], not a search for the place and InsertAt; many at once, Add each and sort once | BaseLib |
 | Elements taken out of the middle of an array, or another array's put in | [`CArrayBlockBase::RemoveRange`], [`CArrayBlockBase::InsertArrayAt`], not the array made again through a second one | BaseLib |
-| Whether a value is in an array, or where; added only if it isn't | [`CArrayBlockBase::Contains`], [`CArrayBlockBase::Find`], [`CArrayBlockBase::AddIfUnique`], each a scan of the array: for many, a set ([Choosing a Container](baselib/choosing.md)) | BaseLib |
+| Whether a value is in an array, or where; added only if it isn't | [`CArrayBlockBase::Contains`], [`CArrayBlockBase::Find`], [`CArrayBlockBase::AddIfUnique`], each a scan of the array: for many, a set ([Choosing a Collection](baselib/choosing.md)) | BaseLib |
 | An array used as a stack | [`CArrayBlockBase::Push`], [`CArrayBlockBase::Pop`], [`CArrayBlockBase::Tail`], not the last index worked out and removed | BaseLib |
 | An array of numbers made a size and filled with one value | [`CArrayTemplatePrimitiveBase::SetArrayValues`] after Resize, not a loop of Add or SetValue | BaseLib |
 | An array made a size with every byte the same (zeros, false, or -1 as 0xFF) | [`CArrayBlockBase::GrowToAtLeastNumElements`] with `bClear` and the byte, not a loop of Add | BaseLib |

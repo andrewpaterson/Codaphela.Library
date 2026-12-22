@@ -7,7 +7,7 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
 ## Layout
 
 - `Libraries/<Lib>`: one folder per library, each with a Visual Studio project (`<Lib>.vcxproj`).  BaseLib
-  (containers, text, files, parsers) is the base; StandardLib adds objects and persistence (Codabase),
+  (collections, text, files, parsers) is the base; StandardLib adds objects and persistence (Codabase),
   SupportLib images, fonts, sound and geometry, WindowLib the windowing toolkit, CppCompilerLib the C++
   compiler for the HCP65's processors (its 65 back ends are HCP65's CppCompiler65Lib), AssemblerLib the
   toolchain's interfaces, MicroprocessorLib the processor simulators, EmulatorLib what a computer's emulator is made of
@@ -117,7 +117,7 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
 
 - Before declaring a class or struct that holds other things (a list, a pool, a cache, a buffer kept) or hands
   out memory, look for one that exists: read the facilities page
-  (`Libraries/BaseLib/Docs/libraries/facilities.md`) and Choosing a Container (`baselib/choosing.md`
+  (`Libraries/BaseLib/Docs/libraries/facilities.md`) and Choosing a Collection (`baselib/choosing.md`
   beside it), and run `hcp65index -classes <words> [-holds pointer,count,self] <solution.sln>` (HCP65-IDE's
   `hcp65index`; `../HCP65-IDE/HCP65IDE/HCP65IDE/Docs/ide/analysis.md`, "Finding a class that already exists").  If a
   new one is written all the same, its commit message says what was looked for and why what was found wouldn't do

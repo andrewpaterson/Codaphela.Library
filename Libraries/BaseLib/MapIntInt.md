@@ -5,7 +5,7 @@ numbers ([`CompareInt`]), with a Put that takes the value rather than a pointer 
 to the value where the map holds it, and Init, HasKey, Remove and the walk are the bases'.
 
 The HCP65 board tester keeps its pins' power and no-connect marks in them, and TestBaseLib tests it.  Choosing a
-Container lists it as a map for keys walked in order; anything else is a [`CHashMapIntTemplate`]`<int>`.  A walk is
+Collection lists it as a map for keys walked in order; anything else is a [`CHashMapIntTemplate`]`<int>`.  A walk is
 in the keys' order only while every key is in one of the map's arrays, as [`CMapTemplateTemplate`] says.
 
 Its Put hides the bases' two: a caller wanting room for a value to fill names

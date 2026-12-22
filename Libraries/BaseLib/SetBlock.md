@@ -29,7 +29,7 @@ is freed; a [`CDataIO`] given to SetDataIOCallback writes and reads each element
 WriteData and ReadData write the bytes).  Both are handed the node, an SSNode pointer, not the element's bytes.
 
 [`CSetString`] and [`CSetTemplate`] are its typed forms.  Nothing outside BaseLib's tests uses any of the three
-(TestSet.cpp, TestSetBlock.cpp); BaseLib's Choosing a Container page names [`CHashSetString`] and
+(TestSet.cpp, TestSetBlock.cpp); BaseLib's Choosing a Collection page names [`CHashSetString`] and
 [`CHashSetTemplate`] for new code.
 
 ### [`CSetBlock::mapArray`]

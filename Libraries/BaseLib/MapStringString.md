@@ -6,7 +6,7 @@ Write and Read are CMapStringBlock's; the keys are compared with case unless Ini
 
 [`CPropertiesFile`] keeps a file's properties in one, [`CMallocators`] its allocators' class names by short name,
 and the HCP65 IDE a project configuration's properties ([`CVcxConfiguration`]), the folders paths are shown from
-([`CIDEPaths`]) and the values shown at a stop ([`CIDEValuesPane`]).  Choosing a Container lists it as not for new
+([`CIDEPaths`]) and the values shown at a stop ([`CIDEValuesPane`]).  Choosing a Collection lists it as not for new
 code: a new map is a [`CHashMapString`].
 
 A text Get returns lasts until its key is removed or put again, or the map is killed.  A walk

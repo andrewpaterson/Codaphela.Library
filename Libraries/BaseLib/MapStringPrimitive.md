@@ -6,7 +6,7 @@ for the key that has a value.  D is meant to be a number or something like it: a
 compared with ==.
 
 [`CMapStringInt`] is its only form, which many classes keep (most of them in the HCP65 IDE's InspectionLib).
-Choosing a Container lists it as not for new code: a new map is a [`CHashMapString`]`<D>`.  The using
+Choosing a Collection lists it as not for new code: a new map is a [`CHashMapString`]`<D>`.  The using
 declarations make StartIteration and Iterate, which the body calls, visible in the template.
 
 A walk ([`CMapBlock::StartIteration`]) hands back each key's text and a pointer to its value; it is in the keys'

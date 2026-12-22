@@ -24,7 +24,7 @@ What was checked in the code before writing this
 ------------------------------------------------
 
 - BaseLib has 485 headers, something over 200 of them containers or the memory under them.  Its website pages
-  (CommonLibraries/Libraries/BaseLib/Docs/libraries/baselib, six pages, 1,056 lines) are design pages: containers.md
+  (CommonLibraries/Libraries/BaseLib/Docs/libraries/baselib, six pages, 1,056 lines) are design pages: collections.md
   names 48 classes and covers the arrays, hash maps, queue and red-black tree; the maps, indexes, index trees, linked
   lists and sets aren't on a page.  No page answers "I need this, which class".
 - The analyser (HCP65-IDE, InspectionLib; page Docs/ide/analysis.md) has HandLoop already: a loop shaped as a
@@ -76,7 +76,7 @@ The steps
    Built 2026-12-13: Libraries/BaseLib/Docs/libraries/baselib/choosing.md.  It leads with the survey's six
    commonest, then tables by need (a sequence, found by a key, the W65C816), then a row for every container
    class with one of seven verdicts (Use, Ordered only, Prefixes only, Not for new code, Part, Storage, Unused).
-   The site check is HCP65/Website/tools/check_containers.py (in web.py's checks, with its test): 136 classes, each
+   The site check is HCP65/Website/tools/check_collections.py (in web.py's checks, with its test): 136 classes, each
    with a row.  The costs were read from the code and say what is allocated, copied and compared; none was
    measured, and no test is cited for one.  "Unused" is by a search of CommonLibraries, HCP65, HCP65-IDE and
    LogiCim for the class's name outside BaseLib and its tests.
@@ -147,7 +147,7 @@ The steps
       - ListByHand: 18 found, 11 climbing a parent chain or stepping into an array, so a field must be named the next or
         previous element (Next or Prev in it).  The 7 left are chains hanging off a map's entry and a parent named
         mpcPrevious: kept out, each with its reason; the finding's message now offers that.
-      - NotForNewCode (with step 5, HCP65-IDE 30aadcbd): a class Choosing a Container marks "not for new code"
+      - NotForNewCode (with step 5, HCP65-IDE 30aadcbd): a class Choosing a Collection marks "not for new code"
         (CMapStringInt and the other sorted text maps, CSetString) used on a changed line; nothing in a run without
         changed lines, as the page lets old code keep them.
       What the runs taught (step 6): a name rule beat a structural one for lists (a tree's parent pointer and a list's
@@ -719,7 +719,7 @@ Questions from the reading (asked one at a time):
     BaseLib/StringHelper.h (CCPPParser's member IsNameStart would hide a free IsNameStart), IsSourceNameChar and six
     copies deleted, 31 places changed (CommonLibraries e93d22ed3, HCP65 27eca41f, HCP65-IDE cf7cce84); CharacterTest
     names them.
-22. ScratchArray finds 56 functions that malloc an array and free it at their end, where Choosing a Container says a
+22. ScratchArray finds 56 functions that malloc an array and free it at their end, where Choosing a Collection says a
     local CArrayTemplate: 49 in libraries the survey didn't read, mostly SupportLib's image resamplers, sound,
     TrueType and mesh editors, buffers of a size known before the loop that fills them.  The code works, and the
     change is Init/Resize/Kill for malloc/free.  Change all 56, leave them, or drop the finding?  Recommended: leave

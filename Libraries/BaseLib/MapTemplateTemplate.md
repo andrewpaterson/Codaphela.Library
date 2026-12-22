@@ -11,7 +11,7 @@ little-endian host an integer's bytes don't sort as the number does.  The classe
 [`CMapIntTemplate`] [`CompareInt`], [`CMapLongTemplate`] [`CompareLong`] and [`CMapPtrPtr`] [`ComparePtrPtr`].
 
 Few use it directly: it is the base of [`CMapPrimitiveTemplate`], which gives the key by value, and of
-[`CMapPtrPtr`]; besides those only TestBaseLib's tests declare one.  Choosing a Container lists it as a map for keys
+[`CMapPtrPtr`]; besides those only TestBaseLib's tests declare one.  Choosing a Collection lists it as a map for keys
 walked in order, and a hash map for anything else ([`CHashMapTemplate`]).
 
 A walk ([`CMapBlock::StartIteration`]) goes through the sorted array and then each holding array, each in the keys'
