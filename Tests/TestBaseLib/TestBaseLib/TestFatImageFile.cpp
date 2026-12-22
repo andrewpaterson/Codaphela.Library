@@ -10,7 +10,7 @@
 
 
 #define TEST_FAT_IMAGE_FILE		"Output" _FS_ "FatImage.img"
-#define TEST_FAT_IMAGE_SECTORS	16384		//8MB, FAT16 with 1KB clusters.
+#define TEST_FAT_IMAGE_SECTORS	10240		//5MB, FAT16 with 1KB clusters: a drive in the W65C816's 14MB heap, whatever is in its middle.
 
 
 //////////////////////////////////////////////////////////////////////////

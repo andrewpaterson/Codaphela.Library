@@ -2556,14 +2556,14 @@ _CFatVolume__Unmount:
 		.width (A, X), 16
 		jsr Enter
 		jsr IsFat32
-		bne UnmountCaches
+		bne UnmountFlush
 		ldy CFatVolume_muiFileSystemInfoSector
 		ldx F_SECTOR
 		jsr GetMember32
 		lda [D + F_SECTOR]
 		and [D + F_SECTOR + 2]
 		cmp 0xFFFF
-		beq UnmountCaches
+		beq UnmountFlush
 		jsr ReadCache
 		bcc UnmountInfoRead
 		jmp Leave
@@ -2593,6 +2593,8 @@ UnmountInfoRead:
 		ldy SFatFileSystemInfo_uiTrailSignature
 		jsr SetInfoLong
 		jsr DirtyCache
+; Every file system's changed sectors (a FAT16 root directory's entries among them) go to the drive.
+UnmountFlush:
 		jsr FlushCaches
 		cmp FAT_SUCCESS
 		beq UnmountCaches
