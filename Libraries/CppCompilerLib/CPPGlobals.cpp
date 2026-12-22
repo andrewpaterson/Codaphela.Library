@@ -287,8 +287,9 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 			bConstantData = false;
 		}
 		bBss = !bConstantData && IsBss(pcInitialiser, psType);
-		//A template's instance, and an inline variable (C++17's), is defined by every unit that has it, and the link keeps one.
-		bShared = pcDefining || ((pcSpecifiers->muiFlags & CPPDS_INLINE) && !pcVariable->mbInternal);
+		//A template's instance, and an inline variable (C++17's), is defined by every unit that has it, and the link keeps
+		//one, unless it is the unit's own.
+		bShared = !pcVariable->mbInternal && (pcDefining || (pcSpecifiers->muiFlags & CPPDS_INLINE));
 		szOptions = bShared ? ", comdat" : (mpcUnit->GetAttributes()->HasUsedAttribute(pcInit->mpcDeclarator) ? ", keep" : NULL);
 		szBound.Init();
 		if (bThread && psType->IsReference() && TemporaryType(psType, pcInitialiser))

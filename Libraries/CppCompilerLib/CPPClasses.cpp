@@ -745,6 +745,7 @@ bool CCPPClasses::ClassMember(CCPPClass* pcClass, CCPPSyntax* pcMember)
 				}
 				pcVariable = mpcUnit->AddVariable(mpcUnit->GetGlobalVariables(), pcInit->mpcSymbol, psType, CPPVS_Global, 0);
 				pcVariable->mpcClass = pcClass;
+				pcVariable->mbInternal |= pcClass->IsUnitClass();
 				pcVariable->mpcInClassInitialiser = pcInit->mpcInitializer;
 				if (pcInit->mpcInitializer)
 				{

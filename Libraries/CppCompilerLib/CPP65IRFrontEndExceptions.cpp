@@ -931,7 +931,7 @@ SIRReference CCPP65IRFrontEnd::TypeInfoSymbol(SCPP65Type* psType)
 	szLabel.Init();
 	mpcUnit->GetClassData()->AppendTypeidLabel(&szLabel, psType);
 	sSymbol = mcModule.Symbol(szLabel.Text());
-	if (psType->IsClass() && psType->pcClass->IsUnnamed())
+	if (psType->IsUnitType())
 	{
 		mcModule.SetLocal(sSymbol.Index());
 	}
@@ -1041,6 +1041,10 @@ bool CCPP65IRFrontEnd::ThrowExpression(CCPPSyntaxThrowExpression* pcThrow, SCPP6
 		szDestroyer.Init();
 		mpcUnit->GetExceptions()->ThrownDestroyer(psType, &szDestroyer);
 		asArguments[2] = mcModule.Symbol(szDestroyer.Text());
+		if (psType->IsUnitType())
+		{
+			mcModule.SetLocal(asArguments[2].Index());
+		}
 		szDestroyer.Kill();
 	}
 	CallNoThrow(CPP65_THROW, IRType(IRTK_None), asTypes, asArguments, 3);
@@ -1065,7 +1069,7 @@ bool CCPP65IRFrontEnd::ThrownDestroyerRoutine(const char* szLabel, SCPP65Type* p
 	memset(&cFunction, 0, sizeof(CCPPFunction));
 	cFunction.meKind = CPPFK_Function;
 	cFunction.mpsReturn = &mpcTypes->msVoid;
-	BeginWriting(&cFunction, szLabel, IRType(IRTK_None), 0);
+	BeginWriting(&cFunction, szLabel, IRType(IRTK_None), psType->IsUnitType() ? IRA_Local : 0);
 	mbRoutine = true;
 	sObject = mpcFunction->AddParameter(IRType(IRTK_Pointer));
 	mpcDiagnostics->BeginQuiet();

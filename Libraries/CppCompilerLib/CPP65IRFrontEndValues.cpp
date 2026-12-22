@@ -1228,7 +1228,7 @@ bool CCPP65IRFrontEnd::TypeidPlace(CCPPSyntaxTypeidExpression* pcTypeid, SCPP65I
 	szLabel.Init();
 	mpcUnit->GetClassData()->AppendTypeidLabel(&szLabel, psType);
 	psPlace->sAddress = mcModule.Symbol(szLabel.Text());
-	if (psType->IsClass() && psType->pcClass->IsUnnamed())
+	if (psType->IsUnitType())
 	{
 		mcModule.SetLocal(psPlace->sAddress.Index());
 	}
@@ -1919,7 +1919,7 @@ SIRReference CCPP65IRFrontEnd::FunctionSymbol(CCPPFunction* pcFunction, bool bBa
 //////////////////////////////////////////////////////////////////////////
 //
 // Marks a function's symbol, where it is called and where it is defined:
-// the unit's own (a static function or a member of a class without a name)
+// the unit's own (CCPPFunction::IsUnitFunction)
 // and, for a function that isn't variadic (C linkage too), that a back end
 // may pass its arguments in registers (CIRModule::SetRegisterCall: the
 // W65C816's).  Not one with an object passed by value: as its bytes

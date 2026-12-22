@@ -21,6 +21,8 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPScope.h"
 #include "CPPTemplate.h"
 #include "CPPClass.h"
+#include "CPPFunction.h"
+#include "CPPLambda.h"
 #include "CPPSyntaxEnums.h"
 
 
@@ -941,3 +943,44 @@ bool CCPPClass::IsLayingOut(void) const { return meState == CPPCS_LayingOut; }
 bool CCPPClass::HasBases(void) const { return meState >= CPPCS_ResolvingBases; }
 bool CCPPClass::HasVirtualBases(void) const { return macVirtualBases.NumElements() > 0; }
 bool CCPPClass::IsUnnamed(void) const { return mlliName < 0; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the class is the unit's own, another unit's of the same name
+// being another type, so that its vtable, its type info and its functions
+// have labels local to the object: one without a name, a closure whose
+// lambda isn't in a function every unit may write, one in a namespace
+// without a name or in a class that is the unit's own, one local to a
+// function that is, and a template's instance with an argument that is.
+// [basic.link] 4, 8
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClass::IsUnitClass(void) const
+{
+	CCPPTemplateArguments*	pcArguments;
+
+	if (mpsLambda)
+	{
+		return mpsLambda->szName.Empty();
+	}
+	if (IsUnnamed() || (mpcSymbol && mpcSymbol->mpcScope && mpcSymbol->mpcScope->IsInUnnamedNamespace()))
+	{
+		return true;
+	}
+	if ((mpcLocalFunction && mpcLocalFunction->IsUnitFunction()) || (mpcEnclosing && mpcEnclosing->IsUnitClass()))
+	{
+		return true;
+	}
+	if (!mpcTemplate)
+	{
+		return false;
+	}
+	if (mpcTemplate->mpcPrimary->mpcClass && mpcTemplate->mpcPrimary->mpcClass->IsUnitClass())
+	{
+		return true;
+	}
+	//A specialisation's own bindings are of its parameters: the arguments are the primary's.
+	pcArguments = mpcPrimaryBindings ? mpcPrimaryBindings : mpcBindings;
+	return pcArguments && pcArguments->HasUnitArgument();
+}

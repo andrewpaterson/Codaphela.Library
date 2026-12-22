@@ -464,7 +464,8 @@ Every declaration of one variable or function must give it the same type, in a b
 
 ### Linkage across units
 
-<!-- tests TestCPPBasicLinkageAcrossUnits TestCPPCallsConstPerUnit -->
+<!-- tests TestCPPBasicLinkageAcrossUnits TestCPPBasicUnnamedNamespaceAcrossUnits
+TestCPPCallsConstPerUnit -->
 
 The compiler turns linkage into labels, and the linker joins units by the labels that are public
 ([Names](names.md), [Assembly Output](output.md#labels-public-and-local)):
@@ -493,15 +494,16 @@ one is read from another (`#!case TestCPPCallsConstPerUnit`).  In a C build (C c
 scope `const` is public, as C gives it external linkage: a C unit's `const int kShared = 7;` is read
 from another C unit's `extern const int kShared;`.
 
-The compiler differs from C++14 in two places here, each with what it does:
+Two units may each declare a class of the same name in their unnamed namespace, and the classes are
+two types.  Everything labelled by such a class is local to the unit: its member functions, its
+vtable and type info ([Objects at Run Time](objects.md#labels-and-equality-across-units)), a
+template's instance with it as an argument, with the instance's functions and static members, and
+an `inline` function that takes it as a parameter
+(`#!case TestCPPBasicUnnamedNamespaceAcrossUnits`, on both processors).
 
-- A class in an unnamed namespace has its member functions local to the unit, but its vtable and
-  type info labels are public and every unit's unnamed namespace is `_Unnamed0`, so two units'
-  different `namespace { struct H; }` share one vtable
-  ([Objects at Run Time](objects.md#labels-and-equality-across-units)).
-- A name declared `extern` (or plainly, for a function) and then `static` is accepted, which
-  C++14 refuses ([dcl.stc] p7): `extern int b; static int b = 2;` makes `b` internal, but
-  `int F(); static int F() { ... }` leaves `F`'s label public.
+The compiler differs from C++14 here: a name declared `extern` (or plainly, for a function) and then
+`static` is accepted, which C++14 refuses ([dcl.stc] p7).  `extern int b; static int b = 2;` makes
+`b` internal, but `int F(); static int F() { ... }` leaves `F`'s label public.
 
 ## Start and termination
 
@@ -969,8 +971,6 @@ The compiler differs from C++14 in this clause in these places, each said in its
 - It refuses what C++14 takes: `::operator new` and `::operator delete` called by name in a unit
   that doesn't include `<new>` or declare them
   ([allocation functions](#dynamic-allocation-and-deallocation-functions)).
-- A class in an unnamed namespace has public vtable and type info labels shared by every unit
-  ([linkage across units](#linkage-across-units)).
 - A global nothing refers to is left out with its constructor and destructor, where C++14 keeps a
   variable whose initialisation has an effect ([start and termination](#start-and-termination)).
 - Some forms of `main` are accepted that C++14 refuses, and `main` is given no arguments

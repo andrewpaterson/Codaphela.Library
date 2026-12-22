@@ -372,6 +372,7 @@ in passing; each says what was done with it, if anything.
     __3, global and COMDAT, and every unit numbers its unnamed namespace 0 (CPPMangler.cpp AppendScopeNames,
     CPPClassData.cpp EnsureVtable), so two units' different namespace { struct H } would share one vtable and type info.
     Seen in listings only (the try harness builds one unit). [basic.link] p4.
+    Fixed 2026-12-22 (Cpp14CompliancePlan.txt B17).
 22. unwinding.md: std::uncaught_exception() is true in a terminate handler entered by a throw: HCP65 Libc65
     exception.cpp:126 (__Terminate) never takes the exception off the in-flight list, as __Unexpected's caller does. A
     handler doing _Exit(giLog + 100 + (uncaught_exception() ? 1000 : 0)) returns 1114 on both processors; C++14 gives

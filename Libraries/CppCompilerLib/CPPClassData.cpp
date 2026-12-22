@@ -92,7 +92,7 @@ void CCPPClassData::EnsureVtable(CCPPClass* pcClass)
 	pcClass->mcVtable.mbWritten = true;
 
 	//Each unit that makes one of a class's objects writes its vtable in a COMDAT section
-	//(the linker keeps one); a class without a name has its own.
+	//(the linker keeps one); a class that is the unit's own has its own.
 	szLabel.Init();
 	mpcMangler->AppendVtableLabel(&szLabel, pcClass);
 	if (!mpcUnit->Emit(&szLabel))
@@ -100,15 +100,7 @@ void CCPPClassData::EnsureVtable(CCPPClass* pcClass)
 		szLabel.Kill();
 		return;
 	}
-	if (pcClass->IsUnnamed())
-	{
-		CCPPUnitData::AppendSection(mpcData->GetText(), "rodata", &szLabel, NULL);
-	}
-	else
-	{
-		CCPPUnitData::AppendSection(mpcData->GetText(), "rodata", &szLabel, ", comdat");
-		CCPPUnitData::AppendGlobal(mpcData->GetText(), &szLabel);
-	}
+	AppendDataSection(&szLabel, !pcClass->IsUnitClass());
 	mpcData->GetText()->Append("\t\t.align ")->Append(CPP65_VTABLE_ENTRY_BYTES);
 	mpcData->GetText()->AppendNewLine();
 
@@ -119,6 +111,23 @@ void CCPPClassData::EnsureVtable(CCPPClass* pcClass)
 	szLabel.Kill();
 
 	EnsureTypeInfo(pcClass);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The section of a vtable, a VTT, a type info or its name, to be followed
+// by its label and words.  One every unit may write (bShared) is global,
+// and comdat so the linker keeps one; one that is the unit's own is neither.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPClassData::AppendDataSection(CChars* pszLabel, bool bShared)
+{
+	CCPPUnitData::AppendSection(mpcData->GetText(), "rodata", pszLabel, bShared ? ", comdat" : NULL);
+	if (bShared)
+	{
+		CCPPUnitData::AppendGlobal(mpcData->GetText(), pszLabel);
+	}
 }
 
 
@@ -212,15 +221,7 @@ void CCPPClassData::EnsureVTT(CCPPClass* pcClass)
 		}
 	}
 
-	if (pcClass->IsUnnamed())
-	{
-		CCPPUnitData::AppendSection(mpcData->GetText(), "rodata", &szLabel, NULL);
-	}
-	else
-	{
-		CCPPUnitData::AppendSection(mpcData->GetText(), "rodata", &szLabel, ", comdat");
-		CCPPUnitData::AppendGlobal(mpcData->GetText(), &szLabel);
-	}
+	AppendDataSection(&szLabel, !pcClass->IsUnitClass());
 	mpcData->GetText()->Append("\t\t.align ")->Append(CPP65_VTABLE_ENTRY_BYTES);
 	mpcData->GetText()->AppendNewLine();
 	mpcData->GetText()->Append(szLabel);
@@ -254,15 +255,7 @@ void CCPPClassData::AppendVTTEntries(CCPPClass* pcComplete, CCPPClass* pcClass, 
 	pszWords->AppendNewLine();
 	if (mpcUnit->Emit(&szLabel))
 	{
-		if (pcComplete->IsUnnamed())
-		{
-			CCPPUnitData::AppendSection(mpcData->GetText(), "rodata", &szLabel, NULL);
-		}
-		else
-		{
-			CCPPUnitData::AppendSection(mpcData->GetText(), "rodata", &szLabel, ", comdat");
-			CCPPUnitData::AppendGlobal(mpcData->GetText(), &szLabel);
-		}
+		AppendDataSection(&szLabel, !pcComplete->IsUnitClass());
 		mpcData->GetText()->Append("\t\t.align ")->Append(CPP65_VTABLE_ENTRY_BYTES);
 		mpcData->GetText()->AppendNewLine();
 		cVtable.Init();
@@ -384,7 +377,9 @@ void CCPPClassData::AppendVtableHeader(CCPPClass* pcClass, int iVtablePointer)
 // CPP65_TYPE_INFO_VIRTUAL, which virtual base it is or is in, and in the
 // class's own entry where its vtable pointer is).  A zero ends it.  Each unit that needs it writes
 // it in a COMDAT section (the linker keeps one) so its address identifies the
-// class.  The type infos of the bases are written too.
+// class, or in a section of its own, its label local, when the class is the
+// unit's own (CCPPClass::IsUnitClass).  The type infos of the bases are
+// written too.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPClassData::EnsureTypeInfo(CCPPClass* pcClass)
@@ -409,16 +404,8 @@ void CCPPClassData::EnsureTypeInfo(CCPPClass* pcClass)
 		return;
 	}
 	szName.Init();
-	AppendTypeInfoName(&szLabel, pcClass->mpsType, !pcClass->IsUnnamed(), &szName);
-	if (pcClass->IsUnnamed())
-	{
-		CCPPUnitData::AppendSection(mpcData->GetText(), "rodata", &szLabel, NULL);
-	}
-	else
-	{
-		CCPPUnitData::AppendSection(mpcData->GetText(), "rodata", &szLabel, ", comdat");
-		CCPPUnitData::AppendGlobal(mpcData->GetText(), &szLabel);
-	}
+	AppendTypeInfoName(&szLabel, pcClass->mpsType, !pcClass->IsUnitClass(), &szName);
+	AppendDataSection(&szLabel, !pcClass->IsUnitClass());
 	szLabel.Kill();
 	mpcData->GetText()->Append("\t\t.align ")->Append(CPP65_VTABLE_ENTRY_BYTES);
 	mpcData->GetText()->AppendNewLine();
@@ -519,11 +506,7 @@ void CCPPClassData::AppendTypeInfoName(CChars* pszInfo, SCPP65Type* psType, bool
 	szText.Init();
 	cWriter.Init(mpcUnit, CPPTW_Shown);
 	cWriter.AppendType(psType, &szText);
-	CCPPUnitData::AppendSection(mpcData->GetText(), "rodata", pszName, bShared ? ", comdat" : NULL);
-	if (bShared)
-	{
-		CCPPUnitData::AppendGlobal(mpcData->GetText(), pszName);
-	}
+	AppendDataSection(pszName, bShared);
 	mpcData->GetText()->Append(pszName);
 	mpcData->GetText()->Append(':');
 	mpcData->GetText()->AppendNewLine();
@@ -648,7 +631,8 @@ void CCPPClassData::AppendThunkLabel(CChars* pszLabel, bool bComdat)
 // The label of a type's type info, the address typeid gives, written if it
 // isn't yet: a class's is _Class__3 (EnsureTypeInfo), any other type's _3
 // and the type mangled, in a COMDAT section, so its address is the type's in
-// the whole program (no name starts with a digit).  Its name and kind, then
+// the whole program (no name starts with a digit), or local to the unit for a
+// type made of one that is the unit's own.  Its name and kind, then
 // for a pointer its pointee's type info, for a pointer to a member the
 // member's type's and the class's (CPP65_TYPE_INFO_NAME_OFFSET); the kind
 // word of both says whether what is pointed to is const or volatile.  The type
@@ -696,9 +680,8 @@ void CCPPClassData::AppendTypeidLabel(CChars* psz, SCPP65Type* psType)
 		default:				eKind = psType->pcEnum ? CPP65TIK_Enum : CPP65TIK_Fundamental;	break;
 		}
 		szName.Init();
-		AppendTypeInfoName(&szLabel, psType, true, &szName);
-		CCPPUnitData::AppendSection(mpcData->GetText(), "rodata", &szLabel, ", comdat");
-		CCPPUnitData::AppendGlobal(mpcData->GetText(), &szLabel);
+		AppendTypeInfoName(&szLabel, psType, !psType->IsUnitType(), &szName);
+		AppendDataSection(&szLabel, !psType->IsUnitType());
 		mpcData->GetText()->Append("\t\t.align ")->Append(CPP65_VTABLE_ENTRY_BYTES);
 		mpcData->GetText()->AppendNewLine();
 		mpcData->GetText()->Append(&szLabel);

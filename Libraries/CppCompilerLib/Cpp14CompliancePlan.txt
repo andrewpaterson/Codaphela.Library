@@ -1,5 +1,5 @@
-Status: in progress 2026-12-20 — A (clauses 2-16 swept and fixed), B2-B12, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B13-B18 added 2026-12-20, not built (B17 first: it miscompiles); D2 is left
-Next: B17, then B13-B16 and B18, when the user says to build them
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B12, B17, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B13-B16, B18-B21 not built (B20 and B21 miscompile); D2 is left
+Next: B20 and B21, then B13-B16, B18 and B19, when the user says to build them
 Waiting on the user: D2: how the standard libraries are come by (not planned; don't start unasked)
 
 C++14 compliance: where it stands and what is left
@@ -677,7 +677,7 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         c. exceptions.md's two paragraphs: the difference taken out of "Where the compiler differs".
         d. Checks: the whole TestCppCompilerLib, the 65 suites (look first for a pointer to a member function
            declared noexcept in the libraries), the IDE's checker over the solutions.
-  17. Not built, first of 13-17 (added 2026-12-20; I asked: "Add it to the compliance plan", found checking
+  17. Built 2026-12-22 (added 2026-12-20; I asked: "Add it to the compliance plan", found checking
       objects.md's long paragraphs): wrong code.  Two units that each have a class of the same name in their unnamed
       namespace share one vtable and one type info, though C++14 makes them two types ([basic.link] p4):
         - the class's member functions are local to the unit (CCPPFunction, CPPFunction.cpp:376);
@@ -694,6 +694,13 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            IsUnnamed() alone for the same reason (the type info's name, RTTI comparison, the debug records).
         c. Cases: the two-unit program in the 65 suites (both processors), and typeid of the two not equal.
         d. objects.md's paragraph rewritten; the whole TestCppCompilerLib, the 65 suites, the IDE's checker.
+      Built wider than planned, as the program showed the same fault in more than the unnamed namespace's class: a class
+      nested in one, one local to a static function, a template's instance with an argument that is the unit's own
+      (a type, a lambda, a static variable's address) with its functions, static locals and static members, a variable
+      template's instance, an inline function that takes such a class, and the type info of Hidden*, an enum and so on.
+      All ask one question now, CCPPClass::IsUnitClass, with SCPP65Type::IsUnitType and
+      CCPPTemplateArguments::HasUnitArgument beside it; IsUnnamed is left to the names.  The case is
+      TestCPPBasicUnnamedNamespaceAcrossUnits (TestCppCompiler65Lib, both processors).
   18. Not built (added 2026-12-20; I asked: "Everything that is a compiler issue, add it to the compliance plan",
       found checking access.md's long paragraphs): a protected base is reached from the members and friends of the
       classes derived from it ([class.access.base] p4), but CCPPAccess::IsInDerivedFrom asks only whether the
@@ -733,6 +740,31 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            single-argument and inline-body forms, which pass now.
         c. FullClassName.h's parameter back to T and its comment gone; the whole TestCppCompilerLib, the 65 suites,
            the IDE's checker over the solutions.
+  20. Not built (added 2026-12-22, the user's standing rule; found by B17's checks): wrong code.  A template template
+      parameter with a pack, template<class...> class C, isn't matched by a template without one, though C++14 lets
+      its pack match any number of the argument's parameters ([temp.arg.template] p3).  So a partial specialisation
+      for C<A...> is passed over for W<int>, W declared template<class M>, and the primary is used.  Tried on both
+      processors, 1 for 2:
+          template<class T> struct S { static int F(); };
+          template<template<class...> class C, class... A> struct S<C<A...>> { static int F(); };
+          template<class T> int S<T>::F() { return 1; }
+          template<template<class...> class C, class... A> int S<C<A...>>::F() { return 2; }
+          template<class M> class W { };
+          int main() { return S<W<int>>::F(); }
+      StandardLib's SFullClassName is that specialisation and CArray that template, so TestDescribedObject and
+      TestObjectSchema fail in TestStandardLib65 on both processors ("CArray" for "CArray<CDescribedLeaf>").
+        a. The deduction of a template template parameter matches a pack in it as p3 says.
+        b. Cases: the program above, W with a default argument, and a W with a value parameter still not matched.
+        c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+  21. Not built (added 2026-12-22, the user's standing rule; found building B17): wrong code.  A named class nested
+      in a class without a name is labelled as if it were not nested, so two such classes in one unit share their
+      functions and tables.  Tried on both processors, 11 for 12:
+          struct { struct Inner { virtual int F() { return 1; } } i; } a;
+          struct { struct Inner { virtual int F() { return 2; } } i; } b;
+          int main() { return a.i.F() * 10 + b.i.F(); }
+        a. CCPPMangler's class name takes the enclosing class's _Unnamed<n>.
+        b. Cases: the program above, and one nested two deep.
+        c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
 
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln

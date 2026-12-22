@@ -335,8 +335,9 @@ for a constructor or a destructor rethrow at their end (`#!case FunctionTryBlock
 handler's type is taken as a thrown type is: without a reference, without top-level `const` and
 `volatile`, an array or a function as a pointer.  So `catch (const E&)`, `catch (E)` and
 `catch (E&)` all give `_E__3` (`#!case HandlerConstIgnored`).  Type infos are compared by
-address: each type has one type info in a program (a COMDAT section; an unnamed class's is its
-unit's own).
+address: each type has one type info in a program (a COMDAT section), or one local to its unit if the
+type is the unit's own, as a class in an unnamed namespace is
+([Objects at Run Time](objects.md#labels-and-equality-across-units)).
 
 What a type info holds is on [Objects at Run Time](objects.md).  The match reads these parts of it:
 

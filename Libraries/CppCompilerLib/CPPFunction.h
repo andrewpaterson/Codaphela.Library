@@ -242,8 +242,8 @@ public:
 	bool	TakesObject(ECPPCalledObject eObject);
 	bool	IsCopy(void);
 	int		QualifiersAdded(ECPPCalledObject eObject);
-	bool	IsUnitFunction(void) const;
-	bool	IsShared(void) const;
+	bool	IsUnitFunction(void);
+	bool	IsShared(void);
 	void	SetDefinition(CCPPSyntaxFunctionDefinition* pcDefinition);
 };
 

@@ -192,7 +192,8 @@ public:
 	void			Init(CCPPSymbol* pcSymbol, int64 lliName);
 	void			Kill(void);
 
-	bool			IsUnnamed(void) const;	//Its labels are the unit's own.
+	bool			IsUnnamed(void) const;
+	bool			IsUnitClass(void) const;	//Its labels are the unit's own.
 	bool			IsComplete(void) const;
 	bool			IsBeingMade(void) const;
 	bool			IsLayingOut(void) const;

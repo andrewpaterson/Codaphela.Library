@@ -703,6 +703,7 @@ CCPPVariable* CCPPInstantiator::ClassVariableInstance(CCPPSymbol* pcSymbol, CCPP
 	SCPP65Type*					psType;
 	CChars						szArguments;
 	size						i;
+	bool						bUnit;
 
 	pcTemplate = VariableTemplate(pcSymbol, pcNode, pcClass);
 	if (!pcTemplate || !pcComponent || !pcComponent->mbTemplateArguments)
@@ -726,6 +727,7 @@ CCPPVariable* CCPPInstantiator::ClassVariableInstance(CCPPSymbol* pcSymbol, CCPP
 		return pcVariable;
 	}
 
+	bUnit = pcBindings->HasUnitArgument() || (pcTemplate->mpcClass && pcTemplate->mpcClass->IsUnitClass());
 	pcSource = FindSpecialisation(pcTemplate, pcBindings, &pcSpecialised, pcNode);
 	pcBindings = pcSource ? pcSpecialised : pcBindings;
 	pcSource = pcSource ? pcSource : pcTemplate;
@@ -743,6 +745,7 @@ CCPPVariable* CCPPInstantiator::ClassVariableInstance(CCPPSymbol* pcSymbol, CCPP
 	{
 		pcVariable = mpcUnit->AddVariable(mpcUnit->GetGlobalVariables(), pcSymbol, psType, CPPVS_Global, 0);
 		pcVariable->mpcClass = pcTemplate->mpcClass;
+		pcVariable->mbInternal |= bUnit;
 		pcVariable->mpcTemplate = pcSource;
 		pcVariable->mpcBindings = pcBindings;
 		pcVariable->mszArguments.Append(&szArguments);
@@ -2226,6 +2229,7 @@ CCPPTemplateArguments* CCPPInstantiator::BindArguments(CCPPSyntaxTemplateDeclara
 		psBinding->pcParameter = NULL;
 		psBinding->papsPack = NULL;
 		psBinding->palliPack = NULL;
+		psBinding->bUnit = false;
 		psBinding->bSelf = false;
 		psBinding->pcArgument = NULL;
 		psBinding->pcTemplate = NULL;
@@ -2467,6 +2471,7 @@ bool CCPPInstantiator::BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument* 
 			return mpcDiagnostics->Error(psArgument->pcArgument, "The template argument must name a member of a class");
 		}
 		psBinding->pcArgument = psArgument->pcArgument;
+		psBinding->bUnit = pcClass->IsUnitClass();
 		pszArguments->Append("_XM");
 		mpcMangler->AppendType(pszArguments, pcClass->mpsType);
 		mpcMangler->AppendFunctionName(pszArguments, mpcUnit->GetComponentName(((CCPPSyntaxIdExpression*)pcEntity)->mpcName->GetLast()));
@@ -2499,11 +2504,13 @@ bool CCPPInstantiator::BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument* 
 	}
 	if (pcVariable)
 	{
+		psBinding->bUnit = pcVariable->mbInternal;
 		mpcMangler->AppendGlobalLabel(pszArguments, pcVariable);
 	}
 	else if (pcFunction)
 	{
 		//Its whole label, so N::Fn and M::Fn, a static member and its class's, and two overloads are apart.
+		psBinding->bUnit = pcFunction->IsUnitFunction();
 		mpcMangler->AppendFunctionLabel(pszArguments, pcFunction, false);
 	}
 	else

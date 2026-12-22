@@ -635,12 +635,9 @@ it however many units name it:
   different namespaces, or two overloads, make two instances; a function and its address make one,
   as C++14 has them ([Templates](#templates)).
 - What has internal linkage is local to its unit's object, so two units' are two things: a
-  `static` global, a namespace-scope `const` ([Variables](#variables)), and what an unnamed
-  namespace declares.
+  `static` global, a namespace-scope `const` ([Variables](#variables)), what an unnamed
+  namespace declares, and the tables, members and template instances of a class declared there
+  ([Objects at Run Time](objects.md#labels-and-equality-across-units)).
 
 A name that breaks the rule can meet a label: `extern "C" int F__Fv(int)` is `_F__Fv`, which
-`int F()` is too.  One place is left where labels meet though the program keeps the rule, where
-the compiler differs from C++14: a class in an unnamed namespace has public vtable and type info
-labels, and every unit's unnamed namespace is `_Unnamed0`, so two units' different
-`namespace { struct H; }` share one vtable
-([Objects at Run Time](objects.md#labels-and-equality-across-units)).
+`int F()` is too.

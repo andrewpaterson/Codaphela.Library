@@ -386,6 +386,7 @@ CCPPSymbol* CCPPInstantiator::PackElement(SCPPBinding* psPack, size k)
 	psBinding->lliValue = psPack->palliPack ? psPack->palliPack->GetValue(k) : 0;
 	psBinding->papsPack = NULL;
 	psBinding->palliPack = NULL;
+	psBinding->bUnit = false;
 	psBinding->bSelf = false;
 	psBinding->pcArgument = NULL;
 	psBinding->pcTemplate = NULL;

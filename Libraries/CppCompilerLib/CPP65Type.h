@@ -131,6 +131,7 @@ struct SCPP65Type
 	bool		Same(SCPP65Type* psOther);
 	SCPP65Type*	Unqualified(void);
 	bool		IsScopedEnum(void) const;
+	bool		IsUnitType(void) const;
 	SCPP65Type*	WithoutReference(void);
 	SCPP65Type*	ElementType(void);
 	SCPP65Type*	InnermostElement(void);

@@ -18,6 +18,8 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "CPPScope.h"
+#include "CPP65Type.h"
 #include "CPPTemplate.h"
 
 
@@ -65,6 +67,53 @@ bool CCPPTemplateArguments::IsSelf(void)
 void CCPPTemplateArguments::Kill(void)
 {
 	macBindings.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an argument is the unit's own, so that the instance is too: its
+// name is another instance's in another unit.  [basic.link] 8
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPTemplateArguments::HasUnitArgument(void)
+{
+	size	i;
+
+	for (i = 0; i < macBindings.NumElements(); i++)
+	{
+		if (macBindings.Get(i)->IsUnit())
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether what the parameter is bound to is the unit's own: a type
+// (SCPP65Type::IsUnitType), one of a pack's, what is named by address
+// (bUnit), or a template in a namespace without a name.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SCPPBinding::IsUnit(void) const
+{
+	size	i;
+
+	if (bUnit || (psType && psType->IsUnitType()))
+	{
+		return true;
+	}
+	for (i = 0; papsPack && (i < papsPack->NumElements()); i++)
+	{
+		if (papsPack->GetPtr(i)->IsUnitType())
+		{
+			return true;
+		}
+	}
+	return (pcTemplate && pcTemplate->mpcSymbol->mpcScope->IsInUnnamedNamespace()) || (pcAlias && pcAlias->mpcScope->IsInUnnamedNamespace());
 }
 
 

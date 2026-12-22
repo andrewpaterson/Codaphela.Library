@@ -1602,7 +1602,8 @@ bool CCPPExceptions::HandlerLocal(CCPPSyntaxCatchHandler* pcHandler)
 // The label of the function that destroys a thrown object of psType (a
 // class with a destructor), for the runtime to call when the exception's
 // last handler is left; the function is written with the unit's others
-// (WriteThrownDestroyers), in a COMDAT section, once.
+// (WriteThrownDestroyers), once, in a COMDAT section unless the class is
+// the unit's own.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPExceptions::ThrownDestroyer(SCPP65Type* psType, CChars* pszLabel)
@@ -1623,7 +1624,7 @@ void CCPPExceptions::ThrownDestroyer(SCPP65Type* psType, CChars* pszLabel)
 	}
 	if (mpcUnit->Emit(&szLabel))
 	{
-		CCPPUnitData::AddRoutine(&masThrownDestroyers, szLabel.Text(), psType, true);
+		CCPPUnitData::AddRoutine(&masThrownDestroyers, szLabel.Text(), psType, !psType->IsUnitType());
 	}
 	szLabel.Kill();
 }
@@ -1646,7 +1647,7 @@ bool CCPPExceptions::WriteThrownDestroyers(void)
 	for (i = 0; i < masThrownDestroyers.NumElements(); i++)
 	{
 		szLabel.Init(masThrownDestroyers.Get(i)->szLabel.Text());
-		CCPPUnitData::AppendRoutineSection(mpcUnit->GetCode(), &szLabel, true);
+		CCPPUnitData::AppendRoutineSection(mpcUnit->GetCode(), &szLabel, masThrownDestroyers.Get(i)->bShared);
 		if (!mpcUnit->GetIRFrontEnd()->ThrownDestroyerRoutine(szLabel.Text(), masThrownDestroyers.Get(i)->psType))
 		{
 			mpcDiagnostics->ErrorAt(-1, "This thrown object's destruction uses C++ the IR front end doesn't support yet");

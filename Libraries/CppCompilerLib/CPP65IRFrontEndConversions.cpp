@@ -241,7 +241,7 @@ SIRReference CCPP65IRFrontEnd::TypeInfoSymbol(CCPPClass* pcClass)
 	mpcUnit->GetMangler()->AppendTypeInfoLabel(&szLabel, pcClass);
 	sSymbol = mcModule.Symbol(szLabel.Text());
 	szLabel.Kill();
-	if (pcClass->IsUnnamed())
+	if (pcClass->IsUnitClass())
 	{
 		mcModule.SetLocal(sSymbol.Index());
 	}

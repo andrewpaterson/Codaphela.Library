@@ -22,6 +22,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPClass.h"
 #include "CPPFunction.h"
 #include "CPPSignature.h"
+#include "CPPTemplate.h"
 #include "CPPLambda.h"
 #include "CPPSyntaxEnums.h"
 
@@ -349,7 +350,7 @@ int CCPPFunction::QualifiersAdded(ECPPCalledObject eObject)
 // closures and its static locals.  [basic.def.odr] 6, [dcl.fct.spec] 4
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPFunction::IsShared(void) const
+bool CCPPFunction::IsShared(void)
 {
 	return !IsUnitFunction() && (mbInline || mbImplicit || mpcTemplate);
 }
@@ -357,25 +358,38 @@ bool CCPPFunction::IsShared(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A static function, a member of a class without a name, or what is in a
-// namespace without a name is the unit's own: its label is local to the object.
+// A static function, a member of a class that is the unit's own
+// (CCPPClass::IsUnitClass), what is in a namespace without a name, a
+// template's instance with an argument that is the unit's own, and one that
+// takes a type that is: another unit's of the same name is another function,
+// so its label is local to the object.  [basic.link] 4, 8
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPFunction::IsUnitFunction(void) const
+bool CCPPFunction::IsUnitFunction(void)
 {
-	CCPPClass*	pcClass;
+	size	i;
 
-	pcClass = mpcClass;
-	if (pcClass && pcClass->mpsLambda)
+	if (mpcClass ? mpcClass->IsUnitClass() : (mbStatic || (mpcNamespace && mpcNamespace->IsInUnnamedNamespace())))
 	{
-		//A closure is the unit's own unless the lambda is in a function every unit may write (SCPPLambda::szName).
-		return pcClass->mpsLambda->szName.Empty();
+		return true;
 	}
-	if (pcClass)
+	if (mbCLinkage)
 	{
-		return (pcClass->IsUnnamed()) || (pcClass->mpcSymbol && pcClass->mpcSymbol->mpcScope->IsInUnnamedNamespace());
+		//Its label is its name only, whatever it takes.
+		return false;
 	}
-	return mbStatic || (mpcNamespace && mpcNamespace->IsInUnnamedNamespace());
+	if (mpcTemplate && mpcBindings && mpcBindings->HasUnitArgument())
+	{
+		return true;
+	}
+	for (i = 0; i < mapsParameters.NumElements(); i++)
+	{
+		if (mapsParameters.GetPtr(i)->IsUnitType())
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 

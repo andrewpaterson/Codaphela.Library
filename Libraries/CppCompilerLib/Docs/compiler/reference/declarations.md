@@ -759,8 +759,8 @@ namespace's `x` makes `x` alone ambiguous, which is refused `#!case UnnamedAmbig
 
 What an unnamed namespace declares has internal linkage ([basic.link] p4): no other unit can name
 it.  The compiler labels its members `_Unnamed0__` and the name, local to the unit's object
-([Names](names.md#unnamed-namespaces)), but for its classes' vtables and type information, whose
-labels are public ([Basic Concepts](basic.md#linkage-across-units)).
+([Names](names.md#unnamed-namespaces)), and so are its classes' vtables and type information
+([Basic Concepts](basic.md#linkage-across-units)).
 
 ### Namespace aliases
 

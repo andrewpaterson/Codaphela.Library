@@ -55,7 +55,7 @@ public:
 	CCPPClass*		mpcClass;				//The class of a static data member.
 	CCPPSyntax*		mpcInClassInitialiser;	//static const int k = 5; in the class: what its definition has if it has none.
 	CCPPSyntax*		mpcOutsideInitialiser;	//const int S::k = 5; after the class: the member's value in what follows.
-	bool			mbInternal;				//A static global, or one in a namespace without a name: the unit's own.
+	bool			mbInternal;				//A static global, one in a namespace without a name, or a member of a class or a template's instance that is the unit's own.
 	bool			mbCLinkage;				//Declared in extern "C": its label is only its name.
 	bool			mbDefined;				//A global's data has been written.
 	bool			mbUsed;

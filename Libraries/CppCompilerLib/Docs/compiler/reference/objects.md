@@ -16,9 +16,9 @@ members at even offsets where the 65C64 places them at multiples of 4.
 
 The tables are read-only data ([`CCPPClassData`] writes them).  Each unit that needs one writes it
 in a COMDAT section of its own, named for its label, and the linker keeps one of them: a vtable or a
-type info has one address in the whole program, however many units use it.  A class without a name
-(an unnamed `struct`, a lambda's closure outside a function that units share) is the unit's own:
-its tables are in ordinary sections with labels local to the unit.
+type info has one address in the whole program, however many units use it.  A class that is the
+unit's own has its tables in ordinary sections with labels local to the unit
+([Labels and equality across units](#labels-and-equality-across-units)).
 
 ## Vtables
 
@@ -342,7 +342,7 @@ _D__3:
 
 ### Labels, and equality across units
 
-<!-- tests TestCPPObjectsTypeInfoOrder -->
+<!-- tests TestCPPObjectsTypeInfoOrder TestCPPBasicUnnamedNamespaceAcrossUnits -->
 
 A class's type info is `_Class__3`; any other type's is `_3` and the type's mangled name (`_3i` for
 `int`, `_3PKc` for `const char*`).  The name string's label is the type info's with `__Name`.  Each
@@ -358,11 +358,23 @@ The comparisons use those addresses (`#!case TestCPPObjectsTypeInfoOrder`):
   calls it is refused unless it declares [`std::type_info`] itself; C++14 declares it
   ([type.info]).
 
-A class without a name has a type info local to its unit, but such a class is a different type in
-each unit anyway.  A class in an unnamed namespace is a different type in each unit too.  But its
-vtable and type info are labelled as a named class's, `__Unnamed0__Hidden__2` and
-`__Unnamed0__Hidden__3`, global and COMDAT.  So two units that each have a class of the same name
-in their unnamed namespace share one of each.  C++14 makes them two types ([basic.link] p4).
+Some classes are the unit's own: another unit's class of the same name is another type
+([basic.link] p4, p8).  [`CCPPClass::IsUnitClass`] says which:
+
+- a class without a name;
+- a lambda's closure, unless the lambda is in a function that units share;
+- a class in an unnamed namespace, or nested in a class that is the unit's own;
+- a class local to a function that is the unit's own, a `static` one say;
+- a class template's instance with an argument that is the unit's own: a type, a template, or the
+  address of a `static` variable or function.
+
+Such a class's vtable, VTT and type info are local to the unit and aren't COMDAT, so the linker
+keeps every unit's.  Two units that each have `namespace { struct Hidden; }` both label its tables
+`__Unnamed0__Hidden__2` and `__Unnamed0__Hidden__3`, and each unit's objects use their own.  The
+type info of any other type made of one, `Hidden*` or `void (*)(Hidden*)`, is local too
+([`SCPP65Type::IsUnitType`]).  So `typeid` finds the two units' types different, and
+`dynamic_cast` and a handler don't take one for the other
+(`#!case TestCPPBasicUnnamedNamespaceAcrossUnits`).
 
 `typeid` of a type or of an expression that isn't a glvalue of a polymorphic class is the type
 info of its type, without a reference and without `const` or `volatile` at the top:

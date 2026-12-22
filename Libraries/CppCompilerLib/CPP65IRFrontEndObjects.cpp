@@ -757,7 +757,7 @@ bool CCPP65IRFrontEnd::StoreVtables(SIRReference sObject, CCPPClass* pcClass, bo
 		mpcUnit->GetMangler()->AppendVtableLabel(&szLabel, pcClass);
 		sLabel = mcModule.Symbol(szLabel.Text());
 		szLabel.Kill();
-		if (pcClass->IsUnnamed())
+		if (pcClass->IsUnitClass())
 		{
 			mcModule.SetLocal(sLabel.Index());
 		}
@@ -825,7 +825,7 @@ SIRReference CCPP65IRFrontEnd::CompleteVTT(CCPPClass* pcClass)
 	mpcUnit->GetMangler()->AppendVTTLabel(&szLabel, pcClass);
 	sVTT = mcModule.Symbol(szLabel.Text());
 	szLabel.Kill();
-	if (pcClass->IsUnnamed())
+	if (pcClass->IsUnitClass())
 	{
 		mcModule.SetLocal(sVTT.Index());
 	}
@@ -846,7 +846,9 @@ void CCPP65IRFrontEnd::DescribeVtable(CArrayCPPVtableEntries* pasEntries, CCPPCl
 	SCPPVtableEntry*	psEntry;
 	CChars				szLabel;
 	size				ui;
+	uint32				uiEntry;
 	bool				bLabelled;
+	bool				bUnit;
 
 	if (mcModule.FindConstantData(uiSymbol))
 	{
@@ -873,12 +875,19 @@ void CCPP65IRFrontEnd::DescribeVtable(CArrayCPPVtableEntries* pasEntries, CCPPCl
 		{
 			pcVtable->AddValue(IRIntegerType(CPP65_VTABLE_ENTRY_BYTES), (uint64)(int64)(-psEntry->iVtablePointer));
 			mpcUnit->GetMangler()->AppendTypeInfoLabel(&szLabel, pcClass);
+			bUnit = pcClass->IsUnitClass();
 		}
 		else
 		{
 			mpcUnit->GetMangler()->AppendVtableEntryLabel(&szLabel, psEntry->pcFunction, psEntry->iAdjust);
+			bUnit = !psEntry->pcFunction->mbPure && psEntry->pcFunction->IsUnitFunction();
 		}
-		pcVtable->AddSymbol(IRType(IRTK_Pointer), mcModule.AddSymbol(szLabel.Text()), 0);
+		uiEntry = mcModule.AddSymbol(szLabel.Text());
+		if (bUnit)
+		{
+			mcModule.SetLocal(uiEntry);
+		}
+		pcVtable->AddSymbol(IRType(IRTK_Pointer), uiEntry, 0);
 		szLabel.Kill();
 	}
 }

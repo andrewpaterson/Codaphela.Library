@@ -20,7 +20,40 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include "BaseLib/Chars.h"
+#include "CPPScope.h"
+#include "CPPClass.h"
+#include "CPPFunction.h"
 #include "CPP65Type.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the type is made of a class or an enum that is the unit's own
+// (CCPPClass::IsUnitClass), so another unit's of the same name is another
+// type.  [basic.link] 8
+//
+//////////////////////////////////////////////////////////////////////////
+bool SCPP65Type::IsUnitType(void) const
+{
+	size	i;
+
+	if (pcEnum)
+	{
+		return (pcEnumClass && pcEnumClass->IsUnitClass()) || (pcEnumFunction && pcEnumFunction->IsUnitFunction()) || (pcEnum->mpcScope && pcEnum->mpcScope->IsInUnnamedNamespace());
+	}
+	if ((pcClass && pcClass->IsUnitClass()) || (psBase && psBase->IsUnitType()))
+	{
+		return true;
+	}
+	for (i = 0; papsParameters && (i < papsParameters->NumElements()); i++)
+	{
+		if (papsParameters->GetPtr(i)->IsUnitType())
+		{
+			return true;
+		}
+	}
+	return false;
+}
 
 
 //////////////////////////////////////////////////////////////////////////
