@@ -1,6 +1,5 @@
-Status: in progress 2026-12-22 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the schema's steps, 1 to 15 of the build order (below), are built; the user, 2026-12-22: "Build all of the evolver steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  The evolver's steps, 16 to 30, are built, with its page (evolver.md); the questions found building them, B5 to B16, were built as recommended and wait on the user
-Next: the 65 suites at the next sweep; then, once B5 to B16 are answered, the plan becomes evolver.md's record
-Waiting on the user: B5 to B16 (Questions from the build, at the end)
+Status: in progress 2026-12-22 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the schema's steps, 1 to 15 of the build order (below), are built; the user, 2026-12-22: "Build all of the evolver steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  The evolver's steps, 16 to 30, are built, with its page (evolver.md); the questions found building them, B5 to B16, were built as recommended and answered 2026-12-22, B8 and B12 otherwise
+Next: B8 (InstanceChange rows serve derived classes, a base's and a derived class's both running) and B12 (a CFileUtil rename) to build, and evolver.md's section on making an evolver program (B6), when the user says; the 65 suites at the next sweep
 Waiting on the user: the questions from the build, B5 on (below), each built as recommended meanwhile
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
@@ -1157,7 +1156,7 @@ B5. Save blocks in a store's records, found 2026-12-22 building the evolver.  S6
     class's rule reads its whole record by hand.  Recommended: (a).  [built 2026-12-22: CObjectWriter::HasBlocks and
     CObjectReader::HasBlocks, true for a file holding its schema and for a store's record; no program keeps a store,
     only tests, whose expected records (TestObjects' Dehollowfication files and sizes) are written again; the schema's
-    format number is left at 1]
+    format number is left at 1]  Answered 2026-12-22: (a).
 
 B6. Where each schema's evolver program lives, and when it is made, asked 2026-12-22.  S6 has an evolver program a
     schema, built for its stores' machine.  The evolver is built as a StandardLib class (CEvolver) that such a program
@@ -1165,32 +1164,35 @@ B6. Where each schema's evolver program lives, and when it is made, asked 2026-1
     (a) Each schema's program is made at its first raise, beside the program it evolves the stores of (in that
     program's repository and solution), from a short page of evolver.md saying how.  (b) An empty program a schema
     now, built and kept compiling ahead of need.  Recommended: (a).  [built 2026-12-22 as (a): TestEvolver.cpp is the
-    evolver's only user]
+    evolver's only user]  Answered 2026-12-22: (a).  Still to build: evolver.md's short section on making a schema's
+    evolver program.
 
 B7. A rule that leaves a Save block unread, found 2026-12-22.  An old record's block holds what the class's Save
     wrote, which the evolver can't copy field by field.  (a) The run stops when a rule leaves a non-empty block
     unread, the rule dropping it deliberately with CEvolverFields::DropBlock, so a block is never lost by accident.
     (b) It is dropped without a word.  (c) It is dropped with a warning logged.  Recommended: (a).  [built 2026-12-22
-    as (a), tested]
+    as (a), tested]  Answered 2026-12-22: (a).
 
 B8. Which instances an InstanceChange rule runs on, found 2026-12-22.  A FieldChange row of a base serves the classes
-    derived from it whose own fields are the same (Q17).  (a) An InstanceChange rule runs on its own class's
-    instances only; a rule for a hierarchy is a row a class.  (b) It runs on the derived classes' instances too, as a
-    base's FieldChange row does.  Recommended: (a): an InstanceChange rule acts on whole objects, and running it on
-    objects its writer didn't name surprises.  [built 2026-12-22 as (a)]
+    derived from it whose own fields are the same (Q17).  (a) An InstanceChange rule runs on its own class's instances
+    only; a rule for a hierarchy is a row a class.  (b) It runs on the derived classes' instances too, as a base's
+    FieldChange row does.  Recommended: (a): an InstanceChange rule acts on whole objects, and running it on objects
+    its writer didn't name surprises.  [built 2026-12-22 as (a)]  Answered 2026-12-22: (b), and where a base and a
+    class derived from it both have an InstanceChange row, both run on the derived class's instances, the base's
+    first.  Not built yet: the code runs (a).
 
 B9. How a batch is measured, and how durable it is, found 2026-12-22.  The run commits in batches between its first
     and last.  (a) A batch is the bytes of records written (16 MB unless CEvolver::SetBatchSize says otherwise), and a
     batch is as durable as the store makes a flush: a durable Codabase syncs it.  (b) A batch is a count of objects.
     (c) The evolver syncs each batch itself whatever the store's setting.  Recommended: (a).  [built 2026-12-22 as
-    (a)]
+    (a)]  Answered 2026-12-22: (a).
 
 B10. Dropping a class made transient whose embedded objects moved, found 2026-12-22.  The drop (R21) reads no field:
     it makes an object of the class as it is now to stand for the record and destroys it, which repoints the holders
     the record lists, each by the position of the embedded object it points into.  (a) The drop needs the class's
     embedded layout unchanged, and Check refuses it otherwise.  (b) The holders of a moved embedded object are pointed
     at the outermost object, then set to NULL with it.  Recommended: (a): a class made transient is seldom also
-    reshaped, and (b) is a path no test would reach.  [built 2026-12-22 as (a)]
+    reshaped, and (b) is a path no test would reach.  [built 2026-12-22 as (a)]  Answered 2026-12-22: (a).
 
 B11. A file's holders, found 2026-12-22 building step 28.  A store's record lists the objects that point to it, and
     the run's deletions (a drop, a merge's Retire, a rule's Destroy) use that list to clear or repoint pointers in
@@ -1200,7 +1202,7 @@ B11. A file's holders, found 2026-12-22 building step 28.  A store's record list
     loading it would (R17's cost).  (b) The lists are worked out as the file is read, from each record's pointer
     fields; pointers a Save writes (a collection's) can't be found without loading the object, so they would be
     missed.  Recommended: (a).  [built 2026-12-22 as (a), tested with a merged object held by a pointer field and by
-    an array]
+    an array]  Answered 2026-12-22: (a).
 
 B12. Putting the evolved file in the file's place, found 2026-12-22 building step 28.  R17 writes the new file beside
     the old and puts it in the old one's place.  BaseLib has no rename (CFileUtil has Copy and Delete), and
@@ -1208,15 +1210,16 @@ B12. Putting the evolved file in the file's place, found 2026-12-22 building ste
     on Windows; the HCP65's file system would need one too), so the file is replaced in one step and a failure leaves
     it as it was.  (b) The evolved file copied over the file and then deleted: a copy that fails part way loses the
     file, though the evolved file is left beside it.  Recommended: (a), as a BaseLib change of its own.  [built
-    2026-12-22 as (b) meanwhile, the failure logged naming the evolved file left]
+    2026-12-22 as (b) meanwhile, the failure logged naming the evolved file left]  Answered 2026-12-22: (a), a rename
+    added to CFileUtil as a BaseLib change of its own.  Not built yet: the code runs (b).
 
 B13. A stack's top layer's schema, found 2026-12-22 building step 29.  A game made over its level wrote no schema
     record of its own until its classes changed, its records using the level's numbers, which it read through the
-    stack. Once the level is evolved and numbers its classes anew, the game's records can't be read by any schema.
-    (a) The top layer is given its own schema record before its first record (CObjects::ForceSave), so each layer
-    holds the schema its records were written with; a top written before this is refused by the evolver's check.  (b)
-    The level keeps its old schema beside the new one when evolved, for the layers above it.  Recommended: (a): one
-    record more per game, and a layer reads as it was written.  [built 2026-12-22 as (a)]
+    stack. Once the level is evolved and numbers its classes anew, the game's records can't be read by any schema. (a)
+    The top layer is given its own schema record before its first record (CObjects::ForceSave), so each layer holds
+    the schema its records were written with; a top written before this is refused by the evolver's check.  (b) The
+    level keeps its old schema beside the new one when evolved, for the layers above it.  Recommended: (a): one record
+    more per game, and a layer reads as it was written.  [built 2026-12-22 as (a)]  Answered 2026-12-22: (a).
 
 B14. An object the lower layer's run merged, found 2026-12-22 building step 29 (R18's open end).  The upper layer
     holds a copy of any lower object it points to, so the copy is evolved by the upper run; but a merge's map (Q14) is
@@ -1226,7 +1229,7 @@ B14. An object the lower layer's run merged, found 2026-12-22 building step 29 (
     answers for the copy and the same rule works on both layers.  Only an evolver reads it; a run that merged nothing
     leaves none.  (b) In the schema record: read at every open, and a large merge makes every open slower.  (c) The
     rule's job: it finds the merged-into object itself, from the copy's holders.  Recommended: (a).  [built 2026-12-22
-    as (a), tested with the game's copy of the level's merged object]
+    as (a), tested with the game's copy of the level's merged object]  Answered 2026-12-22: (a).
 
 B15. The version of a block in a derived class, found 2026-12-22 building step 30 (R30's test).  A base class that
     declares no fields and saves a block gave its derived classes its block's version, CBaseObject::SaveVersion being
@@ -1235,7 +1238,7 @@ B15. The version of a block in a derived class, found 2026-12-22 building step 3
     serves; a derived class whose own Save changed is caught at run time, its block left unread stopping the run (B7).
     (b) Each class's description records whether it overrides SaveVersion, so the evolver can tell whose block
     changed: a Class() call more in every class that saves.  Recommended: (a).  [built 2026-12-22 as (a), tested with
-    a base that declares no fields and a block of version 1 then 2]
+    a base that declares no fields and a block of version 1 then 2]  Answered 2026-12-22: (a).
 
 B16. The objects a rule makes, found 2026-12-22 building step 30 (S5's split).  An evolved object is written and goes
     from memory when its instance is done, and an object its rule made (the new half of a split), held only by it,
@@ -1243,4 +1246,4 @@ B16. The objects a rule makes, found 2026-12-22 building step 30 (S5's split).  
     changed that the evolved object points to, at any depth, is written with it (CObjects::ForceSave).  (b) The
     evolved objects are kept in memory until the batch is committed, holding what they point to: memory grows with the
     batch.  An object a rule changes that the evolved object doesn't point to is still the rule's to write.
-    Recommended: (a).  [built 2026-12-22 as (a), tested with a split]
+    Recommended: (a).  [built 2026-12-22 as (a), tested with a split]  Answered 2026-12-22: (a).
