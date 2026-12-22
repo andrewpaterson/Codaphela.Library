@@ -1280,6 +1280,10 @@ It refuses these, which C++14 takes:
   substitution failure ([SFINAE](#sfinae)).
 - A partial specialisation of a member variable template in its class, as g++ refuses it
   ([Variable templates](#variable-templates)).
+- A function template declared and then defined with a parameter's type written two ways,
+  `template<class T> int F(T t, struct E* e);` and `template<class T> int F(T t, E* e) { ... }`,
+  or `N::E*` and, after `using N::E;`, `E*`: they are taken for two templates, and a call is "ambiguous"
+  ([temp.over.link] p5, p6; tried).  `const E*` and `E const*` are one.
 - A member type that only a specialisation declares, named without `typename` where a type is
   wanted: with `template<class T> struct A { };` and `template<class T> struct A<T*> { struct In
   { }; };`, `A<char*>::In i;` is refused, "Expected ';'", and so are `sizeof(A<char*>::In)` and

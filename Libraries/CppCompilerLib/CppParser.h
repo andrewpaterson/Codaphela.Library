@@ -229,6 +229,7 @@ protected:
 	CCPPScope*						PushScope(ECPPScopeKind eKind, CCPPSymbol* pcOwner);
 	void							PopScope(CCPPScope* pcScope);
 	CCPPSymbol*						Declare(int64 lliName, int iToken, ECPPSymbolKind eKind, CCPPSyntax* pcDeclaration, CCPPScope* pcScope);
+	CCPPScope*						ElaboratedScope(CCPPSyntax* pcParent);
 	CCPPSymbol*						ReuseOrDeclare(CCPPSymbol* pcFound, int64 lliName, int iToken, ECPPSymbolKind eKind, CCPPSyntax* pcDeclaration, CCPPScope* pcScope);
 	void							DeclareBuiltins(void);
 

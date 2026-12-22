@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B26, B32, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B27-B31 and B33 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B27-B31 and B33 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B26, B31, B32, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B27-B30, B33 and B34 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B27-B30, B33 and B34 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1057,7 +1057,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            functions too, each checked in its enclosing function's scope.
         b. Cases: the program above refused; the same with sizeof(n), which names n where nothing is read, taken.
         c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
-  31. Not built (added 2026-12-22, the user's standing rule; found building B18): the IDE's check
+  31. Built 2026-12-22 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-22, the user's
+      standing rule; found building B18): the IDE's check
       ([`CCPPCheck`]) refuses valid code that a build takes.  A class first named by an elaborated type specifier
       in a function's parameter, and defined after it, is "not defined" where the function is called:
           int FD(struct E& e);
@@ -1069,6 +1070,14 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            never completed, or the defined one) and why a build's doesn't differ.
         b. Cases: the program above, and the friend form, off the checked list.
         c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+      Built: it was the parser's, and a build was wrong too.  CCPPParser::ParseClassSpecifier declared a class
+      that struct E first names in the scope it stood in: a function's parameters (so the prototype's E and the
+      class defined later were two classes, and the function declared and the function defined two overloads,
+      which a build's call chose between and the check's didn't), or the class whose member's type it was (so
+      struct S { struct E* p; }; struct E { }; s.p = &e; was refused by a build too: "E* becomes S::E* only by a
+      cast").  CCPPParser::ElaboratedScope finds the smallest namespace or block the declaration is in
+      ([basic.scope.pdecl] 7).  Cases: BasicElaboratedDeclaredInNamespace, BasicElaboratedDeclaredInBlock,
+      BasicElaboratedMemberTypeNotNestedRefused (Clause03).  Found on the way: item 34.
   32. Built 2026-12-22 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-22, the user's
       standing rule; found building B24, and older than it): valid code
       refused.  A function template whose parameter can't be formed with the deduced arguments is passed over
@@ -1100,6 +1109,23 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            member class is), and the instance's lookup of e1 finds them before the template's.
         b. Cases: the program above; the specialisation after the instance was used refused ([temp.expl.spec] p6).
         c. templates.md's item under "Not supported" taken out; the whole TestCppCompilerLib, the 65 suites, the
+           IDE's checker over the solutions.
+  34. Not built (added 2026-12-22, the user's standing rule; found building B31, and older than it): valid code
+      refused.  A function template's declarations are matched by their parameters' text (CCPPSymbolKey), so one
+      declared and then defined with a parameter's type written two ways is two templates, and a call of it is
+      "ambiguous: function templates that take the arguments as well as each other".  g++ 13 gives 7 for each
+      (tried):
+          struct E { int v; };
+          template<class T> int F(T t, struct E* e);
+          template<class T> int F(T t, E* e) { return e->v + t; }
+          int main() { E e; e.v = 3; return F(4, &e); }
+      and the same with namespace N { struct E { int v; }; } ... F(T t, N::E* e); using N::E; ... F(T t, E* e).
+      const E* and E const* are already one.
+        a. The key of a function template's parameter names the entity a type name means (its symbol's qualified
+           name) and leaves out the class-key, as a function's own parameter types are compared by type.
+        b. Cases: the two programs above, g++ checked ([temp.over.link] p5, p6); two templates that do differ in a
+           parameter's class still two.
+        c. templates.md's item under "It refuses these" taken out; the whole TestCppCompilerLib, the 65 suites, the
            IDE's checker over the solutions.
 
 C. Checks that are owed.

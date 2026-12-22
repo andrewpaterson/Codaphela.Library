@@ -125,7 +125,8 @@ for template parameters of two templates, and enumerators of one name in two nam
 ### Point of declaration
 
 <!-- tests BasicPointOfDeclaration BasicEnumeratorPointOfDeclaration BasicPointOfDeclarationClass
--->
+BasicElaboratedDeclaredInNamespace BasicElaboratedDeclaredInBlock
+BasicElaboratedMemberTypeNotNestedRefused -->
 
 A name is declared once its declarator is complete, before its initialiser ([basic.scope.pdecl]
 p1), so until then the name outside it is still the one found ([basic.scope.pdecl] p2).  In
@@ -141,6 +142,17 @@ A class is declared as soon as its name is read in its head, so its members can 
 (`struct Node { Node* next; };`), and a class first named in an elaborated type specifier in a
 function's parameters (`struct Q* Make(struct Q* p)`) is declared in the namespace that holds
 the declaration ([basic.scope.pdecl] p3, p7, `#!case BasicPointOfDeclarationClass`).
+
+Wherever `struct E` first names a class in a type, the class is declared in the smallest namespace
+or block the declaration is in ([basic.scope.pdecl] p7): not among a function's parameters, and
+not in the class whose member's type it is.  So `int FD(struct E& e);`, a friend function's
+parameter, a member `struct M* p;` and a member function's parameter each name the class the
+namespace defines later `#!case BasicElaboratedDeclaredInNamespace`, and in a function a local
+class's member, a lambda's parameter and a local pointer name the class the block defines
+`#!case BasicElaboratedDeclaredInBlock`.  A class nested in `S` and defined after `S`'s member
+`struct E* p;` is then another class than the member points to
+(`#!case BasicElaboratedMemberTypeNotNestedRefused`).  `struct E;` alone declares `E` where it is
+written, a class's member too.  [`CCPPParser::ElaboratedScope`] finds the scope.
 
 ### Block scope
 

@@ -42,6 +42,49 @@ static void SetParents(CArraySyntax* papcNodes, CCPPSyntax* pcParent)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where a class is declared that struct E first names in a type (struct E*
+// p; a parameter's struct E&): the smallest namespace or block the
+// declaration is in.  Not the class it is a member's type in, and not the
+// parameters of a function it is a parameter's type in, of which one is
+// passed over for each function declarator the type is written in.
+// [basic.scope.pdecl] 7
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPScope* CCPPParser::ElaboratedScope(CCPPSyntax* pcParent)
+{
+	CCPPSyntax*	pcNode;
+	CCPPScope*	pcScope;
+	size		uiFunctions;
+
+	uiFunctions = 0;
+	for (pcNode = pcParent; pcNode && (pcNode->GetKind() != CPPS_CompoundStatement); pcNode = pcNode->mpcParent)
+	{
+		if (pcNode->GetKind() == CPPS_FunctionSuffix)
+		{
+			uiFunctions++;
+		}
+	}
+	for (pcScope = mpcScope; pcScope->mpcParent; pcScope = pcScope->mpcParent)
+	{
+		if ((pcScope->meKind == CPPSC_Namespace) || (pcScope->meKind == CPPSC_Block))
+		{
+			break;
+		}
+		if (pcScope->meKind == CPPSC_Function)
+		{
+			if (uiFunctions == 0)
+			{
+				break;
+			}
+			uiFunctions--;
+		}
+	}
+	return pcScope;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPSyntaxTypeSpecifier* CCPPParser::ParseClassSpecifier(CCPPSyntax* pcParent, bool bFriend)
@@ -152,6 +195,10 @@ CCPPSyntaxTypeSpecifier* CCPPParser::ParseClassSpecifier(CCPPSyntax* pcParent, b
 			}
 			if (Is(CT_SemiColon) || !pcSymbol)
 			{
+				if (!Is(CT_SemiColon) && !bFriend)
+				{
+					pcDeclarationScope = ElaboratedScope(pcParent);
+				}
 				pcSymbol = pcDeclarationScope->FindHere(lliName);
 				pcSymbol = ReuseOrDeclare((pcSymbol && pcSymbol->IsClass()) ? pcSymbol : NULL, lliName, pcComponent->miName, bTemplate ? CPPSK_ClassTemplate : CPPSK_Class, pcElaborated, pcDeclarationScope);
 			}
