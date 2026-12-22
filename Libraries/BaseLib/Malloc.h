@@ -3,6 +3,7 @@
 #include "Mallocator.h"
 
 
+//The mallocator a collection allocates through, kept as its base class.
 class CMalloc
 {
 protected:

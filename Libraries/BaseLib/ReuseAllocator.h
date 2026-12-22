@@ -25,14 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Mallocator.h"
 
 
-//One buffer's allocator (a CChars or an array that is emptied and filled over and over, like a line read at a
-//time).  It keeps the one block it allocated: Realloc never makes it smaller and Free keeps it for the next Malloc.
-//So the buffer grows to its biggest use and is not allocated again.  A block bigger than the keep limit is freed
-//when it is freed, and shrunk when it is reallocated to fit the limit again (one ridiculously long line is not
-//kept).  A keep limit of 0 keeps any block.
-//
-//Only one block is kept.  Should a second be wanted while the first is in use it comes from gcSystemAllocator.
-//Kill frees the kept block: kill the buffer first.
+//One buffer's allocator: it keeps the block it gave out for the next use.
 //Facility: Memory kept from use to use
 class CReuseAllocator : public CMallocator
 {

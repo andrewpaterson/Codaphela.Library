@@ -50,8 +50,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define BANK_MALLOCATOR_RESERVED		5		//Never the heap's (Reserve).
 
 
-//Where a CBankMallocator's banks come from.  Acquire is asked for uiCount neighbouring banks from pvBank: true if
-//they are the heap's now, false if not (another bank is asked for instead).  Release gives them back.
+//Where a bank heap's banks come from, and where they go back to.
 class CBankSource
 {
 public:
@@ -60,6 +59,7 @@ public:
 };
 
 
+//A heap over banks of memory that come and go as it needs them.
 class CBankMallocator
 {
 protected:

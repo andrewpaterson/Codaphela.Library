@@ -30,6 +30,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define SLAB_SIZE	((lsize)0x10000)
 
 
+//A mallocator of whole 64KB slabs, each starting on a 64KB boundary.
 class CSlabAllocator : public CMallocator
 {
 CONSTRUCTABLE(CSlabAllocator)

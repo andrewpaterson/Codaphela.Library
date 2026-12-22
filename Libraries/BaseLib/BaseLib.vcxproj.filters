@@ -3263,6 +3263,9 @@
     </None>
   </ItemGroup>
   <ItemGroup>
+    <None Include="BankMallocator.md">
+      <Filter>Source\Memory\Mallocator</Filter>
+    </None>
     <None Include="BaseFileNode.md">
       <Filter>Source\File\Names</Filter>
     </None>
@@ -3280,6 +3283,9 @@
     </None>
     <None Include="ChunkFileFileSystem.md">
       <Filter>Source\File\Chunk</Filter>
+    </None>
+    <None Include="CountingAllocator.md">
+      <Filter>Source\Memory\Allocator</Filter>
     </None>
     <None Include="CSVFile.md">
       <Filter>Source\File\CSV</Filter>
@@ -3352,6 +3358,12 @@
     </None>
     <None Include="FileSystemIterator.md">
       <Filter>Source\File\System</Filter>
+    </None>
+    <None Include="FreeList.md">
+      <Filter>Source\Memory\Freelist</Filter>
+    </None>
+    <None Include="FreeListAllocator.md">
+      <Filter>Source\Memory\Freelist</Filter>
     </None>
     <None Include="HashBlock.md">
       <Filter>Source\Data\Map\Hash</Filter>
@@ -3485,11 +3497,23 @@
     <None Include="IndexTreeNodeFile.md">
       <Filter>Source\File\Indexed\Index</Filter>
     </None>
+    <None Include="LocalMallocator.md">
+      <Filter>Source\Memory\Allocator\Local</Filter>
+    </None>
     <None Include="LogFile.md">
       <Filter>Source\File\Log</Filter>
     </None>
     <None Include="LogToMemory.md">
       <Filter>Source\Error</Filter>
+    </None>
+    <None Include="Malloc.md">
+      <Filter>Source\Memory\Allocator\Base</Filter>
+    </None>
+    <None Include="Mallocator.md">
+      <Filter>Source\Memory\Allocator</Filter>
+    </None>
+    <None Include="Mallocators.md">
+      <Filter>Source\Memory\Allocator</Filter>
     </None>
     <None Include="MapBlock.md">
       <Filter>Source\Data\Map\Map</Filter>
@@ -3515,6 +3539,9 @@
     <None Include="MD5HashFile.md">
       <Filter>Source\File\Chains</Filter>
     </None>
+    <None Include="MemoryBlock.md">
+      <Filter>Source\Memory\Allocator</Filter>
+    </None>
     <None Include="MemoryDrive.md">
       <Filter>Source\FileSystem\Underlying</Filter>
     </None>
@@ -3526,6 +3553,9 @@
     </None>
     <None Include="NamedIndexesConfig.md">
       <Filter>Source\File\Indexed\Named\Config</Filter>
+    </None>
+    <None Include="NullAllocator.md">
+      <Filter>Source\Memory\Allocator</Filter>
     </None>
     <None Include="PackFile.md">
       <Filter>Source\File\Pack</Filter>
@@ -3551,11 +3581,29 @@
     <None Include="RecentFiles.md">
       <Filter>Source\File\XML</Filter>
     </None>
+    <None Include="ReuseAllocator.md">
+      <Filter>Source\Memory\Allocator</Filter>
+    </None>
     <None Include="SharedLibrary.md">
       <Filter>Source\SharedLibrary</Filter>
     </None>
+    <None Include="SlabAllocator.md">
+      <Filter>Source\Memory\Allocator</Filter>
+    </None>
     <None Include="StdErrFile.md">
       <Filter>Source\File\Chains</Filter>
+    </None>
+    <None Include="SystemAllocator.md">
+      <Filter>Source\Memory\Allocator</Filter>
+    </None>
+    <None Include="ThreadMallocator.md">
+      <Filter>Source\Memory\Mallocator</Filter>
+    </None>
+    <None Include="TrackingAllocator.md">
+      <Filter>Source\Memory\Allocator</Filter>
+    </None>
+    <None Include="TrueMallocator.md">
+      <Filter>Source\Memory\Mallocator</Filter>
     </None>
     <None Include="ValueIndexedDataConfig.md">
       <Filter>Source\File\Indexed\Config</Filter>

@@ -5,6 +5,7 @@
 #include "LifeCycle.h"
 
 
+//A local mallocator over one free list: each allocation is one element.
 class CFreeListAllocator : public CLocalMallocator
 {
 CONSTRUCTABLE(CFreeListAllocator)

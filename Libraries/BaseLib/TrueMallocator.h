@@ -56,9 +56,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define TRUE_MALLOCATOR_FLAGS				3
 
 
-//A block is its header then its data.  The next block in memory is uiSize bytes on.  While a block is free its data
-//holds its links in its free list and the next block's uiPreviousSize is its size, so it can be joined to a block freed
-//after it.
+//A block of a region: its header, then its data or its links while it is free.
 struct STrueMallocatorBlock
 {
 	lsize					uiPreviousSize;		//The size of the block before, while that block is free.
@@ -68,7 +66,7 @@ struct STrueMallocatorBlock
 };
 
 
-//A region is its memory's start, aligned, then its blocks, then a used block of no size that ends it.
+//What a region of memory starts with: the next region and its end block.
 struct STrueMallocatorRegion
 {
 	STrueMallocatorRegion*	psNext;
@@ -80,6 +78,7 @@ struct STrueMallocatorRegion
 #define TRUE_MALLOCATOR_MIN_BLOCK			(sizeof(STrueMallocatorBlock))
 
 
+//A two level segregated fit allocator over regions of memory it is given.
 class CTrueMallocator
 {
 protected:

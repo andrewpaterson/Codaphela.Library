@@ -4,12 +4,14 @@
 #include "PrimitiveTypes.h"
 
 
+//The header a counting allocator puts before an allocation: its size.
 struct SCountingMemoryAllocation
 {
 	lsize			uiSize;
 };
 
 
+//A mallocator that counts the bytes allocated through another mallocator.
 class CCountingAllocator : public CMallocator
 {
 protected:

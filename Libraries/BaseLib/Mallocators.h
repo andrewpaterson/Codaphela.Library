@@ -4,6 +4,7 @@
 #include "Mallocator.h"
 #include "MapStringString.h"
 
+//The mallocators by name, so that a file can say which one a collection had.
 class CMallocators
 {
 protected:

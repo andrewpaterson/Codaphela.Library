@@ -79,8 +79,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 class CThreadMallocatorArena;
 
-//What a chunk starts with.  A block bigger than an arena gives out starts with one too (whose arena is
-//THREAD_MALLOCATOR_NO_ARENA) and then a block's header, so its size is found as any block's is.
+//What a chunk of an arena's memory, or a block of its own, starts with.
 struct SThreadMallocatorChunk
 {
 	CThreadMallocatorArena*		pcArena;
@@ -107,6 +106,7 @@ enum EThreadMallocatorEnded
 };
 
 
+//A thread's heap: a block allocator over chunks, behind lists of freed blocks.
 class CThreadMallocatorArena : protected CTrueMallocator
 {
 friend class CThreadMallocator;
@@ -146,6 +146,7 @@ protected:
 };
 
 
+//An allocator for any number of threads: each thread has an arena of its own.
 //Facility: Memory kept from use to use
 class CThreadMallocator
 {

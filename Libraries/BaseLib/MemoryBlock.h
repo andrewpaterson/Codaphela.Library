@@ -3,6 +3,7 @@
 #include "Mallocator.h"
 #include "Malloc.h"
 
+//One block of memory from a mallocator, with its size, that can be resized.
 class CMemoryBlock : public CMalloc
 {
 protected:

@@ -3,6 +3,7 @@
 #include "Mallocator.h"
 
 
+//The default mallocator of every collection, over the platform's allocator.
 class CSystemAllocator : public CMallocator
 {
 CONSTRUCTABLE(CSystemAllocator)

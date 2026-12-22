@@ -31,6 +31,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 class CFreeList;
+//A free list's node: the header of a block of elements and their used bits.
 struct SFNode
 {
 	uint8		bFull;
@@ -45,6 +46,7 @@ struct SFNode
 };
 
 
+//What a free list is initialised with: element size, alignment and offset.
 struct SFreeListParams
 {
 	uint8		uiAlignment;
@@ -53,6 +55,7 @@ struct SFreeListParams
 };
 
 
+//Where a walk over a free list's used elements has got to.
 struct SFreeListIterator
 {
 	SFNode*		psCurrent;  //Current FreeList node.
@@ -60,6 +63,7 @@ struct SFreeListIterator
 };
 
 
+//A pool of elements of one size, allocated in nodes and reused when freed.
 //Facility: Memory kept from use to use
 class CFreeList
 {

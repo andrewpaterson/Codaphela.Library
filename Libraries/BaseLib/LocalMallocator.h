@@ -3,6 +3,7 @@
 #include "Mallocator.h"
 
 
+//A mallocator owned by what uses it, whose settings are written and read.
 class CLocalMallocator : public CMallocator
 {
 public:

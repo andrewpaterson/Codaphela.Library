@@ -14,6 +14,7 @@ class CFileWriter;
 template<class M>
 class CArrayTemplatePtr;
 typedef CArrayTemplatePtr<void>	CArrayVoidPtr;
+//An allocator a collection is given: Malloc, Realloc and Free, with a name.
 //Design page: Docs/libraries/baselib/memory.md
 class CMallocator : public CConstructable, public CKillable
 {

@@ -3,6 +3,7 @@
 #include "Mallocator.h"
 
 
+//A mallocator that allocates nothing: Malloc and Realloc return NULL.
 class CNullAllocator : public CMallocator
 {
 CONSTRUCTABLE(CNullAllocator)
