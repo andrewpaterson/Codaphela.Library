@@ -35,6 +35,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #endif // SIZE_16
 
 
+//Functions on files, folders and path names, in a class with no fields.
 //Facility: Paths and files
 //Design page: Docs/libraries/baselib/files.md
 class CFileUtil

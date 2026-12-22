@@ -14,8 +14,7 @@
 THREAD_NAME(DirectoryWatcher);	//The thread waiting for a CDirectoryWatcher's folders to change, CDirectoryWatcher::mcThread.
 
 
-//What a file is on the disk, to tell whether it changed: its size and when it was last written, as finely as the
-//platform keeps it (Windows' FILETIME, 100 nanoseconds; Linux's st_mtim, nanoseconds), not stat()'s whole seconds.
+//A file's size and when it was last written, to tell whether it changed.
 struct SFileStamp
 {
 	int64	iSize;			//FILE_STAMP_MISSING if there is no file.
@@ -49,25 +48,7 @@ typedef CHashMapString<SFileStamp, SArrayNaturalSize, SHashOfFileName>	CDirector
 void UpdateFileStamps(CDirectoryWatcherStamps* pcStamps, CArrayChars* paszFiles, bool bAll);
 
 
-//Watches folders for their files changing, on a thread of its own: a file written, made, deleted or renamed in a
-//watched folder (not in its sub-folders) is a changed path, its folder joined to its name.  The thread keeps the
-//changed paths, each once, until TakeChanges hands them over; whoever uses the watcher asks when it likes (a window's
-//tick).  A path is only a hint that something happened to it: read its stamp to know what (a file written twice in a
-//moment is told once, and one written and put back is told though it is as it was).  Paths are told apart as file
-//names are (SHashOfFileName: letters' case and either slash aside).
-//
-//The files the user holds are tracked (Track): the thread reads each one's stamp, and reads it again when the file is
-//told changed.  CompareTracked reads them all again and tells those whose stamps differ, so the user's thread isn't
-//held up by thousands of stats (the backstop for whatever wasn't told: a window activated after a while away).
-//
-//Changes can be lost: the platform's queue of them overflows (a checkout writing thousands of files at once), or a
-//folder couldn't be watched.  The thread then compares the tracked files by itself, and TakeChanges says so.
-//
-//ReadDirectoryChangesW on Windows (one directory handle a folder, their reads completing to one I/O completion port),
-//inotify on Linux.  Neither exists on the HCP65: there Init returns false and nothing is watched.
-//
-//Watch, Unwatch, Track, CompareTracked and TakeChanges are called from one thread, the user's; the watcher's thread
-//does every native call on the folders, so a read Windows issued isn't cancelled with a thread that ended.
+//Watches folders for their files changing, on a thread of its own.
 //Facility: Paths and files
 //Design page: Docs/libraries/baselib/files.md
 class CDirectoryWatcher

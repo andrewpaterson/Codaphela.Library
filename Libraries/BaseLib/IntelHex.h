@@ -38,12 +38,7 @@ struct SIntelHexSegment
 typedef CArrayTemplate<SIntelHexSegment>	CArrayIntelHexSegments;
 
 
-//The bytes of an Intel HEX file: data records (00), end of file (01), extended segment
-//address (02) and extended linear address (04).  Start addresses (03 and 05) are ignored.
-//The segments are in address order, joined where they touch; a byte given twice, a bad
-//checksum, bad hex or a missing end record is an error.
-//
-//WriteFile writes one, of a memory's contents, for a ROM programmer or an emulator.
+//The bytes of an Intel HEX file, as segments in address order.
 class CIntelHex
 {
 protected:

@@ -6,6 +6,7 @@
 #include "MD5.h"
 
 
+//A chunk a CChunkFile has open: its header, its index and its hash so far.
 class CChunkStackElement
 {
 public:

@@ -7,8 +7,7 @@
 #define CHUNK_HEADER_MAGIC 0xb4d85f9a
 
 
-//The headers and the chunk index (SChunkIndex) are written as they are in memory, so their padding is explicit: they are
-//laid out the same by every compiler (as 64 bit builds and Visual Studio always laid them out), on the W65C816 too.
+//The header at the start of a chunk file, written as it is in memory.
 struct SChunkFileHeader
 {
 	chunkName	miUserID;
@@ -22,6 +21,7 @@ struct SChunkFileHeader
 };
 
 
+//The header before a chunk's data in a chunk file, written as it is in memory.
 class CChunkHeader
 {
 public:

@@ -26,7 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ChunkFileName.h"
 
 
-//Written as it is in memory: see SChunkFileHeader.
+//One entry of a chunk's index: a chunk inside it, with its name, size and place.
 struct SChunkIndex
 {
 	chunkName	miName;
@@ -41,6 +41,7 @@ struct SChunkIndex
 typedef CArrayLargeTemplate<SChunkIndex>	CChunkIndexArray;  //Large: on the W65C816 a natural array holds at most 64KB (about 2700 indices).
 
 
+//A chunk's name and its place in the index, sorted to find chunks by name.
 struct SChunkNamePosition
 {
 	chunkName	miName;
@@ -51,8 +52,7 @@ struct SChunkNamePosition
 typedef CArrayLargeTemplate<SChunkNamePosition>	CChunkNamePositionArray;
 
 
-//A chunk's index of the chunks in it.  Finding chunks by name searches a copy of the names sorted by name and position,
-//made when first searched (and again if chunks have been added since).
+//A chunk's index of the chunks inside it, which finds them by name.
 class CChunkIndex
 {
 protected:

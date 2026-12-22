@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "AbstractFile.h"
 
 
+//Copies one file's bytes to another, a megabyte at a time.
 class CFileCopier
 {
 public:

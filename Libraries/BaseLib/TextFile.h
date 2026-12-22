@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Chars.h"
 
 
+//A text file read whole into memory, or a text written as a file.
 //Facility: Text
 class CTextFile
 {

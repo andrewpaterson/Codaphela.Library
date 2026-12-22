@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Chars.h"
 
 
+//What a CFileSystem keeps for each file: its full path and its extension.
 class CFileNodeSystemFile
 {
 protected:

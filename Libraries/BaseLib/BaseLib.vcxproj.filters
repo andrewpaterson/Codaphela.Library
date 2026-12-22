@@ -3263,6 +3263,9 @@
     </None>
   </ItemGroup>
   <ItemGroup>
+    <None Include="AbstractFile.md">
+      <Filter>Source\File\Chains</Filter>
+    </None>
     <None Include="BankMallocator.md">
       <Filter>Source\Memory\Mallocator</Filter>
     </None>
@@ -3278,10 +3281,22 @@
     <None Include="CharEncoding.md">
       <Filter>Source\Text\XML</Filter>
     </None>
+    <None Include="ChunkFile.md">
+      <Filter>Source\File\Chunk</Filter>
+    </None>
     <None Include="ChunkFileFile.md">
       <Filter>Source\File\Chunk\File</Filter>
     </None>
     <None Include="ChunkFileFileSystem.md">
+      <Filter>Source\File\Chunk</Filter>
+    </None>
+    <None Include="ChunkFileHeader.md">
+      <Filter>Source\File\Chunk</Filter>
+    </None>
+    <None Include="ChunkFileIndex.md">
+      <Filter>Source\File\Chunk</Filter>
+    </None>
+    <None Include="ChunkStack.md">
       <Filter>Source\File\Chunk</Filter>
     </None>
     <None Include="CountingAllocator.md">
@@ -3308,6 +3323,12 @@
     <None Include="DebugOutputFile.md">
       <Filter>Source\File\Chains</Filter>
     </None>
+    <None Include="DirectoryWatcher.md">
+      <Filter>Source\File\Watcher</Filter>
+    </None>
+    <None Include="DiskFile.md">
+      <Filter>Source\File\Chains</Filter>
+    </None>
     <None Include="DurableFile.md">
       <Filter>Source\File\Durable</Filter>
     </None>
@@ -3320,11 +3341,20 @@
     <None Include="FatInfoSectorCache.md">
       <Filter>Source\FileSystem\Fat32\Cache</Filter>
     </None>
+    <None Include="FileBasic.md">
+      <Filter>Source\File\Basic</Filter>
+    </None>
     <None Include="FileCompare.md">
       <Filter>Source\File\Compare</Filter>
     </None>
+    <None Include="FileCopier.md">
+      <Filter>Source\File\Copy</Filter>
+    </None>
     <None Include="FileDrive.md">
       <Filter>Source\FileSystem\Underlying</Filter>
+    </None>
+    <None Include="FileHeader.md">
+      <Filter>Source\File\Header</Filter>
     </None>
     <None Include="FileIndex.md">
       <Filter>Source\File\Basic</Filter>
@@ -3347,8 +3377,14 @@
     <None Include="FileNodeDirectory.md">
       <Filter>Source\File\Names</Filter>
     </None>
+    <None Include="FileNodeFileSystem.md">
+      <Filter>Source\File\System</Filter>
+    </None>
     <None Include="FilePathBuilder.md">
       <Filter>Source\File\Utils</Filter>
+    </None>
+    <None Include="FileReader.md">
+      <Filter>Source\File\IO</Filter>
     </None>
     <None Include="Files.md">
       <Filter>Source\File\Files</Filter>
@@ -3358,6 +3394,12 @@
     </None>
     <None Include="FileSystemIterator.md">
       <Filter>Source\File\System</Filter>
+    </None>
+    <None Include="FileUtil.md">
+      <Filter>Source\File\Utils</Filter>
+    </None>
+    <None Include="FileWriter.md">
+      <Filter>Source\File\IO</Filter>
     </None>
     <None Include="FreeList.md">
       <Filter>Source\Memory\Freelist</Filter>
@@ -3497,6 +3539,9 @@
     <None Include="IndexTreeNodeFile.md">
       <Filter>Source\File\Indexed\Index</Filter>
     </None>
+    <None Include="IntelHex.md">
+      <Filter>Source\File\Text</Filter>
+    </None>
     <None Include="LocalMallocator.md">
       <Filter>Source\Memory\Allocator\Local</Filter>
     </None>
@@ -3545,6 +3590,12 @@
     <None Include="MemoryDrive.md">
       <Filter>Source\FileSystem\Underlying</Filter>
     </None>
+    <None Include="MemoryFile.md">
+      <Filter>Source\File\Chains</Filter>
+    </None>
+    <None Include="NaiveFile.md">
+      <Filter>Source\File\Naive</Filter>
+    </None>
     <None Include="NamedIndexedHeader.md">
       <Filter>Source\File\Indexed\Named</Filter>
     </None>
@@ -3578,6 +3629,9 @@
     <None Include="PackFiles.md">
       <Filter>Source\File\Pack</Filter>
     </None>
+    <None Include="PropertiesFile.md">
+      <Filter>Source\File\Properties</Filter>
+    </None>
     <None Include="RecentFiles.md">
       <Filter>Source\File\XML</Filter>
     </None>
@@ -3595,6 +3649,9 @@
     </None>
     <None Include="SystemAllocator.md">
       <Filter>Source\Memory\Allocator</Filter>
+    </None>
+    <None Include="TextFile.md">
+      <Filter>Source\File\Text</Filter>
     </None>
     <None Include="ThreadMallocator.md">
       <Filter>Source\Memory\Mallocator</Filter>

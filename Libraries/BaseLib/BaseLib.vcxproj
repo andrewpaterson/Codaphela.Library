@@ -1023,6 +1023,7 @@
     <None Include="FatVolumeW65C816.asm" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="AbstractFile.md" />
     <None Include="AccessDataOrderer.md" />
     <None Include="ArrayBlockSorted.md" />
     <None Include="ArrayChar.md" />
@@ -1041,8 +1042,12 @@
     <None Include="BaseParserString.md" />
     <None Include="BufferedFile.md" />
     <None Include="CharEncoding.md" />
+    <None Include="ChunkFile.md" />
     <None Include="ChunkFileFile.md" />
     <None Include="ChunkFileFileSystem.md" />
+    <None Include="ChunkFileHeader.md" />
+    <None Include="ChunkFileIndex.md" />
+    <None Include="ChunkStack.md" />
     <None Include="CountingAllocator.md" />
     <None Include="CreationDataOrderer.md" />
     <None Include="CSVFile.md" />
@@ -1053,12 +1058,17 @@
     <None Include="DatasIO.md" />
     <None Include="DataTypesIO.md" />
     <None Include="DebugOutputFile.md" />
+    <None Include="DirectoryWatcher.md" />
+    <None Include="DiskFile.md" />
     <None Include="DurableFile.md" />
     <None Include="DurableSet.md" />
     <None Include="FatAbstractFile.md" />
     <None Include="FatInfoSectorCache.md" />
+    <None Include="FileBasic.md" />
     <None Include="FileCompare.md" />
+    <None Include="FileCopier.md" />
     <None Include="FileDrive.md" />
+    <None Include="FileHeader.md" />
     <None Include="FileIndex.md" />
     <None Include="FileIO.md" />
     <None Include="FileIterator.md" />
@@ -1066,10 +1076,14 @@
     <None Include="FileNames.md" />
     <None Include="FileNode.md" />
     <None Include="FileNodeDirectory.md" />
+    <None Include="FileNodeFileSystem.md" />
     <None Include="FilePathBuilder.md" />
+    <None Include="FileReader.md" />
     <None Include="Files.md" />
     <None Include="FileSystem.md" />
     <None Include="FileSystemIterator.md" />
+    <None Include="FileUtil.md" />
+    <None Include="FileWriter.md" />
     <None Include="FreeList.md" />
     <None Include="FreeListAllocator.md" />
     <None Include="HashBlock.md" />
@@ -1137,6 +1151,7 @@
     <None Include="IndexTreeNodeDebug.md" />
     <None Include="IndexTreeNodeFile.md" />
     <None Include="IndexTreeNodeMemory.md" />
+    <None Include="IntelHex.md" />
     <None Include="LinkedList.md" />
     <None Include="LinkedListBlock.md" />
     <None Include="LinkedListBlockAligned.md" />
@@ -1176,7 +1191,9 @@
     <None Include="MD5HashFile.md" />
     <None Include="MemoryBlock.md" />
     <None Include="MemoryDrive.md" />
+    <None Include="MemoryFile.md" />
     <None Include="ModificationDataOrderer.md" />
+    <None Include="NaiveFile.md" />
     <None Include="NamedIndexedHeader.md" />
     <None Include="NamedIndexes.md" />
     <None Include="NamedIndexesConfig.md" />
@@ -1188,6 +1205,7 @@
     <None Include="PackFilePacker.md" />
     <None Include="PackFileReadArrary.md" />
     <None Include="PackFiles.md" />
+    <None Include="PropertiesFile.md" />
     <None Include="RecentFiles.md" />
     <None Include="RedBlackTree.md" />
     <None Include="ReuseAllocator.md" />
@@ -1200,6 +1218,7 @@
     <None Include="SlabAllocator.md" />
     <None Include="StdErrFile.md" />
     <None Include="SystemAllocator.md" />
+    <None Include="TextFile.md" />
     <None Include="ThreadMallocator.md" />
     <None Include="TrackingAllocator.md" />
     <None Include="TreeBlock.md" />

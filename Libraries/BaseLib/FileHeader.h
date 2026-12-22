@@ -33,6 +33,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 class CFileWriter;
 class CFileReader;
+//The 256 bytes at the start of a file that say what wrote it.
 class CFileHeader
 {
 protected:

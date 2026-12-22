@@ -31,9 +31,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 class CHashFile;
 
 
-//A file of named chunks.  Init writes zeros for the chunks' hashes and doesn't link MD5; InitHashed writes an MD5 hash of
-//each chunk and of the chunk names into their headers (GetMD5Hash).  Reading never checks hashes: a chunk is rarely read
-//from start to end, which is all a hash could check.
+//A file that is a tree of named chunks, written in one pass and read by name.
 //Design page: Docs/libraries/baselib/pack-files.md
 class CChunkFile : public CFileBasic
 {

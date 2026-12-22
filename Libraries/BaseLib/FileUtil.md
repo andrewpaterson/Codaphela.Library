@@ -1,0 +1,441 @@
+## [`CFileUtil`]
+
+Functions on files, folders and path names, in a class with no fields.  One is declared where it is needed, with no
+Init or Kill, and a function called on it.  The functions are in three groups:
+
+- The disk: whether a file or folder is there, a file's size, making and removing folders, deleting, copying,
+  renaming and comparing files, copying a folder with everything in it, and asking the operating system to put a
+  file or a folder's list of files on the disk.
+- Path names: joining, splitting and collapsing paths, a path's file name and extension, and the current, home,
+  desktop and root folders.  These work on text, and most don't look at the disk.
+- Finding: the files of a folder, all of them or those with an extension or with some text in their names, or its
+  folders, with or without its sub-folders.
+
+Paths are text in the platform's own form.  The separator is [`FILE_SEPARATOR`], `/` on Linux and `\` on Windows.
+FixSeparators changes the other platform's separator into it, and the path functions here know only the platform's
+own: a path that may have either is fixed first.  The free functions declared after the class
+([`IsPathSeparator`], [`FindLastPathSeparator`], [`FindPathFileName`], [`FindPathExtension`],
+[`FindPathStemEnd`]) take either separator and look into a path where it is, copying nothing.
+[`CompareFileNamesNTFS`] orders two names as NTFS lists them, upper cased, which is the order the finders give.
+
+The functions that give a path append it to a [`CChars`] the caller initialised (CurrentDirectory, GetFileName,
+SplitPath), and those that change one change it in place (FullPath, CollapsePath, AppendToPath).  A function that
+fails returns false and logs nothing, but for RemoveDir on a root and CopyDir, which log an error.
+
+The disk functions have a source file for each platform ([`FileUtil_Linux.cpp`], [`FileUtil_Windows.cpp`], and
+[`FileUtil_65C64.cpp`] for programs built with Libc65, whose files are the host's).  What differs between them is
+said at each function.  [`MAX_DIRECTORY_LENGTH`], declared with the class, is the longest path its users make
+buffers for: 65,536 characters, and 260 where sizes are 16 bits.
+
+Its bugs and traps, each told at its function:
+
+- CollapsePath gives a wrong path for one that climbs above where it starts (`../a`).
+- SplitPath, into a file name and a folder, loses a folder whose name is one character, and leaves the separator on
+  the name of a file in the root.
+- The finders' extension is matched as a prefix: asking for `c` also finds `.cpp` files, and asking for the empty
+  extension finds every file.
+- MakeDirs, when not removing first, stops with false at the first folder that is already there.
+- TouchDir returns false for a folder that is already there.
+- Touch empties a file that exists.
+- Copy of a file onto itself empties it and returns true.
+- RemoveDir's result says only whether files couldn't be deleted.
+
+### [`CFileUtil::MakeDir`]
+
+Makes the folder szPathName, whose parent must exist (`#!text mkdir`, Windows' `#!text CreateDirectory`).  TouchDir
+makes the parents too.
+
+- Returns: false if it wasn't made, which includes its being there already.
+
+### [`CFileUtil::RemoveDir`]
+
+Removes the folder szPathName and everything in it: files, read-only ones too, and sub-folders.  It refuses a root
+folder (IsRootDirectory) and logs an error.  On Linux a symbolic link in the folder is removed, not followed.
+
+The result isn't whether the folder is gone.  It is false only if a file in the folder itself couldn't be deleted:
+what happened in its sub-folders, and whether the folder could then be removed, aren't in it.  A folder that isn't
+there returns true.
+
+- Returns: false for a root folder, if a file in the folder couldn't be deleted, or, on Linux, if the path is there
+  and couldn't be opened as a folder.
+
+### [`CFileUtil::CopyDir`]
+
+Copies the folder szSource, with every file and sub-folder in it, as the folder szDest.  It makes szDest and the
+folders above it if they aren't there; files already in szDest stay unless a copied file has their name.  It logs an
+error for each thing that stops it, and stops at the first.
+
+- Returns: false if szSource isn't a folder, szDest is szSource or is inside it (the copy would never end), szDest
+  couldn't be made, or a file or folder couldn't be copied.  What was copied before that is left.
+
+### [`CFileUtil::Touch`]
+
+Makes the file szFilename with no bytes in it.  A file that is there already is emptied: unlike the shell command
+of this name, it doesn't keep the file's contents and change its time.  The folder must exist.
+
+- Returns: false if the file couldn't be made or opened for writing.
+
+### [`CFileUtil::TouchDir`]
+
+Makes a folder and every folder above it that isn't there.  It first asks, with one call, whether the folder is
+there, since most calls are for one that is, and returns false then.  Otherwise it collapses the path
+(CollapsePath), splits it, and makes each folder from the first down (MakeDir).
+
+The result is whether the last folder was made by this call.  False doesn't mean the folder isn't there: ask
+IsDirectory, as CopyDir does.
+
+- `szFilename`: the folder's path, or a file's path if bLastIsFilename.
+- `bLastIsFilename`: the path's last part is a file's name, and the folder to make is the one it is in.  The file
+  isn't made.
+- Returns: true if the folder was made; false if it was there, the path is empty or a root, or it couldn't be made.
+
+### [`CFileUtil::Delete`]
+
+Deletes the file szFilename.
+
+- Returns: true if the file is gone, which includes its not having been there; false if it couldn't be deleted, as
+  for a folder.
+
+### [`CFileUtil::Rename`]
+
+Gives the file szOld the name szNew, replacing a file that has that name, in one step: if it fails, both are as
+they were.  Under Libc65 a host whose rename won't replace has the other file deleted first, so it is two steps
+there.
+
+- Returns: false if it couldn't be renamed.
+
+### [`CFileUtil::SyncFile`]
+
+Asks the operating system to put the file's contents on the disk, so they survive a power loss (`#!text fsync`,
+Windows' `#!text FlushFileBuffers`).  [`CDurableSet`] calls it for a file it has copied in recovery.  Under Libc65 it
+only says whether the file is there.
+
+- Returns: false if the file couldn't be opened or the system reported a failure.
+
+### [`CFileUtil::SyncDirectory`]
+
+Asks the operating system to put the folder's list of files on the disk, so that a file made, deleted or renamed in
+it survives a power loss.  On Windows a folder that can't be flushed still returns true if it is there: a file
+system that won't do it is left to its own journal.
+
+- Returns: false if the folder isn't there, or, on Linux, the system reported a failure.
+
+### [`CFileUtil::SyncParentDirectory`]
+
+Calls SyncDirectory for the folder the file szFilename is in: the path with its last part taken off
+(RemoveLastFromPath), or `.` if nothing is left.  [`CDurableSet`] and [`CLogFile::Commit`] call it after making,
+deleting or renaming a file.
+
+### [`CFileUtil::Exists`]
+
+Whether there is a file or a folder named szFilename, whether or not it can be read.
+
+### [`CFileUtil::IsDirectory`]
+
+Whether szPathName is there and is a folder.
+
+### [`CFileUtil::Compare`]
+
+Whether two files have the same bytes.  It opens both, compares their lengths, and then reads and compares them a
+megabyte ([`FILE_BLOCK_SIZE`]) at a time, in two buffers it allocates without checking.  The private overload takes
+bSizeOnly, which stops after the lengths: Compare passes false and CompareSize true.
+
+- Returns: true if the files are the same, and also if neither can be opened; false if they differ, one can't be
+  opened, or a read fails.
+
+### [`CFileUtil::CompareSize`]
+
+Whether two files have the same length, by opening both; their bytes aren't read.
+
+- Returns: true also if neither can be opened; false if just one can.
+
+### [`CFileUtil::Copy`]
+
+Copies the file szSource as szDest, replacing szDest, with a [`CFileCopier`].  If the copy fails it deletes szDest,
+so that part of a copy isn't left behind.  The folder of szDest must exist.
+
+If szDest names the same file as szSource, opening it for writing empties the file before it is read: nothing is
+copied, the file is left empty, and Copy returns true.  This is a bug.
+
+- Returns: false if szSource isn't there or the copy failed.
+
+### [`CFileUtil::Size`]
+
+Returns the length of the file szFilename in bytes.
+
+- Returns: -1 if it isn't there or is a folder.
+
+### [`CFileUtil::ReadAll`]
+
+Reads the whole of the file szFilename into a block it allocates with `#!text malloc`, which the caller frees with
+`#!text free`.  The block is one byte longer than the file; that byte isn't set, so the block isn't a terminated
+string.  [`CTextFile`] is the class for a file read as text.
+
+- `puiSize`: set to the file's length, or 0 if NULL is returned.
+- Returns: the block, which for an empty file is a block of no bytes and not NULL; NULL if the file couldn't be
+  opened or read, is too long for a [`size`], or the block couldn't be allocated.
+
+### [`CFileUtil::MakeDirs`]
+
+Makes each folder in a list of paths that ends with NULL, with TouchDir, so with the folders above each.
+
+It returns false as soon as a TouchDir does, and TouchDir returns false for a folder that is already there.  So
+with bRemoveFirst false, a folder that exists stops the call, and the folders after it in the list aren't made.
+This is a bug.  Only tests call it, and those that pass false make folders that aren't there yet.
+
+- `bRemoveFirst`: remove each folder and everything in it (RemoveDir) before making it, so that each starts empty.
+- Returns: true if every folder was made by this call.
+
+### [`CFileUtil::RemoveDirs`]
+
+Removes each folder in a list of paths that ends with NULL, and everything in each, with RemoveDir.  It goes on
+after one that fails.
+
+- Returns: false if a RemoveDir returned false.
+
+### [`CFileUtil::IsAbsolutePath`]
+
+Whether szPathName starts at a root: it starts with the separator, or, on Windows, with a drive letter and a colon.
+It reads the text only.
+
+### [`CFileUtil::FullPath`]
+
+Makes the path in pszPathName absolute and collapses it, in place.  A relative path gets the current folder and a
+separator before it, has its separators fixed (FixSeparators), is collapsed (CollapsePath) and loses a separator at
+its end.  An absolute path is only collapsed.  An empty path becomes the current folder.
+
+It doesn't look at the disk: the path needn't exist, and symbolic links aren't resolved.
+
+### [`CFileUtil::GetDriveLetter`]
+
+Returns the drive letter of a Windows path: its first character, if its second is a colon.
+
+- Returns: 0 if the path has none, and always on Linux.
+
+### [`CFileUtil::CollapsePath`]
+
+Takes the `.` and `..` parts and the doubled separators out of the path in pszPathName, in place, and a separator at
+its end.  `a/./b/../c` becomes `a/c`.  A drive letter and a separator at the start are kept, and on Windows a
+network path keeps the two separators it starts with, since with one it would name a folder on the current drive.
+It works on the text only.
+
+A path that climbs above where it starts comes out wrong.  This is a bug: each `..` steps a count back, and a part
+that follows while the count is below zero is dropped, not kept behind a `..`.  `../a` becomes the empty path,
+`a/../../b/c` becomes `c`, and `/a/../../b` becomes `/`.  FullPath makes a path absolute first, so only a path that
+climbs above the root goes wrong there.
+
+### [`CFileUtil::CurrentDirectory`]
+
+Appends the process's current folder to pszDest, with no separator at its end.  On Linux it appends nothing if the
+folder can't be read.
+
+### [`CFileUtil::HomeDirectory`]
+
+Appends the user's home folder to pszDest: the `HOME` environment variable on Linux, `USERPROFILE` on Windows.
+
+- Returns: false, with nothing appended, if it isn't known; always under Libc65.
+
+### [`CFileUtil::DesktopDirectory`]
+
+Appends the user's desktop folder to pszDest: where Windows says it is, and on Linux the folder `Desktop` in the
+home folder if there is one.
+
+- Returns: false, with nothing appended, if there is none; always under Libc65.
+
+### [`CFileUtil::FindRootDirectories`]
+
+Adds the root folders to paszRoots: `/` on Linux, and on Windows every drive's root (`C:\`), in letter order,
+whether or not the drive has anything in it.  Under Libc65 it adds none.  WindowLib's file chooser lists them.
+
+### [`CFileUtil::SplitPath`]
+
+Splits a path, in one of two ways.  Both fix the separators of a copy first.
+
+SplitPath(szPathName, pszDestFilename, pszDestDirectory) appends what follows the last separator to pszDestFilename
+and what comes before it to pszDestDirectory, with no separator at its end.  A path with no separator is all file
+name.  It has two bugs.  A folder of one character is dropped: `a/file` gives the name `file` and no folder.  And a
+path whose only separator is its first character isn't split: `/file` gives the name `/file` and no folder.
+
+SplitPath(szPathName, paszComponents) adds each part of the path between separators to paszComponents.  For an
+absolute path the first component is the root with the first folder: `/usr/lib/x` gives `/usr`, `lib` and `x`.
+TouchDir makes its folders from this.
+
+### [`CFileUtil::GetFileName`]
+
+Appends the file name of szPathName to pszDest: what follows its last separator, or all of it if it has none.  It
+appends nothing for a path that is NULL, empty or ends with a separator.
+
+### [`CFileUtil::RemoveExtension`]
+
+Cuts the path in pszPathName at the dot before its extension (FindExtension), if it has one.  A name that starts
+with its only dot is all extension: `.hidden` becomes the empty path.
+
+### [`CFileUtil::FindExtension`]
+
+Finds the dot before a path's extension: the last dot in the path, unless a separator comes after it.
+
+- Returns: the dot's place in the path, from 0, or [`ARRAY_ELEMENT_NOT_FOUND`] if the file's name has no dot.
+
+### [`CFileUtil::AppendToPath`]
+
+Appends szItem to the path in pszPathName, with a separator between them unless the path is empty or ends with one.
+A NULL or empty item appends nothing.  A separator at the start of the item isn't taken off.
+
+### [`CFileUtil::PrependToPath`]
+
+Puts szItem and a separator before the path in pszPathName, after the path's drive letter and first separator if it
+has them: `/usr/lib` with `x` becomes `/x/usr/lib`.  A NULL or empty item changes nothing.
+
+### [`CFileUtil::RemoveLastFromPath`]
+
+Cuts the path in pszPathName at its last separator, which takes off its last part: `/usr/lib` becomes `/usr`.  A
+root keeps its separator (`/usr` becomes `/`), and a relative path with no separator becomes empty.  A path that
+ends with a separator only loses that.
+
+### [`CFileUtil::RemovePath`]
+
+Leaves the path in pszPathName as its file name alone: it removes everything up to and including the last
+separator.  A path that is NULL, empty or without a separator is left as it is.
+
+### [`CFileUtil::IsExtension`]
+
+Whether the extension of szFilename is szExtension, which is given without its dot.  The whole extension is
+compared, unlike the finders'.
+
+- `bIgnoreCase`: compare without regard to letters' case.
+- Returns: for a name with no extension, whether szExtension is empty or NULL.
+
+### [`CFileUtil::IsRootDirectory`]
+
+Whether szPathName is a root folder: its full path (FullPath) has one separator, at its end, as `/` and `C:\` have.
+RemoveDir refuses such a path.  An empty path is the current folder.
+
+### [`CFileUtil::FindFilesWithNameContaining`]
+
+Adds to paszFiles the full path of each file in the folder szPathName whose name, without its extension, contains
+szFilename, letters' case ignored.
+
+- `bIncludeSubDirs`: look in the folder's sub-folders too, each before the folder's own files.
+- `bHidden`: include hidden files, and look in hidden sub-folders.
+
+### [`CFileUtil::FindFilesWithExtension`]
+
+Adds to paszFiles the full path of each file in the folder szPathName with the extension szExtension, which is given
+without its dot and compared with letters' case regarded.
+
+The extension is compared as a prefix (IsFindMatch).  This is a bug: `c` also finds `b.cpp`, and the empty
+extension, which is meant to find files that have none, finds every file.
+
+- `bIncludeSubDirs`: look in the folder's sub-folders too, each before the folder's own files.
+- `bHidden`: include hidden files, and look in hidden sub-folders.
+
+### [`CFileUtil::FindAllDirectories`]
+
+Adds to paszFiles the full path of each folder in the folder szPathName, not those inside them.  `.` and `..` aren't
+among them.
+
+- `bHidden`: include hidden folders.
+
+### [`CFileUtil::FindAllFiles`]
+
+Adds to paszFiles the full path of every file in the folder szPathName.
+
+- `bIncludeSubDirs`: look in the folder's sub-folders too, each before the folder's own files.
+- `bHidden`: include hidden files, and look in hidden sub-folders.
+- Returns: false if the folder couldn't be listed.
+
+### [`CFileUtil::MakeNameFromDirectory`]
+
+Makes the name a file has within a folder: it initialises pszName with the file's full path, removes from its start
+as many characters as the folder's full path has, and a separator after them, and makes the separators that are
+left `/`.  `dir/sub/f.txt` in `dir` is `sub/f.txt`.  [`CFileSystem::ReadDirectory`] and
+[`CPackFiles::AddDirectory`] name the files they find with it.
+
+It doesn't check that the file is in the folder: for one that isn't, it still removes that many characters and
+what is left means nothing.
+
+- `pszName`: the result.  It is initialised here, so it must not be initialised before; the caller kills it.
+
+### [`CFileUtil::FixSeparators`]
+
+Changes every one of the other platform's separators ([`OTHER_OS_FILE_SEPARATOR`]) in pszPathName into this
+platform's.  On Linux that is every backslash, which a file's name may have there.
+
+### [`CFileUtil::RecurseRemoveDir`]
+
+Removes what is in the folder szPathName and then the folder: each sub-folder with RemoveDir, whose result it
+doesn't keep, and each file or symbolic link by unlinking it.  It is RemoveDir's work on Linux and under Libc65,
+where the host does it in one call.  The Windows source doesn't define it: RemoveDir does the work itself there.
+
+- Returns: false if a file couldn't be deleted, or the folder couldn't be opened for a reason other than its not
+  being there.
+
+### [`CFileUtil::RecurseCopyDir`]
+
+Copies each thing in the folder szSource into the folder szDest, which exists, with CopyDirEntry, stopping at the
+first that fails.
+
+- Returns: false, with an error logged, if szSource couldn't be listed or something couldn't be copied.
+
+### [`CFileUtil::CopyDirEntry`]
+
+Copies one thing in a folder being copied: a file with Copy, or a folder by making szDest (MakeDir) and copying into
+it (RecurseCopyDir).
+
+- `bDirectory`: szSource is a folder.
+- Returns: false, with an error logged, if the folder couldn't be made or the file couldn't be copied.
+
+### [`CFileUtil::FindFiles`]
+
+Lists the folder szPathName and adds to paszFiles the full path of each entry that matches (IsFindMatch).  It is
+what every finder calls, and each platform has its own.  The entries come in the order NTFS lists them, names
+compared upper cased: Windows gives them so, and Linux sorts them with [`CompareFileNamesNTFS`].  `.` and `..` are
+never added.
+
+A hidden entry is one with the hidden attribute on Windows, and one whose name starts with a dot on Linux.  On
+Linux an entry that can't be examined, such as a broken symbolic link, is listed as a file.
+
+- `bDirectories`: add the folders, not the files.
+- `szInName`: text the name must contain, or NULL.
+- `szExtension`: the extension a file must have, or NULL.
+- `bHidden`: include hidden entries.
+- Returns: false if the folder couldn't be listed.
+
+### [`CFileUtil::IsFindMatch`]
+
+Whether a folder's entry named szName is one FindFiles wants.
+
+- A folder is wanted only when folders are asked for, and a file only when files are.
+- If szExtension isn't NULL, a file's extension must start with it, letters' case regarded.  It is a prefix compare
+  ([`CChars::SubStringEquals`]), which is the bug FindFilesWithExtension tells of.  A file with no extension matches
+  only the empty szExtension.
+- If szInName isn't NULL, the name without its extension must contain it, letters' case ignored.
+
+- `bDirectory`: the entry is a folder.
+- `bDirectories`: folders are wanted, not files.
+
+### [`CFileUtil::RecurseFindFiles`]
+
+Finds the files of the folder szPathName and of every folder under it: it lists the folder's sub-folders
+(FindFiles), calls itself for each, then adds the folder's own matching files.  So a sub-folder's files come before
+its parent's.  A hidden sub-folder is not looked in unless bHidden.
+
+It skips a sub-folder whose name ends with a dot.  The check is for `.` and `..`, which FindFiles never gives.
+
+- Returns: false if the folder couldn't be listed.
+
+### [`CFileUtil::FindFirstSeparator`]
+
+Finds the first separator in a path.
+
+- Returns: its place in the path, from 0, or [`ARRAY_ELEMENT_NOT_FOUND`] if the path has none.
+
+### [`CFileUtil::FindLastSeparator`]
+
+Finds the last separator in a path.
+
+- Returns: its place in the path, from 0, or [`ARRAY_ELEMENT_NOT_FOUND`] if the path has none.
+
+### [`CFileUtil::RemoveLastSeparator`]
+
+Removes the last character of the path in pszPathName if it is a separator.

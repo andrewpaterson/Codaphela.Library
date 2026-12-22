@@ -27,6 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "MapStringString.h"
 
 
+//A file of name = value lines, kept as a map of strings.
 class CPropertiesFile
 {
 protected:
