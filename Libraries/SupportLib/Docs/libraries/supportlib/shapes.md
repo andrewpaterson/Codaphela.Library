@@ -181,7 +181,7 @@ W65C816 in their `65` suites.
 
 ## Not done
 
-- `CMeshShape` (plan step 9): a closed mesh's distance, the closest face through a bounding volume hierarchy over its
+- `CMeshShape`: a closed mesh's distance, the closest face through a bounding volume hierarchy over its
   faces, inside by winding number or pseudo normals (Baerentzen and Aanaes 2005).  It holds a [`Ptr`] to the
   [`CMesh`], builds its hierarchy (and hull and bounds if wanted) in arrays of its own, again when the mesh's change
   counters move, and never writes into the mesh.  When collision or picking needs it.

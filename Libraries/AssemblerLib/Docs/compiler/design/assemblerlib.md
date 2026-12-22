@@ -148,5 +148,3 @@ AssemblerLib has no suite of its own; what uses it tests it:
 
 - The 22 front end files that are CppCompilerLib's but named for the 65 ([`CCPP65IRFrontEnd`], [`SCPP65Type`] and the
   rest) keep their names; renaming them is for a later plan.
-- [`AssemblerLibPlan.txt`] is still open for its step 9: everything was run again after the move and passed, but the
-  website's whole build, whose index ran out of memory on the machine it was tried on.

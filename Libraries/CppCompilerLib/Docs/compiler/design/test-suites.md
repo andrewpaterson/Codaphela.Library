@@ -325,8 +325,6 @@ frames do the same in memory ([`CIRW65C816Selector::ShiftInMemory`]), which took
 
 ## Not done
 
-- On the HCP65 a whole TestBaseLib run ends at TestLayeredConnection, which needs more heap than the Large machine
-  has left beside `TESTBASE.EXE`, as TestFat16 does (TestBaseLibOnHCP65Plan.txt question 14).
 - The tests left out above run only by hand (`TEST_PROJECT65_ONLY` with `TEST_PROJECT65_STEPS`); TestImageCombiner
   and the W65C816's TestListVariable and TestSceneGoober can't pass at all in these memories.
 - The 65 suites aren't in the ASan sweep; on 2026-11-09 that had hidden use-after-frees in the compiler, which a

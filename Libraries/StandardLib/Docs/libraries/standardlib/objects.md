@@ -259,10 +259,9 @@ and removed from it when it is time for it to go.
 ### Building attached
 
 Memory is managed on the understanding that objects are attached to the root; one held only from the stack is
-temporary, or an anomaly.  An object made with [`OPMalloc`] or [`OTMalloc`] is held only by the [`Ptr`] it is returned in until
-something attached takes it, so everything its `Init` makes, and every pointer let go of while it is built, is changed
-in an unattached graph.  Three forms hold it before its `Init` runs, so it is built attached (WindowLib's
-`RootedBuildPlan.txt`, step 1):
+temporary, or an anomaly.  An object made with [`OPMalloc`] or [`OTMalloc`] is held only by the [`Ptr`] it is
+returned in until something attached takes it, so everything its `Init` makes, and every pointer let go of while it
+is built, is changed in an unattached graph.  Three forms hold it before its `Init` runs, so it is built attached:
 
 | Form | Holds the new object in |
 |---|---|
@@ -377,7 +376,8 @@ as the `Free`s a removal runs can remove pointers and start another before the f
 ([`CBaseObject::KillInternal`] starts one too).  A calculator's arrays (what it touched, the detached objects, each
 walk's own stack, the expected distances) are emptied between calculations, not freed, and one that grew past 1,024
 elements gives its memory back when its calculation ends ([`CDistCalculator::Stop`]).  Made new for every removal,
-their growing and freeing was 30-40% of a walk (HCP65's `HCP65CleanupPlan1.txt` step 2a).
+their growing and freeing was 30-40% of a walk: keeping them took [`CDistCalculator::Calculate`] in HCP65's DRGView
+from 218.9M cycles to 125.1M (2026-12-12).
 
 ### The order
 

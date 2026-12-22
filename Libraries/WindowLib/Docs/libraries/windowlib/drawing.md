@@ -209,6 +209,5 @@ swings paint times about three times with the clock: compare builds on pinned co
   change tracking in LogicimLib.
 - Partial redraw hasn't been checked by hand in LogiCim, the HCP65 emulator and tester, or WindowInputTester;
   LogiCim's checks never show the window, so its verify variable checks nothing there.
-- The programs have run on Windows since 2026-12-07, on Vulkan ([`Vulkan.txt`]'s step 6), which presents the whole
-  canvas; GDI's area present hasn't been checked there.  If it is wrong, the IDE can turn partial redraw off
-  ([`CWindow::SetPartialRedraw`]).
+- The programs have run on Windows since 2026-12-07 on Vulkan, which presents the whole canvas; GDI's area present
+  hasn't been checked there.  If it is wrong, the IDE can turn partial redraw off ([`CWindow::SetPartialRedraw`]).

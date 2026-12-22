@@ -57,8 +57,8 @@ asks the table ([`IRDivisionPartner`], [`IRUnsignedOpcode`] ...) rather than lis
 The first design had two levels in the same structures, the second being machine IR after instruction selection
 (target opcodes numbered after the generic ones), then legalisation and linear scan allocation.  That was not how the
 back ends were built: each lowers the IR straight to assembly text and works on the text ([`CIR65Code`],
-[`CIRW65C816Code`]).  The target opcodes, which only a test used, were taken out on 2026-12-04
-(`OptimiserFollowUpPlan.txt` stage 3): [`IRO_NumGeneric`] is now one past the table.
+[`CIRW65C816Code`]).  The target opcodes, which only a test used, were taken out on 2026-12-04:
+[`IRO_NumGeneric`] is now one past the table.
 
 ## The IR front end
 
@@ -245,7 +245,7 @@ The rows in [`IR_PASSES`] and the comments above each pass's function say what e
 ## Tail calls
 
 A call that is the last thing its function does needn't come back to it.  [`CIRTailCalls`] says which calls those
-are, for the optimiser and both back ends (`TailCallPlan.txt` steps 1 to 4):
+are, for the optimiser and both back ends:
 
 - **The shape.**  The call's result is returned as it is (or the function returns nothing), by its own block or
   through a block of no instructions that returns it, perhaps as a phi's argument; with exceptions the call may be
@@ -272,11 +272,12 @@ are, for the optimiser and both back ends (`TailCallPlan.txt` steps 1 to 4):
   the 65C64's programs 0.195% fewer cycles (112.0M of 57.3G) and 0.114% bigger (each tail call has its own copy of
   the epilogue, where calls shared the return); the W65C816's 0.005% fewer cycles (7.3M of 161.1G) and 0.005%
   smaller.  Profiled runs found 6.9% to 10% of the calls the 65C64's programs ran went through a tail jump, and at
-  most 0.1% to 0.7% of the W65C816's (`TailCallPlan.txt` step 0).  The tail recursion made into loops is little of the
-  calls run: its gain is the stack, a function calling itself last needing no more of it however deep.
+  most 0.1% to 0.7% of the W65C816's.  The tail recursion made into loops is little of the calls run: its gain is
+  the stack, a function calling itself last needing no more of it however deep.
 - **The W65C816's are off** by default ([`CCPPCompileOptions::mbW65C816TailCalls`]; 2026-12-05): for so
-  few calls they cost a frame in a Release call stack and the function's aligned frame.  Steps 2 and 3 stay on: the
-  W65C816's tail recursion is still a loop.  `TEST_PROJECT65_W65C816_TAIL_CALLS` turns them on, to measure.
+  few calls they cost a frame in a Release call stack and the function's aligned frame.  Tail recursion is still a
+  loop on both processors, and the 65C64's tail calls stay on.  `TEST_PROJECT65_W65C816_TAIL_CALLS` turns the
+  W65C816's on, to measure.
 - **Off** with [`CCPPCompileOptions::mbTailCalls`] (`TEST_PROJECT65_NO_TAIL_CALLS`, to compare), and always in code
   for a debugger, which would lose the calls' frames.
 
@@ -414,7 +415,7 @@ What uses it, on the W65C816 only ([`CCPPTarget::UsesProfile`]; `TEST_PROJECT65_
   CNumber divides no byte: neither TestNumber's nor TestFatBench's build from a profile has a byte divide table.
 - The W65C816 back end's page aligned frames: see [W65C816 back end](w65c816.md).
 
-Not built, by measurement (OptimiserFollowUpPlan stage 9):
+Not built, by measurement:
 
 - Pointer aliasing from a profile, which would only ever be by guarded versioning, never assumed: every pointer
   parameter taken as restrict saved at most about 0.2% of the W65C816 suites' cycles (2026-10-31, an upper bound).
@@ -433,6 +434,6 @@ loop's line was built 2026-12-10 ([Source lines and listings](#source-lines-and-
 
 Of tail calls ([`TailCallPlan.txt`], still open):
 
-- DebugLib's stack walk hasn't been looked at after a tail call (step 6); the stack walkers above have.
-- A call that pushes arguments is never a tail call (step 5, not planned): the callee's arguments would have to be
+- DebugLib's stack walk hasn't been looked at after a tail call; the stack walkers above have.
+- A call that pushes arguments is never a tail call (not planned): the callee's arguments would have to be
   written over the function's own.

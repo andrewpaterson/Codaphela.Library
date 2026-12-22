@@ -478,7 +478,7 @@ conversions* ([expr] p10, [`CCPP65Types::Arithmetic`]):
    signed type.
 6. Otherwise both convert to the unsigned type of the signed one's rank.
 
-Step 5 is where the processors differ: whether `long` holds every `unsigned int` depends on
+Step 5 above is where the processors differ: whether `long` holds every `unsigned int` depends on
 `int`'s width.
 
 | Operands | W65C816 | 65C64 |

@@ -6,8 +6,8 @@ draws what is converted from it, one way: from the description to what is drawn.
 raster renderer (RasterLib, through RasterRenderLib) and a Vulkan one (VulkanLib), both behind RenderLib.
 
 The plan it was built from, [`ScenePlan.txt`], is kept as the record that code, tests and pages cite by step; what
-was left of it (in-place updates, its step 10; a 3ds Max exporter, format step F; its Open list) is planned in
-[`SupportLibPlan.txt`]'s Part E, each item for when something needs it.  Vulkan in a window was built from
+was left of it (in-place updates, a 3ds Max exporter, the questions it left open) is planned in
+[`SupportLibPlan.txt`], each item for when something needs it.  Vulkan in a window was built from
 [`WindowLib/Vulkan.txt`].  [`ScenePlan.txt`] also holds what converting and rendering the old scene files found, file
 by file.  Where it and this page differ, this page follows the code.
 
@@ -501,8 +501,8 @@ each pixel.  A mesh without bumps draws the same bytes, in no more instructions,
 
 [`VulkanLib/VulkanRenderer.h`] draws offscreen and reads the frame back as pixels, so it works in any window or
 dialog and in tests; in a window whose canvases are on the same device it records the frame into the painter's commands
-instead, copying it into the view's canvas there with nothing read back and nothing waited for
-([`VulkanLib/VulkanTarget.h`], [`WindowLib/Vulkan.txt`] step 5 and Q18).  [`VulkanLib/VulkanFunctions.h`]
+instead, copying it into the view's canvas there with nothing read back and nothing waited for, so the window is
+one submit a frame ([`VulkanLib/VulkanTarget.h`]).  [`VulkanLib/VulkanFunctions.h`]
 finds every Vulkan function at run time in vulkan-1.dll or libvulkan.so.1 (through [`CSharedLibrary`], with
 VK_NO_PROTOTYPES), so nothing links against Vulkan and a program without it goes on with the rasteriser.  It needs
 Vulkan 1.3 for dynamic rendering and a dynamic front face.  It is built with the LunarG SDK's headers and glslc; a
@@ -682,9 +682,9 @@ Picking was built from MeshPickingPlan.txt, which ended with the commit that del
 
 ## Not done
 
-- In-place updates of a mesh with no modifiers (plan step 10), if dragging plain meshes is slow.  Any modifier makes
+- In-place updates of a mesh with no modifiers, if dragging plain meshes is slow.  Any modifier makes
   it impossible, as there may be no old vertex to overwrite; an editor may run a heavy stack when a drag ends.
-- A 3ds Max exporter writing through [`CSceneFileWriter`] (format step F), or a glTF reader for what other tools make:
+- A 3ds Max exporter writing through [`CSceneFileWriter`], or a glTF reader for what other tools make:
   not now, as new content is procedural or OBJ; asked again when hand-made content is needed.
 - Shadows: not now; mbCastShadows stays in files and does nothing.  If asked again, a plan of its own: shadow maps in
   Vulkan, and software shadow maps, a cheaper scheme or none in the rasteriser.

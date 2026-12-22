@@ -675,20 +675,21 @@ tools cite by step and decision, and for the bugs and questions found while the 
 
 ## Not done
 
-- What the semantic layer plan left (its stage 25): the parts still ask each other through the unit's getters, not
-  given their neighbours in `Init`; [`CCPPNames`]' `GetNameClass` keeps its own rules for a name's last component;
-  the error list is still counted to learn whether a trial failed (findings 32 and 36); and the expression record's
-  cost in the types phase isn't won back.
+- What the semantic layer plan left: the parts still ask each other through the unit's getters, not given their
+  neighbours in `Init`; [`CCPPNames`]' `GetNameClass` keeps its own rules for a name's last component; the error list
+  is still counted to learn whether a trial failed, where a resolver could return "none, and why"; and the expression
+  record's cost in the types phase isn't won back.
 - The gaps [`Cpp14CompliancePlan.txt`] lists as B13 to B20, found since the clause sweeps and not built (B17
   miscompiles).
-- The standard library (the plan's D2): not planned.
+- The C++ standard library beyond the freestanding headers: not planned, and how a program would come by it isn't
+  decided.
 - The semantic pass's list in `TestCPPConformanceChecked.h` (above).
 - `__cplusplus` was to have a setting for `201703L` (2026-11-15); there is none.
-- The declarations phase, after 2026-11-21's work, has small costs no one has chased (question 3 of that plan, the
-  recommendation being to stop): [`CCPPFunctionDeclarer`] walking every function of a name rather than its class's
-  (0.6% of a compile at most), the named-instance finder's two passes over the tokens, and the IDE check's
-  [`CCPPUndeclaredTypeFinder`] walk, never measured.  Not explained: `FindMemberTemplate` asked 93,730 times where it
-  was 64,822 on 14 November, and 576 quiet trials failing where 20 did.
+- The declarations phase, after 2026-11-21's work, has only small costs left, none chased since:
+  [`CCPPFunctionDeclarer`] walking every function of a name rather than its class's (0.6% of a compile at most), the
+  named-instance finder's two passes over the tokens, and the IDE check's [`CCPPUndeclaredTypeFinder`] walk, never
+  measured.  Not explained: `FindMemberTemplate` asked 93,730 times where it was 64,822 on 14 November, and 576
+  quiet trials failing where 20 did.
 - The look-ups' cost when the IDE checks many units (measured 2026-12-12; nothing done about it).  The HCP65 IDE's
   reference build loading nine solutions (2,321 files, Release x64, eight indexing threads, 340 s) spent 2,445 s of
   processor time under VTune, and about 28% of it in four functions: [`CCPPOverloads::FindFunction`] 275 s,

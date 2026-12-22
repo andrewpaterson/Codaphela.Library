@@ -322,8 +322,8 @@ The window is laid out and painted again at its new size.  On Vulkan the swapcha
 ## Not done
 
 - Input and painting on threads of their own, so painting is off the thread that pumps the window's messages: the
-  Vulkan plan ([`Vulkan.txt`], finished) left it to a plan of its own, [`WindowThreads.txt`], which is parked: its
-  step 0 measured that such a thread couldn't cut the latency from a key to the screen.
+  Vulkan plan ([`Vulkan.txt`], finished) left it to a plan of its own, [`WindowThreads.txt`], which is parked: it
+  measured first that such a thread couldn't cut the latency from a key to the screen.
 - The Vulkan canvases blit maps on the CPU and upload them: glyphs and sprites aren't drawn from textures on the
   device, which would be a new plan.
 - X11 text bigger than one X request (INCR transfers) can't be copied or pasted.

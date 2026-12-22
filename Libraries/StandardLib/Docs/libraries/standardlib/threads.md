@@ -99,8 +99,7 @@ Each level is complete and was built in turn (level 3 once it was needed).
 
 ### Level 1: the lock and its guards
 
-[`ObjectsLock.h`] says how it works.  Every public way in was audited (step 8 of the plan; the table is
-there) as one of:
+[`ObjectsLock.h`] says how it works.  Every public way in was audited (the plan has the table) as one of:
 
 | Mark | Meaning | Guard |
 |---|---|---|
@@ -124,7 +123,7 @@ threads copying pointers through one took 5 to 6 us a copy.  It is one lock for 
 [`CObjects`]: a pointer must be locked before its object can be asked which [`CObjects`] it is in, and stack pointers
 and threads are the process's anyway.
 
-Two rules came out of proving the guards with a mutation harness (step 16):
+Two rules came out of proving the guards with the mutation harness ([How it was proved](#how-it-was-proved)):
 
 - A way in that only passes what it is given to other ways in has no guard of its own (a pointer's Kill is its
   object's Kill; a Dump is its Print written to the console).
@@ -134,7 +133,7 @@ Two rules came out of proving the guards with a mutation harness (step 16):
 
 The audit also found reads that wrote: getting a collection's element or using a pointer wrote the element or
 pointer back whether or not it had just loaded a hollow, so two threads reading were two threads writing.  They
-write only what changed now (and since step 24d, nothing: the remap has rewritten the pointer already).
+write nothing back now: the remap has rewritten the pointer already.
 
 [`CUnknowns`] is not under the object lock: unknowns that aren't objects are made with no object system in sight,
 so it has a spin lock of its own round its allocator, its count and its iterables ([`CUnknownsGuard`], taken only
@@ -206,7 +205,7 @@ objects' ways in take no lock ([`ObjectsEnterFor`] decides by the object system 
   stays with it.
 - [`ObjectsThreadKill()`] discards and kills what is left in a worker's object system.
 
-Allocating as a reader (the plan's step 21) isn't built: every free is a writer, so it can't let threads make and
+Allocating as a reader isn't built: every free is a writer, so it can't let threads make and
 free more objects, and a lock of the memory index's own is too wide a change for 1.3 to 1.5 times.  Level 3 is the
 way to build objects in parallel.
 
@@ -249,7 +248,7 @@ order; fat hollows are retired and their size left the record format, which noth
 is also the order objects were made in, the same on every run under every allocator (address order broke four tests
 when the allocator changed).  A hollow made for a name alone takes the database's index for that name from the start.
 
-Saves (plan step 38, 2026-12-09).  [`CObjects::Flush`] gathers the dirty objects' indexes, taking the lock once
+Saves.  [`CObjects::Flush`] gathers the dirty objects' indexes, taking the lock once
 ([`CObjects::GatherDirty`]).  Then, for each, it takes a [`Ptr`] to the object if it is still in memory and dirty
 ([`CObjects::GetDirtyFromMemory`]).  It calls [`CBaseObject::Flush`], which takes the object's fields lock and then
 the object system's lock ([`CBaseObject::FlushInside`]).
@@ -356,7 +355,7 @@ A new bake replaces one waiting.  A bake at the whole density that is being made
 no cross-thread wake.  The app switches the locking on at start unless `HCP65_SCULPT_NO_BAKER` is set.  The longest
 frame with the marble material went from about 70 ms to 13 ms (TestSculptLib's page test, `SCULPT_BAKE_REPORT`).
 
-Inside a bake, the rows are shared out on a [`CWorkerThreadJobs`] by plain pointers (step 17).  A unit sphere's
+Inside a bake, the rows are shared out on a [`CWorkerThreadJobs`] by plain pointers.  A unit sphere's
 marble at 128 texels a unit with 4 samples took 638 ms on one thread and 58 ms on 24 (Release, 64 bit, 2026-11-17).
 With registered threads and a texture that takes a [`Ptr`] at every sample, it took 57 ms, against 54 with plain
 pointers.
@@ -407,18 +406,18 @@ those were judged by callgrind instruction counts: the guards add 23 instruction
 | As built | Result |
 |---|---|
 | Guards, locking off, one thread (2026-11-17) | Stack Ptr copy + drop 14.2 -> 14.8 ns; OPMalloc + free 789 -> 805 ns; a naive guard object cost +25% and +37% on `operator->` |
-| Level 2 readers, 1 / 4 / 11-12 / 23 other threads (step 19) | 13 / 14 / 16 / 22 ns a copy and drop; level 1 was 77 ns / 1.7 us / 11 us |
-| OPMalloc + free on 1 / 2 / 4 threads at level 2 (step 22) | 0.8 / 1.7 / 4-5 us: four threads do less than one |
-| OPMalloc + free on 1 / 4 / 12 workers at level 3 (step 25f, 2026-11-19) | 367 / 380 / 422 ns (before the index lock and own unknowns: 415 / 1252 / 13821) |
-| Adopt (step 25f) | 147 ns an object |
-| Two-level memory index (step 25a) | OPMalloc + free 9097 -> 5441 instructions (-40%), 478 -> 299 ns; a tree built -40%, freed -32% |
+| Level 2 readers, 1 / 4 / 11-12 / 23 other threads (2026-11-17) | 13 / 14 / 16 / 22 ns a copy and drop; level 1 was 77 ns / 1.7 us / 11 us |
+| OPMalloc + free on 1 / 2 / 4 threads at level 2 (2026-11-17 and 18) | 0.8 / 1.7 / 4-5 us: four threads do less than one |
+| OPMalloc + free on 1 / 4 / 12 workers at level 3 (2026-11-19) | 367 / 380 / 422 ns (before the index lock and own unknowns: 415 / 1252 / 13821) |
+| Adopt (2026-11-19) | 147 ns an object |
+| Two-level memory index (2026-11-18) | OPMalloc + free 9097 -> 5441 instructions (-40%), 478 -> 299 ns; a tree built -40%, freed -32% |
 | [`CThreadMallocator`] against glibc 2.39 (prototype, 2026-11-17) | 1.2 to 4.8 times faster in all 8 single-thread patterns; flat from 1 to 12 threads |
-| Global unknowns on it (step 23) | OPMalloc + free 586 -> 490 ns (-16%); a tree built +0.9%, freed +2.6% in instructions |
-| Sets by index (step 24a) | Contains 1.6-1.9 times as long (4 ns more at 10 members, 90 at 100000); an Add +41% at 1000, +8% at 100000 |
+| Global unknowns on it (2026-11-18) | OPMalloc + free 586 -> 490 ns (-16%); a tree built +0.9%, freed +2.6% in instructions |
+| Sets by index (2026-11-18) | Contains 1.6-1.9 times as long (4 ns more at 10 members, 90 at 100000); an Add +41% at 1000, +8% at 100000 |
 | [`CThreadMallocator`] realloc doubling a block from 16 to 4096 bytes behind another (2026-12-09) | 22 ns, glibc 30 to 34, over 20000 rounds; the first few thousand walk a fresh chunk and fault it in (about 100 ns a realloc over 2000, which was measured before as three times glibc) |
 | [`CThreadMallocator`] over 30 minutes, sizes rising and falling twice (2026-12-08) | most resident the same or less the second time at 1, 4 and 12 threads (440 then 351 MB at 12, malloc 396 then 377): no growth; Debug 2 to 3 times Release |
 | Marking dirty with no way in at all (2026-12-09, the same commit but the change, Release x64) | an [`Int32`] assignment 42 -> 33 instructions, 1.3 -> 1.2 ns; OPMalloc + free 5360 -> 5331 instructions but 318 -> 328 ns median (2 to 3%: the flags' locked ORs and ANDs, about eight an object's life) |
-| A flush saving each object on its own, fields lock first (2026-12-09, step 38, the same commit but the change, Release x64) | about 2450 -> 2530 instructions an object saved (+3%); the clock about 2.2 us an object either way, the database's work, with the locking off or on |
+| A flush saving each object on its own, fields lock first (2026-12-09, the same commit but the change, Release x64) | about 2450 -> 2530 instructions an object saved (+3%); the clock about 2.2 us an object either way, the database's work, with the locking off or on |
 | An [`Int32`] assigned on 1 / 4 / 12 threads, each its own objects (2026-12-08 and 12-09) | as a writer 7.6 / 387 / 2756 ns; marking dirty as a reader 1.4 / 1.4 / 2.0 ns; one object shared under a mutex 18 / 330 / 3009 -> 11 / 210 / 1043 ns; one thread the same 42 instructions, OPMalloc + free about 20 more (0.4%) |
 | Windows, MSVC against g++ under WSL on one machine (2026-12-07) | Stack Ptr copy + drop on one thread 53.0 against 33.9 ns, 41.6 once [`CFreeList`] divided once in 32 bits; with threads Windows does as well or better (others' copies 621 / 920 / 2148 ns at 1 / 4 / 12 threads while this one writes, Linux 953 / 1248 / 2633); [`CThreadMallocator`] 3 to 9 times faster than Microsoft's malloc and scaling as on Linux |
 
@@ -426,12 +425,12 @@ those were judged by callgrind instruction counts: the guards add 23 instruction
 
 - Evicting part of memory while threads run (a game's paging): an object another thread uses mustn't be evicted, and
   the only sign of use the object system sees is a stack [`Ptr`].  Needs a design of its own, made when the first
-  program puts a database under threads (the plan's step 33, 2026-12-08).
+  program puts a database under threads.
 - A worker with a database of its own (a thread's own snapshot of the database), the meeting point with Codabase
   transactions.  Waits for the same program.
 - No application calls [`ObjectsCollect()`] from a tick (2026-11-26).  Queued frees don't need it, but forwarding
   hollows are freed only by it, by [`ObjectsLocking(bool)`] going off, or by [`ObjectsKill`]; no application yet
-  shares stored objects among threads.  Added by the first program that does (step 33).
+  shares stored objects among threads.  Added by the first program that does.
 - A tree loaded by its name alone while its holders are hollows isn't attached and goes again when the pointer to it
   does: the open item on objects loaded by name, not a threads one ([Objects](objects.md)).
 - While threads run, [`CThreadMallocator`] holds more than glibc when demand falls (their front lists and kept
@@ -449,11 +448,11 @@ those were judged by callgrind instruction counts: the guards add 23 instruction
   less, inside the noise, and on MSVC under Wine (2026-12-09) 26.2 ns median against 26.1 without it, so it wasn't
   kept.
 - The contract's other half, that a class protects its own fields and which thread a function runs on, is checked
-  by the IDE's Analyse command since 2026-12-08 (the plan's step 26): the thread objects are marked
+  by the IDE's Analyse command since 2026-12-08: the thread objects are marked
   ([`BaseLib/ThreadRole.h`]), and ThreadRole reports a job waiting for its own thread, LockConsistency a field used on
   two threads with no lock held at both (both found the IDE's faults of 2026-11-29 in the commits before their fixes).
   LockConsistency also sees order (a field written before a thread starts, or after it is waited for and before it is
-  given work again, isn't a race) and reports a wait for a thread made holding a lock its jobs take (steps 27 and 28).
+  given work again, isn't a race) and reports a wait for a thread made holding a lock its jobs take.
   What they leave out is on the IDE's [design page](../../ide/design/analysis.md): a caller's lock isn't seen in its
   callee, a loop isn't seen in the order, and a function reached only through a virtual with many overrides reads as
   the window's.

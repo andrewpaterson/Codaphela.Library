@@ -139,8 +139,8 @@ and about 11 M after the tables, cached steps and windows, so a 25 MHz HCP65 kee
 ## XM player
 
 [`LoadXM`] reads FastTracker 2's extended modules, version 1.04 (the version every tracker since FastTracker 2.04
-writes), into a [`CXMSong`].  It is written for Into Oblivion X's two songs (IntoOblivionX's `PortPlan.txt`, step 3),
-so it covers everything they use, and the rest of the format besides:
+writes), into a [`CXMSong`].  It is written for Into Oblivion X's two songs, so it covers everything they use, and the
+rest of the format besides:
 
 - instruments of up to 16 samples, a sample for each of the 96 notes, volume and panning envelopes of up to 12
   points with a sustain point and a loop, auto vibrato and fadeout;
