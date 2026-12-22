@@ -58,6 +58,8 @@ protected:
 	SInt32Vec2				msOrigin;			//The diagram's units at the canvas's top left.
 	int32					miSelected;			//The box drawn round, -1 for none (SetSelected).
 	ARGB32					msSelected;			//What it is drawn round in.
+	int32					miHovered;			//The box under the pointer drawn round, -1 for none (SetHovered).
+	ARGB32					msHovered;			//What it is drawn round in.
 
 public:
 	void			Init(CDiagramFonts* pcFonts, SRichDiagramColours* psColours, float64 fPixelsPerUnit);
@@ -74,9 +76,12 @@ public:
 	bool			HitTest(SInt32Vec2 sPixels, SDiagramHit* psHit);
 	void			SetSelected(int32 iBox, ARGB32 sColour);
 	int32			GetSelected(void);
+	void			SetHovered(int32 iBox, ARGB32 sColour);
+	int32			GetHovered(void);
 
 protected:
 	void			Paint(CImageDraw* pcDraw, SInt32Vec2 sSize) override;
+	void			PaintRound(CImageDraw* pcDraw, int32 iBox, ARGB32 sColour);
 };
 
 
@@ -85,7 +90,8 @@ protected:
 //column's budget) and painted as its SVG is (CRichDiagramDraw), so the preview and the site match box for box.  A
 //flowchart is built with AddNode and AddEdge; any other diagram straight in its model (GetDiagram).  As wide and high
 //as its layout: it is sized by its content.  A diagram its maker lays out itself (a ring diagram, CDiagramRingLayout)
-//is drawn where its boxes are once it says so (Placed).
+//is drawn where its boxes are once it says so (Placed).  One that is pressed on can draw the box under the pointer
+//round (SetHoverColour).
 class CRichDiagram : public CContainer
 {
 CONSTRUCTABLE(CRichDiagram);
@@ -98,6 +104,10 @@ protected:
 	bool						mbLaidOut;		//Laid out since its diagram last changed.
 	bool						mbFits;
 	EGraphDirection				meLaidOut;		//The direction it was laid out in: turned, if that fit and it may.
+	bool						mbHover;		//The box under the pointer is drawn round (SetHoverColour),
+	ARGB32						msHover;		//in this.
+	bool						mbPointerOver;	//The pointer is over it, here from its top left.
+	SInt32Vec2					msPointer;
 
 public:
 	void					Init(Ptr<CWindow> pWindow, CDiagramFonts* pcFonts, EGraphDirection eDirection, bool bTurn, SRichDiagramColours* psColours, float32 fPixelsPerEm);
@@ -109,6 +119,7 @@ public:
 	CDiagram*				GetDiagram(void);
 	void					Changed(void);
 	void					Placed(void);
+	void					SetHoverColour(ARGB32 sColour);
 	size					NumNodes(void);
 	bool					Fits(void) const;
 	EGraphDirection			GetLaidOutDirection(void) const;
@@ -117,9 +128,12 @@ public:
 
 	void					SetRequiredSize(void) override;
 	void					Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize) override;
+	void					MovedOver(int x, int y) override;
+	void					MovedOutof(void) override;
 
 protected:
 	void					LayoutDiagram(void);
+	void					UpdateHover(void);
 };
 
 

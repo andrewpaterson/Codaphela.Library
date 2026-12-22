@@ -151,6 +151,8 @@ void CRichDiagramDraw::Init(CDiagramFonts* pcFonts, SRichDiagramColours* psColou
 	msOrigin = SInt32Vec2(0, 0);
 	miSelected = -1;
 	msSelected = psColours->sBorder;
+	miHovered = -1;
+	msHovered = psColours->sBorder;
 
 	PostInit();
 }
@@ -170,6 +172,8 @@ void CRichDiagramDraw::Class(void)
 	U_Data(SInt32Vec2, msOrigin);
 	U_Int32(miSelected);
 	U_UInt32(msSelected);
+	U_Int32(miHovered);
+	U_UInt32(msHovered);
 }
 
 
@@ -279,36 +283,73 @@ int32 CRichDiagramDraw::GetSelected(void) { return miSelected; }
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The box iBox, under the pointer, is drawn round in sColour as the
+// selected one is, under it; -1 draws none.  It is painted again if that
+// changed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagramDraw::SetHovered(int32 iBox, ARGB32 sColour)
+{
+	if ((miHovered != iBox) || (msHovered != sColour))
+	{
+		miHovered = iBox;
+		msHovered = sColour;
+		Repaint();
+	}
+}
+
+
+int32 CRichDiagramDraw::GetHovered(void) { return miHovered; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The background, then the diagram as PaintDiagram gives it: its lines
-// under its boxes.  Then the selected box drawn round, if there is one.
+// under its boxes.  Then the box under the pointer drawn round, and the
+// selected one over it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CRichDiagramDraw::Paint(CImageDraw* pcDraw, SInt32Vec2 sSize)
 {
 	CRichDiagramPainter	cPainter;
-	SDiagramBox*		psBox;
-	SInt32Vec2			sTopLeft;
-	SInt32Vec2			sBottomRight;
-	int					i;
 
 	pcDraw->SetColour(msColours.sBackground);
 	pcDraw->DrawRectangle(0, 0, sSize.x, sSize.y);
 	cPainter.Init(pcDraw, mpcFonts, &msColours, msOrigin, mfPixelsPerUnit);
 	PaintDiagram(&mcDiagram, mpcFonts, SInt32Vec2(0, 0), &cPainter);
+	PaintRound(pcDraw, miHovered, msHovered);
+	PaintRound(pcDraw, miSelected, msSelected);
+}
 
-	if ((miSelected >= 0) && ((size)miSelected < mcDiagram.NumBoxes()))
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The box iBox drawn round in sColour, two pixels outside its border and
+// two thick; nothing for -1, or a box with no place.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagramDraw::PaintRound(CImageDraw* pcDraw, int32 iBox, ARGB32 sColour)
+{
+	SDiagramBox*	psBox;
+	SInt32Vec2		sTopLeft;
+	SInt32Vec2		sBottomRight;
+	int				i;
+
+	if ((iBox < 0) || ((size)iBox >= mcDiagram.NumBoxes()))
 	{
-		psBox = mcDiagram.GetBox((size)miSelected);
-		if (psBox->bPlaced)
-		{
-			sTopLeft = ToPixels(psBox->sPosition);
-			sBottomRight = ToPixels(SInt32Vec2(psBox->sPosition.x + psBox->sSize.x, psBox->sPosition.y + psBox->sSize.y));
-			pcDraw->SetColour(msSelected);
-			for (i = 2; i <= 3; i++)
-			{
-				pcDraw->DrawBox(sTopLeft.x - i, sTopLeft.y - i, sBottomRight.x + i, sBottomRight.y + i, false);
-			}
-		}
+		return;
+	}
+	psBox = mcDiagram.GetBox((size)iBox);
+	if (!psBox->bPlaced)
+	{
+		return;
+	}
+	sTopLeft = ToPixels(psBox->sPosition);
+	sBottomRight = ToPixels(SInt32Vec2(psBox->sPosition.x + psBox->sSize.x, psBox->sPosition.y + psBox->sSize.y));
+	pcDraw->SetColour(sColour);
+	for (i = 2; i <= 3; i++)
+	{
+		pcDraw->DrawBox(sTopLeft.x - i, sTopLeft.y - i, sBottomRight.x + i, sBottomRight.y + i, false);
 	}
 }
 
@@ -331,6 +372,10 @@ void CRichDiagram::Init(Ptr<CWindow> pWindow, CDiagramFonts* pcFonts, EGraphDire
 	mbLaidOut = false;
 	mbFits = false;
 	meLaidOut = eDirection;
+	mbHover = false;
+	msHover = psColours->sBorder;
+	mbPointerOver = false;
+	msPointer.Init(0, 0);
 	OTMallocHeld<CRichDiagramDraw>(mpDraw, pcFonts, psColours, (float64)fPixelsPerEm / DIAGRAM_UNITS_PER_EM);
 	OTMallocHeld<CCanvas>(mpCanvas, pWindow, mpDraw);
 	AddComponent(mpCanvas);
@@ -354,6 +399,10 @@ void CRichDiagram::Class(void)
 	U_Bool(mbLaidOut);
 	U_Bool(mbFits);
 	U_Enum(meLaidOut);
+	U_Bool(mbHover);
+	U_UInt32(msHover);
+	U_Bool(mbPointerOver);
+	U_Data(SInt32Vec2, msPointer);
 }
 
 
@@ -374,7 +423,65 @@ void CRichDiagram::Placed(void)
 	mbLaidOut = true;
 	mbFits = true;
 	mpDraw->Placed();
+	UpdateHover();
 	InvalidateLayout();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The box under the pointer is drawn round in sColour from now on.  The
+// diagram is then found under the pointer as a whole, not its canvas, so
+// it is told where the pointer is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagram::SetHoverColour(ARGB32 sColour)
+{
+	mbHover = true;
+	msHover = sColour;
+	SetHitAsWhole(true);
+	UpdateHover();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// x and y are relative to the diagram's top left.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagram::MovedOver(int x, int y)
+{
+	mbPointerOver = true;
+	msPointer.Init(x, y);
+	UpdateHover();
+}
+
+
+void CRichDiagram::MovedOutof(void)
+{
+	mbPointerOver = false;
+	UpdateHover();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The box under the pointer, if hovering is drawn and the pointer is over
+// the diagram, drawn round; the pointer may not have moved since the
+// diagram changed under it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagram::UpdateHover(void)
+{
+	SDiagramHit	sHit;
+	int32		iBox;
+
+	iBox = -1;
+	if (mbHover && mbPointerOver && mpDraw->HitTest(msPointer, &sHit) && ((sHit.eKind == DHK_Box) || (sHit.eKind == DHK_Text)))
+	{
+		iBox = (int32)sHit.uiBox;
+	}
+	mpDraw->SetHovered(iBox, msHover);
 }
 size CRichDiagram::NumNodes(void) { return mpDraw->GetDiagram()->NumBoxes(); }
 bool CRichDiagram::Fits(void) const { return mbFits; }
