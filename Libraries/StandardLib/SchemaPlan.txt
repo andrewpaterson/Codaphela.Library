@@ -1,6 +1,5 @@
-Status: in progress 2026-12-22 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the schema's steps, 1 to 15 of the build order (below), are built; the user, 2026-12-22: "Build all of the evolver steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  The evolver's steps, 16 to 30, are built, with its page (evolver.md); the questions found building them, B5 to B16, were built as recommended and answered 2026-12-22, B8 and B12 otherwise and built so; B17, found building B8, built as recommended
+Status: in progress 2026-12-22 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the schema's steps, 1 to 15 of the build order (below), are built; the user, 2026-12-22: "Build all of the evolver steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  The evolver's steps, 16 to 30, are built, with its page (evolver.md); the questions found building them, B5 to B16, were built as recommended and answered 2026-12-22, B8 and B12 otherwise and built so; B17, found building B8, built as recommended and answered so
 Next: the 65 suites at the next sweep
-Waiting on the user: B17 (Questions from the build, at the end)
 Waiting on the user: the questions from the build, B5 on (below), each built as recommended meanwhile
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
@@ -1257,3 +1256,4 @@ B17. The order of a base's and a derived class's InstanceChange rows, found 2026
     the order run.  (b) The run reorders them itself, each base's before its derived classes', whatever the table
     says.  (c) The base's first on each instance, the run going instance by instance rather than row by row.
     Recommended: (a): the table's order is the run's everywhere else (Q12).  [built 2026-12-22 as (a), tested]
+    Answered 2026-12-22: (a), row by row: each row runs over every object it serves before the next row starts.
