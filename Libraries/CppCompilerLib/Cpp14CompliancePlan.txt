@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B13, B16-B26, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B14, B15 and B27-B32 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B32, B14, B15 and B27-B31 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B13, B16-B26, B32, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B14, B15 and B27-B31 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B15, B14 and B27-B31 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1045,7 +1045,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            never completed, or the defined one) and why a build's doesn't differ.
         b. Cases: the program above, and the friend form, off the checked list.
         c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
-  32. Not built (added 2026-12-22, the user's standing rule; found building B24, and older than it): valid code
+  32. Built 2026-12-22 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-22, the user's
+      standing rule; found building B24, and older than it): valid code
       refused.  A function template whose parameter can't be formed with the deduced arguments is passed over
       ([temp.deduct] p8) only when the call gives that parameter an argument: one left to its default argument
       is never looked at by CCPPOverloads::TemplateTakes, the template is chosen, and declaring its instance
@@ -1060,6 +1061,9 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: the two programs above; the same with a class that has X, and m, calls the template.
         c. templates.md's item under "Not supported" taken out; the whole TestCppCompilerLib, the 65 suites, the
            IDE's checker over the solutions.
+      Built: TemplateTakes forms the type of each parameter past the call's arguments, as planned; the enable_if
+      idiom written as a defaulted parameter (typename EnableIf<...>::Type* = 0) chooses between two templates
+      with it.  Case TempSfinaeDefaultedParameter (Clause14c); templates.md's SFINAE table has the row.
 
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln

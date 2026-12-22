@@ -3237,6 +3237,18 @@ bool CCPPOverloads::TemplateTakes(CCPPTemplate* pcTemplate, CArraySyntax* papcEx
 			}
 		}
 
+		//A parameter the call leaves to its default argument has a type that can be formed too, or the template is
+		//passed over: F(T t, typename T::X* = 0) for a T without X.  [temp.deduct] 8
+		for (; bTakes && !bPack && pcSuffix && (i < pcSuffix->macpParameters.NumElements()); i++)
+		{
+			pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
+			bPack = pcParameter->mpcDeclarator && pcParameter->mpcDeclarator->mbPack;
+			if (!bPack)
+			{
+				bTakes = mpcUnit->GetDeclarators()->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcNode) != NULL;
+			}
+		}
+
 		//An argument f(...) takes is the worst match there is.  [over.ics.ellipsis]
 		for (i = pcSuffix ? pcSuffix->macpParameters.NumElements() : 0; aiRanks && !bPack && pcSuffix && pcSuffix->mbVariadic && (i < papcArguments->NumElements()); i++)
 		{

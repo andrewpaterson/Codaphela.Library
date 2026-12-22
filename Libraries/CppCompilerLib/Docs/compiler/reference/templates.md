@@ -1148,7 +1148,7 @@ template; the template's instance is used for an argument the function doesn't t
 ### SFINAE
 
 <!-- tests TempSfinae TempSfinaeBodyErrorRefused Sfinae SfinaeMemberDetection SfinaeDefaultArgument
--->
+TempSfinaeDefaultedParameter -->
 
 Once the arguments are deduced, they are put into the function's type and the template's
 parameters' defaults.  If that gives a type or expression that would be an error, deduction fails
@@ -1158,6 +1158,7 @@ and the template is no candidate for the call; that is no error ([temp.deduct] p
 | Where | Example | Case |
 |---|---|---|
 | A parameter's type | `F(typename T::Type)` for a `T` with no `Type` | `#!case TempSfinae` |
+| The type of a parameter left to its default argument | `F(T t, typename T::X* = 0)`, `F(T t, decltype(t.m)* = 0)` | `#!case TempSfinaeDefaultedParameter` |
 | The return type | `typename EnableIf<sizeof(T) == 1, int>::Type G(T)` | `#!case Sfinae` |
 | A trailing return type | `auto H(T t) -> decltype(t.m, 8)` | `#!case TempSfinae` |
 | A default template argument | `class = typename EnableIf<(sizeof(T) > 1)>::Type` | `#!case SfinaeDefaultArgument` |
@@ -1279,8 +1280,4 @@ It gives a wrong answer here:
 
 ## Not supported
 
-- A function template whose parameter with a default argument can't be formed with the deduced
-  arguments, `F(T t, typename T::X* = 0)` or `F(T t, decltype(t.m)* = 0)`, isn't passed over when
-  the call gives that parameter no argument: the call is refused where C++14 goes on to the other
-  functions ([temp.deduct] p8).
 - `export` templates, removed from C++ in C++11.
