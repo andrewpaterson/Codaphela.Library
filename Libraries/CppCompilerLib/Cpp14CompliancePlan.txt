@@ -714,6 +714,25 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            a protected member through the derived class.
         c. access.md's "It refuses these" item taken out (added 2026-12-20, as read in the code).
         d. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+  19. Not built (added 2026-12-22, the user's standing rule that a compiler issue goes here; found by the 2026-12-21
+      sweep, whose 65 suites failed to compile StandardLib's FullClassName.h): in the out-of-class definition of a
+      member of a class template's partial specialisation, a template template parameter named as the primary
+      template's parameter is, and used as T<A...> with a pack in an expression, is taken for the primary's T, so the
+      < is read as less than: "Expected ')'".  The same with a single argument, T<A>, in a type, or with the primary's
+      parameter named otherwise, all parse.  g++ 13 with -std=c++14 compiles, and gives 2 for (tried):
+          template<class T> struct S { static int F(); };
+          template<template<class...> class T, class... A> struct S<T<A...>> { static int F(); };
+          template<template<class...> class T, class... A> int S<T<A...>>::F() { return T<A...>::G(); }
+          template<class... A> struct W { static int G() { return 2; } };
+          int main() { return S<W<int>>::F(); }
+      A valid program refused.  FullClassName.h names its parameter C until this is fixed (it says why).
+        a. Find where the definition's template parameters are brought into scope for its body, and why the primary
+           template's are found first only on the pack path (the parser's lookup of a name followed by < when what
+           follows is a pack expansion).
+        b. Cases: the program above in TestCppCompilerLib's parser tests and the 65 suites (both processors), and the
+           single-argument and inline-body forms, which pass now.
+        c. FullClassName.h's parameter back to T and its comment gone; the whole TestCppCompilerLib, the 65 suites,
+           the IDE's checker over the solutions.
 
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln

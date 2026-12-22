@@ -52,8 +52,9 @@ struct SFullClassNameArguments<F, R...>
 };
 
 
-template<template<class...> class T, class... A>
-struct SFullClassName<T<A...>>
+//C, not T: the HCP65 compiler takes a T<A...> in the member's body for the primary template's T.
+template<template<class...> class C, class... A>
+struct SFullClassName<C<A...>>
 {
 	static void	Append(CChars* psz);
 };
@@ -90,10 +91,10 @@ void SFullClassNameArguments<F, R...>::Append(CChars* psz, bool bFirst)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-template<template<class...> class T, class... A>
-void SFullClassName<T<A...>>::Append(CChars* psz)
+template<template<class...> class C, class... A>
+void SFullClassName<C<A...>>::Append(CChars* psz)
 {
-	psz->Append(T<A...>::StaticClassName());
+	psz->Append(C<A...>::StaticClassName());
 	psz->Append('<');
 	SFullClassNameArguments<A...>::Append(psz, true);
 	psz->Append('>');
