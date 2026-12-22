@@ -112,9 +112,9 @@ A material is a function that builds a graph and returns its top texture, not a 
 MakeSolidTiles, and MakeSolidWeathered(lifetime, material, shape, seed), which pales the material along the shape's
 edges, puts earth in its hollows and moss in patches on what faces up. Each takes first the lifetime of the textures it
 makes (`LT_Persistent` for a material kept, `LT_Transient` for one only shown). Each is sized for things a unit or so
-across and differs by its seed. Up is y, as in scenes and games (HCP65-Sculpt's `EditorPlan.txt` F7): wood's
-rings are round the y axis ([`SG_Axis`]), a brick's height is along y ([`CSolidBricks`]) and a slope starts facing y
-([`CSolidSlope::Init`]); the front is +z. Their numbers are first guesses, to be tuned in HCP65-Sculpt.
+across and differs by its seed. Up is y, as in scenes, games and HCP65-Sculpt: wood's rings are round the y axis
+([`SG_Axis`]), a brick's height is along y ([`CSolidBricks`]) and a slope starts facing y ([`CSolidSlope::Init`]); the
+front is +z. Their numbers are first guesses, to be tuned in HCP65-Sculpt.
 
 [`SolidMaterialFile.h`] keeps a material as a configuration: the graph in a file, with no C++ written out.
 [`WriteSolidMaterial`] writes the graph under a named [`CSolidMaterial`] object ("Material") to a chunk file of
@@ -132,8 +132,9 @@ ReadSolidMaterial refuses a file another version wrote, and its `pbOld` says so.
 - A file its schema refuses: of another schema name or major version, or holding a class that isn't as it was written
   with (StandardLib's [Objects](../standardlib/objects.md#files-hold-their-schema)).
 
-Old files fail to open, and nothing converts one (HCP65-Sculpt's `EditorPlan.txt` E22, E28, E31, E32).  The
-functions in SolidMaterials stay as the way to make one in code.
+Old files fail to open, and nothing converts one as it reads it: bringing a file to a new version is the job of
+StandardLib's [evolver](../standardlib/evolver.md), and no material has an evolver program yet.  The functions in
+SolidMaterials stay as the way to make one in code.
 
 ## Filtering, and the bake's samples
 

@@ -153,8 +153,8 @@ normals looked much better (2026-11-15).
 ## Displacement
 
 [`CShapeDisplaced`] is a shape moved out along its normal by a solid texture's height times an amount.  So the mesh
-itself has the material's relief, as with Blender's material's "Displacement and Bump" (HCP65-Sculpt's displacement,
-`SculptPlan.txt` M4).
+itself has the material's relief, as with Blender's material's "Displacement and Bump".  HCP65-Sculpt displaces its
+shape with it before meshing.
 
 Its distance is the shape's less the height under the point.  The texture is sampled where the point moves onto the
 shape along the shape's normal, and with that normal.  A solid texture changes along the normal too, so sampling at

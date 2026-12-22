@@ -44,9 +44,8 @@ once.  The harness then reads the test project's `main` file, takes each `Test..
 and links each as its own program: the same file with only that call left in `main` ([`CCPP65Builder::LinkWith`]).  A
 call inside `#ifndef NO_65X`, `NO_816` or `NO_65C64` ... `#endif` is left out on the processors the guard names
 ([`TestLib/Assert.h`] defines `NO_65X` for both, from the compiler's `__W65C816__` and `__65C64__`, so native builds
-see every call); any other directive inside `main` fails the suite.  The guards were TestBaseLib65Tests.cpp's lists
-until HCP65-IDE's TestBaseLibOnHCP65Plan.txt (T2): in `main` they also leave the calls out of the whole test project
-built as one HCP65 program.
+see every call); any other directive inside `main` fails the suite.  The guards replaced lists in
+TestBaseLib65Tests.cpp: in `main` they also leave the calls out of the whole test project built as one HCP65 program.
 
 The libraries' overloads link because a free C++ function's label holds its parameter types (`_Sum__FPKij`), while
 `extern "C"` functions, `main` and the global `new` and `delete` are labelled plainly ([Inside the
@@ -65,11 +64,10 @@ TestLayeredConnection's Codabases and TestFat16's 8MB drive.
 
 TestStandardLib runs the same way, `TESTSTD.EXE` from HCP65's `Tests/TestStandardLibHCP65` and its run configuration
 TestStandardLib HCP65.  Its project defines `__HCP65_THREADS__`, which compiles StandardLib's object locking in for
-Libc65 and leaves `NO_65_THREADS` undefined, so TestObjectsThreads runs on the kernal's threads (HCP65's
-`Kernal/ThreadsPlan.txt` E2); TestBaseLibHCP65 does the same for TestBaseLib's thread tests.  On the W65C816 those
-tests start fewer threads, for fewer rounds, each with a stack of 8KB or more (`TestObjectsThreads.cpp`'s
-`__W65C816__` sizes): a thread's stack is in its program's bank 0, and one too small writes over its `thread_local`
-data before the kernal sees the canary.
+Libc65 and leaves `NO_65_THREADS` undefined, so TestObjectsThreads runs on the kernal's threads; TestBaseLibHCP65
+does the same for TestBaseLib's thread tests.  On the W65C816 those tests start fewer threads, for fewer rounds, each
+with a stack of 8KB or more (`TestObjectsThreads.cpp`'s `__W65C816__` sizes): a thread's stack is in its program's
+bank 0, and one too small writes over its `thread_local` data before the kernal sees the canary.
 
 On the 65C64 a program may go up to 0x1C0000 ([`CCPP65Builder::SetLimit`]), under the stack, which starts at
 001F:FFFF.  The W65C816's code is bigger, and its programs may go to 0080:0000.  For the W65C816 the 65C64 assembly

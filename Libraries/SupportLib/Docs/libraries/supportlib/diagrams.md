@@ -108,9 +108,9 @@ of their boxes' sides (its pictures on the site stay as they were).
 
 ## Rings
 
-The class explorer's and the class pages' diagrams are rings ([`CDiagramRingLayout`], DiagramPlan.txt C5).  The centre
-box is in the middle, ring 1 on an ellipse round it and ring 2 beyond; each box's ring is in its `uiRing`.  The rules
-are the prototype's (HCP65-IDE's `reports/Class explorer measurements/radial.py`), worked out class by class.
+The class explorer's and the class pages' diagrams are rings ([`CDiagramRingLayout`]).  The centre box is in the
+middle, ring 1 on an ellipse round it and ring 2 beyond; each box's ring is in its `uiRing`.  The rules are the
+prototype's (HCP65-IDE's `reports/Class explorer measurements/radial.py`), worked out class by class.
 
 Ring 1 is packed round the ellipse by its boxes' sizes, from the top, then spread evenly.  The ellipse is wider than
 tall, as names are.  Each ring 1 line's label slides along its line from six tenths of the way out, nearer and
