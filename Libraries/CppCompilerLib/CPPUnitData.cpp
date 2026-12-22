@@ -21,6 +21,10 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPUnitData.h"
 
 
+#define CPP65_SECTION_DIRECTIVE			"\t\t.section "
+#define CPP65_SECTION_DIRECTIVE_LENGTH	(sizeof(CPP65_SECTION_DIRECTIVE) - 1)
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -32,6 +36,7 @@ void CCPPUnitData::Init(void)
 	mmStrings.Init();
 	miStartUps = 0;
 	mszDataKind = "data";
+	muiDataKind = 0;
 }
 
 
@@ -62,7 +67,7 @@ void CCPPUnitData::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CCPPUnitData::AppendSection(CChars* psz, const char* szKind, CChars* pszName, const char* szOptions)
 {
-	psz->Append("\t\t.section ");
+	psz->Append(CPP65_SECTION_DIRECTIVE);
 	psz->Append(szKind);
 	psz->Append('.');
 	psz->Append(pszName);
@@ -148,6 +153,7 @@ void CCPPUnitData::BeginData(CChars* pszLabel, int iAlignment, bool bGlobal, con
 {
 	//A thread_local's data is tdata, zeros and all, on a target with thread blocks (CCPPTarget::HasThreadBlocks).
 	mszDataKind = bThread ? "tdata" : (bBss ? "bss" : "data");
+	muiDataKind = mszData.Length() + CPP65_SECTION_DIRECTIVE_LENGTH;
 	AppendSection(&mszData, mszDataKind, pszLabel, szOptions);
 	if (iAlignment > 1)
 	{
@@ -162,6 +168,20 @@ void CCPPUnitData::BeginData(CChars* pszLabel, int iAlignment, bool bGlobal, con
 	mszData.Append(pszLabel);
 	mszData.Append(':');
 	mszData.AppendNewLine();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The last BeginData's item is never written to: its section is rodata.label,
+// not data.label.  Whether it is isn't known until its data has been written.
+// Not for an item with start up routines, which are associated with data.label.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPUnitData::SetReadOnly(void)
+{
+	mszData.Insert(muiDataKind, "ro");
+	mszDataKind = "rodata";
 }
 
 

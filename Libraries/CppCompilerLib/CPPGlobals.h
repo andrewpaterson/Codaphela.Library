@@ -94,6 +94,7 @@ protected:
 	ECPPBoundTemporary		BoundTemporary(SCPP65Type* psReference, CCPPSyntax* pcInitialiser, CChars* pszLabel, bool bGlobal, const char* szOptions, CChars* pszBound, int* piOffset);
 	bool					GlobalStartUpRoutines(SCPP65Type* psType, CCPPSyntax* pcInitialiser, CChars* pszData, bool bConstruct, bool bDestroy, bool bThread);
 	bool					StartUpRoutine(bool bFinalise, SCPP65Type* psType, CCPPSyntax* pcInitialiser, CChars* pszData, CChars* pszNode, CChars* pszFinaliser, bool bEntry, bool bThread);
+	bool					IsReadOnly(SCPP65Type* psType);
 	bool					IsBss(CCPPSyntax* pcInitialiser, SCPP65Type* psType);
 	int						DataAlignment(SCPP65Type* psType, bool bClass);
 	int						VariableDataAlignment(CCPPVariable* pcVariable, bool bClass);

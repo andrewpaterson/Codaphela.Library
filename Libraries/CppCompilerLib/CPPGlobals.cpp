@@ -107,6 +107,7 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 	CChars						szWritten;
 	CChars::Count				iDataLength;
 	bool						bConstantData;
+	bool						bReadOnly;
 	const char*					szOptions;
 	CChars						szBound;
 	int							iBound;
@@ -321,10 +322,12 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 		//GlobalInitialiser writes the constant data.  What isn't constant is worked out by the global's own R_Initialise,
 		//and an object is destroyed by its R_Finalise: the IR front end writes them (GlobalStartUpRoutines).
 		bDestroyed = psElement->IsClass() && (psElement->pcClass->mpcDestructor != NULL);
+		bReadOnly = false;
 		mpcContext->EnterNoThis();
 		if (bConstantData && mpcUnit->GetConstants()->AppendData(pcVariable, mpcData))
 		{
 			//A constexpr variable's value, worked out when it was defined: its data, with nothing to run.
+			bReadOnly = true;
 		}
 		else if (eBound != CPPBT_None)
 		{
@@ -355,12 +358,14 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 				szWritten.Kill();
 			}
 			bResult &= GlobalStartUpRoutines(psType, pcInitialiser, &szLabel, bInitialise, false, false);
+			bReadOnly = !bInitialise;
 		}
 		else if (!bThread && mpcUnit->GetConstants()->AppendConstantInitialisation(pcVariable, mpcData))
 		{
 			//An object made by a constexpr constructor from constants, or a reference bound to an object of static
 			//storage: initialised before anything runs, as data, though not constexpr.  [basic.start.init] 2
 			bResult &= GlobalStartUpRoutines(psType, pcInitialiser, &szLabel, false, bDestroyed, false);
+			bReadOnly = !bDestroyed;
 		}
 		else if (bThread)
 		{
@@ -372,6 +377,10 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 		{
 			mpcData->AppendZeros(psType->iBytes);
 			bResult &= GlobalStartUpRoutines(psType, pcInitialiser, &szLabel, true, bDestroyed, bThread);
+		}
+		if (bReadOnly && IsReadOnly(psType))
+		{
+			mpcData->SetReadOnly();
 		}
 		mpcContext->LeaveNoThis();
 		mpcData->NextStartUp();
@@ -815,6 +824,21 @@ bool CCPPGlobals::StartUpRoutine(bool bFinalise, SCPP65Type* psType, CCPPSyntax*
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether an object of static storage of psType, if its data is a constant
+// and nothing runs to make or destroy it, is never written to: it is const,
+// all of it (CCPPClass::HasWritableField).  A program that writes to it, by a
+// cast, is wrong.  [dcl.type.cv] 4
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPGlobals::IsReadOnly(SCPP65Type* psType)
+{
+	psType = psType->InnermostElement();
+	return psType->bConst && !psType->bVolatile && !psType->IsReference() && !(psType->IsClass() && psType->pcClass->HasWritableField());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A global or static local with no initialiser starts as zeros: on a
 // target whose start up clears bss (CCPPTarget::HasZeroedBss) it goes
 // there, and takes no space in the program's image.  An object is cleared
@@ -1024,6 +1048,10 @@ bool CCPPGlobals::StaticLocal(CCPPSyntaxInitDeclarator* pcInit, CCPPSyntaxDeclSp
 		//Constant data if the initialiser is a constant; else it is worked out where the function first comes to it,
 		//with the function's this.  [stmt.dcl] 4
 		bResult = GlobalInitialiser(psType, pcInit->mpcInitializer, pcInit, &bInitialise);
+		if (!bInitialise && IsReadOnly(psType))
+		{
+			mpcData->SetReadOnly();
+		}
 	}
 
 	pcVariable->mbGuarded = bResult && (bObject || bInitialise);

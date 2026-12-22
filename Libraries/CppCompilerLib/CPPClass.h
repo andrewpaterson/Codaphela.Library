@@ -220,6 +220,7 @@ public:
 	SCPPField*		AggregateField(size uiValue);
 	bool			NeedsConstructor(void);
 	bool			NeedsDestructor(void);
+	bool			HasWritableField(void);
 	bool			HasCopyConstructor(void);
 	CCPPFunction*	GetCopier(bool bAssignment, bool bMove, bool bDefaulted = false);
 	bool			HasMoveAssignment(void);

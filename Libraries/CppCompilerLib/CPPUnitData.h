@@ -63,6 +63,7 @@ protected:
 	CArrayCPPStrings	maszStrings;
 	CHashMapString<int32>	mmStrings;		//Each of maszStrings to its number, so a string is written once (no limit to a key's length).
 	int					miStartUps;		//R_Initialise and R_Finalise routines written.
+	CChars::Count		muiDataKind;	//Where the last BeginData's kind is in mszData.
 	const char*			mszDataKind;	//The last BeginData's section kind (data, bss or tdata): the global's start up routines associate with <kind>.label.
 
 public:
@@ -70,6 +71,7 @@ public:
 	void		Kill(void);
 
 	void		BeginData(CChars* pszLabel, int iAlignment, bool bGlobal, const char* szOptions, bool bBss = false, bool bThread = false);
+	void		SetReadOnly(void);
 	void		AppendSpace(int iBytes);
 	void		AppendData(int iBytes, int64 lliValue);
 	void		AppendZeros(int iBytes);

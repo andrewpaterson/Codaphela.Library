@@ -494,6 +494,38 @@ bool CCPPClass::HasVirtualDestructor(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a const object of the class has a member that can still change, a
+// base's or a member's too: one that is mutable, or volatile.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClass::HasWritableField(void)
+{
+	SCPPField*		psField;
+	SCPP65Type*		psType;
+	size			i;
+
+	for (i = 0; i < macBases.NumElements(); i++)
+	{
+		if (macBases.Get(i)->pcClass->HasWritableField())
+		{
+			return true;
+		}
+	}
+	for (i = 0; i < macFields.NumElements(); i++)
+	{
+		psField = macFields.Get(i);
+		psType = psField->psType->InnermostElement();
+		if (psField->bMutable || psType->bVolatile || (psType->IsClass() && psType->pcClass->HasWritableField()))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether destroying an object of the class runs code.  While the class is being
 // laid out this asks whether its bases or fields need destroying.
 //
