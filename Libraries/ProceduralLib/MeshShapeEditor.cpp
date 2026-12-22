@@ -49,6 +49,7 @@ void CMeshShapeEditor::Init(Ptr<CShape> pShape, float32 fSmallest, float32 fLarg
 	mfCentreTolerance = fSmallest * 0.1f;
 	miSegments = MESH_SHAPE_SEGMENTS;
 	miFaceName = 0;
+	mpiStop = NULL;
 	PostInit();
 }
 
@@ -67,6 +68,7 @@ void CMeshShapeEditor::Class(void)
 	U_Float32(mfCentreTolerance);
 	U_SInt(miSegments);
 	U_SInt(miFaceName);
+	U_Pointer(mpiStop);
 }
 
 
@@ -124,9 +126,25 @@ void CMeshShapeEditor::Generate(CMeshEditor* pcMeshEditor)
 	sBounds.sMaximum += sMargin;
 
 	cOctree.Init(&sBounds, mfSmallest, mfLargest, mfSplitAngle, mfCentreTolerance);
+	cOctree.SetStop(mpiStop);
 	cOctree.Build(&mpShape);
-	cOctree.Generate(pcMeshEditor, &mpShape, miFaceName);
+	if (!cOctree.IsStopped())
+	{
+		cOctree.Generate(pcMeshEditor, &mpShape, miFaceName);
+	}
 	cOctree.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What stops an isosurface early (the class says how); NULL for never.
+// It isn't saved, and isn't a change: nothing is meshed again for it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshShapeEditor::SetStop(int32* piStop)
+{
+	mpiStop = piStop;
 }
 
 

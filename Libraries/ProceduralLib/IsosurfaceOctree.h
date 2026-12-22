@@ -74,9 +74,13 @@ public:
 	float32					mfSplitCosine;
 	float32					mfCentreTolerance;
 	CArrayIsosurfaceNode	masNodes;  //The root first.
+	int32*					mpiStop;  //Not zero to stop early (another thread sets it, AtomicStore); NULL for never.
 
 	void	Init(SFloat32Bounds* psBounds, float32 fSmallest, float32 fLargest, float32 fSplitAngle, float32 fCentreTolerance);  //Radians.
 	void	Kill(void);
+
+	void	SetStop(int32* piStop);
+	bool	IsStopped(void);
 
 	void	Build(CShape* pcShape);
 	void	Generate(CMeshEditor* pcMeshEditor, CShape* pcShape, int iFaceName = 0);

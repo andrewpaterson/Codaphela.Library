@@ -140,6 +140,12 @@ editor's mesh exactly, 32 segments round its circles. Anything else is an isosur
 shape's bounds grown by a smallest cell, split at 30 degrees and a centre tolerance of a tenth of the smallest cell. A
 shape with endless bounds (a half space) and no editor makes nothing.
 
+An isosurface may be stopped early ([`CMeshShapeEditor::SetStop`]), as a bake may ([`CMeshBake::SetStop`]): another
+thread sets the flag, and the octree splits no more cells and makes no faces once it is set
+([`CIsosurfaceOctree::SetStop`]). A displaced shape is up to seconds in the meshing, which a newer change to it
+needn't wait for (HCP65-Sculpt's job queue stops a job for it). The mesh made is then none, which whoever stopped it
+throws away. A primitive's own mesh is quick and isn't stopped.
+
 It makes faces only. CMeshShapeNormals, a [`CMeshModifier`] after it, gives normals from the shape: at a corner whose
 faces' sides (the gradient a tenth of the way toward each face's middle) agree within 45 degrees, every face shares
 the gradient at the corner; at a crease each face corner has its own side's, so creases stay sharp and a cylinder is

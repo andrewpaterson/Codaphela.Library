@@ -40,6 +40,11 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //Its parameters are the isosurface's four (a panel shows them: HCP65-Sculpt's base row, SculptPlan.txt M5): the smallest and
 //largest cells and the centre tolerance as distances, shares of the shape's size, and the split angle in degrees.  A primitive
 //meshed by its own editor doesn't use them.  A smallest cell of no size makes nothing, as the octree would never end.
+//
+//SetStop gives it what stops an isosurface early, as CMeshBake's does a bake: another thread sets it (AtomicStore), and
+//the octree splits no more cells and makes no faces once it isn't zero (CIsosurfaceOctree::SetStop).  A displaced
+//shape is up to seconds in the meshing, which a newer change needn't wait for.  A stopped mesh is none, or partial:
+//whoever stopped it throws it away.  A primitive's own mesh is quick, and isn't stopped.
 //Design page: Docs/libraries/procedurallib/isosurface.md
 class CMeshShapeEditor : public CMeshSourceModifier
 {
@@ -53,6 +58,7 @@ public:
 	float32		mfCentreTolerance;
 	int			miSegments;
 	int			miFaceName;  //The isosurface's faces'.  A primitive's editor names its own.
+	int32*		mpiStop;  //Not zero to stop the isosurface early (SetStop); NULL for never.  Not saved.
 
 	void	Init(Ptr<CShape> pShape, float32 fSmallest, float32 fLargest);  //A tenth of fSmallest as the centre tolerance.
 	void	Class(void) override;
@@ -61,6 +67,7 @@ public:
 	int		ExpectedCornerChunkSize(void) override;
 
 	void	Generate(CMeshEditor* pcMeshEditor) override;
+	void	SetStop(int32* piStop);
 
 protected:
 	const SMeshModifierParameter*	GetParameters(int32* piNumParameters) override;

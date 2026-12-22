@@ -20,6 +20,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
 #include <string.h>
+#include "BaseLib/Atomic.h"
 #include "MarchingCubes.h"
 #include "IsosurfaceOctree.h"
 
@@ -42,6 +43,7 @@ void CIsosurfaceOctree::Init(SFloat32Bounds* psBounds, float32 fSmallest, float3
 	mfLargest = fLargest;
 	mfSplitCosine = cosf(fSplitAngle);
 	mfCentreTolerance = fCentreTolerance;
+	mpiStop = NULL;
 
 	psBounds->GetSize(&sSize);
 	psBounds->GetCenter(&sCenter);
@@ -75,12 +77,35 @@ void CIsosurfaceOctree::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What stops it early: Build splits no more cells once *piStop isn't
+// zero, and Generate makes no faces, so a stopped octree's mesh is none
+// or what was made by then.  Whoever stops it throws that away.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIsosurfaceOctree::SetStop(int32* piStop)
+{
+	mpiStop = piStop;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIsosurfaceOctree::IsStopped(void)
+{
+	return (mpiStop != NULL) && (AtomicLoad(mpiStop) != 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CIsosurfaceOctree::Build(CShape* pcShape)
 {
 	BuildNode(pcShape, 0);
-	while (Balance())
+	while (!IsStopped() && Balance())
 	{
 	}
 }
@@ -214,7 +239,7 @@ void CIsosurfaceOctree::BuildNode(CShape* pcShape, int iNode)
 	int					iChild;
 
 	sNode = *masNodes.Get((lsize)iNode);
-	if (!ShouldSplit(pcShape, &sNode))
+	if (IsStopped() || !ShouldSplit(pcShape, &sNode))
 	{
 		return;
 	}
@@ -535,7 +560,7 @@ int CIsosurfaceOctree::FindPieces(CShape* pcShape, CArrayDualContouringPieces* p
 	paiFirstVertices->Resize((lsize)iNumNodes);
 	paiFirstVertices->SetArrayValues(-1);
 	iNumVertices = 0;
-	for (iNode = 0; iNode < iNumNodes; iNode++)
+	for (iNode = 0; (iNode < iNumNodes) && !IsStopped(); iNode++)
 	{
 		psNode = masNodes.Get((lsize)iNode);
 		if (psNode->iFirstChild != -1)
@@ -620,6 +645,10 @@ void CIsosurfaceOctree::Generate(CMeshEditor* pcMeshEditor, CShape* pcShape, int
 	aiCorners.Init();
 
 	iNumVertices = FindPieces(pcShape, &asPieces, &aiFirstVertices, &aiVertexLeaves);
+	if (IsStopped())
+	{
+		iNumVertices = 0;  //Its pieces aren't whole: nothing is made.
+	}
 	asFits.Resize((lsize)iNumVertices);
 	aiCorners.Resize((lsize)iNumVertices);
 	aiCorners.SetArrayValues(-1);
@@ -632,7 +661,10 @@ void CIsosurfaceOctree::Generate(CMeshEditor* pcMeshEditor, CShape* pcShape, int
 		asFits.Get((lsize)iVertex)->Init(&sCentre);
 	}
 
-	FindPolygons(pcShape, &asPolygons, &asFits, &asPieces, &aiFirstVertices);
+	if (iNumVertices > 0)
+	{
+		FindPolygons(pcShape, &asPolygons, &asFits, &asPieces, &aiFirstVertices);
+	}
 
 	iCorner = pcMeshEditor->NumCorners();
 	for (iVertex = 0; iVertex < iNumVertices; iVertex++)

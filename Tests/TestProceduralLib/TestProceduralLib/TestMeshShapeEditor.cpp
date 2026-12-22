@@ -1,3 +1,4 @@
+#include "BaseLib/Atomic.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/MeshEditor.h"
@@ -125,6 +126,101 @@ void TestMeshShapeEditorIsosurface(void)
 	pMesh = pEditor->GetOutput();
 	AssertTrue(pMesh->mcNormals.InUse());
 	AssertInt(0, CountMeshOpenEdges(&pMesh));
+}
+
+
+//What TestMeshShapeEditorStop's sphere counts and stops: as another thread would, it sets the stop flag at a sample.
+static int32	giMeshShapeStopSamples;
+static int32	giMeshShapeStopAt;  //The sample the flag is set at; -1 for never.
+static int32*	gpiMeshShapeStop;
+
+
+//A sphere meshed as an isosurface (it has no mesh editor of its own) that counts its samples.
+class CMeshShapeStoppingSphere : public CSphere
+{
+CONSTRUCTABLE(CMeshShapeStoppingSphere);
+DESTRUCTABLE(CMeshShapeStoppingSphere);
+public:
+	float32 Distance(SFloat32Vec3* psPosition) override
+	{
+		if (giMeshShapeStopSamples == giMeshShapeStopAt)
+		{
+			AtomicStore(gpiMeshShapeStop, 1);
+		}
+		giMeshShapeStopSamples++;
+		return CSphere::Distance(psPosition);
+	}
+	bool AddMesh(CMeshEditor* pcMeshEditor, int iSegments) override
+	{
+		return false;
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Stopped (SetStop), the isosurface makes nothing: with the flag set
+// before it's meshed it samples the shape not at all, and with it set
+// partway through its cells, as another thread would, it stops there,
+// at a small share of a whole mesh's samples.  A flag never set leaves
+// the mesh as it is without one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshShapeEditorStop(void)
+{
+	Ptr<CMeshEditor>				pEditor;
+	Ptr<CMeshShapeStoppingSphere>	pSphere;
+	Ptr<CMesh>						pMesh;
+	SFloat32Vec3					sCentre;
+	int32							iStop;
+	int32							iWholeSamples;
+	int								iWholeFaces;
+
+	sCentre.Init(0.1f, -0.2f, 0.3f);
+	pSphere = OPMalloc<CMeshShapeStoppingSphere>(&sCentre, 1.0f);
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
+	pEditor->AddModifier<CMeshShapeEditor>(pSphere, 0.0625f, 0.5f);
+	iStop = 0;
+	gpiMeshShapeStop = &iStop;
+	giMeshShapeStopAt = -1;
+
+	//Whole, with a flag never set.
+	pEditor->mcModifiers.GetModifier<CMeshShapeEditor>()->SetStop(&iStop);
+	giMeshShapeStopSamples = 0;
+	pMesh = pEditor->GetOutput();
+	iWholeFaces = pMesh->NumFaces();
+	iWholeSamples = giMeshShapeStopSamples;
+	AssertTrue(iWholeFaces > 1000);
+	AssertTrue(iWholeSamples > 10000);
+
+	//Stopped before.
+	AtomicStore(&iStop, 1);
+	giMeshShapeStopSamples = 0;
+	pEditor->mcModifiers.Touch();
+	pMesh = pEditor->GetOutput();
+	AssertInt(0, pMesh->NumFaces());
+	AssertInt(0, giMeshShapeStopSamples);
+
+	//Stopped partway through its cells.
+	AtomicStore(&iStop, 0);
+	giMeshShapeStopAt = iWholeSamples / 20;
+	giMeshShapeStopSamples = 0;
+	pEditor->mcModifiers.Touch();
+	pMesh = pEditor->GetOutput();
+	AssertInt(1, AtomicLoad(&iStop));
+	AssertInt(0, pMesh->NumFaces());
+	AssertTrue(giMeshShapeStopSamples < iWholeSamples / 10);
+
+	//Never set again: the whole mesh, as before.
+	AtomicStore(&iStop, 0);
+	giMeshShapeStopAt = -1;
+	giMeshShapeStopSamples = 0;
+	pEditor->mcModifiers.Touch();
+	pMesh = pEditor->GetOutput();
+	AssertInt(iWholeFaces, pMesh->NumFaces());
+	AssertInt(iWholeSamples, giMeshShapeStopSamples);
+
+	pEditor->mcModifiers.GetModifier<CMeshShapeEditor>()->SetStop(NULL);
 }
 
 
@@ -261,6 +357,9 @@ void TestMeshShapeEditor(void)
 	TestMeshShapeEditorParameters();
 	ObjectsFlush();
 	TestMeshShapeEditorHoldsShape();
+	ObjectsFlush();
+	gcObjects.AddConstructor<CMeshShapeStoppingSphere>();
+	TestMeshShapeEditorStop();
 	ObjectsDiscard();
 	ObjectsKill(false);
 	DataIOKill();
