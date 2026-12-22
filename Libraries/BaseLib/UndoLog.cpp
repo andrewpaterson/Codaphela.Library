@@ -109,7 +109,7 @@ void CUndoLog::EndGroup(void)
 // maximum.
 //
 //////////////////////////////////////////////////////////////////////////
-void CUndoLog::Kept(char* szDocument, size uiIdBefore, size uiIdAfter)
+void CUndoLog::Kept(const char* szDocument, size uiIdBefore, size uiIdAfter)
 {
 	DropUndone(szDocument);
 	AddStep(szDocument, uiIdBefore, uiIdAfter);
@@ -125,7 +125,7 @@ void CUndoLog::Kept(char* szDocument, size uiIdBefore, size uiIdAfter)
 // name can't be redone any more.
 //
 //////////////////////////////////////////////////////////////////////////
-void CUndoLog::Renamed(char* szOldDocument, char* szNewDocument)
+void CUndoLog::Renamed(const char* szOldDocument, const char* szNewDocument)
 {
 	SUndoLogStep*	psStep;
 
@@ -146,7 +146,7 @@ void CUndoLog::Renamed(char* szOldDocument, char* szNewDocument)
 // step; redoing it makes it again.
 //
 //////////////////////////////////////////////////////////////////////////
-void CUndoLog::Created(char* szDocument, char* szBeside)
+void CUndoLog::Created(const char* szDocument, const char* szBeside)
 {
 	SUndoLogStep*	psStep;
 
@@ -166,7 +166,7 @@ void CUndoLog::Created(char* szDocument, char* szBeside)
 // a closed document's are.
 //
 //////////////////////////////////////////////////////////////////////////
-void CUndoLog::Deleted(char* szDocument, char* szBeside, char* szContent)
+void CUndoLog::Deleted(const char* szDocument, const char* szBeside, const char* szContent)
 {
 	SUndoLogStep*	psStep;
 
@@ -184,7 +184,7 @@ void CUndoLog::Deleted(char* szDocument, char* szBeside, char* szContent)
 // a new step of it means they can't be redone.
 //
 //////////////////////////////////////////////////////////////////////////
-void CUndoLog::DropUndone(char* szDocument)
+void CUndoLog::DropUndone(const char* szDocument)
 {
 	SUndoLogStep*	psStep;
 	size			i;
@@ -207,7 +207,7 @@ void CUndoLog::DropUndone(char* szDocument)
 // maximum is at least one).
 //
 //////////////////////////////////////////////////////////////////////////
-SUndoLogStep* CUndoLog::AddStep(char* szDocument, size uiIdBefore, size uiIdAfter)
+SUndoLogStep* CUndoLog::AddStep(const char* szDocument, size uiIdBefore, size uiIdAfter)
 {
 	SUndoLogStep*	psStep;
 
@@ -246,7 +246,7 @@ SUndoLogStep* CUndoLog::AddStep(char* szDocument, size uiIdBefore, size uiIdAfte
 // logged (it was dropped) the merged edit is kept as a new one.
 //
 //////////////////////////////////////////////////////////////////////////
-void CUndoLog::Merged(char* szDocument, size uiIdBefore, size uiIdAfter)
+void CUndoLog::Merged(const char* szDocument, size uiIdBefore, size uiIdAfter)
 {
 	size	uiIndex;
 
@@ -267,7 +267,7 @@ void CUndoLog::Merged(char* szDocument, size uiIdBefore, size uiIdAfter)
 // logged.
 //
 //////////////////////////////////////////////////////////////////////////
-size CUndoLog::Undone(char* szDocument, size uiIdBefore, size uiIdAfter)
+size CUndoLog::Undone(const char* szDocument, size uiIdBefore, size uiIdAfter)
 {
 	size	uiIndex;
 
@@ -288,7 +288,7 @@ size CUndoLog::Undone(char* szDocument, size uiIdBefore, size uiIdAfter)
 // logged.
 //
 //////////////////////////////////////////////////////////////////////////
-size CUndoLog::Redone(char* szDocument, size uiIdBefore, size uiIdAfter)
+size CUndoLog::Redone(const char* szDocument, size uiIdBefore, size uiIdAfter)
 {
 	size	uiIndex;
 
@@ -308,7 +308,7 @@ size CUndoLog::Redone(char* szDocument, size uiIdBefore, size uiIdAfter)
 // edits are kept under its new name.  Renames are left as they were.
 //
 //////////////////////////////////////////////////////////////////////////
-void CUndoLog::RenameDocument(char* szOldDocument, char* szNewDocument)
+void CUndoLog::RenameDocument(const char* szOldDocument, const char* szNewDocument)
 {
 	size	i;
 
@@ -328,7 +328,7 @@ void CUndoLog::RenameDocument(char* szOldDocument, char* szNewDocument)
 // A rename isn't the document's, it is undone on the disk: it stays.
 //
 //////////////////////////////////////////////////////////////////////////
-void CUndoLog::RemoveDocument(char* szDocument)
+void CUndoLog::RemoveDocument(const char* szDocument)
 {
 	size	i;
 
@@ -418,7 +418,7 @@ void CUndoLog::MarkRedone(size uiIndex)
 // uiIdAfter, undone or not.
 //
 //////////////////////////////////////////////////////////////////////////
-size CUndoLog::FindStep(char* szDocument, size uiIdBefore, size uiIdAfter, bool bUndone)
+size CUndoLog::FindStep(const char* szDocument, size uiIdBefore, size uiIdAfter, bool bUndone)
 {
 	size			i;
 	SUndoLogStep*	psStep;

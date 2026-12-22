@@ -84,15 +84,15 @@ public:
 	void			BeginGroup(void);
 	void			EndGroup(void);
 
-	void			Kept(char* szDocument, size uiIdBefore, size uiIdAfter);
-	void			Merged(char* szDocument, size uiIdBefore, size uiIdAfter);
-	void			Renamed(char* szOldDocument, char* szNewDocument);
-	void			Created(char* szDocument, char* szBeside);
-	void			Deleted(char* szDocument, char* szBeside, char* szContent);
-	size			Undone(char* szDocument, size uiIdBefore, size uiIdAfter);
-	size			Redone(char* szDocument, size uiIdBefore, size uiIdAfter);
-	void			RemoveDocument(char* szDocument);
-	void			RenameDocument(char* szOldDocument, char* szNewDocument);
+	void			Kept(const char* szDocument, size uiIdBefore, size uiIdAfter);
+	void			Merged(const char* szDocument, size uiIdBefore, size uiIdAfter);
+	void			Renamed(const char* szOldDocument, const char* szNewDocument);
+	void			Created(const char* szDocument, const char* szBeside);
+	void			Deleted(const char* szDocument, const char* szBeside, const char* szContent);
+	size			Undone(const char* szDocument, size uiIdBefore, size uiIdAfter);
+	size			Redone(const char* szDocument, size uiIdBefore, size uiIdAfter);
+	void			RemoveDocument(const char* szDocument);
+	void			RenameDocument(const char* szOldDocument, const char* szNewDocument);
 
 	size			FindUndoGroup(void);
 	size			FindRedoGroup(void);
@@ -107,10 +107,10 @@ public:
 	bool			IsDeleted(size uiIndex);
 
 protected:
-	size			FindStep(char* szDocument, size uiIdBefore, size uiIdAfter, bool bUndone);
+	size			FindStep(const char* szDocument, size uiIdBefore, size uiIdAfter, bool bUndone);
 	void			RemoveAt(size uiIndex);
-	SUndoLogStep*	AddStep(char* szDocument, size uiIdBefore, size uiIdAfter);
-	void			DropUndone(char* szDocument);
+	SUndoLogStep*	AddStep(const char* szDocument, size uiIdBefore, size uiIdAfter);
+	void			DropUndone(const char* szDocument);
 };
 
 
