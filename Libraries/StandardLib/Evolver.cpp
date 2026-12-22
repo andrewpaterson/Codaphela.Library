@@ -430,6 +430,7 @@ void CEvolver::CheckStore(CChars* pszFailures)
 		return;
 	}
 	CheckClasses(pszFailures);
+	CheckInstanceRowOrder(pszFailures);
 	if (!pszFailures->Empty())
 	{
 		return;
@@ -898,7 +899,7 @@ void CEvolver::CheckClasses(CChars* pszFailures)
 		}
 		psClass->uiRow = psClass->bChanged ? uiRow : NO_EVOLVER_ROW;
 
-		if ((pcClass != NULL) && pcClass->IsDeprecated() && !IsNamedByRow(szName) && (psClass->uiRecords > 0))
+		if ((pcClass != NULL) && pcClass->IsDeprecated() && !IsNamedByRow(szName) && !HasInstanceRow(psClass) && (psClass->uiRecords > 0))
 		{
 			AppendFailure(pszFailures, "class [", szName, "] is deprecated and has no row: a rule deals with its instances before its entry leaves the schema");
 		}
@@ -925,7 +926,7 @@ void CEvolver::CheckClasses(CChars* pszFailures)
 				}
 			}
 		}
-		psClass->bListed = psClass->bChanged || IsNamedByRow(szName);
+		psClass->bListed = psClass->bChanged || IsNamedByRow(szName) || HasInstanceRow(psClass);
 		psClass->eState = psClass->bChanged ? ECS_Pending : ECS_Unchanged;
 	}
 }
@@ -1816,15 +1817,108 @@ bool CEvolver::DropInstance(SEvolverInstance* psInstance)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the InstanceChange row psRow serves psClass: its own class's,
+// or that of a class it is derived from.  Each row serving a class runs
+// on its instances, a base's first.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CEvolver::IsServedByInstanceRow(SEvolverClass* psClass, SEvolverRow* psRow)
+{
+	CObjectClassDescription*	pcDescription;
+	size						i;
+
+	if (psRow->eKind != ERK_InstanceChange)
+	{
+		return false;
+	}
+	pcDescription = (psClass->pcNow != NULL) ? psClass->pcNow : psClass->pcOld;
+	if (psRow->szClass.Equals(pcDescription->mszName))
+	{
+		return true;
+	}
+	for (i = 0; i < pcDescription->maszBases.NumElements(); i++)
+	{
+		if (psRow->szClass.Equals(pcDescription->maszBases.Get(i)->Text()))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an InstanceChange row serves psClass, its own or a base's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CEvolver::HasInstanceRow(SEvolverClass* psClass)
+{
+	size	i;
+
+	for (i = 0; i < masRows.NumElements(); i++)
+	{
+		if (IsServedByInstanceRow(psClass, masRows.Get(i)))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The run follows the table, and a base's InstanceChange rule runs on a
+// derived class's instances before the derived class's own: so the
+// base's row comes first in the table.
+//
+//////////////////////////////////////////////////////////////////////////
+void CEvolver::CheckInstanceRowOrder(CChars* pszFailures)
+{
+	size			i;
+	size			j;
+	SEvolverRow*	psRow;
+	SEvolverRow*	psLater;
+	SEvolverClass*	psClass;
+	CChars			sz;
+
+	for (i = 0; i < masRows.NumElements(); i++)
+	{
+		psRow = masRows.Get(i);
+		psClass = GetClass(psRow->szClass.Text());
+		if ((psRow->eKind != ERK_InstanceChange) || (psClass == NULL))
+		{
+			continue;
+		}
+		for (j = i + 1; j < masRows.NumElements(); j++)
+		{
+			psLater = masRows.Get(j);
+			if (!psLater->szClass.Equals(psRow->szClass) && IsServedByInstanceRow(psClass, psLater))
+			{
+				sz.Init("class [");
+				sz.Append(psRow->szClass);
+				sz.Append("]'s InstanceChange row comes before its base [");
+				sz.Append(psLater->szClass);
+				sz.Append("]'s, which runs first on its instances");
+				AppendFailure(pszFailures, sz.Text());
+				sz.Kill();
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The InstanceChange rules, in the table's order, each on each instance
-// of its class still in the store, in index order.
+// still in the store of a class it serves, in index order.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CEvolver::RunInstanceChanges(void)
 {
 	size				i;
 	size				j;
-	size				uiClass;
 	SEvolverRow*		psRow;
 	SEvolverInstance*	psInstance;
 	OIndex				oi;
@@ -1838,16 +1932,11 @@ bool CEvolver::RunInstanceChanges(void)
 		{
 			continue;
 		}
-		uiClass = GetClassIndex(psRow->szClass.Text());
-		if (uiClass == NO_EVOLVER_ROW)
-		{
-			continue;
-		}
 		for (j = 0; j < masInstances.NumElements(); j++)
 		{
 			psInstance = masInstances.Get(j);
 			oi = psInstance->oi;
-			if ((psInstance->uiClass != uiClass) || !mpcObjects->mpcDataConnection->Contains(oi))
+			if (!IsServedByInstanceRow(masClasses.Get(psInstance->uiClass), psRow) || !mpcObjects->mpcDataConnection->Contains(oi))
 			{
 				continue;
 			}

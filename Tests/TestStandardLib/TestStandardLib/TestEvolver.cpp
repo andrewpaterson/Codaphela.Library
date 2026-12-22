@@ -36,6 +36,7 @@
 int		giEvolverBefore;
 int		giEvolverAfter;
 int		giEvolverSplits;
+CChars	gszEvolverInstanceRuns;
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1290,6 +1291,28 @@ static bool TestEvolverSaver(CEvolverFields* pcOld, CBaseObject* pcObject, CEvol
 
 //////////////////////////////////////////////////////////////////////////
 //
+// InstanceChange rules of the base and of a class derived from it, each
+// noting the object it ran on.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestEvolverBaseInstance(CBaseObject* pcObject, CEvolver* pcEvolver)
+{
+	gszEvolverInstanceRuns.Append("Base:");
+	gszEvolverInstanceRuns.Append(pcObject->GetName());
+	gszEvolverInstanceRuns.Append(" ");
+	return true;
+}
+static bool TestEvolverSubInstance(CBaseObject* pcObject, CEvolver* pcEvolver)
+{
+	gszEvolverInstanceRuns.Append("Sub:");
+	gszEvolverInstanceRuns.Append(pcObject->GetName());
+	gszEvolverInstanceRuns.Append(" ");
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The further rows; with bAll, every class the store holds has one, the
 // moved class's as bEmbeddedMoved says.
 //
@@ -1304,6 +1327,14 @@ static void TestEvolverMoreRows(CEvolver* pcEvolver, bool bAll, bool bEmbeddedMo
 		pcEvolver->AddFieldChange("CEvolveSplit", TestEvolverSplit);
 		pcEvolver->AddFieldChange("CEvolveSub", TestEvolverSub);
 		pcEvolver->AddFieldChange("CEvolveMover", CEvolver::EvolveEmpty, bEmbeddedMoved);
+		pcEvolver->AddInstanceChange("CEvolveBase", TestEvolverBaseInstance);
+		pcEvolver->AddInstanceChange("CEvolveSub", TestEvolverSubInstance);
+	}
+	else
+	{
+		//The derived class's InstanceChange row before its base's.
+		pcEvolver->AddInstanceChange("CEvolveSub", TestEvolverSubInstance);
+		pcEvolver->AddInstanceChange("CEvolveBase", TestEvolverBaseInstance);
 	}
 }
 
@@ -1347,6 +1378,7 @@ void TestEvolverMore(void)
 	AssertTrue(szFailures.Contains("class [CEvolveSplit] changed and has no rule"));
 	AssertTrue(szFailures.Contains("class [CEvolveSub]'s own fields changed and it has no rule of its own"));
 	AssertTrue(szFailures.Contains("class [CEvolveMover] changed and has no rule"));
+	AssertTrue(szFailures.Contains("class [CEvolveSub]'s InstanceChange row comes before its base [CEvolveBase]'s, which runs first on its instances"));
 	AssertFalse(szFailures.Contains("CEvolveShadow"));
 	AssertFalse(szFailures.Contains("CEvolveSaverUser"));
 	szFailures.Kill();
@@ -1364,13 +1396,17 @@ void TestEvolverMore(void)
 	cEvolver.Kill();
 	TestEvolverEnd(pcDatabase, pcSequence);
 
+	//The base's InstanceChange rule runs on the instances of the classes derived from it, before a derived class's own.
 	giEvolverSplits = 0;
+	gszEvolverInstanceRuns.Init();
 	TestEvolverBegin(szDirectory, &pcDatabase, &pcSequence, 2, 2);
 	cEvolver.Init(&gcObjects, TEST_EVOLVER_SCHEMA, 2, 0);
 	TestEvolverMoreRows(&cEvolver, true, true);
 	AssertTrue(cEvolver.Evolve());
 	AssertSize(1, cEvolver.NumInstances("CEvolveSplit"));
 	AssertInt(1, giEvolverSplits);
+	AssertString("Base:Sub Base:Shadow Sub:Sub ", gszEvolverInstanceRuns.Text());
+	gszEvolverInstanceRuns.Kill();
 	cEvolver.Kill();
 	TestEvolverEnd(pcDatabase, pcSequence);
 

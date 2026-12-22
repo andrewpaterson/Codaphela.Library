@@ -23,8 +23,10 @@ order there is: a rule declares neither the classes it reads nor those it change
   whose own fields are the same, the nearest base's first, a base that declares no fields too.  The version of a
   block isn't one of a class's own fields: a derived class has its base's ([`CBaseObject::SaveVersion`]), so can't
   tell whose `Save` changed.
-- An InstanceChange rule, [`CEvolver::AddInstanceChange`]: run on each instance of its own class once every FieldChange
-  rule has run, on a real object.  It may change, delete, make and repoint objects.
+- An InstanceChange rule, [`CEvolver::AddInstanceChange`]: run on each instance of its class, and of each class derived
+  from it, once every FieldChange rule has run, on a real object.  It may change, delete, make and repoint objects.
+  Where a base and a class derived from it both have one, both run on the derived class's instances, the base's
+  first, so the base's row comes first in the table, and [`CEvolver::Check`] refuses a table where it doesn't.
 - A DatabaseChange rule, [`CEvolver::AddDatabaseChangeBefore`] and [`CEvolver::AddDatabaseChangeAfter`]: of no class,
   run once, before the FieldChange rules or after the InstanceChange rules.
 - The drop of a class made transient, [`CEvolver::AddDropTransient`] (below).
@@ -128,11 +130,12 @@ file's evolver program makes its object system over it, as its data connection a
   holds is pointed at the object it was merged into, or set to NULL.  This runs again after the DatabaseChange rules
   after, if there are any.
 - [`CEvolverFile::Write`] then writes the evolved file beside the file, each record with its class's name again and the
-  new schema after them, and copies it over the file.  A run that stops leaves the file as it was.
+  new schema after them, and renames it onto the file ([`CFileUtil::Rename`]).  A run that stops leaves the file as it
+  was.
 
-BaseLib has no rename, so the evolved file is copied over the file rather than renamed onto it.  A copy that fails
-part way loses the file, since [`CFileUtil::Copy`] deletes what it was copying to, though the evolved file is left
-beside it.
+On Linux and Windows the rename replaces the file in one step, so a failure leaves the file as it was and the evolved
+file beside it.  On the HCP65 a host whose rename won't replace a file has the file deleted first, so a failure
+between the two leaves only the evolved file.
 
 ## Layered stacks
 
@@ -155,6 +158,70 @@ level under it is refused, with nothing written.
   under it, in the store's merges record ([`MERGES_O_INDEX`], named `@Merges`).  A stack's run reads the merges records
   of the layers under its top first, so [`CEvolver::GetMergedInto`] answers for the copy.  Only an evolver reads the
   record; a store whose run merged nothing has none.
+
+## Making an evolver program
+
+A schema's evolver program is made when the schema first raises its major version, beside the program whose stores it
+evolves: in that program's repository and solution, a program of its own.  It is built for the machine its stores are
+written on, so an HCP65 program's stores are evolved on the HCP65.
+
+- It makes the object system over the store, as the program does, with the schema's name and the new major version
+  ([`CObjects::SetSchemaIdentity`]).
+- It registers the classes as the program has them now, through the program's own function for that.  The classes as
+  they were are not needed: the store's schema describes them.  A deprecated class stays registered until a version
+  after the one that deals with its instances.
+- It makes a [`CEvolver`], adds the rows in order and calls [`CEvolver::Evolve`], which checks first and logs all that
+  can't be evolved.
+- The evolver takes no backup: whatever runs the program backs the store up first, and restores it if the run stops.
+- A level's save games are evolved after the level, each by the same program over the evolved level (Layered stacks,
+  above).  A file of objects is given through [`CEvolverFile`] (Files of objects, above).
+
+<!-- cpp
+#include "BaseLib/GlobalMemory.h"
+#include "BaseLib/GlobalDataTypesIO.h"
+#include "BaseLib/TypeNames.h"
+#include "BaseLib/Codabase.h"
+#include "BaseLib/CodabaseFactory.h"
+#include "BaseLib/SequenceFactory.h"
+#include "StandardLib/Objects.h"
+#include "StandardLib/Evolver.h"
+void AddGameConstructors(void);
+bool EvolveScore(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver);
+-->
+
+```cpp
+bool EvolveGameStore(const char* szDirectory)
+{
+	CCodabase*	pcStore;
+	CSequence*	pcSequence;
+	CEvolver	cEvolver;
+	bool		bEvolved;
+
+	MemoryInit();
+	TypesInit();
+	DataIOInit();
+	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
+	pcStore = CCodabaseFactory::Create(szDirectory, IWT_No, DS_Yes);
+	pcStore->Open();
+	ObjectsInit(pcStore, pcSequence);
+	gcObjects.SetSchemaIdentity("Game", 2, 0);
+	AddGameConstructors();
+
+	cEvolver.Init(&gcObjects, "Game", 2, 0);
+	cEvolver.AddFieldChange("CScore", EvolveScore);
+	bEvolved = cEvolver.Evolve();
+	cEvolver.Kill();
+
+	ObjectsKill(false);
+	pcStore->Close();
+	SafeKill(pcStore);
+	SafeKill(pcSequence);
+	DataIOKill();
+	TypesKill();
+	MemoryKill();
+	return bEvolved;
+}
+```
 
 ## Not done
 

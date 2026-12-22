@@ -343,8 +343,8 @@ bool CEvolverFile::MakeSchemaRecord(void)
 // The evolved file written beside the file, each record as a file holds
 // it with its class by pcSchema (the store's schema as the evolver left
 // it), then pcSchema; then put in the file's place.  False, logged, if
-// it can't be: the file is as it was unless the last copy failed, when
-// the evolved file is left beside it.
+// it can't be: the file is as it was, and the evolved file is left
+// beside it if only the rename failed.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CEvolverFile::Write(CObjectSchema* pcSchema)
@@ -392,13 +392,9 @@ bool CEvolverFile::Write(CObjectSchema* pcSchema)
 		cFileUtil.Delete(szEvolved.Text());
 		gcLogger.Error2(__METHOD__, " The evolved file [", szEvolved.Text(), "] can't be written: the file [", szFilename.Text(), "] is as it was.", NULL);
 	}
-	else if (!cFileUtil.Copy(szEvolved.Text(), szFilename.Text()))
+	else if (!cFileUtil.Rename(szEvolved.Text(), szFilename.Text()))
 	{
-		bResult = gcLogger.Error2(__METHOD__, " The evolved file [", szEvolved.Text(), "] can't be copied over the file [", szFilename.Text(), "]: it is left beside it.", NULL);
-	}
-	else
-	{
-		cFileUtil.Delete(szEvolved.Text());
+		bResult = gcLogger.Error2(__METHOD__, " The evolved file [", szEvolved.Text(), "] can't be put in the place of the file [", szFilename.Text(), "]: it is left beside it.", NULL);
 	}
 	szFilename.Kill();
 	szEvolved.Kill();
