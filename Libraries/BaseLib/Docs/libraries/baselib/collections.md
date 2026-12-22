@@ -201,6 +201,33 @@ doesn't disturb an iteration.  Adding keeps Logicim's trinode [`CRedBlackTree::F
 textbook (CLRS) fix-up rather than Logicim's double black bubbling.  The checker is [`CRedBlackTree::IsValid`]:
 [`Validate`] is a BaseLib macro.
 
+## Sorting, searching and hashing
+
+An array sorts itself: [`CArrayBlockBase::QuickSort`], [`CArrayBlockBase::TimSort`] and
+[`CArrayBlockBase::BubbleSort`] take a [`DataCompare`], a function that orders two elements.  Under them are free
+functions that sort any memory, given its start, the size of an element and how many there are.
+
+| Sort | Keeps equal elements in order | Notes |
+|---|---|---|
+| [`QuickSort`] | no | The usual choice.  It doesn't recurse and allocates nothing: the pivot is the median of three, and runs of four or fewer are left for one insertion sort at the end. |
+| [`TimSort`] | yes | A merge sort that looks for runs already in order, so nearly sorted input costs few compares.  It allocates up to half the array for its merges; fewer than 32 elements are sorted in place by a binary insertion sort. |
+| [`BubbleSort`] | yes | For a handful of elements. |
+
+The first two have a second form whose compare is given a pointer of the caller's as well
+([`DataCompareContext`]).  It is for an order the two elements don't hold between them: indices sorted by another
+array's values, offsets by the text they point into.  The quick sort is one source compiled twice for the two
+forms.
+
+A sorted array is searched with [`CArrayBlockBase::FindInSorted`], a binary search that also says where a value
+that isn't there would go, and added to with [`CArrayBlockBase::InsertIntoSorted`].  [`CArrayBlockSorted`] is an
+array that keeps itself sorted.
+
+[`FNVHash.h`] is the hash for bytes: FNV-1a, 32 and 64 bit ([`FNVHash32`], [`FNVHash64`]).  The same bytes give the
+same hash in every build, so a hash can be written to a file.  A hash can be carried on: bytes hashed in pieces,
+each call given the hash so far, hash as they would all together.  [`FNVMix64`] mixes a whole word in at one step,
+for a key made of pointers or numbers.  The hash maps' own hashing is [`SHashOf`]'s ([The
+templates](#the-templates)).
+
 ## The plans
 
 The array templates' plan, [`ArrayTemplatesPlan.txt`], is finished and kept only as the record a test cites;
@@ -209,6 +236,8 @@ the history up to CommonLibraries dbc0e9d8f.
 
 ## Not done
 
+- [`BinarySearch`] ([`BinarySearch.h`]), a binary search over elements fetched one at a time by a function, has no
+  caller but one of the compiler's test programs: the arrays have their own.
 - Left as they are on purpose: StandardLib's CPointerLocations (a multimap: a key with many values, iterated by
   key); MapUnknownUnknown (keys compared by content); InputLib's device copy maps; SFTWriter's map; VRMLReader and
   ImageCombiner (small, not hot); UndoLog (it removes from anywhere, which a queue doesn't); and
