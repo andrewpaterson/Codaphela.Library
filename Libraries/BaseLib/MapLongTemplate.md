@@ -7,7 +7,7 @@ their bytes.  Everything else, Get, Put, HasKey, Remove and the walk, is CMapPri
 
 The Codabase keeps its records by [`OIndex`] in them ([`CIndexedMap`], [`CCodabaseVersions`], [`CWriteTransaction`],
 [`CLockManager`]), and the compiler a scope's symbols by their names' numbers ([`CCPPScope`]).  [`CMapLongLong`] is
-the form whose values are int64s.  Choosing a Collection lists it as a map for keys walked in order; anything else is
+the form whose values are int64s.  Collection Choice lists it as a map for keys walked in order; anything else is
 a [`CHashMapLongTemplate`], a drop-in for it.
 
 A walk is in the keys' order only while every key is in one of the map's arrays, as [`CMapTemplateTemplate`] says.

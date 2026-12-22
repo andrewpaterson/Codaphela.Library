@@ -1,4 +1,4 @@
-# Collections
+# Collection Types
 
 BaseLib's collections are written once and compiled once.  A family of classes is a template over what varies (a size
 policy, an element type, the class it derives from); its code is instantiated in one `.cpp` and declared

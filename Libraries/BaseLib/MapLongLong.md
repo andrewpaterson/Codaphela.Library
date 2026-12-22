@@ -5,7 +5,7 @@ compared as numbers ([`CompareLong`]), with a Put that takes the value rather th
 returns a pointer to the value where the map holds it, and Init, HasKey, Remove and the walk are the bases'.
 
 Only tests use it: TestBaseLib's, and TestStandardLib's external object deserialiser test, which maps the objects'
-new indexes to their old ones.  Choosing a Collection lists it as a map for keys walked in order; anything else is a
+new indexes to their old ones.  Collection Choice lists it as a map for keys walked in order; anything else is a
 [`CHashMapLongTemplate`]`<`[`int64`]`>`.  A walk is in the keys' order only while every key is in one of the map's
 arrays, as [`CMapTemplateTemplate`] says.
 

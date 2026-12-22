@@ -117,7 +117,7 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
 
 - Before declaring a class or struct that holds other things (a list, a pool, a cache, a buffer kept) or hands
   out memory, look for one that exists: read the facilities page
-  (`Libraries/BaseLib/Docs/libraries/facilities.md`) and Choosing a Collection (`baselib/choosing.md`
+  (`Libraries/BaseLib/Docs/libraries/facilities.md`) and Collection Choice (`baselib/choosing.md`
   beside it), and run `hcp65index -classes <words> [-holds pointer,count,self] <solution.sln>` (HCP65-IDE's
   `hcp65index`; `../HCP65-IDE/HCP65IDE/HCP65IDE/Docs/ide/analysis.md`, "Finding a class that already exists").  If a
   new one is written all the same, its commit message says what was looked for and why what was found wouldn't do

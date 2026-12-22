@@ -9,7 +9,7 @@ terminator counted.
 The typed text maps are over it: [`CMapStringTemplate`] (and through it [`CMapStringInt`] and
 [`CMapStringIntAndPointer`]) and [`CMapStringString`].  Some keep it untyped, for values whose size each Put gives:
 [`CConstructors`] (an object's constructor by class name), [`CDatasIO`], [`CMainProcessDirector`] and
-[`CIRFunction::UniqueName`]'s names.  Choosing a Collection lists it as a part; a new map with text keys is a
+[`CIRFunction::UniqueName`]'s names.  Collection Choice lists it as a part; a new map with text keys is a
 [`CHashMapString`].
 
 An empty key is refused: Put, Remove and HasKey treat "" and NULL as a key the map can't have.  A walk

@@ -147,7 +147,7 @@ The steps
       - ListByHand: 18 found, 11 climbing a parent chain or stepping into an array, so a field must be named the next or
         previous element (Next or Prev in it).  The 7 left are chains hanging off a map's entry and a parent named
         mpcPrevious: kept out, each with its reason; the finding's message now offers that.
-      - NotForNewCode (with step 5, HCP65-IDE 30aadcbd): a class Choosing a Collection marks "not for new code"
+      - NotForNewCode (with step 5, HCP65-IDE 30aadcbd): a class Collection Choice marks "not for new code"
         (CMapStringInt and the other sorted text maps, CSetString) used on a changed line; nothing in a run without
         changed lines, as the page lets old code keep them.
       What the runs taught (step 6): a name rule beat a structural one for lists (a tree's parent pointer and a list's
@@ -719,7 +719,7 @@ Questions from the reading (asked one at a time):
     BaseLib/StringHelper.h (CCPPParser's member IsNameStart would hide a free IsNameStart), IsSourceNameChar and six
     copies deleted, 31 places changed (CommonLibraries e93d22ed3, HCP65 27eca41f, HCP65-IDE cf7cce84); CharacterTest
     names them.
-22. ScratchArray finds 56 functions that malloc an array and free it at their end, where Choosing a Collection says a
+22. ScratchArray finds 56 functions that malloc an array and free it at their end, where Collection Choice says a
     local CArrayTemplate: 49 in libraries the survey didn't read, mostly SupportLib's image resamplers, sound,
     TrueType and mesh editors, buffers of a size known before the loop that fills them.  The code works, and the
     change is Init/Resize/Kill for malloc/free.  Change all 56, leave them, or drop the finding?  Recommended: leave

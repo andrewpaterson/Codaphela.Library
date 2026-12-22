@@ -6,8 +6,8 @@ makes in [`CMapIntString::mcMemory`].  Get hands back that copy.
 
 SupportLib keeps the image channels' long and short names in two ([`gmiszImageChannelLongNames`],
 [`gmiszImageChannelShortNames`]), made by [`ImageChannelDescriptorInit`] and read by
-[`CImage::SetChannelDebugNames`]; the HCP65 board tester keeps its pins' signal and bus names in them.  Choosing a
-Collection lists it as a map for keys walked in order; anything else is a [`CHashMapIntTemplate`].  A walk is in the
+[`CImage::SetChannelDebugNames`]; the HCP65 board tester keeps its pins' signal and bus names in them.  Collection
+Choice lists it as a map for keys walked in order; anything else is a [`CHashMapIntTemplate`].  A walk is in the
 keys' order only while every key is in one of the map's arrays, as [`CMapTemplateTemplate`] says, and hands back a
 pointer to each value: a `char**`, not the text.
 

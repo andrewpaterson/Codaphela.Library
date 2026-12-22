@@ -1,9 +1,9 @@
-# Choosing a Collection
+# Collection Choice
 
 This page is read before a collection is written or picked: before declaring a struct that points at its own type, a
 pointer kept with a count, a loop that looks for a key, or anything from `std::`.  It is by need, not by class;
-[Collections](collections.md) says how the classes are built.  What isn't a collection (memory kept from use to use,
-text parsing, files, threads) is on [Existing Facilities](../facilities.md).
+[Collection Types](collections.md) says how the classes are built.  What isn't a collection (memory kept from use to
+use, text parsing, files, threads) is on [Existing Facilities](../facilities.md).
 
 The costs here were read from the code, not measured: they say what an operation allocates, copies and compares.
 

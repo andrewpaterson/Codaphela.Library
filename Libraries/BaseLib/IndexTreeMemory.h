@@ -47,7 +47,7 @@ public:
 
 
 //A trie in memory, a node for each byte of a key: for the longest key that starts a text, and keys that share
-//long beginnings (Choosing a Collection).
+//long beginnings (Collection Choice).
 class CIndexTreeMemory : public CIndexTree, public CDataIO, public CIndexTreeDataSize
 {
 friend class CIndexTreeWriter;
