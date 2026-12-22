@@ -82,18 +82,7 @@ void CWriteTransaction::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 bool CWriteTransaction::Commit(void)
 {
-	bool	bResult;
-
-	if (!CheckActive())
-	{
-		return false;
-	}
-
-	//The names and locks are released only once the commit is durable.
-	bResult = mpcCodabase->CommitWriteSet(&mcRecords);
-	ReleaseResources();
-	Finish();
-	return bResult;
+	return CommitRecords(false);
 }
 
 
@@ -107,6 +96,19 @@ bool CWriteTransaction::Commit(void)
 //////////////////////////////////////////////////////////////////////////
 bool CWriteTransaction::CommitSoFar(void)
 {
+	return CommitRecords(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its changes committed in one durable commit, then its names and locks
+// released, only once the commit is durable.  With bGoOn and the commit
+// made, it goes on, empty; otherwise it is finished.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWriteTransaction::CommitRecords(bool bGoOn)
+{
 	bool	bResult;
 
 	if (!CheckActive())
@@ -116,8 +118,11 @@ bool CWriteTransaction::CommitSoFar(void)
 
 	bResult = mpcCodabase->CommitWriteSet(&mcRecords);
 	ReleaseResources();
-	ClearRecords();
-	if (!bResult)
+	if (bGoOn && bResult)
+	{
+		ClearRecords();
+	}
+	else
 	{
 		Finish();
 	}

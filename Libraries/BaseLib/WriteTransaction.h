@@ -133,6 +133,7 @@ protected:
 	bool			LockOrDie(OIndex oi, ELockMode eMode);
 	bool			FindAndLock(const char* szName, ELockMode eMode, OIndex* poi);
 	void			Die(void);
+	bool			CommitRecords(bool bGoOn);
 	void			ClearRecords(void);
 	void			ReleaseResources(void);
 	bool			ReserveNewName(const char* szName);

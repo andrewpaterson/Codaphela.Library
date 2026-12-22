@@ -353,6 +353,7 @@ void TestWriteTransactionCommitSoFar(void)
 	SafeKill(pcOther);
 
 	//What it committed isn't committed again.
+	//noinspection DuplicatedCode: a test's steps read as the case they check; TestWriteTransactionCommit's are its own.
 	AssertTrue(pcTransaction->Add(3LL, "Gamma", szThree, strlen(szThree) + 1));
 	AssertTrue(pcTransaction->Commit());
 	SafeKill(pcTransaction);

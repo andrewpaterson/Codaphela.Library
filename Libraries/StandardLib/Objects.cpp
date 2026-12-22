@@ -1076,6 +1076,7 @@ bool CObjects::Flush(void)
 // database, only the flush.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: CUnknowns::SaveKnownType shares only the shape of a guard and a call.
 bool CObjects::CommitSoFar(void)
 {
 	ReturnOnFalse(Flush());
