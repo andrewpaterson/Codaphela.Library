@@ -182,8 +182,10 @@ int __cdecl main(void)
 	TestMaps();
 	TestMapViewport();
 	TestTileMapGenerator();
-#ifndef NO_65X	//Over the 4G instructions a 65 suite gives it: 16.6G and 5.1G on the 65C64; they pass given longer.
+#ifndef NO_65X	//Over the 6G instructions a 65 suite gives it: 16.6G on the 65C64; passes given longer.
 	TestFont();
+#endif
+#ifndef NO_816	//Over the 6G instructions a 65 suite gives it on the W65C816 (2026-12-22); 5.1G on the 65C64.
 	TestTrueTypeFont();
 #endif
 	TestFontFamily();

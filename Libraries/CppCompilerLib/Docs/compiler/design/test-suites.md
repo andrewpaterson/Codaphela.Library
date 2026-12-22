@@ -201,7 +201,8 @@ constants, and the test fails when the generated file no longer matches the one 
 
 | Left out | On | Why |
 |---|---|---|
-| TestCompressionZLib, TestMapObject, TestSetObject, TestArrayObject | both | Over 4G instructions: 5.1G, 9.7G, 12.7G and 20.0G on the 65C64; they pass given longer. |
+| TestMapObject, TestSetObject, TestArrayObject | both | Over 6G instructions: 9.7G, 12.7G and 20.0G on the 65C64; they pass given longer. |
+| TestCompressionZLib | W65C816 | Over 6G instructions (2026-12-22); 5.1G on the 65C64, where it runs. |
 | TestObjectsSpeed | both | Times the host's object system, and reads how long to run from the environment. |
 | TestObjectsThreads | both | Threads. |
 | TestSetUnknown, TestMapUnknownUnknown | W65C816 | Over 4G instructions (TestSetUnknown is 3.4G on the 65C64); pass given longer. |
@@ -215,7 +216,8 @@ library is made faster rather than the test left out.
 
 | Left out | On | Why |
 |---|---|---|
-| TestTrueTypeFont, TestModPlayer, TestFont, TestSoundResampler, TestMeshShapes, TestImageResampler, TestImageOpacity, TestNormalGeneration | both | Over 4G instructions: 5.1G, 9.8G, 16.6G, 16.8G, under 20G, 24.0G, 24.6G and 35.2G on the 65C64; they pass given longer. |
+| TestModPlayer, TestFont, TestSoundResampler, TestMeshShapes, TestImageResampler, TestImageOpacity, TestNormalGeneration | both | Over 6G instructions: 9.8G, 16.6G, 16.8G, under 20G, 24.0G, 24.6G and 35.2G on the 65C64; they pass given longer. |
+| TestTrueTypeFont | W65C816 | Over 6G instructions (2026-12-22); 5.1G on the 65C64, where it runs. |
 | TestXMPlayer, TestTransientTools | both | In TestModPlayer's guard, whose comment gives no reason of its own for them. |
 | TestDiagramRings | both | 193G cycles on the 65C64 (it passes), over 200G on the W65C816. |
 | TestBC7, TestVirtualTexture | both | The BC7 encoder and decoder, and the pages baked and encoded with them, are only needed on the host. |
