@@ -20,7 +20,7 @@ then links them.
 ## Building a program
 
 <!-- tests TestCPP65JobsProject TestCPP65JobsBaseLib TestCPP65JobsUnitReports TestCPP65JobsFullPathSources
-TestCPP65JobsNoTarget -->
+TestCPP65JobsNoTarget TestCPP65JobsAgainDefaultArguments -->
 
 A program compiled a unit at a time and one compiled by four threads are the same: the same map,
 errors, warnings and bytes, on both processors `#!case TestCPP65JobsProject`
@@ -31,7 +31,7 @@ kept is compiled again at the end (below), however the units were shared out bet
 It is generated again from the syntax tree it was parsed into, which its first pass has added to:
 a member template defined outside its class has by then its declaration's default arguments on its
 definition, marked as the declaration's so that they aren't taken for ones written there
-([`CCPPInstantiator::DeclaredDefaultArguments`]).
+([`CCPPInstantiator::DeclaredDefaultArguments`], `#!case TestCPP65JobsAgainDefaultArguments`).
 
 Asked for, the builder reports each unit once as it finishes, by name, and again if it is compiled
 again `#!case TestCPP65JobsUnitReports`.  A project's sources may be named relative to its
