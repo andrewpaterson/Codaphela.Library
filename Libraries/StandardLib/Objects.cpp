@@ -392,12 +392,13 @@ uint32 CObjects::GetClassTypeFor(const char* szClassName)
 //
 // The schema the program's stores are of, its classes' major version and
 // its own minor version.  Called before the store is first used: the
-// defaults are no name and version 0.0.
+// defaults are no name and version 0.0.  Without a store it may be called
+// at any time, for the files the program writes and reads.
 //
 //////////////////////////////////////////////////////////////////////////
 void CObjects::SetSchemaIdentity(const char* szSchemaName, uint32 uiMajorVersion, uint32 uiMinorVersion)
 {
-	if (meSchemaCheck != SC_Unchecked)
+	if ((mpcDataConnection != NULL) && (meSchemaCheck != SC_Unchecked))
 	{
 		gcLogger.Error2(__METHOD__, " The schema's name and versions are set after the store was first used.", NULL);
 	}
