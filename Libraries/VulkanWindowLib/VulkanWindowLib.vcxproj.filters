@@ -16,6 +16,9 @@
     <Filter Include="Source\Window">
       <UniqueIdentifier>{0596925C-F112-4BA9-AE75-74137BAB68DC}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Tools">
+      <UniqueIdentifier>{DD236767-70B2-4E1B-A91D-AC73A515C85F}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="VulkanCanvas.cpp">
@@ -74,7 +77,7 @@
       <Filter>Shaders</Filter>
     </None>
     <None Include="Shaders\CompileShaders.py">
-      <Filter>Shaders</Filter>
+      <Filter>Tools</Filter>
     </None>
   </ItemGroup>
 </Project>

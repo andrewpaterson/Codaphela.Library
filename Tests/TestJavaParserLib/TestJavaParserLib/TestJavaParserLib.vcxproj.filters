@@ -5,20 +5,20 @@
       <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
       <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
     </Filter>
-    <Filter Include="Source\Java">
-      <UniqueIdentifier>{31031b58-800a-4ed0-b959-5c01e46cd45a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\TextParser">
+    <Filter Include="Source\Text\Parser">
       <UniqueIdentifier>{d9f53788-e88d-4faf-9a43-392df08406bb}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Java\Token">
+    <Filter Include="Source\Token">
       <UniqueIdentifier>{1437f301-8d90-4a7a-97cf-cb5b3b553915}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Java\Syntax">
+    <Filter Include="Source\Syntax">
       <UniqueIdentifier>{212ed298-1dd7-4de0-a777-7e8c4199bbdb}</UniqueIdentifier>
     </Filter>
     <Filter Include="Output">
       <UniqueIdentifier>{19cf1bd4-eaf1-4204-a58f-3f9e629c9113}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Text">
+      <UniqueIdentifier>{d5fd65de-232d-41fc-a63d-904912eb08db}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -26,43 +26,43 @@
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="TestJavaParserSkipComments.cpp">
-      <Filter>Source\TextParser</Filter>
+      <Filter>Source\Text\Parser</Filter>
     </ClCompile>
     <ClCompile Include="TestJavaParserGetInteger.cpp">
-      <Filter>Source\TextParser</Filter>
+      <Filter>Source\Text\Parser</Filter>
     </ClCompile>
     <ClCompile Include="TestJavaParserGetCharacter.cpp">
-      <Filter>Source\TextParser</Filter>
+      <Filter>Source\Text\Parser</Filter>
     </ClCompile>
     <ClCompile Include="TestJavaParserGetString.cpp">
-      <Filter>Source\TextParser</Filter>
+      <Filter>Source\Text\Parser</Filter>
     </ClCompile>
     <ClCompile Include="TestJavaParserGetFloat.cpp">
-      <Filter>Source\TextParser</Filter>
+      <Filter>Source\Text\Parser</Filter>
     </ClCompile>
     <ClCompile Include="TestJavaParserPrintFloat.cpp">
-      <Filter>Source\TextParser</Filter>
+      <Filter>Source\Text\Parser</Filter>
     </ClCompile>
     <ClCompile Include="JavaTokenAssert.cpp">
-      <Filter>Source\Java\Token</Filter>
+      <Filter>Source\Token</Filter>
     </ClCompile>
     <ClCompile Include="TestJavaProjectTokenParser.cpp">
-      <Filter>Source\Java\Token</Filter>
+      <Filter>Source\Token</Filter>
     </ClCompile>
     <ClCompile Include="TestJavaTokenParser.cpp">
-      <Filter>Source\Java\Token</Filter>
+      <Filter>Source\Token</Filter>
     </ClCompile>
     <ClCompile Include="TestJavaSyntaxParser.cpp">
-      <Filter>Source\Java\Syntax</Filter>
+      <Filter>Source\Syntax</Filter>
     </ClCompile>
     <ClCompile Include="TestJavaSyntaxParserGenerics.cpp">
-      <Filter>Source\Java\Syntax</Filter>
+      <Filter>Source\Syntax</Filter>
     </ClCompile>
     <ClCompile Include="TestJavaSyntaxParserImports.cpp">
-      <Filter>Source\Java\Syntax</Filter>
+      <Filter>Source\Syntax</Filter>
     </ClCompile>
     <ClCompile Include="TestJavaSyntaxParserClassVariables.cpp">
-      <Filter>Source\Java\Syntax</Filter>
+      <Filter>Source\Syntax</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -72,7 +72,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="JavaTokenAssert.h">
-      <Filter>Source\Java\Token</Filter>
+      <Filter>Source\Token</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

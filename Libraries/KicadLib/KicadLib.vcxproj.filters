@@ -28,7 +28,7 @@
       <Filter>Source\File</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemBus.cpp">
-      <Filter>Source\Wiring</Filter>
+      <Filter>Source\Netlist</Filter>
     </ClCompile>
     <ClCompile Include="KicadSchemBusEntry.cpp">
       <Filter>Source\Wiring</Filter>
@@ -108,7 +108,7 @@
       <Filter>Source\File</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemBus.h">
-      <Filter>Source\Wiring</Filter>
+      <Filter>Source\Netlist</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemBusEntry.h">
       <Filter>Source\Wiring</Filter>

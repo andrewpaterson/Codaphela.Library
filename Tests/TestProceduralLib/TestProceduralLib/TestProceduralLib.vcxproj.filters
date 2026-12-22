@@ -73,7 +73,7 @@
       <Filter>Source\Shape</Filter>
     </ClCompile>
     <ClCompile Include="TextureGallery.cpp">
-      <Filter>Source\Solid\Filtering</Filter>
+      <Filter>Source\Solid</Filter>
     </ClCompile>
     <ClCompile Include="TestSolidGenerators.cpp">
       <Filter>Source\Solid\Generators</Filter>
@@ -91,7 +91,7 @@
       <Filter>Source\Solid\Generators</Filter>
     </ClCompile>
     <ClCompile Include="SolidSampling.cpp">
-      <Filter>Source\Solid\Filtering</Filter>
+      <Filter>Source\Solid</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -108,10 +108,10 @@
       <Filter>Source\Shape</Filter>
     </ClInclude>
     <ClInclude Include="TextureGallery.h">
-      <Filter>Source\Solid\Filtering</Filter>
+      <Filter>Source\Solid</Filter>
     </ClInclude>
     <ClInclude Include="SolidSampling.h">
-      <Filter>Source\Solid\Filtering</Filter>
+      <Filter>Source\Solid</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

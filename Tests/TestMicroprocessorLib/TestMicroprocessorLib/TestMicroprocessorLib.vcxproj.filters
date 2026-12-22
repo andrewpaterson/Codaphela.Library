@@ -63,6 +63,21 @@
     <Filter Include="Source\Microprocessor\WDC\W65C02">
       <UniqueIdentifier>{0ea69d4e-9782-4d3a-a4c8-94339a785b90}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Microprocessor\WDC\W65C816\Fast">
+      <UniqueIdentifier>{4f40603c-8ad2-4b7f-bcd7-5c6aa7c6a1e4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Microprocessor\Codaphela\65C64\Fast">
+      <UniqueIdentifier>{075f5ba3-eb43-482d-a851-a277b75a7ac3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Analog\RCFilter">
+      <UniqueIdentifier>{26bb58e2-b98f-40a2-8d53-62065b822e48}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Power\Pull">
+      <UniqueIdentifier>{847e387e-c644-4a08-b64d-980ce4fae62b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Port\Logic">
+      <UniqueIdentifier>{d5c9990b-b429-41b0-8f55-e260cbc93105}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestMicroprocessorLib.cpp">
@@ -96,13 +111,13 @@
       <Filter>Source\Microprocessor\WDC\W65C02</Filter>
     </ClCompile>
     <ClCompile Include="TestSingleStep.cpp">
-      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816\Context</Filter>
     </ClCompile>
     <ClCompile Include="TestW65C816SingleStep.cpp">
       <Filter>Source\Microprocessor\WDC\W65C816</Filter>
     </ClCompile>
     <ClCompile Include="TestFastW65C816.cpp">
-      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816\Fast</Filter>
     </ClCompile>
     <ClCompile Include="TestW65C816Timing.cpp">
       <Filter>Source\Microprocessor\WDC\W65C816</Filter>
@@ -159,7 +174,7 @@
       <Filter>Source\Microprocessor\Codaphela\65C64</Filter>
     </ClCompile>
     <ClCompile Include="TestFast65C64.cpp">
-      <Filter>Source\Microprocessor\Codaphela\65C64</Filter>
+      <Filter>Source\Microprocessor\Codaphela\65C64\Fast</Filter>
     </ClCompile>
     <ClCompile Include="TestTimeline.cpp">
       <Filter>Source\Timeline</Filter>
@@ -168,7 +183,7 @@
       <Filter>Source\Voltage</Filter>
     </ClCompile>
     <ClCompile Include="TestLogicPort.cpp">
-      <Filter>Source\Port</Filter>
+      <Filter>Source\Port\Logic</Filter>
     </ClCompile>
     <ClCompile Include="TestPassive.cpp">
       <Filter>Source\Components\Passive</Filter>
@@ -177,10 +192,10 @@
       <Filter>Source\Components\Power</Filter>
     </ClCompile>
     <ClCompile Include="TestPull.cpp">
-      <Filter>Source\Components\Power</Filter>
+      <Filter>Source\Components\Power\Pull</Filter>
     </ClCompile>
     <ClCompile Include="TestRCFilter.cpp">
-      <Filter>Source\Components\Analog</Filter>
+      <Filter>Source\Components\Analog\RCFilter</Filter>
     </ClCompile>
     <ClCompile Include="TestStandardIntegratedCircuits.cpp">
       <Filter>Source\Components\Generic</Filter>

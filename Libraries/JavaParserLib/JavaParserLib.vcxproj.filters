@@ -160,7 +160,7 @@
       <Filter>Source\Syntax\Elements\Types</Filter>
     </ClCompile>
     <ClCompile Include="JavaSyntaxVariableCommon.cpp">
-      <Filter>Source\Syntax\Elements\Types</Filter>
+      <Filter>Source\Syntax\Elements\Behaviour</Filter>
     </ClCompile>
     <ClCompile Include="JavaModifiers.cpp">
       <Filter>Source\Syntax</Filter>
@@ -321,7 +321,7 @@
       <Filter>Source\Syntax\Elements\Types</Filter>
     </ClInclude>
     <ClInclude Include="JavaSyntaxVariableCommon.h">
-      <Filter>Source\Syntax\Elements\Types</Filter>
+      <Filter>Source\Syntax\Elements\Behaviour</Filter>
     </ClInclude>
     <ClInclude Include="JavaModifiers.h">
       <Filter>Source\Syntax</Filter>

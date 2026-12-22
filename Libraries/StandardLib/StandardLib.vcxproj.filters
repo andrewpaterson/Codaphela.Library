@@ -163,6 +163,9 @@
     <Filter Include="Source\Object\Object\System">
       <UniqueIdentifier>{8eb8a9ac-6769-4674-af30-875921a646c4}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Object\Class\Field">
+      <UniqueIdentifier>{417c1627-84c4-4260-a7da-8e0a9168503a}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Unknown.h">
@@ -355,10 +358,10 @@
       <Filter>Source\Object\Object\IO\File</Filter>
     </ClInclude>
     <ClInclude Include="DependentWriteObjects.h">
-      <Filter>Source\Object\Object\Serialisation\Graph</Filter>
+      <Filter>Source\Object\Object\Serialisation</Filter>
     </ClInclude>
     <ClInclude Include="DependentWriteObject.h">
-      <Filter>Source\Object\Object\Serialisation\Graph</Filter>
+      <Filter>Source\Object\Object\Serialisation</Filter>
     </ClInclude>
     <ClInclude Include="ArrayUnknownPtr.h">
       <Filter>Source\Object\Unknown\Allocation</Filter>
@@ -367,7 +370,7 @@
       <Filter>Source\Object\Object\Source\Native</Filter>
     </ClInclude>
     <ClInclude Include="Null.h">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\Pointer</Filter>
     </ClInclude>
     <ClInclude Include="DependentReadObjects.h">
       <Filter>Source\Object\Object\Serialisation</Filter>
@@ -442,22 +445,22 @@
       <Filter>Source\Object\Class</Filter>
     </ClInclude>
     <ClInclude Include="Field.h">
-      <Filter>Source\Object\Class</Filter>
+      <Filter>Source\Object\Class\Field</Filter>
     </ClInclude>
     <ClInclude Include="PointerField.h">
-      <Filter>Source\Object\Class</Filter>
+      <Filter>Source\Object\Class\Field</Filter>
     </ClInclude>
     <ClInclude Include="EmbeddedObjectField.h">
-      <Filter>Source\Object\Class</Filter>
+      <Filter>Source\Object\Class\Field</Filter>
     </ClInclude>
     <ClInclude Include="PrimitiveField.h">
-      <Filter>Source\Object\Class</Filter>
+      <Filter>Source\Object\Class\Field</Filter>
     </ClInclude>
     <ClInclude Include="Classes.h">
       <Filter>Source\Object\Class</Filter>
     </ClInclude>
     <ClInclude Include="UnmanagedField.h">
-      <Filter>Source\Object\Class</Filter>
+      <Filter>Source\Object\Class\Field</Filter>
     </ClInclude>
     <ClInclude Include="Adler32.h">
       <Filter>Source\Compression</Filter>
@@ -571,7 +574,7 @@
       <Filter>Source\Object\Object\Free</Filter>
     </ClInclude>
     <ClInclude Include="FullClassName.h">
-      <Filter>Source\Object\Object\Pointer</Filter>
+      <Filter>Source\Object\Class</Filter>
     </ClInclude>
     <ClInclude Include="ObjectsRemovalContext.h">
       <Filter>Source\Object\Object\Remove</Filter>
@@ -586,7 +589,7 @@
       <Filter>Source\Object\Object\Pointer</Filter>
     </ClInclude>
     <ClInclude Include="WeakPointerField.h">
-      <Filter>Source\Object\Object\Pointer</Filter>
+      <Filter>Source\Object\Class\Field</Filter>
     </ClInclude>
     <ClInclude Include="ArrayWeakObject.h">
       <Filter>Source\Object\Object\Pointer</Filter>
@@ -792,13 +795,13 @@
       <Filter>Source\Object\Object\IO\File</Filter>
     </ClCompile>
     <ClCompile Include="DependentWriteObject.cpp">
-      <Filter>Source\Object\Object\Serialisation\Graph</Filter>
+      <Filter>Source\Object\Object\Serialisation</Filter>
     </ClCompile>
     <ClCompile Include="DependentWriteObjects.cpp">
-      <Filter>Source\Object\Object\Serialisation\Graph</Filter>
+      <Filter>Source\Object\Object\Serialisation</Filter>
     </ClCompile>
     <ClCompile Include="Null.cpp">
-      <Filter>Source\Object\Object</Filter>
+      <Filter>Source\Object\Object\Pointer</Filter>
     </ClCompile>
     <ClCompile Include="DependentReadObjects.cpp">
       <Filter>Source\Object\Object\Serialisation</Filter>
@@ -864,22 +867,22 @@
       <Filter>Source\Object\Class</Filter>
     </ClCompile>
     <ClCompile Include="Field.cpp">
-      <Filter>Source\Object\Class</Filter>
+      <Filter>Source\Object\Class\Field</Filter>
     </ClCompile>
     <ClCompile Include="PointerField.cpp">
-      <Filter>Source\Object\Class</Filter>
+      <Filter>Source\Object\Class\Field</Filter>
     </ClCompile>
     <ClCompile Include="EmbeddedObjectField.cpp">
-      <Filter>Source\Object\Class</Filter>
+      <Filter>Source\Object\Class\Field</Filter>
     </ClCompile>
     <ClCompile Include="PrimitiveField.cpp">
-      <Filter>Source\Object\Class</Filter>
+      <Filter>Source\Object\Class\Field</Filter>
     </ClCompile>
     <ClCompile Include="Classes.cpp">
       <Filter>Source\Object\Class</Filter>
     </ClCompile>
     <ClCompile Include="UnmanagedField.cpp">
-      <Filter>Source\Object\Class</Filter>
+      <Filter>Source\Object\Class\Field</Filter>
     </ClCompile>
     <ClCompile Include="Adler32.cpp">
       <Filter>Source\Compression</Filter>
@@ -993,7 +996,7 @@
       <Filter>Source\Object\Object\Pointer</Filter>
     </ClCompile>
     <ClCompile Include="WeakPointerField.cpp">
-      <Filter>Source\Object\Object\Pointer</Filter>
+      <Filter>Source\Object\Class\Field</Filter>
     </ClCompile>
     <ClCompile Include="ArrayWeakObject.cpp">
       <Filter>Source\Object\Object\Pointer</Filter>

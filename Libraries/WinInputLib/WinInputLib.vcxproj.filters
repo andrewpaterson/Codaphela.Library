@@ -43,36 +43,36 @@
     <Filter Include="XML\Devices\XInput">
       <UniqueIdentifier>{b3419e4b-bdfe-4b4b-b4fe-b8f58c4f2ca1}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Windows">
+    <Filter Include="Source\Native">
       <UniqueIdentifier>{ef55821a-cf29-4337-82ae-55fee6966b53}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="WinDirectInput.cpp">
-      <Filter>Source\Windows</Filter>
+      <Filter>Source\Native</Filter>
     </ClCompile>
     <ClCompile Include="WinInput.cpp">
-      <Filter>Source\Windows</Filter>
+      <Filter>Source\Native</Filter>
     </ClCompile>
     <ClCompile Include="WinRaw.cpp">
-      <Filter>Source\Windows</Filter>
+      <Filter>Source\Native</Filter>
     </ClCompile>
     <ClCompile Include="WinXInput.cpp">
-      <Filter>Source\Windows</Filter>
+      <Filter>Source\Native</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="WinDirectInput.h">
-      <Filter>Source\Windows</Filter>
+      <Filter>Source\Native</Filter>
     </ClInclude>
     <ClInclude Include="WinInput.h">
-      <Filter>Source\Windows</Filter>
+      <Filter>Source\Native</Filter>
     </ClInclude>
     <ClInclude Include="WinRaw.h">
-      <Filter>Source\Windows</Filter>
+      <Filter>Source\Native</Filter>
     </ClInclude>
     <ClInclude Include="WinXInput.h">
-      <Filter>Source\Windows</Filter>
+      <Filter>Source\Native</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

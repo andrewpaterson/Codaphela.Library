@@ -151,9 +151,6 @@
     <Filter Include="Source\Image\Modifiers\Resample">
       <UniqueIdentifier>{ff45249c-009c-4613-b456-1e241a3d6985}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Image\Group">
-      <UniqueIdentifier>{8e369dcc-43be-41e6-b6b8-97df78cc6e05}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Image\Source">
       <UniqueIdentifier>{3808f384-4543-47cb-93ca-013b18fea77d}</UniqueIdentifier>
     </Filter>
@@ -186,9 +183,6 @@
     </Filter>
     <Filter Include="Source\Map\Sprite">
       <UniqueIdentifier>{34a16da4-f3e9-443c-b54d-85a874a225d3}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Map\MovableBlock">
-      <UniqueIdentifier>{cce3c654-6e62-4c0c-a962-911a64877736}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Text">
       <UniqueIdentifier>{555a01b8-e76b-48d0-b2d7-cdc23c2f4cc6}</UniqueIdentifier>
@@ -285,6 +279,12 @@
     </Filter>
     <Filter Include="Source\Map\Generator\Grid">
       <UniqueIdentifier>{f606f510-f689-4b25-a098-e9f405c23100}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Diagram">
+      <UniqueIdentifier>{a96aa2d5-2f59-458e-914e-21a67821a18e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Image\Compare">
+      <UniqueIdentifier>{f77ceb04-d183-4e30-abea-dbb0b1c408d9}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -445,7 +445,7 @@
       <Filter>Source\Image\Cel\Divider\Cels</Filter>
     </ClInclude>
     <ClInclude Include="PixelOpacity.h">
-      <Filter>Source\Image\Cel\Divider\Cels</Filter>
+      <Filter>Source\Image\Cel</Filter>
     </ClInclude>
     <ClInclude Include="ImageCelSource.h">
       <Filter>Source\Image\Cel\Source</Filter>
@@ -520,7 +520,7 @@
       <Filter>Source\Image\Modifiers\Resample</Filter>
     </ClInclude>
     <ClInclude Include="ImageCelGroup.h">
-      <Filter>Source\Image\Group</Filter>
+      <Filter>Source\Image\Cel</Filter>
     </ClInclude>
     <ClInclude Include="ImageSource.h">
       <Filter>Source\Image\Source</Filter>
@@ -619,10 +619,10 @@
       <Filter>Source\Mesh\Modifier</Filter>
     </ClInclude>
     <ClInclude Include="MeshPolygons.h">
-      <Filter>Source\Mesh\Modifier</Filter>
+      <Filter>Source\Mesh\Detail</Filter>
     </ClInclude>
     <ClInclude Include="MeshPolygonCut.h">
-      <Filter>Source\Mesh\Modifier</Filter>
+      <Filter>Source\Mesh\IO</Filter>
     </ClInclude>
     <ClInclude Include="QuickHull.h">
       <Filter>Source\Shape\Hull</Filter>
@@ -658,25 +658,25 @@
       <Filter>Source\Graph</Filter>
     </ClInclude>
     <ClInclude Include="SVGWriter.h">
-      <Filter>Source\Graph</Filter>
+      <Filter>Source\Diagram</Filter>
     </ClInclude>
     <ClInclude Include="Diagram.h">
-      <Filter>Source\Graph</Filter>
+      <Filter>Source\Diagram</Filter>
     </ClInclude>
     <ClInclude Include="DiagramFonts.h">
-      <Filter>Source\Graph</Filter>
+      <Filter>Source\Diagram</Filter>
     </ClInclude>
     <ClInclude Include="DiagramLayout.h">
-      <Filter>Source\Graph</Filter>
+      <Filter>Source\Diagram</Filter>
     </ClInclude>
     <ClInclude Include="DiagramPaint.h">
-      <Filter>Source\Graph</Filter>
+      <Filter>Source\Diagram</Filter>
     </ClInclude>
     <ClInclude Include="DiagramRingLayout.h">
-      <Filter>Source\Graph</Filter>
+      <Filter>Source\Diagram</Filter>
     </ClInclude>
     <ClInclude Include="DiagramSVG.h">
-      <Filter>Source\Graph</Filter>
+      <Filter>Source\Diagram</Filter>
     </ClInclude>
     <ClInclude Include="HalfSpace.h">
       <Filter>Source\Shape</Filter>
@@ -745,7 +745,7 @@
       <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
     </ClInclude>
     <ClInclude Include="MeshSmoothing.h">
-      <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
+      <Filter>Source\Mesh\Detail</Filter>
     </ClInclude>
     <ClInclude Include="MeshSourceModifier.h">
       <Filter>Source\Mesh\Modifier\Source</Filter>
@@ -853,7 +853,7 @@
       <Filter>Source\Map</Filter>
     </ClInclude>
     <ClInclude Include="BlockMap.h">
-      <Filter>Source\Map\MovableBlock</Filter>
+      <Filter>Source\Map</Filter>
     </ClInclude>
     <ClInclude Include="TileLayerBoolean.h">
       <Filter>Source\Map\Tile\Layers</Filter>
@@ -862,7 +862,7 @@
       <Filter>Source\Map\Tile\Layers</Filter>
     </ClInclude>
     <ClInclude Include="TileTextWriter.h">
-      <Filter>Source\Map\Tile\Layers</Filter>
+      <Filter>Source\Map\Tile</Filter>
     </ClInclude>
     <ClInclude Include="FontFactory.h">
       <Filter>Source\Image\Font</Filter>
@@ -949,7 +949,7 @@
       <Filter>Source\Image\Copier</Filter>
     </ClInclude>
     <ClInclude Include="PixelDifference.h">
-      <Filter>Source\Image\Copier</Filter>
+      <Filter>Source\Image\Compare</Filter>
     </ClInclude>
     <ClInclude Include="ImageBlitter.h">
       <Filter>Source\Image\Blitter</Filter>
@@ -1090,7 +1090,7 @@
       <Filter>Source\Image\Font\TrueType</Filter>
     </ClInclude>
     <ClInclude Include="CoverageRasteriser.h">
-      <Filter>Source\Image\Font\TrueType</Filter>
+      <Filter>Source\Image\Vector</Filter>
     </ClInclude>
     <ClInclude Include="VectorPath.h">
       <Filter>Source\Image\Vector</Filter>
@@ -1347,7 +1347,7 @@
       <Filter>Source\Image\Cel\Divider\Cels</Filter>
     </ClCompile>
     <ClCompile Include="PixelOpacity.cpp">
-      <Filter>Source\Image\Cel\Divider\Cels</Filter>
+      <Filter>Source\Image\Cel</Filter>
     </ClCompile>
     <ClCompile Include="ImageCelSource.cpp">
       <Filter>Source\Image\Cel\Source</Filter>
@@ -1422,7 +1422,7 @@
       <Filter>Source\Image\Modifiers\Resample</Filter>
     </ClCompile>
     <ClCompile Include="ImageCelGroup.cpp">
-      <Filter>Source\Image\Group</Filter>
+      <Filter>Source\Image\Cel</Filter>
     </ClCompile>
     <ClCompile Include="ImageSource.cpp">
       <Filter>Source\Image\Source</Filter>
@@ -1515,10 +1515,10 @@
       <Filter>Source\Mesh\Modifier</Filter>
     </ClCompile>
     <ClCompile Include="MeshPolygons.cpp">
-      <Filter>Source\Mesh\Modifier</Filter>
+      <Filter>Source\Mesh\Detail</Filter>
     </ClCompile>
     <ClCompile Include="MeshPolygonCut.cpp">
-      <Filter>Source\Mesh\Modifier</Filter>
+      <Filter>Source\Mesh\IO</Filter>
     </ClCompile>
     <ClCompile Include="QuickHull.cpp">
       <Filter>Source\Shape\Hull</Filter>
@@ -1554,25 +1554,25 @@
       <Filter>Source\Graph</Filter>
     </ClCompile>
     <ClCompile Include="SVGWriter.cpp">
-      <Filter>Source\Graph</Filter>
+      <Filter>Source\Diagram</Filter>
     </ClCompile>
     <ClCompile Include="Diagram.cpp">
-      <Filter>Source\Graph</Filter>
+      <Filter>Source\Diagram</Filter>
     </ClCompile>
     <ClCompile Include="DiagramFonts.cpp">
-      <Filter>Source\Graph</Filter>
+      <Filter>Source\Diagram</Filter>
     </ClCompile>
     <ClCompile Include="DiagramLayout.cpp">
-      <Filter>Source\Graph</Filter>
+      <Filter>Source\Diagram</Filter>
     </ClCompile>
     <ClCompile Include="DiagramPaint.cpp">
-      <Filter>Source\Graph</Filter>
+      <Filter>Source\Diagram</Filter>
     </ClCompile>
     <ClCompile Include="DiagramRingLayout.cpp">
-      <Filter>Source\Graph</Filter>
+      <Filter>Source\Diagram</Filter>
     </ClCompile>
     <ClCompile Include="DiagramSVG.cpp">
-      <Filter>Source\Graph</Filter>
+      <Filter>Source\Diagram</Filter>
     </ClCompile>
     <ClCompile Include="HalfSpace.cpp">
       <Filter>Source\Shape</Filter>
@@ -1641,7 +1641,7 @@
       <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
     </ClCompile>
     <ClCompile Include="MeshSmoothing.cpp">
-      <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
+      <Filter>Source\Mesh\Detail</Filter>
     </ClCompile>
     <ClCompile Include="MeshSourceModifier.cpp">
       <Filter>Source\Mesh\Modifier\Source</Filter>
@@ -1749,7 +1749,7 @@
       <Filter>Source\Map</Filter>
     </ClCompile>
     <ClCompile Include="BlockMap.cpp">
-      <Filter>Source\Map\MovableBlock</Filter>
+      <Filter>Source\Map</Filter>
     </ClCompile>
     <ClCompile Include="TileLayerBoolean.cpp">
       <Filter>Source\Map\Tile\Layers</Filter>
@@ -1758,7 +1758,7 @@
       <Filter>Source\Map\Tile\Layers</Filter>
     </ClCompile>
     <ClCompile Include="TileTextWriter.cpp">
-      <Filter>Source\Map\Tile\Layers</Filter>
+      <Filter>Source\Map\Tile</Filter>
     </ClCompile>
     <ClCompile Include="FontFactory.cpp">
       <Filter>Source\Image\Font</Filter>
@@ -1845,7 +1845,7 @@
       <Filter>Source\Image\Copier</Filter>
     </ClCompile>
     <ClCompile Include="PixelDifference.cpp">
-      <Filter>Source\Image\Copier</Filter>
+      <Filter>Source\Image\Compare</Filter>
     </ClCompile>
     <ClCompile Include="ImageBlitter.cpp">
       <Filter>Source\Image\Blitter</Filter>
@@ -1977,7 +1977,7 @@
       <Filter>Source\Image\Font\TrueType</Filter>
     </ClCompile>
     <ClCompile Include="CoverageRasteriser.cpp">
-      <Filter>Source\Image\Font\TrueType</Filter>
+      <Filter>Source\Image\Vector</Filter>
     </ClCompile>
     <ClCompile Include="VectorPath.cpp">
       <Filter>Source\Image\Vector</Filter>
@@ -2099,7 +2099,7 @@
       <Filter>Source\Map</Filter>
     </None>
     <None Include="BlockMap.md">
-      <Filter>Source\Map\MovableBlock</Filter>
+      <Filter>Source\Map</Filter>
     </None>
     <None Include="SpriteMap.md">
       <Filter>Source\Map\Sprite</Filter>

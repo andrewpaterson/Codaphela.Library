@@ -241,9 +241,6 @@
     <Filter Include="Source\File\Text">
       <UniqueIdentifier>{a6a3f5bf-b2bd-4bd4-924d-a64400ee5c50}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\File\MD5">
-      <UniqueIdentifier>{5d840e73-687b-420f-afd3-ed4a2271528a}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Text\Parser">
       <UniqueIdentifier>{b939f779-48a7-45f7-9b47-13436f93c4eb}</UniqueIdentifier>
     </Filter>
@@ -316,6 +313,24 @@
     <Filter Include="Source\Data\Geometric\Shape">
       <UniqueIdentifier>{5781b198-c867-434f-b782-e729f14a6477}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Undo">
+      <UniqueIdentifier>{79e8abee-803c-42e4-870f-8b24bcea8b4b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Data\Geometric\Rotation">
+      <UniqueIdentifier>{e1f3a02c-e798-46e7-aa0f-9173ea0f09a5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\FileSystem\Fat32\Cache">
+      <UniqueIdentifier>{15e4fd07-fadd-4121-9f5d-9ebc2ebf5071}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\File\Pack\Util">
+      <UniqueIdentifier>{b753dfde-5e76-4782-a2f7-e8e3c14a9ec9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\File\Indexed\Index\DataWriter">
+      <UniqueIdentifier>{fd0b406d-dafd-4c8f-8c12-ce7db51b557c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="XML">
+      <UniqueIdentifier>{996ec292-e269-45d3-9dbc-767e6d795e68}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestBankMallocator.cpp">
@@ -337,7 +352,7 @@
       <Filter>Source\Data\Tree</Filter>
     </ClCompile>
     <ClCompile Include="TestUndoStack.cpp">
-      <Filter>Source\Text\Editor</Filter>
+      <Filter>Source\Undo</Filter>
     </ClCompile>
     <ClCompile Include="TestTextUndo.cpp">
       <Filter>Source\Text\Editor</Filter>
@@ -379,7 +394,7 @@
       <Filter>Source\File\Chains</Filter>
     </ClCompile>
     <ClCompile Include="TestFileFinder.cpp">
-      <Filter>Source\File</Filter>
+      <Filter>Source\File\Utils</Filter>
     </ClCompile>
     <ClCompile Include="TestFileUtil.cpp">
       <Filter>Source\File\Utils</Filter>
@@ -394,7 +409,7 @@
       <Filter>Source\File\Text</Filter>
     </ClCompile>
     <ClCompile Include="TestMD5File.cpp">
-      <Filter>Source\File\MD5</Filter>
+      <Filter>Source\File\Chains</Filter>
     </ClCompile>
     <ClCompile Include="TestMemoryFile.cpp">
       <Filter>Source\File\Chains</Filter>
@@ -478,7 +493,7 @@
       <Filter>Source\Memory\Mallocator</Filter>
     </ClCompile>
     <ClCompile Include="TestTrackingAllocator.cpp">
-      <Filter>Source\Memory\Manager\Allocator</Filter>
+      <Filter>Source\Memory\Allocator</Filter>
     </ClCompile>
     <ClCompile Include="TestReuseAllocator.cpp">
       <Filter>Source\Memory\Allocator</Filter>
@@ -565,7 +580,7 @@
       <Filter>Source\Data\Array</Filter>
     </ClCompile>
     <ClCompile Include="TestCountingAllocator.cpp">
-      <Filter>Source\Memory\Manager\Allocator</Filter>
+      <Filter>Source\Memory\Allocator</Filter>
     </ClCompile>
     <ClCompile Include="TestMapString.cpp">
       <Filter>Source\Data\Map\Map\String</Filter>
@@ -721,7 +736,7 @@
       <Filter>Source\File\XML</Filter>
     </ClCompile>
     <ClCompile Include="TestQuaternion.cpp">
-      <Filter>Source\Data\Geometric\Matrix</Filter>
+      <Filter>Source\Data\Geometric\Rotation</Filter>
     </ClCompile>
     <ClCompile Include="TestFunctionCaller.cpp">
       <Filter>Source\Function</Filter>
@@ -739,7 +754,7 @@
       <Filter>Source\File\Log</Filter>
     </ClCompile>
     <ClCompile Include="TestPackFilesPacker.cpp">
-      <Filter>Source\File\Pack</Filter>
+      <Filter>Source\File\Pack\Util</Filter>
     </ClCompile>
     <ClCompile Include="TestPropertiesFile.cpp">
       <Filter>Source\File\Properties</Filter>
@@ -772,10 +787,10 @@
       <Filter>Source\File\Indexed\Data</Filter>
     </ClCompile>
     <ClCompile Include="TestIndexTreeFileCallback.cpp">
-      <Filter>Source\File\Indexed\Index</Filter>
+      <Filter>Source\File\Indexed\Index\DataWriter</Filter>
     </ClCompile>
     <ClCompile Include="IndexTreeCallbackTestObject.cpp">
-      <Filter>Source\File\Indexed\Index</Filter>
+      <Filter>Source\File\Indexed\Index\DataWriter</Filter>
     </ClCompile>
     <ClCompile Include="TestNamedIndexes.cpp">
       <Filter>Source\File\Indexed\Named</Filter>
@@ -793,7 +808,7 @@
       <Filter>Source\File\Indexed\Index</Filter>
     </ClCompile>
     <ClCompile Include="IndexTreeFileDataTestCallback.cpp">
-      <Filter>Source\File\Indexed\Index</Filter>
+      <Filter>Source\File\Indexed\Index\DataWriter</Filter>
     </ClCompile>
     <ClCompile Include="TestIndexTreeEvictingDiagnosticCallback.cpp">
       <Filter>Source\File\Indexed\Index\Diagnostic</Filter>
@@ -841,7 +856,7 @@
       <Filter>Source\FileSystem\Underlying</Filter>
     </ClCompile>
     <ClCompile Include="TestFatCache.cpp">
-      <Filter>Source\FileSystem\Fat32</Filter>
+      <Filter>Source\FileSystem\Fat32\Cache</Filter>
     </ClCompile>
     <ClCompile Include="TestFat32Common.cpp">
       <Filter>Source\FileSystem\Fat32</Filter>
@@ -1029,7 +1044,7 @@
       <Filter>Source\Function</Filter>
     </ClInclude>
     <ClInclude Include="IndexTreeCallbackTestObject.h">
-      <Filter>Source\File\Indexed\Index</Filter>
+      <Filter>Source\File\Indexed\Index\DataWriter</Filter>
     </ClInclude>
     <ClInclude Include="NamedIndexedDataObject.h">
       <Filter>Source\File\Indexed\Named</Filter>
@@ -1041,7 +1056,7 @@
       <Filter>Source\File\Indexed\Index\Evicting</Filter>
     </ClInclude>
     <ClInclude Include="IndexTreeFileDataTestCallback.h">
-      <Filter>Source\File\Indexed\Index</Filter>
+      <Filter>Source\File\Indexed\Index\DataWriter</Filter>
     </ClInclude>
     <ClInclude Include="TestFat32Common.h">
       <Filter>Source\FileSystem\Fat32</Filter>
@@ -1055,19 +1070,19 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="External.xml">
-      <Filter>Source\File\XML</Filter>
+      <Filter>XML</Filter>
     </None>
     <None Include="File.xml">
-      <Filter>Source\File\XML</Filter>
+      <Filter>XML</Filter>
     </None>
     <None Include="First.xml">
-      <Filter>Source\File\XML</Filter>
+      <Filter>XML</Filter>
     </None>
     <None Include="Second.xml">
-      <Filter>Source\File\XML</Filter>
+      <Filter>XML</Filter>
     </None>
     <None Include="Third.xml">
-      <Filter>Source\File\XML</Filter>
+      <Filter>XML</Filter>
     </None>
     <None Include="Log.txt">
       <Filter>Output</Filter>

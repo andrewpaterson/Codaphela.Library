@@ -46,6 +46,9 @@
     <Filter Include="Source\Keyboard">
       <UniqueIdentifier>{8c60c078-d250-495a-ad16-2e5c5b848b2f}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Chords">
+      <UniqueIdentifier>{be40999c-0c26-4566-953d-cee251d92589}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Input.cpp">
@@ -58,28 +61,28 @@
       <Filter>Source\Actions</Filter>
     </ClCompile>
     <ClCompile Include="InputChord.cpp">
-      <Filter>Source\Actions</Filter>
+      <Filter>Source\Chords</Filter>
     </ClCompile>
     <ClCompile Include="InputChordCriteria.cpp">
-      <Filter>Source\Actions</Filter>
+      <Filter>Source\Chords</Filter>
     </ClCompile>
     <ClCompile Include="InputChordCriteriaDesc.cpp">
-      <Filter>Source\Actions</Filter>
+      <Filter>Source\Chords</Filter>
     </ClCompile>
     <ClCompile Include="InputChordDesc.cpp">
-      <Filter>Source\Actions</Filter>
+      <Filter>Source\Chords</Filter>
     </ClCompile>
     <ClCompile Include="InputChordDescs.cpp">
-      <Filter>Source\Actions</Filter>
+      <Filter>Source\Chords</Filter>
     </ClCompile>
     <ClCompile Include="InputChordReader.cpp">
-      <Filter>Source\Actions</Filter>
+      <Filter>Source\Chords</Filter>
     </ClCompile>
     <ClCompile Include="InputChords.cpp">
-      <Filter>Source\Actions</Filter>
+      <Filter>Source\Chords</Filter>
     </ClCompile>
     <ClCompile Include="InputSourceEvaluator.cpp">
-      <Filter>Source\Actions</Filter>
+      <Filter>Source\Chords</Filter>
     </ClCompile>
     <ClCompile Include="InputDevice.cpp">
       <Filter>Source\Device</Filter>
@@ -198,28 +201,28 @@
       <Filter>Source\Actions</Filter>
     </ClInclude>
     <ClInclude Include="InputChord.h">
-      <Filter>Source\Actions</Filter>
+      <Filter>Source\Chords</Filter>
     </ClInclude>
     <ClInclude Include="InputChordCriteria.h">
-      <Filter>Source\Actions</Filter>
+      <Filter>Source\Chords</Filter>
     </ClInclude>
     <ClInclude Include="InputChordCriteriaDesc.h">
-      <Filter>Source\Actions</Filter>
+      <Filter>Source\Chords</Filter>
     </ClInclude>
     <ClInclude Include="InputChordDesc.h">
-      <Filter>Source\Actions</Filter>
+      <Filter>Source\Chords</Filter>
     </ClInclude>
     <ClInclude Include="InputChordDescs.h">
-      <Filter>Source\Actions</Filter>
+      <Filter>Source\Chords</Filter>
     </ClInclude>
     <ClInclude Include="InputChordReader.h">
-      <Filter>Source\Actions</Filter>
+      <Filter>Source\Chords</Filter>
     </ClInclude>
     <ClInclude Include="InputChords.h">
-      <Filter>Source\Actions</Filter>
+      <Filter>Source\Chords</Filter>
     </ClInclude>
     <ClInclude Include="InputSourceEvaluator.h">
-      <Filter>Source\Actions</Filter>
+      <Filter>Source\Chords</Filter>
     </ClInclude>
     <ClInclude Include="InputDevice.h">
       <Filter>Source\Device</Filter>

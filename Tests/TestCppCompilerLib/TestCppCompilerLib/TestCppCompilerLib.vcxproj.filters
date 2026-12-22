@@ -11,7 +11,7 @@
     <Filter Include="Source\Preprocessor">
       <UniqueIdentifier>{d25dff93-745e-44b9-90ae-9c17fc25c8a6}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Project">
+    <Filter Include="Source\Library">
       <UniqueIdentifier>{17298909-da20-4fd5-ac3b-7266b6802ccb}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Parser">
@@ -22,9 +22,6 @@
     </Filter>
     <Filter Include="Source\Tokeniser">
       <UniqueIdentifier>{717d5ac5-4061-4321-a0b5-50f98c5617b7}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\General">
-      <UniqueIdentifier>{2ad57c91-296e-4308-a285-172b6a24e45a}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\IR">
       <UniqueIdentifier>{c62e560a-a9a1-4dc5-88f6-e4e0e738bbf4}</UniqueIdentifier>
@@ -47,9 +44,6 @@
     <Filter Include="Source\Syntax">
       <UniqueIdentifier>{95628dd5-bbca-4d48-8596-1d05854a6ec2}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Syntax\Statements">
-      <UniqueIdentifier>{e33b582d-0d02-45bf-8580-0efecd58be4d}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Highlighter">
       <UniqueIdentifier>{7d45cc01-538a-4b5f-9a93-9a1982019854}</UniqueIdentifier>
     </Filter>
@@ -62,28 +56,31 @@
     <Filter Include="Source\Preprocessor\Headers">
       <UniqueIdentifier>{fd00bdfd-f3a5-4cff-8f4b-ac726f138f66}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Errors">
+      <UniqueIdentifier>{fbdceae6-517f-4a81-90f7-12719931474c}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestCppCompilerLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="TestUnit1.cpp">
-      <Filter>Source\Project</Filter>
+      <Filter>Source\Library</Filter>
     </ClCompile>
     <ClCompile Include="TestUnit2.cpp">
-      <Filter>Source\Project</Filter>
+      <Filter>Source\Library</Filter>
     </ClCompile>
     <ClCompile Include="TestPreprocessor.cpp">
       <Filter>Source\Preprocessor</Filter>
     </ClCompile>
     <ClCompile Include="TestProject.cpp">
-      <Filter>Source\Project</Filter>
+      <Filter>Source\Library</Filter>
     </ClCompile>
     <ClCompile Include="TestCppTokeniser.cpp">
       <Filter>Source\Tokeniser</Filter>
     </ClCompile>
     <ClCompile Include="TestCppErrors.cpp">
-      <Filter>Source\General</Filter>
+      <Filter>Source\Errors</Filter>
     </ClCompile>
     <ClCompile Include="TestIR.cpp">
       <Filter>Source\IR</Filter>
@@ -95,7 +92,7 @@
       <Filter>Source\IR\Interpreter</Filter>
     </ClCompile>
     <ClCompile Include="TestIRImportsTurns.cpp">
-      <Filter>Source\IR</Filter>
+      <Filter>Source\IR\Optimiser\Interprocedural</Filter>
     </ClCompile>
     <ClCompile Include="TestDefineMap.cpp">
       <Filter>Source\Preprocessor\Define</Filter>
@@ -113,7 +110,7 @@
       <Filter>Source\Parser</Filter>
     </ClCompile>
     <ClCompile Include="TestCPPSyntaxBlock.cpp">
-      <Filter>Source\Syntax\Statements</Filter>
+      <Filter>Source\Syntax</Filter>
     </ClCompile>
     <ClCompile Include="TestCppHighlighter.cpp">
       <Filter>Source\Highlighter</Filter>
@@ -122,18 +119,18 @@
       <Filter>Source\Index</Filter>
     </ClCompile>
     <ClCompile Include="TestUnit3.cpp">
-      <Filter>Source\Project</Filter>
+      <Filter>Source\Library</Filter>
     </ClCompile>
     <ClCompile Include="TestUnit4.cpp">
-      <Filter>Source\Project</Filter>
+      <Filter>Source\Library</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="TestHeader.h">
-      <Filter>Source\Project</Filter>
+      <Filter>Source\Library</Filter>
     </ClInclude>
     <ClInclude Include="TestHeader2.h">
-      <Filter>Source\Project</Filter>
+      <Filter>Source\Library</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

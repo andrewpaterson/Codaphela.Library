@@ -34,6 +34,9 @@
     <Filter Include="Source\Thread\Synchronisation">
       <UniqueIdentifier>{c80f38b1-d702-44cc-89a1-9b4e5f637bde}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Process\Channel">
+      <UniqueIdentifier>{dcf2fe8c-3674-44d0-bf06-abe41a0e7118}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestThreadLib.cpp">
@@ -88,10 +91,10 @@
       <Filter>Source\SharedMemory</Filter>
     </ClCompile>
     <ClCompile Include="TestProcessChannel.cpp">
-      <Filter>Source\Process</Filter>
+      <Filter>Source\Process\Channel</Filter>
     </ClCompile>
     <ClCompile Include="TestProcessChannelMain.cpp">
-      <Filter>Source\Process</Filter>
+      <Filter>Source\Process\Channel</Filter>
     </ClCompile>
     <ClCompile Include="TestSharedQueueMain.cpp">
       <Filter>Source\SharedMemory</Filter>
@@ -123,7 +126,7 @@
       <Filter>Source\SharedMemory</Filter>
     </ClInclude>
     <ClInclude Include="TestProcessChannel.h">
-      <Filter>Source\Process</Filter>
+      <Filter>Source\Process\Channel</Filter>
     </ClInclude>
     <ClInclude Include="TestTimeout.h">
       <Filter>Source\SharedMemory</Filter>

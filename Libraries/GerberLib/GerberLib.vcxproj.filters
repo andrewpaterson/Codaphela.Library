@@ -43,9 +43,6 @@
     <Filter Include="Source\Panel">
       <UniqueIdentifier>{c4388113-62b1-4025-9fc1-7943df4d85f4}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Board">
-      <UniqueIdentifier>{a01d35f1-633c-481d-9bc7-9c558d8adc96}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Command\Attribute">
       <UniqueIdentifier>{ef98e4b8-ac8f-4630-a7a7-bb5ddd350a96}</UniqueIdentifier>
     </Filter>
@@ -193,7 +190,7 @@
       <Filter>Source\FileSet</Filter>
     </ClCompile>
     <ClCompile Include="GerberOutlineBounds.cpp">
-      <Filter>Source\Panel</Filter>
+      <Filter>Source\FileSet</Filter>
     </ClCompile>
     <ClCompile Include="GerberPanel.cpp">
       <Filter>Source\Panel</Filter>
@@ -423,7 +420,7 @@
       <Filter>Source\Interpreter</Filter>
     </ClInclude>
     <ClInclude Include="GerberBoardLayer.h">
-      <Filter>Source\Board</Filter>
+      <Filter>Source\FileSet</Filter>
     </ClInclude>
     <ClInclude Include="GerberLayerFile.h">
       <Filter>Source\FileSet</Filter>
@@ -438,7 +435,7 @@
       <Filter>Source\FileSet</Filter>
     </ClInclude>
     <ClInclude Include="GerberOutlineBounds.h">
-      <Filter>Source\Panel</Filter>
+      <Filter>Source\FileSet</Filter>
     </ClInclude>
     <ClInclude Include="GerberPanel.h">
       <Filter>Source\Panel</Filter>
@@ -465,7 +462,7 @@
       <Filter>Source\Raster</Filter>
     </ClInclude>
     <ClInclude Include="GerberBoardSide.h">
-      <Filter>Source\Board</Filter>
+      <Filter>Source\FileSet</Filter>
     </ClInclude>
     <ClInclude Include="GerberString.h">
       <Filter>Source\Parser</Filter>

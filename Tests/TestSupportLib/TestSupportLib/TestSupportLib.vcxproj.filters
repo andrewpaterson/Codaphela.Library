@@ -53,14 +53,8 @@
     <Filter Include="Source\Map">
       <UniqueIdentifier>{1665df54-a7e8-4ce6-a0d3-8c9776ca2286}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Test">
-      <UniqueIdentifier>{4ab42786-e413-48cc-9643-6ad65e7c3e75}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Map\Generator">
       <UniqueIdentifier>{83e1c3de-9493-4687-9bb0-8cc8cc3da511}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Image\Helper">
-      <UniqueIdentifier>{4478508e-8652-4d2c-ad77-405d5e184458}</UniqueIdentifier>
     </Filter>
     <Filter Include="Output">
       <UniqueIdentifier>{e98ebe3e-fe6f-43b0-8934-cdae1ac0e792}</UniqueIdentifier>
@@ -158,6 +152,36 @@
     <Filter Include="Source\Mesh\Unwrap">
       <UniqueIdentifier>{3657c408-d1a0-44b3-9853-d307af4adf15}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Mesh\IO">
+      <UniqueIdentifier>{7270895b-1fb7-4c05-865c-b278bd95f653}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Mesh\IO\Reader">
+      <UniqueIdentifier>{e80f77ba-1603-4300-934b-df513c7d6a95}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Mesh\IO\Writer">
+      <UniqueIdentifier>{5c79b622-7d52-43e0-8e46-e3a9ea8f29b9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Sound\IO">
+      <UniqueIdentifier>{5971ffa8-fb69-443c-b7ea-c71a66bb3f8f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Sound\IO\WAV">
+      <UniqueIdentifier>{a9fcd358-499e-4b5d-8f78-c8c40fda7776}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Image\Modifiers\Channels">
+      <UniqueIdentifier>{681c3ddb-af53-4228-a291-15d29729e6c1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Mesh\Modifier\Source\Shape">
+      <UniqueIdentifier>{c8bf8b7d-1265-4237-85a8-57d374dc0e86}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Image\Blitter">
+      <UniqueIdentifier>{95d1fdb8-6e55-4bcf-aea9-aba314f5732e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Assert">
+      <UniqueIdentifier>{0fbbb882-8031-4818-96e9-9a08f83c8b41}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Diagram">
+      <UniqueIdentifier>{94455314-971a-4dad-8e12-f0033fed5404}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestSupportLib.cpp">
@@ -170,7 +194,7 @@
       <Filter>Source\Image</Filter>
     </ClCompile>
     <ClCompile Include="TestMeshColour.cpp">
-      <Filter>Source\Mesh</Filter>
+      <Filter>Source\Mesh\Detail</Filter>
     </ClCompile>
     <ClCompile Include="TestMeshConnectivity.cpp">
       <Filter>Source\Mesh\Detail\Connectivity</Filter>
@@ -182,7 +206,7 @@
       <Filter>Source\Mesh\Modifier\Source</Filter>
     </ClCompile>
     <ClCompile Include="TestMeshNormalModifiers.cpp">
-      <Filter>Source\Mesh</Filter>
+      <Filter>Source\Mesh\Modifier\Detail\Normals</Filter>
     </ClCompile>
     <ClCompile Include="TestMeshFixReversed.cpp">
       <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
@@ -203,7 +227,7 @@
       <Filter>Source\Scene</Filter>
     </ClCompile>
     <ClCompile Include="TestMeshRebuildDetails.cpp">
-      <Filter>Source\Mesh</Filter>
+      <Filter>Source\Mesh\Modifier\Detail</Filter>
     </ClCompile>
     <ClCompile Include="TestMeshRemoveDegenerate.cpp">
       <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
@@ -218,16 +242,16 @@
       <Filter>Source\Mesh</Filter>
     </ClCompile>
     <ClCompile Include="TestMeshMaterial.cpp">
-      <Filter>Source\Mesh</Filter>
+      <Filter>Source\Mesh\Detail</Filter>
     </ClCompile>
     <ClCompile Include="TestMeshOBJReader.cpp">
-      <Filter>Source\Mesh</Filter>
+      <Filter>Source\Mesh\IO\Reader</Filter>
     </ClCompile>
     <ClCompile Include="TestMeshOBJWriter.cpp">
-      <Filter>Source\Mesh</Filter>
+      <Filter>Source\Mesh\IO\Writer</Filter>
     </ClCompile>
     <ClCompile Include="TestMeshVRMLReader.cpp">
-      <Filter>Source\Mesh</Filter>
+      <Filter>Source\Mesh\IO\Reader</Filter>
     </ClCompile>
     <ClCompile Include="TestScene.cpp">
       <Filter>Source\Scene</Filter>
@@ -248,13 +272,13 @@
       <Filter>Source\Scene</Filter>
     </ClCompile>
     <ClCompile Include="TestMeshEdit.cpp">
-      <Filter>Source\Mesh</Filter>
-    </ClCompile>
-    <ClCompile Include="TestMeshPolygons.cpp">
       <Filter>Source\Mesh\Modifier</Filter>
     </ClCompile>
+    <ClCompile Include="TestMeshPolygons.cpp">
+      <Filter>Source\Mesh\Detail</Filter>
+    </ClCompile>
     <ClCompile Include="TestMeshShapes.cpp">
-      <Filter>Source\Mesh</Filter>
+      <Filter>Source\Mesh\Modifier\Source\Shape</Filter>
     </ClCompile>
     <ClCompile Include="TestQuickHull.cpp">
       <Filter>Source\Shape\Hull</Filter>
@@ -275,19 +299,19 @@
       <Filter>Source\Graph</Filter>
     </ClCompile>
     <ClCompile Include="TestSVGWriter.cpp">
-      <Filter>Source\Graph</Filter>
+      <Filter>Source\Diagram</Filter>
     </ClCompile>
     <ClCompile Include="TestDiagram.cpp">
-      <Filter>Source\Graph</Filter>
+      <Filter>Source\Diagram</Filter>
     </ClCompile>
     <ClCompile Include="TestDiagramLayout.cpp">
-      <Filter>Source\Graph</Filter>
+      <Filter>Source\Diagram</Filter>
     </ClCompile>
     <ClCompile Include="TestDiagramPaint.cpp">
-      <Filter>Source\Graph</Filter>
+      <Filter>Source\Diagram</Filter>
     </ClCompile>
     <ClCompile Include="TestDiagramRings.cpp">
-      <Filter>Source\Graph</Filter>
+      <Filter>Source\Diagram</Filter>
     </ClCompile>
     <ClCompile Include="TestMeshUVCoords.cpp">
       <Filter>Source\Mesh\Detail</Filter>
@@ -326,7 +350,7 @@
       <Filter>Source\Image\Modifiers\Colour</Filter>
     </ClCompile>
     <ClCompile Include="TestImageRGBAToR3G3B2A.cpp">
-      <Filter>Source\Image\Modifiers</Filter>
+      <Filter>Source\Image\Modifiers\Colour</Filter>
     </ClCompile>
     <ClCompile Include="TestImageRGBToGrey.cpp">
       <Filter>Source\Image\Modifiers\Colour</Filter>
@@ -341,7 +365,7 @@
       <Filter>Source\Image\Colour</Filter>
     </ClCompile>
     <ClCompile Include="TestImageSwizzle.cpp">
-      <Filter>Source\Image\Modifiers</Filter>
+      <Filter>Source\Image\Modifiers\Channels</Filter>
     </ClCompile>
     <ClCompile Include="TestImageWriter.cpp">
       <Filter>Source\Image\IO</Filter>
@@ -356,7 +380,7 @@
       <Filter>Source\Sound</Filter>
     </ClCompile>
     <ClCompile Include="TestSoundWAV.cpp">
-      <Filter>Source\Sound</Filter>
+      <Filter>Source\Sound\IO\WAV</Filter>
     </ClCompile>
     <ClCompile Include="TestSoundResampler.cpp">
       <Filter>Source\Sound</Filter>
@@ -395,7 +419,7 @@
       <Filter>Source\Image\IO\SFT</Filter>
     </ClCompile>
     <ClCompile Include="TestImageCelsFile.cpp">
-      <Filter>Source\Image\IO</Filter>
+      <Filter>Source\Image\Cel</Filter>
     </ClCompile>
     <ClCompile Include="TestImageReader.cpp">
       <Filter>Source\Image\IO</Filter>
@@ -431,16 +455,16 @@
       <Filter>Source\Map</Filter>
     </ClCompile>
     <ClCompile Include="SupportAssert.cpp">
-      <Filter>Source\Test</Filter>
+      <Filter>Source\Assert</Filter>
     </ClCompile>
     <ClCompile Include="TestImageOpacity.cpp">
-      <Filter>Source\Image</Filter>
+      <Filter>Source\Image\Blitter</Filter>
     </ClCompile>
     <ClCompile Include="TestTileMapGenerator.cpp">
       <Filter>Source\Map\Generator</Filter>
     </ClCompile>
     <ClCompile Include="TestReadImage.cpp">
-      <Filter>Source\Image\Helper</Filter>
+      <Filter>Source\Image\IO</Filter>
     </ClCompile>
     <ClCompile Include="TestTrueTypeFont.cpp">
       <Filter>Source\Image\Font\TrueType</Filter>
@@ -484,10 +508,10 @@
       <Filter>Source\Image</Filter>
     </ClInclude>
     <ClInclude Include="SupportAssert.h">
-      <Filter>Source\Test</Filter>
+      <Filter>Source\Assert</Filter>
     </ClInclude>
     <ClInclude Include="TestReadImage.h">
-      <Filter>Source\Image\Helper</Filter>
+      <Filter>Source\Image\IO</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

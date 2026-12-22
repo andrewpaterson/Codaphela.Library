@@ -436,6 +436,15 @@
     <Filter Include="Source\Data\Index\Iterator">
       <UniqueIdentifier>{bf8e73de-8de1-4f2e-b7a7-55f23a9348a3}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Data\Geometric\Rotation">
+      <UniqueIdentifier>{11bedd57-1b49-452b-96eb-3037eeddf6e7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Undo">
+      <UniqueIdentifier>{1b0e78f8-4f9d-4de6-bf66-9aba34bf72d1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\File\YAML">
+      <UniqueIdentifier>{decdebf8-fa27-49eb-9d87-0942575c134d}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="BankMallocator.h">
@@ -532,7 +541,7 @@
       <Filter>Source\Data\Geometric</Filter>
     </ClInclude>
     <ClInclude Include="Quaternion.h">
-      <Filter>Source\Data\Geometric\Matrix</Filter>
+      <Filter>Source\Data\Geometric\Rotation</Filter>
     </ClInclude>
     <ClInclude Include="DebugOutput.h">
       <Filter>Source\Error</Filter>
@@ -847,7 +856,7 @@
       <Filter>Source\Data\Array\Primitive</Filter>
     </ClInclude>
     <ClInclude Include="Mallocators.h">
-      <Filter>Source\Memory\Mallocator</Filter>
+      <Filter>Source\Memory\Allocator</Filter>
     </ClInclude>
     <ClInclude Include="TrueMallocator.h">
       <Filter>Source\Memory\Mallocator</Filter>
@@ -895,7 +904,7 @@
       <Filter>Source\Memory\ScratchPad</Filter>
     </ClInclude>
     <ClInclude Include="TrackingAllocator.h">
-      <Filter>Source\Memory\Manager\Allocator</Filter>
+      <Filter>Source\Memory\Allocator</Filter>
     </ClInclude>
     <ClInclude Include="IndexTreeNodeMemory.h">
       <Filter>Source\Data\Index\Node</Filter>
@@ -940,10 +949,10 @@
       <Filter>Source\Text</Filter>
     </ClInclude>
     <ClInclude Include="UndoLog.h">
-      <Filter>Source\Text\Editor</Filter>
+      <Filter>Source\Undo</Filter>
     </ClInclude>
     <ClInclude Include="UndoStack.h">
-      <Filter>Source\Text\Editor</Filter>
+      <Filter>Source\Undo</Filter>
     </ClInclude>
     <ClInclude Include="TextDocument.h">
       <Filter>Source\Text\Editor</Filter>
@@ -1012,7 +1021,7 @@
       <Filter>Source\Data\Array</Filter>
     </ClInclude>
     <ClInclude Include="CountingAllocator.h">
-      <Filter>Source\Memory\Manager\Allocator</Filter>
+      <Filter>Source\Memory\Allocator</Filter>
     </ClInclude>
     <ClInclude Include="MersenneTwister.h">
       <Filter>Source\Math\Random</Filter>
@@ -1477,10 +1486,10 @@
       <Filter>Source\File\Indexed\Named</Filter>
     </ClInclude>
     <ClInclude Include="IndexTreeEvictionCallbackWrapper.h">
-      <Filter>Source\File\Indexed\Index</Filter>
+      <Filter>Source\File\Indexed\Index\Evicting</Filter>
     </ClInclude>
     <ClInclude Include="IndexedDataEvictedList.h">
-      <Filter>Source\File\Indexed\Index\Evicting</Filter>
+      <Filter>Source\File\Indexed\Cache</Filter>
     </ClInclude>
     <ClInclude Include="IndexTreeEvictedList.h">
       <Filter>Source\File\Indexed\Index\Evicting</Filter>
@@ -1552,10 +1561,10 @@
       <Filter>Source\File\Indexed\Index\Evicting</Filter>
     </ClInclude>
     <ClInclude Include="IndexedDataEvictionCallback.h">
-      <Filter>Source\File\Indexed\Index\Evicting</Filter>
+      <Filter>Source\File\Indexed\Cache</Filter>
     </ClInclude>
     <ClInclude Include="IndexedDataEvictionCounter.h">
-      <Filter>Source\File\Indexed\Index\Evicting</Filter>
+      <Filter>Source\File\Indexed\Cache</Filter>
     </ClInclude>
     <ClInclude Include="Sequence.h">
       <Filter>Source\Sequence</Filter>
@@ -1714,7 +1723,7 @@
       <Filter>Source\Text\JSON</Filter>
     </ClInclude>
     <ClInclude Include="YAMLFile.h">
-      <Filter>Source\Text\YAML</Filter>
+      <Filter>Source\File\YAML</Filter>
     </ClInclude>
     <ClInclude Include="YAMLParser.h">
       <Filter>Source\Text\YAML</Filter>
@@ -1959,7 +1968,7 @@
       <Filter>Source\Data\Geometric</Filter>
     </ClCompile>
     <ClCompile Include="Quaternion.cpp">
-      <Filter>Source\Data\Geometric\Matrix</Filter>
+      <Filter>Source\Data\Geometric\Rotation</Filter>
     </ClCompile>
     <ClCompile Include="ErrorHandler.cpp">
       <Filter>Source\Error</Filter>
@@ -2265,7 +2274,7 @@
       <Filter>Source\Memory\Manager</Filter>
     </ClCompile>
     <ClCompile Include="Mallocators.cpp">
-      <Filter>Source\Memory\Mallocator</Filter>
+      <Filter>Source\Memory\Allocator</Filter>
     </ClCompile>
     <ClCompile Include="TrueMallocator.cpp">
       <Filter>Source\Memory\Mallocator</Filter>
@@ -2334,7 +2343,7 @@
       <Filter>Source\Memory\ScratchPad</Filter>
     </ClCompile>
     <ClCompile Include="TrackingAllocator.cpp">
-      <Filter>Source\Memory\Manager\Allocator</Filter>
+      <Filter>Source\Memory\Allocator</Filter>
     </ClCompile>
     <ClCompile Include="IndexTreeNodeMemory.cpp">
       <Filter>Source\Data\Index\Node</Filter>
@@ -2373,10 +2382,10 @@
       <Filter>Source\Text</Filter>
     </ClCompile>
     <ClCompile Include="UndoLog.cpp">
-      <Filter>Source\Text\Editor</Filter>
+      <Filter>Source\Undo</Filter>
     </ClCompile>
     <ClCompile Include="UndoStack.cpp">
-      <Filter>Source\Text\Editor</Filter>
+      <Filter>Source\Undo</Filter>
     </ClCompile>
     <ClCompile Include="TextDocument.cpp">
       <Filter>Source\Text\Editor</Filter>
@@ -2433,7 +2442,7 @@
       <Filter>Source\Data\Array</Filter>
     </ClCompile>
     <ClCompile Include="CountingAllocator.cpp">
-      <Filter>Source\Memory\Manager\Allocator</Filter>
+      <Filter>Source\Memory\Allocator</Filter>
     </ClCompile>
     <ClCompile Include="MersenneTwister.cpp">
       <Filter>Source\Math\Random</Filter>
@@ -2808,10 +2817,10 @@
       <Filter>Source\File\Indexed\Named</Filter>
     </ClCompile>
     <ClCompile Include="IndexTreeEvictionCallbackWrapper.cpp">
-      <Filter>Source\File\Indexed\Index</Filter>
+      <Filter>Source\File\Indexed\Index\Evicting</Filter>
     </ClCompile>
     <ClCompile Include="IndexedDataEvictedList.cpp">
-      <Filter>Source\File\Indexed\Index\Evicting</Filter>
+      <Filter>Source\File\Indexed\Cache</Filter>
     </ClCompile>
     <ClCompile Include="IndexTreeEvictedList.cpp">
       <Filter>Source\File\Indexed\Index\Evicting</Filter>
@@ -2871,7 +2880,7 @@
       <Filter>Source\File\Indexed\Index\Evicting</Filter>
     </ClCompile>
     <ClCompile Include="IndexedDataEvictionCounter.cpp">
-      <Filter>Source\File\Indexed\Index\Evicting</Filter>
+      <Filter>Source\File\Indexed\Cache</Filter>
     </ClCompile>
     <ClCompile Include="Sequence.cpp">
       <Filter>Source\Sequence</Filter>
@@ -3024,7 +3033,7 @@
       <Filter>Source\Text\JSON</Filter>
     </ClCompile>
     <ClCompile Include="YAMLFile.cpp">
-      <Filter>Source\Text\YAML</Filter>
+      <Filter>Source\File\YAML</Filter>
     </ClCompile>
     <ClCompile Include="YAMLParser.cpp">
       <Filter>Source\Text\YAML</Filter>
@@ -3215,10 +3224,10 @@
       <Filter>Source\Data\Types\Converter</Filter>
     </None>
     <None Include="CodabaseTransactions.txt">
-      <Filter>Source\Database\Codabase</Filter>
+      <Filter>Plans</Filter>
     </None>
     <None Include="CodabaseLayers.txt">
-      <Filter>Source\Database\Codabase</Filter>
+      <Filter>Plans</Filter>
     </None>
     <None Include="FatW65C816.inc">
       <Filter>Source\FileSystem\Fat32\W65C816</Filter>
@@ -3363,13 +3372,13 @@
       <Filter>Source\File\Indexed\Config</Filter>
     </None>
     <None Include="IndexedDataEvictedList.md">
-      <Filter>Source\File\Indexed\Index\Evicting</Filter>
+      <Filter>Source\File\Indexed\Cache</Filter>
     </None>
     <None Include="IndexedDataEvictionCallback.md">
-      <Filter>Source\File\Indexed\Index\Evicting</Filter>
+      <Filter>Source\File\Indexed\Cache</Filter>
     </None>
     <None Include="IndexedDataEvictionCounter.md">
-      <Filter>Source\File\Indexed\Index\Evicting</Filter>
+      <Filter>Source\File\Indexed\Cache</Filter>
     </None>
     <None Include="IndexedDescriptorsFile.md">
       <Filter>Source\File\Indexed\Descriptors</Filter>

@@ -8,9 +8,6 @@
     <Filter Include="Output">
       <UniqueIdentifier>{C3549415-55E2-4947-8450-FA81AA5EC176}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Actions">
-      <UniqueIdentifier>{393ED42D-3771-4800-B163-8576C4026D17}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Values">
       <UniqueIdentifier>{32BF5419-201F-4193-9186-C59FD1DBC6E4}</UniqueIdentifier>
     </Filter>
@@ -23,16 +20,19 @@
     <Filter Include="Source\Lifetime">
       <UniqueIdentifier>{870748CA-A082-413F-9314-DB43B6EB4178}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Chords">
+      <UniqueIdentifier>{E8189C24-6C98-40E9-85EA-5C5EBBC32852}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Player.cpp">
-      <Filter>Source\Actions</Filter>
+      <Filter>Source\Chords</Filter>
     </ClCompile>
     <ClCompile Include="TestInputChords.cpp">
-      <Filter>Source\Actions</Filter>
+      <Filter>Source\Chords</Filter>
     </ClCompile>
     <ClCompile Include="TestInputChordCriteria.cpp">
-      <Filter>Source\Actions</Filter>
+      <Filter>Source\Chords</Filter>
     </ClCompile>
     <ClCompile Include="TestInputClock.cpp">
       <Filter>Source\Values</Filter>
@@ -52,7 +52,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Player.h">
-      <Filter>Source\Actions</Filter>
+      <Filter>Source\Chords</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

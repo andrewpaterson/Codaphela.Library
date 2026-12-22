@@ -13,10 +13,13 @@
     <Filter Include="Source\Controller">
       <UniqueIdentifier>{a8d355c1-f1f2-46a1-9f81-ade2ae0d5e49}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Font">
+      <UniqueIdentifier>{64726a55-77f3-4b5c-8cf6-6387306adbdf}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="EmulatorFont.cpp">
-      <Filter>Source\Screen</Filter>
+      <Filter>Source\Font</Filter>
     </ClCompile>
     <ClCompile Include="EmulatorRunner.cpp">
       <Filter>Source\Runner</Filter>
@@ -39,7 +42,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="EmulatorFont.h">
-      <Filter>Source\Screen</Filter>
+      <Filter>Source\Font</Filter>
     </ClInclude>
     <ClInclude Include="EmulatorRunner.h">
       <Filter>Source\Runner</Filter>

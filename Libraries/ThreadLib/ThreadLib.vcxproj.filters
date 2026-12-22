@@ -13,9 +13,6 @@
     <Filter Include="Source\Process">
       <UniqueIdentifier>{1e3bc765-90bc-40b3-9065-d343542bb704}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Network">
-      <UniqueIdentifier>{826575a6-3240-402d-a96e-12276fe6c08c}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\SharedMemory">
       <UniqueIdentifier>{a250ae84-95df-4c44-9ed4-957c8e7b7a85}</UniqueIdentifier>
     </Filter>
@@ -27,6 +24,12 @@
     </Filter>
     <Filter Include="Source\Process\Flow">
       <UniqueIdentifier>{bf7e0b79-2a70-413c-9403-ff7005e33632}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Process\Channel">
+      <UniqueIdentifier>{1cac3822-ecb0-456b-81fc-71232cfa5682}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Process\Synchronisation">
+      <UniqueIdentifier>{9b078c09-9ee4-4a72-b150-90c96bcb7239}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -58,13 +61,13 @@
       <Filter>Source\Thread</Filter>
     </ClCompile>
     <ClCompile Include="NetworkConnection.cpp">
-      <Filter>Source\Network</Filter>
+      <Filter>Source\Process\Channel</Filter>
     </ClCompile>
     <ClCompile Include="ProcessChannel.cpp">
-      <Filter>Source\Process</Filter>
+      <Filter>Source\Process\Channel</Filter>
     </ClCompile>
     <ClCompile Include="SharedMemoryChannel.cpp">
-      <Filter>Source\SharedMemory</Filter>
+      <Filter>Source\Process\Channel</Filter>
     </ClCompile>
     <ClCompile Include="ProcessFork.cpp">
       <Filter>Source\Process</Filter>
@@ -91,19 +94,19 @@
       <Filter>Source\SharedMemory</Filter>
     </ClCompile>
     <ClCompile Include="InterProcessMutex_Windows.cpp">
-      <Filter>Source\Process</Filter>
+      <Filter>Source\Process\Synchronisation</Filter>
     </ClCompile>
     <ClCompile Include="InterProcessMutex_Linux.cpp">
-      <Filter>Source\Process</Filter>
+      <Filter>Source\Process\Synchronisation</Filter>
     </ClCompile>
     <ClCompile Include="InterProcessSignal.cpp">
-      <Filter>Source\Process</Filter>
+      <Filter>Source\Process\Synchronisation</Filter>
     </ClCompile>
     <ClCompile Include="InterProcessSignal_Windows.cpp">
-      <Filter>Source\Process</Filter>
+      <Filter>Source\Process\Synchronisation</Filter>
     </ClCompile>
     <ClCompile Include="InterProcessSignal_Linux.cpp">
-      <Filter>Source\Process</Filter>
+      <Filter>Source\Process\Synchronisation</Filter>
     </ClCompile>
     <ClCompile Include="SharedMemoryFile.cpp">
       <Filter>Source\SharedMemory</Filter>
@@ -130,7 +133,7 @@
       <Filter>Source\Process\Flow</Filter>
     </ClCompile>
     <ClCompile Include="InterProcessName.cpp">
-      <Filter>Source\Process\Flow</Filter>
+      <Filter>Source\SharedMemory</Filter>
     </ClCompile>
     <ClCompile Include="InterProcessDone.cpp">
       <Filter>Source\Process\Flow</Filter>
@@ -177,13 +180,13 @@
       <Filter>Source\Thread</Filter>
     </ClInclude>
     <ClInclude Include="NetworkConnection.h">
-      <Filter>Source\Network</Filter>
+      <Filter>Source\Process\Channel</Filter>
     </ClInclude>
     <ClInclude Include="ProcessChannel.h">
-      <Filter>Source\Process</Filter>
+      <Filter>Source\Process\Channel</Filter>
     </ClInclude>
     <ClInclude Include="SharedMemoryChannel.h">
-      <Filter>Source\SharedMemory</Filter>
+      <Filter>Source\Process\Channel</Filter>
     </ClInclude>
     <ClInclude Include="ProcessFork.h">
       <Filter>Source\Process</Filter>
@@ -198,10 +201,10 @@
       <Filter>Source\SharedMemory</Filter>
     </ClInclude>
     <ClInclude Include="InterProcessMutex.h">
-      <Filter>Source\Process</Filter>
+      <Filter>Source\Process\Synchronisation</Filter>
     </ClInclude>
     <ClInclude Include="InterProcessSignal.h">
-      <Filter>Source\Process</Filter>
+      <Filter>Source\Process\Synchronisation</Filter>
     </ClInclude>
     <ClInclude Include="SharedMemoryFile.h">
       <Filter>Source\SharedMemory</Filter>
@@ -225,7 +228,7 @@
       <Filter>Source\Process\Flow</Filter>
     </ClInclude>
     <ClInclude Include="InterProcessName.h">
-      <Filter>Source\Process\Flow</Filter>
+      <Filter>Source\SharedMemory</Filter>
     </ClInclude>
     <ClInclude Include="InterProcessDone.h">
       <Filter>Source\Process\Flow</Filter>

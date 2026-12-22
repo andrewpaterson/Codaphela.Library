@@ -91,7 +91,7 @@
     <Filter Include="Source\Components\Generic\XorGate">
       <UniqueIdentifier>{d8ae9c7f-35c7-4ea0-9666-9388d2a252e3}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Pin">
+    <Filter Include="Source\Pins">
       <UniqueIdentifier>{6f693eaf-6a67-4a8e-8cd7-27b7f89cb094}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Circuit">
@@ -106,7 +106,7 @@
       <Filter>Source\Microprocessor\WDC</Filter>
     </ClCompile>
     <ClCompile Include="W65InstructionCycleBuilder.cpp">
-      <Filter>Source\Microprocessor\WDC</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816\Instruction</Filter>
     </ClCompile>
     <ClCompile Include="W65NoteDecimal.cpp">
       <Filter>Source\Microprocessor\WDC\W65C816\Instruction\Operation\Note</Filter>
@@ -367,10 +367,10 @@
       <Filter>Source\Microprocessor\WDC\W65C816\Instruction\Operation\Read</Filter>
     </ClCompile>
     <ClCompile Include="W65WidthFromRegister.cpp">
-      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC</Filter>
     </ClCompile>
     <ClCompile Include="W65BCDResult.cpp">
-      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC</Filter>
     </ClCompile>
     <ClCompile Include="W65C816InstructionCycleFactory.cpp">
       <Filter>Source\Microprocessor\WDC\W65C816\Instruction</Filter>
@@ -403,7 +403,7 @@
       <Filter>Source\Microprocessor\WDC\W65C816\Meta</Filter>
     </ClCompile>
     <ClCompile Include="FastW65C816.cpp">
-      <Filter>Source\Microprocessor\WDC\W65C816\Meta</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816\Fast</Filter>
     </ClCompile>
     <ClCompile Include="Breakpoints.cpp">
       <Filter>Source\Microprocessor</Filter>
@@ -418,7 +418,7 @@
       <Filter>Source\Microprocessor\Codaphela\65C64\Instruction\Address</Filter>
     </ClCompile>
     <ClCompile Include="65C64AddressOffsetArray.cpp">
-      <Filter>Source\Microprocessor\Codaphela\65C64\Instruction</Filter>
+      <Filter>Source\Microprocessor\Codaphela\65C64\Instruction\Address</Filter>
     </ClCompile>
     <ClCompile Include="65C64BusCycle.cpp">
       <Filter>Source\Microprocessor\Codaphela\65C64\Instruction</Filter>
@@ -439,10 +439,10 @@
       <Filter>Source\Microprocessor\Codaphela\65C64\Meta</Filter>
     </ClCompile>
     <ClCompile Include="Fast65C64.cpp">
-      <Filter>Source\Microprocessor\Codaphela\65C64\Meta</Filter>
+      <Filter>Source\Microprocessor\Codaphela\65C64\Fast</Filter>
     </ClCompile>
     <ClCompile Include="65C64Pins.cpp">
-      <Filter>Source\Microprocessor\Codaphela\65C64\Meta</Filter>
+      <Filter>Source\Microprocessor\Codaphela\65C64</Filter>
     </ClCompile>
     <ClCompile Include="65C64ConstantOffset.cpp">
       <Filter>Source\Microprocessor\Codaphela\65C64\Instruction\Address</Filter>
@@ -475,7 +475,7 @@
       <Filter>Source\Microprocessor\Codaphela\65C64\Instruction\Operation\Internal</Filter>
     </ClCompile>
     <ClCompile Include="65C64OpcodeCycle.cpp">
-      <Filter>Source\Microprocessor\Codaphela\65C64\Instruction\Operation</Filter>
+      <Filter>Source\Microprocessor\Codaphela\65C64\Instruction\Operation\Data</Filter>
     </ClCompile>
     <ClCompile Include="65C64Operation.cpp">
       <Filter>Source\Microprocessor\Codaphela\65C64\Instruction\Operation</Filter>
@@ -547,10 +547,10 @@
       <Filter>Source\Port</Filter>
     </ClCompile>
     <ClCompile Include="PowerInPort.cpp">
-      <Filter>Source\Port</Filter>
+      <Filter>Source\Port\Power</Filter>
     </ClCompile>
     <ClCompile Include="PowerOutPort.cpp">
-      <Filter>Source\Port</Filter>
+      <Filter>Source\Port\Power</Filter>
     </ClCompile>
     <ClCompile Include="PowerStepEvent.cpp">
       <Filter>Source\Timeline\Events</Filter>
@@ -565,7 +565,7 @@
       <Filter>Source\Port</Filter>
     </ClCompile>
     <ClCompile Include="LogicPort.cpp">
-      <Filter>Source\Port</Filter>
+      <Filter>Source\Port\Logic</Filter>
     </ClCompile>
     <ClCompile Include="PortEvent.cpp">
       <Filter>Source\Timeline\Events</Filter>
@@ -580,7 +580,7 @@
       <Filter>Source\Timeline\Events</Filter>
     </ClCompile>
     <ClCompile Include="Pins.cpp">
-      <Filter>Source\Pin</Filter>
+      <Filter>Source\Pins</Filter>
     </ClCompile>
     <ClCompile Include="IntegratedCircuit.cpp">
       <Filter>Source\IntegratedCircuit</Filter>
@@ -595,7 +595,7 @@
       <Filter>Source\Timeline\Events</Filter>
     </ClCompile>
     <ClCompile Include="LogicPortBus.cpp">
-      <Filter>Source\Port</Filter>
+      <Filter>Source\Port\Logic</Filter>
     </ClCompile>
     <ClCompile Include="CircuitSimulation.cpp">
       <Filter>Source\Circuit</Filter>
@@ -607,7 +607,7 @@
       <Filter>Source\Components\Power\PowerSource</Filter>
     </ClCompile>
     <ClCompile Include="Pin.cpp">
-      <Filter>Source\Pin</Filter>
+      <Filter>Source\Components\Pin</Filter>
     </ClCompile>
     <ClCompile Include="Splitter.cpp">
       <Filter>Source\Components\Splitter</Filter>
@@ -637,7 +637,7 @@
       <Filter>Source\Components\Generic\Register</Filter>
     </ClCompile>
     <ClCompile Include="GroupPins.cpp">
-      <Filter>Source\Pin</Filter>
+      <Filter>Source\Pins</Filter>
     </ClCompile>
     <ClCompile Include="GateArrayPins.cpp">
       <Filter>Source\Components\Generic\GateArray</Filter>
@@ -751,10 +751,10 @@
       <Filter>Source\Wire</Filter>
     </ClCompile>
     <ClCompile Include="TracePort.cpp">
-      <Filter>Source\Wire</Filter>
+      <Filter>Source\Port</Filter>
     </ClCompile>
     <ClCompile Include="W65CMeta.cpp">
-      <Filter>Source\Microprocessor</Filter>
+      <Filter>Source\Microprocessor\WDC</Filter>
     </ClCompile>
     <ClCompile Include="Circuit.cpp">
       <Filter>Source\Circuit</Filter>
@@ -783,7 +783,7 @@
       <Filter>Source\Microprocessor\WDC</Filter>
     </ClInclude>
     <ClInclude Include="W65InstructionCycleBuilder.h">
-      <Filter>Source\Microprocessor\WDC</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816\Instruction</Filter>
     </ClInclude>
     <ClInclude Include="W65NoteDecimal.h">
       <Filter>Source\Microprocessor\WDC\W65C816\Instruction\Operation\Note</Filter>
@@ -906,7 +906,7 @@
       <Filter>Source\Microprocessor\WDC\W65C816\Instruction</Filter>
     </ClInclude>
     <ClInclude Include="CPUFlags.h">
-      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC</Filter>
     </ClInclude>
     <ClInclude Include="W65Operation.h">
       <Filter>Source\Microprocessor\WDC\W65C816\Instruction\Operation</Filter>
@@ -1062,19 +1062,19 @@
       <Filter>Source\Microprocessor\WDC\W65C816\Instruction\Operation\Read</Filter>
     </ClInclude>
     <ClInclude Include="W65WidthFromRegister.h">
-      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC</Filter>
     </ClInclude>
     <ClInclude Include="W65C816Func.h">
       <Filter>Source\Microprocessor\WDC\W65C816</Filter>
     </ClInclude>
     <ClInclude Include="W65BCDResult.h">
-      <Filter>Source\Microprocessor\WDC\W65C816</Filter>
+      <Filter>Source\Microprocessor\WDC</Filter>
     </ClInclude>
     <ClInclude Include="W65C816InstructionCycleFactory.h">
       <Filter>Source\Microprocessor\WDC\W65C816\Instruction</Filter>
     </ClInclude>
     <ClInclude Include="NotMemoryLock.h">
-      <Filter>Source\Microprocessor\WDC\W65C816\Instruction\Address</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816\Instruction\Operation</Filter>
     </ClInclude>
     <ClInclude Include="W65C816InstructionCodes.h">
       <Filter>Source\Microprocessor\WDC\W65C816\Instruction</Filter>
@@ -1107,7 +1107,7 @@
       <Filter>Source\Microprocessor\WDC\W65C816\Meta</Filter>
     </ClInclude>
     <ClInclude Include="FastW65C816.h">
-      <Filter>Source\Microprocessor\WDC\W65C816\Meta</Filter>
+      <Filter>Source\Microprocessor\WDC\W65C816\Fast</Filter>
     </ClInclude>
     <ClInclude Include="Breakpoints.h">
       <Filter>Source\Microprocessor</Filter>
@@ -1122,7 +1122,7 @@
       <Filter>Source\Microprocessor\Codaphela\65C64\Instruction\Address</Filter>
     </ClInclude>
     <ClInclude Include="65C64AddressOffsetArray.h">
-      <Filter>Source\Microprocessor\Codaphela\65C64\Instruction</Filter>
+      <Filter>Source\Microprocessor\Codaphela\65C64\Instruction\Address</Filter>
     </ClInclude>
     <ClInclude Include="65C64BusCycle.h">
       <Filter>Source\Microprocessor\Codaphela\65C64\Instruction</Filter>
@@ -1149,10 +1149,10 @@
       <Filter>Source\Microprocessor\Codaphela\65C64\Meta</Filter>
     </ClInclude>
     <ClInclude Include="Fast65C64.h">
-      <Filter>Source\Microprocessor\Codaphela\65C64\Meta</Filter>
+      <Filter>Source\Microprocessor\Codaphela\65C64\Fast</Filter>
     </ClInclude>
     <ClInclude Include="65C64Pins.h">
-      <Filter>Source\Microprocessor\Codaphela\65C64\Meta</Filter>
+      <Filter>Source\Microprocessor\Codaphela\65C64</Filter>
     </ClInclude>
     <ClInclude Include="65C64ConstantOffset.h">
       <Filter>Source\Microprocessor\Codaphela\65C64\Instruction\Address</Filter>
@@ -1185,7 +1185,7 @@
       <Filter>Source\Microprocessor\Codaphela\65C64\Instruction\Operation\Internal</Filter>
     </ClInclude>
     <ClInclude Include="65C64OpcodeCycle.h">
-      <Filter>Source\Microprocessor\Codaphela\65C64\Instruction\Operation</Filter>
+      <Filter>Source\Microprocessor\Codaphela\65C64\Instruction\Operation\Data</Filter>
     </ClInclude>
     <ClInclude Include="65C64Operation.h">
       <Filter>Source\Microprocessor\Codaphela\65C64\Instruction\Operation</Filter>
@@ -1257,10 +1257,10 @@
       <Filter>Source\Voltage</Filter>
     </ClInclude>
     <ClInclude Include="LogicSignal.h">
-      <Filter>Source\Port</Filter>
+      <Filter>Source\Port\Logic</Filter>
     </ClInclude>
     <ClInclude Include="LogicBus.h">
-      <Filter>Source\Port</Filter>
+      <Filter>Source\Port\Logic</Filter>
     </ClInclude>
     <ClInclude Include="PortType.h">
       <Filter>Source\Port</Filter>
@@ -1272,10 +1272,10 @@
       <Filter>Source\Port</Filter>
     </ClInclude>
     <ClInclude Include="PowerInPort.h">
-      <Filter>Source\Port</Filter>
+      <Filter>Source\Port\Power</Filter>
     </ClInclude>
     <ClInclude Include="PowerOutPort.h">
-      <Filter>Source\Port</Filter>
+      <Filter>Source\Port\Power</Filter>
     </ClInclude>
     <ClInclude Include="PowerStepEvent.h">
       <Filter>Source\Timeline\Events</Filter>
@@ -1290,7 +1290,7 @@
       <Filter>Source\Port</Filter>
     </ClInclude>
     <ClInclude Include="LogicPort.h">
-      <Filter>Source\Port</Filter>
+      <Filter>Source\Port\Logic</Filter>
     </ClInclude>
     <ClInclude Include="PortEvent.h">
       <Filter>Source\Timeline\Events</Filter>
@@ -1311,7 +1311,7 @@
       <Filter>Source\Timeline\Events</Filter>
     </ClInclude>
     <ClInclude Include="Pins.h">
-      <Filter>Source\Pin</Filter>
+      <Filter>Source\Pins</Filter>
     </ClInclude>
     <ClInclude Include="IntegratedCircuit.h">
       <Filter>Source\IntegratedCircuit</Filter>
@@ -1326,13 +1326,13 @@
       <Filter>Source\Timeline\Events</Filter>
     </ClInclude>
     <ClInclude Include="LogicPortBus.h">
-      <Filter>Source\Port</Filter>
+      <Filter>Source\Port\Logic</Filter>
     </ClInclude>
     <ClInclude Include="CircuitSimulation.h">
       <Filter>Source\Circuit</Filter>
     </ClInclude>
     <ClInclude Include="PowerPinNames.h">
-      <Filter>Source\Port</Filter>
+      <Filter>Source\Pins</Filter>
     </ClInclude>
     <ClInclude Include="Passive.h">
       <Filter>Source\Components\Passive</Filter>
@@ -1341,7 +1341,7 @@
       <Filter>Source\Components\Power\PowerSource</Filter>
     </ClInclude>
     <ClInclude Include="Pin.h">
-      <Filter>Source\Pin</Filter>
+      <Filter>Source\Components\Pin</Filter>
     </ClInclude>
     <ClInclude Include="Splitter.h">
       <Filter>Source\Components\Splitter</Filter>
@@ -1371,7 +1371,7 @@
       <Filter>Source\Components\Generic\Register</Filter>
     </ClInclude>
     <ClInclude Include="GroupPins.h">
-      <Filter>Source\Pin</Filter>
+      <Filter>Source\Pins</Filter>
     </ClInclude>
     <ClInclude Include="GateArrayPins.h">
       <Filter>Source\Components\Generic\GateArray</Filter>
@@ -1485,10 +1485,10 @@
       <Filter>Source\Wire</Filter>
     </ClInclude>
     <ClInclude Include="TracePort.h">
-      <Filter>Source\Wire</Filter>
+      <Filter>Source\Port</Filter>
     </ClInclude>
     <ClInclude Include="W65CMeta.h">
-      <Filter>Source\Microprocessor</Filter>
+      <Filter>Source\Microprocessor\WDC</Filter>
     </ClInclude>
     <ClInclude Include="Circuit.h">
       <Filter>Source\Circuit</Filter>
@@ -1511,7 +1511,7 @@
       <Filter>Plans</Filter>
     </None>
     <None Include="65C64Simulator.txt">
-      <Filter>Source\Microprocessor\Codaphela\65C64</Filter>
+      <Filter>Plans</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>
@@ -1643,6 +1643,21 @@
     </Filter>
     <Filter Include="Source\Microprocessor\Codaphela\65C64\Instruction\Operation\Execute">
       <UniqueIdentifier>{74985c58-bc0f-4af3-922a-ff72220d9c38}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Microprocessor\WDC\W65C816\Fast">
+      <UniqueIdentifier>{a0c81410-3e4d-48fc-aa2b-c7e77042efea}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Microprocessor\Codaphela\65C64\Fast">
+      <UniqueIdentifier>{363b98ec-7473-4970-81b6-e2daa9723c06}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Pin">
+      <UniqueIdentifier>{b4b519e3-be93-4f2c-85df-731f8356d534}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Port\Power">
+      <UniqueIdentifier>{c455413d-6280-4672-8eef-e9441e9b16a8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Port\Logic">
+      <UniqueIdentifier>{d5eb6dff-c16d-4d6c-8bd7-4408aff9ca9e}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>

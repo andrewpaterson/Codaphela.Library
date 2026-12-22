@@ -28,20 +28,11 @@
     <Filter Include="Source\Event">
       <UniqueIdentifier>{c568e792-b11d-4df0-abd7-4aced1fe4523}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Component\Inset">
-      <UniqueIdentifier>{6c9eaa14-949c-4b84-9dc2-26ea3c5752a7}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Component\Drawing\Canvas">
       <UniqueIdentifier>{8abda37a-d787-43bc-bb24-8c3257248f26}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Component\Container">
       <UniqueIdentifier>{88a4135b-d80d-4b41-8542-04c1384b9057}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Image">
-      <UniqueIdentifier>{b1836927-5510-422c-b8bb-c950b0e8256e}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Image\Canvas">
-      <UniqueIdentifier>{2190efe2-7dfa-4008-88d5-8be093761a41}</UniqueIdentifier>
     </Filter>
     <Filter Include="Docs">
       <UniqueIdentifier>{445bacb5-e35a-4aab-9788-d410ec582bca}</UniqueIdentifier>
@@ -106,10 +97,7 @@
     <Filter Include="Source\Component\Widgets\TextArea">
       <UniqueIdentifier>{f0e0cfa8-90b2-4a70-bda7-5975a97308a8}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Theme">
-      <UniqueIdentifier>{7c536195-1c92-4f91-8f64-6a9d37688f0d}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Theme\Jewel">
+    <Filter Include="Source\Component\Theme\Jewel">
       <UniqueIdentifier>{97d9119b-41d8-44cb-81f7-8ffb125075be}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Component\Theme">
@@ -174,6 +162,15 @@
     </Filter>
     <Filter Include="Source\Event\Input\Component">
       <UniqueIdentifier>{31aabecd-a34d-4eee-bd3c-457098098854}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Component\Drawing\Draws">
+      <UniqueIdentifier>{f0c90c0d-6111-47b4-8fab-f2897ae03072}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Undo">
+      <UniqueIdentifier>{501ef557-5a78-4966-b973-1d4d873e7f64}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Component\Window\Clipboard">
+      <UniqueIdentifier>{9e1a836a-dbfd-49bb-9789-dff1582abb9b}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -253,10 +250,10 @@
       <Filter>Source\Event\Commands</Filter>
     </ClInclude>
     <ClInclude Include="KeyGiver.h">
-      <Filter>Source\Event\Input</Filter>
+      <Filter>Source\Event\Commands</Filter>
     </ClInclude>
     <ClInclude Include="RevealingUndo.h">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Undo</Filter>
     </ClInclude>
     <ClInclude Include="EditCommands.h">
       <Filter>Source\Event\Commands</Filter>
@@ -277,7 +274,7 @@
       <Filter>Source\Event\Input</Filter>
     </ClInclude>
     <ClInclude Include="Insets.h">
-      <Filter>Source\Component\Inset</Filter>
+      <Filter>Source\Component\Container</Filter>
     </ClInclude>
     <ClInclude Include="ContainerStyle.h">
       <Filter>Source\Component\Container</Filter>
@@ -292,13 +289,13 @@
       <Filter>Source\Component\Drawing\Canvas</Filter>
     </ClInclude>
     <ClInclude Include="Clipboard.h">
-      <Filter>Source\Component\Window</Filter>
+      <Filter>Source\Component\Window\Clipboard</Filter>
     </ClInclude>
     <ClInclude Include="ClipboardHistory.h">
-      <Filter>Source\Component\Window</Filter>
+      <Filter>Source\Component\Window\Clipboard</Filter>
     </ClInclude>
     <ClInclude Include="NativeClipboard.h">
-      <Filter>Source\Component\Window</Filter>
+      <Filter>Source\Component\Window\Clipboard</Filter>
     </ClInclude>
     <ClInclude Include="ListContainer.h">
       <Filter>Source\Component\Container</Filter>
@@ -316,7 +313,7 @@
       <Filter>Source\Component\Widgets\Table</Filter>
     </ClInclude>
     <ClInclude Include="TreeRow.h">
-      <Filter>Source\Component\Widgets\Table</Filter>
+      <Filter>Source\Component\Container</Filter>
     </ClInclude>
     <ClInclude Include="Popup.h">
       <Filter>Source\Component\Widgets\Popup</Filter>
@@ -328,10 +325,10 @@
       <Filter>Source\Component\Widgets\Menu</Filter>
     </ClInclude>
     <ClInclude Include="RoundedBoxCanvasDraw.h">
-      <Filter>Source\Component\Drawing</Filter>
+      <Filter>Source\Component\Drawing\Draws</Filter>
     </ClInclude>
     <ClInclude Include="RoundedCornerCanvasDraw.h">
-      <Filter>Source\Component\Drawing</Filter>
+      <Filter>Source\Component\Drawing\Draws</Filter>
     </ClInclude>
     <ClInclude Include="RoundedCorners.h">
       <Filter>Source\Component\Drawing</Filter>
@@ -346,19 +343,19 @@
       <Filter>Source\Component\Widgets\Diff</Filter>
     </ClInclude>
     <ClInclude Include="MapsCanvasDraw.h">
-      <Filter>Source\Image\Canvas</Filter>
+      <Filter>Source\Component\Drawing\Draws</Filter>
     </ClInclude>
     <ClInclude Include="ImageCanvasDraw.h">
-      <Filter>Source\Image\Canvas</Filter>
+      <Filter>Source\Component\Drawing\Draws</Filter>
     </ClInclude>
     <ClInclude Include="ClearCanvasDraw.h">
-      <Filter>Source\Image\Canvas</Filter>
+      <Filter>Source\Component\Drawing\Draws</Filter>
     </ClInclude>
     <ClInclude Include="BandsCanvasDraw.h">
-      <Filter>Source\Image\Canvas</Filter>
+      <Filter>Source\Component\Drawing\Draws</Filter>
     </ClInclude>
     <ClInclude Include="ScrollBarMarks.h">
-      <Filter>Source\Image\Canvas</Filter>
+      <Filter>Source\Component\Widgets\ScrollPane</Filter>
     </ClInclude>
     <ClInclude Include="FillContainer.h">
       <Filter>Source\Component\Container\Fill</Filter>
@@ -406,7 +403,7 @@
       <Filter>Source\Component\Widgets\TextArea</Filter>
     </ClInclude>
     <ClInclude Include="TextMarksCanvasDraw.h">
-      <Filter>Source\Image\Canvas</Filter>
+      <Filter>Source\Component\Widgets\TextField</Filter>
     </ClInclude>
     <ClInclude Include="WindowTheme.h">
       <Filter>Source\Component\Theme</Filter>
@@ -532,7 +529,7 @@
       <Filter>Source\Component\Docking\Drag</Filter>
     </ClInclude>
     <ClInclude Include="DockFloatingWindow.h">
-      <Filter>Source\Component\Docking\Drag</Filter>
+      <Filter>Source\Component\Docking</Filter>
     </ClInclude>
     <ClInclude Include="DockGroup.h">
       <Filter>Source\Component\Docking\Tree</Filter>
@@ -571,7 +568,7 @@
       <Filter>Source\Component\Docking</Filter>
     </ClInclude>
     <ClInclude Include="DockTitleBar.h">
-      <Filter>Source\Component\Docking\Tree</Filter>
+      <Filter>Source\Component\Docking</Filter>
     </ClInclude>
     <ClInclude Include="DocumentWell.h">
       <Filter>Source\Component\Docking\Tree</Filter>
@@ -637,13 +634,13 @@
       <Filter>Source\Component\Widgets\CheckBox</Filter>
     </ClInclude>
     <ClInclude Include="JewelTheme.h">
-      <Filter>Source\Theme\Jewel</Filter>
+      <Filter>Source\Component\Theme\Jewel</Filter>
     </ClInclude>
     <ClInclude Include="JewelImageGenerator.h">
-      <Filter>Source\Theme\Jewel</Filter>
+      <Filter>Source\Component\Theme\Jewel</Filter>
     </ClInclude>
     <ClInclude Include="JewelColours.h">
-      <Filter>Source\Theme\Jewel</Filter>
+      <Filter>Source\Component\Theme\Jewel</Filter>
     </ClInclude>
     <ClInclude Include="ScrollBarImages.h">
       <Filter>Source\Component\Widgets\ScrollPane</Filter>
@@ -652,7 +649,7 @@
       <Filter>Source\Component\Widgets\NumberField</Filter>
     </ClInclude>
     <ClInclude Include="CelCanvasDraw.h">
-      <Filter>Source\Image\Canvas</Filter>
+      <Filter>Source\Component\Drawing\Draws</Filter>
     </ClInclude>
     <ClInclude Include="NodeBox.h">
       <Filter>Source\Component\Widgets\NodeEditor</Filter>
@@ -729,10 +726,10 @@
       <Filter>Source\Event\Commands</Filter>
     </ClCompile>
     <ClCompile Include="KeyGiver.cpp">
-      <Filter>Source\Event\Input</Filter>
+      <Filter>Source\Event\Commands</Filter>
     </ClCompile>
     <ClCompile Include="RevealingUndo.cpp">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Undo</Filter>
     </ClCompile>
     <ClCompile Include="EditCommands.cpp">
       <Filter>Source\Event\Commands</Filter>
@@ -759,7 +756,7 @@
       <Filter>Source\Event\Input</Filter>
     </ClCompile>
     <ClCompile Include="Insets.cpp">
-      <Filter>Source\Component\Inset</Filter>
+      <Filter>Source\Component\Container</Filter>
     </ClCompile>
     <ClCompile Include="ContainerStyle.cpp">
       <Filter>Source\Component\Container</Filter>
@@ -783,7 +780,7 @@
       <Filter>Source\Component\Widgets\Table</Filter>
     </ClCompile>
     <ClCompile Include="TreeRow.cpp">
-      <Filter>Source\Component\Widgets\Table</Filter>
+      <Filter>Source\Component\Container</Filter>
     </ClCompile>
     <ClCompile Include="Popup.cpp">
       <Filter>Source\Component\Widgets\Popup</Filter>
@@ -795,10 +792,10 @@
       <Filter>Source\Component\Widgets\Menu</Filter>
     </ClCompile>
     <ClCompile Include="RoundedBoxCanvasDraw.cpp">
-      <Filter>Source\Component\Drawing</Filter>
+      <Filter>Source\Component\Drawing\Draws</Filter>
     </ClCompile>
     <ClCompile Include="RoundedCornerCanvasDraw.cpp">
-      <Filter>Source\Component\Drawing</Filter>
+      <Filter>Source\Component\Drawing\Draws</Filter>
     </ClCompile>
     <ClCompile Include="RoundedCorners.cpp">
       <Filter>Source\Component\Drawing</Filter>
@@ -819,28 +816,28 @@
       <Filter>Source\Component\Drawing\Canvas</Filter>
     </ClCompile>
     <ClCompile Include="Clipboard.cpp">
-      <Filter>Source\Component\Window</Filter>
+      <Filter>Source\Component\Window\Clipboard</Filter>
     </ClCompile>
     <ClCompile Include="ClipboardHistory.cpp">
-      <Filter>Source\Component\Window</Filter>
+      <Filter>Source\Component\Window\Clipboard</Filter>
     </ClCompile>
     <ClCompile Include="NativeClipboard.cpp">
-      <Filter>Source\Component\Window</Filter>
+      <Filter>Source\Component\Window\Clipboard</Filter>
     </ClCompile>
     <ClCompile Include="MapsCanvasDraw.cpp">
-      <Filter>Source\Image\Canvas</Filter>
+      <Filter>Source\Component\Drawing\Draws</Filter>
     </ClCompile>
     <ClCompile Include="ImageCanvasDraw.cpp">
-      <Filter>Source\Image\Canvas</Filter>
+      <Filter>Source\Component\Drawing\Draws</Filter>
     </ClCompile>
     <ClCompile Include="ClearCanvasDraw.cpp">
-      <Filter>Source\Image\Canvas</Filter>
+      <Filter>Source\Component\Drawing\Draws</Filter>
     </ClCompile>
     <ClCompile Include="BandsCanvasDraw.cpp">
-      <Filter>Source\Image\Canvas</Filter>
+      <Filter>Source\Component\Drawing\Draws</Filter>
     </ClCompile>
     <ClCompile Include="ScrollBarMarks.cpp">
-      <Filter>Source\Image\Canvas</Filter>
+      <Filter>Source\Component\Widgets\ScrollPane</Filter>
     </ClCompile>
     <ClCompile Include="FillContainer.cpp">
       <Filter>Source\Component\Container\Fill</Filter>
@@ -888,7 +885,7 @@
       <Filter>Source\Component\Widgets\TextArea</Filter>
     </ClCompile>
     <ClCompile Include="TextMarksCanvasDraw.cpp">
-      <Filter>Source\Image\Canvas</Filter>
+      <Filter>Source\Component\Widgets\TextField</Filter>
     </ClCompile>
     <ClCompile Include="WindowTheme.cpp">
       <Filter>Source\Component\Theme</Filter>
@@ -1005,7 +1002,7 @@
       <Filter>Source\Component\Docking\Drag</Filter>
     </ClCompile>
     <ClCompile Include="DockFloatingWindow.cpp">
-      <Filter>Source\Component\Docking\Drag</Filter>
+      <Filter>Source\Component\Docking</Filter>
     </ClCompile>
     <ClCompile Include="DockGroup.cpp">
       <Filter>Source\Component\Docking\Tree</Filter>
@@ -1044,7 +1041,7 @@
       <Filter>Source\Component\Docking</Filter>
     </ClCompile>
     <ClCompile Include="DockTitleBar.cpp">
-      <Filter>Source\Component\Docking\Tree</Filter>
+      <Filter>Source\Component\Docking</Filter>
     </ClCompile>
     <ClCompile Include="DocumentWell.cpp">
       <Filter>Source\Component\Docking\Tree</Filter>
@@ -1104,10 +1101,10 @@
       <Filter>Source\Component\Widgets\CheckBox</Filter>
     </ClCompile>
     <ClCompile Include="JewelImageGenerator.cpp">
-      <Filter>Source\Theme\Jewel</Filter>
+      <Filter>Source\Component\Theme\Jewel</Filter>
     </ClCompile>
     <ClCompile Include="JewelTheme.cpp">
-      <Filter>Source\Theme\Jewel</Filter>
+      <Filter>Source\Component\Theme\Jewel</Filter>
     </ClCompile>
     <ClCompile Include="ScrollBarImages.cpp">
       <Filter>Source\Component\Widgets\ScrollPane</Filter>
@@ -1116,7 +1113,7 @@
       <Filter>Source\Component\Widgets\NumberField</Filter>
     </ClCompile>
     <ClCompile Include="CelCanvasDraw.cpp">
-      <Filter>Source\Image\Canvas</Filter>
+      <Filter>Source\Component\Drawing\Draws</Filter>
     </ClCompile>
     <ClCompile Include="NodeBox.cpp">
       <Filter>Source\Component\Widgets\NodeEditor</Filter>

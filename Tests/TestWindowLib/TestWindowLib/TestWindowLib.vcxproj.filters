@@ -14,20 +14,11 @@
     <Filter Include="Source\Component\Container">
       <UniqueIdentifier>{37b33757-0df9-4ff5-81cd-c02b27757f43}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\TestCommon">
-      <UniqueIdentifier>{477c47f5-af94-4ef5-bc50-5766f29aceae}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Component\Drawing">
       <UniqueIdentifier>{6732870f-ae3b-4640-97b9-25d5a7c76686}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Sound">
       <UniqueIdentifier>{05a48024-f3f6-480d-aad3-8a7942668af2}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Image">
-      <UniqueIdentifier>{c4aa4637-4893-4e36-bb0d-adbac8ffab0b}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source\Image\Canvas">
-      <UniqueIdentifier>{5ea2cf54-644f-497d-95e8-588e23532124}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Component\Container\Fill">
       <UniqueIdentifier>{c4ae05ae-7bee-4e18-9db8-f9d1a5546b55}</UniqueIdentifier>
@@ -131,6 +122,24 @@
     <Filter Include="Source\Component\Widgets\Dialog\Search">
       <UniqueIdentifier>{6c83a05d-1491-449c-9114-459cbce79875}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Event\Input\Component">
+      <UniqueIdentifier>{1aa90089-0e31-4fb4-832f-658dc569d9b9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Component\Widgets\Dialog\Settings">
+      <UniqueIdentifier>{f6a1cbd4-f11b-4aad-9c7a-e3e725971763}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Component\Drawing\Draws">
+      <UniqueIdentifier>{0d068e95-903d-4d73-9fbb-0deb98a05f05}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Fixtures">
+      <UniqueIdentifier>{41bbe947-9271-4ebe-8032-90c0ddbcd1c4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Undo">
+      <UniqueIdentifier>{30c4ad9f-a674-4b52-8c1a-a8866c3f9c62}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Component\Window\Clipboard">
+      <UniqueIdentifier>{947889ef-4335-4ae4-ad97-aea171643c32}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestWindowLib.cpp">
@@ -146,22 +155,22 @@
       <Filter>Source\Component\Container\Fill</Filter>
     </ClCompile>
     <ClCompile Include="TestComponentInputGamepad.cpp">
-      <Filter>Source\Event\Input</Filter>
+      <Filter>Source\Event\Input\Component</Filter>
     </ClCompile>
     <ClCompile Include="TestComponentInputWinRaw.cpp">
-      <Filter>Source\Event\Input</Filter>
+      <Filter>Source\Event\Input\Component</Filter>
     </ClCompile>
     <ClCompile Include="TestComponentInputDevices.cpp">
-      <Filter>Source\Event\Input</Filter>
+      <Filter>Source\Event\Input\Component</Filter>
     </ClCompile>
     <ClCompile Include="TestInputAction.cpp">
       <Filter>Source\Event\Input</Filter>
     </ClCompile>
     <ClCompile Include="TestKeymap.cpp">
-      <Filter>Source\Component\Widgets\Dialog</Filter>
+      <Filter>Source\Component\Widgets\Dialog\Settings</Filter>
     </ClCompile>
     <ClCompile Include="TestRevealingUndo.cpp">
-      <Filter>Source\Event</Filter>
+      <Filter>Source\Undo</Filter>
     </ClCompile>
     <ClCompile Include="TestDocking.cpp">
       <Filter>Source\Component\Docking</Filter>
@@ -173,10 +182,10 @@
       <Filter>Source\Event\Input</Filter>
     </ClCompile>
     <ClCompile Include="TestComponentInput.cpp">
-      <Filter>Source\Event\Input</Filter>
+      <Filter>Source\Event\Input\Component</Filter>
     </ClCompile>
     <ClCompile Include="InputTestComponent.cpp">
-      <Filter>Source\TestCommon</Filter>
+      <Filter>Source\Event\Input\Component</Filter>
     </ClCompile>
     <ClCompile Include="TestButton.cpp">
       <Filter>Source\Component\Widgets\Button</Filter>
@@ -278,28 +287,28 @@
       <Filter>Source\Component\Widgets\Menu</Filter>
     </ClCompile>
     <ClCompile Include="BorderCanvasDraw.cpp">
-      <Filter>Source\TestCommon</Filter>
+      <Filter>Source\Component\Drawing\Draws</Filter>
     </ClCompile>
     <ClCompile Include="BoxFillCanvasDraw.cpp">
-      <Filter>Source\TestCommon</Filter>
+      <Filter>Source\Component\Drawing\Draws</Filter>
     </ClCompile>
     <ClCompile Include="TestPartialRedraw.cpp">
       <Filter>Source\Component</Filter>
     </ClCompile>
     <ClCompile Include="TestRefWindowCanvasDraw.cpp">
-      <Filter>Source\TestCommon</Filter>
+      <Filter>Source\Component\Drawing\Draws</Filter>
     </ClCompile>
     <ClCompile Include="TickTestRefWindow.cpp">
-      <Filter>Source\TestCommon</Filter>
+      <Filter>Source\Component\Window</Filter>
     </ClCompile>
     <ClCompile Include="TestCanvas.cpp">
       <Filter>Source\Component\Drawing\Canvas</Filter>
     </ClCompile>
     <ClCompile Include="DarkForest.cpp">
-      <Filter>Source\TestCommon</Filter>
+      <Filter>Source\Fixtures</Filter>
     </ClCompile>
     <ClCompile Include="SpaceCrusade.cpp">
-      <Filter>Source\TestCommon</Filter>
+      <Filter>Source\Fixtures</Filter>
     </ClCompile>
     <ClCompile Include="TickTestCanvas.cpp">
       <Filter>Source\Component\Drawing\Canvas</Filter>
@@ -311,10 +320,10 @@
       <Filter>Source\Component\Window</Filter>
     </ClCompile>
     <ClCompile Include="TestWinGDICanvas.cpp">
-      <Filter>Source\Image\Canvas</Filter>
+      <Filter>Source\Component\Drawing\Canvas</Filter>
     </ClCompile>
     <ClCompile Include="WaitTestRefWindow.cpp">
-      <Filter>Source\TestCommon</Filter>
+      <Filter>Source\Component\Window</Filter>
     </ClCompile>
     <ClCompile Include="TestTextField.cpp">
       <Filter>Source\Component\Widgets\TextField</Filter>
@@ -323,7 +332,7 @@
       <Filter>Source\Component\Widgets\TextField</Filter>
     </ClCompile>
     <ClCompile Include="TestClipboardHistory.cpp">
-      <Filter>Source\Component\Window</Filter>
+      <Filter>Source\Component\Window\Clipboard</Filter>
     </ClCompile>
     <ClCompile Include="TestPasteHistoryDialog.cpp">
       <Filter>Source\Component\Widgets\Dialog</Filter>
@@ -388,43 +397,43 @@
       <Filter>Source\Component\Widgets\Menu</Filter>
     </ClInclude>
     <ClInclude Include="DataTestRefWindow.h">
-      <Filter>Source\TestCommon</Filter>
+      <Filter>Source\Component\Window</Filter>
     </ClInclude>
     <ClInclude Include="TestWindow.h">
-      <Filter>Source\TestCommon</Filter>
+      <Filter>Source\Component\Window</Filter>
     </ClInclude>
     <ClInclude Include="BorderCanvasDraw.h">
-      <Filter>Source\TestCommon</Filter>
+      <Filter>Source\Component\Drawing\Draws</Filter>
     </ClInclude>
     <ClInclude Include="BoxFillCanvasDraw.h">
-      <Filter>Source\TestCommon</Filter>
+      <Filter>Source\Component\Drawing\Draws</Filter>
     </ClInclude>
     <ClInclude Include="TestRefWindowCanvasDraw.h">
-      <Filter>Source\TestCommon</Filter>
+      <Filter>Source\Component\Drawing\Draws</Filter>
     </ClInclude>
     <ClInclude Include="TickTestRefWindow.h">
-      <Filter>Source\TestCommon</Filter>
+      <Filter>Source\Component\Window</Filter>
     </ClInclude>
     <ClInclude Include="DarkForest.h">
-      <Filter>Source\TestCommon</Filter>
+      <Filter>Source\Fixtures</Filter>
     </ClInclude>
     <ClInclude Include="WaitTestRefWindow.h">
-      <Filter>Source\TestCommon</Filter>
+      <Filter>Source\Component\Window</Filter>
     </ClInclude>
     <ClInclude Include="SpaceCrusade.h">
-      <Filter>Source\TestCommon</Filter>
+      <Filter>Source\Fixtures</Filter>
     </ClInclude>
     <ClInclude Include="ComponentInputTestDevices.h">
-      <Filter>Source\TestCommon</Filter>
+      <Filter>Source\Event\Input\Component</Filter>
     </ClInclude>
     <ClInclude Include="InputTestComponent.h">
-      <Filter>Source\TestCommon</Filter>
+      <Filter>Source\Event\Input\Component</Filter>
     </ClInclude>
     <ClInclude Include="TickTestCanvas.h">
       <Filter>Source\Component\Drawing\Canvas</Filter>
     </ClInclude>
     <ClInclude Include="ScriptFramesTick.h">
-      <Filter>Source\TestCommon</Filter>
+      <Filter>Source\Component\Window</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>
