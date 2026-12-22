@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B13, B17-B23, B25, B26, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B14-B16, B27 and B28 not built, B24 partly (three of its six programs left); D2 won't do (2026-12-22: it stays freestanding)
-Next: B24's three programs left, B14-B16, B27 and B28 (I asked 2026-12-22: "Build all the B items, commit as you go")
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B13, B16-B23, B25, B26, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B14, B15 and B27-B29 not built, B24 partly (three of its six programs left); D2 won't do (2026-12-22: it stays freestanding)
+Next: B24's three programs left, B14, B15 and B27-B29 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -667,7 +667,7 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            declared in this scope").
         c. templates.md's sentence rewritten.
         d. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
-  16. Not built (added 2026-12-20; I asked: "Add it to the compliance plan", found checking exceptions.md's long
+  16. Built 2026-12-22 (I asked: "Build all the B items, commit as you go"; added 2026-12-20; I asked: "Add it to the compliance plan", found checking exceptions.md's long
       paragraphs): a pointer or reference to a function declared noexcept (or throw(...) narrower than the
       function's) and given a function that allows more is refused in some places only ([except.spec] p5):
         - refused: a global pointer initialised so ([`CCPPGlobals`] calls CCPPExceptions::CheckPointerExceptions)
@@ -685,6 +685,20 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         c. exceptions.md's two paragraphs: the difference taken out of "Where the compiler differs".
         d. Checks: the whole TestCppCompilerLib, the 65 suites (look first for a pointer to a member function
            declared noexcept in the libraries), the IDE's checker over the solutions.
+      Built: CCPPExceptions::CheckGivenExceptions is the one check, given the function suffix of the pointer's
+      declarator, its type and the value; CheckPointerExceptions (a variable, now called for a local by the IR
+      front end too), CheckArgumentExceptions (CCPP65TypeChecker::Call: every argument, and a default argument
+      where a call uses it), CheckReturnedExceptions (CCPPCheck::CheckReturn; ReturnedFunctionSuffix finds the
+      returned pointer's suffix, a trailing return type's too) and CheckFieldExceptions (a constructor's member
+      initialiser, CCPPFunctionDeclarer::CheckMemberInitialisers, and the member's own default one where the IR
+      front end makes the member) all ask it.  ValueAllowsOnly learnt &Class::F for a pointer to a member function,
+      which did the assignment p = &S::m as well.  Found past the plan's list and built: {f}, a constructor's
+      argument, a default argument, a member initialiser, a default member initialiser, a trailing return type, a
+      throw(...) list.  Not checked: a call through a pointer to a function, whose type doesn't carry its
+      parameters' specifications.  The IDE's check misses the default member initialiser alone: it checks no
+      default member initialiser (item 29).  Cases: seventeen refused and PointerSpecificationGiven,
+      PointerDynamicSpecificationGiven, each probed against clang 18 (g++ takes them all), in
+      TestCPPConformanceCases.h's exceptions group.
   17. Built 2026-12-22 (added 2026-12-20; I asked: "Add it to the compliance plan", found checking
       objects.md's long paragraphs): wrong code.  Two units that each have a class of the same name in their unnamed
       namespace share one vtable and one type info, though C++14 makes them two types ([basic.link] p4):
@@ -979,6 +993,19 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            with typename still taken; a name the primary declares as a value and the specialisation as a type.
         c. templates.md's item under "It refuses these" taken out; the whole TestCppCompilerLib, the 65 suites, the
            IDE's checker over the solutions.
+  29. Not built (added 2026-12-22, the user's standing rule; found building B16): the IDE's check
+      ([`CCPPCheck`]) doesn't check a default member initialiser.  A build does, where a constructor makes the
+      member (the IR front end), so nothing wrong is compiled; the check of a file as it is written says nothing:
+          struct S { int* p = 1.5; };                     // the build: "Only 0 or nullptr becomes a pointer
+          int main() { S s; return 0; }                   //   without a cast"; the check: no errors
+      With a constructor written in the class (S() { }) it is the same (tried).
+        a. CCPPCheck checks each default member initialiser of a class it completes (CheckClasses) once, as its
+           type's initialiser in a member function of the class (this and the other members can be named), not
+           once for each constructor.
+        b. Cases: the program above and PointerDefaultMemberInitialiserLooserRefused leave the checked list; a
+           default initialiser that names another member and a member function still taken.
+        c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions (it will
+           look at every default member initialiser of the libraries for the first time).
 
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln

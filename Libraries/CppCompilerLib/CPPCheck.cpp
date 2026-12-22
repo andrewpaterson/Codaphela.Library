@@ -580,6 +580,7 @@ void CCPPCheck::CheckNode(CCPPSyntax* pcNode)
 		if (psValue && mpcBinder->FunctionNameFor(pcValue, psValue))
 		{
 			mpcTypeChecker->ValueFor(pcValue, psValue, false);
+			mpcUnit->GetExceptions()->CheckReturnedExceptions(mpcContext->GetFunction(), (CCPPSyntaxReturnStatement*)pcNode);
 			return;
 		}
 
@@ -1280,6 +1281,11 @@ bool CCPPCheck::CheckReturn(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement*
 		psValue = mpcTypeChecker->TypeOf(pcReturn->mpcValue);
 		mpcDiagnostics->EndQuiet();
 		return !psValue || psValue->IsVoid() || mpcDiagnostics->ReportOnce(pcReturn, "A void function returns no value");
+	}
+	if (!mpcUnit->GetExceptions()->CheckReturnedExceptions(pcFunction, pcReturn))
+	{
+		//[except.spec] 5
+		return false;
 	}
 	if (!psReturn->IsClass() || !mpcUnit->GetClasses()->CompleteClass(psReturn->pcClass, pcReturn))
 	{

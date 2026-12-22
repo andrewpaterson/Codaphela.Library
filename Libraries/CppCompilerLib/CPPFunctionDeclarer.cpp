@@ -1281,6 +1281,12 @@ bool CCPPFunctionDeclarer::CheckMemberInitialisers(CCPPFunction* pcFunction)
 				return mpcDiagnostics->Error(pcMember, "The member or base is named twice in the member initialisers");
 			}
 		}
+		psField = pcNamed ? NULL : pcClass->FindField(lliName, &iOffset);
+		if (psField && !mpcUnit->GetExceptions()->CheckFieldExceptions(psField, pcMember->mpcInitializer, false))
+		{
+			//A member that is a pointer to a function declared noexcept, given one that isn't.  [except.spec] 5
+			return false;
+		}
 	}
 	if (bDelegating || pcClass->mbUnion)
 	{

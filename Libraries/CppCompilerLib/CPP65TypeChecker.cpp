@@ -2318,6 +2318,11 @@ SCPP65Type* CCPP65TypeChecker::Call(CCPPFunction* pcFunction, CArraySyntax* papc
 	{
 		return NULL;
 	}
+	if (!mpcUnit->GetExceptions()->CheckArgumentExceptions(pcFunction, papcArguments))
+	{
+		//A parameter that is a pointer to a function declared noexcept, given one that isn't.  [except.spec] 5
+		return NULL;
+	}
 	if (!mpcUnit->GetFunctionDeclarer()->CheckAbstractSignature(pcFunction, pcNode))
 	{
 		return NULL;

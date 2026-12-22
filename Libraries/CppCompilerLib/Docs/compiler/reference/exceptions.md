@@ -477,7 +477,14 @@ for an exception after a call ([Exception Unwinding](unwinding.md#the-carry-flag
 
 <!-- tests RedeclaredDifferentRefused OverrideLooserRefused PointerLooserRefused
 PointerAssignedLooserRefused ImplicitDestructorLooserRefused
-TestCPPExceptionsSpecificationsAgree -->
+TestCPPExceptionsSpecificationsAgree PointerToPointerSpecification PointerLocalLooserRefused
+PointerLocalBracedLooserRefused PointerLocalFromPointerLooserRefused ReferenceLocalLooserRefused
+MemberPointerLooserRefused MemberPointerLocalLooserRefused MemberPointerAssignedLooserRefused
+PointerArgumentLooserRefused PointerConstructorArgumentLooserRefused
+MemberPointerArgumentLooserRefused PointerDefaultArgumentLooserRefused
+PointerReturnedLooserRefused ReferenceReturnedLooserRefused PointerTrailingReturnLooserRefused
+PointerMemberInitialiserLooserRefused PointerDefaultMemberInitialiserLooserRefused
+PointerDynamicLooserRefused PointerSpecificationGiven PointerDynamicSpecificationGiven -->
 
 When one declaration of a function has a specification that doesn't allow everything, every
 declaration of it, the definition too, must have one that agrees ([except.spec] p3, p4):
@@ -497,13 +504,37 @@ override without `noexcept` of a `noexcept` function, or with `throw(int, double
 when a member lets it throw and the base's virtual destructor is `noexcept`
 `#!case ImplicitDestructorLooserRefused`.
 
-A pointer to a function declared with a specification may be given only a function, or a pointer,
-that allows no more (`#!case PointerLooserRefused`, `#!case PointerAssignedLooserRefused`).  The
-other way round is allowed `#!case PointerToPointerSpecification`.  The compiler checks this where
-a pointer or reference to a function at namespace scope is initialised, and where a pointer to a
-function is assigned to.  It doesn't check it for pointers to member functions, nor, when it
-compiles, for a local pointer's or reference's initialiser: only the IDE's check, [`CCPPCheck`],
-checks that one ([Where the compiler differs](#where-the-compiler-differs)).
+A pointer or a reference to a function, or a pointer to a member function, declared with a
+specification may be given only a function, or a pointer, that allows no more
+(`#!case PointerLooserRefused`, `#!case PointerAssignedLooserRefused`).  The other way round is
+allowed `#!case PointerToPointerSpecification`.  The rule holds wherever one is given its value
+([except.spec] p5), and [`CCPPExceptions::CheckGivenExceptions`] refuses each:
+
+- a variable's initialiser, at namespace scope or in a function, written `= f`, `(f)` or `{f}`
+  (`#!case PointerLocalLooserRefused`, `#!case PointerLocalBracedLooserRefused`,
+  `#!case ReferenceLocalLooserRefused`), and one given a looser pointer
+  `#!case PointerLocalFromPointerLooserRefused`;
+- a pointer to a member function, initialised or assigned (`#!case MemberPointerLooserRefused`,
+  `#!case MemberPointerLocalLooserRefused`, `#!case MemberPointerAssignedLooserRefused`);
+- an argument for a parameter, a constructor's too, and a default argument where a call uses it
+  (`#!case PointerArgumentLooserRefused`, `#!case PointerConstructorArgumentLooserRefused`,
+  `#!case MemberPointerArgumentLooserRefused`, `#!case PointerDefaultArgumentLooserRefused`);
+- a returned value, the return type written about the function's declarator or trailing it
+  (`#!case PointerReturnedLooserRefused`, `#!case ReferenceReturnedLooserRefused`,
+  `#!case PointerTrailingReturnLooserRefused`);
+- a member's value, from a constructor's member initialiser or the member's own default one
+  (`#!case PointerMemberInitialiserLooserRefused`,
+  `#!case PointerDefaultMemberInitialiserLooserRefused`).
+
+A `throw(...)` list is compared the same way `#!case PointerDynamicLooserRefused`.  Each form given
+a function that allows no more is taken (`#!case PointerSpecificationGiven`,
+`#!case PointerDynamicSpecificationGiven`); an overloaded name is the overload of the pointer's
+type, so its specification is the one compared.  The specification is read where the pointer is
+declared, as it isn't part of the type: a default argument is looked at where a call uses it, and
+a call through a pointer to a function isn't, as the pointer's type doesn't say what its
+parameters allow.  g++ 13 with `-std=c++14` takes every form; clang 18 refuses every one (tried).
+The IDE's check, [`CCPPCheck`], misses the member's own default initialiser, as it doesn't check
+default member initialisers: a build refuses it.
 
 ### Implicit specifications
 
@@ -671,10 +702,6 @@ The compiler accepts these, which C++14 refuses:
   `constexpr`, even when the function is called ([except.spec] p1).
 - An exception specification in a `typedef` ([except.spec] p2; C++17 allows it), and an incomplete
   class in a `throw(...)` list.
-- A pointer to a member function declared `noexcept` and given a function that isn't, and a local
-  pointer or reference to a function initialised so: only the IDE's check, [`CCPPCheck`], refuses
-  the local one ([except.spec] p5).  g++ 13 with `-std=c++14` takes all of them, a global too;
-  clang 18 refuses them all (tried).
 - Microsoft's `throw(...)`, which allows anything, as `noexcept(false)` does.
 
 It differs in what these do:

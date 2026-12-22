@@ -423,6 +423,7 @@ bool CCPP65IRFrontEnd::Declaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, C
 	size							ui;
 	size							uiTemporaries;
 	bool							bResult;
+	bool							bChecked;
 
 	if (pcDeclaration->mpcSpecifiers && (pcDeclaration->mpcSpecifiers->muiFlags & CPPDS_TYPEDEF))
 	{
@@ -444,6 +445,14 @@ bool CCPP65IRFrontEnd::Declaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, C
 		if ((pcVariable->meStorage != CPPVS_Global) && !mpcUnit->GetTypeChecker()->CheckDeclared(pcVariable->mpsType, pcInit, pcInit->mpcInitializer))
 		{
 			//(An extern declaration in a function only names a global.)
+			return false;
+		}
+		mpcDiagnostics->BeginLoud();
+		bChecked = mpcUnit->GetExceptions()->CheckPointerExceptions(pcInit);
+		mpcDiagnostics->EndLoud();
+		if (!bChecked)
+		{
+			//void (*p)() noexcept = f; with an f that may throw.  [except.spec] 5
 			return false;
 		}
 		if ((pcVariable->meStorage == CPPVS_Static) && pcVariable->mbGuarded)

@@ -725,43 +725,41 @@ bool CCPPExceptions::PointerExceptions(CCPPSyntax* pcCallee, CCPPExceptionSpec* 
 //////////////////////////////////////////////////////////////////////////
 bool CCPPExceptions::CheckPointerExceptions(CCPPSyntaxInitDeclarator* pcInit)
 {
-	CCPPSyntaxExceptionSpecification*	pcSpecification;
-	CCPPSyntaxSimpleDeclaration*		pcDeclaration;
-	CCPPSyntax*							pcValue;
-	CArraySyntax*						papcElements;
-	CCPPExceptionSpec					cPointer;
-	SCPP65Type*							psType;
-	bool								bAllowed;
+	CCPPSyntaxFunctionSuffix*		pcPointed;
+	CCPPSyntaxSimpleDeclaration*	pcDeclaration;
+	SCPP65Type*						psType;
 
-	pcSpecification = WrittenSpecification(PointedFunctionSuffix(pcInit->mpcDeclarator));
-	pcValue = pcInit->mpcInitializer;
-	if (!pcSpecification || !pcValue || !pcInit->mpcParent || (pcInit->mpcParent->GetKind() != CPPS_SimpleDeclaration))
+	pcPointed = PointedFunctionSuffix(pcInit->mpcDeclarator);
+	if (!WrittenSpecification(pcPointed) || !pcInit->mpcInitializer || !pcInit->mpcParent || (pcInit->mpcParent->GetKind() != CPPS_SimpleDeclaration))
 	{
 		return true;
 	}
-	if ((pcValue->GetKind() == CPPS_ParenthesisedInitializer) || (pcValue->GetKind() == CPPS_InitializerList))
-	{
-		papcElements = mpcUnit->GetInstantiator()->ListElements(pcValue);
-		if (!papcElements || (papcElements->NumElements() != 1))
-		{
-			return true;
-		}
-		pcValue = papcElements->GetPtr(0);
-	}
 	pcDeclaration = (CCPPSyntaxSimpleDeclaration*)pcInit->mpcParent;
-
-	cPointer.Init();
-	WrittenExceptions(pcSpecification, &cPointer);
 	mpcDiagnostics->BeginSilent();
 	psType = mpcDeclarators->GetType(pcDeclaration->mpcSpecifiers, pcInit->mpcDeclarator, pcInit, pcInit->mpcInitializer);
-	bAllowed = !psType || ValueAllowsOnly(pcValue, psType, &cPointer);
 	mpcDiagnostics->EndSilent();
-	cPointer.Kill();
-	if (!bAllowed)
+	return CheckGivenExceptions(pcPointed, psType, pcInit->mpcInitializer, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A member that is a pointer or reference to a function declared with an
+// exception specification and the value its initialiser gives it, a
+// constructor's member initialiser or the member's own default one: as
+// CheckPointerExceptions.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPExceptions::CheckFieldExceptions(SCPPField* psField, CCPPSyntax* pcInitialiser, bool bLoud)
+{
+	CCPPSyntaxDeclarator*	pcDeclarator;
+
+	pcDeclarator = psField->pcSymbol ? DeclaratorOfDeclaration(psField->pcSymbol->mpcDeclaration) : NULL;
+	if (!pcDeclarator)
 	{
-		return mpcDiagnostics->Error(pcInit, "The pointer is declared to allow fewer exceptions than the function it is given");
+		return true;
 	}
-	return true;
+	return CheckGivenExceptions(PointedFunctionSuffix(pcDeclarator), psField->psType, pcInitialiser, bLoud);
 }
 
 
@@ -797,16 +795,128 @@ bool CCPPExceptions::CheckAssignedExceptions(CCPPSyntaxBinaryExpression* pcAssig
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a value given to a pointer (or a reference) to a function of
-// the type psPointer allows only the exceptions pcPointer does: the
-// function it names, or the pointer it names.  True for any other value.
+// A value given to a pointer or a reference to a function, or a pointer
+// to a member function, of psType, whose declarator's function suffix is
+// pcPointed: if that has an exception specification, the value allows no
+// more than it does.  An error at the value (and false) if not, said
+// aloud for bLoud, where the IR front end asks, which works quietly.  The
+// value is an expression or an initialiser of one, (f) or {f}.  It is for
+// every initialisation: an argument for a parameter, a returned value.
+// [except.spec] 5
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPExceptions::CheckGivenExceptions(CCPPSyntaxFunctionSuffix* pcPointed, SCPP65Type* psType, CCPPSyntax* pcValue, bool bLoud)
+{
+	CCPPSyntaxExceptionSpecification*	pcSpecification;
+	CArraySyntax*						papcElements;
+	CCPPExceptionSpec					cPointer;
+	bool								bAllowed;
+
+	pcSpecification = WrittenSpecification(pcPointed);
+	if (!pcSpecification || !psType || !pcValue)
+	{
+		return true;
+	}
+	if ((pcValue->GetKind() == CPPS_ParenthesisedInitializer) || (pcValue->GetKind() == CPPS_InitializerList))
+	{
+		papcElements = mpcUnit->GetInstantiator()->ListElements(pcValue);
+		if (!papcElements || (papcElements->NumElements() != 1))
+		{
+			return true;
+		}
+		pcValue = papcElements->GetPtr(0);
+	}
+	cPointer.Init();
+	WrittenExceptions(pcSpecification, &cPointer);
+	mpcDiagnostics->BeginSilent();
+	bAllowed = ValueAllowsOnly(pcValue, psType, &cPointer);
+	mpcDiagnostics->EndSilent();
+	cPointer.Kill();
+	if (!bAllowed)
+	{
+		if (bLoud)
+		{
+			return mpcDiagnostics->ReportOnce(pcValue, "The pointer is declared to allow fewer exceptions than the function it is given");
+		}
+		return mpcDiagnostics->Error(pcValue, "The pointer is declared to allow fewer exceptions than the function it is given");
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// F(f): each argument given to a parameter that is a pointer or reference
+// to a function declared with an exception specification, as
+// CheckGivenExceptions; a parameter given none is given its default
+// argument, so that is looked at where a call uses it.  The parameters are
+// read where the function is declared; a function whose declaration's
+// parameters aren't its own one for one (a template's instance of a pack)
+// isn't looked at.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPExceptions::CheckArgumentExceptions(CCPPFunction* pcFunction, CArraySyntax* papcArguments)
+{
+	CCPPSyntaxFunctionSuffix*	pcSuffix;
+	CCPPSyntaxParameter*		pcParameter;
+	CCPPSyntax*					pcValue;
+	size						uiArguments;
+	size						i;
+	bool						bResult;
+
+	pcSuffix = pcFunction->mpcDeclarator ? pcFunction->mpcDeclarator->GetFunctionSuffix() : NULL;
+	if (!pcSuffix || (pcSuffix->macpParameters.NumElements() != pcFunction->mapsParameters.NumElements()))
+	{
+		return true;
+	}
+	uiArguments = papcArguments ? papcArguments->NumElements() : 0;
+	bResult = true;
+	for (i = 0; i < pcSuffix->macpParameters.NumElements(); i++)
+	{
+		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
+		pcValue = (i < uiArguments) ? papcArguments->GetPtr(i) : ((i < pcFunction->mapcDefaults.NumElements()) ? pcFunction->mapcDefaults.GetPtr(i) : NULL);
+		if ((pcParameter->GetKind() == CPPS_Parameter) && pcParameter->mpcDeclarator && pcValue)
+		{
+			bResult &= CheckGivenExceptions(PointedFunctionSuffix(pcParameter->mpcDeclarator), pcFunction->mapsParameters.GetPtr(i), pcValue, false);
+		}
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// return f; in a function that returns a pointer or reference to a
+// function declared with an exception specification, void (*Give())()
+// noexcept: as CheckGivenExceptions.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPExceptions::CheckReturnedExceptions(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement* pcReturn)
+{
+	if (!pcFunction->mpcDeclarator || !pcReturn->mpcValue || !pcFunction->mpsReturn)
+	{
+		return true;
+	}
+	return CheckGivenExceptions(ReturnedFunctionSuffix(pcFunction->mpcDeclarator), pcFunction->mpsReturn, pcReturn->mpcValue, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a value given to a pointer (or a reference) to a function, or a
+// pointer to a member function, of the type psPointer allows only the
+// exceptions pcPointer does: the function it names, or the pointer it
+// names.  True for any other value.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPExceptions::ValueAllowsOnly(CCPPSyntax* pcValue, SCPP65Type* psPointer, CCPPExceptionSpec* pcPointer)
 {
 	CCPPSyntaxIdExpression*	pcName;
 	CCPPFunction*			pcFunction;
+	CCPPClass*				pcClass;
+	CCPPClass*				pcFoundClass;
 	CCPPExceptionSpec		cValue;
+	int64					lliName;
 	bool					bOverloaded;
 	bool					bAllowed;
 
@@ -818,6 +928,15 @@ bool CCPPExceptions::ValueAllowsOnly(CCPPSyntax* pcValue, SCPP65Type* psPointer,
 	if (pcName)
 	{
 		pcFunction = mpcBinder->FindAddressedFunction(pcName->mpcName, pcName->mpcName->mpcSymbol->mlliName, psPointer->psBase, pcName, &bOverloaded);
+		return !pcFunction || AllowsOnlyWhat(ExceptionsOf(pcFunction), pcPointer);
+	}
+	pcName = mpcBinder->MemberFunctionNameFor(pcValue, psPointer);
+	if (pcName)
+	{
+		//&Class::F for a pointer to a member function.
+		pcClass = mpcUnit->GetNames()->NameQualifierClass(pcName->mpcName, pcName);
+		lliName = mpcUnit->GetFunctionName(pcName->mpcName->GetLast());
+		pcFunction = (pcClass && (lliName != -1) && mpcUnit->GetClasses()->CompleteClass(pcClass, pcName)) ? mpcBinder->FindMemberFunction(pcClass, lliName, psPointer->psBase, &pcFoundClass, &bOverloaded) : NULL;
 		return !pcFunction || AllowsOnlyWhat(ExceptionsOf(pcFunction), pcPointer);
 	}
 	cValue.Init();
@@ -1657,6 +1776,47 @@ bool CCPPExceptions::WriteThrownDestroyers(void)
 	}
 	CCPPUnitData::KillRoutines(&masThrownDestroyers);
 	return bWritten;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function suffix of the function that the pointer or reference a
+// function's declarator returns is to: void (*Give())() noexcept's
+// "() noexcept", the suffix about the declarator that has the function's
+// own.  A return type that trails, auto Give() -> void (*)() noexcept, has
+// it in its own declarator, which has no name: the innermost suffix about
+// a declarator.  NULL for a function that returns anything else.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxFunctionSuffix* CCPPExceptions::ReturnedFunctionSuffix(CCPPSyntaxDeclarator* pcDeclarator)
+{
+	CCPPSyntaxFunctionSuffix*	pcOwn;
+	CCPPSyntaxFunctionSuffix*	pcTrailing;
+	CCPPSyntaxDeclarator*		pcNested;
+
+	pcOwn = pcDeclarator->GetFunctionSuffix();
+	if (pcOwn && pcOwn->mpcTrailingReturn)
+	{
+		pcTrailing = NULL;
+		for (pcNested = pcOwn->mpcTrailingReturn->mpcDeclarator; pcNested; pcNested = pcNested->mpcNested)
+		{
+			if (pcNested->mpcNested && (pcNested->macpSuffixes.NumElements() > 0) && (pcNested->macpSuffixes.GetPtr(0)->GetKind() == CPPS_FunctionSuffix))
+			{
+				pcTrailing = (CCPPSyntaxFunctionSuffix*)pcNested->macpSuffixes.GetPtr(0);
+			}
+		}
+		return pcTrailing;
+	}
+	for (; pcOwn && pcDeclarator && pcDeclarator->mpcNested; pcDeclarator = pcDeclarator->mpcNested)
+	{
+		pcNested = pcDeclarator->mpcNested;
+		if ((pcNested->macpSuffixes.NumElements() > 0) && (pcNested->macpSuffixes.GetPtr(0) == pcOwn) && (pcDeclarator->macpSuffixes.NumElements() > 0) && (pcDeclarator->macpSuffixes.GetPtr(0)->GetKind() == CPPS_FunctionSuffix))
+		{
+			return (CCPPSyntaxFunctionSuffix*)pcDeclarator->macpSuffixes.GetPtr(0);
+		}
+	}
+	return NULL;
 }
 
 

@@ -474,6 +474,11 @@ bool CCPP65IRFrontEnd::ConstructorStart(CCPPSyntaxFunctionDefinition* pcFunction
 			sPlace.psBitField = psField->IsBitField() ? psField : NULL;
 			uiAt = mcCleanups.NumEntries();
 			uiTemporaries = mcCleanups.NumTemporaries();
+			if (!mpcUnit->GetExceptions()->CheckFieldExceptions(psField, pcInitialiser, true))
+			{
+				//void (*p)() noexcept = f; as a member, with an f that may throw.  [except.spec] 5
+				return false;
+			}
 			if (!Construct(&sPlace, NULL, pcInitialiser) || !MemberInitialised(uiAt, uiTemporaries, sPlace.sAddress, psField->psType, NULL))
 			{
 				return false;

@@ -35,6 +35,7 @@ class CCPP65Types;
 class CCPPConstantFolder;
 class CCPPClass;
 struct SCPP65Type;
+struct SCPPField;
 
 
 //Exception specifications for the unit (CCPPUnit::GetExceptions): what a function is declared to throw (noexcept and
@@ -76,6 +77,10 @@ public:
 	bool					PointerExceptions(CCPPSyntax* pcCallee, CCPPExceptionSpec* pcDest);
 	bool					CheckPointerExceptions(CCPPSyntaxInitDeclarator* pcInit);
 	bool					CheckAssignedExceptions(CCPPSyntaxBinaryExpression* pcAssignment);
+	bool					CheckArgumentExceptions(CCPPFunction* pcFunction, CArraySyntax* papcArguments);
+	bool					CheckReturnedExceptions(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement* pcReturn);
+	bool					CheckFieldExceptions(SCPPField* psField, CCPPSyntax* pcInitialiser, bool bLoud);
+	bool					CheckGivenExceptions(CCPPSyntaxFunctionSuffix* pcPointed, SCPP65Type* psType, CCPPSyntax* pcValue, bool bLoud);
 	bool					ValueAllowsOnly(CCPPSyntax* pcValue, SCPP65Type* psPointer, CCPPExceptionSpec* pcPointer);
 	bool					ConstructionMayThrow(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode, bool bTemporary);
 	bool					ArgumentMayThrow(CCPPSyntax* pcArgument, SCPP65Type* psParameter);
@@ -100,6 +105,7 @@ public:
 	bool					WriteThrownDestroyers(void);
 
 	CCPPSyntaxFunctionSuffix*	PointedFunctionSuffix(CCPPSyntaxDeclarator* pcDeclarator);
+	CCPPSyntaxFunctionSuffix*	ReturnedFunctionSuffix(CCPPSyntaxDeclarator* pcDeclarator);
 };
 
 
