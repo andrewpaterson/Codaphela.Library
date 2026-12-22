@@ -1796,7 +1796,7 @@ bool CCPP65IRFrontEnd::ArrayValue(CCPPSyntax* pcArray, SCPP65IRValue* psPointer,
 		break;
 	case CPPS_IdExpression:
 		pcSymbol = ((CCPPSyntaxIdExpression*)pcArray)->mpcName->mpcSymbol;
-		bPlace = pcSymbol && ((pcSymbol->meKind == CPPSK_Variable) || (pcSymbol->meKind == CPPSK_Field) || (pcSymbol->meKind == CPPSK_Parameter)) &&
+		bPlace = pcSymbol && IsCPPVariableKind(pcSymbol->meKind) &&
 				 !mpcUnit->GetStrings()->IsFunctionName((CCPPSyntaxIdExpression*)pcArray);
 		break;
 	default:
