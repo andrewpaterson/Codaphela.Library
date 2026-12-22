@@ -422,11 +422,6 @@ have labels, functions and tables of their own, however deep they are nested
 (`#!case ClassNestedInLocalClasses`), and one inside an unnamed class of a class template's instance
 (`#!case ClassNestedInUnnamedClassOfTemplate`).
 
-A named class inside a class without a name is labelled as if it weren't nested, which is wrong
-code, not fixed yet.  In `struct { struct Inner { virtual int F() { return 1; } } i; } a;` and a
-second such `b` whose `Inner::F` returns 2, the two classes `Inner` have the same labels, so they
-share their functions and tables, and `b.i.F()` returns 1 on both processors.
-
 ## Templates
 
 <!-- tests TestCPPNamesTemplates TempArgFunctionByLabel TempArgFunctionOverloadByLabel TempArgFunctionAndAddressSame -->
@@ -648,8 +643,7 @@ it however many units name it:
   (`#!case DclLinkageCBesideCppOverload`).
 - The unit's own scopes (an unnamed namespace, an unnamed class and a closure) are `_Unnamed` and
   a number, a name no program can declare ([Unnamed namespaces](#unnamed-namespaces),
-  [Closures](#closures)).  A named class inside an unnamed class doesn't have it yet
-  ([Nested and local classes](#nested-and-local-classes)).
+  [Closures](#closures)).
 - A function given as a template argument is its whole label, so two functions of one name in
   different namespaces, or two overloads, make two instances; a function and its address make one,
   as C++14 has them ([Templates](#templates)).
