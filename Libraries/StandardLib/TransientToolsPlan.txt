@@ -1,5 +1,5 @@
-Status: in progress 2026-12-21 — steps 1 to 7 built, as the user asked (2026-12-21); 8 and 9 not started
-Next: step 8, the sweep, when the user asks for it
+Status: in progress 2026-12-22 — steps 1 to 8 built (1 to 7 on 2026-12-21, as the user asked; the sweep passed that night); 9 not started
+Next: step 9, the pages, when the user asks for it
 
 Transient tools: marking the survey's group 1 transient
 =======================================================
@@ -104,6 +104,8 @@ Steps
   8. The sweep.
      8.1. Every native suite, and the IDE's checks.
      8.2. The programs built Release x64, and the HCP65C816 programs built with hcp65build.  No 65 suites.
+     Built 2026-12-22: the sweep ran on another machine the night of 2026-12-21, over steps 1 to 7 pushed, and passed
+     (the user).
   9. The pages.
      9.1. objects.md says which tools are transient; fonts.md, images.md and scenes.md say it of their own.
      9.2. The survey notes what was built; the plan is closed and deleted.
