@@ -499,17 +499,70 @@ bool CCPPEnums::GivenEnumeratorValue(CCPPSyntaxEnumSpecifier* pcEnum, size uiEnu
 //////////////////////////////////////////////////////////////////////////
 //
 // The value pcEnumerator (of pcEnum) is given, folded, and checked against
-// the enum's fixed type.
+// the enum's fixed type.  A member enum of a class template that is
+// defined outside it (template<class U> enum A<U>::E : int { e = sizeof(U) })
+// names its own declaration's parameters, so the instance's arguments are
+// bound to those for the fold (CCPPInstantiator::RenameBindings).
+// [temp.mem.enum] 1
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPEnums::FoldEnumeratorValue(CCPPSyntaxEnumSpecifier* pcEnum, CCPPSyntaxEnumerator* pcEnumerator, int64* plliValue)
 {
-	if (!mpcUnit->GetFolder()->Constant(pcEnumerator->mpcValue, plliValue))
+	CCPPSyntaxTemplateDeclaration*	pcOutside;
+	CCPPClass*						pcClass;
+	bool							bFolded;
+
+	pcOutside = OutsideDeclaration(pcEnum);
+	pcClass = NULL;
+	if (pcOutside && pcEnum->mpcSymbol)
+	{
+		InstanceOf(pcEnum->mpcSymbol, &pcClass);
+	}
+	if (pcClass && pcClass->mpcBindings)
+	{
+		mpcUnit->GetContext()->EnterBindings(mpcUnit->GetInstantiator()->RenameBindings(pcClass, pcOutside));
+	}
+	bFolded = mpcUnit->GetFolder()->Constant(pcEnumerator->mpcValue, plliValue);
+	if (pcClass && pcClass->mpcBindings)
+	{
+		mpcUnit->GetContext()->LeaveBindings();
+	}
+	if (!bFolded)
 	{
 		return false;
 	}
 	CheckEnumeratorFits(pcEnum, pcEnumerator, *plliValue);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The template declaration that defines pcEnum outside its class template
+// (its name is qualified: enum A<U>::E), or NULL for an enum defined in
+// its class or in no template.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxTemplateDeclaration* CCPPEnums::OutsideDeclaration(CCPPSyntaxEnumSpecifier* pcEnum)
+{
+	CCPPSyntax*	pcNode;
+
+	if (!pcEnum->mpcName || pcEnum->mpcName->IsSimple())
+	{
+		return NULL;
+	}
+	for (pcNode = pcEnum->mpcParent; pcNode; pcNode = pcNode->mpcParent)
+	{
+		if (pcNode->GetKind() == CPPS_TemplateDeclaration)
+		{
+			return (((CCPPSyntaxTemplateDeclaration*)pcNode)->macpParameters.NumElements() > 0) ? (CCPPSyntaxTemplateDeclaration*)pcNode : NULL;
+		}
+		if ((pcNode->GetKind() != CPPS_DeclSpecifiers) && (pcNode->GetKind() != CPPS_SimpleDeclaration))
+		{
+			return NULL;
+		}
+	}
+	return NULL;
 }
 
 

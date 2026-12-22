@@ -508,10 +508,12 @@ CCPPSyntaxTypeSpecifier* CCPPParser::ParseEnumSpecifier(CCPPSyntax* pcParent)
 	CCPPSymbol*							pcSymbol;
 	CCPPSymbol*							pcEnumeratorSymbol;
 	CCPPScope*							pcDeclarationScope;
+	CCPPScope*							pcQualifier;
 	SCPPParserState						sOutside;
 	int64								lliName;
 
 	//enum [class] name [: type] { enumerators }  [dcl.enum]
+	pcQualifier = NULL;
 	pcEnum = mpcMemory->Create<CCPPSyntaxEnumSpecifier>(pcParent);
 	pcEnum->miFirstToken = CurrentToken();
 	Expect(CT_enum);
@@ -526,7 +528,7 @@ CCPPSyntaxTypeSpecifier* CCPPParser::ParseEnumSpecifier(CCPPSyntax* pcParent)
 	if (IsIdentifier() || Is(CT_ScopeResolution))
 	{
 		meNameLookup = CPPL_Type;
-		pcEnum->mpcName = ParseName(pcEnum, true, NULL);
+		pcEnum->mpcName = ParseName(pcEnum, true, &pcQualifier);
 		if (!pcEnum->mpcName)
 		{
 			return NULL;
@@ -591,12 +593,44 @@ CCPPSyntaxTypeSpecifier* CCPPParser::ParseEnumSpecifier(CCPPSyntax* pcParent)
 	if (lliName != -1)
 	{
 		pcSymbol = pcDeclarationScope->FindHere(lliName);
+		if (pcSymbol && (pcSymbol->meKind == CPPSK_Enum) && pcSymbol->mpcMembers && (miTentative == 0) && !IsSkimming(pcEnum->miFirstToken))
+		{
+			//[basic.def.odr] 1
+			ErrorAt(pcComponent->miName, "The enum is defined twice");
+		}
 		pcSymbol = ReuseOrDeclare((pcSymbol && (pcSymbol->meKind == CPPSK_Enum)) ? pcSymbol : NULL, lliName, pcComponent->miName, CPPSK_Enum, pcEnum, pcDeclarationScope);
 		CheckEnumRedeclaration(pcSymbol, pcEnum);
 	}
 	else if (pcEnum->mpcName)
 	{
 		pcSymbol = pcEnum->mpcName->mpcSymbol;
+		if (pcQualifier)
+		{
+			//enum A::E : int { e1 }; defines the enumeration that A, a class or a namespace, declared: an unscoped
+			//one's enumerators are A's names, as if it were defined there.  It is one A declared, defined once, as
+			//it was declared.  [dcl.enum] 2, 5, 10
+			pcDeclarationScope = pcQualifier;
+			if ((miTentative == 0) && !IsSkimming(pcEnum->miFirstToken))
+			{
+				if ((mpcScope->meKind == CPPSC_Template) && !mbDeclaringTemplate)
+				{
+					//template<> enum A<int>::E : int { ... };  [temp.expl.spec] 1
+					ErrorAt(pcEnum->miFirstToken, (char*)"An explicit specialisation of a member enum is not supported by the compiler yet");
+				}
+				else if (!pcSymbol || (pcSymbol->meKind != CPPSK_Enum))
+				{
+					ErrorAt(pcEnum->miFirstToken, (char*)"The class or namespace declares no enum of that name");
+				}
+				else if (pcSymbol->mpcMembers)
+				{
+					ErrorAt(pcEnum->miFirstToken, (char*)"The enum is defined twice");
+				}
+				else
+				{
+					CheckEnumRedeclaration(pcSymbol, pcEnum);
+				}
+			}
+		}
 	}
 	pcEnum->mpcSymbol = pcSymbol;
 	if (pcEnum->mpcName)
@@ -604,7 +638,10 @@ CCPPSyntaxTypeSpecifier* CCPPParser::ParseEnumSpecifier(CCPPSyntax* pcParent)
 		pcEnum->mpcName->mpcSymbol = pcSymbol;
 	}
 
+	//Defined outside its class, it is in the scope it is defined in (whose template parameters its enumerators' values
+	//name), the class it is a member of searched first, as a nested class defined outside is.
 	pcEnum->mpcScope = mpcSymbols->CreateScope(CPPSC_Enum, mpcScope, pcSymbol);
+	pcEnum->mpcScope->mpcQualifier = pcQualifier;
 	if (pcSymbol && (miTentative == 0))
 	{
 		pcSymbol->mpcMembers = pcEnum->mpcScope;
@@ -945,6 +982,23 @@ CCPPSymbol* CCPPParser::ArgumentSymbol(CCPPSyntax* pcArgument)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// template<class T> enum A<T>::E : int { e1 }; defines a member enum of a
+// class template, which the class declared: the one enum a template
+// declaration declares.  An enum with a name of its own is no template.
+// [temp.mem.enum] 1, [temp] 1
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPParser::CheckMemberEnumDefinition(CCPPSyntaxEnumSpecifier* pcEnum)
+{
+	if (!pcEnum->mpcName || pcEnum->mpcName->IsSimple() || !pcEnum->mpcName->GetQualifier() || !pcEnum->mpcName->GetQualifier()->mbTemplateArguments)
+	{
+		ErrorAt(pcEnum->miFirstToken, (char*)"An enum is no template: only a class template's member enum is defined in a template declaration");
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What a template's parameters and declaration may not be.  A parameter
 // pack has no default; in a class, alias or variable template a default is
 // followed only by defaults (or a pack), and a pack is the last parameter;
@@ -1011,6 +1065,10 @@ void CCPPParser::CheckTemplateDeclaration(CCPPSyntaxTemplateDeclaration* pcTempl
 		else if (!pcInit && pcSpecifiers && pcSpecifiers->mpcType && (pcSpecifiers->mpcType->GetKind() == CPPS_ElaboratedTypeSpecifier) && ((CCPPSyntaxElaboratedTypeSpecifier*)pcSpecifiers->mpcType)->mpcName)
 		{
 			CheckDefaultsOnce(pcTemplate, ((CCPPSyntaxElaboratedTypeSpecifier*)pcSpecifiers->mpcType)->mpcName->mpcSymbol);
+		}
+		else if (!pcInit && pcSpecifiers && pcSpecifiers->mpcType && (pcSpecifiers->mpcType->GetKind() == CPPS_EnumSpecifier))
+		{
+			CheckMemberEnumDefinition((CCPPSyntaxEnumSpecifier*)pcSpecifiers->mpcType);
 		}
 		else if (pcInit && pcInit->mpcDeclarator && !pcInit->mpcDeclarator->IsFunction())
 		{

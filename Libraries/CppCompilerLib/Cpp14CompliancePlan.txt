@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B13, B16-B26, B32, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B14, B15 and B27-B31 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B15, B14 and B27-B31 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B13, B15-B26, B32, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B14, B27-B31 and B33 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B14, B27-B31 and B33 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -650,7 +650,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         d. Checks: the whole TestCppCompilerLib, the 65 suites (BaseLib's non-copyable idiom: a private copy
            constructor in a part of a class that is copied would now be refused, so look for one first), hostcheck,
            the IDE's checker over the solutions.
-  15. Not built (added 2026-12-20; I asked: "Add it to the compliance plan", found checking templates.md's long
+  15. Built 2026-12-22 (I asked: "Build all the B items, commit as you go"; added 2026-12-20; I asked: "Add it to
+      the compliance plan", found checking templates.md's long
       paragraphs): a class template's member enumeration declared in the class and defined outside it ([temp.mem.enum]
       p1) is refused: the compiler takes only one whose enumerators are given in the class
       (#!case TempClassMembersOutside).  A valid program refused; g++ 13 with -std=c++14 compiles it and gives the
@@ -667,6 +668,17 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            declared in this scope").
         c. templates.md's sentence rewritten.
         d. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+      Built: the fault was the parser's, and wider than templates.  CCPPParser::ParseEnumSpecifier declared the
+      enumerators of enum A::E : int { e1 } in the scope the definition was written in, so A::e1 was "no member"
+      (a plain class's and a namespace's too) and e1 alone was a global name.  It now declares them in the scope
+      the qualified name was found in, and the enum's own scope has that class as its qualifier, as a nested
+      class defined outside has.  CCPPEnums::FoldEnumeratorValue folds a value of a class template's member
+      enum defined outside under the definition's own parameter names (RenameBindings).  New refusals, each
+      g++'s: an enum defined twice (a plain one too, which was accepted), a definition with another underlying
+      type, one naming no enum of its class, an enum template.  Cases: DclEnumDefinedOutsideItsScope and its
+      six Refused partners, DclEnumDefinedInTheirOwnScopes (Clause07b); TempMemberEnumDefinedOutside,
+      TempMemberEnumNotDeclaredInClassBodyRefused, TempEnumTemplateRefused (Clause14b).  An explicit
+      specialisation of a member enum is refused as not supported: item 33.
   16. Built 2026-12-22 (I asked: "Build all the B items, commit as you go"; added 2026-12-20; I asked: "Add it to the compliance plan", found checking exceptions.md's long
       paragraphs): a pointer or reference to a function declared noexcept (or throw(...) narrower than the
       function's) and given a function that allows more is refused in some places only ([except.spec] p5):
@@ -1064,6 +1076,19 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       Built: TemplateTakes forms the type of each parameter past the call's arguments, as planned; the enable_if
       idiom written as a defaulted parameter (typename EnableIf<...>::Type* = 0) chooses between two templates
       with it.  Case TempSfinaeDefaultedParameter (Clause14c); templates.md's SFINAE table has the row.
+  33. Not built (added 2026-12-22, the user's standing rule; found building B15): valid code refused.  An
+      explicit specialisation of a class template's member enum ([temp.expl.spec] p1) is refused, "An explicit
+      specialisation of a member enum is not supported by the compiler yet"; g++ 13 gives 73 (tried):
+          template<class T> struct A { enum E : int; };
+          template<> enum A<int>::E : int { e1 = 7 };
+          template<class T> enum A<T>::E : int { e1 = 3 };
+          int main() { return A<int>::e1 * 10 + A<char>::e1; }
+      The parser has one symbol for A's E and one set of enumerators in A's scope, whichever instance asks.
+        a. The specialisation's enumerators are kept for its instance alone (as an explicit specialisation of a
+           member class is), and the instance's lookup of e1 finds them before the template's.
+        b. Cases: the program above; the specialisation after the instance was used refused ([temp.expl.spec] p6).
+        c. templates.md's item under "Not supported" taken out; the whole TestCppCompilerLib, the 65 suites, the
+           IDE's checker over the solutions.
 
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln

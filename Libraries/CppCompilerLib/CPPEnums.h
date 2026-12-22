@@ -30,6 +30,7 @@ class CCPPDiagnostics;
 class CCPP65Types;
 class CCPPClass;
 class CCPPTemplateArguments;
+class CCPPSyntaxTemplateDeclaration;
 struct SCPP65Type;
 
 
@@ -53,6 +54,7 @@ public:
 	bool					GivenEnumeratorValue(CCPPSyntaxEnumSpecifier* pcEnum, size uiEnumerator, int64* plliValue);
 	bool					FoldEnumeratorValue(CCPPSyntaxEnumSpecifier* pcEnum, CCPPSyntaxEnumerator* pcEnumerator, int64* plliValue);
 	static bool				IsOutsideTemplates(CCPPSyntax* pcNode);
+	static CCPPSyntaxTemplateDeclaration*	OutsideDeclaration(CCPPSyntaxEnumSpecifier* pcEnum);
 	void					SetEnumeratorBodyType(CCPPSyntaxEnumSpecifier* pcSpecifier, size uiEnumerator, SCPP65Type* psFixed);
 	void					ForgetEnumeratorBodyTypes(CCPPSyntaxEnumSpecifier* pcSpecifier);
 	bool					EnumeratorValue(CCPPSymbol* pcSymbol, int64* plliValue);

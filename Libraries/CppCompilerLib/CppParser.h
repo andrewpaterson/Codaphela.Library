@@ -273,6 +273,7 @@ protected:
 	bool							ParseBaseSpecifiers(CCPPSyntaxClassSpecifier* pcClass);
 	bool							NamesTemplateParameter(CCPPSyntax* pcNode);
 	void							CheckTemplateDeclaration(CCPPSyntaxTemplateDeclaration* pcTemplate);
+	void							CheckMemberEnumDefinition(CCPPSyntaxEnumSpecifier* pcEnum);
 	void							CheckDependentMemberTemplate(CCPPSyntaxMemberExpression* pcMember);
 	void							CheckDefaultsOnce(CCPPSyntaxTemplateDeclaration* pcTemplate, CCPPSymbol* pcSymbol);
 	void							CheckPartialSpecialisation(CCPPSyntaxTemplateDeclaration* pcTemplate, CCPPSyntaxName* pcName);

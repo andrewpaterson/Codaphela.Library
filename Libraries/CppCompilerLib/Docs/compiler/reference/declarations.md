@@ -631,7 +631,11 @@ conversions ([Extensions](extensions.md)).  Nor may an unscoped enumeration be i
 
 <!-- tests DclEnumOpaque DclEnumOpaqueNoBaseRefused DclEnumOtherBaseRefused
 DclEnumOpaqueOnlyUnderlyingType DclEnumOpaqueCallBeforeDefinition DclEnumOpaqueMember
-DclEnumOpaqueScopedToIntRefused -->
+DclEnumOpaqueScopedToIntRefused DclEnumDefinedOutsideItsScope
+DclEnumDefinedOutsideNotGlobalRefused DclEnumDefinedOutsideNamespaceNotGlobalRefused
+DclEnumDefinedOutsideTwiceRefused DclEnumDefinedTwiceRefused
+DclEnumDefinedOutsideOtherTypeRefused DclEnumDefinedOutsideNotDeclaredRefused
+DclEnumDefinedInTheirOwnScopes -->
 
 An enumeration may be declared without its enumerators, `enum class E : int;` or
 `enum F : char;`, and defined later ([dcl.enum] p3).  Such a declaration fixes the underlying
@@ -642,6 +646,21 @@ opaque declaration is seen passes the underlying type, `long` for `enum class G 
 `#!case DclEnumOpaqueCallBeforeDefinition`.  A class's member enumeration may be declared in the
 class and defined outside it, `enum class C::K : char { A = 1 };`, and one in a namespace
 likewise `#!case DclEnumOpaqueMember`.
+
+An enumeration defined outside the class or namespace that declared it is that scope's member
+still ([dcl.enum] p10).  An unscoped one's enumerators are the class's or the namespace's names,
+`A::e1` and `N::e1`, not names of the scope the definition is written in; the values in its list
+name the class's members without qualifying them, and a member function names the enumerators as
+its own class's `#!case DclEnumDefinedOutsideItsScope`.  So `e1` alone outside the class is
+refused (`#!case DclEnumDefinedOutsideNotGlobalRefused`,
+`#!case DclEnumDefinedOutsideNamespaceNotGlobalRefused`).  The parser, [`CCPPParser`], declares
+the enumerators in the scope the qualified name was found in.  The definition names an
+enumeration that scope declared `#!case DclEnumDefinedOutsideNotDeclaredRefused`, with the
+underlying type it was declared with `#!case DclEnumDefinedOutsideOtherTypeRefused`, and an
+enumeration is defined once, wherever it is defined ([basic.def.odr] p1;
+`#!case DclEnumDefinedOutsideTwiceRefused`, `#!case DclEnumDefinedTwiceRefused`).  Enumerations of
+one name in different scopes are different enumerations, each defined once
+`#!case DclEnumDefinedInTheirOwnScopes`.
 
 An unscoped enumeration's opaque declaration must give the type: `enum F;` is refused
 ([dcl.enum] p2, `#!case DclEnumOpaqueNoBaseRefused`).  Every declaration of an enumeration is

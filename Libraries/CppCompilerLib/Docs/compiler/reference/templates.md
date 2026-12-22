@@ -260,7 +260,9 @@ are one entity, with one label, when their arguments are the same.
 
 ## Class templates
 
-<!-- tests TempClassMembersOutside TemplateStaticMember TemplateDeclaredBeforeDefined
+<!-- tests TempClassMembersOutside TempMemberEnumDefinedOutside
+TempMemberEnumNotDeclaredInClassBodyRefused TempEnumTemplateRefused TemplateStaticMember
+TemplateDeclaredBeforeDefined
 TypedefOfInstanceQualifier TypedefOfInstanceCall TestCPP65GeneratorDependentMembers
 TestCPP65GeneratorArrayTemplate -->
 
@@ -280,10 +282,28 @@ class named with its parameters as arguments ([temp.mem.func] p1, [temp.static] 
 Each instance has its own static data members: `S<int>::count` and `S<char>::count` are two
 variables, each initialised by the template's definition `#!case TemplateStaticMember`.
 
-A member enumeration is declared and defined in the class.  C++14 lets one declared in the class be
-defined outside it ([temp.mem.enum] p1), but the compiler takes only an enumeration whose
-enumerators are given in the class, `enum E : int { Eight = 8 };` `#!case TempClassMembersOutside`;
-one declared in the class and defined outside it is refused (tried).
+A member enumeration is defined in the class, `enum E : int { Eight = 8 };`
+`#!case TempClassMembersOutside`, or declared there and defined outside it
+([temp.mem.enum] p1):
+
+```cpp
+template<class T> struct A { enum E : int; enum class F : char; static const int k = 5; };
+template<class U> enum A<U>::E : int { e1 = 3, e2 = A<U>::k + 1, e3 = sizeof(U) };
+template<class U> enum class A<U>::F : char { f1 = 4 };
+```
+
+Each instance has the enumeration as its own type, and its enumerators' values are worked out
+from the definition with the instance's arguments, bound to the definition's own parameter names
+(`U` here): `A<char>::e3` is 1 and `A<char[3]>::e3` is 3
+`#!case TempMemberEnumDefinedOutside`.  The enumerators aren't declared until the definition, so
+the class's own body can't name them `#!case TempMemberEnumNotDeclaredInClassBodyRefused`.  Only a
+class template's member enumeration is defined in a template declaration: `template<class T> enum
+E { a };` is refused `#!case TempEnumTemplateRefused`.  [`CCPPEnums::FoldEnumeratorValue`] folds
+each value with the instance's arguments renamed for the definition.  g++ 13 takes the definition,
+and its `-pedantic` calls it "an enumeration template"; clang 18 refuses an enumerator that names
+the class's static member, "it has not yet been instantiated" (tried).  An explicit specialisation
+of a member enumeration, `template<> enum A<int>::E : int { ... };`, is refused
+([Not supported](#not-supported)).
 
 An instance's members are named through it as a class's are, and depend on its arguments:
 `ST<3>::Bits` is 3, a typedef `ST<short>::T` is `short`, and both work in casts, declarations,
@@ -1256,8 +1276,6 @@ It refuses these, which C++14 takes:
   substitution failure ([SFINAE](#sfinae)).
 - A partial specialisation of a member variable template in its class, as g++ refuses it
   ([Variable templates](#variable-templates)).
-- A class template's member enumeration declared in the class and defined outside it
-  ([temp.mem.enum] p1, [Class templates](#class-templates)).
 - A member type that only a specialisation declares, named without `typename` where a type is
   wanted: with `template<class T> struct A { };` and `template<class T> struct A<T*> { struct In
   { }; };`, `A<char*>::In i;` is refused, "Expected ';'", and so are `sizeof(A<char*>::In)` and
@@ -1280,4 +1298,7 @@ It gives a wrong answer here:
 
 ## Not supported
 
+- An explicit specialisation of a class template's member enumeration,
+  `template<> enum A<int>::E : int { e1 = 7 };` ([temp.expl.spec] p1): "An explicit specialisation
+  of a member enum is not supported by the compiler yet".
 - `export` templates, removed from C++ in C++11.
