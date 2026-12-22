@@ -33,10 +33,14 @@ along with Codaphela KicadLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //One .kicad_sch file: one sheet of a schematic.  Sub-sheets are the files named by its sheets' GetSheetFile and are
 //loaded separately.  Graphics (text, polylines, rectangles, images) are not imported; they don't change the circuit.
+//
+//Or one .kicad_sym file, a symbol library (IsLibrary): it has library symbols only, each named without the library,
+//"R" where a schematic's copy of it is "Device:R".
 class CKicadSchemFile
 {
 protected:
 	CChars			mszFileName;
+	bool			mbLibrary;
 	int32			miVersion;
 	CChars			mszGenerator;
 	CChars			mszGeneratorVersion;
@@ -63,6 +67,7 @@ public:
 	bool					Load(char* szPathName);
 	bool					Import(char* szText, lsize iTextLen, char* szFileName);
 
+	void					SetLibrary(bool bLibrary);
 	void					SetVersion(int32 iVersion);
 	void					SetGenerator(const char* szGenerator, const char* szGeneratorVersion);
 	void					SetUuid(const char* szUuid);
@@ -79,6 +84,7 @@ public:
 	CKicadSchemSheet*		AddSheet(SFloat64Vec2* psPosition, SFloat64Vec2* psSize);
 
 	const char*					GetFileName(void) const;
+	bool						IsLibrary(void) const;
 	int32						GetVersion(void) const;
 	const char*					GetGenerator(void) const;
 	const char*					GetGeneratorVersion(void) const;

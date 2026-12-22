@@ -27,6 +27,9 @@ along with Codaphela KicadLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //Turns the expression tree of a .kicad_sch file into a CKicadSchemFile.  It reads the formats of KiCad 6 (version
 //20211123) to KiCad 10 (20260306).  Expressions it doesn't need are skipped, so newer files mostly still import.
+//
+//A symbol library's tree, a .kicad_sym file's (kicad_symbol_lib ...), is turned into one too: its symbols are the
+//file's library symbols, as a schematic's (lib_symbols ...) are, named without the library ("R", not "Device:R").
 class CKicadSchemImporter
 {
 protected:
@@ -41,6 +44,7 @@ public:
 
 protected:
 	ETristate	ImportHeader(CKicadSchemExpression* pcRoot);
+	ETristate	ImportLibrary(CKicadSchemExpression* pcRoot);
 	ETristate	ImportLibSymbols(CKicadSchemExpression* pcLibSymbols);
 	ETristate	ImportLibSymbol(CKicadSchemExpression* pcExpression);
 	ETristate	ImportLibSubSymbol(CKicadSchemExpression* pcExpression, CKicadSchemLibSymbol* pcLibSymbol);

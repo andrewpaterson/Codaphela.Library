@@ -34,6 +34,7 @@ along with Codaphela KicadLib.  If not, see <http://www.gnu.org/licenses/>.
 void CKicadSchemFile::Init(void)
 {
 	mszFileName.Init();
+	mbLibrary = false;
 	miVersion = 0;
 	mszGenerator.Init();
 	mszGeneratorVersion.Init();
@@ -193,6 +194,16 @@ bool CKicadSchemFile::Import(char* szText, lsize iTextLen, char* szFileName)
 		return false;
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemFile::SetLibrary(bool bLibrary)
+{
+	mbLibrary = bLibrary;
 }
 
 
@@ -369,6 +380,16 @@ CKicadSchemSheet* CKicadSchemFile::AddSheet(SFloat64Vec2* psPosition, SFloat64Ve
 const char* CKicadSchemFile::GetFileName(void) const
 {
 	return mszFileName.Text();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadSchemFile::IsLibrary(void) const
+{
+	return mbLibrary;
 }
 
 

@@ -57,9 +57,13 @@ ETristate CKicadSchemImporter::Import(CKicadSchemExpression* pcRoot)
 	CKicadSchemExpression*	pcChild;
 	CKicadSchemExpression*	pcSymbolInstances;
 
+	if (pcRoot->Is("kicad_symbol_lib"))
+	{
+		return ImportLibrary(pcRoot);
+	}
 	if (!pcRoot->Is("kicad_sch"))
 	{
-		return Error(pcRoot, "Expected (kicad_sch at the start of the file.");
+		return Error(pcRoot, "Expected (kicad_sch or (kicad_symbol_lib at the start of the file.");
 	}
 
 	tResult = ImportHeader(pcRoot);
@@ -161,6 +165,28 @@ ETristate CKicadSchemImporter::ImportHeader(CKicadSchemExpression* pcRoot)
 		mpcFile->SetTitleBlock(pcTitleBlock->GetChildText("title"), pcTitleBlock->GetChildText("date"), pcTitleBlock->GetChildText("rev"), pcTitleBlock->GetChildText("company"));
 	}
 	return TRITRUE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A symbol library: (kicad_symbol_lib (version 20251024) (generator
+// "kicad_symbol_editor") (symbol "R" ...) (symbol "C" ...)).
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CKicadSchemImporter::ImportLibrary(CKicadSchemExpression* pcRoot)
+{
+	int32	iVersion;
+
+	if (!pcRoot->GetChildInt("version", &iVersion))
+	{
+		return Error(pcRoot, "Expected (version yyyymmdd) in (kicad_symbol_lib.");
+	}
+
+	mpcFile->SetLibrary(true);
+	mpcFile->SetVersion(iVersion);
+	mpcFile->SetGenerator(pcRoot->GetChildText("generator"), pcRoot->GetChildText("generator_version"));
+	return ImportLibSymbols(pcRoot);
 }
 
 
