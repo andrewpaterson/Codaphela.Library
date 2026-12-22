@@ -23,6 +23,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <math.h>
+#include "BaseLib/Atomic.h"
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/IntegerHelper.h"
 #include "BaseLib/PointerRemapper.h"
@@ -43,8 +44,11 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "ImageCelBlitterCache.h"
 
 
-//The stamp of the last change to any image (CImage::Changed): each change takes the next, so no two changes have the same.
-uint64	guiImageChangeStamp = 0;
+//The stamp of the last change to any image (CImage::Changed): each change takes the next, so no two changes have the same
+//until four billion have been made.  Images are made and changed on several threads at once (Sculpt's makers, each
+//bake's image), so it is taken by one atomic add: a plain ++ let two threads take the same stamp, which ThreadSanitizer
+//reported.  BaseLib's AtomicAdd is 32 bits on every compiler, the W65C816's included.
+int32	giImageChangeStamp = 0;
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -949,16 +953,15 @@ CChannels* CImage::GetChannelsToRead(void)
 //////////////////////////////////////////////////////////////////////////
 void CImage::Changed(void)
 {
-	guiImageChangeStamp++;
-	muiChangeStamp = guiImageChangeStamp;
+	muiChangeStamp = (uint32)AtomicAdd(&giImageChangeStamp, 1);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // When the image last changed: the pixels, size or format are the same as
-// they were the last time this was the stamp, and no other image ever has
-// it.  A copy of the pixels elsewhere (a GPU's texture) need only be made
+// they were the last time this was the stamp, and no other image has it
+// (until four billion changes have been stamped).  A copy of the pixels elsewhere (a GPU's texture) need only be made
 // again when it differs.
 //
 //////////////////////////////////////////////////////////////////////////
