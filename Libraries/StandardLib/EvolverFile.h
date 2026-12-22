@@ -83,6 +83,7 @@ public:
 	bool			Flush(void) override;
 	bool			Flush(bool bClearCache) override;
 	bool			IsWriteThrough(void) override;
+	bool			CommitSoFar(void) override;
 
 	bool			Get(OIndex oi, void* pvData) override;
 	bool			Get(OIndex oi, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize) override;

@@ -72,6 +72,7 @@ public:
 	void	Kill(void) override;
 
 	bool	Commit(void);
+	bool	CommitSoFar(void) override;
 	void	Abort(void);
 	bool	IsActive(void) const;
 	bool	HasDied(void) const;
@@ -132,6 +133,7 @@ protected:
 	bool			LockOrDie(OIndex oi, ELockMode eMode);
 	bool			FindAndLock(const char* szName, ELockMode eMode, OIndex* poi);
 	void			Die(void);
+	void			ClearRecords(void);
 	void			ReleaseResources(void);
 	bool			ReserveNewName(const char* szName);
 	CWriteRecord*	GetRecord(OIndex oi);

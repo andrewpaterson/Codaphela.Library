@@ -99,6 +99,34 @@ bool CWriteTransaction::Commit(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Its changes so far committed in one durable commit, as Commit commits
+// them, and its names and locks released.  It goes on, empty, with its
+// start number: what it does from here is the next commit's.  False, and
+// finished, if the commit fails.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWriteTransaction::CommitSoFar(void)
+{
+	bool	bResult;
+
+	if (!CheckActive())
+	{
+		return false;
+	}
+
+	bResult = mpcCodabase->CommitWriteSet(&mcRecords);
+	ReleaseResources();
+	ClearRecords();
+	if (!bResult)
+	{
+		Finish();
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CWriteTransaction::Abort(void)
@@ -937,13 +965,24 @@ void CWriteTransaction::Die(void)
 {
 	//Wait-die: a younger transaction never waits for an older one.  Everything it did is thrown away.
 	ReleaseResources();
+	ClearRecords();
+	mbActive = false;
+	mbDied = true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// No change kept: its records and the names it changed taken out.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWriteTransaction::ClearRecords(void)
+{
 	FreeRecords();
 	mcRecords.Kill();
 	mcRecords.Init(true);
 	mcNames.Kill();
 	mcNames.Init(true, true);
-	mbActive = false;
-	mbDied = true;
 }
 
 

@@ -181,6 +181,7 @@ public:
 	template<class M>	CObjectSource*			AddSource(CAbstractFile* pcFile, const char* szFilename);
 
 						bool					Flush(void);
+						bool					CommitSoFar(void);
 						void					Discard(void);
 						bool					Destroy(CBaseObject* pcObject);
 						bool					Destroy(CArrayOIndex* paoiDestroyed);
@@ -314,6 +315,7 @@ protected:
 						bool					GatherDirty(CArrayOIndex* paoiDirty, bool* pbUnsaved);
 						CPointer				GetDirtyFromMemory(OIndex oi);
 						bool					FlushDataConnection(void);
+						bool					CommitDataConnection(void);
 						CBaseObject*			GetFromDatabase(OIndex oi);
 						CBaseObject*			GetFromDatabase(const char* szObjectName);
 						CBaseObject*			GetFromSources(const char* szObjectName);

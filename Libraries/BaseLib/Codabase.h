@@ -106,6 +106,7 @@ public:
 	bool	Flush(void) override;
 	bool	Flush(bool bClearCache) override;
 	bool	IsWriteThrough(void) override;
+	bool	CommitSoFar(void) override;
 
 	int64	NumIndices(void);
 	//While a session is open the cached counts include the objects and names it has added (not ones it changed).

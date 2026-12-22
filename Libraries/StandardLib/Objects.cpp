@@ -1070,6 +1070,25 @@ bool CObjects::Flush(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The dirty objects flushed, then what the database has been given so
+// far committed, as far as it commits (CDataConnection::CommitSoFar): a
+// Codabase's direct session commits durably and goes on.  With no
+// database, only the flush.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::CommitSoFar(void)
+{
+	ReturnOnFalse(Flush());
+	if (mpcDataConnection == NULL)
+	{
+		return true;
+	}
+	return CommitDataConnection();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The dirty objects in memory that need saving, for Flush; *pbUnsaved is
 // set if a dirty object has nowhere to be saved (not stored, and not
 // reachable from the root): it is left as it is, neither held nor saved,
@@ -1157,6 +1176,18 @@ bool CObjects::FlushDataConnection(void)
 	OBJECTS_WRITE();
 
 	return mpcDataConnection->Flush(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::CommitDataConnection(void)
+{
+	OBJECTS_WRITE();
+
+	return mpcDataConnection->CommitSoFar();
 }
 
 

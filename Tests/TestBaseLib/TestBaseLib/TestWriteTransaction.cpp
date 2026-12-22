@@ -318,6 +318,73 @@ void TestWriteTransactionDirectSession(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// CommitSoFar commits what a transaction or the direct session has
+// written, durably, releases its locks and goes on: what it writes after
+// is the next commit's, and what it committed isn't committed again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWriteTransactionCommitSoFar(void)
+{
+	CCodabase*			pcDatabase;
+	CWriteTransaction*	pcTransaction;
+	CWriteTransaction*	pcOther;
+	CFileUtil			cFileUtil;
+	SLogConfig			sLogConfig;
+	char				szUno[] = "Uno";
+	char				szOther[] = "Other";
+	char				szThree[] = "Three";
+	char				szDirect[] = "Direct";
+	char				szLost[] = "Lost";
+
+	cFileUtil.RemoveDir(WRITE_TRANSACTION_DIR);
+	pcDatabase = CreateTransactionTestCodabase(WRITE_TRANSACTION_DIR, DS_No);
+
+	pcTransaction = pcDatabase->BeginWriteTransaction();
+	AssertTrue(pcTransaction->Set(1LL, szUno, strlen(szUno) + 1));
+	AssertTrue(pcTransaction->CommitSoFar());
+	AssertTrue(pcTransaction->IsActive());
+	AssertStoredString(pcDatabase, 1LL, szUno);
+
+	//Its lock on 1 is released: a younger transaction changes it without dying.
+	pcOther = pcDatabase->BeginWriteTransaction();
+	AssertTrue(pcOther->Set(1LL, szOther, strlen(szOther) + 1));
+	AssertTrue(pcOther->Commit());
+	AssertFalse(pcOther->HasDied());
+	SafeKill(pcOther);
+
+	//What it committed isn't committed again.
+	AssertTrue(pcTransaction->Add(3LL, "Gamma", szThree, strlen(szThree) + 1));
+	AssertTrue(pcTransaction->Commit());
+	SafeKill(pcTransaction);
+	AssertStoredString(pcDatabase, 1LL, szOther);
+	AssertStoredString(pcDatabase, 3LL, szThree);
+
+	//The direct session: without one there is nothing to commit.
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(pcDatabase->CommitSoFar());
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(pcDatabase->Open());
+	AssertTrue(pcDatabase->Add(9LL, szDirect, strlen(szDirect) + 1));
+	AssertTrue(pcDatabase->CommitSoFar());
+	AssertTrue(pcDatabase->Set(9LL, szLost, strlen(szLost) + 1));
+	AssertTrue(pcDatabase->Add(10LL, szLost, strlen(szLost) + 1));
+	AssertStoredString(pcDatabase, 9LL, szLost);
+
+	//Killed without Close, as in a crash: only the commit so far is kept.
+	SafeKill(pcDatabase);
+	pcDatabase = CCodabaseFactory::Create(WRITE_TRANSACTION_DIR, IWT_No, DS_No);
+	AssertNotNull(pcDatabase);
+	AssertStoredString(pcDatabase, 9LL, szDirect);
+	AssertFalse(pcDatabase->Contains(10LL));
+	AssertStoredString(pcDatabase, 1LL, szOther);
+	SafeKill(pcDatabase);
+
+	AssertTrue(cFileUtil.RemoveDir(WRITE_TRANSACTION_DIR));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWriteTransactionCommitFails(void)
@@ -385,6 +452,7 @@ void TestWriteTransaction(void)
 	TestWriteTransactionRules();
 	TestWriteTransactionIteration();
 	TestWriteTransactionDirectSession();
+	TestWriteTransactionCommitSoFar();
 	TestWriteTransactionCommitFails();
 
 	TestStatistics();

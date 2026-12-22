@@ -63,15 +63,15 @@ the classes a row names are kept for the run.
 - The last batch puts each changed class's description in the schema, takes out the deprecated and transient
   classes, gives the schema the new major version and takes off the mark.
 
-Between, what the run has changed is flushed in batches, by the bytes of records written
-([`CEvolver::SetBatchSize`], 16 MB unless set).  A batch goes as far as the store's flush takes it.  A Codabase the
-run is given has its direct session open, and the session keeps every write in memory until [`CCodabase::Close`]
-commits it ([Codabase](../baselib/codabase.md#the-direct-session)).  So the whole run is one commit, at Close, and a
-crash before it leaves the store as it was before the run.  A crash during that commit leaves it as before the run or
-evolved, whichever the Codabase recovers.
+Between, what the run has changed is committed in batches, by the bytes of records written
+([`CEvolver::SetBatchSize`], 16 MB unless set).  A batch flushes the objects and then commits what the store has been
+given ([`CObjects::CommitSoFar`], [`CDataConnection::CommitSoFar`]).  A Codabase commits its direct session durably
+and goes on with it ([Codabase](../baselib/codabase.md#the-direct-session)); a stack commits its writable layer and
+then its tombstones.  So the first batch, holding the mark, is on the disk before any record is rewritten, and a crash
+at any point after it leaves the store marked.
 
-A run that stops leaves the store marked once the program closes it, which every program and evolver refuses: the
-store is restored from the backup taken before the run, which the evolver doesn't take itself.  Nothing reads the
+A run that stops, or a crash, leaves the store marked, which every program and evolver refuses: the store is restored
+from the backup taken before the run, which the evolver doesn't take itself.  Nothing reads the
 store back after a run to check it (Checking a store after a run, below).
 
 ## An instance's FieldChange
@@ -256,9 +256,6 @@ bool EvolveGameStore(const char* szDirectory)
 ## Not done
 
 - The validation of a store after a run (Checking a store after a run, above).
-- A run over a Codabase is one commit: the direct session holds every batch in memory until Close, so a batch bounds
-  neither the memory the run takes nor what a crash loses.  Whether the evolver should commit each batch is open
-  (`SchemaPlan.txt`).
 - No schema has an evolver program yet.  The tests in [`TestStandardLib/TestEvolver.cpp`] are the only users.
 
 Tested in [`TestStandardLib/TestEvolver.cpp`], with the classes of [`TestStandardLib/EvolverTestClasses.h`], each in
@@ -274,5 +271,5 @@ pointer declared to point to another class not copied; a derived class whose own
 base's rule; a field of one name in a base and a derived class, each copied to its own; a base that declares no fields
 and saves a block serving the class derived from it; a class whose embedded objects moved, refused unless its row says
 so; a renamed class keeping its number, its holder's record not written again; and the process dying during the run,
-which leaves the store as before it and evolved by a second run, and during the commit that ends it, which leaves it
-as before the run or evolved.
+which leaves the store marked and refused by a second run, and during the commit that ends it, which leaves it marked
+or evolved.

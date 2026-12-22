@@ -29,6 +29,9 @@ public:
 	virtual bool	Flush(void) =0;
 	virtual bool	Flush(bool bClearCache) =0;
 	virtual bool	IsWriteThrough(void) =0;
+
+	//Commits what has been written so far, as far as the connection commits, and goes on taking writes.
+	virtual bool	CommitSoFar(void) =0;
 };
 
 

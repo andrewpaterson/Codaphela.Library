@@ -1,6 +1,5 @@
-Status: in progress 2026-12-22 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the schema's steps, 1 to 15 of the build order (below), are built; the user, 2026-12-22: "Build all of the evolver steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  The evolver's steps, 16 to 30, are built, with its page (evolver.md); the questions found building them, B5 to B16, were built as recommended and answered 2026-12-22, B8 and B12 otherwise and built so; B17, found building B8, built as recommended and answered so; S5's crash tests built 2026-12-22, which found B18
+Status: in progress 2026-12-22 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the schema's steps, 1 to 15 of the build order (below), are built; the user, 2026-12-22: "Build all of the evolver steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  The evolver's steps, 16 to 30, are built, with its page (evolver.md); the questions found building them, B5 to B16, were built as recommended and answered 2026-12-22, B8 and B12 otherwise and built so; B17, found building B8, built as recommended and answered so; S5's crash tests built 2026-12-22, which found B18, answered and built 2026-12-22
 Next: the 65 suites at the next sweep
-Waiting on the user: B18
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
 =====================================================================================
@@ -1188,8 +1187,8 @@ B9. How a batch is measured, and how durable it is, found 2026-12-22.  The run c
     and last.  (a) A batch is the bytes of records written (16 MB unless CEvolver::SetBatchSize says otherwise), and a
     batch is as durable as the store makes a flush: a durable Codabase syncs it.  (b) A batch is a count of objects.
     (c) The evolver syncs each batch itself whatever the store's setting.  Recommended: (a).  [built 2026-12-22 as
-    (a)]  Answered 2026-12-22: (a).  [B18: a Codabase's flush doesn't commit its direct session, so a batch isn't
-    a commit at all]
+    (a)]  Answered 2026-12-22: (a).  [B18: a Codabase's flush didn't commit its direct session, so a batch wasn't
+    a commit at all; a batch now commits (CObjects::CommitSoFar)]
 
 B10. Dropping a class made transient whose embedded objects moved, found 2026-12-22.  The drop (R21) reads no field:
     it makes an object of the class as it is now to stand for the record and destroys it, which repoints the holders
@@ -1267,10 +1266,13 @@ B18. A run over a Codabase is one commit, found 2026-12-22 writing S5's crash te
     through keeps everything in memory, its write set not spilling (codabase.md's Not done), until CCodabase::Close
     commits it.  So the run's batches reach the disk together at Close: a crash before then leaves the store as it was
     before the run (tested), which is safe, but the whole run is held in memory, a crash loses all of it, and R8's
-    "multiple small commits" and R24's durable first batch don't happen.  B9's "a durable Codabase syncs it" was wrong.
-    (a) The evolver commits the session at each batch: a commit call the evolver reaches through CObjects and the data
-    connection (CCodabase has none for the direct session without closing it), so each batch is durable, the first
-    holding the mark, and a crash leaves the store marked.  (b) Leave the run one commit and say so: memory grows
-    with the store, nothing between the first batch and Close is durable, and SetBatchSize only bounds how much the
-    objects in memory hold.  Recommended: (a), as R8 asked; it adds a member to the data connection, which the layered
-    connection and a transaction would answer too.  [evolver.md says what happens now, and lists it in Not done]
+    "multiple small commits" and R24's durable first batch don't happen.  B9's "a durable Codabase syncs it" was
+    wrong. (a) The evolver commits the session at each batch: a commit call the evolver reaches through CObjects and
+    the data connection (CCodabase has none for the direct session without closing it), so each batch is durable, the
+    first holding the mark, and a crash leaves the store marked.  (b) Leave the run one commit and say so: memory
+    grows with the store, nothing between the first batch and Close is durable, and SetBatchSize only bounds how much
+    the objects in memory hold.  Recommended: (a), as R8 asked; it adds a member to the data connection, which the
+    layered connection and a transaction would answer too.  [built 2026-12-22 as (a): CDataConnection::CommitSoFar,
+    which CCodabase, CWriteTransaction and CLayeredConnection commit and CEvolverFile takes as nothing;
+    CObjects::CommitSoFar flushes then commits, and CEvolver::Commit calls it.  TestEvolverCrash: a crash between
+    batches leaves the store marked]  Answered 2026-12-22: (a).

@@ -77,6 +77,7 @@ public:
 	bool	Flush(void) override;
 	bool	Flush(bool bClearCache) override;
 	bool	IsWriteThrough(void) override;
+	bool	CommitSoFar(void) override;
 
 	OIndex	StartIndexIteration(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize) override;
 	OIndex	IndexIterate(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize) override;

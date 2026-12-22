@@ -1252,16 +1252,16 @@ bool CEvolver::BeginRun(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What the run has changed written to the store, the objects in memory
-// first: a batch.  It goes as far as the store's flush takes it: a
-// Codabase's direct session keeps it in memory until Close commits the
-// whole run.
+// What the run has changed written to the store and committed, the
+// objects in memory first: a batch.  How durable it is is the store's: a
+// Codabase's direct session commits durably and goes on, as a stack's
+// writable layer does; a file is written whole after the run.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CEvolver::Commit(void)
 {
 	muiBatchWritten = 0;
-	return mpcObjects->Flush();
+	return mpcObjects->CommitSoFar();
 }
 
 

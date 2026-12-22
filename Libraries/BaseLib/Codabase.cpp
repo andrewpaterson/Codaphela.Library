@@ -1712,6 +1712,31 @@ bool CCodabase::Flush(bool bClearCache)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What the direct session has written so far committed, durably, and
+// the session going on: Close then Open, without another thread's
+// session between.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCodabase::CommitSoFar(void)
+{
+	bool	bResult;
+
+	mcSessionMutex.Lock();
+	if (mpcSession != NULL)
+	{
+		bResult = mpcSession->CommitSoFar();
+	}
+	else
+	{
+		bResult = NeedsSession(__METHOD__);
+	}
+	mcSessionMutex.Unlock();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCodabase::IsWriteThrough(void)

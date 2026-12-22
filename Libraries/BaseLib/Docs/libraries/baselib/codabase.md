@@ -80,7 +80,9 @@ it, and every commit is flush, End, Begin.  [`CCodabase::Kill`] aborts the open 
 [`CCodabase::Open`] starts the direct session and [`CCodabase::Close`] commits it (see
 [the direct session](#the-direct-session)).  Without a session, direct reads see the committed store and direct writes
 fail.  Writes made in a session are kept in its write set, in memory, until Close: [`CCodabase::Flush`] flushes the
-store's caches, not the session.
+store's caches, not the session.  [`CCodabase::CommitSoFar`] commits the session so far and goes on with it, as Close
+then Open would but with no other thread's session between; a long run of writes, an evolution's, commits so in
+batches.
 
 [`EDurableSync`] is given to each Codabase and sequence, not set globally: [`DS_Yes`] fsyncs every commit, [`DS_No`]
 skips the fsyncs but not the marks or recovery.  [`DS_No`] is for tests that don't need durability (TestStandardLib
@@ -213,7 +215,9 @@ The layering is one connection rather than a list of connections in [`CObjects`]
 nothing is written to them.
 
 - An object is read from the highest layer holding it; the same [`OIndex`] in two layers means the top one.
-- Writes, including saving before a free, go to the writable layer.  A changed lower-layer object is copied up with
+- Writes, including saving before a free, go to the writable layer.  [`CLayeredConnection::CommitSoFar`] commits the
+  writable layer and then the tombstones: two commits, so a crash between them can leave the writes without their
+  removals.  A changed lower-layer object is copied up with
   its name and keeps its [`OIndex`], since references to it in a read-only layer can't be changed.
 - Removing an object a lower layer holds puts a tombstone in a second, small "Removed" Codabase (a byte per object),
   so it doesn't reappear.  Names need no tombstones: a name found in a lower layer counts only if no higher layer holds
@@ -301,6 +305,9 @@ whole commit, so commits run one at a time:
    clean data.
 4. The commit number is published, only now: any transaction begun after Commit returns sees the commit.
 5. The transaction releases its name reservations and locks.
+
+[`CWriteTransaction::CommitSoFar`] commits in the same way, then empties the write set and goes on with the same start
+number, so what the transaction does after is the next commit's.
 
 The store mutex is held through End's fsyncs, so read transactions and direct reads wait while a commit is written
 (never for an uncommitted writer).  Every commit costs fsyncs; a write-ahead log could make it cheaper if needed.  If a
