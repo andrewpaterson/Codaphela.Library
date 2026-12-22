@@ -1,5 +1,4 @@
-Status: in progress 2026-12-22 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the schema's steps, 1 to 15 of the build order (below), are built; the user, 2026-12-22: "Build all of the evolver steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  The evolver's steps, 16 to 30, are built, with its page (evolver.md); the questions found building them, B5 to B16, were built as recommended and answered 2026-12-22, B8 and B12 otherwise and built so; B17, found building B8, built as recommended and answered so; S5's crash tests built 2026-12-22, which found B18, answered and built 2026-12-22
-Next: the 65 suites at the next sweep
+Status: finished 2026-12-22 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the schema's steps, 1 to 15 of the build order (below), are built; the user, 2026-12-22: "Build all of the evolver steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  The evolver's steps, 16 to 30, are built, with its page (evolver.md); the questions found building them, B5 to B16, were built as recommended and answered 2026-12-22, B8 and B12 otherwise and built so; B17, found building B8, built as recommended and answered so; S5's crash tests built 2026-12-22, which found B18, answered and built 2026-12-22; the 65 suites ran 2026-12-22, TestBaseLib65 and TestStandardLib65 passing on the 65C64 and the W65C816 once the batch size fitted a 16 bit int (6155738be)
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
 =====================================================================================
@@ -441,7 +440,7 @@ The schema, in StandardLib:
     then such a store was taken as new); classes registered in another order keeping their numbers; a layer made
     apart; a file read beside a store; another schema name; another minor version; a build of other sizes; saving a
     deprecated class's object failing; a crash during the commit that gives a class to the schema with its first
-    object (TestObjectSchemaCrash, 2026-12-22).  Not done: the 65 suites, which run at the next sweep]
+    object (TestObjectSchemaCrash, 2026-12-22).  The 65 suites pass on both processors (2026-12-22)]
 The evolver, in progress 2026-12-22: 16 its program, one a schema, built for its stores' machine (S6, Q10, R5, R31);
 17 the rule table (Q10, Q16, R5); 18 renames to every name in the old schema (R26, R29); 19 the checks before the
 first batch (Q20, R16, R19 to R21, R34); 20 listing the instances (R25, R28); 21 the first batch, the mark, the
@@ -494,7 +493,7 @@ R25); 24 the stock rules (R27, R21); 25 merges (Q14); 26 the InstanceChange rule
     refused unless its row says so; a renamed class keeping its number, its holder's record not written again.  Two
     fixes they found: the version of a block is no longer one of a class's own fields (B15), and the objects a rule
     makes are written with the evolved object (B16).  Docs: evolver.md.  A crash during the run and during the commit
-    that ends it (TestEvolverCrash, 2026-12-22), which found B18.  Not done: the 65 suites, at the next sweep]
+    that ends it (TestEvolverCrash, 2026-12-22), which found B18.  The 65 suites pass on both processors (2026-12-22)]
 
 
 Questions for the user (Q1 to Q14 answered 2026-12-20, Q15 to Q22 2026-12-21; kept as the record of what was chosen
