@@ -625,6 +625,7 @@ bool CObjects::CheckSchemaClasses(CObjectSchema* pcSchema, CChars* pszFailure)
 				return false;
 			}
 			bMatches = CheckSchemaObject(pcSchema, pcObject, pszFailure);
+			pcObject->Deallocate();
 			mpcUnknownsAllocatingFrom->RemoveInKill(pcObject);
 			ReturnOnFalse(bMatches);
 		}

@@ -64,6 +64,7 @@ public:
 						~CObject();
 
 	void				Allocate(CObjects* pcObjects) override;
+	void				Deallocate(void) override;
 	void				Kill(void) final override;
 	bool				IsCollection(void) const override;
 	bool				IsObject(void) const override;

@@ -278,6 +278,7 @@ public:
 
 protected:
 			void					Allocate(CObjects* pcObjects) override;
+	virtual	void					Deallocate(void);
 			void					PreClass(void);
 			void					SetClass(CClass* pcClass);
 

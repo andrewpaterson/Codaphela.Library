@@ -72,6 +72,33 @@ void CObject::Allocate(CObjects* pcObjects)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// As CBaseObject::Deallocate, and the lists of embedded objects that
+// PreClass made, this one's and those of the objects embedded in it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CObject::Deallocate(void)
+{
+	size			i;
+	size			uiNumEmbedded;
+	CBaseObject*	pcEmbedded;
+
+	uiNumEmbedded = mapEmbedded.NumElements();
+	for (i = 0; i < uiNumEmbedded; i++)
+	{
+		pcEmbedded = *mapEmbedded.Get(i);
+		pcEmbedded->CBaseObject::Deallocate();
+		if (pcEmbedded->IsObject())
+		{
+			((CObject*)pcEmbedded)->mapEmbedded.Kill();
+		}
+	}
+	mapEmbedded.Kill();
+	CBaseObject::Deallocate();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CObject::Kill(void)
