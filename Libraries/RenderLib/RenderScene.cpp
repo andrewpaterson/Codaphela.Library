@@ -144,6 +144,7 @@ void CRenderScene::Init(Ptr<CScene> pScene, CRenderFactory* pcFactory, Ptr<CRend
 	mpRenderer = pRenderer;
 	mpcFactory = pcFactory;
 	mapMeshes.Init();
+	mcByEditor.Init();
 
 	PostInit();
 }
@@ -160,6 +161,7 @@ void CRenderScene::Class(void)
 	M_Pointer(mpRenderer);
 	U_Pointer(mpcFactory);
 	M_Embedded(mapMeshes);
+	U_Unknown(CHashMapRenderSceneMeshes, mcByEditor);
 }
 
 
@@ -169,6 +171,7 @@ void CRenderScene::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CRenderScene::Free(void)
 {
+	mcByEditor.Kill();
 }
 
 
@@ -333,11 +336,15 @@ Ptr<CRenderSceneMesh> CRenderScene::FindOrAddMesh(Ptr<CMeshEditor> pEditor)
 {
 	Ptr<CRenderSceneMesh>	pSceneMesh;
 
+	CRenderSceneMesh*		pcSceneMesh;
+
 	pSceneMesh = FindMesh(pEditor);
 	if (pSceneMesh.IsNull())
 	{
 		pSceneMesh = OTMalloc<CRenderSceneMesh>(pEditor);
 		mapMeshes.Add(pSceneMesh);
+		pcSceneMesh = &pSceneMesh;
+		mcByEditor.Put(&pEditor, &pcSceneMesh);
 	}
 	return pSceneMesh;
 }
@@ -349,18 +356,14 @@ Ptr<CRenderSceneMesh> CRenderScene::FindOrAddMesh(Ptr<CMeshEditor> pEditor)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CRenderSceneMesh> CRenderScene::FindMesh(Ptr<CMeshEditor> pEditor)
 {
-	Ptr<CRenderSceneMesh>	pSceneMesh;
-	size					i;
+	CRenderSceneMesh**	ppcSceneMesh;
 
-	for (i = 0; i < mapMeshes.NumElements(); i++)
+	ppcSceneMesh = mcByEditor.Get(&pEditor);
+	if (ppcSceneMesh == NULL)
 	{
-		pSceneMesh = mapMeshes.Get(i);
-		if (pSceneMesh.IsNotNull() && (pSceneMesh->mpEditor == pEditor))
-		{
-			return pSceneMesh;
-		}
+		return NULL;
 	}
-	return NULL;
+	return Ptr<CRenderSceneMesh>(*ppcSceneMesh);
 }
 
 
@@ -376,6 +379,7 @@ void CRenderScene::RemoveUnused(void)
 	{
 		if (!mapMeshes.Get(i - 1)->mbUsed)
 		{
+			mcByEditor.Remove(&mapMeshes.Get(i - 1)->mpEditor);
 			mapMeshes.RemoveAt(i - 1);
 		}
 	}

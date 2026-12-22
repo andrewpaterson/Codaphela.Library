@@ -20,6 +20,7 @@ along with Codaphela RenderLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __RENDER_SCENE_H__
 #define __RENDER_SCENE_H__
+#include "BaseLib/HashMapPrimitiveTemplate.h"
 #include "StandardLib/Array.h"
 #include "StandardLib/Object.h"
 #include "StandardLib/Pointer.h"
@@ -72,6 +73,10 @@ public:
 //it isn't made here as well: HCP65-Sculpt's page, whose baker thread makes its meshes.
 //
 //The factory isn't an object in the graph, so the app keeps it for as long as this.
+//Each editor's CRenderSceneMesh, by the editor: the mesh holds the editor, so its address isn't reused while it's a key.
+typedef CHashMapPrimitiveTemplate<CMeshEditor*, CRenderSceneMesh*>	CHashMapRenderSceneMeshes;
+
+
 class CRenderScene : public CObject
 {
 CONSTRUCTABLE(CRenderScene);
@@ -81,6 +86,7 @@ protected:
 	Ptr<CRenderer>				mpRenderer;
 	CRenderFactory*				mpcFactory;
 	CArray<CRenderSceneMesh>	mapMeshes;
+	CHashMapRenderSceneMeshes	mcByEditor;  //mapMeshes', by their editors: a scene of a thousand editors looked each one up by walking them all, twice a frame.
 
 public:
 	void				Init(Ptr<CScene> pScene, CRenderFactory* pcFactory, Ptr<CRenderer> pRenderer);
