@@ -75,6 +75,11 @@ The colours are the theme's, each where the site's stylesheet has its own ([`SRi
 
 A view with no diagram fonts shows a diagram's source.
 
+A diagram can be laid out by whatever fills it, as the HCP65 IDE's class diagram popup lays out a ring diagram with
+[`CDiagramRingLayout`].  [`CRichDiagram::Placed`] then says it is placed, so it isn't laid out again until it changes.
+The draw finds what a point in pixels hits ([`CRichDiagramDraw::HitTest`]), and draws a selected box round
+([`CRichDiagramDraw::SetSelected`]), for a diagram that is pressed on.
+
 Until the diagram model, the flowchart was a box for each label of read only [`CTextArea`]s placed by
 [`CGraphLayout`] directly: its boxes were not the page's.  WindowLib's node editor ([`CNodeEditor`]) was the other way
 to draw them: it was left for what it is, an editor (boxes with sockets, dragging, panning, a [`CNodeBox`] object for

@@ -149,6 +149,8 @@ void CRichDiagramDraw::Init(CDiagramFonts* pcFonts, SRichDiagramColours* psColou
 	mpcFonts = pcFonts;
 	mfPixelsPerUnit = fPixelsPerUnit;
 	msOrigin = SInt32Vec2(0, 0);
+	miSelected = -1;
+	msSelected = psColours->sBorder;
 
 	PostInit();
 }
@@ -166,6 +168,8 @@ void CRichDiagramDraw::Class(void)
 	U_Pointer(mpcFonts);
 	U_Float64(mfPixelsPerUnit);
 	U_Data(SInt32Vec2, msOrigin);
+	U_Int32(miSelected);
+	U_UInt32(msSelected);
 }
 
 
@@ -229,18 +233,83 @@ SInt32Vec2 CRichDiagramDraw::ToPixels(SInt32Vec2 sUnits)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A point in pixels from the canvas's top left in the diagram's units.
+//
+//////////////////////////////////////////////////////////////////////////
+SInt32Vec2 CRichDiagramDraw::ToUnits(SInt32Vec2 sPixels)
+{
+	return SInt32Vec2((int32)floor(sPixels.x / mfPixelsPerUnit) + msOrigin.x, (int32)floor(sPixels.y / mfPixelsPerUnit) + msOrigin.y);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the point, in pixels from the canvas's top left, hits in the
+// diagram (CDiagram::HitTest).  False if it hits nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRichDiagramDraw::HitTest(SInt32Vec2 sPixels, SDiagramHit* psHit)
+{
+	SInt32Vec2	sUnits;
+
+	sUnits = ToUnits(sPixels);
+	return mcDiagram.HitTest(&sUnits, psHit);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The box iBox is drawn round in sColour, two pixels outside its border;
+// -1 draws none.  It is painted again if that changed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagramDraw::SetSelected(int32 iBox, ARGB32 sColour)
+{
+	if ((miSelected != iBox) || (msSelected != sColour))
+	{
+		miSelected = iBox;
+		msSelected = sColour;
+		Repaint();
+	}
+}
+
+
+int32 CRichDiagramDraw::GetSelected(void) { return miSelected; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The background, then the diagram as PaintDiagram gives it: its lines
-// under its boxes.
+// under its boxes.  Then the selected box drawn round, if there is one.
 //
 //////////////////////////////////////////////////////////////////////////
 void CRichDiagramDraw::Paint(CImageDraw* pcDraw, SInt32Vec2 sSize)
 {
 	CRichDiagramPainter	cPainter;
+	SDiagramBox*		psBox;
+	SInt32Vec2			sTopLeft;
+	SInt32Vec2			sBottomRight;
+	int					i;
 
 	pcDraw->SetColour(msColours.sBackground);
 	pcDraw->DrawRectangle(0, 0, sSize.x, sSize.y);
 	cPainter.Init(pcDraw, mpcFonts, &msColours, msOrigin, mfPixelsPerUnit);
 	PaintDiagram(&mcDiagram, mpcFonts, SInt32Vec2(0, 0), &cPainter);
+
+	if ((miSelected >= 0) && ((size)miSelected < mcDiagram.NumBoxes()))
+	{
+		psBox = mcDiagram.GetBox((size)miSelected);
+		if (psBox->bPlaced)
+		{
+			sTopLeft = ToPixels(psBox->sPosition);
+			sBottomRight = ToPixels(SInt32Vec2(psBox->sPosition.x + psBox->sSize.x, psBox->sPosition.y + psBox->sSize.y));
+			pcDraw->SetColour(msSelected);
+			for (i = 2; i <= 3; i++)
+			{
+				pcDraw->DrawBox(sTopLeft.x - i, sTopLeft.y - i, sBottomRight.x + i, sBottomRight.y + i, false);
+			}
+		}
+	}
 }
 
 
@@ -291,6 +360,22 @@ void CRichDiagram::Class(void)
 void CRichDiagram::Free(void) { CContainer::Free(); }
 CDiagram* CRichDiagram::GetDiagram(void) { return mpDraw->GetDiagram(); }
 void CRichDiagram::Changed(void) { mbLaidOut = false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its diagram was laid out by whatever filled it (a ring diagram, by
+// CDiagramRingLayout): it is drawn where its boxes are, and isn't laid
+// out again until it changes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagram::Placed(void)
+{
+	mbLaidOut = true;
+	mbFits = true;
+	mpDraw->Placed();
+	InvalidateLayout();
+}
 size CRichDiagram::NumNodes(void) { return mpDraw->GetDiagram()->NumBoxes(); }
 bool CRichDiagram::Fits(void) const { return mbFits; }
 EGraphDirection CRichDiagram::GetLaidOutDirection(void) const { return meLaidOut; }

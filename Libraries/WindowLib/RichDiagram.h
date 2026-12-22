@@ -56,6 +56,8 @@ protected:
 	CDiagramFonts*			mpcFonts;			//Not held: its view's.
 	float64					mfPixelsPerUnit;
 	SInt32Vec2				msOrigin;			//The diagram's units at the canvas's top left.
+	int32					miSelected;			//The box drawn round, -1 for none (SetSelected).
+	ARGB32					msSelected;			//What it is drawn round in.
 
 public:
 	void			Init(CDiagramFonts* pcFonts, SRichDiagramColours* psColours, float64 fPixelsPerUnit);
@@ -68,6 +70,10 @@ public:
 	void			Placed(void);
 	//noinspection UnusedLibraryFunction: TestWindowLib's flowchart test finds where each box's text is drawn with it.
 	SInt32Vec2		ToPixels(SInt32Vec2 sUnits);
+	SInt32Vec2		ToUnits(SInt32Vec2 sPixels);
+	bool			HitTest(SInt32Vec2 sPixels, SDiagramHit* psHit);
+	void			SetSelected(int32 iBox, ARGB32 sColour);
+	int32			GetSelected(void);
 
 protected:
 	void			Paint(CImageDraw* pcDraw, SInt32Vec2 sSize) override;
@@ -78,7 +84,8 @@ protected:
 //A diagram, read only: SupportLib's diagram model laid out as the website's page lays it out (CDiagramLayout, its
 //column's budget) and painted as its SVG is (CRichDiagramDraw), so the preview and the site match box for box.  A
 //flowchart is built with AddNode and AddEdge; any other diagram straight in its model (GetDiagram).  As wide and high
-//as its layout: it is sized by its content.
+//as its layout: it is sized by its content.  A diagram its maker lays out itself (a ring diagram, CDiagramRingLayout)
+//is drawn where its boxes are once it says so (Placed).
 class CRichDiagram : public CContainer
 {
 CONSTRUCTABLE(CRichDiagram);
@@ -101,6 +108,7 @@ public:
 	void					AddEdge(size uiFrom, size uiTo);
 	CDiagram*				GetDiagram(void);
 	void					Changed(void);
+	void					Placed(void);
 	size					NumNodes(void);
 	bool					Fits(void) const;
 	EGraphDirection			GetLaidOutDirection(void) const;
