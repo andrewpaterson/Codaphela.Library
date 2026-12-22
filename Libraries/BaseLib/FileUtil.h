@@ -36,6 +36,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 //Facility: Paths and files
+//Design page: Docs/libraries/baselib/files.md
 class CFileUtil
 {
 public:

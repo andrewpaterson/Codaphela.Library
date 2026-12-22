@@ -69,6 +69,7 @@ void UpdateFileStamps(CDirectoryWatcherStamps* pcStamps, CArrayChars* paszFiles,
 //Watch, Unwatch, Track, CompareTracked and TakeChanges are called from one thread, the user's; the watcher's thread
 //does every native call on the folders, so a read Windows issued isn't cancelled with a thread that ended.
 //Facility: Paths and files
+//Design page: Docs/libraries/baselib/files.md
 class CDirectoryWatcher
 {
 protected:

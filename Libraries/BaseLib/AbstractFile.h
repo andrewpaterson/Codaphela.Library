@@ -28,6 +28,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 //A file to read and write: on disk (CDiskFile), in memory (CMemoryFile) or elsewhere; used through a
 //CFileBasic.
+//Design page: Docs/libraries/baselib/files.md
 class CAbstractFile
 {
 public:

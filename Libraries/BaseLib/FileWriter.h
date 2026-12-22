@@ -30,6 +30,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 //Typed writes (integers, floats, strings, CChars) over a file's Write: a base of CFileIO, so of CFileBasic.  Each
 //gives false if the write failed (CheckWrite).
+//Design page: Docs/libraries/baselib/files.md
 class CFileWriter
 {
 public:
