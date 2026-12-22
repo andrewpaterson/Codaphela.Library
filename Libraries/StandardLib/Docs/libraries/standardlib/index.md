@@ -13,6 +13,7 @@ there (TestStandardLib65).
 | [Objects](objects.md) | objects and [`Ptr`], the root and the distance to it, holding from the stack, freeing and its order, where froms are kept, the unknown collections |
 | [Weak References](weak-references.md) | [`Weak`] and [`CArrayWeakObject`]: finding objects without keeping them; makers of native resources as objects |
 | [Objects and Threads](threads.md) | using objects from several threads: the lock, readers and writers, workers' own object systems |
+| [The Evolver](evolver.md) | bringing a store to a new major version: the rule table, the checks, the run, the wrong-order stop, merges |
 | [Codabase](../baselib/codabase.md) | storing objects: saving, loading, hollows, flushing |
 
 ## The object system

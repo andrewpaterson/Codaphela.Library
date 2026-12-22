@@ -104,9 +104,13 @@ public:
 	static const char*			StaticClassName(void);
 	bool						AddClass(uint32 uiClassType, CObjectClassDescription* pcDescription);
 	bool						AddObjectClasses(CBaseObject* pcObject, bool* pbAdded);
+	void						RenameClass(const char* szOldName, const char* szNewName);
+	bool						RemoveClass(const char* szClassName);
+	bool						ReplaceClass(CObjectClassDescription* pcDescription);
 
 protected:
 	void						Clear(void);
+	void						Reindex(void);
 	void						SetThisBuildsSizes(void);
 };
 

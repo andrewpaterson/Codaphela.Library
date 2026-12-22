@@ -25,6 +25,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ObjectReader.h"
 #include "Objects.h"
 #include "HollowObject.h"
+#include "Evolver.h"
 #include "InternalObjectDeserialiser.h"
 #include "ObjectFileGeneral.h"
 
@@ -64,6 +65,11 @@ CBaseObject* CInternalObjectDeserialiser::Read(OIndex oi)
 	CRecordMemory		cMemory;
 	CBaseObject*		pcBaseObject;
 
+	//While the store is evolved, a record of a changed class whose rule hasn't run isn't read, and the run stops.
+	if ((mpcObjects->mpcEvolver != NULL) && !mpcObjects->mpcEvolver->AllowsRead(oi))
+	{
+		return NULL;
+	}
 	pcSerialised = (CSerialisedObject*)GetRecord(mpcDataConnection, oi, &cMemory, &uiDataSize);
 	if (pcSerialised == NULL)
 	{

@@ -89,7 +89,7 @@ bool CObjectWriter::IsDescribed(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CObjectWriter::HasBlocks(void) const
 {
-	return (mpcFileSchema != NULL) || (mpcSchema != NULL);
+	return IsDescribed() || (mpcSchema != NULL);
 }
 
 

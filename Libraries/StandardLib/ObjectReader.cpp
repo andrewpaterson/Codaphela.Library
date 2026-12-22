@@ -115,7 +115,7 @@ bool CObjectReader::IsDescribed(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CObjectReader::HasBlocks(void) const
 {
-	return (mpcFileSchema != NULL) || (mpcSchema != NULL);
+	return IsDescribed() || (mpcSchema != NULL);
 }
 
 

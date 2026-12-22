@@ -229,6 +229,7 @@ void CObjects::ReadSchema(void)
 	mbSchemaMissing = false;
 	meSchemaCheck = (mpcDataConnection == NULL) ? SC_Passed : SC_Unchecked;
 	mszSchemaName.Init();
+	mpcEvolver = NULL;
 	muiMajorVersion = 0;
 	muiMinorVersion = 0;
 	if (mpcDataConnection == NULL)

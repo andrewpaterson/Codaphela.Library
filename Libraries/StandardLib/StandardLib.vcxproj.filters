@@ -603,6 +603,12 @@
     <ClInclude Include="ObjectSchema.h">
       <Filter>Source\Object\Object\IO</Filter>
     </ClInclude>
+    <ClInclude Include="Evolver.h">
+      <Filter>Source\Object\Object\IO</Filter>
+    </ClInclude>
+    <ClInclude Include="EvolverFields.h">
+      <Filter>Source\Object\Object\IO</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Unknown.cpp">
@@ -1010,6 +1016,12 @@
     <ClCompile Include="ObjectSchema.cpp">
       <Filter>Source\Object\Object\IO</Filter>
     </ClCompile>
+    <ClCompile Include="Evolver.cpp">
+      <Filter>Source\Object\Object\IO</Filter>
+    </ClCompile>
+    <ClCompile Include="EvolverFields.cpp">
+      <Filter>Source\Object\Object\IO</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="Docs\libraries\standardlib\index.md">
@@ -1028,6 +1040,9 @@
       <Filter>Docs\libraries\standardlib</Filter>
     </None>
     <None Include="Docs\libraries\standardlib\compression.md">
+      <Filter>Docs\libraries\standardlib</Filter>
+    </None>
+    <None Include="Docs\libraries\standardlib\evolver.md">
       <Filter>Docs\libraries\standardlib</Filter>
     </None>
   </ItemGroup>

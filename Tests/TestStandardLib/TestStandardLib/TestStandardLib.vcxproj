@@ -118,6 +118,8 @@
     <ClCompile Include="TestNamedObject.cpp" />
     <ClCompile Include="TestDescribedObject.cpp" />
     <ClCompile Include="TestObjectSchema.cpp" />
+    <ClCompile Include="TestEvolver.cpp" />
+    <ClCompile Include="EvolverTestClasses.cpp" />
     <ClCompile Include="TestObjectAllocator.cpp" />
     <ClCompile Include="TestObjectConverter.cpp" />
     <ClCompile Include="TestObjectDirty.cpp" />
@@ -174,6 +176,7 @@
     <ClInclude Include="EmbeddedObjectTestClasses.h" />
     <ClInclude Include="NamedObjectTestClasses.h" />
     <ClInclude Include="DescribedObjectTestClasses.h" />
+    <ClInclude Include="EvolverTestClasses.h" />
     <ClInclude Include="ObjectTestClasses.h" />
     <ClInclude Include="ObjectTestSetup.h" />
     <ClInclude Include="ChunkFileObjectWriterTestClasses.h" />

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the schema's steps, 1 to 15 of the build order (below), are built; the user, 2026-12-22: "Build all of the evolver steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  The evolver's, 16 to 30, are being built
-Next: the evolver, build order steps 16 to 30
+Status: in progress 2026-12-22 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the schema's steps, 1 to 15 of the build order (below), are built; the user, 2026-12-22: "Build all of the evolver steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  The evolver's steps 16 to 27 are built, with its page (evolver.md); 28 to 30 are being built
+Next: the evolver's object files (step 28), then layered stacks (29) and the rest of its tests and docs (30)
 Waiting on the user: the questions from the build, B5 on (below), each built as recommended meanwhile
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
@@ -440,12 +440,26 @@ The schema, in StandardLib:
     apart; a file read beside a store; another schema name; another minor version; a build of other sizes; saving a
     deprecated class's object failing.  Not done: a crash during a commit, and the 65 suites, which run at the next
     sweep]
-The evolver, not started: 16 its program, one a schema, built for its stores' machine (S6, Q10, R5, R31); 17 the rule
-table (Q10, Q16, R5); 18 renames to every name in the old schema (R26, R29); 19 the checks before the first batch
-(Q20, R16, R19 to R21, R34); 20 listing the instances (R25, R28); 21 the first batch, the mark, the DatabaseChange
-rules before (R24, Q16); 22 the FieldChange walk (Q15, Q17, R22, R8); 23 the wrong-order stop (Q12, R25); 24 the stock
-rules (R27, R21); 25 merges (Q14); 26 the InstanceChange rules and the DatabaseChange rules after (Q16); 27 the last
-batch (S6, R24); 28 object files (R17, R28); 29 layered stacks (R18); 30 its tests and docs (S5).
+The evolver, in progress 2026-12-22: 16 its program, one a schema, built for its stores' machine (S6, Q10, R5, R31);
+17 the rule table (Q10, Q16, R5); 18 renames to every name in the old schema (R26, R29); 19 the checks before the
+first batch (Q20, R16, R19 to R21, R34); 20 listing the instances (R25, R28); 21 the first batch, the mark, the
+DatabaseChange rules before (R24, Q16); 22 the FieldChange walk (Q15, Q17, R22, R8); 23 the wrong-order stop (Q12,
+R25); 24 the stock rules (R27, R21); 25 merges (Q14); 26 the InstanceChange rules and the DatabaseChange rules after
+(Q16); 27 the last batch (S6, R24); 28 object files (R17, R28); 29 layered stacks (R18); 30 its tests and docs (S5).
+    [16 to 27 built 2026-12-22: CEvolver, a StandardLib class a schema's evolver program makes over the store's object
+    system, fills with its rows and runs (Evolve); CEvolverFields, the map of an old record's fields a FieldChange
+    rule is given; CObjectSchema::RenameClass, RemoveClass and ReplaceClass; CInternalObjectDeserialiser asks
+    CEvolver::AllowsRead before reading a record.  No schema has an evolver program yet (B6).  Check lists every
+    record and counts each class's own first, so that a class only ever embedded, changed with what embeds it, needs
+    no row of its own: it is evolved by the rules of the classes holding it, as a file's check reaches it through
+    them.  Built as recommended meanwhile: B7 to B10.  Tested in TestEvolver.cpp: a store of every kind of change (a
+    class renamed and a pointer naming it, a field widened under a new name by a rule, an embedded class reordered and
+    gaining a field, an embedded array of a changed class, a base's rule serving a derived class, a Save block loaded,
+    a rule reading an object whose rule ran before it, a merge retired, a class made transient dropped, DatabaseChange
+    rules before and after) evolved and opened by the new version's program; the checks all listed with the store left
+    as it was (a store two major versions behind, a class the program hasn't, changed classes without rules, a
+    deprecated class and a class made transient without rows, another schema name); the wrong-order stop leaving the
+    store marked and refused; a rule leaving a block unread stopping the run.  Docs: evolver.md]
 
 
 Questions for the user (Q1 to Q14 answered 2026-12-20, Q15 to Q22 2026-12-21; kept as the record of what was chosen
@@ -1110,3 +1124,36 @@ B5. Save blocks in a store's records, found 2026-12-22 building the evolver.  S6
     CObjectReader::HasBlocks, true for a file holding its schema and for a store's record; no program keeps a store,
     only tests, whose expected records (TestObjects' Dehollowfication files and sizes) are written again; the schema's
     format number is left at 1]
+
+B6. Where each schema's evolver program lives, and when it is made, asked 2026-12-22.  S6 has an evolver program a
+    schema, built for its stores' machine.  The evolver is built as a StandardLib class (CEvolver) that such a program
+    makes, fills with its rows and runs; no schema has raised its major version yet, so a program would have no rows.
+    (a) Each schema's program is made at its first raise, beside the program it evolves the stores of (in that
+    program's repository and solution), from a short page of evolver.md saying how.  (b) An empty program a schema
+    now, built and kept compiling ahead of need.  Recommended: (a).  [built 2026-12-22 as (a): TestEvolver.cpp is the
+    evolver's only user]
+
+B7. A rule that leaves a Save block unread, found 2026-12-22.  An old record's block holds what the class's Save
+    wrote, which the evolver can't copy field by field.  (a) The run stops when a rule leaves a non-empty block
+    unread, the rule dropping it deliberately with CEvolverFields::DropBlock, so a block is never lost by accident.
+    (b) It is dropped without a word.  (c) It is dropped with a warning logged.  Recommended: (a).  [built 2026-12-22
+    as (a), tested]
+
+B8. Which instances an InstanceChange rule runs on, found 2026-12-22.  A FieldChange row of a base serves the classes
+    derived from it whose own fields are the same (Q17).  (a) An InstanceChange rule runs on its own class's
+    instances only; a rule for a hierarchy is a row a class.  (b) It runs on the derived classes' instances too, as a
+    base's FieldChange row does.  Recommended: (a): an InstanceChange rule acts on whole objects, and running it on
+    objects its writer didn't name surprises.  [built 2026-12-22 as (a)]
+
+B9. How a batch is measured, and how durable it is, found 2026-12-22.  The run commits in batches between its first
+    and last.  (a) A batch is the bytes of records written (16 MB unless CEvolver::SetBatchSize says otherwise), and a
+    batch is as durable as the store makes a flush: a durable Codabase syncs it.  (b) A batch is a count of objects.
+    (c) The evolver syncs each batch itself whatever the store's setting.  Recommended: (a).  [built 2026-12-22 as
+    (a)]
+
+B10. Dropping a class made transient whose embedded objects moved, found 2026-12-22.  The drop (R21) reads no field:
+    it makes an object of the class as it is now to stand for the record and destroys it, which repoints the holders
+    the record lists, each by the position of the embedded object it points into.  (a) The drop needs the class's
+    embedded layout unchanged, and Check refuses it otherwise.  (b) The holders of a moved embedded object are pointed
+    at the outermost object, then set to NULL with it.  Recommended: (a): a class made transient is seldom also
+    reshaped, and (b) is a path no test would reach.  [built 2026-12-22 as (a)]

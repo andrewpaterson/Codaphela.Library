@@ -139,6 +139,7 @@ friend class CObjectReader;
 friend class CObjectClassDescription;
 friend class CObjectSchema;
 friend class CNamedIndexedObjects;
+friend class CEvolver;
 
 CONSTRUCTABLE(CBaseObject)
 protected:

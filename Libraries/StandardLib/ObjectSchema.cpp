@@ -560,3 +560,185 @@ bool CObjectSchema::AddObjectClasses(CBaseObject* pcObject, bool* pbAdded)
 	return true;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The name szOldName given as szNewName wherever it is a whole name in
+// *psz: the whole of it, or a template's argument ("CArray<COld>").
+//
+//////////////////////////////////////////////////////////////////////////
+static void RenameWithin(CChars* psz, const char* szOldName, const char* szNewName)
+{
+	CChars		szRenamed;
+	const char*	szText;
+	size		uiStart;
+	size		i;
+	size		uiLength;
+	char		c;
+	bool		bIdentifier;
+
+	szText = psz->Text();
+	uiLength = psz->Length();
+	szRenamed.Init();
+	i = 0;
+	while (i < uiLength)
+	{
+		uiStart = i;
+		c = szText[i];
+		bIdentifier = ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) || (c == '_');
+		if (!bIdentifier)
+		{
+			szRenamed.Append(c);
+			i++;
+			continue;
+		}
+		while (i < uiLength)
+		{
+			c = szText[i];
+			if (!(((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) || (c == '_')))
+			{
+				break;
+			}
+			i++;
+		}
+		if (((i - uiStart) == strlen(szOldName)) && (memcmp(szOldName, szText + uiStart, i - uiStart) == 0))
+		{
+			szRenamed.Append(szNewName);
+		}
+		else
+		{
+			szRenamed.Append(szText + uiStart, i - uiStart);
+		}
+	}
+	psz->Set(szRenamed);
+	szRenamed.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void RenameWithinFields(CArrayObjectFieldDescription* pasFields, const char* szOldName, const char* szNewName)
+{
+	size						i;
+	SObjectFieldDescription*	psField;
+
+	for (i = 0; i < pasFields->NumElements(); i++)
+	{
+		psField = pasFields->Get(i);
+		RenameWithin(&psField->szClass, szOldName, szNewName);
+		RenameWithin(&psField->szDeclaringClass, szOldName, szNewName);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class szOldName is szNewName from now, everywhere the schema names
+// it: its own entry, which keeps its number, the bases of the classes
+// derived from it, the classes of the fields that embed it or point to
+// it (within a template's name too) and the declaring class of its
+// fields.  For the evolver, before any class but a built-in is
+// registered.
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjectSchema::RenameClass(const char* szOldName, const char* szNewName)
+{
+	size						i;
+	size						j;
+	CObjectClassDescription*	pcClass;
+
+	for (i = 0; i < mapcClasses.NumElements(); i++)
+	{
+		pcClass = mapcClasses.GetPtr(i);
+		RenameWithin(&pcClass->mszName, szOldName, szNewName);
+		for (j = 0; j < pcClass->maszBases.NumElements(); j++)
+		{
+			RenameWithin(pcClass->maszBases.Get(j), szOldName, szNewName);
+		}
+		RenameWithinFields(&pcClass->macEmbedded, szOldName, szNewName);
+		RenameWithinFields(&pcClass->macPointers, szOldName, szNewName);
+		RenameWithinFields(&pcClass->macPrimitives, szOldName, szNewName);
+		RenameWithinFields(&pcClass->macUnmanaged, szOldName, szNewName);
+	}
+	Reindex();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class's entry taken out, for the evolver's last batch: a class
+// deprecated or made transient, whose records are gone.  False if the
+// schema hasn't it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectSchema::RemoveClass(const char* szClassName)
+{
+	int32*						piIndex;
+	size						uiIndex;
+	CObjectClassDescription*	pcClass;
+
+	piIndex = mcIndices.Get(szClassName);
+	if (piIndex == NULL)
+	{
+		return false;
+	}
+	uiIndex = (size)*piIndex;
+	pcClass = mapcClasses.GetPtr(uiIndex);
+	SafeKill(pcClass);
+	mapcClasses.RemoveAt(uiIndex);
+	mauiClassTypes.RemoveAt(uiIndex);
+	Reindex();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The description of the class pcDescription names put in place of the
+// one held, which is freed, the class keeping its number: the evolver's
+// last batch, for each class it evolved.  The schema takes
+// pcDescription.  False, with pcDescription not taken, if the schema
+// hasn't the class.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectSchema::ReplaceClass(CObjectClassDescription* pcDescription)
+{
+	int32*						piIndex;
+	CObjectClassDescription*	pcClass;
+
+	piIndex = mcIndices.Get(pcDescription->mszName.Text());
+	if (piIndex == NULL)
+	{
+		return false;
+	}
+	pcClass = mapcClasses.GetPtr((size)*piIndex);
+	SafeKill(pcClass);
+	mapcClasses.SetPtr((size)*piIndex, pcDescription);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The indices of the classes by name and by number made again from the
+// classes held.
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjectSchema::Reindex(void)
+{
+	size	i;
+	int32	iIndex;
+
+	mcIndices.Kill();
+	mcIndices.Init();
+	mcIndicesByType.Kill();
+	mcIndicesByType.Init();
+	for (i = 0; i < mapcClasses.NumElements(); i++)
+	{
+		iIndex = (int32)i;
+		mcIndices.Put(mapcClasses.GetPtr(i)->mszName.Text(), &iIndex);
+		mcIndicesByType.Put((int)*mauiClassTypes.Get(i), &iIndex);
+	}
+}

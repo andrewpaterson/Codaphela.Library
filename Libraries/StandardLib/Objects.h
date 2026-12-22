@@ -120,11 +120,13 @@ enum ESchemaCheck
 };
 
 
+class CEvolver;
 class CObjects
 {
 friend class CBaseObject;
 friend class CInternalObjectDeserialiser;
 friend class CRoot;
+friend class CEvolver;
 protected:
 	bool					mbInitialised;
 	CUnknowns*				mpcUnknownsAllocatingFrom;
@@ -144,6 +146,7 @@ protected:
 	CArrayTemplatePtr<CObjectSchema>	mapcLayerSchemas;  //Of each layer below a stack's top, NULL for one holding none: its records' numbers.
 	ESchemaCheck			meSchemaCheck;
 	CChars					mszSchemaName;  //The program's: the schema its stores are of (SetSchemaIdentity).
+	CEvolver*				mpcEvolver;  //Evolving the store: it says which records may be read (CEvolver::AllowsRead).
 	uint32					muiMajorVersion;  //Of the program's classes, raised by hand when one changes.
 	uint32					muiMinorVersion;  //Of the program, recorded in a store it writes to.
 	CSpinLock				mcIndexLock;  //Over the sequence while the locking is on (ReserveIndexes), not the object system's lock.

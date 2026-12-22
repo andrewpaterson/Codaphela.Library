@@ -233,6 +233,8 @@
     <ClInclude Include="NamedObjectFile.h" />
     <ClInclude Include="ObjectDescriptions.h" />
     <ClInclude Include="ObjectSchema.h" />
+    <ClInclude Include="Evolver.h" />
+    <ClInclude Include="EvolverFields.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="ChannelDebugDescriptor.cpp" />
@@ -370,6 +372,8 @@
     <ClCompile Include="NamedObjectFile.cpp" />
     <ClCompile Include="ObjectDescriptions.cpp" />
     <ClCompile Include="ObjectSchema.cpp" />
+    <ClCompile Include="Evolver.cpp" />
+    <ClCompile Include="EvolverFields.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Docs\libraries\standardlib\index.md" />
@@ -378,6 +382,7 @@
     <None Include="Docs\libraries\standardlib\threads.md" />
     <None Include="Docs\libraries\standardlib\text-diff.md" />
     <None Include="Docs\libraries\standardlib\compression.md" />
+    <None Include="Docs\libraries\standardlib\evolver.md" />
   </ItemGroup>
   <ItemGroup>
     <None Include="SchemaPlan.txt" />

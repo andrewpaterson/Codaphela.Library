@@ -1,0 +1,120 @@
+# The Evolver
+
+A store's records are written by its program's classes as they were when each was saved.  A store holds its schema
+([`CObjectSchema`]; [Codabase](../baselib/codabase.md)), and a program opens only a store of its own schema name and
+major version, whose classes are as its own are ([Files hold their schema](objects.md#files-hold-their-schema)).  When
+a release changes its classes in a way the store can't be read by, it raises its major version, and its stores are
+evolved first: rewritten in place, by the rules of an evolver, from the major version before to the new one.
+
+[`CEvolver`] is that evolver.  A schema's evolver program makes one over the store's object system before any object is
+made, adds its rows to the table, in order, and calls [`CEvolver::Evolve`].
+
+## The table
+
+Each row is a rule and the class it is of.  The rows run in the order they were added, and that order is the only
+order there is: a rule declares neither the classes it reads nor those it changes.
+
+- A rename, [`CEvolver::AddRename`]: a class the store calls by an old name.  It is applied to every name in the store's
+  schema before anything is compared, inside template names too ([`CObjectSchema::RenameClass`]).  The class keeps its
+  number, so no record is rewritten for a rename alone.
+- A field rename, [`CEvolver::AddFieldRename`]: a field a class declares that the store calls by an old name.
+- A FieldChange rule, [`CEvolver::AddFieldChange`]: run on each instance of a class whose fields changed, to fill the
+  object as its class is now from the record's old fields.  A base class's rule serves each class derived from it
+  whose own fields are the same.
+- An InstanceChange rule, [`CEvolver::AddInstanceChange`]: run on each instance of its own class once every FieldChange
+  rule has run, on a real object.  It may change, delete, make and repoint objects.
+- A DatabaseChange rule, [`CEvolver::AddDatabaseChangeBefore`] and [`CEvolver::AddDatabaseChangeAfter`]: of no class,
+  run once, before the FieldChange rules or after the InstanceChange rules.
+- The drop of a class made transient, [`CEvolver::AddDropTransient`] (below).
+
+## The checks
+
+[`CEvolver::Check`] finds everything that can be known before anything is written, says all of it at once, and leaves
+the store untouched.  [`CEvolver::Evolve`] calls it first, and logs what it found if the store can't be evolved.
+
+- The store must hold a readable schema of the evolver's schema name, written by a build of the same sizes.
+- Its major version must be the one before the evolver's.  A store two versions behind is told which evolver runs first.
+- A store marked as being evolved (a run that stopped) is refused.
+- Every class the store holds must be one the program has, after the renames.
+- Each class is described as it is now, from an object of it made as a load would make one, and compared with the
+  store's description of it ([`CObjectClassDescription::Differs`]).  A class is changed if it differs, if it has a row
+  of its own, or if a class it embeds is changed.
+- A changed class with records of its own needs a row that serves it.  A class only ever embedded is evolved by the
+  rules of the classes that embed it.
+- A deprecated class with records needs a row, and so does a class made transient.  A drop row on a class that isn't
+  transient fails.
+- A changed class's embedded objects, at every depth, must be where they were, because a pointer into one holds its
+  position.  A class whose FieldChange row says they may move (`bEmbeddedMoved`) leaves its rules to repoint them.
+
+Every record is then listed by its class, in one pass over the store, and the instances of the changed classes and of
+the classes a row names are kept for the run.
+
+## The run
+
+- The first batch writes the store's schema, renamed and marked as being evolved, before anything else is written.
+- The DatabaseChange rules before run.
+- Each FieldChange row takes its turn, in the table's order: every instance of every class it serves, in index order.
+- The InstanceChange rules run, each on each instance of its class still in the store.
+- The DatabaseChange rules after run.
+- The last batch puts each changed class's description in the schema, takes out the deprecated and transient
+  classes, gives the schema the new major version and takes off the mark.
+
+Between, what the run has changed is committed in batches, by the bytes of records written
+([`CEvolver::SetBatchSize`], 16 MB unless set).  How durable a batch is is the store's own: a Codabase made durable
+syncs what it flushes.  A run that stops leaves the store marked, which every program and evolver refuses: the store
+is restored from the backup taken before the run, which the evolver doesn't take itself.  Nothing reads the store back
+after a run to check it.
+
+## An instance's FieldChange
+
+[`CEvolverFields`] reads the instance's old record by the store's schema into a map of its fields.  Nothing in the map
+is alive: a pointer is the identifier the record holds, made into a pointer only when a rule asks
+([`CEvolverFields::GetPointer`]).
+
+- An object of the class as it is now is made at the record's index, in a hollow's place if one stands for it.
+- Each field of the same name, declaring class and type as an old one is copied across, into embedded objects too, and
+  taken out of the map.  A field rename gives a field its old name.
+- The row's rule fills the rest from the map ([`CEvolverFields::GetInt32`], [`CEvolverFields::GetString`],
+  [`CEvolverFields::GetData`], [`CEvolverFields::GetEmbedded`]).
+- The object is written as the record, its holders those in memory and those the old record listed.
+
+What a class's own `Save` wrote is a block in the record ([`CObjectWriter::HasBlocks`]).  A rule reads it
+([`CEvolverFields::ReadBlock`]), loads it through the class's `Load` ([`CEvolverFields::LoadBlock`]), or drops it
+([`CEvolverFields::DropBlock`]).  A rule that leaves a block unread stops the run, so a block is never lost by
+accident.
+
+## The wrong-order stop
+
+A rule may read other objects of the store.  Every read of a record goes through [`CEvolver::AllowsRead`]
+([`CInternalObjectDeserialiser`]), which refuses a record of a changed class whose rule's turn hasn't come, and an
+instance not yet done of the class whose turn it is.  Such a read stops the run, naming the rule, the object and its
+class: the rows are in the wrong order.  The table is fixed and the run made again from the backup.
+
+## The stock rules
+
+- [`CEvolver::EvolveEmpty`] does nothing: for a class whose every field the evolver copies, or a class derived from a
+  changed base.
+- [`CEvolver::EvolveLoadBlock`] gives the class's `Load` what its `Save` wrote, and each embedded object's, where the
+  block's version is the one the class saves now ([`CBaseObject::SaveVersion`]).
+- The drop of a class made transient deletes its records with no field read, sets the pointers to them to NULL through
+  each record's holders, and takes the class out of the schema.  The class's embedded layout must be unchanged.
+
+## Merges
+
+A class may be merged into another.  The merging class's FieldChange rule copies what it needs from the merged object
+and records the merge ([`CEvolver::Merged`]).  The merged class, deprecated, has an InstanceChange rule that finds the
+object it was merged into ([`CEvolver::GetMergedInto`]) and retires it ([`CEvolver::Retire`]).  Retire points the
+merged object's holders at the object it was merged into, then destroys it.  A merge is the run's only, never
+written.
+
+## Not done
+
+- Files of objects (chunk files) are not evolved yet: the evolver reads a store.  It is to read a file on demand, by
+  index, and write a new file that then replaces the old.
+- Layered stacks are refused by [`CEvolver::Check`]: each layer is to be evolved, bottom first.
+- No schema has an evolver program yet.  The tests in [`TestStandardLib/TestEvolver.cpp`] are the only users.
+
+Tested in [`TestStandardLib/TestEvolver.cpp`], with the classes of [`TestStandardLib/EvolverTestClasses.h`], each in two
+versions under one name.  The tests cover a store of every kind of change evolved and opened by the new version's
+program, and the checks all listed with the store left as it was.  They also cover a rule run before the rule of the
+class it reads, which stops the run and leaves the store refused, and a rule that leaves a block unread.
