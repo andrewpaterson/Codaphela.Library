@@ -123,7 +123,8 @@ major version, then every class the store holds, described as an object of it is
 the store refused from then.  A store that holds objects but no schema was written before stores held one, and is
 refused too.  A new store takes the program's name and versions, and a store written to takes its minor version.
 Object files hold a schema too, checked the same way before they're read
-([Objects](../standardlib/objects.md#files-hold-their-schema)).
+([Objects](../standardlib/objects.md#files-hold-their-schema)).  The schema and the evolver were built from
+SchemaPlan.txt, finished and deleted 2026-12-22; d2aa27727 is the last commit that has it.
 
 In a stack of layers ([`CLayeredConnection`]) every layer's schema record is at the same index, so the stack's schema
 is the highest layer's that holds one.  The writable layer writes its own there before its first record, so each layer

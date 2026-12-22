@@ -9,6 +9,9 @@ evolved first: rewritten in place, by the rules of an evolver, from the major ve
 [`CEvolver`] is that evolver.  A schema's evolver program makes one over the store's object system before any object is
 made, adds its rows to the table, in order, and calls [`CEvolver::Evolve`].
 
+This was built from SchemaPlan.txt, with the stores' schema ([Codabase](../baselib/codabase.md)), finished and deleted
+2026-12-22; d2aa27727 is the last commit that has it, with the answers to its questions.
+
 ## The table
 
 Each row is a rule and the class it is of.  The rows run in the order they were added, and that order is the only
