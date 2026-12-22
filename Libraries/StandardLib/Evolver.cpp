@@ -1253,8 +1253,9 @@ bool CEvolver::BeginRun(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // What the run has changed written to the store, the objects in memory
-// first: a batch.  How durable a batch is is the store's (a Codabase made
-// durable syncs what it flushes); the first and the last must be.
+// first: a batch.  It goes as far as the store's flush takes it: a
+// Codabase's direct session keeps it in memory until Close commits the
+// whole run.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CEvolver::Commit(void)

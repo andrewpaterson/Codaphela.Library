@@ -16,6 +16,7 @@
 #include "StandardLib/NamedObjectFile.h"
 #include "TestLib/AssertFile.h"
 #include "TestLib/Assert.h"
+#include "TestLib/CodabaseCrash.h"
 #include "EvolverTestClasses.h"
 
 
@@ -1453,6 +1454,117 @@ void TestEvolverMore(void)
 }
 
 
+#define TEST_EVOLVER_CRASH			"Output" _FS_ "Evolver" _FS_ "Crash"
+#define TEST_EVOLVER_CRASHED		"Output" _FS_ "Evolver" _FS_ "Crashed"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The store's files copied as they are on the disk now: what a crash now
+// would leave.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestEvolverCrashNow(CEvolver* pcEvolver)
+{
+	CFileUtil	cFileUtil;
+
+	cFileUtil.RemoveDir(TEST_EVOLVER_CRASHED);
+	return cFileUtil.TouchDir(TEST_EVOLVER_CRASHED) && cFileUtil.CopyDir(TEST_EVOLVER_CRASH, TEST_EVOLVER_CRASHED);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the program of version iVersion (1 or 2) opens the store in
+// szDirectory and reads its Node1 as that version wrote it or its
+// evolver made it.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestEvolverCrashOpens(const char* szDirectory, int iVersion)
+{
+	CCodabase*		pcDatabase;
+	CSequence*		pcSequence;
+	CPointer		pNode;
+	SLogConfig		sLogConfig;
+	bool			bOpens;
+
+	//Opening recovers a commit a crash interrupted, which it logs.
+	sLogConfig = gcLogger.SetSilent();
+	TestEvolverBegin(szDirectory, &pcDatabase, &pcSequence, (uint32)iVersion, iVersion);
+	pNode = gcObjects.Get("Node1");
+	gcLogger.SetConfig(&sLogConfig);
+	bOpens = pNode.IsNotNull() && (gcObjects.GetSchemaCheck() == SC_Passed) && !gcObjects.GetSchema()->IsEvolving();
+	if (bOpens && (iVersion == 1))
+	{
+		bOpens = ((CEvolveNodeOne*)pNode.Object())->miValue == 1;
+	}
+	else if (bOpens)
+	{
+		bOpens = ((CEvolveNodeTwo*)pNode.Object())->mlValue == 1000;
+	}
+	pNode = NULL;
+	TestEvolverEnd(pcDatabase, pcSequence);
+	return bOpens;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A store evolved from major version 1 to 2, the process dying during
+// the run and during the commit that ends it.  A Codabase's direct
+// session keeps what is written until it is closed, so the run's batches
+// reach the disk in one commit, at Close: a crash before it leaves the
+// store as it was before the run, and one during it leaves it as before
+// the run, or, with the mark that the primary was complete, evolved.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestEvolverCrash(bool bRewriteMark)
+{
+	CFileUtil	cFileUtil;
+	CCodabase*	pcDatabase;
+	CSequence*	pcSequence;
+	CEvolver	cEvolver;
+	char		szBackup[] = TEST_EVOLVER_CRASH _FS_ "Backup";
+	char		szSaved[] = "Output" _FS_ "Evolver" _FS_ "CrashSaved";
+
+	cFileUtil.RemoveDir(szSaved);
+	TestEvolverWriteOne(TEST_EVOLVER_CRASH, EVOLVER_ALL);
+	AssertTrue(cFileUtil.TouchDir(szSaved));
+	AssertTrue(cFileUtil.CopyDir(szBackup, szSaved));
+
+	TestEvolverBegin(TEST_EVOLVER_CRASH, &pcDatabase, &pcSequence, 2, 2);
+	cEvolver.Init(&gcObjects, TEST_EVOLVER_SCHEMA, 2, 0);
+	TestEvolverRows(&cEvolver, false);
+	cEvolver.AddDatabaseChangeAfter(TestEvolverCrashNow);
+	AssertTrue(cEvolver.Evolve());
+	cEvolver.Kill();
+	TestEvolverEnd(pcDatabase, pcSequence);
+
+	//A crash after every instance was evolved and its batch flushed: nothing of the run is on the disk.
+	AssertTrue(TestEvolverCrashOpens(TEST_EVOLVER_CRASHED, 1));
+	AssertFalse(TestEvolverCrashOpens(TEST_EVOLVER_CRASHED, 2));
+	TestEvolverBegin(TEST_EVOLVER_CRASHED, &pcDatabase, &pcSequence, 2, 2);
+	cEvolver.Init(&gcObjects, TEST_EVOLVER_SCHEMA, 2, 0);
+	TestEvolverRows(&cEvolver, false);
+	AssertTrue(cEvolver.Evolve());
+	cEvolver.Kill();
+	TestEvolverEnd(pcDatabase, pcSequence);
+	AssertTrue(TestEvolverCrashOpens(TEST_EVOLVER_CRASHED, 2));
+
+	//A crash during the commit at Close.
+	AssertTrue(cFileUtil.RemoveDir(szBackup));
+	AssertTrue(cFileUtil.TouchDir(szBackup));
+	AssertTrue(cFileUtil.CopyDir(szSaved, szBackup));
+	WriteCodabaseCrashMarks(TEST_EVOLVER_CRASH, bRewriteMark);
+	AssertBool(!bRewriteMark, TestEvolverCrashOpens(TEST_EVOLVER_CRASH, 1));
+	AssertBool(bRewriteMark, TestEvolverCrashOpens(TEST_EVOLVER_CRASH, 2));
+
+	cFileUtil.RemoveDir(TEST_EVOLVER_CRASH);
+	cFileUtil.RemoveDir(TEST_EVOLVER_CRASHED);
+	cFileUtil.RemoveDir(szSaved);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -1469,6 +1581,8 @@ void TestEvolver(void)
 	TestEvolverLayers();
 	TestEvolverOwnClassUnreached();
 	TestEvolverMore();
+	TestEvolverCrash(false);
+	TestEvolverCrash(true);
 
 	TestStatistics();
 }

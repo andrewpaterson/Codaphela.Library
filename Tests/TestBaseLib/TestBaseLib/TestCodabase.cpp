@@ -10,6 +10,7 @@
 #include "BaseLib/CodabaseFactory.h"
 #include "BaseLib/Codabase.h"
 #include "TestLib/Words.h"
+#include "TestLib/CodabaseCrash.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertStatistics.h"
 
@@ -362,87 +363,6 @@ void TestCodabaseIterate(EIndexWriteThrough eWriteThrough)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void AddCodabaseCrashFiles(CArrayChars* paszRelative, const char* szDirectory, bool bBackup)
-{
-	CFileUtil	cFileUtil;
-	CArrayChars	aszFiles;
-	size		i;
-	size		uiPrefix;
-	CChars		szRelative;
-	size		iSeparator;
-
-	//FindAllFiles returns full paths.  Backup files are named with a '_' in front of the primary name.
-	aszFiles.Init();
-	cFileUtil.FindAllFiles(szDirectory, &aszFiles, true);
-	uiPrefix = strlen(szDirectory) + 1;
-	for (i = 0; i < aszFiles.NumElements(); i++)
-	{
-		szRelative.Init(strstr(aszFiles.GetText(i), szDirectory) + uiPrefix);
-		if (bBackup)
-		{
-			iSeparator = szRelative.FindFromEnd(_FS_);
-			szRelative.RemoveCharacter(iSeparator + 1);
-		}
-		if (paszRelative->GetIndex(&szRelative) == ARRAY_ELEMENT_NOT_FOUND)
-		{
-			paszRelative->Add(szRelative.Text());
-		}
-		szRelative.Kill();
-	}
-	aszFiles.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void WriteCodabaseCrashMarks(bool bRewriteMark)
-{
-	CFileUtil	cFileUtil;
-	CArrayChars	aszRelative;
-	CTextFile	cMark;
-	CChars		szBackup;
-	size		i;
-	size		iSeparator;
-
-	//Write the marks CDurableSet::End would have written: the primary and backup name of every file, then "#End".
-	aszRelative.Init();
-	AddCodabaseCrashFiles(&aszRelative, "Output" _FS_ "CodabaseCrash" _FS_ "Primary", false);
-	AddCodabaseCrashFiles(&aszRelative, "Output" _FS_ "CodabaseCrash" _FS_ "Backup", true);
-
-	cMark.Init();
-	for (i = 0; i < aszRelative.NumElements(); i++)
-	{
-		szBackup.Init(aszRelative.GetText(i));
-		iSeparator = szBackup.FindFromEnd(_FS_);
-		szBackup.Insert(iSeparator + 1, "_");
-
-		cMark.mcText.Append("Output" _FS_ "CodabaseCrash" _FS_ "Primary" _FS_);
-		cMark.mcText.Append(aszRelative.GetText(i));
-		cMark.mcText.AppendNewLine();
-		cMark.mcText.Append("Output" _FS_ "CodabaseCrash" _FS_ "Backup" _FS_);
-		cMark.mcText.Append(szBackup.Text());
-		cMark.mcText.AppendNewLine();
-		szBackup.Kill();
-	}
-	cMark.mcText.Append("#End");
-	cMark.mcText.AppendNewLine();
-	AssertTrue(cMark.Write("Output" _FS_ "CodabaseCrash" _FS_ "Primary" _FS_ "Mark1.Write"));
-	cMark.Kill();
-	aszRelative.Kill();
-
-	if (bRewriteMark)
-	{
-		AssertTrue(cFileUtil.Touch("Output" _FS_ "CodabaseCrash" _FS_ "Backup" _FS_ "Mark2.Rewrite"));
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void TestCodabaseCrashRecovery(bool bRewriteMark)
 {
 	CCodabase*	pcDatabase;
@@ -478,7 +398,7 @@ void TestCodabaseCrashRecovery(bool bRewriteMark)
 	AssertTrue(cFileUtil.RemoveDir("Output" _FS_ "CodabaseCrash" _FS_ "Backup"));
 	AssertTrue(cFileUtil.TouchDir("Output" _FS_ "CodabaseCrash" _FS_ "Backup"));
 	AssertTrue(cFileUtil.CopyDir("Output" _FS_ "CodabaseCrashSaved" _FS_ "Backup", "Output" _FS_ "CodabaseCrash" _FS_ "Backup"));
-	WriteCodabaseCrashMarks(bRewriteMark);
+	WriteCodabaseCrashMarks("Output" _FS_ "CodabaseCrash", bRewriteMark);
 
 	sLogConfig = gcLogger.SetSilent();
 	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "CodabaseCrash", IWT_No, DS_Yes);

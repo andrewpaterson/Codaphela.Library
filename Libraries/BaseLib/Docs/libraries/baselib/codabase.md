@@ -108,7 +108,8 @@ The store's schema ([`CObjectSchema`]) is a record of its own, laid out as an ob
 named `@Schema`: it holds every class the store has stored, each with its number and its description.  [`CObjects`]
 reads it as it is made, before any class is registered, so a class has the store's number in memory too; a class
 new to the store joins the schema as its first object is saved, and the schema's record is put before that object's
-([`CObjects::ForceSave`]).  A store an evolver merged objects in also holds the merges, a record of its own below
+([`CObjects::ForceSave`]).  So the schema is written in the commit that writes the records it describes, and a crash
+leaves the two agreeing ([`TestStandardLib/TestObjectSchema.cpp`]).  A store an evolver merged objects in also holds the merges, a record of its own below
 the schema's ([`MERGES_O_INDEX`], named `@Merges`), which only the evolver of a layer made over it reads
 ([Evolver](../standardlib/evolver.md#layered-stacks)).  [`CObjects::NumDatabaseIndexes`] and
 [`CObjects::NumDatabaseNames`] count neither.

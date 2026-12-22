@@ -13,6 +13,7 @@
 #include "StandardLib/ObjectSchema.h"
 #include "StandardLib/NamedObjectFile.h"
 #include "TestLib/Assert.h"
+#include "TestLib/CodabaseCrash.h"
 #include "DescribedObjectTestClasses.h"
 
 
@@ -653,6 +654,82 @@ void TestObjectSchemaCheck(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The process dies during the commit that gives a class to the schema
+// and writes the class's first object.  The store comes back as before
+// the commit, or, with bRewriteMark, as after it: either way its schema
+// agrees with its records, because the schema is written in the commit.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectSchemaCrash(bool bRewriteMark)
+{
+	CFileUtil				cFileUtil;
+	CCodabase*				pcDatabase;
+	CSequence*				pcSequence;
+	Ptr<CDescribedDerived>	pDerived;
+	SLogConfig				sLogConfig;
+	char					szDirectory[] = "Output" _FS_ "ObjectSchema" _FS_ "Crash";
+	char					szBackup[] = "Output" _FS_ "ObjectSchema" _FS_ "Crash" _FS_ "Backup";
+	char					szSaved[] = "Output" _FS_ "ObjectSchema" _FS_ "CrashSaved";
+
+	cFileUtil.RemoveDir(szDirectory);
+	cFileUtil.RemoveDir(szSaved);
+	cFileUtil.TouchDir(szDirectory);
+
+	TestObjectSchemaOpen(szDirectory, &pcDatabase, &pcSequence, "Crash", 1, 0, 1);
+	pDerived = OPNMalloc<CDescribedDerived>("Derived");
+	pDerived->mj = 3;
+	ORoot()->Add(pDerived);
+	pDerived = NULL;
+	ObjectsFlush();
+	TestObjectSchemaClose(pcDatabase, pcSequence);
+	AssertTrue(cFileUtil.TouchDir(szSaved));
+	AssertTrue(cFileUtil.CopyDir(szBackup, szSaved));
+
+	//The commit the process dies in: CDescribedLeaf joins the schema with its first object.
+	TestObjectSchemaOpen(szDirectory, &pcDatabase, &pcSequence, "Crash", 1, 0, 1);
+	AssertNull(gcObjects.GetSchema()->GetClass("CDescribedLeaf"));
+	pDerived = gcObjects.Get("Derived");
+	pDerived->mpLeaf = OPMalloc<CDescribedLeaf>(7);
+	ORoot()->Add(pDerived->mpLeaf);
+	pDerived = NULL;
+	AssertTrue(ObjectsFlush());
+	AssertNotNull(gcObjects.GetSchema()->GetClass("CDescribedLeaf"));
+	TestObjectSchemaClose(pcDatabase, pcSequence);
+
+	AssertTrue(cFileUtil.RemoveDir(szBackup));
+	AssertTrue(cFileUtil.TouchDir(szBackup));
+	AssertTrue(cFileUtil.CopyDir(szSaved, szBackup));
+	WriteCodabaseCrashMarks(szDirectory, bRewriteMark);
+
+	//Opening recovers the commit, which it logs.
+	sLogConfig = gcLogger.SetSilent();
+	TestObjectSchemaOpen(szDirectory, &pcDatabase, &pcSequence, "Crash", 1, 0, 1);
+	gcLogger.SetConfig(&sLogConfig);
+	pDerived = gcObjects.Get("Derived");
+	AssertTrue(pDerived.IsNotNull());
+	AssertInt(SC_Passed, gcObjects.GetSchemaCheck());
+	AssertInt(3, pDerived->mj);
+	if (bRewriteMark)
+	{
+		AssertNotNull(gcObjects.GetSchema()->GetClass("CDescribedLeaf"));
+		AssertTrue(pDerived->mpLeaf.IsNotNull());
+		AssertInt(7, pDerived->mpLeaf->mi);
+	}
+	else
+	{
+		AssertNull(gcObjects.GetSchema()->GetClass("CDescribedLeaf"));
+		AssertTrue(pDerived->mpLeaf.IsNull());
+	}
+	pDerived = NULL;
+	TestObjectSchemaClose(pcDatabase, pcSequence);
+
+	cFileUtil.RemoveDir(szDirectory);
+	cFileUtil.RemoveDir(szSaved);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectSchema(void)
@@ -666,6 +743,8 @@ void TestObjectSchema(void)
 	TestObjectSchemaWriteRead();
 	TestObjectSchemaStore();
 	TestObjectSchemaCheck();
+	TestObjectSchemaCrash(false);
+	TestObjectSchemaCrash(true);
 
 	TestStatistics();
 }

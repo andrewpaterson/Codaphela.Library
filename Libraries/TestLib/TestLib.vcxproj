@@ -75,6 +75,7 @@
   <ItemGroup>
     <ClCompile Include="Assert.cpp" />
     <ClCompile Include="AssertFile.cpp" />
+    <ClCompile Include="CodabaseCrash.cpp" />
     <ClCompile Include="AssertGeometric.cpp" />
     <ClCompile Include="AssertStatistics.cpp" />
     <ClCompile Include="AssertStringHelper.cpp" />
@@ -84,6 +85,7 @@
   <ItemGroup>
     <ClInclude Include="Assert.h" />
     <ClInclude Include="AssertFile.h" />
+    <ClInclude Include="CodabaseCrash.h" />
     <ClInclude Include="AssertGeometric.h" />
     <ClInclude Include="AssertStatistics.h" />
     <ClInclude Include="AssertStringHelper.h" />

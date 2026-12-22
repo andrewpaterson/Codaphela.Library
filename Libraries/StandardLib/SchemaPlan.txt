@@ -1,5 +1,6 @@
-Status: in progress 2026-12-22 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the schema's steps, 1 to 15 of the build order (below), are built; the user, 2026-12-22: "Build all of the evolver steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  The evolver's steps, 16 to 30, are built, with its page (evolver.md); the questions found building them, B5 to B16, were built as recommended and answered 2026-12-22, B8 and B12 otherwise and built so; B17, found building B8, built as recommended and answered so
+Status: in progress 2026-12-22 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the schema's steps, 1 to 15 of the build order (below), are built; the user, 2026-12-22: "Build all of the evolver steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  The evolver's steps, 16 to 30, are built, with its page (evolver.md); the questions found building them, B5 to B16, were built as recommended and answered 2026-12-22, B8 and B12 otherwise and built so; B17, found building B8, built as recommended and answered so; S5's crash tests built 2026-12-22, which found B18
 Next: the 65 suites at the next sweep
+Waiting on the user: B18
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
 =====================================================================================
@@ -440,8 +441,8 @@ The schema, in StandardLib:
     with a layer of another major version; a store holding objects but no schema refused (built with this step: until
     then such a store was taken as new); classes registered in another order keeping their numbers; a layer made
     apart; a file read beside a store; another schema name; another minor version; a build of other sizes; saving a
-    deprecated class's object failing.  Not done: a crash during a commit, and the 65 suites, which run at the next
-    sweep]
+    deprecated class's object failing; a crash during the commit that gives a class to the schema with its first
+    object (TestObjectSchemaCrash, 2026-12-22).  Not done: the 65 suites, which run at the next sweep]
 The evolver, in progress 2026-12-22: 16 its program, one a schema, built for its stores' machine (S6, Q10, R5, R31);
 17 the rule table (Q10, Q16, R5); 18 renames to every name in the old schema (R26, R29); 19 the checks before the
 first batch (Q20, R16, R19 to R21, R34); 20 listing the instances (R25, R28); 21 the first batch, the mark, the
@@ -493,8 +494,8 @@ R25); 24 the stock rules (R27, R21); 25 merges (Q14); 26 the InstanceChange rule
     declares no fields (R30) and saves a block serving the class derived from it; a class whose embedded objects moved
     refused unless its row says so; a renamed class keeping its number, its holder's record not written again.  Two
     fixes they found: the version of a block is no longer one of a class's own fields (B15), and the objects a rule
-    makes are written with the evolved object (B16).  Docs: evolver.md.  Not done: S5's crash during a commit, as for
-    the schema's steps, and the 65 suites, at the next sweep]
+    makes are written with the evolved object (B16).  Docs: evolver.md.  A crash during the run and during the commit
+    that ends it (TestEvolverCrash, 2026-12-22), which found B18.  Not done: the 65 suites, at the next sweep]
 
 
 Questions for the user (Q1 to Q14 answered 2026-12-20, Q15 to Q22 2026-12-21; kept as the record of what was chosen
@@ -1187,7 +1188,8 @@ B9. How a batch is measured, and how durable it is, found 2026-12-22.  The run c
     and last.  (a) A batch is the bytes of records written (16 MB unless CEvolver::SetBatchSize says otherwise), and a
     batch is as durable as the store makes a flush: a durable Codabase syncs it.  (b) A batch is a count of objects.
     (c) The evolver syncs each batch itself whatever the store's setting.  Recommended: (a).  [built 2026-12-22 as
-    (a)]  Answered 2026-12-22: (a).
+    (a)]  Answered 2026-12-22: (a).  [B18: a Codabase's flush doesn't commit its direct session, so a batch isn't
+    a commit at all]
 
 B10. Dropping a class made transient whose embedded objects moved, found 2026-12-22.  The drop (R21) reads no field:
     it makes an object of the class as it is now to stand for the record and destroys it, which repoints the holders
@@ -1259,3 +1261,16 @@ B17. The order of a base's and a derived class's InstanceChange rows, found 2026
     says.  (c) The base's first on each instance, the run going instance by instance rather than row by row.
     Recommended: (a): the table's order is the run's everywhere else (Q12).  [built 2026-12-22 as (a), tested]
     Answered 2026-12-22: (a), row by row: each row runs over every object it serves before the next row starts.
+
+B18. A run over a Codabase is one commit, found 2026-12-22 writing S5's crash test.  CEvolver commits a batch by
+    flushing the objects (CObjects::Flush), which flushes the Codabase's caches; the direct session the run writes
+    through keeps everything in memory, its write set not spilling (codabase.md's Not done), until CCodabase::Close
+    commits it.  So the run's batches reach the disk together at Close: a crash before then leaves the store as it was
+    before the run (tested), which is safe, but the whole run is held in memory, a crash loses all of it, and R8's
+    "multiple small commits" and R24's durable first batch don't happen.  B9's "a durable Codabase syncs it" was wrong.
+    (a) The evolver commits the session at each batch: a commit call the evolver reaches through CObjects and the data
+    connection (CCodabase has none for the direct session without closing it), so each batch is durable, the first
+    holding the mark, and a crash leaves the store marked.  (b) Leave the run one commit and say so: memory grows
+    with the store, nothing between the first batch and Close is durable, and SetBatchSize only bounds how much the
+    objects in memory hold.  Recommended: (a), as R8 asked; it adds a member to the data connection, which the layered
+    connection and a transaction would answer too.  [evolver.md says what happens now, and lists it in Not done]

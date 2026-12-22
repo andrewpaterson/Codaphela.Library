@@ -28,6 +28,9 @@
     <ClCompile Include="AssertFile.cpp">
       <Filter>Source\Assert</Filter>
     </ClCompile>
+    <ClCompile Include="CodabaseCrash.cpp">
+      <Filter>Source\Assert</Filter>
+    </ClCompile>
     <ClCompile Include="AssertGeometric.cpp">
       <Filter>Source\Assert</Filter>
     </ClCompile>
@@ -52,6 +55,9 @@
       <Filter>Source\Fixtures</Filter>
     </ClInclude>
     <ClInclude Include="AssertFile.h">
+      <Filter>Source\Assert</Filter>
+    </ClInclude>
+    <ClInclude Include="CodabaseCrash.h">
       <Filter>Source\Assert</Filter>
     </ClInclude>
     <ClInclude Include="AssertGeometric.h">
