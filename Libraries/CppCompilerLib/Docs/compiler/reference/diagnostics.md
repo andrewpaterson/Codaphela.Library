@@ -218,8 +218,8 @@ A program is refused for one of two reasons, and its errors say which:
 
 The code generator writes a function's body last, once everything in it is known to be good C++.
 When it meets something it can't write it refuses the whole function, at its definition, naming
-the processor and the place in the compiler's sources that stopped it
-`#!case TestCPP65IRUnsupportedReason`.  At `Test.cpp (2, 1)`, the function's first token `[int]`:
+the processor and the place in the compiler's sources that stopped it, a file and a line, which moves as
+the sources change (`#!case TestCPP65IRUnsupportedReason`).  At `Test.cpp (2, 1)`, the function's first token `[int]`:
 
 ```text
 This function uses C++ the W65C816 compiler doesn't support yet (CPP65IRFrontEndStatements.cpp line 1222)

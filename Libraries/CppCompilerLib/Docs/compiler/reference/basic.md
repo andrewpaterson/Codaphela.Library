@@ -541,8 +541,8 @@ Variables with static storage are first zero, then initialised ([basic.start.ini
   ([order within a unit and across units](startup.md#order-within-a-unit-and-across-units)).
 
 An object that is constant initialised but isn't `constexpr` is still no constant: a constant
-expression can't read it, so `constexpr int k = p.v;` is refused (`#!case
-BasicConstantInitialisedIsNoConstantRefused`, [expr.const] p2).
+expression can't read it, so `constexpr int k = p.v;` is refused
+(`#!case BasicConstantInitialisedIsNoConstantRefused`, [expr.const] p2).
 
 Every dynamic initialisation is done before `main`'s first statement, which [basic.start.init] p4
 allows.  Objects with static storage are destroyed after `main` returns or [`exit`] is called, in
@@ -874,8 +874,8 @@ aligned (`#!case BasicAlignment`).  A *fundamental alignment* is at most `aligno
 65C64.  Larger ones are *extended alignments* ([basic.align] p3).
 
 Every alignment is a power of two; `alignas` of any other value is refused, on a class and on a
-local (`#!case BasicAlignmentNotPowerOfTwoRefused`, `#!case
-BasicAlignmentLocalNotPowerOfTwoRefused`, [basic.align] p4).
+local (`#!case BasicAlignmentNotPowerOfTwoRefused`,
+`#!case BasicAlignmentLocalNotPowerOfTwoRefused`, [basic.align] p4).
 
 `alignas` gives an extended alignment, of any power of two, to a class, a member or a variable
 (global, static or local), and the object is placed at it.  `#!case BasicAlignasObjects` shows

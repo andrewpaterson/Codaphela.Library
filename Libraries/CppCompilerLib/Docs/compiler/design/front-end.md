@@ -665,8 +665,8 @@ shows.  It has one page for each clause of N4140 and one for each part of the AB
 own words with its section, what N4140 leaves to the implementation and this compiler's answer, and the cases that
 show it.  [Supported C++](../language.md) is the summary that links into it.
 
-Every one of the compiler's 2709 tests (the clause cases, the hand-written cases and the test functions; the IDE's
-own parts are left out) is named under the section that states it.  The site build fails on a test with no home
+Every one of the compiler's tests (3,174 on 2026-12-22: the clause cases, the hand-written cases and the test
+functions; the IDE's own parts are left out) is named under the section that states it.  The site build fails on a test with no home
 (`Website/tools/check_test_coverage.py`), so a new test needs its section written.  Every citation of the tests and
 pages was checked against N4140's text, and the wrong ones corrected.
 

@@ -215,8 +215,8 @@ declarator gives; it makes no new type ([dcl.typedef] p1).  A `typedef` may name
 a function type among them: `typedef int F(int);` then `F Twice;` declares a function, which is
 defined as usual, and `F*` is a pointer to it `#!case DclTypedefFunctionType`.  An alias
 declaration, `using Int = int;`, is the same as a `typedef` ([dcl.typedef] p2,
-`#!case AliasDeclaration`), and may be written in a block or a namespace (`#!case
-TypedefInNamespace`, `#!case TestCPP65IRNamespaceQualified`).  Alias templates are on
+`#!case AliasDeclaration`), and may be written in a block or a namespace
+(`#!case TypedefInNamespace`, `#!case TestCPP65IRNamespaceQualified`).  Alias templates are on
 [Templates](templates.md).
 
 In one scope a `typedef` may be declared again for the type it already names, and only for that

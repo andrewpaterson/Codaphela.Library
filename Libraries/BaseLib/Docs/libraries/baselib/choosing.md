@@ -76,7 +76,7 @@ row, and its place above, when it is written.
 - **Ordered only**: a sorted map or set; right only where the keys are walked in order.
 - **Prefixes only**: the trie; right only for prefix look-ups or keys walked in byte order.
 - **Not for new code**: what to use is named.  Code that has one keeps it until it is changed for a reason:
-  InspectionLib's 52 sorted string maps stay until their change is asked for.
+  InspectionLib's sorted string maps (52 on 2026-12-13) stay until their change is asked for.
 - **Part**: a base, a node or a wrapper of another class; not declared on its own.
 - **Storage**: the Codabase's files ([The Codabase](codabase.md)); not a container to choose.
 - **Unused**: nothing outside BaseLib and its tests uses it (2026-12-13).  Ask before building on it: it has had
