@@ -1,5 +1,5 @@
-#ifndef __TEXT_NEWLINE_H__
-#define __TEXT_NEWLINE_H__
+#ifndef __TEXT_LAYOUT_BUILDER_H__
+#define __TEXT_LAYOUT_BUILDER_H__
 /** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
 
 Copyright (c) 2009 Andrew Paterson
@@ -31,5 +31,5 @@ public:
 };
 
 
-#endif // __TEXT_NEWLINE_H__
+#endif // __TEXT_LAYOUT_BUILDER_H__
 
