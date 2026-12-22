@@ -6,8 +6,8 @@ object is ([Objects](objects.md)), and every weak reference to it becomes NULL. 
 to find objects without keeping them it was built by hand: raw lists on both sides, each side's `Free` unhooking the
 other, and care about the order a batch was freed in.  Weak references are the one general version.
 
-The plan they were built from, [`StandardLib/WeakReferencesPlan.txt`], is finished.  It is kept as the record that
-the code's comments cite by name ([`StandardLib/WeakPointer.h`], [`StandardLib/WeakFroms.h`],
+The plan they were built from, [`WeakReferencesPlan.txt`], is finished.  It is kept as the record that
+the code's comments cite by name ([`WeakPointer.h`], [`WeakFroms.h`],
 [`SupportLib/ImageBlitter.h`] and others).
 
 ## Why

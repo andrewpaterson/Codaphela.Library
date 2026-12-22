@@ -18,7 +18,7 @@ one is needed past 64KB.  What the two differ in is a size policy, a struct give
 | Count | [`size`] | [`lsize`] |
 | Max, NotFound | [`MAX_SIZE`], [`ARRAY_ELEMENT_NOT_FOUND`] | [`MAX_LSIZE`], [`ARRAY_LARGE_ELEMENT_NOT_FOUND`] |
 | CheckSize | true where `SIZE_16` is defined, else false | false |
-| Copy, Move, Set, Compare, Swap | [`memcpy`], [`memmove`], [`memset`], [`memcmp`], [`MemSwp`] | the 32 bit forms ([`BaseLib/Memory32.h`]) |
+| Copy, Move, Set, Compare, Swap | [`memcpy`], [`memmove`], [`memset`], [`memcmp`], [`MemSwp`] | the 32 bit forms ([`Memory32.h`]) |
 
 The functions only forward and are inlined everywhere.  Their counts are constants the compiler folds:
 `if (SIZE::CheckSize && ...)` costs nothing where it is false.  Where [`size`] is 16 bits, an array that would need
@@ -54,8 +54,8 @@ in many headers.  The cost is that a function of the template that returns its o
 [`CCharsBase`] takes `STRING`, the class deriving from it, so that its functions take and return [`CChars`] or
 [`CLargeChars`] (`return (STRING*)this;`).
 
-[`CArrayBlockBase`], [`CArrayCharBase`] and [`CCharsBase`] are instantiated in [`BaseLib/ArrayBlock.cpp`],
-[`BaseLib/ArrayChar.cpp`] and [`BaseLib/Chars.cpp`]; [`CArrayTemplateBase`] and [`CArrayTemplatePrimitiveBase`] are
+[`CArrayBlockBase`], [`CArrayCharBase`] and [`CCharsBase`] are instantiated in [`ArrayBlock.cpp`],
+[`ArrayChar.cpp`] and [`Chars.cpp`]; [`CArrayTemplateBase`] and [`CArrayTemplatePrimitiveBase`] are
 in their headers, since their functions are short forwarders that take the element type.  Each template has a
 `Count` typedef (`typename SIZE::Count`, repeated in each class because a dependent base isn't looked in), and its
 members, parameters and locals are `Count`.  A typedef of a type doesn't conflict with the IDE's rule that instances
@@ -66,7 +66,7 @@ The templates need the CPP65 compiler to honour `extern template`, explicit func
 `static const` members as constants; the compiler was fixed to do so, not worked around.
 
 On the 65 targets a function's label is the template's: `_CCharsBase__T_C6CChars_C10CArrayChar__Init`, not
-`_CChars__Init`.  Hand-written assembly that calls one ([`BaseLib/FatVolumeW65C816.asm`]) names that label, and
+`_CChars__Init`.  Hand-written assembly that calls one ([`FatVolumeW65C816.asm`]) names that label, and
 TestCppCompiler65Lib's `TestCPP816AssemblyReplaces` checks that the labels it calls exist.
 
 On the 65C64 the size policies make one difference: [`CCharsBase::AppendData`] inlines four callees fewer,
@@ -179,7 +179,7 @@ netlist and the mesh charts want); [`CUnionFindBase::JoinToFirst`] keeps the fir
 circuit wiring needs, since which node is a root decides the net numbers and the order of the traces made.
 
 [`CArrayBit::CountSet`], [`CArrayBit::CountClear`], [`CArrayBit::FindSet`] and [`CArrayBit::FindClear`] use the bit
-scans in [`BaseLib/IntegerHelper.h`] ([`CountBits`], [`FindNextSetBitLarge`]) rather than a Get per bit.
+scans in [`IntegerHelper.h`] ([`CountBits`], [`FindNextSetBitLarge`]) rather than a Get per bit.
 
 ## The red-black tree
 
@@ -197,8 +197,8 @@ textbook (CLRS) fix-up rather than Logicim's double black bubbling.  The checker
 
 ## The plans
 
-The array templates' plan, [`BaseLib/ArrayTemplatesPlan.txt`], is finished and kept only as the record a test cites;
-the hash map's, the queue's, the array grow fix's, the union-find's and the bit scans' is `BaseLib/HashMapPlan.txt`, in
+The array templates' plan, [`ArrayTemplatesPlan.txt`], is finished and kept only as the record a test cites;
+the hash map's, the queue's, the array grow fix's, the union-find's and the bit scans' is `HashMapPlan.txt`, in
 the history up to CommonLibraries dbc0e9d8f.
 
 ## Not done

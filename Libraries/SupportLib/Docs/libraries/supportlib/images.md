@@ -96,7 +96,7 @@ that stretches the cel to a width and height ([`CImageDraw::DrawCel`]'s second o
 [`gcImageRowBlitterFactory`].  A pair of formats with no row blitter has no blitter: [`CImageDraw::DrawCel`] logs
 that the formats don't match and draws nothing.
 
-Blends round exactly, dividing by 255 to the nearest, all in one place ([`SupportLib/ColourBlend.h`]):
+Blends round exactly, dividing by 255 to the nearest, all in one place ([`ColourBlend.h`]):
 [`BlendOverByte`] adds opacity, [`BlendLerpByte`] mixes a colour by a coverage, [`BlendStraightOverPixel`] draws a
 straight alpha pixel over another, and [`BlendPremultipliedByte`] is what a window's transparent canvases are copied
 with.  They are integer, worked in [`size`], so they are 16 bits on the W65C816.
@@ -207,7 +207,7 @@ flowchart TB
   non-zero rule.  A part with exposure on adds to what the parts before it drew; exposure off erases it (Gerber's
   clear polarity).  Cubic Béziers ([`CVectorPath::CubicTo`]) are flattened to lines as they are added, by
   [`FlattenVectorCubic`], to a tolerance in the path's units, not in pixels as arcs are; every path with a cubic is
-  drawn in pixels.  [`SupportLib/VectorShapes.h`] adds the stroke
+  drawn in pixels.  [`VectorShapes.h`] adds the stroke
   builder (below), arc strokes, obrounds, regular polygons, rectangles, rounded rectangles, sectors and rings.
 - A [`CVectorRasteriser`] places a path in pixels (an origin, a scale and y up or down,
   [`CVectorRasteriser::SetTransform`]) and fills it into a grid of coverage, 0 to 255.
@@ -317,7 +317,7 @@ twice as wide, so [`CRectangle::GetArea`] can't overflow (as [`SVec2`]'s N).  Ri
 | Class | Vector | For |
 |---|---|---|
 | [`CInt32Rect`] | [`SInt32Vec2`] | pixels: images, cels, clips, damage |
-| CFloat64Rect ([`SupportLib/Float64Rect.h`]) | [`SFloat64Vec2`] | real units: GerberLib's bounds in millimetres |
+| CFloat64Rect ([`Float64Rect.h`]) | [`SFloat64Vec2`] | real units: GerberLib's bounds in millimetres |
 
 The methods that treat a point as the pixel below and right of it are on [`CInt32Rect`] only, not the template:
 [`CInt32Rect::GrowToContain`] (which grows by one past the point) and the texture coordinate getters.  A new kind

@@ -21,12 +21,12 @@ TestProceduralLib (`Tests/TestProceduralLib`), which builds 32- and 64-bit, Debu
 
 | Part | Headers | Is |
 |---|---|---|
-| Sampling | [`ProceduralLib/IsosurfaceGrid.h`] | a grid's corner distances and edge crossings |
-| Surface extraction | [`ProceduralLib/MarchingCubes.h`], [`ProceduralLib/IsosurfaceFit.h`], [`ProceduralLib/DualContouring.h`], [`ProceduralLib/IsosurfaceOctree.h`] | marching cubes, the vertex fit, dual contouring on a grid and on an octree |
-| Mesh modifiers | [`ProceduralLib/MeshShapeEditor.h`], [`ProceduralLib/MeshShapeNormals.h`] | a shape as a mesh editor's source, and its normals from the shape |
-| Generators | [`ProceduralLib/SolidFlat.h`], [`ProceduralLib/SolidGradient.h`], [`ProceduralLib/SolidNoise.h`], [`ProceduralLib/SolidCells.h`], [`ProceduralLib/SolidBricks.h`] | solid textures from nothing but a point |
-| Operators | [`ProceduralLib/SolidOperator.h`] and the Solid* headers beside it | solid textures that read others: ramp, adjust, merge, mask, warp, slope, cavity, channel, combine |
-| Materials | [`ProceduralLib/SolidMaterials.h`], [`ProceduralLib/SolidMaterialFile.h`] | graphs built by functions; a graph in a file |
+| Sampling | [`IsosurfaceGrid.h`] | a grid's corner distances and edge crossings |
+| Surface extraction | [`MarchingCubes.h`], [`IsosurfaceFit.h`], [`DualContouring.h`], [`IsosurfaceOctree.h`] | marching cubes, the vertex fit, dual contouring on a grid and on an octree |
+| Mesh modifiers | [`MeshShapeEditor.h`], [`MeshShapeNormals.h`] | a shape as a mesh editor's source, and its normals from the shape |
+| Generators | [`SolidFlat.h`], [`SolidGradient.h`], [`SolidNoise.h`], [`SolidCells.h`], [`SolidBricks.h`] | solid textures from nothing but a point |
+| Operators | [`SolidOperator.h`] and the Solid* headers beside it | solid textures that read others: ramp, adjust, merge, mask, warp, slope, cavity, channel, combine |
+| Materials | [`SolidMaterials.h`], [`SolidMaterialFile.h`] | graphs built by functions; a graph in a file |
 
 What other libraries will want is kept below ProceduralLib: noise and the eigen solver in BaseLib, as plain arithmetic
 with no objects; shapes, solid textures, their sampling and the bake in SupportLib.

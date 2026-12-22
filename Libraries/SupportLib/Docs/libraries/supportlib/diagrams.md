@@ -130,7 +130,7 @@ The key, if the diagram has one, goes under it all.
 ## Drawing
 
 [`PaintDiagram`] walks a laid out diagram for a painter ([`CDiagramPainter`]), everything as filled paths made by
-[`SupportLib/VectorShapes.h`], each named by what it is ([`EDiagramPart`]): lines first, boxes over them.
+[`VectorShapes.h`], each named by what it is ([`EDiagramPart`]): lines first, boxes over them.
 [`WriteDiagramSVG`]'s painter writes them with [`CSVGWriter`]; WindowLib's [`CRichDiagramDraw`] fills them on an
 image, the text as its glyphs' outlines ([`CDiagramFonts::AddTextPath`]), so the IDE's preview and the website draw
 the same shapes.  A box is its border (a rounded

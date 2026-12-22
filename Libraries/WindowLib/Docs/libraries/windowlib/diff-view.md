@@ -9,7 +9,7 @@ The view doesn't compare anything.  StandardLib's text diff does ([`CTextDiffPro
 [`CMyersDiff`]); the view owns a [`CSimpleTextDiff`] and its producer, and only reads the diff ([`CSimpleTextDiff`]'s
 mutators are for [`CTextDiffProducer`] only).
 
-The plan the view was built from, `WindowLib/DiffView.txt`, was last changed in CommonLibraries 0d3c1f311.
+The plan the view was built from, `DiffView.txt`, was last changed in CommonLibraries 0d3c1f311.
 
 ## Layout
 

@@ -22,7 +22,7 @@ is in the same nibble of the same word, whatever their precisions.  [`CNumber::D
 [`CNumber::MinimumPosition`] is the nibble of the smallest decimal.  Every nibble outside the number's first and
 last digits, the spare nibbles of the rounded words included, is 0: the arithmetic relies on it.
 
-The arithmetic is done a word at a time with [`BCDAdd`] and [`BCDSubtract`] ([`BaseLib/IntegerHelper.h`]).  On the
+The arithmetic is done a word at a time with [`BCDAdd`] and [`BCDSubtract`] ([`IntegerHelper.h`]).  On the
 hosts and the 65C64 they are C++: each word is added in binary with 6 more in every nibble, so a nibble whose digits
 sum to 10 or more carries out of it, and the 6 is taken off the nibbles that didn't carry.  On the W65C816 they are
 macros for the compiler's `__builtin_bcd_add` and `__builtin_bcd_subtract`, which call runtime routines that loop
@@ -48,7 +48,7 @@ the W65C816 has a decimal mode.  Further speed work tunes its C++ and keeps the 
 
 ## Line geometry
 
-The classes in [`BaseLib/Line.h`] and its neighbours are Logicim's net.common.geometry package, ported for building
+The classes in [`Line.h`] and its neighbours are Logicim's net.common.geometry package, ported for building
 traces: lines on an integer grid, merged, split at junctions and found by the points they pass through.
 
 | Class or function | Logicim | What it does |

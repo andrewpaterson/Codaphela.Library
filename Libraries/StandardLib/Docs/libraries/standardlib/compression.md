@@ -10,12 +10,12 @@ same compression and PNG tests there.
 
 | Part | Classes | Files |
 |---|---|---|
-| Checksums | [`CAdler32`] (ends a zlib stream), [`CCRC32`] (PNG chunks) | [`StandardLib/Adler32.h`], [`StandardLib/CRC32.h`] |
-| Bits | [`CBitReader`], [`CBitWriter`]: least significant bit first, as deflate packs them | [`StandardLib/BitReader.h`], [`StandardLib/BitWriter.h`] |
-| Deflate's tables | Length and distance bases and extra bits, the fixed codes, [`DeflateReverseBits`] | [`StandardLib/DeflateCommon.h`] |
-| Huffman codes | [`CHuffmanDecoder`], [`CHuffmanEncoder`]: canonical codes (RFC 1951 3.2.2) | [`StandardLib/HuffmanDecoder.h`], [`StandardLib/HuffmanEncoder.h`] |
-| Inflate | [`CInflater`] | [`StandardLib/Inflater.h`] |
-| Deflate | [`CDeflater`] | [`StandardLib/Deflater.h`] |
+| Checksums | [`CAdler32`] (ends a zlib stream), [`CCRC32`] (PNG chunks) | [`Adler32.h`], [`CRC32.h`] |
+| Bits | [`CBitReader`], [`CBitWriter`]: least significant bit first, as deflate packs them | [`BitReader.h`], [`BitWriter.h`] |
+| Deflate's tables | Length and distance bases and extra bits, the fixed codes, [`DeflateReverseBits`] | [`DeflateCommon.h`] |
+| Huffman codes | [`CHuffmanDecoder`], [`CHuffmanEncoder`]: canonical codes (RFC 1951 3.2.2) | [`HuffmanDecoder.h`], [`HuffmanEncoder.h`] |
+| Inflate | [`CInflater`] | [`Inflater.h`] |
+| Deflate | [`CDeflater`] | [`Deflater.h`] |
 | Big-endian integers | [`CFileReader::ReadBigEndianInt32`], [`CFileWriter::WriteBigEndianInt32`] and the 16 bit ones | BaseLib |
 | PNG | [`LoadPNG`], [`SavePNG`], [`PNGPaethPredictor`], [`PNGWriteChunk`] | [`SupportLib/PNGReader.h`], [`SupportLib/PNGWriter.h`], [`SupportLib/PNGCommon.h`] |
 

@@ -31,7 +31,7 @@ channels are faster.  SupportLib keeps bit sized and packed samples although the
 sound's data is zero bytes, which is silence only for signed and float samples: [`CSound::Silence`] silences any
 sound.
 
-Channels are named by speaker ([`ESoundSpeaker`], in WAVE channel mask order, [`SupportLib/SoundChannel.h`]'s
+Channels are named by speaker ([`ESoundSpeaker`], in WAVE channel mask order, [`SoundChannel.h`]'s
 [`SOUND_FRONT_LEFT`] and the rest; mono is a speaker but has no mask bit), by number for channels with no position
 ([`SOUND_DISCRETE`]) or as padding ([`SOUND_IGNORED`]).  Their purposes ([`ESoundPurpose`]) start at 0xF0, above every
 image purpose so a sound channel never shares a number with an image channel, and below 0x100 so a channel fits the
@@ -109,7 +109,7 @@ The mixer is fixed point on every target, so the host and the W65C816 make the s
 - an 8 bit mono bank, a MOD's, is read where it is rather than copied (Space Debris's samples as floats would be
   2.4 MB); other banks are copied as 16 bit samples.
 
-Nearest sampling of 8 bit samples, as the Amiga plays them, goes through [`SupportLib/ModMixer.h`], written for the
+Nearest sampling of 8 bit samples, as the Amiga plays them, goes through [`ModMixer.h`], written for the
 W65C816's code generator as C++ it can optimise, with no assembly:
 
 - each side of each channel has a gain table ([`SModGainTable`]): the 256 values of sample × gain, built with adds

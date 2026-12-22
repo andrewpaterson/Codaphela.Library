@@ -6,7 +6,7 @@ says what the IR is (types, instructions, text form, the passes in a line each) 
 that read the IR have their own pages: [65C64 back end](65c64.md) and [W65C816 back end](w65c816.md); the C++ front
 end that drives the IR front end is [Front end](front-end.md).
 
-The plans this page replaces, [`CppCompilerLib/IR.txt`] and [`CppCompilerLib/OptimiserPlan.txt`], are finished;
+The plans this page replaces, [`IR.txt`] and [`OptimiserPlan.txt`], are finished;
 they are kept only as the record code and other plans cite by step.
 
 ## Why there is an IR
@@ -50,7 +50,7 @@ the rest are choices made while building it.
 | Debug value markers ([`SIRDebugValue`]) kept beside a block's instructions, not among them | No pass counts or uses them, so the code is the same with and without a debugger's information. |
 | The text prints and parses back exactly ([`CIRPrinter`], [`CIRParser`], floats as their bits) | A pass is tested with IR text in and the IR text expected out. |
 
-The opcode table ([`CppCompilerLib/IROpcode.h`]) drives the printer, parser and verifier, and holds what passes ask
+The opcode table ([`IROpcode.h`]) drives the printer, parser and verifier, and holds what passes ask
 of an opcode: pure, commutative, may trap, signed or unsigned, its unsigned twin, a division's partner.  A pass
 asks the table ([`IRDivisionPartner`], [`IRUnsignedOpcode`] ...) rather than listing opcodes itself.
 
@@ -114,7 +114,7 @@ code it had).
 | [`CIRAddressPasses`] | Address shapes for the W65C816's index registers. |
 | [`CIRIdiomPasses`] | Loops that are [`memset`], [`memmove`], [`strlen`], [`memcmp`], [`memchr`] or [`strchr`]. |
 
-[`IR_PASSES`] in [`CppCompilerLib/IRPipeline.h`] has a row per pass (name, group, one line of what it does), and
+[`IR_PASSES`] in [`IRPipeline.h`] has a row per pass (name, group, one line of what it does), and
 everything that lists passes is made from it: the [`EIRPass`] enum, the names, the optimiser's [`CIRPass`] for
 each.  [`CIRPipeline::SetStandard`] is the one place that gives the order:
 
@@ -427,6 +427,6 @@ Interrupts aren't modelled in the profile, and real hardware can't be profiled.
 
 ## Not done
 
-Nothing.  The last items were `CppCompilerLib/OptimiserFollowUpPlan.txt`'s, each built or closed (finished
+Nothing.  The last items were `OptimiserFollowUpPlan.txt`'s, each built or closed (finished
 2026-12-04; the plan is kept as the record its stages are cited by).  HoistInvariants marking what it moves with the
 loop's line was built 2026-12-10 ([Source lines and listings](#source-lines-and-listings)).

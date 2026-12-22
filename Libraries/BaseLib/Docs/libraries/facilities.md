@@ -26,7 +26,7 @@ has its row in that section (`HCP65/Website/tools/check_facilities.py`).
 | One buffer emptied and filled over and over (a line read at a time), not allocated again each time | [`CReuseAllocator`], given to the [`CChars`] or array as its [`CMallocator`] | BaseLib |
 | Bytes that usually fit on the stack and sometimes don't | [`CStackMemory`] | BaseLib |
 | Many objects of one size, made and freed | [`CFreeList`] | BaseLib |
-| An object made by malloc, with its virtual function table set | [`NewMalloc`] ([`BaseLib/ConstructorCall.h`]) | BaseLib |
+| An object made by malloc, with its virtual function table set | [`NewMalloc`] ([`ConstructorCall.h`]) | BaseLib |
 | Allocation from many threads without waiting for one lock | [`CThreadMallocator`] | BaseLib |
 | A compiled unit's memory (its tokens, its syntax tree, its scopes) kept for the next unit, one for each thread | [`CCPP65UnitWorkspace`], taken and given back through [`CCPPUnitSchedule::TakeWorkspace`]; the index's threads use it too ([`CWorkspaceIndex::TakeUnitWorkspace`]) | CppCompilerLib |
 
@@ -53,7 +53,7 @@ test, a quoted append, a text looked for in an array of texts.
 | Find as an editor does: case, whole words, a regular expression, a replacement | [`CTextSearch`], [`CRegex`] | BaseLib |
 | Names matched against what is typed (camel humps, paths) | [`CNameMatcher`] | BaseLib |
 | Whether a character is a space or tab, white space, part of a word, a bracket | [`CTextNavigation::IsSpaceOrTab`], [`CTextNavigation::IsWhitespace`], [`CTextNavigation::IsWordChar`], [`CTextNavigation::IsOpeningBracket`], [`CTextNavigation::IsClosingBracket`] | BaseLib |
-| Whether a character is a letter or `_`, or a letter, a digit or `_` (ASCII only) | [`IsAsciiNameStart`], [`IsAsciiNameCharacter`] ([`BaseLib/StringHelper.h`]) | BaseLib |
+| Whether a character is a letter or `_`, or a letter, a digit or `_` (ASCII only) | [`IsAsciiNameStart`], [`IsAsciiNameCharacter`] ([`StringHelper.h`]) | BaseLib |
 | Whether a character is white space as `isspace` and `\s` have it (`\f` and `\v` too) | [`IsAsciiSpace`], not the six tests written out | BaseLib |
 | Whether a text has a word as a whole word, or starts with one (`const`, `override`) | [`ContainsWholeWord`], [`StartsWithWholeWord`], not strstr or strncmp, which find `const` in `constant` | BaseLib |
 | Whether a character can be in a C++ name | [`IsIdentifierCharacter`], [`IsIdentifierStart`] ([`CppCompilerLib/CPPNameCharacters.h`]) | CppCompilerLib |
@@ -90,7 +90,7 @@ test, a quoted append, a text looked for in an array of texts.
 | A thread of its own | [`CNativeThread`]; how many to start, [`NumHardwareThreads`] | BaseLib |
 | Another program run: its output read as it comes, or waited for; this program started again; a file opened in the program the system has for it | [`CProcess`]; [`ForkProcess`]; [`OpenFileWithSystemProgram`], not ShellExecute or a fork and exec of its own ([`ThreadLib/ProcessFork.h`]) | ThreadLib |
 | How far some work has got, told by its thread and shown by another; parts of work each telling their share | [`CWorkProgress`]; [`CScene::ReadFile`] takes one | BaseLib |
-| Saying which thread a function runs on, for the analyser | `THREAD_ROLE`, `THREAD_RUNS`, `THREAD_ON` and the rest ([`BaseLib/ThreadRole.h`]) | BaseLib |
+| Saying which thread a function runs on, for the analyser | `THREAD_ROLE`, `THREAD_RUNS`, `THREAD_ON` and the rest ([`ThreadRole.h`]) | BaseLib |
 
 ## Sorting, searching and hashing
 
@@ -110,7 +110,7 @@ test, a quoted append, a text looked for in an array of texts.
 | An array's memory moved into another array, nothing copied (the kept elements gathered, then made the member) | [`CArrayBlockBase::TakeFrom`], not Kill and a memcpy of the array object | BaseLib |
 | Where a pointer is in an array of pointers | [`CArrayTemplatePtr::Find`] | BaseLib |
 | A hash of bytes or of an integer | [`HashBytes`], [`HashMix32`], [`HashMix64`] | BaseLib |
-| Counting and finding bits; the lowest set bit of a number (a power of two's shift); whether a 32 bit number is a power of two | [`CountBits`], [`FindNextSetBitLarge`], [`FindFirstSetBit`], [`IsPowerOfTwo`] ([`BaseLib/IntegerHelper.h`]) | BaseLib |
+| Counting and finding bits; the lowest set bit of a number (a power of two's shift); whether a 32 bit number is a power of two | [`CountBits`], [`FindNextSetBitLarge`], [`FindFirstSetBit`], [`IsPowerOfTwo`] ([`IntegerHelper.h`]) | BaseLib |
 | In the compiler's intermediate code: each use of a value in turn; a use changed; every use of one value made another; how often each temporary is used | [`CIRFunction::FirstUse`], [`CIRFunction::NextUse`], [`CIRFunction::SetUse`], [`CIRFunction::ReplaceUses`], [`CIRFunction::CountUses`], not a walk of every block's phis, instructions and jump | CppCompilerLib |
 | Copies that all happen at once (the phis' on a jump) put in an order that loses no value, a value saved where they form a ring | [`CIRBackend::ParallelCopy`] | CppCompilerLib |
 | In the intermediate code: the instruction or phi that defines a temporary, its block, its index in the block, how many uses it has | [`CIRDefinitions`] ([`CIRDefinitions::Instruction`], [`CIRDefinitions::Phi`], [`CIRDefinitions::Block`], [`CIRDefinitions::Index`], [`CIRDefinitions::NumUses`], [`CIRDefinitions::DefinedBy`]), not a table of the pass's own or a walk of the block | CppCompilerLib |

@@ -14,14 +14,14 @@ ProceduralLib isn't in an indexed solution, so its classes are named here by the
 
 | Header | Holds | Is |
 |---|---|---|
-| [`ProceduralLib/IsosurfaceGrid.h`] | CIsosurfaceGrid, IsosurfaceInside, IsosurfaceFindCrossing | a uniform grid's corner distances and edge crossings |
-| [`ProceduralLib/MarchingCubes.h`] | CMarchingCubes, SMarchingCubesCase | the baseline, and the cases manifold dual contouring splits cells by |
-| [`ProceduralLib/IsosurfaceFit.h`] | SIsosurfaceFit | a cell's vertex: where the planes at its crossings best meet |
-| [`ProceduralLib/DualContouring.h`] | CDualContouring, IsosurfaceJoinPieces, IsosurfaceAddQuad | dual contouring on a uniform grid |
-| [`ProceduralLib/IsosurfaceOctree.h`] | CIsosurfaceOctree | dual contouring on a balanced octree |
-| [`ProceduralLib/MeshShapeEditor.h`] | CMeshShapeEditor | any [`CShape`] to a mesh, as a source modifier |
-| [`ProceduralLib/MeshShapeNormals.h`] | CMeshShapeNormals | a shape's mesh's normals from the shape |
-| [`ProceduralLib/ShapeDisplaced.h`] | [`CShapeDisplaced`] | a shape moved out along its normal by a texture's height |
+| [`IsosurfaceGrid.h`] | CIsosurfaceGrid, IsosurfaceInside, IsosurfaceFindCrossing | a uniform grid's corner distances and edge crossings |
+| [`MarchingCubes.h`] | CMarchingCubes, SMarchingCubesCase | the baseline, and the cases manifold dual contouring splits cells by |
+| [`IsosurfaceFit.h`] | SIsosurfaceFit | a cell's vertex: where the planes at its crossings best meet |
+| [`DualContouring.h`] | CDualContouring, IsosurfaceJoinPieces, IsosurfaceAddQuad | dual contouring on a uniform grid |
+| [`IsosurfaceOctree.h`] | CIsosurfaceOctree | dual contouring on a balanced octree |
+| [`MeshShapeEditor.h`] | CMeshShapeEditor | any [`CShape`] to a mesh, as a source modifier |
+| [`MeshShapeNormals.h`] | CMeshShapeNormals | a shape's mesh's normals from the shape |
+| [`ShapeDisplaced.h`] | [`CShapeDisplaced`] | a shape moved out along its normal by a texture's height |
 | [`BaseLib/Float32Symmetric3x3.h`] | [`SFloat32Symmetric3x3`] | the 3x3 symmetric Jacobi eigen solver the fit uses |
 
 They are plain Init/Kill classes, except the two modifiers, which are objects holding a `Ptr<CShape>`, and the
@@ -226,7 +226,7 @@ saved pixels within 8 a channel in all but a hundredth of them, not byte for byt
 `a * b + c` into FMA, so Release and Debug floats differ in the last bits and move a few pixels a level or two. It is
 left out of Size16 builds, as RenderLib's cooked mesh lists count with a size.
 
-[`ProceduralLib/Isosurface.txt`] is the plan this was built from, step by step (8.1 to 8.8 of SupportLib's
+[`Isosurface.txt`] is the plan this was built from, step by step (8.1 to 8.8 of SupportLib's
 [`SupportLib/ShapePlan.txt`]). The code's comments and ShapePlan cite its sections and steps, so it is kept as that
 record.
 

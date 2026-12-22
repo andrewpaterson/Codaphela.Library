@@ -67,7 +67,7 @@ source update InputLib and gives each queued [`SWindowInputEvent`] to the window
 Insert), printables (with their shifted and caps-locked characters), commands given on press or release, and the
 numpad's keys standing in for others when num lock is off.  The standard meanings are WindowLib's own, in
 [`CComponentInputDevice::InitKeyboard`], [`CComponentInputDevice::InitMouse`] and the table of chords at the top of
-[`WindowLib/ComponentInput.cpp`]; the device XML only names the sources.
+[`ComponentInput.cpp`]; the device XML only names the sources.
 
 Modifiers only mean something in chords.  Control, Alt or Shift with a key is a chord named for its modifiers and key,
 "Control+C" or "Control+Alt+Shift+N", made for each left and right modifier the keyboard has, and the standard ones
@@ -469,7 +469,7 @@ no menu of its own; its dialogs and tool windows get it too.
 
 The history and its chooser copy IntelliJ IDEA's Paste from History (Edit, Paste from History..., Control+Shift+V),
 as closely as could be done from memory of it, not checked against a running copy.  The plan they were built from,
-`WindowLib/ClipboardHistory.txt`, is in the history up to CommonLibraries a7b427686.
+`ClipboardHistory.txt`, is in the history up to CommonLibraries a7b427686.
 
 ### The history
 

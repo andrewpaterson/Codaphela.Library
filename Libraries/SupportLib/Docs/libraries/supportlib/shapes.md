@@ -4,8 +4,8 @@ A shape is a solid that says how far a point is from its surface: [`CShape`] and
 them, and collision and picking are to ask them.  The shape model: the five layers it sits in; the shapes and their
 combinations; how shapes and meshes meet; and why the 2009 collision classes were deleted rather than repaired.
 
-The plan it was built from, [`SupportLib/ShapePlan.txt`], is finished.  It is kept as the record that
-[`SupportLib/Shape.h`], [`ProceduralLib/MeshShapeEditor.h`] and [`ProceduralLib/Isosurface.txt`] cite by section and
+The plan it was built from, [`ShapePlan.txt`], is finished.  It is kept as the record that
+[`Shape.h`], [`ProceduralLib/MeshShapeEditor.h`] and [`ProceduralLib/Isosurface.txt`] cite by section and
 step; its list of the 2009 classes' bugs is there.
 
 ## Five layers
@@ -21,7 +21,7 @@ Each layer has one job, and they meet in two places: the primitive shapes' mesh 
 | 5. Bridges | ProceduralLib, SupportLib | Shape to mesh ([`ProceduralLib/MeshShapeEditor.h`]); mesh to shape (`CMeshShape`, not built). |
 
 "Shape" means only a [`CShape`]: the file that cuts a polygon into faces for the OBJ and scene readers was renamed
-from MeshPolygonShape.h to [`SupportLib/MeshPolygonCut.h`] for that.  [`SupportLib/VectorShapes.h`] and the geometry
+from MeshPolygonShape.h to [`MeshPolygonCut.h`] for that.  [`VectorShapes.h`] and the geometry
 map are 2D outlines for the vector rasteriser and are not shapes in this sense.
 
 ## Value geometry
@@ -161,7 +161,7 @@ point in their plane, and it only removed faces with points left to see.  They w
 the names reused for the new shapes.  BaseLib's RemoveAtNoDeallocate went with them, as only the hull generator used
 it.
 
-Every bug found while reading them is listed in [`SupportLib/ShapePlan.txt`] ("Found while reading the 2009
+Every bug found while reading them is listed in [`ShapePlan.txt`] ("Found while reading the 2009
 classes").  TestBaseLib's value geometry tests check the ones in the triangle, sphere and box fits, and
 [`TestSupportLib/TestSupportLib/TestQuickHull.cpp`] the hull generator's.
 

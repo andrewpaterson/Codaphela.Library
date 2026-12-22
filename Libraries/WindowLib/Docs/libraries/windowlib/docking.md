@@ -5,7 +5,7 @@ floated in windows of their own, collapsed to tabs on the main window's edges, o
 these with docking guides showing where they would go.  The layout is written to and read from an XML file.  It looks
 like IntelliJ IDEA's Islands theme.  The HCP65 IDE and LogiCim use it: their tool windows and editors are panes.
 
-The plan this was built from, `WindowLib/Docking.txt`, is in the history up to commit 7ec3c7d5d.
+The plan this was built from, `Docking.txt`, is in the history up to commit 7ec3c7d5d.
 
 ## Words
 
@@ -284,7 +284,7 @@ It has only layout:
   and its `RestoreFloatNeighbour` a pane of the floating window it was in.  `Locked="true"` is a locked pane.
 
 A node's size is its dock size along its parent split, left out when 0.  Positions are screen pixels of client areas.
-The comment at the top of [`WindowLib/DockLayoutFile.cpp`] is the format's reference.
+The comment at the top of [`DockLayoutFile.cpp`] is the format's reference.
 
 It has no pane's contents (an editor's caret, a tree's expansion).  An application that wants those writes them
 itself, or adds tags of its own at the end of `<DockLayout>`.  The listener's

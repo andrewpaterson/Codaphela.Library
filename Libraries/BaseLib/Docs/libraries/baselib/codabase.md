@@ -233,7 +233,7 @@ database of what is reachable from a list of named roots: unchanged level object
 and new ones are copied; garbage never reaches a save.  Saves depend on a level's [`OIndex`]es staying put, so editing
 a level must never renumber its objects.
 
-The design and what is still open are in [`BaseLib/CodabaseLayers.txt`].
+The design and what is still open are in [`CodabaseLayers.txt`].
 
 ## Transactions
 
@@ -358,8 +358,8 @@ either the old files or the new ones.
 One process owns a Codabase; others are meant to reach it by IPC into that process, so the lock and name tables live
 in ordinary memory.  [`CNativeThread`] and [`CConditionVariable`] moved from ThreadLib into BaseLib for this.
 
-The design, step by step, is in [`BaseLib/CodabaseTransactions.txt`].  Every step in it is built; it is kept because
-[`BaseLib/CodabaseLayers.txt`], [`StandardLib/ThreadSafetyPlan.txt`] and CommonLibraries' CLAUDE.md cite it.
+The design, step by step, is in [`CodabaseTransactions.txt`].  Every step in it is built; it is kept because
+[`CodabaseLayers.txt`], [`StandardLib/ThreadSafetyPlan.txt`] and CommonLibraries' CLAUDE.md cite it.
 
 ## Tests
 

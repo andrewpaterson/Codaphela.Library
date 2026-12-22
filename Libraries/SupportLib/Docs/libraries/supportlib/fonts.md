@@ -156,7 +156,7 @@ does and a text area does each time it reads its text.  As far as the fonts driv
 - Glyphs are placed by their full rectangle at the line's top, so a description's alignment must stay at the top
   left ([`CFontDescription`] once had a `Done` that moved it to the baseline, which shifted every glyph; it was
   removed).
-- Underlines, overlines and strike-throughs (the `TD_` flags of [`SupportLib/TextStyle.h`]) are drawn by
+- Underlines, overlines and strike-throughs (the `TD_` flags of [`TextStyle.h`]) are drawn by
   [`CTextLayout::DecorateLine`] in the text's colour over each stretch of glyphs that has them, trailing spaces
   left out.  A stretch that mixes sizes gets one line, placed and thickened by its largest font (with that font's
   baseline shift); one rectangle per colour.  An overline is at the top of the ascent, as thick as the underline.

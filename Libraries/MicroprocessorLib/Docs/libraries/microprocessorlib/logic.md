@@ -11,7 +11,7 @@ Each class says in its header which Logicim class it is, and where it does somet
 ## Time and the timeline
 
 Time is an [`int64`] of 1/1024ths of a nanosecond, as Logicim's `#!text LongTime`, so a clock's half periods add up
-exactly ([`MicroprocessorLib/LongTime.h`]: [`NanosecondsToTime`], [`FrequencyToTime`], [`AppendNanoseconds`]).
+exactly ([`LongTime.h`]: [`NanosecondsToTime`], [`FrequencyToTime`], [`AppendNanoseconds`]).
 
 A [`CEvent`] happens at a time.  [`CTimeline`] keeps the events at each time in a [`CSimultaneousEvents`], in the
 order they were added, which is the order they run in, and keeps those in BaseLib's red-black tree keyed by time.
@@ -47,7 +47,7 @@ to its own VCC only; Logicim carried it to the family's later VCCs, so LVT's TTL
 A Schmitt trigger part (a 74LVC14, a 74LVC1G17, a 74VHCT14) switches rising at VT+ and falling at VT-.  An input's
 unsettled band already ignores a slow input until it passes the threshold on its way, so such a part is its family with
 VT- as VIL and VT+ as VIH ([`CFamilyVoltageConfigurationStore::GetPart`]), from its datasheet's figures
-([`MicroprocessorLib/SchmittThresholds.h`]).  Any other part is its family.
+([`SchmittThresholds.h`]).  Any other part is its family.
 
 ## Traces and ports
 
@@ -119,7 +119,7 @@ The processors' pins don't hold traces: they hold a [`CLogicSignal`] for each si
 bus.  [`CMetaTrace`] and [`CMetaBus8`], [`CMetaBus16`] and [`CMetaBus32`] are ideal ones (a write is seen at once,
 the timeline is ignored); [`CLogicPort`] and [`CLogicPortBus`] are analog.  So a processor runs the same code under
 a meta processor and as a chip.  Pins that may be unconnected use the `#!text SafeWriteSignal` and
-`#!text SafeReadSignal` macros ([`MicroprocessorLib/LogicSignal.h`]): an unconnected pin reads undriven.  The signal
+`#!text SafeReadSignal` macros ([`LogicSignal.h`]): an unconnected pin reads undriven.  The signal
 classes have no W65 prefix: they belong to no processor.
 
 ## Circuits

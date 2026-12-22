@@ -77,7 +77,7 @@ points' cells is partly the second cell, so a cell's number crosses an edge in a
 
 ## Generators and operators
 
-Each is a [`CSolidTexture`]; those with inputs are CSolidOperators ([`ProceduralLib/SolidOperator.h`]), whose inputs
+Each is a [`CSolidTexture`]; those with inputs are CSolidOperators ([`SolidOperator.h`]), whose inputs
 are `Ptr<CSolidTexture>` fields. A texture can feed several operators (the graph isn't a tree); it can't feed itself,
 however far up.  A texture read by several operators is worked out each time, not cached per point, as a sample
 costs a few tenths of a microsecond.  An input that isn't linked gives opaque black, so every operator gives something
@@ -85,22 +85,22 @@ with an input missing.
 
 | Header | Class | Gives |
 |---|---|---|
-| [`ProceduralLib/SolidFlat.h`] | CSolidFlat | one sample everywhere |
-| [`ProceduralLib/SolidValue.h`] | [`CSolidValue`] | one number everywhere, a grey raised by it: a node editor's Value node |
-| [`ProceduralLib/SolidColour.h`] | [`CSolidColour`] | one colour everywhere: a node editor's RGB node |
-| [`ProceduralLib/SolidGradient.h`] | CSolidGradient | a value rising from a plane, round an axis (rings) or out from a point; once, as a saw or as a wave; its exact mean over the texel |
-| [`ProceduralLib/SolidNoise.h`] | CSolidNoise | a fractal sum as a value, 0 to 1 |
-| [`ProceduralLib/SolidCells.h`] | CSolidCells | F1, F2 - F1 (0 along cells' edges) or the cell's own number |
-| [`ProceduralLib/SolidBricks.h`] | CSolidBricks | a lattice of boxes with mortar, rows offset: a brick's own number, or how far inside its brick the point is |
-| [`ProceduralLib/SolidRamp.h`] | CSolidRamp | its input's value through a table of keys, each a whole sample, a straight blend between; two at one value a hard edge |
-| [`ProceduralLib/SolidAdjust.h`] | CSolidAdjust | invert, hue (turned about the line of greys, no conversion to hue and back), saturation, contrast, brightness |
-| [`ProceduralLib/SolidMerge.h`] | CSolidMerge | two inputs added, multiplied, the lesser, the greater or the difference, every channel alike |
-| [`ProceduralLib/SolidMask.h`] | CSolidMask | two inputs blended by a third's value; where it's all one input the other isn't sampled |
-| [`ProceduralLib/SolidWarp.h`] | CSolidWarp | its input at the point moved by a second input's value (read at the point and at two far points, one per axis) |
-| [`ProceduralLib/SolidSlope.h`] | CSolidSlope | how nearly the normal faces a direction: moss on top, dust in the lee |
-| [`ProceduralLib/SolidCavity.h`] | CSolidCavity | from a [`CShape`]'s distances a reach out and in along the normal: towards 0 in hollows, 1 on edges, a half on a flat |
-| [`ProceduralLib/SolidChannel.h`] | CSolidChannel | one channel of its input as a grey (Blender's Separate) |
-| [`ProceduralLib/SolidCombine.h`] | CSolidCombine | a sample from a colour input and four inputs' brightnesses for height, shine, gloss and glow (Blender's Combine) |
+| [`SolidFlat.h`] | CSolidFlat | one sample everywhere |
+| [`SolidValue.h`] | [`CSolidValue`] | one number everywhere, a grey raised by it: a node editor's Value node |
+| [`SolidColour.h`] | [`CSolidColour`] | one colour everywhere: a node editor's RGB node |
+| [`SolidGradient.h`] | CSolidGradient | a value rising from a plane, round an axis (rings) or out from a point; once, as a saw or as a wave; its exact mean over the texel |
+| [`SolidNoise.h`] | CSolidNoise | a fractal sum as a value, 0 to 1 |
+| [`SolidCells.h`] | CSolidCells | F1, F2 - F1 (0 along cells' edges) or the cell's own number |
+| [`SolidBricks.h`] | CSolidBricks | a lattice of boxes with mortar, rows offset: a brick's own number, or how far inside its brick the point is |
+| [`SolidRamp.h`] | CSolidRamp | its input's value through a table of keys, each a whole sample, a straight blend between; two at one value a hard edge |
+| [`SolidAdjust.h`] | CSolidAdjust | invert, hue (turned about the line of greys, no conversion to hue and back), saturation, contrast, brightness |
+| [`SolidMerge.h`] | CSolidMerge | two inputs added, multiplied, the lesser, the greater or the difference, every channel alike |
+| [`SolidMask.h`] | CSolidMask | two inputs blended by a third's value; where it's all one input the other isn't sampled |
+| [`SolidWarp.h`] | CSolidWarp | its input at the point moved by a second input's value (read at the point and at two far points, one per axis) |
+| [`SolidSlope.h`] | CSolidSlope | how nearly the normal faces a direction: moss on top, dust in the lee |
+| [`SolidCavity.h`] | CSolidCavity | from a [`CShape`]'s distances a reach out and in along the normal: towards 0 in hollows, 1 on edges, a half on a flat |
+| [`SolidChannel.h`] | CSolidChannel | one channel of its input as a grey (Blender's Separate) |
+| [`SolidCombine.h`] | CSolidCombine | a sample from a colour input and four inputs' brightnesses for height, shine, gloss and glow (Blender's Combine) |
 
 [`CSolidChecker`], box filtered cubes of two colours, is in SupportLib. CSolidCavity is something a solid texture can
 do and a 2D one never could, as the shape is to hand; the shape is in the space the texture is placed in, so the
@@ -110,7 +110,7 @@ curve varies a little across each face, which shows only when the raw value is b
 ## Materials
 
 A material is a function that builds a graph and returns its top texture, not a class
-([`ProceduralLib/SolidMaterials.h`]): MakeSolidMarble, MakeSolidWood, MakeSolidStone, MakeSolidRust, MakeSolidBricks,
+([`SolidMaterials.h`]): MakeSolidMarble, MakeSolidWood, MakeSolidStone, MakeSolidRust, MakeSolidBricks,
 MakeSolidTiles, and MakeSolidWeathered(lifetime, material, shape, seed), which pales the material along the shape's
 edges, puts earth in its hollows and moss in patches on what faces up. Each takes first the lifetime of the textures it
 makes (`LT_Persistent` for a material kept, `LT_Transient` for one only shown). Each is sized for things a unit or so
@@ -118,7 +118,7 @@ across and differs by its seed. Up is y, as in scenes and games (HCP65-Sculpt's 
 rings are round the y axis ([`SG_Axis`]), a brick's height is along y ([`CSolidBricks`]) and a slope starts facing y
 ([`CSolidSlope::Init`]); the front is +z. Their numbers are first guesses, to be tuned in HCP65-Sculpt.
 
-[`ProceduralLib/SolidMaterialFile.h`] keeps a material as a configuration: the graph in a file, with no C++ written
+[`SolidMaterialFile.h`] keeps a material as a configuration: the graph in a file, with no C++ written
 out.  WriteSolidMaterial writes the graph under
 a named CSolidMaterial object ("Material") to a chunk file of objects (DRG), which holds its schema (StandardLib's
 [Objects](../standardlib/objects.md#files-hold-their-schema)).  ReadSolidMaterial reads it back as textures
@@ -197,7 +197,7 @@ sampling the same; channel and combine; every operator unlinked), [`TestProcedur
 texture onto a sphere and a box and draws them to `Output/Gallery/<name>.png`. The gallery is skipped in Size16
 builds (RenderLib).
 
-[`ProceduralLib/TexturePlan.txt`] is the plan this was built from, steps 1 to 39. The code's comments (ProceduralLib's,
+[`TexturePlan.txt`] is the plan this was built from, steps 1 to 39. The code's comments (ProceduralLib's,
 [`SupportLib/SolidTexture.h`], [`SupportLib/MeshBake.h`], [`BaseLib/Noise.h`]), SupportLib's unwrap and virtual texture
 plans and HCP65-Sculpt's plan cite its sections and steps, so it is kept as that record.
 

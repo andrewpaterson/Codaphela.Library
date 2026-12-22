@@ -34,4 +34,4 @@ X65C64 Emulator; the [HCP65 emulator](../../hcp65/emulator.md) ([`CHCP65`]); and
 | Chips | [`CAndGate`], [`CDTypeFlipFlop`], [`CCounter`], [`CGateArray`], [`CRegister`], [`CW65C816Chip`], [`C65C64Chip`] | Logicim's chips, generic 74 series parts and the processors ([Logic Simulation](logic.md#chips)) |
 
 The tests are TestMicroprocessorLib ([`TestMicroprocessorLib/TestMicroprocessorLib.cpp`]).  Where the 65C64's
-spreadsheet is silent, [`MicroprocessorLib/65C64Simulator.txt`] says what an instruction does.
+spreadsheet is silent, [`65C64Simulator.txt`] says what an instruction does.

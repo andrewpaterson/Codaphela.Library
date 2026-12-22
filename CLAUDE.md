@@ -61,6 +61,10 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
   `CTextArea` naming a real class is a warning.  A span that isn't C++ but looks it is written `#!text abs`.  A macro
   is a reference by its name, [`MESH_UNWRAP_PAGE`], linking to its `#define`; one only the configuration or the
   compiler defines has no `#define`, so is written plain.
+- A page names a file of its own folder, the one its `Docs` folder is in, by its path in that folder: on
+  ProceduralLib's pages [`SolidFlat.h`] and `TexturePlan.txt`, never [`ProceduralLib/SolidFlat.h`].  The site build
+  fails on a reference that names a file of the page's own folder with more than that, and a name that files in
+  several folders end with is the page's own folder's.
 - A ```` ```cpp ```` block in a page compiles (the site build checks it, `hcp65index -examples`, as the project the
   page is an item of compiles): a hidden comment under the page's title, `<!-- cpp`, then the `#include`s and the
   declarations its examples use without declaring, then `-->`, goes before each block; a block of statements is

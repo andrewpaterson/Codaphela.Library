@@ -5,8 +5,8 @@ that texture is baked from materials that give a colour at any point in space.  
 Rage's (id Tech 5's MegaTexture): every surface its own texels, nothing tiled, kept as pages of which only those in
 view are in memory.
 
-[`SupportLib/UnwrapPlan.txt`] built steps 1 to 8; its steps 9 (the virtual texture) and 10 (loaded textures) were
-built as SupportLibPlan.txt's Parts D and C, which also took up [`SupportLib/VirtualTexturePlan.txt`], the virtual
+[`UnwrapPlan.txt`] built steps 1 to 8; its steps 9 (the virtual texture) and 10 (loaded textures) were
+built as SupportLibPlan.txt's Parts D and C, which also took up [`VirtualTexturePlan.txt`], the virtual
 texture's outline.  Both plans are kept as the record.  The texture generators a bake reads came first, in
 [`ProceduralLib/TexturePlan.txt`].
 
@@ -109,7 +109,7 @@ unwrap ([`CMeshUnwrap`]'s maiChartRects), so a change can find the pages it touc
 
 ### Measures
 
-[`SupportLib/MeshUVMeasures.h`] is what an unwrap is judged by: faces missing UVs ([`CountMeshUVFacesMissing`]),
+[`MeshUVMeasures.h`] is what an unwrap is judged by: faces missing UVs ([`CountMeshUVFacesMissing`]),
 turned over ([`CountMeshUVFacesTurned`]), outside the layout ([`CountMeshUVsOutside`]), overlapping
 ([`CountMeshUVOverlaps`]: insides sharing area, found through a grid of cells), how much of the layout is covered
 ([`MeasureMeshUVArea`]), and how much each face is stretched ([`MeasureMeshUVStretch`]: the singular values of its
@@ -153,7 +153,7 @@ cut into pages of which only those wanted are baked, stored or in memory.  It su
 database already pages (a page is a small object, named by its level and place, read when wanted and freed when not),
 and because the textures are procedural: a page needn't exist until it is wanted, and is baked then, and again after
 a change.  Built 2026-12-01 and 02 as Part D of SupportLibPlan.txt, but for baked lighting (its D7, still planned);
-[`SupportLib/VirtualTexturePlan.txt`] was its outline.
+[`VirtualTexturePlan.txt`] was its outline.
 
 - **Pages.**  128 texels square, the middle 120 the texture's and a 4 texel border round them the texels beside, so
   filtering at a page's edge finds its neighbours.  A layout's sides are whole pages (miPageSize 120), and a chart no
@@ -169,7 +169,7 @@ a change.  Built 2026-12-01 and 02 as Part D of SupportLibPlan.txt, but for bake
   tilted by the texture's height and the colour with no relief, more samples a texel at coarser levels.  Bakes of
   whole layouts and of pages draw into the same [`CMeshBakeRegion`].
 - **A page as an object** ([`CVirtualPage`]): its colours (ARGB) and its normals (x, y and z in the mesh's space) as
-  BC7 blocks ([`SupportLib/BC7.h`], [below](#the-bc7-codec)), 16 KB each, encoded once, when the page is baked, and
+  BC7 blocks ([`BC7.h`], [below](#the-bc7-codec)), 16 KB each, encoded once, when the page is baked, and
   stored so.  The normals can't be BC5, which keeps two channels and rebuilds z as positive: these point any way.
   Storage is lossy, and a page is made exact again only by baking it again.  [`CVirtualTexture::GetPage`] reads a
   named texture's page from the database by its name, level and place, or bakes, encodes and stores it (mbStore);
@@ -217,7 +217,7 @@ jobs held back or on threads of their own, the same bytes as baked at once.
 
 ## The BC7 codec
 
-[`SupportLib/BC7.h`] is Richard Geldreich's bc7enc.cpp and bc7decomp.cpp from github.com/richgel999/bc7enc_rdo
+[`BC7.h`] is Richard Geldreich's bc7enc.cpp and bc7decomp.cpp from github.com/richgel999/bc7enc_rdo
 (b943862, 2026-07-30), ported into the house style.  It is taken under the original's public domain choice (its
 licence is MIT or the Unlicense), and was proved block for block against the original before tidying.  It isn't
 bc7e.ispc, which needs Intel's ISPC, nor Basis Universal's scalar port (Apache 2.0, machine-derived).

@@ -14,13 +14,13 @@ an indexed solution, so its classes are named here by their headers. Its tests a
 
 | Stage | Headers | Is |
 |---|---|---|
-| Parse | [`GerberLib/GerberParser.h`], [`GerberLib/ExcellonParser.h`] | text to a tree of commands: CGerberCommands, CExcellonCommands |
-| Interpret | [`GerberLib/GerberInterpreter.h`], [`GerberLib/ExcellonInterpreter.h`] | walks the commands with a graphics state; reports operations to a listener |
-| Write | [`GerberLib/GerberWriter.h`], [`GerberLib/ExcellonWriter.h`] | commands back to text |
-| Vectorise | [`GerberLib/GerberVectoriser.h`], [`GerberLib/ExcellonVectoriser.h`] | listeners making a CGerberVectorImage of CGerberVectorObjects |
-| Draw | [`GerberLib/GerberSvgWriter.h`], [`GerberLib/GerberRasteriser.h`], [`GerberLib/GerberBoardRenderer.h`] | SVG, an 8-bit opacity raster per layer, a board or panel as it looks when made |
-| Boards | [`GerberLib/GerberFileSet.h`], [`GerberLib/GerberFileSets.h`], [`GerberLib/GerberOutlineBounds.h`] | one board's files from a directory, and its outline |
-| Panel | [`GerberLib/GerberPanel.h`], [`GerberLib/GerberPanelOutlines.h`], [`GerberLib/GerberPanelTabs.h`], [`GerberLib/GerberPanelEdgeCuts.h`], [`GerberLib/GerberLayerMerger.h`], [`GerberLib/ExcellonDrillMerger.h`], [`GerberLib/GerberPanelFiles.h`] | placing boards, tabs, merged layers and drills, the panel's files |
+| Parse | [`GerberParser.h`], [`ExcellonParser.h`] | text to a tree of commands: CGerberCommands, CExcellonCommands |
+| Interpret | [`GerberInterpreter.h`], [`ExcellonInterpreter.h`] | walks the commands with a graphics state; reports operations to a listener |
+| Write | [`GerberWriter.h`], [`ExcellonWriter.h`] | commands back to text |
+| Vectorise | [`GerberVectoriser.h`], [`ExcellonVectoriser.h`] | listeners making a CGerberVectorImage of CGerberVectorObjects |
+| Draw | [`GerberSvgWriter.h`], [`GerberRasteriser.h`], [`GerberBoardRenderer.h`] | SVG, an 8-bit opacity raster per layer, a board or panel as it looks when made |
+| Boards | [`GerberFileSet.h`], [`GerberFileSets.h`], [`GerberOutlineBounds.h`] | one board's files from a directory, and its outline |
+| Panel | [`GerberPanel.h`], [`GerberPanelOutlines.h`], [`GerberPanelTabs.h`], [`GerberPanelEdgeCuts.h`], [`GerberLayerMerger.h`], [`ExcellonDrillMerger.h`], [`GerberPanelFiles.h`] | placing boards, tabs, merged layers and drills, the panel's files |
 
 ## Parsing Gerber
 
@@ -30,7 +30,7 @@ statements until M02; a block body (AB, SR) is block statements only (no MO, FS,
 G37) is G04, G01 to G03, D01 and D02 only, and its first operation must be a D02.
 
 The region, AB and SR statements are compound commands (CGerberCommandCompound,
-[`GerberLib/GerberCommandCompound.h`]): each owns a nested CGerberCommands, allocated with [`NewMalloc`] and
+[`GerberCommandCompound.h`]): each owns a nested CGerberCommands, allocated with [`NewMalloc`] and
 forward-declared to avoid an include cycle. The parser swaps its current commands while it parses a body.
 
 Points to know:
@@ -42,7 +42,7 @@ Points to know:
   exist for `-$3+...`, and `/` binds tighter than `x`. Identifiers in expressions are macro variables (`$` and
   digits, ParseGerberMacroVariable), so `$1x0.75` isn't read as one name; names elsewhere may start with `$`
   (ParseGerberIdentifier). `()` is an error.
-- `\u` and `\U` escapes in strings are decoded to UTF-8 ([`GerberLib/GerberString.h`]); the two are case-sensitive.
+- `\u` and `\U` escapes in strings are decoded to UTF-8 ([`GerberString.h`]); the two are case-sensitive.
 
 ## Interpreting
 
@@ -89,7 +89,7 @@ a part with exposure off erases the earlier parts of the same object only. Inche
 Strokes, obrounds, polygons and rings are SupportLib's shape builders ([`AddVectorStroke`], [`AddVectorArcStroke`],
 [`AddVectorObround`], [`AddVectorRegularPolygon`], [`AddVectorRing`]); the Gerber-only ones (a standard aperture's
 hole, the thermal as four quarter pieces, every macro primitive, aperture shapes, cached) are in
-[`GerberLib/GerberVectorShapes.cpp`]. Draws and arcs are stroked with a solid circle, which LS scales. Blocks are
+[`GerberVectorShapes.cpp`]. Draws and arcs are stroked with a solid circle, which LS scales. Blocks are
 expanded with a clear flash toggling their objects' polarity; step and repeat copies step in Y then X; LM, then LR,
 then LS apply, LS to stroke widths too, regions unaffected. A zero-width draw (C0) is an object with no contour.
 CExcellonVectoriser makes drills' holes and slots into dark objects. Object counts match gerbonara's, and areas are

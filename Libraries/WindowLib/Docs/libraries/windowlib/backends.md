@@ -207,7 +207,7 @@ player's own render, played once and looping, for a MOD and an XM.
 
 ## Vulkan
 
-[`WindowLib/Vulkan.txt`] planned Vulkan as WindowLib's renderer; its seven steps were built on 2026-12-07 and
+[`Vulkan.txt`] planned Vulkan as WindowLib's renderer; its seven steps were built on 2026-12-07 and
 2026-12-08.  The programs' windows are drawn with Vulkan (VulkanWindowLib, below) unless given `-gdi`, and a 3D scene
 (VulkanLib, [`VulkanLib/VulkanFrame.h`]) is drawn into its canvas on the device.  Before that, a scene was drawn
 offscreen and read back into an image, which a canvas draw blitted onto the window's canvas, which GDI copied to the
@@ -316,7 +316,7 @@ The window is laid out and painted again at its new size.  On Vulkan the swapcha
 ## Not done
 
 - Input and painting on threads of their own, so painting is off the thread that pumps the window's messages: the
-  Vulkan plan ([`WindowLib/Vulkan.txt`], finished) left it to a plan of its own.
+  Vulkan plan ([`Vulkan.txt`], finished) left it to a plan of its own.
 - The Vulkan canvases blit maps on the CPU and upload them: glyphs and sprites aren't drawn from textures on the
   device, which would be a new plan.
 - X11 text bigger than one X request (INCR transfers) can't be copied or pasted.

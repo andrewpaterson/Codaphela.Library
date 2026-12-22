@@ -49,7 +49,7 @@ C65 until 2026-11-13, when they became `C65C64*` and their files `65C64*`.
   hashed into a table of forms.
 - [`C65C64InstructionCycleFactory`] builds the cycles from static helpers (`PC`, `E`, `DONE` and so on).  They are
   class members because free functions would clash with the W65C816S builder's of the same names
-  ([`MicroprocessorLib/W65InstructionCycleBuilder.h`]).
+  ([`W65InstructionCycleBuilder.h`]).
 - Memory data is a list of transfers ([`S65C64Transfer`]): a value of 1 to 8 bytes at any address.  Its aligned
   words follow from the address and the size.  An instruction reads the words of the transfers that are read,
   executes, then writes the words of those that are written; the bus cycles for words a transfer may not need are
@@ -58,7 +58,7 @@ C65 until 2026-11-13, when they became `C65C64*` and their files `65C64*`.
   word below it.
 
 Where the spreadsheet (`HCP65/X65C64-Proposal/65C64 Instruction Architecture.xlsx`) is silent or inconsistent,
-[`MicroprocessorLib/65C64Simulator.txt`] says what an instruction does: read it before changing what an instruction
+[`65C64Simulator.txt`] says what an instruction does: read it before changing what an instruction
 does.  The instruction set pages give the behaviour.  What shapes the simulator itself:
 
 - An instruction executes in the cycle its opcode, or its last operand word, is read (an assumption).
@@ -123,7 +123,7 @@ up, and a watched kind of access is taken off the fast path ([`CFastW65C816::Use
 Both say what an instruction does for a profiler, which counts a run's calls and frames from described steps and
 knows no processor: [`CFast65C64::IsCallOrJump`] and [`CFast65C64::IsReturn`] from the 65C64's decode table, and
 [`CFastW65C816::IsCall`], [`CFastW65C816::IsReturn`], [`CFastW65C816::SetsFrame`] and
-[`CFastW65C816::HasDirectPageOperand`] from the W65C816S's opcode names ([`MicroprocessorLib/W65C816InstructionCodes.h`]).
+[`CFastW65C816::HasDirectPageOperand`] from the W65C816S's opcode names ([`W65C816InstructionCodes.h`]).
 A W65C816S call is a jsr, jsl, jmp or jml (a tail call), or the rtl of an indirect call; tcd sets the frame.
 Assembler65Lib's W65C816 tables are checked against these descriptions on all 256 opcodes
 ([`TestAssembler65Lib/TestAsmW65C816Disassembler.cpp`]).
@@ -147,7 +147,7 @@ the W65C816S's files and `FastW65C816.cpp`), and tests hold them together:
 The two share their machinery.  [`CW65CCore`] is the engine: the registers and the instruction semantics they have
 in common, with virtual hooks for what differs (the instruction set, the reset and interrupt sequences, the signals
 on each edge of PHI2, which cycles read, the 8 bit decimal SBC).  [`CW65CPins`], [`CW65CMeta`] and the cycle
-builder ([`MicroprocessorLib/W65InstructionCycleBuilder.h`]) are shared too, and all operations and address offsets
+builder ([`W65InstructionCycleBuilder.h`]) are shared too, and all operations and address offsets
 take a [`CW65CCore`].  What only one processor has stays out of the core.
 
 - [`CW65C816`] adds native mode, 16 bit registers, banks, the direct page and its own instructions, with
@@ -192,7 +192,7 @@ The 65C64 shares no processor code with the W65 processors, but both sides use t
 classes ([`CMetaTrace`], [`CMetaSignal`], [`CMetaBus16`], [`CMetaBus32`], [`STraceValue`]); the timeline; the
 [`CLogicSignal`] and [`CLogicBus`] interfaces; [`CArrayOwnedPtr`] for their bus cycle and operation arrays;
 [`CBreakpoints`] and [`CDataWatches`] for the instruction level simulators; and the state saving of
-[`MicroprocessorLib/StateXMLFields.h`].  The 65C64 had its own copies of the signal and timeline classes until
+[`StateXMLFields.h`].  The 65C64 had its own copies of the signal and timeline classes until
 2026-10-23, when it moved to the W65 ones.
 
 What is still duplicated was surveyed on 2026-10-23 and left alone:

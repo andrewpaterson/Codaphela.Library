@@ -5,7 +5,7 @@ animations; lights; cameras; and particles.  SupportLib holds the scene and read
 draws what is converted from it, one way: from the description to what is drawn.  Two renderers do: the fixed point
 raster renderer (RasterLib, through RasterRenderLib) and a Vulkan one (VulkanLib), both behind RenderLib.
 
-The plan, [`SupportLib/ScenePlan.txt`], is not finished: in-place updates (its step 10), a 3ds Max exporter (format
+The plan, [`ScenePlan.txt`], is not finished: in-place updates (its step 10), a 3ds Max exporter (format
 step F) and its Open list remain.  Vulkan in a window was built from [`WindowLib/Vulkan.txt`].  The plan also holds
 what converting and rendering the old scene files found, file by file.  Where it and this page differ, this page
 follows the code (see Not done for what the plan still says that the code has moved past).
@@ -160,7 +160,7 @@ than 940.
 
 With its UV and normal weights above 0, edge collapse joins two corners with no seam where their shape, UVs and
 normals together cost least, and gives the corner the UVs and normal that cost least there (Hoppe's attribute
-quadric).  Its maximum error still limits only the shape.  Its plan, [`SupportLib/EdgeCollapseAttributesPlan.txt`],
+quadric).  Its maximum error still limits only the shape.  Its plan, [`EdgeCollapseAttributesPlan.txt`],
 records how this was built, step by step, with its measurements.
 
 Edge collapse compares UVs and normals exactly, so values that differ only by rounding make a seam; [`CMeshQuantise`]
@@ -194,7 +194,7 @@ measures (a distance, an angle, texels per unit) and the range it is shown over,
 degrees whatever the modifier keeps.  A distance's range and default are shares of a size, as a distance that suits one
 mesh is far too small for another: [`CMeshModifier::SetParameterDefaults`] is given the size (a scene's radius).  Edge
 collapse, corner merge, merge normals, quantise, smooth groups and unwrap describe theirs; the others have none.
-[`SupportLib/MeshModifierList.h`] lists the modifiers a panel can add, by name: those that change the mesh they're
+[`MeshModifierList.h`] lists the modifiers a panel can add, by name: those that change the mesh they're
 given, not the source modifiers or [`CMeshBake`].
 
 Pose (skinning) is per instance and never changes the shared [`CMesh`].  [`CInstanceMesh::Pose`] poses the editor's
@@ -208,8 +208,8 @@ that an exporter can write it with no object system.  The old exporter filled en
 so its format was whatever those classes were at the time.
 
 [`CSceneFileWriter`] and [`CSceneFileReader`] are calls, not a model in memory (begin a mesh, write its positions,
-its faces, end it), over [`CChunkFile`], and use only BaseLib.  [`SupportLib/SceneFileGeneral.h`] describes the
-format; [`CScene::ReadFile`] and [`CScene::WriteFile`] fill and write a scene, and [`SupportLib/SceneFileMesh.h`] a
+its faces, end it), over [`CChunkFile`], and use only BaseLib.  [`SceneFileGeneral.h`] describes the
+format; [`CScene::ReadFile`] and [`CScene::WriteFile`] fill and write a scene, and [`SceneFileMesh.h`] a
 mesh in an editor.  A read can be followed from another thread: given a [`CWorkProgress`], [`CScene::ReadFile`] tells
 it how far it has got, each list in the file its share of what a skinned, walking figure's read takes on the HCP65
 (a scene without one of them goes past its share at once).  The extension is .DRG; the chunk file's user ID says it is a scene file and a required chunk holds

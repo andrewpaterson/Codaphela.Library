@@ -4,7 +4,7 @@ StandardLib's object system ([Objects](objects.md)) keeps, for every object, wha
 root and whether it is being freed.  Every [`Ptr`] copy changes some of that.  Until November 2026 all of it assumed one
 thread, and programs with threads kept objects off them.
 
-The plan it was built from, [`StandardLib/ThreadSafetyPlan.txt`], is finished.  It is kept as the record that the
+The plan it was built from, [`ThreadSafetyPlan.txt`], is finished.  It is kept as the record that the
 code and tests cite by section and step: the full audit of every way in, and each step's measurements, are there.
 
 ## The contract
@@ -97,7 +97,7 @@ Each level is complete and was built in turn (level 3 once it was needed).
 
 ### Level 1: the lock and its guards
 
-[`StandardLib/ObjectsLock.h`] says how it works.  Every public way in was audited (step 8 of the plan; the table is
+[`ObjectsLock.h`] says how it works.  Every public way in was audited (step 8 of the plan; the table is
 there) as one of:
 
 | Mark | Meaning | Guard |
@@ -140,7 +140,7 @@ while the locking is on).
 
 ### Level 2: readers and writers
 
-[`StandardLib/ObjectsThreads.h`] says how it works.  Most pointer traffic walks nothing: a stack [`Ptr`] taken to, or
+[`ObjectsThreads.h`] says how it works.  Most pointer traffic walks nothing: a stack [`Ptr`] taken to, or
 dropped from, an object that stays attached to the root.  Those are readers; anything that changes a heap from,
 walks, frees, loads or evicts is a writer and runs alone, as in level 1.  Marking an object dirty, which every
 assignment that changes a primitive field does, is neither (2026-12-09): it isn't a way in.
@@ -177,7 +177,7 @@ locking off is back to 324 instructions a copy and drop.
 
 ### Level 3: a worker's own object system
 
-[`StandardLib/ObjectsWorker.h`] says how it works.  Levels 1 and 2 serialise every heap pointer change and every
+[`ObjectsWorker.h`] says how it works.  Levels 1 and 2 serialise every heap pointer change and every
 allocation and free (each a writer), so threads that build graphs gain nothing; [`ObjectsWorkerInit()`] gives the
 thread an [`SObjectsWorker`]: a [`CObjects`] with its own root, classes and [`CStackPointers`], no database, and
 unknowns of its own that share the main unknowns' allocator and constructors ([`CUnknowns::InitSharing`]).
@@ -194,7 +194,7 @@ objects' ways in take no lock ([`ObjectsEnterFor`] decides by the object system 
   main object, whose froms are the main lock's.  No walk crosses: to a worker's walk the main object is a leaf, to a
   main walk the field is a stack pointer.  A main object pointing at an unadopted worker object is an error, said in
   Debug ([`CEmbeddedObject::ValidateWorkersOwn`]).
-- [`ObjectsAdopt`] ([`CObjects::Adopt`], [`StandardLib/ObjectsAdopt.cpp`]), by the worker under the main lock: the
+- [`ObjectsAdopt`] ([`CObjects::Adopt`], [`ObjectsAdopt.cpp`]), by the worker under the main lock: the
   graph is the top and every worker object it reaches.  A name the main object system has (in memory or its database)
   refuses the whole graph and nothing moves: the clash is found at Adopt, not when the name is made.  Otherwise each
   object moves to main's memory index, classes (completed now if main has none, embedded classes first) and unknowns
@@ -306,7 +306,7 @@ unknowns when killed.  [`CMallocator::FreeMultiple`] now returns how many it fre
 ## The 65C64 and W65C816
 
 They run one thread.  The guards and every function a way in names compile to nothing or to stubs in the
-`__LIBC65__` branches of [`StandardLib/ObjectsLock.h`] and [`StandardLib/ObjectsThreads.h`]; [`ObjectsOwn()`] is
+`__LIBC65__` branches of [`ObjectsLock.h`] and [`ObjectsThreads.h`]; [`ObjectsOwn()`] is
 NULL and [`ObjectsAdopt`] refuses.  Object sizes don't change on any target (the 65 suites' size asserts; the
 slots-moved bit of a large set, which threads iterating read, became a byte of its own in the padding after the
 flags, which fits on all three targets).

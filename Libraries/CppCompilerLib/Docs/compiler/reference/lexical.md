@@ -6,9 +6,9 @@ said with its section of N4140; then what N4140 leaves to the implementation and
 answer; where the compiler differs from C++14; and what it doesn't do.
 
 The compiler reads a translation unit in the order C++14's phases of translation give.  The
-preprocessor ([`CCPPPreprocessor`], [`CppCompilerLib/CPPPreprocessor.h`]) reads each file,
+preprocessor ([`CCPPPreprocessor`], [`CPPPreprocessor.h`]) reads each file,
 replaces trigraphs and joins spliced lines, splits the text into preprocessing tokens, follows
-the directives and replaces macros.  The tokeniser ([`CppCompilerLib/CppTokeniser.h`]) then
+the directives and replaces macros.  The tokeniser ([`CppTokeniser.h`]) then
 makes each preprocessing token a token of C++: a keyword, a name, a punctuator or a literal with
 its value.  The same rules hold on both processors; where a literal's type or value depends on
 the processor, both are given.

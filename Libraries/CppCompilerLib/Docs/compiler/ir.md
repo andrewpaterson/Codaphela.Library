@@ -68,7 +68,7 @@ the source line it came from.  An operand is a temporary (`%name`), a constant, 
 Floats stay instructions until the back end turns them into soft float calls, so the optimiser can
 fold `1.0f + 2.0f`, share a repeated `x * y` and remove one nothing uses.
 
-The opcodes are one table ([`CppCompilerLib/IROpcode.h`]), the same for both processors: the IR has
+The opcodes are one table ([`IROpcode.h`]), the same for both processors: the IR has
 no target's opcodes, and a name or number past the table is no opcode `#!case TestIRModuleOpcodes`.
 The table says what passes ask of an opcode, which each would otherwise list for itself
 `#!case TestIROpcodeClasses`:

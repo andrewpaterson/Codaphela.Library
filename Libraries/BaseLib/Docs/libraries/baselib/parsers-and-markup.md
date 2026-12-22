@@ -9,7 +9,7 @@ the same shape of tree, and code reads it the same way.
 [`CTextParser`] walks a text held in memory: skipping white space; parsing identifiers, strings, numbers and exact
 text; keeping its line and column; and saving and restoring its position so a parser can try something and back out.
 How white space, strings and identifiers are recognised is configurable ([`STextParserConfig`]), so each format
-gives it its own (the XML, JSON and YAML white space files, [`BaseLib/YAMLWhitespace.h`] and its neighbours).
+gives it its own (the XML, JSON and YAML white space files, [`YAMLWhitespace.h`] and its neighbours).
 
 - The text must not contain `\r`: [`CTextParser`] logs an error for one.  A file reader passes its newlines first
   (the YAML file turns `\r\n` and `\r` into `\n` before it parses).

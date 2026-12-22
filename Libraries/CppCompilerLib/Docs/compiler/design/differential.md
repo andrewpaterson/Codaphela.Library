@@ -10,9 +10,9 @@ The conformance cases check a rule at a time, and the [65 suites](test-suites.md
 compiler.  Neither throws thousands of odd but valid expressions at the optimiser and the W65C816 back end, where
 widths, promotions, register arguments, spills and 64 bit soft arithmetic meet.  Random programs are good at that.
 
-The plan, with every question asked and its answer, is [`CppCompilerLib/DifferentialTestingPlan.txt`]; it is still
+The plan, with every question asked and its answer, is [`DifferentialTestingPlan.txt`]; it is still
 open (findings 24 and 25, below, and the nights of the C++ generator).  Each finding, with its programs, cause, fix
-and checks, is in [`CppCompilerLib/DifferentialFindings.txt`], which stays the full record while the plan is open:
+and checks, is in [`DifferentialFindings.txt`], which stays the full record while the plan is open:
 this page is a summary of both.  The tools are in `HCP65/Tests/TestCppCompiler65Lib/Differential`, whose `README.md`
 says how to run them.
 

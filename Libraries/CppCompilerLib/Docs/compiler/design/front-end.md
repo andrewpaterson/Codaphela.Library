@@ -221,7 +221,7 @@ A unit includes far more than it uses, so the parser avoids most of it:
   declaration only at its own file, line and column (the file's name as it was given); the same tokens published there
   again are the one declaration, and other tokens there a second beside it `#!case TestCPP65LazyHeadersIndex`.
 - **Syntax blocks.**  A declaration already parsed by another unit is read back as bytes rather than parsed again
-  ([`CCPPSyntaxBlockWriter`], [`CCPPSyntaxBlockReader`]; the format is in [`CppCompilerLib/CPPSyntaxBlock.h`]): nodes,
+  ([`CCPPSyntaxBlockWriter`], [`CCPPSyntaxBlockReader`]; the format is in [`CPPSyntaxBlock.h`]): nodes,
   scopes and symbols by 16 bit indices, tokens relative to the declaration's first, so a block fits any tree with the
   same tokens.  A declaration written, read into another tree and written again is the same block, and prints the
   same `#!case TestCPPSyntaxBlockRoundTrip`.  Every kind of node is written and read again the same: what the parser
@@ -274,12 +274,12 @@ and left inside it `#!case TestCPPContextFunction`.  What is being worked out is
 the template arguments there are: entering the same again is refused, and the same with other template arguments is
 another thing.  A warning's check is one at a time, whatever the arguments `#!case TestCPPContextWorking`.
 
-The plan finished on 2026-12-06 ([`CppCompilerLib/SemanticLayerPlan.txt`], kept as the record its stages are cited
+The plan finished on 2026-12-06 ([`SemanticLayerPlan.txt`], kept as the record its stages are cited
 by).  The unit is now 124 functions: the walk of the declarations, the queue of functions, the options, its tables
 of variables and functions, the names it makes, and the getters of the parts it holds.  No part is its friend: each
 keeps the pieces it works with (the diagnostics, the context, the types, the tokeniser), given in its `Init`, and
 asks the unit only through its public functions.  Its source, the code review of 2026-11-21, is
-[`CppCompilerLib/SmellCheckFindings.txt`], which also feeds [`CppCompilerLib/ConsolidationPlan.txt`].
+[`SmellCheckFindings.txt`], which also feeds [`ConsolidationPlan.txt`].
 
 ### Quiet code, trials and when an error is said
 
@@ -407,7 +407,7 @@ The code written was the same byte for byte (4,201 listings compared), and every
 units.  `TestCPP65Declarations` compiles a small project on both processors and asserts the layouts, nodes and quiet
 trials as exact numbers, so a change that lays classes out early or walks the tree again fails a test
 `#!case TestCPP65DeclarationsCounts`.  The plan,
-[`CppCompilerLib/DeclarationsSpeedPlan.txt`], is finished; it is kept only as the record code cites by step.
+[`DeclarationsSpeedPlan.txt`], is finished; it is kept only as the record code cites by step.
 
 ## Types
 
@@ -516,7 +516,7 @@ store outside its object.  Its integer arithmetic is the optimiser's folding, so
 - Floats are worked out on the host; the conformance case ConstexprFloatAgrees runs awkward values on both targets
   with Libc65's soft float linked, and they agree.
 
-[`CppCompilerLib/ConstexprPlan.txt`] was built in full on 2026-11-16; it is kept only as the record code cites by
+[`ConstexprPlan.txt`] was built in full on 2026-11-16; it is kept only as the record code cites by
 step.
 
 ## Classes, vtables, `typeid` and `dynamic_cast`
@@ -580,7 +580,7 @@ already understands: `thrown` after a call and a fifth way for a block to end, `
 [Intermediate Representation](ir.md)).  A function declared `noexcept` costs its callers nothing, and the
 interprocedural pass marks functions that can't throw so their calls aren't tested.
 
-In the front end ([`CppCompilerLib/CPP65IRFrontEndExceptions.cpp`]) what an exception must undo is a cleanup stack:
+In the front end ([`CPP65IRFrontEndExceptions.cpp`]) what an exception must undo is a cleanup stack:
 each entry (an object to destroy, the elements of an array made so far, a constructor's bases and members made so far,
 memory from `new` whose constructor may throw, a handler being run, a static local's guard, a `try`'s mark) gets a
 block, made only when asked for, that undoes it and jumps to the block of the entry below
@@ -599,7 +599,7 @@ must be declared `noexcept`, as it leaves the carry as it falls; the build says 
 - The scheme was made faster only where a change saved more than 5% in size or 2% in time, and no further once the
   65C64's stubs were shared.
 
-[`CppCompilerLib/ExceptionsPlan.txt`] was built in full (its stage 10 being the IDE's refactorings); it is kept only
+[`ExceptionsPlan.txt`] was built in full (its stage 10 being the IDE's refactorings); it is kept only
 as the record code cites by step.
 
 ## C++14 compliance
@@ -624,8 +624,8 @@ Access control is enforced; what it broke in BaseLib and HCP65 was fixed with it
 | Stage1 to Stage10, Works | The hand-written cases of the first C++11 and C++14 work: all pass. |
 
 What is left (owed checks on Windows, the freestanding headers, a few small things) is in
-[`CppCompilerLib/Cpp14CompliancePlan.txt`].  The record of the first compliance work, its numbered questions and how
-each stage was built, [`CppCompilerLib/CppParserTodo.txt`], is kept only as the record the sources cite by number;
+[`Cpp14CompliancePlan.txt`].  The record of the first compliance work, its numbered questions and how
+each stage was built, [`CppParserTodo.txt`], is kept only as the record the sources cite by number;
 its questions' answers are on this page and in the reference, under their subjects.
 
 Where the standard leaves the compiler a choice, it takes the answer most correct for the standard, whatever it
@@ -669,7 +669,7 @@ own parts are left out) is named under the section that states it.  The site bui
 (`Website/tools/check_test_coverage.py`), so a new test needs its section written.  Every citation of the tests and
 pages was checked against N4140's text, and the wrong ones corrected.
 
-The plan the reference was built from, [`CppCompilerLib/CompilerDocsPlan.txt`], is kept as the record the site's
+The plan the reference was built from, [`CompilerDocsPlan.txt`], is kept as the record the site's
 tools cite by step and decision, and for the bugs and questions found while the pages were written.
 
 ## Not done
@@ -680,7 +680,7 @@ tools cite by step and decision, and for the bugs and questions found while the 
   cost in the types phase isn't won back.
 - The compliance plan's owed checks: a Microsoft build of the compiler and its tests, the cases run against the
   Microsoft compiler (`hostcheck.py`; everything since 2026-11-19 was checked with g++ only), and the build
-  configurations dialog's three switch rows never looked at on a screen ([`CppCompilerLib/Cpp14CompliancePlan.txt`]
+  configurations dialog's three switch rows never looked at on a screen ([`Cpp14CompliancePlan.txt`]
   C).
 - The freestanding headers and then the standard library (the plan's D), not started; the freestanding headers' plan
   is in Libc65, from the draft branch.
@@ -704,6 +704,6 @@ tools cite by step and decision, and for the bugs and questions found while the 
   the others, and `std::rethrow_if_nested` needs a polymorphic class; a call that only passes an exception on isn't a
   jump (stage 9d's rest), and `nothrow` isn't worked out across the whole program (9e).
 - The bugs found while the reference was written, and the questions they raised, listed in
-  [`CppCompilerLib/CompilerDocsPlan.txt`] and not yet fixed or answered.
+  [`CompilerDocsPlan.txt`] and not yet fixed or answered.
 - Some comments are older than the code: [`CCPPAccess`]'s says the protected rule ([class.protected]) isn't checked,
   but [`CCPPAccess::CheckProtectedObject`] checks it; [`CCPPErrors`]'s names a "65C64 generator" stage that is gone.

@@ -17,7 +17,7 @@ them.
 | [The 65 Test Suites](test-suites.md) | The libraries' own tests compiled for and run on the simulators: the harness, each suite and its exclusions. |
 | [Differential Testing](differential.md) | Random programs from Csmith run by gcc and on both processors, their checksums compared: the nightly run, triage, reducing, and the findings fixed. |
 
-The plans the compiler is still being built from stay beside its code: [`CppCompilerLib/Cpp14CompliancePlan.txt`] and
-[`CppCompilerLib/W65C816.txt`].  `ConsolidationPlan.txt` (finished 2026-12-01), `OptimiserFollowUpPlan.txt`
-(finished 2026-12-04) and [`CppCompilerLib/SemanticLayerPlan.txt`] (finished 2026-12-06) are kept as the records
+The plans the compiler is still being built from stay beside its code: [`Cpp14CompliancePlan.txt`] and
+[`W65C816.txt`].  `ConsolidationPlan.txt` (finished 2026-12-01), `OptimiserFollowUpPlan.txt`
+(finished 2026-12-04) and [`SemanticLayerPlan.txt`] (finished 2026-12-06) are kept as the records
 their steps are cited by.

@@ -13,7 +13,7 @@ several threads is [Objects and Threads](threads.md).
 ## Objects and pointers
 
 An object is a subclass of [`CObject`] (through [`CBaseObject`] and [`CEmbeddedObject`]).  It implements `Init`,
-`Class`, `Free`, `Save` and `Load` (the list is at the top of [`StandardLib/Object.h`]).  `Class` declares its
+`Class`, `Free`, `Save` and `Load` (the list is at the top of [`Object.h`]).  `Class` declares its
 fields, so that the object system knows where its pointers are:
 
 | Declared with | Field | The object system |
@@ -38,7 +38,7 @@ Each drops `Init`'s result, so a class whose setting up can fail has `Init(void)
 [`CIDEContent::Setup`] does.
 
 A [`Ptr`] (a [`CPointer`]) is either a field of a [`CObject`] or, briefly, a local variable on the stack; nowhere else
-(the rule written at the top of [`StandardLib/PointerObject.h`]).  So a class that holds a [`Ptr`], an object or a
+(the rule written at the top of [`PointerObject.h`]).  So a class that holds a [`Ptr`], an object or a
 collection is itself a [`CObject`], even when it is made on the stack.  Stack pointers are for using objects, not
 keeping them.  A stack pointer is known to its object by its address, so one that has been moved (an element of an
 array that grew) dangles; [`CEmbeddedObject::ValidateFroms`] reports a stack from that no longer points at its object.
@@ -56,7 +56,7 @@ W65C816 compilers support for it).
 An object embedded in another (by [`M_Embedded`]) has no life of its own: it is allocated, freed, saved and loaded with
 its container.  Pointers may point at it, and its froms are its own, but its distance to the root and all its flags
 but [`OBJECT_FLAGS_CALLED_CONSTRUCTOR`] and [`OBJECT_FLAGS_CALLED_CLASS`] are its container's ([`OBJECT_FLAGS_CONTAINER`]
-in [`StandardLib/BaseObject.h`]); its own [`CBaseObject::miDistToRoot`] is [`EMBEDDED_DIST_TO_ROOT`], so reading a
+in [`BaseObject.h`]); its own [`CBaseObject::miDistToRoot`] is [`EMBEDDED_DIST_TO_ROOT`], so reading a
 container's distance stays one load.  A container keeps every object embedded in it, at any depth, in one flat array
 ([`CObject::mapEmbedded`]), so [`CEmbeddedObject::GetEmbeddedObject`]'s index, the one objects are saved by, reaches any
 depth in one step.

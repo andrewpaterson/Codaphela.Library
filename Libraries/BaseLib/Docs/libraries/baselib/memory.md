@@ -61,7 +61,7 @@ rounding fit in 32 bits.
   bank, which an index register doesn't count past.
 - [`CTrueMallocator::IsValid`] walks every block, list and bitmap.
 
-It uses nothing else from BaseLib but [`BaseLib/Atomic.h`], so a program that only uses Libc65 links it alone, and
+It uses nothing else from BaseLib but [`Atomic.h`], so a program that only uses Libc65 links it alone, and
 it isn't a [`CMallocator`] for the same reason.  It isn't safe between threads.  Three allocators are built on it:
 
 - Libc65's [`malloc`] on the 65C64.  On the W65C816 it is [`CBankMallocator`]: a [`CTrueMallocator`] region for each
