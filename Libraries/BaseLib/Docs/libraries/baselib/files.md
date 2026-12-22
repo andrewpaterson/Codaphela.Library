@@ -5,8 +5,9 @@ memory, a file kept inside another file.  A wrapper that buffers or hashes is a 
 it, so files stack; this page calls the stack a file chain.
 
 Over a chain sit the typed reads and writes, the classes that read a whole file at once, a few file formats, and the
-helpers for paths and folders.  Files kept inside other files (chunk files and pack files), the FAT file system, and
-the durable and indexed files under [the Codabase](codabase.md) are not on this page.
+helpers for paths and folders.  Files kept inside other files are on the [Chunk and Pack Files](pack-files.md)
+page, and the durable and indexed files on [the Codabase](codabase.md)'s.  The FAT file system isn't on this page
+either.
 
 ## The file chain
 
@@ -104,7 +105,7 @@ The last two can be turned off ([`CMD5HashFile::mbResetMD5OnSeek`],
 [`CMD5HashFile::StartHashing`] starts a new one, and a hash's state can be copied out and put back
 ([`CMD5HashFile::CopyContextToDest`], [`CMD5HashFile::CopyContextFromSource`]).  A hashing file can't be truncated.
 
-A chunk file hashes its chunks through a [`CHashFile`].
+A [chunk file](pack-files.md#hashes) hashes its chunks through a [`CHashFile`].
 
 ## Typed reads and writes
 
@@ -143,7 +144,7 @@ buffer is cut short and terminated, and the rest of it is read past, so the next
 [`CFileHeader`] is 256 bytes at the start of a file ([`FILE_HEADER_SIZE`]) saying what wrote it: the name
 "Codaphela", the engine's version ([`ENGINE_VERSION`]), the writer's type and the writer's version, each a fixed
 length string.  [`CFileHeader::Load`] reads one and logs an error if the type or the version isn't the one it was
-told to expect.  Pack files are the only files that have one.
+told to expect.  [Pack files](pack-files.md#pack-files) are the only files that have one.
 
 ## Whole files
 
@@ -294,8 +295,9 @@ neighbours.
   [`CBufferedFile::Truncate`] doesn't change it: a 110 byte file truncated to 20 still says 110.
 - The CSV readers stop at an empty line as if the file had ended there, so the rows after it aren't read.  This is
   a bug.
-- [`CCSVFile`] looks for a line's end in all 256 bytes of its buffer, not only in the bytes it read.  What it does
-  with a last line that has no newline therefore depends on what the buffer held before; it is unsettled.
+- [`CCSVFile`] looks for a line's end in all 256 bytes of its buffer, not only in the bytes it read.  So a last
+  line with no newline is read with whatever the buffer held after it: in a debug build its last cell came back
+  with two bytes of rubbish on the end.  This is a bug.
 - No CSV file is written, and quoted cells aren't read.
 - When the first name [`MemCompare`] is given is shorter than the second, it pads the second, the longer one,
   instead of the first, so the two strings don't line up.  This is a bug.

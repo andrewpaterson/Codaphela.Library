@@ -27,6 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 //A tree of file and directory names, each file holding an object of type M.
+//Design page: Docs/libraries/baselib/pack-files.md
 template <class M>
 class CFilenames
 {

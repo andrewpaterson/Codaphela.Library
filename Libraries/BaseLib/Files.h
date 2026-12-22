@@ -34,6 +34,7 @@ typedef CArrayTemplate<CPackFileOffset>	CArrayPackFiles;
 
 
 //A directory's files and the files in its pack files, found by one path.
+//Design page: Docs/libraries/baselib/pack-files.md
 class CFiles
 {
 protected:

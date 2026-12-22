@@ -19,6 +19,7 @@ struct SChunkFilenameIterator
 
 
 //A chunk file's chunks named by paths, as files are in directories.
+//Design page: Docs/libraries/baselib/pack-files.md
 class CChunkFileFileSystem : public CFileIO
 {
 protected:

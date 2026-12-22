@@ -35,6 +35,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 class CPackFile;
 //A pack file: many files, each named by a path, kept in one file.
+//Design page: Docs/libraries/baselib/pack-files.md
 class CPackFiles
 {
 friend class CPackFile;

@@ -1186,6 +1186,7 @@
     <None Include="Docs\libraries\baselib\parsers-and-markup.md" />
     <None Include="Docs\libraries\baselib\codabase.md" />
     <None Include="Docs\libraries\baselib\files.md" />
+    <None Include="Docs\libraries\baselib\pack-files.md" />
   </ItemGroup>
   <ItemGroup>
     <None Include="ArrayTemplatesPlan.txt" />

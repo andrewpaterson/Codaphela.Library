@@ -29,6 +29,7 @@ class CFileSystemIterator;
 
 
 //The files under a folder on disk, read once into a tree of names.
+//Design page: Docs/libraries/baselib/pack-files.md
 class CFileSystem
 {
 protected:
