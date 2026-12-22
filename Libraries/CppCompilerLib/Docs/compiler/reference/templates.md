@@ -1172,8 +1172,9 @@ well: 500 levels of a function or a base take a fraction of a second.
 
 A recursion through a class's constant member, `enum { V = 1 + D<N - 1>::V };` or
 `static const int V = ...`, is slow: its time and memory grow about fourfold to fivefold for each
-level.  Eight levels take about 16 seconds and 700 MB, nine more than 30 seconds and 3 GB; five,
-as `#!case TempRecursiveSpecialisation` has, take under a second.
+level.  Eight levels take about 6 seconds and 600 MB, nine about 30 seconds and 2.8 GB; five, as
+`#!case TempRecursiveSpecialisation` has, take 0.2 seconds (compiled for both processors and
+checked, TestCppCompiler65Lib Release x64, 2026-12-22).
 
 ## Left to the implementation
 
