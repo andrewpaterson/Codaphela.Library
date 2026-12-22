@@ -23,9 +23,10 @@ VIEWER = OLD_STAR_CONTROL + "/Builds/ViewerV7beta2009.9.20"
 
 CONVERSIONS = [
     (VIEWER + "/Goober.DRG", COMMON + "/Tests/TestSupportLib/TestSupportLib/Input/Scene/Goober.DRG", ["--particles", VIEWER + "/Particles/Stars.csv"]),
-    (GAME_ENGINE + "/StarControl1/StarControl1/Melee.DRG", STAR_CONTROL + "/Melee.DRG", ["--max", OLD_STAR_CONTROL + "/MaxFiles/Melee.max"]),
     (OLD_STAR_CONTROL + "/Builds/StarControl/Test.DRG", STAR_CONTROL + "/Test.DRG", []),
 ]
+#StarControlRedux's Melee.DRG came from StarControl1/StarControl1/Melee.DRG with its faces filled from
+#OLD_STAR_CONTROL/MaxFiles/Melee.max (--max).  The old project and its Melee.DRG were deleted on 2026-12-22.
 #LevelOneCollisiona.DRG isn't converted: the game never loaded it (IntoOblivionX's PortPlan.txt step 2).
 for old in sorted(glob.glob(GAME_ENGINE + "/IOX2021/data/meshes/*.DRG")):
     if os.path.basename(old) != "LevelOneCollisiona.DRG":

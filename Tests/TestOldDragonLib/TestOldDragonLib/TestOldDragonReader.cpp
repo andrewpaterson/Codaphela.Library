@@ -10,7 +10,6 @@
 
 
 #define IOX_MESHES		".." _FS_ ".." _FS_ ".." _FS_ ".." _FS_ "IOX2021" _FS_ "data" _FS_ "meshes" _FS_
-#define MELEE			".." _FS_ ".." _FS_ ".." _FS_ ".." _FS_ "StarControl1" _FS_ "StarControl1" _FS_ "Melee.DRG"
 #define STAR_CONTROL	"D:/Work/Star Control/Builds/StarControl/Test.DRG"
 #define GOOBER			"D:/Work/Star Control/Builds/ViewerV7beta2009.9.20/Goober.DRG"
 #define STARS			"D:/Work/Star Control/Builds/ViewerV7beta2009.9.20/Particles/Stars.csv"
@@ -267,67 +266,6 @@ void TestOldDragonReadMax(void)
 	AssertInt(0, pcInstance->miObject);
 	AssertSize(1, pcInstance->maiConnections.NumElements());
 	AssertInt(0, *pcInstance->maiConnections.Get(0));
-	cScene.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Melee.DRG's 64 meshes were never closed.  Everything else in it is
-// still there and has to be found without the index.
-//
-//////////////////////////////////////////////////////////////////////////
-void TestOldDragonReadDamagedMax(void)
-{
-	COldDragonScene		cScene;
-	CFileUtil			cFileUtil;
-	size				i;
-	size				uiWithPixels;
-	COldDragonSequence*	pcSequence;
-
-	if (!cFileUtil.Exists(MELEE))
-	{
-		return;
-	}
-
-	cScene.Init();
-	AssertTrue(ReadOldDragonFile(MELEE, &cScene));
-	AssertInt(ODV_Max, cScene.meVersion);
-	AssertTrue(cScene.mbDamaged);
-	AssertSize(86, cScene.macConnections.NumElements());
-	AssertSize(64, cScene.macSequences.NumElements());
-	AssertSize(199, cScene.macMaterials.NumElements());
-	AssertSize(13, cScene.macImages.NumElements());
-	AssertSize(64, cScene.macMeshes.NumElements());
-	AssertSize(1, cScene.macLights.NumElements());
-	AssertSize(1, cScene.macCameras.NumElements());
-	AssertSize(86, cScene.macInstances.NumElements());
-
-	AssertSize(1704, cScene.macMeshes.Get(0)->macPositions.NumElements());
-	AssertSize(2331, cScene.macMeshes.Get(1)->macPositions.NumElements());
-	for (i = 0; i < cScene.macMeshes.NumElements(); i++)
-	{
-		AssertTrue(cScene.macMeshes.Get(i)->macPositions.NumElements() > 0);
-		AssertSize(0, cScene.macMeshes.Get(i)->macFaces.NumElements());
-	}
-	AssertString("FDirect01", cScene.macLights.Get(0)->szName);
-	AssertString("Ur-Quan Camera", cScene.macCameras.Get(0)->szName);
-	AssertFloat(45.0f, cScene.macCameras.Get(0)->fFOV, 3);
-
-	pcSequence = cScene.macSequences.Get(0);
-	AssertString("Androsynth Guardian", pcSequence->mszName);
-	AssertSize(143, pcSequence->macKeyFrames.NumElements());
-	AssertFloat(480.0f, pcSequence->macKeyFrames.Get(0)->sMatrix.af[12], 3);
-
-	uiWithPixels = 0;
-	for (i = 0; i < cScene.macImages.NumElements(); i++)
-	{
-		if (cScene.macImages.Get(i)->mpuiPixels != NULL)
-		{
-			uiWithPixels++;
-		}
-	}
-	AssertSize(13, uiWithPixels);
 	cScene.Kill();
 }
 
@@ -688,9 +626,7 @@ void AssertOldDragonColour(float32 r, float32 g, float32 b, float32 a, SOldDrago
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every version's colours.  The Max ones go through the same names twice:
-// once from Melee.DRG, where the exporter lost the diffuse red, and once
-// from Melee.max, where it wasn't.
+// Every version's colours.  The Max ones are Melee.max's.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestOldDragonColours(void)
@@ -723,24 +659,6 @@ void TestOldDragonColours(void)
 		AssertOldDragonColour(0.0f, 0.27f, 0.76f, 0.33f, &FindTestMaterial(&cScene, "Colony Dome")->sDiffuse);
 		AssertOldDragonColour(0.66f, 0.14f, 0.0f, 1.0f, &FindTestMaterial(&cScene, "Human Thruster Red")->sEmissive);
 		AssertFloat(1.21f, FindTestMaterial(&cScene, "Human Thruster Red")->fShininessPower, 2);
-		cScene.Kill();
-	}
-
-	if (cFileUtil.Exists(MELEE))
-	{
-		cScene.Init();
-		AssertTrue(ReadOldDragonFile(MELEE, &cScene));
-		psMaterial = FindTestMaterial(&cScene, "Androsynth Blue");
-		AssertOldDragonColour(0.0f, 0.22f, 0.61f, 1.0f, &psMaterial->sDiffuse);
-		AssertOldDragonColour(0.0f, 0.22f, 0.61f, 1.0f, &psMaterial->sAmbient);
-		AssertOldDragonColour(0.48f, 0.90f, 0.90f, 1.0f, &psMaterial->sSpecular);
-		AssertFloat(1.07f, psMaterial->fShininessPower, 2);
-		AssertFloat(0.08f, psMaterial->fShininessBase, 2);
-		AssertOldDragonColour(1.0f, 0.0f, 0.0f, 1.0f, &FindTestMaterial(&cScene, "Chenjesu Red")->sDiffuse);
-		AssertOldDragonColour(0.73f, 0.73f, 0.73f, 1.0f, &FindTestMaterial(&cScene, "Chenjesu Glow")->sEmissive);
-		AssertFloat(0.5f, FindTestMaterial(&cScene, "Druuge Red")->sDiffuse.a, 2);
-		AssertFloat(0.3f, FindTestMaterial(&cScene, "Orz Fishie Glass")->sDiffuse.a, 2);
-		AssertOldDragonColour(1.0f, 1.0f, 1.0f, 1.0f, &cScene.macLights.Get(0)->sColour);
 		cScene.Kill();
 	}
 
@@ -873,132 +791,6 @@ void TestOldDragonReadMaxSceneSample(void)
 		AssertTrue(pcMesh->macFaces.Get(i)->aiPositions[0] != pcMesh->macFaces.Get(i)->aiPositions[1]);
 	}
 	AssertSize(0, CountUnpairedOldDragonEdges(pcMesh));
-	cScene.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The real prize.  Melee.DRG lost all its faces when it was written and
-// Melee.max, which it was exported from, still has them.
-//
-//////////////////////////////////////////////////////////////////////////
-void TestOldDragonFillMelee(void)
-{
-	COldDragonScene		cScene;
-	CFileUtil			cFileUtil;
-	COldDragonMesh*		pcMesh;
-	SOldDragonFace*		psFace;
-	size				uiFilled;
-	size				i;
-	size				j;
-	size				uiWithoutMaterial;
-	size				uiFaces;
-	size				uiBlue;
-	size				uiBlue2;
-	size				uiPurple;
-	size				uiFrontPurple;
-	size				uiDefault;
-	const char*			szMaterial;
-	COldDragonScene		cMaxScene;
-	COldDragonMesh*		pcSource;
-	SOldDragonColour*	psColour;
-	SOldDragonColour*	psSourceColour;
-	size				uiDifferent;
-
-	if (!cFileUtil.Exists(MELEE) || !cFileUtil.Exists(MELEE_MAX))
-	{
-		return;
-	}
-
-	cScene.Init();
-	AssertTrue(ReadOldDragonFile(MELEE, &cScene));
-	AssertTrue(AddOldDragonMaxFaces(MELEE_MAX, &cScene, &uiFilled));
-	AssertSize(64, uiFilled);
-	AssertSize(64, cScene.macMeshes.NumElements());
-	AssertSize(199, cScene.macMaterials.NumElements());
-
-	uiFaces = 0;
-	uiWithoutMaterial = 0;
-	for (i = 0; i < cScene.macMeshes.NumElements(); i++)
-	{
-		pcMesh = cScene.macMeshes.Get(i);
-		AssertTrue(pcMesh->macFaces.NumElements() > 0);
-		AssertTrue(pcMesh->mszName[0] != 0);
-		AssertTrue(ValidateOldDragonMesh(pcMesh));
-		uiFaces += pcMesh->macFaces.NumElements();
-		for (j = 0; j < pcMesh->macFaces.NumElements(); j++)
-		{
-			if (pcMesh->macFaces.Get(j)->iMaterial == OLD_DRAGON_NO_INDEX)
-			{
-				uiWithoutMaterial++;
-			}
-		}
-	}
-	AssertSize(132356, uiFaces);
-	AssertSize(0, uiWithoutMaterial);
-
-	pcMesh = cScene.macMeshes.Get(0);
-	AssertString("Androsynth Guardian", pcMesh->mszName);
-	AssertSize(1704, pcMesh->macPositions.NumElements());
-	AssertSize(3404, pcMesh->macFaces.NumElements());
-	AssertSize(2346, pcMesh->macUVs.NumElements());
-	AssertSize(0, CountUnpairedOldDragonEdges(pcMesh));
-
-	//How many of the Guardian's faces go to each of its materials.
-	uiBlue = 0;
-	uiBlue2 = 0;
-	uiPurple = 0;
-	uiFrontPurple = 0;
-	uiDefault = 0;
-	for (j = 0; j < pcMesh->macFaces.NumElements(); j++)
-	{
-		psFace = pcMesh->macFaces.Get(j);
-		szMaterial = cScene.macMaterials.Get((size)psFace->iMaterial)->szName;
-		uiBlue += (strcmp(szMaterial, "Androsynth Blue") == 0) ? 1 : 0;
-		uiBlue2 += (strcmp(szMaterial, "Androsynth Blue2") == 0) ? 1 : 0;
-		uiPurple += (strcmp(szMaterial, "Androsynth Purple") == 0) ? 1 : 0;
-		uiFrontPurple += (strcmp(szMaterial, "Androsynth Front Purple") == 0) ? 1 : 0;
-		uiDefault += (strcmp(szMaterial, "08 - Default") == 0) ? 1 : 0;
-	}
-	AssertSize(2410, uiBlue);
-	AssertSize(216, uiBlue2);
-	AssertSize(180, uiPurple);
-	AssertSize(502, uiFrontPurple);
-	AssertSize(96, uiDefault);
-
-	//Faces whose material's colour in Melee.DRG isn't the one in Melee.max.  They're all on textured materials, which the
-	//exporter wrote as white: Asteroid, Material #733, Yehat Shield, Androsynth Blazer and Bubble and UrQuan Window.  Picking the
-	//wrong one of two materials with the same name would add to these.  The count comes from comparing the two files separately.
-	cMaxScene.Init();
-	AssertTrue(ReadOldDragonMaxScene(MELEE_MAX, &cMaxScene));
-	uiDifferent = 0;
-	for (i = 0; i < cScene.macMeshes.NumElements(); i++)
-	{
-		pcMesh = cScene.macMeshes.Get(i);
-		pcSource = NULL;
-		for (j = 0; j < cMaxScene.macMeshes.NumElements(); j++)
-		{
-			if (strcmp(cMaxScene.macMeshes.Get(j)->mszName, pcMesh->mszName) == 0)
-			{
-				pcSource = cMaxScene.macMeshes.Get(j);
-				break;
-			}
-		}
-		AssertNotNull(pcSource);
-		for (j = 0; j < pcMesh->macFaces.NumElements(); j++)
-		{
-			psFace = pcMesh->macFaces.Get(j);
-			psColour = &cScene.macMaterials.Get((size)psFace->iMaterial)->sDiffuse;
-			psSourceColour = &cMaxScene.macMaterials.Get((size)pcSource->macFaces.Get(j)->iMaterial)->sDiffuse;
-			if ((fabsf(psColour->r - psSourceColour->r) > 0.002f) || (fabsf(psColour->g - psSourceColour->g) > 0.002f) || (fabsf(psColour->b - psSourceColour->b) > 0.002f))
-			{
-				uiDifferent++;
-			}
-		}
-	}
-	AssertSize(15150, uiDifferent);
-	cMaxScene.Kill();
 	cScene.Kill();
 }
 
@@ -1389,12 +1181,10 @@ void TestOldDragonReader(void)
 	TestOldDragonReadIOX();
 	TestOldDragonReadAugust2009();
 	TestOldDragonReadMax();
-	TestOldDragonReadDamagedMax();
 	TestOldDragonReadGoober();
 	TestOldDragonReadParticles();
 	TestOldDragonColours();
 	TestOldDragonReadMaxSceneSample();
-	TestOldDragonFillMelee();
 	TestOldDragonReadAllMaxFiles();
 	TestOldDragonReadLargeFiles();
 	TestOldDragonNotOldOrMissing();
