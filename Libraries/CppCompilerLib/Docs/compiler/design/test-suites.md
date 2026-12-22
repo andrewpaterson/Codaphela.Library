@@ -143,7 +143,7 @@ than 16MB it is past the devices.
 ### What a failure looks like
 
 Asserts in the host program break (`int3`), so run a suite with `BASELIB_BREAK=0` in the environment to see every
-failure ([BaseLib](../../libraries/baselib/index.md#stopping-on-an-error)).  Each program is checked with one
+failure ([BaseLib](../../libraries/baselib/errors.md#stopping-on-an-error)).  Each program is checked with one
 assert: its test's name, expected, against what happened.  What happened is the name alone when the program linked,
 returned with the stack where it started, printed no failed asserts and made no bad stores; otherwise the name and
 one of:

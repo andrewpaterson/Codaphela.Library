@@ -37,6 +37,7 @@ typedef CArrayTemplatePtr<CAbstractFile> CArrayFile;
 
 
 class CAbstractFile;
+//Design page: Docs/libraries/baselib/errors.md
 class CLogger
 {
 protected:

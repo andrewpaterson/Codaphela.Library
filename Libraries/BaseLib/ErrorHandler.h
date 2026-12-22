@@ -28,6 +28,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 class CChars;
+//Design page: Docs/libraries/baselib/errors.md
 class CUserError
 {
 private:

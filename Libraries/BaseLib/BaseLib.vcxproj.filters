@@ -3749,6 +3749,9 @@
     <None Include="Docs\libraries\baselib\codabase.md">
       <Filter>Docs\libraries\baselib</Filter>
     </None>
+    <None Include="Docs\libraries\baselib\errors.md">
+      <Filter>Docs\libraries\baselib</Filter>
+    </None>
     <None Include="Docs\libraries\baselib\fat.md">
       <Filter>Docs\libraries\baselib</Filter>
     </None>

@@ -214,7 +214,7 @@ What is still duplicated was surveyed on 2026-10-23 and left alone:
 
 TestMicroprocessorLib ([`TestMicroprocessorLib/TestMicroprocessorLib.cpp`]) runs every processor's tests.  Failed
 asserts trap, so run it with `BASELIB_BREAK=0` in the environment
-([BaseLib](../baselib/index.md#stopping-on-an-error)).
+([BaseLib](../baselib/errors.md#stopping-on-an-error)).
 
 | Test | Covers |
 |---|---|
