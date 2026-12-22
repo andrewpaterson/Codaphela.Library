@@ -725,9 +725,11 @@ B. Gaps that are known.  Each was probed against g++; none is common.
   19. Not built (added 2026-12-22, the user's standing rule that a compiler issue goes here; found by the 2026-12-21
       sweep, whose 65 suites failed to compile StandardLib's FullClassName.h): in the out-of-class definition of a
       member of a class template's partial specialisation, a template template parameter named as the primary
-      template's parameter is, and used as T<A...> with a pack in an expression, is taken for the primary's T, so the
-      < is read as less than: "Expected ')'".  The same with a single argument, T<A>, in a type, or with the primary's
-      parameter named otherwise, all parse.  g++ 13 with -std=c++14 compiles, and gives 2 for (tried):
+      template's parameter is, and used as T<A...> with a pack, is taken for the primary's T, so the
+      < is read as less than: "Expected ';'" for the program below, "Expected ')'" in parentheses, and the same
+      in a type (T<A...>* p; tried 2026-12-22).  A single argument, T<A>, in an expression or a type, and the pack
+      with the primary's parameter named otherwise, all parse.  g++ 13 with -std=c++14 compiles, and gives 2 for
+      (tried):
           template<class T> struct S { static int F(); };
           template<template<class...> class T, class... A> struct S<T<A...>> { static int F(); };
           template<template<class...> class T, class... A> int S<T<A...>>::F() { return T<A...>::G(); }
@@ -805,6 +807,9 @@ B. Gaps that are known.  Each was probed against g++; none is common.
           template<class T> int F(T t, decltype(t.m)* = 0) { return 3; }
           int main() { P p; p.m = 0; return F(p); }
               -> (3)
+          struct B { int i; };  struct D2 : B { };
+          int main() { int B::* p = &D2::i; B b; b.i = 4; return b.*p; }
+              -> (4; refused "int D2::* becomes int B::* only by a cast", as &D2::i is typed int D2::*)
       and a range-based for whose range makes another temporary with a destructor, for (int x : Make().Self()), which
       is refused as not supported yet (6).  The decltype one is refused with "A local class can't use an automatic
       variable of the function it is in", which says nothing of what is wrong.
@@ -812,11 +817,12 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            a direct initialisation of a non-class type takes an explicit conversion function ([over.match.conv] p1);
            a function template's parameter after a pack is deduced from the call ([temp.param] p11); a parameter's
            name is in scope in a later parameter's type ([basic.scope.pdecl]); the range's other temporaries live
-           to the end of its full-expression ([class.temporary] p5).
+           to the end of its full-expression ([class.temporary] p5); &D::v of a member of base B is int B::*
+           ([expr.unary.op] p3).
         b. Cases: the programs above in the clause cases (both processors) and the checker.
         c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions; the reference
-           pages that list these (conversions.md, casts-and-memory.md, statements.md, templates.md) brought up to
-           date.
+           pages that list these (conversions.md, casts-and-memory.md, statements.md, templates.md, access.md)
+           brought up to date.
   25. Not built (added 2026-12-22 with 24): invalid code accepted.  static_cast<int (*)()>(v) of a void* v is
       accepted on both processors, which C++14 refuses ([expr.static.cast] p13 converts a void* to an object
       pointer only); g++ refuses it.  The other invalid casts casts-and-memory.md lists, (short)p,

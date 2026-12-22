@@ -1216,11 +1216,12 @@ It refuses these, which C++14 takes:
   `template<class T> const int A<T*>::n = 1;`, which the linker then doesn't find, and a member function
   of its member class defined outside, `template<class T> int A<T*>::In::G() { ... }`, "The class has no
   member function of that name" ([temp.class.spec.mfunc] p1).
-- `T<A...>` in an expression, in the definition outside its class of a member of a partial
-  specialisation, where `T` is a template template parameter of the same name as the primary
-  template's parameter: `return T<A...>::G();` in `S<T<A...>>::F()` is refused, "Expected ')'",
-  as `T` is taken for the primary template's and the `<` read as less than.  With one argument,
-  `T<A>`, or with the primary template's parameter named otherwise, it is read.
+- `T<A...>`, in the definition outside its class of a member of a partial specialisation, where
+  `T` is a template template parameter of the same name as the primary template's parameter:
+  `return T<A...>::G();` in `S<T<A...>>::F()` is refused, "Expected ';'", as `T` is taken for the
+  primary template's and the `<` read as less than.  `T<A...>* p;` in a type is refused the same
+  way.  With one argument, `T<A>`, or with the primary template's parameter named otherwise, it is
+  read.
 
 It gives a wrong answer here:
 
