@@ -60,13 +60,14 @@ void CMapIntTemplate<D>::Init(CMallocator* pcMalloc, bool bOverwrite)
 
 
 //////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
+//
+// A map Write wrote, its keys compared as Init has them compared.
+//
 //////////////////////////////////////////////////////////////////////////
 template<class D>
 bool CMapIntTemplate<D>::Read(CFileReader* pcFileReader)
 {
-	return CMapTemplateTemplate<int32, D>::Read(pcFileReader, &CompareLong);
+	return CMapTemplateTemplate<int, D>::Read(pcFileReader, &CompareInt);
 }
 
 

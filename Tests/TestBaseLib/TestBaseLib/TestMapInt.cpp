@@ -2,6 +2,8 @@
 #include "BaseLib/MapIntInt.h"
 #include "BaseLib/MapIntString.h"
 #include "BaseLib/MapPrimitiveTemplate.h"
+#include "BaseLib/MemoryFile.h"
+#include "BaseLib/FileBasic.h"
 #include "TestLib/Assert.h"
 
 
@@ -297,6 +299,58 @@ void TestMapPrimitiveTemplate(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A map written and read back finds its keys, and a key put after the
+// read goes in its place: the map read compares its keys as it was made
+// to.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMapIntReadWrite(void)
+{
+	CMapIntTemplate<int>	cMap;
+	CMapIntTemplate<int>	cMapIn;
+	CFileBasic				cFile;
+	int						i;
+	int						iData;
+
+	cMap.Init(true);
+	for (i = -3; i <= 3; i++)
+	{
+		iData = i * 100 + 7;
+		cMap.Put(i, &iData);
+	}
+
+	cFile.Init(MemoryFile());
+	cFile.Open(EFM_Write_Create);
+	AssertTrue(cMap.Write(&cFile));
+	cMap.Kill();
+	cFile.Close();
+
+	cFile.Open(EFM_Read);
+	AssertTrue(cMapIn.Read(&cFile));
+	cFile.Close();
+	cFile.Kill();
+
+	AssertSize(7, cMapIn.NumElements());
+	for (i = -3; i <= 3; i++)
+	{
+		AssertNotNull(cMapIn.Get(i));
+		if (cMapIn.Get(i) != NULL)
+		{
+			AssertInt(i * 100 + 7, *cMapIn.Get(i));
+		}
+	}
+	AssertNull(cMapIn.Get(4));
+	iData = 1007;
+	cMapIn.Put(10, &iData);
+	AssertSize(8, cMapIn.NumElements());
+	AssertInt(1007, *cMapIn.Get(10));
+	AssertInt(307, *cMapIn.Get(3));
+	cMapIn.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMapInt(void)
@@ -308,6 +362,7 @@ void TestMapInt(void)
 	TestMapIntInt();
 	TestMapIntString();
 	TestMapPrimitiveTemplate();
+	TestMapIntReadWrite();
 
 	MemoryKill();
 	TestStatistics();
