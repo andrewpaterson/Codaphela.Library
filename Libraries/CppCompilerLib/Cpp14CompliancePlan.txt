@@ -732,7 +732,7 @@ B. Gaps that are known.  Each was probed against g++; none is common.
           template<template<class...> class T, class... A> int S<T<A...>>::F() { return T<A...>::G(); }
           template<class... A> struct W { static int G() { return 2; } };
           int main() { return S<W<int>>::F(); }
-      A valid program refused.  FullClassName.h names its parameter C until this is fixed (it says why).
+      A valid program refused.  FullClassName.h no longer has the form: it has no template template parameter (B20).
         a. Find where the definition's template parameters are brought into scope for its body, and why the primary
            template's are found first only on the pack path (the parser's lookup of a name followed by < when what
            follows is a pack expansion).
@@ -740,22 +740,34 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            single-argument and inline-body forms, which pass now.
         c. FullClassName.h's parameter back to T and its comment gone; the whole TestCppCompilerLib, the 65 suites,
            the IDE's checker over the solutions.
-  20. Not built (added 2026-12-22, the user's standing rule; found by B17's checks): wrong code.  A template template
-      parameter with a pack, template<class...> class C, isn't matched by a template without one, though C++14 lets
-      its pack match any number of the argument's parameters ([temp.arg.template] p3).  So a partial specialisation
-      for C<A...> is passed over for W<int>, W declared template<class M>, and the primary is used.  Tried on both
-      processors, 1 for 2:
-          template<class T> struct S { static int F(); };
-          template<template<class...> class C, class... A> struct S<C<A...>> { static int F(); };
-          template<class T> int S<T>::F() { return 1; }
-          template<template<class...> class C, class... A> int S<C<A...>>::F() { return 2; }
-          template<class M> class W { };
-          int main() { return S<W<int>>::F(); }
-      StandardLib's SFullClassName is that specialisation and CArray that template, so TestDescribedObject and
-      TestObjectSchema fail in TestStandardLib65 on both processors ("CArray" for "CArray<CDescribedLeaf>").
-        a. The deduction of a template template parameter matches a pack in it as p3 says.
-        b. Cases: the program above, W with a default argument, and a W with a value parameter still not matched.
-        c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+  20. Not built (added 2026-12-22, the user's standing rule that a compiler issue goes here; found by the rerun of
+      the 2026-12-21 sweep's failed runs, TestStandardLib65 on both processors): a class template's partial
+      specialisation on a template template parameter, template<template<class...> class C, class... A> struct
+      S<C<A...>>, or the same without packs, is never chosen: S<W<int>> is the primary template.  Silently, so a
+      valid program is built wrong.  The partial ordering of two function templates, one taking T* and one C<A>*
+      with C a template template parameter, is refused as ambiguous for a W<int>*.  A specialisation naming the
+      template, template<class A> struct S<W<A>>, is chosen.  g++ 13 with -std=c++14 compiles, and gives 4 for
+      (tried; every V and F is 2 there, 1 or refused here):
+          template<class M> struct WOne { };
+          template<class... M> struct WPack { };
+          template<class T> struct P1 { static int V() { return 1; } };
+          template<template<class...> class C, class... A> struct P1<C<A...>> { static int V() { return 2; } };
+          template<class T> struct P2 { static int V() { return 1; } };
+          template<template<class> class C, class A> struct P2<C<A>> { static int V() { return 2; } };
+          template<class T> int F(T* p) { return 1; }
+          template<template<class> class C, class A> int F(C<A>* p) { return 2; }
+          int main() { return 100 * P1<WOne<int>>::V() + 10 * P1<WPack<int>>::V() + P2<WOne<int>>::V()
+              + F((WOne<int>*)0) - 220; }
+      StandardLib's FullClassName.h, which named any template's arguments through such a specialisation, names
+      them for CArray, CIndex and CSet, a specialisation each, until this is fixed (it says why).
+        a. Deduction of a template template parameter from a template-id argument, in a partial specialisation's
+           match and in partial ordering ([temp.class.spec.match], [temp.deduct.type] p8, p9): a pack template
+           template parameter matching a template of one parameter as well as a pack.
+        b. Cases: the program above in the 65 suites (both processors) and the checker; a pack and a single
+           template template parameter; the more specialised function template chosen.
+           Also W with a default argument, and a W with a value parameter still not matched.
+        c. FullClassName.h back to one specialisation for any template; the whole TestCppCompilerLib, the 65
+           suites, the IDE's checker over the solutions.
   21. Not built (added 2026-12-22, the user's standing rule; found building B17): wrong code.  A named class nested
       in a class without a name is labelled as if it were not nested, so two such classes in one unit share their
       functions and tables.  Tried on both processors, 11 for 12:
