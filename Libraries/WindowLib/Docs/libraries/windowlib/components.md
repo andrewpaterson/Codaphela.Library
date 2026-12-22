@@ -30,7 +30,8 @@ component is no exception (`RootedBuildPlan.txt`, finished 2026-12-12):
   does it).  Held only by the components drawn with it, its nearest way to the root would be the nearest of them, and
   every move of that one would work out again the distances of all in it, its fonts and glyphs among them.
 - A dialog, a tool window or an application's window, with no other holder, is made with [`OTMallocHeldByRoot`] and
-  removed from the root to close it for good; a file chooser shown from a tick is made in a field of the tick.
+  removed from the root to close it for good.  A file chooser is held by a field of what shows it while it is shown:
+  DRGView's tick object posts the call that shows it ([`CWindow::Post`]) and keeps it in its `mpChooser`.
 
 Holding costs the moves.  A component placed after it was built takes its whole subtree further from the root, and
 that subtree's distances are worked out again; before, a window built in locals was attached once, at the end, which
