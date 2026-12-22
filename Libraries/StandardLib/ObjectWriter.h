@@ -49,6 +49,7 @@ public:
 	void			SetFileSchema(CObjectSchema* pcFileSchema);
 	void			SetSchema(CObjectSchema* pcSchema);
 	bool			IsDescribed(void) const;
+	bool			HasBlocks(void) const;
 	bool			BeginBlock(uint32 uiVersion, filePos* piStart);
 	bool			EndBlock(filePos iStart);
 

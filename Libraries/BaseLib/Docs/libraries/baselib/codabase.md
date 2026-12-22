@@ -99,7 +99,7 @@ A record ([`CSerialisedObject`] maps onto its start) is:
 | Length | 4 bytes, the length of the object's part |
 | [`OBJECT_DATA`] | Magic |
 | Header | The identifier (type, [`OIndex`], and the name if it is named) and the class's number, 2 bytes, which the store's schema names |
-| Fields | What the class's Save writes ([`CBaseObject::SaveManaged`]).  A pointer is the identifier of the object it points into, the number of objects embedded in that object and which of them it points to; NULL is a NULL identifier. |
+| Fields | The fields the class declares, then what its own Save writes as a block, the block's length and the class's version ([`CBaseObject::SaveVersion`]) first ([`CBaseObject::SaveManaged`]).  A pointer is the identifier of the object it points into, the number of objects embedded in that object and which of them it points to; NULL is a NULL identifier. |
 | Length, [`OBJECT_FROM_HEAP`] | The froms part |
 | Froms | Each embedded object's froms, then the number of holders and each holder's identifier ([`CBaseObject::SaveHeapFroms`]) |
 

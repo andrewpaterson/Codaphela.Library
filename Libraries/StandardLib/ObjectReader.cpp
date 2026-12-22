@@ -109,6 +109,18 @@ bool CObjectReader::IsDescribed(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether what an object's Save wrote is a block (CObjectWriter::
+// HasBlocks): in a file holding its schema and in a store's record.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectReader::HasBlocks(void) const
+{
+	return (mpcFileSchema != NULL) || (mpcSchema != NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The version the class gave the block being read when it wrote it (see
 // CBaseObject::SaveVersion).  A block of another version than the class
 // saves now isn't read (CBaseObject::LoadSaveBlock).

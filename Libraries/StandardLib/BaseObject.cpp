@@ -1431,12 +1431,13 @@ bool CBaseObject::SaveManaged(CObjectWriter* pcFile)
 	ReturnOnFalse(SavePointers(pcFile));
 	ReturnOnFalse(SavePrimitives(pcFile));
 	ReturnOnFalse(SaveUnmanaged(pcFile));
-	if (!pcFile->IsDescribed())
+	if (!pcFile->HasBlocks())
 	{
 		return Save(pcFile);
 	}
 
-	//In a file holding its schema what Save writes is a block, with its length and the class's version.
+	//In a file holding its schema, and in a store's record, what Save writes is a block, with its length and the class's
+	//version.
 	ReturnOnFalse(pcFile->BeginBlock(SaveVersion(), &iBlock));
 	ReturnOnFalse(Save(pcFile));
 	return pcFile->EndBlock(iBlock);
@@ -1722,9 +1723,9 @@ bool CBaseObject::LoadManaged(CObjectReader* pcFile)
 	ReturnOnFalse(LoadPointers(pcFile));
 	ReturnOnFalse(LoadPrimitives(pcFile));
 	ReturnOnFalse(LoadUnmanaged(pcFile));
-	if (!pcFile->IsDescribed())
+	if (!pcFile->HasBlocks())
 	{
-		//A store's record, or a file without a schema, was written by the class as it is: Load reads the version it saves now.
+		//A file without a schema was written by the class as it is: Load reads the version it saves now.
 		uiOuterVersion = pcFile->SetBlockVersion(SaveVersion());
 		bResult = Load(pcFile);
 		pcFile->SetBlockVersion(uiOuterVersion);
@@ -1736,10 +1737,11 @@ bool CBaseObject::LoadManaged(CObjectReader* pcFile)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What Save wrote in a file holding its schema: a block, read only if
-// the class saves the version it was written as.  The file's classes
-// were checked before reading (CObjects::CheckFileSchema), so another
-// version is only a broken file.
+// What Save wrote in a file holding its schema or a store's record: a
+// block, read only if the class saves the version it was written as.
+// The file's or store's classes were checked before reading
+// (CObjects::CheckFileSchema, CObjects::CheckSchema), so another version
+// is only a broken record.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CBaseObject::LoadSaveBlock(CObjectReader* pcFile)

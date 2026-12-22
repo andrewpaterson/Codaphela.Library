@@ -532,10 +532,12 @@ own).
 - A file refused, or one holding no schema (written before files held theirs), is read with nothing read; the
   failure is logged and [`ReadNamedObjectFile`]'s `pbRefused` says so.  Otherwise each object is read
   ([`CBaseObject::LoadManaged`]), its fields being as written.
-- What a class's own `Save` writes is a block in a file: its length and the version the class gives,
-  [`CBaseObject::SaveVersion`] (0 until the class changes what it writes).  A block of another version than the class
-  saves now isn't read ([`CBaseObject::LoadSaveBlock`]), so `Load` reads only its own; what it leaves of the block is
-  passed over.  A store's record and a file without a schema have no block.
+- What a class's own `Save` writes is a block in a file and in a store's record: its length and the version the class
+  gives, [`CBaseObject::SaveVersion`] (0 until the class changes what it writes).  A block of another version than the
+  class saves now isn't read ([`CBaseObject::LoadSaveBlock`]), so `Load` reads only its own; what it leaves of the
+  block is passed over.  A file without a schema has no block.  A store's record has them so that the evolver, reading
+  it by the schema it was written with, can pass over what an embedded object's `Save` wrote
+  ([`CObjectWriter::HasBlocks`]).
 - [`NamedObjectFileKind`] says whether a file holds a schema before anything is read (only the schema's chunk is), for
   a program that refuses older files without loading their objects (HCP65-Sculpt and ProceduralLib's material
   files): `NOF_Described` for one that does, `NOF_Plain` for one that doesn't, or `NOF_None` for no file or not a

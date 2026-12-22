@@ -53,6 +53,7 @@ public:
 	void					SetSchema(CObjectSchema* pcSchema);
 	void					SetStoreObjects(CObjects* pcObjects);
 	bool					IsDescribed(void) const;
+	bool					HasBlocks(void) const;
 	uint32					GetBlockVersion(void) const;
 	uint32					SetBlockVersion(uint32 uiVersion);
 	bool					BeginBlock(filePos* piEnd, uint32* puiOuterVersion);

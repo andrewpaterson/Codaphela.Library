@@ -81,6 +81,20 @@ bool CObjectWriter::IsDescribed(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether what an object's Save writes is a block, with its length and
+// its class's version: in a file holding its schema and in a store's
+// record, so that a reader of the schema it was written with (the
+// evolver) can pass over it.  A file without a schema has none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectWriter::HasBlocks(void) const
+{
+	return (mpcFileSchema != NULL) || (mpcSchema != NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A block's length, written by EndBlock once its contents are, then its
 // version; *piStart is where it starts, for EndBlock.
 //
