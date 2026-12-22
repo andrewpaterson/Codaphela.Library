@@ -864,7 +864,11 @@ bool CCPPExceptions::CheckArgumentExceptions(CCPPFunction* pcFunction, CArraySyn
 	size						i;
 	bool						bResult;
 
-	pcSuffix = pcFunction->mpcDeclarator ? pcFunction->mpcDeclarator->GetFunctionSuffix() : NULL;
+	if (!pcFunction->mpcDeclarator)
+	{
+		return true;
+	}
+	pcSuffix = pcFunction->mpcDeclarator->GetFunctionSuffix();
 	if (!pcSuffix || (pcSuffix->macpParameters.NumElements() != pcFunction->mapsParameters.NumElements()))
 	{
 		return true;

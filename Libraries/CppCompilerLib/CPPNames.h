@@ -53,6 +53,7 @@ public:
 
 	CCPPClass*		GetNameClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
 	CCPPClass*		NameQualifierClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
+	CCPPClass*		QualifyingClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
 	CCPPClass*		QualifiersClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
 	CCPPClass*		ComponentsClass(CCPPSyntaxName* pcName, size uiComponents, CCPPSyntax* pcNode);
 	CCPPClass*		QualifiedClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);

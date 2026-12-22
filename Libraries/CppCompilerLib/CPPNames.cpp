@@ -517,18 +517,17 @@ CCPPClass* CCPPNames::QualifierClass(CCPPClass* pcClass, CCPPSyntaxNameComponent
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The member of the kind eKind Class::Name names, where Class is a class, an instance of a class template, a typedef of
-// one or a template parameter, and in ppsClass the class that declares it: a member of an instance can depend on its
-// template arguments, so it is worked out with that class's bindings.  NULL if it isn't one.  The class is the
-// qualifiers' (NameQualifierClass): TEMPLATE::SizePolicy::NotFound and W<int>::Type::N.
+// The class that qualifies a name's last component, Class in Class::Name
+// (NameQualifierClass), found without a word: NULL for a name nothing
+// qualifies, or one that a namespace or anything else that is no class
+// does.  A qualifier the parser bound to nothing is looked at only where
+// it is itself qualified or is a decltype.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPSymbol* CCPPNames::QualifiedMember(CCPPSyntaxName* pcName, ECPPSymbolKind eKind, CCPPSyntax* pcNode, CCPPClass** ppcClass)
+CCPPClass* CCPPNames::QualifyingClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode)
 {
 	CCPPSyntaxNameComponent*	pcQualifier;
 	CCPPClass*					pcClass;
-	CCPPSymbol*					pcSymbol;
-	bool						bAmbiguous;
 
 	if (pcName->macpComponents.NumElements() < 2)
 	{
@@ -560,7 +559,32 @@ CCPPSymbol* CCPPNames::QualifiedMember(CCPPSyntaxName* pcName, ECPPSymbolKind eK
 
 	mpcDiagnostics->BeginSilent();
 	pcClass = NameQualifierClass(pcName, pcNode);
-	pcSymbol = (pcClass && mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode)) ? pcClass->FindMemberSymbol(mpcUnit->GetComponentName(pcName->GetLast()), eKind, ppcClass) : NULL;
+	mpcDiagnostics->EndSilent();
+	return pcClass;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The member of the kind eKind Class::Name names, where Class is a class, an instance of a class template, a typedef of
+// one or a template parameter, and in ppsClass the class that declares it: a member of an instance can depend on its
+// template arguments, so it is worked out with that class's bindings.  NULL if it isn't one.  The class is the
+// qualifiers' (NameQualifierClass): TEMPLATE::SizePolicy::NotFound and W<int>::Type::N.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPNames::QualifiedMember(CCPPSyntaxName* pcName, ECPPSymbolKind eKind, CCPPSyntax* pcNode, CCPPClass** ppcClass)
+{
+	CCPPClass*	pcClass;
+	CCPPSymbol*	pcSymbol;
+	bool		bAmbiguous;
+
+	pcClass = QualifyingClass(pcName, pcNode);
+	if (!pcClass)
+	{
+		return NULL;
+	}
+	mpcDiagnostics->BeginSilent();
+	pcSymbol = mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode) ? pcClass->FindMemberSymbol(mpcUnit->GetComponentName(pcName->GetLast()), eKind, ppcClass) : NULL;
 	bAmbiguous = pcSymbol && (pcClass->macBases.NumElements() > 1) && IsAmbiguousInBases(pcClass, mpcUnit->GetComponentName(pcName->GetLast()));
 	mpcDiagnostics->EndSilent();
 	if (bAmbiguous)

@@ -2803,28 +2803,14 @@ void CCPPBinder::CheckTypeName(CCPPSymbol* pcSymbol, CCPPSyntaxName* pcName)
 CCPPClass* CCPPBinder::NamingClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode)
 {
 	CCPPSyntaxNameComponent*	pcQualifier;
-	CCPPClass*					pcClass;
 
 	pcQualifier = (pcName && (pcName->macpComponents.NumElements() >= 2)) ? pcName->GetQualifier() : NULL;
 	if (!pcQualifier || !pcQualifier->mpcSymbol)
 	{
+		//(A qualifier the parser bound to nothing gives no naming class here.)
 		return NULL;
 	}
-	switch (pcQualifier->mpcSymbol->meKind)
-	{
-	case CPPSK_Class:
-	case CPPSK_ClassTemplate:
-	case CPPSK_Typedef:
-	case CPPSK_TypeParameter:
-	case CPPSK_TemplateTemplateParameter:
-		break;
-	default:
-		return NULL;
-	}
-	mpcDiagnostics->BeginSilent();
-	pcClass = mcNames.NameQualifierClass(pcName, pcNode);
-	mpcDiagnostics->EndSilent();
-	return pcClass;
+	return mcNames.QualifyingClass(pcName, pcNode);
 }
 
 
