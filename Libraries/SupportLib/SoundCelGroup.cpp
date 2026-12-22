@@ -21,6 +21,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Logger.h"
 #include "BaseLib/LogString.h"
 #include "StandardLib/ClassDefines.h"
+#include "StandardLib/Objects.h"
 #include "SoundCelGroup.h"
 
 

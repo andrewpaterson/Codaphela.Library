@@ -21,6 +21,7 @@ along with Codaphela VulkanWindowLib.  If not, see <http://www.gnu.org/licenses/
 #include <string.h>
 #include "BaseLib/Logger.h"
 #include "StandardLib/ClassDefines.h"
+#include "StandardLib/Objects.h"
 #include "SupportLib/ImageCopier.h"
 #include "VulkanCanvasShaders.h"
 #include "VulkanCanvasPainter.h"

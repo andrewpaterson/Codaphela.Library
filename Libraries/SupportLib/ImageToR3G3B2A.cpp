@@ -24,6 +24,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "ImageAccessorCreator.h"
 #include "ImageCopier.h"
 #include "ImageToR3G3B2A.h"
+#include "StandardLib/Objects.h"
 
 
 //////////////////////////////////////////////////////////////////////////

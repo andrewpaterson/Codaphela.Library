@@ -23,6 +23,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifdef LINUX_GNU
 #include <dlfcn.h>
 #include "SharedLibrary.h"
+#include "Define.h"
 
 
 //////////////////////////////////////////////////////////////////////////

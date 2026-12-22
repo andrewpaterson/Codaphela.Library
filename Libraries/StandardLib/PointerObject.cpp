@@ -29,6 +29,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "PointerObject.h"
 #include "ObjectsLock.h"
 #include "ObjectsThreads.h"
+#include "Objects.h"
 
 
 bool gbLogPointer = false;

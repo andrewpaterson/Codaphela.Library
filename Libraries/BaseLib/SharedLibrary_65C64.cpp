@@ -22,6 +22,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifdef __LIBC65__
 #include "SharedLibrary.h"
+#include "Define.h"
 
 
 //The 65C64 loads no code while it runs, so nothing opens.

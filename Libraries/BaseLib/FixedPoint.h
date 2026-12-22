@@ -22,7 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __FIXED_POINT_H__
 #define __FIXED_POINT_H__
-#include "Define.h"
 #include "PrimitiveTypes.h"
 
 

@@ -22,7 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __FILE_READER_H__
 #define __FILE_READER_H__
-#include "ErrorTypes.h"
 #include "FilePosition.h"
 
 

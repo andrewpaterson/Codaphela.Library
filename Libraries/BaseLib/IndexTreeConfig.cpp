@@ -4,6 +4,7 @@
 #include "StackMemory.h"
 #include "DataOrderers.h"
 #include "IndexTreeConfig.h"
+#include "ErrorTypes.h"
 
 
 //////////////////////////////////////////////////////////////////////////

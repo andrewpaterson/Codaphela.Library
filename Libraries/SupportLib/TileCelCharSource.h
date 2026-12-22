@@ -1,7 +1,5 @@
 #ifndef __TILE_CEL_CHAR_SOURCE_H__
 #define __TILE_CEL_CHAR_SOURCE_H__
-#include "BaseLib/PrimitiveTypes.h"
-#include "BaseLib/ArrayTemplate.h"
 #include "TileCelSource.h"
 
 

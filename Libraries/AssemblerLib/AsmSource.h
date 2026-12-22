@@ -20,7 +20,6 @@ along with Codaphela AssemblerLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __ASM_SOURCE_H__
 #define __ASM_SOURCE_H__
-#include "BaseLib/PrimitiveTypes.h"
 
 
 //Where an assembler reads its source from, a line at a time: each pass reads it

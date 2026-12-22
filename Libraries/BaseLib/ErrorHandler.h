@@ -22,7 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef ERROR_HANDLER_H
 #define ERROR_HANDLER_H
-#include "Define.h"
 
 
 #define MAX_USER_ERROR_CHARS 4096

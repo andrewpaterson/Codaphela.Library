@@ -1,5 +1,6 @@
 #ifndef __FILE_ITERATOR_H__
 #define __FILE_ITERATOR_H__
+#include "PackFileIterator.h"
 #include "FileIteratorReturn.h"
 
 

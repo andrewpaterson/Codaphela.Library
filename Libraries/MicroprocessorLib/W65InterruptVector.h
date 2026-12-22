@@ -1,7 +1,6 @@
 #ifndef __INTERRUPT_VECTOR_H__
 #define __INTERRUPT_VECTOR_H__
 #include "BaseLib/Chars.h"
-#include "BaseLib/Logger.h"
 #include "BaseLib/Refered.h"
 #include "StandardLib/Unknown.h"
 

@@ -1,6 +1,5 @@
 #ifndef __MAP_ITERATOR_H__
 #define __MAP_ITERATOR_H__
-#include "Define.h"
 #include "Killable.h"
 #include "PrimitiveTypes.h"
 

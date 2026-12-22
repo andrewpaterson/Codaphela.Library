@@ -8,6 +8,7 @@
 #include "TestLib/Assert.h"
 #include "BaseLib/TextFile.h"
 #include "TestGerberParser.h"
+#include "StandardLib/Objects.h"
 
 
 //////////////////////////////////////////////////////////////////////////

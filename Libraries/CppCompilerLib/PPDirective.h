@@ -20,6 +20,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #ifndef __P_P_DIRECTIVE_H__
 #define __P_P_DIRECTIVE_H__
+#include "GeneralToken.h"
 #include "PPToken.h"
 #include "PPLine.h"
 

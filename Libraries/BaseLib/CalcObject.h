@@ -22,7 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __CALC_OBJECT_H__
 #define __CALC_OBJECT_H__
-#include "ConstructorCall.h"
 
 
 class CChars;

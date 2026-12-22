@@ -3,7 +3,6 @@
 #include "FileUtil.h"
 #include "StringHelper.h"
 #include "FloatPrinter.h"
-#include "EscapeCodes.h"
 #include "LogString.h"
 
 

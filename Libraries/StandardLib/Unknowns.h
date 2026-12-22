@@ -25,6 +25,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Logger.h"
 #include "BaseLib/LifeCycle.h"
 #include "BaseLib/SpinLock.h"
+#include "BaseLib/ErrorTypes.h"
 #include "ArrayUnknownPtr.h"
 #include "Iterables.h"
 #include "ObjectsLock.h"

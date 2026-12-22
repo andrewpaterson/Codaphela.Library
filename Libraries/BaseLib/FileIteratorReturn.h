@@ -1,7 +1,6 @@
 #ifndef __FILE_ITERATOR_RETURN_H__
 #define __FILE_ITERATOR_RETURN_H__
 #include "FileSystemIterator.h"
-#include "PackFileIterator.h"
 
 
 enum EFileIteratorReturnType

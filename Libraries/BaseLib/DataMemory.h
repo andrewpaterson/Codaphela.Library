@@ -22,6 +22,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __DATA_MEMORY_H__
 #define __DATA_MEMORY_H__
+#include "MemoryFreeListParams.h"
+#include "MemoryHeader.h"
 #include "BaseMemory.h"
 
 

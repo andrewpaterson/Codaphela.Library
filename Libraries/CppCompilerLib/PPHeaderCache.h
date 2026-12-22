@@ -27,7 +27,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/HashSetTemplate.h"
 #include "BaseLib/Mutex.h"
 #include "PreprocessedTokens.h"
-#include "NameSet.h"
 #include "SourceFile.h"
 
 

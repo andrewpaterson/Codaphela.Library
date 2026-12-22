@@ -21,6 +21,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/Numbers.h"
 #include "ColourBlend.h"
 #include "VectorRasteriser.h"
 

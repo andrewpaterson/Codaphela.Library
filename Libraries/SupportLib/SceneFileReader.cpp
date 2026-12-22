@@ -20,6 +20,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/DiskFile.h"
 #include "BaseLib/Logger.h"
+#include "BaseLib/ErrorTypes.h"
 #include "SceneFileReader.h"
 
 

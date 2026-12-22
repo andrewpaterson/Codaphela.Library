@@ -19,6 +19,7 @@ along with Codaphela VulkanWindowLib.  If not, see <http://www.gnu.org/licenses/
 
 ** ------------------------------------------------------------------------ **/
 #include "StandardLib/ClassDefines.h"
+#include "StandardLib/Objects.h"
 #include "VulkanCanvas.h"
 #include "VulkanRefWindowFactory.h"
 

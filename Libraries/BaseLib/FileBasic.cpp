@@ -23,10 +23,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include <stdio.h>
 #include "Logger.h"
 #include "FileBasic.h"
-#include "IntegerHelper.h"
-#include "MemoryFile.h"
 #include "PointerFunctions.h"
-#include "MD5HashFile.h"
 
 
 //////////////////////////////////////////////////////////////////////////

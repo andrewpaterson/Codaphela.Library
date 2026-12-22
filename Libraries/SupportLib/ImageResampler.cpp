@@ -22,6 +22,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
 #include "StandardLib/ClassDefines.h"
+#include "StandardLib/Objects.h"
 #include "BaseLib/IntegerHelper.h"
 #include "Image.h"
 #include "ImageAccessorCreator.h"

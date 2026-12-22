@@ -1,6 +1,7 @@
 #include "BaseLib/Logger.h"
 #include "TileLayerCel.h"
 #include "TileMapGenerator.h"
+#include "StandardLib/Objects.h"
 
 
 //The names' text does not move when the array grows, so the returned pointers can be compared and kept.

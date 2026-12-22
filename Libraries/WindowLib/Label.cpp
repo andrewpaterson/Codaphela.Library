@@ -20,6 +20,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/UTF8.h"
 #include "StandardLib/ClassDefines.h"
+#include "StandardLib/Objects.h"
 #include "SupportLib/SimpleTextReader.h"
 #include "MapsCanvasDraw.h"
 #include "Label.h"

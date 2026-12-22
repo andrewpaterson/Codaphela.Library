@@ -22,6 +22,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/TextParser.h"
 #include "ImageCelsReader.h"
 #include "FontReader.h"
+#include "StandardLib/Objects.h"
 
 
 //////////////////////////////////////////////////////////////////////////

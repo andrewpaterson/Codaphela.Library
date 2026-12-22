@@ -20,7 +20,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Logger.h"
 #include "BaseLib/IndexedGeneral.h"
-#include "BaseLib/CharsImmutable.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "Null.h"
 #include "ObjectFileGeneral.h"

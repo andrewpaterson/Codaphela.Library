@@ -24,8 +24,6 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/SizeVec2.h"
-#include "StandardLib/Pointer.h"
-#include "ImageCel.h"
 
 
 class CBaseImageRowBlitter;

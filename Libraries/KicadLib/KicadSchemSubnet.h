@@ -22,6 +22,7 @@ along with Codaphela KicadLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __KICAD_SCHEM_SUBNET_H__
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayTemplatePtr.h"
+#include "BaseLib/Float64Vec2.h"
 #include "KicadSchemSymbol.h"
 #include "KicadSchemLibPin.h"
 #include "KicadSchemWire.h"

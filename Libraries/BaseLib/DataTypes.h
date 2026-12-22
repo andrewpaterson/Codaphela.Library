@@ -22,6 +22,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __DATA_TYPES_H__
 #define __DATA_TYPES_H__
+#include "Float4x4.h"
 #include "PrimitiveTypes.h"
 
 

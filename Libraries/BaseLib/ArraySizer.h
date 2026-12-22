@@ -1,6 +1,5 @@
 #ifndef __ARRAY_SIZER_H__
 #define __ARRAY_SIZER_H__
-#include "Define.h"
 #include "PrimitiveTypes.h"
 
 

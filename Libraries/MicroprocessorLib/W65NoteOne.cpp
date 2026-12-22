@@ -1,3 +1,4 @@
+#include "BaseLib/Logger.h"
 #include "W65CCore.h"
 #include "W65NoteOne.h"
 

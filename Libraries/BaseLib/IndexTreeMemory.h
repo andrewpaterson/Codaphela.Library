@@ -1,5 +1,6 @@
 #ifndef __INDEX_TREE_MEMORY_H__
 #define __INDEX_TREE_MEMORY_H__
+#include "ArrayTemplateEmbedded.h"
 #include "PrimitiveTypes.h"
 #include "DataFree.h"
 #include "DataIO.h"

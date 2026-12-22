@@ -26,6 +26,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "BaseLib/TextParser.h"
 #include "ImageReader.h"
 #include "ImageCelsReader.h"
+#include "StandardLib/Objects.h"
 
 
 //////////////////////////////////////////////////////////////////////////

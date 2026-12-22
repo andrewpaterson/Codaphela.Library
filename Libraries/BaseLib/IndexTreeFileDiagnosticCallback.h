@@ -1,6 +1,5 @@
 #ifndef __INDEX_TREE_FILE_DIAGNOSTIC_CALLBACK_H__
 #define __INDEX_TREE_FILE_DIAGNOSTIC_CALLBACK_H__
-#include "Define.h"
 #include "PrimitiveTypes.h"
 
 

@@ -10,6 +10,7 @@
 #include "IndexTreeFileDefaultDataCallback.h"
 #include "IndexTreeFile.h"
 #include "MapHelper.h"
+#include "ErrorTypes.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -5,6 +5,7 @@
 #include "Logger.h"
 #include "MapHelper.h"
 #include "IndexTreeMemory.h"
+#include "ErrorTypes.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -1,6 +1,5 @@
 #ifndef __XML_WHITE_SPACE
 #define __XML_WHITE_SPACE
-#include "TextParserConfig.h"
 
 
 class CTextParser;

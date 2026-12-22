@@ -20,6 +20,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #ifndef __I_R_VERIFIER_H__
 #define __I_R_VERIFIER_H__
+#include "IROpcode.h"
 #include "CPPErrors.h"
 #include "IRModule.h"
 #include "IRDominators.h"

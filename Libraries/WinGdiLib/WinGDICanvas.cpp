@@ -1,3 +1,4 @@
+#include "StandardLib/Objects.h"
 #include "SupportLib/ImageCopier.h"
 #include "SupportLib/ImagePremultipliedBlend.h"
 #include "WindowLib/Canvas.h"

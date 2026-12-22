@@ -1,6 +1,5 @@
 #ifndef __EXCELLON_COMMAND_H__
 #define __EXCELLON_COMMAND_H__
-#include "BaseLib/PrimitiveTypes.h"
 #include "ExcellonCommandEnum.h"
 
 

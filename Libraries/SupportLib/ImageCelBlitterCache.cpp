@@ -1,4 +1,5 @@
 #include "StandardLib/ClassDefines.h"
+#include "StandardLib/Objects.h"
 #include "ImageCelBlitterCache.h"
 
 

@@ -21,6 +21,7 @@ along with Codaphela ShapeLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "LineSegment.h"
 #include "BaseLib/Float32Vec3.h"
 #include "BaseLib/Vec3.h"
+#include "BaseLib/ErrorTypes.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -22,7 +22,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __DEPENDENT_READ_OBJECTS_H__
 #include "ObjectHeader.h"
 #include "BaseObject.h"
-#include "Objects.h"		//Not needed here, but the libraries and tests that read objects find CObjects through this.
 
 
 //What an object reader asks while it reads: the objects a read object points to (and those that point to it), and

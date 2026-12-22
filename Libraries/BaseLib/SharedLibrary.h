@@ -22,7 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __SHARED_LIBRARY_H__
 #define __SHARED_LIBRARY_H__
-#include "PrimitiveTypes.h"
 
 
 //A library of code loaded while the program runs: a .dll or a .so.

@@ -26,6 +26,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TypeNames.h"
 #include "BaseLib/MapPtrPtr.h"
+#include "BaseLib/DiskFile.h"
 #include "StandardLib/ChannelsAccessorCreator.h"
 #include "ImageToR3G3B2A.h"
 #include "ImageCel.h"

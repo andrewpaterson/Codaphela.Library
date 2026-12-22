@@ -24,6 +24,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define __INPUT_CHORD_H__
 #include "BaseLib/MapPtrPtr.h"
 #include "StandardLib/Action.h"
+#include "InputDeviceValueHistory.h"
 #include "InputCategoryGeneric.h"
 #include "InputDeviceCopyContext.h"
 #include "InputChordCriteria.h"

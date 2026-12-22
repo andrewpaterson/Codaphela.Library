@@ -6,6 +6,7 @@
 #include "StandardLib/Channels.h"
 #include "StandardLib/ChannelsAccessor.h"
 #include "StandardLib/ChannelsAccessorCreator.h"
+#include "StandardLib/Objects.h"
 #include "TestLib/Assert.h"
 
 #define CHANNEL_NAME_JACK	101

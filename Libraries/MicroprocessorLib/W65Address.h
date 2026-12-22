@@ -1,7 +1,6 @@
 #ifndef __ADDRESS_H__
 #define __ADDRESS_H__
 #include "BaseLib/Chars.h"
-#include "BaseLib/Logger.h"
 
 
 #define BANK_SIZE_BYTES 0x10000

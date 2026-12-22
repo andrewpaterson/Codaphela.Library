@@ -21,6 +21,7 @@ along with Codaphela KicadLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __KICAD_SCHEM_LABEL_H__
 #define __KICAD_SCHEM_LABEL_H__
 #include "BaseLib/Chars.h"
+#include "BaseLib/Float64Vec2.h"
 #include "KicadSchemPoint.h"
 #include "KicadSchemPinType.h"
 

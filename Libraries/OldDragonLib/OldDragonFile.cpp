@@ -23,6 +23,7 @@ along with Codaphela OldDragonLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/DiskFile.h"
 #include "BaseLib/FileBasic.h"
 #include "BaseLib/Logger.h"
+#include "BaseLib/ErrorTypes.h"
 #include "OldDragonCursor.h"
 #include "OldDragonFile.h"
 

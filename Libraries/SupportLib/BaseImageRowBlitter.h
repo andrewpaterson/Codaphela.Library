@@ -24,7 +24,6 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
 #include "StandardLib/Pointer.h"
-#include "ImageCel.h"
 
 
 class CImageBlitterContext;

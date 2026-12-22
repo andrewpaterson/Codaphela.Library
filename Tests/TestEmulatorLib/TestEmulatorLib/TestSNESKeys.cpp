@@ -1,5 +1,4 @@
 #include "BaseLib/Chars.h"
-#include "BaseLib/FileUtil.h"
 #include "EmulatorLib/SNESKeys.h"
 #include "TestLib/Assert.h"
 

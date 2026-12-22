@@ -22,7 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __YAML_WHITE_SPACE_H__
 #define __YAML_WHITE_SPACE_H__
-#include "TextParserConfig.h"
 
 
 class CTextParser;

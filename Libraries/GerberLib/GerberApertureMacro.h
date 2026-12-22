@@ -1,6 +1,5 @@
 #ifndef __GERBER_APERTURE_MACRO_H__
 #define __GERBER_APERTURE_MACRO_H__
-#include "BaseLib/Chars.h"
 
 
 enum EGerberApertureMacroPrimitive

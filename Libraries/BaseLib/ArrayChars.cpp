@@ -22,6 +22,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #include "SystemAllocator.h"
 #include "ArrayChars.h"
+#include "ErrorTypes.h"
 
 
 //////////////////////////////////////////////////////////////////////////

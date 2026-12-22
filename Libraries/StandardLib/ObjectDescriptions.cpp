@@ -20,7 +20,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/PointerFunctions.h"
-#include "BaseLib/StringHelper.h"
 #include "BaseLib/ArrayRecords.h"
 #include "BaseObject.h"
 #include "Class.h"
@@ -28,7 +27,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "PointerField.h"
 #include "PrimitiveField.h"
 #include "UnmanagedField.h"
-#include "ObjectFileGeneral.h"
 #include "ObjectDescriptions.h"
 
 

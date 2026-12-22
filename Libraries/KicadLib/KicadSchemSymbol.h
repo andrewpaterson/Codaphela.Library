@@ -21,6 +21,7 @@ along with Codaphela KicadLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __KICAD_SCHEM_SYMBOL_H__
 #define __KICAD_SCHEM_SYMBOL_H__
 #include "BaseLib/ListVariable.h"
+#include "BaseLib/Float64Vec2.h"
 #include "KicadSchemProperties.h"
 #include "KicadSchemTransform.h"
 #include "KicadSchemSymbolInstance.h"

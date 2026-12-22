@@ -24,7 +24,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/ArrayTemplatePtr.h"
 #include "BaseLib/Chars.h"
 #include "IRTypes.h"
-#include "IROpcode.h"
 
 
 //A back end's line before the code of instructions with another source than the last's: the marker then the source

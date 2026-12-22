@@ -20,6 +20,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #ifndef __I_R_MODULE_H__
 #define __I_R_MODULE_H__
+#include "IROpcode.h"
 #include "IRFunction.h"
 #include "BaseLib/HashMapString.h"
 #include "CPPCompileStatistics.h"

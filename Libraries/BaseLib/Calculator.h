@@ -24,7 +24,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define __CALCULATOR_H__
 #include "Number.h"
 #include "CalcConstExpression.h"
-#include "CalcParentheses.h"
 #include "CalculatorVariables.h"
 #include "CalculatorError.h"
 

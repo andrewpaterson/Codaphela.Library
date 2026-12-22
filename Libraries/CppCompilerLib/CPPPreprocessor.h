@@ -21,6 +21,8 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __PREPROCESSOR_H__
 #define __PREPROCESSOR_H__
 #include "BaseLib/Chars.h"
+#include "BaseLib/ErrorTypes.h"
+#include "NameSet.h"
 #include "DefineMap.h"
 #include "SpecialOperatorMap.h"
 #include "ConditionalStack.h"

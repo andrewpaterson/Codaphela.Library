@@ -1,5 +1,6 @@
 #ifndef __GERBER_COMMAND_SET_APERTURE_H__
 #define __GERBER_COMMAND_SET_APERTURE_H__
+#include "BaseLib/PrimitiveTypes.h"
 #include "GerberCommand.h"
 
 

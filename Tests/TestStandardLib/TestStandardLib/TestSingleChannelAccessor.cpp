@@ -5,6 +5,7 @@
 #include "StandardLib/Unknowns.h"
 #include "StandardLib/Channels.h"
 #include "StandardLib/SingleChannelAccessor.h"
+#include "StandardLib/Objects.h"
 #include "TestLib/Assert.h"
 
 

@@ -20,7 +20,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __OBJECTS_LOCK_H__
 #define __OBJECTS_LOCK_H__
-#include "BaseLib/Define.h"
 #include "BaseLib/PrimitiveTypes.h"
 
 

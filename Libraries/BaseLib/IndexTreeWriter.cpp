@@ -7,6 +7,7 @@
 #include "IndexTreeFile.h"
 #include "IndexTreeNodeFile.h"
 #include "IndexWriteThrough.h"
+#include "ErrorTypes.h"
 
 
 //////////////////////////////////////////////////////////////////////////

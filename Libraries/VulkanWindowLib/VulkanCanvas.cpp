@@ -23,6 +23,7 @@ along with Codaphela VulkanWindowLib.  If not, see <http://www.gnu.org/licenses/
 #include "SupportLib/ColourARGB32.h"
 #include "WindowLib/Canvas.h"
 #include "VulkanCanvas.h"
+#include "StandardLib/Objects.h"
 
 
 //////////////////////////////////////////////////////////////////////////

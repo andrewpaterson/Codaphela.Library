@@ -27,6 +27,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ColourBlend.h"
 #include "ImageAccessorCreator.h"
 #include "TrueTypeRasteriser.h"
+#include "StandardLib/Objects.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -23,6 +23,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
 #include "StandardLib/ClassDefines.h"
+#include "StandardLib/Objects.h"
 #include "BaseLib/GeometricTypes.h"
 #include "ColourARGB32.h"
 #include "ImageWriter.h"

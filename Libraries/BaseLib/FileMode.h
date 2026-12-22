@@ -22,7 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __FILE_MODE_H__
 #define __FILE_MODE_H__
-#include "Define.h"
 
 
 //How a file is opened.  The _Create modes make the file if it isn't there and keep what is in it if it is: writing

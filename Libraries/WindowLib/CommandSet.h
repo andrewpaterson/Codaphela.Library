@@ -21,6 +21,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __COMMAND_SET_H__
 #define __COMMAND_SET_H__
 #include "StandardLib/Array.h"
+#include "StandardLib/Objects.h"
 #include "Command.h"
 
 

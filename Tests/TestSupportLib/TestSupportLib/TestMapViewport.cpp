@@ -1,5 +1,6 @@
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "StandardLib/Pointer.h"
+#include "StandardLib/Objects.h"
 #include "SupportLib/ImageReader.h"
 #include "SupportLib/ImageWriter.h"
 #include "SupportLib/ImageDivider.h"

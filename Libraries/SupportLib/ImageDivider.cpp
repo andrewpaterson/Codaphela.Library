@@ -29,6 +29,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "ImageCelMaskTransparent.h"
 #include "ImageDivider.h"
 #include "FillRectangle.h"
+#include "StandardLib/Objects.h"
 
 
 //////////////////////////////////////////////////////////////////////////

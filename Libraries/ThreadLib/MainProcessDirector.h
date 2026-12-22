@@ -1,7 +1,6 @@
 #ifndef __MAIN_PROCESS_DIRECTOR_H__
 #define __MAIN_PROCESS_DIRECTOR_H__
 #include "BaseLib/MapStringBlock.h"
-#include "BaseLib/MapStringBlock.h"
 
 
 typedef int(*main_func)(int argc, char* argv[]);

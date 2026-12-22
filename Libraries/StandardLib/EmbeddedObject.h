@@ -20,7 +20,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __EMBEDDED_OBJECT__
 #define __EMBEDDED_OBJECT__
-#include "BaseLib/Validation.h"
 #include "BaseLib/IndexedGeneral.h"
 #include "ObjectPointerArrays.h"
 #include "Primitive.h"

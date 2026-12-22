@@ -22,7 +22,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/DiskFile.h"
 #include "BaseLib/ChunkFileFileSystem.h"
 #include "ObjectFileGeneral.h"
-#include "SerialisedObject.h"
 #include "ChunkFileSystemObjectReader.h"
 
 

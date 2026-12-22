@@ -1,6 +1,5 @@
 #ifndef __MALLOCATOR_H__
 #define __MALLOCATOR_H__
-#include "Define.h"
 #include "Constructable.h"
 #include "Killable.h"
 

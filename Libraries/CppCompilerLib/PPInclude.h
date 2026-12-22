@@ -20,6 +20,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #ifndef __P_P_INCLUDE_H__
 #define __P_P_INCLUDE_H__
+#include "GeneralToken.h"
 #include "PPDirective.h"
 
 

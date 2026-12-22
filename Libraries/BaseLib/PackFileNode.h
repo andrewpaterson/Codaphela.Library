@@ -22,6 +22,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __PACK_FILE_NODE_H__
 #define __PACK_FILE_NODE_H__
+#include "FileWriter.h"
+#include "FileReader.h"
 #include "AbstractFile.h"
 
 

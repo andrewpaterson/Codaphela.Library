@@ -3,7 +3,6 @@
 #include "Chars.h"
 #include "PrimitiveTypes.h"
 #include "Numbers.h"
-#include "ArrayTemplateEmbedded.h"
 #include "IndexTreeNode.h"
 #include "IndexKeyReverse.h"
 #include "LifeCycle.h"

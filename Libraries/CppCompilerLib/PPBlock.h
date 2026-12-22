@@ -21,6 +21,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __P_P_BLOCK_H__
 #define __P_P_BLOCK_H__
 #include "BaseLib/MemoryStackExtended.h"
+#include "GeneralToken.h"
 #include "PPTokenBlockIndex.h"
 #include "PPLine.h"
 

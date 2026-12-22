@@ -14,6 +14,7 @@
 #include "StandardLib/MultiFileObjectWriter.h"
 #include "StandardLib/ExternalObjectDeserialiser.h"
 #include "StandardLib/FileObjectReader.h"
+#include "StandardLib/Objects.h"
 #include "TestLib/Assert.h"
 #include "TestObjectFreeOrdering.h"
 

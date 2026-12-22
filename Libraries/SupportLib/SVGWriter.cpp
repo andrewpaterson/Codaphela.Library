@@ -21,6 +21,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <math.h>
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
+#include "BaseLib/Numbers.h"
 #include "SVGWriter.h"
 
 

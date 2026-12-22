@@ -20,6 +20,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/Logger.h"
+#include "BaseLib/ErrorTypes.h"
 #include "Classes.h"
 #include "BaseObject.h"
 #include "ObjectSchema.h"

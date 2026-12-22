@@ -1,3 +1,4 @@
+#include "BaseLib/Logger.h"
 #include "W65Address.h"
 #include "W65AddressOffsetArray.h"
 #include "W65CompoundAddress.h"

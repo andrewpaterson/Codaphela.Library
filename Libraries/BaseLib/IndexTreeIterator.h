@@ -1,5 +1,6 @@
 #ifndef __INDEX_TREE_ITERATOR_H__
 #define __INDEX_TREE_ITERATOR_H__
+#include "ArrayTemplateEmbedded.h"
 #include "IndexTree.h"
 
 

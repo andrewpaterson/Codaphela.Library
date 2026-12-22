@@ -1,6 +1,7 @@
 #ifndef __IMAGE_READER_HELPER_H__
 #define __IMAGE_READER_HELPER_H__
 #include "Image.h"
+#include "StandardLib/Objects.h"
 
 
 void AddDebugChannel(Ptr<CImage> pImage, EPrimitiveType eType, EChannel eChannel, bool bAddDebug);

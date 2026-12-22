@@ -22,6 +22,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #define __C_P_P_65_UNIT_WORKSPACE_H__
 #include "BaseLib/ReuseAllocator.h"
 #include "BaseLib/ScratchPadAllocator.h"
+#include "BaseLib/Numbers.h"
 #include "PreprocessedTokens.h"
 #include "CPPSyntaxTree.h"
 

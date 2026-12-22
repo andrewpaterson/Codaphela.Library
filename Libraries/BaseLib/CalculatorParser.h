@@ -22,6 +22,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __CALCULATOR_PARSER_H__
 #define __CALCULATOR_PARSER_H__
+#include "CalcParentheses.h"
 #include "Calculator.h"
 #include "TextParser.h"
 

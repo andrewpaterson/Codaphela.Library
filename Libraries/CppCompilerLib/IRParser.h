@@ -21,6 +21,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __I_R_PARSER_H__
 #define __I_R_PARSER_H__
 #include "BaseLib/TextParser.h"
+#include "IROpcode.h"
 #include "CPPErrors.h"
 #include "IRModule.h"
 

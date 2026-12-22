@@ -1,13 +1,10 @@
 #include "BaseLib/IntegerHelper.h"
-#include "BaseLib/Numbers.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/MapTemplateTemplate.h"
-#include "BaseLib/MapStringTemplate.h"
 #include "BaseLib/MapStringString.h"
 #include "BaseLib/MapStringInt.h"
 #include "BaseLib/TreeTemplate.h"
 #include "TestLib/Assert.h"
-#include "WordKey.h"
 
 
 typedef CMapTemplateTemplate<int, int> CMapIntInt;

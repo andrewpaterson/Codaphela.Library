@@ -1,7 +1,6 @@
 #ifndef __MAP_HELPER_H__
 #define __MAP_HELPER_H__
 #include "PrimitiveTypes.h"
-#include "Define.h"
 #include "Numbers.h"
 
 

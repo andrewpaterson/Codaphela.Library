@@ -24,7 +24,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define __NUMBERS_H__
 
 #include <math.h>
-#include "Define.h"
 #include "PrimitiveTypes.h"
 
 

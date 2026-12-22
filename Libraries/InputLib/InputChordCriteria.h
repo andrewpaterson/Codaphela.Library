@@ -23,7 +23,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __INPUT_ACTION_CRITERIA_H__
 #define __INPUT_ACTION_CRITERIA_H__
 #include "InputSourceEvaluator.h"
-#include "InputDeviceValueHistory.h"
 
 
 //Seriously, if you've got more than 8 combinations in a group you need your head checked.

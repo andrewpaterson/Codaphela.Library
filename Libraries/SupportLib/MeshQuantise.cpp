@@ -25,6 +25,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "BaseLib/Logger.h"
 #include "BaseLib/LogString.h"
 #include "MeshQuantise.h"
+#include "StandardLib/Objects.h"
 
 
 //CMeshQuantise's parameters, a bool and an exponent for each kind of value, in the order its ReadParameter and

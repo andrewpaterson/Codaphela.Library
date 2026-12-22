@@ -20,6 +20,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
 #include "BaseLib/PointerFunctions.h"
+#include "BaseLib/Numbers.h"
 #include "ASCIIIndex.h"
 
 

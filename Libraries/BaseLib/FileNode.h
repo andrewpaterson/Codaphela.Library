@@ -24,7 +24,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define __FILE_NODE_H__
 #include "BaseFileNode.h"
 #include "FileNodeDirectory.h"
-#include "PackFileNode.h"
 
 
 //A node of a CFilenames tree: a directory of nodes, or a file holding an M.

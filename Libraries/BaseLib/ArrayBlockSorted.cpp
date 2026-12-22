@@ -1,6 +1,7 @@
 #include "GlobalMemory.h"
 #include "Chars.h"
 #include "ArrayBlockSorted.h"
+#include "ErrorTypes.h"
 
 
 //////////////////////////////////////////////////////////////////////////

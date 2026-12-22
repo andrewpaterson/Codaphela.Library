@@ -21,7 +21,6 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __VECTOR_PATH_H__
 #define __VECTOR_PATH_H__
 #include "BaseLib/ArrayTemplate.h"
-#include "BaseLib/Numbers.h"
 #include "BaseLib/Float64Vec2.h"
 
 

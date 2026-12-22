@@ -20,7 +20,6 @@ along with Codaphela AssemblerLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __ASM_OBJECT_H__
 #define __ASM_OBJECT_H__
-#include "BaseLib/PrimitiveTypes.h"
 
 
 //An assembled unit: what a toolchain's assembler writes (CAsmAssembler::AssembleObject) and its linker reads

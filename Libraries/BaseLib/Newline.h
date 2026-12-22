@@ -22,7 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __NEW_LINE_H__
 #define __NEW_LINE_H__
-#include "Define.h"
 #include "PrimitiveTypes.h"
 
 

@@ -27,7 +27,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/DataTypes.h"
 #include "BaseLib/FileReader.h"
 #include "BaseLib/FileWriter.h"
-#include "BaseLib/HashMapString.h"
 
 
 class CBaseObject;

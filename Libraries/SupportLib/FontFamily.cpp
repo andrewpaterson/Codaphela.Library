@@ -22,6 +22,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "TrueTypeFontFactory.h"
 #include "TrueTypeGlyphRasteriser.h"
 #include "FontFamily.h"
+#include "StandardLib/Objects.h"
 
 
 //The width of the image each size's glyphs are rasterised into.

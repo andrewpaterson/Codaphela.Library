@@ -29,6 +29,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "DurableSet.h"
 #include "DiskFile.h"
 #include "TextFile.h"
+#include "ErrorTypes.h"
 
 
 #define DURABLE_MARK_LIST_END	"#End"

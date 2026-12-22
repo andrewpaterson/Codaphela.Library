@@ -1,7 +1,5 @@
 #ifndef __MAP_ACCESS_H__
 #define __MAP_ACCESS_H__
-#include "Define.h"
-#include "Chars.h"
 #include "Killable.h"
 #include "PrimitiveTypes.h"
 

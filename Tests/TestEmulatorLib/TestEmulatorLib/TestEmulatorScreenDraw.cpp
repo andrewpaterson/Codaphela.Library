@@ -1,5 +1,4 @@
 #include "BaseLib/GlobalMemoryAllocator.h"
-#include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "WindowLib/Canvas.h"
 #include "WindowLib/FillContainer.h"

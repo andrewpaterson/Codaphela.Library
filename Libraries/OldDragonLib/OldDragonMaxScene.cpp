@@ -23,6 +23,7 @@ along with Codaphela OldDragonLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Logger.h"
+#include "BaseLib/ErrorTypes.h"
 #include "OldDragonCursor.h"
 #include "OldDragonOle.h"
 #include "OldDragonReader.h"

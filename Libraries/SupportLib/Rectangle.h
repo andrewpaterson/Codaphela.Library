@@ -23,7 +23,6 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #ifndef __RECTANGLE_H__
 #define __RECTANGLE_H__
-#include "BaseLib/DataTypes.h"
 
 
 //An axis aligned rectangle of V (a 2D vector of M).  N is twice as wide as M so the area can't overflow, the same

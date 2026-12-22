@@ -1,6 +1,5 @@
 #include "BaseLib/GlobalMemoryAllocator.h"
 #include "BaseLib/StringHelper.h"
-#include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/MeshBoxEditor.h"
 #include "SupportLib/MeshEditor.h"

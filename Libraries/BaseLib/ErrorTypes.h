@@ -22,7 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __ERROR_TYPES_H__
 #define __ERROR_TYPES_H__
-#include "Define.h"
 
 
 #if (true == -1)

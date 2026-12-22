@@ -1,6 +1,5 @@
 #ifndef __TEXT_POSITION_H__
 #define __TEXT_POSITION_H__
-#include "Define.h"
 #include "PrimitiveTypes.h"
 
 

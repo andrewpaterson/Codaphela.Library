@@ -22,7 +22,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #define __P_P_TOKEN_H__
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayTemplatePtr.h"
-#include "GeneralToken.h"
 
 
 class CPPTokenMemory;

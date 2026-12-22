@@ -22,7 +22,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __OBJECT_READER_H__
 #include "BaseLib/FileReader.h"
 #include "DependentReadObjects.h"
-#include "ObjectDescriptions.h"
 
 
 class CObjectSchema;

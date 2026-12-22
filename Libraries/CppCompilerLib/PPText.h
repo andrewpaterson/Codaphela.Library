@@ -21,6 +21,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __P_P_TEXT_H__
 #define __P_P_TEXT_H__
 #include "BaseLib/ExternalString.h"
+#include "GeneralToken.h"
 #include "PPToken.h"
 
 

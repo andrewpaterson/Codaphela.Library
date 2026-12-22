@@ -29,6 +29,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "DebugOutput.h"
 #include "CharsImmutable.h"
 #include "Chars.h"
+#include "ErrorTypes.h"
 
 
 //////////////////////////////////////////////////////////////////////////

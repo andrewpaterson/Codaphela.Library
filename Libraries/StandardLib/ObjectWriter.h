@@ -25,7 +25,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseObject.h"
 #include "ObjectHeader.h"
 #include "DependentWriteObjects.h"
-#include "ObjectDescriptions.h"
 
 
 class CObjectSchema;

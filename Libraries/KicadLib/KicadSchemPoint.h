@@ -20,7 +20,6 @@ along with Codaphela KicadLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __KICAD_SCHEM_POINT_H__
 #define __KICAD_SCHEM_POINT_H__
-#include "BaseLib/Float64Vec2.h"
 
 
 //KiCad's schematic coordinates are millimetres, held as SFloat64Vec2.  On a sheet Y increases downwards; inside a

@@ -8,6 +8,7 @@
 #include "StdRandom.h"
 #include "ErrorHandler.h"
 #include "ArrayBlock.h"
+#include "ErrorTypes.h"
 
 
 //////////////////////////////////////////////////////////////////////////

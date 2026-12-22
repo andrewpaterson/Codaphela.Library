@@ -24,6 +24,7 @@ along with Codaphela OldDragonLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplatePrimitive.h"
 #include "BaseLib/Float4x4.h"
 #include "BaseLib/Logger.h"
+#include "BaseLib/ErrorTypes.h"
 #include "SupportLib/SceneFileWriter.h"
 #include "OldDragonFile.h"
 #include "OldDragonConverter.h"

@@ -1,5 +1,6 @@
 #ifndef __EXCELLON_COMMAND_TOOL_SELECT_H__
 #define __EXCELLON_COMMAND_TOOL_SELECT_H__
+#include "BaseLib/PrimitiveTypes.h"
 #include "ExcellonCommand.h"
 
 

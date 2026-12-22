@@ -1,6 +1,5 @@
 #ifndef __FILE_IO_TEST_OBJECTS_H__
 #define __FILE_IO_TEST_OBJECTS_H__
-#include "BaseLib/Define.h"
 
 
 class CFileIOTest

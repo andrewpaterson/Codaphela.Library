@@ -21,7 +21,6 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __DIFF_VIEW_COLOURS_H__
 #define __DIFF_VIEW_COLOURS_H__
 #include "StandardLib/SimpleTextDiff.h"
-#include "StandardLib/Pointer.h"
 #include "SupportLib/ColourARGB32.h"
 
 

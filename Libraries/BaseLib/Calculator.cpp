@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "CalculatorOperator.h"
 #include "CalculatorSymbols.h"
 #include "CalcUnaryExpression.h"
+#include "CalcParentheses.h"
 
 
 //////////////////////////////////////////////////////////////////////////

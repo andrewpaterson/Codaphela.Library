@@ -3,6 +3,7 @@
 #include "BaseLib/UTF16.h"
 #include "TextBuilder.h"
 #include "SimpleTextReader.h"
+#include "StandardLib/Objects.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -1,5 +1,6 @@
 #ifndef __DATA_MEMORY_ALLOCATOR_H__
 #define __DATA_MEMORY_ALLOCATOR_H__
+#include "MemoryFreeListParams.h"
 #include "DataMemory.h"
 #include "LocalMallocator.h"
 #include "LifeCycle.h"

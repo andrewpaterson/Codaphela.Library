@@ -3,6 +3,7 @@
 #include "BorderCanvasDraw.h"
 #include "SpaceCrusade.h"
 #include "DarkForest.h"
+#include "StandardLib/Objects.h"
 
 
 //////////////////////////////////////////////////////////////////////////

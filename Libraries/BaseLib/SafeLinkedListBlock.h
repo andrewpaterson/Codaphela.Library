@@ -1,7 +1,6 @@
 #ifndef __SAFE_LINKED_LIST_BLOCK_H__
 #define __SAFE_LINKED_LIST_BLOCK_H__
 #include "LinkedListBlock.h"
-#include "StackMemory.h"
 #include "Mutex.h"
 
 

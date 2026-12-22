@@ -25,6 +25,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ImageColour.h"
 #include "ImageColourConverter.h"
 #include "TrueTypeFontFactory.h"
+#include "StandardLib/Objects.h"
 
 
 //Transparent pixels between glyphs in the image.

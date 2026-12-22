@@ -1,3 +1,4 @@
+#include "BaseLib/FileUtil.h"
 #include "SupportLib/ImageColourConverter.h"
 #include "SupportLib/ImageDivider.h"
 #include "SupportLib/ImageDividerNumbers.h"

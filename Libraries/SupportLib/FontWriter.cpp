@@ -23,6 +23,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ImageAccessorCreator.h"
 #include "ImageWriter.h"
 #include "FontWriter.h"
+#include "StandardLib/Objects.h"
 
 
 #define FONT_WRITER_MAX_KEY_LENGTH	64

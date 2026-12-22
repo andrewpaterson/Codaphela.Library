@@ -22,7 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __INTEGER_HELPER_H__
 #define __INTEGER_HELPER_H__
-#include "Define.h"
 #include "PrimitiveTypes.h"
 
 

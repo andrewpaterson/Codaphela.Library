@@ -22,6 +22,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __INTERNAL_OBJECT_DESERIALISER__
 #include "BaseLib/DataConnection.h"
 #include "BaseLib/StackMemory.h"
+#include "NamedIndexedObjects.h"
 #include "DependentReadObjects.h"
 
 

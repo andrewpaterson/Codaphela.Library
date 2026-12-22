@@ -1,6 +1,5 @@
 #ifndef __QUICK_SORT_H__
 #define __QUICK_SORT_H__
-#include "Define.h"
 #include "PrimitiveTypes.h"
 #include "DataCompare.h"
 

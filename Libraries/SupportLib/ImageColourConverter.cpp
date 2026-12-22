@@ -1,5 +1,6 @@
 #include "ImageCopier.h"
 #include "ImageColourConverter.h"
+#include "StandardLib/Objects.h"
 
 
 //////////////////////////////////////////////////////////////////////////

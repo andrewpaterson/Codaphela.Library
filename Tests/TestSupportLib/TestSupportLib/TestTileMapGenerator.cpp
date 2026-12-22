@@ -9,6 +9,7 @@
 #include "TestLib/AssertFile.h"
 #include "TestReadImage.h"
 #include "SupportAssert.h"
+#include "StandardLib/Objects.h"
 
 
 enum ESpaceCrusadeCelType

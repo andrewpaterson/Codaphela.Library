@@ -1,6 +1,5 @@
 #ifndef __GERBER_COMMAND_H__
 #define __GERBER_COMMAND_H__
-#include "BaseLib/Chars.h"
 #include "GerberCommandEnum.h"
 
 class CGerberCommand

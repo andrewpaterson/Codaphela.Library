@@ -20,6 +20,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include "BaseLib/ErrorHandler.h"
+#include "BaseLib/Numbers.h"
 #include "CppTokeniser.h"
 #include "SourceFile.h"
 #include "CPPNameCharacters.h"

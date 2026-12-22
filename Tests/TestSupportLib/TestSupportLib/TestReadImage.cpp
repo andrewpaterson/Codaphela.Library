@@ -1,3 +1,4 @@
+#include "BaseLib/FileUtil.h"
 #include "TestLib/Assert.h"
 #include "SupportLib/ImageDivider.h"
 #include "SupportLib/ImageDividerNumbers.h"

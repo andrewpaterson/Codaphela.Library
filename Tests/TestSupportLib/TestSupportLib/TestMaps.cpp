@@ -4,6 +4,7 @@
 #include "BaseLib/CodabaseFactory.h"
 #include "BaseLib/SequenceFactory.h"
 #include "StandardLib/NamedObjectFile.h"
+#include "StandardLib/Objects.h"
 #include "SupportLib/MapViewport.h"
 #include "SupportLib/TileLayerBoolean.h"
 #include "SupportLib/ImageCelTransparent.h"

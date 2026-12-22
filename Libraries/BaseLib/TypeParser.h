@@ -22,6 +22,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __TYPE_PARSER_H__
 #define __TYPE_PARSER_H__
+#include "ErrorTypes.h"
 #include "DataTypes.h"
 #include "IntVec2.h"
 

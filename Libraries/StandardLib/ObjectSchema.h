@@ -24,6 +24,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplatePtr.h"
 #include "BaseLib/MapIntTemplate.h"
 #include "BaseLib/IndexedGeneral.h"
+#include "BaseLib/HashMapString.h"
 #include "ObjectFileGeneral.h"
 #include "ObjectDescriptions.h"
 

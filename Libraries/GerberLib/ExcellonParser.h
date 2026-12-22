@@ -2,6 +2,7 @@
 #define __EXCELLON_PARSER_H__
 #include "BaseLib/Chars.h"
 #include "BaseLib/Number.h"
+#include "BaseLib/ErrorTypes.h"
 #include "ExcellonCommands.h"
 
 
