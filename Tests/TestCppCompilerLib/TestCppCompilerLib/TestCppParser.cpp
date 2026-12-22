@@ -1296,6 +1296,50 @@ struct Use\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// In a member defined outside its class the template parameters are the
+// definition's own, whatever the class's template names its own: T, a
+// template template parameter there and a type in the primary template, is
+// the definition's, so T<A...> is its instance and not less than.  The
+// class's own names hide the definition's parameters, which hide the names
+// of the namespace the class is in.  [basic.scope.temp] 1, [temp.local] 7
+// and 8
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppParserOutsideMemberTemplateParameters(void)
+{
+	SParsedText		sParsed;
+
+	AssertTrue(sParsed.Init("\
+template<class T> struct S { static int F(); };\n\
+template<template<class...> class T, class... A> struct S<T<A...>> { static int F(); };\n\
+template<template<class...> class T, class... A> int S<T<A...>>::F() { return T<A...>::G(); }\n\
+namespace N { struct C { }; template<class U> struct B { struct M { }; int f(U); int g(); }; }\n\
+template<class C> int N::B<C>::f(C) { C b; return 0; }\n\
+template<class M> int N::B<M>::g() { M m; return 0; }"));
+	AssertInt(0, sParsed.iErrors);
+
+	//T: the primary's, the specialisation's and its use, the definition's and its two uses.
+	AssertInt(CPPSK_TypeParameter, sParsed.GetSymbol("T", 0)->meKind);
+	AssertInt(CPPSK_TemplateTemplateParameter, sParsed.GetSymbol("T", 3)->meKind);
+	AssertPointer(sParsed.GetSymbol("T", 3), sParsed.GetSymbol("T", 4));
+	AssertPointer(sParsed.GetSymbol("T", 3), sParsed.GetSymbol("T", 5));
+
+	//C: N's class, then the definition's parameter, which its parameter's type and its local's are.
+	AssertInt(CPPSK_Class, sParsed.GetSymbol("C", 0)->meKind);
+	AssertInt(CPPSK_TypeParameter, sParsed.GetSymbol("C", 1)->meKind);
+	AssertPointer(sParsed.GetSymbol("C", 1), sParsed.GetSymbol("C", 3));
+	AssertPointer(sParsed.GetSymbol("C", 1), sParsed.GetSymbol("C", 4));
+
+	//M: B's member class, which the local's type is, not the definition's parameter.
+	AssertInt(CPPSK_Class, sParsed.GetSymbol("M", 0)->meKind);
+	AssertInt(CPPSK_TypeParameter, sParsed.GetSymbol("M", 1)->meKind);
+	AssertPointer(sParsed.GetSymbol("M", 0), sParsed.GetSymbol("M", 3));
+	sParsed.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Lambdas: the default capture and the captures, the parameters with
 // mutable and a trailing return type among what follows them, and the
 // body.  A simple capture names the enclosing function's variable; an
@@ -2157,6 +2201,7 @@ void TestCppParser(void)
 	TestCppParserTreeWalk();
 	TestCppParserUnsupported();
 	TestCppParserTemplateTemplateParameter();
+	TestCppParserOutsideMemberTemplateParameters();
 	TestCppParserLambdas();
 	TestCppParserErrors();
 	TestCppParserSkimmedErrors();

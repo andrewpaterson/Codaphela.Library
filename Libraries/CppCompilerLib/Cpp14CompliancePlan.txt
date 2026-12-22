@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B13, B17, B20, B21, B23, B25, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B14-B16, B18, B19, B22, B24, B26 and B27 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B14-B16, B18, B19, B22, B24, B26 and B27 (I asked 2026-12-22: "Build all the B items, commit as you go")
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B13, B17, B19-B21, B23, B25, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B14-B16, B18, B22, B24, B26 and B27 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B14-B16, B18, B22, B24, B26 and B27 (I asked 2026-12-22: "Build all the B items, commit as you go")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -729,8 +729,9 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            a protected member through the derived class.
         c. access.md's "It refuses these" item taken out (added 2026-12-20, as read in the code).
         d. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
-  19. Not built (added 2026-12-22, the user's standing rule that a compiler issue goes here; found by the 2026-12-21
-      sweep, whose 65 suites failed to compile StandardLib's FullClassName.h): in the out-of-class definition of a
+  19. Built 2026-12-22 (added 2026-12-22, the user's standing rule that a compiler issue goes here; found by the
+      2026-12-21 sweep, whose 65 suites failed to compile StandardLib's FullClassName.h; I asked: "Build all the B
+      items, commit as you go"): in the out-of-class definition of a
       member of a class template's partial specialisation, a template template parameter named as the primary
       template's parameter is, and used as T<A...> with a pack, is taken for the primary's T, so the
       < is read as less than: "Expected ';'" for the program below, "Expected ')'" in parentheses, and the same
@@ -750,6 +751,18 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            single-argument and inline-body forms, which pass now.
         c. FullClassName.h's parameter back to T and its comment gone; the whole TestCppCompilerLib, the 65 suites,
            the IDE's checker over the solutions.
+      Built: the cause was lookup, not the pack.  A name in such a definition was looked up in the class named
+      before :: (CCPPScope::mpcQualifier) first, and that went on up through the primary template's parameters to
+      the global names before the definition's own template parameters were tried: the primary's T, a type
+      parameter, was found, and T<A...> wasn't a template's name.  The single-argument form parsed but was
+      miscompiled the same way ("Only variables are supported by the compiler here yet [T]").  CCPPScope::Find now
+      searches the class and its enclosing classes (FindInClasses), then the definition's own template parameters,
+      then the namespace the class is in ([temp.local] 7 and 8).  Wider than the item: the primary's parameter name
+      isn't found in such a definition at all now (it was, wrongly: g++ refuses it), and a namespace's name no
+      longer hides the definition's template parameter.  Cases: TestCppParserOutsideMemberTemplateParameters;
+      Clause14c's TempLocalParameterHidesNamespaceName, TempLocalOutsideMemberOwnParameters,
+      TempLocalClassParameterNameOutsideRefused and TempLocalEnclosingParameterNameOutsideRefused (g++ checked, both
+      processors and the checker).  FullClassName.h's parameter is T again.
   20. Done 2026-12-22 (found by the 2026-12-21 sweep's rerun, TestStandardLib65 on both processors): a class
       template's partial specialisation on a template template parameter, template<template<class...> class C,
       class... A> struct S<C<A...>>, or the same without packs, was never chosen: S<W<int>> was the primary template,

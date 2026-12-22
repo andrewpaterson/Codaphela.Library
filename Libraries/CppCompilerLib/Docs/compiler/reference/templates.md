@@ -682,7 +682,10 @@ template too, `typename S::I i = 8;` `#!case TempResTypename`.
 
 ### Locally declared names
 
-<!-- tests TempLocalInjectedClassName TempLocalMemberHidesParameter -->
+<!-- tests TempLocalInjectedClassName TempLocalMemberHidesParameter
+TempLocalParameterHidesNamespaceName TempLocalOutsideMemberOwnParameters
+TempLocalClassParameterNameOutsideRefused TempLocalEnclosingParameterNameOutsideRefused
+TestCppParserOutsideMemberTemplateParameters -->
 
 In a class template, its name alone is the current instance, `A` meaning `A<T>`; with arguments
 it names an instance, `A<char>` being `::A<char>`; and as an argument of a template template
@@ -690,7 +693,23 @@ parameter it is the template, `Use<A>` ([temp.local] p1-p3, `#!case TempLocalInj
 
 In a member defined outside its class template, a member's name hides a template parameter of
 the same name: in `template<class B> int A<B>::F() { B b; ... }`, `B` is the member class `A::B`,
-not the parameter ([temp.local] p7, `#!case TempLocalMemberHidesParameter`).
+not the parameter ([temp.local] p7, `#!case TempLocalMemberHidesParameter`).  The parameter in its
+turn hides a name of the namespace the class template is in, and a global: in
+`template<class C> int N::B<C>::f(C) { C b; ... }`, `C` is the parameter, not `N::C`
+([temp.local] p8, `#!case TempLocalParameterHidesNamespaceName`).
+
+The template parameters of such a definition are its own.  The names the class template gives its
+parameters end with its declaration ([basic.scope.temp] p1), so they mean nothing in a member
+defined outside it: with `template<class X> struct S`, an `X` in `template<class T> int S<T>::F()`
+is refused as not declared (`#!case TempLocalClassParameterNameOutsideRefused`), and so is an
+enclosing class template's name for its parameter in a member of its member class
+(`#!case TempLocalEnclosingParameterNameOutsideRefused`).  A member of a partial specialisation
+may then name a parameter as the primary template names another: with `template<class T> struct S`
+and `template<template<class...> class T, class... A> struct S<T<A...>>`, `T<A...>` in the
+specialisation's member defined outside it is an instance of the template template parameter
+(`#!case TempLocalOutsideMemberOwnParameters`).  [`CCPPScope::Find`] searches the class and the
+classes it is in ([`CCPPScope::FindInClasses`]), then the definition's template parameters, then
+the namespaces the class is in `#!case TestCppParserOutsideMemberTemplateParameters`.
 
 ### Dependent bases
 
@@ -1217,12 +1236,6 @@ It refuses these, which C++14 takes:
   `template<class T> const int A<T*>::n = 1;`, which the linker then doesn't find, and a member function
   of its member class defined outside, `template<class T> int A<T*>::In::G() { ... }`, "The class has no
   member function of that name" ([temp.class.spec.mfunc] p1).
-- `T<A...>`, in the definition outside its class of a member of a partial specialisation, where
-  `T` is a template template parameter of the same name as the primary template's parameter:
-  `return T<A...>::G();` in `S<T<A...>>::F()` is refused, "Expected ';'", as `T` is taken for the
-  primary template's and the `<` read as less than.  `T<A...>* p;` in a type is refused the same
-  way.  With one argument, `T<A>`, or with the primary template's parameter named otherwise, it is
-  read.
 
 It gives a wrong answer here:
 

@@ -101,7 +101,7 @@ public:
 	CArrayScopes	mapcBases;			//The scopes of a class's base classes.
 	CArrayScopes	mapcUsings;			//Namespaces nominated by using directives (and inline and unnamed namespaces).
 	CArrayScopeUsedFunctions	masUsedFunctions;	//Functions using declarations name that the scope has functions of the name too.
-	CCPPScope*		mpcQualifier;		//A member function defined outside its class: the class is searched before the parent.
+	CCPPScope*		mpcQualifier;		//A member defined outside its class: the class is searched before the parent (CCPPScope::Find).
 	bool			mbDependent;		//A class whose bases or members depend on template parameters, so lookup can fail.
 	bool			mbControl;			//An if's or a for's own scope: what its condition or first part declares.
 	uint32			muiDependentBases;	//Which of the first 32 of mapcBases depend on template parameters: a name that isn't qualified isn't looked for in them.  [temp.dep] 3
@@ -117,6 +117,7 @@ public:
 	void			LoadLazy(int64 lliName);
 	CCPPSymbol*		FindMember(int64 lliName, ECPPLookup eLookup = CPPL_Ordinary);
 	CCPPSymbol*		Find(int64 lliName, ECPPLookup eLookup = CPPL_Ordinary);
+	CCPPSymbol*		FindInClasses(int64 lliName, ECPPLookup eLookup, CCPPScope** ppcNamespace);
 	CCPPSymbol*		FindDeclared(int64 lliName, int iDepth, ECPPLookup eLookup = CPPL_Ordinary);
 	CCPPSymbol*		FindNominated(int64 lliName, CCPPScope* pcLevel, CArrayCPPSymbols* papcFound, ECPPLookup eLookup = CPPL_Ordinary);
 	CCPPSymbol*		Pick(CCPPSymbol* pcFirst, ECPPLookup eLookup);

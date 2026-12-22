@@ -336,14 +336,33 @@ CCPPSymbol* CCPPScope::FindMember(int64 lliName, int iDepth, ECPPLookup eLookup)
 // and the namespace it nominates, so in B::g() { using namespace A; ... }
 // B's names hide A's.  [basic.lookup.unqual] [namespace.udir] 2
 //
+// A member defined outside its class (mpcQualifier) is in three scopes: its
+// class's and the classes that is in (FindInClasses), then the definition's
+// own template parameters, then the namespaces its class is in, and last
+// those the definition is in.  So in template<class C> void N::B<C>::f(C)
+// { ... } a member C of B hides the template parameter, which hides N::C.
+// [temp.local] 7 and 8
+//
 //////////////////////////////////////////////////////////////////////////
 CCPPSymbol* CCPPScope::Find(int64 lliName, ECPPLookup eLookup)
 {
 	CCPPScope*	pcScope;
+	CCPPScope*	pcNamespace;
 	CCPPSymbol*	pcSymbol;
 
+	pcNamespace = NULL;
 	for (pcScope = this; pcScope; pcScope = pcScope->mpcParent)
 	{
+		if (pcNamespace && (pcScope->meKind != CPPSC_Template))
+		{
+			//The definition's template parameters have been searched: its class's namespaces are next.
+			pcSymbol = pcNamespace->Find(lliName, eLookup);
+			if (pcSymbol)
+			{
+				return pcSymbol;
+			}
+			pcNamespace = NULL;
+		}
 		pcSymbol = pcScope->FindDeclared(lliName, 0, eLookup);
 		if (!pcSymbol && (pcScope->meKind == CPPSC_Namespace))
 		{
@@ -355,13 +374,57 @@ CCPPSymbol* CCPPScope::Find(int64 lliName, ECPPLookup eLookup)
 		}
 		if (pcScope->mpcQualifier)
 		{
-			pcSymbol = pcScope->mpcQualifier->Find(lliName, eLookup);
+			pcSymbol = pcScope->mpcQualifier->FindInClasses(lliName, eLookup, &pcNamespace);
 			if (pcSymbol)
 			{
 				return pcSymbol;
 			}
 		}
 	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Unqualified lookup from the class a definition outside it is qualified
+// by: the class's own names and those of the classes it is in, each's
+// qualifier as well (a member class defined outside its class).  Not the
+// template parameters of the templates they are: the definition names its
+// own, and the class's names for them mean nothing in it.  *ppcNamespace is
+// the namespace the classes are in (the qualifier itself, if it is one),
+// which isn't searched.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPScope::FindInClasses(int64 lliName, ECPPLookup eLookup, CCPPScope** ppcNamespace)
+{
+	CCPPScope*	pcScope;
+	CCPPScope*	pcNamespace;
+	CCPPSymbol*	pcSymbol;
+
+	pcNamespace = NULL;
+	for (pcScope = this; pcScope && (pcScope->meKind != CPPSC_Namespace); pcScope = pcScope->mpcParent)
+	{
+		if (pcScope->meKind == CPPSC_Template)
+		{
+			continue;
+		}
+		pcSymbol = pcScope->FindDeclared(lliName, 0, eLookup);
+		if (pcSymbol)
+		{
+			return pcSymbol;
+		}
+		if (pcScope->mpcQualifier && !pcNamespace)
+		{
+			pcSymbol = pcScope->mpcQualifier->FindInClasses(lliName, eLookup, &pcNamespace);
+			if (pcSymbol)
+			{
+				return pcSymbol;
+			}
+		}
+	}
+	//The namespace of the class a member class is defined outside of is inside the one that definition is in.
+	*ppcNamespace = pcNamespace ? pcNamespace : pcScope;
 	return NULL;
 }
 
