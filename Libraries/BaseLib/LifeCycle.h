@@ -12,6 +12,7 @@
 #define LIFE_CYCLE_INITIALISED 0xB6A45B00
 #define LIFE_CYCLE_KILLED      0x5D59B400
 
+//Design page: Docs/libraries/baselib/types.md
 template <class M>
 class CLife
 {
@@ -36,6 +37,7 @@ public:
 
 //An object handed over with what to do with it at the end: whether the one given it kills it and frees it (a
 //CLife keeps it so).  A mallocator or an orderer given to an index tree comes so.
+//Design page: Docs/libraries/baselib/types.md
 template <class M>
 class CLifeInit
 {

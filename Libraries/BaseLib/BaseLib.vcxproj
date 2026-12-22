@@ -1204,6 +1204,7 @@
     <None Include="Docs\libraries\baselib\fat.md" />
     <None Include="Docs\libraries\baselib\files.md" />
     <None Include="Docs\libraries\baselib\pack-files.md" />
+    <None Include="Docs\libraries\baselib\types.md" />
   </ItemGroup>
   <ItemGroup>
     <None Include="ArrayTemplatesPlan.txt" />

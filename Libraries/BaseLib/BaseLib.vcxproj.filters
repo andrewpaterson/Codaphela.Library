@@ -3806,6 +3806,9 @@
     <None Include="Docs\libraries\baselib\pack-files.md">
       <Filter>Docs\libraries\baselib</Filter>
     </None>
+    <None Include="Docs\libraries\baselib\types.md">
+      <Filter>Docs\libraries\baselib</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <None Include="ArrayTemplatesPlan.txt">

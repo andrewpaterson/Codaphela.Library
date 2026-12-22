@@ -27,6 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 typedef void	(*ConversionFunc)		(void* pvDest, void* pvSource);
 
 
+//Design page: Docs/libraries/baselib/types.md
 class CTypeConverter
 {
 	ConversionFunc	mapvScaleTuncateConversion[PRIMTIVE_CONVERTER_END][PRIMTIVE_CONVERTER_END];  //Dest, source

@@ -24,6 +24,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MapStringBlock.h"
 
 
+//Design page: Docs/libraries/baselib/types.md
 class CConstructors
 {
 protected:

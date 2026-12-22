@@ -3,6 +3,7 @@
 
 
 class CChars;
+//Design page: Docs/libraries/baselib/types.md
 class CKillable
 {
 public:

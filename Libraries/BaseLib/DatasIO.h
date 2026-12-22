@@ -5,6 +5,7 @@
 
 
 //Each type's Save and Load, looked up by the type's name.
+//Design page: Docs/libraries/baselib/types.md
 class CDatasIO
 {
 protected:

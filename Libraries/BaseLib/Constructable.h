@@ -36,6 +36,7 @@ class _CForceVirtualSuper2
 
 
 //Inherit from super 1 and 2 to always force virtual multiple inheritance style function calls.
+//Design page: Docs/libraries/baselib/types.md
 class CConstructable : public _CForceVirtualSuper1, public _CForceVirtualSuper2
 {
 public:

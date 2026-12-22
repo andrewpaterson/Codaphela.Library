@@ -41,6 +41,7 @@ struct STypeName
 typedef CArrayTemplate<STypeName> CArrayTypeName;
 
 
+//Design page: Docs/libraries/baselib/types.md
 class CTypeNames
 {
 private:

@@ -79,7 +79,7 @@ A function that overrides one without being declared `override` gets a warning, 
 ### BaseLib's [`size`] and [`lsize`]
 
 BaseLib counts with its own [`size`], for what fits the target's natural count, and [`lsize`], for
-what can pass 64KB ([BaseLib](../libraries/baselib/index.md#sizes-on-every-target)).  On the
+what can pass 64KB ([BaseLib](../libraries/baselib/types.md#sizes-on-every-target)).  On the
 W65C816 [`memcpy`], [`malloc`], [`fread`] and the others called with an [`lsize`] count (or a
 `long`, or a constant made with `KB` or `MB`) are Libc65's [`memcpy32`], [`malloc32`] and
 [`fread32`], chosen by overloads in `BaseLib/PrimitiveTypes.h`.

@@ -3,6 +3,7 @@
 #include "PrimitiveTypes.h"
 
 
+//Design page: Docs/libraries/baselib/types.md
 class CRefered
 {
 protected:
