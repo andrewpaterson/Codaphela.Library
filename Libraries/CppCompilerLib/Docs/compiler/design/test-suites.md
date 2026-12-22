@@ -116,10 +116,9 @@ count is higher with workers: each worker's copy of the folder asserts as it cop
 Each program gets 6,000 million instructions (`TEST_PROJECT65_MAX_STEPS`); one still running then has failed.  The
 limit keeps a whole run to minutes, and a test that needs more is excluded, with the count it took when given longer
 (`TEST_PROJECT65_STEPS`).  Until 2026-12-19 the limit was 4,000 million, and the reasons below that say "over 4G"
-were written against it.  A test kept in though it runs longer has its own limit in `gasTestProject65LongTests`:
-TestRichView 9,000 million.  It ran 6,500 to 7,000 million on the W65C816 (2026-12-22), and 5,000 to 5,500 million
-once a one-byte channel was copied by assignment ([`CChannelAccessor::GetNative`]), the drawn-image check hashed with
-[`CAdler32`] and [`CImageDraw::BlendCoverage`] found a row's first pixel once.
+were written against it.  TestRichView runs 5,000 to 5,500 million on the W65C816 (2026-12-22).  It ran 6,500 to
+7,000 million before a one-byte channel was copied by assignment ([`CChannelAccessor::GetNative`]), the drawn-image
+check hashed with [`CAdler32`] and [`CImageDraw::BlendCoverage`] found a row's first pixel once.
 The programs run a million instructions at a time.  On the W65C816 each function's stores to the direct page are
 checked as it runs ([`CAsmW65C816FrameCheck`]): a store into a caller's frame is a failure even when the test
 passes.  It about doubles a run (TestSupportLib65 on the W65C816, 2026-11-19: 335 s without it, 664 s with it).
