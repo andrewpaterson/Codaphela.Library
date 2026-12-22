@@ -687,9 +687,15 @@ in an `atomic<long>` while a handler adds up the halves it finds there, and load
 handler adds 1 to each half of: the handler's two sums are equal and no load sees the halves
 differ, where a plain `long` the handler adds to the same way is seen torn.
 
-Every memory order acts as `memory_order_seq_cst`: there is one processor, and a call of a
-function the compiler can't see into is as far as it moves a memory access, so
-`atomic_thread_fence` and `atomic_signal_fence` do nothing.  `compare_exchange_weak` never fails
+Every memory order acts as `memory_order_seq_cst`: a program's threads all run on its own
+processor, and a call of a function the compiler can't see into is as far as it moves a memory
+access, so `atomic_thread_fence` and `atomic_signal_fence` do nothing.
+
+The atomics are atomic on one processor only.  On Mainboard Full, programs on different processors
+can share a [block of memory](../../hcp65/memory.md#shared-memory), and holding the interrupts off
+doesn't stop another processor: nothing locks main memory for a read-modify-write, so an atomic in
+a shared block may be seen half done from another processor.  Data shared between processors needs
+a structure only one side writes, or one built from single byte reads and writes.  `compare_exchange_weak` never fails
 when the values are equal, which [atomics.types.operations.req] p25 allows it to.
 
 Code that loads an atomic object in a loop, waiting for a handler to change it, reads it each
