@@ -39,6 +39,7 @@ public:
 	CPP_SYNTAX_NODE(Name)
 	void					PrettyPrint(CChars* pszDest, int iDepth) override;
 	void						VisitFields(CCPPSyntaxFields* pcFields) override;
+	CCPPSyntaxNameComponent*	GetComponent(size uiIndex);
 	CCPPSyntaxNameComponent*	GetLast(void);
 	CCPPSyntaxNameComponent*	GetQualifier(void);
 	bool						IsQualifiedByClass(void);

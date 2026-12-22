@@ -152,7 +152,7 @@ CCPPClass* CCPPNames::ComponentsClass(CCPPSyntaxName* pcName, size uiComponents,
 	pcClass = NULL;
 	for (i = 0; i < uiComponents; i++)
 	{
-		pcComponent = (CCPPSyntaxNameComponent*)pcName->macpComponents.GetPtr(i);
+		pcComponent = pcName->GetComponent(i);
 		if (pcComponent->mpcSymbol && (pcComponent->mpcSymbol->meKind == CPPSK_Namespace))
 		{
 			pcClass = NULL;

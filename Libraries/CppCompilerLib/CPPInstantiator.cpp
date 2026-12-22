@@ -1741,7 +1741,7 @@ CCPPTemplate* CCPPInstantiator::OutsideMemberNameOwner(CCPPSyntaxName* pcName, C
 	pcPrimary = NULL;
 	for (i = 0; !pcPrimary && (i + 1 < uiNumComponents); i++)
 	{
-		pcComponent = (CCPPSyntaxNameComponent*)pcName->macpComponents.GetPtr(i);
+		pcComponent = pcName->GetComponent(i);
 		pcPrimary = pcComponent->mbTemplateArguments ? GetComponentTemplate(pcComponent) : NULL;
 	}
 	if (!pcPrimary)
@@ -1757,7 +1757,7 @@ CCPPTemplate* CCPPInstantiator::OutsideMemberNameOwner(CCPPSyntaxName* pcName, C
 	pcScope = ((CCPPSyntaxClassSpecifier*)pcOwner->mpcDefinition)->mpcScope;
 	for (; pcScope && (i < uiNumComponents) && (bMember || (i + 1 < uiNumComponents)); i++)
 	{
-		pcComponent = (CCPPSyntaxNameComponent*)pcName->macpComponents.GetPtr(i);
+		pcComponent = pcName->GetComponent(i);
 		lliName = mpcUnit->GetComponentName(pcComponent);
 		pcSymbol = (lliName != -1) ? pcScope->FindHere(lliName) : NULL;
 		if (!pcSymbol)
