@@ -544,7 +544,9 @@ specialised" `#!case TempPartialSpecialisationAmbiguousRefused`.
 ### Members of partial specialisations
 
 <!-- tests TempPartialSpecialisationMembers TempPartialSpecialisationNoPrimaryMemberRefused
-TempSpecialisationOfAnyTemplateDefinedOutside TempSpecialisationOfPackMemberDefinedOutside -->
+TempSpecialisationOfAnyTemplateDefinedOutside TempSpecialisationOfPackMemberDefinedOutside
+TempSpecialisationStaticDefinedOutside TempSpecialisationMemberClassFunctionDefinedOutside
+TempSpecialisationMembersOfPackDefinedOutside TempSpecialisationMemberOtherParameterNames -->
 
 A partial specialisation is a class template of its own: its members are the ones it declares,
 none of the primary template's, and one defined outside it has its parameter list,
@@ -557,7 +559,19 @@ declaration's parameters in order and the primary has as many, a pack where they
 partial specialisation written the same way.  So with `template<class... A> struct Args`,
 `template<class T, class... R> int Args<T, R...>::F() { ... }` is the member of the specialisation for
 `T, R...` `#!case TempSpecialisationOfPackMemberDefinedOutside`, and `S<C<A...>>::F` that of the one for
-any template's instance `#!case TempSpecialisationOfAnyTemplateDefinedOutside`.
+any template's instance `#!case TempSpecialisationOfAnyTemplateDefinedOutside`.  The two are
+compared with each one's template parameters named by their places
+([`CCPPInstantiator::NameParametersByPlace`]), so `template<class U> int A<U*>::F() { ... }` is a
+member of `template<class T> struct A<T*>` `#!case TempSpecialisationMemberOtherParameterNames`.
+
+A static data member is matched the same way: `template<class T> const int A<T*>::n = 1;` defines
+the `n` of each instance made from the specialisation, whether the primary template has an `n` or
+not `#!case TempSpecialisationStaticDefinedOutside`.  So is a member function of a
+specialisation's member class, `template<class T> int A<T*>::In::G() { ... }`
+`#!case TempSpecialisationMemberClassFunctionDefinedOutside`, and both with a pack in the
+specialisation `#!case TempSpecialisationMembersOfPackDefinedOutside`.  The parser looks members
+up in the primary template only, so [`CCPPInstantiator::OutsideMemberNameOwner`] gives what
+follows a specialisation in such a name the specialisation's own symbols.
 
 ## Function templates
 
@@ -1232,10 +1246,13 @@ It refuses these, which C++14 takes:
   ([Variable templates](#variable-templates)).
 - A class template's member enumeration declared in the class and defined outside it
   ([temp.mem.enum] p1, [Class templates](#class-templates)).
-- A static data member of a partial specialisation defined outside it,
-  `template<class T> const int A<T*>::n = 1;`, which the linker then doesn't find, and a member function
-  of its member class defined outside, `template<class T> int A<T*>::In::G() { ... }`, "The class has no
-  member function of that name" ([temp.class.spec.mfunc] p1).
+- A member type that only a specialisation declares, named without `typename` where a type is
+  wanted: with `template<class T> struct A { };` and `template<class T> struct A<T*> { struct In
+  { }; };`, `A<char*>::In i;` is refused, "Expected ';'", and so are `sizeof(A<char*>::In)` and
+  `A<char*>::In()`, as the parser looks `In` up in the primary template.  `typename A<char*>::In
+  i;` is taken, and so is the name where the primary template declares an `In` too; a function, an
+  enumerator or a static data member of the specialisation, and the type as a base class, need
+  neither (tried).  `typename A<char*>::In()` as an expression is refused as well.
 
 It gives a wrong answer here:
 

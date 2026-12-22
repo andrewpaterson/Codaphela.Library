@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B13, B17, B19-B21, B23, B25, B26, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B14-B16, B18, B22, B24 and B27 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B14-B16, B18, B22, B24 and B27 (I asked 2026-12-22: "Build all the B items, commit as you go")
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B13, B17, B19-B23, B25, B26, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B14-B16, B18, B24, B27 and B28 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B14-B16, B18, B24, B27 and B28 (I asked 2026-12-22: "Build all the B items, commit as you go")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -790,7 +790,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       typedef's name for linkage and in its labels ([dcl.typedef] 9; CCPPClass::mpcTypedef).
       Cases: ClassNestedInUnnamedClasses, ClassNestedInLocalClasses, ClassNestedInUnnamedClassOfTemplate and
       TestCPPBasicTypedefNameAcrossUnits.
-  22. Not built (added 2026-12-22, the user's standing rule; found building B20, and older than it): two members of a
+  22. Built 2026-12-22 (added 2026-12-22, the user's standing rule; found building B20, and older than it; I asked:
+      "Build all the B items, commit as you go"): two members of a
       partial specialisation defined outside it, both valid programs refused, on both processors.  g++ 15 with
       -std=c++14 compiles both.
           template<class T> struct A { };
@@ -803,6 +804,19 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: the program above, and the same with a pack, struct A<T, R...>.
         c. templates.md's item under "It refuses these" taken out; the whole TestCppCompilerLib, the 65 suites, the
            IDE's checker over the solutions.
+      Built: a static data member's definition outside is given its owner, the primary template or the
+      specialisation whose arguments its name writes (SCPPOutsideDefinition::pcOwner, from
+      CCPPInstantiator::OutsideMemberNameOwner), and defines the member of the instances made from that owner
+      only.  A member class's function, A<T*>::In::G, is matched the same way; the parser had looked In and G up in
+      the primary template, so OutsideMemberNameOwner gives the name's components after a specialisation the
+      specialisation's own symbols, and such a definition is taken in order, after the class templates are known
+      (IsOutsideMemberTemplate).  Wider than the item: a specialisation and a member defined outside it are compared
+      with their template parameters named by place (NameParametersByPlace), so template<class U> int A<U*>::F() is
+      a member of template<class T> struct A<T*> (it wasn't found, tried).  Cases, g++ checked, both processors and
+      the checker: Clause14b's TempSpecialisationStaticDefinedOutside,
+      TempSpecialisationMemberClassFunctionDefinedOutside, TempSpecialisationMembersOfPackDefinedOutside and
+      TempSpecialisationMemberOtherParameterNames.  The item's own program is still refused, at
+      A<char*>::In() in main, which is B28's; with typename A<char*>::In i; and i.G() there it gives 21, as g++ does.
   23. Done 2026-12-22 (found checking B20, and in the compiler before it): TestStandardLibHCP65 didn't build, "A
       template's member is given its default arguments in its class", said of the NULLs in IndexObject.h's own class.
       A unit that missed a function another unit exported while it inlined is generated again from the same syntax tree
@@ -903,6 +917,32 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: the three programs above refused; each with the declaration right still taken.
         c. overloading.md's and declarators.md's items under "Where the compiler differs" taken out; the whole
            TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+  28. Not built (added 2026-12-22, the user's standing rule; found building B22, and older than it): valid code
+      refused.  A member type that only a partial or explicit specialisation declares isn't known as a type where it
+      is named through an instance of the specialisation, as the parser looks the name up in the primary template
+      (CCPPScope's members of the template's symbol) and never in a specialisation.  With
+          template<class T> struct A { };
+          template<class T> struct A<T*> { struct In { int G() { return 1; } }; };
+          template<bool B, class T> struct EI { };
+          template<class T> struct EI<true, T> { typedef T type; };
+      each of these is refused on both processors and by the IDE's check, and g++ 13 with -std=c++14 compiles it
+      (tried):
+          A<char*>::In i;                      // "Expected ';'"
+          EI<true, int>::type x = 3;           // "Expected ';'"
+          sizeof(EI<true, char>::type)         // "The class has no member of that name [EI]"
+          A<char*>::In().G()                   // "The class has no member function of that name [A]"
+          typename A<char*>::In().G()          // "Expected '{'" (in a template, where typename is allowed)
+      Taken now: typename A<char*>::In i; (in a template or not), the specialisation's functions, enumerators and
+      static data members, the type as a base class, and the name when the primary template declares it too.
+        a. Where the parser asks whether a qualified name is a type, and its qualifier is a template-id none of whose
+           arguments depend on a template parameter, find the specialisation the arguments choose (partial ordering
+           needs the arguments' types, which the parser hasn't: see whether the instantiator's matching can be asked
+           at parse time, or whether the question can be put off until the declarer, as it is for typename).  The
+           lazy bodies of a header's blocks (CPPSyntaxBlock.cpp) parse later with the same lookup.
+        b. Cases: each line above, g++ checked, in clause 14 ([temp.class.spec.mfunc], [temp.res]); the same names
+           with typename still taken; a name the primary declares as a value and the specialisation as a type.
+        c. templates.md's item under "It refuses these" taken out; the whole TestCppCompilerLib, the 65 suites, the
+           IDE's checker over the solutions.
 
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln
