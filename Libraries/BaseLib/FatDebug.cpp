@@ -472,9 +472,10 @@ EFatCode RecurseFindFatDirectories(CFatVolume* pcVolume, const char* szPath, CAr
 	SFatFileSystemQuery		sQuery;
 	SFatDirectoryEntry*		psFatDirectoryEntry;
 	EFatCode				eResult;
-	char					szNewPath[FAT_MAX_PATH];
+	CChars					szNewPath;			//As long as it needs to be: a renamed directory's contents can be past FAT_MAX_PATH.
 
 	sQuery.Init();
+	szNewPath.Init();
 	eResult = pcVolume->FindFirstFATEntry(szPath, 0, &psFatDirectoryEntry, &sQuery);
 	for (;;)
 	{
@@ -489,21 +490,20 @@ EFatCode RecurseFindFatDirectories(CFatVolume* pcVolume, const char* szPath, CAr
 			break;
 		}
 
-		memset(szNewPath, 0, FAT_MAX_PATH);
-		strcpy(szNewPath, szPath);
-		strcat(szNewPath, "\\");
-		strcat(szNewPath, (char*)psFatDirectoryEntry->szName);
+		szNewPath.Set(szPath);
+		szNewPath.Append('\\');
+		szNewPath.Append((char*)psFatDirectoryEntry->szName);
 
 		if (FixBool(psFatDirectoryEntry->uiAttributes & FAT_ATTR_DIRECTORY))
 		{
 			if (!((StringCompare((char*)psFatDirectoryEntry->szName, ".") == 0) || (StringCompare((char*)psFatDirectoryEntry->szName, "..") == 0)))
 			{
-				eResult = RecurseFindFatDirectories(pcVolume, szNewPath, paszDirectories);
+				eResult = RecurseFindFatDirectories(pcVolume, szNewPath.Text(), paszDirectories);
 				if (eResult != FAT_SUCCESS)
 				{
 					break;
 				}
-				paszDirectories->Add(szNewPath);
+				paszDirectories->Add(szNewPath.Text());
 			}
 		}
 
@@ -514,6 +514,7 @@ EFatCode RecurseFindFatDirectories(CFatVolume* pcVolume, const char* szPath, CAr
 		}
 	}
 
+	szNewPath.Kill();
 	sQuery.Kill(pcVolume->GetSectorCache());
 	return eResult;
 }
@@ -528,9 +529,10 @@ EFatCode RecurseFindFatFilenames(CFatVolume* pcVolume, const char* szPath, CArra
 	SFatFileSystemQuery		sQuery;
 	SFatDirectoryEntry*		psFatDirectoryEntry;
 	EFatCode				eResult;
-	char					szNewPath[FAT_MAX_PATH];
+	CChars					szNewPath;			//As long as it needs to be: a renamed directory's contents can be past FAT_MAX_PATH.
 
 	sQuery.Init();
+	szNewPath.Init();
 	eResult = pcVolume->FindFirstFATEntry(szPath, 0, &psFatDirectoryEntry, &sQuery);
 	for (;;)
 	{
@@ -545,10 +547,9 @@ EFatCode RecurseFindFatFilenames(CFatVolume* pcVolume, const char* szPath, CArra
 			break;
 		}
 
-		memset(szNewPath, 0, FAT_MAX_PATH);
-		strcpy(szNewPath, szPath);
-		strcat(szNewPath, "\\");
-		strcat(szNewPath, (char*)psFatDirectoryEntry->szName);
+		szNewPath.Set(szPath);
+		szNewPath.Append('\\');
+		szNewPath.Append((char*)psFatDirectoryEntry->szName);
 
 		if (FixBool(psFatDirectoryEntry->uiAttributes & FAT_ATTR_DIRECTORY))
 		{
@@ -556,7 +557,7 @@ EFatCode RecurseFindFatFilenames(CFatVolume* pcVolume, const char* szPath, CArra
 			{
 				if (!((StringCompare((char*)psFatDirectoryEntry->szName, ".") == 0) || (StringCompare((char*)psFatDirectoryEntry->szName, "..") == 0)))
 				{
-					eResult = RecurseFindFatFilenames(pcVolume, szNewPath, paszFiles, iDepth + 1, iMaxDepth);
+					eResult = RecurseFindFatFilenames(pcVolume, szNewPath.Text(), paszFiles, iDepth + 1, iMaxDepth);
 					if (eResult != FAT_SUCCESS)
 					{
 						break;
@@ -567,12 +568,13 @@ EFatCode RecurseFindFatFilenames(CFatVolume* pcVolume, const char* szPath, CArra
 
 		if (FixBool(psFatDirectoryEntry->uiAttributes & FAT_ATTR_ARCHIVE))
 		{
-			paszFiles->Add(szNewPath);
+			paszFiles->Add(szNewPath.Text());
 		}
 
 		eResult = pcVolume->FindNextFATEntry(&psFatDirectoryEntry, &sQuery);
 	}
 
+	szNewPath.Kill();
 	sQuery.Kill(pcVolume->GetSectorCache());
 	return eResult;
 }

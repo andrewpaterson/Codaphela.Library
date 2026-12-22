@@ -2739,6 +2739,71 @@ public:
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A directory renamed to a longer name takes what is in it past the longest
+// path that can be opened (FAT_MAX_PATH): the volume's files and
+// directories are still listed, with their whole paths.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFat32ListLongPaths(void)
+{
+	CFatTestDrive	cDrive;
+	CFatVolume		cVolume;
+	uint8			auiData[100];
+	char			szOuter[152];
+	char			szInner[152];
+	CChars			szExpected;
+	CChars			sz;
+
+	memset(auiData, 7, 100);
+	szOuter[0] = '\\';
+	memset(&szOuter[1], 'A', 150);
+	szOuter[151] = '\0';
+	szInner[0] = '\\';
+	memset(&szInner[1], 'B', 150);
+	szInner[151] = '\0';
+
+	TestFat32NewVolume(&cDrive, &cVolume);
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory("\\Dir"));
+	sz.Init("\\Dir");
+	sz.Append(szInner);
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory(sz.Text()));
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory((sz.Append("\\Sub"))->Text()));
+	sz.Append("\\Deep.txt");
+	TestFat32WriteFile(&cVolume, sz.Text(), auiData, 100, NULL);
+	sz.Kill();
+	AssertInt(FAT_SUCCESS, cVolume.Rename("\\Dir", szOuter));
+
+	szExpected.Init(szOuter);
+	szExpected.Append(szInner);
+	szExpected.Append("\\Sub\\Deep.txt\n");
+	sz.Init();
+	PrintAllFatFilenames(&sz, &cVolume);
+	AssertString(szExpected.Text(), sz.Text());
+	sz.Kill();
+	szExpected.Kill();
+
+	//A directory's own come before it.
+	szExpected.Init(szOuter);
+	szExpected.Append(szInner);
+	szExpected.Append("\\Sub\n");
+	szExpected.Append(szOuter);
+	szExpected.Append(szInner);
+	szExpected.Append("\n");
+	szExpected.Append(szOuter);
+	szExpected.Append("\n");
+	sz.Init();
+	PrintFatDirectories(&sz, "", &cVolume);
+	AssertString(szExpected.Text(), sz.Text());
+	sz.Kill();
+	szExpected.Kill();
+
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	cDrive.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Unmounting a FAT32 volume fails when its information sector can't be
 // read, or what is cached can't be written, and frees its caches all the
 // same.  What could be written has been.
@@ -2925,6 +2990,7 @@ void TestFat32(void)
 	TestFat32TruncateToZero();
 	TestFat32RemoveDirectory();
 	TestFat32CountFreeClusters();
+	TestFat32ListLongPaths();
 	TestFat32FailedUnmount();
 	TestFat32FormatUsedVolume();
 	TestFat32FileGivenCache();
