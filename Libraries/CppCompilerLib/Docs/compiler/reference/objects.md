@@ -342,7 +342,7 @@ _D__3:
 
 ### Labels, and equality across units
 
-<!-- tests TestCPPObjectsTypeInfoOrder TestCPPBasicUnnamedNamespaceAcrossUnits -->
+<!-- tests TestCPPObjectsTypeInfoOrder -->
 
 A class's type info is `_Class__3`; any other type's is `_3` and the type's mangled name (`_3i` for
 `int`, `_3PKc` for `const char*`).  The name string's label is the type info's with `__Name`.  Each
