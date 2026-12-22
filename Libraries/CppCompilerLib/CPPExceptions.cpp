@@ -590,12 +590,12 @@ void CCPPExceptions::ClassExceptions(CCPPClass* pcClass, ECPPSpecialMember eMemb
 	}
 	else
 	{
-		if ((eMember == CPPSM_MoveAssign) && !pcClass->HasMoveAssignment())
+		if ((eMember == CPPSM_MoveAssign) && !mpcUnit->GetBinder()->MovesParts(pcClass, true))
 		{
 			//A class with no move assignment is copied.  [class.copy] 20
 			eMember = CPPSM_Assign;
 		}
-		if ((eMember == CPPSM_Move) && !pcClass->HasMoveConstructor())
+		if ((eMember == CPPSM_Move) && !mpcUnit->GetBinder()->MovesParts(pcClass, false))
 		{
 			//A class with no move constructor is copied.  [class.copy] 9
 			eMember = CPPSM_Copy;

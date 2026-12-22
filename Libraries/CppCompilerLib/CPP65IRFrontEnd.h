@@ -646,6 +646,7 @@ protected:
 	bool			CopyBytes(SCPP65IRPlace* psPlace, SCPP65IRValue* psSource);
 	bool			CopyPlace(SCPP65IRPlace* psPlace, SCPP65IRPlace* psSource, SIRReference* psAddress);
 	bool			CopyMembers(SCPP65IRPlace* psPlace, CCPPSyntax* pcSource);
+	bool			IsCopyDeleted(CCPPClass* pcClass, bool bMove);
 	bool			CopyDeleted(CCPPSyntax* pcNode);
 	bool			AssignmentDeleted(CCPPSyntax* pcNode);
 	bool			CopyParts(CCPPClass* pcClass, SIRReference sDestination, SIRReference sSource, bool bMove, SIRReference sVTT);

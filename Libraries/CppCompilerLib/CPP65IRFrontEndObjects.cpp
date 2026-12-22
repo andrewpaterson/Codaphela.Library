@@ -599,7 +599,7 @@ bool CCPP65IRFrontEnd::CopyBase(SCPP65IRPlace* psPlace, CCPPSyntax* pcSource)
 	{
 		return Unsupported(__FILE__, __LINE__);
 	}
-	if (pcBase->IsCopyDeleted())
+	if (IsCopyDeleted(pcBase, mpcUnit->GetTypeChecker()->IsRvalue(pcSource)))
 	{
 		return CopyDeleted(pcSource);
 	}
@@ -2479,7 +2479,7 @@ bool CCPP65IRFrontEnd::CopyConstruct(SCPP65IRPlace* psPlace, CCPPSyntax* pcSourc
 		apcArguments.Kill();
 		return bResult;
 	}
-	if (pcClass->IsCopyDeleted())
+	if (IsCopyDeleted(pcClass, mpcUnit->GetTypeChecker()->IsRvalue(pcSource)))
 	{
 		return CopyDeleted(pcSource);
 	}
@@ -2493,13 +2493,27 @@ bool CCPP65IRFrontEnd::CopyConstruct(SCPP65IRPlace* psPlace, CCPPSyntax* pcSourc
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether an object of the class, which declares no constructor for it,
+// can't be made from another: from an rvalue (bMove) by the move the
+// compiler writes or, where it writes none, the copy; from any other by
+// the copy (CCPPBinder::IsMoveDeleted, IsCopyDeleted).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::IsCopyDeleted(CCPPClass* pcClass, bool bMove)
+{
+	return bMove ? mpcUnit->GetBinder()->IsMoveDeleted(pcClass) : mpcUnit->GetBinder()->IsCopyDeleted(pcClass);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The error that an object is copied whose class's copy the compiler
 // may not write.  Always false.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::CopyDeleted(CCPPSyntax* pcNode)
 {
-	mpcDiagnostics->ReportError(pcNode, "The object cannot be copied: its class declares a move and no copy");
+	mpcDiagnostics->ReportError(pcNode, "The object cannot be copied: its class declares a move and no copy, or a member or base of it can't be copied");
 	return Unsupported(__FILE__, __LINE__);
 }
 
@@ -2507,12 +2521,12 @@ bool CCPP65IRFrontEnd::CopyDeleted(CCPPSyntax* pcNode)
 //////////////////////////////////////////////////////////////////////////
 //
 // The error that an object is assigned whose class's operator= the
-// compiler may not write (CCPPClass::IsAssignmentDeleted).  Always false.
+// compiler may not write (CCPPBinder::IsAssignmentDeleted).  Always false.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::AssignmentDeleted(CCPPSyntax* pcNode)
 {
-	mpcDiagnostics->ReportOnce(pcNode, "The object cannot be assigned: its class has a const or reference member, or declares a move and no copy");
+	mpcDiagnostics->ReportOnce(pcNode, "The object cannot be assigned: its class has a const or reference member or one that can't be assigned, or declares a move and no copy");
 	return Unsupported(__FILE__, __LINE__);
 }
 
@@ -2599,7 +2613,7 @@ bool CCPP65IRFrontEnd::CopyParts(CCPPClass* pcClass, SIRReference sDestination, 
 	int					iCount;
 	int					iOffset;
 
-	bMove = bMove && pcClass->HasMoveConstructor();
+	bMove = bMove && mpcUnit->GetBinder()->MovesParts(pcClass, false);
 	//Each part copied is a part until the object is: an exception from a later one's copy destroys it, a base given
 	//its VTT entries in pcClass's, as its copy was.  [except.ctor] 2
 	uiMark = mcCleanups.NumEntries();
@@ -2744,7 +2758,7 @@ bool CCPP65IRFrontEnd::CopyPart(CCPPClass* pcClass, SIRReference sDestination, S
 	pcConstructor = pcClass->GetPartCopier(false, bMove);
 	if (!pcConstructor)
 	{
-		if (pcClass->IsCopyDeleted())
+		if (IsCopyDeleted(pcClass, bMove))
 		{
 			return CopyDeleted(mpcValue);
 		}
@@ -2833,7 +2847,7 @@ bool CCPP65IRFrontEnd::AssignParts(CCPPClass* pcClass, SIRReference sDestination
 	int					j;
 	int					iOffset;
 
-	bMove = bMove && pcClass->HasMoveAssignment();
+	bMove = bMove && mpcUnit->GetBinder()->MovesParts(pcClass, true);
 	for (i = 0; bVirtualBases && (i < pcClass->macVirtualBases.NumElements()); i++)
 	{
 		psVirtual = pcClass->macVirtualBases.Get(i);
@@ -2888,7 +2902,7 @@ bool CCPP65IRFrontEnd::AssignPart(CCPPClass* pcClass, SIRReference sDestination,
 	pcOperator = pcClass->GetPartCopier(true, bMove);
 	if (!pcOperator)
 	{
-		if (pcClass->IsAssignmentDeleted())
+		if (mpcUnit->GetBinder()->IsAssignmentDeleted(pcClass, bMove))
 		{
 			return AssignmentDeleted(mpcValue);
 		}

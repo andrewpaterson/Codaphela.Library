@@ -342,7 +342,7 @@ bool CCPP65IRFrontEnd::Assignment(CCPPSyntaxBinaryExpression* pcBinary, SCPP65IR
 			return Unsupported(__FILE__, __LINE__);
 		}
 		//The right before the left, as for a scalar.  [expr.ass] 1
-		if (psLeft->pcClass->IsAssignmentDeleted())
+		if (mpcUnit->GetBinder()->IsAssignmentDeleted(psLeft->pcClass, mpcUnit->GetTypeChecker()->IsRvalue(pcBinary->mpcRight)))
 		{
 			return AssignmentDeleted(pcBinary);
 		}

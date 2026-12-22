@@ -544,7 +544,19 @@ and `S b(a)` the copy (`#!case MoveConstructor`).
 <!-- tests SpecialMoveDeletesCopyRefused SpecialMoveAssignDeletesCopyAssignRefused MoveOnlyCopied
 SpecialCopyDeclaredNoImplicitMove SpecialImplicitMove ImplicitMove SpecialCopyDeletedByMemberRefused
 SpecialAssignDeletedByReferenceRefused SpecialAssignDeletedByConstRefused
-SpecialCopyNonConstFromConstRefused -->
+SpecialCopyNonConstFromConstRefused SpecialCopyDeletedByPrivateCopyRefused
+SpecialCopyDeletedByPrivateBaseCopyRefused SpecialCopyDeletedByMemberArrayRefused
+SpecialCopyDeletedByAmbiguousCopyRefused SpecialCopyDeletedByDeletedDestructorRefused
+SpecialCopyDeletedByPrivateDestructorRefused SpecialCopyDeletedByProtectedMemberCopyRefused
+SpecialCopyDeletedInnerPartRefused SpecialCopyDeletedPassedByValueRefused
+SpecialCopyDeletedReturnedRefused SpecialCopyDeletedInstanceRefused SpecialCopyDeletedNotCopied
+SpecialCopyByFriendProtectedBaseAndEnclosing SpecialAssignDeletedByPrivateAssignRefused
+SpecialAssignDeletedByPrivateBaseAssignRefused SpecialAssignDeletedByAmbiguousAssignRefused
+SpecialAssignDeletedByDeletedAssignRefused SpecialAssignDeletedByProtectedMemberAssignRefused
+SpecialAssignDeletedByConstObjectMemberRefused SpecialAssignConstMemberWithConstAssign
+SpecialDeletedMovePassedOver SpecialMoveOnlyMemberMoved SpecialMoveOnlyMemberCopyAssignRefused
+SpecialCopyFromNonConstMember SpecialCopyConstFromNonConstMemberRefused
+SpecialAssignConstFromNonConstMemberRefused -->
 
 What C++14 says ([class.copy] p7, p9, p18, p20):
 
@@ -573,33 +585,70 @@ member `M` that has both a copy and a move constructor, `struct S { M m; ~S() { 
 `S b(static_cast<S&&>(a))` or `b = static_cast<S&&>(a)`, copies `m` (findings 32 and 33 of
 [differential testing](../design/differential.md#findings)).
 
-C++14 deletes the compiler's copy constructor when a part can't be copied: its copy constructor is
-deleted, can't be reached, or is ambiguous, or the part's destructor is deleted or can't be
-reached, or it is an rvalue reference member ([class.copy] p11).  The compiler deletes it only for
-a part whose copy constructor is deleted (declared `= delete`, or taken away by a move the part's
-class declares) and for an rvalue reference member ([`CCPPBinder::IsCopyDeleted`]).  `S b(a)` with
-a member whose copy constructor is deleted is refused (`#!case SpecialCopyDeletedByMemberRefused`).
-A copy whose part's copy constructor is private or ambiguous, or whose destructor is deleted or
-private, is compiled (tried).
+The compiler's copy constructor is deleted when a part, a base or a member that is an object,
+can't be copied by it ([class.copy] p11): the part's copy constructor is deleted, can't be reached
+from the class, or is ambiguous, or the part's destructor is deleted or can't be reached, or the
+member is an rvalue reference.  [`CCPPBinder::CopiesParts`] asks each part, and
+[`CCPPBinder::FindCopier`] says what the part's class has for it: the constructor it declares that
+best takes the object, none, or two that take it as well as each other.  So `S b(a)` is refused
+for a member whose copy constructor is deleted (`#!case SpecialCopyDeletedByMemberRefused`) or
+private (`#!case SpecialCopyDeletedByPrivateCopyRefused`), an array of them
+(`#!case SpecialCopyDeletedByMemberArrayRefused`), a base whose copy constructor is private, the
+idiom of a class that isn't copied (`#!case SpecialCopyDeletedByPrivateBaseCopyRefused`), a member
+with `M(const M&, int = 0)` and `M(const M&, long = 0)`
+(`#!case SpecialCopyDeletedByAmbiguousCopyRefused`), and a member whose destructor is deleted or
+private (`#!case SpecialCopyDeletedByDeletedDestructorRefused`,
+`#!case SpecialCopyDeletedByPrivateDestructorRefused`).  A class whose own copy constructor is
+deleted this way deletes that of a class it is a part of
+(`#!case SpecialCopyDeletedInnerPartRefused`).  It is the copy that is refused, wherever it is
+made: an argument passed by value (`#!case SpecialCopyDeletedPassedByValueRefused`), a returned
+object (`#!case SpecialCopyDeletedReturnedRefused`), a class template's instance
+(`#!case SpecialCopyDeletedInstanceRefused`).  A class with such a part whose objects are never
+copied is compiled: deleted isn't refused `#!case SpecialCopyDeletedNotCopied`.
 
-C++14 deletes the compiler's copy assignment for a `const` member of a type that isn't a class, a
-reference member, or a part that can't be assigned ([class.copy] p23).  `a = b` is refused with a
-reference member (`#!case SpecialAssignDeletedByReferenceRefused`) and with `const int k;`
-(`#!case SpecialAssignDeletedByConstRefused`).  The compiler deletes it for a `const` member of
-any type, a class's too, and for a part whose own copy assignment is deleted
-([`CCPPClass::IsAssignmentDeleted`]).  So a `const` member whose class has a `const` `operator=`,
-which C++14 lets be assigned, deletes it; and a part whose copy assignment is private is assigned
-all the same (tried).
+Whether a part's member can be reached is asked of the class being copied, as a member function of
+it would be ([`CCPPAccess::ClassReaches`]): a private copy constructor, copy assignment or
+destructor is reached by a class that is a friend of the part's class or that the part's class is nested in,
+and a base's protected ones are reached for the base part of a derived object
+`#!case SpecialCopyByFriendProtectedBaseAndEnclosing`.  A protected one isn't reached for a member
+that is an object of the base ([class.protected] p1;
+`#!case SpecialCopyDeletedByProtectedMemberCopyRefused`,
+`#!case SpecialAssignDeletedByProtectedMemberAssignRefused`).
 
-A move that the compiler would write but deletes is left out of overload resolution, so the copy
-is used instead ([class.copy] p11, p23).
+The compiler's copy assignment is deleted for a `const` member of a type that isn't a class, a
+reference member, or a part that can't be assigned ([class.copy] p23;
+[`CCPPBinder::IsAssignmentDeleted`]).  `a = b` is refused with a reference member
+(`#!case SpecialAssignDeletedByReferenceRefused`), with `const int k;`
+(`#!case SpecialAssignDeletedByConstRefused`), and with a part whose copy assignment is private
+(`#!case SpecialAssignDeletedByPrivateAssignRefused`,
+`#!case SpecialAssignDeletedByPrivateBaseAssignRefused`), deleted
+(`#!case SpecialAssignDeletedByDeletedAssignRefused`) or ambiguous, an `operator=(M)` beside an
+`operator=(const M&)` (`#!case SpecialAssignDeletedByAmbiguousAssignRefused`).  A `const` member
+that is an object is assigned by a `const` `operator=` of its class: with one the class is
+assigned `#!case SpecialAssignConstMemberWithConstAssign`, and without one its copy assignment is
+deleted (`#!case SpecialAssignDeletedByConstObjectMemberRefused`).  g++ 13 refuses the first, "non-
+static const member, cannot use default assignment operator"; clang 18 takes it (tried).
+
+A move that the compiler would write but can't, as a part can't be moved, is deleted, and a
+deleted move is left out of overload resolution: the rvalue is copied instead ([class.copy] p11,
+p23).  So `C b(static_cast<C&&>(a))` with a member whose move constructor is private and whose
+copy constructor is public copies the member, and `c = static_cast<C&&>(b)` assigns it by its copy
+assignment `#!case SpecialDeletedMovePassedOver`.  [`CCPPBinder::MovesParts`] says whether an
+rvalue of a class is moved part by part; the code is made by the same answer.  A class whose member
+can only be moved is moved and move assigned by what the compiler writes, though its copy
+assignment is deleted: `b = static_cast<D&&>(a)` is taken
+(`#!case SpecialMoveOnlyMemberMoved`) and `a = b` refused
+(`#!case SpecialMoveOnlyMemberCopyAssignRefused`).
 
 The compiler's copy constructor takes `const X&` when every class part's copy constructor takes a
 `const` reference, and `X&` otherwise ([class.copy] p8); the copy assignment the same
-([class.copy] p18).  A class whose only copy constructor takes `X&` can't copy a `const X`: the
-compiler refuses that (`#!case SpecialCopyNonConstFromConstRefused`).  But it doesn't apply the
-rule to its own copy constructor: a class whose member's copy constructor takes `M&` is still
-copied from a `const` object (tried), which C++14 refuses.  A constructor whose only parameter is
+([class.copy] p18; [`CCPPBinder::CopiesFromConst`]).  A class whose only copy constructor takes
+`X&` can't copy a `const X`: the compiler refuses that
+(`#!case SpecialCopyNonConstFromConstRefused`).  A class whose member's copy constructor takes
+`M&` is copied and assigned from an object that isn't `const`
+`#!case SpecialCopyFromNonConstMember`, and not from a `const` one
+(`#!case SpecialCopyConstFromNonConstMemberRefused`,
+`#!case SpecialAssignConstFromNonConstMemberRefused`).  A constructor whose only parameter is
 `X` itself, `S(S s)`, is refused by C++14 ([class.copy] p6); the compiler accepts it (tried).
 
 A copy or move constructor or assignment is *trivial* when the compiler wrote it (or it is
@@ -755,20 +804,14 @@ The compiler differs from C++14 in this clause in these places, each said in its
   - a `static` conversion function ([conversion functions](#conversion-functions)), and a
     `virtual` class `operator delete` ([a class's operator new and
     delete](#a-classs-operator-new-and-delete));
-  - a constructor `S(S)`; copying a `const` object of a class whose member's copy constructor
-    takes a reference that isn't `const`; copying an object whose part's copy constructor is
-    private or ambiguous, or whose part's destructor is deleted or private; and assigning one whose
-    part's copy assignment is private
-    ([which the compiler declares](#which-the-compiler-declares));
+  - a constructor `S(S)` ([which the compiler declares](#which-the-compiler-declares));
   - an inherited constructor that is private or deleted in the base, and two using-declarations
     inheriting constructors with the same parameters ([inheriting
     constructors](#inheriting-constructors));
   - copying or destroying a union whose member's copy constructor or destructor isn't trivial
     ([Classes](classes.md#members-with-constructors)).
 - It refuses what C++14 takes:
-  - a conversion function to its own class ([conversion functions](#conversion-functions));
-  - assigning an object with a `const` member of a class, even one whose class can assign a
-    `const` object ([which the compiler declares](#which-the-compiler-declares)).
+  - a conversion function to its own class ([conversion functions](#conversion-functions)).
 - It gives other results:
   - a temporary bound to a reference member in a member initialiser is destroyed at the end of that
     initialiser, and default arguments' temporaries of an array's elements after the whole array;

@@ -56,11 +56,13 @@ class CCPPAccess
 protected:
 	CCPPUnit*			mpcUnit;
 	CCPPDiagnostics*	mpcDiagnostics;	//Where its errors go: the unit's.
+	bool				mbClassAlone;	//Asked of a class and not of the function being written (ClassReaches).
 
 public:
 	void	Init(CCPPUnit* pcUnit);
 
 	bool	CheckFunction(CCPPFunction* pcFunction, CCPPClass* pcNaming, CCPPSyntax* pcNode);
+	bool	ClassReaches(CCPPFunction* pcFunction, CCPPClass* pcFrom, bool bBase);
 	bool	CheckSymbol(CCPPSymbol* pcSymbol, CCPPClass* pcNaming, CCPPSyntax* pcNode);
 	bool	Check(CCPPSyntax* pcDeclaration, CCPPClass* pcNaming, CCPPSyntax* pcNode);
 	bool	IsThroughDerived(CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpecifier* pcDeclaring, CCPPClass* pcNaming, CCPPSyntax* pcNode);

@@ -1860,7 +1860,7 @@ bool CCPPBinder::IsAssignable(SCPP65Type* psTo, SCPP65Type* psFrom)
 			return true;
 		}
 	}
-	return !bOwn && !pcClass->IsAssignmentDeleted() && psFrom->WithoutReference()->IsClass() && mpcUnit->GetClasses()->IsDerived(psFrom->WithoutReference()->pcClass, pcClass, NULL);
+	return !bOwn && !IsAssignmentDeleted(pcClass, !psFrom->IsReference() || psFrom->bRvalue) && (psFrom->IsRvalueReference() || !psFrom->WithoutReference()->bConst || CopiesFromConst(pcClass, true)) && psFrom->WithoutReference()->IsClass() && mpcUnit->GetClasses()->IsDerived(psFrom->WithoutReference()->pcClass, pcClass, NULL);
 }
 
 
@@ -2398,17 +2398,13 @@ bool CCPPBinder::ConstructsWithoutBraces(CCPPClass* pcClass, CArraySyntax* papcA
 //
 // Whether the class's copy constructor is deleted: the one it declares is,
 // or it declares none but declares a move (which deletes the one the
-// compiler would declare), or a base or a field can't be copied (an rvalue
-// reference, or an object whose copy constructor is deleted).
-// [class.copy] 7, 11
+// compiler would declare), or the one the compiler writes can't copy a
+// base or a field (CopiesParts).  [class.copy] 7, 11
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPBinder::IsCopyDeleted(CCPPClass* pcClass)
 {
 	CCPPFunction*	pcCopy;
-	SCPPField*		psField;
-	SCPP65Type*		psType;
-	size			i;
 
 	pcCopy = pcClass->GetCopier(false, false);
 	if (pcCopy)
@@ -2419,23 +2415,7 @@ bool CCPPBinder::IsCopyDeleted(CCPPClass* pcClass)
 	{
 		return true;
 	}
-	for (i = 0; i < pcClass->macBases.NumElements(); i++)
-	{
-		if (IsCopyDeleted(pcClass->macBases.Get(i)->pcClass))
-		{
-			return true;
-		}
-	}
-	for (i = 0; !pcClass->mbUnion && (i < pcClass->macFields.NumElements()); i++)
-	{
-		psField = pcClass->macFields.Get(i);
-		psType = psField->psType->InnermostElement();
-		if ((psType->IsReference() && psType->bRvalue) || (psType->IsClass() && IsCopyDeleted(psType->pcClass)))
-		{
-			return true;
-		}
-	}
-	return false;
+	return !CopiesParts(pcClass, false, false);
 }
 
 
@@ -2443,18 +2423,14 @@ bool CCPPBinder::IsCopyDeleted(CCPPClass* pcClass)
 //
 // Whether an object of the class can't be made from an rvalue of it: the
 // move constructor it declares is deleted, or with none the copy
-// constructor it declares; the compiler declares no move where the class
-// declares a copy assignment, a move assignment or a destructor, and then
-// the copy constructor makes it (IsCopyDeleted); else a base or a field
-// can't be moved.  [class.copy] 9, 11
+// constructor it declares; with neither, the move the compiler writes
+// makes it (MovesParts) or, where that is deleted or there is none, the
+// copy does (IsCopyDeleted).  [class.copy] 9, 11
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPBinder::IsMoveDeleted(CCPPClass* pcClass)
 {
 	CCPPFunction*	pcCopier;
-	SCPPField*		psField;
-	SCPP65Type*		psType;
-	size			i;
 
 	pcCopier = pcClass->GetCopier(false, true);
 	if (!pcCopier)
@@ -2465,27 +2441,345 @@ bool CCPPBinder::IsMoveDeleted(CCPPClass* pcClass)
 	{
 		return pcCopier->mbDeleted;
 	}
-	if (pcClass->GetCopier(true, false) || pcClass->GetCopier(true, true) || (pcClass->mpcDestructor && !pcClass->mpcDestructor->mbImplicit))
+	return !MovesParts(pcClass, false) && IsCopyDeleted(pcClass);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the class's objects can't be assigned unless it says how: the
+// compiler may not write its operator=, as a move it declares takes its
+// copies away (CCPPClass::IsCopyDeleted), or it is a lambda's closure, or
+// the operator= the compiler writes can't assign a base or a field
+// (CopiesParts).  bRvalue: what is assigned is an rvalue, which the move
+// assignment the compiler writes takes where it can (MovesParts), whatever
+// the copy assignment can't.  [class.copy] 18, 20, 23, [expr.prim.lambda] 20
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::IsAssignmentDeleted(CCPPClass* pcClass, bool bRvalue)
+{
+	if (pcClass->GetCopier(true, false) || (bRvalue && MovesParts(pcClass, true)))
 	{
-		return IsCopyDeleted(pcClass);
+		return false;
+	}
+	if (pcClass->IsCopyDeleted() || pcClass->mpsLambda)
+	{
+		return true;
+	}
+	return !CopiesParts(pcClass, true, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an rvalue of the class is moved part by part: the class has a
+// move constructor (a move assignment, bAssignment) that is the compiler's
+// to write, and each part can be moved.  One that can't move a part is
+// deleted, and a deleted move is passed over: the rvalue is copied, as it
+// is for a class with no move.  [class.copy] 9, 11, 20, 23
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::MovesParts(CCPPClass* pcClass, bool bAssignment)
+{
+	return (bAssignment ? pcClass->HasMoveAssignment() : pcClass->HasMoveConstructor()) && CopiesParts(pcClass, bAssignment, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the class's copy constructor (its copy assignment, bAssignment)
+// takes a const object: the one it declares does, or with none each base's
+// and each field's does, which makes the one the compiler writes
+// C(const C&); otherwise that is C(C&).  [class.copy] 8, 18
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::CopiesFromConst(CCPPClass* pcClass, bool bAssignment)
+{
+	CCPPFunction*	pcFunction;
+	SCPP65Type*		psType;
+	size			i;
+	bool			bDeclared;
+
+	bDeclared = false;
+	for (i = 0; i < pcClass->mapcMembers.NumElements(); i++)
+	{
+		pcFunction = pcClass->mapcMembers.GetPtr(i);
+		if (!IsCopierOf(pcClass, pcFunction, bAssignment))
+		{
+			continue;
+		}
+		psType = pcFunction->mapsParameters.GetPtr(0);
+		if (psType->IsClass() || (!psType->bRvalue && psType->psBase->bConst))
+		{
+			return true;
+		}
+		bDeclared = bDeclared || !psType->bRvalue;
+	}
+	if (bDeclared || pcClass->mbUnion)
+	{
+		return !bDeclared;
 	}
 	for (i = 0; i < pcClass->macBases.NumElements(); i++)
 	{
-		if (IsMoveDeleted(pcClass->macBases.Get(i)->pcClass))
+		if (!CopiesFromConst(pcClass->macBases.Get(i)->pcClass, bAssignment))
 		{
-			return true;
+			return false;
+		}
+	}
+	for (i = 0; i < pcClass->macFields.NumElements(); i++)
+	{
+		psType = pcClass->macFields.Get(i)->psType->InnermostElement();
+		if (psType->IsClass() && !CopiesFromConst(psType->pcClass, bAssignment))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the copy constructor the compiler writes for the class can copy
+// each of its parts: the move constructor, bRvalue; the copy or the move
+// assignment, bAssignment.  One that can't is deleted.  A base or a field
+// that is an object is done by its own class (CopiesPart).  A reference
+// can't be assigned, nor an rvalue reference copied, nor a const field
+// that is no object assigned.  A union's fields are copied as its bytes.
+// [class.copy] 11, 23
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::CopiesParts(CCPPClass* pcClass, bool bAssignment, bool bRvalue)
+{
+	SCPP65Type*	psType;
+	size		i;
+	bool		bConst;
+
+	bConst = !bRvalue && CopiesFromConst(pcClass, bAssignment);
+	for (i = 0; i < pcClass->macBases.NumElements(); i++)
+	{
+		if (!CopiesPart(pcClass->macBases.Get(i)->pcClass, pcClass, true, bAssignment, bRvalue, bConst, false))
+		{
+			return false;
 		}
 	}
 	for (i = 0; !pcClass->mbUnion && (i < pcClass->macFields.NumElements()); i++)
 	{
-		psField = pcClass->macFields.Get(i);
-		psType = psField->psType->InnermostElement();
-		if (psType->IsClass() && IsMoveDeleted(psType->pcClass))
+		psType = pcClass->macFields.Get(i)->psType->InnermostElement();
+		if (psType->IsReference())
+		{
+			if (bAssignment || (psType->bRvalue && !bRvalue))
+			{
+				return false;
+			}
+		}
+		else if (!psType->IsClass())
+		{
+			if (bAssignment && psType->bConst)
+			{
+				return false;
+			}
+		}
+		else if (!CopiesPart(psType->pcClass, pcClass, false, bAssignment, bRvalue, bConst || psType->bConst, psType->bConst))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the function the compiler writes for pcFrom can copy (move,
+// bRvalue; assign, bAssignment) its part of class pcPart, a base (bBase)
+// or a field: what pcPart has for it is one function (FindCopier) that
+// isn't deleted and that pcFrom reaches, and for a part made, its
+// destructor likewise; where pcPart declares none, its own that the
+// compiler writes, if that isn't deleted.  bConstSource: the part copied
+// from is const; bConstObject: the field assigned to is.
+// [class.copy] 11, 23
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::CopiesPart(CCPPClass* pcPart, CCPPClass* pcFrom, bool bBase, bool bAssignment, bool bRvalue, bool bConstSource, bool bConstObject)
+{
+	CCPPFunction*	pcFunction;
+	ECPPCopier		eCopier;
+
+	if (!bAssignment && pcPart->mpcDestructor && (pcPart->mpcDestructor->mbDeleted || !mcAccess.ClassReaches(pcPart->mpcDestructor, pcFrom, bBase)))
+	{
+		return false;
+	}
+	eCopier = FindCopier(pcPart, bAssignment, bRvalue, bConstSource, bConstObject, &pcFunction);
+	if ((eCopier == CPPCP_None) || (eCopier == CPPCP_Ambiguous))
+	{
+		return false;
+	}
+	if (eCopier == CPPCP_Function)
+	{
+		if (pcFunction->mbDeleted || !mcAccess.ClassReaches(pcFunction, pcFrom, bBase))
+		{
+			return false;
+		}
+		if (!pcFunction->mbImplicit)
 		{
 			return true;
 		}
+		//(Declared = default: the compiler's own, with the access it is declared with.)
 	}
-	return false;
+	if (bAssignment)
+	{
+		//The compiler's own operator= is no const member.
+		return !bConstObject && !IsAssignmentDeleted(pcPart, bRvalue);
+	}
+	return !(bRvalue ? IsMoveDeleted(pcPart) : IsCopyDeleted(pcPart));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcFunction is a constructor of pcClass that makes an object
+// from another of the class, to copy or to move it (an operator= that
+// takes one, bAssignment): what the class declares (= default too), no
+// template's instance, its first parameter a reference to the class (or,
+// an operator='s, an object of it) and any others with defaults.
+// [class.copy] 2, 3, 17, 19
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::IsCopierOf(CCPPClass* pcClass, CCPPFunction* pcFunction, bool bAssignment)
+{
+	SCPP65Type*	psParameter;
+
+	if (bAssignment ? (pcFunction->mlliName != mpcUnit->GetOperatorName(CT_Assignment, false)) : (pcFunction->meKind != CPPFK_Constructor))
+	{
+		return false;
+	}
+	if ((pcFunction->mbImplicit && !pcFunction->mpcDeclarator) || pcFunction->mpcTemplate || pcFunction->mpcInherited || (pcFunction->mapsParameters.NumElements() == 0) || (pcFunction->RequiredParameters() > 1))
+	{
+		return false;
+	}
+	psParameter = pcFunction->mapsParameters.GetPtr(0);
+	if (psParameter->IsReference())
+	{
+		return psParameter->psBase->IsClass() && (psParameter->psBase->pcClass == pcClass);
+	}
+	return bAssignment && psParameter->IsClass() && (psParameter->pcClass == pcClass);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What copies an object of the class that is a part of another being
+// copied by the function the compiler writes for it: the constructor (the
+// operator=, bAssignment) the class declares that best takes an lvalue of
+// the class, or an rvalue (bRvalue), const or not (bConstSource), chosen
+// as a call's is among those that copy or move ([over.ics.rank] 3): T&
+// before const T& for what isn't const, T&& before const T&& before
+// const T& for an rvalue.  An operator= of a const field (bConstObject) is
+// a const member, and for one that isn't const the one that isn't const
+// comes first.  CPPCP_Ambiguous if two take it as well: the same
+// parameter with different defaults, or an operator= taking the object by
+// value beside one taking a reference.  CPPCP_None if the class declares
+// some and none takes it; CPPCP_Own if it declares none.
+// [class.copy] 11, 23
+//
+//////////////////////////////////////////////////////////////////////////
+ECPPCopier CCPPBinder::FindCopier(CCPPClass* pcClass, bool bAssignment, bool bRvalue, bool bConstSource, bool bConstObject, CCPPFunction** ppcFunction)
+{
+	CCPPFunction*	pcFunction;
+	SCPP65Type*		psParameter;
+	SCPP65Type*		psReferred;
+	size			i;
+	size			uiTaking;
+	size			uiBest;
+	int				iRank;
+	int				iBest;
+	bool			bDeclared;
+	bool			bByValue;
+
+	*ppcFunction = NULL;
+	bDeclared = false;
+	bByValue = false;
+	uiTaking = 0;
+	uiBest = 0;
+	iBest = 0;
+	for (i = 0; i < pcClass->mapcMembers.NumElements(); i++)
+	{
+		pcFunction = pcClass->mapcMembers.GetPtr(i);
+		if (!IsCopierOf(pcClass, pcFunction, bAssignment))
+		{
+			continue;
+		}
+		bDeclared = true;
+		psParameter = pcFunction->mapsParameters.GetPtr(0);
+		iRank = 0;
+		if (!psParameter->IsReference())
+		{
+			iRank = 4;
+		}
+		else
+		{
+			psReferred = psParameter->psBase;
+			if (psReferred->bVolatile)
+			{
+				iRank = (!bRvalue && (psReferred->bConst || !bConstSource)) ? 1 : 0;
+			}
+			else if (psParameter->bRvalue)
+			{
+				iRank = !bRvalue ? 0 : (psReferred->bConst ? 3 : (bConstSource ? 0 : 4));
+			}
+			else if (psReferred->bConst)
+			{
+				iRank = bRvalue ? 2 : (bConstSource ? 4 : 3);
+			}
+			else
+			{
+				iRank = (bRvalue || bConstSource) ? 0 : 4;
+			}
+		}
+		if (bAssignment && (iRank > 0))
+		{
+			if ((bConstObject && !pcFunction->mbConstThis) || (pcFunction->meRefQualifier == CPPRQ_Rvalue))
+			{
+				iRank = 0;
+			}
+			else
+			{
+				iRank = iRank * 2 + (pcFunction->mbConstThis ? 0 : 1);
+			}
+		}
+		if (iRank == 0)
+		{
+			continue;
+		}
+		uiTaking++;
+		bByValue = bByValue || !psParameter->IsReference();
+		if (iRank > iBest)
+		{
+			iBest = iRank;
+			uiBest = 1;
+			*ppcFunction = pcFunction;
+		}
+		else if (iRank == iBest)
+		{
+			uiBest++;
+		}
+	}
+	if (!bDeclared)
+	{
+		return CPPCP_Own;
+	}
+	if (uiTaking == 0)
+	{
+		*ppcFunction = NULL;
+		return CPPCP_None;
+	}
+	if ((uiBest > 1) || (bByValue && (uiTaking > 1)))
+	{
+		*ppcFunction = NULL;
+		return CPPCP_Ambiguous;
+	}
+	return CPPCP_Function;
 }
 
 

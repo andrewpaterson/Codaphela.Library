@@ -38,6 +38,7 @@ void CCPPAccess::Init(CCPPUnit* pcUnit)
 {
 	mpcUnit = pcUnit;
 	mpcDiagnostics = pcUnit->GetDiagnostics();
+	mbClassAlone = false;
 }
 
 
@@ -52,6 +53,40 @@ void CCPPAccess::Init(CCPPUnit* pcUnit)
 bool CCPPAccess::CheckFunction(CCPPFunction* pcFunction, CCPPClass* pcNaming, CCPPSyntax* pcNode)
 {
 	return !pcFunction || !pcFunction->mpcClass || Check(pcFunction->mpcDeclarator, pcNaming, pcNode);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a function the compiler writes for pcFrom (its copy constructor,
+// say) may call pcFunction, a member of the class of one of pcFrom's
+// parts, for that part: it is public, or pcFrom is in its class or is a
+// friend of it, or it is protected and the part is a base (bBase): a
+// protected member of a base is reached for the base part of an object of
+// the class, not for a field that is an object of the base.  Says nothing,
+// and is asked of pcFrom alone, whatever function is being written.
+// [class.access] 4, [class.protected] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPAccess::ClassReaches(CCPPFunction* pcFunction, CCPPClass* pcFrom, bool bBase)
+{
+	CCPPSyntaxClassSpecifier*	pcDeclaring;
+	int							iDeclared;
+	bool						bReaches;
+
+	if (!pcFunction->mpcDeclarator || !pcFrom->mpcSpecifier)
+	{
+		return true;
+	}
+	iDeclared = DeclaredAccess(pcFunction->mpcDeclarator, &pcDeclaring);
+	if ((iDeclared == CPPA_None) || (iDeclared == CPPA_Public) || !pcDeclaring || (bBase && (iDeclared == CPPA_Protected)))
+	{
+		return true;
+	}
+	mbClassAlone = true;
+	bReaches = IsInClass(pcDeclaring, pcFrom->mpcSpecifier);
+	mbClassAlone = false;
+	return bReaches;
 }
 
 
@@ -427,7 +462,7 @@ bool CCPPAccess::IsInMemberOf(CCPPSymbol* pcClass, CCPPSyntax* pcNode)
 			}
 		}
 	}
-	pcFunction = mpcUnit->GetClosures()->OuterFunction();
+	pcFunction = mbClassAlone ? NULL : mpcUnit->GetClosures()->OuterFunction();
 	for (pcParent = (pcFunction && pcFunction->mpcClass) ? pcFunction->mpcClass->mpcSpecifier : NULL; pcParent; pcParent = pcParent->mpcParent)
 	{
 		if ((pcParent->GetKind() == CPPS_ClassSpecifier) && (((CCPPSyntaxClassSpecifier*)pcParent)->mpcSymbol == pcClass))
@@ -526,7 +561,7 @@ bool CCPPAccess::IsFriendFunction(CCPPSyntaxDeclarator* pcDeclarator)
 	int64						lliName;
 	bool						bSame;
 
-	pcFunction = mpcUnit->GetClosures()->OuterFunction();
+	pcFunction = mbClassAlone ? NULL : mpcUnit->GetClosures()->OuterFunction();
 	if (!pcFunction || !pcDeclarator || !pcDeclarator->GetName())
 	{
 		return false;

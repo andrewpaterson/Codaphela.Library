@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B13, B15-B26, B32, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B14, B27-B31 and B33 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B14, B27-B31 and B33 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B26, B32, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B27-B31 and B33 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B27-B31 and B33 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -628,7 +628,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       OverOperatorArityUnusedRefused, OverOperatorArityNonMemberRefused and OverOperatorStaticMemberRefused (Clause13),
       g++ 13 agreeing; every valid form in one program still gives what g++ gives.  BaseLib, StandardLib and SupportLib
       compile on both processors with nothing new said.  Found with it: item 27.
-  14. Not built (added 2026-12-20 with 13, the user's ruling on special.md's question): the copy constructor and
+  14. Built 2026-12-22 (I asked: "Build all the B items, commit as you go"; added 2026-12-20 with 13, the user's
+      ruling on special.md's question): the copy constructor and
       copy assignment the compiler writes are deleted in fewer cases than C++14's ([class.copy] p11, p23), and in
       one case in more:
         - The copy constructor is deleted only for a part whose copy constructor is deleted and for an rvalue
@@ -650,6 +651,17 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         d. Checks: the whole TestCppCompilerLib, the 65 suites (BaseLib's non-copyable idiom: a private copy
            constructor in a part of a class that is copied would now be refused, so look for one first), hostcheck,
            the IDE's checker over the solutions.
+      Built: CCPPBinder::FindCopier says what a part's class has for a copy, a move or an assignment of an lvalue
+      or an rvalue, const or not: one member, none, two as good as each other, or the compiler's own.
+      CCPPBinder::CopiesParts asks each base and member (CopiesPart: not deleted, reached from the class being
+      copied by CCPPAccess::ClassReaches, the destructor too), and IsCopyDeleted, IsMoveDeleted, the new
+      IsAssignmentDeleted (CCPPClass's is gone) and MovesParts are written on it.  A deleted move is passed over
+      where the code is made too (CCPP65IRFrontEnd::CopyParts, AssignParts): the rvalue's parts are copied.  The
+      copy the compiler writes takes C& where a part's does (CopiesFromConst), and a const object of such a class
+      isn't copied or assigned.  Found on the way, and fixed with it: a class whose member can only be moved
+      couldn't be move assigned, and the compile didn't check a returned object's copy as the IDE's check does.
+      The const member with a const operator= is clang 18's and the standard's; g++ 13 refuses it, so its case
+      (SpecialAssignConstMemberWithConstAssign) is a hand-written one.  Cases: 25 in Clause12b.
   15. Built 2026-12-22 (I asked: "Build all the B items, commit as you go"; added 2026-12-20; I asked: "Add it to
       the compliance plan", found checking templates.md's long
       paragraphs): a class template's member enumeration declared in the class and defined outside it ([temp.mem.enum]

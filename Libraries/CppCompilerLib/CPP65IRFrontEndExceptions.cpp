@@ -1404,7 +1404,7 @@ bool CCPP65IRFrontEnd::CopyFromAddress(SCPP65IRPlace* psPlace, SIRReference sSou
 	{
 		return CopyPart(pcClass, psPlace->sAddress, sSource, false, IRNone());
 	}
-	if (pcClass->IsCopyDeleted())
+	if (IsCopyDeleted(pcClass, false))
 	{
 		return CopyDeleted(mpcValue);
 	}

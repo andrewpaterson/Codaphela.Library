@@ -166,6 +166,16 @@ public:
 };
 
 
+//What copies, moves or assigns an object that is a part of another (CCPPBinder::FindCopier).
+enum ECPPCopier
+{
+	CPPCP_Own,			//The class declares none for it: the compiler's own does, if it isn't deleted.
+	CPPCP_Function,		//The one member chosen.
+	CPPCP_None,			//The class declares some, and none of them takes the object.
+	CPPCP_Ambiguous,	//Two of them take it as well as each other.
+};
+
+
 //How many operator->s object-> goes through at most: an operator-> may return an object whose operator-> is then used.
 #define CPP_MAX_ARROWS	16
 
@@ -234,6 +244,13 @@ public:
 	bool			IsMadeByDefault(CCPPClass* pcClass, CCPPSyntax* pcNode);
 	bool			IsCopyDeleted(CCPPClass* pcClass);
 	bool			IsMoveDeleted(CCPPClass* pcClass);
+	bool			IsAssignmentDeleted(CCPPClass* pcClass, bool bRvalue = false);
+	bool			MovesParts(CCPPClass* pcClass, bool bAssignment);
+	bool			CopiesFromConst(CCPPClass* pcClass, bool bAssignment);
+	bool			CopiesParts(CCPPClass* pcClass, bool bAssignment, bool bRvalue);
+	bool			CopiesPart(CCPPClass* pcPart, CCPPClass* pcFrom, bool bBase, bool bAssignment, bool bRvalue, bool bConstSource, bool bConstObject);
+	bool			IsCopierOf(CCPPClass* pcClass, CCPPFunction* pcFunction, bool bAssignment);
+	ECPPCopier		FindCopier(CCPPClass* pcClass, bool bAssignment, bool bRvalue, bool bConstSource, bool bConstObject, CCPPFunction** ppcFunction);
 	bool			ReachesMember(CCPPSymbol* pcSymbol, CCPPClass* pcNaming, CCPPSyntax* pcNode);
 	bool			UsingReaches(CCPPSymbol* pcSymbol, CCPPSyntax* pcUsing);
 	bool			CopyInitialises(CCPPClass* pcClass, CCPPSyntaxInitDeclarator* pcInit);
