@@ -76,6 +76,31 @@ class CTestAnalysisHook(unittest.TestCase):
 						 "  Lost.h (in no solution this run read)\nDone: exit code 0, 5 s\n")
 		self.assertEqual("On the changed lines: 0 findings. Changed files not analysed: 1 of 2.", analysis_hook.summary_line(cPath))
 
+	def testSummaryTurnedOff(self):
+		cPath = self.cRoot / "1.txt"
+		cPath.write_text("On the changed lines: 0 findings, shown above.\nTurned off by .inspections: StubBody, UnusedLocal\n"
+						 "This change turns off: UnusedLocal (.inspections).\n")
+		self.assertEqual("On the changed lines: 0 findings. This change turns off: UnusedLocal (.inspections).", analysis_hook.summary_line(cPath))
+
+	def testChecksTurnedOff(self):
+		cRepository = self.cRoot / "Repo"
+		(cRepository / "Tools").mkdir(parents=True)
+
+		def Commit(szRoot, szTools):
+			(cRepository / ".inspections").write_text(szRoot)
+			(cRepository / "Tools" / ".inspections").write_text(szTools)
+			for aszArguments in (["add", "."], ["commit", "-m", "1"]):
+				subprocess.run(["git", "-C", str(cRepository), "-c", "user.name=T", "-c", "user.email=t@example.com", "-c", "core.hooksPath=none"]
+							   + aszArguments, check=True, capture_output=True)
+
+		subprocess.run(["git", "init", str(cRepository)], check=True, capture_output=True)
+		Commit("StubBody off\n", "StubBody on\n")
+		Commit("StubBody off\n# UnusedLocal off\nUnusedField off  # noisy\nDeadStore on\n", "StubBody on\nLongFunction off\n")
+		self.assertEqual(["UnusedField (.inspections)", "LongFunction (Tools/.inspections)"], analysis_hook.checks_turned_off(cRepository, "HEAD", "HEAD"))
+		self.assertEqual([], analysis_hook.changed_files(cRepository, "HEAD", "HEAD"))
+		Commit("UnusedField off  # noisy\n", "StubBody on\nLongFunction off\n")
+		self.assertEqual([], analysis_hook.checks_turned_off(cRepository, "HEAD", "HEAD"))
+
 	def testChangedFiles(self):
 		cRepository = self.cRoot / "Repo"
 		cRepository.mkdir()
