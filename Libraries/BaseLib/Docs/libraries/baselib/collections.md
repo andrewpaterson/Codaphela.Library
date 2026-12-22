@@ -201,6 +201,19 @@ doesn't disturb an iteration.  Adding keeps Logicim's trinode [`CRedBlackTree::F
 textbook (CLRS) fix-up rather than Logicim's double black bubbling.  The checker is [`CRedBlackTree::IsValid`]:
 [`Validate`] is a BaseLib macro.
 
+## Collections for several threads
+
+No collection locks anything itself.  Two wrap one with a mutex that every call takes:
+
+- A [`CSafeArrayBlock`] is a [`CArrayBlock`].  It hands out no pointers into the array: [`CSafeArrayBlock::Get`],
+  [`CSafeArrayBlock::Pop`] and [`CSafeArrayBlock::Tail`] copy the element to memory of the caller's while the mutex
+  is held, since another thread's Add may move the array straight after.
+- A [`CSafeLinkedListBlock`] is a [`CLinkedListBlock`].  Its nodes don't move, so it returns pointers to them as
+  the list does.  The mutex covers each call and not the element: two threads that use one element, or one that
+  walks the list while another removes from it, must agree between themselves.
+
+In both the lock is for one call.  Two calls that belong together, a search and then a removal, aren't one step.
+
 ## Sorting, searching and hashing
 
 An array sorts itself: [`CArrayBlockBase::QuickSort`], [`CArrayBlockBase::TimSort`] and
