@@ -18,6 +18,7 @@
  */
 
 #include <ctype.h>
+#include <stdlib.h>
 #include <string.h>
 #include "FileDrive.h"
 #include "FatFile.h"
@@ -40,6 +41,7 @@
 #define FAT_FORMAT_INFO_SECTOR			1			//FAT32's file system information, and its boot sector's copy: the
 #define FAT_FORMAT_BACKUP_BOOT_SECTOR	6			//volume's sectors.
 #define FAT_FORMAT_ROOT_CLUSTER			3			//FAT32's.
+#define FAT_FORMAT_ZERO_SECTORS			8			//Zeros are written so many sectors at a time: an SD card takes a run faster.
 
 
 //What FatFormat was asked for, and the volume it makes of it.
@@ -57,6 +59,7 @@ struct SFatFormat
 	uint32				uiFatSectors;				//Of each FAT.
 	uint32				uiRootDirectorySectors;		//FAT16's: FAT32's is a cluster.
 	uint32				uiClusters;
+	uint8*				puiZeros;					//FAT_FORMAT_ZERO_SECTORS of zeros, or NULL (no memory): auiSector is used, one at a time.
 	uint8				auiSector[MAX_SECTOR_LENGTH];
 };
 
@@ -362,6 +365,42 @@ static bool WriteFatVolumeSector(SFatFormat* psFormat, uint32 uiSector)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Writes uiSectors sectors of zeros to the volume from its sector
+// uiSector.  auiSector is left as zeros.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool WriteFatZeros(SFatFormat* psFormat, uint32 uiSector, uint32 uiSectors)
+{
+	uint32	uiRun;
+
+	memset(psFormat->auiSector, 0, MAX_SECTOR_LENGTH);
+	while (uiSectors > 0)
+	{
+		if (psFormat->puiZeros)
+		{
+			uiRun = (uiSectors < FAT_FORMAT_ZERO_SECTORS) ? uiSectors : FAT_FORMAT_ZERO_SECTORS;
+			if (!psFormat->pcDrive->Write((uint64)psFormat->uiFirstSector + uiSector, uiRun, psFormat->puiZeros))
+			{
+				return false;
+			}
+		}
+		else
+		{
+			uiRun = 1;
+			if (!WriteFatVolumeSector(psFormat, uiSector))
+			{
+				return false;
+			}
+		}
+		uiSector += uiRun;
+		uiSectors -= uiRun;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The boot signature a partition table's and a boot sector end with.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -507,7 +546,7 @@ static bool WriteFat32InfoSector(SFatFormat* psFormat)
 static bool WriteFatTables(SFatFormat* psFormat)
 {
 	uint32	uiTable;
-	uint32	uiSector;
+	uint32	uiFirst;
 
 	for (uiTable = 0; uiTable < FAT_FORMAT_FAT_TABLES; uiTable++)
 	{
@@ -523,16 +562,10 @@ static bool WriteFatTables(SFatFormat* psFormat)
 			((uint16*)psFormat->auiSector)[0] = (FAT16_EOC & 0xFF00) | FAT_FORMAT_MEDIA_TYPE;
 			((uint16*)psFormat->auiSector)[1] = FAT16_EOC;
 		}
-		for (uiSector = 0; uiSector < psFormat->uiFatSectors; uiSector++)
+		uiFirst = psFormat->uiReservedSectors + (uiTable * psFormat->uiFatSectors);
+		if (!WriteFatVolumeSector(psFormat, uiFirst) || !WriteFatZeros(psFormat, uiFirst + 1, psFormat->uiFatSectors - 1))
 		{
-			if (!WriteFatVolumeSector(psFormat, psFormat->uiReservedSectors + (uiTable * psFormat->uiFatSectors) + uiSector))
-			{
-				return false;
-			}
-			if (uiSector == 0)
-			{
-				memset(psFormat->auiSector, 0, MAX_SECTOR_LENGTH);
-			}
+			return false;
 		}
 	}
 	return true;
@@ -550,7 +583,6 @@ static bool WriteFatRootDirectory(SFatFormat* psFormat)
 	SFatRawDirectoryEntry*	psEntry;
 	uint32					uiFirst;
 	uint32					uiSectors;
-	uint32					uiSector;
 
 	uiFirst = psFormat->uiReservedSectors + (FAT_FORMAT_FAT_TABLES * psFormat->uiFatSectors);
 	uiSectors = psFormat->uiRootDirectorySectors;
@@ -560,13 +592,9 @@ static bool WriteFatRootDirectory(SFatFormat* psFormat)
 		uiSectors = psFormat->uiSectorsPerCluster;
 	}
 
-	memset(psFormat->auiSector, 0, MAX_SECTOR_LENGTH);
-	for (uiSector = 1; uiSector < uiSectors; uiSector++)
+	if (!WriteFatZeros(psFormat, uiFirst + 1, uiSectors - 1))
 	{
-		if (!WriteFatVolumeSector(psFormat, uiFirst + uiSector))
-		{
-			return false;
-		}
+		return false;
 	}
 
 	psEntry = (SFatRawDirectoryEntry*)psFormat->auiSector;
@@ -590,6 +618,7 @@ static bool WriteFatRootDirectory(SFatFormat* psFormat)
 static EFatCode FatFormatDrive(EFatFileSystemType e_type, const char* const sz_label, uint32 uiSectorsPerCluster, CFileDrive* device, bool bPartition)
 {
 	SFatFormat	sFormat;
+	bool		bResult;
 
 	if (!IsValidFatVolumeLabel(sz_label))
 	{
@@ -617,15 +646,18 @@ static EFatCode FatFormatDrive(EFatFileSystemType e_type, const char* const sz_l
 		return FAT_INVALID_FORMAT_PARAMETERS;
 	}
 
-	if ((bPartition && !WriteFatPartitionTable(&sFormat)) ||
-		!WriteFatBootSector(&sFormat) ||
-		((sFormat.eType == FAT_FS_TYPE_FAT32) && !WriteFat32InfoSector(&sFormat)) ||
-		!WriteFatTables(&sFormat) ||
-		!WriteFatRootDirectory(&sFormat))
+	sFormat.puiZeros = (uint8*)malloc((size)(FAT_FORMAT_ZERO_SECTORS * sFormat.uiBytesPerSector));
+	if (sFormat.puiZeros)
 	{
-		return FAT_CANNOT_WRITE_MEDIA;
+		memset(sFormat.puiZeros, 0, (size)(FAT_FORMAT_ZERO_SECTORS * sFormat.uiBytesPerSector));
 	}
-	return FAT_SUCCESS;
+	bResult = (!bPartition || WriteFatPartitionTable(&sFormat)) &&
+		WriteFatBootSector(&sFormat) &&
+		((sFormat.eType != FAT_FS_TYPE_FAT32) || WriteFat32InfoSector(&sFormat)) &&
+		WriteFatTables(&sFormat) &&
+		WriteFatRootDirectory(&sFormat);
+	free(sFormat.puiZeros);
+	return bResult ? FAT_SUCCESS : FAT_CANNOT_WRITE_MEDIA;
 }
 
 
