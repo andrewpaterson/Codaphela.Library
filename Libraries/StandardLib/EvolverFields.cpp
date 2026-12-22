@@ -170,6 +170,26 @@ bool CEvolverFields::Parse(CObjectSchema* pcSchema)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A string field passed over, as CChars::WriteString wrote it.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool EvolverSkipString(CObjectReader* pcReader)
+{
+	CChars	sz;
+
+	//noinspection KillPaths: as CBaseObject::LoadUnmanagedField reads one.  A failed read may leave sz uninitialised, so it
+	//isn't killed then; a short read leaks what it allocated (CArrayBlockBase::Read doesn't free it), which is BaseLib's.
+	if (!sz.ReadString(pcReader))
+	{
+		return false;
+	}
+	sz.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The fields of one of the description's lists, each passed over as its
 // description says it was written.
 //
@@ -183,7 +203,6 @@ bool CEvolverFields::ParseFields(CObjectSchema* pcSchema, CArrayObjectFieldDescr
 	CObjectClassDescription*	pcEmbeddedClass;
 	CEvolverFields*				pcEmbedded;
 	CPointerHeader				cHeader;
-	CChars						sz;
 	CObjectReader*				pcReader;
 	CMemoryFile*				pcFile;
 	size						uiSize;
@@ -235,12 +254,7 @@ bool CEvolverFields::ParseFields(CObjectSchema* pcSchema, CArrayObjectFieldDescr
 			{
 				for (j = 0; j < psDescription->uiLength; j++)
 				{
-					bResult = sz.ReadString(pcReader);
-					if (bResult)
-					{
-						sz.Kill();
-					}
-					ReturnOnFalse(bResult);
+					ReturnOnFalse(EvolverSkipString(pcReader));
 				}
 			}
 			else if (UnmanagedTypeIsWritten(psDescription->eType))

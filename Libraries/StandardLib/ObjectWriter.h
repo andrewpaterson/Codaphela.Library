@@ -36,6 +36,7 @@ class CObjectSchema;
 //stream, its Save's, is a block with its length and its class's version (BeginBlock, EndBlock).
 class CObjectWriter : public CFileWriter
 {
+friend class CEvolverFile;
 protected:
 	CFileBasic					mcFile;
 	CDependentWriteObjects*		mpcDependentObjects;

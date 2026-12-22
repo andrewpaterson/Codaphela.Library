@@ -512,8 +512,7 @@ file's record holds by name.
 A file reads only in a program that would open its store: of the same schema name and major version, built with the
 same sizes, and with every class the file holds as it was written with.  A file that isn't is refused whole.  Nothing is
 matched by name, zeroed or passed over, because what a field a class has gained should hold can be costly and
-complicated to answer.  Bringing a store to a new version is the job of the [evolver](evolver.md); files are not
-evolved yet.
+complicated to answer.  Bringing a store or a file to a new version is the job of the [evolver](evolver.md).
 
 - Writing, [`CExternalObjectSerialiser`] gives the file's schema the program's name and versions
   ([`CObjects::IdentifyFileSchema`]).  Each object's class, and the classes of the objects embedded in it, are added as

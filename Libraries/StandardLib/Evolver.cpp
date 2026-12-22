@@ -30,6 +30,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "PointerField.h"
 #include "PrimitiveField.h"
 #include "UnmanagedField.h"
+#include "EvolverFile.h"
 #include "Evolver.h"
 
 
@@ -86,7 +87,22 @@ static int CompareEvolverMerge(const void* pv1, const void* pv2)
 //////////////////////////////////////////////////////////////////////////
 void CEvolver::Init(CObjects* pcObjects, const char* szSchemaName, uint32 uiMajorVersion, uint32 uiMinorVersion)
 {
+	Init(pcObjects, NULL, szSchemaName, uiMajorVersion, uiMinorVersion);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An evolver of the chunk file pcFile, the store of pcObjects (made over
+// it as its data connection and sequence).  The run is a store's, but
+// held in memory, and the evolved file put in the file's place when it
+// ends; a run that stops leaves the file as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void CEvolver::Init(CObjects* pcObjects, CEvolverFile* pcFile, const char* szSchemaName, uint32 uiMajorVersion, uint32 uiMinorVersion)
+{
 	mpcObjects = pcObjects;
+	mpcFile = pcFile;
 	mpcSchema = pcObjects->GetSchema();
 	mszSchemaName.Init(szSchemaName);
 	muiMajorVersion = uiMajorVersion;
@@ -101,7 +117,6 @@ void CEvolver::Init(CObjects* pcObjects, const char* szSchemaName, uint32 uiMajo
 	masMerges.Init();
 	mcDependents.Init(pcObjects, pcObjects->mpcDataConnection, &pcObjects->mcMemory);
 	muiRuleRow = NO_EVOLVER_ROW;
-	muiRuleClass = 0;
 	mbChecked = false;
 	mszFailures.Init();
 	mbRenamed = false;
@@ -384,40 +399,39 @@ bool CEvolver::Check(CChars* pszFailures)
 // Check's work, done once.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CEvolver::CheckStore(CChars* pszFailures)
+void CEvolver::CheckStore(CChars* pszFailures)
 {
 	if (!mpcObjects->mbSchemaStored || mpcObjects->mbSchemaUnreadable)
 	{
 		AppendFailure(pszFailures, mpcObjects->mbSchemaUnreadable ? "its schema can't be read" : "it holds no schema", NULL, NULL);
-		return false;
+		return;
 	}
 	if (mpcObjects->mapcLayerSchemas.NumElements() > 0)
 	{
 		AppendFailure(pszFailures, "it is a layered stack, whose layers are evolved one at a time", NULL, NULL);
-		return false;
+		return;
 	}
 
 	ApplyRenames();
 	CheckIdentity(pszFailures);
 	if (!mpcSchema->HasThisBuildsSizes() || mpcSchema->IsEvolving())
 	{
-		return false;
+		return;
 	}
 	if (!DescribeClasses(pszFailures))
 	{
-		return false;
+		return;
 	}
 	if (!ListInstances(pszFailures))
 	{
-		return false;
+		return;
 	}
 	CheckClasses(pszFailures);
 	if (!pszFailures->Empty())
 	{
-		return false;
+		return;
 	}
 	KeepListedInstances();
-	return true;
 }
 
 
@@ -557,7 +571,6 @@ bool CEvolver::DescribeClasses(CChars* pszFailures)
 		psClass = masClasses.Add();
 		psClass->pcOld = pcOld;
 		psClass->pcNow = GetNow(pcOld->mszName.Text());
-		psClass->uiClassType = mpcSchema->GetClassTypeAt(i);
 		psClass->bChanged = false;
 		psClass->bSameLayout = true;
 		psClass->bListed = false;
@@ -576,7 +589,7 @@ bool CEvolver::DescribeClasses(CChars* pszFailures)
 // now, each described once.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CEvolver::DescribeObject(CBaseObject* pcObject)
+void CEvolver::DescribeObject(CBaseObject* pcObject)
 {
 	CObjectClassDescription*	pcNow;
 	size						i;
@@ -591,7 +604,6 @@ bool CEvolver::DescribeObject(CBaseObject* pcObject)
 	{
 		DescribeObject(pcObject->GetEmbeddedField(i));
 	}
-	return true;
 }
 
 
@@ -626,6 +638,7 @@ size CEvolver::GetClassIndex(const char* szClassName)
 {
 	size*	puiIndex;
 
+	//noinspection RepeatedExpression: a map's look-up with this class's own default; the others are other maps'.
 	puiIndex = mcClassIndices.Get(szClassName);
 	return (puiIndex != NULL) ? *puiIndex : NO_EVOLVER_ROW;
 }
@@ -682,67 +695,6 @@ bool CEvolver::IsNamedByRow(const char* szClass)
 		}
 	}
 	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether the fields the class declares itself, or the version of its
-// block, aren't as they were: what a base's rule can't serve.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool OwnFieldsOfListDiffer(CArrayObjectFieldDescription* pasOld, CArrayObjectFieldDescription* pasNow, CChars* pszClass)
-{
-	size						iOld;
-	size						iNow;
-	SObjectFieldDescription*	psOld;
-	SObjectFieldDescription*	psNow;
-
-	iOld = 0;
-	iNow = 0;
-	for (;;)
-	{
-		while ((iOld < pasOld->NumElements()) && !pasOld->Get(iOld)->szDeclaringClass.Equals(*pszClass))
-		{
-			iOld++;
-		}
-		while ((iNow < pasNow->NumElements()) && !pasNow->Get(iNow)->szDeclaringClass.Equals(*pszClass))
-		{
-			iNow++;
-		}
-		if ((iOld == pasOld->NumElements()) || (iNow == pasNow->NumElements()))
-		{
-			return (iOld != pasOld->NumElements()) || (iNow != pasNow->NumElements());
-		}
-		psOld = pasOld->Get(iOld);
-		psNow = pasNow->Get(iNow);
-		if (!psOld->Equals(psNow))
-		{
-			return true;
-		}
-		iOld++;
-		iNow++;
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CEvolver::OwnFieldsDiffer(SEvolverClass* psClass)
-{
-	CChars*	pszClass;
-
-	pszClass = &psClass->pcNow->mszName;
-	if (psClass->pcOld->muiSaveVersion != psClass->pcNow->muiSaveVersion)
-	{
-		return true;
-	}
-	return OwnFieldsOfListDiffer(&psClass->pcOld->macEmbedded, &psClass->pcNow->macEmbedded, pszClass) ||
-		   OwnFieldsOfListDiffer(&psClass->pcOld->macPointers, &psClass->pcNow->macPointers, pszClass) ||
-		   OwnFieldsOfListDiffer(&psClass->pcOld->macPrimitives, &psClass->pcNow->macPrimitives, pszClass) ||
-		   OwnFieldsOfListDiffer(&psClass->pcOld->macUnmanaged, &psClass->pcNow->macUnmanaged, pszClass);
 }
 
 
@@ -880,7 +832,7 @@ void CEvolver::CheckClasses(CChars* pszFailures)
 				uiBase = FindRow(ERK_FieldChange, psClass->pcNow->maszBases.Get(j)->Text());
 				if (uiBase != NO_EVOLVER_ROW)
 				{
-					if (OwnFieldsDiffer(psClass))
+					if (psClass->pcNow->OwnFieldsDiffer(psClass->pcOld))
 					{
 						AppendFailure(pszFailures, "class [", szName, "]'s own fields changed and it has no rule of its own: its base's rule serves only the classes derived from it whose own fields didn't");
 					}
@@ -965,6 +917,7 @@ bool CEvolver::ListInstances(CChars* pszFailures)
 				AppendFailure(pszFailures, "record [", IndexToString(oi), "] can't be read");
 				return false;
 			}
+			//noinspection RepeatedExpression: a memory file opened over a record, two calls; a helper would only rename them.
 			cFile.Init(pvRecord, uiSize);
 			cFile.Open(EFM_Read);
 			cReader.Init(&cFile, NULL);
@@ -1169,7 +1122,14 @@ bool CEvolver::Stop(const char* szWhy)
 {
 	if (!mbStopped)
 	{
-		gcLogger.Error2(__METHOD__, " The evolution stops: ", szWhy, ".  The store is left marked as being evolved: its backup is restored.", NULL);
+		if (mpcFile != NULL)
+		{
+			gcLogger.Error2(__METHOD__, " The evolution stops: ", szWhy, ".  The file is left as it was.", NULL);
+		}
+		else
+		{
+			gcLogger.Error2(__METHOD__, " The evolution stops: ", szWhy, ".  The store is left marked as being evolved: its backup is restored.", NULL);
+		}
 	}
 	mbStopped = true;
 	return false;
@@ -1205,12 +1165,15 @@ bool CEvolver::Evolve(void)
 	bResult = bResult && RunDatabaseChanges(ERK_DatabaseBefore);
 	bResult = bResult && RunFieldChanges();
 	bResult = bResult && RunInstanceChanges();
+	bResult = bResult && ((mpcFile == NULL) || RepointToRemoved());
 	bResult = bResult && RunDatabaseChanges(ERK_DatabaseAfter);
+	bResult = bResult && ((mpcFile == NULL) || (FindRow(ERK_DatabaseAfter, "") == NO_EVOLVER_ROW) || RepointToRemoved());
 	bResult = bResult && EndRun();
 	mpcObjects->mpcEvolver = NULL;
+	bResult = bResult && ((mpcFile == NULL) || mpcFile->Write(mpcSchema));
 	if (!bResult)
 	{
-		Stop("a batch couldn't be written");
+		Stop((mpcFile != NULL) ? "the evolved file couldn't be written" : "a batch couldn't be written");
 		mpcObjects->meSchemaCheck = SC_Refused;
 	}
 	return bResult;
@@ -1418,7 +1381,6 @@ bool CEvolver::EvolveInstance(SEvolverInstance* psInstance, size uiRow)
 
 	bResult = CopyFields(&cOld, pcObject, psClass->pcNow->mszName.Text());
 	muiRuleRow = uiRow;
-	muiRuleClass = psInstance->uiClass;
 	bResult = bResult && psRow->fFieldChange(&cOld, pcObject, this);
 	muiRuleRow = NO_EVOLVER_ROW;
 	if (!mbStopped && (!bResult || cOld.IsBlockLeft()))
@@ -1745,7 +1707,6 @@ bool CEvolver::DropInstance(SEvolverInstance* psInstance)
 	pcObject->Initialised();
 
 	muiRuleRow = psClass->uiRow;
-	muiRuleClass = psInstance->uiClass;
 	bResult = mpcObjects->Destroy(pcObject);
 	muiRuleRow = NO_EVOLVER_ROW;
 	psInstance->bDone = true;
@@ -1807,7 +1768,6 @@ bool CEvolver::RunInstanceChanges(void)
 				continue;
 			}
 			muiRuleRow = i;
-			muiRuleClass = uiClass;
 			bResult = psRow->fInstanceChange(pObject.BaseObject(), this);
 			muiRuleRow = NO_EVOLVER_ROW;
 			pObject = NULL;
@@ -1884,6 +1844,103 @@ bool CEvolver::EndRun(void)
 	mpcSchema->ClearEvolving();
 	ReturnOnFalse(mpcObjects->WriteSchema());
 	return Commit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file's records list no holders, so a pointer to an object the run
+// deleted (dropped, retired, or destroyed by a rule) may be left in a
+// record whose object wasn't loaded then.  Each object is loaded, and
+// each pointer to an index the file no longer holds is pointed at the
+// object it was merged into, or set to NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CEvolver::RepointToRemoved(void)
+{
+	CDataConnection*			pcConnection;
+	SIndexTreeFileIterator		sIter;
+	CArrayOIndex				aoiRecords;
+	CArrayEmbeddedObjectPtr		apcTos;
+	CArrayTemplatePtr<CBaseObject>	apcRemoved;
+	CBaseObject*				pcContainer;
+	CPointer					pObject;
+	CPointer					pInto;
+	CObjectRemapFrom			cRemap;
+	OIndex						oi;
+	OIndex						oiInto;
+	size						i;
+	size						j;
+	bool						bResult;
+
+	pcConnection = mpcObjects->mpcDataConnection;
+	aoiRecords.Init();
+	oi = pcConnection->StartIndexIteration(&sIter, NULL, NULL, 0);
+	while (oi != INVALID_O_INDEX)
+	{
+		if (oi != SCHEMA_O_INDEX)
+		{
+			aoiRecords.Add(oi);
+		}
+		oi = pcConnection->IndexIterate(&sIter, NULL, NULL, 0);
+	}
+
+	bResult = true;
+	for (i = 0; bResult && (i < aoiRecords.NumElements()); i++)
+	{
+		pObject = mpcObjects->Get(aoiRecords.GetValue(i));
+		if (pObject.IsNull())
+		{
+			bResult = Stop("an evolved object couldn't be loaded to repoint its pointers to deleted objects");
+			break;
+		}
+
+		//Each removed object once: it is freed as it is repointed.
+		apcTos.Init();
+		apcRemoved.Init();
+		pObject.BaseObject()->GetPointerTos(&apcTos);
+		for (j = 0; j < apcTos.NumElements(); j++)
+		{
+			pcContainer = apcTos.GetPtr(j)->GetEmbeddingContainer();
+			if (pcContainer->IsHollow() && !pcConnection->Contains(pcContainer->GetIndex()) && (apcRemoved.Find(pcContainer) == ARRAY_ELEMENT_NOT_FOUND))
+			{
+				apcRemoved.Add(pcContainer);
+			}
+		}
+		apcTos.Kill();
+
+		for (j = 0; bResult && (j < apcRemoved.NumElements()); j++)
+		{
+			pcContainer = apcRemoved.GetPtr(j);
+			oiInto = GetMergedInto(pcContainer->GetIndex());
+			if (oiInto != INVALID_O_INDEX)
+			{
+				pInto = mpcObjects->Get(oiInto);
+				if (pInto.IsNull())
+				{
+					bResult = Stop("an object merged into another couldn't be repointed to it");
+				}
+				else
+				{
+					cRemap.Remap(pcContainer, pInto.BaseObject());
+				}
+			}
+			else
+			{
+				pcContainer->KillInternal(true, true);
+			}
+		}
+		if (bResult && (apcRemoved.NumElements() > 0))
+		{
+			pObject.BaseObject()->SetDirty(true);
+			bResult = Commit();
+		}
+		apcRemoved.Kill();
+		pObject = NULL;
+		pInto = NULL;
+	}
+	aoiRecords.Kill();
+	return bResult;
 }
 
 
@@ -1975,6 +2032,7 @@ bool CEvolver::Retire(CBaseObject* pcMerged, CBaseObject* pcInto)
 // derived class a base's change reached.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection StubBody, UnusedParameter: the stock rule that does nothing, on purpose; its parameters are a rule's.
 bool CEvolver::EvolveEmpty(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
 {
 	return true;
@@ -1988,6 +2046,7 @@ bool CEvolver::EvolveEmpty(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolve
 // block's version is the one the class saves now.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedParameter: its parameters are a rule's (EvolverFieldChange).
 bool CEvolver::EvolveLoadBlock(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
 {
 	return LoadBlocks(pcOld, pcObject);

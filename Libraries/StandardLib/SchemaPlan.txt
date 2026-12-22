@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the schema's steps, 1 to 15 of the build order (below), are built; the user, 2026-12-22: "Build all of the evolver steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  The evolver's steps 16 to 27 are built, with its page (evolver.md); 28 to 30 are being built
-Next: the evolver's object files (step 28), then layered stacks (29) and the rest of its tests and docs (30)
+Status: in progress 2026-12-22 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the schema's steps, 1 to 15 of the build order (below), are built; the user, 2026-12-22: "Build all of the evolver steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  The evolver's steps 16 to 28 are built, with its page (evolver.md); 29 and 30 are being built
+Next: the evolver's layered stacks (step 29), then the rest of its tests and docs (30)
 Waiting on the user: the questions from the build, B5 on (below), each built as recommended meanwhile
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
@@ -460,6 +460,18 @@ R25); 24 the stock rules (R27, R21); 25 merges (Q14); 26 the InstanceChange rule
     as it was (a store two major versions behind, a class the program hasn't, changed classes without rules, a
     deprecated class and a class made transient without rows, another schema name); the wrong-order stop leaving the
     store marked and refused; a rule leaving a block unread stopping the run.  Docs: evolver.md]
+    [28 built 2026-12-22: CEvolverFile makes a chunk file into a store for the run, as the data connection and
+    sequence of its evolver program's object system (CEvolver::Init's form with a file).  It reads the file's schema
+    and every record once, each held as a store's (its class by number, a froms part listing no holder), keeps what
+    the run writes in memory, and writes the evolved file beside the file and copies it over it (CEvolverFile::Write).
+    The run is a store's, the records read by index and each object made only as something reaches it (R28), so the
+    wrong-order stop is the same; a run that stops leaves the file as it was (R17).  A file's records list no holders,
+    so after the InstanceChange rules each object is loaded and each pointer to a record the run removed is pointed at
+    the object it was merged into or set to NULL, and again after the DatabaseChange rules after if there are any
+    (B11).  Tested: a file of nodes, a holder of a changed part and an array of nodes, a renamed class, a class made
+    transient, a merge (the merged object repointed in an array's block too) and a reader evolved and read by version
+    2's program; a wrong-order run on it leaving it byte for byte as it was.  Built as recommended meanwhile: B11 and
+    B12]
 
 
 Questions for the user (Q1 to Q14 answered 2026-12-20, Q15 to Q22 2026-12-21; kept as the record of what was chosen
@@ -1157,3 +1169,21 @@ B10. Dropping a class made transient whose embedded objects moved, found 2026-12
     embedded layout unchanged, and Check refuses it otherwise.  (b) The holders of a moved embedded object are pointed
     at the outermost object, then set to NULL with it.  Recommended: (a): a class made transient is seldom also
     reshaped, and (b) is a path no test would reach.  [built 2026-12-22 as (a)]
+
+B11. A file's holders, found 2026-12-22 building step 28.  A store's record lists the objects that point to it, and
+    the run's deletions (a drop, a merge's Retire, a rule's Destroy) use that list to clear or repoint pointers in
+    records not loaded.  A file's records list none.  (a) After the InstanceChange rules (and again after the
+    DatabaseChange rules after, if any), each object of the file is loaded and each pointer to a record the run
+    removed is pointed at the object it was merged into, or set to NULL.  The whole file is loaded, as a program
+    loading it would (R17's cost).  (b) The lists are worked out as the file is read, from each record's pointer
+    fields; pointers a Save writes (a collection's) can't be found without loading the object, so they would be
+    missed.  Recommended: (a).  [built 2026-12-22 as (a), tested with a merged object held by a pointer field and by
+    an array]
+
+B12. Putting the evolved file in the file's place, found 2026-12-22 building step 28.  R17 writes the new file beside
+    the old and puts it in the old one's place.  BaseLib has no rename (CFileUtil has Copy and Delete), and
+    CFileUtil::Copy deletes its destination if it fails.  (a) A rename added to CFileUtil (rename on Linux, MoveFileEx
+    on Windows; the HCP65's file system would need one too), so the file is replaced in one step and a failure leaves
+    it as it was.  (b) The evolved file copied over the file and then deleted: a copy that fails part way loses the
+    file, though the evolved file is left beside it.  Recommended: (a), as a BaseLib change of its own.  [built
+    2026-12-22 as (b) meanwhile, the failure logged naming the evolved file left]

@@ -34,6 +34,7 @@ class CBaseObject;
 class CObjects;
 class CObjectWriter;
 class CEvolver;
+class CEvolverFile;
 
 
 //A FieldChange rule: fills pcObject, made of its class as it is now at the old record's index, from pcOld, the record's
@@ -94,7 +95,6 @@ struct SEvolverClass
 {
 	CObjectClassDescription*	pcOld;  //The store's (the schema's, renamed).
 	CObjectClassDescription*	pcNow;  //As it is now (the evolver's), NULL if the program hasn't it.
-	uint32						uiClassType;
 	bool						bChanged;  //Its records are rewritten.
 	bool						bSameLayout;  //Its embedded objects, at any depth, are where they were.
 	bool						bListed;  //Its instances are listed: it is changed or named by a row.
@@ -135,12 +135,14 @@ typedef CArrayTemplate<SEvolverMerge>		CArrayEvolverMerge;
 //The database evolver: brings a store written at the major version before its own to its own, in place, by the rules
 //of its table.  A schema's evolver program makes one over the store's object system, before any object is made, adds
 //its rows in order and calls Evolve.  Everything that can be known before anything is written is checked first, and
-//all that is wrong is said at once with the store left untouched (Check).
+//all that is wrong is said at once with the store left untouched (Check).  A chunk file of objects is evolved through
+//a CEvolverFile, the store of its program's object system, which the evolved file is written from at the end.
 class CEvolver
 {
 friend class CEvolverFields;
 protected:
 	CObjects*						mpcObjects;
+	CEvolverFile*					mpcFile;  //The file evolved, NULL for a store.
 	CObjectSchema*					mpcSchema;  //The store's, CObjects' own: renamed, then made the new one.
 	CChars							mszSchemaName;
 	uint32							muiMajorVersion;
@@ -155,7 +157,6 @@ protected:
 	CArrayEvolverMerge				masMerges;  //Sorted by the merged instance's index.
 	CInternalObjectDeserialiser		mcDependents;  //Makes the pointers an old record or block holds.
 	size							muiRuleRow;  //The row whose rule is running, NO_EVOLVER_ROW between rules.
-	size							muiRuleClass;  //The class whose instance it runs on.
 	bool							mbChecked;
 	CChars							mszFailures;  //What Check found, kept for a second call.
 	bool							mbRenamed;
@@ -165,29 +166,44 @@ protected:
 
 public:
 	void					Init(CObjects* pcObjects, const char* szSchemaName, uint32 uiMajorVersion, uint32 uiMinorVersion);
+	//noinspection UnusedLibraryFunction: library API: a schema's evolver program for its files calls it; TestStandardLib and those programs aren't in the analysed solutions.
+	void					Init(CObjects* pcObjects, CEvolverFile* pcFile, const char* szSchemaName, uint32 uiMajorVersion, uint32 uiMinorVersion);
 	void					Kill(void);
 
+	//noinspection UnusedLibraryFunction: library API: TestStandardLib's TestEvolver and the schemas' evolver programs call it, which the analysed solutions don't build.
 	void					AddRename(const char* szOldName, const char* szNewName);
+	//noinspection UnusedLibraryFunction: library API: TestStandardLib's TestEvolver and the schemas' evolver programs call it, which the analysed solutions don't build.
 	void					AddFieldRename(const char* szClass, const char* szOldField, const char* szNewField);
+	//noinspection UnusedLibraryFunction: library API: TestStandardLib's TestEvolver and the schemas' evolver programs call it, which the analysed solutions don't build.
 	void					AddFieldChange(const char* szClass, EvolverFieldChange fRule, bool bEmbeddedMoved = false);
+	//noinspection UnusedLibraryFunction: library API: TestStandardLib's TestEvolver and the schemas' evolver programs call it, which the analysed solutions don't build.
 	void					AddInstanceChange(const char* szClass, EvolverInstanceChange fRule);
+	//noinspection UnusedLibraryFunction: library API: TestStandardLib's TestEvolver and the schemas' evolver programs call it, which the analysed solutions don't build.
 	void					AddDatabaseChangeBefore(EvolverDatabaseChange fRule);
+	//noinspection UnusedLibraryFunction: library API: TestStandardLib's TestEvolver and the schemas' evolver programs call it, which the analysed solutions don't build.
 	void					AddDatabaseChangeAfter(EvolverDatabaseChange fRule);
+	//noinspection UnusedLibraryFunction: library API: TestStandardLib's TestEvolver and the schemas' evolver programs call it, which the analysed solutions don't build.
 	void					AddDropTransient(const char* szClass);
+	//noinspection UnusedLibraryFunction: library API: TestStandardLib's TestEvolver and the schemas' evolver programs call it, which the analysed solutions don't build.
 	void					SetBatchSize(lsize uiBatchSize);
 
 	bool					Check(CChars* pszFailures);
+	//noinspection UnusedLibraryFunction: library API: TestStandardLib's TestEvolver and the schemas' evolver programs call it, which the analysed solutions don't build.
 	bool					Evolve(void);
 
 	CObjects*				GetObjects(void);
 	void					Merged(OIndex oiMerged, OIndex oiInto);
+	//noinspection UnusedLibraryFunction: library API: TestStandardLib's TestEvolver and the schemas' evolver programs call it, which the analysed solutions don't build.
 	OIndex					GetMergedInto(OIndex oiMerged);
+	//noinspection UnusedLibraryFunction: library API: TestStandardLib's TestEvolver and the schemas' evolver programs call it, which the analysed solutions don't build.
 	bool					Retire(CBaseObject* pcMerged, CBaseObject* pcInto);
 	size					NumInstances(const char* szClassName);
 	bool					AllowsRead(OIndex oi);
 	bool					IsStopped(void);
 
+	//noinspection UnusedLibraryFunction: library API: TestStandardLib's TestEvolver and the schemas' evolver programs call it, which the analysed solutions don't build.
 	static bool				EvolveEmpty(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver);
+	//noinspection UnusedLibraryFunction: library API: TestStandardLib's TestEvolver and the schemas' evolver programs call it, which the analysed solutions don't build.
 	static bool				EvolveLoadBlock(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver);
 
 protected:
@@ -198,18 +214,17 @@ protected:
 	void					ApplyRenames(void);
 	void					CheckIdentity(CChars* pszFailures);
 	bool					DescribeClasses(CChars* pszFailures);
-	bool					DescribeObject(CBaseObject* pcObject);
+	void					DescribeObject(CBaseObject* pcObject);
 	CObjectClassDescription*	GetNow(const char* szClassName);
 	SEvolverClass*			GetClass(const char* szClassName);
 	size					GetClassIndex(const char* szClassName);
 	size					FindRow(EEvolverRowKind eKind, const char* szClass);
 	bool					IsNamedByRow(const char* szClass);
-	bool					OwnFieldsDiffer(SEvolverClass* psClass);
 	void					AppendLayout(CObjectSchema* pcSchema, CObjectClassDescription* pcDescription, bool bOld, CChars* psz);
 	void					CheckClasses(CChars* pszFailures);
 	bool					ListInstances(CChars* pszFailures);
 	void					KeepListedInstances(void);
-	bool					CheckStore(CChars* pszFailures);
+	void					CheckStore(CChars* pszFailures);
 	SEvolverInstance*		FindInstance(OIndex oi);
 	void					AppendFailure(CChars* pszFailures, const char* szFirst, const char* szName, const char* szLast);
 
@@ -225,6 +240,7 @@ protected:
 	bool					WriteHolders(CObjectWriter* pcWriter, CBaseObject* pcObject, size* puiPosition, CEvolverFields* pcOld, bool bSameLayout, bool bOutermost);
 	bool					RunInstanceChanges(void);
 	bool					EndRun(void);
+	bool					RepointToRemoved(void);
 	bool					Commit(void);
 	bool					Stop(const char* szWhy);
 	static bool				LoadBlocks(CEvolverFields* pcOld, CBaseObject* pcObject);

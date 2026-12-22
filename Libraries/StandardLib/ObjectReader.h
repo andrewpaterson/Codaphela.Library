@@ -38,6 +38,7 @@ class CPointerHeader;
 //fields are then the same; its own stream, its Load's, is a block, whose version GetBlockVersion gives.
 class CObjectReader : public CFileReader
 {
+friend class CEvolverFile;
 protected:
 	CDependentReadObjects*	mpcDependents;
 	CFileBasic				mcFile;

@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/Logger.h"
 #include "Classes.h"
 #include "BaseObject.h"
@@ -575,7 +576,6 @@ static void RenameWithin(CChars* psz, const char* szOldName, const char* szNewNa
 	size		i;
 	size		uiLength;
 	char		c;
-	bool		bIdentifier;
 
 	szText = psz->Text();
 	uiLength = psz->Length();
@@ -585,8 +585,7 @@ static void RenameWithin(CChars* psz, const char* szOldName, const char* szNewNa
 	{
 		uiStart = i;
 		c = szText[i];
-		bIdentifier = ((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) || (c == '_');
-		if (!bIdentifier)
+		if (!IsAsciiNameCharacter(c))
 		{
 			szRenamed.Append(c);
 			i++;
@@ -595,7 +594,7 @@ static void RenameWithin(CChars* psz, const char* szOldName, const char* szNewNa
 		while (i < uiLength)
 		{
 			c = szText[i];
-			if (!(((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) || (c == '_')))
+			if (!IsAsciiNameCharacter(c))
 			{
 				break;
 			}

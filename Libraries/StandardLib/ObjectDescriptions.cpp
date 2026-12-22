@@ -369,6 +369,67 @@ bool CObjectClassDescription::Differs(CObjectClassDescription* pcNow, CChars* ps
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the fields of pasOld and pasNow that the class pszClass
+// declares itself aren't the same, in order.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool OwnFieldsOfListDiffer(CArrayObjectFieldDescription* pasOld, CArrayObjectFieldDescription* pasNow, CChars* pszClass)
+{
+	size						iOld;
+	size						iNow;
+	SObjectFieldDescription*	psOld;
+	SObjectFieldDescription*	psNow;
+
+	iOld = 0;
+	iNow = 0;
+	for (;;)
+	{
+		while ((iOld < pasOld->NumElements()) && !pasOld->Get(iOld)->szDeclaringClass.Equals(*pszClass))
+		{
+			iOld++;
+		}
+		while ((iNow < pasNow->NumElements()) && !pasNow->Get(iNow)->szDeclaringClass.Equals(*pszClass))
+		{
+			iNow++;
+		}
+		if ((iOld == pasOld->NumElements()) || (iNow == pasNow->NumElements()))
+		{
+			return (iOld != pasOld->NumElements()) || (iNow != pasNow->NumElements());
+		}
+		psOld = pasOld->Get(iOld);
+		psNow = pasNow->Get(iNow);
+		if (!psOld->Equals(psNow))
+		{
+			return true;
+		}
+		iOld++;
+		iNow++;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the fields the class declares itself, or the version of its
+// block, aren't as pcOld, its description in an older schema, has them:
+// what a base class's evolver rule can't serve.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectClassDescription::OwnFieldsDiffer(CObjectClassDescription* pcOld)
+{
+	if (pcOld->muiSaveVersion != muiSaveVersion)
+	{
+		return true;
+	}
+	return OwnFieldsOfListDiffer(&pcOld->macEmbedded, &macEmbedded, &mszName) ||
+		   OwnFieldsOfListDiffer(&pcOld->macPointers, &macPointers, &mszName) ||
+		   OwnFieldsOfListDiffer(&pcOld->macPrimitives, &macPrimitives, &mszName) ||
+		   OwnFieldsOfListDiffer(&pcOld->macUnmanaged, &macUnmanaged, &mszName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Frees each description in papcClasses, leaving it initialised and
 // empty.
 //

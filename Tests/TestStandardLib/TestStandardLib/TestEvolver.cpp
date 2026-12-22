@@ -10,6 +10,10 @@
 #include "StandardLib/Root.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/Evolver.h"
+#include "StandardLib/EvolverFile.h"
+#include "StandardLib/ArrayObject.h"
+#include "StandardLib/NamedObjectFile.h"
+#include "TestLib/AssertFile.h"
 #include "TestLib/Assert.h"
 #include "EvolverTestClasses.h"
 
@@ -34,20 +38,11 @@ int		giEvolverAfter;
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A session of the store in szDirectory as the schema's program of major
-// version uiMajor with version iVersion's classes (1 or 2).
+// Version iVersion's classes (1 or 2), each under its name.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestEvolverBegin(const char* szDirectory, CCodabase** ppcDatabase, CSequence** ppcSequence, uint32 uiMajor, int iVersion)
+static void TestEvolverAddConstructors(int iVersion)
 {
-	MemoryInit();
-	TypesInit();
-	DataIOInit();
-	*ppcSequence = CSequenceFactory::Create(szDirectory, DS_No);
-	*ppcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
-	(*ppcDatabase)->Open();
-	ObjectsInit(*ppcDatabase, *ppcSequence);
-	gcObjects.SetSchemaIdentity(TEST_EVOLVER_SCHEMA, uiMajor, 0);
 	gcObjects.AddConstructor<CEvolveAnyHolder>();
 	if (iVersion == 1)
 	{
@@ -81,6 +76,26 @@ static void TestEvolverBegin(const char* szDirectory, CCodabase** ppcDatabase, C
 		gcObjects.AddConstructor<CEvolveCacheTwo>();
 		gcObjects.AddConstructor<CEvolveCacheUserTwo>();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A session of the store in szDirectory as the schema's program of major
+// version uiMajor with version iVersion's classes (1 or 2).
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestEvolverBegin(const char* szDirectory, CCodabase** ppcDatabase, CSequence** ppcSequence, uint32 uiMajor, int iVersion)
+{
+	MemoryInit();
+	TypesInit();
+	DataIOInit();
+	*ppcSequence = CSequenceFactory::Create(szDirectory, DS_No);
+	*ppcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	(*ppcDatabase)->Open();
+	ObjectsInit(*ppcDatabase, *ppcSequence);
+	gcObjects.SetSchemaIdentity(TEST_EVOLVER_SCHEMA, uiMajor, 0);
+	TestEvolverAddConstructors(iVersion);
 }
 
 
@@ -613,6 +628,250 @@ void TestEvolverBlockLeft(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A session of no store with version iVersion's classes, for files.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestEvolverBeginFileSession(uint32 uiMajor, int iVersion)
+{
+	MemoryInit();
+	TypesInit();
+	DataIOInit();
+	ObjectsInit();
+	gcObjects.SetSchemaIdentity(TEST_EVOLVER_SCHEMA, uiMajor, 0);
+	TestEvolverAddConstructors(iVersion);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestEvolverEndFileSession(void)
+{
+	ObjectsFlush();
+	ObjectsKill();
+	DataIOKill();
+	TypesKill();
+	MemoryKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A chunk file written by version 1: an array, "Top", holding a node, a
+// holder of a part and an array of nodes, a keeper of a renamed class, a
+// user of a class made transient, a merging object, a holder of the
+// object it merges, the merged object itself, and a reader of the node.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestEvolverWriteOneFile(const char* szDirectory, const char* szFilename)
+{
+	CFileUtil					cFileUtil;
+	Ptr<CArrayObject>			pTop;
+	Ptr<CEvolveNodeOne>			pNode1;
+	Ptr<CEvolveNodeOne>			pNode2;
+	Ptr<CEvolveHolderOne>		pHolder;
+	Ptr<CEvolveKeeperOne>		pKeeper;
+	Ptr<CEvolveCacheUserOne>	pUser;
+	Ptr<CEvolveMergeAOne>		pMergeA;
+	Ptr<CEvolveMergeBOne>		pMergeB;
+	Ptr<CEvolveAnyHolder>		pAny;
+	Ptr<CEvolveReaderOne>		pReader;
+
+	cFileUtil.RemoveDir(szDirectory);
+	cFileUtil.TouchDir(szDirectory);
+	TestEvolverBeginFileSession(1, 1);
+
+	pTop = OPNMalloc<CArrayObject>("Top");
+	ORoot()->Add(pTop);
+	pNode1 = OPNMalloc<CEvolveNodeOne>("Node1");
+	pNode1->miValue = 1;
+	pNode1->mszLabel.Set("one");
+	pNode2 = OPMalloc<CEvolveNodeOne>();
+	pNode2->miValue = 2;
+	pNode2->mszLabel.Set("two");
+	pNode1->mpNext = pNode2;
+	pHolder = OPNMalloc<CEvolveHolderOne>("Holder");
+	pHolder->mcPart.miX = 3;
+	pHolder->mcPart.miY = 4;
+	pHolder->miH = 5;
+	pHolder->macNodes.Add(pNode2);
+	pKeeper = OPNMalloc<CEvolveKeeperOne>("Keeper");
+	pKeeper->mpRenamed = OPMalloc<CEvolveOldName>();
+	pKeeper->mpRenamed->mi = 21;
+	pUser = OPNMalloc<CEvolveCacheUserOne>("CacheUser");
+	pUser->mpCache = OPMalloc<CEvolveCacheOne>();
+	pUser->mpCache->mi = 51;
+	pMergeB = OPMalloc<CEvolveMergeBOne>();
+	pMergeB->miB = 41;
+	pMergeA = OPNMalloc<CEvolveMergeAOne>("MergeA");
+	pMergeA->miA = 42;
+	pMergeA->mpB = pMergeB;
+	pAny = OPNMalloc<CEvolveAnyHolder>("AnyHolder");
+	pAny->mpAny = pMergeB;
+	pTop->Add(pNode1);
+	pTop->Add(pHolder);
+	pTop->Add(pKeeper);
+	pTop->Add(pUser);
+	pTop->Add(pMergeA);
+	pTop->Add(pAny);
+	pTop->Add(pMergeB);
+	pReader = OPNMalloc<CEvolveReaderOne>("Reader");
+	pReader->mpNode = pNode1;
+	pTop->Add(pReader);
+	AssertTrue(WriteNamedObjectFile(&pTop, szFilename));
+
+	pReader = NULL;
+	pNode1 = NULL;
+	pNode2 = NULL;
+	pHolder = NULL;
+	pKeeper = NULL;
+	pUser = NULL;
+	pMergeA = NULL;
+	pMergeB = NULL;
+	pAny = NULL;
+	pTop = NULL;
+	TestEvolverEndFileSession();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file evolved by the version 2 evolver: true if it was.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestEvolverEvolveFile(const char* szFilename, bool bWrongOrder)
+{
+	CEvolverFile	cFile;
+	CEvolver		cEvolver;
+	bool			bEvolved;
+	SLogConfig		sLogConfig;
+
+	MemoryInit();
+	TypesInit();
+	DataIOInit();
+	AssertTrue(cFile.Init(szFilename));
+	ObjectsInit(&cFile, &cFile);
+	gcObjects.SetSchemaIdentity(TEST_EVOLVER_SCHEMA, 2, 0);
+	TestEvolverAddConstructors(2);
+
+	giEvolverBefore = 0;
+	giEvolverAfter = 0;
+	cEvolver.Init(&gcObjects, &cFile, TEST_EVOLVER_SCHEMA, 2, 0);
+	TestEvolverRows(&cEvolver, bWrongOrder);
+	if (bWrongOrder)
+	{
+		sLogConfig = gcLogger.SetSilent();
+	}
+	bEvolved = cEvolver.Evolve();
+	if (bWrongOrder)
+	{
+		gcLogger.SetConfig(&sLogConfig);
+		AssertTrue(cEvolver.IsStopped());
+	}
+	else
+	{
+		AssertSize(2, cEvolver.NumInstances("CEvolveNode"));
+		AssertSize(1, cEvolver.NumInstances("CEvolveMergeB"));
+		AssertInt(1, giEvolverBefore);
+		AssertInt(1, giEvolverAfter);
+	}
+	cEvolver.Kill();
+	ObjectsKill(false);
+	cFile.Kill();
+	DataIOKill();
+	TypesKill();
+	MemoryKill();
+	return bEvolved;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A chunk file evolved, then read by version 2's program; and a run that
+// stops leaving the file as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestEvolverFile(void)
+{
+	CFileUtil					cFileUtil;
+	Ptr<CArrayObject>			pTop;
+	Ptr<CEvolveNodeTwo>			pNode1;
+	Ptr<CEvolveHolderTwo>		pHolder;
+	Ptr<CEvolveKeeperTwo>		pKeeper;
+	Ptr<CEvolveCacheUserTwo>	pUser;
+	Ptr<CEvolveMergeATwo>		pMergeA;
+	Ptr<CEvolveAnyHolder>		pAny;
+	Ptr<CEvolveReaderTwo>		pReader;
+	bool						bRefused;
+	char						szDirectory[] = "Output" _FS_ "Evolver" _FS_ "File";
+	char						szFilename[] = "Output" _FS_ "Evolver" _FS_ "File" _FS_ "Evolve.DRG";
+	char						szBefore[] = "Output" _FS_ "Evolver" _FS_ "File" _FS_ "Before.DRG";
+	char						szEvolved[] = "Output" _FS_ "Evolver" _FS_ "File" _FS_ "Evolve.Evolved.DRG";
+
+	//A run that stops: the file is as it was, and nothing is left beside it.
+	TestEvolverWriteOneFile(szDirectory, szFilename);
+	AssertTrue(cFileUtil.Copy(szFilename, szBefore));
+	AssertFalse(TestEvolverEvolveFile(szFilename, true));
+	AssertFile(szBefore, szFilename);
+	AssertFalse(cFileUtil.Exists(szEvolved));
+
+	AssertTrue(TestEvolverEvolveFile(szFilename, false));
+	AssertFalse(cFileUtil.Exists(szEvolved));
+
+	TestEvolverBeginFileSession(2, 2);
+	bRefused = true;
+	pTop = ReadNamedObjectFile(szFilename, "Top", &bRefused);
+	AssertFalse(bRefused);
+	AssertTrue(pTop.IsNotNull());
+	AssertSize(8, pTop->NumElements());
+
+	pNode1 = pTop->Get(0);
+	AssertLong(1000, pNode1->mlValue);
+	AssertInt(7, pNode1->miGained);
+	AssertString("one", pNode1->mszLabel.Text());
+	AssertLong(2000, pNode1->mpNext->mlValue);
+
+	pHolder = pTop->Get(1);
+	AssertInt(3, pHolder->mcPart.miX);
+	AssertInt(4, pHolder->mcPart.miY);
+	AssertInt(7, pHolder->mcPart.miZ);
+	AssertInt(5, pHolder->miH);
+	AssertSize(1, pHolder->macNodes.NumElements());
+	AssertLong(2000, pHolder->macNodes.Get(0)->mlValue);
+
+	pKeeper = pTop->Get(2);
+	AssertInt(21, pKeeper->mpRenamed->mi);
+	AssertString("CEvolveNewName", pKeeper->mpRenamed->ClassName());
+
+	pUser = pTop->Get(3);
+	AssertTrue(pUser->mpCache.IsNull());
+
+	pMergeA = pTop->Get(4);
+	AssertInt(42, pMergeA->miA);
+	AssertInt(41, pMergeA->miFromB);
+	pAny = pTop->Get(5);
+	AssertTrue(pAny->mpAny.IsNotNull());
+	AssertString("CEvolveMergeA", pAny->mpAny->ClassName());
+	AssertString("CEvolveMergeA", pTop->Get(6)->ClassName());
+	pReader = pTop->Get(7);
+	AssertLong(1000, pReader->mlCopied);
+
+	pNode1 = NULL;
+	pHolder = NULL;
+	pKeeper = NULL;
+	pUser = NULL;
+	pMergeA = NULL;
+	pAny = NULL;
+	pReader = NULL;
+	pTop = NULL;
+	TestEvolverEndFileSession();
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestEvolver(void)
@@ -623,6 +882,7 @@ void TestEvolver(void)
 	TestEvolverEvolve();
 	TestEvolverWrongOrder();
 	TestEvolverBlockLeft();
+	TestEvolverFile();
 
 	TestStatistics();
 }

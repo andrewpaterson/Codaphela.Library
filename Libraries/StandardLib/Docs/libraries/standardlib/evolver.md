@@ -107,14 +107,36 @@ object it was merged into ([`CEvolver::GetMergedInto`]) and retires it ([`CEvolv
 merged object's holders at the object it was merged into, then destroys it.  A merge is the run's only, never
 written.
 
+## Files of objects
+
+A chunk file of objects is evolved by the same run as a store.  [`CEvolverFile`] makes the file into a store: the
+file's evolver program makes its object system over it, as its data connection and its sequence, and gives it to
+[`CEvolver::Init(CObjects*, CEvolverFile*, const char*, uint32, uint32)`].
+
+- [`CEvolverFile::Init`] reads the file's schema and every record once.  Each record is held as a store holds one: its
+  class is the schema's number in place of its name, and a froms part follows it that lists no holder, since a file's
+  records list none.
+- The run reads records by index and makes each object only when something reaches it, so the wrong-order stop is a
+  store's.  What it writes is held in memory, and nothing is written to the file during the run.
+- With no holders listed, a pointer to an object the run deleted may be left in a record whose object wasn't loaded
+  then.  So, after the InstanceChange rules, each object is loaded, and each pointer to an index the file no longer
+  holds is pointed at the object it was merged into, or set to NULL.  This runs again after the DatabaseChange rules
+  after, if there are any.
+- [`CEvolverFile::Write`] then writes the evolved file beside the file, each record with its class's name again and the
+  new schema after them, and copies it over the file.  A run that stops leaves the file as it was.
+
+BaseLib has no rename, so the evolved file is copied over the file rather than renamed onto it.  A copy that fails
+part way loses the file, since [`CFileUtil::Copy`] deletes what it was copying to, though the evolved file is left
+beside it.
+
 ## Not done
 
-- Files of objects (chunk files) are not evolved yet: the evolver reads a store.  It is to read a file on demand, by
-  index, and write a new file that then replaces the old.
 - Layered stacks are refused by [`CEvolver::Check`]: each layer is to be evolved, bottom first.
 - No schema has an evolver program yet.  The tests in [`TestStandardLib/TestEvolver.cpp`] are the only users.
 
 Tested in [`TestStandardLib/TestEvolver.cpp`], with the classes of [`TestStandardLib/EvolverTestClasses.h`], each in two
 versions under one name.  The tests cover a store of every kind of change evolved and opened by the new version's
 program, and the checks all listed with the store left as it was.  They also cover a rule run before the rule of the
-class it reads, which stops the run and leaves the store refused, and a rule that leaves a block unread.
+class it reads, which stops the run and leaves the store refused, and a rule that leaves a block unread.  A chunk file
+is evolved and read by the new version's program, a merged object repointed in an array's block among it, and a run
+on the file that stops leaves it byte for byte as it was.

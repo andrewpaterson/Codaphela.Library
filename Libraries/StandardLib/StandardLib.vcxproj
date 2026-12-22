@@ -235,6 +235,7 @@
     <ClInclude Include="ObjectSchema.h" />
     <ClInclude Include="Evolver.h" />
     <ClInclude Include="EvolverFields.h" />
+    <ClInclude Include="EvolverFile.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="ChannelDebugDescriptor.cpp" />
@@ -374,6 +375,7 @@
     <ClCompile Include="ObjectSchema.cpp" />
     <ClCompile Include="Evolver.cpp" />
     <ClCompile Include="EvolverFields.cpp" />
+    <ClCompile Include="EvolverFile.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Docs\libraries\standardlib\index.md" />

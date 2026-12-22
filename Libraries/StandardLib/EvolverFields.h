@@ -107,6 +107,7 @@ public:
 	const char*					GetName(void);
 
 	bool						Contains(const char* szName, const char* szDeclaringClass = NULL);
+	//noinspection UnusedLibraryFunction: library API: a FieldChange rule calls it; TestStandardLib and the schemas' evolver programs aren't in the analysed solutions.
 	CEvolverFields*				GetEmbedded(const char* szName, const char* szDeclaringClass = NULL);
 	CPointer					GetPointer(const char* szName, const char* szDeclaringClass = NULL);
 	bool						GetData(const char* szName, void* pvData, size uiSize, const char* szDeclaringClass = NULL);
@@ -115,6 +116,7 @@ public:
 
 	size						BlockSize(void);
 	uint32						BlockVersion(void);
+	//noinspection UnusedLibraryFunction: library API: a FieldChange rule calls it; TestStandardLib and the schemas' evolver programs aren't in the analysed solutions.
 	CObjectReader*				ReadBlock(void);
 	bool						LoadBlock(CBaseObject* pcObject);
 	void						DropBlock(void);

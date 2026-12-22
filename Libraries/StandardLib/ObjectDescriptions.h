@@ -88,6 +88,7 @@ public:
 	bool	Write(CFileWriter* pcFile);
 	bool	Read(CFileReader* pcFile);
 	bool	Differs(CObjectClassDescription* pcNow, CChars* pszDifference);
+	bool	OwnFieldsDiffer(CObjectClassDescription* pcOld);
 };
 
 
