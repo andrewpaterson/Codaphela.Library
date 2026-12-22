@@ -18,7 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
-#include "BaseLib/FNVHash.h"
+#include "StandardLib/Adler32.h"
 #include "WinRefWindow.h"
 #include "WinRefCanvas.h"
 #include "WinRefClipboard.h"
@@ -282,6 +282,7 @@ void CWinRefWindowFactory::CheckDrawnSource(void* pvSource, Ptr<CImage> pImage, 
 	CInt32Rect			cBounds;
 	uint64				uiChangeStamp;
 	uint64				uiHash;
+	CAdler32			cAdler;
 	const uint8*		puiData;
 	size				uiPixelBytes;
 	int32				y;
@@ -301,19 +302,20 @@ void CWinRefWindowFactory::CheckDrawnSource(void* pvSource, Ptr<CImage> pImage, 
 	uiChangeStamp = pImage->GetChangeStamp();
 	puiData = (const uint8*)pImage->GetConstData();
 	uiPixelBytes = pImage->GetPixelByteStride();
-	uiHash = FNV_HASH64_START;
+	cAdler.Init();
 	if ((uiPixelBytes == 0) || (pImage->GetPixelBitStride() != uiPixelBytes * 8))
 	{
 		//Pixels smaller than a byte, or not whole bytes: hash it all.
-		uiHash = FNVHash64(puiData, pImage->GetByteSize(), uiHash);
+		cAdler.Update(puiData, pImage->GetByteSize());
 	}
 	else if ((cRect.GetWidth() > 0) && (cRect.GetHeight() > 0))
 	{
 		for (y = cRect.GetTop(); y < cRect.GetBottom(); y++)
 		{
-			uiHash = FNVHash64(&puiData[((lsize)y * pImage->GetWidth() + cRect.GetLeft()) * uiPixelBytes], (lsize)cRect.GetWidth() * uiPixelBytes, uiHash);
+			cAdler.Update(&puiData[((lsize)y * pImage->GetWidth() + cRect.GetLeft()) * uiPixelBytes], (lsize)cRect.GetWidth() * uiPixelBytes);
 		}
 	}
+	uiHash = cAdler.Get();
 
 	psDrawn = mcDrawnSources.FindOrAdd(pvSource, &bAdded);
 	if (!bAdded && (psDrawn->pcImage == &pImage) && psDrawn->cRect.Equals(&cRect) && (psDrawn->uiChangeStamp == uiChangeStamp) && (psDrawn->uiHash != uiHash))
