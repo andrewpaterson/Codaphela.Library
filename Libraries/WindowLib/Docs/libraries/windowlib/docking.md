@@ -38,7 +38,7 @@ pManager->LoadLayout("Project.layout.user");
 
 [`CDockManager::AddPane`] takes the pane's default place ([`SDockPlace`]): beside the document well on a side with a
 size ([`SDockPlace::BesideWell`]), in the group of another pane ([`SDockPlace::WithPane`]), in the well
-([`SDockPlace::InWell`]) or hidden.  The turned font, made with [`FT_Clockwise`], writes the left and right auto hide
+([`SDockPlace::InWell`], documents only) or hidden.  The turned font, made with [`FT_Clockwise`], writes the left and right auto hide
 tabs top to bottom ([`CTurnedLabel`]); without one they are upright.
 
 Everything that moves panes goes through the manager, so the panes' menus, title bars, tabs, drags, the layout file
@@ -53,9 +53,8 @@ and the application all do the same things:
 | [`CDockManager::CloseMultiple`] | IntelliJ's Close All, Close Others, Close Unmodified, Close Tabs to the Left and Right. |
 | [`CDockManager::Float`], [`CDockManager::FloatGroup`] | Floats a pane, or a whole group, where it last floated. |
 | [`CDockManager::Dock`] | Docks a pane back where it was. |
-| [`CDockManager::DockAsDocument`] | Puts a tool in the document well as a tab. |
 | [`CDockManager::AutoHide`], [`CDockManager::AutoHideGroup`] | Collapses a pane, or a group, to the edge of the main area nearest its group. |
-| [`CDockManager::DockPaneAt`] | Docks at a target ([`SDockTarget`]): an area's edge, beside or into a group, beside or into the well. |
+| [`CDockManager::DockPaneAt`] | Docks at a target ([`SDockTarget`]): an area's edge, beside or into a group, beside or into the well.  A tool at a target in the well is refused and stays where it was. |
 | [`CDockManager::SetLocked`], [`CDockManager::SetGroupLocked`] | Locks a pane, or a group's panes, in their places: pulls and double clicks don't undock them ([Locking](#locking)). |
 | [`CDockManager::SaveLayout`], [`CDockManager::LoadLayout`] | Writes and reads the layout file. |
 | [`CDockManager::ResetLayout`] | Every pane back to its default place; floating windows close. |
@@ -118,9 +117,9 @@ and four buttons: the padlock ([Locking](#locking)), the window position menu's 
 close cross (hide).  The title is shortened with an ellipsis rather than drawn over the buttons in a narrow group.  A
 document group has its padlock at its tab bar's right instead.
 
-The window position menu ([`EDockMenuItem`]) has Float, Dock, Dock as Tabbed Document, Auto Hide and Hide for a tool;
-Float, Dock, Close and the Close Multiple sub menu for a document.  The same menu is every tab's context menu.  A group
-has one menu for its documents' tabs and one for its tools' (a document group can hold tools); the pane it acts on is
+The window position menu ([`EDockMenuItem`]) has Float, Dock, Auto Hide and Hide for a tool; Float, Dock, Close and
+the Close Multiple sub menu for a document.  The same menu is every tab's context menu.  A group has one menu for its
+documents' tabs and one for its tools' (a floating document group can hold tools); the pane it acts on is
 the menu's opener ([`CMenuContainer::GetOpener`]), valid only while the menu opens, so the menu holds no tab alive.
 Items are told apart by tag, not text.  [`CDockManagerListener::DocumentMenuCreated`] lets the application add its own items
 to the documents' menu.
@@ -151,8 +150,10 @@ group.  The window follows the pointer, held where it was grabbed, and the windo
 - a translucent preview ([`TC_DockPreview`]) of where the guide under the pointer would put what is dragged, at the
   size it would have.
 
-A document can only go into the document well, or float: over tool groups its compass has no targets.  A tool can go
-anywhere.  Dropping on a guide docks there; dropping anywhere else leaves the window floating where it is.  Holding
+A document can only go into the document well, or float: over tool groups its compass has no targets.  A tool never
+goes into the well, as in IntelliJ: over the well, or a group in it, its only guides dock it beside the whole well
+([`CDockGuides::AddCompassFor`]).  A tool in the well would take the well's space once its last document closed, and
+the next document opened would join it.  Anywhere else a tool can go.  Dropping on a guide docks there; dropping anywhere else leaves the window floating where it is.  Holding
 Control keeps the guides away, to float over a dock area without docking.  Escape puts a torn off pane back where it
 was.  Double clicking a docked group's title bar or a document tab floats it; double clicking a floating window's title
 docks it back where it was last docked ([`CDockManager::DockFloating`]).
@@ -180,8 +181,7 @@ While a pane is docked and locked:
 - pulling its tab doesn't float it, nor does double clicking the tab;
 - pulling or double clicking its group's title bar doesn't float the group, if any of the group's panes is locked.
 
-What is chosen on purpose still moves a locked pane: the window position menu's Float, Dock as Tabbed Document and
-Auto Hide, the pin, and the manager's calls.  Closing a document or hiding a tool isn't stopped either.  A locked pane
+What is chosen on purpose still moves a locked pane: the window position menu's Float and Auto Hide, the pin, and the manager's calls.  Closing a document or hiding a tool isn't stopped either.  A locked pane
 keeps its lock wherever it goes; floating or auto hidden it can be moved as any other, and docked again it is held
 again.
 
@@ -295,7 +295,9 @@ attributes, for an application that keeps its own.
 Panes are named by ID.  Reading one that isn't added asks the listener to make it (the IDE opens the file for
 `Document:<path>`), so documents are in the layout file and reopened by the application, as Visual Studio reopens a
 solution's files.  If the listener doesn't, the pane is dropped and the layout around it closes up.  Panes added
-but not in the file go to their default places.
+but not in the file go to their default places.  A tool the file puts in the well, from a layout saved when tools
+could dock there, is left out of it and goes back where it remembers being around it, or to its default place
+([`CDockLayoutReader::ReadGroupPanes`]).
 
 A file that doesn't read, or is of a later version than the reader knows, changes nothing, and the reader returns
 false.  The main window's rectangle is applied whether the layout is read before the window is shown or after (a

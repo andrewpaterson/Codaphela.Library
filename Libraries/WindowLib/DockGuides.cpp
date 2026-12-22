@@ -267,10 +267,11 @@ void CDockGuides::AddEdgeMarkers(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The compass over pcNode.  Over the empty well its centre takes
-// documents and tools alike, and tools can dock beside it.  Over a group
-// in the well a second ring docks tools beside the whole well.  Over any
-// other group documents only go with documents.
+// The compass over pcNode.  Tools never go into the well, as in
+// IntelliJ: over the empty well its centre takes documents, and tools
+// dock beside it; over a group in the well documents go into it or
+// beside it, and tools beside the whole well.  Over any other group
+// documents only go with documents.
 //
 //////////////////////////////////////////////////////////////////////////
 void CDockGuides::AddCompassFor(CDockNode* pcNode, bool bInWell, bool bDocuments)
@@ -280,15 +281,18 @@ void CDockGuides::AddCompassFor(CDockNode* pcNode, bool bInWell, bool bDocuments
 	pcNode->GetActualBounds(&cBounds);
 	if (pcNode->IsDocumentWell())
 	{
-		AddCompass(&cBounds, DTK_WellOuter, DTK_WellCentre, pcNode, !bDocuments, true, 1, true);
+		AddCompass(&cBounds, DTK_WellOuter, DTK_WellCentre, pcNode, !bDocuments, bDocuments, 1, true);
 		return;
 	}
 	if (bInWell)
 	{
-		AddCompass(&cBounds, DTK_Group, DTK_Group, pcNode, true, true, 1, false);
-		if (!bDocuments)
+		if (bDocuments)
 		{
-			AddCompass(&cBounds, DTK_WellOuter, DTK_WellOuter, &mpManager->GetWell(), true, false, 2, true);
+			AddCompass(&cBounds, DTK_Group, DTK_Group, pcNode, true, true, 1, false);
+		}
+		else
+		{
+			AddCompass(&cBounds, DTK_WellOuter, DTK_WellOuter, &mpManager->GetWell(), true, false, 1, true);
 		}
 	}
 	else if (!bDocuments || pcNode->AsGroup()->IsDocumentGroup())

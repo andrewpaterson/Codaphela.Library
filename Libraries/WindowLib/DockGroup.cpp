@@ -28,7 +28,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "DockGroup.h"
 
 
-static const char* gaszDockMenuItems[DMI_NumItems] = { "Float", "Dock", "Dock as Tabbed Document", "Auto Hide", "Hide", "Close", "Close Multiple", "Close All", "Close Others", "Close Unmodified", "Close to the Left", "Close to the Right" };
+static const char* gaszDockMenuItems[DMI_NumItems] = { "Float", "Dock", "Auto Hide", "Hide", "Close", "Close Multiple", "Close All", "Close Others", "Close Unmodified", "Close to the Left", "Close to the Right" };
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -514,7 +514,6 @@ void CDockGroup::FillMenu(Ptr<CMenuContainer> pMenu, bool bDocuments)
 	}
 	else
 	{
-		AddMenuItem(pMenu, DMI_DockAsDocument);
 		AddMenuItem(pMenu, DMI_AutoHide);
 		AddMenuItem(pMenu, DMI_Hide);
 	}

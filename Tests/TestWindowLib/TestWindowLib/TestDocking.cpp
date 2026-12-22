@@ -625,10 +625,6 @@ void TestDockingHideFloatAutoHide(void)
 		AssertInt(120, cBounds.GetHeight());
 		AssertInt(600 - 120, cBounds.GetTop());
 
-		//Dock as Tabbed Document puts a tool in the well.
-		sTest.pManager->DockAsDocument(sTest.pExplorer);
-		AssertTrue(sTest.pExplorer->GetGroup() == sTest.pFirstDoc->GetGroup());
-
 		//A document closes only if the listener lets it.
 		strcpy(sTest.cListener.mszKeep, "Doc:First.cpp");
 		AssertFalse(sTest.pManager->Close(sTest.pFirstDoc));
@@ -1109,6 +1105,115 @@ void TestDockingDrag(void)
 		pArea = NULL;
 		pFloating = NULL;
 		pDocParent = NULL;
+		sTest.Kill();
+	}
+
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Tools never go into the document well, as in IntelliJ: dragged over a
+// document group the only guides there dock beside the whole well,
+// docking one at a target in the well is refused and leaves it where it
+// was, and a layout saved with a tool among the documents reads with the
+// tool back in its default place.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDockingToolsNotInWell(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+	CFileUtil					cFileUtil;
+
+	cFileUtil.MakeDir("Output" _FS_ "Docking");
+	{
+		SDockTest					sTest;
+		Ptr<CDockGroup>				pDocGroup;
+		Ptr<CDockGroup>				pExplorerGroup;
+		Ptr<CDockArea>				pArea;
+		CInt32Rect					cBounds;
+		SInt32Vec2					sStart;
+		SDockTarget					sTarget;
+		CTextFile					cFile;
+
+		pNativeFactory = SDockTest::NewFactory();
+		sTest.Init(&pNativeFactory);
+		pArea = sTest.pManager->GetArea();
+		sTest.pManager->Show(sTest.pFirstDoc);
+		sTest.pWindow->Layout();
+		pDocGroup = sTest.pFirstDoc->GetGroup();
+		pExplorerGroup = sTest.pExplorer->GetGroup();
+
+		//Explorer's title bar pulled over the document group: no compass of the group's own, only the arrows beside
+		//the whole well, and let go on the group's tabs it stays floating.
+		pExplorerGroup->GetTitleBar()->GetActualBounds(&cBounds);
+		sStart.Init(cBounds.GetLeft() + 20, cBounds.GetTop() + 5);
+		DockPress(sTest.pWindow, sStart.x, sStart.y);
+		DockMove(sTest.pWindow, sStart.x + 10, sStart.y + 10);
+		AssertTrue(sTest.pManager->IsDragging());
+		pDocGroup->GetActualBounds(&cBounds);
+		DockMove(sTest.pWindow, cBounds.GetLeft() + cBounds.GetWidth() / 2, cBounds.GetTop() + cBounds.GetHeight() / 2);
+		AssertTrue(GuideCentre(pArea, DTK_Group, DS_Centre, &pDocGroup, false).x < 0);
+		AssertTrue(GuideCentre(pArea, DTK_Group, DS_Right, &pDocGroup, false).x < 0);
+		AssertTrue(GuideCentre(pArea, DTK_WellOuter, DS_Left, &sTest.pManager->GetWell(), true).x >= 0);
+		AssertTrue(GuideCentre(pArea, DTK_WellCentre, DS_Centre, &sTest.pManager->GetWell(), false).x < 0);
+		pDocGroup->GetTab(sTest.pFirstDoc)->GetActualBounds(&cBounds);
+		DockMove(sTest.pWindow, cBounds.GetLeft() + 5, cBounds.GetTop() + 5);
+		DockRelease(sTest.pWindow);
+		AssertInt(DPS_Floating, sTest.pExplorer->GetState());
+		AssertSize(2, pDocGroup->NumPanes());
+		sTest.pManager->Dock(sTest.pExplorer);
+		sTest.pWindow->Layout();
+		AssertInt(DPS_Docked, sTest.pExplorer->GetState());
+		AssertFalse(sTest.pManager->IsInWell(sTest.pExplorer->GetGroup()));
+
+		//Docked at the document group's centre or the well's: refused, and Explorer is where it was.
+		pExplorerGroup = sTest.pExplorer->GetGroup();
+		sTarget.Init();
+		sTarget.eKind = DTK_Group;
+		sTarget.eSide = DS_Centre;
+		sTarget.pcArea = &pArea;
+		sTarget.pcNode = &pDocGroup;
+		AssertFalse(sTest.pManager->DockPaneAt(sTest.pExplorer, &sTarget));
+		sTarget.eSide = DS_Right;
+		AssertFalse(sTest.pManager->DockPaneAt(sTest.pExplorer, &sTarget));
+		sTarget.eKind = DTK_WellCentre;
+		sTarget.pcNode = &sTest.pManager->GetWell();
+		AssertFalse(sTest.pManager->DockPaneAt(sTest.pExplorer, &sTarget));
+		AssertTrue(sTest.pExplorer->GetGroup() == pExplorerGroup);
+		AssertInt(DPS_Docked, sTest.pExplorer->GetState());
+
+		//A layout saved with Explorer among the documents, remembering the well: Explorer goes back to its default
+		//place, left of the well, and First.cpp stays in the well.
+		cFile.Init();
+		cFile.mcText.Append("<DockLayout Version=\"1\" NextGroup=\"10\">\n");
+		cFile.mcText.Append("  <MainWindow X=\"0\" Y=\"0\" Width=\"800\" Height=\"600\">\n");
+		cFile.mcText.Append("    <DocumentWell>\n");
+		cFile.mcText.Append("      <Group ID=\"3\" Kind=\"Document\" Selected=\"Doc:First.cpp\"><Pane ID=\"Explorer\"/><Pane ID=\"Doc:First.cpp\"/></Group>\n");
+		cFile.mcText.Append("    </DocumentWell>\n");
+		cFile.mcText.Append("  </MainWindow>\n");
+		cFile.mcText.Append("  <Panes>\n");
+		cFile.mcText.Append("    <Pane ID=\"Explorer\" State=\"Docked\" RestoreGroup=\"3\" RestoreIndex=\"0\" RestoreNeighbour=\"Doc:First.cpp\" RestoreSide=\"Centre\" RestoreInWell=\"true\"/>\n");
+		cFile.mcText.Append("  </Panes>\n");
+		cFile.mcText.Append("</DockLayout>\n");
+		AssertTrue(cFile.Write("Output" _FS_ "Docking" _FS_ "ToolInWell.xml"));
+		cFile.Kill();
+		AssertTrue(sTest.pManager->LoadLayout("Output" _FS_ "Docking" _FS_ "ToolInWell.xml"));
+		sTest.pWindow->Layout();
+		AssertInt(DPS_Docked, sTest.pExplorer->GetState());
+		AssertFalse(sTest.pManager->IsInWell(sTest.pExplorer->GetGroup()));
+		AssertFalse(sTest.pExplorer->GetGroup()->IsDocumentGroup());
+		AssertTrue(sTest.pManager->IsInWell(sTest.pFirstDoc->GetGroup()));
+		AssertSize(MAX_SIZE, sTest.pFirstDoc->GetGroup()->IndexOfPane(sTest.pExplorer));
+		sTest.pExplorer->GetGroup()->GetActualBounds(&cBounds);
+		AssertInt(0, cBounds.GetLeft());
+
+		pDocGroup = NULL;
+		pExplorerGroup = NULL;
+		pArea = NULL;
 		sTest.Kill();
 	}
 
@@ -2801,8 +2906,8 @@ void TestDockingLocked(void)
 		AssertTrue(sTest.pErrors->IsLocked());
 		sTest.pManager->SetLocked(sTest.pErrors, false);
 
-		//A document group's padlock, at its tab bar's right, locks its documents: their tabs don't pull off.  A tool
-		//docked among them is locked with them.  Unlocked, a document's tab pulls off again.
+		//A document group's padlock, at its tab bar's right, locks its documents: their tabs don't pull off.  Unlocked,
+		//a document's tab pulls off again.
 		pDocGroup = sTest.pFirstDoc->GetGroup();
 		AssertTrue(pDocGroup->GetTabs()->GetBarEnd().IsNotNull());
 		pDocGroup->GetTabs()->GetBarEnd()->GetActualBounds(&cBounds);
@@ -2818,15 +2923,10 @@ void TestDockingLocked(void)
 		AssertFalse(sTest.pManager->IsDragging());
 		DockRelease(sTest.pWindow);
 		AssertTrue(sTest.pFirstDoc->GetGroup() == pDocGroup);
-		sTest.pManager->DockAsDocument(sTest.pProperties);
-		sTest.pWindow->Layout();
-		AssertTrue(sTest.pProperties->GetGroup() == pDocGroup);
-		AssertTrue(sTest.pProperties->IsLocked());
 		pDocGroup->GetTabs()->GetBarEnd()->GetActualBounds(&cBounds);
 		sButton.Init(cBounds.GetLeft() + cBounds.GetWidth() / 2, cBounds.GetTop() + cBounds.GetHeight() / 2);
 		DockClick(sTest.pWindow, sButton.x, sButton.y);
 		AssertFalse(sTest.pFirstDoc->IsLocked());
-		AssertFalse(sTest.pProperties->IsLocked());
 		pDocGroup->GetTab(sTest.pFirstDoc)->GetActualBounds(&cBounds);
 		sStart.Init(cBounds.GetLeft() + cBounds.GetWidth() / 2, cBounds.GetTop() + cBounds.GetHeight() / 2);
 		DockPress(sTest.pWindow, sStart.x, sStart.y);
@@ -2837,7 +2937,6 @@ void TestDockingLocked(void)
 		DockRelease(sTest.pWindow);
 		AssertInt(DPS_Floating, sTest.pFirstDoc->GetState());
 		sTest.pManager->Dock(sTest.pFirstDoc);
-		sTest.pManager->Dock(sTest.pProperties);
 		sTest.pWindow->Layout();
 
 		//The locks are in the layout file and read back.
@@ -3040,6 +3139,7 @@ void TestDocking(void)
 	TestDockingPaneVisible();
 	TestDockingHiddenGroupShownApart();
 	TestDockingDrag();
+	TestDockingToolsNotInWell();
 	TestDockingDragSmall();
 	TestDockingDragOnHeader();
 	TestDockingNarrowToolTabs();

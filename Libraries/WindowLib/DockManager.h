@@ -143,7 +143,6 @@ public:
 	void						Float(Ptr<CDockPane> pPane, CInt32Rect* pcScreenRectangle = NULL);
 	void						FloatGroup(Ptr<CDockGroup> pGroup, CInt32Rect* pcScreenRectangle = NULL);
 	void						Dock(Ptr<CDockPane> pPane);
-	void						DockAsDocument(Ptr<CDockPane> pPane);
 	void						AutoHide(Ptr<CDockPane> pPane);
 	void						AutoHideGroup(Ptr<CDockGroup> pGroup);
 	void						ToggleFloat(Ptr<CDockPane> pPane);
@@ -174,6 +173,7 @@ public:
 	void						PlaceInGroup(Ptr<CDockGroup> pGroup, Ptr<CDockPane> pPane, size uiIndex = MAX_SIZE);
 	void						AddToWell(Ptr<CDockPane> pPane, Ptr<CDockGroup> pGroup = NULL);
 	bool						IsInWell(Ptr<CDockNode> pNode);
+	bool						CanHold(Ptr<CDockGroup> pGroup, Ptr<CDockPane> pPane);
 
 	//Called by the groups, title bars and tabs as the user acts on them.
 	void						PaneSelected(Ptr<CDockPane> pPane);

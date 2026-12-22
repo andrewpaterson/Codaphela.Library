@@ -47,7 +47,6 @@ public:
 	void						Float(Ptr<CDockPane> pPane, CInt32Rect* pcScreenRectangle = NULL);
 	void						FloatGroup(Ptr<CDockGroup> pGroup, CInt32Rect* pcScreenRectangle = NULL);
 	void						Dock(Ptr<CDockPane> pPane);
-	void						DockAsDocument(Ptr<CDockPane> pPane);
 	void						AutoHide(Ptr<CDockPane> pPane);
 	void						AutoHideHidden(Ptr<CDockPane> pPane);
 	void						AutoHideGroup(Ptr<CDockGroup> pGroup);

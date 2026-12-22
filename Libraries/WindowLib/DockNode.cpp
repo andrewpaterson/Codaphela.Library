@@ -102,6 +102,26 @@ bool CDockNode::HasDocuments(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// True if any pane in it is a tool: it can't go into the document well.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDockNode::HasTools(void)
+{
+	size	i;
+
+	for (i = 0; i < CountPanes(); i++)
+	{
+		if (!GetTreePane(i)->IsDocument())
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Every pane in the node takes the state, docked in the main area or
 // floating.
 //

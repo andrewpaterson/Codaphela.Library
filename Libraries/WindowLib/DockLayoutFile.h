@@ -94,7 +94,7 @@ protected:
 	Ptr<CDockNode>	ReadNode(CMarkupTag* pcTag, Ptr<CWindow> pWindow, bool bInWell);
 	Ptr<CDockNode>	ReadSplit(CMarkupTag* pcTag, Ptr<CWindow> pWindow, bool bInWell);
 	Ptr<CDockNode>	ReadGroup(CMarkupTag* pcTag, Ptr<CWindow> pWindow, bool bInWell);
-	Ptr<CDockPane>	ReadGroupPanes(CMarkupTag* pcTag, Ptr<CDockGroup> pGroup, Ptr<CWindow> pWindow);
+	Ptr<CDockPane>	ReadGroupPanes(CMarkupTag* pcTag, Ptr<CDockGroup> pGroup, Ptr<CWindow> pWindow, bool bInWell);
 	Ptr<CDockNode>	ReadWell(CMarkupTag* pcTag);
 	Ptr<CDockPane>	ReadPane(CMarkupTag* pcTag);
 	void			ReadRestore(CMarkupTag* pcTag, Ptr<CDockPane> pPane);

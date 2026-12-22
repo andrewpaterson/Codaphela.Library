@@ -316,7 +316,7 @@ void CDockRestorer::RestoreFrom(Ptr<CDockPane> pPane, Ptr<CDockPane> pFrom, int 
 
 	psFrom = pFrom->GetRestore();
 	pGroup = mpcManager->FindGroup(psFrom->iGroup);
-	if (pGroup.IsNotNull() && pGroup->IsWithin(mpcState->GetArea()) && (pGroup->IsDocumentGroup() || !pPane->IsDocument()))
+	if (pGroup.IsNotNull() && pGroup->IsWithin(mpcState->GetArea()) && mpcManager->CanHold(pGroup, pPane))
 	{
 		mpcManager->PlaceInGroup(pGroup, pPane, (size)pPane->GetRestore()->iIndex);
 		return;
@@ -347,7 +347,7 @@ void CDockRestorer::RestoreFrom(Ptr<CDockPane> pPane, Ptr<CDockPane> pFrom, int 
 		RestoreFrom(pPane, pNeighbour, iDepth + 1);
 		return;
 	}
-	if (psFrom->bInWell || pPane->IsDocument())
+	if (pPane->IsDocument())
 	{
 		mpcManager->AddToWell(pPane);
 		return;
@@ -362,7 +362,9 @@ void CDockRestorer::RestoreFrom(Ptr<CDockPane> pPane, Ptr<CDockPane> pFrom, int 
 //////////////////////////////////////////////////////////////////////////
 //
 // pPane goes with or beside its docked neighbour, as psFrom says.
-// Returns false if it can't: a document doesn't go into a tool group.
+// Returns false if it can't: a document doesn't go into a tool group, and
+// a tool doesn't go into the document well (beside a document there, it
+// goes beside the whole well).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CDockRestorer::RestoreByNeighbour(Ptr<CDockPane> pPane, Ptr<CDockPane> pNeighbour, SDockRestore* psFrom)
@@ -372,10 +374,17 @@ bool CDockRestorer::RestoreByNeighbour(Ptr<CDockPane> pPane, Ptr<CDockPane> pNei
 	pNeighbourGroup = pNeighbour->GetGroup();
 	if ((psFrom->eSide != DS_Centre) && (psFrom->eSide != DS_None))
 	{
-		DockBeside(pPane, pNeighbourGroup, psFrom);
+		if (!pPane->IsDocument() && mpcManager->IsInWell(pNeighbourGroup))
+		{
+			DockBeside(pPane, mpcState->GetWell(), psFrom);
+		}
+		else
+		{
+			DockBeside(pPane, pNeighbourGroup, psFrom);
+		}
 		return true;
 	}
-	if (pNeighbourGroup->IsDocumentGroup() || !pPane->IsDocument())
+	if (mpcManager->CanHold(pNeighbourGroup, pPane))
 	{
 		mpcManager->PlaceInGroup(pNeighbourGroup, pPane, (size)pPane->GetRestore()->iIndex);
 		return true;
@@ -419,7 +428,7 @@ void CDockRestorer::DockDefault(Ptr<CDockPane> pPane, int32 iGroup)
 	{
 	case DPL_WithPane:
 		pWith = mpcManager->GetPane(pPane->GetDefaultPane());
-		if (pWith.IsNotNull() && (pWith != pPane) && (pWith->GetState() == DPS_Docked) && (pWith->GetGroup()->IsDocumentGroup() || !pPane->IsDocument()))
+		if (pWith.IsNotNull() && (pWith != pPane) && (pWith->GetState() == DPS_Docked) && mpcManager->CanHold(pWith->GetGroup(), pPane))
 		{
 			mpcManager->PlaceInGroup(pWith->GetGroup(), pPane);
 			return;
@@ -434,8 +443,12 @@ void CDockRestorer::DockDefault(Ptr<CDockPane> pPane, int32 iGroup)
 		}
 		break;
 	case DPL_InWell:
-		mpcManager->AddToWell(pPane);
-		return;
+		if (pPane->IsDocument())
+		{
+			mpcManager->AddToWell(pPane);
+			return;
+		}
+		break;
 	case DPL_Hidden:
 		pPane->SetState(DPS_Hidden);
 		return;

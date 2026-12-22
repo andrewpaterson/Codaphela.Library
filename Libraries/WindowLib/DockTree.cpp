@@ -154,7 +154,7 @@ bool CDockTree::DockAtAreaEdge(Ptr<CDockNode> pNode, Ptr<CDockArea> pArea, EDock
 //
 // Into the group (the centre) or beside it.  Beside a group in the well
 // it goes as a document group of its own; documents only go beside
-// document groups.
+// document groups, and tools never into the well.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CDockTree::DockAtGroup(Ptr<CDockNode> pNode, Ptr<CDockGroup> pGroup, EDockSide eSide, int32 iSize)
@@ -162,6 +162,10 @@ bool CDockTree::DockAtGroup(Ptr<CDockNode> pNode, Ptr<CDockGroup> pGroup, EDockS
 	bool	bInWell;
 
 	bInWell = mpcManager->IsInWell(pGroup);
+	if (bInWell && pNode->HasTools())
+	{
+		return false;
+	}
 	if (eSide == DS_Centre)
 	{
 		MovePanesInto(pNode, pGroup);
@@ -204,12 +208,17 @@ bool CDockTree::DockBesideWell(Ptr<CDockNode> pNode, EDockSide eSide, int32 iSiz
 //////////////////////////////////////////////////////////////////////////
 //
 // Into the document well: its root if it is empty, else its first group.
+// Documents only.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CDockTree::DockInWell(Ptr<CDockNode> pNode)
 {
 	Ptr<CDockGroup>	pGroup;
 
+	if (pNode->HasTools())
+	{
+		return false;
+	}
 	if (mpcState->GetWell()->GetRoot().IsNull())
 	{
 		pGroup = GatherInto(pNode, true);

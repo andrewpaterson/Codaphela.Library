@@ -124,6 +124,7 @@ public:
 			bool				IsGroup(void);
 			bool				IsDocumentWell(void);
 			bool				HasDocuments(void);
+			bool				HasTools(void);
 			void				SetPaneStates(EDockPaneState eState);
 			void				SetPaneFloatRectangles(CInt32Rect* pcRectangle);
 };

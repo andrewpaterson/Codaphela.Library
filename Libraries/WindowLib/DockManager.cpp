@@ -612,18 +612,6 @@ void CDockManager::Dock(Ptr<CDockPane> pPane)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A tool goes into the document well as a tab, as Visual Studio's Dock as
-// Tabbed Document puts it.
-//
-//////////////////////////////////////////////////////////////////////////
-void CDockManager::DockAsDocument(Ptr<CDockPane> pPane)
-{
-	mpState->GetMover()->DockAsDocument(pPane);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A docked tool goes to a tab on the main window's edge nearest it.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -796,9 +784,6 @@ void CDockManager::MenuChosen(Ptr<CDockPane> pPane, EDockMenuItem eItem)
 		break;
 	case DMI_Dock:
 		Dock(pPane);
-		break;
-	case DMI_DockAsDocument:
-		DockAsDocument(pPane);
 		break;
 	case DMI_AutoHide:
 		AutoHide(pPane);
@@ -1051,6 +1036,23 @@ bool CDockManager::IsInWell(Ptr<CDockNode> pNode)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The pane can be a tab of the group: a document only of a document
+// group, and a tool of any group but one in the document well (tools
+// only dock around the well, as in IntelliJ).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDockManager::CanHold(Ptr<CDockGroup> pGroup, Ptr<CDockPane> pPane)
+{
+	if (pPane->IsDocument())
+	{
+		return pGroup->IsDocumentGroup();
+	}
+	return !IsInWell(pGroup);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The pane is docked at the target as a group of its own, or as a tab in
 // the target's group.
 //
@@ -1060,6 +1062,11 @@ bool CDockManager::DockPaneAt(Ptr<CDockPane> pPane, SDockTarget* psTarget)
 	Ptr<CDockGroup>	pGroup;
 
 	if (pPane.IsNull() || !psTarget->IsValid())
+	{
+		return false;
+	}
+	//A tool doesn't go into the well: refused before it is taken out, so it stays where it is.
+	if (!pPane->IsDocument() && ((psTarget->eKind == DTK_WellCentre) || ((psTarget->eKind == DTK_Group) && IsInWell(Ptr<CDockNode>(psTarget->pcNode)))))
 	{
 		return false;
 	}

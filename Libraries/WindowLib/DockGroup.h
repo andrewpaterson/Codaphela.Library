@@ -36,7 +36,6 @@ enum EDockMenuItem
 {
 	DMI_Float,
 	DMI_Dock,
-	DMI_DockAsDocument,
 	DMI_AutoHide,
 	DMI_Hide,
 	DMI_Close,

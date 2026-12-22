@@ -940,7 +940,7 @@ Ptr<CDockNode> CDockLayoutReader::ReadGroup(CMarkupTag* pcTag, Ptr<CWindow> pWin
 	{
 		pGroup->MoveToWindow(pWindow);
 	}
-	pSelected = ReadGroupPanes(pcTag, pGroup, pWindow);
+	pSelected = ReadGroupPanes(pcTag, pGroup, pWindow, bInWell);
 	if (pGroup->NumPanes() == 0)
 	{
 		return NULL;
@@ -960,10 +960,13 @@ Ptr<CDockNode> CDockLayoutReader::ReadGroup(CMarkupTag* pcTag, Ptr<CWindow> pWin
 //////////////////////////////////////////////////////////////////////////
 //
 // The group's <Pane>s that aren't placed yet go into it, in pWindow.
-// Returns the one the group says is selected, if it is among them.
+// Returns the one the group says is selected, if it is among them.  In
+// the well (bInWell) tools are left out: a layout saved when they could
+// dock there has them go back where they were around it, or to their
+// default places (PlaceTheRest).
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CDockPane> CDockLayoutReader::ReadGroupPanes(CMarkupTag* pcTag, Ptr<CDockGroup> pGroup, Ptr<CWindow> pWindow)
+Ptr<CDockPane> CDockLayoutReader::ReadGroupPanes(CMarkupTag* pcTag, Ptr<CDockGroup> pGroup, Ptr<CWindow> pWindow, bool bInWell)
 {
 	STagIterator	sIter;
 	CMarkupTag*		pcChild;
@@ -976,7 +979,7 @@ Ptr<CDockPane> CDockLayoutReader::ReadGroupPanes(CMarkupTag* pcTag, Ptr<CDockGro
 	while (pcChild)
 	{
 		pPane = ReadPane(pcChild);
-		if (pPane.IsNotNull() && pPane->GetGroup().IsNull() && (pPane->GetState() != DPS_AutoHidden))
+		if (pPane.IsNotNull() && pPane->GetGroup().IsNull() && (pPane->GetState() != DPS_AutoHidden) && (pPane->IsDocument() || !bInWell))
 		{
 			if (pPane->GetContent()->GetWindow() != pWindow)
 			{
