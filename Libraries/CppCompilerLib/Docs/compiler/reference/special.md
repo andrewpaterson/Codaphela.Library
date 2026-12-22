@@ -131,6 +131,7 @@ the array's size in time each time an object is made.
 
 <!-- tests SpecialTemporaryLifetime TemporariesDestroyed TemporariesReverseOrder
 ConditionalTemporaryOrder SpecialTemporaryBoundToReference ReferenceBoundToTemporary
+SpecialTemporaryOfReferenceCall
 ReferenceMemberAndGlobal ReferenceTemporaryScopes GlobalReferenceTemporaries -->
 
 A temporary object of a class is made when a reference is bound to a prvalue, a prvalue is
@@ -184,9 +185,11 @@ isn't kept: the compiler does both.  It differs in the others:
 - An aggregate's reference member doesn't keep a class temporary bound to it
   ([Declarators](declarators.md#aggregates)).
 
-A local reference bound through a returned reference to a temporary that has a destructor,
-`const T& r = Pass(T(5));` with `const T& Pass(const T&)`, or `const S& r = S(1).Self();`, is
-refused as not supported, where C++14 takes it and leaves the reference dangling.
+A local reference given what a call returns by reference, `const T& r = Pass(T(5));` with
+`const T& Pass(const T&)`, or `const S& r = Maker().Get();`, is bound to no temporary of its
+initialiser: each one made for the call is destroyed at the initialiser's end, as any
+full-expression's are, and where the function returned its own argument the reference dangles, as
+C++14 has it `#!case SpecialTemporaryOfReferenceCall`.
 
 ## Conversions
 
@@ -764,8 +767,6 @@ The compiler differs from C++14 in this clause in these places, each said in its
     ([Classes](classes.md#members-with-constructors)).
 - It refuses what C++14 takes:
   - a conversion function to its own class ([conversion functions](#conversion-functions));
-  - a local reference bound through a returned reference to a temporary with a destructor
-    ([temporary objects](#temporary-objects));
   - assigning an object with a `const` member of a class, even one whose class can assign a
     `const` object ([which the compiler declares](#which-the-compiler-declares)).
 - It gives other results:
@@ -786,5 +787,3 @@ The compiler differs from C++14 in this clause in these places, each said in its
   that needs one is refused.
 - `using T::T;` in a class template whose base is its parameter `T`: making an object with it is
   refused ("These initialisers do not match the class").
-- A local reference bound through a function's returned reference while the full expression made a
-  temporary with a destructor ([temporary objects](#temporary-objects)).

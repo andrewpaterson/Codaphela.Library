@@ -3041,6 +3041,11 @@ SCPP65Type* CCPP65TypeChecker::PlaceType(CCPPSyntax* pcExpression)
 			}
 			//S::m with no object, in an operand that isn't evaluated: nothing is read.  [expr.prim.general] 13
 			psType = mpcContext->IsUnevaluated() ? QualifiedFieldType(pcExpression) : NULL;
+			if (!psType && mpcContext->IsUnevaluated())
+			{
+				psType = DeclaredParameterType(pcId);
+				psType = psType ? psType->WithoutReference() : NULL;
+			}
 			pcName = ((CCPPSyntaxIdExpression*)pcExpression)->mpcName;
 			if (!psType && pcName->IsQualifiedByClass() && pcName->GetQualifier()->mbTemplateArguments && !mpcUnit->GetNames()->GetComponentClass(pcName->GetQualifier(), NULL, pcExpression))
 			{
@@ -7137,6 +7142,44 @@ bool CCPP65TypeChecker::IsNullPointerConstant(CCPPSyntax* pcExpression)
 	}
 	return pcToken->IsNumber() && !pcToken->IsUserLiteral() && (((CCTNumber*)pcToken)->meType != CTNT_Float) && (((CCTNumber*)pcToken)->meType != CTNT_Double) &&
 		   (((CCTNumber*)pcToken)->meType != CTNT_LongDouble) && mpcUnit->GetFolder()->Constant(pcExpression, &lliValue) && (lliValue == 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type of a function's parameter that a name names where the function
+// has no variables yet, as its declaration is still being read: a later
+// parameter's type (int F(T t, decltype(t.m)* = 0)).  It is in scope from
+// its declarator on, and is named only where nothing is read; its type is
+// its variable's (CCPPUnit::ParameterVariableType), a reference still one,
+// worked out with the template arguments there are now.  NULL if the name
+// isn't that.
+// [basic.scope.pdecl] 1, [basic.scope.proto] 1
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPP65TypeChecker::DeclaredParameterType(CCPPSyntaxIdExpression* pcId)
+{
+	CCPPSyntaxParameter*	pcParameter;
+	CCPPSymbol*				pcSymbol;
+	SCPP65Type*				psType;
+
+	pcSymbol = pcId->mpcName->mpcSymbol;
+	if (!pcSymbol || !pcSymbol->mpcDeclaration || (pcSymbol->mpcDeclaration->GetKind() != CPPS_Parameter) || pcId->mpcName->IsQualifiedByClass())
+	{
+		return NULL;
+	}
+	pcParameter = (CCPPSyntaxParameter*)pcSymbol->mpcDeclaration;
+	if (!pcParameter->mpcParent || (pcParameter->mpcParent->GetKind() != CPPS_FunctionSuffix) || (pcParameter->mpcDeclarator && pcParameter->mpcDeclarator->mbPack))
+	{
+		//(A template's value parameter is a constant, and a pack is no one object.)
+		return NULL;
+	}
+	psType = mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
+	if (!psType)
+	{
+		return NULL;
+	}
+	return mpcUnit->ParameterVariableType(mpcUnit->GetFunctionDeclarer()->ParameterType(psType), pcParameter);
 }
 
 

@@ -123,7 +123,7 @@ deduced: `template<class T = int, class U> int G(U)` `#!case TempDefaultArgument
 
 ### Parameter packs
 
-<!-- tests TempPackNotLastClassRefused -->
+<!-- tests TempPackNotLastClassRefused TempParameterAfterPack -->
 
 A class template's or an alias template's parameter pack is its last parameter
 ([temp.param] p11): `template<class... T, class U> struct A` is refused
@@ -132,10 +132,13 @@ A class template's or an alias template's parameter pack is its last parameter
 from its own argument `#!case TempPackBases`.
 
 A function template's pack may be followed by other parameters only when they can be deduced from
-the function's parameters or have defaults ([temp.param] p11).  The compiler refuses a parameter
-after a pack in a function template even when C++14 takes it:
-`template<class... T, class U> int F(U)` is refused, "A template parameter used outside an
-instantiation", where `F<int, char>(1L)` is valid C++14 ([Not supported](#not-supported)).
+the function's parameters or have defaults ([temp.param] p11).  The pack takes every explicit
+argument from its place on, so with `template<class... T, class U> int F(U)` the call
+`F<int, char>(1L)` has `int` and `char` for `T` and deduces `U` as `long`; given no explicit
+argument, and not deduced, the pack is empty ([temp.arg.explicit] p3).  A parameter after it takes
+what was deduced or else its default, and partial ordering compares such a template as any other:
+`template<class... T, class U> int K(U*)` is more specialised than `template<class U> int K(U)`
+`#!case TempParameterAfterPack`.  [`CCPPInstantiator::BindArguments`] binds them.
 
 ## Names of template specialisations
 
@@ -1248,8 +1251,6 @@ It refuses these, which C++14 takes:
 - Two function templates whose non-type parameters differ only in type,
   `template<int (*F)(int)> int Call()` and `template<long (*F)(long)> int Call()`: "The function
   template is defined twice" ([temp.over.link] p6).
-- A function template parameter after a pack, deduced from the function's parameters
-  ([Parameter packs](#parameter-packs)).
 - A zero or negative array bound in a function template's parameter type, which C++14 makes a
   substitution failure ([SFINAE](#sfinae)).
 - A partial specialisation of a member variable template in its class, as g++ refuses it
@@ -1278,7 +1279,8 @@ It gives a wrong answer here:
 
 ## Not supported
 
-- A function template parameter that follows a pack, `template<class... T, class U> int F(U)`.
-- A later parameter's type naming an earlier parameter, `F(T t, decltype(t.m)* = 0)`, which also
-  stops it being used for SFINAE.
+- A function template whose parameter with a default argument can't be formed with the deduced
+  arguments, `F(T t, typename T::X* = 0)` or `F(T t, decltype(t.m)* = 0)`, isn't passed over when
+  the call gives that parameter no argument: the call is refused where C++14 goes on to the other
+  functions ([temp.deduct] p8).
 - `export` templates, removed from C++ in C++11.

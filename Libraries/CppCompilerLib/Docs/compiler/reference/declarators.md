@@ -245,7 +245,8 @@ is refused.
 
 ### Parameter lists
 
-<!-- tests DclVariadicParameterForms -->
+<!-- tests DclVariadicParameterForms BasicParameterInLaterParameterType
+BasicParameterInLaterParameterTypeRefused BasicParameterInLaterParameterConstRefused -->
 
 The parameter list says what arguments a call gives ([dcl.fct] p4):
 
@@ -275,10 +276,16 @@ Each parameter's type is adjusted, and the function's type has the adjusted type
 So `decltype(ArrayParameter)` is `int(int*)` and `decltype(Variadic)` is `int(int, ...)`
 (`#!case DclFunctionTypes`).
 
-Each parameter is in scope from its declarator to the end of the function, and C++14 allows a later
-parameter to name it where it isn't evaluated, as in `decltype(a)` ([dcl.fct] p5,
-[basic.scope.pdecl] p1).  The compiler refuses that: `int f(int a, decltype(a) b)` gives *"Only
-variables are supported by the compiler here yet"*, in a lambda's parameters too.
+Each parameter is in scope from its declarator to the end of the function, so a later parameter
+names it where it isn't evaluated ([dcl.fct] p5, [basic.scope.pdecl] p1): in its type,
+`int f(int a, decltype(a) b)` and `int G(char c, int (*q)[sizeof(c) + 2] = 0)`, and in a default
+argument's `sizeof`, in a lambda's parameters too.  `decltype(a)` is the type the parameter was
+declared with, `const` and a reference kept, and in a function template it is worked out with the
+template's arguments, `template<class T> int F(T t, decltype(t.m)* = 0)`
+(`#!case BasicParameterInLaterParameterType`, `#!case BasicParameterInLaterParameterTypeRefused`,
+`#!case BasicParameterInLaterParameterConstRefused`).  The function has no variables while its
+declaration is read, so [`CCPP65TypeChecker::DeclaredParameterType`] gives the type from the
+parameter's own declaration.
 
 ### Trailing return types
 
@@ -928,7 +935,6 @@ The compiler accepts these, which C++14 refuses:
 
 It refuses these, which C++14 takes:
 
-- A parameter named in a later parameter's `decltype` ([Parameter lists](#parameter-lists)).
 - A pointer or a reference to an array of unknown bound, `int (*p)[] = &a` ([dcl.array] p3, tried).
 - A reference to an array bound to a list in braces ([List initialisation](#list-initialisation)).
 - A `const` reference member of an aggregate given a value that isn't an lvalue

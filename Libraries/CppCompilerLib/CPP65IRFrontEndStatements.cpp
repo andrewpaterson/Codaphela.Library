@@ -501,9 +501,10 @@ bool CCPP65IRFrontEnd::Declaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, C
 			return false;
 		}
 
-		//Each initialiser is a full expression.  A temporary a reference is bound to through another (const S& r =
-		//S(1).Self()) would be destroyed at its end, as one bound through a field (const int& r = S(1).v) mustn't.
-		if (pcVariable->mpsType->IsReference() && (mcCleanups.NumTemporaries() > uiTemporaries))
+		//Each initialiser is a full expression.  A temporary made for a call that gives the reference what it
+		//refers to (const S& r = S(1).Self()) is destroyed at its end; one bound through a field (const int& r =
+		//S(1).v) mustn't be, which isn't supported.  [class.temporary] 5
+		if (pcVariable->mpsType->IsReference() && (mcCleanups.NumTemporaries() > uiTemporaries) && !IsReferenceCall(pcInit->mpcInitializer))
 		{
 			return Unsupported(__FILE__, __LINE__);
 		}
@@ -644,6 +645,37 @@ bool CCPP65IRFrontEnd::GuardedStaticLocal(CCPPVariable* pcVariable, CCPPSyntax* 
 	JumpTo(pcDone);
 	StartBlock(pcDone);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a reference's initialiser is a call that gives back a reference
+// (S(1).Self(), Pick(S(1))): the reference is bound to what the function
+// returned, never to a temporary the initialiser made, so each of those
+// ends with the initialiser, as any full-expression's do.
+// [class.temporary] 5
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::IsReferenceCall(CCPPSyntax* pcInitialiser)
+{
+	CArraySyntax*	papcElements;
+	SCPP65Type*		psPlace;
+
+	if (pcInitialiser && ((pcInitialiser->GetKind() == CPPS_ParenthesisedInitializer) || (pcInitialiser->GetKind() == CPPS_InitializerList)))
+	{
+		papcElements = mpcUnit->GetInstantiator()->ListElements(pcInitialiser);
+		pcInitialiser = (papcElements && (papcElements->NumElements() == 1)) ? papcElements->GetPtr(0) : NULL;
+	}
+	pcInitialiser = CPPSkipParentheses(pcInitialiser);
+	if (!pcInitialiser || (pcInitialiser->GetKind() != CPPS_CallExpression))
+	{
+		return false;
+	}
+	mpcDiagnostics->BeginSilent();
+	psPlace = mpcUnit->GetTypeChecker()->Place(pcInitialiser);
+	mpcDiagnostics->EndSilent();
+	return psPlace != NULL;
 }
 
 
@@ -1153,14 +1185,23 @@ bool CCPP65IRFrontEnd::RangeForStatement(CCPPSyntaxRangeForStatement* pcFor)
 	SCPP65IRValue	sValue;
 	size			uiLiving;
 	size			uiEach;
+	size			uiTemporaries;
 	bool			bMember;
 	bool			bResult;
 
 	psRangeFor = mpcUnit->GetDesugarings()->GetRangeFor(pcFor);
 	uiLiving = mcCleanups.NumLocals();
+	uiTemporaries = mcCleanups.NumTemporaries();
 	if (!VariablePlace(psRangeFor->pcRange, &sRange) || !LocalInitialiser(&sRange, pcFor->mpcRange, true))
 	{
 		return false;
+	}
+	if ((mcCleanups.NumTemporaries() > uiTemporaries) && (!IsReferenceCall(pcFor->mpcRange) || !DestroyTemporaries(uiTemporaries)))
+	{
+		//The range is the reference auto&& __range's initialiser: a full-expression, at whose end the temporaries
+		//made for a call that gave the range are destroyed, before the loop (for (int x : Make().Self())).  One the
+		//range is bound through isn't supported, as for a local reference (Declaration).  [stmt.ranged] 1
+		return Unsupported(__FILE__, __LINE__);
 	}
 	if (!mpcUnit->GetDesugarings()->RangeIterators(pcFor, &psBegin, &psEnd, &pcBegin, &pcEnd, &bMember))
 	{

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B13, B16-B23, B25, B26, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B14, B15 and B27-B29 not built, B24 partly (three of its six programs left); D2 won't do (2026-12-22: it stays freestanding)
-Next: B24's three programs left, B14, B15 and B27-B29 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B13, B16-B26, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B14, B15 and B27-B32 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B32, B14, B15 and B27-B31 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -864,7 +864,7 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       Cases: TestCPP65JobsAgainDefaultArguments (both processors) and TempFunctionTemplateDeclaredAfterDefinition.
       A second case, from a session that found the same cause the same day: Middle.cpp of TestCPP65JobsProject, a
       unit that is compiled again, calls a member template whose default argument is its class's (CScale::Scale).
-  24. Partly built 2026-12-22: three of its six programs (added 2026-12-22, the user's standing rule that a compiler
+  24. Built 2026-12-22 (added 2026-12-22, the user's standing rule that a compiler
       issue goes here; found by the website review's probes of the reference pages, which already say each; I asked:
       "Build all the B items, commit as you go"): valid code refused.  Each tried on both
       processors, and g++ 13 with -std=c++14 gives the number after it:
@@ -910,9 +910,25 @@ B. Gaps that are known.  Each was probed against g++; none is common.
           declares it (CCPPClass::FindFieldOwner), in the type checker and the front end; through a virtual base
           too, which was refused.  Cases MemberPointerOfBaseField (Clause05f) and
           AccessProtectedExampleMemberPointer (Clause11u).
-      Left: the function template parameter after a pack (F<int, char>(1L)), a parameter named in a later
-      parameter's type (decltype(t.m)* = 0), and the range-based for whose range makes a second temporary with a
-      destructor.
+        - F<int, char>(1L) with template<class... T, class U> int F(U): CCPPInstantiator::BindArguments stopped
+          at a pack, leaving the parameters after it unbound, and gave a pack that wasn't the last the deduced
+          types of the parameters after it.  A pack now takes the explicit arguments from its place on (none left
+          for the parameters after it), is empty when given none and not deduced, and the binding goes on;
+          BindAsItself keeps a pack's place, so partial ordering sees the parameters after it.  Case
+          TempParameterAfterPack (Clause14b).
+        - F(T t, decltype(t.m)* = 0): a function has no variables while its declaration is read, so a parameter
+          named there bound to nothing.  CCPP65TypeChecker::DeclaredParameterType gives its type from its own
+          declaration, where nothing is read (PlaceType) and for decltype(name) (CCPPDeclarators::EntityType);
+          int f(int a, decltype(a) b), sizeof(a) in a default argument and a lambda's parameters came with it,
+          and sizeof of the enclosing function's parameter in a local class.  Cases
+          BasicParameterInLaterParameterType and its two Refused partners (Clause03).
+        - for (int x : Make().Get()) and const R& r = Maker().Get(): a reference given what a call returns by
+          reference is bound to none of the initialiser's temporaries, so the IR front end destroys them at the
+          initialiser's end (CCPP65IRFrontEnd::IsReferenceCall; Declaration and RangeForStatement), where it
+          refused both.  One bound through a field (const int& r = S(1).v, with a destructor) is still
+          refused in a local declaration.  Cases StmtRangeForCallTemporaryDestroyed (Clause06) and
+          SpecialTemporaryOfReferenceCall (Clause12a).
+      Found on the way and planned: items 30 to 32.
   25. Built 2026-12-22 (added 2026-12-22 with 24; I asked: "Build all the B items, commit as you go"): invalid code
       accepted.  static_cast<int (*)()>(v) of a void* v was
       accepted on both processors, which C++14 refuses ([expr.static.cast] p13 converts a void* to an object
@@ -1006,6 +1022,44 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            default initialiser that names another member and a member function still taken.
         c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions (it will
            look at every default member initialiser of the libraries for the first time).
+  30. Not built (added 2026-12-22, the user's standing rule; found building B24): invalid code accepted.  A local
+      class's member function that nothing calls isn't checked, by a build or by the IDE's check, so what is wrong
+      in it is never said (g++ 13 refuses: "use of parameter from containing function"):
+          int K(int n) { struct L { int V() { return n; } }; return 0; }
+          int main() { return K(1); }
+      Called (L l; return l.V();) it is refused as it should be.  CCPPCheck::CheckUncalledFunctions checks the
+      functions of the unit's own file that nothing called, and passes a local class's by.
+        a. CheckUncalledFunctions (or the check of the function a local class is in) takes a local class's member
+           functions too, each checked in its enclosing function's scope.
+        b. Cases: the program above refused; the same with sizeof(n), which names n where nothing is read, taken.
+        c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+  31. Not built (added 2026-12-22, the user's standing rule; found building B18): the IDE's check
+      ([`CCPPCheck`]) refuses valid code that a build takes.  A class first named by an elaborated type specifier
+      in a function's parameter, and defined after it, is "not defined" where the function is called:
+          int FD(struct E& e);
+          struct E { int v = 7; };
+          int FD(E& e) { return e.v; }
+          int main() { E e; return FD(e); }       // the check: "The class has not been defined [e]"; g++: 7
+      A build gives 7 on both processors.  The same through a friend declaration in a class E is derived from.
+        a. Find which class the checker's call has for the parameter (the one the elaborated specifier declared,
+           never completed, or the defined one) and why a build's doesn't differ.
+        b. Cases: the program above, and the friend form, off the checked list.
+        c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+  32. Not built (added 2026-12-22, the user's standing rule; found building B24, and older than it): valid code
+      refused.  A function template whose parameter can't be formed with the deduced arguments is passed over
+      ([temp.deduct] p8) only when the call gives that parameter an argument: one left to its default argument
+      is never looked at by CCPPOverloads::TemplateTakes, the template is chosen, and declaring its instance
+      then fails aloud.  g++ 13 with -std=c++14 gives 6 for each of these (tried), and the compiler refuses them
+      ("What qualifies the name is no class with a member type of that name", ". needs an object"):
+          template<class T> int S(T t, typename T::X* = 0) { return 2; }
+          int S(...) { return 6; }
+          int main() { return S(1); }
+          template<class T> int S(T t, decltype(t.m)* = 0) { return 2; }      // with the same S(...) and main
+        a. TemplateTakes forms the type of each parameter past the call's arguments too (not a pack's), in its
+           trial: one that can't be formed passes the template over.
+        b. Cases: the two programs above; the same with a class that has X, and m, calls the template.
+        c. templates.md's item under "Not supported" taken out; the whole TestCppCompilerLib, the 65 suites, the
+           IDE's checker over the solutions.
 
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln

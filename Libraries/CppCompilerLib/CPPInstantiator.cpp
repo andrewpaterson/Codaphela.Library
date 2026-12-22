@@ -2304,8 +2304,11 @@ CCPPTemplate* CCPPInstantiator::GetComponentTemplate(CCPPSyntaxNameComponent* pc
 // Binds a template's parameters to its arguments, worked out with the current
 // bindings.  Parameters without an argument take what was deduced (a type in
 // papsDeduced, or for a non-type parameter its value in palliDeduced where
-// papsDeduced has an entry) or else their defaults.  The arguments are mangled into
-// pszArguments.  Returns NULL after an error.
+// papsDeduced has an entry) or else their defaults.  A pack takes the rest
+// of the explicit arguments, so the parameters after one (a function
+// template's: template<class... T, class U> int F(U)) have none: each is
+// deduced or has a default.  The arguments are mangled into pszArguments.
+// Returns NULL after an error.  [temp.param] 11, [temp.arg.explicit] 3
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPTemplateArguments* CCPPInstantiator::BindArguments(CCPPSyntaxTemplateDeclaration* pcTemplate, CArraySyntax* papcArguments, CArrayCPP65Types* papsDeduced, CChars* pszArguments, CCPPSyntax* pcNode, CArrayInt64* palliDeduced, CArrayCPPDeducedPacks* pasPacks)
@@ -2319,11 +2322,21 @@ CCPPTemplateArguments* CCPPInstantiator::BindArguments(CCPPSyntaxTemplateDeclara
 	CCPPSyntaxParameter*		pcValue;
 	CCPPTemplate*				pcDeduced;
 	size						i;
+	size						uiParameters;
+	size						uiExplicit;
 	bool						bResult;
+	bool						bPack;
 
 	asArguments.Init();
 	bResult = !papcArguments || ExpandTemplateArguments(papcArguments, &asArguments);
-	if (bResult && (asArguments.NumElements() > pcTemplate->macpParameters.NumElements()) && !IsPackParameter(pcTemplate, pcTemplate->macpParameters.NumElements() - 1))
+	uiParameters = pcTemplate->macpParameters.NumElements();
+	uiExplicit = asArguments.NumElements();
+	bPack = false;
+	for (i = 0; i < uiParameters; i++)
+	{
+		bPack |= IsPackParameter(pcTemplate, i);
+	}
+	if (bResult && (asArguments.NumElements() > uiParameters) && !bPack)
 	{
 		//[temp.arg] 1, [temp.deduct] 2
 		bResult = mpcDiagnostics->Error(pcNode, "More template arguments than the template has parameters");
@@ -2332,7 +2345,7 @@ CCPPTemplateArguments* CCPPInstantiator::BindArguments(CCPPSyntaxTemplateDeclara
 	for (i = 0; bResult && (i < pcTemplate->macpParameters.NumElements()); i++)
 	{
 		pcParameter = pcTemplate->macpParameters.GetPtr(i);
-		psArgument = (i < asArguments.NumElements()) ? asArguments.Get(i) : NULL;
+		psArgument = (i < uiExplicit) ? asArguments.Get(i) : NULL;
 		psBinding = pcBindings->macBindings.Add();
 		psBinding->psType = NULL;
 		psBinding->lliValue = 0;
@@ -2349,16 +2362,22 @@ CCPPTemplateArguments* CCPPInstantiator::BindArguments(CCPPSyntaxTemplateDeclara
 		{
 			pcType = (CCPPSyntaxTypeParameter*)pcParameter;
 			psBinding->pcParameter = pcType->mpcSymbol;
-			if (pcType->mbPack && (i >= asArguments.NumElements()) && BindDeducedPack(psBinding, pasPacks, i, pszArguments))
+			if (pcType->mbPack && (i >= uiExplicit) && BindDeducedPack(psBinding, pasPacks, i, pszArguments))
 			{
 				//A pack deduced whole (from Types<T...>), which needn't be the last parameter.
 				continue;
 			}
 			if (pcType->mbPack)
 			{
-				//A pack (the last parameter) takes the rest of the explicit arguments, or else the deduced types.
-				bResult = BindTypePack(psBinding, &asArguments, i, papsDeduced, pszArguments);
-				break;
+				//A pack takes the rest of the explicit arguments; the last parameter, given none, the deduced types
+				//from its place on.  One that isn't the last, given none and not deduced, is empty.
+				bResult = BindTypePack(psBinding, &asArguments, (i < uiExplicit) ? i : asArguments.NumElements(), (i + 1 == uiParameters) ? papsDeduced : NULL, i, pszArguments);
+				uiExplicit = 0;
+				if (!bResult)
+				{
+					break;
+				}
+				continue;
 			}
 			if (pcType->mpcTemplate)
 			{
@@ -2407,14 +2426,19 @@ CCPPTemplateArguments* CCPPInstantiator::BindArguments(CCPPSyntaxTemplateDeclara
 		{
 			pcValue = (CCPPSyntaxParameter*)pcParameter;
 			psBinding->pcParameter = pcValue->mpcSymbol;
-			if (pcValue->mpcDeclarator && pcValue->mpcDeclarator->mbPack && (i >= asArguments.NumElements()) && BindDeducedPack(psBinding, pasPacks, i, pszArguments))
+			if (pcValue->mpcDeclarator && pcValue->mpcDeclarator->mbPack && (i >= uiExplicit) && BindDeducedPack(psBinding, pasPacks, i, pszArguments))
 			{
 				continue;
 			}
 			if (pcValue->mpcDeclarator && pcValue->mpcDeclarator->mbPack)
 			{
-				bResult = BindValuePack(psBinding, &asArguments, i, pszArguments);
-				break;
+				bResult = BindValuePack(psBinding, &asArguments, (i < uiExplicit) ? i : asArguments.NumElements(), pszArguments);
+				uiExplicit = 0;
+				if (!bResult)
+				{
+					break;
+				}
+				continue;
 			}
 			if (psArgument && IsEntityParameter(pcValue))
 			{
@@ -2763,11 +2787,13 @@ bool CCPPInstantiator::BindTemplate(SCPPBinding* psBinding, CCPPSyntax* pcArgume
 //////////////////////////////////////////////////////////////////////////
 //
 // A type parameter pack takes the expanded arguments from uiFirst on, all
-// types, or if there are none the deduced types from there.  Mangled as
-// _J, its types, E.
+// types, or if there are none the deduced types from uiDeducedFirst on
+// (papsDeduced, NULL for a pack that isn't the last parameter, whose
+// place and the ones after it are other parameters').  Mangled as _J, its
+// types, E.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::BindTypePack(SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size uiFirst, CArrayCPP65Types* papsDeduced, CChars* pszArguments)
+bool CCPPInstantiator::BindTypePack(SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size uiFirst, CArrayCPP65Types* papsDeduced, size uiDeducedFirst, CChars* pszArguments)
 {
 	SCPP65Type*	psType;
 	size		j;
@@ -2782,7 +2808,7 @@ bool CCPPInstantiator::BindTypePack(SCPPBinding* psBinding, CArrayCPPExpandedArg
 		}
 		psBinding->papsPack->Add(psType);
 	}
-	for (j = uiFirst; (uiFirst >= pasArguments->NumElements()) && papsDeduced && (j < papsDeduced->NumElements()); j++)
+	for (j = uiDeducedFirst; (uiFirst >= pasArguments->NumElements()) && papsDeduced && (j < papsDeduced->NumElements()); j++)
 	{
 		if (papsDeduced->GetPtr(j))
 		{
@@ -3185,7 +3211,10 @@ CCPPTemplateArguments* CCPPInstantiator::BindAsItself(CCPPSyntaxTemplateDeclarat
 			pcType = (CCPPSyntaxTypeParameter*)pcParameter;
 			if (pcType->mbPack)
 			{
-				break;
+				//Nothing at its place: the parameters after it (a function template's) keep theirs.
+				apsTypes.Add(NULL);
+				alliValues.Add(0);
+				continue;
 			}
 			bBound = pcType->mpcSymbol && (!pcType->mpcTemplate || bTemplates);
 			if (bBound)
@@ -3202,7 +3231,9 @@ CCPPTemplateArguments* CCPPInstantiator::BindAsItself(CCPPSyntaxTemplateDeclarat
 		{
 			if (((CCPPSyntaxParameter*)pcParameter)->mpcDeclarator && ((CCPPSyntaxParameter*)pcParameter)->mpcDeclarator->mbPack)
 			{
-				break;
+				apsTypes.Add(NULL);
+				alliValues.Add(0);
+				continue;
 			}
 			apsTypes.Add(&mpcTypes->msInt);
 			alliValues.Add(1);

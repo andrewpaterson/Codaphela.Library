@@ -211,7 +211,8 @@ A `for` whose counter is compared with a wider variable can be warned of
 ### Range-based for
 
 <!-- tests StmtRangeForArray StmtRangeForMembers StmtRangeForFreeFunctions
-StmtRangeForInitializerList StmtRangeForTemporary StmtRangeForNoBeginRefused RangeForArray
+StmtRangeForInitializerList StmtRangeForTemporary StmtRangeForCallTemporaryDestroyed
+StmtRangeForNoBeginRefused RangeForArray
 RangeForClass RangeForFreeBegin RangeForIterator RangeForBreakContinue RangeForObjects
 RangeForTemporary TestCppParserRangeForNewAndDelete StmtRangeForUnknownBoundRefused
 StmtRangeForOneMemberRefused -->
@@ -260,7 +261,10 @@ objects, are destroyed when the loop ends, by a `break` too `#!case RangeForObje
 A range that is a temporary is bound to `__range`, so it lives until the loop ends and is destroyed
 once, after the last time round.  When the range is an array member of a temporary,
 `for (int x : Make().a)`, the whole temporary lives as long (`#!case StmtRangeForTemporary`,
-`#!case RangeForTemporary`, [class.temporary] p5).
+`#!case RangeForTemporary`, [class.temporary] p5).  A temporary made for a call that gives the
+range by reference, `for (int x : Make().Get())`, is no part of the range: it is destroyed at the
+end of the range's full-expression, before the loop runs
+`#!case StmtRangeForCallTemporaryDestroyed`.
 
 ## Jump statements
 
@@ -490,8 +494,4 @@ It refuses this, which C++14 takes: `T(a), g++;`, which the parser reads as a de
 
 ## Not supported
 
-- A range whose expression makes a temporary with a destructor that isn't the range itself, such
-  as `for (int x : Make().Self())` where `Self` returns a reference: the compiler refuses it as
-  something it doesn't support yet.  C++14 destroys that temporary at the end of the range's
-  full-expression, before the loop runs.
 - g++'s case ranges (`case 1 ... 3:`, [above](#case-values)) and computed `goto`.
