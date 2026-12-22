@@ -1,9 +1,9 @@
 ## [`CFilenames`]
 
-A tree of file and directory names, each file holding an M.  A path is split at each '/' into names, and each name is
-a node under the one before it, starting from a root directory with no name.  A node ([`CFileNode`]) is either a
-directory, which holds its children, or a file, which holds an M.  Names are compared exactly, case included
-([`CBaseFileNode::Is`]), and a directory's children are searched one by one.
+A tree of file and directory names, each file holding an object of type M, the template's parameter.  A path is split
+at each '/' into names, and each name is a node under the one before it, starting from a root directory with no name.
+A node ([`CFileNode`]) is either a directory, which holds its children, or a file, which holds an M.  Names are
+compared exactly, case included ([`CBaseFileNode::Is`]), and a directory's children are searched one by one.
 
 Two classes keep one.  [`CFileSystem`] keeps the names of the files in a folder on disk, with M a
 [`CFileNodeSystemFile`].  [`CPackFiles`] keeps the names of the files inside a pack file, with M a [`CPackFileNode`].

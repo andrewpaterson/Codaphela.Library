@@ -26,7 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "FileNodeDirectory.h"
 
 
-//A node of a CFilenames tree: a directory of nodes, or a file holding an M.
+//A node of a CFilenames tree: a directory of nodes, or a file holding an object of type M, the template's parameter.
 template <class M>
 class CFileNode : public CBaseFileNode
 {

@@ -1,8 +1,8 @@
 ## [`CFileNode`]
 
-A node of a CFilenames tree: a directory of nodes, or a file holding an M.  A [`CFilenames`] is built of these: its
-root is one, and every directory holds its children in a [`CFileNodeDirectory`].  The name, the type and the parent
-are in the base class, [`CBaseFileNode`]; CFileNode adds what the node holds.
+A node of a CFilenames tree: a directory of nodes, or a file holding an object of type M, the template's parameter.  A
+[`CFilenames`] is built of these: its root is one, and every directory holds its children in a [`CFileNodeDirectory`].
+The name, the type and the parent are in the base class, [`CBaseFileNode`]; CFileNode adds what the node holds.
 
 A node holds either a directory or an M, never both, so the two share the memory of one union, u.  The type set at
 Init says which is there.  Directory and File don't check it: each returns its member of the union whatever the node
