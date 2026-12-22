@@ -27,6 +27,9 @@
     <ClCompile Include="KicadPathVariables.cpp">
       <Filter>Source\File</Filter>
     </ClCompile>
+    <ClCompile Include="KicadSymbolLibraries.cpp">
+      <Filter>Source\File</Filter>
+    </ClCompile>
     <ClCompile Include="KicadSchemBus.cpp">
       <Filter>Source\Netlist</Filter>
     </ClCompile>
@@ -105,6 +108,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="KicadPathVariables.h">
+      <Filter>Source\File</Filter>
+    </ClInclude>
+    <ClInclude Include="KicadSymbolLibraries.h">
       <Filter>Source\File</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemBus.h">

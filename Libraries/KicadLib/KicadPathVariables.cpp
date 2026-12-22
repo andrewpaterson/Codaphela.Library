@@ -104,16 +104,49 @@ const char* CKicadPathVariables::Get(const char* szName)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The kicad_common.json of the newest KiCad whose settings are in the
-// user's settings directory: %APPDATA%\kicad\<version> on Windows,
-// $XDG_CONFIG_HOME/kicad/<version> (~/.config) elsewhere.  False if
-// there's none.
+// Whether every variable the path uses (${NAME}) has a value, so that
+// Resolve would put them all in.  A path with none has.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CKicadPathVariables::LoadKicadCommon(void)
+bool CKicadPathVariables::HasVariables(const char* szPath)
+{
+	const char*		sz;
+	const char*		szEnd;
+	CChars			szName;
+	bool			bSet;
+
+	sz = strstr(szPath, "${");
+	while (sz != NULL)
+	{
+		szEnd = strchr(sz + 2, '}');
+		if (szEnd == NULL)
+		{
+			return false;
+		}
+		szName.Init(sz + 2, 0, (size)(szEnd - (sz + 2)));
+		bSet = Get(szName.Text()) != NULL;
+		szName.Kill();
+		if (!bSet)
+		{
+			return false;
+		}
+		sz = strstr(szEnd + 1, "${");
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The settings directory of the newest KiCad that has one in the user's
+// settings directory: %APPDATA%\kicad\<version> on Windows,
+// $XDG_CONFIG_HOME/kicad/<version> (~/.config) elsewhere.  False, and
+// pszDirectory empty, if there's none.  pszDirectory is initialised here.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadPathVariables::GetSettingsDirectory(CChars* pszDirectory)
 {
 	CChars		szDirectory;
-	CChars		szFileName;
 	CFileUtil	cFileUtil;
 	CArrayChars	aszVersions;
 	CChars		szVersion;
@@ -123,8 +156,8 @@ bool CKicadPathVariables::LoadKicadCommon(void)
 	float64		fNewest;
 	size		uiNewest;
 	const char*	szBase;
-	bool		bResult;
 
+	pszDirectory->Init();
 	szDirectory.Init();
 	szBase = getenv("APPDATA");
 	if (szBase != NULL)
@@ -166,19 +199,38 @@ bool CKicadPathVariables::LoadKicadCommon(void)
 		szVersion.Kill();
 	}
 
-	bResult = false;
 	if (uiNewest != ARRAY_ELEMENT_NOT_FOUND)
 	{
-		szFileName.Init(aszVersions.GetText(uiNewest));
+		pszDirectory->Set(aszVersions.GetText(uiNewest));
+	}
+	aszVersions.Kill();
+	szDirectory.Kill();
+	return uiNewest != ARRAY_ELEMENT_NOT_FOUND;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The kicad_common.json of KiCad's settings directory (see
+// GetSettingsDirectory).  False if there's none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CKicadPathVariables::LoadKicadCommon(void)
+{
+	CChars		szFileName;
+	CFileUtil	cFileUtil;
+	bool		bResult;
+
+	bResult = false;
+	if (GetSettingsDirectory(&szFileName))
+	{
 		cFileUtil.AppendToPath(&szFileName, "kicad_common.json");
 		if (cFileUtil.Exists(szFileName.Text()))
 		{
 			bResult = LoadKicadCommon(szFileName.Text());
 		}
-		szFileName.Kill();
 	}
-	aszVersions.Kill();
-	szDirectory.Kill();
+	szFileName.Kill();
 	return bResult;
 }
 

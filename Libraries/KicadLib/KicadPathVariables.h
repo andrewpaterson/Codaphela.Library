@@ -40,11 +40,13 @@ public:
 	void		Kill(void);
 
 	void		Set(const char* szName, const char* szValue);
+	bool		GetSettingsDirectory(CChars* pszDirectory);
 	bool		LoadKicadCommon(void);
 	bool		LoadKicadCommon(const char* szFileName);
 	bool		ReadKicadCommon(const char* szJSON);
 
 	const char*	Get(const char* szName);
+	bool		HasVariables(const char* szPath);
 	bool		Resolve(const char* szPath, const char* szRelativeTo, CChars* pszDest);
 };
 

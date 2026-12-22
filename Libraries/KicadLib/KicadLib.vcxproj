@@ -96,6 +96,7 @@
     <ClCompile Include="KicadSchemSymbolInstance.cpp" />
     <ClCompile Include="KicadSchemTransform.cpp" />
     <ClCompile Include="KicadSchemWire.cpp" />
+    <ClCompile Include="KicadSymbolLibraries.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="KicadPathVariables.h" />
@@ -125,6 +126,7 @@
     <ClInclude Include="KicadSchemSymbolInstance.h" />
     <ClInclude Include="KicadSchemTransform.h" />
     <ClInclude Include="KicadSchemWire.h" />
+    <ClInclude Include="KicadSymbolLibraries.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
