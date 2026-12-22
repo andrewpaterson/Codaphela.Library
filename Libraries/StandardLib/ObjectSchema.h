@@ -37,6 +37,13 @@ class CBaseObject;
 #define SCHEMA_O_INDEX			MAX_O_INDEX
 #define SCHEMA_OBJECT_NAME		"@Schema"
 
+//The merges of the store's last evolution (CEvolver::Merged), kept for the run of each layer made over it: its own
+//record, below the schema's, which only an evolver reads.  From FIRST_RESERVED_O_INDEX on, a record is the store's own
+//and not an object.
+#define MERGES_O_INDEX			(MAX_O_INDEX - 1)
+#define MERGES_OBJECT_NAME		"@Merges"
+#define FIRST_RESERVED_O_INDEX	MERGES_O_INDEX
+
 //What the schema object's own data starts with, and the version of its layout, which is frozen: a later layout is a
 //new number, and the old ones are still read.
 #define OBJECT_SCHEMA			OBJECT_FILE_MAGIC('S', 'C', 'H')

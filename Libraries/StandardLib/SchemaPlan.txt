@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the schema's steps, 1 to 15 of the build order (below), are built; the user, 2026-12-22: "Build all of the evolver steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  The evolver's steps 16 to 28 are built, with its page (evolver.md); 29 and 30 are being built
-Next: the evolver's layered stacks (step 29), then the rest of its tests and docs (30)
+Status: in progress 2026-12-22 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the schema's steps, 1 to 15 of the build order (below), are built; the user, 2026-12-22: "Build all of the evolver steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  The evolver's steps 16 to 29 are built, with its page (evolver.md); 30 is being built
+Next: the rest of the evolver's tests and docs (step 30)
 Waiting on the user: the questions from the build, B5 on (below), each built as recommended meanwhile
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
@@ -472,6 +472,17 @@ R25); 24 the stock rules (R27, R21); 25 merges (Q14); 26 the InstanceChange rule
     transient, a merge (the merged object repointed in an array's block too) and a reader evolved and read by version
     2's program; a wrong-order run on it leaving it byte for byte as it was.  Built as recommended meanwhile: B11 and
     B12]
+    [29 built 2026-12-22: a layered stack is evolved a layer at a time, the bottom first (R18): the level on its own,
+    then the game's evolver program run on the stack over it, only the top layer's records listed
+    (CDataReader::LayerOf). CEvolver::Check refuses a stack whose top holds no schema of its own, or with a layer
+    under it not of the evolver's name and major version or still being evolved, so the top run first is refused with
+    nothing written.  A stack's top is given its own schema record before its first record (B13).  The upper layer
+    pointing to a lower one's object, R18's first open end: the object's holders change, so the top holds a copy and
+    its run evolves that copy; a copy of an object the lower run merged is retired by the merges that run kept in its
+    store's merges record (B14).  R18's second, a rule for the upper layer changing a lower one's object: the stack
+    writes it to its top, as any change.  Tested: a game over a level, with its own node after the level's, a reader
+    of the level's node and a holder of its merged object; the game run first refused and still read by version 1; the
+    level then the game evolved and read by version 2.  Built as recommended meanwhile: B13 and B14]
 
 
 Questions for the user (Q1 to Q14 answered 2026-12-20, Q15 to Q22 2026-12-21; kept as the record of what was chosen
@@ -1187,3 +1198,21 @@ B12. Putting the evolved file in the file's place, found 2026-12-22 building ste
     it as it was.  (b) The evolved file copied over the file and then deleted: a copy that fails part way loses the
     file, though the evolved file is left beside it.  Recommended: (a), as a BaseLib change of its own.  [built
     2026-12-22 as (b) meanwhile, the failure logged naming the evolved file left]
+
+B13. A stack's top layer's schema, found 2026-12-22 building step 29.  A game made over its level wrote no schema
+    record of its own until its classes changed, its records using the level's numbers, which it read through the
+    stack. Once the level is evolved and numbers its classes anew, the game's records can't be read by any schema.
+    (a) The top layer is given its own schema record before its first record (CObjects::ForceSave), so each layer
+    holds the schema its records were written with; a top written before this is refused by the evolver's check.  (b)
+    The level keeps its old schema beside the new one when evolved, for the layers above it.  Recommended: (a): one
+    record more per game, and a layer reads as it was written.  [built 2026-12-22 as (a)]
+
+B14. An object the lower layer's run merged, found 2026-12-22 building step 29 (R18's open end).  The upper layer
+    holds a copy of any lower object it points to, so the copy is evolved by the upper run; but a merge's map (Q14) is
+    the lower run's, gone by then, and the upper run's InstanceChange rule can't find what the copy was merged into.
+    (a) Each run keeps its merges, with those of the layers under it, in a record of the store's own (MERGES_O_INDEX,
+    below the schema's, named @Merges), which a stack's run reads from the layers under its top, so GetMergedInto
+    answers for the copy and the same rule works on both layers.  Only an evolver reads it; a run that merged nothing
+    leaves none.  (b) In the schema record: read at every open, and a large merge makes every open slower.  (c) The
+    rule's job: it finds the merged-into object itself, from the copy's holders.  Recommended: (a).  [built 2026-12-22
+    as (a), tested with the game's copy of the level's merged object]

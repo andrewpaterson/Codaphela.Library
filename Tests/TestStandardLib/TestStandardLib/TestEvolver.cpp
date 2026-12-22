@@ -7,6 +7,7 @@
 #include "BaseLib/Codabase.h"
 #include "BaseLib/CodabaseFactory.h"
 #include "BaseLib/SequenceFactory.h"
+#include "BaseLib/LayeredConnection.h"
 #include "StandardLib/Root.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/Evolver.h"
@@ -872,6 +873,227 @@ void TestEvolverFile(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A game's layer over a level, each of major version 1, opened as the
+// schema's program of major version uiMajor with version iVersion's
+// classes: the stack TestLayeredObjects makes.
+//
+//////////////////////////////////////////////////////////////////////////
+struct STestEvolverStack
+{
+	CCodabase*			pcLevel;
+	CSequence*			pcLevelSequence;
+	CCodabase*			pcWritable;
+	CCodabase*			pcRemoved;
+	CSequence*			pcGameSequence;
+	CLayeredConnection	cLayered;
+
+	void Init(const char* szLevel, const char* szGame, uint32 uiMajor, int iVersion)
+	{
+		CChars	sz;
+
+		MemoryInit();
+		TypesInit();
+		DataIOInit();
+		pcLevelSequence = CSequenceFactory::Create(szLevel, DS_No);
+		pcLevel = CCodabaseFactory::Create(szLevel, IWT_No, DS_No);
+		pcWritable = CCodabaseFactory::Create(szGame, IWT_No, DS_No);
+		sz.Init(szGame);
+		sz.Append(_FS_ "Removed");
+		pcRemoved = CCodabaseFactory::CreateSmall(sz.Text(), IWT_No, DS_No);
+		sz.Kill();
+		pcGameSequence = CSequenceFactory::Create(szGame, DS_No);
+		AssertTrue(pcWritable->Open());
+		AssertTrue(pcRemoved->Open());
+		cLayered.Init(pcWritable, pcRemoved, pcGameSequence);
+		AssertTrue(cLayered.AddReadOnly(pcLevel, pcLevelSequence));
+		ObjectsInit(&cLayered, cLayered.GetSequence());
+		gcObjects.SetSchemaIdentity(TEST_EVOLVER_SCHEMA, uiMajor, 0);
+		TestEvolverAddConstructors(iVersion);
+	}
+
+	void Kill(void)
+	{
+		ObjectsKill(false);
+		cLayered.Kill();
+		AssertTrue(pcWritable->Close());
+		AssertTrue(pcRemoved->Close());
+		SafeKill(pcWritable);
+		SafeKill(pcRemoved);
+		SafeKill(pcGameSequence);
+		SafeKill(pcLevel);
+		SafeKill(pcLevelSequence);
+		DataIOKill();
+		TypesKill();
+		MemoryKill();
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The level's evolver run on its own store.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestEvolverEvolveLevel(const char* szLevel)
+{
+	CCodabase*	pcDatabase;
+	CSequence*	pcSequence;
+	CEvolver	cEvolver;
+
+	TestEvolverBegin(szLevel, &pcDatabase, &pcSequence, 2, 2);
+	cEvolver.Init(&gcObjects, TEST_EVOLVER_SCHEMA, 2, 0);
+	TestEvolverRows(&cEvolver, false);
+	AssertTrue(cEvolver.Evolve());
+	AssertSize(2, cEvolver.NumInstances("CEvolveNode"));
+	AssertSize(1, cEvolver.NumInstances("CEvolveHolder"));
+	cEvolver.Kill();
+	TestEvolverEnd(pcDatabase, pcSequence);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A layered stack evolved a layer at a time, the bottom first.  Its top
+// layer, run before the level under it, is refused with nothing written.
+// The level evolved on its own, the top is evolved over it: only the
+// top's records, among them the level's nodes copied up when the top
+// pointed to them, which the level's own were evolved under.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestEvolverLayers(void)
+{
+	CFileUtil				cFileUtil;
+	STestEvolverStack		sStack;
+	CEvolver				cEvolver;
+	CChars					szFailures;
+	SLogConfig				sLogConfig;
+	Ptr<CEvolveNodeOne>		pNode1;
+	Ptr<CEvolveNodeOne>		pNode2;
+	Ptr<CEvolveNodeOne>		pNode3;
+	Ptr<CEvolveReaderOne>	pReader;
+	Ptr<CEvolveNodeTwo>		pNodeTwo;
+	Ptr<CEvolveReaderTwo>	pReaderTwo;
+	Ptr<CEvolveHolderTwo>	pHolder;
+	Ptr<CEvolveAnyHolder>	pAny;
+	Ptr<CEvolveMergeATwo>	pMergeA;
+	OIndex					oiNode1;
+	OIndex					oiMergeB;
+	char					szLevel[] = "Output" _FS_ "Evolver" _FS_ "Layers" _FS_ "Level";
+	char					szGame[] = "Output" _FS_ "Evolver" _FS_ "Layers" _FS_ "Game";
+	char					szLayers[] = "Output" _FS_ "Evolver" _FS_ "Layers";
+
+	cFileUtil.RemoveDir(szLayers);
+	TestEvolverWriteOne(szLevel, EVOLVER_NODES | EVOLVER_HOLDER | EVOLVER_MERGE);
+	cFileUtil.TouchDir(szGame);
+
+	//The game, over the level: a node of its own after the level's second, a reader of the level's first, and a holder of
+	//the level's object that is merged.
+	sStack.Init(szLevel, szGame, 1, 1);
+	pNode1 = gcObjects.Get("Node1");
+	pNode2 = gcObjects.Get("Node2");
+	oiNode1 = pNode1.GetIndex();
+	pNode3 = OPNMalloc<CEvolveNodeOne>("Node3");
+	pNode3->miValue = 3;
+	pNode3->mszLabel.Set("three");
+	pNode2->mpNext = pNode3;
+	pReader = OPNMalloc<CEvolveReaderOne>("Reader");
+	pReader->mpNode = pNode1;
+	ORoot()->Add(pReader);
+	pAny = gcObjects.Get("AnyHolder");
+	oiMergeB = pAny->mpAny.GetIndex();
+	pAny = OPNMalloc<CEvolveAnyHolder>("GameAny");
+	pAny->mpAny = gcObjects.Get(oiMergeB);
+	ORoot()->Add(pAny);
+	pAny = NULL;
+	pNode1 = NULL;
+	pNode2 = NULL;
+	pNode3 = NULL;
+	pReader = NULL;
+	AssertTrue(ObjectsFlush());
+	AssertSize(0, sStack.cLayered.LayerOf(SCHEMA_O_INDEX));
+	AssertSize(0, sStack.cLayered.LayerOf(oiNode1));
+	AssertSize(0, sStack.cLayered.LayerOf(oiMergeB));
+	sStack.Kill();
+
+	//The top first is refused: the level under it is still at major version 1.
+	sStack.Init(szLevel, szGame, 2, 2);
+	cEvolver.Init(&gcObjects, TEST_EVOLVER_SCHEMA, 2, 0);
+	TestEvolverRows(&cEvolver, false);
+	szFailures.Init();
+	AssertFalse(cEvolver.Check(&szFailures));
+	AssertTrue(szFailures.Contains("layer [1] under its top is of schema [Evolve] at major version [1]"));
+	szFailures.Kill();
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cEvolver.Evolve());
+	gcLogger.SetConfig(&sLogConfig);
+	AssertFalse(gcObjects.GetSchema()->IsEvolving());
+	cEvolver.Kill();
+	sStack.Kill();
+
+	//Version 1's program still reads it.
+	sStack.Init(szLevel, szGame, 1, 1);
+	pReader = gcObjects.Get("Reader");
+	AssertTrue(pReader.IsNotNull());
+	AssertInt(1, pReader->mpNode->miValue);
+	AssertInt(3, pReader->mpNode->mpNext->mpNext->miValue);
+	pReader = NULL;
+	sStack.Kill();
+
+	//The level, then the game.
+	TestEvolverEvolveLevel(szLevel);
+	sStack.Init(szLevel, szGame, 2, 2);
+	cEvolver.Init(&gcObjects, TEST_EVOLVER_SCHEMA, 2, 0);
+	TestEvolverRows(&cEvolver, false);
+	AssertTrue(cEvolver.Evolve());
+	AssertFalse(cEvolver.IsStopped());
+	AssertSize(3, cEvolver.NumInstances("CEvolveNode"));
+	AssertSize(1, cEvolver.NumInstances("CEvolveReader"));
+	AssertSize(0, cEvolver.NumInstances("CEvolveHolder"));
+	AssertSize(1, cEvolver.NumInstances("CEvolveMergeB"));
+	AssertTrue(cEvolver.GetMergedInto(oiMergeB) != INVALID_O_INDEX);
+	cEvolver.Kill();
+	sStack.Kill();
+
+	//Version 2's program opens the stack.
+	sStack.Init(szLevel, szGame, 2, 2);
+	pReaderTwo = gcObjects.Get("Reader");
+	AssertTrue(pReaderTwo.IsNotNull());
+	AssertInt(SC_Passed, gcObjects.GetSchemaCheck());
+	AssertLong(1000, pReaderTwo->mlCopied);
+	pNodeTwo = pReaderTwo->mpNode;
+	AssertLong(1000, pNodeTwo->mlValue);
+	AssertInt(7, pNodeTwo->miGained);
+	AssertLong(2000, pNodeTwo->mpNext->mlValue);
+	AssertLong(3000, pNodeTwo->mpNext->mpNext->mlValue);
+	AssertString("three", pNodeTwo->mpNext->mpNext->mszLabel.Text());
+	pHolder = gcObjects.Get("Holder");
+	AssertSize(1, sStack.cLayered.LayerOf(pHolder.GetIndex()));
+	AssertInt(7, pHolder->mcPart.miZ);
+	AssertLong(2000, pHolder->macNodes.Get(0)->mlValue);
+	AssertInt(2, gcObjects.GetSchema()->GetMajorVersion());
+
+	//The game's copy of the merged object was retired into the object the level's run merged it into.
+	pAny = gcObjects.Get("GameAny");
+	pMergeA = gcObjects.Get("MergeA");
+	AssertLong(pMergeA.GetIndex(), pAny->mpAny.GetIndex());
+	AssertInt(41, pMergeA->miFromB);
+	AssertFalse(sStack.cLayered.Contains(oiMergeB));
+	//The game keeps the level's merges with its own, for a layer made over it.
+	AssertSize(0, sStack.cLayered.LayerOf(MERGES_O_INDEX));
+	AssertTrue(sStack.pcLevel->Contains(MERGES_O_INDEX));
+	pAny = NULL;
+	pMergeA = NULL;
+	pReaderTwo = NULL;
+	pNodeTwo = NULL;
+	pHolder = NULL;
+	sStack.Kill();
+
+	cFileUtil.RemoveDir(szLayers);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestEvolver(void)
@@ -883,6 +1105,7 @@ void TestEvolver(void)
 	TestEvolverWrongOrder();
 	TestEvolverBlockLeft();
 	TestEvolverFile();
+	TestEvolverLayers();
 
 	TestStatistics();
 }

@@ -113,7 +113,7 @@ struct SEvolverInstance
 };
 
 
-//An instance merged into another by a rule (CEvolver::Merged), kept for the run.
+//An instance merged into another by a rule (CEvolver::Merged), kept for the run and in the store's merges record.
 struct SEvolverMerge
 {
 	OIndex	oiMerged;
@@ -213,6 +213,9 @@ protected:
 
 	void					ApplyRenames(void);
 	void					CheckIdentity(CChars* pszFailures);
+	void					CheckLayers(CChars* pszFailures);
+	bool					ReadLayerMerges(void);
+	bool					WriteMerges(void);
 	bool					DescribeClasses(CChars* pszFailures);
 	void					DescribeObject(CBaseObject* pcObject);
 	CObjectClassDescription*	GetNow(const char* szClassName);

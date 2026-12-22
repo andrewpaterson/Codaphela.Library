@@ -219,6 +219,8 @@ bool CEvolverFile::ReadRecords(void)
 // the schema's number, and a froms part, listing no holder, after it.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection RepeatedPattern: each hands a memory file's buffer to its own sink (Store, Put) with its own arguments before
+//closing it; a helper would need a callback.
 bool CEvolverFile::ReadRecord(CSerialisedObject* pcSerialised)
 {
 	CMemoryFile		cIn;

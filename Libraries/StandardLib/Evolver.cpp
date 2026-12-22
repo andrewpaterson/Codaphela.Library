@@ -406,10 +406,13 @@ void CEvolver::CheckStore(CChars* pszFailures)
 		AppendFailure(pszFailures, mpcObjects->mbSchemaUnreadable ? "its schema can't be read" : "it holds no schema", NULL, NULL);
 		return;
 	}
-	if (mpcObjects->mapcLayerSchemas.NumElements() > 0)
+	if (mpcObjects->mpcDataConnection->NumLayers() > 1)
 	{
-		AppendFailure(pszFailures, "it is a layered stack, whose layers are evolved one at a time", NULL, NULL);
-		return;
+		CheckLayers(pszFailures);
+		if (!pszFailures->Empty())
+		{
+			return;
+		}
 	}
 
 	ApplyRenames();
@@ -432,6 +435,53 @@ void CEvolver::CheckStore(CChars* pszFailures)
 		return;
 	}
 	KeepListedInstances();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A layered stack is evolved a layer at a time, the bottom first: only
+// its top layer's records are, the layers under it already evolved and
+// read only.  The top must hold its own schema, which its records were
+// written with, and each layer under it a schema of this evolver's name
+// and major version.
+//
+//////////////////////////////////////////////////////////////////////////
+void CEvolver::CheckLayers(CChars* pszFailures)
+{
+	size			i;
+	CObjectSchema*	pcLayerSchema;
+	CChars			sz;
+
+	if (mpcObjects->mpcDataConnection->LayerOf(SCHEMA_O_INDEX) != 0)
+	{
+		AppendFailure(pszFailures, "its top layer holds no schema of its own, so its records can't be read as they were written", NULL, NULL);
+		return;
+	}
+	for (i = 0; i < mpcObjects->mapcLayerSchemas.NumElements(); i++)
+	{
+		pcLayerSchema = mpcObjects->mapcLayerSchemas.GetPtr(i);
+		sz.Init("layer [");
+		sz.Append(SizeToString(i + 1));
+		if (pcLayerSchema == NULL)
+		{
+			sz.Append("] under its top holds no schema");
+			AppendFailure(pszFailures, sz.Text(), NULL, NULL);
+		}
+		else if (!mszSchemaName.Equals(pcLayerSchema->GetName()) || (pcLayerSchema->GetMajorVersion() != muiMajorVersion) || pcLayerSchema->IsEvolving())
+		{
+			sz.Append("] under its top is of schema [");
+			sz.Append(pcLayerSchema->GetName());
+			sz.Append("] at major version [");
+			sz.Append(pcLayerSchema->GetMajorVersion());
+			sz.Append(pcLayerSchema->IsEvolving() ? "], being evolved" : "]");
+			sz.Append(": a stack's layers are evolved the bottom first, each with the layers under it at [");
+			sz.Append(muiMajorVersion);
+			sz.Append("]");
+			AppendFailure(pszFailures, sz.Text(), NULL, NULL);
+		}
+		sz.Kill();
+	}
 }
 
 
@@ -883,9 +933,9 @@ void CEvolver::CheckClasses(CChars* pszFailures)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every record of the store, by the class number its header holds, and
-// how many of each class: a pass over the store.  False if a record
-// can't be read.
+// Every record of the store (of a stack's top layer), by the class
+// number its header holds, and how many of each class: a pass over the
+// store.  False if a record can't be read.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CEvolver::ListInstances(CChars* pszFailures)
@@ -909,7 +959,8 @@ bool CEvolver::ListInstances(CChars* pszFailures)
 	oi = pcConnection->StartIndexIteration(&sIter, NULL, NULL, 0);
 	while (oi != INVALID_O_INDEX)
 	{
-		if (oi != SCHEMA_O_INDEX)
+		//A stack's top layer's records only: those under it are evolved already.
+		if ((oi < FIRST_RESERVED_O_INDEX) && (pcConnection->LayerOf(oi) == 0))
 		{
 			pvRecord = CInternalObjectDeserialiser::GetRecord(pcConnection, oi, &cRecord, &uiSize);
 			if (pvRecord == NULL)
@@ -1183,11 +1234,13 @@ bool CEvolver::Evolve(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The first batch: the schema, renamed, marked as being evolved and
-// committed before anything else is written.
+// committed before anything else is written.  A stack's run first knows
+// the merges of the layers under it.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CEvolver::BeginRun(void)
 {
+	ReturnOnFalse(ReadLayerMerges());
 	mpcObjects->mpcEvolver = this;
 	mpcObjects->meSchemaCheck = SC_Passed;
 	mpcSchema->MarkEvolving(muiOldMajorVersion, muiMajorVersion);
@@ -1843,7 +1896,85 @@ bool CEvolver::EndRun(void)
 	mpcSchema->SetIdentity(mszSchemaName.Text(), muiMajorVersion, muiMinorVersion);
 	mpcSchema->ClearEvolving();
 	ReturnOnFalse(mpcObjects->WriteSchema());
+	ReturnOnFalse(WriteMerges());
 	return Commit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The run's merges, with those of the layers under it, kept in the
+// store's merges record for the run of a layer that is made over it:
+// that layer may hold a copy of an object this run merged, which its
+// own run then retires as this one did.  A store with no merges has no
+// record, the last run's taken away.  A file isn't layered, so keeps
+// none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CEvolver::WriteMerges(void)
+{
+	CDataConnection*	pcConnection;
+
+	if (mpcFile != NULL)
+	{
+		return true;
+	}
+	pcConnection = mpcObjects->mpcDataConnection;
+	if (masMerges.NumElements() > 0)
+	{
+		return pcConnection->Put(MERGES_O_INDEX, MERGES_OBJECT_NAME, masMerges.GetData(), masMerges.ByteSize());
+	}
+	if (pcConnection->LayerOf(MERGES_O_INDEX) == 0)
+	{
+		return pcConnection->Remove(MERGES_O_INDEX);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The merges each layer under a stack's top was evolved with, from its
+// merges record, so that GetMergedInto answers for an object a lower
+// layer's run merged, whose copy the top holds.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CEvolver::ReadLayerMerges(void)
+{
+	CDataConnection*	pcConnection;
+	CDataReader*		pcLayer;
+	CRecordMemory		cRecord;
+	SEvolverMerge*		psMerges;
+	lsize				uiSize;
+	size				i;
+	size				j;
+	size				uiMerges;
+
+	pcConnection = mpcObjects->mpcDataConnection;
+	for (i = pcConnection->NumLayers() - 1; i >= 1; i--)
+	{
+		pcLayer = pcConnection->GetLayer(i);
+		if (pcLayer->Contains(MERGES_O_INDEX))
+		{
+			psMerges = (SEvolverMerge*)CInternalObjectDeserialiser::GetRecord(pcLayer, MERGES_O_INDEX, &cRecord, &uiSize);
+			if (psMerges == NULL)
+			{
+				return Stop("the merges record of a layer under the stack's top can't be read");
+			}
+			if ((uiSize % sizeof(SEvolverMerge)) != 0)
+			{
+				cRecord.Kill();
+				return Stop("the merges record of a layer under the stack's top can't be read");
+			}
+			uiMerges = (size)(uiSize / sizeof(SEvolverMerge));
+			for (j = 0; j < uiMerges; j++)
+			{
+				Merged(psMerges[j].oiMerged, psMerges[j].oiInto);
+			}
+			cRecord.Kill();
+		}
+	}
+	return true;
 }
 
 
@@ -1878,7 +2009,7 @@ bool CEvolver::RepointToRemoved(void)
 	oi = pcConnection->StartIndexIteration(&sIter, NULL, NULL, 0);
 	while (oi != INVALID_O_INDEX)
 	{
-		if (oi != SCHEMA_O_INDEX)
+		if (oi < FIRST_RESERVED_O_INDEX)
 		{
 			aoiRecords.Add(oi);
 		}
@@ -1947,8 +2078,8 @@ bool CEvolver::RepointToRemoved(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A merge: oiMerged lives on in oiInto, for the merged class's
-// InstanceChange rule to find (GetMergedInto).  The run's only, never
-// written to the store.
+// InstanceChange rule to find (GetMergedInto).  Kept at the end of the
+// run in the store's merges record, for the layers made over it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CEvolver::Merged(OIndex oiMerged, OIndex oiInto)

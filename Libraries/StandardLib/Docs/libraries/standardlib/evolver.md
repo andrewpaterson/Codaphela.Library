@@ -129,9 +129,30 @@ BaseLib has no rename, so the evolved file is copied over the file rather than r
 part way loses the file, since [`CFileUtil::Copy`] deletes what it was copying to, though the evolved file is left
 beside it.
 
+## Layered stacks
+
+A stack of layers ([`CLayeredConnection`]), a save game over its level, is evolved a layer at a time, the bottom
+first.  The level is evolved on its own, as a store.  Then the game's evolver program makes the stack over the evolved
+level and runs the evolver on it.  Only the records of the stack's top layer are listed and evolved: the layers under
+it are read only and evolved already.
+
+[`CEvolver::Check`] refuses a stack whose top layer holds no schema of its own.  It also refuses one where a layer under
+the top isn't of the evolver's schema name and major version, or is still being evolved.  So the top run before the
+level under it is refused, with nothing written.
+
+- A stack's top layer is given its own schema record before its first record ([`CObjects::ForceSave`]).  Its records
+  are written with the numbers it starts from, the level's, and the evolver reads them by the top's schema once the
+  level under it is evolved and numbers its classes anew.
+- When the top points to an object of a layer under it, that object's list of holders changes, so the top holds a copy
+  of it.  The top's run evolves that copy as the level's run evolved the level's.  A rule run for the top that changes
+  an object of a layer under it writes it to the top, as a stack writes every change.
+- The level's run may merge an object the top holds a copy of.  So each run keeps its merges, with those of the layers
+  under it, in the store's merges record ([`MERGES_O_INDEX`], named `@Merges`).  A stack's run reads the merges records
+  of the layers under its top first, so [`CEvolver::GetMergedInto`] answers for the copy.  Only an evolver reads the
+  record; a store whose run merged nothing has none.
+
 ## Not done
 
-- Layered stacks are refused by [`CEvolver::Check`]: each layer is to be evolved, bottom first.
 - No schema has an evolver program yet.  The tests in [`TestStandardLib/TestEvolver.cpp`] are the only users.
 
 Tested in [`TestStandardLib/TestEvolver.cpp`], with the classes of [`TestStandardLib/EvolverTestClasses.h`], each in two
@@ -139,4 +160,6 @@ versions under one name.  The tests cover a store of every kind of change evolve
 program, and the checks all listed with the store left as it was.  They also cover a rule run before the rule of the
 class it reads, which stops the run and leaves the store refused, and a rule that leaves a block unread.  A chunk file
 is evolved and read by the new version's program, a merged object repointed in an array's block among it, and a run
-on the file that stops leaves it byte for byte as it was.
+on the file that stops leaves it byte for byte as it was.  A save game over a level is evolved after the level, its
+copies of the level's objects with it, a merged one retired into the object the level's run merged it into; the save
+game run first is refused.

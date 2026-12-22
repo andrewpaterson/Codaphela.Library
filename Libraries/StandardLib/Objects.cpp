@@ -227,6 +227,7 @@ void CObjects::ReadSchema(void)
 	mbSchemaStored = false;
 	mbSchemaUnreadable = false;
 	mbSchemaMissing = false;
+	mbSchemaInWritable = false;
 	meSchemaCheck = (mpcDataConnection == NULL) ? SC_Passed : SC_Unchecked;
 	mszSchemaName.Init();
 	mpcEvolver = NULL;
@@ -237,6 +238,7 @@ void CObjects::ReadSchema(void)
 		return;
 	}
 
+	mbSchemaInWritable = (mpcDataConnection->LayerOf(SCHEMA_O_INDEX) == 0);
 	if (mpcDataConnection->Contains(SCHEMA_O_INDEX))
 	{
 		mbSchemaStored = true;
@@ -355,6 +357,7 @@ bool CObjects::WriteSchema(void)
 		return gcLogger.Error2(__METHOD__, " Could not write the store's schema.", NULL);
 	}
 	mbSchemaChanged = false;
+	mbSchemaInWritable = true;
 	return true;
 }
 
@@ -2370,8 +2373,14 @@ bool CObjects::ForceSave(CBaseObject* pcObject)
 	ReturnOnFalse(CheckSchema());
 	pcEmbeddingContainer = pcObject->GetEmbeddingContainer();
 
-	//A class new to the store joins its schema, which is written before the first record that needs it.
+	//A class new to the store joins its schema, which is written before the first record that needs it.  A stack's
+	//writable layer is given the schema before its first record too, so that each layer holds the schema its records
+	//were written with, which the evolver reads them by once the layers under it are evolved.
 	ReturnOnFalse(mcSchema.AddObjectClasses(pcEmbeddingContainer, &mbSchemaChanged));
+	if (!mbSchemaInWritable && (mpcDataConnection->NumLayers() > 1))
+	{
+		mbSchemaChanged = true;
+	}
 	if (mbSchemaChanged)
 	{
 		ReturnOnFalse(WriteSchema());
@@ -3135,7 +3144,7 @@ int64 CObjects::NumDatabaseIndexes(void) const
 	oi = mpcDataConnection->StartIndexIteration(&sIter, NULL, NULL, 0);
 	while (oi != INVALID_O_INDEX)
 	{
-		if (oi != SCHEMA_O_INDEX)
+		if (oi < FIRST_RESERVED_O_INDEX)
 		{
 			iCount++;
 		}
@@ -3167,7 +3176,7 @@ int64 CObjects::NumDatabaseNames(void) const
 	mpcDataConnection->StartNameIteration(&sIter, NULL, &oi);
 	while (oi != INVALID_O_INDEX)
 	{
-		if (oi != SCHEMA_O_INDEX)
+		if (oi < FIRST_RESERVED_O_INDEX)
 		{
 			iCount++;
 		}
