@@ -23,7 +23,8 @@ N4140 leaves undefined, is under [Floating to integer](#floating-to-integer).
 
 ## Conversion sequences
 
-<!-- tests ConvContextualBool* ConvContextualSwitch* -->
+<!-- tests ConvContextualBool* ConvContextualSwitch* ConvExplicitDirectInitialisation
+ConvExplicitCopyListInitialisationRefused -->
 
 A standard conversion sequence is made of up to three steps, in this order: an lvalue to rvalue,
 array to pointer or function to pointer conversion; a promotion or one of the numeric, pointer,
@@ -40,9 +41,13 @@ of `if`, `while`, `do` and `for`, the operands of `!`, `&&` and `||`, and the fi
 `#!case ConvContextualBoolArithmeticRefused`.
 
 Written as a declaration, `bool t(e);` with a class that has only an `explicit operator bool` is
-refused, and so is `int i(e);` with only an `explicit operator int`.  C++14 takes both: a direct
-initialisation of a non-class type may use an explicit conversion function ([over.match.conv]
-p1).  A cast (`static_cast<bool>(e)`) does use it.
+taken, and so is `int i(e);` with only an `explicit operator int`: a direct initialisation of a
+non-class type may use an explicit conversion function ([over.match.conv] p1).  So may `T x{e}`,
+a global's and a static local's, a member's initialiser in a constructor, `m(e)` or `m{e}`, and
+`new T(e)` `#!case ConvExplicitDirectInitialisation` ([`CCPPBinder::IsDirectInitialiser`]).
+`int i = {e};` copy initialises and is refused
+`#!case ConvExplicitCopyListInitialisationRefused`.  A cast (`static_cast<bool>(e)`) uses the
+function too.
 
 A `switch`'s condition is *contextually implicitly converted* to an integer ([conv] p5): an object
 of a class converts when the class has exactly one conversion function to an integer or unscoped

@@ -227,6 +227,7 @@ public:
 	CCPPFunction*	BindRangeFunction(int64 lliName, CCPPClass* pcClass, CCPPSyntax* pcRange, CCPPSyntax* pcNode);
 	bool			BindConstruction(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode, CCPPBoundConstruction* pcBound, bool bReport);
 	bool			IsCopyInitialiser(CCPPSyntax* pcValue);
+	bool			IsDirectInitialiser(CCPPSyntax* pcInitialiser);
 	bool			ConstructsWithoutBraces(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode);
 	bool			HasMemberMadeByCode(CCPPClass* pcClass);
 	bool			HasPartNotMadeByDefault(CCPPClass* pcClass, CCPPSyntax* pcNode);

@@ -491,7 +491,7 @@ protected:
 	bool			GotoKeeps(SCPP65IRCleanup* pasLocals, size uiLiving, CCPPSyntax* pcGoto);
 	bool			Expression(CCPPSyntax* pcExpression, SCPP65IRValue* psValue);
 	bool			Value(CCPPSyntax* pcExpression, SCPP65IRValue* psValue);
-	bool			ValueFor(CCPPSyntax* pcExpression, SCPP65Type* psTo, SCPP65IRValue* psValue);
+	bool			ValueFor(CCPPSyntax* pcExpression, SCPP65Type* psTo, SCPP65IRValue* psValue, bool bExplicit = false);
 	bool			ContextualValue(CCPPSyntax* pcExpression, ECPPContextualTypes eWanted, SCPP65IRValue* psValue);
 	bool			HasOperatorFunction(CCPPSyntaxBinaryExpression* pcBinary);
 	bool			Operands(CCPPSyntaxBinaryExpression* pcBinary, SCPP65IRValue* psLeft, SCPP65IRValue* psRight);

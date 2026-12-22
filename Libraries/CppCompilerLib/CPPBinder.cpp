@@ -2830,6 +2830,40 @@ CCPPClass* CCPPBinder::NamingClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether an initialiser initialises directly: (value) wherever it is, and
+// {value} of a variable (not = {value}), of a member in a constructor's
+// list, or of a new expression.  A number or pointer made so from an object
+// takes the class's explicit conversion function too.  [dcl.init] 16,
+// [over.match.conv] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::IsDirectInitialiser(CCPPSyntax* pcInitialiser)
+{
+	CCPPSyntax*	pcParent;
+
+	if (!pcInitialiser)
+	{
+		return false;
+	}
+	if (pcInitialiser->GetKind() == CPPS_ParenthesisedInitializer)
+	{
+		return true;
+	}
+	pcParent = pcInitialiser->mpcParent;
+	if ((pcInitialiser->GetKind() != CPPS_InitializerList) || !pcParent)
+	{
+		return false;
+	}
+	if (pcParent->GetKind() == CPPS_InitDeclarator)
+	{
+		return ((CCPPSyntaxInitDeclarator*)pcParent)->meInitializer == CPPI_Braces;
+	}
+	return (pcParent->GetKind() == CPPS_MemberInitializer) || (pcParent->GetKind() == CPPS_NewExpression);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether an expression is the value of a declaration's = value: what it
 // is made with is copy initialised.  [dcl.init] 15
 //

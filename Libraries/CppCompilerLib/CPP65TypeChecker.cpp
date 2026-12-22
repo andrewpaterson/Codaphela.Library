@@ -1183,7 +1183,8 @@ bool CCPP65TypeChecker::MemberAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* 
 		return true;
 	}
 
-	psField = pcClass->FindField(lliName, &iOffset);
+	pcFoundClass = pcClass->FindFieldOwner(lliName);
+	psField = pcFoundClass ? pcFoundClass->FindField(lliName, &iOffset) : NULL;
 	if (!psField)
 	{
 		return false;
@@ -1193,7 +1194,8 @@ bool CCPP65TypeChecker::MemberAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* 
 		//&B::m is named as a member of B.  [expr.unary.op] 3, [class.protected] 1
 		return true;
 	}
-	*ppsType = mpcTypes->MemberPointer(pcClass, psField->psType);
+	//&D::m of a base's field is a pointer to a member of the base.  [expr.unary.op] 3
+	*ppsType = mpcTypes->MemberPointer(pcFoundClass, psField->psType);
 	return true;
 }
 
@@ -3243,9 +3245,11 @@ SCPP65Type* CCPP65TypeChecker::ResultPlace(SCPP65Type* psType, CCPPSyntax* pcNod
 // hierarchy, and a reference variable could be initialised from it, bound
 // to what its conversion function returns or to a temporary made from it.
 // A T& that isn't const binds to no temporary and to what a conversion
-// function returns only as an lvalue, and a T&& to no lvalue.  (T&)x is a
-// static_cast where one is, and a reinterpret_cast only where not.
-// [expr.static.cast] 4, [expr.cast] 4, [dcl.init.ref] 5
+// function returns only as an lvalue, and a T&& to no lvalue.  A value of
+// the type referred to that is no object and has no place, 5 for a const
+// int& or an int&&, is one too: the reference binds to a temporary holding
+// it.  (T&)x is a static_cast where one is, and a reinterpret_cast only
+// where not.  [expr.static.cast] 4, [expr.cast] 4, [dcl.init.ref] 5
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65TypeChecker::InitialisesReference(SCPP65Type* psTo, CCPPSyntax* pcOperand, CCPPSyntax* pcCast)
@@ -3269,12 +3273,17 @@ bool CCPP65TypeChecker::InitialisesReference(SCPP65Type* psTo, CCPPSyntax* pcOpe
 	mpcDiagnostics->BeginSilentTrial();
 	psValue = ValueTypeOf(pcOperand);
 	psValue = psValue ? psValue->WithoutReference()->Unqualified() : NULL;
+	bLvalueOnly = !psTo->bRvalue && !psTo->psBase->bConst;
 	bResult = psValue && !psValue->Equals(psReferred);
+	if (psValue && !bResult && !bLvalueOnly && !psValue->IsClass() && !psValue->IsArray() && !psValue->IsFunction())
+	{
+		//static_cast<const int&>(5): a prvalue of the type itself.
+		bResult = Place(pcOperand) == NULL;
+	}
 	if (bResult && psValue->IsClass() && psReferred->IsClass())
 	{
 		bResult = !mpcUnit->GetClasses()->IsDerived(psValue->pcClass, psReferred->pcClass, NULL) && !mpcUnit->GetClasses()->IsDerived(psReferred->pcClass, psValue->pcClass, NULL);
 	}
-	bLvalueOnly = !psTo->bRvalue && !psTo->psBase->bConst;
 	if (bResult && bLvalueOnly && mpcBinder->BindsToTemporary(psTo, pcOperand))
 	{
 		bResult = false;
@@ -4059,7 +4068,9 @@ bool CCPP65TypeChecker::Construct(SCPP65Type* psType, CArraySyntax* papcArgument
 	int								i;
 	bool							bResult;
 	bool							bBraced;
+	bool							bExplicit;
 
+	bExplicit = mpcBinder->IsDirectInitialiser(pcInitialiser);
 	apcArguments.Init();
 	if (!papcArguments)
 	{
@@ -4139,7 +4150,8 @@ bool CCPP65TypeChecker::Construct(SCPP65Type* psType, CArraySyntax* papcArgument
 			}
 			pcInitialiser = (papcArguments->NumElements() == 1) ? papcArguments->GetPtr(0) : NULL;
 		}
-		bResult = !pcInitialiser || ImplicitConvert(ValueFor(pcInitialiser, psType, false), psType, pcInitialiser, pcInitialiser);
+		//new T(object), a member's (object): directly, so by an explicit conversion function too.  [over.match.conv] 1
+		bResult = !pcInitialiser || ImplicitConvert(ValueFor(pcInitialiser, psType, bExplicit), psType, pcInitialiser, pcInitialiser);
 		bResult = bResult && (!bBraced || !pcInitialiser || NotNarrowed(pcInitialiser, psType));
 		apcArguments.Kill();
 		return bResult;
@@ -4455,6 +4467,7 @@ bool CCPP65TypeChecker::Initialise(SCPP65Type* psType, CCPPSyntax* pcInitialiser
 	size						i;
 	bool						bResult;
 	bool						bDirect;
+	bool						bExplicit;
 
 	psElement = psType->InnermostElement();
 	if (psElement->IsClass())
@@ -4471,9 +4484,11 @@ bool CCPP65TypeChecker::Initialise(SCPP65Type* psType, CCPPSyntax* pcInitialiser
 		pcInitialiser = StringInitialiser(pcInitialiser, psType->psBase);
 	}
 
-	//T x(value) and T x{value} initialise directly: a std::nullptr_t may make a bool so.  [conv.bool]
+	//T x(value) and T x{value} initialise directly: a std::nullptr_t may make a bool so ([conv.bool]), and an object
+	//is converted by an explicit conversion function too, though not in T x = {value} ([over.match.conv] 1).
 	papcElements = NULL;
 	bDirect = false;
+	bExplicit = mpcBinder->IsDirectInitialiser(pcInitialiser);
 	if (pcInitialiser->GetKind() == CPPS_ParenthesisedInitializer)
 	{
 		papcElements = mpcUnit->GetInstantiator()->ListElements(pcInitialiser);
@@ -4564,7 +4579,8 @@ bool CCPP65TypeChecker::Initialise(SCPP65Type* psType, CCPPSyntax* pcInitialiser
 		}
 		return psValue ? CanBind(psType, psValue, pcNode) : (Value(pcInitialiser) != NULL);
 	}
-	psValue = ValueFor(pcInitialiser, psType, false);
+	//T x(object) and T x{object} take the class's explicit conversion function too.  [over.match.conv] 1
+	psValue = ValueFor(pcInitialiser, psType, bExplicit);
 	if (bDirect && psValue && psValue->WithoutReference()->IsNullPointer() && (psType->eKind == CPP65TK_Bool))
 	{
 		return true;

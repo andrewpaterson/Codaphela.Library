@@ -215,6 +215,7 @@ public:
 	SCPPField*		FindField(int64 lliName, int* piOffset, CCPPClass** ppcVirtual = NULL);
 	SCPPField*		FindFieldSymbol(CCPPSymbol* pcSymbol, int* piOffset, CCPPClass** ppcVirtual = NULL);
 	CCPPClass*		FindFieldClass(SCPPField* psField);
+	CCPPClass*		FindFieldOwner(int64 lliName);
 	CCPPSymbol*		FindMemberSymbol(int64 lliName, ECPPSymbolKind eKind, CCPPClass** ppcClass);
 	size			NumAggregateFields(void);
 	SCPPField*		AggregateField(size uiValue);

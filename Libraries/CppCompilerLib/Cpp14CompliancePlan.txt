@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B13, B17-B23, B25, B26, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B14-B16, B24, B27 and B28 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B14-B16, B24, B27 and B28 (I asked 2026-12-22: "Build all the B items, commit as you go")
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B13, B17-B23, B25, B26, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B14-B16, B27 and B28 not built, B24 partly (three of its six programs left); D2 won't do (2026-12-22: it stays freestanding)
+Next: B24's three programs left, B14-B16, B27 and B28 (I asked 2026-12-22: "Build all the B items, commit as you go")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -850,8 +850,9 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       Cases: TestCPP65JobsAgainDefaultArguments (both processors) and TempFunctionTemplateDeclaredAfterDefinition.
       A second case, from a session that found the same cause the same day: Middle.cpp of TestCPP65JobsProject, a
       unit that is compiled again, calls a member template whose default argument is its class's (CScale::Scale).
-  24. Not built (added 2026-12-22, the user's standing rule that a compiler issue goes here; found by the website
-      review's probes of the reference pages, which already say each): valid code refused.  Each tried on both
+  24. Partly built 2026-12-22: three of its six programs (added 2026-12-22, the user's standing rule that a compiler
+      issue goes here; found by the website review's probes of the reference pages, which already say each; I asked:
+      "Build all the B items, commit as you go"): valid code refused.  Each tried on both
       processors, and g++ 13 with -std=c++14 gives the number after it:
           int main() { const int& r = static_cast<const int&>(5); return r; }
               -> (5; static_cast<int&&>(6), 6)
@@ -881,6 +882,23 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions; the reference
            pages that list these (conversions.md, casts-and-memory.md, statements.md, templates.md, access.md)
            brought up to date.
+      Built, each with its page brought up to date:
+        - static_cast<const int&>(5) and static_cast<int&&>(6): CCPP65TypeChecker::InitialisesReference takes a
+          value of the type referred to that has no place (not a class) for one the reference binds a temporary
+          to; an lvalue, and what a function returns by reference, are still the object itself.  Case
+          StaticCastValueToReference (Clause05f).
+        - bool t(e) and int i(e) by an explicit conversion function: CCPPBinder::IsDirectInitialiser says which
+          initialisers initialise directly ((value) anywhere; {value} of a variable, a member's initialiser or a new
+          expression; not = {value}), and the type checker's Initialise and Construct, the front end's
+          LocalInitialiser and CCPPGlobals::GlobalInitialiser ask the binder for the conversion with it.  Cases
+          ConvExplicitDirectInitialisation and ConvExplicitCopyListInitialisationRefused (Clause04).
+        - int B::* p = &D2::i: &D::m of a base's field is typed, and valued, as the member of the class that
+          declares it (CCPPClass::FindFieldOwner), in the type checker and the front end; through a virtual base
+          too, which was refused.  Cases MemberPointerOfBaseField (Clause05f) and
+          AccessProtectedExampleMemberPointer (Clause11u).
+      Left: the function template parameter after a pack (F<int, char>(1L)), a parameter named in a later
+      parameter's type (decltype(t.m)* = 0), and the range-based for whose range makes a second temporary with a
+      destructor.
   25. Built 2026-12-22 (added 2026-12-22 with 24; I asked: "Build all the B items, commit as you go"): invalid code
       accepted.  static_cast<int (*)()>(v) of a void* v was
       accepted on both processors, which C++14 refuses ([expr.static.cast] p13 converts a void* to an object

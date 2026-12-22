@@ -652,9 +652,12 @@ bool CCPP65IRFrontEnd::LocalInitialiser(SCPP65IRPlace* psPlace, CCPPSyntax* pcIn
 	SCPP65IRValue	sValue;
 	SCPP65IRPlace	sReferred;
 	bool			bDirect;
+	bool			bExplicit;
 
-	//T x(value) and T x{value} initialise directly: a std::nullptr_t may make a bool so.  [conv.bool]
+	//T x(value) and T x{value} initialise directly: a std::nullptr_t may make a bool so ([conv.bool]), and an object
+	//is converted by an explicit conversion function too, though not in T x = {value} ([over.match.conv] 1).
 	bDirect = (pcInitialiser->GetKind() == CPPS_ParenthesisedInitializer) || (pcInitialiser->GetKind() == CPPS_InitializerList);
+	bExplicit = mpcUnit->GetBinder()->IsDirectInitialiser(pcInitialiser);
 	if (pcInitialiser->GetKind() == CPPS_ParenthesisedInitializer)
 	{
 		papcElements = &((CCPPSyntaxParenthesisedInitializer*)pcInitialiser)->macpElements;
@@ -736,7 +739,7 @@ bool CCPP65IRFrontEnd::LocalInitialiser(SCPP65IRPlace* psPlace, CCPPSyntax* pcIn
 		return true;
 	}
 	mpcUnit->GetWarner()->ConversionOverflow(pcInitialiser, psPlace->psType);
-	if (!ValueFor(pcInitialiser, psPlace->psType, &sValue))
+	if (!ValueFor(pcInitialiser, psPlace->psType, &sValue, bExplicit))
 	{
 		return false;
 	}

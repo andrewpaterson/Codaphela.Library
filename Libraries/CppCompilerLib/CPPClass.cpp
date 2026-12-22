@@ -313,6 +313,39 @@ CCPPClass* CCPPClass::FindFieldClass(SCPPField* psField)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The class whose member the field a name finds in this class is: this
+// class, if it or an anonymous union or struct in it declares the field,
+// or else the first base, virtual or not, that has it.  NULL if the name
+// finds no field.  &D::v of a base B's field is an int B::*.
+// [expr.unary.op] 3
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPClass* CCPPClass::FindFieldOwner(int64 lliName)
+{
+	SCPPField*	psField;
+	CCPPClass*	pcOwner;
+	size		i;
+	int			iOffset;
+
+	for (i = 0; i < macFields.NumElements(); i++)
+	{
+		psField = macFields.Get(i);
+		if ((psField->lliName == lliName) || (!psField->pcSymbol && psField->psType->IsClass() && psField->psType->pcClass->FindField(lliName, &iOffset)))
+		{
+			return this;
+		}
+	}
+	pcOwner = NULL;
+	for (i = 0; !pcOwner && (i < macBases.NumElements()); i++)
+	{
+		pcOwner = macBases.Get(i)->pcClass->FindFieldOwner(lliName);
+	}
+	return pcOwner;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // FindField, for the field a symbol declares.
 //
 //////////////////////////////////////////////////////////////////////////

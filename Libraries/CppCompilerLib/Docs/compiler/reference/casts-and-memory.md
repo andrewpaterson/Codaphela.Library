@@ -129,7 +129,8 @@ StaticCastVoidAwayConstRefused StaticCastUnrelatedPointersRefused StaticCastIntT
 StaticCastPointerToIntRefused StaticCastUnrelatedClassesRefused StaticCastPrivateBaseRefused
 StaticCastFromPrivateBaseRefused StaticCastAmbiguousBaseRefused DerivedVirtualBaseDowncastRefused
 ExprStaticCastToIncompleteClassPointerRefused StaticCastNonConstReferenceToValueRefused
-StaticCastVoidToObjectPointer StaticCastVoidToFunctionPointerRefused TestCPPEnumOutOfRange -->
+StaticCastVoidToObjectPointer StaticCastVoidToFunctionPointerRefused TestCPPEnumOutOfRange
+StaticCastValueToReference -->
 
 `static_cast<T>(e)` makes the conversions that could be made without it, and their ways back.  Its
 result is an lvalue for an lvalue reference `T`, an xvalue for an rvalue reference to an object,
@@ -199,10 +200,12 @@ non-`const` type: `static_cast<int&>(5)` is refused
 A cast to a reference of a value of another type is the reference `T t(e);` would be
 ([expr.static.cast] p4): `static_cast<const int&>(f)` of a `float` 2.5 binds the reference to a
 temporary `int` 2, and a class's conversion function gives what it returns.  A reference that isn't
-`const` binds to no temporary.  A prvalue of the type referred to itself isn't bound to a temporary
-when that type isn't a class: `static_cast<const int&>(5)` and `static_cast<int&&>(6)` are refused,
-where C++14 takes them.  A class's prvalue is taken: `static_cast<const S&>(Make())` and
-`static_cast<S&&>(Make())` work.
+`const` binds to no temporary.  A prvalue of the type referred to itself is bound to a temporary
+too: `static_cast<const int&>(5)` and `static_cast<int&&>(6)` refer to temporaries holding 5 and
+6, where the same casts of an lvalue, or of what a function returns by reference, are the object
+itself `#!case StaticCastValueToReference` ([`CCPP65TypeChecker::InitialisesReference`]).  A
+class's prvalue is taken as well: `static_cast<const S&>(Make())` and `static_cast<S&&>(Make())`
+work.
 
 ## reinterpret_cast
 
@@ -672,9 +675,8 @@ section:
   `const_cast<int*>(nullptr)` ([const_cast](#const_cast)); `new (p) T` without `<new>`
   ([placement](#placement)); and `new T[n]{...}` with more values than `n` elements, which at run
   time writes past the array ([arrays](#arrays)).
-- It refuses what C++14 takes: `static_cast` to a reference of a prvalue of the type referred to,
-  when it isn't a class, `static_cast<const int&>(5)` ([references](#references)); and `delete` of
-  a pointer to a class only declared ([delete](#delete)).
+- It refuses what C++14 takes: `delete` of a pointer to a class only declared
+  ([delete](#delete)).
 - `new T[n][m]` of a class makes and destroys no element, and on the 65C64 `new char[n]` with a
   negative `n` fails as an allocation rather than throwing [`std::bad_array_new_length`]
   ([arrays](#arrays)).

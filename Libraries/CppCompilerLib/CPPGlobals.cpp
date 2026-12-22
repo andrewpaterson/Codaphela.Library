@@ -406,8 +406,10 @@ bool CCPPGlobals::GlobalInitialiser(SCPP65Type* psType, CCPPSyntax* pcInitialise
 	size						i;
 	CArrayUint8					auiBytes;
 	bool						bResult;
+	bool						bExplicit;
 	double						dValue;
 
+	bExplicit = mpcUnit->GetBinder()->IsDirectInitialiser(pcInitialiser);
 	pcInitialiser = mpcUnit->GetDesugarings()->BracedFor(psType, pcInitialiser);
 	if (pcInitialiser && (pcInitialiser->GetKind() == CPPS_ParenthesisedInitializer))
 	{
@@ -498,7 +500,7 @@ bool CCPPGlobals::GlobalInitialiser(SCPP65Type* psType, CCPPSyntax* pcInitialise
 		//Not a constant: R_Initialise works it out before main, or for a static local its declaration the first time it
 		//is reached.  [basic.start.init], [stmt.dcl] 4
 		mpcData->AppendData(psType->iBytes, 0);
-		if (!mpcUnit->GetTypeChecker()->ImplicitConvert(mpcUnit->GetTypeChecker()->ValueFor(pcInitialiser, psType, false), psType, pcInitialiser))
+		if (!mpcUnit->GetTypeChecker()->ImplicitConvert(mpcUnit->GetTypeChecker()->ValueFor(pcInitialiser, psType, bExplicit), psType, pcInitialiser))
 		{
 			return false;
 		}

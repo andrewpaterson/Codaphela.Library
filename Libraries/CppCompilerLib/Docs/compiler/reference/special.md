@@ -278,8 +278,8 @@ A conversion function may be `explicit`; it is then used only for direct initial
 casts ([class.conv.fct] p2), and where a value is converted to `bool` as a condition ([conv] p4):
 `if (b)`, `!B{0}` and `static_cast<bool>(b)` (`#!case SpecialExplicitConversionFunction`), and
 `s ? 1 : 0` (`#!case ExplicitConversionOperator`); `bool x = b;` is refused
-(`#!case SpecialExplicitConversionCopyInitialisationRefused`).  The compiler refuses a direct
-initialisation of a non-class type by one, `bool t(e);`, which C++14 takes
+(`#!case SpecialExplicitConversionCopyInitialisationRefused`).  A direct initialisation of a
+non-class type by one, `bool t(e);`, is taken
 ([Standard Conversions](conversions.md#conversion-sequences)).
 
 C++14 refuses a `static` conversion function ([class.conv.fct] p6); the compiler accepts one
@@ -763,8 +763,7 @@ The compiler differs from C++14 in this clause in these places, each said in its
   - copying or destroying a union whose member's copy constructor or destructor isn't trivial
     ([Classes](classes.md#members-with-constructors)).
 - It refuses what C++14 takes:
-  - a direct initialisation of a non-class type by an `explicit` conversion function, and a
-    conversion function to its own class ([conversion functions](#conversion-functions));
+  - a conversion function to its own class ([conversion functions](#conversion-functions));
   - a local reference bound through a returned reference to a temporary with a destructor
     ([temporary objects](#temporary-objects));
   - assigning an object with a `const` member of a class, even one whose class can assign a

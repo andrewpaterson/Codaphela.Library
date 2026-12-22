@@ -300,7 +300,8 @@ AccessProtectedThroughBaseRefused AccessProtectedThroughSiblingRefused AccessPro
 AccessProtectedMemberPointerBaseRefused AccessProtectedExampleKept
 AccessProtectedNamedByFriendOfDerived AccessProtectedFriendThroughBaseRefused
 AccessProtectedFriendThroughSiblingRefused
-AccessProtectedFriendOfFurtherDerivedThroughMiddleRefused -->
+AccessProtectedFriendOfFurtherDerivedThroughMiddleRefused AccessProtectedExampleMemberPointer
+MemberPointerOfBaseField -->
 
 A class derived from `B` may name `B`'s protected members, but a non-static field or member function
 only through an object of its own class or one derived from it ([class.protected] p1).  The use is
@@ -356,13 +357,17 @@ struct Square : Shape
 };
 ```
 
-The compiler differs in three places ([where the compiler differs](#where-the-compiler-differs)):
+`&D::v` of a field that a base `B` declares is a pointer to a member of `B`, an `int B::*`,
+whichever class names it ([expr.unary.op] p3, [`CCPPClass::FindFieldOwner`]): it is `B`'s through
+a second base, an anonymous union and a virtual base, and converts to an `int D::*`
+`#!case MemberPointerOfBaseField`.  So N4140's `int B::* p = &D2::i;` is taken, with the rest of
+what its `D2` and `D2`'s friend may write `#!case AccessProtectedExampleMemberPointer`.
+
+The compiler differs in two places ([where the compiler differs](#where-the-compiler-differs)):
 
 - `&B::F` of a protected member function is taken in `D` (the pointer to a field is checked).
 - `B b;` in a member of `D`, with `B`'s default constructor protected, is taken; C++14 refuses it,
   as the object made is a `B`.
-- `&D::v` has the type `int D::*` rather than `int B::*` ([expr.unary.op] p3), so N4140's
-  `int B::* p = &D2::i;` is refused, "int D2::* becomes int B::* only by a cast".
 
 ## Virtual functions
 
@@ -476,7 +481,6 @@ It refuses these, which C++14 takes:
   `#!case AccessPrivateTypeInMemberDefinitions`).
 - The uses a friend `typedef` of a class or a friend template parameter would allow
   ([class.friend] p3).
-- `int B::* p = &D::v;`, as `&D::v` has the derived class's type ([expr.unary.op] p3).
 
 ## Not supported
 

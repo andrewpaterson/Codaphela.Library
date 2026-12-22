@@ -42,12 +42,13 @@ bool CCPP65IRFrontEnd::Expression(CCPPSyntax* pcExpression, SCPP65IRValue* psVal
 //
 // An expression's value for psTo (NULL when it isn't known): a function's name
 // for a pointer to a function is the address of the overload of that type, and
-// an object is converted by its conversion function to psTo (never an explicit
-// one: a cast and a condition convert the value, with ConvertObject), and a
-// list in braces is its one value or zero.
+// an object is converted by its conversion function to psTo (an explicit one
+// only with bExplicit, for a direct initialisation, T x(object): a cast and
+// a condition convert the value, with ConvertObject), and a list in braces
+// is its one value or zero.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::ValueFor(CCPPSyntax* pcExpression, SCPP65Type* psTo, SCPP65IRValue* psValue)
+bool CCPP65IRFrontEnd::ValueFor(CCPPSyntax* pcExpression, SCPP65Type* psTo, SCPP65IRValue* psValue, bool bExplicit)
 {
 	CCPPBoundConversion		cBound;
 	CArraySyntax*			papcElements;
@@ -67,7 +68,7 @@ bool CCPP65IRFrontEnd::ValueFor(CCPPSyntax* pcExpression, SCPP65Type* psTo, SCPP
 		{
 			return Unsupported(__FILE__, __LINE__);
 		}
-		return ValueFor(papcElements->GetPtr(0), psTo, psValue) && ConvertImplicit(psValue, psTo, papcElements->GetPtr(0));
+		return ValueFor(papcElements->GetPtr(0), psTo, psValue, bExplicit) && ConvertImplicit(psValue, psTo, papcElements->GetPtr(0));
 	}
 	if (!OverloadAddress(pcExpression, psTo, psValue, &bAddress))
 	{
@@ -83,10 +84,11 @@ bool CCPP65IRFrontEnd::ValueFor(CCPPSyntax* pcExpression, SCPP65Type* psTo, SCPP
 	}
 
 	//An object wanted as a value of another type, where nothing says so (an argument, an initialiser, what is
-	//assigned or returned): by the conversion function the binder chose, which is never an explicit one.
+	//assigned or returned): by the conversion function the binder chose, an explicit one only for a direct
+	//initialisation.  [over.match.conv] 1
 	if (IsObjectValue(psValue))
 	{
-		mpcUnit->GetBinder()->BindConversion(pcExpression, psTo, false, &cBound);
+		mpcUnit->GetBinder()->BindConversion(pcExpression, psTo, bExplicit, &cBound);
 		if (cBound.meHow == CPPBV_Function)
 		{
 			return ConvertObjectBy(psValue, &cBound, psTo);
@@ -840,14 +842,16 @@ bool CCPP65IRFrontEnd::MemberAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* p
 		return true;
 	}
 
-	psField = pcClass->FindField(lliName, &iOffset);
+	//A base's field is the base's member, its offset the one in the base.  [expr.unary.op] 3
+	pcFoundClass = pcClass->FindFieldOwner(lliName);
+	psField = pcFoundClass ? pcFoundClass->FindField(lliName, &iOffset) : NULL;
 	if (!psField)
 	{
 		return false;
 	}
 	*pbMember = true;
 	psValue->sValue = mpcFunction->AddInteger(IRType(IRTK_I32), iOffset + CPP_MEMBER_POINTER_BIAS);
-	psValue->psType = mpcTypes->MemberPointer(pcClass, psField->psType);
+	psValue->psType = mpcTypes->MemberPointer(pcFoundClass, psField->psType);
 	return true;
 }
 
