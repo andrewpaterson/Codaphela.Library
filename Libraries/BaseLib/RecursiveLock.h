@@ -32,6 +32,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 //whose outputs log, an object system whose objects free objects).  It is LOCK (a CMutex or a CSpinLock, whichever
 //suits how long it is held) with the thread that holds it and how many times.  Each Lock is undone by an Unlock, by
 //the same thread.
+//Design page: Docs/libraries/baselib/platform.md
 template<class LOCK>
 class CRecursiveLock
 {

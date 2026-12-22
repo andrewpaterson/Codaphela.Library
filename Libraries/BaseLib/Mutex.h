@@ -9,6 +9,7 @@
 
 //A mutex between the threads of one process.  It is not recursive.  Readers that may share a lock use a CSharedMutex.
 //Facility: Threads and jobs
+//Design page: Docs/libraries/baselib/platform.md
 class CMutex
 {
 friend class CConditionVariable;

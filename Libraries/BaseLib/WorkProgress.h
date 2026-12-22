@@ -34,6 +34,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 //what it is a part of.  One that was given NULL, and its parts, tell no one, so the pointer is passed on unchecked.
 //
 //A Step is a multiply and a divide and a few tests: where that shows beside a loop's own work, step every 16th time.
+//Design page: Docs/libraries/baselib/platform.md
 class CWorkProgress
 {
 protected:

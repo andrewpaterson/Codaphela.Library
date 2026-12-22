@@ -32,6 +32,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 //holding it.  It is not recursive (CRecursiveSpinLock is).
 //
 //All zeros is unlocked, so one in static memory is ready before anything has run, without Init.
+//Design page: Docs/libraries/baselib/platform.md
 class CSpinLock
 {
 protected:

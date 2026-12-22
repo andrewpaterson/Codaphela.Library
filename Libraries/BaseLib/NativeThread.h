@@ -14,6 +14,7 @@ typedef void (*NativeThreadFunction)(void* pvData);
 //A started thread must be either joined or detached.  A detached
 //CNativeThread can be freed while its thread is still running.
 //Facility: Threads and jobs
+//Design page: Docs/libraries/baselib/platform.md
 class CNativeThread
 {
 protected:

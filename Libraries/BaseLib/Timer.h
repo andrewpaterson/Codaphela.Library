@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 //Facility: Logging and time
+//Design page: Docs/libraries/baselib/platform.md
 class CTimer
 {
 private:

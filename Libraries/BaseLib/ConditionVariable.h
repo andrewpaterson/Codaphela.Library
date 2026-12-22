@@ -9,6 +9,7 @@
 
 
 //Facility: Threads and jobs
+//Design page: Docs/libraries/baselib/platform.md
 class CConditionVariable
 {
 protected:
