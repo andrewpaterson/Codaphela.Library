@@ -996,6 +996,9 @@
     <ClCompile Include="TestFat32Bugs.cpp">
       <Filter>Source\FileSystem\Fat32</Filter>
     </ClCompile>
+    <ClCompile Include="TestFatFormat.cpp">
+      <Filter>Source\FileSystem\Fat32</Filter>
+    </ClCompile>
     <ClCompile Include="TestFatBench.cpp">
       <Filter>Source\FileSystem\Fat32</Filter>
     </ClCompile>

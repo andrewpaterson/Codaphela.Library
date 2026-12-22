@@ -213,6 +213,7 @@ void TestMemoryDrive(void);
 void TestFatCache(void);
 void TestFat32(void);
 void TestFat16(void);
+void TestFatFormat(void);
 void TestFatImageFile(void);
 void TestImageFileDrive(void);
 void TestFatBench(void);
@@ -465,6 +466,7 @@ int __cdecl main(void)
 	TestFat32();
 #endif
 	TestFat16();
+	TestFatFormat();
 #ifndef NO_65X	//Disk image files (FatImageFile's 8MB); private, run with TEST_PROJECT65_ONLY.
 	TestImageFileDrive();
 	TestFatImageFile();

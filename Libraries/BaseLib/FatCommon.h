@@ -87,6 +87,11 @@ struct SFatFileSystemInfo
 #pragma pack(pop)
 
 
+#define FAT_PARTITION_TABLE_OFFSET		0x1BE		//In sector 0: four SFatPartitionEntrys.
+#define FAT_PARTITION_TYPE_FAT32_LBA	0x0C
+#define FAT_PARTITION_TYPE_FAT16_LBA	0x0E
+
+
 #pragma pack(push, 1)
 struct SFatPartitionEntry
 {

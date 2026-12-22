@@ -170,7 +170,7 @@ EFatCode CFatVolume::FindBiosParameterBlock(SFatCache sMBRSector) noexcept
 	memcpy(&msBPB, sMBRSector.Get(), sizeof(SFatBIOSParameterBlock));
 
 	uiPartitionsTried = 0;
-	psPartitionEntry = (SFatPartitionEntry*)(sMBRSector.Get() + 0x1BE);
+	psPartitionEntry = (SFatPartitionEntry*)(sMBRSector.Get() + FAT_PARTITION_TABLE_OFFSET);
 
 	for (;;)
 	{
