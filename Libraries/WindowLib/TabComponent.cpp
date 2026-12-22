@@ -207,12 +207,14 @@ void CTabComponent::ActivateComponent(int x, int y)
 //
 // Pulled TAB_DRAG_DISTANCE pixels away from where it was pressed the tab
 // is dragged; the tabbed container's drag listener takes the rest of the
-// drag.
+// drag.  If it doesn't (a locked tab), the drag ends here: nothing else
+// would end it, and the tab would keep it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CTabComponent::ContDragSelect(int x, int y)
 {
-	int		iDistance;
+	int				iDistance;
+	Ptr<CFocus>		pFocus;
 
 	if (!mbPressed)
 	{
@@ -223,6 +225,11 @@ void CTabComponent::ContDragSelect(int x, int y)
 	{
 		mbPressed = false;
 		mpTabbed->TabDragged(this);
+		pFocus = mpWindow->GetFocus();
+		if (pFocus->GetDragComponent() == this)
+		{
+			pFocus->StopDrag(FD_Select);
+		}
 	}
 }
 
