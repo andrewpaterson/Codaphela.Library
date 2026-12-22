@@ -108,7 +108,10 @@ The store's schema ([`CObjectSchema`]) is a record of its own, laid out as an ob
 named `@Schema`: it holds every class the store has stored, each with its number and its description.  [`CObjects`]
 reads it as it is made, before any class is registered, so a class has the store's number in memory too; a class
 new to the store joins the schema as its first object is saved, and the schema's record is put before that object's
-([`CObjects::ForceSave`]).  [`CObjects::NumDatabaseIndexes`] and [`CObjects::NumDatabaseNames`] don't count it.
+([`CObjects::ForceSave`]).  A store an evolver merged objects in also holds the merges, a record of its own below
+the schema's ([`MERGES_O_INDEX`], named `@Merges`), which only the evolver of a layer made over it reads
+([Evolver](../standardlib/evolver.md#layered-stacks)).  [`CObjects::NumDatabaseIndexes`] and
+[`CObjects::NumDatabaseNames`] count neither.
 
 A program names the schema its stores are of, and its classes' major and minor version, before a store is first used
 ([`CObjects::SetSchemaIdentity`]).  Before the store's first read or write, [`CObjects::CheckSchema`] checks its schema
@@ -120,7 +123,9 @@ Object files hold a schema too, checked the same way before they're read
 ([Objects](../standardlib/objects.md#files-hold-their-schema)).
 
 In a stack of layers ([`CLayeredConnection`]) every layer's schema record is at the same index, so the stack's schema
-is the highest layer's that holds one, and the writable layer writes its own there.  [`CObjects::ReadSchema`] also
+is the highest layer's that holds one.  The writable layer writes its own there before its first record, so each layer
+holds the schema its records were written with, which an evolver reads them by once the layers under it are evolved
+([Evolver](../standardlib/evolver.md#layered-stacks)).  [`CObjects::ReadSchema`] also
 reads each layer below the top on its own ([`CDataReader::GetLayer`]), and [`CObjects::CheckSchema`] checks each of
 them as it checks the store's.  A layer made apart, such as an asset store written by another process, may have
 numbered its classes otherwise: a record is read by the numbers of the layer it comes from

@@ -67,7 +67,7 @@ Between, what the run has changed is committed in batches, by the bytes of recor
 ([`CEvolver::SetBatchSize`], 16 MB unless set).  How durable a batch is is the store's own: a Codabase made durable
 syncs what it flushes.  A run that stops leaves the store marked, which every program and evolver refuses: the store
 is restored from the backup taken before the run, which the evolver doesn't take itself.  Nothing reads the store back
-after a run to check it.
+after a run to check it (Checking a store after a run, below).
 
 ## An instance's FieldChange
 
@@ -159,6 +159,31 @@ level under it is refused, with nothing written.
   of the layers under its top first, so [`CEvolver::GetMergedInto`] answers for the copy.  Only an evolver reads the
   record; a store whose run merged nothing has none.
 
+## Checking a store after a run
+
+The evolver doesn't read back what it wrote.  A record a rule wrote that the classes can't read is for a validation
+of the store to find, run after the evolution as a process of its own, which isn't built.  What exists covers part of
+it.
+
+- [`CObjects::CheckSchema`], at the next open, checks the schema: no mark of a run, its name, the build's sizes, its
+  major version, and each class it holds against the program.
+- [`CCodabase::ValidateIdentifiers`] checks that the store's names and indices agree both ways: each name's index has
+  that name, and each named index's name leads back to it.
+- [`CObjects::ValidateObjectsConsistency`] checks the objects in memory, not the store.  Each holder an object lists
+  must point to it, and each object pointed to must list its holder ([`CEmbeddedObject::ValidateFroms`],
+  [`CEmbeddedObject::ValidatePointerTos`]); the distances to the root must be right, and no stack pointer may be inside
+  an object.  Called after every object is loaded, it checks the whole graph as loaded.
+
+None of them checks the records themselves:
+
+- that each record reads by the program's classes, its block too.  Loading an object reads its record, and a record
+  that can't be read is logged.
+- that each pointer in a record names a record the store holds.  Loading the object pointed to logs one that doesn't
+  ([`CObjects::Dehollow`]).
+- that the holders a record lists point to it.  A stored list can miss holders that weren't in memory when it was
+  written ([Codabase](../baselib/codabase.md#writing-an-object)), so only the holders listed can be checked, not that
+  every holder is listed.
+
 ## Making an evolver program
 
 A schema's evolver program is made when the schema first raises its major version, beside the program whose stores it
@@ -225,6 +250,7 @@ bool EvolveGameStore(const char* szDirectory)
 
 ## Not done
 
+- The validation of a store after a run (Checking a store after a run, above).
 - No schema has an evolver program yet.  The tests in [`TestStandardLib/TestEvolver.cpp`] are the only users.
 
 Tested in [`TestStandardLib/TestEvolver.cpp`], with the classes of [`TestStandardLib/EvolverTestClasses.h`], each in two

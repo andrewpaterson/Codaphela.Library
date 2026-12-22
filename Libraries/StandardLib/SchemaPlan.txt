@@ -199,7 +199,10 @@ S6. The database evolver: a separate program that walks a database or level file
     - It doesn't read back what it wrote before the mark comes off (Q22).  A record a rule wrote that the classes
       can't read is for a validation of the database to find, run after the evolution: a process of its own, no part
       of the evolver, and not built by this plan.  What Codabase's and CObjects' own validation covers of it today
-      (CCodabase::ValidateIdentifiers, CObjects::ValidateObjectsConsistency) is to check as this is built.
+      (CCodabase::ValidateIdentifiers, CObjects::ValidateObjectsConsistency) is to check as this is built [checked
+      2026-12-22, evolver.md's "Checking a store after a run": the names against the indices, and the objects in
+      memory; neither reads the records, finds a pointer to a record the store doesn't hold, or checks a record's
+      listed holders]
     - A level file, an object file written as chunks, is evolved whole (R17) by the same walk as a database (R28): the
       evolver makes the same checks, fetches the file's records by index and makes each object only as something
       reaches it, so the same rules run in the same order and a wrong order stops the run as it does in a database.
