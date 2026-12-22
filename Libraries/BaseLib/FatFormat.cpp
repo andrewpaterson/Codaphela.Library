@@ -27,12 +27,38 @@
 #include "FatFormat.h"
 
 
-//Where a partitioned drive's volume is put, as SdFat's SD card formatter (BU16 and BU32) does: its clusters start on a multiple of
-//64KB on a drive smaller than 2GB, or of 4MB on a bigger one, so a cluster isn't split between two of a card's erase
-//blocks.
+//Where a partitioned drive's volume is put, as SdFat's SD card formatter (BU16 and BU32) does: its clusters start on a
+//multiple of 64KB on a drive smaller than 2GB, or of 4MB on a bigger one, so a cluster isn't split between two of a
+//card's erase blocks.
 #define FAT_PARTITION_SMALL_ALIGNMENT	((uint32)0x10000)		//Bytes.
 #define FAT_PARTITION_LARGE_ALIGNMENT	((uint32)0x400000)
 #define FAT_PARTITION_LARGE_SECTORS		((uint32)0x400000)		//2GB of 512 byte sectors.
+
+#define FAT_FORMAT_MEDIA_TYPE			0xF8
+#define FAT_FORMAT_FAT_TABLES			2
+#define FAT_FORMAT_FAT16_ROOT_ENTRIES	512
+#define FAT_FORMAT_INFO_SECTOR			1			//FAT32's file system information, and its boot sector's copy: the
+#define FAT_FORMAT_BACKUP_BOOT_SECTOR	6			//volume's sectors.
+#define FAT_FORMAT_ROOT_CLUSTER			3			//FAT32's.
+
+
+//What FatFormat was asked for, and the volume it makes of it.
+struct SFatFormat
+{
+	CFileDrive*			pcDrive;
+	const char*			szLabel;
+	EFatFileSystemType	eType;
+	uint32				uiBytesPerSector;
+	uint32				uiSectorsPerCluster;
+	uint32				uiAlignment;				//The sectors a partitioned drive's clusters start on a multiple of, else 0.
+	uint32				uiFirstSector;				//The volume's, of the drive.
+	uint32				uiTotalSectors;				//The drive's until the volume is laid out, then the volume's.
+	uint32				uiReservedSectors;
+	uint32				uiFatSectors;				//Of each FAT.
+	uint32				uiRootDirectorySectors;		//FAT16's: FAT32's is a cluster.
+	uint32				uiClusters;
+	uint8				auiSector[MAX_SECTOR_LENGTH];
+};
 
 
 // structure of the disk size to sectors per
@@ -96,7 +122,7 @@ static const SDiskSizeToSectorsPerCluster gasFatDiskSizeTableFat32[] =
 //
 //
 //////////////////////////////////////////////////////////////////////////
-uint8 FatCalculateClusterSize(uint8 ui_type, uint32 uiTotalSectors, char c_fs_type)
+static uint8 FatCalculateClusterSize(uint8 ui_type, uint32 uiTotalSectors, char c_fs_type)
 {
 	uint8 i;
 	switch (ui_type)
@@ -153,7 +179,7 @@ static bool IsValidFatVolumeLabel(const char* szVolumeLabel)
 // eleven characters at szDestination; nothing if it is empty.
 //
 //////////////////////////////////////////////////////////////////////////
-void SetFatVolumeLabel(char* szDestination, const char* szVolumeLabel)
+static void SetFatVolumeLabel(char* szDestination, const char* szVolumeLabel)
 {
 	size	c;
 	uint8	i;
@@ -178,76 +204,111 @@ void SetFatVolumeLabel(char* szDestination, const char* szVolumeLabel)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The file system, if it wasn't given, and the sectors in a cluster, if
+// they weren't, for the drive's size.  False if there are none: a drive
+// too small or too big, FAT12, or sectors that aren't 512 bytes without
+// the cluster size given.
 //
 //////////////////////////////////////////////////////////////////////////
-void CalcuateFatTableSizeInSectorsAndNumberOfClusters(uint32* puiNoOfClusters, uint32* puiFatTableSizeInSectors, EFatFileSystemType e_type, uint32 uiBytesPerSector, uint32 uiNoOfReservedSectors, uint32 uiNoOfFatTables, uint32 uiTotalSectors, uint32 uiSectorsPerCluster)
+static bool ChooseFatFileSystem(SFatFormat* psFormat)
 {
-	// calculate the FAT table size (ignoring the fact that it won't fit
-	// since we're allocating all disk space to clusters
-	for (;;)
+	uint32	uiSectors;
+
+	uiSectors = psFormat->uiTotalSectors - psFormat->uiAlignment;
+	if (psFormat->eType == FAT_FS_TYPE_UNSPECIFIED)
 	{
-		switch (e_type)
+		if (psFormat->uiSectorsPerCluster)		//A cluster size is only given with its file system.
 		{
-		case FAT_FS_TYPE_FAT16:
-			{
-				*puiFatTableSizeInSectors = (((*puiNoOfClusters + 2) * 2) + uiBytesPerSector - 1) / uiBytesPerSector;
-				break;
-			}
-		case FAT_FS_TYPE_FAT32:
-			{
-				*puiFatTableSizeInSectors = (((*puiNoOfClusters + 2) * 4) + uiBytesPerSector - 1) / uiBytesPerSector;
-				break;
-			}
-		default:
-			break;
+			return false;
 		}
+		psFormat->eType = FatCalculateClusterSize(FAT_FS_TYPE_FAT16, uiSectors, 0) ? FAT_FS_TYPE_FAT16 : FAT_FS_TYPE_FAT32;
+	}
+	if ((psFormat->eType != FAT_FS_TYPE_FAT16) && (psFormat->eType != FAT_FS_TYPE_FAT32))
+	{
+		return false;
+	}
 
-		// if the FAT table fits then we're done
-		if (uiNoOfReservedSectors + (*puiFatTableSizeInSectors * uiNoOfFatTables) + (*puiNoOfClusters * uiSectorsPerCluster) <= uiTotalSectors)
-		{
-			break;
-		}
+	if (!psFormat->uiSectorsPerCluster && (psFormat->uiBytesPerSector == 512))		//The tables are for 512 byte sectors.
+	{
+		psFormat->uiSectorsPerCluster = FatCalculateClusterSize(psFormat->eType, uiSectors, 1);
+	}
+	return psFormat->uiSectorsPerCluster != 0;
+}
 
-		(*puiNoOfClusters)--;
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The sectors of a FAT with an entry for each cluster, and the two before
+// the first.
+//
+//////////////////////////////////////////////////////////////////////////
+static uint32 FatTableSectors(SFatFormat* psFormat)
+{
+	uint32	uiEntrySize;
+
+	uiEntrySize = (psFormat->eType == FAT_FS_TYPE_FAT32) ? 4 : 2;
+	return (((psFormat->uiClusters + 2) * uiEntrySize) + psFormat->uiBytesPerSector - 1) / psFormat->uiBytesPerSector;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The volume's sectors before its clusters.
+//
+//////////////////////////////////////////////////////////////////////////
+static uint32 FatSectorsBeforeClusters(SFatFormat* psFormat)
+{
+	return psFormat->uiReservedSectors + (FAT_FORMAT_FAT_TABLES * psFormat->uiFatSectors) + psFormat->uiRootDirectorySectors;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The volume as the whole drive: as many clusters as fit with their FATs.
+//
+//////////////////////////////////////////////////////////////////////////
+static void LayOutFatWholeDrive(SFatFormat* psFormat)
+{
+	psFormat->uiClusters = (psFormat->uiTotalSectors - psFormat->uiReservedSectors - psFormat->uiRootDirectorySectors) / psFormat->uiSectorsPerCluster;
+	psFormat->uiFatSectors = FatTableSectors(psFormat);
+	while (psFormat->uiReservedSectors + (FAT_FORMAT_FAT_TABLES * psFormat->uiFatSectors) + (psFormat->uiClusters * psFormat->uiSectorsPerCluster) > psFormat->uiTotalSectors)
+	{
+		psFormat->uiClusters--;
+		psFormat->uiFatSectors = FatTableSectors(psFormat);
 	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Where a volume goes on a partitioned drive of uiTotalSectors: its first
-// sector, its reserved sectors (given the fewest it can have), its FATs'
-// size and its clusters.  The clusters start on a multiple of uiAlignment
-// sectors: what is left before them goes to FAT32's reserved sectors, or
-// before a FAT16 volume, which has one reserved sector.  False if it
-// doesn't fit.
+// The volume in a partitioned drive.  Its clusters start on a multiple of
+// uiAlignment sectors: what is left before them goes to FAT32's reserved
+// sectors, or before a FAT16 volume, which has one reserved sector.  False
+// if it doesn't fit.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool CalculateFatPartitionLayout(uint32* puiFirstSector, uint32* puiNoOfReservedSectors, uint32* puiFatTableSizeInSectors, uint32* puiNoOfClusters, EFatFileSystemType e_type, uint32 uiBytesPerSector, uint32 uiNoOfFatTables, uint32 uiRootDirectorySectors, uint32 uiTotalSectors, uint32 uiSectorsPerCluster, uint32 uiAlignment)
+static bool LayOutFatPartition(SFatFormat* psFormat)
 {
 	uint32	uiFirstClusterSector;
-	uint32	uiEntrySize;
-	uint32	uiNeeded;
 	uint32	uiSpare;
 
-	uiEntrySize = (e_type == FAT_FS_TYPE_FAT32) ? 4 : 2;
-	for (uiFirstClusterSector = 2 * uiAlignment; uiFirstClusterSector < uiTotalSectors; uiFirstClusterSector += uiAlignment)
+	for (uiFirstClusterSector = 2 * psFormat->uiAlignment; uiFirstClusterSector < psFormat->uiTotalSectors; uiFirstClusterSector += psFormat->uiAlignment)
 	{
-		*puiNoOfClusters = (uiTotalSectors - uiFirstClusterSector) / uiSectorsPerCluster;
-		*puiFatTableSizeInSectors = (((*puiNoOfClusters + 2) * uiEntrySize) + uiBytesPerSector - 1) / uiBytesPerSector;
-		uiNeeded = *puiNoOfReservedSectors + (*puiFatTableSizeInSectors * uiNoOfFatTables) + uiRootDirectorySectors;
-		if (uiFirstClusterSector - uiAlignment >= uiNeeded)
+		psFormat->uiClusters = (psFormat->uiTotalSectors - uiFirstClusterSector) / psFormat->uiSectorsPerCluster;
+		psFormat->uiFatSectors = FatTableSectors(psFormat);
+		if (uiFirstClusterSector - psFormat->uiAlignment >= FatSectorsBeforeClusters(psFormat))
 		{
-			uiSpare = uiFirstClusterSector - uiAlignment - uiNeeded;
-			*puiFirstSector = uiAlignment;
-			if (e_type == FAT_FS_TYPE_FAT32)
+			uiSpare = uiFirstClusterSector - psFormat->uiAlignment - FatSectorsBeforeClusters(psFormat);
+			psFormat->uiFirstSector = psFormat->uiAlignment;
+			if (psFormat->eType == FAT_FS_TYPE_FAT32)
 			{
-				*puiNoOfReservedSectors += uiSpare;
+				psFormat->uiReservedSectors += uiSpare;
 			}
 			else
 			{
-				*puiFirstSector += uiSpare;
+				psFormat->uiFirstSector += uiSpare;
 			}
+			psFormat->uiTotalSectors -= psFormat->uiFirstSector;
 			return true;
 		}
 	}
@@ -257,431 +318,312 @@ static bool CalculateFatPartitionLayout(uint32* puiFirstSector, uint32* puiNoOfR
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Writes sector 0 as a master boot record with one partition, the volume
-// of uiTotalSectors at uiFirstSector.
+// Where everything of the volume goes.  False if it doesn't fit, or its
+// clusters are too many or too few for its file system: a FAT volume's is
+// known by how many it has.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool WriteFatPartitionTable(CFileDrive* device, EFatFileSystemType e_type, uint32 uiFirstSector, uint32 uiTotalSectors, uint8* puiBuffer)
+static bool LayOutFatVolume(SFatFormat* psFormat)
+{
+	psFormat->uiReservedSectors = (psFormat->eType == FAT_FS_TYPE_FAT32) ? 32 : 1;
+	psFormat->uiRootDirectorySectors = 0;
+	if (psFormat->eType == FAT_FS_TYPE_FAT16)
+	{
+		psFormat->uiRootDirectorySectors = ((FAT_FORMAT_FAT16_ROOT_ENTRIES * 32) + (psFormat->uiBytesPerSector - 1)) / psFormat->uiBytesPerSector;
+	}
+
+	if (!psFormat->uiAlignment)
+	{
+		LayOutFatWholeDrive(psFormat);
+	}
+	else if (!LayOutFatPartition(psFormat))
+	{
+		return false;
+	}
+
+	if (psFormat->eType == FAT_FS_TYPE_FAT32)
+	{
+		return psFormat->uiClusters > FAT16_MAX_CLUSTERS;
+	}
+	return (psFormat->uiClusters > FAT12_MAX_CLUSTERS) && (psFormat->uiClusters <= FAT16_MAX_CLUSTERS);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Writes auiSector to the volume's sector uiSector.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool WriteFatVolumeSector(SFatFormat* psFormat, uint32 uiSector)
+{
+	return psFormat->pcDrive->Write((uint64)psFormat->uiFirstSector + uiSector, psFormat->auiSector);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The boot signature a partition table's and a boot sector end with.
+//
+//////////////////////////////////////////////////////////////////////////
+static void SetFatBootSignature(SFatFormat* psFormat)
+{
+	psFormat->auiSector[510] = 0x55;
+	psFormat->auiSector[511] = 0xAA;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Writes the drive's sector 0 as a master boot record with one partition,
+// the volume.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool WriteFatPartitionTable(SFatFormat* psFormat)
 {
 	SFatPartitionEntry*		psPartitionEntry;
 
-	memset(puiBuffer, 0, MAX_SECTOR_LENGTH);
-	psPartitionEntry = (SFatPartitionEntry*)&puiBuffer[FAT_PARTITION_TABLE_OFFSET];
-	psPartitionEntry->uiPartitionType = (e_type == FAT_FS_TYPE_FAT32) ? FAT_PARTITION_TYPE_FAT32_LBA : FAT_PARTITION_TYPE_FAT16_LBA;
+	memset(psFormat->auiSector, 0, MAX_SECTOR_LENGTH);
+	psPartitionEntry = (SFatPartitionEntry*)&psFormat->auiSector[FAT_PARTITION_TABLE_OFFSET];
+	psPartitionEntry->uiPartitionType = (psFormat->eType == FAT_FS_TYPE_FAT32) ? FAT_PARTITION_TYPE_FAT32_LBA : FAT_PARTITION_TYPE_FAT16_LBA;
 	psPartitionEntry->uiFirstCylinderHeadSectorSector[0] = 0xFE;		//Not given: these types go by their LBAs.
 	psPartitionEntry->uiFirstCylinderHeadSectorSector[1] = 0xFF;
 	psPartitionEntry->uiFirstCylinderHeadSectorSector[2] = 0xFF;
 	psPartitionEntry->uiLastCylinderHeadSectorSector[0] = 0xFE;
 	psPartitionEntry->uiLastCylinderHeadSectorSector[1] = 0xFF;
 	psPartitionEntry->uiLastCylinderHeadSectorSector[2] = 0xFF;
-	psPartitionEntry->uiLBAFirstSector = uiFirstSector;
-	psPartitionEntry->uiTotalSectors = uiTotalSectors;
-	puiBuffer[510] = 0x55;
-	puiBuffer[511] = 0xAA;
-	return device->Write(0, puiBuffer);
+	psPartitionEntry->uiLBAFirstSector = psFormat->uiFirstSector;
+	psPartitionEntry->uiTotalSectors = psFormat->uiTotalSectors;
+	SetFatBootSignature(psFormat);
+	return psFormat->pcDrive->Write(0, psFormat->auiSector);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// FatFormat, or (bPartition) FatFormatPartitioned.
+// The BIOS parameter block's fields that only FAT32 or only FAT16 has.
+//
+//////////////////////////////////////////////////////////////////////////
+static void SetFat32ParameterBlock(SFatFormat* psFormat, SFatBIOSParameterBlock* psBPB)
+{
+	psBPB->uiTotalSectorsFat32 = psFormat->uiTotalSectors;
+	psBPB->uFatEx.sFat32.uiBootSignature = 0x29;
+	psBPB->uFatEx.sFat32.uiFATSzFat32 = psFormat->uiFatSectors;
+	psBPB->uFatEx.sFat32.uiRootCluster = FAT_FORMAT_ROOT_CLUSTER;
+	psBPB->uFatEx.sFat32.uiFileSystemInformation = FAT_FORMAT_INFO_SECTOR;
+	psBPB->uFatEx.sFat32.uiBackupBootSector = FAT_FORMAT_BACKUP_BOOT_SECTOR;
+	psBPB->uFatEx.sFat32.uiVolumeID = (uint32)time(NULL);
+	memcpy(psBPB->uFatEx.sFat32.szVolumeLabel, "NO NAME    ", 11);
+	memcpy(psBPB->uFatEx.sFat32.szFileSystemType, "FAT32   ", 8);
+	SetFatVolumeLabel(psBPB->uFatEx.sFat32.szVolumeLabel, psFormat->szLabel);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void SetFat16ParameterBlock(SFatFormat* psFormat, SFatBIOSParameterBlock* psBPB)
+{
+	if (psFormat->uiTotalSectors > 0xFFFF)
+	{
+		psBPB->uiTotalSectorsFat32 = psFormat->uiTotalSectors;
+	}
+	else
+	{
+		psBPB->uiTotalSectorsFat16 = psFormat->uiTotalSectors;
+	}
+	psBPB->uiRootEntryCount = FAT_FORMAT_FAT16_ROOT_ENTRIES;
+	psBPB->uiFATSzFat16 = psFormat->uiFatSectors;
+	psBPB->uFatEx.sFat16.uiBootSignature = 0x29;
+	psBPB->uFatEx.sFat16.uiVolumeID = (uint32)time(NULL);
+	memcpy(psBPB->uFatEx.sFat16.szVolumeLabel, "NO NAME    ", 11);
+	memcpy(psBPB->uFatEx.sFat16.szFileSystemType, "FAT     ", 8);
+	SetFatVolumeLabel(psBPB->uFatEx.sFat16.szVolumeLabel, psFormat->szLabel);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Writes the volume's boot sector, and FAT32's copy of it.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool WriteFatBootSector(SFatFormat* psFormat)
+{
+	SFatBIOSParameterBlock*		psBPB;
+
+	memset(psFormat->auiSector, 0, MAX_SECTOR_LENGTH);
+	psBPB = (SFatBIOSParameterBlock*)psFormat->auiSector;
+	memcpy(psBPB->szOEMName, "FAT32LIB", 8);
+	psBPB->uiJumpInstrustion[0] = 0xEB;
+	psBPB->uiJumpInstrustion[2] = 0x90;
+	psBPB->uiNumHeads = 1;
+	psBPB->uiNumHiddenSectors = psFormat->uiFirstSector;
+	psBPB->uiMediaType = FAT_FORMAT_MEDIA_TYPE;
+	psBPB->uiNumFileAllocationTables = FAT_FORMAT_FAT_TABLES;
+	psBPB->uiBytsPerSector = psFormat->uiBytesPerSector;
+	psBPB->uiReservedSectorCount = psFormat->uiReservedSectors;
+	psBPB->uiSectorsPerCluster = psFormat->uiSectorsPerCluster;
+	if (psFormat->eType == FAT_FS_TYPE_FAT32)
+	{
+		SetFat32ParameterBlock(psFormat, psBPB);
+	}
+	else
+	{
+		SetFat16ParameterBlock(psFormat, psBPB);
+	}
+	SetFatBootSignature(psFormat);
+	return WriteFatVolumeSector(psFormat, 0) &&
+		((psFormat->eType != FAT_FS_TYPE_FAT32) || WriteFatVolumeSector(psFormat, FAT_FORMAT_BACKUP_BOOT_SECTOR));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Writes FAT32's file system information sector: every cluster but the
+// root directory's is free.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool WriteFat32InfoSector(SFatFormat* psFormat)
+{
+	SFatFileSystemInfo*		psFileSystemInfo;
+
+	memset(psFormat->auiSector, 0, MAX_SECTOR_LENGTH);
+	psFileSystemInfo = (SFatFileSystemInfo*)psFormat->auiSector;
+	psFileSystemInfo->uiLeadSignature = FAT_FILE_SYSTEM_INFO_LEAD;
+	psFileSystemInfo->uiStructSignature = FAT_FILE_SYSTEM_INFO_STRUCT;
+	psFileSystemInfo->uiNumFreeClusters = psFormat->uiClusters - 1;
+	psFileSystemInfo->uiNextFreeCluster = FAT_FORMAT_ROOT_CLUSTER;
+	psFileSystemInfo->uiTrailSignature = FAT_FILE_SYSTEM_INFO_TRAIL;
+	return WriteFatVolumeSector(psFormat, FAT_FORMAT_INFO_SECTOR);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Writes the FATs: zeros but for the two entries before the first
+// cluster's, and FAT32's root directory's.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool WriteFatTables(SFatFormat* psFormat)
+{
+	uint32	uiTable;
+	uint32	uiSector;
+
+	for (uiTable = 0; uiTable < FAT_FORMAT_FAT_TABLES; uiTable++)
+	{
+		memset(psFormat->auiSector, 0, MAX_SECTOR_LENGTH);
+		if (psFormat->eType == FAT_FS_TYPE_FAT32)
+		{
+			((uint32*)psFormat->auiSector)[0] = (FAT32_EOC & 0x0FFFFF00) | FAT_FORMAT_MEDIA_TYPE;
+			((uint32*)psFormat->auiSector)[1] = FAT32_EOC;
+			((uint32*)psFormat->auiSector)[FAT_FORMAT_ROOT_CLUSTER] = FAT32_EOC;
+		}
+		else
+		{
+			((uint16*)psFormat->auiSector)[0] = (FAT16_EOC & 0xFF00) | FAT_FORMAT_MEDIA_TYPE;
+			((uint16*)psFormat->auiSector)[1] = FAT16_EOC;
+		}
+		for (uiSector = 0; uiSector < psFormat->uiFatSectors; uiSector++)
+		{
+			if (!WriteFatVolumeSector(psFormat, psFormat->uiReservedSectors + (uiTable * psFormat->uiFatSectors) + uiSector))
+			{
+				return false;
+			}
+			if (uiSector == 0)
+			{
+				memset(psFormat->auiSector, 0, MAX_SECTOR_LENGTH);
+			}
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Writes the root directory, FAT16's own sectors or FAT32's cluster: zeros
+// but for the volume label's entry, the first.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool WriteFatRootDirectory(SFatFormat* psFormat)
+{
+	SFatRawDirectoryEntry*	psEntry;
+	uint32					uiFirst;
+	uint32					uiSectors;
+	uint32					uiSector;
+
+	uiFirst = psFormat->uiReservedSectors + (FAT_FORMAT_FAT_TABLES * psFormat->uiFatSectors);
+	uiSectors = psFormat->uiRootDirectorySectors;
+	if (psFormat->eType == FAT_FS_TYPE_FAT32)
+	{
+		uiFirst += (FAT_FORMAT_ROOT_CLUSTER - 2) * psFormat->uiSectorsPerCluster;		//The first cluster is number 2.
+		uiSectors = psFormat->uiSectorsPerCluster;
+	}
+
+	memset(psFormat->auiSector, 0, MAX_SECTOR_LENGTH);
+	for (uiSector = 1; uiSector < uiSectors; uiSector++)
+	{
+		if (!WriteFatVolumeSector(psFormat, uiFirst + uiSector))
+		{
+			return false;
+		}
+	}
+
+	psEntry = (SFatRawDirectoryEntry*)psFormat->auiSector;
+	psEntry->uEntry.sFatRawCommon.uiAttributes = FAT_ATTR_VOLUME_ID;
+	FatSetCreateDateTime(psEntry);
+	psEntry->uEntry.sFatRawCommon.uiModifyDate = psEntry->uEntry.sFatRawCommon.uiCreateDate;
+	psEntry->uEntry.sFatRawCommon.uiModifyTime = psEntry->uEntry.sFatRawCommon.uiCreateTime;
+	psEntry->uEntry.sFatRawCommon.uiAccessDate = psEntry->uEntry.sFatRawCommon.uiCreateDate;
+	psEntry->uEntry.sFatRawCommon.uiCreateTimeTenths = 0;
+	SetFatVolumeLabel((char*)psEntry->uEntry.sFatRawCommon.szShortName, psFormat->szLabel);		//In capitals, as the boot sector's.
+	return WriteFatVolumeSector(psFormat, uiFirst);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// FatFormat, or (bPartition) FatFormatPartitioned.  Nothing is written
+// unless the volume can be made.
 //
 //////////////////////////////////////////////////////////////////////////
 static EFatCode FatFormatDrive(EFatFileSystemType e_type, const char* const sz_label, uint32 uiSectorsPerCluster, CFileDrive* device, bool bPartition)
 {
-	bool						bSuccess;
-	uint32						i;
-	uint32						c;
-	uint32						uiTotalSectors;			//The drive's, then the volume's.
-	uint32						uiAlignment;
-	uint32						uiFirstSector;			//The volume's.
-	uint32						uiFirstFatSector;
-	uint32						uiFirstDataSector;		//FAT16's root directory, or cluster 2.
-	uint32						root_dir_sectors;
-	uint32						uiFatTableSizeInSectors = 0;
-
-	uint32						backup_boot_sector;
-	uint32						uiFileSystemInfoSector;
-	uint32						no_of_root_entries;
-	uint32						uiBytesPerSector;
-	uint32						uiNoOfReservedSectors;
-	uint32						root_cluster;
-	uint32						uiNoOfClusters;
-	uint32						uiNoOfFatTables;
-	uint8						media_type;
-	uint32						root_entry_sector;
-	uint32						root_entry_offset = 0;
-
-	SFatBIOSParameterBlock*		bpb;
-	SFatFileSystemInfo*			psFileSystemInfo;
-	SFatRawDirectoryEntry*		psEntry;
-
-	uint8						uiBuffer[MAX_SECTOR_LENGTH];
+	SFatFormat	sFormat;
 
 	if (!IsValidFatVolumeLabel(sz_label))
 	{
 		return FAT_INVALID_VOLUME_LABEL;
 	}
 
-	memset(uiBuffer, 0, MAX_SECTOR_LENGTH);
-
-	// get the total capacity of the storage device in bytes.
-	media_type = 0xF8;
-	uiFileSystemInfoSector = 1;
-	uiNoOfFatTables = 2;
-	backup_boot_sector = 6;
-	root_cluster = 2;
-	uiTotalSectors = (uint32)device->GetTotalSectors();
-	uiBytesPerSector = device->GetSectorSize();
-	uiFirstSector = 0;
-	uiAlignment = 0;
+	sFormat.pcDrive = device;
+	sFormat.szLabel = sz_label;
+	sFormat.eType = e_type;
+	sFormat.uiBytesPerSector = device->GetSectorSize();
+	sFormat.uiSectorsPerCluster = uiSectorsPerCluster;
+	sFormat.uiTotalSectors = (uint32)device->GetTotalSectors();
+	sFormat.uiFirstSector = 0;
+	sFormat.uiAlignment = 0;
 	if (bPartition)
 	{
-		uiAlignment = ((uiTotalSectors < FAT_PARTITION_LARGE_SECTORS) ? FAT_PARTITION_SMALL_ALIGNMENT : FAT_PARTITION_LARGE_ALIGNMENT) / uiBytesPerSector;
-		if (uiTotalSectors <= uiAlignment)
+		sFormat.uiAlignment = ((sFormat.uiTotalSectors < FAT_PARTITION_LARGE_SECTORS) ? FAT_PARTITION_SMALL_ALIGNMENT : FAT_PARTITION_LARGE_ALIGNMENT) / sFormat.uiBytesPerSector;
+		if (sFormat.uiTotalSectors <= sFormat.uiAlignment)
 		{
 			return FAT_INVALID_FORMAT_PARAMETERS;
 		}
 	}
-
-	// if the user didn't specify a file system type find the most appropriate one.
-	if (e_type == FAT_FS_TYPE_UNSPECIFIED)
-	{
-		// if the user specifies a cluster size he/she must also
-		// specify a file system type. Also we can only calculate cluster
-		// size for drives with a 512 bytes sector
-		if (uiSectorsPerCluster || uiBytesPerSector != 0x200)
-		{
-			return FAT_INVALID_FORMAT_PARAMETERS;
-		}
-
-		// FAT16 (FAT12 isn't supported), else FAT32.
-		uiSectorsPerCluster = FatCalculateClusterSize(FAT_FS_TYPE_FAT16, uiTotalSectors - uiAlignment, 0);
-
-		if (uiSectorsPerCluster)
-		{
-			e_type = FAT_FS_TYPE_FAT16;
-		}
-		else
-		{
-			uiSectorsPerCluster = FatCalculateClusterSize(FAT_FS_TYPE_FAT32, uiTotalSectors - uiAlignment, 0);
-
-			if (uiSectorsPerCluster)
-			{
-				e_type = FAT_FS_TYPE_FAT32;
-			}
-		}
-	}
-
-	// if we don't have a valid fs type return error (FAT12 isn't supported)
-	if (e_type < FAT_FS_TYPE_FAT16 || e_type > FAT_FS_TYPE_FAT32)
+	if (!ChooseFatFileSystem(&sFormat) || !LayOutFatVolume(&sFormat))
 	{
 		return FAT_INVALID_FORMAT_PARAMETERS;
 	}
 
-	// if we don't have a cluster size try to get one
-	if (!uiSectorsPerCluster)
-	{
-		// if sector size is not 512 bytes user must specify cluster size
-		if (uiSectorsPerCluster || uiBytesPerSector != 0x200)
-		{
-			return FAT_INVALID_FORMAT_PARAMETERS;
-		}
-		uiSectorsPerCluster = FatCalculateClusterSize(e_type, uiTotalSectors - uiAlignment, 1);
-	}
-
-	// if we still don't have it return error
-	if (!uiSectorsPerCluster)
-	{
-		return FAT_INVALID_FORMAT_PARAMETERS;
-	}
-
-	// calculate no of root entries and reserved sectors
-	no_of_root_entries = (e_type == FAT_FS_TYPE_FAT32) ? 0 : 512;
-	uiNoOfReservedSectors = (e_type == FAT_FS_TYPE_FAT32) ? 32 : 1;
-
-	// calculate the count of clusters on the volume without accounting
-	// for the space that will be used by the FAT tables
-	root_dir_sectors = ((no_of_root_entries * 32) + (uiBytesPerSector - 1)) / uiBytesPerSector;
-	if (bPartition)
-	{
-		if (!CalculateFatPartitionLayout(&uiFirstSector, &uiNoOfReservedSectors, &uiFatTableSizeInSectors, &uiNoOfClusters, e_type, uiBytesPerSector, uiNoOfFatTables, root_dir_sectors, uiTotalSectors, uiSectorsPerCluster, uiAlignment))
-		{
-			return FAT_INVALID_FORMAT_PARAMETERS;
-		}
-		uiTotalSectors -= uiFirstSector;
-	}
-	else
-	{
-		uiNoOfClusters = (uiTotalSectors - uiNoOfReservedSectors - root_dir_sectors) / uiSectorsPerCluster;
-
-		CalcuateFatTableSizeInSectorsAndNumberOfClusters(&uiNoOfClusters, &uiFatTableSizeInSectors, e_type, uiBytesPerSector, uiNoOfReservedSectors, uiNoOfFatTables, uiTotalSectors, uiSectorsPerCluster);
-	}
-	uiFirstFatSector = uiFirstSector + uiNoOfReservedSectors;
-	uiFirstDataSector = uiFirstFatSector + (uiNoOfFatTables * uiFatTableSizeInSectors);
-
-	// check that the filesystem type/cluster size supplied is correct.
-	switch (e_type)
-	{
-	case FAT_FS_TYPE_FAT16:
-		{
-			if (uiNoOfClusters > FAT16_MAX_CLUSTERS || uiNoOfClusters < (FAT12_MAX_CLUSTERS + 1))
-			{
-				return FAT_INVALID_FORMAT_PARAMETERS;
-			}
-			break;
-		}
-	case FAT_FS_TYPE_FAT32:
-		{
-			if (uiNoOfClusters < (FAT16_MAX_CLUSTERS + 1))
-			{
-				return FAT_INVALID_FORMAT_PARAMETERS;
-			}
-			break;
-		}
-	default:
-		break;
-	}
-
-	root_cluster = 3;
-
-	// calculate the offset of the cluster's FAT entry within it's sector
-	// note: when we hit get past the end of the current sector entry_offset
-	// will roll back to zero
-	switch (e_type)
-	{
-	case FAT_FS_TYPE_FAT16:
-		root_entry_offset = root_cluster * ((uint32)2);
-		break;
-
-	case FAT_FS_TYPE_FAT32:
-		root_entry_offset = root_cluster * ((uint32)4);
-		break;
-	default:
-		break;
-	}
-
-	root_entry_sector = (root_entry_offset / uiBytesPerSector);
-	root_entry_offset = (root_entry_offset % uiBytesPerSector) / 4;
-
-	if (bPartition)
-	{
-		bSuccess = WriteFatPartitionTable(device, e_type, uiFirstSector, uiTotalSectors, uiBuffer);
-		if (!bSuccess)
-		{
-			return FAT_CANNOT_WRITE_MEDIA;
-		}
-		memset(uiBuffer, 0, MAX_SECTOR_LENGTH);
-	}
-
-	// set common Bios Parameter Block (BPB) fields.
-	bpb = (SFatBIOSParameterBlock*)uiBuffer;
-
-	memcpy(bpb->szOEMName, "FAT32LIB", 8);
-	bpb->uiJumpInstrustion[0] = 0xEB;
-	bpb->uiJumpInstrustion[1] = 0x00;
-	bpb->uiJumpInstrustion[2] = 0x90;
-	bpb->uiNumHeads = 0x1;
-	bpb->uiNumHiddenSectors = uiFirstSector;
-	bpb->uiSectorsPerTrack = 0;
-	bpb->uiMediaType = media_type;
-	bpb->uiNumFileAllocationTables = uiNoOfFatTables;
-	bpb->uiBytsPerSector = uiBytesPerSector;
-	bpb->uiRootEntryCount = no_of_root_entries;
-	bpb->uiReservedSectorCount = uiNoOfReservedSectors;
-	bpb->uiSectorsPerCluster = uiSectorsPerCluster;
-	bpb->uiTotalSectorsFat16 = (e_type == FAT_FS_TYPE_FAT32 || uiTotalSectors > 0xFFFF) ? 0 : uiTotalSectors;
-	bpb->uiTotalSectorsFat32 = (e_type == FAT_FS_TYPE_FAT32 || uiTotalSectors > 0xFFFF) ? uiTotalSectors : 0;
-	bpb->uiFATSzFat16 = (e_type == FAT_FS_TYPE_FAT32) ? 0 : uiFatTableSizeInSectors;
-
-	if (e_type == FAT_FS_TYPE_FAT32)
-	{
-		// set FAT32 specific fields
-		bpb->uFatEx.sFat32.uiDriverNumber = 0;
-		bpb->uFatEx.sFat32.uiReserved1 = 0;
-		bpb->uFatEx.sFat32.uiBootSignature = 0x29;
-		bpb->uFatEx.sFat32.uiFATSzFat32 = uiFatTableSizeInSectors;
-		bpb->uFatEx.sFat32.uiExtendedFlags = 0;
-		bpb->uFatEx.sFat32.uiFileSystemVersion = 0;
-		bpb->uFatEx.sFat32.uiRootCluster = root_cluster;
-		bpb->uFatEx.sFat32.uiFileSystemInformation = uiFileSystemInfoSector;
-		bpb->uFatEx.sFat32.uiBackupBootSector = backup_boot_sector;
-		bpb->uFatEx.sFat32.uiVolumeID = (uint32)time(NULL);
-		memset(bpb->uFatEx.sFat32.auiReserved, 0, 12);
-		memcpy(bpb->uFatEx.sFat32.szVolumeLabel, "NO NAME    ", 11);
-		memcpy(bpb->uFatEx.sFat32.szFileSystemType, "FAT32   ", 8);
-
-		SetFatVolumeLabel(bpb->uFatEx.sFat32.szVolumeLabel, sz_label);
-	}
-	else
-	{
-		// set FAT16 specific fields
-		bpb->uFatEx.sFat16.uiDriverNumber = 0;
-		bpb->uFatEx.sFat16.uiReserved1 = 0;
-		bpb->uFatEx.sFat16.uiBootSignature = 0x29;
-		bpb->uFatEx.sFat16.uiVolumeID = (uint32)time(NULL);
-		memcpy(bpb->uFatEx.sFat16.szVolumeLabel, "NO NAME    ", 11);
-		memcpy(bpb->uFatEx.sFat16.szFileSystemType, "FAT     ", 8);
-
-		// set the volume label
-		SetFatVolumeLabel(bpb->uFatEx.sFat16.szVolumeLabel, sz_label);
-	}
-
-	// set the boot sector signature
-	uiBuffer[510] = 0x55;
-	uiBuffer[511] = 0xAA;
-	bpb = 0;
-
-	// write boot sector to the volume's first sector
-	bSuccess = device->Write(uiFirstSector, uiBuffer);
-	if (!bSuccess)
+	if ((bPartition && !WriteFatPartitionTable(&sFormat)) ||
+		!WriteFatBootSector(&sFormat) ||
+		((sFormat.eType == FAT_FS_TYPE_FAT32) && !WriteFat32InfoSector(&sFormat)) ||
+		!WriteFatTables(&sFormat) ||
+		!WriteFatRootDirectory(&sFormat))
 	{
 		return FAT_CANNOT_WRITE_MEDIA;
-	}
-
-	// if this is a FAT32 volume write a backup of boot sector
-	// and FSInfo structure
-	if (e_type == FAT_FS_TYPE_FAT32)
-	{
-		// write a copy of the boot sector to sector # uiBackupBootSector
-		bSuccess = device->Write(uiFirstSector + backup_boot_sector, uiBuffer);
-		if (!bSuccess)
-		{
-			return FAT_CANNOT_WRITE_MEDIA;
-		}
-
-		// initialize the FSInfo structure
-		psFileSystemInfo = (SFatFileSystemInfo*)uiBuffer;
-		memset(uiBuffer, 0, MAX_SECTOR_LENGTH);
-		psFileSystemInfo->uiLeadSignature = FAT_FILE_SYSTEM_INFO_LEAD;
-		psFileSystemInfo->uiStructSignature = FAT_FILE_SYSTEM_INFO_STRUCT;
-		psFileSystemInfo->uiNumFreeClusters = uiNoOfClusters - 1;
-		psFileSystemInfo->uiNextFreeCluster = 3;
-		psFileSystemInfo->uiTrailSignature = FAT_FILE_SYSTEM_INFO_TRAIL;
-		psFileSystemInfo = 0;
-
-		// write the FSInfo structor to sector # uiFileSystemInformation
-		bSuccess = device->Write(uiFirstSector + uiFileSystemInfoSector, uiBuffer);
-		if (!bSuccess)
-		{
-			return FAT_CANNOT_READ_MEDIA;
-		}
-	}
-
-	for (c = 0; c < uiNoOfFatTables; c++)
-	{
-		// zero out the FAT table and set the entries for clusters 0 and 1
-		// start by zeroing the whole uiBuffer
-		memset(uiBuffer, 0, MAX_SECTOR_LENGTH);
-
-		// loop through each sector on the fat
-		for (i = 0; i < uiFatTableSizeInSectors; i++)
-		{
-			if (!i)
-			{
-				// if this is the 1st sector of the FAT set the values for
-				// clusters 0 and 1
-				if (e_type == FAT_FS_TYPE_FAT16)
-				{
-					((uint16*)uiBuffer)[0] = (FAT16_EOC & 0xFF00) | media_type;
-					((uint16*)uiBuffer)[1] = FAT16_EOC;
-				}
-				else
-				{
-					((uint32*)uiBuffer)[0] = (FAT32_EOC & 0x0FFFFF00) | media_type;
-					((uint32*)uiBuffer)[1] = FAT32_EOC;
-				}
-			}
-			if (i == root_entry_sector && e_type == FAT_FS_TYPE_FAT32)
-			{
-				((uint32*)uiBuffer)[root_entry_offset] = FAT32_EOC;
-			}
-
-			// write the sector to all the FAT tables
-			bSuccess = device->Write(uiFirstFatSector + i + ((uint64)c * uiFatTableSizeInSectors), uiBuffer);
-			if (!bSuccess)
-			{
-				return FAT_CANNOT_WRITE_MEDIA;
-			}
-
-			if (i == 0 || i == root_entry_sector)
-			{
-				memset(uiBuffer, 0, MAX_SECTOR_LENGTH);
-			}
-		}
-	}
-
-	// zero the root directory (or it's 1st cluster in the case of FAT32
-	// note: since cluster #2 is located where the root directory would be on
-	// a FAT16 volume we can use the same code for both, only far
-	// FAT32 we only initialize 1 cluster
-	//
-	// this is the formula to get the 1st sector of a cluster:
-	//
-	// ((root_cluster - 2) * uiSectorsPerCluster) + uiNoOfReservedSectors + (uiNoOfFatTables * fatsz) + root_dir_sectors;
-	//
-	// since we're using cluster 2 as the root cluster and root_dir_sectors == 0 for FAT32 this is equal to:
-	//
-	// uiNoOfReservedSectors + (uiNoOfFatTables * fatsz)
-	//
-	// so the address for the root directory is the same on FAT32 and on FAT16 as long as we're
-	// using cluster #2
-	memset(uiBuffer, 0, MAX_SECTOR_LENGTH);
-	c = (e_type == FAT_FS_TYPE_FAT32) ? uiSectorsPerCluster : root_dir_sectors;
-	for (i = 1; i < c; i++)
-	{
-		if (e_type == FAT_FS_TYPE_FAT32)
-		{
-			//The root cluster's sector i: its first is the volume label's, written below.
-			uint32 root_sector = ((root_cluster - 2) * uiSectorsPerCluster) + uiFirstDataSector;
-			bSuccess = device->Write(root_sector + i, uiBuffer);
-			if (!bSuccess)
-			{
-				return FAT_CANNOT_WRITE_MEDIA;
-			}
-		}
-		else
-		{
-			bSuccess = device->Write(uiFirstDataSector + i, uiBuffer);
-			if (!bSuccess)
-			{
-				return FAT_CANNOT_WRITE_MEDIA;
-			}
-
-		}
-	}
-
-	// initialize the volume label entry
-	psEntry = (SFatRawDirectoryEntry*)uiBuffer;
-	psEntry->uEntry.sFatRawCommon.uiAttributes = FAT_ATTR_VOLUME_ID;
-	psEntry->uEntry.sFatRawCommon.uiFirstClusterHighWord = 0;
-	psEntry->uEntry.sFatRawCommon.uiFirstClusterLowWord = 0;
-	psEntry->uEntry.sFatRawCommon.uiReserved = 0;
-	psEntry->uEntry.sFatRawCommon.uiSize = 0;
-	FatSetCreateDateTime(psEntry);
-	psEntry->uEntry.sFatRawCommon.uiModifyDate = psEntry->uEntry.sFatRawCommon.uiCreateDate;
-	psEntry->uEntry.sFatRawCommon.uiModifyTime = psEntry->uEntry.sFatRawCommon.uiCreateTime;
-	psEntry->uEntry.sFatRawCommon.uiAccessDate = psEntry->uEntry.sFatRawCommon.uiCreateDate;
-	psEntry->uEntry.sFatRawCommon.uiCreateTimeTenths = 0;
-
-	SetFatVolumeLabel((char*)psEntry->uEntry.sFatRawCommon.szShortName, sz_label);		//In capitals, as the boot sector's.
-
-	// write the volume label entry to the root dir
-	if (e_type == FAT_FS_TYPE_FAT32)
-	{
-		bSuccess = device->Write(((uint64)(root_cluster - 2) * uiSectorsPerCluster) + uiFirstDataSector, uiBuffer);
-		if (!bSuccess)
-		{
-			return FAT_CANNOT_WRITE_MEDIA;
-		}
-	}
-	else
-	{
-		bSuccess = device->Write(uiFirstDataSector, uiBuffer);
-		if (!bSuccess)
-		{
-			return FAT_CANNOT_WRITE_MEDIA;
-		}
 	}
 	return FAT_SUCCESS;
 }
