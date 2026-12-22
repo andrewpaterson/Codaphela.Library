@@ -17,6 +17,53 @@ gives it its own (the XML, JSON and YAML white space files, [`YAMLWhitespace.h`]
   it takes up no column, and text without one (empty text included) isn't an error.
 - [`CTextParser::GetLineLocationMarkerString`] writes the line a parser stopped on with a marker under the column.
 
+### What a parse returns
+
+Every function that reads something returns one of three values ([`ETristate`]), and a parser is written as a
+chain of them:
+
+- [`TRITRUE`]: it was there, and the position is now after it.
+- [`TRIFALSE`]: it wasn't there.  The position hasn't moved, but for white space skipped on the way, so the caller
+  tries the next thing the text may hold.
+- [`TRIERROR`]: the text has ended.  A parser built on this one returns it too for text that is wrong.
+
+A text that needs more than one step to know is tried and backed out of.  [`CTextParser::PushPosition`] puts the
+position on a stack.  [`CTextParser::PopPosition`] goes back to it, and [`CTextParser::PassPosition`] forgets it
+and stays where the parse got to.
+
+### What it reads
+
+- One character, or one of a set ([`CTextParser::GetExactCharacter`], [`CTextParser::GetEnumeratedCharacter`]).
+- An exact word or run of characters, or the longest of a list of them ([`CTextParser::GetExactIdentifier`],
+  [`CTextParser::GetExactCharacterSequence`], [`CTextParser::GetLongestIdentifier`]): `width` isn't found by a
+  search for the identifier `wid`.
+- Any identifier, and a string in quotes with its escapes turned into the characters they stand for
+  ([`CTextParser::GetIdentifier`], [`CTextParser::GetString`]).
+- Numbers: integers, hexadecimal and octal, floats with and without an exponent, and a decimal [`CNumber`]
+  ([`CTextParser::GetInteger`], [`CTextParser::GetHexadecimal`], [`CTextParser::GetFloat`],
+  [`CTextParser::GetNumber`]).
+- Literals as a programming language writes them ([`CTextParser::GetIntegerLiteral`],
+  [`CTextParser::GetFloatLiteral`], [`CTextParser::GetCharacterLiteral`], [`CTextParser::GetStringLiteral`]).  The
+  caller says which prefixes (`0x`, `0b`, a leading `0`), suffixes (`U`, `L`, `F`) and digit separators (`_`, `'`)
+  its language allows, with the flags of [`TextParserParameters.h`], and is told the base and the suffix it
+  found.  The Java parser reads its numbers with these.
+- Searches forward for a word or a run of characters, and for the start or end of the line
+  ([`CTextParser::FindExactIdentifier`], [`CTextParser::FindEndOfLine`]).
+
+A parser made without a config reads as C++ is written: `/* */` and `//` comments are white space, a string is in
+double quotes with C's escapes, and an identifier is letters, digits and underscores
+([`CPPWhitespace.h`], [`CPPString.h`], [`CPPIdentifier.h`]).  [`EscapeCodes.h`] has both directions of an escape:
+[`GetEscapeCode`] gives the character that follows a backslash its value, and [`GetEscapeString`] writes a character
+as it is spelt in a string, a new line as `\n`.
+
+### Values by type
+
+A [`CTypeParser`] reads a value of a named type from a text parser: every width of integer, floats, a boolean, a
+string, a [`CNumber`], and vectors of two, three or four numbers with the brackets and the separator the caller
+names, so `(1.5, 2, -3)` is one call ([`CTypeParser::ParseFloat3`]).  [`CTypeParser::Parse`] takes the type as an
+[`EPrimitiveType`], for code that reads a field it knows only by its type.  An integer too big for its type isn't
+read: 300 for a [`uint8`] returns [`TRIFALSE`].
+
 ## The markup tree
 
 A [`CMarkup`] owns a tree's memory (a [`CDataMemoryAllocator`] of its own) and its documents.  A [`CMarkupDoc`] has
@@ -28,6 +75,12 @@ name, attributes by name, and its children in order: tags and text ([`CMarkupTex
 and adding string, number ([`CNumber`]), boolean and null attributes to it.  [`CBaseParser::Error`] logs
 `file(line,column): message` with the marked line; the line and column are counted from 0.
 
+[`CMarkupTextParser`] reads a tag's text as a number or a boolean ([`CMarkupTextParser::ReadFloat`],
+[`CMarkupTextParser::ReadInteger`], [`CMarkupTextParser::ReadBool`]) and finds a child tag by name, logging an
+error that names the tag's place in the tree when it can't.  InputLib reads its device files with it.
+
+A string a parser keeps with the place it started, for an error found later, is an [`SBaseParserString`].
+
 ## XML, JSON and YAML
 
 | Format | Parser | File | Writer |
@@ -35,6 +88,14 @@ and adding string, number ([`CNumber`]), boolean and null attributes to it.  [`C
 | XML | [`CXMLParser`] (prolog, entities) | [`CXMLFile`] | [`CXMLWriter`] |
 | JSON | [`CJSONParser`] | none | none |
 | YAML | [`CYAMLParser`] | [`CYAMLFile`] | none |
+
+The XML parser reads the prolog into a [`CXMLProlog`] (version, encoding, standalone).  [`CCharEncoding`] knows
+four encodings by name, US-ASCII, UTF-8, UTF-16 and ISO-8859-1, and a prolog that names another fails the parse.
+
+It keeps the entities a DOCTYPE declares as [`CXMLEntity`]s, and [`CXMLFile`] makes each a substitute in the
+document when the parse is done.  An internal entity is its text.  An external one names another XML file in the
+same directory, which is read as a document of its own.  [`CMarkupDoc::FixReferences`] then joins each reference
+in the tree to its substitute.
 
 [`CXMLWriter`] escapes text and attribute values as it writes them, and indents each level.  `Init(false)` leaves the
 XML declaration out, for an SVG put into an HTML page, and [`CXMLWriter::InlineText`] writes an element's only text on
@@ -74,5 +135,12 @@ with PyYAML's (SafeLoader, its Python tags kept as text), printed the same way: 
 
 ## Not done
 
+- [`CTypeParser::ParseBool`] reads the words the wrong way round: `true` gives false and `false` gives true.  `1`
+  and `0` are read rightly.  A text that is none of the four returns [`TRIERROR`], not [`TRIFALSE`].
+- The XML prolog's encoding is read and kept, and nothing reads it back: [`CXMLProlog`] has no function that
+  returns it, and the document's bytes are parsed as they are whichever of the four it names.
+- [`CXMLFile`] opens the file an external entity names without checking the name.  A name with `..` in it leads out
+  of the directory, and a file that names itself is read again without end.  XML from a source that isn't trusted
+  shouldn't be read with it.  This is read from the code.
 - No JSON or YAML writer.
 - YAML anchors, aliases, block scalars, multi-line values and several documents aren't read.
