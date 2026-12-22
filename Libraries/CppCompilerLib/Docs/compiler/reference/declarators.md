@@ -102,14 +102,15 @@ There are no pointers to references: `int&* p` is refused ([dcl.ref] p5,
 
 <!-- tests DclReferences DclReferenceNoInitialiserRefused DclReferenceToVoidRefused
 DclArrayOfReferencesRefused DclReferenceToReferenceRefused DclConstReferenceQualifierRefused
-RvalueDistinctType DclReferenceCvThroughTypedef -->
+RvalueDistinctType DclReferenceCvThroughTypedef TestCPPOverloadsArrayReference -->
 
 `&` makes an lvalue reference and `&&` an rvalue reference ([dcl.ref] p1, p2); the two are
 different types, so `int&` and `int&&` are told apart by a template's specialisations
 (`#!case RvalueDistinctType`).  A reference names the object it is bound to: assigning through it,
 taking its address, or passing it on reaches that object.  A reference to an array keeps the
 array's bound, so `sizeof` of an `int (&ra)[3]` is the array's, and a reference to a pointer
-repoints the pointer (`#!case DclReferences`).  How a reference is bound is under
+repoints the pointer (`#!case DclReferences`).  An array passed to a parameter `int (&r)[3]` binds
+the array itself, not a pointer to its first element (`#!case TestCPPOverloadsArrayReference`).  How a reference is bound is under
 [Binding references](#binding-references).
 
 Refused:
@@ -926,9 +927,6 @@ It refuses these, which C++14 takes:
 
 - A parameter named in a later parameter's `decltype` ([Parameter lists](#parameter-lists)).
 - A pointer or a reference to an array of unknown bound, `int (*p)[] = &a` ([dcl.array] p3, tried).
-- An array passed to a reference to an array parameter of a function that isn't a template:
-  `int G(int (&r)[3])` called as `G(a)` gives *"No function matches the arguments (int\*)"*.  A
-  reference to an array as a variable, and a template's `T (&)[N]`, work.
 - A reference to an array bound to a list in braces ([List initialisation](#list-initialisation)).
 - A `const` reference member of an aggregate given a value that isn't an lvalue
   ([Aggregates](#aggregates)).
