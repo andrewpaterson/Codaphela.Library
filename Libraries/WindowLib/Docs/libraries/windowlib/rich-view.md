@@ -88,6 +88,25 @@ its picture ([`CCelCanvasDraw::Repaint`]), and a pointer moving within one compo
 [`CRichDiagram::SetPadding`] puts pixels of the diagram's background round it, so a box at the edge has room for its
 outline and the diagram has space round it in whatever holds it.
 
+### Sliding to a new diagram
+
+Given a slide time ([`CRichDiagram::SetSlideTime`]), a diagram its maker replaces slides to the new one, so its reader
+keeps their place.  The maker calls [`CRichDiagram::StartSlide`] before changing the diagram: the draw keeps a copy of
+it, and where its canvas was in the window ([`CRichDiagramDraw::StartSlide`]).  [`CRichDiagram::Placed`] starts the
+slide, posting a step to the window every 15 milliseconds until its time is up ([`CWindow::PostAfter`]).
+
+- A box in both diagrams, matched by its symbol, moves from where it was in the window to its new place, eased in and
+  out ([`CRichDiagramDraw::PaintSlide`]).  It is painted with its new text all the way.
+- A box only in the old diagram fades out, and one only in the new fades in: its colours are mixed with the
+  background.
+- The old lines and their labels fade out over the first four tenths of the slide, and the new ones in over the last
+  four.  Lines aren't moved with their boxes: the layout's routes would cross the boxes on the way.
+- While it slides the canvas is as big as both pictures, the new one centred in it, so the old boxes aren't cut off
+  where the new picture is smaller.  The box under the pointer and the selected one aren't drawn round until it ends.
+
+The layout itself is left alone: what keeps the reader's place is the movement, not where the new layout puts the
+boxes.  [`CRichDiagram::FinishSlide`] ends a slide at once, as starting another does.
+
 Until the diagram model, the flowchart was a box for each label of read only [`CTextArea`]s placed by
 [`CGraphLayout`] directly: its boxes were not the page's.  WindowLib's node editor ([`CNodeEditor`]) was the other way
 to draw them: it was left for what it is, an editor (boxes with sockets, dragging, panning, a [`CNodeBox`] object for

@@ -21,6 +21,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __RICH_DIAGRAM_H__
 #define __RICH_DIAGRAM_H__
 #include "BaseLib/Int32Vec2.h"
+#include "BaseLib/Float64Vec2.h"
 #include "SupportLib/GraphLayout.h"
 #include "SupportLib/Diagram.h"
 #include "SupportLib/DiagramFonts.h"
@@ -61,6 +62,13 @@ protected:
 	ARGB32					msSelected;			//What it is drawn round in.
 	int32					miHovered;			//The box under the pointer drawn round, -1 for none (SetHovered).
 	ARGB32					msHovered;			//What it is drawn round in.
+	SInt32Vec2				msOffset;			//The picture's top left in its canvas: not 0 only while sliding, centred in a canvas holding both pictures.
+	CDiagram				mcBefore;			//The diagram shown before, while it slides to mcDiagram (StartSlide).
+	bool					mbSliding;
+	float64					mfSlide;			//How far the slide has gone, 0 to 1.
+	SFloat64Vec2			msBeforeOrigin;		//mcBefore's painter origin, in units, on its canvas where it was.
+	SInt32Vec2				msBeforeCanvas;		//Where its canvas was in the window.
+	SInt32Vec2				msCanvas;			//Where its canvas is in the window now (PlaceCanvas).
 
 public:
 	void			Init(CDiagramFonts* pcFonts, SRichDiagramColours* psColours, float64 fPixelsPerUnit);
@@ -80,10 +88,19 @@ public:
 	int32			GetSelected(void);
 	bool			SetHovered(int32 iBox, ARGB32 sColour);
 	int32			GetHovered(void);
+	void			StartSlide(SInt32Vec2 sCanvas);
+	void			SetSlide(float64 fSlide);
+	void			PlaceCanvas(SInt32Vec2 sCanvas, SInt32Vec2 sOffset);
+	void			EndSlide(void);
+	bool			IsSliding(void) const;
+	SInt32Vec2		GetBeforePixelSize(void);
 
 protected:
 	void			Paint(CImageDraw* pcDraw, SInt32Vec2 sSize) override;
+	void			PaintSlide(CImageDraw* pcDraw);
 	void			PaintRound(CImageDraw* pcDraw, int32 iBox, ARGB32 sColour);
+	SFloat64Vec2	GetPainterOrigin(void);
+	SInt32Vec2		GetPixelSize(CDiagram* pcDiagram);
 };
 
 
@@ -93,7 +110,9 @@ protected:
 //flowchart is built with AddNode and AddEdge; any other diagram straight in its model (GetDiagram).  As wide and high
 //as its layout: it is sized by its content.  A diagram its maker lays out itself (a ring diagram, CDiagramRingLayout)
 //is drawn where its boxes are once it says so (Placed).  One that is pressed on can draw the box under the pointer
-//round (SetHoverColour), and its maker selects a box with Select; either asks the window to paint.
+//round (SetHoverColour), and its maker selects a box with Select; either asks the window to paint.  Given a slide time
+//(SetSlideTime), a diagram replaced after StartSlide slides to its new one: the boxes in both move from their old
+//places to their new ones, the others fade out and in, and the lines fade out and in.
 class CRichDiagram : public CContainer
 {
 CONSTRUCTABLE(CRichDiagram);
@@ -110,6 +129,9 @@ protected:
 	ARGB32						msHover;		//in this.
 	bool						mbPointerOver;	//The pointer is over it, here from its top left.
 	SInt32Vec2					msPointer;
+	uint32						muiSlideTime;	//Milliseconds a slide takes (SetSlideTime); 0 for none.
+	int64						miSlideStart;	//When the slide started (GetDebugTickCount), -1 while it waits for Placed.
+	bool						mbSlidePosted;	//Its next step is posted to the window.
 
 public:
 	void					Init(Ptr<CWindow> pWindow, CDiagramFonts* pcFonts, EGraphDirection eDirection, bool bTurn, SRichDiagramColours* psColours, float32 fPixelsPerEm);
@@ -124,6 +146,10 @@ public:
 	void					SetHoverColour(ARGB32 sColour);
 	void					Select(int32 iBox, ARGB32 sColour);
 	void					SetPadding(int32 iPixels);
+	void					SetSlideTime(uint32 uiMilliseconds);
+	void					StartSlide(void);
+	void					FinishSlide(void);
+	bool					IsSliding(void);
 	size					NumNodes(void);
 	bool					Fits(void) const;
 	EGraphDirection			GetLaidOutDirection(void) const;
@@ -138,6 +164,8 @@ public:
 protected:
 	void					LayoutDiagram(void);
 	void					UpdateHover(void);
+	void					SlideStep(void);
+	void					PostSlideStep(void);
 };
 
 

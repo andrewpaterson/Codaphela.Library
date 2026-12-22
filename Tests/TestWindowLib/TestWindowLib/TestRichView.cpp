@@ -543,6 +543,177 @@ void TestRichViewFlowchart(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The middle of box uiBox of pChart's diagram as a small rectangle in its
+// window, where its fill is painted.
+//
+//////////////////////////////////////////////////////////////////////////
+static CInt32Rect SlideBoxMiddle(Ptr<CRichDiagram> pChart, size uiBox)
+{
+	SDiagramBox*	psBox;
+	SInt32Vec2		sMiddle;
+	SInt32Vec2		sCanvas;
+	CInt32Rect		cRect;
+
+	psBox = pChart->GetDiagram()->GetBox(uiBox);
+	sMiddle = pChart->GetDraw()->ToPixels(SInt32Vec2(psBox->sPosition.x + psBox->sSize.x / 2, psBox->sPosition.y + psBox->sSize.y * 3 / 4));
+	sCanvas = pChart->GetComponent(0)->GetPosition();
+	cRect.Init(sCanvas.x + sMiddle.x - 4, sCanvas.y + sMiddle.y - 4, sCanvas.x + sMiddle.x + 4, sCanvas.y + sMiddle.y + 4);
+	return cRect;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The two rectangles share no pixel.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool SlideRectsApart(CInt32Rect* pcFirst, CInt32Rect* pcSecond)
+{
+	return (pcFirst->GetLeft() + pcFirst->GetWidth() <= pcSecond->GetLeft()) || (pcSecond->GetLeft() + pcSecond->GetWidth() <= pcFirst->GetLeft()) ||
+		   (pcFirst->GetTop() + pcFirst->GetHeight() <= pcSecond->GetTop()) || (pcSecond->GetTop() + pcSecond->GetHeight() <= pcFirst->GetTop());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A box of a diagram built by hand, placed at x, y (units), 640 by 320.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddSlideBox(CDiagram* pcDiagram, const char* szName, int32 x, int32 y)
+{
+	SDiagramBox*	psBox;
+
+	psBox = pcDiagram->GetBox(pcDiagram->AddClassBox(szName, szName, NULL, false, DBS_Box));
+	psBox->sPosition = SInt32Vec2(x, y);
+	psBox->sSize = SInt32Vec2(640, 320);
+	psBox->bPlaced = true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A diagram replaced after StartSlide slides to the new one: at its start
+// the box in both is where it was and the box only before is drawn, the
+// box only now isn't; at its end each is where the new diagram has it
+// and the box only before is gone.  The canvas holds both pictures while
+// it slides, and only the new one's after.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRichViewSlide(void)
+{
+	STestWindow		cWindow;
+	CDiagramFonts	cFonts;
+
+	cFonts.Init();
+	AssertTrue(cFonts.Load(DF_Text, "Input" _FS_ "TrueTypeFont" _FS_ "InterVariable.ttf", 400.0f));
+	AssertTrue(cFonts.Load(DF_Code, "Input" _FS_ "TrueTypeFont" _FS_ "InterVariable.ttf", 400.0f));
+	AssertTrue(cFonts.Load(DF_CodeBold, "Input" _FS_ "TrueTypeFont" _FS_ "InterVariable.ttf", 700.0f));
+	{
+		Ptr<CWindow>				pTestWindow;
+		Ptr<CFillContainer>			pFill;
+		Ptr<CRichDiagram>			pChart;
+		SRichDiagramColours			sColours;
+		CDiagram*					pcDiagram;
+		CInt32Rect					cOldA;
+		CInt32Rect					cOldB;
+		CInt32Rect					cNewB;
+		CInt32Rect					cNewC;
+		SInt32Vec2					sBefore;
+		SInt32Vec2					sAfter;
+
+		cWindow.Init("Rich Diagram Slide Window", 640, 300);
+		pTestWindow = cWindow.pWindow;
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
+		pTestWindow->SetContainer(pFill);
+		sColours.sBackground = Set32BitColour((uint8)0, (uint8)0, (uint8)0);
+		sColours.sText = Set32BitColour((uint8)255, (uint8)255, (uint8)255);
+		sColours.sBox = Set32BitColour((uint8)0, (uint8)0, (uint8)255);
+		sColours.sBorder = Set32BitColour((uint8)255, (uint8)255, (uint8)0);
+		sColours.sLine = Set32BitColour((uint8)0, (uint8)255, (uint8)0);
+		sColours.sCentre = Set32BitColour((uint8)0, (uint8)0, (uint8)128);
+		sColours.sMinor = Set32BitColour((uint8)128, (uint8)128, (uint8)128);
+		sColours.sFolded = Set32BitColour((uint8)64, (uint8)64, (uint8)64);
+		pChart = OTMalloc<CRichDiagram>(pTestWindow, &cFonts, GD_TopToBottom, false, &sColours, 16.0f);
+		pChart->SetAlignment(CSH_Center, CSV_Center);
+		pFill->AddComponent(pChart);
+
+		//A and B side by side.
+		pcDiagram = pChart->GetDiagram();
+		AddSlideBox(pcDiagram, "A", 0, 0);
+		AddSlideBox(pcDiagram, "B", 1280, 0);
+		pcDiagram->AddLine(0, 1, DLS_Uses, DA_Open);
+		pChart->Placed();
+		pTestWindow->Layout();
+		pTestWindow->Paint();
+		cOldA = SlideBoxMiddle(pChart, 0);
+		cOldB = SlideBoxMiddle(pChart, 1);
+		AssertTrue(CountPixelsNot(pTestWindow, &cOldA, sColours.sBox) == 0);
+		AssertTrue(CountPixelsNot(pTestWindow, &cOldB, sColours.sBox) == 0);
+		sBefore = pChart->GetDraw()->GetPixelSize();
+
+		//Without a slide time StartSlide does nothing.
+		pChart->StartSlide();
+		AssertFalse(pChart->IsSliding());
+
+		//Replaced by B over C: it slides.
+		pChart->SetSlideTime(300);
+		pChart->StartSlide();
+		AssertTrue(pChart->IsSliding());
+		pcDiagram->Kill();
+		pcDiagram->Init();
+		AddSlideBox(pcDiagram, "B", 0, 0);
+		AddSlideBox(pcDiagram, "C", 0, 640);
+		pcDiagram->AddLine(0, 1, DLS_Uses, DA_Open);
+		pChart->Placed();
+		pTestWindow->Layout();
+		sAfter = pChart->GetDraw()->GetPixelSize();
+		AssertInt((sBefore.x > sAfter.x) ? sBefore.x : sAfter.x, pChart->GetComponent(0)->GetActualSize().x);
+		AssertInt((sBefore.y > sAfter.y) ? sBefore.y : sAfter.y, pChart->GetComponent(0)->GetActualSize().y);
+		cNewB = SlideBoxMiddle(pChart, 0);
+		cNewC = SlideBoxMiddle(pChart, 1);
+		AssertTrue(SlideRectsApart(&cNewB, &cOldB));
+		AssertTrue(SlideRectsApart(&cNewB, &cOldA));
+		AssertTrue(SlideRectsApart(&cNewC, &cOldA));
+		AssertTrue(SlideRectsApart(&cNewC, &cOldB));
+
+		//At its start: B where it was, A still there, C not yet.
+		pChart->GetDraw()->SetSlide(0.0);
+		pTestWindow->Paint();
+		AssertTrue(CountPixelsNot(pTestWindow, &cOldB, sColours.sBox) == 0);
+		AssertTrue(CountPixelsNot(pTestWindow, &cOldA, sColours.sBox) == 0);
+		AssertTrue(CountPixelsNot(pTestWindow, &cNewB, sColours.sBackground) == 0);
+		AssertTrue(CountPixelsNot(pTestWindow, &cNewC, sColours.sBackground) == 0);
+
+		//At its end: B and C where the new diagram has them, A gone.
+		pChart->GetDraw()->SetSlide(1.0);
+		pTestWindow->Paint();
+		AssertTrue(CountPixelsNot(pTestWindow, &cNewB, sColours.sBox) == 0);
+		AssertTrue(CountPixelsNot(pTestWindow, &cNewC, sColours.sBox) == 0);
+		AssertTrue(CountPixelsNot(pTestWindow, &cOldA, sColours.sBackground) == 0);
+		AssertTrue(CountPixelsNot(pTestWindow, &cOldB, sColours.sBackground) == 0);
+
+		//Finished, the canvas is the new picture's size, and a box is hit where it is drawn.
+		pChart->FinishSlide();
+		AssertFalse(pChart->IsSliding());
+		pTestWindow->Layout();
+		AssertInt(sAfter.x, pChart->GetComponent(0)->GetActualSize().x);
+		AssertInt(sAfter.y, pChart->GetComponent(0)->GetActualSize().y);
+		pTestWindow->Paint();
+		cNewB = SlideBoxMiddle(pChart, 0);
+		AssertTrue(CountPixelsNot(pTestWindow, &cNewB, sColours.sBox) == 0);
+
+		pChart = NULL;
+		pFill = NULL;
+		pTestWindow = NULL;
+	}
+
+	cWindow.Kill();
+	cFonts.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //
 //////////////////////////////////////////////////////////////////////////
@@ -554,6 +725,7 @@ void TestRichView(void)
 	TestRichViewLayout();
 	TestRichViewPress();
 	TestRichViewFlowchart();
+	TestRichViewSlide();
 
 	ObjectsFlush();
 	ObjectsKill();

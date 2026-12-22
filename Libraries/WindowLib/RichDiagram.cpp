@@ -20,27 +20,43 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
 #include "StandardLib/ClassDefines.h"
+#include "BaseLib/Timer.h"
+#include "BaseLib/ArrayFloat64.h"
 #include "StandardLib/Objects.h"
+#include "SupportLib/ColourARGB32.h"
 #include "SupportLib/ImageDraw.h"
 #include "SupportLib/DiagramPaint.h"
+#include "Window.h"
 #include "RichDiagram.h"
 
 
+//The milliseconds between a slide's steps (CRichDiagram::SlideStep).
+#define RICH_DIAGRAM_SLIDE_STEP		15
+
+
 //PaintDiagram's shapes onto an image: each path filled in its part's colour, scaled from the diagram's units to
-//pixels, and each text as its glyphs' outlines.
+//pixels, and each text as its glyphs' outlines.  While a diagram slides (SetSlide) each box has a fade, 0 for not
+//drawn to 1 for its own colours, and a shift in pixels, and the lines and their labels a fade of their own.
 class CRichDiagramPainter : public CDiagramPainter
 {
 protected:
 	CImageDraw*				mpcDraw;
 	CDiagramFonts*			mpcFonts;
 	SRichDiagramColours*	mpsColours;
-	SFloat64Vec2			msOrigin;
+	SFloat64Vec2			msOrigin;			//Where the item being painted is drawn from: msBase, shifted for a sliding box.
+	SFloat64Vec2			msBase;
 	float64					mfPixelsPerUnit;
 	uint8					muiBoxStyle;		//EDiagramBoxStyle of the box being painted.
 	uint8					muiLineStyle;		//EDiagramLineStyle of the line being painted.
+	CDiagram*				mpcDiagram;			//What is painted, while it slides; else NULL.
+	CArrayFloat64*			mpafBoxFades;		//Each box's fade, by its index.
+	CArrayFloat64*			mpafBoxShifts;		//Each box's shift, x then y, by its index.
+	float64					mfLineFade;
+	float64					mfFade;				//The item being painted's.
 
 public:
 	void	Init(CImageDraw* pcDraw, CDiagramFonts* pcFonts, SRichDiagramColours* psColours, SFloat64Vec2 sOrigin, float64 fPixelsPerUnit);
+	void	SetSlide(CDiagram* pcDiagram, CArrayFloat64* pafBoxFades, CArrayFloat64* pafBoxShifts, float64 fLineFade);
 
 	void	BeginLine(SDiagramLine* psLine) override;
 	void	EndLine(SDiagramLine* psLine) override;
@@ -52,6 +68,7 @@ public:
 
 protected:
 	void	FillText(EDiagramFont eFont, const char* szText, int32 iX, int32 iBaseline, EDiagramAnchor eAnchor, ARGB32 sColour);
+	ARGB32	Fade(ARGB32 sColour);
 };
 
 
@@ -65,16 +82,84 @@ void CRichDiagramPainter::Init(CImageDraw* pcDraw, CDiagramFonts* pcFonts, SRich
 	mpcFonts = pcFonts;
 	mpsColours = psColours;
 	msOrigin = sOrigin;
+	msBase = sOrigin;
 	mfPixelsPerUnit = fPixelsPerUnit;
 	muiBoxStyle = DBS_Box;
 	muiLineStyle = DLS_Flow;
+	mpcDiagram = NULL;
+	mpafBoxFades = NULL;
+	mpafBoxShifts = NULL;
+	mfLineFade = 1.0;
+	mfFade = 1.0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcDiagram, about to be painted, is sliding: its boxes are faded and
+// shifted by the arrays, which hold a value (two for a shift) for each,
+// and its lines and their labels faded by fLineFade.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagramPainter::SetSlide(CDiagram* pcDiagram, CArrayFloat64* pafBoxFades, CArrayFloat64* pafBoxShifts, float64 fLineFade)
+{
+	mpcDiagram = pcDiagram;
+	mpafBoxFades = pafBoxFades;
+	mpafBoxShifts = pafBoxShifts;
+	mfLineFade = fLineFade;
+	mfFade = fLineFade;
 }
 
 
 void CRichDiagramPainter::BeginLine(SDiagramLine* psLine) { muiLineStyle = psLine->uiStyle; }
 void CRichDiagramPainter::EndLine(SDiagramLine* psLine) { muiLineStyle = DLS_Flow; }
-void CRichDiagramPainter::BeginBox(SDiagramBox* psBox) { muiBoxStyle = psBox->uiStyle; }
-void CRichDiagramPainter::EndBox(SDiagramBox* psBox) { muiBoxStyle = DBS_Box; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A sliding box is painted with its fade, shifted.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagramPainter::BeginBox(SDiagramBox* psBox)
+{
+	size	uiBox;
+
+	muiBoxStyle = psBox->uiStyle;
+	if (mpcDiagram)
+	{
+		uiBox = (size)(psBox - mpcDiagram->GetBox(0));
+		mfFade = mpafBoxFades->GetValue(uiBox);
+		msOrigin.x = msBase.x - mpafBoxShifts->GetValue(uiBox * 2) / mfPixelsPerUnit;
+		msOrigin.y = msBase.y - mpafBoxShifts->GetValue(uiBox * 2 + 1) / mfPixelsPerUnit;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagramPainter::EndBox(SDiagramBox* psBox)
+{
+	muiBoxStyle = DBS_Box;
+	mfFade = mfLineFade;
+	msOrigin = msBase;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// sColour as faded as the item being painted is: towards the background.
+//
+//////////////////////////////////////////////////////////////////////////
+ARGB32 CRichDiagramPainter::Fade(ARGB32 sColour)
+{
+	if (mfFade >= 1.0)
+	{
+		return sColour;
+	}
+	return Weight32BitColours(sColour, mpsColours->sBackground, (float32)mfFade);
+}
 void CRichDiagramPainter::LineLabel(int32 iX, int32 iBaseline, const char* szText, EDiagramFont eFont) { FillText(eFont, szText, iX, iBaseline, DAN_Middle, mpsColours->sLine); }
 void CRichDiagramPainter::Text(int32 iX, int32 iBaseline, const char* szText, EDiagramFont eFont, EDiagramTextKind eKind, EDiagramAnchor eAnchor) { FillText(eFont, szText, iX, iBaseline, eAnchor, (eKind == DTK_Note) ? mpsColours->sMinor : mpsColours->sText); }
 
@@ -107,7 +192,11 @@ void CRichDiagramPainter::Path(CVectorPath* pcPath, EDiagramPart ePart)
 		sColour = (muiLineStyle == DLS_Outer) ? mpsColours->sMinor : mpsColours->sLine;
 		break;
 	}
-	mpcDraw->SetColour(sColour);
+	if (mfFade <= 0.0)
+	{
+		return;
+	}
+	mpcDraw->SetColour(Fade(sColour));
 	mpcDraw->DrawPath(pcPath, &msOrigin, mfPixelsPerUnit, false);
 }
 
@@ -122,11 +211,15 @@ void CRichDiagramPainter::FillText(EDiagramFont eFont, const char* szText, int32
 	CVectorPath	cPath;
 	int32		iLeft;
 
+	if (mfFade <= 0.0)
+	{
+		return;
+	}
 	iLeft = (eAnchor == DAN_Middle) ? iX - mpcFonts->MeasureWidth(eFont, szText) / 2 : iX;
 	cPath.Init();
 	if (mpcFonts->AddTextPath(&cPath, eFont, szText, iLeft, iBaseline) && (cPath.NumSegments() > 0))
 	{
-		mpcDraw->SetColour(sColour);
+		mpcDraw->SetColour(Fade(sColour));
 		mpcDraw->DrawPath(&cPath, &msOrigin, mfPixelsPerUnit, false);
 	}
 	cPath.Kill();
@@ -154,6 +247,13 @@ void CRichDiagramDraw::Init(CDiagramFonts* pcFonts, SRichDiagramColours* psColou
 	msSelected = psColours->sBorder;
 	miHovered = -1;
 	msHovered = psColours->sBorder;
+	msOffset = SInt32Vec2(0, 0);
+	mcBefore.Init();
+	mbSliding = false;
+	mfSlide = 0.0;
+	msBeforeOrigin = SFloat64Vec2(0, 0);
+	msBeforeCanvas = SInt32Vec2(0, 0);
+	msCanvas = SInt32Vec2(0, 0);
 
 	PostInit();
 }
@@ -176,6 +276,13 @@ void CRichDiagramDraw::Class(void)
 	U_UInt32(msSelected);
 	U_Int32(miHovered);
 	U_UInt32(msHovered);
+	U_Data(SInt32Vec2, msOffset);
+	U_Unknown(CDiagram, mcBefore);
+	U_Bool(mbSliding);
+	U_Float64(mfSlide);
+	U_Data(SFloat64Vec2, msBeforeOrigin);
+	U_Data(SInt32Vec2, msBeforeCanvas);
+	U_Data(SInt32Vec2, msCanvas);
 }
 
 
@@ -185,6 +292,7 @@ void CRichDiagramDraw::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CRichDiagramDraw::Free(void)
 {
+	mcBefore.Kill();
 	mcDiagram.Kill();
 	CCelCanvasDraw::Free();
 }
@@ -219,10 +327,32 @@ void CRichDiagramDraw::Placed(void)
 //////////////////////////////////////////////////////////////////////////
 SInt32Vec2 CRichDiagramDraw::GetPixelSize(void)
 {
+	return GetPixelSize(&mcDiagram);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The picture's size the diagram shown before a slide had.
+//
+//////////////////////////////////////////////////////////////////////////
+SInt32Vec2 CRichDiagramDraw::GetBeforePixelSize(void)
+{
+	return GetPixelSize(&mcBefore);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcDiagram's picture's size in pixels.
+//
+//////////////////////////////////////////////////////////////////////////
+SInt32Vec2 CRichDiagramDraw::GetPixelSize(CDiagram* pcDiagram)
+{
 	SInt32Vec2	sMinimum;
 	SInt32Vec2	sMaximum;
 
-	mcDiagram.GetBounds(&sMinimum, &sMaximum);
+	pcDiagram->GetBounds(&sMinimum, &sMaximum);
 	return SInt32Vec2((int32)ceil((sMaximum.x - sMinimum.x + 2 * DIAGRAM_MARGIN) * mfPixelsPerUnit) + 2 * miPadding, (int32)ceil((sMaximum.y - sMinimum.y + 2 * DIAGRAM_MARGIN) * mfPixelsPerUnit) + 2 * miPadding);
 }
 
@@ -248,7 +378,7 @@ void CRichDiagramDraw::SetPadding(int32 iPixels)
 //////////////////////////////////////////////////////////////////////////
 SInt32Vec2 CRichDiagramDraw::ToPixels(SInt32Vec2 sUnits)
 {
-	return SInt32Vec2((int32)floor((sUnits.x - msOrigin.x) * mfPixelsPerUnit) + miPadding, (int32)floor((sUnits.y - msOrigin.y) * mfPixelsPerUnit) + miPadding);
+	return SInt32Vec2((int32)floor((sUnits.x - msOrigin.x) * mfPixelsPerUnit) + miPadding + msOffset.x, (int32)floor((sUnits.y - msOrigin.y) * mfPixelsPerUnit) + miPadding + msOffset.y);
 }
 
 
@@ -259,7 +389,7 @@ SInt32Vec2 CRichDiagramDraw::ToPixels(SInt32Vec2 sUnits)
 //////////////////////////////////////////////////////////////////////////
 SInt32Vec2 CRichDiagramDraw::ToUnits(SInt32Vec2 sPixels)
 {
-	return SInt32Vec2((int32)floor((sPixels.x - miPadding) / mfPixelsPerUnit) + msOrigin.x, (int32)floor((sPixels.y - miPadding) / mfPixelsPerUnit) + msOrigin.y);
+	return SInt32Vec2((int32)floor((sPixels.x - miPadding - msOffset.x) / mfPixelsPerUnit) + msOrigin.x, (int32)floor((sPixels.y - miPadding - msOffset.y) / mfPixelsPerUnit) + msOrigin.y);
 }
 
 
@@ -328,7 +458,7 @@ int32 CRichDiagramDraw::GetHovered(void) { return miHovered; }
 //
 // The background, then the diagram as PaintDiagram gives it: its lines
 // under its boxes.  Then the box under the pointer drawn round, and the
-// selected one over it.
+// selected one over it.  While sliding, the slide's picture (PaintSlide).
 //
 //////////////////////////////////////////////////////////////////////////
 void CRichDiagramDraw::Paint(CImageDraw* pcDraw, SInt32Vec2 sSize)
@@ -337,11 +467,179 @@ void CRichDiagramDraw::Paint(CImageDraw* pcDraw, SInt32Vec2 sSize)
 
 	pcDraw->SetColour(msColours.sBackground);
 	pcDraw->DrawRectangle(0, 0, sSize.x, sSize.y);
-	cPainter.Init(pcDraw, mpcFonts, &msColours, SFloat64Vec2(msOrigin.x - miPadding / mfPixelsPerUnit, msOrigin.y - miPadding / mfPixelsPerUnit), mfPixelsPerUnit);
+	if (mbSliding)
+	{
+		PaintSlide(pcDraw);
+		return;
+	}
+	cPainter.Init(pcDraw, mpcFonts, &msColours, GetPainterOrigin(), mfPixelsPerUnit);
 	PaintDiagram(&mcDiagram, mpcFonts, SInt32Vec2(0, 0), &cPainter);
 	PaintRound(pcDraw, miHovered, msHovered);
 	PaintRound(pcDraw, miSelected, msSelected);
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where the diagram's painter draws from: its units at the canvas's top
+// left.
+//
+//////////////////////////////////////////////////////////////////////////
+SFloat64Vec2 CRichDiagramDraw::GetPainterOrigin(void)
+{
+	return SFloat64Vec2(msOrigin.x - (miPadding + msOffset.x) / mfPixelsPerUnit, msOrigin.y - (miPadding + msOffset.y) / mfPixelsPerUnit);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The slide mfSlide of the way through: the diagram before, where it was
+// in the window, under the diagram now.  A box in both (by its symbol) is
+// drawn on its way from its old place to its new one, eased in and out,
+// and not in the diagram before; a box only before fades out, and one
+// only now fades in.  The lines and their labels before fade out over
+// the first four tenths, and those now fade in over the last four, as
+// they wouldn't meet the boxes moving.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagramDraw::PaintSlide(CImageDraw* pcDraw)
+{
+	CRichDiagramPainter	cPainter;
+	CArrayFloat64		afFades;
+	CArrayFloat64		afShifts;
+	SFloat64Vec2		sBefore;
+	SFloat64Vec2		sNow;
+	SDiagramBox*		psBox;
+	SDiagramBox*		psOld;
+	float64				fEased;
+	float64				fLineFade;
+	size				uiOld;
+	size				i;
+
+	fEased = mfSlide * mfSlide * (3.0 - 2.0 * mfSlide);
+	sBefore = SFloat64Vec2(msBeforeOrigin.x - (msBeforeCanvas.x - msCanvas.x) / mfPixelsPerUnit, msBeforeOrigin.y - (msBeforeCanvas.y - msCanvas.y) / mfPixelsPerUnit);
+	sNow = GetPainterOrigin();
+
+	//The diagram before: only its boxes that aren't in the diagram now, fading out.
+	afFades.Init();
+	afShifts.Init();
+	for (i = 0; i < mcBefore.NumBoxes(); i++)
+	{
+		afFades.Add((mcDiagram.FindBox(mcBefore.GetBox(i)->szSymbol.Text()) == MAX_SIZE) ? 1.0 - mfSlide : 0.0);
+		afShifts.Add(0.0);
+		afShifts.Add(0.0);
+	}
+	fLineFade = 1.0 - mfSlide / 0.4;
+	cPainter.Init(pcDraw, mpcFonts, &msColours, sBefore, mfPixelsPerUnit);
+	cPainter.SetSlide(&mcBefore, &afFades, &afShifts, (fLineFade > 0.0) ? fLineFade : 0.0);
+	if (mcBefore.NumBoxes() > 0)
+	{
+		PaintDiagram(&mcBefore, mpcFonts, SInt32Vec2(0, 0), &cPainter);
+	}
+
+	//The diagram now: its boxes that were before shifted back towards where they were, the others fading in.
+	afFades.ReInit();
+	afShifts.ReInit();
+	for (i = 0; i < mcDiagram.NumBoxes(); i++)
+	{
+		psBox = mcDiagram.GetBox(i);
+		uiOld = mcBefore.FindBox(psBox->szSymbol.Text());
+		if ((uiOld == MAX_SIZE) || !psBox->bPlaced || !mcBefore.GetBox(uiOld)->bPlaced)
+		{
+			afFades.Add(mfSlide);
+			afShifts.Add(0.0);
+			afShifts.Add(0.0);
+		}
+		else
+		{
+			psOld = mcBefore.GetBox(uiOld);
+			afFades.Add(1.0);
+			afShifts.Add((1.0 - fEased) * (((psOld->sPosition.x - sBefore.x) - (psBox->sPosition.x - sNow.x)) * mfPixelsPerUnit));
+			afShifts.Add((1.0 - fEased) * (((psOld->sPosition.y - sBefore.y) - (psBox->sPosition.y - sNow.y)) * mfPixelsPerUnit));
+		}
+	}
+	fLineFade = (mfSlide - 0.6) / 0.4;
+	cPainter.Init(pcDraw, mpcFonts, &msColours, sNow, mfPixelsPerUnit);
+	cPainter.SetSlide(&mcDiagram, &afFades, &afShifts, (fLineFade > 0.0) ? fLineFade : 0.0);
+	if (mcDiagram.NumBoxes() > 0)
+	{
+		PaintDiagram(&mcDiagram, mpcFonts, SInt32Vec2(0, 0), &cPainter);
+	}
+	afShifts.Kill();
+	afFades.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The diagram shown now, its canvas at sCanvas in the window, is kept to
+// slide from: its replacement is painted sliding from it until EndSlide.
+// One already sliding ends there first.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagramDraw::StartSlide(SInt32Vec2 sCanvas)
+{
+	EndSlide();
+	mcBefore.Kill();
+	mcBefore.Init();
+	mcBefore.Copy(&mcDiagram);
+	msBeforeOrigin = GetPainterOrigin();
+	msBeforeCanvas = sCanvas;
+	msCanvas = sCanvas;
+	mbSliding = true;
+	mfSlide = 0.0;
+	Repaint();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The slide is fSlide of the way through, 0 to 1, and painted again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagramDraw::SetSlide(float64 fSlide)
+{
+	mfSlide = (fSlide < 0.0) ? 0.0 : ((fSlide > 1.0) ? 1.0 : fSlide);
+	Repaint();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its canvas is at sCanvas in the window, the picture sOffset in from its
+// top left (not 0 only while sliding).
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagramDraw::PlaceCanvas(SInt32Vec2 sCanvas, SInt32Vec2 sOffset)
+{
+	if ((msCanvas.x != sCanvas.x) || (msCanvas.y != sCanvas.y) || (msOffset.x != sOffset.x) || (msOffset.y != sOffset.y))
+	{
+		msCanvas = sCanvas;
+		msOffset = sOffset;
+		Repaint();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The slide is over: the diagram is painted as it is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagramDraw::EndSlide(void)
+{
+	if (mbSliding)
+	{
+		mbSliding = false;
+		mcBefore.Kill();
+		mcBefore.Init();
+		msOffset = SInt32Vec2(0, 0);
+		Repaint();
+	}
+}
+
+
+bool CRichDiagramDraw::IsSliding(void) const { return mbSliding; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -398,6 +696,9 @@ void CRichDiagram::Init(Ptr<CWindow> pWindow, CDiagramFonts* pcFonts, EGraphDire
 	msHover = psColours->sBorder;
 	mbPointerOver = false;
 	msPointer.Init(0, 0);
+	muiSlideTime = 0;
+	miSlideStart = -1;
+	mbSlidePosted = false;
 	OTMallocHeld<CRichDiagramDraw>(mpDraw, pcFonts, psColours, (float64)fPixelsPerEm / DIAGRAM_UNITS_PER_EM);
 	OTMallocHeld<CCanvas>(mpCanvas, pWindow, mpDraw);
 	AddComponent(mpCanvas);
@@ -425,10 +726,24 @@ void CRichDiagram::Class(void)
 	U_UInt32(msHover);
 	U_Bool(mbPointerOver);
 	U_Data(SInt32Vec2, msPointer);
+	U_UInt32(muiSlideTime);
+	U_Int64(miSlideStart);
+	U_Bool(mbSlidePosted);
 }
 
 
-void CRichDiagram::Free(void) { CContainer::Free(); }
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagram::Free(void)
+{
+	if (mbSlidePosted && mpWindow.IsNotNull())
+	{
+		mpWindow->CancelPosted(this);
+	}
+	CContainer::Free();
+}
 CDiagram* CRichDiagram::GetDiagram(void) { return mpDraw->GetDiagram(); }
 void CRichDiagram::Changed(void) { mbLaidOut = false; }
 
@@ -445,8 +760,110 @@ void CRichDiagram::Placed(void)
 	mbLaidOut = true;
 	mbFits = true;
 	mpDraw->Placed();
+	if (mpDraw->IsSliding() && (miSlideStart < 0))
+	{
+		miSlideStart = GetDebugTickCount();
+		mpDraw->SetSlide(0.0);
+		PostSlideStep();
+	}
 	UpdateHover();
 	InvalidateLayout();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A diagram replaced after StartSlide slides to its new one over
+// uiMilliseconds; 0, as it starts, for none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagram::SetSlideTime(uint32 uiMilliseconds)
+{
+	muiSlideTime = uiMilliseconds;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The diagram shown now is about to be replaced: the new one, once
+// Placed, slides from it.  Nothing if it has no slide time or shows
+// nothing yet.  One sliding already stops where it is going.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagram::StartSlide(void)
+{
+	FinishSlide();
+	if ((muiSlideTime == 0) || !mbLaidOut || (mpDraw->GetDiagram()->NumBoxes() == 0))
+	{
+		return;
+	}
+	mpDraw->StartSlide(mpCanvas->GetPosition());
+	miSlideStart = -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A slide going on ends at once, the diagram where it was going.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagram::FinishSlide(void)
+{
+	if (mbSlidePosted)
+	{
+		mpWindow->CancelPosted(this);
+		mbSlidePosted = false;
+	}
+	miSlideStart = -1;
+	if (mpDraw->IsSliding())
+	{
+		mpDraw->EndSlide();
+		InvalidateLayout();
+	}
+}
+
+
+bool CRichDiagram::IsSliding(void) { return mpDraw->IsSliding(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The slide's next step, its fraction from the time since it started;
+// at its time it ends, and the diagram takes only its own size again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagram::SlideStep(void)
+{
+	float64	fSlide;
+
+	mbSlidePosted = false;
+	if (!mpDraw->IsSliding() || (miSlideStart < 0))
+	{
+		return;
+	}
+	fSlide = (float64)(GetDebugTickCount() - miSlideStart) / (float64)muiSlideTime;
+	if (fSlide >= 1.0)
+	{
+		FinishSlide();
+		return;
+	}
+	mpDraw->SetSlide(fSlide);
+	mpCanvas->Invalidate();
+	PostSlideStep();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagram::PostSlideStep(void)
+{
+	if (!mbSlidePosted && mpWindow.IsNotNull())
+	{
+		mbSlidePosted = true;
+		mpWindow->PostAfter(RICH_DIAGRAM_SLIDE_STEP, this, &CRichDiagram::SlideStep);
+	}
 }
 
 
@@ -594,26 +1011,39 @@ void CRichDiagram::LayoutDiagram(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// As big as the laid out diagram's picture.
+// As big as the laid out diagram's picture; while sliding, as big as it
+// and the picture before.
 //
 //////////////////////////////////////////////////////////////////////////
 void CRichDiagram::SetRequiredSize(void)
 {
+	SInt32Vec2	sBefore;
+
 	LayoutDiagram();
 	msRequiredSize = mpDraw->GetPixelSize();
+	if (mpDraw->IsSliding())
+	{
+		sBefore = mpDraw->GetBeforePixelSize();
+		msRequiredSize.x = (sBefore.x > msRequiredSize.x) ? sBefore.x : msRequiredSize.x;
+		msRequiredSize.y = (sBefore.y > msRequiredSize.y) ? sBefore.y : msRequiredSize.y;
+	}
 	AddInsets(&msRequiredSize);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The canvas under the whole picture.
+// The canvas under the whole picture.  While sliding it is as big as the
+// picture and the one before, the picture centred in it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CRichDiagram::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 {
 	SInt32Vec2	sOrigin;
 	SInt32Vec2	sArea;
+	SInt32Vec2	sPicture;
+	SInt32Vec2	sCanvas;
+	SInt32Vec2	sBefore;
 
 	sOrigin = sPosition;
 	sArea = sAreaSize;
@@ -621,7 +1051,16 @@ void CRichDiagram::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 	SetContainerBounds(sOrigin, sArea);
 
 	LayoutDiagram();
-	mpCanvas->Layout(sOrigin, mpDraw->GetPixelSize());
+	sPicture = mpDraw->GetPixelSize();
+	sCanvas = sPicture;
+	if (mpDraw->IsSliding())
+	{
+		sBefore = mpDraw->GetBeforePixelSize();
+		sCanvas.x = (sBefore.x > sCanvas.x) ? sBefore.x : sCanvas.x;
+		sCanvas.y = (sBefore.y > sCanvas.y) ? sBefore.y : sCanvas.y;
+	}
+	mpCanvas->Layout(sOrigin, sCanvas);
+	mpDraw->PlaceCanvas(sOrigin, SInt32Vec2((sCanvas.x - sPicture.x) / 2, (sCanvas.y - sPicture.y) / 2));
 
 	SetActualBounds(sPosition, sAreaSize);
 }
