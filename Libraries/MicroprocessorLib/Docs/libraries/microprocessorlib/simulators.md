@@ -38,7 +38,7 @@ can be saved and loaded: the instruction and bus cycle aren't kept; they follow 
 ## The 65C64
 
 [`C65C64`] is the reference for what the 65C64 does.  It follows the structure of the W65C816S simulator but shares
-none of its processor code (2026-10-22).  Its data bus is 16 bits and its address bus 32.  Its classes were prefixed
+none of its processor code.  Its data bus is 16 bits and its address bus 32.  Its classes were prefixed
 C65 until 2026-11-13, when they became `C65C64*` and their files `65C64*`.
 
 - [`Decode65C64`] decodes a 16 bit opcode into an [`S65C64Decoded`]: the instruction, its operands and their
@@ -111,8 +111,13 @@ They must match their cycle level simulator exactly, so they keep these rules:
 
 Memory is a flat block at address 0, read and written directly, and callbacks for every other address and for a
 hole in the block where the devices are (`SetHole`).  The W65C816S looks memory up through a table of its 64KB
-banks, a bank that isn't all plain memory going to the callbacks.  [`CFastW65C816::SetMirror`] makes the block repeat up the address space, as a W65C816 wired with fewer bank lines sees its memory (the HCP65 Coprocessor Board's coprocessors have 1MB, seen again every 16 banks): every bank, and the hole, is the block's at its address modulo the mirror, at the flat block's speed.  [`CFastW65C816::SetSignal`] reports the bus
-events a computer around the processor needs to switch its memory map: a vector pull starting and its second byte;
+banks, a bank that isn't all plain memory going to the callbacks.
+
+[`CFastW65C816::SetMirror`] makes the block repeat up the address space, as a W65C816 wired with fewer bank lines
+sees its memory (the HCP65 Coprocessor Board's coprocessors have 1MB, seen again every 16 banks): every bank, and the
+hole, is the block's at its address modulo the mirror, at the flat block's speed.  [`CFastW65C816::SetSignal`]
+reports the bus events a computer around the processor needs to switch its memory map: a vector pull starting and
+its second byte;
 an RTI; leaving emulation mode; and a WDM (the HCP65 emulator's processor board uses them).
 
 Both stop at breakpoints ([`CBreakpoints`]) and after an access to a watched address ([`CDataWatches`]), for the

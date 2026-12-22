@@ -134,7 +134,8 @@ returns nothing, any call before its `ret`), perhaps through a block that only r
 exceptions the call may also be tested, its exception going straight on.  Not when an address in
 the function's frame may be seen outside it (passed, stored, returned): the call that is gone may
 have been reading it.  Nor in a variadic function (`#!case TestIROptimiserTailRecursion`).  A call
-of another function in that place becomes a jump in the [back ends](design/ir.md#tail-calls).
+of another function in that place stays a call in the IR, and the 65C64's back end makes it a jump
+(the W65C816's too, but its tail calls are off by default: [Tail calls](design/ir.md#tail-calls)).
 
 **RemoveDeadCode**: an instruction without effects whose result nothing uses goes.
 
@@ -156,8 +157,8 @@ These passes turn them into SSA temporaries:
 - **SplitSlots**: a slot only loaded and stored at constant offsets that don't overlap, such as an
   object's fields, becomes one slot for each offset, in the entry block wherever the slot was made
   (`#!case TestIROptimiserSplitSlots`).  A variable's slot is named for a debugger, in a release
-  build too; split, it loses the name, so a debugger says the variable isn't kept rather than read
-  a slot nothing stores to (`#!case TestIROptimiserSplitSlotNames`).
+  build too; once split, the slot loses the name, so a debugger says the variable isn't kept rather
+  than reading a slot that nothing stores to (`#!case TestIROptimiserSplitSlotNames`).
 - **PromoteSlots**: a slot or `argaddr` that is only loaded from and stored to, whose address goes
   nowhere else, becomes temporaries, with phis where control flow joins.
 
@@ -255,8 +256,8 @@ Neither processor divides cheaply: the W65C816 calls a runtime routine, and the 
   toward zero as C++ requires.
 - **ReduceDivisions** (W65C816): a loop counter divided by a constant each time round has its
   quotient and remainder stepped beside the counter: the remainder counts up and wraps, the
-  quotient goes up when it does.  Only a counter that can't wrap: one stepped by 5 up to a bound
-  that isn't known is left (`#!case TestIROptimiserCounterDivisions`,
+  quotient goes up when it does.  It takes only a counter that can't wrap: one stepped by 5 up to a
+  bound that isn't known is left as it is (`#!case TestIROptimiserCounterDivisions`,
   `#!case TestCPP816CounterDivisions`).
 - **DivisibilityTests** (W65C816): `x % c == 0` and `x % c != 0`, `c` above 2 and not a power of 2,
   are a multiply by the modular inverse of `c`'s odd part, a rotate by the power of 2 in `c` and a
@@ -270,7 +271,7 @@ Neither processor divides cheaply: the W65C816 calls a runtime routine, and the 
   the branches on the way to the divide, and for an even `c = 2^k * m` whose product won't fit,
   `x >> k` may be multiplied by `m`'s reciprocal instead (`#!case TestCPP816DivisionRanges`).  An
   `x` whose range is too wide to check stays a divide (`#!case TestIROptimiserConstantDivisions`).
-  On the W65C816 a reciprocal whose multiply would itself be calls stays the divide, and `x / c`
+  On the W65C816 a reciprocal whose multiply would itself be runtime calls stays the divide, and `x / c`
   beside `x % c` stays one divide where the routine leaves the remainder
   (`#!case TestIROptimiserDivisionCosts`); `x / 255` and `x % 255` of an `x` of at most 65279 are
   `(x + (x >> 8) + 1) >> 8` in 16 bits where that is cheapest
@@ -432,9 +433,7 @@ same: filling memory is [`memset`], copying it [`memmove`], measuring a string [
 comparing [`memcmp`], and looking for a byte [`memchr`] or [`strchr`].  The library's own versions
 of those functions keep their loops, and a loop over a known count of 16 bytes or fewer stays a
 loop, as the call would cost more.  A copy up into memory it overlaps repeats the first bytes, as
-the loop does, so it stays a loop (`#!case TestCPP816LoopIdioms`).  On the W65C816 [`memset`]
-and [`memmove`] aren't reentrant, so an interrupt handler mustn't have such a loop while the
-program may be in one ([Runtime Routines](reference/runtime.md#memory-and-string-functions)).
+the loop does, so it stays a loop (`#!case TestCPP816LoopIdioms`).
 
 ## Inlining
 
@@ -453,7 +452,7 @@ result is a phi there.  It decides by size, with limits the target sets:
 | ... where the call is in a loop | 48 | 128 |
 | ... where the profile says the call is hot | 96 | 192 |
 | Calls inlined into one function at a time | 32 | 64 |
-| Preferring size | 4 | 4 |
+| Callee instructions preferring size, wherever the call is | 4 | 4 |
 
 - Each constant argument whose parameter the callee compares or branches on allows 8 more
   instructions, as those comparisons fold away once inlined (`#!case TestCPP65IRInlineConstants`).
@@ -474,10 +473,10 @@ result is a phi there.  It decides by size, with limits the target sets:
 - A callee inlined at a call tested for an exception sends its throws to the caller's code for the
   exception, and its returns go on with no test left.  A call of a callee that throws, not tested,
   stays a call (`#!case TestIRInlineThrows`).
-- On the W65C816, where a function that only passes a call on is a jump, such a function has only a
-  callee no bigger than itself inlined into it: a bigger one would save only the jump, and copy the
-  work
-  (`#!case TestIRInlineForwarders`).
+- On the W65C816 a function that only passes a call on (a forwarder) is a jump to its callee, so
+  a forwarder has its callee inlined only when the callee is no bigger than a forwarder, the call is
+  hot or it passes a constant the callee compares: otherwise the copy would save only the jump, and
+  copy the callee's work (`#!case TestIRInlineForwarders`).
 - An inlined instruction keeps its place in the source: its token in the callee, inside an inline of
   the callee at the call's location, so a debugger can show both (`#!case TestIRInlineLocations`).
 - Small functions are also inlined *across units*: each unit's small functions are kept after it is
@@ -555,9 +554,10 @@ measured, which a solution's build reads from beside its startup project
 - the back end aligns hot frames to a page.
 
 A function compiled from other code since the profile was taken starts with no profile
-(`#!case TestCPP816ProfileGuidedInlining`), and its frame is aligned or not as without one.  A call is counted where it arrives, at a function's
-register entry as well as its stack entry, so a call through a pointer, which comes in by the stack
-entry and goes on to the register entry, counts once (`#!case TestCPP816ProfileRegisterEntries`).
+(`#!case TestCPP816ProfileGuidedInlining`), and its frame is aligned or not as without one.  A call
+is counted where it arrives, at a function's register entry as well as its stack entry, so a call
+through a pointer, which comes in by the stack entry and goes on to the register entry, counts once
+(`#!case TestCPP816ProfileRegisterEntries`).
 
 ## More
 

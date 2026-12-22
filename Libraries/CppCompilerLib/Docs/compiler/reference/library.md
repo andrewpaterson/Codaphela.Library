@@ -43,7 +43,7 @@ each as a hosted implementation has it, with the exceptions this page gives:
 | `<limits>` | [Numeric limits](#numeric-limits-limits) | `numeric_limits` for every arithmetic type |
 | `<climits>`, `<cfloat>` | [The C limits](#the-c-limits-climits-and-cfloat) | the integer and floating point limits |
 | `<cstdint>` | [Integer types](#integer-types-cstdint) | the fixed width integers and most of their macros |
-| `<cstdlib>` | [Start and termination](#start-and-termination-cstdlib) | all of Libc65's `stdlib.h` in `std` |
+| `<cstdlib>` | [Start and termination](#start-and-termination-cstdlib) | Libc65's `stdlib.h` in `std`, but `getenv` and the `32` functions |
 | `<new>` | [Dynamic memory](#dynamic-memory-management-new) | the allocation functions, `nothrow`, the new handler |
 | `<typeinfo>` | [Type identification](#type-identification-typeinfo) | `type_info`, `bad_cast`, `bad_typeid` |
 | `<exception>` | [Exception handling](#exception-handling-exception) | `exception`, `terminate`, `exception_ptr`, nested exceptions |
@@ -61,10 +61,10 @@ tests.
 
 Beside them Libc65 has C's headers `assert.h`, `ctype.h`, `errno.h`, `float.h`, `inttypes.h`,
 `iso646.h`, `limits.h`, `math.h`, `signal.h`, `stdalign.h`, `stdarg.h`, `stdbool.h`, `stddef.h`,
-`stdint.h`, `stdio.h`, `stdlib.h`, `string.h` and `time.h`, and its own `malloc.h`, `memory.h`
-and `host.h`.  It has no other C++ header: not `<memory>`, `<string>`, the
-containers, the algorithms or the streams, and not the `<c...>` forms of the C headers past
-Table 16 (`<cstring>`, `<cstdio>`, `<cmath>`, `<csignal>`, `<csetjmp>`, `<ctime>` and the rest).
+`stdint.h`, `stdio.h`, `stdlib.h`, `string.h` and `time.h`, and its own `malloc.h`, `memory.h`,
+`host.h` and `libc65lock.h` (the locks Libc65 holds in a program with threads).  It has no other
+C++ header: not `<memory>`, `<string>`, the containers, the algorithms or the streams, and not the
+`<c...>` forms of the C headers past Table 16 (`<cstring>`, `<cstdio>`, `<cmath>`, `<csignal>`, `<csetjmp>`, `<ctime>` and the rest).
 A program includes the `.h` form instead, whose names are global.  `#include <memory>` and
 `#include <csetjmp>` are refused as files that can't be found `#!case TestCPPLibraryMissingRefused`.
 
@@ -284,13 +284,13 @@ The limits of the least and fast types (`INT_LEAST8_MIN`, `INT_FAST32_MAX` ...),
 `WCHAR_MAX`, `WINT_MIN`, `WINT_MAX`, `SIG_ATOMIC_MIN` and `SIG_ATOMIC_MAX` aren't defined: a
 program that uses one is refused, the name not declared.
 
-`<inttypes.h>` has `stdint.h`'s types, the format macros for [`printf`] and `scanf` ([`PRId8`] to
+`<inttypes.h>` has `stdint.h`'s types, the format macros for [`printf`] and [`sscanf`] ([`PRId8`] to
 [`PRIX64`], [`SCNd8`] to [`SCNx64`], and their `LEAST`, `FAST`, `MAX` and `PTR` forms), [`imaxdiv_t`],
 [`imaxabs`], [`imaxdiv`], [`strtoimax`] and [`strtoumax`].  The macros follow each processor's
 types: [`PRId32`] is `"ld"` on the W65C816, where [`int32_t`] is `long`, and `"d"` on the 65C64; the
-64 bit and `MAX` ones are `"lld"` on both.  Libc65 has no `scanf`, so the `SCN` macros are only
-there for the header's sake, and no wide character functions, so no `wcstoimax` or `wcstoumax`
-(`#!case TestLibc65StdioFormatMacros`).
+64 bit and `MAX` ones are `"lld"` on both.  Of the `scanf` functions Libc65 has only [`sscanf`]
+and [`vsscanf`], which read from a string, and it has no wide character functions, so no
+`wcstoimax` or `wcstoumax` (`#!case TestLibc65StdioFormatMacros`).
 
 ## Start and termination: `<cstdlib>`
 
@@ -328,9 +328,10 @@ one, and the compiler doesn't make linkage part of a function's type, so it take
 functions `#!case SupportCstdlib` registers have C++ linkage.
 
 On the W65C816, `stdlib.h` also has [`malloc32`], [`calloc32`] and [`realloc32`], which take 32 bit
-sizes for blocks of more than 64KB; they are global, not in `std`.  `<cstdlib>` has no `getenv`
-or `system`, which have nothing to talk to, and none of the multibyte functions (`mblen`, `mbtowc`,
-`wctomb`, `mbstowcs`, `wcstombs`).
+sizes for blocks of more than 64KB; they are global, not in `std`.  So is [`getenv`]: there is no
+environment, so it returns a null pointer for every name, and `<cstdlib>` doesn't bring it into
+`std`.  There is no `system`, which has nothing to talk to, and none of the multibyte functions
+(`mblen`, `mbtowc`, `wctomb`, `mbstowcs`, `wcstombs`).
 
 ## Dynamic memory management: `<new>`
 
@@ -625,10 +626,12 @@ TestLibc65FreestandingAtomicInterrupts TestLibc65FreestandingAtomicWords -->
 
 C++14's atomics are for threads: an operation on an atomic object is one that no other thread
 sees half done, and memory orders say what other memory a thread sees with it ([atomics.general]
-p1, [atomics.order] p1).  Neither processor runs threads.  What can come between two
-instructions is an interrupt, and Libc65's `<atomic>` is for that: an object an interrupt handler
-and the code it interrupts both use, each operation on it done or not started as the handler
-sees it.
+p1, [atomics.order] p1).  What can come between two instructions is an interrupt, and, in a
+W65C816 program with the HCP65 kernal's threads, a switch to another of the program's threads.
+Libc65's `<atomic>` is for an object an interrupt handler and the code it interrupts both use, or
+two threads use: each operation on it is done or not started as the handler or the other thread
+sees it, because it holds the interrupts off while it works, and the kernal doesn't switch threads
+while they are off ([how each is done](#how-each-is-done)).
 
 ### What there is
 
@@ -673,8 +676,8 @@ On the W65C816 a load or a store of 4 bytes, a pointer's or a `long`'s, has rout
 `__AtomicLoad32Word` and `__AtomicStore32Word` (`atomicW65C816.asm`): the object's address comes in
 A and X, and the interrupts are held off only between its two words.  A program built with the
 HCP65's threads loads one at every StandardLib `Ptr` it follows, and these take a few tens of
-cycles where the general routine, with its block of arguments, takes hundreds.  The 65C64 reads and writes 32 bits in one
-instruction, so has none.
+cycles where the general routine, with its block of arguments, takes hundreds.  The 65C64 reads
+and writes 32 bits in one instruction, so has none.
 
 `#!case TestLibc65FreestandingAtomicInterrupts` adds to a `long long`, a `long`, a `short` and a
 `signed char` in a loop while an interrupt handler written in assembly adds to the same objects,
@@ -737,8 +740,10 @@ They differ from C++14 in these places, each said in its section:
 
 ## What isn't supported
 
-Of clause 18: `<csetjmp>` (`setjmp` and `longjmp`), the `<c...>` forms `<csignal>` and `<ctime>` (their `.h` forms are
-there), and `<cstdlib>`'s `getenv`, `system` and multibyte functions.  Of clause 20: all of `<utility>` but
-`std::move`, `std::forward`, `std::move_if_noexcept`, `std::declval` and `std::swap`, and the rest of the general
-utilities.  Of clause 29: atomic objects of other sizes than 1, 2, 4 and 8 bytes.  The rest of the library past these
-clauses (the strings, containers, algorithms, streams, `<memory>` and `<thread>`) isn't there.
+Of clause 18: `<csetjmp>` (`setjmp` and `longjmp`), the `<c...>` forms `<csignal>` and `<ctime>`
+(their `.h` forms are there), and `<cstdlib>`'s `std::getenv` (`stdlib.h`'s [`getenv`] finds
+nothing), `system` and multibyte functions.  Of clause 20: all of `<utility>` but `std::move`,
+`std::forward`, `std::move_if_noexcept`, `std::declval` and `std::swap`, and the rest of the
+general utilities.  Of clause 29: atomic objects of other sizes than 1, 2, 4 and 8 bytes.  The rest
+of the library past these clauses (the strings, containers, algorithms, streams, `<memory>` and
+`<thread>`) isn't there.

@@ -196,8 +196,9 @@ a change.  Built 2026-12-01 and 02 as Part D of SupportLibPlan.txt, but for bake
   [`CVirtualTexture::Collect`]): with jobs, a page never baked is asked for and baked and encoded on a job, and put in
   the cache after the frame it is done by; no frame waits for a bake but the last level's.  A job reads the meshes and
   textures through plain pointers gathered on the scene's thread, and only that thread makes page objects and stores
-  them, as the object system isn't yet safe to use from several threads ([`StandardLib/ThreadSafetyPlan.txt`]).  A
-  mesh changed while its pages bake stops them and waits for them first.
+  them, so a job touches no [`Ptr`] and no database (the plain pointers pattern of [Objects and
+  Threads](../standardlib/threads.md#using-objects-from-threads)).  A mesh changed while its pages bake stops them and
+  waits for them first.
 
 A cache never lets go of a page its frame used.  Letting go of the one used least lately alone meant that once the
 view wanted more than the cache held, every slot tied and each frame's 16 loads went into one slot, each over the last
@@ -263,8 +264,7 @@ checker, in WindowInputTester's isosurface tab, looked much better at 128 texels
   per pixel from the baked normals, and every instance shares its mesh's texels.  Direct light baked without shadows
   or bounced light would only repeat what the renderers work out, at the cost of a private copy of texels for each lit
   instance.  When it is built, light goes in the same texels, and an instance that bakes lighting has its own copy of
-  its layout.  Shine, gloss and glow would be a
-  third layer of every page once a renderer reads them.
+  its layout.  Shine, gloss and glow would be a third layer of every page once a renderer reads them.
 - A scene file doesn't keep its virtual texture: whatever builds the scene makes it, adds the editors and lays it out.
 - The page cache is a fixed size, set by the program, not from the scene's surface area.
 - A cache too small for the view draws the rest blurred, unevenly; asking for coarser pages everywhere when the cache

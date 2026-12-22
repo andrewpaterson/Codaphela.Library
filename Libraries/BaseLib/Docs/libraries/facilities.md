@@ -34,8 +34,8 @@ The allocators themselves (the system's, the TLSF allocator, tracking and counti
 
 ## Text
 
-What the reading of the long functions found most often written out again is here too, small as each is: an empty
-test, a quoted append, a text looked for in an array of texts.
+Small helpers are here too, however small each is: a reading of the libraries' longest functions found them written
+out again more often than anything else (an empty test, a quoted append, a text looked for in an array of texts).
 
 | Need | Use | Library |
 |---|---|---|
@@ -120,8 +120,8 @@ test, a quoted append, a text looked for in an array of texts.
 
 ## In the IDE
 
-The IDE's features share helpers that are the IDE's own, in its application and not in a library.  Reading its
-long functions found these the ones most often written again beside them.
+The IDE's features share helpers that are the IDE's own, in its application and not in a library.  A reading of
+the IDE's longest functions found these the ones most often written out again beside them.
 
 | Need | Use | Library |
 |---|---|---|

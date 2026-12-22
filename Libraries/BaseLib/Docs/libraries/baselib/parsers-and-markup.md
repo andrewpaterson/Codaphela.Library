@@ -53,8 +53,8 @@ JSON and YAML have the same data, so they make the same tree:
 ### YAML
 
 [`CYAMLParser`] reads a subset of YAML 1.2, enough for the website's `mkdocs.yml` and files like it.  It was built
-so that the HCP65 IDE and the docs tools can read `mkdocs.yml`'s `extra.sources` (its user is HCP65-IDE's
-`IndexLib/DocsSite.cpp`).
+so that the HCP65 IDE and the docs tools can read `mkdocs.yml`'s `extra.sources` (its users are HCP65-IDE's
+`IndexLib/DocsSite.cpp` and HCP65's TestAssembler65Lib, which finds the site's `65c64` pages through it).
 It is built on the XML and JSON parsers' design ([`CBaseParser`], the markup tree in JSON's shape) rather than
 as a reader of its own.
 

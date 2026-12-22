@@ -98,9 +98,9 @@ the name `Count` is the count type's.  [`CArrayChars`] is an array of [`CChars`]
 
 ## Hash maps and sets
 
-Every other map in BaseLib is ordered: [`CMapBlock`] and [`CSetBlock`] (a sorted array, each element its own
-allocation), the [`CIndexTree`] trie and the red-black tree.  The hash map gives O(1) lookups, and replaced eight
-hash tables written by hand across the compiler, SupportLib and StandardLib.
+The hash maps are BaseLib's only unordered maps.  Every other map is ordered: [`CMapBlock`] and [`CSetBlock`] (a
+sorted array, each element its own allocation), the [`CIndexTree`] trie and the red-black tree.  The hash map gives
+O(1) lookups, and replaced eight hash tables written by hand across the compiler, SupportLib and StandardLib.
 
 [`CIndexBlock`]'s iteration with an [`SIndexTreeMemoryIterator`] hands back the pointer stored at the start of each
 value, as for a map of pointers: to iterate values that are structs, use the [`SIndexTreeMemoryUnsafeIterator`]
@@ -129,7 +129,8 @@ form, which hands back the value itself.
 
 The order added is the point of the layout: iteration is the same on every build whatever the table's size, which
 matters because the compiler's output is proved byte-identical between builds.  Three of the hand-written tables it
-replaced had arrived at the same layout.  WeakFroms and MapUnknownUnknown don't need a consistent order.
+replaced had arrived at the same layout.  [`CWeakFroms`] keeps its objects in a hash map though it doesn't need a
+consistent order; [`CMapUnknownUnknown`] doesn't need one either, and is left as it is (see Not done).
 
 ### The templates
 

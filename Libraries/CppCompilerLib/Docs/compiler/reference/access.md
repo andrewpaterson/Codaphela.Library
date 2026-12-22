@@ -206,7 +206,8 @@ class by its namespace's name, which is public `#!case AccessGlobalNameOfPrivate
 ### Access declarations
 
 C++98's access declaration, `B::v;` among the members to give a base's member the access of the
-part it is written in, isn't C++14; the compiler refuses it ("This type is not supported").  A
+part it is written in, isn't C++14; the compiler refuses it ("This type is not supported by the
+compiler yet").  A
 `using` declaration does the same: `using B::v;` in the public part of `class D : private B` makes
 `v` public in `D`, and one of a protected member makes it public too.  It may name only what is
 accessible where it is written, so not a base's private member ([namespace.udecl] p17, p18;
@@ -459,7 +460,8 @@ It refuses these, which C++14 takes:
 - A protected base reached in a friend of a class derived from the class that has it: with
   `struct D : protected B` and `struct E : D`, a friend of `E` converting an `E*` to a `B*`
   ([class.access.base] p4).  [`CCPPAccess::IsInDerivedFrom`] asks only whether the function being
-  written is a member of a derived class (read in the code, not yet compiled to see the refusal).
+  written is a member of a derived class.  This is read from the code: no test case compiles it to
+  show the refusal.
 - `int B::* p = &D::v;`, as `&D::v` has the derived class's type ([expr.unary.op] p3).
 
 ## Not supported

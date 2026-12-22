@@ -148,8 +148,9 @@ find its caller:
 The compiler writes only `long`: it gives the entry when the function returns something, followed
 by the type it returns, so a debugger can show what it returned (`.dfunction "Triple", long, 0`),
 and leaves both out for a function that returns `void`.  The other entries, and `.dend`, are for
-hand-written assembly: the HCP65 kernal's interrupt stubs and Libc65's system call stubs describe
-themselves with them.
+hand-written assembly: the HCP65 kernal's interrupt and kernal call stubs, and its routines called
+by `jsr`, describe themselves with them.  Libc65's system call stubs are entered by `jsl`, and have a
+`.dfunction` with the entry left out.
 
 A function whose arguments come in registers has a stub at its label that takes arguments pushed on
 the stack into the registers.  On the W65C816 the stub runs on into the function's body, and the

@@ -48,9 +48,10 @@ in *lockstep* on the instruction level emulator and the cycle level simulator to
 difference between the two shows the moment it happens: BaseLib's projects, one with soft float,
 run so (`#!case TestCPP65GeneratorLockstep`).
 
-Random programs check the compiler too: each night thousands of Csmith's programs are built and run by gcc and on
-both processors, and a checksum that differs, or a valid program refused, is a finding ([Differential
-Testing](design/differential.md)).
+Random programs check the compiler too: a night's run, started by hand, builds thousands of them
+(Csmith's, and C++ from a generator of the project's own) natively with gcc and for both
+processors, and runs them; a checksum that differs, or a valid program refused, is a finding
+([Differential Testing](design/differential.md)).
 
 ## Running the Lib65 suites
 
@@ -63,19 +64,29 @@ Suites](design/test-suites.md) has how both are designed):
 | `TEST_PROJECT65_ONLY=<tests>` | Run only these tests' programs. |
 | `TEST_PROJECT65_LISTINGS=<dir>` | Write each unit's listing. |
 | `TEST_PROJECT65_LAYOUTS=<file>` | Write each class's layout, a line a class (see [Class layouts](building.md#class-layouts)). |
+| `TEST_PROJECT65_DUMPS=<dir>`, `TEST_PROJECT65_DUMPS_FULL=1` | Write each unit's preprocessed tokens and syntax tree as hashes, or in full. |
 | `TEST_PROJECT65_CYCLES=1` | Print each program's cycles and size. |
+| `TEST_PROJECT65_COUNTS=1` | Print each program's count of asserts, to compare runs. |
+| `TEST_PROJECT65_RUN_TIME=1` | Print how long each program took to run, by the host's clock. |
 | `TEST_PROJECT65_COMPILE_STATS=1` | Time the compile by phase and print its counts. |
-| `TEST_PROJECT65_PROFILE`, `TEST_PROJECT65_PROFILE_REPORT=<file>` | Profile the programs and write a report: the cycles in each function and line, and in the calls made from each line. |
-| `TEST_PROJECT65_FRAME_PROFILE=<file>` | Build the W65C816 code with a measured profile for its aligned frames. |
+| `TEST_PROJECT65_PROFILE=<file>` | Build with a line table, profile the programs and write their profile to the file (`TEST_PROJECT65_MEASURE_FRAMES` is the same). |
+| `TEST_PROJECT65_PROFILE_REPORT=<file>` | With a profile, also write a report: the cycles in each function and line, and in the calls made from each line. |
+| `TEST_PROJECT65_FRAME_PROFILE=<file>` | Build the W65C816 code guided by a profile written before ([Profile-guided optimisation](optimiser.md#profile-guided-optimisation)). |
 | `TEST_PROJECT65_PREFER_SIZE=1` | Prefer size to speed. |
+| `TEST_PROJECT65_DEBUG=1`, `TEST_PROJECT65_DEBUG=unoptimised` | Build the programs for the debugger, optimised or not: they must run as they do built for speed. |
+| `TEST_PROJECT65_EXCEPTIONS=1` | Build the programs with exceptions, which none of them uses: they must run as they do without. |
+| `TEST_PROJECT65_WARN_NARROWING=1` | Warn of each implicit conversion to a narrower integer. |
 | `TEST_PROJECT65_STACK_ARGUMENTS=1` | Push every W65C816 argument, with no register arguments, to compare. |
 | `TEST_PROJECT65_NO_TAIL_CALLS=1` | Keep calls in tail position as calls, and don't make a function that calls itself last a loop, to compare. |
 | `TEST_PROJECT65_W65C816_TAIL_CALLS=1` | Make the W65C816's calls in tail position jumps too (off by default), to measure. |
+| `TEST_PROJECT65_FRAME_V=1`, `TEST_PROJECT65_ZERO_W=1` | Keep the 65C64's V for the frame alone, or W always 0, to compare ([The 65C64's V, W and B](reference/options.md#the-65c64s-v-w-and-b)). |
 | `TEST_PROJECT65_CPP=1` | Compile the C++ of units that have hand written W65C816 assembly, not the assembly. |
 | `TEST_PROJECT65_STEPS=<millions>` | Give a slow program longer. |
 | `TEST_PROJECT65_TRACE=1` | Run one instruction at a time, and print where the program was when it went wrong. |
 | `TEST_PROJECT65_THREADS=<n>`, `TEST_PROJECT65_SERIAL=1` | Compile on n threads, or on one. |
+| `TEST_PROJECT65_RUNS=<n>` | Run the programs on n workers side by side (4 unless given; one with a profile, `TEST_PROJECT65_CYCLES` or `TEST_PROJECT65_TRACE`). |
 | `TEST_PROJECT65_NO_HEADER_CACHE=1` | Preprocess every header in every unit (it builds the same). |
+| `TEST_PROJECT65_FORCE_MISSES=1` | Compile every unit a second time in its turn, as if it had missed a function to inline (it builds the same). |
 | `TEST_PROJECT65_CHECK=1` | Also check each unit as the IDE checks it ([`CCPPSemanticPass`]) and print what that finds as warnings that start `Checked: `: the IDE's false errors in code that compiles (it builds the same). |
 
 ## Profiling
@@ -84,7 +95,9 @@ Suites](design/test-suites.md) has how both are designed):
 counts into a [`CAsmProfile`] the cycles in each function and each source line, through the line
 table; its report also gives each line's *call sites*, the cycles
 inside the calls made from that line with everything they called.  The same profile, saved, guides
-the W65C816's [aligned frames](reference/calling.md#aligned-frames).
+a W65C816 build: which calls are inlined first, which byte divisions read a table, and which
+frames are [aligned](reference/calling.md#aligned-frames)
+([Profile-guided optimisation](optimiser.md#profile-guided-optimisation)).
 
 `HCP65/Tests/CompilerMeasure.py` collects the suites' cycles, sizes and compile statistics
 into tables, including each optimiser pass's runs and changes.

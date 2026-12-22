@@ -119,12 +119,16 @@ a namespace scope variable, a local or a static data member, and a `thread_local
 `static` too, whether `static` is written or not `#!case DclThreadLocal`: its value is kept from
 one call to the next.
 
-Neither processor runs threads, so the program's one thread is the only one, and a
-`thread_local` variable is a variable with static storage: a global is made at start-up with the
-other globals, and a local the first time its declaration is passed
-([Basic Concepts](basic.md#static-and-thread)).  The one difference is when a `thread_local`
-object is destroyed: its destructor is on a list of its own, which runs at exit before the other
-objects' ([Start-up and Exit](startup.md#the-order-of-destruction)).
+For the program's first thread a `thread_local` global is made at start-up with the other
+globals, and a `thread_local` local the first time its declaration is passed.  On the W65C816 each
+thread the kernal starts has its own copy of every `thread_local` variable: its globals are made as
+the thread starts, and a local the first time that thread passes its declaration
+([Start-up and Exit](startup.md#each-threads-own)).  The 65C64 runs one thread, so there a
+`thread_local` variable is a variable with static storage and one copy
+([Basic Concepts](basic.md#static-and-thread)).  A `thread_local` object's destructor is on its
+thread's own list: the first thread's runs at exit, before the other objects' are destroyed
+([Start-up and Exit](startup.md#the-order-of-destruction)), and another thread's as that thread
+ends.
 
 ### mutable
 
@@ -469,9 +473,10 @@ refused ([dcl.spec.auto] p8, `#!case DclAutoDifferentTypesRefused`,
 name the variable, whose type isn't known yet ([dcl.spec.auto] p11,
 `#!case DclAutoSelfRefused`).
 
-`auto` on a function's parameter, which C++14 doesn't have, is refused.  `auto` on a class's
-non-static data member is accepted and gives the member its initialiser's type, which C++14
-refuses ([dcl.spec.auto] p6).
+`auto` on an ordinary function's parameter is refused, as C++14 allows it only on a generic
+lambda's ([Expressions](expressions.md#generic-lambdas)).  `auto` on a class's non-static data
+member is accepted and gives the member its initialiser's type, which C++14 refuses
+([dcl.spec.auto] p6).
 
 ### Return types
 
@@ -965,7 +970,7 @@ C++14's attributes do this:
 | Attribute | What the compiler does |
 |---|---|
 | `[[noreturn]]` | Nothing ([dcl.attr.noreturn]).  The code after a call of the function is kept, and a function that returns though marked returns to its caller, where C++14 makes that undefined `#!case DclAttributeNoreturn`. |
-| `[[carries_dependency]]` | Nothing ([dcl.attr.depend]): there is one thread, and no memory order to carry `#!case DclAttributeCarriesDependency`. |
+| `[[carries_dependency]]` | Nothing ([dcl.attr.depend]): Libc65's `<atomic>` makes every memory order sequentially consistent, `memory_order_consume` too, so there is no dependency to carry `#!case DclAttributeCarriesDependency`. |
 | `[[deprecated]]`, `[[deprecated("why")]]` | A warning at each use of what it marks, outside its declaration, with the string ([dcl.attr.deprecated], [Diagnostics](diagnostics.md#deprecated-names)).  The program is still built `#!case DclAttributeDeprecated`. |
 
 C++17's `[[nodiscard]]`, `[[maybe_unused]]` and `[[fallthrough]]` are taken and do nothing

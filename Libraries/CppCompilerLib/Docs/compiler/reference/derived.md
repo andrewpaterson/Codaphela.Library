@@ -266,8 +266,8 @@ ambiguous, as the other path's `A` is another subobject.
 The compiler works this out by class rather than by subobject: it takes the classes that declare
 the name nearest on each path, each class once, and drops a class that another of them has as a
 virtual base.  More than one class left is an ambiguity; one left, with a field or a member
-function that isn't static, must be a base of the object once.  This gives C++14's answer but in
-two shapes, where it differs ([below](#where-the-compiler-differs)):
+function that isn't static, must be a base of the object once.  This gives C++14's answer except
+in two shapes, where it differs ([below](#where-the-compiler-differs)):
 
 - A name that a class hides from a base of its virtual base, or from bases its virtual base has
   two of, is refused as ambiguous.  N4140's own example, with `C : A, B` (each with an `x`),

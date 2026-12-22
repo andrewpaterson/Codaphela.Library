@@ -100,9 +100,8 @@ A split is never left with one node (it is replaced by that node) nor holds a sp
 merged into it); [`CDockTree::Tidy`] keeps them so after every edit, and the layout reader does the same as it reads.
 
 Sashes resize live, rather than with a bar that resizes on release as Visual Studio's does: each pointer move lays
-the tree out again, which is cheap because layout is cached.  A sash moves
-the space between its two neighbours only, and every node's dock size becomes its laid out size, so the others don't
-move.
+the tree out again, which is cheap because layout is cached.  A sash moves the space between its two neighbours
+only, and every node's dock size becomes its laid out size, so the others don't move.
 
 ### Groups and tabs
 
@@ -243,7 +242,8 @@ hidden and shown again, share one window again.  Dock always docks.
 The layout is XML, written with [`CXMLWriter`] and read through [`CXMLFile`] and [`CMarkupTag`], as Visual Studio keeps
 a project's per user settings beside it.  The application chooses the file; the HCP65 IDE keeps
 `<workspace>.layout.user` beside its workspace file (or solution or project), never committed.  A layout isn't kept
-with [`CObject`] Save and Load: components still save and load as before, but that isn't how a layout is kept.
+with [`CObject`] Save and Load: the UI's objects are transient and never saved
+([Components and containers](index.md#components-and-containers)).
 
 ```xml
 <DockLayout Version="1" NextGroup="6">
@@ -337,8 +337,9 @@ outside the main window; Escape; Control; live sash drags; the floating border; 
 
 ## Not done
 
-- Nothing has been run on Windows: the WinGDI side (frameless windows, cursors, pointer capture, screen rectangles) is
-  written and compiles with MinGW.
+- Docking hasn't been checked by hand on Windows: the WinGDI side (frameless windows, cursors, pointer capture, screen
+  rectangles) is written and compiles with MinGW, and the programs have run on Windows since 2026-12-07 on Vulkan
+  ([`Vulkan.txt`]'s step 6), but no record says their docking was tried there.
 - A floating window keeps its docked size (cut to the screen when the screen's area is known), so one floated from a
   wide group is wide.
 - [`CComponent::MoveToWindow`] finds what to move by a heuristic: it walks the content's pointers for components of

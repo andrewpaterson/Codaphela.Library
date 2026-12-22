@@ -144,5 +144,6 @@ keep a source editor and the view scrolled together.
 line maps to its height and back and that a narrower view wraps; it also checks scrolling to a line, a plain click on
 a link, a drag that selects instead, opening a collapsible, a document shown again and the compiler page's flowchart
 (turned top to bottom to fit the site's column, each box's text painted inside it, its source without the fonts).
-RICH_VIEW_PICTURE=file and RICH_VIEW_FLOWCHART_PICTURE=file save the pages to look at.
+With `RICH_VIEW_PICTURE` or `RICH_VIEW_FLOWCHART_PICTURE` set to a file name in the environment, the test saves the
+page or the flowchart there as a picture to look at.
 [`TestWindowLib/TestTextAreaEdit.cpp`] checks plain links and link ranges in a text area.

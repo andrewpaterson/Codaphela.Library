@@ -7,14 +7,14 @@ ProceduralLib makes meshes and textures from functions of a point in space. It s
 graph baked onto it and edited as nodes. SupportLib's side is in its [Shapes](../supportlib/shapes.md) and
 [Unwrapping and Virtual Textures](../supportlib/unwrapping.md) pages.
 
-ProceduralLib isn't in an indexed solution, so its classes are named by their headers. Its tests are
-TestProceduralLib (`Tests/TestProceduralLib`), which builds 32- and 64-bit, Debug and Release, ASan and Size16.
+Its tests are TestProceduralLib (`Tests/TestProceduralLib`), which builds 32- and 64-bit, Debug and Release, ASan
+and Size16.
 
 ## Pages
 
 | Page | Covers |
 |---|---|
-| [Isosurfaces](isosurface.md) | any [`CShape`] to a mesh: dual contouring on a balanced octree, the plane fit, manifold cells, marching cubes as the baseline, CMeshShapeEditor and CMeshShapeNormals |
+| [Isosurfaces](isosurface.md) | any [`CShape`] to a mesh: dual contouring on a balanced octree, the plane fit, manifold cells, marching cubes as the baseline, [`CMeshShapeEditor`] and [`CMeshShapeNormals`]; a shape displaced by a texture |
 | [Texture Generators](textures.md) | noise; the solid texture generators and operators; the graph and materials built from them; materials as files; filtering; and the bake |
 
 ## Its parts
@@ -24,8 +24,10 @@ TestProceduralLib (`Tests/TestProceduralLib`), which builds 32- and 64-bit, Debu
 | Sampling | [`IsosurfaceGrid.h`] | a grid's corner distances and edge crossings |
 | Surface extraction | [`MarchingCubes.h`], [`IsosurfaceFit.h`], [`DualContouring.h`], [`IsosurfaceOctree.h`] | marching cubes, the vertex fit, dual contouring on a grid and on an octree |
 | Mesh modifiers | [`MeshShapeEditor.h`], [`MeshShapeNormals.h`] | a shape as a mesh editor's source, and its normals from the shape |
-| Generators | [`SolidFlat.h`], [`SolidGradient.h`], [`SolidNoise.h`], [`SolidCells.h`], [`SolidBricks.h`] | solid textures from nothing but a point |
-| Operators | [`SolidOperator.h`] and the Solid* headers beside it | solid textures that read others: ramp, adjust, merge, mask, warp, slope, cavity, channel, combine |
+| Displacement | [`ShapeDisplaced.h`] | a shape moved out along its normal by a texture's height |
+| Generators | [`SolidFlat.h`], [`SolidValue.h`], [`SolidColour.h`], [`SolidGradient.h`], [`SolidNoise.h`], [`SolidCells.h`], [`SolidBricks.h`] | solid textures from nothing but a point |
+| Surface | [`SolidSlope.h`], [`SolidCavity.h`] | solid textures from the surface: which way the normal faces, and the shape's hollows and edges |
+| Operators | [`SolidOperator.h`] and the Solid* headers beside it | solid textures that read others: ramp, adjust, merge, mask, warp, channel, combine |
 | Materials | [`SolidMaterials.h`], [`SolidMaterialFile.h`] | graphs built by functions; a graph in a file |
 
 What other libraries will want is kept below ProceduralLib: noise and the eigen solver in BaseLib, as plain arithmetic

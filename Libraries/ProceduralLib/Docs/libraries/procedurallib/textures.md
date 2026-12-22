@@ -11,8 +11,6 @@ The idea is .kkrieger's (Farbrausch's .werkkzeug 3): a texture stored as how it 
 filters; colour beside height; floats between operators so a long chain doesn't band; and a colour ramp and a mask as
 the operators used most. Not taken: 2D images and tiling.
 
-ProceduralLib isn't in an indexed solution, so its classes are named here by their headers.
-
 ## Where it lives
 
 | Library | What |
@@ -77,7 +75,7 @@ points' cells is partly the second cell, so a cell's number crosses an edge in a
 
 ## Generators and operators
 
-Each is a [`CSolidTexture`]; those with inputs are CSolidOperators ([`SolidOperator.h`]), whose inputs
+Each is a [`CSolidTexture`]; those with inputs are [`CSolidOperator`]s ([`SolidOperator.h`]), whose inputs
 are `Ptr<CSolidTexture>` fields. A texture can feed several operators (the graph isn't a tree); it can't feed itself,
 however far up.  A texture read by several operators is worked out each time, not cached per point, as a sample
 costs a few tenths of a microsecond.  An input that isn't linked gives opaque black, so every operator gives something
@@ -85,22 +83,22 @@ with an input missing.
 
 | Header | Class | Gives |
 |---|---|---|
-| [`SolidFlat.h`] | CSolidFlat | one sample everywhere |
+| [`SolidFlat.h`] | [`CSolidFlat`] | one sample everywhere |
 | [`SolidValue.h`] | [`CSolidValue`] | one number everywhere, a grey raised by it: a node editor's Value node |
 | [`SolidColour.h`] | [`CSolidColour`] | one colour everywhere: a node editor's RGB node |
-| [`SolidGradient.h`] | CSolidGradient | a value rising from a plane, round an axis (rings) or out from a point; once, as a saw or as a wave; its exact mean over the texel |
-| [`SolidNoise.h`] | CSolidNoise | a fractal sum as a value, 0 to 1 |
-| [`SolidCells.h`] | CSolidCells | F1, F2 - F1 (0 along cells' edges) or the cell's own number |
-| [`SolidBricks.h`] | CSolidBricks | a lattice of boxes with mortar, rows offset: a brick's own number, or how far inside its brick the point is |
-| [`SolidRamp.h`] | CSolidRamp | its input's value through a table of keys, each a whole sample, a straight blend between; two at one value a hard edge |
-| [`SolidAdjust.h`] | CSolidAdjust | invert, hue (turned about the line of greys, no conversion to hue and back), saturation, contrast, brightness |
-| [`SolidMerge.h`] | CSolidMerge | two inputs added, multiplied, the lesser, the greater or the difference, every channel alike |
-| [`SolidMask.h`] | CSolidMask | two inputs blended by a third's value; where it's all one input the other isn't sampled |
-| [`SolidWarp.h`] | CSolidWarp | its input at the point moved by a second input's value (read at the point and at two far points, one per axis) |
-| [`SolidSlope.h`] | CSolidSlope | how nearly the normal faces a direction: moss on top, dust in the lee |
-| [`SolidCavity.h`] | CSolidCavity | from a [`CShape`]'s distances a reach out and in along the normal: towards 0 in hollows, 1 on edges, a half on a flat |
-| [`SolidChannel.h`] | CSolidChannel | one channel of its input as a grey (Blender's Separate) |
-| [`SolidCombine.h`] | CSolidCombine | a sample from a colour input and four inputs' brightnesses for height, shine, gloss and glow (Blender's Combine) |
+| [`SolidGradient.h`] | [`CSolidGradient`] | a value rising from a plane, round an axis (rings) or out from a point; once, as a saw or as a wave; its exact mean over the texel |
+| [`SolidNoise.h`] | [`CSolidNoise`] | a fractal sum as a value, 0 to 1 |
+| [`SolidCells.h`] | [`CSolidCells`] | F1, F2 - F1 (0 along cells' edges) or the cell's own number |
+| [`SolidBricks.h`] | [`CSolidBricks`] | a lattice of boxes with mortar, rows offset: a brick's own number, or how far inside its brick the point is |
+| [`SolidRamp.h`] | [`CSolidRamp`] | its input's value through a table of keys, each a whole sample, a straight blend between; two at one value a hard edge |
+| [`SolidAdjust.h`] | [`CSolidAdjust`] | invert, hue (turned about the line of greys, no conversion to hue and back), saturation, contrast, brightness |
+| [`SolidMerge.h`] | [`CSolidMerge`] | two inputs added, multiplied, the lesser, the greater or the difference, every channel alike |
+| [`SolidMask.h`] | [`CSolidMask`] | two inputs blended by a third's value; where it's all one input the other isn't sampled |
+| [`SolidWarp.h`] | [`CSolidWarp`] | its input at the point moved by a second input's value (read at the point and at two far points, one per axis) |
+| [`SolidSlope.h`] | [`CSolidSlope`] | how nearly the normal faces a direction: moss on top, dust in the lee |
+| [`SolidCavity.h`] | [`CSolidCavity`] | from a [`CShape`]'s distances a reach out and in along the normal: towards 0 in hollows, 1 on edges, a half on a flat |
+| [`SolidChannel.h`] | [`CSolidChannel`] | one channel of its input as a grey (Blender's Separate) |
+| [`SolidCombine.h`] | [`CSolidCombine`] | a sample from a colour input and four inputs' brightnesses for height, shine, gloss and glow (Blender's Combine) |
 
 [`CSolidChecker`], box filtered cubes of two colours, is in SupportLib. CSolidCavity is something a solid texture can
 do and a 2D one never could, as the shape is to hand; the shape is in the space the texture is placed in, so the
@@ -114,15 +112,15 @@ A material is a function that builds a graph and returns its top texture, not a 
 MakeSolidTiles, and MakeSolidWeathered(lifetime, material, shape, seed), which pales the material along the shape's
 edges, puts earth in its hollows and moss in patches on what faces up. Each takes first the lifetime of the textures it
 makes (`LT_Persistent` for a material kept, `LT_Transient` for one only shown). Each is sized for things a unit or so
-across and differs by its seed. Up is y, as in scenes and games (HCP65-Sculpt's `EditorPlan.txt` F7, 2026-12-19): wood's
+across and differs by its seed. Up is y, as in scenes and games (HCP65-Sculpt's `EditorPlan.txt` F7): wood's
 rings are round the y axis ([`SG_Axis`]), a brick's height is along y ([`CSolidBricks`]) and a slope starts facing y
 ([`CSolidSlope::Init`]); the front is +z. Their numbers are first guesses, to be tuned in HCP65-Sculpt.
 
-[`SolidMaterialFile.h`] keeps a material as a configuration: the graph in a file, with no C++ written
-out.  WriteSolidMaterial writes the graph under
-a named CSolidMaterial object ("Material") to a chunk file of objects (DRG), which holds its schema (StandardLib's
-[Objects](../standardlib/objects.md#files-hold-their-schema)).  ReadSolidMaterial reads it back as textures
-that sample as they did.  It gives NULL if there's no such file or the file isn't a material's.
+[`SolidMaterialFile.h`] keeps a material as a configuration: the graph in a file, with no C++ written out.
+[`WriteSolidMaterial`] writes the graph under a named [`CSolidMaterial`] object ("Material") to a chunk file of
+objects (DRG), which holds its schema (StandardLib's [Objects](../standardlib/objects.md#files-hold-their-schema)).
+[`ReadSolidMaterial`] reads it back as textures that sample as they did.  It gives NULL if there's no such file or
+the file isn't a material's.
 
 The material's displacement is a field of [`CSolidMaterial`] and is written with it.  It is how far the material's
 height moves the surface it's on ([`CShapeDisplaced`]'s amount), and 0 for a bump alone.
@@ -205,7 +203,8 @@ plans and HCP65-Sculpt's plan cite its sections and steps, so it is kept as that
 
 - Whether colours between operators are in the display's space or linear: as the renderers take them now, to be
   looked at again with baked lighting.
-- Shine, gloss and glow are carried and not baked: nothing reads them (glow only holds off the relief's shading).
+- Shine, gloss and glow are carried but not baked into the material: neither renderer lights by them (glow only holds
+  off the relief's shading).  HCP65-Sculpt can show each of them as greys.
 - Relief makes level 0 take four samples a texel where it took one, about five times the samples; a texture with no
   height gains nothing (set [`CMeshBake::mfRelief`] to 0). A graph can't tell the bake from its top what it needs
   (whether it has height, whether it averages itself), so the bake's samples are the same for every texture.

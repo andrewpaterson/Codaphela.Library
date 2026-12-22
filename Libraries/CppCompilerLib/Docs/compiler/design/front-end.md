@@ -183,8 +183,8 @@ Two kinds of name aren't looked up in scopes.  A `goto` label's scope is its fun
 used before it is declared: the labelled statement makes a symbol of kind [`CPPSK_Label`] that no scope holds, and each
 `goto` is resolved to it as the body ends ([`CCPPParser::EndLabels`]).  `__builtin_offsetof`'s member (MinGW's and
 g++'s [`offsetof`]) is an expression to the parser; the type checker looks its names up in the class, a path (`a.b`,
-`a[2]`) as g++ takes it ([`CCPP65TypeChecker::OffsetofMember`]), and the constant folder gives its offset.  Both are
-then uses the index has (2026-12-05, HCP65-IDE's NextIDEWork.txt item 14).
+`a[2]`) as g++ takes it ([`CCPP65TypeChecker::OffsetofMember`]), and the constant folder gives its offset.  So the
+IDE's index has a `goto`'s label and an [`offsetof`]'s member as uses, as it has any other name's.
 
 The tree's nodes are one class for each construct ([`CCPPSyntax`] and its `CCPPSyntax...` subclasses), each knowing its
 first and last token ([`CCPPSyntax::miFirstToken`]), so the IDE can map any node back to the text: a function's
@@ -274,12 +274,12 @@ and left inside it `#!case TestCPPContextFunction`.  What is being worked out is
 the template arguments there are: entering the same again is refused, and the same with other template arguments is
 another thing.  A warning's check is one at a time, whatever the arguments `#!case TestCPPContextWorking`.
 
-The plan finished on 2026-12-06 ([`SemanticLayerPlan.txt`], kept as the record its stages are cited
-by).  The unit is now 124 functions: the walk of the declarations, the queue of functions, the options, its tables
-of variables and functions, the names it makes, and the getters of the parts it holds.  No part is its friend: each
+The plan finished on 2026-12-06 ([`SemanticLayerPlan.txt`], kept as the record its stages are cited by).  The unit
+is now about 130 functions: the walk of the declarations, the queue of functions, the options, its tables of
+variables and functions, the names it makes, and the getters of the parts it holds.  No part is its friend: each
 keeps the pieces it works with (the diagnostics, the context, the types, the tokeniser), given in its `Init`, and
 asks the unit only through its public functions.  Its source, the code review of 2026-11-21, is
-[`SmellCheckFindings.txt`], which also feeds [`ConsolidationPlan.txt`].
+[`SmellCheckFindings.txt`], which also fed [`ConsolidationPlan.txt`].
 
 ### Quiet code, trials and when an error is said
 
@@ -324,7 +324,8 @@ gives the IDE what it needs to refactor: the type of each expression and how its
 tests, are on [the IDE's code model page](../../ide/design/code-model.md#the-semantic-pass).
 
 What the check is known to get wrong of the conformance cases is listed in
-`HCP65/Tests/TestCppCompiler65Lib/TestCppCompiler65Lib/TestCPPConformanceChecked.h` (none on 2026-12-04).
+`HCP65/Tests/TestCppCompiler65Lib/TestCppCompiler65Lib/TestCPPConformanceChecked.h`: six cases, four of clause 11's
+access rules and two of clause 20's type traits on incomplete classes.
 
 What an expression is (its type, whether it is an object, an rvalue, a place) is worked out once in the type checker
 ([`CCPP65TypeChecker::Facts`]), for the function and template bindings it is worked out in, and everything else asks
@@ -623,9 +624,9 @@ Access control is enforced; what it broke in BaseLib and HCP65 was fixed with it
 | Clause 15 (the Exceptions group, built with the option on) | All 180 pass. |
 | Stage1 to Stage10, Works | The hand-written cases of the first C++11 and C++14 work: all pass. |
 
-What is left (owed checks on Windows, the freestanding headers, a few small things) is in
-[`Cpp14CompliancePlan.txt`].  The record of the first compliance work, its numbered questions and how
-each stage was built, [`CppParserTodo.txt`], is kept only as the record the sources cite by number;
+The checks owed on Windows and the freestanding headers are done; what is left (gaps found since the sweeps, and the
+standard library) is in [`Cpp14CompliancePlan.txt`].  The record of the first compliance work, its numbered
+questions and how each stage was built, [`CppParserTodo.txt`], is kept only as the record the sources cite by number;
 its questions' answers are on this page and in the reference, under their subjects.
 
 Where the standard leaves the compiler a choice, it takes the answer most correct for the standard, whatever it
@@ -678,12 +679,9 @@ tools cite by step and decision, and for the bugs and questions found while the 
   given their neighbours in `Init`; [`CCPPNames`]' `GetNameClass` keeps its own rules for a name's last component;
   the error list is still counted to learn whether a trial failed (findings 32 and 36); and the expression record's
   cost in the types phase isn't won back.
-- The compliance plan's owed checks: a Microsoft build of the compiler and its tests, the cases run against the
-  Microsoft compiler (`hostcheck.py`; everything since 2026-11-19 was checked with g++ only), and the build
-  configurations dialog's three switch rows never looked at on a screen ([`Cpp14CompliancePlan.txt`]
-  C).
-- The freestanding headers and then the standard library (the plan's D), not started; the freestanding headers' plan
-  is in Libc65, from the draft branch.
+- The gaps [`Cpp14CompliancePlan.txt`] lists as B13 to B20, found since the clause sweeps and not built (B17
+  miscompiles).
+- The standard library (the plan's D2): not planned.
 - The semantic pass's list in `TestCPPConformanceChecked.h` (above).
 - `__cplusplus` was to have a setting for `201703L` (2026-11-15); there is none.
 - The declarations phase, after 2026-11-21's work, has small costs no one has chased (question 3 of that plan, the

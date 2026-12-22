@@ -2,10 +2,10 @@
 
 The libraries' own test suites, compiled by this compiler and run on the simulators: TestBaseLib65,
 TestStandardLib65, TestSupportLib65 and TestWindowLib65 (in `HCP65/Tests`, beside TestLibc65) run every test of
-CommonLibraries' TestBaseLib, TestStandardLib, TestSupportLib and TestWindowLib, and TestLibc65 tests Libc65.  Each runs on the 65C64 by default and on the W65C816 when
-given `W65C816` (or `816`); any other argument exits with 2 rather than quietly run the 65C64.  How to run them and
-the harness's switches are in [Listings, Profiling and Testing](../testing.md); this page is why they are built the
-way they are.
+CommonLibraries' TestBaseLib, TestStandardLib, TestSupportLib and TestWindowLib, and TestLibc65 tests Libc65.  Each
+runs on the 65C64 by default and on the W65C816 when given `W65C816` (or `816`); any other argument exits with 2
+rather than quietly run the 65C64.  How to run them and the harness's switches are in
+[Listings, Profiling and Testing](../testing.md); this page is why they are built the way they are.
 
 The suites are HCP65's because they link its libraries, so CommonLibraries builds and tests with no HCP65 beside it.
 They read CommonLibraries' libraries and test projects from there ([AssemblerLib](assemblerlib.md)).
@@ -115,8 +115,10 @@ count is higher with workers: each worker's copy of the folder asserts as it cop
 
 ### Steps and cycles
 
-Each program gets 4,000 million instructions; one still running then has failed.  The limit keeps a whole run to
-minutes, and a test that needs more is excluded, with the count it took when given longer (`TEST_PROJECT65_STEPS`).
+Each program gets 6,000 million instructions (`TEST_PROJECT65_MAX_STEPS`); one still running then has failed.  The
+limit keeps a whole run to minutes, and a test that needs more is excluded, with the count it took when given longer
+(`TEST_PROJECT65_STEPS`).  Until 2026-12-19 the limit was 4,000 million, and the reasons below that say "over 4G"
+were written against it.
 The programs run a million instructions at a time.  On the W65C816 each function's stores to the direct page are
 checked as it runs ([`CAsmW65C816FrameCheck`]): a store into a caller's frame is a failure even when the test
 passes.  It about doubles a run (TestSupportLib65 on the W65C816, 2026-11-19: 335 s without it, 664 s with it).
@@ -141,9 +143,10 @@ than 16MB it is past the devices.
 ### What a failure looks like
 
 Asserts in the host program break (`int3`), so run a suite with `BASELIB_BREAK=0` in the environment to see every
-failure ([BaseLib](../../libraries/baselib/index.md#stopping-on-an-error)).  Each program is checked with one assert: its test's name, expected, against what happened.
-What happened is the name alone when the program linked, returned with the stack where it started, printed no
-failed asserts and made no bad stores; otherwise the name and one of:
+failure ([BaseLib](../../libraries/baselib/index.md#stopping-on-an-error)).  Each program is checked with one
+assert: its test's name, expected, against what happened.  What happened is the name alone when the program linked,
+returned with the stack where it started, printed no failed asserts and made no bad stores; otherwise the name and
+one of:
 
 - *did not link*, with the linker's errors;
 - *is missing*, with the labels it uses that no object defines ([`CCPP65Builder::GetMissingNames`]): they would be
@@ -162,12 +165,12 @@ suite.  `TEST_PROJECT65_ONLY` runs the tests it names, guarded or not, and skips
 
 | Suite | Libraries | Test calls in `main` | Minimums 65C64 | Minimums W65C816 |
 |---|---|---|---|---|
-| TestBaseLib65 | TestLib, BaseLib | 204 | 101 programs, 30,001 asserts | 155 programs, 30,001 asserts |
-| TestStandardLib65 | TestLib, StandardLib, BaseLib | 73 | 57, 4,877 | 55, 4,662 |
-| TestSupportLib65 | TestLib, SupportLib, StandardLib, BaseLib | 86 | 51, 25,533 | 47, 17,051 |
-| TestWindowLib65 | TestLib, WinRefLib, WindowLib, InputLib, SupportLib, StandardLib, BaseLib | 67 | 59, 10,571 | 53, 8,883 |
+| TestBaseLib65 | TestLib, BaseLib | 215 | 101 programs, 30,001 asserts | 155 programs, 30,001 asserts |
+| TestStandardLib65 | TestLib, StandardLib, BaseLib | 76 | 57, 4,877 | 55, 4,662 |
+| TestSupportLib65 | TestLib, SupportLib, StandardLib, BaseLib | 106 | 51, 25,533 | 47, 17,051 |
+| TestWindowLib65 | TestLib, WinRefLib, WindowLib, InputLib, SupportLib, StandardLib, BaseLib | 69 | 59, 10,571 | 53, 8,883 |
 
-(Test calls counted 2026-11-26; TestWindowLib65's 2026-12-11.)  Some tests are empty and print *No Tests Run!*, such as TestMeshColours.  Each
+(Test calls counted 2026-12-22.)  Some tests are empty and print *No Tests Run!*, such as TestMeshColours.  Each
 suite's tests left out are guarded in its test project's `main` ([`TestBaseLib/TestBaseLib.cpp`],
 [`TestStandardLib/TestStandardLib.cpp`], [`TestSupportLib/TestSupportLib.cpp`],
 [`TestWindowLib/TestWindowLib.cpp`]), each guard with its reason as a
@@ -187,7 +190,9 @@ constants, and the test fails when the generated file no longer matches the one 
 | TestNumber, TestFloatPrinter, TestNamedIndexedData, TestIndexTreeAccess, TestFat32, TestFatStress | both | Hundreds of millions to billions of instructions natively (0.7G to 9.5G, 2026-10-24): far too many to simulate. |
 | TestFat32Bugs | both | 14G cycles on the 65C64, 44G on the W65C816. |
 | TestFatImageFile | both | Reads and writes an 8MB disk image whole. |
+| TestImageFileDrive | both | A drive in a disk image file.  It shares TestFatImageFile's guard, whose comment gives no reason of its own for it. |
 | TestFatBench | both | Private: run with `TEST_PROJECT65_ONLY`. |
+| TestDirectoryWatcher | both | Watches the host's notifications of folders changing, which the 65s don't have. |
 | TestTemporaryMemory | both | Expects a bigger block allocated after a [`free`] to be somewhere else, as MSVC and glibc give it; Libc65 joins the freed block to the free memory after it, so the bigger block starts in the same place. |
 | TestListVariable | W65C816 | Allocates more than 16MB. |
 | TestMapStringIntAndPointer | W65C816 | Over 4G instructions; passes given longer. |
@@ -211,6 +216,9 @@ library is made faster rather than the test left out.
 | Left out | On | Why |
 |---|---|---|
 | TestTrueTypeFont, TestModPlayer, TestFont, TestSoundResampler, TestMeshShapes, TestImageResampler, TestImageOpacity, TestNormalGeneration | both | Over 4G instructions: 5.1G, 9.8G, 16.6G, 16.8G, under 20G, 24.0G, 24.6G and 35.2G on the 65C64; they pass given longer. |
+| TestXMPlayer, TestTransientTools | both | In TestModPlayer's guard, whose comment gives no reason of its own for them. |
+| TestDiagramRings | both | 193G cycles on the 65C64 (it passes), over 200G on the W65C816. |
+| TestBC7, TestVirtualTexture | both | The BC7 encoder and decoder, and the pages baked and encoded with them, are only needed on the host. |
 | TestImageCombiner | both | Its 18MB combined image doesn't fit in the 48MB heap: [`SavePNG`] can't allocate the memory to write it, after 51.6G instructions. |
 | TestImageSFTWriter, TestRectangleBestPackerWithRotation | W65C816 | Over 4G instructions: 17.3G and 18.6G cycles; they pass given longer. |
 | TestSceneGoober, TestSceneGooberResave | W65C816 | Their images are 33MB, more than 16MB. |
@@ -231,7 +239,7 @@ host runs them twice, the second time with every window drawing only what change
 | TestRefWindowScreen | both | It times a window's waits by the clock, and the 65s have none. |
 | TestComponentInputWinRaw, TestComponentInputGamepad | both | They read WinInputLib's XML from the libraries' folder, which a program's folder isn't beside. |
 | TestSoundMixer | both | The 65s have no thread for its mixer (15.4G to there on the 65C64); on the W65C816 its looped module's 3.4MB of frames, held three times, don't fit in 16MB. |
-| TestFileChooser, TestRichView, TestNodeEditor, TestTextArea, TestDialog, TestMenu | W65C816 | Over 4G instructions: 15.9G, 18.7G, 20.7G, 24.7G, 27.6G and 35.7G cycles; they pass given longer. |
+| TestRichView, TestNodeEditor, TestTextArea, TestDialog, TestMenu | W65C816 | Over 4G instructions: 18.7G, 20.7G, 24.7G, 27.6G and 35.7G cycles; they pass given longer. |
 
 TestComponentInputDevices runs but for one check, that a command's time is its press's 50 ms before, guarded where it
 is in the test, and the 60 ms wait before the press (2026-12-17; the W65C816 waited for ever): the suites' programs
@@ -327,7 +335,7 @@ frames do the same in memory ([`CIRW65C816Selector::ShiftInMemory`]), which took
 - The 65 suites aren't in the ASan sweep; on 2026-11-09 that had hidden use-after-frees in the compiler, which a
   run of them in an ASan build found.
 - TestLibc65 doesn't test the transcendental functions ([`sin`] to [`pow`]), [`difftime`] or [`strftime`]; `assert`
-  does nothing on the 65 yet.
+  does nothing on the 65 but in a coprocessor's debug build (`__HCP65_COPROCESSOR__`), where it aborts.
 - Fast pixels on the W65C816 are to come from W65C816 blitters over image cels, not from the generic accessors: not
   built.
 - Two choices made for the suites on 2026-10-24 are still to be confirmed: free functions' labels holding their

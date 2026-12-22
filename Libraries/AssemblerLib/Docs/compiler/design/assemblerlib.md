@@ -21,8 +21,8 @@ HCP65's TestCppCompiler65Lib; CommonLibraries' TestCppCompilerLib tests the fron
 with nothing of HCP65's beside it.
 
 The tests that need HCP65's libraries are HCP65's: the Lib65 suites (TestBaseLib65, TestStandardLib65,
-TestSupportLib65) and TestEmulatorDebugLib are in `HCP65/Tests`, from where they read CommonLibraries' libraries and
-test projects.  So is TestBaseLib's HCP65 build, the IDE's run of it on the HCP65, which links Libc65 and HCP65/User's
+TestSupportLib65, TestWindowLib65) and TestEmulatorDebugLib are in `HCP65/Tests`, from where they read
+CommonLibraries' libraries and test projects.  So is TestBaseLib's HCP65 build, the IDE's run of it on the HCP65, which links Libc65 and HCP65/User's
 start up: HCP65's `Tests/TestBaseLibHCP65` is a project of TestBaseLib's files where they are, with its card and run
 configuration, and CommonLibraries' files name no HCP65 folder.  The scripts that run HCP65's suites moved with them;
 CommonLibraries' sweep keeps its own suites.
@@ -67,9 +67,8 @@ program linker ([`CCPPProgramLinker`]) makes its linker and libraries when the t
 ([`CCPPProgramLinker::MakeLinker`]), keeping the settings given before then.  The host's target makes none: it builds
 nothing.  Each has what the compiler uses of it and no more (an object's fingerprints are only the 65 linker's); the
 rest is the toolchain's.  None gives output: only the 65 builder gives the linked bytes out, from the 65's linker.
-The 65 builder
-([`CCPP65Builder`]), whose targets are the 65's, gives its callers the 65's own: the linker, with its relocatable
-modules and kept symbols; its output; and the units' objects ([`CCPP65Builder::GetLinker`],
+The 65 builder ([`CCPP65Builder`]), whose targets are the 65's, gives its callers the 65's own: the linker, with its
+relocatable modules and kept symbols; its output; and the units' objects ([`CCPP65Builder::GetLinker`],
 [`CCPP65Builder::GetOutput`], [`CCPP65Builder::GetUnitObject`]).
 
 CppCompilerLib doesn't choose a target by an enum: a build ([`CCPPBuild::SetTarget`]), a unit ([`CCPPUnit::Init`])
@@ -149,3 +148,5 @@ AssemblerLib has no suite of its own; what uses it tests it:
 
 - The 22 front end files that are CppCompilerLib's but named for the 65 ([`CCPP65IRFrontEnd`], [`SCPP65Type`] and the
   rest) keep their names; renaming them is for a later plan.
+- [`AssemblerLibPlan.txt`] is still open for its step 9: everything was run again after the move and passed, but the
+  website's whole build, whose index ran out of memory on the machine it was tried on.

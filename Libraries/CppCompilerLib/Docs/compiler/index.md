@@ -47,8 +47,8 @@ functions; templates (with partial specialisation and variadic templates); overl
 operators, references and namespaces; lambdas, `auto` and `constexpr`; and exceptions, for a
 program built with them turned on.
 The measure of how much is supported is the project's own libraries: all of BaseLib,
-StandardLib and SupportLib compile for both processors, and their test suites run on the
-emulators.  [Supported C++](language.md) has the details.
+StandardLib, SupportLib and WindowLib compile for both processors, and their test suites run on
+the emulators.  [Supported C++](language.md) has the details.
 
 The two processors are very different targets:
 
@@ -57,7 +57,7 @@ The two processors are very different targets:
 | `int` | 16 bits | 32 bits |
 | `long`, pointers, [`size_t`] | 32 bits | 32 bits |
 | Registers | A, X and Y, 16 bits; the direct page is the frame | A, B, X, Y, 32 bits (64 for `long long`); 256 bytes of pseudo registers |
-| Multiply and divide | Runtime routines | Instructions |
+| Multiply and divide | Runtime routines; 8 and 16 bit multiplies read a table of products | Instructions |
 | Floating point | Soft float in assembly | Soft float in assembly |
 | Calls | `jsl` / `rtl`, arguments in A, X and Y where they fit | `jsr` / `ret`, arguments in A, B and Y where they fit |
 
@@ -66,6 +66,8 @@ The two processors are very different targets:
 - [Quick Start](quick-start.md): build the Program template, run it on the emulator and read what the compiler wrote.
 - [Building Programs](building.md): `hcp65build`, its build configurations and what it writes.
 - [Supported C++](language.md): the language, the types on each processor, the extensions and what isn't supported.
+- [Reference](reference/index.md): what the compiler does with a program, clause by clause, its diagnostics and
+  options, and the ABI.
 - [Inside the Compiler](inside.md): the stages from source text to assembly.
 - [Intermediate Representation](ir.md): the IR, its instructions, types and text form.
 - [Optimiser](optimiser.md): every pass that improves the IR, the inliner and the whole-unit passes.
@@ -76,6 +78,7 @@ The two processors are very different targets:
 - [Linker and Outputs](linker.md): linking for both processors, and the files a link writes.
 - [Libc65](libc65.md): the C library both processors use.
 - [Listings, Profiling and Testing](testing.md): seeing what the compiler wrote, measuring it, and the test suites.
+- [Design](design/index.md): how each part is designed and why, and what isn't done.
 
 The 65C64 assembler and the object format are described with the processor:
 [Assembler](../65c64/assembler.md), [Objects and Linking](../65c64/linking.md) and

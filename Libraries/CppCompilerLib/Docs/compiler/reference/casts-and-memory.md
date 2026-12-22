@@ -193,10 +193,12 @@ class give the object itself (`static_cast<int&>(i) = 7` changes `i`), and declt
 non-`const` type: `static_cast<int&>(5)` is refused
 (`#!case StaticCastNonConstReferenceToValueRefused`).
 
-A cast to a reference never makes a temporary of a type that isn't a class:
-`static_cast<const int&>(5)`, `static_cast<int&&>(6)` and `static_cast<const int&>(l)` of a `long`
-are refused.  C++14 takes them, each binding the reference to a temporary, as `T t(e);` would
-([expr.static.cast] p4).  A class's prvalue is taken: `static_cast<const S&>(Make())` and
+A cast to a reference of a value of another type is the reference `T t(e);` would be
+([expr.static.cast] p4): `static_cast<const int&>(f)` of a `float` 2.5 binds the reference to a
+temporary `int` 2, and a class's conversion function gives what it returns.  A reference that isn't
+`const` binds to no temporary.  A prvalue of the type referred to itself isn't bound to a temporary
+when that type isn't a class: `static_cast<const int&>(5)` and `static_cast<int&&>(6)` are refused,
+where C++14 takes them.  A class's prvalue is taken: `static_cast<const S&>(Make())` and
 `static_cast<S&&>(Make())` work.
 
 ## reinterpret_cast
@@ -338,16 +340,15 @@ from a `double` or the other way (`#!case CastNotationFloatToPointerRefused`,
 `#!case CastNotationPointerToFloatRefused`), and an object pointer from a pointer to a member
 (`#!case CastNotationMemberPointerToPointerRefused`).
 
-The compiler doesn't try each cast as written: it converts any number or pointer to any other.  Two
-things differ from C++14 because of it:
+The compiler doesn't try each cast as written: it converts any number or pointer to any other.  So
+a pointer converts to an integer smaller than it: `(short)p` and `(char)p` give its low bytes, and
+`(int)p` does on the W65C816.  C++14 refuses each, a `reinterpret_cast` needing an integer that
+holds the pointer ([expr.reinterpret.cast] p4).
 
-- A pointer converts to an integer smaller than it: `(short)p` and `(char)p` give its low bytes,
-  and `(int)p` does on the W65C816.  C++14 refuses each, a `reinterpret_cast` needing an integer
-  that holds the pointer ([expr.reinterpret.cast] p4).
-- `(const T&)x` of a value of another type that isn't a class reads `x`'s bytes as a `T`, as
-  `reinterpret_cast<const T&>` would: `(const float&)l` of a `long` 5 isn't 5.0.  C++14 makes it
-  a `static_cast`, which binds the reference to a temporary converted from `x`
-  ([expr.cast] p4, [expr.static.cast] p4).
+`(T&)x` of a value of another type is the `static_cast` where there is one, as C++14 has it
+([expr.cast] p4): `(const int&)f` of a `float` 2.5 is a temporary `int` 2.  Only where no
+`static_cast` makes it is it a `reinterpret_cast`, reading `x`'s bytes as a `T`: `(float&)u` of an
+`unsigned long`.
 
 A type in parentheses followed by an expression is a cast, and a name in parentheses is a value:
 `(decltype(d)::Type) +1.9` casts `+1.9` to `int`, while `(decltype(d)::k) + 1`, `(decltype(d)::k)
@@ -654,11 +655,9 @@ section:
   ([reinterpret_cast](#reinterpret_cast)); `const_cast<int*>(nullptr)` ([const_cast](#const_cast));
   `new (p) T` without `<new>` ([placement](#placement)); and `new T[n]{...}` with more values than
   `n` elements, which at run time writes past the array ([arrays](#arrays)).
-- It refuses what C++14 takes: `static_cast` to a reference that would bind a temporary of a type
-  that isn't a class, `static_cast<const int&>(5)` ([references](#references)); and `delete` of a
-  pointer to a class only declared ([delete](#delete)).
-- `(const T&)x` of another type that isn't a class reads `x`'s bytes, where C++14 converts `x`
-  ([the cast notation](#the-cast-notation)).
+- It refuses what C++14 takes: `static_cast` to a reference of a prvalue of the type referred to,
+  when it isn't a class, `static_cast<const int&>(5)` ([references](#references)); and `delete` of
+  a pointer to a class only declared ([delete](#delete)).
 - `new T[n][m]` of a class makes and destroys no element, and on the 65C64 `new char[n]` with a
   negative `n` fails as an allocation rather than throwing [`std::bad_array_new_length`]
   ([arrays](#arrays)).

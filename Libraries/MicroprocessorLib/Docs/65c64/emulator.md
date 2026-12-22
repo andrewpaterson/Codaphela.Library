@@ -2,7 +2,7 @@
 
 The 65C64 only exists in software.  Two simulators run its programs, and both are C++ classes
 in MicroprocessorLib.  The X65C64 Emulator (HCP65's `X65C64-Emulator`), a console program, runs a program in them,
-and the IDE debugs programs in it.
+and the IDE debugs programs on the instruction level one ([`CFlat65C64DebugTarget`]).
 
 | Class | Simulates | Speed |
 |---|---|---|

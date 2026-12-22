@@ -133,7 +133,8 @@ Each backend shows them its own way ([Backends](backends.md)):
 |---|---|
 | X11 | The rectangles merged into their bounds, put with MIT-SHM (`XShmPutImage`) without waiting for the server per frame, or `XPutImage` without it ([`X11Lib/X11Window.h`]). |
 | Windows GDI | Each rectangle added to the update region (`InvalidateRect`); `WM_PAINT` copies only that. |
-| WinRef | One frame per paint, saved as an image: tests that paint must give it an output folder. |
+| Vulkan | The whole canvas copied into the swapchain's next image and presented, on Windows and X11 alike. |
+| WinRef | One frame per paint, saved as an image when the factory was given a folder to save them in. |
 
 A backend without an area present ([`CNativeWindow::SignalPresentArea`]'s default) presents the whole window.
 
@@ -197,8 +198,8 @@ swings paint times about three times with the clock: compare builds on pinned co
 
 - Scrolling redraws the whole view: [`CScrollPane::SetScrollPosition`] invalidates the layout, which marks the
   content wholly dirty.  Scrolling by copying the pixels that stay is the idea.
-- A paint after a pointer move with nothing damaged still takes about 1.6 ms (the prepare walk and composite?);
-  not profiled.
+- A paint after a pointer move with nothing damaged still takes about 1.6 ms, probably in the prepare walk and the
+  composite, though that hasn't been profiled.
 - The first capital after Shift lays the window out once (the held-back Shift press).
 - Large files cost about 3 ms a key ([The Text Area](text-area.md#not-done)).
 - The code editor's gutter is made again whenever the line count changes.
@@ -208,5 +209,6 @@ swings paint times about three times with the clock: compare builds on pinned co
   change tracking in LogicimLib.
 - Partial redraw hasn't been checked by hand in LogiCim, the HCP65 emulator and tester, or WindowInputTester;
   LogiCim's checks never show the window, so its verify variable checks nothing there.
-- Nothing has been run on Windows: the GDI area present is only compiled (MinGW).  If it is wrong there, the IDE can
-  turn partial redraw off ([`CWindow::SetPartialRedraw`]).
+- The programs have run on Windows since 2026-12-07, on Vulkan ([`Vulkan.txt`]'s step 6), which presents the whole
+  canvas; GDI's area present hasn't been checked there.  If it is wrong, the IDE can turn partial redraw off
+  ([`CWindow::SetPartialRedraw`]).

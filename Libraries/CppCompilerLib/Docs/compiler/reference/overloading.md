@@ -572,7 +572,7 @@ returning an `S`.  With
 `S(unsigned)`, `F(5u)` calls `F(const S&)` over `F(S&)`, and `F(S&&)` over either (findings 12 and
 15 of [differential testing](../design/differential.md#findings)).
 
-What a conversion function returns binds by its value category (finding 16):
+What a conversion function returns binds by its value category (finding 16 of differential testing):
 
 - from an `operator S&()`, an lvalue, it binds `F(S&)` over `F(const S&)`, and never `F(S&&)`;
 - from an `operator S()` or `operator S&&()`, an rvalue, it binds `F(S&&)` over `F(const S&)`, and
@@ -996,9 +996,9 @@ What does differ is the processor, as a promotion's result depends on the size o
 
 `#!case TestCPPOverloadsPromotionsByProcessor` makes each call on both processors, and
 `#!case ConvPromotionOverload` on [Standard Conversions](conversions.md) shows the first two rows
-too.  A call with only `f(int)` and `f(unsigned int)` and an `unsigned short` argument is so a
-promotion on both processors but chooses differently, and a call that is ambiguous on one may not be
-on the other.
+too.  So a call of `f(int)` and `f(unsigned int)` with an `unsigned short` argument is a promotion
+on both processors, but calls a different function on each, and a call that is ambiguous on one
+processor may not be on the other.
 
 ## Where the compiler differs
 
@@ -1022,6 +1022,8 @@ The compiler accepts these, which C++14 refuses:
   ([The best viable function](#the-best-viable-function)).
 - Literal operators declared with a default argument, as members, `extern "C"`, or as templates of
   the wrong form ([User-defined literals](#user-defined-literals)).
+- An operator function with the wrong number of parameters that is never used, and a `static`
+  member operator function ([Overloaded operators](#overloaded-operators)).
 
 It refuses these, which C++14 takes:
 

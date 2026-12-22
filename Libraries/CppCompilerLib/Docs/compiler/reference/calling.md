@@ -144,7 +144,10 @@ parameters, with the hidden ones first:
 Arguments that don't go in registers ([Register arguments](#register-arguments)) are pushed, the
 last first, so the first is at the lowest address, just above the return address.  The caller
 removes them after the call: on the 65C64 with `add S, n`, on the W65C816 with a `ply` for each
-word up to 4 bytes (Y is free after a call) and with `tsc`, `clc`, `adc n`, `tcs` past that.
+word up to 4 bytes (Y is free after a call) and with `tsc`, `clc`, `adc n`, `tcs` past that.  When
+the caller tests the carry flag after the call, for an exception ([The carry flag](#the-carry-flag)),
+the W65C816 pulls up to 8 bytes with `ply` instead, since the `adc` would change the carry
+([Exception Unwinding](unwinding.md#the-carry-flag) has the rest).
 
 | Argument | 65C64 | W65C816 |
 |---|---|---|

@@ -113,7 +113,8 @@ or, once the user has scrolled, from the line a quarter of the way down the left
 ## In the IDE
 
 [`CIDEDiffs`] opens a diff in a document tab of its own ([`CIDEDiffTab`]): Git, Compare with HEAD, with a branch or
-a revision; and File, Compare with File.  A revision's text comes from git ([`CGitRepository::ReadRevisionText`]) and
+a revision; File, Compare with File; and the editor's Compare with Clipboard ([`CIDEDiffs::CompareWithClipboard`]).
+A revision's text comes from git ([`CGitRepository::ReadRevisionText`]) and
 is given to the view as text.  Both sides are tiled ([`CTextArea::SetTiledText`]) and highlighted as the editors are
 ([`CIDEDiffs::HighlightDiffSide`]).  The tab follows its sides: an edit in a side's editor is shown a little later
 ([`CDiffView::SetTexts`]), and a revision is read again when its repository's last commit changes.

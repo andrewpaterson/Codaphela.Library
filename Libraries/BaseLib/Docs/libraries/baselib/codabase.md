@@ -10,8 +10,9 @@ The Codabase knows nothing about objects; it stores bytes.  How objects live in 
 to the root, hollows, freeing) is on [Objects](../standardlib/objects.md); this page is about how they get to the
 database and back.
 
-Today only the tests use a database-backed [`CObjects`].  Every application (LogiCim, the HCP65 emulator and tester,
-the IDE, WindowInputTester) calls [`ObjectsInit(void)`] with no data connection and saves in formats of its own.
+Only the tests use a database-backed [`CObjects`].  Every application (LogiCim, HCP65-Sculpt, the HCP65 emulator and
+tester, the IDE, WindowInputTester, CommonLibraries' tools and the HCP65's own programs) calls [`ObjectsInit(void)`]
+with no data connection and saves in formats of its own.
 
 ## What it is for
 
@@ -114,7 +115,8 @@ A program names the schema its stores are of, and its classes' major and minor v
 against the program, in this order: an evolution started and not finished, the schema's name, the build's sizes, the
 major version, then every class the store holds, described as an object of it is now.  What fails is logged once and
 the store refused from then.  A store that holds objects but no schema was written before stores held one, and is
-refused too.  A new store takes the program's name and versions, and a store written to takes its minor version.  Object files hold a schema too, checked the same way before they're read
+refused too.  A new store takes the program's name and versions, and a store written to takes its minor version.
+Object files hold a schema too, checked the same way before they're read
 ([Objects](../standardlib/objects.md#files-hold-their-schema)).
 
 In a stack of layers ([`CLayeredConnection`]) every layer's schema record is at the same index, so the stack's schema
@@ -127,8 +129,8 @@ starts from the level's numbers, so their records agree.
 
 A pointer to a transient object ([Transient objects](../standardlib/objects.md#transient-objects)) is written as NULL:
 such an object is never saved.  Distances to the root are not saved: they describe objects in memory and are worked
-out there.  The holders saved are
-only those in memory when the object was written, so **a stored from list can miss holders** that were never loaded.
+out there.  The holders saved are only those in memory when the object was written, so **a stored from list can miss
+holders** that were never loaded.
 
 ## Reading an object
 
@@ -170,10 +172,10 @@ collected without ever reaching the database, and they are freed as before.
 | [`ObjectsKill`] | Nothing is saved.  [`CObjects::ValidateNoDirty`] logs any object that still needs saving: [`ObjectsFlush`] or [`ObjectsDiscard`] (every object marked clean, changes thrown away) comes first. |
 | Write-through ([`IWT_Yes`]) | [`CObjects::LogicalDirty`] saves each object as soon as it changes. |
 
-A dirty object is saved before it is freed, rather than freeing it discarding its changes with write-through as the
-way to keep them: only garbage (objects nothing in the store can reach) may be dropped unsaved.  This mattered once
-loaded objects stopped taking their distance to the root from the file: before, they leaked until Flush, which saved
-them.  Eviction saves dirty objects that are stored or can find the root before it frees them.
+A dirty object is saved before it is freed.  Freeing it with its changes lost, and leaving write-through to keep
+changes, would drop more than garbage: only garbage (objects nothing in the store can reach) may be dropped unsaved.
+This mattered once loaded objects stopped taking their distance to the root from the file: before, they leaked until
+Flush, which saved them.  Eviction saves dirty objects that are stored or can find the root before it frees them.
 
 Pointer fields and collections mark their object dirty when they change ([`CCollection::MembersChanged`]).
 Unmanaged fields need [`CBaseObject::SetDirty`] by hand.
@@ -359,7 +361,7 @@ One process owns a Codabase; others are meant to reach it by IPC into that proce
 in ordinary memory.  [`CNativeThread`] and [`CConditionVariable`] moved from ThreadLib into BaseLib for this.
 
 The design, step by step, is in [`CodabaseTransactions.txt`].  Every step in it is built; it is kept because
-[`CodabaseLayers.txt`], [`StandardLib/ThreadSafetyPlan.txt`] and CommonLibraries' CLAUDE.md cite it.
+[`CodabaseLayers.txt`], [`StandardLib/ThreadSafetyPlan.txt`] and TestBaseLib's [`TestFileUtil.cpp`] cite it.
 
 ## Tests
 
@@ -381,7 +383,8 @@ Open questions:
   layering the game never writes to the level, so a refused write should only happen on a bug.  No read-only mode
   exists yet.
 - **Whether new objects in a read-only session are an error**, or allowed until one has to be written.
-- **Whether the write-through modes go**, or [`IWT_Yes`] becomes "autocommit per change" (both plans ask).
+- **Whether the write-through modes go**, or [`IWT_Yes`] becomes "autocommit per change" ([`CodabaseTransactions.txt`]
+  and [`CodabaseLayers.txt`] both ask).
 - **How a read-only transaction gets an object view in [`CObjects`]**: the snapshot gives the right bytes, but they must
   be read into a read-only view of the transaction's own, not the shared object graph (wanted for threads with a
   view of their own: level 3 of [`StandardLib/ThreadSafetyPlan.txt`]).

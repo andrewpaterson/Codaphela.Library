@@ -104,7 +104,7 @@ is `0xFFC00000` for a `float`, the one SSE makes, and so is the constant `0.0f /
 (`#!case TestCPP65GeneratorFloat`); constants are folded to the same bits.
 
 `long double` is a `double`, 8 bytes, but a type of its own for overloading and templates.  A
-build can refuse floating point altogether ([Compile Options](options.md)).
+build can refuse floating point altogether ([Compile Options](options.md#no-floating-point)).
 
 ## Pointers and references
 
@@ -412,9 +412,10 @@ binds to a copy ([Classes](classes.md)).
 
 A bit-field wider than its type (`unsigned a : 40;` of a 32 bit `unsigned`, or `unsigned a : 31;`
 on the W65C816, whose `unsigned` is 16 bits) holds its type's bits, and the bits past them are
-padding ([class.bit] p1, `#!case TestCPPExtensionsCSources`, `#!case Diff02WideBitField`).  MSVC refuses one, so where it goes
-is this compiler's own rule: it takes as many whole units of its type as its width needs, at the type's
-member alignment, its value in the first, and what follows starts after the last.  So
+padding ([class.bit] p1, `#!case TestCPPExtensionsCSources`, `#!case Diff02WideBitField`).  MSVC
+refuses one, so where it goes is this compiler's own rule: it takes as many whole units of its type
+as its width needs, at the type's member alignment, its value in the first, and what follows starts
+after the last.  So
 `struct A { short a : 20; short b; };` is 6 bytes, `b` at 4, as g++ has it, but
 `struct D { unsigned short a : 17; unsigned short b : 3; };` is 6 where g++ packs `b` into the
 padding and makes it 4, and `struct C { short a : 40; };` is 6 where g++ aligns it to 4 and makes it
@@ -482,8 +483,8 @@ last, and is aligned as its element: `alignof(S[5])` is `alignof(S)`.  Since a c
 multiple of its member alignment, each element is aligned as the first.  An array has a bound above
 zero: `char d[0]` and a class's last member `char d[]` are refused, as C++14 refuses them
 (`#!case DclMemberArrayZeroBoundRefused`, `#!case ClassMemberFlexibleArrayRefused`).  A `const`
-class type named before the class is defined has the class's size once it is, so an array of it is
-laid out by that size.
+class type written before its class is defined takes the class's size once the class is defined, so
+an array of it is laid out by that size.
 
 | | W65C816 | 65C64 |
 |---|---|---|

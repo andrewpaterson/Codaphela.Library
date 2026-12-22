@@ -2,9 +2,9 @@
 
 The compiler takes C++14 as far as the tables below go.  The preprocessor and tokeniser go
 further, most of the way to C++17; the gaps are in the code generation.  How much C++ works is
-measured by the project's own libraries: BaseLib, StandardLib and SupportLib compile for both
-processors and their test suites run on the emulators, bit for bit against the same tests built
-natively.
+measured by the project's own libraries: BaseLib, StandardLib, SupportLib and WindowLib compile for
+both processors and their test suites run on the emulators, bit for bit against the same tests
+built natively.
 
 The preprocessor defines `__cplusplus` as `201402L`.
 
@@ -102,7 +102,7 @@ W65C816 [`memcpy`], [`malloc`], [`fread`] and the others called with an [`lsize`
 | Overloads | Conversions ranked as the standard ranks them, with its tie-breaks; a function template's instances compete, the more specialised template chosen ([Overloading](reference/overloading.md#the-best-viable-function)). |
 | Templates | Class, function, member, alias and variable templates; explicit and partial specialisation; deduction ([from a call](reference/templates.md#deduction-from-a-call), [from a type](reference/templates.md#deduction-from-a-type)); variadic templates; template template parameters; two-phase lookup; SFINAE ([Templates](reference/templates.md)). |
 | Names | Namespaces (named, unnamed, inline), `using` declarations and directives, argument-dependent lookup, alias declarations ([Declarations](reference/declarations.md#namespaces), [lookup](reference/basic.md#argument-dependent-lookup)). |
-| C++11 and C++14 | `nullptr`, `enum class`, [`static_assert`](reference/declarations.md#static_assert), [`auto`](reference/declarations.md#auto), [`decltype`](reference/declarations.md#decltype) and `decltype(auto)`, trailing return types; [lambdas](reference/expressions.md#lambda-expressions), generic ones too; [`[[deprecated]]`](reference/extensions.md#attributes); [rvalue references](reference/declarators.md#references) and [moves](reference/special.md#copying-and-moving); [`constexpr`](reference/declarations.md#constexpr); [`typeid`](reference/casts-and-memory.md#typeid); [`thread_local`](reference/declarations.md#thread_local), one copy; wide, Unicode and [raw](reference/lexical.md#raw-strings) string literals; [list initialisation](reference/declarators.md#list-initialisation) and [brace elision](reference/declarators.md#brace-elision). |
+| C++11 and C++14 | `nullptr`, `enum class`, [`static_assert`](reference/declarations.md#static_assert), [`auto`](reference/declarations.md#auto), [`decltype`](reference/declarations.md#decltype) and `decltype(auto)`, trailing return types; [lambdas](reference/expressions.md#lambda-expressions), generic ones too; [`[[deprecated]]`](reference/extensions.md#attributes); [rvalue references](reference/declarators.md#references) and [moves](reference/special.md#copying-and-moving); [`constexpr`](reference/declarations.md#constexpr); [`typeid`](reference/casts-and-memory.md#typeid); [`thread_local`](reference/declarations.md#thread_local), a copy for each thread; wide, Unicode and [raw](reference/lexical.md#raw-strings) string literals; [list initialisation](reference/declarators.md#list-initialisation) and [brace elision](reference/declarators.md#brace-elision). |
 | Casts | C style, `static_cast`, `reinterpret_cast`, `const_cast`, functional casts, and `dynamic_cast` of pointers and references ([Casts, typeid, new and delete](reference/casts-and-memory.md)). |
 | Memory | `new`, `new[]`, `delete`, `delete[]` and placement `new`, over Libc65's `operator new`; class and sized `operator delete` ([new](reference/casts-and-memory.md#new), [delete](reference/casts-and-memory.md#delete)). |
 | Constants | Constant expressions, `constexpr` functions run by an interpreter as the program is compiled, floating point constants worked out as the processor would; a value that doesn't fit where it is converted is an error ([Constant Expressions](reference/constants.md)). |
@@ -113,7 +113,7 @@ W65C816 [`memcpy`], [`malloc`], [`fread`] and the others called with an [`lsize`
 |---|---|
 | `__builtin_clz`, `__builtin_ctz`, `__builtin_popcount` | And their `l` and `ll` forms ([counting bits](reference/extensions.md#counting-bits)). |
 | `__builtin_expect`, `__builtin_unreachable`, `__builtin_trap` | The last two stop the processor (`stp`) ([Extensions](reference/extensions.md#__builtin_expect-__builtin_unreachable-and-__builtin_trap)). |
-| `__builtin_memcpy` | A constant count of up to 64 bytes is copied in place ([Extensions](reference/extensions.md#__builtin_memcpy-and-memcpy-copied-in-place)). |
+| `__builtin_memcpy` | A constant count of up to 64 bytes (8 preferring size) is copied in place ([Extensions](reference/extensions.md#__builtin_memcpy-and-memcpy-copied-in-place)). |
 | `__builtin_huge_val`, `__builtin_inf`, `__builtin_nan`, `__builtin_nans` | Floating point constants, and their `f` forms ([Extensions](reference/extensions.md#floating-point-constants)). |
 | `__builtin_bcd_add`, `__builtin_bcd_subtract` | Packed BCD in the W65C816's decimal mode; refused on the 65C64 ([packed BCD](reference/extensions.md#packed-bcd)). |
 | `__builtin_alloca` | Refused: memory that lives as long as a call is [`malloc`]'s ([builtin functions](reference/extensions.md#builtin-functions)). |
@@ -143,7 +143,7 @@ refused as not supported, naming the place in the compiler that stopped it
 
 | Not supported | Notes |
 |---|---|
-| Exceptions without the build switch | `try`, `catch` and `throw` are errors without `Exceptions="true"` ([Exceptions](#exceptions)). |
+| Exceptions without the build switch | `try`, `catch` and `throw` are errors without the `Exceptions` setting `true` ([Exceptions](#exceptions)). |
 | `(decltype(o.f())::name) + 1` | Read as a cast when `decltype`'s operand is a member call ([qualified names](reference/expressions.md#qualified-names)). |
 | A union's inactive member in a constant | Refused only where the bytes read were never written ([unions](reference/constants.md#unions-lifetimes-and-changes)). |
 | Some templates | Explicit instantiation of a variable template or a static data member, a parameter after a pack, a parameter's type naming an earlier parameter ([Templates](reference/templates.md#not-supported)).  A partial specialisation of a member class template of a class template is ignored ([where the compiler differs](reference/templates.md#where-the-compiler-differs)). |
@@ -162,9 +162,9 @@ first unit that needs it) is on [Diagnostics](reference/diagnostics.md#where-a-p
 
 ## Exceptions
 
-`throw`, `try` and `catch` are compiled for a program built with `Exceptions="true"` (or
-`-exceptions`; see [Building](building.md)).  The option is off by default: without it they are
-errors, and not a byte of any program pays for them
+`throw`, `try` and `catch` are compiled for a program whose project's `HCP65Compile` has
+`Exceptions` `true` (or built with `hcp65build -exceptions`; see [Building](building.md)).  The
+option is off by default: without it they are errors, and not a byte of any program pays for them
 ([built without exceptions](reference/exceptions.md#built-without-exceptions)).  With it, all of
 C++14's exceptions are there but a handler of an array or a function
 ([Exception Handling](reference/exceptions.md)).

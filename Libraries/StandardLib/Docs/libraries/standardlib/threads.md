@@ -12,7 +12,8 @@ code and tests cite by section and step: the full audit of every way in, and eac
 The object system promises:
 
 1. Its own bookkeeping (froms, stack pointers, distances, flags, the memory index, weak froms, the allocator) is
-   never corrupted, whatever threads do with pointers, collections, the allocators ([`OPMalloc`] and the rest) and [`CObjects::Get`].
+   never corrupted, whatever threads do with pointers, collections, the allocators ([`OPMalloc`] and the rest) and
+   [`CObjects::Get`].
 2. An object is never freed while any thread holds a [`Ptr`] to it, or while it is reachable from the root.
 3. Freeing stays exact and immediate: when the last holder lets go, the object is freed then, or, if another thread
    let go, queued for the home thread (below).
@@ -40,8 +41,9 @@ A flush takes each object's fields lock before the object system's lock, the ord
 saves that stay inside the object system's lock take the fields lock after it:
 
 - the save as an object is freed (no other thread holds the object, so none holds its lock);
-- an eviction: [`CObjects::UnloadAll`], refused while another thread holds any [`Ptr`], or a held stored object
-  killed and replaced by a hollow ([`CBaseObject::Kill`]), refused while another thread holds a [`Ptr`] to it;
+- unloading everything ([`CObjects::UnloadAll`]), refused while another thread holds any [`Ptr`];
+- a held stored object killed and replaced by a hollow ([`CBaseObject::Kill`]), refused while another thread holds a
+  [`Ptr`] to it;
 - write-through.
 
 What a thread holding an object's fields lock must not do is wait for another thread that saves that object from
@@ -235,8 +237,8 @@ thread may have read the hollow's address in `operator->` and not yet called int
   [`CPointer::UnsafePointTo`], a collection's elements, and an index object's values through
   [`IndexTreeCopyData`], 2026-12-08); a pointer's load is an acquire.  On x86-64 these are the
   instructions used before.  Dereference no longer writes back what a load answered.
-- Unloading everything ([`CObjects::UnloadAll`]) is refused while another thread holds any stack pointer: in practice it is
-  done between jobs.  The Kill of a held stored object is refused while another thread holds a stack pointer to it
+- Unloading everything ([`CObjects::UnloadAll`]) is refused while another thread holds any stack pointer: in practice
+  it is done between jobs.  The Kill of a held stored object is refused while another thread holds a stack pointer to it
   or one of its embedded objects ([`CObjects::ValidateNoOtherThreadHolds`]).
 
 Sets and maps used to keep their members in address order, and a fat hollow was allocated at the object's size so a
@@ -385,8 +387,8 @@ the threads at all: the plain data pattern.  Output is byte for byte the same wi
 13-board import went from 12.2 s to about 6 s.  A [`CProgressDialog`] shows progress and cancels (a stop flag, as
 [`CMeshBake::SetStop`]), stopping in 0.2 to 1.0 s.  Clicked on a display (Xephyr, 2026-12-08, Release x64, the
 import 1.4 s there): the dialog went in 0.06 s and the layout threads were quiet within 0.2 s of the click, at three
-points in the import, the project left as it was and LogiCim closing cleanly after.  It proved that the first question is whether the threads need
-objects at all.
+points in the import, the project left as it was and LogiCim closing cleanly after.  It proved that the first
+question is whether the threads need objects at all.
 
 ## Measurements
 
@@ -432,13 +434,14 @@ those were judged by callgrind instruction counts: the guards add 23 instruction
   shares stored objects among threads.  Added by the first program that does (step 33).
 - A tree loaded by its name alone while its holders are hollows isn't attached and goes again when the pointer to it
   does: the open item on objects loaded by name, not a threads one ([Objects](objects.md)).
-- [`CThreadMallocator`] empties a thread's arena as the thread ends (2026-12-09, [`CThreadMallocatorArena::Empty`],
+- While threads run, [`CThreadMallocator`] holds more than glibc when demand falls (their front lists and kept
+  chunks).  Only when a thread ends is its arena emptied (2026-12-09, [`CThreadMallocatorArena::Empty`],
   [`CThreadMallocator::EmptyIdleArenas`]): with every thread ended, 42 to 48 MB resident after 12 threads where it was
   257 (glibc 35).  The cost is a thread that starts after one ended: it maps and touches fresh chunks, so the speed
   patterns that start threads for each measurement are up to 2.6 times slower (one thread's blocks freed by another,
   88 ns to 34); threads that live (a pool) don't pay it.  A program that starts and ends threads often chooses with
   [`CThreadMallocator::SetThreadEnded`]: keeping each arena's empty chunk (108 MB, 52 ns) or leaving the arena as it
-  is.  While threads run it still holds more than glibc when demand falls (their front lists and kept chunks).
+  is.
 - Threads inside one board's layout in LogiCim's KiCad import.
 - MSVC's stack Ptr copy and drop on one thread is 41.6 ns to g++'s 34 on the same machine (2026-12-07): what is
   left is mostly the copy's side of [`CFreeList`], its Add.  A reciprocal multiply in place of its divide looked

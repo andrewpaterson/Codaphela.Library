@@ -25,8 +25,8 @@ The compiler takes every statement of C++14: labelled, expression, compound, sel
 
 An attribute before a statement is taken and does nothing: `[[fallthrough]];` between two cases
 and `[[likely]] if (...)` compile to the statements without them `#!case TestCPP816Statements`
-([Extensions](extensions.md#attributes)).  That test also checks some layouts with `alignas`,
-which [Data Layout](data.md) states.
+([Extensions](extensions.md#attributes)).  The same test also checks some layouts with `alignas`,
+which [Data Layout](data.md) gives.
 
 ## Labelled statements
 
@@ -388,8 +388,7 @@ StaticLocalInitialisedOnce StaticLocalNotReached StaticLocalObject -->
 
 A local declared `static` is one object for every call of the function, and lives until the
 program ends ([stmt.dcl] p4).  A `thread_local` one is one object for every call in its thread,
-and lives until its thread ends.
-It is zero before anything else happens to it.
+and lives until its thread ends.  Either is zero before anything else happens to it.
 
 A static local of a scalar type whose initialiser is a constant is initialised before its block is
 first entered.  Any other is initialised the first time control passes its declaration, and only
@@ -463,8 +462,8 @@ open or undefined:
 |---|---|
 | A function returning a value whose end is reached ([stmt.return] p2, undefined) | It returns 0 or a null pointer, or makes no object; no warning. |
 | Early initialisation of static locals ([stmt.dcl] p4, allowed) | Not done: only those with a constant initialiser and a scalar type are in initialised data. |
-| A static local's declaration reached again while it is initialised ([stmt.dcl] p4, undefined) | The program stops at `#!text R_RecursiveInit` ([Objects at Run Time](objects.md#static-local-guards)). |
-| Two threads initialising a static local at once ([stmt.dcl] p4: the second waits) | Neither processor runs threads; nothing waits. |
+| A static local's declaration reached again while it is initialised ([stmt.dcl] p4, undefined) | The program stops at `#!text R_RecursiveInit`, or in `#!text R_GuardAcquire` for a W65C816 static local that threads share ([Objects at Run Time](objects.md#static-local-guards)). |
+| Two threads initialising a static local at once ([stmt.dcl] p4: the second waits) | On the W65C816 the second thread sleeps until the first has made the object; a 65C64 program has one thread. |
 | How a `switch` is compiled | A chain of tests in the order the cases are written ([above](#how-a-switch-is-compiled)). |
 
 ## Where the compiler differs

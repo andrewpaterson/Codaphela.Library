@@ -92,11 +92,11 @@ in 16 bits on the W65C816:
 | `unsigned short` 65535 | `a + 1` | 0 | 65536 |
 | `unsigned short` 1 | `~a < 0` | false | true |
 
-(the first four tried on both processors; the last two are in `#!case AdditiveArithmetic` and
-`#!case UnaryComplement`).  A signed result that its type can't hold is undefined in C++14
-([expr] p4); the compiler gives the low bits, two's complement, as the first two rows show, and an
-`unsigned short` multiplied on the 65C64 is such a case, as it is done in `int`.  A multiply or a
-left shift done narrower than the type its result is stored in is warned of
+The first four rows were tried on both processors; the last two are in
+`#!case AdditiveArithmetic` and `#!case UnaryComplement`.  A signed result that its type can't
+hold is undefined in C++14 ([expr] p4); the compiler gives the low bits, two's complement, as the
+first two rows show, and an `unsigned short` multiplied on the 65C64 is such a case, as it is done
+in `int`.  A multiply or a left shift done narrower than the type its result is stored in is warned of
 ([Diagnostics](diagnostics.md#widened-arithmetic-and-shifts)).
 
 Floating point operands are done by Libc65's soft float on both processors ([Runtime
@@ -113,9 +113,10 @@ When an operand of an operator on this page is an object of a class, or of an en
 operator may be an operator function's call ([over.match.oper] p2): which one is chosen, and how, is
 on the [Overloading](overloading.md) page.  The compiler looks for one as
 [`CCPPBinder::BindOperator`] does: a member operator function of the left operand's class, and an
-operator function that is no class's member, the better of the two if both fit.  An enumeration's
-value is looked at only when an operator function of the operator's name that is no class's member
-is declared; otherwise it is always the built-in operator on the enumeration's promoted value.
+operator function that is no class's member, the better of the two if both fit.  For an operand of
+an enumeration, an operator function is looked for only when one of the operator's name that is no
+class's member is declared; otherwise the built-in operator is used, on the enumeration's promoted
+value.
 
 When no operator function fits, the built-in operator is used on what the object converts to
 ([over.built]): its conversion function must give a type the operator takes
@@ -149,7 +150,8 @@ operator function fits.  [`CCPPBinder::WarnBuiltinAmbiguity`] warns where that d
   its own: `v * 2` where `v` converts to `int` and to a class `W` that has
   `int operator*(W, double)`.
 
-Only the binary arithmetic, bitwise, shift and comparison operators are looked at, on numbers
+The warning looks only at the binary arithmetic, bitwise, shift and comparison operators, and
+compares the function with the built-in operator on the numbers the operands are or convert to
 ([`CCPPOverloads::CompareWithBuiltin`]).
 
 `&&` and `||` never call an operator function.  An object whose class or namespace declares an
@@ -429,8 +431,8 @@ than `*`, so `2 * s.*pa - s.*pb` multiplies the member.  A pointer to a member o
 on the derived class reaches the member in that base, not at the derived object's start
 `#!case MemberPointerSecondBase`.  `#!case MemberPointerData` is the plain data case, and
 `#!case TestCPP65GeneratorMemberPointers` a member function pointer cast to one of another class and
-called through a cast object pointer, as BaseLib's file writers do; a pointer to a data member is 4
-bytes there.  How the pointers are laid out and called is on [Data
+called through a cast object pointer, as BaseLib's file writers do, and checks that a pointer to a
+data member is 4 bytes.  How the pointers are laid out and called is on [Data
 Layout](data.md#pointers-to-members) and [Objects at Run
 Time](objects.md#calling-a-pointer-to-a-member-function).
 

@@ -202,9 +202,9 @@ bytes, so that [`std::bad_alloc`] can still be thrown; with neither, it calls [`
 
 The header (Libc65's `SException`) is Libc65's own, not part of the ABI: compiled code never
 reads it, and assembly reaches an exception only through the routines below.  Its size and
-fields may change with Libc65.  Today it is 26 bytes on the W65C816 and 32 on the 65C64, so the
-object is that far from the start of the block, and a debugger can read it at the object's
-address less 26 or 32:
+fields may change with Libc65.  Laid out by the rules of [Data Layout](data.md#alignment), it is
+28 bytes on the W65C816 and 32 on the 65C64, so the object is that far from the start of the
+block, and a debugger can read it at the object's address less 28 or 32:
 
 | Field | W65C816 offset | 65C64 offset | What it is |
 |---|---|---|---|
@@ -217,10 +217,11 @@ address less 26 or 32:
 | `uiHeld` | 22 (2 bytes) | 24 (4 bytes) | How many [`std::exception_ptr`]s hold it. |
 | `bInFlight` | 24 | 28 | 1 while it is in flight. |
 | `bPooled` | 25 | 29 | 1 if its memory is one of the four blocks. |
+| `bDestroyed` | 26 | 30 | 1 once it has been destroyed, so that two threads finding it finished destroy it once. |
 
-The runtime keeps two stacks of exceptions, both for the whole program: those in flight (thrown
-and not yet caught), the newest first, and those being handled (caught, with a handler not yet
-left), the newest first.  [`__Throw`] puts an exception on the first; a handler's [`__BeginCatch`]
+The runtime keeps two stacks of exceptions, each thread its own in a program with threads: those
+in flight (thrown and not yet caught), the newest first, and those being handled (caught, with a
+handler not yet left), the newest first.  [`__Throw`] puts an exception on the first; a handler's [`__BeginCatch`]
 moves the newest in flight to the second; [`__EndCatch`], when the handler is left, takes it off.
 An exception thrown and caught while another is being handled is pushed above it and taken off
 first, and the same exception can be in both, when a handler rethrows it
@@ -598,8 +599,9 @@ assembly:
   `#!case TestCPP65IRTestedAssemblies`).  Such a routine must never return with an exception in
   flight: its caller doesn't look.  Libc65's, BaseLib's and the kernal's assembly are declared so.
 - **Assembly reached through a pointer** (a callback, an entry of a vtable written by hand) is
-  always tested.  It returns with the carry clear (a `clc` before its `ret` or `rtl`), or with
-  it set to pass on an exception that a call it made left.
+  always tested.  It returns with the carry clear (`add S, 0` before its `ret` on the 65C64, which
+  has no `clc`; a `clc` before its `rtl` on the W65C816), or with it set to pass on an exception
+  that a call it made left.
 - **Assembly that calls C++ that may throw** tests the carry straight after the call, before an
   instruction that changes it (on the 65C64, before removing the arguments).  Set, an exception
   is in flight, and the assembly undoes what it made and then either passes it on (returns with
@@ -612,8 +614,10 @@ assembly:
 - **Interrupt handlers and kernal calls**: nothing catches an exception there.  Assembly that
   calls C++ from an interrupt must call only `noexcept` functions, or end any exception itself.
 
-An exception is the program's, not a thread's: the runtime's state is one set of lists and
-handlers, Libc65's static `gsExceptions` in `exception.cpp`.
+The runtime's state is in Libc65's `exception.cpp`.  Its stacks of exceptions are
+`gsExceptions`, which in a program with threads ([Libc65](../libc65.md#threads)) is each thread's
+own, so an exception belongs to the thread that threw it.  The terminate and unexpected
+handlers and the four blocks are the whole program's, shared under a lock.
 
 ## Following an exception in the debugger
 

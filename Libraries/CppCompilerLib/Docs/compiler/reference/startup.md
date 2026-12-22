@@ -78,7 +78,8 @@ Each start-up then:
 
 1. calls each entry of the init table, first to last: the routines that make globals whose
    initialisation runs code ([Initialising globals](#initialising-globals));
-2. calls `main`, with nothing in its arguments ([main](#main));
+2. calls `main`: `UserStart` with the command line's `argc` and `argv`, the compiler's start-ups with
+   nothing in its arguments ([Its arguments](#its-arguments));
 3. in a program built with exceptions, calls [`std::terminate`] if an exception left `main`;
 4. runs the exit lists: Libc65's `__RunAtExit` when Libc65's `stdlib.cpp` is linked, else the
    compiler's `R_RunExitLists` if any unit wrote it ([Ending the program](#ending-the-program));
@@ -89,8 +90,9 @@ Each start-up then:
 
 It also defines [`_Exit`] and the heads of the two exit lists, `__ExitList` and
 `__ThreadExitList`, as data that starts as 0 (`data.ExitLists`; on the W65C816 the thread's head is
-in `tdata`, and the start-up defines the word `__ThreadDelta` as 0: see
-[each thread's own](#each-threads-own)).  `__RunAtExit`, `R_RunExitLists`,
+in `tdata`).  The W65C816's start-ups also define the word `__ThreadDelta`: the compiler's as a word
+of 0 in its data, `UserStart` as the address `$F000` the kernal writes it at
+([each thread's own](#each-threads-own)).  `__RunAtExit`, `R_RunExitLists`,
 [`std::terminate`] and the console's flush are weak references: a program that has none of them
 links none of them, and the start-up skips the step.
 
@@ -119,9 +121,9 @@ doesn't.  In `#!case BasicStaticBeforeDynamicInitialisation`, `int a = ReadB();`
 A `thread_local` variable is made at start-up as a global is, in the same order, for the program's
 first thread.  Its destructor is on a list of its own (see
 [the order of destruction](#the-order-of-destruction)).  On the 65C64 there is one thread; on the
-W65C816 a program the kernal runs can have more, each with its own copy (below).  A static local isn't made at start-up:
-it is made the first time control passes its declaration ([stmt.dcl] p4), with a guard byte of its
-own that [Objects at Run Time](objects.md) describes.
+W65C816 a program the kernal runs can have more, each with its own copy (below).  A static local
+isn't made at start-up: it is made the first time control passes its declaration ([stmt.dcl] p4),
+with a guard byte of its own that [Objects at Run Time](objects.md) describes.
 
 ### The routines and the tables
 
@@ -253,8 +255,9 @@ threads ([Memory Map](../../hcp65/memory-map.md#a-processs-bank-0)).  A thread's
 its own `__ThreadExitList` (it is in the block), which HCP65/User's [`KernalEndThread`] runs, last made
 first, as the thread ends.
 
-Not complete: A `thread_local` reference bound to a temporary (`thread_local const T& r = T(6);`) is refused on the W65C816, with "A thread_local reference bound to a temporary is
-not supported by the compiler yet" ([`CCPPGlobals::TemporaryType`]).  C++ allows it
+One case isn't supported yet.  A `thread_local` reference bound to a temporary
+(`thread_local const T& r = T(6);`) is refused on the W65C816, with "A thread_local reference bound
+to a temporary is not supported by the compiler yet" ([`CCPPGlobals::TemporaryType`]).  C++ allows it
 ([class.temporary] p6), but the temporary would have to be each thread's own, made by a `tinit`
 routine, and the reference set by another to the running thread's copy, and the compiler has no
 routine for an address in the block.  A reference bound to an object (`thread_local int& r = gi;`)
@@ -402,8 +405,9 @@ int main(void) { _Exit(37); return 1; }		// ends with 37
 It has two labels, as a function with C linkage may ([Calling Conventions](calling.md)):
 `__Exit.a`, which compiled code calls with the status in A, and `__Exit`, which takes it from the
 stack, for a call through a pointer `#!case TestCPP816Exit`.  Both stop at once: on the 65C64 and
-the bare W65C816 with `stp`, and under the kernal by its exit call.  The label `__ExitEnd` follows
-its code, so a debugger or test can tell that a program stopped in [`_Exit`].  There is no POSIX
+the bare W65C816 with `stp`, and under the kernal by its exit call.  In the compiler's start-ups the
+label `__ExitEnd` follows its code, so a debugger or test can tell that a program stopped in
+[`_Exit`]; `UserStart` has no such label.  There is no POSIX
 `_exit`.
 
 ### abort

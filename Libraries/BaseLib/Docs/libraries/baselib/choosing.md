@@ -122,7 +122,7 @@ row, and its place above, when it is written.
 | [`CIndexAccess`] | Part | a wrapper that reads and writes an index by typed calls |
 | [`CIndexBlock`] | Prefixes only | the trie with values of any size |
 | [`CIndexMapAccess`] | Part | a wrapper that reads and writes an index by typed calls |
-| [`CIndexMapIterator`] | Part | a wrapper that reads and writes an index by typed calls |
+| [`CIndexMapIterator`] | Part | the [`CMapIterator`] a [`CIndexMapAccess`] makes: walks its index |
 | [`CIndexPrimitiveBlock`] | Prefixes only | the trie typed; else a hash map |
 | [`CIndexPrimitiveTemplate`] | Prefixes only | the trie typed; else a hash map |
 | [`CIndexPtr`] | Prefixes only | the trie typed; else a hash map |
@@ -186,12 +186,12 @@ row, and its place above, when it is written.
 | [`CIndexedMap`] | Storage | the indexed data files: the Codabase's storage |
 | [`CLinkedList`] | Part | the links under the linked lists |
 | [`CLinkedListBlock`] | Use | a linked list of elements whose size is given when it is made |
-| [`CLinkedListBlockAligned`] | Unused | only its tests use it |
+| [`CLinkedListBlockAligned`] | Part | the list of large allocations inside [`CGeneralMemory`] and [`CDataMemory`] |
 | [`CLinkedListTemplate`] | Use | a linked list: elements added and removed in the middle while pointers to the others are held |
 | [`CListBlock`] | Use | elements that stay where they are, found by index; untyped |
-| [`CListCharsMinimal`] | Unused | only its tests use it |
+| [`CListCharsMinimal`] | Unused | only [`CIndexTreeFile::GetNodesStringKeys`] makes one, and only tests call that |
 | [`CListTemplate`] | Use | [`CListBlock`] typed |
-| [`CListTemplateMinimal`] | Unused | only [`CListCharsMinimal`] uses it |
+| [`CListTemplateMinimal`] | Unused | only [`CListCharsMinimal`] and [`CIndexTreeFile::GetNodesKeys`] use it, and only tests call that |
 | [`CListVariable`] | Use | elements of different sizes, in order |
 | [`CMapAccess`] | Part | a wrapper that reads and writes a map by typed calls (PutIntInt and the rest) |
 | [`CMapBlock`] | Part | the sorted map under the CMap classes |
@@ -199,11 +199,11 @@ row, and its place above, when it is written.
 | [`CMapIntInt`] | Ordered only | a map walked in its keys' order; else [`CHashMapIntTemplate`], [`CHashMapLongTemplate`] or [`CHashMapPrimitiveTemplate`] |
 | [`CMapIntString`] | Ordered only | a map walked in its keys' order; else [`CHashMapIntTemplate`], [`CHashMapLongTemplate`] or [`CHashMapPrimitiveTemplate`] |
 | [`CMapIntTemplate`] | Ordered only | a map walked in its keys' order; else [`CHashMapIntTemplate`], [`CHashMapLongTemplate`] or [`CHashMapPrimitiveTemplate`] |
-| [`CMapIterator`] | Part | a wrapper that reads and writes a map by typed calls (PutIntInt and the rest) |
+| [`CMapIterator`] | Part | what [`CMapAccess::CreateIterator`] makes: [`CMapIterator::Iterate`] hands back each value in turn |
 | [`CMapLongLong`] | Ordered only | a map walked in its keys' order; else [`CHashMapIntTemplate`], [`CHashMapLongTemplate`] or [`CHashMapPrimitiveTemplate`] |
 | [`CMapLongTemplate`] | Ordered only | a map walked in its keys' order; else [`CHashMapIntTemplate`], [`CHashMapLongTemplate`] or [`CHashMapPrimitiveTemplate`] |
 | [`CMapMapAccess`] | Part | a wrapper that reads and writes a map by typed calls (PutIntInt and the rest) |
-| [`CMapMapIterator`] | Part | a wrapper that reads and writes a map by typed calls (PutIntInt and the rest) |
+| [`CMapMapIterator`] | Part | the [`CMapIterator`] a [`CMapMapAccess`] makes: walks its map |
 | [`CMapPrimitiveTemplate`] | Ordered only | a map walked in its keys' order; else [`CHashMapIntTemplate`], [`CHashMapLongTemplate`] or [`CHashMapPrimitiveTemplate`] |
 | [`CMapPtrPtr`] | Ordered only | a map walked in its keys' order; else [`CHashMapIntTemplate`], [`CHashMapLongTemplate`] or [`CHashMapPrimitiveTemplate`] |
 | [`CMapStringBlock`] | Part | the sorted map with text keys |

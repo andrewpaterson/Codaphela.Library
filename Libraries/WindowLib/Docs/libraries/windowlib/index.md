@@ -4,9 +4,10 @@ WindowLib is the project's windowing toolkit: windows; a tree of components laid
 style of IntelliJ IDEA's new UI; input, focus and commands; popups and menus; Visual Studio style docking; dialogs;
 and a sound mixer.  The HCP65 IDE, LogiCim, the HCP65 emulator and HCP65-Sculpt are built on it.
 
-WindowLib draws every pixel itself, in software, into images it owns.  The host's window system is only asked for a
-window to present those pixels in, its input, a clipboard and a cursor, through a small set of native classes that a
-backend library implements for each platform.  So a window looks the same on every platform, and a test can run a
+WindowLib draws every pixel itself, into images it owns, never with the platform's drawing: in software, or on the
+graphics device with Vulkan.  The host's window system is only asked for a window to present those pixels in, its
+input, a clipboard and a cursor, through a small set of native classes that a backend library implements for each
+platform.  So a window looks the same on every platform, and a test can run a
 window off screen and compare its frames pixel for pixel.
 
 ## Pages
@@ -21,7 +22,7 @@ window off screen and compare its frames pixel for pixel.
 | [The Rich View](rich-view.md) | a formatted page, read only, as the Markdown preview shows it |
 | [Drawing and Speed](drawing.md) | canvases, painting, partial redraw |
 | [Input, Focus, Keys and the Clipboard](input.md) | the window's input, focus, commands and their keys, the keymap file, and the clipboard and its history |
-| [Backends](backends.md) | Windows, X11 and the off-screen reference |
+| [Backends](backends.md) | Windows, X11, the off-screen reference, Vulkan and sound |
 
 ## The window
 
@@ -37,7 +38,7 @@ A [`CWindow`] is the root of a tree of components.  It holds:
 [`CWindow::Show`] runs the loop: each pass executes the native window's events, gives the input to the components,
 lays the window out and paints it if anything changed, then ticks it.  Between passes the window sleeps until there
 are events or something is due, unless it is continuous ([`CWindow::SetContinuous`]), as a game or an emulator is.
-A dialog is a window shown with [`CWindow::ShowModal`] over its owner.
+A dialog ([`CDialog`]) holds a window of its own, shown with [`CWindow::ShowModal`] over its owner.
 
 ## Components and containers
 
@@ -108,6 +109,9 @@ canvas and a [`CNativeClipboard`].  There are three backends:
 | [`CWinGDIWindowFactory`] | WinGdiLib | Windows, with GDI and raw input. |
 | X11 ([`X11Lib/X11WindowFactory.h`]) | X11Lib | Linux. |
 | [`CWinRefWindowFactory`] | WinRefLib | Windows drawn off screen on a reference screen of its own, ticked and painted continuously, each frame optionally saved as an image: what the tests use. |
+
+VulkanWindowLib puts each of the three on canvases drawn with Vulkan; the programs' windows use it unless given
+`-gdi`.
 
 Sound works the same way: a window given a [`CNativeSoundFactory`] has a [`CSoundMixer`] mixing on its own thread,
 played by [`CWinWaveoutSoundFactory`] on Windows or PulseAudio ([`PulseAudioLib/PulseAudioSoundFactory.h`]) on

@@ -129,7 +129,7 @@ the other headers it lacks are not provided.
 | A diagnostic message | `[defns.diagnostic]` | A line, `File (line, column): message [token]` ([diagnostics](diagnostics.md#the-form-of-a-message)) |
 | Whether equal string literals are one object | `[lex.string]` | One in a unit, two in two units ([assembly output](output.md#string-literals)) |
 | Dynamic initialisation of static objects before `main` | `[basic.start.init]` | All of it is done before `main` ([basic concepts](basic.md#start-and-termination)) |
-| Dynamic initialisation of `thread_local` objects before their first use | `[basic.start.init]` | Done before `main`, with the globals ([declarations](declarations.md#thread_local)) |
+| Dynamic initialisation of `thread_local` objects before their first use | `[basic.start.init]` | The first thread's are done before `main`, with the globals; another thread's as it starts ([declarations](declarations.md#thread_local)) |
 | `basic_filebuf::setbuf` with arguments that aren't zero | `[filebuf.virtuals]` | Not provided: Libc65 has no `<fstream>` |
 | `basic_filebuf::sync` when there is a get area | `[filebuf.virtuals]` | Not provided: Libc65 has no `<fstream>` |
 | `basic_stringbuf::setbuf` with arguments that aren't zero | `[stringbuf.virtuals]` | Not provided: Libc65 has no `<sstream>` |
@@ -157,9 +157,9 @@ the other headers it lacks are not provided.
 | What an attribute declaration means | `[dcl.dcl]` | Nothing: it is ignored ([declarations](declarations.md#left-to-the-implementation)) |
 | Whether a character literal in `#if` may be negative | `[cpp.cond]` | It may: `'\xFF'` is -1 ([lexical conventions](lexical.md#what-if-works-out)) |
 | The nesting limit of `#include` | `[cpp.include]` | 200 ([lexical conventions](lexical.md#implementation-limits)) |
-| Threads in a freestanding program | `[intro.multithread]` | One: neither processor runs threads ([atomics](library.md#atomics-atomic)) |
+| Threads in a freestanding program | `[intro.multithread]` | Several in a W65C816 program with the HCP65 kernal's threads; one otherwise ([atomics](library.md#atomics-atomic)) |
 | Character literals' values in `#if` | `[cpp.cond]` | Their values in code ([lexical conventions](lexical.md#what-if-works-out)) |
-| `main`'s parameters | `[basic.start.main]` | C++14's two forms; no start-up gives arguments ([start-up and exit](startup.md#its-arguments)) |
+| `main`'s parameters | `[basic.start.main]` | C++14's two forms; a program the HCP65 kernal runs gets its command line, and the compiler's own start-ups give no arguments ([start-up and exit](startup.md#its-arguments)) |
 | A class object passed through `...` | `[expr.call]` | Refused, whatever its class ([expressions](expressions.md#variadic-calls)) |
 | The physical source file characters | `[lex.phases]` | UTF-8 ([lexical conventions](lexical.md#the-source-file)) |
 | `native_handle_type` and `native_handle` | `[thread.req.native]` | Not provided: Libc65 has no `<thread>` |
@@ -227,4 +227,4 @@ the other headers it lacks are not provided.
 | Unwinding when a `noexcept` is broken | `[except.terminate]` | The functions the exception left, not the `noexcept` one ([exception handling](exceptions.md#left-to-the-implementation)) |
 | Whether `time_get::do_get_year` takes two-digit years | `[locale.time.get.virtuals]` | Not provided: Libc65 has no `<locale>` |
 | Rounding between [`time_t`] and `time_point` | `[time.clock.system]` | Not provided: Libc65 has no `<chrono>` |
-| Which library functions may be reentered | `[reentrancy]` | Those [Libc65](../libc65.md#reentrancy) lists: none that keeps memory of its own (the heap, [`rand`], files, [`gmtime`]), and on the W65C816 not [`memcpy`], [`memmove`] or [`memset`] |
+| Which library functions may be reentered | `[reentrancy]` | Those [Libc65](../libc65.md#reentrancy) lists: none that keeps memory of its own (the heap, [`rand`], files, [`gmtime`]) |

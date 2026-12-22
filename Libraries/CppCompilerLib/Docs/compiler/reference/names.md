@@ -359,7 +359,8 @@ operators and friends in them (`#!case TestCPP816Namespaces`).
 
 A namespace without a name is the unit's own ([namespace.unnamed] p1).  The label of what it
 declares is `_Unnamed`, the namespace's number in the unit, and `__` in front of its name.  Its
-labels are local to the unit's object, so another unit's are different things.
+labels are local to the unit's object, so another unit's are different things; a class's vtable
+and type info are the exception ([What keeps labels apart](#what-keeps-labels-apart)).
 
 The unit's unnamed namespace is one namespace however many times it is opened, so it is
 `_Unnamed0`.  `namespace { int x = 2; int F(int); }` is `__Unnamed0__x` and `__Unnamed0__F__Fi`,
@@ -615,8 +616,9 @@ is `Make`, its argument `NGear::CGear` and its parameters.  Where the writer wri
 same, the reader takes parameters over a name: `_CFoo__Fi` is a function `CFoo(int)`, not a member
 `Fi` of `CFoo`, which has the same label, and `_CBox__T_i__Fill` is a function template's
 `CBox<int>(int, long, long)`, not `CBox<int>::Fill`.  Only a last part that is `F` and type codes
-alone is read so; a caller that knows the name it looks for reads the label as ending at it.  Every label a unit the compiler's tests compile defines
-is read back and written again from its parts, which must give the label (`#!case TestCPPNamesRead`).
+alone is read so; a caller that knows the name it looks for reads the label as ending at it.  Every
+label defined by the units the compiler's tests compile is read back and written again from its
+parts, which must give the label (`#!case TestCPPNamesRead`).
 
 ## What keeps labels apart
 

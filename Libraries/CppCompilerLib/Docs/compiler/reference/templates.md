@@ -79,8 +79,8 @@ A non-type parameter that isn't a reference is a prvalue: assigning to it is ref
 object it is bound to, and assigning through it changes that object
 `#!case PointerTemplateArgument`.
 
-A template parameter's name is declared again in its scope only as an error: a member named as
-the template's parameter is refused ([temp.local] p6).
+A template parameter's name can't be declared again in its template: a member named as one of
+the template's parameters is refused ([temp.local] p6).
 
 ### Template template parameters
 
@@ -223,9 +223,9 @@ its largest; each value is an instance of its own, with functions of its own
 `#!case TempValueArgumentExtremes`.  A value is written into the instance's label in decimal
 ([Names](names.md#templates)).
 
-The compiler gives a function argument written as `F` and as `&F` two different instances, and
-gives functions of one name in two namespaces one instance: see
-[Where the compiler differs](#where-the-compiler-differs).
+A function given for a pointer parameter is one argument whether it is written `F` or `&F`, so
+`K<Fn>` and `K<&Fn>` are one type; functions of one name in two namespaces or a class are
+different arguments ([Names](names.md#templates)).
 
 ### Template template arguments
 
@@ -276,7 +276,7 @@ variables, each initialised by the template's definition `#!case TemplateStaticM
 A member enumeration is declared and defined in the class.  C++14 lets one declared in the class be
 defined outside it ([temp.mem.enum] p1), but the compiler takes only an enumeration whose
 enumerators are given in the class, `enum E : int { Eight = 8 };` `#!case TempClassMembersOutside`;
-one declared in the class and defined outside is refused (tried).
+one declared in the class and defined outside it is refused (tried).
 
 An instance's members are named through it as a class's are, and depend on its arguments:
 `ST<3>::Bits` is 3, a typedef `ST<short>::T` is `short`, and both work in casts, declarations,
@@ -491,6 +491,11 @@ type](#deduction-from-a-type)):
 | `M C::*`, `R (C::*)(A...)`, `... const` | pointers to members, to member functions, to `const` ones | `#!case TempSpecialisationFunctionTypes` |
 | `Box<T>`, `SBox<T>` | an instance of a class template | `#!case TestCPP65GeneratorSpecialisation` |
 | `I, 0` | a value | `#!case TempPartialSpecialisations` |
+
+A pattern that is an instance of a template template parameter, `S<C<A...>>` or `S<C<A>>`, never
+matches: an instance of it is made from the primary template
+([Where the compiler differs](#where-the-compiler-differs)).  One that names the template,
+`template<class A> struct S<W<A>>`, matches.
 
 `const T` matches only a `const` type: `const int*` is a pointer that isn't itself `const`, so
 matches `T*` and not `const T`, and `int* const` matches `T* const` and not `T*`
@@ -1183,8 +1188,22 @@ It refuses these, which C++14 takes:
   substitution failure ([SFINAE](#sfinae)).
 - A partial specialisation of a member variable template in its class, as g++ refuses it
   ([Variable templates](#variable-templates)).
+- A class template's member enumeration declared in the class and defined outside it
+  ([temp.mem.enum] p1, [Class templates](#class-templates)).
+- A call that two function templates fit, one taking `T*` and one `C<A>*` with `C` a template
+  template parameter: given a `W<int>*` it is refused as ambiguous, where C++14 calls the second,
+  the more specialised ([temp.deduct.type] p8, p9).
+- `T<A...>` in an expression, in the definition outside its class of a member of a partial
+  specialisation, where `T` is a template template parameter of the same name as the primary
+  template's parameter: `return T<A...>::G();` in `S<T<A...>>::F()` is refused, "Expected ')'",
+  as `T` is taken for the primary template's and the `<` read as less than.  With one argument,
+  `T<A>`, or with the primary template's parameter named otherwise, it is read.
 
 It gives a wrong answer here:
+
+- A partial specialisation whose pattern is an instance of a template template parameter,
+  `template<template<class...> class C, class... A> struct S<C<A...>>`, or the same without packs,
+  is never chosen: `S<W<int>>` is made from the primary template ([temp.class.spec.match] p2).
 
 - A partial specialisation of a member class template of a class template is ignored, in its
   class or defined outside, `template<class T> template<class U> struct A<T>::B<U*>`, as is one

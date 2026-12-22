@@ -89,7 +89,7 @@ not a place (`error: _Missing is used by Test.cpp but no unit defines it: the pr
 gets there.`).
 
 `hcp65build` writes each unit's warnings, then its errors, under the unit's name; the IDE shows
-the same lines in its Build tab and lists them in its Problems pane (see
+the same lines in its Build tab and lists them, by file, in its Problems window (see
 [Building and Running](../../ide/building.md)).
 
 ## Which programs are refused
@@ -353,8 +353,9 @@ warns in one build and not in the other.
 `Integer conversion narrows` is the warning for a value that isn't constant converted implicitly
 to a narrower integer type: a `long` stored in, passed as or returned as an `int` on the W65C816.
 It is off, as code written for a 32 bit `int` has many that are right, and a project's
-`WarnNarrowing` setting turns it on for its own code ([`CCPPCompileOptions::mbWarnNarrowing`]).  A cast, a widening, a change of sign alone and a constant
-(which has its own warning) aren't warned of.
+`WarnNarrowing` setting turns it on for its own code ([`CCPPCompileOptions::mbWarnNarrowing`]).  A
+cast, a widening, a change of sign alone and a constant (which has its own warning) aren't warned
+of.
 
 ### Checks of constants nested deep
 
@@ -365,8 +366,9 @@ as code and running it ([`CCPPConstants`]), and writing it makes the checks of w
 holds again.  Each check is made once while the outermost one lasts
 ([`CCPPWarnings::BeginCheck`]), so `constexpr` calls on comparisons with a variable nested 16
 deep compile in a moment, and a warning deepest in is still given once
-`#!case TestCPP816NestedConstantChecks`.  Before, each level more took three times as long: 14
-deep took two minutes, finding 44 of [differential testing](../design/differential.md).
+`#!case TestCPP816NestedConstantChecks`.  When the checks were made again at each level, each
+level more took three times as long, and 14 levels took two minutes: that was finding 44 of
+[differential testing](../design/differential.md).
 
 ### Loop counters
 

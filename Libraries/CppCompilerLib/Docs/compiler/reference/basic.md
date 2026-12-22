@@ -9,9 +9,11 @@ and beside it the cases that show it.
 
 Most of the clause is the same on both processors.  What differs is in the types: `int` and
 [`size_t`] are 16 bits on the W65C816 and 32 on the 65C64, and the W65C816 aligns nothing past a
-byte unless `alignas` asks.  The sizes, ranges, representations and alignments of the types are on
-[Data Layout](data.md), and the machinery of start-up and exit on [Start-up and Exit](startup.md);
-this page gives the rules and links there for the numbers.
+byte unless `alignas` asks.  Thread storage differs too: on the W65C816 each thread the kernal
+starts has its own copy of the `thread_local` variables, and the 65C64 runs one thread.  The
+sizes, ranges, representations and alignments of the types are on [Data Layout](data.md), and the
+machinery of start-up and exit on [Start-up and Exit](startup.md); this page gives the rules and
+links there for the numbers.
 
 What C++14 leaves to the implementation in this clause, and the compiler's answers, are gathered
 at the end in [Left to the implementation](#left-to-the-implementation), and where the compiler
@@ -518,9 +520,10 @@ no parameters or `(int argc, char* argv[])`, isn't called or named by the progra
 `static`, `inline`, `constexpr` or deleted ([basic.start.main] p2, p3).  Its label is `_main`,
 public, on both processors.  Returning from `main` leaves it as any function is left, then does
 what [`exit`] does with the value; falling off its end returns 0 ([basic.start.main] p5).  Calling
-[`exit`] destroys no automatic object ([basic.start.main] p4).  No start-up passes `main` any
-arguments, and the compiler takes some forms C++14 refuses
-([the forms refused and accepted](startup.md#the-forms-refused-and-accepted)).
+[`exit`] destroys no automatic object ([basic.start.main] p4).  A program the HCP65 kernal runs is
+given its command line as `main`'s arguments; the compiler's own start-ups give none
+([its arguments](startup.md#its-arguments)).  The compiler takes some forms of `main` C++14
+refuses ([the forms refused and accepted](startup.md#the-forms-refused-and-accepted)).
 
 Variables with static storage are first zero, then initialised ([basic.start.init] p2):
 
@@ -945,10 +948,10 @@ What C++14 leaves to the implementation in this clause, and the compiler's answe
 | N4140 | Left open | The compiler |
 |---|---|---|
 | [basic.start.main] p1 | Whether a freestanding program needs `main`, and how it starts and ends | It needs `main`: the start-up calls `_main` ([Start-up and Exit](startup.md)) |
-| [basic.start.main] p2 | Other forms of `main` | None besides C++14's two; a `main` with parameters is given none ([its arguments](startup.md#its-arguments)) |
+| [basic.start.main] p2 | Other forms of `main` | None besides C++14's two; under the kernal `main` is given the command line, and the compiler's own start-ups give it no arguments ([its arguments](startup.md#its-arguments)) |
 | [basic.start.main] p3 | `main`'s linkage | External: the public label `_main`, not mangled |
 | [basic.start.init] p2 | The order of dynamic initialisation across units, and of templates' static data members | Link order; a unit's instances after its own globals |
-| [basic.start.init] p4, p5 | Whether dynamic initialisation is done before `main` | All of it, of `thread_local` variables too |
+| [basic.start.init] p4, p5 | Whether dynamic initialisation is done before `main` | All of it, the first thread's `thread_local` variables too; another thread's are made as it starts |
 | [basic.stc.dynamic.deallocation] p4 | A use of an invalid pointer value other than reading through it or deallocating it | It keeps its bits and behaves as any pointer; nothing traps |
 | [basic.stc.dynamic.safety] p4 | Relaxed or strict pointer safety | Relaxed |
 | [basic.fundamental] p1 | Whether `char` holds negative values | It does: signed, -128 to 127 |
@@ -973,8 +976,9 @@ The compiler differs from C++14 in this clause in these places, each said in its
   ([allocation functions](#dynamic-allocation-and-deallocation-functions)).
 - A global nothing refers to is left out with its constructor and destructor, where C++14 keeps a
   variable whose initialisation has an effect ([start and termination](#start-and-termination)).
-- Some forms of `main` are accepted that C++14 refuses, and `main` is given no arguments
-  ([Start-up and Exit](startup.md#the-forms-refused-and-accepted)).
+- Some forms of `main` are accepted that C++14 refuses
+  ([Start-up and Exit](startup.md#the-forms-refused-and-accepted)), and outside the kernal a `main`
+  with parameters isn't given its arguments ([its arguments](startup.md#its-arguments)).
 
 What isn't supported: more than one thread on the 65C64 (a `thread_local` variable is a global with
 one copy); on the W65C816, a `thread_local` reference bound to a temporary, which is refused, so

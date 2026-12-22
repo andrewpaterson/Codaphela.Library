@@ -11,7 +11,8 @@ compiler.  Neither throws thousands of odd but valid expressions at the optimise
 widths, promotions, register arguments, spills and 64 bit soft arithmetic meet.  Random programs are good at that.
 
 The plan, with every question asked and its answer, is [`DifferentialTestingPlan.txt`]; it is still
-open (findings 24 and 25, below, and the nights of the C++ generator).  Each finding, with its programs, cause, fix
+open, waiting on a night's run of finding 44's fix and of its steps 13 and 14 (slow compiles, and room on the W65C816
+for bigger programs).  Each finding, with its programs, cause, fix
 and checks, is in [`DifferentialFindings.txt`], which stays the full record while the plan is open:
 this page is a summary of both.  The tools are in `HCP65/Tests/TestCppCompiler65Lib/Differential`, whose `README.md`
 says how to run them.
@@ -141,8 +142,9 @@ agree is a failure like any other, triaged and reduced.
 
 Shorter programs are left out because every line of them runs: the median program that agrees is about 120 lines,
 and of one night's 46,758, 1,749 had 200 lines or more.  In ten of those, 25% to 63% of the lines with code never
-ran, and in five, a fifth to a third of those could be replaced.  A trial on that night's programs made 1,989 variants of 1,679 programs in 15 minutes, a median 4.3 s each
-to build and run on both processors; all were valid and all agreed.  Every program gets a first variant, then a
+ran, and in five, a fifth to a third of those could be replaced.  A trial on that night's programs made 1,989
+variants of 1,679 programs in 15 minutes, a median 4.3 s each to build and run on both processors; all were valid and
+all agreed.  Every program gets a first variant, then a
 second, and so on to 50, until the 2 hours have gone.
 
 A W65C816 run can take another path where `int` is 16 bits, through lines gcc's run didn't; a variant's difference
@@ -158,9 +160,10 @@ defined programs (reading an uninitialised variable is the usual one), so for wr
 - run clean, to that checksum, under UBSan and ASan;
 - on the W65C816, print the same checksum natively with a 16 bit [`INT_MAX`], and, while it fits the AVR, not print
   the W65C816's checksum there.  The 16 bit [`INT_MAX`] build changes only the limits, not C's promotions, and without
-  the AVR a reduction drifts to a plain difference of the width, an unsigned 16 bit value compared with a signed one: both of
-  the night of 2026-12-10's did.  The AVR's output comes from a file of its own, `avr_stdout.h`, as cvise strips the
-  program's, and the AVR's build is at `-Os`, as at `-O0` a program of a few hundred lines overflows its stack;
+  the AVR a reduction drifts to a plain difference of the width, an unsigned 16 bit value compared with a signed one:
+  both reductions of the night of 2026-12-10 did.  The AVR's output comes from a file of its own, `avr_stdout.h`, as
+  cvise strips the program's, and the AVR's build is at `-Os`, as at `-O0` a program of a few hundred lines overflows
+  its stack;
 - still print another checksum on the processor that failed.
 
 A refusal keeps the same first error, and gcc or g++ `-pedantic-errors` must still accept the program.  A slow

@@ -108,6 +108,7 @@ bit scans and [`memcpy`].
 - No [`CMallocator`] over [`CTrueMallocator`]; one could be added.
 - StandardLib's CIterableList::Remove is a linear scan (128 microseconds a Kill at 200,000 objects), but only test
   classes are iterable; whether to change it is open.
-- TestStandardLib65 still leaves out four tests that take more than its 4G instructions a program
+- TestStandardLib65 still leaves out four tests that take more than the 4G instructions it gives a program
   (TestCompressionZLib, TestArrayObject, TestSetObject, TestMapObject), and two more on the W65C816 (TestSetUnknown,
-  TestMapUnknownUnknown): [`Tests/TestStandardLib65/TestStandardLib65/TestStandardLib65Tests.cpp`].
+  TestMapUnknownUnknown): TestStandardLib's main puts their calls inside `#ifndef NO_65X` and `#ifndef NO_816`
+  ([`Tests/TestStandardLib/TestStandardLib/TestStandardLib.cpp`]).

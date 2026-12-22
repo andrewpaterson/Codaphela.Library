@@ -36,13 +36,15 @@ holding its old voltage for the hold time and then slewing over the slew time.  
 holds a family at each VCC it has data for and interpolates between them; below the lowest the voltages come from
 zero, above the highest they scale with VCC, and with no VCC there is no power.  A part works from its family's
 lowest VCC up ([`CVoltageConfigurationSource::IsPowered`]): a chip is powered while its GND is zero and its VCC is one
-its family works at ([`CIntegratedCircuit::IsPowered`]); below it nothing it drives slews.  [`CFixedVoltageConfiguration`] is
-one configuration at any VCC, for tests and simple circuits; both are a [`CVoltageConfigurationSource`].
+its family works at ([`CIntegratedCircuit::IsPowered`]); below it nothing it drives slews.
+[`CFixedVoltageConfiguration`] is one configuration at any VCC, for tests and simple circuits; both are a
+[`CVoltageConfigurationSource`].
 
 [`CFamilyVoltageConfigurationStore`] loads the families from a CSV file, Logicim's
-`Documents/Propagation Times (541).csv` (a copy is the test's [`TestMicroprocessorLib/Input/PropagationTimes.csv`]).  The caller owns the
-store, where Logicim has a static one; the default family is LVC.  A logic level (TTL or CMOS) in the file applies
-to its own VCC only; Logicim carried it to the family's later VCCs, so LVT's TTL configuration became 3.3V.
+`Documents/Propagation Times (541).csv` (a copy is the test's [`TestMicroprocessorLib/Input/PropagationTimes.csv`]).
+The caller owns the store, where Logicim has a static one; the default family is LVC.  A logic level (TTL or CMOS)
+in the file applies to its own VCC only; Logicim carried it to the family's later VCCs, so LVT's TTL configuration
+became 3.3V.
 
 A Schmitt trigger part (a 74LVC14, a 74LVC1G17, a 74VHCT14) switches rising at VT+ and falling at VT-.  An input's
 unsettled band already ignores a slow input until it passes the threshold on its way, so such a part is its family with
@@ -85,10 +87,10 @@ Driving and undriving are changes the ports must see:
   ports ([`CTrace::NotifyUndriven`]).  A drive of NaN, and a slew from a chip without power, notify the same way.
 - A strong driver letting go of a pulled trace, or its pulls' level moving, sends it along an RC curve to its pulls'
   voltage, R their resistance in parallel and C the trace's capacitance (3pF unless set, [`CTrace::SetCapacitance`]; a
-  pull given its net's, [`CPull::SetCapacitance`], sets it),
-  and its logic ports are told as of a slew ([`CTrace::NotifyVoltageChanged`]): a 10k pull on 10pF crosses VIH 87ns
-  after it is let go.  A driver taking a pulled trace slews from where the curve has got to, and ends it.  An input held only by
-  supplies and pulls is read as its chip starts ([`CIntegratedCircuit::Reset`]): no slew will tell it.
+  pull given its net's capacitance, [`CPull::SetCapacitance`], sets it), and its logic ports are told as of a slew
+  ([`CTrace::NotifyVoltageChanged`]): a 10k pull on 10pF crosses VIH 87ns after it is let go.  A driver taking a
+  pulled trace slews from where the curve has got to, and ends it.  An input held only by supplies and pulls is read
+  as its chip starts ([`CIntegratedCircuit::Reset`]): no slew will tell it.
 - [`CLogicPort::WriteImpedance`] drops the port's pending slews and drives after it, so the last write wins;
   Logicim lets an earlier write's slew drive the trace again.
 - A chip with no power slews forever (its slew time is the largest [`int64`]); such a slew drives nothing and its
@@ -98,12 +100,12 @@ Driving and undriving are changes the ports must see:
 
 A supply ([`CPowerSource`], its [`CPowerOutPort`]) is switched on and off ([`CPowerSource::Switch`]).  Switched on, it
 rises from where it is to its voltage over its rise time, and switched off it falls to 0V the same way: a regulator
-charging the rail's capacitors and the load discharging them.  It moves in steps of 0.1V (`#!text POWER_STEP_VOLTAGE`),
-each a [`CPowerStepEvent`] that tells the ports on its trace ([`CPort::TraceVoltageChanged`]): a chip's power port tells the
-chip, which starts, writes again at its new VCC or stops; and a logic port tied to the rail tells its chip when it reads
-another level.  Its voltage at a time is worked out from when it was last switched and the voltage it had then.  With
-no rise time it switches at once, the next tick, and when the simulation starts it is on at its voltage, as Logicim's
-was.  With a rise time it starts at 0V and rises, or stays off if it isn't on at start.
+charging the rail's capacitors and the load discharging them.  It moves in steps of 0.1V ([`POWER_STEP_VOLTAGE`]),
+each a [`CPowerStepEvent`] that tells the ports on its trace ([`CPort::TraceVoltageChanged`]): a chip's power port
+tells the chip, which starts, writes again at its new VCC or stops; and a logic port tied to the rail tells its chip
+when it reads another level.  Its voltage at a time is worked out from when it was last switched and the voltage it
+had then.  With no rise time it switches at once, the next tick, and when the simulation starts it is on at its
+voltage, as Logicim's was.  With a rise time it starts at 0V and rises, or stays off if it isn't on at start.
 
 A supply fed by another, a regulator ([`CPowerSource::SetFeed`]), has two power in ports, In on its feed's rail and
 GND on its ground's: it is on while its GND is at 0V and its In is at its voltage plus its dropout or above, and off
@@ -137,10 +139,14 @@ The circuit holds its components and owns its traces.  A component ([`CCircuitCo
   [`CPull`] (a pull-up or pull-down), [`CPin`] (a circuit's input or output, a trace port per bit), [`CSplitter`] and
   [`CSubcircuitInstance`] (a subcircuit placed in a circuit, a list of trace ports per pin).
 
-Circuits, components and pins are StandardLib objects, made with [`OPMalloc`] and kept by [`Ptr`]s: the circuit
+Circuits, components and pins are StandardLib objects, made with [`OTMalloc`] and kept by [`Ptr`]s: the circuit
 simulation is kept under the root, the circuit by the simulation, the components by the circuit and the pins by
-their chip.  Components are freed in batches in no particular order, so a component's `Free` only lets go of what
-it holds itself; freeing a chip takes its events off the timeline and freeing its pins disconnects their ports.
+their chip.  They are transient ([`CCircuitSimulation`], [`CCircuit`], [`CCircuitComponent`] and [`CPins`] call
+[`CBaseObject::Transient`] in their `Class`), so they are never saved as objects: a simulation is built again from
+its circuit each run, and LogiCim saves a running simulation's state as XML.
+
+Components are freed in batches in no particular order, so a component's `Free` only lets go of what it holds
+itself; freeing a chip takes its events off the timeline and freeing its pins disconnects their ports.
 The circuit is therefore freed before its simulation, which needs the timeline to outlive it.  To take a component
 out of a running simulation, disconnect it and its ports ([`CCircuitComponent::DisconnectPorts`]) first, so the
 ports on its traces see them go, then remove it from the circuit.
@@ -170,8 +176,8 @@ power-up state ([`EPowerUpState`], [`CCircuitSimulation::SetPowerUpState`]): Zer
 default); Random, each bit from the simulation's seed ([`CCircuitSimulation::SetPowerUpSeed`]), drawn again from it
 each time the simulation starts so a run repeats; or HalfSupply, not known, the chip's outputs at VCC/2
 ([`CLogicPort::WriteHalf`]), which reads as neither high nor low, until it is set, reset, loaded or clocked.  An input
-reads VCC/2 as unsettled, so a flip-flop fed back to itself never starts with HalfSupply.  A chip that remembers something saves it as XML with a saved simulation
-([`CIntegratedCircuit::SaveXML`]).
+reads VCC/2 as unsettled, so a flip-flop fed back to itself never starts with HalfSupply.  A chip that remembers
+something saves it as XML with a saved simulation ([`CIntegratedCircuit::SaveXML`]).
 
 Inputs that nothing drives are unknown.  A gate whose output an unknown input could decide stops driving, and the
 unknown spreads; an input that already decides the output (a low into an AND or NAND, a high into an OR or NOR)
@@ -245,7 +251,6 @@ The test circuits are built on a board in [`TestMicroprocessorLib/TestCircuitBoa
 
 - Logicim's user interface parts (voltage colours, oscilloscope colours, the bidirectional port map, the editor's
   ports and traces, checking subcircuit simulations against the editor's views), which are LogiCim's if anywhere.
-- The circuit simulation isn't saved as an object ([`CCircuitSimulation::Save`] returns false): LogiCim saves its
-  state as XML.  A pulled trace's curve in progress isn't in it: loaded, the trace is at its pulls' voltage at once,
-  though its readers' pending transitions still come.
+- A pulled trace's curve in progress isn't in the state LogiCim saves as XML: loaded, the trace is at its pulls'
+  voltage at once, though its readers' pending transitions still come.
 - A W65C02S chip.

@@ -24,7 +24,8 @@ a template written once and compiled once where it can be.
 
 ## The parts
 
-The project's filter tree ([`BaseLib.vcxproj.filters`]) groups the files like this:
+BaseLib's files fall into these parts.  The project's filter tree ([`BaseLib.vcxproj.filters`]) groups them more
+finely, under names of its own (Data, File, Memory, Text, Thread and the rest).
 
 | Part | What is in it |
 |---|---|
@@ -94,6 +95,7 @@ written field by field in the 32 bit layout ([`ARRAY_FILE_POINTER_SIZE`] for an 
 [`LINKED_LIST_FILE_NODE_SIZE`] and [`LINKED_LIST_BLOCK_FILE_NODE_SIZE`] for linked list nodes); element payloads are
 written as their raw bytes.
 
-The Release builds on Linux add `-U_FORTIFY_SOURCE` and `-fno-lifetime-dse` to match what MSVC does: a fortified
+The Release builds on Linux add `-U_FORTIFY_SOURCE` and `-fno-lifetime-dse` to match what MSVC does (they are in
+the `GccOptimised` options of the projects' property sheet, CommonLibraries' `Common.props`): a fortified
 [`strcpy`] aborts on a class's name stored past the end of its object, and g++ drops stores made in a destructor
-that [`CObject`]'s destructor relies on (the reasons are in each test's `CMakeLists.txt`).
+that [`CObject`]'s destructor relies on.

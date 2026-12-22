@@ -73,8 +73,9 @@ at most.  The preprocessor's [`CArrayPreprocessedTokens`] is a natural [`CArrayT
 about 16,000, maps at about 16,000 entries, and the units' declaration arrays, symbol tables, the assembler's token
 arrays and its segments' bytes are likely past it too.  They need the large arrays ([`CArrayLargeTemplate`] and the
 others) or containers in chunks.  This is needed whatever else is decided.
-2. **Small gaps**: [`CCPPPreprocessor::InitPlatformSpecific`] is defined only for Windows and Linux hosts, so a
-W65C816 build of the preprocessor has none; Libc65 has no `sscanf`, which [`CAsmProfile::Read`] uses.
+2. **A small gap**: [`CCPPPreprocessor::InitPlatformSpecific`] is defined only for Windows and Linux hosts, so a
+W65C816 build of the preprocessor has none.  (Libc65 has had the `sscanf` that [`CAsmProfile::Read`] uses since
+2026-12-11.)
 3. **Files**: Libc65's `stdio` goes through the simulator's host file device ([`HostOpen`] ...).  On the machine it
 needs the FAT32 file system.
 

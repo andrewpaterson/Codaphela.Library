@@ -427,6 +427,12 @@ Interrupts aren't modelled in the profile, and real hardware can't be profiled.
 
 ## Not done
 
-Nothing.  The last items were `OptimiserFollowUpPlan.txt`'s, each built or closed (finished
+Nothing of the optimiser.  The last items were `OptimiserFollowUpPlan.txt`'s, each built or closed (finished
 2026-12-04; the plan is kept as the record its stages are cited by).  HoistInvariants marking what it moves with the
 loop's line was built 2026-12-10 ([Source lines and listings](#source-lines-and-listings)).
+
+Of tail calls ([`TailCallPlan.txt`], still open):
+
+- DebugLib's stack walk hasn't been looked at after a tail call (step 6); the stack walkers above have.
+- A call that pushes arguments is never a tail call (step 5, not planned): the callee's arguments would have to be
+  written over the function's own.

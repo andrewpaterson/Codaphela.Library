@@ -5,10 +5,11 @@ animations; lights; cameras; and particles.  SupportLib holds the scene and read
 draws what is converted from it, one way: from the description to what is drawn.  Two renderers do: the fixed point
 raster renderer (RasterLib, through RasterRenderLib) and a Vulkan one (VulkanLib), both behind RenderLib.
 
-The plan, [`ScenePlan.txt`], is not finished: in-place updates (its step 10), a 3ds Max exporter (format
-step F) and its Open list remain.  Vulkan in a window was built from [`WindowLib/Vulkan.txt`].  The plan also holds
-what converting and rendering the old scene files found, file by file.  Where it and this page differ, this page
-follows the code (see Not done for what the plan still says that the code has moved past).
+The plan it was built from, [`ScenePlan.txt`], is kept as the record that code, tests and pages cite by step; what
+was left of it (in-place updates, its step 10; a 3ds Max exporter, format step F; its Open list) is planned in
+[`SupportLibPlan.txt`]'s Part E, each item for when something needs it.  Vulkan in a window was built from
+[`WindowLib/Vulkan.txt`].  [`ScenePlan.txt`] also holds what converting and rendering the old scene files found, file
+by file.  Where it and this page differ, this page follows the code.
 
 ## The objects
 
@@ -212,8 +213,13 @@ its faces, end it), over [`CChunkFile`], and use only BaseLib.  [`SceneFileGener
 format; [`CScene::ReadFile`] and [`CScene::WriteFile`] fill and write a scene, and [`SceneFileMesh.h`] a
 mesh in an editor.  A read can be followed from another thread: given a [`CWorkProgress`], [`CScene::ReadFile`] tells
 it how far it has got, each list in the file its share of what a skinned, walking figure's read takes on the HCP65
-(a scene without one of them goes past its share at once).  The extension is .DRG; the chunk file's user ID says it is a scene file and a required chunk holds
-its version (2 since skeletons, which are a Skeleton chunk; a reader refuses a version it doesn't know, including 1).
+(a scene without one of them goes past its share at once).  The extension is .DRG; the chunk file's user ID says it
+is a scene file and a required chunk holds its version (2 since skeletons, which are a Skeleton chunk; a reader
+refuses a version it doesn't know, including 1).
+
+The lists a read or a write keeps while it runs are [transient objects](../standardlib/objects.md#transient-objects),
+never saved.  What a read makes (skeletons, connections, images, meshes, instances, particles) is made as the scene
+is, persistent or transient (`TestSceneReadLifetime`).
 
 The loader and saver [`CScene::ReadFile`] and [`CScene::WriteFile`] make are
 [transient](../standardlib/objects.md#the-tools-that-are-transient) tools, made for one read or write.  The loader
@@ -242,15 +248,15 @@ KiCad's z up), and [`CRasterCamera::SetOrbit`] yaws about y.  Going through a [`
 same byte for byte.
 
 A scene file is made smaller by the `DRGShrink` tool (`Tools/DRGShrink`): `DRGShrink [--size <pixels>] [--triangles
-<count>] [--weights <change>] [--time <scale>] <in.DRG> <out.DRG>`.  It shrinks each image of the meshes' materials to `--size` on its
-longer side with the box filter ([`ResampleBox`]), making its mip levels again if it had them, and reduces each mesh
-by edge collapse to its share of `--triangles`.  The collapse takes an error, not a count, so the tool searches for
-the smallest error that gets there: doubled from a hundred-thousandth of the mesh's size until the count is reached,
-then the bracket halved twenty times.  `--weights` is the collapse's skin weight limit, 1 unless given: Goober at a
-quarter of its faces can't get there at 0.25 and bends its face out of shape at 0.5.  `--time` scales every
-animation's keys' times ([`CSceneAnimation::ScaleTime`]): 2.5 plays them 2.5 times slower.  The same input gives the
-same file byte for byte.  Goober (34.4 MB, 6,134 faces, two 2048 and one 1024 square images) at 256 pixels and 1,534 faces
-is 1.34 MB, in about a second.
+<count>] [--weights <change>] [--time <scale>] <in.DRG> <out.DRG>`.  It shrinks each image of the meshes' materials
+to `--size` on its longer side with the box filter ([`ResampleBox`]), making its mip levels again if it had them,
+and reduces each mesh by edge collapse to its share of `--triangles`.  The collapse takes an error, not a count, so
+the tool searches for the smallest error that gets there: doubled from a hundred-thousandth of the mesh's size until
+the count is reached, then the bracket halved twenty times.  `--weights` is the collapse's skin weight limit, 1
+unless given: Goober at a quarter of its faces can't get there at 0.25 and bends its face out of shape at 0.5.
+`--time` scales every animation's keys' times ([`CSceneAnimation::ScaleTime`]): 2.5 plays them 2.5 times slower.  The
+same input gives the same file byte for byte.  Goober (34.4 MB, 6,134 faces, two 2048 and one 1024 square images)
+at 256 pixels and 1,534 faces is 1.34 MB, in about a second.
 
 OBJ is kept for plain meshes ([`SaveOBJ`] and the OBJ reader: positions, normals and one UV layer).  It carries no
 smoothing groups, materials or object names, reads no holes, and rounds positions to 1/65536 (about 0.015 mm in
@@ -265,7 +271,9 @@ never reach a new file.  [`RenderSceneFile/RenderSceneFile.cpp`] draws scene fil
 
 ## From a scene to what is drawn
 
-Nothing in the scene knows a renderer exists, and a renderer only sees what it is given.
+Nothing in the scene knows a renderer exists, and a renderer only sees what it is given.  What the renderers make
+(render scenes, render meshes, cooked meshes, textures, frames) is
+[transient](../standardlib/objects.md#transient-objects): made again from the scene, never saved.
 
 | Library | Holds |
 |---|---|
@@ -293,22 +301,22 @@ A cooked mesh keeps positions and normals as streams of their own, so a change o
 and a table from its vertices to the mesh's corners for updating it in place.
 
 Each frame [`CRenderScene::Update`] walks the scene and looks at the editors' counters; nothing has to notify it.  It
-makes a render mesh for each editor the instances use, hidden ones too (one for an editor many share), a new one when the editor's
-structure, shape or modifier counter moves, and lets go of one no longer used.  A render mesh is never changed in
-place.  Cooking and making a render mesh are done on the thread that draws, unless whoever made the output on
-another thread gives it cooked ([`CRenderScene::SetCooked`]) or as a render mesh ([`CRenderScene::SetMesh`]); with
-[`CMeshEditor::SetOutput`] a stack takes an output made elsewhere.  Sculpt's baker and the emulator's board model
-loaders do this.  Until the new mesh comes, [`CRenderScene::KeepMesh`] has the one drawn stand for an editor changed
-since, so that the change isn't made on the thread that draws as well: Sculpt's page keeps its mesh so when its
-modifier stack panel changes the stack.
+makes a render mesh for each editor the instances use, hidden ones too (one for an editor many share), a new one
+when the editor's structure, shape or modifier counter moves, and lets go of one no longer used.  A render mesh is
+never changed in place.  Cooking and making a render mesh are done on the thread that draws, unless whoever made the
+output on another thread gives it cooked ([`CRenderScene::SetCooked`]) or as a render mesh
+([`CRenderScene::SetMesh`]); with [`CMeshEditor::SetOutput`] a stack takes an output made elsewhere.  Sculpt's
+baker and the emulator's board model loaders do this.  Until the new mesh comes, [`CRenderScene::KeepMesh`] has the
+one drawn stand for an editor changed since, so that the change isn't made on the thread that draws as well:
+Sculpt's page keeps its mesh so when its modifier stack panel changes the stack.
 
 Lifetimes: a render mesh holds a Nes pointer to its [`CRenderer`], so every mesh is freed before the renderer and the
 pointer is still valid in the mesh's Free (only a cycle made entirely of Nes pointers can't be ordered; see
-[`TestStandardLib/TestStandardLib/TestObjectFreeOrdering.cpp`]).  The factory isn't an object in the graph: the app
-makes it, as it does a [`CNativeWindowFactory`], and it outlives everything it makes.  A mesh's Free shouldn't read a
-collection on the renderer: after an explicit Kill only pointer fields are put back for it.  Textures are held by the
-meshes drawn with them and found by their renderer weakly, so a texture is freed with the last mesh that uses it
-([Weak references](../standardlib/weak-references.md)).
+[`TestStandardLib/TestStandardLib/TestObjectFreeOrdering.cpp`]).  The factory ([`CRenderFactory`]) isn't an object in
+the graph: what draws holds it as a plain field ([`CSceneCanvasDraw`] holds one of each), and it outlives
+everything it makes.  A mesh's Free shouldn't read a collection on the renderer: after an explicit Kill only pointer
+fields are put back for it.  Textures are held by the meshes drawn with them and found by their renderer weakly, so a
+texture is freed with the last mesh that uses it ([Weak references](../standardlib/weak-references.md)).
 
 Renderers, render meshes, render scenes and cooked meshes are
 [transient](../standardlib/objects.md#the-tools-that-are-transient), made again each run from the scene, so
@@ -540,7 +548,8 @@ Debug build uses the SDK's validation layer if installed and logs what it report
   128 bytes.
 
 TestVulkanLib proves it against the rasteriser's frames: lit and unlit boxes within a mean of 1.2 to 2.3 of 255, a
-texture's texels, skinned boxes, and Goober's walk covering the rasteriser's pixels to about 1 in 500 (2026-11-14).  TestVulkanFrameVirtual draws TestRasterFrameVirtual's plane by both, two pages a frame: the same pages after every
+texture's texels, skinned boxes, and Goober's walk covering the rasteriser's pixels to about 1 in 500 (2026-11-14).
+TestVulkanFrameVirtual draws TestRasterFrameVirtual's plane by both, two pages a frame: the same pages after every
 frame, the same pixels covered from the first frame, the last frames within a mean of 0.33 unlit and 1.23 bumped of 255
 (the rasteriser blending texels too); with a cache of nine pages, while the camera moves close in, the same pages again
 after every frame; and with a cache of four, too small for a still view, nothing loaded once it's full (2026-12-02).
@@ -653,7 +662,8 @@ Trees are kept from pick to pick for each instance mesh.  They are rebuilt or re
 its output changed.
 
 A ray meets a triangle by the watertight test of Woop, Benthin and Wald (2013), its edge functions in float64, so a
-ray down an edge two faces share meets one of them, never neither ([`SFloat32Ray`], shapes.md's value geometry).
+ray down an edge two faces share meets one of them, never neither ([`SFloat32Ray`], [Value
+geometry](shapes.md#value-geometry)).
 
 The face tree is SupportLib's, so it's tested on the 65C64 and the W65C816, though the HCP65's DRGView doesn't pick.
 Picking was built from MeshPickingPlan.txt, which ended with the commit that deleted it.

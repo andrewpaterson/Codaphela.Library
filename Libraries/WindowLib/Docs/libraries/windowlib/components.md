@@ -41,12 +41,12 @@ container placed before it is filled, didn't help: 418M.
 
 ## Labels
 
-A [`CLabel`] is one line of text in one font, or several ([`CLabel::SetMultiLine`]).  It is a [`CCanvas`], not a bare component, because the text is drawn
-by a [`CMapsCanvasDraw`], which draws onto a canvas.  Its required size is the laid out text's width by the font's
-line height; a desired size set on an axis wins on that axis ([`CLabel::GetDesiredSize`]).  Line feeds in the text
-are dropped, unless it is multi-line: then each starts a line, the label is a line high for each, and it doesn't
-shorten.  New text ([`CLabel::SetText`]) asks for a paint, and a layout only if the label's size changed or it
-shortens; the text it has already does nothing.
+A [`CLabel`] is one line of text in one font, or several ([`CLabel::SetMultiLine`]).  It is a [`CCanvas`], not a
+bare component, because the text is drawn by a [`CMapsCanvasDraw`], which draws onto a canvas.  Its required size is
+the laid out text's width by the font's line height; a desired size set on an axis wins on that axis
+([`CLabel::GetDesiredSize`]).  Line feeds in the text are dropped, unless it is multi-line: then each starts a line,
+the label is a line high for each, and it doesn't shorten.  New text ([`CLabel::SetText`]) asks for a paint, and a
+layout only if the label's size changed or it shortens; the text it has already does nothing.
 
 The text is always drawn at the label's top left.  A label has no alignment of its own: put it in a
 [`CFillContainer`] to centre it or right align it, as every other component is placed.
@@ -152,7 +152,7 @@ not its text's, unless a desired width is set.  Its change event is [`CTextField
 
 ### Check box
 
-A [`CCheckBox`] is a grid of the box (an [`CIconComponent`]) and a caption.  Pressing and releasing over it, or space,
+A [`CCheckBox`] is a grid of the box (a [`CIconComponent`]) and a caption.  Pressing and releasing over it, or space,
 toggles it and calls its change event.  Its box keeps its focus ring while the pointer is over it, so unlike a
 button's, focus and the pointer show together: [`ECheckBoxState`] has [`CBS_Normal`], [`CBS_MouseOver`],
 [`CBS_Focussed`] and [`CBS_FocussedMouseOver`], and [`CCheckBoxImages`] a cel for each, ticked and not.
@@ -299,9 +299,10 @@ its list, a row that takes the height, and its gaps of 8 would bend it.
   breakouts); it can be put on and taken off ([`CForm::RemovePair`]) while the form is shown.  An editor that doesn't
   stretch keeps its width when a pair with a label follows it, so that pair follows it.
 - Rows are [`TM_DialogRowGap`] apart, or a gap the form is given ([`CForm::SetRowGap`]; a settings page's is
-  [`SETTINGS_PAGE_ROW_GAP`], which [`CSettingsPage::CreateForm`] gives it).  A divider ([`CForm::AddDivider`]) has [`TM_DialogDividerGap`] more above it.
-- [`CForm::AddTextField`], [`CForm::AddCheckBox`] and [`CForm::AddComboBox`] make the editor; [`CForm::AddText`] is a row
-  that is a line of text in the editors' column (an error line), and [`CForm::CreateLabel`] makes a label like the
+  [`SETTINGS_PAGE_ROW_GAP`], which [`CSettingsPage::CreateForm`] gives it).  A divider ([`CForm::AddDivider`]) has
+  [`TM_DialogDividerGap`] more above it.
+- [`CForm::AddTextField`], [`CForm::AddCheckBox`] and [`CForm::AddComboBox`] make the editor; [`CForm::AddText`] is a
+  row that is a line of text in the editors' column (an error line), and [`CForm::CreateLabel`] makes a label like the
   form's, for putting somewhere by hand.
 - A row can be hidden ([`CForm::HideRow`], [`CForm::ShowRow`]): its parts and the gap above it come out of the grid,
   so it takes no room; shown again, they go back in their cells.  The gap above a row is there only while a shown row
@@ -427,22 +428,23 @@ and the end gap ([`CBarContainer::NumShown`]), and asks only for the overflow co
 overflow component shrinks every cell in proportion, as a grid does.
 
 A [`CStatusBar`] runs along the bottom of a window as IntelliJ's: fields of text ([`CStatusBar::AddField`], a width in
-pixels or -1 for as wide as its text), separator lines a field gap either side ([`CStatusBar::AddSeparator`]), and the message field ([`CStatusBar::AddMessageField`]), the
-stretch.  [`CStatusBar::ShowMessage`] shows a message for a time from now; it asks the window for a tick at the
-end, and the application's tick calls [`CStatusBar::UpdateMessage`], which clears it.  Times are passed in, so tests can
-drive them.  Its sizes are [`TM_StatusBarHeight`], [`TM_StatusFieldGap`] and [`TM_StatusSeparatorLength`].
+pixels or -1 for as wide as its text), separator lines a field gap either side ([`CStatusBar::AddSeparator`]), and
+the message field ([`CStatusBar::AddMessageField`]), the stretch.  [`CStatusBar::ShowMessage`] shows a message for
+a time from now; it asks the window for a tick at the end, and the application's tick calls
+[`CStatusBar::UpdateMessage`], which clears it.  Times are passed in, so tests can drive them.  Its sizes are
+[`TM_StatusBarHeight`], [`TM_StatusFieldGap`] and [`TM_StatusSeparatorLength`].
 
 ## Tool tips
 
 A window shows no tool tips until it is given a [`CToolTips`] ([`CWindow::SetToolTips`]).  When the pointer rests
 [`TOOL_TIPS_DELAY`] (700) milliseconds on a component with a tip ([`CComponent::SetToolTip`], or an override of
 [`CComponent::GetToolTip`] as [`CButton`]'s), or on one whose nearest parent has one, the tip shows under the pointer
-([`TM_ToolTipOffset`]) in a popup the pointer passes through, a line for each of its line feeds.  It goes when the pointer leaves the component, or when the component's tip
-changes as the pointer moves over it (a code editor's annotations each have their own), and the new one is waited for as
-another component's would be.  A press, a key or the wheel takes it away until the pointer moves onto another component
-or another tip.  A component removed from the window
-is forgotten ([`CFocus::Forget`] passes it on).  Times are passed in, as for the caret's blink, so the tests drive them
-([`TestWindowLib/TestToolTips.cpp`]).
+([`TM_ToolTipOffset`]) in a popup the pointer passes through, a line for each of its line feeds.  It goes when the
+pointer leaves the component, or when the component's tip changes as the pointer moves over it (a code editor's
+annotations each have their own), and the new one is waited for as another component's would be.  A press, a key or
+the wheel takes it away until the pointer moves onto another component or another tip.  A component removed from the
+window is forgotten ([`CFocus::Forget`] passes it on).  Times are passed in, as for the caret's blink, so the tests
+drive them ([`TestWindowLib/TestToolTips.cpp`]).
 
 ## More components
 
@@ -469,5 +471,6 @@ is forgotten ([`CFocus::Forget`] passes it on).  Times are passed in, as for the
   one, but a dialog's buttons and icon-less tool buttons can't be greyed.
 - A menu can't be opened by pressing on a bar button, dragging to an item and releasing there.
 - The HCP65 emulator, tester and WindowInputTester have no toolbars or status bars.
-- Nothing here has been run on Windows: WinGDI dialogs, tool tips, toolbars and status bars are only compile checked
-  with MinGW.
+- WinGDI dialogs, tool tips, toolbars and status bars were only compile checked with MinGW when they were written.  The
+  programs have run on Windows since 2026-12-07 on Vulkan ([`Vulkan.txt`]'s step 6), but no record says these were
+  tried there.

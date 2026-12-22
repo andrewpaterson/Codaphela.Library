@@ -80,7 +80,7 @@ of the objects going with it runs, so no `Free` can reach a dying object through
 | Where | When |
 |---|---|
 | [`CObjects::RemoveBatch`] | after [`CObjects::DoneKill`], before [`CObjects::FreeInternal`] |
-| [`CObjects::FreeAllInKillOrder`] (shutdown, eviction) | before any `Free` |
+| [`CObjects::FreeAllInKillOrder`] (shutdown, [`CObjects::UnloadAll`]) | before any `Free` |
 | [`CBaseObject::KillInternal`], an object not in [`CObjects`] | first |
 
 A weak reference made during a batch to an object in it is NULL: the random distance test found one made to an

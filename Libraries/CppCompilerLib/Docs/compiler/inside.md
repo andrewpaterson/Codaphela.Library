@@ -100,8 +100,9 @@ function and the linker still joins the right ones.
 | `int Add(int, int)` | `_Add__Fii` |
 | `size_t Length(const char*)` | `_Length__FPKc` |
 | `int32_t Sum(const int16_t*, uint16_t)` | `_Sum__FPKij` on the W65C816, `_Sum__FPKst` on the 65C64 |
-| `main`, `extern "C"` functions, a function with no parameters | `_main`, `_name` |
-| `CPoint::Move` | `_CPoint__Move` |
+| `main`, `extern "C"` functions | `_main`, `_name` |
+| `void Reset()`, `N::Reset()` | `_Reset__Fv` at global scope, `_N__Reset` in a namespace |
+| `CPoint::Move`, a member that isn't overloaded | `_CPoint__Move` |
 | A constructor, destructor, vtable | `_Class__0`, `_Class__1`, `_Class__2` |
 | `CArrayTemplate<int>::Add` | `_CArrayTemplate__T_i__Add` |
 | `operator[]`, `operator+=` | `_Class__opIndex`, `_Class__opAddAssign` |
@@ -130,8 +131,9 @@ construct it was.
 ## Optimiser and inliner
 
 The optimiser works on one function at a time, in rounds, until a round changes nothing.  The
-target chooses the passes: preferring speed, the W65C816 runs every one and the 65C64 leaves out
-five that don't pay on it; preferring size, both leave out those that copy code.  The
+target chooses the passes: the W65C816 runs every one and the 65C64 leaves out five that don't pay
+on it.  Preferring size, both leave out the two that copy loops, and the 65C64 two more that make
+code bigger to make it faster.  The
 [Optimiser](optimiser.md) page describes each one.
 
 The inliner puts small functions into their callers.  On both processors small functions are also
@@ -144,7 +146,9 @@ symbols (its string literals, static globals and static functions) aren't shared
 Each back end turns IR into assembly text:
 
 - [W65C816 Code](w65c816.md): places each value in the direct page frame, A, X or Y, splits
-  32 and 64 bit operations into 16 bit pieces, and calls the runtime for multiply and divide.
+  32 and 64 bit operations into 16 bit pieces, and calls the runtime for most multiplies and
+  divides (an 8 or 16 bit multiply reads a table of products in place:
+  [the maths tables](reference/options.md#the-maths-tables)).
 - [65C64 Code](65c64.md): allocates registers and pseudo registers, then passes over the text for
   the flags, register widths and a last peephole.
 
@@ -157,6 +161,7 @@ it is also written out as a `.lst` file with each C++ line as a comment.
 
 [`CCPPCompileStatistics`] counts and times each unit's compile: the phases (preprocess, tokenise,
 parse, declarations, types, front end, inline, optimise, back end, code passes, assemble, link),
-each optimiser pass's runs and changes, and the things the compiler is being reshaped to remove.
+each optimiser pass's runs and changes, and how often the front end does its costlier work (an
+expression's type worked out, a function chosen, a constant run, a class's bases walked).
 The test suites print them with `TEST_PROJECT65_COMPILE_STATS`, and
 `HCP65/Tests/CompilerMeasure.py` makes tables of them.

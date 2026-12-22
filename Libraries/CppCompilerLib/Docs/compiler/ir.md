@@ -50,8 +50,8 @@ is written with its name (`ptr.near`), and `spacecast` converts it to another sp
 TestIRCompareIntegers -->
 
 Each instruction has an opcode, flags, a result type, a result temporary, up to two operands and
-the source line it came from.  An operand is a temporary (`%name`), a constant, or a symbol
-(`@name`).
+the source token it was written for, which gives its line.  An operand is a temporary (`%name`), a
+constant, or a symbol (`@name`).
 
 | Group | Instructions |
 |---|---|
@@ -78,8 +78,10 @@ The table says what passes ask of an opcode, which each would otherwise list for
   (`add sub mul and or xor`);
 - whether it may overflow as a signed number (`add sub mul neg shl`);
 - whether it is a division or a conversion;
-- whether it is signed or unsigned, and its other twin (`slt`'s is `ult`, `sdiv`'s is `udiv`, and
-  `sdiv`'s remainder is `srem`).
+- whether it is signed or unsigned, and a signed one's unsigned twin (`slt`'s is `ult`, `sdiv`'s is
+  `udiv`);
+- for a division, the remainder of the same division, and for a remainder its quotient (`sdiv`'s is
+  `srem`).
 
 Each integer comparison has an inverse, true exactly when it is false (`slt` and `sge`), and a
 swapped form, true of the operands the other way round (`uge` and `ule`).  Only `eq` and `ne` are
@@ -124,7 +126,8 @@ A block ends with one of these, and only a block's end may hold one:
 | `throw` | Leaves the function with an exception. |
 | `unreachable` | Can't be reached. |
 
-An exception is a flag, not a table.  A function is left by `ret` or `throw`, and `thrown`
+An exception is passed back as a flag, not found through unwinding tables.  A function is left by
+`ret` or `throw`, and `thrown`
 straight after a call reads which happened, so a program without `throw` compiles to the same
 bytes as one built without exceptions.
 
@@ -165,7 +168,7 @@ exit:
   `noreturn`, `inline`, `noinline`, `thiscall`, and `...` for a variadic function.
 - A function copied under another name ([`CIRModule::CopyFunction`], as the interprocedural passes
   copy one for a constant argument, `_Sum__K1_3`) has its own blocks, phis and source lines, and
-  outlives the function.  It is `local`, and keeps the function's register arguments, `nothrow` and
+  outlives the function.  It is `local`, and keeps the function's `regcall` and `nothrow` and its
   `restrict` parameters; asked for again by the same name, it is the first copy
   `#!case TestIRCopyFunction`.
 
@@ -227,7 +230,8 @@ normal way falls through `#!case TestIRThrown`.
 
 A function marked `nothrow` is never left with an exception.  The `thrown` after a call of it is
 false, so the code only its exception reaches goes.  The verifier refuses a `nothrow` function that
-can reach a `throw` other than past the `thrown` of another call `#!case TestIRNoThrow`.
+can reach a `throw`, not counting a way that a `brif` can't take: one on a constant, or on the
+`thrown` of a call of another `nothrow` function `#!case TestIRNoThrow`.
 
 ## What the front end writes
 
@@ -276,9 +280,9 @@ global @Str3, local, constant { bytes "hello\00" }
 `constant` data is never written, so a load from it with a known offset is folded to its value.
 A symbol may also be `restrict` (a pointer variable declared `restrict`: what it points at is
 reached no other way), `nowrites` (a function that writes no memory its callers can see) or
-`nothrow`, which let the optimiser keep more values known across calls; or `regcall` (a W65C816
-function that takes its arguments in registers).  These are one set of attributes for each symbol,
-with `local`; the text form writes them after the spaces, a line each, every `restrict` first, then
+`nothrow`, which let the optimiser keep more values known across calls; or `regcall` (a function
+whose arguments a back end may pass in registers, as the W65C816's does).  These are one set of
+attributes for each symbol, with `local`; the text form writes them after the spaces, a line each, every `restrict` first, then
 `regcall`, `nowrites` and `nothrow` (`regcall @_F__Fii`) `#!case TestIRRoundTripRegisterCall`
 `#!case TestIRRoundTripNoWrites`.  A symbol named in another module, as an inlined function's
 callee is, takes all of them with it but `local` `#!case TestIRSymbolAttributes`.
@@ -304,15 +308,17 @@ named in a jump before its label, and the blocks keep their labels' order
   `store` and `arg` give the value's, and conversions are `op T v to T`.
 - Floating point constants are written as their bits in hexadecimal (`f64 0x3FF0000000000000`),
   so they print and parse exactly.
-- Each instruction keeps its source line, shown in listings and used for the line table that
-  [profiling](testing.md) reads.  An inlined instruction keeps both its own line and its caller's.
+- Each instruction keeps the source token it was written for, whose line is shown in listings and
+  goes into the line table that [profiling](testing.md) reads.  An inlined instruction keeps both its
+  own place in the callee and its call's place in the caller.
 
 ## The verifier
 
 <!-- tests TestIRVerifierErrors TestIRVerifierBroken TestIRVerifierUnusedOperand -->
 
-A verifier ([`CCPP65IRFrontEnd::VerifyIR`]) checks each function, in every build, once the front
-end and the optimiser are done with it and again after inlining:
+A verifier ([`CIRVerifier`], which the front end runs through [`CCPP65IRFrontEnd::VerifyIR`])
+checks each function, in every build, once the front end and the optimiser are done with it and
+again after inlining:
 
 - each block ends with a jump, and only there;
 - each phi has one argument for each predecessor;
@@ -341,7 +347,9 @@ It checks what no text can say too, as a pass can leave it `#!case TestIRVerifie
   otherwise drop `#!case TestIRVerifierUnusedOperand`.
 
 IR that doesn't verify is a mistake of the front end or a pass.  The function is reported as an
-error, or, after inlining, keeps the code it had before.
+error, or, after inlining, keeps the code it had before.  It is still an error after inlining when
+the unit's functions it calls have changed since that code was written (an argument removed, or a
+call sent to a copy for a constant argument), as the old code would no longer match them.
 
 ## Analyses
 
@@ -363,10 +371,10 @@ The passes ask a few analyses of a function's blocks and temporaries:
 - [`CIRSSAUpdater`]: for a value a pass defines in several blocks, the value at any block's start
   or end, with the phis needed where the definitions join; a block no definition reaches
   reads 0 `#!case TestIRSSAUpdater`.
-- [`SIREdgeCondition`]: what a `brif` on a comparison says on each way out: the comparison on the
-  way taken when it is true and its inverse on the other, put with a given value on its left, or
-  with its operands unswapped, so that `a > b` and `b < a` are the same
-  `#!case TestIREdgeCondition`.
+- [`SIREdgeCondition`]: what a `brif` on an integer comparison says on one way out: the comparison
+  on the way taken when it is true, and its inverse on the other.  It can be turned round to put a
+  given value on its left, or so that every greater-than and less-or-equal is written as its
+  swapped form, so that `a > b` and `b < a` read the same `#!case TestIREdgeCondition`.
 
 ## Running the IR
 

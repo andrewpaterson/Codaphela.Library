@@ -23,8 +23,8 @@ the model already, though the site uses little of it.
   held by pointer or by value, one used in declarations or only in bodies, an ancestor whose virtuals are overridden,
   or one a step further out ([`EDiagramLineStyle`]); a text line a title, a label, a member, a field (its type and
   name in two columns), a separator or a note ([`EDiagramTextKind`]), in the text or the code font, regular, bold or
-  small, or the code font italic for what is abstract ([`EDiagramFont`]).  The website maps them to CSS classes styled with Material's colours, so dark mode works;
-  the IDE maps them to its theme.
+  small, or the code font italic for what is abstract ([`EDiagramFont`]).  The website maps them to CSS classes
+  styled with Material's colours, so dark mode works; the IDE maps them to its theme.
 - **A line's label** is rows one above another, in a font of its own; a layout may place it
   ([`SDiagramLine`]'s `bLabelPlaced`), else it is at the line's middle.  A **key** ([`CDiagram::AddKey`]) lists
   what the lines mean, under the diagram where its layout puts it.
@@ -65,11 +65,11 @@ into a page's HTML.
 ## Measuring
 
 [`CDiagramFonts`] measures text with the fonts the site serves and the IDE draws with: Inter at weights 400 and 700,
-JetBrains Mono NL Regular, Bold, Italic and Bold Italic ([`CDiagramFonts::LoadFolder`]).  A line's width is the sum of its glyphs' advance
-widths at one em, with no kerning or ligatures: the site's stylesheet turns those off, so the browser draws what was
-measured.  [`CDiagramFonts::Measure`] stacks each box's shown lines and sizes the box: its widest line and
-[`DIAGRAM_PADDING_X`] each side.  The sizes ([`DIAGRAM_PADDING_X`], [`DIAGRAM_LAYER_GAP`], [`DIAGRAM_RADIUS`] and the
-rest) are [`CRichDiagram`]'s too: it paints the same diagram, scaled.
+JetBrains Mono NL Regular, Bold, Italic and Bold Italic ([`CDiagramFonts::LoadFolder`]).  A line's width is the sum
+of its glyphs' advance widths at one em, with no kerning or ligatures: the site's stylesheet turns those off, so the
+browser draws what was measured.  [`CDiagramFonts::Measure`] stacks each box's shown lines and sizes the box: its
+widest line and [`DIAGRAM_PADDING_X`] each side.  The sizes ([`DIAGRAM_PADDING_X`], [`DIAGRAM_LAYER_GAP`],
+[`DIAGRAM_RADIUS`] and the rest) are [`CRichDiagram`]'s too: it paints the same diagram, scaled.
 
 ## Laying out to a space budget
 
@@ -133,11 +133,11 @@ The key, if the diagram has one, goes under it all.
 [`VectorShapes.h`], each named by what it is ([`EDiagramPart`]): lines first, boxes over them.
 [`WriteDiagramSVG`]'s painter writes them with [`CSVGWriter`]; WindowLib's [`CRichDiagramDraw`] fills them on an
 image, the text as its glyphs' outlines ([`CDiagramFonts::AddTextPath`]), so the IDE's preview and the website draw
-the same shapes.  A box is its border (a rounded
-rectangle) with its inside over it, a rule for each separator and its shown lines of text, baselines at the font's
-ascent.  A line stops short of a filled arrowhead, and a used class's line is dashed as separate pieces, so the SVG
-needs no stroke styles.  Every element's class names its kind (`diagram-box-centre`, `diagram-uses`,
-`diagram-member`, `diagram-code`, `diagram-bold`); the site's stylesheet colours them.
+the same shapes.  A box is its border (a rounded rectangle) with its inside over it, a rule for each separator and
+its shown lines of text, baselines at the font's ascent.  A line stops short of a filled arrowhead, and a used class's
+line is dashed as separate pieces, so the SVG needs no stroke styles.  Every element's class names its kind
+(`diagram-box-centre`, `diagram-uses`, `diagram-member`, `diagram-code`, `diagram-bold`); the site's stylesheet
+colours them.
 
 ## On the website
 

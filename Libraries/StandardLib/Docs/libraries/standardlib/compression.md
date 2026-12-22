@@ -92,7 +92,7 @@ them again.
 
 ## Not done
 
-- 290 SupportLib source files (2026-11-26 count) still carry "libpng is Copyright" and "zlib is Copyright" lines in
+- 301 SupportLib source files (2026-12-22 count) still carry "libpng is Copyright" and "zlib is Copyright" lines in
   their licence headers, from when ImageLib was linked.
 - No gzip reader or writer, though [`CCRC32`] is gzip's checksum too; no preset dictionaries.
 - No streaming: [`CDeflater::Deflate`] takes the whole input at once and [`CInflater::Inflate`] the whole stream.

@@ -554,9 +554,6 @@ holding its value, which keeps that value when the bit-field changes
 
 The compiler differs from C++14 here:
 
-- It refuses a bit-field wider than its type, `unsigned a : 40;` of a 32 bit `unsigned`, where
-  C++14 makes the extra bits padding ([Data Layout](data.md#bit-fields)).  An `int` is 16 bits on
-  the W65C816, so `unsigned a : 31;` is refused there and taken on the 65C64.
 - It takes a pointer to member of a bit-field, `int S::* p = &S::b;`, and reading through it reads
   the bit-field; C++14 refuses it, `&` not being applied to a bit-field.
 - It takes a default member initialiser on a bit-field, `int a : 3 = 1;`, which is C++20.
@@ -676,8 +673,7 @@ The compiler differs from C++14 in this clause in these places, each said in its
   - a pointer to member of a bit-field, and a bit-field's default member initialiser
     ([bit-fields](#bit-fields)).
 - It refuses what C++14 takes:
-  - a bit-field wider than its type, and an unnamed bit-field after another in one declaration
-    ([bit-fields](#bit-fields));
+  - an unnamed bit-field after another in one declaration ([bit-fields](#bit-fields));
   - `sizeof` of an enclosing class's member in a nested class's member function
     ([nested classes](#nested-classes));
   - a nested class of a local class defined after it in the block ([local classes](#local-classes)).

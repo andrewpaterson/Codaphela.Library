@@ -562,19 +562,13 @@ member by the member's own move constructor; its copy constructor still copies a
 (`#!case SpecialImplicitMove`, `#!case ImplicitMove`, which moves and copies members both by
 construction and assignment).
 
-The compiler differs from the table in the last three rows' "none": it refuses what C++14 refuses
-there, as the type checker follows the table ([`CCPPBinder::IsMoveDeleted`]), but when it makes the
-code, a class that declares no move of its own is moved part by part wherever a move is asked for,
-unless it declares a copy constructor (for a move construction) or a copy assignment (for a move
-assignment).  So with a member `M` that has both a copy and a move constructor:
-
-- `struct S { M m; ~S() { } };` moved, `S b(static_cast<S&&>(a))` or `return s;`, moves `m`, and
-  a move assignment of `S` move assigns it; C++14 copies it.
-- A class that declares a copy assignment and is move constructed moves `m`; C++14 copies it.
-- A class that declares a copy constructor and is move assigned move assigns `m`; C++14 copy
-  assigns it.
-
-(All tried.)  A program whose members' copies and moves do the same thing sees no difference.
+The compiler follows the table's "none" both where it checks a program
+([`CCPPBinder::IsMoveDeleted`]) and where it makes the code: a class with no move constructor, or
+no move assignment, by the table ([`CCPPClass::HasMoveConstructor`],
+[`CCPPClass::HasMoveAssignment`]), is copied part by part where a move is asked for.  So with a
+member `M` that has both a copy and a move constructor, `struct S { M m; ~S() { } };` moved,
+`S b(static_cast<S&&>(a))` or `b = static_cast<S&&>(a)`, copies `m` (findings 32 and 33 of
+[differential testing](../design/differential.md#findings)).
 
 C++14 deletes the compiler's copy constructor when a part can't be copied: its copy constructor is
 deleted, can't be reached, or is ambiguous, or the part's destructor is deleted or can't be
@@ -590,8 +584,9 @@ reference member, or a part that can't be assigned ([class.copy] p23).  `a = b` 
 reference member (`#!case SpecialAssignDeletedByReferenceRefused`) and with `const int k;`
 (`#!case SpecialAssignDeletedByConstRefused`).  The compiler deletes it for a `const` member of
 any type, a class's too, and for a part whose own copy assignment is deleted
-([`CCPPClass::IsAssignmentDeleted`]); a part whose copy assignment is private is assigned all the
-same (tried).
+([`CCPPClass::IsAssignmentDeleted`]).  So a `const` member whose class has a `const` `operator=`,
+which C++14 lets be assigned, deletes it; and a part whose copy assignment is private is assigned
+all the same (tried).
 
 A move that the compiler would write but deletes is left out of overload resolution, so the copy
 is used instead ([class.copy] p11, p23).
@@ -757,8 +752,10 @@ The compiler differs from C++14 in this clause in these places, each said in its
   - a `static` conversion function ([conversion functions](#conversion-functions)), and a
     `virtual` class `operator delete` ([a class's operator new and
     delete](#a-classs-operator-new-and-delete));
-  - a constructor `S(S)`, and copying a `const` object of a class whose member's copy constructor
-    takes a reference that isn't `const`
+  - a constructor `S(S)`; copying a `const` object of a class whose member's copy constructor
+    takes a reference that isn't `const`; copying an object whose part's copy constructor is
+    private or ambiguous, or whose part's destructor is deleted or private; and assigning one whose
+    part's copy assignment is private
     ([which the compiler declares](#which-the-compiler-declares));
   - an inherited constructor that is private or deleted in the base, and two using-declarations
     inheriting constructors with the same parameters ([inheriting
@@ -769,11 +766,10 @@ The compiler differs from C++14 in this clause in these places, each said in its
   - a direct initialisation of a non-class type by an `explicit` conversion function, and a
     conversion function to its own class ([conversion functions](#conversion-functions));
   - a local reference bound through a returned reference to a temporary with a destructor
-    ([temporary objects](#temporary-objects)).
+    ([temporary objects](#temporary-objects));
+  - assigning an object with a `const` member of a class, even one whose class can assign a
+    `const` object ([which the compiler declares](#which-the-compiler-declares)).
 - It gives other results:
-  - a class that declares a destructor or a copy assignment is moved, its members by their move
-    constructors, where C++14 copies it, and one that declares a copy constructor is move assigned
-    ([which the compiler declares](#which-the-compiler-declares));
   - a temporary bound to a reference member in a member initialiser is destroyed at the end of that
     initialiser, and default arguments' temporaries of an array's elements after the whole array;
     a class temporary bound to an aggregate's reference member is destroyed at once

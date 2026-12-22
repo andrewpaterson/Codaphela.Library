@@ -18,8 +18,9 @@ between a layer's nodes, and [`CGraphLayout::SetRanking`] how the layers are cou
 - [`CGraphLayout::GetLayer`] and [`CGraphLayout::GetOrder`] are its layer and where it is in it;
 - an edge's line is [`CGraphLayout::NumEdgePoints`] points ([`CGraphLayout::GetEdgePoint`]): from the middle of its
   from node's side facing the next layer, straight across each layer it passes (a point either side of the layer), to
-  the middle of its to node's side facing it: it bends only between layers, so it never cuts a corner of a node.  A line always goes from the edge's from node to its to node, so the arrowhead is drawn at its
-  last point.  An edge from a node to itself has no points.
+  the middle of its to node's side facing it: it bends only between layers, so it never cuts a corner of a node.  A
+  line always goes from the edge's from node to its to node, so the arrowhead is drawn at its last point.  An edge
+  from a node to itself has no points.
 
 A layout can be done again after its settings change; adding a node or an edge clears what was worked out.
 

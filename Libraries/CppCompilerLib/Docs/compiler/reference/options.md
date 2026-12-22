@@ -25,12 +25,14 @@ settings.  The rest are for the compiler's tests and tools.
 | [String literal warning](#warnings) | `WarnStringToPointer` | `-warn-string-to-pointer` | Off |
 | [Narrowing warning](#warnings) | `WarnNarrowing` | `-warn-narrowing` | Off |
 | [Constant limits](#constant-expressions) | None | None | 1,048,576 and 512 |
+| [Template depth](templates.md#limits) | None | None | 1024 |
 | [Register arguments](#register-arguments) | None | None | On |
 | [Assembly units](#assembly-units-and-the-soft-float) | None | None | On |
 | [Speed or size](#speed-or-size) | `PreferSize` | `-prefer-size` | Speed |
 | [For a debugger](#the-optimiser-and-the-debugger) | `Debug` | `-debug` | Off |
 | [Unoptimised](#the-optimiser-and-the-debugger) | `Unoptimised` | `-unoptimised <project>` | Off |
 | [Inlining](#the-optimiser-and-the-debugger) | None | None | On |
+| [The program's profile](#the-programs-profile) | `UseProfile` | `-profile <file>` | On, when there is one |
 | [Tail calls](#tail-calls) | None | None | On (the W65C816's off) |
 | [Maths tables](#the-maths-tables) | `MathTables` | `-no-mathtables` | On |
 | [The 65C64's V, W and B](#the-65c64s-v-w-and-b) | None | None | On |
@@ -46,7 +48,8 @@ program.
 
 Seven are each project's own, for its own code: `Debug`, `Unoptimised`, `WarnMissingOverride`,
 `WarnStringToPointer`, `WarnNarrowing`, `MultiWordCasts` and `CConversions`
-([`CCPPCompileOptions::SetOwn`]).
+([`CCPPCompileOptions::SetOwn`] takes the others from a project's options; `Unoptimised` is
+[`CCPP65Builder::SetUnoptimised`]).
 A project that says nothing of one has the program's; `hcp65build -own <option>=true|false` gives
 one to a project on the plain command line.  A library written in C can so have `CConversions`
 while the program's C++ doesn't, and a library being stepped through can be `Unoptimised` while
@@ -78,13 +81,14 @@ throw (`#!case TestCPPCallsCarryClearAtReturn`).  Assembly that C++ calls must k
 `#!case TestCPP816NoFloats`:
 
 - Floating point in the program's own code (a unit that isn't linked as a library) is an error at
-  the statement that uses it: `Floating point is used here, and this build has none`.
+  the statement that uses it: `Floating point is used here, and this build has none
+  (CCPP65Builder::SetNoFloats: the kernal has no floats)`.
 - A header's declarations that use `float` or `double` are not, if nothing uses them, so
   `<math.h>` can be included.
 - A library's function that uses floating point inside (the soft float, or `math.h`'s functions)
   is not checked when it is compiled: if the program uses it, linking fails, naming the function
-  (`Floating point is used, and this build has none`).  A library function nothing uses costs
-  nothing.
+  (`Floating point is used, and this build has none (CCPPProgramLinker::SetNoFloats: the kernal
+  has no floats)`).  A library function nothing uses costs nothing.
 
 It is the whole program's, on both processors.
 
@@ -178,6 +182,16 @@ project's own, and give the same results as a build for speed `#!case TestCPP65D
 [`CCPPCompileOptions::mbInline`] (on) inlines small functions across a unit and across the
 project's units; `Debug` turns it off.
 
+### The program's profile
+
+A W65C816 build of a solution is guided by the program's measured profile when there is one, the
+file the IDE's Profile command writes beside the startup project: calls that ran often are inlined
+first, byte divisions that ran often read a table, and frames are aligned where it saves cycles.
+`UseProfile` `false` in the program's project, or `hcp65build -no-profile`, builds without it, and
+`-profile <file>` on the plain command line names the file.  It is the whole program's, and
+changes nothing on the 65C64.  [Building Programs](../building.md#the-programs-profile) has the
+detail, and [The Optimiser](../optimiser.md#profile-guided-optimisation) what it changes.
+
 ### Tail calls
 
 With [`CCPPCompileOptions::mbTailCalls`] (on) a function that calls itself last is made a loop, and
@@ -250,10 +264,11 @@ project writes them in, a directory at a time: `sub\unit.cpp` is `Sub/Unit.cpp`
 `#!case TestVisualStudioProjectCase`.  A source the project lists and the disk doesn't have is
 still listed, under the name the project gives it.  A source with an `ExcludedFromBuild` of true,
 for every platform or under a condition naming the platform the project is read for, is left
-out.  That platform is Win32, as a host project's tests compiled for the 65s are read: their
-HCP65 units, which Win32 leaves out, stay out.  An HCP65 program's own project is read as
-HCP65C816 ([`CCPP65Builder::SetProjectPlatform`], as `hcp65build` reads it), so units left out
-only of the host builds stay in `#!case TestVisualStudioProjectPlatform`.
+out.  By default that platform is Win32, the one a host project's tests are read for when they are
+compiled for the 65s, so their HCP65 units, which Win32 leaves out, stay out.  An HCP65
+program's own project is read as HCP65C816 ([`CCPP65Builder::SetProjectPlatform`], as
+`hcp65build` reads it), so units left out only of the host builds stay in
+`#!case TestVisualStudioProjectPlatform`.
 
 ### Include logs and preprocessed text
 

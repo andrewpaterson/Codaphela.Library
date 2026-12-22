@@ -37,7 +37,7 @@ Required size belongs to containers.  A container works it out from its children
 writes a desired size.  A component that isn't a container never has a required size as far as its container is
 concerned: its natural size is its desired size.  ([`CLabel`] and [`CTextArea`] keep a required size of their own,
 their text's size ([`CLabel::GetRequiredSize`], [`CTextArea::GetRequiredSize`]), but only as the base of their
-desired size; no container reads it.)  WindowLib_Old's "best size" design isn't used.
+desired size; no container reads it.)
 
 A container without a desired size on an axis is variable sized there: it takes whatever area it is given, even one
 smaller than it requires.  A container that should keep the size its children need, as a button, a list, a check box
@@ -90,10 +90,10 @@ dock area's containers are on the [Docking](docking.md) page.
 ### Fill
 
 A [`CFillContainer`] lays every child into its whole area inside the insets, drawn in the order they were added: a
-variable sized child fills the area, a fixed one is placed by its own alignment.  It is the one cell of a grid, and the
-way to place a single component, a label say, by its alignment.  Its required size is the widest child's width by the
-tallest child's height, plus the insets.  It is an overlay only, with no split modes, and logically holds one
-component.
+variable sized child fills the area, a fixed one is placed by its own alignment.  It works as a single cell of a grid
+does, and is the way to place a single component, a label say, by its alignment.  Its required size is the widest
+child's width by the tallest child's height, plus the insets.  It only overlays its children: it never splits its area
+between them.
 
 ### Flow
 
@@ -214,9 +214,9 @@ the vertical bar's track, at its desired size: what a list shows its typed searc
 
 The scroll position:
 
-- [`CScrollPane::SetScrollPosition`] keeps the position as asked for, and it is limited to the content's size when it
-  is used ([`CScrollPane::GetScrollPosition`]).  Before the first layout the content's size isn't known, and a word
-  wrapped text area only knows its height after a first pass, so a position set early survives.
+- [`CScrollPane::SetScrollPosition`] limits the position to the content's size once the content has been laid out,
+  and [`CScrollPane::GetScrollPosition`] limits it again when it is used.  Before the first layout the content's size
+  isn't known, so a position set then is kept as asked for.
 - [`CScrollPane::ScrollToShow`] scrolls as little as shows a rectangle (in the window's space), or its top left if it
   is bigger than the view, then asks scroll panes further out to show what is left of it.  A component asks with
   [`CComponent::ScrollToShow`], which goes up its parents to the nearest scroll pane; [`CComponent::GetScrollView`]
@@ -243,7 +243,7 @@ grid's columns, the parts of every row line up: a menu's captions and its shortc
 say, can't be selected.  A list is hit as a whole, so a press anywhere on a row selects it; a list whose rows hold
 controls, as a modifier stack's on/off boxes ([`CModifierStackPanel`]), says so with
 [`CListContainer::SetControlsInRows`]: a press on a control that can take focus is the control's, and doesn't select
-its row.  It is off by default, so a menu's items and a file chooser's rows are hit as before.
+its row.  It is off by default, so a menu's items and a file chooser's rows are hit as a whole.
 
 For layout:
 
@@ -284,8 +284,8 @@ The tests are in [`TestWindowLib/TestFillContainer.cpp`], [`TestWindowLib/TestFl
 
 ## Not done
 
-- Container.txt's rule that a container shrinks its variable sized components first and, when even that isn't
-  enough, makes every component smaller in proportion is only partly built.  A grid shrinks its weighted tracks first,
+- The rule that a container shrinks its variable sized components first and, when even that isn't enough, makes
+  every component smaller in proportion is only partly built.  A grid shrinks its weighted tracks first,
   then all of them in proportion, but a fixed size component in a shrunk cell keeps its size and is clipped; a fill
   container never makes a fixed size component smaller.  Shrinking variable components first, with whether a component
   is variable a property of its content (likely on [`CCanvasDraw`]), was proposed on 2026-10-17 and not built.

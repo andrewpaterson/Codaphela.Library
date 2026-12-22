@@ -211,13 +211,13 @@ TestCPP65IRExtendedIdentifiers TestCPP816ExtendedIdentifiers
 A name may have the characters past ASCII that [charname.allowed] lists (letters of most
 scripts, and some marks and symbols), but can't start with one of the combining characters
 [charname.disallowed] lists ([lex.name] p1).  Each may be written in the source's UTF-8 or as a
-universal character name: `café`, `café`, `caf\U000000E9` and `ca\` spliced to `fé` are
+universal character name: `café`, `caf\u00E9`, `caf\U000000E9` and `ca\` spliced to `f\u00E9` are
 one name, and `cafe` another `#!case TestCppTokeniserExtendedIdentifiers`.  It is the same name
 through `#define`, `#` and `##`.
 
 Refused in a name: a character the list doesn't have (a no-break space, `×`), a combining
 character first (`́e`), and bytes that aren't UTF-8 `#!case TestCppTokeniserExtendedIdentifiers`.
-A universal character name of a basic source character, such as `A` for `A`, is refused
+A universal character name of a basic source character, such as `\u0041` for `A`, is refused
 outside a literal ([lex.charset] p2) `#!case LexUniversalCharacterNameBasicInNameRefused`.
 
 A name past ASCII is its UTF-8 in the assembly's labels, which the assembler takes: a class
@@ -234,9 +234,9 @@ LexUniversalCharacterNameSurrogateRefused LexUniversalCharacterNameSurrogateInSt
 
 `\u` and four hexadecimal digits, or `\U` and eight, name the character with that code point
 ([lex.charset] p2).  In a literal it is the character, encoded as the literal's encoding has it:
-`u'é'` is `0xE9`, `U'\U0001F600'` is `0x1F600`, `u8"é"` is the two bytes `C3 A9`, and in
+`u'\u00E9'` is `0xE9`, `U'\U0001F600'` is `0x1F600`, `u8"\u00E9"` is the two bytes `C3 A9`, and in
 a `u` string a character past `0xFFFF` is a surrogate pair, `u"\U0001F600"` being `0xD83D 0xDE00`
-`#!case LexUniversalCharacterNames`.  In a literal it may name a basic character: `U'A'` is
+`#!case LexUniversalCharacterNames`.  In a literal it may name a basic character: `U'\u0041'` is
 `'A'`.
 
 Refused: fewer digits than four or eight (`u'\u41'`) `#!case LexUniversalCharacterNameShortRefused`,
@@ -392,10 +392,10 @@ A character literal is characters in single quotes, with a prefix `u`, `U` or `L
 
 A character is the same written in the source's UTF-8 or as a universal character name.  In a
 narrow literal it is its UTF-8 bytes, each a character of the literal, as a string has them: `'é'`
-and `'é'` are both `'\xC3\xA9'`, a two character literal whose value is `0xC3A9`
+and `'\u00E9'` are both `'\xC3\xA9'`, a two character literal whose value is `0xC3A9`
 `#!case TestCppTokeniserCharacterLiterals`.  A single character's value is its code
 `#!case LexCharacterLiterals`: `'a'` is 97, `L'a'`, `u'z'` and `U'\0'` are 97, 122 and 0,
-`u'€'` is `0x20AC` and `U'\U0010FFFF'` is `0x10FFFF`, and `sizeof('a')` is 1.
+`u'\u20AC'` is `0x20AC` and `U'\U0010FFFF'` is `0x10FFFF`, and `sizeof('a')` is 1.
 
 What C++14 leaves to the implementation ([lex.ccon] p1, p2):
 
@@ -438,7 +438,7 @@ and `\?`.  `\` and one to three octal digits is the code they give, so `"\1234"`
 `#!case LexEscapeSequences`.  A `'` needs no escape in a string, nor a `"` in a character literal.
 
 A numeric escape is one code unit, whatever the encoding: in a narrow string `\x41` and `\101`
-are one byte each, while `é` is the character's UTF-8, two bytes
+are one byte each, while `\u00E9` is the character's UTF-8, two bytes
 `#!case TestCPP65IRStringEscapes`.  In a `u` string `\x1234` is one `char16_t`
 `#!case LexEscapeSequences`.
 
@@ -511,7 +511,7 @@ What C++14 leaves to the implementation:
   pair in an `L` string as in a `u` one, `sizeof(L"\U0001F600")` being 6, its elements `0xD83D`,
   `0xDE00` and 0 `#!case TestCPPLexWideStringSurrogates`.
 - **A character in a wide or Unicode string** written in the source's UTF-8 is its code point:
-  `u"é"` is `0xE9` and `U"€"` `0x20AC`, the same as `u"é"` and `U"€"`
+  `u"é"` is `0xE9` and `U"€"` `0x20AC`, the same as `u"\u00E9"` and `U"\u20AC"`
   `#!case TestCPP65IRWideStrings`.
 - **Whether two literals are one object** ([lex.string] p13): a unit's equal literals are one
   string, different units' are not ([Assembly Output](output.md#string-literals)).
@@ -772,7 +772,7 @@ A character literal is the value it has in code ([cpp.cond] p4 leaves whether th
 the implementation): `'\xFF'` is -1 (`char` is signed), `'AB'` is `0x4142`, `L'\xFFFF'` and
 `u'\x8000'` are positive 16 bit values, `U'\xFFFFFFFF'` is 4294967295, and `u8'a'` is 97
 `#!case TestPreprocessorConditionalArithmetic`.  A character is the same in UTF-8 or as a
-universal character name: `'A'` is 65, `u'é'` is `0xE9`, and the narrow `'é'` is `0xC3A9`
+universal character name: `'\u0041'` is 65, `u'\u00E9'` is `0xE9`, and the narrow `'\u00E9'` is `0xC3A9`
 `#!case TestPreprocessorConditionalUniversalCharacterNames`.
 
 Refused: a division or remainder by zero that is worked out
@@ -1160,9 +1160,9 @@ values, and `__COUNTER__`'s.
   day's first digit a space below 10: `"Dec  6 2026"`, `"14:05:09"`.  C++14 has them constant
   through a unit ([cpp.predefined] p3); each use reads the clock, so a unit preprocessed over a
   second's change can see two times.
-- **`__STDC_HOSTED__`** is 1, which says the implementation is hosted: C++14's whole library is
-  there.  Libc65 has the C library and some of the freestanding C++ headers
-  ([Supported C++](../language.md#what-isnt-supported-yet)).
+- **`__STDC_HOSTED__`** is 1, which says the implementation is hosted, with C++14's whole
+  library.  It isn't: Libc65 has the C library and every freestanding C++ header, but not the rest
+  of the standard library ([Supported C++](../language.md#what-isnt-supported-yet)).
 - **`__STDCPP_DEFAULT_NEW_ALIGNMENT__`**, C++17's, is the alignment `operator new` gives: Libc65's
   heap aligns to 8 bytes on both processors, though every type's `alignof` on the W65C816 is 1
   `#!case TestCPP65TargetsDefaultNewAlignment`.  It is a [`size_t`] on the host

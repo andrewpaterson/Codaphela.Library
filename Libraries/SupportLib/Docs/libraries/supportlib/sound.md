@@ -3,8 +3,9 @@
 A sound is a [`CSound`], made as an image is: frames of samples, as an image's pixels are of channels, one sample a
 channel in each frame, interleaved in a StandardLib [`CChannels`].  Sounds are read from and written to WAVE files,
 resampled, cut into cels that share one sound, and played by a ProTracker module player that runs on the host and
-on the HCP65's W65C816, and by a FastTracker 2 extended module player.  Playing sounds through the computer's speakers is WindowLib's: a window with a
-[`CNativeSoundFactory`] has a [`CSoundMixer`] ([WindowLib](../windowlib/index.md)).
+on the HCP65's W65C816, and by a FastTracker 2 extended module player.  Playing sounds through the computer's
+speakers is WindowLib's: a window with a [`CNativeSoundFactory`] has a [`CSoundMixer`]
+([WindowLib](../windowlib/index.md)).
 
 ## Sounds
 
@@ -178,8 +179,8 @@ song alive while it plays.
 
 ### Checked against libopenmpt
 
-`Tools/RenderSong` renders a MOD or XM to a WAVE file with these players; `Tools/RenderSong/RenderSong/CompareXM.py` renders a
-song with it and with libopenmpt's `openmpt123` (linear interpolation, default ramping), every channel alone and
+`Tools/RenderSong` renders a MOD or XM to a WAVE file with these players; `Tools/RenderSong/RenderSong/CompareXM.py`
+renders a song with it and with libopenmpt's `openmpt123` (linear interpolation, default ramping), every channel alone and
 then all together, and compares the two: each side's gain (libopenmpt's level over this player's), the correlation
 of their levels in windows of 2048 frames, and the mean and worst tenth of their spectra's correlations.  The players
 are checked against libopenmpt because that is what can be run here.  Into Oblivion X's

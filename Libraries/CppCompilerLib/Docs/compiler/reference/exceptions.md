@@ -615,6 +615,16 @@ handler is left `#!case ExceptionPtrKeepsObject`.  [`std::rethrow_exception`] th
 `std::rethrow_if_nested` throws that one again `#!case NestedException`.  How these count their
 exception is on [Exception Unwinding](unwinding.md#rethrowing-and-stdexception_ptr).
 
+## Threads
+
+In a W65C816 program built with the HCP65 kernal's threads, each thread has exceptions of its own:
+the exceptions in flight and those being handled are the thread's, so `throw;`,
+[`std::uncaught_exception`] and [`std::current_exception`] answer for the thread that calls them.
+The terminate and unexpected handlers, and the blocks kept for when [`malloc`] has no memory, are
+the program's, which its threads share under a lock.  An [`std::exception_ptr`] may be handed to
+another thread; the exception object it holds is destroyed by whichever thread first finds that
+nothing holds it any more.  Libc65's `exception.cpp` and `libc65lock.h` say how.
+
 ## Built without exceptions
 
 A program built without the `Exceptions` option can't throw or catch:
@@ -684,12 +694,10 @@ It differs in what these do:
   constructor throws ([new and a constructor that throws](#new-and-a-constructor-that-throws)).
 - An exception that leaves a function registered with [`atexit`] is lost, where C++14 calls
   [`std::terminate`] ([Start-up and Exit](startup.md#atexit)).
-- Built without exceptions, `new T` doesn't test what Libc65's `operator new` returns
-  ([Built without exceptions](#built-without-exceptions)).
+- Built without exceptions, Libc65's `operator new` returns null when it has no memory, where
+  C++14 has it throw ([Built without exceptions](#built-without-exceptions)).
 
 ## Not supported
 
 - A handler of an array or of a function: `catch (int a[3])` is refused as not supported, where
   C++14 makes it a handler of `int*`.
-- Threads: an exception and the runtime's state are the program's, as neither processor runs
-  threads.

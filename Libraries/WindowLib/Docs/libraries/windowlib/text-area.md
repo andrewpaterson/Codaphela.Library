@@ -138,7 +138,8 @@ rich view ([The Rich View](rich-view.md)) uses both.
 
 ## Undo
 
-The history is Logicim's kind: [`CTextUndo`] keeps the whole text after each edit, with the caret and selection from
+The history is kept as Logicim's is (the Java program LogiCim was ported from): [`CTextUndo`] keeps the whole text
+after each edit, with the caret and selection from
 before and after it.  Typing is merged into the state of the typing before it while each character is typed where
 the last left the caret, within the typing pause (1000 ms, [`CTextUndo::SetTypingPause`]), and up to a new line or
 the space after a word ([`CTextUndo::MergesTyping`]).

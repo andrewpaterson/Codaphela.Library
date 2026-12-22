@@ -287,10 +287,9 @@ an `int` takes the low 16 bits of the 32 bit result:
 | `(short)70000.0`, `(unsigned char)300.0`, `(unsigned short)-1.0` | 4464, 44, 65535 | 4464, 44, 65535 |
 | `(long long)1e30`, `(unsigned long long)-1.0` | `0x8000000000000000` | `0x8000000000000000` |
 
-`#!case TestCPPConvFloatToIntOutOfRange` checks every row on each processor, the conversions done
-at run time.  A conversion
-the compiler works out as an integral constant (an enumerator's value, an array's bound) gives
-another answer for such a value: `enum E : long { X = (long)1e30 };` makes `X` 0, not
+`#!case TestCPPConvFloatToIntOutOfRange` checks every row on each processor, with the conversions
+done at run time.  A conversion the compiler works out as an integral constant (an enumerator's
+value, an array's bound) gives another answer for such a value: `enum E : long { X = (long)1e30 };` makes `X` 0, not
 `0x80000000`, and isn't refused.
 
 ### Integer to floating

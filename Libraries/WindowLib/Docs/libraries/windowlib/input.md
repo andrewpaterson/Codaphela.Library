@@ -266,8 +266,8 @@ document).  For an application whose user can change keys, [`CEditCommands::AddK
 every standard action an editor or window has, so all of them can be changed in the keymap.
 
 The standard keys follow IntelliJ IDEA: Redo is Control+Shift+Z, Control+Y deletes the line, Control+X with nothing
-selected cuts the line, and Control+Shift+V is Paste from History.  Insert outside an editor toggles the insert lock, as
-it always did, and is [`CIC_Include`] too: IntelliJ's Include in a results list, undoing the Exclude that Delete is
+selected cuts the line, and Control+Shift+V is Paste from History.  Insert outside an editor toggles the insert lock,
+and is [`CIC_Include`] too: IntelliJ's Include in a results list, undoing the Exclude that Delete is
 there.  In an editor whose keys have moved Insert's command elsewhere, Insert gives nothing.
 
 ## Keys and contexts
@@ -289,13 +289,12 @@ can't be bound: it would stop typing everywhere.
 A context ([`SComponentInputContext`], made with [`CComponentInput::AddContext`]) has a name, a parent, its bindings,
 whether it is a typing context, and whether it is an editor context.  A key read in a context is looked for in its
 bindings, then its parent's, out to the global keys and then the standard keys, as IntelliJ's editor keymap falls
-back to its main one; the innermost binding wins.  Its
-bindings aren't put on the keyboards: they are looked up as the key is translated
-([`CComponentInput::GetContextCommand`]), and a chord only a context binds is made on the keyboards giving nothing
-elsewhere.  In a typing context a bound bare key gives its command instead of its character (a key typed with Shift
-is bound as "Shift+A"); an unbound one still types.  Once an editor context has bindings, the standard editor
-commands (caret, selection, editing; [`CComponentInput::IsEditorCommand`]) are its own: one it doesn't bind gives
-nothing, so a key moved off Duplicate really stops duplicating in the editor.
+back to its main one; the innermost binding wins.  Its bindings aren't put on the keyboards: they are looked up as
+the key is translated ([`CComponentInput::GetContextCommand`]), and a chord only a context binds is made on the
+keyboards giving nothing elsewhere.  In a typing context a bound bare key gives its command instead of its character
+(a key typed with Shift is bound as "Shift+A"); an unbound one still types.  Once an editor context has bindings, the
+standard editor commands (caret, selection, editing; [`CComponentInput::IsEditorCommand`]) are its own: one it doesn't
+bind gives nothing, so a key moved off Duplicate really stops duplicating in the editor.
 
 A mouse button other than the pointer's (Button 1) can be a key in a context, "Button 2" alone or in a chord,
 "Control+Button 3": a press over a component reading that context gives its command, as a key would, and its release
@@ -319,7 +318,7 @@ source forgotten when the window lost the focus ([`CWindowInputSource::ForgetDow
 [`TestWindowLib/TestComponentInputGamepad.cpp`] drives a stick through the Linux event path and reads it.
 
 The Editor context is always there ([`CComponentInput::Init`] adds it, an editor context inside the global keys).
-The HCP65 IDE's editor keys are the Editor context's, which changed nothing for the IDE's users.  LogiCim adds
+The HCP65 IDE's editor keys are bound in the Editor context.  LogiCim adds
 "Circuit", a typing context inside the global keys.
 
 ### Which context a key is read in

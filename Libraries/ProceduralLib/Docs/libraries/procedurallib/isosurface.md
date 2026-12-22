@@ -8,19 +8,17 @@ Marching cubes is built too, as the baseline the dual contouring is measured aga
 [`CMesh`], so a [`CMeshEditor`], a [`CScene`] and both renderers take it as they take any other. HCP65-Sculpt meshes
 its shapes this way.
 
-ProceduralLib isn't in an indexed solution, so its classes are named here by their headers.
-
 ## The parts
 
 | Header | Holds | Is |
 |---|---|---|
-| [`IsosurfaceGrid.h`] | CIsosurfaceGrid, IsosurfaceInside, IsosurfaceFindCrossing | a uniform grid's corner distances and edge crossings |
-| [`MarchingCubes.h`] | CMarchingCubes, SMarchingCubesCase | the baseline, and the cases manifold dual contouring splits cells by |
-| [`IsosurfaceFit.h`] | SIsosurfaceFit | a cell's vertex: where the planes at its crossings best meet |
-| [`DualContouring.h`] | CDualContouring, IsosurfaceJoinPieces, IsosurfaceAddQuad | dual contouring on a uniform grid |
-| [`IsosurfaceOctree.h`] | CIsosurfaceOctree | dual contouring on a balanced octree |
-| [`MeshShapeEditor.h`] | CMeshShapeEditor | any [`CShape`] to a mesh, as a source modifier |
-| [`MeshShapeNormals.h`] | CMeshShapeNormals | a shape's mesh's normals from the shape |
+| [`IsosurfaceGrid.h`] | [`CIsosurfaceGrid`], [`IsosurfaceInside`], [`IsosurfaceFindCrossing`] | a uniform grid's corner distances and edge crossings |
+| [`MarchingCubes.h`] | [`CMarchingCubes`], [`SMarchingCubesCase`] | the baseline, and the cases manifold dual contouring splits cells by |
+| [`IsosurfaceFit.h`] | [`SIsosurfaceFit`] | a cell's vertex: where the planes at its crossings best meet |
+| [`DualContouring.h`] | [`CDualContouring`], [`IsosurfaceJoinPieces`], [`IsosurfaceAddQuad`] | dual contouring on a uniform grid |
+| [`IsosurfaceOctree.h`] | [`CIsosurfaceOctree`] | dual contouring on a balanced octree |
+| [`MeshShapeEditor.h`] | [`CMeshShapeEditor`] | any [`CShape`] to a mesh, as a source modifier |
+| [`MeshShapeNormals.h`] | [`CMeshShapeNormals`] | a shape's mesh's normals from the shape |
 | [`ShapeDisplaced.h`] | [`CShapeDisplaced`] | a shape moved out along its normal by a texture's height |
 | [`BaseLib/Float32Symmetric3x3.h`] | [`SFloat32Symmetric3x3`] | the 3x3 symmetric Jacobi eigen solver the fit uses |
 
@@ -134,11 +132,13 @@ agree. A gyroid had 9 pinched corners on a uniform grid and 12 on the octree, an
 
 CMeshShapeEditor is a [`CMeshSourceModifier`] holding a `Ptr<CShape>`, so it sits on a [`CMeshEditor`]'s stack, and
 a change to the shape meshes it again. Its parameters ([`CMeshModifier::GetParameter`]) are the isosurface's four,
-for a panel to show: the smallest and largest cells and the centre tolerance as distances, shares of the shape's
-size, and the split angle in degrees; a smallest cell of no size makes nothing. A primitive with a mesh editor of its own ([`CShape::AddMesh`]: sphere, box,
-cylinder, cone, tube, torus) is that editor's mesh exactly, 32 segments round its circles. Anything else is an
-isosurface: CIsosurfaceOctree over the shape's bounds grown by a smallest cell, split at 30 degrees and a centre
-tolerance of a tenth of the smallest cell. A shape with endless bounds (a half space) and no editor makes nothing.
+for a panel to show: the smallest and largest cells and the centre tolerance, which are distances (a panel shows a
+distance as a share of the shape's size), and the split angle in degrees.  A smallest cell of no size makes nothing.
+
+A primitive with a mesh editor of its own ([`CShape::AddMesh`]: sphere, box, cylinder, cone, tube, torus) is that
+editor's mesh exactly, 32 segments round its circles. Anything else is an isosurface: CIsosurfaceOctree over the
+shape's bounds grown by a smallest cell, split at 30 degrees and a centre tolerance of a tenth of the smallest cell. A
+shape with endless bounds (a half space) and no editor makes nothing.
 
 It makes faces only. CMeshShapeNormals, a [`CMeshModifier`] after it, gives normals from the shape: at a corner whose
 faces' sides (the gradient a tenth of the way toward each face's middle) agree within 45 degrees, every face shares
@@ -216,15 +216,17 @@ TestProceduralLib, one file per class ([`TestProceduralLib/TestIsosurfaceGrid.cp
 [`TestProceduralLib/TestDualContouring.cpp`], [`TestProceduralLib/TestIsosurfaceOctree.cpp`],
 [`TestProceduralLib/TestMeshShapeEditor.cpp`], [`TestProceduralLib/TestMeshShapeNormals.cpp`],
 [`TestProceduralLib/TestShapeDisplaced.cpp`]: a sphere moved by a flat height, meshed, and bricks' mortar as dents).
-Its own mesh checks are in [`TestProceduralLib/MeshMeasures.h`]: open edges, the Euler characteristic, faces facing in, faces with no
-area, pinched corners, the furthest corner from the surface, volume. They are tried on SupportLib's editors' meshes
-and on a mesh turned inside out ([`TestProceduralLib/TestMeshMeasures.cpp`]). [`TestProceduralLib/IsosurfaceMeshes.h`]
-meshes a shape each way; [`TestProceduralLib/TestGyroid.h`] is the gyroid.
+Its own mesh checks are in [`TestProceduralLib/MeshMeasures.h`]: open edges, the Euler characteristic, faces facing
+in, faces with no area, pinched corners, the furthest corner from the surface, volume. They are tried on SupportLib's
+editors' meshes and on a mesh turned inside out ([`TestProceduralLib/TestMeshMeasures.cpp`]).
+[`TestProceduralLib/IsosurfaceMeshes.h`] meshes a shape each way; [`TestProceduralLib/TestGyroid.h`] is the gyroid.
 
 [`TestProceduralLib/TestShapeScene.cpp`] draws a small scene of shapes with [`CRasterFrame`] and compares it with
 saved pixels within 8 a channel in all but a hundredth of them, not byte for byte: optimised g++ contracts
-`a * b + c` into FMA, so Release and Debug floats differ in the last bits and move a few pixels a level or two. It is
-left out of Size16 builds, as RenderLib's cooked mesh lists count with a size.
+`a * b + c` into FMA, so Release and Debug floats differ in the last bits and move a few pixels a level or two.  A
+second scene, unwrapped and with a checker baked onto it, is compared by four by four blocks, as the charts are packed
+differently where the floats differ.  Both are left out of Size16 builds, as RenderLib's cooked mesh lists count with a
+size.
 
 [`Isosurface.txt`] is the plan this was built from, step by step (8.1 to 8.8 of SupportLib's
 [`SupportLib/ShapePlan.txt`]). The code's comments and ShapePlan cite its sections and steps, so it is kept as that

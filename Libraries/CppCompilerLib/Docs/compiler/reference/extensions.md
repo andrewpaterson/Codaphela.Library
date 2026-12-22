@@ -246,7 +246,7 @@ change what the compiler makes:
 | Attribute | Meaning |
 |---|---|
 | `deprecated`, `deprecated("why")` | A warning wherever what it marks is used outside its declaration: a function, a variable, a data member, a class, an enumeration, an enumerator or a typedef.  The warning has the string, if there is one ([dcl.attr.deprecated]; `#!case DclAttributeDeprecated`). |
-| `used` | On a global variable: it is linked though nothing names it, so its constructor runs (a global that registers itself).  Without it, and without the `KeepUnusedObjects` option, such a global goes with whatever else nothing refers to. |
+| `used` | On a global variable: it is linked though nothing names it, so its constructor runs (a global that registers itself).  Without it, and without the `KeepUnusedObjects` option ([Compile Options](options.md#unused-objects)), such a global goes with whatever else nothing refers to. |
 | `noinline` | On a function: it is never inlined into its callers, wherever the attribute is written (`#!case TestCPP816NoInline`), and on any of its declarations, as in g++ and Clang. |
 | `weak` | On a function, on any of its declarations: its label is weak (`.weak`), so a definition of it in another unit takes its place when the program is linked.  So it is never inlined, and nothing its body does is assumed of a call (that it writes no memory, that it doesn't throw), as in g++.  Libc65's replaceable `operator new` and `operator delete` are defined this way, so a program's own replace them ([replacement.functions]). |
 
@@ -419,7 +419,7 @@ class on both processors.
 
 A source written in C is compiled by the same compiler, as C++14, with C's conversions added.
 Which sources are C is a project's compile option, `CConversions`
-([Building Programs](../building.md)), not a file's name: every source of a project with it is
+([Compile Options](options.md#casts-and-cs-conversions)), not a file's name: every source of a project with it is
 compiled this way, and a `.c` file in a project without it is C++ ([`CCPPUnit::IsCSource`]).
 `__cplusplus` is still defined.  What it lets in, each refused in C++14:
 
@@ -449,7 +449,7 @@ second definition, as [basic.def.odr] p1 has it.
 A cast in function form names its type in one word ([expr.type.conv] p1): `unsigned(i)` and
 `long(i)` are casts, `unsigned int(i)` and `unsigned long long(i)` are refused.  The Microsoft
 compiler takes them, and a project whose code was written for it can have them taken too, by its
-compile option `MultiWordCasts` ([Building Programs](../building.md)).
+compile option `MultiWordCasts` ([Compile Options](options.md#casts-and-cs-conversions)).
 `#!case TestCPP816MultiWordCasts` checks both ways, and that a one-word type and a cast in brackets
 (`(unsigned long)i`) are taken either way.
 

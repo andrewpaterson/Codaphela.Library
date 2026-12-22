@@ -1,6 +1,7 @@
 # Backends
 
-WindowLib draws every pixel itself, into images in memory.  What it needs from the platform is small: a window to
+WindowLib draws every pixel itself, into images in memory, or on the graphics device with Vulkan
+([Vulkan](#vulkan)).  What it needs from the platform is small: a window to
 present those pixels in, told where the pointer is and when it is activated; the keyboard's and mouse's input; a
 clipboard; a pointer shape.  A backend is a library that gives these through WindowLib's native classes.  There is one
 for each platform, and one, WinRefLib, that is no platform at all but a screen in memory for the tests and checks.
@@ -10,6 +11,9 @@ for each platform, and one, WinRefLib, that is no platform at all but a screen i
 | [`CWinGDIWindowFactory`] | WinGdiLib | WinInputLib's [`CWinInput`] (raw input) | Windows. |
 | X11 ([`X11Lib/X11WindowFactory.h`]) | X11Lib | X11Lib's input ([`X11Lib/X11Input.h`]), faking raw input | Linux, with plain Xlib. |
 | [`CWinRefWindowFactory`] | WinRefLib | [`CWinRefInput`], whose devices are never pressed | Windows on a reference screen in memory: TestWindowLib and the applications' scripted checks. |
+
+VulkanWindowLib puts each of the three on canvases drawn with Vulkan, keeping its windows, input and clipboard; the
+programs' windows use it unless given `-gdi` ([Vulkan](#vulkan)).
 
 An application picks one in its `main` and hands it to the same code.  The HCP65 IDE has three mains,
 [`HCP65IDE/HCP65IDE_Windows.cpp`] (Windows), [`HCP65IDE/HCP65IDE_Linux.cpp`] (X11) and [`HCP65IDE/HCP65IDERef.cpp`] (the
@@ -46,10 +50,11 @@ A [`CWindow`] uses its native window like this:
   floating over a window is owned but not modal, and has no frame ([`CNativeWindow::SetTool`]); WindowLib draws it.
   A shown dialog is resized by [`CNativeWindow::ResizeDialog`], which keeps its centre and keeps it on the screen,
   through [`CNativeWindow::SetScreenRectangle`].
-- It also sets the pointer's shape ([`CNativeWindow::SetCursor`], [`ENativeCursor`]; [`NC_Hidden`] is none), moves and raises the window,
-  asks for it to be made active ([`CNativeWindow::RequestActivate`]), and says where it and the screen are.
+- It also sets the pointer's shape ([`CNativeWindow::SetCursor`], [`ENativeCursor`]; [`NC_Hidden`] is none), moves
+  and raises the window, asks for it to be made active ([`CNativeWindow::RequestActivate`]), and says where it and
+  the screen are.
 
-Each canvas is memory WindowLib owns, 32 bits a pixel laid out B, G, R, X.  That is the layout of a 32 bit Windows
+A software canvas is memory WindowLib owns, 32 bits a pixel laid out B, G, R, X.  That is the layout of a 32 bit Windows
 DIB, and what a 24 bit TrueColor X visual with red in 0xFF0000 holds.  Everything is drawn on those pixels directly,
 never with the platform's drawing: GDI queues its drawing, and would have to be flushed before every direct write, of
 which there are hundreds a frame.  The only thing that reads the pixels is the present.  The image owns the memory,
@@ -61,8 +66,9 @@ Nothing else touches a native canvas's pixels:
   pixel of it and gives them back with [`CCanvas::EndPixels`].
 - Snapshots, a redraw's check and tests copy the pixels out with [`CCanvas::ReadPixels`].
 
-The software canvases lend their own image ([`CNativeCanvas::BeginPixels`]); a GPU's would lend memory it copies
-from.  How a window decides what to draw and present is on [Drawing and Speed](drawing.md).
+The software canvases lend their own image ([`CNativeCanvas::BeginPixels`]); a Vulkan canvas lends an image in its
+format and uploads the area lent when it is given back ([Vulkan](#vulkan)).  How a window decides what to draw and
+present is on [Drawing and Speed](drawing.md).
 
 Keys, buttons and the wheel come through InputLib, not the native window: the application gives its [`CInput`] the
 platform's [`CNativeInput`], whose devices are described by WinInputLib's XML.  Every backend gives the same two
@@ -316,7 +322,8 @@ The window is laid out and painted again at its new size.  On Vulkan the swapcha
 ## Not done
 
 - Input and painting on threads of their own, so painting is off the thread that pumps the window's messages: the
-  Vulkan plan ([`Vulkan.txt`], finished) left it to a plan of its own.
+  Vulkan plan ([`Vulkan.txt`], finished) left it to a plan of its own, [`WindowThreads.txt`], which is parked: its
+  step 0 measured that such a thread couldn't cut the latency from a key to the screen.
 - The Vulkan canvases blit maps on the CPU and upload them: glyphs and sprites aren't drawn from textures on the
   device, which would be a new plan.
 - X11 text bigger than one X request (INCR transfers) can't be copied or pasted.
@@ -324,4 +331,5 @@ The window is laid out and painted again at its new size.  On Vulkan the swapcha
 - X11Lib's fullscreen hasn't been run on an X server yet; nor has a window that is fullscreen remembered so between
   runs.
 - As of 2026-11-08 the Windows side of the later work (docking, partial redraw, dialogs, tool tips, toolbars, status
-  bars) had only been compiled with MinGW, not run on Windows.
+  bars) had only been compiled with MinGW, not run on Windows.  The programs have run there on Vulkan since 2026-12-07
+  ([`Vulkan.txt`]'s step 6); which of those parts have been tried there by hand isn't recorded.
