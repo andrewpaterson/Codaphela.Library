@@ -36,7 +36,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //The bytes of records an evolution writes before it commits them as a batch, unless SetBatchSize says otherwise.
-#define EVOLVER_BATCH_SIZE	(16 * 1024 * 1024)
+#define EVOLVER_BATCH_SIZE	((lsize)16 * 1024 * 1024)
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -2134,7 +2134,7 @@ bool CEvolver::RepointToRemoved(void)
 	CObjectRemapFrom			cRemap;
 	OIndex						oi;
 	OIndex						oiInto;
-	size						i;
+	lsize						i;
 	size						j;
 	bool						bResult;
 
@@ -2259,7 +2259,7 @@ bool CEvolver::Retire(CBaseObject* pcMerged, CBaseObject* pcInto)
 	CObjectRemapFrom	cRemap;
 	CBaseObject*		pcHolder;
 	OIndex				oiMerged;
-	size				i;
+	lsize				i;
 	bool				bResult;
 
 	oiMerged = pcMerged->GetIndex();

@@ -528,7 +528,7 @@ static int64 TestObjectSchemaFind(char* pvRecord, lsize uiSize, uint32* auiNumbe
 	lsize	i;
 	lsize	uiLength;
 
-	uiLength = uiCount * sizeof(uint32);
+	uiLength = (lsize)uiCount * sizeof(uint32);
 	for (i = 0; i + uiLength <= uiSize; i++)
 	{
 		if (memcmp(&pvRecord[i], auiNumbers, uiLength) == 0)

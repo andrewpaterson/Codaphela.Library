@@ -198,7 +198,7 @@ static bool EvolverSkipString(CObjectReader* pcReader)
 bool CEvolverFields::ParseFields(CObjectSchema* pcSchema, CArrayObjectFieldDescription* pasFields, EEvolverFieldKind eKind)
 {
 	size						i;
-	size						j;
+	uint32						j;
 	SObjectFieldDescription*	psDescription;
 	SEvolverField*				psField;
 	CObjectClassDescription*	pcEmbeddedClass;
