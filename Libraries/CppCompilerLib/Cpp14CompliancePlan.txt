@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B26, B31, B32, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B27-B30, B33 and B34 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B27-B30, B33 and B34 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B26, B30-B32, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B27-B29 and B33-B35 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B27-B29 and B33-B35 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1046,7 +1046,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            default initialiser that names another member and a member function still taken.
         c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions (it will
            look at every default member initialiser of the libraries for the first time).
-  30. Not built (added 2026-12-22, the user's standing rule; found building B24): invalid code accepted.  A local
+  30. Built 2026-12-22 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-22, the user's
+      standing rule; found building B24): invalid code accepted.  A local
       class's member function that nothing calls isn't checked, by a build or by the IDE's check, so what is wrong
       in it is never said (g++ 13 refuses: "use of parameter from containing function"):
           int K(int n) { struct L { int V() { return n; } }; return 0; }
@@ -1057,6 +1058,12 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            functions too, each checked in its enclosing function's scope.
         b. Cases: the program above refused; the same with sizeof(n), which names n where nothing is read, taken.
         c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+      Built: the class was never laid out, so its member functions were never declared: CheckUncalledFunctions
+      had nothing to pass by.  (A name that isn't declared in one wasn't said either.)  CCPPCheck::CheckLocalClass,
+      which a build and the IDE's check both call where a local class is defined, lays the class out; its
+      functions are then checked with the unit's other uncalled ones, or by the IDE's check as any are.  Cases:
+      ClassLocalUncalledMemberCheckedRefused, ClassLocalUncalledMemberUndeclaredRefused,
+      ClassLocalUncalledInUncalledFunctionRefused, ClassLocalUncalledMembersTaken (Clause09).  Left: item 35.
   31. Built 2026-12-22 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-22, the user's
       standing rule; found building B18): the IDE's check
       ([`CCPPCheck`]) refuses valid code that a build takes.  A class first named by an elaborated type specifier
@@ -1127,6 +1134,18 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            parameter's class still two.
         c. templates.md's item under "It refuses these" taken out; the whole TestCppCompilerLib, the 65 suites, the
            IDE's checker over the solutions.
+  35. Not built (added 2026-12-22, the user's standing rule; found building B30): invalid code accepted.  A
+      member function that nothing calls of a local class of a function template's instance isn't checked, by a
+      build or by the IDE's check, as CheckUncalledFunctions passes by every function with template arguments.
+      g++ 13 refuses this ("request for member 'nope' in ... which is of non-class type 'int'"; tried):
+          template<class T> int K(T n) { struct L { T v; int W() { return v.nope; } }; return 0; }
+          int main() { return K(1); }
+      Not instantiated (no K(1)) it is valid, and taken.
+        a. CheckUncalledFunctions takes the member functions of a local class whose function is an instance that
+           was generated, each checked with the instance's arguments.
+        b. Cases: the program above refused; without the call, and with W right, taken.
+        c. classes.md's sentence taken out; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over
+           the solutions.
 
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln

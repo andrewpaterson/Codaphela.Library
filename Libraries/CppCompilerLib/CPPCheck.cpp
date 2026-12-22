@@ -1085,12 +1085,18 @@ bool CCPPCheck::CheckCaseInSwitch(CCPPSyntax* pcCase)
 //
 // A class defined in a block: what final and override say of it is
 // checked where it is defined (CheckVirtSpecifiers), as a class's at
-// namespace scope is.  [class.virtual] 4, 5, [class] 3
+// namespace scope is.  It is laid out there too, though nothing in the
+// block uses it, so its member functions are declared and those nothing
+// calls are checked with the unit's others (CheckUncalledFunctions): what
+// is wrong in one is wrong whether or not it is called.
+// [class.virtual] 4, 5, [class] 3, [class.local] 1
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPCheck::CheckLocalClass(CCPPSyntax* pcDeclaration)
 {
 	CCPPSyntaxDeclSpecifiers*			pcSpecifiers;
+	CCPPSyntaxClassSpecifier*			pcSpecifier;
+	CCPPClass*							pcClass;
 	bool								bResult;
 
 	pcSpecifiers = (pcDeclaration && (pcDeclaration->GetKind() == CPPS_SimpleDeclaration)) ? ((CCPPSyntaxSimpleDeclaration*)pcDeclaration)->mpcSpecifiers : NULL;
@@ -1098,8 +1104,14 @@ bool CCPPCheck::CheckLocalClass(CCPPSyntax* pcDeclaration)
 	{
 		return true;
 	}
+	pcSpecifier = (CCPPSyntaxClassSpecifier*)pcSpecifiers->mpcType;
 	mpcDiagnostics->BeginLoud();
-	bResult = mpcUnit->GetClasses()->CheckVirtSpecifiers((CCPPSyntaxClassSpecifier*)pcSpecifiers->mpcType);
+	bResult = mpcUnit->GetClasses()->CheckVirtSpecifiers(pcSpecifier);
+	pcClass = pcSpecifier->mpcSymbol ? mpcUnit->GetClasses()->GetClass(pcSpecifier->mpcSymbol, pcSpecifier) : NULL;
+	if (pcClass && !pcClass->IsComplete() && !pcClass->IsBeingMade())
+	{
+		bResult &= mpcUnit->GetClasses()->CompleteClass(pcClass, pcSpecifier);
+	}
 	mpcDiagnostics->EndLoud();
 	return bResult;
 }

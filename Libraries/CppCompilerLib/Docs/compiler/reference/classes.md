@@ -598,7 +598,9 @@ static data members may be defined at namespace scope: `int E::In::x = 4;`
 ## Local classes
 
 <!-- tests LocalClass ClassLocalSameNames ClassLocalMemberTemplateRefused
-ClassLocalMemberDefinedOutsideRefused ClassLocalStaticMemberRefused ClassLocalTemplateArgument -->
+ClassLocalMemberDefinedOutsideRefused ClassLocalStaticMemberRefused ClassLocalTemplateArgument
+ClassLocalUncalledMemberCheckedRefused ClassLocalUncalledMemberUndeclaredRefused
+ClassLocalUncalledInUncalledFunctionRefused ClassLocalUncalledMembersTaken -->
 
 A class defined in a function is a local class: its name is known in its block only, and its
 member functions are defined in it (`#!case LocalClass`).  It sees what the function sees, its
@@ -606,6 +608,19 @@ types, static locals and constants, but may not odr-use an automatic variable of
 ([class.local] p1): a member function reading one is refused, and one reading a constant's value
 or a static local is taken (`#!case BasicOdrLocalClassUsesAutomaticRefused`,
 `#!case BasicOdrConstantNotOdrUsed`, on [Basic Concepts](basic.md#the-one-definition-rule)).
+
+A local class is laid out where it is defined, whether or not the block goes on to use it, and its
+member functions that nothing calls are checked as any function's are ([`CCPPCheck::CheckLocalClass`],
+[`CCPPCheck::CheckUncalledFunctions`]).  So `struct L { int V() { return n; } };` in a function
+with a parameter `n` is refused though no `L` is ever made
+(`#!case ClassLocalUncalledMemberCheckedRefused`), and so is a name that isn't declared, in a class
+nested in a local class's member function too (`#!case ClassLocalUncalledMemberUndeclaredRefused`),
+and the same in a function nothing calls (`#!case ClassLocalUncalledInUncalledFunctionRefused`).  A
+local class nothing uses whose member functions are right is compiled
+`#!case ClassLocalUncalledMembersTaken`.  A local class of a function template's instance is
+laid out there as well, but its member functions that nothing calls aren't checked, as no
+template's are until they are used: `int W() { return v.nope; }` with `T v;` and `T` an `int` is
+compiled, which g++ 13 refuses (tried).
 
 Local classes of one name in two functions, or in two blocks of one function, are different
 classes, each with its own member functions, static member functions and vtable
