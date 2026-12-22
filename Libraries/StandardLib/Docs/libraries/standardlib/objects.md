@@ -104,7 +104,7 @@ Besides the UI's, the classes of tools a program makes again each run are transi
 | SupportLib, scenes | the scene file's loader and saver, which [`CScene::ReadFile`] and [`CScene::WriteFile`] make; [`CScenePick`], [`CScenePickMesh`] ([Scenes](../supportlib/scenes.md)) |
 | RenderLib, RasterRenderLib, VulkanLib | [`CRenderer`], [`CRenderMesh`], [`CRenderScene`], [`CRenderSceneMesh`], [`CCookedMesh`], [`CRasterMesh`], [`CRasterTexture`], [`CRasterFrame`], [`CVulkanDevice`], [`CVulkanFrame`], [`CVulkanTexture`], [`CVulkanVirtual`] |
 | MicroprocessorLib | [`CCircuitSimulation`], [`CCircuit`], [`CCircuitComponent`], [`CPins`], and the 52 classes under them |
-| SculptLib | [`CSculptBaker`] |
+| SculptLib | [`CSculptQueue`], [`CSculptBuilder`], [`CSculptBuilt`], [`CSculptPlaced`] |
 
 A circuit's simulation state is saved all the same, as XML in its circuit file (LogiCim's SimulationStateXML.h),
 which doesn't go through the object system.  What a tile text writer wrote is in its tile layer, which is saved with
