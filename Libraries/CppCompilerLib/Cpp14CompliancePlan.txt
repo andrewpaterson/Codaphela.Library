@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B13, B17, B19-B21, B23, B25, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B14-B16, B18, B22, B24, B26 and B27 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B14-B16, B18, B22, B24, B26 and B27 (I asked 2026-12-22: "Build all the B items, commit as you go")
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B13, B17, B19-B21, B23, B25, B26, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B14-B16, B18, B22, B24 and B27 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B14-B16, B18, B22, B24 and B27 (I asked 2026-12-22: "Build all the B items, commit as you go")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -860,7 +860,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       Built as planned: CCPP65TypeChecker::StaticCastAllowed refuses it, on both processors and in the IDE's check
       ("static_cast doesn't make a pointer to a function from a pointer to void: reinterpret_cast does").  Cases:
       StaticCastVoidToFunctionPointerRefused and StaticCastVoidToObjectPointer (Clause05f), g++ 13 agreeing.
-  26. Not built (added 2026-12-22 with 24): an object of a class aligned more than 8 isn't, made by new.  With
+  26. Built 2026-12-22 (added 2026-12-22 with 24; I asked: "Build all the B items, commit as you go"): an object of
+      a class aligned more than 8 wasn't, made by new.  With
       struct alignas(16) A { int x; }, 4 of 8 new A gave an address that isn't a multiple of 16, on both processors;
       new B[2] of an alignas(8) class with a destructor gave a multiple of 4 only (the count's 4 bytes before the
       elements).  g++ gives 0 misaligned for each.  C++14 makes an alignment the allocation can't give a failure to
@@ -877,6 +878,17 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            class aligned to 8 or less still made by new.
         c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions;
            casts-and-memory.md's Alignment.
+      Built: CCPP65TypeChecker::NewExpression refuses new of a type aligned more than CPP_NEW_ALIGNMENT (8) when
+      the memory is the library's operator new's (CCPPBinder::IsLibraryAllocation: new, new[], ::new and
+      new (std::nothrow), of the class or of a class with such a member or base), "operator new's memory is aligned
+      to 8: an object aligned to more is made by a placement new, or by its class's own operator new".  Not refused,
+      as the memory is the program's: new (address) A, a class's own operator new, a placement operator new of the
+      program's.  A program that replaces the global operator new is refused too: the compiler can't see what its
+      replacement aligns to.  An array's count takes the elements' alignment when that is more than the count's 4
+      bytes (CCPPBinder::ArrayCountBytes), the count in the last 4, in new[] and delete[] alike (the size a sized
+      operator delete[] is given too).  Cases: TestCPPNewAlignment (the refusals and the three ways that still
+      work, both processors; g++ compiles what is refused, so it is no clause case) and Clause05f's
+      NewArrayElementsAligned (g++ checked).
   27. Not built (added 2026-12-22, the user's standing rule; found building B13): invalid code accepted.  A function
       declared at namespace scope that nothing defines or uses isn't given the checks a function gets when it is
       first defined or used (CCPPFunctionDeclarer), so what its declaration gets wrong is never said.  Each of these

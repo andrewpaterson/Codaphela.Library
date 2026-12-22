@@ -1304,6 +1304,53 @@ bool CCPPBinder::IsReservedPlacement(CCPPFunction* pcFunction)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a new expression's memory is the library's operator new's, or
+// that of what the program replaces it with: new with no placement
+// arguments of a class without an operator new of its own (pcAllocation
+// NULL), and new (std::nothrow).  Its memory is aligned to
+// CPP_NEW_ALIGNMENT and no more.  Any other new's memory is the program's:
+// the address a placement new is given, or what the class's operator new
+// or a placement one of the program's returns.
+// [basic.stc.dynamic.allocation] 2
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::IsLibraryAllocation(CCPPSyntaxNewExpression* pcNew, CCPPFunction* pcAllocation)
+{
+	SCPP65Type*	psSecond;
+
+	if (!pcAllocation)
+	{
+		return !pcNew->mbPlacement;
+	}
+	if (pcAllocation->mpcClass || (pcAllocation->mapsParameters.NumElements() != 2))
+	{
+		return false;
+	}
+	psSecond = pcAllocation->mapsParameters.GetPtr(1)->WithoutReference()->Unqualified();
+	return psSecond->IsClass() && psSecond->pcClass->mpcSymbol && IsStdName(psSecond->pcClass->mlliName, psSecond->pcClass->mpcSymbol->mpcScope, "nothrow_t");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bytes new[] puts in front of the elements when it keeps their count
+// (KeepsArrayCount): the count's own (iCountBytes), or the elements'
+// alignment if that is more, so that elements aligned to 8 start on a
+// multiple of 8 in memory that does.  The count is the last of them, just
+// before the first element, where delete[] reads it.
+//
+//////////////////////////////////////////////////////////////////////////
+int CCPPBinder::ArrayCountBytes(SCPP65Type* psElement, int iCountBytes)
+{
+	int	iAlign;
+
+	iAlign = CCPPClassLayout::TypeAlignment(psElement);
+	return (iAlign > iCountBytes) ? iAlign : iCountBytes;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // new (address) Type with nothing of the program's for it: the object is
 // made at the address.  [new.delete.placement] 2
 //

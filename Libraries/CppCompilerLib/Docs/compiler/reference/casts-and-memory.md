@@ -461,9 +461,9 @@ array.  C++14 refuses the first, its bound being a constant, and has the second 
 with a list, `new int[2][3]{ { 1, 2, 3 }, { 4, 5, 6 } }`, isn't supported: it is refused.
 
 An array of a class that has a destructor, or whose `operator delete[]` takes a size, has its count
-stored in front of the elements, 4 bytes on both processors, and the allocation function is asked
-for that much more; any other array is asked for its elements' bytes only, `new char[10]` for 10
-([expr.new] p11).  [Objects at Run Time](objects.md#new-and-delete) has the layout.
+stored in front of the elements, 4 bytes on both processors (8 for elements aligned to 8,
+[alignment](#alignment)), and the allocation function is asked for that much more; any other array
+is asked for its elements' bytes only, `new char[10]` for 10 ([expr.new] p11).  [Objects at Run Time](objects.md#new-and-delete) has the layout.
 
 `new T[n][m]` of a class `T` that has a constructor or destructor makes nothing: the memory is
 allocated, but no element's constructor runs, and `delete[]` of it runs no destructor.  C++14 makes
@@ -537,13 +537,27 @@ for each `new` of a class or with an initialiser.
 
 ### Alignment
 
+<!-- tests NewArrayElementsAligned TestCPPNewAlignment -->
 What `new` gives is what the allocation function gives, and Libc65's are aligned to 8
-([basic.stc.dynamic.allocation] p2), enough for every type's own alignment on both processors.  An
-object whose class is aligned more strictly with `alignas`, `alignas(16)` say, gets an address that
-is a multiple of 8 only (4 of 8 such `new`s not 16 aligned, tried on both processors).  The elements
-of an array that has a count are 4 bytes after a multiple of 8, so `new S[2]` of an `alignas(8)`
-class with a destructor gives a multiple of 4 only.  C++14 treats an alignment the allocation can't
-give as a failure to allocate ([basic.align] p9).
+([basic.stc.dynamic.allocation] p2), enough for every type's own alignment on both processors.  A
+class can be aligned more strictly with `alignas`, `alignas(16)` say, and `operator new` can't
+give that.  C++14 treats an alignment the allocation can't give as a failure to allocate
+([basic.align] p9); the compiler refuses the `new` where it is written, "operator new's memory is
+aligned to 8: an object aligned to more is made by a placement new, or by its class's own operator
+new" ([`CCPP65TypeChecker::NewExpression`]).  It refuses `new A`, `new A[n]`, `::new A`,
+`new (std::nothrow) A`, and `new` of a class that has such a member or base, as each takes its
+memory from the library's `operator new` or from what the program replaces it with
+([`CCPPBinder::IsLibraryAllocation`]).  Memory that is the program's own isn't checked: such an
+object is made by `new (address) A` at an address the program aligned, by its class's own
+`operator new`, or by a placement `operator new` of the program's
+`#!case TestCPPNewAlignment`.  An object of the class that is a global, a local or a member of
+another object is aligned as before ([alignment](data.md#alignment)).
+
+An array whose count is kept has the count in front of its elements ([arrays](#arrays)), 4 bytes.
+For elements aligned to 8 the count takes 8 bytes, the count itself in the last 4, so the elements
+start on a multiple of 8 ([`CCPPBinder::ArrayCountBytes`]): `new S[2]` of an `alignas(8)` class
+with a destructor asks for 4 bytes more than the elements and their count
+`#!case NewArrayElementsAligned`.  Every other array is as it was.
 
 ## delete
 
@@ -666,7 +680,7 @@ section:
   ([arrays](#arrays)).
 - A placement `operator delete` that takes a reference isn't called when a constructor throws
   ([placement](#placement)).
-- `new` of a class aligned to more than 8, or of an array with a count whose class is aligned to 8,
-  gives memory aligned less than the class ([alignment](#alignment)).
+- `new` of a class aligned to more than 8 is refused, where C++14 has the allocation fail when the
+  program runs ([alignment](#alignment)).
 
 What isn't supported: `new` of an array of arrays with a list of initialisers.

@@ -1608,7 +1608,7 @@ bool CCPP65IRFrontEnd::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psTy
 	//that goes straight to the end with a null pointer.
 	sBytes.psType = mpcTypes->Size();
 	sBytesType = IRTypeOf(sBytes.psType);
-	ulliCookie = bCookie ? (uint64)mcModule.GetPointerSize(0) : 0;
+	ulliCookie = bCookie ? (uint64)mpcUnit->GetBinder()->ArrayCountBytes(psType, mcModule.GetPointerSize(0)) : 0;
 	pcStart = NULL;
 	pcEnd = NULL;
 	if (psType->iBytes > 0)
@@ -1669,8 +1669,9 @@ bool CCPP65IRFrontEnd::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psTy
 	}
 	if (bCookie)
 	{
-		mpcFunction->Store(mpcBlock, sSize, sCount.sValue, sMemory);
-		sMemory = AddressAt(sMemory, mcModule.GetPointerSize(0));
+		//The count is just before the elements, after what aligns them (CCPPBinder::ArrayCountBytes).
+		sMemory = AddressAt(sMemory, (int)ulliCookie);
+		mpcFunction->Store(mpcBlock, sSize, sCount.sValue, AddressAt(sMemory, -mcModule.GetPointerSize(0)));
 	}
 	sMade = IRNone();
 	if (PartsWanted() && NeedsDestroying(psType))
@@ -1799,8 +1800,9 @@ bool CCPP65IRFrontEnd::ValueInitialise(SCPP65IRPlace* psPlace)
 // delete[] of an array whose count is kept (CCPPBinder::KeepsArrayCount):
 // the count is in front of the elements, which are destroyed last first
 // if they have a destructor, and operator delete[], the class's own if it
-// has one, is given the memory from the count on, and its size if it takes
-// one.  psPointer isn't null.  [expr.delete] 6, 9, 10
+// has one, is given the memory new[] got (the elements less
+// CCPPBinder::ArrayCountBytes), and its size if it takes one.  psPointer
+// isn't null.  [expr.delete] 6, 9, 10
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::DeleteArray(CCPPSyntaxDeleteExpression* pcDelete, SCPP65IRValue* psPointer, CCPPClass* pcClass)
@@ -1813,10 +1815,12 @@ bool CCPP65IRFrontEnd::DeleteArray(CCPPSyntaxDeleteExpression* pcDelete, SCPP65I
 	SIRReference		sNext;
 	SIRReference		sElement;
 	SCPP65IRCountedLoop	sLoop;
+	int					iCountBytes;
 
 	sSize = IRIntegerType(mcModule.GetPointerSize(0));
-	sBase = AddressAt(psPointer->sValue, -mcModule.GetPointerSize(0));
-	sCount = mpcFunction->Load(mpcBlock, sSize, sBase);
+	iCountBytes = mpcUnit->GetBinder()->ArrayCountBytes(pcClass->mpsType, mcModule.GetPointerSize(0));
+	sBase = AddressAt(psPointer->sValue, -iCountBytes);
+	sCount = mpcFunction->Load(mpcBlock, sSize, AddressAt(psPointer->sValue, -mcModule.GetPointerSize(0)));
 
 	if (pcClass->mpcDestructor)
 	{
@@ -1834,7 +1838,7 @@ bool CCPP65IRFrontEnd::DeleteArray(CCPPSyntaxDeleteExpression* pcDelete, SCPP65I
 	//An operator delete[] that takes a size is given the elements' and the count's, which only the count read here says.
 	sBytes.psType = mpcTypes->Integer(mcModule.GetPointerSize(0), false);
 	sBytes.sValue = mpcFunction->Add(mpcBlock, IRO_Mul, sSize, sCount, mpcFunction->AddInteger(sSize, pcClass->mpsType->iBytes));
-	sBytes.sValue = mpcFunction->Add(mpcBlock, IRO_Add, sSize, sBytes.sValue, mpcFunction->AddInteger(sSize, mcModule.GetPointerSize(0)));
+	sBytes.sValue = mpcFunction->Add(mpcBlock, IRO_Add, sSize, sBytes.sValue, mpcFunction->AddInteger(sSize, iCountBytes));
 	return Deallocate(pcDelete, mpcUnit->GetBinder()->FindDeallocation(pcDelete->mbGlobal ? NULL : pcClass, true, true), true, &sBytes, sBase);
 }
 

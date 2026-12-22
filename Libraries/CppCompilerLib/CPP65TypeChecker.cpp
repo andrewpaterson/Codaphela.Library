@@ -3736,6 +3736,12 @@ SCPP65Type* CCPP65TypeChecker::NewExpression(CCPPSyntaxNewExpression* pcNew)
 	{
 		return NULL;
 	}
+	if ((CCPPClassLayout::TypeAlignment(psType) > CPP_NEW_ALIGNMENT) && mpcBinder->IsLibraryAllocation(pcNew, pcAllocation))
+	{
+		//An alignment the allocation can't give.  [basic.align] 9
+		Error(pcNew, "operator new's memory is aligned to 8: an object aligned to more is made by a placement new, or by its class's own operator new");
+		return NULL;
+	}
 	if (pcNew->mbPlacement && !pcAllocation && !Value(pcNew->macpPlacement.GetPtr(0)))
 	{
 		return NULL;

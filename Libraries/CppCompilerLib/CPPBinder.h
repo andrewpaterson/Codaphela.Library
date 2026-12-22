@@ -169,6 +169,9 @@ public:
 //How many operator->s object-> goes through at most: an operator-> may return an object whose operator-> is then used.
 #define CPP_MAX_ARROWS	16
 
+//What the memory of operator new is aligned to: Libc65's, and that of what a program replaces it with.
+#define CPP_NEW_ALIGNMENT	8
+
 
 typedef CHashMapLongTemplate<CCPPBoundCall>	CMapCPPBoundCalls;
 
@@ -252,6 +255,8 @@ public:
 	CCPPFunction*	FindAllocation(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psType, CArraySyntax* papcArguments, bool* pbFailed);
 	bool			IsBuiltinPlacement(CArraySyntax* papcArguments);
 	bool			IsReservedPlacement(CCPPFunction* pcFunction);
+	bool			IsLibraryAllocation(CCPPSyntaxNewExpression* pcNew, CCPPFunction* pcAllocation);
+	int				ArrayCountBytes(SCPP65Type* psElement, int iCountBytes);
 	CCPPFunction*	FindDeallocation(CCPPClass* pcClass, bool bArray, bool bSized = false);
 	bool			CopiesByConstructor(CCPPClass* pcClass, CCPPSyntax* pcSource);
 	bool			KeepsArrayCount(SCPP65Type* psElement);

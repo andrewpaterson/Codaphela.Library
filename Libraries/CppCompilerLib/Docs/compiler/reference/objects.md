@@ -529,6 +529,12 @@ function is asked for `n × sizeof(T) + 4` bytes; the count is stored at the sta
 and the result is 4 bytes after it.  An array of any other type has no count
 (`#!case TestCPPObjectsArrayCount`).
 
+Elements aligned to more than 4, an `alignas(8)` class's, have that many bytes in front of them
+instead of 4 ([`CCPPBinder::ArrayCountBytes`]): the count is still the word before the first
+element, and the bytes before it are unused, so the elements are aligned in memory that is.  For
+such an array read 8 for the 4 that is asked for and given back below; the count is still read
+from `p - 4` ([alignment](casts-and-memory.md#alignment)).
+
 When `n × sizeof(T)`, with the count, is more than a [`size_t`] holds (16 bits on the W65C816,
 32 on the 65C64), no allocation function is called and nothing is made: the result is null, or in a
 program built with exceptions [`std::bad_array_new_length`] is thrown (`#!case BadArrayNewLength`).
