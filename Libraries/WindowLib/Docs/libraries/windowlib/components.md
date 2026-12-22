@@ -471,6 +471,3 @@ drive them ([`TestWindowLib/TestToolTips.cpp`]).
   one, but a dialog's buttons and icon-less tool buttons can't be greyed.
 - A menu can't be opened by pressing on a bar button, dragging to an item and releasing there.
 - The HCP65 emulator, tester and WindowInputTester have no toolbars or status bars.
-- WinGDI dialogs, tool tips, toolbars and status bars were only compile checked with MinGW when they were written.  The
-  programs have run on Windows since 2026-12-07 on Vulkan ([`Vulkan.txt`]'s step 6), but no record says these were
-  tried there.

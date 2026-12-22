@@ -330,6 +330,5 @@ The window is laid out and painted again at its new size.  On Vulkan the swapcha
 - X11Lib is 64-bit only.
 - X11Lib's fullscreen hasn't been run on an X server yet; nor has a window that is fullscreen remembered so between
   runs.
-- As of 2026-11-08 the Windows side of the later work (docking, partial redraw, dialogs, tool tips, toolbars, status
-  bars) had only been compiled with MinGW, not run on Windows.  The programs have run there on Vulkan since 2026-12-07
-  ([`Vulkan.txt`]'s step 6); which of those parts have been tried there by hand isn't recorded.
+- GDI's partial redraw hasn't been checked on Windows ([Drawing](drawing.md)).  The rest of the Windows side
+  (docking, dialogs, tool tips, toolbars and status bars) has been used there.

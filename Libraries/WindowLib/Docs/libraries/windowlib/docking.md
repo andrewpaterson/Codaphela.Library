@@ -337,9 +337,6 @@ outside the main window; Escape; Control; live sash drags; the floating border; 
 
 ## Not done
 
-- Docking hasn't been checked by hand on Windows: the WinGDI side (frameless windows, cursors, pointer capture, screen
-  rectangles) is written and compiles with MinGW, and the programs have run on Windows since 2026-12-07 on Vulkan
-  ([`Vulkan.txt`]'s step 6), but no record says their docking was tried there.
 - A floating window keeps its docked size (cut to the screen when the screen's area is known), so one floated from a
   wide group is wide.
 - [`CComponent::MoveToWindow`] finds what to move by a heuristic: it walks the content's pointers for components of

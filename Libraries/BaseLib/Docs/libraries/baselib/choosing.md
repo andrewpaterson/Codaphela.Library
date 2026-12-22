@@ -94,7 +94,7 @@ row, and its place above, when it is written.
 | [`CArrayFloat32`] | Use | a [`CArrayTemplatePrimitive`] of its type |
 | [`CArrayFloat64`] | Use | a [`CArrayTemplatePrimitive`] of its type |
 | [`CArrayInt`] | Use | a [`CArrayTemplatePrimitive`] of its type |
-| [`CArrayInt2D`] | Use | a grid of ints whose rows and columns are inserted and removed |
+| [`CArrayInt2D`] | Unused | only tests use it: a grid of ints whose rows and columns are inserted and removed |
 | [`CArrayInt32`] | Use | a [`CArrayTemplatePrimitive`] of its type |
 | [`CArrayInt64`] | Use | a [`CArrayTemplatePrimitive`] of its type |
 | [`CArrayIntAndPointer`] | Use | pairs of an int and a pointer |
@@ -218,4 +218,4 @@ row, and its place above, when it is written.
 | [`CSetString`] | Not for new code | [`CHashSetString`] |
 | [`CSetTemplate`] | Ordered only | a set walked in its keys' order; else [`CHashSetTemplate`] |
 | [`CTreeBlock`] | Unused | only its test uses it |
-| [`CTreeTemplate`] | Use | a tree of parents and children (a hierarchy, not a search tree) |
+| [`CTreeTemplate`] | Unused | only its tests and [`CTreeBlock`] use it: a tree of parents and children (a hierarchy, not a search tree) |
