@@ -810,7 +810,7 @@ refused `#!case TempFriendInjectedNotFoundRefused`; `Get(A<char>(2))` finds the 
 ### Point of instantiation
 
 <!-- tests TempFunctionTemplateDefinedLater TestCPPTemplatesInstanceSeesEndOfUnit
-TempFunctionTemplateDeclaredAfterDefinition -->
+TempFunctionTemplateDeclaredAfterDefinition TestCPP65JobsAgainDefaultArguments -->
 
 An instance of a function template may be used where only the template's declaration is seen.  It
 is then made from the definition that follows ([temp.point] p1, p8): `Early()` calls `Twice(2)`,
@@ -818,9 +818,13 @@ is then made from the definition that follows ([temp.point] p1, p8): `Early()` c
 arguments their declarations give `#!case TempFunctionTemplateDefinedLater`
 `#!case TempMemberTemplateDefinedLater`.  When the template is defined,
 [`CCPPInstantiator::DefineFunctionTemplate`] queues each instance that was called before.
-A function template declared again after its definition is still the one template, and its calls
-take the default argument its first declaration gave ([temp.over.link] p4, [dcl.fct.default] p4)
-`#!case TempFunctionTemplateDeclaredAfterDefinition`.
+
+A function template declared again after its definition is the same template, and its definition
+keeps the default arguments the first declaration gave ([temp.over.link] p4, [dcl.fct.default] p4)
+`#!case TempFunctionTemplateDeclaredAfterDefinition`.  A build that generates a unit a second time
+reads the same declarations again, and the default arguments a definition was given from its
+declaration aren't taken for ones the definition wrote itself
+`#!case TestCPP65JobsAgainDefaultArguments`.
 
 The compiler makes each function template's instances at the end of the unit, with every
 declaration of the unit seen: [`CCPPUnit::GenerateQueued`] generates the queued functions after

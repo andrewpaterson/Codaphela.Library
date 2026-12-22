@@ -477,7 +477,7 @@ for an exception after a call ([Exception Unwinding](unwinding.md#the-carry-flag
 
 <!-- tests RedeclaredDifferentRefused OverrideLooserRefused PointerLooserRefused
 PointerAssignedLooserRefused ImplicitDestructorLooserRefused
-TestCPPExceptionsSpecificationsAgree PointerToPointerSpecification PointerLocalLooserRefused
+TestCPPExceptionsSpecificationsAgree PointerLocalLooserRefused
 PointerLocalBracedLooserRefused PointerLocalFromPointerLooserRefused ReferenceLocalLooserRefused
 MemberPointerLooserRefused MemberPointerLocalLooserRefused MemberPointerAssignedLooserRefused
 PointerArgumentLooserRefused PointerConstructorArgumentLooserRefused
@@ -507,7 +507,7 @@ when a member lets it throw and the base's virtual destructor is `noexcept`
 A pointer or a reference to a function, or a pointer to a member function, declared with a
 specification may be given only a function, or a pointer, that allows no more
 (`#!case PointerLooserRefused`, `#!case PointerAssignedLooserRefused`).  The other way round is
-allowed `#!case PointerToPointerSpecification`.  The rule holds wherever one is given its value
+allowed ([their forms](#their-forms)).  The rule holds wherever one is given its value
 ([except.spec] p5), and [`CCPPExceptions::CheckGivenExceptions`] refuses each:
 
 - a variable's initialiser, at namespace scope or in a function, written `= f`, `(f)` or `{f}`
