@@ -46,6 +46,7 @@ public:
 	bool	Touch(const char* szFilename);
 	bool	TouchDir(const char* szFilename, bool bLastIsFilename = false);  //MakeDir -P
 	bool	Delete(const char* szFilename);
+	bool	Rename(const char* szOld, const char* szNew);  //Replaces szNew if it exists.
 	bool	SyncFile(const char* szFilename);
 	bool	SyncDirectory(const char* szDirectory);
 	bool	SyncParentDirectory(const char* szFilename);

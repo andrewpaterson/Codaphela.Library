@@ -222,6 +222,27 @@ bool CFileUtil::Delete(const char* szFilename)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The file szOld given the name szNew, a file of that name replaced.  A
+// host whose rename won't replace a file has it deleted first, so that
+// isn't one step: a failure between leaves szOld, under its own name.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFileUtil::Rename(const char* szOld, const char* szNew)
+{
+	if (HostRename(szOld, szNew) != 0)
+	{
+		return true;
+	}
+	if ((HostExists(szOld) == 0) || (HostExists(szNew) == 0) || (HostDelete(szNew) == 0))
+	{
+		return false;
+	}
+	return HostRename(szOld, szNew) != 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CFileUtil::Exists(const char* szFilename)

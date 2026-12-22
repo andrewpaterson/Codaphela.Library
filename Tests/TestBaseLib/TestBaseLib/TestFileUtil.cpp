@@ -1056,6 +1056,38 @@ void TestFileUtilPathParts(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A rename to a new name, over a file of that name, and of a file that
+// isn't there.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFileUtilRename(void)
+{
+	CFileUtil	cFileUtil;
+
+	cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR);
+	AssertTrue(cFileUtil.TouchDir(FILE_UTIL_TEST_DIR, false));
+	TestFileUtilWriteFile(FILE_UTIL_TEST_DIR _FS_ "Old.txt", "Old");
+	TestFileUtilWriteFile(FILE_UTIL_TEST_DIR _FS_ "Longer.txt", "A longer file");
+
+	AssertTrue(cFileUtil.Rename(FILE_UTIL_TEST_DIR _FS_ "Old.txt", FILE_UTIL_TEST_DIR _FS_ "New.txt"));
+	AssertFalse(cFileUtil.Exists(FILE_UTIL_TEST_DIR _FS_ "Old.txt"));
+	AssertLong(3, cFileUtil.Size(FILE_UTIL_TEST_DIR _FS_ "New.txt"));
+
+	//Over a file, which it replaces.
+	AssertTrue(cFileUtil.Rename(FILE_UTIL_TEST_DIR _FS_ "New.txt", FILE_UTIL_TEST_DIR _FS_ "Longer.txt"));
+	AssertFalse(cFileUtil.Exists(FILE_UTIL_TEST_DIR _FS_ "New.txt"));
+	AssertLong(3, cFileUtil.Size(FILE_UTIL_TEST_DIR _FS_ "Longer.txt"));
+
+	//A missing file leaves the other alone.
+	AssertFalse(cFileUtil.Rename(FILE_UTIL_TEST_DIR _FS_ "Missing.txt", FILE_UTIL_TEST_DIR _FS_ "Longer.txt"));
+	AssertLong(3, cFileUtil.Size(FILE_UTIL_TEST_DIR _FS_ "Longer.txt"));
+
+	AssertTrue(cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFileUtil(void)
@@ -1086,6 +1118,7 @@ void TestFileUtil(void)
 	TestFileUtilCopyDirOverExisting();
 	TestFileUtilCopyDirFailures();
 	TestFileUtilCopyAndCompare();
+	TestFileUtilRename();
 	TestFileUtilRemoveDir();
 	TestFileUtilPathParts();
 
