@@ -23,6 +23,7 @@ along with Codaphela TestLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //The marks a durable Codabase's commit leaves when the process dies during it, for a test to make one look crashed.
+//noinspection UnusedLibraryFunction: TestBaseLib's and TestStandardLib's crash tests call it, in solutions the run doesn't analyse.
 void WriteCodabaseCrashMarks(const char* szCodabaseDirectory, bool bRewriteMark);
 
 
