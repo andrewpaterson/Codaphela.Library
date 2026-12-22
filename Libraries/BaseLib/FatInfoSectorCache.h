@@ -39,6 +39,7 @@ public:
 
 
 //A FAT volume's cache of its own sectors: the FAT, directories and boot sectors.
+//Design page: Docs/libraries/baselib/fat.md
 class CFatInfoSectorCache
 {
 protected:

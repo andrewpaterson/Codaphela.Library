@@ -4,6 +4,7 @@
 
 
 //A drive of fixed-size sectors, which a FAT volume reads and writes.
+//Design page: Docs/libraries/baselib/fat.md
 class CFileDrive
 {
 protected:

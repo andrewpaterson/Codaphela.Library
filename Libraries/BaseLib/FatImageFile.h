@@ -11,6 +11,7 @@
 //file, and only those written are kept, until Save (CImageFileDrive).  For many files at once: the image is opened
 //and saved once, not once a file.  Paths on the volume are FAT's (\Games\modplay.exe); the folders a file is in are made if they
 //aren't there.
+//Design page: Docs/libraries/baselib/fat.md
 class CFatImage
 {
 protected:

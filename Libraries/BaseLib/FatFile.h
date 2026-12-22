@@ -18,6 +18,7 @@ struct SFatFile
 };
 
 
+//Design page: Docs/libraries/baselib/fat.md
 class CFatFile
 {
 protected:

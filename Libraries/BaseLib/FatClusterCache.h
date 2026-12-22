@@ -17,6 +17,7 @@ struct SClusterCache
 };
 
 
+//Design page: Docs/libraries/baselib/fat.md
 class CFatClusterCache
 {
 protected:
