@@ -55,7 +55,8 @@ protected:
 	CDiagram				mcDiagram;
 	CDiagramFonts*			mpcFonts;			//Not held: its view's.
 	float64					mfPixelsPerUnit;
-	SInt32Vec2				msOrigin;			//The diagram's units at the canvas's top left.
+	SInt32Vec2				msOrigin;			//The diagram's units at the canvas's top left, inside its padding.
+	int32					miPadding;			//Pixels of background round the diagram's margin (SetPadding).
 	int32					miSelected;			//The box drawn round, -1 for none (SetSelected).
 	ARGB32					msSelected;			//What it is drawn round in.
 	int32					miHovered;			//The box under the pointer drawn round, -1 for none (SetHovered).
@@ -70,13 +71,14 @@ public:
 	CDiagramFonts*	GetFonts(void);
 	SInt32Vec2		GetPixelSize(void);
 	void			Placed(void);
+	void			SetPadding(int32 iPixels);
 	//noinspection UnusedLibraryFunction: TestWindowLib's flowchart test finds where each box's text is drawn with it.
 	SInt32Vec2		ToPixels(SInt32Vec2 sUnits);
 	SInt32Vec2		ToUnits(SInt32Vec2 sPixels);
 	bool			HitTest(SInt32Vec2 sPixels, SDiagramHit* psHit);
-	void			SetSelected(int32 iBox, ARGB32 sColour);
+	bool			SetSelected(int32 iBox, ARGB32 sColour);
 	int32			GetSelected(void);
-	void			SetHovered(int32 iBox, ARGB32 sColour);
+	bool			SetHovered(int32 iBox, ARGB32 sColour);
 	int32			GetHovered(void);
 
 protected:
@@ -91,7 +93,7 @@ protected:
 //flowchart is built with AddNode and AddEdge; any other diagram straight in its model (GetDiagram).  As wide and high
 //as its layout: it is sized by its content.  A diagram its maker lays out itself (a ring diagram, CDiagramRingLayout)
 //is drawn where its boxes are once it says so (Placed).  One that is pressed on can draw the box under the pointer
-//round (SetHoverColour).
+//round (SetHoverColour), and its maker selects a box with Select; either asks the window to paint.
 class CRichDiagram : public CContainer
 {
 CONSTRUCTABLE(CRichDiagram);
@@ -120,6 +122,8 @@ public:
 	void					Changed(void);
 	void					Placed(void);
 	void					SetHoverColour(ARGB32 sColour);
+	void					Select(int32 iBox, ARGB32 sColour);
+	void					SetPadding(int32 iPixels);
 	size					NumNodes(void);
 	bool					Fits(void) const;
 	EGraphDirection			GetLaidOutDirection(void) const;

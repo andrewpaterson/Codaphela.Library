@@ -77,10 +77,16 @@ A view with no diagram fonts shows a diagram's source.
 
 A diagram can be laid out by whatever fills it, as the HCP65 IDE's class diagram popup lays out a ring diagram with
 [`CDiagramRingLayout`].  [`CRichDiagram::Placed`] then says it is placed, so it isn't laid out again until it changes.
-The draw finds what a point in pixels hits ([`CRichDiagramDraw::HitTest`]), and draws a selected box round
-([`CRichDiagramDraw::SetSelected`]), for a diagram that is pressed on.  Given a hover colour
-([`CRichDiagram::SetHoverColour`]) the diagram is found under the pointer as a whole, not its canvas, and draws the
-box under the pointer round, under the selected one.
+The draw finds what a point in pixels hits ([`CRichDiagramDraw::HitTest`]), for a diagram that is pressed on.
+[`CRichDiagram::Select`] draws a selected box round.  Given a hover colour ([`CRichDiagram::SetHoverColour`]) the
+diagram is found under the pointer as a whole, not its canvas, and draws the box under the pointer round, under the
+selected one.
+
+Both outlines ask the window to paint when they change ([`CComponent::Invalidate`]).  The draw only throws away
+its picture ([`CCelCanvasDraw::Repaint`]), and a pointer moving within one component paints nothing by itself.
+
+[`CRichDiagram::SetPadding`] puts pixels of the diagram's background round it, so a box at the edge has room for its
+outline and the diagram has space round it in whatever holds it.
 
 Until the diagram model, the flowchart was a box for each label of read only [`CTextArea`]s placed by
 [`CGraphLayout`] directly: its boxes were not the page's.  WindowLib's node editor ([`CNodeEditor`]) was the other way

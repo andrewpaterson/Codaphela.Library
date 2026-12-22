@@ -40,7 +40,7 @@ protected:
 	uint8					muiLineStyle;		//EDiagramLineStyle of the line being painted.
 
 public:
-	void	Init(CImageDraw* pcDraw, CDiagramFonts* pcFonts, SRichDiagramColours* psColours, SInt32Vec2 sOrigin, float64 fPixelsPerUnit);
+	void	Init(CImageDraw* pcDraw, CDiagramFonts* pcFonts, SRichDiagramColours* psColours, SFloat64Vec2 sOrigin, float64 fPixelsPerUnit);
 
 	void	BeginLine(SDiagramLine* psLine) override;
 	void	EndLine(SDiagramLine* psLine) override;
@@ -59,12 +59,12 @@ protected:
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CRichDiagramPainter::Init(CImageDraw* pcDraw, CDiagramFonts* pcFonts, SRichDiagramColours* psColours, SInt32Vec2 sOrigin, float64 fPixelsPerUnit)
+void CRichDiagramPainter::Init(CImageDraw* pcDraw, CDiagramFonts* pcFonts, SRichDiagramColours* psColours, SFloat64Vec2 sOrigin, float64 fPixelsPerUnit)
 {
 	mpcDraw = pcDraw;
 	mpcFonts = pcFonts;
 	mpsColours = psColours;
-	msOrigin.Init(sOrigin.x, sOrigin.y);
+	msOrigin = sOrigin;
 	mfPixelsPerUnit = fPixelsPerUnit;
 	muiBoxStyle = DBS_Box;
 	muiLineStyle = DLS_Flow;
@@ -149,6 +149,7 @@ void CRichDiagramDraw::Init(CDiagramFonts* pcFonts, SRichDiagramColours* psColou
 	mpcFonts = pcFonts;
 	mfPixelsPerUnit = fPixelsPerUnit;
 	msOrigin = SInt32Vec2(0, 0);
+	miPadding = 0;
 	miSelected = -1;
 	msSelected = psColours->sBorder;
 	miHovered = -1;
@@ -170,6 +171,7 @@ void CRichDiagramDraw::Class(void)
 	U_Pointer(mpcFonts);
 	U_Float64(mfPixelsPerUnit);
 	U_Data(SInt32Vec2, msOrigin);
+	U_Int32(miPadding);
 	U_Int32(miSelected);
 	U_UInt32(msSelected);
 	U_Int32(miHovered);
@@ -211,7 +213,8 @@ void CRichDiagramDraw::Placed(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The picture's size in pixels: the diagram and its margin, rounded up.
+// The picture's size in pixels: the diagram and its margin, rounded up,
+// and its padding.
 //
 //////////////////////////////////////////////////////////////////////////
 SInt32Vec2 CRichDiagramDraw::GetPixelSize(void)
@@ -220,7 +223,21 @@ SInt32Vec2 CRichDiagramDraw::GetPixelSize(void)
 	SInt32Vec2	sMaximum;
 
 	mcDiagram.GetBounds(&sMinimum, &sMaximum);
-	return SInt32Vec2((int32)ceil((sMaximum.x - sMinimum.x + 2 * DIAGRAM_MARGIN) * mfPixelsPerUnit), (int32)ceil((sMaximum.y - sMinimum.y + 2 * DIAGRAM_MARGIN) * mfPixelsPerUnit));
+	return SInt32Vec2((int32)ceil((sMaximum.x - sMinimum.x + 2 * DIAGRAM_MARGIN) * mfPixelsPerUnit) + 2 * miPadding, (int32)ceil((sMaximum.y - sMinimum.y + 2 * DIAGRAM_MARGIN) * mfPixelsPerUnit) + 2 * miPadding);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// iPixels of background go round the diagram's margin, on every side:
+// room for a box drawn round at the edge, and space between the diagram
+// and whatever it is in.  It is painted again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagramDraw::SetPadding(int32 iPixels)
+{
+	miPadding = iPixels;
+	Repaint();
 }
 
 
@@ -231,7 +248,7 @@ SInt32Vec2 CRichDiagramDraw::GetPixelSize(void)
 //////////////////////////////////////////////////////////////////////////
 SInt32Vec2 CRichDiagramDraw::ToPixels(SInt32Vec2 sUnits)
 {
-	return SInt32Vec2((int32)floor((sUnits.x - msOrigin.x) * mfPixelsPerUnit), (int32)floor((sUnits.y - msOrigin.y) * mfPixelsPerUnit));
+	return SInt32Vec2((int32)floor((sUnits.x - msOrigin.x) * mfPixelsPerUnit) + miPadding, (int32)floor((sUnits.y - msOrigin.y) * mfPixelsPerUnit) + miPadding);
 }
 
 
@@ -242,7 +259,7 @@ SInt32Vec2 CRichDiagramDraw::ToPixels(SInt32Vec2 sUnits)
 //////////////////////////////////////////////////////////////////////////
 SInt32Vec2 CRichDiagramDraw::ToUnits(SInt32Vec2 sPixels)
 {
-	return SInt32Vec2((int32)floor(sPixels.x / mfPixelsPerUnit) + msOrigin.x, (int32)floor(sPixels.y / mfPixelsPerUnit) + msOrigin.y);
+	return SInt32Vec2((int32)floor((sPixels.x - miPadding) / mfPixelsPerUnit) + msOrigin.x, (int32)floor((sPixels.y - miPadding) / mfPixelsPerUnit) + msOrigin.y);
 }
 
 
@@ -264,17 +281,20 @@ bool CRichDiagramDraw::HitTest(SInt32Vec2 sPixels, SDiagramHit* psHit)
 //////////////////////////////////////////////////////////////////////////
 //
 // The box iBox is drawn round in sColour, two pixels outside its border;
-// -1 draws none.  It is painted again if that changed.
+// -1 draws none.  It is painted again if that changed, and true returned:
+// its canvas still has to ask its window to paint (CRichDiagram::Select).
 //
 //////////////////////////////////////////////////////////////////////////
-void CRichDiagramDraw::SetSelected(int32 iBox, ARGB32 sColour)
+bool CRichDiagramDraw::SetSelected(int32 iBox, ARGB32 sColour)
 {
 	if ((miSelected != iBox) || (msSelected != sColour))
 	{
 		miSelected = iBox;
 		msSelected = sColour;
 		Repaint();
+		return true;
 	}
+	return false;
 }
 
 
@@ -285,17 +305,19 @@ int32 CRichDiagramDraw::GetSelected(void) { return miSelected; }
 //
 // The box iBox, under the pointer, is drawn round in sColour as the
 // selected one is, under it; -1 draws none.  It is painted again if that
-// changed.
+// changed, and true returned.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRichDiagramDraw::SetHovered(int32 iBox, ARGB32 sColour)
+bool CRichDiagramDraw::SetHovered(int32 iBox, ARGB32 sColour)
 {
 	if ((miHovered != iBox) || (msHovered != sColour))
 	{
 		miHovered = iBox;
 		msHovered = sColour;
 		Repaint();
+		return true;
 	}
+	return false;
 }
 
 
@@ -315,7 +337,7 @@ void CRichDiagramDraw::Paint(CImageDraw* pcDraw, SInt32Vec2 sSize)
 
 	pcDraw->SetColour(msColours.sBackground);
 	pcDraw->DrawRectangle(0, 0, sSize.x, sSize.y);
-	cPainter.Init(pcDraw, mpcFonts, &msColours, msOrigin, mfPixelsPerUnit);
+	cPainter.Init(pcDraw, mpcFonts, &msColours, SFloat64Vec2(msOrigin.x - miPadding / mfPixelsPerUnit, msOrigin.y - miPadding / mfPixelsPerUnit), mfPixelsPerUnit);
 	PaintDiagram(&mcDiagram, mpcFonts, SInt32Vec2(0, 0), &cPainter);
 	PaintRound(pcDraw, miHovered, msHovered);
 	PaintRound(pcDraw, miSelected, msSelected);
@@ -481,7 +503,38 @@ void CRichDiagram::UpdateHover(void)
 	{
 		iBox = (int32)sHit.uiBox;
 	}
-	mpDraw->SetHovered(iBox, msHover);
+	if (mpDraw->SetHovered(iBox, msHover))
+	{
+		mpCanvas->Invalidate();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The box iBox is drawn round in sColour as selected, -1 for none, and
+// the window asked to paint if that changed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagram::Select(int32 iBox, ARGB32 sColour)
+{
+	if (mpDraw->SetSelected(iBox, sColour))
+	{
+		mpCanvas->Invalidate();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// iPixels of the diagram's background go round it (CRichDiagramDraw::
+// SetPadding), and it is laid out again for its new size.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichDiagram::SetPadding(int32 iPixels)
+{
+	mpDraw->SetPadding(iPixels);
+	InvalidateLayout();
 }
 size CRichDiagram::NumNodes(void) { return mpDraw->GetDiagram()->NumBoxes(); }
 bool CRichDiagram::Fits(void) const { return mbFits; }
