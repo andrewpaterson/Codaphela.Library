@@ -629,11 +629,12 @@ void TestFat16GetFileEntryUnlocks(void)
 }
 
 
-//A memory drive whose reads fail while mbFailReads is set.
+//A memory drive whose reads fail while mbFailReads is set, and writes while mbFailWrites is.
 class CTestFat16FailingDrive : public CMemoryDrive
 {
 public:
 	bool	mbFailReads;
+	bool	mbFailWrites;
 
 	bool	Read(uint64 uiSector, void* pvData) override
 	{
@@ -643,6 +644,16 @@ public:
 	bool	Read(uint64 uiSector, uint32 uiNumSectors, void* pvData) override
 	{
 		return !mbFailReads && CMemoryDrive::Read(uiSector, uiNumSectors, pvData);
+	}
+
+	bool	Write(uint64 uiSector, void* pvData) override
+	{
+		return !mbFailWrites && CMemoryDrive::Write(uiSector, pvData);
+	}
+
+	bool	Write(uint64 uiSector, uint32 uiNumSectors, void* pvData) override
+	{
+		return !mbFailWrites && CMemoryDrive::Write(uiSector, uiNumSectors, pvData);
 	}
 };
 
@@ -664,6 +675,7 @@ void TestFat16PrintClusters(void)
 	char*					szHeader;
 
 	cDrive.mbFailReads = false;
+	cDrive.mbFailWrites = false;
 	bDrive = cDrive.Init((uint64)TEST_FAT16_SECTORS * 512, 512);
 	AssertTrue(bDrive);
 	if (!bDrive)
@@ -706,6 +718,54 @@ void TestFat16PrintClusters(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A drive that can't be written: a file's data that is still cached when
+// it is flushed or closed fails the Flush or Close, and leaves the file's
+// directory entry as it was.  Unmount fails when it can't write what is
+// cached, and frees its caches all the same.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFat16FailedWrites(void)
+{
+	CTestFat16FailingDrive	cDrive;
+	bool					bDrive;
+	CFatVolume				cVolume;
+	CFatFile				cFile;
+
+	cDrive.mbFailReads = false;
+	cDrive.mbFailWrites = false;
+	bDrive = cDrive.Init((uint64)TEST_FAT16_SECTORS * 512, 512);
+	AssertTrue(bDrive);
+	if (!bDrive)
+	{
+		return;
+	}
+	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Sixteen", TEST_FAT16_SECTORS_PER_CLUSTER, &cDrive));
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	TestFat16Write(&cVolume, "\\Kept.txt", 100, 1);
+	AssertInt(FAT_SUCCESS, cVolume.Flush());
+
+	cFile.Init(&cVolume);
+	AssertInt(FAT_SUCCESS, cFile.Open("\\Lost.txt", FAT_FILE_ACCESS_WRITE | FAT_FILE_ACCESS_CREATE_OR_OVERWRITE));
+	AssertInt(FAT_SUCCESS, cFile.Write((uint8*)"Not on the drive", 16));
+	cDrive.mbFailWrites = true;
+	AssertInt(FAT_CANNOT_WRITE_MEDIA, cFile.Flush());
+	AssertInt(FAT_CANNOT_WRITE_MEDIA, cFile.Close());
+
+	//What changed is still cached, so the volume isn't written either.
+	AssertInt(FAT_CANNOT_WRITE_MEDIA, cVolume.Unmount());
+	AssertInt(0, cVolume.GetSectorCache()->GetNumAllocatedSectors());
+	cDrive.mbFailWrites = false;
+
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	TestFat16Read(&cVolume, "\\Kept.txt", 100, 1);
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	AssertInt(0, cVolume.GetSectorCache()->GetNumAllocatedSectors());
+	cDrive.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFat16(void)
@@ -720,6 +780,7 @@ void TestFat16(void)
 	TestFat16RootDirectoryEnd();
 	TestFat16GetFileEntryUnlocks();
 	TestFat16PrintClusters();
+	TestFat16FailedWrites();
 
 	TestStatistics();
 }

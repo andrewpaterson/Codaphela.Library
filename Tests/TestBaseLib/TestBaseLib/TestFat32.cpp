@@ -2718,6 +2718,66 @@ void TestFat32CountFreeClusters(void)
 }
 
 
+//A test drive whose reads or writes of a sector at a time fail while mbFail is set.
+class CTestFat32FailingDrive : public CFatTestDrive
+{
+public:
+	bool	mbFailReads;
+	bool	mbFailWrites;
+
+	bool	Read(uint64 uiSector, void* pvData) override
+	{
+		return !mbFailReads && CFatTestDrive::Read(uiSector, pvData);
+	}
+
+	bool	Write(uint64 uiSector, void* pvData) override
+	{
+		return !mbFailWrites && CFatTestDrive::Write(uiSector, pvData);
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Unmounting a FAT32 volume fails when its information sector can't be
+// read, or what is cached can't be written, and frees its caches all the
+// same.  What could be written has been.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFat32FailedUnmount(void)
+{
+	CTestFat32FailingDrive	cDrive;
+	CFatVolume				cVolume;
+	uint8					auiData[100];
+	uint32					i;
+
+	cDrive.mbFailReads = false;
+	cDrive.mbFailWrites = false;
+	memset(auiData, 7, 100);
+
+	TestFat32NewVolume(&cDrive, &cVolume);
+	TestFat32WriteFile(&cVolume, "\\One.bin", auiData, 100, NULL);
+	cDrive.mbFailWrites = true;
+	AssertInt(FAT_CANNOT_WRITE_MEDIA, cVolume.Unmount());
+	AssertInt(0, cVolume.GetSectorCache()->GetNumAllocatedSectors());
+	cDrive.Kill();
+
+	//Four other sectors are read, so the information sector isn't one of the three the volume keeps.
+	cDrive.mbFailWrites = false;
+	TestFat32NewVolume(&cDrive, &cVolume);
+	TestFat32WriteFile(&cVolume, "\\One.bin", auiData, 100, NULL);
+	AssertInt(FAT_SUCCESS, cVolume.Flush());
+	for (i = 0; i < 4; i++)
+	{
+		AssertTrue(cVolume.GetSectorCache()->ReadSector(1000 + i).IsValid());
+	}
+	cDrive.mbFailReads = true;
+	AssertInt(FAT_CANNOT_READ_MEDIA, cVolume.Unmount());
+	AssertInt(0, cVolume.GetSectorCache()->GetNumAllocatedSectors());
+	cDrive.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Formatting a used volume clears its whole root cluster: entries left in
@@ -2865,6 +2925,7 @@ void TestFat32(void)
 	TestFat32TruncateToZero();
 	TestFat32RemoveDirectory();
 	TestFat32CountFreeClusters();
+	TestFat32FailedUnmount();
 	TestFat32FormatUsedVolume();
 	TestFat32FileGivenCache();
 	TestFat32PartionsMount();

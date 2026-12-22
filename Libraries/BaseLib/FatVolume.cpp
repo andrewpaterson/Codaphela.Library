@@ -334,37 +334,42 @@ EFatCode CFatVolume::Unmount(void) noexcept
 	SFatFileSystemInfo*		psFileSystemInfo;
 	EFatCode				eResult;
 	SFatCache				sBuffer;
-	bool					bResult;
 
+	eResult = FAT_SUCCESS;
 	if (meFileSystem == FAT_FS_TYPE_FAT32 && muiFileSystemInfoSector != 0xFFFFFFFF)
 	{
-		READ_SECTOR(sBuffer, muiFileSystemInfoSector);
+		sBuffer = ReadSector(muiFileSystemInfoSector);
+		if (sBuffer.IsValid())
+		{
+			psFileSystemInfo = (SFatFileSystemInfo*)sBuffer.Get();
 
-		psFileSystemInfo = (SFatFileSystemInfo*)sBuffer.Get();
+			psFileSystemInfo->uiNextFreeCluster = GetNextFreeCluster();
+			psFileSystemInfo->uiNumFreeClusters = GetTotalFreeClusters();
+			psFileSystemInfo->uiLeadSignature = FAT_FILE_SYSTEM_INFO_LEAD;
+			psFileSystemInfo->uiStructSignature = FAT_FILE_SYSTEM_INFO_STRUCT;
+			psFileSystemInfo->uiTrailSignature = FAT_FILE_SYSTEM_INFO_TRAIL;
 
-		psFileSystemInfo->uiNextFreeCluster = GetNextFreeCluster();
-		psFileSystemInfo->uiNumFreeClusters = GetTotalFreeClusters();
-		psFileSystemInfo->uiLeadSignature = FAT_FILE_SYSTEM_INFO_LEAD;
-		psFileSystemInfo->uiStructSignature = FAT_FILE_SYSTEM_INFO_STRUCT;
-		psFileSystemInfo->uiTrailSignature = FAT_FILE_SYSTEM_INFO_TRAIL;
-
-		DirtySector(sBuffer);
+			DirtySector(sBuffer);
+		}
+		else
+		{
+			eResult = FAT_CANNOT_READ_MEDIA;
+		}
 	}
 
 	//Every file system's changed sectors (a FAT16 root directory's entries among them) go to the drive.
-	eResult = Flush();
-	RETURN_ON_FAT_FAILURE(eResult);
+	if (Flush() != FAT_SUCCESS)
+	{
+		eResult = FAT_CANNOT_WRITE_MEDIA;
+	}
 
+	//The volume is let go whether or not they did: its callers have no more use for it.
 	mszLabel.Kill();
-	bResult = mcSectorCache.Kill();
-	if (bResult)
+	if (!mcSectorCache.Kill() && (eResult == FAT_SUCCESS))
 	{
-		return FAT_SUCCESS;
+		eResult = FAT_NO_CACHE_LOCK;
 	}
-	else
-	{
-		return FAT_NO_CACHE_LOCK;
-	}
+	return eResult;
 }
 #endif // __W65C816_ASSEMBLY__
 

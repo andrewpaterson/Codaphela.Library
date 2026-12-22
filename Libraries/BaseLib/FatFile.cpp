@@ -760,8 +760,13 @@ EFatCode CFatFile::FlushCacheUpdateAccess(void) noexcept
 
 	msFile.bBusy = true;
 
-	mcCache.Flush();
+	if (!mcCache.Flush())
+	{
+		msFile.bBusy = false;
+		return FAT_CANNOT_WRITE_MEDIA;
+	}
 
+	//Only once the data is on the drive.
 	msFile.sDirectoryEntry.sRaw.uEntry.sFatRawCommon.uiSize = msFile.uiFileSize;
 	FatSetModifyDateTime(&msFile.sDirectoryEntry.sRaw);
 	msFile.sDirectoryEntry.sRaw.uEntry.sFatRawCommon.uiAccessDate = msFile.sDirectoryEntry.sRaw.uEntry.sFatRawCommon.uiModifyDate;

@@ -2547,11 +2547,13 @@ SetInfoLong:
 		rts
 
 
-; EFatCode CFatVolume::Unmount(void)
+; EFatCode CFatVolume::Unmount(void).  Its result is kept at S + 1 (Leave takes it off the stack): the volume is let go
+; whether or not its changed sectors could be written.
 		.global _CFatVolume__Unmount
 _CFatVolume__Unmount:
 		.width (A, X), 16
 		jsr Enter
+		pea FAT_SUCCESS
 		jsr IsFat32
 		bne UnmountFlush
 		ldy CFatVolume_muiFileSystemInfoSector
@@ -2563,7 +2565,8 @@ _CFatVolume__Unmount:
 		beq UnmountFlush
 		jsr ReadCache
 		bcc UnmountInfoRead
-		jmp Leave
+		sta [S + 1]
+		bra UnmountFlush
 UnmountInfoRead:
 		lda [D + F_CACHE]
 		sta [D + F_POINTER]
@@ -2595,7 +2598,7 @@ UnmountFlush:
 		jsr FlushCaches
 		cmp FAT_SUCCESS
 		beq UnmountCaches
-		jmp Leave
+		sta [S + 1]
 UnmountCaches:
 		jsr PushLabel
 		jsl _CCharsBase__T_C6CChars_C10CArrayChar__Kill
@@ -2609,10 +2612,13 @@ UnmountCaches:
 		ply
 		and 0xFF
 		bne UnmountDone
+		lda [S + 1]
+		cmp FAT_SUCCESS
+		bne UnmountDone
 		lda FAT_NO_CACHE_LOCK
-		jmp Leave
+		sta [S + 1]
 UnmountDone:
-		lda FAT_SUCCESS
+		lda [S + 1]
 		jmp Leave
 
 
