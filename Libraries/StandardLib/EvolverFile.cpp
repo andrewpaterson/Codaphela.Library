@@ -21,6 +21,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ChunkFile.h"
 #include "BaseLib/ChunkFileFileSystem.h"
 #include "BaseLib/DiskFile.h"
+#include "BaseLib/ErrorTypes.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/Logger.h"

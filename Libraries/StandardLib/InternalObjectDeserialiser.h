@@ -24,6 +24,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StackMemory.h"
 #include "NamedIndexedObjects.h"
 #include "DependentReadObjects.h"
+#include "SerialisedObject.h"
 
 
 //A record read from the database: most fit on the stack.
