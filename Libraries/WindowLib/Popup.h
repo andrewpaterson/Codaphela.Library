@@ -36,8 +36,10 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //The owner is the component that opened it.  A press on the owner, or in any popup, leaves the popups open; a press
 //anywhere else closes them.  A popup whose owner is large, like a context menu's page, closes on a press on its owner
-//too (SetOwnerPressKeepsOpen).  The owner is told when its popup closes, and so is anything listening to the popup's
-//closed event (GetClosedEvent), for one that opened it but isn't its owner.
+//too (SetOwnerPressKeepsOpen).  One that stays open (SetStaysOpen), like a diagram moved aside to work beside, is
+//closed by its maker only: a press outside it closes just the popups opened over it, and Escape closes it only from
+//inside it.  The owner is told when its popup closes, and so is anything listening to the popup's closed event
+//(GetClosedEvent), for one that opened it but isn't its owner.
 //
 //Given a maximum height (SetMaximumHeight) the popup is no taller: content taller than that scrolls up and down in
 //a scroll pane inside it, as a list's selection moved by the keys scrolls into view.  A popup that scrolls
@@ -57,6 +59,7 @@ protected:
 	bool				mbBackground;  //The background is drawn behind the content; false, and nothing is, until a look is set.
 	bool				mbBorder;
 	bool				mbOwnerPressKeepsOpen;
+	bool				mbStaysOpen;  //Not closed by a press outside it, nor by Escape outside it.
 	bool				mbPointerPasses;  //The pointer finds what is under the popup, as for a tool tip.
 	bool				mbKeepsTop;  //Made shorter rather than moved up when too tall for the space below its open position.
 	Ptr<CScrollPane>	mpScrollPane;  //Between the popup and its content, once it scrolls or has a maximum height.
@@ -73,6 +76,8 @@ public:
 	void				SetOpenPosition(SInt32Vec2 sPosition);
 	void				SetOwnerPressKeepsOpen(bool bKeepsOpen);
 	bool				IsOwnerPressKeepsOpen(void) const;
+	void				SetStaysOpen(bool bStaysOpen);
+	bool				IsStaysOpen(void) const;
 	CComponentEvent<CPopup>*	GetClosedEvent(void);
 	void				SetPointerPasses(bool bPasses);
 	void				SetScrolls(Ptr<CWindowTheme> pTheme);

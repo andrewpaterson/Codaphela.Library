@@ -44,6 +44,7 @@ void CPopup::Init(Ptr<CWindow> pWindow, Ptr<CComponent> pContent, SInt32Vec2 sPo
 	mbBackground = false;
 	mbBorder = false;
 	mbOwnerPressKeepsOpen = true;
+	mbStaysOpen = false;
 	mbPointerPasses = false;
 	mbKeepsTop = false;
 	mpScrollPane = NULL;
@@ -71,6 +72,7 @@ void CPopup::Class(void)
 	U_Bool(mbBackground);
 	U_Bool(mbBorder);
 	U_Bool(mbOwnerPressKeepsOpen);
+	U_Bool(mbStaysOpen);
 	U_Bool(mbPointerPasses);
 	U_Bool(mbKeepsTop);
 	M_Pointer(mpScrollPane);
@@ -367,6 +369,8 @@ Ptr<CComponent> CPopup::GetContent(void) const { return mpContent; }
 Ptr<CComponent> CPopup::GetOwner(void) const { return mpOwner; }
 void CPopup::SetOwnerPressKeepsOpen(bool bKeepsOpen) { mbOwnerPressKeepsOpen = bKeepsOpen; }  //True, as it starts, for a small owner like a combo box: pressing it again toggles the popup itself.
 bool CPopup::IsOwnerPressKeepsOpen(void) const { return mbOwnerPressKeepsOpen; }
+void CPopup::SetStaysOpen(bool bStaysOpen) { mbStaysOpen = bStaysOpen; }
+bool CPopup::IsStaysOpen(void) const { return mbStaysOpen; }
 CComponentEvent<CPopup>* CPopup::GetClosedEvent(void) { return &mcClosed; }
 void CPopup::SetPointerPasses(bool bPasses) { mbPointerPasses = bPasses; }
 

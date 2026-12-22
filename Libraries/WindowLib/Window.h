@@ -258,6 +258,8 @@ public:
 	bool					ClosePopup(Ptr<CComponent> pContent);
 	void					CloseAllPopups(void);
 	void					ClosePopupsOutside(Ptr<CComponent> pComponent);
+	bool					CloseClosablePopups(void);
+	bool					CloseEscapedPopups(Ptr<CComponent> pFocussed);
 	Ptr<CPopup>				GetPopup(Ptr<CComponent> pContent);
 	bool					IsPopupOpen(Ptr<CComponent> pContent);
 	size					NumPopups(void);

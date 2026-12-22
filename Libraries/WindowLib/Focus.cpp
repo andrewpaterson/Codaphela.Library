@@ -524,9 +524,8 @@ bool CFocus::DispatchEvent(SComponentInputEvent* psEvent)
 			StopDrag(FD_Scroll);
 			return true;
 		case CIC_ClearSelection:
-			if (mpWindow->NumPopups() > 0)
+			if (mpWindow->CloseEscapedPopups(mpFocussedComponent))
 			{
-				mpWindow->CloseAllPopups();
 				return true;
 			}
 			pCancel = mpWindow->GetCancelButton();

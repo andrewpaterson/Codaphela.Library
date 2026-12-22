@@ -1730,7 +1730,8 @@ void CWindow::CloseAllPopups(void)
 //
 // Called when the pointer is pressed on pComponent, which can be NULL.
 // Unless it is in a popup, or in a component that opened one that a press
-// on its owner keeps open, every popup is closed.
+// on its owner keeps open, the popups are closed: all but one that stays
+// open, and those under it (CloseClosablePopups).
 //
 //////////////////////////////////////////////////////////////////////////
 void CWindow::ClosePopupsOutside(Ptr<CComponent> pComponent)
@@ -1749,7 +1750,57 @@ void CWindow::ClosePopupsOutside(Ptr<CComponent> pComponent)
 			}
 		}
 	}
-	CloseAllPopups();
+	CloseClosablePopups();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Closes the popups from the first one that doesn't stay open (CPopup::
+// SetStaysOpen), and every popup opened after it.  False if every popup
+// stays open, or there are none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWindow::CloseClosablePopups(void)
+{
+	size	i;
+
+	for (i = 0; i < maPopups.NumElements(); i++)
+	{
+		if (!maPopups.Get(i)->IsStaysOpen())
+		{
+			return ClosePopup(maPopups.Get(i)->GetContent());
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Escape, with pFocussed (which can be NULL) having the keys: a popup
+// that stays open is closed, with those over it, if pFocussed is in it;
+// else the popups that don't stay open are (CloseClosablePopups).  False
+// if none closed, so Escape goes on to whatever has the keys.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWindow::CloseEscapedPopups(Ptr<CComponent> pFocussed)
+{
+	size			i;
+	Ptr<CPopup>		pPopup;
+
+	if (pFocussed.IsNotNull())
+	{
+		for (i = 0; i < maPopups.NumElements(); i++)
+		{
+			pPopup = maPopups.Get(i);
+			if (pPopup->IsStaysOpen() && pFocussed->IsWithin(pPopup))
+			{
+				return ClosePopup(pPopup->GetContent());
+			}
+		}
+	}
+	return CloseClosablePopups();
 }
 
 

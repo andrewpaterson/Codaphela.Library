@@ -186,6 +186,11 @@ A press on a popup or its owner leaves the popups open; a press anywhere else cl
 owner too ([`CPopup::SetOwnerPressKeepsOpen`]).  A tool tip's popup lets the pointer through to what is under it
 ([`CPopup::SetPointerPasses`]).
 
+A popup that stays open ([`CPopup::SetStaysOpen`]), like the HCP65 IDE's class diagram moved aside to work beside,
+is closed by its maker.  A press outside it closes only the popups opened over it
+([`CWindow::CloseClosablePopups`]).  Escape closes it only while the keys are in it
+([`CWindow::CloseEscapedPopups`]); from anywhere else Escape closes the other popups, or goes on to what has the keys.
+
 A popup taller than the window doesn't squash its content.  One that scrolls ([`CPopup::SetScrolls`], as every menu
 does) has a [`CScrollPane`] between it and its content, so the content keeps its height and scrolls; one with a
 maximum height ([`CPopup::SetMaximumHeight`]) scrolls past that.  A popup that keeps its top ([`CPopup::SetKeepsTop`],
