@@ -13,7 +13,7 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each class CommonLibraries' TransientToolsPlan.txt marked here is
+// Each class objects.md lists here ("The tools that are transient") is
 // transient (its Class() calls Transient()), and an OP allocation of one
 // is the logged error: InputLib's input devices and their data formats.
 //

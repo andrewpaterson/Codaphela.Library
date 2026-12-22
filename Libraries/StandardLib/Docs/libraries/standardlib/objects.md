@@ -66,10 +66,11 @@ depth in one step.
 An object is persistent or transient.  A persistent object may be saved.  A transient one exists only while the
 program runs: the UI, a cache, a tool made again each run.  It is held, walked and freed like any other, but never
 saved: [`CBaseObject::NeedsSaving`] is false for it, so a flush passes it by.  The tests are `TestTransientObjects`
-(TestStandardLib) and `TestTransientClasses` (TestWindowLib).
+(TestStandardLib), `TestTransientClasses` (TestWindowLib) and `TestTransientTools` ([Checks](#checks)).
 
 This was built from TransientObjectsPlan.txt, finished and deleted 2026-12-21; 93bf854d6 is the last commit that has
-it.
+it.  The tools outside the UI were marked by TransientToolsPlan.txt, finished and deleted 2026-12-22; 912af91d0 is the
+last commit that has it.
 
 ### Which objects are transient
 
@@ -78,7 +79,7 @@ An object is transient in either of two ways:
 - Its class calls [`CBaseObject::Transient`] in its `Class`, so every object of the class is transient.  Every UI class
   is: WindowLib's through its top classes ([`CComponent::Class`] and the others), and each program's own.
 - It is of a class that may be saved, and was made transient by its allocator: [`OTMalloc`] and its forms, or
-  [`OLMalloc`] given [`LT_Transient`].  The UI's maps, fonts and images are made so, and stay out of the database.
+  [`OLMalloc`] given [`LT_Transient`].  The UI's maps and images are made so, and stay out of the database.
 
 Either way the object gets one flag, [`OBJECT_FLAGS_TRANSIENT`], before its `Init` runs.  [`CObjects::Malloc`] sets it
 for a transient allocation, and [`CBaseObject::PreClass`] for an object of a transient class, on the heap or the stack.
@@ -89,6 +90,28 @@ a transient one is transient too.  Flags aren't stored, so the file formats are 
 An object's lifetime never changes: there is no promotion of a transient object to a persistent one.  The lifetime
 follows what the object is, not who makes it.  What may end up in the database is made persistent from the start, by
 UI code too (an image painted in a tool), and is held by a database object before the next flush.
+
+### The tools that are transient
+
+Besides the UI's, the classes of tools a program makes again each run are transient.  Each top class below calls
+[`CBaseObject::Transient`], and the classes under it get it through their `Class`:
+
+| Library | Transient classes |
+|---|---|
+| InputLib | [`CInput`], [`CInputDevices`], [`CInputDataFormat`], [`CInputDataFormats`] |
+| SupportLib, fonts | [`CFont`], [`CFontDescription`], [`CGlyph`], [`CFontFamily`], [`CFontColours`], [`CFontFactory`], [`CFontList`], [`CTrueTypeFace`], [`CGlyphRasteriser`], [`CBaseFontDraw`], [`CTextLayout`], [`CTileTextWriter`] ([Fonts](../supportlib/fonts.md)) |
+| SupportLib, images | [`CImageCelsSource`], [`CImageSource`], [`CImageSourceWithCelSources`], [`CImageCombiner`], [`CImageDivider`], [`CTileMapGenerator`], [`CTileCelGenerator`], [`CTileCelBrush`], [`CTileGridSource`] ([Images and Drawing](../supportlib/images.md)) |
+| SupportLib, scenes | the scene file's loader and saver, which [`CScene::ReadFile`] and [`CScene::WriteFile`] make; [`CScenePick`], [`CScenePickMesh`] ([Scenes](../supportlib/scenes.md)) |
+| RenderLib, RasterRenderLib, VulkanLib | [`CRenderer`], [`CRenderMesh`], [`CRenderScene`], [`CRenderSceneMesh`], [`CCookedMesh`], [`CRasterMesh`], [`CRasterTexture`], [`CRasterFrame`], [`CVulkanDevice`], [`CVulkanFrame`], [`CVulkanTexture`], [`CVulkanVirtual`] |
+| MicroprocessorLib | [`CCircuitSimulation`], [`CCircuit`], [`CCircuitComponent`], [`CPins`], and the 52 classes under them |
+| SculptLib | [`CSculptBaker`] |
+
+A circuit's simulation state is saved all the same, as XML in its circuit file (LogiCim's SimulationStateXML.h),
+which doesn't go through the object system.  What a tile text writer wrote is in its tile layer, which is saved with
+its map.
+
+Data a program doesn't save yet, such as [`CText`], isn't marked: an object of it is made transient by its allocator
+where it should stay out of the database.
 
 ### The allocators
 
@@ -119,6 +142,13 @@ object is going: [`CImageColourConverter::ConvertColour`], [`ConvertHeightMapTo`
 does a function that copies an object by hand ([`CMeshModifier::CopyWithNormals`], [`CopyListedMeshModifier`]): the
 copy needn't go where the source is (a database object copied for a preview), and a like-for-like copy passes the
 source's `Lifetime()`.
+
+A transient tool handing out what it makes does the same, as its own `Lifetime()` would make everything it hands out
+transient.  [`CImageCelsSource::Load`] and [`CImageSource::LoadImage`] take the lifetime of the images and cels they
+read, [`CImageDivider::Init`] that of the cels it cuts, and [`CTileMapGenerator::Init`] that of the map it generates.
+[`CScene::ReadFile`] gives the scene file's loader the scene's own.  A function whose result is always transient takes
+no lifetime: the font makers ([`ReadTrueTypeFont`], [`CFontFactory::Generate`]) and the render factories'
+[`CRenderFactory::CreateRenderer`] and [`CRenderFactory::CreateMesh`].
 
 A transient object may be named, in memory only: the image readers name cels from their files, and the UI loads icons
 through them.  A transient name the database already holds is a logged error, and the allocation returns NULL
@@ -194,6 +224,11 @@ the program carries on, which isn't built ([Not done](#not-done)).
   `Load` that only returns false.
 - `TestTransientClasses` lists WindowLib's top classes and checks each one's objects are transient, and that an OP
   allocation of one is reported.
+- `TestTransientTools` does the same for [The tools that are transient](#the-tools-that-are-transient), in TestInputLib,
+  TestSupportLib, TestRasterLib, TestVulkanLib, TestMicroprocessorLib and TestSculptLib.  The scene file's loader and
+  saver are checked by `TestSceneReadLifetime` (TestSupportLib) instead, as only `Scene.cpp` declares them.
+  `TestTransientClasses` and `TestTransientTools` both check through TestLib's `CheckTransientClass`
+  ([`TestLib/AssertTransient.h`]).
 - The Analyse command's thread model knows the allocators by their names: O, then P, T or L, then N or nothing, then
   `Malloc...`, but not `...NoI`.
 

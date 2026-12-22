@@ -66,6 +66,12 @@ set, an atlas.  [`CImageCelGroup`] holds cels found by index; [`CImageDivider`] 
 rectangles, by a grid ([`CImageDividerNumbers`]), or by a border colour between them
 ([`CImageDivider::GenerateFromBorder`]).
 
+[`CImageCelsSource`] reads image files ([`CImageSource`]) and cuts them into cels, packing each image's cels into a
+new image when it packs on load.  It, the divider and the combiner ([`CImageCombiner`]) are tools, made again each run,
+so they are [transient](../standardlib/objects.md#the-tools-that-are-transient).  What they make is as their caller
+says: [`CImageCelsSource::Load`], [`CImageSource::LoadImage`] and [`CImageDivider::Init`] take the lifetime of the
+images and cels they make, which may be the UI's or images a program saves.
+
 A cel is saved with what its fields hold, its sub image and its source image (a masked cel its mask, a transparent cel
 its colour), so cels saved together share their image again when loaded.  It writes nothing of its own
 ([`CImageCel::Save`]).  A glyph ([`CGlyph`]) is never saved: it is a font's, and fonts are
@@ -250,6 +256,10 @@ viewport's cache ([`CBlockMap::CreateCelBlitters`]).
 Each has a page of its own, made from the description beside its header: [CBaseMap](classes/CBaseMap.md),
 [CBlockMap](classes/CBlockMap.md), [CSpriteMap](classes/CSpriteMap.md), [CTileMap](classes/CTileMap.md) and
 [CGeometryMap](classes/CGeometryMap.md).
+
+[`CTileMapGenerator`] generates a tile map's tiles from patterns, brushes of cels and grid sources
+([`CTileCelGenerator`], [`CTileCelBrush`], [`CTileGridSource`]).  It is a transient tool too, and
+[`CTileMapGenerator::Init`] takes the lifetime of the map it generates; the map's layers are made as the map is.
 
 ### Sprite maps
 

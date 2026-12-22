@@ -215,6 +215,11 @@ it how far it has got, each list in the file its share of what a skinned, walkin
 (a scene without one of them goes past its share at once).  The extension is .DRG; the chunk file's user ID says it is a scene file and a required chunk holds
 its version (2 since skeletons, which are a Skeleton chunk; a reader refuses a version it doesn't know, including 1).
 
+The loader and saver [`CScene::ReadFile`] and [`CScene::WriteFile`] make are
+[transient](../standardlib/objects.md#the-tools-that-are-transient) tools, made for one read or write.  The loader
+makes everything it reads with the scene's lifetime, which [`CScene::ReadFile`] gives it, so a saved scene reads
+saved meshes and instances and a transient one transient ones (`TestSceneReadLifetime`).
+
 The rules that keep it from going the way of the old files:
 
 - Each attribute is a chunk of its own (Positions, Normals, UVs).  A new attribute is a new chunk; readers ask for
@@ -304,6 +309,11 @@ makes it, as it does a [`CNativeWindowFactory`], and it outlives everything it m
 collection on the renderer: after an explicit Kill only pointer fields are put back for it.  Textures are held by the
 meshes drawn with them and found by their renderer weakly, so a texture is freed with the last mesh that uses it
 ([Weak references](../standardlib/weak-references.md)).
+
+Renderers, render meshes, render scenes and cooked meshes are
+[transient](../standardlib/objects.md#the-tools-that-are-transient), made again each run from the scene, so
+[`CRenderFactory::CreateRenderer`] and [`CRenderFactory::CreateMesh`] take no lifetime.  Sculpt's bake holds its cooked
+mesh through a transient pointer: after a load it is NULL, and the draw cooks the mesh again.
 
 How a triangle is drawn over what's behind it is its material's opacity ([`EMaterialOpacity`], saved in the scene
 file's Opacity chunk): opaque; blended by its alpha ([`MO_Translucent`], [`MO_Transparent`]); or added to it
@@ -612,7 +622,7 @@ its editor in the status.  On WindowInputTester's scene page the modifier stack 
 and on every mesh of the scene again after a click on nothing.
 
 What's picked is shown by the panel as well, and isn't highlighted in the renderers.  Only front faces are picked, as
-only they're drawn.
+only they're drawn.  A [`CScenePick`] is a transient tool, made for the scene it looks in.
 
 The pick is two levels, on the CPU: a ray, not an ID buffer the renderers draw, so its tree also serves collision and
 closest faces.  Each shown instance mesh has a box in the world; only one the ray reaches has its faces looked at,
