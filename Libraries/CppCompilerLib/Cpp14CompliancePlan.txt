@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B12, B17, B20, B21, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B13-B16, B18, B19 and B22-B26 not built (B26's question answered 2026-12-22); D2 won't do (2026-12-22: it stays freestanding)
-Next: B13-B16, B18, B19 and B22-B26, when the user says to build them
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B12, B17, B20, B21, B25, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B13-B16, B18, B19, B22-B24 and B26 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B13-B16, B18, B19, B22-B24 and B26 (I asked 2026-12-22: "Build all the B items, commit as you go")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -823,13 +823,17 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions; the reference
            pages that list these (conversions.md, casts-and-memory.md, statements.md, templates.md, access.md)
            brought up to date.
-  25. Not built (added 2026-12-22 with 24): invalid code accepted.  static_cast<int (*)()>(v) of a void* v is
+  25. Built 2026-12-22 (added 2026-12-22 with 24; I asked: "Build all the B items, commit as you go"): invalid code
+      accepted.  static_cast<int (*)()>(v) of a void* v was
       accepted on both processors, which C++14 refuses ([expr.static.cast] p13 converts a void* to an object
       pointer only); g++ refuses it.  The other invalid casts casts-and-memory.md lists, (short)p,
       reinterpret_cast<char>(nullptr) and const_cast<int*>(nullptr), weren't probed again.
         a. CCPPTypeChecker's static_cast refuses void* to a function pointer.
         b. Cases: the program above refused; void* to int* still taken.
         c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+      Built as planned: CCPP65TypeChecker::StaticCastAllowed refuses it, on both processors and in the IDE's check
+      ("static_cast doesn't make a pointer to a function from a pointer to void: reinterpret_cast does").  Cases:
+      StaticCastVoidToFunctionPointerRefused and StaticCastVoidToObjectPointer (Clause05f), g++ 13 agreeing.
   26. Not built (added 2026-12-22 with 24): an object of a class aligned more than 8 isn't, made by new.  With
       struct alignas(16) A { int x; }, 4 of 8 new A gave an address that isn't a multiple of 16, on both processors;
       new B[2] of an alignas(8) class with a destructor gave a multiple of 4 only (the count's 4 bytes before the

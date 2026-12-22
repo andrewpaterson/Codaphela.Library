@@ -129,7 +129,7 @@ StaticCastVoidAwayConstRefused StaticCastUnrelatedPointersRefused StaticCastIntT
 StaticCastPointerToIntRefused StaticCastUnrelatedClassesRefused StaticCastPrivateBaseRefused
 StaticCastFromPrivateBaseRefused StaticCastAmbiguousBaseRefused DerivedVirtualBaseDowncastRefused
 ExprStaticCastToIncompleteClassPointerRefused StaticCastNonConstReferenceToValueRefused
-TestCPPEnumOutOfRange -->
+StaticCastVoidToObjectPointer StaticCastVoidToFunctionPointerRefused TestCPPEnumOutOfRange -->
 
 `static_cast<T>(e)` makes the conversions that could be made without it, and their ways back.  Its
 result is an lvalue for an lvalue reference `T`, an xvalue for an rvalue reference to an object,
@@ -153,7 +153,10 @@ and a prvalue otherwise ([expr.static.cast] p1).  It never takes `const` or `vol
   doesn't hold is converted to it, as an integer would be ([Left to the
   implementation](#left-to-the-implementation), `#!case TestCPPEnumOutOfRange`).
 - `void*` converts to a pointer to an object type with at least its `const` and `volatile`
-  ([expr.static.cast] p13): `static_cast<int*>(v)`, `static_cast<const int*>(cv)`.
+  ([expr.static.cast] p13): `static_cast<int*>(v)`, `static_cast<const int*>(cv)`
+  (`#!case StaticCastVoidToObjectPointer`).  It doesn't convert to a pointer to a function:
+  `static_cast<int (*)()>(v)` is refused (`#!case StaticCastVoidToFunctionPointerRefused`), and
+  [reinterpret_cast](#reinterpret_cast) makes one.
 - `nullptr` converts to any pointer, pointer to member, `std::nullptr_t` or `bool`
   (`#!case StaticCastNullPointer`); to an integer it doesn't, `static_cast<int>(nullptr)` being
   refused (`#!case StaticCastNullPointerToNumberRefused`).
@@ -651,10 +654,10 @@ section:
 
 - It accepts what C++14 refuses: a cast `(short)p` or `(char)p` of a pointer to an integer smaller
   than it, `(int)p` on the W65C816 ([the cast notation](#the-cast-notation));
-  `static_cast<int (*)()>(v)` of a `void*`; `reinterpret_cast<char>(nullptr)`
-  ([reinterpret_cast](#reinterpret_cast)); `const_cast<int*>(nullptr)` ([const_cast](#const_cast));
-  `new (p) T` without `<new>` ([placement](#placement)); and `new T[n]{...}` with more values than
-  `n` elements, which at run time writes past the array ([arrays](#arrays)).
+  `reinterpret_cast<char>(nullptr)` ([reinterpret_cast](#reinterpret_cast));
+  `const_cast<int*>(nullptr)` ([const_cast](#const_cast)); `new (p) T` without `<new>`
+  ([placement](#placement)); and `new T[n]{...}` with more values than `n` elements, which at run
+  time writes past the array ([arrays](#arrays)).
 - It refuses what C++14 takes: `static_cast` to a reference of a prvalue of the type referred to,
   when it isn't a class, `static_cast<const int&>(5)` ([references](#references)); and `delete` of
   a pointer to a class only declared ([delete](#delete)).

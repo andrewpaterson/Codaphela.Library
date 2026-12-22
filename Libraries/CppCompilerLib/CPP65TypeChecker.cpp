@@ -5005,6 +5005,11 @@ bool CCPP65TypeChecker::StaticCastAllowed(CCPPSyntaxNamedCastExpression* pcCast,
 	{
 		return Error(pcCast, "static_cast doesn't take const away: const_cast does");
 	}
+	if (psFromBase->IsVoid() && psToBase->IsFunction())
+	{
+		//A pointer to void becomes a pointer to an object type only.  [expr.static.cast] 13
+		return Error(pcCast, "static_cast doesn't make a pointer to a function from a pointer to void: reinterpret_cast does");
+	}
 	if (psFromBase->Equals(psToBase) || psFromBase->IsVoid() || (psToBase->IsVoid() && !psFromBase->IsFunction()) || ConditionalClass(psFromBase, psToBase))
 	{
 		return true;
