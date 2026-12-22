@@ -409,4 +409,215 @@ public:
 };
 
 
+//A class whose fields, as version 1 has them,
+class CEvolveCopiedOne : public CObject
+{
+DESCRIBED_TEST_CLASS(CEvolveCopiedOne, "CEvolveCopied")
+DESTRUCTABLE(CEvolveCopiedOne)
+public:
+	int32	miA;
+	int32	miB;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//version 2 only reorders: every one is copied across.
+class CEvolveCopiedTwo : public CObject
+{
+DESCRIBED_TEST_CLASS(CEvolveCopiedTwo, "CEvolveCopied")
+DESTRUCTABLE(CEvolveCopiedTwo)
+public:
+	int32	miB;
+	int32	miA;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//A class split in two by its rule, as version 1 has it,
+class CEvolveSplitOne : public CObject
+{
+DESCRIBED_TEST_CLASS(CEvolveSplitOne, "CEvolveSplit")
+DESTRUCTABLE(CEvolveSplitOne)
+public:
+	int32	miLeft;
+	int32	miRight;
+	Ptr<CEvolveCopiedOne>	mpOther;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//and as version 2: its right half an object of its own, and its other pointer declared to point to another
+//class, so not copied.
+class CEvolveSplitTwo : public CObject
+{
+DESCRIBED_TEST_CLASS(CEvolveSplitTwo, "CEvolveSplit")
+DESTRUCTABLE(CEvolveSplitTwo)
+public:
+	int32	miLeft;
+	Ptr<CEvolveSplitTwo>	mpRight;
+	Ptr<CEvolveSplitTwo>	mpOther;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//A class derived from the base, as version 1 has it,
+class CEvolveSubOne : public CEvolveBaseOne
+{
+DESCRIBED_TEST_CLASS(CEvolveSubOne, "CEvolveSub")
+DESTRUCTABLE(CEvolveSubOne)
+public:
+	int32	miSub;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//and as version 2, a field of its own gained: its base's rule doesn't serve it.
+class CEvolveSubTwo : public CEvolveBaseTwo
+{
+DESCRIBED_TEST_CLASS(CEvolveSubTwo, "CEvolveSub")
+DESTRUCTABLE(CEvolveSubTwo)
+public:
+	int32	miSub;
+	int32	miSubGained;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//A class derived from the base with a field of the base's name, as version 1 has it,
+class CEvolveShadowOne : public CEvolveBaseOne
+{
+DESCRIBED_TEST_CLASS(CEvolveShadowOne, "CEvolveShadow")
+DESTRUCTABLE(CEvolveShadowOne)
+public:
+	int32	miBase;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//and as version 2, its own fields the same.
+class CEvolveShadowTwo : public CEvolveBaseTwo
+{
+DESCRIBED_TEST_CLASS(CEvolveShadowTwo, "CEvolveShadow")
+DESTRUCTABLE(CEvolveShadowTwo)
+public:
+	int32	miBase;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//A base class that declares no fields and saves a block, as version 1 has it,
+class CEvolveSaverOne : public CObject
+{
+DESCRIBED_TEST_CLASS(CEvolveSaverOne, "CEvolveSaver")
+DESTRUCTABLE(CEvolveSaverOne)
+public:
+	int32	miSaved;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+	bool	Save(CObjectWriter* pcFile) override;
+	bool	Load(CObjectReader* pcFile) override;
+	uint32	SaveVersion(void) const override;
+};
+
+
+//and as version 2, its block wider and of version 2.
+class CEvolveSaverTwo : public CObject
+{
+DESCRIBED_TEST_CLASS(CEvolveSaverTwo, "CEvolveSaver")
+DESTRUCTABLE(CEvolveSaverTwo)
+public:
+	int64	mlSaved;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+	bool	Save(CObjectWriter* pcFile) override;
+	bool	Load(CObjectReader* pcFile) override;
+	uint32	SaveVersion(void) const override;
+};
+
+
+//A class derived from it, as version 1 has it,
+class CEvolveSaverUserOne : public CEvolveSaverOne
+{
+DESCRIBED_TEST_CLASS(CEvolveSaverUserOne, "CEvolveSaverUser")
+DESTRUCTABLE(CEvolveSaverUserOne)
+public:
+	int32	miU;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//and as version 2, its own fields the same: its base's rule serves it.
+class CEvolveSaverUserTwo : public CEvolveSaverTwo
+{
+DESCRIBED_TEST_CLASS(CEvolveSaverUserTwo, "CEvolveSaverUser")
+DESTRUCTABLE(CEvolveSaverUserTwo)
+public:
+	int32	miU;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//A class with an embedded object, as version 1 has it,
+class CEvolveMoverOne : public CObject
+{
+DESCRIBED_TEST_CLASS(CEvolveMoverOne, "CEvolveMover")
+DESTRUCTABLE(CEvolveMoverOne)
+public:
+	CEvolveAnyHolder	mcSecond;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//and as version 2, an embedded object before it, so it isn't where it was.
+class CEvolveMoverTwo : public CObject
+{
+DESCRIBED_TEST_CLASS(CEvolveMoverTwo, "CEvolveMover")
+DESTRUCTABLE(CEvolveMoverTwo)
+public:
+	CEvolveAnyHolder	mcFirst;
+	CEvolveAnyHolder	mcSecond;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
 #endif // __EVOLVER_TEST_CLASSES_H__

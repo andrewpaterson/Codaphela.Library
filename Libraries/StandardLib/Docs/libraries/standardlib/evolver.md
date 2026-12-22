@@ -20,7 +20,9 @@ order there is: a rule declares neither the classes it reads nor those it change
 - A field rename, [`CEvolver::AddFieldRename`]: a field a class declares that the store calls by an old name.
 - A FieldChange rule, [`CEvolver::AddFieldChange`]: run on each instance of a class whose fields changed, to fill the
   object as its class is now from the record's old fields.  A base class's rule serves each class derived from it
-  whose own fields are the same.
+  whose own fields are the same, the nearest base's first, a base that declares no fields too.  The version of a
+  block isn't one of a class's own fields: a derived class has its base's ([`CBaseObject::SaveVersion`]), so can't
+  tell whose `Save` changed.
 - An InstanceChange rule, [`CEvolver::AddInstanceChange`]: run on each instance of its own class once every FieldChange
   rule has run, on a real object.  It may change, delete, make and repoint objects.
 - A DatabaseChange rule, [`CEvolver::AddDatabaseChangeBefore`] and [`CEvolver::AddDatabaseChangeAfter`]: of no class,
@@ -77,6 +79,9 @@ is alive: a pointer is the identifier the record holds, made into a pointer only
 - The row's rule fills the rest from the map ([`CEvolverFields::GetInt32`], [`CEvolverFields::GetString`],
   [`CEvolverFields::GetData`], [`CEvolverFields::GetEmbedded`]).
 - The object is written as the record, its holders those in memory and those the old record listed.
+- Each object the rule made or changed that the object points to, at any depth, is written with it
+  ([`CObjects::ForceSave`]), since they leave memory with it.  A split makes one.  An object a rule makes isn't
+  evolved again: only the instances listed before the run are.
 
 What a class's own `Save` wrote is a block in the record ([`CObjectWriter::HasBlocks`]).  A rule reads it
 ([`CEvolverFields::ReadBlock`]), loads it through the class's `Load` ([`CEvolverFields::LoadBlock`]), or drops it
@@ -162,4 +167,9 @@ class it reads, which stops the run and leaves the store refused, and a rule tha
 is evolved and read by the new version's program, a merged object repointed in an array's block among it, and a run
 on the file that stops leaves it byte for byte as it was.  A save game over a level is evolved after the level, its
 copies of the level's objects with it, a merged one retired into the object the level's run merged it into; the save
-game run first is refused.
+game run first is refused.  It also covers a rule reading an instance of its own class the walk hasn't reached, which
+stops the run; a class whose every field is copied, refused with no rule and evolved by the empty one; a split; a
+pointer declared to point to another class not copied; a derived class whose own fields changed, refused with only its
+base's rule; a field of one name in a base and a derived class, each copied to its own; a base that declares no
+fields and saves a block serving the class derived from it; a class whose embedded objects moved, refused unless its
+row says so; and a renamed class keeping its number, its holder's record not written again.

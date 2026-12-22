@@ -35,6 +35,7 @@
 
 int		giEvolverBefore;
 int		giEvolverAfter;
+int		giEvolverSplits;
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -60,6 +61,12 @@ static void TestEvolverAddConstructors(int iVersion)
 		gcObjects.AddConstructor<CEvolveMergeAOne>();
 		gcObjects.AddConstructor<CEvolveCacheOne>();
 		gcObjects.AddConstructor<CEvolveCacheUserOne>();
+		gcObjects.AddConstructor<CEvolveCopiedOne>();
+		gcObjects.AddConstructor<CEvolveSplitOne>();
+		gcObjects.AddConstructor<CEvolveSubOne>();
+		gcObjects.AddConstructor<CEvolveShadowOne>();
+		gcObjects.AddConstructor<CEvolveSaverUserOne>();
+		gcObjects.AddConstructor<CEvolveMoverOne>();
 	}
 	else
 	{
@@ -76,6 +83,12 @@ static void TestEvolverAddConstructors(int iVersion)
 		gcObjects.AddConstructor<CEvolveMergeATwo>();
 		gcObjects.AddConstructor<CEvolveCacheTwo>();
 		gcObjects.AddConstructor<CEvolveCacheUserTwo>();
+		gcObjects.AddConstructor<CEvolveCopiedTwo>();
+		gcObjects.AddConstructor<CEvolveSplitTwo>();
+		gcObjects.AddConstructor<CEvolveSubTwo>();
+		gcObjects.AddConstructor<CEvolveShadowTwo>();
+		gcObjects.AddConstructor<CEvolveSaverUserTwo>();
+		gcObjects.AddConstructor<CEvolveMoverTwo>();
 	}
 }
 
@@ -405,6 +418,12 @@ void TestEvolverEvolve(void)
 	Ptr<CEvolveMergeATwo>		pMergeA;
 	Ptr<CEvolveAnyHolder>		pAny;
 	Ptr<CEvolveCacheUserTwo>	pUser;
+	OIndex						oiKeeper;
+	uint32						uiRenamedType;
+	char						acKeeper[256];
+	char						acKeeperAfter[256];
+	lsize						uiKeeperSize;
+	lsize						uiKeeperSizeAfter;
 	char						szDirectory[] = "Output" _FS_ "Evolver" _FS_ "Evolve";
 
 	TestEvolverWriteOne(szDirectory, EVOLVER_ALL);
@@ -412,6 +431,12 @@ void TestEvolverEvolve(void)
 	giEvolverBefore = 0;
 	giEvolverAfter = 0;
 	TestEvolverBegin(szDirectory, &pcDatabase, &pcSequence, 2, 2);
+
+	//The keeper of the renamed class, which needs no row, and the renamed class's number.
+	oiKeeper = pcDatabase->GetIndex("Keeper");
+	AssertTrue(pcDatabase->Get(oiKeeper, &uiKeeperSize, acKeeper, sizeof(acKeeper)));
+	uiRenamedType = gcObjects.GetSchema()->GetClassType("CEvolveOldName");
+
 	cEvolver.Init(&gcObjects, TEST_EVOLVER_SCHEMA, 2, 0);
 	TestEvolverRows(&cEvolver, false);
 	AssertTrue(cEvolver.Evolve());
@@ -423,6 +448,12 @@ void TestEvolverEvolve(void)
 	AssertInt(1, giEvolverBefore);
 	AssertInt(1, giEvolverAfter);
 	cEvolver.Kill();
+
+	//The renamed class keeps its number, and its keeper's record isn't written again.
+	AssertInt(uiRenamedType, gcObjects.GetSchema()->GetClassType("CEvolveNewName"));
+	AssertTrue(pcDatabase->Get(oiKeeper, &uiKeeperSizeAfter, acKeeperAfter, sizeof(acKeeperAfter)));
+	AssertLong(uiKeeperSize, uiKeeperSizeAfter);
+	AssertMemory(acKeeper, acKeeperAfter, (size)uiKeeperSize);
 	TestEvolverEnd(pcDatabase, pcSequence);
 
 	//Version 2's program opens it.
@@ -1094,6 +1125,300 @@ void TestEvolverLayers(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A node's rule that reads the next node, another instance of its own
+// class, which the walk may not have reached.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestEvolverNodeReadsNext(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
+{
+	CEvolveNodeTwo*	pcNode;
+	CEvolveNodeTwo*	pcNext;
+
+	//The pointer points to the same class in both versions, so was copied across.
+	ReturnOnFalse(TestEvolverNode(pcOld, pcObject, pcEvolver));
+	pcNode = (CEvolveNodeTwo*)pcObject;
+	if (pcNode->mpNext.IsNull())
+	{
+		return true;
+	}
+	pcNext = &pcNode->mpNext;
+	return pcNext != NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A rule reading an instance of its own class that the walk hasn't
+// reached stops the run.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestEvolverOwnClassUnreached(void)
+{
+	CFileUtil	cFileUtil;
+	CCodabase*	pcDatabase;
+	CSequence*	pcSequence;
+	CEvolver	cEvolver;
+	CChars		szFailures;
+	SLogConfig	sLogConfig;
+	char		szDirectory[] = "Output" _FS_ "Evolver" _FS_ "Unreached";
+
+	TestEvolverWriteOne(szDirectory, EVOLVER_NODES);
+
+	TestEvolverBegin(szDirectory, &pcDatabase, &pcSequence, 2, 2);
+	cEvolver.Init(&gcObjects, TEST_EVOLVER_SCHEMA, 2, 0);
+	cEvolver.AddFieldChange("CEvolveNode", TestEvolverNodeReadsNext);
+	szFailures.Init();
+	AssertTrue(cEvolver.Check(&szFailures));
+	AssertString("", szFailures.Text());
+	szFailures.Kill();
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cEvolver.Evolve());
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(cEvolver.IsStopped());
+	cEvolver.Kill();
+	TestEvolverEnd(pcDatabase, pcSequence);
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A store of the further classes, written by version 1.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestEvolverWriteMore(const char* szDirectory)
+{
+	CFileUtil					cFileUtil;
+	CCodabase*					pcDatabase;
+	CSequence*					pcSequence;
+	Ptr<CEvolveCopiedOne>		pCopied;
+	Ptr<CEvolveSplitOne>		pSplit;
+	Ptr<CEvolveSubOne>			pSub;
+	Ptr<CEvolveShadowOne>		pShadow;
+	Ptr<CEvolveSaverUserOne>	pSaverUser;
+	Ptr<CEvolveMoverOne>		pMover;
+
+	cFileUtil.RemoveDir(szDirectory);
+	cFileUtil.TouchDir(szDirectory);
+	TestEvolverBegin(szDirectory, &pcDatabase, &pcSequence, 1, 1);
+
+	pCopied = OPNMalloc<CEvolveCopiedOne>("Copied");
+	pCopied->miA = 1;
+	pCopied->miB = 2;
+	pSplit = OPNMalloc<CEvolveSplitOne>("Split");
+	pSplit->miLeft = 3;
+	pSplit->miRight = 4;
+	pSplit->mpOther = pCopied;
+	pSub = OPNMalloc<CEvolveSubOne>("Sub");
+	pSub->miBase = 5;
+	pSub->miSub = 6;
+	pShadow = OPNMalloc<CEvolveShadowOne>("Shadow");
+	pShadow->CEvolveBaseOne::miBase = 7;
+	pShadow->miBase = 8;
+	pSaverUser = OPNMalloc<CEvolveSaverUserOne>("SaverUser");
+	pSaverUser->miSaved = 9;
+	pSaverUser->miU = 10;
+	pMover = OPNMalloc<CEvolveMoverOne>("Mover");
+	pMover->mcSecond.mpAny = pCopied;
+
+	ORoot()->Add(pCopied);
+	ORoot()->Add(pSplit);
+	ORoot()->Add(pSub);
+	ORoot()->Add(pShadow);
+	ORoot()->Add(pSaverUser);
+	ORoot()->Add(pMover);
+	pCopied = NULL;
+	pSplit = NULL;
+	pSub = NULL;
+	pShadow = NULL;
+	pSaverUser = NULL;
+	pMover = NULL;
+	ObjectsFlush();
+	TestEvolverEnd(pcDatabase, pcSequence);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The further classes' rules.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestEvolverSplit(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
+{
+	CEvolveSplitTwo*		pcSplit;
+	Ptr<CEvolveSplitTwo>	pRight;
+	int32					iRight;
+
+	//A field copied across is gone from the map; one declared to point to another class isn't copied.
+	pcSplit = (CEvolveSplitTwo*)pcObject;
+	if (pcOld->Contains("miLeft") || !pcOld->Contains("mpOther") || pcOld->GetPointer("mpOther").IsNull())
+	{
+		return false;
+	}
+	ReturnOnFalse(pcOld->GetInt32("miRight", &iRight));
+	pRight = OPMalloc<CEvolveSplitTwo>();
+	pRight->miLeft = iRight;
+	pcSplit->mpRight = pRight;
+	giEvolverSplits++;
+	return true;
+}
+static bool TestEvolverSub(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
+{
+	CEvolveSubTwo*	pcSub;
+
+	//In its base's rule's place, so does the base's part too.
+	pcSub = (CEvolveSubTwo*)pcObject;
+	pcSub->miBaseGained = pcSub->miBase * 2;
+	pcSub->miSubGained = pcSub->miSub * 2;
+	return true;
+}
+static bool TestEvolverSaver(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolver* pcEvolver)
+{
+	CObjectReader*	pcReader;
+	int32			iSaved;
+
+	if (pcOld->BlockVersion() != 1)
+	{
+		return false;
+	}
+	pcReader = pcOld->ReadBlock();
+	ReturnOnFalse(pcReader->ReadInt32(&iSaved));
+	((CEvolveSaverTwo*)pcObject)->mlSaved = iSaved;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The further rows; with bAll, every class the store holds has one, the
+// moved class's as bEmbeddedMoved says.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestEvolverMoreRows(CEvolver* pcEvolver, bool bAll, bool bEmbeddedMoved)
+{
+	pcEvolver->AddFieldChange("CEvolveBase", TestEvolverBase);
+	pcEvolver->AddFieldChange("CEvolveSaver", TestEvolverSaver);
+	if (bAll)
+	{
+		pcEvolver->AddFieldChange("CEvolveCopied", CEvolver::EvolveEmpty);
+		pcEvolver->AddFieldChange("CEvolveSplit", TestEvolverSplit);
+		pcEvolver->AddFieldChange("CEvolveSub", TestEvolverSub);
+		pcEvolver->AddFieldChange("CEvolveMover", CEvolver::EvolveEmpty, bEmbeddedMoved);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A class whose every field is copied, refused with no rule and evolved
+// by the empty one; a split, the object its rule makes not evolved
+// again; a pointer declared to point to another class not copied; a
+// derived class whose own fields changed, refused with only its base's
+// rule and evolved by its own; a field of one name in a base and a
+// derived class, each copied to its own; a base that declares no fields
+// serving the class derived from it; and a class whose embedded objects
+// moved, refused unless its row says so.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestEvolverMore(void)
+{
+	CFileUtil					cFileUtil;
+	CCodabase*					pcDatabase;
+	CSequence*					pcSequence;
+	CEvolver					cEvolver;
+	CChars						szFailures;
+	Ptr<CEvolveCopiedTwo>		pCopied;
+	Ptr<CEvolveSplitTwo>		pSplit;
+	Ptr<CEvolveSubTwo>			pSub;
+	Ptr<CEvolveShadowTwo>		pShadow;
+	Ptr<CEvolveSaverUserTwo>	pSaverUser;
+	Ptr<CEvolveMoverTwo>		pMover;
+	char						szDirectory[] = "Output" _FS_ "Evolver" _FS_ "More";
+
+	TestEvolverWriteMore(szDirectory);
+
+	//Only the bases' rules.
+	TestEvolverBegin(szDirectory, &pcDatabase, &pcSequence, 2, 2);
+	cEvolver.Init(&gcObjects, TEST_EVOLVER_SCHEMA, 2, 0);
+	TestEvolverMoreRows(&cEvolver, false, false);
+	szFailures.Init();
+	AssertFalse(cEvolver.Check(&szFailures));
+	AssertTrue(szFailures.Contains("class [CEvolveCopied] changed and has no rule"));
+	AssertTrue(szFailures.Contains("class [CEvolveSplit] changed and has no rule"));
+	AssertTrue(szFailures.Contains("class [CEvolveSub]'s own fields changed and it has no rule of its own"));
+	AssertTrue(szFailures.Contains("class [CEvolveMover] changed and has no rule"));
+	AssertFalse(szFailures.Contains("CEvolveShadow"));
+	AssertFalse(szFailures.Contains("CEvolveSaverUser"));
+	szFailures.Kill();
+	cEvolver.Kill();
+	TestEvolverEnd(pcDatabase, pcSequence);
+
+	//Every class a row, the moved class's not saying so.
+	TestEvolverBegin(szDirectory, &pcDatabase, &pcSequence, 2, 2);
+	cEvolver.Init(&gcObjects, TEST_EVOLVER_SCHEMA, 2, 0);
+	TestEvolverMoreRows(&cEvolver, true, false);
+	szFailures.Init();
+	AssertFalse(cEvolver.Check(&szFailures));
+	AssertString("class [CEvolveMover]'s embedded objects aren't where they were, and its row doesn't say its rules repoint what pointed into them", szFailures.Text());
+	szFailures.Kill();
+	cEvolver.Kill();
+	TestEvolverEnd(pcDatabase, pcSequence);
+
+	giEvolverSplits = 0;
+	TestEvolverBegin(szDirectory, &pcDatabase, &pcSequence, 2, 2);
+	cEvolver.Init(&gcObjects, TEST_EVOLVER_SCHEMA, 2, 0);
+	TestEvolverMoreRows(&cEvolver, true, true);
+	AssertTrue(cEvolver.Evolve());
+	AssertSize(1, cEvolver.NumInstances("CEvolveSplit"));
+	AssertInt(1, giEvolverSplits);
+	cEvolver.Kill();
+	TestEvolverEnd(pcDatabase, pcSequence);
+
+	TestEvolverBegin(szDirectory, &pcDatabase, &pcSequence, 2, 2);
+	pCopied = gcObjects.Get("Copied");
+	AssertTrue(pCopied.IsNotNull());
+	AssertInt(SC_Passed, gcObjects.GetSchemaCheck());
+	AssertInt(1, pCopied->miA);
+	AssertInt(2, pCopied->miB);
+
+	pSplit = gcObjects.Get("Split");
+	AssertInt(3, pSplit->miLeft);
+	AssertTrue(pSplit->mpOther.IsNull());
+	AssertInt(4, pSplit->mpRight->miLeft);
+	AssertTrue(pSplit->mpRight->mpRight.IsNull());
+
+	pSub = gcObjects.Get("Sub");
+	AssertInt(5, pSub->miBase);
+	AssertInt(10, pSub->miBaseGained);
+	AssertInt(6, pSub->miSub);
+	AssertInt(12, pSub->miSubGained);
+
+	pShadow = gcObjects.Get("Shadow");
+	AssertInt(7, pShadow->CEvolveBaseTwo::miBase);
+	AssertInt(14, pShadow->miBaseGained);
+	AssertInt(8, pShadow->miBase);
+
+	pSaverUser = gcObjects.Get("SaverUser");
+	AssertLong(9, pSaverUser->mlSaved);
+	AssertInt(10, pSaverUser->miU);
+
+	pMover = gcObjects.Get("Mover");
+	AssertTrue(pMover->mcFirst.mpAny.IsNull());
+	AssertLong(pCopied.GetIndex(), pMover->mcSecond.mpAny.GetIndex());
+
+	pCopied = NULL;
+	pSplit = NULL;
+	pSub = NULL;
+	pShadow = NULL;
+	pSaverUser = NULL;
+	pMover = NULL;
+	TestEvolverEnd(pcDatabase, pcSequence);
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestEvolver(void)
@@ -1106,6 +1431,8 @@ void TestEvolver(void)
 	TestEvolverBlockLeft();
 	TestEvolverFile();
 	TestEvolverLayers();
+	TestEvolverOwnClassUnreached();
+	TestEvolverMore();
 
 	TestStatistics();
 }

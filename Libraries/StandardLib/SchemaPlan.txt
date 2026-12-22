@@ -1,5 +1,6 @@
-Status: in progress 2026-12-22 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the schema's steps, 1 to 15 of the build order (below), are built; the user, 2026-12-22: "Build all of the evolver steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  The evolver's steps 16 to 29 are built, with its page (evolver.md); 30 is being built
-Next: the rest of the evolver's tests and docs (step 30)
+Status: in progress 2026-12-22 — every question answered (Q1 to Q22, R1 to R34, 2026-12-20 and 21); the schema's steps, 1 to 15 of the build order (below), are built; the user, 2026-12-22: "Build all of the evolver steps.  Clean-up and commit as you go.  Keep a list of questions for me.  Add tests as necessary."  The evolver's steps, 16 to 30, are built, with its page (evolver.md); the questions found building them, B5 to B16, were built as recommended and wait on the user
+Next: the 65 suites at the next sweep; then, once B5 to B16 are answered, the plan becomes evolver.md's record
+Waiting on the user: B5 to B16 (Questions from the build, at the end)
 Waiting on the user: the questions from the build, B5 on (below), each built as recommended meanwhile
 
 Schema plan: a Codabase with a version number and a schema, and the database evolver
@@ -483,6 +484,16 @@ R25); 24 the stock rules (R27, R21); 25 merges (Q14); 26 the InstanceChange rule
     writes it to its top, as any change.  Tested: a game over a level, with its own node after the level's, a reader
     of the level's node and a holder of its merged object; the game run first refused and still read by version 1; the
     level then the game evolved and read by version 2.  Built as recommended meanwhile: B13 and B14]
+    [30 built 2026-12-22: S5's evolver tests not covered by 16 to 29 added to TestEvolver.cpp: a rule reading an
+    instance of its own class the walk hasn't reached stopping the run; a class whose every field is copied refused
+    with no rule and evolved by the empty one; a split, the object its rule made not evolved again; a pointer declared
+    to point to another class not copied; a derived class whose own fields changed refused with only its base's rule
+    and evolved by its own; a field of one name in a base and a derived class, each copied to its own; a base that
+    declares no fields (R30) and saves a block serving the class derived from it; a class whose embedded objects moved
+    refused unless its row says so; a renamed class keeping its number, its holder's record not written again.  Two
+    fixes they found: the version of a block is no longer one of a class's own fields (B15), and the objects a rule
+    makes are written with the evolved object (B16).  Docs: evolver.md.  Not done: S5's crash during a commit, as for
+    the schema's steps, and the 65 suites, at the next sweep]
 
 
 Questions for the user (Q1 to Q14 answered 2026-12-20, Q15 to Q22 2026-12-21; kept as the record of what was chosen
@@ -1216,3 +1227,20 @@ B14. An object the lower layer's run merged, found 2026-12-22 building step 29 (
     leaves none.  (b) In the schema record: read at every open, and a large merge makes every open slower.  (c) The
     rule's job: it finds the merged-into object itself, from the copy's holders.  Recommended: (a).  [built 2026-12-22
     as (a), tested with the game's copy of the level's merged object]
+
+B15. The version of a block in a derived class, found 2026-12-22 building step 30 (R30's test).  A base class that
+    declares no fields and saves a block gave its derived classes its block's version, CBaseObject::SaveVersion being
+    virtual, so a change to it made each derived class's own fields look changed and refused its base's rule: the case
+    R30 lists bases for.  (a) The version of a block isn't one of a class's own fields: the nearest base's rule
+    serves; a derived class whose own Save changed is caught at run time, its block left unread stopping the run (B7).
+    (b) Each class's description records whether it overrides SaveVersion, so the evolver can tell whose block
+    changed: a Class() call more in every class that saves.  Recommended: (a).  [built 2026-12-22 as (a), tested with
+    a base that declares no fields and a block of version 1 then 2]
+
+B16. The objects a rule makes, found 2026-12-22 building step 30 (S5's split).  An evolved object is written and goes
+    from memory when its instance is done, and an object its rule made (the new half of a split), held only by it,
+    went with it unwritten, leaving a pointer to a record that was never written.  (a) Each object the rule made or
+    changed that the evolved object points to, at any depth, is written with it (CObjects::ForceSave).  (b) The
+    evolved objects are kept in memory until the batch is committed, holding what they point to: memory grows with the
+    batch.  An object a rule changes that the evolved object doesn't point to is still the rule's to write.
+    Recommended: (a).  [built 2026-12-22 as (a), tested with a split]

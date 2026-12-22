@@ -410,17 +410,15 @@ static bool OwnFieldsOfListDiffer(CArrayObjectFieldDescription* pasOld, CArrayOb
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the fields the class declares itself, or the version of its
-// block, aren't as pcOld, its description in an older schema, has them:
-// what a base class's evolver rule can't serve.
+// Whether the fields the class declares itself aren't as pcOld, its
+// description in an older schema, has them: what a base class's evolver
+// rule can't serve.  The version of its block isn't one of them: a class
+// derived from one that saves a block has its version, which can't tell
+// whose Save changed.  A rule that leaves a block unread stops the run.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CObjectClassDescription::OwnFieldsDiffer(CObjectClassDescription* pcOld)
 {
-	if (pcOld->muiSaveVersion != muiSaveVersion)
-	{
-		return true;
-	}
 	return OwnFieldsOfListDiffer(&pcOld->macEmbedded, &macEmbedded, &mszName) ||
 		   OwnFieldsOfListDiffer(&pcOld->macPointers, &macPointers, &mszName) ||
 		   OwnFieldsOfListDiffer(&pcOld->macPrimitives, &macPrimitives, &mszName) ||

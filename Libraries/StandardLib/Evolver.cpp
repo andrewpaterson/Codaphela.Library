@@ -387,7 +387,7 @@ bool CEvolver::Check(CChars* pszFailures)
 	}
 	if (!mszFailures.Empty())
 	{
-		AppendFailure(pszFailures, mszFailures.Text(), NULL, NULL);
+		AppendFailure(pszFailures, mszFailures.Text());
 		return false;
 	}
 	return true;
@@ -403,7 +403,7 @@ void CEvolver::CheckStore(CChars* pszFailures)
 {
 	if (!mpcObjects->mbSchemaStored || mpcObjects->mbSchemaUnreadable)
 	{
-		AppendFailure(pszFailures, mpcObjects->mbSchemaUnreadable ? "its schema can't be read" : "it holds no schema", NULL, NULL);
+		AppendFailure(pszFailures, mpcObjects->mbSchemaUnreadable ? "its schema can't be read" : "it holds no schema");
 		return;
 	}
 	if (mpcObjects->mpcDataConnection->NumLayers() > 1)
@@ -455,7 +455,7 @@ void CEvolver::CheckLayers(CChars* pszFailures)
 
 	if (mpcObjects->mpcDataConnection->LayerOf(SCHEMA_O_INDEX) != 0)
 	{
-		AppendFailure(pszFailures, "its top layer holds no schema of its own, so its records can't be read as they were written", NULL, NULL);
+		AppendFailure(pszFailures, "its top layer holds no schema of its own, so its records can't be read as they were written");
 		return;
 	}
 	for (i = 0; i < mpcObjects->mapcLayerSchemas.NumElements(); i++)
@@ -466,7 +466,7 @@ void CEvolver::CheckLayers(CChars* pszFailures)
 		if (pcLayerSchema == NULL)
 		{
 			sz.Append("] under its top holds no schema");
-			AppendFailure(pszFailures, sz.Text(), NULL, NULL);
+			AppendFailure(pszFailures, sz.Text());
 		}
 		else if (!mszSchemaName.Equals(pcLayerSchema->GetName()) || (pcLayerSchema->GetMajorVersion() != muiMajorVersion) || pcLayerSchema->IsEvolving())
 		{
@@ -478,7 +478,7 @@ void CEvolver::CheckLayers(CChars* pszFailures)
 			sz.Append(": a stack's layers are evolved the bottom first, each with the layers under it at [");
 			sz.Append(muiMajorVersion);
 			sz.Append("]");
-			AppendFailure(pszFailures, sz.Text(), NULL, NULL);
+			AppendFailure(pszFailures, sz.Text());
 		}
 		sz.Kill();
 	}
@@ -532,7 +532,7 @@ void CEvolver::CheckIdentity(CChars* pszFailures)
 		sz.Append("] to [");
 		sz.Append(mpcSchema->GetEvolvingTo());
 		sz.Append("] was started and didn't finish: the backup taken before it is restored");
-		AppendFailure(pszFailures, sz.Text(), NULL, NULL);
+		AppendFailure(pszFailures, sz.Text());
 		sz.Clear();
 	}
 	if (!mszSchemaName.Equals(mpcSchema->GetName()))
@@ -542,7 +542,7 @@ void CEvolver::CheckIdentity(CChars* pszFailures)
 		sz.Append("], and this evolver's is [");
 		sz.Append(mszSchemaName);
 		sz.Append("]");
-		AppendFailure(pszFailures, sz.Text(), NULL, NULL);
+		AppendFailure(pszFailures, sz.Text());
 		sz.Clear();
 	}
 	if (!mpcSchema->HasThisBuildsSizes())
@@ -551,7 +551,7 @@ void CEvolver::CheckIdentity(CChars* pszFailures)
 		mpcSchema->AppendSizes(&sz);
 		sz.Append(", and this build's are ");
 		CObjectSchema::AppendThisBuildsSizes(&sz);
-		AppendFailure(pszFailures, sz.Text(), NULL, NULL);
+		AppendFailure(pszFailures, sz.Text());
 		sz.Clear();
 	}
 	if (muiOldMajorVersion + 1 != muiMajorVersion)
@@ -572,7 +572,7 @@ void CEvolver::CheckIdentity(CChars* pszFailures)
 			sz.Append(muiOldMajorVersion + 1);
 			sz.Append("] is run first, built from the code of that version");
 		}
-		AppendFailure(pszFailures, sz.Text(), NULL, NULL);
+		AppendFailure(pszFailures, sz.Text());
 	}
 	sz.Kill();
 }
@@ -1458,6 +1458,7 @@ bool CEvolver::EvolveInstance(SEvolverInstance* psInstance, size uiRow)
 	pcObject->SetDirty(false);
 	pcObject->Initialised();
 	bResult = WriteEvolved(pcObject, &cOld, psClass);
+	bResult = bResult && WriteMade(pcObject);
 	cOld.Kill();
 	psInstance->bDone = true;
 	if (!bResult)
@@ -1469,6 +1470,48 @@ bool CEvolver::EvolveInstance(SEvolverInstance* psInstance, size uiRow)
 		return Commit();
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The objects a rule made, or changed, that the evolved object points
+// to, at any depth: written now, as the evolved object was, since they
+// go from memory with it.  A split's new object is one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CEvolver::WriteMade(CBaseObject* pcObject)
+{
+	CArrayEmbeddedObjectPtr		apcTos;
+	CArrayEmbeddedObjectPtr		apcSeen;
+	CBaseObject*				pcContainer;
+	size						i;
+	size						j;
+	bool						bResult;
+
+	apcSeen.Init();
+	apcSeen.Add(pcObject);
+	bResult = true;
+	for (i = 0; bResult && (i < apcSeen.NumElements()); i++)
+	{
+		apcTos.Init();
+		apcSeen.GetPtr(i)->GetPointerTos(&apcTos);
+		for (j = 0; j < apcTos.NumElements(); j++)
+		{
+			pcContainer = apcTos.GetPtr(j)->GetEmbeddingContainer();
+			if (!pcContainer->IsHollow() && pcContainer->IsDirty() && (apcSeen.Find(pcContainer) == ARRAY_ELEMENT_NOT_FOUND))
+			{
+				apcSeen.Add(pcContainer);
+			}
+		}
+		apcTos.Kill();
+		if (i > 0)
+		{
+			bResult = mpcObjects->ForceSave((CBaseObject*)apcSeen.GetPtr(i));
+		}
+	}
+	apcSeen.Kill();
+	return bResult;
 }
 
 

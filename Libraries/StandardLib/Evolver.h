@@ -216,6 +216,7 @@ protected:
 	void					CheckLayers(CChars* pszFailures);
 	bool					ReadLayerMerges(void);
 	bool					WriteMerges(void);
+	bool					WriteMade(CBaseObject* pcObject);
 	bool					DescribeClasses(CChars* pszFailures);
 	void					DescribeObject(CBaseObject* pcObject);
 	CObjectClassDescription*	GetNow(const char* szClassName);
@@ -229,7 +230,7 @@ protected:
 	void					KeepListedInstances(void);
 	void					CheckStore(CChars* pszFailures);
 	SEvolverInstance*		FindInstance(OIndex oi);
-	void					AppendFailure(CChars* pszFailures, const char* szFirst, const char* szName, const char* szLast);
+	void					AppendFailure(CChars* pszFailures, const char* szFirst, const char* szName = NULL, const char* szLast = NULL);
 
 	bool					BeginRun(void);
 	bool					RunDatabaseChanges(EEvolverRowKind eKind);
