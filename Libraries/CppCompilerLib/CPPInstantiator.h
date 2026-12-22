@@ -297,6 +297,7 @@ public:
 	bool					ExpandPattern(CCPPSyntax* pcPattern, CCPPSyntax* pcParent, CArraySyntax* papcExpanded);
 	CArraySyntax*			ExpandArguments(CArraySyntax* papcArguments);
 	CArraySyntax*			ListElements(CCPPSyntax* pcList);
+	CCPPSyntax*				OnlyElement(CCPPSyntax* pcInitialiser);
 	CCPPSymbol*				PackElement(SCPPBinding* psPack, size k);
 	bool					ExpandTemplateArguments(CArraySyntax* papcArguments, CArrayCPPExpandedArguments* pasExpanded);
 	SCPP65Type*				ExpandedArgumentType(SCPPExpandedArgument* psArgument);

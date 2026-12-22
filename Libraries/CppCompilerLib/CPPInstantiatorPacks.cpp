@@ -634,3 +634,23 @@ CArraySyntax* CCPPInstantiator::ListElements(CCPPSyntax* pcList)
 	papcExpanded = ExpandArguments(papcElements);
 	return papcExpanded ? papcExpanded : papcElements;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The one value an initialiser gives: the element of (value) or {value},
+// NULL where the list has none or several, and any other initialiser
+// itself.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntax* CCPPInstantiator::OnlyElement(CCPPSyntax* pcInitialiser)
+{
+	CArraySyntax*	papcElements;
+
+	if (!pcInitialiser || ((pcInitialiser->GetKind() != CPPS_ParenthesisedInitializer) && (pcInitialiser->GetKind() != CPPS_InitializerList)))
+	{
+		return pcInitialiser;
+	}
+	papcElements = ListElements(pcInitialiser);
+	return (papcElements->NumElements() == 1) ? papcElements->GetPtr(0) : NULL;
+}

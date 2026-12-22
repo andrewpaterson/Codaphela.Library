@@ -659,15 +659,9 @@ bool CCPP65IRFrontEnd::GuardedStaticLocal(CCPPVariable* pcVariable, CCPPSyntax* 
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::IsReferenceCall(CCPPSyntax* pcInitialiser)
 {
-	CArraySyntax*	papcElements;
 	SCPP65Type*		psPlace;
 
-	if (pcInitialiser && ((pcInitialiser->GetKind() == CPPS_ParenthesisedInitializer) || (pcInitialiser->GetKind() == CPPS_InitializerList)))
-	{
-		papcElements = mpcUnit->GetInstantiator()->ListElements(pcInitialiser);
-		pcInitialiser = (papcElements && (papcElements->NumElements() == 1)) ? papcElements->GetPtr(0) : NULL;
-	}
-	pcInitialiser = CPPSkipParentheses(pcInitialiser);
+	pcInitialiser = CPPSkipParentheses(mpcUnit->GetInstantiator()->OnlyElement(pcInitialiser));
 	if (!pcInitialiser || (pcInitialiser->GetKind() != CPPS_CallExpression))
 	{
 		return false;

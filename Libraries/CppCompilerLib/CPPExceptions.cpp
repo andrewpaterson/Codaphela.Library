@@ -808,23 +808,14 @@ bool CCPPExceptions::CheckAssignedExceptions(CCPPSyntaxBinaryExpression* pcAssig
 bool CCPPExceptions::CheckGivenExceptions(CCPPSyntaxFunctionSuffix* pcPointed, SCPP65Type* psType, CCPPSyntax* pcValue, bool bLoud)
 {
 	CCPPSyntaxExceptionSpecification*	pcSpecification;
-	CArraySyntax*						papcElements;
 	CCPPExceptionSpec					cPointer;
 	bool								bAllowed;
 
 	pcSpecification = WrittenSpecification(pcPointed);
+	pcValue = pcValue ? mpcUnit->GetInstantiator()->OnlyElement(pcValue) : NULL;
 	if (!pcSpecification || !psType || !pcValue)
 	{
 		return true;
-	}
-	if ((pcValue->GetKind() == CPPS_ParenthesisedInitializer) || (pcValue->GetKind() == CPPS_InitializerList))
-	{
-		papcElements = mpcUnit->GetInstantiator()->ListElements(pcValue);
-		if (!papcElements || (papcElements->NumElements() != 1))
-		{
-			return true;
-		}
-		pcValue = papcElements->GetPtr(0);
 	}
 	cPointer.Init();
 	WrittenExceptions(pcSpecification, &cPointer);
