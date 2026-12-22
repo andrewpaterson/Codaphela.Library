@@ -803,6 +803,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            parameter's text at the default argument's tokens, which for a copied one are the declaration's.  The same
            was so the first time of one declared again after its definition: a valid program refused.
       Cases: TestCPP65JobsAgainDefaultArguments (both processors) and TempFunctionTemplateDeclaredAfterDefinition.
+      A second case, from a session that found the same cause the same day: Middle.cpp of TestCPP65JobsProject, a
+      unit that is compiled again, calls a member template whose default argument is its class's (CScale::Scale).
   24. Not built (added 2026-12-22, the user's standing rule that a compiler issue goes here; found by the website
       review's probes of the reference pages, which already say each): valid code refused.  Each tried on both
       processors, and g++ 13 with -std=c++14 gives the number after it:

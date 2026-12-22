@@ -28,6 +28,10 @@ errors, warnings and bytes, on both processors `#!case TestCPP65JobsProject`
 declarations already parsed by another unit, so they leave fewer of them [lazy](#preprocessor),
 but write the same code.  A unit that called another's small function before that function was
 kept is compiled again at the end (below), however the units were shared out between the threads.
+It is generated again from the syntax tree it was parsed into, which its first pass has added to:
+a member template defined outside its class has by then its declaration's default arguments on its
+definition, marked as the declaration's so that they aren't taken for ones written there
+([`CCPPInstantiator::DeclaredDefaultArguments`]).
 
 Asked for, the builder reports each unit once as it finishes, by name, and again if it is compiled
 again `#!case TestCPP65JobsUnitReports`.  A project's sources may be named relative to its

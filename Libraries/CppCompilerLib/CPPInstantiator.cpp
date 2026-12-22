@@ -1364,7 +1364,8 @@ void CCPPInstantiator::NoDefaultArguments(CCPPSyntaxDeclarator* pcDeclarator, co
 // parameters are its definition's too, where that gives none
 // (template<class T> T Add(T a, T b = 4); template<class T> T Add(T a, T b)
 // { ... }): each is copied to the definition's parameter, naming the
-// definition's template parameters.  [dcl.fct.default] 4
+// definition's template parameters, and marked as the declaration's
+// (CCPPSyntaxParameter::mbDeclaredDefault).  [dcl.fct.default] 4
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPInstantiator::DeclaredDefaultArguments(CCPPSyntaxTemplateDeclaration* pcDeclared, CCPPSyntaxDeclarator* pcDeclaredDeclarator, CCPPSyntaxTemplateDeclaration* pcDefined, CCPPSyntaxDeclarator* pcDefinedDeclarator)
