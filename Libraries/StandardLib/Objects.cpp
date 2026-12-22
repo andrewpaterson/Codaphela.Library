@@ -1037,7 +1037,7 @@ void CObjects::SetDestructionCallback(ObjectCallback fCallback)
 bool CObjects::Flush(void)
 {
 	CArrayOIndex	aoiDirty;
-	size			i;
+	lsize			i;
 	bool			bResult;
 	bool			bUnsaved;
 
@@ -1409,9 +1409,10 @@ bool CObjects::Destroy(CArrayOIndex* paoiDestroyed)
 	CBaseObject*				pcChanged;
 	OIndex						oi;
 	OIndex						oiOther;
-	size						i;
+	lsize						i;
 	size						j;
 	size						k;
+	lsize						uiHolder;
 	bool						bResult;
 	bool						bValidateConsistency;
 
@@ -1442,9 +1443,9 @@ bool CObjects::Destroy(CArrayOIndex* paoiDestroyed)
 		{
 			aoiHolders.Init();
 			bResult = GetStoredHeapFroms(pcObject, &aoiHolders);
-			for (j = 0; bResult && (j < aoiHolders.NumElements()); j++)
+			for (uiHolder = 0; bResult && (uiHolder < aoiHolders.NumElements()); uiHolder++)
 			{
-				bResult = LoadForDestroy(aoiHolders.GetValue(j));
+				bResult = LoadForDestroy(aoiHolders.GetValue(uiHolder));
 			}
 			aoiHolders.Kill();
 		}
