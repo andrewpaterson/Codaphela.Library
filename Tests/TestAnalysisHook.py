@@ -1,0 +1,118 @@
+# TestAnalysisHook.py: tests of analysis_hook.py's choice of solutions and what it says it didn't analyse, over small
+# solutions written in a temporary folder (hcp65index isn't run):
+#
+#   python -B TestAnalysisHook.py
+import os, subprocess, sys, tempfile, unittest, unittest.mock
+from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import analysis_hook
+
+
+class CTestAnalysisHook(unittest.TestCase):
+	def setUp(self):
+		self.cFolder = tempfile.TemporaryDirectory()
+		self.addCleanup(self.cFolder.cleanup)
+		self.cRoot = Path(self.cFolder.name)
+		self.aszSolutions = []
+		for cPatch in (unittest.mock.patch.object(analysis_hook, "ROOT", self.cRoot),
+					   unittest.mock.patch.object(analysis_hook, "every_solution", lambda: self.aszSolutions)):
+			cPatch.start()
+			self.addCleanup(cPatch.stop)
+		self.Solution("App.sln", {"Base": ["Base.cpp", "Base.h"], "App": ["App.cpp"]})
+		self.Solution("Tool.sln", {"Base": ["Base.cpp", "Base.h"], "Tool": ["Tool.cpp"]})
+		self.Solution("TestRaster.sln", {"Base": ["Base.cpp", "Base.h"], "Raster": ["Raster.cpp"], "TestRaster": ["TestRaster.cpp"]})
+		self.Solution("Emulator.sln", {"Base": ["Base.cpp", "Base.h"], "Raster": ["Raster.cpp"], "Emulator": ["Emulator.cpp", "Extra.cpp", "More.cpp"]})
+
+	#A solution of the projects, each in its own folder with its files, listed as Visual Studio does (in another case).
+	def Solution(self, szName, dProjects):
+		aszLines = []
+		for szProject, aszFiles in dProjects.items():
+			cFolder = self.cRoot / "Lib" / szProject
+			cFolder.mkdir(parents=True, exist_ok=True)
+			szItems = "".join('<ClCompile Include="..\\%s\\%s" />\n' % (szProject.upper(), szFile) for szFile in aszFiles)
+			(cFolder / (szProject + ".vcxproj")).write_text(szItems, encoding="utf-8-sig")
+			aszLines.append('Project("{0}") = "%s", "Lib\\%s\\%s.vcxproj", "{1}"\n' % (szProject, szProject, szProject))
+		(self.cRoot / szName).write_text("".join(aszLines))
+		self.aszSolutions.append(szName)
+
+	def Choose(self, *aszChanged):
+		return analysis_hook.choose_solutions(["App.sln", "Tool.sln"], list(aszChanged))
+
+	def testUsualOnly(self):
+		self.assertEqual((["App.sln", "Tool.sln"], []), self.Choose("Lib/Base/Base.h", "Lib/App/App.cpp"))
+
+	def testSmallestInPlaceOfUsual(self):
+		self.assertEqual((["TestRaster.sln"], []), self.Choose("Lib/Raster/Raster.cpp"))
+
+	def testMostFilesBeforeSmallest(self):
+		self.assertEqual((["Emulator.sln"], []), self.Choose("Lib/Raster/Raster.cpp", "Lib/Emulator/Extra.cpp"))
+
+	def testAddedToUsual(self):
+		self.assertEqual((["App.sln", "Tool.sln", "TestRaster.sln"], []), self.Choose("Lib/Base/Base.cpp", "Lib/Raster/Raster.cpp"))
+
+	def testInNone(self):
+		self.assertEqual(([], ["Lib/Raster/Lost.h"]), self.Choose("Lib/Raster/Lost.h"))
+		self.assertEqual((["App.sln", "Tool.sln"], ["Lib/Raster/Lost.h"]), self.Choose("Lib/Raster/Lost.h", "Lib/Base/Base.h"))
+
+	def testMostAdded(self):
+		with unittest.mock.patch.object(analysis_hook, "MOST_ADDED", 1):
+			self.assertEqual((["Emulator.sln"], ["Lib/TestRaster/TestRaster.cpp"]),
+							 self.Choose("Lib/TestRaster/TestRaster.cpp", "Lib/Emulator/Emulator.cpp", "Lib/Emulator/More.cpp"))
+
+	def testCoverage(self):
+		szOutput = "Analysed 9 files.\nNot analysed, units that didn't parse: 2\n  Lib\\Base\\Base.cpp\n  Lib\\Other.cpp\nRead App.sln in Debug|x64\n"
+		aszUnits = analysis_hook.unparsed_units(szOutput)
+		self.assertEqual(["Lib/Base/Base.cpp", "Lib/Other.cpp"], aszUnits)
+		self.assertEqual(["Changed files not analysed: 2 of 3.", "  Lib/Lost.h (in no solution this run read)", "  Lib/Base/Base.cpp (didn't parse)"],
+						 analysis_hook.coverage_lines(["Lib/Base/Base.cpp", "Lib/App/App.cpp", "Lib/Lost.h"], ["Lib/Lost.h"], aszUnits))
+		self.assertEqual([], analysis_hook.coverage_lines(["Lib/App/App.cpp"], [], aszUnits))
+		self.assertEqual(["Warning: 60 units didn't parse, so findings are missing."],
+						 analysis_hook.coverage_lines(["Lib/App/App.cpp"], [], ["x.cpp"] * 60))
+
+	def testSummary(self):
+		cPath = self.cRoot / "run.txt"
+		cPath.write_text("On the changed lines: 0 findings, shown above.\n\nChanged files not analysed: 1 of 2.\n"
+						 "  Lost.h (in no solution this run read)\nDone: exit code 0, 5 s\n")
+		self.assertEqual("On the changed lines: 0 findings. Changed files not analysed: 1 of 2.", analysis_hook.summary_line(cPath))
+
+	def testChangedFiles(self):
+		cRepository = self.cRoot / "Repo"
+		cRepository.mkdir()
+
+		def Git(*aszArguments):
+			subprocess.run(["git", "-C", str(cRepository), "-c", "user.name=T", "-c", "user.email=t@example.com", "-c", "core.hooksPath=none"]
+						   + list(aszArguments), check=True, capture_output=True)
+
+		Git("init")
+		for szFile in ("Gone.cpp", "Kept.cpp"):
+			(cRepository / szFile).write_text("1\n")
+		Git("add", ".")
+		Git("commit", "-m", "1")
+		(cRepository / "Gone.cpp").unlink()
+		(cRepository / "Input").mkdir()
+		for szFile in ("New.h", "Plan.txt", "Input/Data.cpp"):
+			(cRepository / szFile).write_text("2\n")
+		Git("add", "-A")
+		Git("commit", "-m", "2")
+		szHead = analysis_hook.git(cRepository, "rev-parse", "HEAD")
+		self.assertEqual(["Repo/New.h"], analysis_hook.changed_files(cRepository, szHead, szHead))
+
+	def testCounts(self):
+		cCounts = self.cRoot / "App.analysis"
+		cKept = self.cRoot / "Kept.analysis"
+		cCounts.write_text("usual")
+		with analysis_hook.Counts("App.sln", cKept):
+			self.assertFalse(cCounts.exists())
+			cCounts.write_text("whole")
+		self.assertEqual(("usual", "whole"), (cCounts.read_text(), cKept.read_text()))
+		with analysis_hook.Counts("App.sln", cKept):
+			self.assertEqual("whole", cCounts.read_text())
+		cCounts.unlink()
+		with analysis_hook.Counts("App.sln"):
+			cCounts.write_text("other")
+		self.assertFalse(cCounts.exists())
+
+
+if __name__ == "__main__":
+	unittest.main()

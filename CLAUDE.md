@@ -122,7 +122,10 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
   `python3 analysis_hook.py install`; `ExistingFacilitiesPlan.txt` step 5).  The next commit prints what each run
   finished since found; `analysis_hook.py status` lists the runs and `show [<commit>]` prints one.  Answer a run's
   findings before committing again: change the code, or keep a finding out with `//noinspection <Check>: <reason>` on
-  the line above it.  `ANALYSIS_HOOK=0` skips the run (a rebase, a series of mechanical commits).
+  the line above it.  `ANALYSIS_HOOK=0` skips the run (a rebase, a series of mechanical commits).  A run reads the
+  solutions that have the changed files; "Changed files not analysed" or a "didn't parse" warning beside its count means
+  no findings there says nothing.  `analysis_hook.py all` is a whole run, every finding over every solution, made by
+  hand when the user asks (`show all` prints it).
 - House style is BaseLib's and SupportLib's: heap objects with Init/Kill through `NewMalloc<T>()` and `SafeKill(p)`;
   arrays of pointers as `CArrayTemplatePtr<T>`; `StringCompare`, not `strcmp`; constant tables at file scope with a
   `g` prefix (`gaszNames`); declarations aligned in one tab column per block; tabs, no trailing white space.
