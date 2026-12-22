@@ -61,7 +61,7 @@ forms are needed ([`CArrayLargeTemplate`], [Size policies](containers.md#size-po
 | Numbers made into text ("file:line") to be a string map's key | [`CHashMapLongTemplate`]`<V>`, the numbers packed into the key (`(file << 32) | line`) | No text is built, allocated or compared for each lookup. |
 | Records kept as twos or threes of numbers in a [`CArrayInt`], read by `i * 2` and `i * 2 + 1` | A struct, and [`CArrayTemplate`] of it | The fields have names, a sort is one call with a compare function, and a field added doesn't change every index. |
 | `psNext` in a struct, walked by hand | [`CArrayTemplatePtr`] if the order is only added to; [`CLinkedListTemplate`] if elements leave the middle | The list by hand has its own insert, remove and walk to get wrong, and nothing else can take it. |
-| `malloc` of a scratch array, freed at the function's end | [`CArrayTemplate`] (Init, Kill); [`CStackMemory`] for bytes that usually fit on the stack | The array counts and frees itself; CStackMemory allocates only past its size. |
+| `#!text malloc` of a scratch array, freed at the function's end | [`CArrayTemplate`] (Init, Kill); [`CStackMemory`] for bytes that usually fit on the stack | The array counts and frees itself; CStackMemory allocates only past its size. |
 | `malloc(sizeof(T))` and a cast | [`NewMalloc`] ([`ConstructorCall.h`]) | A class with virtual functions needs its table set; NewMalloc does it. |
 
 The project's own loops of string compares over a fixed list call the word-in-a-list helpers now.

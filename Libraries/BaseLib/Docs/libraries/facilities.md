@@ -54,7 +54,7 @@ out again more often than anything else (an empty test, a quoted append, a text 
 | Names matched against what is typed (camel humps, paths) | [`CNameMatcher`] | BaseLib |
 | Whether a character is a space or tab, white space, part of a word, a bracket | [`CTextNavigation::IsSpaceOrTab`], [`CTextNavigation::IsWhitespace`], [`CTextNavigation::IsWordChar`], [`CTextNavigation::IsOpeningBracket`], [`CTextNavigation::IsClosingBracket`] | BaseLib |
 | Whether a character is a letter or `_`, or a letter, a digit or `_` (ASCII only) | [`IsAsciiNameStart`], [`IsAsciiNameCharacter`] ([`StringHelper.h`]) | BaseLib |
-| Whether a character is white space as `isspace` and `\s` have it (`\f` and `\v` too) | [`IsAsciiSpace`], not the six tests written out | BaseLib |
+| Whether a character is white space as `#!text isspace` and `\s` have it (`\f` and `\v` too) | [`IsAsciiSpace`], not the six tests written out | BaseLib |
 | Whether a text has a word as a whole word, or starts with one (`const`, `override`) | [`ContainsWholeWord`], [`StartsWithWholeWord`], not strstr or strncmp, which find `const` in `constant` | BaseLib |
 | Whether a character can be in a C++ name | [`IsIdentifierCharacter`], [`IsIdentifierStart`] ([`CppCompilerLib/CPPNameCharacters.h`]) | CppCompilerLib |
 | The same over source text that isn't tokenised; skipping blanks, comments and strings; where a name starts; a line's `#` directive | [`FindSourceNameStart`], [`SkipSourceBlanks`], [`SkipSourceNonCode`], [`FindSourceDirective`] ([`IndexLib/SourceText.h`]) | IndexLib |
@@ -90,7 +90,7 @@ out again more often than anything else (an empty test, a quoted append, a text 
 | A thread of its own | [`CNativeThread`]; how many to start, [`NumHardwareThreads`] | BaseLib |
 | Another program run: its output read as it comes, or waited for; this program started again; a file opened in the program the system has for it | [`CProcess`]; [`ForkProcess`]; [`OpenFileWithSystemProgram`], not ShellExecute or a fork and exec of its own ([`ThreadLib/ProcessFork.h`]) | ThreadLib |
 | How far some work has got, told by its thread and shown by another; parts of work each telling their share | [`CWorkProgress`]; [`CScene::ReadFile`] takes one | BaseLib |
-| Saying which thread a function runs on, for the analyser | `THREAD_ROLE`, `THREAD_RUNS`, `THREAD_ON` and the rest ([`ThreadRole.h`]) | BaseLib |
+| Saying which thread a function runs on, for the analyser | [`THREAD_ROLE`], [`THREAD_RUNS`], [`THREAD_ON`] and the rest ([`ThreadRole.h`]) | BaseLib |
 
 ## Sorting, searching and hashing
 

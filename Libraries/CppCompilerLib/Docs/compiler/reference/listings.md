@@ -452,7 +452,7 @@ other code forgets its nodes in the tree, and the nodes under them, as it does i
 is made again for it from the runs that follow.  `#!case TestCPPListingProfileFile` reads a file of
 each record, writes it back, and reads a function again with another hash and with the same one.
 
-Each line is ended before it is scanned, as `sscanf` finds the length of all it is given: given
+Each line is ended before it is scanned, as `#!text sscanf` finds the length of all it is given: given
 the rest of the file each time, a 13 MB profile (TestBaseLib's on the W65C816: 3,404 functions,
 78,245 lines) took three to five minutes to read.  The recorder copies each line of the map it reads
 for the same reason ([`CAsm65ProfileRecorder::Init`]): before it did, reading the map was 5% of a

@@ -227,7 +227,7 @@ the program carries on, which isn't built ([Not done](#not-done)).
 - `TestTransientTools` does the same for [The tools that are transient](#the-tools-that-are-transient), in TestInputLib,
   TestSupportLib, TestRasterLib, TestVulkanLib, TestMicroprocessorLib and TestSculptLib.  The scene file's loader and
   saver are checked by `TestSceneReadLifetime` (TestSupportLib) instead, as only `Scene.cpp` declares them.
-  `TestTransientClasses` and `TestTransientTools` both check through TestLib's `CheckTransientClass`
+  `TestTransientClasses` and `TestTransientTools` both check through TestLib's [`CheckTransientClass`]
   ([`TestLib/AssertTransient.h`]).
 - The Analyse command's thread model knows the allocators by their names: O, then P, T or L, then N or nothing, then
   `Malloc...`, but not `...NoI`.
@@ -539,8 +539,8 @@ complicated to answer.  Bringing a store or a file to a new version is the job o
   ([`CObjectWriter::HasBlocks`]).
 - [`NamedObjectFileKind`] says whether a file holds a schema before anything is read (only the schema's chunk is), for
   a program that refuses older files without loading their objects (HCP65-Sculpt and ProceduralLib's material
-  files): `NOF_Described` for one that does, `NOF_Plain` for one that doesn't, or `NOF_None` for no file or not a
-  chunk file of objects.
+  files): [`NOF_Described`] for one that does, [`NOF_Plain`] for one that doesn't, or [`NOF_None`] for no file or not
+  a chunk file of objects.
 
 Tested in [`TestStandardLib/TestDescribedObject.cpp`]: a file's schema made and read back; each way a class can differ
 from its description (a field gained, lost, moved, changed in kind, its Save's version); a file written by one version

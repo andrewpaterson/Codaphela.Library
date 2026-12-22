@@ -664,7 +664,7 @@ A `#` line with a name no directive has is a non-directive, which C++14 lets an 
 give a meaning or not ([cpp] p1).  The compiler gives none and refuses it: `#frobnicate` is
 `Unknown directive #frobnicate` `#!case CppNonDirectiveRefused`.  In a group an `#if` skips it is
 nothing ([Conditional inclusion](#conditional-inclusion)).  g++'s `#ident`, `#sccs`, `#import`
-and `#assert` are non-directives here.
+and `#!text #assert` are non-directives here.
 
 `#include_next` and `#warning` are not C++14's: they are g++'s, and are below.
 

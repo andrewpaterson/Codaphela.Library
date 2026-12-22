@@ -411,7 +411,7 @@ Open questions:
   suspects only; collection per subroot store with a record of references crossing a boundary.
 - **Save games**, proposed with them: loading a save as a read-only layer between the virtual memory layer and the
   level, so loading needs no replay.  The other half, a pointer field the save walk doesn't follow, is built: a field
-  declared `M_TransientPointer` may point at a transient object and is saved as NULL.
+  declared [`M_TransientPointer`] may point at a transient object and is saved as NULL.
 - **Finding dirty objects without SetDirty** (favoured, not confirmed yet): hash each object's unmanaged fields when
   it is loaded or saved and re-hash clean ones at flush and free; or a debug-only check that catches a missed
   SetDirty.

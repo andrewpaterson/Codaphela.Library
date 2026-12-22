@@ -694,10 +694,10 @@ tools cite by step and decision, and for the bugs and questions found while the 
   reference build loading nine solutions (2,321 files, Release x64, eight indexing threads, 340 s) spent 2,445 s of
   processor time under VTune, and about 28% of it in four functions: [`CCPPOverloads::FindFunction`] 275 s,
   [`CCPPOverloads::GetMemberTemplates`] 208 s, [`CCPPFunctionDeclarer::FindDeclared`] 146 s and
-  [`CCPPFunctionDeclarer::CheckOverloads`] 48 s (each its own time, not its callees').  `malloc` and `free` were
-  155 s and 116 s beside them, and [`CCPPSyntaxChildVisitor::NodesField`] 89 s.  These are the walks over every
-  function of a name that the item above calls small in one compile; over a whole workspace's units they are the
-  largest single cost of making the index.
+  [`CCPPFunctionDeclarer::CheckOverloads`] 48 s (each its own time, not its callees').  The host's `#!text malloc`
+  and `#!text free` were 155 s and 116 s beside them, and [`CCPPSyntaxChildVisitor::NodesField`] 89 s.  These are
+  the walks over every function of a name that the item above calls small in one compile; over a whole workspace's
+  units they are the largest single cost of making the index.
 - Exceptions: `std::throw_with_nested` doesn't tell a `final` class or one already a [`std::nested_exception`] from
   the others, and `std::rethrow_if_nested` needs a polymorphic class; a call that only passes an exception on isn't a
   jump (stage 9d's rest), and `nothrow` isn't worked out across the whole program (9e).

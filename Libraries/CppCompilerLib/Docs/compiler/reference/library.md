@@ -43,7 +43,7 @@ each as a hosted implementation has it, with the exceptions this page gives:
 | `<limits>` | [Numeric limits](#numeric-limits-limits) | `numeric_limits` for every arithmetic type |
 | `<climits>`, `<cfloat>` | [The C limits](#the-c-limits-climits-and-cfloat) | the integer and floating point limits |
 | `<cstdint>` | [Integer types](#integer-types-cstdint) | the fixed width integers and most of their macros |
-| `<cstdlib>` | [Start and termination](#start-and-termination-cstdlib) | Libc65's `stdlib.h` in `std`, but `getenv` and the `32` functions |
+| `<cstdlib>` | [Start and termination](#start-and-termination-cstdlib) | Libc65's `stdlib.h` in `std`, but [`getenv`] and the `32` functions |
 | `<new>` | [Dynamic memory](#dynamic-memory-management-new) | the allocation functions, `nothrow`, the new handler |
 | `<typeinfo>` | [Type identification](#type-identification-typeinfo) | `type_info`, `bad_cast`, `bad_typeid` |
 | `<exception>` | [Exception handling](#exception-handling-exception) | `exception`, `terminate`, `exception_ptr`, nested exceptions |
@@ -229,8 +229,8 @@ values, and that the types wrap at them, are checked on each processor by
 Each macro has the type that the type it limits is promoted to: [`CHAR_MAX`] is an `int`, [`UINT_MAX`]
 an `unsigned int` (`0xffffU` on the W65C816), [`LONG_MAX`] a `long`.
 
-The floating point limits are IEEE 754's, bit for bit: `FLT_MAX` is `0x7F7FFFFF`, `FLT_MIN`
-`0x00800000`, `FLT_EPSILON` `0x34000000`, and `1.0f + FLT_EPSILON` is the next `float` above 1
+The floating point limits are IEEE 754's, bit for bit: [`FLT_MAX`] is `0x7F7FFFFF`, [`FLT_MIN`]
+`0x00800000`, [`FLT_EPSILON`] `0x34000000`, and `1.0f + FLT_EPSILON` is the next `float` above 1
 while `1.0f + FLT_EPSILON / 2` rounds back to 1; the same for `double` (`#!case SupportCfloat`).
 `long double` has `double`'s.
 
@@ -244,7 +244,7 @@ while `1.0f + FLT_EPSILON / 2` rounds back to 1; the same for `double` (`#!case 
 | `_MIN` | 1.17549435e-38 | 2.2250738585072014e-308 |
 | `_EPSILON` | 1.19209290e-07 | 2.2204460492503131e-16 |
 
-`FLT_RADIX` is 2, `DECIMAL_DIG` 17, `FLT_ROUNDS` 1 (to nearest) and `FLT_EVAL_METHOD` 0: each
+[`FLT_RADIX`] is 2, [`DECIMAL_DIG`] 17, [`FLT_ROUNDS`] 1 (to nearest) and [`FLT_EVAL_METHOD`] 0: each
 operation is worked out in its own type.  C11's `FLT_TRUE_MIN`, `FLT_DECIMAL_DIG` and
 `FLT_HAS_SUBNORM` aren't there, as C++14 takes C99's `float.h`.
 
@@ -517,8 +517,8 @@ C++14's other runtime headers are C's, with a few changes ([support.runtime] p1,
 | Header | Has |
 |---|---|
 | `<cstdarg>` | `std::va_list`, and the macros [`va_start`], [`va_arg`], [`va_copy`] and [`va_end`] |
-| `<cstdbool>` | `__bool_true_false_are_defined`, 1; `bool`, `true` and `false` are the language's ([support.runtime] p8) |
-| `<cstdalign>` | `__alignas_is_defined`, 1; `alignas` and `alignof` are the language's ([support.runtime] p7) |
+| `<cstdbool>` | [`__bool_true_false_are_defined`], 1; `bool`, `true` and `false` are the language's ([support.runtime] p8) |
+| `<cstdalign>` | [`__alignas_is_defined`], 1; `alignas` and `alignof` are the language's ([support.runtime] p7) |
 | `<ciso646>` | nothing: `and`, `or`, `not` and the other alternative tokens are the language's, and no header defines them as macros ([headers] p7, [Lexical Conventions](lexical.md#alternative-tokens)) |
 
 `#!case SupportCstdargCstdboolCstdalignCiso646` sums `int` and `long` variadic arguments, copies a
@@ -675,7 +675,7 @@ stored.
 On the W65C816 a load or a store of 4 bytes, a pointer's or a `long`'s, has routines of its own,
 `__AtomicLoad32Word` and `__AtomicStore32Word` (`atomicW65C816.asm`): the object's address comes in
 A and X, and the interrupts are held off only between its two words.  A program built with the
-HCP65's threads loads one at every StandardLib `Ptr` it follows, and these take a few tens of
+HCP65's threads loads one at every StandardLib [`Ptr`] it follows, and these take a few tens of
 cycles where the general routine, with its block of arguments, takes hundreds.  The 65C64 reads
 and writes 32 bits in one instruction, so has none.
 

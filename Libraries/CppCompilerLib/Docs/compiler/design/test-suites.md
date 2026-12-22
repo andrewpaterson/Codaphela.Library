@@ -330,7 +330,7 @@ frames do the same in memory ([`CIRW65C816Selector::ShiftInMemory`]), which took
   and the W65C816's TestListVariable and TestSceneGoober can't pass at all in these memories.
 - The 65 suites aren't in the ASan sweep; on 2026-11-09 that had hidden use-after-frees in the compiler, which a
   run of them in an ASan build found.
-- TestLibc65 doesn't test the transcendental functions ([`sin`] to [`pow`]), [`difftime`] or [`strftime`]; `assert`
+- TestLibc65 doesn't test the transcendental functions ([`sin`] to [`pow`]), [`difftime`] or [`strftime`]; [`assert`]
   does nothing on the 65 but in a coprocessor's debug build (`__HCP65_COPROCESSOR__`), where it aborts.
 - Fast pixels on the W65C816 are to come from W65C816 blitters over image cels, not from the generic accessors: not
   built.
