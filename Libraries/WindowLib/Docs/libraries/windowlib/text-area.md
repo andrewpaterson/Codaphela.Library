@@ -138,11 +138,12 @@ rich view ([The Rich View](rich-view.md)) uses both.
 
 ## Undo
 
-The history is kept as Logicim's is (the Java program LogiCim was ported from): [`CTextUndo`] keeps the whole text
-after each edit, with the caret and selection from
-before and after it.  Typing is merged into the state of the typing before it while each character is typed where
-the last left the caret, within the typing pause (1000 ms, [`CTextUndo::SetTypingPause`]), and up to a new line or
-the space after a word ([`CTextUndo::MergesTyping`]).
+The history is kept as Logicim's is (the Java program LogiCim was ported from): [`CTextUndo`] keeps the text after
+each edit, with the caret and selection from before and after it.  Only the newest state is held whole: each older one
+is held as how it differs from the next ([Text Editing and Undo](../baselib/text-editing.md#the-undo-stack)).  Typing
+is merged into the state of the typing before it while each character is typed where the last left the caret, within
+the typing pause (1000 ms, [`CTextUndo::SetTypingPause`]), and up to a new line or the space after a word
+([`CTextUndo::MergesTyping`]).
 
 Undoing loads a snapshot, but [`CTextDocument::Load`] changes only what differs from it, so the listeners move as
 little as they can and spans outside the change survive.  An edit of several places, as
@@ -167,8 +168,8 @@ tab width, width) only mark it dirty, so many changes are laid out once: [`CText
 [`CTextAreaLayout::LayoutText`] do the work, when the text area is laid out, drawn or asked its size.
 
 A text area isn't laid out when it is made, only when it is first drawn or asked its size or rows
-([`CTextArea::IsLayoutPending`]); a new text, edits, a tab width or word wrap before then are what it is first laid out
-with.  The IDE makes an editor tab for every file a refactoring edits, behind the others, for its undo and its
+([`CTextArea::IsLayoutPending`]); a new text, edits, a tab width or word wrap before then are what it is first laid
+out with.  The IDE makes an editor tab for every file a refactoring edits, behind the others, for its undo and its
 unsaved mark; laying each out as it was made was 88% of a Rename of 156 places in 34 files.  From the first layout on,
 it is laid out as it changes.
 
@@ -214,8 +215,8 @@ A fixed width font's text is a grid, so each character is a cell of a [`CTileLay
 - [`CTextAreaTiles`] builds the rows and stops ([`STextLayoutLine`], [`STextLayoutStop`]) from the columns itself,
   so the caret and selection code reads the same arrays for tiles as for sprites.  A line's gap is the fewest whole
   rows of tiles at least as high as it.
-- Span colours apply to tiles; bold, italic, size and family spans are ignored.  Decorations are drawn over the tiles into
-  the geometry map exactly where [`CTextLayout::DecorateLine`] puts them, so they run into neighbouring cells.
+- Span colours apply to tiles; bold, italic, size and family spans are ignored.  Decorations are drawn over the tiles
+  into the geometry map exactly where [`CTextLayout::DecorateLine`] puts them, so they run into neighbouring cells.
 
 Every edit still writes the whole text into the layer, but from the cached values: 0.8 ms for a 9.9 KB file (below).
 
@@ -289,8 +290,8 @@ The gutter's row for each line is made of columns, left to right:
 Marks, glyphs, icons, annotations, notes and change bars are by line number: they don't move as the code is edited.
 [`CCodeEditor::AddChangeBand`] colours the gutter's whole rows instead, with brighter numbers
 ([`CCodeEditor::SetBandNumberColour`]); the diff view uses bands.  A press on a column calls its event (glyph, icon,
-annotation, mark, change bar); a press on a number selects its line, and dragging on selects whole lines, in the gutter or into
-the code.
+annotation, mark, change bar); a press on a number selects its line, and dragging on selects whole lines, in the
+gutter or into the code.
 
 The gutter can have a context menu of its own ([`CCodeEditor::SetGutterContextMenu`]), apart from the code's.  The
 gutter can't have the keys, so the right button there focusses the editor, whose [`CCodeEditor::GutterMenuAction`]

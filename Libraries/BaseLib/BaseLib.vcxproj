@@ -1221,6 +1221,7 @@
     <None Include="Docs\libraries\baselib\files.md" />
     <None Include="Docs\libraries\baselib\pack-files.md" />
     <None Include="Docs\libraries\baselib\platform.md" />
+    <None Include="Docs\libraries\baselib\text-editing.md" />
     <None Include="Docs\libraries\baselib\types.md" />
   </ItemGroup>
   <ItemGroup>
