@@ -290,7 +290,8 @@ Ptr<CSolidTexture> MakeSolidTiles(ELifetime eLifetime, uint32 uiSeed)
 // the material: itself paler and greyer where that's well past a half
 // (worn edges), a dark earth where it's well under (dirt in the hollows),
 // and a green moss where the surface faces up and a broad noise is high
-// (in patches).
+// (in patches).  With no shape it's as if on something flat, until the
+// cavity is given one.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSolidTexture> MakeSolidWeathered(ELifetime eLifetime, Ptr<CSolidTexture> pMaterial, Ptr<CShape> pShape, uint32 uiSeed)

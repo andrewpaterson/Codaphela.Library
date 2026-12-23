@@ -36,6 +36,8 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //plus half the other.  So mfReach is how wide a hollow or an edge shows.
 //
 //The shape is in the space the texture is placed in (the world's, for a texture nothing else holds), not the texture's own.
+//With no shape it's a half everywhere, as on something flat.  So a material for several things can leave it out, and whoever
+//bakes one of them gives a copy of the material the shape of that one, as Sculpt does.
 class CSolidCavity : public CSolidTexture
 {
 CONSTRUCTABLE(CSolidCavity);
