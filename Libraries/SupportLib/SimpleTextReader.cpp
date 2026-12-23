@@ -238,6 +238,7 @@ Ptr<CText> CSimpleTextReader::Read(ELifetime eLifetime, CUnicodeReader* pcUnicod
 	bResult = cTextBuilder.Done();
 	if (!bResult)
 	{
+		cTextBuilder.Kill();
 		return NULL;
 	}
 

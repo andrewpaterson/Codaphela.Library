@@ -120,6 +120,7 @@ bool CTextBuilder::PushCurrent(void)
 		pauiShort = (CTextBuilderUTF16Short*)mpcCommon;
 		pcShortRun = mpcText->AllocateUTF16Short(pauiShort->NumElements(), pauiShort->GetChars());
 		pauiShort->Kill();
+		mpcCommon = NULL;
 
 		bResult = EnsureRun();
 		if ((!bResult) || !pcShortRun)
@@ -127,15 +128,14 @@ bool CTextBuilder::PushCurrent(void)
 			return false;
 		}
 		mpcRun->Add((CTextElement*)pcShortRun);
-
-		mpcCommon = NULL;
-		return pcShortRun != NULL;
+		return true;
 	}
 	else if (mpcCommon->IsUTF16Long())
 	{
 		pauiLong = (CTextBuilderUTF16Long*)mpcCommon;
 		pcLongRun = mpcText->AllocateUTF16Long(pauiLong->NumElements(), pauiLong->GetChars());
 		pauiLong->Kill();
+		mpcCommon = NULL;
 
 		bResult = EnsureRun();
 		if ((!bResult) || !pcLongRun)
@@ -143,9 +143,7 @@ bool CTextBuilder::PushCurrent(void)
 			return false;
 		}
 		mpcRun->Add((CTextElement*)pcLongRun);
-
-		mpcCommon = NULL;
-		return pcLongRun != NULL;
+		return true;
 	}
 	else
 	{
