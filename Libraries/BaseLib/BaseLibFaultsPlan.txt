@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A1, A3 to A10 and A12 fixed; stage 1 (security) being built
-Next: stage 1: A11, D18, in that order
+Status: in progress 2026-12-23 — A1 and A3 to A12 fixed; stage 1 (security) being built
+Next: stage 1: D18
 
 BaseLib's faults: the list, and the plan for fixing them
 ========================================================
@@ -103,8 +103,8 @@ A. Security: memory overrun by a file, a name or a path
 - A10 Done.  CMapObject::Load (StandardLib) that failed part way left the map's unread places unset, and letting the
   map go used them as entries [test].  CArrayObject and CSetObject did the same [test], and a CArrayUnknown leaked
   what it had read [test].  They keep only what was read now, and it is let go with them.
-- A11 New: a map with text keys read from a file doesn't check that each key ends, so a compare reads past it [read].
-  Fix: check it as the key is read.
+- A11 Done.  A map with text keys, and a set of texts, read from a file didn't check that each text ends, so a compare
+  read past it [test].  A file with a text that doesn't is refused.
 - A12 Done.  CGeneralMemory with an alignment of 16, 32 or 64 could give two size classes one free list, so a block of
   the larger ran into the next block or its header [test].  One that isn't a power of two could put a block outside
   its memory, and one of 0 divided by zero [test].  Such an alignment is refused, and lists are looked up by their
@@ -114,6 +114,9 @@ A. Security: memory overrun by a file, a name or a path
   read.
 - A14 New: CMapUnknownUnknown::ReadData (StandardLib) doesn't free a key whose own Load, or whose value's, fails
   [read].  Fix: kill the key.
+- A15 New: a typed map read from a file (CMapStringInt, a chunk file's names among them) doesn't check that each
+  value is its type's size, nor CMapStringString that a value ends, so a use of a short one reads past it [read].
+  Fix: check each value's size as the map is read.
 
 B. Parsers
 ----------

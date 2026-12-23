@@ -175,16 +175,34 @@ bool CSetString::Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFree* p
 {
 	//Do not call .Init() before Read().
 
-	DataCompare		fCaseFunc;
-	bool			bResult;
+	DataCompare			fCaseFunc;
+	SSetBlockIterator	sIter;
+	void*				pvText;
+	size				uiSize;
+	bool				bExists;
 
 	fCaseFunc = ReadCaseSensitivity(pcFileReader);
 	if (fCaseFunc == NULL)
 	{
 		return false;
 	}
-	bResult = CSetBlock::Read(pcFileReader, fCaseFunc, pcDataIO, pcDataFree);
-	return bResult;
+	if (!CSetBlock::Read(pcFileReader, fCaseFunc, pcDataIO, pcDataFree))
+	{
+		return false;
+	}
+
+	//The compares read a string to its zero, so each must have one.
+	bExists = StartIteration(&sIter, &pvText, &uiSize);
+	while (bExists)
+	{
+		if (!StrFills((char*)pvText, uiSize))
+		{
+			Kill();
+			return false;
+		}
+		bExists = Iterate(&sIter, &pvText, &uiSize);
+	}
+	return true;
 }
 
 

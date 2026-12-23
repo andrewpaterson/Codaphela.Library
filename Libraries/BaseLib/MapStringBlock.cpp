@@ -221,15 +221,33 @@ bool CMapStringBlock::Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFr
 	//Do not call .Init() before Read().
 
 	DataCompare		fCaseFunc;
-	bool			bResult;
+	SMapIterator	sIter;
+	void*			pvKey;
+	size			uiKeySize;
+	bool			bExists;
 
 	fCaseFunc = ReadCaseSensitivity(pcFileReader);
 	if (fCaseFunc == NULL)
 	{
 		return false;
 	}
-	bResult = CMapBlock::Read(pcFileReader, fCaseFunc, pcDataIO, pcDataFree);
-	return bResult;
+	if (!CMapBlock::Read(pcFileReader, fCaseFunc, pcDataIO, pcDataFree))
+	{
+		return false;
+	}
+
+	//The compares read a key to its zero, so each must have one.
+	bExists = StartIteration(&sIter, &pvKey, &uiKeySize, NULL, NULL);
+	while (bExists)
+	{
+		if (!StrFills((char*)pvKey, uiKeySize))
+		{
+			Kill();
+			return false;
+		}
+		bExists = Iterate(&sIter, &pvKey, &uiKeySize, NULL, NULL);
+	}
+	return true;
 }
 
 

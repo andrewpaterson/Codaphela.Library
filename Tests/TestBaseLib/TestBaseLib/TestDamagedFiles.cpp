@@ -16,10 +16,12 @@
 #include "BaseLib/Logger.h"
 #include "BaseLib/Mallocators.h"
 #include "BaseLib/MapBlock.h"
+#include "BaseLib/MapStringInt.h"
 #include "BaseLib/MemoryAllocator.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/ScratchPadAllocator.h"
 #include "BaseLib/SetBlock.h"
+#include "BaseLib/SetString.h"
 #include "BaseLib/TreeBlock.h"
 #include "BaseLib/TreeTemplate.h"
 #include "TestLib/Assert.h"
@@ -379,6 +381,128 @@ void TestDamagedSet(void)
 	AssertTrue(cSet.Write(&cFile));
 	cSet.Kill();
 	DamagedFileEnd(&DamagedReadSet, pcMemory, &cFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool DamagedReadMapString(CFileReader* pcFile)
+{
+	CMapStringInt	cMap;
+	bool			bResult;
+
+	cMap._Init();
+	bResult = cMap.Read(pcFile);
+	if (bResult)
+	{
+		//Each key is compared with.
+		cMap.Get("");
+		cMap.Get("Three");
+		cMap.Get("~");
+	}
+	cMap.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool DamagedReadSetString(CFileReader* pcFile)
+{
+	CSetString	cSet;
+	bool		bResult;
+
+	cSet._Init();
+	bResult = cSet.Read(pcFile);
+	if (bResult)
+	{
+		cSet.Has("");
+		cSet.Has("Three");
+		cSet.Has("~");
+	}
+	cSet.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A map and a set of text, whose texts are written with uiExtra bytes of
+// "Key" and what is after it: 1 is its zero.
+//
+//////////////////////////////////////////////////////////////////////////
+bool DamagedTextRead(DamagedRead fRead, bool bSet, size uiExtra)
+{
+	static const char	szText[] = "Key\0More";
+
+	CMapStringBlock		cMap;
+	CSetString			cSet;
+	CFileBasic			cFile;
+	CMemoryFile*		pcMemory;
+	bool				bResult;
+
+	pcMemory = DamagedFileBegin(&cFile);
+	if (bSet)
+	{
+		cSet.Init();
+		AssertNotNull(((CSetBlock*)&cSet)->Put((void*)szText, 3 + uiExtra));
+		AssertTrue(cSet.Write(&cFile));
+		cSet.Kill();
+	}
+	else
+	{
+		cMap.Init();
+		AssertTrue(((CMapBlock*)&cMap)->Put((void*)szText, 3 + uiExtra, "Value", 6));
+		AssertTrue(cMap.Write(&cFile));
+		cMap.Kill();
+	}
+	cFile.Close();
+	bResult = DamagedFileRead(fRead, pcMemory->GetBufferPointer(), (size)pcMemory->GetBufferSize());
+	cFile.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Only a text with its zero at its end, and none before, is read.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDamagedTexts(void)
+{
+	CMapStringInt	cMap;
+	CSetString		cSet;
+	CFileBasic		cFile;
+	CMemoryFile*	pcMemory;
+
+	AssertFalse(DamagedTextRead(&DamagedReadMapString, false, 0));
+	AssertTrue(DamagedTextRead(&DamagedReadMapString, false, 1));
+	AssertFalse(DamagedTextRead(&DamagedReadMapString, false, 3));
+	AssertFalse(DamagedTextRead(&DamagedReadSetString, true, 0));
+	AssertTrue(DamagedTextRead(&DamagedReadSetString, true, 1));
+	AssertFalse(DamagedTextRead(&DamagedReadSetString, true, 3));
+
+	cMap.Init();
+	AssertTrue(cMap.Put("One", 5));
+	AssertTrue(cMap.Put("Two", 5));
+	AssertTrue(cMap.Put("Three", 5));
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(cMap.Write(&cFile));
+	cMap.Kill();
+	DamagedFileEnd(&DamagedReadMapString, pcMemory, &cFile);
+
+	cSet.Init();
+	AssertNotNull((void*)cSet.Put("One"));
+	AssertNotNull((void*)cSet.Put("Two"));
+	AssertNotNull((void*)cSet.Put("Three"));
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(cSet.Write(&cFile));
+	cSet.Kill();
+	DamagedFileEnd(&DamagedReadSetString, pcMemory, &cFile);
 }
 
 
@@ -847,6 +971,7 @@ void TestDamagedFiles(void)
 	TestDamagedArraySorted();
 	TestDamagedMap();
 	TestDamagedSet();
+	TestDamagedTexts();
 	TestDamagedLists();
 	TestDamagedTrees();
 	TestDamagedTreeDepth();

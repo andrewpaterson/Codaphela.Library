@@ -263,7 +263,8 @@ CSV file is one ([`CCSVFileImmutable`]).
 - **Changing in place.**  [`ToLower(char*)`], [`ToUpper(char*)`] and [`StrRev(char*)`] change a text where it is.
   The first two change only the letters A to Z, and have forms that take one character.
 - **Lengths.**  [`StrLen`] is a length as a [`size`]: where that is 16 bits a longer text's length is [`MAX_SIZE`].
-  [`StrEmpty`] is true for [`NULL`] too, and [`NullToEmpty`] turns [`NULL`] into an empty text.
+  [`StrEmpty`] is true for [`NULL`] too, [`StrFills`] says whether bytes read from a file are one text with its zero
+  at their end, and [`NullToEmpty`] turns [`NULL`] into an empty text.
 - **Is this word one of these.**  [`FindStringInList`], [`FindStringInListIgnoreCase`], [`FindPrefixInList`] and
   [`FindSuffixInList`] return which of a list of texts a text is, starts with or ends with.
   [`FindStringInTable`] does it for a table whose texts are a field of an array of structs.  The list has a count

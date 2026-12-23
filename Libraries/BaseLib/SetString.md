@@ -81,7 +81,8 @@ initialises it.  The form without callbacks reads the strings itself and has no 
 - `pcFileReader`: the file.
 - `pcDataIO`: reads each string; it is handed the node, not the string.
 - `pcDataFree`: told of each node as it is freed; NULL for nothing.
-- Returns: false if the file couldn't be read.
+- Returns: false if the file couldn't be read, or one of the strings doesn't end in its zero, which the compares would
+  read past.  The set is killed then, and needn't be killed again.
 
 ### [`CSetString::IsCaseSensitive`]
 

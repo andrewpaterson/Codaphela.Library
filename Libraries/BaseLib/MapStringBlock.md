@@ -93,7 +93,8 @@ key already there does in a map read into an object never Init'd.
 
 - `pcDataIO`: reads each node's key and value; the first form passes the map itself, which reads their bytes.
 - `pcDataFree`: told of each node the map frees, or NULL.
-- Returns: false if the file couldn't be read.
+- Returns: false if the file couldn't be read, or a key isn't a text that ends in its zero, which the compares would
+  read past.  The map is killed then, and needn't be killed again.
 
 ### [`CMapStringBlock::GetKeyForData`]
 

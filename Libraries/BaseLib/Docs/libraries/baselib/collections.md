@@ -733,8 +733,6 @@ Reading a file:
 
 - [`CArrayBlockBase::Read`] of a plain [`CArrayBlock`] takes the file's element size, so a caller that uses the array
   as one type must give it the size, as [`CArrayTemplateBase::Read`] does.
-- A map with text keys doesn't check that a key read from a file ends, so a compare can read past it.  This is read
-  from the code.
 - [`CIndexTreeMemory::Read`] returns true for a file whose settings can't be read, an empty one among them, and
   leaves the tree uninitialised.
 - [`CMapBlock::Read`] with no compare given makes a map that can be walked and nothing else: a look-up reads the
