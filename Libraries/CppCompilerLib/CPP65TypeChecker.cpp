@@ -4216,12 +4216,12 @@ bool CCPP65TypeChecker::Construct(SCPP65Type* psType, CArraySyntax* papcArgument
 
 	if (psType->IsReference())
 	{
-		if (!pcInitialiser && (papcArguments->NumElements() == 1))
+		if (pcList && psType->psBase->IsClass())
 		{
 			//const P& p given { 1, 2 }: a P made from the list, or the one object it has.
 			pcInitialiser = mpcBinder->BoundInitialiser(psType, pcList);
 		}
-		if (!pcInitialiser && psType->psBase->IsClass())
+		if (!pcInitialiser && (papcArguments->NumElements() == 1))
 		{
 			pcInitialiser = papcArguments->GetPtr(0);
 		}
@@ -4310,6 +4310,11 @@ bool CCPP65TypeChecker::Construct(SCPP65Type* psType, CArraySyntax* papcArgument
 			bResult = psElement ? InitializerListElements(psType, psElement, papcArguments, pcNode) : (Call(pcConstructor, &apcArguments, pcNode) != NULL);
 			apcArguments.Kill();
 			return bResult;
+		}
+		if (mpcBinder->IsCopyList(pcList) && !mpcBinder->CopyInitialises(pcClass, pcList, pcList))
+		{
+			apcArguments.Kill();
+			return false;
 		}
 	}
 

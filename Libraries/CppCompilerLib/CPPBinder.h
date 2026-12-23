@@ -238,6 +238,7 @@ public:
 	bool			IsAssignable(SCPP65Type* psTo, SCPP65Type* psFrom);
 	CCPPFunction*	BindRangeFunction(int64 lliName, CCPPClass* pcClass, CCPPSyntax* pcRange, CCPPSyntax* pcNode);
 	bool			BindConstruction(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode, CCPPBoundConstruction* pcBound, bool bReport);
+	bool			IsCopyList(CCPPSyntax* pcList);
 	bool			IsCopyInitialiser(CCPPSyntax* pcValue);
 	bool			IsDirectInitialiser(CCPPSyntax* pcInitialiser);
 	bool			ConstructsWithoutBraces(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode);

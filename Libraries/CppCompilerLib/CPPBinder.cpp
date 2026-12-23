@@ -3008,6 +3008,7 @@ bool CCPPBinder::CopyInitialises(CCPPClass* pcClass, CCPPSyntax* pcInitialiser, 
 	CCPPBoundConstruction	cBound;
 	CArraySyntax			apcValue;
 	CArraySyntax*			papcArguments;
+	CCPPSyntax*				pcValue;
 	SCPP65Type*				psValue;
 	SCPP65Type*				psParameter;
 	bool					bResult;
@@ -3020,10 +3021,12 @@ bool CCPPBinder::CopyInitialises(CCPPClass* pcClass, CCPPSyntax* pcInitialiser, 
 	apcValue.Init();
 	apcValue.Add(pcInitialiser);
 	papcArguments = (pcInitialiser->GetKind() == CPPS_InitializerList) ? mpcUnit->GetPacks()->ListElements(pcInitialiser) : &apcValue;
-	if ((papcArguments == &apcValue) && !CopiesByConstructor(pcClass, pcInitialiser))
+	pcValue = (papcArguments->NumElements() == 1) ? papcArguments->GetPtr(0) : NULL;
+	if (pcValue && (pcValue->GetKind() != CPPS_InitializerList) && !CopiesByConstructor(pcClass, pcValue))
 	{
-		//= an object of the class, which no constructor of its own copies: it is copied as its parts or bytes are.
-		psValue = mpcTypeChecker->ValueTypeOf(pcInitialiser);
+		//= an object of the class, or a list of one, which no constructor of its own copies: it is copied as its parts
+		//or bytes are.
+		psValue = mpcTypeChecker->ValueTypeOf(pcValue);
 		psValue = psValue ? psValue->WithoutReference() : NULL;
 		if (psValue && psValue->IsClass() && mpcUnit->GetClasses()->IsDerived(psValue->pcClass, pcClass, NULL))
 		{
@@ -3043,7 +3046,7 @@ bool CCPPBinder::CopyInitialises(CCPPClass* pcClass, CCPPSyntax* pcInitialiser, 
 		psParameter = (cBound.mpcConstructor->mapsParameters.NumElements() > 0) ? cBound.mpcConstructor->mapsParameters.GetPtr(0)->WithoutReference() : NULL;
 		if (cBound.mpcConstructor->mbExplicit)
 		{
-			bResult = mpcDiagnostics->ReportOnce(pcNode, "An explicit constructor isn't used by = : write the class's name before the value");
+			bResult = mpcDiagnostics->ReportOnce(pcNode, (IsCopyList(pcInitialiser) && (pcInitialiser->mpcParent->GetKind() != CPPS_InitDeclarator)) ? "An explicit constructor isn't used by a list in braces: write the class's name before it" : "An explicit constructor isn't used by = : write the class's name before the value");
 		}
 		else if (psValue && psParameter && !(psParameter->IsClass() && (psParameter->pcClass == pcClass)) && (mcOverloads.ConversionRank(psParameter, psValue, pcInitialiser, false) == CPPCR_None))
 		{
@@ -3246,6 +3249,37 @@ bool CCPPBinder::IsDirectInitialiser(CCPPSyntax* pcInitialiser)
 		return ((CCPPSyntaxInitDeclarator*)pcParent)->meInitializer == CPPI_Braces;
 	}
 	return (pcParent->GetKind() == CPPS_MemberInitializer) || (pcParent->GetKind() == CPPS_NewExpression);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a list in braces makes what it initialises by copy list
+// initialisation, which uses no explicit constructor: = { 1, 2 }, an
+// argument, a value of another list or a return's.  [dcl.init.list] 1,
+// [over.match.list] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::IsCopyList(CCPPSyntax* pcList)
+{
+	if ((pcList->GetKind() != CPPS_InitializerList) || !pcList->mpcParent)
+	{
+		return false;
+	}
+	switch (pcList->mpcParent->GetKind())
+	{
+	case CPPS_InitDeclarator:
+		return ((CCPPSyntaxInitDeclarator*)pcList->mpcParent)->meInitializer == CPPI_Equals;
+	case CPPS_InitializerList:
+	case CPPS_ParenthesisedInitializer:
+	case CPPS_CallExpression:
+	case CPPS_SubscriptExpression:
+	case CPPS_BinaryExpression:
+	case CPPS_ReturnStatement:
+		return true;
+	default:
+		return false;
+	}
 }
 
 

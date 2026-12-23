@@ -453,7 +453,7 @@ on [Declarators](declarators.md#through-conversion-functions).
 ### List initialisation
 
 <!-- tests OverListInitInitializerListFirst OverListInitNarrowingRefused OverListInitExplicitRefused
-OverListInitExplicitDirect -->
+OverListInitExplicitDirect OverloadExplicitList* -->
 
 A class that isn't an aggregate, initialised by a list in braces, has its constructor chosen in two
 rounds ([over.match.list] p1):
@@ -475,7 +475,28 @@ The first round's choice stands.  So `S b{ 1.5, 2 }`, with `S(double, int)` besi
 Every constructor is a candidate in both kinds of list initialisation, but a copy list
 initialisation (after `=`) that chooses an `explicit` one is refused (p1): `E e = { 1 }` with
 `explicit E(int)` `#!case OverListInitExplicitRefused`, where `E e{ 1 }` and `E f(2)` are taken
-`#!case OverListInitExplicitDirect`.  What a list does for every other type is on
+`#!case OverListInitExplicitDirect`.  It is so for each list in braces that copy initialises
+([`CCPPBinder::IsCopyList`]): an argument for a parameter `#!case OverloadExplicitListArgumentRefused`,
+a `const S&` `#!case OverloadExplicitListReferenceArgumentRefused` or an `S&&`
+`#!case OverloadExplicitListRvalueArgumentRefused`, of a member function
+`#!case OverloadExplicitListMemberArgumentRefused`, an `operator=`
+`#!case OverloadExplicitListAssignedRefused`, a constructor
+`#!case OverloadExplicitListConstructorArgumentRefused` or a function template
+`#!case OverloadExplicitListTemplateArgumentRefused`; a reference
+`#!case OverloadExplicitListReferenceRefused`, a global one
+`#!case OverloadExplicitListGlobalRefused` or a static local
+`#!case OverloadExplicitListStaticLocalRefused`; an aggregate's member
+`#!case OverloadExplicitListMemberRefused`, `#!case OverloadExplicitListReferenceMemberRefused`; and
+an array's element `#!case OverloadExplicitListElementRefused`.  The explicit constructor is refused
+though another that isn't would do `#!case OverloadExplicitListChosenRefused`, and so is an
+explicit copy constructor `#!case OverloadExplicitListCopyRefused`.  A constructor's
+member initialiser is direct `#!case OverloadExplicitListDirect`, `S{ 5, 6 }` names the class
+`#!case OverloadExplicitListNamed`, a list of one object of the class copies it or refers to it
+`#!case OverloadExplicitListObject`, one of a derived class too
+`#!case OverloadExplicitListDerived`, by a copy constructor if the class has one
+`#!case OverloadExplicitListCopied`, and constructors that aren't `explicit` make them all
+`#!case OverloadExplicitListConverting`.  `const S& s{ 5, 6 }` is direct too, and taken, as by
+Clang; g++ refuses it (tried).  What a list does for every other type is on
 [Declarators](declarators.md#list-initialisation).
 
 ## Viable functions
