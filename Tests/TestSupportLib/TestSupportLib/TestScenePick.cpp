@@ -81,6 +81,20 @@ static bool TestScenePickRay(Ptr<CScenePick> pPick, float32 fZ, float32 fDirecti
 }
 
 
+//The square with a face 5 above it.
+static Ptr<CMeshEditor> TestScenePickRaised(void)
+{
+	Ptr<CMeshEditor>	pEditor;
+
+	pEditor = TestScenePickSquare();
+	pEditor->AddCorner(0, 0, 5);
+	pEditor->AddCorner(1, 0, 5);
+	pEditor->AddCorner(0, 1, 5);
+	pEditor->AddFace(4, 5, 6);
+	return pEditor;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Squares placed down z: the nearest shown one is picked, from its front
@@ -216,11 +230,7 @@ void TestScenePickSetMade(void)
 	pFar = TestScenePickPlace(pScene, pEditor, &sMatrix);
 	pScene->UpdateConnections();
 
-	pLarge = TestScenePickSquare();
-	pLarge->AddCorner(0, 0, 5);
-	pLarge->AddCorner(1, 0, 5);
-	pLarge->AddCorner(0, 1, 5);
-	pLarge->AddFace(4, 5, 6);
+	pLarge = TestScenePickRaised();
 
 	pPick = OTMalloc<CScenePick>(pScene);
 	pPick->SetMade(pEditor, OTMalloc<CScenePickMade>(pLarge->GetOutput()));
@@ -293,11 +303,7 @@ void TestScenePickSetMadeShared(void)
 		apInstances[i] = TestScenePickPlace(pScene, apEditors[i], &sMatrix);
 	}
 	pScene->UpdateConnections();
-	pLarge = TestScenePickSquare();
-	pLarge->AddCorner(0, 0, 5);
-	pLarge->AddCorner(1, 0, 5);
-	pLarge->AddCorner(0, 1, 5);
-	pLarge->AddFace(4, 5, 6);
+	pLarge = TestScenePickRaised();
 
 	pPick = OTMalloc<CScenePick>(pScene);
 	pMade = OTMalloc<CScenePickMade>(pLarge->GetOutput());
