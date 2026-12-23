@@ -103,10 +103,10 @@ void SBicubicAxis::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Resamples the rows to the dest width, then the columns of that to the
-// dest height.
+// dest height.  False with no memory for the rows between.
 //
 //////////////////////////////////////////////////////////////////////////
-void ResampleBicubicFloats(float64* pafSource, uint32 uiSourceWidth, uint32 uiSourceHeight, float64* pafDest, uint32 uiDestWidth, uint32 uiDestHeight, SBicubicAxis* psX, SBicubicAxis* psY)
+bool ResampleBicubicFloats(float64* pafSource, uint32 uiSourceWidth, uint32 uiSourceHeight, float64* pafDest, uint32 uiDestWidth, uint32 uiDestHeight, SBicubicAxis* psX, SBicubicAxis* psY)
 {
 	float64*	pafRows;
 	float64*	pafSourceRow;
@@ -116,7 +116,16 @@ void ResampleBicubicFloats(float64* pafSource, uint32 uiSourceWidth, uint32 uiSo
 	uint32		x;
 	uint32		y;
 
+	//The dest's width by the source's height: neither image has that many, so that they exist doesn't say it fits.
+	if (uiDestWidth > MAX_SIZE / sizeof(float64) / uiSourceHeight)
+	{
+		return false;
+	}
 	pafRows = (float64*)malloc(sizeof(float64) * uiDestWidth * uiSourceHeight);
+	if (pafRows == NULL)
+	{
+		return false;
+	}
 	for (y = 0; y < uiSourceHeight; y++)
 	{
 		pafSourceRow = &pafSource[(lsize)y * uiSourceWidth];
@@ -146,6 +155,7 @@ void ResampleBicubicFloats(float64* pafSource, uint32 uiSourceWidth, uint32 uiSo
 		}
 	}
 	free(pafRows);
+	return true;
 }
 
 
@@ -196,9 +206,16 @@ bool ResampleBicubic(Ptr<CImage> pSource, Ptr<CImage> pDest)
 		{
 			pafSource = (float64*)malloc(sizeof(float64) * cSourceChannel.NumPixels());
 			pafDest = (float64*)malloc(sizeof(float64) * cDestChannel.NumPixels());
-			cSourceChannel.GetFloats(pafSource);
-			ResampleBicubicFloats(pafSource, uiSourceWidth, uiSourceHeight, pafDest, uiDestWidth, uiDestHeight, &sX, &sY);
-			cDestChannel.SetFloats(pafDest);
+			bResult = (pafSource != NULL) && (pafDest != NULL);
+			if (bResult)
+			{
+				cSourceChannel.GetFloats(pafSource);
+				bResult = ResampleBicubicFloats(pafSource, uiSourceWidth, uiSourceHeight, pafDest, uiDestWidth, uiDestHeight, &sX, &sY);
+			}
+			if (bResult)
+			{
+				cDestChannel.SetFloats(pafDest);
+			}
 			free(pafDest);
 			free(pafSource);
 		}

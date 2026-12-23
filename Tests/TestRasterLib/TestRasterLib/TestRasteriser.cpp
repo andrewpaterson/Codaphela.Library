@@ -1728,6 +1728,26 @@ void TestRasteriserMirroredAndScaled(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A size whose depths can't be had is refused, and Kill works after.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRasterTargetTooBig(void)
+{
+	CRasterTarget	cTarget;
+
+	AssertFalse(cTarget.Init(NULL, 65536, 65536, 65536));
+	cTarget.Kill();
+	AssertFalse(cTarget.Init(NULL, -1, 4, 4));
+	cTarget.Kill();
+	AssertFalse(cTarget.Init(NULL, 4, -1, 4));
+	cTarget.Kill();
+	AssertTrue(cTarget.Init(NULL, 4, 4, 4));
+	cTarget.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRasteriser(void)
@@ -1741,6 +1761,7 @@ void TestRasteriser(void)
 	TestRasteriserFillRule();
 	TestRasteriserDepthAndCulling();
 	TestRasteriserInterpolation();
+	TestRasterTargetTooBig();
 	TestRasteriserTransparency();
 	TestRasteriserMesh();
 	TestRasteriserWideTriangles();

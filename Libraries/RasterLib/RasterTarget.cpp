@@ -33,6 +33,11 @@ bool CRasterTarget::Init(uint32* puiPixels, int32 iWidth, int32 iHeight, int32 i
 	miWidth = iWidth;
 	miHeight = iHeight;
 	miStride = iStride;
+	mpiDepths = NULL;
+	if ((iWidth < 0) || (iHeight < 0) || ((iHeight > 0) && (iWidth > RASTER_TARGET_MOST_PIXELS / iHeight)))
+	{
+		return false;
+	}
 	mpiDepths = (int32*)malloc((lsize)iWidth * (lsize)iHeight * sizeof(int32));
 	return mpiDepths != NULL;
 }

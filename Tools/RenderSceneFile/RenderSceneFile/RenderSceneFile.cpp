@@ -53,6 +53,7 @@ along with Codaphela RenderSceneFile.  If not, see <http://www.gnu.org/licenses/
 
 
 #define RENDER_DEFAULT_SIZE		800
+#define RENDER_LARGEST_SIZE		16384
 #define RENDER_MAX_CUTS			16
 #define RENDER_TEXELS_PER_CUT	4.0f
 #define RENDER_ORBIT_EYE		4
@@ -1351,6 +1352,11 @@ int __cdecl main(int argc, char* argv[])
 		else if (strcmp(argv[i], "--size") == 0)
 		{
 			sOptions.iSize = atoi(argv[i + 1]);
+			if ((sOptions.iSize < 1) || (sOptions.iSize > RENDER_LARGEST_SIZE))
+			{
+				printf("The size is from 1 to %d, not [%s].\n", RENDER_LARGEST_SIZE, argv[i + 1]);
+				return 1;
+			}
 		}
 		else
 		{

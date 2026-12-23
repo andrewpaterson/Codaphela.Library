@@ -27,7 +27,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 //Uses the Catmull-Rom cubic (Keys, a = -0.5) along x then along y, in float64.  Pixel centres line up as they do for
 //bilinear and pixels past the edges are the edge pixels.  Integer channels are rounded to the nearest value and clamped
 //to their range (the cubic overshoots at hard edges); float channels are not clamped.
-//Returns false if a channel can't be resampled (reversed or not a primitive).
+//Returns false if a channel can't be resampled (reversed or not a primitive), or there is no memory to do it in.
 bool ResampleBicubic(Ptr<CImage> pSource, Ptr<CImage> pDest);
 
 

@@ -47,6 +47,8 @@ static const SMeshModifierParameter gasMeshGeosphereParameters[] =
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Segments from 1 to MESH_SHAPE_MOST_SEGMENTS, as its parameter's are:
+// its corners go up as their square.
 //
 //////////////////////////////////////////////////////////////////////////
 void CMeshGeosphereEditor::Init(SFloat32Vec3* psZDirection, SFloat32Vec3* psCentre, float32 fRadius, int iSegments)
@@ -57,7 +59,7 @@ void CMeshGeosphereEditor::Init(SFloat32Vec3* psZDirection, SFloat32Vec3* psCent
 	msZDirection.Normalize();
 	msCentre.Init(psCentre);
 	mfRadius = fRadius;
-	miSegments = iSegments;
+	miSegments = (iSegments < 1) ? 1 : ((iSegments > MESH_SHAPE_MOST_SEGMENTS) ? MESH_SHAPE_MOST_SEGMENTS : iSegments);
 	mbFlipFaces = false;
 	miFaceName = 0;
 

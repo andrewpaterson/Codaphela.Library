@@ -23,6 +23,9 @@ along with Codaphela RasterLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/PrimitiveTypes.h"
 
 
+#define RASTER_TARGET_MOST_PIXELS	0x1fffffff		//Their depths fit in 2GB, whatever a size is.
+
+
 //The pixels CRasteriser draws on and their depths.  The pixels are not owned so they can be a canvas's.  They are 32 bits,
 //0xAARRGGBB: bytes B, G, R, X in memory as CX11Canvas holds them.
 class CRasterTarget
@@ -34,7 +37,7 @@ public:
 	int32		miHeight;
 	int32		miStride;  //Pixels from the start of one row to the next.
 
-	bool		Init(uint32* puiPixels, int32 iWidth, int32 iHeight, int32 iStride);
+	bool		Init(uint32* puiPixels, int32 iWidth, int32 iHeight, int32 iStride);  //False with no memory for the depths, or over RASTER_TARGET_MOST_PIXELS.
 	void		Kill(void);
 
 	void		Clear(uint32 uiColour);

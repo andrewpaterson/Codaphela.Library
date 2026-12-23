@@ -1048,6 +1048,16 @@ void TestGeosphere(void)
 	cMesh.Kill();
 	AssertOBJShape("Input/Shape/Geosphere3.OBJ", "Output/Shape/Geosphere3.OBJ");
 
+	//It has at least one segment.
+	cMesh.Init();
+	cMeshEditor.Init(&cMesh);
+	cMeshEditor.AddModifier<CMeshGeosphereEditor>(&sZDirection, &sCentre, 1.0f, 0);
+	cMeshEditor.Collapse();
+	AssertInt(12, cMesh.NumCorners());
+	AssertInt(20, cMesh.NumFaces());
+	cMeshEditor.Kill();
+	cMesh.Kill();
+
 	//On a slant, and flipped.
 	sZDirection.Init(1, 1, 1);
 	cMesh.Init();
