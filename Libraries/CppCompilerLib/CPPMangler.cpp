@@ -500,6 +500,21 @@ void CCPPMangler::AppendVtableEntryLabel(CChars* psz, CCPPFunction* pcFunction, 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A name as it is written.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPMangler::AppendIdentifier(CChars* psz, int64 lliName)
+{
+	char*	szName;
+	int		iLength;
+
+	szName = mpcTokeniser->GetIdentifier(lliName, &iLength);
+	psz->Append(szName, iLength);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Class, or Class__T and the template arguments, after the classes and
 // namespaces it is in (Outer__Class), or for a member class template's
 // instance after the class that has it.  A class without a name is the
@@ -508,8 +523,6 @@ void CCPPMangler::AppendVtableEntryLabel(CChars* psz, CCPPFunction* pcFunction, 
 //////////////////////////////////////////////////////////////////////////
 void CCPPMangler::AppendClassName(CChars* psz, CCPPClass* pcClass)
 {
-	char*	szName;
-	int		iLength;
 
 	if (pcClass->mpsLambda && !pcClass->mpsLambda->szName.Empty())
 	{
@@ -520,8 +533,7 @@ void CCPPMangler::AppendClassName(CChars* psz, CCPPClass* pcClass)
 	if (pcClass->mpcTypedef)
 	{
 		AppendScopeNames(psz, pcClass->mpcTypedef->mpcScope);
-		szName = mpcTokeniser->GetIdentifier(pcClass->mpcTypedef->mlliName, &iLength);
-		psz->Append(szName, iLength);
+		AppendIdentifier(psz, pcClass->mpcTypedef->mlliName);
 		return;
 	}
 	if (pcClass->IsUnnamed())
@@ -554,8 +566,7 @@ void CCPPMangler::AppendClassName(CChars* psz, CCPPClass* pcClass)
 	{
 		AppendScopeNames(psz, pcClass->mpcSymbol->mpcScope);
 	}
-	szName = mpcTokeniser->GetIdentifier(pcClass->mlliName, &iLength);
-	psz->Append(szName, iLength);
+	AppendIdentifier(psz, pcClass->mlliName);
 	if (pcClass->mszArguments.Length() > 0)
 	{
 		psz->Append("__T");
@@ -642,8 +653,6 @@ bool CCPPMangler::LocalTypeNumber(CCPPSyntax* pcNode, CCPPSyntax* pcDeclaration,
 //////////////////////////////////////////////////////////////////////////
 void CCPPMangler::AppendScopeNames(CChars* psz, CCPPScope* pcScope)
 {
-	char*		szName;
-	int			iLength;
 	CCPPSymbol*	pcOwner;
 	size		uiUnnamed;
 
@@ -655,8 +664,7 @@ void CCPPMangler::AppendScopeNames(CChars* psz, CCPPScope* pcScope)
 	AppendScopeNames(psz, pcScope->mpcParent);
 	if (pcOwner && (pcOwner->mlliName >= 0))
 	{
-		szName = mpcTokeniser->GetIdentifier(pcOwner->mlliName, &iLength);
-		psz->Append(szName, iLength);
+		AppendIdentifier(psz, pcOwner->mlliName);
 		psz->Append("__");
 	}
 	else if (pcScope->IsUnnamedNamespace())
@@ -683,8 +691,6 @@ void CCPPMangler::AppendScopeNames(CChars* psz, CCPPScope* pcScope)
 //////////////////////////////////////////////////////////////////////////
 void CCPPMangler::AppendFunctionName(CChars* psz, int64 lliName)
 {
-	char*	szName;
-	int		iLength;
 
 	if (lliName == CPP_CONVERSION_NAME)
 	{
@@ -700,8 +706,7 @@ void CCPPMangler::AppendFunctionName(CChars* psz, int64 lliName)
 	{
 		//operator "" _k is opLiteral_k.
 		psz->Append("opLiteral");
-		szName = mpcTokeniser->GetIdentifier(CPP_LITERAL_SUFFIX(lliName), &iLength);
-		psz->Append(szName, iLength);
+		AppendIdentifier(psz, CPP_LITERAL_SUFFIX(lliName));
 		return;
 	}
 	if (lliName < 0)
@@ -710,8 +715,7 @@ void CCPPMangler::AppendFunctionName(CChars* psz, int64 lliName)
 		psz->Append(GetOperatorLabel(lliName));
 		return;
 	}
-	szName = mpcTokeniser->GetIdentifier(lliName, &iLength);
-	psz->Append(szName, iLength);
+	AppendIdentifier(psz, lliName);
 }
 
 

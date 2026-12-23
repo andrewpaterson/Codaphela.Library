@@ -45,7 +45,7 @@ void CCPPSyntaxInitDeclarator::Init(CCPPSyntaxTree* pcTree, CCPPSyntax* pcParent
 //////////////////////////////////////////////////////////////////////////
 CCPPSyntaxSimpleDeclaration* CCPPSyntaxInitDeclarator::GetDeclaration(void)
 {
-	return (mpcParent && (mpcParent->GetKind() == CPPS_SimpleDeclaration)) ? (CCPPSyntaxSimpleDeclaration*)mpcParent : NULL;
+	return CCPPSyntaxSimpleDeclaration::Of(mpcParent);
 }
 
 

@@ -476,11 +476,11 @@ bool CCPPArgumentBinder::BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument
 	CCPPFunction*	pcFunction;
 	bool			bAddress;
 
-	pcEntity = psArgument->bExpanded ? NULL : CPPSkipParentheses(psArgument->pcArgument);
-	bAddress = pcEntity && (pcEntity->GetKind() == CPPS_UnaryExpression) && (((CCPPSyntaxUnaryExpression*)pcEntity)->meOperator == CT_BitwiseAnd);
-	if (bAddress)
+	pcEntity = psArgument->bExpanded ? NULL : CCPPSyntaxUnaryExpression::AddressOperand(psArgument->pcArgument);
+	bAddress = pcEntity != NULL;
+	if (!bAddress && !psArgument->bExpanded)
 	{
-		pcEntity = CPPSkipParentheses(((CCPPSyntaxUnaryExpression*)pcEntity)->mpcOperand);
+		pcEntity = CPPSkipParentheses(psArgument->pcArgument);
 	}
 	pcSymbol = (pcEntity && (pcEntity->GetKind() == CPPS_IdExpression)) ? ((CCPPSyntaxIdExpression*)pcEntity)->mpcName->mpcSymbol : NULL;
 	if (bAddress && pcSymbol && (pcSymbol->meKind == CPPSK_Field) && ((CCPPSyntaxIdExpression*)pcEntity)->mpcName->IsQualifiedByClass())
@@ -595,8 +595,6 @@ bool CCPPArgumentBinder::BindTemplate(SCPPBinding* psBinding, CCPPSyntax* pcArgu
 	CCPPSyntaxTypeSpecifier*	pcType;
 	CCPPSyntaxName*				pcName;
 	CCPPSymbol*					pcSymbol;
-	char*						szName;
-	int							iLength;
 
 	pcTypeId = (pcArgument && (pcArgument->GetKind() == CPPS_TypeId)) ? (CCPPSyntaxTypeId*)pcArgument : NULL;
 	pcType = (pcTypeId && pcTypeId->mpcSpecifiers) ? pcTypeId->mpcSpecifiers->mpcType : NULL;
@@ -627,8 +625,7 @@ bool CCPPArgumentBinder::BindTemplate(SCPPBinding* psBinding, CCPPSyntax* pcArgu
 	pszArguments->Append("_Y");
 	pcSymbol = psBinding->pcTemplate ? psBinding->pcTemplate->mpcSymbol : psBinding->pcAlias;
 	mpcMangler->AppendScopeNames(pszArguments, pcSymbol->mpcScope);
-	szName = mpcTokeniser->GetIdentifier(pcSymbol->mlliName, &iLength);
-	pszArguments->Append(szName, iLength);
+	mpcMangler->AppendIdentifier(pszArguments, pcSymbol->mlliName);
 	pszArguments->Append('E');
 	return true;
 }

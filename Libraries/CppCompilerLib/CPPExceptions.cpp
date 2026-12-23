@@ -1484,7 +1484,7 @@ bool CCPPExceptions::NewMayThrow(CCPPSyntaxNewExpression* pcNew)
 		return true;
 	}
 	psType = psType->InnermostElement();
-	return psType->IsClass() && ConstructionMayThrow(psType->pcClass, pcNew->mpcInitializer ? mpcUnit->GetPacks()->ListElements(pcNew->mpcInitializer) : NULL, pcNew, false);
+	return psType->IsClass() && ConstructionMayThrow(psType->pcClass, mpcUnit->GetPacks()->ListElements(pcNew->mpcInitializer), pcNew, false);
 }
 
 
@@ -1610,7 +1610,7 @@ bool CCPPExceptions::MayThrow(CCPPSyntax* pcExpression)
 		//T(arguments) and T{arguments}: a temporary of a class, or T(e) of another type converting e as (T)e.
 		pcConstruct = (CCPPSyntaxConstructExpression*)pcExpression;
 		psType = mpcDeclarators->GetTypeIdType(pcConstruct->mpcType);
-		papcElements = pcConstruct->mpcInitializer ? mpcUnit->GetPacks()->ListElements(pcConstruct->mpcInitializer) : NULL;
+		papcElements = mpcUnit->GetPacks()->ListElements(pcConstruct->mpcInitializer);
 		if (psType && psType->IsClass())
 		{
 			bThrows = ConstructionMayThrow(psType->pcClass, papcElements, pcConstruct, true);

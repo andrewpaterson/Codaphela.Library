@@ -3887,10 +3887,10 @@ CCPPSyntaxIdExpression* CCPPBinder::FunctionNameOf(CCPPSyntax* pcExpression)
 	CCPPSyntaxIdExpression*	pcId;
 	CCPPSymbol*				pcSymbol;
 
-	pcFunction = CPPSkipParentheses(pcExpression);
-	if (pcFunction && (pcFunction->GetKind() == CPPS_UnaryExpression) && (((CCPPSyntaxUnaryExpression*)pcFunction)->meOperator == CT_BitwiseAnd))
+	pcFunction = CCPPSyntaxUnaryExpression::AddressOperand(pcExpression);
+	if (!pcFunction)
 	{
-		pcFunction = CPPSkipParentheses(((CCPPSyntaxUnaryExpression*)pcFunction)->mpcOperand);
+		pcFunction = CPPSkipParentheses(pcExpression);
 	}
 	if (!pcFunction || (pcFunction->GetKind() != CPPS_IdExpression))
 	{

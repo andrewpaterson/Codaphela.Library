@@ -91,3 +91,13 @@ bool CCPPSyntaxSimpleDeclaration::IsExternVariable(void)
 	return mpcSpecifiers && (mpcSpecifiers->muiFlags & CPPDS_EXTERN) && pcInit && (pcInit->GetKind() == CPPS_InitDeclarator) && !((CCPPSyntaxInitDeclarator*)pcInit)->mpcInitializer;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The simple declaration a node is, or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxSimpleDeclaration* CCPPSyntaxSimpleDeclaration::Of(CCPPSyntax* pcNode)
+{
+	return (pcNode && (pcNode->GetKind() == CPPS_SimpleDeclaration)) ? (CCPPSyntaxSimpleDeclaration*)pcNode : NULL;
+}

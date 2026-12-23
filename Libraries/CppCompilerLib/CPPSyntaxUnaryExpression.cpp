@@ -64,3 +64,21 @@ void CCPPSyntaxUnaryExpression::VisitFields(CCPPSyntaxFields* pcFields)
 	pcFields->Child(&mpcOperand);
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What an expression that is &e takes the address of, neither in parentheses,
+// or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntax* CCPPSyntaxUnaryExpression::AddressOperand(CCPPSyntax* pcExpression)
+{
+	CCPPSyntax*	pcUnary;
+
+	pcUnary = CPPSkipParentheses(pcExpression);
+	if (!pcUnary || (pcUnary->GetKind() != CPPS_UnaryExpression) || (((CCPPSyntaxUnaryExpression*)pcUnary)->meOperator != CT_BitwiseAnd))
+	{
+		return NULL;
+	}
+	return CPPSkipParentheses(((CCPPSyntaxUnaryExpression*)pcUnary)->mpcOperand);
+}

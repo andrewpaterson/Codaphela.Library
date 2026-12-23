@@ -42,6 +42,8 @@ public:
 	CCPPSyntax*				WrittenDefault(size uiParameter);
 	void					SetDeclaredDefault(size uiParameter, CCPPSyntax* pcDefault);
 	CCPPSyntaxTemplateDeclaration*	OuterTemplate(void);
+
+	static CCPPSyntaxTemplateDeclaration*	Of(CCPPSyntax* pcNode);
 };
 
 

@@ -439,6 +439,18 @@ bool CCPPSyntax::NamesFunction(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether it is written as what an object is named by: a name, a member of
+// an object or an element of an array.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPSyntax::NamesObject(void)
+{
+	return (GetKind() == CPPS_IdExpression) || (GetKind() == CPPS_MemberExpression) || (GetKind() == CPPS_SubscriptExpression);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether this is the operand of a decltype, or the right of a comma that
 // is (in brackets or not): what decltype asks only the type of, so a call
 // there makes no temporary.  [expr.call] 11, [dcl.type.simple] 5

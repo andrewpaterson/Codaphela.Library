@@ -1764,7 +1764,7 @@ bool CCPPUnit::CheckTypedefBounds(CCPPSyntax* pcDeclaration)
 		pcType = ((CCPPSyntaxAliasDeclaration*)pcDeclaration)->mpcType;
 		return !pcType || mcDeclarators.CheckBounds(pcType->mpcDeclarator);
 	}
-	pcSimple = (pcDeclaration && (pcDeclaration->GetKind() == CPPS_SimpleDeclaration)) ? (CCPPSyntaxSimpleDeclaration*)pcDeclaration : NULL;
+	pcSimple = CCPPSyntaxSimpleDeclaration::Of(pcDeclaration);
 	if (!pcSimple || !pcSimple->mpcSpecifiers || !(pcSimple->mpcSpecifiers->muiFlags & CPPDS_TYPEDEF))
 	{
 		return true;

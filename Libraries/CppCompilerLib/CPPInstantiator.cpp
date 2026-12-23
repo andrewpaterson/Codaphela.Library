@@ -643,8 +643,7 @@ void CCPPInstantiator::TakeOutsideDefinitions(CCPPTemplate* pcTemplate)
 	psDefinition = pcTemplate->mbInstances ? psDefinition : FindOutsideDefinition(pcTemplate->mpcSymbol, NULL);
 	if (psDefinition)
 	{
-		DeclaredTemplateDefaults(pcTemplate->mpcDeclaration, psDefinition->pcMember);
-		pcTemplate->Define(psDefinition->pcMember, psDefinition->Defined(), psDefinition->ClassDeclaration());
+		DefineTemplate(pcTemplate, psDefinition->pcMember, psDefinition->Defined(), psDefinition->ClassDeclaration());
 		if (psDefinition->pcSpecifier)
 		{
 			SpecifyInstances(pcTemplate, psDefinition->pcSpecifier);
@@ -1327,8 +1326,7 @@ void CCPPInstantiator::DefineVariableTemplate(CCPPSymbol* pcSymbol, CCPPSyntaxTe
 	}
 	else
 	{
-		DeclaredTemplateDefaults(pcTemplate->mpcDeclaration, pcDeclaration);
-		pcTemplate->Define(pcDeclaration, pcSimple, NULL);
+		DefineTemplate(pcTemplate, pcDeclaration, pcSimple, NULL);
 		for (i = 0; i < mapcVariableInstances.NumElements(); i++)
 		{
 			//One named already is defined by this.
@@ -1835,6 +1833,20 @@ void CCPPInstantiator::DeclaredDefaultArguments(CCPPSyntaxTemplateDeclaration* p
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A template that is declared is defined by pcDeclaration, of what it
+// declares (pcDefined): it has the declaration's default template arguments
+// too.  [temp.param] 10
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPInstantiator::DefineTemplate(CCPPTemplate* pcTemplate, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntax* pcDefined, CCPPSyntaxTemplateDeclaration* pcClassDeclaration)
+{
+	DeclaredTemplateDefaults(pcTemplate->mpcDeclaration, pcDeclaration);
+	pcTemplate->Define(pcDeclaration, pcDefined, pcClassDeclaration);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The default arguments one declaration of a template (pcFrom) gives its
 // parameters are another's too (pcTo, the one the template keeps), where
 // that gives none: template<class T, class U = int> struct P; and then
@@ -2094,8 +2106,7 @@ void CCPPInstantiator::DefineClassTemplate(CCPPSymbol* pcSymbol, CCPPSyntaxTempl
 		NewTemplate(pcSymbol, pcDeclaration, pcSpecifier, false);
 		return;
 	}
-	DeclaredTemplateDefaults(pcTemplate->mpcDeclaration, pcDeclaration);
-	pcTemplate->Define(pcDeclaration, pcSpecifier, NULL);
+	DefineTemplate(pcTemplate, pcDeclaration, pcSpecifier, NULL);
 	SpecifyInstances(pcTemplate, pcSpecifier);
 }
 
@@ -2399,7 +2410,7 @@ CCPPTemplate* CCPPInstantiator::NewFunctionSpecialisation(CCPPTemplate* pcPrimar
 	CCPPTemplate*					pcTemplate;
 	CCPPSyntaxSimpleDeclaration*	pcSimple;
 
-	pcSimple = (pcDefined->GetKind() == CPPS_SimpleDeclaration) ? (CCPPSyntaxSimpleDeclaration*)pcDefined : NULL;
+	pcSimple = CCPPSyntaxSimpleDeclaration::Of(pcDefined);
 	pcTemplate = NewSpecialisation(pcPrimary, pcDeclaration, pcSimple ? NULL : pcDefined, pcPattern);
 	if (pcSimple)
 	{
@@ -2716,7 +2727,7 @@ bool CCPPInstantiator::ExplicitFunctionInstantiation(CCPPSyntaxInitDeclarator* p
 		lliName = mpcUnit->GetComponentName(pcComponent);
 		pcTemplate = (lliName != -1) ? GetTemplateByName(lliName, CPPS_FunctionDefinition, mpcUnit->GetNames()->ComponentLookup(pcComponent)) : NULL;
 	}
-	pcSimple = (pcInit->mpcParent && (pcInit->mpcParent->GetKind() == CPPS_SimpleDeclaration)) ? (CCPPSyntaxSimpleDeclaration*)pcInit->mpcParent : NULL;
+	pcSimple = pcInit->GetDeclaration();
 	if (pcTemplate && pcSimple)
 	{
 		pcTemplate = mpcUnit->GetBinder()->DeclaredTemplate(pcTemplate, pcSimple->mpcSpecifiers, pcInit->mpcDeclarator, WrittenArguments(pcComponent));
@@ -4107,7 +4118,7 @@ bool CCPPInstantiator::MemberTemplate(CCPPClass* pcClass, CCPPSyntaxTemplateDecl
 		}
 		return true;
 	}
-	pcSimple = (pcDeclaration->GetKind() == CPPS_SimpleDeclaration) ? (CCPPSyntaxSimpleDeclaration*)pcDeclaration : NULL;
+	pcSimple = CCPPSyntaxSimpleDeclaration::Of(pcDeclaration);
 	pcElaborated = NULL;
 	if (pcSimple && pcSimple->mpcSpecifiers && pcSimple->mpcSpecifiers->mpcType && (pcSimple->mpcSpecifiers->mpcType->GetKind() == CPPS_ElaboratedTypeSpecifier) && (pcSimple->macpDeclarators.NumElements() == 0))
 	{
@@ -4131,8 +4142,7 @@ bool CCPPInstantiator::MemberTemplate(CCPPClass* pcClass, CCPPSyntaxTemplateDecl
 		}
 		else if (pcSpecifier && pcTemplate->IsDeclaredClass())
 		{
-			DeclaredTemplateDefaults(pcTemplate->mpcDeclaration, pcTemplateDeclaration);
-			pcTemplate->Define(pcTemplateDeclaration, pcSpecifier, NULL);
+			DefineTemplate(pcTemplate, pcTemplateDeclaration, pcSpecifier, NULL);
 			SpecifyInstances(pcTemplate, pcSpecifier);
 		}
 		return true;
@@ -4239,8 +4249,7 @@ bool CCPPInstantiator::DefineMemberTemplate(CCPPTemplate* pcTemplate)
 	}
 	mpcUnit->GetTemplateDefinitions()->CheckExceptions(pcTemplate->mpcDeclarator, ((CCPPSyntaxFunctionDefinition*)pcFound->mpcDefinition)->mpcDeclarator);
 	DeclaredDefaultArguments(pcTemplate->mpcDeclaration, pcTemplate->mpcDeclarator, pcFound->mpcDeclaration, ((CCPPSyntaxFunctionDefinition*)pcFound->mpcDefinition)->mpcDeclarator);
-	DeclaredTemplateDefaults(pcTemplate->mpcDeclaration, pcFound->mpcDeclaration);
-	pcTemplate->Define(pcFound->mpcDeclaration, pcFound->mpcDefinition, pcFound->mpcInstance ? NULL : pcFound->mpcClassDeclaration);
+	DefineTemplate(pcTemplate, pcFound->mpcDeclaration, pcFound->mpcDefinition, pcFound->mpcInstance ? NULL : pcFound->mpcClassDeclaration);
 	return true;
 }
 

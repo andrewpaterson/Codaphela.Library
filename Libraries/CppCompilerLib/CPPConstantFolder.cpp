@@ -537,7 +537,6 @@ bool CCPPConstantFolder::ConstexprVariable(CCPPVariable* pcVariable, SCPPConstan
 //////////////////////////////////////////////////////////////////////////
 CCPPSyntax* CCPPConstantFolder::ConstexprInitialiser(CCPPVariable* pcVariable)
 {
-	CCPPSyntax*						pcInitialiser;
 	CCPPSyntaxInitDeclarator*		pcInit;
 	CCPPSyntaxSimpleDeclaration*	pcDeclaration;
 
@@ -547,12 +546,7 @@ CCPPSyntax* CCPPConstantFolder::ConstexprInitialiser(CCPPVariable* pcVariable)
 	{
 		return NULL;
 	}
-	pcInitialiser = pcInit->mpcInitializer ? pcInit->mpcInitializer : pcVariable->mpcInClassInitialiser;
-	if (pcInitialiser && (pcInitialiser->GetKind() == CPPS_InitializerList) && (mpcUnit->GetPacks()->ListElements(pcInitialiser)->NumElements() == 1))
-	{
-		pcInitialiser = mpcUnit->GetPacks()->ListElements(pcInitialiser)->GetPtr(0);
-	}
-	return pcInitialiser;
+	return mpcUnit->GetPacks()->WithoutBraces(pcInit->mpcInitializer ? pcInit->mpcInitializer : pcVariable->mpcInClassInitialiser);
 }
 
 
@@ -691,11 +685,8 @@ bool CCPPConstantFolder::ConstInteger(CCPPSymbol* pcSymbol, CCPPClass* pcClass, 
 		//(A volatile const's value is read when the program runs.  [expr.const] 2)
 		return false;
 	}
-	if ((pcInitialiser->GetKind() == CPPS_InitializerList) && (mpcUnit->GetPacks()->ListElements(pcInitialiser)->NumElements() == 1))
-	{
-		//const int k{4}; and static const int d = {e + 1};: the one element is the value.  [dcl.init.list] 3
-		pcInitialiser = mpcUnit->GetPacks()->ListElements(pcInitialiser)->GetPtr(0);
-	}
+	//const int k{4}; and static const int d = {e + 1};: the one element is the value.  [dcl.init.list] 3
+	pcInitialiser = mpcUnit->GetPacks()->WithoutBraces(pcInitialiser);
 	//The variable's value is its initialiser's, which can't be the variable's again (constexpr int a = a + 1).
 	mpcContext->EnterBindings(pcClass ? pcBindings : mpcContext->GetBindings());
 	bResult = mpcContext->EnterWorking(CPPWK_Initialiser, pcInitialiser);

@@ -67,7 +67,7 @@ bool CCPPTemplateDefinitions::Check(CCPPSyntax* pcDeclaration)
 	{
 		return false;
 	}
-	pcTemplate = Head(pcDeclaration);
+	pcTemplate = CCPPSyntaxTemplateDeclaration::Of(pcDeclaration);
 	if (!pcTemplate || pcTemplate->mbInstantiation || !pcTemplate->mpcDeclaration)
 	{
 		return true;
@@ -120,9 +120,9 @@ bool CCPPTemplateDefinitions::CheckMembers(CCPPSyntax* pcDeclaration)
 	size						i;
 	bool						bResult;
 
-	while (Head(pcDeclaration))
+	while (CCPPSyntaxTemplateDeclaration::Of(pcDeclaration))
 	{
-		pcDeclaration = Head(pcDeclaration)->mpcDeclaration;
+		pcDeclaration = CCPPSyntaxTemplateDeclaration::Of(pcDeclaration)->mpcDeclaration;
 	}
 	pcSpecifiers = (pcDeclaration && (pcDeclaration->GetKind() == CPPS_SimpleDeclaration)) ? ((CCPPSyntaxSimpleDeclaration*)pcDeclaration)->mpcSpecifiers : NULL;
 	if (!pcSpecifiers || !pcSpecifiers->mpcType || (pcSpecifiers->mpcType->GetKind() != CPPS_ClassSpecifier))
@@ -134,7 +134,7 @@ bool CCPPTemplateDefinitions::CheckMembers(CCPPSyntax* pcDeclaration)
 	for (i = 0; bResult && (i < pcSpecifier->macpMembers.NumElements()); i++)
 	{
 		pcMember = pcSpecifier->macpMembers.GetPtr(i);
-		pcName = Head(pcMember) ? mpcInstantiator->DefinedName(Head(pcMember)->mpcDeclaration) : NULL;
+		pcName = CCPPSyntaxTemplateDeclaration::Of(pcMember) ? mpcInstantiator->DefinedName(CCPPSyntaxTemplateDeclaration::Of(pcMember)->mpcDeclaration) : NULL;
 		if (pcName && !pcName->IsQualified() && pcName->GetLast()->mbTemplateArguments)
 		{
 			szKey.Init();
@@ -522,7 +522,7 @@ void CCPPTemplateDefinitions::NameParametersByPlace(CCPPSyntax* pcNode, CChars* 
 
 	for (; pcNode; pcNode = pcNode->mpcParent)
 	{
-		pcHead = Head(pcNode);
+		pcHead = CCPPSyntaxTemplateDeclaration::Of(pcNode);
 		if (pcHead)
 		{
 			mpcInstantiator->NameOuterParametersByPlace(pcHead, pszDest);
@@ -552,7 +552,7 @@ bool CCPPTemplateDefinitions::IsDefinedInClass(CCPPSyntaxFunctionDefinition* pcF
 	for (i = 0; !bSame && pcSpecifier && (i < pcSpecifier->macpMembers.NumElements()); i++)
 	{
 		pcMember = pcSpecifier->macpMembers.GetPtr(i);
-		pcHead = Head(pcMember);
+		pcHead = CCPPSyntaxTemplateDeclaration::Of(pcMember);
 		pcMember = pcHead ? pcHead->mpcDeclaration : pcMember;
 		if (!pcMember || (pcMember->GetKind() != CPPS_FunctionDefinition))
 		{
@@ -593,7 +593,7 @@ CCPPSyntaxClassSpecifier* CCPPTemplateDefinitions::OwnerSpecifier(CCPPSyntaxFunc
 
 	pcName = pcFunction->mpcDeclarator->GetName();
 	pcHead = OwnHead(pcFunction->mpcDeclarator);
-	pcHead = pcHead ? pcHead->OuterTemplate() : Head(pcFunction->mpcParent);
+	pcHead = pcHead ? pcHead->OuterTemplate() : CCPPSyntaxTemplateDeclaration::Of(pcFunction->mpcParent);
 	for (pcOutermost = pcHead; pcOutermost && pcOutermost->OuterTemplate(); pcOutermost = pcOutermost->OuterTemplate())
 	{
 	}
@@ -644,22 +644,11 @@ bool CCPPTemplateDefinitions::NamesPrimary(CCPPSyntaxNameComponent* pcComponent,
 	CCPPSyntax*	pcNode;
 
 	pcNode = pcComponent->mpcSymbol ? pcComponent->mpcSymbol->mpcDeclaration : NULL;
-	while (pcNode && !Head(pcNode))
+	while (pcNode && !CCPPSyntaxTemplateDeclaration::Of(pcNode))
 	{
 		pcNode = pcNode->mpcParent;
 	}
-	return pcNode && mpcInstantiator->NamesPrimary(pcComponent, pcHead, Head(pcNode));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The template declaration a node is, or NULL.
-//
-//////////////////////////////////////////////////////////////////////////
-CCPPSyntaxTemplateDeclaration* CCPPTemplateDefinitions::Head(CCPPSyntax* pcNode)
-{
-	return (pcNode && (pcNode->GetKind() == CPPS_TemplateDeclaration)) ? (CCPPSyntaxTemplateDeclaration*)pcNode : NULL;
+	return pcNode && mpcInstantiator->NamesPrimary(pcComponent, pcHead, CCPPSyntaxTemplateDeclaration::Of(pcNode));
 }
 
 
@@ -679,7 +668,7 @@ CCPPSyntaxTemplateDeclaration* CCPPTemplateDefinitions::OwnHead(CCPPSyntaxDeclar
 	for (pcNode = pcDeclarator; pcNode && (pcNode->GetKind() != CPPS_FunctionDefinition) && (pcNode->GetKind() != CPPS_SimpleDeclaration); pcNode = pcNode->mpcParent)
 	{
 	}
-	pcInner = pcNode ? Head(pcNode->mpcParent) : NULL;
+	pcInner = pcNode ? CCPPSyntaxTemplateDeclaration::Of(pcNode->mpcParent) : NULL;
 	if (!pcInner || !pcDeclarator->GetName()->IsQualifiedByClass())
 	{
 		return pcInner;

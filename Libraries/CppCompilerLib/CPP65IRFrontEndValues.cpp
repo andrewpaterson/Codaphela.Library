@@ -1781,7 +1781,7 @@ bool CCPP65IRFrontEnd::StaticMemberObject(CCPPSyntaxMemberExpression* pcMember, 
 		else if ((pcObject->GetKind() == CPPS_SubscriptExpression) && (CPPSkipParentheses(((CCPPSyntaxSubscriptExpression*)pcObject)->mpcIndex)->GetKind() == CPPS_LiteralExpression))
 		{
 			pcArray = CPPSkipParentheses(((CCPPSyntaxSubscriptExpression*)pcObject)->mpcArray);
-			if ((pcArray->GetKind() == CPPS_IdExpression) || (pcArray->GetKind() == CPPS_MemberExpression) || (pcArray->GetKind() == CPPS_SubscriptExpression))
+			if (pcArray->NamesObject())
 			{
 				psType = mpcUnit->GetTypeChecker()->Place(pcArray);
 				pcPart = (psType && psType->WithoutReference()->IsArray()) ? pcArray : NULL;

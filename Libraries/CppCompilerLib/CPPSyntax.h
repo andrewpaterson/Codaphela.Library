@@ -122,6 +122,7 @@ public:
 			char*		GetType(void);
 			bool		IsMemberPointerOperator(void);
 			bool		NamesFunction(void);
+			bool		NamesObject(void);
 			bool		IsDecltypeOperand(void);
 			bool		IsInUnevaluatedOperand(void);
 			bool		NamesTemplateParameter(void);

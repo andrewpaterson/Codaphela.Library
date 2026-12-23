@@ -163,3 +163,13 @@ CCPPSyntaxTemplateDeclaration* CCPPSyntaxTemplateDeclaration::OuterTemplate(void
 	return (mpcParent && (mpcParent->GetKind() == CPPS_TemplateDeclaration)) ? (CCPPSyntaxTemplateDeclaration*)mpcParent : NULL;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The template declaration a node is, or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxTemplateDeclaration* CCPPSyntaxTemplateDeclaration::Of(CCPPSyntax* pcNode)
+{
+	return (pcNode && (pcNode->GetKind() == CPPS_TemplateDeclaration)) ? (CCPPSyntaxTemplateDeclaration*)pcNode : NULL;
+}

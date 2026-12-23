@@ -39,6 +39,8 @@ public:
 	void						PrettyPrint(CChars* pszDest, int iDepth) override;
 	void						VisitFields(CCPPSyntaxFields* pcFields) override;
 	bool						IsExternVariable(void);
+
+	static CCPPSyntaxSimpleDeclaration*	Of(CCPPSyntax* pcNode);
 };
 
 

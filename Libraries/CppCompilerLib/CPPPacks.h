@@ -101,6 +101,7 @@ public:
 	CArraySyntax*			ExpandArguments(CArraySyntax* papcArguments);
 	CArraySyntax*			ListElements(CCPPSyntax* pcList);
 	CCPPSyntax*				OnlyElement(CCPPSyntax* pcInitialiser);
+	CCPPSyntax*				WithoutBraces(CCPPSyntax* pcInitialiser);
 	bool					ExpandTemplateArguments(CArraySyntax* papcArguments, CArrayCPPExpandedArguments* pasExpanded);
 	SCPP65Type*				ExpandedArgumentType(SCPPExpandedArgument* psArgument);
 	bool					ExpandedArgumentValue(SCPPExpandedArgument* psArgument, int64* plliValue);

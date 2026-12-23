@@ -50,8 +50,8 @@ bool CCPPTemplateHeads::Check(CCPPSyntax* pcDeclaration)
 	size							i;
 	bool							bResult;
 
-	pcFirst = Head(pcDeclaration);
-	for (pcHead = pcFirst; pcHead; pcHead = Head(pcDeclaration))
+	pcFirst = CCPPSyntaxTemplateDeclaration::Of(pcDeclaration);
+	for (pcHead = pcFirst; pcHead; pcHead = CCPPSyntaxTemplateDeclaration::Of(pcDeclaration))
 	{
 		if (pcHead->mbInstantiation || !pcHead->mpcDeclaration)
 		{
@@ -85,17 +85,6 @@ bool CCPPTemplateHeads::Check(CCPPSyntax* pcDeclaration)
 		}
 	}
 	return bResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The template declaration a declaration is, or NULL.
-//
-//////////////////////////////////////////////////////////////////////////
-CCPPSyntaxTemplateDeclaration* CCPPTemplateHeads::Head(CCPPSyntax* pcDeclaration)
-{
-	return (pcDeclaration && (pcDeclaration->GetKind() == CPPS_TemplateDeclaration)) ? (CCPPSyntaxTemplateDeclaration*)pcDeclaration : NULL;
 }
 
 
@@ -150,7 +139,7 @@ bool CCPPTemplateHeads::CheckName(CCPPSyntaxName* pcName, CCPPSyntaxTemplateDecl
 		{
 			return mpcDiagnostics->Error(pcName, "An explicit specialisation of a template, or of a class template's member, begins with template<>");
 		}
-		pcHead = Head(pcHead->mpcDeclaration);
+		pcHead = CCPPSyntaxTemplateDeclaration::Of(pcHead->mpcDeclaration);
 	}
 	return CheckLast(pcName, pcHead, pcSpecialised);
 }
@@ -197,7 +186,7 @@ bool CCPPTemplateHeads::CheckLast(CCPPSyntaxName* pcName, CCPPSyntaxTemplateDecl
 {
 	CCPPSymbol*	pcSymbol;
 
-	if (pcHead && Head(pcHead->mpcDeclaration))
+	if (pcHead && CCPPSyntaxTemplateDeclaration::Of(pcHead->mpcDeclaration))
 	{
 		return mpcDiagnostics->Error(pcName, "The declaration begins with more template<...> than there are templates in its name");
 	}
@@ -343,7 +332,7 @@ bool CCPPTemplateHeads::CheckNoDefaults(CCPPSyntaxTemplateDeclaration* pcHead)
 {
 	size	i;
 
-	for (; pcHead; pcHead = Head(pcHead->mpcDeclaration))
+	for (; pcHead; pcHead = CCPPSyntaxTemplateDeclaration::Of(pcHead->mpcDeclaration))
 	{
 		for (i = 0; i < pcHead->macpParameters.NumElements(); i++)
 		{

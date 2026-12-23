@@ -68,7 +68,6 @@ protected:
 	CCPPSyntaxClassSpecifier*		OwnerSpecifier(CCPPSyntaxFunctionDefinition* pcFunction);
 	CCPPSyntax*						Definition(CCPPSyntaxNameComponent* pcComponent, CCPPTemplate* pcTemplate);
 	bool							NamesPrimary(CCPPSyntaxNameComponent* pcComponent, CCPPSyntaxTemplateDeclaration* pcHead);
-	CCPPSyntaxTemplateDeclaration*	Head(CCPPSyntax* pcNode);
 	CCPPSyntaxTemplateDeclaration*	OwnHead(CCPPSyntaxDeclarator* pcDeclarator);
 };
 

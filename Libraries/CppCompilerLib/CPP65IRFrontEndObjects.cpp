@@ -1765,7 +1765,7 @@ bool CCPP65IRFrontEnd::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psTy
 	//The elements a list in braces gives (or the characters of the string it holds, as an array's are: new
 	//char[n]{"abc"}, [dcl.init.string]), then the rest.
 	pcString = mpcUnit->GetTypeChecker()->StringInitialiser(pcNew->mpcInitializer, psType);
-	papcElements = pcNew->mpcInitializer ? mpcUnit->GetPacks()->ListElements(pcNew->mpcInitializer) : NULL;
+	papcElements = mpcUnit->GetPacks()->ListElements(pcNew->mpcInitializer);
 	bValue = pcNew->mpcInitializer != NULL;
 	uiFirst = papcElements ? papcElements->NumElements() : 0;
 	sElement.psBitField = NULL;
@@ -2250,7 +2250,6 @@ bool CCPP65IRFrontEnd::ObjectValue(CCPPSyntax* pcExpression, SCPP65IRValue* psVa
 	bool							bTemporary = false;
 	SCPP65IRPlace					sPlace;
 	SCPP65IRValue					sLeft;
-	CCPPSyntaxConstructExpression*	pcConstruct;
 	SCPP65Type*						psType;
 	CArraySyntax					apcArguments;
 	bool							bResult;
@@ -3433,4 +3432,3 @@ void CCPP65IRFrontEnd::ForgetStaticTemporaries(void)
 	}
 	masStaticTemporaries.ReInit();
 }
-

@@ -695,6 +695,10 @@ CArraySyntax* CCPPPacks::ListElements(CCPPSyntax* pcList)
 	CArraySyntax*	papcElements;
 	CArraySyntax*	papcExpanded;
 
+	if (!pcList)
+	{
+		return NULL;
+	}
 	papcElements = (pcList->GetKind() == CPPS_ParenthesisedInitializer) ? &((CCPPSyntaxParenthesisedInitializer*)pcList)->macpElements : &((CCPPSyntaxInitializerList*)pcList)->macpElements;
 	papcExpanded = ExpandArguments(papcElements);
 	return papcExpanded ? papcExpanded : papcElements;
@@ -718,4 +722,24 @@ CCPPSyntax* CCPPPacks::OnlyElement(CCPPSyntax* pcInitialiser)
 	}
 	papcElements = ListElements(pcInitialiser);
 	return (papcElements->NumElements() == 1) ? papcElements->GetPtr(0) : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The one element of a list in braces, which is what it gives a variable
+// that is no aggregate; any other initialiser, and a list of none or
+// several, itself.  [dcl.init.list] 3
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntax* CCPPPacks::WithoutBraces(CCPPSyntax* pcInitialiser)
+{
+	CArraySyntax*	papcElements;
+
+	if (!pcInitialiser || (pcInitialiser->GetKind() != CPPS_InitializerList))
+	{
+		return pcInitialiser;
+	}
+	papcElements = ListElements(pcInitialiser);
+	return (papcElements->NumElements() == 1) ? papcElements->GetPtr(0) : pcInitialiser;
 }

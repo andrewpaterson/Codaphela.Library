@@ -55,6 +55,11 @@ public:
 
 	void					EnsureVtable(CCPPClass* pcClass);
 	void					AppendDataSection(CChars* pszLabel, bool bShared);
+	void					AppendAlign(void);
+	void					AppendLabel(CChars* pszLabel);
+	void					AppendLong(int iValue);
+	void					AppendLong(CChars* pszLabel);
+	void					AppendLongTypeInfo(CCPPClass* pcClass);
 	void					AppendVtableParts(CCPPClass* pcClass, CChars* pszLabel, CArrayCPPVtableEntries* pasEntries);
 	void					EnsureVTT(CCPPClass* pcClass);
 	void					AppendVTTEntries(CCPPClass* pcComplete, CCPPClass* pcClass, int iOffset, CChars* pszWords);

@@ -3910,7 +3910,7 @@ SCPP65Type* CCPP65TypeChecker::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Ty
 	{
 		return NULL;
 	}
-	papcElements = pcNew->mpcInitializer ? mpcUnit->GetPacks()->ListElements(pcNew->mpcInitializer) : NULL;
+	papcElements = mpcUnit->GetPacks()->ListElements(pcNew->mpcInitializer);
 	if (papcElements && (pcNew->mpcInitializer->GetKind() == CPPS_ParenthesisedInitializer) && (papcElements->NumElements() > 0))
 	{
 		Error(pcNew, "new Type[count](arguments) can only be ()");

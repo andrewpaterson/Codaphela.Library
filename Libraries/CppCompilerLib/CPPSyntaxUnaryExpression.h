@@ -34,6 +34,8 @@ public:
 	CPP_SYNTAX_NODE(UnaryExpression)
 	void					PrettyPrint(CChars* pszDest, int iDepth) override;
 	void					VisitFields(CCPPSyntaxFields* pcFields) override;
+
+	static CCPPSyntax*		AddressOperand(CCPPSyntax* pcExpression);
 };
 
 

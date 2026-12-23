@@ -91,6 +91,7 @@ protected:
 	void				AppendStaticLocalLabel(CChars* psz, CCPPVariable* pcVariable, char cKind);
 public:
 	void				AppendClassName(CChars* psz, CCPPClass* pcClass);
+	void				AppendIdentifier(CChars* psz, int64 lliName);
 	void				AppendScopeNames(CChars* psz, CCPPScope* pcScope);
 	void				AppendLocalScope(CChars* psz, CCPPFunction* pcFunction, CCPPSyntax* pcDeclaration, int64 lliName);
 	bool				LocalTypeNumber(CCPPSyntax* pcNode, CCPPSyntax* pcDeclaration, int64 lliName, size* puiNumber);

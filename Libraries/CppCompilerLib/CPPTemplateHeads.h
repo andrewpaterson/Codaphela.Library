@@ -54,7 +54,6 @@ protected:
 	bool	IsDefinedForInstance(CCPPSyntaxName* pcName, size uiComponent);
 	bool	CheckNoDefaults(CCPPSyntaxTemplateDeclaration* pcHead);
 
-	static CCPPSyntaxTemplateDeclaration*	Head(CCPPSyntax* pcDeclaration);
 };
 
 
