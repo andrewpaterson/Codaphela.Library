@@ -630,7 +630,7 @@ follows a specialisation in such a name the specialisation's own symbols.
 ## Function templates
 
 <!-- tests TempFunctionRedefinitionRefused TempFunctionReturnTypeInSignature TemplateDeclaredOnly
--->
+TempFunctionTemplateRedeclaredTypeNamedTwoWays TempFunctionTemplatesOfOtherClassesOverload -->
 
 A function template defines a function for each list of arguments ([temp.fct] p1).  It may be
 declared and defined later, and called where only its declaration is seen
@@ -651,6 +651,15 @@ instances are told apart by the type they are converted to, `int (*p)(int) = F;`
 The compiler compares parameters' types as written, not their meaning: two templates whose
 non-type parameters differ in type, `template<int (*F)(int)>` and `template<long (*F)(long)>`, are
 refused as one template defined twice ([Where the compiler differs](#where-the-compiler-differs)).
+What is written is first made one spelling ([`CCPPSymbolKey::AppendParameter`]): a type's name is
+its qualified name however it is reached, a class-key before it is left out
+([`CCPPSymbolKey::QualifiedTypeToken`]), and `const` is put after what it qualifies.  So a
+template declared with `struct E*` and defined with `E*`, with `N::R*` and, after `using N::R;`,
+`R*`, or with `const struct N::R&` and `N::R const&`, is one template, a class template's member
+function and member template defined outside it too
+(`#!case TempFunctionTemplateRedeclaredTypeNamedTwoWays`); and two templates whose parameters are
+classes of one name in two namespaces stay two
+(`#!case TempFunctionTemplatesOfOtherClassesOverload`).
 
 ### Partial ordering
 
@@ -1310,10 +1319,6 @@ It refuses these, which C++14 takes:
   substitution failure ([SFINAE](#sfinae)).
 - A partial specialisation of a member variable template in its class, as g++ refuses it
   ([Variable templates](#variable-templates)).
-- A function template declared and then defined with a parameter's type written two ways,
-  `template<class T> int F(T t, struct E* e);` and `template<class T> int F(T t, E* e) { ... }`,
-  or `N::E*` and, after `using N::E;`, `E*`: they are taken for two templates, and a call is "ambiguous"
-  ([temp.over.link] p5, p6; tried).  `const E*` and `E const*` are one.
 - A member type of a specialisation whose name the class template declares as something that is
   no type, named without `typename`: with `template<class U> struct B { static int X; };` and
   `template<> struct B<long> { struct X { }; };`, `B<long>::X x;` is refused, "Expected ';'", as

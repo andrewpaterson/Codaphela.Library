@@ -58,6 +58,7 @@ public:
 protected:
 	void					AppendName(CCPPSymbol* pcSymbol, CChars* pszDest);
 	void					AppendParameter(CCPPSyntaxParameter* pcParameter, CChars* pszDest);
+	int						QualifiedTypeToken(int iToken, int iLast);
 	void					AppendToken(int iToken, CChars* pszDest);
 	void					AppendSpaced(int iToken, CChars* pszDest);
 	CCPPSyntaxDeclarator*	FindDeclarator(CCPPSyntax* pcNode, CCPPSymbol* pcSymbol);

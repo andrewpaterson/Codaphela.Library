@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B32, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B33-B37 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B33-B37 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B32, B34, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B33 and B35-B38 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B33 and B35-B38 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1154,7 +1154,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: the program above; the specialisation after the instance was used refused ([temp.expl.spec] p6).
         c. templates.md's item under "Not supported" taken out; the whole TestCppCompilerLib, the 65 suites, the
            IDE's checker over the solutions.
-  34. Not built (added 2026-12-22, the user's standing rule; found building B31, and older than it): valid code
+  34. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-22, the user's
+      standing rule; found building B31, and older than it): valid code
       refused.  A function template's declarations are matched by their parameters' text (CCPPSymbolKey), so one
       declared and then defined with a parameter's type written two ways is two templates, and a call of it is
       "ambiguous: function templates that take the arguments as well as each other".  g++ 13 gives 7 for each
@@ -1171,6 +1172,12 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            parameter's class still two.
         c. templates.md's item under "It refuses these" taken out; the whole TestCppCompilerLib, the 65 suites, the
            IDE's checker over the solutions.
+      Built: the key already spelled a type's name qualified, but kept what was written before it, so N::E was
+      N::N::E and struct E was struct E.  CCPPSymbolKey::QualifiedTypeToken passes over a class-key and the
+      qualifiers before a type's name.  The IDE's index uses the same keys (CCPPSymbolKey::GetKey), so a
+      function declared with struct E* and defined with E* is one symbol there too.  Cases:
+      TempFunctionTemplateRedeclaredTypeNamedTwoWays, TempFunctionTemplatesOfOtherClassesOverload (Clause14c).
+      Found on the way: item 38.
   35. Not built (added 2026-12-22, the user's standing rule; found building B30): invalid code accepted.  A
       member function that nothing calls of a local class of a function template's instance isn't checked, by a
       build or by the IDE's check, as CheckUncalledFunctions passes by every function with template arguments.
@@ -1216,6 +1223,17 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: the program above, g++ checked; B<int>::X as a value still a value.
         c. templates.md's item under "It refuses these" taken out; the whole TestCppCompilerLib, the 65 suites, the
            IDE's checker over the solutions.
+  38. Not built (added 2026-12-23, the user's standing rule; found building B34): invalid code accepted.  enum Q
+      in a type, where no enumeration Q is declared, declares one, as struct E does a class; an enumeration
+      can't be declared so ([dcl.type.elab] 2, [dcl.enum] 2: an opaque declaration has its underlying type).
+      Each is accepted on both processors and by the IDE's check, and refused by g++ 13 ("use of enum 'Q'
+      without previous declaration"; tried):
+          int H(enum Q* q);  enum Q { qa = 1 };  int main() { return 0; }
+          int main() { enum Z* p = 0; return p == 0; }
+        a. CCPPParser::ParseEnumSpecifier: an elaborated enum specifier whose name finds no enumeration is an
+           error where it is written; enum E : int; and enum class E; still declare.
+        b. Cases: the two programs above refused; enum Q* after Q's declaration and an opaque declaration taken.
+        c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
 
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln

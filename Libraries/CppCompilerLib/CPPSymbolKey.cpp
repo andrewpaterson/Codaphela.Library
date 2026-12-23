@@ -281,6 +281,13 @@ void CCPPSymbolKey::AppendParameter(CCPPSyntaxParameter* pcParameter, CChars* ps
 		{
 			continue;
 		}
+		if (QualifiedTypeToken(iToken, iLast) > iToken)
+		{
+			//struct E, N::E and ::N::E are E, which is spelled with its qualifiers: the same parameter however
+			//its type is named.  [temp.over.link] 5, [dcl.type.elab] 2
+			iToken = QualifiedTypeToken(iToken, iLast) - 1;
+			continue;
+		}
 		if (pcToken->Is(CT_const) || pcToken->Is(CT_volatile))
 		{
 			if (bTopLevel || ((iLastPointer >= 0) && (iToken > iLastPointer)))
@@ -304,6 +311,44 @@ void CCPPSymbolKey::AppendParameter(CCPPSyntaxParameter* pcParameter, CChars* ps
 		AppendSpaced(iToken, pszDest);
 	}
 	aiLeading.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where a class-key or the qualifiers of a type's name start at iToken
+// (struct E, N::E, ::N::E, struct N::E), the token that names the type,
+// which AppendToken spells qualified; iToken itself where none do, or
+// where the name is no type the parser knows (T::Member) or has template
+// arguments among its qualifiers.
+//
+//////////////////////////////////////////////////////////////////////////
+int CCPPSymbolKey::QualifiedTypeToken(int iToken, int iLast)
+{
+	SCPPTokenSymbol*	psSymbol;
+	CCPPToken*			pcToken;
+	int					iName;
+
+	iName = iToken;
+	pcToken = mpcTokeniser->Get((size)iName);
+	if (pcToken->Is(CT_struct) || pcToken->Is(CT_class) || pcToken->Is(CT_union) || pcToken->Is(CT_enum))
+	{
+		iName++;
+	}
+	if ((iName <= iLast) && mpcTokeniser->Get((size)iName)->Is(CT_ScopeResolution))
+	{
+		iName++;
+	}
+	while ((iName + 1 <= iLast) && mpcTokeniser->Get((size)iName)->IsIdentifier() && mpcTokeniser->Get((size)(iName + 1))->Is(CT_ScopeResolution))
+	{
+		iName += 2;
+	}
+	if ((iName == iToken) || (iName > iLast) || !mpcTokeniser->Get((size)iName)->IsIdentifier())
+	{
+		return iToken;
+	}
+	psSymbol = mpcTree->GetTokenSymbol(iName);
+	return (psSymbol && psSymbol->pcSymbol && psSymbol->pcSymbol->IsType() && !IsLocal(psSymbol->pcSymbol)) ? iName : iToken;
 }
 
 
