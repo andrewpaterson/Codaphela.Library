@@ -1301,7 +1301,7 @@ void TestMeshModifierList(void)
 	int32							iCollapse;
 
 	iNumListed = NumListedMeshModifiers();
-	AssertInt(13, iNumListed);
+	AssertInt(14, iNumListed);
 	AssertNull(GetListedMeshModifier(iNumListed));
 	AssertNull(GetListedMeshModifier(-1));
 	AssertNull(&MakeListedMeshModifier(LT_Persistent, iNumListed, 1.0));

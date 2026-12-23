@@ -241,6 +241,9 @@
     <ClCompile Include="TestMeshTessellate.cpp">
       <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
     </ClCompile>
+    <ClCompile Include="TestMeshXForm.cpp">
+      <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
+    </ClCompile>
     <ClCompile Include="TestMeshDisplace.cpp">
       <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
     </ClCompile>

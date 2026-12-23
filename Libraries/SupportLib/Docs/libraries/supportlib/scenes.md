@@ -157,6 +157,16 @@ the surface, never the object.
 A surface meshed from a shape is better displaced as a shape (ProceduralLib's [`CShapeDisplaced`]), as its mesher puts
 corners where the moved surface needs them.
 
+#### XForm
+
+XForm ([`CMeshXForm`]) scales a mesh along its axes, turns it about them (x, then y, then z), then moves it, as 3ds
+Max's does.  HCP65-Sculpt's Reset XForm puts an object's scale and turn into one, so that its own are plain.
+
+- The normals are moved as the surface is, which isn't as its points are where the scales differ.
+- A scale below nothing along one axis, or three, mirrors the mesh.  Its faces are then wound the other way round, so
+  they still face outward.  Its polygons aren't kept.
+- A skin's matrices aren't changed.
+
 #### Edge collapse
 
 Edge collapse ([`CMeshEdgeCollapse`]) leaves seams where they are.  A seam is an edge between faces of different

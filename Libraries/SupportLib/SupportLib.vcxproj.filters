@@ -738,6 +738,9 @@
     <ClInclude Include="MeshWeldCorners.h">
       <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
     </ClInclude>
+    <ClInclude Include="MeshXForm.h">
+      <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
+    </ClInclude>
     <ClInclude Include="MeshTessellate.h">
       <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
     </ClInclude>
@@ -1641,6 +1644,9 @@
       <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
     </ClCompile>
     <ClCompile Include="MeshWeldCorners.cpp">
+      <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
+    </ClCompile>
+    <ClCompile Include="MeshXForm.cpp">
       <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
     </ClCompile>
     <ClCompile Include="MeshTessellate.cpp">

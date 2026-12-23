@@ -36,6 +36,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "MeshTessellate.h"
 #include "MeshUnwrap.h"
 #include "MeshWeldCorners.h"
+#include "MeshXForm.h"
 #include "SceneFileGeneral.h"
 #include "MeshModifierList.h"
 
@@ -59,6 +60,7 @@ static Ptr<CMeshModifier> MakeMeshSmoothGroups(ELifetime eLifetime) { return OLM
 static Ptr<CMeshModifier> MakeMeshTessellate(ELifetime eLifetime) { return OLMalloc<CMeshTessellate>(eLifetime, 0); }
 static Ptr<CMeshModifier> MakeMeshUnwrap(ELifetime eLifetime) { return OLMalloc<CMeshUnwrap>(eLifetime, SCENE_TEXEL_DENSITY); }
 static Ptr<CMeshModifier> MakeMeshWeldCorners(ELifetime eLifetime) { return OLMalloc<CMeshWeldCorners>(eLifetime); }
+static Ptr<CMeshModifier> MakeMeshXForm(ELifetime eLifetime) { return OLMalloc<CMeshXForm>(eLifetime); }
 
 
 //The list, in its names' order.
@@ -77,6 +79,7 @@ static const SMeshModifierListItem gasMeshModifierList[] =
 	{ "Tessellate",			"CMeshTessellate",			MakeMeshTessellate },
 	{ "Unwrap",				"CMeshUnwrap",				MakeMeshUnwrap },
 	{ "Weld corners",		"CMeshWeldCorners",			MakeMeshWeldCorners },
+	{ "XForm",				"CMeshXForm",				MakeMeshXForm },
 };
 
 
