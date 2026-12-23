@@ -1033,7 +1033,7 @@ bool CIndexTreeMemory::ReadElements(CFileReader* pcFileReader, size iCount)
 //////////////////////////////////////////////////////////////////////////
 bool CIndexTreeMemory::ReadElement(CFileReader* pcFileReader)
 {
-	uint8				acKey[1024];
+	uint8				acKey[MAX_KEY_SIZE];
 	size				iKeySize;
 	size				iValueSize;
 	SIndexIOElement		sElement;
@@ -1043,6 +1043,11 @@ bool CIndexTreeMemory::ReadElement(CFileReader* pcFileReader)
 		return false;
 	}
 	if (!pcFileReader->ReadSize(&iValueSize))
+	{
+		return false;
+	}
+	//The sizes are the file's: Put checks them too, but the key is read first.
+	if (!ValidatePut(iKeySize, iValueSize))
 	{
 		return false;
 	}

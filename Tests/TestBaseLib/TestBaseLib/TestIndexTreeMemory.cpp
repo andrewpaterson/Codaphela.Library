@@ -2490,6 +2490,68 @@ void TestIndexTreeMemoryRecursor(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A key as long as a tree takes is read back, and a file whose key is longer
+// than that isn't read (its bytes went onto the stack, past the end of 1024).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeMemoryReadLongKey(void)
+{
+	CFileBasic			cFile;
+	CIndexTreeMemory	cIndex;
+	CIndexTreeMemory	cIndexIn;
+	SLogConfig			sLogConfig;
+	uint8*				puiKey;
+	char				szValue[] = "VENERA";
+	size				uiSize;
+	char				szRead[16];
+
+	puiKey = (uint8*)malloc(MAX_KEY_SIZE + 1);
+	memset(puiKey, 'K', MAX_KEY_SIZE + 1);
+
+	cIndex.Init();
+	AssertNotNull(cIndex.Put(puiKey, MAX_KEY_SIZE, szValue, sizeof(szValue)));
+
+	cFile.Init(MemoryFile());
+	AssertTrue(cFile.Open(EFM_Write_Create));
+	AssertTrue(cIndex.Write(&cFile));
+	cFile.Close();
+
+	AssertTrue(cFile.Open(EFM_Read));
+	AssertTrue(cIndexIn.Read(&cFile));
+	cFile.Close();
+	cFile.Kill();
+	AssertSize(1, cIndexIn.NumElements());
+	AssertTrue(cIndexIn.Get(puiKey, MAX_KEY_SIZE, szRead, &uiSize, sizeof(szRead)));
+	AssertSize(sizeof(szValue), uiSize);
+	AssertString(szValue, szRead);
+	cIndexIn.Kill();
+
+	//The tree's settings and its count of one element, and then a key that is a byte too long.
+	cFile.Init(MemoryFile());
+	AssertTrue(cFile.Open(EFM_Write_Create));
+	AssertTrue(cIndex.WriteIndexTreeHeader(&cFile));
+	AssertTrue(cFile.WriteSize((size)(MAX_KEY_SIZE + 1)));
+	AssertTrue(cFile.WriteSize((size)sizeof(szValue)));
+	AssertTrue(cFile.WriteData(puiKey, MAX_KEY_SIZE + 1));
+	AssertTrue(cFile.WriteData(szValue, sizeof(szValue)));
+	cFile.Close();
+	cIndex.Kill();
+
+	AssertTrue(cFile.Open(EFM_Read));
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cIndexIn.Read(&cFile));
+	gcLogger.SetConfig(&sLogConfig);
+	cFile.Close();
+	cFile.Kill();
+	AssertSize(0, cIndexIn.NumElements());
+	cIndexIn.Kill();
+
+	free(puiKey);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeMemory(void)
@@ -2519,6 +2581,7 @@ void TestIndexTreeMemory(void)
 	TestIndexTreeMemoryIterate();
 	TestIndexTreeMemoryIterateLongKeys();
 	TestIndexTreeMemoryReadWrite();
+	TestIndexTreeMemoryReadLongKey();
 	TestIndexTreeMemoryRemoveOnRoot();
 	TestIndexTreeMemoryResizeData();
 	TestIndexTreeMemoryDescribeData();

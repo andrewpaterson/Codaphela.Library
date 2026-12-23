@@ -731,11 +731,8 @@ from the code.  Each is said in full in its class's description.
 
 Reading a file:
 
-- **A saved index tree with a key of more than 1,024 bytes crashes when it is read** (tested with 2,000).
-  [`CIndexTreeMemory::ReadElement`] reads the key into 1,024 bytes on the stack and doesn't check the length, though
-  Put takes keys up to [`MAX_KEY_SIZE`].  A file made to do harm can write what it likes past the end.
 - **[`CTreeTemplate::ReadTreeTemplate`], [`CArrayBit::Read`] and [`CArrayBlockBase::Read`] trust the counts in the
-  file** as well, so a damaged file, or one made to do harm, makes them read or write outside their memory.  None of
+  file**, so a damaged file, or one made to do harm, makes them read or write outside their memory.  None of
   the collections should be read from a file that isn't trusted.
 - [`CIndexTreeMemory::Read`] returns true for a file whose settings can't be read, an empty one among them, and
   leaves the tree uninitialised.

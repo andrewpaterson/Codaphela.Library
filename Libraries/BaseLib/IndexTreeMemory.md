@@ -157,9 +157,9 @@ The walks, GetKey and GetDataSize count as gets, so walking or writing a tree ch
 [`MAX_DATA_SIZE`].  Kill, FindAll, ByteSize, the counts, ValidateIndexTree and Print call themselves once for each
 byte of a key, so the longest key is also how deep the stack goes.
 
-**Known faults**, each said where it is: Put with a data size of 0 counts a key that isn't there; Read overruns its
-stack on a key longer than 1024 bytes and returns true for a file whose settings can't be read; ReInit uses a freed
-orderer or mallocator when the tree owns one; CountListSize counts wrongly.
+**Known faults**, each said where it is: Put with a data size of 0 counts a key that isn't there; Read returns
+true for a file whose settings can't be read; ReInit uses a freed orderer or mallocator when the tree owns one;
+CountListSize counts wrongly.
 
 ### [`CIndexTreeMemory::mpcRoot`]
 
@@ -401,8 +401,6 @@ If a key can't be read the tree is left initialised, holding the keys read befor
 This is a bug: a file whose settings can't be read gives true.  ReadIndexTreeHeader returns 0 for it, which Read
 takes as no keys, and the tree is left uninitialised.  An empty file reads as true this way.
 
-Don't read a file from a source you don't trust: see ReadElement.
-
 - Returns: false if the key count or a key couldn't be read.
 
 ### [`CIndexTreeMemory::WriteConfig`]
@@ -433,12 +431,11 @@ data through mpcDataIO's WriteData, which is passed an [`SIndexIOElement`] point
 Reads one key: its length, its data's size and its bytes, and then calls mpcDataIO's ReadData with an
 [`SIndexIOElement`] pointing at the key.  The callback puts the key and reads the data.
 
-This is a bug, and a security risk with a file from an untrusted source: the key's bytes are read into 1024 bytes on
-the stack, and the length read from the file isn't checked against that.  A longer key overruns the stack.  Write
-makes such files itself, as Put allows keys up to [`MAX_KEY_SIZE`] (4KB off the W65C816): a tree with a 2000-byte key
-writes, and crashes when it is read back.
+The key's bytes go in a buffer of [`MAX_KEY_SIZE`] on the stack, so both sizes are checked against the tree's limits
+first ([`CIndexTree::ValidatePut`]).
 
-- Returns: false if a read failed or the callback returned false.
+- Returns: false if a read failed or the callback returned false, or, logging an error, if the key or its data is
+  longer than the tree takes.
 
 ### [`CIndexTreeMemory::WriteIndexTreeHeader`]
 
