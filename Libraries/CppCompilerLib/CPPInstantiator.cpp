@@ -3926,6 +3926,29 @@ bool CCPPInstantiator::IsClassTemplateDefinition(CCPPSyntax* pcDeclaration)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A class template's member class is defined once, in the template or
+// outside it.  [basic.def.odr] 1
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPInstantiator::CheckMemberClassDefinition(CCPPSyntaxClassSpecifier* pcSpecifier)
+{
+	CCPPSyntaxTemplateDeclaration*	pcDeclaration;
+	CCPPSymbol*						pcSymbol;
+
+	pcSymbol = pcSpecifier->mpcSymbol;
+	if (!pcSymbol || pcSpecifier->mpcName->GetLast()->mbTemplateArguments)
+	{
+		return;
+	}
+	if (MemberClassDefinition(pcSymbol, &pcDeclaration) || (pcSymbol->mpcDeclaration && (pcSymbol->mpcDeclaration != pcSpecifier) && (pcSymbol->mpcDeclaration->GetKind() == CPPS_ClassSpecifier)))
+	{
+		mpcDiagnostics->Error(pcSpecifier, "The class is defined twice");
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The definition, outside its class template, of the member class or the
 // member class template pcSymbol names (template<class T> struct
 // Outer<T>::Inner { ... }; template<class T> template<class U> struct
@@ -4222,6 +4245,10 @@ void CCPPInstantiator::AddOutsideDefinition(ECPPOutsideDefinition eKind, CCPPSyn
 {
 	SCPPOutsideDefinition*	psDefinition;
 
+	if (eKind == CPPOD_MemberClass)
+	{
+		CheckMemberClassDefinition((CCPPSyntaxClassSpecifier*)((CCPPSyntaxSimpleDeclaration*)pcDefined)->mpcSpecifiers->mpcType);
+	}
 	psDefinition = masOutsideDefinitions.Add();
 	if (psDefinition == NULL)
 	{

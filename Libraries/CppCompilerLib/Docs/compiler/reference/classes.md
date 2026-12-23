@@ -634,7 +634,11 @@ The compiler differs from C++14 here:
 
 <!-- tests ClassNestedClass ClassNestedCallsEnclosingStatic ClassNestedCallsEnclosingMemberRefused
 ClassNestedPrivateAccess ClassNestedNoOuterThisRefused ClassNestedDeeperNoOuterThisRefused
-ClassNestedMembersChecked -->
+ClassNestedMembersChecked ClassNestedUndeclaredDefinedOutsideRefused
+ClassNestedDefinedAgainOutsideRefused ClassNestedDefinedTwiceOutsideRefused
+ClassTemplateNestedUndeclaredRefused ClassTemplateNestedDefinedTwiceRefused
+ClassPartialSpecialisationNestedUndeclaredRefused ClassSpecialisationNestedDefinedTwiceRefused
+ClassNestedDefinedOutsideTemplates -->
 
 A class declared in another is a nested class: its name belongs to the enclosing class, and its
 own scope is inside the enclosing class's ([class.nest] p1).  So its members name the enclosing
@@ -664,6 +668,18 @@ after it, `struct Outer::In { ... };` (`#!case ClassNestedClass`), and its membe
 static data members may be defined at namespace scope: `int E::In::x = 4;`
 ([class.nest] p2, p3).  How a nested class's labels are made is on
 [Names](names.md#nested-and-local-classes).
+
+A definition outside is of a class its class declares, and is the only one
+([`CCPPParser::CheckNestedDefinition`]): one of a name the class doesn't declare is refused
+(`#!case ClassNestedUndeclaredDefinedOutsideRefused`), and so is one of a class defined already, in
+its class or outside it (`#!case ClassNestedDefinedAgainOutsideRefused`,
+`#!case ClassNestedDefinedTwiceOutsideRefused`).  It is the same for a class template's nested
+classes (`#!case ClassTemplateNestedUndeclaredRefused`,
+`#!case ClassTemplateNestedDefinedTwiceRefused`) and a specialisation's, which are its own and not
+its class template's (`#!case ClassPartialSpecialisationNestedUndeclaredRefused`,
+`#!case ClassSpecialisationNestedDefinedTwiceRefused`): with `template<class T> struct A<T*>
+{ struct X; };`, `template<class U> struct A<U*>::X { ... };` defines the specialisation's `X`
+(`#!case ClassNestedDefinedOutsideTemplates`, [`CCPPParser::WrittenSpecialisationScope`]).
 
 ## Local classes
 

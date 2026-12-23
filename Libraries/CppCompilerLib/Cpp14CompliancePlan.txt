@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B32, B34-B48, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B33 and B49 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B49 and B33 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B32, B34-B49, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B33 and B50 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B50 and B33 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1424,7 +1424,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       ClassSpecialisationMemberFunctionUnmatchedRefused, ClassMemberFunctionWrittenOtherwise,
       ClassTemplateMemberFunctionWrittenOtherwise (Clause09), DclNamespaceFunctionUnmatchedRefused,
       DclNamespaceOperatorUndeclaredRefused, DclNamespaceOperatorDefinedOutside (Clause07b).
-  49. Not built (added 2026-12-23, the user's standing rule; found building B47, and older than it): invalid code
+  49. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's
+      standing rule; found building B47, and older than it): invalid code
       accepted.  A nested class defined outside a class that doesn't declare it, or that defines it already
       ([class.nest] p3, [basic.def.odr] p1).  g++ 13 refuses all three (tried):
           struct S { struct X { }; };
@@ -1436,6 +1437,30 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: the three above and a specialisation's refused; one declared and then defined taken.
         c. The whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
 
+      Built: CCPPParser::CheckNestedDefinition, and CCPPInstantiator::CheckMemberClassDefinition for a class template's
+      member class defined twice.  A namespace's class is checked with them (struct N::T where N has no T).  Building
+      it: a partial specialisation's nested class defined outside it was given to the primary template's, so using it
+      was refused, "The class has not been defined"; where a member is defined the parser now takes A<U*> to be the
+      specialisation written so (CCPPParser::WrittenSpecialisationScope).  Cases:
+      ClassNestedUndeclaredDefinedOutsideRefused, ClassNestedDefinedAgainOutsideRefused,
+      ClassNestedDefinedTwiceOutsideRefused, ClassTemplateNestedUndeclaredRefused,
+      ClassTemplateNestedDefinedTwiceRefused, ClassPartialSpecialisationNestedUndeclaredRefused,
+      ClassSpecialisationNestedDefinedTwiceRefused, ClassNestedDefinedOutsideTemplates (Clause09),
+      DclNamespaceClassUndeclaredRefused (Clause07b).
+  50. Not built (added 2026-12-23, the user's standing rule; found building B48, and older than it): valid code
+      refused.  An operator function, or a literal operator, that a using-directive or a using-declaration in a block
+      brings in isn't found ([over.match.oper] p3, [lex.ext] p2, [namespace.udir] p2).  g++ 13 gives 9 for both
+      (tried):
+          namespace N { struct S { int v; }; int operator"" _i(unsigned long long u) { return (int)u; } }
+          namespace M { int operator+(N::S s, int i) { return s.v + i; } }
+          int main() { using namespace M; N::S s; s.v = 4; return s + 5; }    // "doesn't convert to a number"
+          int main() { using namespace N; return 9_i; }                       // "No literal operator takes the literal"
+      A using-directive at namespace scope is followed, and so is the operands' namespace.
+        a. CCPPOverloads::FindFreeOperator looks from the block the expression is in, not from its function's
+           namespace; a using-declaration of an operator is kept in its scope.
+        b. Cases: both, by a directive and by a declaration, and in a block that has none refused.
+        c. overloading.md's two items taken out; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over
+           the solutions.
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln
       Release|MSVC-x64 from git archive copies of CommonLibraries and HCP65 side by side, no errors and no warnings

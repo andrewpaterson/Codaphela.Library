@@ -239,6 +239,10 @@ CCPPSyntaxTypeSpecifier* CCPPParser::ParseClassSpecifier(CCPPSyntax* pcParent, b
 	{
 		//A nested class defined outside its class, or a specialisation, X<int>.
 		pcSymbol = pcClass->mpcName->mpcSymbol;
+		if (pcClass->mpcName->IsQualified())
+		{
+			CheckNestedDefinition(pcClass, pcComponent);
+		}
 	}
 	pcClass->mpcSymbol = pcSymbol;
 	if (pcComponent)
@@ -1675,6 +1679,52 @@ bool CCPPParser::IsLocalClass(CCPPSyntaxClassSpecifier* pcClass)
 		}
 	}
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A class defined outside the class or namespace that qualifies its name
+// (pcComponent its last component): an error if that declares no class of
+// the name, or if it is defined already.  A class template's member class
+// may be a partial specialisation's (SpecialisationType), and a second
+// definition of one is found where it is kept
+// (CCPPInstantiator::AddOutsideDefinition).  [class.nest] 3,
+// [namespace.memdef] 2, [basic.def.odr] 1
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPParser::CheckNestedDefinition(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntaxNameComponent* pcComponent)
+{
+	CCPPSyntaxName*	pcName;
+	CCPPSymbol*		pcSymbol;
+	CCPPSyntax*		pcParent;
+
+	pcName = pcClass->mpcName;
+	pcSymbol = pcName->mpcSymbol;
+	if ((miTentative != 0) || IsSkimming(pcClass->miFirstToken) || !pcComponent || pcComponent->mbTemplateArguments || !pcName->mpcLookup)
+	{
+		return;
+	}
+	for (pcParent = pcClass->mpcParent; pcParent && (pcParent->GetKind() != CPPS_TemplateDeclaration); pcParent = pcParent->mpcParent)
+	{
+	}
+	if (!pcSymbol)
+	{
+		if ((pcName->macpComponents.NumElements() < 2) || !SpecialisationType((CCPPSyntaxNameComponent*)pcName->macpComponents.GetPtr(pcName->macpComponents.NumElements() - 2), GetTokenIdentifier(pcComponent->miName)))
+		{
+			ErrorAt(pcComponent->miName, "The qualified name is of nothing its namespace or class declares");
+		}
+		return;
+	}
+	if (pcSymbol->mpcDeclaration && (pcSymbol->mpcDeclaration->GetKind() == CPPS_ClassSpecifier) && (pcSymbol->mpcDeclaration != pcClass) && !pcParent)
+	{
+		ErrorAt(pcComponent->miName, "The class is defined twice");
+		return;
+	}
+	if (!pcParent)
+	{
+		pcSymbol->mpcDeclaration = pcClass;
+	}
 }
 
 

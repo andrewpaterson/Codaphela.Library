@@ -756,7 +756,8 @@ again whose first definition wasn't `inline`; and a namespace opened again throu
 DclNamespaceMemberUndeclaredRefused MemberDefinedOutside NestedMemberDefinedInEnclosing
 DefinedInNonEnclosing MemberDefinitionLooksInNamespace MemberDefinitionParameterType
 DefaultArgumentInNamespace NamespaceClassOutside DclNamespaceFunctionUnmatchedRefused
-DclNamespaceOperatorUndeclaredRefused DclNamespaceOperatorDefinedOutside -->
+DclNamespaceOperatorUndeclaredRefused DclNamespaceOperatorDefinedOutside
+DclNamespaceClassUndeclaredRefused -->
 
 A member declared in a namespace may be defined outside it, named with its namespace
 ([namespace.memdef] p2): `int N::F(int x) { ... }`, `int N::v = 5;`, `int N::M::G() { ... }`
@@ -766,7 +767,8 @@ namespace that encloses the declaration's: in `A`, `int B::g()` defines `A::B::g
 `#!case NestedMemberDefinedInEnclosing`, and in `B` (or `C`), `int A::F()` is refused
 (`#!case DclNamespaceDefinitionNotEnclosingRefused`, `#!case DefinedInNonEnclosing`).  The member
 must have been declared in the namespace already: `int N::F()` for an `N` without an `F` is
-refused `#!case DclNamespaceMemberUndeclaredRefused`, and so are one whose parameters are none of
+refused `#!case DclNamespaceMemberUndeclaredRefused`, and so are a class it doesn't declare
+(`#!case DclNamespaceClassUndeclaredRefused`), a function whose parameters are none of
 `N::F`'s (`#!case DclNamespaceFunctionUnmatchedRefused`) and an operator `N` doesn't declare for
 them (`#!case DclNamespaceOperatorUndeclaredRefused`).  An operator defined outside is its
 namespace's, `int N::operator+(S s, int i) { ... }`, found by its operands as the one declared

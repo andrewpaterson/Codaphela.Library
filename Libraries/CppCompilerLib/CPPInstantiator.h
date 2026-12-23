@@ -281,6 +281,7 @@ public:
 
 	bool					FindSpecifier(CCPPClass* pcClass);
 	void					AddOutsideDefinition(ECPPOutsideDefinition eKind, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntaxTemplateDeclaration* pcMember, CCPPSyntax* pcDefined);
+	void					CheckMemberClassDefinition(CCPPSyntaxClassSpecifier* pcSpecifier);
 	void					MemberSpecialisation(CCPPSyntaxFunctionDefinition* pcDefinition);
 	void					SpecialiseMembers(CCPPClass* pcClass);
 	void					SpecialiseMember(CCPPClass* pcClass, CCPPSyntaxFunctionDefinition* pcDefinition);

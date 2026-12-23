@@ -358,8 +358,9 @@ protected:
 	CCPPSymbol*						LookupNameAhead(int* piLength);
 	CCPPSymbol*						SpecialisationMember(CCPPSyntaxNameComponent* pcQualifier, int64 lliName, ECPPLookup eLookup, CCPPSymbol* pcSymbol, bool bDeclaration, bool bTypeOnly);
 	CCPPScope*						QualifyingScope(CCPPSyntaxName* pcName, CCPPScope* pcScope);
-	CCPPScope*						ExplicitSpecialisationScope(CCPPSyntaxNameComponent* pcComponent);
+	CCPPScope*						WrittenSpecialisationScope(CCPPSyntaxNameComponent* pcComponent, bool bDeclaration);
 	CCPPSymbol*						SpecialisationType(CCPPSyntaxNameComponent* pcQualifier, int64 lliName);
+	void							CheckNestedDefinition(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntaxNameComponent* pcComponent);
 	void							AddSpecialisationScope(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntaxNameComponent* pcComponent);
 	bool							IsTypeNameAhead(void);
 	bool							IsUnderlyingTypeAhead(void);
