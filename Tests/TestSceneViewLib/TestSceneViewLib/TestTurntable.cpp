@@ -114,6 +114,50 @@ void TestTurntableFrom(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Turned about a point, that is where it was from the eye, and the target
+// as far from it; about the target it's Orbit.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTurntableOrbitAbout(void)
+{
+	STurntable		sView;
+	STurntable		sPlain;
+	SFloat4x4		sBefore;
+	SFloat4x4		sAfter;
+	SFloat32Vec3	sAbout;
+	SFloat32Vec3	sFrom;
+	SFloat32Vec3	sTo;
+
+	sView.Init();
+	sView.sTarget.Init(1, 2, 3);
+	sView.fDistance = 6.0f;
+	sView.Orbit(33, 21);
+	sPlain = sView;
+	sAbout.Init(-2, 0.5f, 4);
+	sView.World(&sBefore);
+	sView.OrbitAbout(&sAbout, 120, -70);
+	sView.World(&sAfter);
+	AssertFloat(6.0f, sView.fDistance, 5);
+
+	sFrom.Init(sAbout.x - sBefore.pos.x, sAbout.y - sBefore.pos.y, sAbout.z - sBefore.pos.z);
+	sTo.Init(sAbout.x - sAfter.pos.x, sAbout.y - sAfter.pos.y, sAbout.z - sAfter.pos.z);
+	AssertFloat(sFrom.x * sBefore.x.x + sFrom.y * sBefore.x.y + sFrom.z * sBefore.x.z, sTo.x * sAfter.x.x + sTo.y * sAfter.x.y + sTo.z * sAfter.x.z, 3);
+	AssertFloat(sFrom.x * sBefore.y.x + sFrom.y * sBefore.y.y + sFrom.z * sBefore.y.z, sTo.x * sAfter.y.x + sTo.y * sAfter.y.y + sTo.z * sAfter.y.z, 3);
+	AssertFloat(sFrom.x * sBefore.z.x + sFrom.y * sBefore.z.y + sFrom.z * sBefore.z.z, sTo.x * sAfter.z.x + sTo.y * sAfter.z.y + sTo.z * sAfter.z.z, 3);
+	AssertTrue(fabsf(sView.sTarget.x - 1.0f) > 0.5f);
+
+	sView = sPlain;
+	sAbout = sView.sTarget;
+	sView.OrbitAbout(&sAbout, 50, 10);
+	sPlain.Orbit(50, 10);
+	AssertFloat3(sPlain.sTarget, &sView.sTarget, 4);
+	AssertFloat(sPlain.fYaw, sView.fYaw, 5);
+	AssertFloat(sPlain.fPitch, sView.fPitch, 5);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A pixel's drag is TURNTABLE_ORBIT_RADIANS; the pitch stops short of
 // straight up and down; the eye stays the distance from the target.
 //
@@ -398,6 +442,7 @@ void TestTurntable(void)
 	TestTurntableFrame();
 	TestTurntableFrom();
 	TestTurntableOrbit();
+	TestTurntableOrbitAbout();
 	TestTurntablePanAndZoom();
 	TestTurntableScreenToPlane();
 	TestTurntableScreenRay();

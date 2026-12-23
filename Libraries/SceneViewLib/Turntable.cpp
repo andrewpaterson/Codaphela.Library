@@ -136,6 +136,33 @@ void STurntable::Orbit(int32 iRight, int32 iDown)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Turned as Orbit does, but about psAbout, which stays where it is in the
+// view: what's looked at goes round it, as far from it as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void STurntable::OrbitAbout(SFloat32Vec3* psAbout, int32 iRight, int32 iDown)
+{
+	SFloat4x4		sWorld;
+	SFloat32Vec3	sOut;
+	float32			fAcross;
+	float32			fUpward;
+	float32			fBack;
+
+	World(&sWorld);
+	sOut.Init(sTarget.x - psAbout->x, sTarget.y - psAbout->y, sTarget.z - psAbout->z);
+	fAcross = sOut.x * sWorld.x.x + sOut.y * sWorld.x.y + sOut.z * sWorld.x.z;
+	fUpward = sOut.x * sWorld.y.x + sOut.y * sWorld.y.y + sOut.z * sWorld.y.z;
+	fBack = sOut.x * sWorld.z.x + sOut.y * sWorld.z.y + sOut.z * sWorld.z.z;
+	Orbit(iRight, iDown);
+	World(&sWorld);
+	sTarget.x = psAbout->x + sWorld.x.x * fAcross + sWorld.y.x * fUpward + sWorld.z.x * fBack;
+	sTarget.y = psAbout->y + sWorld.x.y * fAcross + sWorld.y.y * fUpward + sWorld.z.y * fBack;
+	sTarget.z = psAbout->z + sWorld.x.z * fAcross + sWorld.y.z * fUpward + sWorld.z.z * fBack;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What's seen follows the pointer in a view iWidth pixels wide: a pixel
 // is what a pixel covers at the target.
 //

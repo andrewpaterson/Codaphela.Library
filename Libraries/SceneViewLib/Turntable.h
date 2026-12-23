@@ -49,6 +49,7 @@ struct STurntable
 	bool	From(SFloat4x4* psWorld, float32 fCameraFOV, SFloat32Vec3* psCentre, float32 fRadius);
 
 	void	Orbit(int32 iRight, int32 iDown);
+	void	OrbitAbout(SFloat32Vec3* psAbout, int32 iRight, int32 iDown);
 	void	Pan(int32 iRight, int32 iDown, int32 iWidth);
 	void	Zoom(float32 fFactor);
 	bool	ZoomAbout(float32 fFactor, int32 x, int32 y, int32 iWidth, int32 iHeight);

@@ -633,6 +633,11 @@ and "Walking" inside it while walking ([`CSceneView::AddContexts`]).  Walking's 
 are told when their keys go down and up, and how far they're pushed, so a controller's stick bound to one walks as
 fast as it's pushed ([`CCommand::GetValue`]).
 
+A page may say what is being worked on, such as its selection ([`CSceneCanvasDraw::SetFocus`]): its middle and radius,
+asked for whenever they're needed. While there is any, Zoom Extents fits that rather than the scene, and orbiting turns
+about its middle ([`STurntable::OrbitAbout`]), which stays where it is in the view. The near plane comes nearer when
+something small in a large scene is close to ([`CSceneCanvasDraw::PlaceCamera`]).
+
 With SVB_Max the left button is for the page that holds the view, to select and to move things with. Two events tell
 of the buttons:
 

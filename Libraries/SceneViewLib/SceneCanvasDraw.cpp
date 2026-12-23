@@ -37,6 +37,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCENE_LONGEST_STEP			0.1f	//Seconds the animations move on by at most in a frame, after a pause say.
 #define SCENE_RASTER_UNITS			(1 << 20)	//The raster renderer's units the scene's radius is.
 #define SCENE_FARTHEST_LINES		300.0f	//The scene's radiuses in front of the eye that lines are drawn to at most, which the raster renderer's units have room for.
+#define SCENE_NEAR_SHARE		0.01f	//The near plane is never farther than this much of the way to what's looked at.
 #define SCENE_GRID_LIGHT			0.13f	//How far from the background's colour the grid's are, towards white or black.
 #define SCENE_GRID_HEAVY			0.32f
 
@@ -95,6 +96,8 @@ void CSceneCanvasDraw::Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus)
 	mpTripod->SetShown(false);
 	mpLines->Add(mpTripod);
 	mcDrawing.Init();
+	mfFocus = NULL;
+	mpvFocus = NULL;
 
 	mcVulkanFactory.Init();
 	mpVulkanDevice = NULL;
@@ -151,6 +154,8 @@ void CSceneCanvasDraw::Class(void)
 	M_Pointer(mpLines);
 	M_Pointer(mpGrid);
 	M_Pointer(mpTripod);
+	U_Unknown(SceneFocusFunc, mfFocus);
+	U_Pointer(mpvFocus);
 	U_Unknown(CComponentEvent<CSceneCanvasDraw>, mcDrawing);
 	U_Unknown(CVulkanRenderFactory, mcVulkanFactory);
 	Nes(M_Pointer(mpVulkanDevice));  //The device is freed after the renderers made on it.
@@ -851,7 +856,7 @@ void CSceneCanvasDraw::PlaceCamera(void)
 	msView.World(psWorld);
 	mpCamera->mpConnection->msLocalMatrix = *psWorld;
 	mpCamera->mfFOV = msView.fFOV;
-	mpCamera->mfNear = mfRadius * 0.001f;
+	mpCamera->mfNear = fminf(mfRadius * 0.001f, msView.fDistance * SCENE_NEAR_SHARE);  //Nearer once something small in a large scene is close to.
 	mpCamera->mfFar = (msView.fDistance + mfRadius) * 4.0f;
 
 	sEye.Init(psWorld->pos.x, psWorld->pos.y, psWorld->pos.z);
@@ -892,11 +897,23 @@ void CSceneCanvasDraw::MakeTripod(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// About what's being worked on, if there's a focus (SetFocus), or what's
+// looked at.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSceneCanvasDraw::Orbit(int32 iRight, int32 iDown)
 {
-	msView.Orbit(iRight, iDown);
+	SFloat32Vec3	sCentre;
+	float32			fRadius;
+
+	if ((mfFocus != NULL) && mfFocus(&sCentre, &fRadius, mpvFocus))
+	{
+		msView.OrbitAbout(&sCentre, iRight, iDown);
+	}
+	else
+	{
+		msView.Orbit(iRight, iDown);
+	}
 	Changed();
 }
 
@@ -939,15 +956,40 @@ void CSceneCanvasDraw::ZoomAbout(float32 fFactor, int32 x, int32 y)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Looking the way it does at all of the scene (STurntable::Fit), its
-// bounds found again if it changed (FindChangedBounds).
+// Looking the way it does at what's being worked on, if there's a focus
+// (SetFocus), or at all of the scene (STurntable::Fit), its bounds found
+// again if it changed (FindChangedBounds).
 //
 //////////////////////////////////////////////////////////////////////////
 void CSceneCanvasDraw::ZoomExtents(void)
 {
+	SFloat32Vec3	sCentre;
+	float32			fRadius;
+
 	FindChangedBounds();
-	msView.Fit(&msCentre, mfRadius, msSize.x, msSize.y);
+	if ((mfFocus != NULL) && mfFocus(&sCentre, &fRadius, mpvFocus) && (fRadius > 0.0f))
+	{
+		msView.Fit(&sCentre, fRadius, msSize.x, msSize.y);
+	}
+	else
+	{
+		msView.Fit(&msCentre, mfRadius, msSize.x, msSize.y);
+	}
 	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// fFocus says what ZoomExtents fits and Orbit turns about, whenever they
+// ask; NULL for the scene and what's looked at.  Whoever sets it sets NULL
+// before it goes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::SetFocus(SceneFocusFunc fFocus, void* pvFocus)
+{
+	mfFocus = fFocus;
+	mpvFocus = pvFocus;
 }
 
 

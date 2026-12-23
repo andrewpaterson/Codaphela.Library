@@ -48,6 +48,11 @@ class CWindow;
 typedef CArrayTemplate<STurntable>	CArrayTurntable;
 
 
+//What a view is worked on about, a page's selection: its middle and the radius of a sphere about it, false for nothing, when the
+//view is about the whole scene.  pvData is whoever set it's own (CSceneCanvasDraw::SetFocus).
+typedef bool (*SceneFocusFunc)(SFloat32Vec3* psCentre, float32* pfRadius, void* pvData);
+
+
 //Draws a scene read from a scene file with Vulkan, or with the raster renderer (SwitchRenderer), into a cel the size of the
 //canvas, which an image draw puts on the canvas.  Vulkan's frame is read back into the cel, whose bytes are B, G, R, X as the
 //window's canvas has them.  With no device that has Vulkan 1.3, or told not to (UseVulkan), it's drawn by the rasteriser,
@@ -85,6 +90,9 @@ typedef CArrayTemplate<STurntable>	CArrayTurntable;
 //GetDrawingEvent is called before each frame, for lines made from the view or only when they're drawn: its functions change their
 //sets, with no LinesChanged, which would draw again.  GetLinesView is the camera as lines see it: where a point of the world is on
 //the canvas, and the other way.
+//
+//SetFocus gives it a function that says what's being worked on, a page's selection: ZoomExtents fits that, and Orbit turns about its
+//middle, while there is any.
 //
 //The draw has two sets of its own (SceneGuides.h), hidden until they're asked for: the home grid (SetGridShown), and the axis
 //tripod (SetTripodShown), made again for each frame as the view looks.
@@ -129,6 +137,8 @@ protected:
 	Ptr<CArrayRenderLines>		mpLines;  //Drawn over the scene, by whichever renderer.
 	Ptr<CRenderLines>			mpGrid;  //The home grid, and the axis tripod: two of them.
 	Ptr<CRenderLines>			mpTripod;
+	SceneFocusFunc				mfFocus;  //What Zoom Extents fits and Orbit turns about, NULL for the scene and what's looked at.
+	void*						mpvFocus;
 	CComponentEvent<CSceneCanvasDraw>	mcDrawing;  //A frame is about to be drawn: whoever's lines are made from the view makes them.
 	CArrayTurntable				masViewRedo;  //Where it was before each UndoView, the last most recent.
 
@@ -184,6 +194,7 @@ public:
 	void				Zoom(float32 fFactor);
 	void				ZoomAbout(float32 fFactor, int32 x, int32 y);
 	void				ZoomExtents(void);
+	void				SetFocus(SceneFocusFunc fFocus, void* pvFocus);
 	void				KeepView(void);
 	bool				UndoView(void);
 	bool				RedoView(void);
