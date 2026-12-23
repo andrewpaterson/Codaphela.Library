@@ -62,6 +62,7 @@ along with Codaphela RenderSceneFile.  If not, see <http://www.gnu.org/licenses/
 #define RENDER_DEGREES			(3.14159265f / 180.0f)
 #define RENDER_FLOATS_IN_MATRIX	SCENE_FILE_FLOATS_IN_MATRIX
 #define RENDER_EYE_FIELD_OF_VIEW	0.785f
+#define RENDER_PARTICLE_RADIUS	0.01f  //A particle's in a set that has no radii: RenderLib's PARTICLE_DEFAULT_RADIUS.
 
 
 typedef CArrayTemplatePrimitive<float32>	CArrayRenderFloats;
@@ -158,7 +159,7 @@ public:
 
 	bool	Load(SRenderOptions* psOptions);
 	bool	GetView(SRenderOptions* psOptions, SRenderView* psView);
-	void	Build(SRenderOptions* psOptions, SRenderView* psView, CRasterMesh* pcMesh);
+	bool	Build(SRenderOptions* psOptions, SRenderView* psView, CRasterMesh* pcMesh);
 
 protected:
 	bool	LoadWorlds(int32 iKey);
@@ -1136,7 +1137,9 @@ void CRenderScene::AddBuiltTriangle(SRenderTriangle* psTriangle, SRenderView* ps
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each particle is a square facing the eye.
+// Each particle is a square facing the eye.  A set's colours, radii and
+// intensities are each in the file only if the set has them: one without
+// is white, RENDER_PARTICLE_RADIUS and one, as RenderLib draws it.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CRenderScene::AddParticles(SRenderView* psView, CRasterMesh* pcMesh, float32 fScale)
@@ -1161,11 +1164,18 @@ bool CRenderScene::AddParticles(SRenderView* psView, CRasterMesh* pcMesh, float3
 	int32				iGreen;
 	int32				iBlue;
 	uint32				uiColour;
+	bool				bColours;
+	bool				bRadii;
+	bool				bIntensities;
+	bool				bResult;
 
 	for (uiSet = 0; uiSet < mcReader.NumParticleSets(); uiSet++)
 	{
 		ReturnOnFalse(mcReader.BeginParticles(uiSet));
 		uiNum = mcReader.NumParticles();
+		bColours = mcReader.NumParticleColours() > 0;
+		bRadii = mcReader.NumParticleRadii() > 0;
+		bIntensities = mcReader.NumParticleIntensities() > 0;
 		afPositions.Init();
 		afColours.Init();
 		afRadii.Init();
@@ -1174,23 +1184,24 @@ bool CRenderScene::AddParticles(SRenderView* psView, CRasterMesh* pcMesh, float3
 		afColours.Resize(uiNum * 3);
 		afRadii.Resize(uiNum);
 		afIntensities.Resize(uiNum);
-		ReturnOnFalse(mcReader.ReadParticlePositions(afPositions.GetData()));
-		ReturnOnFalse(mcReader.ReadParticleColours(afColours.GetData()));
-		ReturnOnFalse(mcReader.ReadParticleRadii(afRadii.GetData()));
-		ReturnOnFalse(mcReader.ReadParticleIntensities(afIntensities.GetData()));
-		ReturnOnFalse(mcReader.End());
+		bResult = mcReader.ReadParticlePositions(afPositions.GetData());
+		bResult = bResult && (!bColours || mcReader.ReadParticleColours(afColours.GetData()));
+		bResult = bResult && (!bRadii || mcReader.ReadParticleRadii(afRadii.GetData()));
+		bResult = bResult && (!bIntensities || mcReader.ReadParticleIntensities(afIntensities.GetData()));
+		bResult = bResult && mcReader.End();
 
+		//A set that couldn't be read adds nothing.
 		fOffset = (fScale != 1.0f) ? 0.5f : 0.0f;
-		for (i = 0; i < uiNum; i++)
+		for (i = 0; bResult && (i < uiNum); i++)
 		{
 			sPosition.Init((afPositions.GetValue(i * 3) - fOffset) * fScale, (afPositions.GetValue(i * 3 + 1) - fOffset) * fScale, (afPositions.GetValue(i * 3 + 2) - fOffset) * fScale);
 			Float32Vec3TransformCoord(&sView, &sPosition, &psView->sToView);
-			fRadius = afRadii.GetValue(i) * fScale;
-			fIntensity = afIntensities.GetValue(i);
+			fRadius = (bRadii ? afRadii.GetValue(i) : RENDER_PARTICLE_RADIUS) * fScale;
+			fIntensity = bIntensities ? afIntensities.GetValue(i) : 1.0f;
 			pfColour = afColours.GetData() + i * 3;
-			iRed = (int32)(pfColour[0] * fIntensity * 255.0f);
-			iGreen = (int32)(pfColour[1] * fIntensity * 255.0f);
-			iBlue = (int32)(pfColour[2] * fIntensity * 255.0f);
+			iRed = (int32)((bColours ? pfColour[0] : 1.0f) * fIntensity * 255.0f);
+			iGreen = (int32)((bColours ? pfColour[1] : 1.0f) * fIntensity * 255.0f);
+			iBlue = (int32)((bColours ? pfColour[2] : 1.0f) * fIntensity * 255.0f);
 			uiColour = 0xFF000000 | ((uint32)((iRed > 255) ? 255 : iRed) << 16) | ((uint32)((iGreen > 255) ? 255 : iGreen) << 8) | (uint32)((iBlue > 255) ? 255 : iBlue);
 
 			iFirst = (int32)pcMesh->masVertices.NumElements();
@@ -1208,6 +1219,7 @@ bool CRenderScene::AddParticles(SRenderView* psView, CRasterMesh* pcMesh, float3
 		afRadii.Kill();
 		afColours.Kill();
 		afPositions.Kill();
+		ReturnOnFalse(bResult);
 	}
 	return true;
 }
@@ -1217,7 +1229,7 @@ bool CRenderScene::AddParticles(SRenderView* psView, CRasterMesh* pcMesh, float3
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CRenderScene::Build(SRenderOptions* psOptions, SRenderView* psView, CRasterMesh* pcMesh)
+bool CRenderScene::Build(SRenderOptions* psOptions, SRenderView* psView, CRasterMesh* pcMesh)
 {
 	size	i;
 
@@ -1225,7 +1237,7 @@ void CRenderScene::Build(SRenderOptions* psOptions, SRenderView* psView, CRaster
 	{
 		AddBuiltTriangle(masTriangles.Get(i), psView, pcMesh);
 	}
-	AddParticles(psView, pcMesh, psOptions->fParticleScale);
+	return AddParticles(psView, pcMesh, psOptions->fParticleScale);
 }
 
 
@@ -1242,14 +1254,21 @@ static bool RenderScene(SRenderOptions* psOptions)
 	CRasteriser		cRasteriser;
 	CRasterTarget	cTarget;
 	bool			bResult;
+	bool			bBuilt;
 
+	bBuilt = true;
 	bResult = cScene.Init(psOptions->szScene);
 	bResult = bResult && cScene.Load(psOptions);
 	bResult = bResult && cScene.GetView(psOptions, &sView);
 	if (bResult)
 	{
 		cMesh.Init();
-		cScene.Build(psOptions, &sView, &cMesh);
+		if (!cScene.Build(psOptions, &sView, &cMesh))
+		{
+			//A picture is still made, of what was read, but the run fails.
+			printf("The scene's particles can't be read: not all of them are drawn.\n");
+			bBuilt = false;
+		}
 		printf("%d triangles to draw, %d pieces.\n", (int)cScene.masTriangles.NumElements(), (int)cMesh.NumTriangles());
 
 		Ptr<CImage> pImage = OPMalloc<CImage>(psOptions->iSize, psOptions->iSize, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_IGNORED, CHANNEL_STOP);
@@ -1269,7 +1288,7 @@ static bool RenderScene(SRenderOptions* psOptions)
 		cMesh.Kill();
 	}
 	cScene.Kill();
-	return bResult;
+	return bResult && bBuilt;
 }
 
 
