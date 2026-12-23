@@ -45,6 +45,18 @@ struct SCPPCandidate
 typedef CArrayTemplate<SCPPCandidate>	CArrayCPPCandidates;
 
 
+//A using-declaration of an operator function or a literal operator: using N::operator+;.
+struct SCPPOperatorUsing
+{
+	CCPPScope*	pcScope;	//The namespace it is in, NULL for the global one.
+	CCPPScope*	pcFrom;		//The namespace it names, N.
+	int64		lliName;
+};
+
+
+typedef CArrayTemplate<SCPPOperatorUsing>	CArrayCPPOpUsings;
+
+
 //The functions (or the function templates) a call could mean: those of its name that take its arguments, each
 //with the rank of every argument's conversion to its parameter (see CCPPOverloads::ConversionRank).  A candidate's
 //ranks are written to NextRanks, and Add keeps them with it.
@@ -85,6 +97,7 @@ protected:
 	CCPPUnit*			mpcUnit;
 	CCPPDiagnostics*	mpcDiagnostics;	//Where its errors go: the unit's.
 	CMapCPPResolved		mcResolved;		//The nodes and names FindFunction has chosen for (CPPCC_FindFunctionAgain).
+	CArrayCPPOpUsings		masOperatorUsings;	//Those in namespaces, in the order seen (AddOperatorUsing).
 	bool				mbConverting;	//The next FindFunction of constructors takes only converting ones (FindConstructor).
 	CArrayCPP65Types*	mpapsOnly;		//The next FindFunction takes only functions of these types: a block's declarations of the name (FindNamedFunction).
 
@@ -165,6 +178,14 @@ public:
 	CCPPFunction*			FindOperator(CCPPClass* pcClass, int64 lliName, CArraySyntax* papcArguments, CCPPSyntax* pcNode, ECPPCalledObject eObject);
 	CCPPScope*				CurrentLookupScope(void);
 	bool					HasFreeOperator(int64 lliName);
+	bool					GetOperatorUsing(CCPPSyntaxUsingDeclaration* pcUsing, SCPPOperatorUsing* psUsing);
+	void					AddOperatorUsing(CCPPSyntaxUsingDeclaration* pcUsing);
+	bool					IsDeclaredInClass(CCPPSyntaxDeclarator* pcDeclarator);
+	bool					IsOperatorTemplate(CCPPTemplate* pcTemplate, int64 lliName);
+	bool					HidesOperator(int64 lliName, CCPPScope* pcNamespace, CCPPSyntax* pcNode);
+	void					AddOperatorNamespace(int64 lliName, CCPPScope* pcNamespace, CCPPOverloadScopes* pcNamespaces);
+	bool					AddBlockOperators(int64 lliName, CCPPSyntax* pcNode, CArrayScopes* papcNominated, CCPPOverloadScopes* pcNamespaces);
+	void					AddOperatorNamespaces(int64 lliName, CCPPSyntax* pcNode, CCPPOverloadScopes* pcNamespaces);
 	CCPPFunction*			FindFreeOperator(int64 lliName, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode);
 };
 

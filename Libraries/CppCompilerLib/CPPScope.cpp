@@ -811,17 +811,27 @@ bool CCPPScope::AddOverloadScope(int64 lliName, CCPPOverloadScopes* pcNamespaces
 //////////////////////////////////////////////////////////////////////////
 void CCPPScope::AddNominated(CArrayScopes* papcNominated)
 {
-	CCPPScope*	pcUsing;
-	size		i;
+	size	i;
 
 	for (i = 0; i < mapcUsings.NumElements(); i++)
 	{
-		pcUsing = mapcUsings.GetPtr(i);
-		if (papcNominated->Find(pcUsing) == ARRAY_ELEMENT_NOT_FOUND)
-		{
-			papcNominated->Add(pcUsing);
-			pcUsing->AddNominated(papcNominated);
-		}
+		mapcUsings.GetPtr(i)->AddNamespace(papcNominated);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// This namespace, which a using directive nominates, and what its own do.
+// [namespace.udir] 4
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPScope::AddNamespace(CArrayScopes* papcNominated)
+{
+	if (papcNominated->Find(this) == ARRAY_ELEMENT_NOT_FOUND)
+	{
+		papcNominated->Add(this);
+		AddNominated(papcNominated);
 	}
 }
 
@@ -924,35 +934,6 @@ void CCPPScope::GatherOverloadScopes(int64 lliName, bool bQualified, CCPPOverloa
 	}
 	apcNominated.Init();
 	GatherUnqualified(lliName, &apcNominated, pcNamespaces);
-	apcNominated.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The namespaces around this scope, and what using directives nominate on
-// the way out.
-//
-//////////////////////////////////////////////////////////////////////////
-void CCPPScope::GatherEnclosingNamespaces(CCPPOverloadScopes* pcNamespaces)
-{
-	CArrayScopes	apcNominated;
-	CCPPScope*		pcScope;
-	size			i;
-
-	apcNominated.Init();
-	for (pcScope = this; pcScope; pcScope = pcScope->mpcParent)
-	{
-		if (pcScope->meKind == CPPSC_Namespace)
-		{
-			pcNamespaces->Add(pcScope);
-		}
-		pcScope->AddNominated(&apcNominated);
-	}
-	for (i = 0; i < apcNominated.NumElements(); i++)
-	{
-		pcNamespaces->Add(apcNominated.GetPtr(i));
-	}
 	apcNominated.Kill();
 }
 

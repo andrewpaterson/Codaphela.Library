@@ -1199,6 +1199,16 @@ bool CCPPBinder::HasFreeOperator(int64 lliName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPBinder::AddOperatorUsing(CCPPSyntaxUsingDeclaration* pcUsing)
+{
+	mcOverloads.AddOperatorUsing(pcUsing);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether each of a braced list's elements converts to psElement, as an
 // initializer_list<psElement>'s: an implicit conversion, though it may
 // narrow, which is an error once the constructor is chosen.

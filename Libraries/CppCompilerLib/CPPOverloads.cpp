@@ -82,6 +82,7 @@ void CCPPOverloads::Init(CCPPUnit* pcUnit)
 	mpcUnit = pcUnit;
 	mpcDiagnostics = pcUnit->GetDiagnostics();
 	mcResolved.Init();
+	masOperatorUsings.Init();
 	mbConverting = false;
 	mpapsOnly = NULL;
 	mbAmbiguousConversion = false;
@@ -95,6 +96,7 @@ void CCPPOverloads::Init(CCPPUnit* pcUnit)
 //////////////////////////////////////////////////////////////////////////
 void CCPPOverloads::Kill(void)
 {
+	masOperatorUsings.Kill();
 	mcResolved.Kill();
 	mpcUnit = NULL;
 }
@@ -621,22 +623,20 @@ CCPPScope* CCPPOverloads::CurrentLookupScope(void)
 {
 	CCPPSyntaxName*	pcName;
 	CCPPFunction*	pcFunction;
+	CCPPScope*		pcNamespace;
 
 	pcFunction = mpcUnit->GetClosures()->OuterFunction();
-	if (!pcFunction)
-	{
-		return mpcUnit->GetContext()->GetNamespace();
-	}
-	pcName = pcFunction->mpcDeclarator ? pcFunction->mpcDeclarator->GetName() : NULL;
+	pcName = (pcFunction && pcFunction->mpcDeclarator) ? pcFunction->mpcDeclarator->GetName() : NULL;
 	if (pcName && pcName->mpcLookup)
 	{
 		return pcName->mpcLookup;
 	}
-	if (pcFunction->mpcClass && pcFunction->mpcClass->mpcSymbol)
+	if (pcFunction && pcFunction->mpcClass && pcFunction->mpcClass->mpcSymbol)
 	{
 		return pcFunction->mpcClass->mpcSymbol->mpcScope;
 	}
-	return pcFunction->mpcNamespace;
+	pcNamespace = pcFunction ? pcFunction->mpcNamespace : mpcUnit->GetContext()->GetNamespace();
+	return pcNamespace ? pcNamespace : mpcUnit->GetTree()->GetSymbols()->GetGlobalScope();
 }
 
 
@@ -649,8 +649,6 @@ CCPPScope* CCPPOverloads::CurrentLookupScope(void)
 bool CCPPOverloads::HasFreeOperator(int64 lliName)
 {
 	CCPPFunction*		pcFunction;
-	CCPPTemplate*		pcTemplate;
-	CCPPSyntaxName*		pcName;
 	size				i;
 
 	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction; pcFunction = pcFunction->mpcNextOfName)
@@ -662,13 +660,7 @@ bool CCPPOverloads::HasFreeOperator(int64 lliName)
 	}
 	for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
 	{
-		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
-		if (pcTemplate->mbMember || (pcTemplate->mpcPrimary != pcTemplate) || !pcTemplate->IsFunction())
-		{
-			continue;
-		}
-		pcName = pcTemplate->FunctionDeclarator() ? pcTemplate->FunctionDeclarator()->GetName() : NULL;
-		if (pcName && (mpcUnit->GetFunctionName(pcName->GetLast()) == lliName))
+		if (IsOperatorTemplate(mpcUnit->GetTemplates()->GetPtr(i), lliName))
 		{
 			return true;
 		}
@@ -679,20 +671,263 @@ bool CCPPOverloads::HasFreeOperator(int64 lliName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The namespace a using-declaration brings an operator function or a
+// literal operator from, and its name in *plliName: an operator has no
+// symbol for the scope to have an alias of.  False if it is of anything
+// else.  [namespace.udecl] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloads::GetOperatorUsing(CCPPSyntaxUsingDeclaration* pcUsing, SCPPOperatorUsing* psUsing)
+{
+	CCPPSyntaxNameComponent*	pcLast;
+
+	pcLast = pcUsing->mpcName ? pcUsing->mpcName->GetLast() : NULL;
+	if (!pcLast || ((pcLast->meKind != CPPNC_Operator) && (pcLast->meKind != CPPNC_Literal)) || !pcUsing->mpcName->mpcLookup || (pcUsing->mpcName->mpcLookup->meKind != CPPSC_Namespace))
+	{
+		return false;
+	}
+	psUsing->pcScope = NULL;
+	psUsing->pcFrom = pcUsing->mpcName->mpcLookup->GetNamespace();
+	psUsing->lliName = mpcUnit->GetFunctionName(pcLast);
+	return psUsing->lliName != -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A using-declaration in the namespace being declared: an operator's is
+// kept for the expressions in that namespace (FindFreeOperator).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPOverloads::AddOperatorUsing(CCPPSyntaxUsingDeclaration* pcUsing)
+{
+	SCPPOperatorUsing	sUsing;
+	CCPPScope*			pcScope;
+
+	if (GetOperatorUsing(pcUsing, &sUsing))
+	{
+		pcScope = mpcUnit->GetContext()->GetNamespace();
+		sUsing.pcScope = pcScope ? pcScope->GetNamespace() : NULL;
+		masOperatorUsings.Add(&sUsing);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the declarator, of a function that is no class's, is in a class:
+// a friend's, which only its operands' namespaces find.
+// [namespace.memdef] 3
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloads::IsDeclaredInClass(CCPPSyntaxDeclarator* pcDeclarator)
+{
+	CCPPSyntax*	pcParent;
+
+	for (pcParent = pcDeclarator; pcParent; pcParent = pcParent->mpcParent)
+	{
+		if (pcParent->GetKind() == CPPS_ClassSpecifier)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcNamespace (NULL for the global one) has an operator lliName that
+// a lookup from pcNode finds, so that those of the namespaces around it are
+// hidden: a function or a function template declared before pcNode, or a
+// using-declaration of one.  [basic.lookup.unqual] 1, 2
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloads::HidesOperator(int64 lliName, CCPPScope* pcNamespace, CCPPSyntax* pcNode)
+{
+	CCPPFunction*		pcFunction;
+	CCPPTemplate*		pcTemplate;
+	size				i;
+	int					iBefore;
+
+	iBefore = (pcNode && (pcNode->mpcTree == mpcUnit->GetTree())) ? pcNode->miFirstToken : -1;
+	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction; pcFunction = pcFunction->mpcNextOfName)
+	{
+		if (!pcFunction->mpcClass && !pcFunction->mpcTemplate && (pcFunction->mpcNamespace == pcNamespace) && ((iBefore == -1) || (DeclarationToken(pcFunction) < iBefore)) && !IsDeclaredInClass(pcFunction->mpcDeclarator))
+		{
+			return true;
+		}
+	}
+	for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
+	{
+		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
+		if (IsOperatorTemplate(pcTemplate, lliName) && (pcTemplate->mpcNamespace == pcNamespace) && !IsDeclaredInClass(pcTemplate->FunctionDeclarator()))
+		{
+			return true;
+		}
+	}
+	for (i = 0; i < masOperatorUsings.NumElements(); i++)
+	{
+		if ((masOperatorUsings.Get(i)->lliName == lliName) && (masOperatorUsings.Get(i)->pcScope == pcNamespace))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the template is one of functions of the operator name lliName that
+// are no class's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloads::IsOperatorTemplate(CCPPTemplate* pcTemplate, int64 lliName)
+{
+	CCPPSyntaxName*	pcName;
+
+	if (pcTemplate->mbMember || (pcTemplate->mpcPrimary != pcTemplate) || !pcTemplate->IsFunction())
+	{
+		return false;
+	}
+	pcName = pcTemplate->FunctionDeclarator() ? pcTemplate->FunctionDeclarator()->GetName() : NULL;
+	return pcName && (mpcUnit->GetFunctionName(pcName->GetLast()) == lliName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The namespace (NULL for the global one), and those its using-declarations
+// of the operator lliName name.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPOverloads::AddOperatorNamespace(int64 lliName, CCPPScope* pcNamespace, CCPPOverloadScopes* pcNamespaces)
+{
+	size	i;
+
+	if (pcNamespaces->Has(pcNamespace))
+	{
+		return;
+	}
+	pcNamespaces->Add(pcNamespace);
+	for (i = 0; i < masOperatorUsings.NumElements(); i++)
+	{
+		if ((masOperatorUsings.Get(i)->lliName == lliName) && (masOperatorUsings.Get(i)->pcScope == pcNamespace))
+		{
+			AddOperatorNamespace(lliName, masOperatorUsings.Get(i)->pcFrom, pcNamespaces);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Unqualified lookup of an operator in the blocks around pcNode: whether one
+// has a using-declaration of it before pcNode, whose namespace is added, and
+// the operators further out are hidden.  What the using-directives met on
+// the way nominate is added to papcNominated.  [namespace.udecl] 1,
+// [namespace.udir] 2
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloads::AddBlockOperators(int64 lliName, CCPPSyntax* pcNode, CArrayScopes* papcNominated, CCPPOverloadScopes* pcNamespaces)
+{
+	CCPPSyntaxCompoundStatement*	pcBlock;
+	CCPPSyntaxDeclaration*			pcDeclaration;
+	CCPPSyntax*						pcParent;
+	CCPPSymbol*						pcSymbol;
+	SCPPOperatorUsing				sUsing;
+	size							i;
+	bool							bFound;
+
+	bFound = false;
+	for (pcParent = pcNode ? pcNode->mpcParent : NULL; pcParent && !bFound; pcNode = pcParent, pcParent = pcParent->mpcParent)
+	{
+		if (pcParent->GetKind() != CPPS_CompoundStatement)
+		{
+			continue;
+		}
+		pcBlock = (CCPPSyntaxCompoundStatement*)pcParent;
+		for (i = 0; (i < pcBlock->macpStatements.NumElements()) && (pcBlock->macpStatements.GetPtr(i) != pcNode); i++)
+		{
+			pcDeclaration = (pcBlock->macpStatements.GetPtr(i)->GetKind() == CPPS_DeclarationStatement) ? ((CCPPSyntaxDeclarationStatement*)pcBlock->macpStatements.GetPtr(i))->mpcDeclaration : NULL;
+			if (pcDeclaration && (pcDeclaration->GetKind() == CPPS_UsingDirective))
+			{
+				pcSymbol = ((CCPPSyntaxUsingDirective*)pcDeclaration)->mpcName->mpcSymbol;
+				if (pcSymbol && pcSymbol->mpcMembers)
+				{
+					pcSymbol->mpcMembers->AddNamespace(papcNominated);
+				}
+			}
+			else if (pcDeclaration && (pcDeclaration->GetKind() == CPPS_UsingDeclaration) && GetOperatorUsing((CCPPSyntaxUsingDeclaration*)pcDeclaration, &sUsing) && (sUsing.lliName == lliName))
+			{
+				AddOperatorNamespace(lliName, sUsing.pcFrom, pcNamespaces);
+				bFound = true;
+			}
+		}
+	}
+	return bFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Unqualified lookup of an operator from pcNode: outwards through its blocks
+// and the namespaces around it, to the first that has it, which hides the
+// others (CCPPScope::GatherUnqualified, for a name with no symbol).  What a
+// using-directive nominates counts as in the nearest namespace enclosing
+// both.  [over.match.oper] 3, [basic.lookup.unqual] 1, [namespace.udir] 2
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPOverloads::AddOperatorNamespaces(int64 lliName, CCPPSyntax* pcNode, CCPPOverloadScopes* pcNamespaces)
+{
+	CArrayScopes	apcNominated;
+	CCPPScope*		pcScope;
+	CCPPScope*		pcNominated;
+	size			i;
+	bool			bFound;
+
+	apcNominated.Init();
+	bFound = AddBlockOperators(lliName, pcNode, &apcNominated, pcNamespaces);
+	for (pcScope = CurrentLookupScope(); pcScope && !bFound; pcScope = pcScope->mpcParent)
+	{
+		pcScope->AddNominated(&apcNominated);
+		if (pcScope->meKind != CPPSC_Namespace)
+		{
+			continue;
+		}
+		AddOperatorNamespace(lliName, pcScope->GetNamespace(), pcNamespaces);
+		bFound = HidesOperator(lliName, pcScope->GetNamespace(), pcNode);
+		for (i = 0; i < apcNominated.NumElements(); i++)
+		{
+			pcNominated = apcNominated.GetPtr(i);
+			if (pcScope->Encloses(pcNominated))
+			{
+				AddOperatorNamespace(lliName, pcNominated->GetNamespace(), pcNamespaces);
+				bFound |= HidesOperator(lliName, pcNominated->GetNamespace(), pcNode);
+			}
+		}
+	}
+	apcNominated.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The operator function (not a member) for the arguments: a declared one, or an
 // instance of a function template of that name (only an instance, for
-// papcExplicit's template arguments).  Those of the namespaces around
-// the function being written (without the hiding names have) and those the
-// arguments are associated with.  NULL, quietly, if none matches.
+// papcExplicit's template arguments).  Those a lookup from pcNode finds
+// (AddOperatorNamespaces), and those of the namespaces the arguments are
+// associated with.  NULL, quietly, if none matches.  [over.match.oper] 3,
+// [lex.ext] 2
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPFunction* CCPPOverloads::FindFreeOperator(int64 lliName, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode)
 {
 	CCPPFunction*					pcFunction;
 	CCPPTemplate*					pcTemplate;
-	CCPPSyntaxName*					pcName;
-	CCPPScope*						pcLookup;
 	CCPPOverloadScopes				apcNamespaces;
+	CCPPOverloadScopes				apcAssociated;
 	size							i;
 	bool							bDeclared;
 
@@ -709,17 +944,15 @@ CCPPFunction* CCPPOverloads::FindFreeOperator(int64 lliName, CArraySyntax* papcE
 	pcFunction = NULL;
 	mpcDiagnostics->BeginSilent();
 	apcNamespaces.Init();
-	pcLookup = CurrentLookupScope();
-	if (pcLookup)
+	apcAssociated.Init();
+	AddOperatorNamespaces(lliName, pcNode, &apcNamespaces);
+	AddArgumentNamespaces(papcArguments, &apcAssociated);
+	NormaliseNamespaces(&apcAssociated);
+	for (i = 0; i < apcAssociated.NumElements(); i++)
 	{
-		pcLookup->GatherEnclosingNamespaces(&apcNamespaces);
+		AddOperatorNamespace(lliName, apcAssociated.GetPtr(i), &apcNamespaces);
 	}
-	AddArgumentNamespaces(papcArguments, &apcNamespaces);
-	NormaliseNamespaces(&apcNamespaces);
-	if (!apcNamespaces.Has(NULL))
-	{
-		apcNamespaces.Add(NULL);
-	}
+	apcAssociated.Kill();
 	if (bDeclared && !papcExplicit)
 	{
 		pcFunction = FindFunction(NULL, lliName, CPPFK_Function, papcArguments, false, pcNode, CPPCO_None, &apcNamespaces);
@@ -727,12 +960,7 @@ CCPPFunction* CCPPOverloads::FindFreeOperator(int64 lliName, CArraySyntax* papcE
 	for (i = 0; !pcFunction && (i < mpcUnit->GetTemplates()->NumElements()); i++)
 	{
 		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
-		if (pcTemplate->mbMember || (pcTemplate->mpcPrimary != pcTemplate) || !pcTemplate->IsFunction())
-		{
-			continue;
-		}
-		pcName = pcTemplate->FunctionDeclarator() ? pcTemplate->FunctionDeclarator()->GetName() : NULL;
-		if (pcName && (pcName->macpComponents.NumElements() == 1) && (mpcUnit->GetFunctionName(pcName->GetLast()) == lliName) && (apcNamespaces.Has(pcTemplate->mpcNamespace)))
+		if (IsOperatorTemplate(pcTemplate, lliName) && (pcTemplate->FunctionDeclarator()->GetName()->macpComponents.NumElements() == 1) && apcNamespaces.Has(pcTemplate->mpcNamespace))
 		{
 			//An instance made only from explicit arguments (template<char... C> operator "" _k) may not take the arguments.
 			pcFunction = mpcUnit->GetInstantiator()->InstantiateFunction(pcTemplate, papcExplicit, papcArguments, pcNode);

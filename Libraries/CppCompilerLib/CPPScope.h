@@ -138,12 +138,12 @@ public:
 	bool			IsDependentBase(size uiBase) const;
 	bool			Encloses(CCPPScope* pcScope);
 	void			GatherOverloadScopes(int64 lliName, bool bQualified, CCPPOverloadScopes* pcNamespaces);
-	void			GatherEnclosingNamespaces(CCPPOverloadScopes* pcNamespaces);
+	void			AddNominated(CArrayScopes* papcNominated);
+	void			AddNamespace(CArrayScopes* papcNominated);
 
 protected:
 	CCPPSymbol*		FindMember(int64 lliName, int iDepth, ECPPLookup eLookup);
 	bool			AddOverloadScope(int64 lliName, CCPPOverloadScopes* pcNamespaces);
-	void			AddNominated(CArrayScopes* papcNominated);
 	bool			GatherUnqualified(int64 lliName, CArrayScopes* papcNominated, CCPPOverloadScopes* pcNamespaces);
 	bool			GatherQualified(int64 lliName, CCPPOverloadScopes* pcNamespaces, int iDepth);
 };

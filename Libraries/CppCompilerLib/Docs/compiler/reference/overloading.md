@@ -266,7 +266,10 @@ surrogate wins only where it takes some argument better and none worse
 ### Operators in expressions
 
 <!-- tests OverOperatorCandidates OverOperatorAmbiguousRefused
-OverOperatorMemberLeftOperandRefused -->
+OverOperatorMemberLeftOperandRefused OverOperatorUsingInBlock OverOperatorUsingInNamespace
+OverOperatorUsingOtherBlockRefused OverOperatorUsingBeforeRefused
+OverOperatorUsingOtherNamespaceRefused OverOperatorHiddenByNamespaceRefused
+OverOperatorHiddenByUsing OverOperatorNotHidden OverOperatorUsingDirectiveGlobalInitialiser -->
 
 An operator none of whose operands is a class or an enumeration is the built-in operator
 ([over.match.oper] p1).  Otherwise it may be an operator function's call: `@a` is `a.operator@()` or
@@ -297,7 +300,26 @@ A member and a non-member that take the operands as well as each other are ambig
 operand: `1 + s` with only `S::operator+(int)` is refused
 `#!case OverOperatorMemberLeftOperandRefused`.
 
-The compiler differs from this in five ways ([`CCPPBinder::BindOperator`]):
+The non-member candidates are looked up from the expression outwards, through its blocks and then
+the namespaces around it, to the first that has the operator
+([`CCPPOverloads::AddOperatorNamespaces`]):
+
+- A using-declaration in a block, `using M::operator+;`, brings `M`'s in from there to the end of
+  the block, and a using-directive does `#!case OverOperatorUsingInBlock`: not before it
+  (`#!case OverOperatorUsingBeforeRefused`) nor after its block
+  (`#!case OverOperatorUsingOtherBlockRefused`).
+- A namespace's using-declaration brings them in for the namespace, and for what has a
+  using-directive of it `#!case OverOperatorUsingInNamespace`, and for no other
+  `#!case OverOperatorUsingOtherNamespaceRefused`.  At namespace scope a using-directive holds for
+  the initialisers there too `#!case OverOperatorUsingDirectiveGlobalInitialiser`.
+- What is found hides the ones further out: `Z`'s `operator+(T, T)` hides the global
+  `operator+(S, int)` in `Z` `#!case OverOperatorHiddenByNamespaceRefused`, and a using-declaration
+  in a block hides an operator function that would be as good `#!case OverOperatorHiddenByUsing`.
+- A class's operator functions hide none, nor does a friend that is declared only in its class, or
+  one declared after the expression; and the operands' namespaces are looked in whatever is found
+  `#!case OverOperatorNotHidden`.
+
+The compiler differs from this in four ways ([`CCPPBinder::BindOperator`]):
 
 - It looks at the built-in operators only when no operator function takes the operands, so an
   operator function is chosen, with a warning, where C++14 finds it ambiguous with a built-in
@@ -306,9 +328,6 @@ The compiler differs from this in five ways ([`CCPPBinder::BindOperator`]):
   ([Operators](operators.md#operands-of-class-type)).
 - Unary `&` calls only a member `operator&`; an `operator&(const S&)` that isn't a member is never
   called, and `&s` is the built-in address (tried: `S* p = &s;` is accepted, `int r = &s;` refused).
-- An operator function that is no class's member is found in the namespaces around the expression
-  (and those a using-directive at namespace scope names) and in the operands' namespaces, but not
-  through a using-declaration: with `using O::operator+;`, `s + 2` is refused (tried).
 - Operator function templates aren't compared: an operator function that isn't a template and
   takes the operands is chosen before any template's instance, and of the templates the first
   declared whose instance takes the operands.  With `operator+(S, long)` and
@@ -969,7 +988,7 @@ the operands ([Operators in expressions](#operators-in-expressions)).
 
 <!-- tests OverLiteralOperators OverLiteralBadParametersRefused
 LexUserDefinedLiteralBadParametersRefused LiteralOperators LiteralOperatorRaw LiteralOperatorForms
-LiteralOperatorMissing OverLiteralConstexpr -->
+LiteralOperatorMissing OverLiteralConstexpr OverLiteralUsing OverLiteralUsingOtherBlockRefused -->
 
 A function named `operator"" X` (or `operator""X`) is a *literal operator*, and a function template
 so named a *literal operator template*; `X` is its *literal suffix identifier* ([over.literal] p1,
@@ -1007,16 +1026,14 @@ Otherwise a literal operator is an ordinary function, looked up and overloaded a
 be `inline` or `constexpr`, so `4_k` of a `constexpr` one is a constant expression, an array's
 bound and a `static_assert`'s condition; and several of one suffix overload, `1.5_k` and `0x10_k`
 calling the `long double` one and the `unsigned long long` one `#!case OverLiteralConstexpr`.  A
-literal operator found through a `using namespace` at namespace scope is used, and one in a
-namespace by a literal in that namespace (tried).
+literal operator in a namespace is found by a literal in that namespace, and where a
+using-directive or a using-declaration of it is in reach `#!case OverLiteralUsing`, not after the
+block that has one `#!case OverLiteralUsingOtherBlockRefused`.
 
 The compiler differs here:
 
 - It refuses a literal operator named as an expression, `operator"" _k(4)` or its address, which
   C++14 takes (p7, [Expressions](expressions.md#names)).
-- It doesn't find a literal operator brought in by a using-declaration, `using N::operator"" _k;`,
-  or by a `using namespace` in a block: `3_k` is then refused, *"No literal operator takes the
-  literal"* (tried).
 - It accepts these, which C++14 refuses: a default argument on a literal operator's parameter
   (p3); a literal operator that is a class's member (p2); one declared `extern "C"` (p6); a literal
   operator template with parameters, `template<char...> int operator"" _j(const char*)`, or whose
@@ -1073,9 +1090,6 @@ It refuses these, which C++14 takes:
 - An rvalue reference to a function bound to a function lvalue: `void (&&r)() = g;`, and `f(g)`
   of an `f(void (&&)())` ([Ranking within a rank](#ranking-within-a-rank)).
 - `(&f)(args)` of an overloaded `f` ([Calls of named functions](#calls-of-named-functions)).
-- An operator function found only through a using-declaration, and a literal operator found through
-  a using-declaration or a `using namespace` in a block ([Operators in
-  expressions](#operators-in-expressions), [User-defined literals](#user-defined-literals)).
 - A literal operator named as an expression ([User-defined literals](#user-defined-literals)).
 - A direct initialisation of a type that isn't a class by an `explicit` conversion function
   ([Initialisation by conversion function](#initialisation-by-conversion-function)).

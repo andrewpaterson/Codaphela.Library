@@ -837,6 +837,9 @@ bool CCPPUnit::Declarations(CArraySyntax* papcDeclarations)
 		case CPPS_StaticAssert:
 			bResult &= StaticAssert((CCPPSyntaxStaticAssert*)pcDeclaration);
 			break;
+		case CPPS_UsingDeclaration:
+			mcBinder.AddOperatorUsing((CCPPSyntaxUsingDeclaration*)pcDeclaration);
+			break;
 		case CPPS_EmptyDeclaration:
 		case CPPS_LazyDeclaration:		//A header declaration the unit never used, so never parsed.
 			break;

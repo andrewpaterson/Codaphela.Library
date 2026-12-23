@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B32, B34-B49, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B33 and B50 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B50 and B33 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B32, B34-B50, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B33 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B33 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1447,8 +1447,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       ClassTemplateNestedDefinedTwiceRefused, ClassPartialSpecialisationNestedUndeclaredRefused,
       ClassSpecialisationNestedDefinedTwiceRefused, ClassNestedDefinedOutsideTemplates (Clause09),
       DclNamespaceClassUndeclaredRefused (Clause07b).
-  50. Not built (added 2026-12-23, the user's standing rule; found building B48, and older than it): valid code
-      refused.  An operator function, or a literal operator, that a using-directive or a using-declaration in a block
+  50. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's
+      standing rule; found building B48, and older than it): valid code refused.  An operator function, or a literal operator, that a using-directive or a using-declaration in a block
       brings in isn't found ([over.match.oper] p3, [lex.ext] p2, [namespace.udir] p2).  g++ 13 gives 9 for both
       (tried):
           namespace N { struct S { int v; }; int operator"" _i(unsigned long long u) { return (int)u; } }
@@ -1461,6 +1461,15 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: both, by a directive and by a declaration, and in a block that has none refused.
         c. overloading.md's two items taken out; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over
            the solutions.
+      Built: CCPPOverloads::AddOperatorNamespaces, the unqualified lookup of an operator: its blocks
+      (AddBlockOperators), then the namespaces around it (HidesOperator), a namespace's using-declarations of
+      operators being kept by CCPPOverloads::AddOperatorUsing.  Building it: every operator of the namespaces around an
+      expression was a candidate, though an inner one hides the others (so invalid code was taken, and using
+      M::operator+ in a block would have been ambiguous with a global one), and a using-directive at global scope wasn't
+      followed for an initialiser there.  Cases: OverOperatorUsingInBlock, OverOperatorUsingInNamespace,
+      OverOperatorUsingOtherBlockRefused, OverOperatorUsingBeforeRefused, OverOperatorUsingOtherNamespaceRefused,
+      OverOperatorHiddenByNamespaceRefused, OverOperatorHiddenByUsing, OverOperatorNotHidden,
+      OverOperatorUsingDirectiveGlobalInitialiser, OverLiteralUsing, OverLiteralUsingOtherBlockRefused (Clause13).
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln
       Release|MSVC-x64 from git archive copies of CommonLibraries and HCP65 side by side, no errors and no warnings
