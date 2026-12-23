@@ -15,8 +15,9 @@ What it gets wrong, each said again at its member:
   bytes, so a code point whose value has a zero byte in it is spoiled: written from UTF-8 to UTF-8, U+4E00 comes out
   as a zero byte, a zero width joiner and "N".  Writing UTF-8, that is every character of three bytes or more in
   the text read; writing UTF-16, only joined characters.
-- A joined character longer than the buffer, 19 bytes, is refused as invalid: an emoji of a family of four is 25
-  bytes of UTF-8.
+- A joined character of more than 19 bytes of UTF-8 is refused as invalid: an emoji of a family of four is 25.  Its
+  values would fit the writer's buffer of 19 bytes, but [`CUTF8::GetCodePointMulti`] compares the buffer with the
+  character's length in the text.
 - UTF-16 with the high byte first isn't written: WriteCharacters returns 0 for [`UE_UTF16BE`].
 - Writing UTF-16, U+FFFD and U+FFFF are refused as invalid, and a code point above U+1FFFF gets another's
   surrogates ([`CUnicode::GetUTF16ElementUint32`]).
@@ -37,7 +38,7 @@ The array written to, which is the caller's: of bytes or of 16 bit units, as the
 ### [`CUnicodeWriter::Init`]
 
 Initialises the writer with the reader to read from, the encoding to write and the array to append to.  It keeps
-the three pointers and copies nothing.
+the pointers to the two and copies nothing.
 
 ### [`CUnicodeWriter::Kill`]
 

@@ -609,6 +609,10 @@ In the encodings:
   UTF-16.  U+4E00 from UTF-8 to UTF-8 came out as the bytes `00 E2 80 8D 4E`, and U+1F600, the first emoji face,
   from UTF-16 to UTF-8 as `00 E2 80 8D C7 B6`.  One code point in 256 has a zero for its low byte.  The Windows
   clipboard's paste is such a conversion.
+- **The writer stops at a long joined character.**  Its buffer is 19 bytes, and [`CUTF8::GetCodePointMulti`] compares
+  that with the character's length in the text, not with the bytes it puts in the buffer.  An emoji of a family of
+  three is 18 bytes of UTF-8 and is written; one of a family of four is 25, and [`CUnicodeWriter::WriteCharacters`]
+  returned 0 with nothing of it or after it written.
 - **A UTF-8 character of two bytes isn't checked.**  Its second byte needn't be a continuation byte (`C3 28` read
   as U+00E8, swallowing the bracket), and a form longer than need be is taken: `C0 80` read as U+0000 and `C1 81`
   as `A`.  Text checked for a character before it is decoded can hide the character that way.
