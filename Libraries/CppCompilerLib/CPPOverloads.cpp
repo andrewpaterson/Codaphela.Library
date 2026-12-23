@@ -897,7 +897,7 @@ CCPPFunction* CCPPOverloads::FindFunction(CCPPClass* pcClass, int64 lliName, ECP
 		cResolved = 1;
 		mcResolved.Put(lliResolved, &cResolved);
 	}
-	if (pcClass && !mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode))
+	if (pcClass && !mpcUnit->GetClasses()->MembersKnown(pcClass, pcNode))
 	{
 		return NULL;
 	}

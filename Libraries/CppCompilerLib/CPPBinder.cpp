@@ -638,7 +638,7 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 			return;
 		}
 		pcClass = psType->pcClass;
-		if (!mpcUnit->GetClasses()->CompleteClass(pcClass, pcCallee))
+		if (!mpcUnit->GetClasses()->MembersKnown(pcClass, pcCallee))
 		{
 			return;
 		}
@@ -733,11 +733,11 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 	pcComponent = pcName->GetLast();
 	papcExplicit = pcComponent->mbTemplateArguments ? &pcComponent->macpTemplateArguments : NULL;
 	eObject = CalledObject(pcObject, bArrow);
-	if (mpcUnit->GetClasses()->CompleteClass(pcLookup, pcCall) && !HasOneMeaning(pcLookup, lliName, pcCallee))
+	if (mpcUnit->GetClasses()->MembersKnown(pcLookup, pcCall) && !HasOneMeaning(pcLookup, lliName, pcCallee))
 	{
 		return;
 	}
-	pcTemplate = mpcUnit->GetClasses()->CompleteClass(pcLookup, pcCall) ? mcOverloads.ChooseMemberTemplate(pcLookup, lliName, pcCall, pcBound->mpapcArguments, papcExplicit, eObject) : NULL;
+	pcTemplate = mpcUnit->GetClasses()->MembersKnown(pcLookup, pcCall) ? mcOverloads.ChooseMemberTemplate(pcLookup, lliName, pcCall, pcBound->mpapcArguments, papcExplicit, eObject) : NULL;
 	pcFunction = NULL;
 	if (pcComponent->meKind == CPPNC_Conversion)
 	{
@@ -2223,7 +2223,7 @@ bool CCPPBinder::BindMember(CCPPClass* pcClass, CCPPSyntaxName* pcName, CCPPSynt
 	pcBound->miOffset = 0;
 	pcBound->mpcQualifier = NULL;
 	pcBound->mpcVirtualBase = NULL;
-	if (!pcClass || !(pcClass->IsLayingOut() || mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode)))
+	if (!pcClass || !mpcUnit->GetClasses()->MembersKnown(pcClass, pcNode))
 	{
 		return false;
 	}

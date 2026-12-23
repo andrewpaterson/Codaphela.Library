@@ -312,6 +312,19 @@ bool CCPPClasses::CompleteClass(CCPPClass* pcClass, CCPPSyntax* pcNode)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// CompleteClass for a class one of whose members is named: while it is
+// being laid out, in a member's declaration (decltype(F(1)) f;), it has the
+// members declared so far.  [basic.scope.class] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClasses::MembersKnown(CCPPClass* pcClass, CCPPSyntax* pcNode)
+{
+	return pcClass->IsLayingOut() || CompleteClass(pcClass, pcNode);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // CompleteClass for the class of an object that is being made (a variable,
 // a temporary, what new makes): it can't be abstract.  A base of an object
 // can, so this is not asked for a base.  [class.abstract]

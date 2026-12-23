@@ -735,7 +735,7 @@ bool CCPPNames::HasMember(CCPPClass* pcClass, int64 lliName)
 	CCPPFunction*	pcFunction;
 	size			i;
 
-	if (!mpcUnit->GetClasses()->CompleteClass(pcClass, NULL))
+	if (!mpcUnit->GetClasses()->MembersKnown(pcClass, NULL))
 	{
 		return false;
 	}

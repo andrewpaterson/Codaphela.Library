@@ -419,7 +419,9 @@ after `const` ([dcl.type.simple] p1, `#!case DclGlobalQualifiedTypeName`).
 
 ## decltype
 
-<!-- tests DclDecltype Decltype DecltypeTypes DclDecltypeOfField DclDecltypeOfLaterFieldRefused -->
+<!-- tests DclDecltype Decltype DecltypeTypes DclDecltypeOfField DclDecltypeOfLaterFieldRefused
+DclDecltypeOfMemberCall DclDecltypeOfMemberCallNoObjectRefused
+DclDecltypeOfLaterMemberCallRefused DclDecltypeOfMemberCallDefaultRefused -->
 
 `decltype(e)` is a type worked out from the expression `e`, which isn't evaluated
 ([dcl.type.simple] p4):
@@ -440,6 +442,14 @@ In a class, a member's declaration may ask the type of a data member declared be
 there is no object: `int x; decltype(x) u;`, `decltype(S::x)` and `decltype(p.v)`, of the class
 itself, a base or a class it is nested in ([expr.prim.general] p13, `#!case DclDecltypeOfField`).
 A member declared later isn't found `#!case DclDecltypeOfLaterFieldRefused`.
+
+A call of the class's own function is typed there too, by the functions declared so far:
+`static char F(int); decltype(F(1)) f;`, and `decltype(p->M(1))` through a pointer to the class
+`#!case DclDecltypeOfMemberCall`.  A function that isn't static needs an object, which there is none
+of but in a trailing return type `#!case DclDecltypeOfMemberCallNoObjectRefused`; one declared
+later isn't found `#!case DclDecltypeOfLaterMemberCallRefused`; and a call can't use a default
+argument, which is read once the class is complete ([class.mem] p2,
+`#!case DclDecltypeOfMemberCallDefaultRefused`).
 
 ## auto
 

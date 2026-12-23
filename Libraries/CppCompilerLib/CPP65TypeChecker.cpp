@@ -2350,6 +2350,13 @@ SCPP65Type* CCPP65TypeChecker::Call(CCPPFunction* pcFunction, CArraySyntax* papc
 		Error(pcNode, "The member template has not been defined");
 		return NULL;
 	}
+	if (pcFunction->mpcClass && pcFunction->mpcClass->IsLayingOut() && ((papcArguments ? papcArguments->NumElements() : 0) < pcFunction->mapsParameters.NumElements()))
+	{
+		//struct S { static char F(int = 0); decltype(F()) f; };: a default argument is read once its class is complete.
+		//[class.mem] 2
+		Error(pcNode, "A default argument can't be used before the class is complete");
+		return NULL;
+	}
 	if (!Arguments(&pcFunction->mapsParameters, &pcFunction->mapcDefaults, pcFunction->mbVariadic, papcArguments, pcNode, pcFunction->mpsReturn, pcFunction->mpcBindings))
 	{
 		return NULL;

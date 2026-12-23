@@ -64,6 +64,7 @@ public:
 	CCPPSymbol*				LinkageTypedef(CCPPSyntaxClassSpecifier* pcSpecifier);
 	CCPPClass*				FindClass(int64 lliName, CCPPScope* pcLookup);
 	bool					CompleteClass(CCPPClass* pcClass, CCPPSyntax* pcNode);
+	bool					MembersKnown(CCPPClass* pcClass, CCPPSyntax* pcNode);
 	bool					CompleteObjectClass(CCPPClass* pcClass, CCPPSyntax* pcNode);
 	bool					ResolveBases(CCPPClass* pcClass, CCPPSyntax* pcNode);
 	void					CompleteMembers(CCPPClass* pcClass);
