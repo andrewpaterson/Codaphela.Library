@@ -1282,6 +1282,7 @@ ETristate CXMLParser::ParseEntity(void)
 	tResult = mcParser.GetExactCharacter('>');
 	if ((tResult == TRIERROR) || (tResult == TRIFALSE))
 	{
+		szContent.Kill();
 		szEntityName.Kill();
 		return TRIERROR;
 	}
@@ -1307,6 +1308,7 @@ ETristate CXMLParser::ParseExternalEntity(char* szName, char* szContent)
 	tResult = cParser.GetExactCaseInsensitiveCharacterSequence("file:");
 	if (tResult == TRIERROR)
 	{
+		cParser.Kill();
 		return TRIERROR;
 	}
 	if (tResult == TRIFALSE)

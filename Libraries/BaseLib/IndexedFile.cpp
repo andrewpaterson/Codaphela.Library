@@ -408,6 +408,8 @@ filePos CIndexedFile::GetUsedDataIndices(CArrayBit* pab)
 	{
 		if (!Read(i, pv))
 		{
+			cData.Kill();
+			cCompare.Kill();
 			return -1;
 		}
 

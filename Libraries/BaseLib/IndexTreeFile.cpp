@@ -3529,6 +3529,7 @@ bool CIndexTreeFile::Read(CIndexTreeChildNode* pcChildNode, CIndexTreeNodeFile* 
 	if (!bResult)
 	{
 		gcLogger.Error2(__METHOD__, " Could not read tree node in file number [", IntToString(iFile), "] name [", StringToString(pcFile->GetFilename()), "] at index [", IntToString(uiIndex), "].", NULL);
+		cTemp.Kill();
 		return false;
 	}
 
@@ -3818,6 +3819,7 @@ void CIndexTreeFile::ReadDebugNode(SIndexTreeDebugNode* psDebugNode, uint32 uiFi
 	pcFile->Read(uiIndex, pvBuffer);
 
 	psDebugNode->InitFromBuffer(pvBuffer, iDataSize, uiFile, uiIndex);
+	cTemp.Kill();
 }
 
 

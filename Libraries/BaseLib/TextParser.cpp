@@ -3072,22 +3072,21 @@ ETristate ParseFloat(double* pf, char* szText)
 			{
 				fTen = 10.0;
 				*pf = pow(fTen, (double)iExponent) * f;
-				return TRITRUE;
 			}
 			else
 			{
-				return TRIFALSE;
+				tResult = TRIFALSE;
 			}
 		}
 		else
 		{
 			*pf = f;
-			return TRITRUE;
+			tResult = TRITRUE;
 		}
 	}
 	else
 	{
-		return TRIFALSE;
+		tResult = TRIFALSE;
 	}
 	cTextParser.Kill();
 

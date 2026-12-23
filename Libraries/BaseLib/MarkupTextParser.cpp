@@ -128,6 +128,7 @@ bool CMarkupTextParser::ReadBool(CMarkupTag* pcIntTag, bool* pbBool, bool bLogEr
 		{
 			LogError(pcIntTag, "Tag body could not be parsed as a boolean.");
 		}
+		cTextParser.Kill();
 		szBool.Kill();
 		return false;
 	}
@@ -144,6 +145,7 @@ bool CMarkupTextParser::ReadBool(CMarkupTag* pcIntTag, bool* pbBool, bool bLogEr
 			{
 				LogError(pcIntTag, "Tag body could not be parsed as a boolean.");
 			}
+			cTextParser.Kill();
 			szBool.Kill();
 			return false;
 		}

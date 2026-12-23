@@ -2013,6 +2013,8 @@ bool CArrayBlockBase<SIZE>::Read(CFileReader* pcFileReader)
 	{
 		if (!pcFileReader->ReadData(mpvArray, ByteSize()))
 		{
+			//An array that can't be read holds nothing: its caller, which mustn't Init it, can't know to Kill it.
+			Kill();
 			return false;
 		}
 	}

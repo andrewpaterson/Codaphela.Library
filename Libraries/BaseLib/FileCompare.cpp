@@ -99,6 +99,7 @@ bool CFileCompare::Compare(const char* szName1, void* pvMemory, filePos iLength,
 
 	if (!bExists1 && (pvMemory == NULL))
 	{
+		cFile1.Kill();
 		return true;
 	}
 
@@ -118,6 +119,7 @@ bool CFileCompare::Compare(const char* szName1, void* pvMemory, filePos iLength,
 		psz1->Append(" does not exist");
 
 		psz2->Append("Memory is NOT NULL");
+		cFile1.Kill();
 		return false;
 	}
 

@@ -1,5 +1,7 @@
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/ArrayBlock.h"
+#include "BaseLib/FileBasic.h"
+#include "BaseLib/MemoryFile.h"
 #include "TestLib/Assert.h"
 #include "ArrayTemplateTestClasses.h"
 
@@ -208,6 +210,57 @@ void TestArrayBlockTakeFrom(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An array read from a file that ends inside its elements: Read fails and
+// the array holds no memory (it kept what it had allocated for them).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayBlockReadCutShort(void)
+{
+	CArrayBlock		cArray;
+	CArrayBlock		cRead;
+	CMemoryFile*	pcWritten;
+	CFileBasic		cWritten;
+	CFileBasic		cCut;
+	int32			i;
+
+	cArray.Init(sizeof(int32));
+	for (i = 0; i < 100; i++)
+	{
+		cArray.Add(&i);
+	}
+	pcWritten = MemoryFile();
+	cWritten.Init(pcWritten);
+	cWritten.Open(EFM_ReadWrite_Create);
+	AssertTrue(cArray.Write(&cWritten));
+	cWritten.Close();
+	cArray.Kill();
+	AssertTrue(pcWritten->GetBufferSize() > 100 * sizeof(int32));
+
+	//Whole, it reads.
+	cCut.Init(MemoryFile(pcWritten->GetBufferPointer(), pcWritten->GetBufferSize()));
+	cCut.Open(EFM_Read);
+	AssertTrue(cRead.Read(&cCut));
+	AssertTrue(cRead.NumElements() == 100);
+	AssertInt(99, *(int32*)cRead.Get(99));
+	cRead.Kill();
+	cCut.Close();
+	cCut.Kill();
+
+	//Without its last 40 bytes, it doesn't.
+	cCut.Init(MemoryFile(pcWritten->GetBufferPointer(), pcWritten->GetBufferSize() - 40));
+	cCut.Open(EFM_Read);
+	AssertFalse(cRead.Read(&cCut));
+	AssertNull(cRead.GetData());
+	AssertTrue(cRead.NumElements() == 0);
+	cCut.Close();
+	cCut.Kill();
+
+	cWritten.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestArrayBlock(void)
@@ -216,6 +269,7 @@ void TestArrayBlock(void)
 	MemoryInit();
 
 	TestArrayBlockRemoveBatch();
+	TestArrayBlockReadCutShort();
 	TestArrayBlockFindInSorted<CArrayBlock, size>();
 	TestArrayBlockFindInSorted<CArrayLargeBlock, lsize>();
 	TestArrayBlockTakeFrom<CArrayBlock>();

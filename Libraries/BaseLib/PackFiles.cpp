@@ -859,8 +859,12 @@ bool CPackFiles::RecurseWriteUnwrittenNames(CFileNodePackFileNode* pcNode, CChar
 		if (!pcNode->File()->IsNameWritten())
 		{
 			szPath.Init(pszPath->Text(1));
-			ReturnOnFalse(szPath.WriteString(&mcFile));
+			bResult = szPath.WriteString(&mcFile);
 			szPath.Kill();
+			if (!bResult)
+			{
+				return false;
+			}
 			return pcNode->File()->Save(&mcFile);
 		}
 		return true;

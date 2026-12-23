@@ -21,8 +21,13 @@ bool CIndexTreeWriter::Write(CIndexTreeMemory* pcIndexTreeMemory, char* szDirect
 	CIndexTreeHelper		cHelper;
 
 	cHelper.Init(szDirectory, NULL, NULL, false);
-	ReturnOnFalse(cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory()));
-	ReturnOnFalse(cController.Begin());
+	if (!cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory()) || !cController.Begin())
+	{
+		//Nothing is begun: the controller, initialised even when its Init fails, and the helper are all there is.
+		cController.Kill();
+		cHelper.Kill(false);
+		return false;
+	}
 
 	ReturnOnFalse(cIndexTreeFile.Init(&cController, NULL, IWT_Yes, pcIndexTreeMemory->ReverseKeys()));
 
