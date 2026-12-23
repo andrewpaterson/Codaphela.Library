@@ -3,9 +3,11 @@
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "BaseLib/TypeNames.h"
 #include "BaseLib/MemoryFile.h"
+#include "BaseLib/Logger.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/ObjectConverterText.h"
 #include "StandardLib/ObjectConverterNative.h"
+#include "StandardLib/ObjectFileGeneral.h"
 #include "StandardLib/String.h"
 #include "StandardLib/ChunkFileObjectWriter.h"
 #include "StandardLib/MultiFileObjectWriter.h"
@@ -535,6 +537,104 @@ void TestObjectConverterDragonSimple(void)
 }
 
 
+//A file that must be freed, that counts its kills and says whether it was still open at the last.  Its opening can fail.
+class CTestConverterFile : public CMemoryFile
+{
+public:
+	static int	giKilled;
+	static bool	gbOpenAtKill;
+
+	bool		mbFailOpen;
+
+	bool Open(EFileMode eFileMode) override
+	{
+		return !mbFailOpen && CMemoryFile::Open(eFileMode);
+	}
+
+	void Kill(void) override
+	{
+		giKilled++;
+		gbOpenAtKill = IsOpen();
+		CMemoryFile::Kill();
+	}
+};
+
+
+int		CTestConverterFile::giKilled = 0;
+bool	CTestConverterFile::gbOpenAtKill = false;
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CAbstractFile* MakeTestConverterFile(void* pvData, lsize uiSize, bool bFailOpen)
+{
+	CTestConverterFile*	pcFile;
+
+	pcFile = NewMalloc<CTestConverterFile>();
+	pcFile->Init(pvData, uiSize);
+	pcFile->mbBasicFileMustFree = true;
+	pcFile->mbFailOpen = bFailOpen;
+	CTestConverterFile::giKilled = 0;
+	CTestConverterFile::gbOpenAtKill = false;
+	return pcFile;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// CreateSource takes the file: when it makes no source of it, it closes
+// and frees it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectConverterCreateSourceFails(void)
+{
+	SLogConfig	sLogConfig;
+
+	ObjectsInit();
+	{
+		CObjectConverterNative	cNative;
+		CObjectConverterText	cText;
+		char					szWrong[] = "Not an object file";
+		int32					aiDamaged[16];
+
+		cNative.Init(&gcObjects);
+		cText.Init(&gcObjects);
+		sLogConfig = gcLogger.SetSilent();
+
+		AssertNull(cNative.CreateSource(NULL, "Double"));
+		AssertNull(cNative.CreateSource(DiskFile("Output" _FS_ "ObjectConverter" _FS_ "Missing.DRG"), "Double"));
+
+		AssertNull(cNative.CreateSource(MakeTestConverterFile(szWrong, sizeof(szWrong), true), "Double"));
+		AssertInt(1, CTestConverterFile::giKilled);
+
+		AssertNull(cNative.CreateSource(MakeTestConverterFile(szWrong, sizeof(szWrong), false), "Double"));
+		AssertInt(1, CTestConverterFile::giKilled);
+		AssertFalse(CTestConverterFile::gbOpenAtKill);
+
+		AssertNull(cNative.CreateSource(MakeTestConverterFile(szWrong, sizeof(szWrong), false), NULL));
+		AssertInt(1, CTestConverterFile::giKilled);
+
+		//It says it is a chunked file, and what follows isn't one.
+		memset(aiDamaged, 0x55, sizeof(aiDamaged));
+		aiDamaged[0] = CHUNKED_OBJECT_FILE;
+		AssertNull(cNative.CreateSource(MakeTestConverterFile(aiDamaged, sizeof(aiDamaged), false), "Double"));
+		AssertInt(1, CTestConverterFile::giKilled);
+		AssertFalse(CTestConverterFile::gbOpenAtKill);
+
+		AssertNull(cText.CreateSource(MakeTestConverterFile(szWrong, sizeof(szWrong), false), NULL));
+		AssertInt(1, CTestConverterFile::giKilled);
+
+		gcLogger.SetConfig(&sLogConfig);
+		cText.Kill();
+		cNative.Kill();
+	}
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -557,6 +657,7 @@ void TestObjectConverter(void)
 	TestObjectConverterDragonExistingHollows();
 	TestObjectConverterDragonRootDistance();
 	TestObjectConverterDragonSimple();
+	TestObjectConverterCreateSourceFails();
 
 	DataIOKill();
 	TypesKill();

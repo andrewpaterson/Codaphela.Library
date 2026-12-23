@@ -68,14 +68,23 @@ bool CObjectConverterText::IsFor(CAbstractFile* pcFile)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Takes the file: the source made keeps it, and if none is made (NULL is
+// returned) it is closed and, if it must be freed, freed.
 //
 //////////////////////////////////////////////////////////////////////////
 CObjectSource* CObjectConverterText::CreateSource(CAbstractFile* pcFile, const char* szFilename)
 {
 	CObjectSourceText*	pcSource;
+	CFileBasic			cFile;
 
-	if ((!pcFile) || (!szFilename))
+	if (!pcFile)
 	{
+		return NULL;
+	}
+	if (!szFilename)
+	{
+		cFile.Init(pcFile);
+		cFile.Kill();
 		return NULL;
 	}
 

@@ -41,8 +41,8 @@ bool CObjectSourceChunked::Init(CObjectConverter* pcConverter, CAbstractFile* pc
 	mbOpened = false;
 
 	//On false the caller Kills this, which closes what was opened.
-	ReturnOnFalse(mcChunkFile.ReadOpen());
 	mbOpened = true;
+	ReturnOnFalse(mcChunkFile.ReadOpen());
 	ReturnOnFalse(ReadNames());
 	return mcChunkFile.StackDepth() == 1;
 }

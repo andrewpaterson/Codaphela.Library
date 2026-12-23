@@ -100,6 +100,8 @@ int32 CObjectConverterNative::ReadFileType(CFileBasic* pcFile)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Takes the file: the source made keeps it, and if none is made (NULL is
+// returned) it is closed and, if it must be freed, freed.
 //
 //////////////////////////////////////////////////////////////////////////
 CObjectSource* CObjectConverterNative::CreateSource(CAbstractFile* pcFile, const char* szFilename)
@@ -109,15 +111,16 @@ CObjectSource* CObjectConverterNative::CreateSource(CAbstractFile* pcFile, const
 	CFileBasic				cFile;
 	int32					iFileType;
 
-	if ((pcFile == NULL) || (szFilename == NULL))
+	if (pcFile == NULL)
 	{
 		return NULL;
 	}
 
-	//The file type decides the source.  cFile is closed but not killed: killing it can free pcFile, which the source keeps.
+	//The file type decides the source.  cFile isn't killed when there is a source: that can free pcFile, which the source keeps.
 	cFile.Init(pcFile);
-	if (!cFile.Open(EFM_Read))
+	if ((szFilename == NULL) || !cFile.Open(EFM_Read))
 	{
+		cFile.Kill();
 		return NULL;
 	}
 	iFileType = ReadFileType(&cFile);
@@ -141,6 +144,7 @@ CObjectSource* CObjectConverterNative::CreateSource(CAbstractFile* pcFile, const
 	}
 	else
 	{
+		cFile.Kill();
 		return NULL;
 	}
 }
