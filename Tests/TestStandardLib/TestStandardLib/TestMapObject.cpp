@@ -2178,7 +2178,7 @@ void TestMapObjectLoadCutShort(void)
 			TestCollectionLoadCutShort<CMapObject>(pMap, pMember, bPoint, true);
 			TestCollectionLoadCutShort<CArrayObject>(pArray, pMember, bPoint, true);
 			TestCollectionLoadCutShort<CSetObject>(pSet, pMember, bPoint, true);
-			//An index cut short in its settings loads as an empty one (BaseLibFaultsPlan.txt F12).
+			//CIndexTreeMemory::Read takes an index cut short in its settings as an empty one.
 			TestCollectionLoadCutShort<CIndexObject>(pIndex, pMember, bPoint, false);
 		}
 	}
