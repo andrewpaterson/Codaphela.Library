@@ -185,6 +185,9 @@
     <ClCompile Include="TestLogicPort.cpp">
       <Filter>Source\Port\Logic</Filter>
     </ClCompile>
+    <ClCompile Include="TestMemoryChip.cpp">
+      <Filter>Source\Port\Logic</Filter>
+    </ClCompile>
     <ClCompile Include="TestPassive.cpp">
       <Filter>Source\Components\Passive</Filter>
     </ClCompile>
@@ -218,6 +221,9 @@
       <Filter>Source\Microprocessor\Codaphela\65C64</Filter>
     </ClInclude>
     <ClInclude Include="TestCircuitBoard.h">
+      <Filter>Source\Circuit</Filter>
+    </ClInclude>
+    <ClInclude Include="TestGroupBus.h">
       <Filter>Source\Circuit</Filter>
     </ClInclude>
   </ItemGroup>

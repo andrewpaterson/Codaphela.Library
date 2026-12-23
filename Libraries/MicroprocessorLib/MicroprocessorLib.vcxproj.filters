@@ -630,6 +630,9 @@
     <ClCompile Include="Decoder.cpp">
       <Filter>Source\Components\Generic\Decoder</Filter>
     </ClCompile>
+    <ClCompile Include="MemoryChip.cpp">
+      <Filter>Source\Components\Generic\MemoryChip</Filter>
+    </ClCompile>
     <ClCompile Include="Multiplexer.cpp">
       <Filter>Source\Components\Generic\Multiplexer</Filter>
     </ClCompile>
@@ -1366,6 +1369,9 @@
     </ClInclude>
     <ClInclude Include="Decoder.h">
       <Filter>Source\Components\Generic\Decoder</Filter>
+    </ClInclude>
+    <ClInclude Include="MemoryChip.h">
+      <Filter>Source\Components\Generic\MemoryChip</Filter>
     </ClInclude>
     <ClInclude Include="Multiplexer.h">
       <Filter>Source\Components\Generic\Multiplexer</Filter>

@@ -179,7 +179,7 @@ second VCC ([`CPins::AddSecondVcc`]) that powers the ports of its B side ([`CLog
 are.  The controls are the first's, a 74LVC4245's VCC(A).  Logicim's power was there from the moment a supply was connected and no chip was
 told it came or went: only its clock looked.
 
-What a chip remembers as its power comes (a flip-flop's bit, a counter's count, a register) is the simulation's
+What a chip remembers as its power comes (a flip-flop's bit, a counter's count, a register, an SRAM) is the simulation's
 power-up state ([`EPowerUpState`], [`CCircuitSimulation::SetPowerUpState`]): Zero, every bit low, as Logicim's (the
 default); Random, each bit from the simulation's seed ([`CCircuitSimulation::SetPowerUpSeed`]), drawn again from it
 each time the simulation starts so a run repeats; or HalfSupply, not known, the chip's outputs at VCC/2
@@ -198,8 +198,25 @@ undriven inputs and keeps the output.  There is no per-family rule that a floati
 | [`CConstant`], [`CProbe`], [`CClockOscillator`], [`COscilloscope`] | a fixed value, inputs read from outside the simulation, a clock, sampled traces |
 | [`CDTypeFlipFlop`], [`CCounter`] | Logicim's flip-flop and counter (a 74161, optionally with its synchronous load and, a 74163, its synchronous reset) |
 | [`CGateArray`], [`CBusBuffer`], [`CBusTransceiver`], [`CLatchedTransceiver`], [`CRegister`], [`CFlipFlopArray`], [`CDecoder`], [`CMultiplexer`], [`CAdder`], [`CComparator`] | generic 74 series parts, groups of bits whose pins are a [`CGroupPins`] (a 74LVC16373 is two groups of an 8 bit latch; a 74LVC273 is a register with a master reset in place of its output enable; a 74LVC543 is a latched transceiver, a latch each way between two buses) |
+| [`CMemoryChip`] | an SRAM or a flash of bytes, any size up to 24 address bits, with its datasheet's access and disable times ([Memories](#memories)) |
 | [`CResetSupervisor`] | a power-on reset supervisor, a DS1813: reset low while VCC is under its trip voltage and for its reset time after, or after a button pulls it low; its open drain reset has its own levels and pull-up ([`CResetSupervisorPins`]) |
 | [`CW65C816Chip`], [`C65C64Chip`] | the processors |
+
+### Memories
+
+A [`CMemoryChip`] is an address, active low chip, output and write enables, and eight data pins that go both ways.  It
+drives the byte at its address while the chip and output enables are low and the write enable isn't.  A family's one
+enable time can't say when: a memory's data is valid at the latest of the address access, chip enable access and output
+enable access times, each from its own pin's last change ([`SMemoryChipTimes`]).  So the chip works that out at each
+change and schedules one tick for it, less what its outputs take to drive.  A change before then moves the tick, so an
+address held for less than the access time never gives its data; until the tick the old data stays, which is longer than
+a real part holds it.  Letting go is the same with the disable times, the first of them to be up.
+
+An SRAM takes the data on its bus for as long as the chip and write enables are low, so an address that moves in the
+middle of a write is written at each address on the way.  It powers up as the simulation says ([Chips](#chips));
+random bytes all come from one 32 bit draw, so a saved simulation needs only that seed and the bytes written since.  A
+flash keeps its contents, `#!text $FF` where it was given none.  Programming and erasing aren't simulated: a write to a
+flash changes nothing and is counted ([`CMemoryChip::GetIgnoredWrites`]).  Setup, hold and pulse widths aren't checked.
 
 ### Processors as chips
 
@@ -248,6 +265,7 @@ That is the glitch filtering of the boards' RC filters.
 | [`TestMicroprocessorLib/TestPassive.cpp`] | power sources, pins, splitters, subcircuit instances and simulations |
 | [`TestMicroprocessorLib/TestStandardIntegratedCircuits.cpp`] | truth tables, gates made of NANDs, a 4 bit ripple adder over all 256 sums, latches, flip-flops and counters on LVC at 3.3V, live wiring |
 | [`TestMicroprocessorLib/TestGroupIntegratedCircuits.cpp`] | the generic 74 series parts |
+| [`TestMicroprocessorLib/TestMemoryChip.cpp`] | a flash's contents and ignored writes, each access and disable time measured from its pin, an SRAM's writes, its power-up states, its saved state |
 | [`TestMicroprocessorLib/TestPower.cpp`] | supplies switching and ramping, regulators, chips starting and stopping with their power, the power-up states, the DS1813 |
 | [`TestMicroprocessorLib/TestPull.cpp`] | pulls holding, dividing and losing to a strong driver, an open drain's pull-up, a pull on a ramping rail, a released line's curve crossing VIH at the time worked out by hand |
 | [`TestMicroprocessorLib/TestRCFilter.cpp`] | RC curves crossing thresholds at times worked out by hand, a short pulse filtered out, the diode's fast direction, holding, the comparator against a fixed voltage, a Schmitt part's thresholds |
