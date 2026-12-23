@@ -4538,7 +4538,7 @@
     <None Include="Docs\libraries\baselib\pack-files.md">
       <Filter>Docs\libraries\baselib</Filter>
     </None>
-    <None Include="Docs\libraries\baselib\platform.md">
+    <None Include="Docs\libraries\baselib\threads.md">
       <Filter>Docs\libraries\baselib</Filter>
     </None>
     <None Include="Docs\libraries\baselib\strings.md">

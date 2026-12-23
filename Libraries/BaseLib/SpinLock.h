@@ -26,7 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 //A lock for a few instructions' work, which a waiter spins on.
-//Design page: Docs/libraries/baselib/platform.md
+//Design page: Docs/libraries/baselib/threads.md
 class CSpinLock
 {
 protected:

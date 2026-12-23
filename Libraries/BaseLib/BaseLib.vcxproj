@@ -1448,7 +1448,7 @@
     <None Include="Docs\libraries\baselib\fat.md" />
     <None Include="Docs\libraries\baselib\files.md" />
     <None Include="Docs\libraries\baselib\pack-files.md" />
-    <None Include="Docs\libraries\baselib\platform.md" />
+    <None Include="Docs\libraries\baselib\threads.md" />
     <None Include="Docs\libraries\baselib\strings.md" />
     <None Include="Docs\libraries\baselib\text-editing.md" />
     <None Include="Docs\libraries\baselib\types.md" />

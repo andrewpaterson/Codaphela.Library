@@ -27,7 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 //A stopwatch in milliseconds, updated once a frame.
 //Facility: Logging and time
-//Design page: Docs/libraries/baselib/platform.md
+//Design page: Docs/libraries/baselib/threads.md
 class CTimer
 {
 private:

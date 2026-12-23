@@ -29,7 +29,7 @@ typedef void (*JobFunction)(void* pvData);
 
 //Runs jobs, each a function called once with its data.
 //Facility: Threads and jobs
-//Design page: Docs/libraries/baselib/platform.md
+//Design page: Docs/libraries/baselib/threads.md
 class CJobs
 {
 public:

@@ -10,7 +10,7 @@
 
 //What a thread waits on, with a CMutex, until another thread wakes it.
 //Facility: Threads and jobs
-//Design page: Docs/libraries/baselib/platform.md
+//Design page: Docs/libraries/baselib/threads.md
 class CConditionVariable
 {
 protected:

@@ -27,7 +27,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //How far along some work is, told in a word another thread may read.
-//Design page: Docs/libraries/baselib/platform.md
+//Design page: Docs/libraries/baselib/threads.md
 class CWorkProgress
 {
 protected:

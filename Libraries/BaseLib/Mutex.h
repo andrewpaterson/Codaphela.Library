@@ -9,7 +9,7 @@
 
 //A mutex between the threads of one process, which is not recursive.
 //Facility: Threads and jobs
-//Design page: Docs/libraries/baselib/platform.md
+//Design page: Docs/libraries/baselib/threads.md
 class CMutex
 {
 friend class CConditionVariable;

@@ -39,7 +39,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 //A TCP connection: blocking sends and receives of bytes.
-//Design page: Docs/libraries/baselib/platform.md
+//Design page: Docs/libraries/baselib/threads.md
 class CSocket
 {
 public:

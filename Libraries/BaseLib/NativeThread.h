@@ -12,7 +12,7 @@ typedef void (*NativeThreadFunction)(void* pvData);
 
 //An operating system thread, which must be joined or detached.
 //Facility: Threads and jobs
-//Design page: Docs/libraries/baselib/platform.md
+//Design page: Docs/libraries/baselib/threads.md
 class CNativeThread
 {
 protected:

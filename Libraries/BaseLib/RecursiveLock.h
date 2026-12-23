@@ -29,7 +29,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 //A lock the thread that holds it may take again.
-//Design page: Docs/libraries/baselib/platform.md
+//Design page: Docs/libraries/baselib/threads.md
 template<class LOCK>
 class CRecursiveLock
 {

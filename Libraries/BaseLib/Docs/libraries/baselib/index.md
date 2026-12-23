@@ -28,7 +28,7 @@ a template written once and compiled once where it can be.
 | [Chunk and Pack Files](pack-files.md) | many named things in one file: a program's own records, and an archive of files |
 | [The FAT File System](fat.md) | FAT16 and FAT32 volumes, their caches and names, and the helpers for SD card images |
 | [The Codabase](codabase.md) | the object database: records, names, transactions, layers, and the durable files under it |
-| [Threads and the Platform](platform.md) | threads, jobs, locks and atomics; the clock; sockets; shared libraries |
+| [Threads, Timers and Sockets](threads.md) | threads, jobs, locks and atomics; the clock; sockets; shared libraries |
 | [Classes](classes/index.md) | BaseLib's described classes, each with a page of its members and what each does |
 
 What every library shares and is most often written twice by mistake is listed on [Existing
@@ -54,4 +54,4 @@ so a page can cover several filters.  All of the filters are under Source.
 | [Chunk and Pack Files](pack-files.md) | File\Chunk, Names, Pack and System | [`CChunkFile`], [`CPackFiles`], [`CFiles`] |
 | [The FAT File System](fat.md) | FileSystem | [`CFatVolume`], [`CFatFile`], [`CFatImage`] |
 | [The Codabase](codabase.md) | Database; File\Durable, Indexed and Log; Sequence | [`CCodabase`], [`CNamedIndexedData`], [`CDurableFileController`] |
-| [Threads and the Platform](platform.md) | SharedLibrary; Socket; Thread; Timer | [`CNativeThread`], [`CJobs`], [`CMutex`], [`CTimer`] |
+| [Threads, Timers and Sockets](threads.md) | SharedLibrary; Socket; Thread; Timer | [`CNativeThread`], [`CJobs`], [`CMutex`], [`CTimer`] |

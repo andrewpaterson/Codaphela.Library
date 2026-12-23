@@ -8,7 +8,7 @@
 
 
 //A reader/writer lock between the threads of one process.
-//Design page: Docs/libraries/baselib/platform.md
+//Design page: Docs/libraries/baselib/threads.md
 class CSharedMutex
 {
 protected:

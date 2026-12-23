@@ -1,4 +1,4 @@
-# Threads and the Platform
+# Threads, Timers and Sockets
 
 This page is about what BaseLib gets from the system it runs on and gives the rest of the code in one form: threads,
 jobs, locks, atomic reads and writes, the clock, sockets and shared libraries.  Each has a file for every target
