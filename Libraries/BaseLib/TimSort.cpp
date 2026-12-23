@@ -23,7 +23,11 @@
 #include <stddef.h>		// size, NULL
 #include <stdlib.h>		// malloc, free
 #include <string.h>		// memcpy, memmove
+#include "Logger.h"
 #include "TimSort.h"
+
+
+#define TIMSORT_NOT_SORTED	" The array is left part sorted: there was no memory to merge in, or the compare contradicted itself."
 
 
 //The sort is compiled twice from this file: as it is, and by TimSortContext.cpp with IS_TIMSORT_R defined, for a
@@ -42,12 +46,18 @@ int timsort(void* base, lsize nel, lsize width, int (*compar) (const void*, cons
 #ifdef IS_TIMSORT_R
 void TimSort(DataCompareContext fCompare, void* pvContext, void* pvArray, lsize uiStride, lsize uiNumElements)
 {
-	timsort_r(pvArray, uiNumElements, uiStride, fCompare, pvContext);
+	if (timsort_r(pvArray, uiNumElements, uiStride, fCompare, pvContext) != 0)
+	{
+		gcLogger.Error2(__METHOD__, TIMSORT_NOT_SORTED, NULL);
+	}
 }
 #else
 void TimSort(DataCompare fCompare, void* pvArray, lsize uiStride, lsize uiNumElements)
 {
-	timsort(pvArray, uiNumElements, uiStride, fCompare);
+	if (timsort(pvArray, uiNumElements, uiStride, fCompare) != 0)
+	{
+		gcLogger.Error2(__METHOD__, TIMSORT_NOT_SORTED, NULL);
+	}
 }
 #endif
 

@@ -456,9 +456,16 @@ void PrintBiosParameterBlock(CChars* psz, CFatVolume* pcVolume)
 void DumpRootDirectoryEntries(CFatVolume* pcVolume, bool bPrintTime)
 {
 	CChars		sz;
+	EFatCode	eResult;
 
 	sz.Init();
-	PrintRootDirectoryEntries(&sz, pcVolume, bPrintTime);
+	eResult = PrintRootDirectoryEntries(&sz, pcVolume, bPrintTime);
+	if (eResult != FAT_SUCCESS)
+	{
+		sz.Append("The rest can't be read: ");
+		sz.Append(FatCodeToString(eResult));
+		sz.AppendNewLine();
+	}
 	sz.DumpKill();
 }
 

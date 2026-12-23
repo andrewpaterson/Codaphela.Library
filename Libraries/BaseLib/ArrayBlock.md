@@ -522,7 +522,8 @@ to every call of fCompare, for a compare that needs more than the two elements.
 ### [`CArrayBlockBase::TimSort`]
 
 Sorts the elements into fCompare's order with the merge sort in [`TimSort.h`].  The form with pvContext passes it to
-every call of fCompare.
+every call of fCompare.  With no memory to merge in, or a compare that contradicts itself, it logs an error and leaves
+the elements part sorted.
 
 ### [`CArrayBlockBase::IsSorted`]
 

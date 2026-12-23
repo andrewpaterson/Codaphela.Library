@@ -20,6 +20,8 @@ along with Codaphela InputLib.  If not, see <http://www.gnu.org/licenses/>.
 Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/IntegerHelper.h"
+#include "BaseLib/Logger.h"
 #include "BaseLib/SystemAllocator.h"
 #include "InputDeviceState.h"
 #include "InputDevice.h"
@@ -81,7 +83,7 @@ bool CInputDeviceState::Rest(CInputDevice* pcDevice)
 
 		if (pcSourceDesc->GetStateIndex() != i)
 		{
-			return false;
+			return gcLogger.Error2(__METHOD__, " Input [", SizeToString(i), "] has state index [", SizeToString(pcSourceDesc->GetStateIndex()), "]: the inputs from it on have no rest value.", NULL);
 		}
 
 		bExists = pcDevice->GetDesc()->IterateInputs(&sIter, &pcSourceDesc);
