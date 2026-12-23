@@ -82,6 +82,9 @@ void MakeHomeGrid(CRenderLines* pcLines, float32 fSpacing, int32 iEachWay, int32
 }
 
 
+ARGB32 GetAxisColour(int32 iAxis) { return Set32BitColour(gaauiAxisColours[iAxis][0], gaauiAxisColours[iAxis][1], gaauiAxisColours[iAxis][2]); }
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // How far an axis goes across and up the picture is how far its unit goes
@@ -128,7 +131,7 @@ void MakeAxisTripod(CRenderLines* pcLines, SRenderLinesView* psView)
 	psView->Place(&sMiddle, fMiddleX, fMiddleY, fDepth);
 	for (i = 0; i < 3; i++)
 	{
-		auiColours[i] = Set32BitColour(gaauiAxisColours[i][0], gaauiAxisColours[i][1], gaauiAxisColours[i][2]);
+		auiColours[i] = GetAxisColour((int32)i);
 		psView->Place(&sEnd, fMiddleX + afAcross[i] * AXIS_TRIPOD_ARM, fMiddleY + afDown[i] * AXIS_TRIPOD_ARM, afDepth[i]);
 		pcLines->AddLine(&sMiddle, &sEnd, auiColours[i], AXIS_TRIPOD_AXIS_WIDTH);
 	}

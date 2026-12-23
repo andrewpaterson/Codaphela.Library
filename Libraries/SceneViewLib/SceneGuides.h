@@ -48,6 +48,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 //Design page: Docs/libraries/supportlib/scenes.md
 void	MakeHomeGrid(CRenderLines* pcLines, float32 fSpacing, int32 iEachWay, int32 iHeavy, ARGB32 uiLight, ARGB32 uiHeavy);
 void	MakeAxisTripod(CRenderLines* pcLines, SRenderLinesView* psView);
+ARGB32	GetAxisColour(int32 iAxis);  //0 for x, 1 for y and 2 for z.
 void	MakePictureRectangle(CRenderLines* pcLines, SRenderLinesView* psView, SInt32Vec2* psFrom, SInt32Vec2* psTo, ARGB32 uiColour);
 
 

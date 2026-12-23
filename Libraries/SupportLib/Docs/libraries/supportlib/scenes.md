@@ -659,6 +659,20 @@ of the buttons:
 
 Neither tells of anything while walking, when the buttons look about and fall.
 
+What is moved, turned or scaled in the view is dragged by a gizmo as 3D Studio Max's
+([`SceneViewLib/TransformGizmo.h`]):
+
+- [`STransformGizmo`] is a middle and three axes, and which of the three gizmos it is.  It adds its lines to a set of the
+  page's that is on top ([`STransformGizmo::AddLines`]), before each frame, as large on the canvas however far off it is.
+- Each part is an axis, two of them or all three, or one of Rotate's outer ring and the ball inside its rings.
+  [`STransformGizmo::HandleAt`] is the part a pixel is on, and that part is drawn yellow.
+- [`STransformDrag`] is a part being dragged.  It says how far along the axes the pointer has gone, about which axis it has
+  turned and how far, or what each axis's size is multiplied by, always from where it was taken hold of.
+- What is moved stays under the pointer: at the nearest point of the axis, or on the plane of the two axes.  Where that
+  says nothing, past the plane's horizon or along an axis that points at the eye, the drag has no answer and what is
+  dragged stays as it was.
+- Neither knows what is dragged.  The page applies the distances, the turn or the factors to it.
+
 A program with no keymap of its own puts the commands in its window's set ([`CSceneView::UseWindowCommands`]).  There
 is one such view to a set.  The mouse's drags aren't commands.  But the right button is one of Walk.Fall's keys, in
 the Walking context only, so it can be moved to another command or taken away.

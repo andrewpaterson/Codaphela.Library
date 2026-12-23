@@ -21,6 +21,9 @@
     <ClCompile Include="TestModifierStackPanel.cpp">
       <Filter>Source\Panels</Filter>
     </ClCompile>
+    <ClCompile Include="TestTransformGizmo.cpp">
+      <Filter>Source\View</Filter>
+    </ClCompile>
     <ClCompile Include="TestTurntable.cpp">
       <Filter>Source\View</Filter>
     </ClCompile>

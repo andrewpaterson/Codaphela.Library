@@ -76,6 +76,7 @@
   <ItemGroup>
     <ClCompile Include="TestSceneViewLib.cpp" />
     <ClCompile Include="TestModifierStackPanel.cpp" />
+    <ClCompile Include="TestTransformGizmo.cpp" />
     <ClCompile Include="TestTurntable.cpp" />
     <ClCompile Include="TestSceneView.cpp" />
   </ItemGroup>
