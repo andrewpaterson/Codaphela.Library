@@ -68,6 +68,7 @@ public:
 	void	FullPath(CChars* pszPathName);
 	char	GetDriveLetter(const char* szPathName);
 	void	CollapsePath(CChars* pszPathName);
+	void	RelativePath(CChars* pszPathName, const char* szDirectory);
 	void	CurrentDirectory(CChars* pszDest);
 	bool	HomeDirectory(CChars* pszDest);
 	bool	DesktopDirectory(CChars* pszDest);

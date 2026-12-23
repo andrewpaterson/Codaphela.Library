@@ -394,6 +394,54 @@ bool CFileUtil::Copy(const char* szSource, const char* szDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A full path as one from a full directory, "../Flash/Audio.bin".  Left as
+// it is when they have nothing in common, as on two drives.
+//
+//////////////////////////////////////////////////////////////////////////
+void CFileUtil::RelativePath(CChars* pszPathName, const char* szDirectory)
+{
+	CArrayChars	aszPath;
+	CArrayChars	aszDirectory;
+	size		uiSame;
+	size		i;
+	bool		bSame;
+
+	aszPath.Init();
+	SplitPath(pszPathName->Text(), &aszPath);
+	aszDirectory.Init();
+	SplitPath(szDirectory, &aszDirectory);
+	bSame = true;
+	for (uiSame = 0; bSame && (uiSame < aszPath.NumElements()) && (uiSame < aszDirectory.NumElements()); )
+	{
+#ifdef _WIN32
+		bSame = (StringInsensitiveCompare(aszPath.GetText(uiSame), aszDirectory.GetText(uiSame)) == 0);
+#else
+		bSame = (StringCompare(aszPath.GetText(uiSame), aszDirectory.GetText(uiSame)) == 0);
+#endif
+		if (bSame)
+		{
+			uiSame++;
+		}
+	}
+	if (uiSame != 0)
+	{
+		pszPathName->Clear();
+		for (i = uiSame; i < aszDirectory.NumElements(); i++)
+		{
+			AppendToPath(pszPathName, "..");
+		}
+		for (i = uiSame; i < aszPath.NumElements(); i++)
+		{
+			AppendToPath(pszPathName, aszPath.GetText(i));
+		}
+	}
+	aszDirectory.Kill();
+	aszPath.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CFileUtil::FixSeparators(CChars* pszPathName)

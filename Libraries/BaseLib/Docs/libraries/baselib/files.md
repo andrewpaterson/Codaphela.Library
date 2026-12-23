@@ -242,6 +242,8 @@ from their names:
   look into a path where it is, copying nothing.
 - [`CFileUtil::CollapsePath`] takes `.` and `..` out of a path.  [`CFileUtil::FullPath`] makes a path absolute from
   the current folder and collapses it.
+- [`CFileUtil::RelativePath`] makes a full path one from a full folder, with a `..` for each folder left, and leaves it
+  as it is when they have nothing in common, as on two drives.
 - [`CFileUtil::TouchDir`] makes a folder and every folder above it that isn't there.  It looks first with one
   `stat`, since most calls are for a folder that exists, and returns true only if it made something.
 - [`CFileUtil::Rename`] replaces a file that already has the new name.

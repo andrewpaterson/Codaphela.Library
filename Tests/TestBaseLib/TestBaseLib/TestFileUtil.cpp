@@ -167,6 +167,52 @@ void TestFileUtilNaming(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// szPath from szDirectory, and back again.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertRelativePath(const char* szExpected, const char* szPath, const char* szDirectory)
+{
+	CChars		sz;
+	CChars		szBack;
+	CFileUtil	cFileUtil;
+
+	sz.Init(szPath);
+	cFileUtil.RelativePath(&sz, szDirectory);
+	AssertString(szExpected, sz.Text());
+
+	if (!cFileUtil.IsAbsolutePath(sz.Text()))
+	{
+		szBack.Init(szDirectory);
+		cFileUtil.AppendToPath(&szBack, sz.Text());
+		cFileUtil.CollapsePath(&szBack);
+		AssertString(szPath, szBack.Text());
+		szBack.Kill();
+	}
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFileUtilRelativePath(void)
+{
+	AssertRelativePath("Audio.bin", _FS_ "Boards" _FS_ "Audio" _FS_ "Audio.bin", _FS_ "Boards" _FS_ "Audio");
+	AssertRelativePath("Flash" _FS_ "Audio.bin", _FS_ "Boards" _FS_ "Audio" _FS_ "Flash" _FS_ "Audio.bin", _FS_ "Boards" _FS_ "Audio");
+	AssertRelativePath(".." _FS_ "Flash" _FS_ "Audio.bin", _FS_ "Boards" _FS_ "Flash" _FS_ "Audio.bin", _FS_ "Boards" _FS_ "Audio");
+	AssertRelativePath(".." _FS_ ".." _FS_ "Audio.bin", _FS_ "Boards" _FS_ "Audio.bin", _FS_ "Boards" _FS_ "Audio" _FS_ "Clock");
+
+	//A folder whose name only starts as the other's isn't it.
+	AssertRelativePath(".." _FS_ "Audio2" _FS_ "Audio.bin", _FS_ "Boards" _FS_ "Audio2" _FS_ "Audio.bin", _FS_ "Boards" _FS_ "Audio");
+
+	//Nothing in common.
+	AssertRelativePath(_FS_ "Other" _FS_ "Audio.bin", _FS_ "Other" _FS_ "Audio.bin", _FS_ "Boards");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFileUtilFindExtension(void)
@@ -1100,6 +1146,7 @@ void TestFileUtil(void)
 	TestFileUtilIsExtension();
 	TestFileUtilHomeDirectory();
 	TestFileUtilNaming();
+	TestFileUtilRelativePath();
 	TestFileUtilMisc();
 	TestFileUtilMakeNameFromDirectory();
 	TestFileUtilMakeDirectory();
