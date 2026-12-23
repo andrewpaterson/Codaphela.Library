@@ -75,20 +75,23 @@ An eviction strategy is one of four ([`CIndexTreeEvictionStrategyFactory::Create
 - [`ITESST_Access`] evicts what was used longest ago, [`ITESST_Modification`] what was written longest ago, and
   [`ITESST_Creation`] what was added longest ago.  Each is a [`CIndexTreeEvictionStrategyDataOrderer`] over a data
   orderer, a list of the tree's data that the tree moves an entry in as it is put, read or removed
-  ([`CAccessDataOrderer`], [`CModificationDataOrderer`], [`CCreationDataOrderer`]).
+  ([`CAccessDataOrderer`], [`CModificationDataOrderer`], [`CCreationDataOrderer`]).  Asking whether a key is there,
+  asking its data's size and each step of an iteration count as a read, so a walk of the store reorders the list
+  of an access orderer.  A tree on disk doesn't keep the list right when a node moves: see Not done.
 - [`ITESST_Random`] evicts a node found by a random walk ([`CIndexTreeEvictionStrategyRandom`]), and keeps no list.
 
 The configs, strategies and orderers are handed over as lives ([`CLifeInit`]), so the layer that takes one ends it
 ([Types and Objects](types.md#who-ends-an-object)).
 
-A sequence writes to its file only once in every 256 indices ([`SEQUENCE_BLOCK_SIZE`]): it reserves a block, hands
-indices out from memory, and reserves the next.  Indices left in a block when the process dies are never handed
-out.  [`gcTransientSequence`] is a sequence with no file, counting from 1, for objects that are never saved:
-StandardLib's objects use it when they have no database.
+A sequence writes to its file only once in every block of indices: it reserves a block, hands indices out from memory,
+and reserves the next.  The block's size is the config's, 256 if nothing is said ([`SEQUENCE_BLOCK_SIZE`]).  Indices
+left in a block when the process dies are never handed out; a sequence that is killed writes its place back, so a
+clean close leaves no gap.  [`gcTransientSequence`] is a sequence with no file, counting from 1, for objects that are
+never saved: StandardLib's objects use it when they have no database.
 
-A [`CLogFile`]'s log is a list of commands, each a small struct followed by its data: open, write (a position, a
-size and the bytes), close, delete and truncate ([`CLogFileCommand`] and the five classes under it).  Ending the
-bracket runs them in order against the real file.
+A [`CLogFile`]'s log is a list of commands, each a small struct: open, write (a position and a size, with the
+bytes after it), close, delete and truncate, whose size is in its struct ([`CLogFileCommand`] and the five classes
+under it).  Ending the bracket runs them in order against the real file, and then again against its backup.
 
 ### Starting, opening and closing
 
@@ -260,13 +263,14 @@ nothing is written to them.
 - Removing an object a lower layer holds puts a tombstone in a second, small "Removed" Codabase (a byte per object),
   so it doesn't reappear.  Names need no tombstones: a name found in a lower layer counts only if no higher layer
   holds (or has removed) its [`OIndex`].
-- The layered connection owns the writable sequence.  [`CLayeredConnection::AddReadOnly`] moves it above each
+- The layered connection uses the writable sequence and its caller owns it, as it owns the layers.
+  [`CLayeredConnection::AddReadOnly`] moves it above each
   read-only layer's own sequence ([`CSequence::AdvanceTo`] the layer's [`CSequence::PeekNext`]), so a new object never
   hides one below.
-- A sequence can reserve a range ([`CSequence::ReserveRange`]), written to its file at once and never handed out by
-  GetNext; a range-limited sequence ([`CSequenceFactory::CreateRange`]) hands out only from one range.  The plan: a
-  released level reserves a range for the game, and the game's sequence (virtual memory and save games) numbers inside
-  it, so a later update to the level can't collide with a save.
+- A sequence can reserve a range ([`CSequence::ReserveRange`]), written to its file if it passes what the file already
+  reserves, and never handed out by GetNext; a range-limited sequence ([`CSequenceFactory::CreateRange`]) hands out
+  only from one range.  The plan: a released level reserves a range for the game, and the game's sequence (virtual
+  memory and save games) numbers inside it, so a later update to the level can't collide with a save.
 
 | Use | Layers, top first | Top layer at the end |
 |---|---|---|
@@ -313,7 +317,8 @@ nothing and acts on it; and objects another write transaction inserts while a wr
 | Changes | None | Private in a write set until Commit; Abort, or Kill before Commit, discards them |
 | Interface | [`CDataReader`] | [`CDataConnection`] plus Commit and Abort, so code written for a connection runs on one unchanged |
 
-The Codabase allocates transactions and Kill releases them.  Transactions use the Codabase only through its methods
+The Codabase allocates a transaction, and the caller kills it and frees it.  Kill ends the transaction, aborting
+one that hasn't committed.  Transactions use the Codabase only through its methods
 (Stored..., Snapshot..., LockObject, ReserveName, [`CCodabase::CommitWriteSet`]), never its members.
 
 Write transactions run at the same time.  A transaction that conflicts with an older one dies: its changes are thrown
@@ -452,6 +457,40 @@ Open questions:
 - **Finding dirty objects without SetDirty** (favoured, not confirmed yet): hash each object's unmanaged fields when
   it is loaded or saved and re-hash clean ones at flush and free; or a debug-only check that catches a missed
   SetDirty.
+
+Faults.  Each is read from the code and was seen in a test program unless it says otherwise:
+
+- **A tree on disk leaves its data orderer pointing at freed memory.**  A node that grows can move, and
+  [`CIndexTreeFile::RemapNodePointers`] mends its parent and children and not the orderer's list, where the tree
+  in memory mends all three.  Eviction picks what to evict from that list.  The factory gives both of a
+  Codabase's trees an access orderer, and the names' tree moves a node whenever one name starts with another.  A
+  walk of the list after such a move never ended.
+- **A name of 2,044 bytes or more is read past a buffer.**  [`CNamedIndexedData::GetName`], the
+  [`CNamedIndexedData::Set`] that keeps a record's name, and [`CNamedIndexedData::Remove`] by index read the
+  record's first 2 KB onto the stack and take the name from it, and a name may be 4 KB.  GetName returns stack
+  bytes as the name's end, Set stores them as the record's name, and Remove fails, so the record is removed only
+  by its name.
+- **[`CIndexTreeWriter`] takes a data size as 8 bits.**  Data of 256 bytes or more is copied into a node made for
+  the size's low 8 bits.  Only its test uses the class.
+- **An empty key loses the tree.**  [`CIndexTreeFile::Put`] doesn't refuse a key of no bytes.  The data goes on
+  the root, the root's record moves, and the file that says where the root is isn't rewritten: reopened, the tree
+  had no keys.
+- **A put of no bytes on a new index fails the commit.**  [`CWriteTransaction::Put`] takes it, the commit fails
+  and the Codabase is marked failed.  After a failed commit, reads can show part of it, as its changes are already
+  in the caches.
+- **A logged write of no bytes fails the bracket's end**, where no other logged write touches its place.
+- **Removing the key an iteration is at ends the iteration early**, in a write-through tree, when the key is a
+  leaf.
+- **A sequence whose file can't be written still hands out indices**, past what the file promises, and a later
+  open hands them out again.  This is read from the code.
+- [`CCodabase::Kill`] doesn't end the transactions still alive.  Killing one afterwards uses what was freed.  This
+  is read from the code.
+- A thread whose write transaction holds a record's lock, and which then makes a direct call that waits for that
+  lock, waits for ever: the direct call holds the session's mutex.  [`CLockManager::Lock`] has no time-out.  This
+  is read from the code.
+- A data cache of no bytes crashes [`CNamedIndexedData::GetDataSystemMemorySize`].
+- [`CIndexTreeFile::ValidateKey`] compares two strings that are always empty, so it checks nothing, and the walk
+  that validates parents goes into each child twice, so its time doubles with every byte of a key.
 
 Not built:
 
