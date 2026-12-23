@@ -344,7 +344,7 @@ CCPPClass* CCPPNames::GetComponentClass(CCPPSyntaxNameComponent* pcComponent, CC
 		{
 			pcContext = mpcUnit->GetClosures()->OuterFunction()->mpcClass;
 		}
-		pcClass = pcContext ? FindBaseInstance(pcContext, pcTemplate) : NULL;
+		pcClass = pcContext ? FindBase(pcContext, pcTemplate, NULL) : NULL;
 		if (pcClass)
 		{
 			return pcClass;
@@ -374,16 +374,17 @@ CCPPScope* CCPPNames::ComponentLookup(CCPPSyntaxNameComponent* pcComponent)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The instance of a class template that is pcClass or one of its bases, or NULL.
+// pcClass or the base of it that is an instance of the class template, or
+// with none given, whose members the scope holds.  NULL if there is none.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPClass* CCPPNames::FindBaseInstance(CCPPClass* pcClass, CCPPTemplate* pcTemplate)
+CCPPClass* CCPPNames::FindBase(CCPPClass* pcClass, CCPPTemplate* pcTemplate, CCPPScope* pcScope)
 {
 	CCPPClass*		pcBase;
 	size			i;
 
 	mpcUnit->GetStatistics()->Count(CPPCC_BaseWalks);
-	if (pcClass->mpcTemplate && (pcClass->mpcTemplate->mpcPrimary == pcTemplate))
+	if (pcTemplate ? (pcClass->mpcTemplate && (pcClass->mpcTemplate->mpcPrimary == pcTemplate)) : HoldsMembers(pcClass, pcScope))
 	{
 		return pcClass;
 	}
@@ -392,7 +393,7 @@ CCPPClass* CCPPNames::FindBaseInstance(CCPPClass* pcClass, CCPPTemplate* pcTempl
 	mpcDiagnostics->EndQuiet();
 	for (i = 0; i < pcClass->macBases.NumElements(); i++)
 	{
-		pcBase = FindBaseInstance(pcClass->macBases.Get(i)->pcClass, pcTemplate);
+		pcBase = FindBase(pcClass->macBases.Get(i)->pcClass, pcTemplate, pcScope);
 		if (pcBase)
 		{
 			return pcBase;
@@ -819,7 +820,7 @@ CCPPClass* CCPPNames::BaseInstance(CCPPSymbol* pcSymbol, CCPPSyntax* pcName)
 	pcNode = pcName;
 	for (pcClass = SurroundingClass(&pcNode); pcClass; pcClass = SurroundingClass(&pcNode))
 	{
-		pcBase = FindBaseOfScope(pcClass, pcScope);
+		pcBase = FindBase(pcClass, NULL, pcScope);
 		if (pcBase == pcClass)
 		{
 			return NULL;
@@ -831,35 +832,6 @@ CCPPClass* CCPPNames::BaseInstance(CCPPSymbol* pcSymbol, CCPPSyntax* pcName)
 				//struct G : A<char>, A<short> names X.  [class.member.lookup] 6
 				mpcDiagnostics->ReportOnce(pcName, "The name is a member of more than one of the class's bases");
 			}
-			return pcBase;
-		}
-	}
-	return NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// pcClass or the base of it whose members the scope holds, or NULL.
-//
-//////////////////////////////////////////////////////////////////////////
-CCPPClass* CCPPNames::FindBaseOfScope(CCPPClass* pcClass, CCPPScope* pcScope)
-{
-	CCPPClass*	pcBase;
-	size		i;
-
-	if (HoldsMembers(pcClass, pcScope))
-	{
-		return pcClass;
-	}
-	mpcDiagnostics->BeginQuiet();
-	mpcUnit->GetClasses()->ResolveBases(pcClass, NULL);
-	mpcDiagnostics->EndQuiet();
-	for (i = 0; i < pcClass->macBases.NumElements(); i++)
-	{
-		pcBase = FindBaseOfScope(pcClass->macBases.Get(i)->pcClass, pcScope);
-		if (pcBase)
-		{
 			return pcBase;
 		}
 	}

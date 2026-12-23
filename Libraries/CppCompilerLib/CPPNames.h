@@ -82,9 +82,8 @@ public:
 protected:
 	CCPPClass*		MemberClass(CCPPClass* pcClass, CCPPSyntaxNameComponent* pcComponent, CCPPSyntax* pcNode);
 	CCPPClass*		SurroundingClass(CCPPSyntax** ppcNode);
-	CCPPClass*		FindBaseOfScope(CCPPClass* pcClass, CCPPScope* pcScope);
 	bool			HoldsMembers(CCPPClass* pcClass, CCPPScope* pcScope);
-	CCPPClass*		FindBaseInstance(CCPPClass* pcClass, CCPPTemplate* pcTemplate);
+	CCPPClass*		FindBase(CCPPClass* pcClass, CCPPTemplate* pcTemplate, CCPPScope* pcScope);
 	CCPPSymbol*		DecltypeEnumerator(CCPPSyntaxName* pcName, CCPPClass** ppcClass = NULL);
 	void			FindInBases(CCPPClass* pcClass, int64 lliName, CArrayCPPClasses* papcFound);
 };

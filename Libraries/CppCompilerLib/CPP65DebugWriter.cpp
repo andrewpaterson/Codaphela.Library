@@ -329,7 +329,7 @@ void CCPP65DebugWriter::AppendKey(SCPP65Type* psType, CChars* pszDest)
 		{
 			AppendPlace(mpcEnums->Definition(psType)->mpcDeclaration->miFirstToken, pszDest);
 		}
-		else if ((psType->eKind == CPP65TK_Class) && psType->pcClass->mpcSymbol && psType->pcClass->mpcSymbol->mpcDeclaration)
+		else if (psType->IsClass() && psType->pcClass->mpcSymbol && psType->pcClass->mpcSymbol->mpcDeclaration)
 		{
 			AppendPlace(psType->pcClass->mpcSymbol->mpcDeclaration->miFirstToken, pszDest);
 		}
