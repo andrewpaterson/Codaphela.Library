@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B61, B75, B84, B85, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B62-B74, B76-B83 and B86-B88 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B88, B86, B87, B62-B74, B76-B83, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B61, B75, B84, B85, B88, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B62-B74, B76-B83, B86 and B87 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B86, B87, B62-B74, B76-B83, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1886,14 +1886,18 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         a. Cases: a function's, a member's, an operator function's and a cast's; subscripted, dereferenced, passed to
            a pointer and to a reference to an array, sizeof, two dimensions, and by an xvalue.
         b. g++ probed first; checks as B61's c, but the IDE's checker once, after the last item.
-  88. Not built (added 2026-12-23, the user's standing rule; found building B85, and older than it): wrong code.  What
-      is generated after the declarations that follow it finds them: a member function's body, a constructor's list, a
-      field's initialiser and a default argument call a function or an operator declared after the class or the
-      function, if it takes the arguments better ([basic.lookup.unqual] p1, p8, [basic.lookup.argdep] p3).
+  88. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found building B85, and older than it): wrong
+      code.  What is generated after the declarations that follow it finds them: a member function's body, a
+      constructor's list, a field's initialiser and a default argument call a function or an operator declared after
+      the class or the function, if it takes the arguments better ([basic.lookup.unqual] p1, p8, [basic.lookup.argdep]
+      p3).
         a. Cases: each of the four, by a named function, one its arguments' namespace finds and an operator; a friend
            defined further on in the class, which is found; a template's instance, which finds those declared before
            it is instantiated by its arguments' namespaces; a function declared before and defined after.
         b. g++ probed first; checks as B61's c, but the IDE's checker once, after the last item.
+      Built: what a call, an operator and an address find is limited to the functions and the templates declared before
+      it (CCPPOverloads::LimitToUse), but for friends in the class around it; in a template's instance the arguments'
+      namespaces aren't limited, as before.  A call that finds only later ones, which was taken, is refused.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the

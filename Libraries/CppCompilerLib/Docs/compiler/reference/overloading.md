@@ -342,8 +342,9 @@ Unary `&` of an object or an enum's value calls the `operator&` that takes it, a
 ([`CCPPBinder::IsOverloadedAddress`]): `&s`, `&Make()` of a temporary, an element's, and one in a
 global's initialiser `#!case OverAddressOperator`.  Two that are as good are refused
 `#!case OverAddressOperatorAmbiguousRefused`.  It is the built-in address where none does
-([over.match.oper] p9): of a class that has only the `operator&` of two operands, of one that is only
-declared, and in `&Class::member`, a pointer to a member `#!case OverAddressOperatorBuiltin`.
+([over.match.oper] p9): of a class that has only the `operator&` of two operands, of one that is
+only declared, and in `&Class::member`, a pointer to a member
+`#!case OverAddressOperatorBuiltin`.
 
 The compiler differs from this in one way ([`CCPPBinder::BindOperator`]): it looks at the built-in
 operators only when no operator function takes the operands, so an operator function is chosen, with

@@ -289,7 +289,11 @@ and resolution ([Member Access Control](access.md)).
 
 <!-- tests BasicLookupDeclaredAfterRefused BasicLookupInMemberFunction BasicLookupLocalClass
 BasicLookupFriendDefinedInClass BasicLookupFriendMemberDeclaration BasicLookupStaticMemberDefinition
-BasicLookupNamespaceMemberDefinition BasicLookupMemberInitialiser -->
+BasicLookupNamespaceMemberDefinition BasicLookupMemberInitialiser LookupLaterFunctionNotFound
+LookupLaterOperatorNotFound LookupLaterOperatorDefaultArgument LookupLaterTemplateNotFound
+LookupLaterOperatorTemplateNotFound LookupLaterQualified LookupLaterDefinition
+LookupLaterTemplateDefinition LookupLaterLambda LookupLaterAddress LookupLaterOnlyRefused
+LookupFriendsLaterInClass LookupFriendsLaterInTemplate LookupFriendOperatorLaterInClass -->
 
 A name with no `::` before it is looked up in the scopes around its use, innermost first, until a
 declaration of it is found ([basic.lookup.unqual] p1).  Outside a class, in a function or at
@@ -320,11 +324,33 @@ The same order is used:
   the member is named by the initialiser's name and the parameter by the expression, which hides
   the member (`#!case BasicLookupMemberInitialiser`, [class.base.init] p15).
 
+A member function's body, a constructor's initialisers, a member's initialiser and a default
+argument are compiled after the class or the function is complete, but find only the functions
+declared before them, however much better a later one would take the arguments
+([basic.lookup.unqual] p1, p8) `#!case LookupLaterFunctionNotFound`:
+
+- An operator's function is looked for in the same way `#!case LookupLaterOperatorNotFound`
+  `#!case LookupLaterOperatorDefaultArgument`, and so are a function template
+  `#!case LookupLaterTemplateNotFound`, an operator template
+  `#!case LookupLaterOperatorTemplateNotFound`, a qualified name `#!case LookupLaterQualified`,
+  what a lambda calls `#!case LookupLaterLambda` and a function whose address is taken
+  `#!case LookupLaterAddress`.
+- A function's first declaration counts, wherever it is defined `#!case LookupLaterDefinition`
+  `#!case LookupLaterTemplateDefinition`.  A call that finds only functions declared after it is
+  refused `#!case LookupLaterOnlyRefused`.
+- The class is complete in these places ([class.mem] p2), so a friend further on in it, or in the
+  class it is nested in, is found by its arguments `#!case LookupFriendsLaterInClass`
+  `#!case LookupFriendOperatorLaterInClass`, in a class template too
+  `#!case LookupFriendsLaterInTemplate`.
+
+[`CCPPOverloads::LimitToUse`] leaves the later ones out.
+
 ### Argument-dependent lookup
 
 <!-- tests ADLOperator ADLTemplateArgument ADLBaseClass ADLSuppressedByParentheses ADLEnum
 ADLPointer ADLBlockDeclarationStops ADLMemberFunctionStops ADLFunctionArgument FriendFoundByADL
-TestCPP65IRNamespaceArguments BasicADLStoppedByVariableRefused BasicADLStoppedByCallableVariable -->
+TestCPP65IRNamespaceArguments BasicADLStoppedByVariableRefused BasicADLStoppedByCallableVariable
+LookupLaterArgumentDependent -->
 
 A call of a function by an unqualified name also looks for the function in the namespaces of its
 arguments' types, beside what ordinary lookup finds ([basic.lookup.argdep] p1).  An operator in an
@@ -349,6 +375,10 @@ In the namespaces found this way, `using` directives aren't followed, and a frie
 declared in a class of the namespace is found, though ordinary lookup never finds it
 ([basic.lookup.argdep] p4, `#!case FriendFoundByADL`).  A friend declared only in its class is
 found by no other lookup: `N::fr2()` is refused (`#!case FriendNotFoundByQualifiedLookup`).
+
+Outside a template's instance, the arguments' namespaces too give only the functions declared
+before the call `#!case LookupLaterArgumentDependent`; an instance finds later ones there
+([Templates](templates.md)).
 
 The arguments' namespaces aren't searched ([basic.lookup.argdep] p3):
 

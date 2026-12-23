@@ -1067,7 +1067,8 @@ names in each instance ([temp.dep.type] p8, `#!case TempDependentTypedefBase`).
 ### Two-phase lookup
 
 <!-- tests TempResNonDependentBoundAtDefinition TempResDependentOrdinaryLookupRefused
-TemplateLateLookup TempResNonDependentErrorRefused TempResDependentErrorNotInstantiated -->
+TemplateLateLookup TempResNonDependentErrorRefused TempResDependentErrorNotInstantiated
+LookupLaterClassTemplate LookupLaterInstanceArguments LookupLaterInstanceOtherNamespace -->
 
 A name that isn't dependent is bound where it is used in the template's definition: `F(1)` in a
 template defined after `F(double)` and before `F(int)` calls `F(double)`, whatever is declared
@@ -1079,7 +1080,11 @@ where it is instantiated ([temp.dep.candidate] p1): `G(t)` with `t` an `N::X` ca
 declared after the template `#!case TempResNonDependentBoundAtDefinition`, and `g(t)` with `t` an
 `S` calls a global `g(S)` declared after `#!case TemplateLateLookup`.  An `int` argument has no
 associated namespace, so a `G(int)` declared after the template isn't found and the call is
-refused `#!case TempResDependentOrdinaryLookupRefused`.
+refused `#!case TempResDependentOrdinaryLookupRefused`.  With one declared before it, a class
+template's functions call that one for an `int` `#!case LookupLaterClassTemplate`.  An operator is
+found in the same way: one declared later in the operand's namespace is
+`#!case LookupLaterInstanceArguments`, and one declared later elsewhere isn't
+`#!case LookupLaterInstanceOtherNamespace`.
 
 A template may be refused though it is never instantiated, if no argument could make it valid; a
 dependent error is one only in an instance that is made ([temp.res] p8).  The compiler refuses an

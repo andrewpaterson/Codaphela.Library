@@ -840,12 +840,15 @@ bool CCPPOverloads::IsOperatorTemplate(CCPPTemplate* pcTemplate, int64 lliName)
 void CCPPOverloads::AddOperatorNamespace(int64 lliName, CCPPScope* pcNamespace, CCPPOverloadScopes* pcNamespaces)
 {
 	size	i;
+	bool	bHas;
 
-	if (pcNamespaces->Has(pcNamespace))
+	//(Once more takes a limit off it: Add.)
+	bHas = pcNamespaces->Has(pcNamespace);
+	pcNamespaces->Add(pcNamespace);
+	if (bHas)
 	{
 		return;
 	}
-	pcNamespaces->Add(pcNamespace);
 	for (i = 0; i < masOperatorUsings.NumElements(); i++)
 	{
 		if ((masOperatorUsings.Get(i)->lliName == lliName) && (masOperatorUsings.Get(i)->pcScope == pcNamespace))
@@ -966,6 +969,7 @@ CCPPFunction* CCPPOverloads::FindFreeOperator(int64 lliName, CArraySyntax* papcE
 	size							i;
 	bool							bDeclared;
 	bool							bAmbiguous;
+	bool							bInstance;
 
 	mpcUnit->GetStatistics()->Count(CPPCC_FindFreeOperator);
 	bDeclared = false;
@@ -981,12 +985,21 @@ CCPPFunction* CCPPOverloads::FindFreeOperator(int64 lliName, CArraySyntax* papcE
 	mpcDiagnostics->BeginSilent();
 	apcNamespaces.Init();
 	apcAssociated.Init();
+	bInstance = mpcUnit->GetContext()->GetBindings() != NULL;
 	AddOperatorNamespaces(lliName, pcNode, &apcNamespaces);
+	if (bInstance)
+	{
+		LimitToUse(pcNode, &apcNamespaces);
+	}
 	AddArgumentNamespaces(papcArguments, &apcAssociated);
 	NormaliseNamespaces(&apcAssociated);
 	for (i = 0; i < apcAssociated.NumElements(); i++)
 	{
 		AddOperatorNamespace(lliName, apcAssociated.GetPtr(i), &apcNamespaces);
+	}
+	if (!bInstance)
+	{
+		LimitToUse(pcNode, &apcNamespaces);
 	}
 	apcAssociated.Kill();
 	pcInstance = OperatorInstance(lliName, &apcNamespaces, papcExplicit, papcArguments, pcNode, &bAmbiguous);
@@ -1025,7 +1038,7 @@ CCPPFunction* CCPPOverloads::OperatorInstance(int64 lliName, CCPPOverloadScopes*
 	for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
 	{
 		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
-		if (IsOperatorTemplate(pcTemplate, lliName) && (pcTemplate->FunctionDeclarator()->GetName()->macpComponents.NumElements() == 1) && pcNamespaces->Has(pcTemplate->mpcNamespace))
+		if (IsOperatorTemplate(pcTemplate, lliName) && (pcTemplate->FunctionDeclarator()->GetName()->macpComponents.NumElements() == 1) && pcNamespaces->Takes(pcTemplate->mpcNamespace, TemplateToken(pcTemplate)))
 		{
 			pcSuffix = pcTemplate->FunctionDeclarator()->GetFunctionSuffix();
 			if (pcSuffix && pcSuffix->TakesArgumentCount(uiArguments))
@@ -1353,6 +1366,50 @@ int CCPPOverloads::DeclarationToken(CCPPFunction* pcFunction)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The token a function template is first declared at, or -1 if it isn't in
+// this unit's tree.
+//
+//////////////////////////////////////////////////////////////////////////
+int CCPPOverloads::TemplateToken(CCPPTemplate* pcTemplate)
+{
+	CCPPSyntax*	pcDeclaration;
+
+	pcDeclaration = (pcTemplate->mpcSymbol && pcTemplate->mpcSymbol->mpcDeclaration) ? pcTemplate->mpcSymbol->mpcDeclaration : pcTemplate->FunctionDeclarator();
+	return (pcDeclaration && (pcDeclaration->mpcTree == mpcUnit->GetTree())) ? pcDeclaration->miFirstToken : -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Leaves of the namespaces' functions those pcUse finds: declared before it,
+// however much later it is worked out (a member function's body, a default
+// argument), or a friend in the class it is in, which is complete in them.
+// [basic.lookup.unqual] 1, 8, [class.mem] 2
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPOverloads::LimitToUse(CCPPSyntax* pcUse, CCPPOverloadScopes* pcNamespaces)
+{
+	CCPPSyntax*	pcParent;
+	CCPPSyntax*	pcClass;
+
+	if (!pcUse || (pcUse->mpcTree != mpcUnit->GetTree()) || (pcUse->miFirstToken < 0))
+	{
+		return;
+	}
+	pcClass = NULL;
+	for (pcParent = pcUse->mpcParent; pcParent; pcParent = pcParent->mpcParent)
+	{
+		if (pcParent->GetKind() == CPPS_ClassSpecifier)
+		{
+			pcClass = pcParent;
+		}
+	}
+	pcNamespaces->LimitTo(pcUse->miFirstToken, pcClass ? pcClass->miFirstToken : -1, pcClass ? pcClass->miLastToken : -1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The namespaces as functions have them: NULL for the global one.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1524,6 +1581,7 @@ void CCPPOverloads::AddOverloadSetNamespaces(CCPPSyntaxName* pcName, CCPPOverloa
 	apcOverloads.Init();
 	GetOverloadNamespaces(pcName, lliName, &apcOverloads);
 	NormaliseNamespaces(&apcOverloads);
+	LimitToUse(pcName, &apcOverloads);
 	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction; pcFunction = pcFunction->mpcNextOfName)
 	{
 		if (pcFunction->mpcClass || pcFunction->mpcTemplate || !apcOverloads.Takes(pcFunction->mpcNamespace, DeclarationToken(pcFunction)))
@@ -1544,8 +1602,8 @@ void CCPPOverloads::AddOverloadSetNamespaces(CCPPSyntaxName* pcName, CCPPOverloa
 //
 // The namespaces a call's function can be in: what the name finds, and for
 // a name that isn't qualified the namespaces its arguments are associated with.
-// In a template's instance, what the name finds is what it found where the
-// template is written: the functions declared before the call; those the
+// They are the functions declared before the call (LimitToUse); in a
+// template's instance, where the template is written, but those the
 // arguments' namespaces have are any declared.  A function declared in a
 // block (T Back(T);) is the namespace's function of the name, defined
 // wherever.  [basic.lookup.argdep] 3, [temp.nondep] 1, [temp.dep.candidate] 1
@@ -1553,15 +1611,23 @@ void CCPPOverloads::AddOverloadSetNamespaces(CCPPSyntaxName* pcName, CCPPOverloa
 //////////////////////////////////////////////////////////////////////////
 void CCPPOverloads::GetCallNamespaces(CCPPSyntaxName* pcName, int64 lliName, CArraySyntax* papcArguments, CCPPOverloadScopes* pcNamespaces)
 {
+	bool	bLimited;
+	bool	bInstance;
+
+	bLimited = !(pcName->mpcSymbol && pcName->mpcSymbol->mpcScope && ((pcName->mpcSymbol->mpcScope->meKind == CPPSC_Block) || (pcName->mpcSymbol->mpcScope->meKind == CPPSC_Function)));
+	bInstance = mpcUnit->GetContext()->GetBindings() != NULL;
 	GetOverloadNamespaces(pcName, lliName, pcNamespaces);
-	if (mpcUnit->GetContext()->GetBindings() && (pcName->mpcTree == mpcUnit->GetTree()) && (pcName->miFirstToken >= 0) &&
-		!(pcName->mpcSymbol && pcName->mpcSymbol->mpcScope && ((pcName->mpcSymbol->mpcScope->meKind == CPPSC_Block) || (pcName->mpcSymbol->mpcScope->meKind == CPPSC_Function))))
+	if (bLimited && bInstance)
 	{
-		pcNamespaces->LimitTo(pcName->miFirstToken);
+		LimitToUse(pcName, pcNamespaces);
 	}
 	if (UsesArgumentLookup(pcName))
 	{
 		AddArgumentNamespaces(papcArguments, pcNamespaces);
+	}
+	if (bLimited && !bInstance)
+	{
+		LimitToUse(pcName, pcNamespaces);
 	}
 }
 
@@ -1711,6 +1777,7 @@ CCPPFunction* CCPPOverloads::FindAddressedFunction(CCPPSyntaxName* pcName, int64
 	{
 		GetOverloadNamespaces(pcName, lliName, &apcNamespaces);
 		NormaliseNamespaces(&apcNamespaces);
+		LimitToUse(pcName, &apcNamespaces);
 	}
 	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction; pcFunction = pcFunction->mpcNextOfName)
 	{
@@ -1767,7 +1834,7 @@ CCPPFunction* CCPPOverloads::AddressedInstance(CCPPSyntaxName* pcName, int64 lli
 			continue;
 		}
 		pcTemplateName = pcTemplate->FunctionDeclarator() ? pcTemplate->FunctionDeclarator()->GetName() : NULL;
-		if (!pcTemplateName || (mpcUnit->GetFunctionName(pcTemplateName->GetLast()) != lliName) || (pcNamespaces && !pcNamespaces->Takes(pcTemplate->mpcNamespace, -1)))
+		if (!pcTemplateName || (mpcUnit->GetFunctionName(pcTemplateName->GetLast()) != lliName) || (pcNamespaces && !pcNamespaces->Takes(pcTemplate->mpcNamespace, TemplateToken(pcTemplate))))
 		{
 			continue;
 		}
@@ -3140,11 +3207,11 @@ CCPPTemplate* CCPPOverloads::GetCallTemplate(CCPPSymbol* pcSymbol, int64 lliName
 	}
 	for (i = 0; i < apcNamespaces.NumElements(); i++)
 	{
-		AddCallTemplates(apcNamespaces.GetPtr(i)->FindHere(lliName), papcArguments, &apcCandidates);
+		AddCallTemplates(apcNamespaces.GetPtr(i)->FindHere(lliName), papcArguments, &apcNamespaces, i, &apcCandidates);
 	}
 	if (apcNamespaces.NumElements() == 0)
 	{
-		AddCallTemplates(pcSymbol, papcArguments, &apcCandidates);
+		AddCallTemplates(pcSymbol, papcArguments, NULL, 0, &apcCandidates);
 	}
 	pcTemplate = NULL;
 	if (apcCandidates.NumElements() > 0)
@@ -3164,10 +3231,11 @@ CCPPTemplate* CCPPOverloads::GetCallTemplate(CCPPSymbol* pcSymbol, int64 lliName
 //////////////////////////////////////////////////////////////////////////
 //
 // Adds the function templates of pcSymbol's declarations that take the call's
-// number of arguments.
+// number of arguments, and that the call finds: those the scope of
+// pcNamespaces (if given) at uiScope takes.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPOverloads::AddCallTemplates(CCPPSymbol* pcSymbol, CArraySyntax* papcArguments, CArrayCPPTemplates* papcCandidates)
+void CCPPOverloads::AddCallTemplates(CCPPSymbol* pcSymbol, CArraySyntax* papcArguments, CCPPOverloadScopes* pcNamespaces, size uiScope, CArrayCPPTemplates* papcCandidates)
 {
 	CCPPTemplate*				pcTemplate;
 	CCPPSymbol*					pcDeclaration;
@@ -3183,7 +3251,8 @@ void CCPPOverloads::AddCallTemplates(CCPPSymbol* pcSymbol, CArraySyntax* papcArg
 		for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
 		{
 			pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
-			if (pcTemplate->mbMember || (pcTemplate->mpcPrimary != pcTemplate) || (pcTemplate->mpcSymbol != pcDeclaration) || !pcTemplate->IsFunction())
+			if (pcTemplate->mbMember || (pcTemplate->mpcPrimary != pcTemplate) || (pcTemplate->mpcSymbol != pcDeclaration) || !pcTemplate->IsFunction() ||
+				(pcNamespaces && !pcNamespaces->TakesAt(uiScope, TemplateToken(pcTemplate))))
 			{
 				continue;
 			}

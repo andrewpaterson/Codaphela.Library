@@ -115,7 +115,7 @@ public:
 	CCPPTemplate*			ChooseMemberTemplate(CCPPClass* pcClass, int64 lliName, CCPPSyntaxCallExpression* pcCall, CArraySyntax* papcArguments, CArraySyntax* papcExplicit, ECPPCalledObject eObject);
 	void					GetMemberTemplates(CCPPClass* pcClass, int64 lliName, size uiArguments, CArrayCPPTemplates* papcCandidates);
 	CCPPTemplate*			GetCallTemplate(CCPPSymbol* pcSymbol, int64 lliName, CCPPSyntaxCallExpression* pcCall, CArraySyntax* papcArguments, CArraySyntax* papcExplicit);
-	void					AddCallTemplates(CCPPSymbol* pcSymbol, CArraySyntax* papcArguments, CArrayCPPTemplates* papcCandidates);
+	void					AddCallTemplates(CCPPSymbol* pcSymbol, CArraySyntax* papcArguments, CCPPOverloadScopes* pcNamespaces, size uiScope, CArrayCPPTemplates* papcCandidates);
 	CCPPTemplate*			BestTemplate(CArrayCPPTemplates* papcCandidates, ECPPCalledObject eObject, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode, bool* pbAmbiguous);
 	CCPPTemplate*			ChooseTemplate(CArrayCPPTemplates* papcCandidates, ECPPCalledObject eObject, CArraySyntax* papcExplicit, CCPPSyntax* pcCall, CArraySyntax* papcArguments);
 	bool					TemplateTakes(CCPPTemplate* pcTemplate, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode, int* aiRanks, SCPP65Type** apsParameters = NULL);
@@ -145,6 +145,8 @@ public:
 	void					AddNamespaceOf(CCPPScope* pcScope, CCPPOverloadScopes* pcNamespaces);
 	void					NormaliseNamespaces(CCPPOverloadScopes* pcNamespaces);
 	int						DeclarationToken(CCPPFunction* pcFunction);
+	int						TemplateToken(CCPPTemplate* pcTemplate);
+	void					LimitToUse(CCPPSyntax* pcUse, CCPPOverloadScopes* pcNamespaces);
 	bool					IsCandidate(CCPPCandidates* pcCandidates, CCPPFunction* pcFunction);
 	bool					RankArguments(CCPPFunction* pcFunction, SCPP65Type** apsArguments, CArraySyntax* papcArguments, int* aiRanks);
 	bool					IsBetterFunction(CCPPFunction* pcFirst, CCPPFunction* pcSecond, CArraySyntax* papcArguments);

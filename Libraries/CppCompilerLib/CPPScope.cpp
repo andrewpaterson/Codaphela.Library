@@ -1001,6 +1001,8 @@ void CCPPOverloadScopes::Init(void)
 {
 	mapcScopes.Init();
 	maiBefore.Init();
+	miClassFirst = -1;
+	miClassLast = -1;
 }
 
 
@@ -1077,11 +1079,13 @@ void CCPPOverloadScopes::AddBefore(CCPPScope* pcScope, int iBefore)
 // the token iBefore.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPOverloadScopes::LimitTo(int iBefore)
+void CCPPOverloadScopes::LimitTo(int iBefore, int iClassFirst, int iClassLast)
 {
 	size	i;
 	int		iHas;
 
+	miClassFirst = iClassFirst;
+	miClassLast = iClassLast;
 	for (i = 0; i < mapcScopes.NumElements(); i++)
 	{
 		iHas = maiBefore.GetValue(i);
@@ -1147,18 +1151,29 @@ bool CCPPOverloadScopes::Has(CCPPScope* pcScope)
 bool CCPPOverloadScopes::Takes(CCPPScope* pcNamespace, int iToken)
 {
 	size	i;
-	int		iBefore;
 
 	for (i = 0; i < mapcScopes.NumElements(); i++)
 	{
-		if (mapcScopes.GetPtr(i) == pcNamespace)
+		if ((mapcScopes.GetPtr(i) == pcNamespace) && TakesAt(i, iToken))
 		{
-			iBefore = maiBefore.GetValue(i);
-			if ((iBefore == -1) || (iToken == -1) || (iToken < iBefore))
-			{
-				return true;
-			}
+			return true;
 		}
 	}
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the scope at i takes a function declared at the token iToken: one
+// before its limit, or a friend in the class the use is in, which is
+// complete there.  [class.mem] 2
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloadScopes::TakesAt(size i, int iToken)
+{
+	int	iBefore;
+
+	iBefore = maiBefore.GetValue(i);
+	return (iBefore == -1) || (iToken == -1) || (iToken < iBefore) || ((iToken >= miClassFirst) && (iToken <= miClassLast));
 }

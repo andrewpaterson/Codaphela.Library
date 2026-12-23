@@ -79,6 +79,8 @@ class CCPPOverloadScopes
 protected:
 	CArrayScopes	mapcScopes;
 	CArrayInt		maiBefore;
+	int				miClassFirst;		//The tokens of the class the use is in, whose friends are taken wherever they are in it.
+	int				miClassLast;
 
 public:
 	void		Init(void);
@@ -86,12 +88,13 @@ public:
 
 	void		Add(CCPPScope* pcScope);
 	void		AddBefore(CCPPScope* pcScope, int iBefore);
-	void		LimitTo(int iBefore);
+	void		LimitTo(int iBefore, int iClassFirst, int iClassLast);
 	size		NumElements(void) const;
 	CCPPScope*	GetPtr(size i);
 	void		SetPtr(size i, CCPPScope* pcScope);
 	bool		Has(CCPPScope* pcScope);
 	bool		Takes(CCPPScope* pcNamespace, int iToken);
+	bool		TakesAt(size i, int iToken);
 };
 
 
