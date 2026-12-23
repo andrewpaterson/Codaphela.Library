@@ -24,6 +24,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "BaseLib/StringHelper.h"
 #include "StandardLib/Objects.h"
 #include "MeshCornerMerge.h"
+#include "MeshDisplace.h"
 #include "MeshEdgeCollapse.h"
 #include "MeshFixReversed.h"
 #include "MeshFlatFaces.h"
@@ -32,6 +33,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "MeshRemoveDegenerate.h"
 #include "MeshSmoothFaces.h"
 #include "MeshSmoothGroups.h"
+#include "MeshTessellate.h"
 #include "MeshUnwrap.h"
 #include "MeshWeldCorners.h"
 #include "SceneFileGeneral.h"
@@ -45,6 +47,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //
 //////////////////////////////////////////////////////////////////////////
 static Ptr<CMeshModifier> MakeMeshCornerMerge(ELifetime eLifetime) { return OLMalloc<CMeshCornerMerge>(eLifetime, 0.0f); }
+static Ptr<CMeshModifier> MakeMeshDisplace(ELifetime eLifetime) { return OLMalloc<CMeshDisplace>(eLifetime, Ptr<CSolidTexture>(NULL), 0.0f); }
 static Ptr<CMeshModifier> MakeMeshEdgeCollapse(ELifetime eLifetime) { return OLMalloc<CMeshEdgeCollapse>(eLifetime, 0.0f, 0.0f, 0.0f, 0.0f); }
 static Ptr<CMeshModifier> MakeMeshFixReversed(ELifetime eLifetime) { return OLMalloc<CMeshFixReversed>(eLifetime); }
 static Ptr<CMeshModifier> MakeMeshFlatFaces(ELifetime eLifetime) { return OLMalloc<CMeshFlatFaces>(eLifetime); }
@@ -53,6 +56,7 @@ static Ptr<CMeshModifier> MakeMeshQuantise(ELifetime eLifetime) { return OLMallo
 static Ptr<CMeshModifier> MakeMeshRemoveDegenerate(ELifetime eLifetime) { return OLMalloc<CMeshRemoveDegenerate>(eLifetime); }
 static Ptr<CMeshModifier> MakeMeshSmoothFaces(ELifetime eLifetime) { return OLMalloc<CMeshSmoothFaces>(eLifetime); }
 static Ptr<CMeshModifier> MakeMeshSmoothGroups(ELifetime eLifetime) { return OLMalloc<CMeshSmoothGroups>(eLifetime, 1u); }
+static Ptr<CMeshModifier> MakeMeshTessellate(ELifetime eLifetime) { return OLMalloc<CMeshTessellate>(eLifetime, 0); }
 static Ptr<CMeshModifier> MakeMeshUnwrap(ELifetime eLifetime) { return OLMalloc<CMeshUnwrap>(eLifetime, SCENE_TEXEL_DENSITY); }
 static Ptr<CMeshModifier> MakeMeshWeldCorners(ELifetime eLifetime) { return OLMalloc<CMeshWeldCorners>(eLifetime); }
 
@@ -61,6 +65,7 @@ static Ptr<CMeshModifier> MakeMeshWeldCorners(ELifetime eLifetime) { return OLMa
 static const SMeshModifierListItem gasMeshModifierList[] =
 {
 	{ "Corner merge",		"CMeshCornerMerge",			MakeMeshCornerMerge },
+	{ "Displace",			"CMeshDisplace",			MakeMeshDisplace },
 	{ "Edge collapse",		"CMeshEdgeCollapse",		MakeMeshEdgeCollapse },
 	{ "Fix reversed",		"CMeshFixReversed",			MakeMeshFixReversed },
 	{ "Flat faces",			"CMeshFlatFaces",			MakeMeshFlatFaces },
@@ -69,6 +74,7 @@ static const SMeshModifierListItem gasMeshModifierList[] =
 	{ "Remove degenerate",	"CMeshRemoveDegenerate",	MakeMeshRemoveDegenerate },
 	{ "Smooth faces",		"CMeshSmoothFaces",			MakeMeshSmoothFaces },
 	{ "Smooth groups",		"CMeshSmoothGroups",		MakeMeshSmoothGroups },
+	{ "Tessellate",			"CMeshTessellate",			MakeMeshTessellate },
 	{ "Unwrap",				"CMeshUnwrap",				MakeMeshUnwrap },
 	{ "Weld corners",		"CMeshWeldCorners",			MakeMeshWeldCorners },
 };

@@ -125,6 +125,7 @@ protected:
 	Ptr<CMesh>		CopyWithNormals(ELifetime eLifetime, CMesh* pcMesh);
 	Ptr<CMesh>		BuildFromFaces(ELifetime eLifetime, CMesh* pcMesh, SFloat32Vec3* pasCorners, int iNumCorners, int* paiFaceCorners);
 	Ptr<CMesh>		BuildFromFaces(ELifetime eLifetime, CMesh* pcMesh, SMeshRebuild* psRebuild);
+	static void		CopyMeshDetails(CMesh* pcOutput, CMesh* pcMesh);  //What no face or corner has of its own, into a mesh with the same details in use.
 };
 
 

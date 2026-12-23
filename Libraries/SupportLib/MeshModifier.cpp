@@ -251,13 +251,14 @@ static const int gaiMeshModifierInOrder[NUM_FACE_CORNERS] = { 0, 1, 2 };
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The skin's matrices and bones, and the materials in their order, as a face
-// names its material by its slot.
+// The skin's matrices and bones, the colours, and the materials in their
+// order, as a face names its material by its slot.
 //
 //////////////////////////////////////////////////////////////////////////
-static void MeshModifierCopyMeshDetails(CMesh* pcOutput, CMesh* pcMesh)
+void CMeshModifier::CopyMeshDetails(CMesh* pcOutput, CMesh* pcMesh)
 {
 	size	i;
+	lsize	u;
 
 	if (pcMesh->mcSkin.InUse())
 	{
@@ -277,6 +278,11 @@ static void MeshModifierCopyMeshDetails(CMesh* pcOutput, CMesh* pcMesh)
 		{
 			pcOutput->mcMaterials.mapMaterials.Add(pcMesh->mcMaterials.mapMaterials.Get(i));
 		}
+	}
+
+	for (u = 0; u < pcMesh->mcColours.mcColours.NumElements(); u++)
+	{
+		pcOutput->mcColours.mcColours.Add(pcMesh->mcColours.mcColours.GetValue(u));
 	}
 }
 
@@ -348,11 +354,7 @@ Ptr<CMesh> CMeshModifier::BuildFromFaces(ELifetime eLifetime, CMesh* pcMesh, SMe
 	pOutput->mcUVs.mbInUse = bUVs;
 	pOutput->mcSkin.mbInUse = bSkin;
 	pOutput->mcMaterials.mbInUse = bMaterials;
-	for (u = 0; u < pcMesh->mcColours.mcColours.NumElements(); u++)
-	{
-		pOutput->mcColours.mcColours.Add(pcMesh->mcColours.mcColours.GetValue(u));
-	}
-	MeshModifierCopyMeshDetails(&pOutput, pcMesh);
+	CopyMeshDetails(&pOutput, pcMesh);
 
 	uiNumLayers = bUVs ? pacUVLayers->NumElements() : 0;
 	aaiOutputUVs.Init();

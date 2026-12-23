@@ -323,6 +323,8 @@
     <ClInclude Include="MeshRemoveDegenerate.h" />
     <ClInclude Include="MeshQuantise.h" />
     <ClInclude Include="MeshWeldCorners.h" />
+    <ClInclude Include="MeshTessellate.h" />
+    <ClInclude Include="MeshDisplace.h" />
     <ClInclude Include="MeshSmoothFaces.h" />
     <ClInclude Include="MeshSmoothGroups.h" />
     <ClInclude Include="MeshSmoothing.h" />
@@ -620,6 +622,8 @@
     <ClCompile Include="MeshRemoveDegenerate.cpp" />
     <ClCompile Include="MeshQuantise.cpp" />
     <ClCompile Include="MeshWeldCorners.cpp" />
+    <ClCompile Include="MeshTessellate.cpp" />
+    <ClCompile Include="MeshDisplace.cpp" />
     <ClCompile Include="MeshSmoothFaces.cpp" />
     <ClCompile Include="MeshSmoothGroups.cpp" />
     <ClCompile Include="MeshSmoothing.cpp" />

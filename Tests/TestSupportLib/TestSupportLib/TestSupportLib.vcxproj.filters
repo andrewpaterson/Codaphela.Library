@@ -238,6 +238,12 @@
     <ClCompile Include="TestMeshWeldCorners.cpp">
       <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
     </ClCompile>
+    <ClCompile Include="TestMeshTessellate.cpp">
+      <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
+    </ClCompile>
+    <ClCompile Include="TestMeshDisplace.cpp">
+      <Filter>Source\Mesh\Modifier\Detail\Topology</Filter>
+    </ClCompile>
     <ClCompile Include="TestMeshFaceReturn.cpp">
       <Filter>Source\Mesh</Filter>
     </ClCompile>

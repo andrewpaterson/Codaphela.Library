@@ -136,6 +136,27 @@ change normals, and shapes, keep everything without it.
 
 This was built from RebuildKeepsDetailsPlan.txt, which ended with the commit that deleted it.
 
+#### Tessellate and Displace
+
+Tessellate ([`CMeshTessellate`]) divides each face into four, cutting its edges in the middle, as many times as it's
+told (3ds Max's Tessellate, by edges with no tension).  The surface stays as it was: it gives a modifier above it
+corners to move.  It keeps every detail but polygons, and a middle is half way between its edge's ends in each.  Past
+[`MESH_TESSELLATE_MAX_FACES`] faces it divides no further.
+
+Displace ([`CMeshDisplace`]) moves each corner along its normal by a texture's height there, times its amount.  It moves
+the surface, never the object.
+
+- The height is a [`CSolidTexture`]'s, given by the program that holds the modifier ([`CMeshDisplace::SetTexture`]).
+  HCP65-Sculpt gives an object's own material's.
+- It adds no corners.  A mesh coarser than the texture's detail is divided first.
+- The texture is sampled over the shortest edge at the corner, so what's finer than the mesh is averaged away.
+- A corner on a sharp edge moves out between its faces, so the mesh stays closed.
+- Its normals are made again from the moved faces.  Faces that shared a normal at a corner still do, so what was
+  sharp stays sharp and what was smooth stays smooth.
+
+A surface meshed from a shape is better displaced as a shape (ProceduralLib's [`CShapeDisplaced`]), as its mesher puts
+corners where the moved surface needs them.
+
 #### Edge collapse
 
 Edge collapse ([`CMeshEdgeCollapse`]) leaves seams where they are.  A seam is an edge between faces of different
@@ -195,8 +216,8 @@ measures (a distance, an angle, texels per unit) and the range it is shown over,
 degrees whatever the modifier keeps.  A distance's range and default are shares of a size, as a distance that suits one
 mesh is far too small for another: [`CMeshModifier::SetParameterDefaults`] is given the size (a scene's radius).  A
 primitive's dimension is a length instead ([`MMPU_Length`]), in the mesh's own units.  Edge collapse, corner merge,
-merge normals, quantise, smooth groups and unwrap describe theirs.  So do the source modifiers, by 3ds Max's names
-for them: the box, sphere, geosphere, cylinder, cone, tube, torus, capsule ([`CMeshCapsuleEditor`]), plane, disc and
+displace, merge normals, quantise, smooth groups, tessellate and unwrap describe theirs.  So do the source modifiers,
+by 3ds Max's names for them: the box, sphere, geosphere, cylinder, cone, tube, torus, capsule ([`CMeshCapsuleEditor`]), plane, disc and
 ring.  [`MeshModifierList.h`] lists the modifiers a panel can add, by name: those that change the mesh they're
 given, not the source modifiers or [`CMeshBake`].
 

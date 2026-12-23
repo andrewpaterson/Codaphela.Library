@@ -88,6 +88,8 @@ void TestMeshRebuildDetails(void);
 void TestMeshFaceTree(void);
 void TestScenePick(void);
 void TestMeshWeldCorners(void);
+void TestMeshTessellate(void);
+void TestMeshDisplace(void);
 void TestMeshEdgeCollapse(void);
 void TestMeshEdgeCollapseDetails(void);
 void TestMeshEdgeCollapseAttributes(void);
@@ -231,6 +233,8 @@ int __cdecl main(void)
 	TestMeshFaceTree();
 	TestScenePick();
 	TestMeshWeldCorners();
+	TestMeshTessellate();
+	TestMeshDisplace();
 	TestMeshEdgeCollapse();
 	TestMeshEdgeCollapseDetails();
 	TestMeshEdgeCollapseAttributes();

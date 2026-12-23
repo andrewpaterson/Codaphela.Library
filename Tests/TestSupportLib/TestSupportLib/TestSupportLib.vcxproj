@@ -138,6 +138,8 @@
     <ClCompile Include="TestMeshRemoveDegenerate.cpp" />
     <ClCompile Include="TestMeshQuantise.cpp" />
     <ClCompile Include="TestMeshWeldCorners.cpp" />
+    <ClCompile Include="TestMeshTessellate.cpp" />
+    <ClCompile Include="TestMeshDisplace.cpp" />
     <ClCompile Include="TestMeshFaceReturn.cpp" />
     <ClCompile Include="TestMeshMaterial.cpp" />
     <ClCompile Include="TestMeshOBJReader.cpp" />
