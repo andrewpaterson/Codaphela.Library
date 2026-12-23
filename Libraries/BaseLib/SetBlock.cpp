@@ -425,7 +425,7 @@ bool CSetBlock::WriteSetBlockHeader(CFileWriter* pcFileWriter)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSetBlock::ReadSetBlockHeader(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree)
+bool CSetBlock::ReadSetBlockHeader(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, size* puiNumElements)
 {
 	CMallocator*	pcMalloc;
 	bool			bResult;
@@ -447,7 +447,7 @@ bool CSetBlock::ReadSetBlockHeader(CFileReader* pcFileReader, DataCompare fCompa
 		return false;
 	}
 
-	bResult = mapArray.GetSortedArray()->ReadHeader(pcFileReader, pcMalloc, ARRAY_FILE_POINTER_SIZE, sizeof(SSNode*));
+	bResult = mapArray.ReadSortedHeader(pcFileReader, ARRAY_FILE_POINTER_SIZE, puiNumElements);
 	if (!bResult)
 	{
 		mapArray.Kill();
@@ -489,13 +489,15 @@ SSNode* CSetBlock::WriteSizes(CFileWriter* pcFileWriter, size iIndex)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SSNode* CSetBlock::ReadSizes(CFileReader* pcFileReader, size iIndex)
+SSNode* CSetBlock::ReadSizes(CFileReader* pcFileReader, size uiDataSize)
 {
-	SSNode*		psNode;
-	SSNode**	ppsNode;
 	size		iDataSize;
 
 	if (!pcFileReader->ReadSize(&iDataSize))
+	{
+		return NULL;
+	}
+	if (!MapSizeFromFile(&iDataSize, uiDataSize))
 	{
 		return NULL;
 	}
@@ -504,15 +506,7 @@ SSNode* CSetBlock::ReadSizes(CFileReader* pcFileReader, size iIndex)
 	{
 		return NULL;
 	}
-	psNode = AllocateNode(iDataSize);
-	if (!psNode)
-	{
-		return NULL;
-	}
-	ppsNode = (SSNode**)mapArray.GetInSorted(iIndex);
-	*ppsNode = psNode;
-
-	return psNode;
+	return AllocateNode(iDataSize);
 }
 
 
@@ -590,28 +584,25 @@ bool CSetBlock::Read(CFileReader* pcFileReader, DataCompare fCompare)
 //////////////////////////////////////////////////////////////////////////
 bool CSetBlock::Read(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree)
 {
-	bool		bResult;
+	return Read(pcFileReader, fCompare, pcDataIO, pcDataFree, MAP_ANY_SIZE);
+}
 
-	bResult = ReadSetBlockHeader(pcFileReader, fCompare, pcDataIO, pcDataFree);
-	if (!bResult)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Read, each element refused if the file has it another size than given.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSetBlock::Read(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, size uiDataSize)
+{
+	size	uiNumElements;
+
+	if (!ReadSetBlockHeader(pcFileReader, fCompare, pcDataIO, pcDataFree, &uiNumElements))
 	{
 		return false;
 	}
 
-	return ReadSetBlockElements(pcFileReader);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Kills a set whose nodes from iIndex on weren't read: its caller, which mustn't
-// Init it, can't know to Kill it.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSetBlock::KillPartRead(size iIndex)
-{
-	mapArray.GetSortedArray()->SetUsedElements(iIndex);
-	Kill();
+	return ReadSetBlockElements(pcFileReader, uiNumElements, uiDataSize);
 }
 
 
@@ -619,30 +610,33 @@ void CSetBlock::KillPartRead(size iIndex)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSetBlock::ReadSetBlockElements(CFileReader* pcFileReader)
+bool CSetBlock::ReadSetBlockElements(CFileReader* pcFileReader, size uiNumElements, size uiDataSize)
 {
-	size		i;
-	size		iNumElements;
-	SSNode*		psNode;
-	bool		bResult;
+	size	i;
+	SSNode*	psNode;
 
-
-	iNumElements = mapArray.GetSortedSize();
-	for (i = 0; i < iNumElements; i++)
+	//The sorted array grows as they are read: the count is the file's, and a damaged one can ask for any amount.
+	for (i = 0; i < uiNumElements; i++)
 	{
-		psNode = ReadSizes(pcFileReader, i);
+		psNode = ReadSizes(pcFileReader, uiDataSize);
 		if (!psNode)
 		{
-			KillPartRead(i);
+			Kill();
 			return false;
 		}
 
-		bResult = mpcDataIO->ReadData(pcFileReader, psNode);
-		if (!bResult)
+		if (!mpcDataIO->ReadData(pcFileReader, psNode))
 		{
 			//Not FreeNode: the free callback mustn't be told of a node whose bytes aren't there.
 			mpcMalloc->Free(psNode);
-			KillPartRead(i);
+			Kill();
+			return false;
+		}
+
+		if (!mapArray.GetSortedArray()->Add(&psNode))
+		{
+			FreeNode(psNode);
+			Kill();
 			return false;
 		}
 	}
@@ -807,21 +801,31 @@ void* CSetBlock::GetDataInSorted(size iIndex)
 bool CSetBlock::PutInSorted(size iIndex, void** ppvData, size uiDataSize)
 {
 	SSNode**	ppsNode;
-	void*		pvData;
+	SSNode*		psNode;
+
+	if (iIndex > mapArray.GetSortedSize())
+	{
+		return false;
+	}
+
+	psNode = AllocateNode(uiDataSize);
+	if (!psNode)
+	{
+		return false;
+	}
 
 	ppsNode = (SSNode**)mapArray.GetInSorted(iIndex);
 	if (ppsNode)
 	{
-		*ppsNode = AllocateNode(uiDataSize);
-
-		pvData = RemapSinglePointer(*ppsNode, sizeof(SSNode));
-		*ppvData = pvData;
-		return true;
+		*ppsNode = psNode;
 	}
-	else
+	else if (!mapArray.GetSortedArray()->Add(&psNode))
 	{
+		mpcMalloc->Free(psNode);
 		return false;
 	}
+	*ppvData = GetData(psNode);
+	return true;
 }
 
 

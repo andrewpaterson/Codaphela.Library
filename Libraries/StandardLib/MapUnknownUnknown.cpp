@@ -20,6 +20,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Atomic.h"
 #include "BaseLib/DataCompare.h"
+#include "BaseLib/MapHelper.h"
 #include "Unknowns.h"
 #include "MapUnknownUnknown.h"
 
@@ -99,9 +100,10 @@ bool CMapUnknownUnknown::Save(CFileWriter* pcFileWriter)
 bool CMapUnknownUnknown::Load(CFileReader* pcFileReader)
 {
 	bool	bResult;
+	size	uiNumElements;
 
-	ReturnOnFalse(ReadMapUnknownHeader(pcFileReader));
-	bResult = mcMap.ReadMapBlockElements(pcFileReader);
+	ReturnOnFalse(ReadMapUnknownHeader(pcFileReader, &uiNumElements));
+	bResult = mcMap.ReadMapBlockElements(pcFileReader, uiNumElements, MAP_POINTER_SIZE, MAP_POINTER_SIZE);
 	if (bResult)
 	{
 		mcMap.Sort();
@@ -125,21 +127,22 @@ bool CMapUnknownUnknown::WriteMapUnknownHeader(CFileWriter* pcFileWriter)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CMapUnknownUnknown::ReadMapUnknownHeader(CFileReader* pcFileReader)
+bool CMapUnknownUnknown::ReadMapUnknownHeader(CFileReader* pcFileReader, size* puiNumElements)
 {
-	return ReadMapUnknownHeader(pcFileReader, &ComparePtrPtr);
+	return ReadMapUnknownHeader(pcFileReader, &ComparePtrPtr, puiNumElements);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The keys to be ordered by fKeyCompare, as Init's.
+// The keys to be ordered by fKeyCompare, as Init's.  The map is empty after
+// it, whatever number of elements the file says it has.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CMapUnknownUnknown::ReadMapUnknownHeader(CFileReader* pcFileReader, DataCompare fKeyCompare)
+bool CMapUnknownUnknown::ReadMapUnknownHeader(CFileReader* pcFileReader, DataCompare fKeyCompare, size* puiNumElements)
 {
 	ReturnOnFalse(pcFileReader->ReadInt16(&muiFlags));
-	return mcMap.ReadMapBlockHeader(pcFileReader, fKeyCompare, this, this);
+	return mcMap.ReadMapBlockHeader(pcFileReader, fKeyCompare, this, this, puiNumElements);
 }
 
 

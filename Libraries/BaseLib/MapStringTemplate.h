@@ -35,6 +35,8 @@ public:
 
 	D*		Put(const char* szKey);
 	bool	Put(const char* szKey, D* psData);
+
+	bool	Read(CFileReader* pcFileReader);
 };
 
 
@@ -68,5 +70,18 @@ bool CMapStringTemplate<D>::Put(const char* szKey, D* psData)
 {
 	return CMapStringBlock::Put(szKey, psData, sizeof(D));
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+template<class D>
+bool CMapStringTemplate<D>::Read(CFileReader* pcFileReader)
+{
+	return CMapStringBlock::Read(pcFileReader, this, NULL, sizeof(D));
+}
+
+
 #endif // __MAP_STRING_TEMPLATE_H__
 

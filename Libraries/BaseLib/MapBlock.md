@@ -252,6 +252,7 @@ it with their compares.
 - Returns: false if the file couldn't be read or fKeyCompare is NULL.
 
 ### [`CMapBlock::Read(CFileReader*, DataCompare, CDataIO*, CDataFree*)`]
+### [`CMapBlock::Read(CFileReader*, DataCompare, CDataIO*, CDataFree*, size, size)`]
 
 Reads a map Write wrote: its header (ReadMapBlockHeader), then its nodes (ReadMapBlockElements).  The map must not
 be initialised: Read initialises it.  Whether Put overwrites isn't in the file, so it is left as it was, which in an
@@ -262,7 +263,10 @@ object never initialised is whatever its memory held.
   again.  NULL fails.
 - `pcDataIO`: reads each node's key and value.
 - `pcDataFree`: told of each node as it is freed, or NULL.
-- Returns: false if the file couldn't be read or fKeyCompare is NULL.
+- `uiKeySize`, `uiValueSize`: the bytes each key and each value must have, as ReadSizes takes them.  A map of a type
+  gives its types' sizes, as what uses a value takes it to have that many bytes.  The shorter forms take any.
+- Returns: false if the file couldn't be read, a size was refused, or fKeyCompare is NULL.  The map holds nothing then
+  and needn't be killed.
 
 ### [`CMapBlock::WriteMapBlockHeader`]
 
@@ -276,14 +280,15 @@ element size it writes is [`ARRAY_FILE_POINTER_SIZE`], not a pointer's own size,
 ### [`CMapBlock::ReadMapBlockHeader`]
 
 Reads what WriteMapBlockHeader wrote and initialises the map from it: the allocator named ([`ReadMallocator`]), the
-array with [`CompareMNode`] as its compare, and the sorted array sized for the nodes to come, with no nodes in it
-yet.  Then it sets the callbacks and the key compare.  It doesn't set whether Put overwrites.  The nodes are then
-read by ReadMapBlockElements, or put one by one with PutInSorted, as [`CMapObject::Load`] does.
+array with [`CompareMNode`] as its compare, and the number of nodes that follow, with no nodes in the map yet and no
+room made for them.  Then it sets the callbacks and the key compare.  It doesn't set whether Put overwrites.  The
+nodes are then read by ReadMapBlockElements, or put one by one with PutInSorted, as [`CMapObject::Load`] does.
 
 - `fKeyCompare`: compares two keys.  NULL fails: a map Init'd without a key compare is read with a compare that
   orders its keys as their bytes do, or not at all.
 - `pcDataIO`: reads each node's key and value.
 - `pcDataFree`: told of each node as it is freed, or NULL.
+- `puiNumElements`: gets how many nodes the file says it has.  A damaged file can say any number.
 - Returns: false if fKeyCompare is NULL, the allocator isn't known, or a read failed.  The map holds nothing then.
 
 ### [`CMapBlock::WriteMapBlockElements`]
@@ -296,26 +301,16 @@ been merged, as WriteMapBlockHeader does.
 
 ### [`CMapBlock::ReadMapBlockElements`]
 
-Reads a node into each place of the sorted array that ReadMapBlockHeader made: its sizes and a new node for them
-(ReadSizes), then its key and value through the map's reader ([`CDataIO::ReadData`]).  It doesn't sort: the nodes are
+Reads uiNumElements nodes, adding each to the end of the sorted array: its sizes and a new node for them (ReadSizes),
+then its key and value through the map's reader ([`CDataIO::ReadData`]).  The array grows as the nodes are read, so a
+file that says it has more than it has costs no more memory than those it has.  It doesn't sort: the nodes are
 taken to be in order, as written.  [`CMapUnknownUnknown::Load`] sorts afterwards (Sort): its keys are pointers to
 the objects its reader has just loaded.
 
-If it fails part way it kills the map (KillPartRead), so the map holds nothing and needn't be killed.  The node it
+If it fails part way it kills the map, so the map holds nothing and needn't be killed.  The node it
 failed on is freed without telling the free callback, as its key and value aren't there.
 
 - Returns: false if a read or an allocation failed.
-
-### [`CMapBlock::DropUnread`]
-
-Lowers the sorted array's count to the uiNumRead places that hold a node.  A reader that fills the places in itself
-(PutInSorted), as StandardLib's [`CMapObject::Load`] does, calls it when it stops part way: the places after those
-hold nothing, and walking or killing the map would use them as nodes.
-
-### [`CMapBlock::KillPartRead`]
-
-Kills a map whose nodes were being read when a read failed: it lowers the sorted array's count to the iIndex nodes
-that were read (DropUnread), then kills the map, which frees those and tells the free callback of each.
 
 ### [`CMapBlock::ByteSize`]
 
@@ -342,11 +337,12 @@ it isn't checked.
 
 ### [`CMapBlock::ReadSizes`]
 
-Reads a key's and a value's sizes, allocates a node for them (AllocateNode) and puts it at iIndex of the sorted
-array, over the pointer that was there.  The index must be in the array: it isn't checked.
+Reads a key's and a value's sizes and allocates a node for them (AllocateNode).  It doesn't put the node in the map.
 
-- Returns: the node, its key and value still to be read; NULL if a read or the allocation failed, or the sizes are so
-  large that the node's would wrap round.
+- `uiKeySize`, `uiValueSize`: the bytes each must have.  [`MAP_ANY_SIZE`] takes the file's.  [`MAP_POINTER_SIZE`]
+  takes 4 or 8, a pointer's size in the build that wrote the file, and gives the node this build's.
+- Returns: the node, its key and value still to be read; NULL if a read or the allocation failed, a size isn't what it
+  must be, or the sizes are so large that the node's would wrap round.
 
 ### [`CMapBlock::GetValue`]
 
@@ -400,13 +396,12 @@ arrays aren't counted: merge first.  [`CMapObject::Save`] writes its map's keys 
 
 ### [`CMapBlock::PutInSorted`]
 
-Allocates a node for a key of uiKeySize bytes and a value of uiValueSize, puts it at iIndex of the sorted array over
-the pointer there, and hands back where its key and value go, for the caller to fill.  It is for loading a map whose
-header has been read, place by place in the keys' order ([`CMapTemplateTemplate::PutInSorted`]).  The node it writes
-over isn't freed, the order isn't checked, and neither is the allocation: if it fails, the pointers handed back are
-worked out from NULL and it still returns true.
+Allocates a node for a key of uiKeySize bytes and a value of uiValueSize, puts it at iIndex of the sorted array, and
+hands back where its key and value go, for the caller to fill.  An iIndex just past the last place adds one; at any
+other the node goes over the pointer there, whose node isn't freed.  It is for loading a map whose header has been
+read, node by node in the keys' order ([`CMapTemplateTemplate::PutInSorted`]): the order isn't checked.
 
-- Returns: false if iIndex is past the sorted array.
+- Returns: false if iIndex is further past the sorted array, or there isn't the memory.
 
 ### [`CMapBlock::GetKeyInSorted`]
 

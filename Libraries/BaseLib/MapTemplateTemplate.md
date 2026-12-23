@@ -55,15 +55,21 @@ Removes the key psKey points to and frees its node, telling the map's data free 
 
 ### [`CMapTemplateTemplate::PutInSorted`]
 
-Makes a node at place iIndex of the sorted array, and hands back where its key and value go, for the caller to fill.
-It is for loading a map whose header has been read ([`CMapBlock::ReadMapBlockHeader`]), which sizes the sorted array
-with empty places: [`CMapObject::Load`] calls it, through its [`CMapPtrPtr`], for each saved key in order.  Nothing
-sorts what is put this way, so the keys must go in the order the compare sorts them.
+Makes a node at place iIndex of the sorted array, and hands back where its key and value go, for the caller to fill
+([`CMapBlock::PutInSorted`]).  It is for loading a map whose header has been read ([`CMapBlock::ReadMapBlockHeader`]):
+[`CMapObject::Load`] calls it, through its [`CMapPtrPtr`], for each saved key in order.  Nothing sorts what is put
+this way, so the keys must go in the order the compare sorts them.
 
-It writes over the place's pointer without freeing a node already there.  It doesn't check the allocation: if the node
-can't be made, it hands back pointers worked out from NULL and still returns true.
-
-- `iIndex`: the place in the sorted array, which must already exist.
+- `iIndex`: the place in the sorted array.  One just past the last adds a place; at any other the node goes over the
+  one there, which isn't freed.
 - `ppsKey`: gets where the key goes.
 - `ppsData`: gets where the value goes.
-- Returns: false if iIndex is past the sorted array.
+- Returns: false if iIndex is further past the sorted array, or there isn't the memory.
+
+### [`CMapTemplateTemplate::Read`]
+
+Reads a map [`CMapBlock::Write`] wrote, as [`CMapBlock::Read(CFileReader*, DataCompare)`] does, but refuses a file in
+which a key isn't `sizeof(M)` bytes or a value `sizeof(D)`.
+
+- Returns: false if the file couldn't be read or a size was refused.  The map holds nothing then and needn't be
+  killed.

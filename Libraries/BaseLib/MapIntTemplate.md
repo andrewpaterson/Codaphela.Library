@@ -22,8 +22,9 @@ Initialises the map empty, its keys compared by [`CompareInt`], from [`gcSystemA
 ### [`CMapIntTemplate::Read`]
 
 Reads a map [`CMapBlock::Write`] wrote, its keys compared by [`CompareInt`] as Init has them
-([`CMapBlock::Read(CFileReader*, DataCompare)`]).  It initialises the map itself, so the map mustn't have been
+([`CMapTemplateTemplate::Read`]).  It initialises the map itself, so the map mustn't have been
 Init'd.  It doesn't set whether Put overwrites ([`CMapBlock::ReadMapBlockHeader`] leaves it as it was), so it isn't
 clear what a Put of a key already there does in a map read into an object never Init'd.  Only TestBaseLib calls it.
 
-- Returns: false if the file couldn't be read.
+- Returns: false if the file couldn't be read, or a key or a value in it isn't its type's size
+  ([`CMapTemplateTemplate::Read`]).

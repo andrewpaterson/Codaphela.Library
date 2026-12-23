@@ -176,6 +176,16 @@ holding arrays of no elements, or so many elements in them that the insertion in
 - Returns: false if a read failed, the settings were refused, the file's element size isn't uiFileElementSize, or the
   holding arrays couldn't be allocated.  The array holds nothing then.
 
+### [`CArrayBlockSorted::ReadSortedHeader`]
+
+Reads the big array's own settings, as [`CArrayBlockBase::WriteHeader`] wrote them, and hands back how many elements
+follow.  The array itself stays as it was, with no room made.  [`CMapBlock`] and [`CSetBlock`] call it after
+ReadHeader and add each node as they read it, so that a damaged count takes no memory.
+
+- `uiFileElementSize`: the element size the file must have.
+- `puiNumElements`: gets the number of elements.
+- Returns: false if the read failed or the file's element size is another.
+
 ### [`CArrayBlockSorted::Read`]
 
 Reads an array Write wrote, in place of an Init: the allocator, the settings and the elements, which go in the big

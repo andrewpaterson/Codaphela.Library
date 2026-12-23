@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/MapHelper.h"
 #include "Unknowns.h"
 #include "MapStringUnknown.h"
 
@@ -137,7 +138,7 @@ bool CMapStringUnknown::Save(CFileWriter* pcFileWriter)
 bool CMapStringUnknown::Load(CFileReader* pcFileReader)
 {
 	ReturnOnFalse(pcFileReader->ReadInt16(&muiFlags));
-	return mcMap.Read(pcFileReader, this, this);
+	return mcMap.CMapStringBlock::Read(pcFileReader, this, this, MAP_POINTER_SIZE);
 }
 
 

@@ -3,6 +3,7 @@
 #endif // LINUX_GNU
 #include "MapStringBlock.h"
 #include "Chars.h"
+#include "MapHelper.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -218,6 +219,17 @@ bool CMapStringBlock::Read(CFileReader* pcFileReader)
 //////////////////////////////////////////////////////////////////////////
 bool CMapStringBlock::Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFree* pcDataFree)
 {
+	return Read(pcFileReader, pcDataIO, pcDataFree, MAP_ANY_SIZE);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Read, each value refused if the file has it another size than given.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMapStringBlock::Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFree* pcDataFree, size uiValueSize)
+{
 	//Do not call .Init() before Read().
 
 	DataCompare		fCaseFunc;
@@ -231,7 +243,7 @@ bool CMapStringBlock::Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFr
 	{
 		return false;
 	}
-	if (!CMapBlock::Read(pcFileReader, fCaseFunc, pcDataIO, pcDataFree))
+	if (!CMapBlock::Read(pcFileReader, fCaseFunc, pcDataIO, pcDataFree, MAP_ANY_SIZE, uiValueSize))
 	{
 		return false;
 	}

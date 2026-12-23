@@ -29,4 +29,5 @@ Init'd.
 [`CIndexedMap::InitIndices`] reads its descriptors this way when their file exists, and Inits the map when it
 doesn't.
 
-- Returns: false if the file couldn't be read.
+- Returns: false if the file couldn't be read, or a key or a value in it isn't its type's size
+  ([`CMapTemplateTemplate::Read`]).

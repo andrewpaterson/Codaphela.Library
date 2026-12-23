@@ -16,12 +16,17 @@
 #include "BaseLib/Logger.h"
 #include "BaseLib/Mallocators.h"
 #include "BaseLib/MapBlock.h"
+#include "BaseLib/MapIntInt.h"
+#include "BaseLib/MapLongLong.h"
 #include "BaseLib/MapStringInt.h"
+#include "BaseLib/MapStringString.h"
 #include "BaseLib/MemoryAllocator.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/ScratchPadAllocator.h"
 #include "BaseLib/SetBlock.h"
 #include "BaseLib/SetString.h"
+#include "BaseLib/SetTemplate.h"
+#include "BaseLib/SystemAllocator.h"
 #include "BaseLib/TreeBlock.h"
 #include "BaseLib/TreeTemplate.h"
 #include "TestLib/Assert.h"
@@ -459,7 +464,7 @@ bool DamagedTextRead(DamagedRead fRead, bool bSet, size uiExtra)
 	else
 	{
 		cMap.Init();
-		AssertTrue(((CMapBlock*)&cMap)->Put((void*)szText, 3 + uiExtra, "Value", 6));
+		AssertTrue(((CMapBlock*)&cMap)->Put((void*)szText, 3 + uiExtra, "Five", sizeof(int32)));
 		AssertTrue(cMap.Write(&cFile));
 		cMap.Kill();
 	}
@@ -508,6 +513,232 @@ void TestDamagedTexts(void)
 	AssertTrue(cSet.Write(&cFile));
 	cSet.Kill();
 	DamagedFileEnd(&DamagedReadSetString, pcMemory, &cFile);
+}
+
+
+//The system allocator, keeping the most asked of it in one call.
+class CDamagedAllocator : public CSystemAllocator
+{
+CONSTRUCTABLE(CDamagedAllocator)
+public:
+	lsize	muiLargest;
+
+	void*		Malloc(lsize uiSize) override;
+	void*		Realloc(void* pv, lsize uiSize) override;
+
+	const char*	ShortName(void) override;
+};
+
+
+static CDamagedAllocator	gcDamagedAllocator;
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void* CDamagedAllocator::Malloc(lsize uiSize)
+{
+	muiLargest = (uiSize > muiLargest) ? uiSize : muiLargest;
+	return CSystemAllocator::Malloc(uiSize);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void* CDamagedAllocator::Realloc(void* pv, lsize uiSize)
+{
+	muiLargest = (uiSize > muiLargest) ? uiSize : muiLargest;
+	return CSystemAllocator::Realloc(pv, uiSize);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CDamagedAllocator::ShortName(void)
+{
+	return "Damaged";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file is of an empty map or set, so it ends with the sorted array's
+// count and chunk size, four bytes each.  Neither is a reason to take more
+// memory than what is read needs.
+//
+//////////////////////////////////////////////////////////////////////////
+void DamagedCountRead(DamagedRead fRead, CMemoryFile* pcMemory, CFileBasic* pcFile)
+{
+	static const uint32		auiDamage[] = { 1, 0x401, 0x100000, 0x1000000, 0x7fffffff, 0xfffffff0 };
+
+	uint8*	puiFile;
+	size	uiSize;
+	size	uiEnd;
+	size	i;
+	uint32	uiWritten;
+
+	pcFile->Close();
+	puiFile = (uint8*)pcMemory->GetBufferPointer();
+	uiSize = (size)pcMemory->GetBufferSize();
+	AssertTrue(DamagedFileRead(fRead, puiFile, uiSize));
+
+	gcDamagedAllocator.muiLargest = 0;
+	for (uiEnd = 4; uiEnd <= 8; uiEnd += 4)
+	{
+		memcpy(&uiWritten, &puiFile[uiSize - uiEnd], sizeof(uint32));
+		for (i = 0; i < sizeof(auiDamage) / sizeof(uint32); i++)
+		{
+			memcpy(&puiFile[uiSize - uiEnd], &auiDamage[i], sizeof(uint32));
+			DamagedFileRead(fRead, puiFile, uiSize);
+		}
+		memcpy(&puiFile[uiSize - uiEnd], &uiWritten, sizeof(uint32));
+	}
+	AssertTrue(gcDamagedAllocator.muiLargest <= 4096);
+	pcFile->Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDamagedCounts(void)
+{
+	CMapBlock		cMap;
+	CSetBlock		cSet;
+	CFileBasic		cFile;
+	CMemoryFile*	pcMemory;
+
+	AssertTrue(gcMallocators.Add(&gcDamagedAllocator));
+
+	cMap.Init(&gcDamagedAllocator, &CompareInt);
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(cMap.Write(&cFile));
+	cMap.Kill();
+	DamagedCountRead(&DamagedReadMap, pcMemory, &cFile);
+
+	cSet.Init(&gcDamagedAllocator, &CompareInt);
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(cSet.Write(&cFile));
+	cSet.Kill();
+	DamagedCountRead(&DamagedReadSet, pcMemory, &cFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class MAP>
+bool DamagedReadTyped(CFileReader* pcFile)
+{
+	MAP		cMap;
+	bool	bResult;
+
+	cMap._Init();
+	bResult = cMap.Read(pcFile);
+	cMap.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool DamagedReadSetLong(CFileReader* pcFile)
+{
+	CSetTemplate<int64>		cSet;
+	bool					bResult;
+
+	cSet._Init();
+	bResult = cSet.Read(pcFile, &CompareLong);
+	cSet.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether fRead reads a map of one key and value, or with no value a set of
+// one key, whose sizes are as given.
+//
+//////////////////////////////////////////////////////////////////////////
+bool DamagedSizesRead(DamagedRead fRead, const char* szKey, size uiKeySize, const char* szValue, size uiValueSize)
+{
+	CMapStringBlock		cText;
+	CMapBlock			cMap;
+	CSetBlock			cSet;
+	CFileBasic			cFile;
+	CMemoryFile*		pcMemory;
+	bool				bResult;
+
+	pcMemory = DamagedFileBegin(&cFile);
+	if (szValue == NULL)
+	{
+		cSet.Init(&CompareLong);
+		AssertNotNull(cSet.Put(szKey, uiKeySize));
+		AssertTrue(cSet.Write(&cFile));
+		cSet.Kill();
+	}
+	else if ((fRead == &DamagedReadTyped<CMapIntInt>) || (fRead == &DamagedReadTyped<CMapLongLong>))
+	{
+		cMap.Init(&CompareInt);
+		AssertTrue(cMap.Put(szKey, uiKeySize, szValue, uiValueSize));
+		AssertTrue(cMap.Write(&cFile));
+		cMap.Kill();
+	}
+	else
+	{
+		cText.Init();
+		AssertTrue(cText.Put(szKey, szValue, uiValueSize));
+		AssertTrue(cText.Write(&cFile));
+		cText.Kill();
+	}
+	cFile.Close();
+	bResult = DamagedFileRead(fRead, pcMemory->GetBufferPointer(), (size)pcMemory->GetBufferSize());
+	cFile.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A map or set of a type is read only if each key and value is that type's
+// size, and a map's texts only if each ends.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDamagedSizes(void)
+{
+	const char*		szBytes;
+
+	szBytes = "Sixteen bytes...";
+	AssertTrue(DamagedSizesRead(&DamagedReadTyped<CMapIntInt>, szBytes, sizeof(int), szBytes, sizeof(int)));
+	AssertFalse(DamagedSizesRead(&DamagedReadTyped<CMapIntInt>, szBytes, sizeof(int), szBytes, 1));
+	AssertFalse(DamagedSizesRead(&DamagedReadTyped<CMapIntInt>, szBytes, sizeof(int), szBytes, 16));
+	AssertFalse(DamagedSizesRead(&DamagedReadTyped<CMapIntInt>, szBytes, 1, szBytes, sizeof(int)));
+
+	AssertTrue(DamagedSizesRead(&DamagedReadTyped<CMapLongLong>, szBytes, 8, szBytes, 8));
+	AssertFalse(DamagedSizesRead(&DamagedReadTyped<CMapLongLong>, szBytes, 8, szBytes, 4));
+	AssertFalse(DamagedSizesRead(&DamagedReadTyped<CMapLongLong>, szBytes, 4, szBytes, 8));
+
+	//noinspection NotForNewCode: the map this tests.
+	AssertTrue(DamagedSizesRead(&DamagedReadTyped<CMapStringInt>, szBytes, 0, szBytes, 4));
+	//noinspection NotForNewCode: the map this tests.
+	AssertFalse(DamagedSizesRead(&DamagedReadTyped<CMapStringInt>, szBytes, 0, szBytes, 1));
+
+	//noinspection NotForNewCode: the map this tests.
+	AssertTrue(DamagedSizesRead(&DamagedReadTyped<CMapStringString>, szBytes, 0, szBytes, 17));
+	//noinspection NotForNewCode: the map this tests.
+	AssertFalse(DamagedSizesRead(&DamagedReadTyped<CMapStringString>, szBytes, 0, szBytes, 16));
+
+	AssertTrue(DamagedSizesRead(&DamagedReadSetLong, szBytes, 8, NULL, 0));
+	AssertFalse(DamagedSizesRead(&DamagedReadSetLong, szBytes, 4, NULL, 0));
 }
 
 
@@ -977,6 +1208,8 @@ void TestDamagedFiles(void)
 	TestDamagedMap();
 	TestDamagedSet();
 	TestDamagedTexts();
+	TestDamagedCounts();
+	TestDamagedSizes();
 	TestDamagedLists();
 	TestDamagedTrees();
 	TestDamagedTreeDepth();

@@ -530,7 +530,7 @@ bool CMapBlock::WriteMapBlockHeader(CFileWriter* pcFileWriter)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CMapBlock::ReadMapBlockHeader(CFileReader* pcFileReader, DataCompare fKeyCompare, CDataIO* pcDataIO, CDataFree* pcDataFree)
+bool CMapBlock::ReadMapBlockHeader(CFileReader* pcFileReader, DataCompare fKeyCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, size* puiNumElements)
 {
 	CMallocator*	pcMalloc;
 	bool			bResult;
@@ -552,7 +552,7 @@ bool CMapBlock::ReadMapBlockHeader(CFileReader* pcFileReader, DataCompare fKeyCo
 		return false;
 	}
 
-	bResult = mapArray.GetSortedArray()->ReadHeader(pcFileReader, pcMalloc, ARRAY_FILE_POINTER_SIZE, sizeof(SMNode*));
+	bResult = mapArray.ReadSortedHeader(pcFileReader, ARRAY_FILE_POINTER_SIZE, puiNumElements);
 	if (!bResult)
 	{
 		mapArray.Kill();
@@ -598,10 +598,8 @@ SMNode* CMapBlock::WriteSizes(CFileWriter* pcFileWriter, size iIndex)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SMNode* CMapBlock::ReadSizes(CFileReader* pcFileReader, size iIndex)
+SMNode* CMapBlock::ReadSizes(CFileReader* pcFileReader, size uiKeySize, size uiValueSize)
 {
-	SMNode*		psNode;
-	SMNode**	ppsNode;
 	size		iKeySize;
 	size		iDataSize;
 
@@ -613,20 +611,16 @@ SMNode* CMapBlock::ReadSizes(CFileReader* pcFileReader, size iIndex)
 	{
 		return NULL;
 	}
+	if (!MapSizeFromFile(&iKeySize, uiKeySize) || !MapSizeFromFile(&iDataSize, uiValueSize))
+	{
+		return NULL;
+	}
 	//The sizes are the file's: with the node's own they mustn't wrap round.
 	if ((iKeySize > MAX_SIZE - sizeof(SMNode)) || (iDataSize > MAX_SIZE - sizeof(SMNode) - iKeySize))
 	{
 		return NULL;
 	}
-	psNode = AllocateNode(iKeySize, iDataSize);
-	if (!psNode)
-	{
-		return NULL;
-	}
-	ppsNode = (SMNode**)mapArray.GetInSorted(iIndex);
-	*ppsNode = psNode;
-
-	return psNode;
+	return AllocateNode(iKeySize, iDataSize);
 }
 
 
@@ -704,41 +698,25 @@ bool CMapBlock::Read(CFileReader* pcFileReader, DataCompare fKeyCompare)
 //////////////////////////////////////////////////////////////////////////
 bool CMapBlock::Read(CFileReader* pcFileReader, DataCompare fKeyCompare, CDataIO* pcDataIO, CDataFree* pcDataFree)
 {
-	bool		bResult;
+	return Read(pcFileReader, fKeyCompare, pcDataIO, pcDataFree, MAP_ANY_SIZE, MAP_ANY_SIZE);
+}
 
-	bResult = ReadMapBlockHeader(pcFileReader, fKeyCompare, pcDataIO, pcDataFree);
-	if (!bResult)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Read, each key and value refused if the file has it another size than given.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMapBlock::Read(CFileReader* pcFileReader, DataCompare fKeyCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, size uiKeySize, size uiValueSize)
+{
+	size	uiNumElements;
+
+	if (!ReadMapBlockHeader(pcFileReader, fKeyCompare, pcDataIO, pcDataFree, &uiNumElements))
 	{
 		return false;
 	}
 
-	return ReadMapBlockElements(pcFileReader);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Leaves out the sorted array's places from uiNumRead on, which hold no
-// node: a reader that fills them in itself (PutInSorted) and stops part
-// way calls it, so that the map can be walked and killed.
-//
-//////////////////////////////////////////////////////////////////////////
-void CMapBlock::DropUnread(size uiNumRead)
-{
-	mapArray.GetSortedArray()->SetUsedElements(uiNumRead);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Kills a map whose nodes from iIndex on weren't read: its caller, which mustn't
-// Init it, can't know to Kill it.
-//
-//////////////////////////////////////////////////////////////////////////
-void CMapBlock::KillPartRead(size iIndex)
-{
-	DropUnread(iIndex);
-	Kill();
+	return ReadMapBlockElements(pcFileReader, uiNumElements, uiKeySize, uiValueSize);
 }
 
 
@@ -746,30 +724,33 @@ void CMapBlock::KillPartRead(size iIndex)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CMapBlock::ReadMapBlockElements(CFileReader* pcFileReader)
+bool CMapBlock::ReadMapBlockElements(CFileReader* pcFileReader, size uiNumElements, size uiKeySize, size uiValueSize)
 {
-	size		i;
-	size		iNumElements;
-	SMNode*		psNode;
-	bool		bResult;
+	size	i;
+	SMNode*	psNode;
 
-
-	iNumElements = mapArray.GetSortedSize();
-	for (i = 0; i < iNumElements; i++)
+	//The sorted array grows as they are read: the count is the file's, and a damaged one can ask for any amount.
+	for (i = 0; i < uiNumElements; i++)
 	{
-		psNode = ReadSizes(pcFileReader, i);
+		psNode = ReadSizes(pcFileReader, uiKeySize, uiValueSize);
 		if (!psNode)
 		{
-			KillPartRead(i);
+			Kill();
 			return false;
 		}
 
-		bResult = mpcDataIO->ReadData(pcFileReader, psNode);
-		if (!bResult)
+		if (!mpcDataIO->ReadData(pcFileReader, psNode))
 		{
 			//Not FreeNode: the free callback mustn't be told of a node whose bytes aren't there.
 			mpcMalloc->Free(psNode);
-			KillPartRead(i);
+			Kill();
+			return false;
+		}
+
+		if (!mapArray.GetSortedArray()->Add(&psNode))
+		{
+			FreeNode(psNode);
+			Kill();
 			return false;
 		}
 	}
@@ -964,24 +945,31 @@ void* CMapBlock::GetKeyInSorted(size iIndex)
 bool CMapBlock::PutInSorted(size iIndex, void** ppvKey, size uiKeySize, void** ppvData, size uiValueSize)
 {
 	SMNode**	ppsNode;
-	void*		pvKey;
-	void*		pvData;
+	SMNode*		psNode;
+
+	if (iIndex > mapArray.GetSortedSize())
+	{
+		return false;
+	}
+
+	psNode = AllocateNode(uiKeySize, uiValueSize);
+	if (!psNode)
+	{
+		return false;
+	}
 
 	ppsNode = (SMNode**)mapArray.GetInSorted(iIndex);
 	if (ppsNode)
 	{
-		*ppsNode = AllocateNode(uiKeySize, uiValueSize);
-
-		pvKey = RemapSinglePointer(*ppsNode, sizeof(SMNode));
-		pvData = RemapSinglePointer(pvKey, uiKeySize);
-		*ppvKey = pvKey;
-		*ppvData = pvData;
-		return true;
+		*ppsNode = psNode;
 	}
-	else
+	else if (!mapArray.GetSortedArray()->Add(&psNode))
 	{
+		mpcMalloc->Free(psNode);
 		return false;
 	}
+	RemapKeyAndData(psNode, ppvKey, ppvData);
+	return true;
 }
 
 

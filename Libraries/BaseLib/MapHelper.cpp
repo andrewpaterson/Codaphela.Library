@@ -98,3 +98,30 @@ size StrKeySize(const char* pszKey)
 	iKeySize = StrLen(pszKey);
 	return iKeySize;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Takes a node's size, as read from a file, and leaves the size the node is
+// to have.  False if it isn't the size it must be: what uses the node takes
+// it to have as many bytes as its type.
+//
+//////////////////////////////////////////////////////////////////////////
+bool MapSizeFromFile(size* puiSize, size uiExpected)
+{
+	if (uiExpected == MAP_ANY_SIZE)
+	{
+		return true;
+	}
+	if (uiExpected == MAP_POINTER_SIZE)
+	{
+		if ((*puiSize != 4) && (*puiSize != 8))
+		{
+			return false;
+		}
+		*puiSize = sizeof(void*);
+		return true;
+	}
+	return *puiSize == uiExpected;
+}
+

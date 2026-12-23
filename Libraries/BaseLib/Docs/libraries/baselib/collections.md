@@ -699,6 +699,9 @@ The files have these things in common ([Files](files.md) has the readers and wri
   allocator of that name.  So Read is called on an object that Init hasn't been called on: it initialises it.
 - Counts and sizes are written as four bytes whatever the build, and headers in a layout with four byte pointers,
   so a file written by a 64 bit build is read by a 32 bit one.
+- What a file says isn't trusted.  A sorted map or set takes its memory as it reads each entry, not for the number the
+  file gives.  One of a type refuses a key or value that isn't its type's size, and one of texts a text that doesn't
+  end.  A Read that fails leaves nothing to kill.
 - An array's elements, a linked list template's and a typed map's keys and values are written as their bytes in
   memory.  An element that holds a pointer, or whose layout differs between builds, needs more: a [`CDataIO`]
   given to a map or an index is called to write and read each value, and [`WriteRecords`] calls each element's

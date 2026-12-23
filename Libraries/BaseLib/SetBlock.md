@@ -189,6 +189,7 @@ callback.  The set must not be initialised: Read initialises it.
 - Returns: false if the file couldn't be read.
 
 ### [`CSetBlock::Read(CFileReader*, DataCompare, CDataIO*, CDataFree*)`]
+### [`CSetBlock::Read(CFileReader*, DataCompare, CDataIO*, CDataFree*, size)`]
 
 Reads a set Write wrote: its header (ReadSetBlockHeader), then its elements (ReadSetBlockElements).  The set must not
 be initialised: Read initialises it.  Whether Put overwrites isn't in the file, so Read leaves it as it was.
@@ -197,7 +198,10 @@ be initialised: Read initialises it.  Whether Put overwrites isn't in the file, 
 - `fCompare`: compares two elements' bytes; NULL fails.
 - `pcDataIO`: reads each element.
 - `pcDataFree`: told of each node as it is freed; NULL for nothing.
-- Returns: false if the file couldn't be read or fCompare is NULL.
+- `uiDataSize`: the bytes each element must have, as ReadSizes takes it.  A set of a type gives its type's size.  The
+  shorter forms take any.
+- Returns: false if the file couldn't be read, a size was refused, or fCompare is NULL.  The set holds nothing then
+  and needn't be killed.
 
 ### [`CSetBlock::WriteSetBlockHeader`]
 
@@ -209,12 +213,14 @@ header (holding array size, pointer size, number of holding arrays, overwrite) a
 ### [`CSetBlock::ReadSetBlockHeader`]
 
 Reads what WriteSetBlockHeader wrote, initialising the set: the mallocator ([`ReadMallocator`]), the sorted array with
-[`CompareSNode`] as its compare and its inner array sized for the elements to come, then the callbacks and fCompare.
+[`CompareSNode`] as its compare, and the number of elements that follow, with no room made for them, then the
+callbacks and fCompare.
 
 - `pcFileReader`: the file.
 - `fCompare`: compares two elements' bytes; NULL fails.
 - `pcDataIO`: reads each element.
 - `pcDataFree`: told of each node as it is freed; NULL for nothing.
+- `puiNumElements`: gets how many elements the file says it has.  A damaged file can say any number.
 - Returns: false if fCompare is NULL, the mallocator isn't known, or a read failed.  The set holds nothing then.
 
 ### [`CSetBlock::WriteSetBlockElements`]
@@ -227,17 +233,13 @@ Write does.
 
 ### [`CSetBlock::ReadSetBlockElements`]
 
-Reads each element WriteSetBlockElements wrote into the sorted array's slots ReadSetBlockHeader made: its size and a
-new node (ReadSizes), then its bytes through the reader.  It doesn't sort: the elements are taken to be in order, as
-written.  If it fails part way it kills the set (KillPartRead), so the set holds nothing and needn't be killed.  The
-node it failed on is freed without telling the free callback, as its element isn't there.
+Reads uiNumElements elements, as WriteSetBlockElements wrote them, adding each to the end of the sorted array: its
+size and a new node (ReadSizes), then its bytes through the reader.  The array grows as they are read, so a file that
+says it has more than it has costs no more memory than those it has.  It doesn't sort: the elements are taken to be in
+order, as written.  If it fails part way it kills the set, so the set holds nothing and needn't be killed.  The node
+it failed on is freed without telling the free callback, as its element isn't there.
 
 - Returns: false if a read or allocation failed.
-
-### [`CSetBlock::KillPartRead`]
-
-Kills a set whose nodes were being read when a read failed: it lowers the sorted array's count to the iIndex nodes
-that were read, then kills the set, which frees those and tells the free callback of each.
 
 ### [`CSetBlock::ByteSize`]
 
@@ -260,11 +262,11 @@ Writes the size of the element at iIndex of the sorted array.
 
 ### [`CSetBlock::ReadSizes`]
 
-Reads an element's size, allocates a node for it, and puts the node at iIndex of the sorted array, over what was
-there.
+Reads an element's size and allocates a node for it.  It doesn't put the node in the set.
 
-- Returns: the node, or NULL if the read or allocation failed, or the size is so large that the node's would wrap
-  round.
+- `uiDataSize`: the bytes it must have, or [`MAP_ANY_SIZE`] for the file's, as [`CMapBlock::ReadSizes`] has them.
+- Returns: the node, or NULL if the read or allocation failed, the size isn't what it must be, or it is so large that
+  the node's would wrap round.
 
 ### [`CSetBlock::GetData`]
 
@@ -299,10 +301,11 @@ Gets the element at iIndex of the sorted array.
 
 ### [`CSetBlock::PutInSorted`]
 
-Allocates a node of uiDataSize bytes and puts it at iIndex of the sorted array, over the pointer there; the caller
-writes the bytes through ppvData.  The node it replaces isn't freed, and the order isn't checked.
+Allocates a node of uiDataSize bytes and puts it at iIndex of the sorted array; the caller writes the bytes through
+ppvData.  An iIndex just past the last place adds one; at any other the node goes over the pointer there, whose node
+isn't freed.  The order isn't checked.
 
-- Returns: false if iIndex is past the end.
+- Returns: false if iIndex is further past the end, or there isn't the memory.
 
 ### [`CSetBlock::GetDataInSorted`]
 

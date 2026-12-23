@@ -1,8 +1,8 @@
 ## [`CMapStringString`]
 
 A sorted map from text to text, both copied into the map.  It is a [`CMapStringBlock`] whose values are texts: Put
-copies the value with its terminator into the key's node, and Get hands back that copy.  Init, Remove, HasKey, Kill,
-Write and Read are CMapStringBlock's; the keys are compared with case unless Init says otherwise.
+copies the value with its terminator into the key's node, and Get hands back that copy.  Init, Remove, HasKey, Kill
+and Write are CMapStringBlock's; the keys are compared with case unless Init says otherwise.
 
 [`CPropertiesFile`] keeps a file's properties in one, [`CMallocators`] its allocators' class names by short name,
 and the HCP65 IDE a project configuration's properties ([`CVcxConfiguration`]), the folders paths are shown from
@@ -27,6 +27,14 @@ one that doesn't logs an error and keeps the old text.  The form taking a [`uint
 
 - Returns: false if szValue is NULL, szKey is NULL or empty or too long, the key is there already and the map doesn't
   overwrite, or the node couldn't be allocated.
+
+### [`CMapStringString::Read`]
+
+Reads a map [`CMapStringBlock::Write`] wrote ([`CMapStringBlock::Read`]), and then checks that each value is a text
+that ends in its zero.
+
+- Returns: false if the file couldn't be read, or a key or a value doesn't end.  The map holds nothing then and
+  needn't be killed.
 
 ### [`CMapStringString::Dump`]
 

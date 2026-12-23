@@ -7,7 +7,7 @@ what they point at is the caller's.  Nothing is constructed or destructed: a D's
 the node.
 
 Its Get and its two Puts hide [`CMapStringBlock`]'s forms of those names, which take a size.  Init, Kill, Remove,
-HasKey, Write, Read, the choice of case and the walk are the base's, and the base's rules hold: a key is at most
+HasKey, Write, the choice of case and the walk are the base's, and the base's rules hold: a key is at most
 [`MAX_KEY_SIZE`] bytes with its terminator, and an empty text can't be a key.
 
 It is not for new code: Collection Choice names [`CHashMapString`]`<D>` in its place, which hashes a key once and
@@ -44,3 +44,11 @@ Puts szKey in the map with a copy of the D psData points to, as Put(const char*)
 is left uninitialised.
 
 - Returns: false where Put(const char*) returns NULL.
+
+### [`CMapStringTemplate::Read`]
+
+Reads a map [`CMapStringBlock::Write`] wrote, as [`CMapStringBlock::Read`] does, but refuses a file in which a value
+isn't `sizeof(D)` bytes.
+
+- Returns: false if the file couldn't be read, or a key or a value's size was refused.  The map holds nothing then and
+  needn't be killed.

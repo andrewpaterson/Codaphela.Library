@@ -53,6 +53,7 @@ public:
 	DataCompare		ReadCaseSensitivity(CFileReader* pcFileReader);
 	bool			Read(CFileReader* pcFileReader);
 	bool			Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFree* pcDataFree);
+	bool			Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFree* pcDataFree, size uiValueSize);
 
 	char*			GetKeyForData(void* pvData);
 

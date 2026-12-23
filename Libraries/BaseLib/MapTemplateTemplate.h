@@ -42,6 +42,9 @@ public:
 	bool	Remove(M* psKey);
 
 	bool	PutInSorted(size iIndex, M** ppsKey, D** ppsData);
+
+	bool	Read(CFileReader* pcFileReader, DataCompare fKeyCompare);
+	bool	Read(CFileReader* pcFileReader, DataCompare fKeyCompare, CDataIO* pcDataIO, CDataFree* pcDataFree);
 };
 
 
@@ -111,6 +114,28 @@ template<class M, class D>
 bool CMapTemplateTemplate<M, D>::PutInSorted(size iIndex, M** ppsKey, D** ppsData)
 {
 	return CMapBlock::PutInSorted(iIndex, (void**)ppsKey, sizeof(M), (void**)ppsData, sizeof(D));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class D>
+bool CMapTemplateTemplate<M, D>::Read(CFileReader* pcFileReader, DataCompare fKeyCompare)
+{
+	return Read(pcFileReader, fKeyCompare, this, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class D>
+bool CMapTemplateTemplate<M, D>::Read(CFileReader* pcFileReader, DataCompare fKeyCompare, CDataIO* pcDataIO, CDataFree* pcDataFree)
+{
+	return CMapBlock::Read(pcFileReader, fKeyCompare, pcDataIO, pcDataFree, sizeof(M), sizeof(D));
 }
 
 

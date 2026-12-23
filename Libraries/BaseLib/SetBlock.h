@@ -62,11 +62,12 @@ public:
 	bool				Read(CFileReader* pcFileReader);
 	bool				Read(CFileReader* pcFileReader, DataCompare fCompare);
 	bool				Read(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree);
+	bool				Read(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, size uiDataSize);
 
 	bool				WriteSetBlockHeader(CFileWriter* pcFileWriter);
-	bool				ReadSetBlockHeader(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree);
+	bool				ReadSetBlockHeader(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, size* puiNumElements);
 	bool				WriteSetBlockElements(CFileWriter* pcFileWriter);
-	bool				ReadSetBlockElements(CFileReader* pcFileReader);
+	bool				ReadSetBlockElements(CFileReader* pcFileReader, size uiNumElements, size uiDataSize);
 
 	lsize				ByteSize(void);
 	void				Dump(void);
@@ -74,7 +75,7 @@ public:
 
 public:
 	SSNode*				WriteSizes(CFileWriter* pcFileWriter, size iIndex);
-	SSNode*				ReadSizes(CFileReader* pcFileReader, size iIndex);
+	SSNode*				ReadSizes(CFileReader* pcFileReader, size uiDataSize);
 
 	static void*		GetData(SSNode* psNode);
 	size				Sort(void);
@@ -88,7 +89,6 @@ public:
 
 protected:
 	void				InsertHoldingIntoSorted(void);
-	void				KillPartRead(size iIndex);
 
 	bool				WriteData(CFileWriter* pcFileWriter, void* pvData) override;
 	bool				ReadData(CFileReader* pcFileReader, void* pvData) override;

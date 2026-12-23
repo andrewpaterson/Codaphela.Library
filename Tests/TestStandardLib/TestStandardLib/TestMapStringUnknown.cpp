@@ -1,7 +1,10 @@
+#include <string.h>
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/DiskFile.h"
 #include "BaseLib/BufferedFile.h"
+#include "BaseLib/Logger.h"
+#include "BaseLib/MemoryFile.h"
 #include "StandardLib/Unknowns.h"
 #include "StandardLib/MapStringUnknown.h"
 #include "TestLib/Assert.h"
@@ -435,6 +438,91 @@ void TestMapStringUnknownReplaceValues(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The sizes in the file are what the build that saved it had: a pointer's
+// 4 or 8 bytes, whatever it is here.  Any other is refused.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMapStringUnknownLoadSizes(void)
+{
+	MemoryInit();
+	UnknownsInit();
+
+	static const int32	aiSizes[] = { 0, 1, 4, 5, 8, 16, 0x1000000 };
+
+	CMapStringUnknown	cMap;
+	CTestNamedUnknown*	pcNamed;
+	CFileBasic			cFile;
+	CMemoryFile*		pcMemory;
+	SLogConfig			sLogConfig;
+	uint8*				puiFile;
+	int32				aiWritten[2];
+	int32				aiChanged[2];
+	size				uiSizes;
+	size				i;
+	bool				bLoaded;
+	bool				bPointer;
+
+	gcUnknowns.AddConstructor<CTestNamedUnknown>();
+
+	cMap.Init();
+	pcNamed = gcUnknowns.Add<CTestNamedUnknown>();
+	pcNamed->Init("Value");
+	AssertTrue(cMap.Put("Key", pcNamed));
+
+	pcMemory = MemoryFile();
+	cFile.Init(pcMemory);
+	AssertTrue(cFile.Open(EFM_Write_Create));
+	AssertTrue(cMap.Save(&cFile));
+	AssertTrue(cFile.Close());
+	cMap.Kill();
+
+	//The key's and the value's sizes are the last such pair in the file.
+	puiFile = (uint8*)pcMemory->GetBufferPointer();
+	aiWritten[0] = (int32)sizeof("Key");
+	aiWritten[1] = (int32)sizeof(void*);
+	uiSizes = (size)pcMemory->GetBufferSize() - sizeof(aiWritten);
+	while ((uiSizes != 0) && (memcmp(&puiFile[uiSizes], aiWritten, sizeof(aiWritten)) != 0))
+	{
+		uiSizes--;
+	}
+	AssertTrue(uiSizes != 0);
+
+	sLogConfig = gcLogger.SetSilent();
+	for (i = 0; i < sizeof(aiSizes) / sizeof(int32); i++)
+	{
+		CMapStringUnknown	cLoaded;
+		CFileBasic			cChanged;
+
+		memcpy(aiChanged, aiWritten, sizeof(aiWritten));
+		aiChanged[1] = aiSizes[i];  //The value's.
+		memcpy(&puiFile[uiSizes], aiChanged, sizeof(aiChanged));
+		bPointer = (aiSizes[i] == 4) || (aiSizes[i] == 8);
+
+		cChanged.Init(MemoryFile(puiFile, (size)pcMemory->GetBufferSize()));
+		AssertTrue(cChanged.Open(EFM_Read));
+		cLoaded.Init();
+		cLoaded.Kill();
+		bLoaded = cLoaded.Load(&cChanged);
+		AssertBool(bPointer, bLoaded);
+		if (bLoaded)
+		{
+			AssertSize(1, cLoaded.NumElements());
+		}
+		cLoaded.Kill();
+		cChanged.Close();
+		cChanged.Kill();
+	}
+	gcLogger.SetConfig(&sLogConfig);
+	cFile.Kill();
+	AssertSize(0, gcUnknowns.NumElements());
+
+	UnknownsKill();
+	MemoryKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMapStringUnknown(void)
@@ -447,6 +535,7 @@ void TestMapStringUnknown(void)
 	TestMapStringUnknownNoOverwrite();
 	TestMapStringUnknownLoad();
 	TestMapStringUnknownLoadNull();
+	TestMapStringUnknownLoadSizes();
 	TestMapStringUnknownReplaceValues();
 
 	TestStatistics();

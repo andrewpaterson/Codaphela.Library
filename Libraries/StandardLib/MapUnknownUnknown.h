@@ -42,8 +42,8 @@ public:
 	bool		Load(CFileReader* pcFile) override;
 
 	bool		WriteMapUnknownHeader(CFileWriter* pcFileWriter);
-	bool		ReadMapUnknownHeader(CFileReader* pcFileReader);
-	bool		ReadMapUnknownHeader(CFileReader* pcFileReader, DataCompare fKeyCompare);
+	bool		ReadMapUnknownHeader(CFileReader* pcFileReader, size* puiNumElements);
+	bool		ReadMapUnknownHeader(CFileReader* pcFileReader, DataCompare fKeyCompare, size* puiNumElements);
 
 	template<class M, class N>
 	N*			Put(M* pcKey);  //Note this allocates N and returns a pointer to it.  Not a pointer to the pointer in the map.

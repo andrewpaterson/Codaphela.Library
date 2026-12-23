@@ -419,21 +419,17 @@ bool CMapObject::Load(CObjectReader* pcFile)
 	size				i;
 
 	KillMemberLocations();
-	ReturnOnFalse(mcMap.ReadMapUnknownHeader(pcFile, &CEmbeddedObject::CompareIndex));
+	ReturnOnFalse(mcMap.ReadMapUnknownHeader(pcFile, &CEmbeddedObject::CompareIndex, &uiNumElements));
 
 	pcMapPtrPtr = mcMap.GetPointerMap();
-	uiNumElements = pcMapPtrPtr->GetSortedSize();
 	for (i = 0; i < uiNumElements; i++)
 	{
-		pcMapPtrPtr->PutInSorted(i, (void***)(&pcPointedToKey), (void***)&pcPointedToValue);
+		//If it stops here the entries read so far are let go with the map, as any map's are.
+		ReturnOnFalse(pcMapPtrPtr->PutInSorted(i, (void***)(&pcPointedToKey), (void***)&pcPointedToValue));
 		*pcPointedToKey = NULL;
 		*pcPointedToValue = NULL;
-		if (!pcFile->ReadDependent(pcPointedToKey, this) || !pcFile->ReadDependent(pcPointedToValue, this))
-		{
-			//The entries read so far are let go with the map, as any map's are.
-			pcMapPtrPtr->DropUnread(i + 1);
-			return false;
-		}
+		ReturnOnFalse(pcFile->ReadDependent(pcPointedToKey, this));
+		ReturnOnFalse(pcFile->ReadDependent(pcPointedToValue, this));
 	}
 
 	//It was saved in order, and its keys keep their indexes.

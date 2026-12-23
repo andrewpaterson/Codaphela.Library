@@ -41,6 +41,9 @@ public:
 	bool	Remove(M* psKey);
 
 	bool	PutInSorted(size iIndex, M** ppsKey);
+
+	bool	Read(CFileReader* pcFileReader, DataCompare fCompare);
+	bool	Read(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree);
 };
 
 
@@ -99,6 +102,28 @@ template<class M>
 bool CSetTemplate<M>::PutInSorted(size iIndex, M** ppsKey)
 {
 	return CSetBlock::PutInSorted(iIndex, (void**)ppsKey, sizeof(M));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+template<class M>
+bool CSetTemplate<M>::Read(CFileReader* pcFileReader, DataCompare fCompare)
+{
+	return Read(pcFileReader, fCompare, this, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+template<class M>
+bool CSetTemplate<M>::Read(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* pcDataIO, CDataFree* pcDataFree)
+{
+	return CSetBlock::Read(pcFileReader, fCompare, pcDataIO, pcDataFree, sizeof(M));
 }
 
 

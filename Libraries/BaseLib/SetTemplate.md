@@ -36,7 +36,16 @@ Takes the element equal to psKey out of the set and frees its copy.
 
 ### [`CSetTemplate::PutInSorted`]
 
-Allocates a node for an M at iIndex of the sorted array, over the pointer there, for the caller to fill through
-ppsKey ([`CSetBlock::PutInSorted`]).  The node replaced isn't freed and the order isn't checked.
+Allocates a node for an M at iIndex of the sorted array, for the caller to fill through ppsKey
+([`CSetBlock::PutInSorted`]).  An iIndex just past the last place adds one; at any other the node goes over the one
+there, which isn't freed.  The order isn't checked.
 
-- Returns: false if iIndex is past the end of the sorted array.
+- Returns: false if iIndex is further past the end of the sorted array, or there isn't the memory.
+
+### [`CSetTemplate::Read`]
+
+Reads a set [`CSetBlock::Write`] wrote, as [`CSetBlock::Read(CFileReader*, DataCompare)`] does, but refuses a file in
+which an element isn't `sizeof(M)` bytes.
+
+- Returns: false if the file couldn't be read or a size was refused.  The set holds nothing then and needn't be
+  killed.

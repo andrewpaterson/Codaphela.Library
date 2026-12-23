@@ -67,12 +67,12 @@ public:
 	bool				Read(CFileReader* pcFileReader);
 	bool				Read(CFileReader* pcFileReader, DataCompare fKeyCompare);
 	bool				Read(CFileReader* pcFileReader, DataCompare fKeyCompare, CDataIO* pcDataIO, CDataFree* pcDataFree);
+	bool				Read(CFileReader* pcFileReader, DataCompare fKeyCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, size uiKeySize, size uiValueSize);
 
 	bool				WriteMapBlockHeader(CFileWriter* pcFileWriter);
-	bool				ReadMapBlockHeader(CFileReader* pcFileReader, DataCompare fKeyCompare, CDataIO* pcDataIO, CDataFree* pcDataFree);
+	bool				ReadMapBlockHeader(CFileReader* pcFileReader, DataCompare fKeyCompare, CDataIO* pcDataIO, CDataFree* pcDataFree, size* puiNumElements);
 	bool				WriteMapBlockElements(CFileWriter* pcFileWriter);
-	bool				ReadMapBlockElements(CFileReader* pcFileReader);
-	void				DropUnread(size uiNumRead);
+	bool				ReadMapBlockElements(CFileReader* pcFileReader, size uiNumElements, size uiKeySize, size uiValueSize);
 
 	lsize				ByteSize(void);
 	void				Dump(void);
@@ -80,7 +80,7 @@ public:
 
 public:
 	SMNode*				WriteSizes(CFileWriter* pcFileWriter, size iIndex);
-	SMNode*				ReadSizes(CFileReader* pcFileReader, size iIndex);
+	SMNode*				ReadSizes(CFileReader* pcFileReader, size uiKeySize, size uiValueSize);
 
 	void*				GetValue(SMNode* psNode);
 	void*				GetKey(SMNode* psNode);
@@ -96,7 +96,6 @@ public:
 
 protected:
 	void				InsertHoldingIntoSorted(void);
-	void				KillPartRead(size iIndex);
 
 	bool				WriteData(CFileWriter* pcFileWriter, void* pvData) override;
 	bool				ReadData(CFileReader* pcFileReader, void* pvData) override;

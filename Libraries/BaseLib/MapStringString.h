@@ -33,6 +33,7 @@ public:
 	char*	Get(uint8* szKey);
 	bool	Put(const char* szKey, const char* szValue);
 	bool	Put(uint8* szKey, const char* szValue);
+	bool	Read(CFileReader* pcFileReader);
 	void	Dump(void);
 };
 

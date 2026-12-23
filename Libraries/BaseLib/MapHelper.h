@@ -11,6 +11,13 @@
 #define MAX_KEY_SIZE ((size)(4 KB))
 #endif // __W65C816__
 
+//What a map's or set's reader is told of its nodes' sizes in the file, in place of the size each must be.
+#define MAP_ANY_SIZE		MAX_SIZE		//Any size, which the node has too.
+#define MAP_POINTER_SIZE	(MAX_SIZE - 1)	//A pointer's in the build that wrote the file; the node has this build's.
+
+
+bool	MapSizeFromFile(size* puiSize, size uiExpected);
+
 
 lsize	MinDataSize(lsize uiDataSize, lsize uiMaxDataSize);
 bool	CopyString(char* szDest, char* szSource, size iSourceLength, size iMaxDestLength);

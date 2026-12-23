@@ -75,6 +75,37 @@ char* CMapStringString::Get(uint8* szKey)
 
 
 //////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMapStringString::Read(CFileReader* pcFileReader)
+{
+	SMapIterator	sIter;
+	void*			pvValue;
+	size			uiValueSize;
+	bool			bExists;
+
+	if (!CMapStringBlock::Read(pcFileReader))
+	{
+		return false;
+	}
+
+	//Each value is a text too, and is read to its zero.
+	bExists = StartIteration(&sIter, NULL, NULL, &pvValue, &uiValueSize);
+	while (bExists)
+	{
+		if (!StrFills((char*)pvValue, uiValueSize))
+		{
+			Kill();
+			return false;
+		}
+		bExists = Iterate(&sIter, NULL, NULL, &pvValue, &uiValueSize);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////

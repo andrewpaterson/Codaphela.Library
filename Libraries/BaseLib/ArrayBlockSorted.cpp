@@ -724,6 +724,26 @@ bool CArrayBlockSorted::ReadHeader(CMallocator* pcMalloc, CFileReader* pcFileRea
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The sorted array's own header, how many elements the file says follow it
+// handed back.  No room is made for them: the count is the file's, and may
+// be damaged.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CArrayBlockSorted::ReadSortedHeader(CFileReader* pcFileReader, size uiFileElementSize, size* puiNumElements)
+{
+	SArrayHeaderBase<SArrayNaturalSize>	sHeader;
+
+	if (!sHeader.Read(pcFileReader) || (sHeader.miElementSize != uiFileElementSize))
+	{
+		return false;
+	}
+	*puiNumElements = sHeader.miUsedElements;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CArrayBlockSorted::Read(CFileReader* pcFileReader, DataCompare fCompare)
